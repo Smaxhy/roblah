@@ -276,7 +276,7 @@ local MOVES = { dash = true, flow = true, anchor = true, ride = true, veil = tru
 	-- (the pack of blades: server/HunterLive/PlaysBlades)
 	carry = true, stowaway = true, seesaw = true, slide = true, vault = true, stride = true, ["windup run"] = true, pincer = true, boost = true,
 	-- (the pack of magic: server/HunterLive/PlaysMagic)
-	["bond step"] = true }
+	["bond step"] = true, ["prelude free"] = true, ["prelude wide"] = true, ["poles fold"] = true, glide = true }
 do
 	for _, class in F.CLASSES do
 		local fams = {}

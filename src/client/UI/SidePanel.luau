@@ -1670,13 +1670,38 @@ function SidePanel:drawStory(body: Instance)
 		for _, a in ambitions do
 			local gc = card(body, nextOrder())
 			gc.Name = "Goal"
-			Kit.text({ Text = Format.escape(a.name or ""), FontFace = F.displayMed, TextSize = 14, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 2, Parent = gc })
-			if a.progress then
-				local track = new("Frame", { BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 6), LayoutOrder = 2, ZIndex = 2, Parent = gc }, { Kit.corner(3) })
-				new("Frame", { BackgroundColor3 = C.accentHi, BorderSizePixel = 0, Size = UDim2.new(math.clamp(a.progress, 0.02, 1), 0, 1, 0), ZIndex = 3, Parent = track }, { Kit.corner(3) })
+			-- (a name and a bar said nothing: what to do under it, and how far it is in numbers)
+			local info = self.ctx.info
+			local words = if a.of == "money" and a.need then "Have " .. Format.money(a.need, info) .. " at one time." else (a.desc or "")
+			Kit.text({ Name = "Title", Text = Format.escape(a.name or ""), FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 2, Parent = gc })
+			if words ~= "" then
+				Kit.text({ Name = "Words", Text = Format.escape(words), FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = gc })
 			end
-			if a.desc and a.desc ~= "" then
-				Tip.attach(gc, a.name, a.desc)
+			if a.progress then
+				local count = nil
+				if a.have and a.need then
+					count = if a.of == "money"
+						then Format.moneyShort(math.min(a.have, a.need)) .. " of " .. Format.moneyShort(a.need)
+						else string.format("%d of %d", math.floor(math.min(a.have, a.need)), a.need)
+				end
+				local line = new("Frame", { Name = "Count", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 3, ZIndex = 2, Parent = gc })
+				Kit.bar({ parent = line, anchor = Vector2.new(0, 0.5), position = UDim2.fromScale(0, 0.5), size = UDim2.new(1, if count then -104 else 0, 0, 6), color = C.accentHi, value = a.progress, zIndex = 2 })
+				if count then
+					new("TextLabel", {
+						Name = "Number",
+						BackgroundTransparency = 1,
+						AnchorPoint = Vector2.new(1, 0.5),
+						Position = UDim2.fromScale(1, 0.5),
+						Size = UDim2.new(0, 96, 1, 0),
+						Text = count,
+						FontFace = F.display,
+						TextSize = 12,
+						TextColor3 = C.text,
+						TextXAlignment = Enum.TextXAlignment.Right,
+						ZIndex = 3,
+						Parent = line,
+					})
+				end
 			end
 		end
 	end

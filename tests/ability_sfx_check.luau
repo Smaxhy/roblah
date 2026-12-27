@@ -29,8 +29,8 @@ local Loader = require("./loader")
 local I = roblox.Instance
 
 local failures = 0
-local function check(ok, msg)
-	print((if ok then "  ok    " else "  FAIL  ") .. msg)
+local function check(ok, msg, more)
+	print((if ok then "  ok    " else "  FAIL  ") .. msg .. (if not ok and more and more ~= "" then "\n        " .. more else ""))
 	if not ok then
 		failures += 1
 	end
@@ -403,6 +403,90 @@ for _, ui in { "ready", "noMana" } do
 	local cue = AbilitySfx.uiCue(ui)
 	noteNames(cue, "ui." .. ui)
 	check(#cue > 0, string.format("the skill bar's %s blip: %s", ui, cue[1] and cue[1][1] or "?"))
+end
+
+-- ── 2b. the beats of a move's own way (client/PlayVoices) ──
+print("\n2b. every beat of every behaviour is heard")
+do
+	local Voices = Loader.require(client.PlayVoices)
+	local fs = require("@lune/fs")
+	-- what the server says, per play, out of its own files
+	local says, own = {}, {}
+	for _, name in fs.readDir("src/server/HunterLive") do
+		if string.match(name, "^Plays.*%.luau$") then
+			local play = nil
+			for line in string.gmatch(fs.readFile("src/server/HunterLive/" .. name), "[^\n]+") do
+				play = string.match(line, "function R%.(%w+)%(") or play
+				-- (a pack says it through a helper of its own)
+				for ev in string.gmatch(line, "%f[%w]say%(\"(%w+)\"") do
+					if play then
+						says[play] = says[play] or {}
+						says[play][ev] = true
+					end
+				end
+			end
+		end
+	end
+	-- (those that sound where they are drawn)
+	for _, name in fs.readDir("src/client") do
+		if string.match(name, "^PlayFxBlades.*%.luau$") then
+			local play = nil
+			for line in string.gmatch(fs.readFile("src/client/" .. name), "[^\n]+") do
+				play = string.match(line, "ON%.(%w+) = {") or play
+				if play and string.find(line, "sound(", 1, true) then
+					own[play] = true
+				end
+			end
+		end
+	end
+	local mute, wrong, nPlays, nBeats = {}, {}, 0, 0
+	for play, evs in says do
+		nPlays += 1
+		for ev in evs do
+			nBeats += 1
+			local layers = Voices.of(play, ev)
+			-- (a beat that only ends something may be quiet)
+			if not layers and not own[play] and ev ~= "gone" then
+				table.insert(mute, play .. " " .. ev)
+			end
+		end
+	end
+	table.sort(mute)
+	check(nPlays >= 60 and #mute == 0, string.format("%d behaviours, %d beats: none is silent", nPlays, nBeats), table.concat(mute, ", "))
+	for play, set in Voices.VOICES do
+		for ev, layers in set do
+			for _, l in layers do
+				local first = string.sub(l[1], 1, 1)
+				if first ~= "@" and first ~= "#" then
+					used[l[1]] = true
+					if not SOUNDS[l[1]] then
+						table.insert(wrong, play .. " " .. ev .. ": " .. l[1])
+					end
+				end
+				if l[2] <= 0 or l[2] > 1 or (l[3] or 1) < 0.6 or (l[3] or 1) > 1.6 then
+					table.insert(wrong, play .. " " .. ev .. ": how loud or how high")
+				end
+			end
+			if not says[play] or not says[play][string.match(ev, "^%w+")] then
+				table.insert(wrong, play .. " " .. ev .. ": nobody says it")
+			end
+		end
+	end
+	table.sort(wrong)
+	check(#wrong == 0, "each names a sound of the bank, and a beat there is", table.concat(wrong, ", "))
+	-- and it is really played
+	local silent = {}
+	for play, set in Voices.VOICES do
+		for ev in set do
+			settle()
+			local ok, played = pcall(AbilitySfx.beat, { play = play, ev = string.match(ev, "^%w+"), form = string.match(ev, " (%w+)$"), n = 1, player = 1, ability = nil, element = "fire", tier = 3, slot = "E", at = at(0, 4), to = at(0, 9), k = 2 })
+			if not ok or played ~= true then
+				table.insert(silent, play .. " " .. ev .. (if ok then "" else " (" .. tostring(played) .. ")"))
+			end
+		end
+	end
+	table.sort(silent)
+	check(#silent == 0, "each of them plays", table.concat(silent, ", ", 1, math.min(#silent, 8)))
 end
 
 -- ── 3. the bank ──

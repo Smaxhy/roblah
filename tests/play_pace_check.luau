@@ -237,6 +237,7 @@ local function run(rank: number, class: string): any
 	local out: any = { rank = rank, class = class, rooms = #inst.rooms, fight = 0, walk = 0, wait = 0, blows = 0, kills = 0, between = {}, halls = {}, crystals = 0 }
 	local send = env.serverLog.onServer
 	local swingAt, castAt, pick, firstBlow = 0, 0, 1, nil
+	local readAt: number? = nil
 	local tour: any, dry, lastRoom = { rooms = {} }, {}, nil
 	local lostFor = 0
 	out.tour = tour
@@ -323,6 +324,18 @@ local function run(rank: number, class: string): any
 		local room = inst.rooms[inst.at]
 		local now = env.now()
 		local speed = math.max(hum.WalkSpeed, 1)
+		-- (a power it is offered: a moment to read, then one of the three)
+		local powers = S.HunterLive.power.powers
+		local offer = powers and powers.view(player)
+		if offer and offer.open then
+			readAt = readAt or now
+			if now - readAt >= 2.5 then
+				readAt, out.powers = nil, (out.powers or 0) + 1
+				powers.pick(player, (out.powers * 7 + rank) % #offer.open + 1)
+			end
+		else
+			readAt = nil
+		end
 		local want, only, still = nil, nil, false
 		if asks then
 			want, only, still = asks(inst, room, at, now)

@@ -1069,10 +1069,12 @@ ON.swap = {
 	end,
 	change = function(d, I)
 		drop(d.n, "double", 0.05)
-		for _, at in { I.at, I.to } do
-			K.pillar(I.ground(at), 1.6, 9, I.pal.core, 0.35)
-			K.ring(I.ground(at), 5, 0.6, I.pal.glow, 0.25, 10)
-		end
+		-- (a small one where you were, the whole of it where you are: twice the whole was more lines of light than
+		-- a full room has for you)
+		K.small(I, I.at)
+		K.ring(I.ground(I.at), 5, 0.6, I.pal.glow, 0.25, 10)
+		K.pillar(I.ground(I.to), 1.6, 9, I.pal.core, 0.35)
+		K.ring(I.ground(I.to), 5, 0.6, I.pal.glow, 0.25, 10)
 		K.impactBeat(I, I.to, 1)
 	end,
 }

@@ -5,16 +5,19 @@
 	  - not one piece of yours is refused (client/FxWatch counts them)
 	  - your lines and shapes are as many as when you stand alone
 	  - and the caps hold
-	Run: lune run tests/crowd_fx_check FILE-of-beats [--low]
+	Run: lune run tests/crowd_fx_check FILE-of-beats [--low] [id,id]   (ids: only those, and who asked for what was refused)
 ]]
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local H = require("../tools/vfx/fx_harness")
 local V = roblox.Vector3.new
 local low = table.find(process.args, "--low") ~= nil
-local file = nil
+local file, only = nil, nil :: { string }?
 for _, a in process.args do
 	file = if string.find(a, "%.json$") then a else file
+	if string.match(a, "^[%w_,]+$") then
+		only = string.split(a, ",")
+	end
 end
 if not file then
 	file = (process.env.TMPDIR or "/tmp") .. "/play_beats.json"
@@ -55,6 +58,27 @@ for _, class in { "fighter", "mage", "assassin", "tanker", "ranger", "healer" } 
 	for i = 1, 4 do
 		table.insert(mine, list[math.floor(#list * (i - 0.5) / 4) + 1])
 	end
+end
+if only then
+	mine = {}
+	for _, ab in C.list do
+		if table.find(only, ab.id) then
+			table.insert(mine, ab)
+		end
+	end
+	local lost, asked = Watch.lost, {}
+	Watch.lost = function(what)
+		if string.sub(what, 1, 8) == "your own" then
+			local w = {}
+			for f, l in string.gmatch(debug.traceback("", 2), "/(%w+)%.luau\"%]:(%d+)") do
+				table.insert(w, f .. ":" .. l)
+			end
+			local k = what .. "  " .. table.concat(w, " < ", 1, math.min(#w, 7))
+			asked[k] = (asked[k] or 0) + 1
+		end
+		return lost(what)
+	end
+	ASKED = asked
 end
 local big = {}
 for _, ab in C.list do
@@ -164,6 +188,9 @@ if process.env.WHO then
 	for w, n in owns do
 		print(w, n)
 	end
+end
+for what, n in (ASKED :: any) or {} do
+	print(string.format("        %3d  %s", n, what))
 end
 for what, n in kinds do
 	print("        " .. what .. ": " .. n)
