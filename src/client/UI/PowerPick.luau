@@ -311,9 +311,13 @@ function Pick:paint()
 	local H = (if flat then h * n + gap * (n - 1) else h) + 34
 	local at = if flat then UDim2.new(0.5, 0, 0, 226) elseif self.touch then UDim2.new(0.5, 0, 0, math.max(96, self.h * 0.5 - H * 0.62)) else UDim2.new(0.5, 0, 1, -(H + 166))
 	local f = new("Frame", { Name = "PickCards", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = at, Size = UDim2.fromOffset(W, H), ZIndex = 3, Parent = self.root })
-	-- (on a plate of its own: what the last hall gave you may still be listed behind it)
+	-- (on a plate of its own: what the last hall gave you may still be listed behind it; and the row of
+	-- what you have would peek over its corner)
 	if flat then
-		new("Frame", { Name = "Plate", BackgroundColor3 = C.shade, BackgroundTransparency = 0.12, BorderSizePixel = 0, Position = UDim2.fromOffset(-6, -4), Size = UDim2.new(1, 12, 1, 10), ZIndex = 2, Parent = f }, { Kit.corner(12) })
+		if self.row then
+			self.row.Visible = false
+		end
+		new("Frame", { Name = "Plate", BackgroundColor3 = C.shade, BackgroundTransparency = 0.02, BorderSizePixel = 0, Position = UDim2.fromOffset(-6, -4), Size = UDim2.new(1, 12, 1, 10), ZIndex = 2, Parent = f }, { Kit.corner(12) })
 	end
 	local first = (v.n or 1) == 1
 	new("TextLabel", {
