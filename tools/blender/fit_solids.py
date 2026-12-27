@@ -664,8 +664,14 @@ class Likeness:
         if self.pic is None or self.wrong < 0.13 or len(self.L) > 11:
             return None
         got = None
-        # (what one shape fills well is left whole: a leg in slices looks like a pile of balls)
-        for c, _ in sorted((x for x in self.L if id(x[0]) not in self.shut and not isinstance(x[0], Whole) and (x[1][0] < (0.7 if self.hard else 0.58) or self.wrong > (0.3 if self.hard else 0.5))), key=lambda x: -x[0].E)[:2]:
+        # (what one shape fills well is left whole: a leg in slices looks like a pile of balls; an ear, a fin
+        # or a plate of armour may be cut)
+        def may(q):
+            z = np.sort(q[4])
+            firm = self.hard or z[0] < 0.4 * z[1]
+            return q[0] < (0.7 if firm else 0.58) or self.wrong > (0.3 if firm else 0.5)
+
+        for c, _ in sorted((x for x in self.L if id(x[0]) not in self.shut and not isinstance(x[0], Whole) and may(x[1])), key=lambda x: -x[0].E)[:2]:
             rest = [q for x, q in self.L if x is not c]
             mine = None
             for _, A, B in c.splits():

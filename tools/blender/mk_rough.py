@@ -216,7 +216,11 @@ def standin(m, size):
         S = spine(S, np.asarray(m.joints[m.order[k]]["at"], float))
         for _ in range(4):
             mine = [z for z in flat(front) if J(z) == k]
-            bare = [x for x in S if min((gap(z, x) for z in mine), default=99.0) > 0.006 * far]
+            off = [min((gap(z, x) for z in mine), default=99.0) for x in S]
+            last = max((i for i, d in enumerate(off) if d < 0.006 * far), default=0)
+            # (between two of its shapes no gap at all; past the last of them a foot or a hand is missed, a finger isn't)
+            end = 0.012 if name.startswith(("Leg", "Shin", "Foot")) else 0.03
+            bare = [x for i, (x, d) in enumerate(zip(S, off)) if d > (0.006 if i < last else end) * far]
             best = max(((sum(min(gap(z, x) for z in flat([q]) if J(z) == k) < 0.02 * far for x in bare), i) for i, q in enumerate(rest) if any(J(z) == k for z in flat([q]))), key=lambda x: (x[0], -x[1]), default=(0, 0))
             if not bare or not best[0]:
                 break
@@ -227,7 +231,7 @@ def standin(m, size):
     if low is not None and front and under(low) < min(map(under, front)) - 0.12:
         take(low)
     # then what covers most of what is still bare, and what shows most
-    n = LAID[size]
+    n = max(LAID[size], len(flat(front)) + 6)
     pad = 0.012 * far
     over = np.zeros(len(P), bool)
     for q in flat(front):
@@ -236,18 +240,38 @@ def standin(m, size):
     F = [(i, z) for i, q in enumerate(rest + front) for z in flat([q])]
     D, row = apart([z for _, z in F]), np.array([i for i, _ in F])
     held = {i for i in range(len(rest), len(rest) + len(front))}
-    todo = set(range(len(left)))
+    N = len(rest) + len(front)
+    M = np.minimum.reduceat(D, np.unique(row, return_index=True)[1], 1)  # (each solid to each row of the list)
+    on = lambda i: M[row == i]  # noqa: E731
     size_ = len(flat(front))
+    todo = set(range(len(left)))
+    gain = lambda c, w: (c & ~over).mean() * 0.6 + w  # noqa: E731
     while todo and size_ < n:
-        near = D[:, np.isin(row, list(held))].min(1) < 0.045 * far
-        # (never the tip of a horn whose foot isn't there)
-        k = max(todo, key=lambda i: ((left[i][1] & ~over).mean() * 0.6 + left[i][0]["worth"]) / left[i][2] ** 0.7 * (1.0 if near[row == i].all() else 0.15))
-        q, c, count = left[k]
-        todo.discard(k)
-        held.add(k)
-        over |= c
-        size_ += count
-        take(q)
+        got = sorted(held)
+        firm = {i for i in todo if (on(i)[:, got].min(1) < 0.045 * far).all()}
+        best = (-1.0, ())
+        for i in todo:
+            q, c, count = left[i]
+            # (one knows it by its head: ears and horns before a belt)
+            face = 1.8 if m.order[J(q)].startswith(HEADS) else 1.0
+            v = gain(c, q["worth"]) * face
+            if i in firm:
+                best = max(best, (v / count**0.7, (i,)))
+                continue
+            # (the tip of a horn never without its foot: the two of them, or not yet)
+            best = max(best, (0.15 * v / count**0.7, (i,)))
+            if v > 0.004:
+                for j in firm:
+                    if (on(i)[:, j] < 0.045 * far).all():
+                        o, d, more = left[j]
+                        best = max(best, (gain(c | d, q["worth"] + o["worth"]) * face / (count + more) ** 0.7, (j, i)))
+        for i in best[1]:
+            q, c, count = left[i]
+            todo.discard(i)
+            held.add(i)
+            over |= c
+            size_ += count
+            take(q)
     more = [q for L in X[1:] for q in L]
     # (of the rest of it: a few now, so that a rank and a phase show from afar too)
     late = [q for q in more if q["worth"] > 0.002][: 14 if size == "boss" else 6]

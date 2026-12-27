@@ -507,7 +507,7 @@ def main(designs, make, only=None):
             books.append([])
         books[-1].append(line)
     open(os.path.join(DEST, "init.luau"), "w").write(HEAD % ("THE MONSTERS INSIDE THE PLACE: the index", "\tMesh m1, m2...: its packed bytes, unpacked bytes, vertices, triangles (Hunter/MonsterKit reads\n\tthem); modules: { name, the first mesh in it }; the names the designs count from 0.\n")
-           + "return {\n\tformat = 2,\n\tslots = %s,\n\tjoints = %s,\n\tpoints = %s,\n\tdesigns = %d,\n\tmodules = { %s },\n\tmeshes = %s,\n}\n" % (q(slots), q(names), q(points), len(books), ", ".join('{ "%s", %d }' % x for x in zip(mods, first)), text))
+           + "return {\n\tformat = 3,\n\tslots = %s,\n\tjoints = %s,\n\tpoints = %s,\n\tdesigns = %d,\n\tmodules = { %s },\n\tmeshes = %s,\n}\n" % (q(slots), q(names), q(points), len(books), ", ".join('{ "%s", %d }' % x for x in zip(mods, first)), text))
     for i, L in enumerate(books):
         open(os.path.join(DEST, "Designs%02d.luau" % (i + 1)), "w").write(HEAD % ("WHAT EACH MONSTER IS MADE OF", "\tid = { packed bytes, unpacked bytes, text }: Hunter/MonsterKit reads one when its kind is first built.\n") + "return {\n" + "\n".join(L) + "\n}\n")
     tot = sum(os.path.getsize(os.path.join(DEST, f)) for f in os.listdir(DEST))
