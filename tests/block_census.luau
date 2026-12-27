@@ -30,9 +30,11 @@ local BUILT = {
 }
 local BUILT_NAME = {
 	Thread = "a thread it hangs by", Pane = "a sheet of ice, in splinters", Post = "an iron post", Link = "a chain's links", Leaf = "a leaf, a ticket, a page in the wind", Door = "a stone door", Dark = "the dark closing in, black smoke over its edges", Roof = "the ceiling of a place made for a scene", Water = "black water",
-	RingStone = "a great stone ring", Stone = "a standing stone", Step = "a stair of stone", Channel = "a groove cut in a stone", Letter = "a letter cut in a stone, not lit yet", Carved = "signs cut in a floor or a door, not lit yet",
+	RingStone = "a great stone ring", Stone = "a standing stone, a wall's stones (two wedges each: they break apart)", Step = "a stair of stone", Channel = "a groove cut in a stone", Letter = "a letter cut in a stone, not lit yet", Carved = "signs cut in a floor or a door, not lit yet",
 	Mirror = "a standing mirror: its glass, its dark, its frame", Hole = "the dark behind a broken wall (the stones round it stay)", Anvil = "an anvil: foot, waist, face and horn", Shaft = "an arrow's shaft, with its head and its feathers", Plinth = "what a statue stands on",
 	UltOrb = "a black sun: two hoops of light turn round it, and what it draws in runs to it",
+	Throne = "a throne: steps, seat, cushion, pointed back, arms and posts of shaped pieces (client/BossProps)", Book = "an open book: boards, spine, a stack of leaves, brass corners (client/BossProps)",
+	Snow = "a drift of snow and the clods that fall off it",
 	Forged = "a great blade, shield, hammer, bell or plough put together of tubes, wedges and boards (client/PlayFxBladesKit)",
 }
 local function built(by: string, name: string): boolean

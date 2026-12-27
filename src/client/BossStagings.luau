@@ -96,17 +96,8 @@ S.throne = function(C)
 		local off = math.clamp(back - H * 0.3, H * 0.2, H * 0.9)
 		local at = C.foot - way * off
 		local cf = CFrame.fromMatrix(at, way:Cross(UP), UP, -way)
-		local dark, trim = rgb(40, 37, 48), rgb(132, 104, 58)
-		local w = H * 0.46
 		local top = H * 0.27
-		table.insert(own, C:block(V(w * 2.1, H * 0.06, H * 0.7), cf * F(0, H * 0.03, H * 0.05), dark, M.Marble))
-		table.insert(own, C:block(V(w, top, H * 0.34), cf * F(0, top / 2, H * 0.17), dark, M.Marble))
-		table.insert(own, C:block(V(w * 1.05, H * 1.15, H * 0.09), cf * F(0, H * 0.575, H * 0.38), dark, M.Marble))
-		for s = -1, 1, 2 do
-			table.insert(own, C:block(V(H * 0.09, H * 0.15, H * 0.34), cf * F(s * w * 0.58, top + H * 0.07, H * 0.16), trim, M.Metal))
-			table.insert(own, C:block(V(H * 0.09, H * 1.3, H * 0.1), cf * F(s * w * 0.58, H * 0.65, H * 0.39), trim, M.Metal))
-			table.insert(own, C:block(V(H * 0.07, H * 0.2, H * 0.08), cf * F(s * w * 0.58, H * 1.38, H * 0.39) * rz(s * -8), trim, M.Metal, "WedgePart"))
-		end
+		own = C:throne(cf, H * 0.46, top, { gem = C.info.glow })
 		base = at + UP * top + way * (H * 0.03)
 	end
 	-- seated: its hips on the seat, its legs out in front, its head down on its chest
@@ -183,8 +174,9 @@ S.throne = function(C)
 	C:at(3.05, function()
 		-- (and the rest of it when he stands)
 		C:shards(base + UP * (H * 0.5) - way * (H * 0.3), 22, H * 0.15, rgb(52, 48, 62), M.Marble, UP * 14 + way * 10, H * 0.32)
+		-- (its steps stay; the seat, the back, the arms and the posts each go their own way)
 		for i, b in own do
-			if i > 1 and b then
+			if i > 1 then
 				C:throw(b, V(C.rng:NextNumber(-6, 6), C.rng:NextNumber(2, 9), 0) - way * C.rng:NextNumber(2, 8), 2.2, 4)
 			end
 		end
@@ -221,7 +213,7 @@ S.snow = function(C)
 	C:move(0, 0.01, down)
 	C:pose(0, 0.01, curled)
 	C:still(0, 1.9)
-	-- the drift: soft heaps over it, wide at the foot
+	-- the drift: soft heaps over it, wide and low, and lumps of it all round its foot
 	local heaps = {}
 	local n = if C.low then 7 else 13
 	for i = 1, n do
@@ -230,21 +222,28 @@ S.snow = function(C)
 		local r = math.sqrt(u) * 0.46
 		local w = H * (0.62 - 0.3 * u)
 		local p = f + C.front * (H * (0.12 + cos(a) * r * 1.25)) + C.side * (H * sin(a) * r)
-		local b = C:round(V(w * 1.25, H * (0.62 - u * 0.46), w), F(p) * ry(i * 47), ice:Lerp(rgb(150, 178, 214), C.rng:NextNumber(0, 0.22)), mat)
+		local b = called("Snow", C:round(V(w * 1.62, H * (0.6 - u * 0.46), w * 1.24), F(p) * ry(i * 47) * rz(C.rng:NextNumber(-7, 7)), ice:Lerp(rgb(150, 178, 214), C.rng:NextNumber(0, 0.22)), mat))
 		if b then
 			table.insert(heaps, { b = b, cf = b.CFrame, size = b.Size, u = u })
 		end
 	end
+	for i = 1, if C.low then 5 else 16 do
+		local a = i * 2.4 + 0.7
+		local r, w = H * C.rng:NextNumber(0.62, 0.82), H * C.rng:NextNumber(0.08, 0.2)
+		called("Snow", C:round(V(w * 1.7, w * 0.7, w * 1.2), F(f + C.front * (H * 0.12 + cos(a) * r * 1.1) + C.side * (sin(a) * r)) * ry(i * 61), ice:Lerp(rgb(150, 178, 214), C.rng:NextNumber(0.05, 0.3)), mat))
+	end
 	-- what the ones before you left standing in it
-	local wood, steel = rgb(74, 56, 44), rgb(150, 160, 176)
 	for i, o in { { 0.62, 0.3, 14, 1 }, { 0.5, -0.42, -20, 0.8 }, { -0.2, 0.55, 26, 0.9 } } do
 		if i == 1 or not C.low then
-			local g = f + C.front * (H * o[1]) + C.side * (H * o[2])
-			local cf = F(g) * rz(o[3]) * rx(o[3] * 0.4)
-			local L = 5.2 * o[4]
-			C:block(V(0.22, L, 0.22), cf * F(0, L * 0.4, 0), wood, M.Wood)
-			C:block(V(0.9, 0.16, 0.22), cf * F(0, L * 0.72, 0), steel, M.Metal)
-			C:block(V(0.3, 1, 0.3), cf * F(0, L * 0.95, 0), wood, M.Leather)
+			local cf = F(f + C.front * (H * o[1]) + C.side * (H * o[2])) * ry(i * 70) * rz(o[3]) * rx(o[3] * 0.4)
+			if i == 1 then
+				C:axe(cf * F(0, -0.6, 0), 5.4 * o[4])
+			elseif i == 2 then
+				-- (a blade driven in to half its length: its hilt up)
+				C:sword(cf * F(0, 3.4 * o[4], 0) * rx(180), 5.2 * o[4])
+			else
+				C:spear(cf * F(0, -0.8, 0), 7.4 * o[4])
+			end
 		end
 	end
 
@@ -263,7 +262,7 @@ S.snow = function(C)
 			break
 		end
 	end
-	local dark = C:round(V(H * 0.4, H * 0.13, H * 0.12), F(hollow - UP * (H * 0.3)), rgb(14, 20, 34), M.SmoothPlastic)
+	local dark = called("Hole", C:round(V(H * 0.4, H * 0.13, H * 0.12), F(hollow - UP * (H * 0.3)), rgb(14, 20, 34), M.SmoothPlastic))
 	for s = -1, 1, 2 do
 		table.insert(eyes, { s = s, b = C:round(V(H * 0.075, H * 0.035, H * 0.03), F(hollow - UP * (H * 0.3)), C.info.glow or rgb(130, 220, 255), M.Neon) })
 	end
@@ -284,7 +283,12 @@ S.snow = function(C)
 	C:pose(3.6, 4.05, { Torso = rx(-12), Head = rx(-6), ArmR = rx(-8) * rz(16), ArmL = rx(-8) * rz(-16) }, "smooth")
 	C:pose(4.05, 4.3, { Torso = rx(14), Head = rx(18), ArmR = rx(-18) * rz(46), ArmL = rx(-18) * rz(-46) }, "out")
 
+	-- (the powder that hangs where it broke through)
+	local powder = C:bank(V(H * 1.3, H * 0.8, H * 1.3), F(f + UP * (H * 0.36)), ice, { rate = 70, speed = 5 })
 	C.each = function(t: number)
+		if powder then
+			powder.thick(if t < 2.25 then 0 else 0.85 * clamp01((t - 2.25) / 0.12) * clamp01((3.9 - t) / 1.2))
+		end
 		for _, h in heaps do
 			if h.b.Parent then
 				if t < 2.3 then
@@ -293,11 +297,11 @@ S.snow = function(C)
 					h.b.CFrame = h.cf * F(0, H * lift, 0)
 					h.b.Size = h.size * (1 + lift * 0.4)
 				else
-					-- (it slides off its shoulders to both sides and settles low)
-					local k = clamp01((t - 2.3 - h.u * 0.25) / 0.8)
+					-- (it slides off its shoulders to both sides and settles low: it never hangs in the air)
+					local k = clamp01((t - 2.3 - h.u * 0.14) / 0.6)
 					local out = h.cf.Position - f
 					local side = if out.Magnitude > 0.1 then out.Unit else C.side
-					h.b.CFrame = h.cf + side * (H * 0.55 * k) + UP * (H * 0.5 * sin(k * pi) * (1 - h.u) - H * 0.12 * k)
+					h.b.CFrame = h.cf + side * (H * 0.55 * k) + UP * (H * 0.14 * sin(k * pi) * (1 - h.u) - H * 0.12 * k)
 					h.b.Size = h.size * V(1 + 0.3 * k, 1 - 0.72 * k, 1 + 0.3 * k)
 				end
 			end
@@ -338,10 +342,11 @@ S.snow = function(C)
 		C:sound("earth.rumble", f)
 		C:shake(0.3)
 		C:fx("ground", f, H * 0.7)
-		C:shards(f + UP * (H * 0.3), 20, H * 0.13, ice, mat, UP * 26, H * 0.3, { wild = 16 })
+		C:shards(f + UP * (H * 0.3), 10, H * 0.1, ice, mat, UP * 26, H * 0.3, { wild = 16 })
+		C:clods(f + UP * (H * 0.3), 34, H * 0.06, ice, UP * 24, H * 0.34)
 	end)
 	C:at(2.85, function()
-		C:shards(C:p(0, 0, 0.75), 14, H * 0.09, ice, mat, UP * 4, H * 0.25, { wild = 9 })
+		C:clods(C:p(0, 0, 0.75), 20, H * 0.05, ice, UP * 4, H * 0.22)
 		C:sound("boss.avalanche", f)
 	end)
 	C:at(3.45, function()
@@ -501,26 +506,28 @@ local function cold(C: any, t: number, tint: Color3?)
 	local c = tint or rgb(204, 212, 240)
 	grade(C, { { 0, -0.04, -0.2, 0.14, c, 0.45 }, { t, -0.06, -0.22, 0.2, c, 0.5 }, { t + 0.7, 0, 0, 0.13, WHITE, 0.2 } })
 end
--- bones, blades and shields of the ones before you: a heap at `at`, w studs wide
-local function remains(C: any, at: Vector3, w: number, n: number): { any }
-	local out = {}
-	local wood, steel, cloth = rgb(82, 62, 46), rgb(140, 148, 162), { rgb(110, 38, 44), rgb(44, 58, 96), rgb(74, 78, 70) }
-	for i = 1, math.max(3, math.floor(n * C.few + 0.5)) do
+-- blades, shields, helmets and coats of the ones before you: a heap at `at`, w studs wide
+local function remains(C: any, at: Vector3, w: number, n: number)
+	local cloth = { rgb(110, 38, 44), rgb(44, 58, 96), rgb(74, 78, 70) }
+	for i = 1, math.max(4, math.floor(n * C.few + 0.5)) do
 		local a, r = i * 2.4, w * 0.5 * math.sqrt(C.rng:NextNumber())
 		local cf = F(at + V(cos(a) * r, 0.25 + (1 - r / w) * w * 0.12, sin(a) * r)) * A(C.rng:NextNumber(-0.5, 0.5), a, C.rng:NextNumber(-0.6, 0.6))
-		local k = i % 4
+		local k, hue = i % 4, cloth[i % 3 + 1]
 		if k == 0 then
-			table.insert(out, C:block(V(0.24, 0.12, 3.8), cf, steel, M.Metal))
-			table.insert(out, C:block(V(1.2, 0.2, 0.24), cf * F(0, 0, 1.3), wood, M.Wood))
+			-- (every other one an axe; both lie flat)
+			if i % 8 == 0 then
+				C:axe(cf * rx(-90) * F(0, -2, 0), 4.4)
+			else
+				C:sword(cf * rx(-90) * F(0, -1.2, 0), 4.9)
+			end
 		elseif k == 1 then
-			table.insert(out, C:block(V(2.2, 0.3, 2.6), cf * rx(20), steel:Lerp(cloth[i % 3 + 1], 0.5), M.Metal))
+			C:shield(cf * rx(20), 1.3, hue)
 		elseif k == 2 then
-			table.insert(out, C:round(V(1.1, 1, 1.2), cf * F(0, 0.3, 0), steel, M.Metal))
+			C:helm(cf * F(0, 0.4, 0) * rx(C.rng:NextNumber(-70, 70)), 1, { crest = hue })
 		else
-			table.insert(out, C:block(V(2.4, 0.16, 1.7), cf, cloth[i % 3 + 1], M.Fabric))
+			C:coat(cf, 1.05, hue)
 		end
 	end
-	return out
 end
 
 -- ══ IT EATS WHAT THE LAST PARTY LEFT ═════════════════════════════════════════════════════
@@ -550,7 +557,7 @@ S.feast = function(C)
 	C:shot(0.9, C:out(0.8, 0.46, 0.52), C:out(0.72, 0.4, 0.54), C:p(0, 0, 0.6), C:p(0, 0, 0.62), { ease = "out", fov = { 40, 36 }, roll = { -2, -3 } })
 	C:shot(1.6, C:out(1.12, 0.2, 0.08), C:out(1.0, 0.14, 0.12), C:p(0, 0, 0.45), C:p(0, 0, 0.62), { ease = "out", fov = { 62, 56 } })
 	C:finish(3.85)
-	local blade = C:block(V(0.3, 0.14, 4.4), F(C:p(0.1, 0.5, 0.2)) * rx(-60), rgb(160, 168, 182), M.Metal)
+	local blade = C:sword(F(C:p(0.1, 0.5, 0.2)) * rx(-150), 5.4, { wide = 0.09 })
 	C.each = function(t: number)
 		C:lights(if t < 3.1 then 0.35 else 0.35 + 0.65 * clamp01((t - 3.1) / 0.6))
 		C:eyes(if t < 2.5 then 0.35 else 1)
@@ -638,8 +645,9 @@ S.wall = function(C)
 	for r = 0, rows - 1 do
 		for c = 0, cols - 1 do
 			local x = (c - (cols - 1) / 2) * w + (if r % 2 == 0 then w * 0.18 else -w * 0.18)
-			local b = C:block(V(w * 0.98, h * 0.96, H * 0.07), cf * F(x, (r + 0.5) * h, -H * 0.02), stone:Lerp(rgb(40, 40, 50), C.rng:NextNumber(0, 0.5)), M.Slate)
-			table.insert(blocks, { b = b, cf = b and b.CFrame, x = x / H, y = (r + 0.5) * h / H })
+			local at0 = cf * F(x, (r + 0.5) * h, -H * 0.02)
+			local b = C:rock(at0, V(w * 0.98, h * 0.96, H * 0.07), stone:Lerp(rgb(40, 40, 50), C.rng:NextNumber(0, 0.5)))
+			table.insert(blocks, { b = b, cf = at0, x = x / H, y = (r + 0.5) * h / H })
 		end
 	end
 	local behind = C:stand(f + way * (far + H * 0.95), C.front)
@@ -664,9 +672,10 @@ S.wall = function(C)
 		C:lights(if t < 2.0 then 0.5 else 0.5 + 0.5 * clamp01((t - 2.05) / 0.6))
 		if not C.broke then
 			for _, q in blocks do
-				if q.b and not q.out then
+				if not q.out and q.hit ~= hit then
+					q.hit = hit
 					local d = math.max(0, 1 - math.abs(q.x) * 1.4 - math.abs(q.y - 0.6) * 0.9)
-					q.b.CFrame = q.cf * F(0, 0, hit * d * H * 0.05) * A(0, hit * d * q.x * 0.5, 0)
+					C:put(q.b, q.cf * F(0, 0, hit * d * H * 0.05) * A(0, hit * d * q.x * 0.5, 0))
 				end
 			end
 		end
@@ -690,9 +699,11 @@ S.wall = function(C)
 			end
 			-- (the stones over its eyes are gone)
 			for _, q in blocks do
-				if q.b and math.abs(q.x) < 0.24 and math.abs(q.y - 0.72) < 0.13 then
+				if math.abs(q.x) < 0.24 and math.abs(q.y - 0.72) < 0.13 then
 					q.out = true
-					C:throw(q.b, C.front * C.rng:NextNumber(10, 20) + C.side * (q.x * H * 2.6) + UP * C.rng:NextNumber(-4, 8), 7, 3.5)
+					for _, half in q.b.halves do
+						C:throw(half, C.front * C.rng:NextNumber(10, 20) + C.side * (q.x * H * 2.6) + UP * C.rng:NextNumber(-4, 8), 7, 3.5)
+					end
 				end
 			end
 			for s = -1, 1, 2 do
@@ -707,8 +718,10 @@ S.wall = function(C)
 	C:at(2.0, function()
 		C.broke = true
 		for _, q in blocks do
-			if q.b and not q.out then
-				C:throw(q.b, C.front * C.rng:NextNumber(24, 58) + V(0, C.rng:NextNumber(2, 26), 0) + C.side * (q.x * H * 2.4), 7, 3.5)
+			if not q.out then
+				for _, half in q.b.halves do
+					C:throw(half, C.front * C.rng:NextNumber(24, 58) + V(0, C.rng:NextNumber(2, 26), 0) + C.side * (q.x * H * 2.4), 7, 3.5)
+				end
 			end
 		end
 		C:sound("boss.crash", at)
@@ -1693,7 +1706,7 @@ S.titan = function(C)
 	local by = V(C.S.me.X, C.floor, C.S.me.Z) + C.side * 2.4
 	local bits = {}
 	for i = 1, 5 do
-		table.insert(bits, { p = by + C.side * (i * 0.5 - 1.4) + C.front * ((i % 3) * 0.5), b = C:block(V(0.3, 0.2, 0.3) * (0.7 + i * 0.12), F(by), rgb(120, 118, 122), M.Slate) })
+		table.insert(bits, { p = by + C.side * (i * 0.5 - 1.4) + C.front * ((i % 3) * 0.5), b = C:round(V(0.42, 0.26, 0.34) * (0.7 + i * 0.12), F(by), rgb(120, 118, 122), M.Slate) })
 	end
 	C:shot(1.2, by + C.front * 3.4 + UP * 1.0 + C.side * 1.2, by + C.front * 3 + UP * 0.9 + C.side * 1, by - C.front * 6 + UP * 1.4, by - C.front * 6 + UP * 2, { ease = "linear", fov = { 46, 46 } })
 	-- 2. its foot, then all the way up it

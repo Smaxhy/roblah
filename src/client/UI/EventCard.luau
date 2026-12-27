@@ -671,7 +671,12 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 	end
 	if clash or gainKey then
 		local id = if clash then (if clash.fight then "misc.fight" else "stat." .. tostring(clash.stat)) else "stat." .. tostring(gainKey)
-		local icon = Emblem.make(id, if hunter then 22 else 20, if Theme.flags.graphite then (if clash and clash.fight then C.crimsonHi else C.sub) else Color3.new(1, 1, 1), if Theme.flags.graphite then (if clash and clash.fight then C.crimsonHi else C.text) else Color3.new(1, 1, 1))
+		-- (graphite: red for a fight; else its stat's own quiet colour, the same as that stat's bar)
+		local size = if hunter then 22 else 20
+		local icon = if not Theme.flags.graphite
+			then Emblem.make(id, size, Color3.new(1, 1, 1), Color3.new(1, 1, 1))
+			elseif clash and clash.fight then Emblem.make(id, size, C.crimsonHi, C.crimsonHi)
+			else Emblem.life(id, size)
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.fromScale(0.5, 0.5)
 		icon.ZIndex = 4

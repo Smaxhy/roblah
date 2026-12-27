@@ -47,9 +47,20 @@ return function(G: any): any
 				local dir = V(math.cos(a), 0, math.sin(a))
 				local len = r * 0.55
 				local mid = V(at.X, y, at.Z) + dir * (r - len / 2)
-				add(V(if wide then 1.6 else 0.7, if wide then 1.4 else 0.7, len), CFrame.lookAt(mid, mid + dir) * CFrame.Angles(math.rad(4), 0, (i % 3 - 1) * 0.3), if i % 3 == 0 then LEAF else BARK)
+				local roll, color = CFrame.Angles(math.rad(4), 0, (i % 3 - 1) * 0.3), if i % 3 == 0 then LEAF else BARK
+				local tip = V(at.X, y, at.Z) + dir * r * 0.97
+				if wide then
+					-- (a long root bends on its way: a thick length, then a thinner one off to one side)
+					local bend = CFrame.Angles(0, if i % 2 == 0 then 0.17 else -0.17, 0):VectorToWorldSpace(dir)
+					local knee = V(at.X, y, at.Z) + dir * (r - len * 0.5)
+					local near, far = mid - dir * len * 0.2, knee + bend * len * 0.25
+					add(V(1.5, 1.4, len * 0.6), CFrame.lookAt(near, near + dir) * roll, color)
+					add(V(1.05, 1, len * 0.5), CFrame.lookAt(far, far + bend) * roll, color)
+					tip = knee + bend * len * 0.46
+				else
+					add(V(0.7, 0.7, len), CFrame.lookAt(mid, mid + dir) * roll, color)
+				end
 				if i % 2 == 0 and not few then
-					local tip = V(at.X, y, at.Z) + dir * r * 0.97
 					add(V(0.5, 1.6, 0.5), CFrame.new(tip + V(0, 0.6, 0)) * CFrame.Angles(math.rad(14) * dir.Z, 0, -math.rad(14) * dir.X), BARK, true)
 				end
 			end

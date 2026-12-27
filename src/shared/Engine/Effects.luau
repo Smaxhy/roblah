@@ -490,7 +490,13 @@ function Effects.apply(engine, life, result, report, extraCtx)
 		engine:moveSide(life, result.side, extra)
 	end
 	if result.form then
-		engine:setForm(life, result.form, extra)
+		-- (a world with a Rank Day: nobody has a rank before its age, whatever a story says)
+		local hw = engine.pack.hunterWorld
+		local day = hw and hw.awakening and hw.awakening.rankDay
+		local form = engine.pack.forms[result.form]
+		if not (day and form and (form.hunterRank or 0) > 0 and (life.age or 0) < (day.age or 12)) then
+			engine:setForm(life, result.form, extra)
+		end
 	end
 
 	-- (v0.12) a home of your own (Engine/Market.luau), and what's been done to your body
