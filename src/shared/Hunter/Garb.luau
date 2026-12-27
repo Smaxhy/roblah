@@ -317,6 +317,11 @@ function Garb.wear(ctx: any, recipe: { any }?): { BasePart }
 			for _, limbName in LIMBS[d.limb] do
 				local letter = limbName:sub(1, 1)
 				if side == nil or #LIMBS[d.limb] == 1 or side == letter then
+					-- (the trousers' own greaves and the boots': one of them, or the two would flicker in each other)
+					local plain = not r.shift and not r.scale and not r.flip
+					ctx.onLimb = ctx.onLimb or {}
+					if plain and ctx.onLimb[limbName .. name] then continue end
+					if plain then ctx.onLimb[limbName .. name] = true end
 					local shift = r.shift and V(r.shift[1], r.shift[2], r.shift[3])
 					for _, p in Garb.put(ctx, ctx.parts[limbName], name, resolved, { skip = r.skip, shift = shift, scale = r.scale, flip = r.flip, body = r.body }) do
 						table.insert(out, p)

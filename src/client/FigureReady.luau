@@ -10,8 +10,9 @@
 		FigureReady.ready(model) -> boolean         all of them (or this device can't: then it's as
 		                                            whole as it will ever be)
 		FigureReady.wait(model, max) -> boolean     yields until it's ready, at most `max` seconds
-		FigureReady.plain(model) -> Model?          the same body as six plain limbs and a face, in its
-		                                            own colours: what stands there meanwhile
+		FigureReady.plain(model) -> Model?          the same figure standing still, in Roblox's own parts
+		                                            (Hunter/GarbWedges; or six plain limbs in its
+		                                            colours): what stands there meanwhile
 		FigureReady.present(world, model, opts?)    puts it into a picture's world without its half-built
 		                                            moments: what stood there stays (nobody yet: the
 		                                            plain body) until it's whole, opts.max seconds at
@@ -30,6 +31,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local FigureReady = {}
 FigureReady.LIMBS = { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }
+FigureReady.PLAIN = 180 -- parts, the one that stands there meanwhile
 
 local function hunter(name: string): any
 	local ok, m = pcall(function()
@@ -55,6 +57,12 @@ function FigureReady.count(model: Instance, dressed: boolean?): (number, number)
 	local coming = Lib and Lib.coming
 	-- (nobody is building any: a weapon stays the parts it is)
 	local arms = Kit and Kit.arms and Kit.arms() and state ~= "idle" and state ~= "failed" and state ~= "none"
+	-- (no mesh is ever made here: it's whole once its clothes stand there in Roblox's own parts,
+	-- Hunter/GarbWedges)
+	if Garb and Garb.failed == true then
+		local fig = Garb.figs and Garb.figs[model]
+		garbOff = model:FindFirstChild("GarbWedges") ~= nil or fig ~= nil and fig.shown ~= nil
+	end
 	local done, total = 0, 0
 	-- (further off, or on a small device, the clothes are one simple mesh a limb: that's whole too)
 	local simple = false
@@ -147,11 +155,17 @@ function FigureReady.whole(item: Instance): boolean
 end
 
 function FigureReady.plain(model: Instance): Model?
-	local out = Instance.new("Model")
+	-- (what it wears, in a few parts, made at once)
+	local Wedges = hunter("GarbWedges")
+	local okW, dressed = pcall(function(): any
+		return if Wedges and model:FindFirstChild("Torso") then Wedges.still(model, FigureReady.PLAIN) else nil
+	end)
+	local worn: any = if okW then dressed else nil
+	local out = worn or Instance.new("Model")
 	out.Name = "PlainBody"
 	for _, name in FigureReady.LIMBS do
 		local limb = model:FindFirstChild(name)
-		if limb and limb:IsA("BasePart") then
+		if limb and limb:IsA("BasePart") and (name == "Head" or not worn) then
 			local p = Instance.new("Part")
 			p.Name = name
 			p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false

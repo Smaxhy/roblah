@@ -5,6 +5,9 @@
 	is used up, or taken away again after they were drawn. In every frame each of the six R6 parts, the hair
 	and the face must show in some form (a mesh, a joined mesh or a stand-in); a gap may last 0.4 s for
 	a limb, 1.2 s for the hair and the face. And with nothing failing, no stand-in ever shows.
+	And nobody is ever a BOX: until a figure's meshes are made, and for good where none may be, its clothes
+	stand there in Roblox's own parts (Hunter/GarbWedges), within their numbers; the frame the meshes are
+	on is the frame those go, never both, never neither.
 	With the clothes' data at the server (MODELS=asked, MODELS=lost: tests/loader): whoever is near
 	enough for the clothes in full waits for them in the finer simple shape, not the street's. And in
 	every mode: a server that has only just started, and what your own figure wears until it answers.
@@ -229,12 +232,18 @@ local function run(name: string, may: (number, string) -> boolean, o: any?)
 		end
 		return nil
 	end
-	local function sight(m: any): { [string]: boolean }
+	-- (and in how many of its three shapes at once: its meshes, a joined one, Roblox's own parts)
+	local function sight(m: any): ({ [string]: boolean }, number, boolean, number)
 		local out: { [string]: boolean } = {}
 		local headFar = false
+		local ways: { [string]: boolean } = {}
+		local block, parts = false, 0
 		for _, p in m:GetChildren() do
 			if p:IsA("BasePart") then
 				if seen(p) then
+					if p.Name == "GarbFar" then ways.far = true end
+					-- (a coat's or a haircut's own part shown as the block it is)
+					if p:GetAttribute("GarbMesh") or string.sub(p.Name, 1, 4) == "Hair" then block = true end
 					if p.Name == "GarbFar" or p.Name == "StandIn" then
 						local l = on(p)
 						if l then out[l] = true end
@@ -249,9 +258,19 @@ local function run(name: string, may: (number, string) -> boolean, o: any?)
 				end
 				for _, k in p:GetChildren() do
 					if k.Name == "GarbMesh" and seen(k) then
+						ways.full = true
 						if p:GetAttribute("GarbBody") then out[on(p) or "?"] = true end
 						if p.Name == "HairShell" then out.hair = true end
 						if p:GetAttribute("Face") and string.sub(p:GetAttribute("GarbMesh"), 1, 3) == "fe_" then out.face = true end
+					end
+				end
+			elseif p.Name == "GarbWedges" then
+				for _, k in p:GetChildren() do
+					parts += 1
+					if k:IsA("BasePart") and seen(k) then
+						ways.box = true
+						local l = on(k)
+						if k.Name == "FaceBit" then out.face = true elseif l == "Head" then out.hair = true elseif l then out[l] = true end
 					end
 				end
 			elseif p.Name == "StandIn" then
@@ -263,10 +282,13 @@ local function run(name: string, may: (number, string) -> boolean, o: any?)
 			end
 		end
 		if headFar then out.hair, out.face = true, true end
-		return out
+		local n = 0
+		for _ in ways do n += 1 end
+		return out, n, block, parts
 	end
 	local WHAT = { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg", "hair", "face" }
 	local gap, worst, who, stood = {}, {}, {}, 0
+	local double, blocks, mostParts, boxes = nil, 0, 0, 0
 	local torn, tornMost, nearby = {}, 0, 0
 	local wants = {}
 	for i, m in people do
@@ -294,7 +316,11 @@ local function run(name: string, may: (number, string) -> boolean, o: any?)
 			torn[i] = if fig and fig.want == 0 and fig.shown == 2 then (torn[i] or 0) + 1 / 60 else 0
 			tornMost = math.max(tornMost, torn[i])
 			nearby += if fig and fig.want == 0 then 1 else 0
-			local s = sight(m)
+			local s, ways, block, parts = sight(m)
+			if ways > 1 then double = double or string.format("person %d in two shapes at once at %.2f s", i, clock) end
+			if block then blocks += 1 end
+			if parts > 0 then boxes += 1 end
+			mostParts = math.max(mostParts, parts)
 			for _, w in WHAT do
 				if (w == "hair" or w == "face") and not wants[i][w] then continue end
 				local key = i .. w
@@ -310,6 +336,10 @@ local function run(name: string, may: (number, string) -> boolean, o: any?)
 	end
 	check((worst.limb or 0) <= 0.4 and (worst.head or 0) <= 1.2 and #errors == 0, string.format("%s: a limb was gone %.2f s at most, hair or face %.2f s (%d of %d meshes made, %d stand-ins at once)", name, worst.limb or 0, worst.head or 0, C.stats().built, asked, stood)
 		.. (if (worst.limb or 0) > 0.4 then "; " .. who.limb else "") .. (if (worst.head or 0) > 1.2 then "; " .. who.head else "") .. (if #errors > 0 then "; " .. errors[1] else ""))
+	check(not double, name .. ": nobody is ever in two shapes at once" .. (if double then ": " .. double else ""))
+	if o.boxless ~= false then
+		check(blocks == 0 and mostParts <= 450 and boxes > 0, string.format("%s: nobody is ever a box (%d looks at one); %d looks at somebody in Roblox's own parts, %d of them at most", name, blocks, boxes, mostParts))
+	end
 	return stood, Whole.standing, C, tornMost, nearby
 end
 local function dice(seed: number)

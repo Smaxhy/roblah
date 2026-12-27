@@ -461,14 +461,14 @@ local function drawPlainFace(head: BasePart, look: any, model: Model): number
 	return F.n
 end
 R6Rig.drawPlainFace = drawPlainFace
--- on a client that can't make meshes: the same face in parts (Hunter/GarbClient)
-function R6Rig.plainFace(model: Model)
+-- where no mesh is (yet): the same face in parts, on the model or in `into` (Hunter/GarbWedges)
+function R6Rig.plainFace(model: Model, into: Instance?)
 	local head, text = model:FindFirstChild("Head"), model:GetAttribute("FaceLook")
-	if not head or type(text) ~= "string" or model:FindFirstChild("FaceBit") then
+	if not head or type(text) ~= "string" or (into or model):FindFirstChild("FaceBit") then
 		return
 	end
 	local v = string.split(text, "|")
-	drawPlainFace(head :: BasePart, { face = v[1], eyes = v[2], brows = v[3], hairDye = v[4], skin = v[5], eyeGlow = v[6], marks = v[7], trim = v[8] }, model)
+	drawPlainFace(head :: BasePart, { face = v[1], eyes = v[2], brows = v[3], hairDye = v[4], skin = v[5], eyeGlow = v[6], marks = v[7], trim = v[8] }, (into or model) :: any)
 end
 
 -- ── block hair, for "no accessory" styles and when a mesh can't load ──────

@@ -24,12 +24,14 @@
 	tried again, a few seconds later each time (AGAIN), and the figure is finished then. A limb is
 	hidden only while its own mesh, or its far shape, is really there: never an empty arm.
 
-	If this client can't make meshes at all (EditableMesh not allowed), the pieces near enough to
-	boxes show as their plain parts, over limbs in the clothes' colours.
+	If this client can't make meshes at all (EditableMesh not allowed), and in the moments before a
+	figure's are made, the same clothes stand there in Roblox's own Blocks and Wedges (Hunter/GarbWedges:
+	fig.box). A figure is swapped whole: the frame its meshes are all on is the frame those go.
 ]]
 local Garb: any = require(script.Parent:WaitForChild("Garb"))
 local MeshTry: any = require(script.Parent:WaitForChild("MeshTry"))
 local GarbFar: any = require(script.Parent:WaitForChild("GarbFar"))
+local GarbWedges: any = require(script.Parent:WaitForChild("GarbWedges"))
 
 local function service(name: string): any
 	local ok, s = pcall(function() return game:GetService(name) end)
@@ -468,7 +470,7 @@ end
 -- everything of the figure that shows, at once
 local function eachMesh(fig: any, fn: (BasePart, BasePart?) -> ())
 	for p, m in fig.laid do fn(m, p) end
-	for _, m in fig.far or {} do fn(m, nil) end
+	for _, m in if fig.box then fig.box:GetChildren() else fig.far or {} do fn(m, nil) end
 end
 local function setFade(fig: any, t: number)
 	if fig.fade == t then
@@ -476,7 +478,7 @@ local function setFade(fig: any, t: number)
 	end
 	fig.fade = t
 	eachMesh(fig, function(m, p)
-		m.Transparency = math.max(if p then p:GetAttribute("GarbClear") or 0 else 0, t)
+		m.Transparency = math.max(if p then p:GetAttribute("GarbClear") or 0 else m:GetAttribute("BaseT") or 0, t)
 	end)
 end
 -- the square limbs go unseen under what's drawn on them; a fade put on them later (knocked down, a
@@ -571,17 +573,18 @@ local function plainFace(model: Instance)
 		rig.plainHair(model)
 	end)
 end
+-- (everybody's again: what they wear in Roblox's own parts)
 plainAll = function()
 	for _, fig in figs do
-		plainFace(fig.model)
-		for p in fig.parts do pcall(plain, p) end
-		pcall(hideLimbs, fig)
+		fig.dirty = true
+		fig.tries = 0
 	end
 end
 
 local function dropFar(fig: any)
 	for _, m in fig.far or {} do m:Destroy() end
-	fig.far = nil
+	if fig.box then fig.box:Destroy() end
+	fig.far, fig.box, fig.boxed = nil, nil, nil
 	if fig.worn then
 		fig.worn.users -= 1
 		fig.worn.at = os.clock()
@@ -636,6 +639,35 @@ local function showFar(fig: any, level: number): boolean
 	return true
 end
 
+-- dressed without one mesh, in `most` parts (Hunter/GarbWedges); fig.far is one part of each limb then
+local function showBox(fig: any, most: number, changed: boolean?): boolean
+	if fig.box and fig.boxed == most and not changed and fig.box.Parent == fig.model then
+		return true
+	end
+	local ok, box, one = pcall(GarbWedges.build, fig.model, most, breathe)
+	if not ok or not box then
+		if not ok then C.why = tostring(box) end
+		return false
+	end
+	if not alive(fig) then
+		box:Destroy()
+		return false
+	end
+	local fade = fig.fade
+	for _, m in if fade > 0 then box:GetChildren() else {} do
+		if m:IsA("BasePart") then m.Transparency = math.max(m:GetAttribute("BaseT") or 0, fade) end
+	end
+	-- (all in one go, as a joined shape)
+	dropFar(fig)
+	box.Parent = fig.model
+	fig.box, fig.boxed, fig.far = box, most, one
+	hideLimbs(fig)
+	hideSmall(fig, true)
+	for _, m in fig.laid do m.LocalTransparencyModifier = 1 end
+	dropFull(fig)
+	return true
+end
+
 local function showFull(fig: any): boolean
 	local covered = fig.far ~= nil
 	local list = {}
@@ -683,7 +715,7 @@ local function showFull(fig: any): boolean
 			fig.laid[p] = lay(fig, p, t, covered)
 			if p:GetAttribute("GarbBody") and not covered then hideLimbs(fig) end
 		elseif C.failed then
-			pcall(plain, p)
+			return false -- (never a block of it: its clothes stand there in Roblox's own parts, work() sees to it)
 		end
 	end
 	if not alive(fig) then
@@ -739,14 +771,33 @@ local function work(fig: any)
 	fig.busy = true
 	local ok, err = pcall(function()
 		repeat
+			local changed = fig.dirty
 			fig.dirty = false
 			local want = fig.want
 			if C.failed then
-				for p in fig.parts do pcall(plain, p) end
-				plainFace(fig.model)
-				hideLimbs(fig)
+				local kind = if fig.casual then "small" elseif fig.always then "you" elseif want <= 1 then "near" else "crowd"
+				if not showBox(fig, GarbWedges.most(kind), changed) and alive(fig) then
+					for p in fig.parts do pcall(plain, p) end
+					plainFace(fig.model)
+					hideLimbs(fig)
+				end
 				fig.shown = want
 				return
+			end
+			if fig.shown == nil and not fig.box and fresh(fig, 0) then
+				-- (nothing of it is made yet: what it wears stands there in the meantime, a few parts)
+				if fig.always then
+					local keys = {}
+					for p in fig.parts do
+						if not templates[keyOf(p)] then table.insert(keys, p:GetAttribute("GarbMesh")) end
+					end
+					pcall(Garb.want, keys, 1)
+				end
+				showBox(fig, GarbWedges.most(if fig.casual then "small" elseif fig.always then "near" else "crowd"))
+				if C.failed then
+					fig.dirty = true
+					continue
+				end
 			end
 			if fig.shown == nil and fig.live and want < 2 and fresh(fig) and showFar(fig, 2) then
 				return -- (it's dressed; the rest after everyone else is too)
@@ -960,7 +1011,11 @@ function C.stats(): any
 		local k = if f.shown == 0 then "full" elseif f.shown == 1 then "mid" elseif f.shown == 2 then "far" elseif f.shown == 3 then "plain" else "undressed"
 		n[k] += 1
 	end
-	return { built = built, failed = lost, why = C.why, figures = n }
+	local boxes = 0
+	for _, f in figs do
+		if f.box then boxes += 1 end
+	end
+	return { built = built, failed = lost, why = C.why, figures = n, boxes = boxes }
 end
 
 return C

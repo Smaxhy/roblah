@@ -253,7 +253,8 @@ class Cell:
         if len(self.pts) < 3 or self.area <= 0:
             return
         self.fit(hint)
-        self.E = (1 - min(1, self.best[0])) * self.area
+        if self.best is not None:  # (a sliver nothing fits: as if it were empty)
+            self.E = (1 - min(1, self.best[0])) * self.area
 
     def few(self, n=11):
         """the likeliest shapes, some of every kind"""
