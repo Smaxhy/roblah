@@ -1,15 +1,16 @@
 --[[
 	THE FORGE AND THE ENCHANTING CIRCLE, AS PLACES (BitLeveling). One builder for everywhere they
 	stand: the market smithy, your home, your own workshop (it grows with its tier), and the stage
-	the Forge screen looks at (client/UI/ForgeStage). Plain parts, no meshes, no assets.
+	the Forge screen looks at (client/UI/ForgeStage). Plain parts, no meshes, no assets. The weapons
+	on its wall are the game's own: here are only their hooks, client/WeaponRacks hangs them there.
 
 		ForgePlace.forge(parent, at, tier, opts) -> set
 			at: CFrame, the floor under the anvil; the open side is +Z, the back wall -Z
 			tier 1..3: a brick hearth and a stump anvil; a copper hood and a stone anvil block; pillars
 			    with running metal, a hoist and a great wheel
 			opts: { walls = true (the back wall and floor), lights = true, far = false (a few big
-			    shapes only), blades = how many hang on the wall }
-			set: { model, tier, anvil (CFrame of the anvil's top, X along it), smith (CFrame of the feet
+			    shapes only) }
+			set: { model, tier, hooks = { CFrame } (Hunter/WeaponStand's `hang`; drop: its `room`; kind: the set to pick from), anvil (CFrame of the anvil's top, X along it), smith (CFrame of the feet
 			    behind it, looking out), fire, trough (Vector3), coals = { parts that glow } }
 		ForgePlace.stall(parent, at, tier, { room, sign, far, lights }) -> set
 			the small forge of a street stall, or of a corner of a room
@@ -156,17 +157,17 @@ local function hearth(b: any, tier: number, coals: { BasePart }, lay: any?)
 	return V(x, 3.2, z)
 end
 
-local function blade(b: any, x: number, y: number, z: number, kind: number)
-	local len = 2.5 + (kind % 3) * 0.55
-	local wide = if kind % 4 == 1 then 0.5 else 0.3
-	b("HookChain", V(x, y + 0.42, z), V(0.07, 0.84, 0.07), IRON, M.Metal)
-	b("Pommel", V(x, y - 0.05, z), V(0.24, 0.24, 0.24), BRASS, M.Metal, nil, "ball")
-	b("Grip", V(x, y - 0.45, z), V(0.17, 0.75, 0.17), LEATHER, M.Fabric)
-	b("Guard", V(x, y - 0.86, z), V(if kind % 2 == 0 then 1 else 0.7, 0.14, 0.24), if kind % 3 == 0 then BRASS else IRON_HI, M.Metal)
-	b("HangingBlade", V(x, y - 0.93 - len / 2, z), V(wide, len, 0.09), STEEL, M.Metal)
-	b("BladeGroove", V(x, y - 0.95 - len * 0.38, z), V(wide * 0.26, len * 0.7, 0.11), IRON_HI, M.Metal)
-	b("BladeEdge", V(x + wide * 0.5, y - 0.93 - len / 2, z + 0.01), V(0.07, len * 0.98, 0.06), C(226, 232, 240), M.Metal)
-	b("BladeTip", V(x, y - 0.93 - len, z), V(wide * 0.71, wide * 0.71, 0.085), STEEL, M.Metal, CFrame.Angles(0, 0, rad(45)))
+-- the rail on the wall, and the hooks a weapon hangs from, one at each x (its upper end is at the hook,
+-- a little out from the wall, its flat side to the room). floor: what it may reach down to
+local function rail(b: any, at: CFrame, set: any, xs: { number }, y: number, z: number, floor: number)
+	local x0, x1 = math.min(table.unpack(xs)), math.max(table.unpack(xs))
+	b("BladeRail", V((x0 + x1) / 2, y, z), V(x1 - x0 + 1.2, 0.18, 0.18), IRON_HI, M.Metal)
+	set.hooks, set.drop = {}, y - 0.42 - floor
+	for _, x in xs do
+		b("HookChain", V(x, y - 0.2, z + 0.06), V(0.07, 0.4, 0.07), IRON, M.Metal)
+		b("Hook", V(x, y - 0.4, z + 0.14), V(0.34, 0.09, 0.3), BRASS, M.Metal)
+		table.insert(set.hooks, at * CFrame.new(x, y - 0.42, z + 0.16) * CFrame.Angles(0, math.pi, 0))
+	end
 end
 
 -- THE STANDING FIRE: what only a forge of the highest tier has, over its roof, seen from two streets
@@ -268,11 +269,11 @@ function ForgePlace.stall(parent: Instance?, at: CFrame, tier: number?, opts: an
 		b("StallBack", V(2.6, 4.4, -5.2), V(9, 8.6, 0.3), WOOD, M.WoodPlanks)
 		b("StallRoof", V(1.9, 9.35, -2.1), V(11, 0.35, 7.4), WOOD_LO, M.WoodPlanks, CFrame.Angles(rad(-9), 0, 0))
 		b("StallEave", V(0.3, 9.7, 1.3), V(14.6, 0.5, 0.4), trim, M.Metal)
-		b("BladeRail", V(3.4, 7.9, -4.85), V(7, 0.16, 0.16), IRON_HI, M.Metal)
-		local n = 3 + t
-		for i = 1, n do
-			blade(b, 0.7 + (i - 1) * (5.6 / (n - 1)), 7.2, -4.85, i)
+		local xs = {}
+		for i = 1, 3 + t do
+			xs[i] = 0.5 + 5.4 * (i - 1) / (2 + t)
 		end
+		rail(b, at, set, xs, 7.9, -4.85, 0.4)
 		-- the sign: a dark board, and an anvil cut out over it
 		local sign = b("ForgeSign", V(0.3, 11.1, 1.35), V(8, 1.9, 0.3), C(30, 24, 22), M.Wood)
 		b("SignEdge", V(0.3, 12.15, 1.35), V(8.3, 0.22, 0.42), trim, M.Metal)
@@ -292,11 +293,9 @@ function ForgePlace.stall(parent: Instance?, at: CFrame, tier: number?, opts: an
 			g.Parent = sign
 		end
 	else
-		-- in a room: a hood pipe is enough, and two blades on the wall behind when it is a fine one
+		-- in a room: a hood pipe is enough, and a weapon more on the wall behind with every tier
 		b("BackPlate", V(-0.2, 3.6, -2.9), V(8.6, 5.4, 0.24), STONE_LO, M.Slate)
-		for i = 1, t do
-			blade(b, -0.6 + i * 1.2, 6.6, -2.65, i)
-		end
+		rail(b, at, set, ({ { 0.6 }, { 0.6, 2 }, { 0.6, 2, 3.4 } })[t], 6.05, -2.66, 0.3)
 	end
 	if o.lights ~= false then
 		local f = b("FireLight", V(lay.x + 0.4, 3.6, lay.z + 1), V(0.2, 0.2, 0.2), EMBER[1], M.SmoothPlastic)
@@ -395,21 +394,19 @@ function ForgePlace.forge(parent: Instance?, at: CFrame, tier: number?, opts: an
 	b("TroughWater", V(tx, 2.32, tz), V(0.06, 2.3, 2.3), C(44, 82, 104), M.Glass, UP, "rod")
 	set.trough = (at * CFrame.new(tx, 2.4, tz)).Position
 
-	-- the wall of blades, on an iron rail
-	local n = o.blades or ({ 3, 5, 6 })[t]
+	-- the wall of blades, on an iron rail as high as the screen's picture goes (client/UI/ForgeStage). The
+	-- best places come first: beside whoever stands at the anvil, then the ones behind them
 	local z = -6.75
-	b("BladeRail", V(5.2, 8.1, z), V(8, 0.18, 0.18), IRON_HI, M.Metal)
-	for i = 1, n do
-		blade(b, 1.9 + (i - 1) * (6.8 / math.max(1, n - 1)), 7.3, z, i)
-	end
+	rail(b, at, set, ({ { 4.1, 5.4, 2.8 }, { 4.1, 5.4, 2.8, 6.7, 1.1 }, { 4.1, 5.4, 2.8, 6.7, 1.1, 8 } })[t], 6, z, 1.2)
+	set.kind = "hang"
 	-- tools on the other side of the post: tongs, two hammers
-	b("ToolBoard", V(-1.8, 5.5, z), V(2.6, 2.2, 0.16), WOOD, M.WoodPlanks)
+	b("ToolBoard", V(-1.8, 4.6, z), V(2.6, 2.2, 0.16), WOOD, M.WoodPlanks)
 	for i = 0, 1 do
-		b("ToolHaft", V(-2.4 + i * 0.8, 5.35, z + 0.16), V(0.14, 1.6, 0.14), WOOD_LO, M.Wood)
-		b("ToolHead", V(-2.4 + i * 0.8, 6.1, z + 0.2), V(0.62, 0.36, 0.36), IRON, M.Metal)
+		b("ToolHaft", V(-2.4 + i * 0.8, 4.45, z + 0.16), V(0.14, 1.6, 0.14), WOOD_LO, M.Wood)
+		b("ToolHead", V(-2.4 + i * 0.8, 5.2, z + 0.2), V(0.62, 0.36, 0.36), IRON, M.Metal)
 	end
 	for _, s in { -1, 1 } do
-		b("Tongs", V(-0.95 + s * 0.12, 5.4, z + 0.16), V(0.09, 1.7, 0.09), IRON_HI, M.Metal, CFrame.Angles(0, 0, rad(s * 6)))
+		b("Tongs", V(-0.95 + s * 0.12, 4.5, z + 0.16), V(0.09, 1.7, 0.09), IRON_HI, M.Metal, CFrame.Angles(0, 0, rad(s * 6)))
 	end
 	-- a stack of ingots and a coal box
 	for i = 0, 4 do

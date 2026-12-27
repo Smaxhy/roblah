@@ -127,10 +127,12 @@ function Rig.run(name: string, opts: any, body: (any) -> ())
 		return root and root.CFrame.Position
 	end
 
+	local ended = false
 	local function driver()
 		h.require(h.serverRoot).start()
 		t.check(S ~= nil and S.HunterLive ~= nil and S.HunterLive.dungeons ~= nil, "the live city stands up, with its Gates")
 		if not (S and S.HunterLive) then
+			ended = true
 			return
 		end
 		t.S, t.sim, t.HW = S, S.sim, S.Engine.HunterWorld
@@ -177,8 +179,13 @@ function Rig.run(name: string, opts: any, body: (any) -> ())
 		if not ok then
 			t.check(false, "the check ran to its end", err)
 		end
+		ended = true
 	end
 	Harness.run(driver, h, nil, opts.maxSeconds or 4000)
+	-- (one that hangs is stopped by the clock: it used to say "all ok" about whatever it hadn't come to)
+	if not ended and failures == 0 then
+		t.check(false, "the check ran to its end", "it hung after its last line above")
+	end
 	for _, e in h.errors do
 		print("  (harness) " .. tostring(e))
 	end

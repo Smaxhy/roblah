@@ -40,6 +40,26 @@ return {
 		{ "Put it back exactly as it was", "You did it very carefully. A week later it was in a frame in the hall.", { luck = 1, home = 2, willpower = 1 } },
 		{ "Keep it", "It's in your wallet. It's the only thing you ever took. One day you'll need it to be there.", { home = -5, setFlags = { "llh_photo_kept" } } },
 	}),
+	h("llh_hair", { age = { 5, 10 } }, "Sit Still", "home", "{llKin} is cutting your hair in the kitchen. There's a towel, and there's a bowl. It's going very well. Then the scissors stop, and it goes quiet behind you.", {
+		{ "'What?'", "'Nothing,' they said. You had a hat on until May. You're both laughing in all the pictures, and you're both in hats.", { home = 6, charisma = -1 } },
+		{ "'I like it.'", "You hadn't seen it yet. They told that story for years. 'Never even looked,' they'd say.", { home = 7, willpower = 1, luck = -1 } },
+		{ "'My turn.'", "They sat down on the little stool and handed you the scissors. They went to work like that. They really did.", { home = 8, agility = 1, work = -2 } },
+	}),
+	h("llh_nights", { age = { 6, 11 } }, "Eleven Minutes", "home", "{llKin} is on nights this month. They come in as you go out. You've worked it out: you see each other for eleven minutes, and four of those are shoes.", {
+		{ "Put your shoes on first", "Fifteen minutes, then. You'd sit there with your shoes on at six in the morning, eating toast, like somebody waiting for a train.", { home = 7, body = -2 } },
+		{ "Leave them a note in the rice cooker", "They wrote back on the other side. By the end of the month it was a very long note, with a drawing of a horse in it.", { home = 6, intelligence = 1, time = -1 } },
+		{ "Be quiet, and let them sleep", "You learned which stairs talk. You can still go down any stairs in the world without a sound.", { agility = 2, home = -1 } },
+	}),
+	h("llh_table", { age = { 5, 10 } }, "First Monday", "home", "The siren's only a practice. It's the first Monday of the month, and everyone gets under the table. You fit. {llKin} doesn't. Most of {llKin} is out in the kitchen.", {
+		{ "Hold on to the bit that's in", "It was a hand. It held on back. It didn't let go when the siren did.", { home = 7, vitality = -1 } },
+		{ "Bring biscuits next time", "First Mondays are a feast now. The neighbours heard, and there's a table on every floor.", { home = 5, charisma = 1, body = -1 } },
+		{ "'What was the real one like?'", "They thought about it. 'Louder,' they said. 'And your gran sang.' They showed you the song.", { home = 4, willpower = 1, luck = -1 } },
+	}),
+	h("llh_marks", { age = { 6, 12 } }, "The Door Frame", "home", "There are pencil lines up the kitchen door, and each one's got a date on it. It's the day for a new one. You stand up as straight as you can. The new line goes on top of the old one. Exactly on top.", {
+		{ "Go up on your toes", "They saw. They drew it where your toes had put it, and wrote 'nearly' next to it. You were past it by the winter.", { home = 6, luck = 1, willpower = -1 } },
+		{ "'Do yours.'", "It took a chair. They've shrunk. You were both quiet for a bit, and then you both had cake.", { home = 8, body = -1 } },
+		{ "Hang off the door frame every day till it works", "It doesn't work. You've got very strong hands, though.", { agility = 1, home = 1, time = -1 } },
+	}),
 	h("llh_later", { age = { 13, 17 } }, "Where Were You?", "home", "You said ten. It's ten past one. The key makes the loudest noise a key has ever made. {llKin} is on the stairs in a coat over pyjamas. They were just going out to look.", {
 		{ "'I'm sorry. I should've rung.'", "They sat down on the step. They were shaking. You'd never once thought about what it was like from this side of the door.", { home = 6, willpower = 1, charisma = -1 } },
 		{ "'I'm not a baby.'", "'No,' they said. 'A baby would've been in bed.' You both laughed, which spoiled it.", { home = -3, charisma = 1 } },

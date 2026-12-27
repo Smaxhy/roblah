@@ -1,0 +1,465 @@
+--[[
+	THE SCENES of Hunter/PlaysMagic3, joined by tests/magic_scenes (its head says what a scene is).
+]]
+return function(add: (any) -> (), between: ({ number }, { number }, number) -> { number })
+	-- ══ current ══
+	add({
+		play = "current", form = "lash", name = "Riptide Lash", class = "mage", el = "water", tier = 4, slot = "R", foes = { { 0, -10 }, { 3, -15 }, { -2, -21 } }, aim = { 0, -30 }, press = { 1.1 }, seconds = 5,
+		what = "off with them, then back",
+		want = function(r)
+			return { { r.share[1] > 0.75 and r.share[1] < 1.35, "carried off and brought back it is worth all of it" }, { r.at[3].Z > 2980, "and they end up before you", r.at[3].Z - 3000 } }
+		end,
+		shots = { 0.3, 1, 1.85 }, words = { "A stream runs out from you.", "It takes them along; you run fast in it.", "Press: it turns and brings them all back." },
+		eye = { 19, 15, 10 }, look = { 0, 1, -16 },
+	})
+	add({
+		play = "current", form = "lash", name = "Riptide Lash", class = "mage", el = "water", tier = 4, slot = "R", foes = { { 0, -10 } }, aim = { 0, -30 }, seconds = 5,
+		what = "never turned",
+		want = function(r)
+			return { { r.share[1] > 0.6 and r.share[1] < 1.25, "it breaks at its far end" }, { r.at[1].Z < 2978, "and has carried it off", r.at[1].Z - 3000 } }
+		end,
+	})
+	add({
+		play = "current", form = "road", name = "Tailwind", class = "ranger", el = "wind", tier = 2, slot = "T", foes = { { 0, -12 }, { 4, -20 }, { -3, -26 } }, friend = { -3, -6 }, aim = { 0, -40 }, seconds = 8,
+		walk = function(t)
+			return if t < 1 then { 0, 0 } else { 0, -math.min(24, (t - 1) * 12) }
+		end,
+		what = "a friend beside you, three foes in the way",
+		want = function(r)
+			return { { r.share[1] > 0.4 and r.share[1] < 1.35, "what stands in it is hurt" }, { r.at[1].Z < 2970, "and swept to its end", r.at[1].Z - 3000 } }
+		end,
+		shots = { 0.3, 1.6, 3 }, words = { "A road of wind runs out from you.", "You race along it.", "Foes are swept to its end." },
+		eye = { 20, 16, 12 }, look = { 0, 1, -18 },
+	})
+
+	-- ══ upturn ══
+	add({
+		play = "upturn", form = "drop", name = "Lift", class = "mage", el = "void", tier = 3, slot = "E", foes = { { 0, -16 }, { 3, -18 }, { -3, -14 } }, aim = { 0, -16 }, press = { 1 }, seconds = 4,
+		still = 0.05,
+		what = "pressed as the ring shuts",
+		want = function(r)
+			return { { r.share[1] > 1.05 and r.share[1] < 1.35, "at the right moment it is worth more" }, { r.top[1] > 7, "they were high up", r.top[1] }, { math.abs(r.at[1].Y - r.at[2].Y) < 1.5, "and are down again" } }
+		end,
+		shots = { 0.35, 0.9, 1.22 }, words = { "They weigh nothing. Up they go.", "Watch the ring: press as it shuts.", "Down they come, far harder." },
+		eye = { 15, 12, 7 }, look = { 0, 5, -15 },
+	})
+	add({
+		play = "upturn", form = "drop", name = "Lift", class = "mage", el = "void", tier = 3, slot = "E", foes = { { 0, -16 } }, aim = { 0, -16 }, press = { 0.3 }, seconds = 4,
+		what = "pressed far too soon",
+		want = function(r)
+			return { { r.share[1] > 0.6 and r.share[1] < 0.9, "too soon it is a plain fall" } }
+		end,
+	})
+	add({
+		play = "upturn", form = "drop", name = "Lift", class = "mage", el = "void", tier = 3, slot = "E", foes = { { 0, -16, big = true } }, aim = { 0, -16 }, press = { 1 }, seconds = 4,
+		what = "a boss",
+		want = function(r)
+			return { { r.share[1] > 1.05 and r.share[1] < 1.35, "a big one is worth as much" }, { r.top[1] < 1, "and keeps its feet", r.top[1] } }
+		end,
+	})
+	add({
+		play = "upturn", form = "all", name = "Levitate All", class = "mage", el = "void", tier = 5, slot = "G", foes = { { 0, -12 }, { 14, -8 }, { -12, 6 }, { 6, 17 }, { -18, -14 } }, aim = { 0, -16 }, press = { 3.05 }, seconds = 6,
+		what = "all the way up, then down",
+		want = function(r)
+			return { { r.share[1] > 1.1 and r.share[1] < 1.35 and r.share[5] > 1.1, "at its highest it is worth most" }, { r.top[2] > 10, "all of them float high up", r.top[2] } }
+		end,
+		shots = { 0.6, 2.9, 3.35 }, words = { "The street comes up in pieces, and they with it.", "Higher and higher.", "Press: all of it comes down." },
+		eye = { 34, 24, 36 }, look = { 0, 7, -3 },
+	})
+	add({
+		play = "upturn", form = "wind", name = "Falling Wind", class = "ranger", el = "wind", tier = 6, slot = "R", foes = { { 0, -18 }, { 5, -20 }, { -5, -15 } }, aim = { 0, -18 }, press = { 1.4 }, seconds = 4,
+		what = "up after them, and down",
+		want = function(r)
+			return { { r.share[1] > 1 and r.share[1] < 1.35, "struck down from above" }, { r.here[2] < -8, "you are in the middle of them", r.here[2] } }
+		end,
+		shots = { 0.3, 1.3, 1.85 }, words = { "The wind falls on them.", "Then it throws them up. Press as the ring shuts.", "You are above them: down they all go." },
+		eye = { 17, 13, 8 }, look = { 0, 6, -17 },
+	})
+
+	-- ══ phase ══
+	add({
+		play = "phase", form = "walk", name = "Phase Step", class = "mage", el = "mana", tier = 2, slot = "E", foes = { { 0, -9 }, { 6, -20 }, { -5, -23 } }, aim = { 0, -20 }, seconds = 4,
+		walk = function(t)
+			return if t < 0.25 then nil elseif t < 1 then between({ 0, -22 }, { 11, -19 }, (t - 0.25) / 0.75) elseif t < 1.9 then between({ 11, -19 }, { -10, -24 }, (t - 1) / 0.9) else between({ -10, -24 }, { -4, -21 }, (t - 1.9) / 0.5)
+		end,
+		struck = 1.4,
+		still = 2.3,
+		what = "through all three, never still",
+		want = function(r)
+			return { { r.share[2] > 0.5 and r.share[3] > 0.5, "whoever you walk through is cut" }, { (r.lost or 1) < 0.05, "nothing touches you while you move", r.lost }, { r.share[2] < 1.35 and r.share[3] < 1.35, "and no more than its worth" } }
+		end,
+		shots = { 0.12, 1.3, 2.5 }, words = { "You step out of the world, through them.", "Keep moving: nothing can touch you.", "Then you are back, with a burst." },
+		eye = { 17, 14, 3 }, look = { 1, 1, -18 },
+	})
+	add({
+		play = "phase", form = "walk", name = "Phase Step", class = "mage", el = "mana", tier = 2, slot = "E", foes = { { 0, -9 } }, aim = { 0, -20 }, seconds = 4, struck = 1.4,
+		what = "standing still in it",
+		want = function(r)
+			return { { (r.lost or 0) > 0.3, "whoever stands still is touched", r.lost } }
+		end,
+	})
+
+	-- ══ burnin ══
+	add({
+		play = "burnin", form = "stare", name = "Furnace Bolt", class = "mage", el = "fire", tier = 5, foes = { { 0, -20 }, { 5, -22 }, { -4, -24 } }, aim = { 0, -20 }, seconds = 4,
+		still = 9,
+		what = "held on one till it is white",
+		want = function(r)
+			return { { r.share[1] > 1.05 and r.share[1] < 1.35, "white hot it is worth all of it" }, { r.share[2] > 0.3 and r.share[2] < 0.7, "and the burst takes those beside it" } }
+		end,
+		shots = { 0.35, 1.45, 1.78 }, words = { "Hold it on one foe.", "Hotter and hotter: red, gold, white.", "It bursts wide." },
+		eye = { 13, 9, 6 }, look = { 0, 3, -14 },
+	})
+	add({
+		play = "burnin", form = "stare", name = "Furnace Bolt", class = "mage", el = "fire", tier = 5, foes = { { 0, -20 }, { 16, -18 } }, seconds = 4,
+		aim = function(t)
+			return if t % 0.6 < 0.3 then { 0, -20 } else { 16, -18 }
+		end,
+		still = 9,
+		what = "from one to the other and back",
+		want = function(r)
+			return { { math.max(r.share[1], r.share[2]) < 0.85, "going to and fro it never gets hot" } }
+		end,
+	})
+
+	-- ══ weather ══
+	add({
+		play = "weather", form = "thunder", name = "Thunderhead", class = "mage", el = "lightning", tier = 5, slot = "R", foes = { { 0, -18 }, { 7, -22 }, { -7, -15 } }, aim = { 0, -18 }, hit = 0.5, seconds = 8,
+		still = 9,
+		what = "with your own blows under it",
+		want = function(r)
+			return { { r.share[1] > r.share[2] * 1.5, "who you strike, it strikes" }, { r.share[1] < 1.35, "and no more than its worth" } }
+		end,
+		shots = { 0.7, 1.62, 3.05 }, words = { "A black cloud comes together over them.", "Strike one under it: lightning strikes it too.", "It stays for six seconds." },
+		eye = { 22, 16, 13 }, look = { 0, 7, -18 },
+	})
+	add({
+		play = "weather", form = "thunder", name = "Thunderhead", class = "mage", el = "lightning", tier = 5, slot = "R", foes = { { 0, -18 } }, aim = { 0, -18 }, seconds = 8,
+		what = "left to itself",
+		want = function(r)
+			return { { r.share[1] > 0.5 and r.share[1] < 0.95, "by itself it strikes once a second" } }
+		end,
+	})
+	add({
+		play = "weather", form = "fog", name = "Miasma", class = "mage", el = "venom", tier = 2, slot = "R", foes = { { 0, -15 }, { 4, -17 }, { 12, -22 } }, aim = { 0, -15 }, seconds = 8,
+		foeAt = function(i, t)
+			-- (the first walks over to the third)
+			return if i == 1 then between({ 0, -15 }, { 10, -20 }, (t - 1.5) / 1.5) else nil
+		end,
+		what = "one of them carries it to the rest",
+		want = function(r)
+			return { { r.share[1] > 0.9 and r.share[1] < 1.3, "the first has all of it" }, { r.share[2] > 0.5, "whoever stood by has it too" }, { r.share[3] > 0.3, "and whoever it walks up to" } }
+		end,
+		shots = { 0.5, 1.5, 3.4 }, words = { "A green cloud sticks to one foe.", "Whoever stands close has one too.", "It goes where they go, and spreads." },
+		eye = { 14, 11, 4 }, look = { 5, 2, -17 },
+	})
+
+	-- ══ scissor ══
+	add({
+		play = "scissor", form = "chord", name = "Shatter Chord", class = "mage", el = "sound", tier = 3, foes = { { 0, -12 }, { 8, -14 }, { -7, -10 } }, aim = { 0, -16 }, seconds = 3,
+		still = 0.24,
+		what = "one in the middle, two at the sides",
+		want = function(r)
+			return { { r.share[1] > 1 and r.share[1] < 1.35, "where they meet it cuts twice" }, { r.share[2] > 0.5 and r.share[2] < 0.75, "at the side it cuts once" }, { math.abs(r.at[2].X - 3000) < 5, "and is swept in", r.at[2].X - 3000 } }
+		end,
+		shots = { 0.1, 0.25, 0.42 }, words = { "Two blades of light, one on each side.", "They close, and sweep in whoever is there.", "Where they meet armor cracks." },
+		eye = { 11, 12, 9 }, look = { 0, 2, -9 },
+	})
+
+	-- ══ pitfall ══
+	add({
+		play = "pitfall", form = "mire", name = "Mire", class = "mage", el = "earth", tier = 2, slot = "R", foes = { { 0, -16 }, { 4, -19 }, { -4, -14 } }, aim = { 0, -16 }, press = { 2.5 }, seconds = 6, still = 9,
+		what = "left to sink, then set",
+		want = function(r)
+			return { { r.share[1] > 1.05 and r.share[1] < 1.35, "deep in it, it is worth all of it" }, { r.low[1] < -0.8, "they stood deep in it", r.low[1] }, { math.abs(r.up[1]) < 0.1, "and are out of it afterwards", r.up[1] } }
+		end,
+		shots = { 0.7, 2.7, 3.02 }, words = { "The floor turns to mud: they sink.", "Press: it sets like stone round them.", "Then it breaks." },
+		eye = { 14, 11, 4 }, look = { 0, 1, -16 },
+	})
+	add({
+		play = "pitfall", form = "mire", name = "Mire", class = "mage", el = "earth", tier = 2, slot = "R", foes = { { 0, -16 } }, aim = { 0, -16 }, press = { 0.4 }, seconds = 6, still = 9,
+		what = "set far too soon",
+		want = function(r)
+			return { { r.share[1] > 0.4 and r.share[1] < 0.65, "too soon it holds only their feet" } }
+		end,
+	})
+	add({
+		play = "pitfall", form = "well", name = "Gravity Well", class = "mage", el = "void", tier = 2, slot = "R", foes = { { 0, -16 }, { 4, -19 }, { -4, -14 } }, aim = { 0, -16 }, press = { 2.5 }, seconds = 6,
+		what = "weighed down, then turned over",
+		want = function(r)
+			return { { r.share[1] > 1.05 and r.share[1] < 1.35, "turned over late it is worth all of it" }, { r.top[1] > 5, "they fall up", r.top[1] }, { math.abs(r.up[1]) < 0.6, "and down again", r.up[1] } }
+		end,
+		shots = { 1.2, 2.95, 3.2 }, words = { "Everything there is far too heavy to move.", "Press: it turns over. They fall up.", "And down." },
+		eye = { 14, 11, 4 }, look = { 0, 3, -16 },
+	})
+	add({
+		play = "pitfall", form = "crack", name = "Tremor", class = "mage", el = "earth", tier = 1, slot = "R", foes = { { 0, -8 }, { 8, -5 }, { -7, -9 }, { 3, 9 } }, aim = { 0, -8 }, press = { 0.9 }, seconds = 4, still = 9,
+		what = "down with them, then open",
+		want = function(r)
+			return { { r.share[1] > 1.05 and r.share[1] < 1.35 and r.share[4] > 1.05, "all round you, both times" }, { r.low[2] < -1, "they fall into it", r.low[2] } }
+		end,
+		shots = { 0.16, 0.7, 1.05 }, words = { "Stamp: a crack runs to each of them.", "They are off their feet.", "Press: the ground opens under them." },
+		eye = { 15, 14, 14 }, look = { 0, 1, -3 },
+	})
+
+	-- ══ catcher ══
+	add({
+		play = "catcher", form = "hand", name = "Hurl Away", class = "mage", el = "void", tier = 4, foes = { { 0, -24 }, { 3, -5 } }, aim = { 0, -24 }, struck = 0.8, press = { 1.3 }, seconds = 4, still = 9,
+		what = "a shot caught, and thrown back",
+		want = function(r)
+			return { { (r.lost or 1) < 0.02, "the shot never reaches you", r.lost }, { r.share[1] > 0.4 and r.share[1] < 0.7, "and goes back with the stones" }, { r.share[2] > 0.55 and r.share[2] < 0.7, "who stood near was thrown off" } }
+		end,
+		shots = { 0.15, 1, 1.52 }, words = { "Everything near flies away.", "Your open hand stops what is shot at you.", "Press: all of it goes back." },
+		eye = { 13, 10, 11 }, look = { 0, 3, -9 },
+	})
+	add({
+		play = "catcher", form = "gust", name = "Gust Burst", class = "mage", el = "wind", tier = 1, slot = "R", foes = { { 0, -20 }, { 4, -5 } }, aim = { 0, -20 }, struck = 1, seconds = 5, still = 9,
+		what = "a shot turned round",
+		want = function(r)
+			return { { (r.lost or 1) < 0.02, "the shot never reaches you", r.lost }, { r.share[1] > 0.1, "it hits whoever sent it" }, { r.share[2] > 0.9 and r.share[2] < 1.35, "who stays close is blown off again" } }
+		end,
+		shots = { 0.12, 1.12, 3.1 }, words = { "Wind throws them all back.", "It stays round you: a shot turns round.", "At the end it blows once more." },
+		eye = { 13, 10, 11 }, look = { 0, 3, -7 },
+	})
+
+	-- ══ overhead ══
+	add({
+		play = "overhead", form = "weight", name = "Press", class = "mage", el = "void", tier = 1, foes = { { 0, -14 }, { 3, -16 } }, aim = { 0, -14 }, press = { 0.6, 1.2 }, seconds = 4, still = 9,
+		what = "one, two, three",
+		want = function(r)
+			return { { r.share[1] > 1.05 and r.share[1] < 1.3, "three presses are worth all of it" }, { r.low[1] < -0.8, "it is pressed into the floor", r.low[1] }, { math.abs(r.up[1]) < 0.1, "and gets up again", r.up[1] } }
+		end,
+		shots = { 0.5, 1.1, 1.5 }, words = { "A weight falls on one foe.", "Press: another, heavier.", "The third flattens it." },
+		eye = { 11, 9, 1 }, look = { 0, 3.5, -14 },
+	})
+	add({
+		play = "overhead", form = "weight", name = "Press", class = "mage", el = "void", tier = 1, foes = { { 0, -14 } }, aim = { 0, -14 }, seconds = 5, still = 9,
+		what = "left alone",
+		want = function(r)
+			return { { r.share[1] > 0.6 and r.share[1] < 0.9, "by themselves they fall lighter" } }
+		end,
+	})
+	add({
+		play = "overhead", form = "stone", name = "Great Stone Shot", class = "mage", el = "earth", tier = 4, slot = "E", foes = { { 0, -26 }, { 1, -14 } }, aim = { 0, -26 }, struck = 0.7, press = { 1.3 }, seconds = 4, still = 9,
+		what = "behind it, then fired",
+		want = function(r)
+			return { { (r.lost or 1) < 0.2, "it stops what comes from there", r.lost }, { r.share[2] > 0.45, "it goes through the first" }, { r.share[1] > 1 and r.share[1] < 1.35, "and bursts where you aim" } }
+		end,
+		shots = { 0.6, 1.48, 1.7 }, words = { "A great stone turns before you: it is your cover.", "Press: off it goes, through what is small.", "It bursts where you aim." },
+		eye = { 15, 10, 9 }, look = { 0, 3, -13 },
+	})
+	add({
+		play = "overhead", form = "arrow", name = "Meteor Shot", class = "ranger", el = "physical", tier = 5, slot = "R", foes = { { 0, -22 }, { 4, -25 }, { -26, -20 } }, aim = { 0, -22 }, hit = 2.9, seconds = 6, still = 9,
+		what = "called down by a blow",
+		want = function(r)
+			return { { r.share[1] > 1 and r.share[1] < 1.35, "it comes down on who you hit" }, { r.share[2] > 0.5 and r.share[2] < 0.95, "and on who stands by" }, { r.share[3] < 0.05, "not on who is far off" } }
+		end,
+		shots = { 1.2, 3.18, 3.36 }, words = { "Your arrow stays up in the sky, and grows.", "Hit somebody: it comes down on them.", "The longer it was up there, the harder." },
+		eye = { 24, 15, 14 }, look = { 0, 10, -17 },
+	})
+	add({
+		play = "overhead", form = "rock", name = "Meteor", class = "mage", el = "fire", tier = 5, slot = "G", foes = { { 0, -22 }, { 6, -26 }, { -9, -18 } }, aim = { 0, -22 }, press = { 3.1 }, seconds = 8, still = 9,
+		what = "grown, then let fall",
+		want = function(r)
+			return { { r.share[1] > 1 and r.share[1] < 1.35, "grown big it is worth all of it" }, { r.share[3] > 0.5, "wide enough for all of them" } }
+		end,
+		shots = { 0.7, 3.4, 3.72 }, words = { "A burning rock hangs in the sky, over where you aim.", "It grows. Press: down it comes.", "The floor burns after it." },
+		eye = { 34, 17, 20 }, look = { 0, 11, -18 },
+	})
+	add({
+		play = "overhead", form = "rock", name = "Meteor", class = "mage", el = "fire", tier = 5, slot = "G", foes = { { -14, -20 }, { 16, -30 } }, aim = { 16, -30 }, press = { 0.5 }, seconds = 8, still = 9,
+		what = "far too soon",
+		want = function(r)
+			return { { r.share[2] > 0.35 and r.share[2] < 0.8, "small still, it does little" }, { r.share[1] < 0.3, "and is not wide" } }
+		end,
+	})
+
+	-- ══ cell ══
+	add({
+		play = "cell", form = "ice", name = "Frozen Prison", class = "mage", el = "frost", tier = 4, slot = "R", foes = { { 0, -18 }, { 7, -20 }, { -6, -14 }, { 2, -25 } }, aim = { 0, -18 }, press = { 2.3 }, seconds = 6,
+		what = "shut, then shattered",
+		want = function(r)
+			return { { math.abs(r.at[2].X - 3000) < 4, "they are pushed together", r.at[2].X - 3000 }, { r.share[1] > 0.9 and r.share[1] < 1.35, "shut, it is worth all of it" }, { r.share[2] > 0.9, "for each of them" } }
+		end,
+		shots = { 0.45, 1.75, 2.42 }, words = { "Walls of ice stand up round them.", "They walk inward, and push them together.", "Press: it shatters." },
+		eye = { 19, 16, 3 }, look = { 0, 3, -17 },
+	})
+	add({
+		play = "cell", form = "ice", name = "Frozen Prison", class = "mage", el = "frost", tier = 4, slot = "R", foes = { { 0, -18 } }, aim = { 0, -18 }, press = { 0.3 }, seconds = 5,
+		what = "broken before it is shut",
+		want = function(r)
+			return { { r.share[1] > 0.3 and r.share[1] < 0.75, "too soon it does little" } }
+		end,
+	})
+	add({
+		play = "cell", form = "water", name = "Water Prison", class = "mage", el = "water", tier = 3, slot = "R", foes = { { 0, -14 }, { 3, -17 }, { 14, -24 } }, press = { 2.6 }, seconds = 6,
+		aim = function(t)
+			return if t < 0.6 then { 0, -15 } else { 13, -23 }
+		end,
+		what = "carried off, and burst",
+		want = function(r)
+			return { { r.top[1] > 1.5, "they float in it", r.top[1] }, { r.at[1].X - 3000 > 7, "and go where you aim", r.at[1].X - 3000 }, { r.share[1] > 0.6 and r.share[1] < 1.35, "it hurts all the while" }, { r.share[3] > 0.45, "whoever it comes upon is in it too" }, { math.abs(r.up[1]) < 0.6, "and they are down again", r.up[1] } }
+		end,
+		shots = { 0.6, 2, 2.72 }, words = { "A ball of water swallows them.", "It floats where you aim, with them in it.", "Press: it bursts." },
+		eye = { 23, 14, 6 }, look = { 7, 3, -18 },
+	})
+	add({
+		play = "cell", form = "crystal", name = "Crystal Prison", class = "mage", el = "mana", tier = 4, foes = { { 0, -14 }, { 5, -17 }, { -5, -12 } }, aim = { 0, -14 }, hit = 0.45, seconds = 6, still = 9,
+		what = "fed with five blows",
+		want = function(r)
+			return { { r.share[1] > 1 and r.share[1] < 1.35, "full, it is worth all of it" }, { r.share[2] > 0.6 and r.share[2] < 0.95, "and it goes to all around" } }
+		end,
+		shots = { 0.35, 1.5, 2.55 }, words = { "Crystal grows over one foe.", "Every blow you land on it grows one more.", "Full, it bursts with all of them." },
+		eye = { 13, 10, 0 }, look = { 0, 3, -14 },
+	})
+
+	-- ══ stormeye ══
+	add({
+		play = "stormeye", form = "calm", name = "Clear Light", class = "healer", el = "holy", tier = 3, foes = { { 0, -11 }, { 10, 4 }, { -3, -4 } }, friend = { 3, 3 }, aim = { 0, -11 }, seconds = 7, still = 0.4,
+		what = "with a friend beside you",
+		want = function(r)
+			return { { r.friend and r.friend > 0.1, "your friend mends", r.friend }, { r.me and r.me > 0.1, "you mend", r.me }, { r.share[1] > 0.5 and r.share[1] < 1.35, "whoever stands in the petals burns" } }
+		end,
+		shots = { 0.35, 1.6, 3.4 }, words = { "A flower of light opens round you.", "In its middle all of you mend.", "Its petals burn foes, and throw them out." },
+		eye = { 17, 15, 17 }, look = { 0, 1, -1 },
+	})
+	add({
+		play = "stormeye", form = "fire", name = "Inferno", class = "mage", el = "fire", tier = 6, slot = "G", foes = { { 0, -8 }, { 10, 3 }, { -14, -8 } }, aim = { 0, -10 }, press = { 3.1 }, seconds = 7, still = 9,
+		what = "wide, then blown out",
+		want = function(r)
+			return { { r.share[1] > 0.9 and r.share[1] < 1.35, "near you it is worth all of it" }, { r.share[3] > 0.6, "and wide enough by then for one far off" } }
+		end,
+		shots = { 0.7, 2.9, 3.3 }, words = { "Fire goes round you. Where you stand it is calm.", "Wider and wider.", "Press: all of it goes out at once." },
+		eye = { 26, 20, 28 }, look = { 0, 3, -3 },
+	})
+	add({
+		play = "stormeye", form = "arrows", name = "Arrow Storm", class = "ranger", el = "physical", tier = 5, slot = "G", foes = { { 0, -12 }, { 11, 4 }, { 0, -30 } }, aim = { 0, -12 }, seconds = 8, still = 9,
+		walk = function(t)
+			return { 0, -math.clamp(t - 1, 0, 4) * 4 }
+		end,
+		what = "walking with it",
+		want = function(r)
+			return { { r.share[1] > 0.6 and r.share[1] < 1.35, "all round you they are hit" }, { r.share[3] > 0.3, "and where you walk it goes too" } }
+		end,
+		shots = { 0.8, 2.12, 6.12 }, words = { "Arrows go round over your head.", "They come down all round you, never on you.", "Walk: it walks with you. Every fourth time all fall." },
+		eye = { 26, 19, 24 }, look = { 0, 6, -6 },
+	})
+
+	-- ══ tread (Hunter/PlaysMagic5) ══
+	add({
+		play = "tread", form = "boom", name = "Sonic Boom", class = "mage", el = "sound", tier = 2, slot = "R", foes = { { 0, -49 }, { 6, -46 }, { -8, -42 } }, aim = { 0, -90 }, press = { 2.3 }, seconds = 5,
+		walk = function(t)
+			return { 0, -20 * math.clamp(t - 0.1, 0, 2.2) }
+		end,
+		what = "at a full run",
+		want = function(r)
+			return { { r.share[1] > 1 and r.share[1] < 1.35, "at full speed it is worth all of it" }, { r.share[3] > 0.9, "for all of them" }, { r.at[1].Z - 3000 < -53, "and they fly off", r.at[1].Z - 3000 } }
+		end,
+		shots = { 0.8, 1.9, 2.42 }, words = { "You run, and sound piles up before you.", "Faster and faster, till it lies on one heap.", "Press: it breaks." },
+		eye = { 21, 9, -14 }, look = { 0, 2, -30 },
+	})
+	add({
+		play = "tread", form = "boom", name = "Sonic Boom", class = "mage", el = "sound", tier = 2, slot = "R", foes = { { 0, -8 } }, aim = { 0, -20 }, press = { 0.6 }, seconds = 5,
+		what = "standing still",
+		want = function(r)
+			return { { r.share[1] > 0.4 and r.share[1] < 0.7, "standing still it does half" } }
+		end,
+	})
+	add({
+		play = "tread", form = "lances", name = "Gale Lances", class = "ranger", el = "wind", tier = 6, slot = "E", foes = { { -9, -10 }, { 9, -16 }, { -8, -26 }, { 10, -32 } }, aim = { 0, -80 }, seconds = 6,
+		walk = function(t)
+			return { 0, -14 * math.clamp(t - 0.2, 0, 3) }
+		end,
+		what = "running between them",
+		want = function(r)
+			return { { r.share[1] > 0.25 and r.share[2] > 0.25 and r.share[3] > 0.25 and r.share[4] > 0.25, "whoever is at your side is hit" }, { r.share[1] < 1.35 and r.share[4] < 1.35, "none for more than it is worth" } }
+		end,
+		shots = { 0.3, 0.66, 1.62 }, words = { "Lances of wind wait at both your sides.", "Two lances fly out, one from each side.", "Run on: seven times two." },
+		eye = { 24, 19, 6 }, look = { 0, 1, -18 },
+	})
+
+	-- ══ bundle ══
+	add({
+		play = "bundle", form = "cord", name = "Bolas Tangle", class = "ranger", el = "physical", tier = 2, slot = "E", foes = { { 0, -20 }, { 7, -22 }, { -6, -25 }, { 3, -13 } }, aim = { 0, -20 }, press = { 1.7 }, seconds = 5,
+		what = "tied one by one, then dragged",
+		want = function(r)
+			local far = 0
+			for i = 1, 4 do
+				far = math.max(far, math.sqrt((r.at[i].X - 3000) ^ 2 + (r.at[i].Z - 3000) ^ 2))
+			end
+			return { { far < 12, "all of them end up before you", far }, { r.share[1] > 0.8 and r.share[1] < 1.35, "and it is worth all of it" }, { r.share[4] > 0.5, "for the others too" } }
+		end,
+		shots = { 0.55, 1.55, 2.12 }, words = { "The cord wraps one foe.", "It pulls in the next one, and the next.", "Press: the whole bundle comes to you." },
+		eye = { 17, 13, 4 }, look = { 1, 1.5, -14 },
+	})
+
+	-- ══ kindle ══
+	add({
+		play = "kindle", form = "ball", name = "Fireball", class = "mage", el = "fire", tier = 1, foes = { { 0, -22 }, { 4, -24 }, { -13, -20 } }, aim = { 2, -22 }, press = { 1.4 }, seconds = 5, still = 9,
+		what = "twice on the same foe",
+		want = function(r)
+			return { { r.share[1] > 1.6 and r.share[1] < 2.3, "the second time it blows up" }, { r.share[3] > 0.25 and r.share[3] < 0.5, "and lights the one beside them" } }
+		end,
+		shots = { 0.2, 1, 1.86 }, words = { "A ball of fire flies at them.", "It bursts, and sets them alight.", "Hit one that burns: it blows up." },
+		eye = { 15, 11, -6 }, look = { -1, 2, -20 },
+	})
+
+	-- ══ crossing ══
+	add({
+		play = "crossing", form = "notes", name = "Dissonance", class = "mage", el = "sound", tier = 3, slot = "R", foes = { { 0, -14 }, { 7, -14 }, { 2, -25 } }, aim = { 0, -14 }, seconds = 5, still = 9,
+		what = "the foe in the middle",
+		want = function(r)
+			return { { r.share[1] > 0.95 and r.share[1] < 1.35, "between the two it is worth all of it" }, { r.share[3] < 0.7, "and near one of them only half" } }
+		end,
+		shots = { 0.42, 0.66, 2.36 }, words = { "A second note stands behind them.", "Rings go out from it and from you.", "Where they meet it grinds. Three times." },
+		eye = { 22, 15, -4 }, look = { 0, 1, -14 },
+	})
+
+	-- ══ shove ══
+	add({
+		play = "shove", form = "push", name = "Push", class = "mage", el = "void", tier = 3, slot = "E", foes = { { 0, -9 }, { 5, -11 }, { -5, -10 }, { 1, -15 } }, aim = { 0, -20 }, press = { 1.2 }, seconds = 5,
+		what = "off, and back again",
+		want = function(r)
+			local far = 0
+			for i = 1, 4 do
+				far = math.max(far, math.sqrt((r.at[i].X - 3000) ^ 2 + (r.at[i].Z - 3000) ^ 2))
+			end
+			return { { far < 13, "they all come back to you", far }, { r.share[1] > 0.95 and r.share[1] < 1.5, "and it is worth all of it" } }
+		end,
+		shots = { 0.2, 1.4, 1.68 }, words = { "A great hand pushes. All of them fly back.", "Press: it closes and brings them back.", "All of them, in one heap." },
+		eye = { 18, 11, 7 }, look = { 0, 2, -12 },
+	})
+	add({
+		play = "shove", form = "push", name = "Push", class = "mage", el = "void", tier = 3, slot = "E", foes = { { 0, -9 }, { 5, -11 } }, aim = { 0, -20 }, seconds = 5,
+		what = "only pushed",
+		want = function(r)
+			return { { r.at[1].Z - 3000 < -20, "they lie far off", r.at[1].Z - 3000 }, { r.share[1] > 0.4, "and it did half" } }
+		end,
+	})
+
+	-- ══ weakspot ══
+	add({
+		play = "weakspot", form = "eye", name = "Eagle Eye", class = "ranger", el = "wind", tier = 3, slot = "T", foes = { { 0, -9 }, { 6, -12 }, { -6, -11 } }, aim = { 0, -12 }, hit = 0.6, seconds = 8, still = 9,
+		hitOn = function(_t, lit)
+			return lit
+		end,
+		what = "always on the lit one",
+		want = function(r)
+			local all = r.share[1] + r.share[2] + r.share[3]
+			return { { all > 1.3 and all < 1.9, "five weak spots found", all }, { r.share[1] > 0.3 and r.share[2] > 0.3 and r.share[3] > 0.3, "and the light goes from one to the next" } }
+		end,
+		shots = { 0.5, 1.12, 1.24 }, words = { "An eye opens. Everything slows down.", "A light shows one foe's weak spot.", "Hit that foe: it goes right through." },
+		eye = { 13, 9, 7 }, look = { 0, 3, -7 },
+	})
+
+	-- ══ circler ══
+	add({
+		play = "circler", form = "ring", name = "Chakram Ring", class = "assassin", el = "physical", tier = 2, foes = { { 0, -12 }, { 9, -17 }, { -7, -20 } }, aim = { 0, -12 }, press = { 1.2, 2.4 }, seconds = 7, still = 9,
+		what = "sent on twice",
+		want = function(r)
+			return { { r.share[1] > 0.4 and r.share[1] < 1.35, "round the first" }, { r.share[2] > 0.3, "then the next" }, { r.share[3] > 0.3, "and the one after that" } }
+		end,
+		shots = { 0.9, 1.3, 1.9 }, words = { "The ring circles the foe it hits.", "Press: it goes on to the next.", "Round and round, cutting." },
+		eye = { 15, 11, 3 }, look = { 1, 2, -13 },
+	})
+end

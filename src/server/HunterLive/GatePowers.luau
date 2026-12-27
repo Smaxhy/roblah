@@ -16,6 +16,7 @@
 		G.bossHp(inst)             how much more Health its boss gets for them (Hard and Extreme answer)
 		G.view(player) -> { have = { { id, level, kept } }, open = { { id, level, pair, kept } }?, n, most }?
 		G.stop(player)
+		G.hold(player) -> run?     G.give(player, run)     they lost the connection, and are back
 
 	The client is told { power = view }. On the character, for the HUD: Pow_<id> = how many it holds now
 	(sparks, stacks), PowerOrbs. What is seen of it: fx "power" { how, ... } (client/PowerFx) and "proc".
@@ -333,6 +334,24 @@ function GatePowers.install(H: any, X: any, S: any): any
 			end
 		end
 		H.tell(player, { power = { have = {} } })
+	end
+
+	-- (their connection went: what they had in here waits with their place in it, GateSeats)
+	function G.hold(player: any): any
+		local r = runs[player]
+		runs[player] = nil
+		return r
+	end
+	function G.give(player: any, r: any)
+		if not r or r.inst.done then
+			return
+		end
+		runs[player] = r
+		r.hurtAt = os.clock()
+		if r.open then
+			r.openAt = os.clock()
+		end
+		tell(player)
 	end
 
 	-- ── the clock ──

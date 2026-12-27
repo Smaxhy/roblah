@@ -332,7 +332,7 @@ local EVENTS = {
 	Sound = { "Ended", "Loaded", "Played", "Stopped" },
 	Player = { "CharacterAdded", "CharacterRemoving", "Chatted" },
 	-- (the live city, opts.live: a prompt held, a body that falls; tests fire them by hand)
-	ProximityPrompt = { "Triggered", "TriggerEnded", "PromptShown", "PromptHidden" },
+	ProximityPrompt = { "Triggered", "TriggerEnded", "PromptShown", "PromptHidden", "PromptButtonHoldBegan", "PromptButtonHoldEnded" },
 	Humanoid = { "Died", "HealthChanged", "Running", "StateChanged" },
 	BasePart = { "Touched", "TouchEnded" },
 	Instance = { "Changed", "ChildAdded", "ChildRemoved", "AncestryChanged", "DescendantAdded", "DescendantRemoving", "Destroying", "AttributeChanged" },
@@ -2264,6 +2264,50 @@ function Harness.boot(dev, opts)
 			assert(requestFn and callbacks[requestFn], "the server isn't listening yet")
 			return marshal(callbacks[requestFn](p, action, marshal(payload, "player args")), "player response")
 		end, p
+	end
+	-- SOMEBODY LEAVES THE GAME, or their connection does: everybody who listens hears it while they are still
+	-- there, and then they aren't. What the store holds is a copy, so whoever comes back (addPlayer with the
+	-- same id) gets new tables, as from the real one. turned: the listeners hear it the other way round
+	-- (Roblox promises no order)
+	function h.removePlayer(p: any, turned: boolean?)
+		local players = service("Players")
+		local sig = signalsOf[players] and signalsOf[players].PlayerRemoving
+		if sig then
+			local order = sig.conns
+			if turned then
+				local back = {}
+				for i = #order, 1, -1 do
+					table.insert(back, order[i])
+				end
+				sig.conns = back
+			end
+			sig:Fire(p)
+			if turned then
+				for i = #order, 1, -1 do
+					if not order[i].Connected then
+						table.remove(order, i)
+					end
+				end
+				sig.conns = order
+			end
+		end
+		local function copy(v: any): any
+			if type(v) ~= "table" then
+				return v
+			end
+			local out = {}
+			for k, x in v do
+				out[k] = copy(x)
+			end
+			return out
+		end
+		local key = "Player_" .. tostring(p.UserId)
+		savedProfiles[key] = copy(savedProfiles[key])
+		if p.Character then
+			pcall(Methods.Destroy, p.Character)
+			p.Character = nil
+		end
+		realOf[p].Parent = nil
 	end
 	h.net = Harness.net
 	-- THE WINDOW CHANGES ITS SIZE: a phone is turned, a laptop's window is dragged. The camera says so

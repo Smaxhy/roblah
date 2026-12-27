@@ -4,7 +4,7 @@
 	your own (server/FriendServers says who is in it, and moves them).
 
 		FriendsPlay.open(gui, call, { toast, name?, mode?, meet?, together? })
-		    meet: beside a friend walking here; together: the lobby, new lives started as one
+		    meet(uid, close): GO, to a friend on this very server; together: the lobby, new lives as one
 		FriendsPlay.push(payload, call, toast)     friendAsk, friendServer, friendTrip (client/App)
 		FriendsPlay.trip(on, text?)                the cover while you change servers
 
@@ -94,11 +94,47 @@ function FriendsPlay.open(gui: Instance, call: any, opts: any): any
 			n += 1
 			return n
 		end
-		w.sub.Text = if s.own then string.format("Your own server. %d %s here.", s.count or 1, if (s.count or 1) == 1 then "player" else "players") else "You go to a server of your own"
+		local z = list.ZIndex + 1
+		-- WHO YOU CAN BE WITH THIS MINUTE: a friend on this very server is one press away (server/WithFriends way)
+		local close: { any } = {}
+		if opts.meet then
+			for _, set in { s.friends or {}, s.players or {} } do
+				for _, f in set do
+					if f.go then
+						table.insert(close, f)
+					end
+				end
+			end
+		end
+		w.sub.Text = if s.own then string.format("Your own server. %d %s here.", s.count or 1, if (s.count or 1) == 1 then "player" else "players")
+			elseif #close == 1 then (close[1].name or me.names[close[1].userId] or "A friend") .. " is here. Press GO."
+			elseif #close > 1 then #close .. " friends are here. Press GO."
+			else "You go to a server of your own"
+		if #close > 0 then
+			Kit.section(list, "Here now", at())
+			for _, f in close do
+				local name = f.name or me.names[f.userId] or "A friend"
+				local r = Kit.row({ parent = list, name = "Here_" .. f.userId, order = at(), height = 60, icon = Kit.who({ name = name, id = f.userId, size = 40, ring = Theme.tint.gold }), title = name, sub = f.note, value = " ", valueWidth = 88 })
+				Kit.button({ name = "Go", text = "Go", style = "primary", size = UDim2.fromOffset(88, 42), position = UDim2.new(1, -10, 0.5, 0), anchor = Vector2.new(1, 0.5), zIndex = z + 2, parent = r, onClick = function()
+					if me.busy then
+						return
+					end
+					me.busy = true
+					task.spawn(function()
+						pcall(opts.meet, f.userId, w.close)
+						me.busy = false
+						if alive() then
+							load() -- (they had gone: the list as it is now)
+						end
+					end)
+				end })
+			end
+		end
+		-- (Studio: nobody can be moved from here. One line says so, and nothing that could only say no)
 		if s.cant then
+			Kit.section(list, "A server of your own", at())
 			Kit.note(list, s.cant, at())
 		end
-		local z = list.ZIndex + 1
 		-- somebody asks you: their face, what they want, yes and no
 		for _, a in s.asks or {} do
 			local function answer(yes: boolean): () -> ()
@@ -111,8 +147,10 @@ function FriendsPlay.open(gui: Instance, call: any, opts: any): any
 		-- your group: a seat each, faces and who is ready
 		local g = s.group
 		local members = if g and not g.away then g.members else { { userId = Players.LocalPlayer.UserId, name = "You", you = true, ready = true, alone = true } }
-		Kit.section(list, if s.own then "Who is here" else "Your group", at(), if g and not g.away and not s.own then string.format("%d ready", g.ready or 0) else nil)
-		local seats = Kit.new("Frame", { Name = "Seats", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = at(), ZIndex = z, Parent = list }, {
+		if not s.cant then
+			Kit.section(list, if s.own then "Who is here" elseif g then "Your group" else "A server of your own", at(), if g and not g.away and not s.own then string.format("%d ready", g.ready or 0) else nil)
+		end
+		local seats = Kit.new("Frame", { Name = "Seats", Visible = not s.cant, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = at(), ZIndex = z, Parent = list }, {
 			Kit.new("UIGridLayout", { CellSize = UDim2.new(0.25, -6, 0, 104), CellPadding = UDim2.fromOffset(8, 8), HorizontalAlignment = Enum.HorizontalAlignment.Left, SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
 		local function seat(i: number, name: string, id: number?, words: string, tone: Color3, ring: Color3?, free: boolean?)
@@ -137,7 +175,7 @@ function FriendsPlay.open(gui: Instance, call: any, opts: any): any
 		end
 		if g and g.away then
 			Kit.note(list, "You're in. You go together when your friend presses Play.", at())
-		elseif not g and not s.own then
+		elseif not g and not s.own and not s.cant then
 			Kit.note(list, "Ask a friend below. Rankings, guilds and the auction stay everyone's.", at())
 		end
 		if g and g.leader and not s.own then
@@ -161,30 +199,32 @@ function FriendsPlay.open(gui: Instance, call: any, opts: any): any
 				value, press = "Join", function()
 					task.spawn(act, "fsJoin", { userId = f.userId })
 				end
-			elseif not (s.own and f.here) and not (g and (g.away or not (g.leader or s.own))) then
+			elseif not s.cant and not (s.own and f.here) and not (g and (g.away or not (g.leader or s.own))) then
 				value, press = if asked then "Asked" else "Ask", function()
 					task.spawn(act, "fsAsk", { userId = f.userId })
-				end
-			end
-			if f.here and opts.meet then
-				value, press = "Meet", function()
-					opts.meet(f.userId, w.close)
 				end
 			end
 			Kit.row({ parent = list, name = key .. f.userId, order = at(), height = 60, icon = Kit.who({ name = name, id = f.userId, size = 40 }), title = name, sub = f.note, value = value, valueColor = if asked or f.state == "in" then C.sub else C.accentHi, onClick = press })
 		end
 		local none = #(s.friends or {}) == 0 and (s.own or #(s.players or {}) == 0)
-		if #(s.friends or {}) > 0 then
-			Kit.section(list, "Friends in the game", at())
-			for _, f in s.friends do
-				row(f, "Friend_")
+		local function rows(title: string, all: any, key: string)
+			local some = {}
+			for _, f in all or {} do
+				-- (nobody can be asked to a server of your own: whoever has a GO is there once)
+				if not (s.cant and table.find(close, f)) then
+					table.insert(some, f)
+				end
+			end
+			if #some > 0 then
+				Kit.section(list, title, at())
+				for _, f in some do
+					row(f, key)
+				end
 			end
 		end
-		if not s.own and #(s.players or {}) > 0 then
-			Kit.section(list, "Players here", at())
-			for _, f in s.players do
-				row(f, "Player_")
-			end
+		rows("Friends in the game", s.friends, "Friend_")
+		if not s.own then
+			rows("Players here", s.players, "Player_")
 		end
 		local function invite()
 			task.spawn(function()
@@ -327,7 +367,7 @@ function FriendsPlay.push(payload: any, call: any, toast: any)
 			end)
 		end
 		Notices.send({
-			level = "important", key = key, title = "PLAY TOGETHER?", icon = "tab.crew", hold = 20,
+			level = "important", key = key, title = "PLAY TOGETHER?", icon = "tab.crew", hold = 20, asks = true,
 			text = tostring(a.name) .. (if a.open then " is in their own server. Go there?" else " wants to play with you, in your own server."),
 			actions = {
 				{ text = "Not now", onClick = function()

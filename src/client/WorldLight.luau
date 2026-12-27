@@ -376,7 +376,10 @@ function WorldLight.step(dt: number)
 		if clouds and not m.inside then
 			local w = cityFolder()
 			local weather = w and w:GetAttribute("Weather")
-			put(clouds, "Cover", if weather == "rain" then 0.86 elseif weather == "fog" then 0.7 else 0.44)
+			-- (a stage or a scene may have a sky of its own: an island's storm, Hunter/WorldMoods.stage)
+			put(clouds, "Cover", want.cover or (if weather == "rain" then 0.86 elseif weather == "fog" then 0.7 else 0.44))
+			put(clouds, "Density", want.cover and math.clamp(want.cover * 0.85, 0.3, 1) or 0.4)
+			put(clouds, "Color", want.cloud or Color3.fromRGB(255, 248, 238))
 		end
 		if rays then
 			put(rays, "Enabled", WorldLight.RICH and not m.inside and dungeon == nil)

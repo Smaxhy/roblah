@@ -124,6 +124,75 @@ Voices.VOICES = {
 		up = { { "flier.flap", 0.5 }, { "wind.burst", 0.4 } }, shot = { { "@projectile", 0.4 } }, feathers = { { "air.flick", 0.4 } }, fold = { { "flier.flap", 0.4, 0.9 } },
 	},
 	triad = { three = { { "bell.chime", 0.45 } }, use = { { "@cast", 0.5 } }, arc = { { "@projectile", 0.5 } } },
+	-- what mends: a bandage, a line, a breath, a bud of light (Hunter/PlaysMagic4)
+	poise = {
+		wrap = { { "plant.rustle", 0.4, 1.3 } }, turn = { { "heal.sparkle", 0.35 }, { "air.flick", LIGHT, 1.2 } }, tie = { { "ab.heal", 0.5 }, { "air.flick", 0.5, 0.9 } },
+		tear = { { "ab.ui.fizzle", 0.4 } },
+	},
+	windrun = {
+		off = { { "wind.burst", 0.5 }, { "ab.dash", 0.35, 1.1 } }, take = { { "wind.burst", 0.35, 1.3 }, { "heal.sparkle", 0.4, 1, 0.05 } }, spin = { { "air.flick", 0.5 }, { "#hit", LIGHT } },
+		leap = { { "ab.whoosh.big", 0.6, 1.15 } },
+	},
+	lifeline = { line = { { "@beam", 0.4, 1.2 } }, run = { { "heal.sparkle", 0.12, 1.2 } }, snap = { { "ab.heal", 0.5 }, { "@impact", 0.35 } } },
+	pace = {
+		count = { { "bell.chime", 0.3, 0.8 } }, note = { { "bell.hit", 0.4, 1.1 } }, voice = { { "heal.sparkle", LIGHT, 1.2 } },
+		rings = { { "bell.chime", 0.4, 0.9 } }, breath = { { "holy.ding", 0.4 } }, clear = { { "holy.choir", 0.5 }, { "ab.heal", 0.4, 1.1, 0.05 } },
+	},
+	dome = { rise = { { "ab.shield", 0.6 }, { "plant.rustle", LIGHT, 0.8 } }, bump = { { "shield.hit", 0.5 } }, burst = { { "@nova", 0.65 }, { "holy.chime", 0.4 } } },
+	mercy = {
+		seal = { { "holy.chime", 0.55 }, { "ab.proc.mark.set", 0.4, 1, 0.1 } }, serve = { { "#hit", 0.45 }, { "heal.sparkle", LIGHT, 1, 0.1 } }, kneel = { { "heal.sparkle", 0.35 } },
+		["break"] = { { "frost.shatter", 0.5, 1.2 }, { "@nova", 0.55, 1, 0.03 } }, bless = { { "holy.ding", 0.5 } },
+	},
+	rewind = {
+		back = { { "arcane.morph", 0.5, 0.75 } }, tick = { { "bell.hit", 0.14, 1.5 } }, whole = { { "ab.heal", 0.6 }, { "@nova", 0.4, 1.1, 0.04 } },
+	},
+	harvest = {
+		burst = { { "@nova", 0.6 }, { "holy.ding", 0.35, 1.1, 0.1 } }, pick = { { "heal.sparkle", 0.5, 1.2 } }, call = { { "ab.whoosh", 0.5, 1.2 } }, home = { { "ab.heal", 0.55 } },
+	},
+	-- songs (Hunter/PlaysSongs)
+	lull = {
+		sing = { { "holy.choir", 0.55, 1.1 } }, hush = { { "heal.sparkle", LIGHT, 0.8 } }, sleep = { { "bell.chime", 0.4, 0.7 } },
+		wake = { { "#hit", 0.6 }, { "bell.hit", 0.4, 1.3 } }, last = { { "holy.chime", 0.4, 1.3 } },
+	},
+	note = {
+		hop = { { "bell.chime", 0.5, 1.1 } }, over = { { "ab.heal", 0.35 } }, ring = { { "bell.ring", 0.7 }, { "@nova", 0.5 } },
+		tone = { { "ab.charge", 0.5, 1.2 } }, grow = { { "arcane.shimmer", LIGHT, 1.4 } }, shatter = { { "frost.shatter", 0.8, 1.2 }, { "bell.hit", 0.4, 1.4 } },
+		call = { { "@cast", 0.7 }, { "bell.ring", 0.4, 1.2 } }, reply = { { "bell.chime", 0.45, 0.9 }, { "heal.sparkle", LIGHT } },
+		leap = { { "ab.whoosh", 0.45, 1.2 }, { "bell.chime", 0.4 } }, land = { { "bell.hit", 0.6 }, { "ab.slam", 0.3, 1.2 } }, echo = { { "bell.ring", 0.35, 1.3 } },
+	},
+	street = { key = { { "bell.hit", 0.45, 1.2 } }, chord = { { "bell.ring", 0.7 }, { "@nova", 0.4 } } },
+	peal = {
+		hang = { { "chain.clink", 0.6, 0.7 }, { "holy.choir", 0.35, 0.8 } }, load = { { "bell.chime", 0.3, 1.3 } },
+		stroke = { { "bell.ring", 1, 0.6 }, { "#boom", 0.5 } }, hum = { { "bell.chime", LIGHT, 0.8 } },
+	},
+	-- what grows (Hunter/PlaysBloom)
+	bed = { sow = { { "plant.rustle", 0.45 } }, bloom = { { "@nova", 0.5, 1.15 }, { "plant.creak", LIGHT, 1.3 } } },
+	grove = {
+		grow = { { "plant.rustle", 0.6 }, { "ab.dash", 0.4 } }, step = { { "heal.sparkle", 0.25, 1.2 } }, bloom = { { "@nova", 0.7 }, { "plant.creak", 0.4, 1.2, 0.05 } },
+		wilt = { { "plant.rustle", 0.3, 0.8 } },
+	},
+	season = {
+		winter = { { "frost.shatter", 0.6, 0.7 }, { "wind.big", 0.5, 0.8 } }, thaw = { { "frost.shatter", 0.7, 1.1 }, { "water.boom", 0.6, 1, 0.08 } },
+		spring = { { "holy.choir", 0.6 }, { "#boom", 0.5, 1.1 }, { "plant.rustle", 0.5, 1, 0.1 } }, petal = { { "heal.sparkle", 0.3 } },
+	},
+	bud = {
+		grow = { { "plant.creak", 0.8, 0.7 }, { "earth.rumble", 0.6 } }, feed = { { "heal.sparkle", 0.3, 0.8 } }, sip = { { "ab.proc.drain", 0.2, 0.8 } },
+		open = { { "#boom", 0.8 }, { "holy.choir", 0.5, 1.1, 0.05 } },
+	},
+	forest = {
+		tree = { { "plant.creak", 0.8, 0.75 }, { "ab.slam", 0.5, 0.9, 0.1 } }, rustle = { { "plant.rustle", 0.25 } }, wake = { { "#boom", 0.7 }, { "plant.creak", 0.6, 0.9, 0.05 }, { "holy.choir", 0.4, 1, 0.1 } },
+	},
+	gale = {
+		into = { { "wind.suck", 0.8 } }, out = { { "wind.big", 0.9 }, { "#boom", 0.6 } }, reach = { { "ab.heal", 0.35 } }, still = { { "wind.burst", 0.25, 0.8 } },
+		drift = { { "heal.sparkle", LIGHT } },
+	},
+	second = {
+		mark = { { "holy.chime", 0.6 }, { "@nova", 0.5 } }, back = { { "ab.teleport", 0.7, 0.8 }, { "ab.heal", 0.6, 1, 0.08 } }, fade = { { "holy.ding", 0.4 } },
+	},
+	chalice = {
+		cup = { { "holy.chime", 0.6, 0.8 }, { "bell.ring", LIGHT, 0.7 } }, fill = { { "water.bubble", 0.35, 1.2 } }, pour = { { "water.flow", 0.8 } },
+		flood = { { "water.boom", 0.7 }, { "ab.heal", 0.6 } },
+	},
 	-- streams, lifts, clouds, what closes on them (Hunter/PlaysMagic3)
 	current = {
 		flow = { { "@projectile", 0.5 }, { "ab.whoosh.big", 0.35, 0.9 } }, turn = { { "ab.whoosh.big", 0.6, 0.8 } }, crash = { { "@explosion", 0.8 }, { "ab.debris", LIGHT, 1, 0.05 } },
@@ -140,6 +209,55 @@ Voices.VOICES = {
 		puff = { { "magic.poof", 0.5 } }, cling = { { "@impact", 0.16, 0.9 } },
 	},
 	scissor = { close = { { "ab.whoosh.big", 0.5, 1.2 } }, meet = { { "metal.clang", 0.5, 1.2 }, { "@explosion", 0.6, 1, 0.02 } } },
+	pitfall = {
+		mud = { { "earth.rumble", 0.5, 0.9 }, { "ab.debris", LIGHT, 0.8 } }, set = { { "earth.crack", 0.6, 0.9 } }, burst = { { "@explosion", 0.8 }, { "ab.debris", 0.4, 1, 0.04 } },
+		heavy = { { "void.suck", 0.55, 0.8 } }, flip = { { "ab.launch", 0.55, 0.9 }, { "air.pound", LIGHT, 1.2 } }, slam = { { "ab.slam", 0.8 }, { "#boom", 0.4, 1, 0.03 } },
+		stamp = { { "ab.slam", 0.6, 1.1 }, { "earth.crack", 0.5, 1, 0.05 } }, gape = { { "earth.crack", 0.6, 0.8 }, { "ab.debris", 0.5, 0.9, 0.1 } },
+	},
+	catcher = {
+		blast = { { "@nova", 0.6 }, { "wind.burst", LIGHT } }, catch = { { "shield.hit", 0.5, 1.2 } }, throw = { { "@projectile", 0.6 }, { "thrown.whoosh", LIGHT } }, smash = { { "@explosion", 0.8 }, { "ab.debris", LIGHT, 1, 0.04 } },
+		turn = { { "ab.whoosh", 0.5, 1.3 } }, off = { { "air.pound", 0.4, 1.2 } }, blow = { { "wind.burst", 0.6 }, { "@nova", 0.4, 1, 0.03 } },
+	},
+	overhead = {
+		drop = { { "ab.whoosh.big", 0.4, 0.8 } }, land = { { "metal.clang", 0.5, 0.8 }, { "#boom", 0.3, 1, 0.02 } }, crash = { { "ab.slam", 0.85 }, { "@explosion", 0.4, 1, 0.03 } },
+		raise = { { "earth.rumble", 0.55 } }, took = { { "shield.hit", 0.5, 0.8 } }, fire = { { "ab.launch", 0.6, 0.8 }, { "earth.scrape", LIGHT } }, burst = { { "@explosion", 0.9 }, { "ab.debris", 0.5, 1, 0.04 } },
+		up = { { "bow.release", 0.6 }, { "@projectile", LIGHT } }, fall = { { "ab.whoosh.big", 0.55, 0.7 } },
+		hang = { { "ab.charge", 0.6, 0.7 }, { "earth.rumble", LIGHT, 0.7 } }, go = { { "ab.whoosh.big", 0.1, 0.6 } }, ["fall rock"] = { { "ab.whoosh.big", 0.75, 0.6 }, { "ab.launch", 0.4, 0.7 } }, ["crash rock"] = { { "@explosion", 1 }, { "ab.boom", 0.7, 0.7, 0.03 }, { "ab.debris", 0.6, 0.9, 0.1 } },
+	},
+	cell = {
+		walls = { { "earth.scrape", 0.5, 1.2 }, { "@cast", LIGHT } }, snap = { { "frost.shatter", 0.9 }, { "@explosion", 0.5, 1.1, 0.03 } },
+		ball = { { "@cast", 0.5 }, { "ab.whoosh", LIGHT, 0.7 } }, go = { { "ab.whoosh", 0.12, 0.6 } }, ["burst water"] = { { "@nova", 0.8 }, { "ab.boom", 0.4, 1.2, 0.03 } },
+		grow = { { "arcane.shimmer", 0.5 }, { "@charge", LIGHT } }, feed = { { "arcane.shimmer", 0.45, 1.3 } }, burst = { { "frost.shatter", 0.6, 1.2 }, { "@explosion", 0.8, 1, 0.03 } },
+	},
+	stormeye = {
+		rise = { { "holy.chime", 0.5 }, { "@buff", LIGHT } }, shine = { { "holy.ding", LIGHT, 1.1 } }, gone = { { "arcane.shimmer", LIGHT, 0.8 } },
+		ring = { { "ab.launch", 0.6, 0.8 }, { "@charge", 0.4 } }, blast = { { "@explosion", 1 }, { "ab.boom", 0.6, 0.8, 0.03 } },
+		storm = { { "bow.draw", 0.6 }, { "wind.burst", LIGHT, 0.9 } }, rain = { { "arrow.hit", LIGHT } }, volley = { { "bow.release", 0.7, 0.9 }, { "arrow.hit", 0.6, 0.8, 0.08 } },
+	},
+	-- ══ the last plain spells and shots (server/HunterLive/PlaysMagic5) ══
+	tread = {
+		run = { { "ab.dash", 0.6 }, { "@cast", LIGHT } }, pile = { { "air.pound", 0.22, 1.3 } }, full = { { "ab.release.heavy", 0.6, 1.3 } }, boom = { { "ab.boom", 1 }, { "@nova", 0.7, 1, 0.02 }, { "air.pound", 0.6, 0.7, 0.05 } },
+		gale = { { "wind.burst", 0.5 } }, lance = { { "thrust.swish", 0.5, 1.1 }, { "@projectile", 0.35, 1.1 } }, gone = { { "wind.burst", LIGHT, 0.8 } },
+	},
+	bundle = {
+		throw = { { "thrown.whoosh", 0.6 } }, tie = { { "chain.rattle", 0.5, 1.2 }, { "#hit", LIGHT } }, drag = { { "chain.rattle", 0.6, 0.8 }, { "ab.whoosh.big", 0.5 } },
+		slam = { { "ab.slam", 0.85 }, { "#hit", 0.5, 1, 0.03 } }, snap = { { "chain.clink", 0.6 }, { "#hit", 0.4 } },
+	},
+	kindle = {
+		ball = { { "@projectile", 0.7 }, { "ab.whoosh", LIGHT } }, burst = { { "@explosion", 0.8 } }, blow = { { "@explosion", 1, 0.8 }, { "ab.boom", 0.6, 0.9, 0.03 }, { "ab.debris", LIGHT, 1, 0.08 } },
+	},
+	crossing = {
+		note = { { "bell.chime", 0.55, 0.7 } }, ring = { { "@beam", 0.4, 0.9 } }, grind = { { "@impact", 0.6, 0.7 }, { "ab.crack", 0.45, 1.3 } },
+	},
+	shove = {
+		push = { { "ab.release.heavy", 0.7 }, { "air.pound", 0.6, 0.8 } }, bump = { { "#hit", 0.5 } }, pull = { { "void.suck", 0.7, 1.2 } }, heap = { { "ab.slam", 0.9 }, { "ab.debris", LIGHT, 1, 0.04 } },
+	},
+	weakspot = {
+		open = { { "arcane.morph", 0.5 }, { "@buff", LIGHT } }, lit = { { "ab.proc.mark.set", 0.45 } }, found = { { "ab.proc.mark", 0.7 }, { "@impact", 0.6 } }, gone = { { "arcane.shimmer", LIGHT, 0.8 } },
+	},
+	circler = {
+		go = { { "thrown.whoosh", 0.6, 1.1 }, { "metal.clang", LIGHT, 1.5 } }, round = { { "blade.hit", 0.6 } }, cut = { { "blade.swish", 0.32, 1.3 } }, back = { { "thrown.whoosh", 0.45, 1.3 }, { "chain.clink", LIGHT, 1.2, 0.25 } },
+	},
 } :: { [string]: { [string]: { any } } }
 
 -- the beats where it lands: heard there, and as heavy as the move is

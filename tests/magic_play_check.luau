@@ -35,9 +35,17 @@ local function wanted(name: string): boolean
 	return false
 end
 
-rig.dress({ class = "mage", rank = 4, kind = "typical" })
-rig.crit = env.S.HunterLive.combatOf(rig.life).critMult
-rig.st = rig.session.profile.Data.hlProg
+local worn = 0
+-- (a B-rank mage; for a move of the fifth or sixth tier, one of the highest rank: nobody else may use it)
+local function wear(rank: number)
+	if worn ~= rank then
+		worn = rank
+		rig.dress({ class = "mage", rank = rank, kind = "typical" })
+		rig.crit = env.S.HunterLive.combatOf(rig.life).critMult
+		rig.st = rig.session.profile.Data.hlProg
+	end
+end
+wear(4)
 local PW = env.S.HunterLive.power
 local plays = PW.plays
 -- (told apart from everything else that goes on: what each play itself lands, in shares of the whole move,
@@ -90,6 +98,9 @@ local function put(s: any): any
 end
 local function foe(at: any, o: any?): any
 	local m = rig.Npcs.spawnMonster(4, V3.new(3000 + at[1], 1, 3000 + at[2]), 1, "orc", true)
+	pcall(function() -- (it comes up a stud or two beside the place it was given: here it stands on it)
+		m.model:PivotTo(CF.new(3000 + at[1], m.model.PrimaryPart.Position.Y, 3000 + at[2]))
+	end)
 	m.hum.MaxHealth = o and o.hp or 1e13
 	m.hum.Health = m.hum.MaxHealth
 	m.def = table.clone(m.def)
@@ -102,6 +113,7 @@ local function foe(at: any, o: any?): any
 end
 local takes = {}
 local function play(s: any): any
+	wear(if math.max(s.tier or 1, s.after and s.after[5] or 1) > 4 then 6 else 4)
 	for _ = 1, 10 do
 		env.tick(1)
 	end
@@ -125,6 +137,8 @@ local function play(s: any): any
 	if s.friend then
 		friend = rig.Npcs.responder("hunter", V3.new(3000 + s.friend[1], 4, 3000 + s.friend[2]), V3.new(3000, 4, 2990))
 		friend.fighter = true
+		-- (a Hunter of some class or other, who has moves of their own: a heal of theirs would count as ours)
+		friend.moveAt = math.huge
 		friend.hum.MaxHealth, friend.hum.Health = 1000, 300
 	end
 	local slot = s.slot or "Q"
@@ -137,9 +151,16 @@ local function play(s: any): any
 	end
 	local out: any = { share = {}, row = row }
 	local own = {}
-	for i in foes do
+	local stood: { number } = {} -- (how high each stands when it stands on the floor)
+	for i, m in foes do
 		out.share[i] = 0
 		own[i] = V3.new(3000 + s.foes[i][1], 4, 3000 + s.foes[i][2])
+		stood[i] = if m.model.PrimaryPart then m.model.PrimaryPart.Position.Y else 4
+	end
+	out.top, out.low, out.up = {}, {}, {} -- (how far up each has been, how far down, and where it is at the end)
+	local hips: { number } = {} -- (a foe that sinks into the floor stands lower: its body stays where it is)
+	for i, m in foes do
+		hips[i] = m.hum.HipHeight or 0
 	end
 	local beats, track = {}, {}
 	local at = #env.serverLog.all + 1
@@ -187,15 +208,35 @@ local function play(s: any): any
 			send(player, "skillUp", { slot = slot, aim = aimAt(t) })
 		end
 		if s.hit and t % s.hit < 0.049 then
-			-- (a plain blow of theirs lands on the first foe)
-			local m = foes[1]
+			-- (a plain blow of theirs lands on the first foe; `hitOn` says which: told the one a "lit" beat named last)
+			local which = 1
+			if s.hitOn then
+				local lit = nil
+				for i = #beats, 1, -1 do
+					local d = beats[i].d
+					if d.ev == "found" then
+						break
+					elseif d.ev == "lit" and d.to then
+						local bd = 4
+						for j in foes do
+							local far = math.abs(own[j].X - d.to[1]) + math.abs(own[j].Z - d.to[3])
+							if far < bd then
+								lit, bd = j, far
+							end
+						end
+						break
+					end
+				end
+				which = s.hitOn(t, lit) or 0
+			end
+			local m = foes[which]
 			if m and m.hum.Health > 0 then
 				plays.onHurt(player, m, 1, true)
 			end
 		end
-		if s.foeAt then
+		if s.foeAt or s.still then
 			for i, m in foes do
-				local p = s.foeAt(i, t)
+				local p = if s.foeAt then s.foeAt(i, t) elseif t < s.still then s.foes[i] else nil
 				if p and m.model.PrimaryPart then
 					m.model:PivotTo(CF.new(3000 + p[1], m.model.PrimaryPart.Position.Y, 3000 + p[2]))
 				end
@@ -222,13 +263,16 @@ local function play(s: any): any
 			local pp = m.model and m.model.PrimaryPart
 			if pp then
 				own[j] = pp.Position
+				out.up[j] = own[j].Y - stood[j] + (m.hum.HipHeight or 0) - hips[j]
+				out.top[j] = math.max(out.top[j] or 0, out.up[j])
+				out.low[j] = math.min(out.low[j] or 0, out.up[j])
 			end
 		end
 		if FILE then
 			local cf = ch.PrimaryPart.CFrame
 			local list = {}
 			for j, m in foes do
-				list[j] = if m.hum.Health > 0 then { own[j].X - 3000, own[j].Z - 3000 } else false
+				list[j] = if m.hum.Health > 0 then { own[j].X - 3000, own[j].Z - 3000, out.up[j] } else false
 			end
 			local fp = friend and friend.model.PrimaryPart and friend.model.PrimaryPart.Position
 			table.insert(track, { t = t, me = { cf.Position.X - 3000, cf.Position.Z - 3000, cf.LookVector.X, cf.LookVector.Z, cf.Position.Y - 4 }, foes = list, friend = if fp then { fp.X - 3000, fp.Z - 3000 } else false })
@@ -294,9 +338,16 @@ for _, s in Scenes.list(MP) do
 			end
 		end
 	end
+	local off = false
+	for _, c in r.casts do
+		off = off or c.ab.id == r.row.id
+	end
+	if not off then
+		check(false, name .. ": the move itself goes off", if r.c then r.c.ab.id else "nothing did")
+	end
 	if s.want then
 		for _, w in s.want(r) do
-			check(w[1], name .. ": " .. w[2], line)
+			check(w[1], name .. ": " .. w[2], (if w[3] ~= nil then "it was " .. tostring(w[3]) .. "; " else "") .. line)
 		end
 	end
 	if FILE and s.shots then

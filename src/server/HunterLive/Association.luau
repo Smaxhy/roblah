@@ -146,6 +146,9 @@ function Mod.install(L: any): any
 				top = math.max(top, Association.prankOf(sim, life))
 			end
 		end
+		for _, r in inst.recs or {} do
+			top = math.max(top, tonumber(r.rank) or 0) -- (and whoever was there and has left)
+		end
 		for p, st in inst.players or {} do
 			local life = lifeOfPlayer(p)
 			if life and life.flags.licensed then

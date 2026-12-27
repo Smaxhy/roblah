@@ -1,5 +1,5 @@
 -- City dock sheets share one focus and one request at a time. "friends" is the same window the
--- title menu opens (UI/FriendsPlay), with Meet for a friend who is walking here.
+-- title menu opens (UI/FriendsPlay), with GO for a friend who is on this server.
 return function(gui,make,call,C,player,toast,mode)
  local old=gui:FindFirstChild("TravelDesk")
  if old then
@@ -9,8 +9,8 @@ return function(gui,make,call,C,player,toast,mode)
  end
  if mode=="friends" then
     require(script.Parent.UI:WaitForChild("FriendsPlay")).open(gui,call,{name="TravelDesk",mode=mode,toast=toast,meet=function(uid,close)
-        local res=call("meetFriend",{uid=uid})
-        if res and res.ok then close() toast("Together! Open Party or head to a Gate.",C.good)
+        local res=call("frGo",{uid=uid})
+        if res and res.ok then close() toast(res.toast or "You're with them.",C.good)
         elseif res and res.error then toast(res.error) end
     end})
     return

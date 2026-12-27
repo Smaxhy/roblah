@@ -128,6 +128,9 @@ More.PIECES = {
 	{ "honour_guard_cape", "Honour Guard's Cape", "cape", 6, "epic", "any", { "vit", "hp", "guard" }, "Worn by the Hunters who stand beside the Chairwoman.", nil, "assoc", "acc_commander_cape" },
 	-- (the island arcs': Games/BitLeveling/IslandArcs; the look ids are the art side's to change)
 	{ "glasswing_mantle", "Glasswing Mantle", "cape", 6, "legendary", "any", { "agi", "crit", "hp" }, "Four panes of hive glass that fold like cloth. Worn by Hunters who were under Saltwind's mountain.", nil, "arc", "acc_feather_cloak" },
+	{ "tern_whistle", "Captain Ros's Whistle", "neck", 4, "rare", "any", { "vit", "hp" }, "On a cord. Blow it once, and the Tern turns round for you.", nil, "arc", "acc_cord_choker" },
+	{ "keeper_lantern", "The Keeper's Lantern", "waist", 5, "epic", "any", { "vit", "hp", "lck" }, "It hung in the lighthouse on Saltwind's cape for forty years. It still burns.", nil, "arc", "acc_wisp_lantern" },
+	{ "glass_feather", "Glass Feather", "ear", 5, "epic", "any", { "agi", "crit" }, "A splinter of a wing that opened over Saltwind, worn behind the ear.", nil, "arc", "acc_hawk_feather" },
 	{ "mandarin_cloak", "Mandarin Dawn Cloak", "cape", 6, "legendary", "any", { "vit", "hp", "rFire" }, "Dyed with tangerine peel by the women of a Jeju village, for the ones who climbed.", nil, "arc", "acc_dawn_cape" },
 	-- ── boots ──
 	{ "rookie_trail_boots", "Rookie's Trail Boots", "feet", 1, "common", "any", { "agi", "vit" }, "Already scuffed when you got them.", nil, "drop" },

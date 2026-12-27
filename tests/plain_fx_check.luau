@@ -10,6 +10,7 @@
 	  - every move draws something of light, nothing fails, and the caps hold
 	Run: lune run tests/plain_fx_check [low|base|high] [part/of] [section,section] [table]
 	     (e.g. base 1/4 moves: every fourth move; table: prints every row, with its place in the code)
+	     PLAY_ONLY=pitfall,catcher lune run tests/plain_fx_check base wide      those plays, all their forms
 ]]
 local process = require("@lune/process")
 local fs = require("@lune/fs")
@@ -126,7 +127,7 @@ check(asked > 100 and #list == 0, "every picture asked for has a stand-in", tabl
 -- somewhere and IS a lamp, a sign or a lit window is scenery, and a body's own pieces are a body.)
 local SCENERY = {
 	["BossPhases"] = "pieces of the boss's own body", ["BackdropCity"] = "the city behind the menus", ["CombatWorld"] = "the effects room's own walls", ["DungeonMood"] = "reads parts, makes none", ["GateProps"] = "the police line: lamps",
-	["LifeMarks"] = "a lamp in the street", ["FormFx"] = "a body's two eyes", ["PlaceSets"] = "rooms", ["RiverTraffic"] = "boats", ["OpeningSet"] = "the opening film's bridge: its street lamps, lit windows, headlights and beacons", ["DungeonShow"] = "a hall's own set: a lift and its lamps, the cracks of a stone that rolls", ["NpcPoses"] = "the lit screen of a phone in a hand", ["PlayerFx"] = "asks CombatFx.asLight", ["CombatFx"] = "the pool itself", ["FxPieces"] = "the pool's", ["FxShipped"] = "the light itself",
+	["LifeMarks"] = "a lamp in the street", ["SaltwindWorld"] = "the lighthouse's own lamp, lit or out (what it makes itself is never seen: light hangs on it)", ["FormFx"] = "a body's two eyes", ["PlaceSets"] = "rooms", ["RiverTraffic"] = "boats", ["OpeningSet"] = "the opening film's bridge: its street lamps, lit windows, headlights and beacons", ["DungeonShow"] = "a hall's own set: a lift and its lamps, the cracks of a stone that rolls", ["NpcPoses"] = "the lit screen of a phone in a hand", ["PlayerFx"] = "asks CombatFx.asLight", ["CombatFx"] = "the pool itself", ["FxPieces"] = "the pool's", ["FxShipped"] = "the light itself",
 }
 local raw = {}
 for _, file in fs.readDir("src/client") do
@@ -287,7 +288,12 @@ section("wide", function()
 	h.casterModel = stand()
 	for _, ab in A.list do
 		-- (one of each play; "forms": every form of each, nine minutes)
-		local key = if ab.play then ab.play .. (if only and only.forms then "/" .. tostring(ab.form) else "") else nil
+		-- (PLAY_ONLY=play,play in the environment: those plays, every form of each)
+		local asked = process.env.PLAY_ONLY
+		local key = if ab.play then ab.play .. (if asked or (only and only.forms) then "/" .. tostring(ab.form) else "") else nil
+		if key and asked and not table.find(string.split(asked, ","), ab.play) then
+			key = nil
+		end
 		local mineNow = false
 		if key and not done[key] then
 			done[key], plays = true, plays + 1

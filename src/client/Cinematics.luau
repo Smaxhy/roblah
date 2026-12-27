@@ -123,6 +123,7 @@ local KINDS = {
     crownRise = { prio = 5, city = true },
 	gateOpen = { prio = 3, city = true },
 	eventStart = { prio = 3, city = true },
+	islandFilm = { prio = 7 }, -- (an act of an island's story: client/SaltwindFilm)
 	crowning = { prio = 6 },
 	rankUp = { prio = 2, own = true },
 	classUp = { prio = 2, own = true },
@@ -244,7 +245,7 @@ function Cinematics.mode(): string
 	return if m == "off" or m == "short" then m else "full"
 end
 -- the longest any of them may hold the screen (seconds): a Gate's way in, a boss, the rest
-Cinematics.MAX = { gateEnter = 2.4, bossIntro = 7, midBoss = 4.2, bossPhase = 3, lastBlow = 3.8, doorCloses = 3, gateCleared = 3, gateFailed = 3, crownRise = 4.7, worldBoss = 3.6, other = 5 }
+Cinematics.MAX = { gateEnter = 2.4, bossIntro = 7, midBoss = 4.2, bossPhase = 3, lastBlow = 3.8, doorCloses = 3, gateCleared = 3, gateFailed = 3, crownRise = 4.7, worldBoss = 3.6, islandFilm = 8, other = 5 }
 -- the "Cutscene length" and "Camera shake" choices (client/UI/Settings) live on Kit for the
 -- session; a saved one (if the server keeps them) fills them in the first time
 function Cinematics.syncPrefs()
@@ -3352,6 +3353,21 @@ DIRECT.duel = function(d, S, P)
 	end)
 	P.handBack = { face = foe }
 	P.cardSpec = { style = "versus" }
+end
+
+-- AN ACT OF AN ISLAND'S STORY BEGINS (server/HunterLive/IslandActs): client/SaltwindFilm films it.
+-- Where it can't be staged (no body yet, Short, nothing loaded): its name on the screen, nobody waits
+DIRECT.islandFilm = function(d, S, P)
+	local spec = { style = "banner", rank = rankOf(d.rank or 6), color = rankColor(rankOf(d.rank or 6), false), kicker = d.kicker, title = d.title, sub = d.sub, hold = 1.7 }
+	P.cardSpec = spec
+	if acted(d.film, d, S, P, spec, "SaltwindFilm") then
+		P.staging = d.film
+		return
+	end
+	P:screen(2)
+	P:at(0, function()
+		card(table.clone(spec))
+	end)
 end
 
 -- ANYTHING ELSE: fly to it, a title card

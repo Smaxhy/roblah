@@ -23,7 +23,7 @@ Net.trouble = nil :: any
 -- (the server itself waits up to 20 s for a save to open)
 Net.LIMITS = { hello = 24, openingDone = 24, newLife = 24, crewTogetherStart = 24, hwWalk = 30, dungeonEnter = 30,
 	-- (another server: the save is seen to land before anybody is moved)
-	fsPlay = 100, fsAnswer = 100, fsJoin = 100, fsPublic = 100, hwWorldTravel = 100, hwJoinFriend = 100 }
+	fsPlay = 100, fsAnswer = 100, fsJoin = 100, fsPublic = 100, hwWorldTravel = 100, hwJoinFriend = 100, frBack = 100 }
 Net.AGAIN = 6 -- seconds a turned-away call is asked again for
 Net.PER_SECOND = 7 -- (the server takes 8 a second of one player, those it turns away counted too: server/init)
 Net.READS = {
@@ -37,6 +37,7 @@ Net.READS = {
 	mkOpen = true, mkSearch = true,
 	hwBag = true, hwProg = true, hwBuild = true, hwLadder = true, hwRanks = true, hwFates = true, hwBoard = true,
 	hwLive = true, hwEvents = true, hwFriends = true,
+	frBackTo = true,
 }
 -- (one name for a page and for what is done on it: without this word of what is sent, or with "view" in it, it only
 -- looks. They were moves: TRY AGAIN on a page that didn't come was turned away while the first look was still out)
