@@ -630,18 +630,32 @@ function TitleMenu.show(parent: Instance, env: any): any
 			who.AnchorPoint, who.Position = Vector2.new(0, 0.5), UDim2.new(0, 16, 0.5, 0)
 			local x = 16 + faceW + 14
 			local room = colW - x - goW - 10
-			-- (a long name in smaller letters, never a cut word where it can be helped)
-			local say = "GO BACK TO " .. string.upper(mate.name)
+			-- (a long name goes on a line of its own, under the words)
+			local name = string.upper(mate.name)
 			local big = if short or tall then 21 else 25
-			local size = math.clamp(math.floor(room / math.max(1, #say) / 0.56), 14, big)
-			local y = math.floor((mateH - size - 5 - 30) / 2) + (if short then 5 else 0)
-			words(mateTile, "Kicker", say, size, C.text, F.display, UDim2.fromOffset(x, y), UDim2.fromOffset(room, size + 2), { TextTruncate = Enum.TextTruncate.AtEnd })
-			words(mateTile, "Line", if handle.going then "On your way to " .. mate.name .. "." else mate.line, 13, C.sub, F.uiMedium, UDim2.fromOffset(x, y + size + 6), UDim2.fromOffset(room, math.max(16, mateH - y - size - 12)), { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd })
+			local function sizeOf(text: string): number
+				return math.floor(room / math.max(1, utf8.len(text) or #text) / 0.6)
+			end
+			local two = sizeOf("GO BACK TO " .. name) < 17
+			local size = math.clamp(sizeOf(if two then name else "GO BACK TO " .. name), 13, if two then 19 else big)
+			local y = math.floor((mateH - size - 5 - (if two then 34 else 30)) / 2) + (if short and not two then 5 else 0)
+			if two then
+				words(mateTile, "To", "GO BACK TO", 13, C.sub, F.display, UDim2.fromOffset(x, y), UDim2.fromOffset(room, 14))
+				y += 15
+			end
+			words(mateTile, "Kicker", if two then name else "GO BACK TO " .. name, size, C.text, F.display, UDim2.fromOffset(x, y), UDim2.fromOffset(room, size + 2), { TextTruncate = Enum.TextTruncate.AtEnd })
+			words(mateTile, "Line", if handle.going then "On your way to " .. mate.name .. "." else mate.line, 13, C.sub, F.uiMedium, UDim2.fromOffset(x, y + size + (if two then 3 else 6)), UDim2.fromOffset(room, math.max(16, mateH - y - size - (if two then 6 else 12))), { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd })
 		elseif note then
 			-- (it is over: how it ended and what they got, where the button stood)
 			local strip = make("Frame", { Name = "GateOver", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, mateH), ZIndex = 7 }, col)
 			Kit.cut(strip, { color = C.panel, tint = Theme.tint.blue, cut = 10, lineAlpha = 0.72, zIndex = 1 })
-			words(strip, "Line", note, 13, C.text, F.uiMedium, UDim2.fromOffset(16, 0), UDim2.new(1, -30, 1, 0), { TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd })
+			local how, got = string.match(note, "^(.-%.) (.+)$") -- (what happened, and under it what they got)
+			local h = if got then 16 else mateH
+			local y = if got then math.floor((mateH - 33) / 2) else 0
+			words(strip, "Line", how or note, 13, C.text, F.uiBold, UDim2.fromOffset(16, y), UDim2.new(1, -30, 0, h), { TextWrapped = not got, TextTruncate = Enum.TextTruncate.AtEnd })
+			if got then
+				words(strip, "Got", got, 13, C.sub, F.uiMedium, UDim2.fromOffset(16, y + 17), UDim2.new(1, -30, 0, 16), { TextTruncate = Enum.TextTruncate.AtEnd })
+			end
 		end
 
 		-- ── the main thing: CONTINUE, or your first life ──

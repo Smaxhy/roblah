@@ -7,7 +7,8 @@
 	     is there as the menu is, and stays when the place never comes); the place behind it stands
 	     for how far you have come, with your own character in it and whoever lives with you. Nobody
 	     yet: one dark shape, alone, looking into the Gate
-	  2. one big card (NEW LIFE, or CONTINUE with who you are and where you were), and every other way
+	  2. a friend who is still there: GO BACK TO KAI first, CONTINUE under it; over: a line in its place;
+	     one big card (NEW LIFE, or CONTINUE with who you are and where you were), and every other way
 	     on, each doing what it says; everything inside the screen and none over another, on a laptop,
 	     a phone held both ways and a tablet; nothing to tap is under 44 real pixels on a phone
 	  3. the new life page: the world and alone or with friends are what CREATE MY CHARACTER starts
@@ -227,7 +228,7 @@ local function open(device, who, direct, noPlace)
 	holder.Parent = gui
 	local calls = {}
 	local on = {}
-	for _, n in { "continue", "newLife", "together", "character", "talentSpin", "surnameSpin", "walk", "endings", "settings", "legacy", "replay" } do
+	for _, n in { "back", "continue", "newLife", "together", "character", "talentSpin", "surnameSpin", "walk", "endings", "settings", "legacy", "replay" } do
 		on[n] = function(...)
 			table.insert(calls, { name = n, args = { ... } })
 		end
@@ -387,6 +388,95 @@ for _, c in { { "laptop", "new" }, { "laptop", "life" }, { "phone", "great" }, {
 	T.title.destroy()
 	T.env.run(1, 12)
 	check(not Sky.held() and T.env.workspace:FindFirstChild("TitleStage") == nil and T.holder:FindFirstChild("BitLevelingTitle") == nil and T.env.playerGui:FindFirstChild("TitleWipe") == nil, what .. ": leaving gives everything back")
+end
+
+-- ── a friend is still there: GO BACK TO KAI is the first button, CONTINUE right under it ──
+for _, device in { "laptop", "phone", "tall", "tablet" } do
+	local T = open(device, "life")
+	local what = "a friend still there, on a " .. device
+	local function box(name)
+		for _, b in boxes(T) do
+			if b.n == name then
+				return b
+			end
+		end
+		return nil
+	end
+	local function brights()
+		local n = 0
+		for _, d in T.root:GetDescendants() do
+			n += if d.Name == "GoEnd" then 1 else 0
+		end
+		return n
+	end
+	check(T.find("Tile_BACK") == nil and T.find("GateOver") == nil, what .. ": nobody to go back to, no button")
+	T.title.setBack({ id = 502, name = "Kai", gate = true, line = "C-rank Gate, hall 2 of 6. Your place is kept." })
+	T.env.run(0.6, 12)
+	local b, c = box("Tile_BACK"), box("Tile_CONTINUE")
+	local top = b
+	for _, x in boxes(T) do
+		top = if top and x.y < top.y - 0.5 then x else top
+	end
+	check(b and c and top == b and c.y >= b.y + b.h and c.y - (b.y + b.h) < 14 and math.abs(b.w - c.w) < 1, what .. ": the first button, CONTINUE right under it")
+	local tile = T.find("Tile_BACK")
+	check(tile and tile.Kicker.Text == "GO BACK TO KAI" and tile.Line.Text == "C-rank Gate, hall 2 of 6. Your place is kept." and tile:FindFirstChild("GoEnd") ~= nil and brights() == 1, what .. ": says whom and where, the one bright thing on the screen")
+	layoutOk(T, what)
+	T.title.setBack({ id = 502, name = "Kai", gate = true, line = "C-rank Gate, at the boss. Your place is kept." })
+	check(T.find("Tile_BACK") == tile and tile.Line.Text == "C-rank Gate, at the boss. Your place is kept.", what .. ": they are further on: only its words change")
+	-- (two quick presses while the server is at it are one)
+	local let = false
+	T.on.back = function()
+		table.insert(T.calls, { name = "back" })
+		while not let do
+			T.env.task.wait()
+		end
+	end
+	local before = #T.calls
+	T.env.press(tile)
+	T.env.press(tile)
+	T.env.run(0.3, 12)
+	check(#T.calls == before + 1 and T.last().name == "back" and tile.Line.Text == "On your way to Kai.", what .. ": pressed twice, asked once, and it says so")
+	let = true
+	T.env.run(0.3, 12)
+	check(tile.Line.Text == "C-rank Gate, at the boss. Your place is kept.", what .. ": turned away: it can be pressed again")
+	T.press("Tile_CONTINUE")
+	check(T.last().name == "continue", what .. ": CONTINUE goes on without them")
+	-- (a page that is open stays open)
+	T.press("Tile_LIVES")
+	T.title.setBack(nil, "Kai and Jun cleared that Gate. You get 90 XP for your 3 halls.")
+	T.env.run(0.3, 12)
+	check(T.find("Page") ~= nil, what .. ": it ends while they look at MY LIVES: the page stays")
+	T.press("Back")
+	local over = T.find("GateOver")
+	check(T.find("Tile_BACK") == nil and over ~= nil and over.Line.Text == "Kai and Jun cleared that Gate." and over.Got.Text == "You get 90 XP for your 3 halls." and brights() == 1 and T.find("Tile_CONTINUE"):FindFirstChild("GoEnd") ~= nil, what .. ": it's over: no button, how it ended stands there, and CONTINUE has the light again")
+	layoutOk(T, what .. ", after it")
+	T.title.setBack({ id = 503, name = "MoonlitSparrow2014", line = "In Seoul. You go straight to them." })
+	T.env.run(0.3, 12)
+	check(T.find("GateOver") == nil and T.find("Tile_BACK") ~= nil and T.find("Tile_BACK").Kicker.Text == "MOONLITSPARROW2014", what .. ": a long name has a line of its own")
+	check(#T.env.warnings == 0 and #T.env.errors == 0, what .. ": nothing failed" .. (if #T.env.warnings + #T.env.errors > 0 then ": " .. tostring(T.env.warnings[1] or T.env.errors[1]) else ""))
+	T.title.destroy()
+	T.title.setBack({ id = 502, name = "Kai", line = "In Seoul." }) -- (a word that comes after the title went: nothing)
+end
+do
+	-- (nobody to be yet: no way back to a Gate either)
+	local T = open("laptop", "new")
+	T.title.setBack({ id = 502, name = "Kai", line = "In Seoul." })
+	T.env.run(0.3, 12)
+	check(T.find("Tile_BACK") == nil and T.find("Play") ~= nil, "no life yet: no way back, only the first life")
+	T.title.destroy()
+	-- (the plain column, when the drawing broke: the same first door)
+	local pressed = 0
+	local plain = T.env.load("UI", "TitleMenu").plain(T.holder, { hasLife = true, back = { id = 502, name = "Kai", line = "In Seoul." }, on = { back = function()
+		pressed += 1
+	end } })
+	local b = plain.gui:FindFirstChild("Tile_BACK", true)
+	if b then
+		T.env.press(b)
+	end
+	check(b ~= nil and b.Text == "GO BACK TO KAI" and b.Position.Y.Offset == 0 and pressed == 1, "the plain screen has it too, first")
+	plain.setBack(nil)
+	check(plain.gui:FindFirstChild("Tile_BACK", true) == nil and plain.gui:FindFirstChild("Tile_CONTINUE", true) ~= nil, "and it goes from there as well")
+	plain.destroy()
 end
 
 -- ── the place never comes: the drawn picture is the title, and nothing waits for it ──
