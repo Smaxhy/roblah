@@ -82,6 +82,13 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 	end
 	M.fly = fly
 
+	-- a big piece in the element's own colour (with the pale one it would be a wall of white)
+	local function deep(I: any, size: Vector3, cf: CFrame, life: number, gem: string?, pale: number?): BasePart
+		local B, P = K.body(I, 1), K.lookOf(I)
+		return T.solid({ Gem = gem, Pal = { core = P.hue, glow = P.hue:Lerp(P.hot, pale or 0.3), dark = P.deep }, Size = size, CFrame = cf, Color = P.hue, Material = B.material or Enum.Material.SmoothPlastic, Transparency = B.transparency or 0 }, life)
+	end
+	M.deep = deep
+
 	-- ══ poise: a bandage that winds up a body ════════════════════════════════
 	-- how high each turn sits, from the middle of the body, and which way it is tilted
 	local BANDS = { { -2.1, 0.12 }, { -0.95, -0.14 }, { 0.2, 0.13 }, { 1.25, -0.1 } }
@@ -141,19 +148,18 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				K.tween(p, 0.3, { Transparency = 1 }, nil, nil, 0.4)
 			end
 			X.ring(P, I.ground(I.at), I.radius)
-			for i = 1, K.Q(8) do
-				local way = round(i * pi / 4 + 0.3)
-				X.line(P, mid + way * 2.4, mid + way * (I.radius * 0.95) + V(0, -1.4, 0), 0.6, 0.05, 0.3, { grow = true, fold = true, color = WHITE, color1 = I.pal.core, bend = UP * 1.2 })
+			-- (low over the floor: the healer stays to be seen)
+			local low = I.ground(I.at) + UP * 1.1
+			for i = 1, K.Q(6) do
+				local way = round(i * pi / 3 + 0.3)
+				X.line(P, low + way * 1.5, low + way * (I.radius * 0.72) - UP * 0.7, 0.34, 0.05, 0.26, { grow = true, fold = true, color = I.pal.glow, color1 = I.pal.core, bend = UP * 0.7 })
 			end
 			for i, at in I.targets do
 				if i <= 3 then
-					T.small(I, at)
+					tap(I, at, 2.2)
 				end
 			end
-			if k >= 4 then
-				X.blessed(P, I.at)
-			end
-			mended(I, I.at, 1)
+			mended(I, I.at, if k >= 4 then 0.55 else 0.4)
 			K.landSound(I, I.at, 0.3 + k * 0.08)
 		end,
 		tear = function(d, I)
@@ -276,7 +282,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local left = d.left or 3
 			local parts, beads = {}, {}
 			for _ = 1, LINKS * STEPS do
-				table.insert(parts, T.bar(V(0, -60, 0), V(0, -60, 1), 0.3, I.pal.glow, left, NEON, 0))
+				table.insert(parts, T.bar(V(0, -60, 0), V(0, -60, 1), 0.3, I.pal.core:Lerp(I.pal.glow, 0.2), left, NEON, 0))
 			end
 			for i = 1, LINKS * 2 do
 				local p = T.made(I, V(0.75, 1.7, 0.4), F(I.at), left, if i % 2 == 0 then "petal" else "double")
@@ -384,7 +390,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			T.drop(d.n, "line", 0.12)
 			local from = I.caster() + V(0, 0.6, 0)
 			for i, at in I.targets do
-				X.line(P, from, at + V(0, 0.5, 0), 0.4, 1.6, 0.4, { t0 = (i - 1) * 0.06, grow = true, fold = true, color = WHITE, color1 = I.pal.core, bend = V(0, 1, 0) })
+				X.line(P, from, at + V(0, 0.5, 0), 0.4, 1.6, 0.4, { t0 = (i - 1) * 0.06, grow = true, fold = true, color = I.pal.glow, color1 = I.pal.core, bend = V(0, 1, 0) })
 				local spot = at
 				X.later(i * 0.06, function()
 					X.ring(P, I.ground(spot), 5)
@@ -514,12 +520,12 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local tall, wide = r * 1.12, r * 0.86
 			local parts = {}
 			for i = 1, LEAVES do
-				local p = T.made(I, V(wide * 0.2, tall * 0.2, r * 0.12), leaf(g, r, i, 0.9, tall * 0.2), left + 0.6, "petal")
-				p.Transparency = 0.5
+				local p = deep(I, V(wide * 0.2, tall * 0.2, r * 0.12), leaf(g, r, i, 0.9, tall * 0.2), left + 0.6, "petal")
+				p.Transparency = 0.45
 				K.tween(p, 0.4, { Size = V(wide, tall, r * 0.16), CFrame = leaf(g, r, i, 0, tall) }, Enum.EasingStyle.Back, nil, i * 0.015)
 				table.insert(parts, p)
 			end
-			local edge, put = rim(K.Q(22), 0.24, I.pal.glow, left, 0.1)
+			local edge, put = rim(K.Q(22), 0.22, I.pal.core, left, 0.15)
 			put(g + V(0, 0.08, 0), r)
 			for _, p in edge do
 				table.insert(parts, p)
@@ -534,7 +540,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 					local p = s.parts[i]
 					s.hot[i] = max(0, (s.hot[i] or 0) - dt * 2.4)
 					p.CFrame = leaf(g, r, i, 0.02 * sin(t * 2 + i) - s.hot[i] * 0.06, tall)
-					p.Transparency = 0.8 - 0.55 * s.hot[i]
+					p.Transparency = 0.74 - 0.5 * s.hot[i]
 				end
 			end)
 			h.hot, h.tall, h.mid, h.r = {}, tall, g, r
@@ -556,7 +562,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				end
 				if i <= 4 then
 					M.hoop(P, spot + V(0, 2.6, 0), way, 2.2, 0.4, 0, 0.3)
-					X.line(P, spot + V(0, 2.4, 0), at + V(0, 1, 0), 1.4, 0.2, 0.3, { grow = true, fold = true, color = WHITE, color1 = I.pal.core })
+					X.line(P, spot + V(0, 2.4, 0), at + V(0, 1, 0), 1.2, 0.2, 0.3, { grow = true, fold = true, color = I.pal.glow, color1 = I.pal.core })
 					if d.k == 1 then
 						T.small(I, at)
 					else
@@ -887,4 +893,8 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		end,
 	}
 	BODY.harvest = { burst = self_(4.2, 1.1), call = hand(1) }
+
+	-- ══ and the others of this kind, with the same tools ═════════════════════
+	;(require(script.Parent:WaitForChild("PlayFxBloom")) :: any)(ON, BODY, K, T, M)
+	;(require(script.Parent:WaitForChild("PlayFxSongs")) :: any)(ON, BODY, K, T, M)
 end
