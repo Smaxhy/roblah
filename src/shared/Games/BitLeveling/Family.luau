@@ -451,6 +451,12 @@ function F.install(pack: any): any
 		return out
 	end
 
+	-- a year under one roof with one of them, in a line (Engine/Market.householdYear)
+	function api.yearWith(life: any, r: any, cold: boolean?): string
+		local list = if cold then D.UNDER_COLD else D.UNDER
+		return (string.gsub(list[(hash(tostring(life.id) .. tostring(r.id)) + (life.age or 0)) % #list + 1], "{n}", tostring(r.first)))
+	end
+
 	-- ── what's wrong ── the first thing that is, in words, and what would help
 	local VISIT = {
 		mother = "The last time you came round, you were %d.", father = "Keeps your chair free. Since you were %d.", grandparent = "Still sets your place on Sundays. Since you were %d.",
@@ -901,11 +907,11 @@ function F.install(pack: any): any
 					push(sim, life, report, "Nobody from home rings on Sundays any more. Things are cold there, and their help stops.", "bad")
 				elseif f.was == "cold" and mood ~= "alone" then
 					push(sim, life, report, "Somebody from home rang on Sunday. It was about nothing at all. It's not cold there any more.", "good")
-				elseif mood == "close" and not f.seen.close then
+				elseif mood == "close" and life.age >= 18 and not f.seen.close then
+					f.seen.close = true
 					push(sim, life, report, "There's a place laid for you at home, whatever day it is. You're close, and they'll help.", "good")
 				end
 			end
-			f.seen.close = f.seen.close or mood == "close" or nil
 			f.was = mood
 		end
 		for _, r in api.all(life) do

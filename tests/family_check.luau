@@ -729,6 +729,25 @@ do
 	said = {}
 	year(47)
 	check(string.find(table.concat(said, " | "), "not cold there any more", 1, true) ~= nil and not fam.alone(life), "and when it turns back, that's said too", table.concat(said, " | "))
+	-- a year with somebody under one roof: not the same line every year
+	local Market = require("./loader").require(ctx.root.Engine.Market)
+	local pair = grown(9352, 30)
+	local mate = person(pair, "partner", 80, 31)
+	fam.join(pair)
+	local had, doubled, bare = {}, {}, 0
+	for age = 30, 44 do
+		pair.age, pair.sanity = age, 50
+		local rep = report()
+		Market.householdYear(sim, pair, rep)
+		local e = rep.entries[1]
+		local text = e and tostring(e.text) or ""
+		bare += if string.find(text, mate.first, 1, true) and not string.find(text, "{", 1, true) then 0 else 1
+		if had[text] then
+			table.insert(doubled, text)
+		end
+		had[text] = true
+	end
+	check(#doubled == 0 and bare == 0, "fifteen years under one roof, fifteen things to say about them", table.concat(doubled, " / ") .. " " .. bare)
 	-- what they're called: the name says it, and the picture says the same
 	local names = pack.names.byCountry and pack.names.byCountry[life.bornCountry or ""] or pack.names
 	local odd = {}
