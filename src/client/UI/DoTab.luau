@@ -785,6 +785,8 @@ local function actCard(ctx, parent: Instance, order: number, act, run: (any) -> 
 	local chips = {}
 	if act.cost and act.cost > 0 then
 		table.insert(chips, { text = string.upper(Format.money(act.cost, ctx.info)), color = C.money })
+	elseif act.paid then
+		table.insert(chips, { text = string.upper(act.paid), color = C.good })
 	end
 	for _, c in stakeChips(ctx, act.gains, 3) do
 		table.insert(chips, c)
