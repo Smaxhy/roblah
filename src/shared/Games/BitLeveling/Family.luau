@@ -47,6 +47,7 @@ F.VOICE = { bond = 90, home = 60, heal = 0.45, mana = 0.25 }
 F.REST = 0.5 -- (a good home: Health and Mana come back this much faster between Gates)
 F.MEAL = { guardPts = 0.04, heal = 0.05 }
 F.ALONE = { after = 2, dmg = 0.06, time = 1 } -- (years of it before it counts)
+F.COOL = { after = 3, year = 3, floor = 30 } -- (three years without seeing somebody who lives elsewhere: a bit less close every year)
 F.GEAR = "gw_raid_vest"
 F.GAP = { child = 3, teen = 3, grown = 5 } -- (years between two ordinary cards)
 F.DAYS = { "licence", "gate", "rank", "crown", "home", "loss" }
@@ -219,6 +220,10 @@ function F.install(pack: any): any
 	function api.alone(life: any): boolean
 		return (life.age or 0) >= F.ADULT and type(life.fam) == "table" and (life.fam.alone or 0) >= F.ALONE.after
 	end
+	-- do they live under your roof?
+	local function under(life: any, r: any): boolean
+		return r.kind == "partner" or (r.kind == "child" and (r.age or 0) < 18) or (type(r.fy) == "table" and r.fy.live == true) or (life.age or 0) < 18
+	end
 	-- who of the family is there: in this district (nil: at home). For anything that breaks near them
 	function api.there(life: any, district: string?): { any }
 		local out = {}
@@ -227,8 +232,7 @@ function F.install(pack: any): any
 		end
 		local f = state(life)
 		for _, r in api.all(life) do
-			local withYou = r.kind == "partner" or (r.kind == "child" and (r.age or 0) < 18) or (type(r.fy) == "table" and r.fy.live) or (life.age or 0) < 18
-			local where = if withYou then life.district elseif type(r.fy) == "table" and r.fy.away then nil else (f.home or life.district)
+			local where = if under(life, r) then life.district elseif type(r.fy) == "table" and r.fy.away then nil else (f.home or life.district)
 			if where ~= nil and where == (district or life.district) then
 				table.insert(out, r)
 			end
@@ -445,9 +449,11 @@ function F.install(pack: any): any
 		elseif (r.bond or 0) < 35 then
 			return "You two don't really talk.", "A first word. Any word.", "cold"
 		elseif (life.age or 0) >= 20 and grown and not (fy.live or r.kind == "partner") and life.age - (fy.at or life.age) >= 3 then
-			return string.format(VISIT[r.kind] or "Hasn't had a visit since you were %d.", fy.at), "You, on the doorstep.", "visit"
+			return string.format(VISIT[r.kind] or "Hasn't had a visit since you were %d.", fy.at), "You, on the doorstep. It cools a bit every year.", "visit"
 		elseif home(life) < 30 then
 			return "There's a row in the air. Doors are being shut quietly.", "Somebody to say sorry first.", "row"
+		elseif (life.fam and life.fam.lost or 0) > 0 and life.fam.how == "let" then
+			return "Heard about the Gate you didn't go to. Hasn't said anything.", "To hear it from you.", "loss"
 		elseif (life.fam and life.fam.lost or 0) > 0 then
 			return "Heard about the Gate you lost. Reads the list every morning.", "To see both your hands.", "loss"
 		elseif (life.fam and life.fam.raids or 0) >= 5 then
@@ -510,6 +516,9 @@ function F.install(pack: any): any
 				return false
 			end
 			if (meta.job ~= nil and meta.job ~= (fy.job or "fine")) or (fy.s and not meta.act and not meta.ill) then
+				return false
+			end
+			if (meta.sign and meta.sign ~= (fy.s and fy.s.k)) or (meta.apart ~= nil and meta.apart == under(life, r)) then
 				return false
 			end
 			if meta.two and not other(life, r) then
@@ -749,7 +758,7 @@ function F.install(pack: any): any
 
 	-- ── the year ──
 	local function gatesOf(life: any, f: any)
-		local raids, lost, near_ = 0, 0, false
+		local raids, lost, near_, how = 0, 0, false, nil :: string?
 		for _, h in (life.gw and life.gw.history) or {} do
 			if (h.hn or 0) > (f.hn or 0) then
 				f.hn = h.hn
@@ -758,13 +767,25 @@ function F.install(pack: any): any
 					raids += 1
 					if h.won == false then
 						lost += 1
+						how = "in"
 					end
 				elseif (h.role and h.kind == "break") or (type(h.outcome) == "string" and starts(h.outcome, "break")) then
 					near_ = true
 				end
 			end
 		end
-		f.raids, f.lost, f.broke = raids, lost, near_
+		-- (people died at a Gate that you ran from, or that you were asked to and let be: Fallout)
+		local fo = life.fo
+		for _, th in (type(fo) == "table" and type(fo.list) == "table" and fo.list) or {} do
+			if type(th.n) == "number" and th.n > (f.foN or 0) then
+				f.foN = th.n
+				if (th.k == "ran" or th.k == "let") and (th.dead or 0) > 0 then
+					lost += 1
+					how = if th.k == "ran" then "in" else how or "let"
+				end
+			end
+		end
+		f.raids, f.lost, f.broke, f.how = raids, lost, near_, how
 	end
 	local function bigDay(sim: any, life: any, f: any): string?
 		local s = f.seen
@@ -790,8 +811,9 @@ function F.install(pack: any): any
 			s.rankAt = life.age
 		end
 		s.rankN = math.max(rank, s.rankN or 0)
-		if f.lost > 0 and life.age >= 16 and not s.loss then
-			s.loss = life.age
+		local loss = if f.how == "let" then "let" else "loss"
+		if f.lost > 0 and life.age >= 16 and not s[loss] then
+			s[loss] = life.age
 			now = "loss"
 		end
 		if (life.flags.up_monarch or life.flags.sgm_crowned) and not s.crown then
@@ -848,10 +870,21 @@ function F.install(pack: any): any
 			end
 		end
 		gear(sim, life, report, f)
+		-- (their help comes and goes with how things are at home: said once, when it turns)
+		if f.was and f.was ~= mood and life.age >= 14 then
+			if mood == "cold" then
+				push(sim, life, report, "Nobody from home rings on Sundays any more. Things are cold there, and their help stops.", "bad")
+			elseif mood == "close" and f.was ~= "alone" then
+				push(sim, life, report, "There's a place laid for you at home, whatever day it is. You're close, and they'll help.", "good")
+			end
+		end
+		f.was = mood
 		for _, r in api.all(life) do
 			local fy = r.fy
-			if D.seenLately(life, r) or life.age < 18 or r.kind == "partner" or fy.at == nil then
+			if D.seenLately(life, r) or under(life, r) or fy.at == nil then
 				fy.at = life.age
+			elseif life.age - fy.at >= F.COOL.after and (r.bond or 0) > F.COOL.floor then
+				r.bond = math.max(F.COOL.floor, r.bond - F.COOL.year)
 			end
 			-- a wish: it came true, or it doesn't fit any more
 			local w = D.WISH[fy.w or ""]

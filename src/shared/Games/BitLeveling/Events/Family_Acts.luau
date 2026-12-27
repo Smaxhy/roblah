@@ -139,7 +139,7 @@ return {
 		{ "'You can't DO this.'", "{fy} took you home by the sleeve. The next day there was hot lunch. Nobody at the table would look at you.", { bond = -6, willpower = 2, work = -2, home = 1, mem = "You were ashamed of them, for about a day." } },
 	}),
 	-- who held the camera
-	card("fy_camera", { kinds = GROWN, their = { 12, 96 }, age = { 12, 75 }, w = 9, special = "family", want = function(life)
+	card("fy_camera", { kinds = GROWN, their = { 12, 96 }, age = { 12, 75 }, w = 4, want = function(life)
 		for _, x in life.relations or {} do
 			if not x.alive and type(x.fy) == "table" and x.fy.gone then
 				return true
