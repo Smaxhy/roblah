@@ -132,6 +132,12 @@ local function main()
 		local set = FP.stall(vp, CF.new(), 3, { room = true, lights = false })
 		Racks.fill(set.model, set.hooks, Stand.pick(#set.hooks, { set = "wall", grade = 5, seed = 4 }), { room = set.drop })
 	end)
+	page("fire", V.new(6.5, 6, 11.5), V.new(0, 4.6, 0), 46, function(vp)
+		local m = I.new("Model")
+		m.Parent = vp
+		FP.beacon(m, CF.new(), { lights = false })
+		racksOf(m, vp)
+	end)
 	page("home", V.new(3, 5.6, -11), V.new(0, 3.6, 0), 46, function(vp)
 		local m = I.new("Model")
 		m.Parent = vp

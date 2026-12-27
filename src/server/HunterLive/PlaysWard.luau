@@ -232,7 +232,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			c.say("shape", { at = from, to = mp, dir = way, k = i, of = if x then 2 else 1, targets = T.spotsOf(foes) })
 			if x then
 				-- (never more than a tenth of this one, however heavy it was)
-				M.repeated(c, x, math.min(0.22, 0.1 * c.dmg / math.max(1e-6, x.c.dmg)))
+				M.replay(c, x.c, math.min(0.22, 0.1 * c.dmg / math.max(1e-6, x.c.dmg)))
 			end
 		end
 		local function out(k: number)

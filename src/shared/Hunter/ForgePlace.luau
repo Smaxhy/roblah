@@ -203,14 +203,28 @@ function ForgePlace.beacon(parent: Instance?, at: CFrame, opts: any?): any
 			b("RingArm", V(math.sin(a) * 2.75, 5.6, math.cos(a) * 2.75), V(0.26, 3.5, 0.26), BRASS, M.Metal, CFrame.Angles(0, a, 0) * CFrame.Angles(rad(24), 0, 0))
 		end
 	end
-	for i = 0, (if o.far then 3 else 7) do
-		local a = i * math.pi / (if o.far then 2 else 4) + math.pi / 8
-		local x, z = math.sin(a) * 3.5, math.cos(a) * 3.5
-		b("GreatBlade", V(x, 5.1, z), V(0.8, 3.4, 0.16), STEEL, M.Metal, CFrame.Angles(0, a, 0))
-		if not o.far then
-			b("GreatPoint", V(x, 3.4, z), V(0.56, 0.56, 0.15), STEEL, M.Metal, CFrame.Angles(0, a, rad(45)))
-			b("GreatGuard", V(x, 6.75, z), V(1.3, 0.22, 0.34), BRASS, M.Metal, CFrame.Angles(0, a, 0))
+	if o.far then
+		for i = 0, 3 do
+			local a = i * math.pi / 2 + math.pi / 8
+			b("GreatBlade", V(math.sin(a) * 3.5, 5.1, math.cos(a) * 3.5), V(0.8, 3.4, 0.16), STEEL, M.Metal, CFrame.Angles(0, a, 0))
 		end
+	else
+		-- eight great swords by their grips, the points down: the game's own (client/WeaponRacks draws them)
+		local WeaponStand = require(script.Parent:WaitForChild("WeaponStand")) :: any
+		local great = {}
+		for _, w in (require(script.Parent:WaitForChild("Weapons")) :: any).list do
+			if w.family == "greatsword" then
+				table.insert(great, w.id)
+			end
+		end
+		local ring = b("BladeHooks", V(0, 7.2, 0), V(0.4, 0.4, 0.4), IRON, M.Metal)
+		ring.Transparency = 1
+		local list = {}
+		for i = 0, 7 do
+			local a = i * math.pi / 4 + math.pi / 8
+			list[i + 1] = { great[i % #great + 1], CFrame.new(math.sin(a) * 3.5, 0.1, math.cos(a) * 3.5) * CFrame.Angles(0, a + math.pi, 0) }
+		end
+		WeaponStand.rack(ring, list, { room = 6.6 })
 	end
 	if o.lights ~= false and not o.far then
 		local f = b("FireLight", V(0, 6, 0), V(0.2, 0.2, 0.2), EMBER[1], M.SmoothPlastic)

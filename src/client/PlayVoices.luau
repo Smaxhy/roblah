@@ -323,6 +323,48 @@ Voices.VOICES = {
 	circler = {
 		go = { { "thrown.whoosh", 0.6, 1.1 }, { "metal.clang", LIGHT, 1.5 } }, round = { { "blade.hit", 0.6 } }, cut = { { "blade.swish", 0.32, 1.3 } }, back = { { "thrown.whoosh", 0.45, 1.3 }, { "chain.clink", LIGHT, 1.2, 0.25 } },
 	},
+	taps = {
+		tap = { { "wood.smack", 0.55, 0.8 }, { "holy.ding", LIGHT } }, light = { { "holy.chime", 0.6 }, { "@impact", 0.4 } }, chord = { { "holy.chime", 0.9, 0.8 }, { "@nova", 0.7 } },
+	},
+	kneel = {
+		raise = { { "ab.charge", 0.4 } }, kneel = { { "holy.ding", 0.5, 0.8 }, { "ab.slam", 0.4, 1.2 } }, fall = { { "ab.whoosh.big", 0.6, 0.7 } }, crash = { { "ab.slam", 1 }, { "bell.chime", 0.5, 0.6, 0.02 }, { "ab.debris", LIGHT, 1, 0.06 } },
+	},
+	encore = {
+		open = { { "arcane.morph", 0.8, 0.7 }, { "@charge", 0.5 } }, page = { { "@beam", 0.7 }, { "arcane.shimmer", 0.5, 1.2 } }, shut = { { "ab.whoosh.big", 0.8, 0.6 } }, slam = { { "ab.boom", 1, 0.8 }, { "ab.slam", 0.9, 0.7, 0.02 }, { "ab.debris", 0.5, 1, 0.08 } },
+	},
+	prism = {
+		rise = { { "@charge", 0.7 }, { "holy.chime", 0.6, 1.2 } }, beams = { { "@beam", 0.22, 1.3 } }, white = { { "@nova", 1 }, { "ab.release.heavy", 0.8 }, { "holy.chime", 0.6, 0.8, 0.05 } },
+	},
+	cyclone = {
+		rise = { { "wind.burst", 1, 0.7 }, { "@charge", 0.4 } }, at = { { "wind.burst", 0.12, 0.6 } }, catch = { { "ab.whoosh", 0.45, 1.2 } }, hurl = { { "ab.whoosh.big", 0.9, 0.8 }, { "ab.release.heavy", 0.6 } }, crash = { { "ab.boom", 1 }, { "ab.debris", 0.6, 1, 0.05 } },
+	},
+	swallow = {
+		point = { { "void.suck", 1, 0.7 }, { "@charge", 0.4 } }, feed = { { "ab.proc.drain", 0.4, 1.2 } }, close = { { "void.suck", 0.8, 1.4 } }, burst = { { "@explosion", 1, 0.7 }, { "ab.boom", 0.9, 0.8, 0.03 } },
+	},
+	toll = {
+		hang = { { "chain.rattle", 0.6, 0.7 }, { "ab.whoosh.big", 0.5, 0.6 } }, toll = { { "bell.chime", 0.9, 0.6 }, { "@nova", 0.4 } }, loud = { { "bell.chime", 1, 0.75 }, { "ab.boom", 0.6, 1.1, 0.02 } },
+	},
+	orbits = {
+		stars = { { "@charge", 0.7 }, { "arcane.shimmer", 0.6, 0.8 } }, brush = { { "arcane.shimmer", 0.25, 1.4 } }, line = { { "@beam", 1 }, { "ab.release.heavy", 0.6 } }, gone = { { "arcane.shimmer", LIGHT, 0.7 } },
+	},
+	arcway = {
+		spark = { { "@charge", 0.5 } }, leap = { { "@impact", 0.7 }, { "ab.proc.chain", 0.5 } }, arch = { { "@beam", 0.5, 0.7 } }, fall = { { "ab.whoosh.big", 0.6, 1.2 } }, roof = { { "@explosion", 1 }, { "ab.boom", 0.9, 0.9, 0.03 } },
+	},
+	sunrise = {
+		rise = { { "@charge", 0.8, 0.7 }, { "ab.nova", 0.4, 0.6 } }, alight = { { "@impact", 0.5 } }, noon = { { "ab.charge", 0.7, 1.3 } }, burst = { { "@explosion", 1 }, { "ab.boom", 1, 0.8, 0.03 } },
+	},
+	flights = {
+		draw = { { "bow.draw", 0.7 } }, flight = { { "bow.release", 0.7 }, { "thrown.whoosh", 0.3, 1.2 } }, turn = { { "ab.whoosh.big", 0.6, 1.3 } }, fall = { { "arrow.hit", 0.7 }, { "#hit", 0.4 } },
+	},
+	overcast = {
+		dark = { { "ab.nova", 0.6, 0.6 }, { "earth.rumble", 0.5, 0.7 } }, bolt = { { "@impact", 0.55 } }, hush = { { "ab.charge", 0.6, 0.7 } }, drop = { { "@explosion", 1 }, { "ab.boom", 1, 0.8, 0.02 }, { "ab.debris", 0.5, 1, 0.08 } },
+	},
+	windwall = {
+		wall = { { "wind.burst", 1, 0.6 }, { "ab.whoosh.big", 0.8, 0.7 } }, sweep = { { "ab.whoosh", 0.4 } }, ["break"] = { { "ab.boom", 1 }, { "wind.burst", 0.8, 0.8, 0.02 } },
+	},
+	turnover = {
+		stand = { { "earth.rumble", 0.45 }, { "chain.clink", LIGHT, 1.4 } }, sand = { { "earth.scrape", 0.25, 1.4 } }, turn = { { "ab.whoosh.big", 0.6, 0.8 } }, burst = { { "@impact", 0.9, 0.8 }, { "ab.debris", 0.6, 1, 0.03 } }, gone = { { "earth.scrape", LIGHT, 0.8 } },
+	},
 } :: { [string]: { [string]: { any } } }
 
 -- the beats where it lands: heard there, and as heavy as the move is

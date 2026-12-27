@@ -77,6 +77,16 @@ Moves.WANT = {
 	["squire/knight"] = { big = 0.3 }, ["squire/warden"] = { held = 0.5, low = 0.3 }, ["squire/stag"] = { far = true, crowd = 0.25 }, ["squire/court"] = { big = 0.3, crowd = 0.2, moves = true }, march = { crowd = 0.3 }, ["march/riders"] = { far = true, crowd = 0.25, moves = true },
 	["lantern/stand"] = { low = 0.7, any = true }, ["sun/noon"] = { crowd = 0.3 }, sun = { low = 0.7, any = true }, grace = { low = 0.9, any = true }, rebirth = { low = 0.9, any = true }, orchard = { low = 0.8, any = true },
 	["dome/rain"] = { held = 0.6, low = 0.4, moves = true }, signature = { near = true, crowd = 0.3 },
+	-- (Hunter/PlaysMagic3, 5 and 6. `moves`: it carries them off, lifts, sinks or throws them)
+	["current/lash"] = { crowd = 0.25, moves = true }, ["current/road"] = { far = true, crowd = 0.1, moves = true },
+	upturn = { crowd = 0.25, moves = true }, ["upturn/all"] = { near = true, crowd = 0.3, moves = true },
+	phase = { far = true, held = 0.3 }, burnin = { big = 0.5 }, weather = { crowd = 0.3 }, ["weather/thunder"] = { crowd = 0.3, big = 0.2 }, scissor = { crowd = 0.2 },
+	pitfall = { crowd = 0.3, moves = true }, catcher = { held = 0.6, moves = true }, overhead = { crowd = 0.2 }, ["overhead/stone"] = { held = 0.3, crowd = 0.2 },
+	cell = { crowd = 0.3, moves = true }, ["cell/crystal"] = { big = 0.4 }, stormeye = { near = true, crowd = 0.3, held = 0.3 }, ["stormeye/calm"] = { near = true, low = 0.6, held = 0.3 },
+	tread = { far = true, crowd = 0.2, moves = true }, bundle = { crowd = 0.4, min = 2, moves = true }, kindle = { crowd = 0.25 }, crossing = { crowd = 0.2 },
+	shove = { crowd = 0.2, held = 0.3, moves = true }, circler = { crowd = 0.25 }, taps = { crowd = 0.25 }, kneel = { crowd = 0.3, moves = true }, turnover = { crowd = 0.3, moves = true },
+	encore = { crowd = 0.3 }, prism = { crowd = 0.3 }, cyclone = { crowd = 0.4, moves = true }, swallow = { crowd = 0.4, moves = true }, toll = { crowd = 0.35 }, orbits = { near = true, crowd = 0.3 },
+	arcway = { crowd = 0.35 }, sunrise = { crowd = 0.3 }, flights = { crowd = 0.3 }, overcast = { crowd = 0.35 }, windwall = { crowd = 0.3, moves = true },
 	-- (moves without a play: by their shape)
 	nova = { near = true, crowd = 0.3 }, shockwave = { near = true, crowd = 0.3 }, slash = { near = true }, cone = { near = true, crowd = 0.2 }, orbit = { near = true, crowd = 0.2 },
 	dash = { far = true }, leap = { far = true }, blink = { far = true }, taunt = { near = true, held = 0.4 }, field = { crowd = 0.3 }, rain = { crowd = 0.3 },
@@ -90,6 +100,10 @@ Moves.HAND = {
 	MEND = { 3.2, 4.8 }, SEND = { 1, 2 }, CHARGE = { 3, 5 }, PULL = { 1, 1.8 }, ["CALL IT"] = false, CRASH = { 0.9, 1.4 },
 	["DROP IT"] = { 1.2, 2.2 }, ["ALL OF IT"] = { 2.4, 4 }, AGAIN = { 0.5, 0.75 }, AWAY = { 0.55, 0.8 }, DOWN = { 0.55, 0.8 }, WHIP = { 1.5, 2.4 }, ["STEP OUT"] = { 1.2, 2.1 },
 	SHOOT = { 1.5, 2.3 },
+	["TURN IT"] = { 1.5, 2.3 }, DROP = { 0.85, 1.1 }, ["STEP IN"] = { 1, 1.8 }, ["OPEN IT"] = { 1.8, 3 }, THROW = { 1.3, 2.3 }, HEAVIER = { 0.5, 0.8 }, FIRE = { 0.9, 1.7 },
+	["LET IT FALL"] = { 2.6, 3.4 }, BREAK = { 1.4, 2.3 }, SHATTER = { 1.4, 2.3 }, ["BLOW IT OUT"] = { 2.4, 3.6 }, ["DRAG THEM"] = { 0.8, 1.3 }, ["PULL BACK"] = { 0.8, 1.3 },
+	["SEND IT ON"] = { 1, 1.8 }, POINT = { 0.5, 0.8 }, ["NEXT PAGE"] = { 0.5, 0.9 }, ["HURL THEM"] = { 2.4, 3.4 }, ["LET GO"] = { 2.4, 3.2 }, NOW = { 0.75, 0.95 },
+	["LINE UP"] = { 1.6, 2 }, ["ROOF DOWN"] = { 0.4, 0.9 }, NOON = false,
 } :: { [string]: any }
 
 -- what the body does with it (client/NpcPoses), as it goes off and at the beats that follow
@@ -102,6 +116,10 @@ Moves.POSE = {
 	["veil/smoke"] = "roll", ["veil/burrow"] = "plant", skyfall = "leap", riposte = "brace", shell = "brace", lives = "raise", banner = "plant", lend = "push", vow = "brace",
 	pack = "call", hush = "raise", inout = "raise", thread = "thrust", grown = "spin", ["grown/shield"] = "brace", bowl = "push", juggle = "raise", carry = "ram", ["carry/drop"] = "leap",
 	opening = "thrust", stowaway = "roll", guided = "push", ["guided/pillar"] = "raise", locks = "gather", longshot = "aim", paint = "push", bond = "push", garden = "plant",
+	current = "push", upturn = "raise", ["upturn/all"] = "slam", phase = "thrust", burnin = "push", weather = "raise", scissor = "push", pitfall = "slam", catcher = "brace",
+	overhead = "raise", ["overhead/arrow"] = "aim", cell = "raise", stormeye = "raise", tread = "thrust", bundle = "throw", kindle = "push", crossing = "push", shove = "push",
+	weakspot = "aim", circler = "throw", taps = "plant", kneel = "raise", turnover = "raise", encore = "raise", prism = "push", cyclone = "raise", swallow = "raise", toll = "raise",
+	orbits = "spin", arcway = "raise", sunrise = "raise", flights = "aim", overcast = "raise", windwall = "push",
 	dash = "thrust", leap = "leap", blink = "spin", nova = "slam", shockwave = "slam", slash = "spin", cone = "push", taunt = "taunt", ward = "brace", dome = "raise",
 } :: { [string]: any }
 Moves.BEAT = {
@@ -133,7 +151,10 @@ function Moves.install(L: any): any
 		return { math.floor(v.X * 10 + 0.5) / 10, math.floor(v.Y * 10 + 0.5) / 10, math.floor(v.Z * 10 + 0.5) / 10 }
 	end
 	local function posOf(m: any): Vector3?
-		local root = m and m.model and m.model.PrimaryPart
+		if not m or m.removed then
+			return nil -- (fallen, and its body is gone: they look for somebody else)
+		end
+		local root = m.model and m.model.PrimaryPart
 		return if root and m.hum.Health > 0 then root.Position else nil
 	end
 	-- near a player: theirs

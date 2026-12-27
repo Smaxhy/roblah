@@ -64,8 +64,8 @@ local RAM = { past = 20, most = 44, stuck = 1.9, slide = 0.6, room = 15 }
 local THROW = { windup = 0.6, speed = 42, radius = 4, mult = 0.7, near = 10, far = 38, each = { 6, 9 }, all = 2.4 }
 local WALL = { counts = 0.5, down = 4, open = 1.6 }
 local SWARM = { first = { 2.4, 3.8 }, every = { 6, 8.5 }, hum = 0.85, mark = 0.85, go = 0.4, heap = 1.5, radius = 6.5, mult = 1.15, from = 3, most = 6, ring = 13 }
-local FEIGN = { at = 0.42, time = 3.2, chance = 0.75 }
-local HORN = { after = 4, takes = 1.9, health = 0.45, blow = 0.6 }
+local FEIGN = { at = 0.42, time = 3.2, chance = 0.6, most = 2 } -- (most: in one hall, or it is no surprise)
+local HORN = { after = 4, takes = 1.9, health = 0.45, blow = 0.6, chance = 0.45 } -- (chance: that a hall has one at all)
 -- a big move that found nobody: way, what kind of move -> seconds, and what it looks like
 local MISS: { [string]: { [string]: { any } } } = {
 	heavy = { aoe = { 1.2, "spent" } },
@@ -361,9 +361,11 @@ return function(Pack: any)
 			return nil
 		end
 		m.feigned = true
-		if ctx.rand() > FEIGN.chance then
+		local g = m.formation
+		if (g.feigns or 0) >= FEIGN.most or ctx.rand() > FEIGN.chance then
 			return nil
 		end
+		g.feigns = (g.feigns or 0) + 1
 		m.feignTill = now + FEIGN.time
 		m.busyUntil = now + FEIGN.time
 		ctx.move(m, rootOf(m).CFrame.Position)
@@ -512,6 +514,13 @@ return function(Pack: any)
 		end
 		-- (half of them are down, and two or more are left)
 		if (g.left or 0) < 2 or (g.left or 0) > #g.list * 0.5 then
+			return nil
+		end
+		if g.hornMay == nil then
+			g.hornMay = ctx.rand() < HORN.chance
+		end
+		if not g.hornMay then
+			g.hornDone = "none here"
 			return nil
 		end
 		local best, far = nil, -1

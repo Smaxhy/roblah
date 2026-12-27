@@ -29,6 +29,8 @@ local STONE = Color3.fromRGB(112, 106, 100)
 local live: { [number]: { [string]: any } } = {}
 local count = 0
 
+-- (ice on its way out is not made see-through, which reads as a pane of glass: it gets small)
+local ICE = { Ice = true, Glacier = true }
 local function drop(n: number, key: string?, fade: number?)
 	local set = live[n]
 	if not set then
@@ -38,7 +40,12 @@ local function drop(n: number, key: string?, fade: number?)
 		if key == nil or k == key then
 			for _, p in h.parts do
 				if p.Parent then
-					K.tween(p, fade or 0.3, { Transparency = 1 }) -- (what was called goes its own way: below)
+					if ICE[p.Material.Name] and p.Transparency < 0.05 then
+						K.tween(p, fade or 0.3, { Size = p.Size * 0.04 })
+						K.tween(p, 0.05, { Transparency = 1 }, nil, nil, fade or 0.3)
+					else
+						K.tween(p, fade or 0.3, { Transparency = 1 }) -- (what was called goes its own way: below)
+					end
 					for _, c in p:GetChildren() do
 						if c:IsA("ParticleEmitter") or c:IsA("Beam") or c:IsA("Trail") or c:IsA("PointLight") then
 							(c :: any).Enabled = false
