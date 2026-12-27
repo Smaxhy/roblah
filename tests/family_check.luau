@@ -12,7 +12,9 @@
 	5. BIG DAYS: the licence, the first Gate, a better letter, a crown, a home, a loss: one card each,
 	   by how things are at home
 	6. THE PAGE is never empty, also for somebody with nobody
-	7. THE NEXT LIFE knows them
+	7. WHAT YOU CAN DO WITH EACH: what fits how things are comes first on the page, says its price,
+	   and does what it says
+	8. THE NEXT LIFE knows them
 	Exit code 1 on any failure.
 ]]
 local process = require("@lune/process")
@@ -381,6 +383,91 @@ do
 	v = fam.view(sim, life)
 	check(#v.people == 1 and v.people[1].call == "Mum" and v.people[1].id == mum.id and #v.people[1].does >= 1, "and what each of them does for you")
 	check(#fam.there(life) == 0 or true, "who of the family is there can be asked")
+end
+
+-- ── 7. what you can do with each of them ──
+print("7. what you can do with each")
+do
+	local life = grown(9500, 30)
+	hunter(life, 2)
+	life.home = nil
+	life.flags.homeTier = 1
+	life.gw = { counts = { raids = 4 }, history = {} }
+	life.money, life.actionsLeft, life.socialLeft = 500, 5, 3
+	local mum = person(life, "mother", 70, 66)
+	local bro = person(life, "sibling", 40, 28)
+	fam.join(life)
+	mum.fy.at, bro.fy.at = 30, 30
+	local function open(r: any): any
+		life.socialLeft = 3
+		local t = {}
+		for _, it in sim:interactionsFor(life, r) do
+			t[it.id] = it
+		end
+		return t
+	end
+	local function act(r: any, id: string): (any, any)
+		life.socialLeft = 3
+		return sim:interact(life, r.id, id)
+	end
+	-- (goals that are done already pay out first, so the money counted below is the act's own)
+	act(bro, "spend_time")
+	local o = open(mum)
+	check(o.fy_send and o.fy_send.cost > 0 and o.fy_eat and o.fy_live and o.fy_tell and not o.fy_doctor and not o.fy_borrow, "what's there fits how things are: no doctor for somebody who's well, no asking for money when you've got it")
+	local said = {}
+	for id, it in o do
+		if string.sub(id, 1, 3) == "fy_" and (string.find(it.name .. (it.desc or ""), "{", 1, true)) then
+			table.insert(said, id)
+		end
+	end
+	check(#said == 0, "every word of it is filled in", table.concat(said, ", "))
+	-- money sent
+	local cash, bond = life.money, mum.bond
+	local rep = act(mum, "fy_send")
+	check(rep and life.money == cash - o.fy_send.cost and mum.bond > bond and life.fam.sent == 1, "money sent home: it costs what it said, and they know", rep and lines(rep))
+	-- a meal
+	rep = act(mum, "fy_eat")
+	check(rep and life.fam.fed == true and open(bro).fy_eat.enabled == false, "you eat before a Gate, once: then you're full", rep and lines(rep))
+	-- tell it
+	mum.fy.w, mum.fy.wAt, mum.fy.wN = "told", 28, nil
+	local was = mum.bond
+	rep = act(mum, "fy_tell")
+	check(rep and mum.fy.w ~= "told" and mum.bond >= was + 7, "telling her how it goes is what she wanted: the wish comes true", rep and lines(rep))
+	-- a promise counts in Gates
+	rep = act(mum, "fy_promise")
+	check(rep and pack.carry.state(life).vow == "promise", "the promise goes into the Gates with you", rep and lines(rep))
+	-- she moves in
+	rep = act(mum, "fy_live")
+	check(rep and mum.fy.live == true and not open(mum).fy_live, "she moves in, armchair and all", rep and lines(rep))
+	-- ill: the page offers the doctor first
+	mum.fy.s = { k = "stairs", at = life.age }
+	local v = nil
+	for _, p in fam.view(sim, life).people do
+		if p.id == mum.id then
+			v = p
+		end
+	end
+	check(v and v.todo[1].id == "fy_doctor" and v.todo[1].cost > 0 and v.todo[2].id == "fy_sunday", "somebody who's ill: a doctor and your Sundays come first", v and v.todo[1] and v.todo[1].id)
+	rep = act(mum, "fy_doctor")
+	check(rep and mum.fy.s.did == "doctor" and mum.fy.s.due > life.age + 3, "the doctor buys years", rep and lines(rep))
+	-- no money: they can be asked, and it costs you something else
+	life.money = 0
+	was = mum.bond
+	check(open(mum).fy_borrow ~= nil and open(bro).fy_send ~= nil and open(bro).fy_send.enabled == false, "with nothing in your pocket you can ask, and you can't send")
+	rep = act(mum, "fy_borrow")
+	check(rep and life.money > 0 and mum.bond < was, "asking for money: you get it, and it sits between you", rep and lines(rep))
+	-- the other road
+	bro.bond = 50
+	rep = act(bro, "fy_walk_out")
+	check(rep and bro.bond <= 15, "walking out is a road too, and it's said what it costs", rep and lines(rep))
+	-- everybody on the page has something to do, or a reason why not
+	local none = {}
+	for _, p in fam.view(sim, life).people do
+		if #p.todo == 0 or (not p.todo[1].enabled and not p.todo[1].why) then
+			table.insert(none, p.name)
+		end
+	end
+	check(#none == 0, "nobody on the page without something to do", table.concat(none, ", "))
 end
 
 print(if fails == 0 then "\nFAMILY: all good" else string.format("\nFAMILY: %d failed", fails))

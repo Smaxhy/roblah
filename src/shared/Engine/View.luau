@@ -617,7 +617,7 @@ function View.view(self: any, life: any): any
 	end
 	-- (BitLeveling) the FAMILY page: who they are, what they do for you, what they need
 	if pack.family then
-		v.family = pack.family.view(self, life)
+		v.family = pack.family.view(self, life, v.relations)
 	end
 	if not life.alive then
 		v.heirs = {}
