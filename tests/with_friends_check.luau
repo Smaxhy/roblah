@@ -14,7 +14,7 @@
 	     break and it starts again; what a save holds is cleaned as it opens
 ]]
 local Rig = require("./work_rig")
-local now = require("./loader").globals.os.time :: any
+local Loader = require("./loader") :: any
 
 local L: any = nil -- (what the city's modules share)
 local Module: any = nil
@@ -216,6 +216,7 @@ Rig.run("with_friends_check", { cfg = listen, hunters = { { "Mina", 501, 4, "fig
 	end
 
 	print("5. three Gates in one evening")
+	local now = Loader.globals.os.time -- (the game's own clock)
 	local data = S.sessions[mina.p].profile.Data
 	local function won(...): any
 		local g = { players = {} }

@@ -94,7 +94,7 @@ function GroupResults.key(results: any): string
 	return table.concat(out, "|")
 end
 
--- what they found, in a few words
+-- what they found, in a few words, and whom they helped up ("" when there is nothing to say)
 local function found(r: any): string
 	local bits = {}
 	-- (their best find by its name, in its rank's colour)
@@ -112,7 +112,8 @@ local function found(r: any): string
 	if (tonumber(r.weapons) or 0) > (if best then 1 else 0) then
 		table.insert(bits, string.format("%d weapon%s", r.weapons, if r.weapons == 1 then "" else "s"))
 	end
-	return if #bits > 0 then table.concat(bits, ", ") else "nothing yet"
+	local up = tonumber(r.revives) or 0
+	return table.concat(bits, ", ") .. (if up > 0 then (if #bits > 0 then " · " else "") .. string.format("helped %d up", up) else "")
 end
 
 -- the tags after a name: YOU, CARRIED 25%, PULLED OUT, DOWN; and who isn't there any more, and why
@@ -240,7 +241,7 @@ function GroupResults.new(parent: Instance?, results: { any }, opts: any?): Fram
 		for k, t in tags(r) do
 			chip(who, t[1], t[2], 2 + k, z)
 		end
-		local helped = if (tonumber(r.revives) or 0) > 0 then string.format(" · helped %d up", r.revives) else ""
+		local under = found(r)
 		if wide then
 			local values = {
 				{ num(r.kills), C.text },
@@ -253,10 +254,12 @@ function GroupResults.new(parent: Instance?, results: { any }, opts: any?): Fram
 				text({ Name = col[1], Text = values[c][1], Position = UDim2.new(x, 0, 0, 0), Size = UDim2.new(col[2], -8, 1, 0), FontFace = F.title, TextSize = 14, TextColor3 = values[c][2], TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.None, ZIndex = z, Parent = top })
 				x += col[2]
 			end
-			line(row, "Found", found(r) .. helped, 12, C.sub, F.uiMedium, 2, z, true)
 		else
-			line(row, "Numbers", string.format("%s kills · %s dmg · %sM · +%s XP", num(r.kills), num(r.dealt), num(r.money), num(r.xp)), 13, C.text, F.uiBold, 2, z)
-			line(row, "Found", found(r) .. helped, 12, C.sub, F.uiMedium, 3, z, true)
+			local money = tonumber(r.money) or 0
+			line(row, "Numbers", string.format("%s kills · %s dmg · %s+%s XP", num(r.kills), num(r.dealt), if money > 0 then num(money) .. "M · " else "", num(r.xp)), 13, C.text, F.uiBold, 2, z)
+		end
+		if under ~= "" then
+			line(row, "Found", under, 12, C.sub, F.uiMedium, 3, z, true)
 		end
 		local bonus = bonusLine(r)
 		if bonus then

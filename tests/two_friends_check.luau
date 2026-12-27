@@ -427,13 +427,18 @@ Rig.run(h, function()
 
 		print("8. to the end")
 		mark = #h.pushes
-		-- (every monster falls to one of the two, until the Gate is won)
-		local function win(g: any)
+		-- (every monster falls to one of the two, until the Gate is won. atBoss: something that happens in the boss's
+		-- hall while the boss is still up)
+		local function win(g: any, atBoss: (() -> ())?)
 			for _ = 1, 700 do
 				if g.done then
 					break
 				end
 				local now = g.rooms[g.at]
+				if atBoss and g.at >= #g.rooms and #(now.monsters or {}) > 0 then
+					atBoss()
+					atBoss = nil
+				end
 				for i, p in { me, kai } do
 					local hm = hum(p)
 					if D.of(p) == g and hm then
@@ -475,6 +480,7 @@ Rig.run(h, function()
 		h.wait(0.4)
 		check(onScreen("SAYS THANKS") and onScreen("THANKED"), "and his thanks stand by his name")
 		-- (he opens the boss's hoard with her results up: his row says what was in it)
+		local purse = { [me] = S.sessions[me].profile.Data.life.money, [kai] = S.sessions[kai].profile.Data.life.money }
 		D.takeHoard(kai)
 		h.wait(1.2)
 		D.tell(inst)
@@ -485,7 +491,7 @@ Rig.run(h, function()
 
 		print("9. again, with one press each")
 		mark = #h.pushes
-		-- (the boss's hoard, as the plate comes up over it: neither of them has opened theirs)
+		-- (the boss's hoard, as the plate comes up over it: she hasn't opened hers)
 		local function hoards(g: any, p: any): (number, number)
 			local n, opened = 0, 0
 			for _, c in g.chests or {} do
@@ -496,7 +502,7 @@ Rig.run(h, function()
 		end
 		local chests = inst.chests
 		local _, all = hoards(inst, me)
-		check(all > 0 and hoards(inst, me) == 0 and hoards(inst, kai) == 0, "the boss's hoard is still shut", all)
+		check(all > 0 and hoards(inst, me) == 0 and hoards(inst, kai) == all, "the boss's hoard is still shut for her", all)
 		check(press("NEXT GATE WITH KAI"), "Mina presses it")
 		h.wait(0.6)
 		look("16-ready")
@@ -514,7 +520,6 @@ Rig.run(h, function()
 		end
 		check(yes and yes[1] == "Mina", "Kai's button says that Mina comes with him", yes and table.concat(yes, ", "))
 		mark = #h.pushes
-		local purse = { [me] = S.sessions[me].profile.Data.life.money, [kai] = S.sessions[kai].profile.Data.life.money }
 		D.goOn(kai)
 		h.wait(3)
 		h.settle()
@@ -557,7 +562,19 @@ Rig.run(h, function()
 		end
 
 		print("11. home, and what next")
-		check(win(third), "the third Gate is won", third.state)
+		-- (Mina is on the floor as the boss falls, and nobody can help her up in a Gate that is over)
+		mark = #h.pushes
+		check(win(third, function()
+			hum(me).Health = 0
+			D.onDown(me)
+			h.wait(1)
+			check(third.players[me] == "down" and onScreen("You're down"), "Mina is down, with the boss still up", third.players[me])
+		end), "the third Gate is won", third.state)
+		h.wait(0.6)
+		check(third.players[me] == "in" and hum(me) and hum(me).Health > 0, "she is up again, beside Kai", third.players[me])
+		check(not onScreen("You're down"), "nothing on her screen says she is down")
+		look("19b-up-again")
+		told(me, "MINA")
 		h.wait(5)
 		mark = #h.pushes
 		for _, p in { me, kai } do
