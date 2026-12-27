@@ -865,6 +865,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 		v.made = s.c
 		v.bids = s.k or 0
 		v.seller = s.n
+		v.sellerId = if type(s.s) == "number" and s.s > 0 then s.s else nil -- (their picture)
 		v.mine = s.s == uid
 		v.leading = s.h == uid and uid ~= 0
 		-- (the detail view's chart: where it started, and the last bids)
@@ -943,8 +944,9 @@ function AuctionHouse.new(S: any, opts: any?): any
 		return q
 	end
 
-	-- WHAT A THING DOES FOR YOU, against what you hold or wear: { up = +12 | -3 | 0, own = you have
-	-- nothing there, no = "For a Mage" }. The cards say it, and the order "you" goes by it
+	-- WHAT A THING DOES FOR YOU, against what you hold or wear: { up = +12 | -3 | 0, own = "none"
+	-- (you have nothing on there) or "room" (for a second ring), no = "For a Mage" }. The cards say
+	-- it, and the order "you" goes by it
 	local function fitter(life: any?): (any) -> any
 		if not life then
 			return function()
@@ -977,7 +979,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 				if class and f.class ~= class then
 					return { no = "For a " .. Weapons.CLASS_NAMES[f.class] }
 				end
-				return { up = math.floor(f.power - mine + 0.5), own = mine == 0 or nil }
+				return { up = math.floor(f.power - mine + 0.5), own = if mine == 0 then "none" else nil }
 			elseif item.k == "a" and wear and wear.find then
 				local w = wear.find(item.g)
 				if not w then
@@ -991,7 +993,13 @@ function AuctionHouse.new(S: any, opts: any?): any
 				end
 				local slot, free = wear.slotFor(life, w)
 				if free then
-					return { up = math.max(1, math.floor(scoreOf(item.g) + 0.5)), own = true }
+					-- (nothing on there at all, or room for a second ring)
+					local one = false
+					for s2, id in life.gear or {} do
+						local on = s2 ~= "weapon" and type(id) == "string" and wear.find(id)
+						one = one or (on ~= nil and on ~= false and on.slot == w.slot)
+					end
+					return { up = math.max(1, math.floor(scoreOf(item.g) + 0.5)), own = if one then "room" else "none" }
 				end
 				-- (of two rings, the one it would take the place of: the weaker)
 				local worst = math.huge
@@ -1096,7 +1104,54 @@ function AuctionHouse.new(S: any, opts: any?): any
 				table.insert(rows, r)
 			end
 		end
-		return { rows = rows, page = page, pages = pages, total = #found, sort = sort, query = q, searchable = cache.complete, counts = counts }
+		-- (the first look, nothing asked for: the one thing that would help you most, and the auctions
+		-- that end first, of everything there is)
+		local pick, ending = nil, nil
+		if page == 1 and theirs and not (q.kind or q.class or q.family or q.grade or q.stars or q.enchant or q.element or q.min or q.max or q.from or q.mine) and q.shiny == nil then
+			local money = life and life.money or 0
+			local best, bestN = nil, 0
+			local other = nil -- (nothing helps, or nothing can be paid: the first that isn't yours)
+			local auctions = {}
+			for _, e in found do
+				local s = e.v
+				local item = items.fromCode(s.g, s.q)
+				local mine = s.s == uid and uid ~= 0 or s.h == uid and uid ~= 0 or (e.city and e.city.leading)
+				local cost = s.mb or s.p
+				if s.m == "a" then
+					table.insert(auctions, e)
+				end
+				if not mine and not other then
+					other = e
+				end
+				if not mine and cost <= money and item.k ~= "c" and item.k ~= "o" then
+					local up = fitOf(item).up
+					local n = (if up and up > 0 then 100 + math.min(80, up) else 10) - cost / math.max(1, money) * 30 + (if s.m == "a" then 0 else 15)
+					if n > bestN then
+						best, bestN = e, n
+					end
+				end
+			end
+			pick = best or other
+			table.sort(auctions, function(x, y)
+				return x.v.e < y.v.e
+			end)
+			ending = {}
+			for i = 1, math.min(6, #auctions) do
+				local r = rowOf(auctions[i].id, auctions[i].v, uid, auctions[i].city)
+				if r then
+					r.fit = fitOf(items.fromCode(auctions[i].v.g, auctions[i].v.q))
+					table.insert(ending, r)
+				end
+			end
+			if pick then
+				local e = pick
+				pick = rowOf(e.id, e.v, uid, e.city)
+				if pick then
+					pick.fit = fitOf(items.fromCode(e.v.g, e.v.q))
+				end
+			end
+		end
+		return { rows = rows, page = page, pages = pages, total = #found, sort = sort, query = q, searchable = cache.complete, counts = counts, pick = pick, ending = ending }
 	end
 
 	-- what to put in the price box: its worth, or what it has sold for lately (once there are a
@@ -1806,7 +1861,9 @@ function AuctionHouse.new(S: any, opts: any?): any
 			st.cityLook = clock()
 		end
 		local a = book(data)
+		local before = city.stamp(data, a, uid, now())
 		local events = city.tend(data, a, uid, now())
+		local open = clock() - (st.cityLook or -1e9) < 75
 		local notes = {}
 		for _, e in events do
 			local entry
@@ -1818,9 +1875,18 @@ function AuctionHouse.new(S: any, opts: any?): any
 			if entry then
 				remember(a, entry)
 				table.insert(notes, noteFor(entry))
+			elseif e.k == "quit" and e.who and e.line and open then
+				-- (the last one against you gives up: they say so, to somebody who is watching)
+				S.pushTo(player, { toast = string.format("%s: “%s”", e.who, e.line) })
 			end
 		end
 		tell(player, session, notes)
+		-- (the house is open and something on the shelf moved: the page looks again, a few seconds
+		-- apart at the most)
+		if open and not looking and #notes == 0 and city.stamp(data, a, uid, now()) ~= before and clock() - (st.cityPush or -1e9) > 6 then
+			st.cityPush = clock()
+			S.pushTo(player, { auction = { changed = true } })
+		end
 	end
 
 	-- ── OPEN / SEARCH / CLAIM ──

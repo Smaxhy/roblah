@@ -716,7 +716,11 @@ return function(R: { [string]: (any, any, string) -> () }, T: any)
 			local m = T.nearest(c.root.Position, 26)
 			local mp = m and H.monsterPos(m)
 			local here = c.root.Position
-			return if mp then here + flat(mp - here) * math.min(7, level(mp, here) * 0.6) else here + turn(c.look, 1) * 3.5
+			if not mp then
+				return here + turn(c.look, 1) * 3.5
+			end
+			-- (alone: `give` keeps the light between you, `share` sends it behind them: the line runs through)
+			return here + flat(mp - here) * (if form == "share" then level(mp, here) + 2.5 else math.min(7, level(mp, here) * 0.6))
 		end
 		local function both(x: number)
 			mend(c, me, ab.heal * x)

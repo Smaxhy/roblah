@@ -32,6 +32,7 @@ local Rng = require(Engine:WaitForChild("Rng"))
 local K = require(script.Parent:WaitForChild("FamilyKit"))
 local D = require(script.Parent:WaitForChild("FamilyData"))
 local Acts = require(script.Parent:WaitForChild("FamilyActs"))
+local Talk = require(script.Parent:WaitForChild("FamilyTalk"))
 
 local F = {}
 local CLASS = { fighter = "Fighter", tanker = "Tanker", mage = "Mage", healer = "Healer", assassin = "Assassin", ranger = "Ranger" }
@@ -745,6 +746,7 @@ function F.install(pack: any): any
 		end
 		if rank > (s.rankN or rank) and (s.rankN or 0) >= 1 and life.flags.licensed then
 			now = "rank"
+			s.rankAt = life.age
 		end
 		s.rankN = math.max(rank, s.rankN or 0)
 		if f.lost > 0 and life.age >= 16 and not s.loss then
@@ -988,6 +990,9 @@ function F.install(pack: any): any
 		end
 		if type(fx.sent) == "number" then
 			f.sent = (f.sent or 0) + fx.sent
+			if r and type(r.fy) == "table" then
+				r.fy.sentAt = life.age
+			end
 		end
 		if fx.meal then
 			f.fed = true
@@ -1213,6 +1218,129 @@ function F.install(pack: any): any
 		local s = r and r.fy and r.fy.s and D.SIGNS[r.fy.s.k]
 		ctx.fySign = if s then string.lower(string.sub(s.see, 1, 1)) .. string.sub(s.see, 2) else "is tired"
 		ctx.fySays = if s then (string.gsub(s.says, "%.$", "")) else "I'm fine"
+	end
+
+	-- ── sitting down at home ── (FamilyTalk; server/HunterLive/HomeTable opens it as a panel)
+	-- the last thing you did, as somebody at home would bring it up
+	local function lately(life: any, r: any): string -- (a key of FamilyTalk.SAY)
+		local f, fy = state(life), r.fy or {}
+		if fy.s and not fy.s.good and fy.s.did == nil then
+			return "ill"
+		elseif (r.bond or 0) < 35 then
+			return "cold"
+		end
+		local told = fy.satHn or 0
+		local list = (life.gw and life.gw.history) or {}
+		for i = #list, math.max(1, #list - 5), -1 do
+			local h = list[i]
+			if (h.hn or 0) <= told then
+				break
+			end
+			local went = h.role == "raided" or h.role == "fought" or h.role == "held" or h.role == "helped"
+			if went then
+				return if h.won == false then "lost" else "won"
+			elseif type(h.outcome) == "string" and starts(h.outcome, "break") then
+				return "left"
+			end
+		end
+		if f.seen.rankAt and life.age - f.seen.rankAt <= 1 and fy.satRank ~= f.seen.rankAt then
+			return "rank"
+		elseif fy.sentAt and life.age - fy.sentAt <= 1 and fy.satSent ~= fy.sentAt then
+			return "sent"
+		elseif home(life) < 30 then
+			return "row"
+		elseif (life.age or 0) >= 20 and not fy.live and r.kind ~= "partner" and life.age - (fy.at or life.age) >= 3 then
+			return "visit"
+		elseif fy.mAt and life.age - fy.mAt <= 1 and fy.satMem ~= fy.mAt then
+			return "mem"
+		end
+		return if fy.w and (life.age + (fy.sat or 0)) % 2 == 0 then "wish" else "habit"
+	end
+	local function said(life: any, r: any, text: string): string
+		local h, w, s = HABIT[r.fy.h or ""], D.WISH[r.fy.w or ""], r.fy.s and D.SIGNS[r.fy.s.k]
+		text = string.gsub(text, "{fyHabit}", if h then h.does else "counts the stairs out loud")
+		text = string.gsub(text, "{fyWish}", if w then w.text else "You, here, now and then")
+		text = string.gsub(text, "{fyMem}", r.fy.m or "You came home.")
+		text = string.gsub(text, "{fySign}", if s then string.lower(string.sub(s.see, 1, 1)) .. string.sub(s.see, 2) else "is tired")
+		text = string.gsub(text, "{fySays}", if s then (string.gsub(s.says, "%.$", "")) else "I'm fine")
+		return words(life, r, text)
+	end
+	-- you sit down with them -> { who, why, text, choices = { { id, label, hint } } }?
+	function api.sit(sim: any, life: any, r: any): any
+		if not isKin(r) or not r.alive then
+			return nil
+		end
+		api.join(life)
+		local fy = r.fy
+		local why = lately(life, r)
+		fy.sat = (fy.sat or 0) + 1
+		local set = Talk.SAY[why]
+		local list = set[r.kind] or set.any
+		local text = said(life, r, list[1 + hash(tostring(life.id) .. tostring(r.id) .. why .. ":" .. tostring(fy.sat)) % #list])
+		-- (what they've brought up once, they don't bring up again)
+		local hist = (life.gw and life.gw.history) or {}
+		if why == "lost" or why == "won" or why == "left" then
+			fy.satHn = hist[#hist].hn
+		elseif why == "rank" then
+			fy.satRank = state(life).seen.rankAt
+		elseif why == "sent" then
+			fy.satSent = fy.sentAt
+		elseif why == "mem" then
+			fy.satMem = fy.mAt
+		end
+		-- (the first time in a year brings you closer, whatever is said: LifeHome.homeTalk)
+		local L = pack.lifeLoops
+		if L and L.homeTalk then
+			local b = r.bond or 0
+			L.homeTalk(sim, life, r.id)
+			if (r.bond or 0) > b then
+				text ..= " You're closer."
+			end
+		end
+		fy.at = life.age
+		local out = {}
+		local function add(id: string)
+			local b = Talk.BACK[id]
+			table.insert(out, { id = id, label = words(life, r, b.label), hint = b.hint })
+		end
+		if life.flags.licensed and not state(life).fed then
+			add("eat")
+		end
+		if Talk.FOR[why] then
+			add(Talk.FOR[why])
+		end
+		add("sit")
+		return { who = if call(life, r) == r.first then r.first else call(life, r) .. ", " .. r.first, why = why, text = text, choices = out }
+	end
+	-- and what you say back -> what comes of it. Each moves something once a year with each of them
+	function api.sat(sim: any, life: any, r: any, id: string, report: any?): string?
+		local b = Talk.BACK[id]
+		if not b or not isKin(r) or not r.alive then
+			return nil
+		end
+		api.join(life)
+		local f, fy = state(life), r.fy
+		local list = (r.kind == "child" and b.child) or b.text
+		local text = said(life, r, list[1 + hash(tostring(life.id) .. tostring(r.id) .. id .. tostring(fy.sat or 0)) % #list])
+		if b.fx.fed then
+			f.fed = true
+		end
+		fy.did = if type(fy.did) == "table" then fy.did else {}
+		if fy.did[id] ~= life.age then
+			fy.did[id] = life.age
+			r.bond = math.clamp((r.bond or 0) + (b.fx.bond or 0), 0, 100)
+			if b.fx.home and pack.lifeLoops then
+				pack.lifeLoops.move(life, "home", b.fx.home)
+			end
+			if b.fx.sanity and type(life.sanity) == "number" then
+				local lim = pack.stats.sanity
+				life.sanity = math.clamp(life.sanity + b.fx.sanity, lim.min, lim.max)
+			end
+			if b.fx.mem then
+				fy.m, fy.mAt, fy.satMem = b.fx.mem, life.age, life.age
+			end
+		end
+		return text
 	end
 
 	-- ── the FAMILY page (client/UI/FamilyPage; Engine/View) ──

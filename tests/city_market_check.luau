@@ -230,6 +230,21 @@ do
 		end
 	end
 	check(fewest >= 20, "every shelf has at least 20 things on it (fewest " .. fewest .. ")", worst)
+	do
+		-- the first look puts one thing first: something they can pay for that's better than what they have
+		local good, soon = 0, 0
+		for rank = 1, 6 do
+			local w = world(rank, "ranger", { money = 1e7 })
+			local m = w.open()
+			local p = m.browse.pick
+			good += if p and p.who and p.fit and (p.fit.up or 0) > 0 and not p.fit.no then 1 else 0
+			soon += if m.browse.ending and m.browse.ending[1] and m.browse.ending[1].left <= City.CONFIG.soon + 5 then 1 else 0
+			local f = w.open({ kind = "weapon" })
+			good += if f.browse.pick == nil then 0 else -9
+		end
+		check(good == 6, "the first look puts one thing first that is better than what they have, and they can pay for", good)
+		check(soon == 6, "and names the auctions that end first", soon)
+	end
 	check(#bad == 0, "each has a mix of all three kinds, and every seller a name, a face, a job and one short reason", bad[1])
 	check(near / geared > 0.75, string.format("three in four are near what they can use (%.0f%%)", near / geared * 100))
 	check(dreams > 20, "and a few dreams above it", dreams)
@@ -598,6 +613,31 @@ do
 		w.open()
 		check(held ~= nil and ((w.data.marketWallet or 0) >= held or #w.data.auction.locker > 0), "a life that ends with a bid out: the money, or the thing, waits for the next", w.data.marketWallet)
 	end
+end
+
+do
+	-- the page of somebody who is watching moves by itself; nobody else hears a thing
+	local w = world(3, "tanker", { money = 1e6 })
+	w.open()
+	local moved = 0
+	for _ = 1, 300 do
+		w.pass(2)
+		if clockNow % 30 < 2 then
+			w.ah.search(w.player, w.session, {}) -- (the open screen looks again every half minute)
+		end
+		w.ah.step()
+	end
+	for _, p in w.pushes do
+		moved += if p.auction and p.auction.changed then 1 else 0
+	end
+	check(moved >= 3 and moved <= 100, "ten minutes with the house open: it is told when a rival bids or something new is up (" .. moved .. " times)", moved)
+	table.clear(w.pushes)
+	w.pass(120)
+	for _ = 1, 300 do
+		w.pass(2)
+		w.ah.step()
+	end
+	check(#w.pushes == 0, "with the house shut, and no bid out: not a word", #w.pushes)
 end
 
 -- ── 7. haggling ─────────────────────────────────────────────────────────────
