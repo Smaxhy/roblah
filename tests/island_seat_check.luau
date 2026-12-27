@@ -12,9 +12,15 @@ Loader.globals = {
 	Instance = I, NumberRange = roblox.NumberRange, NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
 	ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint, UDim = roblox.UDim, UDim2 = roblox.UDim2,
 	Vector2 = roblox.Vector2, Vector3 = roblox.Vector3, CFrame = require("./cframe"), Color3 = roblox.Color3, Enum = roblox.Enum,
-	warn = print, game = { GetService = function() return {} end },
+	warn = print,
 }
 local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
+-- (the World kit is there, as in the game: what wears a mesh is held by it)
+Loader.globals.game = { GetService = function(_, name)
+	return if name == "ReplicatedStorage" then { WaitForChild = function()
+		return shared
+	end } else {}
+end }
 local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local Land = Loader.require(server.HunterLive.IslandLand)
 local GROUND = { Rock = true, Ground = true, CaveFloor = true, SeaBed = true, Water = true } -- (boats and buoys float: the water holds them)
@@ -31,7 +37,14 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 		return GROUND[p.Name] == true
 	end, function(p)
 		return LOOSE[p.Name] == true
-	end)
+	end, nil, {
+		slab = function(p)
+			return p.Name == "Ground"
+		end,
+		hollow = function(x, z)
+			return B.land.roofed(x, z)
+		end,
+	})
 	for k = #r.hanging, 1, -1 do
 		local e = r.hanging[k]
 		-- (hung from the roof by its cord; a leaf, held at one end; the end of a slope, inside its pad;

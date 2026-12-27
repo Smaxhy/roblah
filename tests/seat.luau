@@ -1,7 +1,11 @@
 --[[
 	DOES IT STAND? (a tool for the ground tests) Every part's real corners against what is under it.
-		Seat.read(root, isGround, isLoose) -> report
+		Seat.read(root, isGround, isLoose, slack?, earth?) -> report
 	isGround(part): the earth itself. isLoose(part): needs nothing (water, foam, a hanging light's own business).
+	earth: { slab(part) -> boolean, hollow(x, z) -> boolean? }: a slab of ground stands for the solid earth under
+	it (the rock nobody ever sees isn't built, server/HunterLive/IslandLand), except where the land is hollow.
+	A part that wears a mesh of the World kit (attribute WorldRole) is solid though it is see-through itself:
+	its box is the mesh's.
 	report.floating : pieces that touch nothing that leads back to the ground, { name, at, gap }
 	report.hanging  : pieces resting on the ground with a corner of their foot over nothing
 	A box's eight corners are its real vertices; a cylinder's are a ring of twelve at each end; a
@@ -75,13 +79,13 @@ local function touch(a: any, b: any, slack: number): boolean
 	return true
 end
 
-function Seat.read(root: any, isGround: (any) -> boolean, isLoose: (any) -> boolean, slack: number?): any
+function Seat.read(root: any, isGround: (any) -> boolean, isLoose: (any) -> boolean, slack: number?, earth: any?): any
 	local slack = slack or 0.12
 	local list, grid = {}, {}
 	for _, p in root:GetDescendants() do
-		if p:IsA("BasePart") and p.Transparency < 0.98 then
+		if p:IsA("BasePart") and (p.Transparency < 0.98 or p:GetAttribute("WorldRole") ~= nil) then
 			local cf = p.CFrame
-			local e = { part = p, name = p.Name, pos = cf.Position, x = cf.RightVector, y = cf.UpVector, z = cf.LookVector, h = p.Size / 2, r = p.Size.Magnitude / 2, ground = isGround(p), loose = isLoose(p), c = corners(p) }
+			local e = { part = p, name = p.Name, pos = cf.Position, x = cf.RightVector, y = cf.UpVector, z = cf.LookVector, h = p.Size / 2, r = p.Size.Magnitude / 2, ground = isGround(p), loose = isLoose(p), slab = earth ~= nil and earth.slab(p), c = corners(p) }
 			local x0, x1, z0, z1, low = math.huge, -math.huge, math.huge, -math.huge, math.huge
 			for _, v in e.c do
 				x0, x1, z0, z1, low = math.min(x0, v.X), math.max(x1, v.X), math.min(z0, v.Z), math.max(z1, v.Z), math.min(low, v.Y)
@@ -146,6 +150,9 @@ function Seat.read(root: any, isGround: (any) -> boolean, isLoose: (any) -> bool
 		for _, e in grid[math.floor(v.X / CELL) * 8192 + math.floor(v.Z / CELL)] or {} do
 			if e ~= own and not e.loose and held[e.i] then
 				local q = v - e.pos
+				if e.slab and q.Y <= e.h.Y and math.abs(q:Dot(e.x)) <= e.h.X and math.abs(q:Dot(e.z)) <= e.h.Z and not (earth.hollow and earth.hollow(v.X, v.Z)) then
+					return 0 -- (inside the earth)
+				end
 				local t0, t1 = 0, math.huge
 				for _, s in { { e.x, e.h.X }, { e.y, e.h.Y }, { e.z, e.h.Z } } do
 					local o, d, h = q:Dot(s[1]), -s[1].Y, s[2]

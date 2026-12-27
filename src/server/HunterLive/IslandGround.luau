@@ -18,7 +18,8 @@
 		Ground.litter(B, land, o)   beside the ways, what grows and lies there: grass and flowers, stones,
 		                            shells, starfish and weed on the sand, broken crust and crystals on the
 		                            salt, pools on the sea floor, patches of another colour in the flats.
-		                            o = { every = studs between two on one side, KINDS, skip = { [way] = true } }
+		                            o = { every = studs between two on one side, KINDS, skip = { [way] = true },
+		                            wide = the same for a second row further out, on the open lawns and sands }
 
 	The same place always gives the same thing.
 ]]
@@ -288,12 +289,72 @@ function Ground.litter(B: any, land: any, o: any)
 			B.put("Patch", at + V(0, 0.09, 0), V(0.14, w, w), tint, mat, false, FLAT, p)
 		end
 	end
+	-- (out on the flats: large and low things, one or two pieces each: a stretch of other grass, the line of
+	-- weed the last tide left, wheel tracks, ripples in the sand, a wide shallow pool)
+	local function strip(name: string, at: Vector3, yaw: number, size: Vector3, tint: Color3, mat: any)
+		B.put(name, at + V(0, size.Y / 2 + 0.03, 0), size, tint, mat, false, A(0, yaw, 0))
+	end
+	local function wide(at: Vector3, kind: string, dir: Vector3, g: number, h: number)
+		local K = o.KINDS[kind] or o.KINDS.grass
+		local along = math.atan2(-dir.Z, dir.X)
+		local pick = hash(at.X, at.Z, 47)
+		if kind == "sand" then
+			local long = 15 + g * 9
+			if not flat(at.X, at.Z, long * 0.5) then
+				return
+			elseif pick < 0.62 then
+				local yaw = along + (h - 0.5) * 0.4
+				local d = V(math.cos(yaw), 0, -math.sin(yaw))
+				strip("Wrack", at, yaw, V(long, 0.16, 1 + h * 0.7), C(82, 90, 54), M.LeafyGrass)
+				strip("Wrack", at + d * (long * 0.72) + V(0, 0.02, 0), yaw + 0.24, V(long * 0.6, 0.16, 0.9), C(104, 92, 58), M.LeafyGrass)
+			else
+				for s = -1, 1, 2 do
+					strip("Track", at + V(-dir.Z, 0, dir.X) * (s * 1.7), along + (h - 0.5) * 0.1, V(long, 0.08, 0.8), K.top:Lerp(C(150, 122, 82), 0.5), M.Sand)
+				end
+			end
+		elseif kind == "seabed" then
+			if pick < 0.5 and flat(at.X, at.Z, 9) then
+				for s = -1, 1, 2 do
+					strip("Ripple", at + V(0, 0, s * 1.9), 0.5 + (g - 0.5) * 0.5 + s * 0.05, V(17 + g * 8, 0.12, 1.5), K.top:Lerp(WHITE, 0.16 + 0.1 * h), M.Sand)
+				end
+			else
+				patch(at, 10 + g * 9, C(96, 170, 184), M.Glass, { clear = 0.2, shine = 0.2 })
+			end
+		elseif kind == "salt" then
+			patch(at, 13 + g * 11, C(240, 212, 212), SALT)
+		elseif kind == "hive" or kind == "ash" or kind == "ember" or kind == "slope" then
+			patch(at, 13 + g * 10, K.alt:Lerp(BLACK, 0.12), K.mat)
+		else
+			patch(at, 14 + g * 13, K.alt:Lerp(C(150, 180, 80), g * 0.45), K.mat)
+			if pick < 0.5 then
+				Props.tuft(B, at + V(3 + g * 4, 0, 2 - h * 6), 2 + g * 1.4, K.top:Lerp(C(150, 184, 84), 0.35), nil, 1)
+			end
+		end
+	end
 	for n, p in land.paths do
 		if p.cave or p.bridge or o.skip and o.skip[p.id] then
 			continue
 		end
 		for i = 1, #p.nodes - 1 do
 			land.breathe()
+			local n0, n1 = p.nodes[i], p.nodes[i + 1]
+			local out = V(n1[1] - n0[1], 0, n1[3] - n0[3])
+			for k = 1, if o.wide then math.floor(out.Magnitude / o.wide + 0.5) else 0 do
+				for s = -1, 1, 2 do
+					local h, g = hash(k * s, i, n * 11), hash(i * s, n, k * 7)
+					local t = (k - 0.5 + (g - 0.5) * 0.7) / math.max(1, math.floor(out.Magnitude / o.wide + 0.5))
+					local lat = s * (p.w / 2 + 15 + h * 27)
+					local d = out.Unit
+					local x, z = n0[1] + out.X * t + d.Z * lat, n0[3] + out.Z * t - d.X * lat
+					local free = land.isLand(x, z) and not land.roofed(x, z)
+					for _, q in if free then land.paths else {} do
+						free = free and (q.cave or Land.onPath(q, x, z) > q.w / 2 + 9)
+					end
+					if free then
+						wide(V(x, land.top(x, z), z), land.kindAt(x, z) or "grass", d, g, h)
+					end
+				end
+			end
 			local a, b = p.nodes[i], p.nodes[i + 1]
 			local run = V(b[1] - a[1], 0, b[3] - a[3])
 			local dir = run.Unit

@@ -869,11 +869,16 @@ function Regions.build(B: any, ctx: any)
 		local a = k / 8 * pi * 2
 		local x, z = -300 + math.cos(a) * 50, -140 + math.sin(a) * 50
 		if k % 2 == 0 and clear(x, z) > -14 and land.isLand(x, z) then
-			comb(B, on(x, z), -a + pi / 2, 6, k == 4)
+			-- (as low as the lowest ground along its foot)
+			local low = land.top(x, z)
+			for s = -1, 1, 2 do
+				low = math.min(low, land.top(x - math.sin(a) * 11 * s, z + math.cos(a) * 11 * s))
+			end
+			comb(B, V(x, low, z), -a + pi / 2, 6, k == 4)
 		end
 	end
 	-- the spring behind which the cave is
-	B.put("Spring", V(-408.6, 26.4, 178), V(16, 31, 3.6), C(150, 214, 228), M.Glass, false, A(0, -pi / 2, 0), { clear = 0.2, role = "waterfall" })
+	B.put("Spring", V(-408.6, 26.2, 178), V(16, 31.8, 3.6), C(150, 214, 228), M.Glass, false, A(0, -pi / 2, 0), { clear = 0.2, role = "waterfall" })
 	B.put("Pool", V(-398, land.top(-398, 178) + 0.25, 178), V(20, 0.6, 26), C(96, 190, 200), M.SmoothPlastic, false, nil, { clear = 0.16, shine = 0.16 })
 
 	-- ═══ the downs: wind towers over the road, a farm, walls, the old stones ═══
@@ -953,7 +958,7 @@ function Regions.build(B: any, ctx: any)
 
 	-- ═══ the rest of the green ═══
 	B.group("Litter")
-	Ground.litter(B, land, { every = 68, KINDS = KINDS })
+	Ground.litter(B, land, { every = 68, wide = 130, KINDS = KINDS })
 	B.group("Green")
 	Props.scatter(land, -1330, -1230, 1330, 1000, 420, 23, function(x, z, y)
 		return y > 0 and y < 6 and inside(x, z) > 14
