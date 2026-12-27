@@ -112,7 +112,8 @@ if process.args[1] ~= "alike" then
 	unit /= MP.PLAYS.split.dmg
 	local rows, odd, quiet, wide = {}, {}, {}, {}
 	-- (those that need a blow landed or taken to do their work are played in section 2)
-	local NEEDS = { ["reign_edges bow"] = true, ["reign_horizon eye"] = true, ["reign_winter mantle"] = true, ["reign_sky spiral"] = true, stance = true, banner = true, vow = true, lives = true, link = true, brand = true, trap = true, riposte = true, shell = true, tether = true, hush = true, decoy = true, trail = true, fence = true, gates = true, swap = true, anchor = true, loose = true, facing = true, focus = true, height = true, ride = true, veil = true, skyfall = true,
+	-- (pace walk: your own steps do it, and here nobody walks. tests/magic_scenes_life walks it)
+	local NEEDS = { ["pace walk"] = true, ["reign_edges bow"] = true, ["reign_horizon eye"] = true, ["reign_winter mantle"] = true, ["reign_sky spiral"] = true, stance = true, banner = true, vow = true, lives = true, link = true, brand = true, trap = true, riposte = true, shell = true, tether = true, hush = true, decoy = true, trail = true, fence = true, gates = true, swap = true, anchor = true, loose = true, facing = true, focus = true, height = true, ride = true, veil = true, skyfall = true,
 		-- (the pack of blades: they need your own blows)
 		kickable = true, ringed = true, spring = true, dodger = true, dance = true, windup = true, pins = true, stride = true, copycat = true, ["giant fist"] = true }
 	local n = 0
@@ -280,7 +281,7 @@ local Sub = L.require(shared.Hunter.Subclasses)
 local function always(what: string): boolean
 	return not (what == "@selectedCrown" or string.sub(what, 1, 7) == "@crown_" or string.sub(what, 1, 5) == "@sub_" or string.sub(what, 1, 8) == "@taught_" or string.sub(what, 1, 6) == "@form_")
 end
-local MOVES = { dash = true, windrun = true, grove = true, ["note ride"] = true, flow = true, anchor = true, ride = true, veil = true, swap = true, skyfall = true, hook = true, facing = true, gates = true, trail = true, height = true, decoy = true,
+local MOVES = { dash = true, windrun = true, grove = true, ["note ride"] = true, ["march riders"] = true, ["lantern road"] = true, flow = true, anchor = true, ride = true, veil = true, swap = true, skyfall = true, hook = true, facing = true, gates = true, trail = true, height = true, decoy = true,
 	-- (the pack of blades: server/HunterLive/PlaysBlades)
 	carry = true, stowaway = true, seesaw = true, slide = true, vault = true, stride = true, ["windup run"] = true, pincer = true, boost = true,
 	-- (the pack of magic: server/HunterLive/PlaysMagic)

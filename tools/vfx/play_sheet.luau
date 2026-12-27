@@ -39,7 +39,57 @@ h.capture = true
 local function P(v)
 	return { v.X, v.Y, v.Z }
 end
+-- (what somebody called stands on joints, and offline nothing carries its shapes along: this does, right
+-- before a picture is taken)
+local called = {}
+local Bodies = h.optional("CalledBodies")
+if Bodies then
+	local new = Bodies.new
+	Bodies.new = function(...)
+		local b = new(...)
+		if b then
+			table.insert(called, b)
+		end
+		return b
+	end
+end
+local function carry(b: any)
+	local parts, by, where = {}, {}, {}
+	for _, d in b.model:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(parts, d)
+			d:SetAttribute("Nth", #parts)
+		end
+	end
+	for _, d in b.model:GetDescendants() do
+		if (d:IsA("Motor6D") or d:IsA("Weld")) and d.Part0 and d.Part1 then
+			by[d.Part1:GetAttribute("Nth")] = d
+		end
+	end
+	where[b.root:GetAttribute("Nth")] = b.root.CFrame
+	local function at(k: number): any
+		if not where[k] then
+			local j = by[k]
+			where[k] = parts[k].CFrame
+			if j then
+				local from = j:IsA("Motor6D") and (b.rig.joints[(string.gsub(j.Name, "Joint$", ""))] or j)
+				where[k] = at(j.Part0:GetAttribute("Nth")) * j.C0 * (if from then from.Transform else CF.new()) * j.C1:Inverse()
+			end
+		end
+		return where[k]
+	end
+	for k, p in parts do
+		p.CFrame = at(k)
+	end
+end
 local function shoot(tag: string, words: string, eye: any, at: any)
+	for i = #called, 1, -1 do
+		if called[i].gone then
+			table.remove(called, i)
+		else
+			carry(called[i])
+		end
+	end
 	h.camera.CFrame = h.lookAt(eye, at)
 	local d = h.dump(tag)
 	d.cam = { P(eye), P(at) }

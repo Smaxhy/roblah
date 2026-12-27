@@ -22,7 +22,9 @@
 		A.land(now)                   ashore, at the place the crew chose
 		A.begin(stage)                a stage of the operation begins
 		A.hush(now, dt) -> bool       a film runs: the operation's clocks stand still
-		A.film(id, more?) -> bool     show one of the four
+		A.film(id, more?) -> bool     show one of the films
+		A.fight(now, fight)           a step of the last fight: whoever was saved does their part (IslandLast)
+		A.finish(outcome) -> text?, seconds?   the end: the news's sentence, and how long its film takes
 		A.sofar() -> string           what happened until now, for whoever lands late
 		A.clear()                     everything of this module is gone
 ]]
@@ -44,11 +46,14 @@ function Acts.install(c: any): any
 	local near, ashore, alive = c.near, c.ashore, c.alive
 	local Story = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("IslandStory")) :: any
 	local T = Story.ARC[run.arc]
-	local A: any = { story = T, act = 0, who = {}, saved = {}, gone = {}, filmed = {}, chose = {}, count = {}, things = {}, folk = {}, crowd = {} }
+	local A: any = { story = T, act = 0, who = {}, saved = {}, gone = {}, filmed = {}, chose = {}, count = {}, things = {}, folk = {}, crowd = {}, bonus = {} }
 	if not T then
 		-- (no story written for this island: nothing here has anything to say)
 		return setmetatable({
-			act = 0,
+			act = 0, bonus = {},
+			below = function(): boolean
+				return false
+			end,
 			berth = function(_: any, spot: Vector3, look: Vector3): (Vector3, Vector3)
 				return spot, look
 			end,
@@ -243,6 +248,7 @@ function Acts.install(c: any): any
 	function A.hush(now: number, dt: number): boolean
 		if not A.filming(now) then
 			A.tide.step(now)
+			A.wings.step(now)
 			if ops.camp and ops.camp.lost and not A.fled then
 				-- (the camp is overrun: whoever stood there is down at the boats now)
 				A.fled = true
@@ -253,6 +259,7 @@ function Acts.install(c: any): any
 		if A.tide.hold then
 			A.tide.hold(dt)
 		end
+		A.wings.hold(dt)
 		-- (the clocks of the stage, the camp and the two calls wait for it)
 		local ev = ops.ev
 		if ev.stageAt then
@@ -321,7 +328,7 @@ function Acts.install(c: any): any
 		if not ride or (run.call and run.call < 20) then
 			return
 		end
-		local Boat = require(script.Parent:WaitForChild("IslandBoat")) :: any
+		local Boat = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("IslandBoat")) :: any
 		local B, model = builder("RideBoat")
 		local at = CFrame.new(ride.at[1], ride.at[2], ride.at[3])
 		boat = { hull = CFrame.new(run.origin) * at, model = model, votes = {}, boards = {}, n = 0, adrift = {}, said = 0 }
@@ -765,14 +772,33 @@ function Acts.install(c: any): any
 	end
 
 	-- ── ACT TWO: the bay runs dry (IslandTide) ──
-	A.tide = (require(script.Parent:WaitForChild("IslandTide")) :: any).install(c, A, {
-		tell = tell, kill = kill, builder = builder,
+	local Tide = require(script.Parent:WaitForChild("IslandTide")) :: any
+	local help = {
+		tell = tell, kill = kill, builder = builder, pod = Tide.pod,
+		everyone = function(d: any)
+			for _, p in ashore() do
+				tell(p, d)
+			end
+		end,
+		v3 = function(p: Vector3): { number }
+			return { p.X, p.Y, p.Z }
+		end,
 		note = function(text: string)
 			for _, p in ashore() do
 				pcall(S.pushTo, p, { toast = text })
 			end
 		end,
-	})
+	}
+	A.tide = Tide.install(c, A, help)
+	-- ── ACT THREE: the wind on the stair, and Miss Maud in the glass (IslandWings) ──
+	A.wings = (require(script.Parent:WaitForChild("IslandWings")) :: any).install(c, A, help)
+	-- ── ACT FOUR: her fight with everybody who was saved, and the end (IslandLast) ──
+	A.last = (require(script.Parent:WaitForChild("IslandLast")) :: any).install(c, A, help)
+	A.fight, A.finish, A.home = A.last.fight, A.last.finish, A.last.home
+	-- (the stair is clear: is there still something to be decided down there?)
+	function A.below(now: number): boolean
+		return A.wings.below(now)
+	end
 
 	-- ── a task done, a task lost ──
 	-- the island shows it: the cape light turns or stays dark, the school's bell rings or lies in the grass
@@ -817,13 +843,17 @@ function Acts.install(c: any): any
 	end
 	A.shows = shows
 	function A.disperse()
+		-- (whoever is down in the hall by now isn't in the camp)
+		local below = A.act == 4 and T.last and T.last.hall or {}
 		for id in T.camp or {} do
 			for _, q in T.camp[id].who do
-				leave(q[1])
+				if not below[q[1]] then
+					leave(q[1])
+				end
 			end
 		end
 		for id, q in T.places or {} do
-			if not q.at.y then -- (the captain stays by her boat)
+			if not q.at.y and not below[id] then -- (the captain stays by her boat)
 				leave(id)
 			end
 		end
@@ -910,11 +940,14 @@ function Acts.install(c: any): any
 		elseif id == "queen" then
 			-- down in the hall: whatever nobody went to is gone
 			A.act = 4
+			A.wings.over()
+			A.pay(3)
 			for _, g in ops.goals do
 				if g.state ~= "done" then
 					A.lost(g)
 				end
 			end
+			A.last.begin()
 		end
 	end
 
@@ -958,6 +991,9 @@ function Acts.install(c: any): any
 				end
 			end
 			v.marks, v.markNames = marks, names
+			return true
+		end
+		if A.last.view(player, v) or A.wings.view(player, v) then
 			return true
 		end
 		return A.tide.view(player, v)
@@ -1008,6 +1044,8 @@ function Acts.install(c: any): any
 		end
 		A.set = nil
 		A.tide.clear()
+		A.wings.clear()
+		A.last.clear()
 		for id in table.clone(A.who) do
 			leave(id)
 		end

@@ -759,4 +759,8 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 	-- ══ and the others of this kind, with the same tools ═════════════════════
 	;(require(script.Parent:WaitForChild("PlaysBloom")) :: any)(R, T, M)
 	;(require(script.Parent:WaitForChild("PlaysSongs")) :: any)(R, T, M)
+	;(require(script.Parent:WaitForChild("PlaysHosts")) :: any)(R, T, M)
+	;(require(script.Parent:WaitForChild("PlaysHoly")) :: any)(R, T, M)
+	;(require(script.Parent:WaitForChild("PlaysCraft")) :: any)(R, T, M)
+	;(require(script.Parent:WaitForChild("PlaysWard")) :: any)(R, T, M)
 end

@@ -1277,6 +1277,9 @@ function HunterLive.install(S)
 		if Prog then
 			pcall(Prog.incidentEnd, inc)
 		end
+		if inc.left and S.HunterLive.order then
+			pcall(S.HunterLive.order.gone, inc) -- (whoever left it to others hears how it ended)
+		end
 		for _, r in inc.responders do
 			Npcs.removeResponder(r)
 		end
@@ -1670,11 +1673,27 @@ function HunterLive.install(S)
 		end
 		return math.clamp(k, 1, 2), def.name
 	end
-	-- the walking speed out in the city: the rank's, the build's and the ride's
+	-- THE ONE RULE for how fast a Hunter's own legs go: the rank's pace, what's worn, their Agility, the
+	-- class upgrade, a Scout's path, the stars on the tree. Whoever sets it asks here (a body just made, a
+	-- change of gear, out of a Gate, on and off a ride), or one of them forgets the Agility
+	function PW.legs(session: any, life: any): number
+		local n = (1 + (buildLive(life).speed or 0) + PW.run(life)) * (if Up then Up.body(session).speed else 1)
+		if life and life.flags and life.flags.raidPath == "Scout" then
+			n *= 1.08 + math.clamp(life.stats and life.stats.agility or 0, 0, 100) / 1000
+		end
+		return n
+	end
+	function PW.pace(session: any, life: any): number
+		return (RANK_SPEED[rankOf(session)] or 16) * PW.legs(session, life) * (if Prog and Prog.pace then Prog.pace(session) else 1)
+	end
+	-- the walking speed out in the city: their own, or the ride's (its legs, not theirs; never slower than on foot)
 	local function citySpeedOf(session: any, life: any, inGate: boolean): number
-		local bl = buildLive(life)
+		local own = PW.pace(session, life)
 		local ride = if inGate then 1 else (rideSpeedOf(life))
-		return RANK_SPEED[rankOf(session)] * (1 + (bl.speed or 0)) * ride * (if Up then Up.body(session).speed else 1)
+		if ride <= 1 then
+			return own
+		end
+		return math.max(own, RANK_SPEED[rankOf(session)] * (1 + (buildLive(life).speed or 0)) * ride * (if Up then Up.body(session).speed else 1))
 	end
 	-- ONE CHARACTER: the life's own look (life.r6: what the life screens draw), and what it earned on
 	-- top of it, built as every viewport builds it (Hunter/OneLook) -> the look, the options, what's
@@ -1815,8 +1834,7 @@ function HunterLive.install(S)
         local priorHum=old and old:FindFirstChildOfClass("Humanoid")
         if walking[player] and priorHum and priorHum.Health>0 then ratio=math.min(ratio,priorHum.Health/math.max(1,priorHum.MaxHealth)) end
         hum.Health=math.max(1,hum.MaxHealth*ratio)
-        hum.WalkSpeed=RANK_SPEED[prank]*(1+(bl.speed or 0)+PW.run(life))
-        if life.flags.raidPath=="Scout" then hum.WalkSpeed*=1.08+math.clamp(life.stats.agility or 0,0,100)/1000 end
+		hum.WalkSpeed = PW.pace(session, life)
 		hum.JumpPower = 50 + prank * 6
 		hum.DisplayName = player.DisplayName .. (if prank > 0 then " [" .. HW.rankLetter(prank) .. "-rank]" else "")
 		model:SetAttribute("HunterLive", true)
@@ -1992,7 +2010,7 @@ function HunterLive.install(S)
   end)
   local before = walking[player]
 		local dodgeMax = PW.dodgesOf(session, bl)
-		walking[player] = { at = os.clock(), invulnUntil = os.clock()+5, lastAttack = 0, picked = 0, combo = 0, dodges = dodgeMax, dodgeMax = dodgeMax, dodgeAt = 0, potions = before and before.potions, dungeon = before and before.dungeon, baseSpeed = hum.WalkSpeed,
+		walking[player] = { at = os.clock(), invulnUntil = os.clock()+5, lastAttack = 0, picked = 0, combo = 0, dodges = dodgeMax, dodgeMax = dodgeMax, dodgeAt = 0, potions = before and before.potions, dungeon = before and before.dungeon, baseSpeed = PW.pace(session, life),
 			dress = dress } -- (what it wears: PW.redress)
 		model:SetAttribute("Dodges", dodgeMax)
 		model:SetAttribute("DodgeMax", dodgeMax)
@@ -2023,14 +2041,20 @@ function HunterLive.install(S)
 		local ch = player.Character
 		local life = lifeOf(session)
 		if ch and life and ch:GetAttribute("HunterLive") then
-			-- (a new ride: the new speed, out in the city)
+			-- (lighter or heavier armor, and a new ride out in the city: the new speed at once, in a Gate too)
 			local w = walking[player]
 			local hum = ch:FindFirstChildOfClass("Humanoid")
-			if w and hum and not w.dungeon and not (Ar and Ar.of and Ar.of(player)) then
-				w.baseSpeed = citySpeedOf(session, life, false)
-				hum.WalkSpeed = w.baseSpeed
-				ch:SetAttribute("Ride", select(2, rideSpeedOf(life)))
-				ch:SetAttribute("RideId", life.gear and life.gear.ride) -- (which one: client/RideModels)
+			if w and hum and not (Ar and Ar.of and Ar.of(player)) then
+				w.baseSpeed = citySpeedOf(session, life, w.dungeon ~= nil)
+				if PW.respeed then
+					PW.respeed(player) -- (a run, a raised guard, a slow: they go on)
+				else
+					hum.WalkSpeed = w.baseSpeed
+				end
+				if not w.dungeon then
+					ch:SetAttribute("Ride", select(2, rideSpeedOf(life)))
+					ch:SetAttribute("RideId", life.gear and life.gear.ride) -- (which one: client/RideModels)
+				end
 			end
 			local cls = classOf(life)
 			if cls and rankOf(session) > 0 then
@@ -2203,6 +2227,7 @@ function HunterLive.install(S)
 		w.baseSpeed = w.baseSpeed or h.WalkSpeed
         h.WalkSpeed=w.baseSpeed*f*(if w.sprinting and f==1 then (w.sprintMul or 1.48) else 1)*math.max(if (w.boostEnd or 0)>os.clock() then w.boost else 1, if (w.rushEnd or 0) > now then w.rush else 1)
 	end
+	PW.respeed = refreshSpeed
 	local function showStatus(player: Player)
 		local w = walking[player]
 		local ch = player.Character
@@ -4911,7 +4936,7 @@ function HunterLive.install(S)
 				end,
 				-- (builds: a Shadowstep's or a set's pace)
 				speedMult = function(session: any): number
-					return (1 + (buildLive(lifeOf(session)).speed or 0) + PW.run(lifeOf(session))) * (if Up then Up.body(session).speed else 1)
+					return PW.legs(session, lifeOf(session))
 				end,
 				-- (the class upgrade the rank lets count: Hunter/Ladder)
 				upCap = function(session: any): number?

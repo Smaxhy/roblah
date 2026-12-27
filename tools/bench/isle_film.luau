@@ -3,6 +3,7 @@
 		lune run tools/bench/isle_film -- <outdir> crossing [seconds...]
 		GARB_PKL=... <venv with bpy>/bin/python tools/front/film.py <outdir> <out.png> --across 3 --kit 400
 	With no moments named: twelve, evenly. LOW=1: on a weak device. FRIENDS=n: that many players with you.
+	The end's two (home, away): WHO=ros,birk,... for who lived, MORE=n for how many others.
 ]]
 local process = require("@lune/process")
 local fs = require("@lune/fs")
@@ -48,7 +49,7 @@ local B = Land.builder(root, origin)
 I.build(B, function() end)
 -- (what is always there for whoever is on the island: IslandArcs. The rest only where you stand)
 local ALWAYS = { Land = true, Cliffs = true, Sea = true, Offing = true, Horizon = true, Reef = true, Peak = true, Crater = true, Tide = true, Banks = true }
-local NEAR = { crossing = {}, tide = { Harbour = true, Drowned = true, Town = true, Coast = true, Shore = true }, wings = { HiveFace = true, GlassGate = true, Glasswood = true, Crown = true } }
+local NEAR = { crossing = {}, tide = { Harbour = true, Drowned = true, Town = true, Coast = true, Shore = true }, wings = { HiveFace = true, GlassGate = true, Glasswood = true, Crown = true }, home = { Harbour = true, Town = true, Shore = true, Coast = true }, away = { Harbour = true, Town = true, Shore = true, Coast = true } }
 for _, m in root:GetChildren() do
 	if not (ALWAYS[m.Name] or NEAR[FILM][m.Name]) then
 		m:Destroy()
@@ -65,7 +66,7 @@ end
 local ride = T.ride
 local keel = CF.new(ride.at[1], ride.at[2], ride.at[3])
 B.group("RideBoat")
-Loader.require(server.HunterLive.IslandBoat).build(B, keel, { hull = roblox.Color3.fromRGB(58, 104, 150), trim = roblox.Color3.fromRGB(240, 238, 230), name = ride.boat, deck = ride.deck })
+Loader.require(env.shared.Hunter.IslandBoat).build(B, keel, { hull = roblox.Color3.fromRGB(58, 104, 150), trim = roblox.Color3.fromRGB(240, 238, 230), name = ride.boat, deck = ride.deck })
 showKit(root)
 
 local Actors, Cine = env.load("Actors"), env.load("Cinematics")
@@ -81,7 +82,7 @@ local function person(o: any, at: any): any
 	table.insert(cast, a)
 	return a
 end
-local where = { crossing = keel * CF.new(0, ride.deck, -4), tide = CF.new(60, 5, 700), wings = CF.new(138, 60, -60) }
+local where = { crossing = keel * CF.new(0, ride.deck, -4), tide = CF.new(60, 5, 700), wings = CF.new(138, 60, -60), home = CF.new(60, 5, 812), away = CF.new(60, 5, 812) }
 local me = person({ name = "Tester", preset = "commander", weapon = { base = "moonlit_katana", stars = 4 }, rank = 6, class = "assassin" }, where[FILM])
 local players = { env.services.Players.LocalPlayer }
 local function body(a: any): any
@@ -127,6 +128,11 @@ Cine.configure({
 	end,
 })
 local data = { kind = "islandFilm", film = FILM, story = "saltwind", title = F.title, sub = F.sub, kicker = F.kicker, rank = 6, hold = F.seconds, origin = { 0, 0, 0 }, boat = { keel.X, keel.Y, keel.Z }, bench = true }
+-- (the end: WHO=ros,birk,min lived; MORE=n others)
+if FILM == "home" or FILM == "away" then
+	data.who, data.more, data.light, data.bell = string.split(process.env.WHO or "ros,birk,min,maud,tilda,hollis,corin", ","), tonumber(process.env.MORE or "6"), true, true
+	data.sub = string.format(F.sub, 51)
+end
 local moments = {}
 for k = 0, 11 do
 	table.insert(moments, F.seconds * (k + 0.4) / 12)

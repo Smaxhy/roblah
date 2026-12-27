@@ -1,0 +1,140 @@
+--[[
+	SALTWIND FROM THE MOD MENU (server/AdminTools: Latest `isle`, two rows of the page "New"): whoever tests alone
+	is at any of its four acts, and at any of its five films, with one press each.
+		lune run tests/island_menu_check
+	  1. from act to act, forward: the same island goes on. Each press ends where that act begins, with the
+	     tester standing there
+	  2. each film is shown to them, in its own place in the story
+	  3. an act that is over already: the island starts again
+	  4. a press nobody waits for (they leave, it is called off): nothing goes on by itself, nothing is left
+]]
+local Rig = require("./work_rig")
+
+Rig.run("island_menu_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun", 502, 2, "healer" } }, maxSeconds = 20000 }, function(t)
+	local check, S = t.check, t.S
+	local hana, jun = t.who[1], t.who[2]
+	local A = S.HunterLive.arcs
+	local R = A.islands
+	t.walk(hana)
+	t.walk(jun)
+	local function press(w: any, p: any): any
+		p.op = "isle"
+		local r = nil
+		repeat
+			r = S.handlers.admin(w.p, w.session, p)
+			if r.error == "Slow down a little." then
+				t.wait(1)
+			end
+		until r.error ~= "Slow down a little."
+		return r
+	end
+	local function stage(): number
+		local run = R.run
+		return if not (run and run.ev) then -1 elseif run.ev.phase == "call" then 0 else run.ops.stage or 0
+	end
+	local function until_(what: () -> any, most: number): boolean
+		for _ = 1, most * 2 do
+			if what() then
+				return true
+			end
+			t.wait(0.5)
+		end
+		return false
+	end
+	local function ashore(w: any): boolean
+		return A.onIsland(t.rootPos(w.p)) == true
+	end
+	local function films(mark: any): { [string]: number }
+		local out = {}
+		for _, d in t.fxTo(hana.p, "kind", mark) do
+			if d.fx == "cine" and d.kind == "islandFilm" then
+				out[d.film] = (out[d.film] or 0) + 1
+			end
+		end
+		return out
+	end
+	-- (nobody dies of the test itself)
+	local function safe()
+		local w = S.HunterLive.people.walking[hana.p]
+		if w then
+			w.invulnUntil = os.clock() + 900
+		end
+	end
+
+	print("1. the rows")
+	do
+		local rows = {}
+		for _, a in S.handlers.adminState(hana.p, hana.session, {}).admin.catalog.menu.actions do
+			rows[a.id] = a
+		end
+		check(rows.newIsle and #rows.newIsle.chips == 4 and rows.newIsle.g == "new", "four acts in the page New")
+		check(rows.newIsleFilm and #rows.newIsleFilm.chips == 5, "and five films")
+	end
+
+	print("2. from act to act")
+	local m0 = t.mark()
+	local r = press(hana, { act = 1 })
+	check(r.ok, "act one: " .. tostring(r.toast or r.error))
+	check(until_(function()
+		return ashore(hana)
+	end, 150) and stage() == 0 and R.run.ops.acts.riding(), "aboard the Tern, on the way out", stage())
+	check(until_(function()
+		safe()
+		return films(m0).crossing
+	end, 150), "and the island comes out of the haze by itself")
+	local first = R.run
+	r = press(hana, { act = 2 })
+	check(r.ok and until_(function()
+		safe()
+		return stage() == 1
+	end, 60) and R.run == first and R.run.ops.acts.landed ~= nil, "act two: ashore, on the same island", stage())
+	r = press(hana, { film = "tide" })
+	check(r.ok and until_(function()
+		safe()
+		return films(m0).tide
+	end, 90) and stage() == 2 and R.run == first, "its film: the bay runs dry", stage())
+	r = press(hana, { act = 3 })
+	check(r.ok and until_(function()
+		safe()
+		return stage() == 3 and films(m0).wings
+	end, 90) and R.run == first, "act three: the way down, and the wings over the crater", stage())
+	local front = R.run.ops.front
+	check(until_(function()
+		safe()
+		return front and (t.rootPos(hana.p) - front).Magnitude < 60
+	end, 20), "she stands where it goes down")
+	r = press(hana, { act = 4 })
+	check(r.ok and until_(function()
+		safe()
+		return stage() == 4 and R.run.ops.front and (t.rootPos(hana.p) - R.run.ops.front).Magnitude < 90
+	end, 60) and R.run == first, "act four: down in the hall", stage())
+	r = press(hana, { film = "home" })
+	check(r.ok and until_(function()
+		safe()
+		return films(m0).home
+	end, 90) and R.run == first and first.over == "won", "won: the pier at dawn", first.over)
+
+	print("3. what is over starts again")
+	t.wait(12)
+	local m1 = t.mark()
+	r = press(hana, { film = "away" })
+	check(r.ok and until_(function()
+		safe()
+		return films(m1).away
+	end, 260) and R.run ~= first and R.run.over == "lost", "lost: the last boat, on a new island", R.run and R.run.over)
+	t.wait(12)
+
+	print("4. nobody waits for it")
+	r = press(hana, { act = 4 })
+	check(r.ok, "act four, from the start again")
+	until_(function()
+		return stage() >= 0
+	end, 120)
+	R.stop()
+	t.wait(20)
+	check(R.run == nil and not ashore(hana) and #t.named("Island_saltwind") == 0, "called off at once: nothing goes on by itself, nothing is left")
+	check(press(jun, { act = 9 }).ok ~= nil, "a number it doesn't know is the nearest one")
+	R.stop()
+	t.wait(4)
+	check(#t.h.errors == 0, "no errors", t.h.errors[1])
+end)

@@ -905,7 +905,8 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 				end
 			end
 		end
-		return v
+		-- (and what the crew's choices did to her: IslandActs)
+		return if key == "hp" then v - (A.bonus.hp or 0) else v
 	end
 	function ops.doctor(): boolean
 		return ops.doctorIn and not camp.lost
@@ -1270,6 +1271,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			end
 		end
 		X.boss(now, fight)
+		A.fight(now, fight) -- (whoever was saved does their part: IslandActs)
 		if ops.fight == fight and now >= fight.castAt and now >= (m.busyUntil or 0) then
 			perform(now)
 		end
@@ -1836,7 +1838,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 					end
 				end
 				d.left = math.max(0, d.toSpawn) + alive(g.list)
-				if d.left <= 0 then
+				if d.left <= 0 and not A.below(now) then -- (the story may still ask something down there: IslandActs)
 					advance()
 					return
 				end
@@ -2033,6 +2035,8 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		X.clear()
 		ops.unseal(nil)
 		local loot = if ops.nobody then {} else pay(outcome)
+		-- (the story's own end: a sentence for the news, and a film first if there is one: IslandActs)
+		local word, wait = A.finish(outcome)
 		local rows = {}
 		for i, e in E.standings(ev) do
 			if i <= 8 and e.c.pts >= 1 then
@@ -2041,12 +2045,20 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		end
 		ops.last = { outcome = outcome, held = ops.result, ranking = rows, at = R.now(), stage = ops.stage }
 		R.lastResult = ops.last
-		for player in L.walking do
-			-- (whoever had a part in it or is out there; for the rest of the city it is news)
-			local mine, root = ev.scores[player], Kit.rootOf(player)
-			if player.Parent and (mine and mine.pts > 0 or root and R.on(root.Position) == run.arc) then
-				tools.tell(player, { arcEnd = { arc = run.arc, title = def.title, outcome = outcome, ranking = rows, loot = loot[player], result = if outcome == "won" or ops.nobody then nil else ops.result.words .. (if ops.result.beaten then ". Further than any crew before you." else ".") } })
+		local held = ops.result
+		local function ending()
+			for player in L.walking do
+				-- (whoever had a part in it or is out there; for the rest of the city it is news)
+				local mine, root = ev.scores[player], Kit.rootOf(player)
+				if player.Parent and (mine and mine.pts > 0 or root and R.on(root.Position) == run.arc) then
+					tools.tell(player, { arcEnd = { arc = run.arc, title = def.title, outcome = outcome, ranking = rows, loot = loot[player], result = if outcome == "won" or ops.nobody then nil else held.words .. (if held.beaten then ". Further than any crew before you." else ".") } })
+				end
 			end
+		end
+		if wait then
+			task.delay(wait, ending)
+		else
+			ending()
 		end
 		-- (every server hears of an island freed, or of a crew that got further than any before)
 		if S.World and crew > 0 and not ops.nobody and not run.forced and not tested then
@@ -2056,7 +2068,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 				pcall(S.World.news, string.format("%s: a crew of %d got further than any before. %s.", def.name, crew, ops.result.words))
 			end
 		end
-		tools.news(if outcome == "won" then def.news.won elseif ops.nobody then def.news.none else def.news.lost .. " The crew got this far: " .. ops.result.words .. ".", if outcome == "won" then "good" else "bad")
+		tools.news((if outcome == "won" then def.news.won elseif ops.nobody then def.news.none else def.news.lost .. " The crew got this far: " .. ops.result.words .. ".") .. (if word then " " .. word else ""), if outcome == "won" then "good" else "bad")
 		if outcome == "won" then
 			tools.mark(run.arc, def.name, def.mark, (R.harbor and R.harbor.stonePlace()) or tools.homeSpot() + V(-8, 0, 6), Color3.fromRGB(def.color[1], def.color[2], def.color[3]))
 			say("It's over. Look around, open what's hidden, and take the boat when you're ready.", "good")

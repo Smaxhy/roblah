@@ -758,7 +758,7 @@ local spec = {
 		{ "gig", "theater" }, { "recital", "theater" },
 		{ "park", "park" }, { "playground", "park" }, { "swings", "park" }, { "picnic", "park" },
 		{ "supermarket", "market" }, { "the mall", "market" }, { "market", "market" },
-		{ "bus stop", "bus" }, { "bus", "bus" }, { "subway", "hunter_subway" }, { "metro", "hunter_subway" }, { "train station", "train" },
+		{ "night bus", "night_bus" }, { "bus stop", "bus" }, { "bus", "bus" }, { "subway", "hunter_subway" }, { "metro", "hunter_subway" }, { "train station", "train" },
 		{ "rooftop", "rooftop" }, { "river", "hunter_riverside" }, { "harbour", "hunter_riverside" }, { "harbor", "hunter_riverside" },
 		{ "port", "hunter_riverside" }, { "mountain", "outskirts" }, { "ridge", "outskirts" }, { "farm", "outskirts" },
 		{ "village", "outskirts" }, { "countryside", "outskirts" }, { "library", "library" }, { "bookshop", "library" },

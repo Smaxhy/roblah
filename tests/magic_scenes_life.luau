@@ -378,4 +378,385 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 			return { { r.share[1] > 0.7 and r.share[1] < 1, "three strokes", r.share[1] }, { r.me > 20, "and it mends you", r.me } }
 		end,
 	})
+	-- ══ squire ══
+	add({
+		play = "squire", form = "knight", name = "Knight Call", class = "ranger", el = "mana", tier = 4, slot = "R", foes = { { 0, -12 }, { 6, -17 }, { -8, -22 } }, after = { 1.2, "pace", "breath", "Q", 4 }, press = { 2.4, 4.8 }, hit = 0.6, seconds = 14,
+		aim = function(t)
+			return if t < 4 then { 1, -13 } else { -8, -22 }
+		end,
+		what = "with a skill, blows, and two leaps",
+		want = function(r)
+			return { { r.share[1] > 0.7 and r.share[1] < 1.35, "he strikes with you, and leaps where you aim", r.share[1] }, { r.share[3] > 0.15, "the second leap goes to the third of them", r.share[3] } }
+		end,
+		shots = { 0.8, 1.5, 2.85 }, words = { "A knight walks at your side.", "He strikes with every skill you use.", "Press: he leaps where you aim." },
+		eye = { 13, 9, 9 }, look = { 0, 3, -7 },
+	})
+	add({
+		play = "squire", form = "warden", name = "Guardian of Spring", class = "healer", el = "life", tier = 6, slot = "E", foes = { { 0, -10 }, { 5, -14 } }, friend = { -5, -4 }, struck = 1.5, press = { 3, 4.5 }, aim = { 1, -11 }, seconds = 16,
+		what = "a blow for you, and its roots",
+		want = function(r)
+			return { { (r.lost or 1) < 0.3, "it takes the blow for you", r.lost }, { r.share[1] > 0.6 and r.share[1] < 1.35, "hits back, and holds them", r.share[1] }, { r.friend > 5, "and tends whoever is near", r.friend } }
+		end,
+		shots = { 0.8, 1.72, 3.35 }, words = { "A walking tree stands by you.", "It steps in front of a blow, and hits back.", "Press: its roots hold foes, and mend friends." },
+		eye = { 17, 12, 13 }, look = { 0, 4, -5 },
+	})
+	add({
+		play = "squire", form = "stag", name = "The Great Stag", class = "ranger", el = "mana", tier = 4, slot = "G", foes = { { 0, -18 }, { 7, -26 }, { -12, -22 } }, press = { 1.6, 2.7 }, seconds = 12,
+		aim = function(t)
+			return if t < 1.6 then { 2, -40 } elseif t < 2.7 then { -6, -10 } else { -4, -34 }
+		end,
+		what = "steered, and turned twice",
+		want = function(r)
+			return { { r.share[1] > 0.55 and r.share[1] < 1.35, "it runs them down again and again", r.share[1] }, { r.share[3] > 0.33, "and the ground jumps under all of them", r.share[3] } }
+		end,
+		shots = { 0.55, 1.25, 4.72 }, words = { "A giant stag comes up behind you.", "It charges where you aim. Press to wheel it.", "At the end it rears, and the ground jumps." },
+		eye = { 34, 24, 30 }, look = { 0, 5, -14 },
+	})
+	add({
+		play = "squire", form = "court", name = "The Wild Court", class = "ranger", el = "mana", tier = 6, slot = "G", foes = { { 0, -20, hp = 1e12 }, { 12, -26 }, { -13, -22 }, { 5, -33 } }, aim = { 0, -24 }, press = { 1.2, 2.4, 3.6, 4.8 }, seconds = 10,
+		what = "one after another",
+		want = function(r)
+			return { { r.share[1] > 0.7 and r.share[1] < 1.35, "gathered, stomped, charged", r.share[1] }, { r.share[2] > 0.5, "all of them", r.share[2] } }
+		end,
+		shots = { 0.9, 2.95, 5.3 }, words = { "Wolf, bear, hawk and stag stand round you.", "The wolf drives them together, the bear stomps.", "The hawk dives, and all four charge." },
+		eye = { 32, 21, 26 }, look = { 0, 4, -11 },
+	})
+	add({
+		play = "squire", form = "court", name = "The Wild Court", class = "ranger", el = "mana", tier = 6, slot = "G", foes = { { 0, -16 } }, seconds = 18,
+		what = "without a word",
+		want = function(r)
+			return { { r.share[1] > 0.5 and r.share[1] < 1, "they go by themselves, for less", r.share[1] } }
+		end,
+	})
+	-- ══ march ══
+	add({
+		play = "march", form = "riders", name = "Vanguard Riders", class = "ranger", el = "mana", tier = 6, slot = "E", foes = { { 0, -10 }, { 5, -17 }, { -4, -26 } }, press = { 0.6 }, seconds = 4,
+		what = "with them",
+		want = function(r)
+			local d = 0
+			for i = 1, 3 do
+				d = math.max(d, math.abs(r.at[i].X - 3000))
+			end
+			return { { r.share[1] > 0.9 and r.share[1] < 1.35, "driven along, and ridden down", r.share[1] }, { d < 5, "all of them in one heap", d }, { r.here[2] < -25, "and you are there", r.here[2] } }
+		end,
+		shots = { 0.35, 0.95, 1.68 }, words = { "Five riders come up behind you.", "They drive everything ahead of them.", "Into one heap, and ride it down." },
+		eye = { 34, 19, 8 }, look = { 0, 2, -19 },
+	})
+	add({
+		play = "march", form = "column", name = "The Host Marches", class = "ranger", el = "mana", tier = 5, slot = "G", foes = { { 0, -14 }, { 8, -17 }, { -9, -22 } }, friend = { -4, 4 }, press = { 5 }, seconds = 11,
+		walk = function(t)
+			return if t < 5 then { 0, -t * 1.6 } else nil
+		end,
+		what = "behind them, then the charge",
+		want = function(r)
+			return { { r.share[1] > 0.7 and r.share[1] < 1.35, "a wall that walks, then runs", r.share[1] }, { (r.friendGuard or 1) < 0.85 or r.friendGuard == nil, "who is behind it is safer", r.friendGuard } }
+		end,
+		shots = { 1, 3.6, 5.9 }, words = { "Eight walk in front of you.", "They push foes back; behind them you are safer.", "Press: they charge." },
+		eye = { 30, 21, 20 }, look = { 0, 4, -16 },
+	})
+	add({
+		play = "march", form = "waves", name = "The Marching Host", class = "ranger", el = "mana", tier = 6, slot = "G", foes = { { 0, -22 }, { 16, -26 }, { -18, -24 }, { 6, -40 } }, press = { 2.9 }, seconds = 10,
+		aim = function(t)
+			return if t < 1 then { 0, -40 } elseif t < 2 then { 16, -34 } elseif t < 2.8 then { -18, -34 } else { 0, -42 }
+		end,
+		what = "three ranks, then the rest",
+		want = function(r)
+			return { { r.share[1] > 0.6 and r.share[1] < 1.35, "rank after rank, and all at once", r.share[1] }, { r.share[3] > 0.4, "each where you aimed", r.share[3] } }
+		end,
+		shots = { 1.5, 3.6, 4.7 }, words = { "A gate opens behind you.", "Rank after rank marches where you aim.", "All at once, and then their weapons go up." },
+		eye = { 42, 30, 34 }, look = { 0, 5, -16 },
+	})
+	-- ══ lantern ══
+	add({
+		play = "lantern", form = "stand", name = "Sanctum Field", class = "healer", el = "holy", tier = 4, slot = "R", foes = { { 0, -14 }, { 5, -17 }, { -6, -19 } }, friend = { 3, -6 }, aim = { 0, -13 }, press = { 6.2 }, hit = 0.7, hurt = 0.4, seconds = 9,
+		walk = function(t)
+			return if t < 1 then { 0, 0 } elseif t < 2.6 then { 0, -(t - 1) * 6.5 } else { 0, -9 }
+		end,
+		what = "you fetch a flame, and then all of it",
+		want = function(r)
+			return { { r.share[1] > 0.7 and r.share[1] < 1.35, "it burns them, and so do you", r.share[1] }, { r.me > 5, "a flame mends you", r.me } }
+		end,
+		shots = { 1.2, 2.75, 6.32 }, words = { "A tall lantern stands where you aim.", "Walk under it: it mends, and your blows burn.", "Press: all it has left goes out at once." },
+		eye = { 21, 14, 8 }, look = { 0, 4, -10 },
+	})
+	add({
+		play = "lantern", form = "stand", name = "Sanctum Field", class = "healer", el = "holy", tier = 4, slot = "R", foes = { { 0, -14 } }, aim = { 0, -13 }, seconds = 11,
+		what = "left alone",
+		want = function(r)
+			return { { r.share[1] > 0.6 and r.share[1] < 1.35, "it burns the foe under it, and bursts by itself", r.share[1] } }
+		end,
+	})
+	add({
+		play = "lantern", form = "road", name = "Lantern Road", class = "healer", el = "holy", tier = 3, slot = "E", foes = { { 5, -8 }, { -6, -14 }, { 6, -22 } }, friend = { 2, 5 }, press = { 2.8 }, hurt = 0.4, seconds = 7,
+		walk = function(t)
+			return if t > 1.2 and t < 2.2 then { 0, -30 + (t - 1.2) * 11 } elseif t >= 2.2 then { 0, -18.5 } else nil
+		end,
+		what = "back through them, then all together",
+		want = function(r)
+			return { { r.share[1] > 0.4 and r.share[1] < 1.35, "they burn who stands near", r.share[1] }, { r.me > 3, "and mend you", r.me } }
+		end,
+		shots = { 0.6, 1.75, 3.06 }, words = { "You run, and lanterns light up behind you.", "Whoever walks through one takes its light.", "Press: all that still burn go off together." },
+		eye = { 24, 16, 2 }, look = { 0, 2, -15 },
+	})
+	-- ══ sun ══
+	add({
+		play = "sun", form = "noon", name = "Noonfall", class = "healer", el = "holy", tier = 5, slot = "R", foes = { { 0, -16 }, { 6, -19 }, { -18, -22 } }, press = { 4.2 }, seconds = 7,
+		aim = function(t)
+			return if t < 2.6 then { 2, -17 } else { -2 - (t - 2.6) * 4, -18 }
+		end,
+		what = "kept on them, then let fall",
+		want = function(r)
+			return { { r.share[1] > 0.6 and r.share[1] < 1.35, "hotter all the time", r.share[1] } }
+		end,
+		shots = { 0.8, 2.6, 4.62 }, words = { "A small sun hangs where you aim.", "The longer they stand under it, the hotter.", "Press: it falls on them." },
+		eye = { 22, 13, 10 }, look = { 0, 5, -13 },
+	})
+	add({
+		play = "sun", form = "dawn", name = "Daybreak Over the City", class = "healer", el = "holy", tier = 5, slot = "G", foes = { { 0, -22 }, { 16, -30 }, { -20, -26 }, { 8, 12 } }, friend = { -6, 5 }, press = { 2.6 }, hurt = 0.35, seconds = 9,
+		what = "noon, on time",
+		want = function(r)
+			return { { r.share[1] > 0.8 and r.share[1] < 1.35, "first light, noon, and the warm hours", r.share[1] }, { r.share[4] > 0.8, "behind you too", r.share[4] }, { r.friend > 25, "and it mends them all", r.friend } }
+		end,
+		shots = { 1.1, 2.4, 2.85 }, words = { "The sun comes up over the whole field.", "Its light burns foes and mends friends.", "Press as the ring closes: noon." },
+		eye = { 30, 26, 46 }, look = { 0, 12, -22 },
+	})
+	add({
+		play = "sun", form = "hymn", name = "Dawn Hymn", class = "healer", el = "holy", tier = 4, slot = "T", foes = { { 0, -14 }, { 5, -18 } }, friend = { -4, 2 }, press = { 5.2 }, hurt = 0.4, seconds = 9,
+		what = "five seconds of patience",
+		want = function(r)
+			return { { r.share[1] > 0.45 and r.share[1] < 1.35, "all of it on that foe", r.share[1] }, { r.me > 6 and r.friend > 6, "and it mended you both", r.me } }
+		end,
+		shots = { 1.2, 4.6, 5.66 }, words = { "A little sun grows while you don't strike.", "It mends your team, and grows.", "Your first blow sends it at that foe." },
+		eye = { 17, 11, 15 }, look = { 0, 6, -5 },
+	})
+	-- ══ grace ══
+	add({
+		play = "grace", form = "wings", name = "Grace", class = "healer", el = "holy", tier = 6, slot = "G", foes = { { 0, -15 }, { 12, -20 }, { -14, -18 } }, friend = { -5, 3 }, struck = 1.4, press = { 3.4 }, hurt = 0.1, seconds = 9,
+		what = "a blow that would have been the last",
+		want = function(r)
+			return { { r.here ~= nil and r.me > 20, "nobody under them falls", r.me }, { r.friend > 25, "everyone is pulled back", r.friend }, { r.share[1] > 0.4 and r.share[1] < 1.35, "and they are thrown off", r.share[1] } }
+		end,
+		shots = { 0.75, 1.75, 3.62 }, words = { "Huge wings open over your team.", "No blow can bring anyone down.", "Press: they beat once." },
+		eye = { 26, 19, 44 }, look = { 0, 9, -8 },
+	})
+	-- ══ rebirth ══
+	add({
+		play = "rebirth", form = "seed", name = "Rebirth", class = "healer", el = "life", tier = 6, slot = "G", foes = { { 0, -15 }, { 12, -20 }, { -14, -18 } }, friend = { -5, 3 }, struck = 1.2, press = { 2.9 }, hurt = 0.3, seconds = 9,
+		what = "you wait inside, then rise",
+		want = function(r)
+			return { { (r.lost or 1) < 0.2, "blows only feed it", r.lost }, { r.me > 25 and r.friend > 25, "everyone heals", r.friend }, { r.share[1] > 0.5 and r.share[1] < 1.35, "and foes are blown back", r.share[1] } }
+		end,
+		shots = { 0.9, 2.6, 3.35 }, words = { "You fold into a seed of light.", "Blows only feed it.", "You rise with wings, and everyone heals." },
+		eye = { 27, 17, 36 }, look = { 0, 7, -7 },
+	})
+	-- ══ orchard ══
+	add({
+		play = "orchard", form = "grove", name = "Evergreen Sanctum", class = "healer", el = "life", tier = 6, slot = "G", foes = { { 0, -24 }, { 18, -20 }, { -22, -16 } }, friend = { -8, 4 }, press = { 6.4 }, hurt = 0.2, seconds = 13,
+		walk = function(t)
+			return if t < 2 then { 0, 0 } elseif t < 4.4 then { -(t - 2) * 3, (t - 2) * 7 } else { -6, 17 }
+		end,
+		what = "you eat one, and shake the rest down",
+		want = function(r)
+			return { { r.me > 5 or r.friend > 5, "fruit for whoever is there", r.me }, { r.share[1] > 0.4 and r.share[1] < 1.35, "and some for the foes", r.share[1] } }
+		end,
+		shots = { 1.2, 4.5, 6.75 }, words = { "An orchard grows round you.", "Walk to a golden fruit and eat.", "Press: every ripe fruit falls." },
+		eye = { 38, 27, 52 }, look = { 0, 6, -4 },
+	})
+	-- ══ heels ══
+	add({
+		play = "heels", form = "nick", name = "Blink", class = "fighter", el = "mana", tier = 3, slot = "E", foes = { { 0, -16 }, { 5, -20 } }, aim = { 0, -12 }, struck = 0.3, hit = 0.55, press = { 1.1 }, seconds = 4,
+		what = "a blow that hits air, and back again",
+		want = function(r)
+			return { { (r.lost or 1) < 0.02, "nobody was there", r.lost }, { r.share[1] > 0.6 and r.share[1] < 1.35, "and the next blow lands twice", r.share[1] }, { r.here[2] > -4, "back where you were", r.here[2] } }
+		end,
+		shots = { 0.12, 0.42, 0.66 }, words = { "Gone, and there where you aim.", "A blow in that moment hits air: MP back.", "Your next blow lands twice." },
+		eye = { 13, 7, 0 }, look = { 0, 3, -10 },
+	})
+	add({
+		play = "heels", form = "far", name = "Swift Feet", class = "fighter", el = "wind", tier = 1, slot = "E", foes = { { 0, -34 }, { 3, -37 } }, press = { 1.4 }, aim = { 0, -34 }, seconds = 5, hit = 2.1,
+		walk = function(t)
+			return if t < 1.35 then { 0, -t * 14 } else nil
+		end,
+		what = "a run, a burst, a blow",
+		want = function(r)
+			return { { r.share[1] > 0.4 and r.share[1] < 1.35, "all of the wind in one blow", r.share[1] } }
+		end,
+		shots = { 1.2, 1.46, 2.16 }, words = { "You run far faster, and gather wind.", "Press: one burst of speed.", "Your next blow has all of it." },
+		eye = { 17, 9, -14 }, look = { 0, 3, -24 },
+	})
+	-- ══ poise ══
+	add({
+		play = "poise", form = "skin", name = "Mana Armor", class = "fighter", el = "mana", tier = 2, slot = "T", foes = { { 0, -6 }, { 5, -7 } }, struck = 1, press = { 2.4 }, seconds = 5,
+		what = "MP pays for the blow",
+		want = function(r)
+			return { { (r.lost or 1) < 0.25, "the blow costs MP", r.lost }, { r.share[1] > 0.4 and r.share[1] < 1.35, "and bursts off you", r.share[1] } }
+		end,
+		shots = { 0.6, 1.12, 2.52 }, words = { "Mana lies over your skin.", "A blow costs MP, not Health.", "Press: it bursts off you." },
+		eye = { 9, 6, 8 }, look = { 0, 3, -2 },
+	})
+	add({
+		play = "poise", form = "dare", name = "Challenge", class = "tanker", el = "physical", tier = 1, slot = "R", foes = { { 0, -9 }, { 7, -10 }, { -8, -8 } }, struck = 1, press = { 2.6 }, hurt = 0.3, seconds = 5,
+		what = "with little Health left",
+		want = function(r)
+			return { { (r.lost or 1) < 0.6, "blows take less", r.lost }, { r.share[1] > 0.6 and r.share[1] < 1.35, "and you hit back harder", r.share[1] } }
+		end,
+		shots = { 0.25, 1.16, 2.74 }, words = { "You dare them: all come at you.", "The lower your Health, the harder you hit back.", "Press: a roar throws them off." },
+		eye = { 14, 9, 11 }, look = { 0, 3, -4 },
+	})
+	add({
+		play = "poise", form = "calm", name = "Unhurried", class = "tanker", el = "earth", tier = 3, slot = "T", foes = { { 0, -7 }, { 5, -8 } }, struck = 2.2, press = { 4.2 }, seconds = 7,
+		what = "you stand still",
+		want = function(r)
+			return { { (r.lost or 1) < 0.35, "a layer takes the blow", r.lost }, { r.share[1] > 0.5 and r.share[1] < 1.35, "and all of it flies off", r.share[1] } }
+		end,
+		shots = { 1.9, 2.34, 4.36 }, words = { "Stand still: stone grows over you.", "Each layer takes a blow.", "Press: all of it flies off." },
+		eye = { 11, 7, 10 }, look = { 0, 3, -3 },
+	})
+	-- ══ dome ══
+	add({
+		play = "dome", form = "bubble", name = "Mana Barrier", class = "fighter", el = "mana", tier = 2, slot = "T", foes = { { 5, -12 }, { 9, -15 } }, friend = { -6, -8 }, press = { 1.2 }, seconds = 9,
+		aim = function(t)
+			return if t < 1 then { -6, -8 } else { 5, -12 }
+		end,
+		what = "one for a friend, one round a foe",
+		want = function(r)
+			return { { (r.friendGuard or 1) < 0.9 or r.friendGuard == nil, "a friend is safe", r.friendGuard }, { r.share[1] > 0.4 and r.share[1] < 1.35, "a foe is shut in, and it bursts", r.share[1] } }
+		end,
+		shots = { 0.7, 2.2, 3.92 }, words = { "A bubble for a friend: blows do little.", "One more: a foe is shut in.", "At its end it bursts." },
+		eye = { 15, 10, 7 }, look = { 0, 3, -9 },
+	})
+	-- ══ pace ══
+	add({
+		play = "pace", form = "forge", name = "Masterwork", class = "fighter", el = "fire", tier = 5, slot = "G", foes = { { 0, -24, hp = 1e12 }, { 6, -27 } }, aim = { 0, -24 }, press = { 1.42, 2.32, 3.22 }, seconds = 8,
+		what = "three on the beat",
+		want = function(r)
+			return { { r.share[1] > 1 and r.share[1] < 1.35, "a perfect blow", r.share[1] } }
+		end,
+		shots = { 1.05, 1.5, 4.35 }, words = { "An anvil under your foe, a hammer over it.", "Press as the ring closes: a stroke on the beat.", "Then the master blow." },
+		eye = { 40, 22, 6 }, look = { 0, 8, -20 },
+	})
+	add({
+		play = "pace", form = "forge", name = "Masterwork", class = "fighter", el = "fire", tier = 5, slot = "G", foes = { { 0, -24 } }, aim = { 0, -24 }, seconds = 8,
+		what = "without a press",
+		want = function(r)
+			return { { r.share[1] > 0.55 and r.share[1] < 1, "it falls all the same", r.share[1] } }
+		end,
+	})
+	add({
+		play = "pace", form = "walk", name = "Shift Worker's Pace", class = "fighter", el = "life", tier = 1, slot = "T", foes = { { 3, -16 } }, press = { 4.6 }, hurt = 0.4, seconds = 6,
+		walk = function(t)
+			return { 0, -math.min(t, 4.4) * 13 }
+		end,
+		what = "you keep walking, then rest",
+		want = function(r)
+			return { { r.me > 6, "your wounds close", r.me } }
+		end,
+		shots = { 1.2, 3, 4.75 }, words = { "Keep walking: every few steps mend you.", "A bit more each time.", "Press: rest, and take it all at once." },
+		eye = { 17, 11, -8 }, look = { 0, 2, -26 },
+	})
+	-- ══ what stands before others ══
+	add({
+		play = "poise", form = "front", name = "Standing Order", class = "tanker", el = "physical", tier = 1, slot = "T", foes = { { 0, -14 }, { 3, -16 }, { -4, -15 } }, friend = { 1, 5 }, struck = 1, press = { 2.2 }, seconds = 5, aim = { 0, -16 },
+		what = "a friend behind it, then forward",
+		want = function(r)
+			return { { (r.lost or 1) < 0.5, "a blow from the front comes softly", r.lost }, { (r.friendGuard or 1) < 0.8, "and whoever is behind is covered", r.friendGuard }, { r.share[1] > 0.4 and r.share[1] < 1.35, "it runs them down", r.share[1] } }
+		end,
+		shots = { 0.6, 1.1, 2.42 }, words = { "A wall that turns with you.", "What comes from the front rings on it.", "Press: the wall runs forward." },
+		eye = { 15, 9, 7 }, look = { 0, 3, -6 },
+	})
+	add({
+		play = "street", form = "rounds", name = "Rounds", class = "tanker", el = "holy", tier = 1, slot = "T", foes = { { 6, -26 }, { -5, -30 } }, friend = { -5, -9 }, press = { 3.4 }, hurt = 0.6, seconds = 6,
+		walk = function(t)
+			return { 0, -math.min(t, 2.6) * 11 }
+		end,
+		what = "past a friend, past two foes, all at once",
+		want = function(r)
+			return { { r.friend > 5, "a friend is healed as you pass", r.friend }, { r.share[1] > 0.4 and r.share[1] < 1.35, "a foe is burned", r.share[1] } }
+		end,
+		shots = { 1, 2.3, 3.5 }, words = { "Pass a friend: healed, and again a moment later.", "Pass a foe: burned, and again a moment later.", "Press: all of them at once." },
+		eye = { 19, 13, -8 }, look = { 0, 2, -18 },
+	})
+	add({
+		play = "street", form = "rounds", name = "Rounds", class = "tanker", el = "holy", tier = 1, slot = "T", foes = { { 40, -60 } }, hurt = 0.5, seconds = 10,
+		walk = function(t)
+			return { 0, -t * 9 }
+		end,
+		what = "alone",
+		want = function(r)
+			return { { r.me > 4, "the walk alone does you good", r.me } }
+		end,
+	})
+	add({
+		play = "signature", form = "three", name = "Signature", class = "fighter", el = "mana", tier = 2, slot = "G", foes = { { 0, -12 }, { 8, -10 }, { -8, -11 } }, seconds = 6,
+		what = "nothing before it",
+		want = function(r)
+			return { { r.share[1] > 0.55 and r.share[1] < 1.2, "three strike, then all of it", r.share[1] } }
+		end,
+		shots = { 0.52, 1.1, 3.1 }, words = { "Three rings of light: one for each skill.", "Each steps out of you and strikes.", "Then all of it goes outward." },
+		eye = { 24, 16, 16 }, look = { 0, 4, -5 },
+	})
+	add({
+		play = "dome", form = "rain", name = "Rain Canopy", class = "mage", el = "water", tier = 6, slot = "G", foes = { { 0, -14 }, { 10, -12 }, { -12, -10 } }, friend = { 5, 4 }, struck = 2, press = { 4 }, seconds = 7,
+		what = "over all of them, then one wave",
+		want = function(r)
+			return { { (r.lost or 1) < 0.6, "blows are soft under it", r.lost }, { r.share[1] > 0.5 and r.share[1] < 1.35, "and it sweeps them out", r.share[1] } }
+		end,
+		shots = { 1.2, 4.3, 4.66 }, words = { "A dome of falling rain: soft blows, slow foes.", "Press: the rain turns.", "One wave sweeps them out." },
+		eye = { 44, 30, 40 }, look = { 0, 7, 0 },
+	})
+	add({
+		play = "dome", form = "feathers", name = "Sanctum of Feathers", class = "healer", el = "wind", tier = 5, slot = "G", foes = { { 0, -14 }, { 9, -12 } }, friend = { -5, 2 }, struck = 1.6, press = { 3.4 }, hurt = 0.6, seconds = 7,
+		what = "a blow, a feather back, then all",
+		want = function(r)
+			return { { (r.lost or 1) < 0.7, "blows are softer", r.lost }, { r.share[1] > 0.5 and r.share[1] < 1.35, "each blow is answered", r.share[1] }, { r.friend > 5, "they are healed", r.friend } }
+		end,
+		shots = { 1.2, 1.76, 3.62 }, words = { "Great feathers turn round your team.", "Struck: a feather flies back.", "Press: all that are left fly out." },
+		eye = { 26, 17, 20 }, look = { 0, 4, -3 },
+	})
+	add({
+		play = "dome", form = "parasol", name = "Parasol Sanctum", class = "healer", el = "wind", tier = 5, slot = "G", foes = { { 0, -16 }, { 10, -14 } }, friend = { -4, 3 }, struck = 1.6, press = { 3.6 }, hurt = 0.6, seconds = 7,
+		what = "it catches, spins and throws",
+		want = function(r)
+			return { { (r.lost or 1) < 0.6, "blows fall on it", r.lost }, { r.share[1] > 0.5 and r.share[1] < 1.35, "and fly out again", r.share[1] }, { r.friend > 5, "they are healed", r.friend } }
+		end,
+		shots = { 1.2, 3.9, 4.16 }, words = { "A parasol as big as a house.", "Press: it spins.", "All it caught flies out." },
+		eye = { 32, 22, 26 }, look = { 0, 7, -2 },
+	})
+	add({
+		play = "chalice", form = "dew", name = "Clear Light", class = "healer", el = "water", tier = 3, slot = "T", foes = { { 0, -10 }, { 6, -11 } }, friend = { -6, -3 }, struck = 2.6, press = { 5.2 }, hurt = 0.5, seconds = 8,
+		what = "drops gather, one is spilled, the rest fall",
+		want = function(r)
+			return { { (r.lost or 1) < 0.5, "a drop takes most of a blow", r.lost }, { r.friend > 6, "all near are healed", r.friend }, { r.share[1] > 0.4 and r.share[1] < 1.35, "and foes washed back", r.share[1] } }
+		end,
+		shots = { 2.4, 2.72, 5.6 }, words = { "Drops of dew gather over you.", "A blow costs a drop, not you.", "Press: they fall on everyone near." },
+		eye = { 13, 9, 11 }, look = { 0, 3, -4 },
+	})
+	add({
+		play = "chalice", form = "cup", name = "Bright Bonk", class = "healer", el = "holy", tier = 2, slot = "Q", foes = { { 0, -9 }, { 4, -11 } }, friend = { -7, -8 }, hit = 0.9, press = { 2.4 }, hurt = 0.9, seconds = 5,
+		aim = function(t)
+			return if t < 2 then { 0, -9 } else { -7, -8 }
+		end,
+		what = "bonk, a blow, a cup for a friend",
+		want = function(r)
+			return { { r.share[1] > 0.4 and r.share[1] < 1.35, "a bonk", r.share[1] }, { r.friend > 1.5, "a friend gets the cup", r.friend } }
+		end,
+		shots = { 0.1, 1.3, 2.62 }, words = { "A cup as big as a barrel: bonk.", "Your blows fill the one at your side.", "Press: you pour it out where you aim." },
+		eye = { 13, 8, 6 }, look = { 0, 3, -7 },
+	})
+	add({
+		play = "chalice", form = "cup", name = "Bright Bonk", class = "healer", el = "holy", tier = 2, slot = "Q", foes = { { 0, -7 } }, press = { 2 }, hit = 0.8, hurt = 0.3, seconds = 5,
+		what = "alone and hurt: you drink it",
+		want = function(r)
+			return { { r.me > 2.5, "it heals you", r.me }, { r.share[1] > 0.4 and r.share[1] < 1.35, "and it was a bonk", r.share[1] } }
+		end,
+	})
+	add({
+		play = "mercy", form = "flash", name = "Mirror Flash", class = "healer", el = "holy", tier = 2, slot = "Q", foes = { { 0, -10 }, { 4, -12 } }, struck = 1.4, hurt = 0.5, seconds = 4,
+		what = "dazzled, it strikes, and you are well",
+		want = function(r)
+			return { { (r.lost or 1) < 0.02, "its blow does nothing", r.lost }, { r.me > 2.5, "it heals you", r.me }, { r.share[1] > 0.8 and r.share[1] < 1.35, "and comes back at it", r.share[1] } }
+		end,
+		shots = { 0.12, 0.9, 1.62 }, words = { "A flash: the foe sees only itself.", "Little mirrors turn round its head.", "Its next blow heals you, and comes back at it." },
+		eye = { 12, 7, 6 }, look = { 0, 3, -5 },
+	})
 end

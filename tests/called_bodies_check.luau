@@ -474,12 +474,16 @@ local empty = {}
 -- (those named after a beast whose play is another one's: a grab, a double, a banner, from both sides)
 for _, x in { { "sc_beastcaller_call_bear", "lift", 1, "bear" }, { "sc_beastcaller_war_pack", "double", 2, "wolf" }, { "sc_beastcaller_beast_banner", "plant", 1, "wolf" },
 	{ "mon_rakan_mana_wolf", "run", 2, "wolf" }, { "sc_wildheart_great_herd", "run", 2, "herd" }, { "sc_beastcaller_hawk_flight", "stand", 1, "hawk" }, { "sc_beastcaller_whistle_hawk", "stand", 1, "hawk" },
-	{ "grove_guardian", "stand", 1, "treant" }, { "mon_querehsha_living_hive", "stand", 1, "hive" } } do
+	{ "grove_guardian", "stand", 1, "treant" }, { "mon_querehsha_living_hive", "stand", 1, "hive" },
+	-- (and those who do as they are told: Hunter/PlaysHosts. The fifth: when one of them strikes)
+	{ "sc_beastcaller_knight_call", "come", 1, "knight", "strike" }, { "mo_bloom_spring_guardian", "come", 1, "treant", "swat" }, { "sc_beastcaller_great_stag", "come", 1, "stag", "rear" },
+	{ "sc_beastcaller_wild_court", "come", 4, "wolf", "bear" }, { "mo_host_vanguard_riders", "ride", 5, "rider", "" }, { "sc_beastcaller_the_host_marches", "form", 8, "knight", "push" },
+	{ "mo_host_marching_host", "rank", 4, "knight", "" } } do
 	local ab = A.byId[x[1]]
 	h.reset()
 	Called.clear()
 	h.casterModel = h.rig("crystal_longsword", V(0, 3, 0), 2)
-	PlayFx.on({ fx = "play", n = 9, play = ab.play, form = ab.form, ev = x[2], ability = ab.id, element = ab.element, tier = ab.tier, player = 1, at = { 0, 3, 0 }, to = { 0, 3, -9 }, dir = { 0, 0, -1 }, floor = 0, radius = 8, left = 3, time = 0.6 })
+	PlayFx.on({ fx = "play", n = 9, play = ab.play, form = ab.form, ev = x[2], ability = ab.id, element = ab.element, tier = ab.tier, player = 1, at = { 0, 3, 0 }, to = { 0, 3, -9 }, dir = { 0, 0, -1 }, floor = 0, radius = 8, left = if x[5] == "" then 0.25 else 3, time = 0.6 })
 	wait_(0.35)
 	local bodies, boxes = count()
 	local right = Called.live[1] and Called.live[1].kind == x[4]
@@ -487,10 +491,10 @@ for _, x in { { "sc_beastcaller_call_bear", "lift", 1, "bear" }, { "sc_beastcall
 		table.insert(empty, string.format("%s: %d bodies of %d%s, %d boxes", ab.id, bodies, x[3], if right then "" else ", not a " .. x[4], boxes))
 	end
 	if x[2] ~= "plant" then
-		if x[2] == "stand" then
-			PlayFx.on({ fx = "play", n = 9, play = ab.play, form = ab.form, ev = if ab.form == "spray" then "beat" else "shoot", ability = ab.id, element = ab.element, tier = ab.tier, player = 1, at = { 0, 3, 0 }, to = { 0, 3, -9 }, dir = { 0, 0, -1 }, floor = 0, radius = 8 })
+		if x[2] == "stand" or (x[5] or "") ~= "" then
+			PlayFx.on({ fx = "play", n = 9, play = ab.play, form = ab.form, ev = if x[5] then x[5] elseif ab.form == "spray" then "beat" else "shoot", targets = if x[5] then { { 0, 3, -9 } } else nil, ability = ab.id, element = ab.element, tier = ab.tier, player = 1, at = { 0, 3, 0 }, to = { 0, 3, -9 }, dir = { 0, 0, -1 }, floor = 0, radius = 8 })
 		end
-		wait_(0.5)
+		wait_(if x[5] == "" then 0.95 else 0.5)
 		local hits = 0
 		for _, b in Called.live do
 			hits += b.hits

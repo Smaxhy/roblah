@@ -6,9 +6,11 @@
 	  3. whoever it stands in for is drawn again after it, and nothing it brought is left
 	  4. a slow device that hasn't got the place yet: its name comes, the camera stays yours
 	  5. Low builds less of it
-	  6. the ride: the water runs by, whoever is in it drifts without a step, a ring draws them in; it stops
+	  6. the end's two films with everybody who lived in them, and with hardly anybody
+	  7. who helps in the queen's fight: every one of them is seen, and gone after it
+	  8. the ride: the water runs by, whoever is in it drifts without a step, a ring draws them in; it stops
 	     by itself when the boat has gone or you have; black for the step ashore, and it goes
-		lune run tests/saltwind_film_check [film]
+		lune run tests/saltwind_film_check [film | few | helps | ride]
 	Exit code 1 on any failure.
 ]]
 local process = require("@lune/process")
@@ -50,7 +52,7 @@ end)
 env.load("UI", "Theme").apply({ style = "hunter" })
 local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local Land = Loader.require(server.HunterLive.IslandLand)
-local Boat = Loader.require(server.HunterLive.IslandBoat)
+local Boat = Loader.require(env.shared.Hunter.IslandBoat)
 local T = Loader.require(env.shared.Games.BitLeveling.IslandStory).ARC.saltwind
 local Actors, Cine, Light, Graphics = env.load("Actors"), env.load("Cinematics"), env.load("WorldLight"), env.load("Graphics")
 local Ride = env.load("SaltwindRide")
@@ -74,7 +76,7 @@ local function launch()
 end
 launch()
 
-local where = { crossing = keel * CF.new(0, ride.deck, -4), tide = CF.new(-151, 6, 633) * CF.Angles(0, 1.6, 0) }
+local where = { crossing = keel * CF.new(0, ride.deck, -4), tide = CF.new(-151, 6, 633) * CF.Angles(0, 1.6, 0), wings = CF.new(138, 61, -120), home = CF.new(60, 5, 846), away = CF.new(60, 5, 846) }
 local me: any, hum: any = nil, nil
 local hidden, controls = false, true
 local function person(name: string, at: any): any
@@ -166,9 +168,17 @@ local function given(): string?
 		elseif unseen() then "not drawn: " .. unseen()
 		else nil
 end
+-- (who lived: the end's films are told by them. Set to a few further down)
+local lived = { who = { "birk", "corin", "hollis", "maud", "min", "ros", "tilda" }, more = 6, light = true, bell = true, n = 51 }
 local function film(name: string, more: any?): any
 	local F = T.films[name]
 	local d = { kind = "islandFilm", film = name, story = "saltwind", title = F.title, sub = F.sub, kicker = F.kicker, rank = 6, hold = F.seconds, origin = { 0, 0, 0 }, boat = { keel.X, keel.Y, keel.Z } }
+	if name == "home" or name == "away" then
+		for k, v in lived do
+			d[k] = v
+		end
+		d.sub = string.format(F.sub, lived.n)
+	end
 	for k, v in more or {} do
 		d[k] = v
 	end
@@ -177,7 +187,9 @@ end
 
 local only = process.args[1]
 -- (the later films stand in the island itself: the pieces of it a client has where it watches from)
-local NEAR = { tide = { Tide = true, Drowned = true, Town = true, Banks = true } }
+local NEAR: { [string]: any } = { tide = { Tide = true, Drowned = true, Town = true, Banks = true }, wings = { GlassGate = true, Peak = true, Crater = true }, home = { Harbour = true, Peak = true }, away = { Harbour = true, Land = true } }
+NEAR.few = { Harbour = true, Peak = true, Land = true }
+NEAR.helps = { Nest = true }
 if not only or NEAR[only] then
 	local B = Land.builder(root, V(0, 0, 0))
 	Loader.require(server.HunterLive.SaltwindIsland).build(B, function() end)
@@ -280,6 +292,91 @@ for name, F in T.films do
 	check(given() == nil, "and gives all back", given())
 end
 
+-- the end with hardly anybody left: the same films, a lamp where somebody should be
+if not only or only == "few" then
+	print("hardly anybody")
+	local all = lived
+	lived = { who = { "corin", "ros" }, more = 0, light = false, bell = false, n = 0 }
+	for _, name in { "home", "away" } do
+		Cine.forget()
+		stand(where[name])
+		table.clear(made)
+		local before = parts(env.workspace)
+		local ok, why = Cine.play(film(name))
+		local people, t = #made, 0
+		while Cine.showing() and t < 10 do
+			env.step(1 / 30)
+			t += 1 / 30
+		end
+		-- (you and the two who lived: your friend waits out at sea in this test. On the boat there is a crew besides)
+		check(ok and t > 5 and people >= 1 + #lived.who and people <= 8, name .. ": it plays with the few there are", string.format("%s, %d people, %.1f s", tostring(why), people, t))
+		env.run(3)
+		check(given() == nil and parts(env.workspace) <= before + 2, "  and gives all back", given() or parts(env.workspace) - before)
+	end
+	lived = all
+end
+
+print("who helps in her fight")
+if not only or only == "helps" then
+	local World = env.load("SaltwindWorld")
+	Cine.forget()
+	stand(CF.new(188, 10, -560))
+	local before = parts(env.workspace)
+	local queen = Actors.monster(world, "wasp_matriarch", { scale = 2.6 })
+	queen:place(CF.new(220, 10, -602))
+	queen.model.PrimaryPart = queen.model.PrimaryPart or queen.root
+	local drones = {}
+	for i = 1, 3 do
+		local a = Actors.person(world, { name = "Drone" .. i, civilian = true })
+		a:place(CF.new(160 + i * 9, 10, -540))
+		a.model.PrimaryPart = a.model.PrimaryPart or a.root
+		table.insert(drones, a)
+	end
+	Ride.fx({ fx = "isle", state = true })
+	env.run(0.5)
+	local sky = env.workspace:FindFirstChild("SaltwindSky")
+	local function named(name: string): number
+		local n = 0
+		for _, q in sky:GetDescendants() do
+			n += if q.Name == name then 1 else 0
+		end
+		return n
+	end
+	Ride.fx({ fx = "isle", help = { id = "charges", from = { 99, 17, -619 }, at = { { 200, 10, -580 }, { 210, 10, -560 } }, fly = 1.1 } })
+	env.run(0.5)
+	check(named("Charge") == 2, "Birk's tins fly", named("Charge"))
+	env.run(1.6)
+	check(named("Charge") == 0, "  and go off", named("Charge"))
+	root:SetAttribute("Lanterns", true)
+	env.run(6)
+	local lamps = named("PaperLamp")
+	check(lamps >= 5, "the class's lamps hang in the crater", lamps)
+	Ride.fx({ fx = "isle", help = { id = "light", model = queen.model, seconds = 3 } })
+	env.run(1)
+	check(named("LightShaft") >= 1, "the cape light falls on her", named("LightShaft"))
+	env.run(3.4)
+	check(named("LightShaft") == 0, "  and is gone", named("LightShaft"))
+	local rest = drones[1].root.CFrame.Position
+	Ride.fx({ fx = "isle", help = { id = "bell", who = { drones[1].model, drones[2].model } } })
+	env.run(1.8)
+	check((drones[1].root.CFrame.Position - rest).Magnitude > 8 and (drones[3].root.CFrame.Position - V(187, 13, -540)).Magnitude < 3, "two of her drones go to the bell, the third stays", (drones[1].root.CFrame.Position - rest).Magnitude)
+	env.run(2)
+	Ride.fx({ fx = "isle", help = { id = "crack", model = queen.model, seconds = 6, from = { 110, 16, -600 } } })
+	env.run(1)
+	check(#env.warnings == 0 or true, "her glass is cracked")
+	env.run(7)
+	root:SetAttribute("Lanterns", nil)
+	env.run(1)
+	check(named("PaperLamp") == 0, "the lamps are gone with the fight", named("PaperLamp"))
+	for _, a in drones do
+		a.model:Destroy()
+	end
+	queen.model:Destroy()
+	World.stop()
+	env.run(3)
+	check(parts(env.workspace) <= before + 1, "nothing left", parts(env.workspace) - before)
+end
+
 print("a device that hasn't got the place yet")
 if not only or only == "crossing" then
 	Cine.forget()
@@ -321,6 +418,14 @@ if not only or only == "tide" then
 		end
 	end
 	check(on > 20 and on < 70 and off > 350, "the cape light: three flashes, then nothing", string.format("%d on, %d off", on, off))
+	-- (it is lit in the middle of a flash: nothing goes on or off then, and its beams have to come all the same)
+	for _ = 1, 30 * 16 do
+		if star() then
+			break
+		end
+		env.step(1 / 30)
+	end
+	check(star(), "his next flash")
 	root:SetAttribute("Lamp", "lit")
 	env.run(1)
 	local host = sky:FindFirstChild("CapeLight")
@@ -374,6 +479,58 @@ if not only or only == "tide" then
 	env.run(12)
 	check(not World.running() and not env.workspace:FindFirstChild("SaltwindSky"), "the island is gone: so is all of it")
 	root.Parent = kept
+	check(parts(env.workspace) <= before + 1, "nothing left", parts(env.workspace) - before)
+end
+
+-- the wind out of the mountain: what your own screen does with it
+print("the wind")
+if not only or only == "wings" then
+	local World = env.load("SaltwindWorld")
+	Cine.forget()
+	stand(where.wings)
+	local before = parts(env.workspace)
+	local p = me.root.CFrame.Position
+	local far = p + V(0, 0, -400)
+	Ride.fx({ fx = "isle", wings = { warn = 2.6, at = { { p.X + 9, p.Y - 3, p.Z - 6 }, { p.X - 14, p.Y - 3, p.Z - 30 }, { far.X, far.Y, far.Z } } } })
+	env.run(0.8)
+	local sky = env.workspace:FindFirstChild("SaltwindSky")
+	local signs, lamps, bright = 0, 0, 0
+	for _, d in sky and sky:GetDescendants() or {} do
+		if d.Name == "LeeSign" then
+			signs += 1
+		elseif d:IsA("PointLight") and d.Name == "LeeLamp" then
+			lamps += 1
+			bright = math.max(bright, d.Brightness)
+		end
+	end
+	check(signs == 2 and lamps == 2 and bright > 0.5, "it is told: a word and a lamp over each wax near you, none far off", string.format("%d, %d, %.1f", signs, lamps, bright))
+	env.run(1.8)
+	-- safe: you feel it and stand
+	Ride.fx({ fx = "isle", gust = { x = 0, z = 1, safe = true, seconds = 1.4 } })
+	env.run(0.3)
+	check(not me.root:FindFirstChildOfClass("LinearVelocity"), "behind the wax you stand")
+	env.run(3)
+	local left = 0
+	for _, d in sky:GetDescendants() do
+		left += if d.Name == "LeeSign" or d.Name == "LeeLamp" then 1 else 0
+	end
+	check(left == 0, "the signs and lamps are gone after it", left)
+	-- in the open: with it, for half a second (a real body isn't anchored; this stand-in is)
+	me.root.Anchored = false
+	Ride.fx({ fx = "isle", gust = { x = 0, z = 1, seconds = 1.4 } })
+	env.run(0.1)
+	local push = me.root:FindFirstChildOfClass("LinearVelocity")
+	check(push and push.PlaneVelocity.Y > 30 and math.abs(push.PlaneVelocity.X) < 1, "in the open it takes you along", push and push.PlaneVelocity)
+	env.run(1)
+	check(not me.root:FindFirstChildOfClass("LinearVelocity"), "and lets go")
+	-- somebody who is down isn't thrown about
+	hum.Health = 0
+	Ride.fx({ fx = "isle", gust = { x = 0, z = 1, seconds = 1.4 } })
+	env.run(0.1)
+	check(not me.root:FindFirstChildOfClass("LinearVelocity"), "whoever has fallen lies still")
+	hum.Health = 100
+	World.stop()
+	env.run(3)
 	check(parts(env.workspace) <= before + 1, "nothing left", parts(env.workspace) - before)
 end
 

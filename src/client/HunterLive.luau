@@ -3151,8 +3151,8 @@ function HunterLive.start(opts: any?)
 		hud.ending = nil
 		local s = hud.s.summary
 		local GateCard = require(script.Parent.UI.GateCard) :: any
-		if d.on and ((s and s.id == d.id) or GateCard.wasRead(d.id)) then
-			hud:closeSummary() -- (straight on: the plate had it all, a hoard opened on the way has its own pop-up)
+		if d.on and (hud:hadTime(d.id) or GateCard.wasRead(d.id)) then
+			hud:closeSummary() -- (straight on: the plate had it all, and time to read it; a hoard opened on the way has its own pop-up)
 			return
 		end
 		if s and s.id == d.id then

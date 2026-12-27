@@ -405,10 +405,12 @@ do
 	if caller then
 		caller.upTier, caller.sub, caller.summoner = 0, "beastcaller", nil
 		local own = env.Loader.require(env.server.HunterLive.Allies).own
+		local CALLED = { pack = true, squire = true, march = true }
 		local function packs(t: any): number
 			local n = 0
 			for what, k in t do
-				if string.sub(what, 1, 5) == "pack " then
+				-- (a pack at its heel, one great beast beside it, a host that marches: all of them are called)
+				if CALLED[string.match(what, "^%S+") or ""] then
 					n += k
 				end
 			end
@@ -417,6 +419,9 @@ do
 		local calls0, bites0 = packs(own.used), packs(own.bit)
 		for _ = 1, 160 do
 			caller.model:PivotTo(roblox.CFrame.new(field + V3.new(4, 3, -6)))
+			-- (four that can't fall, of kinds drawn by lot: giants had it down before its turn to call came, and
+			-- the check failed one time in three. It asks whether it calls, not whether it lives)
+			caller.hum.Health = caller.hum.MaxHealth
 			env.tick(0.25)
 			if packs(own.used) > calls0 and packs(own.bit) >= bites0 + 3 then
 				break

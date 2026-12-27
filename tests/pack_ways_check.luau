@@ -91,7 +91,7 @@ local function stage(rank: number, who: { any }, o: any?): (any, any, { any })
 	local g = room.formation
 	R.tick(0.05)
 	g.awake, g.parts, g.fell = env.now() - 20, true, env.now()
-	g.hornDone = if o.horn then nil else "not here"
+	g.hornDone, g.hornMay = if o.horn then nil else "not here", true
 	room.waves = {} -- (nobody else comes)
 	for _, m in list do
 		m.unaware = if m.unaware == nil then nil else false
@@ -385,7 +385,7 @@ if part == nil or part == "2" then
 			end
 			return if came >= 1 then "stop" else nil
 		end)
-		check(came >= 1, "a dark elf steps through the dark", came)
+		check(came >= 1 and Pack.count.steps >= 1, "a dark elf steps through the dark", came)
 		check(warned >= 0.4, "the ring is there first", warned)
 		for _, m in list do
 			m.cds.blink, m.busyUntil = 0, 0
@@ -456,7 +456,7 @@ if part == nil or part == "2" then
 				table.insert(down, m)
 			end
 		end
-		check(Pack.count.feigns - f0 >= 3 and #down >= 3, "skeletons fall down dead", #down)
+		check(Pack.count.feigns - f0 == W.FEIGN.most and #down == W.FEIGN.most, "skeletons fall down dead, two of a hall at most", #down)
 		check(#down == 0 or down[1].model:GetAttribute("PackAct") == "feign", "as every client sees")
 		if #down >= 2 then
 			local now = env.now()

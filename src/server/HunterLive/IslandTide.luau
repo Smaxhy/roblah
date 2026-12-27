@@ -13,6 +13,7 @@
 	less up here. That is the price; the people are what it buys (IslandActs: what they do in the queen's fight).
 
 		IslandTide.install(ctx, A, help) -> W
+		IslandTide.pod(B, x, z, y, small?) -> parts    the glass itself
 		W.step(now)            called with every step of the operation from the second stage on
 		W.start(now) -> bool   it begins now (else when the tasks or the clock say so)
 		W.view(player, v)      what the HUD says while the bay is dry
@@ -20,6 +21,31 @@
 ]]
 local Tide = {}
 local V = Vector3.new
+
+-- somebody in the swarm's glass: amber on a foot of resin, three ribs that hold it (act three has one too)
+local AMBER, RESIN = Color3.fromRGB(255, 190, 96), Color3.fromRGB(150, 96, 44)
+function Tide.pod(B: any, x: number, z: number, y: number, small: boolean?): { BasePart }
+	local out = {}
+	local tall = if small then 8.4 else 10
+	local turn = (x * 0.37 + z * 0.11) % 6.28
+	local function round(name: string, at: Vector3, size: Vector3, color: Color3, mat: any, clear: number, cf: CFrame?): BasePart
+		local p = B.put(name, at, size, color, mat, false, cf, { clear = clear })
+		local m = Instance.new("SpecialMesh")
+		m.MeshType = Enum.MeshType.Sphere
+		m.Parent = p
+		table.insert(out, p)
+		return p
+	end
+	round("GlassCell", V(x, y + tall * 0.47, z), V(6.6, tall, 6.2), AMBER, Enum.Material.Glass, 0.52, CFrame.Angles(0, turn, 0.04))
+	round("CellFoot", V(x, y + 0.5, z), V(9, 2.6, 8.4), RESIN, Enum.Material.SmoothPlastic, 0, CFrame.Angles(0, turn, 0))
+	for k = 0, 2 do
+		local a = turn + k * 2.094
+		local out1 = V(math.sin(a), 0, math.cos(a))
+		-- (three ribs of resin that hold it, leaning in over the top)
+		round("CellRib", V(x, y + tall * 0.5, z) + out1 * 3.3, V(1.1, tall * 1.04, 1.5), RESIN:Lerp(AMBER, 0.25), Enum.Material.SmoothPlastic, 0, CFrame.Angles(0, a, 0) * CFrame.Angles(-0.13, 0, 0))
+	end
+	return out
+end
 
 function Tide.install(c: any, A: any, h: any): any
 	local T = A.story and A.story.tide
@@ -70,29 +96,6 @@ function Tide.install(c: any, A: any, h: any): any
 	end
 
 	-- ── the street ──
-	local AMBER, RESIN = Color3.fromRGB(255, 190, 96), Color3.fromRGB(150, 96, 44)
-	local function pod(B: any, x: number, z: number, y: number, small: boolean?): { BasePart }
-		local out = {}
-		local tall = if small then 8.4 else 10
-		local turn = (x * 0.37 + z * 0.11) % 6.28
-		local function round(name: string, at: Vector3, size: Vector3, color: Color3, mat: any, clear: number, cf: CFrame?): BasePart
-			local p = B.put(name, at, size, color, mat, false, cf, { clear = clear })
-			local m = Instance.new("SpecialMesh")
-			m.MeshType = Enum.MeshType.Sphere
-			m.Parent = p
-			table.insert(out, p)
-			return p
-		end
-		round("GlassCell", V(x, y + tall * 0.47, z), V(6.6, tall, 6.2), AMBER, Enum.Material.Glass, 0.52, CFrame.Angles(0, turn, 0.04))
-		round("CellFoot", V(x, y + 0.5, z), V(9, 2.6, 8.4), RESIN, Enum.Material.SmoothPlastic, 0, CFrame.Angles(0, turn, 0))
-		for k = 0, 2 do
-			local a = turn + k * 2.094
-			local out1 = V(math.sin(a), 0, math.cos(a))
-			-- (three ribs of resin that hold it, leaning in over the top)
-			round("CellRib", V(x, y + tall * 0.5, z) + out1 * 3.3, V(1.1, tall * 1.04, 1.5), RESIN:Lerp(AMBER, 0.25), Enum.Material.SmoothPlastic, 0, CFrame.Angles(0, a, 0) * CFrame.Angles(-0.13, 0, 0))
-		end
-		return out
-	end
 	local function lift(player: any, f: any)
 		W.carry[player] = f
 		f.state, f.by = "carried", player
@@ -152,7 +155,7 @@ function Tide.install(c: any, A: any, h: any): any
 			local x, z = q[1], q[2]
 			local y = run.land.floor(x, z)
 			local at = run.origin + V(x, y, z)
-			local f: any = { k = k, at = at, line = q[3], state = "glass", parts = pod(B, x, z, y, q.small) }
+			local f: any = { k = k, at = at, line = q[3], state = "glass", parts = Tide.pod(B, x, z, y, q.small) }
 			W.cells[k] = f
 			local ok, r = pcall(Npcs.responder, "civilian", at, steps())
 			if ok and r then
@@ -375,7 +378,10 @@ function Tide.install(c: any, A: any, h: any): any
 				W.start(now)
 			end
 		elseif W.state == "comes" then
-			if now < W.filmAt then
+			if ops.stage ~= 2 then
+				W.clear() -- (the way down is open already: the sea stays where it is)
+				return
+			elseif now < W.filmAt then
 				return
 			end
 			W.state = "out"

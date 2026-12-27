@@ -575,7 +575,8 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		t.wait(3)
 		heal()
 		check(ops.fight.split == nil and (ops.fight.wildUntil or 0) > vnow() and (q.empoweredUntil or 0) > vnow(), "two of three held isn't enough: she goes wild")
-		check(q.hum.Health <= q.hum.MaxHealth * 0.6 + 1, string.format("and gets no Health back (%d%%)", q.hum.Health / q.hum.MaxHealth * 100))
+		-- (Health is a 32-bit number: at seventy million it goes in steps of 8, so a rounding is no healing)
+		check(q.hum.Health <= q.hum.MaxHealth * 0.6 + 16, string.format("and gets no Health back (%.4f%% of %d)", q.hum.Health / q.hum.MaxHealth * 100, q.hum.MaxHealth))
 	end
 	-- the marks
 	local seen = {}
@@ -613,6 +614,8 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	q.hum.Health = 0
 	t.wait(2.5)
 	check(run.over == "won" and ev.state == "won", "the queen falls: the arc is won")
+	check(#t.fxTo(hana.p, "arcEnd", m4) == 0, "the ranking waits for the film of the pier")
+	t.wait(12.5) -- (she falls, the film: tests/island_last_check)
 	local ends = t.fxTo(hana.p, "arcEnd", m4)
 	check(#ends == 1 and ends[1].arcEnd.ranking[1] and #ends[1].arcEnd.ranking >= 2, "the ranking of who did what")
 	local glass1 = Craft.part(hana.life, "sea_glass")

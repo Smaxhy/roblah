@@ -306,6 +306,30 @@ if HALF ~= "gate" then
 		end
 		say("health", "the body's Health is the numbers' the moment a piece goes on")
 		check((moved or 0) >= 3, "and pieces do change it", moved or 0)
+		-- (how fast they go: the one rule, with their Agility in it, whatever goes on or comes off)
+		life.stats.agility = 260
+		PW.clear(life)
+		local slow, fast = math.huge, 0
+		local wrong = {}
+		for _, id in { "vault_mantle4", "gw_raid_vest", false, "vault_mantle4", false } do
+			if id then
+				life.stash = life.stash or {}
+				if not table.find(life.stash, id) then
+					table.insert(life.stash, id)
+				end
+				S.sim:equipGear(life, id)
+			else
+				life.gear.armor = nil
+			end
+			S.HunterLive.refreshGear(player, session)
+			tick(1.2)
+			local due = PW.pace(session, life)
+			slow, fast = math.min(slow, hum.WalkSpeed), math.max(fast, hum.WalkSpeed)
+			if math.abs(hum.WalkSpeed - due) > 0.05 then
+				table.insert(wrong, string.format("%s: walks at %.1f, not %.1f", tostring(id), hum.WalkSpeed, due))
+			end
+		end
+		check(#wrong == 0 and PW.run(life) > 0.1, string.format("their Agility counts for how fast they walk in every armor (%.1f to %.1f)", slow, fast), table.concat(wrong, "; "))
 	end
 
 	print("4. every other way")

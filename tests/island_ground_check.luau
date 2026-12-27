@@ -28,8 +28,16 @@ Loader.globals = {
 	Instance = I, NumberRange = roblox.NumberRange, NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
 	ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint, UDim = roblox.UDim, UDim2 = roblox.UDim2,
 	Vector2 = roblox.Vector2, Vector3 = roblox.Vector3, CFrame = require("./cframe"), Color3 = roblox.Color3, Enum = roblox.Enum,
-	warn = print, game = { GetService = function() return {} end },
+	warn = print,
 }
+local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
+-- (the World kit is there, as in the game and in island_seat_check: a prop is its model then, not a heap of blocks.
+-- Without it this counted 130 parts that no server ever builds)
+Loader.globals.game = { GetService = function(_, name)
+	return if name == "ReplicatedStorage" then { WaitForChild = function()
+		return shared
+	end } else {}
+end }
 local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local Land = Loader.require(server.HunterLive.IslandLand)
 
@@ -265,7 +273,8 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 		M.drain(root, 0.5)
 		local t = root:FindFirstChild("Tide")
 		local sheet = t and t:FindFirstChild("Tide")
-		check(sheet and math.abs(sheet.CFrame.Position.Y + 7.25) < 0.1, "half way out, the water stands half as deep", sheet and sheet.CFrame.Position.Y)
+		-- (it goes EBB down: deeper than it did, or the old town's street would stand under water while people are carried out)
+		check(sheet and math.abs(sheet.CFrame.Position.Y - (sheet:GetAttribute("Full") - M.EBB / 2)) < 0.1 and M.EBB > 13, "half way out, the water stands half as deep", sheet and sheet.CFrame.Position.Y)
 		M.drain(root, 1)
 		check(t and #t:GetChildren() == 0, "and then it is gone, and its bed with it", t and #t:GetChildren())
 	end

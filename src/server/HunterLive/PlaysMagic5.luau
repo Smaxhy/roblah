@@ -9,6 +9,9 @@
 		shove      pushed off, and called back into one heap
 		weakspot   a light shows where to hit, and jumps on
 		circler    a ring that circles one foe until you send it on
+		taps       light on one, on the next; the third tap lights all of them
+		kneel      point, and it kneels; up to three; then the sceptre falls
+		turnover   a glass of sand over them: turned late, all of it falls at once
 
 	S is server/HunterLive/PlaysBlades' own set (fly, limp, move ...).
 ]]
@@ -648,6 +651,226 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 				goTo(nxt or on, 0.26)
 			end
 			return sends < 4 and not over
+		end)
+	end
+
+	-- ══ taps: the third lights all of them ═══════════════════════════════════
+	local tapped: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
+	function R.taps(c, ab, _form)
+		local pos = c.root.Position
+		local s = tapped[c.player]
+		if not s or clock() > s.untilT then
+			s = { n = 0, list = {} }
+			tapped[c.player] = s
+		end
+		s.n += 1
+		s.untilT = clock() + ab.duration
+		local n = s.n
+		local near = H.monstersIn(pos, ab.range)
+		-- (one that has no light over it yet, before one that has)
+		local m = nearest(near, pos, function(o)
+			return not table.find(s.list, o)
+		end) or nearest(near, pos)
+		local mp = m and H.monsterPos(m)
+		c.say("tap", { at = pos, to = mp or nil, dir = c.look, k = n })
+		if m then
+			c.after(0.14, function()
+				local at = H.monsterPos(m) or mp
+				c.hit(m, 0.85, at)
+				if small(m) then
+					H.stun(m, 0.3)
+				end
+				if not table.find(s.list, m) then
+					table.insert(s.list, m)
+				end
+				c.say("light", { at = at, k = n, left = if n >= 3 then 0.5 else ab.duration })
+			end)
+		end
+		if n >= 3 then
+			tapped[c.player] = nil
+			c.after(0.5, function()
+				local all = {}
+				for _, o in s.list do
+					if o.hum.Health > 0 and H.monsterPos(o) then
+						table.insert(all, o)
+					end
+				end
+				c.all(all, 0.5)
+				c.say("chord", { at = c.root.Position, targets = T.spotsOf(all), radius = ab.radius, k = #all })
+			end)
+		end
+		c.show({ pips = n % 3, of = 3 })
+	end
+
+	-- ══ kneel: point, and it kneels ══════════════════════════════════════════
+	function R.kneel(c, ab, _form)
+		local down: { any } = {}
+		local over, since = false, 0
+		c.say("raise", { at = c.root.Position, dir = c.look, left = ab.duration + 0.5, range = ab.range })
+		local function kneels(m: any)
+			if small(m) then
+				H.stun(m, 0.35)
+			else
+				H.slow(m, 0.35, 0.4) -- (a boss doesn't kneel: it bends under the weight)
+			end
+		end
+		local function point(aim: any): boolean
+			local me = c.root.Position
+			local to = M.aimed(c, aim, ab.range)
+			local m = nearest(H.monstersIn(me, ab.range), to, function(o)
+				return not table.find(down, o)
+			end)
+			local mp = m and H.monsterPos(m)
+			if not m or not mp then
+				return false
+			end
+			table.insert(down, m)
+			since = 0
+			c.hit(m, 0.3, me)
+			kneels(m)
+			M.sink(m, 1.2)
+			if not small(m) then
+				open(m, 1.12, 3)
+			end
+			c.say("kneel", { at = me, to = mp, dir = flat(mp - me), k = #down, left = ab.duration })
+			return true
+		end
+		local function falls()
+			if over then
+				return
+			end
+			over = true
+			c.stopWaiting()
+			local list, mid = {}, Vector3.zero
+			for _, m in down do
+				local mp = m.hum.Health > 0 and H.monsterPos(m)
+				if mp then
+					table.insert(list, m)
+					mid += mp
+				end
+			end
+			local at = if #list > 0 then mid / #list else M.aimNow(c, ab.range)
+			local wide = ab.radius
+			for _, m in list do
+				kneels(m)
+				wide = math.max(wide, level(H.monsterPos(m) or at, at) + 3)
+			end
+			c.say("fall", { at = at, dir = T.facing(c), radius = wide, time = 0.36, targets = T.spotsOf(list) })
+			c.after(0.36, function()
+				local hit = {}
+				for _, m in down do
+					M.sink(m, 0)
+					if m.hum.Health > 0 and H.monsterPos(m) then
+						table.insert(hit, m)
+					end
+				end
+				c.all(hit, 0.72 + 0.08 * math.max(0, #down - 1), at)
+				for _, m in hit do
+					if small(m) then
+						H.stun(m, 0.5)
+					end
+				end
+				c.say("crash", { at = at, dir = T.facing(c), radius = wide, targets = T.spotsOf(hit), k = math.max(1, #down) })
+			end)
+		end
+		local any = point(c.aim)
+		c.run(ab.duration, 0.1, function()
+			if over then
+				return false
+			end
+			since += 0.1
+			for _, m in down do
+				if m.hum.Health > 0 then
+					kneels(m)
+				end
+			end
+			if since >= (if #down >= 3 or not any then 0.4 else 1.15) then
+				falls()
+				return false
+			end
+			return true
+		end, function(ok: boolean)
+			if ok and not over then
+				falls()
+			elseif not over then
+				for _, m in down do
+					M.sink(m, 0)
+				end
+			end
+		end)
+		if any then
+			c.again(ab.duration, "POINT", function(aim: any)
+				if over then
+					return false
+				elseif not point(aim) then
+					falls()
+					return false
+				end
+				return #down < 3
+			end)
+		end
+	end
+
+	-- ══ turnover: a glass of sand ════════════════════════════════════════════
+	function R.turnover(c, ab, _form)
+		local at = c.smartAim(ab.range, ab.radius)
+		local ran, over = 0, false
+		local deep: { [any]: boolean } = {}
+		local ticks = 0
+		local function up()
+			for m in deep do
+				M.sink(m, 0)
+			end
+			table.clear(deep)
+		end
+		c.say("stand", { at = at, radius = ab.radius, left = ab.duration + 0.3, time = ab.duration })
+		c.run(ab.duration + 0.05, 0.4, function()
+			if over then
+				return false
+			end
+			ticks += 1
+			ran = math.min(1, ticks * 0.4 / ab.duration)
+			local list = H.monstersIn(at, ab.radius)
+			for _, m in list do
+				c.hit(m, 0.13, at, true)
+				H.slow(m, 0.65 - 0.35 * ran, 0.6)
+				if small(m) then
+					deep[m] = true
+					M.sink(m, 0.4 + 1.3 * ran)
+				end
+			end
+			c.say("sand", { at = at, k = ran, targets = T.spotsOf(list) })
+			return true
+		end, function()
+			if not over then
+				over = true
+				up()
+				c.stopWaiting()
+				c.say("gone", { at = at })
+			end
+		end)
+		c.again(ab.duration, "TURN IT", function()
+			if over then
+				return
+			end
+			over = true
+			c.stopWaiting()
+			local k = ran
+			for m in deep do
+				H.stun(m, 0.5)
+			end
+			c.say("turn", { at = at, k = k, radius = ab.radius, time = 0.32 })
+			c.after(0.32, function()
+				up()
+				local list = H.monstersIn(at, ab.radius)
+				c.all(list, 0.42 + 0.22 * k, at)
+				for _, m in list do
+					if small(m) then
+						H.stun(m, 0.3 + 0.8 * k)
+					end
+				end
+				c.say("burst", { at = at, k = k, radius = ab.radius, targets = T.spotsOf(list) })
+			end)
 		end)
 	end
 end
