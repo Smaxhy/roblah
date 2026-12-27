@@ -152,6 +152,9 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 	-- ══ scissor ══
 	add({
 		play = "scissor", form = "chord", name = "Shatter Chord", class = "mage", el = "sound", tier = 3, foes = { { 0, -12 }, { 8, -14 }, { -7, -10 } }, aim = { 0, -16 }, seconds = 3,
+		foeAt = function(i, t) -- (each where it is told to stand until the blades have closed)
+			return if t < 0.24 then ({ { 0, -12 }, { 8, -14 }, { -7, -10 } })[i] else nil
+		end,
 		what = "one in the middle, two at the sides",
 		want = function(r)
 			return { { r.share[1] > 1 and r.share[1] < 1.35, "where they meet it cuts twice" }, { r.share[2] > 0.5 and r.share[2] < 0.75, "at the side it cuts once" }, { math.abs(r.at[2].X - 3000) < 5, "and is swept in", r.at[2].X - 3000 } }

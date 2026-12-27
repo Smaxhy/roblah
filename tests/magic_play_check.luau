@@ -35,9 +35,17 @@ local function wanted(name: string): boolean
 	return false
 end
 
-rig.dress({ class = "mage", rank = 6, kind = "typical" }) -- (the highest: a move of the sixth tier can be used too)
-rig.crit = env.S.HunterLive.combatOf(rig.life).critMult
-rig.st = rig.session.profile.Data.hlProg
+local worn = 0
+-- (a B-rank mage; for a move of the fifth or sixth tier, one of the highest rank: nobody else may use it)
+local function wear(rank: number)
+	if worn ~= rank then
+		worn = rank
+		rig.dress({ class = "mage", rank = rank, kind = "typical" })
+		rig.crit = env.S.HunterLive.combatOf(rig.life).critMult
+		rig.st = rig.session.profile.Data.hlProg
+	end
+end
+wear(4)
 local PW = env.S.HunterLive.power
 local plays = PW.plays
 -- (told apart from everything else that goes on: what each play itself lands, in shares of the whole move,
@@ -102,6 +110,7 @@ local function foe(at: any, o: any?): any
 end
 local takes = {}
 local function play(s: any): any
+	wear(if (s.tier or 1) > 4 then 6 else 4)
 	for _ = 1, 10 do
 		env.tick(1)
 	end

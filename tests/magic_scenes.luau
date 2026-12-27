@@ -421,6 +421,9 @@ add({
 	aim = function(t)
 		return if t < 0.6 then { -13, -15 } else { 13, -19 }
 	end,
+	foeAt = function(i) -- (they stay where they are: left to themselves one now and then walks out of it)
+		return ({ { -6, -16 }, { 6, -18 } })[i]
+	end,
 	what = "a line they stand in",
 	want = function(r)
 		return { { r.share[1] > 1 and r.share[1] < 1.35, "whoever stays in the line burns" } }
@@ -432,6 +435,9 @@ add({
 	play = "poles", form = "silk", name = "Silk Lines", class = "ranger", el = "venom", tier = 4, slot = "R", foes = { { -6, -16 }, { 6, -18 } }, friend = { 0, -15 }, press = { 0.8 }, seconds = 8,
 	aim = function(t)
 		return if t < 0.6 then { -13, -15 } else { 13, -19 }
+	end,
+	foeAt = function(i) -- (they stay where they are: left to themselves one now and then walks out of it)
+		return ({ { -6, -16 }, { 6, -18 } })[i]
 	end,
 	what = "a web across their way",
 	want = function(r)
