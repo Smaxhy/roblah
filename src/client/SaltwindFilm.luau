@@ -16,7 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Film = {}
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local UP = V(0, 1, 0)
-local rad, sin, cos, pi, max, min = math.rad, math.sin, math.cos, math.pi, math.max, math.min
+local rad, sin, cos, pi, max, min, floor, atan2, clamp = math.rad, math.sin, math.cos, math.pi, math.max, math.min, math.floor, math.atan2, math.clamp
 local rgb = Color3.fromRGB
 local M = Enum.Material
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
@@ -672,6 +672,84 @@ local function pours(K: any, a: Vector3, b: Vector3, y: (number) -> number, from
 		end)
 	end
 end
+-- what lies on the floor of the bay once the water has gone: pools, wet stones, weed that has nothing to hold it up
+local function seabed(K: any, on: any)
+	for i = 1, K.many(34, 10) do
+		local x, z = -250 - 330 * hash(i, 91), 596 + 190 * hash(i, 92)
+		local street = z > 612 and z < 668
+		local y = if street then -15.9 else -13.92
+		K.egg(V(9 + 17 * hash(i, 93), 0.22, 5 + 9 * hash(i, 94)), F(on(x, y, z)) * A(0, hash(i, 95) * 3, 0), rgb(96, 142, 158), M.Glass, 0.25) -- art: a pool the tide left
+	end
+	for i = 1, K.many(26, 6) do
+		local x, z = -300 - 270 * hash(i, 101), 672 + 104 * hash(i, 102)
+		if i % 2 == 0 then
+			local s = 1.4 + 2.6 * hash(i, 103)
+			K.egg(V(s * 1.5, s * 0.8, s), F(on(x, -13.8, z)) * A(0, hash(i, 104) * 6, 0), rgb(72, 78, 82):Lerp(rgb(104, 104, 98), hash(i, 105)), M.Slate) -- art: wet stone
+		else
+			for q = 0, if K.low then 1 else 3 do
+				local a = hash(i, 106) * 6 + q * 1.5
+				K.egg(V(0.9, 0.35, 6 + 5 * hash(i, 107 + q)), F(on(x, -13.7, z)) * A(0, a, 0) * F(0, 0, -3) * A(0.06, 0, 0.3), rgb(46, 84, 54):Lerp(rgb(94, 104, 46), hash(i, 111 + q))) -- art: weed
+			end
+		end
+	end
+end
+-- THE WAVE: one long wall of sea bent round the bay, with a white lip that leans. at: the middle of its foot; it
+-- faces -Z. h(t): how much of it stands (0: none of it is there)
+local FACE = { { 34, 0 }, { 10, 0.17 }, { -5, 0.42 }, { -8, 0.68 }, { 0, 0.88 }, { 15, 1 }, { 29, 0.95 }, { 35, 0.84 } }
+local function wave(K: any, at: Vector3, wide: number, tall: number, h: (number) -> number)
+	local n = K.many(19, 9)
+	local w = wide / n
+	local deep, thin, foam = rgb(16, 84, 112), rgb(104, 214, 214), WHITE:Lerp(FOAM, 0.5) -- art: deep water, and where the light comes through it
+	for i = 1, n do
+		local x = -wide / 2 + (i - 0.5) * w
+		-- (its two arms reach forward, round the town)
+		local base = at + V(x, 0, -110 * (x / (wide / 2)) ^ 2)
+		local turn = A(0, 0.38 * x / (wide / 2), 0)
+		local slabs, streaks = {}, {}
+		for j = 1, #FACE - 1 do
+			local k = (j - 1) / (#FACE - 2)
+			slabs[j] = K.part(V(w * 1.3, 5, 10), F(0, -400, 0), if j >= #FACE - 2 then foam else deep:Lerp(thin, k * 0.95 + 0.07 * hash(i, 120 + j)), M.SmoothPlastic)
+		end
+		for q = 1, if K.low then 2 else 7 do
+			-- (the first two lie along the lip, the rest is dragged down its face)
+			streaks[q] = K.egg(if q <= 2 then V(w * 1.25, 7 + 3 * hash(i, 130 + q), 12) else V(2 + 2 * hash(i, 130 + q), 2, 34 + 30 * hash(i, 133 + q)), F(0, -400, 0), foam, M.SmoothPlastic, if q <= 2 then 0 else 0.35)
+		end
+		K.every(function(t: number)
+			local up = h(t)
+			if up <= 0 then
+				return
+			end
+			local high = tall * up * (0.95 + 0.05 * sin(i * 0.62 + t * 0.9))
+			local lean = tall / 100 * (0.7 + 0.5 * up)
+			local frame = F(base) * turn
+			local function point(k: number): Vector3
+				local f = clamp(k, 1, #FACE)
+				local a = floor(min(f, #FACE - 1))
+				local r = f - a
+				local p, q = FACE[a], FACE[a + 1]
+				return V(0, high * lerp(p[2], q[2], r), -lean * lerp(p[1], q[1], r))
+			end
+			for j, slab in slabs do
+				local p, q = point(j), point(j + 1)
+				local d = q - p
+				slab.Size = V(w * 1.3, 5, d.Magnitude * 1.12)
+				slab.CFrame = frame * F((p + q) / 2) * A(atan2(d.Y, -d.Z), 0, 0)
+			end
+			for q, e in streaks do
+				if q <= 2 then
+					local p = point(#FACE - 2.1 + q * 0.9)
+					e.CFrame = frame * F(p + V(w * 0.2 * sin(i * 5 + q * 2), 2.5, -2)) * A(0.2, 0, 0.09 * sin(i * 3 + q))
+				else
+					local run = (hash(i, 140 + q) + t * 0.35) % 1
+					local k = lerp(5.6, 2.4, run)
+					local p, p2 = point(k), point(k + 0.4)
+					local d = p2 - p
+					e.CFrame = frame * F(p + V((hash(i, 150 + q) - 0.5) * w, 0, -3)) * A(atan2(d.Y, -d.Z), 0, 0)
+				end
+			end
+		end)
+	end
+end
 -- the storm's rain, round the lens
 local function rain(K: any, cam: any, few: boolean?)
 	local host = K.part(V(110, 1, 110), F(0, -60, 0), WHITE, M.SmoothPlastic, 1)
@@ -761,37 +839,22 @@ function Film.tide(P: any, S: any, d: any, api: any): boolean
 		if ok and a and a.root then
 			a:place(HERO * F(0, 0.4, 0))
 			a:snap("huddle")
-			a:mood("calm")
+			-- (fast asleep; until the glass shakes)
+			a:mood("gone")
 			table.insert(K.cast, a)
 			soul = a
 		end
 	end
-	-- beyond the bar the sea stands up in a wall, and waits: long swells, one behind the other, white where they lean
-	for i = 1, K.many(26, 12) do
-		local row = i % 2
-		local x = -1060 + (i - 1) * (if K.low then 96 else 44)
-		local tall = 150 + 60 * hash(i, 71) + row * 34
-		local w = K.egg(V(190, tall, 90), F(on(x, -200, 1080)), rgb(44, 138, 166):Lerp(rgb(20, 74, 104), 0.55 * hash(i, 72) + 0.35 * row), M.SmoothPlastic) -- art: deep water
-		local crests = {}
-		for q = 1, if K.low then 1 else 4 do
-			crests[q] = K.egg(V(46 + 40 * hash(i, 73 + q), 7 + 9 * hash(i, 77 + q), 16), F(on(x, -200, 1080)), WHITE:Lerp(FOAM, 0.5), M.SmoothPlastic, 0.05 * q)
-		end
-		K.every(function(t: number)
-			local up = smooth(clamp01((t - 1.2) / 5))
-			local mid = lerp(-0.5 * tall, 8 + 5 * sin(t * 1.1 + i * 1.7), up)
-			local z = 1120 + 46 * row
-			w.CFrame = F(on(x, mid, z)) * A(-0.16, 0, 0)
-			for q, f in crests do
-				-- (three along the top, where it is about to break, and one that runs down its face)
-				local down = if q == 4 then 0.2 + 0.1 * sin(t * 2 + i) else 0.03 * (q - 2) ^ 2
-				f.CFrame = F(on(x + (q - 2) * 44, mid + tall * (0.475 - down), z - 16 - 5 * q - 30 * down)) * A(0.3, 0.06 * sin(i), 0.05 * sin(i * 3 + q) - 0.09 * (q - 2))
-			end
-		end)
-	end
+	seabed(K, on)
+	-- beyond the bar the sea stands up, and waits
+	wave(K, on(-490, -4, 944), 1040, 112, function(t: number): number
+		return if t < 6.2 then 0 else 0.5 + 0.5 * smooth(clamp01((t - 6.25) / 1.5))
+	end)
 	-- the light: a warm evening one moment, the storm the next
 	local Moods = shared("Hunter", "WorldMoods")
 	local warm, storm = Moods and Moods.outdoor("saltwind", 17.2, "clear", "landing"), Moods and Moods.outdoor("saltwind", 17.9, "rain", "tide")
 	if warm and storm then
+		local far = false
 		local function mix(k: number, more: number): any
 			local m = table.clone(storm)
 			for q, v in storm do
@@ -803,7 +866,9 @@ function Film.tide(P: any, S: any, d: any, api: any): boolean
 				end
 			end
 			m.air = table.clone(storm.air)
-			m.air.density, m.air.haze = lerp(warm.air.density, storm.air.density, k), lerp(warm.air.haze, storm.air.haze, k)
+			-- (the last look is a far one: less between the lens and what stands out there)
+			local clear = if far then 0.55 else 1
+			m.air.density, m.air.haze = lerp(warm.air.density, storm.air.density, k) * clear, lerp(warm.air.haze, storm.air.haze, k) * clear
 			if typeof(warm.air.color) == "Color3" and typeof(storm.air.color) == "Color3" then
 				m.air.color = (warm.air.color :: Color3):Lerp(storm.air.color, k)
 			end
@@ -823,7 +888,8 @@ function Film.tide(P: any, S: any, d: any, api: any): boolean
 				end
 			end
 			local k = smooth(clamp01((t - 0.3) / 1.9))
-			local mark = k + more * 10
+			far = t > 6.33
+			local mark = k + more * 10 + (if far then 3 else 0)
 			if set and math.abs(mark - last) > 0.01 then
 				last = mark
 				set(mix(k, more))
@@ -833,8 +899,8 @@ function Film.tide(P: any, S: any, d: any, api: any): boolean
 	rain(K, Workspace.CurrentCamera)
 
 	-- 1. from behind them, low: the water lies at their feet, and then it runs
-	local e1, e2 = on(-137.4, 7.2, 629.6), on(-140.6, 12.6, 630.4)
-	P:shot(2.5, api.MOVES.dolly(e1, e2, on(-176, 2.2, 630), on(-300, -12, 642)), { ease = "inOut", fov = { 62, 54 }, roll = { 1, -1 }, collide = false })
+	local e1, e2 = on(-136.6, 6.4, 629.2), on(-139.2, 9.9, 629.6)
+	P:shot(2.5, api.MOVES.dolly(e1, e2, on(-176, 3, 631), on(-300, -11, 640)), { ease = "inOut", fov = { 62, 54 }, roll = { 1, -1 }, collide = false })
 	P:at(0.05, function()
 		api.sound("amb.wind", on(-150, 6, 628), { volume = 0.8 })
 		api.sound("aquatic.water", on(-180, 0, 630), { volume = 0.6 })
@@ -883,7 +949,7 @@ function Film.tide(P: any, S: any, d: any, api: any): boolean
 		hero.glass.CFrame = HERO * F(shiver, 4.7, 0)
 	end)
 	-- 4. from among them, back up the street and out: the sea stands up behind the town, and waits
-	P:shot(1.25, api.MOVES.dolly(on(-424, -9.6, 640), on(-416, 0.5, 622), on(-486, 14, 792), on(-500, 38, 960)), { ease = "inOut", fov = { 62, 52 }, roll = { -1.5, 0.5 }, collide = false })
+	P:shot(1.25, api.MOVES.dolly(on(-424, -9.6, 640), on(-415, 2.5, 616), on(-484, 16, 792), on(-496, 48, 960)), { ease = "out", fov = { 62, 56 }, roll = { -1.5, 0.5 }, collide = false })
 	P:at(6.36, function()
 		api.sound("aquatic.water", on(-480, 20, 900), { volume = 1, pitch = 0.55 })
 		api.sound("cine.gong", on(-470, 10, 760), { volume = 0.7, pitch = 0.6 })
