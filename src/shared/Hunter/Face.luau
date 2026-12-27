@@ -148,6 +148,10 @@ function Face.mood(model: Instance, name: string): { any }
 		return out
 	end
 	local v = string.split(text, "|")
+	-- (it's on their face already: their own eyes and mouth stay, nothing is made twice)
+	if v[1] == name then
+		return out
+	end
 	local before = Face.MOODS[v[1]] or Face.MOODS.calm
 	v[1] = name
 	model:SetAttribute("FaceLook", table.concat(v, "|"))

@@ -238,6 +238,18 @@ function OpeningCutscene.prepare(pref: string?, who: any?): any
 			prep.broken = true
 		end
 	end)
+	-- (your own weapon before the forty others of the film, until it is in your hand)
+	task.spawn(function()
+		for _ = 1, 120 do
+			task.wait(0.5)
+			local you = prep.cast.you
+			if prep.gone or not Ready or not Ready.hurry or (you and prep.built and Ready.ready(you.model)) then
+				return
+			elseif you then
+				Ready.hurry(you.model)
+			end
+		end
+	end)
 	-- (its music: asked for now, and waited for a few seconds, never for good)
 	task.spawn(function()
 		task.delay(6, function()
