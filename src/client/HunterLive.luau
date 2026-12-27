@@ -284,6 +284,8 @@ function HunterLive.start(opts: any?)
 			walking = function() return HunterLive.walking == true end,
 			busy = function() return Cinematics.active() == true end,
 			gate = function() local ch = player.Character return ch ~= nil and ch:GetAttribute("Dungeon") ~= nil end,
+			-- (the results are up, and their NEXT GATE says JOIN KAI already: no card over it)
+			plate = function() local h = HunterLive.hud return h ~= nil and h.nextGate ~= nil and h.s.summary ~= nil end,
 		})
 	end)
 
@@ -1892,6 +1894,9 @@ function HunterLive.start(opts: any?)
 			toggleLock()
 		elseif action == "leave" then
 			Event:FireServer("leaveDungeon")
+		elseif action == "next" then
+			-- (NEXT GATE on the results: server/HunterLive/Dungeon goOn)
+			Event:FireServer("nextGate", { stay = data and data.stay or nil, join = data and data.join or nil })
 		elseif action == "respond" then
 			if nearest then
 				local res = call("hwRespond", { id = nearest.id })
@@ -2493,7 +2498,8 @@ function HunterLive.start(opts: any?)
 	-- a line spoken in a story Gate (server/HunterLive/Dungeon: fx "story" { who, line, tone })
 	function COMBAT_FX.story(d: any)
 		-- (plate: said by the HUD's own plate while it is up. UI/CombatHud paintDown)
-		if hud and hud.say and not (d.plate and dungeon) then
+		-- (ends: the results plate says it itself, on NEXT GATE)
+		if hud and hud.say and not (d.plate and dungeon) and not (d.ends and hud.nextGate and hud.s.summary) then
 			hud:say(d)
 		end
 	end
@@ -3127,12 +3133,21 @@ function HunterLive.start(opts: any?)
 	function COMBAT_FX.gotOut(d: any)
 		hud.ending = nil
 		local s = hud.s.summary
+		local GateCard = require(script.Parent.UI.GateCard) :: any
+		if d.on and ((s and s.id == d.id) or GateCard.wasRead(d.id)) then
+			hud:closeSummary() -- (straight on: the plate had it all, a hoard opened on the way has its own pop-up)
+			return
+		end
 		if s and s.id == d.id then
 			hud:closeSummary() -- (this says all of it)
 		end
 		local pop = require(script.Parent.UI.ChestPop) :: any
 		pop.close() -- (and so is a chest you opened on the way out)
 		;(require(script.Parent.UI.GateCard) :: any).show(d)
+	end
+	-- NEXT GATE didn't take you: why
+	function COMBAT_FX.nextNo(d: any)
+		hud:nextNo(d.line)
 	end
 	-- you pulled out and the others fight on: your own results
 	function COMBAT_FX.groupResults(d: any)

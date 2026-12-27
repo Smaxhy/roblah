@@ -182,6 +182,14 @@ Rig.run(h, function()
 				end)
 			end
 		end
+		-- (and what her screen sends goes to the server as Roblox would bring it)
+		h.roblox.implementMethod("RemoteEvent", "FireServer", function(ev, action: any, data: any)
+			local sigs = h.signalsOf[h.wrap(ev)]
+			local sig = sigs and sigs.OnServerEvent
+			if sig then
+				sig:Fire(me, action, data)
+			end
+		end)
 		local kaiCall, kai = h.addPlayer("Kai", 802)
 		h.wait(0.3)
 		h.befriend(me.UserId, 802)
@@ -410,50 +418,128 @@ Rig.run(h, function()
 
 		print("8. to the end")
 		mark = #h.pushes
-		for _ = 1, 700 do
-			if inst.done then
-				break
-			end
-			local now = inst.rooms[inst.at]
-			for i, p in { me, kai } do
-				local hm = hum(p)
-				if hm and hm.Health > 0 then
-					hm.Health = hm.MaxHealth
+		-- (every monster falls to one of the two, until the Gate is won)
+		local function win(g: any)
+			for _ = 1, 700 do
+				if g.done then
+					break
 				end
-				put(p, now.layout.center + Vector3.new(i * 4, 3, 0))
-			end
-			for _, list in { now.monsters or {}, now.side and now.side.monsters or {} } do
-				for i, m in list do
-					local left = D.hpOf(m)
-					if left > 0 then
-						local who = if i % 3 == 0 then kai else me
-						D.group.note(inst, who, { dealt = left, kills = 1 })
-						m.hum.Health = 0
+				local now = g.rooms[g.at]
+				for i, p in { me, kai } do
+					local hm = hum(p)
+					if D.of(p) == g and hm then
+						if hm.Health > 0 then
+							hm.Health = hm.MaxHealth
+						end
+						put(p, now.layout.center + Vector3.new(i * 4, 3, 0))
 					end
 				end
+				for _, list in { now.monsters or {}, now.side and now.side.monsters or {} } do
+					for i, m in list do
+						local left = D.hpOf(m)
+						if left > 0 then
+							D.group.note(g, if i % 3 == 0 or D.of(me) ~= g then kai else me, { dealt = left, kills = 1 })
+							m.hum.Health = 0
+						end
+					end
+				end
+				h.wait(0.5)
 			end
-			h.wait(0.5)
+			return g.done and g.state == "won"
 		end
-		check(inst.done and inst.state == "won", "the Gate is won", inst.state)
+		check(win(inst), "the Gate is won", inst.state)
 		h.wait(5)
 		look("15-results")
 		told(me, "MINA")
 		told(kai, "KAI")
-		mark = #h.pushes
-		h.wait(6)
-		look("16-results-later")
-		told(me, "MINA")
+		check(onScreen("Together: ") and onScreen(" monsters in "), "what the two of them did, together")
+		check(onScreen("NEXT GATE WITH KAI"), "the first button: NEXT GATE WITH KAI")
 
-		print("9. home, and what next")
+		print("9. again, with one press each")
 		mark = #h.pushes
-		kaiCall("dungeonLeave", {})
-		D.leave(kai)
+		-- (the boss's hoard, as the plate comes up over it: neither of them has opened theirs)
+		local function hoards(g: any, p: any): (number, number)
+			local n, opened = 0, 0
+			for _, c in g.chests or {} do
+				n += if c.big then 1 else 0
+				opened += if c.big and c.opened[p] then 1 else 0
+			end
+			return opened, n
+		end
+		local chests = inst.chests
+		local _, all = hoards(inst, me)
+		check(all > 0 and hoards(inst, me) == 0 and hoards(inst, kai) == 0, "the boss's hoard is still shut", all)
+		check(press("NEXT GATE WITH KAI"), "Mina presses it")
+		h.wait(0.6)
+		look("16-ready")
+		told(kai, "KAI")
+		check(onScreen("READY") and onScreen("You go in when Kai does"), "it says READY, and that Kai leads")
+		check(D.of(me) == inst and D.of(kai) == inst, "nobody is moved yet")
+		local yes = nil
+		for i = #h.pushes, mark, -1 do
+			local e = h.pushes[i]
+			local v = e and e.player == kai and type(e.payload) == "table" and type(e.payload.dungeon) == "table" and e.payload.dungeon.next
+			if v then
+				yes = v.yes
+				break
+			end
+		end
+		check(yes and yes[1] == "Mina", "Kai's button says that Mina comes with him", yes and table.concat(yes, ", "))
+		mark = #h.pushes
+		local purse = { [me] = S.sessions[me].profile.Data.life.money, [kai] = S.sessions[kai].profile.Data.life.money }
+		D.goOn(kai)
+		h.wait(3)
+		h.settle()
+		look("17-the-next-gate")
+		told(me, "MINA")
+		told(kai, "KAI")
+		local second = D.of(kai)
+		check(second and second ~= inst and D.of(me) == second, "Kai presses his: both of them are in the next Gate")
+		inst.chests = chests
+		check(hoards(inst, me) == all and hoards(inst, kai) == all, "and each has what was in the boss's hoard", hoards(inst, me) .. " and " .. hoards(inst, kai) .. " of " .. all)
+		check(S.sessions[me].profile.Data.life.money > purse[me] and S.sessions[kai].profile.Data.life.money > purse[kai], "in their own pocket")
+		check(not onScreen("GATE CLEARED") and not onScreen("WHAT YOU GOT"), "with no window left to close")
+		if not second then
+			return
+		end
+
+		print("10. Kai goes on without her")
 		h.wait(1)
+		check(win(second), "the second Gate is won too", second.state)
+		h.wait(5)
+		mark = #h.pushes
+		D.goOn(kai)
+		h.wait(3)
+		look("18-kai-has-gone-on")
+		told(me, "MINA")
+		local third = D.of(kai)
+		check(third and third ~= second and D.of(me) == second, "he is in the third; she is still reading")
+		check(onScreen("JOIN KAI") and onScreen("Kai is in the next Gate"), "her button says JOIN KAI")
+		check(not onScreen("Kai is in a Gate"), "and no card says it again")
+		check(press("JOIN KAI"), "she presses it")
+		h.wait(3)
+		h.settle()
+		look("19-beside-kai")
+		told(me, "MINA")
+		told(kai, "KAI")
+		check(third and D.of(me) == third, "and is in there with him")
+		if not third then
+			return
+		end
+
+		print("11. home, and what next")
+		check(win(third), "the third Gate is won", third.state)
+		h.wait(5)
+		mark = #h.pushes
+		D.leave(kai)
+		h.wait(0.6)
+		look("20-kai-has-left")
+		check(onScreen("NEXT GATE") and not onScreen("WITH KAI"), "Kai has gone home: the button is her own now")
 		told(me, "MINA")
 		D.leave(me)
 		h.wait(3)
 		h.settle()
-		look("17-out-again")
+		look("21-out-again")
 		told(me, "MINA")
 		told(kai, "KAI")
 		a, b = at(me), at(kai)

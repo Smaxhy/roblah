@@ -857,7 +857,10 @@ function Dungeon.install(L: any)
 			end
 		end
 	end
-	D.fxTo = fxTo
+	D.fxTo, D.tell = fxTo, tell
+	function D.tellOne(player: Player, data: any)
+		L.event:FireClient(player, data)
+	end
 
 	-- a player's life, whether or not it is still alive (the end of a raid can be its end)
 	local function lifeOfPlayer(player: Player): any
@@ -4357,17 +4360,18 @@ function Dungeon.install(L: any)
 		local spot = { at = Vector3.new(c.X, floorY, c.Z), off = {} }
 		table.insert(inst.lights, spot)
 		local going: { [Player]: boolean } = {}
-		local function on(player: Player?)
+		-- (plate: pressed on the results, where the answer is read too)
+		local function on(player: Player?, plate: any, join: boolean?)
 			if not player or byPlayer[player] ~= inst or not inst.done or going[player] then
 				return
 			end
 			going[player] = true
 			task.spawn(function()
-				local okG, went, why = pcall(Next.go, player, inst.nextGate)
+				local okG, went, why, waits = pcall(Next.go, player, inst.nextGate, join)
 				if not okG or not went then
 					going[player] = nil
-					if byPlayer[player] == inst then
-						L.event:FireClient(player, { fx = "story", who = "", line = if okG then why else "That Gate has just closed.", tone = "info" })
+					if byPlayer[player] == inst and not (plate == true and waits) then
+						L.event:FireClient(player, { fx = if plate == true then "nextNo" else "story", who = "", line = if okG then why else "That Gate has just closed.", tone = "info" })
 					end
 				end
 				if not okG then
@@ -4375,13 +4379,44 @@ function Dungeon.install(L: any)
 				end
 			end)
 		end
-		spot.go = on
+		spot.go, inst.goOn = on, on
 		if prompt then
-			prompt.Triggered:Connect(on)
+			prompt.Triggered:Connect(function(player: Player)
+				on(player)
+			end)
 		end
 		ring2.Parent, pad2.Parent = ring.Parent, pad.Parent
 		inst.nextPrompt = prompt
 		return true
+	end
+	-- NEXT GATE on the results plate (init's action "nextGate"). stay: they had said yes, and stay after all.
+	-- join: the button said JOIN, so nothing else will do
+	function D.goOn(player: Player, stay: boolean?, join: boolean?)
+		local inst = byPlayer[player]
+		local Next = S.HunterLive.gates and S.HunterLive.gates.next
+		if not inst or not inst.done or not Next then
+			return
+		elseif stay then
+			Next.stay(player)
+		elseif inst.goOn then
+			inst.goOn(player, true, join)
+		end
+	end
+	-- on to the next one: a boss's hoard they haven't opened is opened for them. Nobody loses theirs because
+	-- somebody else pressed first
+	function D.takeHoard(player: Player)
+		local inst = byPlayer[player]
+		if not inst or not inst.done or inst.state ~= "won" then
+			return
+		end
+		for _, chest in table.clone(inst.chests or {}) do
+			if chest.big and not chest.opened[player] then
+				local ok, err = pcall(D.openChest, chest, player)
+				if not ok then
+					warn("[Dungeon] a hoard on the way out: " .. tostring(err))
+				end
+			end
+		end
 	end
 	-- (a light takes whoever walks into it, once they have been off it)
 	local LIGHT_IN = 4
@@ -4625,6 +4660,8 @@ function Dungeon.install(L: any)
 			card = { id = inst.id, how = way, title = inst.title, rank = inst.rank } -- (the card says that much, never nothing)
 		end
 		card.fx = "gotOut"
+		local session = S.sessions[player]
+		card.on = session and session.goesOn or nil -- (straight into the next one: nobody has to close a card first)
 		return card
 	end
 	local function putOutside(player: Player, how: string?)
@@ -5511,6 +5548,8 @@ function Dungeon.install(L: any)
 			putOutside(player)
 			if not D.anyoneIn(inst) then
 				destroy(inst)
+			else
+				tell(inst) -- (who leads on from here may be somebody else now)
 			end
 			return
 		end
@@ -7507,6 +7546,10 @@ function Dungeon.install(L: any)
 			out.npcHelp = alliesUp(inst) > 0 or nil
 		end
 		out.loan = inst.done and inst.loans and inst.loans[player] or nil
+		if inst.done and inst.nextGate then
+			local okN, nx = pcall(S.HunterLive.gates.next.view, player, inst) -- (NEXT GATE on the results)
+			out.next = if okN then nx else nil
+		end
 		if not G.isGroup(inst) then
 			return
 		end

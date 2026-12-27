@@ -83,6 +83,22 @@ function WithFriends.install(L: any): any
 	local function instOf(p: any): any
 		return L.dungeons and L.dungeons.of(p)
 	end
+	-- (a Gate that is over holds nobody: they can be asked along, and a press takes them out of it on the way)
+	local function inGate(p: any): boolean
+		local inst = instOf(p)
+		return inst ~= nil and not inst.done
+	end
+	local function stepOut(p: any)
+		local inst = instOf(p)
+		if inst and inst.done then
+			local N = L.gates and L.gates.next
+			if N and N.out then
+				N.out(p)
+			else
+				L.dungeons.leave(p)
+			end
+		end
+	end
 	local function dueling(p: any): boolean
 		return (L.arena and L.arena.of and L.arena.of(p)) ~= nil and L.arena.of(p) ~= false
 	end
@@ -293,7 +309,7 @@ function WithFriends.install(L: any): any
 		if why then
 			return no(why)
 		end
-		if instOf(p) then
+		if inGate(p) then
 			return no("You're in a Gate yourself.")
 		end
 		local host = inst.host
@@ -301,6 +317,7 @@ function WithFriends.install(L: any): any
 		if not host or not battle or not S.raidOffers or not S.handlers.battleJoin then
 			return no("Nobody can follow them in there.")
 		end
+		stepOut(p)
 		S.raidOffers[p] = { host = host.UserId, battle = battle, untilTime = os.clock() + 20 }
 		local ok, res = pcall(S.handlers.battleJoin, p, session, { host = host.UserId, carried = true })
 		S.raidOffers[p] = nil
@@ -327,6 +344,7 @@ function WithFriends.install(L: any): any
 		elseif atHome(q) then
 			return no(nameOf(q) .. " is at home. Meet them outside.")
 		end
+		stepOut(p)
 		if L.walking[p] then
 			why = L.busy and L.busy(p)
 			if why then
@@ -416,7 +434,7 @@ function WithFriends.install(L: any): any
 		if bad then
 			return bad
 		end
-		if instOf(p) then
+		if inGate(p) then
 			return no("You're in a Gate.")
 		end
 		return go(p, session, q)
@@ -428,7 +446,7 @@ function WithFriends.install(L: any): any
 	local toldOf: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any -- [a Gate gone into] = who has had their line
 	local function free(p: any): boolean
 		local session = S.sessions[p]
-		return session ~= nil and tied(p, session) == nil and not instOf(p) and not dueling(p)
+		return session ~= nil and tied(p, session) == nil and not inGate(p) and not dueling(p)
 	end
 	local function line(to: any, by: any, rank: any, inside: boolean)
 		local r = math.clamp(math.floor(tonumber(rank) or 1), 1, 6)
@@ -618,7 +636,7 @@ function WithFriends.install(L: any): any
 	-- would take you there now
 	function F.way(p: any, q: any): (string, boolean?)
 		local session, words, join = S.sessions[p], placeOf(q)
-		if not session or tied(p, session) or instOf(p) or dueling(p) then
+		if not session or tied(p, session) or inGate(p) or dueling(p) then
 			return words, nil
 		elseif instOf(q) then
 			return words, join or holds(p, instOf(q)) or nil

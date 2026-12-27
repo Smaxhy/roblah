@@ -427,6 +427,9 @@ function FriendMarks.told(d: any)
 		end)
 	elseif type(d.gateMate) == "table" then
 		local g = d.gateMate
+		if g.inside and ctx.plate and ctx.plate() then
+			return
+		end
 		local text = tostring(g.r) .. "-rank. Go in together?"
 		if g.over then
 			text = tostring(g.r) .. "-rank, over yours: they carry you, for less pay."
