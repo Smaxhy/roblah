@@ -1492,10 +1492,11 @@ local function takePart(shape: Enum.PartType?, props: any, reserve: number?): Ba
 		found.Transparency = props.Transparency or 0
 		found.Reflectance = 0
 	end)
-	-- (never a wide box you see through: strokes of light where it stands, client/FxFigure)
-	if not gem and not props.Keep and shape ~= Enum.PartType.Ball and shape ~= Enum.PartType.Cylinder and props.Size then
+	-- (never a wide box you see through: strokes of light where it stands, client/FxFigure. Orb: nor a plain
+	-- ball, whatever it grows to: a bubble, a drop)
+	if not gem and not props.Keep and (props.Orb or (shape ~= Enum.PartType.Ball and shape ~= Enum.PartType.Cylinder)) and props.Size then
 		local F = sibling("FxFigure")
-		if F and F.wide(props.Size, props.Transparency, props.Material) then
+		if F and (props.Orb or F.wide(props.Size, props.Transparency, props.Material)) then
 			local ok, undo = Watch.try("a box as light", F.unbox, found, quality().tier == "low")
 			unboxed[found] = if ok then undo else nil
 		end

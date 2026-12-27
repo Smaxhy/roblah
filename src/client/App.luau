@@ -3198,7 +3198,11 @@ function App.start()
      if not title or not title.gui.Visible then return end
      local current=title
      current.hide()
-     local ok,err=pcall(function() require(script.Parent.OpeningCutscene).play("full") end)
+     -- (with your own Hunter in it, as they are now)
+     local ok,err=pcall(function()
+      local film=require(script.Parent.OpeningCutscene)
+      film.play("full",nil,nil,{you=film.mine(state.life)})
+     end)
      if not ok then warn(err) end
      if title==current then current.showAgain() end
     end,

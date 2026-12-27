@@ -18,6 +18,13 @@ local IDENT = CFrame.identity
 local function rx(d: number): CFrame
 	return A(rad(d), 0, 0)
 end
+-- (a piece that is meant to be solid says what it is: tests/block_census)
+local function called(name: string, b: any): any
+	if b then
+		b.Name = name
+	end
+	return b
+end
 local function ry(d: number): CFrame
 	return A(0, rad(d), 0)
 end
@@ -624,7 +631,7 @@ S.wall = function(C)
 	local cf = CFrame.fromMatrix(at, way:Cross(UP), UP, -way)
 	local stone = rgb(74, 74, 84)
 	-- a skin of blocks over the wall, a dark hole behind them
-	local hole = C:block(V(H * 0.72, H * 1.02, 0.2), cf * F(0, H * 0.51, -0.15), rgb(6, 6, 9), M.SmoothPlastic)
+	local hole = called("Hole", C:block(V(H * 0.72, H * 1.02, 0.2), cf * F(0, H * 0.51, -0.15), rgb(6, 6, 9), M.SmoothPlastic))
 	local blocks = {}
 	local cols, rows = if C.low then 3 else 5, if C.low then 4 else 7
 	local w, h = H * 0.86 / cols, H * 1.12 / rows
@@ -958,13 +965,13 @@ S.molten = function(C)
 	local H, f = C.H, C.foot
 	local hot, crust = rgb(255, 120, 40), rgb(44, 34, 34)
 	local R = math.max(C.R, H * 0.36) * 1.25
-	local pool = C:round(V(0.2, 0.3, 0.2), F(f + UP * 0.06), hot, M.Neon)
+	local pool = C:round(V(0.2, 0.3, 0.2), F(f + UP * 0.06), hot, M.Neon, nil, "pool")
 	local rim = {}
 	local n = if C.low then 8 else 16
 	for i = 1, n do
 		local a = i / n * 2 * pi
 		local d = V(cos(a), 0, sin(a))
-		table.insert(rim, { d = d, b = C:block(V(R * 0.42, H * 0.05, R * 0.3), F(f - UP * 2), crust:Lerp(rgb(80, 66, 60), C.rng:NextNumber(0, 0.6)), M.Basalt, if i % 2 == 0 then "WedgePart" else "Part") })
+		table.insert(rim, { d = d, b = C:block(V(R * 0.42, H * 0.05, R * 0.3), F(f - UP * 2), crust:Lerp(rgb(80, 66, 60), C.rng:NextNumber(0, 0.6)), M.Basalt, if i % 2 == 0 then "WedgePart" else "CornerWedgePart") })
 	end
 	C:move(0, 0.01, C:feet(V(0, -H * 1.12, 0)))
 	C:pose(0, 0.01, { ArmR = rx(168), ArmL = rx(20), Head = rx(-20) })
@@ -1029,7 +1036,7 @@ S.deep = function(C)
 	local H, f = C.H, C.foot
 	local sea, foam = if C.info.kind == "bog_toad" then rgb(66, 82, 44) else rgb(28, 74, 92), if C.info.kind == "bog_toad" then rgb(132, 148, 90) else rgb(184, 224, 232)
 	local R = math.max(C.R * 1.3, H * 0.75)
-	local water = C:round(V(1, 0.3, 1), F(f + UP * 0.05), sea, M.Glass, 0.12)
+	local water = C:round(V(1, 0.3, 1), F(f + UP * 0.05), sea, M.Glass, 0.12, "pool")
 	local column = {}
 	for i = 1, if C.low then 8 else 18 do
 		table.insert(column, { a = i * 2.4, u = i / 18, b = C:round(V(1, 1, 1), F(f - UP * 9), sea:Lerp(foam, (i % 4) * 0.22), M.Glass, 0.25) })
@@ -1111,7 +1118,7 @@ S.souls = function(C)
 	for i = 1, if C.low then 4 else 9 do
 		local a = i / 9 * 2 * pi + 0.4
 		local from = C:p(cos(a) * 1.9, sin(a) * 1.9, 0.05 + (i % 3) * 0.22)
-		wisps[i] = { from = from, a = a, t0 = 0.1 + i * 0.1, b = C:round(V(0.4, 0.4, 0.4), F(from), C.hue:Lerp(WHITE, 0.55), M.Neon, 0.2) }
+		wisps[i] = { from = from, a = a, t0 = 0.1 + i * 0.1, b = C:round(V(0.6, 0.6, 0.6), F(from), C.hue:Lerp(WHITE, 0.55), M.Neon, 0.2) }
 	end
 	local shown = -1
 	C.each = function(t: number)
@@ -1367,7 +1374,7 @@ S.burrow = function(C)
 		local a, b = start:Lerp(mid, u), mid:Lerp(f, u)
 		local p = a:Lerp(b, u)
 		local s = H * 0.12 * (0.8 + C.rng:NextNumber() * 0.5)
-		table.insert(humps, { p = p, u = u, s = s, b = C:block(V(s * 1.5, s, s * 1.4), F(p - UP * s * 2), stone:Lerp(rgb(40, 36, 36), C.rng:NextNumber(0, 0.4)), mat, if i % 2 == 0 then "WedgePart" else "Part"), r = C.rng:NextNumber(0, 6) })
+		table.insert(humps, { p = p, u = u, s = s, b = C:block(V(s * 1.5, s, s * 1.4), F(p - UP * s * 2), stone:Lerp(rgb(40, 36, 36), C.rng:NextNumber(0, 0.4)), mat, if i % 2 == 0 then "WedgePart" else "CornerWedgePart"), r = C.rng:NextNumber(0, 6) })
 	end
 	C:move(0, 0.01, C:feet(V(0, -H * 1.2, 0), rx(40)))
 	C:pose(0, 0.01, { ArmR = rx(150), ArmL = rx(150), Head = rx(20) })
@@ -1491,8 +1498,15 @@ S.anvil = function(C)
 	local iron, hot = rgb(58, 58, 68), rgb(255, 140, 60)
 	local at = C:p(-0.42, 0, 0)
 	local cf = CFrame.lookAt(at, f)
-	C:block(V(H * 0.26, H * 0.24, H * 0.18), cf * F(0, H * 0.12, 0), iron:Lerp(rgb(30, 30, 34), 0.4), M.Metal)
-	C:block(V(H * 0.44, H * 0.09, H * 0.2), cf * F(0, H * 0.285, 0), iron, M.Metal)
+	-- (an anvil: a wide foot, a narrow waist, a face with a horn on one end)
+	for _, q in {
+		{ V(H * 0.3, H * 0.07, H * 0.22), F(0, H * 0.035, 0), 0.4 },
+		{ V(H * 0.17, H * 0.14, H * 0.13), F(0, H * 0.14, 0), 0.3 },
+		{ V(H * 0.34, H * 0.1, H * 0.17), F(-H * 0.02, H * 0.26, 0), 0 },
+	} do
+		called("Anvil", C:block(q[1], cf * q[2], iron:Lerp(rgb(30, 30, 34), q[3]), M.Metal))
+	end
+	C:block(V(H * 0.12, H * 0.08, H * 0.2), cf * F(H * 0.25, H * 0.27, 0) * ry(90) * rz(180), iron, M.Metal, "WedgePart")
 	local blade = C:block(V(H * 0.62, H * 0.018, H * 0.06), cf * F(H * 0.06, H * 0.34, 0), hot, M.Neon)
 	C:shot(1.75, C:out(1.3, 0.55, 0.12), C:out(1.12, 0.46, 0.13), C:p(-0.1, 0, 0.42), C:p(-0.1, 0, 0.42), { ease = "linear", fov = { 48, 44 } })
 	C:shot(1.15, C:p(-1.05, 0.5, 0.4), C:p(-0.98, 0.44, 0.42), C:p(-0.1, 0, 0.66), C:p(-0.05, 0, 0.68), { ease = "smooth", fov = { 50, 46 } })
@@ -1597,12 +1611,12 @@ S.mirror = function(C)
 		local a = ((i - 1) / (n - 1) - 0.5) * pi * 0.95
 		local p = f + (C.front * (1 - cos(a)) * 0.9 + C.side * sin(a)) * (H * 1.05) - C.front * (H * 0.1)
 		local cf = CFrame.lookAt(p, C:p(1.1, 0, 0))
-		local g = C:block(V(H * 0.52, h, 0.2), cf * F(0, h / 2, 0), rgb(52, 58, 84), M.Glass, nil, 0.62)
-		C:block(V(H * 0.58, H * 0.05, 0.5), cf * F(0, h, 0), rgb(150, 124, 76), M.Metal)
-		C:block(V(H * 0.05, h, 0.5), cf * F(H * 0.28, h / 2, 0), rgb(150, 124, 76), M.Metal)
-		C:block(V(H * 0.05, h, 0.5), cf * F(-H * 0.28, h / 2, 0), rgb(150, 124, 76), M.Metal)
+		local g = called("Mirror", C:block(V(H * 0.52, h, 0.2), cf * F(0, h / 2, 0), rgb(52, 58, 84), M.Glass, nil, 0.62))
+		called("Mirror", C:block(V(H * 0.58, H * 0.05, 0.5), cf * F(0, h, 0), rgb(150, 124, 76), M.Metal))
+		called("Mirror", C:block(V(H * 0.05, h, 0.5), cf * F(H * 0.28, h / 2, 0), rgb(150, 124, 76), M.Metal))
+		called("Mirror", C:block(V(H * 0.05, h, 0.5), cf * F(-H * 0.28, h / 2, 0), rgb(150, 124, 76), M.Metal))
 		-- (dark in each, and two lit eyes, at its height)
-		C:block(V(H * 0.5, h * 0.98, 0.1), cf * F(0, h / 2, 0.2), C.hue:Lerp(rgb(8, 8, 14), 0.88), M.SmoothPlastic)
+		called("Mirror", C:block(V(H * 0.5, h * 0.98, 0.1), cf * F(0, h / 2, 0.2), C.hue:Lerp(rgb(8, 8, 14), 0.88), M.SmoothPlastic))
 		local eyes = {}
 		for s = -1, 1, 2 do
 			table.insert(eyes, C:round(V(H * 0.052, H * 0.022, 0.16), cf * F(s * H * 0.052, H * 0.8, -0.22) * A(0, 0, s * -0.3), C.info.glow or C.hue, M.Neon))
@@ -1735,7 +1749,7 @@ S.pour = function(C)
 		local from = C:p(cos(a) * 1.35, sin(a) * 1.35, 1.0 + (i % 5) * 0.18)
 		drops[i] = { from = from, a = a, t = 0.15 + (i % 6) * 0.17, s = H * (0.1 + (i % 4) * 0.035), b = C:round(V(1, 1, 1), F(from), goo, M.Glass, 0.12) }
 	end
-	local pool = C:round(V(1, 1, 1), F(f - UP * 4), goo, M.Glass, 0.08)
+	local pool = C:round(V(1, 1, 1), F(f - UP * 4), goo, M.Glass, 0.08, "pool")
 	C:move(0, 0.01, C:feet(V(0, -H * 0.5, 0)))
 	C:move(2.35, 2.75, C:feet(V(0, H * 0.24, 0)), "out")
 	C:move(2.75, 3.0, C:feet(V(0, -H * 0.06, 0)), "in")
@@ -1811,7 +1825,7 @@ S.snowdrift = function(C)
 	end
 	local sheets = {}
 	for i = 1, if C.low then 2 else 4 do
-		sheets[i] = C:block(V(H * 5, H * 1.9, 0.2), CFrame.lookAt(C:p(0.75 - i * 0.42, 0, 0.8), C:p(3, 0, 0.8)), rgb(206, 220, 238), M.SmoothPlastic, nil, 1)
+		sheets[i] = C:bank(V(H * 5, H * 1.9, 2), CFrame.lookAt(C:p(0.75 - i * 0.42, 0, 0.8), C:p(3, 0, 0.8)), rgb(206, 220, 238), { speed = H * 1.4 })
 	end
 	C:shot(1.72, C:out(1.05, 0.1, 0.12), C:out(0.98, 0.08, 0.13), f + way * far + UP * (H * 0.55), f + way * far + UP * (H * 0.55), { ease = "linear", fov = { 46, 42 } })
 	C:shot(1.0, C:out(1.0, 0.22, 0.1), C:out(0.94, 0.18, 0.12), C:p(-0.1, 0, 0.55), C:p(0, 0, 0.58), { ease = "linear", fov = { 56, 52 } })
@@ -1823,7 +1837,7 @@ S.snowdrift = function(C)
 		local calm = clamp01((t - 3.0) / 0.5)
 		for i, b in sheets do
 			if b then
-				b.Transparency = 1 - (0.2 + 0.72 * gust) * (1 - calm) * (if i == 1 then 0.9 else 0.8)
+				b.thick((0.2 + 0.72 * gust) * (1 - calm) * (if i == 1 then 0.9 else 0.8))
 			end
 		end
 		for _, q in flakes do

@@ -2,6 +2,7 @@
 	THE LIVE CITY'S CUTSCENES AND THE PLAYER'S CAMERA (client/Cinematics, client/PlayerCamera),
 	PLAYED ON REAL ROBLOX INSTANCE TYPES with the services stood in for:
 		lune run tests/cinematics_check
+		lune run tests/cinematics_check plain     only: no plain block, ball or board in any of them (tests/block_census)
 	A fake clock drives it: every frame runs the render steps in Roblox's order round a stand-in
 	for Roblox's own camera (behind your character, taking its heading from where the camera
 	looks: as Roblox's does), and task.delay, tweens and the effects' animations run on it. The
@@ -77,6 +78,10 @@ for _, cls in { "Workspace", "WorldModel" } do
 	end)
 end
 roblox.implementMethod("ParticleEmitter", "Emit", function() end)
+-- (the clock server and clients share: client/HunterLive reads who is in a fight by it)
+roblox.implementMethod("Workspace", "GetServerTimeNow", function()
+	return os.clock()
+end)
 for _, cls in { "Part", "MeshPart", "WedgePart", "TrussPart", "CornerWedgePart" } do
 	pcall(function()
 		roblox.implementProperty(cls, "Position", function(self)
@@ -338,6 +343,20 @@ Loader.globals = {
 	end,
 	debug = setmetatable({ profilebegin = function() end, profileend = function() end }, { __index = debug }),
 }
+local PLAIN = process.args[1] == "plain"
+local hook: any = { workspace = workspace }
+if PLAIN then
+	-- (who made each part, for the census)
+	Loader.globals.Instance = setmetatable({ new = function(cls, parent)
+		local p = if parent then I.new(cls, parent) else I.new(cls)
+		if hook.onSet then
+			hook.onSet(p, "new")
+		end
+		return p
+	end }, { __index = I })
+end
+local census: any = nil
+local beat = 0
 if not roblox.Random then
 	-- (a seeded stand-in, Roblox's Random's shape)
 	Loader.globals.Random = { new = function(seed)
@@ -514,6 +533,23 @@ local function frame(dt: number)
 	renderSig:Fire(dt)
 	CombatFx.stepJobs(dt)
 	GateVfx.stepAll(dt)
+	beat += 1
+	if census and beat % 2 == 0 and (Cinematics.showing() or Cinematics.returning()) then
+		local c = Cinematics.current()
+		census.look((if c then c.kind .. (if c.data and c.data.tier then " " .. c.data.tier else "") else "after it") .. " (" .. place .. ")", dt * 2)
+	end
+end
+if PLAIN then
+	census = require("./block_census")(hook, function(d)
+		local p = d
+		while p and p ~= workspace do
+			if p.ClassName == "Model" and (p:FindFirstChildOfClass("Humanoid") or p:FindFirstChild("Torso")) then
+				return true
+			end
+			p = p.Parent
+		end
+		return false
+	end)
 end
 local DT = 1 / 30
 local function run(seconds: number, each: ((number) -> ())?)
@@ -805,6 +841,20 @@ do
 	check((restored()), "  everything is back", select(2, restored()))
 end
 
+if PLAIN then
+	for tier = 1, 3 do
+		playThrough({ kind = "classUp", tier = tier, title = "Iron Wall", class = "tanker" }, "classUp")
+		playThrough({ kind = "crowning", tier = tier, title = "The Long Night", element = "shadow", class = "mage", subclass = "Oath" }, "crowning")
+	end
+	playThrough({ kind = "eventStart", at = { 40, 0, -60 }, title = "Mana Storm" }, "eventStart")
+	playThrough({ kind = "eventStart", title = "Mana Storm" }, "eventStart")
+	local rows = census.rows()
+	for _, r in rows do
+		check(false, string.format("%-7s %-16s %s %s %s x%d, %.1f s   %s   [%s]", r.kind, r.name, r.size, r.material, r.color, r.n, r.seconds, r.who, table.concat(r.at, ", ")))
+	end
+	check(#rows == 0, "no plain block, ball, board or lit box in any of them", #rows .. " kinds")
+	process.exit(if #rows > 0 then 1 else 0)
+end
 print("3. skipping")
 do
 	place, where = "room", "dungeon"

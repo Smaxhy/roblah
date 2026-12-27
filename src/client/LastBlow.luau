@@ -211,6 +211,9 @@ S.ranger = function(K)
 		K.fx("gather", from, LET - 0.1, { R = 3.4 })
 	end)
 	local wood = C:block(V(0.24, 0.24, 6), F(from), rgb(58, 42, 34), M.Wood, nil, 1)
+	if wood then
+		wood.Name = "Shaft"
+	end
 	local tip1 = C:block(V(0.2, 0.55, 1.9), F(from), rgb(226, 234, 240), M.Metal, "WedgePart", 1)
 	local tip2 = C:block(V(0.2, 0.55, 1.9), F(from), rgb(226, 234, 240), M.Metal, "WedgePart", 1)
 	local vane1 = C:block(V(0.1, 0.8, 1.7), F(from), K.P.hue, M.SmoothPlastic, "WedgePart", 1)
@@ -732,7 +735,7 @@ end
 D.sink = function(C, K, t)
 	C:pose(t, t + 0.25, { Torso = rx(16) * ry(-20), Head = rx(24), ArmR = rx(170) * rz(16), ArmL = rx(120) * rz(-30), Body = rx(-8) }, "out")
 	C:move(t + 0.25, t + 1.35, C:feet(V(0, -C.H * 1.2, 0), ry(70)), "in")
-	local pool = C:round(V(1, 0.3, 1), F(C.foot + UP * 0.08), if C.info.kind and string.find(C.info.kind, "slime") then C.hue else rgb(26, 62, 80), M.Glass, 0.12)
+	local pool = C:round(V(1, 0.3, 1), F(C.foot + UP * 0.08), if C.info.kind and string.find(C.info.kind, "slime") then C.hue else rgb(26, 62, 80), M.Glass, 0.12, "pool")
 	local prev = C.each
 	C.each = function(q: number, dt: number)
 		if prev then

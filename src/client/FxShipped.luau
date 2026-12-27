@@ -1111,7 +1111,7 @@ function FxShipped.bar(props: any, dur: number, f: ((any, number) -> ())?): any?
 		local soft = round or W >= THIN
 		if soft ~= l.soft then
 			l.soft = soft
-			local texture = if soft then TEX.glow else ""
+			local texture = if soft then swap[TEX.glow] or TEX.glow else ""
 			if l.tex ~= texture then
 				l.tex = texture
 				l.beam.Texture = texture
@@ -1155,7 +1155,8 @@ local NAMES = { "Size", "Transparency", "Color" }
 -- character (Roblox's camera script sets it for every part there), and the lit block with it
 local function ghost(p: any)
 	pcall(function()
-		local none = Instance.new("SpecialMesh")
+		-- (one rounded by a mesh of its own has only that one drawn)
+		local none = p:FindFirstChildOfClass("SpecialMesh") or Instance.new("SpecialMesh")
 		none.Name = "Ghost"
 		none.MeshType = Enum.MeshType.Brick
 		none.Scale = Vector3.zero

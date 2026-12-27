@@ -57,6 +57,12 @@ WorldGlow.KIND = {
 	-- (a boss's game, a hard island, a hunt)
 	WeakPoint = WORN, RunePad = WORN, SplitCore = WORN, GatherMark = WORN, SpreadMark = WORN, ExitGate = WORN, WayOut = WORN, ["Rogue challenge"] = WORN,
 	Duty_ = WORN, ["Field recording "] = WORN,
+	-- (an island's stages and the houses that burn on it, a trial's hall, a guild war's points, the signal bells of
+	-- the night crossing, the northern lights over the ice town)
+	ArcSwitch = GEM, Heartstone = GEM, FrontRunner = BULB, HouseFire = { kind = "fire", broad = true },
+	TrialRing = WORN, TrialBar = WORN, TrialSweep = WORN, TrialLamp = BULB, WarPoint = WORN,
+	Control = WORN, NestHeart = GEM,
+	SignalBell = BULB, ["Receiver lamp"] = WORN, Aurora = { kind = "curtain", run = 0.12, sheet = true }, Opal = BULB, Beacon = BULB, PartyLantern = BULB, StallLamp = BULB,
 	PowerCrystal = GEM, DenCrystal = GEM, CrownStone = GEM, AmberLamp = GEM, QueenHeart = GEM, GreatCrystal = GEM,
 	Crystal = CUT, RoofCrystal = CUT, StarShard = CUT, Shard = CUT, Coral = CUT, Icicle = CUT, StandingIce = CUT,
 	Light = BULB, Lamp = BULB, LampHead = BULB, Lantern = BULB, PaperLantern = BULB, MastLamp = BULB, GraveLight = BULB, GateLantern = BULB, WayLamp = BULB, Spray = WORN, Pendant = WORN, ["Undercroft light"] = BULB,

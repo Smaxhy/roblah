@@ -496,8 +496,11 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				table.insert(parts, T.made(I, V(if row == 2 then 1.9 else 1.3, 4, 1.2), F(g - UP * 9), life, "double"))
 			end
 		end
+		local clear = parts[1].Transparency
 		T.stand(d, "wave", parts, life + 0.05, function(h, _dt, t)
 			local r, high = f(t)
+			local cam = (game:GetService("Workspace") :: any).CurrentCamera
+			local eye = if cam then cam.CFrame.Position else g + UP * 200
 			high = max(0.1, high)
 			local long = max(2.4, 2 * pi * r / n * 1.25)
 			for i, p in h.parts do
@@ -508,7 +511,10 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				local y = (0.35 + row * 0.42) * high * (1 + 0.16 * sin(a * 4 + t * 9))
 				local lean = (if goesOut then 1 else -1) * row * row * 0.34 * high * 0.4
 				p.Size = V(if row == 1 then 1.9 else 1.3, long, 1.2)
-				p.CFrame = look(g + way * (r + lean) + V(0, y, 0), V(-way.Z, 0, way.X)) * LAY
+				local at = g + way * (r + lean) + V(0, y, 0)
+				p.CFrame = look(at, V(-way.Z, 0, way.X)) * LAY
+				-- (half as bright or less where it passes your own eyes)
+				p.Transparency = 1 - (1 - clear) * (0.3 + 0.55 * clamp(((at - eye).Magnitude - 10) / 26, 0, 1))
 			end
 		end)
 	end

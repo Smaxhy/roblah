@@ -811,14 +811,24 @@ def _(k):
 
 @design("sand_spitter")
 def _(k):
-    m = roller(k, 4, 1.0, 0.85, 0.46, 0.6, stone=(222, 196, 140), glow=(255, 226, 150))
+    m = roller(k, 4, 1.0, 0.85, 0.46, 0.0, stone=(222, 196, 140), glow=(255, 226, 150), fin=(196, 120, 70), fin2=(232, 170, 104))
     c, r = m.F["headc"], m.F["headr"]
-    # cheeks packed with grit, a snout like a pipe
+    f = m.F["dome"]
+    # cheeks packed with grit, and a trunk to blow it through, its mouth held up
     for s in (1, -1):
-        m.add("Head", blob("skin2", c + A((s * r * 0.95, -r * 0.35, -r * 0.35)), (r * 0.72, r * 0.62, r * 0.75), seg=(5, 8), box=0.5))
-    m.add("Head", lathe("skin", [(0, r * 0.28), (r * 1.2, r * 0.24), (r * 1.35, r * 0.36), (r * 1.6, r * 0.32)], n=8, R=rotm("x", -84), at=c + A((0, -0.16, -r * 1.7))) + lathe("dark", [(r * 1.55, r * 0.22), (r * 1.62, r * 0.2)], n=8, R=rotm("x", -84), at=c + A((0, -0.16, -r * 1.7)), box=0))
-    for i in range(5):
-        m.add("Curl", blob("stone", m.F["dome"](-0.7 + 0.35 * i, (-1) ** i * 18, 0.0), (0.30, 0.12, 0.26), seg=(4, 7), jag=0.1, seed=i, box=0.15), gear=True)
+        m.add("Head", blob("skin2", c + A((s * r * 0.95, -r * 0.35, -r * 0.35)), (r * 0.80, r * 0.72, r * 0.85), seg=(5, 8), box=0.5))
+    P = [c + A(p) * r for p in ((0, -0.35, -1.6), (0, -0.75, -2.7), (0, -0.60, -3.7), (0, 0.10, -4.4), (0, 0.55, -4.6))]
+    m.add("Head", limb("skin", P, [r * 0.40, r * 0.34, r * 0.30, r * 0.33, r * 0.46], n=8, sq=0))
+    m.add("Head", limb("dark", [P[-1] - A((0, 0.05, 0)), P[-1] + A((0, 0.04, -0.01))], [r * 0.34, r * 0.34], n=8, sq=0, box=0))
+    # a sail of dune-coloured skin on tall spines: it shows over the sand when the rest is under it
+    for i in range(6):
+        z = -0.95 + 0.38 * i
+        L = (0.75, 1.15, 1.45, 1.40, 1.05, 0.65)[i]
+        p = f(z, 0, -0.10)
+        m.add("Curl", horn("stone", [p, p + A((0, L * 0.55, 0.12)), p + A((0, L, 0.42))], 0.085, 0.015, n=5, mid=1), gear=True)
+        if i:
+            m.add("Curl", plate("fin2" if i % 2 else "fin", [(o[2], o[1]) for o in (was[0], was[0] + A((0, was[1] * 0.86, 0.32)), p + A((0, L * 0.74, 0.24)), p)], (0, 0, 0), (0, 0, 1), (0, 1, 0), 0.03, 0.02, box=0.5), gear=True)
+        was = (p, L)
     return m
 
 

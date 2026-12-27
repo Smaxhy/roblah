@@ -1090,20 +1090,30 @@ Roblox's camera runs at 0.
 
 ## The opening, the title and the menu
 
-**The opening** (`client/OpeningCutscene.luau`, about 25 seconds, skipped at once by the button, Space,
+**The opening** (`client/OpeningCutscene.luau`, about 37 seconds, skipped at once by the button, Space,
 Enter, Escape or a pad's A, B or Start) plays the first time you join. One idea: **you were the child
-they saved, and you still wear the red scarf.** A Gate stands open over a night street; a child of six
-behind the rope; five Hunters come down in light, one after another; a beast goes over their heads for
-the child; a shield is there; he kneels and says "One day, that's you."; cut from the child's face to
-yours, twelve years later, the same scarf, the same street; you and he walk in, and the game's name
-comes up out of the Gate. After the first time it is the last four shots (7 seconds), or none
-(Settings > Intro). `Opening.SHOTS` and `ORDER` are the film; nothing but the actors moves on the road.
+they saved, and you still wear the red scarf.** Night and rain: a great bridge is broken in the middle,
+a Gate stands in the river, a bus hangs over the edge, and a child of six holds on to the rail beside
+it. A hand comes up over the road, and then a face. Six Hunters let go of a helicopter. The Tank holds
+the bus, the Mage freezes the wave, the Assassin runs up the arm, the Ranger shoots at the eye, the
+Fighter cuts it off the edge. The Tank kneels: "One day, that's you."; cut from the child's face to
+yours, twelve years later, the same scarf, the same place, first light; you walk out between the people
+who came to see you off, a Gate opens in the sky, and you run and jump. The game's name comes up out of
+its light. After the first time it is the morning alone (8 seconds), or none (Settings > Intro).
+
+It stands on a set of its own (`client/OpeningSet`), far from anything else; the city behind the title
+leaves the world for it (`Skyline.film`) and comes back. What happens is `client/OpeningFilm` (its
+`SHOTS` and `ORDER`; the fight is `OpeningFight`, the promise and the morning `OpeningMorning`), and
+`client/FilmActing` is how everybody in it moves: keys on a shot's own seconds, looks, hands that find
+what they hold, breath. It ends on your own Hunter once your save has one.
 **The title** (`UI/TitleMenu`, `client/TitleStage`) stands your own character in the city: a rooftop
 at dawn, a playground if you are a child, the Gate pad at night from A-rank up, with your partner and
 children beside you if you have them. One lit button, the rest quiet. The logo glides from where the
 opening left it.
 
-`tests/cutscene_check` plays the whole thing on a fake clock.
+`tests/cutscene_check` plays the whole thing on a fake clock and stops it at every moment;
+`tests/opening_scene_check` measures it frame by frame; `tools/front/opening.luau` with
+`tools/front/film.py` draws a strip of it in seconds.
 
 **The title** (`client/UI/TitleMenu.luau`) is live 3D: the Gate swirling behind six Hunters in
 their class gear, mana drifting, the camera turning. Press PLAY (or any key) to open **the main

@@ -50,6 +50,7 @@ end
 local Dance: any = nil
 local Pieces: any = nil
 local Shipped: any = nil
+local Figure: any = nil
 
 local function rx(d: number): CFrame
 	return A(math.rad(d), 0, 0)
@@ -74,6 +75,7 @@ function BossSet.new(d: any, S: any, P: any, api: any, model: Model, info: any):
 	if Pieces == nil then
 		Pieces = optional("FxPieces") or false
 		Shipped = optional("FxShipped") or false
+		Figure = optional("FxFigure") or false
 	end
 	local root = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart") :: any
 	if not root then
@@ -710,15 +712,64 @@ function Stage:block(size: Vector3, cf: CFrame, color: Color3, material: any?, c
 	end
 	return if ok then p else nil
 end
--- (the same, round: an egg, a drop, a heap of snow)
-function Stage:round(size: Vector3, cf: CFrame, color: Color3, material: any?, tr: number?): any
-	local p = self:block(size, cf, color, material, nil, tr, true)
-	if p then
+-- (the same, round: an egg, a drop, a heap of snow. how: "pool", water, goo or molten rock lying there;
+-- "glow", light on the floor and nothing else)
+function Stage:round(size: Vector3, cf: CFrame, color: Color3, material: any?, tr: number?, how: string?): any
+	local lit = material == Enum.Material.Neon
+	local lava = lit and how == "pool"
+	local p = self:block(size, cf, color, if lava then Enum.Material.CrackedLava else material, nil, tr, not lit or how ~= nil)
+	-- (one that is light and drawn as light needs no shape of its own)
+	if p and not p:GetAttribute("Worn") then
 		local sm = Instance.new("SpecialMesh")
 		sm.MeshType = Enum.MeshType.Sphere
 		sm.Parent = p
+		-- (a smooth ball of glass is a smooth ball: water is its edge, its drift, its light)
+		if Figure and (how or (material == Enum.Material.Glass and size.X >= 1)) then
+			local white = Color3.new(1, 1, 1)
+			local hue = if lit then color else color:Lerp(white, 0.35)
+			pcall(Figure.dress, p, how or "orb", { hue, hue:Lerp(white, 0.65), color:Lerp(BLACK, 0.6) }, self.low or how == nil)
+		end
 	end
 	return p
+end
+-- a stretch of the room full of driven snow, dust or mist: smoke all through `size`, blown along its X.
+-- bank.thick(k): how much of it there is now, 0..1 (what is out already thins with it)
+function Stage:bank(size: Vector3, cf: CFrame, color: Color3, o: any?): any
+	o = o or {}
+	local p = self:block(size, cf, color, Enum.Material.SmoothPlastic, nil, 1)
+	if not (p and Shipped) then
+		return nil
+	end
+	local ok, pe = pcall(function()
+		local e = Instance.new("ParticleEmitter")
+		e.Name = "Bank"
+		e.Texture = Shipped.shown(Shipped.TEX.smoke)
+		e.Color = ColorSequence.new(color)
+		e.LightInfluence, e.LightEmission = 0.3, 0
+		e.Shape, e.ShapeStyle = Enum.ParticleEmitterShape.Box, Enum.ParticleEmitterShapeStyle.Volume
+		e.EmissionDirection = Enum.NormalId.Right
+		e.SpreadAngle = Vector2.new(6, 6)
+		e.Speed = NumberRange.new(o.speed or 14, (o.speed or 14) * 1.8)
+		e.Lifetime = NumberRange.new(0.9, 1.5)
+		e.Rate = (o.rate or 30) * (if self.low then 0.5 else 1)
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 6), NumberSequenceKeypoint.new(1, 10) })
+		e.Rotation, e.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-30, 30)
+		e.Transparency = NumberSequence.new(1)
+		e.Parent = p
+		return e
+	end)
+	if not ok then
+		return nil
+	end
+	local bank, was = { part = p, emitter = pe }, -1
+	function bank.thick(k: number)
+		k = math.clamp(k, 0, 1)
+		if math.abs(k - was) > 0.02 then
+			was = k
+			pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 1 - k), NumberSequenceKeypoint.new(0.75, 1 - k), NumberSequenceKeypoint.new(1, 1) })
+		end
+	end
+	return bank
 end
 function Stage:throw(p: any, vel: Vector3, spin: number?, life: number?, gravity: number?)
 	if not p then
@@ -735,9 +786,9 @@ function Stage:shards(at: Vector3, n: number, size: number, color: Color3, mater
 	for _ = 1, math.max(1, math.floor(n * self.few + 0.5)) do
 		local s = size * r:NextNumber(0.35, 1.1)
 		local off = V(r:NextNumber(-1, 1), r:NextNumber(-0.6, 1), r:NextNumber(-1, 1)) * (spread or 1)
-		-- (broken off something: a wedge, a corner, seldom a whole block)
+		-- (broken off something: a wedge or a corner, never a whole block)
 		local cut = r:NextNumber()
-		local class = if material == Enum.Material.Neon then nil elseif cut < 0.5 then "WedgePart" elseif cut < 0.85 then "CornerWedgePart" else nil
+		local class = if material == Enum.Material.Neon then nil elseif cut < 0.5 then "WedgePart" else "CornerWedgePart"
 		local p = self:block(V(s * r:NextNumber(0.4, 1), s * r:NextNumber(0.25, 0.6), s * r:NextNumber(0.8, 1.6)), F(at + off) * A(r:NextNumber(0, 6), r:NextNumber(0, 6), r:NextNumber(0, 6)), color:Lerp(BLACK, r:NextNumber(0, 0.28)), material, class)
 		local v = way * r:NextNumber(0.5, 1.15) + (if off.Magnitude > 0.05 then off.Unit else UP) * (o.wild or way.Magnitude * 0.45)
 		self:throw(p, v, 9, 3.5, o.g)
@@ -939,6 +990,42 @@ function Stage:hide(f: ((BasePart) -> number)?)
 	for _, q in self:skin() do
 		q.LocalTransparencyModifier = if f then 1 - math.clamp(f(q), 0, 1) else 0
 	end
+end
+-- the same body again as it stands this moment, in stone, with its feet at `at`: one of a row of statues
+-- (nil when it can't be copied: then nobody stands there, never a figure made of blocks)
+function Stage:statue(at: Vector3, color: Color3, material: any): any
+	local ok, m = pcall(function()
+		local was = self.model.Archivable
+		self.model.Archivable = true
+		local c = self.model:Clone()
+		self.model.Archivable = was
+		-- (it is nobody: no name, no health bar, no mind, nothing that moves)
+		c.Name = "Statue"
+		for _, tag in c:GetTags() do
+			c:RemoveTag(tag)
+		end
+		for name in c:GetAttributes() do
+			c:SetAttribute(name, nil)
+		end
+		c:SetAttribute("Statue", true)
+		local off = at - self.foot
+		for _, d in c:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch = true, false, false, false
+				d.CastShadow = not self.low
+				d.Color, d.Material = color:Lerp(BLACK, self.rng:NextNumber(0, 0.16)), material
+				if d:IsA("MeshPart") and d.TextureID ~= "" then
+					d.TextureID = ""
+				end
+				d.CFrame += off
+			elseif not (d:IsA("DataModelMesh") or d:IsA("Model") or d:IsA("Folder")) then
+				d:Destroy()
+			end
+		end
+		c.Parent = self.S.folder
+		return c
+	end)
+	return if ok then m else nil
 end
 function Stage:stone(color: Color3, material: any)
 	self.was = {}

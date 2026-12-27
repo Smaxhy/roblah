@@ -371,6 +371,10 @@ local function lay(fig: any, p: BasePart, t: any, hidden: boolean): any
 	return m
 end
 
+-- (a filmed scene moves its people by CFrame, so nothing here has a velocity of its own: it says what
+-- their clothes feel, going and wind together. { v = Vector3, lift = how far they may rise, 1 as ever })
+C.felt = setmetatable({}, { __mode = "k" }) :: { [any]: any }
+
 -- capes and coat tails swing: back as you run, up as you fall, a slow breath of wind standing still
 function C.swayStep(dt: number)
 	local now = os.clock()
@@ -382,10 +386,11 @@ function C.swayStep(dt: number)
 			table.remove(list, i)
 			continue
 		end
-		local v = part.AssemblyLinearVelocity
+		local felt = C.felt[part.Parent]
+		local v = if felt then felt.v else part.AssemblyLinearVelocity
 		local loc = part.CFrame:VectorToObjectSpace(v)
 		-- (forward is -Z: running forward lifts the back of a cape; a front panel is pressed to the legs)
-		local target = math.clamp(-loc.Z * 0.045 + math.max(0, -v.Y) * 0.02, if e.front then -0.05 else -0.08, if e.front then 0.06 else 1.1) * e.k
+		local target = math.clamp(-loc.Z * 0.045 + math.max(0, -v.Y) * 0.02, if e.front then -0.05 else -0.08, if e.front then 0.06 else 1.1) * e.k * (if felt then felt.lift else 1)
 		target += (math.sin(now * 1.7 + e.seed) * 0.035 + math.sin(now * 3.1 + e.seed * 2) * 0.012 * (1 + math.abs(loc.Z) * 0.1)) * e.k
 		e.vel += ((target - e.pitch) * 60 - e.vel * 9) * dt
 		e.pitch += e.vel * dt

@@ -367,7 +367,7 @@ local function solid(S: any, o: any)
 		local done = false
 		X.part(S.P, o.shape, {
 			Name = o.name or "UltPiece", Gem = if o.gem and Fx.gems() then o.gem else nil, Size = o.size, CFrame = o.cf or F(S.P.at - UP * 60), Color = o.color or S.P.hue,
-			Material = o.mat or M_.SmoothPlastic, Transparency = base,
+			Material = o.mat or M_.SmoothPlastic, Transparency = base, Orb = o.orb,
 		}, life, function(p, k)
 			local tr = o.f(p, k, k * life) or base
 			if S.off ~= ZERO then
@@ -704,7 +704,7 @@ function MOTIF.venom(S, at, d, h, w, life, t0, i)
 		return at, e, clamp(w * 0.75, 0.6, 2.4), 0.16, UP, bent.Unit - UP * 0.7, h * 0.42 * g
 	end })
 	local r = clamp(w * 0.7, 0.45, 2.8)
-	solid(S, { shape = BALL, size = V(r, r, r) * 0.2, cf = F(at - UP * 3), color = P.hue, tr = 0.08, t0 = t0 + 0.14, life = min(life, 1.5), f = function(p, k, t)
+	solid(S, { shape = BALL, orb = r > 1.1, size = V(r, r, r) * 0.2, cf = F(at - UP * 3), color = P.hue, tr = 0.08, t0 = t0 + 0.14, life = min(life, 1.5), f = function(p, k, t)
 		local fat = r * out3(t / 0.35) * (1 + sin(t * 9 + i) * 0.06)
 		local fall = clamp((k - 0.6) / 0.25, 0, 1)
 		p.Size = if fall < 1 then V(fat, fat * (1 + fall * 0.5), fat) else V(fat * 2.6 * (1 - k + 0.2), 0.16, fat * 2.6 * (1 - k + 0.2))
@@ -1152,7 +1152,7 @@ function HEART.venom(S, at, R, T, life)
 		local a, far = i * 2.4, max(r, R * 0.12) + R * 0.44 * S.r()
 		local s = clamp(R * (0.09 + S.r() * 0.1), 1, 6)
 		local wait = 0.15 + S.r() * life * 0.4
-		solid(S, { shape = BALL, size = V(0.2, 0.2, 0.2), cf = F(at - UP * 4), color = P.hue:Lerp(P.hot, S.r() * 0.4), tr = 0.22, t0 = wait, life = 0.75, f = function(p, k)
+		solid(S, { shape = BALL, orb = s > 1.1, size = V(0.2, 0.2, 0.2), cf = F(at - UP * 4), color = P.hue:Lerp(P.hot, S.r() * 0.4), tr = 0.22, t0 = wait, life = 0.75, f = function(p, k)
 			local g = s * out3(k * 1.2)
 			p.Size = V(g, g * 0.86, g)
 			p.CFrame = F(at + round(a) * far + UP * g * 0.12)

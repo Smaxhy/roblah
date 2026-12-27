@@ -45,7 +45,8 @@ return function(S: any, help: any)
 			local s = H * C.rng:NextNumber(0.1, 0.2)
 			local b
 			if i % 9 == 0 then
-				b = C:block(V(H * 0.02, H * 0.012, H * 0.34), F(p) * A(C.rng:NextNumber(0.6, 1.5), a, 0), steel, M.Metal)
+				-- (a blade: it comes to a point)
+				b = C:block(V(H * 0.012, H * 0.03, H * 0.34), F(p) * A(C.rng:NextNumber(0.6, 1.5), a, 0), steel, M.Metal, "WedgePart")
 			elseif i % 7 == 0 then
 				b = C:round(V(s * 0.5, s * 0.5, s * 0.5), F(p), rgb(150, 44, 60), M.Glass)
 			else
@@ -54,7 +55,7 @@ return function(S: any, help: any)
 			table.insert(heap, { b = b, cf = b and b.CFrame, d = V(cos(a), 0, sin(a)), u = u })
 		end
 		-- (the bulk of it: the coins lie on this, and it goes down under them when it breaks)
-		local mound = C:round(V(R * 2.1, H * 1.15, R * 2.1), F(f), gold:Lerp(rgb(90, 62, 28), 0.45), M.CorrodedMetal)
+		local mound = C:round(V(R * 2.1, H * 1.15, R * 2.1), F(f), gold:Lerp(rgb(90, 62, 28), 0.3), M.Pebble)
 		local curl = { Torso = rx(-64), Head = rx(-30), ArmR = rx(80), ArmL = rx(80), LegR = rx(70), LegL = rx(70) }
 		C:move(0, 0.01, C:feet(V(0, -H * 0.5, 0)))
 		C:pose(0, 0.01, curl)
@@ -439,22 +440,21 @@ return function(S: any, help: any)
 		C:pose(0, 0.01, guard)
 		C:still(0, 2.7)
 		-- the six: the same stance, the same stone
-		for i = -3, 3 do
-			if i ~= 0 and not (C.low and math.abs(i) > 2) then
-				local p = f + C.side * (i * H * 0.52) - C.front * (H * 0.06)
-				local cf = CFrame.lookAt(p, p + C.front)
-				local g = grey:Lerp(rgb(70, 70, 78), C.rng:NextNumber(0, 0.4))
-				C:block(V(H * 0.36, H * 0.05, H * 0.36), cf * F(0, H * 0.025, 0), g, M.Slate)
-				for s = -1, 1, 2 do
-					C:block(V(H * 0.11, H * 0.36, H * 0.13), cf * F(s * H * 0.07, H * 0.22, 0), g, M.Slate)
-					C:block(V(H * 0.09, H * 0.32, H * 0.1), cf * F(s * H * 0.17, H * 0.6, -H * 0.06) * rx(48) * rz(s * -18), g, M.Slate)
+		-- (its own body copied once its pose is on it, each on a round stone foot)
+		C:at(0.02, function()
+			for i = -3, 3 do
+				if i ~= 0 and not (C.low and math.abs(i) > 2) then
+					local p = f + C.side * (i * H * 0.52) - C.front * (H * 0.06)
+					local g = grey:Lerp(rgb(70, 70, 78), C.rng:NextNumber(0, 0.4))
+					if C:statue(p, g, M.Slate) then
+						local foot = C:round(V(H * 0.4, H * 0.07, H * 0.4), F(p), g:Lerp(rgb(40, 40, 46), 0.4), M.Slate)
+						if foot then
+							foot.Name = "Plinth"
+						end
+					end
 				end
-				C:block(V(H * 0.27, H * 0.36, H * 0.17), cf * F(0, H * 0.58, 0), g, M.Slate)
-				C:block(V(H * 0.14, H * 0.15, H * 0.14), cf * F(0, H * 0.84, 0), g, M.Slate)
-				C:block(V(H * 0.17, H * 0.05, H * 0.17), cf * F(0, H * 0.93, 0), g, M.Slate)
-				C:block(V(H * 0.03, H * 0.74, H * 0.05), cf * F(0, H * 0.38, -H * 0.18), g, M.Slate)
 			end
-		end
+		end)
 		-- (the head follows you; then the stone lets go of it)
 		C:pose(1.95, 2.35, with(guard, { Head = rx(-10) * ry(-34) }), "inOut")
 		C:pose(2.7, 3.3, { ArmR = rx(20) * rz(26), ArmL = rx(20) * rz(-26), Torso = rx(6), Head = rx(-2) }, "inOut")
@@ -802,8 +802,11 @@ return function(S: any, help: any)
 				local d = V(cos(a), 0, sin(a))
 				local lean = if ring == 0 then 24 else -24
 				local p = mid + d * (C.R * 0.62 + 1.5) + UP * (H * (if ring == 0 then 0.3 else -0.3))
-				local b = C:block(V(H * 0.24, H * 0.66, 0.24), CFrame.lookAt(p, p + d) * rx(-lean), glass, M.Glass, if i % 3 == 0 then "WedgePart" else "Part", 0.42)
-				table.insert(panes, { b = b, d = d })
+				-- (each a facet that comes to a point, up above and down below: two wedges, their tall backs together)
+				local cf = CFrame.lookAt(p, p + d) * rx(-lean) * rz(ring * 180)
+				for s = -1, 1, 2 do
+					table.insert(panes, { b = C:block(V(0.24, H * 0.66, H * 0.12), cf * F(s * H * 0.06, 0, 0) * ry(-s * 90), glass:Lerp(WHITE, (s + 1) * 0.09), M.Glass, "WedgePart", 0.36), d = d })
+				end
 			end
 		end
 		C:block(V(0.3, H * 2, 0.3), F(mid + UP * (H * 1.6)), edge, M.Neon, nil, 0.4)
@@ -861,8 +864,8 @@ return function(S: any, help: any)
 		C:pose(2.8, 3.3, { Torso = rx(-26), Head = rx(-10), WingR = rz(-40), WingL = rz(40), ArmR = rx(60) * rz(44), ArmL = rx(60) * rz(-44) }, "inOut")
 		C:pose(3.6, 4.1, { Torso = rx(4), Head = rx(4), WingR = rz(50), WingL = rz(-50), ArmR = rx(10) * rz(40), ArmL = rx(10) * rz(-40) }, "out")
 		C:pose(4.4, 4.65, with(ROAR, { WingR = rz(62), WingL = rz(-62) }), "out")
-		local lake = C:round(V(1, 0.4, 1), F(f + UP * 0.06), rgb(24, 62, 74), M.Glass, 0.08)
-		local under = C:round(V(1, 0.3, 1), F(f + UP * 0.02), hot, M.Neon, 0.2)
+		local lake = C:round(V(1, 0.4, 1), F(f + UP * 0.06), rgb(24, 62, 74), M.Glass, 0.08, "pool") -- (its glass hides what is see-through behind it)
+		local under = C:round(V(1, 0.3, 1), F(f + UP * 0.02), hot, M.Neon, nil, "pool")
 		C:shot(1.55, C:out(1.35, 0.6, 0.5), C:out(1.2, 0.5, 0.36), C:p(0, 0, 0), C:p(0, 0, 0.05), { ease = "linear", fov = { 58, 52 } })
 		C:shot(1.2, C:out(1.05, -0.14, 0.05), C:out(0.95, -0.1, 0.06), C:p(0, 0, 0.12), C:p(0, 0, 0.24), { ease = "smooth", fov = { 48, 42 } })
 		C:shot(1.05, C:out(1.3, 0.5, 0.06), C:out(1.24, 0.42, 0.1), C:p(0, 0, 0.3), C:p(0, 0, 0.62), { ease = "out", fov = { 68, 62 }, roll = { -4, 0 } })
@@ -941,7 +944,7 @@ return function(S: any, help: any)
 		local turn = C.root.CFrame.Rotation
 		-- (built while it is still down there: everything is framed for where it is going to stand)
 		C.lifted = UP * (full - C.root.CFrame.Position.Y)
-		local glow = C:round(V(1, 0.3, 1), F(f + UP * 0.05), tint, M.Neon, 1)
+		local glow = C:round(V(1, 0.3, 1), F(f + UP * 0.05), tint, M.Neon, 1, "glow")
 		C:shot(T1, C:out(1.0, 0.52, 0.06), C:out(0.86, 0.46, 0.05), C:p(0, 0, 0.03), C:p(0, 0, 0.08), { ease = "smooth", fov = { 56, 46 }, roll = { -3, 0 } })
 		C:shot(T2 - T1, C:out(0.82, -0.36, 0.05), C:out(1.12, -0.4, 0.1), C:p(0, 0, 0.2), C:p(0, 0, 0.34), { ease = "out", fov = { 74, 58 } })
 		-- (over your shoulder, if you can see it from there: it is as big as it is because you're that small)

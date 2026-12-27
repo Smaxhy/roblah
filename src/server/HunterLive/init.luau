@@ -2425,7 +2425,7 @@ function HunterLive.install(S)
 			-- party member is knocked down, not killed: server/HunterLive/Allies)
 			local raw = m.def.dmg * (if (m.weakUntil or 0) > os.clock() then (m.weakMult or 1) else 1)
 			if AlliesMod then
-				AlliesMod.hurt(victim, raw)
+				AlliesMod.hurt(victim, raw, m)
 			else
 				local g = if (victim.guardUntil or 0) > os.clock() then (victim.guardMult or 1) else 1
 				victim.hum:TakeDamage(raw * (victim.takes or 0.5) * g)
@@ -3040,7 +3040,7 @@ function HunterLive.install(S)
 				local side = if life and sim.pack.ways then (sim.pack.ways.side(life, "heart")) else 0
 				return if side > 0 then 0.75 elseif side < 0 then 1.15 else 1
 			end,
-			healPlayer = healPlayer,
+			healPlayer = healPlayer, plays = function() return PW.playHelpers end, -- (AllyMoves)
 			playersNear = function(pos: Vector3, radius: number): { any }
 				return playersIn(pos, radius)
 			end,
@@ -6077,7 +6077,7 @@ function HunterLive.install(S)
         local other = uid and Players:GetPlayerByUserId(uid)
         local life = lifeOf(session)
         if (walking[player] and walking[player].dungeon) or not other or other==player or not life or not life.alive or life.age<12 or not life.flags.licensed or rankOf(session)<1 or life.pending or life.battle or life.battleWith or life.run or life.duel then return {ok=false,error="Finish your event and select an available friend."} end
-        local ok,friend = pcall(function() return player:IsFriendsWithAsync(uid) end)
+        local ok,friend = pcall(function() return (S.HunterLive.friends and S.HunterLive.friends.may(player,other)) or player:IsFriendsWithAsync(uid) end) -- (or of your party)
         local target = other.Character
         if not ok or not friend or not walking[other] or walking[other].dungeon or not target or target:GetAttribute("Dungeon") or target:GetAttribute("Arena") then return {ok=false,error="Your Roblox friend needs to be walking in this server."} end
         local pos=target:GetPivot()
@@ -6728,7 +6728,7 @@ function HunterLive.install(S)
 				end
 			end,
 		}
-		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Association", "assoc", false }, { "StreetScenes", "scenes", false }, { "CrownStreet", "crownStreet", false }, { "LifePeople", "people", false }, { "LifeMarks", "marks", false } } do
+		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Association", "assoc", false }, { "StreetScenes", "scenes", false }, { "CrownStreet", "crownStreet", false }, { "LifePeople", "people", false }, { "LifeMarks", "marks", false }, { "WithFriends", "friends", false } } do
 			local mod = script:FindFirstChild(spec[1])
 			if mod and (Ev or not spec[3]) then
 				local okW, resW = pcall(function()

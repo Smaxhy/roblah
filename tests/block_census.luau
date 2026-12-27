@@ -21,14 +21,22 @@
 	        square  an emitter that throws plain squares (no texture)
 ]]
 local LIT, BOX, SLAB = 0.45, 0.32, 0.6 -- (smaller than this, in studs, is a spark or a chip)
-local FIRM = { Slate = true, Rock = true, Basalt = true, Granite = true, Concrete = true, Ice = true, Glacier = true, Metal = true, DiamondPlate = true, Wood = true, WoodPlanks = true, Limestone = true, Marble = true, Fabric = true, Sand = true, Grass = true, LeafyGrass = true, CrackedLava = true }
+local FIRM = { Slate = true, Rock = true, Basalt = true, Granite = true, Concrete = true, Ice = true, Glacier = true, Metal = true, DiamondPlate = true, Wood = true, WoodPlanks = true, Limestone = true, Marble = true, Fabric = true, Sand = true, Grass = true, LeafyGrass = true, CrackedLava = true, Pebble = true, Cobblestone = true }
 local SKIP = { livePart = true, takePart = true, part = true, solid = true, fxPart = true, bar = true, newPart = true, tweenPart = true, made = true, take = true, asLight = true, seg = true }
 
 local BUILT = {
 	["FormCrownFx.thing"] = "an anvil, a gate, riders, bells", ["FormCrownFx.tree"] = "a tree's trunk", ["FormCrownFx.fruit"] = "its fruit", ["FormUltFx.ball"] = "a sun under its petals",
 	["CrownFront.effects"] = "a tower breaking up", ["Mountain"] = "a mountain, a hand of stone", ["Dawn.noon"] = "the noon sun's rays", ["Furnace.open"] = "a furnace's doors", ["FormCrownFx.pour"] = "bubbles of venom",
 }
-local function built(by: string): boolean
+local BUILT_NAME = {
+	Mirror = "a standing mirror: its glass, its dark, its frame", Hole = "the dark behind a broken wall (the stones round it stay)", Anvil = "an anvil: foot, waist, face and horn", Shaft = "an arrow's shaft, with its head and its feathers", Plinth = "what a statue stands on",
+	UltOrb = "a black sun: two hoops of light turn round it, and what it draws in runs to it",
+	Forged = "a great blade, shield, hammer, bell or plough put together of tubes, wedges and boards (client/PlayFxBladesKit)",
+}
+local function built(by: string, name: string): boolean
+	if BUILT_NAME[name] then
+		return true
+	end
 	for name in BUILT do
 		if string.find(by, name, 1, true) then
 			return true
@@ -50,7 +58,7 @@ return function(h: any, own: ((any) -> boolean)?): any
 				break
 			end
 			local file = string.match(src, "([%w_]+)%.luau") or string.match(src, "([%w_]+)$")
-			if string.find(src, "src/", 1, true) and file and file ~= "FxShipped" and not SKIP[name or ""] then
+			if string.find(src, "src/", 1, true) and file and file ~= "FxShipped" and not SKIP[name or ""] and not (h.skip and h.skip[file]) then
 				table.insert(out, file .. (if name and name ~= "" then "." .. name else "") .. ":" .. line)
 				if #out >= 2 then
 					break
@@ -76,7 +84,7 @@ return function(h: any, own: ((any) -> boolean)?): any
 
 	local function add(kind: string, d: any, size: string, big: number, extra: any)
 		local by = d:GetAttribute("MadeBy") or (d.Parent and d.Parent:GetAttribute("MadeBy")) or "?"
-		local key = kind .. "|" .. string.gsub(by, ":%d+", "") .. "|" .. d.Name .. "|" .. extra.shape .. extra.material
+		local key = kind .. "|" .. (if h.lines then by else (string.gsub(by, ":%d+", ""))) .. "|" .. d.Name .. "|" .. extra.shape .. extra.material
 		local r = rows[key]
 		if not r then
 			r = { kind = kind, who = by, name = d.Name, shape = extra.shape, material = extra.material, color = extra.color, size = size, big = big, seconds = 0, n = 0, at = {}, frame = -1, here = 0 }
@@ -139,6 +147,11 @@ return function(h: any, own: ((any) -> boolean)?): any
 				local L, low = math.max(s.X, s.Y, s.Z), math.min(s.X, s.Y, s.Z)
 				local mid = s.X + s.Y + s.Z - L - low
 				local shape = if cls == "MeshPart" then (if d.MeshId == "" and not d:GetAttribute("Meshed") then "Block" else "Mesh") else d.Shape.Name
+				-- (a block rounded by a mesh: an egg, a drop, or, flat, a pool)
+				local egg = if shape == "Block" then d:FindFirstChildOfClass("SpecialMesh") else nil
+				if egg and egg.MeshType.Name == "Sphere" then
+					shape = if low < 0.5 and mid > 1.6 then "Cylinder" else "Ball"
+				end
 				local mat = d.Material.Name
 				local extra = { shape = shape, material = mat, color = string.format("%d,%d,%d", d.Color.R * 255, d.Color.G * 255, d.Color.B * 255) }
 				local size = string.format("%.2fx%.2fx%.2f", L, mid, low) .. (if d.Transparency > 0.04 then string.format(" (%.0f%% clear)", d.Transparency * 100) else "")
@@ -147,10 +160,10 @@ return function(h: any, own: ((any) -> boolean)?): any
 					if L > LIT and not (shape == "Cylinder" and math.max(d.Color.R, d.Color.G, d.Color.B) < 0.25) then
 						add("lit", d, size, L * mid, extra)
 					end
-				elseif shape == "Wedge" and FIRM[mat] and mid >= 2 and L >= 3 and not d:FindFirstChildOfClass("Beam") and not built(d:GetAttribute("MadeBy") or "") then
+				elseif shape == "Wedge" and FIRM[mat] and mid >= 2 and L >= 3 and not d:FindFirstChildOfClass("Beam") and not built(d:GetAttribute("MadeBy") or "", d.Name) then
 					add("board", d, size, L * mid, extra)
 				elseif shape == "Ball" then
-					if low >= 1.2 and not FIRM[mat] and mat ~= "ForceField" and d.Transparency < 0.6 and not d:FindFirstChildOfClass("Beam") and not built(d:GetAttribute("MadeBy") or "") then
+					if low >= 1.2 and not FIRM[mat] and mat ~= "ForceField" and d.Transparency < 0.6 and not d:FindFirstChildOfClass("Beam") and not built(d:GetAttribute("MadeBy") or "", d.Name) then
 						add("ball", d, size, L * mid, extra)
 					end
 				elseif shape == "Wedge" or shape == "CornerWedge" then
@@ -160,10 +173,10 @@ return function(h: any, own: ((any) -> boolean)?): any
 					end
 				elseif shape == "Cylinder" then
 					-- (a dark one is a hole)
-					if low < 0.5 and mid > 1.6 and d.Transparency > 0.05 and (not FIRM[mat] or mat == "Ice") and math.max(d.Color.R, d.Color.G, d.Color.B) > 0.3 then
+					if low < 0.5 and mid > 1.6 and not d:FindFirstChildOfClass("Beam") and d.Transparency > 0.05 and (not FIRM[mat] or mat == "Ice") and math.max(d.Color.R, d.Color.G, d.Color.B) > 0.3 then
 						add("wide", d, size, L * mid, extra)
 					end
-				elseif shape == "Block" then
+				elseif shape == "Block" and not BUILT_NAME[d.Name] then
 					if low <= 0.2 and mid > SLAB then
 						add("slab", d, size, L * mid, extra)
 					elseif L > BOX then

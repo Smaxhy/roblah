@@ -268,6 +268,41 @@ function B:wedge(cf: CFrame, sx: number, sy: number, sz: number, color: any, mat
 	return finishPart(self, p, color, material, o) :: any
 end
 
+-- LIGHT IN A PICTURE. A ViewportFrame draws neither particles nor Beams, so fire and a Gate are cut out of
+-- wedges that come to a point (a lit box is a lit box).
+-- one tongue of fire facing the camera: its foot at (x, y), its tip `lean` of its width aside; its hot heart in it
+function B:flame(x: number, y: number, z: number, w: number, h: number, color: any, hot: any?, lean: number?)
+	local c = col(color)
+	local tones = { { c, 1, 0 }, { if hot then col(hot) else light(c, 0.6), 0.55, 0.09 } }
+	for _, q in tones do
+		local W, H = w * q[2], h * q[2]
+		local tip = x + (lean or 0) * W
+		for _, s in { -1, 1 } do
+			local half = s * (x + s * W / 2 - tip)
+			-- (a wedge is tall at its back, +Z: the backs of the two meet under the tip; below, two short ones close it)
+			self:wedge(CF(tip + s * half / 2, y + H * 0.61, z + q[3]) * ANG(0, -s * math.pi / 2, 0), 0.1, H * 0.78, half, q[1], M.Neon, { name = "Flame" })
+			self:wedge(CF(tip + s * half / 2, y + H * 0.11, z + q[3]) * ANG(0, -s * math.pi / 2, 0) * ANG(0, 0, math.pi), 0.1, H * 0.22, half, q[1], M.Neon, { name = "Flame" })
+		end
+	end
+end
+-- a fire: a tall tongue and lower ones beside it, no two alike
+function B:fire(x: number, y: number, z: number, w: number, h: number, color: any, hot: any?)
+	for i, q in { { 0.02, 0.62, 1, 0.18 }, { -0.29, 0.46, 0.66, -0.26 }, { 0.31, 0.42, 0.74, 0.3 } } do
+		self:flame(x + q[1] * w, y, z + (if i == 1 then 0 else 0.2), q[2] * w, q[3] * h, if i == 1 then color else dark(col(color), 0.1), hot, q[4])
+	end
+end
+-- a stroke in the plane of the picture: broad at a, a point at b
+function B:stroke(a: Vector3, b: Vector3, wide: number, side: number, color: any, o: any?)
+	local way = b - a
+	local len = way.Magnitude
+	if len < 0.02 then
+		return
+	end
+	local t = way / len
+	local up = V3(-t.Y, t.X, 0) * side
+	self:wedge(CFrame.fromMatrix((a + b) / 2, up:Cross(-t), up, -t), 0.08, wide, len, color, M.Neon, o)
+end
+
 -- ── the ground and the sky's stand-ins ──────────────────────────────────────
 
 -- the floor: a slab whose top is y = 0
@@ -692,19 +727,35 @@ function B:gate(x: number, y: number, z: number, radius: number, look: any?)
 	look = look or {}
 	local rim = col(look.rim or rgb(110, 170, 255))
 	local swirl = col(look.swirl or rgb(40, 80, 200))
-	-- the dark heart (dark: it doesn't glow), the sheets over it, the rim
+	-- the dark heart (dark: it doesn't glow)
 	self:disc(x, y, z - 0.4, radius * 2, 0.3, dark(swirl, 0.82), M.Neon, { name = "GateHeart" })
-	self:disc(x, y, z - 0.2, radius * 1.7, 0.2, swirl, M.Neon, { t = 0.72, name = "GateSheet" })
-	self:disc(x, y, z, radius * 1.2, 0.2, light(swirl, 0.3), M.Neon, { t = 0.8, name = "GateSheet" })
-	self:disc(x, y, z + 0.05, radius * 0.5, 0.2, light(rim, 0.5), M.Neon, { t = 0.75, name = "GateSheet" })
-	local n = 16
-	for i = 1, n do
-		local a = (i / n) * math.pi * 2
-		local seg = radius * 2 * math.pi / n + 0.15
-		self:at(CF(x + math.cos(a) * radius, y + math.sin(a) * radius, z + 0.1) * ANG(0, 0, a + math.pi / 2), seg, 0.55, 0.4, rim, M.Neon, { name = "GateRim" })
+	local function on(a: number, k: number, d: number): Vector3
+		return V3(x + math.cos(a) * radius * k, y + math.sin(a) * radius * k, z + d)
 	end
-	-- (a fainter halo round it)
-	self:disc(x, y, z - 0.6, radius * 2.6, 0.1, rim, M.Neon, { t = 0.9, name = "GateHalo" })
+	-- its arms: strokes that run round and in to the middle, thinner and lighter as they go
+	for i = 1, 5 do
+		local a0 = i / 5 * math.pi * 2 + 0.4
+		for j = 0, 4 do
+			local u, v = j / 5, math.min(1, j / 5 + 0.26)
+			self:stroke(on(a0 + u * 2.5, 0.93 - 0.78 * u, 0.02 + j * 0.03), on(a0 + v * 2.5, 0.93 - 0.78 * v, 0.02 + j * 0.03), radius * 0.17 * (1 - u * 0.7), 1, mix(swirl, light(rim, 0.35), u), { name = "GateArm" })
+		end
+	end
+	-- its edge: a wheel of strokes with points that fly off it, and a thin bright one inside
+	local n = 18
+	for i = 1, n do
+		local a = i / n * math.pi * 2
+		local far = (i % 3 == 0 and 1.2) or (i % 3 == 1 and 1.09) or 1.02
+		self:stroke(on(a, 0.98, 0.16), on(a + 0.62, far, 0.16), radius * 0.12, -1, rim, { name = "GateRim" })
+		self:stroke(on(a + 0.1, 0.94, 0.22), on(a + 0.52, 0.93, 0.22), radius * 0.045, 1, light(rim, 0.7), { name = "GateRim" })
+	end
+	-- (and one small star where it all goes)
+	for i = 1, 4 do
+		local a = i / 4 * math.pi * 2 + 0.35
+		local d = V3(math.cos(a), math.sin(a), 0) * radius * (if i % 2 == 0 then 0.24 else 0.4)
+		for _, s in { -1, 1 } do
+			self:stroke(V3(x, y, z + 0.3), V3(x, y, z + 0.3) + d, radius * 0.05, s, light(rim, 0.85), { name = "GateHeartStar" })
+		end
+	end
 	self:pop()
 	-- the road broken where it opened
 	local foot = math.max(0.2, y - radius)
@@ -727,7 +778,11 @@ function B:crystals(x: number, z: number, n: number, color: any?, size: number?,
 	local c = col(color or rgb(110, 210, 255))
 	for _ = 1, n do
 		local h = r(1, 2.6) * s
-		self:at(CF(x + r(-1.4, 1.4) * s, (y or 0) + h * 0.4, z + r(-1, 1) * s) * ANG(r(-0.45, 0.45), r(0, 6.28), r(-0.45, 0.45)), h * 0.32, h, h * 0.32, c, M.Neon, { role = "crystal_shard", t = 0.08, name = "Crystal" })
+		-- (it comes to a point: two wedges, their tall backs together, one side of it lighter; the point is seen from
+		-- the front, where a picture is looked at from)
+		local cf = CF(x + r(-1.4, 1.4) * s, (y or 0) + h * 0.4, z + r(-1, 1) * s) * ANG(r(-0.45, 0.45), 1.57 + r(-0.6, 0.6), 0) * ANG(r(-0.4, 0.4), 0, 0)
+		self:wedge(cf * CF(0, 0, -h * 0.1), h * 0.26, h, h * 0.2, c, M.Neon, { t = 0.08, name = "Crystal" })
+		self:wedge(cf * CF(0, 0, h * 0.1) * ANG(0, math.pi, 0), h * 0.26, h, h * 0.2, light(c, 0.4), M.Neon, { t = 0.08, name = "Crystal" })
 	end
 	self:blob(x, (y or 0) + 0.15, z, 3.6 * s, 0.4, 2.6 * s, dark(c, 0.55), M.Slate)
 end
@@ -1111,8 +1166,7 @@ function B:brazier(x: number, z: number, color: any?, h: number?)
 	local c = col(color or rgb(255, 150, 60))
 	self:cyl(x, hh / 2, z, 0.5, hh, rgb(54, 50, 48), M.Metal, { role = "brazier" })
 	self:cyl(x, hh + 0.3, z, 2, 0.6, rgb(64, 58, 54), M.Metal, { cover = true })
-	self:blob(x, hh + 1.1, z, 1.3, 1.8, 1.3, c, M.Neon, { name = "Flame", role = "flame" })
-	self:blob(x, hh + 1.0, z, 0.7, 1.1, 0.7, light(c, 0.55), M.Neon, { name = "Flame" })
+	self:fire(x, hh + 0.5, z, 1.9, 2.3, c, light(c, 0.6))
 	self:pop()
 	return m
 end
