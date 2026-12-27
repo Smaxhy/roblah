@@ -474,9 +474,10 @@ class Eyes:
         return np.ascontiguousarray(out)
 
 
-def tents(cell):
+def tents(cell, soft=False):
     """what grows wider toward one end (a robe, a roof, a spire), as several solids at once: a core with slopes
-    leaned on it, or four corner wedges to one point: [[solid, ...], ...]"""
+    leaned on it, or four corner wedges to one point: [[solid, ...], ...]. soft: only what comes to a point (a
+    body is never pleated: a slime isn't a tent, but one drawn up to a tip is no drum with a ball on it either)"""
     L, out = cell.lump, []
     S = L.S[cell.on]
     if len(S) < 30:
@@ -502,6 +503,22 @@ def tents(cell):
         wide, thin = [w_ + (w_ - t_) * 0.16 for w_, t_ in zip(wide, thin)], [t_ + (t_ - w_) * 0.16 for w_, t_ in zip(wide, thin)]
         W, N = [x[1] - x[0] for x in wide], [max(0.0, x[1] - x[0]) for x in thin]
         if W[0] * W[1] < 1.3 * max(1e-9, N[0] * N[1]) or min(W) < 0.15 * max(W):
+            continue
+        if soft:
+            if max(n / w for n, w in zip(N, W)) < 0.32 and d[a] > 0.45 * max(W):
+                # (a drop: two spires in each other, an eighth of a turn apart: a cone of eight sides)
+                set_ = []
+                tb, tc = [(t[0] + t[1]) / 2 for t in thin]
+                r, up = 0.4 * (W[0] + W[1]) / 2, E3[a] * (-1 if flip else 1)
+                for turn in (0.0, np.pi / 4):
+                    B, C = E3[b] * np.cos(turn) + E3[c] * np.sin(turn), E3[c] * np.cos(turn) - E3[b] * np.sin(turn)
+                    for sx in (1, -1):
+                        for sy in (1, -1):
+                            T = np.stack([-B * sx, up, C * sy], 1)
+                            if np.linalg.det(T) < 0:
+                                T = np.stack([-C * sy, up, B * sx], 1)
+                            set_.append((1.0, "CornerWedge", R @ (E3[a] * (lo[a] + hi[a]) / 2 + E3[b] * tb + E3[c] * tc + (B * sx + C * sy) * r / 2), R @ T, np.array([r, d[a], r])))
+                out.append(set_)
             continue
         up = E3[a] * (-1 if flip else 1)  # (toward the thin end)
         mid = (lo[a] + hi[a]) / 2
@@ -577,6 +594,50 @@ def tents(cell):
     return out
 
 
+def rings(cell):
+    """a hoop, a halo, a wheel's rim: rods all the way round (or most of it), else []"""
+    L = cell.lump
+    S, w = L.S[cell.on], L.sw[cell.on]
+    if len(S) < 60:
+        return []
+    ax = axes(S, w)
+    q = (S - S.mean(0)) @ ax.T
+    # (the circle it is nearest to, in its own plane)
+    A = np.stack([q[:, 0], q[:, 1], np.ones(len(q))], 1)
+    x, *_ = np.linalg.lstsq(A, (q[:, :2] ** 2).sum(1), rcond=None)
+    c = x[:2] / 2
+    d = q[:, :2] - c
+    r = np.linalg.norm(d, axis=1)
+    a, b = np.quantile(r, (0.03, 0.97))
+    lo, hi = np.quantile(q[:, 2], (0.03, 0.97))
+    R = (a + b) / 2
+    if a < 0.62 * b or hi - lo > 0.6 * R or R <= 0:
+        return []
+    full = np.histogram(np.arctan2(d[:, 1], d[:, 0]), 24, (-np.pi, np.pi))[0] > 0
+    if full.sum() < 15:
+        return []
+    out = []
+    thick, deep = max(b - a, 0.02), max(hi - lo, 0.02)
+    mid = S.mean(0) + (*c, (lo + hi) / 2) @ ax
+    for n in (8, 10, 12):
+        set_ = []
+        for i in range(n):
+            t = 2 * np.pi * (i + 0.5) / n - np.pi
+            if not full[int((t + np.pi) / (2 * np.pi) * 24) % 24]:
+                continue
+            out_ = ax[0] * np.cos(t) + ax[1] * np.sin(t)
+            along = -ax[0] * np.sin(t) + ax[1] * np.cos(t)
+            z = np.array([2 * (R + thick * 0.35) * np.tan(np.pi / n), thick, deep])
+            T = np.stack([along, out_, cross(along, out_)], 1)
+            shape = "Cylinder" if 0.6 < thick / deep < 1.65 else "Block"
+            if shape == "Cylinder":
+                z[1:] = (thick * deep) ** 0.5
+            set_.append((1.0, shape, mid + out_ * R * np.cos(np.pi / n) ** 0.5, T, z))
+        if len(set_) > 4:
+            out.append(set_)
+    return out
+
+
 def spread(on, n, far):
     """how many steps (far at most) each empty pixel is from a full one"""
     d = np.where(on, 0, far).astype(np.float32)
@@ -633,9 +694,11 @@ def taste(q, hard):
     """a balloon is seldom what a plate, a limb or a rock looks like, however well it fills it"""
     a, b, c = np.sort(q[4])
     if q[1] != "Ball":
-        # (nor is a drum or a box what a body looks like)
+        # (nor is a drum or a box what a body looks like, but for what is one: a band, a barrel)
         drum = q[1] == "Block" and a > 0.4 * c or q[1] == "Cylinder" and 0.15 < q[4][0] / q[4][1] < 1.1
-        return 1.6 if drum and not hard else 1.0
+        if hard:
+            return 1.0
+        return (1.2 if q[0] > 0.9 else 1.6) if drum else 1.25 if q[1] == "Block" and b > 0.75 * c and a > 0.15 * c else 1.0
     return (1.3 if a < 0.42 * b else 1.0) * (1.06 if c > 1.7 * b else 1.0) * (1 + hard)
 
 
@@ -711,15 +774,20 @@ class Likeness:
                 w = self.of([z for _, z in L])
                 best = (max(self.wrong - w, 0.12 * self.wrong) * self.share, w, L)
         if self.tents is None:
-            # (a body is never pleated: a slime isn't a tent)
-            self.tents = [(self.of(t), t) for t in tents(self.L[0][0])] if len(self.L) == 1 and self.hard >= 0.1 else []
             self.root = self.L[0][0]
+            self.tents = [(self.of(t), t) for t in tents(self.root, self.hard < 0.1)] if len(self.L) == 1 else []
+            self.hoops = [(self.of(t), t) for t in rings(self.root)] if len(self.L) == 1 else []
         for wrong, t in self.tents:
             more = len(t) - len(self.L)
             worth = (self.wrong - wrong) * self.share / max(1, more)
             # (one straight slope looks more like cloth or a roof than drums and balls on each other do)
             if wrong < 0.8 * self.wrong and (best is None or 0.65 * wrong < best[1]) and worth > 0.0009:
-                best = (worth, 0.65 * wrong, [(Whole(self.root), q) for q in t])
+                best = (worth, 0.65 * wrong, [((Whole if self.hard >= 0.1 else Hoop)(self.root), q) for q in t])
+        # (a hoop is a hoop, whatever else might cover as much)
+        for wrong, t in self.hoops:
+            worth = (self.wrong - wrong) * self.share / max(1, len(t) - len(self.L))
+            if wrong < 0.75 * self.wrong and worth > 0.0004 and (best is None or best[1] > 0.02 * wrong):
+                best = (max(worth, 0.0012), 0.01 * wrong, [(Hoop(self.root), q) for q in t])
         return best
 
 
@@ -790,6 +858,10 @@ def shaded(rgb, t):
     dark = c * (1 - k * np.array([1.08, 1.04, 0.90]))
     j = np.minimum(1, (t - 1) * 1.15)
     return np.clip(np.where(t <= 1, dark, c + (np.array([1, 0.98, 0.92]) - c) * j), 0, 1) * 255
+
+
+class Hoop(Whole):
+    """... that are there together or not at all"""
 
 
 def fit(v, t, paint=None, palette=None, group=None, tone=None, most=60, views=None, keep=None, mirror=True, detail=1.0, hard=None):
@@ -909,6 +981,7 @@ def fit(v, t, paint=None, palette=None, group=None, tone=None, most=60, views=No
         nv = (L.n * w[:, None]).sum(0)
         for c, (s, shape, at, R, z) in X.L:
             tri = L.tid[L.sown[c.on]]
+            hoop = i + 1 if isinstance(c, Hoop) else 0
             w = L.sw[c.on] * (0.15 * vis.max() + vis[tri] / np.maximum(L.area[L.sown[c.on]], 1e-9))
             a = np.bincount(paint[tri], w, len(palette))
             top = int(np.argmax(a))
@@ -920,7 +993,7 @@ def fit(v, t, paint=None, palette=None, group=None, tone=None, most=60, views=No
             else:
                 colour = palette[top][0]
                 tn = float(np.average(tone_[tri], weights=w))
-            out.append(dict(shape=shape, c=at, R=R, z=np.maximum(z, 0.02), paint=top, rgb=colour, look=palette[top][1], clear=palette[top][2], tone=tn, group=int(group[ks[0]]), keep=bool(np.average(flag[tri], weights=L.sw[c.on]) > 0.5), fit=s, twin=int(group[LS[of[i]][0]]) if two else None, out=unit(nv) if np.linalg.norm(nv) > 1e-12 else None, pic=0 if ks[0] in pics[0]["ix"] else 1))
+            out.append(dict(shape=shape, c=at, R=R, z=np.maximum(z, 0.02), paint=top, rgb=colour, look=palette[top][1], clear=palette[top][2], tone=tn, group=int(group[ks[0]]), keep=bool(np.average(flag[tri], weights=L.sw[c.on]) > 0.5), fit=s, twin=int(group[LS[of[i]][0]]) if two else None, hoop=hoop, out=unit(nv) if np.linalg.norm(nv) > 1e-12 else None, pic=0 if ks[0] in pics[0]["ix"] else 1))
     return cut(ordered(out, pics, eyes, mid, k_, N, all_, most), most)
 
 
@@ -955,9 +1028,14 @@ def ordered(L, pics, eyes, mid, k, N, all_, most):
         own = {i: -g for g, i, _ in heap}
         turn = 0
         n = 0
+        # (whatever else there is no room for: its eyes)
+        two = lambda q: 1 if q["twin"] is None else 2  # noqa: E731
+        room = min(most // 6, sum(two(q) for i, q in enumerate(L) if q["pic"] == pi and q["keep"] and own[i] > 0))
         while heap and n < most:
             g, i, at = heapq.heappop(heap)
             q = L[i]
+            if not q["keep"] and n + two(q) > most - room:
+                continue
             if at != turn:
                 g2 = better(q)
                 # (something small that has sunk into the shape under it: out of its skin again)
@@ -979,8 +1057,19 @@ def ordered(L, pics, eyes, mid, k, N, all_, most):
             better(q, 1)
             q["worth"] = -g
             turn += 1
-            n += 1 if q["twin"] is None else 2
+            n += two(q)
+            if q["keep"]:
+                room = max(0, room - two(q))
             done.append(q)
+    # (what is there together or not at all: a hoop with a gap in it is a hook)
+    for h in sorted({q["hoop"] for q in done if q["hoop"]}):
+        mine = [q for q in done if q["hoop"] == h]
+        rest = [q for q in L if q["hoop"] == h and not any(q is x for x in mine)]
+        if len(mine) < 0.4 * (len(mine) + len(rest)):
+            done = [q for q in done if q["hoop"] != h]
+        elif rest:
+            least = min(q["worth"] for q in mine)
+            done += [dict(q, worth=least * 0.98) for q in rest]
     # (an eye that went in before the head round it did: on its skin)
     far = N / k
     for q in done:
@@ -992,6 +1081,14 @@ def ordered(L, pics, eyes, mid, k, N, all_, most):
             if not any(holds(z, p) for z in others):
                 break
             q["c"] = q["c"] + q["out"] * 0.012 * far
+        # (and one that hangs in the air beside a slimmer head: back to its skin)
+        deep = float(np.abs(q["out"] @ q["R"]) @ q["z"]) * 0.4
+        if others and not any(holds(z, q["c"] - q["out"] * deep) for z in others):
+            for i in range(1, 15):
+                p = q["c"] - q["out"] * 0.01 * far * i
+                if any(holds(z, p - q["out"] * deep) for z in others):
+                    q["c"] = p
+                    break
     if not done and L:
         # (thinner than a pixel from every side: still there)
         L = sorted(L, key=lambda q: -float(np.sort(q["z"])[1:].prod()) * q["fit"])[: max(1, most // 3)]
