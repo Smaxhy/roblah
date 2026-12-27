@@ -1220,14 +1220,14 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		end
 		return f
 	end
-	local function iconTab(parent: Instance, name: string, text: string, on: boolean, color: Color3, icon: Frame, order: number, onClick: () -> ())
+	local function iconTab(parent: Instance, name: string, text: string, on: boolean, icon: Frame, order: number, onClick: () -> ())
 		local b = new("TextButton", {
 			Name = name,
 			AutoButtonColor = false,
 			Text = "",
 			Size = UDim2.fromOffset(0, 36),
 			AutomaticSize = Enum.AutomaticSize.X,
-			BackgroundColor3 = if on then C.panelHi:Lerp(C.strokeHi, 0.2) else C.panelHi,
+			BackgroundColor3 = (Kit.pickFace(on)),
 			BackgroundTransparency = if on then 0 else 1,
 			LayoutOrder = order,
 			ZIndex = Z,
@@ -1235,13 +1235,13 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		}, {
 			Kit.corner(8),
 			Kit.padding(0, 12, 0, 10),
-			Kit.stroke(color, 1, if on then 0.35 else 1), -- (its colour is in its icon; only the one you are on has an edge)
+			Kit.stroke(C.accent, 1, if on then 0.3 else 1), -- (the one you are on is blue like every chosen chip; only the icon has the kind's colour)
 			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }),
 		})
 		icon.LayoutOrder = 1
 		icon.Parent = b
 		Kit.raise(icon, Z + 1)
-		new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = text, TextColor3 = if on then Color3.new(1, 1, 1) else C.sub, FontFace = F.display, TextSize = 13, LayoutOrder = 2, ZIndex = Z + 1, Parent = b })
+		new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = text, TextColor3 = select(2, Kit.pickFace(on)), FontFace = F.display, TextSize = 13, LayoutOrder = 2, ZIndex = Z + 1, Parent = b })
 		Motion.attach(b, { sound = "confirm" })
 		b.Activated:Connect(function()
 			Motion.run(b, onClick)
@@ -1261,11 +1261,14 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			new("UIGridLayout", { CellSize = UDim2.fromOffset(cellW, cellH), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder, FillDirectionMaxCells = cols }),
 		})
 	end
+	-- (the page's own width, less its padding and its bar: counted from 1000 the fourth card didn't
+	-- fit, and every row ended in a hole)
+	local function pageWidth(): number
+		return math.min(guiW * 0.94, Kit.FRAME.page.X) - 48
+	end
 	-- the grid's measure: how many cards fit across
 	local function gridMeasure(): (number, number, number)
-		-- (the page's own width, less its padding and its bar: counted from 1000 the fourth card didn't
-		-- fit, and every row ended in a hole)
-		local W = math.min(guiW * 0.94, Kit.FRAME.page.X) - 48
+		local W = pageWidth()
 		local cols = if narrow then 2 else math.clamp(math.floor((W + 10) / 212), 3, 4)
 		local cellW = math.floor((W - (cols - 1) * 10) / cols)
 		local cellH = math.floor(cellW * 0.6) + 164
@@ -1277,7 +1280,10 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			return
 		end
 		heading(title, color)
-		local sig = {}
+		-- (they share the whole width: two on a phone, where the rest slide in; all of them on a PC)
+		local across = if narrow then 2 else #list
+		local tileW = math.floor((pageWidth() - (across - 1) * 8) / across)
+		local sig = { tostring(tileW) }
 		for _, v in list do
 			table.insert(sig, v.id .. ":" .. tostring(v.price) .. ":" .. tostring(v.bids))
 		end
@@ -1298,7 +1304,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				Parent = body,
 			}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
 			for i, v in list do
-				local spot = new("TextButton", { Name = "Spot", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(if narrow then 150 else 190, 144), BackgroundColor3 = C.panelHi, LayoutOrder = i, ZIndex = Z, Parent = row }, {
+				local spot = new("TextButton", { Name = "Spot", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(tileW, 144), BackgroundColor3 = C.panelHi, LayoutOrder = i, ZIndex = Z, Parent = row }, {
 					Kit.corner(10),
 					Kit.stroke(C.strokeHi, 1, Kit.KEYLINE),
 				})
@@ -1392,7 +1398,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		for i, c in CATEGORIES do
 			local on = q.kind == c[1]
 			local color = if c[3] == "crystals" then MANA elseif c[3] == "cores" then Theme.tint.red elseif c[3] == "weapon" then Theme.tint.orange elseif c[3] == "accessory" then WEAR_COLOR else GOLD
-			local t = iconTab(cats, "Cat_" .. c[3], c[2], on, color, catIcon(c[3], 16, color), i, function()
+			local t = iconTab(cats, "Cat_" .. c[3], c[2], on, catIcon(c[3], 16, color), i, function()
 				if q.kind ~= c[1] then
 					setQ("kind", c[1])
 				end
@@ -1420,7 +1426,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				ZIndex = Z,
 				Parent = body,
 			}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }) })
-			iconTab(classes, "Class_any", "ANY CLASS", q.class == nil, C.sub, catIcon("all", 14, C.sub), 0, function()
+			iconTab(classes, "Class_any", "ANY CLASS", q.class == nil, catIcon("all", 14, C.sub), 0, function()
 				if q.class ~= nil then
 					setQ("class", nil)
 				end
@@ -1429,7 +1435,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			for i, cls in CLASS_ORDER do
 				local color = Theme.classColor(cls)
 				local nameC = (Theme.classes[cls] and Theme.classes[cls].name) or cls
-				local t = iconTab(classes, "Class_" .. cls, string.upper(nameC), q.class == cls, color, HunterUi.classIcon(cls, 18, color), i, function()
+				local t = iconTab(classes, "Class_" .. cls, string.upper(nameC), q.class == cls, HunterUi.classIcon(cls, 18, color), i, function()
 					setQ("class", if q.class == cls then nil else cls)
 				end)
 				if q.class == cls then
@@ -1598,7 +1604,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			end, 4)
 			local most, up = if narrow then 1 else 2, 0
 			for _, s in { { "Featured_ending", "ENDING SOON · BID NOW", Theme.tint.orange, ending, 2 }, { "Featured_hot", "HOT · THE MOST BIDS", BAD, hot, 2 }, { "Featured_top", "THE BEST ON SALE", GOLD, best, 3 } } :: { any } do
-				if up < most and #s[4] >= s[5] then
+				if up < most and #s[4] >= (if narrow then s[5] else 3) then -- (two alone would be stretched right across a PC's page)
 					up += 1
 					spotlight(s[1], s[2], s[3], s[4])
 				end
@@ -1786,6 +1792,20 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		local function later(): number
 			return o() + (if narrow then 100 else 0)
 		end
+		-- (what it does: each thing on a line of its own, the page's own gap between them)
+		local function effects(text: string, desc: string?)
+			local list = vlist(info, "Effects", 6, later())
+			local n = 0
+			for _, l in string.split(text, "\n") do
+				if l ~= "" then
+					n += 1
+					label(list, "Effect", l, 13, C.text, F.uiMedium, n)
+				end
+			end
+			if desc then
+				label(list, "Desc", desc, 13, C.sub, F.uiMedium, n + 1)
+			end
+		end
 		label(info, "ItemName", v.name or v.label or "?", 22, color:Lerp(Color3.new(1, 1, 1), 0.2), F.title, o())
 		local badges = hlist(info, "Badges", 30, 8, o())
 		local badge = HunterUi.rankBadge(v.grade or "E", 28)
@@ -1813,7 +1833,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		if wearing then
 			-- what it gives, its set, and the build it's cut for
 			local stats, synergy, archName = wearWords(wdef)
-			label(info, "Effect", (stats or v.effect or "") .. "." .. (if v.desc then '\n<font color="#9aa6c0">' .. v.desc .. "</font>" else ""), 13, C.text, F.uiMedium, later())
+			effects((stats or v.effect or "") .. ".", v.desc)
 			local W = wearMod()
 			local set = wdef and wdef.set and W and W.setById[wdef.set]
 			if set or v.setName then
@@ -1824,7 +1844,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			end
 		elseif v.desc or v.effect then
 			local buff = buffOf(v)
-			label(info, "Effect", Kit.lines(WeaponCard.withoutBuff(v.effect, buff)) .. (if v.desc then '\n<font color="#9aa6c0">' .. v.desc .. "</font>" else ""), 13, C.text, F.uiMedium, later())
+			effects(Kit.lines(WeaponCard.withoutBuff(v.effect, buff)), v.desc)
 			WeaponCard.buffLine(info, buff, { order = later(), textSize = 13, zIndex = Z })
 		end
 		if fit and not v.mine then
