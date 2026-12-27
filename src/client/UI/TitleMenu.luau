@@ -810,7 +810,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 		local around = 70 + 14 + 10 + (if needsGo then 64 else 0)
 		local lines = list:FindFirstChildOfClass("UIListLayout") :: any
 		local function fit()
-			local h = Kit.measure(lines, "AbsoluteContentSize").Y / math.max(0.01, g.k or 1)
+			local h = Kit.measure(lines, "AbsoluteContentSize").Y / Kit.zoomOf(list)
 			if h <= 1 then
 				-- (not laid out yet: from its rows, a long line under a name takes a second)
 				h = 0

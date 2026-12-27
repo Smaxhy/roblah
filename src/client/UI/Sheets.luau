@@ -323,17 +323,18 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		if closed then
 			return
 		end
-		local scaler = layer:FindFirstChildOfClass("UIScale") :: any
-		local k = if scaler and scaler.Scale > 0.1 then scaler.Scale else 1
+		-- (the panel's own scale too: it comes in a hair smaller, and its measure with it. Without this
+		-- a page moved up and down by a few pixels as it opened)
 		local h = 0
 		pcall(function()
-			h = (list :: any).AbsoluteContentSize.Y / k
+			h = (list :: any).AbsoluteContentSize.Y / Kit.zoomOf(panel)
 		end)
 		if h <= 4 then
 			return
 		end
 		h += HEAD + 2 + 32 -- (the head, and the page's own edges)
-		if inner == nil or math.abs(h - inner) > 1 then
+		local own = panel:FindFirstChildOfClass("UIScale") :: any
+		if inner == nil or math.abs(h - inner) > (if own and math.abs(own.Scale - 1) > 0.002 then 10 else 1) then
 			local first = inner == nil
 			inner = h
 			fit(not first)

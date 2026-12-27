@@ -1003,6 +1003,24 @@ function Kit.measure(inst: Instance, prop: string, none: Vector2?): Vector2
 end
 local measure = Kit.measure
 
+-- HOW MANY REAL PIXELS ONE OF ITS OWN IS: every UIScale from `inst` up, multiplied. What Roblox measures
+-- (AbsoluteSize, AbsoluteContentSize, TextBounds) is in real pixels; what a page is laid out with is
+-- in its own. Only the nearest scale was taken out once, and on a phone, whose whole canvas is scaled
+-- too, the title's pages came out a third too short. The offline rig has no such measures: only a
+-- live game showed it.
+function Kit.zoomOf(inst: Instance?): number
+	local k = 1
+	local p: any = inst
+	while p and (p:IsA("GuiObject") or p:IsA("LayerCollector")) do
+		local s = p:FindFirstChildOfClass("UIScale")
+		if s and s.Scale > 0.05 then
+			k *= s.Scale
+		end
+		p = p.Parent
+	end
+	return k
+end
+
 -- A CHEVRON drawn with two bars (no font glyph: Gotham can't draw arrows, they come out as
 -- boxes). dir: "right" | "left" | "down" | "up". Centred in `parent` unless placed after.
 function Kit.chevron(parent: Instance?, size: number, color: Color3, dir: string?, z: number?): Frame
@@ -2624,13 +2642,7 @@ function Kit.hug(frame: any, body: any, least: number?): any
 		if not Kit.alive(frame) then
 			return
 		end
-		local k = 1
-		local p: any = frame
-		while p and (p:IsA("GuiObject") or p:IsA("LayerCollector")) do
-			local sc = p:FindFirstChildOfClass("UIScale")
-			k *= if sc and sc.Scale > 0.05 then sc.Scale else 1
-			p = p.Parent
-		end
+		local k = Kit.zoomOf(frame)
 		local h = Kit.measure(list, "AbsoluteContentSize").Y / k
 		if h <= 4 then
 			return
@@ -2640,7 +2652,9 @@ function Kit.hug(frame: any, body: any, least: number?): any
 			local pad = body:FindFirstChildOfClass("UIPadding")
 			want = math.clamp(math.ceil(h + (if pad then pad.PaddingTop.Offset + pad.PaddingBottom.Offset else 0) - body.Size.Y.Offset + 2), floor(k), most.Y)
 		end
-		if math.abs(want - at) < 2 then
+		-- (while it comes in, a hair smaller than it is, its measure is a hair off as well)
+		local own = frame:FindFirstChildOfClass("UIScale")
+		if math.abs(want - at) < (if own and math.abs(own.Scale - 1) > 0.002 then 10 else 2) then
 			return
 		end
 		at = want
