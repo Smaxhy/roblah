@@ -175,6 +175,7 @@ function Pack.meet(m: any, now: number)
 	table.insert(g.list, m)
 	if m.boss or m.mid then
 		-- (a boss is awake, and so is whoever stands with it)
+		g.boss = true
 		g.awake = g.awake or now
 		for _, o in g.list do
 			if o.unaware then

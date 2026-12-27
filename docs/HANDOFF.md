@@ -1231,11 +1231,11 @@ Dungeon's own; the existing fight tests clear the same bosses.
 
 **A hall's monsters are a pack** (`server/HunterLive/PackMind.luau`, its head says all of it; asked by `MonsterAI`
 and `Npcs.stepMonsters` through `MonsterAI.ask`, each time in a pcall: a fault switches it off for that hall
-(`formation.plain`) and they fight as before). Bosses, mid-bosses, world bosses, islands, the street and practice
-keep their own rules.
+(`formation.plain`) and they fight as before). Bosses, mid-bosses, islands, class trials and practice keep their
+own rules.
 - Before: asleep, in a heap, sitting, eating, quarrelling, on guard or walking a round. Whoever notices you starts,
   shouts, and the rest wake one after the other. The first blow on one that sleeps or eats counts double
-  (`Pack.open`, told once in a life by `D.PACK.caught`).
+  (`Pack.open`, told once in a life by `D.PACK.caught`), also when it stirs just as the blow lands (`ASLEEP.late`).
 - In the fight: three or four strike at once by rank (`Pack.ON`), one landing per half second on one Hunter
   (`Pack.slot`: anything new takes a slot, it never adds a blow), the others wait their turn on two sides of you
   and come when one of them is hit. A family's habit when it waits: `HABIT`.
@@ -1246,10 +1246,15 @@ keep their own rules.
   wall, wolves bite and are out again, goblins who wait throw stones, a shield stands before its archers (half from
   the front, a heavy blow knocks it aside, and it goes up when you draw one back), burrowers come up dizzy, dark elves
   step through a ring, rats and wasps come down all together and lie in a heap when you step out, the dead play dead
-  once (their eyes glow), half a hall down and one blows a horn for two more (a hit stops it), ogres pant after a blow
-  that missed. Everything is seen before it lands, everything has a weak moment (`openUntil`: 1.3 times, stars about
+  once (their eyes glow; two a hall at most), half a hall down and in under half of the halls one blows a horn for two
+  more (a hit stops it), ogres pant after a blow that missed. Everything is seen before it lands, everything has a weak moment (`openUntil`: 1.3 times, stars about
   its head). A fault in a way only switches the ways off (`formation.wayless`).
 - Struck from behind, one starts and looks round. Thrown ones knock over the next (`Thrown`).
+- **In the street too**: those who come out of a break together are one pack (`Npcs.spawnPack`, each wave of
+  `Events`, the Red Gate's leaks: `Npcs.streetPack(the one before)`, `MonsterAI.street`): awake at once, turns
+  (shared with the wave before), a leader, their ways, a house instead of the hall's wall. No sleep, no horn, eyes no
+  better than before, and whoever is nearest is still their target (`formation.street`). What a monster or a boss
+  calls up joins its pack and its hall (`Npcs.spawnSummon`), and a world boss's helpers are guards: turns, no leader.
 - Your party knows a pack (`AllyMind.pack`, `NpcTalk`): those who shoot or are quick take the one that hangs back,
   the leader and whoever plays dead are left to you, one of them points at the leader.
 - The client draws it over any body: `client/PackMoves.luau` (attributes `PackAct`, `PackAt`, `PackLead`, `Guarding`)
@@ -1257,7 +1262,8 @@ keep their own rules.
 - Measured (`lune run tests/pack_lab halls [ranks] [team] [Gates]`, with and without it): halls take 2 to 19 % less time
   than before at every rank, and cost no more Health. Whoever changes a number here runs that again: at most 5 % longer,
   no harder, nobody idle for more than three seconds. Tests: `tests/pack_check` (every rank, faults, the leader, the
-  sleepers), `tests/pack_ways_check [1|2|3]` (each way staged; the party), `tests/npc_sense_check gate`.
+  sleepers), `tests/pack_ways_check [1|2|3|4]` (each way staged; the party; the street and what is called up),
+  `tests/npc_sense_check gate`.
 
 **Guild wars** (`Games/BitLeveling/GuildWars.luau` rules, `server/HunterLive/GuildWars.luau` live,
 `client/UI/GuildWar.luau` screen and HUD, opened from Home / Guild / Guild war): a player

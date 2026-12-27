@@ -185,6 +185,19 @@ end
 local function packOf(m: any): any
 	return if m.formation and not m.formation.plain and not m.boss and not m.mid and not m.npcHunter then m.formation else nil
 end
+-- those who come out into the street together are a pack too: awake from the first moment, their eyes no better
+-- than they were, turns, a leader and their family's way to fight. No horn: a break has waves of its own.
+-- before: the pack that came out before them (they share its turns: never more on one Hunter for being two packs);
+-- guards: they stand by a boss, and follow nobody else
+function MonsterAI.street(now: number, before: any?, guards: boolean?): any
+	local g: any = setmetatable({ street = true, awake = now, born = now, parts = true, leaderT = if guards then math.huge else now + 0.6, hornDone = "street" }, { __mode = "k" })
+	for target, lanes in before and not before.plain and before or {} do
+		if type(lanes) == "table" and lanes.nextSwing then
+			g[target] = lanes
+		end
+	end
+	return g
+end
 -- a Hunter's own blow meets a raised shield: half (from the front), "down" (a heavy one: it is knocked aside), or nil
 function MonsterAI.wall(m: any, from: Vector3, heavy: boolean, now: number): any
 	return if m.walling and packOf(m) then MonsterAI.ask(m.formation, "wall", m, from, heavy, now) else nil
@@ -1485,7 +1498,8 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
         m.occluded=if blocked then target else nil
         if blocked then
             m.lane=nil
-            local to=waypoint or ctx.navigation.rally(m,root.CFrame.Position,now)
+            -- (in the street, out of sight: it looks about where it came out, it doesn't stand there)
+            local to=waypoint or (pack and pack.street and MonsterAI.ask(pack,"prowl",m,now,ctx)) or ctx.navigation.rally(m,root.CFrame.Position,now)
             local round=unheld(m,root.CFrame.Position,to,now)
             if round or routed then ctx.move(m,round or to)
             else go(to) end

@@ -32,7 +32,10 @@ for name in string.gmatch("\n" .. require("@lune/fs").readFile("src/client/PackM
 	ACTS[name] = 1
 end
 local BEFORE = { sleep = true, heap = true, sit = true, eat = true, scrap = true, guard = true, still = true, walk = true }
-local LEFT = { "PackAct", "PackAt", "Eyes", "Feint" }
+local LEFT = { "PackAct", "PackAt", "Eyes", "Feint", "Guarding" }
+local function leftOn(m: any, k: string): boolean
+	return m.model:GetAttribute(k) ~= nil and not (k == "Guarding" and (m.elite or m.boss or m.mid)) -- (theirs is another shield: HunterLive's strings)
+end
 
 -- how often a line was said to somebody, and what went to everybody
 local function said(word: string): number
@@ -121,7 +124,7 @@ for _, word in ranks do
 						buried[m] = false
 						F.dead += 1
 						for _, k in LEFT do
-							if m.model:GetAttribute(k) ~= nil then
+							if leftOn(m, k) then
 								F.left += 1
 								F.leftWhat = k .. " on " .. tostring(m.kind)
 							end
@@ -327,15 +330,25 @@ for _, fault in { "waits", "tick", "before", "sign" } do
 	local first = #R.hits
 	D.salt = 911
 	local inst = R.enter({ rank = 2, class = "fighter", kind = "gate" })
-	local cleared, left, begun = false, 0, 0
+	local cleared, left, begun, what = false, 0, 0, ""
+	local stood = 0
 	R.walk(inst, {
 		seconds = 75, dt = 0.125, keep = 0.35, keepTo = 0.95,
-		onStep = function(_: number, _: number, room: any)
+		-- (the Hunter lets them come and stands there till one of them strikes: put down on the way, a hall of weak
+		-- ones struck nobody one time in six, and that says nothing about them)
+		hold = function(inst_: any, room: any)
+			return if room.state == "active" and D.insideRoom(room.layout, R.player.Character.HumanoidRootPart.CFrame.Position) and #R.hits == first and begun == 0 and stood < 30 then "still" else nil
+		end,
+		onStep = function(_: number, dt: number, room: any)
+			stood += if room.state == "active" then dt else 0
 			for _, m in room.monsters or {} do
 				begun = math.max(begun, m.blows or 0)
 				if room.formation and room.formation.plain and m.hum.Health > 0 then
 					for _, k in LEFT do
-						left += if m.model:GetAttribute(k) ~= nil then 1 else 0
+						if leftOn(m, k) then
+							left += 1
+							what = string.format("%s: %s = %s", m.kind, k, tostring(m.model:GetAttribute(k)))
+						end
 					end
 				end
 			end
@@ -347,7 +360,7 @@ for _, fault in { "waits", "tick", "before", "sign" } do
 	check((AI.dulled or 0) >= 1 or fault == "sign", "a fault in `" .. fault .. "` is noticed", AI.dulled)
 	check(cleared, "a fault in `" .. fault .. "`: the hall is fought, and cleared")
 	check(#R.hits > first or begun > 0, "a fault in `" .. fault .. "`: they still strike", #R.hits - first)
-	check(left == 0, "a fault in `" .. fault .. "`: nothing of the pack is left on them", left)
+	check(left == 0, "a fault in `" .. fault .. "`: nothing of the pack is left on them", if left == 0 then left else left .. " " .. what)
 	D.leave(R.player)
 	R.tick(0.2)
 end

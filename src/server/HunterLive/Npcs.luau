@@ -1301,10 +1301,17 @@ end
 -- a whole pack at once (what a break could call instead of choosing kinds itself)
 function Npcs.spawnPack(rank: number, at: Vector3, incidentId: number, count: number): { any }
 	local out = {}
+	local pack = Npcs.streetPack()
 	for _ = 1, count do
-		table.insert(out, Npcs.spawnMonster(rank, at, incidentId))
+		local m = Npcs.spawnMonster(rank, at, incidentId)
+		m.formation = pack
+		table.insert(out, m)
 	end
 	return out
+end
+-- (one mind for those who come out into the street together: `m.formation`, server/HunterLive/PackMind)
+function Npcs.streetPack(before: any?, guards: boolean?): any
+	return MonsterAI.street(os.clock(), before, guards)
 end
 
 -- something a monster called up (or split into): it leaves no crystal, fades when its master's
@@ -1317,6 +1324,11 @@ function Npcs.spawnSummon(kind: string, at: Vector3, master: any): any?
     local m = Npcs.spawnMonster(Monsters.DEFS[kind].rank, at - Vector3.new(0, 4 * Monsters.DEFS[kind].size + 1, 0) + Vector3.new(0, 2, 0), master.incident, kind, true)
 	m.summoned = true
 	m.master = master
+	-- (it fights as one of those who called it: their turns, their eyes, the walls and pillars of their hall)
+	local pack = master.formation
+	if pack and not pack.plain and not master.npcHunter then
+		m.formation, m.leash, m.obstacles, m.ledge = pack, master.leash, master.obstacles, master.ledge
+	end
     m.doubleRaid=master.doubleRaid
 	m.expires = os.clock() + 60
 	m.model:SetAttribute("Summoned", true)
@@ -1533,7 +1545,7 @@ function Npcs.stepMonsters(onHit: (any, string, any) -> ())
 		-- the nearest living thing it can sense: a player character, a Hunter, a civilian (or
 		-- whoever provoked it, for a few seconds)
 		local best, bd, bk = nil, m.def.aggro or 90, nil
-		if m.formation and m.formation.awake and not m.formation.plain then
+		if m.formation and m.formation.awake and not m.formation.plain and not m.formation.street then
 			bd = math.max(bd, 260) -- (a hall that has been woken comes, all of it: nobody stands about at the far end)
 		end
 		local pv = Npcs.provoked and Npcs.provoked[m]
@@ -1564,7 +1576,9 @@ function Npcs.stepMonsters(onHit: (any, string, any) -> ())
                 end
                 if m.formation and not m.boss then
                     if m.occluded==v.victim then s+=32 end
-                    s+=math.min(38,(focusCount[v.victim] or 0)*9)
+                    -- (a hall's spread over all of you; in the street whoever is nearest, as ever: nobody is
+                    -- left standing there for somebody who only runs away)
+                    if not m.formation.street then s+=math.min(38,(focusCount[v.victim] or 0)*9) end
                     if m.target==v.victim then s-=7 end
                     if m.npcHunter and v.kind=="responder" and v.victim.class=="healer" then
                         s-=if m.model:GetAttribute("Class")=="assassin" then 18 else 3
