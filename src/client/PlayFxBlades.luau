@@ -99,6 +99,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 		pull = function(d, I)
 			T.drop(d.n, "wire", 0.1)
 			local a, b = I.ground(I.at), I.ground(I.to)
+			G.sound("blade.swish", (I.at + I.to) / 2, 0.8, 1.2)
 			for i = 0, 2 do
 				K.slash(a + V(0, 1.4 + i * 1.3, 0), b + V(0, 1.4 + i * 1.3, 0), I.pal.core, 1.1 - i * 0.25, 0.26 + i * 0.05)
 			end
