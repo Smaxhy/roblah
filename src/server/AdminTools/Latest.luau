@@ -48,12 +48,16 @@ function Latest.new(env: any): any
 		local st = pack.tales.state(life)
 		st.street = st.street or {}
 		st.street.at = nil
-		for _, row in pack.streetTales.LIST do
+		local all, was = pack.streetTales.LIST, 0
+		for i, row in all do
 			life.history[row.first] = nil
-			if row.first == a.id then
-				st.street.next = row.id
-			end
+			was = if row.id == L.last then i else was
 		end
+		local pick = all[was % #all + 1]
+		for _, row in all do
+			pick = if row.first == a.id then row else pick
+		end
+		st.street.next = pick.id
 		people.drop(who.target)
 		people.skip[who.target], people.nextFor[who.target] = nil, 0
 		local ok, one = pcall(people.start, who.target)
@@ -64,6 +68,7 @@ function Latest.new(env: any): any
 			people.drop(who.target)
 			return "Somebody else wants you first. Press it again in a while."
 		end
+		L.last = one.want.card -- (pressed again: the one after)
 		return nil, one.want.name .. " has a story for you. Look for the blue \"!\"."
 	end
 
