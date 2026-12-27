@@ -16,7 +16,7 @@ local Vector2, Vector3, UDim2, Enum = roblox.Vector2, roblox.Vector3, roblox.UDi
 
 local States = {}
 States.pack = "BitLeveling" -- set by the driver before it runs them
-local auctionSeed, auctionOutbid
+local auctionSeed, auctionOutbid, auctionReady, marketScroll
 
 -- nothing named here (a letter, a card) shows a raw {token} in any of its words (and, with
 -- `noNil`, no stray "nil" either)
@@ -380,6 +380,44 @@ local AUCTION_SELLERS = { { 9101, "Hunter Baek" }, { 9102, "Hunter Yoon" }, { 91
 local function auctionCut(p: number): (number, number)
 	local f = math.floor(p * 0.1 + 0.5)
 	return f, p - f
+end
+-- (the market is a calm screen: what earlier states left open is put away; then something to sell,
+-- and money for the deposits and the bids)
+auctionReady = function(h)
+	if h.auctionIsReady then
+		return
+	end
+	h.auctionIsReady = true
+	h.ui("HunterBoard").close()
+	h.wait(0.2)
+	pcall(function()
+		for _, name in { "BattleView", "FightView" } do
+			local bv = h.find(name)
+			if bv then
+				bv.Visible = false
+			end
+		end
+	end)
+	for _, id in { "w_frostbite_saber_2", "w_warlord_blade_3_s", "w_crystal_longsword_1", "w_thousand_cut_2+infuse_lightning2+keen3" } do
+		pcall(h.admin, { op = "gear", id = id })
+	end
+	pcall(h.admin, { op = "stat", stat = "money", value = 60000 })
+	local life = h.serverLife()
+	if life then
+		life.mats = { crystals = 340, cores = { 6, 4, 3, 2, 1, 0 } }
+		-- (builds) wearables: two rings and a belt worn, two more in the wardrobe
+		life.gear = life.gear or {}
+		life.gear.ring, life.gear.ring2, life.gear.waist = "wr_recruit_s_steel_band", "wr_nightveil_ring", "wr_recruit_s_utility_belt"
+		life.wardrobe = { "wr_wildwind_feathered_band", "wr_lucky_cat_pendant" }
+	end
+end
+-- the market's page, scrolled down
+marketScroll = function(h, y: number)
+	local market = h.find("Market")
+	local scroll = market and market:FindFirstChild("Body", true)
+	h.assert(scroll ~= nil, "the market isn't open")
+	scroll.CanvasPosition = Vector2.new(0, y)
+	h.wait(0.8)
 end
 auctionSeed = function(h)
 	local AH = h.require(h.serverRoot.AuctionHouse)
@@ -2986,34 +3024,94 @@ local STATES = {
 		end,
 	},
 	{
-		name = "market",
-		note = "The Auction House, BROWSE: other Hunters' listings (an enchanted Shiny with bids, fixed prices, crystals, cores) and yours, filters, timers.",
+		name = "market-quiet",
+		note = "The Auction House on a quiet server: no other player sells anything, the city's people do. The best for you today with one button, who sells it and why, ENDING SOON, the grid.",
 		pack = "BitLeveling",
 		run = function(h)
-			h.ui("HunterBoard").close()
-			h.wait(0.2)
-			-- (a boss fight still open from earlier states is put away: the market is a calm screen)
-			pcall(function()
-				for _, name in { "BattleView", "FightView" } do
-					local bv = h.find(name)
-					if bv then
-						bv.Visible = false
-					end
+			auctionReady(h)
+			local Market = h.ui("MarketUI")
+			h.auction = Market.open(overlay(h), function(action, payload)
+				return h.call(action, payload)
+			end, nil)
+			h.wait(1)
+			local m = h.auction.market()
+			h.assert(m and m.browse and m.browse.total >= 20, "the house is empty on a quiet server")
+			h.assert(h.has("Pick"), "nothing is put first for you")
+			noRawTokens(h, { "Market" }, true)
+		end,
+	},
+	{
+		name = "market-quiet-grid",
+		note = "The same, lower down: every listing a card with what it does for you, who sells it (CITY), its price and clock.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(#h.find("Market"):FindFirstChild("Grid", true):GetChildren() >= 12, "the grid is short")
+			marketScroll(h, 720)
+		end,
+	},
+	{
+		name = "market-quiet-detail",
+		note = "The Auction House, a thing somebody of the city sells: their face, what they do, why they sell it, the price, one big button, OFFER LESS.",
+		pack = "BitLeveling",
+		run = function(h)
+			marketScroll(h, 0)
+			h.auction.detail(nil, "weapon")
+			h.wait(0.8)
+			h.assert(h.has("SellerBox"), "no word of who sells it")
+			noRawTokens(h, { "Market" }, true)
+		end,
+	},
+	{
+		name = "market-quiet-offer",
+		note = "OFFER LESS: a talk with whoever sells it, three offers.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.auction.offer() ~= nil, "nobody to talk to about a price")
+			h.wait(0.6)
+			h.assert(h.has("Offer2"), "no offers to make")
+			noRawTokens(h, { "Confirm" }, true)
+		end,
+	},
+	{
+		name = "market-quiet-answer",
+		note = "OFFER LESS, their answer in their own words, and the price now.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("Offer2")
+			h.wait(1)
+			h.assert(h.has("OfferBuy"), "no answer to the offer")
+			noRawTokens(h, { "Confirm" }, true)
+		end,
+	},
+	{
+		name = "market-quiet-bids",
+		note = "An auction of the city's: who is bidding, by name, and yours among them.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("OfferLater")
+			h.wait(0.3)
+			local m = h.auction.market()
+			local v = nil
+			for _, r in m.browse.ending or {} do
+				if r.city and r.mode == "auction" and (r.bids or 0) > 1 and r.minBid * 3 < m.money then
+					v = v or r
 				end
-			end)
-			-- something to sell, money for the deposits and the bids
-			for _, id in { "w_frostbite_saber_2", "w_warlord_blade_3_s", "w_crystal_longsword_1", "w_thousand_cut_2+infuse_lightning2+keen3" } do
-				pcall(h.admin, { op = "gear", id = id })
 			end
-			pcall(h.admin, { op = "stat", stat = "money", value = 60000 })
-			local life = h.serverLife()
-			if life then
-				life.mats = { crystals = 340, cores = { 6, 4, 3, 2, 1, 0 } }
-				-- (builds) wearables: two rings and a belt worn, two more in the wardrobe
-				life.gear = life.gear or {}
-				life.gear.ring, life.gear.ring2, life.gear.waist = "wr_recruit_s_steel_band", "wr_nightveil_ring", "wr_recruit_s_utility_belt"
-				life.wardrobe = { "wr_wildwind_feathered_band", "wr_lucky_cat_pendant" }
-			end
+			h.assert(v ~= nil, "no auction of the city's with bids")
+			pcall(h.call, "mkBid", { id = v.id, amount = v.minBid })
+			h.wait(0.5)
+			h.auction.show(v.id)
+			h.wait(0.8)
+			h.assert(h.has("Bidders"), "nobody is named among the bids")
+			noRawTokens(h, { "Market" }, true)
+		end,
+	},
+	{
+		name = "market",
+		note = "The Auction House, BROWSE: other Hunters' listings (an enchanted Shiny with bids, fixed prices, crystals, cores) and yours, the city's people, filters, timers.",
+		pack = "BitLeveling",
+		run = function(h)
+			auctionReady(h)
 			auctionSeed(h)
 			-- yours: an auction and a fixed price; a bid you lead, a bid that's beaten, a buy
 			pcall(h.call, "mkSell", { item = { kind = "weapon", gear = "w_warlord_blade_3_s" }, mode = "auction", price = 240, buyout = 900, hours = 24 })

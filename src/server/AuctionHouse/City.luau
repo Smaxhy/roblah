@@ -655,7 +655,8 @@ function City.bind(ctx: any): any
 						L.quit = true
 						local r = L.rv and L.rv[1]
 						local who = r and person(life, r.w)
-						table.insert(events, { k = "quit", L = L.id, who = who and who.name, temper = who and who.temper, item = L.i })
+						local temper = who and (folk.TEMPERS[who.temper] or folk.TEMPERS.fair)
+						table.insert(events, { k = "quit", L = L.id, who = who and who.name, line = temper and pick(k, temper.out), item = L.i })
 					end
 					if L.nb <= at then
 						break
@@ -897,6 +898,15 @@ function City.bind(ctx: any): any
 			end
 		end
 		return out
+	end
+	-- a number that is another one once anything on the shelf moved (a bid, something new, something gone)
+	function city.stamp(data: any, a: any, uid: number, t: number): number
+		local k = bookOf(data, a, uid, t)
+		local n = (k.n or 0) * 7919
+		for _, L in k.shelf do
+			n += 1 + (L.k or 0) * 31
+		end
+		return n
 	end
 	-- what your bids hold here
 	function city.held(data: any, a: any, uid: number, t: number): number
