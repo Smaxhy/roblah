@@ -21,7 +21,7 @@
 	        square  an emitter that throws plain squares (no texture)
 ]]
 local LIT, BOX, SLAB = 0.45, 0.32, 0.6 -- (smaller than this, in studs, is a spark or a chip)
-local FIRM = { Slate = true, Rock = true, Basalt = true, Granite = true, Concrete = true, Ice = true, Glacier = true, Metal = true, DiamondPlate = true, Wood = true, WoodPlanks = true, Limestone = true, Marble = true, Fabric = true, Sand = true, Grass = true, LeafyGrass = true, CrackedLava = true }
+local FIRM = { Slate = true, Rock = true, Basalt = true, Granite = true, Concrete = true, Ice = true, Glacier = true, Metal = true, DiamondPlate = true, Wood = true, WoodPlanks = true, Limestone = true, Marble = true, Fabric = true, Sand = true, Grass = true, LeafyGrass = true, CrackedLava = true, Pebble = true, Cobblestone = true }
 local SKIP = { livePart = true, takePart = true, part = true, solid = true, fxPart = true, bar = true, newPart = true, tweenPart = true, made = true, take = true, asLight = true, seg = true }
 
 local BUILT = {
@@ -29,6 +29,7 @@ local BUILT = {
 	["CrownFront.effects"] = "a tower breaking up", ["Mountain"] = "a mountain, a hand of stone", ["Dawn.noon"] = "the noon sun's rays", ["Furnace.open"] = "a furnace's doors", ["FormCrownFx.pour"] = "bubbles of venom",
 }
 local BUILT_NAME = {
+	Mirror = "a standing mirror: its glass, its dark, its frame", Hole = "the dark behind a broken wall (the stones round it stay)", Anvil = "an anvil: foot, waist, face and horn", Shaft = "an arrow's shaft, with its head and its feathers", Plinth = "what a statue stands on",
 	UltOrb = "a black sun: two hoops of light turn round it, and what it draws in runs to it",
 	Forged = "a great blade, shield, hammer, bell or plough put together of tubes, wedges and boards (client/PlayFxBladesKit)",
 }
@@ -83,7 +84,7 @@ return function(h: any, own: ((any) -> boolean)?): any
 
 	local function add(kind: string, d: any, size: string, big: number, extra: any)
 		local by = d:GetAttribute("MadeBy") or (d.Parent and d.Parent:GetAttribute("MadeBy")) or "?"
-		local key = kind .. "|" .. string.gsub(by, ":%d+", "") .. "|" .. d.Name .. "|" .. extra.shape .. extra.material
+		local key = kind .. "|" .. (if h.lines then by else (string.gsub(by, ":%d+", ""))) .. "|" .. d.Name .. "|" .. extra.shape .. extra.material
 		local r = rows[key]
 		if not r then
 			r = { kind = kind, who = by, name = d.Name, shape = extra.shape, material = extra.material, color = extra.color, size = size, big = big, seconds = 0, n = 0, at = {}, frame = -1, here = 0 }
@@ -175,7 +176,7 @@ return function(h: any, own: ((any) -> boolean)?): any
 					if low < 0.5 and mid > 1.6 and not d:FindFirstChildOfClass("Beam") and d.Transparency > 0.05 and (not FIRM[mat] or mat == "Ice") and math.max(d.Color.R, d.Color.G, d.Color.B) > 0.3 then
 						add("wide", d, size, L * mid, extra)
 					end
-				elseif shape == "Block" then
+				elseif shape == "Block" and not BUILT_NAME[d.Name] then
 					if low <= 0.2 and mid > SLAB then
 						add("slab", d, size, L * mid, extra)
 					elseif L > BOX then

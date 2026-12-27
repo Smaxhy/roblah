@@ -45,7 +45,8 @@ return function(S: any, help: any)
 			local s = H * C.rng:NextNumber(0.1, 0.2)
 			local b
 			if i % 9 == 0 then
-				b = C:block(V(H * 0.02, H * 0.012, H * 0.34), F(p) * A(C.rng:NextNumber(0.6, 1.5), a, 0), steel, M.Metal)
+				-- (a blade: it comes to a point)
+				b = C:block(V(H * 0.012, H * 0.03, H * 0.34), F(p) * A(C.rng:NextNumber(0.6, 1.5), a, 0), steel, M.Metal, "WedgePart")
 			elseif i % 7 == 0 then
 				b = C:round(V(s * 0.5, s * 0.5, s * 0.5), F(p), rgb(150, 44, 60), M.Glass)
 			else
@@ -54,7 +55,7 @@ return function(S: any, help: any)
 			table.insert(heap, { b = b, cf = b and b.CFrame, d = V(cos(a), 0, sin(a)), u = u })
 		end
 		-- (the bulk of it: the coins lie on this, and it goes down under them when it breaks)
-		local mound = C:round(V(R * 2.1, H * 1.15, R * 2.1), F(f), gold:Lerp(rgb(90, 62, 28), 0.45), M.CorrodedMetal)
+		local mound = C:round(V(R * 2.1, H * 1.15, R * 2.1), F(f), gold:Lerp(rgb(90, 62, 28), 0.3), M.Pebble)
 		local curl = { Torso = rx(-64), Head = rx(-30), ArmR = rx(80), ArmL = rx(80), LegR = rx(70), LegL = rx(70) }
 		C:move(0, 0.01, C:feet(V(0, -H * 0.5, 0)))
 		C:pose(0, 0.01, curl)
@@ -439,22 +440,21 @@ return function(S: any, help: any)
 		C:pose(0, 0.01, guard)
 		C:still(0, 2.7)
 		-- the six: the same stance, the same stone
-		for i = -3, 3 do
-			if i ~= 0 and not (C.low and math.abs(i) > 2) then
-				local p = f + C.side * (i * H * 0.52) - C.front * (H * 0.06)
-				local cf = CFrame.lookAt(p, p + C.front)
-				local g = grey:Lerp(rgb(70, 70, 78), C.rng:NextNumber(0, 0.4))
-				C:block(V(H * 0.36, H * 0.05, H * 0.36), cf * F(0, H * 0.025, 0), g, M.Slate)
-				for s = -1, 1, 2 do
-					C:block(V(H * 0.11, H * 0.36, H * 0.13), cf * F(s * H * 0.07, H * 0.22, 0), g, M.Slate)
-					C:block(V(H * 0.09, H * 0.32, H * 0.1), cf * F(s * H * 0.17, H * 0.6, -H * 0.06) * rx(48) * rz(s * -18), g, M.Slate)
+		-- (its own body copied once its pose is on it, each on a round stone foot)
+		C:at(0.02, function()
+			for i = -3, 3 do
+				if i ~= 0 and not (C.low and math.abs(i) > 2) then
+					local p = f + C.side * (i * H * 0.52) - C.front * (H * 0.06)
+					local g = grey:Lerp(rgb(70, 70, 78), C.rng:NextNumber(0, 0.4))
+					if C:statue(p, g, M.Slate) then
+						local foot = C:round(V(H * 0.4, H * 0.07, H * 0.4), F(p), g:Lerp(rgb(40, 40, 46), 0.4), M.Slate)
+						if foot then
+							foot.Name = "Plinth"
+						end
+					end
 				end
-				C:block(V(H * 0.27, H * 0.36, H * 0.17), cf * F(0, H * 0.58, 0), g, M.Slate)
-				C:block(V(H * 0.14, H * 0.15, H * 0.14), cf * F(0, H * 0.84, 0), g, M.Slate)
-				C:block(V(H * 0.17, H * 0.05, H * 0.17), cf * F(0, H * 0.93, 0), g, M.Slate)
-				C:block(V(H * 0.03, H * 0.74, H * 0.05), cf * F(0, H * 0.38, -H * 0.18), g, M.Slate)
 			end
-		end
+		end)
 		-- (the head follows you; then the stone lets go of it)
 		C:pose(1.95, 2.35, with(guard, { Head = rx(-10) * ry(-34) }), "inOut")
 		C:pose(2.7, 3.3, { ArmR = rx(20) * rz(26), ArmL = rx(20) * rz(-26), Torso = rx(6), Head = rx(-2) }, "inOut")

@@ -991,6 +991,42 @@ function Stage:hide(f: ((BasePart) -> number)?)
 		q.LocalTransparencyModifier = if f then 1 - math.clamp(f(q), 0, 1) else 0
 	end
 end
+-- the same body again as it stands this moment, in stone, with its feet at `at`: one of a row of statues
+-- (nil when it can't be copied: then nobody stands there, never a figure made of blocks)
+function Stage:statue(at: Vector3, color: Color3, material: any): any
+	local ok, m = pcall(function()
+		local was = self.model.Archivable
+		self.model.Archivable = true
+		local c = self.model:Clone()
+		self.model.Archivable = was
+		-- (it is nobody: no name, no health bar, no mind, nothing that moves)
+		c.Name = "Statue"
+		for _, tag in c:GetTags() do
+			c:RemoveTag(tag)
+		end
+		for name in c:GetAttributes() do
+			c:SetAttribute(name, nil)
+		end
+		c:SetAttribute("Statue", true)
+		local off = at - self.foot
+		for _, d in c:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch = true, false, false, false
+				d.CastShadow = not self.low
+				d.Color, d.Material = color:Lerp(BLACK, self.rng:NextNumber(0, 0.16)), material
+				if d:IsA("MeshPart") and d.TextureID ~= "" then
+					d.TextureID = ""
+				end
+				d.CFrame += off
+			elseif not (d:IsA("DataModelMesh") or d:IsA("Model") or d:IsA("Folder")) then
+				d:Destroy()
+			end
+		end
+		c.Parent = self.S.folder
+		return c
+	end)
+	return if ok then m else nil
+end
 function Stage:stone(color: Color3, material: any)
 	self.was = {}
 	for _, q in self:skin() do

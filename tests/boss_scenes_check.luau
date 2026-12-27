@@ -53,7 +53,7 @@ local function check(ok, msg, more)
 end
 local env = Stage.new({ device = "laptop" })
 -- (plain: who made each part, for the census)
-local hook: any = { workspace = env.workspace, skip = { BossSet = true } }
+local hook: any = { workspace = env.workspace, skip = { BossSet = true }, lines = true }
 if plain then
 	local I = roblox.Instance
 	require("./loader").globals.Instance = setmetatable({ new = function(cls, parent)
@@ -325,7 +325,7 @@ if plain then
 		end
 		local p = d
 		while p and p ~= env.workspace do
-			if p == place or p == (boss and boss.model) or p == (me and me.model) or p.Name == "Double" or (p.ClassName == "Model" and p:FindFirstChildOfClass("Humanoid")) then
+			if p == place or p == (boss and boss.model) or p == (me and me.model) or p.Name == "Double" or p.Name == "Statue" or (p.ClassName == "Model" and p:FindFirstChildOfClass("Humanoid")) then
 				return true
 			end
 			p = p.Parent
