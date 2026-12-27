@@ -62,7 +62,7 @@ a plain body with six limbs (`client/FigureReady`), never a gap. An *item's pict
 | Somebody you know | `UI/Sheets` person | `interact` | S, B | "What you can do with ... goes here." | portrait as a plain body |
 | Shop, Market, Jeweller | `UI/Arsenal`, `UI/Sheets` | `buyGear`, `buyMarket` | S, B | "Each year brings more." | item signs |
 | Gear | `UI/GearPage` | `equipGear`, `saveLoadout`, `sellGear`... | S, B | "What you find, buy or take off waits here." with SEE THE SHOPS | the slot's sign |
-| Hunter News | `UI/HunterBoard` | `hwBoard` | A, a page each | each of its six pages says what will be there | drawn |
+| Hunter News | `UI/HunterBoard` | `hwBoard` | A, a page each | each of its six pages says what will be there; the first year shows the world you were born into | drawn |
 | Hunter App (alerts, map, team) | `UI/GuildUi` | `gdView` | A | "Gates near you and calls from your guild go here." with a way to a Gate | drawn |
 | Guilds | `UI/GuildSheet` | `gdView`, `gdPage` | A | "A guild is a team of Hunters. Pick a logo..." | logos are drawn |
 | A guild's letter | `UI/GuildInvite` | `gdView` | P; no offer in 3 s: the card in your life has the same choice | - | logo drawn |
@@ -78,7 +78,7 @@ a plain body with six limbs (`client/FigureReady`), never a gap. An *item's pict
 | Gate licence auction | `UI/AuctionBoard` | `gdView`, `gdBid`, `gdWait` | G | "Big Gates up for auction go here." with a way | - |
 | A lobby for a new life together | `UI/Lobby` | `lobbyOpen`, `crewState` | B; the room is drawn from the crew, pushed as it changes | the free seats say INVITE | faces as letters |
 | A fight on cards | `UI/BattleView`, `UI/FightView`, `UI/ClashView`, `UI/DuelView` | `battleAct`, `duelAct`... | B: the buttons come back after a "no" | - | plain bodies, solid monsters |
-| The end of a life | `UI/DeathScene`, `UI/FellScreen`, end screen in `UI/Screens` | `continueHeir`, `releaseLantern`, `newLife` | S, B | - | drawn |
+| The end of a life | `UI/DeathScene`, `UI/FellScreen`, end screen in `UI/Screens` | `continueHeir`, `releaseLantern`, `newLife` | S, B | a few words about the life, also about a short one | the bench and the river are plain parts; you appear once you are whole (1.5 s at most); without the place only the words and the fate |
 | Rank Day, awakening, rank up, chapter cards | `UI/RankDay`, `UI/Moments`, `UI/ChapterCard` | nothing | P; a tap hurries them, a second one closes them | - | drawn |
 
 ## The city
