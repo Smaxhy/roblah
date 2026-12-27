@@ -903,7 +903,16 @@ function CombatHud:setDungeon(d: any, silent: boolean?)
 		self.ending.d = d
 	elseif self.s.summary and self.s.summary.id == d.id and before and before.state == d.state then
 		local was, now = haulOf(self.s.summary), haulOf(d)
-		if was and now and Gains.key(was) ~= Gains.key(now) then
+		-- (somebody said thanks: it stands by their name)
+		local function thanks(x: any): number
+			local n = 0
+			for _, r in x.results or {} do
+				n += if r.thanks then 1 else 0
+			end
+			return n
+		end
+		if (was and now and Gains.key(was) ~= Gains.key(now)) or thanks(d) ~= thanks(self.s.summary) then
+			d.thanked = d.thanked or self.s.summary.thanked
 			self:showEnd(d)
 		elseif self.nextGate then
 			-- (who is ready, who has gone on: the button says it)
@@ -2432,7 +2441,11 @@ function CombatHud:summary(d: any)
 		end
 		line = string.format("Together: %d monster%s in %s.", kills, if kills == 1 then "" else "s", seconds(tonumber(sum.seconds) or 0)) .. (if d.state == "won" then "" else " " .. line)
 	end
-	label({ Name = "Line", Text = line, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextWrapped = true, LayoutOrder = 3, ZIndex = 21, Parent = f })
+	local said = f
+	if group then
+		said = self:partyLine(f, d)
+	end
+	label({ Name = "Line", Text = line, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextWrapped = true, LayoutOrder = if group then 1 else 3, ZIndex = 21, Parent = said })
 	if group then
 		-- (what YOU earned comes first, the others under it)
 		GroupResults.new(f, d.results, { wide = self.wide, z = 21, order = if type(haulOf(d)) == "table" then 5 else 4 })
@@ -2515,6 +2528,42 @@ function CombatHud:summary(d: any)
 	pcall(self.paintTracker, self)
 	Layers.open(whole, { kind = "results", close = stay })
 	self:paintFound()
+end
+-- WHAT THE PARTY DID, over the Hunters: the words on the left (yours to fill), the evening's three Gates under them
+-- (server/HunterLive/WithFriends evening), and SAY THANKS on the right: one press, once, to all of them
+function CombatHud:partyLine(f: any, d: any): any
+	local ask = false
+	for _, r in d.results do
+		ask = ask or (not r.me and (r.state == "in" or r.state == "down"))
+	end
+	ask = ask and d.state == "won" and not d.early
+	local box = new("Frame", { Name = "Party", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if ask then 32 else 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 3, ZIndex = 21, Parent = f })
+	local left = new("Frame", { Name = "Said", BackgroundTransparency = 1, Size = UDim2.new(1, if ask then -120 else 0, 0, if ask then 32 else 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 21, Parent = box }, { Kit.list(2, nil, nil, Enum.VerticalAlignment.Center) })
+	local e = type(d.clear) == "table" and d.clear.evening
+	if type(e) == "table" then
+		local more = type(d.clear.bonus) == "table" and tonumber(d.clear.bonus.together) or 0
+		label({
+			Name = "Evening",
+			Text = if e.pay then string.format("%d Gates together tonight: +%d crystals on top.", e.n, more)
+				elseif e.n == e.of - 1 then string.format("%d of %d Gates together tonight. One more pays extra crystals.", e.n, e.of)
+				else string.format("%d of %d Gates together tonight. The %s pays extra crystals.", e.n, e.of, if e.of == 3 then "third" else "last"),
+			Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiMedium, TextSize = 13, TextColor3 = K.gold, TextWrapped = true, LayoutOrder = 2, ZIndex = 21, Parent = left,
+		})
+	end
+	if ask then
+		local b, enable = nil :: any, nil :: any
+		b, enable = Kit.button({ name = "Thanks", text = if d.thanked then "Thanked" else "Say thanks", textSize = 12, size = UDim2.fromOffset(108, 32), position = UDim2.fromScale(1, 0), anchor = Vector2.new(1, 0), zIndex = 21, parent = box, onClick = function()
+			if not self.s.summary or self.s.summary.thanked then
+				return
+			end
+			self.s.summary.thanked = true
+			b.Text = "THANKED"
+			enable(false)
+			self:act("thank")
+		end })
+		enable(not d.thanked)
+	end
+	return left
 end
 -- NEXT GATE, the plate's first button: one press and you're in it, beside whoever said yes. Two lines: what a
 -- press does, and who comes along. It says GOING IN until the Gate opens (or why not).

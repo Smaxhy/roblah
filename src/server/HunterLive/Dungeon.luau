@@ -4476,6 +4476,7 @@ function Dungeon.install(L: any)
 		end
 		inst.done = true
 		inst.state = outcome
+		inst.ended = table.clone(inst.players) -- (who was there to the end, and how: going home after it is no leaving)
 		if D.seats then
 			D.seats.over(inst, outcome) -- (whoever lost the connection in here: how it ended, and their halls)
 		end
@@ -6779,6 +6780,35 @@ function Dungeon.install(L: any)
 			end
 		end
 	end
+	-- the best thing they found in there. Asked for every Hunter by every Hunter: looked up once a second
+	function G.bestOf(inst: any, p: any): any
+		inst.bests = inst.bests or {}
+		local b = inst.bests[p]
+		if L.haul and byPlayer[p] == inst and (not b or os.clock() - b.at > 1) then
+			local ok, haul = pcall(L.haul.now, inst, p)
+			local top = ok and haul and haul.list and haul.list[1]
+			b = { at = os.clock(), v = if top and top.kind == "item" then { name = top.name, rank = top.rank } else b and b.v }
+			inst.bests[p] = b
+		end
+		return b and b.v
+	end
+	-- SAY THANKS on the results: once a Gate, to everybody who was in it
+	function D.thank(player: Player)
+		local inst = byPlayer[player]
+		inst = if inst and inst.done and G.isGroup(inst) then inst else nil
+		if not inst or (inst.thanks and inst.thanks[player]) then
+			return
+		end
+		inst.thanks = inst.thanks or {}
+		inst.thanks[player] = true
+		for _, p in inst.recOrder or {} do
+			if p ~= player and p.Parent and inst.ended and inst.ended[p] then
+				-- (the results say it by the name; without them, one line)
+				L.event:FireClient(p, { fx = "story", ends = true, who = "", line = nameOf(player) .. " says thanks.", tone = "party" })
+			end
+		end
+		tell(inst)
+	end
 	function G.results(inst: any, viewer: any): { any }
 		local list = {}
 		for _, p in inst.recOrder or {} do
@@ -6789,7 +6819,9 @@ function Dungeon.install(L: any)
 				kills = r.kills, dealt = math.floor(r.dealt), taken = math.floor(r.taken),
 				money = r.money, chests = r.chests, crystals = r.crystals, weapons = r.weapons, potions = r.potions,
 				xp = r.xp, downs = r.downs, revives = r.revives,
-				state = inst.players[p] or (if D.seats and D.seats.away(inst, p) then "away" elseif r.fell then "fell" else "gone"),
+				state = inst.players[p] or (inst.ended and inst.ended[p]) or (if D.seats and D.seats.away(inst, p) then "away" elseif r.fell then "fell" else "gone"),
+				best = G.bestOf(inst, p), -- (their best find, by its name)
+				thanks = (inst.thanks and inst.thanks[p] and p ~= viewer) or nil,
 				-- (carried: the share of the pay they keep, in %)
 				carried = if c then math.floor(c.share * 100 + 0.5) else nil,
 				bonus = r.bonus,
@@ -7609,6 +7641,7 @@ function Dungeon.install(L: any)
 		end
 		if inst.done then
 			out.results = G.results(inst, player)
+			out.thanked = (inst.thanks and inst.thanks[player]) or nil
 		end
 	end
 

@@ -454,6 +454,18 @@ Rig.run(h, function()
 		told(kai, "KAI")
 		check(onScreen("Together: ") and onScreen(" monsters in "), "what the two of them did, together")
 		check(onScreen("NEXT GATE WITH KAI"), "the first button: NEXT GATE WITH KAI")
+		check(onScreen("1 of 3 Gates together tonight"), "and the evening's goal: 1 of 3 Gates together")
+		local best = D.group.bestOf(inst, kai)
+		check(best and onScreen(best.name), "Kai's best find by its name: " .. tostring(best and best.name))
+		-- (a small thank-you, both ways)
+		check(press("SAY THANKS"), "she says thanks")
+		h.wait(0.4)
+		check(onScreen("THANKED"), "once")
+		D.thank(kai)
+		D.thank(kai)
+		h.wait(0.4)
+		check(onScreen("SAYS THANKS"), "and his thanks stand by his name")
+		look("15b-thanks")
 
 		print("9. again, with one press each")
 		mark = #h.pushes
@@ -514,6 +526,7 @@ Rig.run(h, function()
 		told(me, "MINA")
 		local third = D.of(kai)
 		check(third and third ~= second and D.of(me) == second, "he is in the third; she is still reading")
+		check(onScreen("2 of 3 Gates together tonight. One more"), "2 of 3 together")
 		check(onScreen("JOIN KAI") and onScreen("Kai is in the next Gate"), "her button says JOIN KAI")
 		check(not onScreen("Kai is in a Gate"), "and no card says it again")
 		check(press("JOIN KAI"), "she presses it")
@@ -531,9 +544,21 @@ Rig.run(h, function()
 		check(win(third), "the third Gate is won", third.state)
 		h.wait(5)
 		mark = #h.pushes
+		for _, p in { me, kai } do
+			local c = third.clears and third.clears[p]
+			local e = S.sessions[p].profile.Data.evening
+			check(c and (c.bonus.together or 0) > 0 and e and e.n == 0 and e.paid ~= nil, "three together: " .. p.Name .. " has the evening's crystals", c and c.bonus.together)
+		end
+		check(onScreen("3 Gates together tonight: +"), "and reads it")
+		look("20-three-together")
 		D.leave(kai)
 		h.wait(0.6)
-		look("20-kai-has-left")
+		look("20b-kai-has-left")
+		local left = false
+		for _, w in words() do
+			left = left or w == "LEFT"
+		end
+		check(not left, "he was there to the end: his row doesn't say LEFT")
 		check(onScreen("NEXT GATE") and not onScreen("WITH KAI"), "Kai has gone home: the button is her own now")
 		told(me, "MINA")
 		D.leave(me)

@@ -92,9 +92,20 @@ return function(L: any)
 			return n
 		end
 		local more = add("grade", Grade.BONUS[letter]) + add("streak", Grade.streak(c.streak)) + (if first then add("first", Grade.FIRST) else 0)
+		-- (three Gates in one evening with a friend: whoever was carried through has it too, by their share)
+		local F = L.S.HunterLive and L.S.HunterLive.friends
+		local okE, evening = pcall(function()
+			return F and F.evening and F.evening(player, inst)
+		end)
+		if okE and evening and evening.pay then
+			local share = if carried then tonumber(inst.carried[player].share) or 1 else 1
+			bonus.together = math.max(1, math.floor(base * Grade.TOGETHER.share * share + 0.5))
+			more += bonus.together
+		end
 		inst.clears[player] = {
 			grade = letter, parts = parts, par = par, seconds = seconds, streak = c.streak,
 			record = (not carried and best ~= nil and seconds < best) or nil, bonus = bonus, first = first or nil,
+			evening = if okE then evening or nil else nil,
 		}
 		return more
 	end

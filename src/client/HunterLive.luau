@@ -1894,6 +1894,8 @@ function HunterLive.start(opts: any?)
 			toggleLock()
 		elseif action == "leave" then
 			Event:FireServer("leaveDungeon")
+		elseif action == "thank" then
+			Event:FireServer("thank")
 		elseif action == "next" then
 			-- (NEXT GATE on the results: server/HunterLive/Dungeon goOn)
 			Event:FireServer("nextGate", { stay = data and data.stay or nil, join = data and data.join or nil })
