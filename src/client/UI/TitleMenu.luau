@@ -21,7 +21,7 @@
 	ever changes its size or its place (tests/hover_check). Every part is the Kit's (docs/GUI.md).
 	Everything a button does is the app's own action (App passes them in).
 
-		local title = TitleMenu.show(parent, env)   -> { gui, menu(), setLook(look, ap), setBack(back?, over?), hide(), showAgain(), destroy() }
+		local title = TitleMenu.show(parent, env)   -> { gui, menu(), setLook(look, ap), setBack(back?, over?), setNear(names?), hide(), showAgain(), destroy() }
 		TitleMenu.plain(parent, env)   the same doors with nothing round them (show() broke)
 		TitleMenu.waiting(parent, again)   the same screen before your save is here: the logo, why, and
 		                                   TRY AGAIN -> { say(text), destroy() }
@@ -234,6 +234,7 @@ function TitleMenu.plain(parent: Instance, env: any): any
 		gui = gui,
 		menu = function() end,
 		setLook = function() end,
+		setNear = function() end,
 		setBack = function(back: any)
 			local had = gui:FindFirstChild("Menu")
 			if had and gui.Parent then
@@ -280,7 +281,19 @@ function TitleMenu.show(parent: Instance, env: any): any
 		local where = if measure(parent).Y < 560 then string.match(v.line, "^(.-%.) ") else nil
 		return where or v.line
 	end
-	local handle: any = { gui = gui, stage = stage, back = asBack(env.back), over = if type(env.over) == "string" and env.over ~= "" then env.over else nil }
+	local handle: any = nil
+	-- (the friends who are on this server and one press away, in a few words: beside WITH FRIENDS. Whoever has
+	-- the GO BACK TO button isn't said twice)
+	local function nearWords(): string?
+		local names = {}
+		for _, n in (type(env.near) == "table" and env.near) or {} do
+			if type(n) == "string" and n ~= "" and not (handle.back and handle.back.name == n) then
+				table.insert(names, n)
+			end
+		end
+		return if #names == 0 then nil elseif #names == 1 then names[1] .. " is here" elseif #names == 2 then names[1] .. " and " .. names[2] .. " are here" else #names .. " friends are here"
+	end
+	handle = { gui = gui, stage = stage, back = asBack(env.back), over = if type(env.over) == "string" and env.over ~= "" then env.over else nil }
 	local body: Frame? = nil -- (everything on it: made again when the screen changes shape)
 	local pageOpen: string? = nil
 	local openPage: (string) -> ()
@@ -850,6 +863,11 @@ function TitleMenu.show(parent: Instance, env: any): any
 			end
 			entry.dim, entry.bright = icon("Icon", C.sub:Lerp(C.text, 0.45), true), icon("IconLit", Theme.tint.blue:Lerp(WHITE, 0.25), false)
 			entry.label = words(b, "Name", m[2], if cols == 1 then 17 else 14, C.sub, F.display, UDim2.fromOffset(40, 0), UDim2.new(1, -44, 1, 0), { ZIndex = 8 })
+			local here = m[1] == "Tile_FRIENDS" and env.hasLife and nearWords()
+			if here then
+				entry.label.Position, entry.label.Size = UDim2.fromOffset(40, 4), UDim2.new(1, -44, 0, 20)
+				words(b, "Here", here, 12, Theme.tint.gold, F.uiBold, UDim2.fromOffset(40, 23), UDim2.new(1, -44, 0, 15), { ZIndex = 8, TextTruncate = Enum.TextTruncate.AtEnd })
+			end
 			b.MouseEnter:Connect(function()
 				light(entry)
 			end)
@@ -1218,6 +1236,14 @@ function TitleMenu.show(parent: Instance, env: any): any
 		end))
 	end)
 
+	-- (which friends are on this server now: a word beside WITH FRIENDS)
+	function handle.setNear(names: any)
+		local was = nearWords()
+		env.near = names
+		if alive and not pageOpen and not handle.hidden and nearWords() ~= was then
+			draw()
+		end
+	end
 	-- WHO THEY CAN GO BACK TO NOW (nil: nobody any more), and what became of it, in one line. Only the words
 	-- change while it stays the same friend; a page that is open stays, the column has it when it's back
 	function handle.setBack(back: any, over: string?)

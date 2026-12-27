@@ -236,7 +236,9 @@ Rig.run(h, function()
 		end)
 		h.wait(2)
 		check(h.has("Tile_CONTINUE"), "Mina's title is up, with CONTINUE")
+		h.wait(4)
 		look("1-title")
+		check(onScreen("Kai is here"), "it says that Kai is here")
 
 		print("2. finding each other")
 		check(h.press("Tile_FRIENDS"), "she presses WITH FRIENDS")
@@ -245,15 +247,7 @@ Rig.run(h, function()
 		check(onScreen("Kai"), "Kai is in it")
 		mark = #h.pushes
 		local went = false
-		for _, name in { "Go", "Meet", "Row_802", "Friend_802" } do
-			if h.press(name) then
-				went = true
-				break
-			end
-		end
-		if not went then
-			went = press("Kai")
-		end
+		went = h.press("Go")
 		h.wait(2.5)
 		h.settle()
 		look("3-after-the-press")
@@ -308,6 +302,7 @@ Rig.run(h, function()
 			return onScreen("Kai is at a Gate")
 		end, 15)
 		diary("JOIN came after " .. tostring(took))
+		check(took ~= nil and took < 2, "Mina has the line about it within two seconds", took)
 		look("5-kai-at-a-gate")
 		told(me, "MINA")
 		told(kai, "KAI")

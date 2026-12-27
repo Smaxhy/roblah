@@ -9,7 +9,8 @@
 			level = "important",          who hears it, and when (below)
 			tone = "info" | "good" | "warning" | "danger",     its colour, icon and sound
 			key = "arc:saltwind",         the same key is one line with a count, never two
-			icon, color, gearId, hold, ends (server time), group, actions = { { text, onClick, style } }, onTap
+			icon, color, gearId, hold, ends (server time), group, actions = { { text, onClick, style } }, onTap,
+			asks = true                   a person waits for your answer (below)
 		})
 		Notices.finish(key)               it's over: off the screen and out of the queue
 
@@ -26,6 +27,10 @@
 
 	THE SETTING (settings.notices): "all" shows news too, "important" is the default, "quiet" shows
 	only danger and the answers to your own presses. Everything missed is on the news page.
+
+	A PERSON WAITS FOR YOUR ANSWER (asks = true: "KAI IS AT A GATE", JOIN): it goes before everything that
+	only tells you something, and the card that is up steps aside for it once it has been there a second
+	(and comes back after). Two people are two cards, one after the other, never one card with one answer.
 
 	THE CARD THAT WAITS FOR AN ANSWER (Notices.hold): what a Gate gave you, once you're outside. It has
 	no clock and no fight sends it away: it's there until you press OK. One at a time; it waits for a
@@ -46,6 +51,8 @@ Notices.MODES = { "all", "important", "quiet" }
 Notices.mode = "important"
 Notices.MIDDLE = { death = true, rank = true, class = true, subclass = true, gate = true }
 Notices.GAP = 1.2 -- seconds of nothing between two cards
+Notices.SOON = 0.3 -- (and before a card a person waits behind)
+Notices.ASIDE = 1 -- how long a card has been up before it steps aside for one of those
 Notices.QUEUE = 4 -- how many may wait; the rest go to the news page
 Notices.STALE = { important = 45, say = 6, place = 4, news = 10 } -- how long one may wait for its turn
 Notices.AGAIN = 25 -- the same key inside this many seconds isn't shown again
@@ -214,9 +221,14 @@ local function wait(n: any, count: number?, front: boolean?)
 	local at = #queue + 1
 	if front then
 		at = 1
+		while queue[at] and queue[at].n.asks and not n.asks do
+			at += 1
+		end
 	else
 		for i, w in queue do
-			if (rank[n.tone] or 3) < (rank[w.n.tone] or 3) then
+			if n.asks and w.n.asks then
+				continue
+			elseif n.asks or (not w.n.asks and (rank[n.tone] or 3) < (rank[w.n.tone] or 3)) then
 				at = i
 				break
 			end
@@ -329,9 +341,9 @@ function Notices.send(n: any): string
 		return "merged"
 	end
 	-- several of one kind waiting are one card ("This year": three things)
-	if n.group then
+	if n.group and not n.asks then
 		for _, w in queue do
-			if w.n.group == n.group then
+			if w.n.group == n.group and not w.n.asks then
 				w.n.lines = w.n.lines or { w.n.title or w.n.text }
 				table.insert(w.n.lines, n.title or n.text)
 				local most = math.min(3, #w.n.lines)
@@ -363,6 +375,11 @@ function Notices.send(n: any): string
 		return "show"
 	end
 	wait(n)
+	-- (somebody waits: what only tells you something makes room, and comes back after)
+	if n.asks and cur and not cur.n.asks and not cur.full and cur.n.level ~= "reply" and cur.n.level ~= "loot" then
+		cur.full = cur.untilT
+		cur.untilT = math.min(cur.untilT, math.max(clock(), cur.at + Notices.ASIDE))
+	end
 	ensure()
 	return "wait"
 end
@@ -682,7 +699,7 @@ function Notices.step()
 	local fighting = Notices.fighting()
 	if cur and (t >= cur.untilT or (fighting and cur.n.level ~= "reply" and cur.n.level ~= "loot")) then
 		local c = cur
-		local early = c.untilT - t
+		local early = (c.full or c.untilT) - t
 		shut(c)
 		if early > 1.5 and c.n.level == "important" then
 			gone[c.n.key] = nil
@@ -716,7 +733,8 @@ function Notices.step()
 			w.at = t -- (the wait starts when the fight ends)
 		end
 	end
-	if not cur and #queue > 0 and t >= freeAt and not fighting and not any(busy) then
+	local gap = if queue[1] and queue[1].n.asks then Notices.GAP - Notices.SOON else 0
+	if not cur and #queue > 0 and t >= freeAt - gap and not fighting and not any(busy) then
 		local w = table.remove(queue, 1) :: any
 		put(w.n, w.count)
 	end

@@ -3312,6 +3312,7 @@ function App.start()
 			lifeLine = if hasLife then string.format("%s %s, %d", life.first, life.last, life.age) else nil,
 			back = state.backTo,
 			over = state.gateOver,
+			near = state.near,
 			otherLives = state.meta and tonumber(state.meta.otherLives) or 0,
 			difficulties = diffs.list or {},
 			difficulty = state.difficulty or (state.meta and state.meta.difficulty) or diffs.default,
@@ -3465,6 +3466,17 @@ function App.start()
 					if Friends then
 						Friends.open(menuHolder, call, { toast = toast, together = function()
 							actions.openLobby()
+						end, meet = function(uid, close)
+							-- (a friend who is out in this very city: straight to them. The title stays until you're there)
+							local res = call("frGo", { uid = uid })
+							if res and res.ok then
+								close()
+								state.backTo = nil
+								showScreen("hud")
+								if res.toast then
+									toast(res.toast, "good")
+								end
+							end
 						end })
 					end
 				end,
@@ -3492,7 +3504,8 @@ function App.start()
 			task.spawn(function()
 				local now = call("frBackTo", {})
 				if now and title == mine and mine.setBack then
-					state.backTo = now.backTo or nil
+					state.backTo, state.near = now.backTo or nil, now.near
+					mine.setNear(state.near)
 					mine.setBack(state.backTo)
 				end
 			end)
@@ -4455,7 +4468,9 @@ end
 		-- the button stood, or as a notice when they are past it)
 		if payload.backTo ~= nil or payload.gateOver then
 			state.backTo = if type(payload.backTo) == "table" then payload.backTo else nil
+			state.near = if type(payload.near) == "table" then payload.near else state.near
 			if title and title.setBack then
+				title.setNear(state.near)
 				title.setBack(state.backTo, payload.gateOver)
 			elseif payload.gateOver and (currentScreen == nil or currentScreen == "loading") then
 				state.gateOver = payload.gateOver -- (the title is on its way)
@@ -4473,7 +4488,7 @@ end
 		-- nobody's screen is taken by somebody else.
 		local function ask(key: string, title: string, line: string, question: any)
 			Notices.send({
-				level = "important", key = key, title = title, text = line, icon = "tab.crew", hold = 20,
+				level = "important", key = key, title = title, text = line, icon = "tab.crew", hold = 20, asks = true,
 				actions = {
 					{ text = "Answer", onClick = function()
 						Prompt.show(modalColumn, question)
@@ -4774,6 +4789,7 @@ end
 		-- (BitLeveling) the opening has played (client/OpeningCutscene): the title, then PLAY
 		state.life = hello.life
 		state.backTo = state.backTo or (if type(hello.backTo) == "table" then hello.backTo else nil)
+		state.near = state.near or (if type(hello.near) == "table" then hello.near else nil)
 		if hello.life then
 			hud:resetLog(hello.log or {})
 			hud:setLife(hello.life)

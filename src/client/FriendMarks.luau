@@ -343,7 +343,7 @@ end
 -- ── what a friend sends ──
 local function card(key: string, title: string, text: string, yes: string, onYes: () -> (), onNo: (() -> ())?)
 	Notices.send({
-		level = "important", key = key, title = string.upper(title), text = text, icon = "tab.crew", hold = 20, group = "friends",
+		level = "important", key = key, title = string.upper(title), text = text, icon = "tab.crew", hold = 20, asks = true,
 		actions = { { text = yes, onClick = onYes }, { text = "Not now", onClick = onNo } },
 	})
 end
