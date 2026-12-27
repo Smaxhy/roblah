@@ -7,6 +7,9 @@
 
 local T = require(script.Parent.Parent:WaitForChild("TaleKit"))
 
+local BAEK = T.who("Mr. Baek", "Maths", 54, { figure = "masculine", hair = 13477818, hairDye = "silver", beard = "moustache", extra = "round_glasses", skin = "warm", eyes = "dark", build = "slim", top = "cardigan", topColor = "brown", bottom = "slacks", headwear = "none", marks = "none" })
+local SORI = { figure = "feminine", hair = "k_bun_low", hairDye = "dark_brown", skin = "light", eyes = "brown", eyeShape = "round", build = "slim", bottom = "slacks", headwear = "none", extra = "none", marks = "none" }
+
 return {
 	T.card({
 		id = "tl_exam_1", art = "school", takesSlot = true,
@@ -26,7 +29,7 @@ return {
 		title = "After the Bell",
 		text = "Mr. Baek keeps you behind. He puts the folded paper on the window sill between you, carefully, like something that might bite.",
 		play = {
-			kind = "talk", who = { name = "Mr. Baek", title = "Maths", age = 54 }, start = { { "tl_exam_told", "told" }, { "tl_exam_used", "used" }, "hid" },
+			kind = "talk", who = BAEK, start = { { "tl_exam_told", "told" }, { "tl_exam_used", "used" }, "hid" },
 			nodes = {
 				hid = { say = "Thirty years. I know everybody's handwriting. This isn't yours. You dot your i's as if they owe you money.", mood = "stern", replies = {
 					{ "'Then you know it isn't mine.'", to = "whose" },
@@ -75,7 +78,7 @@ return {
 		title = "Ward Six",
 		text = "You've cut your hand on something stupid. The nurse reads your name twice, and puts the needle down. 'Room Four,' says Sori Han. 'You had terrible shoes.'",
 		play = {
-			kind = "talk", who = { name = "Sori Han", title = "Nurse", age = 26 }, start = { { "tl_exam_again", "again" }, "torn" },
+			kind = "talk", who = T.who("Sori Han", "Nurse", 26, SORI, { top = "medic", topColor = "sky" }), start = { { "tl_exam_again", "again" }, "torn" },
 			nodes = {
 				again = { say = "Sixty-one. I had it framed. My father thought it was a joke, till he saw what it got me.", mood = "joy", replies = {
 					{ "'You did that. Not me.'", to = "last", warm = 1 },
@@ -105,7 +108,7 @@ return {
 		title = "Sori's Fish",
 		text = "There's a queue out into the street, and a sign with a smiling mackerel. A woman in a rubber apron looks up from behind the counter. 'Room Four,' says Sori Han. She's holding a very long knife.",
 		play = {
-			kind = "talk", who = { name = "Sori Han", title = "Fishmonger", age = 26 }, start = "a",
+			kind = "talk", who = T.who("Sori Han", "Fishmonger", 26, SORI, { top = "apron", topColor = "navy", headwear = "bandana" }), start = "a",
 			nodes = {
 				a = { say = "I've been waiting nine years to be angry with you. I practised it. In front of a mirror. With a cod.", mood = "stern", replies = {
 					{ "'Go on, then. I've got time.'", to = "b", warm = 1 },

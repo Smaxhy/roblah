@@ -704,10 +704,6 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 		Parent = btn,
 	}, { Kit.list(if hunter then 5 else 3) })
 	Kit.text({ Name = "Label", Text = Format.escape(choice.label), FontFace = F.uiBold, TextSize = 14, LineHeight = 1.15, TextColor3 = C.ink, TextTransparency = fade, LayoutOrder = 1, ZIndex = 3, Parent = mid })
-	if hunter then
-		-- (the badge and the label sit level when there's nothing under the label)
-		mid.AutomaticSize = Enum.AutomaticSize.Y
-	end
 	-- what kind of thing this is, in three words (a way into a Gate: GO IN, what's in there, how
 	-- many rooms; it's walked into and fought for real)
 	if clash then
@@ -745,6 +741,18 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 	end
 	if not choice.enabled and choice.reason then
 		Kit.text({ Name = "Reason", Text = Format.escape(choice.reason), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.crimson, LayoutOrder = 6, ZIndex = 3, Parent = mid })
+	end
+	-- the badge and the label sit level when there's nothing under the label
+	local under = 0
+	for _, d in mid:GetChildren() do
+		if d:IsA("GuiObject") then
+			under += 1
+		end
+	end
+	if under == 1 and hunter then
+		local label: any = mid:FindFirstChild("Label")
+		label.TextYAlignment = Enum.TextYAlignment.Center
+		new("UISizeConstraint", { MinSize = Vector2.new(0, badgeSize), Parent = label })
 	end
 	-- the hint is one hover (or long press) away, not on the card
 	if choice.hint then

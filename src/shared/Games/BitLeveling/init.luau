@@ -72,6 +72,8 @@ do
 end
 -- (the cards that matter) which cards are another kind of card, lit from their edges (Matters.luau)
 require(script:WaitForChild("Matters")).install(pack)
+-- the short stories you play: one for every stage of a life (Tales.luau, Events/Tale_*)
+require(script:WaitForChild("Tales")).install(pack)
 -- (the estate) the Hunter Association's standing and rules, mana crystals as crafting
 -- materials and scrolls, and very expensive assets that do something (Estate.luau,
 -- Association.luau, Crafting.luau, Assets.luau)

@@ -82,6 +82,22 @@ local function nodeOf(life: any, play: any, st: any): any
 	return play.nodes[st.node] or play.nodes[begins(life, play)]
 end
 
+-- how somebody made up for one story is drawn (client/UI/RigView, Hunter/Looks.forPerson): what
+-- `look` sets by hand (its fields are Looks.FIELDS, and `preset` an outfit), the rest out of their
+-- name; with no look, everyday clothes. The same name and look is the same person every time.
+function Scenes.dressed(name: string, look: any, age: number?): any
+	if type(look) ~= "table" then
+		return { person = "scene:" .. name, civilian = true, mixed = true, age = age }
+	end
+	local over, keys = table.clone(look), {}
+	over.preset = nil
+	for k, v in over do
+		table.insert(keys, k .. "=" .. tostring(v))
+	end
+	table.sort(keys)
+	return { person = "scene:" .. name .. ":" .. table.concat(keys, ","), civilian = true, preset = look.preset, overrides = over, age = age }
+end
+
 -- ── who it is with ──
 -- { name, title?, appearance = { look, age, form, person }? , creature?, rel? }
 function Scenes.who(sim: any, life: any, who: any): any
@@ -110,7 +126,9 @@ function Scenes.who(sim: any, life: any, who: any): any
 		return { name = sp.name, title = sp.title, appearance = if sp.look then { look = sp.look, age = who.age or 34, form = "human" } else nil, creature = sp.creature }
 	end
 	local name = sim:render(life, who.name or "Somebody")
-	return { name = name, title = if who.title then sim:render(life, who.title) else nil, appearance = sim:npcAppearance(name, who.look, who.age) }
+	local appearance = sim:npcAppearance(name, nil, who.age)
+	appearance.person = Scenes.dressed(name, who.look, who.age)
+	return { name = name, title = if who.title then sim:render(life, who.title) else nil, appearance = appearance }
 end
 
 local function say(sim: any, life: any, text: any, name: string?): string

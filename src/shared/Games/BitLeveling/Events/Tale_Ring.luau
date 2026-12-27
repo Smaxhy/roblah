@@ -6,7 +6,9 @@
 ]]
 
 local T = require(script.Parent.Parent:WaitForChild("TaleKit"))
-local IM = { name = "Mrs. Im", title = "Wrong number", age = 81 }
+
+local IM = T.who("Mrs. Im", "Wrong number", 81, { figure = "feminine", hair = 451220849, hairDye = "white", extra = "round_glasses", skin = "fair", eyes = "dark", eyeShape = "gentle", build = "slim", top = "cardigan", topColor = "lavender", bottom = "long_skirt", headwear = "none", marks = "none" })
+local JUN = T.who("Jun Im", nil, 33, { figure = "masculine", hair = 9244021842, hairDye = "jet", skin = "light", eyes = "brown", top = "coat", topColor = "charcoal", bottom = "slacks", extra = "scarf", beard = "none", headwear = "none", marks = "none" })
 
 return {
 	T.card({
@@ -65,7 +67,7 @@ return {
 		title = "The Real Jun",
 		text = "A man about your age, in a good coat, is standing at your table with a very old phone. 'My name's Jun,' he says. 'I'm looking for whoever this number is. She rang it ninety-one times.'",
 		play = {
-			kind = "talk", who = { name = "Jun Im", age = 33 }, start = { { "tl_ring_off", "off" }, { "tl_ring_saved", "saved" }, "late" },
+			kind = "talk", who = JUN, start = { { "tl_ring_off", "off" }, { "tl_ring_saved", "saved" }, "late" },
 			nodes = {
 				saved = { say = "The ambulance men said somebody kept her talking for forty minutes. About radishes. They thought it was me.", mood = "shy", replies = {
 					{ "'She thought so too.'", to = "ask", warm = 1 },

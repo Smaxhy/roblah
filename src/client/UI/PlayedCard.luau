@@ -130,9 +130,12 @@ local function write(label: any, text: string, seconds: number?): any
 	end
 	label.MaxVisibleGraphemes = 0
 	local total = math.clamp(seconds or n / 55, 0.25, 2.2)
+	label.Destroying:Connect(function()
+		w.done = true
+	end)
 	task.spawn(function()
 		local t0 = os.clock()
-		while not w.done and label.Parent do
+		while not w.done do
 			local at = math.floor((os.clock() - t0) / total * n)
 			if at >= n then
 				break
@@ -145,6 +148,25 @@ local function write(label: any, text: string, seconds: number?): any
 		end
 	end)
 	return w
+end
+
+-- ── a button of a card you play ─────────────────────────────────────────────
+-- the choices of a talk and the people of a who-first are choices like any (Name "Choice", the
+-- same attributes: keys, a controller and the tests find them), drawn their own way
+local function rowButton(o: any, parent: Instance, choice: any, order: number, high: number, pad: number): any
+	local b: any = new("TextButton", { Name = "Choice", AutoButtonColor = false, BackgroundColor3 = C.paperHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = "", LayoutOrder = order, ZIndex = 2, Parent = parent }, {
+		Kit.corner(8), Kit.stroke(C.strokeHi, 1, 0.82), Kit.padding(pad, 12, pad, pad), new("UISizeConstraint", { MinSize = Vector2.new(0, high) }),
+	})
+	b:SetAttribute("Label", choice.label)
+	Motion.attach(b, { press = 0.985, ripple = true })
+	local edge: any = b:FindFirstChildOfClass("UIStroke")
+	b.MouseEnter:Connect(function()
+		Kit.tween(edge, 0.1, { Color = o.color or C.accent, Transparency = 0.1 })
+	end)
+	b.MouseLeave:Connect(function()
+		Kit.tween(edge, 0.12, { Color = C.strokeHi, Transparency = 0.82 })
+	end)
+	return b
 end
 
 -- ── a talk ──────────────────────────────────────────────────────────────────
@@ -161,7 +183,8 @@ local function mountTalk(ctx: any, o: any, pending: any, out: any)
 	local side = new("Frame", { Name = "Words", BackgroundTransparency = 1, Position = UDim2.fromOffset(faceW + 12, 0), Size = UDim2.new(1, -faceW - 12, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = z, Parent = box }, { Kit.list(5) })
 	local top = new("Frame", { Name = "Top", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 1, ZIndex = z, Parent = side })
 	local name = Kit.caps({ Name = "Name", Text = string.upper(Format.escape(play.who.name or "")), Size = UDim2.new(1, -70, 1, 0), FontFace = F.display, TextSize = 14, TextColor3 = C.accentHi, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z, Parent = top })
-	if play.who.title and play.who.title ~= "" then
+	-- (on a phone only when both fit)
+	if play.who.title and play.who.title ~= "" and not (o.narrow and #play.who.title + #tostring(play.who.name) > 17) then
 		name.RichText = true
 		name.Text = name.Text .. "  " .. Format.color(string.upper(Format.escape(play.who.title)), C.faint)
 	end
@@ -209,6 +232,20 @@ local function mountTalk(ctx: any, o: any, pending: any, out: any)
 	show(pending, true)
 	function out.update(p: any)
 		show(p, false)
+	end
+	-- what you can say: a line each, its number on it at a computer
+	function out.button(parent: Instance, choice: any, order: number): any
+		local b = rowButton(o, parent, choice, order, 46, 8)
+		local badge = new("Frame", { Name = "Badge", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.fromOffset(30, 30), ZIndex = z, Parent = b }, { Kit.corner(8) })
+		if Keys.shown() then
+			Keys.cap("", { Name = "KeyCap", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Visible = false, ZIndex = z + 1, Parent = badge })
+		else
+			Kit.chevron(badge, 16, C.text, "right", z + 1)
+		end
+		local mid = new("Frame", { Name = "Mid", BackgroundTransparency = 1, Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -42, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = z, Parent = b })
+		local label = Kit.text({ Name = "Label", Text = Format.escape(choice.label), FontFace = F.uiBold, TextSize = 14, LineHeight = 1.15, TextColor3 = C.ink, TextYAlignment = Enum.TextYAlignment.Center, ZIndex = z, Parent = mid })
+		new("UISizeConstraint", { MinSize = Vector2.new(0, 30), Parent = label })
+		return b
 	end
 	function out.said(choice: any)
 		-- (your words are there before their answer is)
@@ -288,6 +325,17 @@ local function mountClock(ctx: any, o: any, pending: any, out: any)
 		end)
 		return ok and shown == true
 	end
+	-- (a window over the card hides it, UI/Layers: what you can't see doesn't run out)
+	local function covered(): boolean
+		local at: any = box
+		while at and not at:IsA("ScreenGui") do
+			if at:IsA("GuiObject") and not at.Visible then
+				return true
+			end
+			at = at.Parent
+		end
+		return at == nil or at.Enabled == false
+	end
 	task.spawn(function()
 		local read, left = PlayedCard.readTime(pending), play.seconds :: number
 		local last, said = os.clock(), play.seconds
@@ -296,7 +344,7 @@ local function mountClock(ctx: any, o: any, pending: any, out: any)
 			local now = os.clock()
 			local dt = math.min(now - last, 0.25)
 			last = now
-			if away or menu() or not box:IsDescendantOf(game) then
+			if away or menu() or covered() then
 				continue
 			end
 			if read > 0 then
@@ -370,19 +418,8 @@ local function mountFirst(ctx: any, o: any, pending: any, out: any)
 		if not place then
 			return nil
 		end
-		local b: any = new("TextButton", { Name = "Choice", AutoButtonColor = false, BackgroundColor3 = C.paperHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = "", LayoutOrder = order, ZIndex = 2, Parent = parent }, {
-			Kit.corner(8), Kit.stroke(C.strokeHi, 1, 0.8), Kit.padding(8, 12, 8, 8), new("UISizeConstraint", { MinSize = Vector2.new(0, 70) }),
-		})
-		b:SetAttribute("Label", choice.label)
+		local b = rowButton(o, parent, choice, order, 70, 8)
 		b:SetAttribute("Place", choice.index)
-		Motion.attach(b, { press = 0.985, ripple = true })
-		local edge: any = b:FindFirstChildOfClass("UIStroke")
-		b.MouseEnter:Connect(function()
-			Kit.tween(edge, 0.1, { Color = o.color or C.accent, Transparency = 0.1 })
-		end)
-		b.MouseLeave:Connect(function()
-			Kit.tween(edge, 0.12, { Color = C.strokeHi, Transparency = 0.8 })
-		end)
 		local face = PlayedCard.face(ctx, { parent = b, who = place.who, mood = place.mood, size = UDim2.fromOffset(48, 54), zIndex = z })
 		if Keys.shown() then
 			Keys.cap("", { Name = "KeyCap", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -2, 1, -2), Visible = false, ZIndex = 8, Parent = face.frame })

@@ -28,6 +28,21 @@ function T.card(e: any): any
 	return e
 end
 
+-- somebody in a tale, dressed by hand: the fields are Hunter/Looks' (figure, hair, hairDye, skin,
+-- eyes, beard, extra, headwear, top, topColor, bottom, preset...), so a teacher looks like one.
+-- `age` can be a few years on: the same name and nearly the same look is the same person, later.
+function T.who(name: string, title: string?, age: number, look: any, more: any?): any
+	look = table.clone(look)
+	for k, v in more or {} do
+		look[k] = v
+	end
+	-- (what isn't said would come out of their name: no beards and hats nobody asked for)
+	for k, v in { beard = "none", headwear = "none", extra = "none", marks = "none", hairTint = "none" } do
+		look[k] = look[k] or v
+	end
+	return { name = name, title = title, age = age, look = look }
+end
+
 -- what a tale can leave in your pocket, or on your shelf: the flag, what it is, and what it
 -- says when you find it again, old (Events/Tale_Shelf)
 T.KEEPS = {} :: { any }
