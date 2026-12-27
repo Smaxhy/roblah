@@ -255,7 +255,8 @@ local CLASH = { brave = "cautious", cautious = "reckless", kind = "cold", cheerf
 local RANKS = { E = 1, D = 2, C = 3, B = 4, A = 5, S = 6 }
 local CLASSES = { fighter = 1, mage = 1, assassin = 1, tanker = 1, ranger = 1, healer = 1 }
 local LINE_KINDS = { "greet", "accept", "refuse", "battle", "hurt", "farewell", "gift" }
-local ROSTER_KEYS = { id = 1, first = 1, last = 1, born = 1, rank = 1, class = 1, guild = 1, role = 1, home = 1, personality = 1, likes = 1, dislikes = 1, backstory = 1, lines = 1, look = 1, recruit = 1, canon = 1, note = 1, gender = 1, title = 1, abroad = 1, want = 1, flaw = 1 }
+-- (metBy: the oldest somebody can be when you meet them, for a child's own story: Party.rosterMeet)
+local ROSTER_KEYS = { id = 1, first = 1, last = 1, born = 1, metBy = 1, rank = 1, class = 1, guild = 1, role = 1, home = 1, personality = 1, likes = 1, dislikes = 1, backstory = 1, lines = 1, look = 1, recruit = 1, canon = 1, note = 1, gender = 1, title = 1, abroad = 1, want = 1, flaw = 1 }
 -- names that belong to canon (docs/BITLEVELING_CANON.md): no roster NPC may carry one
 local CANON_NAMES = {
 	"jinwoo", "hae-in", "haein", "gunhee", "jinchul", "jong-in", "jongin", "yoonho", "dongwook", "tae-gyu", "taegyu", "jongsoo", "jinho",
@@ -313,6 +314,9 @@ for i, d in Roster do
 		if not ROSTER_KEYS[k] then
 			no("unknown key " .. tostring(k))
 		end
+	end
+	if d.metBy ~= nil and (type(d.metBy) ~= "number" or d.metBy < 8 or d.metBy > 75) then
+		no("metBy is an age from 8 to 75")
 	end
 	local full = tostring(d.first) .. " " .. tostring(d.last or "")
 	if names[full] then
