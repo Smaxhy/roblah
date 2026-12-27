@@ -369,7 +369,8 @@ for _, s in LIST do
 			check(w[1], name .. ": " .. w[2], (if w[3] ~= nil then "it was " .. tostring(w[3]) .. "; " else "") .. line)
 		end
 	end
-	if s.whose then -- (what it is thrown with says what it looks like)
+	if s.whose then -- (what it is thrown with says what it looks like; not on the row itself: only who holds one may use it)
+		r.row = table.clone(r.row)
 		r.row.family, r.row.group = s.whose.family, s.whose.group
 	end
 	if FILE and s.shots then

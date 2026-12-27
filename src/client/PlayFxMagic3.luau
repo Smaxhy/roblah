@@ -1847,10 +1847,10 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		elseif kind == "axe" then
 			parts = {
 				metal(V(0.36 * size, 3.7 * size, 0.36 * size), GRIP),
-				metal(V(min(1.6, 1.25 * size), 1.75 * size, 0.34 * size), STEEL_:Lerp(I.pal.core, 0.12), "petal"),
-				metal(V(0.4 * size, 1.5 * size, 0.3 * size), I.pal.core),
+				metal(V(min(1.6, 1.3 * size), min(2.6, 2.1 * size), 0.3 * size), STEEL_:Lerp(I.pal.core, 0.12)),
+				metal(V(0.6 * size, 1.1 * size, 0.28 * size), STEEL_:Lerp(I.pal.core, 0.3)),
 			}
-			off = { F(0, -L * 0.1, 0), F(0.28 * size, L * 0.22, 0) * A(0, 0, -1.35), F(-0.3 * size, L * 0.22, 0) * A(0, 0, 1.45) }
+			off = { F(0, -L * 0.1, 0), F(0.42 * size, L * 0.22, 0), F(-0.34 * size, L * 0.24, 0) }
 		elseif kind == "star" then
 			parts = {
 				T.made(I, V(0.72 * size, L * 0.95, 0.42 * size), away, life, "double"),
@@ -1873,6 +1873,19 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		end, off
 	end
 	M.dart = dart
+	-- (how near what falls there comes past your own eyes: 0 right before them, 1 well away. A streak from the sky
+	-- drawn right before the camera is a bar across the whole screen)
+	local function clearOf(foot: Vector3): number
+		local ok, eye = pcall(function()
+			return (game:GetService("Workspace") :: any).CurrentCamera.CFrame.Position
+		end)
+		if not ok or not eye then
+			return 1
+		end
+		local x, z = eye.X - foot.X, eye.Z - foot.Z
+		return clamp((math.sqrt(x * x + z * z) - 5) / 13, 0, 1)
+	end
+	M.clearOf = clearOf
 	-- out of the sky into the floor, and it stands there for a while
 	local function falls(I: any, foot: Vector3, t0: number, stay: number, size: number)
 		local lean = V(-I.dir.X, 0, -I.dir.Z) * 0.3 + round(rnd() * 6) * 0.12
@@ -1885,7 +1898,8 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			K.tween(p, 0.15, { CFrame = cf * off[i] }, Enum.EasingStyle.Linear, nil, t0)
 			K.tween(p, 0.35, { Transparency = 1 }, nil, nil, t0 + 0.2 + stay)
 		end
-		X.line(K.lookOf(I), foot + up * 32, foot, 0.08, 0.5, 0.25, { t0 = t0, grow = true, fold = true, color = I.pal.core, color1 = I.pal.glow })
+		local far = clearOf(foot)
+		X.line(K.lookOf(I), foot + up * (7 + 25 * far), foot, 0.05, 0.16 + 0.34 * far, 0.25, { t0 = t0, grow = true, fold = true, color = I.pal.core, color1 = I.pal.glow })
 	end
 	M.falls = falls
 	ON.stormeye = {
@@ -2071,7 +2085,8 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 					s.next = 0.05
 					-- (between the big ones it never stops)
 					local at = g + round(rnd() * 6.3) * (5.5 + (r - 5.5) * math.sqrt(rnd()))
-					X.line(P, at + UP * 16 + I.right * 2, at, 0.05, 0.3, 0.2, { grow = true, fold = true, color = I.pal.core, color1 = I.pal.glow })
+					local far = clearOf(at)
+					X.line(P, at + (UP * 16 + I.right * 2) * (0.3 + 0.7 * far), at, 0.05, 0.1 + 0.2 * far, 0.2, { grow = true, fold = true, color = I.pal.core, color1 = I.pal.glow })
 				end
 			end)
 			-- (and the wind they make up there: that is the storm)
