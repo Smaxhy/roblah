@@ -806,6 +806,8 @@
       cv.className = "gr-vp";
       if (radius) cv.style.borderRadius = radius + "px";
       el.appendChild(cv);
+      // (one that fades out: its picture goes with it)
+      if ((p.ImageTransparency ?? 0) > 0) cv.style.opacity = String(clamp(1 - p.ImageTransparency, 0, 1));
       viewports.push({ n, canvas: cv });
     }
     if (n.isText) paintText(n, el);
