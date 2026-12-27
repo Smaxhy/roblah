@@ -58,7 +58,7 @@ local CHAIN = {
 	{ 8.4, 4.4, 5.4, 78 }, { 7, 3.2, 4.2, 104 }, { 5.6, 2, 2.8, 134 },
 }
 local WATER, WATER_TOP, FOAM = rgb(26, 66, 112), rgb(112, 178, 220), rgb(226, 240, 250)
-local ICE, ICE_TOP = rgb(128, 190, 236), rgb(222, 242, 255)
+local ICE, ICE_TOP = rgb(84, 146, 206), rgb(176, 216, 244)
 
 function Fight.pieces(X: any)
 	local set, r, lite = X.set, Random.new(77), X.lite
@@ -90,7 +90,7 @@ function Fight.pieces(X: any)
 	for j = 1, n do
 		local w = if lite then 1.7 else 1
 		local tall = ({ 0.86, 1.02, 1.2, 1.12, 1.3, 1.16, 1.04, 1.12, 0.9 })[if lite then j * 2 - 1 else j]
-		local t: any = { z = 1.4 + (j - 1) * (if lite then 9.4 else 4.7), tall = tall, yaw = r:NextNumber(-9, 9), lag = r:NextNumber(0, 0.12), o = r:NextNumber() * 6, segs = {}, foam = {}, spikes = {} }
+		local t: any = { z = -9 + (j - 1) * (if lite then 6.6 else 3.3), tall = tall, yaw = r:NextNumber(-9, 9), lag = r:NextNumber(0, 0.12), o = r:NextNumber() * 6, segs = {}, foam = {}, spikes = {} }
 		for i, q in CHAIN do
 			local k = (i - 1) / (#CHAIN - 1)
 			t.segs[i] = { p = set:egg(m, V(q[2] * tall ^ 0.5, q[1] * tall * 1.5, q[3] * w), AWAY, WATER:Lerp(WATER_TOP, k ^ 1.4), M.SmoothPlastic, { Name = "Wave", Reflectance = 0.16 }), was = WATER:Lerp(WATER_TOP, k ^ 1.4), ice = ICE:Lerp(ICE_TOP, k), size = V(q[2] * tall ^ 0.5, q[1] * tall * 1.5, q[3] * w) }
@@ -104,7 +104,7 @@ function Fight.pieces(X: any)
 			local lip = i % 2 == 0
 			local long = if lip then r:NextNumber(4, 7.5) else r:NextNumber(4, 8)
 			local wide = if lip then r:NextNumber(0.7, 1.2) else r:NextNumber(1.2, 2.2)
-			t.spikes[i] = { p = set:part(m, V(wide, long, wide), AWAY, ICE_TOP, M.Glass, { Name = "Icicle", Shape = Enum.PartType.Wedge, Reflectance = 0.1, Transparency = 0.12 }), long = long, wide = wide, lip = lip, seg = if lip then r:NextInteger(6, 8) else r:NextInteger(2, 5), turn = r:NextNumber(-34, 34), side = r:NextNumber(-1.6, 1.6) * w }
+			t.spikes[i] = { p = set:part(m, V(wide, long, wide), AWAY, rgb(196, 226, 248), M.Glass, { Name = "Icicle", Shape = Enum.PartType.Wedge, Reflectance = 0.1, Transparency = 0.12 }), long = long, wide = wide, lip = lip, seg = if lip then r:NextInteger(6, 8) else r:NextInteger(2, 5), turn = r:NextNumber(-34, 34), side = r:NextNumber(-1.6, 1.6) * w }
 		end
 		wave.tongues[j] = t
 	end
@@ -130,9 +130,9 @@ function Fight.pieces(X: any)
 	local host = piece(V(0.2, 0.2, 0.2), F(0, 0, 0), LEAFY, M.SmoothPlastic)
 	host.Transparency = 1
 	X.trail = {
-		set:soft(host, F(0, 0, -2.6), F(0, 0, 16), 0.9, 0.9, LEAFY, 0.6, 2),
-		set:soft(host, F(0, 0, -2.4), F(0, 0, 8), 0.4, 0.4, rgb(240, 255, 236), 0.9, 3),
-		set:soft(host, F(0, -0.9, -2), F(0, 0.9, -2), 1.8, 1.8, LEAFY, 0.55, 2),
+		set:soft(host, F(0, 0.1, -2.6), F(0, 0.1, 9), 0.34, 0.34, LEAFY, 0.55, 2),
+		set:soft(host, F(0, 0.1, -2.4), F(0, 0.1, 4), 0.14, 0.14, rgb(240, 255, 236), 0.8, 3),
+		set:soft(host, F(0, -0.6, -2), F(0, 0.6, -2), 1.2, 1.2, LEAFY, 0.4, 2),
 	}
 	X.arrowParts = arrow
 
@@ -184,11 +184,11 @@ function Fight.wave(X: any, t: number, up: number, curl: number, ice: number)
 	for _, q in wave.tongues do
 		local yaw = rad(q.yaw)
 		local out, along = V(-cos(yaw), 0, sin(yaw)), V(sin(yaw), 0, cos(yaw))
-		local at = V(5, -7 - (1 - clamp(up - q.lag, 0, 1)) * 44, q.z)
+		local at = V(9, -9 - (1 - clamp(up - q.lag, 0, 1)) * 44, q.z)
 		local frames = {}
 		for i, s in q.segs do
 			local L = CHAIN[i][1] * q.tall
-			local cold = clamp(ice * 1.5 - (i - 1) / #CHAIN * 0.5 - math.abs(q.z - 14) * 0.008, 0, 1)
+			local cold = clamp(ice * 1.5 - (i - 1) / #CHAIN * 0.5 - (17 - q.z) * 0.006, 0, 1)
 			local a = rad(CHAIN[i][4] * mix(0.3, 1, curl) + sin(t * 5 + q.o - i * 0.7) * 3 * (1 - cold))
 			local dir = V(0, 1, 0) * cos(a) + out * sin(a)
 			local face = out * cos(a) - V(0, 1, 0) * sin(a)
@@ -255,7 +255,7 @@ function Fight.clear(X: any)
 	end
 end
 -- (its eyes burn: on its head, wherever that is; one can be put out)
-local EYE = V(3.7, 1.5, -8.6)
+local EYE = V(3.7, -8.4, -10)
 function Fight.eye(X: any, side: number): Vector3
 	return (X.p.giant:part("Head") * F(EYE.X * side, EYE.Y, EYE.Z)).Position
 end
@@ -311,7 +311,6 @@ function Fight.add(Film: any, K: any)
 			return (K.handAt(5))
 		end)
 		g:grip("R", -1, 0, K.SIDE(X), { pole = X.w(-30, 60, -90) })
-		X.set.search.aim(X.set.base:PointToObjectSpace(g:part("Head").Position))
 	end
 	-- (every frame of it: the hand on the road, the fire in the chest)
 	local function burn(X: any, s: number, k: number)
@@ -321,6 +320,7 @@ function Fight.add(Film: any, K: any)
 		X.fire.set((g:part("Torso") * F(0, 2, -18)).Position, (2.6 + k) * (0.9 + 0.2 * noise(s * 9, 2)), FIRE, 60)
 		X:maw(0.25 + 0.4 * k)
 		Fight.coals(X, true)
+		X.set.search.aim(X.set.base:PointToObjectSpace(g:part("Head").Position))
 	end
 
 	-- 5a HOLD: he goes in under the bus feet first, comes up with both hands over his head, and it comes
@@ -365,9 +365,9 @@ function Fight.add(Film: any, K: any)
 			X.rim.set(X.w(-26, 21, -5), 5, BLUE, 22)
 		end,
 		cam = rail({
-			{ 0, V(-3.4, 15.6, 12.6), V(-24, 23, 7), 54, -4 },
-			{ 0.44, V(-8.4, 16.2, 10.8), V(-23.4, 21.4, 5.4), 50, -2 },
-			{ 1.4, V(-12.4, 17, 8.8), V(-23.6, 21.5, 5), 47, 0 },
+			{ 0, V(-6, 15.8, 12.2), V(-24.6, 22.6, 7), 56, -5 },
+			{ 0.44, V(-11.4, 16.6, 10), V(-23.4, 21.6, 5.4), 52, -2 },
+			{ 1.4, V(-14.4, 17.6, 8), V(-23.7, 21.6, 5), 50, 1 },
 		}, { go = true }),
 		each = function(X, s, _dt)
 			-- (down onto him, a little further, and up again)
@@ -410,41 +410,42 @@ function Fight.add(Film: any, K: any)
 		},
 	}
 
-	-- 5b FREEZE: a wall of the river hangs over the bus. She lifts the staff, strikes the road with it,
-	-- and the wave stops where it is
+	-- 5b FREEZE: a wall of the river hangs over the bus, and she stands on its roof under it. She lifts the
+	-- staff, strikes with it, and the wave stops where it is
+	local ROOF = 8.9
 	SHOTS.freeze = {
 		d = 1.3,
-		near = "the mage",
+		near = "the torn cable",
 		set = function(X)
-			field(X, { "giant", "ione", "redline" })
+			field(X, { "giant", "ione", "tor" })
 			X.set:tip(3.6)
-			local i = X.p.ione
-			i:cut({ at = on(X, -35.6, 12.2, -74), pose = X.stance("staff"), alive = 0.8, lift = 2.2 })
-			i:key(-0.3, 0.2, swing("staff", 4, "from"), "io"):key(0.24, 0.34, swing("staff", 4, "to"), "in")
-			i:key(0.62, 1.1, X.stance("staff"), "over")
-			i:look(0.5, 0.86, X.w(-16, 40, 8))
-			i:feel(0, "resolute")
-			local rl = X.p.redline
-			if rl then
-				rl:cut({ at = function(): CFrame
-					return F(bus(X, 0, 8.9, 11.9)) * ry(-40)
-				end, pose = swing("bow", 4, "from"), alive = 1 })
-				rl:look(-1, 0, X.w(-18, 38, 10))
+			local i, t = X.p.ione, X.p.tor
+			local stand = function(): CFrame
+				return F(bus(X, 0.4, ROOF, -4)) * ry(-96)
 			end
-			X.key.set(X.w(-39, 36, 15), 2.6, PALE, 24)
-			X.rim.set(X.w(-29, 33, 5), 5, BLUE, 24)
+			i:cut({ at = stand, pose = X.stance("staff"), alive = 0.8, lift = 2.4 })
+			i:key(-0.3, 0.2, swing("staff", 4, "from"), "io"):key(0.24, 0.34, swing("staff", 4, "to"), "in")
+			i:key(0.34, 0.6, { root = { 34, 4, 0 }, neck = { -34, 0, 0 } }, "hit")
+			i:key(0.66, 1.16, { root = { -6, -10, 0 }, neck = { -20, 8, 0 }, ra = { 40, 18, 0 }, la = { 14, 26, 0 }, legs = { 12, 6, -16, 8 } }, "over")
+			i:feel(0, "resolute")
+			t:cut({ at = function(): CFrame
+				return F(road(X, 61.2, SHELF + 0.1, 5.4)) * ry(-90)
+			end, pose = PUSH, alive = 1.4 })
+			t:feel(0, "fierce")
+			X.key.set(X.w(-34, 42, 20), 3, PALE, 34)
+			X.rim.set(X.w(-20, 44, -8), 6, BLUE, 34)
 		end,
 		cam = rail({
-			{ 0, V(-42.4, 32.6, 17.6), V(-24, 34, 9.6), 62, 5 },
-			{ 0.34, V(-41.6, 32, 17), V(-24, 33.2, 9.6), 58, 2 },
-			{ 1.3, V(-39.6, 31.7, 15.7), V(-22, 34, 10.4), 54, 0 },
+			{ 0, V(-28.4, 28.4, 30), V(-16.6, 34, 2), 60, 5 },
+			{ 0.34, V(-27.6, 30.4, 25.4), V(-18, 35.4, 3), 57, 2 },
+			{ 1.3, V(-27.2, 34.6, 18), V(-19.4, 38.6, 3.4), 52, -1 },
 		}, { go = true, on = true }),
 		each = function(X, s, _dt)
 			burn(X, s, 0.2)
 			local ice = ease("out", (s - 0.34) / 0.36)
 			-- (it comes on until the moment the staff is down)
-			Fight.wave(X, math.min(s, 0.4), 0.55 + 0.45 * ease("out", (s + 0.2) / 0.55), 0.35 + 0.65 * ease("io", (s + 0.1) / 0.46), ice)
-			X.pool.set(X.w(-22, 26, 16), 1 + 6 * ice * (1 - 0.6 * ease("io", (s - 0.6) / 0.5)), FROST, 44)
+			Fight.wave(X, math.min(s, 0.4), 0.6 + 0.4 * ease("out", (s + 0.2) / 0.55), 0.3 + 0.7 * ease("io", (s + 0.1) / 0.46), ice)
+			X.pool.set(X.w(-12, 40, 14), 1 + 1.6 * ice * (1 - 0.7 * ease("io", (s - 0.6) / 0.4)), FROST, 44)
 			for k, e in X.falls do
 				local q = X.wave.tongues[(k * 2 - 1) % #X.wave.tongues + 1]
 				e.host.CFrame = F(q.tip)
@@ -456,23 +457,24 @@ function Fight.add(Film: any, K: any)
 				X.snd(function(W)
 					return W.play("water.boom", X.w(-10, 20, 14), { volume = 1.3, pitch = 0.7 })
 				end)
-				X.fx:charge((X.set.base * F(X.set:deckAt(-35.6, 12.2).Position + V(0.6, 8.4, 0))).Position, FROST, 0.3)
+				local p = bus(X, 0.4, ROOF + 7.6, -4.6)
+				X.fx:charge(X.w(p.X, p.Y, p.Z), FROST, 0.3)
 			end },
 			{ 0.34, function(X)
 				X:jolt(1)
-				local at = X.set:deckAt(-33.6, 11.6).Position
+				local at = bus(X, 0.4, ROOF, -6.4)
 				local w = X.w(at.X, at.Y, at.Z)
 				skill(X, { at = w, element = "ice", hue = FROST, floor = w.Y, dir = V(1, 0, -0.2) }, function(P, look)
-					P.ring(look, w, 9)
+					P.ring(look, w, 7)
 					P.sparks(look, w, 7)
-					P.spikes(look, w, 5.4, "ice", { life = 3 })
+					P.spikes(look, w, 3.4, "ice", { life = 3 })
 				end)
-				X.fx:flash(w + V(0, 1, 0), FROST, 6, 0.3)
+				X.fx:flash(w + V(0, 1, 0), FROST, 4, 0.24)
 				X.snd(function(W)
 					return W.play("frost.crackle", w, { volume = 1.4, pitch = 0.8 })
 				end)
 				X.snd(function(W)
-					return W.magic("ice", "burst", w)
+					return W.magic("ice", "burst", w, { volume = 0.9 })
 				end)
 			end },
 			{ 0.62, function(X)
@@ -488,14 +490,22 @@ function Fight.add(Film: any, K: any)
 
 	-- 5c CLIMB: up the arm it holds the road with, in one run; off the shoulder, over, and two blades
 	-- across its face
+	-- (along its arm from the fist: how far up it, and how far out from its middle the stone goes there)
+	local STONE = { { 0.11, 11.6 }, { 0.3, 11.6 }, { 0.5, 10.4 }, { 0.73, 11.2 }, { 0.92, 10.8 }, { 1.12, 11 }, { 1.35, 14 } }
 	local function armLine(X: any): { Vector3 }
 		local g, b = X.p.giant, X.set.base
-		local fist, elbow, shoulder = b:PointToObjectSpace(g:fist("L").Position), b:PointToObjectSpace(g:joint("ForeL")), b:PointToObjectSpace(g:joint("ArmL"))
-		local d = (shoulder - fist).Unit
-		local up = (V(0, 1, 0) - d * d.Y).Unit
-		return { fist + V(-12, 6.4, 2), fist + up * 9.4 + V(0, 0.4, 1), elbow + up * 9.6 + V(0, 0, 0.6), elbow:Lerp(shoulder, 0.6) + up * 10.6, shoulder + up * 14 + V(1, 0, 0) }
+		local fist, shoulder = b:PointToObjectSpace(g:fist("L").Position), b:PointToObjectSpace(g:joint("ArmL"))
+		local way = shoulder - fist
+		local d = way.Unit
+		local up, side = (V(0, 1, 0) - d * d.Y).Unit, (V(0, 0, 1) - d * d.Z).Unit
+		local out = (up * 0.84 + side * 0.54).Unit
+		local line = { fist + V(-13, 9, 4) }
+		for _, q in STONE do
+			table.insert(line, fist + way * q[1] + out * q[2])
+		end
+		return line
 	end
-	local OFF = 0.72
+	local OFF, FACE = 0.64, 1.06
 	SHOTS.climb = {
 		d = 1.4,
 		near = "the arm",
@@ -521,46 +531,45 @@ function Fight.add(Film: any, K: any)
 				return CFrame.fromMatrix(through(line, k), right, right:Cross(d).Unit:Lerp(lean, 0.5).Unit)
 			end)
 			v:key(-1, -0.9, function(s: number): any
-				local st = Actors.stride(up(s) * 40 / 2.5 + 1, 1.9)
+				local st = Actors.stride(up(s) * 44 / 2.6 + 1, 1.9)
 				return { root = { 36, st.root[2], 0, st.root[4] }, neck = { -30, 0, 0 }, ra = { -66, 24, 0 }, la = { -58, 26, 0 }, rl = st.rl, ll = st.ll, plant = 0 }
 			end)
 			local head = function(): Vector3
-				return X.set.base:PointToObjectSpace((g:part("Head") * F(-1, 3.4, -11.4)).Position)
+				return X.set.base:PointToObjectSpace((g:part("Head") * F(-0.5, -10.6, -13)).Position)
 			end
 			-- (off the shoulder: over backwards, and round to the face)
-			v:along(OFF, 1.12, function(u: number): CFrame
+			v:along(OFF, FACE + 0.06, function(u: number): CFrame
 				local a, b = through(armLine(X), 1), head()
-				local at = a:Lerp(b, u) + V(0, 7 * sin(u * math.pi), 3 * sin(u * math.pi))
+				local at = a:Lerp(b, u) + V(0, 6 * sin(u * math.pi), 2 * sin(u * math.pi))
 				local d = (b - a) * V(1, 0, 1)
 				local face = CFrame.lookAt(Vector3.zero, d.Unit)
 				return F(at) * ry(-360 * ease("io", u) * 0.5) * face * ry(180 * ease("io", u)) * F(0, 3, 0) * rx(-34 * sin(u * math.pi)) * F(0, -3, 0)
 			end)
-			v:along(1.12, 1.4, function(u: number): CFrame
+			v:along(FACE + 0.06, 1.4, function(u: number): CFrame
 				local b = head()
 				return F(b + V(-3.4 * u, 1.5 * u - 5 * u * u, 4.6 * u)) * CFrame.lookAt(Vector3.zero, (X.set.base:PointToObjectSpace(g:part("Head").Position) - b) * V(1, 0, 1)) * rx(10 + 20 * u)
 			end)
 			v:key(OFF, OFF + 0.12, { root = { -8, 0, 0 }, neck = { -10, 0, 0 }, ra = { 150, 40, 0 }, la = { 140, 44, 0 }, rl = { 62, 8 }, ll = { 20, 12 } }, "out")
-			v:key(0.92, 1.02, { root = { -20, 30, 0 }, ra = { 196, 24, 0 }, la = { 188, 30, 0 }, rl = { 40, 12 }, ll = { -20, 14 } }, "io")
-			v:key(1.03, 1.1, { root = { 34, -34, 0 }, neck = { -10, 20, 0 }, ra = { 40, -30, 0 }, la = { 150, 40, 0 }, rl = { 70, 14 }, ll = { 10, 14 } }, "out")
-			v:key(1.14, 1.21, { root = { 26, 40, 0 }, neck = { -6, -24, 0 }, ra = { -30, 40, 0 }, la = { 44, -34, 0 }, rl = { 24, 14 }, ll = { 60, 14 } }, "out")
+			v:key(0.86, FACE - 0.04, { root = { -20, 30, 0 }, ra = { 196, 24, 0 }, la = { 188, 30, 0 }, rl = { 40, 12 }, ll = { -20, 14 } }, "io")
+			v:key(FACE - 0.02, FACE + 0.05, { root = { 34, -34, 0 }, neck = { -10, 20, 0 }, ra = { 40, -30, 0 }, la = { 150, 40, 0 }, rl = { 70, 14 }, ll = { 10, 14 } }, "out")
+			v:key(FACE + 0.1, FACE + 0.17, { root = { 26, 40, 0 }, neck = { -6, -24, 0 }, ra = { -30, 40, 0 }, la = { 44, -34, 0 }, rl = { 24, 14 }, ll = { 60, 14 } }, "out")
 			v:key(1.24, 1.4, { root = { -14, 10, 0 }, ra = { -40, 60, 0 }, la = { -30, 66, 0 }, rl = { 50, 10 }, ll = { 34, 12 } }, "io")
 			v:feel(0, "fierce")
 			-- (it feels her on it; it is too slow)
-			g:look(0.24, 0.86, function(): Vector3
-				return v:point("head")
-			end)
+			g:look(0.24, 0.8, X.w(-34, 58, 12))
 			g:key(0.3, 0.7, { Torso = rx(-10) * rz(-4), Jaw = rx(34) }, "io")
-			g:key(1.05, 1.12, { Head = rx(20) * ry(16) * rz(-10), Torso = rx(-5) * rz(3) }, "out")
-			g:key(1.16, 1.23, { Head = rx(12) * ry(-22) * rz(12) }, "out")
+			g:key(FACE, FACE + 0.07, { Head = rx(12) * ry(12) * rz(-9), Torso = rx(-6) * rz(3) }, "out")
+			g:key(FACE + 0.11, FACE + 0.18, { Head = rx(20) * ry(-10) * rz(10), Torso = rx(-2) }, "out")
 			X.key.set(X.w(-14, 52, 16), 3, PALE, 36)
 			X.rim.set(X.w(-4, 60, -26), 7, BLUE, 44)
 		end,
 		cam = rail({
-			{ 0, V(-36, 37.6, 9.4), V(-22, 32.4, -5), 60, -6 },
-			{ 0.36, V(-21, 41, 13), V(-11.4, 41, -5), 56, -5 },
-			{ 0.7, V(-9.6, 53, 14.6), V(-1.6, 55.6, -6), 56, -1 },
-			{ 1.06, V(-19.4, 64.6, 11), V(-22, 65.4, -12), 56, 5 },
-			{ 1.4, V(-22.6, 65.6, 12.4), V(-24, 63.6, -14), 52, 6 },
+			{ 0, V(-39, 37.4, 9), V(-23, 35, -2), 60, -7 },
+			{ 0.3, V(-29.6, 42.6, 12.6), V(-10, 43, -1), 58, -6 },
+			{ 0.62, V(-26, 49.6, 12.4), V(-1, 54, -1), 58, -2 },
+			{ 0.92, V(-36, 53, 8.6), V(-20, 53.6, -10), 60, 4 },
+			{ 1.1, V(-41.6, 52.4, 5.4), V(-29.6, 50.6, -16), 58, 6 },
+			{ 1.4, V(-43, 52, 4.6), V(-29.4, 50, -17), 55, 7 },
 		}, { go = true, on = true }),
 		each = function(X, s, _dt)
 			burn(X, s, 0.5 + 0.5 * ease("io", (s - 0.3) / 0.4))
@@ -604,9 +613,9 @@ function Fight.add(Film: any, K: any)
 					return W.play("blade.swish", nil, { volume = 0.9, pitch = 0.9 })
 				end)
 			end },
-			{ 1.05, function(X)
+			{ FACE, function(X)
 				X:jolt(0.9)
-				local at = (X.p.giant:part("Head") * F(0, 1, -10.6)).Position
+				local at = (X.p.giant:part("Head") * F(0, -9, -11.4)).Position
 				local cam = X:lens()
 				X.fx:slash(CFrame.fromMatrix(at, (cam.RightVector + cam.UpVector * -0.7).Unit, cam.LookVector * -1), CYAN, 17, 0.34)
 				X.fx:sparks(at, CYAN, 12, 26, 0.4, V(-0.5, 0.3, 0.6))
@@ -615,9 +624,9 @@ function Fight.add(Film: any, K: any)
 					return W.play("blade.hit", at, { volume = 1.2 })
 				end)
 			end },
-			{ 1.16, function(X)
+			{ FACE + 0.11, function(X)
 				X:jolt(1.1)
-				local at = (X.p.giant:part("Head") * F(0, 0, -10.8)).Position
+				local at = (X.p.giant:part("Head") * F(0, -10, -11.6)).Position
 				local cam = X:lens()
 				X.fx:slash(CFrame.fromMatrix(at, (cam.RightVector * -1 + cam.UpVector * -0.6).Unit, cam.LookVector * -1), rgb(236, 252, 255), 20, 0.36)
 				X.fx:sparks(at, CYAN, 14, 30, 0.45, V(-0.6, 0.2, 0.6))
@@ -638,7 +647,7 @@ function Fight.add(Film: any, K: any)
 		local from = X.flightFrom or Vector3.zero
 		local to = Fight.eye(X, 1)
 		local u = clamp((s - LET) / (IN - LET), 0, 1)
-		return from:Lerp(to, u) + V(0, 1.4 * sin(u * math.pi), 0), (to - from).Unit
+		return from:Lerp(to, u) + V(0, 0.3 * sin(u * math.pi), 0), (to - from).Unit
 	end
 	SHOTS.arrow = {
 		d = 1.2,
@@ -712,7 +721,7 @@ function Fight.add(Film: any, K: any)
 			-- and then on the arrow's tail; not into its eye with it: we stop, and see it go in
 			local p = flight(X, math.min(s, IN - 0.075))
 			local back = ease("out", (s - IN) / 0.24) * 5
-			local at1 = p - d * (3.1 + back) + V(0, 0.75, 0) + side * 0.7
+			local at1 = p - d * (3.3 + back) - V(0, 0.5, 0) + side * 0.8
 			local to1 = eye - V(0, 0.4, 0)
 			local k = ease("io", (s - LET + 0.03) / 0.16)
 			return b:PointToObjectSpace(at0:Lerp(at1, k)), b:PointToObjectSpace(to0:Lerp(to1, k)), mix(mix(46, 42, ease("io", s / LET)), 66, k) - 8 * ease("out", (s - IN) / 0.24), 4 * k * (1 - ease("io", (s - 0.7) / 0.3))
@@ -763,14 +772,15 @@ function Fight.add(Film: any, K: any)
 			local b, g = X.p.sable, X.p.giant
 			b:cut({ at = F(0, 0, 0), pose = { root = { -10, 0, 0 }, neck = { 10, 0, 0 }, ra = { 150, 20, 0 }, la = { 150, 10, 0 }, rl = { 40, 8 }, ll = { -14, 10 } }, alive = 0.4, lift = 2 })
 			b:along(-1, DOWN, function(_: number, s: number): CFrame
-				local u = clamp((s + 0.16) / (DOWN + 0.16), 0, 1)
-				local a, c = road(X, 34, 0, 9), road(X, 46.6, 0, -3.4)
-				return F(a:Lerp(c, u) + V(0, 15 * u * (1 - u) * 1.6, 0)) * ry(mix(-50, -66, u))
+				-- (from the roof of the bus, over the lens and down in front of the hand)
+				local u = clamp((s + 0.14) / (DOWN + 0.14), 0, 1)
+				local a, c = V(-57, 47, -1), road(X, 39.6, 0, -4.6)
+				return F(a:Lerp(c, u) + V(0, 13 * u * (1 - u), 0)) * ry(mix(-96, -76, u))
 			end)
-			b:key(-0.1, 0.24, swing("twohand", 4, "from", { rl = { 58, 8 }, ll = { -10, 10 }, legs = false, plant = 0 }), "io")
-			b:key(0.3, DOWN + 0.01, swing("twohand", 4, "to"), "in")
+			b:key(-0.1, 0.2, swing("twohand", 1, "from", { rl = { 58, 8 }, ll = { -10, 10 }, legs = false, plant = 0 }), "io")
+			b:key(DOWN - 0.1, DOWN + 0.02, swing("twohand", 1, "to"), "in")
 			-- (all her weight in it, and then up, slowly, and watch it go)
-			b:key(DOWN + 0.01, DOWN + 0.2, { root = { 50, -6, 0 }, neck = { -20, 4, 0 }, legs = { 66, 12, -58, 13 } }, "hit")
+			b:key(DOWN + 0.02, DOWN + 0.24, { root = { 40, -52, 0 }, neck = { -20, 34, 0 }, legs = { 62, 12, -56, 13 } }, "hit")
 			b:key(0.98, 1.6, { root = { 2, -26, 0 }, neck = { -6, 18, 0 }, ra = { 14, 26, 0 }, la = { 8, 16, 0 }, legs = { -10, 10, 14, 11 } }, "io")
 			b:look(0.74, 1.1, function(): Vector3
 				return if X.gone then X.w(4, 84, -78) else g:part("Head").Position
@@ -787,17 +797,17 @@ function Fight.add(Film: any, K: any)
 				h.t2, h.t3 = DOWN + 0.05, DOWN + 0.5
 			end
 			g:go(DOWN + 0.16, 1.44, F(24, -40, -112) * ry(140), "in")
-			X.key.set(X.w(-40, 38, 6), 3, PALE, 26)
-			X.rim.set(X.w(-30, 36, -14), 6, BLUE, 30)
+			X.key.set(X.w(-52, 43, 2), 3, PALE, 30)
+			X.rim.set(X.w(-36, 40, -20), 6, BLUE, 30)
 			X.gone = false
 			X.set.gate.surgeAmt = 0
 		end,
 		cam = rail({
-			{ 0, V(-39.6, 31.7, 7.6), V(-26, 36, -9), 68, 7 },
-			{ 0.36, V(-39.4, 32, 6.4), V(-26.4, 35.4, -9), 64, 4 },
-			{ 0.62, V(-41.6, 33, 7.4), V(-26, 38.6, -11), 62, 1 },
-			{ 1.3, V(-46.6, 36.6, 9.4), V(-14, 52, -40), 60, -1 },
-			{ 2.1, V(-48.6, 37.8, 10), V(-12, 56, -46), 58, -1 },
+			{ 0, V(-51.6, 36.6, -9.4), V(-34, 42.4, -8), 70, 6 },
+			{ 0.36, V(-51.2, 36.5, -9), V(-34, 38.4, -7), 64, 3 },
+			{ 0.62, V(-51.6, 36.6, -7), V(-32, 40, -10), 62, 0 },
+			{ 1.3, V(-48.8, 35, 0.8), V(-24, 52, -36), 60, -2 },
+			{ 2.1, V(-48.4, 34.8, 2.2), V(-26, 52, -36), 56, -1 },
 		}),
 		each = function(X, s, _dt)
 			local g = X.p.giant
@@ -822,7 +832,7 @@ function Fight.add(Film: any, K: any)
 			end
 			-- (dark, once it has shut)
 			local shut = ease("io", (s - 1.5) / 0.5)
-			X.rim.set(X.w(-30, 42, -20), mix(6, 1.4, shut), BLUE, 34)
+			X.rim.set(X.w(-36, 42, -20), mix(6, 1.4, shut), BLUE, 34)
 			X.gust = V(8, 2, -26) * (ease("io", (s - 1) / 0.3) * (1 - ease("io", (s - 1.8) / 0.3)))
 		end,
 		cues = {
@@ -833,11 +843,11 @@ function Fight.add(Film: any, K: any)
 			end },
 			{ DOWN, function(X)
 				X:jolt(2)
-				local p = road(X, 50.5, 1.6, -5)
+				local p = road(X, 47.4, 2, -5.6)
 				local at, ground = X.w(p.X, p.Y, p.Z), X.w(p.X, p.Y - 1.6, p.Z)
 				local sable, giant = X.p.sable.a.model, X.p.giant.a.model
 				local b = X.set.base
-				local way = b:VectorToWorldSpace(V(0.14, 0.05, 1))
+				local way = b:VectorToWorldSpace(V(0.1, -0.42, -1))
 				skill(X, { at = at, hue = GOLD, floor = ground.Y, dir = V(0, -1, 0), tier = 5, ult = true }, function(P, look)
 					P.blow(look, at, 5, { R = 13, frame = { sable, giant }, ground = false, quiet = true, dir = V(0, -1, 0) })
 					P.ground(look, ground, 5)
@@ -845,6 +855,10 @@ function Fight.add(Film: any, K: any)
 				skill(X, { at = at, hue = GOLD, floor = ground.Y, tier = 5, ult = true }, function(P, look)
 					P.cut(look, at + V(0, 1.4, 0), way, 17, 1.1, 0.4)
 				end)
+				local cam = X:lens()
+				local blade = (cam.RightVector * -1 + cam.UpVector * -0.55).Unit
+				X.fx:slash(CFrame.fromMatrix(at + V(-2, 1, 0), blade, cam.LookVector * -1), rgb(255, 240, 206), 26, 0.4)
+				X.fx:slash(CFrame.fromMatrix(at + V(-2, 1.4, 0), blade, cam.LookVector * -1), GOLD, 30, 0.5)
 				X:stones(p + V(1, 1, 0), 18, 20, V(-0.2, 0.9, 0.2))
 				X:stones(p + V(1, 1, -5), 12, 15, V(0.5, 0.7, 0.3))
 				X:dust(p, 3)

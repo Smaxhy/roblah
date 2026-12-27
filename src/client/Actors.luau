@@ -169,6 +169,11 @@ function Actors.person(parent: Instance, o: any): any
 		class = o.class,
 		civilian = o.civilian,
 		accessories = o.accessories,
+		-- (a player's own Hunter wears what they do: Hunter/OneLook.opts)
+		crown = o.crown,
+		armorGear = o.armorGear,
+		bootsGear = o.bootsGear,
+		element = o.element,
 		npc = true,
 	})
 	if not ok or not model then

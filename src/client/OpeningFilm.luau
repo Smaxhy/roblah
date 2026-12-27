@@ -17,10 +17,13 @@
 	shot, and in more than half of them something passes close by (`near` says what: the check
 	measures it). There is one shake, and it dies away.
 
-		local film = OpeningFilm.new({ set, cast, folder, lite, calm, snd, ui, level, leap })
+		local film = OpeningFilm.new({ pref, set, cast, folder, lite, calm, snd, ui, level, leap, say, wash })
 		film:start(id?)            the first shot (or one by name: the picture strip)
 		film:step(dt) -> cframe, fov, id, over
-		OpeningFilm.plan(pref) -> { shots = { { id, at, d } }, length }       pure
+		OpeningFilm.plan(pref) -> { shots = { { id, at, d, from } }, length }       pure
+		OpeningFilm.people(pref, who?, lite?) -> { { id, make(room), extra? } }     extra: it plays without them
+
+	The shots: 1 to 4 here, 5 in client/OpeningFight, 6 to 9 in client/OpeningMorning.
 ]]
 
 local OpeningFilm = {}
@@ -30,6 +33,8 @@ Film.__index = Film
 local Acting = require(script.Parent:WaitForChild("FilmActing")) :: any
 local StageFx = require(script.Parent:WaitForChild("StageFx")) :: any
 local Set = require(script.Parent:WaitForChild("OpeningSet")) :: any
+local Fight = require(script.Parent:WaitForChild("OpeningFight")) :: any
+local Morning = require(script.Parent:WaitForChild("OpeningMorning")) :: any
 
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local rgb = Color3.fromRGB
@@ -66,16 +71,18 @@ OpeningFilm.GROWN = { preset = "fighter_c", look = { hair = "k_messy", hairDye =
 OpeningFilm.GIANT = { kind = "magma_golem", id = "cinderjaw", scale = 7 }
 
 -- everybody the cut needs, in the order they are built: { id, make(room) -> client/Actors' actor }
-function OpeningFilm.people(pref: string?, who: any?): { any }
+function OpeningFilm.people(pref: string?, who: any?, lite: boolean?): { any }
 	local Actors = require(script.Parent:WaitForChild("Actors")) :: any
 	local list = {}
-	local function add(id: string, make: any)
-		table.insert(list, { id = id, make = make })
+	local function add(id: string, make: any, extra: boolean?)
+		table.insert(list, { id = id, make = make, extra = extra })
 	end
 	local G = who or OpeningFilm.GROWN
 	add("you", function(room)
-		local weapon = if type(G.weapon) == "string" then { base = G.weapon, stars = 3 } else G.weapon
-		local a = Actors.person(room, { name = "You", preset = G.preset, look = G.look, weapon = weapon, rank = G.rank, class = G.class, civilian = G.civilian, accessories = G.accessories })
+		local as = table.clone(G)
+		as.name = "You"
+		as.weapon = if type(G.weapon) == "string" then { base = G.weapon, stars = 3 } else G.weapon
+		local a = Actors.person(room, as)
 		return a and a:sheathe(true)
 	end)
 	if pref == "full" then
@@ -111,6 +118,7 @@ function OpeningFilm.people(pref: string?, who: any?): { any }
 			end)
 		end
 	end
+	Morning.people(add, pref, lite) -- (last: whoever isn't there yet isn't missed)
 	return list
 end
 
@@ -193,6 +201,7 @@ end
 SHOTS.river = {
 	d = 4,
 	near = "the buoy",
+	says = { 0.6, "The night the Gate opened, you were six." },
 	set = function(X)
 		X:stage(Set.HANG, 0)
 		X:only({})
@@ -731,21 +740,24 @@ SHOTS.drop = {
 	},
 }
 
--- 5 to 9 are files of their own: the fight (client/OpeningFight), and what comes after it
-local Fight = require(script.Parent:WaitForChild("OpeningFight")) :: any
-local KIT = { rail = rail, on = on, bar = bar, handAt = handAt, HELD = HELD, holdRoad = holdRoad, SIDE = SIDE }
-Fight.add(OpeningFilm, KIT)
+-- 5 to 9 are files of their own
+do
+	local kit = { rail = rail, on = on, bar = bar, handAt = handAt, HELD = HELD, holdRoad = holdRoad, SIDE = SIDE }
+	Fight.add(OpeningFilm, kit)
+	Morning.add(OpeningFilm, kit)
+end
 
-local ORDER = {
-	full = { "river", "bus", "comes", "drop", "hold", "freeze", "climb", "arrow", "cut" },
-	short = {},
+-- (a second number: that shot is entered so many seconds late)
+local ORDER: { [string]: { any } } = {
+	full = { { "river" }, { "bus" }, { "comes" }, { "drop" }, { "hold" }, { "freeze" }, { "climb" }, { "arrow" }, { "cut" }, { "promise" }, { "you" }, { "crane" }, { "leap" }, { "name" } },
+	short = { { "you", 0.5 }, { "crane", 0.9 }, { "leap", 0.2 }, { "name", 0.1 } },
 }
 function OpeningFilm.plan(pref: string?): any
 	local list, t = {}, 0
-	for _, id in ORDER[if pref == "full" then "full" else "short"] do
-		local s = SHOTS[id]
-		table.insert(list, { id = id, at = t, d = s.d, near = s.near })
-		t += s.d
+	for _, e in ORDER[if pref == "full" then "full" else "short"] do
+		local s, from = SHOTS[e[1]], e[2] or 0
+		table.insert(list, { id = e[1], at = t, d = s.d - from, from = from, near = s.near, says = s.says })
+		t += s.d - from
 	end
 	return { shots = list, length = t }
 end
@@ -755,7 +767,8 @@ local function quiet() end
 function OpeningFilm.new(o: any): any
 	local self: any = setmetatable({
 		set = o.set, cast = o.cast, folder = o.folder, lite = o.lite == true, calm = o.calm == true,
-		snd = o.snd or quiet, ui = o.ui or quiet, level = o.level or quiet, leap = o.leap or quiet,
+		snd = o.snd or quiet, ui = o.ui or quiet, level = o.level or quiet, leap = o.leap or quiet, say = o.say or quiet, wash = o.wash or quiet,
+		night = o.pref == "full",
 		plan = OpeningFilm.plan(o.pref), p = {}, t = 0, now = 0, s = 0, cueAt = 1, shake = 0, die = 5, gust = V(0, 0, 0),
 		rng = Random.new(41), air = {}, airAt = 0, time = 0, slow = 1,
 	}, Film)
@@ -798,6 +811,7 @@ function OpeningFilm.new(o: any): any
 			end
 		end
 	end
+	self.falls = {}
 	self:pieces()
 	return self
 end
@@ -808,6 +822,9 @@ function Film:pieces()
 	f.Name = "Pieces"
 	f.Parent = self.folder
 	self.bits = f
+	if not self.night then
+		return -- (the morning needs none of it)
+	end
 	local set = self.set
 	for i = 1, if self.lite then 22 else 46 do
 		local c = if i % 3 == 0 then rgb(52, 54, 60) elseif i % 3 == 1 then rgb(112, 114, 120) else rgb(84, 86, 94)
@@ -1163,17 +1180,21 @@ function Film:cut()
 	self.now += 1
 	local s = self.plan.shots[self.now]
 	self.shot, self.at, self.id = SHOTS[s.id], s, s.id
-	self.cueAt, self.s = 1, 0
+	self.cueAt, self.s = 1, s.from
+	self.said, self.washed = false, false
+	self.say(nil)
 	self.gust, self.shake, self.slow = V(0, 0, 0), 0, 1
 	for _, l in { self.key, self.rim, self.glow, self.fire } do
 		l.off()
 	end
-	self:pour(0)
-	self:maw(0)
-	self.falls[1].pe.Rate = 0
 	self.pool.off()
 	self:auras(1)
-	Fight.clear(self)
+	if self.night then
+		self:pour(0)
+		self:maw(0)
+		self.falls[1].pe.Rate = 0
+		Fight.clear(self)
+	end
 	self.set.aimed = false
 	if self.set.search then
 		self.set.search.dim(1)
@@ -1182,10 +1203,24 @@ function Film:cut()
 		self.set.heli.inside = nil
 	end
 	self.shot.set(self)
+	-- (everybody in place before anything asks where they are)
+	for _, p in self.order do
+		if not p.a.hidden and not p.a.dead then
+			p:step(s.from, 0)
+		end
+	end
+	-- (entered late: only what starts with the shot itself is heard)
+	local cues = self.shot.cues
+	while s.from > 0 and cues[self.cueAt] and cues[self.cueAt][1] < s.from do
+		if cues[self.cueAt][1] <= 0 then
+			cues[self.cueAt][2](self)
+		end
+		self.cueAt += 1
+	end
 end
 
 function Film:lens(): (CFrame, number)
-	local eye, to, fov, lean = self.shot.cam(self, clamp(self.s, 0, self.at.d))
+	local eye, to, fov, lean = self.shot.cam(self, clamp(self.s, 0, self.shot.d))
 	local cf = CFrame.lookAt(eye, to) * A(0, 0, rad(-(lean or 0)))
 	local k = self.shake
 	if k > 0.01 and not self.calm then
@@ -1203,8 +1238,18 @@ function Film:step(real: number): (CFrame, number, string, boolean)
 	while self.now < #self.plan.shots and self.t >= self.plan.shots[self.now + 1].at do
 		self:cut()
 	end
-	local s = self.t - self.at.at
+	local s = self.t - self.at.at + self.at.from
 	self.s = s
+	local says = self.at.says
+	if says and not self.said and s >= says[1] then
+		self.said = true
+		self.say(says[2])
+	end
+	local white = self.shot.wash
+	if white and not self.washed and s >= self.shot.d - white then
+		self.washed = true
+		self.wash(white)
+	end
 	local cues = self.shot.cues
 	while cues and cues[self.cueAt] and s >= cues[self.cueAt][1] do
 		local fn = cues[self.cueAt][2]

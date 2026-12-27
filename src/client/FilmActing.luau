@@ -244,6 +244,7 @@ function Person:where(s: number): (CFrame, any?)
 end
 
 local ARM_END, SIDES = V(0, -1, 0), { R = "Right", L = "Left" }
+local LIMB: { [string]: string } = { Neck = "head", ["Right Shoulder"] = "R", ["Left Shoulder"] = "L" }
 
 function Person:step(s: number, dt: number)
 	local a = self.a
@@ -346,9 +347,10 @@ function Person:apply(now: any, s: number)
 	local function sized(o: CFrame): CFrame
 		return if k ~= 1 then F(o.Position * k) * o.Rotation else o
 	end
+	-- (the chest as it stands this frame: the parts themselves only follow at the next one)
+	local torso = if rj then a.root.CFrame * base.RootJoint * sized(offs.RootJoint) * rj.C1:Inverse() else a.root.CFrame
 	if #self.holds > 0 and rj then
-		-- (the chest as it stands this frame, and each arm turned the least way that puts its hand there)
-		local torso = a.root.CFrame * base.RootJoint * sized(offs.RootJoint) * rj.C1:Inverse()
+		-- (each arm turned the least way that puts its hand there)
 		for _, h in self.holds do
 			local w = ease("io", (s - h.t0) / (h.t1 - h.t0)) * (1 - ease("io", (s - h.t2) / math.max(1e-3, h.t3 - h.t2))) * h.much
 			local name = SIDES[h.side] .. " Shoulder"
@@ -364,22 +366,24 @@ function Person:apply(now: any, s: number)
 			end
 		end
 	end
+	local limbs: any = { chest = torso.Position }
 	for name, m in motors do
 		local o = offs[name]
 		if o then
 			m.C0 = base[name] * sized(o)
+			local what = LIMB[name]
+			if what then
+				local cf = torso * m.C0 * m.C1:Inverse()
+				limbs[what] = if what == "head" then cf.Position else (cf * F(0, -1 * k, 0)).Position
+			end
 		end
 	end
+	self.limbs = limbs
 end
 
 -- (a place on it, this frame: the head's middle, a hand's end)
 function Person:point(what: string): Vector3
-	local a = self.a
-	local limb = a.model:FindFirstChild(if what == "R" then "Right Arm" elseif what == "L" then "Left Arm" elseif what == "chest" then "Torso" else "Head")
-	if limb and (what == "R" or what == "L") then
-		return ((limb :: BasePart).CFrame * F(0, -1 * a.scale, 0)).Position
-	end
-	return if limb then (limb :: BasePart).CFrame.Position else a.ground.Position
+	return (self.limbs and self.limbs[what]) or (self.a.ground * F(0, 3 * self.a.scale, 0)).Position
 end
 function Person:show(): any
 	self.a:show()

@@ -185,7 +185,13 @@ if loadingScreen then
 				return false, 0
 			end
 			if not openingPrep then
-				openingPrep = require(script:WaitForChild("OpeningCutscene", 5) :: any).prepare(pref)
+				-- (who walks out at its end: the Hunter of your own save, where there is one)
+				local movie = require(script:WaitForChild("OpeningCutscene", 5) :: any)
+				local ok, Boot = pcall(function()
+					return require(script:FindFirstChild("Boot") :: any) :: any
+				end)
+				local hello = if ok then Boot.hello else nil
+				openingPrep = movie.prepare(pref, movie.mine(hello and hello.life))
 			end
 			local d, t = openingPrep.count(pref)
 			return openingPrep.whole(pref), d / math.max(1, t)

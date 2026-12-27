@@ -63,7 +63,7 @@ env.task.spawn(function()
 	folder.Parent = env.workspace
 	local set = Set.build(folder, { lite = lite, only = if PREF == "short" then "dawn" else nil })
 	local cast = {}
-	for _, p in Film.people(PREF) do
+	for _, p in Film.people(PREF, nil, lite) do
 		local a = p.make(folder)
 		if a then
 			a:hide()
