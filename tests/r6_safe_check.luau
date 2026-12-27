@@ -245,7 +245,16 @@ end
 do
 	local bad, n = {}, 0
 	for _, class in { "fighter", "mage", "assassin", "tanker", "ranger", "healer" } do
-		for _, action in { "none", "strike", "cast", "ultimate", "down" } do
+		-- (and what they do when they neither walk nor swing: client/NpcPoses, every one of them)
+		local acts = { "none", "strike", "cast", "ultimate", "down" }
+		for id in Lib.Poses.ONCE do
+			table.insert(acts, id)
+		end
+		for id in Lib.Poses.LOOP do
+			table.insert(acts, "doing:" .. id)
+		end
+		for _, action in acts do
+			local doing = string.match(action, "^doing:(.+)$")
 			local rig = R6Rig.build({}, { npc = true, weapon = false })
 			-- (a joint's Transform isn't kept by Lune: stood in for, one table a rig)
 			local moved = {}
@@ -260,10 +269,13 @@ do
 			stand.PrimaryPart = root
 			stand.FindFirstChild = function(_, k) return if k == "Torso" then torso elseif k == "HumanoidRootPart" then root else nil end
 			stand.FindFirstChildOfClass = function() return nil end
-			stand.GetAttribute = function(_, k) return if k == "Class" then class elseif k == "ActionPose" then action elseif k == "ActionAt" then 0 elseif k == "Down" then action == "down" else nil end
+			stand.Name = "Somebody"
+			stand.GetAttribute = function(_, k) return if k == "Class" then class elseif k == "ActionPose" then (if doing then nil else action) elseif k == "ActionAt" or k == "DoingAt" then 0 elseif k == "Doing" then doing elseif k == "LookAt" then V3.new(20, 4, -6) elseif k == "Down" then action == "down" else nil end
 			for i = 1, 60 do
 				Lib.now = i / 30
-				root.Position = V3.new(0, 0, -i * 0.5)
+				-- (somebody busy stands; anybody else walks past)
+				root.Position = V3.new(0, 0, if doing then 0 else -i * 0.5)
+				root.CFrame = roblox.CFrame.new(root.Position)
 				local ok, err = pcall(Lib.Street, stand, V3.zero, 1 / 30, Lib.now)
 				if not ok then table.insert(bad, class .. " " .. action .. ": " .. tostring(err)) break end
 				n += 1
@@ -274,7 +286,7 @@ do
 			rig:Destroy()
 		end
 	end
-	check(#bad == 0, n .. " frames of the street's own walkers and fighters: their limbs stay in their sockets", list(bad))
+	check(#bad == 0, n .. " frames of the street's own walkers, fighters and people who do something: their limbs stay in their sockets", list(bad))
 end
 
 print(if fails == 0 then "\nR6 all the way through, and nothing worn gets in its way." else "\n" .. fails .. " check(s) failed.")

@@ -49,6 +49,7 @@ function Lib.setup(): (any, any)
 	Lib.Feel = Loader.require(shared.Hunter.WeaponFeel)
 	Lib.Moves = Loader.require(client.WeaponMoves)
 	Lib.Street = Loader.require(client.StreetMotion)
+	Lib.Poses = Loader.require(client.NpcPoses)
 	Lib.Anim.useStrings(Lib.Strings)
 	return shared, client
 end

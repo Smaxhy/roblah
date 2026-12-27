@@ -658,6 +658,10 @@ function HunterLive.start(opts: any?)
 		elseif kind == "playMove" then
 			(require(script.Parent.PlayFx) :: any).move(d)
 			return
+		elseif kind == "power" then
+			-- (a Gate's powers: client/PowerFx)
+			(require(script.Parent.PowerFx) :: any).play(d)
+			return
 		end
 		if kind == "ability" then
 			SkillFx.play(d)
@@ -1048,6 +1052,10 @@ function HunterLive.start(opts: any?)
    if d.walk ~= nil and HunterLive.setWalking then
 			HunterLive.setWalking(d.walk == true)
 		end
+		-- the powers of this Gate: what you have, and the three to pick from
+		if type(d.power) == "table" and HunterLive.powers then
+			step("powers", HunterLive.powers.set, HunterLive.powers, d.power)
+		end
 		-- the skill bar: what's in it, a cooldown the server started, mana, a cast refused
 		if HunterLive.onBar then
 			step("skill bar", HunterLive.onBar, d)
@@ -1378,11 +1386,33 @@ function HunterLive.start(opts: any?)
 		end,
 	})
 	HunterLive.hud = hud
+	-- A GATE'S POWERS (Hunter/GatePowers): the three cards, and what you have (UI/PowerPick)
+	HunterLive.powers = (require(script.Parent.UI:WaitForChild("PowerPick")) :: any).new(combatGui, {
+		ask = function(i: number)
+			return call("hwPower", { pick = i })
+		end,
+	})
 	local function relayout()
 		local ok, size = pcall(function()
 			return combatGui.AbsoluteSize
 		end)
-		hud:layout(if ok and typeof(size) == "Vector2" and size.X > 50 then size else nil, CombatInput.kind())
+		local screen = if ok and typeof(size) == "Vector2" and size.X > 50 then size else nil
+		hud:layout(screen, CombatInput.kind())
+		HunterLive.powers:layout(screen, CombatInput.kind())
+	end
+	-- (every frame: small while something swings at you, gone in a scene, under a Gate's results and
+	-- while you're down)
+	function HunterLive.stepPowers(dt: number)
+		local ch = player.Character
+		HunterLive.powers:step(dt, {
+			fight = ch ~= nil and (tonumber(ch:GetAttribute("CombatUntil")) or 0) > Workspace:GetServerTimeNow(),
+			show = HunterLive.walking == true and hud.visible ~= false and hud.s.summary == nil and not Cinematics.showing() and not (hud.s.dungeon and hud.s.dungeon.down),
+			count = function(id: string): number?
+				return ch and tonumber(ch:GetAttribute("Pow_" .. id))
+			end,
+		})
+		local PowerFx = require(script.Parent.PowerFx) :: any
+		PowerFx.step()
 	end
 	pcall(function()
 		combatGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout)
@@ -3631,6 +3661,7 @@ function HunterLive.start(opts: any?)
    end
    CombatInput.step(dt)
    hud:step(dt)
+			HunterLive.stepPowers(dt)
 			CombatWorld.step(dt)
 			faceTarget(dt)
 		end
@@ -3898,6 +3929,13 @@ function HunterLive.start(opts: any?)
 		end,
 		promptOpen = function()
 			return promptOnE()
+		end,
+		-- (a Gate's three cards: 1, 2, 3, or a controller's cross. UI/PowerPick)
+		picking = function(): boolean
+			return HunterLive.powers:asking() == true
+		end,
+		onPick = function(i: number): boolean
+			return HunterLive.powers:key(i)
 		end,
 		stringOpen = function() -- (in the middle of a string: client/PlayerAnim keeps it)
 			local ok, open = pcall(function()

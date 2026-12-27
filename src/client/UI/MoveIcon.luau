@@ -68,7 +68,8 @@ local MARKS: { [string]: any } = {
 MoveIcon.MARKS = MARKS
 
 function MoveIcon.of(shape: string?, kind: string?): string
-	return OF[shape or ""] or BY_KIND[kind or ""] or "burst"
+	-- (a mark may be asked for by its own name: client/UI/PowerPick)
+	return OF[shape or ""] or (if MARKS[shape or ""] then shape :: string else nil) or BY_KIND[kind or ""] or "burst"
 end
 
 function MoveIcon.make(shape: string?, size: number, color: Color3, kind: string?): Frame

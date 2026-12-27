@@ -1,7 +1,7 @@
 --[[
 	WHAT EVERY NPC DOES, SECOND BY SECOND, as a page of numbers (tests/npc_rig walks them,
 	tests/npc_watch looks). No limits here: tests/npc_sense_check has those.
-		lune run tests/npc_audit gate <rank> [team] [class] [kind] [seconds] [trace]
+		lune run tests/npc_audit gate <rank> [team] [class] [kind] [seconds] [trace (0 none)] [seconds stood after a hall]
 		lune run tests/npc_audit boss <rank> [team] [class]
 		lune run tests/npc_audit city [seconds] [people] [trace every n s]
 		lune run tests/npc_audit load               60 people, 40 monsters, 4 Hunters: what a second costs
@@ -14,7 +14,7 @@ local Watch = require("./npc_watch")
 if what == "gate" or what == "boss" then
 	local R = Rig.new({})
 	local rank, team = tonumber(a[2]) or 1, tonumber(a[3]) or 0
-	local o = { rank = rank, team = if team > 0 then team else nil, class = a[4] or "fighter", kind = a[5] or "gate", seconds = tonumber(a[6]) or 240, trace = a[7] and (tonumber(a[7]) or true), boss = what == "boss", keep = if a[5] == "red" then 0.75 else nil, keepTo = if a[5] == "red" then 1 else nil }
+	local o = { rank = rank, team = if team > 0 then team else nil, class = a[4] or "fighter", kind = a[5] or "gate", seconds = tonumber(a[6]) or 240, trace = if tonumber(a[7]) == 0 then nil else a[7] and (tonumber(a[7]) or true), boss = what == "boss", keep = if a[5] == "red" then 0.75 else nil, keepTo = if a[5] == "red" then 1 else nil, stops = tonumber(a[8]) }
 	Watch.show(string.format("%s, rank %s, %d with you, %s", what, Rig.LETTER and Rig.LETTER[rank] or rank, team, o.class), Watch.gate(R, o))
 elseif what == "load" then
 	Watch.show("what it costs", Watch.load(Rig.new({ civilians = 60 }), { seconds = tonumber(a[2]) or 30 }))

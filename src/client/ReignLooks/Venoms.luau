@@ -142,7 +142,9 @@ return function(G: any): any
 			local parts = {}
 			local n = if P.low then 8 else 18
 			for i = 1, n do
-				table.insert(parts, G.solid({ Shape = Enum.PartType.Ball, Size = Vector3.one * (9 + i % 4 * 3), CFrame = CFrame.new(0, -500, 0), Color = (COLOR.wilt :: Color3):Lerp(SKIN, 0.4 + (i % 3) * 0.15), Transparency = 0.55 }, time + 3))
+				local bank = G.solid({ Size = V(7 + i % 4 * 2, 2, 7 + i % 4 * 2), CFrame = CFrame.new(I.at), Transparency = 1 }, time + 3)
+				X.fog(P, bank, (COLOR.wilt :: Color3):Lerp(SKIN, 0.4 + (i % 3) * 0.15), 9, { thick = 0.55, rate = 6 })
+				table.insert(parts, bank)
 			end
 			local g = I.ground(I.at)
 			T.stand(d, "mist", parts, time + 1.8, function(h, _dt, t)
@@ -150,7 +152,7 @@ return function(G: any): any
 				for i, p in h.parts do
 					local r = I.radius * (1 - 0.6 * k) * (0.5 + 0.5 * (i / n))
 					local a = i * 2.399 + t * 0.2
-					G.put(p, CFrame.new(g + V(math.cos(a) * r, -1, math.sin(a) * r)))
+					G.put(p, CFrame.new(g + V(math.cos(a) * r, 1.4, math.sin(a) * r)))
 				end
 			end)
 		end,

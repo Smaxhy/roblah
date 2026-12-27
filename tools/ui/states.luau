@@ -584,6 +584,18 @@ function States.noticeOff(h)
 	end
 	States.combatOff(h)
 end
+-- a Gate's powers over a fight's screen (UI/PowerPick)
+function States.powers(h, hud, view: any, fight: boolean, counts: any?)
+	local PowerPick = h.ui("PowerPick")
+	local dev = h.device
+	local pick = PowerPick.new(hud.root.Parent, { screen = Vector2.new(dev.width, dev.height - dev.inset), input = if dev.touch then "touch" else "keys" })
+	pick:set(view)
+	pick:step(0.2, { fight = fight, show = true, count = function(id)
+		return counts and counts[id]
+	end })
+	h.powerPick = pick
+	return pick
+end
 function States.combatOff(h)
 	local over = h.realPlayerGui:FindFirstChild("UiShotOverlay")
 	if over then
@@ -1465,6 +1477,45 @@ local STATES = {
 			hud:setFocus(3, 4, "Shatter")
 			hud:setString({ steps = { "1", "1", "2", "Q" }, at = 3, left = 9 })
 			hud:setNote("Bonus: Rending Tide", 6, h.roblox.Color3.fromRGB(255, 211, 134))
+		end,
+	},
+	{
+		name = "power-pick",
+		note = "Between two halls: three powers to pick from (Hunter/GatePowers), and the two you have already.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "raid")
+			hud:setTarget(nil)
+			hud.s.combo = nil
+			States.powers(h, hud, {
+				have = { { id = "bolt", level = 1 }, { id = "mend", level = 1 } }, n = 3, most = 3,
+				open = { { id = "orbs", level = 2, pair = true }, { id = "stars", level = 1 }, { id = "glass", level = 1 } },
+			}, false)
+		end,
+	},
+	{
+		name = "power-first",
+		note = "On the way in: the first three.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "raid")
+			hud:setTarget(nil)
+			States.powers(h, hud, { have = {}, n = 1, most = 3, open = { { id = "ember", level = 1 }, { id = "ice", level = 1 }, { id = "mirror", level = 1 } } }, false)
+		end,
+	},
+	{
+		name = "power-row",
+		note = "The same with a fight on: small, over the bar (a phone: one button), and what you have with its counts.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "raid")
+			States.powers(h, hud, {
+				have = { { id = "orbs", level = 2 }, { id = "charge", level = 1 }, { id = "notyet", level = 1 }, { id = "glass", level = 1 } }, n = 4, most = 5,
+				open = { { id = "fork", level = 2, pair = true }, { id = "quake", level = 1 }, { id = "hunger", level = 1 } },
+			}, true, { orbs = 4, charge = 1, notyet = 1 })
 		end,
 	},
 	{
