@@ -745,12 +745,24 @@ local SHORT: { [string]: string } = {
 	["vow.stand"] = "Plant your feet: hard to hurt, but slow. Running ends it.",
 }
 MovePlay.SHORT = SHORT
+-- a move that brings a beast says which (client/CalledBodies draws it): its play's own words are about you
+local BEAST: { [string]: string } = {
+	grove_guardian = "A guardian tree strikes the nearest foe for seven seconds.",
+	mon_querehsha_living_hive = "A wasp queen among them beats out in all directions.",
+	mon_rakan_mana_wolf = "Two wolves run in from both sides. Press as they meet.",
+	sc_beastcaller_call_bear = "A bear rears up behind a foe and brings it down.",
+	sc_beastcaller_hawk_flight = "A hawk dives at the nearest foe for seven seconds.",
+	sc_beastcaller_war_pack = "Two wolves stand where you aim. Foes go for them instead.",
+	sc_beastcaller_whistle_hawk = "A hawk among them beats out in all directions.",
+	sc_wildheart_great_herd = "Two beasts run in from both sides. Press as they meet.",
+}
+MovePlay.BEAST = BEAST
 function MovePlay.short(ab: any): string
-	return SHORT[ab.play .. "." .. ab.form] or PLAYS[ab.play].forms[ab.form].words
+	return BEAST[ab.id] or SHORT[ab.play .. "." .. ab.form] or PLAYS[ab.play].forms[ab.form].words
 end
 function MovePlay.words(ab: any): string
 	local p = PLAYS[ab.play]
-	local out = p.forms[ab.form].words
+	local out = BEAST[ab.id] or p.forms[ab.form].words
 	for _, id in string.split(MovePlay.foeOf(ab), "+") do
 		local f = FOE_OF[id]
 		-- (said once: a snare's words already say it holds)

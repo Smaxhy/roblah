@@ -1945,10 +1945,19 @@ stay in `src/shared/Hunter`. `MODELS=asked` before a test makes it ask too, `MOD
   in `Hunter/MonsterSolidPack` (generated, one page is read when a kind on it is first met). Each design has one
   list, what counts most first: near all of it (a kind about 45 shapes, a boss up to 150), from afar its first part
   with few balls, on a weak device all of it with few balls (`WAYS`). A place that refuses meshes says so once.
-- **Fit them again** after a design changes: `python mk_solids.py fit fitted.pkl [ids]` (keeps what it has done, one
-  core, about two seconds a design), `python mk_solids.py write fitted.pkl` (the pack), `python mk_solids.py sheet
-  out.png ids` (mesh, near, first part, from afar, side by side: look at it). The fitter is `fit_solids.py` and
-  `fit_solids.c`; `mk_solids.settle` then closes gaps in legs, gives a bare joint a shape and puts eyes on the skin.
+- **Fit them again** after a design changes, and pack its mesh too (both, or the two look like different monsters):
+  `python mk_solids.py fit new.pkl [ids]` (one core, about two seconds a design), `python mk_solids.py write new.pkl`
+  (into the pack; the others stay as they are), `python mk_solids.py sheet out.png ids` (mesh, near, first part, from
+  afar, side by side: look at it). The fitter is `fit_solids.py` and `fit_solids.c`; `mk_solids.settle` then closes
+  gaps in legs, gives a bare joint a shape and puts eyes on the skin. Bent things (an arch, tusks, a ram's horns)
+  come out as rods since the Bell Eater was fitted; horns like that cost a small beast some of its 45 shapes, so
+  count its hooves.
+- **What a Hunter calls up** (wolves, a bear, a stag, hawks, knights, golems, a host): `client/CalledBodies`. `KINDS` says
+  whose models a kind wears, how tall it is, how it comes, strikes and leaves; `MOVES` which move calls which. The bodies
+  are the same shapes on the same joints in the move's colours, moved by `client/MonsterAnim`; `client/SkillFx` (the old
+  constructs and hosts) and `client/PlayFx` (`called`: packs, hawks, the bear that slams, wolves that draw foes off)
+  stand them up, tell them where to go and when to bite. Twelve of them as the game shows them:
+  `docs/images/called_creatures.jpg`. Test: `called_bodies_check` (`-- --table`: every body).
 - **Rides**: `Hunter/Rides` says which design a gear is (`MODELS`), which a summoner's beast is (`BEASTS`) and how each
   is sat in (`SEAT`); `client/RideModels` shows it under the rider, rolls its wheels and puts it away in a
   Gate, at home and in a fight. The server only sets the character's `RideId` or `Mounted`.
