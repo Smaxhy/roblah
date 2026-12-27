@@ -136,22 +136,23 @@ return function(S: any, help: any)
 		local stand = C:p(0.42, 0, 0)
 		local h = H * 0.24
 		local cf = CFrame.lookAt(stand + UP * h, stand + UP * h - C.front) * rx(-24)
-		C:block(V(H * 0.05, h, H * 0.05), F(stand + UP * h / 2), rgb(70, 54, 42), M.Wood)
-		C:block(V(H * 0.24, 0.3, H * 0.18), cf * F(0, -0.3, 0), cover, M.Fabric)
-		for s = -1, 1, 2 do
-			C:block(V(H * 0.105, 0.36, H * 0.16), cf * F(s * H * 0.056, 0, 0) * rz(-s * 6), paper, M.SmoothPlastic)
-		end
-		-- the leaf that turns, and a line written by nobody
-		local leaf = C:block(V(H * 0.1, 0.06, H * 0.155), cf, paper:Lerp(WHITE, 0.2), M.SmoothPlastic)
-		local ink = {}
-		for i = 1, 6 do
-			ink[i] = C:block(V(H * 0.012, 0.06, H * 0.008), cf * F(H * (0.022 + i * 0.013), 0.24, -H * 0.02), C.hue, M.Neon, nil, 1)
-		end
+		-- (what it stands on: a turned post on a round foot)
+		local wood = rgb(74, 56, 42)
+		C:thing(F(stand), {
+			{ "rod", V(H * 0.02, H * 0.15, H * 0.15), F(0, H * 0.01, 0) * rz(90), wood:Lerp(rgb(0, 0, 0), 0.2), M.Wood },
+			{ "rod", V(H * 0.018, H * 0.11, H * 0.11), F(0, H * 0.028, 0) * rz(90), wood, M.Wood },
+			{ "rod", V(h, H * 0.036, H * 0.036), F(0, h * 0.5, 0) * rz(90), wood, M.Wood },
+			{ "ball", V(1, 1, 1) * H * 0.066, F(0, h * 0.5, 0), wood, M.Wood },
+			{ "ball", V(1, 1, 1) * H * 0.05, F(0, h * 0.86, 0), wood, M.Wood, true },
+			{ "rod", V(H * 0.012, H * 0.075, H * 0.075), F(0, h * 0.3, 0) * rz(90), rgb(136, 110, 66), M.Metal, true },
+		})
+		-- an open book: names, all of them struck out, and room for one more. It is yours
+		local book = C:book(cf, H * 0.24, H * 0.18, { paper = paper, cover = cover, glow = C.info.glow or C.hue })
 		local pages = {}
 		local n = if C.low then 14 else 46
 		for i = 1, n do
-			local a = i * 2.4
-			pages[i] = { a = a, u = i / n, b = C:block(V(H * 0.075, 0.05, H * 0.1), cf, paper:Lerp(rgb(170, 150, 120), C.rng:NextNumber(0, 0.6)), M.SmoothPlastic, nil, 1) }
+			pages[i] = { a = i * 2.4, u = i / n, b = C:page(V(H * 0.075, 0.05, H * 0.1), paper:Lerp(rgb(170, 150, 120), C.rng:NextNumber(0, 0.6))) }
+			C:see(pages[i].b, 0)
 		end
 		C:hide(function()
 			return 0
@@ -166,25 +167,18 @@ return function(S: any, help: any)
 		C:finish(4.0)
 		local on = false
 		C.each = function(t: number)
-			if leaf then
-				local turning = t < 1.0
-				local k = if turning then (t * 4.2) % 1 else 1
-				leaf.CFrame = cf * F(0, 0.24, 0) * rz(-170 * k) * F(-H * 0.05, 0, 0)
-				leaf.Transparency = if turning then 0 else 1
-			end
-			for i, b in ink do
-				if b then
-					b.Transparency = if t > 1.05 + i * 0.1 and t < 3 then 0 else 1
-				end
-			end
+			-- (the leaves go over, slower and slower; the last one lies down, and somebody writes)
+			local turned = 3.4 * (1 - (1 - clamp01(t / 1.0)) ^ 1.6)
+			book.leaf(if t < 1.0 and turned < 3 then turned % 1 else nil)
+			book.write((t - 1.0) / 0.75)
 			for _, p in pages do
 				if p.b then
 					local k = clamp01((t - 1.85 - p.u * 0.5) / 0.6)
 					local gone = clamp01((t - 3.0 - p.u * 0.35) / 0.5)
 					local a = p.a + t * 3.4
 					local r = H * (0.2 + 0.1 * sin(p.a * 3)) * (1 + gone * 1.8)
-					p.b.CFrame = F(cf.Position:Lerp(f + V(cos(a) * r, H * (0.08 + p.u * 0.86), sin(a) * r), ease(k))) * A(p.a + t * 3, a, t * 2)
-					p.b.Transparency = if k <= 0 then 1 else gone
+					C:put(p.b, F(cf.Position:Lerp(f + V(cos(a) * r, H * (0.08 + p.u * 0.86), sin(a) * r), ease(k))) * A(p.a + t * 3, a, t * 2))
+					C:see(p.b, if k <= 0 then 0 else 1 - gone)
 				end
 			end
 			if not on and t >= 2.95 then
@@ -238,8 +232,16 @@ return function(S: any, help: any)
 		C:pose(3.6, 3.85, ROAR, "out")
 		local at = f + way * far + C.front * (H * 0.42)
 		local wax = C:round(V(H * 0.035, H * 0.16, H * 0.035), F(at + UP * (H * 0.42)), rgb(232, 224, 204), M.SmoothPlastic)
-		C:block(V(H * 0.02, H * 0.36, H * 0.02), F(at + UP * (H * 0.18)), rgb(140, 112, 60), M.Metal)
-		C:block(V(H * 0.12, H * 0.02, H * 0.12), F(at + UP * (H * 0.35)), rgb(140, 112, 60), M.Metal)
+		local brass = rgb(150, 120, 66)
+		C:thing(F(at), {
+			{ "rod", V(H * 0.016, H * 0.15, H * 0.15), F(0, H * 0.008, 0) * rz(90), brass:Lerp(rgb(0, 0, 0), 0.2), M.Metal },
+			{ "egg", V(H * 0.1, H * 0.05, H * 0.1), F(0, H * 0.016, 0), brass, M.Metal },
+			{ "rod", V(H * 0.34, H * 0.018, H * 0.018), F(0, H * 0.18, 0) * rz(90), brass, M.Metal },
+			{ "ball", V(1, 1, 1) * H * 0.036, F(0, H * 0.12, 0), brass, M.Metal, true },
+			{ "ball", V(1, 1, 1) * H * 0.046, F(0, H * 0.24, 0), brass, M.Metal },
+			{ "rod", V(H * 0.012, H * 0.13, H * 0.13), F(0, H * 0.35, 0) * rz(90), brass, M.Metal },
+			{ "egg", V(H * 0.06, H * 0.03, H * 0.06), F(0, H * 0.362, 0), rgb(236, 228, 208), M.SmoothPlastic, true },
+		})
 		local flame = C:round(V(H * 0.018, H * 0.05, H * 0.018), F(at + UP * (H * 0.53)), rgb(255, 214, 140), M.Neon)
 		local b = f + way * far
 		C:shot(2.35, b + C.front * (H * 1.25) + C.side * (H * 0.3) + UP * (H * 0.4), b + C.front * (H * 0.98) + C.side * (H * 0.2) + UP * (H * 0.44), b + UP * (H * 0.55), b + UP * (H * 0.62), { ease = "smooth", fov = { 46, 40 } })
@@ -290,7 +292,7 @@ return function(S: any, help: any)
 				for c = 0, 1 do
 					table.insert(list, {
 						o = V((c - 0.5) * wide * 0.5 + (if r % 2 == 0 then 0.06 else -0.06) * wide, (r + 0.5) * tall / rows, 0),
-						b = C:block(V(wide * 0.5, tall / rows * 0.97, thick), F(f), stone:Lerp(rgb(40, 38, 40), C.rng:NextNumber(0, 0.4)), M.Slate),
+						b = C:rock(F(f), V(wide * 0.5, tall / rows * 0.97, thick), stone:Lerp(rgb(40, 38, 40), C.rng:NextNumber(0, 0.4))),
 					})
 				end
 			end
@@ -318,9 +320,7 @@ return function(S: any, help: any)
 					local mid = C:p(0.3, 0, 0) + C.side * (w.s * (gap + wide * 0.35))
 					local cf = CFrame.fromMatrix(mid, C.side, UP, C.side:Cross(UP)) * ry(w.s * -14)
 					for _, q in w.list do
-						if q.b then
-							q.b.CFrame = cf * F(q.o)
-						end
+						C:put(q.b, cf * F(q.o))
 					end
 				end
 			end
@@ -339,8 +339,8 @@ return function(S: any, help: any)
 			C.broke = true
 			for _, w in slabs do
 				for _, q in w.list do
-					if q.b then
-						C:throw(q.b, C.side * (w.s * C.rng:NextNumber(26, 60)) + UP * C.rng:NextNumber(4, 24) + C.front * C.rng:NextNumber(-6, 8), 6, 3.5)
+					for _, half in q.b.halves do
+						C:throw(half, C.side * (w.s * C.rng:NextNumber(26, 60)) + UP * C.rng:NextNumber(4, 24) + C.front * C.rng:NextNumber(-6, 8), 6, 3.5)
 					end
 				end
 			end
@@ -593,7 +593,7 @@ return function(S: any, help: any)
 			local d = C.front * cos(a) + C.side * sin(a)
 			local p = f + d * R
 			local cf = CFrame.lookAt(p, p + d)
-			C:block(V(H * 0.24, 0.3, H * 0.24), cf * F(0, 0.05, 0) * ry(45), stone, M.Slate)
+			C:disc(cf, H * 0.14, stone)
 			local list = {}
 			for k = 1, 3 do
 				local x, z, turn = (k - 2) * H * 0.045, ((i * k) % 3 - 1) * H * 0.03, ((i + k * 2) % 4) * 45

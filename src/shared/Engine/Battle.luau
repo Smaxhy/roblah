@@ -441,9 +441,6 @@ function Battle.begin(sim: any, life: any, bossId: string, origin: any): (any, s
 		title = origin.title,
 		-- (a story Gate: pack.storyDungeons[story] says what the walked dungeon is, and what's said in it)
 		story = origin.story,
-		-- (a dream of being a Hunter: the class dreamt of. Nobody else is in it)
-		dream = origin.dream,
-		inviteOnly = if origin.dream then true else nil,
 		hp = def.hp,
 		maxHp = def.hp,
 		phase = 1,
@@ -560,9 +557,6 @@ end
 local function hurt(sim, life, report, amount: number, cause: string, condition: string?, rng)
 	if amount <= 0 or not life.alive then
 		return 0
-	end
-	if life.battle and life.battle.dream then
-		return 0 -- (played as turns, a dream hurts nobody either)
 	end
 	local before = life.stats[sim.vital] or 0
 	-- (the pack's Health stat: its id is the pack's own, e.g. BitLeveling's vitality)
@@ -1928,10 +1922,8 @@ function Battle.finish(sim: any, hostLife: any, lives: any, outcome: string, rep
 			life.scene = b.title or def.name
 			f.moneyBefore = life.money
 			if life.alive and outcome == "won" and not f.fled then
-				if not b.dream then
-					sim:tally(life, "bossesBeaten")
-					sim:push(life, report, { kind = "event", title = "Victory", text = def.name .. " is down." })
-				end
+				sim:tally(life, "bossesBeaten")
+				sim:push(life, report, { kind = "event", title = "Victory", text = def.name .. " is down." })
 				local moneyBefore = life.money
 				local win = (choice and choice.win) or def.win
 				-- (BitLeveling) carried through a Gate over your rank: your share of what it gives
@@ -1951,7 +1943,7 @@ function Battle.finish(sim: any, hostLife: any, lives: any, outcome: string, rep
 			end
 			-- (pack.lifeLoops) who hears about it, and the bank's tenth if there's a debt
 			local loops = sim.pack.lifeLoops
-			if loops and life.alive and not b.dream then
+			if loops and life.alive then
 				report.loan, report.homeWord = loops.afterGate(sim, life, outcome == "won" and not f.fled, report, life.money - (f.moneyBefore or life.money))
 			end
 			life.scene = nil
@@ -1984,15 +1976,15 @@ function Battle.finish(sim: any, hostLife: any, lives: any, outcome: string, rep
 	local slot = event and hostLife.gw and hostLife.gw.byEvent and hostLife.gw.byEvent[event.id]
 	local inc = slot and slot.inc
 	-- (BitLeveling) the card the fight came from learns how it went (Engine/HunterWorld.afterChoice)
-	if sim.battleHook and event and choice and not b.dream then
+	if sim.battleHook and event and choice then
 		sim.battleHook(sim, hostLife, event, choice, outcome, reports[tostring(hostLife.id)])
 	end
-	if sim.pack.journey and sim.pack.journey.afterBattle and not b.dream then
+	if sim.pack.journey and sim.pack.journey.afterBattle then
 		sim.pack.journey.afterBattle(sim, hostLife, hostLife.battleDone, event)
 	end
 	-- (BitLeveling) the others in the party: the Gate is on their record too, counts toward their own next
 	-- rank, and the letter for it comes to them like the host's (Engine/HunterWorld.walkedWith)
-	if sim.partyHook and inc and not b.dream then
+	if sim.partyHook and inc then
 		for _, f in b.fighters do
 			local life = lives[f.key]
 			if life and life ~= hostLife and life.alive then

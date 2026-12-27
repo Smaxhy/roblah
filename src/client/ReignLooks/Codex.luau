@@ -186,7 +186,11 @@ return function(G: any): any
 			for i = 1, 2 + tier do
 				local cf = CFrame.new(s * 0.35, 1, 0.8) * CFrame.Angles(math.rad(8), s * math.rad(10 + i * 9), -s * math.rad(18 + i * 13))
 				local h = 3.6 - i * 0.2
-				D.add("sheet", V(1.15, h, 0.14), cf * CFrame.new(s * 0.45, 1.8, 0), if i % 2 == 0 then PAPER else DIM, Enum.Material.SmoothPlastic)
+				-- (a page folded down its middle: two halves, one in the light and one in the shade)
+				for _, half in { -1, 1 } do
+					local c = if i % 2 == 0 then PAPER else DIM
+					D.add("sheet", V(0.6, h, 0.14), cf * CFrame.new(s * 0.45 + half * 0.285, 1.8, 0.05) * CFrame.Angles(0, half * math.rad(14), 0), if half == s then c else c:Lerp(INK, 0.14), Enum.Material.SmoothPlastic)
+				end
 				D.add(if s == 1 then "blade" else "edge", V(1.15, 0.7, 0.14), cf * CFrame.new(s * 0.45, 1.8 + h / 2 + 0.35, 0.06), if i % 2 == 0 then DIM else PAPER, Enum.Material.SmoothPlastic)
 				-- (what is written on them)
 				for k = 1, 2 do

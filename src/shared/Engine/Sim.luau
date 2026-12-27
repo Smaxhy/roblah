@@ -5711,8 +5711,7 @@ function Sim:ageUp(life: any, examOnly: boolean?)
    life.money+=rent
    self:push(life,report,{kind="log",text="Your city property earned "..rent.." million won.",deltas={money=rent}})
   end
-  local dream=pack.dream
-  if dream and life.age==dream.AGE and self.eventsById[dream.CARD] and life.alive and not life.flags.vx_nodream then table.insert(life.queue,dream.CARD) end
+  if life.age==6 and self.eventsById.kid_dream and life.alive and not life.flags.vx_nodream then table.insert(life.queue,"kid_dream") end
   local card=if life.age==8 then (if pack.lifeStory==nil or life.flags.ls_station then "station_key" else nil) elseif life.age==13 then (if life.flags.station_map then "station_route" elseif life.flags.station_bell then "station_signal" else nil) else nil
   if card and self.eventsById[card] and life.alive then table.insert(life.queue,1,card) end
   local tip=({[11]="Next birthday is Rank Day. The orb reads everyone.",[12]="You have your licence. Press ENTER CITY to find your first Gate.",[13]="E moves now open at level 3.",[14]="R moves now open at level 5.",[15]="T moves now open at level 8.",[16]="Ultimate moves now open at level 12. Check your rank and skills in Combat moves."})[life.age]
@@ -6552,7 +6551,7 @@ function Sim:choose(life: any, index: number, approachId: string?, hands: any?)
 			local allyOf = (self.pack :: any).allyOf
 			withRel = if type(allyOf) == "function" then allyOf(self, life, choice.with) else choice.with
 		end
-		Battle.begin(self, life, battleId, { eventId = event.id, choice = index, art = event.art, title = title, stages = stages, story = choice.story, with = withRel, dream = choice.dream })
+		Battle.begin(self, life, battleId, { eventId = event.id, choice = index, art = event.art, title = title, stages = stages, story = choice.story, with = withRel })
 		report.battle = true
 		life.sceneRel = nil
 		life.scene = nil

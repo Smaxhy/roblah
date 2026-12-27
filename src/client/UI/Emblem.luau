@@ -1433,6 +1433,13 @@ function Emblem.make(id: string, size: number, color: Color3?, ink: Color3?): Fr
 	return frame
 end
 
+-- (a life's own pages) the same sign with a little colour in it: its part of the life says which
+-- (Theme.part), or `tint` does. One without a colour is silver, as everywhere else.
+function Emblem.life(id: string, size: number, tint: Color3?): Frame
+	local c = tint or Theme.part(id)
+	return if c then Emblem.make(id, size, c, Theme.tint.silver:Lerp(c, 0.6)) else Emblem.make(id, size)
+end
+
 -- a drawing of another page's own (UI/CrownCards: the eighteen Monarchs'), same 24x24 parts
 function Emblem.add(id: string, def: any)
 	DEFS[id] = def

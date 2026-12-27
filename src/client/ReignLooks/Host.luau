@@ -275,7 +275,10 @@ return function(G: any): any
 			local h = 1.2 + tier * 0.45
 			local c = if s == 1 then OLIVE else RED
 			D.add("rod", V(1.8, 0.14, 0.14), cf * CFrame.new(s * 0.8, 4.4, 0), STEEL)
-			D.add("sheet", V(1.6, h, 0.16), cf * CFrame.new(s * 0.86, 4.35 - h / 2, 0), c, Enum.Material.Fabric)
+			-- (cloth hangs in folds: two lengths of it, one turned to the light)
+			for _, half in { -1, 1 } do
+				D.add("sheet", V(0.84, h, 0.16), cf * CFrame.new(s * 0.86 + half * 0.4, 4.35 - h / 2, 0) * CFrame.Angles(0, half * math.rad(11), 0), if half == s then c else c:Lerp(STEEL, 0.22), Enum.Material.Fabric)
+			end
 			D.add("sheet", V(1.6, 0.3, 0.2), cf * CFrame.new(s * 0.86, 4 - h * 0.3, 0), BONE, Enum.Material.Fabric)
 			D.add("fang", V(0.8, 0.9, 0.16), cf * CFrame.new(s * 0.86 + 0.4, 3.9 - h, 0), c, Enum.Material.Fabric)
 			D.add("tooth", V(0.8, 0.9, 0.16), cf * CFrame.new(s * 0.86 - 0.4, 3.9 - h, 0), c, Enum.Material.Fabric)

@@ -406,7 +406,7 @@ local function row(parent, order: number, opts)
 	local press = enabled and opts.onClick ~= nil
 	local left = 14
 	if opts.icon then
-		local sign = Emblem.make(opts.icon, 20, if enabled then C.text else C.faint)
+		local sign = if enabled then Emblem.life(opts.icon, 20) else Emblem.make(opts.icon, 20, C.faint)
 		sign.Position = UDim2.fromOffset(14, 13)
 		sign.Parent = btn
 		Kit.raise(sign, 3)
