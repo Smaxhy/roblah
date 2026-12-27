@@ -273,6 +273,9 @@ local WOMEN = {
 }
 local function known(p: any)
 	local look = p.look
+	if type(look) ~= "table" then
+		return -- (nobody chose one for them: they come as they come)
+	end
 	look.figure = look.figure or (if WOMEN[p.id] then "feminine" else "masculine")
 	look.beard = look.beard or "none"
 	look.headwear = look.headwear or "none"

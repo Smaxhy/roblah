@@ -859,9 +859,9 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		local color = colorOf(v)
 		-- a soft round light behind it: discs over each other, so it is brightest at the item and gone at
 		-- its rim (one disc with a gradient was a half moon: a gradient runs across, not outward)
-		local rays = new("Frame", { Name = "Rays", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(420, 420), BackgroundTransparency = 1, ZIndex = Z + 21, Parent = scrim })
-		for i = 1, 8 do
-			new("Frame", { Name = "Light", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.5 + i / 16, 0.5 + i / 16), BackgroundColor3 = color, BackgroundTransparency = 0.93, BorderSizePixel = 0, ZIndex = Z + 21, Parent = rays }, { Kit.round() })
+		local rays = new("Frame", { Name = "Rays", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = if narrow then UDim2.fromOffset(350, 350) else UDim2.fromOffset(440, 440), BackgroundTransparency = 1, ZIndex = Z + 21, Parent = scrim })
+		for i = 1, 16 do
+			new("Frame", { Name = "Light", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.52 + i * 0.03, 0.52 + i * 0.03), BackgroundColor3 = color, BackgroundTransparency = 0.965, BorderSizePixel = 0, ZIndex = Z + 21, Parent = rays }, { Kit.round() })
 		end
 		local title = new("TextLabel", { Name = "Words", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, -152), Size = UDim2.new(0.9, 0, 0, 44), BackgroundTransparency = 1, Text = words or "IT'S YOURS", TextColor3 = GOLD, FontFace = F.display, TextSize = 34, ZIndex = Z + 23, Parent = scrim })
 		local holder = new("Frame", { Name = "Flying", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(200, 200), BackgroundTransparency = 1, ZIndex = Z + 22, Parent = scrim })
@@ -1077,7 +1077,8 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		elseif v.kind == "accessory" and v.equipped then
 			title ..= ' <font color="#9aa6c0">(worn)</font>'
 		end
-		label(words, "ItemName", title, 14, color, F.uiBold, 1)
+		-- (a phone: room for the arrow at its end)
+		label(words, "ItemName", title, 14, color, F.uiBold, 1, if narrow then { Size = UDim2.new(1, -16, 0, 0) } else nil)
 		label(words, "Facts", factsOf(v) .. (if v.seller and not v.city and not v.mine then " · from " .. v.seller else ""), 12, C.sub, F.ui, 2)
 		local fit, fitColor = Pieces.fit(v)
 		if fit and not v.mine then
@@ -2314,7 +2315,8 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		local whoWants = town and town.who and market.sellables.people and market.sellables.people[town.who]
 		if whoWants then
 			new("Frame", { Name = "Gap", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 2), LayoutOrder = 7, ZIndex = Z, Parent = under })
-			Pieces.wants(under, whoWants, town.say, { px = 46, order = 8, z = Z, word = "MIGHT WANT IT" })
+			-- (a phone: as short as on its card in the list)
+			Pieces.wants(under, whoWants, town.say, if narrow then { px = 34, order = 8, z = Z } else { px = 46, order = 8, z = Z, word = "MIGHT WANT IT" })
 		end
 		if not narrow then
 			button(hlist(under, "UnpickRow", 34, 6, 9), "PICK ANOTHER", C.sub, true, another, 1, "Unpick", "back")
