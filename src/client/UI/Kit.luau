@@ -1136,6 +1136,28 @@ function Kit.onChange(inst: Instance, prop: string, fn: () -> ()): RBXScriptConn
 	return if ok then conn else nil
 end
 
+-- THE SCREEN HAS ANOTHER SIZE (a phone is turned, a laptop's window is dragged): fn, once it holds
+-- still. For whoever worked a size out for the screen as it was: `gui` is its ScreenGui
+function Kit.resized(gui: Instance, fn: () -> ()): RBXScriptConnection?
+	local at, turn = measure(gui, "AbsoluteSize"), 0
+	return Kit.onChange(gui, "AbsoluteSize", function()
+		turn += 1
+		local mine = turn
+		task.delay(0.12, function()
+			if mine ~= turn or not Kit.alive(gui) then
+				return
+			end
+			local now, was = measure(gui, "AbsoluteSize"), at
+			if math.abs(now.X - was.X) > 4 or math.abs(now.Y - was.Y) > 4 then
+				at = now
+				if was.X > 1 then -- (its first size isn't another one)
+					fn()
+				end
+			end
+		end)
+	end)
+end
+
 -- (and again whenever the layout measures itself: in a live game the self-sizing pills have
 -- their real widths a frame after they're made)
 local function onLayout(row: ScrollingFrame, fn: () -> ())
@@ -2615,6 +2637,7 @@ function Kit.hug(frame: any, body: any, least: number?): any
 		return nil
 	end
 	local most, at, born = cap.MaxSize, cap.MaxSize.Y, os.clock()
+	local home = frame.Position
 	frame:SetAttribute("Hug", low)
 	frame:SetAttribute("HugMost", most.Y) -- (UI/PageTabs: how tall it may still grow)
 	body:SetAttribute("HugBody", true)
@@ -2679,6 +2702,23 @@ function Kit.hug(frame: any, body: any, least: number?): any
 	end
 	Kit.onChange(list, "AbsoluteContentSize", fit)
 	Kit.onChange(body, "Size", fit)
+	-- (a phone is turned: back to the middle, and as tall as this screen lets it be. It kept its old
+	-- top edge, and half of it hung over the screen's)
+	local screen = frame:FindFirstAncestorWhichIsA("LayerCollector")
+	local turned = if screen then Kit.resized(screen, function()
+		if Kit.alive(frame) then
+			frame.Position, cap.MaxSize = home, most
+			at, born = most.Y, os.clock()
+			task.defer(fit)
+		end
+	end) else nil
+	pcall(function()
+		frame.Destroying:Connect(function()
+			if turned then
+				turned:Disconnect()
+			end
+		end)
+	end)
 	-- (something laid over the page, a gift to pick: it needs the whole window while it is there)
 	pcall(function()
 		frame.ChildAdded:Connect(function()
