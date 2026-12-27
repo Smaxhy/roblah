@@ -45,6 +45,7 @@ import world_city  # noqa: E402,F401  (registers the city's, the street's and th
 import world_dungeon  # noqa: E402,F401  (registers the dungeons')
 import world_city2  # noqa: E402,F401  (the city remade: replaces world_city's meshes by name)
 import world_dungeon2  # noqa: E402,F401  (and the dungeons' props)
+import world_coast  # noqa: E402,F401  (Saltwind's and the islands' boats, tents, palms and port)
 
 TO_BLENDER = G.kit.TO_BLENDER
 LUAU = os.path.join(ROOT, "src", "shared", "Hunter", "WorldKitMeshes.luau")
