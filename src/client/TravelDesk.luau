@@ -16,39 +16,43 @@ return function(gui,make,call,C,player,toast,mode)
     return
  end
  local Kit=require(script.Parent.UI.Kit)
+ local Theme=require(script.Parent.UI.Theme)
+ local Money=require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Engine"):WaitForChild("Money"))
  local shop=mode=="shop"
  local w=Kit.window({parent=gui,name="TravelDesk",title=if shop then "Potion shop" else "Bring a friend",size=Vector2.new(430,if shop then 420 else 480),zIndex=100})
  local panel=w.frame
  panel:SetAttribute("Mode",mode)
  local list=w.body
- local status=Kit.note(list,"One moment.",0)
+ if not shop then return end
+ -- (UI/Kit ask: shapes while it comes, a line when it is slow, TRY AGAIN when it doesn't)
  local busy=false
- local function button(title,i,fn,style)
-    return (Kit.button({text=title,plain=true,style=style or "secondary",size=UDim2.new(1,0,0,46),textSize=14,order=i,zIndex=list.ZIndex+1,parent=list,onClick=function()
-        if busy or not panel.Parent then return end
-        busy=true
-        local ok=pcall(fn)
-        if not ok and panel.Parent then status.Text="Could not connect. Please try again." end
-        busy=false
-    end}))
+ local asking
+ local function buy(how)
+    if busy or not panel.Parent then return end
+    busy=true
+    local result,why=Kit.good(call("hwApothecary",{buy=how}))
+    busy=false
+    if not panel.Parent then return end
+    if result then asking.set(result) else toast(why or "That didn't go through. Try again.") end
  end
- if shop then
-    local detail=Kit.note(list,"One extra potion for your next raid. Choose how to pay.",1)
-    local cash,gems
-    local function refresh(price)
-        local result=call("hwApothecary",{buy=price})
-        if not panel.Parent then return end
-        if not result or not result.ok then status.Text=(result and result.error) or "Shop unavailable. Reopen to check your bag." return end
-        status.Text=string.format("%s%s million won and %d crystals.",if result.packed then "Ready. One extra potion is packed. You have " else "You have ",tostring(result.money),result.crystals)
-        cash.Visible=not result.packed and result.money>=2
-        gems.Visible=not result.packed and result.crystals>=4
-        if result.packed then detail.Text="You can pack one extra. It goes into your bag when a raid starts."
-        elseif not cash.Visible and not gems.Visible then detail.Text="Save 2 million won or collect 4 crystals to buy a potion." end
+ asking=Kit.ask({parent=list,shape="rows",count=3,go=false,ask=function()
+    return Kit.good(call("hwApothecary",{}))
+ end,show=function(d)
+    w.clear()
+    local won,crystals=tonumber(d.money) or 0,tonumber(d.crystals) or 0
+    Kit.tiles(list,1,{
+        {"cur.ahn",Money.say(won),"to spend",Theme.colors.money},
+        {"cur.lunacy",tostring(crystals),if crystals==1 then "crystal" else "crystals",Theme.tint.blue},
+    },2)
+    if d.packed then
+        Kit.note(list,"One extra potion is packed. It goes into your bag when a raid starts. You can carry one at a time.",2)
+    else
+        local able=won>=2 or crystals>=4
+        Kit.note(list,if able then "One extra potion for your next raid. Choose how to pay." else "A potion costs 2 million won or 4 crystals. Monsters drop crystals, and every cleared Gate pays.",2)
+        Kit.button({name="BuyWon",text="Buy 1 for 2 million won",plain=true,style="primary",enabled=won>=2,size=UDim2.new(1,0,0,44),textSize=14,order=3,zIndex=list.ZIndex+1,parent=list,onClick=function() buy("won") end})
+        Kit.button({name="BuyCrystals",text="Buy 1 for 4 crystals",plain=true,style="secondary",enabled=crystals>=4,size=UDim2.new(1,0,0,44),textSize=14,order=4,zIndex=list.ZIndex+1,parent=list,onClick=function() buy("crystals") end})
     end
-    cash=button("Buy 1 for 2 million won",2,function() refresh("won") end,"primary")
-    gems=button("Buy 1 for 4 crystals",3,function() refresh("crystals") end)
-    cash.Visible,gems.Visible=false,false
-    Kit.note(list,"Drink to heal 24% of your health and 10% for friends within 18 m. Wait 7 seconds between drinks. Once per run, a spare potion can save you at 18% health.",4)
-    refresh(nil)
- end
+    Kit.note(list,"A potion heals 24% of your health, and 10% for friends within 18 m. Wait 7 seconds between two. Once a run, one you have left saves you when you are nearly down.",5)
+ end})
+ asking.go()
 end

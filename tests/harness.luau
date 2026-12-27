@@ -283,8 +283,9 @@ local function lerp(a, b, k: number)
 end
 
 -- ── instance proxies ────────────────────────────────────────────────────────
--- (all strong: a proxy that got collected would lose the signals connected to it)
-local realOf = {}
+-- (proxyOf holds every living one: a proxy that got collected would lose the signals connected to it. A
+-- destroyed one is let go there, `bury`, and these two forget it once no script holds it any more)
+local realOf = setmetatable({}, { __mode = "k" })
 -- Lune (0.10) hands out a new userdata each time an instance is reached (a FindFirstChild, a
 -- property), so a table keyed by the userdata never finds it again. Tables keyed by an instance
 -- go through its own stable id instead: a hidden attribute set the first time it's seen.
@@ -313,9 +314,9 @@ local function byInstance(): any
 	})
 end
 local proxyOf = byInstance()
-local signalsOf = {}
-local propSignals = {}
-local attrSignals = {}
+local signalsOf = setmetatable({}, { __mode = "k" })
+local propSignals = setmetatable({}, { __mode = "k" })
+local attrSignals = setmetatable({}, { __mode = "k" })
 local vpCamera = byInstance() -- ViewportFrame (real) -> Camera (real)
 local avatarOf = byInstance() -- ViewportFrame (real) -> { framing, appearance, ... }
 local cleared = byInstance() -- instance (real) -> { [property] = true }: a reference set to nothing
@@ -852,6 +853,38 @@ function Methods.AddTag(p, tag)
 end
 local locked = setmetatable({}, { __mode = "k" }) -- (RIG_REAL: what was destroyed)
 local gone = setmetatable({}, { __mode = "k" }) -- (destroyed already: once more does nothing, as in Roblox)
+-- WHAT IS DESTROYED IS LET GO. The rig kept every thing it ever made, with its signals and all they
+-- hold: a test that opens a hundred windows grew to four gigabytes, and the machine stopped it.
+-- (RIG_REAL: a script may still read a thing it destroyed, so the thing itself goes when nobody holds it)
+local graves, graveOf, graveN, graveDue = setmetatable({}, { __mode = "v" }), {}, 0, 4000
+local function bury(list)
+	for _, item in list do
+		local real = realOf[item]
+		signalsOf[item], propSignals[item], attrSignals[item], watched[item] = nil, nil, nil, nil
+		if real then
+			proxyOf[real], vpCamera[real], avatarOf[real], born[real] = nil, nil, nil, nil
+			if Harness.net.real then
+				graveN += 1
+				graves[graveN], graveOf[graveN] = item, real
+			end
+		end
+	end
+end
+local function sweepGraves()
+	if graveN < graveDue then
+		return
+	end
+	local n = 0
+	for id, real in graveOf do
+		if graves[id] == nil then
+			graveOf[id] = nil
+			pcall(real.Destroy, real)
+		else
+			n += 1
+		end
+	end
+	graveDue = graveN + math.max(2000, n // 2)
+end
 function Methods.Destroy(p)
 	local real = realOf[p]
 	-- (or gone with whatever it stood in: Lune raises for anything asked of it then)
@@ -910,8 +943,10 @@ function Methods.Destroy(p)
 			d.Parent = nil
 		end
 		real.Parent = nil
+		bury(list)
 		return
 	end
+	bury(list)
 	real:Destroy()
 end
 function Methods.GetChildren(p)
@@ -1580,6 +1615,9 @@ local function frameSignal()
 end
 local function step()
 	frameNo += 1
+	if frameNo % 60 == 0 then
+		sweepGraves()
+	end
 	if #newborn > 0 then
 		local list = newborn
 		newborn = {}

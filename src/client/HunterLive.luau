@@ -4133,8 +4133,9 @@ function HunterLive.start(opts: any?)
         storyRoute=nil
         require(script.Parent.CityStories).open(gui,call,toast,function(name,wp,id)
             if name then
-                local view=call("hwPlaces",{})
-                if not view or not view.ok or view.city then toast("Use Taxi to return to Seoul first.") return end
+                local view,why=GuiKit.good(call("hwPlaces",{}))
+                if not view then toast(why or "The way there didn't load. Try again.",C.crimsonHi) return end
+                if view.city then toast("Use Taxi to return to Seoul first.") return end
                 target=name
                 places={[name]=wp}
                 itinerary=nil
@@ -4161,10 +4162,11 @@ function HunterLive.start(opts: any?)
    require(script.Parent.UI.GuildUi).route=function() return if HunterLive.walking then HunterLive.route else nil end
    function HunterLive.route(name)
     if not name then target=nil places=nil return end
-    local res=call("hwPlaces",{})
-    places=res and res.places
+    local res,why=GuiKit.good(call("hwPlaces",{}))
+    if not res then toast(why or "The way there didn't load. Try again.",C.crimsonHi) return end
+    places=res.places
     target=places and places[name] and name or nil
-    if name and not target then toast("Location unavailable",C.crimsonHi) end
+    if not target then toast("There is no way there from here.",C.crimsonHi) end
    end
    -- (the map's button is the taxi to one you can go into; no taxi just now: the way there)
    function HunterLive.rideGate()
@@ -4194,8 +4196,12 @@ function HunterLive.start(opts: any?)
    function HunterLive.ferryGuide()
     local prev=gui:FindFirstChild("FirstSteps")
     if prev then prev:Destroy() return end
-    local res=call("hwPlaces",{})
-    if not res or not res.ok or not res.places then toast("Open this guide when you are outside.") return end
+    -- (the window is up at once, and says so if the answer never comes: nothing was seen till then)
+    GuiKit.fetch({parent=gui,name="FirstSteps",title="City stamps",size=Vector2.new(440,500),zIndex=95},function()
+        local res,why=GuiKit.good(call("hwPlaces",{}))
+        if res and not res.places then return nil,"Open this guide when you are outside." end
+        return res,why
+    end,function(res)
     local done,total=journal.count(if res.city=="Jeju" then journal.island else journal.cities)
     local w=GuiKit.window({parent=gui,name="FirstSteps",title=if res.city=="Jeju" then "Jeju trails" else "City stamps",sub=done.." of "..total.." found",size=Vector2.new(440,500),zIndex=95})
     local frame,list=w.frame,w.body
@@ -4257,6 +4263,7 @@ function HunterLive.start(opts: any?)
       frame:Destroy()
      end})
     end
+    end)
    end
    place("map", function()
     local bag=gui:FindFirstChild("CityBag")
@@ -4264,10 +4271,15 @@ function HunterLive.start(opts: any?)
     local old=gui:FindFirstChild("CityMap")
     if old then old:Destroy() return end
     -- (the window is up at once, and says so if the answer never comes: UI/Kit fetch)
-    GuiKit.fetch({parent=gui,name="CityMap",title="Map",size=Vector2.new(480,640),zIndex=80},function(h)
-        local r=call("hwPlaces",{})
-        h.words=r and r.error
-        return if r and r.places then r else nil
+    GuiKit.fetch({parent=gui,name="CityMap",title="Map",size=Vector2.new(480,640),zIndex=80},function()
+        local r,why=GuiKit.good(call("hwPlaces",{}))
+        if not r or not r.places then return nil,why end
+        -- (opened while you get back on your feet: it waits for you. It used to be gone without a word)
+        local by=os.clock()+6
+        local function up() return player.Character and player.Character:FindFirstChild("HumanoidRootPart") end
+        while not up() and os.clock()<by do task.wait(.1) end
+        if not up() then return nil,"You're getting back on your feet. Try again in a moment." end
+        return r
     end,function(res)
     places=res.places
     local order=if res.city=="Saltwind Island" then {"Station","Camp","Glass Gate","Glasswood","Lighthouse","Salt flats","Gull Hill","The Marigold","Gorge","Hive cliffs","Fallen crown","Peak"} elseif res.city=="Jeju" then {"Station","Village","Orchard","Dawn Crown","Crescent beach","Pony pasture","Falls","Lava tube","Cape light","Divers' cave","Crater"} elseif res.city then {"Station","Landmark","Overlook","Promenade","Forge","Plaza","Course","Finish"} else order

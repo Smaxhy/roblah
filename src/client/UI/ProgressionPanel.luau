@@ -344,11 +344,11 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		-- (the window is up at once, and says so if the answer never comes: UI/Kit fetch. It used to
 		-- show a Hunter Level 1 with nothing on it)
 		local wait: any
-		wait = SharedKit.fetch({ parent = gui, name = "ProgressionPanel", title = "Skill tree", page = true, zIndex = 44, onClose = function()
+		wait = SharedKit.fetch({ parent = gui, name = "ProgressionPanel", title = "Skill tree", max = Vector2.new(1320, 860), sheet = true, zIndex = 44, onClose = function()
 			ProgressionPanel.close()
 		end }, function()
-			local res = call("hwProg")
-			return res and res.prog
+			local res, why = SharedKit.good(call("hwProg"))
+			return res and res.prog, why
 		end, function(view)
 			local with = table.clone(o)
 			with.view = view

@@ -32,6 +32,7 @@ local CASES: { any } = {
 	{ "slow_pc", device = "pc1366", frame = 1 / 12, work = 0.0006, what = "somebody new, on a slow computer" },
 	{ "slow_phone", device = "phone", frame = 1 / 12, work = 0.0012, life = true, what = "somebody with a life, on a slow phone" },
 	{ "no_meshes", device = "phone", env = { MESHES = "refused" }, what = "no mesh may be made here" },
+	{ "few_meshes", device = "phone", env = { MESH_ROOM = "40" }, what = "a phone with room for forty meshes" },
 	{ "late_models", device = "pc1366", env = { MODELS = "asked" }, what = "the models' data comes when it is asked for" },
 	{ "lost_models", device = "pc1366", env = { MODELS = "lost" }, what = "the models' data never comes" },
 	{ "skip_new", device = "pc1366", skips = { 0, 0.3, 1, 2.5, 5, 9, 14, 20, 26, 31, 35.5 }, what = "SKIP at every moment of the whole film" },
@@ -42,7 +43,8 @@ if not args.case then
 	local bad = {}
 	for _, c in CASES do
 		print("\n── " .. c[1] .. ": " .. c.what)
-		local env = { RIG_REAL = "1" }
+		-- (a device makes meshes, unless the case says otherwise)
+		local env = { RIG_REAL = "1", MESHES = "made" }
 		for k, v in c.env or {} do
 			env[k] = v
 		end
@@ -63,7 +65,7 @@ for _, c in CASES do
 	case = if c[1] == args.case then c else case
 end
 assert(case, "no such case: " .. tostring(args.case))
-process.env.RIG_REAL = "1"
+process.env.RIG_REAL, process.env.MESHES = "1", "made"
 for k, v in case.env or {} do
 	process.env[k] = v
 end
@@ -143,9 +145,11 @@ local function look(): Look
 			end
 		end
 	end
+	-- (the film is what is behind its screen, while its people and places are in the world: after them the
+	-- same screen shows its closing words, or nothing)
 	local g = h.realPlayerGui:FindFirstChild("OpeningCutsceneGui")
 	local fade = g and g:FindFirstChild("Fade")
-	out.film = fade ~= nil and fade.BackgroundTransparency > 0.3 and coverAt == nil
+	out.film = fade ~= nil and fade.BackgroundTransparency > 0.3 and coverAt == nil and h.service("Workspace"):FindFirstChild("OpeningCutscene") ~= nil
 	return out
 end
 -- (something to look at: words, a picture, a drawing of many shapes, or the film)
@@ -438,14 +442,26 @@ local function driver()
 	end, 6)
 	check(made ~= nil and made < 2.5, string.format("the creator %.1f s after the press", made or -1))
 	h.wait(1.5)
-	local figures, whole = 0, true
+	local figures, whole = 0, nil :: string?
 	for _, m in h.realPlayerGui:GetDescendants() do
-		if m:IsA("Model") and m:FindFirstChild("Head") and m:FindFirstChild("Torso") and m.Torso.CFrame.Y > -100 then
+		if m:IsA("Model") and m.Name == "PlainBody" and not m:FindFirstChild("Torso") then
+			-- (the same figure in Roblox's own parts, client/FigureReady: something of it on every limb)
 			figures += 1
-			whole = whole and lacks(m) == nil
+			local on: { [string]: boolean } = {}
+			for _, d in m:GetChildren() do
+				if d:IsA("BasePart") and d.Transparency < 0.9 then
+					on[d:GetAttribute("Limb") or d.Name] = true
+				end
+			end
+			for _, l in LIMBS do
+				whole = whole or if on[l] then nil else "the plain one has nothing on its " .. l
+			end
+		elseif m:IsA("Model") and m:FindFirstChild("Head") and m:FindFirstChild("Torso") and m.Torso.CFrame.Y > -100 then
+			figures += 1
+			whole = whole or lacks(m)
 		end
 	end
-	check(figures > 0 and whole, string.format("your figure stands in it with six limbs (%d)", figures))
+	check(figures > 0 and whole == nil, string.format("your figure stands in it with six limbs (%d)", figures), whole or "nobody stands there")
 	for _, w in { { "family", "FamilySpin", 9 }, { "talent", "TalentSpin", 11 } } do
 		h.press("Tab_" .. w[1])
 		h.wait(0.5)
