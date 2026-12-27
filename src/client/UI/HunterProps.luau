@@ -1183,7 +1183,7 @@ function B:motes(n: number, x0: number, x1: number, y0: number, y1: number, z0: 
 	return out
 end
 
--- a rack of weapons on a wall (a sword, a spear, a bow, an axe as shapes)
+-- a rack of weapons on a wall
 function B:weaponRack(x: number, z: number, w: number)
 	local m = self:push("WeaponRack")
 	self:box(x, 3.4, z, w, 0.3, 0.6, rgb(96, 70, 48), M.Wood, { role = "weapon_rack" })
@@ -1197,8 +1197,10 @@ function B:weaponRack(x: number, z: number, w: number)
 		local WeaponRacks = require(script.Parent.Parent:WaitForChild("WeaponRacks")) :: any
 		local n = math.clamp(math.floor(w / 1.9), 2, 4)
 		local hooks = {}
+		-- (clear of the posts, also seen from the side)
+		local inner = w - 1.7
 		for i = 1, n do
-			hooks[i] = CF(x - w / 2 + (i - 0.5) * (w / n), 5.4, z + 0.75) * ANG(0, math.pi, 0)
+			hooks[i] = CF(x - inner / 2 + (i - 0.5) * (inner / n), 5.4, z + 0.6) * ANG(0, math.pi, 0)
 		end
 		WeaponRacks.wall(m, hooks, { set = "wall", grade = 3, seed = math.floor(math.abs(x * 5 + z)) + n }, { room = 5 })
 	end)
