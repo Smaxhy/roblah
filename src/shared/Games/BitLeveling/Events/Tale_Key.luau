@@ -66,7 +66,7 @@ return {
 		},
 	}),
 	T.card({
-		id = "tl_key_3", art = "hunter_riverside", special = "turn",
+		id = "tl_key_3", art = "hunter_riverside",
 		title = "The Last Stop",
 		text = "There's a wall, and then the sea. A man sits on the wall mending a net. There's a photo pinned up in his shed. It's the same one. He looks at your badge, and at the box, and for a long time he looks at his own two feet.",
 		play = {

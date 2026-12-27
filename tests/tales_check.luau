@@ -8,7 +8,10 @@
 	   or can't come, and the people in it wear clothes that exist.
 	2. No two are built the same: the way each is put together (which kinds of play, in which order).
 	3. Lives are lived (12 unless told otherwise): how often one has a moment (a year with a card that
-	   is played in it), that no two come in a row, and that each stage of life has some.
+	   is played in it). Two or three at school, then one every four to six years; never two years
+	   running; and the cards about the family still come in more than a third of the years.
+	(the ones that start with somebody in the walked city are two cards long, and these lives never
+	walk: tests/street_tale_check)
 ]]
 
 local process = require("@lune/process")
@@ -229,10 +232,14 @@ for _, tale in pack.tales.LIST do
 	for _ in ends do
 		nEnds += 1
 	end
-	check(tale.id .. ": three to six cards long", longest >= 3 and longest <= 6, longest)
+	if byId[tale.first].street then
+		check(tale.id .. ": the street, and what comes of it", longest == 2 and #tale.slots == 0, longest)
+	else
+		check(tale.id .. ": three to six cards long", longest >= 3 and longest <= 6, longest)
+	end
 	check(tale.id .. ": two real endings at least", nEnds >= 2, nEnds)
 	check(tale.id .. ": something comes back a year later or more", later > 0)
-	check(tale.id .. ": at least two of its cards are played", played >= 2, played)
+	check(tale.id .. ": enough of its cards are played", played >= (if byId[tale.first].street then 1 else 2), played)
 	-- every card and every choice of it can happen
 	for _, e in pack.events do
 		if string.sub(e.id, 1, #prefix) == prefix then
@@ -276,11 +283,15 @@ end
 -- (a moment is a year with a card you play in it, whoever wrote it, and all that follows straight on)
 local LIVES = tonumber(process.args[1]) or 12
 local seed0 = tonumber(process.args[2]) or 70
+-- (the files whose cards are about the family: these stories mustn't push them out)
+local FAMILY = { Act_Family = true, House_Stories = true, Life_Family = true, Loop_Home = true, WS_Family = true, Family_Acts = true, Family_Alone = true, Family_Big = true, Family_Days = true, Family_Last = true, Family_Near = true, Family_Next = true }
 local STAGES = { { "childhood", 5, 12 }, { "school", 13, 21 }, { "the climb", 22, 35 }, { "the peak", 36, 55 }, { "old", 56, 200 } }
 if LIVES > 0 then
 	local sum, tales, plays, cards, special = {}, 0, 0, 0, 0
 	local most, met = 0, {}
 	local years, moments, apart, farewells, row = 0, 0, {}, 0, {}
+	local grownYears, grown = 0, 0 -- (from twenty-two on)
+	local homeYears = 0
 	for _, s in STAGES do
 		sum[s[1]] = { lives = 0, moments = 0, years = 0, none = 0 }
 	end
@@ -312,10 +323,15 @@ if LIVES > 0 then
 		end
 		local perYear: { [number]: number } = {}
 		local last: { [number]: string } = {}
+		local home: { [number]: boolean } = {}
 		for _, c in rec.cards do
 			local e = byId[c.id]
 			cards += 1
 			special += if e and e.special then 1 else 0
+			if e and FAMILY[tostring(e.source)] and not home[c.age] then
+				home[c.age] = true
+				homeYears += 1
+			end
 			if e and e.play and wasPlayed[c.id] then
 				plays += 1
 				perYear[c.age] = (perYear[c.age] or 0) + 1
@@ -345,6 +361,10 @@ if LIVES > 0 then
 		table.sort(ages)
 		moments += #ages
 		years += math.max(0, lived - 4)
+		grownYears += math.max(0, lived - 21)
+		for _, age in ages do
+			grown += if age >= 22 then 1 else 0
+		end
 		for k = 2, #ages do
 			local gap = ages[k] - ages[k - 1]
 			table.insert(apart, gap)
@@ -382,7 +402,8 @@ if LIVES > 0 then
 	print(string.format("  %d lives, %.0f cards a life. A life: %.1f tales begun, %.1f moments (%.1f cards played), one every %.1f years", LIVES, cards / LIVES, tales / LIVES, moments / LIVES, plays / LIVES, every))
 	print(string.format("  from one moment to the next: half within %d years, nine in ten within %d, the longest %d; at most %d cards in one", apart[math.ceil(#apart * 0.5)] or 0, apart[math.ceil(#apart * 0.9)] or 0, apart[#apart] or 0, most))
 	print(string.format("  two years running: %d of %d, %d of them because of a farewell (farewells played: %d)", #row, #apart, waits, farewells))
-	print(string.format("  special cards: one in %.1f", cards / math.max(1, special)))
+	local after, home = grownYears / math.max(1, grown), 100 * homeYears / math.max(1, years)
+	print(string.format("  from twenty-two on one every %.1f years. Special cards: one in %.1f. A card about the family in %.0f %% of the years", after, cards / math.max(1, special), home))
 	for _, s in STAGES do
 		local t = sum[s[1]]
 		if t.lives > 0 then
@@ -402,11 +423,17 @@ if LIVES > 0 then
 	end
 	check("a moment is never more than four cards", most <= 4, most)
 	if LIVES >= 12 then
-		check("one moment every four or five years", every >= 3.6 and every <= 5.5, string.format("%.1f", every))
+		local school = sum.school
+		if school.lives >= 8 then
+			local n = school.moments / school.lives
+			check("two or three at school", n >= 1.8 and n <= 3.2, string.format("%.1f", n))
+		end
+		check("then one every four to six years", after >= 3.9 and after <= 6.2, string.format("%.1f", after))
+		check("the family has a card in more than a third of the years", home >= 34, string.format("%.0f %%", home))
 		for _, s in STAGES do
 			local t = sum[s[1]]
 			if t.lives >= 6 then
-				check(s[1] .. ": nearly everybody meets one", t.none / t.lives <= 0.25, t.none .. " of " .. t.lives)
+				check(s[1] .. ": nearly everybody meets one", t.none / t.lives <= 0.2, t.none .. " of " .. t.lives)
 			end
 		end
 	end

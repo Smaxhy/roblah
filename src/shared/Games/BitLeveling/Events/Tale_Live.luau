@@ -1,5 +1,5 @@
 --[[
-	TALE: LIVE AT NINE (a Hunter of D rank or more, twenty-eight to fifty; Tales.luau). A talk on
+	TALE: LIVE AT NINE (a Hunter of D rank or more, twenty-six to fifty-seven; Tales.luau). A talk on
 	television, with four million people and one small boy with a cardboard sword. What you tell him is
 	what he does. A year later that may be a gutter, and a rope. And when he's twenty he's the guest.
 	How it can end: he learned to swim, he learned to look first, or he found out who he was.
@@ -14,7 +14,7 @@ local FORMS = { "hunter_d", "hunter_c", "hunter_b", "hunter_a", "hunter_s" }
 return {
 	T.card({
 		id = "tl_live_1", art = "studio", takesSlot = true, gate = true,
-		when = { minAge = 26, maxAge = 50, form = FORMS },
+		when = { minAge = 26, maxAge = 57, form = FORMS },
 		title = "Live at Nine",
 		text = "The lights are very hot. Hari Moon has very white teeth, and a card with your name on it, spelled wrong. Four million people are watching. In the front row there's a boy of about seven with a sword made out of a cereal box.",
 		play = {

@@ -92,7 +92,7 @@ return {
 		},
 	}),
 	T.card({
-		id = "tl_shelf_3", art = "home", special = "turn",
+		id = "tl_shelf_3", art = "home",
 		title = "Who Gets It?",
 		text = "It's a new shelf. Mari put it up herself, with a drill, and she's twelve. Everything's back on it. She's dusting, and she's being very careful not to say something. She's been not saying it since she came in.",
 		play = {

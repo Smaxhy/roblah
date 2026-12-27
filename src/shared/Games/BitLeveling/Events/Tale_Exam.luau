@@ -73,7 +73,7 @@ return {
 		},
 	}),
 	T.card({
-		id = "tl_exam_3", art = "clinic", special = "turn",
+		id = "tl_exam_3", art = "clinic",
 		when = { flags = { "tl_exam_nurse" } },
 		title = "Ward Six",
 		text = "You've cut your hand on something stupid. The nurse reads your name twice, and puts the needle down. 'Room Four,' says Sori Han. 'You had terrible shoes.'",
@@ -103,7 +103,7 @@ return {
 		},
 	}),
 	T.card({
-		id = "tl_exam_4", art = "market", special = "turn",
+		id = "tl_exam_4", art = "market",
 		when = { flags = { "tl_exam_fish" } },
 		title = "Sori's Fish",
 		text = "There's a queue out into the street, and a sign with a smiling mackerel. A woman in a rubber apron looks up from behind the counter. 'Room Four,' says Sori Han. She's holding a very long knife.",

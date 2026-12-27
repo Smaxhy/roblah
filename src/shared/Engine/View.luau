@@ -223,6 +223,8 @@ function View.pending(self: any, life: any): any?
 			rare = event.rare == true or nil,
 			-- (a story moment is another kind of card: Validate lists the kinds)
 			special = event.special,
+			-- (it's somebody in the walked city who tells it: the card may come up out there)
+			street = event.street == true or nil,
 			-- (v0.14) a cutscene played before the card (client/UI/Stage.luau)
 			scene = self:sceneView(life, event),
 		}

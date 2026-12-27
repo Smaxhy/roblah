@@ -69,7 +69,7 @@ return {
 		},
 	}),
 	T.card({
-		id = "tl_hands_4", art = "home", special = "turn",
+		id = "tl_hands_4", art = "home",
 		title = "The Other Elbow",
 		text = "There's a hole in the elbow of your good cardigan. You can't get the thread through the needle. You've been trying since the news. Somebody knocks, takes the needle out of your fingers, and sits down on the arm of your chair. It's Yewon. She's got a bar on her jacket now. She's still got the jacket.",
 		choices = {

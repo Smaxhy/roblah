@@ -1,5 +1,5 @@
 --[[
-	TALE: MONSTER (five to nine; Tales.luau). Everybody knows there's a monster behind the door under
+	TALE: MONSTER (five to ten; Tales.luau). Everybody knows there's a monster behind the door under
 	the stairs. You hold the door shut with both hands; then it sighs. A talk with Mr. Gu, who wrote
 	NO DOGS on the board himself. And ten years on, one of two goodbyes, or one of two hellos.
 	How it can end: a dog called Monster grows old in your building, or he finds thirty-one people.
@@ -12,7 +12,7 @@ local GU = T.who("Mr. Gu", "Looks after the building", 63, { figure = "masculine
 return {
 	T.card({
 		id = "tl_dog_1", art = "underpass", takesSlot = true,
-		when = { minAge = 5, maxAge = 9 },
+		when = { minAge = 5, maxAge = 10 },
 		title = "The Door Under the Stairs",
 		text = "Everybody in the building knows there's a monster behind the door under the stairs. Somebody had to go and look, and you drew the short straw. You open the door. Two yellow eyes open as well. You shut it. Now it's pushing.",
 		play = { kind = "hands", how = "hold", stat = "strength", level = 1, seconds = 8, skin = "door", line = "Keep it shut! It's stronger than you are.", button = "Hold", ends = { good = 1, fair = 2, poor = 3 } },
@@ -67,7 +67,7 @@ return {
 		},
 	}),
 	T.card({
-		id = "tl_dog_4", art = "gate_street", special = "wonder",
+		id = "tl_dog_4", art = "gate_street",
 		when = { flags = { "tl_dog_gone" } },
 		title = "Off Duty",
 		text = "The Gate's shut, and the street's full of dust. A dog in an orange vest is working along the tape with his nose down. He's old, and he's enormous. He stops. He puts his head up. Then he comes straight through the tape, and he isn't supposed to do that.",
