@@ -212,7 +212,7 @@ function Body.new(env: any): any
 		local L = lord()
 		local at = env.v3(d.at)
 		local mouth = if env.SkyTear then env.SkyTear:mouth() else at + V(0, d.up, 0)
-		fall = { at = at, from = d.from, lands = d.lands, yaw = d.yaw, tall = d.tall or 40, mouth = mouth, L = L, body = d.body }
+		fall = { at = at, from = d.from, lands = d.lands, yaw = d.yaw, tall = d.tall or 40, mouth = mouth, L = L, body = d.body, hip = tonumber(d.hip) }
 		if d.body then
 			model = d.body
 		end

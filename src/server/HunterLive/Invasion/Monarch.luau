@@ -418,7 +418,7 @@ function Monarch.install(I: any): any
 		ev.letsGo = now + M.FALLS[1] * scale
 		local t0 = I.serverNow()
 		-- (every screen draws the fall itself, smoothly, from these moments: client/Invasion)
-		I.tell({ arrive = { body = ev.model, at = Kit.v3t(ev.home), up = M.DROP, from = t0 + M.FALLS[1] * scale, lands = t0 + M.FALLS[2] * scale, tall = ev.height, yaw = ev.yaw } })
+		I.tell({ arrive = { body = ev.model, at = Kit.v3t(ev.home), up = M.DROP, hip = ev.rootUp, from = t0 + M.FALLS[1] * scale, lands = t0 + M.FALLS[2] * scale, tall = ev.height, yaw = ev.yaw } })
 	end
 	function M.falling(ev: any, now: number)
 		if not ev.landsAt then
@@ -691,6 +691,10 @@ function Monarch.install(I: any): any
 			if ev.attack == A then
 				ev.attack = nil
 				set(ev, "Charging", nil)
+				if Monarch.GREAT[key] and ev.active then
+					-- (its greatest attack goes through a building as well)
+					pcall(I.Ruin.fell, ev, ev.home, Config.ruins.great)
+				end
 				if C.tired and ev.active then
 					-- it has put everything into that one: this is your turn
 					ev.proxy.exposeMult, ev.proxy.exposedUntil = 1.34, os.clock() + C.tired

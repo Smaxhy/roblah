@@ -54,7 +54,7 @@ function Scene.install(I: any): any
 		-- (the last second of it is the server's own: the second form is on its feet before anyone can move)
 		local long = math.min(Config.sceneLong, ev.phaseLong - 0.4)
 		ev.lead = Sc.lead(ev)
-		ev.scene = { startsAt = I.serverNow() + math.max(0.2, ev.phaseLong - long - 0.35), long = long, lead = ev.lead, at = Kit.v3t(ev.home), body = ev.model, yaw = ev.yaw, tall = ev.height, lord = ev.lord.id, rank = ev.rank }
+		ev.scene = { startsAt = I.serverNow() + math.max(0.2, ev.phaseLong - long - 0.35), long = long, lead = ev.lead, at = Kit.v3t(ev.home), body = ev.model, yaw = ev.yaw, tall = ev.height, up = ev.rootUp, floor = ev.floorY, lord = ev.lord.id, rank = ev.rank }
 		safe(ev, ev.phaseLong + 1.2)
 		-- (it stands in the middle of the place for it, facing whoever it is going to meet)
 		pcall(function()

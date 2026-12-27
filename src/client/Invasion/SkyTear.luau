@@ -2,9 +2,10 @@
 	THE TORN SKY (the Monarch Invasion, client): the crack that opens over the place, its flicker, the great
 	letters under it, the Gates that hang in the air, and what drops out of them.
 
-	THE CRACK is a jagged gash of light round a dark nothing, 430 studs long. It hangs behind the place as
-	YOU see it, low enough to be on your screen without looking up, and drifts round as you walk, like the
-	moon does. Now and then it glitches: slices of it jump aside, its colours come apart, and so do the letters.
+	THE CRACK is a hole torn in the sky, 430 studs long: a dark nothing with ragged, burning edges, and thin
+	cracks running out of it as in glass. It hangs behind the place as YOU see it, low enough to be on your
+	screen without looking up far, and drifts round as you walk, like the moon does. Now and then it glitches:
+	a slice of it jumps aside, its colours come apart, and so do the letters.
 	THE LETTERS stand in the sky as a sign half a screen wide: MONARCH INVASION and the time left; then
 	the wave and how many are left; then nothing, while it fights; at the end how it went.
 	THE GATES are the game's own (client/GateVfx) in the colours of whoever is coming.
@@ -18,9 +19,9 @@ local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 
 local Sky = {}
 Sky.BEYOND = 330 -- how far behind the place it hangs
-Sky.UP = 205 -- how high
-Sky.LONG, Sky.WIDE = 430, 50
-Sky.LETTERS_UP = 142
+Sky.UP = 262 -- how high
+Sky.LONG, Sky.WIDE = 430, 27 -- (how far its edges stand from its middle, at the widest)
+Sky.LETTERS_UP = 140
 
 -- what the crack stands open at in each part
 local OPEN = { warning = 0.5, waves = 0.8, hush = 0.55, arrival = 1.35, stage1 = 0.8, scene = 0.9, stage2 = 1.15, ending = 0.9 }
@@ -73,18 +74,80 @@ function Sky.new(env: any): any
 		local sign = S.at + S.dir * (Sky.BEYOND - 30)
 		S.sign.CFrame = F(sign.X, S.floor + Sky.LETTERS_UP, sign.Z) * A(0, yaw, 0) * A(math.rad(-9), 0, 0)
 	end
-	-- every line of it, for how wide it stands now
+	-- a triangle, out of two wedges: three points in, two sizes and places out
+	local function tri(a: Vector3, b: Vector3, c: Vector3): (Vector3, CFrame, Vector3, CFrame)
+		local ab, ac, bc = b - a, c - a, c - b
+		local d1, d2, d3 = ab:Dot(ab), ac:Dot(ac), bc:Dot(bc)
+		if d1 > d2 and d1 > d3 then
+			c, a = a, c
+		elseif d2 > d3 and d2 > d1 then
+			a, b = b, a
+		end
+		ab, ac, bc = b - a, c - a, c - b
+		local cross = ac:Cross(ab)
+		if cross.Magnitude < 1e-3 or bc.Magnitude < 1e-3 then
+			return V(0.05, 0.05, 0.05), F(a), V(0.05, 0.05, 0.05), F(a)
+		end
+		local right = cross.Unit
+		local up, back = bc:Cross(right).Unit, bc.Unit
+		local high = math.max(0.05, math.abs(ab:Dot(up)))
+		return V(0.2, high, math.max(0.05, math.abs(ab:Dot(back)))), CFrame.fromMatrix((a + b) / 2, right, up, back), V(0.2, high, math.max(0.05, math.abs(ac:Dot(back)))), CFrame.fromMatrix((a + c) / 2, -right, up, -back)
+	end
+	-- the whole of it, for how wide it stands now: its two edges, the nothing between them, the thin cracks
 	local function shape()
 		local k = S.open
 		local reach = 0.2 + 0.8 * math.min(1, k)
+		local top, low = S.top, S.low
+		for i, q in S.nodes do
+			local o = if S.cut and math.abs(i - S.cut) <= 1 then S.cutBy else Vector3.zero
+			local y = q.c * (0.45 + 0.55 * math.min(1.2, k))
+			top[i], low[i] = V(q.x * reach, y + q.u * k, q.z) + o, V(q.x * reach, y - q.v * k, q.z) + o
+		end
+		for i = 1, #S.nodes - 1 do
+			for j, t in { { top[i], top[i + 1], low[i] }, { top[i + 1], low[i + 1], low[i] } } do
+				local n = (i - 1) * 4 + (j - 1) * 2
+				local s0, c0, s1, c1 = tri(t[1], t[2], t[3])
+				S.hole[n + 1].Size, S.hole[n + 2].Size = s0, s1
+				S.holeAt[n + 1], S.holeAt[n + 2] = c0, c1
+			end
+		end
 		for _, l in S.lines do
-			local i = l.i
-			local p, q = S.nodes[i], S.nodes[i + 1]
-			local o = l.shift or Vector3.zero
-			l.a.Position = V(p.X * reach, p.Y * (0.5 + 0.5 * k), p.Z) + o
-			l.b.Position = V(q.X * reach, q.Y * (0.5 + 0.5 * k), q.Z) + o
-			local w0, w1 = S.wide[i] * k, S.wide[i + 1] * k
-			l.beam.Width0, l.beam.Width1 = if w0 < 0.3 and l.add < 6 then 0 else w0 * l.times + l.add * math.min(1, k * 1.6), if w1 < 0.3 and l.add < 6 then 0 else w1 * l.times + l.add * math.min(1, k * 1.6)
+			local e = if l.up then top else low
+			-- (in front of the dark, and the glow behind it)
+			local z = V(0, 0, l.z) + (l.shift or Vector3.zero)
+			l.a.Position, l.b.Position = e[l.i] + z, e[l.i + 1] + z
+			local w = l.w * math.min(1.25, 0.25 + k)
+			-- (thin where it ends)
+			l.beam.Width0 = if l.i == 1 then w * 0.15 else w
+			l.beam.Width1 = if l.i == #S.nodes - 1 then w * 0.15 else w
+		end
+		for _, c in S.cracks do
+			local e = (if c.up then top else low)[c.i]
+			local at_ = e
+			for j, l in c.lines do
+				local to = e + c.pts[j] * math.min(1.2, k)
+				l.Attachment0.Position, l.Attachment1.Position = at_ + V(0, 0, 2), to + V(0, 0, 2)
+				l.Width0, l.Width1 = c.w * (1 - (j - 1) / #c.lines) * math.min(1, k * 1.4), c.w * (1 - j / #c.lines) * math.min(1, k * 1.4)
+				at_ = to
+			end
+		end
+		S.moved = true
+	end
+	-- the dark goes where the rest of it goes (many pieces, moved at once)
+	local function carry()
+		local at_ = S.hold.CFrame
+		if not S.moved and S.wasAt and (S.wasAt.Position - at_.Position).Magnitude < 0.05 then
+			return
+		end
+		S.moved, S.wasAt = false, at_
+		local cfs = S.holeCf
+		for i, c in S.holeAt do
+			cfs[i] = at_ * c
+		end
+		if not pcall(workspace.BulkMoveTo, workspace, S.hole, cfs, Enum.BulkMoveMode.FireCFrameChanged) then
+			for i, p in S.hole do
+				p.CFrame = cfs[i]
+			end
 		end
 	end
 	local function build(d: any)
@@ -94,45 +157,70 @@ function Sky.new(env: any): any
 		S.dir = away()
 		S.hold, S.box, S.sign = kit.hold(S.at, "Crack"), kit.hold(S.at, "Fall"), kit.hold(S.at, "Letters")
 		S.box.Size = V(Sky.LONG * 0.7, 8, 26)
-		local n = if low then 7 else 12
-		S.nodes, S.wide = {}, {}
+		local n = if low then 7 else 13
+		S.nodes, S.top, S.low, S.hole, S.holeAt, S.holeCf, S.cracks = {}, {}, {}, {}, {}, {}, {}
 		for i = 1, n + 1 do
 			local f = (i - 1) / n
-			local zig = (if i % 2 == 0 then 1 else -1) * (7 + 15 * kit.noise(i, d.id))
-			S.nodes[i] = V((f - 0.5) * Sky.LONG + (kit.noise(i, 2) - 0.5) * 18, zig, (kit.noise(i, 5) - 0.5) * 18)
-			S.wide[i] = Sky.WIDE * math.sin(math.pi * f) ^ 0.85 * (0.62 + 0.7 * kit.noise(i, 9))
+			-- (widest a little off its middle, where the Monarch will come out)
+			local wide = Sky.WIDE * math.sin(math.pi * math.clamp(f, 0, 1) ^ 0.9) ^ 0.8 * (1 + 0.5 * math.exp(-((f - 0.46) / 0.13) ^ 2))
+			-- its two edges are torn differently, and never evenly: long teeth, short ones
+			local r = kit.noise(i, d.id)
+			S.nodes[i] = {
+				x = (f - 0.5) * Sky.LONG + (if i > 1 and i <= n then (kit.noise(i, 2) - 0.5) * 26 else 0),
+				c = 15 * math.sin(f * 7.4 + 1) + (if i % 2 == 0 then 1 else -1) * 9 * r, z = 0,
+				u = wide * (0.28 + 1.05 * kit.noise(i, 9) ^ 1.6), v = wide * (0.28 + 1.05 * kit.noise(i, 12) ^ 1.6),
+			}
 		end
 		local void = Color3.fromRGB(7, 5, 13):Lerp(lord.deep, 0.16) -- art: the nothing behind the sky
-		local function layer(name: string, times: number, add: number, o: any)
+		for i = 1, n * 4 do
+			S.hole[i] = kit.piece({ name = "Hole", size = V(0.2, 0.2, 0.2), cf = S.hold.CFrame, color = void, material = Enum.Material.Neon })
+			S.holeAt[i] = CFrame.identity
+		end
+		local function edges(name: string, w: number, z: number, o: any)
 			for i = 1, n do
-				local a = if type(o.alpha) == "table" then o.alpha else { { 0, o.alpha }, { 1, o.alpha } }
-				local beam = kit.beam(S.hold, Vector3.zero, Vector3.zero, { name = name, color = o.color, alpha = a, glow = o.glow, tex = o.tex, z = o.z, bright = o.bright, w = 0 })
-				table.insert(S.lines, { beam = beam, a = beam.Attachment0, b = beam.Attachment1, i = i, times = times, add = add, name = name })
+				for _, up in { true, false } do
+					local beam = kit.beam(S.hold, Vector3.zero, Vector3.zero, { name = name, color = o.color, alpha = o.alpha, tex = o.tex, bright = o.bright, w = 0 })
+					table.insert(S.lines, { beam = beam, a = beam.Attachment0, b = beam.Attachment1, i = i, up = up, w = w, z = z, name = name })
+				end
 			end
 		end
-		if not low then
-			layer("Halo", 2.6, 46, { color = lord.color, alpha = 0.62, tex = TEX.glow, z = -14, bright = 1.4 })
-		end
-		layer("Edge", 1, 9, { color = lord.color, alpha = 0.12, z = -8, bright = 2 })
-		layer("Rim", 1, 4.5, { color = lord.glow, alpha = 0, z = -4, bright = 3 })
-		layer("Void", 1, 0, { color = void, alpha = 0, glow = 0, z = 0, bright = 1 })
-		if not low then
-			layer("Vein", 0.05, 0.9, { color = lord.glow, alpha = 0.1, z = 5, bright = 3 })
+		-- (its own Z looks away from you: what is behind the dark has more of it)
+		edges("Glow", 44, 7, { color = lord.color, alpha = 0.5, tex = TEX.glow, bright = 1.6 })
+		edges("Edge", 6.5, 2, { color = lord.color, alpha = 0.1, bright = 2.2 })
+		edges("Rim", 2.6, -2, { color = lord.glow, alpha = 0, bright = 3.4 })
+		-- thin cracks run out of it, as in glass
+		for i = 1, if low then 4 else 9 do
+			local node = 2 + (i * 5) % (n - 1)
+			local up = i % 2 == 0
+			local pts, at_ = {}, Vector3.zero
+			local lean = (kit.noise(i, 31) - 0.5) * 2.2
+			for j = 1, 4 do
+				at_ += V(lean * 9 + (kit.noise(i, 32 + j) - 0.5) * 26, (if up then 1 else -1) * (9 + 13 * kit.noise(i, 40 + j)), 0)
+				pts[j] = at_
+			end
+			local lines = {}
+			for j = 1, 4 do
+				lines[j] = kit.beam(S.hold, Vector3.zero, Vector3.zero, { name = "Crack", color = if j < 3 then lord.glow else lord.color, alpha = 0.05 + 0.1 * j, bright = 3, w = 0 })
+			end
+			table.insert(S.cracks, { i = node, up = up, pts = pts, lines = lines, w = 2.4 + 1.6 * kit.noise(i, 50) })
 		end
 		local own = kit.id("sky", "crack")
 		if own then
 			-- (your own picture of it, across the whole gash)
 			S.own = kit.beam(S.hold, V(-Sky.LONG / 2, 0, 0), V(Sky.LONG / 2, 0, 0), { name = "Own", color = WHITE, tex = own, w = 170, z = 8, glow = 0.6 })
+			for _, p in S.hole do
+				p.Transparency = 1
+			end
 		end
 		-- slices of the sky that show for an instant
 		S.slices = {}
 		for i = 1, if low then 3 else 7 do
-			S.slices[i] = kit.beam(S.hold, Vector3.zero, Vector3.zero, { name = "Slice", color = if i % 2 == 0 then lord.color else WHITE, alpha = 0.25, z = 12, w = 2, tex = kit.id("sky", "glitch") })
+			S.slices[i] = kit.beam(S.hold, Vector3.zero, Vector3.zero, { name = "Slice", color = if i % 2 == 0 then lord.color else WHITE, alpha = 0.25, w = 2, tex = kit.id("sky", "glitch") })
 			S.slices[i].Enabled = false
 		end
 		-- pieces of it that hang in the air round it
 		for i = 1, if low then 3 else 11 do
-			local at = S.nodes[(i * 5) % n + 1] + V((kit.noise(i, 21) - 0.5) * 60, (if i % 2 == 0 then 1 else -1) * (30 + 34 * kit.noise(i, 22)), -14 - 20 * kit.noise(i, 23))
+			local at = V(S.nodes[(i * 5) % n + 1].x + (kit.noise(i, 21) - 0.5) * 60, (if i % 2 == 0 then 1 else -1) * (40 + 34 * kit.noise(i, 22)), -14 - 20 * kit.noise(i, 23))
 			local size = V(2 + 5 * kit.noise(i, 24), 9 + 17 * kit.noise(i, 25), 1.2)
 			local p = kit.piece({ name = "SkyShard", size = size, cf = S.hold.CFrame, color = lord.deep:Lerp(lord.color, 0.25 + 0.4 * kit.noise(i, 26)), material = Enum.Material.Glass, alpha = 0.12, corner = i % 3 == 0 })
 			table.insert(S.shards, { part = p, at = at, turn = 6 * kit.noise(i, 27), speed = 0.1 + 0.3 * kit.noise(i, 28) })
@@ -148,6 +236,7 @@ function Sky.new(env: any): any
 		it.letters()
 		place()
 		shape()
+		carry()
 	end
 
 	-- ════════════════════════════ THE LETTERS ════════════════════════════
@@ -280,7 +369,7 @@ function Sky.new(env: any): any
 				far = (V(S.sign.CFrame.Position.X, 0, S.sign.CFrame.Position.Z) - V(root.CFrame.Position.X, 0, root.CFrame.Position.Z)).Magnitude
 			end
 			local half = math.tan(math.rad(math.clamp(cam.FieldOfView, 40, 90)) / 2) * math.max(0.3, v.X / math.max(1, v.Y))
-			wide = math.clamp(far * half * 2 * 0.62, 120, 620)
+			wide = math.clamp(far * half * 2 * 0.6, 120, 600)
 		end
 		if math.abs((S.signW or 0) - wide) > 6 then
 			S.signW = wide
@@ -474,17 +563,17 @@ function Sky.new(env: any): any
 		S.glitching = on
 		if on then
 			S.jolt = V((math.random() - 0.5) * 9, (math.random() - 0.5) * 7, 0)
-			local cut = math.random(1, #S.nodes - 1)
-			local by = V((math.random() - 0.5) * 34, (math.random() - 0.5) * 30, 0)
+			S.cut = math.random(2, #S.nodes - 1)
+			S.cutBy = V((math.random() - 0.5) * 34, (math.random() - 0.5) * 34, 0)
 			for _, l in S.lines do
-				l.shift = if math.abs(l.i - cut) <= 1 then by elseif l.name == "Edge" then V(0, (math.random() - 0.5) * 16, 0) else nil
+				l.shift = if l.name == "Edge" then V((math.random() - 0.5) * 18, (math.random() - 0.5) * 12, 0) else nil
 				if l.name == "Rim" then
 					l.beam.Color = ColorSequence.new(if math.random() < 0.4 then S.lord.color else WHITE)
 				end
 			end
 			for _, s in S.slices do
 				local x, y, long = (math.random() - 0.5) * Sky.LONG * 0.9, (math.random() - 0.5) * 120, 24 + math.random() * 120
-				s.Attachment0.Position, s.Attachment1.Position = V(x - long / 2, y, -8), V(x + long / 2, y, -8)
+				s.Attachment0.Position, s.Attachment1.Position = V(x - long / 2, y, -5), V(x + long / 2, y, -5)
 				local w = 0.8 + math.random() * 6
 				s.Width0, s.Width1 = w, w
 				s.Enabled = math.random() < 0.7
@@ -498,7 +587,7 @@ function Sky.new(env: any): any
 				end
 			end
 		else
-			S.jolt = nil
+			S.jolt, S.cut = nil, nil
 			for _, l in S.lines do
 				l.shift = nil
 				if l.name == "Rim" then
@@ -565,6 +654,7 @@ function Sky.new(env: any): any
 			end
 		end
 		place()
+		carry()
 		for _, s in S.shards do
 			s.part.CFrame = S.hold.CFrame * F(s.at + V(0, math.sin(now * s.speed * 3 + s.turn) * 4, 0)) * A(now * s.speed, s.turn + now * s.speed * 0.6, s.turn)
 			s.part.Transparency = 1 - math.min(0.88, S.open * 1.6)
@@ -621,6 +711,9 @@ function Sky.new(env: any): any
 			end
 			for _, s in S.shards do
 				s.part:Destroy()
+			end
+			for _, p in S.hole do
+				p:Destroy()
 			end
 		end
 		S = nil

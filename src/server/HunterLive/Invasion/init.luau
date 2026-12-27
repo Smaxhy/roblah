@@ -353,6 +353,12 @@ function Invasion.install(L: any): any
 		Scene.start(ev, now)
 	end
 	STEP.scene = function(ev: any, now: number)
+		-- (the moment its second form breaks out, inside the scene: the light over the city turns, towers fall)
+		if ev.scene and not ev.turned and serverNow() >= ev.scene.startsAt + Config.sceneTurn then
+			ev.turned = true
+			I.light("monarch2_" .. ev.lord.id)
+			Ruin.fell(ev, ev.home, Config.ruins.second)
+		end
 		return if now >= ev.phaseEnds then "stage2" else nil
 	end
 
@@ -384,8 +390,17 @@ function Invasion.install(L: any): any
 		I.light(nil)
 		Monarch.over(ev, ev.outcome == "won", now)
 		Spoils.pay(ev, ev.outcome or "over")
+		ev.healAt = now + Config.heal
 	end
 	STEP.ending = function(ev: any, now: number)
+		-- (light runs up the walls of what fell, and there it stands: client/Invasion/RuinView)
+		if ev.healAt and now >= ev.healAt then
+			ev.healAt, ev.wholeAt = nil, now + 0.7
+			Ruin.heal()
+		elseif ev.wholeAt and now >= ev.wholeAt then
+			ev.wholeAt = nil
+			Ruin.restore()
+		end
 		if now >= ev.phaseEnds then
 			E.finish(ev, ev.outcome or "over", ev.lord.says[if ev.outcome == "won" then "won" else "lost"])
 		end

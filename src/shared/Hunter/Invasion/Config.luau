@@ -28,6 +28,8 @@ Config.time = {
 	ending = 14, -- it falls (or leaves), the sky heals, the plate says what you did
 }
 Config.sceneLong = 10.2 -- the scene itself, inside its part: a second before it so every screen starts together
+Config.sceneTurn = 8.4 -- when the second form breaks out in it (client/Invasion/Duel, T.rise)
+Config.heal = 6.5 -- this long after its end the buildings are whole again
 Config.ORDER = { "warning", "waves", "hush", "arrival", "stage1", "scene", "stage2", "ending" }
 
 -- ── WHERE ──
@@ -81,6 +83,8 @@ Config.feel = {
 Config.ruins = {
 	most = 5, -- buildings at once
 	arrival = 2, -- how many break as it lands
+	second = 2, -- how many more as its second form breaks out
+	great = 1, -- and by each of its greatest attacks
 	reach = 230, -- how far from the middle
 	pieces = 74, -- parts a ruin is built from, at most (the building it stands in for has more)
 	craters = 6, -- holes in the street at once

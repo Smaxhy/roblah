@@ -14,7 +14,6 @@
 		it:title(kicker, words, line, seconds, color?)     the large words (Duel uses them too)
 		it:veil(on)                                        everything of it away (a scene plays)
 ]]
-local TextService = game:GetService("TextService")
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 local U, O = UDim2.new, UDim2.fromOffset
 
@@ -111,7 +110,7 @@ function Hud.new(env: any): any
 		G.cueLine = new("Frame", { Name = "Left", AnchorPoint = Vector2.new(0.5, 1), BackgroundColor3 = lord.color, BorderSizePixel = 0, Position = U(0.5, 0, 1, 0), Size = U(0.6, 0, 0, 3), Parent = G.cue })
 
 		-- THE LARGE WORDS
-		G.big = new("Frame", { Name = "Words", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = BLACK, BackgroundTransparency = 0.45, BorderSizePixel = 0, Position = UDim2.fromScale(0.5, if wide then 0.3 else 0.44), Size = U(1, 0, 0, if wide then 150 else 132), Visible = false, Parent = G.gui }, {
+		G.big = new("Frame", { Name = "Words", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = BLACK, BackgroundTransparency = 0.45, BorderSizePixel = 0, Position = UDim2.fromScale(0.5, if wide then 0.67 else 0.6), Size = U(1, 0, 0, if wide then 150 else 132), Visible = false, Parent = G.gui }, {
 			new("UIGradient", { Name = "Fade", Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.15), NumberSequenceKeypoint.new(0.7, 0.15), NumberSequenceKeypoint.new(1, 1) }) }),
 		})
 		G.kicker = shadow(word({ Name = "Kicker", Position = O(0, 8), Size = U(1, 0, 0, 24), FontFace = FN.displayMed, TextSize = TY.head, TextColor3 = lord.color, TextXAlignment = Enum.TextXAlignment.Center, Parent = G.big }))
@@ -165,9 +164,11 @@ function Hud.new(env: any): any
 	local function name(words: string, title: string?)
 		G.name.Text = words
 		if G.wide and title and title ~= "" then
-			local w = 200
+			-- (as wide as it is drawn; before it has been, about that)
+			local w = #words * G.name.TextSize * 0.6
 			pcall(function()
-				w = TextService:GetTextSize(words, G.name.TextSize, Enum.Font.TitilliumWeb, Vector2.new(2000, 60)).X
+				local drawn = G.name.TextBounds.X
+				w = if drawn > 8 then drawn else w
 			end)
 			G.who.Text = title
 			G.who.Position = O(128 + w + 18, 12)
@@ -179,7 +180,8 @@ function Hud.new(env: any): any
 	end
 
 	-- ════════════════════════════ LARGE WORDS ════════════════════════════
-	-- once, in the middle: they come in out of joint, settle, and go
+	-- once, low in the picture (over it hangs the sky, and whoever fell out of it): they come in out of
+	-- joint, settle, and go
 	function it.title(_self: any, kicker: string?, words: string, line: string?, seconds: number, color: Color3?)
 		build()
 		G.kicker.Text, G.title.Text, G.line.Text = kicker or "", words, line or ""

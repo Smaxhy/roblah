@@ -7,6 +7,7 @@
 		R.near(at, reach) -> { b }        the buildings that may fall, the nearest first
 		R.fell(ev, at, n)                 up to n of them fall
 		R.crater(ev, at, r)               a hole in the street
+		R.heal()                          every screen: they are about to be whole again
 		R.restore() -> number             everything back, at once
 		R.standing() -> number            how many are down right now
 
@@ -142,6 +143,12 @@ function Ruin.install(I: any): any
 		end
 	end
 
+	function R.heal()
+		for _, row in R.down do
+			local b = row.b
+			I.tell({ back = { at = Kit.v3t(b.center), w = b.w, d = b.d, h = b.h } })
+		end
+	end
 	-- everything back where it stood, at once. Somebody stands where a wall will be? They are set down in front of it first
 	function R.restore(): number
 		local n = 0
