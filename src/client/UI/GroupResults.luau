@@ -242,11 +242,12 @@ function GroupResults.new(parent: Instance?, results: { any }, opts: any?): Fram
 			chip(who, t[1], t[2], 2 + k, z)
 		end
 		local under = found(r)
+		local money = tonumber(r.money) or 0
 		if wide then
 			local values = {
 				{ num(r.kills), C.text },
 				{ num(r.dealt), GOLD },
-				{ string.format("%sM", num(r.money)), C.text },
+				{ if money > 0 then num(money) .. "M" else "-", if money > 0 then C.text else C.faint },
 				{ "+" .. num(r.xp), HEAL },
 			}
 			local x = nameW
@@ -255,7 +256,6 @@ function GroupResults.new(parent: Instance?, results: { any }, opts: any?): Fram
 				x += col[2]
 			end
 		else
-			local money = tonumber(r.money) or 0
 			line(row, "Numbers", string.format("%s kills · %s dmg · %s+%s XP", num(r.kills), num(r.dealt), if money > 0 then num(money) .. "M · " else "", num(r.xp)), 13, C.text, F.uiBold, 2, z)
 		end
 		if under ~= "" then
