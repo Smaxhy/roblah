@@ -1348,8 +1348,9 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 		add(p, { la = { 20, 18, 0 } }, stanceUp) -- (an orb on each fist)
 	end
 	-- out of a fight it is carried: low at the side, on the shoulder, planted, trailing on the run
-	local ease = (t.w.ease or 0) * (1 - t.w.blow) * (1 - t.w.guard) * (1 - over) * (1 - 0.6 * L.air)
-	if ease > 0.001 then
+	-- (how far it is at ease. Not called `ease`: that is the function the poses below ask)
+	local atEase = (t.w.ease or 0) * (1 - t.w.blow) * (1 - t.w.guard) * (1 - over) * (1 - 0.6 * L.air)
+	if atEase > 0.001 then
 		local H = holds()
 		local family = model:GetAttribute("WeaponFamily")
 		local g = grips()
@@ -1361,9 +1362,9 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 		local turnK = 1 - math.exp(-dt * 9)
 		t.w.go = (t.w.go or 0) + ((if L.speed > (if (t.w.go or 0) > 0.5 then 9 else 11) then 1 else 0) - (t.w.go or 0)) * turnK
 		t.w.fast = (t.w.fast or 0) + ((if L.sprint > (if (t.w.fast or 0) > 0.5 then 0.4 else 0.6) then 1 else 0) - (t.w.fast or 0)) * turnK
-		H.pose(p, t.way, arms, ease, t.w.go, t.w.fast, moving)
+		H.pose(p, t.way, arms, atEase, t.w.go, t.w.fast, moving)
 		-- (and the feet a little apart, the way somebody armed stands)
-		local st, set = STANCES[kind], ease * 0.3 * (1 - moving) * (1 - L.air)
+		local st, set = STANCES[kind], atEase * 0.3 * (1 - moving) * (1 - L.air)
 		for i, v in { st.rl[1], st.rl[2], st.ll[1], st.ll[2] } do
 			p.legs[i] += v * set
 		end

@@ -1107,7 +1107,12 @@ function Dungeon.install(L: any)
 			m.hum.Health = m.hum.MaxHealth
 		end
         m.dungeon = inst.id
-        room.formation=room.formation or setmetatable({},{__mode="k"})
+        if not room.formation then
+            room.formation=setmetatable({},{__mode="k"})
+            -- (a hall's pack has a mind, server/HunterLive/PackMind; practice, a class trial and the street a break
+            -- pours into have rules of their own)
+            room.formation.plain=if inst.practice or inst.kind=="practice" or inst.kind=="break" or inst.storyDef or inst.trial then true else nil
+        end
         m.formation=room.formation
         m.doubleRaid=inst.kind=="double"
         m.home = at
@@ -1891,13 +1896,8 @@ function Dungeon.install(L: any)
 		-- (a drop that is meant is said the first time a life meets one)
 		do
 			local id = if room.layout.islands then "islands" elseif inst.layoutKind == "shaft" and index == 1 then "shaft" else nil
-			for player, life in if id then inst.lifeRefs or {} else {} do
-				local gw = HW.state(life)
-				gw.drops = if type(gw.drops) == "table" then gw.drops else {}
-				if not gw.drops[id] and inst.players[player] == "in" then
-					gw.drops[id] = true
-					L.event:FireClient(player, { fx = "story", who = "", line = Dungeon.Fall.LINES[id], tone = "info" })
-				end
+			for player in if id then inst.lifeRefs or {} else {} do
+				D.once(inst, player, id, Dungeon.Fall.LINES[id])
 			end
 		end
 		if inst.maiden then
@@ -2984,6 +2984,23 @@ function Dungeon.install(L: any)
 		local root = m.model.PrimaryPart
 		if inst and root then
 			fxTo(inst, "shield", { at = v3t(root.Position), broke = true })
+		end
+	end
+	-- what is said once in a life, the first time it happens (gw.drops: what this life has been told)
+	D.PACK = {
+		caught = "It never saw you coming. The first blow on one that sleeps or eats counts double.",
+		leader = "Their leader is down. The rest lose heart: they take more, and fewer come at once. Look for the crown.",
+	}
+	function D.once(inst: any, player: Player, id: string, line: string)
+		local life = inst.lifeRefs and inst.lifeRefs[player]
+		if not life or inst.players[player] ~= "in" then
+			return
+		end
+		local gw = HW.state(life)
+		gw.drops = if type(gw.drops) == "table" then gw.drops else {}
+		if not gw.drops[id] then
+			gw.drops[id] = true
+			L.event:FireClient(player, { fx = "story", who = "", line = line, tone = "info" })
 		end
 	end
 	makeElite = function(inst: any, m: any, affix: string, second: string?)
@@ -5747,6 +5764,10 @@ function Dungeon.install(L: any)
 	-- what a player did to a monster, and what was done to them (for the summary)
 	function D.dealt(player: Player, amount: number, killed: boolean, m: any?)
 		local inst = byPlayer[player]
+		if inst and m and m.caught and not m.caughtTold then
+			m.caughtTold = true
+			D.once(inst, player, "caught", D.PACK.caught)
+		end
 		-- (the boss remembers who hurts it: BossMind's threat)
 		if m and m.mind and BossMind then
 			BossMind.noteDealt(m.mind, player, amount, os.clock())
@@ -6368,8 +6389,14 @@ function Dungeon.install(L: any)
 					local p = root.Position
 					L.fx("kill", { at = { p.X, p.Y, p.Z }, rank = m.rank, kind = m.kind })
                     local chance = if m.boss then 1 elseif m.mid then .55 elseif m.elite then .28 else .075
-                    if L.dropCrystal and not m.summoned and math.random()<chance then
-                        L.dropCrystal(p,m.rank,room.layout.floorY,inst.id,if m.boss then "boss" elseif m.mid then "mid" elseif m.elite then "elite" else nil)
+                    -- (the one with the crown, put down while most of its pack still stood: it leaves its crystal for
+                    -- certain, a good one. server/HunterLive/PackMind)
+                    local led = m.lead and Npcs.MonsterAI.ask(m.formation, "fellFirst", m) == true
+                    if L.dropCrystal and not m.summoned and (led or math.random()<chance) then
+                        L.dropCrystal(p,m.rank,room.layout.floorY,inst.id,if m.boss then "boss" elseif m.mid then "mid" elseif m.elite or led then "elite" else nil)
+                    end
+                    for player in if led then inst.lifeRefs or {} else {} do
+                        D.once(inst, player, "leader", D.PACK.leader)
                     end
 				end
 				local stays = 0.8
