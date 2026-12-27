@@ -17,6 +17,8 @@ Rig.run("life_people_check", { hunters = { { "Mina", 601, 2, "fighter" }, { "Sol
 	local ways, street = sim.pack.ways, sim.pack.lifeStreet
 	local mina, sol = t.who[1], t.who[2]
 	local plaza = t.h.require(t.h.serverRoot.HunterLive.Map).marks.plaza + V.new(0, 4, 0)
+	-- (no stranger with a story of their own today, for either: tests/street_tale_check)
+	mina.life.playedAt, sol.life.playedAt = mina.life.age, sol.life.age
 	ways.open(sim, mina.life, { k = "shop", name = "The market", line = "You pay a tenth less in shops.", why = "you kept the shop open" })
 	local m0 = t.mark()
 	t.walk(mina)
