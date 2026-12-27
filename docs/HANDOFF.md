@@ -1644,18 +1644,59 @@ The islands are **not** places to travel to. They exist only while their arc run
 - **Getting about**: the furthest task is 78 s from the camp at a new Hunter's sprint (`island_ground_check`
   measures every one). From the third stage a relief runner in the camp takes whoever asks to the front, once a
   minute (`spots.front`, `R.lead`). A monster held up by a ledge leaps it (`ops.climb`).
-- **The play**: `IslandOps.luau` runs both from data. Saltwind: hold the landing, eight tasks in any order
-  (five open the Glass Gate), down through the nest, the queen. Jeju: put out the village's fires, carry
+- **The play**: `IslandOps.luau` runs both from data. Saltwind (a story in four acts, below): hold the landing, eight tasks
+  in any order (five open the Glass Gate), down through the nest, the queen. Jeju: put out the village's fires, carry
   heartstones to the stone grandfathers while ash falls on the open ground, climb the stair, Haeryun. Each
   finished task changes the finale (`effect` in the data).
 - **Loot**: Glasswing shards and Heartstone chips (`Crafting.PARTS`), six arms no Gate drops
   (`WeaponsMore.ISLAND`), a mantle for a first win, the titles Queensbane and First Light. Paid once for each
   arc on each record (`profile.Data.islandPaid`).
 - **Mod menu**: "Island arc: Saltwind / Jeju", "next part", "end it" (`E.start("saltwind" | "jeju" |
-  "islandNext" | "islandEnd")`).
+  "islandNext" | "islandEnd")`). In "New": Saltwind from any of its four acts, and each of its five films
+  (`AdminTools/Latest`, `isle`; `tests/island_menu_check`): the tester is taken there, what comes before is over.
 - **Pictures**: `tools/blender/island_shots.luau`, then `world_shots.py` with `SHOT_KIT=0`.
 - The missing ferry's trail, the channel 30 radio and the Night Crossing moved to the Ferry Harbour, so no
   personal story needs a closed island. The rogue at Bell Reef is now at the cape light, once in each Jeju arc.
+
+### Saltwind is a story in four acts (27 December)
+
+An island with an entry in `Games/BitLeveling/IslandStory.luau` (who, what is at stake, every word, every spot) is
+played as a story by `HunterLive/IslandActs.luau`, beside the operation and its hardness. Jeju has none yet: there
+every function of it does nothing. Each act has its own thing to do, a choice, one film and something to wear.
+
+- **1 The crossing** (IslandActs). Whoever takes the boat stands on the Tern's deck for 80 seconds (`ride`): Captain Ros,
+  Miss Maud, Tilda, Doctor Corin, Min on the radio; four people in the water to throw a ring to; the film; two boards at
+  the bow, the most votes win. THE PIER: four people wait, the first wave is bigger and the second smaller. THE CAPE:
+  Old Hollis and nobody at your back, half an island to walk, and the pier is empty when you get there. Everybody has
+  chosen: she lands at once. A late boat goes to the pier and says in one line what happened (`A.sofar`).
+- **2 The tide** (IslandTide). At two tasks done, or after seven minutes, the storm comes and the bay runs dry for two and a half
+  minutes: six people stand in the glass in the old street. Break it, carry them up on your back; the sea gate buys 45
+  seconds and wakes a pack. The tasks and calls go on meanwhile: that is the price. What a task saves shows on the
+  island: the cape light turns, the bell rings, who is safe stands in the camp (`shows`).
+- **3 The wings** (IslandWings). At dusk the queen opens them over the crater. From then on a gust goes up the whole stair every 17
+  seconds, told 2.6 seconds before; behind the wax you are safe, in the open you are blown back (it hurts nobody), and
+  the swarm has to hold on too, so the blow after the wind is the good one. At the bottom hangs Miss Maud: BREAK HER OUT (all of it
+  wakes) or GO ON QUIETLY (the queen starts with 6% less Health, Miss Maud stays).
+- **4 The queen** (IslandLast). Whoever was saved does one thing in her fight, each once, in its own part of her: Birk's charges take her guard,
+  the class's lamps hold the glass that closes in, the cape light blinds her for 3 seconds, the bell calls drones away,
+  Miss Maud cracks her glass for 6. Then the end's film: won, the pier at dawn, and her glass comes off the mountain; lost,
+  the last boat by lamplight, and the captain who stays. Who stands there is who lived; a lamp burns where somebody
+  is missing. The crew is on the pier after it, among them. The news says how many came home and who is missing, and the ferry
+  harbour in the city fills with them (`IslandHarbor.after`).
+- **What a life keeps**: `isle_sw`, `isle_sw_won`, `isle_sw_<who>` for whoever took part, and a card a year later (`Events/Tale_Salt`:
+  the captain at the door with a tin of salt; twelve years on, Min grown up, or the class awake and not a day older).
+  Each act's piece to wear is won once (`pay`): the Tern's whistle, the keeper's lantern, a glass feather; the mantle for a win.
+- **A film** goes to everyone on the island together (`A.film`): at most eight seconds (`FILM_MOST`), nobody can be hurt, nothing of the swarm
+  moves, and no clock of the operation runs (`A.hush`). `client/SaltwindFilm.luau` stages it beside where you stand, nobody real is moved, and
+  `Cinematics` gives camera, controls, screen and light back whatever happens. A device that hasn't got the place yet sees its
+  name and keeps its camera. The light of each act is a stage of WorldMoods (`IslandArcs.light`: crossing, landing, tide, wings, dawn, away).
+- **Its price in numbers**: the helps are worth about what the choices cost. `tests/island_hard_check` plays the story in its model: a prepared
+  crew wins as often with it as without (45%, within five), a typical one hardly more often.
+- **On your own screen**: `client/SaltwindRide.luau` (the water that runs past the Tern, the ring, the black for the step ashore), `client/SaltwindWorld.luau`
+  (the bay, the cape light, the bell, the storm, the wind, somebody on your back), `client/SaltwindHelps.luau` (act four). All of it goes when the island goes.
+- **Tests**: `island_acts_check` (act one), `island_tide_check`, `island_wings_check`, `island_last_check` (four, and the end), `saltwind_film_check [film]`,
+  `island_menu_check`. **Pictures**: `lune run tools/bench/isle_film -- <outdir> crossing|tide|wings|home|away [seconds]`, then
+  `tools/front/film.py`; for the end WHO=ros,birk and MORE=n say who lived.
 
 ### How often the city speaks (24 December)
 

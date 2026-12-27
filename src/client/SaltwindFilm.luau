@@ -1815,7 +1815,7 @@ function Film.away(P: any, S: any, d: any, api: any): boolean
 		end
 	end
 	-- Tilda at the stern: she looks back for both of them
-	local tilda = sits(K.cast_(T, "tilda", KEEL), -4.7, 31.9, 180, "sad", true)
+	local tilda = sits(K.cast_(T, "tilda", KEEL), -5, 32, 180, "sad", true)
 	K.every(function(t: number)
 		for _, r in riders do
 			local cf = boat * r.at
@@ -1870,6 +1870,13 @@ function Film.away(P: any, S: any, d: any, api: any): boolean
 			end
 		end)
 	end
+	-- (somebody is at the wheel: the bridge's windows are lit)
+	local bridge = K.part(V(10.8, 2.5, 10.8), F(), rgb(255, 202, 124), M.SmoothPlastic, 0.12) -- art: lamplight behind glass
+	bridge.Material = M.Neon
+	K.every(function()
+		bridge.CFrame = boat * F(0, 23.6, 17.4)
+	end)
+	hung(F(0, 23.6, 11), 0.8, 14)
 	hung(F(0.6, 18.4, 0.6), 0.9, 18)
 	hung(F(-8.4, 15.6, 28.6), 1.5, 9)
 	local lamp = lit(K, V(0.8, 1.05, 0.8), F(), rgb(255, 210, 132), 0.04) -- art: the lamp on the boom
@@ -1965,8 +1972,8 @@ function Film.away(P: any, S: any, d: any, api: any): boolean
 
 	-- 2. from the stern, over Tilda's shoulder: the captain stays. And behind her, the mountain
 	P:shot(2.75, function(k: number)
-		return aboard(lerp(-7.7, -8.1, k), DECK + lerp(6.2, 6.7, k), lerp(26.2, 27.2, k)), on(lerp(64, 74, k), lerp(15, 46, smooth(k)), lerp(880, 500, k))
-	end, { ease = "linear", fov = { 43, 38 }, roll = { -1.4, 0.8 }, collide = false })
+		return aboard(lerp(-7.9, -8.2, k), DECK + lerp(5.5, 5.9, k), lerp(24.4, 25.2, k)), on(lerp(63, 73, k), lerp(14, 40, smooth(k)), lerp(880, 500, k))
+	end, { ease = "linear", fov = { 43, 39 }, roll = { -1.4, 0.8 }, collide = false })
 	P:at(OPENAT - 0.05, function()
 		api.sound("cine.whomp", nil, { volume = 0.8, pitch = 0.6 })
 		api.sound("insect.buzz", nil, { volume = 0.5, pitch = 0.4 })
@@ -1977,7 +1984,7 @@ function Film.away(P: any, S: any, d: any, api: any): boolean
 	end)
 
 	-- 3. from the water: one small boat with its lamps lit, and all that dark behind it
-	P:shot(2.45, api.MOVES.dolly(on(8, 3.4, 1066), on(-6, 9, 1088), on(66, 22, 940), on(76, 52, 800)), { ease = "inOut", fov = { 46, 54 }, roll = { 1, 0 }, collide = false })
+	P:shot(2.45, api.MOVES.dolly(on(8, 3.4, 1066), on(-8, 9, 1092), on(74, 20, 940), on(106, 50, 800)), { ease = "inOut", fov = { 46, 54 }, roll = { 1, 0 }, collide = false })
 	P:at(5.75, function()
 		api.card(P.words)
 		api.sound("cine.gong", nil, { volume = 0.8, pitch = 0.6 })
