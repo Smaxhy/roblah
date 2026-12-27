@@ -14,7 +14,8 @@
 	6. THE PAGE is never empty, also for somebody with nobody
 	7. WHAT YOU CAN DO WITH EACH: what fits how things are comes first on the page, says its price,
 	   and does what it says
-	8. THE NEXT LIFE knows them
+	8. SITTING DOWN AT HOME: they bring up what you did last, once; a meal counts in the next Gate
+	9. THE NEXT LIFE knows them
 	Exit code 1 on any failure.
 ]]
 local process = require("@lune/process")
@@ -468,6 +469,95 @@ do
 		end
 	end
 	check(#none == 0, "nobody on the page without something to do", table.concat(none, ", "))
+end
+
+-- ── 8. sitting down at home ──
+print("8. sitting down at home")
+do
+	local life = grown(9600, 30)
+	hunter(life, 2)
+	life.gw = { history = {} }
+	local mum = person(life, "mother", 70, 60)
+	local bro = person(life, "sibling", 60, 27)
+	fam.join(life)
+	mum.fy.at, bro.fy.at, mum.fy.mAt = 30, 30, nil
+	local function gate(role: string, won: boolean?, outcome: string?)
+		life.gw.hn = (life.gw.hn or 0) + 1
+		table.insert(life.gw.history, { hn = life.gw.hn, role = role, won = won, outcome = outcome })
+	end
+	local function has(t: any, id: string): any
+		for _, c in t.choices do
+			if c.id == id then
+				return c
+			end
+		end
+		return nil
+	end
+	local words = {}
+	local function sit(r: any): any
+		local t = fam.sit(sim, life, r)
+		table.insert(words, t.text)
+		for _, c in t.choices do
+			table.insert(words, c.label)
+		end
+		return t
+	end
+	local first = mum.bond
+	local t = sit(mum)
+	check(t.who == "Mum, " .. mum.first and #t.text > 20 and mum.bond == first + 3 and string.find(t.text, "You're closer.", 1, true), "you sit down, and the first time in a year brings you closer", t.text)
+	gate("raided", false)
+	t = sit(mum)
+	check(t.why == "lost" and has(t, "tell") ~= nil and not string.find(t.text, "You're closer.", 1, true), "a Gate you lost: she's heard", t.text)
+	check(sit(mum).why ~= "lost", "and says it once")
+	check(sit(bro).why == "lost", "somebody else has heard too")
+	gate("raided", true)
+	check(sit(mum).why == "won", "the one you won is on the fridge")
+	gate("declined", nil, "break_spread")
+	check(sit(mum).why == "left", "the one you stayed away from is on the news")
+	-- what you say back
+	local b, calm = mum.bond, life.sanity
+	local back = fam.sat(sim, life, mum, "tell")
+	table.insert(words, back)
+	check(type(back) == "string" and mum.bond == b + 3 and life.sanity >= calm, "telling it brings you closer", back)
+	fam.sat(sim, life, mum, "tell")
+	check(mum.bond == b + 3, "once a year, and not each time you sit down", mum.bond)
+	local plain = pack.bonds.gate(life).guardPts or 0
+	check(has(sit(mum), "eat") ~= nil, "there's food")
+	table.insert(words, fam.sat(sim, life, mum, "eat"))
+	check(life.fam.fed == true and math.abs((pack.bonds.gate(life).guardPts or 0) - plain - 0.04) < 0.001 and has(sit(mum), "eat") == nil, "a meal counts in the next Gate, and one is enough")
+	-- cold, ill, and nothing at all
+	bro.bond = 20
+	t = sit(bro)
+	table.insert(words, fam.sat(sim, life, bro, "sorry"))
+	check(t.why == "cold" and has(t, "sorry") ~= nil and bro.bond > 20, "a cold one: you can say sorry", t.text)
+	mum.fy.s = { k = "stairs", at = 30 }
+	t = sit(mum)
+	table.insert(words, fam.sat(sim, life, mum, "ask"))
+	check(t.why == "ill" and has(t, "ask") ~= nil, "you notice when somebody's ill", t.text)
+	mum.fy.s = nil
+	life.scheduled = {}
+	for _ = 1, 6 do
+		sit(mum)
+		sit(bro)
+	end
+	local open, long = {}, 0
+	for _, w in words do
+		if string.find(w, "{", 1, true) then
+			table.insert(open, w)
+		end
+		long = math.max(long, utf8.len(w) or 0)
+	end
+	check(#open == 0, "no word left open", table.concat(open, " / "))
+	check(long <= 280, "short enough to read standing up", long)
+	-- who's in: somebody who came to live with you is, somebody who moved away isn't
+	life.age = 40
+	mum.fy.live = true
+	bro.fy.live, bro.fy.away = true, 38
+	local inn = {}
+	for _, x in pack.lifeLoops.homePeople(life) do
+		inn[x.id] = true
+	end
+	check(inn[mum.id] and not inn[bro.id], "who lives with you is at home, who moved away isn't")
 end
 
 print(if fails == 0 then "\nFAMILY: all good" else string.format("\nFAMILY: %d failed", fails))

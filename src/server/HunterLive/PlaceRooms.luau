@@ -439,9 +439,14 @@ function PlaceRooms.install(L: any): any
 			local rig = stand(live, "kin:" .. tostring(r.id), r.name, room.plan.family[i], if r.age < 5 then 0.5 elseif r.age < 13 then 0.7 else nil)
 			local host = rig and (rig:FindFirstChild("HumanoidRootPart") or rig.PrimaryPart)
 			if host then
-				prompt(host, "KinPrompt", "Spend an hour", r.name).Triggered:Connect(function(who: Player)
+				prompt(host, "KinPrompt", "Sit down", r.name).Triggered:Connect(function(who: Player)
 					if who ~= room.owner then
 						toast(who, r.name .. ": \"Make yourself at home.\"")
+						return
+					end
+					-- (their words and yours, as a panel: server/HunterLive/HomeTable)
+					local T = S.HunterLive and S.HunterLive.table
+					if T and T.open(who, r.id) then
 						return
 					end
 					local f = handler("plTalk")
