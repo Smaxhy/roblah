@@ -20,9 +20,12 @@ local send = env.serverLog.onServer
 
 local function mine(class: string, r: number): number
 	rig.dress({ class = class, rank = r, kind = "typical" })
-	rig.dummy(r, 6)
+	local d = rig.dummy(r, 6)
+	local home = d.model:GetPivot()
 	local from = #env.serverLog.all + 1
 	for i = 1, SECONDS * 4 do
+		-- (some moves throw a foe across the hall; a monster walks back, this one is put back)
+		d.model:PivotTo(home)
 		send(player, "attack", { aim = { 3000, 4, 2990 } })
 		if i % 4 == 0 then
 			send(player, "skill", { slot = ({ "Q", "E", "R", "T" })[(i // 4) % 4 + 1], aim = { 3000, 4, 2991 } })

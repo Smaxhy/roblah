@@ -3821,7 +3821,7 @@ function Dungeon.install(L: any)
 					h.Health = math.min(h.MaxHealth, h.Health + h.MaxHealth * (if inst.danger then DANGER.rest else 0.4))
 				end
 				local w = L.walking[player]
-				if w and (w.potions or 0) < potionsOf(inst) + packOfPotions(player) then
+				if w and (w.potions or 0) < potionsOf(inst) + packOfPotions(player) and not (L.powers and L.powers.dry(player)) then
 					w.potions = (w.potions or 0) + 1
 					pcall(function()
 						player.Character:SetAttribute("Potions", w.potions)
@@ -4156,7 +4156,7 @@ function Dungeon.install(L: any)
 			end
 		end
 		local gotPotion = false
-		if w and not inst.done and (w.potions or 0) < (if inst.danger then DANGER.potionCap else 3) and math.random() < (if big then 1 else 0.35) then
+		if w and not inst.done and (w.potions or 0) < (if inst.danger then DANGER.potionCap else 3) and not (L.powers and L.powers.dry(player)) and math.random() < (if big then 1 else 0.35) then
 			w.potions = (w.potions or 0) + 1
 			gotPotion = true
 			if player.Character then
@@ -6594,7 +6594,7 @@ function Dungeon.install(L: any)
 				table.insert(inst.freed, { name = who.name, class = who.class })
 				for _, p in standing(inst) do
 					local w = L.walking[p]
-					if w and (w.potions or 0) < potionsOf(inst) + packOfPotions(p) then
+					if w and (w.potions or 0) < potionsOf(inst) + packOfPotions(p) and not (L.powers and L.powers.dry(p)) then
 						w.potions = (w.potions or 0) + 1
 						pcall(function()
 							p.Character:SetAttribute("Potions", w.potions)
