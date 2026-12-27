@@ -281,10 +281,11 @@ function GateSeats.install(H: any): any
 				local whys = S.FriendServers.send({ player }, a.dest, { caller = player, back = true })
 				return if whys[player] then no(whys[player]) else { ok = true, teleporting = true }
 			end
+			-- (the line about it is on its way: it says how it ended, and what they get)
 			X.settle(player, session)
-			return no("That Gate is over.")
+			return { ok = true, over = true }
 		end
-		local busy = L.walking[player] and L.busy and L.busy(player)
+		local busy = L.walking[player] and X.busy and X.busy(player)
 		if busy then
 			return no(busy)
 		end
@@ -294,8 +295,8 @@ function GateSeats.install(H: any): any
 		s.coming = true
 		local inst = s.inst
 		local walkedNow = L.walking[player] ~= nil
-		if player.Character and player.Character:GetAttribute("AtHome") and L.leaveHome then
-			pcall(L.leaveHome, player)
+		if player.Character and player.Character:GetAttribute("AtHome") and X.leaveHome then
+			pcall(X.leaveHome, player)
 		end
 		-- beside a friend on their feet; nobody up: where the fight is
 		local function spot(): CFrame
@@ -424,6 +425,15 @@ function GateSeats.install(H: any): any
 				end
 				s.over = { how = outcome, who = list(who) }
 				s.inst, s.old, s.power, s.w = nil, nil, nil, nil -- (the Gate itself is let go)
+			end
+		end
+		-- (somebody may be looking at their title on another server: this Gate isn't there any more)
+		local F = S.FriendServers
+		if who and F and F.note then
+			for _, p in inst.recOrder or {} do
+				if p.Parent and byPlayer[p] == inst then
+					task.spawn(F.note, p)
+				end
 			end
 		end
 	end

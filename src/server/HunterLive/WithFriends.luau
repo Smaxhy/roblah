@@ -44,6 +44,7 @@ WithFriends.TUNE = {
 	most = 8,
 	with = 120, -- studs: this near each other, they are playing together
 	last = 1800, -- seconds the friend they were with last is somebody to go back to
+	farAgain = 20, -- seconds between two looks for that friend on other servers, while the title asks
 }
 -- the friend they were with last, as a save is opened: that, or nothing
 function WithFriends.clean(data: any)
@@ -95,7 +96,11 @@ function WithFriends.install(L: any): any
 	end
 	-- (the places of whoever lost the connection in a Gate: HunterLive/GateSeats)
 	local function seats(): any
-		return L.dungeons and L.dungeons.seats
+		local X = L.dungeons and L.dungeons.seats
+		if X and not X.busy then
+			X.busy, X.leaveHome = L.busy, L.leaveHome -- (this table has them; the Gates' own doesn't)
+		end
+		return X
 	end
 	local function holds(p: any, inst: any?): boolean
 		local X = seats()
@@ -557,6 +562,40 @@ function WithFriends.install(L: any): any
 		end
 		return if instOf(q) and F.late(instOf(q)) then nil else q
 	end
+	-- (that friend on another server: their note says where, asked for in the background and pushed when it's known)
+	local elsewhere: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any -- [player] = { id, at, busy, view?, dest? }
+	local function away(p: any, session: any): any
+		local data = session.profile and session.profile.Data
+		local w, Far = data and data.lastWith, S.FriendServers
+		if type(w) ~= "table" or os.time() - (tonumber(w.t) or 0) >= T.last or Players:GetPlayerByUserId(w.id) or not Far or not Far.lookup or Far.cant() then
+			elsewhere[p] = nil
+			return nil
+		end
+		local e = elsewhere[p]
+		if not e or e.id ~= w.id then
+			e = { id = w.id, at = -math.huge }
+			elsewhere[p] = e
+		end
+		if not e.busy and os.clock() - e.at >= T.farAgain then
+			e.busy = true
+			task.spawn(function()
+				local ok, v = pcall(Far.lookup, e.id)
+				local travel = S.HunterLive and S.HunterLive.travel
+				local view = nil
+				if ok and type(v) == "table" and v.city and not v.vip and v.job ~= Far.jobId and travel and travel.isFriend and travel.isFriend(p, e.id) then
+					view = { id = e.id, name = string.sub(tostring(v.name or w.name), 1, 40), line = "In " .. tostring(v.city) .. ", on another server." }
+					e.dest = if v.own then { own = v.own } else { job = v.job, place = v.place }
+				end
+				e.busy, e.at = nil, os.clock()
+				local new = (view ~= nil) ~= (e.view ~= nil)
+				e.view = view
+				if new and S.sessions[p] == session and elsewhere[p] == e and not L.walking[p] then
+					S.pushTo(p, { backTo = F.backTo(p, session) or false })
+				end
+			end)
+		end
+		return e.view
+	end
 	function F.backTo(p: any, session: any): any
 		local X = seats()
 		local life = L.lifeOf(session)
@@ -571,7 +610,7 @@ function WithFriends.install(L: any): any
 			return nil
 		end
 		local q = lastMate(p, session)
-		return if q then { id = q.UserId, name = nameOf(q), line = (placeOf(q)) .. ". You go straight to them." } else nil
+		return if q then { id = q.UserId, name = nameOf(q), line = (placeOf(q)) .. ". You go straight to them." } else away(p, session)
 	end
 	-- (it comes with the first answer the app gets, so the button is there with the title)
 	do
@@ -598,6 +637,11 @@ function WithFriends.install(L: any): any
 			return no("You're in a Gate.")
 		end
 		local q = lastMate(p, session)
+		local e = not q and elsewhere[p]
+		if e and e.view and e.dest and not tied(p, session) then
+			local why = S.FriendServers.send({ p }, e.dest, { caller = p, back = true })[p]
+			return if why then no(why) else { ok = true, teleporting = true }
+		end
 		if not q then
 			return no("They have gone. You can find your friends with the Friends button.")
 		end

@@ -28,7 +28,7 @@
 		F.own                       this server's group id, or nil (a public server, a VIP server)
 		F.send(players, dest, o) -> { [player] = why? }     dest = { own = id } | { public = true }
 		                                                    | { place, job }
-		F.arrived(player, session)  -> "city" | "life" | "menu" | nil    (server/init, at each join)
+		F.arrived(player, session)  -> "city" | "life" | "back" | "menu" | nil    (server/init, at each join)
 	Handlers: fsState { ids }, fsAsk { userId }, fsAnswer { group, yes }, fsPlay, fsJoin { userId },
 	fsPublic { all }, fsLeave. Pushes: friendAsk, friendTrip, friendServer.
 ]]
@@ -82,6 +82,7 @@ function FriendServers.install(S: any, opts: any?): any
 	end
 	local placeId: number = opts.placeId or tonumber(prop("PlaceId")) or 0
 	local jobId: string = opts.jobId or tostring(prop("JobId") or "")
+	F.placeId, F.jobId = placeId, jobId
 	do
 		local id = opts.privateId or prop("PrivateServerId")
 		local owner = opts.privateOwner or prop("PrivateServerOwnerId")
@@ -159,8 +160,15 @@ function FriendServers.install(S: any, opts: any?): any
 			local t = travel()
 			city = if t and t.outside(player) then (t.where(player)) else nil
 		end)
+		-- (the Gate they are in, for a friend who lost the connection in it: HunterLive/GateSeats)
+		local gate = nil
 		pcall(function()
-			map:SetAsync(tostring(player.UserId), { job = jobId, place = placeId, own = F.own, vip = F.vip, city = city, name = player.DisplayName, t = os.time() }, T.noteTtl)
+			local inst = S.HunterLive.dungeons.of(player)
+			gate = if inst and not inst.done then inst.id else nil
+		end)
+		seen[player.UserId] = nil
+		pcall(function()
+			map:SetAsync(tostring(player.UserId), { job = jobId, place = placeId, own = F.own, vip = F.vip, city = city, gate = gate, name = player.DisplayName, t = os.time() }, T.noteTtl)
 		end)
 	end
 	function F.lookup(uid: number): any
@@ -498,6 +506,7 @@ function FriendServers.install(S: any, opts: any?): any
 			data.trip = {
 				to = dest.own or "", id = o.trip, t = os.time(), walk = walk or nil,
 				leader = o.group and o.group.leader or nil, name = o.group and o.group.name or nil,
+				back = o.back or nil, -- (they pressed GO BACK TO: it is done for them on the other side)
 			}
 		end)
 		if ok then
@@ -690,6 +699,9 @@ function FriendServers.install(S: any, opts: any?): any
 		local life = lifeOf(session)
 		if not life then
 			return "menu"
+		end
+		if trip.back then
+			return "back"
 		end
 		if trip.walk then
 			-- (all of them at the same spot, not each at their own home)
