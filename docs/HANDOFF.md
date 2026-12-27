@@ -1998,7 +1998,7 @@ city, and those people bid, haggle and buy too. They stand in the same list as t
 | **The shelf.** Weapons of your class, some of other classes, wearables, materials, a few dreams above your rank. Two in three have a fixed price, the rest are auctions; one always ends within a few minutes. Things sell and new ones come all day. | `server/AuctionHouse/City.luau`, `CONFIG.shelf` |
 | **The sellers.** A name, a face, a rank, a job, one sentence why they sell. Guild gear keepers and up to three people out of your own life come too; who likes you asks 5 to 11% less and says so. | `Games/BitLeveling/MarketFolk.luau` |
 | **Bidding.** Each rival has a most they'd pay. They answer after 6 to 22 seconds and give up past it. | `City.luau` (`rival`, `answer`) |
-| **MAKE AN OFFER.** Once a listing: they take it, meet you in the middle or say no, in their own words. | `City.luau` (`haggle`), `MarketFolk.TEMPERS` |
+| **OFFER LESS.** Once a listing: they take it, meet you in the middle or say no, in their own words. | `City.luau` (`haggle`), `MarketFolk.TEMPERS` |
 | **SELL.** What of yours sells well today, what you'd get, who would like it. THE CITY BIDS: people bid on it for a few minutes while you watch. SELL NOW: half its worth, at once. PLAYERS BUY: up for hours on every server, and now and then somebody of the city asks for it. | `Buyers.luau` |
 | **A story.** Now and then somebody brings a thing with a past and asks one question. Your answer sets the price and goes into your life's story; a year later they come again because of it. "I'll never sell it" is a promise: the sell page reminds you, and breaking it is found out. | `Tales.luau`, `Games/BitLeveling/MarketTales.luau` |
 
@@ -2014,10 +2014,11 @@ player's listing starts with L. Every field is made safe when a save is read (`c
 `cleanMine` in `Buyers.luau`, `cleanTales` in `Tales.luau`): a new one belongs there.
 
 **To add a person:** one entry in `MarketFolk.FOLK` (what they sell, how they talk money, one short sentence for
-each kind of thing). **To add a story:** one entry in `MarketTales.TALES` (who, the thing, what they tell, the
-question, two or three answers with `at` = where the price ends up, `told` for your story, `back` for a year
-later). From your own life: `from = "lost" | "saved" | "left" | "kin"`, found in `Tales.luau` (`OWN`). Keep them few:
-one at a time, an hour or two apart, each once a life.
+each kind of thing). **To add a story:** one entry in `MarketTales.LIST` (`from` = who, `kind` = the thing, `text`
+= what they tell, `ask` = the question, three `choices` with `at` = where the price ends up, `told` for your
+story, `back` for a year later); a stranger also needs an entry in `MarketTales.PEOPLE`, with clothes. From your
+own life: `from = "lost" | "saved" | "left" | "kin"`, found in `Tales.luau` (`OWN`). Keep them few: one at a time,
+an hour or two apart, each once a life.
 
 **The screen:** `client/UI/AuctionUI.luau` (the window and its pages) and `client/UI/MarketPieces.luau` (the
 city's own pieces: the seller, the story, the bids, the offer). It looks again every 30 seconds and whenever the
