@@ -381,6 +381,9 @@ if only ~= "presets" then
 			yes({ op = "streets", how = "calm" }, "and calm down")
 			check(where ~= nil and Order.areas[where].level == 0 and L.fo.streets[L.district] == nil, "both of them", where)
 			check(call({ op = "streets", how = "on fire" }).ok == false, "a word it doesn't know is refused")
+			local had = #S.HunterLive.incidents
+			yes({ op = "leave" }, "a Gate opens that nobody else goes to")
+			check(#S.HunterLive.incidents == had + 1 and S.HunterLive.incidents[had + 1].nobody == true, "and it's marked so")
 			local Keep, Prog = HL.power.keep, h.require(h.sharedRoot.Hunter.Progression)
 			yes({ op = "power" }, "a power to keep")
 			check(Prog.levelOf(data.hlProg.xp) >= 15 and Keep.view(player) ~= nil and #Keep.view(player).open == 3, "three to pick from", Prog.levelOf(data.hlProg.xp))

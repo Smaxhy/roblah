@@ -11,7 +11,8 @@
 	   is played in it). Two or three at school, then one every four to six years; never two years
 	   running; and the cards about the family still come in more than a third of the years.
 	(the ones that start with somebody in the walked city are two cards long, and these lives never
-	walk: tests/street_tale_check)
+	walk: tests/street_tale_check. So is the one an island sends to whoever was there, tests/
+	island_last_check: it is walked with everything that can have happened out there)
 ]]
 
 local process = require("@lune/process")
@@ -67,6 +68,11 @@ end
 local function tl(id: string): boolean
 	return string.sub(id, 1, 3) == "tl_"
 end
+
+-- what comes to a life from outside its years, and what it may have done to be sent it
+local SENT: { [string]: { { string } } } = {
+	salt = { { "isle_sw" }, { "isle_sw", "isle_sw_birk" }, { "isle_sw", "isle_sw_min" }, { "isle_sw", "isle_sw_birk", "isle_sw_min", "isle_sw_both" } },
+}
 
 local SHAPES: { [string]: string } = {}
 local kinds: { [string]: number } = {}
@@ -227,19 +233,27 @@ for _, tale in pack.tales.LIST do
 			end
 		end
 	end
-	walk(start, tale.first, 1)
+	for _, done in SENT[tale.id] or { {} } do
+		local l = Util.deepCopy(start)
+		for _, f in done do
+			l.flags[f] = true
+		end
+		seen = {}
+		walk(l, tale.first, 1)
+	end
+	local short = byId[tale.first].street or SENT[tale.id] ~= nil
 	local nEnds = 0
 	for _ in ends do
 		nEnds += 1
 	end
-	if byId[tale.first].street then
-		check(tale.id .. ": the street, and what comes of it", longest == 2 and #tale.slots == 0, longest)
+	if short then
+		check(tale.id .. ": the street or an island, and what comes of it", longest == 2 and #tale.slots == 0, longest)
 	else
 		check(tale.id .. ": three to six cards long", longest >= 3 and longest <= 6, longest)
 	end
 	check(tale.id .. ": two real endings at least", nEnds >= 2, nEnds)
 	check(tale.id .. ": something comes back a year later or more", later > 0)
-	check(tale.id .. ": enough of its cards are played", played >= (if byId[tale.first].street then 1 else 2), played)
+	check(tale.id .. ": enough of its cards are played", played >= (if short then 1 else 2), played)
 	-- every card and every choice of it can happen
 	for _, e in pack.events do
 		if string.sub(e.id, 1, #prefix) == prefix then

@@ -2081,7 +2081,7 @@ function Hud:sayCity()
 	if word then
 		word.Text = if hw.canLicence then (if self.wide then "GET MY LICENCE" else "LICENCE") elseif self.wide then "ENTER CITY" else "CITY"
 	end
-	line.Text = if hw.canLicence then (if self.wide then "One press. No exam, no fee." else "One press, free")
+	line.Text = if hw.canLicence then (if self.wide then "One press. No exam." else "One press, free")
 		elseif hw.licensed and Hud.rankOf(self.life) then (if self.wide then "Gates, bosses and work" else "Gates and work")
 		elseif hw.rewritten then "No Gates here"
 		else (if self.wide then "Opens at 12" else "From age 12")

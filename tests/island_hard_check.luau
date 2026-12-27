@@ -103,8 +103,18 @@ end
 
 -- (the lord: a quarter less of it unless somebody who plays on Extreme started the fight: Scaling.EASE_CROWD)
 local SOFT = Scaling.EASE_CROWD
-local function operation(kind: string, count: number, arc: string, seed: number): (boolean, any)
+-- acts: with the island's story in it (Games/BitLeveling/IslandStory): the wind on the stair, what waking or
+-- sparing Miss Maud costs, and who comes to help in the lord's fight, by the tasks that were done
+local STORY = L.require(shared.Games.BitLeveling.IslandStory).ARC
+local function operation(kind: string, count: number, arc: string, seed: number, acts: boolean?): (boolean, any)
+	local tale = acts and STORY[arc]
 	local s = seed * 7919 + 17
+	-- (the story's own chances: the rest of the operation rolls exactly as it does without it)
+	local s2 = seed * 104729 + 71
+	local function R2(): number
+		s2 = (s2 * 16807) % 2147483647
+		return s2 / 2147483647
+	end
 	local function R(): number
 		s = (s * 16807) % 2147483647
 		return s / 2147483647
@@ -183,6 +193,7 @@ local function operation(kind: string, count: number, arc: string, seed: number)
 		return n
 	end
 	-- n monsters (and an elite) against a team; true if it's cleared
+	local gust = nil -- (the wind out of the mountain: nobody hits in it; whoever held on to the wall opens up after it)
 	local function pack(team: any, n: number, elite: boolean): boolean
 		local each = mob.hp * N.pack
 		local warden = if n >= 5 then each * 1.6 else 0
@@ -199,6 +210,9 @@ local function operation(kind: string, count: number, arc: string, seed: number)
 			for _, u in here do
 				hit += (u.plain * 1.4 + u.moves * 2.6) * 0.5 * 0.75 -- (walking from one to the next)
 			end
+			if gust then
+				hit *= 1 + (gust.cling * (gust.open - 1) - gust.blow * 0.5) / gust.every
+			end
 			if warden > 0 then
 				local w = math.min(warden, hit * 0.7)
 				warden -= w
@@ -211,7 +225,7 @@ local function operation(kind: string, count: number, arc: string, seed: number)
 			local alive = math.max(0, math.ceil(pool / each)) + (if big > 0 then 2 else 0) + (if warden > 0 then 1 else 0)
 			if #here > 0 then
 				for _ = 1, alive do
-					if R() < 0.5 / mob.cd then
+					if R() < 0.5 / mob.cd * (if gust then 1 - gust.cling / gust.every else 1) then
 						local u = here[1 + math.floor(R() * #here)]
 						if u and not u.out and R() < hands.trash * NEAR[u.class] * 1.6 then
 							hurt(u, mob.dmg * N.bite * u.m.taken)
@@ -304,10 +318,38 @@ local function operation(kind: string, count: number, arc: string, seed: number)
 	log.stage = "nest"
 	rest(crew)
 	t += 60
+	gust = tale and tale.wings
 	for _ = 1, 3 do
 		if not pack(crew, 14 + count, false) then
 			log.t = t
 			return false, log
+		end
+	end
+	local saved: { [string]: boolean } = {}
+	local asleep = 0
+	if tale and tale.last then
+		-- (which of the tasks were the ones that keep somebody: any)
+		for _, k in tale.keep do
+			if k.goal then
+				saved[k.id] = R2() < log.done / #def.goals
+			end
+		end
+		local W = tale.wings
+		if R2() < 0.5 then
+			saved.maud = true
+			if not pack(crew, W.pack + math.floor(W.per * count + 0.5), false) then
+				log.t = t
+				return false, log
+			end
+		else
+			asleep = W.quiet
+		end
+	end
+	gust = nil
+	local helps = {}
+	for _, h in tale and tale.last and tale.last.helps or {} do
+		if saved[h.id] then
+			table.insert(helps, h)
 		end
 	end
 	-- THE LORD
@@ -315,7 +357,7 @@ local function operation(kind: string, count: number, arc: string, seed: number)
 	log.lordAt = t
 	log.up = left(crew)
 	rest(crew)
-	local eff = math.min(0.2, 0.04 * log.done)
+	local eff = math.min(0.2, 0.04 * log.done) + asleep
 	local toll = log.lost
 	local dmgUp = 1 + N.toll[2] * toll
 	local f, phase, fight = 1, 1, t
@@ -323,6 +365,7 @@ local function operation(kind: string, count: number, arc: string, seed: number)
 	local nextDance, nextMark, nextSwing, marks = t + 9, t + 16, t + 3, 0
 	local adds, addHp = 0, mob.hp * N.pack
 	local split, exposed, frenzy = nil, 0, 0
+	local blind, times = 0, { t }
 	local stop = math.min(56 * 60, t + 16 * 60)
 	while f > 0 do
 		t += 0.1
@@ -359,6 +402,26 @@ local function operation(kind: string, count: number, arc: string, seed: number)
 					nextDance = math.min(nextDance, t + 3)
 				end
 			end
+		end
+		for i = #helps, 1, -1 do
+			local h = helps[i]
+			if times[h.part] and t >= times[h.part] + (if h.part == 1 then 7 else 0) + h.after and not (split and (h.kind == "light" or h.kind == "crack")) then
+				table.remove(helps, i)
+				log.helped = (log.helped or 0) + 1
+				if h.kind == "light" then
+					blind = t + h.seconds
+				elseif h.kind == "crack" then
+					blind = t + h.seconds
+					exposed = math.max(exposed, t + h.seconds)
+				elseif h.kind == "bell" then
+					adds = math.max(0, adds - math.min(h.most, adds * h.share))
+				end
+				-- (the charges are for a guard of their own, and the lamps are for room to stand: IslandLast)
+			end
+		end
+		if t < blind then
+			nextDance, nextSwing = math.max(nextDance, blind + 0.6), math.max(nextSwing, blind + 0.4)
+			nextMark = math.max(nextMark, blind + 0.6)
 		end
 		f -= hit * take * (if t < exposed then 1.35 else 1) / most
 		local wild = f < 0.45
@@ -404,6 +467,9 @@ local function operation(kind: string, count: number, arc: string, seed: number)
 		mend(crew, 0.1)
 		local want = math.clamp(1 + math.floor((1 - f) * def.boss.phases), 1, def.boss.phases)
 		if want > phase then
+			for p = phase + 1, want do
+				times[p] = t
+			end
 			phase = want
 			adds += (def.boss.adds + math.min(8, n - 1)) * 0.75
 			if phase == 2 or phase == 4 then
@@ -418,12 +484,12 @@ end
 -- (a crew of twelve is what the numbers are set by: enough operations that chance moves the answer by
 -- two in a hundred, not ten; the others only need a rough one)
 local RUNS, RUNS12 = 60, 300
-local function rate(kind: string, count: number): (number, string)
+local function rate(kind: string, count: number, only: string?, acts: boolean?): (number, string)
 	local won, falls, lost, mins, stages, share, lordAt = 0, 0, 0, 0, {}, 0, 0
 	local runs = if count == 12 then RUNS12 else RUNS
-	for _, arc in Data.ORDER do
+	for _, arc in if only then { only } else Data.ORDER do
 		for i = 1, runs do
-			local ok, log = operation(kind, count, arc, i * 31 + count)
+			local ok, log = operation(kind, count, arc, i * 31 + count, acts)
 			won += if ok then 1 else 0
 			falls += log.falls
 			lordAt += (log.lordAt or 0) / 60
@@ -436,7 +502,7 @@ local function rate(kind: string, count: number): (number, string)
 			end
 		end
 	end
-	local all = runs * #Data.ORDER
+	local all = runs * (if only then 1 else #Data.ORDER)
 	local where = {}
 	for k, n in stages do
 		table.insert(where, string.format("%s %.0f%%", k, n / all * 100))
@@ -482,6 +548,20 @@ do
 	check(w >= 0.18 and w <= 0.38, string.format("and with somebody on Extreme there, about three in ten (%.0f%%)", w * 100))
 end
 check(out.typical[16] <= 0.35, string.format("and a crowd doesn't walk over it (sixteen: %.0f%%)", out.typical[16] * 100))
+-- THE STORY LEAVES IT AS HARD AS IT WAS: who comes to help is worth what the crew's choices cost it
+RUNS12 = 600
+for _, arc in Data.ORDER do
+	if STORY[arc] then
+		local w0, a = rate("prepared", 12, arc)
+		local w1, b = rate("prepared", 12, arc, true)
+		local v0 = rate("typical", 12, arc)
+		local v1 = rate("typical", 12, arc, true)
+		print("        " .. arc .. " without its story: " .. a)
+		print("        " .. arc .. " with its story:    " .. b)
+		check(math.abs(w1 - w0) <= 0.05, string.format("%s: the story neither gives the win away nor takes it (prepared %.0f%% without, %.0f%% with)", arc, w0 * 100, w1 * 100))
+		check(v1 - v0 <= 0.03, string.format("%s: nor does it carry a typical crew (%.0f%% without, %.0f%% with)", arc, v0 * 100, v1 * 100))
+	end
+end
 if env.fails() > 0 then
 	print("island_hard_check: " .. env.fails() .. " FAILED")
 	require("@lune/process").exit(1)

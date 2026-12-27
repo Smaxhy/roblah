@@ -13,7 +13,8 @@
 		H = IslandHarbor.install(L, tools, R)
 			H.places      { Ferry, Radio, Parcels, Beacon, Crossing } (world points)
 			H.origin      where the Night Crossing measures from
-			H.fill(arc), H.sail(), H.after(arc, outcome), H.empty(), H.step(t, at), H.stonePlace()
+			H.fill(arc), H.sail(), H.after(arc, outcome, folk?), H.empty(), H.step(t, at), H.stonePlace()
+			(folk: who came home with the boats, by name: { name, look, small?, line }, from IslandLast)
 ]]
 
 
@@ -308,9 +309,41 @@ function IslandHarbor.install(L: any, tools: any, R: any): any
 		end)
 	end
 	-- what it leaves here: the word on the board until the next one, and (IslandOps) a stone
-	function H.after(arc: string, outcome: string)
+	function H.after(arc: string, outcome: string, folk: { any }?)
 		H.word = { arc = arc, outcome = outcome }
 		if not crowd then
+			return
+		end
+		-- (a story was played there: the ones you know by name stand on the deck, each with a word for you)
+		if folk and #folk > 0 then
+			H.home = {}
+			local Looks = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Looks")) :: any
+			local Talk = require(script.Parent:WaitForChild("NpcTalk")) :: any
+			for k, one in folk do
+				local at, to = world(-16 + k * 4.6, 3, 27 + (k % 2) * 4.5), world(-16 + k * 4.6, 3, 0)
+				local look = Looks.forPerson("isle:" .. arc .. ":" .. tostring(one.id), one.look, { civilian = true, overrides = one.look })
+				local ok, r = pcall(Npcs.responder, "civilian", at, to, look)
+				if not ok or not r then
+					continue
+				end
+				table.insert(H.home, r)
+				pcall(function()
+					r.model.Name, r.hum.DisplayName = one.name, one.name
+					r.model:SetAttribute("IsleCast", one.id)
+					if one.small then
+						r.model:ScaleTo(one.small)
+					end
+				end)
+				local pp = Instance.new("ProximityPrompt")
+				pp.Name, pp.ActionText, pp.ObjectText = "HomeTalk", "Talk", one.name
+				pp.HoldDuration, pp.MaxActivationDistance, pp.RequiresLineOfSight = 0.15, 8, false
+				pp.Parent = r.model.PrimaryPart
+				pcall(function()
+					pp.Triggered:Connect(function()
+						Talk.bubble(r.model, one.line, 4.6)
+					end)
+				end)
+			end
 			return
 		end
 		-- the people who came off the boats

@@ -357,6 +357,9 @@ function Island.build(B: any, sign: any)
 	Nest.build(B, ctx, rooms)
 end
 
+-- (how far down it goes: between the two floors of the old town. Its ground lies dry then, and in the sunk street it
+-- is ankle deep)
+Island.EBB = 14.8
 function Island.drain(root: Instance, k: number)
 	local g = root:FindFirstChild("Tide")
 	if not g then
@@ -370,8 +373,7 @@ function Island.drain(root: Instance, k: number)
 				was = at.Y
 				p:SetAttribute("Full", was)
 			end
-			-- (down between the two floors of the old town: its ground lies dry, and in the sunk street it is ankle deep)
-			p.CFrame = CFrame.new(at.X, was - 14.8 * k, at.Z)
+			p.CFrame = CFrame.new(at.X, was - Island.EBB * k, at.Z)
 			if k >= 1 then
 				p:Destroy()
 			end

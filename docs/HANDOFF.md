@@ -1644,18 +1644,59 @@ The islands are **not** places to travel to. They exist only while their arc run
 - **Getting about**: the furthest task is 78 s from the camp at a new Hunter's sprint (`island_ground_check`
   measures every one). From the third stage a relief runner in the camp takes whoever asks to the front, once a
   minute (`spots.front`, `R.lead`). A monster held up by a ledge leaps it (`ops.climb`).
-- **The play**: `IslandOps.luau` runs both from data. Saltwind: hold the landing, eight tasks in any order
-  (five open the Glass Gate), down through the nest, the queen. Jeju: put out the village's fires, carry
+- **The play**: `IslandOps.luau` runs both from data. Saltwind (a story in four acts, below): hold the landing, eight tasks
+  in any order (five open the Glass Gate), down through the nest, the queen. Jeju: put out the village's fires, carry
   heartstones to the stone grandfathers while ash falls on the open ground, climb the stair, Haeryun. Each
   finished task changes the finale (`effect` in the data).
 - **Loot**: Glasswing shards and Heartstone chips (`Crafting.PARTS`), six arms no Gate drops
   (`WeaponsMore.ISLAND`), a mantle for a first win, the titles Queensbane and First Light. Paid once for each
   arc on each record (`profile.Data.islandPaid`).
 - **Mod menu**: "Island arc: Saltwind / Jeju", "next part", "end it" (`E.start("saltwind" | "jeju" |
-  "islandNext" | "islandEnd")`).
+  "islandNext" | "islandEnd")`). In "New": Saltwind from any of its four acts, and each of its five films
+  (`AdminTools/Latest`, `isle`; `tests/island_menu_check`): the tester is taken there, what comes before is over.
 - **Pictures**: `tools/blender/island_shots.luau`, then `world_shots.py` with `SHOT_KIT=0`.
 - The missing ferry's trail, the channel 30 radio and the Night Crossing moved to the Ferry Harbour, so no
   personal story needs a closed island. The rogue at Bell Reef is now at the cape light, once in each Jeju arc.
+
+### Saltwind is a story in four acts (27 December)
+
+An island with an entry in `Games/BitLeveling/IslandStory.luau` (who, what is at stake, every word, every spot) is
+played as a story by `HunterLive/IslandActs.luau`, beside the operation and its hardness. Jeju has none yet: there
+every function of it does nothing. Each act has its own thing to do, a choice, one film and something to wear.
+
+- **1 The crossing** (IslandActs). Whoever takes the boat stands on the Tern's deck for 80 seconds (`ride`): Captain Ros,
+  Miss Maud, Tilda, Doctor Corin, Min on the radio; four people in the water to throw a ring to; the film; two boards at
+  the bow, the most votes win. THE PIER: four people wait, the first wave is bigger and the second smaller. THE CAPE:
+  Old Hollis and nobody at your back, half an island to walk, and the pier is empty when you get there. Everybody has
+  chosen: she lands at once. A late boat goes to the pier and says in one line what happened (`A.sofar`).
+- **2 The tide** (IslandTide). At two tasks done, or after seven minutes, the storm comes and the bay runs dry for two and a half
+  minutes: six people stand in the glass in the old street. Break it, carry them up on your back; the sea gate buys 45
+  seconds and wakes a pack. The tasks and calls go on meanwhile: that is the price. What a task saves shows on the
+  island: the cape light turns, the bell rings, who is safe stands in the camp (`shows`).
+- **3 The wings** (IslandWings). At dusk the queen opens them over the crater. From then on a gust goes up the whole stair every 17
+  seconds, told 2.6 seconds before; behind the wax you are safe, in the open you are blown back (it hurts nobody), and
+  the swarm has to hold on too, so the blow after the wind is the good one. At the bottom hangs Miss Maud: BREAK HER OUT (all of it
+  wakes) or GO ON QUIETLY (the queen starts with 6% less Health, Miss Maud stays).
+- **4 The queen** (IslandLast). Whoever was saved does one thing in her fight, each once, in its own part of her: Birk's charges take her guard,
+  the class's lamps hold the glass that closes in, the cape light blinds her for 3 seconds, the bell calls drones away,
+  Miss Maud cracks her glass for 6. Then the end's film: won, the pier at dawn, and her glass comes off the mountain; lost,
+  the last boat by lamplight, and the captain who stays. Who stands there is who lived; a lamp burns where somebody
+  is missing. The crew is on the pier after it, among them. The news says how many came home and who is missing, and the ferry
+  harbour in the city fills with them (`IslandHarbor.after`).
+- **What a life keeps**: `isle_sw`, `isle_sw_won`, `isle_sw_<who>` for whoever took part, and a card a year later (`Events/Tale_Salt`:
+  the captain at the door with a tin of salt; twelve years on, Min grown up, or the class awake and not a day older).
+  Each act's piece to wear is won once (`pay`): the Tern's whistle, the keeper's lantern, a glass feather; the mantle for a win.
+- **A film** goes to everyone on the island together (`A.film`): at most eight seconds (`FILM_MOST`), nobody can be hurt, nothing of the swarm
+  moves, and no clock of the operation runs (`A.hush`). `client/SaltwindFilm.luau` stages it beside where you stand, nobody real is moved, and
+  `Cinematics` gives camera, controls, screen and light back whatever happens. A device that hasn't got the place yet sees its
+  name and keeps its camera. The light of each act is a stage of WorldMoods (`IslandArcs.light`: crossing, landing, tide, wings, dawn, away).
+- **Its price in numbers**: the helps are worth about what the choices cost. `tests/island_hard_check` plays the story in its model: a prepared
+  crew wins as often with it as without (45%, within five), a typical one hardly more often.
+- **On your own screen**: `client/SaltwindRide.luau` (the water that runs past the Tern, the ring, the black for the step ashore), `client/SaltwindWorld.luau`
+  (the bay, the cape light, the bell, the storm, the wind, somebody on your back), `client/SaltwindHelps.luau` (act four). All of it goes when the island goes.
+- **Tests**: `island_acts_check` (act one), `island_tide_check`, `island_wings_check`, `island_last_check` (four, and the end), `saltwind_film_check [film]`,
+  `island_menu_check`. **Pictures**: `lune run tools/bench/isle_film -- <outdir> crossing|tide|wings|home|away [seconds]`, then
+  `tools/front/film.py`; for the end WHO=ros,birk and MORE=n say who lived.
 
 ### How often the city speaks (24 December)
 
@@ -2131,7 +2172,7 @@ A card can be played instead of read (`Engine/Scenes.luau`, `Engine/Hands.luau`;
 `client/UI/PlayedCard`, `PlayedLook`, `PlayedHands`), and a card that matters is lit
 (`client/UI/SpecialCard`, `Games/BitLeveling/Matters.luau`). How to write one: docs/CONTENT_GUIDE.md.
 
-- Twenty tales use them: `Games/BitLeveling/Events/Tale_*.luau`. `Tales.luau` deals seventeen of them over a
+- Twenty-one tales use them: `Games/BitLeveling/Events/Tale_*.luau`. `Tales.luau` deals eighteen of them over a
   life and keeps moments apart; three start with somebody in the walked city (`StreetTales.luau`,
   `server/HunterLive/LifePeople`, `client/StreetMark`).
 - The server says how it went: the screen sends which one was pressed, or for the hands the presses
@@ -2140,16 +2181,10 @@ A card can be played instead of read (`Engine/Scenes.luau`, `Engine/Hands.luau`;
 - Checks: `tests/scenes_check`, `tests/tales_check [lives] [seed]`, `tests/street_tale_check`,
   `tests/played_card_check pc|phone`, `tests/special_card_check`, `tests/special_lives_check [lives]`.
 
-## 29. Half done, kept on branches of their own (27 December, 14:00 UTC)
+## 29. Half done, kept on branches of their own (27 December, night)
 
-None of this is in the game yet. Each branch holds all there is of it.
+What each branch still holds that isn't in the game. `docs/HANDOFF.md` on the branch itself is newer than this list.
 
-- **claude/wip-r-packs**: done and in the game since the evening of 27 December (section 11, "A hall's monsters are a
-  pack").
-- **claude/wip-r-friends**: a Gate goes on when its leader walks out, falls or drops out
-  (`server/HunterLive/GatePass`). Compiles, no Gate test has run, and it changes how every fight ends
-  (`Engine/Battle.finish`). Next: `tests/gate_leader_check`, then coming back after a dropped connection, GO BACK
-  TO (name) on the title.
 - **claude/wip-r-magic**: done and in the game since the evening of 27 December. All 47 plain attacking spells and
   shots have a play of their own (`PlaysMagic3`, `PlaysMagic5`, `PlaysMagic6`), and 83 more moves left the crowded
   forms for these: no form has more than twelve moves but `shell mend`, a healing one. Played scenes are in
@@ -2158,11 +2193,29 @@ None of this is in the game yet. Each branch holds all there is of it.
   element) is `flier` in `client/PlayFxMagic3`. A weapon's technique that plays in a way of its own is called what it
   does (`Abilities_Techniques.NAMED`). All plays in one table: docs/BALANCE.md, written by
   `tools/bench/plays_table.luau`.
-- **claude/wip-r-life**: the 56 plain healing, song, holy, summoning and craft moves. Only words, numbers and the
-  design of all of them (`shared/Hunter/PlaysMagic4`, loaded by nothing); then 21 doubles of the fighters,
-  assassins and tanks.
-- **claude/wip-r-saltwind**: Saltwind in four acts. The whole plan is in `docs/SALTWIND_ACTS.md` there; written so
-  far are its people and the boat ride's words (`IslandStory`) and a first draft of act one on the server
-  (`HunterLive/IslandActs`, never run, loaded by nothing). Next: hook act one into `IslandOps`, `IslandArcs` and
-  `IslandHard`, then the films (`client/SaltwindFilm`), acts two to four, `tests/island_acts_check`; then Jeju.
-- Last of all: the hourly Monarch Invasion, from `docs/MONARCH_INVASION.md`.
+- **claude/wip-r-life**: 22 moves of the fighters, tanks and assassins that were twins of another one (Timberfall is a
+  tree you fell, the Moving Fortress a castle that walks).
+- **claude/wip-r-friends**: the second part of playing with friends (three Gates in one evening pay extra, SAY THANKS,
+  a friend's best find, results full height on a phone).
+- **claude/wip-r-saltwind**: Jeju, the way Saltwind was made (section 17): an entry in `IslandStory.ARC.jeju`, and what its
+  acts do that Saltwind's don't.
+- **claude/wip-r-packs**: a break in the street fought as a pack, measured first (no more than a tenth harder).
+- **claude/wip-r-invasion**: the hourly Monarch Invasion, from `docs/MONARCH_INVASION.md`.
+
+## 30. What your choices do (Gates you skip or leave)
+
+`shared/Games/BitLeveling/Fallout.luau` (what happens), `FalloutData.luau` (every word and number),
+`Events/Fallout_*.luau` (the cards that bring it back), `client/UI/ChoicesPage.luau` (the page CHOICES). Kept in the
+life as `life.fo`. Numbers: docs/BALANCE.md, "What your choices do".
+
+- **In the life**: a Gate's card says how many live there, who of yours is near and whether somebody else would go. A no is
+  decided afterwards: another team goes (and may pay for it), or it breaks: people with names, the News, the district.
+- **In the walked city**: `server/HunterLive/CityOrder.luau` keeps how every part of the city is (calm, uneasy, chaos,
+  given up) and dresses the streets. A live Gate's own card (`client/UI/EnterGate.luau`) has the same three lines
+  and **LEAVE IT** beside GO IN. `O.leave` rolls by the odds the card told; when nobody goes, the engine's plan for that
+  Gate becomes a break. `O.gone` (from `endIncident`) tells whoever left it how it ended, and it is kept in their life like
+  one they let go there. They can still come back: standing in the street counts as coming (`O.over`). Closing the
+  card is no answer and costs nothing. A Gate that comes with a story, or one far too strong, has no LEAVE IT.
+- **Try it**: mod menu, page New, "A Gate to leave to others" (nobody else goes to that one).
+- **Tests**: `tests/fallout_check` (the life), `tests/streets_check` (the city, 5b is LEAVE IT). Picture:
+  `lune run tools/ui/screens -- --pack BitLeveling --only --states enter-gate --device phone --out DIR`.

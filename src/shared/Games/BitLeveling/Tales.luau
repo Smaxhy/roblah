@@ -72,6 +72,8 @@ Tales.LIST = {
 	{ id = "shoes", first = "tl_shoes_1", slots = {} },
 	{ id = "mum", first = "tl_mum_1", slots = {} },
 	{ id = "open", first = "tl_open_1", slots = {} },
+	-- (whoever was on Saltwind when it ended: server/HunterLive/IslandLast)
+	{ id = "salt", first = "tl_salt_1", slots = {} },
 } :: { any }
 
 local function hash(s: string): number

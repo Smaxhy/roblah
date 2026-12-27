@@ -1,8 +1,9 @@
 --[[
-	THE RELIEF BOAT A CREW SAILS ON (BitLeveling, server): act one of an island's story (server/HunterLive/
-	IslandActs) is played on her deck, and its film (client/SaltwindFilm) is shot on a copy of her.
+	THE RELIEF BOAT A CREW SAILS ON (BitLeveling, shared): act one of an island's story (server/HunterLive/
+	IslandActs) is played on her deck, its film is shot on a copy of her, and the films of the end build
+	one of their own (client/SaltwindFilm).
 
-		Boat.build(B, cf, o)     B: IslandLand's builder; cf: her middle at the keel, sailing toward -Z
+		Boat.build(B, cf, o)     B: IslandLand's builder (or anything with its put); cf: her middle at the keel, sailing toward -Z
 		                         o = { hull, trim, name, sign, deck = 11.2 }
 	Her deck is flat and open from the bow back to the wheelhouse, with a bulwark all round. Her sides are
 	plates that follow a curve and rise to the bow. (Regions.ship is the wreck on the reef: a sister, plainer.)

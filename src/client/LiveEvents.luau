@@ -382,7 +382,8 @@ end
 local function setEvents(list: { any })
 	local live, marks = {}, {}
 	for _, v in list do
-		if type(v) == "table" and type(v.id) == "number" then
+		-- (the Monarch Invasion has the whole top of the screen to itself: client/Invasion)
+		if type(v) == "table" and type(v.id) == "number" and v.kind ~= "monarch" then
 			live[v.id] = true
 			bannerFor(v)
 			local c = card(v)
@@ -500,6 +501,9 @@ local function ended(e: any)
 	end
 	local K = LiveEvents.KINDS[e.kind] or { word = "EVENT", color = C.accent }
 	Notices.finish("live:" .. tostring(id))
+	if e.kind == "monarch" then
+		return -- (its own plate says it all: client/Invasion/Plate)
+	end
 	-- what it brought you, on the one queue; one you had no part in is only news
 	local r = e.reward
 	if type(r) == "table" then

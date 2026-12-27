@@ -507,6 +507,7 @@ Who always goes loses nobody to a Gate they were asked about, and their city sta
 - **Streets given up** (`D.DIFF.give`, `win`): after four breaks in one district on Easy, three on Normal and Crisis, two on Extreme. One, two, two and three Gates cleared there open them again. Each Gate cleared before that takes one break back.
 - **Fair**: nothing is held against anybody for a Gate more than a rank over theirs, one they never answered, or one before they were sixteen. Two cards that bring something back are two years apart at least; only the day a fence goes up doesn't wait for that.
 - **In the walked city** (`server/HunterLive/CityOrder.luau`): a break shakes its part of the city by 36 (E) to 84 (S), a cleared Gate takes 9 to 32 back, and by itself a street goes from chaos to calm in about twelve minutes. Streets that are given up in a life don't.
+- **A Gate in the walked city that you leave to others** (LEAVE IT on its card, `CityOrder.leave`): the same chances as in the life. When nobody goes it holds another 42 to 70 seconds, and one of rank C or more spreads 35% of the time. Somebody you know near it dies 18% of the time at most (30% in the life, where there's a call first), never a child, never while you mourn, and never when Hunters held the street. Closing the card is no answer and costs nothing.
 
 ## Old saves
 
@@ -522,10 +523,75 @@ A move has a **shape** (a cone, a dash, a rain) and, for most of them, a **play*
 - No form has more than twelve moves over the whole game (Mend, a healing one, still has fifteen). Of two alike and equally strong a path's own move stays, not the weapon's.
 - `lune run tests/move_play_check` casts every form on the live server and holds the rule; `lune run tests/play_fx_check` draws what the server sent.
 
+### Healing, songs, holy light, whom you call, and craft
+
+Every one of these 56 moves is something you do: aim it, catch it, stand in it, pass it on, time it. Whoever it helps sees it on themselves (a green ring and what they got). Alone each still gives: the healer mends, or a light fights for them. A play that shares out its healing itself (`mercy = true` in its row) gives about 0.6 of the move's healing if you just press it and 1.3 if you play it well; `heals`, `guards`, `healMul` and `guardMul` in a row are what it may give at all. The packs are `Hunter/PlaysMagic4` and what it joins (`PlaysBloom`, `PlaysSongs`, `PlaysHosts`, `PlaysHoly`, `PlaysCraft`, `PlaysWard`), each with a half on the server and one on the client. Played scenes with what each must do: `lune run tests/magic_play_check "lantern,sun"`.
+
+| Kind | Move (key) | Play and form | What you do |
+|---|---|---|---|
+| Healing | First Aid (Q) | `poise wrap` | Stand still: each turn mends more. Walk and it tears. |
+|  | Helping Wind (E) | `windrun pass` | Run past friends: they run and mend. Press: one long leap. |
+|  | Mending Line (R) | `lifeline chain` | Hold it on somebody: it runs on. Friends mend, foes burn. |
+|  | Clear Mind (T) | `pace breath` | Press as each ring shuts: a deep breath mends you all. |
+|  | Barrier (T) | `dome keepout` | A dome that throws foes out. Press: it bursts outward. |
+|  | Mercy Seal (E) | `mercy seal` | A foe fights for you, and its blows mend. Press: it breaks. |
+|  | Regeneration (R) | `rewind wounds` | What you just lost flows back. Press: all at once. |
+|  | Radiant Burst (R) | `harvest burst` | Each foe hit leaves a spark. Walk through it, or call them. |
+| What grows | Bloom Burst (Q) | `bed again` | A bed of flowers. Each new one sets off all that stand. |
+|  | Grove Road (E) | `grove road` | A road takes you along, and mends friends. Press: it blooms. |
+|  | Spring Comes Again (G) | `season year` | Winter, thaw, spring: held, washed off, and all of you mend. |
+|  | The World in Bloom (G) | `bud world` | A great bud drinks from foes and your blows. Press: it opens. |
+|  | The Forest Wakes (G) | `forest wake` | Press for each of three trees. Between them the ground wakes. |
+|  | Breath of Spring (G) | `gale breath` | Breathe in, hold it, press: a gale of petals mends all. |
+|  | Second Chance (G) | `second chance` | Whoever would fall is back at their light instead. Once. |
+|  | Second Life (G) | `chalice font` | Your blows fill a great cup. Press: it pours over all. |
+| Songs | Lullaby (R) | `lull song` | Hold and sing them to sleep. A sleeper takes far more. |
+|  | Keeper's Round (Q) | `pace round` | Six notes. Press on the beat: each strikes twice. |
+|  | Resonance (R) | `note carry` | It jumps on, louder each time. Press: all it touched ring. |
+|  | Shatter Note (R) | `note glass` | Hold; let go as the two rings meet, and glass shatters. |
+|  | Chorus Call (Q) | `note answer` | Each foe answers with a line to you, through all between. |
+|  | Echoing Round (E) | `note ride` | Three leaps. Every place you landed rings again each time. |
+|  | The Ringing Street (R) | `street ring` | Each step rings and mends. Every fourth rings them all. |
+|  | Hymn of Return (G) | `peal hymn` | A great bell strikes three times: all you lost comes back. |
+| Whom you call | Knight Call (R) | `squire knight` | A knight strikes with your skills. Press: he leaps where you aim. |
+|  | Guardian of Spring (E) | `squire warden` | A tree takes three blows for you. Press: its roots mend. |
+|  | The Great Stag (G) | `squire stag` | A giant stag charges. Press to wheel it, four times. |
+|  | The Wild Court (G) | `squire court` | Four beasts, a press each: gather, stomp, dive, charge. |
+|  | Vanguard Riders (E) | `march riders` | Riders drive foes into one heap. Press to ride along. |
+|  | The Host Marches (G) | `march column` | Eight walk before you and shield you. Press: they charge. |
+|  | The Marching Host (G) | `march waves` | Rank after rank marches where you aim. Press: all at once. |
+| Holy light | Sanctum Field (R) | `lantern stand` | Walk under it: it mends, and your blows burn. Press: it bursts. |
+|  | Noonfall (R) | `sun noon` | A sun follows your aim, hotter all the time. Press: it falls. |
+|  | Daybreak Over the City (G) | `sun dawn` | The sun comes up over the field. Press at noon. |
+|  | Dawn Hymn (T) | `sun hymn` | It grows while you don't strike. Your first blow sends it. |
+|  | Grace (G) | `grace wings` | Under these wings nobody falls. Press: they beat once. |
+|  | Rebirth (G) | `rebirth seed` | Wait inside the seed, then rise. The longer, the more. |
+|  | Evergreen Sanctum (G) | `orchard grove` | Fruit turns gold: walk to one. Press: it all falls. |
+|  | Lantern Road (E) | `lantern road` | Lanterns behind you. Walk through one to take its light. |
+| Craft: every Hunter can learn these | Blink (E) | `heels nick` | Gone, and there. A blow in that moment hits air. |
+|  | Swift Feet (E) | `heels far` | The farther you run, the harder your next blow. |
+|  | Mana Armor (T) | `poise skin` | Blows cost MP, not Health. Press: it bursts off you. |
+|  | Challenge (R) | `poise dare` | All come at you. The lower your Health, the harder you hit back. |
+|  | Unhurried (T) | `poise calm` | Stand still: stone grows over you. Press: it flies off. |
+|  | Mana Barrier (T) | `dome bubble` | A friend is safe in it, a foe is shut in. Press: one more. |
+|  | Masterwork (G) | `pace forge` | Three hammer strokes on the beat, then the master blow. |
+|  | Shift Worker's Pace (T) | `pace walk` | Keep walking and your wounds close. Press: rest. |
+| What stands before others | Standing Order (T) | `poise front` | A wall that turns with you. Press: it runs forward. |
+|  | Rounds (T) | `street rounds` | Pass friends to heal, foes to burn. Press: all at once. |
+|  | Signature (G) | `signature three` | Your last three skills strike once more, then all of it. |
+|  | Rain Canopy (G) | `dome rain` | Under the rain blows are soft. Press: it sweeps foes out. |
+|  | Dew Wand Clear Light (T) | `chalice dew` | Drops gather while nobody hits you. Press: they heal. |
+|  | Feather Fan Sanctum (G) | `dome feathers` | Each blow takes a feather, and it flies back. Press: all fly. |
+|  | Moon Mirror Bright Bonk (Q) | `mercy flash` | Dazzle a foe: its next blow heals you. |
+|  | Parasol Sanctum (G) | `dome parasol` | It catches what falls on you. Press: it flies out. |
+|  | Light Vessel Bright Bonk (Q) | `chalice cup` | Your blows fill a cup. Press: drink it, or pour it out. |
+
+At most 12 moves have one form over the whole game (some older ones have more), and within one Hunter's reach no two moves on a key play alike. What a party member needs to know of a play (is it for close by, for a crowd, for somebody hurt, does it move foes) is a line in `Moves.WANT`, `server/HunterLive/AllyMoves`; without `moves = true` one that moves foes would pull yours away (`lune run tests/npc_moves_check 2`).
+
 <!-- plays: lune run tools/bench/plays_table.luau -->
 ### Every play
 
-180 plays, 425 forms in use, 2056 moves, 25 of them plain. A form's own words are in its file (`Hunter/<part>.luau`: `words`); the server does it in `server/HunterLive/<part>.luau` (`MovePlay`: `Plays.luau`), the client draws it in `client/PlayFx…`.
+187 plays, 450 forms in use, 2056 moves, 0 of them plain. A form's own words are in its file (`Hunter/<part>.luau`: `words`); the server does it in `server/HunterLive/<part>.luau` (`MovePlay`: `Plays.luau`), the client draws it in `client/PlayFx…`.
 
 **`MovePlay`**
 
@@ -657,12 +723,28 @@ A move has a **shape** (a cone, a dash, a rain) and, for most of them, a **play*
 |---|---|---|
 | bed | Beds of flowers | again 1 |
 | bud | One great bud | world 1 |
-| chalice | The cup | font 1 |
+| chalice | The cup | cup 1, dew 1, font 1 |
 | forest | Three trees | wake 1 |
 | gale | One great breath | breath 1 |
 | grove | A road of flowers | road 1 |
 | season | The year goes by | year 1 |
 | second | Back to where you stood | chance 1 |
+
+**`PlaysCraft`**
+
+| Play | What it is | Its forms, and how many moves have each |
+|---|---|---|
+| heels | Quick heels | far 1, nick 1 |
+
+**`PlaysHoly`**
+
+| Play | What it is | Its forms, and how many moves have each |
+|---|---|---|
+| grace | Wings over you all | wings 1 |
+| lantern | Lanterns | road 1, stand 1 |
+| orchard | An orchard | grove 1 |
+| rebirth | A seed of light | seed 1 |
+| sun | The sun | dawn 1, hymn 1, noon 1 |
 
 **`PlaysHosts`**
 
@@ -713,12 +795,12 @@ A move has a **shape** (a cone, a dash, a rain) and, for most of them, a **play*
 
 | Play | What it is | Its forms, and how many moves have each |
 |---|---|---|
-| dome | A dome | keepout 1 |
+| dome | A dome | bubble 1, feathers 1, keepout 1, parasol 1, rain 1 |
 | harvest | Gather the light | burst 1 |
 | lifeline | Hold the line | chain 1 |
-| mercy | Mercy | seal 1 |
-| pace | In time with it | breath 1, round 1 |
-| poise | Stand still for it | wrap 1 |
+| mercy | Mercy | flash 1, seal 1 |
+| pace | In time with it | breath 1, forge 1, round 1, walk 1 |
+| poise | Stand still for it | calm 1, dare 1, front 1, skin 1, wrap 1 |
 | rewind | As it was | wounds 1 |
 | windrun | Run past them | pass 1 |
 
@@ -760,7 +842,13 @@ A move has a **shape** (a cone, a dash, a rain) and, for most of them, a **play*
 | lull | Sung to sleep | song 1 |
 | note | One note | answer 1, carry 1, glass 1, ride 1 |
 | peal | The great bell | hymn 1 |
-| street | Where you walk | ring 1 |
+| street | Where you walk | ring 1, rounds 1 |
+
+**`PlaysWard`**
+
+| Play | What it is | Its forms, and how many moves have each |
+|---|---|---|
+| signature | All that you are | three 1 |
 <!-- /plays -->
 
 ## Changing it
