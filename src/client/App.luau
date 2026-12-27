@@ -2139,7 +2139,7 @@ function App.start()
 
 	-- the News page: what you missed first, then the country's news (UI/HunterBoard)
 	function actions.openNews()
-		(require(UI:WaitForChild("HunterBoard")) :: any).open(partyGui, call, nil, { tab = if Notices.unread > 0 then "you" else nil })
+		(require(UI:WaitForChild("HunterBoard")) :: any).open(partyGui, call, nil, { tab = if Notices.unread > 0 then "you" else nil, choices = if state.life then actions.openChoices else nil })
 	end
 	-- HOW TO PLAY: six short cards (UI/HowTo); another pack has only its guidebook
 	function actions.openHowTo()

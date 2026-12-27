@@ -434,7 +434,7 @@ function F.install(pack: any): any
 	end
 	function api.orderView(life: any): any
 		local n, s = api.order(life)
-		return { level = n, word = D.LEVEL[n], line = D.LEVEL_LINE[n], why = s and s.why or nil, left = s and math.floor(s.u + 0.5) or 0 }
+		return { level = n, word = D.LEVEL[n], line = D.LEVEL_LINE[n], why = s and s.why and F.gateName(s.why) or nil, left = s and math.floor(s.u + 0.5) or 0 }
 	end
 	function api.shake(sim: any, life: any, district: string, n: number, why: string?, report: any, tell: boolean?)
 		local st = state(life)
@@ -497,6 +497,29 @@ function F.install(pack: any): any
 			end
 		end
 	end
+	-- the News says under it what you did, and who it cost (client/UI/HunterBoard)
+	local function byline(life: any, s: any, k: string, th: any)
+		local who = th and th.who and th.who.f .. " " .. th.who.l or nil
+		local line = fill(D.NEWS[k] or D.NEWS.let, { who = who or "Somebody else" })
+		if th and (th.dead or 0) > 0 and who and k ~= "came" and k ~= "others" then
+			line ..= " " .. fill(D.NEWS.one, { who = if th.near and th.near.fate == "dead" then th.near.who else who .. ", who " .. th.who.w })
+		elseif th and who and (th.live or 0) > 0 then
+			-- (what you stopped, by place and name)
+			local n = if th.live == 1 then "One person is" else capital(num(th.live)) .. " people are"
+			local known = who .. ", who " .. th.who.w
+			line ..= " " .. fill(if th.live == 1 then D.NEWS.alone else D.NEWS.alive, { n = n, who = known }) .. (if th.live > 1 then " " .. fill(D.NEWS.is, { who = known }) else "")
+		end
+		local found = false
+		for _, x in (life.gw and life.gw.news) or {} do
+			if x.n ~= nil and x.n == s.n then
+				x.you, found = line, true
+			end
+		end
+		if not found and (th and (th.live or 0) > 0) then
+			HW.addNews(life, "local", fill(D.NEWS.shut, { Gate = capital(F.gateName(F.short(s.placeName))) }), "good", { n = s.n })
+			life.gw.news[#life.gw.news].you = line
+		end
+	end
 	local function front(life: any, id: string, th: any)
 		local st = state(life)
 		st.by[id] = th and th.n or nil
@@ -544,6 +567,9 @@ function F.install(pack: any): any
 		say(sim, life, report, if pal then fill(D.CLEARED_FRIEND, words) else fill(Rng.pick(d, pool), words), if how == "died" then "bad" else nil)
 		if pal then
 			pal.bond = math.clamp((pal.bond or 50) - 3, 0, 100)
+		end
+		if fair then
+			byline(life, s, "others", th)
 		end
 		if fair and (how or pal or Rng.chance(d, 0.4)) then
 			add(life, th)
@@ -624,6 +650,7 @@ function F.install(pack: any): any
 		end
 		record(sim, life, slot, if th.dead > th.rank * 2 then "break_spread" else "break_contained", th.dead)
 		add(life, th)
+		byline(life, s, th.k, th)
 		st.lost += th.dead
 		st.hurt += th.hurt
 		api.shake(sim, life, th.district, D.SHAKE[th.rank] * (if s.urban then 1 else 0.5) * (if soft then 0.7 else 1), th.place, o.report, true)
@@ -694,6 +721,9 @@ function F.install(pack: any): any
 		end
 		record(sim, life, slot, "cleared", 0)
 		if won ~= true then
+			if not sent then
+				byline(life, s, if slot.last then "late" else "came", nil)
+			end
 			return
 		end
 		local r = math.clamp(s.rank or 1, 1, 6)
@@ -706,6 +736,7 @@ function F.install(pack: any): any
 		local th = about(life, slot, "came")
 		th.live = n
 		th.who = stranger(life, d, s.country, Rng.chance(d, 0.35))
+		byline(life, s, if slot.last then "late" else "came", th)
 		local near = s.near
 		local rel = near and relOf(life, near.id)
 		if near and rel and rel.alive then
@@ -815,6 +846,7 @@ function F.install(pack: any): any
 		if fine then
 			record(sim, life, slot, "cleared", 0)
 			if useful then
+				byline(life, s, if did == "reported" then "called" else "stood", nil)
 				say(sim, life, report, fill(Rng.pick(d, if did == "reported" then D.CALLED_FINE else D.STAYED_FINE), { day = num(math.max(1, th.day - 2)) }), "good")
 				if did == "reported" then
 					th.who = stranger(life, d, s.country)
@@ -828,6 +860,9 @@ function F.install(pack: any): any
 		th.hurt = math.max(1, count(d, D.HURT[r], (s.pop or 0.5) * (if useful then 0.4 else 1)))
 		th.who = stranger(life, d, s.country)
 		record(sim, life, slot, "break_contained", th.dead)
+		if useful then
+			byline(life, s, if did == "reported" then "called" else "stood", th)
+		end
 		api.shake(sim, life, th.district, D.SHAKE[r] * 0.6, th.place, report, true)
 		say(sim, life, report, fill(if useful then D.STAYED_BROKE elseif far then D.BROKE_FAR else D.BROKE_PLAIN, { Gate = capital(F.gateName(th.place)), nth = nth(th.day), toll = api.toll(th), rank = HW.rankWord(r) }), if useful then nil else "bad")
 		return if useful then true else nil
@@ -864,6 +899,7 @@ function F.install(pack: any): any
 				st.hurt += th.hurt
 			end
 			add(life, th)
+			byline(life, s, th.k, th)
 			if th.near.fate == "dead" then
 				th.dead += 1
 				api.lose(sim, life, rel, near, th, s, report)
@@ -890,6 +926,7 @@ function F.install(pack: any): any
 			st.lost += th.dead
 			st.hurt += th.hurt
 			add(life, th)
+			byline(life, s, "ran", th)
 			say(sim, life, report, api.toll(th), if th.dead > 0 then "bad" else nil)
 			return true
 		end
@@ -1179,7 +1216,7 @@ function F.install(pack: any): any
 		local st = type(life.fo) == "table" and life.fo or nil
 		local def = pack.districts[life.district] or {}
 		local v = api.orderView(life)
-		local streets = { { name = def.name or "Your city", here = true, level = v.level, word = v.word, line = v.line, why = v.why and F.gateName(v.why) or nil } }
+		local streets = { { name = def.name or "Your city", here = true, level = v.level, word = v.word, line = v.line, why = v.why } }
 		local last = {}
 		if st then
 			local ids = {}
