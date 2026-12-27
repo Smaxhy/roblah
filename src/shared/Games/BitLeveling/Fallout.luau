@@ -1271,10 +1271,11 @@ function F.install(pack: any): any
 	-- THE ROSTER ASKS: a Hunter with a licence who hasn't been asked about a Gate for some years is, in
 	-- any job. So what you do about Gates is a choice in every life. The card is the roster's own (or
 	-- your guild's, or your licence desk's), and the Gate is as real as any (HunterWorld.seekRaid)
-	-- (is it time? Then its Gate has a place in the year before what can wait: LifeStory)
-	function api.due(life: any): boolean
+	-- (is it time? Then its Gate has a place in the year before what can wait: LifeStory. more: how many
+	-- years longer it should be, in a life that's full)
+	function api.due(life: any, more: number?): boolean
 		local st = type(life.fo) == "table" and life.fo or nil
-		return st ~= nil and type(st.asked) == "number" and life.flags.licensed == true and life.age >= F.ADULT and life.age <= D.ASK.last and life.age - st.asked >= D.ASK.gap
+		return st ~= nil and type(st.asked) == "number" and life.flags.licensed == true and life.age >= F.ADULT and life.age <= D.ASK.last and life.age - st.asked >= D.ASK.gap + (more or 0)
 	end
 	function api.ask(sim: any, life: any): boolean
 		local st = state(life)
