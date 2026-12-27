@@ -274,6 +274,17 @@ function HunterLive.start(opts: any?)
 		return Cinematics.active() == true
 	end)
 	Notices.money = Format.money
+	-- YOUR FRIENDS: a gold name over each, their dot on the map, and the one line each of them sends
+	-- you ("Kai calls you", "Kai is at a Gate"). client/FriendMarks
+	pcall(function()
+		HunterLive.friendMarks = require(script.Parent:WaitForChild("FriendMarks"))
+		HunterLive.friendMarks.start({
+			event = Event, call = call, toast = toast,
+			walking = function() return HunterLive.walking == true end,
+			busy = function() return Cinematics.active() == true end,
+			gate = function() local ch = player.Character return ch ~= nil and ch:GetAttribute("Dungeon") ~= nil end,
+		})
+	end)
 
 	-- ── gates ──
 	local gates: { [number]: any } = {}
@@ -636,6 +647,9 @@ function HunterLive.start(opts: any?)
 		if kind == "play" then
 			-- (how moves play, beat by beat: client/PlayFx)
 			(require(script.Parent.PlayFx) :: any).on(d)
+			if AbilitySfx then
+				AbilitySfx.beat(d) -- (and what it sounds like: client/PlayVoices)
+			end
 			return
 		elseif kind == "reign" then
 			-- (what a Monarch leaves standing: client/ReignFx)
@@ -741,16 +755,24 @@ function HunterLive.start(opts: any?)
 				g.vfx:surge(1)
 			end
 		elseif kind == "gateOpen" then
-			local g = gates[d.id]
-			if g then
-				flash(g.core.Position, BLUE, g.size * 1.5, 0.8)
-				g.vfx:surge(1.5)
-				shakeNear(g.pos, 0.8, 120)
-				sound("gate.open", g.core.Position, 1, nil, { rank = g.rank })
+			-- (a scene of it may be right behind this: then it opens when the scene says so, client/CityScenes)
+			task.delay(0.15, function()
+				local g = gates[d.id]
+				if not g then
+					return
+				end
+				local film = Cinematics.current()
+				local at = film and film.kind == "gateOpen" and v3(film.data.at)
+				if not (at and (at - g.pos).Magnitude < 70) then
+					flash(g.core.Position, BLUE, g.size * 1.5, 0.8)
+					g.vfx:surge(1.5)
+					shakeNear(g.pos, 0.8, 120)
+					sound("gate.open", g.core.Position, 1, nil, { rank = g.rank })
+				end
 				if WorldSfx and not g.hum then
 					g.hum = WorldSfx.gate("hum", g.core, { rank = g.rank, fadeIn = 2 })
 				end
-			end
+			end)
 		elseif kind == "redGate" then
 			local g = gates[d.id]
 			if g then
@@ -1055,6 +1077,9 @@ function HunterLive.start(opts: any?)
 		-- the powers of this Gate: what you have, and the three to pick from
 		if type(d.power) == "table" and HunterLive.powers then
 			step("powers", HunterLive.powers.set, HunterLive.powers, d.power)
+			if HunterLive.hud then
+				step("powersKept", HunterLive.hud.powers, HunterLive.hud, d.power) -- (the results plate names them)
+			end
 		end
 		-- the skill bar: what's in it, a cooldown the server started, mana, a cast refused
 		if HunterLive.onBar then
@@ -3507,6 +3532,10 @@ function HunterLive.start(opts: any?)
 		end
 		if was and not HunterLive.walking then
 			HunterLive.showLife()
+			-- (a heart that beat because you were nearly down, and the dull world round it, stay behind)
+			pcall(function()
+				(require(script.Parent:WaitForChild("HitSfx")) :: any).near(1, 1)
+			end)
 			local okL, errL = pcall(WorldLight.finish)
 			if not okL then
 				warn("[BitLeveling] walk, the light: " .. tostring(errL))
@@ -3706,6 +3735,20 @@ function HunterLive.start(opts: any?)
 	-- (the LOW HEALTH warning: under this share, once per dip, at most every 20 seconds)
 	local LOW_HP = 0.3
 	local lowWarned, lowWarnAt = false, -100
+	-- (your own heart when you're nearly down, and quiet again once you stand or leave the walk)
+	local heartOn = false
+	function HunterLive.heart(ratio: number)
+		if ratio >= LOW_HP and not heartOn then
+			return
+		end
+		local okHeart, H = pcall(function()
+			return require(script.Parent:WaitForChild("HitSfx")) :: any
+		end)
+		if okHeart then
+			pcall(H.near, ratio, 0.1)
+			heartOn = ratio > 0 and ratio < LOW_HP or (require(script.Parent.WorldSfx) :: any).dullness > 0
+		end
+	end
 	-- (one tick of the walk's HUD; a tick that breaks is reported once and the next one runs:
 	-- the HUD never freezes for the rest of the session)
 	local hudBroke = false
@@ -3724,6 +3767,7 @@ function HunterLive.start(opts: any?)
 				if hum and hrp then
 					-- (low Health: say plainly that you can die out here, and what to do; once per dip)
 					local ratio = hum.Health / math.max(1, hum.MaxHealth)
+					HunterLive.heart(ratio)
 					if ratio > 0 and ratio < LOW_HP then
 						if not lowWarned and os.clock() - lowWarnAt > 20 then
 							lowWarned, lowWarnAt = true, os.clock()
@@ -4280,6 +4324,19 @@ function HunterLive.start(opts: any?)
             end)
         end
     end
+    -- (your friends: gold, with their first letter; pressed, the way to them)
+    local mates=if HunterLive.friendMarks then HunterLive.friendMarks.list() else {}
+    for _,f in mates do
+        if not f.at then continue end
+        local dot=pin(f.at,string.upper(utf8.char(utf8.codepoint(f.name,1))),Theme.dim.gold)
+        dot.Name,dot.TextColor3,dot.ZIndex="Friend",Theme.tint.gold,Z+3
+        make("UIStroke",{Color=Theme.tint.gold,Thickness=1.5},dot)
+        dot.Activated:Connect(function()
+            target=HunterLive.friendMarks.follow(f.id)
+            places[target]=f.at
+            w.close()
+        end)
+    end
     -- (you, in the middle: always over the rest)
     local me=pin(here,"",C.accent)
     me.Size=UDim2.fromOffset(12,12) me.ZIndex=Z+3 me.Active=false me.Interactable=false
@@ -4297,8 +4354,9 @@ function HunterLive.start(opts: any?)
      if not point then continue end
      local function route() target=name w.close() end
      pin(point,tostring(i)).Activated:Connect(route)
-     GuiKit.row({parent=list,order=2+i,title=i.."  "..name,value=math.floor((here-point).Magnitude).." m",height=44,selected=target==name,onClick=route})
+     GuiKit.row({parent=list,order=20+i,title=i.."  "..name,value=math.floor((here-point).Magnitude).." m",height=44,selected=target==name,onClick=route})
     end
+    for i,f in mates do HunterLive.friendMarks.row(list,2+i,f,w.close) end
     end)
    end)
    dock:GetPropertyChangedSignal("Visible"):Connect(function()
@@ -4316,6 +4374,11 @@ function HunterLive.start(opts: any?)
      if not HunterLive.walking or dungeon then target=nil index=0 continue end
      local cam=Workspace.CurrentCamera
      local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+     -- (a friend walks about: the way there goes with them, and ends once you're there)
+     if target and places and HunterLive.friendMarks then
+      local on,moved=HunterLive.friendMarks.track(target,places)
+      if not on then target=nil elseif moved then itinerary=nil end
+     end
      if target and places and places[target] and root and cam and not player.Character:GetAttribute("AtHome") then
       if not itinerary or itinerary.goal~=target or itinerary.places~=places then itinerary=journal.route(places,target,root.Position) end
       local pt,via=places[target],false

@@ -180,6 +180,30 @@ THEME.eclipse, THEME.glasswood, THEME.glasssea, THEME.choir, THEME.kingsroad = "
 require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("PlaceKin")).fill(THEME)
 AmbientSfx.THEME = THEME
 
+-- the room each of them rings like (SoundService.AmbientReverb): blows, steps and roars come back off
+-- its walls. Outside there are none
+AmbientSfx.ECHO = {
+	cave = "Cave", mine = "Cave", nest = "Cave", hive = "SewerPipe", burrow = "Cave", keep = "StoneRoom", camp = "Plain",
+	crypt = "StoneCorridor", hall = "Hallway", wild = "Forest", swamp = "Forest", frost = "Cave", fire = "Cave", forge = "Hangar",
+	peak = "Mountains", deep = "Auditorium", desert = "Plain", ruins = "Alley", tunnel = "SewerPipe", works = "Hangar",
+	dream = "Auditorium", arena = "Arena", lair = "Auditorium", stars = "ConcertHall", holy = "ConcertHall",
+}
+local echoNow: string? = nil
+function AmbientSfx.echo(name: string?)
+	local want = name or "NoReverb"
+	if want == echoNow then
+		return
+	end
+	echoNow = want
+	pcall(function()
+		game:GetService("SoundService").AmbientReverb = (Enum.ReverbType :: any)[want]
+	end)
+end
+-- (which one it is now; nil: a screen has set its own since: UI/World3D)
+function AmbientSfx.echoing(): string?
+	return echoNow
+end
+
 function AmbientSfx.setOf(theme: string?): string
 	return THEME[theme or ""] or (if SETS[theme or ""] then theme :: string else "cave")
 end
@@ -307,13 +331,16 @@ function AmbientSfx.start(isWalking: (() -> boolean)?)
 		local pos = root and root:IsA("BasePart") and root.Position or nil
 		local list = {}
 		local sweet: { string }? = nil
+		local echo: string? = nil
 		local inDungeon = ch ~= nil and ch:GetAttribute("Dungeon") ~= nil
 		if not AmbientSfx.enabled or pos == nil then
 			list = {}
 		elseif inDungeon then
 			local theme = themeAt(pos)
 			list, sweet = AmbientSfx.dungeonBeds(theme)
+			echo = AmbientSfx.ECHO[AmbientSfx.setOf(theme)] or "Cave"
 		elseif walkingNow() == true then
+			echo = "NoReverb"
 			local folder = ReplicatedStorage:FindFirstChild("BitLevelingCity")
 			if folder then
 				local extent = tonumber(folder:GetAttribute("Extent")) or 2600
@@ -334,6 +361,7 @@ function AmbientSfx.start(isWalking: (() -> boolean)?)
 						-- (the lava tube; the divers' cave; the high mountain)
 						if p.X>-620 and p.X< -300 and p.Z> -100 and p.Z<230 and p.Y<62 or p.X>-690 and p.X< -560 and p.Z>510 and p.Z<610 and p.Y<20 then
 							list={{"amb.cave",.94},{"amb.drips",.78},{"amb.wind",.2}}
+							echo="Cave"
 						elseif p.Y > 122 then
 							list={{"amb.wind.cold",.68},{"amb.water.lap",.39},{"amb.wind",.29}}
 						elseif p.Z<430 and math.abs(p.X)<900 then zone="park" end
@@ -343,6 +371,7 @@ function AmbientSfx.start(isWalking: (() -> boolean)?)
 						local under=Vector3.new(p.X-90,0,p.Z+330).Magnitude<310 and p.Y<62 and p.Z<20
 						if under then
 							list={{"amb.cave",.94},{"amb.drips",.6},{"amb.wind",.16}}
+							echo="Cave"
 						elseif p.Y > 110 then
 							list={{"amb.wind.cold",.6},{"amb.wind",.34}}
 						elseif p.Z<330 then zone="park" end
@@ -352,6 +381,19 @@ function AmbientSfx.start(isWalking: (() -> boolean)?)
 					end
 				end
 			end
+		end
+		if echo then
+			AmbientSfx.echo(echo)
+		elseif echoNow then
+			-- (a screen's own set is up: it says how it rings, UI/World3D; we say it again when you walk.
+			-- Where nothing has said so since, the hall you left stops ringing)
+			pcall(function()
+				local sounds = game:GetService("SoundService")
+				if (sounds.AmbientReverb :: any).Name == echoNow then
+					sounds.AmbientReverb = Enum.ReverbType.NoReverb
+				end
+			end)
+			echoNow = nil
 		end
 		local mult = if os.clock() < duckUntil then duckLevel else 1
 		crossfade(W, list, mult)

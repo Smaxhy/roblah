@@ -112,7 +112,9 @@ if process.args[1] ~= "alike" then
 	unit /= MP.PLAYS.split.dmg
 	local rows, odd, quiet, wide = {}, {}, {}, {}
 	-- (those that need a blow landed or taken to do their work are played in section 2)
-	local NEEDS = { ["reign_edges bow"] = true, ["reign_horizon eye"] = true, ["reign_winter mantle"] = true, ["reign_sky spiral"] = true, stance = true, banner = true, vow = true, lives = true, link = true, brand = true, trap = true, riposte = true, shell = true, tether = true, hush = true, decoy = true, trail = true, fence = true, gates = true, swap = true, anchor = true, loose = true, facing = true, focus = true, height = true, ride = true, veil = true, skyfall = true }
+	local NEEDS = { ["reign_edges bow"] = true, ["reign_horizon eye"] = true, ["reign_winter mantle"] = true, ["reign_sky spiral"] = true, stance = true, banner = true, vow = true, lives = true, link = true, brand = true, trap = true, riposte = true, shell = true, tether = true, hush = true, decoy = true, trail = true, fence = true, gates = true, swap = true, anchor = true, loose = true, facing = true, focus = true, height = true, ride = true, veil = true, skyfall = true,
+		-- (the pack of blades: they need your own blows)
+		kickable = true, ringed = true, spring = true, dodger = true, dance = true, windup = true, pins = true, stride = true, copycat = true, ["giant fist"] = true }
 	local n = 0
 	local only = process.env.PLAY_ONLY -- (a pattern, or a few with commas: just these plays, for the beats)
 	local function wanted(play: string): boolean
@@ -123,8 +125,16 @@ if process.args[1] ~= "alike" then
 		end
 		return false
 	end
-	for play, p in MP.PLAYS do
-		if not wanted(play) then
+	-- (the beats a part at a time: PLAY_PART=2/6)
+	local part, of = string.match(process.env.PLAY_PART or "1/1", "^(%d+)/(%d+)$")
+	local names = {}
+	for play in MP.PLAYS do
+		table.insert(names, play)
+	end
+	table.sort(names)
+	for i, play in names do
+		local p = MP.PLAYS[play]
+		if not wanted(play) or i % (tonumber(of) :: number) ~= (tonumber(part) :: number) - 1 then
 			continue
 		end
 		for form in p.forms do
@@ -272,9 +282,9 @@ local function always(what: string): boolean
 end
 local MOVES = { dash = true, flow = true, anchor = true, ride = true, veil = true, swap = true, skyfall = true, hook = true, facing = true, gates = true, trail = true, height = true, decoy = true,
 	-- (the pack of blades: server/HunterLive/PlaysBlades)
-	carry = true, stowaway = true,
+	carry = true, stowaway = true, seesaw = true, slide = true, vault = true, stride = true, ["windup run"] = true, pincer = true, boost = true,
 	-- (the pack of magic: server/HunterLive/PlaysMagic)
-	["bond step"] = true }
+	["bond step"] = true, ["prelude free"] = true, ["prelude wide"] = true, ["poles fold"] = true, glide = true }
 do
 	for _, class in F.CLASSES do
 		local fams = {}

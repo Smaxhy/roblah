@@ -160,8 +160,19 @@ def _(k):
 
 @design("mid_burrows")
 def _(k):
-    m = body(k, metal=(140, 128, 116), rust=(176, 100, 62), glow=(255, 120, 60), trim=(200, 160, 100))
+    m = body(k, metal=(140, 128, 116), rust=(176, 100, 62), glow=(255, 120, 60), trim=(200, 160, 100), wood=(116, 84, 56), cloth=(168, 58, 46))
+    # one claw that has kept growing, and what was left in its back by those who came before you
+    grow(m, "ArmR", 1.75)
     lo, hi = box(m, "Body")
+    for i, (J, x, u, ax, az, L) in enumerate((("Body", 0.42, 0.65, -14, -22, 2.3), ("Abdomen", -0.35, 0.25, 12, 20, 2.7), ("Abdomen", 0.30, 0.60, 24, -12, 2.2), ("Abdomen", -0.20, 0.85, 38, 14, 1.8))):
+        l2, h2 = box(m, J)
+        p = A((x, h2[1] - 0.15, l2[2] + (h2[2] - l2[2]) * u))
+        g = limb("wood", [(0, -0.2, 0), (0, L, 0)], 0.075, n=6, box=0.6) + band("metal", (0, L * 0.45, 0), 0.09, 0.09, 0.2, 0.03, n=6, sq=0, box=0)
+        if i % 2:
+            g = g + plate("cloth", [(0, L - 0.05), (0, L - 0.62), (0.55, L - 0.50), (0.42, L - 0.33), (0.62, L - 0.12)], (0, 0, 0), (0, 0, 1), (0, 1, 0), 0.03, 0.02, box=0.4)
+        else:
+            g = g + blob("metal", (0, L, 0), 0.13, seg=(4, 6), box=0)
+        m.add(J, g.turn(euler(x=ax, z=az)).move(p), gear=True)
     # riveted plates over an old wound, a lance head hammered onto the sting
     for i, J in enumerate(("Body", "Abdomen")):
         l2, h2 = box(m, J)

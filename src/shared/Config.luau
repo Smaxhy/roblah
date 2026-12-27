@@ -435,6 +435,7 @@ return {
 			opening = { 9042645063 },
 		},
 		openingRise = 100, -- the second its climax starts (the film lands on it)
+		openingChoir = 49, -- and the second its choir comes in (the six Hunters let go)
 		-- which mood plays where (the client picks the first that applies)
 		-- Quick checks, the lore panel and celebrations don't change the music any more.
 		places = {

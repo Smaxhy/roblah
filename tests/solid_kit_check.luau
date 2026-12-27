@@ -76,16 +76,17 @@ local function boxOf(parts: { any }, frame: any): (any, any)
 	local lo, hi = { math.huge, math.huge, math.huge }, { -math.huge, -math.huge, -math.huge }
 	for _, p in parts do
 		local cf, s = frame:Inverse() * p.CFrame, p.Size / 2
-		local round = p:IsA("Part") and p.Shape.Name == "Cylinder" or p:FindFirstChildOfClass("SpecialMesh") ~= nil
-		for _, x in { -1, 1 } do
-			for _, y in { -1, 1 } do
-				for _, z in { -1, 1 } do
-					local k = if round then 0.8 else 1
-					local at = cf * V3.new(s.X * x * k, s.Y * y * k, s.Z * z * k)
-					lo = { math.min(lo[1], at.X), math.min(lo[2], at.Y), math.min(lo[3], at.Z) }
-					hi = { math.max(hi[1], at.X), math.max(hi[2], at.Y), math.max(hi[3], at.Z) }
-				end
-			end
+		-- (how far each shape really reaches: a ball's or a drum's own outline, not the box round it, whose
+		-- corners stand out where it is turned)
+		local egg = p:FindFirstChildOfClass("SpecialMesh")
+		local shape = if egg and egg.MeshType.Name == "Sphere" then "Ball" elseif egg and egg.MeshType.Name == "Cylinder" then "Cylinder" elseif p:IsA("Part") then p.Shape.Name else "Block"
+		local at = { cf.Position.X, cf.Position.Y, cf.Position.Z }
+		local X, Y, Z = cf.RightVector * s.X, cf.UpVector * s.Y, cf.LookVector * s.Z
+		for q, k in { "X", "Y", "Z" } do
+			local x, y, z = math.abs((X :: any)[k]), math.abs((Y :: any)[k]), math.abs((Z :: any)[k])
+			local reach = if shape == "Ball" then math.sqrt(x * x + y * y + z * z) elseif shape == "Cylinder" then x + math.sqrt(y * y + z * z) else x + y + z
+			lo[q] = math.min(lo[q], at[q] - reach)
+			hi[q] = math.max(hi[q], at[q] + reach)
 		end
 	end
 	return lo, hi

@@ -958,7 +958,7 @@ S.molten = function(C)
 	local H, f = C.H, C.foot
 	local hot, crust = rgb(255, 120, 40), rgb(44, 34, 34)
 	local R = math.max(C.R, H * 0.36) * 1.25
-	local pool = C:round(V(0.2, 0.3, 0.2), F(f + UP * 0.06), hot, M.Neon)
+	local pool = C:round(V(0.2, 0.3, 0.2), F(f + UP * 0.06), hot, M.Neon, nil, "pool")
 	local rim = {}
 	local n = if C.low then 8 else 16
 	for i = 1, n do
@@ -1029,7 +1029,7 @@ S.deep = function(C)
 	local H, f = C.H, C.foot
 	local sea, foam = if C.info.kind == "bog_toad" then rgb(66, 82, 44) else rgb(28, 74, 92), if C.info.kind == "bog_toad" then rgb(132, 148, 90) else rgb(184, 224, 232)
 	local R = math.max(C.R * 1.3, H * 0.75)
-	local water = C:round(V(1, 0.3, 1), F(f + UP * 0.05), sea, M.Glass, 0.12)
+	local water = C:round(V(1, 0.3, 1), F(f + UP * 0.05), sea, M.Glass, 0.12, "pool")
 	local column = {}
 	for i = 1, if C.low then 8 else 18 do
 		table.insert(column, { a = i * 2.4, u = i / 18, b = C:round(V(1, 1, 1), F(f - UP * 9), sea:Lerp(foam, (i % 4) * 0.22), M.Glass, 0.25) })
@@ -1735,7 +1735,7 @@ S.pour = function(C)
 		local from = C:p(cos(a) * 1.35, sin(a) * 1.35, 1.0 + (i % 5) * 0.18)
 		drops[i] = { from = from, a = a, t = 0.15 + (i % 6) * 0.17, s = H * (0.1 + (i % 4) * 0.035), b = C:round(V(1, 1, 1), F(from), goo, M.Glass, 0.12) }
 	end
-	local pool = C:round(V(1, 1, 1), F(f - UP * 4), goo, M.Glass, 0.08)
+	local pool = C:round(V(1, 1, 1), F(f - UP * 4), goo, M.Glass, 0.08, "pool")
 	C:move(0, 0.01, C:feet(V(0, -H * 0.5, 0)))
 	C:move(2.35, 2.75, C:feet(V(0, H * 0.24, 0)), "out")
 	C:move(2.75, 3.0, C:feet(V(0, -H * 0.06, 0)), "in")
@@ -1811,7 +1811,7 @@ S.snowdrift = function(C)
 	end
 	local sheets = {}
 	for i = 1, if C.low then 2 else 4 do
-		sheets[i] = C:block(V(H * 5, H * 1.9, 0.2), CFrame.lookAt(C:p(0.75 - i * 0.42, 0, 0.8), C:p(3, 0, 0.8)), rgb(206, 220, 238), M.SmoothPlastic, nil, 1)
+		sheets[i] = C:bank(V(H * 5, H * 1.9, 2), CFrame.lookAt(C:p(0.75 - i * 0.42, 0, 0.8), C:p(3, 0, 0.8)), rgb(206, 220, 238), { speed = H * 1.4 })
 	end
 	C:shot(1.72, C:out(1.05, 0.1, 0.12), C:out(0.98, 0.08, 0.13), f + way * far + UP * (H * 0.55), f + way * far + UP * (H * 0.55), { ease = "linear", fov = { 46, 42 } })
 	C:shot(1.0, C:out(1.0, 0.22, 0.1), C:out(0.94, 0.18, 0.12), C:p(-0.1, 0, 0.55), C:p(0, 0, 0.58), { ease = "linear", fov = { 56, 52 } })
@@ -1823,7 +1823,7 @@ S.snowdrift = function(C)
 		local calm = clamp01((t - 3.0) / 0.5)
 		for i, b in sheets do
 			if b then
-				b.Transparency = 1 - (0.2 + 0.72 * gust) * (1 - calm) * (if i == 1 then 0.9 else 0.8)
+				b.thick((0.2 + 0.72 * gust) * (1 - calm) * (if i == 1 then 0.9 else 0.8))
 			end
 		end
 		for _, q in flakes do

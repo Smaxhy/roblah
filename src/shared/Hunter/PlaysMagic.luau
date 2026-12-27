@@ -5,6 +5,8 @@
 	Each asks something else of whoever uses it: steer it, choose them, stand far off, draw it, keep a
 	friend by you, feed it. A form's `ask` says what in one or two words (Hunter/MovePlay.sig: two moves
 	are alike when they play alike AND ask alike).
+
+	More of them are in Hunter/PlaysMagic2 and on; this file joins them.
 ]]
 local PLAYS: { [string]: any } = {}
 
@@ -74,7 +76,7 @@ PLAYS.garden = {
 	},
 }
 
-return {
+local PACK: any = {
 	plays = PLAYS,
 	-- (what a slot says of it: twelve words at most)
 	short = {
@@ -118,3 +120,15 @@ return {
 		sanctuary = "garden light",
 	} :: { [string]: string },
 }
+-- the rest of the pack, a file for every few plays
+for _, name in { "PlaysMagic2" } do
+	local more = require(script.Parent:WaitForChild(name)) :: any
+	for _, part in { "plays", "short", "carry", "moves" } do
+		for key, v in more[part] or {} do
+			assert(PACK[part][key] == nil, name .. ": " .. part .. " " .. key .. " is there already")
+			PACK[part][key] = v
+		end
+	end
+end
+
+return PACK

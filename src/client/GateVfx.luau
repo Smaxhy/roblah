@@ -118,7 +118,8 @@ end
 
 -- opts: { red: boolean?, rank: number?, arms: number?, quality: "full" | "lite", thick: number?, fine: boolean? }
 -- (fine: seen from up close, filling the screen, as in the opening: three times the strokes in its
--- arms, so they bend like water. For the one Gate a film is about, never for a city's)
+-- arms, so they bend like water, and an eye that is a way down (GateVfx:well). For the one Gate a film
+-- is about, never for a city's)
 -- (thick: how much thicker the rim, the arms and the horizon are drawn than at a street Gate's
 -- size; a Gate hundreds of studs across in the backdrop's sky, client/BackdropSkyline, needs it)
 local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
@@ -265,8 +266,18 @@ function GateVfx.new(parent: Instance, center: CFrame, radius: number, opts: any
 	end
 	-- the event horizon: a bright thin ring right around the eye
 	ring(wheel(2.4), "Horizon", if lite then 4 else 6, radius * 0.27, 0.34 * broadest, 0.02, 0)
-	-- the halo: a soft light as wide as the Gate and more, behind all of it
-	line(wheel(0, -1), "Halo", Vector3.new(-radius * 1.7, 0, 0), Vector3.xAxis, Vector3.new(radius * 1.7, 0, 0), Vector3.xAxis, 0, radius * 3.4, radius * 3.4, 0.62, 0, 0, true)
+	if fine then
+		self:dig(lite, broadest)
+	end
+	-- the halo: a soft light as wide as the Gate and more, behind all of it (it fades to nothing at both
+	-- ends as well: a strip of glow this broad has edges, and stands behind the Gate as a square)
+	-- (it turns to the eye: one that fills the screen is looked up at, and its light, leaning forward,
+	-- would lie across the dark of it with a straight edge. So it stands well behind)
+	local fade = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.18, 0.92), NumberSequenceKeypoint.new(0.36, 0.7), NumberSequenceKeypoint.new(0.5, 0.56),
+		NumberSequenceKeypoint.new(0.64, 0.7), NumberSequenceKeypoint.new(0.82, 0.92), NumberSequenceKeypoint.new(1, 1),
+	})
+	line(wheel(0, if fine then -radius * 0.45 / self.lift else -1), "Halo", Vector3.new(-radius * 1.7, 0, 0), Vector3.xAxis, Vector3.new(radius * 1.7, 0, 0), Vector3.xAxis, 0, radius * 3.4, radius * 3.4, fade, 0, 0, true)
 
 	-- the core: a holder for the light and the inflow emitters, turned with the arms
 	local core = part({ Name = "Core", Size = Vector3.one * 0.2, Transparency = 1 }, model)
@@ -377,6 +388,109 @@ function GateVfx.new(parent: Instance, center: CFrame, radius: number, opts: any
 	table.insert(live, self)
 	self:step(0)
 	return self
+end
+
+-- INSIDE THE EYE of a fine one: a well, nearly black, with violet in it. The rim's light falls in, the
+-- walls are three rings, and far down another water turns slowly the other way. All of it is drawn on
+-- the eye's own disc, where the lens would see it through the hole: the deeper, the smaller and the
+-- further aside. Each line: { beam, a, b, at(u) -> x, y, depth (in the Gate's radius), u0, u1, spin, w0, w1 }
+local HOLE = 0.25
+local VIOLET, PALE_VIOLET, EMBER, PALE_EMBER = Color3.fromRGB(104, 58, 226), Color3.fromRGB(190, 160, 255), Color3.fromRGB(190, 26, 40), Color3.fromRGB(255, 150, 130)
+function GateVfx:dig(lite: boolean, broadest: number)
+	self.eye.Color = if self.red then Color3.fromRGB(16, 1, 4) else Color3.fromRGB(7, 3, 18)
+	local host = part({ Name = "Well", Size = Vector3.one * 0.2, Transparency = 1 }, self.model)
+	self.wellHost, self.deep = host, {}
+	local deep, bright = if self.red then EMBER else VIOLET, if self.red then PALE_EMBER else PALE_VIOLET
+	local function line(at: (number) -> (number, number, number), u0: number, u1: number, spin: number, w0: number, w1: number, c0: Color3, c1: Color3, t0: number, t1: number, soft: boolean?)
+		local a, b, beam = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
+		beam.Name = "Deep"
+		beam.Attachment0, beam.Attachment1 = a, b
+		beam.FaceCamera = true
+		beam.LightInfluence, beam.LightEmission, beam.Brightness = 0, 1, if soft then 1 else 1.6
+		beam.Segments = if soft then 1 elseif lite then 5 else 8
+		if soft then
+			beam.Texture, beam.TextureMode, beam.TextureSpeed = GLOW, Enum.TextureMode.Stretch, 0
+		end
+		beam.Color, beam.Transparency = ColorSequence.new(c0, c1), NumberSequence.new(t0, t1)
+		a.Parent, b.Parent, beam.Parent = host, host, host
+		table.insert(self.deep, { beam = beam, a = a, b = b, at = at, u0 = u0, u1 = u1, spin = spin, w0 = w0 * broadest, w1 = w1 * broadest })
+	end
+	local function polar(a: number, r: number, d: number): (number, number, number)
+		return math.cos(a) * r, math.sin(a) * r, d
+	end
+	-- the rim's light, falling in
+	local n = if lite then 8 else 16
+	for i = 1, n do
+		local base, long, turn = i / n * math.pi * 2, 0.55 + (i * 0.618 % 1) * 0.7, 0.9 + (i * 0.37 % 1) * 0.5
+		line(function(u)
+			return polar(base + turn * u, HOLE * (1.02 - 0.2 * u), long * u)
+		end, 0, 1, 1.5, 0.3, 0.05, self.pal.horizon:Lerp(self.pal.rim, 0.5), deep, 0.25, 1)
+	end
+	-- the walls
+	for i, d in if lite then { 0.5, 1.3 } else { 0.34, 0.85, 1.7 } do
+		local m = if lite then 3 else 5
+		for k = 1, m do
+			local base = k / m * math.pi * 2
+			line(function(u)
+				return polar(base + u * math.pi * 2 / m, HOLE * 0.97, d)
+			end, 0, 1, 0.5 - i * 0.25, 0.16, 0.16, deep:Lerp(self.pal.rim, 0.34 / d * 0.5), deep, 0.3 + i * 0.14, 0.3 + i * 0.14)
+		end
+	end
+	-- the second water, far down
+	local arms, bends = if lite then 3 else 5, if lite then 2 else 3
+	for k = 1, arms do
+		local base = k / arms * math.pi * 2
+		for i = 0, bends - 1 do
+			local u0, u1 = i / bends, (i + 1) / bends
+			local function wide(u: number): number
+				return 0.06 + 0.34 * math.sin(math.pi * math.min(1, u * 0.9 + 0.05))
+			end
+			line(function(u)
+				return polar(base - u * 3.4, HOLE * (0.95 - 0.86 * u), 2.1)
+			end, u0, u1, -0.34, wide(u0), wide(u1), deep:Lerp(bright, u0), deep:Lerp(bright, u1), 0.16, 0.1)
+		end
+	end
+	-- and what it turns round: a light with no edge
+	line(function(u)
+		return (u * 2 - 1) * HOLE * 1.7, 0, 2.3
+	end, 0, 1, 0, 0, 0, deep, deep, 0.5, 0.5, true)
+	self.deep[#self.deep].round = HOLE * 3.4 * self.radius
+end
+function GateVfx:well(phase: number, size: number, lift: number)
+	self.wellHost.CFrame = self.center * CFrame.new(0, 0, lift * 1.1)
+	local cam = Workspace.CurrentCamera
+	local e = if cam then self.center:PointToObjectSpace(cam.CFrame.Position) / self.radius else Vector3.new(0, 0, 3)
+	local far = math.max(0.35, math.abs(e.Z))
+	-- (looked at from the side, the way down goes aside, as far as the hole lets you see)
+	local ex, ey = e.X, e.Y
+	local off = math.sqrt(ex * ex + ey * ey)
+	if off > HOLE then
+		ex, ey = ex / off * HOLE, ey / off * HOLE
+	end
+	local R = self.radius * size
+	local function seen(l: any, u: number): (Vector3, number)
+		local x, y, d = l.at(u)
+		local a = phase * l.spin
+		local c, s = math.cos(a), math.sin(a)
+		local t = far / (far + d)
+		return Vector3.new((x * c - y * s) * t + ex * (1 - t), (x * s + y * c) * t + ey * (1 - t), 0) * R, t
+	end
+	for _, l in self.deep do
+		local h = (l.u1 - l.u0) * 0.04
+		local p0, t0 = seen(l, l.u0)
+		local p1, t1 = seen(l, l.u1)
+		local v0, v1 = seen(l, l.u0 + h) - p0, p1 - seen(l, l.u1 - h)
+		if v0.Magnitude > 1e-4 and v1.Magnitude > 1e-4 then
+			l.a.CFrame = CFrame.fromMatrix(p0, v0.Unit, Vector3.zAxis:Cross(v0.Unit))
+			l.b.CFrame = CFrame.fromMatrix(p1, v1.Unit, Vector3.zAxis:Cross(v1.Unit))
+			if l.round then
+				l.beam.Width0, l.beam.Width1 = l.round * t0 * size, l.round * t0 * size
+			else
+				l.beam.CurveSize0, l.beam.CurveSize1 = v0.Magnitude / 0.04 / 3, v1.Magnitude / 0.04 / 3
+				l.beam.Width0, l.beam.Width1 = l.w0 * t0 * size, l.w1 * t1 * size
+			end
+		end
+	end
 end
 
 -- its lines in a palette's colours (what clings to the rim keeps its own look)
@@ -505,6 +619,9 @@ function GateVfx:step(dt: number)
 	for _, w in self.wheels do
 		i += 1
 		cfs[i] = C * CFrame.new(0, 0, lift * w.side) * CFrame.Angles(0, 0, phase * w.speed)
+	end
+	if self.deep then
+		self:well(phase, size, lift)
 	end
 	local turned = CFrame.Angles(0, 0, phase * 0.22)
 	for _, b in self.bits do

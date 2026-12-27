@@ -179,7 +179,7 @@ guilds_check  events_check  cinematics_check  dungeon_build_check  dungeon_scale
 raidmode_check  chapters_check  progression_check  party_check  plugin_check  lore_check 60
 kit_runtime_check  arcs_check  people_new_check  fates_check  variety_check
 birthplace_check  creator_spins_check  family_names_check  houses_check  surnames_check
-health_check  sprint_check  cutscene_check  player_look_check  opening_check
+health_check  sprint_check  cutscene_check  opening_scene_check  player_look_check  opening_check
 npc_ai_check  guild_war_check  coop_check
 ```
 
@@ -638,8 +638,8 @@ into people in the cutscenes. What changed, and what only Studio can confirm:
 - **Minigames**: FightView's moments step every rendered frame (RenderStepped) instead of
   `task.wait(1/30)`; the walked boss moments tell the HUD at most every 0.12 s and take 12 taps a
   second from a client. Not felt on a real device yet.
-- **Cars and people**: no car drives in the opening, and `tests/cutscene_check` looks at every frame
-  of it (nobody in anybody, the camera in nothing, nothing moving on the road). The live city's cars wait for civilians on a crossing
+- **Cars and people**: `tests/cutscene_check` looks at every frame of the opening (nobody in anybody,
+  the camera in nothing). The live city's cars wait for civilians on a crossing
   (`CityLife.walkers`), but a civilian doesn't wait for a car already crossing; a cinematic's
   runners stop short of a car (`Cinematics.runners`). With many civilians a busy crossing may hold
   its cars longer.
@@ -1160,16 +1160,25 @@ title and the way into the creator. `BITLEVELING.md` ("The opening") says what e
 - `client/UI/LoadingScreen` shows first: a Gate turning on a night street, the logo, a bar with
   what's loading, a tip; START NOW after 5 s. It starts the opening's track, which the opening and
   the title carry on.
-- `client/OpeningCutscene` on `client/Actors` (people and beasts a scene can pose, walk and look with)
-  and `client/StageFx` (a scene's few effects). It hands straight over to the title: no curtain.
+- The opening film: `client/OpeningCutscene` gets it ready and plays it (black, words, SKIP, sound, the
+  name), `client/OpeningFilm` is what happens (each shot a table in `SHOTS`: who is there, their keys on
+  the shot's own seconds, cues, the lens on its rail; the fight in `OpeningFight`, the promise and the
+  morning in `OpeningMorning`), `client/OpeningSet` is the bridge (built 9,000 studs out, night and
+  dawn, half the parts on a small device), `client/FilmActing` moves everybody on top of
+  `client/Actors` and `client/StageFx`. To change a shot: edit it, then
+  `lune run tools/front/opening -- <dir> full pc <shot>@<seconds>...` and
+  `tools/front/film.py <dir> <out.png>` draw a strip of it in seconds; `tests/opening_scene_check`
+  measures it. It hands straight over to the title: no curtain.
 - `client/UI/TitleMenu` over `client/TitleStage` (your character and family in the skyline city).
 - `client/Cinematics`: every walked scene; the table is in `BITLEVELING.md`.
 - `client/UI/Cutscene`: the life's own turning points; a tap puts every line up, the next ends it.
-- Checks: `tests/cutscene_check`, `title_check`, `cinematics_check`. Pictures with the game's own
+- Checks: `tests/cutscene_check`, `opening_scene_check`, `title_check`, `cinematics_check`. Pictures with the game's own
   meshes: `lune run tools/front/opening -- <dir>`, `tools/front/title`, `tools/front/cine`, then
   `tools/blender/front_shots.py <out> <frames...>`.
 
 Only Studio can confirm:
+- The opening's light in Roblox's own renderer (the low sun and its shafts, the rain, the glow of the
+  Gate), and its music: the choir (`openingChoir`) as the six let go, the top (`openingRise`) on you.
 - How long the loading screen stays on a real device (the kit's tier 2), and that START NOW
   and the hand-over to the opening are smooth (no frame of the empty place between them).
 - The early music: one track from the loading screen through the opening, with no restart.
@@ -1744,6 +1753,8 @@ without them loads. Tests: `life_choice_check`, `life_people_check`, `main_story
 | The ways in: shared, and one boss's own | `client/BossStagings.luau`, `client/BossStagingsOwn.luau` |
 | Phase changes; last blows and ways to fall | `client/BossPhases.luau`; `client/LastBlow.luau` |
 | Playing, skipping, giving the camera back | `client/Cinematics.luau` (`bossIntro`, `midBoss`, `bossPhase`, `lastBlow`, `worldBoss`) |
+| Scenes with you in them: a Gate cleared, failed, its doors closing, a rank and a class gained | `client/GateScenes.luau` |
+| Scenes in the street: a Gate tears open, the old crowns rise, two Hunters face each other | `client/CityScenes.luau` (its header lists its tools; `tests/city_scenes_check`) |
 | The fight held for it | `server/HunterLive/Dungeon.luau`: `hold`, `phaseScene`, `lastBlow`, `D.skipIntro` |
 
 Hold times (`BossEntrances`):
@@ -1869,6 +1880,20 @@ from the side a hunt comes from, more time between hunts, a fire that mends whoe
 and Health back for everyone round a dead campfire the first time it is lit. More Hunters means more in a hunt (`head`), and
 what stands out by rank is evened with the time between hunts and an elf's own blow (`gap`, `even`: a harder difficulty never
 has the softer blow). `tests/red_hard_check` holds what a difficulty should let through (`table kept`: only that); `RED_EASE` tries other numbers.
+
+### Powers: a pick of three, for this Gate only (Dec 27)
+
+On the way in and between its halls a Gate puts three cards up and you take one; they are gone when you leave.
+`Hunter/GatePowers.luau` is the whole list (32 powers of 7 kinds: storm, fire, frost, shade, light, stone, and the deals,
+which give a lot and take something), with their words, their three steps and how many a Gate gives by rank
+(`P.MOST` 2, 3, 3, 4, 4, 5). Two of a kind are a pair: both a step stronger.
+- Server: `server/HunterLive/GatePowers.luau`. The hall waits while you read (9 s at most), a pick left lying is made for
+  you after 45 s. On Hard and Extreme the boss answers with a little more Health for each. A Red Gate gives none; the
+  first Gate of a life asks nothing at the door.
+- Client: `UI/PowerPick.luau` (cards, the row of what you have, 1/2/3, the cross on a pad, a button on a phone in a fight)
+  and `PowerFx.luau` (what each looks and sounds like).
+- Tests: `gate_powers_check` (every power does what its card says), `gate_powers_run wait|run|deals|first` (a real Gate),
+  `power_fx_check` (drawn, heard, nothing left, no blocks); `tools/vfx/power_sheet.luau` draws them.
 
 ## 23. The pace: from one fight to the next
 

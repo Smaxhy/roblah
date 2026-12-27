@@ -1339,7 +1339,7 @@ function App.start()
 			end
 		end
 		if #titles > 0 then
-			Celebrate.banner(ctx, toastColumn, { title = Theme.word("archive", "Archive"), sub = "Added: " .. table.concat(titles, ", "), color = C.strange, notice = "small" })
+			Celebrate.banner(ctx, toastColumn, { title = Theme.word("archive", "Archive"), sub = "New pages: " .. table.concat(titles, ", "), color = C.strange, notice = "small" })
 			side:markNew("more", #titles) -- (the Archive lives under MORE: its tab gets a badge)
 		end
 	end
@@ -3198,7 +3198,11 @@ function App.start()
      if not title or not title.gui.Visible then return end
      local current=title
      current.hide()
-     local ok,err=pcall(function() require(script.Parent.OpeningCutscene).play("full") end)
+     -- (with your own Hunter in it, as they are now)
+     local ok,err=pcall(function()
+      local film=require(script.Parent.OpeningCutscene)
+      film.play("full",nil,nil,{you=film.mine(state.life)})
+     end)
      if not ok then warn(err) end
      if title==current then current.showAgain() end
     end,

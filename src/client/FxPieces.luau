@@ -248,6 +248,7 @@ end
 local lines: { any } = {}
 FxPieces.LINES = { low = 60, base = 120, high = 230 }
 local lineHome: BasePart? = nil
+local GLOW = "rbxasset://textures/particles/explosion01_implosion_main.dds" -- (Roblox's own soft round light)
 local function takeLine(P: any): any?
 	-- (graphics turned down: the lines made on High are there, and stay out of it)
 	local most = floor((FxPieces.LINES[P.quality] or 72) * (if P.me then 1 else 0.6))
@@ -267,7 +268,7 @@ local function takeLine(P: any): any?
 			return l
 		elseif P.me and not l.own and (not spare or l.gen < spare.gen) then
 			spare = l
-		elseif P.me and l.own and (l.k or 0) > 0.5 and (not fading or l.k > fading.k) then
+		elseif P.me and l.own and (l.k or 0) > 0.35 and (not fading or l.k > fading.k) then
 			fading = l
 		end
 	end
@@ -360,6 +361,12 @@ function FxPieces.line(P: any, a: Vector3, b: Vector3, w0: number, w1: number, l
 			local c0, c1 = o.color or P.hot, o.color1 or o.color or P.hue
 			l.beam.Color = ColorSequence.new(c0, c1)
 			l.beam.LightEmission, l.beam.Brightness = Mix(c0, c1, o.bright or 4)
+			-- (broad and straight, or broad all along: soft at its sides, or it is a strip of paper)
+			local broad = min(w0, w1) > 1 or (max(w0, w1) > 1 and bend.Magnitude < 0.05)
+			local skin = if broad then Fx.shown(GLOW) else ""
+			if l.beam.Texture ~= skin then
+				l.beam.Texture, l.beam.TextureMode, l.beam.TextureLength, l.beam.TextureSpeed = skin, Enum.TextureMode.Stretch, 1, 0
+			end
 			l.beam.Enabled = true
 		end)
 		local gen = l.gen
@@ -430,6 +437,7 @@ function FxPieces.tail(P: any, f: (number) -> Vector3, life: number, o: any?)
 			l.beam.LightEmission, l.beam.Brightness = Mix(o.color or P.hot, o.color1 or P.hue, o.bright or 4)
 			l.beam.Transparency = NumberSequence.new(tr, 1)
 			l.beam.Width0, l.beam.Width1 = w, 0
+			l.beam.Texture = ""
 			l.beam.Enabled = true
 		end)
 		local gen = l.gen
@@ -2110,7 +2118,7 @@ function FxPieces.smoke(P: any, at: Vector3, R: number, life: number, o: any?)
 end
 
 -- A CLOUD, A BANK OF MIST: smoke that hangs about a thing that moves or stands (it is hidden, only its place
--- counts). size: how broad the puffs get (Roblox stops at 10). o: thick (0..1), rate, rise
+-- and its size count). size: how broad the puffs get (Roblox stops at 10). o: thick (0..1), rate, rise
 function FxPieces.fog(P: any, host: BasePart, color: Color3, size: number, o: any?)
 	o = o or {}
 	host.Transparency = 1

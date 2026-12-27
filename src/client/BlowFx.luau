@@ -359,7 +359,8 @@ function BlowFx.struck(pos: Vector3, o: any?): boolean
 	local el = o.element or "physical"
 	local dir = if typeof(o.dir) == "Vector3" and o.dir.Magnitude > 0.05 then o.dir.Unit else nil
 	local kind = o.kind or "blunt"
-	local R = (0.72 + f * 0.66) * (o.size or 1)
+	-- (your own basic blows are seen from ten to fourteen studs away: under this a light one was a speck)
+	local R = (if o.blow then 1.3 + f * 0.56 else 0.72 + f * 0.66) * (o.size or 1)
 	local floorY = o.floor or (pos.Y - 2.6)
 	local crit = o.crit == true
 	if crit then

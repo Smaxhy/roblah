@@ -732,7 +732,7 @@ end
 D.sink = function(C, K, t)
 	C:pose(t, t + 0.25, { Torso = rx(16) * ry(-20), Head = rx(24), ArmR = rx(170) * rz(16), ArmL = rx(120) * rz(-30), Body = rx(-8) }, "out")
 	C:move(t + 0.25, t + 1.35, C:feet(V(0, -C.H * 1.2, 0), ry(70)), "in")
-	local pool = C:round(V(1, 0.3, 1), F(C.foot + UP * 0.08), if C.info.kind and string.find(C.info.kind, "slime") then C.hue else rgb(26, 62, 80), M.Glass, 0.12)
+	local pool = C:round(V(1, 0.3, 1), F(C.foot + UP * 0.08), if C.info.kind and string.find(C.info.kind, "slime") then C.hue else rgb(26, 62, 80), M.Glass, 0.12, "pool")
 	local prev = C.each
 	C.each = function(q: number, dt: number)
 		if prev then

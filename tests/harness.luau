@@ -863,6 +863,14 @@ end
 function Methods.Kick(_, msg)
 	table.insert(kicked, msg)
 end
+-- (who is whose friend on Roblox: a test says so, h.befriend(one, other))
+local befriended: { [string]: boolean } = {}
+local function two(a: number, b: number): string
+	return math.min(a, b) .. "/" .. math.max(a, b)
+end
+function Methods.IsFriendsWithAsync(p, userId)
+	return befriended[two(p.UserId, userId)] == true
+end
 -- BindableEvent:Fire() fires its .Event signal (Layout uses one to say the size changed)
 function Methods.Fire(p, ...)
 	assert(realOf[p]:IsA("BindableEvent"), "Fire on a non-BindableEvent")
@@ -1879,6 +1887,9 @@ function Harness.boot(dev, opts)
 		return Loader.require(node)
 	end
 	-- a second player on the server (crews, links, duels)
+	function h.befriend(one: number, other: number, yes: boolean?)
+		befriended[two(one, other)] = yes ~= false
+	end
 	function h.addPlayer(name: string, userId: number)
 		local real = roblox.Instance.new("Player")
 		real.Name = name

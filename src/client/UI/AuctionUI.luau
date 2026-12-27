@@ -1128,7 +1128,9 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 	end
 	-- the grid's measure: how many cards fit across
 	local function gridMeasure(): (number, number, number)
-		local W = math.min(guiW * 0.94, 1000) - 28 - 12
+		-- (the page's own width, less its padding and its bar: counted from 1000 the fourth card didn't
+		-- fit, and every row ended in a hole)
+		local W = math.min(guiW * 0.94, Kit.FRAME.page.X) - 48
 		local cols = if narrow then 2 else math.clamp(math.floor((W + 10) / 212), 3, 4)
 		local cellW = math.floor((W - (cols - 1) * 10) / cols)
 		local cellH = math.floor(cellW * 0.66) + 146
@@ -1827,14 +1829,15 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			qtyBox = box(inputs, tostring(qty), "how many", 64, o, "Qty")
 			lab(string.format("(you have %s)", num(have)))
 		end
-		lab(if form.mode == "auction" then "STARTING BID" else "PRICE")
+		lab(if form.mode ~= "auction" then "PRICE" elseif narrow then "FIRST BID" else "STARTING BID")
 		o += 1
-		local priceBox = box(inputs, tostring(price), "price", 96, o, "SellPrice")
+		local priceBox = box(inputs, tostring(price), "price", if narrow then 84 else 96, o, "SellPrice")
 		local buyoutBox: TextBox? = nil
 		if form.mode == "auction" then
-			lab("BUYOUT (optional)")
+			-- (on a phone both boxes stand on one line, each beside its own word)
+			lab(if narrow then "BUYOUT" else "BUYOUT (optional)")
 			o += 1
-			buyoutBox = box(inputs, if form.buyout then tostring(form.buyout) else "", "none", 96, o, "SellBuyout")
+			buyoutBox = box(inputs, if form.buyout then tostring(form.buyout) else "", "none", if narrow then 84 else 96, o, "SellBuyout")
 		end
 		local function read()
 			if qtyBox then

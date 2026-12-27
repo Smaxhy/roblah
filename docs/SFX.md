@@ -8,6 +8,7 @@ Everything the player hears that isn't music. There are six client modules:
 | `src/client/UiSounds.luau` | Every button in every GUI clicks on press and ticks softly on hover, including buttons made later. It also plays the app's named UI sounds and the spin ticker. |
 | `src/client/WorldSfx.luau` | The 3D world: weapons, magic, monsters, Gates and the city, each placed where it happens. Also the opening and the title. |
 | `src/client/AbilitySfx.luau` | Every Hunter move, beat by beat (wind-up, release, impact, tail, channel loop), the weapon buffs' procs, the combos between moves, and the skill bar's blips. It plays WorldSfx bank sounds under its own voice limits. See [AbilitySfx](#abilitysfx-every-move-proc-and-combo). |
+| `src/client/PlayVoices.luau` | What a move's own way sounds like, beat by beat: the trap that snaps, the blade back in the hand, the thread that is pulled. 45 behaviours, about 150 beats, each in the move's own element; one more of the same goes up a step. `AbilitySfx.beat` plays them; the plays of blades and the Monarchs' sound where they are drawn. |
 | `src/client/HitSfx.luau` | What a blow sounds like: the weapon, the body it struck, the weight under it; and a parry, a perfect dodge, a guard break and a kill, each with a sound of its own. Also the controller's or phone's vibration. See [HitSfx](#hitsfx-every-blow). |
 | `src/client/AmbientSfx.luau` | The beds where you stand (the city by district, time of day and weather; a dungeon by its theme) and footsteps by surface. See [Buses, beds, footsteps and bosses](#buses-beds-footsteps-and-bosses). |
 
@@ -1347,3 +1348,14 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `ab.ui.fizzle` | 9117870863 | Power Down 4 (SFX) | ProSoundEffects | 2 |
 
 767 recordings, 754 distinct sources: 730 by ProSoundEffects, 21 by Roblox, 3 built-in files. Checked with tools/sfx/verify_ids.py on 2026-12-15.
+
+## What the place and your own body say (Dec 27)
+
+- **Echo.** `AmbientSfx.ECHO` gives every kind of dungeon the room it rings like (`SoundService.AmbientReverb`): a cave, a
+  stone corridor, a sewer pipe, an arena... Outside there is none. The title and the life's 3D screens set their own
+  (`UI/World3D`), and the walk says it again when you are back in it.
+- **Your heart.** Under 30 % Health `HitSfx.near(share, dt)` plays a bass drum twice (lub-dub), quicker the less there is
+  left, with a small kick in a controller or phone, and `WorldSfx.muffle(k)` takes the top off everything else. Both let go
+  as soon as you are above it again. Fed ten times a second by the walk's HUD (`HunterLive.heart`).
+- **A Gate's powers.** `PowerFx.SOUND`: every power has its own recording, and what lands later is heard when it lands. The
+  cards coming up and the one you take are `UiSounds` `powerOpen` and `powerTake`. Checked by `tests/power_fx_check`.

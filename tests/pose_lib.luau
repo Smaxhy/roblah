@@ -93,7 +93,7 @@ local CLASSIC = {
 	{ "classic fall", { ["Right Shoulder"] = 180, ["Left Shoulder"] = -180 } },
 	{ "classic climb", { ["Right Shoulder"] = 160, ["Left Shoulder"] = -110, ["Right Hip"] = 40, ["Left Hip"] = 10 } },
 	{ "waving", { ["Left Shoulder"] = -150 } }, -- (server/HunterLive/Npcs)
-	{ "opening: a raised blade", { ["Right Shoulder"] = 150 } }, -- (client/OpeningCutscene.swingArm)
+	{ "opening: a raised blade", { ["Right Shoulder"] = 150 } }, -- (over the head, before it comes down)
 	{ "flying", { ["Right Shoulder"] = -39, ["Left Shoulder"] = 39, ["Right Hip"] = 30, ["Left Hip"] = -30 } }, -- (client/Slipstream)
 }
 function Lib.acts(family: string?): { any }

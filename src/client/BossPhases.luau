@@ -146,7 +146,7 @@ W.shed = function(C)
 		for i = 1, if C.low then 6 else 16 do
 			local a = i * 2.4
 			local p = C:p(cos(a) * 0.24, sin(a) * 0.24, 0.3 + (i % 5) * 0.12)
-			C:throw(C:block(V(H * 0.13, H * 0.16, H * 0.03), F(p) * A(0.3, a, 0.2), color:Lerp(rgb(60, 60, 70), (i % 3) * 0.2), mat, if i % 2 == 0 then "WedgePart" else "Part"), (p - C.foot) * V(1, 0, 1) * 4 + UP * C.rng:NextNumber(12, 30), 9, 3)
+			C:throw(C:block(V(H * 0.13, H * 0.16, H * 0.03), F(p) * A(0.3, a, 0.2), color:Lerp(rgb(60, 60, 70), (i % 3) * 0.2), mat, if i % 2 == 0 then "WedgePart" else "CornerWedgePart"), (p - C.foot) * V(1, 0, 1) * 4 + UP * C.rng:NextNumber(12, 30), 9, 3)
 		end
 		C:sound("boss.debris", C.foot)
 		-- (what was under it: lit from inside)

@@ -1,0 +1,142 @@
+--[[
+	WHAT A MOVE'S OWN WAY SOUNDS LIKE, beat by beat (client; BitLeveling).
+	The cast, the release and the landing of every move have their sounds in client/AbilitySfx. What
+	comes after them (a trap that snaps, a blade that comes back into the hand, a thread that is pulled)
+	is a beat of its play (Hunter/MovePlay, server/HunterLive/Plays), and has its own here.
+
+		Voices.of(play, ev, form?) -> { layers }?, landing?
+		AbilitySfx.beat(d)          plays one (client/HunterLive hands it every fx "play", beside PlayFx)
+
+	A layer: { sound, volume, pitch, delay }. A sound is one of WorldSfx's bank; "@impact" the move's own
+	element (WorldSfx.magic), "#hit" and "#boom" by its rank (client/AbilitySfx.expand).
+	`ev form` goes before `ev`. A beat that only ends something may stay quiet: it isn't here.
+	The plays of blades and bodies (client/PlayFxBlades...) and the Monarchs' (client/ReignFx) sound
+	where they are drawn.
+]]
+local Voices = {}
+
+local LIGHT = 0.3
+Voices.VOICES = {
+	-- held, and pressed again
+	charge = { loose = { { "ab.release.heavy", 0.7 }, { "@impact", 0.5, 0.95, 0.03 } } },
+	string = {
+		beat = { { "blade.swish", 0.55, 1.05 }, { "#hit", 0.4, 1, 0.06 } }, ["beat thrusts"] = { { "thrust.swish", 0.6, 1.05 }, { "thrust.hit", 0.4, 1, 0.06 } },
+		["beat steps"] = { { "ab.dash", 0.4, 1.1 }, { "blade.swish", 0.5, 1.1, 0.05 } },
+	},
+	called = { mark = { { "arcane.shimmer", 0.4, 1.2 } }, fall = { { "@explosion", 0.7 }, { "#boom", 0.5, 1, 0.03 } } },
+	plant = { stick = { { "thrust.hit", 0.6 }, { "arcane.shimmer", LIGHT, 1.3, 0.05 } }, burst = { { "@explosion", 0.8 }, { "ab.crack", 0.35, 1, 0.04 } } },
+	boomerang = { throw = { { "thrown.whoosh", 0.7 } }, caught = { { "thrown.whoosh", 0.4, 1.25 }, { "metal.clang", 0.22, 1.5, 0.04 } } },
+	bounce = {
+		hop = { { "@projectile", 0.4, 1.1 }, { "#hit", 0.35 } }, skip = { { "earth.scrape", 0.25, 1.4 }, { "#hit", 0.3, 1.1 } },
+		send = { { "@projectile", 0.5 } }, ["return"] = { { "thrown.whoosh", 0.5, 1.2 } },
+	},
+	split = { shot = { { "@projectile", 0.4, 1.15 } }, ["break"] = { { "frost.shatter", 0.5, 1.1 } }, fork = { { "@impact", 0.5, 1.15 }, { "ab.whoosh", 0.3, 1.2 } } },
+	lob = { mark = { { "arcane.shimmer", 0.25, 1.3 } }, lob = { { "ab.whoosh", 0.6, 0.9 } }, land = { { "@explosion", 0.75 }, { "ab.debris", 0.35, 1, 0.06 } } },
+	sweep = { lit = { { "@beam", 0.4 } } },
+	pulse = { beats = { { "@charge", 0.35 } }, beat = { { "@nova", 0.5 } } },
+	brand = {
+		brand = { { "ab.proc.mark.set", 0.6 } }, stack = { { "ab.proc.mark.set", 0.35, 1.2 } },
+		cash = { { "ab.proc.mark", 0.7 }, { "@explosion", 0.5, 1, 0.03 } },
+	},
+	-- how you stand, where you look, how high you are
+	stance = {
+		stance = { { "blade.draw", 0.5, 0.9 } }, wave = { { "ab.whoosh.big", 0.6 } }, blast = { { "@nova", 0.6 } },
+		echo = { { "ab.proc.echo", 0.4 } }, leech = { { "ab.proc.drain", 0.45 } },
+	},
+	focus = { focus = { { "ab.charge", 0.4, 1.1 } } },
+	facing = { way = { { "ab.whoosh", 0.5 } } },
+	height = {
+		spring = { { "ab.launch", 0.5 } }, dive = { { "wind.burst", 0.5, 1.2 } }, crash = { { "ab.slam", 0.7 }, { "ab.crack", 0.4, 1, 0.03 } },
+		shower = { { "@projectile", 0.5 }, { "ab.whoosh", 0.4, 1.1 } },
+	},
+	-- what you leave standing
+	turret = {
+		stand = { { "arcane.morph", 0.45 }, { "earth.scrape", 0.2, 1.3 } }, beat = { { "@cast", 0.22, 1.2 } }, shoot = { { "@projectile", 0.35, 1.2 } },
+		gone = { { "magic.poof", 0.3 } },
+	},
+	trap = { leave = { { "air.flick", 0.4 } }, set = { { "metal.clang", 0.22, 1.35 } }, snap = { { "chain.clink", 0.7 }, { "@impact", 0.6, 1, 0.02 } } },
+	fence = { stand = { { "@charge", 0.4 } }, cut = { { "@impact", 0.45 } }, close = { { "@explosion", 0.6 } } },
+	shatter = {
+		rise = { { "@charge", 0.4 }, { "earth.rumble", 0.35 } }, walk = { { "earth.scrape", 0.35, 0.9 } }, smash = { { "ab.debris", 0.7 }, { "@explosion", 0.6 } },
+	},
+	roller = { roll = { { "earth.rumble", 0.45 } }, gone = { { "ab.debris", 0.5 } } },
+	loose = { circle = { { "arcane.shimmer", 0.35 } }, loose = { { "@projectile", 0.4, 1.15 } } },
+	anchor = { anchor = { { "metal.clang", 0.35, 0.9 } }, snap = { { "ab.teleport", 0.5 }, { "@impact", 0.4, 1, 0.05 } } },
+	gates = { doors = { { "gate.swoosh", 0.5 } }, through = { { "ab.teleport", 0.45 } }, gone = { { "gate.down", 0.3 } } },
+	banner = { plant = { { "wood.smack", 0.6, 0.8 }, { "ab.buff", 0.5, 1, 0.08 } }, move = { { "wind.burst", 0.35 } } },
+	-- a hold on them
+	hook = { line = { { "chain.rattle", 0.6 }, { "ab.whoosh", 0.4 } }, land = { { "chain.clink", 0.5 }, { "#hit", 0.5 } } },
+	seize = {
+		miss = { { "ab.whoosh", 0.35 } }, hold = { { "chain.rattle", 0.4 } }, lift = { { "void.suck", 0.4 } }, throw = { { "ab.whoosh.big", 0.6 } },
+		slam = { { "ab.slam", 0.75 }, { "ab.crack", 0.4, 1, 0.03 } }, shove = { { "air.pound", 0.5 } },
+	},
+	tether = { tie = { { "chain.rattle", 0.45 } }, peg = { { "metal.clang", 0.28, 1.2 } }, meet = { { "@explosion", 0.7 }, { "ab.slam", 0.5 } }, gone = { { "chain.clink", 0.25 } } },
+	drain = { latch = { { "void.suck", 0.4 } }, drink = { { "ab.proc.drain", 0.6 } }, sip = { { "ab.proc.drain", 0.25, 1.2 } } },
+	link = { web = { { "ab.proc.chain", 0.5 } } },
+	hush = { hush = { { "void.suck", 0.6 } }, ["break"] = { { "ab.boom", 0.6 } } },
+	inout = { draw = { { "void.suck", 0.55 } }, throw = { { "air.pound", 0.6 }, { "@nova", 0.5, 1, 0.02 } } },
+	-- where you are, and where you aren't
+	swap = { double = { { "arcane.morph", 0.4 } }, change = { { "ab.teleport", 0.7 } }, gone = { { "magic.poof", 0.3 } } },
+	echo = { double = { { "arcane.morph", 0.35 } }, strike = { { "ab.proc.echo", 0.5 }, { "#hit", LIGHT } } },
+	decoy = { double = { { "arcane.morph", 0.4 } }, burst = { { "magic.poof", 0.5 }, { "@explosion", 0.6 } } },
+	trail = { run = { { "ab.dash", 0.4 } }, drop = { { "@cast", 0.2, 1.2 } }, burst = { { "@explosion", 0.5 } } },
+	ride = { ride = { { "ab.dash", 0.6 } }, crash = { { "ab.slam", 0.6 } } },
+	flow = { dash = { { "ab.dash", 0.5, 1.05 } } },
+	veil = { under = { { "magic.poof", 0.5 } }, out = { { "ab.whoosh", 0.5 } } },
+	skyfall = { up = { { "ab.launch", 0.7 } }, shower = { { "@projectile", 0.5 } }, ring = { { "arcane.shimmer", LIGHT } }, crash = { { "ab.slam", 1 }, { "#boom", 0.7 } } },
+	-- what is taken, and given back
+	riposte = {
+		set = { { "blade.draw", 0.45 } }, took = { { "metal.clang", 0.6 } }, give = { { "ab.release.heavy", 0.6 } },
+		answer = { { "blade.hit", 0.6 }, { "ab.release", 0.4 } }, spent = { { "ab.ui.fizzle", 0.35 } },
+	},
+	shell = { shell = { { "ab.shield", 0.55 } }, took = { { "shield.hit", 0.45 } }, burst = { { "@nova", 0.7 } }, mend = { { "ab.heal", 0.5 } } },
+	lives = { plates = { { "ab.shield", 0.5 } }, plate = { { "frost.shatter", 0.5 } }, fly = { { "@projectile", 0.4 } }, burst = { { "@nova", 0.6 } } },
+	lend = { send = { { "heal.sparkle", 0.45 } }, spot = { { "ab.heal", 0.4 } } },
+	vow = { vow = { { "holy.chime", 0.5 } } },
+	pack = { call = { { "ab.buff", 0.4 } }, walk = { { "#hit", 0.3, 1.1 } }, pounce = { { "ab.dash", 0.35 }, { "#hit", 0.35, 1, 0.08 } }, blast = { { "@explosion", 0.5 } } },
+	-- steered, aimed, drawn (Hunter/PlaysMagic)
+	guided = { go = { { "ab.whoosh", 0.4 } }, fly = { { "@projectile", 0.5 } }, pass = { { "@impact", 0.4 } }, burst = { { "@explosion", 0.75 }, { "ab.debris", LIGHT, 1, 0.05 } } },
+	locks = { aim = { { "ab.charge", 0.35 } }, marks = { { "arcane.shimmer", LIGHT, 1.1 } }, loose = { { "@projectile", 0.55 }, { "ab.whoosh.big", 0.4 } } },
+	longshot = {
+		draw = { { "bow.draw", 0.6 } }, steady = { { "arcane.shimmer", LIGHT, 1.4 } }, loose = { { "bow.release", 0.8 }, { "ab.whoosh.big", 0.5 } },
+		through = { { "arrow.hit", 0.5 }, { "#hit", 0.4 } },
+	},
+	paint = {
+		line = { { "arcane.shimmer", LIGHT } }, dots = { { "@cast", LIGHT } }, off = { { "@explosion", 0.5 } }, lie = { { "@beam", LIGHT } },
+		fall = { { "@impact", 0.5 } }, bite = { { "@impact", 0.28, 1.1 } },
+	},
+	bond = {
+		tie = { { "holy.chime", 0.5 } }, at = { { "holy.ding", LIGHT } }, feed = { { "heal.sparkle", 0.25 } }, step = { { "ab.teleport", 0.5 } },
+		arrive = { { "ab.teleport", 0.45 } }, pull = { { "chain.rattle", 0.4 } }, split = { { "shield.hit", LIGHT } },
+	},
+	garden = { sow = { { "plant.rustle", 0.6 } }, grow = { { "plant.creak", 0.6 }, { "@buff", 0.4 } }, mend = { { "heal.sparkle", LIGHT } } },
+	-- a move that waits on the next one, two halves, three things (Hunter/PlaysMagic2)
+	prelude = {
+		wake = { { "ab.buff", 0.5 } }, skip = { { "ab.teleport", 0.4, 1.2 } }, spend = { { "ab.release", 0.4 } }, snap = { { "air.flick", 0.45 } },
+	},
+	poles = {
+		fold = { { "void.suck", 0.5 } }, pole = { { "metal.clang", 0.4, 0.75 }, { "earth.crack", LIGHT } }, snap = { { "@explosion", 0.6 }, { "air.pound", 0.4 } },
+		bite = { { "@impact", 0.4 } },
+	},
+	figure = { star = { { "holy.ding", 0.4 } }, fill = { { "holy.ding", 0.25, 1.2 } }, burn = { { "@explosion", 0.7 }, { "holy.chime", 0.4 } } },
+	halves = { first = { { "@cast", 0.5 } }, second = { { "@impact", 0.6 } }, both = { { "@explosion", 0.8 }, { "ab.nova", 0.4 } } },
+	glide = {
+		up = { { "flier.flap", 0.5 }, { "wind.burst", 0.4 } }, shot = { { "@projectile", 0.4 } }, feathers = { { "air.flick", 0.4 } }, fold = { { "flier.flap", 0.4, 0.9 } },
+	},
+	triad = { three = { { "bell.chime", 0.45 } }, use = { { "@cast", 0.5 } }, arc = { { "@projectile", 0.5 } } },
+} :: { [string]: { [string]: { any } } }
+
+-- the beats where it lands: heard there, and as heavy as the move is
+Voices.LANDS = {
+	fall = true, burst = true, land = true, cash = true, crash = true, slam = true, smash = true, meet = true, close = true, blast = true, both = true, snap = true, burn = true, off = true,
+}
+
+function Voices.of(play: any, ev: any, form: any?): ({ any }?, boolean)
+	local set = Voices.VOICES[tostring(play)]
+	if not set then
+		return nil, false
+	end
+	return set[tostring(ev) .. " " .. tostring(form)] or set[tostring(ev)], Voices.LANDS[tostring(ev)] == true
+end
+
+return Voices

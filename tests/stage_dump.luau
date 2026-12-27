@@ -64,6 +64,23 @@ local function mid(seq: any): number
 	return if n > 0 then k / n else 0
 end
 
+-- (a beam's own fade, at eight places along it)
+local function along(seq: any): { number }
+	local out, ks = {}, seq.Keypoints
+	for i = 0, 7 do
+		local u = (i + 0.5) / 8
+		local v = ks[1].Value
+		for k = 1, #ks - 1 do
+			local a, b = ks[k], ks[k + 1]
+			if u >= a.Time then
+				v = a.Value + (b.Value - a.Value) * math.clamp((u - a.Time) / math.max(1e-6, b.Time - a.Time), 0, 1)
+			end
+		end
+		table.insert(out, math.floor((1 - v) * 1e4 + 0.5) / 1e4)
+	end
+	return out
+end
+
 local armNames: { string }? = nil
 function Dump.kit(env: any)
 	local MeshLibrary = env.hunter("MeshLibrary")
@@ -274,7 +291,9 @@ function Dump.frame(env: any): any
 			local a, b = d.Attachment0, d.Attachment1
 			local ca, cb = a and at(a), b and at(b)
 			if ca and cb and d.Enabled then
-				table.insert(out.beams, { a = cf12(ca), b = cf12(cb), w0 = d.Width0, w1 = d.Width1, c0 = d.CurveSize0, c1 = d.CurveSize1, color = c255(d.Color.Keypoints[1].Value), alpha = 1 - mid(d.Transparency) })
+				-- (how clear it is along its length: eight pieces)
+				local clear = along(d.Transparency)
+				table.insert(out.beams, { along = clear, fade = clear, soft = d.Texture ~= "" or nil, a = cf12(ca), b = cf12(cb), w0 = d.Width0, w1 = d.Width1, c0 = d.CurveSize0, c1 = d.CurveSize1, color = c255(d.Color.Keypoints[1].Value), alpha = 1 - mid(d.Transparency) })
 			end
 		elseif d:IsA("SurfaceGui") and d.Name == "GuildLogoSign" and d.Parent and d.Parent:IsA("BasePart") then
 			-- (a guild's crest: Hunter/GuildLogo's coloured pieces, flat on the part it is on)

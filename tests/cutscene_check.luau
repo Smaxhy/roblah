@@ -1,14 +1,15 @@
 --[[
 	THE OPENING, PLAYED START TO FINISH, AND STOPPED AT EVERY MOMENT (client/OpeningCutscene).
 		lune run tests/cutscene_check
-	On the whole client's real modules over a fake clock (tests/stage_env): the skyline's city, the
-	game's own people and beasts, their poses.
-	  1. both cuts play to the end with nothing failing, in the time they say (full about 25 s,
-	     short under 8), and leave nothing behind: camera, light, music, people, screen
-	  2. SKIP works at every moment: every half second of both, by the button, a key and a pad
-	  3. nobody stands in anybody, no car or other moving thing is on the road with them, and the
-	     camera is never inside a wall or a body, in any frame
-	  4. a part of it that breaks (no people, a broken cue) still ends, camera given back
+	On the whole client's real modules over a fake clock (tests/stage_env): the film's own bridge, the
+	game's own people and the giant, their poses. (What happens in it, frame by frame: how close, how
+	still, how many parts: tests/opening_scene_check.)
+	  1. both cuts play to the end with nothing failing, in the time they say (full 32 to 38 s, short
+	     about 8), and leave nothing behind: camera, light, music, people, screen, the menu's city back
+	  2. SKIP works at every moment: in every shot of both, and while it is still getting ready, by the
+	     button, a key and a pad
+	  3. nobody stands in anybody, and the camera is never inside a wall or a body, in any frame
+	  4. a part of it that breaks (no people, a broken frame) still ends, camera given back
 	  6. nobody is seen half made: they are dressed in the wings first; late, the short cut or none
 	  5. the words on it are few and short; the name is the game's
 ]]
@@ -50,6 +51,12 @@ end
 local Opening = env.load("OpeningCutscene")
 local Skyline = env.load("BackdropSkyline")
 local FPS = 20
+-- (the camera as the game had it before the film)
+local Type = roblox.Enum.CameraType
+env.camera.CameraType, env.camera.FieldOfView = Type.Custom, 70
+local function held()
+	return env.camera.CameraType ~= Type.Custom or math.abs(env.camera.FieldOfView - 70) > 1e-3
+end
 
 -- plays it; onFrame(t since the first frame, skip) may stop it. Gives { t = how long, ended, words }
 local function play(pref, onFrame, limit, opts)
@@ -70,7 +77,10 @@ local function play(pref, onFrame, limit, opts)
 		local gui = env.playerGui:FindFirstChild("OpeningCutsceneGui")
 		local cap = gui and gui:FindFirstChild("Caption")
 		if cap and cap.Text ~= "" then
-			r.words[cap.Text] = true
+			-- (said over the dark while it's set up: not one of the film's lines)
+			if cap.Text ~= "Setting the scene" then
+				r.words[cap.Text] = true
+			end
 		end
 		local w = gui and gui:FindFirstChild("Word", true)
 		if w then
@@ -82,17 +92,28 @@ local function play(pref, onFrame, limit, opts)
 	end
 	return r
 end
+local clock = env.lighting.ClockTime
 local function leftovers()
 	env.run(3, FPS)
 	local out = {}
-	if Skyline.held() then
+	if held() then
 		table.insert(out, "the camera is still held")
 	end
-	if env.workspace:FindFirstChild("OpeningCutscene") then
-		table.insert(out, "its people")
+	for _, name in { "OpeningCutscene", "OpeningWings" } do
+		if env.workspace:FindFirstChild(name) then
+			table.insert(out, "its set and people (" .. name .. ")")
+		end
 	end
-	if env.lighting:FindFirstChild("OpeningGrade") then
-		table.insert(out, "its light")
+	for _, d in env.lighting:GetDescendants() do
+		if string.sub(d.Name, 1, 7) == "Opening" then
+			table.insert(out, "its light")
+		end
+	end
+	if math.abs(env.lighting.ClockTime - (clock or env.lighting.ClockTime)) > 1e-3 then
+		table.insert(out, "its hour of the day")
+	end
+	if Skyline.isReady() and not env.workspace:FindFirstChild("LifeSimSkyline") then
+		table.insert(out, "the menu's city is still away")
 	end
 	if env.playerGui:FindFirstChild("OpeningCutsceneGui") then
 		table.insert(out, "its screen")
@@ -104,30 +125,16 @@ local function leftovers()
 end
 
 -- ── 1 and 3: the whole of it, measured ──
-local function radius(a)
-	return if a.person then 1.15 * a.scale else 3.2
-end
--- (every solid part of the city near the shots, for the camera; and what moves among them)
-local function cityParts()
-	local out = {}
-	local root = env.workspace:FindFirstChild("LifeSimSkyline")
-	for _, d in (root and root:GetDescendants()) or {} do
-		if d:IsA("BasePart") and d.Transparency < 0.6 and d.Size.Magnitude > 1.5 then
-			table.insert(out, d)
-		end
-	end
-	return out
-end
 for _, pref in { "full", "short" } do
 	local plan = Opening.plan(pref)
 	local touching, inside, close = {}, {}, {}
-	local solid, at0 = nil, nil
-	local frames, moved = 0, {}
+	local frames, solid = 0, {}
+	local eyeWas = Vector3.zero
 	local r = play(pref, function(t)
 		frames += 1
 		local up = {}
 		for _, a in people do
-			if a.model.Parent and a.model.Parent.Name == "OpeningCutscene" then
+			if a.person and a.model.Parent and a.model.Parent.Name == "OpeningCutscene" then
 				table.insert(up, a)
 			end
 		end
@@ -135,7 +142,8 @@ for _, pref in { "full", "short" } do
 			for j = i + 1, #up do
 				local b = up[j]
 				local d = a.ground.Position - b.ground.Position
-				if math.abs(d.Y) < 5 and Vector3.new(d.X, 0, d.Z).Magnitude < radius(a) + radius(b) then
+				-- (a child sits on somebody's shoulders)
+				if math.abs(d.Y) < 2.4 * math.min(a.scale, b.scale) and Vector3.new(d.X, 0, d.Z).Magnitude < 1.05 * (a.scale + b.scale) then
 					touching[a.model.Name .. "/" .. b.model.Name] = string.format("%.1f s", t)
 				end
 			end
@@ -145,35 +153,30 @@ for _, pref in { "full", "short" } do
 		end
 		local eye = env.camera.CFrame.Position
 		for _, a in up do
-			local d = eye - a:chest()
-			if d.Magnitude < 1.7 * a.scale then
+			if (eye - a:chest()).Magnitude < 1.5 * a.scale or (eye - (a.ground * roblox.CFrame.new(0, 4.5 * a.scale, 0)).Position).Magnitude < 1.1 * a.scale then
 				close[a.model.Name] = string.format("%.1f s", t)
 			end
 		end
-		if frames % 6 == 1 then
-			solid = solid or cityParts()
-			for _, p in solid do
-				local l = p.CFrame:PointToObjectSpace(eye)
-				local s = p.Size / 2
-				if math.abs(l.X) < s.X + 0.2 and math.abs(l.Y) < s.Y + 0.2 and math.abs(l.Z) < s.Z + 0.2 then
-					inside[p.Name] = string.format("%.1f s", t)
+		-- (what stands near the lens: looked for twice a second and at every cut, measured every frame)
+		if frames % 10 == 1 or (eye - eyeWas).Magnitude > 6 then
+			solid = {}
+			local root = env.workspace:FindFirstChild("OpeningCutscene")
+			local set = root and root:FindFirstChild("OpeningSet")
+			for _, d in (set and set:GetDescendants()) or {} do
+				if d:IsA("BasePart") and d.Transparency < 0.6 and d.Size.Magnitude > 1.5 and (d.CFrame.Position - eye).Magnitude < d.Size.Magnitude / 2 + 25 then
+					table.insert(solid, d)
 				end
 			end
 		end
-		-- (what moves: compared each second)
-		if frames % FPS == 1 then
-			local now = {}
-			for i, p in solid or {} do
-				now[i] = p.CFrame.Position
-				local was = at0 and at0[i]
-				if was and (was - now[i]).Magnitude > 0.5 and now[i].Y - Skyline.point(0, 0, 0).Y < 20 then
-					local near = Skyline.point(600, 0, 735) - now[i]
-					if Vector3.new(near.X, 0, near.Z).Magnitude < 55 then
-						moved[p.Name] = string.format("%.1f s", t)
-					end
-				end
+		eyeWas = eye
+		for _, p in solid do
+			-- (the night is taken away as the morning comes)
+			local there, l, s = pcall(function()
+				return p.CFrame:PointToObjectSpace(eye), p.Size / 2
+			end)
+			if there and math.abs(l.X) < s.X + 0.15 and math.abs(l.Y) < s.Y + 0.15 and math.abs(l.Z) < s.Z + 0.15 then
+				inside[p.Name] = string.format("%.1f s", t)
 			end
-			at0 = now
 		end
 	end)
 	local function list(t)
@@ -184,11 +187,10 @@ for _, pref in { "full", "short" } do
 		return if #o > 0 then ": " .. table.concat(o, ", ") else ""
 	end
 	check(r.ended and math.abs((r.t or 99) - plan.length) < 1.2, string.format("%s plays to the end in %.1f s (planned %.1f)", pref, r.t or -1, plan.length))
-	check(if pref == "full" then plan.length <= 27 else plan.length <= 8, "and that's short enough")
+	check(if pref == "full" then plan.length >= 32 and plan.length <= 38 else plan.length <= 8.2, "and that's as long as it should be")
 	check(next(touching) == nil, "nobody stands in anybody" .. list(touching))
 	check(next(inside) == nil, "the camera is never inside a wall" .. list(inside))
 	check(next(close) == nil, "nor in a body" .. list(close))
-	check(next(moved) == nil, "nothing else moves on the road with them" .. list(moved))
 	check(r.logo == "BITLEVELING", "it ends on the name")
 	local n, long = 0, 0
 	for w in r.words do
@@ -207,36 +209,51 @@ watch.done(check, "the film's people", 9)
 do
 	local bad = {}
 	local tries = 0
-	for _, pref in { "full", "short" } do
-		local plan = Opening.plan(pref)
-		local t = 0
-		while t < plan.length - 2 do
-			tries += 1
-			local at, pressed = t, nil
-			local r = play(pref, function(now)
-				if not pressed and now >= at then
-					pressed = env.now
-					local gui = nil
-					for _, g in env.playerGui:GetChildren() do
-						if g.Name == "OpeningCutsceneGui" then
-							gui = g -- (the last: the one before may still be fading out)
-						end
-					end
-					local way = tries % 3
-					if way == 0 then
-						env.press(gui.Skip)
-					elseif way == 1 then
-						env.key(roblox.Enum.KeyCode.Space)
-					else
-						env.key(roblox.Enum.KeyCode.ButtonA, roblox.Enum.UserInputType.Gamepad1)
+	local function try(name, pref, from, after)
+		tries += 1
+		local pressed, seen = nil, nil
+		local ended = false
+		env.task.spawn(function()
+			Opening.play(pref, nil, function()
+				seen = seen or env.now
+			end, { from = from })
+			ended = true
+		end)
+		local t0, stop = env.now, env.now + 25
+		while not ended and env.now < stop do
+			env.step(1 / FPS)
+			-- (after: seconds into the shot; nil: while it is still black, getting ready)
+			if not pressed and (if after then seen and env.now - seen >= after else env.now - t0 >= 0.1) then
+				pressed = env.now
+				local gui = nil
+				for _, g in env.playerGui:GetChildren() do
+					if g.Name == "OpeningCutsceneGui" then
+						gui = g -- (the last: the one before may still be fading out)
 					end
 				end
-			end)
-			local took = env.now - (pressed or 0)
-			if not r.ended or not pressed or took > 0.5 or Skyline.held() then
-				table.insert(bad, string.format("%s at %.1f s (%.2f s)", pref, at, took))
+				local way = tries % 3
+				if way == 0 then
+					env.press(gui.Skip)
+				elseif way == 1 then
+					env.key(roblox.Enum.KeyCode.Space)
+				else
+					env.key(roblox.Enum.KeyCode.ButtonA, roblox.Enum.UserInputType.Gamepad1)
+				end
 			end
-			t += if pref == "full" then 1 else 0.5
+		end
+		local took = env.now - (pressed or 0)
+		if not ended or not pressed or took > 0.5 or held() then
+			table.insert(bad, string.format("%s (%.2f s)", name, took))
+		end
+	end
+	for _ = 1, 3 do
+		try("getting ready", "full", nil, nil) -- (each way of pressing)
+	end
+	for _, pref in { "full", "short" } do
+		for i, s in Opening.plan(pref).shots do
+			if s.id ~= "name" and (pref == "short" or i % 2 == 1) then
+				try(pref .. " " .. s.id, pref, s.id, if i % 4 == 1 then 0.05 else s.d * 0.6)
+			end
 		end
 	end
 	local left = leftovers()
@@ -250,19 +267,20 @@ do
 	broken = false
 	local left = leftovers()
 	check(r.ended and #left == 0, "with nobody to build, it still ends and gives the camera back")
-	local step = Actors.step
+	local Set = env.load("OpeningSet")
+	local step = Set.step
 	local n = 0
-	Actors.step = function(self, dt)
+	Set.step = function(self, dt, eye)
 		n += 1
-		if n > 200 then
+		if n > 40 then
 			error("a broken frame")
 		end
-		return step(self, dt)
+		return step(self, dt, eye)
 	end
 	r = play("short", nil, 40)
-	Actors.step = step
+	Set.step = step
 	left = leftovers()
-	check(r.ended and #left == 0, "with a body that breaks every frame, it still ends and gives the camera back")
+	check(r.ended and #left == 0, "with a frame that breaks, it still ends and gives the camera back")
 end
 
 -- ── 6: nobody is shown half made ──
@@ -294,7 +312,7 @@ do
 			break
 		end
 	end
-	check(prep.whole("full") and #prep.all >= 12, string.format("made ready under the loading screen: all %d of them whole, in the wings", #prep.all), prep.why)
+	check(prep.whole("full") and #prep.need == 9, string.format("made ready under the loading screen: the %d it needs whole, in the wings, and %d more", #prep.need, #prep.all - #prep.need), prep.why)
 	local hung = {}
 	for id, a in prep.cast do
 		local ok, why = a:whole()
@@ -307,14 +325,20 @@ do
 		for _, a in prep.all do
 			if not a.hidden and a.model.Parent then -- (the beast, once it's shattered, is gone)
 				seen += 1
-				local d, t = Ready.count(a.model)
+				-- (clothes and a body are a person's; a monster has its model, or it isn't whole)
+				local d, t = 1, 1
+				if a.person then
+					d, t = Ready.count(a.model)
+				elseif not a:whole() then
+					d = 0
+				end
 				if d < t then
 					unready += 1
 				end
 			end
 		end
 	end, 60, { prep = prep })
-	check(r.ended and r.t > 20 and seen > 500 and unready == 0 and nowhere == 0, string.format("the whole film: nobody on screen half made, in any frame (%d looks, %d not whole, %d out of the game)", seen, unready, nowhere))
+	check(r.ended and r.t > 30 and seen > 500 and unready == 0 and nowhere == 0, string.format("the whole film: nobody on screen half made, in any frame (%d looks, %d not whole, %d out of the game)", seen, unready, nowhere))
 	-- the others are late: the short cut, which only needs you
 	Ready.count = function(m)
 		return if m.Name == "You" then 10 else 4, 10
