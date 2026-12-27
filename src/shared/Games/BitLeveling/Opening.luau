@@ -112,7 +112,9 @@ function Opening.gatesCleared(life: any): number
 	end
 	if n == 0 and life.gw and life.gw.history then
 		for _, h in life.gw.history do
-			if h.won and (h.kind == "raid" or h.kind == "red" or h.kind == "double" or h.kind == "break" or h.kind == "city" or h.kind == "incident") then
+			-- (whoever ran, looked on or kept the street moving hasn't cleared anything)
+			local went = h.role == nil or h.role == "raided" or h.role == "fought" or h.role == "held" or h.role == "entered" or (h.role == "helped" and h.kind == "raid")
+			if h.won and went and (h.kind == "raid" or h.kind == "red" or h.kind == "double" or h.kind == "break" or h.kind == "city" or h.kind == "incident") then
 				n += 1
 			end
 		end

@@ -126,7 +126,7 @@ local events={
 	-- ── a year after a death in the family (WorldStory.luau) ──
 	{
 		id = "ws_fam_mourn", title = "The Empty Chair", weight = 0, once = false, tags = { "people", "family" }, art = "home",
-		text = "It's been a year since {lost} died. Your {lostKind}. Some days you forget, and reach for the phone to tell them something. Then you remember.",
+		text = "It's been a year since {lostWho} died. Some days you forget, and reach for the phone to tell them something. Then you remember.",
 		when = { minAge = 6 },
 		choices = {
 			{ label = "Visit the grave", result = { willpower = 2, sanity = 6, log = "You told them everything that's happened this year. It took a while." } },
@@ -184,6 +184,8 @@ scene("empty","One shoe on the stairs","Someone has kidnapped {missingPerson}. T
     go("Play the call to Mina","depot","Mina played it three times, and then reached for her coat.","The bus driver might know that sound."),
     go("Take the photo out of its frame","negative","There was something stuck to the back of it. Older. Folded once.","There’s a second picture behind it."),
 })
+-- (only while there's somebody left to take: the card can wait for years)
+events[#events].when.hasRelation={"mother","father","sibling","grandparent","child","partner"}
 scene("depot","A bus that never stops","Mina taps the dashboard. ‘That chime? Old line nine. We retired those buses years ago.’ A bus rolls into the depot with every window painted black. A hand wipes a tiny circle in the paint.",{
     go("Get Mina to block the exit","witness","She parked her own bus across the gate and folded her arms. The black bus stopped a hand’s width away."),
     go("Answer the tapping on the glass","taps","You knocked back. Everything inside went quiet. Then it started again, faster."),
@@ -204,7 +206,7 @@ scene("daughter","The price of a face","‘I took them,’ he says. ‘Every tim
     endCase("Tell him the girl’s name","caseMercy","The little girl takes his hand. Mina finds the bus abandoned the next morning, full of fresh flowers.",{sanity=6,charisma=3},"keys"),
     endCase("Make him face the other families","caseTrial","Your family testifies beside you. The first person in the public gallery is his daughter.",{willpower=4,charisma=2},"keys"),
 })
-scene("keys","Lost property","Two years after the kidnapping, Mina brings you a box of bus tickets. The last passenger has your name. The ticket is dated nine years from now.",{
+scene("keys","Lost property","Years after the kidnapping, Mina brings you a box of bus tickets. The last passenger has your name. The ticket is dated nine years from now.",{
     endCase("Keep it for the last train","caseFare","You stitched the ticket inside your jacket. It gets warm near a station.",{willpower=2}),
     endCase("Give it to a family still waiting","caseGift","The next train brings home a woman who hasn’t aged a day.",{charisma=3}),
 })

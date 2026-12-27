@@ -1280,6 +1280,59 @@ do
 		end
 	end
 	check(#kids == 0, "nobody of sixty is met as a classmate", table.concat(kids, ", "))
+
+	-- the kidnapping can come years after it was dealt: whoever's been taken is alive
+	local case = grown(9707, 39)
+	local dad = person(case, "father", 80, 68)
+	local sis = person(case, "sibling", 60, 34)
+	fam.join(case)
+	case.ws = case.ws or {}
+	case.ws.missing, case.ws.missingName = dad.id, dad.first
+	local META_EMPTY = sim.eventsById.ws_case_empty
+	local before = sim:render(case, META_EMPTY.text)
+	dad.alive = false
+	local after = sim:render(case, META_EMPTY.text)
+	check(string.find(before, dad.first, 1, true) and not string.find(after, dad.first, 1, true) and string.find(after, sis.first, 1, true), "nobody is kidnapped two years after they died", after)
+	sis.alive = false
+	check(pack.worldStory.fits(case, "ws_case_empty") == false, "and with nobody left, nobody is")
+
+	-- a year on: "your dad Daisuke", and not "your sibling"
+	case.ws.lost = dad.id
+	local mourn = sim:render(case, sim.eventsById.ws_fam_mourn.text)
+	check(string.find(mourn, "since your dad " .. dad.first .. " died.", 1, true) ~= nil and not string.find(mourn, "Your father", 1, true), "the empty chair says whose it is", mourn)
+	local turn = sim:render(case, sim.eventsById.ws_fam_mourn_2.text)
+	check(string.find(turn, "A year since Dad.", 1, true) ~= nil and string.find(turn, "your dad would have told", 1, true) ~= nil, "and so does the loud kitchen", turn)
+
+	-- what somebody does for you, told years later: Dad, and only once
+	local door = grown(9708, 30)
+	local pa = person(door, "father", 80, 58)
+	fam.join(door)
+	door.ls = door.ls or {}
+	door.ls.kin, door.ls.kinLine, door.ls.stand, door.ls.cast = pa.id, "band", nil, nil
+	local d = pack.ways.open(sim, door, { k = "person", role = "kin", name = "{lsKin}", line = "{lsKin} comes when you ask.", why = "you said out loud that you wanted {lsKin} there" })
+	check(d and d.name == "Dad" and d.line == "Dad comes when you ask." and pack.ways.because(d) == "Because you said out loud that you wanted Dad there.", "'Dad comes when you ask'", d and (d.name .. ": " .. d.line))
+	local mine = pack.memory.add(sim, door, { k = "kind", rel = pa.id, what = "who knows you well", where = "home" })
+	check(mine and mine.who == "Dad", "and Dad's at the tape, not " .. pa.first, mine and mine.who)
+
+	-- (whoever ran from a Gate hasn't cleared one)
+	local Opening = require("./loader").require(ctx.root.Games.BitLeveling.Opening)
+	door.jr = nil
+	door.gw = { history = { { kind = "break", won = true, role = "ran" }, { kind = "break", won = true, role = "watched" } } }
+	local ran = Opening.gatesCleared(door)
+	table.insert(door.gw.history, { kind = "raid", won = true, role = "raided" })
+	check(ran == 0 and Opening.gatesCleared(door) == 1, "running away clears no Gate", ran .. ", " .. Opening.gatesCleared(door))
+	-- (the first Gate you go into can be one in the street. Keeping people moving isn't going in)
+	for role, first in { entered = true, helped = false } do
+		local l = grown(9709, 19)
+		hunter(l, 1)
+		person(l, "mother", 80, 45)
+		fam.join(l)
+		fam.state(l).seen.gate = nil
+		l.gw = l.gw or {}
+		l.gw.history = { { hn = 999, kind = "city", role = role, won = true } }
+		fam.year(sim, l, report())
+		check((fam.state(l).seen.gate ~= nil) == first, "a street Gate, " .. role .. ": " .. (if first then "that was your first" else "not your first yet"))
+	end
 end
 
 print(if fails == 0 then "\nFAMILY: all good" else string.format("\nFAMILY: %d failed", fails))

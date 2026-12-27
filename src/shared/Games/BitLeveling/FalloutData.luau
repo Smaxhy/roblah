@@ -201,7 +201,7 @@ D.MISSED = {
 }
 -- it broke in their city, and nobody of yours was near: one of them rings
 D.RINGS = {
-	"{W} rang before you could. {f} is fine. {f} wants to know if you've eaten.",
+	"{W} rang before you could. Not a scratch. 'Have you eaten?' said {f}.",
 	"You rang home four times. {f} had been on the other phone, ringing you.",
 	"{W} is fine, and has filled the bath, all the pans and a boot with water. Just in case.",
 	"'I'm fine,' said {f}, before you'd said hello. Then neither of you hung up for a while.",
