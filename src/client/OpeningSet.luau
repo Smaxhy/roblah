@@ -654,7 +654,7 @@ function OpeningSet:brokenEnd(f: Instance, cf: CFrame, dir: number)
 	-- a piece of the road hanging by its bars
 	local hang = cf * F(dir * 5, -7, 7) * A(0, 0, rad(-dir * 68))
 	self:part(f, V(11, 1.5, 9), hang, ROAD, M.Asphalt, { Name = "Hanging" })
-	self:part(f, V(11, 0.1, 0.4), hang * F(0, 0.78, -1), rgb(206, 206, 200), M.SmoothPlastic, { Name = "Line" })
+	self:part(f, V(11, 0.1, 0.4), hang * F(0, 0.78, -1), rgb(206, 206, 200), M.SmoothPlastic, { Name = "Hanging" })
 	-- the truss, bent
 	for _, z in { -15, 15 } do
 		local a = (cf * F(0, -10, z)).Position
@@ -1021,7 +1021,7 @@ function OpeningSet:dawnFolder()
 		end
 	end
 	-- the great ones hang from the cables, pair behind pair: between them you see where the Gate opens
-	for i, q in if self.lite then { { -80, 8, 32 } } else { { -97, 9.5, 40 }, { -77, 7.5, 30 } } do
+	for i, q in if self.lite then { { -70, 8, 26 } } else { { -97, 9.5, 40 }, { -69, 7.6, 25 } } do
 		for _, s in { -1, 1 } do
 			local y = cable(q[1]) - 2
 			self:rod(f, V(q[1], y, s * 17.4 - q[2] / 2 - 0.6), V(q[1], y, s * 17.4 + q[2] / 2 + 0.6), 0.4, rgb(214, 180, 96), M.Metal, { Name = "Arm" })

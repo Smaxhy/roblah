@@ -26,7 +26,8 @@
 		local g = Acting.giant(actor, base)             a monster of Hunter/Colossi's giants and golems
 		g:cut({ at, pose }), g:key(t0, t1, { Torso = CFrame, ... }, ease?), g:go(...)
 		g:grip("R" | "L", t0, t1, at, o?)               its fist goes there, the elbow after it
-		g:part("Head") -> CFrame                        where a piece of it is this frame
+		g:look(t0, t1, at)                              its head turns to a point
+		g:part("Head") -> CFrame, g:joint("ForeL") -> Vector3      where a piece, or its joint, is this frame
 ]]
 
 local Acting = {}
@@ -131,7 +132,7 @@ function Person:cut(o: any): any
 	table.clear(self.looks)
 	table.clear(self.holds)
 	table.clear(self.feels)
-	self.start = whole(o.pose or REST)
+	self.start = whole(resolve(o.pose or REST, 0, 0))
 	self.home = o.at or IDENT
 	self.alive = o.alive or 1
 	self.lift = o.lift or 1
@@ -402,7 +403,7 @@ Giant.__index = Giant
 
 function Acting.giant(actor: any, base: CFrame): any
 	ready()
-	local self: any = setmetatable({ a = actor, base = base, keys = {}, moves = {}, holds = {}, joints = {}, order = {}, t = 0, alive = 1, at = IDENT, start = {}, extra = {} }, Giant)
+	local self: any = setmetatable({ a = actor, base = base, keys = {}, moves = {}, holds = {}, looks = {}, joints = {}, order = {}, t = 0, alive = 1, at = IDENT, start = {}, extra = {} }, Giant)
 	local function add(m: Motor6D)
 		local name = string.gsub(m.Name, "Joint$", "")
 		if not self.joints[name] then
@@ -438,6 +439,7 @@ function Giant:cut(o: any): any
 	table.clear(self.keys)
 	table.clear(self.moves)
 	table.clear(self.holds)
+	table.clear(self.looks)
 	self.start = o.pose or {}
 	self.home = o.at or IDENT
 	self.alive = o.alive or 1
@@ -446,6 +448,7 @@ end
 Giant.key = Person.key
 Giant.go = Person.go
 Giant.along = Person.along
+Giant.look = Person.look -- (its head finds a point: on top of what the keys say, no further than it can turn)
 -- (its fist's middle goes to a point; o: { t2, t3 = when it lets go, pole = where the elbow points, roll })
 function Giant:grip(side: string, t0: number, t1: number, at: any, o: any?): any
 	local q = o or {}
@@ -499,7 +502,21 @@ function Giant:step(s: number, dt: number)
 	for _, name in self.order do
 		local j = self.joints[name]
 		c0[name] = j.base * (now[name] or IDENT)
-		cf[name] = (if j.up then cf[j.up] else a.root.CFrame) * c0[name] * j.c1
+		local on = if j.up then cf[j.up] else a.root.CFrame
+		cf[name] = on * c0[name] * j.c1
+		if name == "Head" then
+			for _, l in self.looks do
+				local want = if s > l.t0 then resolve(l.at, s, 0) else nil
+				if want then
+					local w = ease("io", (s - l.t0) / (l.t1 - l.t0)) * l.much
+					local d = (want - cf[name].Position).Unit
+					local off = math.deg(math.acos(clamp(cf[name].LookVector:Dot(d), -1, 1)))
+					local rot = IDENT:Lerp(PA.turnTo(cf[name].LookVector, d), w * math.min(1, 62 / math.max(1, off))) * cf[name].Rotation
+					c0[name] = F(c0[name].Position) * (on.Rotation:Inverse() * rot * j.c1.Rotation:Inverse())
+					cf[name] = on * c0[name] * j.c1
+				end
+			end
+		end
 	end
 	for _, h in self.holds do
 		local w = ease(h.ease, (s - h.t0) / (h.t1 - h.t0)) * (1 - ease("io", (s - h.t2) / math.max(1e-3, h.t3 - h.t2)))
@@ -551,6 +568,11 @@ end
 
 function Giant:part(name: string): CFrame
 	return (self.cf and self.cf[name]) or self.a.root.CFrame
+end
+-- (where a piece hangs from the one above it: an elbow, a shoulder)
+function Giant:joint(name: string): Vector3
+	local j = self.joints[name]
+	return ((if j.up then self:part(j.up) else self.a.root.CFrame) * j.base).Position
 end
 function Giant:fist(side: string): CFrame
 	local j = self.joints["Fore" .. side]

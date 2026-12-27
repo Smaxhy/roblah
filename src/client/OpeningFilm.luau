@@ -731,8 +731,13 @@ SHOTS.drop = {
 	},
 }
 
+-- 5 to 9 are files of their own: the fight (client/OpeningFight), and what comes after it
+local Fight = require(script.Parent:WaitForChild("OpeningFight")) :: any
+local KIT = { rail = rail, on = on, bar = bar, handAt = handAt, HELD = HELD, holdRoad = holdRoad, SIDE = SIDE }
+Fight.add(OpeningFilm, KIT)
+
 local ORDER = {
-	full = { "river", "bus", "comes", "drop" },
+	full = { "river", "bus", "comes", "drop", "hold", "freeze", "climb", "arrow", "cut" },
 	short = {},
 }
 function OpeningFilm.plan(pref: string?): any
@@ -855,6 +860,7 @@ function Film:pieces()
 	}
 	self:makeHand()
 	self:makeCracks()
+	Fight.pieces(self)
 end
 
 -- WHERE THE FIRST OF THEM LANDED: the road broken in rays from it, its plates thrown up in a ring
@@ -987,6 +993,9 @@ function Film:putHand(at: CFrame?, curl: (number) -> number)
 		hand.model.Parent = self.bits
 	end
 	local road = self.set.base * self.set:hang(self.set.angle) * at
+	if not hand.cut then
+		hand.kept = road -- (where it lay before anything was cut)
+	end
 	local parts, cfs = {}, {}
 	local function put(p: BasePart?, cf: CFrame)
 		if p then
@@ -1164,6 +1173,7 @@ function Film:cut()
 	self.falls[1].pe.Rate = 0
 	self.pool.off()
 	self:auras(1)
+	Fight.clear(self)
 	self.set.aimed = false
 	if self.set.search then
 		self.set.search.dim(1)
