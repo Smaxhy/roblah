@@ -275,7 +275,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 				table.insert(detail, tostring(h.place))
 			end
 			if h.role then
-				table.insert(detail, ROLES[h.role] or h.role)
+				table.insert(detail, if h.with and h.carried then h.with .. " carried you" elseif h.with then "you went in with " .. h.with else ROLES[h.role] or h.role)
 			end
 			if h.class then
 				table.insert(detail, string.upper(string.sub(h.class, 1, 1)) .. string.sub(h.class, 2))

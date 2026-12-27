@@ -4518,7 +4518,8 @@ function Dungeon.install(L: any)
 						f.down = st == "down"
 						f.fled = st == "fled"
 						-- (carried through it: their share of the raid's pay, Engine/Battle.finish)
-						f.carried = G.shareOf(inst, player)
+						f.carry = G.shareOf(inst, player)
+						f.carried = f.carry
 						if inst.forest and inst.forest.share then
 							f.carried = (f.carried or 1) * inst.forest.share
 							f.shareWord = string.format("You held out. Living through it pays %d%% of what both of them dead would have.", math.floor(inst.forest.share * 100 + 0.5))

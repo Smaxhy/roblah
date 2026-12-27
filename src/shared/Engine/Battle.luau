@@ -1980,12 +1980,33 @@ function Battle.finish(sim: any, hostLife: any, lives: any, outcome: string, rep
 	end
 	hostLife.battleDone = { outcome = outcome, boss = def.name, id = b.boss, potions = potions, last = b.last, log = b.log, turns = b.turns, finisher = if outcome == "won" and b.last and b.last.finisher then true else nil }
 	hostLife.battle = nil
+	-- (BitLeveling) which Gate it was, as the host's card knows it (the card's end forgets it)
+	local slot = event and hostLife.gw and hostLife.gw.byEvent and hostLife.gw.byEvent[event.id]
+	local inc = slot and slot.inc
 	-- (BitLeveling) the card the fight came from learns how it went (Engine/HunterWorld.afterChoice)
 	if sim.battleHook and event and choice and not b.dream then
 		sim.battleHook(sim, hostLife, event, choice, outcome, reports[tostring(hostLife.id)])
 	end
 	if sim.pack.journey and sim.pack.journey.afterBattle and not b.dream then
 		sim.pack.journey.afterBattle(sim, hostLife, hostLife.battleDone, event)
+	end
+	-- (BitLeveling) the others in the party: the Gate is on their record too, counts toward their own next
+	-- rank, and the letter for it comes to them like the host's (Engine/HunterWorld.walkedWith)
+	if sim.partyHook and inc and not b.dream then
+		for _, f in b.fighters do
+			local life = lives[f.key]
+			if life and life ~= hostLife and life.alive then
+				local won = outcome == "won" and not f.fled
+				-- (f.carry: the share of someone under the Gate's rank, Engine/Carry: half at one rank over)
+				sim.partyHook(sim, life, hostLife, event, inc, won, reports[f.key], type(f.carry) == "number" and f.carry < 0.5)
+				if sim.pack.journey and sim.pack.journey.afterBattle then
+					sim.pack.journey.afterBattle(sim, life, { outcome = if won then "won" elseif f.fled then "fled" else outcome, boss = def.name, id = b.boss, potions = math.max(0, RECOVERS - (f.recovers or RECOVERS)) }, event)
+				end
+				if life.flags.hw_reassess_waiting and not life.pending then
+					sim:advance(life, reports[f.key] or sim.newReport())
+				end
+			end
+		end
 	end
 	-- the host's year goes on (anything queued behind the fight)
 	if hostLife.alive then

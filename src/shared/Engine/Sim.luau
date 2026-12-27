@@ -288,6 +288,8 @@ function Sim.new(pack)
 				HunterWorld.afterChoice(sim, life, event, choice, { clash = { won = outcome == "won" }, report = report })
 			end
 		end
+		-- (whoever came along with them: it counts for each of them too)
+		self.partyHook = HunterWorld.walkedWith
 	end
 	self.activitiesById = {}
 	for _, a in pack.activities do

@@ -1861,6 +1861,93 @@ function HW.onShow(sim: any, life: any, event: any)
 	end
 end
 
+-- WHAT A GATE LEAVES ON THE LIFE OF WHOEVER WAS IN IT: the line in their record, the counts that make the
+-- next rank (HW.reassessNeed), and what lives in there for their Bestiary. role: what they did there
+local function writeGate(sim: any, life: any, event: any, inc: any, role: string, won: boolean?, extra: any?, report: any): any
+	local kind = string.match(event.id, "^hw_(%a+)_") or "incident"
+	local cfg = cfgOf(sim.pack)
+	local entry = {
+		-- (a Gate they rang you about twice is a raid like any other)
+		kind = if kind == "call" then "raid" else kind,
+		fo = extra and extra.told or nil,
+		with = extra and extra.with or nil,
+		carried = extra and extra.carried or nil,
+		rank = inc.readRank,
+		trueRank = inc.rank,
+		gateKind = inc.kind,
+		place = inc.place,
+		city = inc.city,
+		role = role,
+		won = won,
+		outcome = inc.outcome,
+		alive = life.alive,
+		-- (the Hunter's Journal) the card, and the kind of Gate (Guilds.THEMES)
+		ev = event.id,
+		theme = if cfg and cfg.guilds and cfg.guilds.themeOf then cfg.guilds.themeOf(inc) else nil,
+		dungeon = inc.dungeon,
+	}
+	HW.addHistory(life, entry)
+	-- a lasting mark of what this life came through: cards can wait on it
+	life.flags["hw_was_" .. entry.kind] = true
+	if won and (role == "helped" or role == "fought" or role == "held") then
+		life.flags.hw_saved = true
+	end
+	local c = life.gw.counts
+	c.witnessed += 1
+	if life.alive then
+		c.survived += 1
+	end
+	if entry.kind == "raid" or entry.kind == "red" or entry.kind == "double" then
+		if role ~= "declined" then
+			-- (the ones that count toward the next rank: HW.reassess. Lost or run from, they don't, nor
+			-- does one you were only carried through. A life from before this was counted starts from
+			-- its raids)
+			c.won = (tonumber(c.won) or c.raids) + (if won ~= false and not (extra and extra.carried) then 1 else 0)
+			c.raids += 1
+		end
+	end
+	if entry.kind == "red" and life.alive and role ~= "declined" then
+		c.red += 1
+	end
+	if entry.kind == "double" and life.alive and role ~= "declined" then
+		c.double += 1
+	end
+	if entry.kind == "city" then
+		c.cityGates += 1
+	end
+	if (role == "helped" or role == "fought" or role == "held") and won then
+		c.saved += 1
+	end
+	-- what you fought there goes in your Bestiary: one of the families at the Gate's rank
+	local fams = cfg and cfg.bestiary and cfg.bestiary[math.clamp(inc.rank, 1, 6)]
+	if fams and #fams > 0 and (role == "raided" or role == "fought" or role == "held" or role == "helped") then
+		local fam = fams[1 + ((inc.n or 0) * 7 + inc.rank) % #fams]
+		sim:unlockCodex(life, { "lore_beast_" .. fam }, report)
+	end
+	-- (a pack with kinds of dungeon: the codex's page on the place, for whoever went in)
+	if inc.dungeon and (role == "raided" or role == "fought" or role == "entered") then
+		sim:unlockCodex(life, { "lx_dg_" .. tostring(inc.dungeon) }, report)
+	end
+	return entry
+end
+
+-- A GATE WALKED IN SOMEBODY ELSE'S PARTY (Engine/Battle.finish, through sim.partyHook) counts for everyone
+-- who came along just as one of their own does, whoever answered the call: friends who always go in
+-- together rise together. One rank over yours counts too: you fought in a harder Gate than your letter
+-- asks for. Further over (carried), it's a line in your record and no more. inc: the host's incident
+function HW.walkedWith(sim: any, life: any, host: any, event: any, inc: any, won: boolean, report: any, carried: boolean?): any
+	if not (cfgOf(sim.pack) and life and life.alive and event and inc) then
+		return nil
+	end
+	HW.state(life)
+	local entry = writeGate(sim, life, event, inc, "raided", won, { with = host and host.first or nil, carried = carried or nil }, report)
+	if won then
+		HW.reassess(sim, life)
+	end
+	sim:tally(life, "hw_" .. entry.kind)
+	return entry
+end
+
 -- the player answered a card: the incident (and the record) knows what they did
 function HW.afterChoice(sim: any, life: any, event: any, choice: any, report: any)
 	-- (the world's story: Games/BitLeveling/WorldStory.luau) what a card did, on the news at once
@@ -1899,67 +1986,7 @@ function HW.afterChoice(sim: any, life: any, event: any, choice: any, report: an
 	local told = fallout and choice and fallout.afterGate(sim, life, event, choice, slot, won, if report and report.entries then report else report and report.report)
 	local role = choice.hw or "watched"
 	local inc = slot.inc
-	local kind = string.match(event.id, "^hw_(%a+)_") or "incident"
-	local entry = {
-		-- (a Gate they rang you about twice is a raid like any other)
-		kind = if kind == "call" then "raid" else kind,
-		fo = told or nil,
-		rank = inc.readRank,
-		trueRank = inc.rank,
-		gateKind = inc.kind,
-		place = inc.place,
-		city = inc.city,
-		role = role,
-		won = won,
-		outcome = inc.outcome,
-		alive = life.alive,
-		-- (the Hunter's Journal) the card, and the kind of Gate (Guilds.THEMES)
-		ev = event.id,
-		theme = if cfgG and cfgG.guilds and cfgG.guilds.themeOf then cfgG.guilds.themeOf(inc) else nil,
-		dungeon = inc.dungeon,
-	}
-	HW.addHistory(life, entry)
-	-- a lasting mark of what this life came through: cards can wait on it
-	life.flags["hw_was_" .. entry.kind] = true
-	if won and (role == "helped" or role == "fought" or role == "held") then
-		life.flags.hw_saved = true
-	end
-	local c = gw.counts
-	c.witnessed += 1
-	if life.alive then
-		c.survived += 1
-	end
-	if entry.kind == "raid" or entry.kind == "red" or entry.kind == "double" then
-		if role ~= "declined" then
-			-- (the ones that count toward the next rank: HW.reassess. Lost or run from, they don't.
-			-- A life from before this was counted starts from its raids)
-			c.won = (tonumber(c.won) or c.raids) + (if won ~= false then 1 else 0)
-			c.raids += 1
-		end
-	end
-	if entry.kind == "red" and life.alive and role ~= "declined" then
-		c.red += 1
-	end
-	if entry.kind == "double" and life.alive and role ~= "declined" then
-		c.double += 1
-	end
-	if entry.kind == "city" then
-		c.cityGates += 1
-	end
-	if (role == "helped" or role == "fought" or role == "held") and won then
-		c.saved += 1
-	end
-	-- what you fought there goes in your Bestiary: one of the families at the Gate's rank
-	local cfgB = cfgOf(sim.pack)
-	local fams = cfgB and cfgB.bestiary and cfgB.bestiary[math.clamp(inc.rank, 1, 6)]
-	if fams and #fams > 0 and (role == "raided" or role == "fought" or role == "held" or role == "helped") then
-		local fam = fams[1 + ((inc.n or 0) * 7 + inc.rank) % #fams]
-		sim:unlockCodex(life, { "lore_beast_" .. fam }, report)
-	end
-	-- (a pack with kinds of dungeon: the codex's page on the place, for whoever went in)
-	if inc.dungeon and (role == "raided" or role == "fought" or role == "entered") then
-		sim:unlockCodex(life, { "lx_dg_" .. tostring(inc.dungeon) }, report)
-	end
+	local entry = writeGate(sim, life, event, inc, role, won, { told = told }, report)
 	-- the incident board shows what you did there
 	for _, r in gw.recent do
 		if r.n == inc.n then

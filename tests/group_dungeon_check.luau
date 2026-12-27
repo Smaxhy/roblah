@@ -540,6 +540,11 @@ local function driver()
 	print("9. the end")
 	;(function()
 		local three = { hana, jun, ari }
+		local won0: any = {}
+		for _, w in { hana, jun, ari, tae } do
+			local c = HW.state(w.life).counts
+			won0[w] = c.won or c.raids or 0
+		end
 		D.dealt(hana.p, 1200, true)
 		D.dealt(jun.p, 300, false)
 		D.dealt(ari.p, 50, true)
@@ -589,6 +594,26 @@ local function driver()
 		check(rh and rh.xp > 0 and ra2 and ra2.xp > 0 and ra2.xp < rh.xp, "Ari's XP from it is under Hana's")
 		check(byId[502].bonus and byId[502].bonus.money == Carry.TOKEN[4], "Jun, of the rank too, gets the carry bonus as well")
 		check((Prog.stateOf(ari.session).stats.gates or 0) == 0 and (Prog.stateOf(hana.session).stats.gates or 0) >= 1, "a carried Hunter's Gate isn't a Gate on their record")
+		-- the life's own record (Engine/HunterWorld.walkedWith): Hana answered the call, and it counts
+		-- toward the next rank of whoever fought in it with her
+		local function lastOf(w: any): any
+			local gw = w.life.gw
+			return gw and gw.history[#gw.history] or {}, gw and gw.counts or {}
+		end
+		local hl, hcounts = lastOf(hana)
+		local jh, jc = lastOf(jun)
+		local ah, ac = lastOf(ari)
+		local th, tc = lastOf(tae)
+		check(hl.won == true and hcounts.won == won0[hana] + 1 and jh.with == hana.life.first and jh.won == true and jh.ev == hl.ev and jc.won == won0[jun] + 1, "Jun came along: it's on his record as Hana's Gate, and counts toward his next rank", string.format("%s %s %s", tostring(jh.with), tostring(jc.won), tostring(won0[jun])))
+		check(ah.carried == true and ah.with == hana.life.first and (ac.won or 0) == won0[ari] and ac.raids > 0, "Ari was carried, three ranks over: a line on the record, no more", string.format("%s %s", tostring(ah.carried), tostring(ac.won)))
+		check(th.with == hana.life.first and th.won == false and (tc.won or 0) == won0[tae], "Tae pulled out: it doesn't count", tostring(th.won))
+		-- and the letter for the next rank comes to somebody who only ever went along
+		local al = ari.life
+		HW.state(al).counts.won = 2
+		al.stats.strength = 60
+		al.flags.hw_reassess_waiting = nil
+		HW.walkedWith(sim, al, hana.life, { id = "hw_raid_x" }, { rank = 1, readRank = 1, place = "a car park", city = "Seoul", n = 1 }, true, sim.newReport())
+		check(HW.state(al).counts.won == 3 and al.flags.hw_reassess_waiting == true and (al.pending == "aw_reassess_D" or al.queue[1] == "aw_reassess_D"), "three Gates in a friend's party, and the Association writes to you as well", string.format("%s %s", tostring(HW.state(al).counts.won), tostring(al.queue[1])))
 	end)()
 end
 
