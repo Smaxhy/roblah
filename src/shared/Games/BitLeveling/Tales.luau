@@ -32,7 +32,10 @@ Tales.SLOTS = {
 
 -- id, its first card, and the slots it can take
 Tales.LIST = {
+	{ id = "lights", first = "tl_lights_1", slots = { "child" } },
 	{ id = "exam", first = "tl_exam_1", slots = { "school" } },
+	{ id = "drill", first = "tl_drill_1", slots = { "school" } },
+	{ id = "sign", first = "tl_sign_1", slots = { "school" } },
 	{ id = "ring", first = "tl_ring_1", slots = { "young", "climb" } },
 } :: { any }
 

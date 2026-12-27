@@ -41,7 +41,7 @@ PlayedHands.SKINS = {
 	badge = { mark = "act.medal", good = "Perfect.", fair = "It'll do.", poor = "Oh dear." },
 }
 local HOW = {
-	hold = "Hold to push. Let go to rest. Stay in the blue.",
+	hold = "Hold to push, let go to rest. Keep the mark in the band.",
 	beat = "Press when the dot is in the ring.",
 	trace = "Draw along the line, from the light to the end.",
 }
@@ -85,14 +85,16 @@ function PlayedHands.mount(ctx: any, o: any, pending: any, out: any)
 	})
 	box:SetAttribute("How", plan.how)
 	-- the line that says what you're doing, and how
-	local top = new("Frame", { Name = "Top", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36), LayoutOrder = 1, ZIndex = z, Parent = box })
+	local top = new("Frame", { Name = "Top", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, ZIndex = z, Parent = box })
 	local mark = Emblem.make(skin.mark, 22, color, C.text)
 	mark.AnchorPoint = Vector2.new(0, 0.5)
 	mark.Position = UDim2.fromScale(0, 0.5)
 	mark.Parent = top
 	Kit.raise(mark, z)
-	local line = Kit.text({ Name = "HandsLine", Text = Format.escape(play.line or ""), FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(32, 0), Size = UDim2.new(1, -32, 0, 18), TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z, Parent = top })
-	local how = Kit.text({ Name = "HandsHow", Text = HOW[plan.how], FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(32, 18), Size = UDim2.new(1, -32, 0, 18), TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z, Parent = top })
+	-- (each its whole length: on a phone that can be two lines)
+	local said = new("Frame", { Name = "Said", BackgroundTransparency = 1, Position = UDim2.fromOffset(32, 0), Size = UDim2.new(1, -32, 0, 36), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = z, Parent = top }, { Kit.list(2) })
+	local line = Kit.text({ Name = "HandsLine", Text = Format.escape(play.line or ""), FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, LayoutOrder = 1, ZIndex = z, Parent = said })
+	local how = Kit.text({ Name = "HandsHow", Text = HOW[plan.how], FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = z, Parent = said })
 	-- how much of it is left
 	local track = new("Frame", { Name = "Track", BackgroundColor3 = C.stroke, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 4), LayoutOrder = 2, ZIndex = z, Parent = box }, { Kit.round() })
 	local fill = new("Frame", { Name = "Fill", BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = z + 1, Parent = track }, { Kit.round() })
@@ -100,6 +102,25 @@ function PlayedHands.mount(ctx: any, o: any, pending: any, out: any)
 	local raw: { number } = {}
 	local started, over = false, false
 	local conns: { any } = {}
+	local big: any = nil -- (the big button, when there is one)
+	-- (a controller starts on the thing to do, not on "Let it play out"; and once it runs, A is
+	-- for the thing to do alone)
+	local function focus(on: any)
+		pcall(function()
+			local GuiService: any = game:GetService("GuiService")
+			local last = UserInputService:GetLastInputType()
+			if string.sub(last.Name, 1, 7) == "Gamepad" then
+				GuiService.SelectedObject = on
+			end
+		end)
+	end
+	local function alone()
+		for _, b in o.choices:GetChildren() do
+			if b:IsA("GuiButton") then
+				b.Selectable = false
+			end
+		end
+	end
 	local scrolls: { any } = {}
 	local function letScroll(on: boolean)
 		-- (a finger that draws or holds mustn't push the card up and down)
@@ -149,6 +170,9 @@ function PlayedHands.mount(ctx: any, o: any, pending: any, out: any)
 		how.Text = ({ good = "That went well.", fair = "It was close.", poor = "It didn't go well. That's a story too." })[grade]
 		fill.BackgroundColor3 = tone
 		fill.Size = UDim2.fromScale(math.clamp(score, 0.04, 1), 1)
+		if big then
+			big.BackgroundColor3, big.TextTransparency = C.stroke, 0.4
+		end
 		Motion.pop(top, 1.05)
 		Motion.sound(if grade == "poor" then "handsPoor" else "handsGood")
 		task.delay(Motion.time(0.9, true), function()
@@ -193,6 +217,8 @@ function PlayedHands.mount(ctx: any, o: any, pending: any, out: any)
 		local b: any = new("TextButton", { Name = "HandsButton", AutoButtonColor = false, BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 52), Text = string.upper(text), FontFace = F.display, TextSize = 17, TextColor3 = Theme.tint.white, LayoutOrder = 4, ZIndex = z, Parent = box }, { Kit.corner(8) })
 		b:SetAttribute("UiSound", "none")
 		b.Active = true
+		big = b
+		focus(b)
 		return b
 	end
 	local function down(b: any, on: boolean)
@@ -218,6 +244,7 @@ function PlayedHands.mount(ctx: any, o: any, pending: any, out: any)
 				if not started then
 					started = true
 					letScroll(false)
+					alone()
 					Motion.sound("clockStart")
 					run(function(k: number): boolean
 						before = { at = st.at, band = Hands.band(plan, k - 1) }
@@ -302,6 +329,7 @@ function PlayedHands.mount(ctx: any, o: any, pending: any, out: any)
 				-- (the first press only starts it)
 				started = true
 				letScroll(false)
+				alone()
 				Motion.sound("clockStart")
 				run(function(k: number): boolean
 					t = k * Hands.STEP
@@ -346,18 +374,20 @@ function PlayedHands.mount(ctx: any, o: any, pending: any, out: any)
 		end)
 	else
 		-- ── trace ──
-		local high = if o.narrow then 138 else 186
+		-- (as wide as the box on a phone, and never wider)
+		local wide = box.AbsoluteSize.X - 24
+		local high = if o.narrow then math.floor(math.clamp(if wide > 200 then wide else 306, 220, 446) / Hands.ASPECT) else 186
 		local pad: any = new("TextButton", { Name = "Board", AutoButtonColor = false, Text = "", BackgroundColor3 = C.panel, BorderSizePixel = 0, Size = UDim2.new(0, math.floor(high * Hands.ASPECT), 0, high), ClipsDescendants = true, LayoutOrder = 3, ZIndex = z, Parent = box }, { Kit.corner(8), Kit.stroke(C.stroke, 1, 0.2) })
 		pad:SetAttribute("UiSound", "none")
 		-- the line, mark by mark; what's done lights up
 		local marks = {}
 		for i, m in plan.line do
 			local nxt = plan.line[i + 1]
-			marks[i] = new("Frame", { Name = "Mark", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = C.strokeHi, BackgroundTransparency = 0.25, BorderSizePixel = 0, Position = UDim2.fromScale(m[1] / Hands.ASPECT, m[2]), Size = UDim2.fromOffset(8, 8), ZIndex = z + 1, Parent = pad }, { Kit.round() })
+			marks[i] = new("Frame", { Name = "Mark", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Theme.tint.faint, BorderSizePixel = 0, Position = UDim2.fromScale(m[1] / Hands.ASPECT, m[2]), Size = UDim2.fromOffset(8, 8), ZIndex = z + 1, Parent = pad }, { Kit.round() })
 			if nxt then
 				-- (a bar from this mark to the next: a line, not a row of dots)
 				local dx, dy = (nxt[1] - m[1]) * high, (nxt[2] - m[2]) * high
-				local bar = new("Frame", { Name = "Bar", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = C.strokeHi, BackgroundTransparency = 0.25, BorderSizePixel = 0, Position = UDim2.fromScale((m[1] + nxt[1]) / 2 / Hands.ASPECT, (m[2] + nxt[2]) / 2), Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy) + 1, 8), Rotation = math.deg(math.atan2(dy, dx)), ZIndex = z + 1, Parent = pad })
+				local bar = new("Frame", { Name = "Bar", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Theme.tint.faint, BorderSizePixel = 0, Position = UDim2.fromScale((m[1] + nxt[1]) / 2 / Hands.ASPECT, (m[2] + nxt[2]) / 2), Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy) + 1, 8), Rotation = math.deg(math.atan2(dy, dx)), ZIndex = z + 1, Parent = pad })
 				marks[i] = { marks[i], bar }
 			else
 				marks[i] = { marks[i] }
@@ -389,7 +419,7 @@ function PlayedHands.mount(ctx: any, o: any, pending: any, out: any)
 			while lit < st.done do
 				lit += 1
 				for _, part in marks[lit] or {} do
-					part.BackgroundColor3, part.BackgroundTransparency = color, 0
+					part.BackgroundColor3 = color
 				end
 			end
 			if Hands.traceDone(plan, st) then
@@ -398,6 +428,7 @@ function PlayedHands.mount(ctx: any, o: any, pending: any, out: any)
 			end
 		end
 		local drawing, by = false, nil :: any
+		focus(pad)
 		local cursor = { first[1], first[2] }
 		local function begin()
 			if started then
@@ -405,6 +436,10 @@ function PlayedHands.mount(ctx: any, o: any, pending: any, out: any)
 			end
 			started = true
 			letScroll(false)
+			alone()
+			if by == "pad" then
+				focus(nil) -- (or the stick would walk from button to button)
+			end
 			if breath then
 				breath.stop()
 				pen.Size = UDim2.fromOffset(24, 24)

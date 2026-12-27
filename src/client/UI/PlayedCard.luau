@@ -424,9 +424,11 @@ local function mountFirst(ctx: any, o: any, pending: any, out: any)
 		b:SetAttribute("Place", choice.index)
 		local face = PlayedCard.face(ctx, { parent = b, who = place.who, mood = place.mood, size = UDim2.fromOffset(48, 54), zIndex = z })
 		if Keys.shown() then
-			Keys.cap("", { Name = "KeyCap", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -2, 1, -2), Visible = false, ZIndex = 8, Parent = face.frame })
+			-- (beside the words, not over the face)
+			local badge = new("Frame", { Name = "Badge", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(1, 0.5), Size = UDim2.fromOffset(26, 26), ZIndex = z, Parent = b })
+			Keys.cap("", { Name = "KeyCap", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Visible = false, ZIndex = z + 1, Parent = badge })
 		end
-		local side = new("Frame", { Name = "Mid", BackgroundTransparency = 1, Position = UDim2.fromOffset(60, 0), Size = UDim2.new(1, -60, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = z, Parent = b }, { Kit.list(3) })
+		local side = new("Frame", { Name = "Mid", BackgroundTransparency = 1, Position = UDim2.fromOffset(60, 4), Size = UDim2.new(1, -92, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = z, Parent = b }, { Kit.list(3) })
 		Kit.text({ Name = "Label", Text = Format.escape(choice.label), FontFace = F.uiBold, TextSize = 14, TextColor3 = C.ink, LayoutOrder = 1, ZIndex = z, Parent = side })
 		if place.line then
 			Kit.text({ Name = "Need", Text = Format.escape(place.line), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = z, Parent = side })

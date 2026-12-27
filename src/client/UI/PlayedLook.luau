@@ -39,17 +39,15 @@ function PlayedLook.project(cf: CFrame, fov: number, aspect: number, p: Vector3)
 	return 0.5 + v.X / (h * aspect), 0.5 - v.Y / h
 end
 
--- a picture you look round in is taken from a step further back, and a little from above: the
--- floor is where things lie
-local BACK, UP = 2.4, 0.9
-function PlayedLook.view(cam: any): CFrame
-	local at = cam.CFrame
-	local eye = at.Position - at.LookVector * BACK + Vector3.new(0, UP, 0)
-	local mid = at.Position + at.LookVector * 12
-	return CFrame.lookAt(eye, mid - Vector3.new(0, 0.7, 0))
+-- A picture you look round in is what you see yourself: you aren't in it, and it's taken from as
+-- near as it can be with everything that's to be found still in it (a phone's picture is less wide).
+function PlayedLook.view(floor: number, fov: number, aspect: number, widest: number, z: number): CFrame
+	local need = (widest + 0.9) / (math.tan(math.rad(fov) / 2) * aspect)
+	local eye = Vector3.new(0.3, floor + 3.5, z + math.clamp(need, 8.4, 13))
+	return CFrame.lookAt(eye, Vector3.new(0, floor + 1.75, z))
 end
 
-local RING, TOUCH = 28, 48
+local RING = 48 -- (a thumb's width; the thing itself shows inside it)
 
 function PlayedLook.mount(ctx: any, o: any, pending: any, out: any)
 	local play = pending.play
@@ -105,8 +103,16 @@ function PlayedLook.mount(ctx: any, o: any, pending: any, out: any)
 	local pressing = false
 	if cam and world then
 		banner.Size = UDim2.new(1, 0, 0, if o.narrow then 204 elseif banner.Size.Y.Offset >= 160 then 244 else 190)
-		cam.CFrame = PlayedLook.view(cam)
 		local floor = tonumber(vf:GetAttribute("FloorY")) or 0
+		if play.dark then
+			-- (the lights are out: shapes, and what moonlight there is)
+			vf.Ambient = vf.Ambient:Lerp(C.panelLo, 0.62)
+			vf.LightColor = vf.LightColor:Lerp(Theme.tint.stroke, 0.7)
+			local sky: any = banner:FindFirstChild("SceneSky")
+			if sky then
+				sky.BackgroundColor3 = Theme.tint.faint
+			end
+		end
 		local b = Props.new(world, 7, { time = vf:GetAttribute("Time"), season = vf:GetAttribute("Season") })
 		local layer = new("Frame", { Name = "Spots", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = z + 1, Parent = banner })
 		for i, s in play.spots do
@@ -117,29 +123,31 @@ function PlayedLook.mount(ctx: any, o: any, pending: any, out: any)
 		end
 		pcall(Props.finish, b)
 		for _, s in spots do
-			local btn: any = new("TextButton", { Name = "Spot", AutoButtonColor = false, Text = "", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(TOUCH, TOUCH), Position = UDim2.fromScale(0.5, 0.5), ZIndex = z + 2, Parent = layer })
+			local btn: any = new("TextButton", { Name = "Spot", AutoButtonColor = false, Text = "", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(RING, RING), Position = UDim2.fromScale(0.5, 0.5), ZIndex = z + 2, Parent = layer })
 			btn:SetAttribute("Label", s.name)
 			btn:SetAttribute("Spot", s.id)
 			Motion.attach(btn, { press = 0.94 })
-			local ring = new("Frame", { Name = "Badge", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(RING, RING), BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.3, BorderSizePixel = 0, ZIndex = z + 2, Parent = btn }, { Kit.round() })
-			local edge = Kit.stroke(color, 2, 0)
+			local ring = new("Frame", { Name = "Badge", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundColor3 = color, BackgroundTransparency = 0.86, BorderSizePixel = 0, ZIndex = z + 2, Parent = btn }, { Kit.round() })
+			local edge = Kit.stroke(Theme.tint.white, 2, 0.1)
 			edge.Parent = ring
-			local dot = new("Frame", { Name = "Dot", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(9, 9), BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = z + 3, Parent = ring }, { Kit.round() })
-			local done = Emblem.make("misc.check", 16, C.panelLo, C.panelLo)
-			done.Name = "Done"
-			done.AnchorPoint = Vector2.new(0.5, 0.5)
-			done.Position = UDim2.fromScale(0.5, 0.5)
-			done.Visible = false
-			done.Parent = ring
-			Kit.raise(done, z + 4)
+			-- (a ring that goes out from it, slowly: press here)
+			local call = new("Frame", { Name = "Call", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = z + 2, Parent = btn }, { Kit.round() })
+			local wave = Kit.stroke(color, 2, 0.35)
+			wave.Parent = call
+			local done = new("Frame", { Name = "Done", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.86, 0.14), Size = UDim2.fromOffset(20, 20), BackgroundColor3 = color, BorderSizePixel = 0, Visible = false, ZIndex = z + 4, Parent = ring }, { Kit.round() })
+			local tick = Emblem.make("misc.check", 14, Theme.tint.white, Theme.tint.white)
+			tick.AnchorPoint = Vector2.new(0.5, 0.5)
+			tick.Position = UDim2.fromScale(0.5, 0.5)
+			tick.Parent = done
+			Kit.raise(tick, z + 5)
 			if Keys.shown() then
-				Keys.cap("", { Name = "KeyCap", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, 2, 1, 2), Visible = false, ZIndex = z + 5, Parent = ring })
+				s.cap = Keys.cap("", { Name = "KeyCap", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.86, 0.14), Visible = false, ZIndex = z + 5, Parent = ring })
 			end
 			-- its name, under the ring (or over it, when the one beside it is close)
-			local tag = new("TextLabel", { Name = "Tag", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.2, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, RING / 2 + 5), Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = Format.escape(s.name), RichText = true, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.text, ZIndex = z + 2, Parent = btn }, { Kit.corner(5), Kit.padding(0, 6, 0, 6) })
-			s.btn, s.ring, s.edge, s.dot, s.done, s.tag = btn, ring, edge, dot, done, tag
-			-- (it breathes till it's looked at)
-			s.loop = Motion.loop(dot, 0.9 + s.i * 0.07, { Size = UDim2.fromOffset(13, 13) }, Enum.EasingStyle.Sine)
+			local tag = new("TextLabel", { Name = "Tag", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.15, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 4), Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = Format.escape(s.name), RichText = true, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.text, ZIndex = z + 2, Parent = btn }, { Kit.corner(5), Kit.padding(0, 6, 0, 6) })
+			s.btn, s.ring, s.edge, s.call, s.done, s.tag = btn, ring, edge, call, done, tag
+			-- (till it's looked at)
+			s.loop = Motion.loop(call, 1 + s.i * 0.08, { Size = UDim2.fromScale(1.24, 1.24) }, Enum.EasingStyle.Sine)
 			btn.Activated:Connect(function()
 				if s.seen then
 					-- (looked at already: it says it again, and that costs nothing)
@@ -157,12 +165,18 @@ function PlayedLook.mount(ctx: any, o: any, pending: any, out: any)
 			local size = vf.AbsoluteSize
 			local w = if size.X > 0 then size.X else (if o.narrow then 366 else 670)
 			local h = if size.Y > 0 then size.Y else banner.Size.Y.Offset
+			local widest, mid = 2, 0
+			for _, s in spots do
+				widest = math.max(widest, math.abs(s.point.X))
+				mid += s.point.Z / #spots
+			end
+			cam.CFrame = PlayedLook.view(floor, cam.FieldOfView, w / h, widest, mid)
 			local list = table.clone(spots)
 			for _, s in list do
 				local px, py = PlayedLook.project(cam.CFrame, cam.FieldOfView, w / h, s.point)
 				-- (never off the picture's edge: a thumb has to reach it)
-				s.x = math.clamp(px or 0.5, (TOUCH / 2) / w, 1 - (TOUCH / 2) / w)
-				s.y = math.clamp(py or 0.5, (TOUCH / 2) / h, 1 - (TOUCH / 2 + 8) / h)
+				s.x = math.clamp(px or 0.5, (RING / 2 + 6) / w, 1 - (RING / 2 + 6) / w)
+				s.y = math.clamp(py or 0.5, (RING / 2 + 6) / h, 1 - (RING / 2 + 26) / h)
 				s.btn.Position = UDim2.fromScale(s.x, s.y)
 			end
 			table.sort(list, function(a, b2)
@@ -175,7 +189,7 @@ function PlayedLook.mount(ctx: any, o: any, pending: any, out: any)
 				if last then
 					local gap = (s.x - last.x) * w
 					local need = (wide + #last.name * 6.6 + 14) / 2 + 4
-					over = gap < need and math.abs(s.y - last.y) * h < 26 and not lastOver
+					over = gap < need and math.abs(s.y - last.y) * h < 26 and not lastOver and s.y * h > RING / 2 + 28
 				end
 				-- (and never over the edge of the picture)
 				local shift = 0
@@ -184,9 +198,8 @@ function PlayedLook.mount(ctx: any, o: any, pending: any, out: any)
 				elseif s.x * w + wide / 2 > w - 4 then
 					shift = (w - 4) - (s.x * w + wide / 2)
 				end
-				over = over or s.y * h + RING / 2 + 26 > h
 				s.tag.AnchorPoint = Vector2.new(0.5, if over then 1 else 0)
-				s.tag.Position = UDim2.new(0.5, shift, 0.5, if over then -RING / 2 - 5 else RING / 2 + 5)
+				s.tag.Position = UDim2.new(0.5, shift, if over then 0 else 1, if over then -4 else 4)
 				last, lastOver = s, over
 			end
 		end
@@ -211,12 +224,15 @@ function PlayedLook.mount(ctx: any, o: any, pending: any, out: any)
 				s.loop = nil
 			end
 			s.done.Visible = seen
-			s.dot.Visible = not seen
-			s.ring.BackgroundColor3 = if seen then color else C.panelLo
-			s.ring.BackgroundTransparency = if seen then 0 else (if s.over then 0.7 else 0.3)
-			s.edge.Transparency = if s.over then 0.7 else 0
-			s.dot.BackgroundTransparency = if s.over then 0.7 else 0
-			s.tag.TextTransparency = if s.over then 0.5 else 0
+			s.call.Visible = not seen and not s.over
+			if s.cap and (seen or s.over) then
+				s.cap.Visible = false
+			end
+			s.ring.BackgroundTransparency = if s.over then 1 else 0.86
+			s.edge.Color = if seen then color else Theme.tint.white
+			s.edge.Transparency = if s.over then 0.72 else 0.1
+			s.tag.TextTransparency = if s.over then 0.45 else 0
+			s.tag.BackgroundTransparency = if s.over then 0.5 else 0.15
 			s.btn:SetAttribute("Seen", seen)
 			s.btn:SetAttribute("Disabled", if s.over then true else nil)
 		end
@@ -246,7 +262,12 @@ function PlayedLook.mount(ctx: any, o: any, pending: any, out: any)
 	-- (a computer: the rings have number keys too, after the choices' own)
 	function out.keys(): { any }
 		local list = {}
-		for _, s in spots do
+		-- (from left to right, as they stand)
+		local row = table.clone(spots)
+		table.sort(row, function(a, b)
+			return a.point.X < b.point.X
+		end)
+		for _, s in row do
 			if not s.seen and not s.over then
 				table.insert(list, { btn = s.btn, press = function()
 					if s.btn.Parent and not s.seen and not s.over and not pressing then

@@ -101,7 +101,13 @@ for _, tale in pack.tales.LIST do
 			table.sort(seenSpots)
 			more = tostring(st.node) .. "/" .. tostring(st.warm) .. "/" .. table.concat(seenSpots, ",") .. "/" .. table.concat(st.picks, ",")
 		end
-		return id .. "|" .. table.concat(flags, ",") .. "|" .. more
+		-- (and what an earlier card of it has put off is still to come)
+		local due = {}
+		for _, s in life.scheduled do
+			table.insert(due, s.event .. "@" .. tostring(s.age - life.age))
+		end
+		table.sort(due)
+		return id .. "|" .. table.concat(flags, ",") .. "|" .. more .. "|" .. table.concat(due, ",")
 	end
 	local function walk(life: any, id: string, depth: number)
 		local k = key(life, id)
@@ -149,7 +155,8 @@ for _, tale in pack.tales.LIST do
 		check(tale.id .. ": " .. id .. " has something to press", #list > 0)
 		for _, pick in list do
 			local l = Util.deepCopy(life)
-			l.queue, l.scheduled = {}, {}
+			l.queue = {}
+			local before = #l.scheduled
 			local r, why = sim:choose(l, pick.index)
 			if not r then
 				check(tale.id .. ": " .. id .. " #" .. pick.index .. " can be pressed", false, why)
@@ -179,34 +186,41 @@ for _, tale in pack.tales.LIST do
 					choicesMet[id .. "#" .. i] = true
 				end
 			end
-			-- what comes of it
-			local nexts = {}
-			-- (shown right away: Sim:choose has opened it already)
+			-- what comes of it: the soonest first, and the rest of it is still to come after that
+			local coming = {}
+			for _, s in l.scheduled do
+				if tl(s.event) then
+					table.insert(coming, s)
+				end
+			end
+			if #coming > before then
+				later += 1
+			end
+			table.sort(coming, function(a, b)
+				return a.age < b.age
+			end)
+			local nxt = nil
 			if l.pending and tl(l.pending) then
-				table.insert(nexts, { id = l.pending, age = l.age })
+				-- (shown right away: Sim:choose has opened it already)
+				nxt = { id = l.pending, age = l.age }
 			end
 			for _, q in l.queue do
 				if tl(q) then
-					table.insert(nexts, { id = q, age = l.age })
+					nxt = nxt or { id = q, age = l.age }
 				end
 			end
-			for _, s in l.scheduled do
-				if tl(s.event) then
-					if s.age > l.age then
-						later += 1
-					end
-					table.insert(nexts, { id = s.event, age = s.age })
-				end
+			if not nxt and coming[1] then
+				local s = table.remove(coming, 1)
+				nxt = { id = s.event, age = s.age }
 			end
-			if #nexts == 0 then
+			if not nxt then
 				ends[id .. "#" .. tostring(entry)] = true
-			end
-			for _, n in nexts do
+			else
 				local m = Util.deepCopy(l)
-				m.queue, m.scheduled, m.play = {}, {}, nil
-				m.year = (m.year or m.age) + (n.age - m.age)
-				m.age = n.age
-				walk(m, n.id, depth + 1)
+				m.queue, m.scheduled, m.play = {}, coming, nil
+				m.year = (m.year or m.age) + (nxt.age - m.age)
+				m.age = nxt.age
+				walk(m, nxt.id, depth + 1)
 			end
 		end
 	end

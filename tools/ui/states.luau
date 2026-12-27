@@ -217,6 +217,32 @@ function States.play(h, id: string, age: number, presses: { string }?, before: (
 		h.wait(0.6)
 	end
 end
+-- a ring in the picture (UI/PlayedLook), by its name
+function States.spot(h, name: string)
+	for _, b in h.findAll("Spot") do
+		if string.find(string.upper(tostring(b:GetAttribute("Label"))), string.upper(name), 1, true) then
+			h.assert(h.press(b), "'" .. name .. "' can't be pressed")
+			h.settle()
+			h.wait(0.6)
+			return
+		end
+	end
+	h.assert(false, "nothing called '" .. name .. "' to look at")
+end
+-- a finger or the mouse on a thing: down, on the way, up. x, y: where on it, 0..1
+function States.touch(h, b: any, kind: string, x: number?, y: number?)
+	local pos, size = b.AbsolutePosition, b.AbsoluteSize
+	local input = {
+		UserInputType = if h.device.touch then Enum.UserInputType.Touch elseif kind == "InputChanged" then Enum.UserInputType.MouseMovement else Enum.UserInputType.MouseButton1,
+		UserInputState = Enum.UserInputState.Begin, KeyCode = Enum.KeyCode.Unknown,
+		Position = Vector3.new(pos.X + size.X * (x or 0.5), pos.Y + size.Y * (y or 0.5), 0),
+	}
+	if kind == "InputBegan" then
+		h.fire(b, kind, input)
+	else
+		h.service("UserInputService")[kind]:Fire(input)
+	end
+end
 -- (it's answered, and nothing it would have led to comes)
 function States.playOff(h)
 	h.clearPending()
@@ -1621,6 +1647,136 @@ local STATES = {
 				life.flags.tl_exam_fish = true
 			end)
 			h.wait(1.6)
+		end,
+	},
+	{
+		name = "play-look",
+		note = "A card you play, LOOK AROUND (UI/PlayedLook): the picture is bigger and holds still, with a ring on each thing that can be looked at.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_lights_1", 6)
+		end,
+	},
+	{
+		name = "play-look-2",
+		note = "The same with both looks used: what the last one said, a check on each, and the two choices they opened (FOUND).",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_lights_1", 6)
+			States.spot(h, "The drawer")
+			States.spot(h, "The wall")
+			h.wait(1.6)
+		end,
+	},
+	{
+		name = "play-beat",
+		note = "A card you play, YOUR HANDS (UI/PlayedHands): knock on the beat. Before the first press.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_lights_2", 6)
+		end,
+	},
+	{
+		name = "play-beat-2",
+		note = "The same while it runs: dots slide into the ring; one met, one missed.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_lights_2", 6)
+			local b = h.find("HandsButton")
+			States.touch(h, b, "InputBegan")
+			States.touch(h, b, "InputEnded")
+			h.wait(1.62)
+			States.touch(h, b, "InputBegan")
+			States.touch(h, b, "InputEnded")
+			h.wait(1.3)
+		end,
+	},
+	{
+		name = "play-hold",
+		note = "YOUR HANDS: keep the mark inside the band (hold to push, let go to rest). Before the first press.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_drill_2", 16)
+		end,
+	},
+	{
+		name = "play-hold-2",
+		note = "The same while it runs, outside the band: it goes red.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_drill_2", 16)
+			States.touch(h, h.find("HandsButton"), "InputBegan")
+			h.wait(2.4)
+		end,
+	},
+	{
+		name = "play-hold-3",
+		note = "The same when it's over: how it went, in a word.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_drill_2", 16)
+			States.touch(h, h.find("HandsButton"), "InputBegan")
+			h.waitFor(function()
+				local b = h.find("Hands")
+				return b ~= nil and b:GetAttribute("Grade") ~= nil
+			end, 20, "it never ended")
+			h.wait(0.4)
+		end,
+	},
+	{
+		name = "play-trace",
+		note = "YOUR HANDS: draw along the line (a signature). Before the first touch.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_sign_1", 15)
+		end,
+	},
+	{
+		name = "play-trace-2",
+		note = "The same half way along: what's done is lit.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_sign_1", 15)
+			local pad = h.find("Board")
+			local marks = pad:FindFirstChild("Mark") and {} or nil
+			h.assert(marks ~= nil, "no line on the pad")
+			for _, m in pad:GetChildren() do
+				if m.Name == "Mark" then
+					table.insert(marks, m)
+				end
+			end
+			States.touch(h, pad, "InputBegan", marks[1].Position.X.Scale, marks[1].Position.Y.Scale)
+			for i = 2, math.floor(#marks * 0.6) do
+				States.touch(h, pad, "InputChanged", marks[i].Position.X.Scale, marks[i].Position.Y.Scale)
+				h.wait(0.03)
+			end
+		end,
+	},
+	{
+		name = "play-first",
+		note = "A card you play, WHO FIRST: three people, what they need, and time for two.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_drill_1", 16)
+		end,
+	},
+	{
+		name = "play-first-2",
+		note = "The same after the first of them: who's next, or only them.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_drill_1", 16, { "Ona" })
 		end,
 	},
 	{
