@@ -8,6 +8,8 @@
 	  - it's carried its family's way (as a player carries it)
 	  - a blow swings the weapon through the air in front of them
 	  - down or with the weapon put away, every joint is back to how it was built
+	Then the people of the films (client/Actors): the same weapon drawn, in every quiet pose a scene uses,
+	walking and running: it's never a stick straight out of a hanging hand.
 ]]
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
@@ -207,6 +209,60 @@ check(#bad.floor == 0, "neither end goes under the floor", bad.floor)
 check(#bad.way == 0, "it is carried its family's way, standing, walking and running", bad.way)
 check(#bad.swing == 0, "a blow swings the weapon in front of them", bad.swing)
 check(#bad.back == 0, "down, or with the weapon put away, the body is as it was built", bad.back)
+-- ── the people of the films ──
+do
+	local Actors = Lib.actors()
+	local world = roblox.Instance.new("Folder")
+	local done, m, wrong, broke = {}, 0, {}, {}
+	for _, w in Weapons.list do
+		if done[w.family] then continue end
+		done[w.family] = true
+		m += 1
+		local g = Grips.of(w.family)
+		local way = Hold.wayOf(w.family, g, g.stance)
+		local a = Actors.person(world, { name = "Film", look = table.clone(BASE), weapon = { base = w.id, stars = 1 } })
+		if not a then
+			table.insert(broke, w.id .. ": nobody came")
+			continue
+		end
+		local root, model = a.root, a.model
+		local ms = a.anim.motors
+		for _, pose in { "stand", "ease", "proud", "relax", "wonder", "back", "walk", "run" } do
+			a:place(CF.new())
+			if pose == "walk" then a:walk(V3.new(0, 0, -20), 3) elseif pose == "run" then a:walk(V3.new(0, 0, -40), 2.4, { run = true }) else a:pose(pose) end
+			local fine, err = pcall(function()
+				for _ = 1, 30 do a:step(1 / 30) end
+			end)
+			if not fine then
+				table.insert(broke, w.id .. " " .. pose .. ": " .. tostring(err))
+				break
+			end
+			-- (the root's own space: the feet at -3)
+			local torso = ms.RootJoint.C0 * ms.RootJoint.C1:Inverse()
+			for _, side in { "Right", "Left" } do
+				local wrist, j = model:FindFirstChild("WeaponWrist" .. side), ms[side .. " Wrist"]
+				local worn = g.hold == "fist" or (g.hold == "shield" and side == "Left") or way == "arms" or way == "small" or way == "held" or way == "heldpair"
+				if not (wrist and j) or worn or wrist:GetAttribute("GripSit") then continue end
+				local sh = ms[side .. " Shoulder"]
+				local here = torso * sh.C0 * sh.C1:Inverse() * j.C0 * j.C1:Inverse()
+				local axis, tip, tail = wrist:GetAttribute("GripAxis"), wrist:GetAttribute("GripTip") or 0, wrist:GetAttribute("GripTail") or 0
+				local d = here:VectorToWorldSpace(axis)
+				local low = math.min((here * (axis * tip)).Y, (here * (axis * -tail)).Y) - FLOOR
+				local why = nil
+				if low < -0.35 then
+					why = string.format("%.1f under the floor", -low)
+				elseif pose ~= "run" and way ~= "rifle" and way ~= "point" and math.abs(d.Y) < 0.3 then
+					why = string.format("level like a stick (up %.2f)", d.Y)
+				end
+				if why then table.insert(wrong, string.format("%s (%s, %s) %s %s: %s", w.id, w.family, way, pose, side, why)) end
+			end
+		end
+		a:destroy()
+		local _ = root
+	end
+	check(#broke == 0, m .. " families in a film: nothing fails", broke)
+	check(#wrong == 0, "a drawn weapon is carried its family's way in every quiet pose", wrong)
+end
 if fails > 0 then
 	print(fails .. " FAILED")
 	process.exit(1)
