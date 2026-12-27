@@ -905,7 +905,8 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 				end
 			end
 		end
-		return v
+		-- (and what the crew's choices did to her: IslandActs)
+		return if key == "hp" then v - (A.bonus.hp or 0) else v
 	end
 	function ops.doctor(): boolean
 		return ops.doctorIn and not camp.lost
@@ -1836,7 +1837,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 					end
 				end
 				d.left = math.max(0, d.toSpawn) + alive(g.list)
-				if d.left <= 0 then
+				if d.left <= 0 and not A.below(now) then -- (the story may still ask something down there: IslandActs)
 					advance()
 					return
 				end
