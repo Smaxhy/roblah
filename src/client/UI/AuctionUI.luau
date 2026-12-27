@@ -2408,7 +2408,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			label(slip, "YouGet", if tooHigh then "NOBODY PAYS THAT" else string.format('YOU GET <font color="#ffc85a">%s</font> OR MORE', cash(left10(low))), 18, if tooHigh then BAD else C.text, F.display, 1)
 			label(slip, "Note", if tooHigh then string.format("The most anybody in the city pays for it is %s. Ask less, or sell it to players.", cash(town.most)) elseif narrow then string.format("The highest bid gets it. The house keeps %s.", pct(market.fee)) else string.format("They bid against each other, and the highest gets it. The house keeps %s of the price.", pct(market.fee)), 13, C.sub, F.uiMedium, 2)
 			if not tooHigh then
-				label(slip, "Note", if narrow then "Nobody wants it? It comes back, for free." else string.format("Nobody wants it at %s? It comes straight back, and it costs you nothing.", cash(low)), 13, C.sub, F.uiMedium, 3)
+				label(slip, "Note", if narrow then "If nobody buys it, it comes back for free." else string.format("Nobody wants it at %s? It comes straight back, and it costs you nothing.", cash(low)), 13, C.sub, F.uiMedium, 3)
 			end
 			if full then
 				label(slip, "Note", "The city is bidding on three things of yours already. Wait for one to sell.", 13, BAD, F.uiMedium, 4)
