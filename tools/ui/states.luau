@@ -6223,6 +6223,9 @@ local STATES = {
 			h.closeSheets()
 			h.clearPending()
 			h.assert(h.state.life and h.state.life.alive, "the life is already over")
+			-- (somebody grown up: in the first pictures it was a baby)
+			h.admin({ op = "stat", stat = "age", value = math.max(34, h.state.life.age) })
+			h.clearPending()
 			h.admin({ op = "kill" })
 			h.wait(1)
 			-- (a death from the mod menu goes straight to the record: the scene the game plays on a
