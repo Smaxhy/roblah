@@ -931,6 +931,86 @@ do
 		have += if e.item.g == blade then 1 else 0
 	end
 	check(have == 2 and next(w4.data.auction.city.sales) == nil, "a broken save gives the thing back", have)
+
+	-- WHO MIGHT WANT IT: the person the sell page shows is a real one, stays the same for the hour, is
+	-- the first to bid when it goes up, and says what the page said
+	local same, first2, faces2, tried, lines = 0, 0, 0, 0, 0
+	local who2: { [string]: boolean } = {}
+	for i = 1, 24 do
+		local w5 = world(1 + i % 6, Weapons.CLASSES[1 + i % 6], { money = 0 })
+		local d = Weapons.list[rint(1, #Weapons.list)]
+		local gear = Weapons.gearId(d.id, rint(1, 3), false)
+		hold(w5, { gear })
+		w5.life.gear.weapon = blade
+		local function shows(): (any, any)
+			local sell = w5.open().sellables
+			for _, v in sell.weapons do
+				if v.gear == gear and not v.equipped then
+					return v, sell.people
+				end
+			end
+			return nil, nil
+		end
+		local v, people = shows()
+		if not (v and v.town and v.town.who) then
+			continue
+		end
+		tried += 1
+		who2[v.town.who] = true
+		local p5 = people[v.town.who]
+		faces2 += if p5 and type(p5.look) == "table" and type(p5.name) == "string" and type(p5.job) == "string" and p5.job ~= "" then 1 else 0
+		w5.pass(3)
+		local again = shows()
+		same += if again.town.who == v.town.who and again.town.say == v.town.say then 1 else 0
+		local up = w5.call("citySale", { item = { kind = "weapon", gear = gear } })
+		w5.pass(20)
+		w5.ah.step()
+		local r = up.ok and mineOf(w5.ah.search(w5.player, w5.session, {}).market, up.sale)
+		local e = r and r.history and r.history[1]
+		first2 += if e and e.w == v.town.who then 1 else 0
+		lines += if e and e.say == v.town.say then 1 else 0
+	end
+	local kinds = 0
+	for _ in who2 do
+		kinds += 1
+	end
+	check(tried >= 20 and faces2 == tried and same == tried, "who might want it: somebody with a face and a job, the same one when you look again", tried .. ", " .. faces2 .. ", " .. same)
+	check(first2 == tried and lines == tried, "put it up, and they are the first to bid, for the reason they gave", first2 .. " and " .. lines .. " of " .. tried)
+	check(kinds >= 8, "not always the same people", kinds)
+	-- WHAT YOU'D NEVER MISS: another class's, one too many, weaker than what you have; never what's on you
+	local w6 = world(4, "fighter", { money = 0 })
+	local strong, weak, staff = nil, nil, nil
+	for _, d in Weapons.list do
+		local class = items.facts({ k = "w", g = Weapons.gearId(d.id, 1, false) }).class
+		if class == "fighter" and (strong == nil or d.grade > strong.grade) then
+			strong = d
+		end
+		if class == "fighter" and (weak == nil or d.grade < weak.grade) then
+			weak = d
+		end
+		if class == "mage" and staff == nil then
+			staff = d
+		end
+	end
+	local top, low2, other = Weapons.gearId(strong.id, 2, false), Weapons.gearId(weak.id, 1, false), Weapons.gearId(staff.id, 2, false)
+	w6.life.gear.weapon, w6.life.stash = top, { top, low2, other }
+	local why: { [string]: string } = {}
+	local onYou = nil
+	for _, v in w6.open().sellables.weapons do
+		if v.equipped then
+			onYou = v.spare
+		else
+			why[v.gear] = tostring(v.spare)
+		end
+	end
+	check(onYou == nil and why[top] == "You have two of it" and why[low2] == "You fight with a better one" and why[other] == "For a Mage", "what you'd never miss is named, and it's never what you have in your hand", serde.encode("json", { on = onYou or "nothing", why = why }))
+	w6.life.gear.weapon, w6.life.stash = low2, { top }
+	for _, v in w6.open().sellables.weapons do
+		if v.gear == top then
+			why[top] = tostring(v.spare)
+		end
+	end
+	check(why[top] == "nil", "a better one than yours isn't something to sell", why[top])
 end
 
 -- ── 9. a fuzz ───────────────────────────────────────────────────────────────

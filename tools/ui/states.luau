@@ -16,7 +16,7 @@ local Vector2, Vector3, UDim2, Enum = roblox.Vector2, roblox.Vector3, roblox.UDi
 
 local States = {}
 States.pack = "BitLeveling" -- set by the driver before it runs them
-local auctionSeed, auctionOutbid, auctionReady, marketScroll
+local auctionSeed, auctionOutbid, auctionReady, marketScroll, saleTime
 
 -- nothing named here (a letter, a card) shows a raw {token} in any of its words (and, with
 -- `noNil`, no stray "nil" either)
@@ -550,6 +550,19 @@ marketScroll = function(h, y: number)
 	h.assert(scroll ~= nil, "the market isn't open")
 	scroll.CanvasPosition = Vector2.new(0, y)
 	h.wait(0.8)
+end
+-- (some seconds go by for what you have up with the city: its people bid meanwhile)
+saleTime = function(h, id: string, seconds: number)
+	local book = h.session().profile.Data.auction.city
+	for _ = 1, math.ceil(seconds / 5) do
+		local S = book.sales[id]
+		if not S then
+			break
+		end
+		S.c, S.e, S.nb = S.c - 5, S.e - 5, S.nb - 5
+		h.S.AuctionHouse.step()
+	end
+	h.wait(0.3)
 end
 auctionSeed = function(h)
 	local AH = h.require(h.serverRoot.AuctionHouse)
@@ -3438,11 +3451,78 @@ local STATES = {
 		end,
 	},
 	{
+		name = "market-quiet-sell",
+		note = "SELL: what you own, what the house pays on the spot, and GET MORE.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.auction.sell(0)
+			h.wait(0.6)
+			h.assert(h.has("Sell"), "nothing to put up")
+			h.assert(h.has("SellsWell") and h.has("Wants"), "nobody says what of yours they'd like")
+			noRawTokens(h, { "Market" }, true)
+		end,
+	},
+	{
+		name = "market-quiet-sell-form",
+		note = "SELL, one thing picked: who buys it (the city's people bid, or players buy), what it brings, one big button.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.auction.sell(2, "city")
+			h.wait(0.6)
+			h.assert(h.has("WayCity") and h.has("LetThemBid"), "no way to let the city bid")
+			h.assert(h.has("Wants"), "nobody might want it")
+			noRawTokens(h, { "Market" }, true)
+		end,
+	},
+	{
+		name = "market-quiet-sale",
+		note = "The city bids on what you put up: who, what they say, how much, and what you get.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("LetThemBid")
+			h.wait(0.8)
+			local id = next(h.session().profile.Data.auction.city.sales)
+			h.assert(id ~= nil, "it isn't up with the city")
+			saleTime(h, id, 60)
+			h.auction.show(id)
+			h.wait(0.8)
+			h.assert(h.has("Bidders"), "nobody bids on it")
+			noRawTokens(h, { "Market" }, true)
+		end,
+	},
+	{
+		name = "market-quiet-sale-list",
+		note = "MY LISTINGS while the city bids: WATCH, and what you'd get.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.auction.tab("listings")
+			h.wait(0.6)
+			h.assert(h.has("Watch"), "the sale isn't in MY LISTINGS")
+			noRawTokens(h, { "Market" }, true)
+		end,
+	},
+	{
+		name = "market-quiet-sold",
+		note = "SOLD: who has it now, what they say, what you got.",
+		pack = "BitLeveling",
+		run = function(h)
+			local id = next(h.session().profile.Data.auction.city.sales)
+			h.assert(id ~= nil, "the sale was over too soon")
+			saleTime(h, id, 400)
+			h.auction.tab("listings")
+			h.auction.fresh()
+			h.wait(0.8)
+			h.assert(h.has("SoldWord"), "no word that it's sold")
+			noRawTokens(h, { "Sold" }, true)
+		end,
+	},
+	{
 		name = "market",
 		note = "The Auction House, BROWSE: other Hunters' listings (an enchanted Shiny with bids, fixed prices, crystals, cores) and yours, the city's people, filters, timers.",
 		pack = "BitLeveling",
 		run = function(h)
 			auctionReady(h)
+			pcall(h.press, "SoldOk")
 			auctionSeed(h)
 			-- yours: an auction and a fixed price; a bid you lead, a bid that's beaten, a buy
 			pcall(h.call, "mkSell", { item = { kind = "weapon", gear = "w_warlord_blade_3_s" }, mode = "auction", price = 240, buyout = 900, hours = 24 })
@@ -3554,6 +3634,27 @@ local STATES = {
 		run = function(h)
 			h.auction.tab("listings")
 			h.wait(0.4)
+		end,
+	},
+	{
+		name = "market-offer",
+		note = "MY LISTINGS, somebody of the city wants what you have up for players: their face, their price, SELL or No thanks.",
+		pack = "BitLeveling",
+		run = function(h)
+			local data = h.session().profile.Data
+			local city = h.S.AuctionHouse.city
+			for id, r in data.auction.city.asks do
+				if not r.w then
+					r.nx = 0
+				end
+			end
+			data.auction.city.askAt = nil
+			h.S.AuctionHouse.step()
+			h.wait(0.3)
+			h.auction.fresh()
+			h.wait(0.6)
+			h.assert(city ~= nil and h.has("Ask"), "nobody asks about it")
+			noRawTokens(h, { "Market" }, true)
 		end,
 	},
 	{

@@ -16,6 +16,7 @@
 		M.WANTS     when they buy from you: why they want it, by kind of thing (and `known`: somebody
 		            from your own life)
 		M.THANKS    what the one who got it says
+		M.TALES     the few who bring a story with the thing (MarketTales.luau)
 		M.line(person, kind, n)   the sentence on their listing
 		M.byId
 
@@ -261,6 +262,8 @@ M.THANKS = {
 	"Good doing business with you.",
 	"I'll think of you when it saves me.",
 }
+
+-- (M.TALES = MarketTales.luau: the next step, once the screen can tell a story)
 
 M.byId = {}
 for _, p in M.FOLK do

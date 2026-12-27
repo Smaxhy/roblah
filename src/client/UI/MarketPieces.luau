@@ -10,6 +10,8 @@
 		P.offer(frame, v, o)                  talking about the price: three offers, their answer
 		P.bidders(parent, v, o)               who is bidding: faces, what they say, how much
 		P.ask(parent, ask, o)                 somebody wants what you listed: SELL or no thanks
+		P.sells(parent, v, o)                 a thing of yours that sells well: who wants it, for what
+		P.wants(parent, who, say, o)          who might want it, in a line
 		P.way(parent, o)                      one of the ways to sell a thing, as a card you press
 		P.sold(frame, h, o)                   the moment it's sold: who has it, what you got
 	`v` is a listing as server/AuctionHouse sends it (rowOf): v.who is somebody of the city.
@@ -472,6 +474,63 @@ function P.ask(parent: Instance, a: any, o: any): Frame
 	Kit.button({ name = "AskSell", text = if a.yes then "SELLING..." else "SELL", style = "primary", textSize = 17, size = UDim2.new(0.6, -4, 1, 0), order = 1, enabled = o.canSell ~= false and not a.yes, zIndex = z + 1, parent = row, onClick = o.onYes })
 	Kit.button({ name = "AskNo", text = "No thanks", plain = true, style = "ghost", textSize = 14, size = UDim2.new(0.4, -4, 1, 0), order = 2, enabled = not a.yes, zIndex = z + 1, parent = row, onClick = o.onNo })
 	return box
+end
+
+-- ── WHO MIGHT WANT IT ───────────────────────────────────────────────────────
+-- who: { name, job, look, age }; say: why; o: { px, order, z, size, position, word (over the name) }
+function P.wants(parent: Instance, who: any, say: string?, o: any): Frame
+	local z = o.z or (if parent:IsA("GuiObject") then parent.ZIndex else 1)
+	local px = o.px or 34
+	local row = new("Frame", { Name = "Wants", BackgroundTransparency = 1, Size = o.size or UDim2.new(1, 0, 0, px), Position = o.position, AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = o.order or 0, ZIndex = z, Parent = parent })
+	P.face(row, { who = who, seller = who.name }, px, z, 0)
+	local col = column(row, "Words", 1, 1, UDim2.new(1, -(px + 8), 0, 0), UDim2.fromOffset(px + 8, 0))
+	if o.word then
+		words(col, "Word", o.word, 12, C.faint, F.display, 1)
+	end
+	words(col, "Name", if o.word then who.name .. (if who.job then string.format(' <font color="#%s">%s</font>', hex(C.faint), who.job) else "") else (who.first or who.name) .. " wants it", 13, C.text, F.uiBold, 2)
+	if say then
+		words(col, "Say", "“" .. say .. "”", 12, C.sub, F.uiMedium, 3)
+	end
+	return row
+end
+
+-- ── A THING OF YOURS THAT SELLS WELL ────────────────────────────────────────
+-- v: a line of what you can sell ({ spare = why you'd never miss it, town = { keep, top, who, say } });
+-- o: { order, size, narrow, name, color, item, who (the person), price (words), canSell, onGo }
+function P.sells(parent: Instance, v: any, o: any): Frame
+	local z = if parent:IsA("GuiObject") then parent.ZIndex else 1
+	local narrow = o.narrow
+	local card = new("Frame", {
+		Name = "SellsWell",
+		BackgroundColor3 = C.panelHi,
+		BorderSizePixel = 0,
+		Size = o.size or UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = o.order or 0,
+		ZIndex = z,
+		Parent = parent,
+	}, {
+		Kit.corner(10),
+		Kit.stroke(C.accent, 1.2, 0.45),
+		Kit.padding(8, 8, 8, 8),
+		new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+	-- (the model beside its words: the same on a phone and a PC, so the eye goes the same way)
+	local px = if narrow then 84 else 88
+	local top = new("Frame", { Name = "Thing", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, px), LayoutOrder = 1, ZIndex = z, Parent = card })
+	ItemPreview.item(top, o.item, { size = UDim2.fromOffset(px, px), zIndex = z + 1, corner = 8, tag = false, speed = 0.5 })
+	local col = column(top, "Words", 2, 1, UDim2.new(1, -(px + 10), 0, 0), UDim2.fromOffset(px + 10, 0))
+	words(col, "ItemName", o.name, 14, o.color:Lerp(WHITE, 0.25), F.uiBold, 1)
+	words(col, "Spare", v.spare or "You have it to spare", 12, C.sub, F.uiMedium, 2)
+	words(col, "Brings", "YOU GET", 12, C.faint, F.display, 3)
+	words(col, "Price", o.price, 14, GOLD, F.uiBold, 4)
+	if o.who then
+		-- (room for two lines of what they say, so the cards in a row stand level)
+		local row = P.wants(card, o.who, v.town and v.town.say, { px = 34, order = 2, z = z })
+		new("UISizeConstraint", { MinSize = Vector2.new(0, 42), Parent = row })
+	end
+	Kit.button({ name = "SellsWellGo", text = "LET THEM BID", style = "primary", textSize = 14, size = UDim2.new(1, 0, 0, 40), order = 3, enabled = o.canSell ~= false, zIndex = z + 1, parent = card, onClick = o.onGo })
+	return card
 end
 
 -- ── ONE OF THE WAYS TO SELL IT ──────────────────────────────────────────────
