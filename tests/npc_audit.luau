@@ -15,6 +15,16 @@ if what == "gate" or what == "boss" then
 	local R = Rig.new({})
 	local rank, team = tonumber(a[2]) or 1, tonumber(a[3]) or 0
 	local o = { rank = rank, team = if team > 0 then team else nil, class = a[4] or "fighter", kind = a[5] or "gate", seconds = tonumber(a[6]) or 240, trace = if tonumber(a[7]) == 0 then nil else a[7] and (tonumber(a[7]) or true), boss = what == "boss", keep = if a[5] == "red" then 0.75 else nil, keepTo = if a[5] == "red" then 1 else nil, stops = tonumber(a[8]) }
+	-- (PACKOFF=1: the same Gate with the pack's mind switched off, to put two numbers side by side)
+	local Pack = R.Npcs.MonsterAI.Pack
+	if Pack and process.env.PACKOFF then
+		Pack.meet = function(m: any)
+			m.unaware = false
+		end
+		Pack.tick, Pack.got, Pack.shot = function() end, function() end, function() end
+		Pack.waits, Pack.behind = function() return false end, function() return false end
+		Pack.slot, Pack.pace = function() return true end, function() return 1 end
+	end
 	o.film = process.env.PACK and { path = process.env.PACK, hall = tonumber(process.env.HALL), seconds = 14 } or nil
 	Watch.show(string.format("%s, rank %s, %d with you, %s", what, Rig.LETTER and Rig.LETTER[rank] or rank, team, o.class), Watch.gate(R, o))
 elseif what == "load" then

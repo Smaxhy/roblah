@@ -52,6 +52,18 @@ if only ~= "city" then
 	under(n, "m_10_stuck_pct", 5, "stuck, %")
 	under(n, "m_15_idle_nothing_pct", 60, "with nobody there, and nothing to do, %")
 	under(n, "cost_ms_monsters", 60, "what they cost, ms a second")
+	local Pack = R.Npcs.MonsterAI.Pack
+	over(Pack.count, "roused", 6, "of a hall that slept, ate or kept the door, woke")
+	over(Pack.count, "feints", 2, "came half a step and back, while another struck")
+	-- (every family has a habit of its own)
+	local none = {}
+	for id in R.Npcs.Monsters.FAMILIES or {} do
+		if not Pack.HABIT[id] then
+			table.insert(none, tostring(id))
+		end
+	end
+	fails += if #none == 0 then 0 else 1
+	print(string.format("  %s  every family has a habit you can learn %s", if #none == 0 then "ok  " else "FAIL", table.concat(none, ", ")))
 end
 if only ~= "gate" then
 	local R = Rig.new({ civilians = 60 })

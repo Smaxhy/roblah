@@ -534,6 +534,7 @@ function Watch.gate(R: any, o: any): any
 				local h = R.hits[i]
 				if h.kind == "player" then
 					M.blows += 1
+					M.weight = (M.weight or 0) + (h.dmg or 0)
 					local k = 0
 					for j = i, math.max(1, i - 30), -1 do
 						local q = R.hits[j]
@@ -563,7 +564,7 @@ function Watch.gate(R: any, o: any): any
 				end
 				if s.fell and now - s.fell < 4 then
 					for _, q in foes do
-						if not q.boss and q.scatterUntil and not (s.ran and s.ran[q]) then
+						if not q.boss and (q.shakenUntil or q.scatterUntil) and not (s.ran and s.ran[q]) then
 							s.ran = s.ran or {}
 							s.ran[q] = true
 							M.ranAfter += 1
@@ -660,6 +661,14 @@ function Watch.gate(R: any, o: any): any
 	n.m_03_aware_after_s = if (M.awareN or 0) > 0 then M.awareSum / M.awareN else 0
 	n.m_04_unaware_s_each = M.unaware / math.max(1, M.wakeN)
 	n.m_05_blows_on_you_per_min = 60 * M.blows / math.max(1, spent)
+	n.m_05b_their_damage_on_you_per_min = 60 * (M.weight or 0) / math.max(1, spent)
+	n.m_05c_kills = M.wakeN - (function()
+		local left = 0
+		for m in seenM do
+			left += if m.hum.Health > 0 and m.model.Parent then 1 else 0
+		end
+		return left
+	end)()
 	n.m_06_most_in_1s = M.burstMost
 	n.m_07_more_than_3_pct = pct(M.burst, M.blows)
 	n.m_08_from_behind_pct = pct(M.behindN, M.blows)
@@ -672,6 +681,15 @@ function Watch.gate(R: any, o: any): any
 	n.m_15_idle_nothing_pct = pct(M.idle, M.idleT)
 	n.m_16_leaders_fell = M.leaders
 	n.m_17_ran_after = M.ranAfter
+	local Pack = MonsterAI.Pack
+	if Pack then
+		local c = {}
+		for k, v in Pack.count do
+			table.insert(c, k .. " " .. v)
+		end
+		table.sort(c)
+		n.m_19_pack = table.concat(c, ", ")
+	end
 	local acts = {}
 	for k, v in M.acts do
 		table.insert(acts, string.format("%s %.0fs", k, v))

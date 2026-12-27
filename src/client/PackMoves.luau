@@ -7,7 +7,7 @@
 	The server says what (server/HunterLive/PackMind), on the model:
 	  PackAct, PackAt   "sleep" "heap" "sit" "eat" "scrap" "guard" "still"       before it has noticed anybody
 	                    "shout" "start"                                         it has: the first one calls
-	                    "beat" "jeer" "cower" "bolt"                            it comes, it mocks, it loses heart
+	                    "beat" "jeer" "limp" "cower" "bolt"                     it comes, it mocks, it is badly hurt, it loses heart
 	  Feint             a counter: half a step at you, with the arm up, and back. Nothing falls
 	  Eyes              whom it watches while it goes round: the body turns to them, the legs walk on
 
@@ -308,6 +308,20 @@ ACT.cower = { dur = 3.2, f = function(r, pose, layer, u, t)
 	layer(pose, "Tail", rx(-0.7 * k))
 	layer(pose, "WingR", rz(-0.8 * k))
 	layer(pose, "WingL", rz(0.8 * k))
+end }
+-- (badly hurt, it falls back to the others: bent over, a hand to its side, one leg behind the other)
+ACT.limp = { dur = 2.7, f = function(r, pose, layer, u, t)
+	local k = hold(u, 0.15, 2.7, 0.35)
+	local w = math.abs(sin(t * 4.6 + r.seed))
+	whole(r, pose, at(0, (-0.12 - 0.14 * w) * r.size * k, 0) * rz(0.13 * k) * rx(-0.1 * k))
+	layer(pose, "Torso", rx(-0.38 * k) * rz(0.12 * k))
+	layer(pose, "Head", rx(-0.3 * k))
+	layer(pose, "Neck", rx(-0.4 * k))
+	layer(pose, "ArmR", rx(0.75 * k) * rz(-0.85 * k))
+	layer(pose, "ArmL", rx(-0.2 * k))
+	layer(pose, "LegL", rx(-0.35 * k * w))
+	layer(pose, "Tail", rx(-0.7 * k))
+	layer(pose, "WingR", rz(-0.7 * k))
 end }
 ACT.bolt = { dur = 5, f = function(r, pose, layer, u, t)
 	local k = hold(u, 0.2, 5, 0.6)
