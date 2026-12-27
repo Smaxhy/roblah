@@ -960,7 +960,12 @@ function StreetLife.install(L: any): any
 				back(m, now)
 			end
 			if X.yard then
-				X.yard.step(now)
+				-- (a fault of theirs sends only them home)
+				local ok, err = pcall(X.yard.step, now)
+				if not ok then
+					warn("[StreetLife] the guilds' people: " .. tostring(err))
+					X.yard = nil
+				end
 			end
 		else
 			for _, m in X.here do
