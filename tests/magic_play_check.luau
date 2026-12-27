@@ -205,9 +205,9 @@ local function play(s: any): any
 				plays.onHurt(player, m, 1, true)
 			end
 		end
-		if s.foeAt then
+		if s.foeAt or s.still then
 			for i, m in foes do
-				local p = s.foeAt(i, t)
+				local p = if s.foeAt then s.foeAt(i, t) elseif t < s.still then s.foes[i] else nil
 				if p and m.model.PrimaryPart then
 					m.model:PivotTo(CF.new(3000 + p[1], m.model.PrimaryPart.Position.Y, 3000 + p[2]))
 				end

@@ -7,6 +7,7 @@
 		aim = { x, z } | (t) -> { x, z } | false (a phone that says nothing)
 		press = { t... }   up = t (lets go)   hit = s (a plain blow of yours lands on the first foe so often)
 		walk = (t) -> { x, z }   foeAt = (i, t) -> { x, z }   struck = t (a blow lands on you)   seconds
+		still = t: nothing moves them before t (left to themselves one steps aside now and then)
 		after = { t, play, form, slot, tier }: another skill of theirs, used at t       high = (t) -> how far up they are
 		what: the way it was played         want = (r) -> { { ok, says } }
 		shots = { t... }, words = { one line under each }      the picture: three moments
@@ -421,9 +422,7 @@ add({
 	aim = function(t)
 		return if t < 0.6 then { -13, -15 } else { 13, -19 }
 	end,
-	foeAt = function(i) -- (they stay where they are: left to themselves one now and then walks out of it)
-		return ({ { -6, -16 }, { 6, -18 } })[i]
-	end,
+	still = 9,
 	what = "a line they stand in",
 	want = function(r)
 		return { { r.share[1] > 1 and r.share[1] < 1.35, "whoever stays in the line burns" } }
@@ -436,9 +435,7 @@ add({
 	aim = function(t)
 		return if t < 0.6 then { -13, -15 } else { 13, -19 }
 	end,
-	foeAt = function(i) -- (they stay where they are: left to themselves one now and then walks out of it)
-		return ({ { -6, -16 }, { 6, -18 } })[i]
-	end,
+	still = 9,
 	what = "a web across their way",
 	want = function(r)
 		return { { r.share[1] > 1 and r.share[1] < 1.35, "whoever stays in the web is worn down" } }

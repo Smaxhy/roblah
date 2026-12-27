@@ -35,6 +35,7 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 	-- ══ upturn ══
 	add({
 		play = "upturn", form = "drop", name = "Lift", class = "mage", el = "void", tier = 3, slot = "E", foes = { { 0, -16 }, { 3, -18 }, { -3, -14 } }, aim = { 0, -16 }, press = { 1 }, seconds = 4,
+		still = 0.05,
 		what = "pressed as the ring shuts",
 		want = function(r)
 			return { { r.share[1] > 1.05 and r.share[1] < 1.35, "at the right moment it is worth more" }, { r.top[1] > 7, "they were high up", r.top[1] }, { math.abs(r.at[1].Y - r.at[2].Y) < 1.5, "and are down again" } }
@@ -82,6 +83,7 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 			return if t < 0.25 then nil elseif t < 1 then between({ 0, -22 }, { 11, -19 }, (t - 0.25) / 0.75) elseif t < 1.9 then between({ 11, -19 }, { -10, -24 }, (t - 1) / 0.9) else between({ -10, -24 }, { -4, -21 }, (t - 1.9) / 0.5)
 		end,
 		struck = 1.4,
+		still = 2.3,
 		what = "through all three, never still",
 		want = function(r)
 			return { { r.share[2] > 0.5 and r.share[3] > 0.5, "whoever you walk through is cut" }, { (r.lost or 1) < 0.05, "nothing touches you while you move", r.lost }, { r.share[2] < 1.35 and r.share[3] < 1.35, "and no more than its worth" } }
@@ -100,6 +102,7 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 	-- ══ burnin ══
 	add({
 		play = "burnin", form = "stare", name = "Furnace Bolt", class = "mage", el = "fire", tier = 5, foes = { { 0, -20 }, { 5, -22 }, { -4, -24 } }, aim = { 0, -20 }, seconds = 4,
+		still = 9,
 		what = "held on one till it is white",
 		want = function(r)
 			return { { r.share[1] > 1.05 and r.share[1] < 1.35, "white hot it is worth all of it" }, { r.share[2] > 0.3 and r.share[2] < 0.7, "and the burst takes those beside it" } }
@@ -112,6 +115,7 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 		aim = function(t)
 			return if t % 0.6 < 0.3 then { 0, -20 } else { 16, -18 }
 		end,
+		still = 9,
 		what = "from one to the other and back",
 		want = function(r)
 			return { { math.max(r.share[1], r.share[2]) < 0.85, "going to and fro it never gets hot" } }
@@ -121,6 +125,7 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 	-- ══ weather ══
 	add({
 		play = "weather", form = "thunder", name = "Thunderhead", class = "mage", el = "lightning", tier = 5, slot = "R", foes = { { 0, -18 }, { 7, -22 }, { -7, -15 } }, aim = { 0, -18 }, hit = 0.5, seconds = 8,
+		still = 9,
 		what = "with your own blows under it",
 		want = function(r)
 			return { { r.share[1] > r.share[2] * 1.5, "who you strike, it strikes" }, { r.share[1] < 1.35, "and no more than its worth" } }
@@ -152,9 +157,7 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 	-- ══ scissor ══
 	add({
 		play = "scissor", form = "chord", name = "Shatter Chord", class = "mage", el = "sound", tier = 3, foes = { { 0, -12 }, { 8, -14 }, { -7, -10 } }, aim = { 0, -16 }, seconds = 3,
-		foeAt = function(i, t) -- (each where it is told to stand until the blades have closed)
-			return if t < 0.24 then ({ { 0, -12 }, { 8, -14 }, { -7, -10 } })[i] else nil
-		end,
+		still = 0.24,
 		what = "one in the middle, two at the sides",
 		want = function(r)
 			return { { r.share[1] > 1 and r.share[1] < 1.35, "where they meet it cuts twice" }, { r.share[2] > 0.5 and r.share[2] < 0.75, "at the side it cuts once" }, { math.abs(r.at[2].X - 3000) < 5, "and is swept in", r.at[2].X - 3000 } }
