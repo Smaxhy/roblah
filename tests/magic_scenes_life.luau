@@ -759,4 +759,115 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 		shots = { 0.12, 0.9, 1.62 }, words = { "A flash: the foe sees only itself.", "Little mirrors turn round its head.", "Its next blow heals you, and comes back at it." },
 		eye = { 12, 7, 6 }, look = { 0, 3, -5 },
 	})
+	-- ══ what falls and what walks (Hunter/PlaysTimber), and older moves that play another way now ══
+	-- (`whose`: the real move, for the picture: tools/vfx/play_sheet draws it as that one)
+	add({
+		play = "timber", form = "fall", name = "Timberfall", whose = "timberfall", class = "fighter", el = "physical", tier = 5, slot = "G", foes = { { 0, -8 }, { 3, -24 }, { -4, -38 } }, aim = { 0, -40 }, press = { 0.7, 1.1, 1.5 }, seconds = 6,
+		what = "three chops, and it falls on all in a line",
+		want = function(r)
+			return { { r.share[1] > 0.8 and r.share[1] < 1.35, "chopped, and struck", r.share[1] }, { r.share[2] > 0.5 and r.share[3] > 0.5, "and everyone far down the line", r.share[3] } }
+		end,
+		shots = { 0.55, 1.16, 1.9, 2.24 }, words = { "A great tree stands up in front of you.", "Each press is a chop, and so is a blow.", "It falls the way you aim.", "On everything in its way." },
+		eye = { 34, 20, 22 }, look = { 0, 9, -14 },
+	})
+	add({
+		play = "timber", form = "fall", name = "Timberfall", class = "fighter", el = "physical", tier = 5, slot = "G", foes = { { 0, -8 }, { 22, -8 } }, aim = { 24, -8 }, hit = 0.6, seconds = 8,
+		what = "by your blows, and round to the side",
+		want = function(r)
+			return { { r.share[2] > 0.4, "it falls to the side you aim at", r.share[2] }, { r.share[1] > 0.6 and r.share[1] < 1.35, "blows chop it too", r.share[1] } }
+		end,
+	})
+	add({
+		play = "dome", form = "fortress", name = "Moving Fortress", whose = "wt_towershield_moving_fortress", class = "tanker", el = "earth", tier = 5, slot = "G", foes = { { 0, -14 }, { 12, -24 }, { -9, -30 } }, friend = { 4, 5 }, struck = 1.2, press = { 4.2 }, seconds = 7,
+		walk = function(t)
+			return if t > 1.4 and t < 3.9 then { 0, -1 } else nil
+		end,
+		what = "it walks into them, takes blows, flies apart",
+		want = function(r)
+			return { { (r.lost or 1) < 0.6, "walls take most of a blow", r.lost }, { r.share[1] > 0.5 and r.share[1] < 1.35, "foes are pushed, then struck", r.share[1] } }
+		end,
+		shots = { 0.9, 3.2, 4.38, 4.6 }, words = { "Walls and towers stand up round you.", "They walk where you walk, and push foes.", "Press: the walls fly outward.", "Harder for every blow they took." },
+		eye = { 40, 30, 34 }, look = { 0, 2, -8 },
+	})
+	add({
+		play = "march", form = "riders", name = "Stone Host", whose = "mo_mountain_stone_host", class = "tanker", el = "earth", tier = 6, slot = "E", foes = { { 0, -10 }, { 5, -17 }, { -4, -26 } }, press = { 0.6 }, seconds = 4,
+		what = "five of stone",
+		want = function(r)
+			return { { r.share[1] > 0.6 and r.share[1] < 1.35, "driven along", r.share[1] } }
+		end,
+		shots = { 0.45, 1.0, 1.68 }, words = { "Five of stone come up behind you.", "They drive everything ahead of them.", "Into one heap." },
+		eye = { 34, 19, 8 }, look = { 0, 2, -19 },
+	})
+	add({
+		play = "march", form = "riders", name = "Captain's Charge", whose = "tq_assault_captains_charge", class = "fighter", el = "physical", tier = 5, slot = "G", foes = { { 0, -14 }, { 9, -24 }, { -8, -36 } }, press = { 0.6 }, seconds = 4,
+		what = "a whole street of them",
+		want = function(r)
+			return { { r.share[1] > 0.6 and r.share[1] < 1.35, "ridden down", r.share[1] } }
+		end,
+		shots = { 0.45, 1.0, 1.7 }, words = { "Riders come up behind you.", "Everything goes ahead of them.", "And they ride it down." },
+		eye = { 44, 26, 12 }, look = { 0, 2, -24 },
+	})
+	add({
+		play = "march", form = "column", name = "Shield Wall", whose = "shield_wall", class = "tanker", el = "physical", tier = 2, slot = "T", touch = "covers", foes = { { 0, -12 }, { 6, -16 } }, friend = { -4, 4 }, struck = 1.4, press = { 4 }, seconds = 10,
+		what = "shield bearers walk ahead",
+		want = function(r)
+			return { { (r.lost or 1) < 0.85, "behind them you are safer", r.lost }, { r.share[1] > 0.4 and r.share[1] < 1.35, "and they charge", r.share[1] } }
+		end,
+		shots = { 0.9, 2.4, 4.7 }, words = { "Shield bearers walk in front of you.", "They push foes back.", "Press: they charge." },
+		eye = { 24, 15, 14 }, look = { 0, 3, -8 },
+	})
+	add({
+		play = "march", form = "waves", name = "Iron Legion", whose = "mon_tarnak_iron_legion", class = "tanker", el = "earth", tier = 6, slot = "R", touch = "opened", foes = { { 0, -16 }, { 7, -20 }, { -8, -26 } }, press = { 2.9 }, seconds = 10,
+		what = "rank after rank of iron",
+		want = function(r)
+			return { { r.share[1] > 0.4 and r.share[1] < 1.35, "rank after rank strikes", r.share[1] } }
+		end,
+		shots = { 0.7, 1.9, 4.0 }, words = { "A gate opens behind you.", "Rank after rank marches out.", "Press: the rest go all at once." },
+		eye = { 34, 20, 14 }, look = { 0, 3, -14 },
+	})
+	add({
+		play = "squire", form = "knight", name = "Walker's Shade", whose = "sc_phantom_walker_shade", class = "assassin", el = "void", tier = 4, slot = "T", touch = "drawn", foes = { { 0, -10 }, { 5, -13 } }, press = { 1.6, 3.4 }, seconds = 8,
+		what = "your shade leaps where you aim",
+		want = function(r)
+			return { { r.share[1] > 0.3 and r.share[1] < 1.35, "it strikes where you aim", r.share[1] } }
+		end,
+		shots = { 0.9, 1.86, 2.2 }, words = { "A shade walks at your side.", "Press: it leaps where you aim.", "It strikes with your skills." },
+		eye = { 16, 9, 8 }, look = { 0, 3, -5 },
+	})
+	add({
+		play = "stormeye", form = "arrows", name = "Storm of Axes", whose = "wt_throwingaxes_storm_volley", class = "fighter", el = "physical", tier = 5, slot = "G", foes = { { 0, -14 }, { 10, -8 }, { -12, -16 } }, seconds = 8,
+		what = "axes, not arrows",
+		want = function(r)
+			return { { r.share[1] > 0.4 and r.share[1] < 1.35, "they rain on all near", r.share[1] } }
+		end,
+		shots = { 0.8, 2.1, 3.0 }, words = { "Axes whirl round over you.", "They fall on all near, never on you.", "And walk where you walk." },
+		eye = { 34, 20, 26 }, look = { 0, 7, -4 },
+	})
+	add({
+		play = "guided", form = "comet", name = "Comet Lance", whose = "comet_lance", class = "fighter", el = "physical", tier = 5, slot = "G", foes = { { 0, -34 }, { 8, -36 }, { -7, -30 } }, aim = { 0, -36 }, seconds = 4,
+		what = "a comet you steer",
+		want = function(r)
+			return { { r.share[1] > 0.5 and r.share[1] < 1.35, "it grows until it touches", r.share[1] } }
+		end,
+		shots = { 0.35, 0.7, 1.0 }, words = { "It flies where you aim.", "And grows until it touches.", "Then it bursts." },
+		eye = { 36, 20, 6 }, look = { 0, 3, -20 },
+	})
+	add({
+		play = "current", form = "lash", name = "King Wave", whose = "sc_tidewall_kings_wave", class = "tanker", el = "water", tier = 6, slot = "G", touch = "shoved", foes = { { 0, -12 }, { 7, -18 }, { -6, -24 } }, press = { 1.8 }, seconds = 6,
+		what = "there and back",
+		want = function(r)
+			return { { r.share[1] > 0.5 and r.share[1] < 1.35, "carried off and brought back", r.share[1] } }
+		end,
+		shots = { 0.7, 2.1, 2.7 }, words = { "A stream carries them off.", "Press: it turns.", "And brings them all back to you." },
+		eye = { 38, 24, 14 }, look = { 0, 2, -18 },
+	})
+	add({
+		play = "juggle", form = "rise", name = "Crushing Descent", whose = "crushing_descent", class = "fighter", el = "earth", tier = 3, slot = "G", foes = { { 0, -7 }, { 6, -10 }, { -5, -11 } }, press = { 0.7, 1.55 }, seconds = 4,
+		what = "up, higher, down on the crowd",
+		want = function(r)
+			return { { r.share[1] > 0.5 and r.share[1] < 1.35, "up, higher, down", r.share[1] }, { r.share[2] > 0.2, "on the crowd", r.share[2] } }
+		end,
+		shots = { 0.3, 1.0, 1.78 }, words = { "Up with it.", "Higher.", "And down on the crowd." },
+		eye = { 24, 14, 12 }, look = { 0, 6, -7 },
+	})
 end

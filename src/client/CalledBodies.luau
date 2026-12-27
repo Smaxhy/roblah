@@ -79,6 +79,7 @@ CalledBodies.MOVES = {
 	sc_iron_breaker_forged_skin = "iron", sc_bulwark_hold_the_line = "iron", sc_lifebinder_living_grove = "treant", sc_rimeblade_snow_coat = "snow_bear",
 	sc_sentinel_living_stone = "golem", sc_sentinel_stone_court = "golem", sc_wildheart_spirit_pack = "wolf", sc_wildheart_stampede = "herd",
 	tq_vigil_of_the_order = "knight",
+	mo_mountain_stone_host = "golem", shield_wall = "iron", mon_tarnak_iron_legion = "iron", tq_assault_captains_charge = "rider", sc_phantom_walker_shade = "knight",
 } :: { [string]: string }
 CalledBodies.STYLES = {
 	knight = "knight", golem = "golem", warden = "warden", hawk = "hawk", wolf = "wolf", wolfpack = "wolf", sentinel = "frost_knight",

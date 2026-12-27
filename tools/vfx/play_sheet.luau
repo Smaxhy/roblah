@@ -175,6 +175,16 @@ for _, take in takes do
 		end
 	end
 	h.Abilities.byId[take.row.id] = take.row
+	-- (`whose`: a real move that is played this way. It is drawn as that one: its element, its weapon, whom it calls)
+	if take.whose then
+		for _, b in take.beats do
+			for _, key in { "ability", "id" } do
+				if b.d[key] == take.row.id then
+					b.d[key] = take.whose
+				end
+			end
+		end
+	end
 	if take.later then
 		h.Abilities.byId[take.later.id] = take.later
 	end

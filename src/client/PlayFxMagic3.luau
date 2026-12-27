@@ -1794,7 +1794,10 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 	-- ══ stormeye: calm where you stand ═══════════════════════════════════════
 	-- an arrow you can see from the end of the street: a steel shaft, its head alight, two feathers.
 	-- put(cf): its middle, nose along Y
-	local function dart(I: any, size: number, life: number): ({ BasePart }, (CFrame) -> ())
+	local function dart(I: any, size: number, life: number, tumbles: boolean?): ({ BasePart }, (CFrame) -> ())
+		if I.def and I.def.family == "throwingaxes" and M.axe then
+			return M.axe(I, size, life, tumbles) -- (whoever throws axes has a storm of axes: client/PlayFxTimber)
+		end
 		local L = 4.6 * size
 		local parts = {
 			T.made(I, V(0.3 * size, L, 0.3 * size), F(I.at + UP * 70), life, "double"),
@@ -1815,8 +1818,12 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		local L = 4.6 * size
 		local cf = look(foot + up * L * 0.42, -up) * LAY
 		local parts, put = dart(I, size, t0 + stay + 0.7)
+		put(cf)
+		local goal = {}
+		for i, p in parts do
+			goal[i] = p.CFrame
+		end
 		put(cf + up * 40)
-		local goal = { cf, cf * F(0, L * 0.5, 0), cf * F(0, -L * 0.42, 0) }
 		for i, p in parts do
 			K.tween(p, 0.15, { CFrame = goal[i] }, Enum.EasingStyle.Linear, nil, t0)
 			K.tween(p, 0.35, { Transparency = 1 }, nil, nil, t0 + 0.2 + stay)
@@ -1972,11 +1979,11 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		storm = function(d, I)
 			local P = K.lookOf(I)
 			local r, left = I.radius, d.left or 6
-			local n = K.Q(20)
+			local n = K.Q(if I.def and I.def.family == "throwingaxes" then 15 else 20) -- (an axe is of more pieces)
 			local big = broad(I)
 			local parts, puts = {}, {}
 			for i = 1, n do
-				local list, put_ = dart(I, 0.7 + big * 0.42, left + 0.3)
+				local list, put_ = dart(I, 0.7 + big * 0.42, left + 0.3, true)
 				puts[i] = put_
 				for _, p in list do
 					table.insert(parts, p)
