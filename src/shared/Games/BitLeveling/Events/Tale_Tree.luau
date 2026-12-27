@@ -1,5 +1,5 @@
 --[[
-	TALE: THE SECOND TREE (anybody, thirty to fifty; funny; Tales.luau). The boy next door is a tree in
+	TALE: THE SECOND TREE (anybody, thirty to fifty-seven; funny; Tales.luau). The boy next door is a tree in
 	the school play, and he gave you the only ticket. The curtain's going up, and your phone buzzes.
 	Stay, and it turns out that they're one tree short. Go, and he does the whole play for you at
 	midnight, in your kitchen, in his pyjamas.
@@ -13,7 +13,7 @@ local TAEO = T.who("Taeo", "Second Tree", 8, { figure = "masculine", hair = 1347
 return {
 	T.card({
 		id = "tl_tree_1", art = "theater", takesSlot = true,
-		when = { minAge = 30, maxAge = 50 },
+		when = { minAge = 30, maxAge = 57 },
 		title = "Row C",
 		text = "The school hall's gone dark. Taeo from next door is the Second Tree. He's been practising in the lift for a month. He had one ticket, and he put it under your door himself. The curtain twitches. In your pocket, your phone starts to buzz. It's work.",
 		play = { kind = "clock", seconds = 11, late = 4, line = "It's going to ring out loud in a second." },
@@ -71,7 +71,7 @@ return {
 		},
 	}),
 	T.card({
-		id = "tl_tree_4", art = "theater", special = "turn",
+		id = "tl_tree_4", art = "theater",
 		title = "The Tree That Saw It All",
 		text = "There's an envelope under the door, as if somebody quite small had pushed it there. It's a ticket. It's for a real theatre, with a chandelier. THE SECOND TREE, it says, A PLAY BY TAEO. Row C. Your name's on the seat, on a little brass plate. It's tonight, and you're meant to be working.",
 		choices = {

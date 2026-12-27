@@ -882,6 +882,28 @@ each; a card's own `special` wins), and a `rare = true` card is a `wonder` by it
 `client/UI/SpecialCard.luau` (docs/GUI.md). `tests/special_lives_check [lives]` counts them in lived
 lives; `tests/special_card_check` looks at the card.
 
+**A card you play.** `play = { kind = ... }` makes a card something you do instead of read: a
+`talk` with somebody whose face changes and who remembers, a choice against the `clock`, a `look`
+round the picture, your own `hands` (hold, beat, trace), or who you get to `first`. What you do picks
+which of the card's own `choices` happens; those are written like any card's (their result, flags,
+`trigger`, `schedule`). Every field of every kind is at the top of `Engine/Scenes.luau`, and the rules
+for the hands in `Engine/Hands.luau`; the server works out how it went, the screen only sends what was
+pressed. `play.soft = true`: the card reads well too, and is only played when none was for three
+years. Keep the words short: a line said 190 characters, an answer 64, a spot's name 30, two to four
+answers at a time (the validator says so). It's drawn by `client/UI/PlayedCard.luau`.
+
+**A tale** is a story of three to six such cards: `Events/Tale_*.luau`, written with `TaleKit`, and a
+row in `Tales.LIST` that says which part of a life it can begin in. It needs somebody who comes back,
+two real endings at the least, and something that comes of it years later. `tests/tales_check` plays
+each to every end; `tests/tales_check 32 500` counts how often a life meets one (docs/BALANCE.md).
+
+**A tale that starts in the street.** A first card with `street = true`, a row in `StreetTales.LIST`
+(who stands there, the words over their head, `seat = true` for a bench, `wall = true` for a shop's
+door, what they're `doing`) and a row in `Tales.LIST` without slots. In the walked city that person has
+a "!" over them for this Hunter alone; you walk up, and their card comes up over the city, once in a
+life. Keep it to one card and one choice there, with `schedule` for what comes of it:
+`Events/Tale_Street.luau`, `tests/street_tale_check`.
+
 **Ways in.** `City/Entrances.luau`: an expedition with an entrance gets a one-time card that
 finds it (`title`, `text`, `weight`, `when`, `go`, `later`, `leave` and their logs). A result
 with `expedition = "<id>"` starts it straight away, with no action spent. Expeditions can say

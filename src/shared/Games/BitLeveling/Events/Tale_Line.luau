@@ -55,7 +55,7 @@ return {
 		},
 	}),
 	T.card({
-		id = "tl_line_4", art = "diner", special = "turn",
+		id = "tl_line_4", art = "diner",
 		title = "Chilsu Is a Hundred",
 		text = "'CHILSU IS A HUNDRED,' says the card. 'Everybody from the last carriage. There'll be a cake. I'll be awake.' There are thirty chairs, and thirty people, and you know every coat. The one at the top of the table has gone quiet. He's looking at you.",
 		play = {

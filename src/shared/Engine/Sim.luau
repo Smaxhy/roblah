@@ -6443,7 +6443,7 @@ function Sim:choose(life: any, index: number, approachId: string?, hands: any?)
 		return nil, "Nothing to decide."
 	end
 	local choice, move = event.choices[index], nil
-	if event.play then
+	if event.play and Scenes.plays(self, life, event) then
 		-- (a card that's played: a step of it leaves it up, the last one says which choice happens)
 		local no
 		if hands ~= nil then
@@ -6460,7 +6460,7 @@ function Sim:choose(life: any, index: number, approachId: string?, hands: any?)
 		end
 		choice, index = move.choice, move.index
 	end
-	if not choice then
+	if not choice or (choice.played and not move) then
 		return nil, "That isn't an option."
 	end
 	local ok, why = Conditions.check(choice.requires, life, self.pack, { noChance = true })
@@ -6469,6 +6469,7 @@ function Sim:choose(life: any, index: number, approachId: string?, hands: any?)
 	end
 	self:markTerms(life, event)
 	life.pending, life.play = nil, nil
+	life.playedAt = if move then life.age else life.playedAt
 	local report = newReport()
 	local title = self:render(life, event.title)
 	local choiceLabel = (move and Scenes.label(self, life, event, move)) or self:render(life, choice.label)

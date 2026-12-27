@@ -1,7 +1,7 @@
 --[[
 	TALE: THE LOUDEST MAN IN THE WORLD (anyone with a licence, twenty-two to forty; funny, till it
 	isn't; Tales.luau). A tank who sings, because monsters can't stand it. You talk to him in the van,
-	you clap along in the dark, and four years later the singing stops in the middle of a line.
+	you clap along in the dark, and years later the singing stops in the middle of a line.
 	How it can end: forty children who know a song about a goat, or thirty-nine verses on a tape.
 ]]
 
@@ -52,9 +52,9 @@ return {
 		},
 	}),
 	T.card({
-		id = "tl_loud_3", art = "gate_cave", special = "turn", gate = true,
+		id = "tl_loud_3", art = "gate_cave", gate = true,
 		title = "Verse Twenty-Six",
-		text = "It's four years later: the same van, the same team, the same goat. You're nearly out. Behind you, in the dark, the singing stops in the middle of a line. It's never done that before. The leader's counting heads, and the Gate's beginning to close.",
+		text = "Years go by. It's the same van, the same team, the same goat. You're nearly out. Behind you, in the dark, the singing stops in the middle of a line. It's never done that before. The leader's counting heads, and the Gate's beginning to close.",
 		play = { kind = "clock", seconds = 11, late = 3, line = "The Gate's closing." },
 		choices = {
 			{ label = "Go back in, singing", result = { charisma = 2, vitality = -3, sanity = 2, log = "You only knew the chorus. You sang it nine times, walking into the dark. The tenth time, somebody hoarse came in underneath. He was holding up a wall. There were three people behind him. You can't hold up a wall and sing, it turns out.", page = "Dalsu stopped singing in the middle of a line. You went back in for him, singing.", setFlags = { "tl_loud_saved" }, schedule = { event = "tl_loud_4", inYears = 6 } } },

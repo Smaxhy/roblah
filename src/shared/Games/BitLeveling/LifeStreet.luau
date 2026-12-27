@@ -195,7 +195,7 @@ function L.install(pack: any): any
 			return nil
 		end
 		for _, f in api.sources do
-			local want = f(sim, life)
+			local want = f(sim, life, skip)
 			if want and not (skip and skip[want.key]) then
 				return want
 			end

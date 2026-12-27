@@ -1,5 +1,5 @@
 --[[
-	TALE: THREE KNOCKS (a Hunter, thirty to fifty-four; strange; Tales.luau). You're pushing a Gate shut,
+	TALE: THREE KNOCKS (a Hunter, thirty to fifty-seven; strange; Tales.luau). You're pushing a Gate shut,
 	and it's nearly closed, and somebody on the other side knocks. You hold it at a hand's width. You
 	talk to a voice. Then something small would like to look at the light, and the others are coming.
 	It's the one story here where doing nothing is the kindest thing there is to do.
@@ -13,7 +13,7 @@ local FORMS = { "hunter_e", "hunter_d", "hunter_c", "hunter_b", "hunter_a", "hun
 return {
 	T.card({
 		id = "tl_knock_1", art = "gate_cave", takesSlot = true, gate = true,
-		when = { minAge = 30, maxAge = 54, form = FORMS },
+		when = { minAge = 30, maxAge = 57, form = FORMS },
 		title = "Three Knocks",
 		text = "Some Gates shut by themselves. This one wants a push. Everybody else has gone up to the van. You've got your shoulder against it, and it's as good as closed. Then somebody on the other side knocks. Three times. Politely.",
 		play = { kind = "hands", how = "hold", stat = "strength", level = 2, seconds = 9, skin = "door", line = "Hold it just there: not shut, and not open.", button = "Hold", ends = { good = 1, fair = 2, poor = 3 } },
@@ -82,7 +82,7 @@ return {
 		},
 	}),
 	T.card({
-		id = "tl_knock_5", art = "hunter_plaza", special = "turn", gate = true,
+		id = "tl_knock_5", art = "hunter_plaza", gate = true,
 		when = { flags = { "tl_knock_shut" } },
 		title = "Nobody Knocks",
 		text = "A Gate opens in a school yard, at ten past ten. You're the nearest. You go in through the railings on your own. It's wide open, and it's dark. You stand there, and you listen. You find that you've got your hand up, as if you were going to knock.",

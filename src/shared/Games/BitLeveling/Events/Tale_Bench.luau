@@ -68,7 +68,7 @@ return {
 		},
 	}),
 	T.card({
-		id = "tl_bench_4", art = "park", special = "turn",
+		id = "tl_bench_4", art = "park",
 		when = { flags = { "tl_bench_off" } },
 		title = "A Small Brass Plate",
 		text = "There's nobody on the bench. There hasn't been all spring. You go the short way round, for once, and there's a small brass plate on the back of it. SIT DOWN OR GO AWAY, it says. M. PAE, THURSDAYS. There's one black stone on the seat, as if somebody had just got up.",

@@ -1,5 +1,5 @@
 --[[
-	TALE: SIGN HERE (school, fourteen to seventeen; anybody; Tales.luau). Twelve late marks and a
+	TALE: SIGN HERE (school, fourteen to eighteen; anybody; Tales.luau). Twelve late marks and a
 	letter that a grown-up has to sign. You've got a pen. You draw the name yourself, then the school
 	office picks up the phone, then somebody at home finds out; and twenty years on, a boy from
 	downstairs hands you a letter with YOUR name on it, and you never signed it.
@@ -13,7 +13,7 @@ local JISU = T.who("Jisu", "Flat 1C", 12, { figure = "masculine", hair = "k_buzz
 return {
 	T.card({
 		id = "tl_sign_1", art = "library", takesSlot = true,
-		when = { minAge = 14, maxAge = 17 },
+		when = { minAge = 14, maxAge = 18 },
 		title = "Sign Here",
 		text = "The letter says TWELVE LATE MARKS, and it has to be signed by a grown-up. You've got a pen. You've got an old birthday card with the real name on it, to copy from. How hard can it be? You've seen it a thousand times.",
 		play = { kind = "hands", how = "trace", stat = "intelligence", level = 2, seconds = 14, shape = "signature", skin = "letter", line = "One go, one line. Don't think about it.", button = "Sign", ends = { good = 1, fair = 2, poor = 3 } },
@@ -71,7 +71,7 @@ return {
 		},
 	}),
 	T.card({
-		id = "tl_sign_4", art = "hall", special = "turn",
+		id = "tl_sign_4", art = "hall",
 		title = "Your Name, by Somebody Else",
 		text = "A school rings to thank you for signing the letter about Jisu. You don't have a Jisu. You've got one downstairs, though, in 1C: twelve, always late, no grown-up you've ever seen. He's sitting on the stairs. He's got ink on his nose.",
 		play = {

@@ -18,8 +18,8 @@ local Validate = {}
 --   wonder  rare and good, once in a life     crown   a rank, a class, a Monarch: power
 local SPECIAL = { story = 1, turn = 1, family = 1, loss = 1, wonder = 1, crown = 1 }
 local EVENT_KEYS = { id = 1, title = 1, text = 1, weight = 1, once = 1, cooldown = 1, tags = 1, when = 1, result = 1, choices = 1, source = 1, codex = 1, always = 1, dialogue = 1, art = 1, story = 1, lucky = 1, unlucky = 1, draws = 1, thread = 1, cutscene = 1, social = 1, terms = 1, episode = 1, step = 1, theme = 1, special = 1, rare = 1, scene = 1, focus = 1, dread = 1, partyCard = 1,
-	-- a card you play instead of read (Engine/Scenes)
-	play = 1,
+	-- a card you play instead of read (Engine/Scenes); street: it can come up while you walk the city
+	play = 1, street = 1,
 	-- (pack.variety) `group`: one of several ways to tell one moment, once a life; `takesSlot`: a
 	-- card dealt for this year comes in place of a random one
 	group = 1, takesSlot = 1 }
@@ -33,8 +33,8 @@ local CHOICE_KEYS = { label = 1, hint = 1, requires = 1, result = 1, clash = 1, 
 	-- the class a child is in a dream of being a Hunter (BitLeveling/Dream)
 	dream = 1,
 	-- (a card that's played, Engine/Scenes) found: only once you've looked there; second, missed: a
-	-- place you get to after another one, and one you never get to
-	found = 1, second = 1, missed = 1 }
+	-- place you get to after another one, and one you never get to; played: not there when it's read
+	found = 1, second = 1, missed = 1, played = 1 }
 -- (BitLeveling) the tokens a Gate incident card fills (Engine/HunterWorld.luau: HW.tokens)
 local GATE_TOKENS = { gRank = 1, gARank = 1, gTrueRank = 1, gPlace = 1, gCity = 1, gCountry = 1, gAssoc = 1, gGuild = 1, gMonster = 1, gEnv = 1, gDead = 1, gScene = 1, gCrowd = 1, gTime = 1, gWarn = 1, gClass = 1, gInside = 1, gDungeon = 1, gBuild = 1, gArch = 1, gHeadline = 1, gNation = 1, gRaids = 1 }
 local ACTIVITY_KEYS = {

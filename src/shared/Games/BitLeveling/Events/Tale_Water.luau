@@ -1,5 +1,5 @@
 --[[
-	TALE: FLAT 4B (anybody, forty to fifty-six; funny; Tales.luau). Water comes through your ceiling
+	TALE: FLAT 4B (anybody, forty to fifty-seven; funny; Tales.luau). Water comes through your ceiling
 	and into your tea. Upstairs is Mr. Nam, and you haven't spoken since the business with the bicycle.
 	You look for what it is, you talk to a man who's been baling since midnight, and you hold a pipe
 	together, the two of you, till somebody comes with a spanner.
@@ -13,7 +13,7 @@ local NAM = T.who("Mr. Nam", "Upstairs, 4B", 66, { figure = "masculine", hair = 
 return {
 	T.card({
 		id = "tl_water_1", art = "home", takesSlot = true,
-		when = { minAge = 40, maxAge = 56 },
+		when = { minAge = 40, maxAge = 57 },
 		title = "It's Raining in the Kitchen",
 		text = "There's a drip. It comes out of the ceiling and it goes into your tea. It could have gone anywhere. Upstairs is Mr. Nam, in 4B. You haven't said a word to each other for six years, since the business with the bicycle.",
 		play = {
@@ -78,7 +78,7 @@ return {
 		},
 	}),
 	T.card({
-		id = "tl_water_4", art = "hall", special = "turn",
+		id = "tl_water_4", art = "hall",
 		when = { flags = { "tl_water_friend" } },
 		title = "The Business With the Bicycle",
 		text = "There's a bicycle outside your door. It's been painted green, and there's a bell on it. It's yours. It's the one that fell on the tomatoes. You put it out with the rubbish fifteen years ago. 'I'm going to live with my niece, by the sea,' says Mr. Nam. 'I thought you'd better have it back.'",

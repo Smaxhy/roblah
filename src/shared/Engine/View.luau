@@ -133,10 +133,12 @@ function View.pending(self: any, life: any): any?
 				sceneCtx = { target = rel }
 			end
 		end
+		-- (a card you play, Engine/Scenes, unless this time it's one to read)
+		local plays = event.play ~= nil and Scenes.plays(self, life, event)
 		for i, c in event.choices do
 			local ok, why = Conditions.check(c.requires, life, pack, { noChance = true })
 			-- (an answer only some lives have: the others aren't shown a locked button)
-			if c.hide and not ok then
+			if (c.hide and not ok) or (c.played and not plays) then
 				continue
 			end
 			-- (v0.19) your party in this fight: who's there and what they add, on the hint; the
@@ -221,6 +223,8 @@ function View.pending(self: any, life: any): any?
 			rare = event.rare == true or nil,
 			-- (a story moment is another kind of card: Validate lists the kinds)
 			special = event.special,
+			-- (it's somebody in the walked city who tells it: the card may come up out there)
+			street = event.street == true or nil,
 			-- (v0.14) a cutscene played before the card (client/UI/Stage.luau)
 			scene = self:sceneView(life, event),
 		}
@@ -233,7 +237,7 @@ function View.pending(self: any, life: any): any?
 				}
 			end
 		end
-		if event.play then
+		if plays then
 			Scenes.dress(self, life, event, v.pending)
 		end
 	end

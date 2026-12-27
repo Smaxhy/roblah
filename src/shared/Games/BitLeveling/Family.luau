@@ -638,6 +638,8 @@ function F.install(pack: any): any
 			local old = life.stale ~= nil and life.stale[id] == true
 			if want(meta) and not (old and meta.act == nil) then
 				local w = (meta.w or 3) * (if old then 0.1 else 1)
+				-- (one that's played isn't chosen the year after another one, if anything else will do: Tales)
+				w *= if meta.play and pack.tales and pack.tales.soon(life) then 0.001 else 1
 				if meta.kinds then
 					for _, r in if who then { who } else api.all(life) do
 						if api.fits(life, meta, r) then

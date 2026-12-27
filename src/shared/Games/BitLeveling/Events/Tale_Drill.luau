@@ -63,7 +63,7 @@ return {
 	}),
 	-- ── the one you didn't get to ──
 	T.card({
-		id = "tl_drill_ona", art = "street", special = "turn",
+		id = "tl_drill_ona", art = "street",
 		title = "Locked Out",
 		text = "You've locked yourself out, in your socks. The locksmith's van says ONA OPENS IT. She looks at you for rather a long time. 'I was in the toilets,' she says. 'I could hear them all running. I could hear your voice.'",
 		play = {
@@ -90,7 +90,7 @@ return {
 		},
 	}),
 	T.card({
-		id = "tl_drill_tak", art = "park", special = "turn",
+		id = "tl_drill_tak", art = "park",
 		title = "The Height of Lamp Hill",
 		text = "Mr. Tak has a stick now, and a flask, and a bench at the bottom of Lamp Hill. 'Two hundred and sixty-two metres,' he says, before you've even sat down. 'I've taught it for thirty years. I've never been up it.'",
 		choices = {
@@ -100,7 +100,7 @@ return {
 		},
 	}),
 	T.card({
-		id = "tl_drill_ilho", art = "alley", special = "turn",
+		id = "tl_drill_ilho", art = "alley",
 		title = "What?",
 		text = "A poster on a wall. A band called WHAT? It's their first night, in a cellar, and the drummer's got one ear and no shirt. It's Ilho. He sees you from the stage. He stops the song.",
 		play = {

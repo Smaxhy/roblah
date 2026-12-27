@@ -217,6 +217,46 @@ function States.play(h, id: string, age: number, presses: { string }?, before: (
 		h.wait(0.6)
 	end
 end
+-- A STORY THAT STARTS IN THE STREET (Games/BitLeveling/StreetTales): the walk with its HUD, and the
+-- card of somebody you walked up to over it. (Here nobody runs client/HunterLive's start, so its two
+-- hooks are stood in for: tests/abilities_check has the real ones.) h.street = what they were told.
+function States.street(h, id: string, age: number)
+	States.play(h, "tl_ring_1", age) -- (a life, a year of it, and nothing on the screen after this)
+	States.playOff(h)
+	h.closeSheets()
+	States.inCity(h)
+	local HL = h.require(h.clientRoot.HunterLive)
+	h.street = { layer = {}, was = { HL.walking, HL.cardLayer, HL.told } }
+	local modal = h.realPlayerGui:FindFirstChild("LifeSimModal")
+	local order = modal.DisplayOrder
+	HL.walking = true
+	HL.cardLayer = function(on: boolean)
+		table.insert(h.street.layer, on)
+		modal.Enabled, modal.DisplayOrder = on, if on then 43 else order
+	end
+	HL.told = function(title: string, text: string)
+		h.street.told = { title = title, text = text }
+		h.ui("TalkBox").tell(States.overlay(h), title, text)
+	end
+	local life = h.serverLife()
+	life.queue, life.age, life.pending, life.play = {}, age, id, nil
+	h.pushLife()
+	h.waitFor(function()
+		return h.has("EventCard") and not h.has("SpecialLight")
+	end, 6, "their card never came up in the street")
+	h.wait(0.9)
+end
+function States.streetOff(h)
+	local was = h.street and h.street.was
+	if was then
+		local HL = h.require(h.clientRoot.HunterLive)
+		HL.walking, HL.cardLayer, HL.told = was[1], was[2], was[3]
+		h.ui("TalkBox").close()
+		h.street = nil
+	end
+	States.combatOff(h)
+	States.playOff(h)
+end
 -- a ring in the picture (UI/PlayedLook), by its name
 function States.spot(h, name: string)
 	for _, b in h.findAll("Spot") do
@@ -761,6 +801,12 @@ local function combat(h, sceneName: string, input: string?, room: string?)
 		return h.realOf[proxy]
 	end, room or sceneName, dev)
 	h.combatHud = hud
+	return hud
+end
+-- (for a card over it: States.street)
+function States.inCity(h)
+	local hud = combat(h, "city")
+	hud:setQuiet(true)
 	return hud
 end
 -- the corner's buttons and the menu over a scene, with every entry it has (they do nothing here)
@@ -1702,6 +1748,64 @@ local STATES = {
 		after = States.playOff,
 		run = function(h)
 			States.play(h, "tl_exam_2", 16)
+		end,
+	},
+	{
+		name = "play-street",
+		note = "A story that starts in the walked city: you walked up to a man on a bench, and his card comes up right there, over the walk.",
+		pack = "BitLeveling",
+		after = States.streetOff,
+		run = function(h)
+			States.street(h, "tl_shoes_1", 26)
+			h.wait(1.6)
+		end,
+	},
+	{
+		name = "play-street-mark",
+		note = "The mark over somebody in the walked city who has a story for you (client/StreetMark), over their words: as big as it is on the screen, near and far.",
+		pack = "BitLeveling",
+		after = States.streetOff,
+		run = function(h)
+			if not h.ctx then
+				h.startApp()
+			end
+			States.inCity(h)
+			local Mark = h.require(h.clientRoot.StreetMark)
+			local roblox = h.roblox
+			local gui = States.overlay(h)
+			for i, at in { { 0.34, 0.33, "What size are you?" }, { 0.66, 0.3, "It's ringing again!" } } do
+				local body = h.wrap(roblox.Instance.new("Model"))
+				local head = h.wrap(roblox.Instance.new("Part"))
+				head.Name, head.Parent = "Head", body
+				body:SetAttribute("StoryFor", h.service("Players").LocalPlayer.UserId)
+				local mark = Mark.dress(body)
+				h.assert(mark, "no mark over them")
+				-- (a picture of the screen has no billboards: its parts, at the size they have there)
+				local box = h.wrap(roblox.Instance.new("Frame"))
+				box.BackgroundTransparency = 1
+				box.Size = mark.Size
+				box.Position = roblox.UDim2.new(at[1], -28, at[2], -62)
+				box.Name, box.Parent = "Mark" .. i, gui
+				for _, part in mark:GetChildren() do
+					part.Parent = box
+				end
+			end
+			h.wait(0.7)
+		end,
+	},
+	{
+		name = "play-street-2",
+		note = "The same story answered: what came of it is said in the city's own window, and you walk on.",
+		pack = "BitLeveling",
+		after = States.streetOff,
+		run = function(h)
+			States.street(h, "tl_open_1", 34)
+			States.spot(h, "stairs")
+			States.spot(h, "table")
+			h.assert(h.choice("'Two cups, Mrs. Gil."), "no answer to press")
+			h.settle()
+			h.wait(0.8)
+			h.assert(h.street.told and h.ui("TalkBox").isOpen(), "nobody said what came of it")
 		end,
 	},
 	{

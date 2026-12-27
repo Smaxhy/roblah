@@ -1,5 +1,5 @@
 --[[
-	TALE: TAP, TAP (five to eight; Tales.luau). The lights go out in the whole building, and somebody
+	TALE: TAP, TAP (five to ten; Tales.luau). The lights go out in the whole building, and somebody
 	is crying on the other side of the wall. You look round in the dark, you knock on a wall, and a
 	long time later somebody knocks back.
 	How it can end: Byul gets you out of a lift, or Byul never finds out who you were.
@@ -12,7 +12,7 @@ local BYUL = T.who("Byul", "In the dark", 20, { figure = "feminine", hair = "k_p
 return {
 	T.card({
 		id = "tl_lights_1", art = "home", takesSlot = true,
-		when = { minAge = 5, maxAge = 9 },
+		when = { minAge = 5, maxAge = 10 },
 		title = "The Night the Lights Went",
 		text = "Every light in the building goes out at once. The grown-ups have all gone down to the cellar to shout at the fuse box. 'Ten minutes,' they said. 'Don't touch anything.' You're {age}. It's very dark.",
 		play = {
@@ -43,7 +43,7 @@ return {
 		},
 	}),
 	T.card({
-		id = "tl_lights_3", art = "underpass", special = "turn",
+		id = "tl_lights_3", art = "underpass",
 		title = "Between Two Floors",
 		text = "The lift stops between nine and ten, and the light goes out. You've been in here for an hour. There's a scrape above you, and a voice, and somebody in a hard hat hangs upside down through the hatch.",
 		play = {
