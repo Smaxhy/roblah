@@ -514,12 +514,254 @@ Nothing is taken away. Gear, stars, enchants, mastery and upgrades stay. Numbers
 
 ## How moves play
 
-A move has a **shape** (a cone, a dash, a rain) and, for most of them, a **play**: what it asks of the hand. 43 plays in 112 forms are in `src/shared/Hunter/MovePlay.luau`; `src/shared/Hunter/MovePlays.luau` says which move has which (`split_ground = "called lines held"`: the play, its form, what it also does to a foe). The server does them in `src/server/HunterLive/Plays.luau`, the client draws them in `src/client/PlayFx.luau`.
+A move has a **shape** (a cone, a dash, a rain) and, for most of them, a **play**: what it asks of the hand. The first plays are in `src/shared/Hunter/MovePlay.luau`, the rest in parts beside it (`PlaysBlades`, `PlaysMagic` to `PlaysMagic6`, `PlaysSongs`, `PlaysBloom` and so on, all of them below); `src/shared/Hunter/MovePlays.luau` and each part's own `moves` say which move has which (`split_ground = "called lines held"`: the play, its form, what it also does to a foe). The server does them in `src/server/HunterLive/Plays.luau`, the client draws them in `src/client/PlayFx.luau`.
 
 - A play shares out the move's own damage. Played well it comes to about 1.0 to 1.3 of it, played badly to less; it has no multiplier of its own and goes through the same groups and ceiling as everything else. A move that also heals or guards does half.
 - **The same-play measure** (`MovePlay.apart`): the behaviour, then its form, its timing, what it asks, what it does to a foe, what it does for you. Two moves of one behaviour that differ in fewer than two of the rest play alike.
 - Of two alike moves on one key the lesser is an **earlier form**: it leaves the list once the better can be used, unless it's on the bar.
+- No form has more than twelve moves over the whole game (Mend, a healing one, still has fifteen). Of two alike and equally strong a path's own move stays, not the weapon's.
 - `lune run tests/move_play_check` casts every form on the live server and holds the rule; `lune run tests/play_fx_check` draws what the server sent.
+
+<!-- plays: lune run tools/bench/plays_table.luau -->
+### Every play
+
+180 plays, 425 forms in use, 2056 moves, 25 of them plain. A form's own words are in its file (`Hunter/<part>.luau`: `words`); the server does it in `server/HunterLive/<part>.luau` (`MovePlay`: `Plays.luau`), the client draws it in `client/PlayFx…`.
+
+**`MovePlay`**
+
+| Play | What it is | Its forms, and how many moves have each |
+|---|---|---|
+| anchor | Snap back | burst 10, line 10, mend 9 |
+| banner | Banner | mercy 8, might 9, shelter 12 |
+| boomerang | Out and back | straight 9, twin 10, wide 11 |
+| bounce | Bouncing | foes 12, ground 8, home 8 |
+| brand | Mark and cash in | doom 12, spreads 12, stacks 9 |
+| called | Called strikes | bolts 12, lines 12, stones 12 |
+| charge | Hold to charge | cut 4, quake 12, shot 12 |
+| decoy | Decoy | burst 6, dummy 6 |
+| drain | Drain | all 10, leash 7 |
+| echo | Delayed copies | chorus 8, mirror 10, shade 12 |
+| facing | Changes with your step | blade 11, shot 12 |
+| fence | Fence | posts 11, triangle 12 |
+| flow | Goes again | behind 9, three 9 |
+| focus | Changes with Focus | blade 11, bolt 11 |
+| form_class | In the form | arrow 1, doors 1, light 1, skydown 1, skyline 1, stand 1 |
+| form_reign | The crown, awake | anvil 1, bastion 1, bloom 1, choir 1, codex 1, dawn 1, edges 1, furnace 1, horizon 1, host 1, mountain 1, sky 1, storm 1, tide 1, veil 1, venoms 1, wilds 1, winter 1 |
+| gates | Two doors | pair 6 |
+| height | Changes in the air | slam 10, volley 12 |
+| hook | Hook | from 11, swing 8, to 6 |
+| hush | Held breath | still 12 |
+| inout | In, then out | self 10, spot 10 |
+| lend | Send it | friend 7, spot 12 |
+| link | Shared wounds | web 12 |
+| lives | Blows that miss | answer 12, plates 12 |
+| lob | Lobbed | cluster 12, high 11, skip 7 |
+| loose | Circle, then loose | one 12, out 12, rain 9 |
+| pack | Command them | blast 4, guard 12, hunt 11 |
+| plant | Plant, then set off | deep 12, fan 12, ground 10 |
+| pulse | On the beat | columns 12, rings 12 |
+| reign_anvil | The heat | chains 1, quake 1, ringing 1, shoulder 1, unbending 1 |
+| reign_anvil_crown | The world on the anvil | world 1 |
+| reign_bastion | The debt | chains 1, charge 1, edge 1, halo 1, roof 1 |
+| reign_bastion_crown | Every debt paid | city 1 |
+| reign_bloom | Living roots | bark 1, bound 1, grove 1, road 1, seed 1 |
+| reign_bloom_crown | The district in bloom | city 1 |
+| reign_choir | On the beat | chord 1, chorus 1, heroes 1, note 1, step 1 |
+| reign_choir_crown | The whole choir | all 1 |
+| reign_codex | A shape of stars | line 1, margin 1, seal 1, turn 1, volley 1 |
+| reign_codex_crown | The last page | page 1 |
+| reign_dawn | The sun | beams 1, chains 1, halo 1, ray 1, step 1 |
+| reign_dawn_crown | The sun over the city | noon 1 |
+| reign_edges | Standing blades | bow 1, cuts 1, line 1, prison 1, steps 1 |
+| reign_edges_crown | Every blade at once | verdict 1 |
+| reign_furnace | Walking fires | cage 1, embers 1, heart 1, needle 1, wings 1 |
+| reign_furnace_crown | The furnace opens | furnace 1 |
+| reign_horizon | The long breath | eye 1, leap 1, past 1, pin 1, rain 1 |
+| reign_horizon_crown | Arrows over the city | over 1 |
+| reign_host | The host | banner 1, call 1, charge 1, horn 1, line 1 |
+| reign_host_crown | Every banner raised | banners 1 |
+| reign_mountain | Standing stones | cliff 1, fist 1, range 1, shackles 1, throne 1 |
+| reign_mountain_crown | The mountain comes | peak 1 |
+| reign_sky | Never still | blade 1, bonds 1, spiral 1, tailwind 1, walk 1 |
+| reign_sky_crown | The sky comes down | fall 1 |
+| reign_storm | Two charges | coil 1, heads 1, pole 1, road 1, spark 1 |
+| reign_storm_crown | When the sky breaks | sky 1 |
+| reign_tide | The tide | dome 1, maelstrom 1, prison 1, ride 1, undertow 1 |
+| reign_tide_crown | The flood | flood 1 |
+| reign_veil | Unheard | cut 1, gag 1, hush 1, through 1, unseen 1 |
+| reign_veil_crown | The silent night | night 1 |
+| reign_venoms | The mix | blood 1, coils 1, garden 1, stings 1, waltz 1 |
+| reign_venoms_crown | The withering | wither 1 |
+| reign_wilds | Hunger | beast 1, claw 1, pounce 1, prey 1, roar 1 |
+| reign_wilds_crown | The rampage | rampage 1 |
+| reign_winter | Held winter | coffin 1, mantle 1, reaper 1, road 1, whiteout 1 |
+| reign_winter_crown | One long winter | winter 1 |
+| ride | Ride it | bull 9, wave 12 |
+| riposte | Counter | cut 8, store 10, vanish 7 |
+| roller | Rolls on | boulder 11, tide 12, wheel 11 |
+| seize | Grab | shield 8, slam 12, throw 9 |
+| shatter | Wall you can break | front 11, march 10, ring 11 |
+| shell | Shell | burst 10, mend 15 |
+| skyfall | Up, and down | dive 11, volley 12 |
+| split | Splitting | behind 9, burst 11, fork 12 |
+| stance | Stance | blast 8, echo 11, leech 6, wave 11 |
+| string | Three presses | cuts 7, steps 8, thrusts 11 |
+| swap | Swap places | double 10, foe 11 |
+| sweep | Turns with you | beam 11, breath 10, wheel 8 |
+| tether | Tether | drag 12, leash 10, pair 10 |
+| trail | Leaves a trail | fire 11, seeds 11 |
+| trap | Trap | foot 12, row 11, snare 9 |
+| turret | Turret | bolt 12, lantern 12, spray 12 |
+| veil | Slip under | burrow 7, smoke 9 |
+| vow | Pay for it | blood 7, stand 5 |
+
+**`PlaysBlades`**
+
+| Play | What it is | Its forms, and how many moves have each |
+|---|---|---|
+| arsenal | Four weapons | four 6, last 5 |
+| boost | A leg up | up 8 |
+| bowl | Knocked flying | one 6, row 6 |
+| callback | Called back | fan 7, one 8, ring 11 |
+| carry | Carried off | drop 11, gather 11, ram 12 |
+| catch | Thrown and caught | axe 9, spear 9 |
+| copycat | What they did to you | blow 8 |
+| dance | To the beat | blows 12, steps 7 |
+| dodger | From where you dodged | cut 10, double 5, spark 8 |
+| finish | The weakest first | fall 6, reap 6 |
+| giant | What stands behind them | fist 10, leap 8 |
+| grown | Grown huge | blade 10, shield 10 |
+| heat | Hotter each time | jabs 9, stomps 9 |
+| juggle | Kept in the air | blade 5, kick 3, rise 7 |
+| kickable | Struck by your own blows | bell 8, crystal 3, slab 11 |
+| maypole | Whirled round | post 5, you 10 |
+| opening | An opening | back 7, sides 11 |
+| pincer | From both sides | pincer 7 |
+| pins | Nailed down | pins 12 |
+| relay | There and back | pass 7 |
+| ringed | Shut in | crowd 8, duel 6 |
+| seesaw | See-saw | self 8, slab 9 |
+| sheathe | Unseen cuts | around 7, one 7, path 11 |
+| slide | Low slide | rise 11, trip 11 |
+| spring | Wound spring | blows 10, hurt 8 |
+| standoff | Who moves first | draw 7, many 8 |
+| stowaway | In its shadow | shadow 8, smoke 6 |
+| stride | Every step | bloom 8, frost 6, stomp 10 |
+| thread | Wire | loop 7, wire 8 |
+| vault | Over its head | across 9, off 11, over 6 |
+| windup | Wound by walking | run 11, turn 9 |
+
+**`PlaysBloom`**
+
+| Play | What it is | Its forms, and how many moves have each |
+|---|---|---|
+| bed | Beds of flowers | again 1 |
+| bud | One great bud | world 1 |
+| chalice | The cup | font 1 |
+| forest | Three trees | wake 1 |
+| gale | One great breath | breath 1 |
+| grove | A road of flowers | road 1 |
+| season | The year goes by | year 1 |
+| second | Back to where you stood | chance 1 |
+
+**`PlaysHosts`**
+
+| Play | What it is | Its forms, and how many moves have each |
+|---|---|---|
+| march | They march | column 1, riders 1, waves 1 |
+| squire | At your side | court 1, knight 1, stag 1, warden 1 |
+
+**`PlaysMagic`**
+
+| Play | What it is | Its forms, and how many moves have each |
+|---|---|---|
+| bond | Tied to a friend | fetch 0, give 2, share 1, step 1 |
+| garden | It grows | coals 1, frost 3, light 3, vines 1 |
+| guided | Steer it | bird 3, comet 2, pillar 3, swarm 1 |
+| locks | Mark them | darts 5, hands 1, stars 2, stitch 2 |
+| longshot | From far off | far 2, lane 4, still 2 |
+| paint | Draw it | burst 2, rain 2, river 2, wall 2 |
+
+**`PlaysMagic2`**
+
+| Play | What it is | Its forms, and how many moves have each |
+|---|---|---|
+| figure | Draw a shape | fall 1, lines 3 |
+| glide | In the air | kite 3, wings 3 |
+| halves | Two halves | seed 3, sunmoon 2, tide 3 |
+| poles | Between two | fold 1, iron 3, silk 1, storm 1 |
+| prelude | Before the next | free 1, twice 1, wide 1 |
+| triad | Three over you | elements 1, songs 1 |
+
+**`PlaysMagic3`**
+
+| Play | What it is | Its forms, and how many moves have each |
+|---|---|---|
+| burnin | Burn through | stare 4 |
+| catcher | Caught, and thrown back | gust 2, hand 1 |
+| cell | Shut in | crystal 3, ice 1, water 1 |
+| current | A stream | lash 2, road 3 |
+| overhead | It hangs there | arrow 7, rock 3, stone 3, weight 5 |
+| phase | Out of the world | walk 2 |
+| pitfall | The floor gives way | crack 2, mire 2, well 2 |
+| scissor | They close | chord 5 |
+| stormeye | The calm in the middle | arrows 7, calm 8, fire 2 |
+| upturn | Up, then down | all 1, drop 1, wind 2 |
+| weather | A cloud | fog 2, thunder 2 |
+
+**`PlaysMagic4`**
+
+| Play | What it is | Its forms, and how many moves have each |
+|---|---|---|
+| dome | A dome | keepout 1 |
+| harvest | Gather the light | burst 1 |
+| lifeline | Hold the line | chain 1 |
+| mercy | Mercy | seal 1 |
+| pace | In time with it | breath 1, round 1 |
+| poise | Stand still for it | wrap 1 |
+| rewind | As it was | wounds 1 |
+| windrun | Run past them | pass 1 |
+
+**`PlaysMagic5`**
+
+| Play | What it is | Its forms, and how many moves have each |
+|---|---|---|
+| bundle | Tied together | cord 2 |
+| circler | Round and round | ring 5 |
+| crossing | Where they cross | notes 4 |
+| kindle | Set alight | ball 2 |
+| kneel | On your knees | decree 2 |
+| shove | Push and pull | push 4 |
+| taps | Tap, tap, all of them | rod 4 |
+| tread | At a run | boom 3, lances 7 |
+| turnover | A glass of sand | glass 2 |
+| weakspot | A weak spot shows | eye 1 |
+
+**`PlaysMagic6`**
+
+| Play | What it is | Its forms, and how many moves have each |
+|---|---|---|
+| arcway | Eight leaps, one roof | vault 1 |
+| cyclone | A storm you steer | drag 1 |
+| encore | Your last three again | book 1 |
+| flights | As many as you can loose | arrows 5 |
+| orbits | Stars round you | orrery 2 |
+| overcast | A sky you load | skies 1 |
+| prism | Seven colours | fan 2 |
+| sunrise | The sun comes up | dawn 2 |
+| swallow | It swallows, and gives back | point 1 |
+| toll | A bell that tolls | bell 1 |
+| windwall | A wall of wind | front 4 |
+
+**`PlaysSongs`**
+
+| Play | What it is | Its forms, and how many moves have each |
+|---|---|---|
+| lull | Sung to sleep | song 1 |
+| note | One note | answer 1, carry 1, glass 1, ride 1 |
+| peal | The great bell | hymn 1 |
+| street | Where you walk | ring 1 |
+<!-- /plays -->
 
 ## Changing it
 
