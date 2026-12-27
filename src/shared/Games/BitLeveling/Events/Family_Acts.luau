@@ -14,11 +14,37 @@ local function raids(life: any): number
 end
 
 return {
-	-- the licence, through a door
-	card("fy_door", { kinds = PARENTS, age = { 12, 16 }, flags = { "licensed" }, w = 12 }, "home", "Only Till You're Thirty", "The bathroom door's locked. {fy} is on the inside, and so is your licence. 'It's only till you're thirty,' says the door. You can hear the tap running. {fy} always runs the tap when there's something you're not supposed to hear.", {
-		{ "Sit down against the door", "You didn't say anything. After an hour the licence came out underneath, very slowly, with a plaster stuck on the back of it. The plaster's still there.", { bond = 9, sanity = 2, mem = "You sat outside the bathroom, and didn't argue." } },
-		{ "'I'll just get another one.'", "They charge for those. The door opened. Nobody said anything till Sunday, and then it was about potatoes.", { bond = -8, willpower = 3, name = 1, mem = "You said you'd just get another licence." } },
-		{ "Push a promise under the door", "You wrote it on the back of a receipt: only the ones you can win. A pen came back out, so that you could sign it.", { vow = true, bond = 6, mem = "You signed a promise on the back of a receipt." }, nil, "Blows hurt less, in Gates up to your rank" },
+	-- the licence, through a door: a talk
+	card("fy_door", {
+		kinds = PARENTS, age = { 12, 16 }, flags = { "licensed" }, w = 14,
+		play = { kind = "talk", who = { fam = true, title = "Behind the door" }, start = "a", nodes = {
+			a = { say = "It's only till you're thirty.", mood = "stern", replies = {
+				{ "'That isn't funny.'", to = "safe" },
+				{ "(Sit down against the door.)", to = "floor", warm = 2 },
+				{ "'They'll just give me another one.'", to = "fee" },
+			} },
+			safe = { say = "I'm not being funny. I've put it somewhere safe. I'm sitting on it.", mood = "playful", replies = {
+				{ "'What are you so scared of?'", to = "nearly", warm = 1 },
+				{ "'Open the door. Please.'", to = "nearly" },
+			} },
+			floor = { say = "...Are you sitting on the floor? Get up. You'll catch cold.", mood = "soft", replies = {
+				{ "'You first.'", to = "nearly", warm = 1 },
+				{ "(Say nothing. Stay where you are.)", ends = 1 },
+			} },
+			fee = { say = "They charge for those.", mood = "stern", replies = {
+				{ "'I've got money.'", ends = 2 },
+				{ "'I didn't mean it.'", to = "nearly", warm = 1 },
+			} },
+			nearly = { say = "I rang that office. I asked how many of you come back. 'Nearly all of them,' he said. Nearly. What sort of a word is that?", mood = "sad", replies = {
+				{ "'I'll only take the ones I can win.'", ends = 3 },
+				{ "'It's a rotten word.'", ends = 1 },
+				{ "'I'm going anyway.'", ends = 2 },
+			} },
+		} },
+	}, "home", "Only Till You're Thirty", "The bathroom door's locked. {fy} is on the inside, and so is your licence. You can hear the tap running. {fy} always runs the tap when there's something you're not supposed to hear.", {
+		{ "You stayed by the door", "The tap went off. After an hour the licence came out underneath, very slowly, with a plaster stuck on the back of it. The plaster's still there.", { bond = 9, sanity = 2, mem = "You sat outside the bathroom till it got dark." } },
+		{ "You got yourself another one", "They do charge for those. The door was open when you got back. Nobody said anything till Sunday, and then it was about potatoes.", { bond = -8, willpower = 3, name = 1, mem = "You went and got another licence." } },
+		{ "You put it in writing", "You wrote it on the back of a receipt, and pushed it under: only the ones you can win. A pen came back out, so that you could sign it.", { vow = true, bond = 6, mem = "You signed a promise on the back of a receipt." } },
 	}),
 	-- a brother or sister wants to come along
 	card("fy_bag", { kinds = { "sibling" }, their = { 14, 60 }, age = { 15, 60 }, hunts = true, flags = { "licensed" }, w = 14, want = function(life, r)

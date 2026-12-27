@@ -1027,6 +1027,11 @@ function F.install(pack: any): any
 		end
 		return out
 	end
+	-- whoever the card you have in front of you is about (Engine/Scenes: a talk with them)
+	function api.about(life: any): any?
+		local meta = K.META[life.pending or ""]
+		return meta and byId(life, state(life).cards[meta.id]) or nil
+	end
 	local function cardOf(life: any, event: any): any?
 		local meta = event and K.META[event.id]
 		return meta and byId(life, state(life).cards[event.id]) or nil

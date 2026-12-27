@@ -261,6 +261,53 @@ do
 			end
 		end
 	end
+	-- the ones you play (Engine/Scenes): every way through a talk, and the clock that runs out
+	local talks, clocks, wrong, ways = 0, 0, {}, 0
+	for i, id in ids do
+		local ev = sim.eventsById[id]
+		local play = ev.play
+		if play then
+			talks += if play.kind == "talk" then 1 else 0
+			clocks += if play.kind == "clock" then 1 else 0
+			local function go(path: { number })
+				local life, r = lifeFor(META[id], 9900 + i)
+				life.fam.cards[id], life.fam.now, life.pending = r and r.id or 0, id, id
+				local rep = nil
+				for _, step in path do
+					rep = sim:choose(life, 100 + step)
+				end
+				if rep and not rep.step then
+					ways += 1
+					if life.pending ~= nil or #rep.entries == 0 then
+						table.insert(wrong, id .. " doesn't end")
+					end
+					return
+				end
+				local v = sim:cardView(life).pending
+				local p = v and v.play
+				if not p or not p.who or p.who.name ~= fam.call(life, r) or p.who.appearance == nil then
+					table.insert(wrong, id .. ": it isn't them")
+					return
+				end
+				if string.find(p.say, "{", 1, true) or string.find(tostring(p.who.title), "{", 1, true) then
+					table.insert(wrong, id .. ": " .. p.say)
+				end
+				for _, c in v.choices do
+					if string.find(c.label, "{", 1, true) then
+						table.insert(wrong, id .. ": " .. c.label)
+					end
+					local on = table.clone(path)
+					table.insert(on, c.index - 100)
+					go(on)
+				end
+			end
+			if play.kind == "talk" then
+				go({})
+			end
+		end
+	end
+	check(talks >= 2 and clocks >= 2, "some of them are played: talks and clocks", talks .. " " .. clocks)
+	check(#wrong == 0, ways .. " ways through the talks: it's them who's talking, and each comes to an end", table.concat(wrong, " / "))
 	check(#never == 0, "each can come to somebody", table.concat(never, ", "))
 	check(#broke == 0, n .. " answers, and none of them breaks", table.concat(broke, " / "))
 	check(#open == 0, "no word left open in any of them", table.concat(open, " / "))
@@ -456,7 +503,7 @@ do
 	sud.pending = bag or "fyl_bag"
 	local said = sim:render(sud, sim.eventsById.fyl_bag.text)
 	local r4 = sim:choose(sud, 1)
-	check(string.find(said, "Dad's pockets", 1, true) and r4 and #sud.fam.keep == 1, "it's about him, and what was in his pockets is yours", said)
+	check(string.find(said, "everything Dad had", 1, true) and r4 and #sud.fam.keep == 1, "it's about him, and what he had with him is yours", said)
 	sud.age, sud.scheduled, sud.queue = 32, {}, {}
 	fam.year(sim, sud, report())
 	check(not (sud.scheduled[1] and META[sud.scheduled[1].event] and META[sud.scheduled[1].event].act == "things"), "once")
