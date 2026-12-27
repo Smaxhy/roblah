@@ -26,7 +26,9 @@
 
 	If this client can't make meshes at all (EditableMesh not allowed), and in the moments before a
 	figure's are made, the same clothes stand there in Roblox's own Blocks and Wedges (Hunter/GarbWedges:
-	fig.box). A figure is swapped whole: the frame its meshes are all on is the frame those go.
+	fig.box). A figure is swapped whole: the frame its meshes are all on is the frame those go. With no
+	room left for some of them (fig.spent) those stay: all of it or none of it, never a body with the
+	few pieces that could be made and nothing where the rest belongs.
 ]]
 local Garb: any = require(script.Parent:WaitForChild("Garb"))
 local MeshTry: any = require(script.Parent:WaitForChild("MeshTry"))
@@ -49,6 +51,8 @@ C.why = nil :: string?
 C.BUDGET = 0.0025 -- seconds of work a frame
 C.HURRY = 0.005 -- the same while you, or someone in a picture on the screen, aren't fully dressed
 C.AT_ONCE = 3 -- figures being worked on at once
+C.FIRST = 2 -- and, before anybody's finer ones, how many get their first simple clothes at once
+C.STILL = 0.05 -- (seconds without a new piece: somebody who just joined arrives piece by piece)
 C.MESHES = 6 -- meshes being made at once (most of it is waiting for the engine)
 C.GIVE_UP = 4 -- (this many failures before the first success: this client can't)
 C.AGAIN = { 2, 4, 8, 15, 30, 60 } -- (seconds before a mesh that failed is tried again)
@@ -174,6 +178,8 @@ local function toPart(em: any): any
 	return part
 end
 local built, lost = 0, 0
+local fullAt = -math.huge -- (when there was last no room for one more, after every try)
+C.FULL = 4 -- (seconds after that a mesh is asked for once, not five times: sixty pieces took half a minute to say no)
 local plainAll: () -> ()
 -- (every mesh goes through here: counts what works, and gives up when nothing does)
 local function make(fn: (any) -> ()): any
@@ -188,12 +194,14 @@ local function make(fn: (any) -> ()): any
 	local ok, part = pcall(function()
 		local em, no, msg = MeshTry.make(function()
 			return AssetService:CreateEditableMesh()
-		end, { worked = built > 0, tries = 5 })
+		end, { worked = built > 0, tries = if os.clock() - fullAt < C.FULL then 1 else 5 })
 		if not em then
 			short = no == "short"
 			C.why = if short then "no room for editable meshes just now" else msg
+			if short then fullAt = os.clock() end
 			return nil
 		end
+		fullAt = -math.huge
 		fn(em)
 		return toPart(em)
 	end)
@@ -641,9 +649,10 @@ end
 
 -- dressed without one mesh, in `most` parts (Hunter/GarbWedges); fig.far is one part of each limb then
 local function showBox(fig: any, most: number, changed: boolean?): boolean
-	if fig.box and fig.boxed == most and not changed and fig.box.Parent == fig.model then
+	if fig.box and fig.boxed == most and not changed and not fig.stale and fig.box.Parent == fig.model then
 		return true
 	end
+	fig.stale = nil
 	local ok, box, one = pcall(GarbWedges.build, fig.model, most, breathe)
 	if not ok or not box then
 		if not ok then C.why = tostring(box) end
@@ -666,6 +675,34 @@ local function showBox(fig: any, most: number, changed: boolean?): boolean
 	for _, m in fig.laid do m.LocalTransparencyModifier = 1 end
 	dropFull(fig)
 	return true
+end
+
+--[[ what somebody still lacks once every piece was tried:
+	late     data that's on its way: they wait for all of it
+	spent    no room for more meshes just now, and it would show (a limb, the hair, the face, or more
+	         than one piece in twelve. A buckle alone keeps nobody in the simple shape)
+	again    when the first of it is tried once more ]]
+local function lacks(fig: any): (boolean, boolean, number?)
+	local all, gone, shows, late, again = 0, 0, false, false, nil :: number?
+	for p in fig.parts do
+		if not p.Parent then continue end
+		all += 1
+		local key = keyOf(p)
+		local t = templates[key]
+		if not fig.laid[p] and (not t or t == "wait") then
+			gone += 1
+			local m = missed[key]
+			if m and m.data then
+				late = true
+			elseif p:GetAttribute("GarbBody") or p:GetAttribute("Face") or p.Name == "HairShell" then
+				shows = true
+			end
+			if m and m.at < math.huge then
+				again = math.min(again or math.huge, m.at)
+			end
+		end
+	end
+	return late, shows or gone > all / 12, again
 end
 
 local function showFull(fig: any): boolean
@@ -705,6 +742,43 @@ local function showFull(fig: any): boolean
 			end
 		end)
 	end
+	-- (somebody who stands there whole in their simpler shape keeps it until all that shows of the finer
+	-- one is made. What couldn't be is tried again)
+	fig.again = nil
+	if covered then
+		for _, p in list do
+			breathe()
+			if not alive(fig) or fig.want ~= 0 then
+				return false
+			end
+			templateFor(p, fig.casual, level)
+			if C.failed then
+				return false
+			end
+		end
+		local late, spent, again = lacks(fig)
+		if (late or spent) and fig.far then
+			-- (what was laid under it goes, so Hunter/WholeBody doesn't take an unseen piece for one that's there)
+			dropFull(fig)
+			fig.spent = not late
+			for _, m in fig.far do
+				if m.Parent == nil then
+					-- (a piece of that shape was taken away: made again)
+					if fig.box then fig.boxed = nil else showFar(fig, 1) end
+					break
+				end
+			end
+			if fig.box then
+				-- (it may stand there for good: as fine as it is where no mesh can be made)
+				local kind = if fig.casual then "small" elseif fig.always then (if fig.spent then "you" else "near") elseif (fig.dist or 0) < Garb.near then "near" else "crowd"
+				showBox(fig, GarbWedges.most(kind))
+			end
+			local now = os.clock()
+			fig.hold = if late then now + (if fig.always then C.NO_DATA_YOU else C.NO_DATA) else math.clamp(again or math.huge, now + 2, now + 60)
+			return false
+		end
+	end
+	fig.spent = nil
 	for _, p in list do
 		breathe()
 		if not alive(fig) or fig.want ~= 0 then
@@ -723,30 +797,7 @@ local function showFull(fig: any): boolean
 	end
 	-- (what couldn't be made is tried again: the figure is looked at once more then. While a body
 	-- mesh is missing, its limb is seen)
-	fig.again = nil
-	local short = false
-	for p in fig.parts do
-		if p.Parent and not fig.laid[p] then
-			local m = missed[keyOf(p)]
-			if m and m.at < math.huge then
-				fig.again = math.min(fig.again or math.huge, m.at)
-			end
-			short = short or (m ~= nil and m.data == true)
-		end
-	end
-	if short and fig.far then
-		-- (its data didn't come: it stays in its simpler shape, whole, until it does. What was laid
-		-- under it goes, so Hunter/WholeBody doesn't take an unseen piece for one that's there)
-		dropFull(fig)
-		for _, m in fig.far do
-			if m.Parent == nil then
-				showFar(fig, 1) -- (a piece of that shape was taken away: made again)
-				break
-			end
-		end
-		fig.hold = os.clock() + (if fig.always then C.NO_DATA_YOU else C.NO_DATA)
-		return false
-	end
+	fig.again = select(3, lacks(fig))
 	dropFar(fig)
 	hideLimbs(fig)
 	for _, m in fig.laid do
@@ -764,6 +815,19 @@ local function fresh(fig: any, most: number?): boolean
 		if not templates[keyOf(p)] then missing += (if p.Name == "HairShell" then 8 else 1) end
 	end
 	return missing > (most or 12)
+end
+
+-- somebody with nothing on yet: the simple clothes, at once and for everybody, before anyone's finer ones. (Three
+-- at a time were dressed start to end; while those waited for their meshes the fourth stood there in
+-- nothing but square limbs, for seconds)
+local function first(fig: any)
+	fig.busy, fig.firsts = true, true
+	pcall(function()
+		if not C.failed and fresh(fig, 0) then
+			showBox(fig, GarbWedges.most(if fig.casual then "small" elseif fig.always then "near" else "crowd"))
+		end
+	end)
+	fig.busy, fig.firsts, fig.begun = false, nil, true
 end
 
 -- one figure's work, start to end (its own thread); again if it changed meanwhile
@@ -784,7 +848,7 @@ local function work(fig: any)
 				fig.shown = want
 				return
 			end
-			if fig.shown == nil and not fig.box and fresh(fig, 0) then
+			if fig.shown == nil and (if fig.box then fig.stale else not fig.far) and fresh(fig, 0) then
 				-- (nothing of it is made yet: what it wears stands there in the meantime, a few parts)
 				if fig.always then
 					local keys = {}
@@ -816,7 +880,11 @@ local function work(fig: any)
 			elseif not showFar(fig, want) and not C.failed then
 				fig.want = 0 -- (its far shape can't be made: the pieces)
 				fig.stuck = true
+				fig.hold = nil
 				showFull(fig)
+				if fig.hold then
+					return
+				end
 			end
 		until not alive(fig) or (not fig.dirty and fig.want == fig.shown) or C.failed
 	end)
@@ -844,7 +912,7 @@ function C.adopt(p: Instance)
 	end
 	fig.parts[p] = true
 	owner[p] = fig
-	fig.dirty = true
+	fig.dirty, fig.stale, fig.grew = true, true, os.clock()
 	conn(fig, p:GetPropertyChangedSignal("Color"), function()
 		local m = fig.laid[p]
 		if m and not p:GetAttribute("GarbTint") then m.Color = p.Color end
@@ -857,7 +925,7 @@ local function forget(p: Instance)
 	if fig then
 		fig.parts[p] = nil
 		fig.laid[p] = nil
-		fig.dirty = true
+		fig.dirty, fig.stale = true, true
 	end
 end
 local function lose(fig: any)
@@ -945,18 +1013,35 @@ end
 
 -- start the work there's room for, the nearest first (your own before all)
 function C.assign()
-	local busy, small = 0, 0
+	local busy, small, firsts = 0, 0, 0
 	C.hurry = false
 	for _, fig in list do
-		if fig.busy then
+		if fig.firsts then
+			firsts += 1
+		elseif fig.busy then
 			busy += 1
 			if fig.casual then small += 1 end
 		end
 		if fig.always and fig.shown ~= fig.want and (fig.tries or 0) < 3 and not (fig.hold and not fig.dirty and os.clock() < fig.hold) then C.hurry = true end
 	end
+	-- (the nearest first; yours is nearest)
+	local now = os.clock()
+	local bare = firsts > 0
+	for _, fig in if C.failed then {} else list do
+		if firsts >= C.FIRST then break end
+		if not fig.busy and not fig.begun and fig.shown == nil and not fig.far and next(fig.parts) then
+			bare = true
+			if now - (fig.grew or 0) >= C.STILL then
+				firsts += 1
+				task.spawn(first, fig)
+			end
+		end
+	end
+	C.hurry = C.hurry or bare
 	-- (small pictures: two at most at a time, so whoever is on the stage always has a hand free)
 	-- (yours, then whoever isn't dressed at all, then the rest)
-	for pass = 1, 3 do
+	-- (nobody else's finer clothes are begun while somebody stands there in none at all)
+	for pass = 1, if bare then 1 else 3 do
 		for _, fig in list do
 			if busy >= C.AT_ONCE then
 				return
