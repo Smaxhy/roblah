@@ -27,6 +27,13 @@ local Abilities = require(Hunter:WaitForChild("Abilities")) :: any
 local C, F, T = Theme.colors, Theme.fonts, Theme.tint
 local new = Kit.new
 
+-- (UiSounds, never in the way of the cards themselves)
+local function say(cue: string)
+	pcall(function()
+		(require(UI.Parent:WaitForChild("UiSounds")) :: any).play(cue)
+	end)
+end
+
 local Pick = {}
 Pick.__index = Pick
 Pick.KEYS = { keys = { "1", "2", "3" }, pad = { "LEFT", "UP", "RIGHT" } } -- (a gamepad: its cross)
@@ -146,6 +153,9 @@ function Pick:set(view: any)
 		end
 	end
 	self:paint()
+	if self.view and self.view.open and not (was and was.open) then
+		say("powerOpen")
+	end
 end
 
 function Pick:press(i: number)
@@ -154,6 +164,7 @@ function Pick:press(i: number)
 		return
 	end
 	self.sent = i
+	say("powerTake")
 	-- (at once: the one you took flares, the others step back; the server's answer clears them)
 	local cards = self.cards
 	if cards then
@@ -197,7 +208,7 @@ function Pick:card(parent: any, i: number, e: any, w: number, h: number, flat: b
 	local color = colorOf(p)
 	local white = Color3.new(1, 1, 1)
 	local btn = Kit.button({
-		name = "Card" .. i, text = "", size = UDim2.fromOffset(w, h), order = i, corner = 10, cut = false, zIndex = 3, sound = "confirm",
+		name = "Card" .. i, text = "", size = UDim2.fromOffset(w, h), order = i, corner = 10, cut = false, zIndex = 3, sound = "none",
 		bg = C.panel:Lerp(color, 0.05), strokeColor = color, onClick = function()
 			self:press(i)
 		end,
@@ -275,7 +286,7 @@ function Pick:paint()
 		for i, e in v.open do
 			local p = P.byId[e.id]
 			local color = colorOf(p)
-			local b = Kit.button({ name = "Card" .. i, text = "", size = UDim2.fromOffset(0, 34), autoSize = Enum.AutomaticSize.X, order = i, corner = 8, cut = false, zIndex = 3, sound = "confirm", bg = C.panel:Lerp(color, 0.1), strokeColor = color, onClick = function()
+			local b = Kit.button({ name = "Card" .. i, text = "", size = UDim2.fromOffset(0, 34), autoSize = Enum.AutomaticSize.X, order = i, corner = 8, cut = false, zIndex = 3, sound = "none", bg = C.panel:Lerp(color, 0.1), strokeColor = color, onClick = function()
 				self:press(i)
 			end })
 			b.Parent = row
@@ -300,9 +311,13 @@ function Pick:paint()
 	local H = (if flat then h * n + gap * (n - 1) else h) + 34
 	local at = if flat then UDim2.new(0.5, 0, 0, 226) elseif self.touch then UDim2.new(0.5, 0, 0, math.max(96, self.h * 0.5 - H * 0.62)) else UDim2.new(0.5, 0, 1, -(H + 166))
 	local f = new("Frame", { Name = "PickCards", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = at, Size = UDim2.fromOffset(W, H), ZIndex = 3, Parent = self.root })
-	-- (on a plate of its own: what the last hall gave you may still be listed behind it)
+	-- (on a plate of its own: what the last hall gave you may still be listed behind it; and the row of
+	-- what you have would peek over its corner)
 	if flat then
-		new("Frame", { Name = "Plate", BackgroundColor3 = C.shade, BackgroundTransparency = 0.12, BorderSizePixel = 0, Position = UDim2.fromOffset(-6, -4), Size = UDim2.new(1, 12, 1, 10), ZIndex = 2, Parent = f }, { Kit.corner(12) })
+		if self.row then
+			self.row.Visible = false
+		end
+		new("Frame", { Name = "Plate", BackgroundColor3 = C.shade, BackgroundTransparency = 0.02, BorderSizePixel = 0, Position = UDim2.fromOffset(-6, -4), Size = UDim2.new(1, 12, 1, 10), ZIndex = 2, Parent = f }, { Kit.corner(12) })
 	end
 	local first = (v.n or 1) == 1
 	new("TextLabel", {

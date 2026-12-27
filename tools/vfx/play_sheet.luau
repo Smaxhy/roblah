@@ -121,6 +121,9 @@ for _, take in takes do
 		end
 	end
 	h.Abilities.byId[take.row.id] = take.row
+	if take.later then
+		h.Abilities.byId[take.later.id] = take.later
+	end
 	local function eyeOf(e: any, d: any): any
 		return if e then V(e[1], e[2], e[3]) else d
 	end

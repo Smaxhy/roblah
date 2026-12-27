@@ -280,6 +280,52 @@ ON.notyet = function(d, P, at)
 	X.petals(P, at + UP * 2, 5, if P.low then 6 else 14, { rise = 5, life = 1.5 })
 	Fx.light(at, P.hue, 8, 14, 40, 0.8)
 end
+-- what each of them sounds like (client/WorldSfx): { recording, loudness, pitch, seconds after, or the
+-- word for the wait the server sent }. Those with a blow in them say that themselves (Fx.hitSound)
+local SOUND: { [string]: { any } } = {
+	take = { { "ab.buff", 0.5, 1.05 }, { "holy.chime", 0.35, 1.1, 0.14 } },
+	bolt = { { "ab.proc.chain", 0.35, 1.1, "wait" } },
+	freeze = { { "frost.cracks", 0.4, 1.1 } },
+	wide = { { "ab.whoosh.big", 0.5, 0.95 }, { "ab.hit.heavy", 0.4, 0.95, 0.06 } },
+	shards = { { "frost.shatter", 0.55, 1.05 } },
+	star = { { "cine.meteor", 0.5, 1.15 }, { "ab.boom", 0.6, 1, "fall" }, { "ab.debris", 0.35, 1, "fall" } },
+	quake = { { "ab.crack", 0.5, 0.9 }, { "ab.debris", 0.4, 0.95, 0.12 } },
+	mote = { { "heal.sparkle", 0.35, 1.1 }, { "heal.aura", 0.4, 1.15, "fall" } },
+	pyre = { { "fire.explode", 0.55, 1.05 }, { "fire.sizzle", 0.3, 1, 0.3 } },
+	cut = { { "ab.dash", 0.4, 1.15 }, { "blade.hit", 0.45, 1.1, 0.08 } },
+	trail = { { "fire.whoosh", 0.32, 1.1 } },
+	ice = { { "frost.crackle", 0.4, 1.05 } },
+	mirror = { { "void.reverse", 0.35, 1.25 }, { "heavy.whoosh", 0.45, 0.95, "wait" } },
+	thorn = { { "plant.snap", 0.45, 1.05 }, { "thrust.hit", 0.35, 1.15, 0.05 } },
+	notyet = { { "cine.whomp", 0.6, 0.9 }, { "holy.swell", 0.6, 1, 0.08 }, { "bell.chime", 0.4, 0.8, 0.2 } },
+}
+PowerFx.SOUND = SOUND
+local heardAt: { [string]: number } = {}
+PowerFx.GAP = 0.09 -- (a chain of the same one is heard as one roll, not as noise)
+local function voice(d: any, how: string, at: Vector3, mine: boolean): number
+	local W = require(script.Parent:WaitForChild("WorldSfx")) :: any
+	local list = SOUND[how]
+	local t = os.clock()
+	if not W or not list or t - (heardAt[how] or -9) < PowerFx.GAP then
+		return 0
+	end
+	heardAt[how] = t
+	local made = 0
+	for i, l in list do
+		-- (somebody else's: what starts it and what lands, not the rest)
+		if i > 1 and not mine and type(l[4]) ~= "string" then
+			continue
+		end
+		local after = if type(l[4]) == "string" then tonumber(d[l[4]]) or 0 else l[4] or 0
+		local ok, played = pcall(W.play, l[1], at, { volume = l[2] * (if mine then 1 else 0.6), pitch = l[3], delay = after })
+		if ok and played ~= false then
+			made += 1
+		end
+	end
+	return made
+end
+PowerFx.voice = voice
+
 PowerFx.HOW = {}
 for how in ON do
 	table.insert(PowerFx.HOW, how)
@@ -298,6 +344,7 @@ function PowerFx.play(d: any)
 		return
 	end
 	local at = v3(d.at or d.from)
+	voice(d, how, at, Players.LocalPlayer ~= nil and tonumber(d.player) == Players.LocalPlayer.UserId)
 	local ok, err = pcall(function()
 		fn(d, lookOf(d, how, at), at)
 	end)

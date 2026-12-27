@@ -119,6 +119,11 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			X.line(P, at + V(0, 0.8, 0) + way + up, at + V(0, 0.6, 0) - way - up, 0.5 * size, 0.1, 0.2, { fold = true, t0 = (i - 1) * 0.05, color = I.pal.glow, color1 = I.pal.core })
 		end
 	end
+	-- a hit no bigger than what made it: a point of light, a few sparks. (T.small and T.land are the whole blow
+	-- of a class's own hand: one of those for a move, and never two within half a second)
+	local function tap(I: any, at: Vector3, r: number?, dir: Vector3?)
+		X.blow(K.lookOf(I), at + V(0, 0.6, 0), 1, { R = r or 2.4, quiet = true, dir = dir })
+	end
 	-- round whoever does it
 	local function self_(r: number, k: number)
 		return function(_d: any, I: any, P: any, B: any)
@@ -281,7 +286,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		end,
 		pass = function(d, I)
 			-- (a pass: the edge of a wing through them)
-			T.small(I, I.at)
+			tap(I, I.at, 2.8, I.dir)
 			local side = V(-I.dir.Z, 0, I.dir.X)
 			K.crescent(look(I.at + V(0, 1, 0), I.dir) * A(0, 0, if (d.k or 1) % 2 == 0 then 0.5 else -0.5), 4.5, I.pal.core, 0.22, 10, 0.7)
 			K.slash(I.at + V(0, 1.4, 0) - side * 3.4, I.at + V(0, 1.4, 0) + side * 3.4, I.pal.glow, 0.4, 0.2)
@@ -469,7 +474,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 						X.blessed(P, to)
 						X.petals(P, to, 2.6, 6, { rise = 4 })
 					else
-						T.small(I, to)
+						tap(I, to, 2.6)
 						if d.form == "stars" then
 							X.ring(P, I.ground(to), d.radius or 4.5)
 						end
@@ -563,7 +568,8 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		through = function(d, I)
 			local P = K.lookOf(I)
 			local k = d.k or 0
-			T.small(I, I.at)
+			-- (small close by, larger the farther it has come)
+			tap(I, I.at, 1.5 + 1.7 * k, I.dir)
 			hoop(P, I.at + V(0, 0.5, 0), I.dir, 1.6 + 2.6 * k, 0.35, 0, 0.3 + 0.25 * k)
 			X.sparks(P, I.at + V(0, 0.5, 0), 3 + 3 * k, { dir = I.dir, spread = 26, n = 6 + 10 * k })
 			K.landSound(I, I.at, 0.35 + 0.3 * k)
@@ -635,7 +641,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 					end
 					X.later(t0 + 0.38, function()
 						if i % 2 == 1 then
-							T.small(I, p)
+							tap(I, p, 2)
 						end
 						X.ring(P, g, 2.6)
 					end)
@@ -646,7 +652,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 					end
 					X.later(t0 + 0.12, function()
 						if i % 2 == 1 then
-							T.small(I, p)
+							tap(I, p, 2)
 						end
 					end)
 				end
@@ -877,9 +883,12 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				local cf = stood(g, 3.2, way * 0.5, 0)
 				local p = T.made(I, V(1.5, 3.2, 0.7), CFrame.lookAt(g, g + UP + way * 0.2) * LAY, 0.5, "petal")
 				K.tween(p, 0.2, { CFrame = cf + way * (I.radius * 0.35) }, Enum.EasingStyle.Back)
-				K.tween(p, 0.3, { Transparency = 1 }, nil, nil, 0.3)
+				K.tween(p, 0.25, { Transparency = 1 }, nil, nil, 0.22)
 			end
-			T.land(I, I.at, I.radius, 0.7)
+			-- (light that opens round your feet, no more than that: it is a step, not a bomb)
+			X.ring(P, I.ground(I.at), I.radius)
+			tap(I, I.at - UP, 2.2)
+			K.landSound(I, I.at, 0.35)
 		end,
 		pull = function(d, I)
 			local P = K.lookOf(I)
@@ -990,4 +999,11 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			B.wall(P, I.at, clamp(I.radius, 4, 20), 1)
 		end,
 	}
+
+	-- ══ and the others, with the same tools ══════════════════════════════════
+	local M: any = {
+		round = round, out = out, look = look, stood = stood, begin = begin, send = send, glide = glide, orb = orb, hoop = hoop, bird = bird,
+		shed = shed, nip = nip, tap = tap, self_ = self_, hand = hand, floorOf = floorOf, lamp = lamp,
+	}
+	;(require(script.Parent:WaitForChild("PlayFxMagic2")) :: any)(ON, BODY, K, T, M)
 end

@@ -200,6 +200,18 @@ CUES.chest3 = { layers = {
 	L("mg_deepboom", 0.16, 1.2, { len = 1.2, fade = 0.6 }),
 	L("ho_tree", 0.16, 1.15, { delay = 0.25, len = 2, fade = 1 }),
 }, duck = { 0.55, 1.3 } }
+-- a power (UI/PowerPick): three cards come up out of the quiet; the one you take closes round you
+CUES.powerOpen = { layers = {
+	L("mg_rise2", 0.2, 1.12, { len = 1.2, fade = 0.6 }),
+	A(WHOOSHES, 0.16, { 0.8, 0.9 }, { delay = 0.12 }),
+	L("ho_chimes2", 0.14, 1.05, { delay = 0.32, len = 1.6, fade = 0.9 }),
+}, duck = { 0.6, 1 } }
+CUES.powerTake = { layers = {
+	L("ui_select", 0.3, 1),
+	L("ui_aura", 0.3, 1.1, { delay = 0.02, len = 1, fade = 0.35 }),
+	L("mg_deepboom", 0.16, 1.3, { len = 1, fade = 0.5 }),
+	L("ho_bell", 0.1, 1.2, { delay = 0.1, len = 1.1, fade = 0.6 }),
+}, duck = { 0.6, 0.9 } }
 local ALIAS = { tap = "click", cant = "deny", win = "statUp", lose = "loss", ageUp = "year", coin = "money" }
 local WEIGHT: { [string]: { number } } = {
 	hover = { 0, 0.04 }, tile = { 0, 0.04 }, slider = { 0, 0.03 }, tick = { 0, 0.02 }, yearTick = { 0, 0.02 },
@@ -210,6 +222,7 @@ local WEIGHT: { [string]: { number } } = {
 	toast = { 3, 0.4 }, notify = { 3, 0.4 }, notifyLow = { 3, 0.4 }, alertInfo = { 3, 0.4 }, alertGood = { 3, 0.4 },
 	alertWarn = { 4, 0.6 }, alertDanger = { 5, 0.7 },
 	chest1 = { 4, 0.3 }, chest2 = { 5, 0.5 }, chest3 = { 6, 0.8 },
+	powerOpen = { 5, 0.4 }, powerTake = { 6, 0.6 },
 	unlock = { 5, 0.8 }, spinWin = { 5, 0.8 }, rankUp = { 6, 1.4 }, ending = { 6, 1.4 },
 }
 UiSounds.WEIGHT = WEIGHT

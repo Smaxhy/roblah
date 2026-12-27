@@ -5,7 +5,8 @@
 	scene: a boss's id (Games/BitLeveling/BossScenes), "gateEnter", "gateCleared", "gateFailed",
 	or "<boss>@phase:<shed|horns|blaze|blade|dark>", "<boss>@last:<class>[:<subclass, crowned>]";
 	"<boss>@in:<staging>" plays another way in on that body;
-	"doorCloses", "crowning1", "crowning2", "crowning3", "classUp", "rankUp".
+	"doorCloses", "crowning1", "crowning2", "crowning3", "classUp", "rankUp";
+	in a street: "gateOpen", "gateOpen@red", "crownRise", "duel".
 	With no moments named: one in the middle of each shot. Each also gets its words (<name>.gui.json).
 ]]
 local process = require("@lune/process")
@@ -68,6 +69,8 @@ if SCENE:sub(1, 3) == "wb_" then
 	BossScenes.bosses[SCENE] = { kind = WORLD.kind, scale = WORLD.scale, tall = 30, hover = 0, theme = "throne", rank = 5 }
 	BEAT, WAY = BEAT or "in", WAY or "street"
 end
+-- (what the city sees: a street, no boss)
+local STREET = SCENE == "gateOpen" or SCENE == "crownRise" or SCENE == "duel"
 local id = if BossScenes.bosses[SCENE] then SCENE else "orc_warlord"
 if not BossScenes.bosses[id] then
 	id = next(BossScenes.bosses)
@@ -105,7 +108,7 @@ if SCENE == "doorCloses" then
 	local theme = DB.themeFor({ boss = id })
 	double = DB.build({ kind = "double", theme = theme, rank = 3, seed = 5, origin = V(0, 0, 0), parent = place, stages = DB.plan({ kind = "double", rank = 3, seed = 5, stages = { { kind = "halls" }, { kind = "halls" }, { kind = "halls" }, { kind = "boss", boss = id } } }) })
 end
-local layout = if double then double elseif WORLD then street() else DB.build({ theme = DB.themeFor({ boss = id }), rank = scene.rank, seed = 3, origin = V(0, 0, 0), parent = place, stages = { { kind = "halls" }, { kind = "boss", boss = id } } })
+local layout = if double then double elseif WORLD or STREET then street() else DB.build({ theme = DB.themeFor({ boss = id }), rank = scene.rank, seed = 3, origin = V(0, 0, 0), parent = place, stages = { { kind = "halls" }, { kind = "boss", boss = id } } })
 local room = layout.rooms[2]
 local mood = env.lighting
 mood.ClockTime, mood.Brightness, mood.Ambient, mood.OutdoorAmbient = 0, 1, roblox.Color3.fromRGB(70, 72, 92), roblox.Color3.fromRGB(60, 62, 80)
@@ -211,6 +214,21 @@ for _, make in { "double", "monster", "person" } do
 		return a
 	end
 end
+-- a Gate in the road as the street has it (client/HunterLive buildGate), and somebody to fight
+local gate, rival = nil, nil
+if SCENE == "gateOpen" then
+	local GateVfx = env.load("GateVfx")
+	local size = 8 + 4 * 3
+	local center = CF.new(spot.X, floor + size / 2 + 1.5, spot.Z) * CF.Angles(0, 0.35, 0)
+	local v = GateVfx.new(env.workspace, center, size / 2, { red = BEAT == "red", rank = 4 })
+	v:open(1.8)
+	gate = { core = v.core, size = size, vfx = v, center = center, red = BEAT == "red" }
+elseif SCENE == "duel" then
+	rival = Actors.person(env.workspace, { name = "Rival", preset = "vanguard", weapon = { base = "sunforged_greatsword" } })
+	rival:place(CF.new(V(spot.X, floor, spot.Z)) * CF.Angles(0, math.atan2(-way.X, -way.Z), 0))
+	table.insert(actors, rival)
+	env.settle(actors)
+end
 local hum = me.model:FindFirstChildOfClass("Humanoid")
 if not hum then
 	hum = roblox.Instance.new("Humanoid")
@@ -220,7 +238,7 @@ hum.Health = if process.env.DOWN then 0 else 100 -- (DOWN=1: you are down)
 local player = env.services.Players.LocalPlayer
 player.Character = me.model
 env.services.Players.GetPlayers = function()
-	return { player }
+	return { player, rival and { Character = rival.model, UserId = 7, DisplayName = "Rival", Name = "Rival" } or nil }
 end
 local cam = env.camera
 cam.FieldOfView = 70
@@ -235,10 +253,13 @@ Cine.configure({
 		return true
 	end,
 	where = function()
-		return if WORLD then "city" elseif bossy or SCENE:find("^gate") or SCENE == "doorCloses" then "dungeon" else "city"
+		return if WORLD or STREET then "city" elseif bossy or SCENE:find("^gate") or SCENE == "doorCloses" then "dungeon" else "city"
 	end,
 	settings = function()
 		return { cutscenes = "full" }
+	end,
+	gateNear = function()
+		return gate
 	end,
 })
 local rootAt = if boss then boss.root.CFrame.Position else spot
@@ -254,6 +275,9 @@ local data: any = ({
 	crowning3 = { kind = "crowning", tier = 3, title = "The Long Night", subclass = "Shade", sub = "Nobody hunts after you", element = "shadow", color = color },
 	classUp = { kind = "classUp", tier = 2, title = "Night Blade", sub = "Your class has grown.", element = "shadow" },
 	rankUp = { kind = "rankUp", rank = 5, from = 4 },
+	gateOpen = { kind = "gateOpen", at = V(spot.X, floor, spot.Z), rank = 4, red = BEAT == "red", title = "A GATE HAS OPENED", sub = "Station Road" },
+	crownRise = { kind = "crownRise", at = V(spot.X, floor, spot.Z), rank = 5, title = "THE OLD CROWNS", sub = "Hold two districts. Then meet at the plaza." },
+	duel = { kind = "duel" },
 } :: any)[SCENE]
 if bossy then
 	local okS, score = pcall(function()
@@ -345,6 +369,9 @@ for _, m in moments do
 		env.step(1 / 30)
 		for _, a in actors do
 			a:step(1 / 30)
+		end
+		if gate then
+			gate.vfx:step(1 / 30)
 		end
 		-- (its parts go where its joints say in every step, as in the game: a lens may be following its head)
 		if boss then
