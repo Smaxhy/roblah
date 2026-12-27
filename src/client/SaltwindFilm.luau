@@ -1323,10 +1323,10 @@ local function lampFor(K: any, at: Vector3)
 	K.egg(V(1.1, 0.24, 1.1), F(at + UP * 1.3), rgb(62, 58, 60), M.Metal) -- art: the lamp's foot
 	local glass = lit(K, V(0.72, 1.1, 0.72), F(at + UP * 1.92), rgb(255, 206, 124), 0.08) -- art: a candle behind glass
 	K.egg(V(0.9, 0.3, 0.9), F(at + UP * 2.55), rgb(62, 58, 60), M.Metal) -- art: and its lid
-	local l = K.light(at + UP * 2.2, rgb(255, 196, 112), 1.5, 13) -- art: candlelight
+	local l = K.light(at + UP * 2.2, rgb(255, 196, 112), 0.8, 10) -- art: candlelight
 	K.every(function(t: number)
 		if l then
-			l.Brightness = 1.4 + 0.25 * sin(t * 9 + at.X) + 0.12 * sin(t * 23)
+			l.Brightness = 0.75 + 0.14 * sin(t * 9 + at.X) + 0.07 * sin(t * 23)
 		end
 		glass.Transparency = 0.06 + 0.06 * sin(t * 11 + at.X)
 	end)

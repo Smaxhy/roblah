@@ -238,20 +238,30 @@ function SHOW.crack(g: any, d: any)
 		local first = lines == 0
 		lines += 1
 		next_ = t + (if first then 0.5 else 0.75)
-		local size = V(24, 24, 24)
-		pcall(function()
-			local _, s = d.model:GetBoundingBox()
-			size = s
-		end)
 		pcall(function()
 			local P = Pieces.look({ at = at, dir = UP, hue = GLASS, tier = 5, floor = g.origin.Y + FLOOR })
-			local r = math.min(size.X, size.Z) * 0.34
-			-- (light through the breaks: over her back, down her sides)
-			for i = 1, if P.low then 3 elseif first then 10 else 5 do
-				local a = i * 2.4 + lines * 1.1
-				local a1 = a + 0.9
-				local top, bottom = at + V(math.cos(a) * r * 0.4, size.Y * 0.36, math.sin(a) * r * 0.4), at + V(math.cos(a1) * r * 1.2, -size.Y * (0.1 + 0.2 * ((i * 0.37) % 1)), math.sin(a1) * r * 1.2)
-				Pieces.bolt(P, top, bottom, { life = if first then 0.7 else 0.55, bright = 5, t0 = i * 0.015 })
+			local body = d.model.PrimaryPart
+			-- (her middle is a box as long as she is; head, wings and legs stand out of it)
+			local half = V(math.max(3, body.Size.X / 2), math.max(3, body.Size.Y / 2), math.max(3, body.Size.Z / 2))
+			local r = half.Z
+			-- (light through the breaks, on the side of her that you see: down from her crown, over the front of her)
+			local eye = Workspace.CurrentCamera and Workspace.CurrentCamera.CFrame.Position or at + V(0, 0, 40)
+			local to = eye - at
+			to = if to.Magnitude > 1 then to.Unit else V(0, 0, 1)
+			local flat = V(-to.Z, 0, to.X)
+			local side = if flat.Magnitude > 0.1 then flat.Unit else V(1, 0, 0)
+			local function reach(way: Vector3): number
+				local l = body.CFrame:VectorToObjectSpace(way)
+				return math.sqrt((l.X * half.X) ^ 2 + (l.Y * half.Y) ^ 2 + (l.Z * half.Z) ^ 2)
+			end
+			local face, wide, tall = at + to * (reach(to) * 1.35 + 4), math.max(5, reach(side) * 1.05), half.Y
+			local light = GLASS:Lerp(rgb(255, 255, 255), 0.35)
+			local n = if P.low then 3 elseif first then 6 else 3
+			for i = 1, n do
+				local u = ((i - 0.5) / n * 2 - 1) * 0.85 + 0.15 * math.sin(lines * 2.1 + i * 1.7)
+				local top = face + side * (u * wide * 0.35) + UP * tall * (1.15 - 0.5 * math.abs(u) - 0.3 * ((i * 0.61) % 1))
+				local bottom = face + side * (wide * (u + 0.35 * math.sin(i * 2.4 + lines))) - UP * tall * (0.7 * ((i * 0.37 + lines * 0.21) % 1) - 0.1)
+				Pieces.bolt(P, top, bottom, { w = if first then 0.3 else 0.22, life = if first then 0.75 else 0.5, color = light, bright = 5, t0 = i * 0.02 })
 			end
 			if first then
 				Pieces.sparks(P, at, r * 1.6, { n = if P.low then 14 else 44, spread = 90 })

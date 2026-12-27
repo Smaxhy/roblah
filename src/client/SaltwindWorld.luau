@@ -211,8 +211,9 @@ local function stepLamp(t: number)
 		local k = t % 15
 		on = k < 3 and k % 1 < 0.42
 	end
-	if on ~= L.on then
-		L.on = on
+	-- (also when it is lit for good in the middle of one of his flashes)
+	if on ~= L.on or state ~= L.seen then
+		L.on, L.seen = on, state
 		for _, b in L.beams do
 			b.Enabled = on and state == "lit"
 		end

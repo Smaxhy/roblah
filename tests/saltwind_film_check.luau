@@ -418,6 +418,14 @@ if not only or only == "tide" then
 		end
 	end
 	check(on > 20 and on < 70 and off > 350, "the cape light: three flashes, then nothing", string.format("%d on, %d off", on, off))
+	-- (it is lit in the middle of a flash: nothing goes on or off then, and its beams have to come all the same)
+	for _ = 1, 30 * 16 do
+		if star() then
+			break
+		end
+		env.step(1 / 30)
+	end
+	check(star(), "his next flash")
 	root:SetAttribute("Lamp", "lit")
 	env.run(1)
 	local host = sky:FindFirstChild("CapeLight")
