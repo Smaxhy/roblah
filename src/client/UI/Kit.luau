@@ -2430,7 +2430,8 @@ function Kit.window(o: any): any
 		gone = true
 		w.leaving = true
 		local s = w.scrim
-		if s then
+		-- (a shade that went with its whole screen has nothing left to fade)
+		if s and s.Parent then
 			s.Active = false
 			Kit.tween(s, 0.12, { BackgroundTransparency = 1 })
 			task.delay(0.14, function()
