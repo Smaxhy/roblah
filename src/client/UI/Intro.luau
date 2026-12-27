@@ -306,7 +306,7 @@ function Intro.play(ctx, gui: ScreenGui, intro, onDone, opts)
 			TextWrapped = true,
 			FontFace = font or F.serifItalic,
 			TextSize = math.max(14, math.floor((size or 22) * big)),
-			TextColor3 = color or C.paperHi,
+			TextColor3 = color or C.light,
 			TextTransparency = 1,
 			ZIndex = 55,
 			Parent = layer,
@@ -343,7 +343,7 @@ function Intro.play(ctx, gui: ScreenGui, intro, onDone, opts)
 			Text = cold.from or "03:12:55",
 			FontFace = F.mono,
 			TextSize = math.floor(110 * big),
-			TextColor3 = C.paperHi,
+			TextColor3 = C.light,
 			TextTransparency = 1,
 			ZIndex = 55,
 			Parent = layer,
@@ -384,7 +384,7 @@ function Intro.play(ctx, gui: ScreenGui, intro, onDone, opts)
 		pulse.BackgroundTransparency = 0.55
 		Kit.tween(pulse, 1.4, { BackgroundTransparency = 0.88 })
 		Kit.tween(clock, 0.35, { TextTransparency = 0.7, Position = UDim2.fromScale(0.5, 0.3) })
-		local stamp = slam(string.upper(cold.stamp or "THE NIGHT"), C.paperHi, 92, 0.52)
+		local stamp = slam(string.upper(cold.stamp or "THE NIGHT"), C.light, 92, 0.52)
 		local line = if cold.line then caption(cold.line, 0.66, 22, C.crimsonHi) else nil
 		if not hold(2.6) then
 			return false
@@ -507,7 +507,7 @@ function Intro.play(ctx, gui: ScreenGui, intro, onDone, opts)
 				TextWrapped = true,
 				FontFace = F.serifItalic,
 				TextSize = math.max(14, math.floor(22 * big)),
-				TextColor3 = C.paperHi,
+				TextColor3 = C.light,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				TextYAlignment = Enum.TextYAlignment.Top,
 				ZIndex = 55,

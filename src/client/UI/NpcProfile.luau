@@ -134,13 +134,13 @@ end
 function Kit.rankBadge(parent: Instance, rank: number?, size: number, props: any?): any
 	local r = math.clamp(math.floor(rank or 0), 0, 6)
 	local col = Kit.rankColor(r)
-	local b = make("Frame", { Name = "RankBadge", Size = UDim2.fromOffset(size, size), BackgroundColor3 = col:Lerp(C.ink, 0.62), ZIndex = 4 }, parent)
+	local b = make("Frame", { Name = "RankBadge", Size = UDim2.fromOffset(size, size), BackgroundColor3 = col:Lerp(C.shade, 0.62), ZIndex = 4 }, parent)
 	for k, v in props or {} do
 		(b :: any)[k] = v
 	end
 	Kit.corner(b, math.floor(size * 0.24))
 	Kit.stroke(b, if r == 6 then C.gold else col, if r >= 5 then 2 else 1.5, 0)
-	Kit.gradient(b, col:Lerp(C.ink, 0.45), col:Lerp(C.ink, 0.8))
+	Kit.gradient(b, col:Lerp(C.shade, 0.45), col:Lerp(C.shade, 0.8))
 	Kit.label(b, {
 		Name = "Letter",
 		Text = if r > 0 then LETTERS[r] else "-",

@@ -1245,7 +1245,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			ZIndex = 2,
 			Parent = body,
 		}, { Kit.list(10, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center) })
-		local view = AvatarView.new(ctx, { size = UDim2.fromOffset(48, 52), framing = "portrait", zIndex = 2, order = 1, background = C.ink })
+		local view = AvatarView.new(ctx, { size = UDim2.fromOffset(48, 52), framing = "portrait", zIndex = 2, order = 1, background = if dark then C.panelLo else C.ink })
 		view.frame.Parent = who
 		view:set(pending.friend.appearance)
 		Kit.text({
@@ -1313,7 +1313,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			Parent = body,
 		}, { Kit.list(6, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center) })
 		for i, m in pending.crew do
-			local view = AvatarView.new(ctx, { size = UDim2.fromOffset(34, 36), framing = "portrait", zIndex = 2, order = i, background = C.ink })
+			local view = AvatarView.new(ctx, { size = UDim2.fromOffset(34, 36), framing = "portrait", zIndex = 2, order = i, background = if dark then C.panelLo else C.ink })
 			view.frame.Parent = roster
 			view:set(m.appearance)
 		end
