@@ -244,7 +244,7 @@ function Cinematics.mode(): string
 	return if m == "off" or m == "short" then m else "full"
 end
 -- the longest any of them may hold the screen (seconds): a Gate's way in, a boss, the rest
-Cinematics.MAX = { gateEnter = 2.4, bossIntro = 7, midBoss = 4.2, bossPhase = 3, lastBlow = 3.8, doorCloses = 3, gateCleared = 3, gateFailed = 3, crownRise = 3.2, worldBoss = 3.6, other = 5 }
+Cinematics.MAX = { gateEnter = 2.4, bossIntro = 7, midBoss = 4.2, bossPhase = 3, lastBlow = 3.8, doorCloses = 3, gateCleared = 3, gateFailed = 3, crownRise = 4.7, worldBoss = 3.6, other = 5 }
 -- the "Cutscene length" and "Camera shake" choices (client/UI/Settings) live on Kit for the
 -- session; a saved one (if the server keeps them) fills them in the first time
 function Cinematics.syncPrefs()
@@ -2460,16 +2460,17 @@ end
 
 -- its end, good or bad, and the door that shuts behind you: you act in them (client/GateScenes, a double
 -- of you). False with no body of yours to copy, or on Short: then as written below, from where you stand
-local function acted(name: string, d: any, S: any, P: any, spec: any): boolean
-	local Scenes = mod("GateScenes")
+local function acted(name: string, d: any, S: any, P: any, spec: any, from: string?): boolean
+	local Scenes = mod(from or "GateScenes")
 	if not Scenes or S.short or not S.char or not S.root then
 		return false
 	end
-	local api = { MOVES = MOVES, flash = flash, fadeTo = fadeTo, call = call, sound = sound, groundY = groundY, probe = probe, card = function(c)
-		card(table.clone(c))
+	local api = { MOVES = MOVES, flash = flash, fadeTo = fadeTo, call = call, sound = sound, groundY = groundY, probe = probe, gateNear = cfg.gateNear, card = function(c)
+		card(if type(c) == "function" then c() else table.clone(c))
 	end }
 	local t = table.clone(d)
 	t.rank, t.kicker = spec.rank, spec.kicker
+	P.words = d.words or spec
 	local ok, done = pcall(Scenes[name], P, S, t, api)
 	if ok and done and #P.shots > 0 then
 		P.cardSpec = spec
@@ -2486,6 +2487,7 @@ local function acted(name: string, d: any, S: any, P: any, spec: any): boolean
 		S.folder:ClearAllChildren()
 	end
 	P.shots, P.cues, P.length, P.tick, P.cleanup, P.grade, P.vignette, P.scaled, P.followsMe = {}, {}, 0, nil, nil, nil, nil, nil, true
+	P.handBack, P.ignore = nil, nil
 	return false
 end
 
@@ -2923,8 +2925,13 @@ DIRECT.gateOpen = function(d, S, P)
 	P.ignore = ignore
 	local eye = clearEye(core, at + toMe * (size * 1.5 + 12) + side * (size * 0.5) + UP * 2.5, ignore)
 	local eye2 = eye + (core - eye).Unit * (size * 0.35)
+	-- (people in the road, and it tears open over them: client/CityScenes)
 	local spec = { style = "slam", gate = true, rank = rank, red = red, kicker = if red then "RED GATE" else "GATE DETECTED", title = d.title or "A Gate has opened", sub = string.format("%s-rank reading", LETTERS[rank]), hold = 1.4 }
 	P.cardSpec = spec
+	if acted("opens", d, S, P, spec, "CityScenes") then
+		return
+	end
+	P.ignore = ignore
 	P:shot(0.3, MOVES.whip(S.cam.Position, S.camAhead, core, eye), { ease = "inOutExpo", blur = 18, fov = { S.camFov, 60 }, collide = false })
 	P:shot(2.0, MOVES.dolly(eye, eye2, core, core + UP * 0.5), { ease = "out", fov = { 60, 54 }, roll = { -3, 0 } })
 	P:shot(0.45, MOVES.dolly(eye2, eye2 - (core - eye).Unit * 3 + UP * 1.5, core + UP * 0.5, core), { ease = "smooth", fov = { 54, 58 } })
@@ -2955,6 +2962,7 @@ DIRECT.crownRise=function(d,S,P)
     local tint=Color3.fromRGB(255,182,92)
     local spec={style="banner",danger=true,rank=rankOf(d.rank),color=tint,kicker="CHANNEL 30  /  EMERGENCY",title=d.title,sub=d.sub,hold=2.1}
     P.cardSpec=spec
+    if acted("crown",d,S,P,spec,"CityScenes") then return end
     P:shot(.52,MOVES.whip(S.cam.Position,S.camAhead,focus,eye),{ease="inOutExpo",blur=11,fov={S.camFov,78},collide=false})
     P:shot(1.65,MOVES.dolly(eye,over,focus,focus+UP*4),{ease="smooth",fov={78,49},roll={-6,0}})
     P:shot(1.05,MOVES.dolly(low,low+UP*8,focus,base+UP*5),{ease="inOut",fov={65,77}})
@@ -3294,6 +3302,7 @@ end
 DIRECT.duel = function(d, S, P)
 	local mine = S.me
 	local them: Vector3? = nil
+	local theirs: Model? = nil
 	local best = 160
 	pcall(function()
 		for _, p in Players:GetPlayers() do
@@ -3301,12 +3310,28 @@ DIRECT.duel = function(d, S, P)
 				local r = p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 				if r and (r.CFrame.Position - mine).Magnitude < best then
 					best = (r.CFrame.Position - mine).Magnitude
-					them = r.CFrame.Position
+					them, theirs = r.CFrame.Position, p.Character
 				end
 			end
 		end
 	end)
 	local foe = them or (mine + S.facing * 40)
+	local info = duel.info
+	local foeInfo = info and info.them
+	local _, root = me()
+	local myRank = 0
+	pcall(function()
+		myRank = (root and root.Parent and root.Parent:GetAttribute("Rank")) or 0
+	end)
+	-- (the names as they are when it goes up: the arena may still be telling us)
+	local function names(): any
+		local live = duel.info and duel.info.them or foeInfo
+		return { style = "versus", hold = 2.2, right = { name = (live and live.name) or "Rival", rank = (live and live.rank) or 3 }, rightAt = 0.1, left = { name = Players.LocalPlayer.DisplayName, rank = if myRank > 0 then myRank else 3 }, leftAt = 1.2, vsAt = 1.85 }
+	end
+	if theirs and acted("duel", { char = theirs, words = names }, S, P, { style = "versus" }, "CityScenes") then
+		return
+	end
+	P.ignore = S.ignore
 	local axis = flat(foe - mine) or S.facing
 	local side = axis:Cross(UP).Unit
 	local dist = (foe - mine).Magnitude
@@ -3320,16 +3345,8 @@ DIRECT.duel = function(d, S, P)
 	P:shot(0.7, MOVES.dolly(e1b, e1b - axis * 1.2, meHead, meHead), { ease = "smooth", fov = { 44, 40 }, dof = { at = meHead, radius = 3, far = 0.55 } })
 	local wide = mid + side * (dist * 0.8 + 8) + UP * 4
 	P:shot(0.72, MOVES.dolly(e1b - axis * 1.2, wide, meHead, mid + UP * 2), { ease = "outExpo", fov = { 40, 58 } })
-	local info = duel.info
-	local foeInfo = info and info.them
-	local _, root = me()
-	local myRank = 0
-	pcall(function()
-		myRank = (root and root.Parent and root.Parent:GetAttribute("Rank")) or 0
-	end)
 	P:at(0.05, function()
-		local live = duel.info and duel.info.them or foeInfo
-		card({ style = "versus", hold = 2.2, right = { name = (live and live.name) or "Rival", rank = (live and live.rank) or 3 }, rightAt = 0.1, left = { name = Players.LocalPlayer.DisplayName, rank = if myRank > 0 then myRank else 3 }, leftAt = 1.2, vsAt = 1.85 })
+		card(names())
 	end)
 	P.handBack = { face = foe }
 	P.cardSpec = { style = "versus" }

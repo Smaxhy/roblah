@@ -29,6 +29,9 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local WorldLight = {}
+-- (a filmed set's own light: WorldLight.scene)
+local setHue: Color3? = nil
+local setSky: any = nil
 
 local Moods: any = nil
 pcall(function()
@@ -113,7 +116,7 @@ function WorldLight.finish()
 		return
 	end
 	local s = saved
-	saved, now, dungeon, where, setHue = nil, nil, nil, "", nil
+	saved, now, dungeon, where, setHue, setSky = nil, nil, nil, "", nil, nil
 	pcall(function()
 		Lighting:SetAttribute("PlaceExposure", nil)
 	end)
@@ -162,15 +165,15 @@ function WorldLight.leave()
 end
 
 -- a filmed set that is nowhere on the map (client/RiseScene): its own light, at once, for as long as
--- it is on the screen; nil gives the place you stand in its light back, at once
-local setHue: Color3? = nil
-function WorldLight.scene(color: Color3?)
-	setHue = color
+-- it is on the screen; nil gives the place you stand in its light back, at once. `sky`: the set is the
+-- street itself, under another sky: a mood of Hunter/WorldMoods (client/CityScenes)
+function WorldLight.scene(color: Color3?, sky: any?)
+	setHue, setSky = color, sky
 	now = nil
 	WorldLight.step(0)
 end
 function WorldLight.sceneMood(): any
-	return if setHue and Moods then Moods.set(setHue) else nil
+	return setSky or (if setHue and Moods then Moods.set(setHue) else nil)
 end
 
 -- ── which place this is ───────────────────────────────────────────────────────
@@ -220,9 +223,9 @@ function WorldLight.placeAt(pos: Vector3?, list: { any }?, extent: number?): str
 end
 
 local function wanted(): any
-	if setHue then
+	if setHue or setSky then
 		where = "dungeon:set"
-		return Moods.set(setHue)
+		return WorldLight.sceneMood()
 	end
 	if dungeon then
 		where = "dungeon:" .. tostring(dungeon.theme)

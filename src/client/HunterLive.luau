@@ -741,16 +741,24 @@ function HunterLive.start(opts: any?)
 				g.vfx:surge(1)
 			end
 		elseif kind == "gateOpen" then
-			local g = gates[d.id]
-			if g then
-				flash(g.core.Position, BLUE, g.size * 1.5, 0.8)
-				g.vfx:surge(1.5)
-				shakeNear(g.pos, 0.8, 120)
-				sound("gate.open", g.core.Position, 1, nil, { rank = g.rank })
+			-- (a scene of it may be right behind this: then it opens when the scene says so, client/CityScenes)
+			task.delay(0.15, function()
+				local g = gates[d.id]
+				if not g then
+					return
+				end
+				local film = Cinematics.current()
+				local at = film and film.kind == "gateOpen" and v3(film.data.at)
+				if not (at and (at - g.pos).Magnitude < 70) then
+					flash(g.core.Position, BLUE, g.size * 1.5, 0.8)
+					g.vfx:surge(1.5)
+					shakeNear(g.pos, 0.8, 120)
+					sound("gate.open", g.core.Position, 1, nil, { rank = g.rank })
+				end
 				if WorldSfx and not g.hum then
 					g.hum = WorldSfx.gate("hum", g.core, { rank = g.rank, fadeIn = 2 })
 				end
-			end
+			end)
 		elseif kind == "redGate" then
 			local g = gates[d.id]
 			if g then
