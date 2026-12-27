@@ -331,6 +331,18 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			HOW.burst(I, HOW.feet(I, I.at), R)
 		end
 	end
+	-- (a sun they burn a building with, a street that rings from end to end, foes on their knees)
+	BEAT["sun.flare"] = function(I, _d, R)
+		if I.slot == "G" then
+			HOW.burst(I, HOW.feet(I, I.at), R, { sky = true })
+		end
+	end
+	BEAT["street.chord"] = function(I, _d, R)
+		if I.slot == "G" then
+			HOW.again(I, HOW.feet(I, I.at), R)
+		end
+	end
+	BEAT["kneel.crash"] = BEAT["sun.flare"]
 	BEAT["march.ride"] = function(I, d, _R, W)
 		if I.slot == "G" then
 			HOW.lane(I, HOW.feet(I, I.at), I.dir, (I.to - I.at).Magnitude, W, { quick = true, run = d.time or 1 })

@@ -748,6 +748,7 @@ MovePlay.SHORT = SHORT
 -- a move that brings a beast says which (client/CalledBodies draws it): its play's own words are about you
 local BEAST: { [string]: string } = {
 	grove_guardian = "A guardian tree strikes the nearest foe for seven seconds.",
+	sc_exorcist_exorcism = "Point: a foe kneels. Up to six. Then a sceptre of light falls.",
 	mo_mountain_stone_host = "Five of stone drive foes into one heap. Press to run with them.",
 	sc_phantom_walker_shade = "Your shade strikes with your skills. Press: it leaps where you aim.",
 	wt_throwingaxes_storm_volley = "Axes whirl over you and fall on all near. They walk with you.",

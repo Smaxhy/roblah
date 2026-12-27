@@ -870,4 +870,58 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 		shots = { 0.3, 1.0, 1.78 }, words = { "Up with it.", "Higher.", "And down on the crowd." },
 		eye = { 24, 14, 12 }, look = { 0, 6, -7 },
 	})
+	-- ══ healers whose two moves of one kind are two kinds now ══
+	add({
+		play = "kneel", form = "decree", name = "Exorcism", whose = "sc_exorcist_exorcism", class = "healer", el = "holy", tier = 3, slot = "G", touch = "opened", foes = { { 0, -12 }, { 8, -14 }, { -8, -13 }, { 14, -22 }, { -14, -24 } }, seconds = 6,
+		aim = function(t)
+			local at = { { 0, -12 }, { 8, -14 }, { -8, -13 }, { 14, -22 }, { -14, -24 } }
+			return at[math.min(5, 1 + math.floor(math.max(0, t - 0.1) / 0.4))]
+		end,
+		press = { 0.6, 1.0, 1.4, 1.8 },
+		what = "one after another on their knees",
+		want = function(r)
+			return { { r.share[1] > 0.6 and r.share[1] < 1.35, "it kneels, and the light falls", r.share[1] }, { r.share[4] > 0.4 and r.share[5] > 0.4, "five of them, not three", r.share[5] } }
+		end,
+		shots = { 0.3, 1.9, 2.5 }, words = { "Point: a foe kneels.", "And the next, up to six.", "Then a sceptre of light falls on all." },
+		eye = { 36, 22, 14 }, look = { 0, 5, -14 },
+	})
+	add({
+		play = "street", form = "ring", name = "Song of the City", whose = "sc_choirwarden_song_of_the_city", class = "healer", el = "sound", tier = 6, slot = "G", foes = { { 0, -14 }, { 10, -20 }, { -9, -26 } }, friend = { 5, -4 }, hurt = 0.4, seconds = 9,
+		walk = function(t)
+			return if t < 3.4 then { 0, -1 } else { 0, 1 }
+		end,
+		what = "a whole street that rings",
+		want = function(r)
+			return { { r.friend > 5, "everyone near is healed", r.friend }, { r.share[1] > 0.4 and r.share[1] < 1.35, "and foes hear it", r.share[1] } }
+		end,
+		shots = { 0.6, 1.5, 2.6 }, words = { "Every step you take rings.", "It heals your team and hurts foes.", "Every fourth step: all of them again." },
+		eye = { 40, 26, 18 }, look = { 0, 2, -12 },
+	})
+	add({
+		play = "sun", form = "noon", name = "Radiant Judgement", whose = "radiant_judgement", class = "healer", el = "holy", tier = 5, slot = "G", touch = "mends", foes = { { 0, -22 }, { 9, -26 }, { -8, -20 } }, aim = { 0, -22 }, press = { 3.2 }, seconds = 7,
+		what = "a sun over all of them, and down it comes",
+		want = function(r)
+			return { { r.share[1] > 0.3 and r.share[1] < 1.35, "it burns, then falls", r.share[1] } }
+		end,
+		shots = { 1.0, 2.9, 3.56 }, words = { "A sun hangs where you aim.", "It grows hotter all the time.", "Press: it falls." },
+		eye = { 46, 28, 14 }, look = { 0, 10, -20 },
+	})
+	add({
+		play = "dome", form = "rain", name = "Calm Water", whose = "calm_water", class = "healer", el = "water", tier = 2, slot = "T", touch = "mends", foes = { { 0, -9 }, { 7, -10 } }, friend = { 4, 3 }, struck = 2, press = { 4 }, hurt = 0.4, seconds = 7,
+		what = "a small rain over the team",
+		want = function(r)
+			return { { (r.lost or 1) < 0.8, "blows are soft under it", r.lost } }
+		end,
+		shots = { 1.2, 4.3, 4.6 }, words = { "Cool rain falls round your team.", "Press: the rain turns.", "One wave sweeps foes out." },
+		eye = { 22, 15, 18 }, look = { 0, 4, -2 },
+	})
+	add({
+		play = "orchard", form = "grove", name = "Green Mend", whose = "sc_lifebinder_green_mend", class = "healer", el = "life", tier = 3, slot = "T", foes = { { 0, -10 } }, friend = { -5, -3 }, press = { 3.4 }, hurt = 0.4, seconds = 9,
+		what = "a small tree, and its fruit",
+		want = function(r)
+			return { { r.me > 1.5, "fruit mends you", r.me } }
+		end,
+		shots = { 0.9, 2.6, 3.8 }, words = { "A fruit tree grows by you.", "Its fruit turns gold: walk to one.", "Press: it all falls." },
+		eye = { 20, 13, 16 }, look = { 0, 5, -2 },
+	})
 end
