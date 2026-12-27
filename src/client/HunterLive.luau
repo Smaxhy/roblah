@@ -4250,8 +4250,10 @@ function HunterLive.start(opts: any?)
       table.insert(options,1,{step.key,step.title,step.hint,if step.near then "read" else nil})
      end
     end
+    local n=0
     for i,row in options do
      if not res.places[row[1]] then continue end
+     n+=1
      GuiKit.row({parent=list,order=i,title=row[2],sub=row[3],open=true,onClick=function()
       if row[4] then
        frame:Destroy()
@@ -4262,6 +4264,10 @@ function HunterLive.start(opts: any?)
       places,target=res.places,row[1]
       frame:Destroy()
      end})
+    end
+    -- (never a page with nothing on it)
+    if n==0 then
+     GuiKit.empty(list,"The places worth a visit go here. None is marked in this part of the city.",1,{"Open the map",function() w.close() HunterLive.menu.press("map") end})
     end
     end)
    end

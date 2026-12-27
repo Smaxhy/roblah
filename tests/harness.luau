@@ -133,8 +133,8 @@ function Signal:Each(list, wrapped)
 	local conns = table.clone(self.conns)
 	table.insert(deferredQ, { co = coroutine.create(function()
 		for _, d in list do
-			local p = wrapped(d)
-			for _, conn in conns do
+			local there, p = pcall(wrapped, d) -- (gone again before its turn came: nobody hears of it)
+			for _, conn in if there then conns else {} do
 				if conn.Connected then
 					resume(coroutine.create(conn.fn), p)
 				end
@@ -503,6 +503,9 @@ local function gridCell(real, parent, pw: number, ph: number, ps: number): (numb
 	end
 	return (at % across) * (w + gx), math.floor(at / across) * (h + gy), w, h
 end
+-- (RIG_REAL: what grows with its content is as tall as that, `needs` below; it was as tall as its Size says,
+-- so a window made to fit had no height at all here)
+local grown: any = nil
 local function absRect(real, depth: number?)
 	depth = (depth or 0) + 1
 	if depth > 64 then
@@ -540,6 +543,9 @@ local function absRect(real, depth: number?)
 	local own = uiScaleOf(real)
 	local bw = size.X.Scale * pw + size.X.Offset * ps
 	local bh = size.Y.Scale * ph + size.Y.Offset * ps
+	if Harness.net.real and grown then
+		bw, bh = grown(real, bw, bh, pw, ph, ps)
+	end
 	-- (a window never grows past its own limit)
 	local limit = (size.X.Scale ~= 0 or size.Y.Scale ~= 0) and real:FindFirstChildOfClass("UISizeConstraint")
 	if limit then
@@ -685,6 +691,28 @@ contentOf = function(holder, w: number, h: number, depth: number): (number, numb
 		return wide, sum
 	end
 	return wide, most
+end
+local grew, grewAt = {} :: { [any]: { number } }, -1
+grown = function(real, w: number, h: number, pw: number, ph: number, ps: number): (number, number)
+	local auto = tostring(readOr(real, "AutomaticSize", "None"))
+	if string.find(auto, "None") or ps <= 0 then
+		return w, h
+	end
+	if grewAt ~= frameNo then
+		grew, grewAt = {}, frameNo
+	end
+	local k = keyOf(real)
+	local r = grew[k]
+	if not r then
+		r = { 0, 0 }
+		grew[k] = r
+		local own = math.max(0.001, uiScaleOf(real))
+		local ok, nw, nh = pcall(needs, real, pw / ps, ph / ps, 1)
+		if ok then
+			r[1], r[2] = nw / own, nh / own
+		end
+	end
+	return math.max(w, r[1] * ps), math.max(h, r[2] * ps)
 end
 -- (a layout's content, or a scrolling page's canvas, in real pixels)
 local function contentSize(real, canvas: boolean?): (number, number)
@@ -1335,6 +1363,13 @@ meta.__index = function(p, key)
 		if ok and c and c[key] then
 			return nil
 		end
+	end
+	if key == "Health" or key == "MaxHealth" then
+		-- (Lune knows no default for them: a new Humanoid has 100 of both)
+		local okH, n = pcall(function()
+			return real[key]
+		end)
+		return if okH and n ~= nil then n else 100
 	end
 	if key == "AssemblyLinearVelocity" or key == "AssemblyAngularVelocity" then
 		-- (nothing moves by itself here: standing still unless something set it)
