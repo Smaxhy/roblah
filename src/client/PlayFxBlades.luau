@@ -432,7 +432,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 				T.layBar(h.parts[n + i], c + V(cos(a), 0.05, sin(a)) * r, c + V(cos(b), 0.05, sin(b)) * r)
 				T.layBar(h.parts[i], c + V(cos(a), 0.03, sin(a)) * 3.8, c + V(cos(b), 0.03, sin(b)) * 3.8)
 				if k > 0.42 and not h.bright then
-					h.parts[n + i].Color = (h.gold or Color3.fromRGB(255, 214, 110))
+					h.parts[n + i].Color = (h.gold or Color3.fromRGB(255, 214, 110)) -- art: gold light of a held blow
 				end
 			end
 			h.bright = k > 0.42
@@ -762,7 +762,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 				if hot ~= h.hot then
 					h.hot = hot
 					for _, p in h.parts do
-						p.Color = if hot then Color3.fromRGB(255, 214, 110) else I.pal.core
+						p.Color = if hot then Color3.fromRGB(255, 214, 110) else I.pal.core -- art: gold light of a held blow
 					end
 				end
 			end)
@@ -801,7 +801,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 	-- ══ where you stand to strike ══
 	-- the opening itself: a split in its side with the light coming out, held open by two jaws of steel, and
 	-- on the floor the piece to stand on
-	local GOLD = Color3.fromRGB(255, 208, 96)
+	local GOLD = Color3.fromRGB(255, 208, 96) -- art: gold light of a held blow
 	ON.opening = {
 		nick = function(d, I)
 			local L = P(I)
@@ -912,7 +912,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 
 	-- ══ in its shadow ══
 	-- a pool of dark with torn points under whoever carries you, and two eyes in it: that is you
-	local DARK = Color3.fromRGB(20, 14, 32)
+	local DARK = Color3.fromRGB(20, 14, 32) -- art: the dark a figure is made of
 	local function shade(d: any, I: any, m: any, life: number)
 		local L = P(I)
 		local parts = {}
