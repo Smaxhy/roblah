@@ -4662,6 +4662,20 @@ end
 		task.delay(1.5, function()
 			Celebrate.daily(ctx, modalColumn, hello.daily)
 		end)
+	elseif hello.daily and state.meta and state.meta.flags and state.meta.flags.seenIntro then
+		-- (a title first, BitLeveling: after PLAY, when the life screen has been clear for a moment. A
+		-- first visit has enough to take in: theirs starts tomorrow)
+		task.spawn(function()
+			local clear = 0
+			for _ = 1, 3600 do
+				task.wait(0.5)
+				clear = if screenClear() and state.life ~= nil and state.life.alive and hud.root.Visible and Layers.top() == nil then clear + 1 else 0
+				if clear == 3 then
+					Celebrate.daily(ctx, modalColumn, hello.daily)
+					return
+				end
+			end
+		end)
 	end
 
 	-- ── initial screen ──

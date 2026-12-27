@@ -636,6 +636,19 @@ function HunterLive.install(S)
 			return (Unlocks.restrict(look, ownedOf(session)))
 		end
 	end
+	-- (the seventh day in a row: a piece of clothing they don't have yet. All of them? Three names to roll)
+	if S.dailyPrize then
+		S.dailyPrize.give = function(session: any): any
+			local owned = ownedOf(session)
+			local piece = Unlocks.gift(owned, Random.new())
+			if not piece then
+				session.profile.Data.rolls = (session.profile.Data.rolls or 0) + 3
+				return { name = "3 family name rolls", rolls = 3 }
+			end
+			owned[piece.key] = true
+			return { name = piece.name, field = piece.field, id = piece.id }
+		end
+	end
 	-- (after every life action: what it unlocked, for the client's moment: res.unlocked)
 	table.insert(S.responseHooks or {}, function(session: any, res: any)
 		local pieces, sets = grantUnlocks(session)
