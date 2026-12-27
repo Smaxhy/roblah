@@ -145,7 +145,38 @@ local function same(a: buffer, b: buffer): number
 end
 
 local TRIS = { Block = 12, Wedge = 8, CornerWedge = 6, Cylinder = 96, Ball = 320 } -- (tests/device_rig)
--- (what is a box in the flesh: its mesh is one)
+-- is a point inside a part, a little fatter than it is?
+local function inside(p: any, q: any): boolean
+	local l = p.CFrame:PointToObjectSpace(q)
+	local x, y, z = l.X / (p.Size.X * 0.54), l.Y / (p.Size.Y * 0.54), l.Z / (p.Size.Z * 0.54)
+	local sh = shapeOf(p)
+	if sh == "Ball" then
+		return x * x + y * y + z * z <= 1
+	elseif sh == "Cylinder" then
+		return math.abs(x) <= 1 and y * y + z * z <= 1
+	end
+	return math.max(math.abs(x), math.abs(y), math.abs(z)) <= 1 and (sh ~= "Wedge" or y <= z + 0.1) and (sh ~= "CornerWedge" or y <= math.min(x, -z) + 0.1)
+end
+-- what is a box in the flesh (a chest, a railway carriage, a tomb) may be one: how much of a block's faces is
+-- the mesh's own flat skin?
+local function flat(p: any, T: { any }): number
+	local h = p.Size / 2
+	local near = math.max(0.12, math.min(h.X, h.Y, h.Z) * 0.24)
+	local on = 0
+	for _, t in T do
+		local a, b, c = p.CFrame:PointToObjectSpace(t[1]), p.CFrame:PointToObjectSpace(t[2]), p.CFrame:PointToObjectSpace(t[3])
+		local m = (a + b + c) / 3
+		local n = (b - a):Cross(c - a)
+		local area = n.Magnitude / 2
+		if area > 0 and math.abs(m.X) < h.X + near and math.abs(m.Y) < h.Y + near and math.abs(m.Z) < h.Z + near then
+			n = n.Unit
+			if math.abs(n.X) > 0.93 and h.X - math.abs(m.X) < near or math.abs(n.Y) > 0.93 and h.Y - math.abs(m.Y) < near or math.abs(n.Z) > 0.93 and h.Z - math.abs(m.Z) < near then
+				on += area
+			end
+		end
+	end
+	return on / (8 * (h.X * h.Y + h.Y * h.Z + h.X * h.Z))
+end
 local missing, seen, few, many, loose, solid, shapeless, boxes, limbless, painted, afar, dear = {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}
 local worst = {}
 local sums = { n = 0, near = 0, far = 0, tn = 0, tf = 0, tw = 0, o = 0, of = 0 }
@@ -168,6 +199,7 @@ for _, id in MonsterKit.ids() do
 	local T = {}
 	local ink = { 0, 0, 0, 0 }
 	local limbs: { [number]: number } = {}
+	local flesh: { [number]: { any } } = {}
 	for _, m in d.meshes do
 		if m.phase == 2 then
 			continue
@@ -185,6 +217,8 @@ for _, id in MonsterKit.ids() do
 			table.insert(T, { a, b, c })
 			local area = (b - a):Cross(c - a).Magnitude / 2
 			limbs[m.joint] = (limbs[m.joint] or 0) + area
+			flesh[m.joint] = flesh[m.joint] or {}
+			table.insert(flesh[m.joint], (a + b + c) / 3)
 			local p = s.pal[s.which[(k + 2) // 3]]
 			local col = p and d.colours[if p[1] == 255 then m.slot else p[1]]
 			if col and m.what ~= 1 then
@@ -255,7 +289,7 @@ for _, id in MonsterKit.ids() do
 					local alone = sheet()
 					fill(alone, P)
 					local share = count(alone) / math.max(1, count(real[v]))
-					if share > big then
+					if share > big and (share <= 0.5 or flat(p, T) < 0.4) then
 						big, bigShape = share, p.Name
 					end
 				end
@@ -272,8 +306,21 @@ for _, id in MonsterKit.ids() do
 		if way == "near" then
 			for j, area in limbs do
 				local name = d.joints[j].name
-				if not has[name] and area > 0.35 then
-					table.insert(limbless, id .. "'s " .. name)
+				if not has[name] and area > math.max(0.35, 0.0012 * size:Dot(size)) then
+					-- (what a robe, a shell or a belly hides nobody misses)
+					local hid, n_ = 0, 0
+					for k = 1, #flesh[j], math.max(1, #flesh[j] // 60) do
+						n_ += 1
+						for _, p in model:GetChildren() do
+							if p:GetAttribute("KitRole") == "monster" and inside(p, flesh[j][k]) then
+								hid += 1
+								break
+							end
+						end
+					end
+					if hid < 0.6 * n_ then
+						table.insert(limbless, id .. "'s " .. name)
+					end
 				end
 			end
 			local off = 0
