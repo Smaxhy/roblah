@@ -224,6 +224,7 @@ end
 Dungeon.twistsFor = twistsFor
 Dungeon.Turns = require(script.Parent:WaitForChild("DungeonTurns")) :: any
 Dungeon.Fall = require(script.Parent:WaitForChild("DungeonFall")) :: any
+Dungeon.Ready = require(script.Parent:WaitForChild("GateReady")) :: any
 Dungeon.First = require(script.Parent:WaitForChild("DungeonFirst")) :: any
 -- (the one thing a layout is remembered by: a flood, a lift, a star through the roof)
 Dungeon.Show = require(script.Parent:WaitForChild("DungeonShow")) :: any
@@ -8079,6 +8080,9 @@ function Dungeon.install(L: any)
     end
     if room.readyAt and now < room.readyAt then
 					go = false
+				end
+				if go and Dungeon.Ready.waiting(inst, room, now) then
+					go = false -- (its monsters' models are still being made on somebody's device: seconds at most, GateReady)
 				end
 				if go then
 					if room.alt and not room.chose then
