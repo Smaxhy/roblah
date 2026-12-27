@@ -937,6 +937,19 @@ function Progress.install(L: any): any
 		end
 	end
 
+	-- the halls somebody cleared before their connection went, of a Gate that ended without them (GateSeats).
+	-- t: their ticket { rank, red?, carried? }; share: of what a clear of it is worth
+	function P.halls(player: Player, session: any, t: any, share: number): number
+		-- (carried in there: the same share as every other pay of that Gate)
+		carryNow, carryInst = if t.carried then { own = math.clamp(rankOf(session), 1, 6), share = t.carried } else nil, {}
+		local ok, n = pcall(grant, player, session, XP.gate[math.clamp(t.rank, 1, 6)] * (if t.red then XP.red else 1) * share, "halls")
+		carryNow, carryInst = nil, nil
+		if not ok then
+			error(n)
+		end
+		return n
+	end
+
 	-- ── the player's own choices (every payload checked) ──
 	local handlers = S.handlers
 	local function answer(session: any, extra: any?): any

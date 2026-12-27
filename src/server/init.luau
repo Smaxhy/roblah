@@ -2270,6 +2270,15 @@ end
 				data.life = nil
 			end
 			S.wakeDream(data)
+			-- (a place in a friends' Gate, and whom they were with: HunterLive/GateSeats, WithFriends)
+			for _, name in { "GateSeats", "WithFriends" } do
+				local okC, errC = pcall(function()
+					(require((script :: any).HunterLive[name]) :: any).clean(data)
+				end)
+				if not okC then
+					warn("[BitLeveling] cleaning a save: " .. tostring(errC))
+				end
+			end
 			-- a crew run doesn't survive the server it was on
 			if data.life and data.life.run and data.life.run.crew then
 				data.life.run = nil
@@ -2324,7 +2333,7 @@ end
         -- (somebody who joined to be with a friend gets to them: no film, or its seven seconds the first time)
         local okFriend,followed=pcall(function() return player.FollowUserId end)
         local toFriend=okFriend and (tonumber(followed) or 0)~=0
-        player:SetAttribute("IntroPref",if prefs.intro=="off" then "off" elseif toFriend or player:GetAttribute("Arrived") then (if newHere then "short" else "off") elseif newHere then "full" else prefs.intro or "short")
+        player:SetAttribute("IntroPref",if prefs.intro=="off" then "off" elseif toFriend or player:GetAttribute("Arrived") or (profile.Data.life and profile.Data.life.gateSeat) then (if newHere then "short" else "off") elseif newHere then "full" else prefs.intro or "short")
         player:SetAttribute("EffectsVolume",prefs.sfxVolume or .8)
         player:SetAttribute("IntroMusic",if prefs.music==false then 0 else prefs.musicVolume or .6)
 	end

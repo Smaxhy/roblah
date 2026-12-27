@@ -11,6 +11,9 @@
 	  JOIN           you step up to a Gate and each friend gets one line. Pressed while you stand there:
 	                 they are put next to you and go in with you. Pressed after: they come in beside you,
 	                 as long as the boss's door is shut (frJoin; server/HunterLive/GateAccess says atGate)
+	  GO BACK TO     the first button on their title (frBack; frBackTo asks what it says): into the Gate
+	                 they lost the connection in (server/HunterLive/GateSeats), else to the friend they
+	                 were with last, while that friend is out in the city or in a Gate they can still join
 
 		local F = WithFriends.install(L)   L: HunterLive's table for the city's work (init's WL)
 		F.step(now)
@@ -18,6 +21,8 @@
 		F.may(player, other) -> boolean    may one go to the other (a friend, or of one party)
 		F.mates(player) -> { player }
 		F.late(inst) -> why?               nil: somebody can still join this Gate
+		F.backTo(player, session) -> { id, name, line, gate? }?      what their title's first button says
+		WithFriends.clean(data)            as a save is opened: Data.lastWith = { id, name, t }
 ]]
 
 local Players = game:GetService("Players")
@@ -37,7 +42,22 @@ WithFriends.TUNE = {
 	far = 60, -- in a Gate, further off than this: you come in beside your friend, not at the way in
 	space = 2600, -- further apart than this is another place (another city, a Gate's own halls)
 	most = 8,
+	with = 120, -- studs: this near each other, they are playing together
+	last = 1800, -- seconds the friend they were with last is somebody to go back to
 }
+-- the friend they were with last, as a save is opened: that, or nothing
+function WithFriends.clean(data: any)
+	local w = data.lastWith
+	if w == nil then
+		return
+	end
+	local id, t = type(w) == "table" and tonumber(w.id) or nil, type(w) == "table" and tonumber(w.t) or nil
+	if not id or not t or id < 1 or id ~= math.floor(id) or os.time() - t > WithFriends.TUNE.last then
+		data.lastWith = nil
+	else
+		data.lastWith = { id = id, name = string.sub(tostring(w.name or "A friend"), 1, 40), t = math.floor(t) }
+	end
+end
 local LETTERS = { "E", "D", "C", "B", "A", "S" }
 
 function WithFriends.install(L: any): any
@@ -72,6 +92,14 @@ function WithFriends.install(L: any): any
 	end
 	local function no(why: string): any
 		return { ok = false, error = why }
+	end
+	-- (the places of whoever lost the connection in a Gate: HunterLive/GateSeats)
+	local function seats(): any
+		return L.dungeons and L.dungeons.seats
+	end
+	local function holds(p: any, inst: any?): boolean
+		local X = seats()
+		return X ~= nil and S.sessions[p] ~= nil and X.holds(p, S.sessions[p], inst)
 	end
 
 	-- ── who is a friend (Roblox is asked once for each two, in the background) ──
@@ -198,7 +226,7 @@ function WithFriends.install(L: any): any
 					e.x, e.y, e.z = math.floor(r.Position.X + 0.5), math.floor(r.Position.Y + 0.5), math.floor(r.Position.Z + 0.5)
 				else
 					local w, join = placeOf(q)
-					e.w, e.j = w, join or nil
+					e.w, e.j = w, join or (instOf(q) ~= nil and holds(p, instOf(q))) or nil
 				end
 				table.insert(list, e)
 				sig ..= string.format("%d:%s:%s:%s;", e.u, if e.x then math.floor(e.x / 2) .. "," .. math.floor(e.y / 2) .. "," .. math.floor(e.z / 2) else "", e.w or "", tostring(e.j))
@@ -251,6 +279,9 @@ function WithFriends.install(L: any): any
 	-- into the Gate a friend is in, beside them
 	local function join(p: any, session: any, q: any): any
 		local inst = instOf(q)
+		if inst and holds(p, inst) then
+			return seats().back(p, session) -- (they have a place in it already)
+		end
 		local why = F.late(inst) or tied(p, session)
 		if why then
 			return no(why)
@@ -478,7 +509,7 @@ function WithFriends.install(L: any): any
 				if F.late(inst) == nil then
 					for _, q in F.mates(p) do
 						local crew = crewOf(p)
-						local asked = open and crew and table.find(crew.members, q.UserId)
+						local asked = (open and crew and table.find(crew.members, q.UserId)) or holds(q, inst)
 						if not had[q] and not asked and free(q) then
 							had[q] = true
 							line(q, p, inst.rank, true)
@@ -491,11 +522,96 @@ function WithFriends.install(L: any): any
 		end
 	end
 
+	-- ── GO BACK TO MINA: the first button on the title ──
+	-- (who they are playing with now: the nearest friend by them, or in the same Gate. Kept in their save, so it is
+	-- known when they come back)
+	local function withWhom()
+		for _, p in Players:GetPlayers() do
+			local session, a = S.sessions[p], rootOf(p)
+			local data = session and session.profile and session.profile.Data
+			if not data or not L.walking[p] or not a then
+				continue
+			end
+			local best, near = nil, T.with
+			for _, q in F.mates(p) do
+				local b = rootOf(q)
+				if b and L.walking[q] and instOf(q) == instOf(p) then
+					local d = if instOf(p) then 0 else (a.Position - b.Position).Magnitude
+					if d < near then
+						best, near = q, d
+					end
+				end
+			end
+			if best then
+				data.lastWith = { id = best.UserId, name = string.sub(nameOf(best), 1, 40), t = os.time() }
+			end
+		end
+	end
+	-- (the friend they were with, and whether a press can bring them there now)
+	local function lastMate(p: any, session: any): any
+		local data = session.profile and session.profile.Data
+		local w = data and data.lastWith
+		local q = type(w) == "table" and os.time() - (tonumber(w.t) or 0) < T.last and here(w.id) or nil
+		if not q or q == p or not F.may(p, q) or not L.walking[q] or dueling(q) or atHome(q) then
+			return nil
+		end
+		return if instOf(q) and F.late(instOf(q)) then nil else q
+	end
+	function F.backTo(p: any, session: any): any
+		local X = seats()
+		local life = L.lifeOf(session)
+		if not life or not life.alive or instOf(p) then
+			return nil
+		end
+		local v = X and X.look(p, session)
+		if v then
+			return v
+		end
+		if not life.flags or not life.flags.licensed or (life.age or 0) < 12 or life.pending or life.battle or life.battleWith or life.run or life.duel then
+			return nil
+		end
+		local q = lastMate(p, session)
+		return if q then { id = q.UserId, name = nameOf(q), line = (placeOf(q)) .. ". You go straight to them." } else nil
+	end
+	-- (it comes with the first answer the app gets, so the button is there with the title)
+	do
+		local hello = S.handlers.hello
+		function S.handlers.hello(p, session, payload)
+			local res = hello(p, session, payload)
+			if type(res) == "table" and res.ok then
+				local ok, v = pcall(F.backTo, p, session)
+				res.backTo = if ok then v else nil
+			end
+			return res
+		end
+	end
+	function S.handlers.frBackTo(p, session)
+		return { ok = true, backTo = F.backTo(p, session) or false }
+	end
+	function S.handlers.frBack(p, session)
+		local X = seats()
+		local life = L.lifeOf(session)
+		if X and life and life.gateSeat then
+			return X.back(p, session)
+		end
+		if instOf(p) then
+			return no("You're in a Gate.")
+		end
+		local q = lastMate(p, session)
+		if not q then
+			return no("They have gone. You can find your friends with the Friends button.")
+		end
+		return go(p, session, q)
+	end
+
 	-- ── every beat ──
 	local lastWhere, lastParty = 0, 0
 	function F.step(_now: number?)
 		local now = os.clock()
 		doorstep(now)
+		if seats() then
+			seats().step(now)
+		end
 		if now - lastWhere >= T.every then
 			lastWhere = now
 			tellWhere(now)
@@ -503,6 +619,7 @@ function WithFriends.install(L: any): any
 		if now - lastParty >= T.party then
 			lastParty = now
 			gather()
+			withWhom()
 		end
 	end
 	F.gather, F.tellWhere, F.doorstep = gather, tellWhere, doorstep
