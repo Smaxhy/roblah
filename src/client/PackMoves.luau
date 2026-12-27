@@ -573,6 +573,11 @@ function PackMoves.crown(r: any): boolean
 		weld.Part0, weld.Part1 = host, p
 		weld.Parent = p
 		p.Parent = host
+		if neon then
+			pcall(function()
+				(require(script.Parent:WaitForChild("FxShipped")) :: any).wear(p)
+			end)
+		end
 	end
 	local n, R = 5, 0.72
 	local side = 2 * R * math.tan(math.pi / n)

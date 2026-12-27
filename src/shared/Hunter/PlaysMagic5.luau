@@ -62,6 +62,30 @@ PLAYS.circler = {
 		ring = { def = { range = 40, radius = 22, duration = 2.6 }, words = "The ring circles the foe it hits, cutting all the while. Press: it goes on to the next. At the end it comes back to you." },
 	},
 }
+-- ══ tap, tap, and all of them ══
+PLAYS.taps = {
+	name = "Tap, tap, all of them", like = "smite", dmg = 1.0, timing = "press", ask = "third tap",
+	def = {},
+	forms = {
+		rod = { def = { range = 34, radius = 5, duration = 7 }, words = "Tap the ground: light falls on one foe and stays over it. Tap again: on the next one. The third tap lights all of them once more." },
+	},
+}
+-- ══ on your knees ══
+PLAYS.kneel = {
+	name = "On your knees", like = "curse", dmg = 1.1, timing = "again", ask = "point three",
+	def = {},
+	forms = {
+		decree = { def = { range = 36, radius = 6, duration = 3 }, words = "Point at a foe: it kneels. Press and point at the next, and one more. Then the great sceptre comes down on all who kneel." },
+	},
+}
+-- ══ a glass of sand ══
+PLAYS.turnover = {
+	name = "A glass of sand", like = "storm", dmg = 1.05, timing = "again", ask = "turn late",
+	def = {},
+	forms = {
+		glass = { def = { range = 40, radius = 7, duration = 2.6 }, words = "A great glass stands over them, and sand runs down and buries their legs. Press to turn it: all that ran through falls on them at once. The later, the more." },
+	},
+}
 
 return {
 	plays = PLAYS,
@@ -74,6 +98,9 @@ return {
 		["shove.push"] = "All before you fly back. Press: back they come, in a heap.",
 		["weakspot.eye"] = "All slow down. Hit the lit one: it hurts far more.",
 		["circler.ring"] = "The ring circles one foe. Press: on to the next.",
+		["taps.rod"] = "Lights one foe. The third tap lights all of them.",
+		["kneel.decree"] = "Point: a foe kneels. Up to three. Then the sceptre falls.",
+		["turnover.glass"] = "Sand buries them. Press late: it all falls at once.",
 	},
 	carry = {},
 	-- which moves are which
@@ -86,5 +113,8 @@ return {
 		hand_of_command_push = "shove push",
 		eagle_eye = "weakspot eye",
 		wa_chakram_ring = "circler ring",
+		wa_rod_tap = "taps rod",
+		wx_scepter_royal_decree = "kneel decree",
+		wx_hourglass_falling_sand = "turnover glass",
 	},
 }

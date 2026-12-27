@@ -43,6 +43,30 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 
 	-- ══ prelude: your next skill is another ══════════════════════════════════
 	local echoing: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+	-- a skill they used, by itself once more from where they stand now, `k` as strong (was: its own cast)
+	local function replay(c: any, was: any, k: number, aim: any?)
+		local e = table.clone(was)
+		e.encore = true
+		e.msg = table.clone(was.msg)
+		e.ab = table.clone(was.ab)
+		e.dmg = was.dmg * k
+		for _, key in { "heal" } do
+			if type(e.ab[key]) == "number" then
+				e.ab[key] *= k
+			end
+		end
+		e.pos, e.look, e.link = c.root.Position, T.facing(c), nil
+		if aim then
+			e.aim = aim
+		end
+		echoing[c.player] = true
+		local ok, err = pcall(P.run, e)
+		echoing[c.player] = nil
+		if not ok then
+			error(err, 0)
+		end
+	end
+	M.replay = replay
 	-- the skill they have just used, once more, `k` as strong
 	local function onceMore(c: any, slot: string, k: number, after: number)
 		c.after(0.05, function()
@@ -51,23 +75,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 				return
 			end
 			c.after(after, function()
-				local e = table.clone(l.c)
-				e.encore = true
-				e.msg = table.clone(l.c.msg)
-				e.ab = table.clone(l.c.ab)
-				e.dmg = l.c.dmg * k
-				for _, key in { "heal" } do
-					if type(e.ab[key]) == "number" then
-						e.ab[key] *= k
-					end
-				end
-				e.pos, e.look, e.link = c.root.Position, T.facing(c), nil
-				echoing[c.player] = true
-				local ok, err = pcall(P.run, e)
-				echoing[c.player] = nil
-				if not ok then
-					error(err, 0)
-				end
+				replay(c, l.c, k)
 			end)
 		end)
 	end

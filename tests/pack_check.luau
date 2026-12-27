@@ -268,21 +268,37 @@ for round = 1, 2 do
 			one = if m.hum.Health > 0 and ordinary(m) then m else one
 		end
 		if one then
+			-- (at any moment of the monsters' own beat, four a second: a blow drawn back at one that sleeps counts
+			-- double, also when it stirs just before it lands)
 			local hrp = R.player.Character.HumanoidRootPart
-			local mp = one.model.PrimaryPart.CFrame.Position
-			one.unaware, one.act, one.caught, one.alarm = true, "sleep", nil, -9
-			one.bornHp, one.rouseAt, one.disturbed, one.stunUntil = one.hum.Health, nil, nil, nil
-			hrp.CFrame = R.CF.lookAt(V3.new(mp.X + 3.5, hrp.CFrame.Position.Y, mp.Z), V3.new(mp.X, hrp.CFrame.Position.Y, mp.Z))
-			local was = shown(function(d)
-				return d.fx == "dmg" and d.caught == true
-			end)
 			local was2 = said("counts double")
-			env.serverLog.onServer(R.player, "attack", { aim = { mp.X, mp.Y, mp.Z } })
-			env.advance(0.6)
-			local now2 = shown(function(d)
-				return d.fx == "dmg" and d.caught == true
-			end)
-			check(one.caught ~= nil and now2 == was + 1, "a blow on one that sleeps says that it counted double " .. round, now2 - was)
+			local double, landed = 0, 0
+			one.hum.MaxHealth, one.hum.Health = 1e6, 1e6
+			for k, late in { 0, 0.07, 0.14, 0.21 } do
+				env.advance(1.1 + late) -- (the last blow is over)
+				for _, m in room.monsters do
+					if m ~= one then
+						m.busyUntil, m.stunUntil = env.now() + 3, env.now() + 3 -- (nobody else comes into this)
+					end
+				end
+				local mp = one.model.PrimaryPart.CFrame.Position
+				one.unaware, one.act, one.caught, one.alarm = true, "sleep", nil, if k % 2 == 0 then 0.8 else 0
+				one.bornHp, one.rouseAt, one.disturbed, one.stunUntil, one.busyUntil, one.wokeAt = one.hum.Health, nil, nil, nil, 0, nil
+				one.formation.born = env.now() -- (a hall that has only just been walked into)
+				hrp.CFrame = R.CF.lookAt(V3.new(mp.X + 3.5, hrp.CFrame.Position.Y, mp.Z), V3.new(mp.X, hrp.CFrame.Position.Y, mp.Z))
+				local was = shown(function(d)
+					return d.fx == "dmg" and d.caught == true
+				end)
+				local hp = one.hum.Health
+				env.serverLog.onServer(R.player, "attack", { aim = { mp.X, mp.Y, mp.Z } })
+				env.advance(0.6)
+				landed += if one.hum.Health < hp then 1 else 0
+				double += if one.caught ~= nil and shown(function(d)
+					return d.fx == "dmg" and d.caught == true
+				end) == was + 1 then 1 else 0
+			end
+			check(landed == 4, "(the blows land) " .. round, landed)
+			check(double == landed and double > 0, "a blow on one that sleeps says that it counted double " .. round, double .. " of " .. landed)
 			check(said("counts double") == was2 + 1, "and that is told " .. round, said("counts double") - was2)
 		end
 	end
