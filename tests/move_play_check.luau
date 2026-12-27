@@ -112,7 +112,8 @@ if process.args[1] ~= "alike" then
 	unit /= MP.PLAYS.split.dmg
 	local rows, odd, quiet, wide = {}, {}, {}, {}
 	-- (those that need a blow landed or taken to do their work are played in section 2)
-	local NEEDS = { ["reign_edges bow"] = true, ["reign_horizon eye"] = true, ["reign_winter mantle"] = true, ["reign_sky spiral"] = true, stance = true, banner = true, vow = true, lives = true, link = true, brand = true, trap = true, riposte = true, shell = true, tether = true, hush = true, decoy = true, trail = true, fence = true, gates = true, swap = true, anchor = true, loose = true, facing = true, focus = true, height = true, ride = true, veil = true, skyfall = true,
+	-- (pace walk: your own steps do it, and here nobody walks. tests/magic_scenes_life walks it)
+	local NEEDS = { ["pace walk"] = true, ["reign_edges bow"] = true, ["reign_horizon eye"] = true, ["reign_winter mantle"] = true, ["reign_sky spiral"] = true, stance = true, banner = true, vow = true, lives = true, link = true, brand = true, trap = true, riposte = true, shell = true, tether = true, hush = true, decoy = true, trail = true, fence = true, gates = true, swap = true, anchor = true, loose = true, facing = true, focus = true, height = true, ride = true, veil = true, skyfall = true,
 		-- (the pack of blades: they need your own blows)
 		kickable = true, ringed = true, spring = true, dodger = true, dance = true, windup = true, pins = true, stride = true, copycat = true, ["giant fist"] = true }
 	local n = 0
