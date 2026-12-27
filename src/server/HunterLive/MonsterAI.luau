@@ -144,6 +144,9 @@ function MonsterAI.unmind(m: any)
 	m.unaware, m.act, m.actTo, m.rouseAt, m.goTo = false, nil, nil, nil, nil
 	m.paceWas, m.paceIdle, m.shakenUntil, m.bolts, m.hangs = nil, nil, nil, nil, nil
 	m.feintTill, m.jeerUntil, m.shiftTill, m.shiftTo, m.limps = nil, nil, nil, nil, nil
+	if MonsterAI.Pack then
+		MonsterAI.Pack.unway(m)
+	end
 	if m.model and m.model.Parent then
 		for _, name in { "PackAct", "PackAt", "Eyes", "Feint" } do
 			if m.model:GetAttribute(name) ~= nil then
@@ -177,6 +180,14 @@ end
 function MonsterAI.open(m: any, now: number, own: boolean): number
 	local g = m.formation
 	return if g and not g.plain and not m.boss and not m.mid then MonsterAI.ask(g, "open", m, now, own) or 1 else 1
+end
+-- (one of a hall's ordinary ones, with a mind and a way of its own: server/HunterLive/PackWays)
+local function packOf(m: any): any
+	return if m.formation and not m.formation.plain and not m.boss and not m.mid and not m.npcHunter then m.formation else nil
+end
+-- a Hunter's own blow meets a raised shield: half (from the front), "down" (a heavy one: it is knocked aside), or nil
+function MonsterAI.wall(m: any, from: Vector3, heavy: boolean, now: number): any
+	return if m.walling and packOf(m) then MonsterAI.ask(m.formation, "wall", m, from, heavy, now) else nil
 end
 -- (Npcs.stepMonsters, before it picks anybody out for this one: true while it hasn't noticed a soul)
 function MonsterAI.unaware(m: any, now: number, ctx: any): boolean
@@ -437,7 +448,7 @@ START.shot = function(m, sp, tgt, ctx)
             done(m,sp)
             return
         end
-        local travel = math.max(0.1, (aim - from).Magnitude / sp.speed)
+        local travel = math.max(if sp.mech == "lob" then 0.5 else 0.1, (aim - from).Magnitude / sp.speed) -- (what comes in an arc is never down before you have seen its ring)
 		local lob = sp.mech == "lob" or sp.lob == true
 		fx(ctx, { what = "shot", at = v3(from), to = v3(aim), t = travel, kind = sp.kind, size = (sp.size or 1) * math.max(1, m.def.size * 0.6), c = sp.c, lob = lob })
 		if sp.mech == "lob" then
@@ -547,7 +558,9 @@ START.aoe = function(m, sp, tgt, ctx)
 		else
 			fx(ctx, { what = "burst", at = v3(at), r = r, c = sp.c })
 		end
-		area(m, at, r, sp.mult, ctx, sp)
+		if area(m, at, r, sp.mult, ctx, sp) == 0 and packOf(m) then
+			MonsterAI.ask(m.formation, "missed", m, sp, ctx.now, ctx)
+		end
 	end)
 end
 
@@ -594,6 +607,11 @@ START.dash = function(m, sp, tgt, ctx)
 	local dir = flat(tgt.pos - from)
 	dir = if dir.Magnitude > 0.1 then dir.Unit else flat(root.CFrame.LookVector).Unit
 	local len = math.min(sp.range, (flat(tgt.pos - from)).Magnitude + 8)
+	-- (one whose way it is runs the whole line, into the wall or the pillar at the end of it)
+	local run = packOf(m) and MonsterAI.ask(m.formation, "run", m, from, dir, (flat(tgt.pos - from)).Magnitude, sp)
+	if run then
+		len = run.len
+	end
 	local to = from + dir * len
 	face(m, tgt.pos)
 	ctx.move(m, from)
@@ -627,6 +645,9 @@ START.dash = function(m, sp, tgt, ctx)
 			else
 				m.hum.WalkSpeed = m.baseSpeed
 				done(m, sp)
+				if run and packOf(m) then
+					MonsterAI.ask(m.formation, "ran", m, next(hit) ~= nil, run, ctx.now, ctx)
+				end
 			end
 		end
 		tick()
@@ -672,7 +693,9 @@ START.jump = function(m, sp, tgt, ctx)
 			done(m, sp)
 			local land = (m.model.PrimaryPart :: BasePart).CFrame.Position
 			fx(ctx, { what = "dust", at = v3(land), r = sp.radius, c = sp.c })
-			area(m, land, sp.radius + m.def.size, sp.mult, ctx, sp)
+			if area(m, land, sp.radius + m.def.size, sp.mult, ctx, sp) == 0 and packOf(m) then
+				MonsterAI.ask(m.formation, "missed", m, sp, ctx.now, ctx)
+			end
 			if sp.flier then
 				schedule(ctx.now + 0.6, function()
 					if alive(m) then
@@ -702,13 +725,21 @@ START.burrow = function(m, sp, tgt, ctx)
 		ff.Parent = m.model
 		m.hum.WalkSpeed = m.baseSpeed * 1.8
 		local untilT = ctx.now + sp.under
+		local stops = nil
 		local function follow()
 			if not alive(m) then
 				return
 			end
 			local p = tgt.live and tgt.live() or tgt.pos
-			ctx.move(m, p)
 			local here = (m.model.PrimaryPart :: BasePart).CFrame.Position
+			-- (one of a hall's pack: the mound stops, and a ring shows where it comes up)
+			if packOf(m) and not stops and ctx.now >= untilT - 0.65 then
+				stops = here
+				local left = math.max(0.3, untilT - ctx.now)
+				fx(ctx, { what = "tele_ring", at = v3(here), r = sp.radius + m.def.size, t = left, c = { 255, 90, 60 } })
+				zone(m, { shape = "circle", at = here, r = sp.radius + m.def.size, untilT = untilT + 0.1 })
+			end
+			ctx.move(m, stops or p)
 			fx(ctx, { what = "dust", at = v3(here), r = 2, c = sp.c })
 			if ctx.now < untilT then
 				schedule(ctx.now + 0.25, follow)
@@ -719,7 +750,9 @@ START.burrow = function(m, sp, tgt, ctx)
 				done(m, sp)
 				fx(ctx, { what = "burst", at = v3(here), r = sp.radius, c = sp.c })
 				fx(ctx, { what = "dust", at = v3(here), r = sp.radius, c = sp.c })
-				area(m, here, sp.radius + m.def.size, sp.mult, ctx, sp)
+				if area(m, here, sp.radius + m.def.size, sp.mult, ctx, sp) == 0 and packOf(m) then
+					MonsterAI.ask(m.formation, "missed", m, sp, ctx.now, ctx)
+				end
 			end
 		end
 		follow()
@@ -742,6 +775,24 @@ START.blink = function(m, sp, tgt, ctx)
 		dir = if dir.Magnitude > 0.1 then dir.Unit else Vector3.new(0, 0, -1)
 		local to = p + dir * 4
 		local dest = Vector3.new(to.X, from.Y, to.Z)
+		if packOf(m) then
+			-- (one of a hall's pack: a ring opens where it will strike, and then it is there)
+			m.busyUntil = ctx.now + 0.85
+			fx(ctx, { what = "tele_ring", at = v3(p), r = 5.5, t = 0.5, c = sp.c })
+			zone(m, { shape = "circle", at = p, r = 5.5, untilT = ctx.now + 0.6 })
+			schedule(ctx.now + 0.5, function()
+				if not alive(m) then
+					return
+				end
+				root.CFrame = CFrame.lookAt(dest, Vector3.new(p.X, from.Y, p.Z))
+				fx(ctx, { what = "blink", at = v3(from), to = v3(dest), c = sp.c })
+				done(m, sp)
+				if area(m, p, 5.5, sp.mult, ctx, sp) == 0 and packOf(m) then
+					MonsterAI.ask(m.formation, "missed", m, sp, ctx.now, ctx)
+				end
+			end)
+			return
+		end
 		root.CFrame = CFrame.lookAt(dest, Vector3.new(p.X, from.Y, p.Z))
 		fx(ctx, { what = "blink", at = v3(from), to = v3(dest), c = sp.c })
 		done(m, sp)
@@ -1346,6 +1397,10 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 		end
 		ctx.move(m, p)
 	end
+	-- (its family's own way to fight: server/HunterLive/PackWays. True: it is at it)
+	if pack and MonsterAI.ask(pack, "way", m, kind, target, pos, dist, now, ctx) then
+		return
+	end
 	if (m.retreatUntil or 0) > now then
 		if pack and not m.limps then
 			m.limps = true
@@ -1382,10 +1437,10 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 		m.shiftTo = nil
 	end
 	-- a swarm that has just struck darts back out
-	if T.hitAndRun[def.beh] and (m.dartUntil or 0) > now then
+	if (T.hitAndRun[def.beh] or m.nips) and (m.dartUntil or 0) > now then
 		local away = Vector3.new(root.CFrame.Position.X - pos.X, 0, root.CFrame.Position.Z - pos.Z)
 		away = if away.Magnitude > 0.1 then away.Unit else Vector3.new(1, 0, 0)
-		go(pos + away * (def.reach + 8))
+		go(pack and MonsterAI.ask(pack, "out", m, pos, away) or pos + away * (def.reach + 8)) -- (a wolf goes out to one side)
 		return
 	end
 	if m.formation and (m.npcHunter or (not m.boss and not m.mid)) and (kind=="player" or kind=="responder") and ctx.navigation then
@@ -1579,6 +1634,8 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
         end
 		if T.hitAndRun[def.beh] then
 			m.dartUntil = now + def.cd * 0.7 + 0.5
+		elseif pack then
+			MonsterAI.ask(pack, "struck", m, now)
 		end
 		-- (pressure: with company on the same Hunter, it strikes again sooner)
 		local cd = def.cd
@@ -1653,6 +1710,10 @@ function MonsterAI.reset()
 	MonsterAI.pending = {}
 	MonsterAI.zones = {}
 	MonsterAI.lastUpdate = nil
+end
+
+if MonsterAI.Pack then
+	MonsterAI.Pack.tools = { schedule = schedule, area = area, fx = fx, zone = zone, START = START, KEEP_AWAY = KEEP_AWAY, windOf = windOf }
 end
 
 return MonsterAI
