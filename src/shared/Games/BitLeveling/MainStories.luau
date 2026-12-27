@@ -697,8 +697,11 @@ function MS.install(pack: any, data: { any }, meta: { [string]: any }): any
 		if not s then
 			return nil
 		end
+		-- (the same person in the same place as last time: "again", or it reads as if you'd never been)
+		local last = s.beats[cur.i - 1]
+		local again = if last and last.at == b.at and last.who == b.who then " again" else ""
 		return {
-			id = "ms_" .. s.id .. "_" .. b.id, text = string.format("Meet %s at %s", (api.who(sim, life, s, b.who)), MS.PLACE[b.at] or "the plaza"),
+			id = "ms_" .. s.id .. "_" .. b.id, text = string.format("Meet %s at %s%s", (api.who(sim, life, s, b.who)), MS.PLACE[b.at] or "the plaza", again),
 			why = s.title .. ". " .. sim:render(life, s.goal) .. ".", progress = (cur.i - 1) / #s.beats, main = true,
 		}
 	end
