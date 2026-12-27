@@ -2263,6 +2263,13 @@ function App.start()
 			require(script.Parent:WaitForChild("UI"):WaitForChild("LifePage")).open(ctx, sheetColumn)
 		end
 	end
+	-- "What your choices did": who is alive because of you, and how the streets are (UI/ChoicesPage)
+	function actions.openChoices()
+		if state.life and not state.busy then
+			sound("click")
+			require(script.Parent:WaitForChild("UI"):WaitForChild("ChoicesPage")).open(ctx, sheetColumn)
+		end
+	end
 	function actions.openLife(tab: string?)
 		if state.life and not state.busy then
 			sound("click")

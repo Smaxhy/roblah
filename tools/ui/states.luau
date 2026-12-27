@@ -64,6 +64,12 @@ function States.newLife(h: any, action: string, tab: string?)
 		h.wait(0.8)
 	end
 end
+-- WHAT YOUR CHOICES DID (UI/ChoicesPage) with this view of a life
+function States.choices(h: any, choices: any)
+	h.ui("ChoicesPage").open({ state = { life = { loops = { choices = choices } } } }, States.overlay(h))
+	h.wait(0.8)
+	h.quiet()
+end
 function States.howTo(h: any, n: number)
 	if not h.has("HowToNext") then
 		h.waitFor(function()
@@ -2918,6 +2924,39 @@ local STATES = {
 			h.actions.openLifePage()
 			h.wait(0.6)
 			h.quiet()
+		end,
+	},
+	{
+		name = "choices",
+		note = "What your choices did: who is alive because of you, how the streets are, your last choices (UI/ChoicesPage). Stands on its own.",
+		run = function(h)
+			States.choices(h, {
+				alive = 31,
+				lost = 4,
+				hurt = 12,
+				streets = {
+					{ name = "Seoul", here = true, level = 1, word = "uneasy", line = "Some shops are shut. People walk home before dark.", why = "the Dadar Gate" },
+					{ name = "Busan", level = 2, word = "in chaos", line = "Shops are shut. Curfew at nine. People are leaving.", why = "the Gate at the old warehouse district" },
+				},
+				last = {
+					{ age = 24, did = "You let the Dadar Gate go.", came = "It broke. Three people died. One of them was Felix Anderson, who knew every dog in the street by name.", tone = "bad" },
+					{ age = 23, did = "You went into the Mapo Gate.", came = "Nineteen people are alive. One of them is your sister Mina.", tone = "good" },
+					{ age = 21, did = "You let the Gate at the fish market go.", came = "Yuki Tanaka went. Yuki was hurt." },
+				},
+			})
+		end,
+	},
+	{
+		name = "choices-new",
+		note = "What your choices did, before the first Gate: it says what will be written there. Stands on its own.",
+		run = function(h)
+			States.choices(h, {
+				alive = 0,
+				lost = 0,
+				streets = { { name = "Seoul", here = true, level = 0, word = "calm", line = "Shops open, buses on time." } },
+				last = {},
+				empty = "Nothing yet. When a Gate opens near you one day, what you do about it is written here: who got out, who didn't, and what they said years later.",
+			})
 		end,
 	},
 	{
