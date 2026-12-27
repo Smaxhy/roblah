@@ -14,7 +14,8 @@
 	C:at(t, f)                                    something happens
 	C:fx(name, ...)                               client/FxPieces, in this boss's colours
 	C:block(size, cf, color, material, class)     a piece of the set; gone after the scene
-	C:throw(part, velocity, spin, seconds)        a piece flies, falls and lies there
+	C:sword, C:shield, C:throne, C:book...        whole things for it (client/BossProps)
+	C:throw(part, velocity, spin, seconds)        a piece, or a whole thing, flies, falls and lies there
 	C:lights(k)                                   the room's own lights, 0 out to 1 as they were
 	C:eyes(k)                                     its eyes, 0 shut to 1 open
 	C:stone(color, material) / C:unstone(k)       it is made of stone; and is itself again up to there (0 to 1)
@@ -47,6 +48,8 @@ local function optional(name: string): any
 	end)
 	return if ok then m else nil
 end
+-- (what stands and lies in a scene: a blade, a throne, a book, each a thing of many pieces)
+require(script.Parent:WaitForChild("BossProps"))(Stage)
 local Dance: any = nil
 local Pieces: any = nil
 local Shipped: any = nil
@@ -525,6 +528,7 @@ function Stage:tick(t: number, dt: number)
 		st.joints.Head = (st.joints.Head or IDENT) * rx(-b * 0.7)
 	end
 	self.said = false
+	self:late(dt)
 	if self.each then
 		self.each(t, dt)
 	end
@@ -554,16 +558,30 @@ function Stage:tick(t: number, dt: number)
 				down = true
 			end
 		end
-		q.part.CFrame = F(q.at) * q.turn
+		if q.set then
+			self:put(q.set, F(q.at) * q.turn)
+		else
+			q.part.CFrame = F(q.at) * q.turn
+		end
 		if eye then
 			-- (one that comes at the lens, or between it and the boss's face, isn't drawn)
-			local size = q.part.Size.Magnitude
+			local size = q.big
 			local head = self:where("Head")
 			local d = head - eye
 			local along = math.clamp((q.at - eye):Dot(d) / math.max(1, d:Dot(d)), 0, 1)
 			local off = (q.at - (eye + d * along)).Magnitude
 			local hit = (q.at - eye).Magnitude < size * 1.1 + self.H * 0.2 or (along > 0.02 and along < 0.8 and off < size * 0.7 + self.H * 0.1 * along)
-			q.part.LocalTransparencyModifier = if hit then 1 else 0
+			local gone = if hit then 1 else 0
+			if q.set then
+				if q.gone ~= gone then
+					q.gone = gone
+					for _, e in q.set.parts do
+						e.p.LocalTransparencyModifier = gone
+					end
+				end
+			else
+				q.part.LocalTransparencyModifier = gone
+			end
 		end
 		if down or q.t > q.life then
 			table.remove(self.flying, i)
@@ -771,13 +789,38 @@ function Stage:bank(size: Vector3, cf: CFrame, color: Color3, o: any?): any
 	end
 	return bank
 end
+-- (p: a part, or a thing of client/BossProps: all of its pieces go together)
 function Stage:throw(p: any, vel: Vector3, spin: number?, life: number?, gravity: number?)
 	if not p then
 		return
 	end
+	local set = if type(p) == "table" then p else nil
+	local part = if set then set.parts[1] and set.parts[1].p else p
+	if not part then
+		return
+	end
 	local r = self.rng
 	local s = spin or 6
-	table.insert(self.flying, { part = p, at = p.CFrame.Position, turn = p.CFrame - p.CFrame.Position, v = vel, spin = V(r:NextNumber(-s, s), r:NextNumber(-s, s), r:NextNumber(-s, s)), t = 0, life = life or 4, g = gravity or 60, half = math.min(p.Size.X, p.Size.Y, p.Size.Z) * 0.5, hops = 0 })
+	local cf: CFrame = if set then set.cf else part.CFrame
+	local size: Vector3 = part.Size
+	if set then
+		-- (it turns about its own middle, and lies on the thickest of its pieces)
+		local mid, big = Vector3.zero, 0
+		for _, e in set.parts do
+			local m = e.p.Size.Magnitude
+			mid += e.p.CFrame.Position * m
+			big += m
+		end
+		local here = F(mid / math.max(1e-3, big)) * (cf - cf.Position)
+		for _, e in set.parts do
+			e.at = here:ToObjectSpace(e.p.CFrame)
+			if e.p.Size.Magnitude > size.Magnitude then
+				size = e.p.Size
+			end
+		end
+		cf, set.cf = here, here
+	end
+	table.insert(self.flying, { part = part, set = set, big = size.Magnitude, at = cf.Position, turn = cf - cf.Position, v = vel, spin = V(r:NextNumber(-s, s), r:NextNumber(-s, s), r:NextNumber(-s, s)), t = 0, life = life or 4, g = gravity or 60, half = math.min(size.X, size.Y, size.Z) * 0.5, hops = 0 })
 end
 -- a handful of rough pieces: n of them, near `at` (spread studs), thrown `way` (studs a second)
 function Stage:shards(at: Vector3, n: number, size: number, color: Color3, material: any, way: Vector3, spread: number?, o: any?)
@@ -984,9 +1027,39 @@ function Stage:skin(): { BasePart }
 	end
 	return self.skinParts
 end
+-- ITS SHAPE MAY COME WHILE THE FILM RUNS (Hunter/MonsterKit takes its blocks away at once and lays its shape a
+-- moment later): what comes late is gone, or stone, or shut, like the rest of it
+function Stage:late(dt: number)
+	self.lookAgain = (self.lookAgain or 0) - dt
+	if self.lookAgain > 0 then
+		return
+	end
+	self.lookAgain = 0.1
+	local many = #self.model:GetDescendants()
+	if many == self.many then
+		return
+	end
+	local first = self.many == nil
+	self.many = many
+	if first or not self.skinParts then
+		return
+	end
+	local had = self.skinParts
+	self.skinParts, self.eyeParts = nil, nil
+	for _, q in self:skin() do
+		if not table.find(had, q) then
+			if self.hideBy then
+				q.LocalTransparencyModifier = 1 - math.clamp(self.hideBy(q), 0, 1)
+			end
+			if self.stoned then
+				self:petrify(q)
+			end
+		end
+	end
+end
 -- (f gives each part how much of it is there, 0 to 1; nil shows it all again)
 function Stage:hide(f: ((BasePart) -> number)?)
-	self.hidden = f ~= nil
+	self.hidden, self.hideBy = f ~= nil, f
 	for _, q in self:skin() do
 		q.LocalTransparencyModifier = if f then 1 - math.clamp(f(q), 0, 1) else 0
 	end
@@ -1035,21 +1108,26 @@ function Stage:statue(at: Vector3, color: Color3, material: any): any
 	end)
 	return if ok then m else nil
 end
+function Stage:petrify(q: BasePart)
+	local stone = self.stoned
+	local e: any = { q = q, c = q.Color, m = q.Material, u = math.clamp((q.CFrame.Position.Y - self.floor) / self.H, 0, 1.2) }
+	pcall(function()
+		e.tex = (q :: any).TextureID
+	end)
+	table.insert(self.was, e)
+	pcall(function()
+		q.Color = stone.color:Lerp(BLACK, self.rng:NextNumber(0, 0.16))
+		q.Material = stone.material
+		if e.tex and e.tex ~= "" then
+			(q :: any).TextureID = ""
+		end
+	end)
+end
 function Stage:stone(color: Color3, material: any)
 	self.was = {}
+	self.stoned = { color = color, material = material }
 	for _, q in self:skin() do
-		local e: any = { q = q, c = q.Color, m = q.Material, u = math.clamp((q.CFrame.Position.Y - self.floor) / self.H, 0, 1.2) }
-		pcall(function()
-			e.tex = (q :: any).TextureID
-		end)
-		table.insert(self.was, e)
-		pcall(function()
-			q.Color = color:Lerp(BLACK, self.rng:NextNumber(0, 0.16))
-			q.Material = material
-			if e.tex and e.tex ~= "" then
-				(q :: any).TextureID = ""
-			end
-		end)
+		self:petrify(q)
 	end
 end
 -- (its skin comes back from the top of its head down as k goes 0 to 1; each: what falls off there)
@@ -1071,6 +1149,9 @@ function Stage:unstone(k: number, each: ((Vector3, number) -> ())?)
 		end
 	end
 	self.was = left
+	if k >= 1 then
+		self.stoned = nil
+	end
 end
 
 -- IT COMES APART: a pose that is all of it in a heap on the floor, in its own pieces (its own arms, legs
@@ -1266,6 +1347,9 @@ function Stage:over()
 	for _, q in self.flying do
 		pcall(function()
 			q.part:Destroy()
+			for _, e in (q.set or { parts = {} }).parts do
+				e.p:Destroy()
+			end
 		end)
 	end
 	self.flying = {}
