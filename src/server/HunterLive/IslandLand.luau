@@ -14,6 +14,8 @@
 			spec.paths  { { id, w, nodes = { { x, y, z } }, look = Color3, mat, bridge = true?, cave = height? } }
 			spec.rooms  { { id, x, z, rx, rz, floor, height } }   a chamber under the ground (an ellipse)
 			spec.pads   { { x, z, r, y } }                        flat ground for a place
+			spec.sunk(x, z) -> level?            ground below the shore (-1, -2: a drowned street, a basin),
+			                                     nil elsewhere; what water lies over it is the island's own
 		land.top(x, z)      the ground's height in the open (path or ledge)
 		land.floor(x, z)    where feet stand: a cave's floor if there is one here, else the top
 		land.isLand(x, z), land.area (studs squared you can stand on), land.slope...
@@ -29,6 +31,8 @@ local Land = {}
 local V, A, M = Vector3.new, CFrame.Angles, Enum.Material
 local pi2 = math.pi / 2
 local floor, sqrt, abs, min, max = math.floor, math.sqrt, math.abs, math.min, math.max
+-- (a cell's level, where there is no ground: the sea, and a shaft open to the sky)
+local SEA, SHAFT = -90, -91
 
 -- the same number for the same place, 0..1
 local function hash(a: number, b: number, c: number?): number
@@ -95,7 +99,7 @@ Land.onPath = onPath
 -- by its middle can have a corner over a ledge: these pieces grow downwards until every corner of
 -- their foot is in the earth (a house on a slope gets a taller footing, as a real one would).
 local FEET: { [string]: boolean } = {}
-for _, n in { "Trunk", "PalmFoot", "Root", "Boulder", "Crag", "Footing", "StoneHouse", "LanternPost", "SignPost", "TentPole", "TentBack", "Plinth", "WardStone", "DryStone", "Sandbags", "Stake", "Crate", "Kerb", "Post", "ArchFoot", "SeaStack", "Basalt", "ReefRock", "WindTower", "BellTower", "RelayHut", "Pillar", "Well", "RackPost", "Dais", "SaltHeap", "RimTooth", "GlassSpire", "GlassFoot", "Lighthouse", "Turbine", "PierLight", "WashPost", "Resin", "Throne", "HallColumn", "Bush", "Pampas", "ChestBody", "Cot", "FallenDrum", "GateFoot", "Wreckage", "EggBed", "RoomStep", "RibPost" } do
+for _, n in { "Trunk", "PalmFoot", "Root", "Boulder", "Crag", "Footing", "StoneHouse", "LanternPost", "SignPost", "TentPole", "TentBack", "Plinth", "WardStone", "DryStone", "Sandbags", "Stake", "Crate", "Kerb", "Post", "ArchFoot", "SeaStack", "Basalt", "ReefRock", "WindTower", "BellTower", "RelayHut", "Pillar", "Well", "RackPost", "Dais", "SaltHeap", "RimTooth", "GlassSpire", "GlassFoot", "Lighthouse", "Turbine", "PierLight", "WashPost", "Resin", "Throne", "HallColumn", "Bush", "Pampas", "ChestBody", "Cot", "FallenDrum", "GateFoot", "Wreckage", "EggBed", "RoomStep", "RibPost", "QuayStone", "CraneLeg", "MillFoot", "VanWheel" } do
 	FEET[n] = true
 end
 Land.FEET = FEET
@@ -164,6 +168,9 @@ function Land.builder(root: Instance, origin: Vector3, pace: (() -> ())?): any
 			if o.clear then
 				p.Transparency = o.clear
 			end
+			if o.shine then
+				p.Reflectance = o.shine
+			end
 		end
 		p.Parent = B.into
 		B.count += 1
@@ -199,12 +206,13 @@ function Land.new(spec: any, pace: (() -> ())?): any
 		return (j + nz) * W + (i + nx) + 1
 	end
 	local lvl: { number }, kind: { string }, lowF: { [number]: number }, lowC: { [number]: number } = {}, {}, {}, {}
+	local sunk = spec.sunk
 	local function levelOf(y: number): number
-		return max(0, floor((y - shore) / step + 0.001))
+		return max(if sunk then -3 else 0, floor((y - shore) / step + 0.001))
 	end
 	-- (under a path the ground follows it closely: quarter steps, so its edge is a kerb, not a wall)
 	local function bedOf(y: number): number
-		return max(0, floor((y - shore - 0.3) / step * 4) / 4)
+		return max(if y < shore - 0.5 then -3 else 0, floor((y - shore - 0.3) / step * 4) / 4)
 	end
 	local function yOf(k: number): number
 		return shore + k * step
@@ -217,7 +225,7 @@ function Land.new(spec: any, pace: (() -> ())?): any
 			end
 			local x, z = (i + 0.5) * cell, (j + 0.5) * cell
 			local d = spec.inside(x, z)
-			lvl[id(i, j)] = if d <= 0 then -1 else levelOf(spec.raise(x, z, d) + step * 0.5)
+			lvl[id(i, j)] = (if sunk then sunk(x, z) else nil) or (if d <= 0 then SEA else max(0, levelOf(spec.raise(x, z, d) + step * 0.5)))
 		end
 	end
 	-- lone cells give way to their neighbours (fewer blocks, cleaner ledges)
@@ -233,7 +241,7 @@ function Land.new(spec: any, pace: (() -> ())?): any
 					local t = { a, b, c, e }
 					table.sort(t)
 					new[id(i, j)] = t[2]
-				elseif same == 1 and own >= 0 and (a == b and a >= 0 and a ~= own or c == e and c >= 0 and c ~= own) then
+				elseif same == 1 and own > SEA and (a == b and a > SEA and a ~= own or c == e and c > SEA and c ~= own) then
 					new[id(i, j)] = if a == b and a ~= own then a else c
 				end
 			end
@@ -302,7 +310,9 @@ function Land.new(spec: any, pace: (() -> ())?): any
 					local roof = r.floor + r.height * (if k2 < 0.3 then 1 elseif k2 < 0.68 then 0.84 else 0.62)
 					if yOf(lvl[k]) > roof + 3 then
 						lowF[k], lowC[k] = r.floor, max(roof, lowC[k] or -math.huge)
-					else
+					elseif not lowF[k] then
+						-- (too little rock for the vault: the chamber stands open here. Where a tunnel
+						-- already runs under it the rock stays, and the tunnel's own roof)
 						lvl[k] = levelOf(r.floor)
 					end
 				end
@@ -315,7 +325,7 @@ function Land.new(spec: any, pace: (() -> ())?): any
 			for i = floor((s.x - s.r) / cell), floor((s.x + s.r) / cell) do
 				local k = id(i, j)
 				if ((i + 0.5) * cell - s.x) ^ 2 + ((j + 0.5) * cell - s.z) ^ 2 <= s.r ^ 2 and lowF[k] then
-					lvl[k] = -2 -- (nothing over the floor here)
+					lvl[k] = SHAFT -- (nothing over the floor here)
 				end
 			end
 		end
@@ -326,11 +336,11 @@ function Land.new(spec: any, pace: (() -> ())?): any
 		breathe()
 		for i = -nx, nx - 1 do
 			local k = id(i, j)
-			if lvl[k] >= 0 or lowF[k] then
+			if lvl[k] > SEA or lowF[k] then
 				local x, z = (i + 0.5) * cell, (j + 0.5) * cell
-				local y = yOf(max(0, lvl[k]))
+				local y = if lvl[k] > SEA then yOf(lvl[k]) else shore
 				kind[k] = spec.kind(x, z, y, spec.inside(x, z))
-				count += if lvl[k] >= 0 and lowF[k] then 2 else 1
+				count += if lvl[k] > SEA and lowF[k] then 2 else 1
 				highest = max(highest, y)
 			end
 		end
@@ -346,12 +356,12 @@ function Land.new(spec: any, pace: (() -> ())?): any
 	end
 	function land.isLand(x: number, z: number): boolean
 		local k = at(x, z)
-		return k ~= nil and (lvl[k] >= 0 or lowF[k] ~= nil)
+		return k ~= nil and (lvl[k] > SEA or lowF[k] ~= nil)
 	end
 	-- the ledge itself, without the paths
 	function land.ledge(x: number, z: number): number
 		local k = at(x, z)
-		return if k and lvl[k] >= 0 then yOf(lvl[k]) else spec.bed or -3
+		return if k and lvl[k] > SEA then yOf(lvl[k]) else spec.bed or -3
 	end
 	function land.top(x: number, z: number): number
 		for _, p in land.paths do
@@ -390,7 +400,7 @@ function Land.new(spec: any, pace: (() -> ())?): any
 	-- the earth below a point at height y (a cave's floor from inside it, the open ground from above)
 	function land.under(x: number, z: number, y: number): number
 		local k = at(x, z)
-		if k and lowF[k] and (lvl[k] < 0 or y < (lowC[k] or 0) + 1) then
+		if k and lowF[k] and (lvl[k] <= SEA or y < (lowC[k] or 0) + 1) then
 			return lowF[k]
 		end
 		local g = land.ledge(x, z)
@@ -402,7 +412,7 @@ function Land.new(spec: any, pace: (() -> ())?): any
 				end
 			end
 		end
-		return if k and lvl[k] >= 0 then g else max(g, -5)
+		return if k and lvl[k] > SEA then g else max(g, -5)
 	end
 	-- the tallest step between a cell and its neighbours (0: open level ground)
 	function land.drop(x: number, z: number): number
@@ -482,14 +492,14 @@ function Land.new(spec: any, pace: (() -> ())?): any
 		local deep = spec.deep or -9
 		-- the ground: one block down to the sea bed, and its turf
 		for _, b in merge(function(k)
-			return if lvl[k] >= 0 then lvl[k] .. kind[k] .. (if lowC[k] then "r" .. floor(lowC[k] / 6) else "") else nil
+			return if lvl[k] > SEA then lvl[k] .. kind[k] .. (if lowC[k] then "r" .. floor(lowC[k] / 6) else "") else nil
 		end) do
 			local K = kinds[kind[b.k]]
 			local y = yOf(lvl[b.k])
 			local under = lowC[b.k]
 			local n = hash(b.x, b.z)
 			local rock = K.rock:Lerp(spec.shade or Color3.fromRGB(30, 30, 38), n * 0.16):Lerp(Color3.new(1, 1, 1), max(0, y / 260) * 0.12)
-			local low = if under then floor(under / 6) * 6 + 1 else deep
+			local low = if under then floor(under / 6) * 6 + 1 else min(deep, y - 8)
 			B.put("Rock", V(b.x, (y - 1.4 + low) / 2, b.z), V(b.w, y - 1.4 - low, b.d), rock, K.side or M.Rock, true, nil, { shadow = y > 20 })
 			local lip = if K.bare then 0 else 0.9
 			B.put("Ground", V(b.x, y - 0.8 + n * 0.08, b.z), V(b.w + lip, 1.6, b.d + lip), K.top:Lerp(K.alt or K.rock, 0.05 + n * 0.17), K.mat, true)
@@ -513,6 +523,7 @@ function Land.new(spec: any, pace: (() -> ())?): any
 				if own >= 2 and hash(i, j, 9) < (spec.crags or 0.34) then
 					for q, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
 						local other = lvl[id(i + d[1], j + d[2])]
+						other = if other <= SEA then -1 else other
 						if own - other >= 3 and hash(i, j, q) < 0.6 and not lowF[id(i + d[1], j + d[2])] then
 							local x, z = (i + 0.5) * cell + d[1] * cell * 0.5, (j + 0.5) * cell + d[2] * cell * 0.5
 							local blocked = false
@@ -523,7 +534,7 @@ function Land.new(spec: any, pace: (() -> ())?): any
 								end
 							end
 							if not blocked then
-								local y0, y1 = yOf(max(other, 0)), yOf(own)
+								local y0, y1 = yOf(if other == -1 then 0 else other), yOf(own)
 								local h = (y1 - y0) * (0.42 + hash(i, j, 5) * 0.46)
 								local w = cell * (0.5 + hash(i, j, 6) * 0.55)
 								local K = kinds[kind[k]]
@@ -543,7 +554,7 @@ function Land.new(spec: any, pace: (() -> ())?): any
 		-- the roofs of the chambers: a skin in their own colour (wax, warm rock), so none is a black lid
 		if spec.cave and spec.cave.roof then
 			for _, b in merge(function(k)
-				return if lowC[k] and lvl[k] >= 0 then "c" .. floor(lowC[k] / 6) else nil
+				return if lowC[k] and lvl[k] > SEA then "c" .. floor(lowC[k] / 6) else nil
 			end) do
 				local n = hash(b.x, b.z, 6)
 				B.put("CaveRoof", V(b.x, floor(lowC[b.k] / 6) * 6 + 0.4 - n * 0.1, b.z), V(b.w, 1.6, b.d), spec.cave.roof:Lerp(Color3.new(0, 0, 0), n * 0.18), spec.cave.roofMat or M.Slate, false)
@@ -581,7 +592,7 @@ function Land.new(spec: any, pace: (() -> ())?): any
 						for u = 0, 2 do
 							for w = -1, 1 do
 								local v = m0:Lerp(m1, u * 0.7 - 0.2) + V(dir.Z, 0, -dir.X) * w * p.w * 0.46
-								earth = min(earth, max(land.under(v.X, v.Z, low), -6))
+								earth = min(earth, max(land.under(v.X, v.Z, low), if sunk then -20 else -6))
 							end
 						end
 						if low - earth > 0.2 and low - earth < 70 and not p.cave then
