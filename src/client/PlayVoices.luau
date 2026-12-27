@@ -148,6 +148,34 @@ Voices.VOICES = {
 	harvest = {
 		burst = { { "@nova", 0.6 }, { "holy.ding", 0.35, 1.1, 0.1 } }, pick = { { "heal.sparkle", 0.5, 1.2 } }, call = { { "ab.whoosh", 0.5, 1.2 } }, home = { { "ab.heal", 0.55 } },
 	},
+	-- what grows (Hunter/PlaysBloom)
+	bed = { sow = { { "plant.rustle", 0.45 } }, bloom = { { "@nova", 0.5, 1.15 }, { "plant.creak", LIGHT, 1.3 } } },
+	grove = {
+		grow = { { "plant.rustle", 0.6 }, { "ab.dash", 0.4 } }, step = { { "heal.sparkle", 0.25, 1.2 } }, bloom = { { "@nova", 0.7 }, { "plant.creak", 0.4, 1.2, 0.05 } },
+		wilt = { { "plant.rustle", 0.3, 0.8 } },
+	},
+	season = {
+		winter = { { "frost.shatter", 0.6, 0.7 }, { "wind.big", 0.5, 0.8 } }, thaw = { { "frost.shatter", 0.7, 1.1 }, { "water.boom", 0.6, 1, 0.08 } },
+		spring = { { "holy.choir", 0.6 }, { "#boom", 0.5, 1.1 }, { "plant.rustle", 0.5, 1, 0.1 } }, petal = { { "heal.sparkle", 0.3 } },
+	},
+	bud = {
+		grow = { { "plant.creak", 0.8, 0.7 }, { "earth.rumble", 0.6 } }, feed = { { "heal.sparkle", 0.3, 0.8 } }, sip = { { "ab.proc.drain", 0.2, 0.8 } },
+		open = { { "#boom", 0.8 }, { "holy.choir", 0.5, 1.1, 0.05 } },
+	},
+	forest = {
+		tree = { { "plant.creak", 0.8, 0.75 }, { "ab.slam", 0.5, 0.9, 0.1 } }, rustle = { { "plant.rustle", 0.25 } }, wake = { { "#boom", 0.7 }, { "plant.creak", 0.6, 0.9, 0.05 }, { "holy.choir", 0.4, 1, 0.1 } },
+	},
+	gale = {
+		into = { { "wind.suck", 0.8 } }, out = { { "wind.big", 0.9 }, { "#boom", 0.6 } }, reach = { { "ab.heal", 0.35 } }, still = { { "wind.burst", 0.25, 0.8 } },
+		drift = { { "heal.sparkle", LIGHT } },
+	},
+	second = {
+		mark = { { "holy.chime", 0.6 }, { "@nova", 0.5 } }, back = { { "ab.teleport", 0.7, 0.8 }, { "ab.heal", 0.6, 1, 0.08 } }, fade = { { "holy.ding", 0.4 } },
+	},
+	chalice = {
+		cup = { { "holy.chime", 0.6, 0.8 }, { "bell.ring", LIGHT, 0.7 } }, fill = { { "water.bubble", 0.35, 1.2 } }, pour = { { "water.flow", 0.8 } },
+		flood = { { "water.boom", 0.7 }, { "ab.heal", 0.6 } },
+	},
 	-- streams, lifts, clouds, what closes on them (Hunter/PlaysMagic3)
 	current = {
 		flow = { { "@projectile", 0.5 }, { "ab.whoosh.big", 0.35, 0.9 } }, turn = { { "ab.whoosh.big", 0.6, 0.8 } }, crash = { { "@explosion", 0.8 }, { "ab.debris", LIGHT, 1, 0.05 } },

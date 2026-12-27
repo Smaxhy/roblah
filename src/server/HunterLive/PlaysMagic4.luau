@@ -754,4 +754,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			end)
 		end)
 	end
+
+	-- ══ and the others of this kind, with the same tools ═════════════════════
+	;(require(script.Parent:WaitForChild("PlaysBloom")) :: any)(R, T, M)
 end

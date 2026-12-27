@@ -35,9 +35,19 @@ local function wanted(name: string): boolean
 	return false
 end
 
-rig.dress({ class = "mage", rank = 4, kind = "typical" })
-rig.crit = env.S.HunterLive.combatOf(rig.life).critMult
-rig.st = rig.session.profile.Data.hlProg
+-- (a move of the fifth or sixth tier takes a Hunter of that rank: with less, another move of theirs would go
+-- off on the key instead. The ones below are all played at the fourth, as they always were)
+local ranked = 0
+local function dress(tier: number)
+	local rank = math.max(4, tier)
+	if rank ~= ranked then
+		ranked = rank
+		rig.dress({ class = "mage", rank = rank, kind = "typical" })
+		rig.crit = env.S.HunterLive.combatOf(rig.life).critMult
+		rig.st = rig.session.profile.Data.hlProg
+	end
+end
+dress(4)
 local PW = env.S.HunterLive.power
 local plays = PW.plays
 -- (told apart from everything else that goes on: what each play itself lands, in shares of the whole move,
@@ -102,6 +112,7 @@ local function foe(at: any, o: any?): any
 end
 local takes = {}
 local function play(s: any): any
+	dress(math.max(s.tier or 1, s.after and s.after[5] or 1))
 	for _ = 1, 10 do
 		env.tick(1)
 	end
@@ -125,6 +136,8 @@ local function play(s: any): any
 	if s.friend then
 		friend = rig.Npcs.responder("hunter", V3.new(3000 + s.friend[1], 4, 3000 + s.friend[2]), V3.new(3000, 4, 2990))
 		friend.fighter = true
+		-- (a Hunter of some class or other, who has moves of their own: a heal of theirs would count as ours)
+		friend.moveAt = math.huge
 		friend.hum.MaxHealth, friend.hum.Health = 1000, 300
 	end
 	local slot = s.slot or "Q"
@@ -293,6 +306,13 @@ for _, s in Scenes.list(MP) do
 				print(string.format("          %.2f %s %s", b.t, tostring(b.d.ev), if b.d.at then string.format("at %.0f %.0f", b.d.at[1] - 3000, b.d.at[3] - 3000) else ""))
 			end
 		end
+	end
+	local off = false
+	for _, c in r.casts do
+		off = off or c.ab.id == r.row.id
+	end
+	if not off then
+		check(false, name .. ": the move itself goes off", if r.c then r.c.ab.id else "nothing did")
 	end
 	if s.want then
 		for _, w in s.want(r) do

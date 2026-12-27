@@ -11,7 +11,7 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 			return { { r.me > 8 and r.me < 18, "four turns mend you", r.me }, { r.share[1] > 0.8 and r.share[1] < 1.2, "and the last one snaps at whoever is close" } }
 		end,
 		shots = { 0.55, 1.35, 1.8 }, words = { "Stand still: a bandage winds round you.", "Each turn mends more than the one before.", "The last one snaps, and foes fly off." },
-		eye = { 8, 6, -9 }, look = { 0, 2.5, 0 },
+		eye = { 9, 7, 9 }, look = { 0, 2, -1 },
 	})
 	add({
 		play = "poise", form = "wrap", name = "First Aid", class = "healer", el = "life", tier = 1, foes = { { 0, -16 } }, friend = { -4, -2 }, aim = { -4, -2 }, seconds = 3,
@@ -138,5 +138,125 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 		end,
 		shots = { 0.7, 1.75, 2.8 }, words = { "Each foe the light hits leaves a spark.", "Walk through one: it mends you, or a friend.", "Press: the rest fly to you." },
 		eye = { 15, 13, 15 }, look = { 1, 2, -4 },
+	})
+	-- ══ bed ══
+	add({
+		play = "bed", form = "again", name = "Bloom Burst", class = "healer", el = "life", tier = 4, foes = { { 1, -15 }, { 5, -18 }, { -18, -8 } }, friend = { -14, -5 }, press = { 1.3 }, seconds = 4,
+		aim = function(t)
+			return if t < 1 then { 0, -15 } else { -16, -6 }
+		end,
+		what = "one, then another",
+		want = function(r)
+			return { { r.share[1] > 0.8 and r.share[1] < 1.2, "the first bed bursts again with the second", r.share[1] }, { r.share[3] > 0.5 and r.share[3] < 0.8, "the second takes its own" }, { r.friend > 3, "and whoever stands in it mends", r.friend } }
+		end,
+		shots = { 0.35, 1.1, 1.62 }, words = { "Flowers burst out where you aim.", "They stay there as a bed.", "The next one sets off every bed you have." },
+		eye = { 12, 16, 11 }, look = { -6, 1, -10 },
+	})
+	-- ══ grove ══
+	add({
+		play = "grove", form = "road", name = "Grove Road", class = "healer", el = "life", tier = 5, slot = "E", foes = { { 0, -12 }, { 2, -22 }, { 3, -34 } }, friend = { -3, -8 }, press = { 2.6 }, seconds = 8,
+		walk = function(t)
+			return if t > 0.7 and t < 2.6 then { 0, -34 + (t - 0.7) * 12 } else nil
+		end,
+		what = "along it, back on it, and it blooms",
+		want = function(r)
+			return { { r.share[1] > 0.8 and r.share[1] < 1.35, "it runs through them, and blooms under them", r.share[1] }, { r.me > 5, "each few steps on it mend you", r.me }, { r.friend > 4, "and whoever stands on it", r.friend } }
+		end,
+		shots = { 0.22, 1.6, 2.8 }, words = { "A road of flowers takes you along.", "Friends on it run, and mend with each step.", "Press: the whole road blooms." },
+		eye = { 24, 16, 4 }, look = { 0, 2, -17 },
+	})
+	-- ══ season ══
+	add({
+		play = "season", form = "year", name = "Spring Comes Again", class = "healer", el = "life", tier = 4, slot = "G", foes = { { 0, -14 }, { 12, -20 }, { -16, -24 }, { 20, 8 } }, friend = { -8, -4 }, seconds = 11,
+		what = "left alone",
+		want = function(r)
+			return { { r.share[1] > 0.9 and r.share[1] < 1.35, "winter, thaw and spring each take their part", r.share[1] }, { r.friend > 30, "and everybody mends", r.friend } }
+		end,
+		shots = { 1.2, 2.15, 4.5 }, words = { "Winter falls: they stand frozen.", "The thaw washes them away.", "Spring: all of you mend, the fallen get up." },
+		eye = { 34, 30, 40 }, look = { 0, 3, -8 },
+	})
+	add({
+		play = "season", form = "year", name = "Spring Comes Again", class = "healer", el = "life", tier = 4, slot = "G", foes = { { 0, -14 }, { 12, -20 } }, friend = { -8, -4 }, press = { 1.3, 1.9 }, seconds = 9,
+		what = "hurried on",
+		want = function(r)
+			return { { r.share[1] > 0.9 and r.share[1] < 1.35, "the same, sooner", r.share[1] }, { r.friend > 30, "and everybody mends", r.friend } }
+		end,
+	})
+	-- ══ bud ══
+	add({
+		play = "bud", form = "world", name = "The World in Bloom", class = "healer", el = "life", tier = 5, slot = "G", foes = { { 0, -30 }, { 9, -38 }, { -14, -26 }, { 12, -20 } }, friend = { -7, -5 }, aim = { 0, -30 }, hit = 0.35, press = { 4.6 }, seconds = 9,
+		what = "fed, then opened",
+		want = function(r)
+			return { { r.share[2] > 0.9 and r.share[2] < 1.35, "it drinks from them, then opens over them", r.share[2] }, { r.friend > 25, "and all of you mend", r.friend } }
+		end,
+		shots = { 1.2, 4.2, 5.2 }, words = { "A bud as tall as a house holds them all.", "Every blow you land there fills it.", "Press: it opens." },
+		eye = { 38, 27, 30 }, look = { 0, 9, -24 },
+	})
+	add({
+		play = "bud", form = "world", name = "The World in Bloom", class = "healer", el = "life", tier = 5, slot = "G", foes = { { 0, -30 } }, aim = { 0, -30 }, seconds = 10,
+		what = "left alone",
+		want = function(r)
+			return { { r.share[1] > 0.6 and r.share[1] < 1.1, "it opens by itself, smaller", r.share[1] }, { r.me > 15, "and mends you", r.me } }
+		end,
+	})
+	-- ══ forest ══
+	add({
+		play = "forest", form = "wake", name = "The Forest Wakes", class = "healer", el = "life", tier = 6, slot = "G", foes = { { 0, -24 }, { 6, -30 }, { -18, -22 }, { 16, -8 } }, friend = { -9, -8 }, press = { 1.3, 2 }, seconds = 12,
+		aim = function(t)
+			return if t < 1 then { -20, -14 } elseif t < 1.7 then { 20, -16 } else { 0, -42 }
+		end,
+		what = "three trees round them",
+		want = function(r)
+			return { { r.share[1] > 0.5 and r.share[1] < 1.35, "whoever is between them is taken", r.share[1] }, { r.friend > 25, "and friends by them mend for a while", r.friend } }
+		end,
+		shots = { 1.2, 2.3, 3.4 }, words = { "A great tree stands up where you aim.", "Press: another, and a third.", "The ground between them wakes." },
+		eye = { 46, 36, 40 }, look = { 0, 8, -20 },
+	})
+	-- ══ gale ══
+	add({
+		play = "gale", form = "breath", name = "Breath of Spring", class = "healer", el = "life", tier = 6, slot = "G", foes = { { 0, -18 }, { 16, -24 }, { -22, 6 } }, friend = { -8, -4 }, press = { 2.2 }, seconds = 10,
+		what = "held long, then let out",
+		want = function(r)
+			return { { r.share[1] > 0.8 and r.share[1] < 1.35, "the longer held, the harder", r.share[1] }, { r.friend > 45, "and it mends whoever it goes over", r.friend } }
+		end,
+		shots = { 1.1, 2.1, 2.75 }, words = { "You breathe in: all of it leans toward you.", "Hold it as long as you dare.", "Press: a gale of petals over the field." },
+		eye = { 36, 26, 38 }, look = { 0, 4, -6 },
+	})
+	add({
+		play = "gale", form = "breath", name = "Breath of Spring", class = "healer", el = "life", tier = 6, slot = "G", foes = { { 0, -18 }, { 16, -24 } }, friend = { -8, -4 }, press = { 1.3 }, seconds = 9,
+		what = "let out at once",
+		want = function(r)
+			return { { r.share[1] > 0.5 and r.share[1] < 0.95, "let out early it is weaker", r.share[1] } }
+		end,
+	})
+	-- ══ second ══
+	add({
+		play = "second", form = "chance", name = "Second Chance", class = "healer", el = "life", tier = 4, slot = "G", foes = { { 0, -9 }, { 6, -12 }, { 26, -30 } }, friend = { -7, -3 }, press = { 4 }, seconds = 10,
+		walk = function(t)
+			return if t > 1 and t < 4 then { math.min(24, (t - 1) * 12), -math.min(26, (t - 1) * 13) } else nil
+		end,
+		what = "far off, and back",
+		want = function(r)
+			return { { math.abs(r.here[1]) < 3 and math.abs(r.here[2]) < 3, "you are back where you stood", r.here[1] }, { r.share[1] > 0.7 and r.share[1] < 1.35, "and whoever stands there is thrown off", r.share[1] }, { r.friend > 20, "all of you mend", r.friend } }
+		end,
+		shots = { 1.1, 3.6, 4.25 }, words = { "Each of you leaves a light.", "Go as far as you like: it waits.", "Press, or fall: you are back at it." },
+		eye = { 24, 20, 26 }, look = { 5, 2, -9 },
+	})
+	add({
+		play = "second", form = "chance", name = "Second Chance", class = "healer", el = "life", tier = 4, slot = "G", foes = { { 0, -9 } }, friend = { -7, -3 }, seconds = 11,
+		what = "never needed",
+		want = function(r)
+			return { { r.friend > 15, "the light goes to them", r.friend } }
+		end,
+	})
+	-- ══ chalice ══
+	add({
+		play = "chalice", form = "font", name = "Second Life", class = "healer", el = "life", tier = 5, slot = "G", foes = { { 0, -11 }, { 8, -16 }, { -14, -12 } }, friend = { -7, 4 }, hit = 0.35, press = { 4.4 }, seconds = 9,
+		what = "filled, then poured",
+		want = function(r)
+			return { { r.share[2] > 0.7 and r.share[2] < 1.35, "it burns them as it comes down", r.share[2] }, { r.friend > 40, "and it mends you all", r.friend } }
+		end,
+		shots = { 1.2, 4, 5.05 }, words = { "A cup of light hangs over you.", "Every blow you land fills it.", "Press: it pours out over all of you." },
+		eye = { 36, 24, 40 }, look = { 0, 12, -4 },
 	})
 end
