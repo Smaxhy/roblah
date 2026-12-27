@@ -371,7 +371,7 @@ end
 local function rating(ab: any): number
 	local m = ab.mult
 	-- (a crown's ultimate: its 1.6 is what a crown is for, not a move's own trade of cost for power)
-	if ab.play and ab.shape == "cataclysm" and ab.tier == 6 then
+	if ab.play and ab.tier == 6 and ab.slot == "G" and (ab.shape == "cataclysm" or ab.ascendant) then
 		return m
 	end
 	if ab.play then
@@ -1099,6 +1099,7 @@ do
 	Loader.globals.RaycastParams = { new = function()
 		return {}
 	end }
+	Loader.globals.PhysicalProperties = roblox.PhysicalProperties
 	local services = {
 		Players = { LocalPlayer = localPlayer, GetPlayerByUserId = function()
 			return localPlayer
@@ -1830,7 +1831,8 @@ do
 						if (d.hits or 0) > 0 then
 							hit = true
 						end
-					elseif d.fx == "abilityTick" and d.ability == ab.id then
+					elseif (d.fx == "abilityTick" or d.fx == "play") and d.ability == ab.id and (ab.shape == "construct" or ab.shape == "storm") then
+						-- (nearly all of them have a play of their own by now: its beats are their steps)
 						ticks += 1
 					end
 				end
@@ -2081,6 +2083,13 @@ do
 			check(life1.battle ~= nil and why ~= nil, "a raid being walked isn't played as turns")
 			local inst = D.of(serverPlayer)
 			step(14)
+			-- (a hall waits for its monsters' models, GateReady.HOLD seconds at most: nobody's device answers here)
+			for _ = 1, 28 do
+				if inst.rooms[1].state == "active" then
+					break
+				end
+				step(1)
+			end
 			check(inst.rooms[1].state == "active" and #inst.rooms[1].monsters >= 6, "a moment after they arrive, the first room's monsters come out (" .. tostring(inst.rooms[1].monsters and #inst.rooms[1].monsters) .. ")")
 			do
 				local fits = #(inst.kinds or {}) > 0
