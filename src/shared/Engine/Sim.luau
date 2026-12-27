@@ -4663,7 +4663,7 @@ function Sim:newLifeFromHeir(parent, relId: number, seed: number)
 	end
 	-- (pack.lifeLoops) how they were brought up, and whoever is still at home
 	if pack.lifeLoops and pack.lifeLoops.inherit then
-		pack.lifeLoops.inherit(self, parent, life)
+		pack.lifeLoops.inherit(self, parent, life, report)
 	end
 	-- (builds) an heir's own build (pack.builds)
 	if pack.builds then

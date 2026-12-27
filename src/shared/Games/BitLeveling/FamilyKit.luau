@@ -12,7 +12,8 @@
 			          near = true | false     they live close by, or moved away
 			          job = "lost"            how their work is going (rel.fy.job)
 			          day = "licence"         a big day (Family.DAYS), dealt only on it
-			          act = "last"            dealt only by name (signs, farewells, what they left)
+			          act = "last"            dealt only by name ("sign", "last", or "things": somebody
+			                                  who went without a last card, a year on)
 			          two = true              somebody else of the family is needed too ({fy2})
 			          flags, notFlags, sent = n (years you sent money), w = weight (3 is ordinary),
 			          want = function(life, rel, api) }
@@ -36,7 +37,8 @@
 		dies = true     they are gone at the end of this card
 		keep = "flask"  what they left you is with you now (Family.KEEPS)
 		pass = true     you gave it to {fy2} instead
-		wakes = true    they are a Hunter from now on
+		wakes = true    they are a Hunter from now on (a number: with this letter, 1 is an E)
+		up = true       their licence is one letter better
 		join = true     they come into your party
 		taught = true   the broom move (Family.year gives it its name once you have a class)
 		meal = true     you go into the next Gate fed
@@ -49,7 +51,7 @@ K.META = {} :: { [string]: any }
 
 local FAM = {
 	bond = 1, all = 1, other = 1, mem = 1, wish = 1, job = 1, away = 1, live = 1, sent = 1, sign = 1, dies = 1, keep = 1, pass = 1, wakes = 1, join = 1,
-	taught = 1, meal = 1, vow = 1, take = 1,
+	taught = 1, meal = 1, vow = 1, take = 1, up = 1,
 }
 K.FAM = FAM
 local LOOP = { home = 1, work = 1, body = 1, name = 1, trouble = 1, time = 1, partner = 1, kid = 1, kidTrait = 1, kidDream = 1 }

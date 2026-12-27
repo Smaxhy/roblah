@@ -193,6 +193,7 @@ Loader.globals = {
 	CFrame = roblox.CFrame, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font,
 	NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange,
 	ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
+	PhysicalProperties = roblox.PhysicalProperties, -- (a wide monster's footing is slippery: HunterLive/Footing)
 	TweenInfo = { new = function(...)
 		return { ... }
 	end },
