@@ -909,6 +909,30 @@ function Motion.sweep(frame: Instance, color: Color3?, duration: number?)
 	end)
 end
 
+-- WHERE A SLIDE ENDS. A page picked again while it still slides was measured half way: its words kept that
+-- half fade for good, and its padding stayed a few pixels out, more with every fast press. So what a
+-- thing comes to rest at is remembered while it moves, and the next slide ends there too.
+local resting: { [any]: any } = {}
+local function restOf(d: any, key: string): any
+	local r = resting[d]
+	return if r and r[key] ~= nil then r[key] else d[key]
+end
+local function moving(d: any, key: string, to: any)
+	local r = resting[d]
+	if not r then
+		r = { n = 0 }
+		resting[d] = r
+	end
+	r[key] = to
+	r.n += 1
+	local n = r.n
+	task.delay(0.6, function()
+		if resting[d] == r and r.n == n then
+			resting[d] = nil
+		end
+	end)
+end
+
 -- a line of the report arriving: its words fade in as it slides the last few pixels into place
 function Motion.slideIn(view: Instance, delay: number?, dx: number?, opts: any?)
 	local owner = view :: any
@@ -925,14 +949,18 @@ function Motion.slideIn(view: Instance, delay: number?, dx: number?, opts: any?)
 		-- (a button with no words of its own, a card's choice, keeps its TextTransparency: it says
 		-- whether the choice can be taken)
 		if (d:IsA("TextLabel") or d:IsA("TextButton")) and d.Text ~= "" then
-			if d.TextTransparency < 1 then
-				table.insert(texts, { d, d.TextTransparency })
+			local to = restOf(d, "TextTransparency")
+			if to < 1 then
+				table.insert(texts, { d, to })
 				d.TextTransparency = 1
 			end
 		end
-		if d:IsA("Frame") and d.BackgroundTransparency < 1 then
-			table.insert(fills, { d, d.BackgroundTransparency })
-			d.BackgroundTransparency = 1
+		if d:IsA("Frame") then
+			local to = restOf(d, "BackgroundTransparency")
+			if to < 1 then
+				table.insert(fills, { d, to })
+				d.BackgroundTransparency = 1
+			end
 		end
 	end
 	if fade then
@@ -954,29 +982,44 @@ function Motion.slideIn(view: Instance, delay: number?, dx: number?, opts: any?)
 			pad = make("UIPadding", { Name = "MotionSlide", Parent = owner })
 			made = true
 		end
-		base, baseR = pad.PaddingLeft, pad.PaddingRight
+		base, baseR = restOf(pad, "PaddingLeft"), restOf(pad, "PaddingRight")
 		pad.PaddingLeft = UDim.new((base :: UDim).Scale, (base :: UDim).Offset + shift)
 		pad.PaddingRight = UDim.new((baseR :: UDim).Scale, (baseR :: UDim).Offset - shift)
 	end
 	local function go()
 		if not owner.Parent then
+			-- (not on the screen, or not yet: it is as it should be the moment it is. It stayed unseen)
+			for _, it in texts do
+				it[1].TextTransparency = it[2]
+			end
+			for _, it in fills do
+				it[1].BackgroundTransparency = it[2]
+			end
+			if pad and base then
+				pad.PaddingLeft, pad.PaddingRight = base, baseR
+			end
 			return
 		end
 		for _, it in texts do
 			if it[1].Parent then
+				moving(it[1], "TextTransparency", it[2])
 				Motion.tween(it[1], 0.32, { TextTransparency = it[2] })
 			end
 		end
 		for _, it in fills do
 			if it[1].Parent then
+				moving(it[1], "BackgroundTransparency", it[2])
 				Motion.tween(it[1], 0.3, { BackgroundTransparency = it[2] })
 			end
 		end
 		if pad and base then
+			moving(pad, "PaddingLeft", base)
+			moving(pad, "PaddingRight", baseR)
 			local tw = Motion.tween(pad, 0.34, { PaddingLeft = base, PaddingRight = baseR }, Enum.EasingStyle.Quart)
 			if made then
-				tw.Completed:Connect(function()
-					if pad.Parent then
+				tw.Completed:Connect(function(how: any)
+					-- (the next slide took it over: it is that one's now)
+					if pad.Parent and how ~= Enum.PlaybackState.Cancelled then
 						pad:Destroy()
 					end
 				end)

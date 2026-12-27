@@ -106,7 +106,7 @@ card("fo_c_crossing", nil, "street", "Scissors", "They've named something after 
 	{ "Let the children cut the ribbon", { charisma = 1, sanity = 6, page = "Thirty children cut the ribbon on your road crossing.", log = "There were thirty of them, and one pair of scissors. They cut the ribbon, the mayor's tie, and quite a lot of the flag." } },
 	{ "'Could it have a light?'", { intelligence = 1, sanity = 3, page = "You asked for a light on your road crossing. They gave you a slow one.", log = "They put one in. It takes four minutes to go green. Forty people stand there every morning, and say your name. Not all of them nicely." } },
 })
-card("fo_c_near", "family", "apartment", "An Egg Sandwich", "{foNearC} has found out. It was in an old newspaper, wrapped round some plates: {foGate}, the date, and your name. {foNearF} has read it twice. 'I was right there,' says {foNearF}. 'I was eating a sandwich.'", {
+card("fo_c_near", "family", "home", "An Egg Sandwich", "{foNearC} has found out. It was in an old newspaper, wrapped round some plates: {foGate}, the date, and your name. {foNearF} has read it twice. 'I was right there,' says {foNearF}. 'I was eating a sandwich.'", {
 	{ "'You'd have done the same.'", { sanity = 4, way = { word = 1 }, page = "{foNearF} found out which Gate it was.", log = "'I would not,' said {foNearF}. 'I had a SANDWICH.' Then {foNearF} had to go and look at something in the other room for a bit." } },
 	{ "'What was in it?'", { sanity = 6, page = "{foNearF} found out which Gate it was. There'd been a sandwich.", log = "'Egg,' said {foNearF}, and sat down on the floor, in the middle of all the plates. You sat down as well. It was a good half hour before anybody unwrapped another one." } },
 })

@@ -1003,6 +1003,24 @@ function Kit.measure(inst: Instance, prop: string, none: Vector2?): Vector2
 end
 local measure = Kit.measure
 
+-- HOW MANY REAL PIXELS ONE OF ITS OWN IS: every UIScale from `inst` up, multiplied. What Roblox measures
+-- (AbsoluteSize, AbsoluteContentSize, TextBounds) is in real pixels; what a page is laid out with is
+-- in its own. Only the nearest scale was taken out once, and on a phone, whose whole canvas is scaled
+-- too, the title's pages came out a third too short. The offline rig has no such measures: only a
+-- live game showed it.
+function Kit.zoomOf(inst: Instance?): number
+	local k = 1
+	local p: any = inst
+	while p and (p:IsA("GuiObject") or p:IsA("LayerCollector")) do
+		local s = p:FindFirstChildOfClass("UIScale")
+		if s and s.Scale > 0.05 then
+			k *= s.Scale
+		end
+		p = p.Parent
+	end
+	return k
+end
+
 -- A CHEVRON drawn with two bars (no font glyph: Gotham can't draw arrows, they come out as
 -- boxes). dir: "right" | "left" | "down" | "up". Centred in `parent` unless placed after.
 function Kit.chevron(parent: Instance?, size: number, color: Color3, dir: string?, z: number?): Frame
@@ -1116,6 +1134,28 @@ function Kit.onChange(inst: Instance, prop: string, fn: () -> ()): RBXScriptConn
 		return inst:GetPropertyChangedSignal(prop):Connect(fn)
 	end)
 	return if ok then conn else nil
+end
+
+-- THE SCREEN HAS ANOTHER SIZE (a phone is turned, a laptop's window is dragged): fn, once it holds
+-- still. For whoever worked a size out for the screen as it was: `gui` is its ScreenGui
+function Kit.resized(gui: Instance, fn: () -> ()): RBXScriptConnection?
+	local at, turn = measure(gui, "AbsoluteSize"), 0
+	return Kit.onChange(gui, "AbsoluteSize", function()
+		turn += 1
+		local mine = turn
+		task.delay(0.12, function()
+			if mine ~= turn or not Kit.alive(gui) then
+				return
+			end
+			local now, was = measure(gui, "AbsoluteSize"), at
+			if math.abs(now.X - was.X) > 4 or math.abs(now.Y - was.Y) > 4 then
+				at = now
+				if was.X > 1 then -- (its first size isn't another one)
+					fn()
+				end
+			end
+		end)
+	end)
 end
 
 -- (and again whenever the layout measures itself: in a live game the self-sizing pills have
@@ -2544,7 +2584,9 @@ local function something(root: Instance, sure: boolean, depth: number): boolean
 		if c:IsA("GuiObject") then
 			local o = c :: any
 			if o.Visible and o.Name ~= "Guard" then
-				if c:IsA("ViewportFrame") or ((c:IsA("ImageLabel") or c:IsA("ImageButton")) and o.Image ~= "" and o.ImageTransparency < 0.95) then
+				if o.Name == "Coming" then
+					return true -- (its page has asked, and says so itself: Kit.ask)
+				elseif c:IsA("ViewportFrame") or ((c:IsA("ImageLabel") or c:IsA("ImageButton")) and o.Image ~= "" and o.ImageTransparency < 0.95) then
 					return true
 				elseif (c:IsA("TextLabel") or c:IsA("TextButton")) and o.Text ~= "" and (not sure or o.TextTransparency < 0.95) then
 					return true
@@ -2597,6 +2639,7 @@ function Kit.hug(frame: any, body: any, least: number?): any
 		return nil
 	end
 	local most, at, born = cap.MaxSize, cap.MaxSize.Y, os.clock()
+	local home = frame.Position
 	frame:SetAttribute("Hug", low)
 	frame:SetAttribute("HugMost", most.Y) -- (UI/PageTabs: how tall it may still grow)
 	body:SetAttribute("HugBody", true)
@@ -2624,13 +2667,7 @@ function Kit.hug(frame: any, body: any, least: number?): any
 		if not Kit.alive(frame) then
 			return
 		end
-		local k = 1
-		local p: any = frame
-		while p and (p:IsA("GuiObject") or p:IsA("LayerCollector")) do
-			local sc = p:FindFirstChildOfClass("UIScale")
-			k *= if sc and sc.Scale > 0.05 then sc.Scale else 1
-			p = p.Parent
-		end
+		local k = Kit.zoomOf(frame)
 		local h = Kit.measure(list, "AbsoluteContentSize").Y / k
 		if h <= 4 then
 			return
@@ -2640,7 +2677,9 @@ function Kit.hug(frame: any, body: any, least: number?): any
 			local pad = body:FindFirstChildOfClass("UIPadding")
 			want = math.clamp(math.ceil(h + (if pad then pad.PaddingTop.Offset + pad.PaddingBottom.Offset else 0) - body.Size.Y.Offset + 2), floor(k), most.Y)
 		end
-		if math.abs(want - at) < 2 then
+		-- (while it comes in, a hair smaller than it is, its measure is a hair off as well)
+		local own = frame:FindFirstChildOfClass("UIScale")
+		if math.abs(want - at) < (if own and math.abs(own.Scale - 1) > 0.002 then 10 else 2) then
 			return
 		end
 		at = want
@@ -2665,6 +2704,23 @@ function Kit.hug(frame: any, body: any, least: number?): any
 	end
 	Kit.onChange(list, "AbsoluteContentSize", fit)
 	Kit.onChange(body, "Size", fit)
+	-- (a phone is turned: back to the middle, and as tall as this screen lets it be. It kept its old
+	-- top edge, and half of it hung over the screen's)
+	local screen = frame:FindFirstAncestorWhichIsA("LayerCollector")
+	local turned = if screen then Kit.resized(screen, function()
+		if Kit.alive(frame) then
+			frame.Position, cap.MaxSize = home, most
+			at, born = most.Y, os.clock()
+			task.defer(fit)
+		end
+	end) else nil
+	pcall(function()
+		frame.Destroying:Connect(function()
+			if turned then
+				turned:Disconnect()
+			end
+		end)
+	end)
 	-- (something laid over the page, a gift to pick: it needs the whole window while it is there)
 	pcall(function()
 		frame.ChildAdded:Connect(function()
@@ -2677,15 +2733,76 @@ function Kit.hug(frame: any, body: any, least: number?): any
 	Kit.onChange(body, "Visible", fit)
 	return { fit = fit }
 end
+-- WHAT IS COMING, IN ITS OWN SHAPE: quiet blocks that breathe while the server is asked (rows of a
+-- list, cards with a picture, tiles, a page with a figure beside its lines). Nothing to read, nothing to
+-- press; the real thing takes its place. Still where motion is off
+Kit.SHAPES = { rows = { 1, 56 }, cards = { 3, 168 }, tiles = { 5, 104 }, page = { 1, 56 } }
+function Kit.coming(parent: Instance, o: any?): Frame
+	local opts = o or {}
+	local z = opts.zIndex or 2
+	local shape = Kit.SHAPES[opts.shape or "rows"] or Kit.SHAPES.rows
+	local wide = if opts.width and opts.width > 0 then opts.width else 460
+	local across = math.max(1, math.min(shape[1], math.floor(wide / (if opts.shape == "tiles" then 104 else 150))))
+	local tall, gap = shape[2], 8
+	local f = new("Frame", { Name = "Coming", BackgroundTransparency = 1, ClipsDescendants = true, Size = opts.size or UDim2.fromScale(1, 1), Position = opts.position or UDim2.new(), LayoutOrder = opts.order or 0, ZIndex = z, Parent = parent })
+	local function block(host: Instance, pos: UDim2, size: UDim2, r: number, t: number): Frame
+		return new("Frame", { Name = "Block", BackgroundColor3 = C.strokeHi, BackgroundTransparency = t, BorderSizePixel = 0, Position = pos, Size = size, ZIndex = z + 1, Parent = host }, { Kit.corner(r) })
+	end
+	local n = opts.count or (across * math.max(2, math.ceil(420 / (tall + gap))))
+	for i = 0, n - 1 do
+		local col, row = i % across, i // across
+		local card = new("Frame", {
+			Name = "Soft",
+			BackgroundColor3 = C.panelHi,
+			BackgroundTransparency = 0.45,
+			BorderSizePixel = 0,
+			Position = UDim2.new(col / across, if col == 0 then 0 else gap / 2, 0, row * (tall + gap)),
+			Size = UDim2.new(1 / across, if across == 1 then 0 elseif col == 0 or col == across - 1 then -gap / 2 else -gap, 0, tall),
+			ZIndex = z,
+			Parent = f,
+		}, { Kit.corner(8) })
+		-- (lines of different lengths, so it reads as a list and not as a wall)
+		local long = 0.34 + 0.17 * ((i * 7) % 5) / 5
+		if across == 1 then
+			block(card, UDim2.fromOffset(12, tall / 2 - 17), UDim2.fromOffset(34, 34), 8, 0.88)
+			block(card, UDim2.fromOffset(58, tall / 2 - 13), UDim2.new(long, 0, 0, 10), 5, 0.86)
+			block(card, UDim2.fromOffset(58, tall / 2 + 6), UDim2.new(long + 0.18, 0, 0, 8), 4, 0.92)
+		else
+			block(card, UDim2.fromOffset(8, 8), UDim2.new(1, -16, 1, -48), 6, 0.93)
+			block(card, UDim2.new(0, 10, 1, -30), UDim2.new(long + 0.1, 0, 0, 9), 5, 0.86)
+			block(card, UDim2.new(0, 10, 1, -15), UDim2.new(long + 0.3, 0, 0, 7), 4, 0.92)
+		end
+		if Motion.level == "full" then
+			local ok, t = pcall(function()
+				return TweenService:Create(card, TweenInfo.new(0.85, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true, 0.09 * (row + col)), { BackgroundTransparency = 0.74 })
+			end)
+			if ok and t then
+				t:Play()
+			end
+		end
+	end
+	return f
+end
+
+-- how long a question may take before the screen says so (seconds), and before it is given up on
+Kit.SLOW_AFTER, Kit.LOST_AFTER = 6, 17
+-- "it takes long", with the way to ask again; the shapes stay under it
+function Kit.slow(parent: Instance, order: number, z: number, again: () -> (), label: string?): Frame
+	local f = new("Frame", { Name = "Slow", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order, ZIndex = z, Parent = parent }, { Kit.list(8, nil, Enum.HorizontalAlignment.Center), Kit.padding(6, 0, 6, 0) })
+	Kit.text({ Name = "Words", Text = "The server is taking its time.", FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1, ZIndex = z, Parent = f })
+	Kit.button({ name = "TryAgain", text = label or "Try again", plain = true, style = "secondary", size = UDim2.fromOffset(150, 44), textSize = 14, order = 2, zIndex = z + 1, parent = f, onClick = again })
+	return f
+end
 function Kit.guard(holder: any, opts: any?): any
 	local o = opts or {}
-	local g: any = {}
+	local g: any = { shape = o.shape }
 	local at = os.clock()
 	local opened = Kit.opened
 	Kit.opened = nil -- (it is this window's)
 	local again = o.again or (if opened and at - opened.at < 20 then opened.again else nil)
 	local card: any, state = nil, nil
 	local forced: any = nil
+	local slowed: any = nil -- (the line under a page's own waiting words)
 	local Net: any = nil
 	pcall(function()
 		Net = require(script.Parent.Parent:WaitForChild("Net") :: any)
@@ -2707,6 +2824,7 @@ function Kit.guard(holder: any, opts: any?): any
 	local handled: any = nil
 	local function press()
 		if g.retry then
+			at, handled = os.clock(), Net and Net.trouble
 			g.retry()
 		elseif again then
 			if o.close then
@@ -2719,11 +2837,35 @@ function Kit.guard(holder: any, opts: any?): any
 			o.close()
 		end
 	end
+	local function sayAgain(): string?
+		return if g.retry or again then nil else "Close"
+	end
+	local function slowLine(parent: Instance, order: number, z: number): Frame
+		return Kit.slow(parent, order, z, press, sayAgain())
+	end
+	-- (the page's own place: as big as it is, or as a card that grows with what it holds starts out)
+	local function room(): UDim2
+		local h = holder.Size.Y
+		return if h.Scale == 0 and h.Offset < 160 then UDim2.new(holder.Size.X.Scale, holder.Size.X.Offset, 0, 196) else holder.Size
+	end
 	local function show(want: string?, words: string?)
 		if want == state then
+			if card and card.Parent and want ~= "failed" then
+				card.Position, card.Size = holder.Position, room() -- (tabs came, a foot: the page moved)
+			end
 			return
 		end
+		local was = state
 		state = want
+		-- (slow: the same shapes, with a line over them)
+		if want == "slow" and was == "loading" and card and card.Parent then
+			local l = card:FindFirstChild("Loading")
+			if l then
+				l:Destroy()
+			end
+			slowLine(card, 1, holder.ZIndex + 4)
+			return
+		end
 		if card then
 			pcall(card.Destroy, card) -- (it may have gone with its window)
 			card = nil
@@ -2731,20 +2873,28 @@ function Kit.guard(holder: any, opts: any?): any
 		if not want or not holder.Parent then
 			return
 		end
+		local waits = want ~= "failed"
 		card = new("Frame", {
 			Name = "Guard",
 			BackgroundTransparency = 1,
+			ClipsDescendants = waits,
 			Position = holder.Position,
 			AnchorPoint = holder.AnchorPoint,
-			Size = UDim2.new(holder.Size.X.Scale, holder.Size.X.Offset, 0, 150),
+			Size = if waits then room() else UDim2.new(holder.Size.X.Scale, holder.Size.X.Offset, 0, 150),
 			ZIndex = holder.ZIndex + 1,
 			Parent = holder.Parent,
-		}, { Kit.list(10, nil, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center), Kit.padding(16, 18, 8, 18) })
-		if want == "loading" then
-			local l = Kit.text({ Name = "Loading", Text = "Loading...", FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1, ZIndex = holder.ZIndex + 2, Parent = card })
+		}, { Kit.list(10, nil, Enum.HorizontalAlignment.Center, if waits then Enum.VerticalAlignment.Top else Enum.VerticalAlignment.Center), Kit.padding(if waits then 12 else 16, 18, 8, 18) })
+		if waits then
+			local l = Kit.text({ Name = "Loading", Text = "Loading...", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = holder.ZIndex + 4, Parent = card })
 			l.TextTransparency = 0
+			local own = holder:FindFirstChildOfClass("UIGridLayout")
+			Kit.coming(card, { shape = g.shape or (if own then "cards" else "rows"), width = Kit.measure(holder, "AbsoluteSize").X, size = UDim2.new(1, 0, 0, 900), order = 2, zIndex = holder.ZIndex + 1 })
+			if want == "slow" then
+				l:Destroy()
+				slowLine(card, 1, holder.ZIndex + 4)
+			end
 		else
-			Kit.failed(card, 1, words, press, if g.retry or again then nil else "Close")
+			Kit.failed(card, 1, words, press, sayAgain())
 		end
 	end
 	-- (told by the window itself: it asked, and nothing came. g.retry asks again in the same window)
@@ -2765,24 +2915,32 @@ function Kit.guard(holder: any, opts: any?): any
 			local age = os.clock() - at
 			if not blank(age > 2.5) then
 				local t = Net and Net.trouble
-				local bad = (t ~= nil and t.at >= at and t ~= handled) or forced ~= nil or (age > 17 and age < 19)
-				local l = if bad then waitingWords(holder, 0) else nil
-				if l then
-					Kit.failed(l.Parent, l.LayoutOrder, (forced and forced.words) or (t and t.words), press, if g.retry or again then nil else "Close")
+				local bad = (t ~= nil and t.at >= at and t ~= handled) or forced ~= nil or (age > Kit.LOST_AFTER and age < Kit.LOST_AFTER + 2)
+				local l = if bad or age > Kit.SLOW_AFTER then waitingWords(holder, 0) else nil
+				if slowed and (bad or not l) then
+					pcall(slowed.Destroy, slowed)
+					slowed = nil
+				end
+				if l and bad then
+					Kit.failed(l.Parent, l.LayoutOrder, (forced and forced.words) or (t and t.words), press, sayAgain())
 					l:Destroy()
+				elseif l and not slowed and l.Parent and l.Parent:FindFirstChildWhichIsA("UILayout") then
+					slowed = slowLine(l.Parent, l.LayoutOrder, l.ZIndex + 1)
 				end
 				handled = t
 				forced = nil
 				show(nil)
-				task.wait(if age < 4 then 0.25 else 1)
+				task.wait(if age < 4 then 0.25 elseif age < Kit.LOST_AFTER + 2 and (l or slowed) then 0.3 else 1)
 			else
 				local t = Net and Net.trouble
 				if forced then
 					show("failed", forced.words)
-				elseif t and t.at >= at then
+				elseif t and t.at >= at and t ~= handled then
 					show("failed", t.words)
-				elseif age > 17 then
+				elseif age > Kit.LOST_AFTER then
 					show("failed")
+				elseif age > Kit.SLOW_AFTER then
+					show("slow")
 				else
 					show("loading")
 				end
@@ -2804,6 +2962,157 @@ function Kit.failed(parent: Instance, order: number, words: string?, again: (() 
 		Kit.button({ name = "TryAgain", text = label or "Try again", plain = true, style = "secondary", size = UDim2.fromOffset(150, 44), textSize = 14, order = 3, zIndex = z + 1, parent = f, onClick = again })
 	end
 	return f
+end
+
+-- A loader that calls back, as an answer to wait for: Kit.answer(function(done) load(id, done) end)
+-- (half a minute at most: then it is no answer)
+function Kit.answer(start: ((...any) -> ()) -> ()): ...any
+	local got: any = nil
+	start(function(...)
+		got = got or table.pack(...)
+	end)
+	local by = os.clock() + 30
+	while not got and os.clock() < by do
+		task.wait()
+	end
+	if not got then
+		return nil
+	end
+	return table.unpack(got, 1, got.n)
+end
+
+-- ASKING FOR WHAT A PAGE SHOWS: the one way for all of them (docs/GUI.md, "Asking").
+--		local a = Kit.ask({
+--			parent = body, order = 1,          -- where it goes: shapes, a slow line, "it didn't load"
+--			shape = "rows",                    -- what is coming looks like: rows, cards, tiles (Kit.SHAPES)
+--			key = "rankings/best",             -- (left out: nothing is kept) the last good answer is shown
+--			                                   -- at once the next time, and the new one takes its place
+--			clear = function() end,            -- (or none) takes away what the page shows now
+--			ask = function() return data, why end,   -- may take its time; nil: it didn't come
+--			show = function(data, old) end,    -- draws it. old: it is the last one, the new one is on its way
+--			closed = function() return false end,    -- (or none) the window has gone: nobody is told anything
+--		})
+--		a.go()                                 -- ask again (a tab picked again, something changed)
+-- At once the shapes of what is coming; six seconds later a line with TRY AGAIN over them; no answer or
+-- a "no": what the server said, with TRY AGAIN. An answer that comes after that is still shown.
+Kit.kept = {} :: { [string]: any } -- the last good answer of each page
+Kit.whose = nil :: any -- () -> string: whose life they are about (client/App). Another life starts with none
+-- (an answer of the server: itself when it's a yes; nil and what it said when it isn't)
+function Kit.good(res: any): (any, string?)
+	if type(res) ~= "table" then
+		return nil, nil
+	elseif res.ok == false then
+		return nil, if type(res.error) == "string" then res.error else nil
+	end
+	return res, nil
+end
+function Kit.ask(o: any): any
+	local a: any = { shown = false, turn = 0 }
+	local key: string? = if o.key then (if Kit.whose then tostring(Kit.whose()) else "") .. "/" .. o.key else nil
+	local Net: any = nil
+	pcall(function()
+		Net = require(script.Parent.Parent:WaitForChild("Net") :: any)
+	end)
+	local parent: any = o.parent
+	local z = if parent:IsA("GuiObject") then parent.ZIndex + 1 else 1
+	local box: any = nil
+	local function drop()
+		if box then
+			pcall(box.Destroy, box)
+			box = nil
+		end
+	end
+	local function over(): boolean
+		return parent.Parent == nil or (o.closed ~= nil and o.closed() == true)
+	end
+	local function show(data: any, old: boolean?)
+		drop()
+		a.shown = true
+		a.data = data
+		o.show(data, old == true)
+	end
+	local function lost(why: string?)
+		drop()
+		if a.shown then
+			-- (what was there stays, with a line over it that says how old it is)
+			box = new("Frame", { Name = "Old", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = (o.order or 1) - 1, ZIndex = z, Parent = parent })
+			new("TextLabel", { Name = "Words", BackgroundTransparency = 1, Size = UDim2.new(1, -124, 1, 0), Text = "The newest didn't load. This is from before.", FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z, Parent = box })
+			Kit.button({ name = "TryAgain", text = "Try again", plain = true, style = "secondary", size = UDim2.fromOffset(116, 36), anchor = Vector2.new(1, 0.5), position = UDim2.new(1, 0, 0.5, 0), textSize = 13, zIndex = z + 1, parent = box, onClick = function()
+				a.go()
+			end })
+			return
+		end
+		box = Kit.failed(parent, o.order or 1, why, function()
+			a.go()
+		end)
+	end
+	function a.go()
+		a.turn += 1
+		local mine, answered = a.turn, false
+		if over() then
+			return
+		end
+		local at = os.clock()
+		local kept = if key and not a.shown then Kit.kept[key] else nil
+		if kept ~= nil then
+			show(kept, true)
+		elseif not a.shown then
+			if o.clear then
+				o.clear()
+			end
+			drop()
+			box = new("Frame", { Name = "Asking", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = o.order or 1, ZIndex = z, Parent = parent }, { Kit.list(10) })
+			Kit.coming(box, { shape = o.shape, count = o.count, width = Kit.measure(parent, "AbsoluteSize").X, size = UDim2.new(1, 0, 0, o.tall or 420), order = 2, zIndex = z })
+		else
+			drop()
+		end
+		task.delay(Kit.SLOW_AFTER, function()
+			if not answered and mine == a.turn and not over() and box and box.Name == "Asking" and box.Parent then
+				Kit.slow(box, 1, z, function()
+					a.go()
+				end)
+			end
+		end)
+		task.delay(o.limit or Kit.LOST_AFTER + 3, function()
+			if not answered and mine == a.turn and not over() then
+				lost(nil)
+			end
+		end)
+		task.spawn(function()
+			local ok, data, why = pcall(o.ask)
+			answered = true
+			if mine ~= a.turn or over() then
+				return
+			end
+			if ok and data ~= nil then
+				if key then
+					Kit.kept[key] = data
+				end
+				show(data)
+			else
+				if not ok then
+					warn("[LifeSim] a page's question broke: " .. tostring(data))
+				end
+				-- (what the server said, or that it said nothing: client/Net keeps the last of it)
+				local t = Net and Net.trouble
+				lost(if ok and type(why) == "string" then why elseif t and t.at >= at then t.words else nil)
+			end
+		end)
+	end
+	-- (the page itself has the newest: an answer that came with something you did)
+	function a.set(data: any)
+		a.turn += 1
+		if key then
+			Kit.kept[key] = data
+		end
+		if not over() then
+			show(data)
+		end
+	end
+	if o.go ~= false then
+		a.go()
+	end
+	return a
 end
 
 -- a window whose whole page comes from the server: up at once, "Loading...", then show(data) in its

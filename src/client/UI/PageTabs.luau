@@ -34,6 +34,7 @@ function PageTabs.new(gui: Instance, o: any): any
 	local shownAt: string? = nil
 	local fitted: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 	local tries: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
+	local rest: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any -- (where each stood before it was moved)
 
 	local function width(): number
 		local w = 1280
@@ -86,6 +87,7 @@ function PageTabs.new(gui: Instance, o: any): any
 		if y >= top then
 			return
 		end
+		rest[w] = rest[w] or { w.Size, w.Position, w.AutomaticSize }
 		local bottom = math.max(y + h, top + 200)
 		w.AutomaticSize = Enum.AutomaticSize.None
 		w.Size = UDim2.new(w.Size.X.Scale, w.Size.X.Offset, 0, bottom - top)
@@ -163,6 +165,25 @@ function PageTabs.new(gui: Instance, o: any): any
 		end
 		refresh()
 	end
+
+	-- (a phone is turned with one of them open: it goes back to its own place and is moved clear of the
+	-- row again. It kept the height of the screen before, and hung out of this one)
+	Kit.resized(gui, function()
+		for w, r in rest do
+			if Kit.alive(w) then
+				w.Size, w.Position, w.AutomaticSize = r[1], r[2], r[3]
+			end
+		end
+		table.clear(rest)
+		table.clear(fitted)
+		table.clear(tries)
+		task.wait()
+		task.wait() -- (laid out again)
+		if Kit.alive(gui) then
+			shownAt = nil
+			refresh()
+		end
+	end)
 
 	-- (whichever key or button opened or closed one of them)
 	local gone = false

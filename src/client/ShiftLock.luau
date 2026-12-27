@@ -182,6 +182,7 @@ function ShiftLock.start(o: any?)
 		end
 		local gui = Instance.new("ScreenGui")
 		gui.Name = "ShiftLockGui"
+		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 		gui.ResetOnSpawn = false
 		gui.IgnoreGuiInset = true
 		gui.DisplayOrder = 42

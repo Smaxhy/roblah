@@ -81,7 +81,6 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			view = res.legacy
 		end
 	end
-	load(call("lgOpen", {}))
 
 	local orderN = 0
 	local function nextOrder(): number
@@ -485,21 +484,15 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	end
 
 	function render()
+		if not view then
+			return -- (a tab asked for before the answer: it opens on it)
+		end
 		for _, c in body:GetChildren() do
 			if c:IsA("GuiObject") then
 				c:Destroy()
 			end
 		end
 		orderN = 0
-		if not view then
-			sub.Text = ""
-			Kit.again(body, "The Legacy book didn't load.", nextOrder(), function()
-				load(call("lgOpen", {}))
-				render()
-			end)
-			m.setTab(tab)
-			return
-		end
 		local h = view.house or {}
 		local bk = view.book or {}
 		-- (a phone's line is short: the house is named right under it)
@@ -530,7 +523,16 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			Journal.motion(b)
 		end
 	end
-	render()
+	m.setTab(tab)
+	Kit.ask({ parent = body, shape = "rows", closed = function()
+		return open ~= m.frame
+	end, ask = function()
+		local res, why = Kit.good(call("lgOpen", {}))
+		return if res and res.legacy then res else nil, why
+	end, show = function(res)
+		load(res)
+		render()
+	end })
 
 	return {
 		frame = m.frame,

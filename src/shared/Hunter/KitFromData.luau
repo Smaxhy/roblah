@@ -962,7 +962,7 @@ local function useSolids()
 	end)
 	KitFromData.solid = ok
 	if ok then
-		log("no meshes may be built here (Game Settings > Security > Allow Mesh / Image APIs): weapons, the city and the dungeons are drawn with plain shapes fitted to them")
+		log("no meshes may be built here (Game Settings > Security > Allow Mesh / Image APIs): weapons, monsters, the city and the dungeons are drawn with plain shapes fitted to them")
 	else
 		warn("[BitLeveling] kit: the plain shapes didn't start: " .. tostring(err))
 	end
@@ -1101,8 +1101,10 @@ function KitFromData.arm(name: string, first: boolean?)
 			end
 			if KitFromData.armsMade == 0 and rep and rep.refused then
 				armsOff = true
-				warn("[BitLeveling] kit: no weapon meshes: " .. tostring(rep.why))
-				useSolids()
+				useSolids() -- (says so, once for everything)
+				if not KitFromData.solid then
+					warn("[BitLeveling] kit: no weapon meshes: " .. tostring(rep.why))
+				end
 			elseif again > 0 then
 				KitFromData.armsAgain += again
 				if again == #batch then
