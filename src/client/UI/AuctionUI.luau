@@ -27,8 +27,9 @@
 		             get and what you pay (the house's fee is the seller's; yours is the price),
 		             and your money after. A buy, or a win, is a moment: the item flies into your
 		             stash.
-		SELL         your weapons, wearables (a worn piece says so: selling it takes it off) and
-		             materials: SELL NOW, or GET MORE (its model large) in one of two ways. THE CITY
+		SELL         SELLS WELL TODAY: what you own and would never miss, who wants it and what it
+		             brings. Then your weapons, wearables (a worn piece says so: selling it takes it
+		             off) and materials: SELL NOW, or GET MORE (its model large) in one of two ways. THE CITY
 		             BIDS: its people bid on it, one against the other, for about five minutes, never
 		             under your lowest price. PLAYERS BUY: FIXED PRICE or AUCTION (a start, an optional
 		             buyout, 12/24/48 hours), the suggested price (its worth, and recent sales), the
@@ -1005,6 +1006,11 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				WeaponCard.chips(words, v.enchants, { order = 4, size = UDim2.new(1, 0, 0, 18), textSize = 12, room = cellW - 16 })
 			end
 			WeaponCard.buffLine(words, buffOf(v), { order = 5, textSize = 12, nameOnly = true, zIndex = Z })
+			-- (a wearable or a material has room under it for why they sell)
+			local why = v.kind ~= "weapon" and v.who and v.who.line
+			if why and why ~= "" and cellW >= 190 then
+				label(words, "Why", "“" .. why .. "”", 12, C.sub, F.uiMedium, 6)
+			end
 		end
 		-- who sells it, then the price and the clock, along the bottom
 		Pieces.seller(cardF, v, { px = 28, z = Z + 1, anchor = Vector2.new(0, 1), position = UDim2.new(0, 8, 1, -44), size = UDim2.new(1, -16, 0, 28), tight = cellW < 190 })
@@ -1071,7 +1077,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			title ..= ' <font color="#9aa6c0">(worn)</font>'
 		end
 		label(words, "ItemName", title, 14, color, F.uiBold, 1)
-		label(words, "Facts", factsOf(v) .. (if v.seller and not v.city then " · from " .. v.seller else ""), 12, C.sub, F.ui, 2)
+		label(words, "Facts", factsOf(v) .. (if v.seller and not v.city and not v.mine then " · from " .. v.seller else ""), 12, C.sub, F.ui, 2)
 		local fit, fitColor = Pieces.fit(v)
 		if fit and not v.mine then
 			label(words, "Fit", fit, 12, fitColor, F.uiBold, 2)
@@ -1298,7 +1304,9 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			ZIndex = Z,
 			Parent = parent,
 		}, {
-			new("UIGridLayout", { CellSize = UDim2.fromOffset(cellW, cellH), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder, FillDirectionMaxCells = cols }),
+			-- (a share of the page's real width: the last card ends where the page does. Half a pixel less,
+			-- so the last one of a row always fits)
+			new("UIGridLayout", { CellSize = UDim2.new(1 / cols, -(cols - 1) * 10 / cols - 0.5, 0, cellH), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder, FillDirectionMaxCells = cols }),
 		})
 	end
 	-- (the page's own width, less its padding and its bar: counted from 1000 the fourth card didn't
@@ -1329,22 +1337,27 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		end
 		part(name, table.concat(sig, " "), function(): (GuiObject?, { any })
 			local clocks = {}
-			local row = new("ScrollingFrame", {
+			-- (a phone slides it; on a PC all of them are there, each a share of the page's real width)
+			local slides = #list > across
+			local row = new(if slides then "ScrollingFrame" else "Frame", {
 				Name = name,
 				BackgroundTransparency = 1,
 				BorderSizePixel = 0,
-				Size = UDim2.new(1, 0, 0, 150),
-				CanvasSize = UDim2.new(),
-				AutomaticCanvasSize = Enum.AutomaticSize.X,
-				ScrollingDirection = Enum.ScrollingDirection.X,
-				ScrollBarThickness = 3,
-				ScrollBarImageColor3 = color,
+				Size = UDim2.new(1, 0, 0, if slides then 150 else 144),
 				LayoutOrder = nextOrder(),
 				ZIndex = Z,
 				Parent = body,
 			}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
+			if slides then
+				local r = row :: any
+				r.CanvasSize = UDim2.new()
+				r.AutomaticCanvasSize = Enum.AutomaticSize.X
+				r.ScrollingDirection = Enum.ScrollingDirection.X
+				r.ScrollBarThickness = 3
+				r.ScrollBarImageColor3 = color
+			end
 			for i, v in list do
-				local spot = new("TextButton", { Name = "Spot", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(tileW, 144), BackgroundColor3 = C.panelHi, LayoutOrder = i, ZIndex = Z, Parent = row }, {
+				local spot = new("TextButton", { Name = "Spot", AutoButtonColor = false, Text = "", Size = if slides then UDim2.fromOffset(tileW, 144) else UDim2.new(1 / across, -(across - 1) * 8 / across, 0, 144), BackgroundColor3 = C.panelHi, LayoutOrder = i, ZIndex = Z, Parent = row }, {
 					Kit.corner(10),
 					Kit.stroke(C.strokeHi, 1, Kit.KEYLINE),
 				})
@@ -1414,7 +1427,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 
 	local function renderBrowse()
 		-- (on a phone this line stands lower, over the list: the first thing there is what's for sale)
-		local HOW = "Bid to compete. Your coins are held until someone bids more. Buy Now wins instantly. Check My Bids and History."
+		local HOW = "Buy it, or bid on it. If somebody bids more than you, your money comes straight back."
 		if not narrow then
 			note(HOW)
 		end
@@ -2151,7 +2164,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				local function of(n: number): number
 					return math.floor(n * qty / per)
 				end
-				town = { from = of(t.from), most = of(t.most), keep = of(t.keep), top = of(t.top) }
+				town = { from = of(t.from), most = of(t.most), keep = of(t.keep), top = of(t.top), who = t.who, say = t.say }
 				if town.from < 1 then
 					town = nil
 				end
@@ -2181,7 +2194,12 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		if shown.equipped then
 			label(words, "Worn", if isWear then '<font color="#ffc85a">YOU WEAR IT</font> · selling it takes it off' else '<font color="#ffc85a">IT IS IN YOUR HAND</font> · selling it leaves the hand empty', 12, C.sub, F.uiMedium, 6)
 		end
-		local unpick = hlist(words, "UnpickRow", 34, 6, 7)
+		local whoWants = town and town.who and market.sellables.people and market.sellables.people[town.who]
+		if whoWants then
+			new("Frame", { Name = "Gap", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 2), LayoutOrder = 7, ZIndex = Z, Parent = words })
+			Pieces.wants(words, whoWants, town.say, { px = 46, order = 8, z = Z, word = "MIGHT WANT IT" })
+		end
+		local unpick = hlist(words, "UnpickRow", 34, 6, 9)
 		button(unpick, "PICK ANOTHER", C.sub, true, function()
 			selling = nil
 			render()
@@ -2434,7 +2452,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 	-- a card's two ways to sell: SELL NOW (on the spot) and GET MORE (the city bids, or players buy)
 	local function sellButtons(side: Instance, v: any, quick: number?, itemPayload: any, onList: () -> (), key: string)
 		if quick and quick > 0 then
-			button(side, "SELL NOW · " .. short(quick), C.good, true, function()
+			button(side, "SELL NOW · " .. short(quick), C.sub, true, function()
 				quickSell(itemPayload, v, quick)
 			end, 2, "Quick" .. key)
 		end
@@ -2461,6 +2479,48 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				toTab("browse")
 			end }, "sell")
 			return
+		end
+		-- SELLS WELL TODAY: what you own and would never miss, the dearest first: who wants it, what it
+		-- brings, one press
+		local spare = {}
+		local seen: { [string]: boolean } = {}
+		for _, list in { s.weapons or {}, s.accessories or {} } do
+			for _, v in list do
+				if market.city and v.spare and v.town and not v.equipped and not seen[v.gear or ""] then
+					seen[v.gear or ""] = true
+					table.insert(spare, v)
+				end
+			end
+		end
+		table.sort(spare, function(x, y)
+			if x.town.keep ~= y.town.keep then
+				return x.town.keep > y.town.keep
+			end
+			return tostring(x.gear) < tostring(y.gear)
+		end)
+		if #spare > 0 then
+			heading("SELLS WELL TODAY")
+			local n = math.min(#spare, if narrow then 2 else 3)
+			local row = new("Frame", { Name = "SellsWellRow", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), ZIndex = Z, Parent = body }, {
+				new("UIListLayout", { FillDirection = if narrow then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+			})
+			for i = 1, n do
+				local v = spare[i]
+				-- (one or two on a PC stay as wide as three: a card isn't a banner)
+				Pieces.sells(row, v, {
+					order = i,
+					size = if narrow then UDim2.new(1, 0, 0, 0) else UDim2.new(1 / 3, -6, 0, 0),
+					narrow = narrow,
+					name = cardName(v),
+					color = colorOf(v),
+					item = previewItem(v),
+					who = s.people and s.people[v.town.who or ""],
+					price = if v.town.keep >= v.town.top then cash(v.town.top) else string.format("%s to %s", short(v.town.keep), cash(v.town.top)),
+					onGo = function()
+						pickToSell(if v.kind == "accessory" then "accessory" else "weapon", v)
+					end,
+				})
+			end
 		end
 		heading("WEAPONS")
 		if #(s.weapons or {}) == 0 then
@@ -2711,7 +2771,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			for _, n in s.cores or {} do
 				table.insert(out, tostring(n))
 			end
-			table.insert(out, tostring(selling and (selling.gear or selling.kind)))
+			table.insert(out, tostring(selling and (selling.gear or selling.kind)) .. "/" .. tostring(market.limits and market.limits.selling))
 		elseif tab == "listings" then
 			for _, v in market.myListings or {} do
 				add(v)
@@ -2947,6 +3007,10 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		end,
 		market = function(): any
 			return market
+		end,
+		-- (a fresh look at the server, as a push brings one)
+		fresh = function()
+			(refreshHook :: () -> ())()
 		end,
 		-- (one listing's page, by its id)
 		show = function(id: string)

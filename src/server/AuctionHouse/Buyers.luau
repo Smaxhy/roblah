@@ -16,6 +16,8 @@
 	way to come by one, so buying to sell on always loses (tests/city_market_check walks it).
 
 		city.saleFrom(item, quick)                    the lowest price to suggest: never less than SELL NOW
+		city.wanter(life, uid, item, t)               who'd like to have it most right now (the sell
+		                                              page shows them): put it up, and they do bid
 		city.sellTo(data, a, uid, item, low, quick, t)   it goes up -> { ok, id } | { ok = false, error }
 		city.takeBack(data, a, uid, id, t)            while nobody has bid
 		city.tendSales(data, a, uid, t)               -> events { k = "sold" | "unsold" }
@@ -48,6 +50,8 @@ Buyers.CONFIG = {
 	step = 0.05,
 	keep = 8,
 	known = 0.4, -- how often one of the bidders is somebody from your own life
+	wants = 5400, -- who wants a thing most changes this often (seconds)
+	keen = 0.86, -- and that one pays at least this much of the most anybody pays
 	-- somebody asks about what you have up for players
 	askFirst = { 150, 700 },
 	askAgain = { 900, 2700 },
@@ -134,8 +138,8 @@ function Buyers.bind(city: any, ctx: any)
 		end
 		return out
 	end
-	-- somebody from your own life who could use it (and gets on with you)
-	local function friendFor(k: any, life: any, item: any): string?
+	-- the people from your own life who could use it (and get on with you)
+	local function friendsFor(life: any, item: any): { string }
 		local f = items.facts(item)
 		local could = {}
 		for _, rel in (life and life.relations) or {} do
@@ -143,11 +147,38 @@ function Buyers.bind(city: any, ctx: any)
 				table.insert(could, "r:" .. tostring(rel.id))
 			end
 		end
-		return pick(k, could)
+		return could
 	end
 	local function wantLine(who: any, item: any, n: number): string
 		local list = if who.known then folk.WANTS.known else folk.WANTS[KIND[item.k]]
 		return list[(math.max(1, n) - 1) % #list + 1]
+	end
+	-- who would like to have it most, and which reason they give: the same one for a good hour, however
+	-- often you look (no dice: the thing, the player and the hour)
+	function city.wanter(life: any, uid: number, item: any, t: number): (string?, number)
+		local h = 5381
+		for _, b in { string.byte(tostring(items.code(item)) .. ":" .. tostring(uid) .. ":" .. tostring(math.floor(t / CFG.wants)), 1, -1) } do
+			h = (h * 33 + b) % 2147483647
+		end
+		local close = friendsFor(life, item)
+		if #close > 0 and h % 5 < 2 then
+			return close[math.floor(h / 5) % #close + 1], math.floor(h / 97) % 40 + 1
+		end
+		local pool = crowd(item)
+		return pool[math.floor(h / 5) % math.max(1, #pool) + 1], math.floor(h / 97) % 40 + 1
+	end
+	-- the same, as a screen shows them: their key, the face and the job (once each, however many things
+	-- they'd like), and what they say
+	function city.wantedBy(life: any, uid: number, item: any, t: number, people: { [string]: any }): (string?, string?)
+		local key, n = city.wanter(life, uid, item, t)
+		local who = key and person(life, key)
+		if not who then
+			return nil, nil
+		end
+		if not people[key :: string] then
+			people[key :: string] = { name = who.name, first = who.first, job = who.job, look = who.look, age = who.age, rank = who.rank, known = who.known }
+		end
+		return key, wantLine(who, item, n)
 	end
 
 	-- ── A CITY SALE ─────────────────────────────────────────────────────────
@@ -205,9 +236,15 @@ function Buyers.bind(city: any, ctx: any)
 		local rv, used = {}, {}
 		local pool = crowd(item)
 		local many = whole(k, CFG.many[1], CFG.many[2])
+		-- (the one the sell page showed is there, with the reason they gave)
+		local keen, reason = city.wanter(life, uid, item, t)
+		if keen and person(life, keen) then
+			used[keen] = true
+			table.insert(rv, { w = keen, s = reason })
+		end
 		if roll(k) < CFG.known then
-			local key = friendFor(k, life, item)
-			if key then
+			local key = pick(k, friendsFor(life, item))
+			if key and not used[key] then
 				used[key] = true
 				table.insert(rv, { w = key })
 			end
@@ -222,15 +259,13 @@ function Buyers.bind(city: any, ctx: any)
 				table.insert(rv, { w = key })
 			end
 		end
-		local lines = whole(k, 1, 40)
 		for i, r in rv do
-			r.l = math.clamp(math.floor(most * between(k, CFG.limit[1], CFG.limit[2])), 1, most)
+			r.l = math.clamp(math.floor(most * between(k, if r.w == keen then CFG.keen else CFG.limit[1], CFG.limit[2])), 1, most)
 			-- (each their own reason: no two say the same)
-			r.s = lines + i
+			r.s = r.s or (reason + i - 1)
 		end
 		-- (at the price the house suggests somebody always wants it)
-		local first = rv[whole(k, 1, #rv)]
-		first.l = math.max(first.l, math.min(most, from))
+		rv[1].l = math.max(rv[1].l, math.min(most, from))
 		k.n += 1
 		local S: any = { id = "C" .. k.n, i = item, low = low, k = 0, c = t, e = t + CFG.saleFor, nb = t + whole(k, CFG.first[1], CFG.first[2]), rv = rv, log = {} }
 		if not items.take(life, item) then
@@ -272,7 +307,8 @@ function Buyers.bind(city: any, ctx: any)
 				table.insert(can, r)
 			end
 		end
-		local r = pick(k, can)
+		-- (whoever wants it most speaks first)
+		local r = if S.k == 0 and can[1] == S.rv[1] then can[1] else pick(k, can)
 		if not r then
 			return false
 		end
@@ -430,7 +466,7 @@ function Buyers.bind(city: any, ctx: any)
 				local amount = math.clamp(round(math.floor(most * between(k, CFG.askShare[1], CFG.askShare[2]) + 0.5)), math.min(most, city.saleFrom(u.item, u.quick or 0)), most)
 				local full = u.price ~= nil and amount >= u.price
 				amount = if full then u.price else amount
-				local key = if roll(k) < CFG.known then friendFor(k, life, u.item) else nil
+				local key = if roll(k) < CFG.known then pick(k, friendsFor(life, u.item)) else nil
 				key = key or pick(k, crowd(u.item))
 				local who = key and person(life, key)
 				if who and amount >= 1 and after(amount) >= (u.quick or 0) then
