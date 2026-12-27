@@ -383,7 +383,7 @@ end
 -- LOAD: the armour and the weapon against what is easy to carry
 A.LOADS = {
 	{ id = "light", upto = 0.6, name = "Light load", haste = 0.04, speed = 0.04, dodge = 0, line = "Blows and steps a little quicker." },
-	{ id = "even", upto = 1.0, name = "Fair load", haste = 0, speed = 0, dodge = 0, line = "Nothing gained, nothing lost." },
+	{ id = "even", upto = 1.0, name = "Fair load", haste = 0, speed = 0, dodge = 0, line = "You move as fast as ever." },
 	{ id = "heavy", upto = 1.3, name = "Heavy load", haste = -0.06, speed = -0.06, dodge = 0, line = "Slower blows and steps." },
 	{ id = "over", upto = math.huge, name = "Too heavy", haste = -0.16, speed = -0.14, dodge = -1, line = "Much slower, and one dodge fewer. More Strength or Vitality would carry it." },
 }

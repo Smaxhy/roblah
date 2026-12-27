@@ -300,7 +300,7 @@ end, draw = function(list: any, v: any)
 	local at = counter()
 	if not v.posted then
 		local left = if v.nextIn then string.format(" The next one is about %d min away.", math.max(1, math.ceil(v.nextIn / 60))) else ""
-		Kit.empty(list, "In a Big Hunt many Gates open at once and everyone in the city fights together. The Association calls one every so often." .. left, at(), "gate")
+		Kit.empty(list, "In a Big Hunt many Gates open at once and the whole city fights together." .. left, at(), "gate")
 		if type(v.last) == "table" then
 			Kit.section(list, "The last hunt", at(), if v.last.outcome == "won" then "Won" else "Called off")
 			ranking(list, at, v.last.ranking)

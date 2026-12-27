@@ -613,7 +613,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				current()
 			else
 				clear()
-				Kit.empty(body, "A guild is a team of Hunters. Start a life, and look for one that suits you.", 1)
+				Kit.empty(body, "A guild is a team of Hunters. Start a life to look for one.", 1)
 			end
 		end
 	end
