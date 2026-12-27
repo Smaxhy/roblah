@@ -61,7 +61,7 @@ function Holsters.solids(model: Model, bare: boolean?): { Box }
 	end
 	local legR, legL = model:FindFirstChild("Right Leg"), model:FindFirstChild("Left Leg")
 	for _, p in model:GetChildren() do
-		if not p:IsA("BasePart") or p:IsA("MeshPart") or LIMBS[p.Name] then
+		if not p:IsA("BasePart") or p:IsA("MeshPart") or p:GetAttribute("WorldPiece") or LIMBS[p.Name] then
 			continue
 		end
 		local worn = p:GetAttribute("WeaponPiece")

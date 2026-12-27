@@ -89,6 +89,11 @@ def wedge_mesh():
     return v, np.array(t)
 
 
+def corner_mesh():
+    v = np.array([[-.5, -.5, -.5], [.5, -.5, -.5], [-.5, -.5, .5], [.5, -.5, .5], [.5, .5, -.5]])
+    return v, np.array([(0, 1, 3), (0, 3, 2), (0, 2, 4), (2, 3, 4), (3, 1, 4), (1, 0, 4)])
+
+
 def cyl_mesh(n=16):
     a = np.arange(n) * 2 * math.pi / n
     ring = np.stack([np.zeros(n), np.cos(a) * .5, np.sin(a) * .5], 1)
@@ -113,7 +118,7 @@ def ball_mesh(n=12, m=8):
     return np.array(v), np.array(t)
 
 
-SHAPES = {"Block": box_mesh(), "Wedge": wedge_mesh(), "Cylinder": cyl_mesh(), "Ball": ball_mesh()}
+SHAPES = {"Block": box_mesh(), "Wedge": wedge_mesh(), "CornerWedge": corner_mesh(), "Cylinder": cyl_mesh(), "Ball": ball_mesh()}
 KINDS = {"Neon": "neon", "Glass": "glass", "ForceField": "glass", "Metal": "metal", "DiamondPlate": "metal", "Foil": "metal", "CorrodedMetal": "rough", "SmoothPlastic": "smooth", "Plastic": "smooth", "Marble": "smooth", "Ice": "smooth", "Glacier": "smooth"}
 WATER = {"Water", "Pond", "Bay", "Sea", "Ocean", "Lagoon"}
 

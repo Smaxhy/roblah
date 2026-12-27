@@ -1073,9 +1073,11 @@ function Stage:burn(t0: number, t1: number)
 		local k = math.clamp((t - t0) / math.max(0.05, gone - t0), 0, 1)
 		local h = self.glowing
 		if h then
-			h.FillTransparency = 1 - k * k
+			-- (it glows in its own colour, its own shape still in it; all white only for the last blink)
+			local last = math.clamp((t - gone + 0.09) / 0.09, 0, 1)
+			h.FillTransparency = 1 - 0.55 * k * k - 0.45 * last
 			h.OutlineTransparency = 1 - math.min(1, k * 2)
-			h.FillColor = tone:Lerp(white, k * k * 0.85)
+			h.FillColor = tone:Lerp(white, 0.25 * k + 0.6 * last)
 			if t >= t1 then
 				h.Enabled = false
 			end
@@ -1102,6 +1104,9 @@ function Stage:burn(t0: number, t1: number)
 				self:sound("boss.debris", self.foot)
 				self:sound("holy.chime", self.foot, { rank = 1, volume = 0.5 })
 				self:shake(0.35)
+				if self.onBurst then
+					self.onBurst(at)
+				end
 			end
 		end
 	end

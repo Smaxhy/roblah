@@ -29,6 +29,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local Layers = require(script.Parent:WaitForChild("Layers")) :: any -- (one window at a time)
 local Format = require(script.Parent:WaitForChild("Format"))
+local FigureReady = require(script.Parent.Parent:WaitForChild("FigureReady"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
 local F = Theme.fonts
 local Shared = require(script.Parent:WaitForChild("Kit")) -- (the game's one kit: frames, shades)
@@ -314,7 +315,7 @@ function Kit.portrait(parent: Instance, desc: any, opts: any?): any
 					d.Anchored = true
 				end
 			end
-			m.Parent = vp
+			FigureReady.present(vp, m) -- (never half dressed: a plain body stands there until it's whole)
 		end
 	end
 	return vp

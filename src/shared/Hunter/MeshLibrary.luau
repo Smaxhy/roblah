@@ -58,6 +58,9 @@ MeshLibrary.coming = nil :: ((string) -> boolean)?
 -- (Hunter/KitFromData, a client's) the weapon meshes built so far, and the call that builds one more
 MeshLibrary.arms = nil :: Instance?
 MeshLibrary.arm = nil :: ((string, boolean?) -> ())?
+-- (Hunter/SolidKit, a client's) set where the place may not build meshes at all: a weapon's pieces are
+-- laid as Roblox's own shapes, and MeshLibrary.dress works without a kit
+MeshLibrary.solids = nil :: any
 -- how much of a weapon to draw (client/KitDresser sets it as it dresses): "full" (yours, a menu's),
 -- "lite" (someone else's: a very fine piece's lighter mesh), "none" (far off: its plain blocks)
 MeshLibrary.armLevel = "full"
@@ -863,7 +866,8 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 			return own
 		end
 	end
-	if not MeshLibrary.ready() then
+	local solids = MeshLibrary.solids
+	if not MeshLibrary.ready() and not solids then
 		return own
 	end
 	gait = gait or (model:GetAttribute("Gait") :: string?)
@@ -948,6 +952,25 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 			end
 		end
 		local t = role and template(role)
+		if role and not t and weapon and solids then
+			local m, known = solids.arm(p, MeshLibrary.armLevel)
+			if known then
+				if m then
+					m.Name = p.Name .. "Mesh"
+					m:SetAttribute("KitRole", role)
+					m.Parent = p.Parent
+					done += 1
+				end
+				p:SetAttribute("Dressed", true)
+				dressedNames[p.Name] = true
+				local id = p:GetAttribute("MeshId")
+				if type(id) == "string" then
+					covered[id] = true
+				end
+				hide(p, m)
+			end
+			continue
+		end
 		if role and not t and weapon then
 			-- (a weapon's piece: only its own mesh will do. Asked for; its blocks show until it comes)
 			if MeshLibrary.arm then

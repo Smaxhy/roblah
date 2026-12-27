@@ -122,10 +122,18 @@ Rig.run("arcs_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun",
 	local hp0 = f2.hp
 	local on = f2.monsters[1]
 	if on then
-		on.model:PivotTo(t.CFrame.new(f2.pos + Vector3.new(2, 3, 0)))
+		on.hum.MaxHealth, on.hum.Health = 1e9, 1e9 -- (the front's own team hits it too: this is about the point)
 	end
-	t.wait(3)
+	for _ = 1, 3 do
+		if on then
+			on.model:PivotTo(t.CFrame.new(f2.pos + Vector3.new(2, 3, 0)))
+		end
+		t.wait(1)
+	end
 	check(f2.hp < hp0, "a monster standing on a defend point wears it down")
+	if on then
+		on.hum.Health = 0
+	end
 	local wrecks0 = #E.wrecks
 	t.put(hana.p, f2.pos + Vector3.new(20, 4, 0)) -- (told to whoever fights there)
 	f2.hp = 0

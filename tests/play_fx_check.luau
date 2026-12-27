@@ -24,7 +24,7 @@ local takes = serde.decode("json", fs.readFile(file))
 local H = require("../tools/vfx/fx_harness")
 local PLAIN = process.env.PLAIN == "1"
 local blocks = require("./block_look")
-local h = H.new({ tier = "high", step = 1 / 20, noImages = PLAIN })
+local h = H.new({ tier = "high", step = 1 / 20, noImages = PLAIN, random = true })
 local SkillFx = h.SkillFx
 local PlayFx = h.optional("PlayFx")
 local ReignFx = h.optional("ReignFx")

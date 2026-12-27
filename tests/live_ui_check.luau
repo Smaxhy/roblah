@@ -57,8 +57,22 @@ local ProxyInstance = { new = function(className, parent)
 end }
 
 local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
+-- (the two model calls Lune hasn't got, as tests/outfits_check makes them)
+roblox.implementMethod("Model", "GetPivot", function(self)
+	local p = self.PrimaryPart or self:FindFirstChildWhichIsA("BasePart", true)
+	return if p then p.CFrame else roblox.CFrame.new()
+end)
+roblox.implementMethod("Model", "PivotTo", function(self, to)
+	local by = to * self:GetPivot():Inverse()
+	for _, d in self:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CFrame = by * d.CFrame
+		end
+	end
+end)
 local hairCache = I.new("Folder")
 hairCache.Name = "HunterHairCache"
+local SPAWNED = setmetatable({}, { __mode = "k" })
 local signal = { Connect = function()
 	return { Disconnect = function() end, Connected = true }
 end }
@@ -69,9 +83,20 @@ Loader.globals = {
 	ColorSequence = roblox.ColorSequence, TweenInfo = { new = function(...)
 		return { ... }
 	end },
+	-- (a spawned thread that waits is left standing there: a wait that came back at once turned every
+	-- "look again next frame" loop, the option pictures' for one, into one that never ended)
 	task = { spawn = function(f, ...)
-		f(...)
+		local t = coroutine.create(f)
+		SPAWNED[t] = true
+		local fine, e = coroutine.resume(t, ...)
+		if not fine then
+			error(e, 0)
+		end
+		return t
 	end, delay = function() end, wait = function()
+		if SPAWNED[coroutine.running()] then
+			coroutine.yield()
+		end
 		return 0
 	end, defer = function(f, ...)
 		f(...)
