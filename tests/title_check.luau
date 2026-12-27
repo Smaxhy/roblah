@@ -419,10 +419,14 @@ for _, device in { "laptop", "phone", "tall", "tablet" } do
 	end
 	check(b and c and top == b and c.y >= b.y + b.h and c.y - (b.y + b.h) < 14 and math.abs(b.w - c.w) < 1, what .. ": the first button, CONTINUE right under it")
 	local tile = T.find("Tile_BACK")
-	check(tile and tile.Kicker.Text == "GO BACK TO KAI" and tile.Line.Text == "C-rank Gate, hall 2 of 6. Your place is kept." and tile:FindFirstChild("GoEnd") ~= nil and brights() == 1, what .. ": says whom and where, the one bright thing on the screen")
+	-- (a low screen has room for the first half of the line: where they are)
+	local function says(where: string): string
+		return if device == "phone" then where else where .. " Your place is kept."
+	end
+	check(tile and tile.Kicker.Text == "GO BACK TO KAI" and tile.Line.Text == says("C-rank Gate, hall 2 of 6.") and tile:FindFirstChild("GoEnd") ~= nil and brights() == 1, what .. ": says whom and where, the one bright thing on the screen")
 	layoutOk(T, what)
 	T.title.setBack({ id = 502, name = "Kai", gate = true, line = "C-rank Gate, at the boss. Your place is kept." })
-	check(T.find("Tile_BACK") == tile and tile.Line.Text == "C-rank Gate, at the boss. Your place is kept.", what .. ": they are further on: only its words change")
+	check(T.find("Tile_BACK") == tile and tile.Line.Text == says("C-rank Gate, at the boss."), what .. ": they are further on: only its words change")
 	-- (two quick presses while the server is at it are one)
 	local let = false
 	T.on.back = function()
@@ -438,7 +442,7 @@ for _, device in { "laptop", "phone", "tall", "tablet" } do
 	check(#T.calls == before + 1 and T.last().name == "back" and tile.Line.Text == "On your way to Kai.", what .. ": pressed twice, asked once, and it says so")
 	let = true
 	T.env.run(0.3, 12)
-	check(tile.Line.Text == "C-rank Gate, at the boss. Your place is kept.", what .. ": turned away: it can be pressed again")
+	check(tile.Line.Text == says("C-rank Gate, at the boss."), what .. ": turned away: it can be pressed again")
 	T.press("Tile_CONTINUE")
 	check(T.last().name == "continue", what .. ": CONTINUE goes on without them")
 	-- (a page that is open stays open)

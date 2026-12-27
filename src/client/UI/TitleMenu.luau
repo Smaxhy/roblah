@@ -275,6 +275,11 @@ function TitleMenu.show(parent: Instance, env: any): any
 	local function asBack(v: any): any
 		return if type(v) == "table" and type(v.name) == "string" and v.name ~= "" then { id = v.id, name = v.name, line = tostring(v.line or "") } else nil
 	end
+	-- (what stands under their name: where they are; on a low screen only that)
+	local function lineOf(v: any): string
+		local where = if measure(parent).Y < 560 then string.match(v.line, "^(.-%.) ") else nil
+		return where or v.line
+	end
 	local handle: any = { gui = gui, stage = stage, back = asBack(env.back), over = if type(env.over) == "string" and env.over ~= "" then env.over else nil }
 	local body: Frame? = nil -- (everything on it: made again when the screen changes shape)
 	local pageOpen: string? = nil
@@ -620,7 +625,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 					end
 					handle.going = nil
 					if alive and l and l.Parent and handle.back then
-						l.Text = handle.back.line
+						l.Text = lineOf(handle.back)
 					end
 				end)
 			end })
@@ -644,7 +649,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 				y += 15
 			end
 			words(mateTile, "Kicker", if two then name else "GO BACK TO " .. name, size, C.text, F.display, UDim2.fromOffset(x, y), UDim2.fromOffset(room, size + 2), { TextTruncate = Enum.TextTruncate.AtEnd })
-			words(mateTile, "Line", if handle.going then "On your way to " .. mate.name .. "." else mate.line, 13, C.sub, F.uiMedium, UDim2.fromOffset(x, y + size + (if two then 3 else 6)), UDim2.fromOffset(room, math.max(16, mateH - y - size - (if two then 6 else 12))), { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd })
+			words(mateTile, "Line", if handle.going then "On your way to " .. mate.name .. "." else lineOf(mate), 13, C.sub, F.uiMedium, UDim2.fromOffset(x, y + size + (if two then 3 else 6)), UDim2.fromOffset(room, math.max(16, mateH - y - size - (if two then 6 else 12))), { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd })
 		elseif note then
 			-- (it is over: how it ended and what they got, where the button stood)
 			local strip = make("Frame", { Name = "GateOver", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, mateH), ZIndex = 7 }, col)
@@ -1227,7 +1232,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 		if was and handle.back and was.name == handle.back.name and tile then
 			local l = tile:FindFirstChild("Line")
 			if l and not handle.going then
-				l.Text = handle.back.line
+				l.Text = lineOf(handle.back)
 			end
 			return
 		end

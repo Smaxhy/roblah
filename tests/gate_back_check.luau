@@ -12,6 +12,8 @@
 	  7. they take another Gate instead: their halls are paid, and the old place is free
 	  8. another server, where nobody knows that Gate; a save somebody has tampered with
 	  9. a friend they were with, out in the city: the same button
+	 10. the friends are on another server (server/FriendServers): the button is there too, one press goes to
+	     that server, and the other half of the press is done there. In Studio: one friendly line
 	Exit code 1 on any failure.
 ]]
 local Rig = require("./work_rig")
@@ -328,5 +330,137 @@ Rig.run("gate_back_check", { maxSeconds = 20000, hunters = { { "Mina", 501, 3, "
 		R.again(mina)
 		check(title(mina) == nil, "he has gone home: no button")
 		local _ = HW
+	end)()
+
+	print("10. on another server")
+	;(function()
+		-- (Roblox's own services, stood in for: notes on where everybody is, and the way over)
+		local notes: { [string]: any } = {}
+		local map = {
+			SetAsync = function(_, key, v)
+				notes[key] = v
+			end,
+			GetAsync = function(_, key)
+				return notes[key]
+			end,
+			UpdateAsync = function(_, key, fn)
+				notes[key] = fn(notes[key])
+			end,
+			RemoveAsync = function(_, key)
+				notes[key] = nil
+			end,
+		}
+		local went: { any } = {}
+		local studio = S.FriendServers
+		local Real = h.require(h.serverRoot.FriendServers)
+		local guid = 0
+		local F = Real.install(S, {
+			studio = false, placeId = 77, jobId = "here", newOptions = function(dest)
+				return dest
+			end,
+			TeleportService = { TeleportInitFailed = { Connect = function() end }, TeleportAsync = function(_, place, list, o)
+				table.insert(went, { place = place, who = list[1].UserId, job = o.job, own = o.own })
+			end },
+			MemoryStoreService = { GetHashMap = function()
+				return map
+			end },
+			MessagingService = { PublishAsync = function() end },
+			HttpService = { GenerateGUID = function()
+				guid += 1
+				return "guid-" .. guid
+			end },
+		})
+		check(F.jobId == "here" and F.placeId == 77, "it says which server this is")
+
+		R.again(kai) -- (he had gone home)
+		-- a Gate here writes itself on the note of whoever is in it, and goes from it when it's over
+		local inst = R.start(kai, { mina, jun })
+		if not inst then
+			return
+		end
+		h.removePlayer(mina.p)
+		t.wait(1)
+		check(notes["502"] and notes["502"].gate == inst.id and notes["502"].job == "here", "Kai's note says which Gate he is in, for Mina wherever she comes back")
+		local save = h.saved.Player_501.life.gateSeat
+		check(save and save.with and save.with[1] and save.with[1].id == 502, "and her save says whom to look for")
+		D.leave(jun.p)
+		D.leave(kai.p)
+		t.wait(1)
+		check(notes["502"] and notes["502"].gate == nil, "the Gate is over: his note says so at once")
+		t.wait(8)
+
+		-- she comes back on another server than the one the Gate is on
+		local function elsewhere(gate: number?)
+			local x = h.saved.Player_501.life.gateSeat
+			x.job, x.key, x.inst = "there", "there/5/501/1/1", 5
+			x.t = os.time()
+			notes["502"] = { job = "there", place = 77, city = "Seoul", name = "Kai", gate = gate, t = os.time() }
+		end
+		elsewhere(5)
+		local m = t.mark()
+		R.again(mina)
+		title(mina)
+		t.wait(3)
+		local over, back = told(mina, m)
+		check(#over == 0 and type(back) == "table" and back.name == "Kai" and back.gate == true, "the Gate stands on the other server: GO BACK TO KAI comes up", back and back.line)
+		check(type(mina.life.gateSeat) == "table", "and her place isn't given up")
+		local r = mina.call("frBack", {})
+		check(r and r.ok and r.teleporting and #went == 1 and went[1].who == 501 and went[1].job == "there" and went[1].place == 77, "one press, and she is on her way there", r and r.error or #went)
+		local out = h.saved.Player_501
+		h.removePlayer(mina.p)
+		out = h.saved.Player_501
+		check(out.trip and out.trip.back == true and type(out.life.gateSeat) == "table", "her save says what the press was, and still holds her place")
+		-- (the other side of it: this server stands in for that one)
+		R.again(mina)
+		check(mina.p:GetAttribute("Arrived") == "back" and mina.session.profile.Data.trip == nil, "there, no title comes in between")
+
+		-- it is over over there
+		h.removePlayer(mina.p)
+		if type(h.saved.Player_501.life.gateSeat) ~= "table" then
+			check(false, "(her place is still in her save)")
+			return
+		end
+		elsewhere(nil)
+		t.wait(21) -- (a server remembers a note for 20 seconds)
+		m = t.mark()
+		R.again(mina)
+		local xp = R.books(mina).xp
+		check((title(mina) or {}).gate ~= true, "that Gate is over over there: no button")
+		t.wait(3)
+		over = told(mina, m)
+		check(#over == 1 and mina.life.gateSeat == nil and R.books(mina).xp > xp, "her halls are paid here", over[1])
+
+		-- the friend she was with is out in the city, on the other server
+		h.removePlayer(mina.p)
+		h.saved.Player_501.lastWith = { id = 502, name = "Kai", t = os.time() }
+		h.removePlayer(kai.p)
+		notes["502"] = { job = "there", place = 77, city = "Seoul", name = "Kai", t = os.time() }
+		t.wait(21)
+		m = t.mark()
+		R.again(mina)
+		title(mina)
+		t.wait(3)
+		over, back = told(mina, m)
+		check(type(back) == "table" and back.name == "Kai" and back.line == "In Seoul, on another server.", "a friend in the city over there: the button says so", back and back.line)
+		r = mina.call("frBack", {})
+		check(r and r.ok and r.teleporting and #went == 2 and went[2].job == "there", "and one press goes there", r and r.error)
+		h.removePlayer(mina.p)
+		-- (somebody she isn't friends with any more, or a server nobody can join: nothing)
+		h.saved.Player_501.lastWith = { id = 502, name = "Kai", t = os.time() }
+		notes["502"] = { job = "there", place = 77, city = "Seoul", vip = true, name = "Kai", t = os.time() }
+		t.wait(21)
+		R.again(mina)
+		title(mina)
+		t.wait(3)
+		check(mina.call("frBackTo", {}).backTo == false, "a private server: no button that leads nowhere")
+
+		-- Studio: nobody can be moved; one line says so and she plays on
+		h.removePlayer(mina.p)
+		S.FriendServers = studio
+		h.saved.Player_501.lastWith = { id = 502, name = "Kai", t = os.time() }
+		R.again(mina)
+		check(title(mina) == nil and mina.call("frBackTo", {}).backTo == false, "in Studio: no button for another server")
+		local why = studio.send({ mina.p }, { job = "there", place = 77 }, {})[mina.p]
+		check(type(why) == "string" and string.find(why, "only works in the published game", 1, true) ~= nil and S.moving[mina.p] == nil, "and a trip says so in one line, at once", why)
 	end)()
 end)
