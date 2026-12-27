@@ -4442,8 +4442,9 @@ function Dungeon.install(L: any)
 			inst.goOn(player, true, join)
 		end
 	end
-	-- on to the next one: a boss's hoard they haven't opened is opened for them. Nobody loses theirs because
-	-- somebody else pressed first
+	-- on to the next one, home by the plate's button, out by the exit, the Gate closing, a lost connection: a boss's
+	-- hoard they haven't opened is opened for them. Nobody loses theirs because somebody else pressed first, or
+	-- because the results lay over it
 	function D.takeHoard(player: Player)
 		local inst = byPlayer[player]
 		if not inst or not inst.done or inst.state ~= "won" then
@@ -4753,6 +4754,13 @@ function Dungeon.install(L: any)
 	end
 
 	local function destroy(inst: any)
+		if inst.done then
+			for player in table.clone(inst.players) do
+				if byPlayer[player] == inst then
+					D.takeHoard(player)
+				end
+			end
+		end
 		instances[inst.id] = nil
 		for _, room in inst.rooms do
 			for _, m in room.monsters or {} do
@@ -5542,6 +5550,7 @@ function Dungeon.install(L: any)
 			-- still standing in a Gate that is over: they leave it for the next one
 			was = wasWalking[player]
 			-- (straight on to the next one: the card for this one waits for them outside)
+			D.takeHoard(player)
 			local card = gotCard(old, player)
 			if card then
 				L.event:FireClient(player, card)
@@ -5585,6 +5594,7 @@ function Dungeon.install(L: any)
 		end
 		if inst.done then
 			-- (the Gate is cleared, or lost: just going home)
+			D.takeHoard(player)
 			inst.players[player] = nil
 			putOutside(player)
 			if not D.anyoneIn(inst) then
@@ -5891,6 +5901,9 @@ function Dungeon.install(L: any)
 
 	function D.left(player: Player)
 		local inst = byPlayer[player]
+		if inst and inst.done then
+			D.takeHoard(player)
+		end
 		-- (the connection is gone, and somebody else is still up in there: they go on)
 		if inst and not inst.done and not inst.forest and G.isGroup(inst) and G.dropped(inst, player) then
 			byPlayer[player] = nil
