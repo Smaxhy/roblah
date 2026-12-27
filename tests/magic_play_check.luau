@@ -98,6 +98,9 @@ local function put(s: any): any
 end
 local function foe(at: any, o: any?): any
 	local m = rig.Npcs.spawnMonster(4, V3.new(3000 + at[1], 1, 3000 + at[2]), 1, "orc", true)
+	pcall(function() -- (it comes up a stud or two beside the place it was given: here it stands on it)
+		m.model:PivotTo(CF.new(3000 + at[1], m.model.PrimaryPart.Position.Y, 3000 + at[2]))
+	end)
 	m.hum.MaxHealth = o and o.hp or 1e13
 	m.hum.Health = m.hum.MaxHealth
 	m.def = table.clone(m.def)

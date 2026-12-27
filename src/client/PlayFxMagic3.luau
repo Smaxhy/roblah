@@ -933,7 +933,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local n = K.Q(9)
 			for i = 1, n do
 				local way = round(i / n * 2 * pi)
-				X.line(P, g + way * 2.5 + UP * 2.4, g + way * I.radius * 1.05 + UP * 1.6, 0.9, 0.15, 0.34, { grow = true, fold = true, bend = UP * 1.4, color = I.pal.core, color1 = I.pal.glow, bright = 3 })
+				X.line(P, g + way * 2.5 + UP * 2.4, g + way * I.radius * 1.05 + UP * 1.6, 0.5, 0.1, 0.32, { grow = true, fold = true, bend = UP * 1.4, color = I.pal.core, color1 = I.pal.glow, bright = 2.2 })
 			end
 			if d.form == "gust" then
 				-- (six blades of wind go round you, outside your arm's reach)
@@ -1278,7 +1278,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		up = function(d, I)
 			local P = K.lookOf(I)
 			local left = d.left or 5
-			local sky = I.ground(I.to) + UP * 27
+			local sky = I.ground(I.to) + UP * 17
 			X.missile(P, I.at + UP * 2, sky, 0.34, "arrow", { size = 1.8 })
 			X.tail(P, function(t)
 				local u = min(1, t / 0.34)
@@ -1289,8 +1289,11 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			for i = 1, 6 do
 				parts[i] = T.made(I, V(1, 5, 1), F(sky - UP * 80), left, "double")
 			end
-			local thread = T.bar(sky, sky - UP * 26, 0.12, I.pal.core, left, NEON, 0.45)
+			local thread = T.bar(sky, sky - UP * 16, 0.12, I.pal.core, left, NEON, 0.45)
 			table.insert(parts, thread)
+			local heart = orb(I, 1, left, I.pal.glow)
+			K.light(heart, I.pal.glow, 26, 1.4)
+			table.insert(parts, heart)
 			local spot, put = rim(10, 0.22, I.pal.core, left, 0.15)
 			for _, p in spot do
 				table.insert(parts, p)
@@ -1304,12 +1307,14 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				for i = 1, 6 do
 					local a = i / 6 * 2 * pi + t * 0.8
 					local way = (look(sky, I.dir) * F(cos(a), sin(a), 0)).Position - sky
-					local L = (3 + (i % 2) * 2.4) * big * (1 + sin(t * 8 + i) * 0.08)
+					local L = (2.6 + (i % 2) * 2.2) * big * (1 + sin(t * 8 + i) * 0.08)
 					s.parts[i].Size = V(0.8 * big + 0.1, L + 0.2, 0.8 * big + 0.1)
 					s.parts[i].CFrame = look(sky + way * L * 0.5, way) * LAY
 				end
-				T.layBar(thread, sky - UP * 2 * big, sky - UP * 26)
-				put(sky - UP * 26.8, 2 + k * 2.2 + sin(t * 5) * 0.2, t)
+				T.layBar(thread, sky - UP * 2 * big, sky - UP * 16)
+				local b = 0.3 + big * 1.5 + sin(t * 11) * 0.12
+				heart.Size, heart.CFrame = V(b, b, b), F(sky)
+				put(sky - UP * 16.85, 2 + k * 2.2 + sin(t * 5) * 0.2, t)
 			end)
 			K.sound("cast", I.at, 0.5, 1.2)
 		end,
@@ -1317,7 +1322,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local P = K.lookOf(I)
 			local time, k = d.time or 0.38, d.k or 1
 			local h = T.held(d, "star")
-			local sky = I.ground(I.to) + UP * 27
+			local sky = I.ground(I.to) + UP * 17
 			local g = floorOf(I, I.at)
 			if h then
 				h.gone = true

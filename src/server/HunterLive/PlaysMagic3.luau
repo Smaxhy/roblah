@@ -571,7 +571,11 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 		local at = c.smartAim(ab.range, ab.radius)
 		local full, k, over = 2.2, 0, false
 		local deep: { [any]: number } = {} -- how long each has been in it
-		c.say(if mud then "mud" else "heavy", { at = at, radius = ab.radius, left = ab.duration, time = full })
+		if mud then
+			c.say("mud", { at = at, radius = ab.radius, left = ab.duration, time = full })
+		else
+			c.say("heavy", { at = at, radius = ab.radius, left = ab.duration, time = full })
+		end
 		c.after(0.12, function()
 			c.all(H.monstersIn(at, ab.radius), 0.12, at)
 		end)
@@ -799,7 +803,11 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 							end
 						end
 					end
-					c.say(if k == 3 then "crash" else "land", { at = at, k = k, radius = r })
+					if k == 3 then
+						c.say("crash", { at = at, k = k, radius = r })
+					else
+						c.say("land", { at = at, k = k, radius = r })
+					end
 				end)
 				if k == 3 then
 					c.stopWaiting()

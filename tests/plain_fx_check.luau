@@ -10,6 +10,7 @@
 	  - every move draws something of light, nothing fails, and the caps hold
 	Run: lune run tests/plain_fx_check [low|base|high] [part/of] [section,section] [table]
 	     (e.g. base 1/4 moves: every fourth move; table: prints every row, with its place in the code)
+	     PLAY_ONLY=pitfall,catcher lune run tests/plain_fx_check base wide      those plays, all their forms
 ]]
 local process = require("@lune/process")
 local fs = require("@lune/fs")
@@ -287,7 +288,12 @@ section("wide", function()
 	h.casterModel = stand()
 	for _, ab in A.list do
 		-- (one of each play; "forms": every form of each, nine minutes)
-		local key = if ab.play then ab.play .. (if only and only.forms then "/" .. tostring(ab.form) else "") else nil
+		-- (PLAY_ONLY=play,play in the environment: those plays, every form of each)
+		local asked = process.env.PLAY_ONLY
+		local key = if ab.play then ab.play .. (if asked or (only and only.forms) then "/" .. tostring(ab.form) else "") else nil
+		if key and asked and not table.find(string.split(asked, ","), ab.play) then
+			key = nil
+		end
 		local mineNow = false
 		if key and not done[key] then
 			done[key], plays = true, plays + 1
