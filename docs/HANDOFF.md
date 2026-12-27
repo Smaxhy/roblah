@@ -1229,6 +1229,36 @@ every 12 s), a COVER blow in rooms with pillars ("Get behind a pillar!") and a c
 pillar that stuns it, and a warning 15 s before the timed enrage. Damage and timing stay the
 Dungeon's own; the existing fight tests clear the same bosses.
 
+**A hall's monsters are a pack** (`server/HunterLive/PackMind.luau`, its head says all of it; asked by `MonsterAI`
+and `Npcs.stepMonsters` through `MonsterAI.ask`, each time in a pcall: a fault switches it off for that hall
+(`formation.plain`) and they fight as before). Bosses, mid-bosses, world bosses, islands, the street and practice
+keep their own rules.
+- Before: asleep, in a heap, sitting, eating, quarrelling, on guard or walking a round. Whoever notices you starts,
+  shouts, and the rest wake one after the other. The first blow on one that sleeps or eats counts double
+  (`Pack.open`, told once in a life by `D.PACK.caught`).
+- In the fight: three or four strike at once by rank (`Pack.ON`), one landing per half second on one Hunter
+  (`Pack.slot`: anything new takes a slot, it never adds a blow), the others wait their turn on two sides of you
+  and come when one of them is hit. A family's habit when it waits: `HABIT`.
+- The leader: in a pack of four and more, one wears a crown, is a head taller and gives the signs. Its fall is a beat of
+  quiet and a sound: some shake, some run, all of them take more and fewer come at once. Put down while most of its pack
+  still stands, it leaves its crystal for certain, a good one (`Pack.fellFirst`). First is the clever thing to do.
+- **Ten ways to fight, by family** (`server/HunterLive/PackWays.luau`): boars run the whole line and stick in the
+  wall, wolves bite and are out again, goblins who wait throw stones, a shield stands before its archers (half from
+  the front, a heavy blow knocks it aside, and it goes up when you draw one back), burrowers come up dizzy, dark elves
+  step through a ring, rats and wasps come down all together and lie in a heap when you step out, the dead play dead
+  once (their eyes glow), half a hall down and one blows a horn for two more (a hit stops it), ogres pant after a blow
+  that missed. Everything is seen before it lands, everything has a weak moment (`openUntil`: 1.3 times, stars about
+  its head). A fault in a way only switches the ways off (`formation.wayless`).
+- Struck from behind, one starts and looks round. Thrown ones knock over the next (`Thrown`).
+- Your party knows a pack (`AllyMind.pack`, `NpcTalk`): those who shoot or are quick take the one that hangs back,
+  the leader and whoever plays dead are left to you, one of them points at the leader.
+- The client draws it over any body: `client/PackMoves.luau` (attributes `PackAct`, `PackAt`, `PackLead`, `Guarding`)
+  and `MonsterAnim`'s DRAW.pack*.
+- Measured (`lune run tests/pack_lab halls [ranks] [team] [Gates]`, with and without it): halls take 2 to 19 % less time
+  than before at every rank, and cost no more Health. Whoever changes a number here runs that again: at most 5 % longer,
+  no harder, nobody idle for more than three seconds. Tests: `tests/pack_check` (every rank, faults, the leader, the
+  sleepers), `tests/pack_ways_check [1|2|3]` (each way staged; the party), `tests/npc_sense_check gate`.
+
 **Guild wars** (`Games/BitLeveling/GuildWars.luau` rules, `server/HunterLive/GuildWars.luau` live,
 `client/UI/GuildWar.luau` screen and HUD, opened from Home / Guild / Guild war): a player
 guild's leader declares on a Guild Quarter NPC guild (the battle is at its tower forecourt) or
@@ -2101,11 +2131,8 @@ A card can be played instead of read (`Engine/Scenes.luau`, `Engine/Hands.luau`;
 
 None of this is in the game yet. Each branch holds all there is of it.
 
-- **claude/wip-r-packs**: a hall's monsters as a pack (asleep, eating or on watch until one sees you, then by
-  turns). It works, but halls take 8 to 15 % longer and C is harder (health lost 0.24 to 0.36 bars); it must be no
-  harder than before. Next: wake quicker, run in after waking, hang back less, fewer blows; then the leader's mark
-  and its fall, the double first blow on a sleeping monster, `tests/pack_check`. Measure with
-  `lune run tests/pack_lab halls [ranks] [team] [Gates]`.
+- **claude/wip-r-packs**: done and in the game since the evening of 27 December (section 11, "A hall's monsters are a
+  pack").
 - **claude/wip-r-friends**: a Gate goes on when its leader walks out, falls or drops out
   (`server/HunterLive/GatePass`). Compiles, no Gate test has run, and it changes how every fight ends
   (`Engine/Battle.finish`). Next: `tests/gate_leader_check`, then coming back after a dropped connection, GO BACK

@@ -328,7 +328,7 @@ Lines.yard = {
 		"There's soup inside. Go on.", "You're early. I like early.", "Door's open. It's always open for you.", "They were just talking about you. Good things.",
 		"Your turn on the mats tomorrow.", "New report on the board. Boring one. Good.", "Wipe your boots. Somebody just swept.", "You owe me a rematch.",
 		"I saved you the good chair.", "Somebody left you a note inside.", "Careful, the step's loose again.", "Ask me before you take a Gate. I'll come if I can.",
-		"Have you eaten? You haven't eaten.", "We won the cooking bet. Don't ask how.", "Keep your guard up. Even here.", "The new ones practise your swing. Badly.",
+		"Have you eaten? You haven't eaten.", "We won the cook-off. Don't ask how.", "Keep your guard up. Even here.", "The new ones practise your swing. Badly.",
 		"I'm on door duty. It's a very good door.", "Morning run at six. You're coming.",
 	},
 	won = {
