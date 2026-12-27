@@ -195,10 +195,11 @@ end
 
 -- a body of its own (client/CalledBodies): a wolf, a knight, a guardian of stone; nil: none is here.
 -- dir: it looks that way, and comes up where it stands (left out: your way, and it runs up from you)
-local function called(d: any, I: any, at: Vector3, left: number, n: number, pack: number, name: string?, dir: Vector3?): any
+-- scale: so many times its own size (an ultimate's)
+local function called(d: any, I: any, at: Vector3, left: number, n: number, pack: number, name: string?, dir: Vector3?, scale: number?): any
 	local Called = require(script.Parent:WaitForChild("CalledBodies")) :: any
 	local ok, b = Watch.try("a called body", Called.new, name or Called.kindOf(d.ability, nil, d.form), {
-		at = I.ground(at), dir = dir or I.dir, pal = I.pal, parent = K.root(), life = left + 1, n = n, pack = pack, mine = I.me, from = if dir then nil else I.at,
+		at = I.ground(at), dir = dir or I.dir, pal = I.pal, parent = K.root(), life = left + 1, n = n, pack = pack, mine = I.me, from = if dir then nil else I.at, scale = scale,
 	})
 	return if ok then b else nil
 end

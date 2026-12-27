@@ -149,6 +149,22 @@ Voices.VOICES = {
 	harvest = {
 		burst = { { "@nova", 0.6 }, { "holy.ding", 0.35, 1.1, 0.1 } }, pick = { { "heal.sparkle", 0.5, 1.2 } }, call = { { "ab.whoosh", 0.5, 1.2 } }, home = { { "ab.heal", 0.55 } },
 	},
+	-- whom you call (Hunter/PlaysHosts)
+	squire = {
+		come = { { "ab.release.heavy", 0.6, 0.8 } }, ["come warden"] = { { "plant.creak", 0.8, 0.7 }, { "earth.rumble", 0.4 } },
+		["come stag"] = { { "beast.growl", 0.6, 0.7 }, { "gate.swoosh", 0.4 } }, ["come court"] = { { "beast.growl", 0.8 }, { "ab.slam", 0.5 } },
+		strike = { { "blade.swish", 0.5 }, { "#hit", 0.4, 1, 0.14 } }, leap = { { "ab.whoosh.big", 0.6 } }, land = { { "metal.clang", 0.5, 0.8 }, { "ab.slam", 0.7 } },
+		block = { { "wood.smack", 0.9 }, { "plant.creak", 0.4 } }, tend = { { "plant.rustle", LIGHT }, { "ab.heal", LIGHT } }, swat = { { "wood.smack", 0.45 } },
+		roots = { { "earth.crack", 0.6 }, { "plant.creak", 0.6, 0.9 } }, turn = { { "earth.scrape", 0.6 }, { "beast.growl", 0.35, 0.8 } }, run = { { "ab.slam", LIGHT, 1.3 } },
+		toss = { { "#hit", 0.6 } }, rear = { { "beast.growl", 0.8, 0.6 } }, stamp = { { "#boom", 1 }, { "earth.rumble", 0.7 } },
+		wolf = { { "beast.growl", 0.6, 1.3 }, { "wind.suck", 0.4 } }, bear = { { "beast.growl", 0.7, 0.75 } }, stomp = { { "#boom", 0.8 }, { "earth.crack", 0.5 } },
+		hawk = { { "flier.flap", 0.6 }, { "ab.whoosh", 0.5, 1.3 } }, dive = { { "#hit", 0.9 } }, charge = { { "beast.growl", 0.9 }, { "ab.whoosh.big", 0.7 } }, meet = { { "#boom", 1 } },
+	},
+	march = {
+		ride = { { "ab.whoosh.big", 0.7, 0.8 }, { "earth.rumble", 0.5 } }, join = { { "ab.dash", 0.5 } }, heap = { { "metal.clang", 0.6 }, { "#boom", 0.7 } },
+		form = { { "metal.clang", 0.5, 0.8 }, { "ab.release.heavy", 0.5 } }, push = { { "#hit", 0.35 } }, charge = { { "ab.whoosh.big", 0.8 }, { "earth.rumble", 0.6 } },
+		gate = { { "gate.down", 0.8, 0.8 }, { "arcane.morph", 0.5 } }, rank = { { "gate.swoosh", 0.6 }, { "metal.clang", 0.35, 0.9 } }, salute = { { "#boom", 1 }, { "blade.draw", 0.7 } },
+	},
 	-- songs (Hunter/PlaysSongs)
 	lull = {
 		sing = { { "holy.choir", 0.55, 1.1 } }, hush = { { "heal.sparkle", LIGHT, 0.8 } }, sleep = { { "bell.chime", 0.4, 0.7 } },
