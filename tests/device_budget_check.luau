@@ -1,5 +1,5 @@
 --[[
-	THE BUDGETS OF docs/DEVICES.md: what one player draws at once, on Low, Medium and High, in five places.
+	THE BUDGETS OF docs/DEVICES.md: what one player draws at once, on Low, Medium and High, in six places.
 		lune run tests/device_budget_check               the check
 		lune run tests/device_budget_check -- table      every number
 	Counted from the real builders and the kits' own triangles (tests/device_rig says what it can't see).
@@ -146,6 +146,56 @@ do
 	place("street", "a busy street, 16 players and 30 townsfolk", root, cams, function(cam)
 		return join(spread(players, 16, cam, 8, 90), spread(townsfolk, 30, cam, 14, 220, true))
 	end)
+	-- (the same city where a Gate was let go: wreckage, barriers, smoke, a guild's patrol, hardly anybody
+	-- else: server/HunterLive/CityOrder, dressed by its own hands)
+	local me = I.new("Model")
+	local at = nil
+	for _, s in Map.sitesIn("market") do
+		at = if string.find(s.label, "crossing", 1, true) then s.pos else at
+	end
+	local hrp = I.new("Part")
+	hrp.Name = "HumanoidRootPart"
+	hrp.CFrame = CF.new(at + V(0, 3, 0))
+	hrp.Parent = me
+	local patrol = 0
+	local Npcs = { civilians = {}, MAX_CIVILIANS = 40, dangers = {}, addDanger = function() end, removeDanger = function() end, dismiss = function() end, spotClear = function()
+		return true
+	end, resident = function()
+		patrol += 1
+		local m = I.new("Model")
+		m.Parent = root
+		return { model = m, state = "walk" }
+	end, folder = I.new("Folder") }
+	Npcs.folder.Parent = root -- (what the street puts up goes beside it)
+	local Fallout = { level = function(u)
+		return if u >= 60 then 2 elseif u >= 25 then 1 else 0
+	end, gateName = tostring, short = tostring, order = function()
+		return 0
+	end }
+	-- (the most wreckage there can be)
+	local most = { wreck = { piles = { 5, 5 }, scorch = { 4, 4 }, lamps = { 2, 2 }, cars = { 2, 2 }, tape = 34, crew = 2, crewAfter = 12, clearEvery = { 8, 14 }, max = 2, keep = 900 } }
+	local L: any = { S = { sessions = {}, Config = { hunterLive = { events = most } } }, sim = { pack = { fallout = Fallout } }, Npcs = Npcs, Map = Map, walking = { [{ Character = me } :: any] = {} }, lifeOf = function() end, rankOf = function()
+		return 1
+	end, incidents = {}, HW = {}, handlers = {} }
+	L.events = r.load(r.server.HunterLive.Events).install(L)
+	local round = {}
+	for k = 0, 3 do
+		local w = k * math.pi / 2
+		table.insert(round, { from = at + V(math.cos(w) * 70, 9, math.sin(w) * 70 + 6), to = at + V(0, 6, 0), streaming = 512 })
+	end
+	place("calm", "a market corner, 16 players and 30 townsfolk", root, round, function(cam)
+		return join(spread(players, 16, cam, 8, 90), spread(townsfolk, 30, cam, 14, 220, true))
+	end)
+	local O = r.load(r.server.HunterLive.CityOrder).install(L)
+	O.shake("market", 95, "the Market Street Gate", at)
+	for i = 1, 8 do
+		O.step(100 + i * 1.1)
+	end
+	local a = O.area("market")
+	check(a.level == 2 and a.wreck ~= nil and #a.parts > 20 and patrol == 4, "the street in chaos is dressed", string.format("level %d, %d pieces, %d on patrol", a.level, #a.parts, patrol))
+	place("chaos", "that corner in chaos, 16 players, 2 of a guild and 8 townsfolk", root, round, function(cam)
+		return join(spread(players, 16, cam, 8, 90), spread(players, 2, cam, 40, 80), spread(townsfolk, 8, cam, 60, 220, true))
+	end)
 end
 local DB = r.load(r.server.HunterLive.DungeonBuilder)
 local BossScenes = r.load(r.shared.Games.BitLeveling.BossScenes)
@@ -218,8 +268,9 @@ end
 
 -- ── count ──
 local OVER_LOW_ISLAND = 150000
+local OVER_LOW_CORNER = 163000 -- (the market's own houses: 160k in peace with its usual crowd, and about as many in chaos)
 local BUDGET = Graphics.BUDGET or { low = { tris = 150000 }, medium = { tris = 350000 }, high = { tris = 800000 } }
-local KIND = { "street", "room", "boss", "island", "forest" }
+local KIND = { "street", "calm", "chaos", "room", "boss", "island", "forest" }
 for _, level in { "low", "medium", "high" } do
 	for _, phone in if level == "low" then { true, false } else { false } do
 		local L = Graphics.limits(level, phone)
@@ -241,7 +292,7 @@ for _, level in { "low", "medium", "high" } do
 							worst, where = got, p.name
 						end
 						-- (the same view where the place builds no meshes: its monsters in Roblox's own shapes)
-						if kind ~= "street" then
+						if kind ~= "street" and kind ~= "chaos" then
 							got = r.view(p.pile, crowd, cam, refused)
 							if not plain or got.tris > plain.tris then
 								plain = got
@@ -259,6 +310,8 @@ for _, level in { "low", "medium", "high" } do
 				local most = b.tris
 				if level == "low" and kind == "island" then
 					most = OVER_LOW_ISLAND
+				elseif level == "low" and not phone and (kind == "calm" or kind == "chaos") then
+					most = OVER_LOW_CORNER
 				end
 				check(worst.tris <= most, string.format("%s, %s: %d triangles at most", level, kind, most), math.floor(worst.tris))
 				if plain then

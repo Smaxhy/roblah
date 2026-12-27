@@ -18,8 +18,12 @@
 	life under sixteen, or a player who sleeps or is away. Who went in within two years is let off
 	lightly: others cover for them, and nobody they know dies.
 
+		GIVEN UP a third Gate you let break in one district, and its streets are fenced off (said before,
+		         on the News and on the card). Gates cleared there open them again (api.given)
+
 	life.fo = { n, list = { thread }, by = { [event id] = thread n }, now, streets = { [district] =
-	{ u, why } }, alive, lost, hurt, went = { ages }, streak, at }: plain data, saved with the life.
+	{ u, why } }, alive, lost, hurt, went = { ages }, streak, at, fell = { [district] = how many },
+	given = { n, place, district, age, left }, back = { place, age } }: plain data, saved with the life.
 	A thread: { n, k = let | left | ran | there | came | others | called, place, city, district, rank,
 	age, day, dead, hurt, who = { f, l, w }, near = { id, name, who, fate }, soft, used, mood }.
 	Its dice are its own (seeded by the life and the Gate): the life's own fall as they always did.
@@ -40,7 +44,7 @@ F.PATIENCE = 5 -- (years a card may stand in line in a full life before it's let
 F.ADULT = 16 -- (before this nobody is asked to go, so nobody is asked why they didn't)
 F.TOKENS = {
 	foPlace = 1, foPlaceC = 1, foGate = 1, foGateC = 1, foAgo = 1, foWho = 1, foF = 1, foWhat = 1, foToll = 1, foNth = 1, foDay = 1, foHurt = 1, foHurtP = 1, foDead = 1, foDeadC = 1,
-	foNear = 1, foNearC = 1, foNearF = 1, foTeam = 1, foTeamC = 1, foWhy = 1, foWhyS = 1, foCity = 1, foCall = 1, foYears = 1,
+	foNear = 1, foNearC = 1, foNearF = 1, foTeam = 1, foTeamC = 1, foWhy = 1, foWhyS = 1, foCity = 1, foCall = 1, foYears = 1, foMany = 1,
 }
 
 local LETTERS = { "E", "D", "C", "B", "A", "S" }
@@ -302,6 +306,15 @@ function F.install(pack: any): any
 		if near then
 			table.insert(out, api.nearLine(near))
 		end
+		-- (streets that are given up already, or would be after this one)
+		if not inc.out and inc.urban and api.fair(sim, life, inc) then
+			local g = api.given(life, inc.district)
+			if g then
+				out[1] = fill(if g.left <= 1 then S.win else S.winning, { place = g.place, n = num(g.left - 1) })
+			elseif api.brink(life, inc.district) then
+				table.insert(out, S.brink)
+			end
+		end
 		return table.concat(out, " ")
 	end
 
@@ -430,11 +443,42 @@ function F.install(pack: any): any
 	-- how the life's city is: 0 calm, 1 uneasy, 2 chaos; and the Gate it's because of
 	function api.order(life: any, district: string?): (number, any)
 		local s = type(life.fo) == "table" and life.fo.streets[district or life.district] or nil
+		-- (with a part of it given up, a district is never quite calm)
+		local g = api.given(life, district)
+		if g and (not s or s.u < D.UNEASY) then
+			s = { u = D.UNEASY, why = g.place }
+		end
 		return if s then api.level(s.u) else 0, s
 	end
 	function api.orderView(life: any): any
 		local n, s = api.order(life)
-		return { level = n, word = D.LEVEL[n], line = D.LEVEL_LINE[n], why = s and s.why and F.gateName(s.why) or nil, left = s and math.floor(s.u + 0.5) or 0 }
+		local g = api.given(life)
+		return {
+			level = n, word = D.LEVEL[n], line = if g then api.givenLine(life, g) else D.LEVEL_LINE[n], why = s and s.why and F.gateName(s.why) or nil,
+			left = s and math.floor(s.u + 0.5) or 0, given = g and g.place or nil,
+		}
+	end
+	-- STREETS GIVEN UP: the part of a district round one place, after Gate upon Gate that this life let
+	-- break there. One at a time in a life. It's the last thing that can happen to a street, so it's said
+	-- before: on the News after the one before, and on the card of the one that would do it (api.brink)
+	function api.given(life: any, district: string?): any
+		local g = type(life.fo) == "table" and life.fo.given or nil
+		return if type(g) == "table" and g.district == (district or life.district) then g else nil
+	end
+	local function fell(life: any, district: string): number
+		local st = state(life)
+		st.fell = if type(st.fell) == "table" then st.fell else {}
+		return st.fell[district] or 0
+	end
+	function api.brink(life: any, district: string?): boolean
+		return state(life).given == nil and fell(life, district or life.district) >= hard(life).give - 1
+	end
+	local function more(n: number): string
+		return capital(num(n)) .. (if n == 1 then " more Gate" else " more Gates")
+	end
+	function api.givenLine(life: any, g: any, short: boolean?): string
+		local def = pack.districts[g.district] or {}
+		return fill(if g.district ~= life.district then D.GIVEN.far elseif short then D.GIVEN.left else D.GIVEN.line, { place = g.place, More = more(g.left), city = def.name or "the city" })
 	end
 	function api.shake(sim: any, life: any, district: string, n: number, why: string?, report: any, tell: boolean?)
 		local st = state(life)
@@ -531,6 +575,77 @@ function F.install(pack: any): any
 		table.insert(life.queue, 1, id)
 	end
 	api.front = front
+	local function had(life: any, id: string): boolean
+		return life.history ~= nil and life.history[id] ~= nil
+	end
+	local function headline(life: any, line: string, you: string, tone: string)
+		HW.addNews(life, "local", line, tone, {})
+		life.gw.news[#life.gw.news].you = you
+	end
+	-- one more that you let go broke in this district
+	local function giveUp(sim: any, life: any, th: any, report: any)
+		local st = state(life)
+		local n, need = fell(life, th.district) + 1, hard(life).give
+		st.fell[th.district] = n
+		if st.given ~= nil then
+			return
+		elseif n < need then
+			if n == need - 1 then
+				say(sim, life, report, fill(D.GIVEN.warn, { place = th.place }), "danger")
+			end
+			return
+		end
+		st.given = { n = th.n, place = th.place, district = th.district, age = life.age, left = hard(life).win }
+		local t = { place = th.place, k = num(n) }
+		headline(life, fill(D.GIVEN.news, t), fill(D.GIVEN.you, t), "danger")
+		local id = D.GIVE_CARDS.up
+		if api.has(id) and not had(life, id) then
+			-- (the fence goes up a year later: the day it broke has a card of its own)
+			st.by[id] = th.n
+			table.insert(life.scheduled, { event = id, age = life.age + 1 })
+		else
+			say(sim, life, report, fill(D.GIVEN.news, t), "danger")
+		end
+	end
+	-- a Gate you cleared there: one nearer to taking the fence down. -> the card for the day it's gone
+	local function winBack(sim: any, life: any, th: any, report: any): string?
+		local st = state(life)
+		local at = th.district or life.district
+		local g = api.given(life, at)
+		if not g then
+			local n = fell(life, at)
+			st.fell[at] = if n > 1 then n - 1 else nil
+			return nil
+		end
+		g.left -= 1
+		if g.left > 0 then
+			say(sim, life, report, fill(D.GIVEN.one, { place = g.place, More = more(g.left) }), "good")
+			return nil
+		end
+		st.given, st.back = nil, { place = g.place, age = life.age }
+		if type(st.fell) == "table" then
+			st.fell[at] = nil
+		end
+		th.opened, th.shut = g.place, math.max(1, life.age - g.age)
+		headline(life, fill(D.GIVEN.won, { place = g.place }), D.GIVEN.wonYou, "good")
+		-- (nobody asks about the fence once it's gone)
+		for _, list in { life.queue, life.scheduled } do
+			for i = #list, 1, -1 do
+				local id = if type(list[i]) == "table" then list[i].event else list[i]
+				if table.find(D.GIVE_ONLY, id) then
+					table.remove(list, i)
+					st.by[id] = nil
+				end
+			end
+		end
+		local id = D.GIVE_CARDS.back
+		if api.has(id) and not had(life, id) then
+			return id
+		end
+		say(sim, life, report, fill(D.GIVEN.won, { place = g.place }), "good")
+		api.shake(sim, life, at, -20, nil, report, true)
+		return nil
+	end
 	local function count(d: any, range: any, by: number): number
 		return math.floor(Rng.roll(d, range) * by + Rng.next(d))
 	end
@@ -654,6 +769,9 @@ function F.install(pack: any): any
 		st.lost += th.dead
 		st.hurt += th.hurt
 		api.shake(sim, life, th.district, D.SHAKE[th.rank] * (if s.urban then 1 else 0.5) * (if soft then 0.7 else 1), th.place, o.report, true)
+		if (o.k == "let" or o.k == "left") and s.urban and not soft then
+			giveUp(sim, life, th, o.report)
+		end
 		-- (nobody died where you walked past: the older cards tell that one, Memory's "left")
 		if th.near and th.near.fate == "missed" then
 			say(sim, life, o.report, fill(Rng.pick(d, D.MISSED), { W = capital(th.near.who), f = th.near.name }))
@@ -749,12 +867,16 @@ function F.install(pack: any): any
 		th.who = stranger(life, d, s.country, Rng.chance(d, 0.35))
 		byline(life, s, if slot.last then "late" else "came", th)
 		kept(sim, life, th, s.near, report)
+		local card = winBack(sim, life, th, report)
 		local mine = 0
 		for _, x in st.list do
 			mine += if x.k == "came" then 1 else 0
 		end
-		if th.near or mine < 5 or Rng.chance(d, 0.3) then
+		if th.near or th.opened or mine < 5 or Rng.chance(d, 0.3) then
 			add(life, th)
+		end
+		if card then
+			front(life, card, th)
 		end
 	end
 
@@ -800,12 +922,18 @@ function F.install(pack: any): any
 			byline(life, { n = o.n, placeName = o.place, held = o.broke }, if o.broke then "stood" else "came", th)
 		end
 		kept(sim, life, th, o.near, o.report)
+		local card = if L.n <= F.LIVE then winBack(sim, life, th, o.report) else nil
 		local mine = 0
 		for _, x in st.list do
 			mine += if x.k == "came" then 1 else 0
 		end
-		if (th :: any).near or L.n == 1 and (mine < 5 or Rng.chance(d, 0.3)) then
+		if (th :: any).near or (th :: any).opened or L.n == 1 and (mine < 5 or Rng.chance(d, 0.3)) then
 			add(life, th)
+		end
+		if card then
+			-- (you're out in the city: it's the next thing your life tells you)
+			st.by[card] = (th :: any).n
+			table.insert(life.scheduled, { event = card, age = life.age + 1 })
 		end
 		if o.n ~= nil then
 			table.insert(done, { n = o.n, th = th })
@@ -1026,6 +1154,12 @@ function F.install(pack: any): any
 		if m.gone and (mine == 0 or relOf(life, th.near.id) == nil) then
 			return false
 		end
+		if m.given then
+			local g = state(life).given
+			if type(g) ~= "table" or g.n ~= th.n then
+				return false
+			end
+		end
 		if m.lets then
 			local n = 0
 			for _, x in state(life).list do
@@ -1113,6 +1247,11 @@ function F.install(pack: any): any
 	-- THE ROSTER ASKS: a Hunter with a licence who hasn't been asked about a Gate for some years is, in
 	-- any job. So what you do about Gates is a choice in every life. The card is the roster's own (or
 	-- your guild's, or your licence desk's), and the Gate is as real as any (HunterWorld.seekRaid)
+	-- (is it time? Then its Gate has a place in the year before what can wait: LifeStory)
+	function api.due(life: any): boolean
+		local st = type(life.fo) == "table" and life.fo or nil
+		return st ~= nil and type(st.asked) == "number" and life.flags.licensed == true and life.age >= F.ADULT and life.age <= D.ASK.last and life.age - st.asked >= D.ASK.gap
+	end
 	function api.ask(sim: any, life: any): boolean
 		local st = state(life)
 		local A = D.ASK
@@ -1207,10 +1346,11 @@ function F.install(pack: any): any
 		local near = th and th.near
 		local ago = if th then life.age - th.age else 0
 		local t: any = {
-			foPlace = th and th.place or "the end of the street", foGate = F.gateName(th and th.place or "the end of the street"), foAgo = Memory.ago(ago), foWho = if who.l ~= "" then who.f .. " " .. who.l else who.f, foF = who.f, foWhat = who.w,
+			foPlace = th and (th.opened or th.place) or "the end of the street", foGate = F.gateName(th and th.place or "the end of the street"), foAgo = Memory.ago(ago), foWho = if who.l ~= "" then who.f .. " " .. who.l else who.f, foF = who.f, foWhat = who.w,
 			foToll = if th then api.toll(th) else "Nobody was hurt.", foNth = nth(th and th.day or 6), foDay = num(th and th.day or 6), foHurt = num(th and th.hurt or 1), foDead = num(th and th.dead or 1),
 			foNear = near and near.who or "somebody you know", foNearF = near and near.name or "somebody you know", foTeam = th and th.team or "another team",
-			foWhy = if th then api.why(life, th) else "", foWhyS = if th then api.why(life, th, true) else "", foCity = def.name or "The city", foCall = "", foYears = num(math.max(1, ago)),
+			foWhy = if th then api.why(life, th) else "", foWhyS = if th then api.why(life, th, true) else "", foCity = def.name or "The city", foCall = "", foYears = num(math.max(1, th and th.opened and ago <= 1 and th.shut or ago)),
+			foMany = more(math.max(1, type(life.fo) == "table" and type(life.fo.given) == "table" and life.fo.given.left or 1)),
 		}
 		t.foPlaceC, t.foGateC, t.foDeadC, t.foNearC, t.foTeamC = capital(t.foPlace), capital(t.foGate), capital(t.foDead), capital(t.foNear), capital(t.foTeam)
 		t.foHurtP = if (th and th.hurt or 1) == 1 then "One person is in hospital" else capital(t.foHurt) .. " people are in hospital"
@@ -1235,6 +1375,9 @@ function F.install(pack: any): any
 		elseif th.k == "came" then
 			local n = th.live or 1
 			out = (if n == 1 then "One person is" else capital(num(n)) .. " people are") .. " alive." .. (if th.near then " One of them is " .. th.near.who .. "." else "")
+			if th.opened then
+				out ..= " " .. fill(D.GIVEN.deed, { place = th.opened })
+			end
 		elseif th.k ~= "called" then
 			out = "It broke. " .. api.toll(th)
 			local near = th.near
@@ -1252,9 +1395,13 @@ function F.install(pack: any): any
 		local st = type(life.fo) == "table" and life.fo or nil
 		local def = pack.districts[life.district] or {}
 		local v = api.orderView(life)
-		local streets = { { name = def.name or "Your city", here = true, level = v.level, word = v.word, line = v.line, why = v.why } }
+		local streets: { any } = { { name = def.name or "Your city", here = true, level = v.level, word = v.word, line = D.LEVEL_LINE[v.level], why = v.why } }
 		local last = {}
 		if st then
+			local g = if type(st.given) == "table" then st.given else nil
+			if g then
+				table.insert(streets, { name = "Round " .. g.place, level = 2, given = true, word = "given up", line = api.givenLine(life, g, true) })
+			end
 			local ids = {}
 			for id, s in st.streets or {} do
 				if id ~= life.district and api.level(s.u) > 0 and pack.districts[id] then
@@ -1280,11 +1427,53 @@ function F.install(pack: any): any
 		end
 		local a, l = st.alive or 0, st.lost or 0
 		local E = D.END
+		-- (and the streets that were given up: still, or not any more)
+		local g = if type(st.given) == "table" then st.given else nil
+		local b = if type(st.back) == "table" then st.back else nil
+		local tail = if g then fill(D.GIVEN.stays, { place = g.place }) elseif b then fill(D.GIVEN.back, { place = b.place }) else nil
 		if a <= 0 and l <= 0 then
-			return nil
+			return tail
 		end
 		local line = if l <= 0 then E.only elseif a <= 0 then E.none elseif a >= l * 3 then E.more elseif l >= a * 3 then E.less else E.both
-		return fill(line, { a = if a == 1 then "One person is" else capital(num(a)) .. " people are", L = if l == 1 then "One person" else capital(num(l)) .. " people", lt = if l == 1 then "that one's name" else "their names" })
+		return fill(line, { a = if a == 1 then "One person is" else capital(num(a)) .. " people are", L = if l == 1 then "One person" else capital(num(l)) .. " people", lt = if l == 1 then "that one's name" else "their names" }) .. (if tail then " " .. tail else "")
+	end
+
+	-- ── in the walked city ──
+	-- somebody who's alive because of you comes up and says so (LifeStreet stands them there). Each of
+	-- them once, and one a year of the life: a thank-you a street would be a queue
+	local street = pack.lifeStreet
+	if street and street.sources then
+		local function met(life: any, th: any): boolean
+			local ago = life.age - th.age
+			return th.k == "came" and th.urban == true and th.who ~= nil and th.met == nil and (not th.who.kid or ago >= 10)
+		end
+		table.insert(street.sources, math.min(2, #street.sources + 1), function(_sim: any, life: any): any?
+			local st = type(life.fo) == "table" and life.fo or nil
+			if not st or st.metAt == life.age or life.flags.world_rewritten then
+				return nil
+			end
+			for i = #st.list, 1, -1 do
+				local th = st.list[i]
+				if met(life, th) then
+					local open = D.STREET.open
+					return { key = "saved:" .. th.n, name = th.who.f, kind = "civilian", seed = th.who.f .. th.who.l, open = open[1 + th.n % #open], a = "Talk" }
+				end
+			end
+			return nil
+		end)
+		street.answers.saved = function(sim: any, life: any, id: string): string?
+			local st = state(life)
+			local th = F.byN(life, tonumber(id))
+			if not th or not met(life, th) or st.metAt == life.age then
+				return nil
+			end
+			-- (nobody says what somebody else has said: each line once before any comes again)
+			local say, n = D.STREET.say, st.met or 0
+			local text = say[1 + (hash(tostring(life.id)) + n) % #say]
+			st.met, st.metAt, th.met = n + 1, life.age, life.age
+			sim:changeSanity(life, 3, nil)
+			return fill(text, { foF = th.who.f, foWhat = th.who.w }) .. " " .. api.why(life, th)
+		end
 	end
 
 	-- ── hooks ──
@@ -1295,10 +1484,11 @@ function F.install(pack: any): any
 		ways.off = function(life: any, what: string?): (number, string?)
 			local n, why = off(life, what)
 			local level, s = api.order(life)
+			local g = api.given(life)
 			if level > 0 then
-				n = math.clamp(n - D.PRICE[level], -0.22, 0.2)
+				n = math.clamp(n - math.max(D.PRICE[level], if g then D.PRICE.given else 0), -0.22, 0.2)
 				if n < 0 or not why then
-					why = if s and s.why then "Prices are up since " .. F.gateName(s.why) .. " broke." else "Prices are up. Half the shops are shut."
+					why = if g then fill(D.GIVEN.price, { place = g.place }) elseif s and s.why then "Prices are up since " .. F.gateName(s.why) .. " broke." else "Prices are up. Half the shops are shut."
 				end
 			end
 			return n, why
