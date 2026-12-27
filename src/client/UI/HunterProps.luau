@@ -1191,23 +1191,17 @@ function B:weaponRack(x: number, z: number, w: number)
 	for _, s in { -1, 1 } do
 		self:box(x + s * w / 2, 2.1, z, 0.3, 4.2, 0.6, rgb(96, 70, 48), M.Wood, { cover = true })
 	end
-	local steel = rgb(190, 196, 206)
-	local n = math.floor(w / 1.4)
-	for i = 1, n do
-		local wx = x - w / 2 + (i - 0.5) * (w / n)
-		local kind = i % 3
-		if kind == 0 then
-			self:box(wx, 2.6, z + 0.35, 0.25, 4.2, 0.1, steel, M.Metal)
-			self:box(wx, 1.0, z + 0.35, 0.8, 0.2, 0.12, rgb(120, 90, 50), M.Metal)
-		elseif kind == 1 then
-			self:box(wx, 2.6, z + 0.35, 0.15, 5, 0.15, rgb(110, 80, 54), M.Wood)
-			self:box(wx, 5.3, z + 0.35, 0.35, 0.9, 0.08, steel, M.Metal)
-		else
-			self:box(wx, 2.4, z + 0.35, 0.16, 4, 0.16, rgb(110, 80, 54), M.Wood)
-			self:box(wx + 0.4, 3.9, z + 0.35, 0.9, 1, 0.1, steel, M.Metal)
-		end
-	end
 	self:pop()
+	-- (real weapons on it: client/WeaponRacks)
+	pcall(function()
+		local WeaponRacks = require(script.Parent.Parent:WaitForChild("WeaponRacks")) :: any
+		local n = math.clamp(math.floor(w / 1.9), 2, 4)
+		local hooks = {}
+		for i = 1, n do
+			hooks[i] = CF(x - w / 2 + (i - 0.5) * (w / n), 5.4, z + 0.75) * ANG(0, math.pi, 0)
+		end
+		WeaponRacks.wall(m, hooks, { set = "wall", grade = 3, seed = math.floor(math.abs(x * 5 + z)) + n }, { room = 5 })
+	end)
 	return m
 end
 

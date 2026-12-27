@@ -30,6 +30,7 @@ local ForgePlace = require(script.Parent:WaitForChild("ForgePlace")) :: any
 local PlaceLook = require(script.Parent:WaitForChild("PlaceLook")) :: any
 local RoomShell = require(script.Parent:WaitForChild("RoomShell")) :: any
 local HomeThings = require(script.Parent:WaitForChild("HomeThings")) :: any
+local WeaponStand = require(script.Parent:WaitForChild("WeaponStand")) :: any
 
 -- how big each tier is inside (studs)
 PlaceInside.SIZE = { { w = 40, d = 35 }, { w = 46, d = 41 }, { w = 56, d = 50 }, { w = 64, d = 56 } }
@@ -164,12 +165,18 @@ function F.dummy(b: Pen, x: number, z: number, tone: Color3)
 	b("DummyArms", x, 4.3, z, 4, 0.5, 0.5, WOOD, M.Wood)
 	b("DummyMark", x, 3.9, z + 0.7, 1, 1, 0.1, tone)
 end
-function F.rackOf(b: Pen, x: number, z: number, side: number, tone: Color3)
-	b("RackFrame", x, 3, z, 0.4, 6, 7, WOOD_LO, M.Wood, true)
+-- a rack of real weapons along a side wall (side 1: its back to +X): each client near it draws them
+-- (Hunter/WeaponStand). grade: how good the best of them is
+function F.rackOf(b: Pen, x: number, z: number, side: number, tone: Color3, grade: number?)
+	local frame = b("RackFrame", x, 3.1, z, 0.4, 6.2, 7, WOOD_LO, M.Wood, true)
+	b("RackBar", x - side * 0.32, 5.9, z, 0.24, 0.3, 6.8, tone, M.Wood)
+	b("RackFoot", x - side * 0.4, 0.25, z, 0.7, 0.5, 6.8, WOOD_LO, M.Wood)
+	local hooks = {}
 	for k = -1, 1 do
-		b("RackBlade", x - side * 0.4, 3.3, z + k * 2.1, 0.2, 4.6, 0.5, STEEL, M.Metal, false, CFrame.Angles(rad(k * 6), 0, 0))
-		b("RackGrip", x - side * 0.4, 1.2, z + k * 2.1, 0.3, 1.2, 0.35, tone, M.Fabric)
+		b("RackHook", x - side * 0.5, 5.75, z + k * 2.1, 0.3, 0.1, 0.34, BRASS, M.Metal)
+		hooks[k + 2] = CFrame.new(-side * 0.58, 2.62, k * 2.1) * CFrame.Angles(0, side * rad(90), 0)
 	end
+	WeaponStand.fit(frame, hooks, { set = "wall", grade = grade or 3, seed = math.floor(math.abs(x * 3 + z * 7)) + 3 }, { room = 5.2 })
 end
 
 -- ── what fills each kind, and what stands in the middle of it ───────────────
@@ -254,7 +261,7 @@ function FILL.gear_shop(b, t, hw, hd, tone)
 			b("StandCard", s * hw * 0.42, 3.9, z + 1.2, 1.4, 0.8, 0.1, PEARL)
 		end
 	end
-	F.rackOf(b, hw - 0.6, -hd + 7, 1, tone)
+	F.rackOf(b, hw - 0.6, -hd + 7, 1, tone, t + 1)
 	return b("GearRack", 0, 4.3, -hd + 6.5, 4, 0.6, 1.2, STEEL, M.Metal)
 end
 function FILL.workshop(b, t, hw, hd, tone, model, at)
@@ -263,7 +270,7 @@ function FILL.workshop(b, t, hw, hd, tone, model, at)
 	local bench = b("ForgeBench", 0, 1.3, -hd + 11, 3.2, 1.4, 2.4, IRON, M.Slate, true)
 	ForgePlace.solid(model, spot, bench, { room = true, tier = t })
 	for _, s in { -1, 1 } do
-		F.rackOf(b, s * (hw - 0.6), -hd + 6, s, tone)
+		F.rackOf(b, s * (hw - 0.6), -hd + 6, s, tone, t + 2)
 		b("Barrel", s * (hw - 3), 1.6, -hd + 12.5, 3.2, 2.6, 2.6, WOOD, M.Wood, true, UP, ROD)
 	end
 	for k = 1, t do
@@ -340,7 +347,7 @@ function FILL.warehouse(b, t, hw, hd, tone)
 	F.shelf(b, hw * 0.45, -hd + 0.5, 12, { C(96, 118, 128), tone, PALE })
 	b("AisleLine", 4.4, 0.04, 0, 0.4, 0.06, hd * 1.7, tone)
 	b("AisleLine", -4.4, 0.04, 0, 0.4, 0.06, hd * 1.7, tone)
-	F.rackOf(b, 0, -hd + 5, 1, tone)
+	F.rackOf(b, 0, -hd + 5, 1, tone, t + 1)
 	return b("GearRack", 0, 2, -hd + 5, 3, 4, 3, WOOD_LO, M.WoodPlanks, true)
 end
 function FILL.refinery(b, t, hw, hd, tone)
@@ -421,7 +428,7 @@ function FILL.island(b, t, hw, hd, tone)
 end
 function FILL.guards(b, t, hw, hd, tone)
 	for row = 1, t + 1 do
-		F.rackOf(b, hw - 0.6, -hd + 1 + row * 7.6, 1, tone)
+		F.rackOf(b, hw - 0.6, -hd + 1 + row * 7.6, 1, tone, t + 1)
 		b("Bunk", -hw + 4, 1.4, -hd + 0.5 + row * 8, 4, 0.7, 7, WOOD, M.Wood, true)
 		b("BunkTop", -hw + 4, 5, -hd + 0.5 + row * 8, 4, 0.7, 7, WOOD, M.Wood, true)
 		b("BunkCloth", -hw + 4, 1.9, -hd + 0.5 + row * 8, 3.6, 0.4, 6.4, tone, M.Fabric)
@@ -440,8 +447,8 @@ function FILL.training_hall(b, t, hw, hd, tone)
 	for k = 1, t + 2 do
 		F.dummy(b, (k - (t + 3) / 2) * 6.4, -hd + 3, tone)
 	end
-	F.rackOf(b, hw - 0.6, -hd + 9, 1, tone)
-	F.rackOf(b, -hw + 0.6, -hd + 9, -1, tone)
+	F.rackOf(b, hw - 0.6, -hd + 9, 1, tone, t + 1)
+	F.rackOf(b, -hw + 0.6, -hd + 9, -1, tone, t + 1)
 	for _, s in { -1, 1 } do
 		b("HallBanner", s * 9, 8, -hd + 0.4, 3, 7, 0.2, tone, M.Fabric)
 	end
@@ -514,7 +521,7 @@ function FILL.holdings(b, t, hw, hd, tone)
 	end
 	return b("Contract", 0, 4.15, -hd + 8, 2.4, 0.2, 1.6, PEARL, M.Fabric)
 end
-PlaceInside.FILL = FILL
+PlaceInside.FILL, PlaceInside.F = FILL, F
 
 -- ── what stands between the door and the work: each kind's own, more with every tier ────────────
 -- at |x| about 0.42 of the half width, clear of the aisle, the two work places and the line
@@ -1172,16 +1179,14 @@ function PlaceInside.standing(parent: Instance, cf: CFrame, item: string, info: 
 	local b = penAt(model, cf)
 	local head = string.sub(item, 1, 2)
 	if head == "w_" then
-		-- (a rack: the weapon on it is built by whoever calls, from the real one: info.weapon(model, cf))
+		-- (your own weapon lies on the two pegs: each client near it draws it, Hunter/WeaponStand)
 		b("WeaponRack", 0, 1, 0, 5, 2, 1.6, WOOD_LO, M.Wood, true)
-		b("RackBoard", 0, 4.6, 0.6, 5.4, 4.6, 0.3, INK, M.Wood)
+		local board = b("RackBoard", 0, 4.6, 0.6, 5.4, 4.6, 0.3, INK, M.Wood)
 		b("RackRim", 0, 2.1, 0, 5.2, 0.25, 1.8, BRASS, M.Metal)
 		for _, s in { -1, 1 } do
 			b("RackPeg", s * 1.4, 4.4, 0.2, 0.3, 0.3, 0.9, BRASS, M.Metal)
 		end
-		if info and info.weapon then
-			pcall(info.weapon, model, cf * CFrame.new(0, 4.6, -0.25))
-		end
+		WeaponStand.rack(board, { { item, CFrame.new(0, 0.2, -0.78) * CFrame.Angles(0, 0, rad(90)) } }, { lying = true })
 	elseif head == "t_" then
 		-- a boss's trophy: its horns on a shield, coloured by whose it was; the plate says the name
 		local seed = 0

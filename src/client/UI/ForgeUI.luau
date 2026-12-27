@@ -1141,6 +1141,22 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		end
 		purse.Text = string.format('%s    <font color="%s">%s crystals</font>', cash(view.money), hex(CRYSTAL), num(view.crystals))
 		stage.setPlace(view.tier or 2, if view.mine then view.look else FPlace and FPlace.SMITH.look, not view.mine)
+		-- (the wall behind: what she sells; at your own forge, your own)
+		local hang = {}
+		if view.mine then
+			for _, w in view.weapons or {} do
+				if not w.equipped then
+					table.insert(hang, w.gear)
+				end
+			end
+		else
+			for _, r in view.shop or {} do
+				if not r.owned then
+					table.insert(hang, r.id)
+				end
+			end
+		end
+		stage.wall(hang)
 		if mode == "enchant" then
 			enchantPage()
 		elseif mode == "craft" then

@@ -223,6 +223,19 @@ local function main()
 	end, nil)
 	h.wait(1)
 	forge.tab("buy")
+	-- (what hangs on its wall is real: the game's own models, whole)
+	do
+		local Ready = h.require(h.clientRoot.FigureReady)
+		h.wait(1)
+		local n, whole = 0, 0
+		for _, d in under(pg, "Forge"):GetDescendants() do
+			if d:IsA("Model") and d:GetAttribute("Shown") then
+				n += 1
+				whole += if Ready.whole(d) then 1 else 0
+			end
+		end
+		check(n >= 3 and whole == n, "real weapons on its wall", whole .. " whole of " .. n)
+	end
 	local fv = h.call("fgOpen", {})
 	local row = nil
 	for _, r in fv and fv.forge and fv.forge.shop or {} do

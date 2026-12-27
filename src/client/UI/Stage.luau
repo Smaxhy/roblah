@@ -189,6 +189,17 @@ local function builder(model: Instance)
 		p.Parent = model
 		return p
 	end
+	-- real weapons on a rack: where each hangs, what kind (Hunter/WeaponStand.pick), how far down they may reach
+	function b.arms(at, what, room)
+		pcall(function()
+			local WeaponRacks = require(script.Parent.Parent:WaitForChild("WeaponRacks")) :: any
+			local hooks = {}
+			for i, p in at do
+				hooks[i] = CFrame.new(p[1], p[2], p[3]) * CFrame.Angles(0, math.pi, 0)
+			end
+			WeaponRacks.wall(model, hooks, what, { room = room })
+		end)
+	end
 	-- a building front: a block with lit and dark windows on the side that faces the camera
 	function b.building(x, z, w, h, depth, color, r, litShare)
 		b.box(x, h / 2, z - depth / 2, w, h, depth, color, "concrete")
@@ -497,12 +508,13 @@ function SETS.gym(b, r, time)
 		b.box(wx, 9.4, -4.7, 3.2, 2.2, 0.1, { 120, 150, 200 }, "neon", 0.35)
 		b.box(wx, 9.4, -4.6, 0.12, 2.2, 0.12, { 40, 40, 44 }, "metal")
 	end
-	-- the rack of practice weapons
-	b.box(-8, 2.2, -4.3, 4.4, 0.2, 0.5, { 90, 66, 44 }, "wood")
-	b.box(-8, 1.2, -4.3, 4.4, 0.2, 0.5, { 90, 66, 44 }, "wood")
-	for k = 0, 4 do
-		b.box(-9.8 + k * 0.9, 2.1, -4.0, 0.14, 3.6, 0.14, { 150, 130, 100 }, "wood")
+	-- the rack of practice weapons (real ones: client/WeaponRacks)
+	b.box(-8, 5, -4.4, 5.4, 0.24, 0.4, { 90, 66, 44 }, "wood")
+	b.box(-8, 0.3, -4.2, 5.4, 0.5, 0.8, { 90, 66, 44 }, "wood")
+	for _, s in { -1, 1 } do
+		b.box(-8 + s * 2.6, 2.6, -4.45, 0.24, 5, 0.3, { 78, 56, 38 }, "wood")
 	end
+	b.arms({ { -9.7, 4.85, -4 }, { -8, 4.85, -4 }, { -6.3, 4.85, -4 } }, { set = "wall", grade = 1, seed = 11 }, 4.4)
 	-- the heavy bag on its chain
 	b.cyl(7.5, 2.8, -2.6, 1.3, 2.8, { 120, 50, 40 }, "fabric")
 	b.box(7.5, 5.6, -2.6, 0.1, 2.8, 0.1, { 120, 120, 126 }, "metal")

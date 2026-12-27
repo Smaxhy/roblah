@@ -2018,6 +2018,19 @@ two for the same place only the better one. A new screen that hands out gear tak
 Tests: `tests/gear_on_body_check` (street and Gate), `tests/put_on_check` (every screen, PC and phone),
 `tests/haul_check` (the plate).
 
+### Weapons on walls and racks
+
+(The owner: "the weapons in the room on the forge don't have textures".) No wall or rack has plain bars any more:
+what hangs there is the game's own weapon with its own meshes and colors. `Hunter/WeaponStand` builds a weapon
+that nobody holds (hung from a hook, or lying on pegs), picks what suits a place, and writes on a rack what hangs
+there; `client/WeaponRacks` hangs it. A wall this client builds itself (the Forge's screen and stalls, the card
+scenes) calls `fill` or `wall` with its hooks; a rack the server built (homes, places, the guild's house) carries
+the tag WeaponRack and its attributes, and each client draws the ones near it (42, 70 or 100 studs by graphics
+level) and clears them again. Nobody sees half a weapon: it is out of sight until it is whole, and built from its
+family's own shapes where meshes are refused. The Forge's wall shows what Bex sells or what you own; the rack at
+home shows your best three. A new place that needs weapons takes `WeaponStand.fit(part, hooks, { ... })`, never a
+bar. Tests: `tests/weapon_racks_check` (every weapon, every wall); pictures: `tools/bench/rack_sheet`.
+
 ## 26. The people of the city at the Auction House
 
 The owner: "Make npcs also be able to sell stuff at the auction house". It only traded between players, so on
