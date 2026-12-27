@@ -2131,7 +2131,7 @@ A card can be played instead of read (`Engine/Scenes.luau`, `Engine/Hands.luau`;
 `client/UI/PlayedCard`, `PlayedLook`, `PlayedHands`), and a card that matters is lit
 (`client/UI/SpecialCard`, `Games/BitLeveling/Matters.luau`). How to write one: docs/CONTENT_GUIDE.md.
 
-- Twenty tales use them: `Games/BitLeveling/Events/Tale_*.luau`. `Tales.luau` deals seventeen of them over a
+- Twenty-one tales use them: `Games/BitLeveling/Events/Tale_*.luau`. `Tales.luau` deals eighteen of them over a
   life and keeps moments apart; three start with somebody in the walked city (`StreetTales.luau`,
   `server/HunterLive/LifePeople`, `client/StreetMark`).
 - The server says how it went: the screen sends which one was pressed, or for the hands the presses
@@ -2140,9 +2140,9 @@ A card can be played instead of read (`Engine/Scenes.luau`, `Engine/Hands.luau`;
 - Checks: `tests/scenes_check`, `tests/tales_check [lives] [seed]`, `tests/street_tale_check`,
   `tests/played_card_check pc|phone`, `tests/special_card_check`, `tests/special_lives_check [lives]`.
 
-## 29. Half done, kept on branches of their own (27 December, 14:00 UTC)
+## 29. Half done, kept on branches of their own (27 December, evening)
 
-None of this is in the game yet. Each branch holds all there is of it.
+What each branch still holds that isn't in the game. `docs/HANDOFF.md` on the branch itself is newer than this list.
 
 - **claude/wip-r-packs**: done and in the game since the evening of 27 December (section 11, "A hall's monsters are a
   pack").

@@ -69,6 +69,7 @@ Moves.WANT = {
 	-- (these take hold of what they hit: never of the one you are busy with)
 	["dome/keepout"] = { held = 0.7, low = 0.5, moves = true }, maypole = { near = true, crowd = 0.3, moves = true }, ["weakspot/eye"] = { big = 0.4, moves = true },
 	ringed = { near = true, crowd = 0.3, moves = true },
+	["squire/knight"] = { big = 0.3 }, ["squire/warden"] = { held = 0.5, low = 0.3 }, ["squire/stag"] = { far = true, crowd = 0.25 }, ["squire/court"] = { big = 0.3, crowd = 0.2, moves = true }, march = { crowd = 0.3 }, ["march/riders"] = { far = true, crowd = 0.25, moves = true },
 	-- (Hunter/PlaysMagic3, 5 and 6. `moves`: it carries them off, lifts, sinks or throws them)
 	["current/lash"] = { crowd = 0.25, moves = true }, ["current/road"] = { far = true, crowd = 0.1, moves = true },
 	upturn = { crowd = 0.25, moves = true }, ["upturn/all"] = { near = true, crowd = 0.3, moves = true },
