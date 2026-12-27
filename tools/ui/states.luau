@@ -253,20 +253,23 @@ function States.kinAges(life: any)
 	end
 end
 -- (Games/BitLeveling/Family) one of the family's own cards, about somebody of this kind who is close
+-- (whatever a picture does to them is undone after it: States.kinOff)
+function States.kinKeep(life)
+	local function copy(v: any): any
+		if type(v) ~= "table" then
+			return v
+		end
+		local out = {}
+		for k, x in v do
+			out[k] = copy(x)
+		end
+		return out
+	end
+	States.kin = { relations = copy(life.relations), fam = copy(life.fam or {}), conditions = copy(life.conditions), sanity = life.sanity, loops = copy(life.loops) }
+end
 function States.kinCard(h, id: string, kind: string, age: number, presses: { string }?, more: ((any, any) -> ())?)
 	States.play(h, id, age, presses, function(life)
-		-- (whatever the card does to them is undone after the picture: States.kinOff)
-		local function copy(v: any): any
-			if type(v) ~= "table" then
-				return v
-			end
-			local out = {}
-			for k, x in v do
-				out[k] = copy(x)
-			end
-			return out
-		end
-		States.kin = { relations = copy(life.relations), fam = copy(life.fam or {}), conditions = copy(life.conditions), sanity = life.sanity }
+		States.kinKeep(life)
 		States.kinAges(life)
 		local sim = h.S.sim
 		local fam = sim.pack.family
@@ -3390,7 +3393,21 @@ local STATES = {
 		note = "Your family: who they are, what home does for you, what they need (UI/FamilyPage).",
 		run = function(h)
 			h.closeSheets()
-			States.kinAges(h.serverLife())
+			local mine = h.serverLife()
+			States.kinKeep(mine)
+			States.kinAges(mine)
+			h.S.sim.pack.family.join(mine)
+			-- (a life that got to this age by itself: you were home last year, and Gran has waited since you were twenty)
+			local want = { mother = "told", father = "door", grandparent = "sea" }
+			for _, r in mine.relations do
+				if r.fy and want[r.kind] then
+					r.fy.w, r.fy.at = want[r.kind], if r.kind == "grandparent" then mine.age - 4 else mine.age - 1
+					r.bond = if r.kind == "father" then 93 else r.bond
+				end
+			end
+			if mine.loops and mine.loops.bar then
+				mine.loops.bar.home = 66
+			end
 			h.pushLife()
 			h.wait(0.3)
 			local life = h.ctx.state.life
@@ -3402,6 +3419,7 @@ local STATES = {
 		end,
 		after = function(h)
 			h.closeSheets()
+			States.kinOff(h)
 		end,
 	},
 	{
