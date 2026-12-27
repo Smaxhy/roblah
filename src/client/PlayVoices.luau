@@ -211,7 +211,7 @@ Voices.VOICES = {
 	-- a tree they fell, a fortress that walks (Hunter/PlaysTimber)
 	timber = {
 		tree = { { "plant.creak", 0.9, 0.7 }, { "earth.rumble", 0.6 } }, chop = { { "wood.smack", 1 }, { "plant.snap", 0.4, 1.1, 0.04 } },
-		fall = { { "plant.creak", 1, 0.55 }, { "wind.suck", 0.5, 1, 0.2 } }, crash = { { "plant.splinter", 1 }, { "earth.quake", 0.7 }, { "@explosion", 0.8 } },
+		fall = { { "plant.creak", 1, 0.62 }, { "wind.suck", 0.5, 1, 0.2 } }, crash = { { "plant.splinter", 1 }, { "earth.quake", 0.7 }, { "@explosion", 0.8 } },
 	},
 	signature = {
 		three = { { "@charge", 0.8 }, { "arcane.shimmer", 0.6 } }, shape = { { "ab.dash", 0.6 }, { "#hit", 0.7, 1, 0.24 } }, gather = { { "void.suck", 0.8 } }, all = { { "#boom", 1 }, { "@explosion", 1 } },

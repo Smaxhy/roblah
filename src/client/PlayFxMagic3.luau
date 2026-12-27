@@ -1979,7 +1979,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		storm = function(d, I)
 			local P = K.lookOf(I)
 			local r, left = I.radius, d.left or 6
-			local n = K.Q(20)
+			local n = K.Q(if I.def and I.def.family == "throwingaxes" then 15 else 20) -- (an axe is of more pieces)
 			local big = broad(I)
 			local parts, puts = {}, {}
 			for i = 1, n do
