@@ -543,7 +543,7 @@ function HunterLive.start(opts: any?)
 		end,
 		characterOf = function(userId: number): Model?
 			local who = Players:GetPlayerByUserId(userId)
-			return who and who.Character
+			return (who and who.Character) or (require(script.Parent.NpcPoses) :: any).body(userId) -- (the ones who come with you)
 		end,
 	})
 
@@ -606,7 +606,7 @@ function HunterLive.start(opts: any?)
 	end
 	local function onFx(d: any)
 		local kind = d.fx
-		if tooFar(d) then
+		if tooFar(d) or (d.npc and (require(script.Parent.NpcPoses) :: any).quiet(d)) then
 			return
 		end
 		if kind == "fell" then
