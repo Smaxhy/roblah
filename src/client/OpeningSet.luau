@@ -30,7 +30,7 @@ local OpeningSet = {}
 OpeningSet.__index = OpeningSet
 
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
-local rgb = Color3.fromRGB -- art: the opening film's own set (stone, sky, fire)
+local rgb = Color3.fromRGB
 local M = Enum.Material
 local CYL, BALL, WEDGE = Enum.PartType.Cylinder, Enum.PartType.Ball, Enum.PartType.Wedge
 local rad = math.rad
@@ -967,7 +967,7 @@ function OpeningSet:wall(f: Instance, x: number, z: number)
 	t.BackgroundTransparency = 1
 	t.TextColor3 = rgb(226, 214, 180)
 	t.Font = Enum.Font.Garamond
-	t.TextSize = 46
+	t.TextSize = 46 -- art: names cut into the stone, not a screen
 	local rows = {}
 	for i = 1, #NAMES, 5 do
 		table.insert(rows, table.concat({ NAMES[i], NAMES[i + 1], NAMES[i + 2], NAMES[i + 3], NAMES[i + 4] }, "     "))

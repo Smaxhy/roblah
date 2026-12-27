@@ -61,7 +61,7 @@ WorldGlow.KIND = {
 	-- the night crossing, the northern lights over the ice town)
 	ArcSwitch = GEM, Heartstone = GEM, FrontRunner = BULB, HouseFire = { kind = "fire", broad = true },
 	TrialRing = WORN, TrialBar = WORN, TrialSweep = WORN, TrialLamp = BULB, WarPoint = WORN,
-	Control = WORN, NestHeart = GEM,
+	Control = WORN, NestHeart = GEM, Mirage = WORN,
 	SignalBell = BULB, ["Receiver lamp"] = WORN, Aurora = { kind = "curtain", run = 0.12, sheet = true }, Opal = BULB, Beacon = BULB, PartyLantern = BULB, StallLamp = BULB,
 	PowerCrystal = GEM, DenCrystal = GEM, CrownStone = GEM, AmberLamp = GEM, QueenHeart = GEM, GreatCrystal = GEM,
 	Crystal = CUT, RoofCrystal = CUT, StarShard = CUT, Shard = CUT, Coral = CUT, Icicle = CUT, StandingIce = CUT,

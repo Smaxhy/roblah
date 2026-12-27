@@ -60,7 +60,8 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 		local L = P(I)
 		local time = d.time or 0.15
 		local s = G.make(I, ARMS[i], 1.2)
-		local size = LEN[i]
+		-- (the one you chose off the wheel is a size bigger)
+		local size = LEN[i] * (if d.form == "last" then 1.22 else 1)
 		local r = side(I.dir)
 		local second = (d.of or 1) == 2 and d.form == "last"
 		if i == 1 then
@@ -170,7 +171,8 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 			local h = T.stand(d, "wheel", all, life, function(h_, _dt, t)
 				local me, look = I.caster(), G.look(d, I)
 				local r = side(look)
-				local at = me + UP * 6.6
+				-- (low enough that the top one stays in your picture)
+				local at = me + UP * 5 + look * 0.8
 				if h_.pick then
 					-- (the others fall away; that one comes to your hand)
 					local u = clamp((t - h_.t1) / 0.14, 0, 1)
@@ -198,13 +200,14 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 				for i = 1, 4 do
 					local a = (i - 1 - pos) * pi / 2
 					local top = max(0, cos(a))
-					local spot = at + r * sin(a) * 3.1 + UP * cos(a) * 2.2 - look * 0.4
+					local spot = at + r * sin(a) * 2.8 + UP * cos(a) * 1.8
 					local tip = (UP * (0.4 + top) + r * sin(a) * 0.9).Unit
-					G.set(set[i], lie(spot - tip * (1.2 + top), tip, r), (2.6 + 2.8 * top * top) * out(t / 0.18))
+					G.set(set[i], lie(spot - tip * (1.2 + top), tip, r), (2.4 + 2.4 * top * top) * out(t / 0.18))
 				end
 				for j = 1, 10 do
 					local a, b = j / 10 * 2 * pi, (j + 0.6) / 10 * 2 * pi
-					T.layBar(all[first + j], at + UP * 2.6 + r * cos(a) * 2.7 + UP * sin(a) * 2.7, at + UP * 2.6 + r * cos(b) * 2.7 + UP * sin(b) * 2.7)
+					local c = at + UP * 2
+					T.layBar(all[first + j], c + r * cos(a) * 2.3 + UP * sin(a) * 2.3, c + r * cos(b) * 2.3 + UP * sin(b) * 2.3)
 				end
 			end)
 			h.pick = nil

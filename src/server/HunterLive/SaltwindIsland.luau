@@ -25,6 +25,7 @@
 
 local Land = require(script.Parent:WaitForChild("IslandLand"))
 local Props = require(script.Parent:WaitForChild("IslandProps"))
+local Ground = require(script.Parent:WaitForChild("IslandGround"))
 local Regions = require(script.Parent:WaitForChild("SaltwindRegions"))
 local Nest = require(script.Parent:WaitForChild("SaltwindNest"))
 
@@ -348,7 +349,9 @@ function Island.build(B: any, sign: any)
 	B.put("Tide", V(mx, -0.75, mz), V(h[3] - h[1], 0.5, h[4] - h[2]), C(34, 116, 146), M.SmoothPlastic, false)
 	B.put("TideBed", V(mx, -5, mz), V(h[3] - h[1], 2, h[4] - h[2]), C(70, 110, 112), M.Sand, true)
 	B.group("Shore")
-	Props.surf(B, land, 2)
+	Ground.shore(B, land, { sand = { sand = C(206, 178, 126), grass = C(206, 178, 126), salt = C(224, 216, 210), glass = C(168, 190, 176), ruin = C(196, 178, 136), slope = C(136, 126, 112), hive = C(196, 158, 104), chalk = C(222, 212, 190) }, KINDS = KINDS })
+	B.group("Banks")
+	Ground.banks(B, land, { most = 13, corners = 40, KINDS = KINDS })
 	local ctx = { land = land, sign = sign, KINDS = KINDS, inside = inside, lagoon = lagoon, paths = paths }
 	Regions.build(B, ctx)
 	Nest.build(B, ctx, rooms)
@@ -398,6 +401,11 @@ function Island.cameras(shot: any, sign: any): (any, any, any)
 		shot("well", at(LX - 72, LZ - 452, 12), at(LX - 74, LZ - 540, 30), 84), shot("lake", at(LX + 12, LZ - 556, 9), at(LX + 140, LZ - 566, 12), 80), shot("hall", at(LX + 60, LZ - 290, 9), at(LX + 150, LZ - 372, 22), 80),
 		shot("peak", V(last[1] + (last[1] - PEAK.x) * 0.3, last[2] + 12, last[3] + (last[3] - PEAK.z) * 0.3), V(last[1] + (last[1] - PEAK.x) * 7, 20, last[3] + (last[3] - PEAK.z) * 7)),
 		shot("air", V(1100, 900, 1500), V(-60, 0, -60)), shot("above", V(0, 2600, 1), V(0, 0, 0), 56),
+		-- (from a walker's own height: what is right beside the way)
+		shot("by_quay", at(82, 770, 6.5), at(128, 742, 9)), shot("by_market", at(74, 742, 6), at(82, 690, 5)), shot("by_camp", at(66, 612, 6.5), at(44, 556, 5)), shot("by_tent", at(56, 590, 6), at(92, 566, 5)),
+		shot("by_town", at(66, 676, 6), at(20, 610, 8)), shot("by_wood", at(560, 180, 6), at(600, 130, 7)), shot("by_salt", at(-690, 300, 6), at(-740, 300, 5)), shot("by_mill", at(-700, 330, 7), at(-760, 370, 20)),
+		shot("by_cape", at(1060, 716, 6.5), at(1130, 730, 7)), shot("by_crown", at(860, -380, 6.5), at(872, -440, 9)), shot("by_gorge", at(-392, 262, 6), at(-376, 200, 10)), shot("by_downs", at(120, 330, 6), at(140, 270, 6)),
+		shot("by_beach", at(4, 780, 6.5), at(-70, 806, 0)), shot("by_drowned", at(-286, 648, 6), at(-360, 652, 0)), shot("by_green", at(300, 300, 6), at(340, 250, 6)), shot("by_comb", at(LX - 60, LZ - 300, 6.5), at(LX - 100, LZ - 340, 7)),
 	}
 end
 

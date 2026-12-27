@@ -106,6 +106,13 @@ local function place(P: any, S: any, api: any, color: Color3, class: string?): a
 		K.made += 1
 		return p
 	end
+	-- (a line of it that is lit is drawn as light, client/FxShipped: a lit bar is a lit bar)
+	local Shipped = client("FxShipped")
+	function K.lit(p: any)
+		if p and Shipped then
+			pcall(Shipped.wear, p)
+		end
+	end
 	-- a piece, and the same piece upside down under the water: the water gives it back
 	function K.stands(size: Vector3, cf: CFrame, c: Color3, material: any, o: any?): (BasePart, BasePart?)
 		local p = K.part(size, cf, c, material, o)
@@ -181,15 +188,45 @@ local function place(P: any, S: any, api: any, color: Color3, class: string?): a
 			local deep = if i % 4 == 0 then 1.35 else 1
 			local len = 2 * pi * r / n
 			local cf = F(x + cos(t) * r, y + sin(t) * r, z) * A(0, 0, t)
-			K.part(V(r * 0.13 * deep, len * 0.96, 4 * deep), cf, STONE:Lerp(BLACK, 0.25), M.Slate)
+			K.part(V(r * 0.13 * deep, len * 0.96, 4 * deep), cf, STONE:Lerp(BLACK, 0.25), M.Slate, { name = "RingStone" })
 			table.insert(K.ringStone, K.part(V(0.5, len * 0.8, 0.6), F(x + cos(t) * r * 0.925, y + sin(t) * r * 0.925, z + 2) * A(0, 0, t), DEAD:Lerp(BLACK, 0.4), M.Slate))
 		end
 		local disc = K.part(V(0.4, r * 1.82, r * 1.82), F(x, y, z - 1) * A(0, pi / 2, 0), BLACK, M.SmoothPlastic, { shape = Enum.PartType.Cylinder, name = "Disc" })
 		local glow = K.light(V(x, y, z + 14), color, 0, 60)
 		disc.Transparency = 1 -- (nothing there until it wakes: a dead disc is a grey plate in the dark)
+		-- (what wakes in it: arms of light that wind in to the middle and turn, each a stroke that comes to a point)
+		local arms, woke = {}, 0
+		local many, long = if low then 3 else 5, if low then 3 else 4
+		for i = 1, many do
+			for j = 0, long - 1 do
+				local function spot(u: number): Vector3
+					local t = i / many * 2 * pi - u * 2.5
+					return V(cos(t), sin(t), 0) * r * (0.9 - 0.8 * u)
+				end
+				local from, to = spot(j / long), spot((j + 1.25) / long)
+				local q = K.part(V(min(4.6, r * 0.1) * (1 - 0.72 * j / long), 0.2, (from - to).Magnitude), F(x, y, z - 0.6), color:Lerp(WHITE, 0.5 * j / long), M.Neon, { wedge = true, clear = 1, name = "Arm" })
+				K.lit(q)
+				local back = (to - from).Unit
+				table.insert(arms, { p = q, cf = CFrame.fromMatrix((from + to) / 2, V(0, 0, 1):Cross(back), V(0, 0, 1), back), clear = 0.15 + 0.12 * j })
+			end
+		end
+		local spun, shown = 0, -1
+		K.every(function(_t: number, dt: number)
+			if woke > 0 then
+				spun += dt * 0.5 * woke
+				for _, e in arms do
+					e.p.CFrame = O * F(x, y, z - 0.6) * A(0, 0, spun) * e.cf
+					if shown ~= woke then
+						e.p.Transparency = 1 - (1 - e.clear) * woke
+					end
+				end
+				shown = woke
+			end
+		end)
 		K.wakeRing = function(k: number)
+			woke = k
 			disc.Transparency = 1 - min(1, k * 2)
-			disc.Material, disc.Color = M.Neon, color:Lerp(BLACK, 0.97 - 0.5 * k)
+			disc.Color = color:Lerp(BLACK, 0.97 - 0.1 * k)
 			glow.Brightness = 3.4 * k
 			for i, q in K.ringStone do
 				-- (round from the bottom, both ways, and shut at the top)
@@ -197,6 +234,7 @@ local function place(P: any, S: any, api: any, color: Color3, class: string?): a
 				if k * 1.15 > 1 - round and not q:GetAttribute("On") then
 					q:SetAttribute("On", true)
 					q.Material, q.Color = M.Neon, K.hot
+					K.lit(q)
 				end
 			end
 		end
@@ -208,13 +246,16 @@ local function place(P: any, S: any, api: any, color: Color3, class: string?): a
 		local at = F(x, base, z) * A(0, o.turn or 0, 0)
 		local d = w * 0.34
 		local s: any = { h = h, channels = {}, letter = {}, on = 0 }
-		K.stands(V(w, h, d), at * F(0, h / 2, 0), STONE, M.Slate, { shadow = true })
+		K.stands(V(w, h, d), at * F(0, h / 2, 0), STONE, M.Slate, { shadow = true, name = "Stone" })
 		K.stands(V(d, w * 0.42, w), at * F(0, h + w * 0.21, 0) * A(0, pi / 2, 0), STONE, M.Slate, { wedge = true })
 		for side = -1, 1, 2 do
-			K.stands(V(w * 0.09, h * 0.98, d * 1.16), at * F(side * w * 0.47, h * 0.49, 0), EDGE, M.Slate)
+			K.stands(V(w * 0.09, h * 0.98, d * 1.16), at * F(side * w * 0.47, h * 0.49, 0), EDGE, M.Slate, { name = "Stone" })
 			local tall = h * 0.9
-			K.stands(V(0.16, tall, 0.1), at * F(side * w * 0.34, tall / 2, d / 2 + 0.02), BLACK, M.SmoothPlastic)
-			local lit, under = K.stands(V(0.2, 0.1, 0.16), at * F(side * w * 0.34, 0.05, d / 2 + 0.03), o.color or color, M.Neon, { clear = 1 })
+			K.stands(V(0.16, tall, 0.1), at * F(side * w * 0.34, tall / 2, d / 2 + 0.02), BLACK, M.SmoothPlastic, { name = "Channel" })
+			-- (made long, so it is a line from the start: s.wake sizes it)
+			local lit, under = K.stands(V(0.2, 1, 0.16), at * F(side * w * 0.34, 0.5, d / 2 + 0.03), o.color or color, M.Neon, { clear = 1 })
+			K.lit(lit)
+			K.lit(under)
 			table.insert(s.channels, { lit, under, at * F(side * w * 0.34, 0, d / 2 + 0.03), tall })
 		end
 		if o.letter then
@@ -250,6 +291,7 @@ local function place(P: any, S: any, api: any, color: Color3, class: string?): a
 				s.on = 1
 				for _, p in s.letter do
 					p.Material, p.Color = M.Neon, c:Lerp(WHITE, 0.12)
+					K.lit(p)
 				end
 				if s.at and not lamp then
 					lamp = K.light((s.at * F(0, 0, 2.2)).Position, c, 1.6, 15)
@@ -335,11 +377,14 @@ function RiseScene.rank(P: any, S: any, d: any, api: any): boolean
 	local edges = {}
 	for i = 0, 6 do
 		local x, y = stepX(i), stepY(i)
-		K.stands(V(WIDE, y, 14), F(x, y / 2, 0), STONE:Lerp(BLACK, 0.15), M.Slate, { floor = true, shadow = true })
-		local one, two = K.stands(V(WIDE + 0.1, 0.16, 0.3), F(x, y - 0.1, 7), EDGE, M.Slate)
+		K.stands(V(WIDE, y, 14), F(x, y / 2, 0), STONE:Lerp(BLACK, 0.15), M.Slate, { floor = true, shadow = true, name = "Step" })
+		local one, two = K.stands(V(WIDE + 0.1, 0.16, 0.3), F(x, y - 0.1, 7), EDGE, M.Slate, { name = "Step" })
 		local function lit(c: Color3)
 			for _, q in { one, two } do
-				q.Material, q.Color = M.Neon, c:Lerp(BLACK, 0.35)
+				if q then -- (on Low there is none under the water)
+					q.Material, q.Color = M.Neon, c:Lerp(BLACK, 0.2)
+					K.lit(q)
+				end
 			end
 		end
 		edges[i] = lit
@@ -350,7 +395,7 @@ function RiseScene.rank(P: any, S: any, d: any, api: any): boolean
 			local gap = STEP - WIDE
 			for n = 1, 3 do
 				local h = y + RISE * n / 4
-				K.stands(V(gap / 3, h, 11), F(x + WIDE / 2 + gap * (n - 0.5) / 3, h / 2, 0), STONE:Lerp(BLACK, 0.3), M.Slate, { floor = true })
+				K.stands(V(gap / 3, h, 11), F(x + WIDE / 2 + gap * (n - 0.5) / 3, h / 2, 0), STONE:Lerp(BLACK, 0.3), M.Slate, { floor = true, name = "Step" })
 			end
 		end
 	end
@@ -648,7 +693,7 @@ function RiseScene.class(P: any, S: any, d: any, api: any): boolean
 	local seal = {}
 	for i = 1, n do
 		local t = i / n * 2 * pi
-		table.insert(seal, K.part(V(0.22, 0.12, 2 * pi * 7.4 / n * 0.72), F(cos(t) * 7.4, 1.83, sin(t) * 7.4) * A(0, -t, 0), DEAD:Lerp(BLACK, 0.35), M.Slate))
+		table.insert(seal, K.part(V(0.22, 0.12, 2 * pi * 7.4 / n * 0.72), F(cos(t) * 7.4, 1.83, sin(t) * 7.4) * A(0, -t, 0), DEAD:Lerp(BLACK, 0.35), M.Slate, { name = "Carved" }))
 	end
 	local top = 1.8
 	-- the stones round the back of it
@@ -698,6 +743,7 @@ function RiseScene.class(P: any, S: any, d: any, api: any): boolean
 			if k * 1.05 >= i / #seal and not q:GetAttribute("On") then
 				q:SetAttribute("On", true)
 				q.Material, q.Color = M.Neon, color
+				K.lit(q)
 			end
 		end
 	end)

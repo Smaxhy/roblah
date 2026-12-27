@@ -744,7 +744,7 @@ S.statue = function(C)
 	-- a plinth it has stood on for longer than the Gate has been open
 	local plinth = {}
 	for i = 1, 2 do
-		table.insert(plinth, C:block(V(C.R * 2.1 - i * 0.8, 0.5, C.R * 2.1 - i * 0.8), F(f + UP * (0.25 + (i - 1) * 0.12)) * ry(45 * (i - 1)), grey:Lerp(rgb(60, 60, 66), 0.4), mat))
+		table.insert(plinth, called("Plinth", C:block(V(C.R * 2.1 - i * 0.8, 0.5, C.R * 2.1 - i * 0.8), F(f + UP * (0.25 + (i - 1) * 0.12)) * ry(45 * (i - 1)), grey:Lerp(rgb(60, 60, 66), 0.4), mat)))
 	end
 	C:shot(1.6, C:out(1.2, 0.75, 0.3), C:out(1.12, 0.2, 0.32), C:p(0, 0, 0.55), C:p(0, 0, 0.6), { ease = "linear", fov = { 46, 44 } })
 	C:shot(0.95, C:p(0.52, 0.16, 0.8), C:p(0.46, 0.13, 0.8), C:p(0, 0, 0.84), C:p(0, 0, 0.84), { ease = "out", fov = { 40, 34 } })
@@ -898,11 +898,11 @@ S.chains = function(C)
 	local posts = {}
 	for i, o in { { 0.2, 0.95, "ArmR", 0.62 }, { 0.2, -0.95, "ArmL", 0.62 }, { -0.75, 0.6, "Torso", 0.7 }, { -0.75, -0.6, "Torso", 0.7 } } do
 		local foot = C:p(o[1], o[2], 0)
-		C:block(V(H * 0.07, H * 0.34, H * 0.07), F(foot + UP * H * 0.17), iron, M.Metal)
-		C:block(V(H * 0.12, H * 0.05, H * 0.12), F(foot + UP * H * 0.35), iron:Lerp(WHITE, 0.1), M.Metal)
+		called("Post", C:block(V(H * 0.07, H * 0.34, H * 0.07), F(foot + UP * H * 0.17), iron, M.Metal))
+		called("Post", C:block(V(H * 0.12, H * 0.05, H * 0.12), F(foot + UP * H * 0.35), iron:Lerp(WHITE, 0.1), M.Metal))
 		local links, n = {}, if C.low then 5 else 10
 		for k = 1, n do
-			table.insert(links, C:block(V(H * 0.022, H * 0.05, H * 0.9 / n), F(foot), iron:Lerp(rgb(40, 38, 40), C.rng:NextNumber(0, 0.5)), M.Metal))
+			table.insert(links, called("Link", C:block(V(H * 0.022, H * 0.05, H * 0.9 / n), F(foot), iron:Lerp(rgb(40, 38, 40), C.rng:NextNumber(0, 0.5)), M.Metal)))
 		end
 		table.insert(posts, { from = foot + UP * H * 0.32, limb = o[3], high = o[4], side = o[2], links = links, cut = 1.5 + i * 0.42 })
 	end
@@ -1284,9 +1284,9 @@ S.hunter = function(C)
 	C:at(0.45, function()
 		C.shaftAt = CFrame.lookAt(hit + UP * 0.2, hit + UP * 0.2 + dir)
 		shaft = {
-			C:block(V(0.16, 0.16, 3.6), C.shaftAt, rgb(92, 72, 52), M.Wood),
+			called("Shaft", C:block(V(0.16, 0.16, 3.6), C.shaftAt, rgb(92, 72, 52), M.Wood)),
 			C:block(V(0.34, 0.1, 0.9), C.shaftAt, rgb(180, 188, 200), M.Metal, "WedgePart"),
-			C:block(V(0.5, 0.05, 0.8), C.shaftAt, C.hue, M.Fabric),
+			C:block(V(0.05, 0.5, 0.8), C.shaftAt, C.hue, M.Fabric, "WedgePart"),
 		}
 		C:sound("earth.crack", hit)
 		C:shake(0.3)
@@ -1570,8 +1570,9 @@ S.thread = function(C)
 	-- the last one it caught, still up there
 	local cocoon = C:p(0.1, 0.8, 0) + UP * (high * 0.42)
 	C:round(V(H * 0.2, H * 0.44, H * 0.2), F(cocoon), rgb(206, 208, 214), M.Fabric)
-	C:block(V(0.1, high * 0.5, 0.1), F(cocoon + UP * (high * 0.25)), rgb(206, 208, 214), M.Fabric)
-	C:block(V(0.24, 3.2, 0.12), F(cocoon + V(0, -H * 0.2, 0)) * rz(14), rgb(150, 158, 172), M.Metal)
+	called("Thread", C:block(V(0.1, high * 0.5, 0.1), F(cocoon + UP * (high * 0.25)), rgb(206, 208, 214), M.Fabric))
+	-- (a blade still in its hand: it comes to a point)
+	C:block(V(0.12, 3.2, 0.34), F(cocoon + V(0, -H * 0.2, 0)) * rz(14) * rx(180), rgb(150, 158, 172), M.Metal, "WedgePart")
 	C:shot(1.3, C:out(0.9, 0.3, 0.1), C:out(0.9, 0.26, 0.12), C:p(0, 0, 0.2), f + UP * (high * 0.75), { ease = "inOut", fov = { 56, 48 } })
 	C:shot(1.3, C:out(1.0, 0.85, 0.3), C:out(0.95, 0.75, 0.3), f + UP * (high * 0.6), f + UP * (high * 0.42), { ease = "smooth", fov = { 56, 50 } })
 	C:shot(0.75, C:out(1.2, 0.3, 0.07), C:out(1.15, 0.28, 0.08), f + UP * (high * 0.4), C:p(0, 0, 0.4), { ease = "in", fov = { 62, 60 } })

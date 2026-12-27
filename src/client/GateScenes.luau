@@ -286,6 +286,13 @@ function GateScenes.failed(P: any, S: any, d: any, api: any): boolean
 	local dark = {}
 	for i = 1, n do
 		table.insert(dark, { t = i / n * 2 * pi, off = sin(i * 2.7) * 1.3 + (i % 3) * 0.5, p = K.part(V(1, tall + 8, 0.6), F(feet - UP * 60), rgb(2, 2, 4), M.SmoothPlastic, 1) })
+		dark[i].p.Name = "Dark"
+		-- (black smoke rolls off them inward: no straight edge of one is seen)
+		if i % 2 == 0 then
+			local puff = K.part(V(6, tall * 0.8, 4), F(feet - UP * 60), rgb(6, 6, 10), M.SmoothPlastic, 1)
+			K.fx("fog", puff, rgb(6, 6, 10), 10, { thick = 0.85, rate = 6 })
+			dark[i].puff = puff
+		end
 	end
 	local cold = K.light(feet + face * 1.5 + UP * 7, rgb(196, 214, 255), 0, 17)
 	K.over(0, 0.7, function(k)
@@ -299,6 +306,9 @@ function GateScenes.failed(P: any, S: any, d: any, api: any): boolean
 			q.p.Size = V(2 * pi * (r + 2.5) / n * 1.25, tall + 8, 0.6)
 			q.p.CFrame = CFrame.lookAt(feet + V(cos(q.t) * r, (tall + 8) / 2 - 2, sin(q.t) * r), feet + V(0, (tall + 8) / 2 - 2, 0))
 			q.p.Transparency = max(0, 0.75 - k * 6)
+			if q.puff then
+				q.puff.CFrame = q.p.CFrame * F(0, -tall * 0.15, -2.6)
+			end
 		end
 	end)
 	-- up and away, till you are small in it
@@ -361,9 +371,11 @@ function GateScenes.closes(P: any, S: any, d: any, api: any): boolean
 
 	-- the stone, and what is cut into it: a ring for each rule, one great one round them
 	local slab = K.part(V(W, H, 2.4), F(base + UP * 60), STONE, M.Basalt)
+	slab.Name = "Door"
 	local cuts = {}
 	local function cut(x: number, y: number, len: number, turn: number, when: number)
 		local p = K.part(V(len, 0.24, 0.3), F(base + UP * 60), DEAD, M.Slate)
+		p.Name = "Carved"
 		table.insert(cuts, { p = p, off = F(x, y, 1.22) * A(0, 0, turn), when = when })
 	end
 	local function ring(x: number, y: number, r: number, n: number, when: number)
@@ -442,6 +454,10 @@ function GateScenes.closes(P: any, S: any, d: any, api: any): boolean
 			if not c.on and k * 0.62 >= c.when then
 				c.on = true
 				c.p.Color, c.p.Material = COLD, M.Neon
+				pcall(function()
+					-- (a line of light, not a lit bar)
+					(require((script.Parent :: any).FxShipped) :: any).wear(c.p)
+				end)
 			end
 		end
 		glow.Brightness = 3.4 * k
@@ -464,7 +480,7 @@ function GateScenes.closes(P: any, S: any, d: any, api: any): boolean
 	for i = 1, pairs_ do
 		for _, q in { -1, 1 } do
 			local p = base + inward * (11 + i * (min(deep, 74) - 16) / pairs_) + side * (half * q) + UP * 6
-			local wisp = K.part(V(0.1, 0.1, 0.1), F(p), COLD:Lerp(WHITE, 0.4), M.Neon, 1)
+			local wisp = K.part(V(0.7, 2.7, 0.7), F(p), COLD:Lerp(WHITE, 0.4), M.Neon, 1)
 			pcall(function()
 				-- (a flame, never a lit block)
 				(require((script.Parent :: any).FxShipped) :: any).wear(wisp)

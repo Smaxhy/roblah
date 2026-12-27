@@ -36,8 +36,10 @@ local Land = Loader.require(server.HunterLive.IslandLand)
 -- (what the islands were before the arcs: studs squared you could stand on, and their parts)
 local BEFORE = { saltwind = { area = 0.63e6, parts = 426 }, jeju = { area = 1.03e6, parts = 2159 } }
 -- (all of it; what is always there; the densest circle of 512 studs, the place's streaming radius)
-local BUDGET = { saltwind = { 12800, 4600, 2900 }, jeju = { 8200, 4600, 2900 } }
-local ALWAYS = { Land = true, Cliffs = true, Sea = true, Offing = true, Horizon = true, Reef = true, Peak = true, Crater = true, Tide = true }
+-- (all; always there, the grass and sand banks on Saltwind's steps with them; more around anybody: the
+-- last two together are what a phone holds, 7500 on both)
+local BUDGET = { saltwind = { 13780, 4800, 2700 }, jeju = { 8200, 4600, 2900 } }
+local ALWAYS = { Land = true, Cliffs = true, Sea = true, Offing = true, Horizon = true, Reef = true, Peak = true, Crater = true, Tide = true, Banks = true }
 local STEP = 7.5 -- the lowest rank's jump clears this much
 
 for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do

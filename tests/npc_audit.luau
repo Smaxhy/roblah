@@ -15,10 +15,12 @@ if what == "gate" or what == "boss" then
 	local R = Rig.new({})
 	local rank, team = tonumber(a[2]) or 1, tonumber(a[3]) or 0
 	local o = { rank = rank, team = if team > 0 then team else nil, class = a[4] or "fighter", kind = a[5] or "gate", seconds = tonumber(a[6]) or 240, trace = if tonumber(a[7]) == 0 then nil else a[7] and (tonumber(a[7]) or true), boss = what == "boss", keep = if a[5] == "red" then 0.75 else nil, keepTo = if a[5] == "red" then 1 else nil, stops = tonumber(a[8]) }
+	o.film = process.env.PACK and { path = process.env.PACK, hall = tonumber(process.env.HALL), seconds = 14 } or nil
 	Watch.show(string.format("%s, rank %s, %d with you, %s", what, Rig.LETTER and Rig.LETTER[rank] or rank, team, o.class), Watch.gate(R, o))
 elseif what == "load" then
 	Watch.show("what it costs", Watch.load(Rig.new({ civilians = 60 }), { seconds = tonumber(a[2]) or 30 }))
 else
 	local R = Rig.new({ civilians = tonumber(a[3]) or 60 })
-	Watch.show("the city", Watch.city(R, { seconds = tonumber(a[2]) or 300, trace = tonumber(a[4]) }))
+	local film = process.env.FILM and { path = process.env.FILM, seconds = 13 } or nil
+	Watch.show("the city", Watch.city(R, { seconds = tonumber(a[2]) or 300, trace = tonumber(a[4]), film = film }))
 end

@@ -11,6 +11,8 @@
 		            its own way (server/HunterLive/MonsterAI: specials with wind-ups the
 		            client draws, ranged kinds that keep their distance, healers, summoners)
 	Adults only: no child NPC is ever put in danger.
+	What the civilians do while nothing is wrong (benches, queues, a look at you as you pass, who is
+	near whom) is server/HunterLive/StreetLife: it sets itself here as Npcs.life.
 
 	The city is big (server/HunterLive/Map): civilians walk its walking graph (Map.links: along a
 	block's sidewalk, over the crosswalks, the river walk, the bridges) from one point to the next,
@@ -35,7 +37,9 @@ Npcs.responders = {} :: { any }
 Npcs.provoked = nil :: any -- [monster] = { player | responder, untilT }: who it must chase (a Tanker's Provoke, an NPC Tanker's taunt)
 Npcs.CARRIED_AGGRO = 1.6 -- a carried Hunter counts as this much further off (Engine/Carry.AGGRO)
 Npcs.MAX_CIVILIANS = 120 -- however many Config.hunterLive.civilians asks for
-Npcs.AWAKE = 520 -- a civilian further than this from every player stands still
+Npcs.AWAKE = 340 -- a civilian further than this from every player stands still (StreetLife brings them near)
+Npcs.life = nil :: any -- server/HunterLive/StreetLife
+Npcs.RUN_FROM = 46 -- this close to a new Gate everybody runs first (eight seconds or so), whatever they do after
 
 -- the city's walking graph, when the waypoints are the city's (server/HunterLive/Map)
 local mapModule: any = nil
@@ -345,6 +349,25 @@ local function nextWaypoint(c: any, waypoints: { Vector3 }, links: { { number } 
 				return c.prevWp -- (a dead end at the tape: back the way it came)
 			end
 		end
+		-- (the way leads past somebody, or away from what they just saw: server/HunterLive/StreetLife)
+		local now = os.clock()
+		local toward = if c.toward and now < (c.towardTill or 0) then c.toward.at else nil
+		local away = if c.away and now < (c.awayTill or 0) then c.away else nil
+		if (toward or away) and #around > 1 then
+			local best, score = nil, math.huge
+			for _, i in around do
+				local s = if away then -flatDist(waypoints[i], away) else flatDist(waypoints[i], toward :: any)
+				if i ~= c.prevWp and s < score then
+					best, score = i, s
+				end
+			end
+			if toward and score < 24 then
+				c.toward = nil -- (they came by: on with their own walk)
+			end
+			if best then
+				return best
+			end
+		end
 		local start = rng:NextInteger(1, #around)
 		for offset = 0, #around - 1 do
 			local pick = around[(start - 1 + offset) % #around + 1]
@@ -431,6 +454,11 @@ function Npcs.regard(c: any, at: Vector3, aside: Vector3?, seconds: number, film
 	if not root or c.state ~= "walk" or c.hum.Health <= 0 then
 		return
 	end
+	-- (who sits or stands at something stays there, and turns their head)
+	if c.plan and Npcs.life then
+		Npcs.life.gaze(c, at, seconds, nil)
+		return
+	end
 	c.state, c.danger, c.until_ = "film", at, os.clock() + seconds
 	c.target = root.Position + (aside or Vector3.zero)
 	c.hum.WalkSpeed = 9
@@ -443,20 +471,40 @@ function Npcs.regard(c: any, at: Vector3, aside: Vector3?, seconds: number, film
 end
 
 -- a civilian reacts to an incident at `pos` (radius r)
+-- (each one stops and looks up at it first, the nearest soonest, and only then runs: startT)
 function Npcs.react(pos: Vector3, radius: number, shelters: { Vector3 }, waypoints: { Vector3 })
     local reserved={}
+	local life = Npcs.life
 	for _, c in Npcs.civilians do
 		local root = c.model.PrimaryPart
 		if root and c.hum.Health > 0 and (root.Position - pos).Magnitude < radius and c.state == "walk" then
+			local d = (root.Position - pos).Magnitude
+			local first = life ~= nil and d < Npcs.RUN_FROM and c.temper == "film"
+			c.thenAs, c.ranTill = nil, nil
+			if life then
+				life.drop(c)
+				local wait = 0.25 + d / 130 + rng:NextNumber(0, 0.7)
+				-- (one who guides people doesn't stand and stare: the arm is up at once)
+				c.startT = if c.temper == "guide" then nil else os.clock() + wait
+				c.aside, c.goTo = nil, nil
+				life.lookAt(c, pos + Vector3.new(0, 8, 0), os.clock() + wait + (if (c.temper == "film" and not first) or c.temper == "freeze" then 9 else 0.3))
+				if d < 80 or rng:NextNumber() < 0.4 then
+					life.once(c, if d > 40 and rng:NextNumber() < 0.4 then "point" else "start")
+				end
+				c.hum:MoveTo(root.Position)
+			end
 			c.danger = pos
-			if c.temper == "flee" or c.temper == "help" then
+			if c.temper == "flee" or c.temper == "help" or first then
 				-- away from it, as far as the city goes
+				if first then
+					c.thenAs, c.ranTill = c.temper, os.clock() + 8 + rng:NextNumber(0, 1.5)
+				end
 				local away = (root.Position - pos)
 				away = Vector3.new(away.X, 0, away.Z)
 				if away.Magnitude < 1 then
 					away = Vector3.new(1, 0, 0)
 				end
-				c.state = c.temper
+				c.state = if first then "flee" else c.temper
 				-- (down the streets: a point of the city's walking graph well away from it, or
 				-- straight away where there's no graph)
 				local refuge = if linksFor(waypoints) then refugeFrom(waypoints, root.Position, pos, reserved) else nil
@@ -526,7 +574,34 @@ function Npcs.react(pos: Vector3, radius: number, shelters: { Vector3 }, waypoin
 				animate(c.model, "walk")
 			end
 			c.until_ = os.clock() + rng:NextNumber(40, 80)
+			if c.startT then
+				c.startAs = if c.hum.WalkSpeed > 13.5 then "run" else "walk"
+				animate(c.model, "idle")
+			end
 		end
+	end
+	if life then
+		life.opened(pos, radius)
+	end
+end
+
+-- far enough, and out of breath: they stop and turn round to it, and some get a phone out
+local function halt(c: any, root: any)
+	local as = c.thenAs
+	c.thenAs, c.ranTill = nil, nil
+	c.target = root.Position
+	c.hum:MoveTo(root.Position)
+	animate(c.model, "idle")
+	local d = c.danger
+	if d and (Vector3.new(d.X, root.Position.Y, d.Z) - root.Position).Magnitude > 1 then
+		root.CFrame = CFrame.lookAt(root.Position, Vector3.new(d.X, root.Position.Y, d.Z))
+	end
+	if as == "film" then
+		c.state = "film"
+		phone(c.model)
+	elseif Npcs.life and not c.act then
+		c.act = "puff" -- (hands on their knees)
+		c.model:SetAttribute("Doing", "puff")
 	end
 end
 
@@ -581,6 +656,37 @@ local function awake(at: Vector3, people: { Vector3 }): boolean
 	return false
 end
 
+-- whatever it was is over: they put the phone away and walk on
+function Npcs.settleDown(c: any)
+	c.state = "walk"
+	c.thenAs, c.ranTill = nil, nil
+	if c.act == "puff" then
+		c.act = nil
+		c.model:SetAttribute("Doing", nil)
+	end
+	c.target, c.startT = nil, nil
+	c.hum.WalkSpeed = rng:NextNumber(6, 9)
+	local ph = c.model:FindFirstChild("Phone")
+	if ph then
+		ph:Destroy()
+	end
+	local pm = c.model:FindFirstChild("PhoneMesh")
+	if pm then
+		pm:Destroy()
+	end
+	-- the arm comes back down (the right one held a phone; the left one waved)
+	local was = raisedArm[c.model]
+	local torsoPart = c.model:FindFirstChild("Torso")
+	local shoulder = torsoPart and torsoPart:FindFirstChild(if c.waved then "Left Shoulder" else "Right Shoulder") :: Motor6D?
+	if was and shoulder then
+		shoulder.C0 = was
+	end
+	raisedArm[c.model] = nil
+	c.waved = nil
+	c.led = nil
+	animate(c.model, "walk")
+end
+
 -- one step of every civilian (called ~4 times a second)
 function Npcs.stepCivilians(waypoints: { Vector3 })
 	if #waypoints == 0 then
@@ -589,10 +695,16 @@ function Npcs.stepCivilians(waypoints: { Vector3 })
 	local now = os.clock()
 	local links = linksFor(waypoints)
 	local people = playersAt()
+	local life = Npcs.life
 	for _, c in Npcs.civilians do
 		local root = c.model.PrimaryPart
 		if not root or not c.model.Parent then
 			continue
+		end
+		if life and c.state ~= "walk" and (c.plan or c.aside or c.hands) then
+			life.drop(c) -- (somebody told them to do something else)
+			life.hands(c, nil)
+			c.aside = nil
 		end
 		if c.state == "down" then
 			-- knocked down in a break: carried off by paramedics (they come back later)
@@ -626,32 +738,14 @@ function Npcs.stepCivilians(waypoints: { Vector3 })
 			continue
 		end
 		if c.state ~= "walk" and now > c.until_ then
-			c.state = "walk"
-			c.target = nil
-			c.hum.WalkSpeed = rng:NextNumber(6, 9)
-			local ph = c.model:FindFirstChild("Phone")
-			if ph then
-				ph:Destroy()
-			end
-			local pm = c.model:FindFirstChild("PhoneMesh")
-			if pm then
-				pm:Destroy()
-			end
-			-- the arm comes back down (the right one held a phone; the left one waved)
-			local was = raisedArm[c.model]
-			local torsoPart = c.model:FindFirstChild("Torso")
-			local shoulder = torsoPart and torsoPart:FindFirstChild(if c.waved then "Left Shoulder" else "Right Shoulder") :: Motor6D?
-			if was and shoulder then
-				shoulder.C0 = was
-			end
-			raisedArm[c.model] = nil
-			c.waved = nil
-			c.led = nil
-			animate(c.model, "walk")
+			Npcs.settleDown(c)
 		end
 		if c.state == "walk" then
 			-- (nobody near: stand still, and save the server the walking)
 			if not awake(root.Position, people) then
+				if life and c.plan then
+					life.drop(c)
+				end
 				if c.target and not c.resting then
 					c.resting = true
                     animate(c.model,"idle")
@@ -661,6 +755,9 @@ function Npcs.stepCivilians(waypoints: { Vector3 })
 			end
 			if c.resting then animate(c.model,"walk") end
             c.resting = false
+			if life and life.turn(c, now) then
+				continue
+			end
 			-- (a walker in a Gate's ring, or about to cross one, steps back out of it first, the
 			-- shortest way out, and picks its streets again from there)
 			local inRing = nil
@@ -721,8 +818,34 @@ function Npcs.stepCivilians(waypoints: { Vector3 })
 				c.wp = nxt
 				c.target = waypoints[nxt]
 			end
-			c.hum:MoveTo(c.target)
+			if not life then
+				c.hum:MoveTo(c.target)
+				continue
+			end
+			life.go(c, c.target, now)
+			-- (two seconds on the spot: something is in the way. The other way round, then)
+			if now - (c.pacedT or 0) > 2 then
+				if c.paced and now - (c.pacedT or 0) < 3 and flatDist(root.Position, c.paced) < 1.2 then
+					c.stuck = (c.stuck or 0) + 1
+					local side = root.CFrame.RightVector * (if c.stuck % 2 == 0 then 6 else -6) - root.CFrame.LookVector * 3
+					c.aside = { to = root.Position + Vector3.new(side.X, 0, side.Z), till = now + 1.1, speed = c.hum.WalkSpeed }
+					if c.stuck >= 2 then
+						c.wp, c.prevWp, c.target, c.stuck = c.prevWp, nil, nil, 0
+					end
+				end
+				c.paced, c.pacedT = root.Position, now
+			end
 		elseif c.state == "flee" or c.state == "help" or c.state == "shelter" or c.state == "film" or c.state == "calm" or c.state == "guide" then
+			if c.startT then
+				if now < c.startT then
+					continue -- (still looking up at it)
+				end
+				c.startT = nil
+				animate(c.model, c.startAs or "run")
+			end
+			if c.thenAs and now > (c.ranTill or 0) then
+				halt(c, root)
+			end
 			if c.target then
 				c.hum:MoveTo(c.target)
 				if (root.Position - c.target).Magnitude < 4 then
@@ -731,6 +854,8 @@ function Npcs.stepCivilians(waypoints: { Vector3 })
 						animate(c.model, "idle")
 					elseif c.state == "shelter" or c.state == "calm" or c.state == "guide" then
 						animate(c.model, "idle")
+					elseif not c.act then
+						halt(c, root) -- (they got there: nobody runs on the spot)
 					end
 				end
 			end
