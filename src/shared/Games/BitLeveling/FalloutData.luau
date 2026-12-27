@@ -121,6 +121,20 @@ D.TURN = {
 	down = { "{city} is calm again. The buses are on time. Everybody complains about them, just like before.", "{city} is quieter now. The curfew's gone. The shutters go up one at a time." },
 }
 
+-- ── the page, and the last line of a life ──
+D.EMPTY = {
+	kid = "Nothing yet. When a Gate opens near you one day, what you do about it is written here: who got out, who didn't, and what they said years later.",
+	grown = "Nothing yet. The first Gate you go into, or let go, is written here: who's alive because of it, who isn't, and what came of it years later.",
+}
+-- {a}: how many are alive because of this life; {L}: how many died in Gates it let go
+D.END = {
+	only = "{a} alive because of this life. Most of them never knew the name.",
+	none = "{L} died in Gates this life let go. Somebody painted {lt} on a wall.",
+	more = "{a} alive because of this life. {L} died in a Gate it let go, and it never forgot that either.",
+	less = "{L} died in Gates this life let go. {a} alive because of the times it went.",
+	both = "{a} alive because of this life. {L} died in the Gates it let go. It could have told you every name.",
+}
+
 -- ── the last call, and coming in time ──
 D.CALL = {
 	nursery = "{W}'s nursery hasn't shut. Nobody has told them to.",
@@ -136,6 +150,29 @@ D.CAME_NEAR = {
 	home = "{W} had slept through the whole of it, and wanted to know why there was a van outside.",
 	hunter = "{W} was at the tape with a torch and half a shield. 'I was just about to,' said {f}. You both knew.",
 }
+
+-- near it, and fine: by luck, or because somebody else was there
+D.MISSED = {
+	"{W} missed the bus that morning. That's the only reason.",
+	"A man with a broom got {f} out through a kitchen window. {f} never got his name. {f} still looks for him.",
+	"{W} had gone back for an umbrella. It didn't even rain.",
+	"A bus driver counted heads, and went back for one more. That one was {f}.",
+}
+-- it broke in their city, and nobody of yours was near: one of them rings
+D.RINGS = {
+	"{W} rang before you could. {f} is fine. {f} wants to know if you've eaten.",
+	"You rang home four times. {f} had been on the other phone, ringing you.",
+	"{W} is fine, and has filled the bath, all the pans and a boot with water. Just in case.",
+	"'I'm fine,' said {f}, before you'd said hello. Then neither of you hung up for a while.",
+}
+-- you were in the street when it broke, and so were they
+D.STREET_SAFE = {
+	"{W} was four doors down from where you stood, under a table, with the radio on. 'Was that YOU?' said {f}.",
+	"{W} had seen all of it from a window. {f} has told everybody. It gets longer.",
+	"You found {w} at the bus stop when it was over. {f} was holding two bags and somebody else's cat.",
+}
+D.STREET_HURT = "{W} was in that street too. It's a broken arm. 'It's nothing,' says {f}. {f} says it a lot."
+D.STREET_SHAKEN = "{W} was in that street too, and is fine. {f} wants the light left on, just for now."
 
 -- ── which card tells the day after ──
 -- first: it goes before all the others when it fits. fate: what became of the one you know.
@@ -193,20 +230,21 @@ D.AFTER = {
 }
 
 -- ── years later ──
--- k: what you did (let, left, ran, came, rang, others, called). from, to: years after. dead: at
+-- k: what you did (let, left, ran, there, came, others, called). from, to: years after. dead: at
 -- least so many died; none: nobody did. near: about somebody you know. w: how much it wants to come
 local LET = { "let", "left", "ran" }
+local ANY = { "let", "left", "ran", "there" }
 D.LATER = {
-	{ id = "fo_l_wall", k = LET, from = 1, to = 6, dead = 2, w = 1.4 },
+	{ id = "fo_l_wall", k = ANY, from = 1, to = 6, dead = 2, w = 1.4 },
 	{ id = "fo_l_mother", k = LET, from = 2, to = 9, dead = 1, licensed = true, w = 1.6 },
 	{ id = "fo_l_found", k = LET, from = 3, to = 14, mood = "liedtoher", w = 4 },
 	{ id = "fo_l_ill", k = "let", from = 1, to = 8, mood = "ill", licensed = true, w = 4 },
 	{ id = "fo_l_reporter", k = LET, from = 3, to = 12, dead = 1, w = 1.2 },
-	{ id = "fo_l_bench", k = LET, from = 2, to = 25, dead = 1, urban = true },
+	{ id = "fo_l_bench", k = ANY, from = 2, to = 25, dead = 1, urban = true },
 	{ id = "fo_l_let", k = LET, from = 1, to = 6, urban = true, minAge = 20 },
 	{ id = "fo_l_drill", k = LET, from = 4, to = 16, dead = 1, w = 1.2 },
 	{ id = "fo_l_file", k = LET, from = 1, to = 10, licensed = true, lets = 3, w = 1.4 },
-	{ id = "fo_l_near", k = LET, from = 2, to = 12, near = "hurt", w = 2 },
+	{ id = "fo_l_near", k = ANY, from = 2, to = 12, near = "hurt", w = 2 },
 	{ id = "fo_l_coat", k = LET, from = 2, to = 15, gone = true, w = 3 },
 	{ id = "fo_c_noodles", k = "came", from = 2, to = 14, urban = true, kid = false, w = 1.2 },
 	{ id = "fo_c_first", k = "came", from = 9, to = 22, kid = true, licensed = true, w = 2.4 },

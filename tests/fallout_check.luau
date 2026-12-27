@@ -13,6 +13,8 @@
 	   what you answered decides which card comes next
 	7. THE STREETS: calm, uneasy, chaos and back
 	8. IT SAVES, and a broken save doesn't break a life
+	9. THE PAGE (what your choices did) is never empty, prices rise in an uneasy city and say why, and
+	   the end of a life has one line about it
 	Exit code 1 on any failure.
 ]]
 local process = require("@lune/process")
@@ -340,6 +342,92 @@ do
 	check((tally.dead or 0) >= 25 and (tally.dead or 0) <= 65 and (tally.hurt or 0) >= 35 and (tally.missed or 0) >= 15, string.format("put it down, in 150 lives: %d died, %d were hurt, %d had missed the bus", tally.dead or 0, tally.hurt or 0, tally.missed or 0))
 	check(kids.dead == nil and kids.hurt == nil and (kids.shaken or 0) > 40, string.format("a child is never hurt: %d were frightened, %d weren't there", kids.shaken or 0, kids.missed or 0))
 	assert(fo)
+	-- the family: who lives in that city, by the name you call them; who moved away isn't near anything
+	local fam = pack.family
+	local home, away, called = 0, 0, {}
+	for i = 1, 60 do
+		local l = grown(1000 + i)
+		local there = {}
+		for _, r in fam.there(l, l.district) do
+			there[r.id] = r
+		end
+		for k = 1, 10 do
+			local x = F.near(sim, l, { n = k, urban = true, pop = 1, district = l.district }, true)
+			if x then
+				local r = there[x.id]
+				if r then
+					home += 1
+					called[x.name] = true
+					if x.name ~= fam.call(l, r) then
+						fails += 1
+						print("  FAIL  " .. x.name .. " is called " .. fam.call(l, r))
+					end
+				end
+			end
+		end
+		for _, r in l.relations do
+			if fam.isKin(r) then
+				r.fy = r.fy or {}
+				r.fy.away, r.fy.live = true, nil
+				if r.kind == "child" then
+					r.age = 30
+				end
+			end
+		end
+		for k = 1, 10 do
+			local x = F.near(sim, l, { n = k, urban = true, pop = 1, district = l.district }, true)
+			local r = x and (function()
+				for _, y in l.relations do
+					if y.id == x.id then
+						return y
+					end
+				end
+				return nil
+			end)()
+			away += if r and fam.isKin(r) and r.kind ~= "partner" then 1 else 0
+		end
+	end
+	local words = {}
+	for w in called do
+		table.insert(words, w)
+	end
+	table.sort(words)
+	check(home > 100 and away == 0 and called.Mum and called.Dad, home .. " times somebody of the family is near a break in their city; nobody who moved away is: " .. table.concat(words, ", ", 1, math.min(6, #words)))
+	-- never two losses in one year
+	local second = 0
+	for i = 1, 60 do
+		local l = grown(1070 + i)
+		F.state(l).close = l.age
+		local w = near(l, "work")
+		gate(l, "hw_raid_B", { near = w })
+		press(l, "Leave")
+		press(l, "Put the phone")
+		second += if F.state(l).list[1].near.fate == "dead" then 1 else 0
+	end
+	check(second == 0, "in a year somebody close has died already, nobody else does")
+	-- it broke, and you were both in it
+	local safe, hurt, lost, kid = 0, 0, 0, 0
+	for i = 1, 120 do
+		local l = grown(1200 + i)
+		local w, r = near(l, "work")
+		gate(l, "hw_break_C_h", { near = w, broke = true, outcome = "break_contained", casualties = 6 })
+		local rep = press(l, if i % 2 == 0 then "Answer" else "Run")
+		local th = F.state(l).list[1]
+		if i % 2 == 0 then
+			safe += if l.gw.history[#l.gw.history].won ~= false and r.alive then 1 else 0
+		else
+			hurt += if th and th.near and th.near.fate == "hurt" then 1 else 0
+			lost += if not r.alive then 1 else 0
+		end
+		assert(rep)
+		local l2 = grown(1200 + i, 14)
+		l2.flags.licensed = nil
+		local w2, r2 = near(l2, "work")
+		gate(l2, "hw_break_C", { near = w2, broke = true, outcome = "break_spread", casualties = 60 })
+		press(l2, "Run")
+		kid += if not r2.alive or F.state(l2).lost > 0 then 1 else 0
+	end
+	check(safe == 60 and hurt >= 6 and lost <= 9 and kid == 0, string.format("in the street with them: who stood was in time %d times of 60; who ran, %d were hurt and %d lost; a boy of fourteen who ran lost nobody", safe, hurt, lost))
 	odds(nil)
 end
 
@@ -574,6 +662,46 @@ do
 	broken.fo = "nonsense"
 	F.year(sim, broken, nil)
 	check(type(broken.fo) == "table" and #broken.fo.list == 0, "and a broken save starts again instead of stopping the life")
+end
+
+print("9. the page, the prices and the end")
+do
+	odds(0)
+	-- before the first Gate: it says what will be written there, for a kid and for a grown Hunter
+	local kid, new = grown(301, 9), grown(302, 25)
+	local a, b = F.view(kid), F.view(new)
+	check(#a.last == 0 and #a.empty > 60 and #b.empty > 60 and a.empty ~= b.empty and #a.streets == 1 and a.streets[1].name ~= nil and a.streets[1].word == "calm", "before the first Gate: " .. b.empty)
+	check(F.ending(new) == nil, "and the end of a life says nothing about Gates nobody was asked about")
+	-- a break you let go: the page, the prices and the last line all know it
+	local l = grown(303, 30)
+	local price0, why0 = pack.ways.off(l, "gear")
+	local shown0 = sim:view(l).loops
+	gate(l, "hw_raid_B", { outcome = "break_spread", casualties = 40 })
+	press(l, "Leave")
+	F.shake(sim, l, l.district, 30, F.state(l).list[1].place, nil, false)
+	local v = F.view(l)
+	local price1, why1 = pack.ways.off(l, "gear")
+	F.shake(sim, l, l.district, 50, F.state(l).list[1].place, nil, false)
+	local price2 = pack.ways.off(l, "gear")
+	check(#v.last == 1 and has(v.last[1].did, "You let ") and has(v.last[1].came, "It broke.") and v.last[1].tone == "bad" and v.empty == nil, "after one: " .. v.last[1].did .. " " .. v.last[1].came)
+	check(v.lost == F.state(l).lost and v.lost > 0 and v.streets[1].level >= 1 and type(v.streets[1].why) == "string", "the numbers are the life's own: " .. v.alive .. " alive, " .. v.lost .. " lost; " .. v.streets[1].name .. " is " .. v.streets[1].word .. " since " .. tostring(v.streets[1].why) .. " broke")
+	check(price1 < price0 and price2 < price1 and has(why1, "Prices are up since"), string.format("an uneasy city is dearer (%.2f, was %.2f), chaos more (%.2f): %s", price1, price0, price2, tostring(why1)))
+	local shown = sim:view(l).loops
+	check(shown0 and shown0.choices and shown0.choices.empty and shown and shown.choices and shown.choices.lost == v.lost, "and the life sends it to the page")
+	-- went into some, let some go: the last line says both
+	for i = 1, 6 do
+		F.add(l, { k = "came", place = "Mapo", district = l.district, urban = true, rank = 3, day = 4, live = 9, who = F.stranger(l, { rng = i }, nil) })
+	end
+	F.state(l).alive += 54
+	local line = F.ending(l)
+	local only = grown(304, 30)
+	F.state(only).alive = 12
+	local none = grown(305, 30)
+	F.state(none).lost = 1
+	check(has(line, "alive because of this life") and has(line, "died") and has(F.ending(only), "Twelve people are alive") and has(F.ending(none), "One person died"), "the last line: " .. line .. " / " .. F.ending(only) .. " / " .. F.ending(none))
+	local lines = pack.story.epilogue(sim, l)
+	check(table.find(lines, line) ~= nil and why0 ~= why1, "and it's in the summary of the whole life")
+	odds(nil)
 end
 
 print(if fails == 0 then "\nfallout_check: all good" else "\nfallout_check: " .. fails .. " FAILED")

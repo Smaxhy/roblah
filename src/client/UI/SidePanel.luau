@@ -1632,6 +1632,13 @@ function SidePanel:drawStory(body: Instance)
 		Kit.empty(body, "The story you are in goes here. The next one finds you as you live.", nextOrder(), "year")
 	end
 
+	-- what your choices did (UI/ChoicesPage): one row, the page behind it
+	if Theme.isHunter() and self.ctx.actions.openChoices then
+		require(script.Parent:WaitForChild("ChoicesPage") :: any).row(body, nextOrder(), life, function()
+			self.ctx.actions.openChoices()
+		end)
+	end
+
 	-- what you chose, newest first (three, the rest is in the feed)
 	local moments = story and story.moments
 	if moments and #moments > 0 then
