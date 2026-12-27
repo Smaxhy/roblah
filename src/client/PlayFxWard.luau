@@ -5,7 +5,8 @@
 return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: any, T: any, M: any)
 	local X: any = require(script.Parent:WaitForChild("FxPieces"))
 	local Ult: any = require(script.Parent:WaitForChild("UltFx"))
-	local G: any = (require(script.Parent:WaitForChild("PlayFxBladesKit")) :: any).join(K, T)
+	local Kit: any = require(script.Parent:WaitForChild("PlayFxBladesKit"))
+	local G: any = Kit.join(K, T)
 	local BEAT, HOW = Ult.BEAT, Ult.HOW
 	local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 	local UP = V(0, 1, 0)
@@ -544,19 +545,33 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 	BODY.dome.fan, BODY.dome.fly = self_(2.6, 0.7), self_(4, 1.1)
 
 	-- (a parasol as big as a house: ten leaves on ribs of light, a pole, a tip)
-	local LEAVES = 10
+	-- (one of its eight panels: from the top, 4 long, as wide at its end as an eighth of the round. Built as the
+	-- things of the kit are: a wide leaf made any other way is drawn as light, and eight of them are a white blur)
+	function Kit.SHAPES.panel()
+		local w = 1.42
+		return {
+			{ "wedge", V(0.05, 4, w), CFrame.lookAt(V(0, 2, w / 2), V(0, 2, w / 2 + 1), V(0, -1, 0)), 1 },
+			{ "wedge", V(0.05, 4, w), CFrame.lookAt(V(0, 2, -w / 2), V(0, 2, -w / 2 - 1), V(0, -1, 0)), 1 },
+		}
+	end
 	dome.open = function(d, I)
 		local P = K.lookOf(I)
 		local left, R = d.left or 9.7, I.radius
 		local wide, high = min(R * 0.8, 17), 13
-		local n = if X.low then 6 else LEAVES
+		local n = 8
 		local parts, leaves, ribs, lights = {}, {}, {}, {}
 		local long = wide * 1.06
 		for i = 1, n do
-			-- (cloth, one leaf in the colour and one pale: a sheet of light would be one white blur)
-			leaves[i] = T.solid({ Name = "Leaf", Gem = "petal", Size = V(wide * 5.6 / n, long, 0.5), CFrame = GONE, Color = if i % 2 == 0 then P.hue:Lerp(P.deep, 0.25) else P.hot:Lerp(P.hue, 0.15), Material = Enum.Material.Fabric }, left)
+			-- (cloth, one panel in the colour and one pale)
+			local c = if i % 2 == 0 then P.hue:Lerp(P.deep, 0.2) else P.hot:Lerp(P.hue, 0.2)
+			leaves[i] = G.make(I, "panel", left, { skin = { c, c, c, c, "Fabric" } })
+			if I.me then
+				G.clear(leaves[i], 0.35) -- (whoever holds it sees through it)
+			end
 			ribs[i] = T.bar(V(0, -60, 0), V(0, -60, 1), 0.3, I.pal.glow, left, NEON, 0)
-			table.insert(parts, leaves[i])
+			for _, p in leaves[i].parts do
+				table.insert(parts, p)
+			end
 			table.insert(parts, ribs[i])
 		end
 		for i = 1, 6 do
@@ -586,7 +601,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				-- (shut it hangs along the pole; open it runs out and down, like a roof)
 				local flat_, down = 0.12 + 0.88 * min(1.05, open), -1 + 0.6 * min(1.05, open) - 0.1 * s.jolt
 				local way = (round(a) * flat_ + UP * down).Unit
-				leaves[i].CFrame = look(top + way * long * 0.5 + UP * 0.1, way) * LAY
+				G.set(leaves[i], look(top + UP * 0.1, way) * LAY * A(0, pi / 2, 0), long)
 				local b = a + pi / n
 				local way2 = (round(b) * flat_ + UP * down).Unit
 				T.layBar(ribs[i], top, top + way2 * long * 0.97)
@@ -766,30 +781,29 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		K.landSound(I, I.at, 0.4 + 0.06 * k)
 	end
 	-- a goblet of light: six leaves, a stem, a foot, and what is in it. put(cf, size, how full)
+	-- (turned, as a cup is: foot, stem, bowl and rim. 2.7 high, its middle at the origin)
+	function Kit.SHAPES.goblet()
+		local up = A(0, 0, pi / 2)
+		return {
+			{ "tube", V(0.18, 1.3, 1.3), F(0, -1.5, 0) * up, 2 },
+			{ "tube", V(1.1, 0.36, 0.36), F(0, -0.95, 0) * up, 4 },
+			{ "tube", V(0.5, 1.1, 1.1), F(0, -0.25, 0) * up, 1 },
+			{ "tube", V(1, 1.66, 1.66), F(0, 0.45, 0) * up, 1 },
+			{ "tube", V(0.22, 1.88, 1.88), F(0, 1.02, 0) * up, 4 },
+			{ "glow", V(0, 0.05, -0.87), V(0, 0.85, -0.87), 0.12 },
+			{ "glow", V(0, 0.05, 0.87), V(0, 0.85, 0.87), 0.12 },
+		}
+	end
 	local function goblet(I: any, life: number): ({ BasePart }, (CFrame, number, number) -> ())
-		local list = {}
-		local P = K.lookOf(I)
-		-- (of metal: a cup of light would be a flame)
-		local function piece(size: Vector3, cf: CFrame, gem: string, tone: number)
-			table.insert(list, { T.solid({ Name = "Cup", Gem = gem, Size = size, CFrame = GONE, Color = P.hue:Lerp(P.deep, tone), Material = Enum.Material.Metal }, life), cf })
-		end
-		for i = 1, 6 do
-			local cf = petal(UP * 0.2, i / 6 * 2 * pi, 0.35, 0.4, 2)
-			piece(V(1.35, 2, 0.3), cf, "petal", 0.1 + 0.25 * (i % 2))
-		end
-		piece(V(0.42, 1.5, 0.42), F(0, -0.5, 0), "double", 0.3)
-		for i = 1, 4 do
-			local cf = petal(UP * -1.2, i / 4 * 2 * pi, 0.1, 1.35, 0.8)
-			piece(V(0.6, 0.8, 0.2), cf, "petal", 0.2)
-		end
-		local parts, put = thing(list)
+		local cup = G.make(I, "goblet", life)
+		local parts = table.clone(cup.parts)
 		local wine = T.solid({ Name = "Light", Shape = Enum.PartType.Ball, Size = V(1, 1, 1), CFrame = GONE, Color = I.pal.glow, Material = NEON, Pal = I.pal, Transparency = 0.05 }, life)
 		table.insert(parts, wine)
 		return parts, function(cf: CFrame, s: number, full: number)
-			put(cf, s)
-			local r = (0.5 + 1.15 * full) * s
+			G.set(cup, cf, 4 * max(0.02, s))
+			local r = (0.7 + 0.95 * full) * s
 			wine.Size = V(r, r, r)
-			wine.CFrame = cf * F(0, (0.7 + 0.85 * full) * s, 0)
+			wine.CFrame = cf * F(0, (0.5 + 0.8 * full) * s, 0)
 			wine.Transparency = if full <= 0.02 then 1 else 0.05
 		end
 	end
