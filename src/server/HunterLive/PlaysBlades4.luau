@@ -40,7 +40,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 				local p = c.root.Position
 				c.say("land", { at = V(p.X, c.floorY, p.Z), radius = ab.radius, k = n })
 				for _, o in H.monstersIn(p, ab.radius) do
-					c.hit(o, 0.12 + 0.045 * n, p, true)
+					c.hit(o, 0.08 + 0.034 * n, p, true)
 					if small(o) then
 						H.push(o, p, { knock = 26 })
 					end
@@ -388,7 +388,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 			n += 1
 			local mine = n
 			local pos, dir = c.root.Position, T.toward(c, aim)
-			local share = if mine == 1 then 0.3 else 0.036 + 0.007 * mine
+			local share = if mine == 1 then 0.3 else 0.03 + 0.007 * mine
 			local list
 			if form == "stomps" then
 				local r = ab.radius * (0.55 + 0.045 * mine)
@@ -446,7 +446,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 			table.insert(spots, spot)
 			c.say("step", { at = V(spot.X, at.Y, spot.Z), dir = dir, k = foot, radius = ab.radius, of = #spots, left = if form == "stomp" then 0.6 else ab.duration })
 			for _, m in H.monstersIn(spot, ab.radius) do
-				local share = math.min(if half then each * 0.5 else each, most - (took[m] or 0))
+				local share = math.min(if half then each * 0.36 else each, most - (took[m] or 0))
 				if share > 0.01 then
 					took[m] = (took[m] or 0) + share
 					c.hit(m, share, spot, took[m] > each)
@@ -497,7 +497,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 					local mp = H.monsterPos(m)
 					for _, s in spots do
 						if mp and flatFar(mp, s) < ab.radius * 0.8 then
-							local share = math.min(0.05, most - (took[m] or 0))
+							local share = math.min(0.035, most - (took[m] or 0))
 							if share > 0.01 then
 								took[m] = (took[m] or 0) + share
 								c.hit(m, share, s, true)

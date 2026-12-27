@@ -81,10 +81,10 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 				-- (what you saw on top as you pressed: the picture is a few hundredths behind)
 				local i = if byItself then 4 else math.floor(math.max(0, os.clock() - t0 - 0.06) / TURN) % 4 + 1
 				c.say("picked", { at = c.root.Position, k = i })
-				weapon(c, ab, i, aim, if byItself then 0.66 else 0.62, 1)
+				weapon(c, ab, i, aim, if byItself then 0.62 else 0.54, 1)
 				if not byItself then
 					c.after(0.42, function()
-						weapon(c, ab, i, nil, 0.62, 2)
+						weapon(c, ab, i, nil, 0.54, 2)
 					end)
 				end
 			end
@@ -101,7 +101,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 		function step(aim: any, byItself: boolean?)
 			n += 1
 			local mine = n
-			weapon(c, ab, mine, aim, if byItself then 0.16 elseif mine == 1 then 0.3 else 0.31, mine)
+			weapon(c, ab, mine, aim, if byItself then 0.15 elseif mine == 1 then 0.28 else 0.27, mine)
 			if mine >= 4 then
 				return
 			end
@@ -196,13 +196,12 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 		if mate then
 			H.addBuff(mate.player, { dmg = 1.15, speed = 1.3 }, 6)
 			H.tell(mate.player, { fx = "playMove", kind = "spring", up = 46 })
-			H.tell(mate.player, string.format("%s throws you up: faster and stronger!", c.player.DisplayName))
 		end
 		H.addBuff(c.player, { dmg = 1.08, speed = 1.15 }, 5)
 		c.after(AIR, function()
 			c.say("land", { at = at, radius = wide, k = if mate then 1 else 0 })
 			for _, m in H.monstersIn(at, wide) do
-				c.hit(m, 0.66, at)
+				c.hit(m, 0.62, at)
 				if small(m) then
 					H.push(m, at, { knock = 24 })
 				else
@@ -227,10 +226,9 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 			c.after(0.32, function()
 				c.ch:PivotTo(CFrame.lookAt(dest, dest + dir))
 				for _, m in H.monstersIn(dest, ab.radius) do
-					c.hit(m, 0.56, dest)
+					c.hit(m, 0.5, dest)
 					if small(m) then
-						H.push(m, dest, { launch = true })
-						m.airUntil = os.clock() + 1.2
+						H.push(m, dest, { knock = 30 })
 					end
 				end
 			end)
@@ -301,7 +299,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 				if flatFar(now, last) > 0.2 then
 					local way = flat(now - last)
 					for _, m in H.along(last - way, way, flatFar(now, last) + 1.5, 2.2 + 0.35 * n) do
-						local s = math.min(0.16 + 0.035 * n, 1.2 - (took[m] or 0))
+						local s = math.min(0.2 + 0.03 * n, 1.16 - (took[m] or 0))
 						if s > 0.02 and (took[m] == nil or os.clock() - (m._relayT or 0) > 0.3) then
 							m._relayT = os.clock()
 							took[m] = (took[m] or 0) + s
@@ -325,7 +323,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 				c.say("here", { at = c.root.Position, k = n, time = 0.5 })
 				c.after(0.42, function()
 					if not over and n == mine then
-						finish(c.root.Position, 0.2, 7)
+						finish(c.root.Position, 0.24, 8)
 					end
 				end)
 			end)
@@ -389,7 +387,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 			if byItself and back then
 				dir = flat(back - pos)
 			end
-			local share = (if had then 1.05 else 0.6) * (if byItself then 0.6 else 1)
+			local share = (if had then 1 else 0.76) * (if byItself then 0.75 else 1)
 			local what = had or "swing"
 			local at = pos
 			if what == "slam" then
@@ -409,7 +407,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 				end
 				for _, m in list do
 					-- (the one who taught you takes it worst)
-					c.hit(m, share * (if m == who then 1.15 else 1), pos)
+					c.hit(m, share * (if m == who then 1.12 else 1), pos)
 					if small(m) then
 						H.push(m, pos, { knock = 34 })
 					else
@@ -433,9 +431,9 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 	function R.giant(c, ab, form)
 		if form == "leap" then
 			local n = 0
-			local SHARE = { 0.36, 0.4, 0.5 }
+			local SHARE = { 0.34, 0.34, 0.38 }
 			local step: any
-			function step(aim: any)
+			function step(aim: any, byItself: boolean?)
 				n += 1
 				local mine = n
 				local pos = c.root.Position
@@ -446,7 +444,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 				c.say("rise", { at = at, dir = dir, time = 0.42, k = mine, radius = ab.radius })
 				c.after(0.42, function()
 					for _, m in H.monstersIn(at, ab.radius) do
-						c.hit(m, SHARE[mine], at, mine > 1)
+						c.hit(m, if byItself then 0.17 else SHARE[mine], at, mine > 1)
 						if small(m) then
 							H.push(m, at, { launch = true })
 							m.airUntil = os.clock() + 1.1
@@ -457,8 +455,16 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 				end)
 				if mine < 3 then
 					c.after(0.35, function()
-						c.again(2.6, "AGAIN", step)
+						c.again(2.2, "AGAIN", function(a)
+							step(a)
+						end)
 						c.show({ pips = 3 - mine, of = 3 })
+						c.after(2.25, function()
+							-- (left to itself it comes up once more where it likes)
+							if n == mine then
+								step(nil, true)
+							end
+						end)
 					end)
 				end
 			end
@@ -490,7 +496,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 		end
 		c.after(0.5, function()
 			if first and S.alive(first) then
-				fist(first, 0.3)
+				fist(first, 0.26)
 			end
 		end)
 		c.onBlow(ab.duration, function(m: any)
@@ -499,7 +505,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 			end
 			if n < MOST and os.clock() - lastT > 0.42 then
 				n += 1
-				fist(m, 0.105)
+				fist(m, 0.07)
 				c.show({ fill = n / MOST })
 			end
 			return n < MOST
@@ -517,7 +523,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 			c.say("fall", { at = at, to = pos, dir = if flatFar(at, pos) > 1 then flat(at - pos) else c.look, time = 0.45, radius = ab.radius })
 			c.after(0.45, function()
 				for _, m in H.monstersIn(at, ab.radius) do
-					c.hit(m, if byItself then 0.24 else 0.38, at)
+					c.hit(m, if byItself then 0.2 else 0.34, at)
 					if small(m) then
 						H.stun(m, 1)
 					else
@@ -534,7 +540,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 			if os.clock() - lastT > 1.7 then
 				local m = T.nearest(c.root.Position, 17)
 				if m then
-					fist(m, 0.07)
+					fist(m, 0.05)
 				end
 			end
 			return true

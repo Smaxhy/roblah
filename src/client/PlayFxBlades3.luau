@@ -516,7 +516,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 			local rim = bars(I, 8, 0.26, I.pal.core, life, 0.1)
 			local first = #s.parts
 			T.stand(d, "spark" .. (d.k or 1), G.parts(s, rim), life, function(h_, _dt, t)
-				G.set(s, F(g + UP * (0.5 + 0.25 * sin(t * 3))) * A(0, t * 1.6, 0), 3 * out(t / 0.2))
+				G.set(s, F(g + UP * (0.5 + 0.25 * sin(t * 3))) * A(0, t * 1.6, 0), 4.6 * out(t / 0.2))
 				layRing(h_.parts, first, 8, g, I.radius * out(t / 0.25), t * 1.2)
 			end)
 			X.sparks(P(I), g + UP, 3, { n = 8 })
@@ -675,7 +675,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 				local gone = clamp((t - (h_.go or 9) - 0.3) / 0.2, 0, 1)
 				local tip = T.turn(I.dir, a)
 				-- (its blade looks the way it goes, and lies flat)
-				G.set(s, lie(me + tip * 0.6 - UP * 0.2, tip + UP * (if h_.go then 0.02 else 0.45), T.turn(tip, pi / 2)), r * 0.95 * out(t / 0.16) * (1 - gone))
+				G.set(s, lie(me + tip * 0.6 - UP * 0.9, tip + UP * (if h_.go then 0.02 else 0.45), T.turn(tip, pi / 2)), r * 0.82 * out(t / 0.16) * (1 - gone))
 			end)
 			h.r = r
 			K.ring(I.ground(I.at), r, r * 0.96, I.pal.glow, time, 16, 0.5)

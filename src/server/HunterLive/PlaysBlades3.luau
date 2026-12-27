@@ -42,7 +42,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 			H.tell(c.player, { fx = "playMove", kind = "stop" })
 			H.addBuff(c.player, { speed = 1 }, 0.1)
 			local pos, dir = c.root.Position, facing(c)
-			if byItself and down == 0 then
+			if byItself and down == 0 and #H.monstersIn(pos, ab.radius) == 0 then
 				c.say("stop", { at = pos, dir = dir })
 				return
 			end

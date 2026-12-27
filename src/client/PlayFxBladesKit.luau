@@ -258,14 +258,16 @@ end
 -- (a giant of stone from the hips up: its hips at the origin, its crown at +Y 4, looking along +Z)
 function SHAPES.torso()
 	local out: { Piece } = {
-		{ "block", V(1.5, 0.9, 1), F(0, 0.4, 0), 2 },
-		{ "block", V(2.1, 1.1, 1.15), F(0, 1.4, 0), 1 },
+		{ "tube", V(1, 1.2, 1.2), F(0, 0.42, 0) * UPRIGHT, 2 },
+		{ "tube", V(0.24, 1.44, 1.44), F(0, 0.1, 0) * UPRIGHT, 4 },
+		{ "tube", V(2.1, 1.36, 1.36), F(0, 1.42, 0), 1 },
 		-- (the chest comes forward and narrows down to the belly)
-		{ "wedge", V(2.1, 0.42, 1.1), o(V(0, 1.4, 0.78), -Y_, Z_), 1 },
-		{ "wedge", V(2.1, 0.42, 1.1), o(V(0, 1.4, -0.78), -Y_, -Z_), 2 },
+		{ "wedge", V(1.9, 0.5, 1.2), o(V(0, 1.34, 0.72), -Y_, Z_), 1 },
+		{ "wedge", V(1.9, 0.5, 1.2), o(V(0, 1.34, -0.72), -Y_, -Z_), 2 },
 		{ "tube", V(0.5, 0.8, 0.8), F(0, 2.1, 0) * UPRIGHT, 2 },
 		-- (the head, its brow, its jaw, the crest)
-		{ "block", V(0.92, 0.78, 0.9), F(0, 2.72, 0.06), 1 },
+		{ "tube", V(0.8, 1, 1), F(0, 2.72, 0.06) * UPRIGHT, 1 },
+		{ "wedge", V(0.86, 0.3, 0.6), o(V(0, 2.98, 0.46), Z_, Y_), 4 },
 		{ "wedge", V(0.92, 0.36, 0.5), o(V(0, 3.2, 0.26), Z_, Y_), 1 },
 		{ "wedge", V(0.92, 0.36, 0.4), o(V(0, 3.2, -0.2), -Z_, Y_), 1 },
 		{ "wedge", V(0.7, 0.3, 0.34), o(V(0, 2.5, 0.6), Z_, -Y_), 2 },
@@ -287,12 +289,16 @@ function SHAPES.limb()
 	return {
 		{ "tube", V(1.5, 0.86, 0.86), F(0, 0.7, 0) * UPRIGHT, 2 },
 		{ "ball", V(1, 1, 1), F(0, 1.5, 0), 4 },
-		{ "block", V(0.96, 1.3, 1), F(0, 2.3, 0), 1 },
-		{ "wedge", V(1, 0.3, 1.3), o(V(0, 2.3, 0.64), -Y_, Z_), 1 },
-		{ "wedge", V(1, 0.3, 1.3), o(V(0, 2.3, -0.64), -Y_, -Z_), 2 },
-		{ "block", V(1.3, 0.86, 1.3), F(0, 3.36, 0), 1 },
-		{ "wedge", V(1.3, 0.66, 0.36), o(V(0, 3.92, 0.32), Z_, Y_), 2 },
-		{ "wedge", V(1.3, 0.66, 0.36), o(V(0, 3.92, -0.32), -Z_, Y_), 2 },
+		{ "tube", V(1.3, 1, 1), F(0, 2.3, 0) * UPRIGHT, 1 },
+		{ "wedge", V(0.9, 0.34, 1.3), o(V(0, 2.3, 0.6), -Y_, Z_), 1 },
+		{ "wedge", V(0.9, 0.34, 1.3), o(V(0, 2.3, -0.6), -Y_, -Z_), 2 },
+		{ "tube", V(0.26, 1.24, 1.24), F(0, 2.86, 0) * UPRIGHT, 4 },
+		-- (the fist: a roll of stone and four knuckles)
+		{ "tube", V(1.4, 1.12, 1.12), F(0, 3.42, 0), 1 },
+		{ "ball", V(0.5, 0.5, 0.5), F(-0.5, 3.86, 0.16), 2 },
+		{ "ball", V(0.5, 0.5, 0.5), F(-0.17, 3.9, 0.16), 2 },
+		{ "ball", V(0.5, 0.5, 0.5), F(0.17, 3.9, 0.16), 2 },
+		{ "ball", V(0.5, 0.5, 0.5), F(0.5, 3.86, 0.16), 2 },
 		{ "glow", V(0.5, 1.8, 0.52), V(0.5, 2.9, 0.52), 0.07 },
 		{ "glow", V(-0.5, 1.8, 0.52), V(-0.5, 2.9, 0.52), 0.07 },
 	}
@@ -300,8 +306,9 @@ end
 -- (something great that swims: its tail at the origin, its nose at +Y 4, its belly +Z)
 function SHAPES.whale()
 	local out: { Piece } = {
-		{ "block", V(1.24, 1.5, 0.62), F(0, 2.3, -0.31), 2 },
-		{ "block", V(1.24, 1.5, 0.5), F(0, 2.3, 0.25), 1 },
+		{ "tube", V(1.6, 1.24, 1.24), F(0, 2.28, -0.02) * UPRIGHT, 2 },
+		{ "wedge", V(0.86, 0.3, 1.7), o(V(0, 2.3, 0.66), -Y_, Z_), 1 },
+		{ "tube", V(0.9, 0.9, 0.9), F(0, 1.1, 0) * UPRIGHT, 2 },
 		{ "wedge", V(1.24, 0.62, 1), o(V(0, 3.55, -0.31), Y_, -Z_), 2 },
 		{ "wedge", V(1.24, 0.5, 0.94), o(V(0, 3.52, 0.25), Y_, Z_), 1 },
 		{ "wedge", V(1, 0.6, 1.3), o(V(0, 0.92, -0.3), -Y_, -Z_), 2 },
@@ -368,17 +375,17 @@ function SHAPES.scythe()
 		{ "wedge", V(0.2, 0.5, 0.8), o(V(0, 3.72, -0.5), -Z_, Y_), 2 },
 	}
 	local p = { V(0, 3.7, 0), V(0, 3.96, 0.78), V(0, 3.86, 1.56), V(0, 3.46, 2.24), V(0, 2.8, 2.78) }
-	local w = { 0.7, 0.66, 0.54, 0.36 }
+	local w = { 0.52, 0.48, 0.38, 0.27 }
 	for i = 1, 4 do
 		local a, b = p[i], p[i + 1]
 		local dir = (b - a).Unit
 		local mid, len = (a + b) / 2, (b - a).Magnitude
 		local cf = CFrame.lookAt(mid, b, Y_)
 		if i < 4 then
-			table.insert(out, { "block", V(0.2, w[i], len * 1.08), cf, 1 })
-			table.insert(out, { "block", V(0.24, w[i] * 0.3, len * 1.08), cf * F(0, w[i] * 0.4, 0), 2 })
+			table.insert(out, { "block", V(0.15, w[i], len * 1.08), cf, 1 })
+			table.insert(out, { "block", V(0.2, w[i] * 0.3, len * 1.08), cf * F(0, w[i] * 0.4, 0), 2 })
 		else
-			table.insert(out, { "wedge", V(0.2, w[i], len * 1.1), o(mid, dir, Y_), 1 })
+			table.insert(out, { "wedge", V(0.15, w[i], len * 1.1), o(mid, dir, Y_), 1 })
 		end
 		table.insert(out, { "glow", (cf * F(0, -w[i] / 2, len / 2)).Position, (cf * F(0, -(w[i + 1] or 0.1) / 2, -len / 2)).Position, 0.085 })
 	end
@@ -712,7 +719,7 @@ function Kit.join(K: any, T: any): any
 	function G.figure(I: any, life: number, color: Color3?): any
 		local s: any = { parts = {} }
 		for _, g in FIGURE do
-			table.insert(s.parts, T.solid({ Name = "Figure", Size = g[1], CFrame = F(I.at - V(0, 60, 0)), Color = color or I.pal.core, Material = Enum.Material.ForceField, Transparency = 0.1 }, life))
+			table.insert(s.parts, T.solid({ Name = "Figure", Size = g[1], CFrame = F(I.at - V(0, 60, 0)), Color = color or I.pal.glow, Material = Enum.Material.ForceField, Transparency = 0.1 }, life))
 		end
 		return s
 	end
