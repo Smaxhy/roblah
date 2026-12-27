@@ -16,7 +16,7 @@ local Vector2, Vector3, UDim2, Enum = roblox.Vector2, roblox.Vector3, roblox.UDi
 
 local States = {}
 States.pack = "BitLeveling" -- set by the driver before it runs them
-local auctionSeed, auctionOutbid
+local auctionSeed, auctionOutbid, auctionReady, marketScroll
 
 -- nothing named here (a letter, a card) shows a raw {token} in any of its words (and, with
 -- `noNil`, no stray "nil" either)
@@ -64,6 +64,12 @@ function States.newLife(h: any, action: string, tab: string?)
 		h.wait(0.8)
 	end
 end
+-- WHAT YOUR CHOICES DID (UI/ChoicesPage) with this view of a life
+function States.choices(h: any, choices: any)
+	h.ui("ChoicesPage").open({ state = { life = { loops = { choices = choices } } } }, States.overlay(h))
+	h.wait(0.8)
+	h.quiet()
+end
 function States.howTo(h: any, n: number)
 	if not h.has("HowToNext") then
 		h.waitFor(function()
@@ -99,6 +105,76 @@ function States.together(h, trading: boolean)
 	h.ui("PageTabs").new(gui, { name = "FriendPages", tabs = { { id = "party", title = "Party", name = "PartySheet", open = noop, close = noop }, { id = "here", title = "Players here", name = "Together", open = noop, close = noop }, { id = "invite", title = "Invite", name = "TravelDesk", open = noop, close = noop } } })
 	h.ui("Together").open(gui, call, function() end)
 	h.wait(0.5)
+end
+
+-- A CARD THAT MATTERS (UI/SpecialCard), one of each kind, in the column the app's own cards stand in.
+-- The words are real cards' words; the answers go nowhere.
+local function plain(index: number, label: string, gains: any?): any
+	return { index = index, label = label, enabled = true, gains = gains }
+end
+local function risk(index: number, label: string, stat: string, name: string, odds: number, win: any, lose: any): any
+	return { index = index, label = label, enabled = true, stakes = { win = win, lose = lose }, clash = { stat = stat, statName = name, odds = odds, foe = { name = "", coins = 2, base = 4, coinPower = 3 }, player = { coins = 2, base = 4, coinPower = 3 } } }
+end
+local function up(key: string, n: number): any
+	return { key = key, value = n, min = n, max = n }
+end
+States.SPECIAL = {
+	story = {
+		id = "shot_story", special = "story", art = "rooftop", thread = "life",
+		title = "The Light Over the River", text = "Every Gate in the city hums the same note tonight. You are the only one on the bridge who looks up, and something behind the light looks back.",
+		choices = { plain(1, "Keep looking", { up("willpower", 2) }), plain(2, "Get the people off the bridge", { up("charisma", 2) }), plain(3, "Write down the note") },
+	},
+	turn = {
+		id = "shot_turn", special = "turn", art = "street", thread = "work",
+		title = "Two Letters", text = "The guild wants you by Monday. The school your brother goes to wants somebody to teach the Gate drill, for a quarter of the pay. You can only answer one.",
+		choices = { plain(1, "Join the guild", { up("strength", 2) }), plain(2, "Teach the drill", { up("charisma", 2) }), risk(3, "Ask both to wait", "charisma", "Charisma", 0.46, { up("charisma", 1) }, { up("willpower", -1) }) },
+	},
+	family = {
+		id = "shot_family", special = "family", art = "home", thread = "people",
+		title = "The Long Table", text = "For the first time in nine years everybody is home at once. Your grandmother counts the plates twice, because she can't believe it.",
+		choices = { plain(1, "Tell the old story", { up("charisma", 1) }), plain(2, "Wash up with your father", { up("willpower", 1) }) },
+	},
+	loss = {
+		id = "shot_loss", special = "loss", art = "apartment", thread = "people",
+		title = "The Empty Chair", text = "The kettle still stands where he left it. The street comes by all afternoon with food nobody eats, and every one of them has a story about him that you never heard.",
+		choices = { plain(1, "Listen to every story", { up("willpower", 2) }), plain(2, "Go for a long walk") },
+	},
+	wonder = {
+		id = "shot_wonder", special = "wonder", rare = true, art = "gate", thread = "life",
+		title = "The Door That Opened Outward", text = "This Gate has no monsters in it. There is a garden, a table laid for two, and an old Hunter who has been waiting forty years for somebody to win at chess.",
+		choices = { plain(1, "Sit down and play", { up("intelligence", 3) }), plain(2, "Ask how to get out", { up("agility", 1) }), plain(3, "Bow, and leave the garden alone") },
+	},
+	crown = {
+		id = "aw_wake_B", special = "crown", art = "assoc_plaza", thread = "self",
+		title = "The Orb Turns Violet", text = "The hall goes quiet. The woman at the desk puts down her pen and looks at you for the first time. B-rank.",
+		choices = { plain(1, "Hold your head up", { up("charisma", 1) }), plain(2, "Look for your family in the crowd", { up("willpower", 2) }) },
+	},
+	gate = {
+		id = "hw_break_C_h", special = "turn", tone = "danger", art = "gate_street",
+		title = "The school is on the other side", text = "The break has cut the street in two. The school bell is ringing, and it isn't time for the bell.",
+		choices = { { index = 1, label = "Go through the break", enabled = true, go = true, stages = { "halls", "boss" }, stakes = { win = { up("strength", 3) }, lose = { up("vitality", -20) } }, clash = { fight = true, stat = "strength", statName = "Strength", odds = 0.5, threat = { level = 4, word = "Deadly" }, foe = { name = "Hollow Wolves", coins = 2, base = 4, coinPower = 3 }, player = { coins = 2, base = 4, coinPower = 3 } } }, plain(2, "Go round, over the roofs", { up("agility", 1) }), plain(3, "Wait for the guild") },
+	},
+}
+function States.special(h, kind: string)
+	if not h.ctx then
+		h.startApp()
+	end
+	h.clearPending()
+	local column = h.realPlayerGui:FindFirstChild("LifeSimModal"):FindFirstChildWhichIsA("Frame")
+	States.specialClose = h.ui("EventCard").show(h.ctx, h.wrap(column), States.SPECIAL[kind], function() end)
+	h.waitFor(function()
+		return not h.has("SpecialLight")
+	end, 4, "the card's light never ended")
+	h.wait(0.6)
+	h.assert(h.has("EventCard") and h.has("Roof") and h.has("Crest") and h.has("Kind"), "the card isn't a card that matters")
+	h.assert(h.find("EventCard").Position.X.Offset == 0, "the card never came to the middle of the screen")
+end
+function States.specialOff(h)
+	if States.specialClose then
+		States.specialClose()
+		States.specialClose = nil
+		h.wait(0.4)
+	end
 end
 
 -- the fight goes on: both sides whole again, so no picture of it ends it
@@ -380,6 +456,44 @@ local AUCTION_SELLERS = { { 9101, "Hunter Baek" }, { 9102, "Hunter Yoon" }, { 91
 local function auctionCut(p: number): (number, number)
 	local f = math.floor(p * 0.1 + 0.5)
 	return f, p - f
+end
+-- (the market is a calm screen: what earlier states left open is put away; then something to sell,
+-- and money for the deposits and the bids)
+auctionReady = function(h)
+	if h.auctionIsReady then
+		return
+	end
+	h.auctionIsReady = true
+	h.ui("HunterBoard").close()
+	h.wait(0.2)
+	pcall(function()
+		for _, name in { "BattleView", "FightView" } do
+			local bv = h.find(name)
+			if bv then
+				bv.Visible = false
+			end
+		end
+	end)
+	for _, id in { "w_frostbite_saber_2", "w_warlord_blade_3_s", "w_crystal_longsword_1", "w_thousand_cut_2+infuse_lightning2+keen3" } do
+		pcall(h.admin, { op = "gear", id = id })
+	end
+	pcall(h.admin, { op = "stat", stat = "money", value = 60000 })
+	local life = h.serverLife()
+	if life then
+		life.mats = { crystals = 340, cores = { 6, 4, 3, 2, 1, 0 } }
+		-- (builds) wearables: two rings and a belt worn, two more in the wardrobe
+		life.gear = life.gear or {}
+		life.gear.ring, life.gear.ring2, life.gear.waist = "wr_recruit_s_steel_band", "wr_nightveil_ring", "wr_recruit_s_utility_belt"
+		life.wardrobe = { "wr_wildwind_feathered_band", "wr_lucky_cat_pendant" }
+	end
+end
+-- the market's page, scrolled down
+marketScroll = function(h, y: number)
+	local market = h.find("Market")
+	local scroll = market and market:FindFirstChild("Body", true)
+	h.assert(scroll ~= nil, "the market isn't open")
+	scroll.CanvasPosition = Vector2.new(0, y)
+	h.wait(0.8)
 end
 auctionSeed = function(h)
 	local AH = h.require(h.serverRoot.AuctionHouse)
@@ -1333,6 +1447,69 @@ local STATES = {
 			end
 			h.wait(0.8)
 			h.quiet()
+		end,
+	},
+	{
+		name = "card-story",
+		note = "A card that matters (UI/SpecialCard): a beat of the main story. A roof with a crest and one word, a second line round the card, a light that goes round on it.",
+		pack = "BitLeveling",
+		after = States.specialOff,
+		run = function(h)
+			States.special(h, "story")
+		end,
+	},
+	{
+		name = "card-turn",
+		note = "The same for a TURNING POINT: a choice that stays made.",
+		pack = "BitLeveling",
+		after = States.specialOff,
+		run = function(h)
+			States.special(h, "turn")
+		end,
+	},
+	{
+		name = "card-family",
+		note = "The same for FAMILY: a day your family will talk of.",
+		pack = "BitLeveling",
+		after = States.specialOff,
+		run = function(h)
+			States.special(h, "family")
+		end,
+	},
+	{
+		name = "card-loss",
+		note = "The same for a FAREWELL: pale and quiet.",
+		pack = "BitLeveling",
+		after = States.specialOff,
+		run = function(h)
+			States.special(h, "loss")
+		end,
+	},
+	{
+		name = "card-wonder",
+		note = "The same for ONCE IN A LIFE: rare and good.",
+		pack = "BitLeveling",
+		after = States.specialOff,
+		run = function(h)
+			States.special(h, "wonder")
+		end,
+	},
+	{
+		name = "card-crown",
+		note = "The same for THE CROWN, on an awakening: the rank's own badge is the crest.",
+		pack = "BitLeveling",
+		after = States.specialOff,
+		run = function(h)
+			States.special(h, "crown")
+		end,
+	},
+	{
+		name = "card-gate",
+		note = "A Gate's card that is a turning point too: the Gate's own band stays, the roof stands over it.",
+		pack = "BitLeveling",
+		after = States.specialOff,
+		run = function(h)
+			States.special(h, "gate")
 		end,
 	},
 	{
@@ -2788,6 +2965,78 @@ local STATES = {
 		end,
 	},
 	{
+		name = "choices",
+		note = "What your choices did: who is alive because of you, how the streets are, your last choices (UI/ChoicesPage). Stands on its own.",
+		run = function(h)
+			States.choices(h, {
+				alive = 31,
+				lost = 4,
+				hurt = 12,
+				streets = {
+					{ name = "Seoul", here = true, level = 1, word = "uneasy", line = "Some shops are shut. People walk home before dark.", why = "the Dadar Gate" },
+					{ name = "Busan", level = 2, word = "in chaos", line = "Shops are shut. Curfew at nine. People are leaving.", why = "the Gate at the old warehouse district" },
+				},
+				last = {
+					{ age = 24, did = "You let the Dadar Gate go.", came = "It broke. Three people died. One of them was Felix Anderson, who knew every dog in the street by name.", tone = "bad" },
+					{ age = 23, did = "You went into the Mapo Gate.", came = "Nineteen people are alive. One of them is your sister Mina.", tone = "good" },
+					{ age = 21, did = "You let the Gate at the fish market go.", came = "Yuki Tanaka went. Yuki was hurt." },
+				},
+			})
+		end,
+	},
+	{
+		name = "choices-new",
+		note = "What your choices did, before the first Gate: it says what will be written there. Stands on its own.",
+		run = function(h)
+			States.choices(h, {
+				alive = 0,
+				lost = 0,
+				streets = { { name = "Seoul", here = true, level = 0, word = "calm", line = "Shops open, buses on time." } },
+				last = {},
+				empty = "Nothing yet. When a Gate opens near you one day, what you do about it is written here: who got out, who didn't, and what they said years later.",
+			})
+		end,
+	},
+	{
+		name = "family-page",
+		note = "Your family: who they are, what home does for you, what they need (UI/FamilyPage).",
+		run = function(h)
+			h.closeSheets()
+			local life = h.ctx.state.life
+			local v = life and life.family
+			h.assert(v ~= nil, "the life has a family view")
+			h.actions.openFamilyPage()
+			h.wait(0.8)
+			h.quiet()
+		end,
+		after = function(h)
+			h.closeSheets()
+		end,
+	},
+	{
+		name = "family-page-alone",
+		note = "The same page for somebody with nobody: who stands in, and what can grow.",
+		run = function(h)
+			h.closeSheets()
+			local life = h.ctx.state.life
+			local was = life.family
+			life.family = {
+				name = life.last, mood = "alone", word = "On your own", line = "Nobody here yet. That can change, at any age.", home = 50, people = {}, 
+				helps = { { k = "free", text = "Nobody's Sunday to keep: one more thing to do each year." }, { k = "hard", text = "Nobody waiting up: you hit 6% harder in Gates." } },
+				misses = { "No light on in the hall. Health and Mana come back at their own speed.", "No voice in your head in the Gate. Down is down." },
+				keep = { { name = "The Dented Flask", who = "Gran", at = 24, does = "Mana comes back 4% faster", story = "It has been at the tape of every Gate you went into. It still smells of tea.", on = true } },
+				standIn = { who = "The caretaker, and the night crew", text = "The caretaker has your spare key. The night crew at the depot keep a chair, and never ask.", grow = "Say yes when somebody offers you a chair. A home shared, a child, a friend who is Bound to you: that's a family too." },
+			}
+			h.actions.openFamilyPage()
+			h.wait(0.8)
+			h.quiet()
+			life.family = was
+		end,
+		after = function(h)
+			h.closeSheets()
+		end,
+	},
+	{
 		name = "hub-story",
 		note = "The side panel: the story.",
 		run = function(h)
@@ -2986,34 +3235,94 @@ local STATES = {
 		end,
 	},
 	{
-		name = "market",
-		note = "The Auction House, BROWSE: other Hunters' listings (an enchanted Shiny with bids, fixed prices, crystals, cores) and yours, filters, timers.",
+		name = "market-quiet",
+		note = "The Auction House on a quiet server: no other player sells anything, the city's people do. The best for you today with one button, who sells it and why, ENDING SOON, the grid.",
 		pack = "BitLeveling",
 		run = function(h)
-			h.ui("HunterBoard").close()
-			h.wait(0.2)
-			-- (a boss fight still open from earlier states is put away: the market is a calm screen)
-			pcall(function()
-				for _, name in { "BattleView", "FightView" } do
-					local bv = h.find(name)
-					if bv then
-						bv.Visible = false
-					end
+			auctionReady(h)
+			local Market = h.ui("MarketUI")
+			h.auction = Market.open(overlay(h), function(action, payload)
+				return h.call(action, payload)
+			end, nil)
+			h.wait(1)
+			local m = h.auction.market()
+			h.assert(m and m.browse and m.browse.total >= 20, "the house is empty on a quiet server")
+			h.assert(h.has("Pick"), "nothing is put first for you")
+			noRawTokens(h, { "Market" }, true)
+		end,
+	},
+	{
+		name = "market-quiet-grid",
+		note = "The same, lower down: every listing a card with what it does for you, who sells it (CITY), its price and clock.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(#h.find("Market"):FindFirstChild("Grid", true):GetChildren() >= 12, "the grid is short")
+			marketScroll(h, 720)
+		end,
+	},
+	{
+		name = "market-quiet-detail",
+		note = "The Auction House, a thing somebody of the city sells: their face, what they do, why they sell it, the price, one big button, OFFER LESS.",
+		pack = "BitLeveling",
+		run = function(h)
+			marketScroll(h, 0)
+			h.auction.detail(nil, "weapon")
+			h.wait(0.8)
+			h.assert(h.has("SellerBox"), "no word of who sells it")
+			noRawTokens(h, { "Market" }, true)
+		end,
+	},
+	{
+		name = "market-quiet-offer",
+		note = "OFFER LESS: a talk with whoever sells it, three offers.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.auction.offer() ~= nil, "nobody to talk to about a price")
+			h.wait(0.6)
+			h.assert(h.has("Offer2"), "no offers to make")
+			noRawTokens(h, { "Confirm" }, true)
+		end,
+	},
+	{
+		name = "market-quiet-answer",
+		note = "OFFER LESS, their answer in their own words, and the price now.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("Offer2")
+			h.wait(1)
+			h.assert(h.has("OfferBuy"), "no answer to the offer")
+			noRawTokens(h, { "Confirm" }, true)
+		end,
+	},
+	{
+		name = "market-quiet-bids",
+		note = "An auction of the city's: who is bidding, by name, and yours among them.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("OfferLater")
+			h.wait(0.3)
+			local m = h.auction.market()
+			local v = nil
+			for _, r in m.browse.ending or {} do
+				if r.city and r.mode == "auction" and (r.bids or 0) > 1 and r.minBid * 3 < m.money then
+					v = v or r
 				end
-			end)
-			-- something to sell, money for the deposits and the bids
-			for _, id in { "w_frostbite_saber_2", "w_warlord_blade_3_s", "w_crystal_longsword_1", "w_thousand_cut_2+infuse_lightning2+keen3" } do
-				pcall(h.admin, { op = "gear", id = id })
 			end
-			pcall(h.admin, { op = "stat", stat = "money", value = 60000 })
-			local life = h.serverLife()
-			if life then
-				life.mats = { crystals = 340, cores = { 6, 4, 3, 2, 1, 0 } }
-				-- (builds) wearables: two rings and a belt worn, two more in the wardrobe
-				life.gear = life.gear or {}
-				life.gear.ring, life.gear.ring2, life.gear.waist = "wr_recruit_s_steel_band", "wr_nightveil_ring", "wr_recruit_s_utility_belt"
-				life.wardrobe = { "wr_wildwind_feathered_band", "wr_lucky_cat_pendant" }
-			end
+			h.assert(v ~= nil, "no auction of the city's with bids")
+			pcall(h.call, "mkBid", { id = v.id, amount = v.minBid })
+			h.wait(0.5)
+			h.auction.show(v.id)
+			h.wait(0.8)
+			h.assert(h.has("Bidders"), "nobody is named among the bids")
+			noRawTokens(h, { "Market" }, true)
+		end,
+	},
+	{
+		name = "market",
+		note = "The Auction House, BROWSE: other Hunters' listings (an enchanted Shiny with bids, fixed prices, crystals, cores) and yours, the city's people, filters, timers.",
+		pack = "BitLeveling",
+		run = function(h)
+			auctionReady(h)
 			auctionSeed(h)
 			-- yours: an auction and a fixed price; a bid you lead, a bid that's beaten, a buy
 			pcall(h.call, "mkSell", { item = { kind = "weapon", gear = "w_warlord_blade_3_s" }, mode = "auction", price = 240, buyout = 900, hours = 24 })
@@ -5069,6 +5378,26 @@ local STATES = {
 			h.assert(not T.isOpen(), "and it's gone")
 			T.show(gui, call, function() end, talk)
 			h.wait(0.4)
+		end,
+	},
+	{
+		name = "home-talk",
+		note = "Sitting down at home in the walked city: they bring up what you did last, and you eat together (server/HunterLive/HomeTable, client/UI/TalkBox).",
+		pack = "BitLeveling",
+		run = function(h)
+			local T = h.ui("TalkBox")
+			T.show(overlay(h), function()
+				return { ok = true, text = "You say you're not hungry. There's a plate in front of you before you've finished saying it. You'll go in full." }
+			end, function() end, {
+				key = "home:4:1", name = "Mum, Minseo", title = "At home",
+				text = "'Show me both hands.' You show her both hands. She counts the fingers anyway. 'It was in the paper,' she says. 'It didn't say your name. I rang everybody.' You're closer.",
+				choices = { { i = 1, label = "Eat with Mum", hint = "Your next Gate: blows hurt 4% less, healing does 5% more", go = true }, { i = 2, label = "Tell Mum how it really was", hint = "Closer, and it weighs less" }, { i = 3, label = "Just sit for a while" } },
+			})
+			h.wait(0.4)
+			h.assert(T.isOpen(), "nobody spoke")
+		end,
+		after = function(h)
+			h.ui("TalkBox").close()
 		end,
 	},
 	{

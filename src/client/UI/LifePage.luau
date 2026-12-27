@@ -226,6 +226,12 @@ function LifePage.fill(ctx: any, content: Instance, life: any, press: (string) -
 			end
 		end
 	end
+	-- (everybody at home, and what that does for you: UI/FamilyPage)
+	if life.family and ctx.actions and ctx.actions.openFamilyPage then
+		Kit.button({ name = "OpenFamily", text = "MY FAMILY", size = UDim2.new(1, 0, 0, 40), textSize = 14, zIndex = 4, order = at(), parent = two, onClick = function()
+			ctx.actions.openFamilyPage()
+		end })
+	end
 	-- (your home and your buildings: MY PLACES, UI/PlacesUI)
 	if ctx.actions and ctx.actions.openPlaces then
 		local waiting = tonumber(type(life.estate) == "table" and life.estate.waiting) or 0

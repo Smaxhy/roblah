@@ -273,6 +273,9 @@ function WeaponGrips.aims(family: string?, side: string): boolean
 	if g.hold == "shield" and side == "Left" then
 		return false
 	end
+	if family == "tonfa" then
+		return false -- (its bar lies along the forearm: the arm points it)
+	end
 	return true
 end
 

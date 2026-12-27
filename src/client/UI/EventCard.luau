@@ -17,6 +17,7 @@ local Keys = require(script.Parent.Keys)
 local Feed = require(script.Parent.Feed)
 local HunterUi = require(script.Parent.HunterUi)
 local LifePage = require(script.Parent.LifePage)
+local SpecialCard = require(script.Parent.SpecialCard)
 
 -- the scene illustration module (client/SceneArt); optional, loaded once
 local sceneArt = nil
@@ -915,8 +916,10 @@ local function bellReef(banner,id)
 end
 
 function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
+	-- A CARD THAT MATTERS (UI/SpecialCard): its own frame, its own light, its own way in
+	local special = if pending.band then nil else SpecialCard.of(pending)
 	local scrim = Kit.scrim(layer, 1)
-	Kit.tween(scrim, 0.25, { BackgroundTransparency = 0.3 })
+	Kit.tween(scrim, 0.25, { BackgroundTransparency = if special then 0.18 else 0.3 })
 
 	local TONES = tones()
 	local dark = Theme.flags.darkCards
@@ -951,6 +954,9 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		-- (docs/GUI.md) one band for every card: graphite, with what it is in words and an icon. Only
 		-- danger tints it.
 		tone.band = if pending.tone == "danger" then Theme.tint.panelHi else C.panelHi
+	end
+	if special then
+		tone.band = Theme.dim[special.tint] or tone.band
 	end
 	local card = new("Frame", {
 		Name = "EventCard",
@@ -1012,8 +1018,8 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			})
 		end
 	end
-	-- a rare card: a gold ribbon across its corner
-	if pending.rare then
+	-- a rare card: a gold ribbon across its corner (one that matters says it on its roof)
+	if pending.rare and not special then
 		local folder = new("Folder", { Name = "RareLayer", Parent = card })
 		local ribbon = new("Frame", { Name = "Rare", BackgroundColor3 = Theme.tint.gold, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -26, 0, 52), Size = UDim2.fromOffset(110, 20), Rotation = 35, ZIndex = 6, Parent = folder }, {
 			Kit.gradient(Theme.tint.gold, Theme.tint.gold, 0),
@@ -1085,7 +1091,14 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		end
 		labelX = -1
 	end
-	if awakenRank and not gate then
+	if special then
+		-- (a rank: its badge is the crest)
+		SpecialCard.dress(card, special, {
+			badge = if awakenRank then HunterUi.rankBadge(awakenRank, 34) else nil,
+			narrow = (layer :: any).AbsoluteSize.X > 0 and (layer :: any).AbsoluteSize.X < 470,
+		})
+	end
+	if awakenRank and not gate and not special then
 		local badge = HunterUi.rankBadge(awakenRank, 26)
 		badge.AnchorPoint = Vector2.new(0, 0.5)
 		badge.Position = UDim2.new(0, -4, 0.5, 0)
@@ -1206,6 +1219,9 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		ZIndex = 2,
 		Parent = card,
 	}, { Kit.padding(16, 18, 18, 18), Kit.list(10) })
+	if special then
+		SpecialCard.wash(body, special)
+	end
 
 	if pending.friend then
 		-- the linked friend this event is about
@@ -1238,14 +1254,15 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		titleText = string.upper(string.sub(titleText, 1, 1)) .. string.sub(titleText, 2)
 	end
 	Kit.text({ Name = if dark then "Title" else nil, Text = Format.escape(titleText), FontFace = F.title, TextSize = if dark then 22 else 22, LineHeight = 1.1, TextColor3 = C.ink, LayoutOrder = 1, ZIndex = 2, Parent = body })
-	local rule = if gate then (if gate.kind == "red" then C.crimson elseif gate.kind == "double" then C.strange else Theme.rankColor(gate.rank)) elseif awakenRank then Theme.rankColor(awakenRank) elseif dark and pending.tone ~= "danger" then C.accent else C.crimson
+	local rule = if special then SpecialCard.color(special) elseif gate then (if gate.kind == "red" then C.crimson elseif gate.kind == "double" then C.strange else Theme.rankColor(gate.rank)) elseif awakenRank then Theme.rankColor(awakenRank) elseif dark and pending.tone ~= "danger" then C.accent else C.crimson
 	new("Frame", { Name = if dark then "Rule" else nil, BackgroundColor3 = rule, BorderSizePixel = 0, Size = UDim2.new(0, 40, 0, 3), LayoutOrder = 2, ZIndex = 2, Parent = body }, if dark then { Kit.round() } else nil)
 	-- long scenes show their opening; "More" reads the rest
 	local full = pending.text or ""
 	local short = EventCard.shorten(full, 150)
 	if Theme.isHunter() then
 		-- (the Hunter style, for young players: about one sentence, MORE for the rest)
-		short = if emergency then full else EventCard.opening(full, 120)
+		-- (a card that matters is read whole)
+		short = if emergency then full else EventCard.opening(full, if special then 300 else 120)
 	end
 	local textLabel = Kit.text({ Name = "EventText", Text = Format.escape(short), FontFace = F.serif, TextSize = if dark then 14 else 17, TextColor3 = if dark then C.text:Lerp(C.sub, 0.25) else C.ink, LineHeight = if dark then 1.25 else 1.2, LayoutOrder = 3, ZIndex = 2, Parent = body })
 	if short ~= full then
@@ -1606,6 +1623,9 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		end)
 	end
 
+	-- (one that matters waits off the side of the screen while its light comes: nothing on it can be
+	-- pressed before it is read, and it is laid out by the time it is shown)
+	local waiting = special ~= nil
 	local openPicker = nil
 	local pressers = {}
 	for i, choice in pending.choices do
@@ -1666,7 +1686,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	if #pressers > 0 then
 		keyConn = game:GetService("UserInputService").InputBegan:Connect(function(input, processed)
 			local n = Keys.digit(input)
-			if not n or not Keys.free(processed) or closed or committed or not choices.Visible then
+			if not n or not Keys.free(processed) or closed or committed or waiting or not choices.Visible then
 				return
 			end
 			if not card.Parent then
@@ -1705,8 +1725,10 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	-- scrolls instead: it moves into a scrolling frame of its own, top clear of the Roblox bar,
 	-- at full size, and the frame goes when the card does)
 	local scrollBox: ScrollingFrame? = nil
+	local over = if special then SpecialCard.ROOF else 0 -- (what stands on the card's top edge)
+	local AWAY = -6000
 	local function toScroll(host: GuiObject)
-		local inset = if host.AbsoluteSize.X < 470 then 62 else 16
+		local inset = (if host.AbsoluteSize.X < 470 then 62 else 16) + over
 		local box = new("ScrollingFrame", {
 			Name = "CardScroll",
 			BackgroundTransparency = 1,
@@ -1724,7 +1746,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		})
 		scrollBox = box
 		card.AnchorPoint = Vector2.new(0.5, 0)
-		card.Position = UDim2.new(0.5, 0, 0, 0)
+		card.Position = UDim2.new(0.5, if waiting then AWAY else 0, 0, 0)
 		card.Parent = box
 		card.AncestryChanged:Connect(function()
 			if card.Parent ~= box and box.Parent then
@@ -1737,7 +1759,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			return 1
 		end
 		local host: any = card.Parent
-		local room = if host and host:IsA("GuiObject") then host.AbsoluteSize.Y else 0
+		local room = if host and host:IsA("GuiObject") then host.AbsoluteSize.Y - over else 0
 		local tall = (card :: any).AbsoluteSize.Y / math.max(scale.Scale, 0.01)
 		-- before the card's own height is laid out, a phone card with four ways in or more is
 		-- known to be too tall (a Gate incident): it starts in its scrolling frame
@@ -1762,14 +1784,54 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		end
 		return 1
 	end
-	local settled = false
-	Kit.tween(scale, 0.26, { Scale = fit() }, Enum.EasingStyle.Back)
-	task.delay(0.3, function()
-		settled = true
-		if card.Parent then
-			scale.Scale = fit()
+	-- where it stands: a little under the middle, but its foot (and its roof) always on the screen
+	local function place()
+		local host: any = card.Parent
+		if scrollBox or not host or not host:IsA("GuiObject") then
+			return
 		end
-	end)
+		local room, tall, shift = host.AbsoluteSize.Y, (card :: any).AbsoluteSize.Y, 0
+		if room > 0 and tall > 0 then
+			local top = room * 0.55 - tall / 2
+			shift = math.min(0, room - 10 - (top + tall))
+			shift = math.max(shift, over + 4 - top)
+			shift = if math.abs(shift) < 1 then 0 else math.floor(shift)
+		end
+		card.Position = UDim2.new(0.5, if waiting then AWAY else 0, 0.55, shift)
+	end
+	local settled = false
+	local function show()
+		if not card.Parent then
+			return
+		end
+		waiting = false
+		Kit.tween(scale, 0.26, { Scale = fit() }, Enum.EasingStyle.Back)
+		if scrollBox then
+			card.Position = UDim2.new(0.5, 0, 0, 0)
+		else
+			place()
+		end
+		task.delay(0.3, function()
+			settled = true
+			if card.Parent then
+				scale.Scale = fit()
+				place()
+			end
+		end)
+	end
+	if special then
+		place()
+		local size = Kit.sizeOf(card)
+		local host = Kit.sizeOf(layer)
+		SpecialCard.enter(layer, card, special, {
+			key = tostring(pending.id) .. "|" .. tostring(life and life.age),
+			width = if size.X > 0 then size.X else host.X - 8,
+			height = if size.Y > 60 then math.min(size.Y, host.Y - 24) else host.Y * 0.6,
+			position = UDim2.new(0.5, 0, 0.55, 0),
+		}, show)
+	else
+		show()
+	end
 	local cardObject: any = card
 	cardObject:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		if settled and card.Parent then
@@ -1777,6 +1839,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			if math.abs(want - scale.Scale) > 0.02 then
 				scale.Scale = want
 			end
+			place()
 		end
 	end)
 	return close

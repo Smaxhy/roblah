@@ -102,7 +102,7 @@ local SLOTS = { "Q", "E", "R", "T", "G" }
 -- one colour per meaning, on every screen [6]
 CombatHud.COLORS = {
 	hp = Theme.tint.blood,
-	mp = Theme.tint.blue,
+	mp = Theme.tint.mana,
 	heal = Theme.tint.green,
 	warn = Theme.tint.orange, -- a blow you can block or dodge
 	danger = Theme.tint.blood, -- one you can only get out of
@@ -1773,7 +1773,7 @@ local function slotParts(self: any, b: TextButton, slot: string, round: boolean,
 	if round then
 		new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = tier })
 	end
-	local cost = label({ Name = "Cost", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if round then -size * 0.1 else -3), Size = UDim2.new(1, -4, 0, 14), FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = Theme.tint.blue, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 2, Parent = b })
+	local cost = label({ Name = "Cost", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if round then -size * 0.1 else -3), Size = UDim2.new(1, -4, 0, 14), FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = Theme.tint.mana, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 2, Parent = b })
 	-- (it goes as the finger comes down, so a held move can be held; let go is told too)
 	local pressed = 0
 	b.MouseButton1Down:Connect(function()
@@ -1982,8 +1982,10 @@ function CombatHud:paintBar()
         if self.touch then u.button.Visible=ab~=nil end
 		if ab then
 			-- (an awakened move, mastery V, wears its awakened colours on the bar)
-			local col = if ab.evolved and self.awakenedColor then self.awakenedColor(ab.element) else self.elementColor(ab.element)
-			-- (the slot is graphite; the move's element colours its mark and, thinly, its edge)
+			local plain = ab.element == nil or ab.element == "none" or ab.element == "physical"
+			local col = if ab.evolved and self.awakenedColor then self.awakenedColor(ab.element) elseif plain then C.strokeHi else self.elementColor(ab.element)
+			-- (the slot is navy; the move's element colours its mark and, thinly, its edge. A plain blow
+			-- of steel has no element: it is lit in the game's own blue)
 			local ink = col:Lerp(WHITE, 0.35)
 			u.stroke.Color = if slot == "G" then C.accent else col:Lerp(C.strokeHi, 0.3)
 			u.stroke.Transparency = 0.25
@@ -2063,7 +2065,7 @@ function CombatHud:paintCosts()
 			if u.cost.Text ~= words then
 				u.cost.Text = words
 			end
-			u.cost.TextColor3 = if short then C.crimsonHi elseif half then C.sub else Theme.tint.blue:Lerp(C.text, 0.4)
+			u.cost.TextColor3 = if short then C.crimsonHi elseif half then C.sub else Theme.tint.mana:Lerp(C.text, 0.4)
 			MoveIcon.tint(u.icon, nil, if u.waiting then 0.75 elseif short then 0.6 else 0)
 			u.glyph.TextTransparency = if u.waiting then 0.75 elseif short then 0.55 else 0
 			if u.name then

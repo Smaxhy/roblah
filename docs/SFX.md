@@ -1359,3 +1359,6 @@ Generated from the bank and the Creator Store (name, creator and length in secon
   as soon as you are above it again. Fed ten times a second by the walk's HUD (`HunterLive.heart`).
 - **A Gate's powers.** `PowerFx.SOUND`: every power has its own recording, and what lands later is heard when it lands. The
   cards coming up and the one you take are `UiSounds` `powerOpen` and `powerTake`. Checked by `tests/power_fx_check`.
+- **A card that matters** (`client/UI/SpecialCard`): one short breath as its light comes, a different one
+  for each kind: `UiSounds` `cardStory`, `cardTurn`, `cardFamily`, `cardLoss` (one low bell), `cardWonder`,
+  `cardCrown`. Sounds the game already had. The same card put back is silent. `tests/special_card_check`.

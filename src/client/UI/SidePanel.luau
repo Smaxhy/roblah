@@ -1632,6 +1632,13 @@ function SidePanel:drawStory(body: Instance)
 		Kit.empty(body, "The story you are in goes here. The next one finds you as you live.", nextOrder(), "year")
 	end
 
+	-- what your choices did (UI/ChoicesPage): one row, the page behind it
+	if Theme.isHunter() and self.ctx.actions.openChoices then
+		require(script.Parent:WaitForChild("ChoicesPage") :: any).row(body, nextOrder(), life, function()
+			self.ctx.actions.openChoices()
+		end)
+	end
+
 	-- what you chose, newest first (three, the rest is in the feed)
 	local moments = story and story.moments
 	if moments and #moments > 0 then
@@ -2091,6 +2098,12 @@ function SidePanel:drawFamily(body: Instance)
 		status = string.format("%d living%s.", living, if gone > 0 then string.format(", %d gone", gone) else "")
 	end
 	Kit.text({ Text = status, FontFace = F.serifItalic, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 4, ZIndex = 2, Parent = home })
+	-- (BitLeveling: the FAMILY page, who they are and what home does for you: UI/FamilyPage)
+	if life.family and ctx.actions.openFamilyPage then
+		Kit.button({ name = "OpenFamily", text = "MY FAMILY: " .. string.upper(life.family.word or ""), size = UDim2.new(1, 0, 0, 40), order = 4, textSize = 14, zIndex = 2, parent = home, onClick = function()
+			ctx.actions.openFamilyPage()
+		end })
+	end
 	-- something to do together, when the year allows it
 	local visit = nil
 	for _, a in life.activities or {} do

@@ -1,8 +1,12 @@
 -- Distance-budgeted R6 poses for live civilians and both sides of a Hunter battle.
--- (what they do when they neither walk nor swing: client/NpcPoses)
+-- (what they do when they neither walk nor swing: client/NpcPoses; how they carry and swing what they are
+-- armed with: client/NpcArms)
 local A=CFrame.Angles
 local Poses=require(script.Parent:WaitForChild("NpcPoses"))
+local Arms=require(script.Parent:WaitForChild("NpcArms"))
 local B={}
+local I=CFrame.identity or CFrame.new()
+local said={}
 local records=setmetatable({},{__mode="k"})
 local function rig(model)
     local torso=model:FindFirstChild("Torso")
@@ -56,6 +60,9 @@ return function(model,eye,dt,t)
     local turn=math.sin(2*math.pi*a)*power
     local hit=math.sin(math.pi*math.clamp((a-.32)/.46,0,1))
     if down then hit=0 end
+    local dist=(at-eye).Magnitude
+    local armed=not down and Arms.wants(model,dist)
+    if armed then power,turn,hit=0,0,0 elseif r.arms then Arms.let(r) end
     local lean,yaw,right,left,spread=.21*run,0,0,0,.1
     if class=="ranger" then
         right=power*1.45+turn*.39 left=power*1.63
@@ -112,11 +119,21 @@ return function(model,eye,dt,t)
     B.L=A(left+swing-breathe,0,-spread-run*.18)
     B.H=A(lean*.6+breathe,-wave*.1-yaw*.47,0)
     B.T=CFrame.new(0,math.abs(wave)*.13-.14*hit,0)*A(-lean,wave*.14+yaw,-wave*.048-r.side*k*.11)
-    if (at-eye).Magnitude<130 then Poses.over(r,model,B,dt,clock,r.speed) end
+    B.wR,B.wL=0,0
+    if dist<130 then Poses.over(r,model,B,dt,clock,r.speed) end
+    if armed then
+        -- (the arms are the weapon's, but for a hand that is busy)
+        B.R=I:Lerp(B.R,B.wR) B.L=I:Lerp(B.L,B.wL)
+    end
     set(r,"Right Hip",B.RL)
     set(r,"Left Hip",B.LL)
     set(r,"Right Shoulder",B.R)
     set(r,"Left Shoulder",B.L)
     set(r,"Neck",B.H)
     set(r,"RootJoint",B.T)
+    if armed then
+        said.clock,said.speed,said.moving,said.swing,said.dist=clock,r.speed,k,swing,dist
+        said.action,said.at=action,model:GetAttribute("ActionAt")
+        Arms.over(r,model,B,dt,said)
+    end
 end

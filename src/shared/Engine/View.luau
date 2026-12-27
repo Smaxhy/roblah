@@ -615,6 +615,10 @@ function View.view(self: any, life: any): any
 	if pack.estate then
 		v.estate = pack.estate.view(self, life)
 	end
+	-- (BitLeveling) the FAMILY page: who they are, what they do for you, what they need
+	if pack.family then
+		v.family = pack.family.view(self, life, v.relations)
+	end
 	if not life.alive then
 		v.heirs = {}
 		for _, rel in self:heirs(life) do

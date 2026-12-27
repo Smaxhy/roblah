@@ -151,7 +151,7 @@ local function statBar(parent, def, order, key: string?)
 	local plain = Theme.flags.graphite
 	local color = Theme.rgb(def.color)
 	if plain then
-		color = if def.short == "VIT" or key == "health" then Theme.tint.red elseif def.short == "MP" then Theme.tint.blue else Theme.tint.sub
+		color = if def.short == "VIT" or key == "health" then Theme.tint.red elseif def.short == "MP" then Theme.tint.mana else Theme.tint.sub
 	end
 	local frame = new("Frame", { Name = "Stat_" .. tostring(key or order), BackgroundTransparency = 1, LayoutOrder = order, Parent = parent })
 	local label = Kit.caps({ Name = if Theme.isHunter() then "StatName" else nil, Text = def.name, Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, -46, 0, 15), TextSize = 12, TextColor3 = C.sub, Parent = frame })
@@ -688,7 +688,7 @@ function Hud.build(ctx, parent)
 		})
 	end
 	self.sanityFill = new("Frame", {
-		BackgroundColor3 = if noSanity then Theme.tint.blue else C.strange,
+		BackgroundColor3 = if noSanity then Theme.tint.mana else C.strange,
 		BorderSizePixel = 0,
 		Position = UDim2.new(if noSanity then 0 else 0.5, 0, 0, 0),
 		Size = UDim2.new(0, 0, 1, 0),
@@ -2083,7 +2083,7 @@ function Hud:sayCity()
 	line.Text = if hw.canLicence then (if self.wide then "One press. No exam, no fee." else "One press, free")
 		elseif hw.licensed and Hud.rankOf(self.life) then (if self.wide then "Gates, bosses and work" else "Gates and work")
 		elseif hw.rewritten then "No Gates here"
-		else (if self.wide then "Opens at 12, after Rank Day" else "From age 12")
+		else (if self.wide then "Opens at 12" else "From age 12")
 end
 
 function Hud:refreshButtons()
@@ -2365,7 +2365,7 @@ function Hud:setLife(life)
 		local max = (type(mp) == "table" and tonumber(mp.max)) or 0
 		local regen = (type(mp) == "table" and tonumber(mp.regen)) or 0
 		Kit.tween(self.sanityFill, 0.3, { Size = UDim2.new(if max > 0 then 1 else 0, 0, 1, 0) })
-		self.sanityLabel.Text = if Theme.flags.graphite then "POOL " .. Format.color(tostring(max), C.text) else "MP " .. Format.color(tostring(max), Theme.tint.blue)
+		self.sanityLabel.Text = if Theme.flags.graphite then "POOL " .. Format.color(tostring(max), C.text) else "MP " .. Format.color(tostring(max), Theme.tint.mana)
 		self.headsLabel.Text = string.format("+%.1f/s", regen)
 	else
 		local s = life.sanity or 0
@@ -2440,15 +2440,15 @@ function Hud:setLife(life)
 				end,
 			})
 		end
-		-- a class of your own: the interface takes its colour in the same breath
+		-- a class of your own: its name comes up in its own colour
 		local had = if was then Hud.classOf(previous) else nil
 		local def = class and Theme.classes[class]
 		if def and not had then
 			self:playMoment({
 				kind = "class", hold = 6, kicker = if was then "Your class" else "You awakened", title = def.name, sub = def.line .. " Leans on " .. def.stats .. ".",
-				color = Theme.colors.accent, sound = "rankUp",
+				color = Theme.classColor(class), sound = "rankUp",
 				badge = function(px)
-					return HunterUi.classIcon(class, px, Theme.colors.accent)
+					return HunterUi.classIcon(class, px, Theme.classColor(class))
 				end,
 			})
 		end
@@ -2460,7 +2460,7 @@ function Hud:setLife(life)
 		if self.noSanity then
 			local was = type(previous.mp) == "table" and tonumber(previous.mp.max) or 0
 			local is = type(life.mp) == "table" and tonumber(life.mp.max) or 0
-			popup(self.sanityLabel, is - was, Theme.tint.blue, C.crimsonHi)
+			popup(self.sanityLabel, is - was, Theme.tint.mana, C.crimsonHi)
 		else
 			popup(self.headsLabel, (life.sanity or 0) - (previous.sanity or 0), C.strange, C.crimsonHi)
 		end

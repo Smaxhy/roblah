@@ -51,6 +51,14 @@ function Lib.setup(): (any, any)
 	Lib.Street = Loader.require(client.StreetMotion)
 	Lib.Poses = Loader.require(client.NpcPoses)
 	Lib.Anim.useStrings(Lib.Strings)
+	-- (client/Actors, the people of the films: they look their modules up in the game)
+	function Lib.actors(): any
+		local function get(_: any, name: string): any
+			return if name == "LifeSim" then shared else nil
+		end
+		(list :: any).ReplicatedStorage = { FindFirstChild = get, WaitForChild = get }
+		return Loader.require(client.Actors)
+	end
 	return shared, client
 end
 

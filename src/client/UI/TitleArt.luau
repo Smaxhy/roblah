@@ -33,7 +33,7 @@ local rgb = Color3.fromRGB
 local P = {
 	deep = rgb(16, 30, 82), arm = rgb(64, 124, 236), pale = rgb(196, 226, 255), rim = rgb(132, 190, 255), -- art: the Gate
 	shape = rgb(9, 11, 24), -- art: the one you could be
-	ledge = rgb(10, 12, 16), ledgeTop = rgb(26, 31, 40), near = rgb(14, 17, 24), -- art: what your Hunter stands on
+	ledge = rgb(9, 15, 34), ledgeTop = rgb(24, 42, 88), near = rgb(12, 20, 46), -- art: what your Hunter stands on
 } :: any
 
 -- where the Hunter stands: across, the middle of the body down, and how much of the height it takes

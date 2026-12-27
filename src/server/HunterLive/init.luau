@@ -6728,7 +6728,7 @@ function HunterLive.install(S)
 				end
 			end,
 		}
-		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Association", "assoc", false }, { "StreetScenes", "scenes", false }, { "CrownStreet", "crownStreet", false }, { "StreetLife", "streetLife", false }, { "LifePeople", "people", false }, { "LifeMarks", "marks", false }, { "WithFriends", "friends", false } } do
+		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Association", "assoc", false }, { "StreetScenes", "scenes", false }, { "CrownStreet", "crownStreet", false }, { "StreetLife", "streetLife", false }, { "LifePeople", "people", false }, { "HomeTable", "table", false }, { "LifeMarks", "marks", false }, { "WithFriends", "friends", false } } do
 			local mod = script:FindFirstChild(spec[1])
 			if mod and (Ev or not spec[3]) then
 				local okW, resW = pcall(function()
@@ -6985,6 +6985,12 @@ function HunterLive.install(S)
 			if session then
 				showMana(player, session)
 				pcall(refreshGear, player, session)
+				-- (a home to come back to: Health and Mana come back faster out here, Games/BitLeveling/Family)
+				local rested = if not w.dungeon and sim.pack.family then sim.pack.family.rest(lifeOf(session)) else 0
+				local pool = rested > 0 and manas[player]
+				if pool then
+					pool.cur = math.min(pool.max, pool.cur + pool.regen * rested)
+				end
 				-- (out in the city and out of the fight a while: Health comes back slowly, so
 				-- backing off is a real way out. Not in a Gate or the sparring hall.)
 				local hurt = lastHurt[player]
@@ -7025,7 +7031,7 @@ function HunterLive.install(S)
 					local ch = player.Character
 					local h = ch and ch:FindFirstChildOfClass("Humanoid")
 					if h and h.Health > 0 and h.Health < h.MaxHealth then
-						h.Health = math.min(h.MaxHealth, h.Health + h.MaxHealth * CITY_REGEN)
+						h.Health = math.min(h.MaxHealth, h.Health + h.MaxHealth * CITY_REGEN * (1 + rested))
 					end
 				end
 			end

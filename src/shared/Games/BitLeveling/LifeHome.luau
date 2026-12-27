@@ -237,8 +237,11 @@ function LH.install(pack: any, api: any)
 				add(k)
 			end
 		end
+		-- (the old ones till you're 24, or when they've come to live with you: Family's rel.fy.live)
 		for _, r in family(life) do
-			if (r.kind == "mother" or r.kind == "father" or r.kind == "parent" or r.kind == "grandparent") and (life.flags.llh_kin_in or life.age < 24) then
+			local fy = type(r.fy) == "table" and r.fy or {}
+			local old = r.kind == "mother" or r.kind == "father" or r.kind == "parent" or r.kind == "grandparent" or r.kind == "guardian"
+			if not fy.away and (fy.live or old and (life.flags.llh_kin_in or life.age < 24)) then
 				add(r)
 			end
 		end

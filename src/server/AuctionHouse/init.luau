@@ -109,11 +109,13 @@
 local Ledger = require(script:WaitForChild("Ledger"))
 local Items = require(script:WaitForChild("Items"))
 local Stores = require(script:WaitForChild("Stores"))
+local City = require(script:WaitForChild("City"))
 
 local AuctionHouse = {}
 AuctionHouse.Ledger = Ledger
 AuctionHouse.Items = Items
 AuctionHouse.Stores = Stores
+AuctionHouse.City = City
 
 AuctionHouse.CONFIG = {
 	storeName = "BitLeveling_AuctionHouse_v1",
@@ -390,10 +392,18 @@ function AuctionHouse.new(S: any, opts: any?): any
 	local function noteFor(e: any): string
 		local name = if e.item and items.valid(e.item) then items.name(e.item) else "your listing"
 		if e.why == "won" then
+			if e.who then
+				return string.format("You won %s for %s. %s hands it over.", name, Money.say(e.price or 0), e.who)
+			end
 			return string.format("You won %s for %s.", name, Money.say(e.price or 0))
+		elseif e.why == "bought" then
+			return string.format("You bought %s from %s for %s.", name, e.who or "somebody in the city", Money.say(e.price or 0))
 		elseif e.why == "sold" then
 			return string.format("SOLD: %s for %s. The house kept %s as its fee; %s is yours%s.", name, Money.say(e.price or 0), Money.say(e.fee or 0), Money.say((e.money or 0) - (e.dep or 0)), if (e.dep or 0) > 0 then string.format(" (and your %s deposit back)", Money.say(e.dep)) else "")
 		elseif e.why == "outbid" then
+			if e.who then
+				return string.format("%s bid %s on %s. Your %s came back.", e.who, Money.say(e.price or 0), name, Money.say(e.money or 0))
+			end
 			return string.format("Outbid on %s: your %s came back.", name, Money.say(e.money or 0))
 		elseif e.why == "expired" then
 			return string.format("%s didn't sell. It came back to you (the house kept the %s deposit).", name, Money.say(e.dep or 0))
@@ -427,6 +437,26 @@ function AuctionHouse.new(S: any, opts: any?): any
 		remember(a, entry)
 		return noteFor(entry)
 	end
+
+	-- ── THE CITY'S PEOPLE (City.luau): their shelf lives in the player's own profile, so it is there
+	-- on an empty server, and when the players' ledger can't be reached ──
+	local city: any = nil
+	if opts.city ~= false and Content.marketFolk then
+		local wear = Content.wearables and Content.wearables.Wearables
+		city = City.bind({
+			sim = sim, items = items, Weapons = Weapons, Forge = Forge, Wearables = wear, HW = HW, folk = Content.marketFolk,
+			cut = cut, payTo = payTo, giveTo = giveTo, seed = opts.citySeed,
+			lookOf = function(life: any, rel: any): any
+				local P = S.Engine.Party
+				if P and P.lookOf then
+					return P.lookOf(sim, life, rel)
+				end
+				local v = sim.npcProfile and sim:npcProfile(life, rel.id)
+				return v and v.look
+			end,
+		})
+	end
+	ah.city = city
 
 	-- an op the listing never took: its escrow comes back
 	local function returnEscrow(data: any, a: any, opId: string, op: any): string
@@ -819,7 +849,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 	end
 
 	-- ── the views ──
-	local function rowOf(id: string, s: any, uid: number): any?
+	local function rowOf(id: string, s: any, uid: number, extra: any?): any?
 		local item = items.fromCode(s.g, s.q)
 		if not item then
 			return nil
@@ -835,15 +865,27 @@ function AuctionHouse.new(S: any, opts: any?): any
 		v.made = s.c
 		v.bids = s.k or 0
 		v.seller = s.n
+		v.sellerId = if type(s.s) == "number" and s.s > 0 then s.s else nil -- (their picture)
 		v.mine = s.s == uid
 		v.leading = s.h == uid and uid ~= 0
 		-- (the detail view's chart: where it started, and the last bids)
 		v.start = s.st
 		v.history = if type(s.bh) == "table" then s.bh else nil
+		-- (put up by somebody of the city: who, and why)
+		if extra then
+			v.city = true
+			v.who = extra.who
+			v.seller = extra.who and extra.who.name
+			v.leading = extra.leading
+			v.by = extra.by
+			v.full = extra.full
+			v.haggle = extra.haggle
+		end
 		return v
 	end
 
-	local SORTS = { price = true, price_desc = true, ending = true, newest = true }
+	local SORTS = { price = true, price_desc = true, ending = true, newest = true, you = true } -- (you: what helps you most, first)
+	local FROM = { city = true, players = true }
 	local KINDS = { weapon = true, crystals = true, cores = true, accessory = true } -- (builds) accessory: a wearable
 	-- a search from a client, checked
 	local function query(raw: any): any
@@ -896,25 +938,150 @@ function AuctionHouse.new(S: any, opts: any?): any
 			q.page = pg
 		end
 		q.mine = raw.mine == true
+		if FROM[raw.from] then
+			q.from = raw.from
+		end
 		return q
 	end
 
-	local function browse(q: any, uid: number): any
+	-- WHAT A THING DOES FOR YOU, against what you hold or wear: { up = +12 | -3 | 0, own = "none"
+	-- (you have nothing on there) or "room" (for a second ring), no = "For a Mage" }. The cards say
+	-- it, and the order "you" goes by it
+	local function fitter(life: any?): (any) -> any
+		if not life then
+			return function()
+				return {}
+			end
+		end
+		local class: string? = nil
+		for _, c in Weapons.CLASSES do
+			if life.flags and life.flags["class_" .. c] then
+				class = c
+			end
+		end
+		local hold = life.gear and life.gear.weapon
+		local mine = if type(hold) == "string" and Weapons.parse(hold) then items.facts({ k = "w", g = hold }).power else 0
+		local wear = Content.wearables
+		local scores: { [string]: number } = {}
+		local function scoreOf(id: string): number
+			if scores[id] == nil then
+				local w = wear and wear.find and wear.find(id)
+				local ok, n = pcall(function()
+					return wear.score(life, w)
+				end)
+				scores[id] = if w and ok and type(n) == "number" then n else 0
+			end
+			return scores[id]
+		end
+		return function(item: any): any
+			if item.k == "w" then
+				local f = items.facts(item)
+				if class and f.class ~= class then
+					return { no = "For a " .. Weapons.CLASS_NAMES[f.class] }
+				end
+				return { up = math.floor(f.power - mine + 0.5), own = if mine == 0 then "none" else nil }
+			elseif item.k == "a" and wear and wear.find then
+				local w = wear.find(item.g)
+				if not w then
+					return {}
+				end
+				local okWear, why = wear.canWear(sim, life, w)
+				if w.class and w.class ~= "any" and class and w.class ~= class then
+					return { no = "For a " .. (Weapons.CLASS_NAMES[w.class] or w.class) }
+				elseif not okWear then
+					return { no = why or "Not yet" }
+				end
+				local slot, free = wear.slotFor(life, w)
+				if free then
+					-- (nothing on there at all, or room for a second ring)
+					local one = false
+					for s2, id in life.gear or {} do
+						local on = s2 ~= "weapon" and type(id) == "string" and wear.find(id)
+						one = one or (on ~= nil and on ~= false and on.slot == w.slot)
+					end
+					return { up = math.max(1, math.floor(scoreOf(item.g) + 0.5)), own = if one then "room" else "none" }
+				end
+				-- (of two rings, the one it would take the place of: the weaker)
+				local worst = math.huge
+				for s2, id in life.gear or {} do
+					local on = type(id) == "string" and wear.find(id)
+					if on and on.slot == w.slot then
+						worst = math.min(worst, scoreOf(id))
+					end
+				end
+				local _ = slot
+				return { up = math.floor(scoreOf(item.g) - (if worst == math.huge then 0 else worst) + 0.5) }
+			end
+			return {}
+		end
+	end
+
+	-- (theirs: the city's shelf, as the same kind of entries; life: whose eyes the order is for)
+	local function browse(q: any, uid: number, theirs: { any }?, life: any?): any
 		local t = now()
 		local found = {}
-		for _, e in cache.list do
+		local fitOf = fitter(life)
+		local counts = { all = 0, city = 0, players = 0 }
+		local function look(e: any)
 			local s = e.v
 			if type(s) == "table" and type(s.e) == "number" and s.e > t and type(s.p) == "number" then
 				local item = items.fromCode(s.g, s.q)
 				if item and items.matches(items.facts(item), q) and (not q.min or s.p >= q.min) and (not q.max or s.p <= q.max) and (not q.mine or s.s == uid) then
-					table.insert(found, e)
+					local from = if e.city then "city" else "players"
+					counts.all += 1
+					counts[from] += 1
+					if not q.from or q.from == from then
+						table.insert(found, e)
+					end
 				end
 			end
 		end
+		for _, e in cache.list do
+			look(e)
+		end
+		for _, e in theirs or {} do
+			look(e)
+		end
 		local sort = q.sort
+		local rank: { [any]: number } = {}
+		if sort == "you" then
+			local money = life and life.money or 0
+			for _, e in found do
+				local s = e.v
+				local item = items.fromCode(s.g, s.q)
+				local fit = fitOf(item)
+				local n = 0
+				if fit.no then
+					n -= 60
+				elseif fit.up and fit.up > 0 then
+					n += 60 + math.min(40, fit.up)
+				elseif fit.up then
+					n += math.max(-20, fit.up / 2)
+				else
+					n += 25 -- (materials: always some use)
+				end
+				local cost = s.mb or s.p
+				if cost <= money then
+					n += 45
+				elseif cost > money * 6 then
+					n -= 15
+				end
+				if s.m ~= "a" then
+					n += math.clamp((items.worth(item) / math.max(1, s.p) - 1) * 60, -15, 15)
+				end
+				if not e.city then
+					n += 30 -- (another player's: they are rarer, and somebody is waiting for the money)
+				elseif s.h == uid or (e.city and e.city.leading) then
+					n += 40
+				end
+				rank[e] = n
+			end
+		end
 		table.sort(found, function(x, y)
 			local a, b = x.v, y.v
-			if sort == "price" and a.p ~= b.p then
+			if sort == "you" and rank[x] ~= rank[y] then
+				return rank[x] > rank[y]
+			elseif sort == "price" and a.p ~= b.p then
 				return a.p < b.p
 			elseif sort == "price_desc" and a.p ~= b.p then
 				return a.p > b.p
@@ -930,12 +1097,61 @@ function AuctionHouse.new(S: any, opts: any?): any
 		local page = math.clamp(q.page or 1, 1, pages)
 		local rows = {}
 		for i = (page - 1) * per + 1, math.min(#found, page * per) do
-			local r = rowOf(found[i].id, found[i].v, uid)
+			local e = found[i]
+			local r = rowOf(e.id, e.v, uid, e.city)
 			if r then
+				r.fit = fitOf(items.fromCode(e.v.g, e.v.q))
 				table.insert(rows, r)
 			end
 		end
-		return { rows = rows, page = page, pages = pages, total = #found, sort = sort, query = q, searchable = cache.complete }
+		-- (the first look, nothing asked for: the one thing that would help you most, and the auctions
+		-- that end first, of everything there is)
+		local pick, ending = nil, nil
+		if page == 1 and theirs and not (q.kind or q.class or q.family or q.grade or q.stars or q.enchant or q.element or q.min or q.max or q.from or q.mine) and q.shiny == nil then
+			local money = life and life.money or 0
+			local best, bestN = nil, 0
+			local other = nil -- (nothing helps, or nothing can be paid: the first that isn't yours)
+			local auctions = {}
+			for _, e in found do
+				local s = e.v
+				local item = items.fromCode(s.g, s.q)
+				local mine = s.s == uid and uid ~= 0 or s.h == uid and uid ~= 0 or (e.city and e.city.leading)
+				local cost = s.mb or s.p
+				if s.m == "a" then
+					table.insert(auctions, e)
+				end
+				if not mine and not other then
+					other = e
+				end
+				if not mine and cost <= money and item.k ~= "c" and item.k ~= "o" then
+					local up = fitOf(item).up
+					local n = (if up and up > 0 then 100 + math.min(80, up) else 10) - cost / math.max(1, money) * 30 + (if s.m == "a" then 0 else 15)
+					if n > bestN then
+						best, bestN = e, n
+					end
+				end
+			end
+			pick = best or other
+			table.sort(auctions, function(x, y)
+				return x.v.e < y.v.e
+			end)
+			ending = {}
+			for i = 1, math.min(6, #auctions) do
+				local r = rowOf(auctions[i].id, auctions[i].v, uid, auctions[i].city)
+				if r then
+					r.fit = fitOf(items.fromCode(auctions[i].v.g, auctions[i].v.q))
+					table.insert(ending, r)
+				end
+			end
+			if pick then
+				local e = pick
+				pick = rowOf(e.id, e.v, uid, e.city)
+				if pick then
+					pick.fit = fitOf(items.fromCode(e.v.g, e.v.q))
+				end
+			end
+		end
+		return { rows = rows, page = page, pages = pages, total = #found, sort = sort, query = q, searchable = cache.complete, counts = counts, pick = pick, ending = ending }
 	end
 
 	-- what to put in the price box: its worth, or what it has sold for lately (once there are a
@@ -1014,7 +1230,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 			row.left = nil
 		end
 		row.op = opId
-		row.status = if op.st == "pending" then "pending" elseif e then "live" else "ending"
+		row.status = if store == nil then "waiting" elseif op.st == "pending" then "pending" elseif e then "live" else "ending"
 		if op.k == "bid" then
 			row.myBid = op.a
 		else
@@ -1115,9 +1331,29 @@ function AuctionHouse.new(S: any, opts: any?): any
 			end
 			return tostring(x.id) < tostring(y.id)
 		end
+		-- (the city's own shelf: what's up there, and your bids on it)
+		local theirs = nil
+		if city then
+			theirs = city.entries(data, a, uid, now())
+			for _, e in theirs do
+				if e.city.mine or e.city.was then
+					local r = rowOf(e.id, e.v, uid, e.city)
+					if r then
+						r.status = "live"
+						r.myBid = e.city.mine or e.city.was
+						r.outbid = e.city.mine == nil or nil
+						held += e.city.mine or 0
+						if e.city.mine then
+							nBid += 1
+						end
+						table.insert(bidding, r)
+					end
+				end
+			end
+		end
 		table.sort(listed, byLeft)
 		table.sort(bidding, byLeft)
-		local found = browse(q, uid)
+		local found = browse(q, uid, theirs, life)
 		local sell = sellables(life)
 		local locker = {}
 		for _, e in a.locker do
@@ -1127,6 +1363,9 @@ function AuctionHouse.new(S: any, opts: any?): any
 		end
 		return {
 			mode = mode,
+			-- (the players' ledger can't be reached: the city's people still trade, and SELL NOW still pays)
+			closed = store == nil or nil,
+			city = city ~= nil or nil,
 			worldwide = mode == "worldwide",
 			alive = life ~= nil,
 			money = if life then math.floor(life.money or 0) else 0,
@@ -1154,11 +1393,6 @@ function AuctionHouse.new(S: any, opts: any?): any
 	end
 	ah.view = view
 
-	local function closedView(player: any, session: any): any
-		local data = session.profile.Data
-		local life = lifeOf(data)
-		return { mode = "closed", closed = true, alive = life ~= nil, money = if life then life.money else 0, wallet = data.marketWallet or 0, browse = { rows = {}, page = 1, pages = 1, total = 0 }, listings = {}, sellables = sellables(life), mine = {}, myListings = {}, myBids = {}, history = {}, locker = {}, fee = FEE, hours = CFG.hours, limits = { listings = CFG.maxListings, bids = CFG.maxBids, listed = 0, bidding = 0 } }
-	end
 	local CLOSED = "The Auction House can't reach Roblox's stores right now. Nothing of yours is lost: try again in a minute."
 
 	-- the write limits, per player
@@ -1308,7 +1542,13 @@ function AuctionHouse.new(S: any, opts: any?): any
 	local QUICK_SHARE = 0.5
 	ah.QUICK_SHARE = QUICK_SHARE
 	function ah.quickPrice(item: any): number
-		return math.max(1, math.floor(items.worth(item) * QUICK_SHARE))
+		local n = math.floor(items.worth(item) * QUICK_SHARE)
+		-- (a Shiny one forged up is worth far more than it takes to make: SELL NOW never pays over that,
+		-- or a rich smith could buy, forge and sell all day. City.source)
+		if city then
+			n = math.min(n, city.source(item) - 1)
+		end
+		return math.max(1, n)
 	end
 	function ah.quickSell(player: any, session: any, payload: any): any
 		local data = session.profile.Data
@@ -1361,7 +1601,72 @@ function AuctionHouse.new(S: any, opts: any?): any
 		leading = "You're already the highest bidder.",
 		over = "That's the buyout or more: BUY it out instead.",
 	}
+	-- the city's people: their things are in this profile, so a deal is one step on this server.
+	-- (its own small limit: nothing here asks a DataStore for anything)
+	local function citySoon(uid: number): boolean
+		local st = stateOf(uid)
+		local t = clock()
+		if t - (st.cityAct or -1e9) < 0.35 then
+			return true
+		end
+		st.cityAct = t
+		return false
+	end
+	local function cityDeal(player: any, session: any, payload: any, what: string): any
+		local data = session.profile.Data
+		local a = book(data)
+		local uid = player.UserId
+		if citySoon(uid) then
+			return { ok = false, error = "One moment..." }
+		end
+		if not lock(uid, true) then
+			return { ok = false, error = "Still working on your last move." }
+		end
+		ah.keep(player, session)
+		local t = now()
+		local r
+		if what == "buy" then
+			r = city.buy(data, a, uid, payload.id, payload.price, t)
+		elseif what == "bid" then
+			r = city.bid(data, a, uid, payload.id, payload.amount, t)
+		else
+			r = city.haggle(data, a, uid, payload.id, payload.amount, t)
+		end
+		local res
+		if r.ok then
+			local name = if r.item then items.name(r.item) else ""
+			if what == "buy" then
+				remember(a, { why = "bought", item = r.item, price = r.price, who = r.who })
+				res = { ok = true, toast = string.format("Bought: %s, for %s.%s", name, Money.say(r.price), if r.to == "locker" then " No room for it: it waits in your locker." else "") }
+			elseif what == "bid" then
+				res = { ok = true, toast = string.format("You're the highest bidder on %s at %s. If someone beats it, the money comes straight back.", name, Money.say(r.price)) }
+			else
+				res = { ok = true, haggle = { r = r.r, line = r.line, price = r.price, who = r.who } }
+			end
+			if what ~= "haggle" and S.lifeResponse then
+				S.pushTo(player, S.lifeResponse(session, sim.newReport()))
+			end
+		else
+			local life = lifeOf(data)
+			res = { ok = false, error = if r.low then string.format("The least you can bid is %s.", Money.say(r.low)) elseif r.need then string.format("You need %s (you have %s).", Money.say(r.need), Money.say(math.floor(life and life.money or 0))) else r.error }
+		end
+		unlock(uid)
+		return reply(player, session, res, payload)
+	end
+	local function isCity(payload: any): boolean
+		return city ~= nil and type(payload) == "table" and type(payload.id) == "string" and #payload.id <= 24 and string.match(payload.id, "^N%d+$") ~= nil
+	end
+	function ah.haggle(player: any, session: any, payload: any): any
+		if not isCity(payload) then
+			return { ok = false, error = "You can only talk about the price with somebody from the city." }
+		end
+		return cityDeal(player, session, payload, "haggle")
+	end
+
 	local function placeBid(player: any, session: any, payload: any, buyout: boolean): any
+		if isCity(payload) then
+			return cityDeal(player, session, payload, if buyout then "buy" else "bid")
+		end
 		if not store then
 			return { ok = false, error = CLOSED }
 		end
@@ -1540,11 +1845,56 @@ function AuctionHouse.new(S: any, opts: any?): any
 		return reply(player, session, res, payload)
 	end
 
+	-- THE CITY'S SHELF, KEPT: what sold, what's new, who answered your bid. `looking`: this player has
+	-- the house open now (their screen is told when something they can see moved)
+	function ah.keep(player: any, session: any, looking: boolean?)
+		if not city then
+			return
+		end
+		local data = session.profile and session.profile.Data
+		if type(data) ~= "table" then
+			return
+		end
+		local uid = player.UserId
+		local st = stateOf(uid)
+		if looking then
+			st.cityLook = clock()
+		end
+		local a = book(data)
+		local before = city.stamp(data, a, uid, now())
+		local events = city.tend(data, a, uid, now())
+		local open = clock() - (st.cityLook or -1e9) < 75
+		local notes = {}
+		for _, e in events do
+			local entry
+			if e.k == "won" then
+				entry = { why = "won", item = e.item, price = e.price, who = e.who, L = e.L }
+			elseif e.k == "outbid" then
+				entry = { why = "outbid", item = e.item, money = e.back, price = e.a, who = e.by, L = e.L }
+			end
+			if entry then
+				remember(a, entry)
+				table.insert(notes, noteFor(entry))
+			elseif e.k == "quit" and e.who and e.line and open then
+				-- (the last one against you gives up: they say so, to somebody who is watching)
+				S.pushTo(player, { toast = string.format("%s: “%s”", e.who, e.line) })
+			end
+		end
+		tell(player, session, notes)
+		-- (the house is open and something on the shelf moved: the page looks again, a few seconds
+		-- apart at the most)
+		if open and not looking and #notes == 0 and city.stamp(data, a, uid, now()) ~= before and clock() - (st.cityPush or -1e9) > 6 then
+			st.cityPush = clock()
+			S.pushTo(player, { auction = { changed = true } })
+		end
+	end
+
 	-- ── OPEN / SEARCH / CLAIM ──
 	local lastBrowse = -1e9
 	function ah.open(player: any, session: any, payload: any): any
+		ah.keep(player, session, true)
 		if not store then
-			return { ok = true, market = closedView(player, session), toast = CLOSED }
+			return { ok = true, market = view(player, session, payload), toast = if city then nil else CLOSED }
 		end
 		local uid = player.UserId
 		if not joined[session] then
@@ -1566,8 +1916,9 @@ function AuctionHouse.new(S: any, opts: any?): any
 		return { ok = true, market = view(player, session, payload) }
 	end
 	function ah.search(player: any, session: any, payload: any): any
+		ah.keep(player, session, true)
 		if not store then
-			return { ok = true, market = closedView(player, session) }
+			return { ok = true, market = view(player, session, payload) }
 		end
 		lastBrowse = clock()
 		if cacheOld() then
@@ -1640,6 +1991,25 @@ function AuctionHouse.new(S: any, opts: any?): any
 	ah.reconcile = reconcile
 
 	function ah.step()
+		-- (the city's people: a rival thinks for a few seconds, an auction ends. Only for somebody who
+		-- has the house open or has money on a bid: for the rest it is all worked out when they look)
+		if city then
+			local t = clock()
+			for p, s in S.sessions do
+				local data = s.profile and s.profile.Data
+				if type(data) == "table" and type(data.auction) == "table" and type(data.auction.city) == "table" then
+					local st = stateOf(p.UserId)
+					local open = t - (st.cityLook or -1e9) < 75
+					if (open or city.held(data, data.auction, p.UserId, now()) > 0) and lock(p.UserId, false) then
+						local ok, err = pcall(ah.keep, p, s)
+						unlock(p.UserId)
+						if not ok then
+							warn("[AuctionHouse] city: " .. tostring(err))
+						end
+					end
+				end
+			end
+		end
 		if not store then
 			return
 		end
@@ -1765,6 +2135,9 @@ function AuctionHouse.install(S: any): any?
 	end
 	function handlers.mkBid(player, session, payload)
 		return S.AuctionHouse.bid(player, session, payload)
+	end
+	function handlers.mkHaggle(player, session, payload)
+		return S.AuctionHouse.haggle(player, session, payload)
 	end
 	function handlers.mkClaim(player, session, payload)
 		return S.AuctionHouse.claimNow(player, session, payload)

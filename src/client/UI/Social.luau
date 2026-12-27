@@ -647,7 +647,7 @@ function Social.store(ctx, layer: Instance)
 	end
 	-- (what you have and the code box are there at once; the shelves come with the answer)
 	fill(nil, nil)
-	Kit.ask({ parent = content, order = 1, shape = "cards", count = if wide then 4 else 3, key = "store", closed = sheet.isClosed, ask = function()
+	Kit.ask({ parent = content, order = 1, shape = "cards", count = if Kit.sizeOf(content).X >= 620 then 4 else 3, key = "store", closed = sheet.isClosed, ask = function()
 		local store, note, looksOnly = Kit.answer(function(done)
 			ctx.actions.loadStore(done)
 		end)

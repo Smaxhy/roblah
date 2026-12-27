@@ -2693,6 +2693,8 @@ end
 --   GripEdge    the way its edge faces (GripOneEdge: an axe's bit, a scythe's blade: only one)
 --   GripTip     how far its tip is from the grip; GripTail how far its butt or pommel is behind
 --   GripAims    whether a fight points it (WeaponGrips.aims)
+--   GripSit     what is held up, not pointed: the middle of its underside (the wrist's space), and
+--   GripGap     how far over the fist that stands (under 0: in it, a mirror's handle)
 --   GripSupport (two-handed) where the other hand holds it
 -- and a second, switched-off joint ("Right Carry": Torso to the wrist) that puts the weapon on
 -- the back or the hip by its family (WeaponGrips.CARRY) when it is put away: WeaponModels.sheathe.
@@ -3289,6 +3291,26 @@ function WeaponModels.attach(model: Model, base: string, stars: number?, shiny: 
 		if grip.twoHanded and side == "Right" and grip.support then
 			wrist:SetAttribute("GripSupport", axis * grip.support)
 		end
+		-- (v-hold) an orb, a book, a harp is held up, not pointed: where its underside is, so it stands on the
+		-- fist whatever the arm does (client/PlayerAnim); how far over it: an orb floats, a mirror's handle is in it
+		local sit: Vector3?, gap: number? = nil, nil
+		if grip.stance == "focus" and axis.Y > 0.3 and #pts > 0 then
+			local low, x0, x1, z0, z1 = math.huge, math.huge, -math.huge, math.huge, -math.huge
+			for _, q in pts do
+				low = math.min(low, q.Y)
+				x0, x1 = math.min(x0, q.X), math.max(x1, q.X)
+			end
+			for _, q in pts do
+				if q.Y < low + 0.4 then
+					z0, z1 = math.min(z0, q.Z), math.max(z1, q.Z)
+				end
+			end
+			sit = Vector3.new((x0 + x1) / 2, low, (z0 + z1) / 2)
+			local how = design and design.hold
+			gap = if how == "hover" then 0.24 elseif w.family == "mirror" and how ~= "book" then -0.55 elseif how == "palmpair" then 0.2 else 0.03
+		end
+		wrist:SetAttribute("GripSit", sit)
+		wrist:SetAttribute("GripGap", gap)
 		for _, p in mine do
 			p:SetAttribute("GripRel", wrist.CFrame:ToObjectSpace(p.CFrame))
 		end

@@ -2303,6 +2303,20 @@ function App.start()
 			end
 		end)
 	end
+	-- the FAMILY page: who they are, what home does for you, what they need (UI/FamilyPage)
+	function actions.openFamilyPage()
+		if state.life and not state.busy then
+			sound("click")
+			require(script.Parent:WaitForChild("UI"):WaitForChild("FamilyPage")).open(ctx, sheetColumn)
+		end
+	end
+	-- "What your choices did": who is alive because of you, and how the streets are (UI/ChoicesPage)
+	function actions.openChoices()
+		if state.life and not state.busy then
+			sound("click")
+			require(script.Parent:WaitForChild("UI"):WaitForChild("ChoicesPage")).open(ctx, sheetColumn)
+		end
+	end
 	function actions.openLife(tab: string?)
 		soon(function()
 			if state.life then

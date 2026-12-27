@@ -2626,7 +2626,7 @@ function Sim:nature(life): string?
 end
 
 function Sim:actionsPerYear(life): number
-	return (self.pack.meta.actionsPerYear or 3) + self:perkSum(life, "actions")
+	return (self.pack.meta.actionsPerYear or 3) + self:perkSum(life, "actions") + (if (self.pack :: any).family then (self.pack :: any).family.extraTime(life) else 0)
 end
 
 function Sim:socialPerYear(life): number?
@@ -4880,7 +4880,10 @@ function Sim:passive(life: any, report: any)
 		if rel.alive and rel.userId == nil then
 			rel.age += 1
 			if rel.age >= 60 and Rng.chance(life, (rel.age - 58) * 0.012) then
-				self:relationDied(life, rel, extra)
+				-- (pack.family) nobody at home is gone from one line to the next: a sign comes first
+				if not ((self.pack :: any).family and (self.pack :: any).family.fades(self, life, rel)) then
+					self:relationDied(life, rel, extra)
+				end
 			end
 		end
 	end
@@ -6709,6 +6712,10 @@ function Sim:activityCost(life, act): number
 	if act.move == "charter" then
 		return self:districtDef(life).charterCost or act.cost or 0
 	end
+	-- (pack.family) a parent who pays for your lessons
+	if (act.cost or 0) > 0 and (self.pack :: any).family then
+		return (self.pack :: any).family.cost(life, act, act.cost)
+	end
 	return act.cost or 0
 end
 
@@ -6914,6 +6921,14 @@ function Sim:interactionState(life, rel, id: string): (boolean, boolean, string?
 	end
 	-- (v0.19) a party interaction has its own say: members only, Hunters only, a full party...
 	local partyWhy: string? = nil
+	-- (pack.family) so has something you do for one of your own
+	if def.fam and (self.pack :: any).family then
+		local fv, fe, fw = (self.pack :: any).family.can(life, rel, id)
+		if not fv then
+			return false, false, nil
+		end
+		partyWhy = if fe then nil else fw or "Not right now"
+	end
 	if def.party then
 		local pv, pe, pw = Party.gate(self, life, rel, def)
 		if not pv then
@@ -6963,6 +6978,9 @@ function Sim:interactionTokens(life, rel)
 		relName = rel.first .. (if rel.last ~= "" then " " .. rel.last else ""),
 		relKind = string.lower(if rel.userId then "friend" else (kindDef.name or rel.kind)),
 		target = rel,
+		-- (pack.family) what you call them, and what you've noticed
+		fy = if (self.pack :: any).family then (self.pack :: any).family.call(life, rel) else rel.first,
+		fySee = if (self.pack :: any).family then (self.pack :: any).family.see(rel) else nil,
 	}
 end
 
@@ -7062,7 +7080,7 @@ function Sim:interactionsFor(life, rel)
 				desc = desc,
 				enabled = enabled,
 				reason = why,
-				cost = if info and info.cost then info.cost else def.cost,
+				cost = if info and info.cost then info.cost elseif def.fam and (pack :: any).family then (pack :: any).family.costOf(life, rel, id) else def.cost,
 				clash = if src.clash and enabled then self:clashPreview(life, src.clash) else nil,
 				scene = scene or nil,
 				gains = if scene then nil elseif src.result then self:stakesOf(src.result, nil, nil, life, with) elseif src.win then self:stakesOf(src.win, nil, nil, life, with) else nil,
@@ -7134,6 +7152,9 @@ function Sim:interact(life: any, relId: number, id: string, approachId: string?,
 	-- (v0.19) a party interaction runs its own way (ask, gift, the past, a spar, a raid...)
 	if not (def.party and Party.interact(self, life, rel, def, option, report, tokens, approachId, arg)) then
 		self:resolveOption(life, option, report, approachId, tokens)
+	end
+	if def.fam and (self.pack :: any).family then
+		(self.pack :: any).family.did(self, life, rel, id, report)
 	end
 	-- (pack.bonds) a step closer is news, once
 	if (self.pack :: any).bonds then

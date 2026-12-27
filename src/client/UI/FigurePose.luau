@@ -42,9 +42,9 @@ local HOLD: { [string]: any } = {
 	twohand = { ra = { 58, 6, 0 }, aim = { 146, 1, 16 } },
 	heavy = { ra = { 58, 6, 0 }, aim = { 146, 1, 16 } },
 	-- upright at the side, like a guard's
-	spear = { ra = { 26, 20, 0 }, aim = { 88, 1, 4 } },
-	lance = { ra = { 26, 20, 0 }, aim = { 88, 1, 4 } },
-	staff = { ra = { 26, 20, 0 }, aim = { 88, 1, 4 } },
+	spear = { ra = { 46, 14, 0 }, aim = { 88, 1, 3 } },
+	lance = { ra = { 44, 14, 0 }, aim = { 86, 1, 3 } },
+	staff = { ra = { 46, 14, 0 }, aim = { 88, 1, 3 } },
 	bow = { ra = { 16, 18, 0 }, aim = { 78, 1, 0 } },
 	shield = { ra = { 8, 14, 0 }, la = { 34, 8, 0 }, aim = { -52, 1, 28 } },
 	wand = { ra = { 20, 14, 0 }, aim = { -24, 1, 14 } },
@@ -96,6 +96,13 @@ function FigurePose.calm(family: string?, over: any?): (number) -> any
 		end
 		p.twoHand = 0 -- (the other hand is its own)
 		p.plant = 1
+		-- (v-hold, client/WeaponHold: an orb stands on the fist, a spear on the floor, a greatsword on the shoulder)
+		p.level = if kind == "focus" then 1 else 0
+		p.easy = 1
+		if not (over and over.aim) then
+			p.prop = if kind == "spear" or kind == "staff" then 1 else 0
+			p.rest = if kind == "twohand" or kind == "heavy" then 1 else 0
+		end
 		return p
 	end
 end

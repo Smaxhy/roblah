@@ -58,8 +58,13 @@ def rough(m, most, on=lambda r, p: p in (0, 10)):
 def _rough(m, most, V, T, paint, tone, group, slots, gs):
     pal = [FS.ink(m.slots[s], "glow" if s in m.glow else "clear" if s in m.clear else next((k for w, k in LOOK.items() if s.startswith(w)), "cloth"), 0.45 if s in m.clear else 0.0) for s in slots]
     heads = np.array([m.order[gs[k][0]].startswith(HEADS) for k in range(len(gs))])
-    face = np.array([s.startswith(FACE) for s in slots])
-    return FS.fit(V, T, paint, pal, group, tone, most=most, views=LOOKS, keep=heads[group] & face[paint])
+    # (its eyes; its teeth where it has none)
+    for words in (FACE[:3], FACE[3:]):
+        face = np.array([s.startswith(words) for s in slots])
+        keep = heads[group] & face[paint]
+        if keep.any():
+            break
+    return FS.fit(V, T, paint, pal, group, tone, most=most, views=LOOKS, keep=keep)
 
 
 # ── what stands there without its meshes ─────────────────────────────────────
@@ -171,6 +176,10 @@ def standin(m, size):
             if x is q:
                 rest.pop(i)
                 break
+        # (a hoop comes whole)
+        while q.get("hoop") and any(x.get("hoop") == q["hoop"] and x["group"] == q["group"] for x in rest):
+            i = next(i for i, x in enumerate(rest) if x.get("hoop") == q["hoop"] and x["group"] == q["group"])
+            front.append(rest.pop(i))
 
     # the best of every joint, then what is never left out
     for j in range(len(m.order)):
