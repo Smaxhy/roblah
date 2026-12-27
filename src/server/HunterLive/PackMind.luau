@@ -40,13 +40,16 @@
 ]]
 local Pack: any = {}
 
--- by the hall's rank, E to S: how many are on one Hunter at a time
+-- by the hall's rank, E to S: how many are on one Hunter at a time, and on all who came together
 Pack.ON = { 3, 3, 3, 4, 4, 5 }
-Pack.NOTICE = { min = 0.6, max = 2.5, near = 12, far = 78 } -- seconds, and studs
+Pack.ALL = { 5, 5, 6, 7, 8, 9 }
+Pack.NOTICE = { min = 0.35, max = 1.5, near = 14, far = 90 } -- seconds, and studs
 Pack.TURN = { 3.2, 5.2 } -- how long a turn is, when others wait
 Pack.SHAKEN = { 1.9, 3 }
 Pack.BOLT = 1 / 6
-Pack.LATEST = 16 -- seconds: by then a hall is awake, whoever was seen
+Pack.LATEST = 12 -- seconds: by then a hall is awake, whoever was seen
+-- (awake, they come at a run: what their sleep cost is made good, and it looks like what it is)
+Pack.RUSH = { by = 1.45, time = 3, till = 13 } -- times its pace, for so long, till so near
 Pack.count = { roused = 0, feints = 0, swaps = 0, shaken = 0, bolts = 0, behind = 0 }
 
 -- ONE HABIT FOR EVERY FAMILY.
@@ -150,6 +153,9 @@ function Pack.meet(m: any, now: number)
 	-- (the ones who come later come running; the ones who hunt you through a whole forest are awake; what a
 	-- hall's own rule holds still is that rule's: a sleeper, a statue)
 	if g.awake or now - g.born > 1.2 or not ordinary(m) or m.wave ~= 1 or (m.def.aggro or 90) > 200 or (m.inertUntil or 0) > now + 60 or m.leaveBe then
+		if ordinary(m) and (m.wave or 0) > 1 and not m.leaveBe then
+			Pack.rush(m, now)
+		end
 		return
 	end
 	m.unaware, m.alarm = true, 0
@@ -164,6 +170,23 @@ function Pack.stride(m: any)
 		m.hum.WalkSpeed = m.paceWas
 	end
 	m.paceWas, m.paceIdle = nil, nil
+end
+function Pack.rush(m: any, now: number)
+	if not m.rushWas then
+		m.rushWas = m.hum.WalkSpeed
+		m.rushPace = m.rushWas * Pack.RUSH.by
+		m.hum.WalkSpeed = m.rushPace
+	end
+	m.rushTill = now + Pack.RUSH.time
+end
+-- (it is there, or has run long enough: its own pace again, unless something else has set it since)
+function Pack.settle(m: any, now: number, dist: number?)
+	if m.rushWas and (now > m.rushTill or (dist or 99) < Pack.RUSH.till) then
+		if math.abs(m.hum.WalkSpeed - m.rushPace) < 0.05 then
+			m.hum.WalkSpeed = m.rushWas
+		end
+		m.rushWas, m.rushPace, m.rushTill = nil, nil, nil
+	end
 end
 -- the one the others follow: an elite, one whose kind leads, or the strongest there is
 local function leaderOf(g: any): any
@@ -270,15 +293,17 @@ function Pack.rouse(m: any, now: number, ctx: any, first: boolean?, at: Vector3?
 		facing(root, at)
 	end
 	act(m, if first then "shout" else "start")
-	m.busyUntil = math.max(m.busyUntil or 0, now + (if first then 0.7 else 0.3 + ctx.rand() * 0.2))
-	m.cool = math.max(m.cool or 0, now + 0.9)
+	local wait = if first then 0.55 else 0.12 + ctx.rand() * 0.18
+	m.busyUntil = math.max(m.busyUntil or 0, now + wait)
+	m.cool = math.max(m.cool or 0, now + wait + 0.35)
+	Pack.rush(m, now + wait)
 	local g = m.formation
 	if not g.awake then
 		g.awake = now
 		local here = root and root.CFrame.Position
 		for _, o in g.list or {} do
 			if o.unaware and up(o) and here then
-				o.rouseAt = now + math.min(2.1, 0.32 + (rootOf(o).CFrame.Position - here).Magnitude / 58 + ctx.rand() * 0.55)
+				o.rouseAt = now + math.min(1.1, 0.16 + (rootOf(o).CFrame.Position - here).Magnitude / 95 + ctx.rand() * 0.35)
 			end
 		end
 	end
@@ -378,6 +403,12 @@ function Pack.tick(g: any, now: number, ctx: any)
 		return
 	end
 	g.beat = now
+	g.left = 0
+	for _, m in g.list or {} do
+		if up(m) then
+			g.left += 1
+		end
+	end
 	if g.list and g.awake and g.dealtOf ~= #g.list then
 		g.dealtOf = #g.list -- (more of them came: they get their sides too)
 		deal(g)
@@ -414,8 +445,8 @@ function Pack.tick(g: any, now: number, ctx: any)
 			end
 			m.shakenUntil = now + Pack.SHAKEN[1] + ctx.rand() * (Pack.SHAKEN[2] - Pack.SHAKEN[1])
 			Pack.count.shaken += 1
-			if n >= 3 and ctx.rand() < Pack.BOLT * 1.0 then
-				m.shakenUntil = now + 4.4
+			if n >= 4 and ctx.rand() < Pack.BOLT then
+				m.shakenUntil = now + 2.8
 				m.bolts = true
 				Pack.count.bolts += 1
 			end
@@ -478,8 +509,18 @@ function Pack.waits(m: any, kind: string?, target: any, lanes: any, dist: number
 		table.sort(line, function(a, b)
 			return (a.waitT or 0) < (b.waitT or 0)
 		end)
+		-- (never more than so many on all of you together: with three beside you, some of them wait too)
+		local g = m.formation
+		local all = 0
+		for _, L in g do
+			local o = type(L) == "table" and L.turns
+			if o and o ~= T and now - (o.at or 0) < 0.9 then
+				all += o.k
+			end
+		end
+		local room = math.max(if T.k == 0 then 1 else 0, math.min(T.most - T.k, Pack.ALL[rankOf(m)] - all - T.k))
 		T.pick = {}
-		for i = 1, T.most - T.k do
+		for i = 1, room do
 			if line[i] then
 				T.pick[line[i]] = true
 			end
@@ -489,8 +530,8 @@ function Pack.waits(m: any, kind: string?, target: any, lanes: any, dist: number
 	local hit = m.hitT ~= nil and now - m.hitT < 1.4
 	if m.hangs then
 		-- (it watches from further off: till there are few, till you hit it, or till it has seen enough)
-		m.hangTill = m.hangTill or now + 11 + ctx.rand() * 5
-		if T.n > 3 and now < m.hangTill and not hit then
+		m.hangTill = m.hangTill or now + 4 + ctx.rand() * 3
+		if T.n > 4 and now < m.hangTill and not hit then
 			T.on[m] = nil
 			return true
 		end
@@ -523,7 +564,7 @@ function Pack.waits(m: any, kind: string?, target: any, lanes: any, dist: number
 		if T.k < T.most then
 			T.pick[m] = true
 		end
-	elseif h == "stalk" and kind == "player" and now - (m.waitT or now) < 2.4 and dist < 26 and T.n > 1 then
+	elseif h == "stalk" and kind == "player" and now - (m.waitT or now) < 1.8 and dist < 26 and T.n > 3 then
 		-- (it stalks you: not while you look at it, unless it has waited long enough)
 		if Pack.seen(target, rootOf(m)) then
 			return true
@@ -579,7 +620,8 @@ function Pack.circle(m: any, tgt: any, pos: Vector3, away: Vector3, dist: number
 		m.eyesT = now + 1.5
 		m.model:SetAttribute("Eyes", tgt.victim.UserId)
 	end
-	local ring = reach + 5.2 + math.abs(m.flank or 0) * 2.4 + (if h == "stalk" then 2 else 0) + (if m.hangs then 9 else 0)
+	-- (near enough that a wide blow of yours finds those who wait too)
+	local ring = reach + 2.4 + math.abs(m.flank or 0) * 1.3 + (if h == "stalk" then 1.2 else 0) + (if m.hangs then 5 else 0)
 	if m.feintTill then
 		if now < m.feintTill then
 			return pos + away * reach * 0.95
@@ -594,9 +636,6 @@ function Pack.circle(m: any, tgt: any, pos: Vector3, away: Vector3, dist: number
 			Pack.count.feints += 1
 			return pos + away * reach * 0.95
 		end
-	end
-	if h == "march" or (m.hangs and dist < ring + 3 and dist > ring - 4) then
-		return if dist > ring + 3 then pos + away * ring * 0.9 else root.CFrame.Position
 	end
 	if h == "dart" and math.floor((now + (m.flank or 0) * 4) * 1.6) % 2 == 0 and dist < ring + 6 then
 		return root.CFrame.Position
@@ -618,7 +657,17 @@ function Pack.circle(m: any, tgt: any, pos: Vector3, away: Vector3, dist: number
 		end
 		m.way = if first and m.wing then m.wing elseif math.abs(push) > 0.02 then (if push > 0 then 1 else -1) else (if ctx.rand() < 0.5 then 1 else -1)
 	end
-	local a = (m.way or 1) * (if h == "stalk" or h == "stream" then 0.62 else 0.42)
+	-- (on a pillar, or in a corner: the other way round)
+	local here = root.CFrame.Position
+	if now > (m.circT or 0) then
+		if m.circAt and flat(here - m.circAt).Magnitude < 0.8 and m.circT and now - m.circT < 1.5 then
+			m.way = -(m.way or 1)
+			m.wayT = now + 1.6
+		end
+		m.circAt, m.circT = here, now + 0.7
+	end
+	-- (nothing hurries the dead, and one that hangs back takes its time: a slow step at a time)
+	local a = (m.way or 1) * (if h == "stalk" or h == "stream" then 0.62 elseif h == "march" or m.hangs then 0.24 else 0.42)
 	local dir = Vector3.new(away.X * math.cos(a) - away.Z * math.sin(a), 0, away.X * math.sin(a) + away.Z * math.cos(a))
 	return Pack.sweep(m, pos + dir * ring, away, dist)
 end
@@ -629,23 +678,27 @@ function Pack.sweep(m: any, goal: Vector3, away: Vector3, dist: number): Vector3
 		return goal
 	end
 	local w = Vector3.new(-away.Z, 0, away.X)
-	return Pack.inside(m, goal + w * side * math.min(17, (dist - 11) * 0.55), 4)
+	return Pack.inside(m, goal + w * side * math.min(12, (dist - 11) * 0.42), 4)
 end
 -- it got one in
 function Pack.got(m: any, tgt: any, now: number, ctx: any)
 	local h = Pack.habitOf(m)
-	if h == "jeer" and tgt.kind == "player" and not m.elite and now > (m.jeerT or 0) and ctx.rand() < 0.6 then
-		-- (back out of reach, and it laughs at you)
-		m.jeerT, m.jeerUntil = now + 7, now + 1.25
+	if h == "jeer" and tgt.kind == "player" and not m.elite and now > (m.jeerT or 0) and (m.formation.left or 0) > 3 and ctx.rand() < 0.6 then
+		-- (back out of reach, and it laughs at you: never one of the last three)
+		m.jeerT, m.jeerUntil = now + 7, now + 1
 		act(m, "jeer")
 	end
 end
 -- it has just shot: those who never stand where you saw them last
-function Pack.shot(m: any, _pos: Vector3, away: Vector3, now: number, ctx: any)
-	if Pack.habitOf(m) == "shift" and now > (m.shiftT or 0) then
-		m.shiftT, m.shiftTill = now + 3.5, now + 1.4
+function Pack.shot(m: any, pos: Vector3, away: Vector3, now: number, ctx: any)
+	local here = rootOf(m).CFrame.Position
+	if Pack.habitOf(m) == "shift" and now > (m.shiftT or 0) and flat(here - pos).Magnitude > 14 then
+		m.shiftT, m.shiftTill = now + 3.5, now + 1.2
 		local side = Vector3.new(-away.Z, 0, away.X) * (if ctx.rand() < 0.5 then 1 else -1)
-		m.shiftTo = rootOf(m).CFrame.Position + side * (11 + ctx.rand() * 5) + away * 3
+		m.shiftTo = Pack.inside(m, here + side * (8 + ctx.rand() * 4))
+		if flat(m.shiftTo - here).Magnitude < 5 then
+			m.shiftTo = Pack.inside(m, here - side * 9) -- (a wall there: the other way)
+		end
 	end
 end
 function Pack.pace(lanes: any): number

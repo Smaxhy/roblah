@@ -118,6 +118,7 @@ MonsterAI.BEHAVIOURS = {
 	leader = "a war cry that drives its pack harder; fights at their head",
 }
 local KEEP_AWAY = { ranged = true, caster = true, healer = true, summoner = true }
+local FOR_KIN = { buff = true, heal = true, ward = true, summon = true }
 
 -- A PACK WITH A MIND (server/HunterLive/PackMind): what a hall's ordinary monsters do before they notice
 -- you, and how they come at you together. Every question to it goes through `ask`: whatever fails in there
@@ -134,9 +135,12 @@ do
 end
 -- (whatever it left on one of them is taken off: when the hall's mind goes, and when the monster falls)
 function MonsterAI.unmind(m: any)
-	if m.paceWas and math.abs(m.hum.WalkSpeed - (m.paceIdle or 0)) < 0.05 then
-		m.hum.WalkSpeed = m.paceWas
+	for _, q in { { m.paceWas, m.paceIdle }, { m.rushWas, m.rushPace } } do
+		if q[1] and math.abs(m.hum.WalkSpeed - (q[2] or 0)) < 0.05 then
+			m.hum.WalkSpeed = q[1]
+		end
 	end
+	m.rushWas, m.rushPace, m.rushTill, m.waitsNow = nil, nil, nil, nil
 	m.unaware, m.act, m.actTo, m.rouseAt, m.goTo = false, nil, nil, nil, nil
 	m.paceWas, m.paceIdle, m.shakenUntil, m.bolts, m.hangs = nil, nil, nil, nil, nil
 	m.feintTill, m.jeerUntil, m.shiftTill, m.shiftTo, m.limps = nil, nil, nil, nil, nil
@@ -1279,6 +1283,9 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 		ctx.move(m, m.home or root.CFrame.Position)
 		return
 	end
+	if pack and m.rushWas then
+		MonsterAI.ask(pack, "settle", m, now, dist)
+	end
 	if kind ~= "player" and kind ~= "responder" then
 		pack = nil
 	end
@@ -1396,7 +1403,7 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 	}
 	-- Veterans punish standing still in melee or shooting from a safe distance.
     -- Use existing marked attacks so guards, interrupts and allies can respond.
-    if m.veteran and not m.summoned and not m.watcher then
+    if m.veteran and not m.summoned and not m.watcher and not m.waitsNow then
         local elite=m.boss or m.elite or m.mid
         if not m.counterAt then
             m.counterAt=now+3.5+ctx.rand()*3
@@ -1418,7 +1425,8 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 		end
 		for _, id in order do
 			local sp = S[id]
-			if sp and sp.mech ~= "passive" and (m.cds[id] or 0) <= now and usable(m, id, sp, dist, ctx) and ctx.rand() < 0.7 then
+			-- (one that waits its turn does nothing to you; what it does for its own kin it may)
+			if sp and sp.mech ~= "passive" and (not m.waitsNow or FOR_KIN[sp.mech]) and (m.cds[id] or 0) <= now and usable(m, id, sp, dist, ctx) and ctx.rand() < 0.7 then
 				if MonsterAI.start(m, id, tgt, ctx) then return end
 			end
 		end
@@ -1445,8 +1453,10 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
     end
 	-- (whose turn it is: three to five are on you, by the rank. Whoever waits goes round you, feints, and
 	-- gives its place up)
+	m.waitsNow = nil
 	if pack and group and not KEEP_AWAY[beh] then
-		if MonsterAI.ask(pack, "waits", m, kind, target, group, dist, now, ctx) then
+		m.waitsNow = MonsterAI.ask(pack, "waits", m, kind, target, group, dist, now, ctx) == true
+		if m.waitsNow then
 			local to = MonsterAI.ask(pack, "circle", m, tgt, pos, away, dist, group, now, ctx)
 			if to then
 				m.lane = nil
