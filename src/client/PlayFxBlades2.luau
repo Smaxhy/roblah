@@ -5,6 +5,7 @@
 	miss, P, flatWay: client/PlayFxBlades).
 ]]
 local X = require(script.Parent:WaitForChild("FxPieces")) :: any
+local Body = require(script.Parent:WaitForChild("FxBody")) :: any
 local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
 
 return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any, G: any, Z: any)
@@ -39,7 +40,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 	local function airWall(d: any, I: any, key: string, at: Vector3, from: number, to: number, time: number, tall: number)
 		local L = P(I)
 		local n = if L.low then 10 else 18
-		T.Body.wall(L, at, to * 0.98, clamp(tall * 0.38, 0.5, 1.4))
+		Body.wall(L, at, to * 0.98, clamp(tall * 0.38, 0.5, 1.4))
 		T.stand(d, key, bars(I, n, 0.34, I.pal.core, time + 0.5, 0.1), time + 0.24, function(h, _dt, t)
 			local k = clamp(t / time, 0, 1)
 			local r = from + (to - from) * out(k)

@@ -639,6 +639,76 @@ SCENES.bus = {
 	end,
 }
 
+-- INSIDE A BUS AT NIGHT, where the buses sleep: the seats in twos, the yellow poles, the straps, one lamp
+-- left on, and through the windows all the others in their rows
+SCENES.night_bus = {
+	kind = "city",
+	time = "night",
+	build = function(b, e)
+		local green, trim, cloth = rgb(56, 132, 88), rgb(204, 210, 206), rgb(64, 96, 168)
+		local steel, yellow, black = rgb(188, 194, 202), rgb(232, 188, 62), rgb(12, 16, 32)
+		b:ground(0, -1, 70, 14, rgb(78, 82, 92), M.SmoothPlastic, { name = "BusFloor" })
+		for i = -16, 16 do
+			b:box(i * 2, 0.02, -1, 0.1, 0.03, 14, rgb(62, 66, 74))
+		end
+		b:box(0, 0.04, 2.4, 70, 0.05, 0.3, yellow)
+		-- the yard outside: a lamp, and the other buses
+		b:box(0, 8, -30, 150, 30, 0.6, rgb(20, 26, 54), M.SmoothPlastic, { name = "NightSky" })
+		b:blob(-13.4, 12.4, -24, 1.5, 1, 1.5, rgb(255, 218, 158), M.Neon, { name = "YardLamp" })
+		b:rod(V3(-13.4, 0, -24.4), V3(-13.4, 12.4, -24.4), 0.3, rgb(40, 44, 58))
+		for i = -3, 3 do
+			local bx = i * 13.4 + 2
+			b:push("OtherBus")
+			b:box(bx, 4.6, -16, 12, 6.8, 4, mix(green, black, 0.42), M.SmoothPlastic)
+			b:box(bx, 6, -13.96, 10.8, 2.5, 0.1, rgb(30, 42, 78), M.Glass)
+			b:box(bx, 3.9, -13.94, 12, 0.36, 0.1, mix(trim, black, 0.4))
+			for _, w in { -3.6, 3.6 } do
+				b:disc(bx + w, 1.4, -13.9, 2.2, 0.3, rgb(16, 18, 26))
+			end
+			b:pop()
+		end
+		-- this one's side: under the windows, over them, the posts between
+		b:box(0, 1.8, -5.6, 70, 3.6, 0.5, trim, M.SmoothPlastic, { name = "Side" })
+		b:box(0, 3.7, -5.3, 70, 0.34, 0.4, rgb(72, 80, 90), M.Metal)
+		b:box(0, 10.6, -5.6, 70, 3, 0.5, trim, M.SmoothPlastic, { name = "Side" })
+		b:box(0, 3, -5.32, 70, 0.5, 0.06, green)
+		for i = -5, 5 do
+			b:box(i * 6.6 + 3.3, 6.4, -5.6, 0.7, 5.6, 0.5, rgb(72, 80, 90), M.SmoothPlastic, { name = "Post" })
+			b:box(i * 6.6, 10.2, -5.32, 4.8, 1.3, 0.06, ({ rgb(214, 96, 84), rgb(240, 206, 110), rgb(120, 176, 226) })[i % 3 + 1])
+			b:box(i * 6.6 - 1, 10.2, -5.27, 1.6, 0.7, 0.05, rgb(246, 244, 236))
+		end
+		-- the seats, in twos, all looking to the front
+		for i = -5, 5 do
+			local sx = i * 5.4 + 0.6
+			b:push("Seat")
+			b:box(sx, 0.7, -3.7, 0.5, 1.4, 2.4, rgb(92, 98, 108), M.Metal)
+			b:box(sx, 1.65, -3.7, 2.7, 0.6, 3.1, cloth, M.Fabric)
+			b:box(sx - 1.4, 3.3, -3.7, 0.5, 3.2, 3.1, dark(cloth, 0.14), M.Fabric)
+			b:box(sx - 1.4, 4.98, -3.7, 0.56, 0.34, 3.16, steel, M.Metal)
+			b:pop()
+		end
+		-- the poles and their bells, the rail with its straps
+		for i = -3, 3 do
+			local px = i * 7.6 + 3.4
+			b:rod(V3(px, 0, -1.8), V3(px, 12, -1.8), 0.26, yellow, M.Metal, { name = "Pole" })
+			b:box(px, 4.9, -1.62, 0.5, 0.7, 0.24, rgb(204, 66, 58), M.SmoothPlastic, { name = "StopBell" })
+		end
+		b:rod(V3(-35, 9.8, -1.8), V3(35, 9.8, -1.8), 0.2, steel, M.Metal)
+		for i = -14, 14 do
+			local x = i * 2.3 + 0.7
+			b:box(x, 9.1, -1.8, 0.16, 1.3, 0.3, rgb(228, 230, 226), M.Fabric, { roll = b.r(-4, 4) })
+			b:box(x, 8.3, -1.8, 0.8, 0.18, 0.2, rgb(228, 230, 226))
+			b:box(x - 0.36, 8.5, -1.8, 0.14, 0.5, 0.2, rgb(228, 230, 226))
+			b:box(x + 0.36, 8.5, -1.8, 0.14, 0.5, 0.2, rgb(228, 230, 226))
+		end
+		b:box(0, 12.3, -1, 70, 0.6, 12, rgb(176, 182, 184), M.SmoothPlastic, { name = "Ceiling" })
+		for i = -3, 3 do
+			b:box(i * 8, 11.94, -2.4, 3.4, 0.12, 0.9, if i == 1 then rgb(255, 228, 176) else rgb(112, 118, 130), if i == 1 then M.Neon else M.SmoothPlastic, { name = "Lamp" })
+		end
+		return { at = { -1.8, 0.8 }, yaw = 0.25, pose = e.pose or "stand", light = { ambient = { 96, 104, 140 }, color = { 200, 206, 240 }, dir = { -0.35, -1, -0.7 } } }
+	end,
+}
+
 -- THE SUBWAY: a platform, its screen doors, a train in with its lights on (or, for an
 -- underpass, the shuttered shops and the stairs up to the daylight)
 SCENES.train = {
@@ -1498,6 +1568,7 @@ local ID = {
 	rooftop = { "rooftop" },
 	hunter_rooftop = { "rooftop", "hunter" },
 	bus = { "bus" },
+	night_bus = { "night_bus" },
 	train = { "train" },
 	hunter_subway = { "train", "hunter" },
 	underpass = { "train", "underpass" },

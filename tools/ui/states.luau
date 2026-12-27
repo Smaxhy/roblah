@@ -1867,6 +1867,24 @@ local STATES = {
 		end,
 	},
 	{
+		name = "play-look-bus",
+		note = "A card you look round on the bus: THE LAST STOP's first (Events/Tale_Bus), its bell, its sign, two things looked at.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.play(h, "tl_bus_1", 6)
+		end,
+		after = States.playOff,
+	},
+	{
+		name = "play-talk-bus",
+		note = "Mrs. Cha, who drives the 14, across from you with her torch (Events/Tale_Bus).",
+		pack = "BitLeveling",
+		run = function(h)
+			States.play(h, "tl_bus_2", 6)
+		end,
+		after = States.playOff,
+	},
+	{
 		name = "play-beat",
 		note = "A card you play, YOUR HANDS (UI/PlayedHands): knock on the beat. Before the first press.",
 		pack = "BitLeveling",

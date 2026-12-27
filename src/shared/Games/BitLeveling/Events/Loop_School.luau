@@ -18,6 +18,26 @@ return {
 		{ "Finish yours, then hand them over", "Your crown went on the wall. Hers was finished at the bell, and she wore it all the way home.", { work = 3, luck = 1 } },
 		{ "Make one crown between you", "It was too big for either of you. You wore it together, one head at each side, till lunch.", { charisma = 1, work = -2, home = 2 } },
 	}),
+	c("lls_peg", { 5, 7 }, "Peg Nineteen", "school", "Every coat peg has a picture over it, so you know which is yours. The lion's gone. The rocket's gone. What's left is peg nineteen, and peg nineteen is a potato.", {
+		{ "Be the potato", "By summer there was a Potato Club. It had nine members and a song.", { charisma = 2, work = -2 } },
+		{ "Swap with the boy who's got the spoon", "He'd been hoping that somebody would ask. You both went home thinking you'd won.", { luck = 1, home = 1 } },
+		{ "Draw a crown on it", "The teacher pretended not to see. It's the King Potato now. People have to ask.", { intelligence = 1, willpower = 1, work = -1 } },
+	}),
+	c("lls_tooth", { 5, 7 }, "The Wobbly One", "school", "Your front tooth has wobbled since Monday. The whole class has had a go of it. Now, right in the middle of the story, it comes out in your hand.", {
+		{ "Hold it up", "They clapped. The story stopped. You could put a straw through the hole, and you showed the postman.", { charisma = 2, work = -3 } },
+		{ "Shut your hand, and listen", "It was a very good story, and you know how it ended. You told them about the tooth at home, in the dark, quietly.", { work = 3, home = 2, charisma = -1 } },
+		{ "Give it to the girl who hasn't lost one yet", "She kept it in a matchbox. Hers came out in June, and she gave you that one. It seemed fair.", { luck = 1, charisma = 1, home = -1 } },
+	}),
+	c("lls_show", { 5, 8 }, "Something Interesting", "school", "Tomorrow everybody has to bring something interesting, and say what it is. You've got a stone. It's a very good stone. The boy opposite is bringing a real Hunter's glove.", {
+		{ "Bring the stone", "You said where it came from, and how old it was, and what it had seen. You may have made some of it up. Nobody asked about the glove.", { charisma = 2, intelligence = 1, time = -1 } },
+		{ "Bring {llKin}", "You held hands at the front. Everybody wanted to know one thing: could {llKin} whistle? The answer was yes.", { home = 4, work = -1 } },
+		{ "Say you forgot, and look at the glove", "It was far too big for him. It had a burn on one finger. You thought about that finger for a week.", { willpower = 2, work = -2 } },
+	}),
+	c("lls_play", { 6, 9 }, "Third Tree From The Left", "school", "The parts for the play are up. The boy next to you is a king. You're a tree. It says THIRD TREE FROM THE LEFT, so that you'll know which one.", {
+		{ "Be a very good tree", "You swayed. Somebody's uncle said that he'd never seen so much wind indoors.", { work = 3, charisma = 1, time = -1 } },
+		{ "Learn the king's lines as well", "On the night, he forgot the second one. A tree told him. Nobody minded. It was a magic wood, they thought.", { intelligence = 2, work = 2, home = -2 } },
+		{ "Wave at everyone from home", "They'd come to see you, and they saw you. All the other trees waved too, after that.", { home = 4, work = -3 } },
+	}),
 	c("lls_read", { 6, 8 }, "The Yellow Books", "school", "The class reads by colour. Red is easy. Yellow is hard. Your friend is on red. The teacher says you can move up to yellow, at the other table, by the window.", {
 		{ "Move to the yellow table", "The books had whole chapters. The window looked straight at the red table, where they were laughing about something.", { work = 7, intelligence = 1, relationBond = { kind = "friend", amount = -6 } } },
 		{ "Stay with your friend", "You read every red book twice, in funny voices. The teacher sighed, and let you.", { work = -3, charisma = 1 } },
