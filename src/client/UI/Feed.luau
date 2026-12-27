@@ -12,7 +12,7 @@
 	color down the feed is following one story.
 
 		local card = Feed.card(info, { title, thread, choice })
-		local card = Feed.year(info, entry)
+		local card = Feed.year(info, entry, light)     -- light: the colour of its line (Theme.lifeLight)
 		card:add(entry)      -- log, clash, system, rep, learned, school, dialogue, summary, world, friend
 		card.frame           -- parent it into the log
 ]]
@@ -167,11 +167,16 @@ local function buildYear(info, head)
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = headRow,
 	})
+	-- (each year in the light of its age, its place and its season: Theme.lifeLight. A childhood, a career
+	-- and an old age look different as you scroll)
+	if head.light and Theme.flags.graphite then
+		age.TextColor3 = C.text:Lerp(head.light, 0.45)
+	end
 	-- the rule runs from the age to the year
 	new("Frame", {
 		Name = "Rule",
-		BackgroundColor3 = if Theme.flags.graphite then C.strokeHi else C.accent,
-		BackgroundTransparency = if Theme.flags.graphite then 0.6 else 0,
+		BackgroundColor3 = if Theme.flags.graphite then (head.light or C.strokeHi) else C.accent,
+		BackgroundTransparency = if Theme.flags.graphite then 0.45 else 0,
 		BorderSizePixel = 0,
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 84, 0.5, 1),
@@ -276,10 +281,10 @@ local function build(info, head)
 		icon.Position = UDim2.fromScale(0.5, 0.5)
 		icon.Parent = tile
 		if Theme.flags.graphite then
-			-- (a dot on the year's line: grey for an ordinary thing, red for a danger, the accent for
-			-- your own story)
+			-- (a dot on the year's line in the colour of the part of your life it belongs to: Theme.part.
+			-- Red for a danger, the accent for your own story, grey for the world's)
 			icon.Visible = false
-			new("Frame", { Name = "Dot", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 20, 0.5, 0), Size = UDim2.fromOffset(6, 6), BackgroundColor3 = if head.hazard or t.kind == "danger" then C.crimson elseif t.kind == "story" then C.accent else C.stroke, BorderSizePixel = 0, Parent = tile }, { Kit.round() })
+			new("Frame", { Name = "Dot", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 20, 0.5, 0), Size = UDim2.fromOffset(6, 6), BackgroundColor3 = if head.hazard or t.kind == "danger" then C.crimson elseif t.kind == "story" then C.accent else (Theme.part(t.kind) or C.faint:Lerp(C.stroke, 0.5)), BorderSizePixel = 0, Parent = tile }, { Kit.round() })
 		end
 		Tip.attach(tile, t.label, nil)
 		local title = new("TextLabel", {
@@ -422,8 +427,8 @@ function Feed.card(info, head)
 end
 
 -- a year turning: its age on the left, its year on the right
-function Feed.year(info, entry)
-	return build(info, { title = entry.text or "", right = if entry.year then "Year " .. entry.year else nil, thread = "life", year = true, mood = entry.mood })
+function Feed.year(info, entry, light: Color3?)
+	return build(info, { title = entry.text or "", right = if entry.year then "Year " .. entry.year else nil, thread = "life", year = true, mood = entry.mood, light = light })
 end
 
 -- FOLDED: once its year is behind you, a card is its title and what it gave. Its words come
@@ -572,7 +577,7 @@ function Card:add(entry)
 				if alerts then
 					self:chip(alerts .. (if alerts == "1" then " ALERT" else " ALERTS"), C.accentHi).LayoutOrder = 998
 				elseif met then
-					self:chip("MET " .. string.upper(met :: string), C.strange).LayoutOrder = 997
+					self:chip("MET " .. string.upper(met :: string), Theme.part("people") or C.strange).LayoutOrder = 997
 				elseif gear then
 					if not self.gearChip then
 						self.gearChip = self:chip("NEW GEAR", C.money)

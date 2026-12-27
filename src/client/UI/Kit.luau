@@ -1335,10 +1335,10 @@ end
 
 local PARTS_Z = 40
 
-function Kit.section(parent: Instance?, text: string, order: number?, note: string?): Frame
+function Kit.section(parent: Instance?, text: string, order: number?, note: string?, part: string?): Frame
 	local z = if parent and parent:IsA("GuiObject") then parent.ZIndex + 1 else 1
 	local holder = new("Frame", { Name = "Section", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = order or 0, ZIndex = z, Parent = parent })
-	Kit.caps({ Name = "Label", Text = text, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 2, 1, -2), Size = UDim2.new(0.7, 0, 0, 16), TextSize = 12, FontFace = F.display, TextColor3 = C.sub, ZIndex = z, Parent = holder })
+	Kit.caps({ Name = "Label", Text = text, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 2, 1, -2), Size = UDim2.new(0.7, 0, 0, 16), TextSize = 12, FontFace = F.display, TextColor3 = C.sub:Lerp(Theme.part(part) or C.sub, 0.6), ZIndex = z, Parent = holder })
 	if note then
 		new("TextLabel", { Name = "Note", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -2, 1, -2), Size = UDim2.new(0.5, 0, 0, 16), Text = note, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = z, Parent = holder })
 	end

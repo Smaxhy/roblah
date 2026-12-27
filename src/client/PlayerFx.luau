@@ -526,6 +526,18 @@ local function state(model: Model): any
 	if not s then
 		s = { last = nil, dist = 0, step = 0, rank = model:GetAttribute("PresenceRank") or 0, trails = nil, shimmer = nil, pulse = nil, rates = nil, quality = nil }
 		watched[model] = s
+		-- (another rank, colour or aura on a body that walks on: its motes and trails are new ones)
+		for _, name in { "PresenceRank", "PresenceColor", "Aura", "AuraRank" } do
+			model:GetAttributeChangedSignal(name):Connect(function()
+				s.quality = nil
+				if name == "PresenceColor" then
+					for _, t in s.trails or {} do
+						t:Destroy()
+					end
+					s.trails = nil
+				end
+			end)
+		end
 	end
 	return s
 end

@@ -59,7 +59,7 @@ check(#twice == 0, "no card is two kinds" .. (if #twice > 0 then ": " .. table.c
 local MUST = {
 	crown = { "aw_rankday_E", "aw_rankday_S", "aw_wake_C", "aw_reawaken_A", "aw_reassess_B", "bl_trial_1", "sg_mon_rakan_04" },
 	turn = { "hc_01_raid", "llt_50_hunt", "ls_cost_two" },
-	story = { "kid_dream", "ls_promise_1", "ls_night_c_photo", "ls_last", "ms_bus_7" },
+	story = { "ls_promise_1", "ls_night_c_photo", "ls_last", "ms_bus_7" },
 	loss = { "ws_fam_mourn", "ws_fam_mourn_3", "ls_cost_mentor", "lsk_gone" },
 	family = { "fam_new_sibling", "ws_fam_trapped" },
 	wonder = { "aw_leveler" },

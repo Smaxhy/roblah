@@ -62,7 +62,7 @@ function GatePass.install(H: any): any
 	P.heirOf = heirOf
 
 	function P.pass(inst: any, from: any): any
-		if inst.done or inst.dream then
+		if inst.done then
 			return nil
 		end
 		local heir = heirOf(inst, from)
@@ -115,7 +115,7 @@ function GatePass.install(H: any): any
 	-- where they stand: their Health goes back to their life, as a share of what it holds
 	function P.health(inst: any, player: any, life: any): number?
 		local h = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-		if not h or h.Health <= 0 or inst.dream then
+		if not h or h.Health <= 0 then
 			return nil
 		end
 		local share = math.clamp(h.Health / math.max(1, h.MaxHealth), 0.02, 1)
@@ -138,7 +138,7 @@ function GatePass.install(H: any): any
 			sim.pack.carry.leave(life)
 		end
 		-- (the city's own books, for this one alone: the XP, the levy, the street)
-		if L.onFinish and not inst.dream then
+		if L.onFinish then
 			local ok, err = pcall(L.onFinish, setmetatable({ players = { [player] = "fled" } }, { __index = inst }), "fled")
 			if not ok then
 				warn("[GatePass] their own part: " .. tostring(err))

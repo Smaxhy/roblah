@@ -2077,3 +2077,33 @@ A card can be played instead of read (`Engine/Scenes.luau`, `Engine/Hands.luau`;
 - `play.soft` (an old card that is only sometimes played) works, and no card has it yet.
 - Checks: `tests/scenes_check`, `tests/tales_check [lives] [seed]`, `tests/street_tale_check`,
   `tests/played_card_check pc|phone`, `tests/special_card_check`, `tests/special_lives_check [lives]`.
+
+## 29. Half done, kept on branches of their own (27 December, 14:00 UTC)
+
+None of this is in the game yet. Each branch holds all there is of it.
+
+- **claude/wip-r-packs**: a hall's monsters as a pack (asleep, eating or on watch until one sees you, then by
+  turns). It works, but halls take 8 to 15 % longer and C is harder (health lost 0.24 to 0.36 bars); it must be no
+  harder than before. Next: wake quicker, run in after waking, hang back less, fewer blows; then the leader's mark
+  and its fall, the double first blow on a sleeping monster, `tests/pack_check`. Measure with
+  `lune run tests/pack_lab halls [ranks] [team] [Gates]`.
+- **claude/wip-r-friends**: a Gate goes on when its leader walks out, falls or drops out
+  (`server/HunterLive/GatePass`). Compiles, no Gate test has run, and it changes how every fight ends
+  (`Engine/Battle.finish`). Next: `tests/gate_leader_check`, then coming back after a dropped connection, GO BACK
+  TO (name) on the title.
+- **claude/wip-r-magic**: ten of the 47 plain attacking spells are in the game (`PlaysMagic3`); this branch adds
+  their played scenes to `tests/magic_play_check`. 37 are left. Planned: pitfall (mire, gravity_well, tremor), stormeye
+  (rod_clear_light, inferno, arrow_storm), bundle (bolas_tangle), catcher (hurl_away, gust_burst), overhead
+  (meteor, meteor_shot, weight_press, great_stone_shot), cell (frozen_prison, water_prison, crystal_prison), tread
+  (sonic_boom, gale_lances), one each for fireball, dissonance, hand push, eagle_eye, chakram_ring, falling_sand,
+  rod_tap, royal_decree and the ultimates closing_chapter, spectrum, tempest, singularity, tolling_bell, orrery,
+  thunder_vault, red_dawn, thousand_arrows; new forms for sky_falls and endless_gale. The ultimate Levitate All has
+  no build-up of its own in `UltFx` yet, and `scaling_check` hasn't been run on the ten.
+- **claude/wip-r-life**: the 56 plain healing, song, holy, summoning and craft moves. Only words, numbers and the
+  design of all of them (`shared/Hunter/PlaysMagic4`, loaded by nothing); then 21 doubles of the fighters,
+  assassins and tanks.
+- **claude/wip-r-saltwind**: Saltwind in four acts. The whole plan is in `docs/SALTWIND_ACTS.md` there; written so
+  far are its people and the boat ride's words (`IslandStory`) and a first draft of act one on the server
+  (`HunterLive/IslandActs`, never run, loaded by nothing). Next: hook act one into `IslandOps`, `IslandArcs` and
+  `IslandHard`, then the films (`client/SaltwindFilm`), acts two to four, `tests/island_acts_check`; then Jeju.
+- Last of all: the hourly Monarch Invasion, from `docs/MONARCH_INVASION.md`.

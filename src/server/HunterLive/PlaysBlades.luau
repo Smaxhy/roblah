@@ -15,6 +15,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any)
 	local H, flat, turn, small, go, facing, rng = T.H, T.flat, T.turn, T.small, T.go, T.facing, T.rng
 	local V = Vector3.new
 	local S: any = { CONTACT = 0.15 }
+	T.S = S -- (the packs after this one use it too: server/HunterLive/PlaysMagic3)
 	local CONTACT = S.CONTACT
 
 	-- ══ what the plays here share ════════════════════════════════════════════

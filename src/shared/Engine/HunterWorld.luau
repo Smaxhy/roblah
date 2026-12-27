@@ -252,10 +252,6 @@ end
 -- the player's Hunter rank (1..6), or 0 for someone who never awakened. A pack says which
 -- forms are which rank: pack.forms[id].hunterRank
 function HW.playerRank(sim: any, life: any): number
-	-- (a child dreaming of being a Hunter: BitLeveling/Dream)
-	if life.battle and life.battle.dream and sim.pack.dream then
-		return sim.pack.dream.RANK
-	end
 	local form = sim.pack.forms and sim.pack.forms[life.form or ""]
 	return (form and form.hunterRank) or 0
 end
@@ -1638,6 +1634,20 @@ function HW.reassess(sim: any, life: any, cfg: any?, roll: any?): string?
 	return id
 end
 
+-- THE CLASS PICKED in the creator ("Pick your class"): the one this life wakes up as, always. (A life from
+-- before the pick was kept by name has it as its first leaning.) nil: nobody picked one
+function HW.pickedClass(sim: any, life: any): string?
+	local cfg = cfgOf(sim.pack)
+	local aw = cfg and cfg.awakening
+	local want = life.chosenClass or (type(life.affinities) == "table" and life.affinities[1]) or nil
+	for _, c in (aw and aw.classes) or {} do
+		if c.id == want then
+			return want
+		end
+	end
+	return nil
+end
+
 function HW.awakening(sim: any, life: any, cfg: any)
 	local aw = cfg.awakening
 	if not aw then
@@ -1655,18 +1665,25 @@ function HW.awakening(sim: any, life: any, cfg: any)
 		end
 		return out
 	end
-	-- the class a life awakens as: the creator's lean three times as likely, and the build's fit
+	-- the class a life awakens as: THE ONE PICKED in the creator (the owner: "you don't get the class you
+	-- picked": it was only three times as likely). Nobody picked: by the pack's weights and the build's fit
 	local function pickClass(): any
 		local classes = aw.classes or {}
 		local ws = {}
 		for i, c in classes do
-			local lean = life.affinities and table.find(life.affinities, c.id) ~= nil
-			ws[i] = (c.weight or 1) * (if lean then 3 else 1)
+			ws[i] = c.weight or 1
 			if sim.pack.builds then
 				ws[i] *= sim.pack.builds.classWeight(sim, life, c.id)
 			end
 		end
+		-- (the roll is made either way: a seeded life's later rolls stay what they were)
 		local ci = Rng.weighted(life, ws)
+		local picked = HW.pickedClass(sim, life)
+		for _, c in classes do
+			if c.id == picked then
+				return c
+			end
+		end
 		return ci and classes[ci]
 	end
 	-- (S-ranks, and the Leveler once it is one) a stat past the normal cap: the limit is broken
@@ -1790,22 +1807,7 @@ function HW.awakening(sim: any, life: any, cfg: any)
   end
 		local rank = Rng.weighted(life, luckTilt(aw.rankWeights)) or 1
 		rank = math.min(rank, HW.rankCap(sim, life, cfg))
-		local classes = aw.classes or {}
-		local ws = {}
-		for i, c in classes do
-			-- the classes this life leans toward (the creator's pick) are three times as likely
-			local lean = life.affinities and table.find(life.affinities, c.id) ~= nil
-			ws[i] = (c.weight or 1) * (if lean then 3 else 1)
-			-- (builds) and the classes its build fits (pack.builds)
-			if sim.pack.builds then
-				ws[i] *= sim.pack.builds.classWeight(sim, life, c.id)
-			end
-		end
-		local ci = Rng.weighted(life, ws)
-		local class = ci and classes[ci]
-		for _, option in classes do
-			if option.id == life.chosenClass then class = option break end
-		end
+		local class = pickClass()
 		local id = (aw.card or "aw_wake_") .. HW.rankLetter(rank)
 		if not sim.eventsById[id] then
 			return
@@ -2307,6 +2309,8 @@ function HW.summary(sim: any, life: any): any
 		beforeGates = life.year < cfg.firstYear,
 		rewritten = life.flags.world_rewritten == true,
 		rank = if prank > 0 then HW.rankLetter(prank) else nil,
+		-- (before the awakening) the class picked in the creator: the one this life wakes up as
+		wakesAs = if prank <= 0 then HW.pickedClass(sim, life) else nil,
 		damage = gw.damage[life.district] or 0,
 		latest = latest,
 		counts = gw.counts,

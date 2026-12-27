@@ -531,7 +531,7 @@ art("knife_dance", "Knife Dance", { "assassin" }, "physical", {
 	{ "hanging_knives", "Hanging Knives", "T", 3, "orbit", "Knives hang in the air round you, turning.", { radius = 7, duration = 6 } },
 	{ "knife_rows", "Hanging Rows", "R", 4, "barrage", "Rows of knives in the air, thrown one row after another.", { count = 10 } },
 	{ "knife_rain", "Knife Rain", "E", 4, "rain", "Throw them up. They come down all over.", { radius = 12 } },
-	{ "thousand_knives", "A Thousand Knives", "G", 5, "barrage", "The air fills with knives, and then they fly.", { count = 22, keyHit = 0.86 } },
+	{ "thousand_knives", "A Thousand Knives", "G", 5, "barrage", "The air fills with knives, and then they fly.", { count = 22, keyHit = 0.82 } },
 	{ "knife_step", "Knife Step", "E", 2, "blink", "Step to where your knife landed.", { radius = 4, power = 0.6 } },
 	{ "quiet_knives", "Quiet Knives", "Q", 4, "volley", "Five knives nobody hears.", { count = 5 } },
 })

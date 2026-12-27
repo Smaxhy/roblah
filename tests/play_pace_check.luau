@@ -19,7 +19,6 @@
 		lune run tests/play_pace_check trials [class]             each class's own three trials
 		                                           (these three: what the walker reaches on foot falls fast. They ask
 		                                           whether one can be walked, not how hard it is)
-		lune run tests/play_pace_check dream       the Gate a child dreams at six (BitLeveling/Dream), each class
 		lune run tests/play_pace_check year        presses a year on the life side (the engine alone, quick)
 	It stands beside pacing_check (when and where the city's Gates open), next_gate_check (from one
 	Gate to the next) and scaling_check (how many blows an ordinary monster takes, every class).
@@ -134,41 +133,11 @@ local function march(dt: number)
 	end
 end
 
-local dreamXp = 0
 local TOUR: any = nil -- (a tour's own dice)
 local PLACE: string? = nil
 local OPEN: any = nil -- (a story's Gate, a trial, a Double Dungeon: how that one is gone into)
 local asks: any = nil -- (and what its room wants done: a goal to walk to, whether to stand still, who may be struck)
-local function dreamIn(class: string): any
-	local life = rig.dress({ class = class, rank = 1, kind = "typical" })
-	life.flags["class_" .. class], life.flags.licensed, life.flags.classKitIssued = nil, nil, nil
-	life.form, life.traits, life.gear = nil, {}, {}
-	life.age, life.year = 5, 5
-	for k in life.stats do
-		life.stats[k] = math.min(life.stats[k], 12)
-	end
-	life.stats[sim.vital] = 60
-	life.pending, life.queue, life.scheduled = nil, {}, {}
-	env.Loader.ageUp(sim, life)
-	local Dream = env.pack.dream
-	check(life.pending == Dream.CARD or table.find(life.queue, Dream.CARD), "at six the dream comes: " .. tostring(life.pending) .. " " .. table.concat(life.queue, " "))
-	life.pending = Dream.CARD
-	dreamXp = S.HunterLive.progress.xpOf(session)
-	for i, c in sim.eventsById[Dream.CARD].choices do
-		if c.dream == class then
-			sim:choose(life, i, nil)
-			break
-		end
-	end
-	assert(life.battle and life.battle.dream == class, "no dream")
-	S.handlers.hwWalk(player, session, { on = false }) -- (from the life's own screen)
-	assert(D.enter(player, session), "never got in")
-	return D.of(player)
-end
 local function goIn(rank: number, class: string): any
-	if what == "dream" then
-		return dreamIn(class)
-	end
 	if OPEN then
 		return OPEN(rank, class)
 	end
@@ -578,9 +547,6 @@ local function run(rank: number, class: string): any
 		r.what ..= if inst.layout.rooms[i].ground then ", " .. inst.layout.rooms[i].ground else ""
 		r.n = #(room.monsters or {})
 	end
-	if what == "dream" then
-		return out
-	end
 	if what == "layouts" or asks then
 		out.bad = {}
 		if inst.done then
@@ -772,7 +738,7 @@ if what == "story" or what == "trials" or what == "double" then
 		end
 		local names, some = {}, nil
 		for id, def in D.storyDefs do
-			if not (def.trial and string.sub(id, 1, 6) == "trial_") and id ~= "practice_dream" then
+			if not (def.trial and string.sub(id, 1, 6) == "trial_") then
 				table.insert(names, id)
 			end
 		end
@@ -1016,48 +982,6 @@ if what == "gate" or BOSS_ONLY then
 		end
 		check((o.first or 99) <= MOST.first, string.format("%s: from GO IN to the first blow in %.1f s (%d at most)", LETTER[rank], o.first or -1, MOST.first))
 		check(mean <= MOST.between, string.format("%s: from a cleared hall to the next blow in %.1f s (%d at most)", LETTER[rank], mean, MOST.between))
-	end
-end
-if what == "dream" then
-	-- (played as turns, by whoever isn't walking: it can't hurt a child of six either)
-	for i = 1, 6 do
-		local life = sim:newLife({ seed = 900 + i })
-		life.age, life.pending = 6, env.pack.dream.CARD
-		local was = life.stats[sim.vital]
-		sim:choose(life, 1 + i % 3, nil)
-		env.Loader.finishBattle(sim, life)
-		if not (life.alive and life.battle == nil and life.stats[sim.vital] >= was) then
-			check(false, string.format("a dream played as turns: alive %s, Health %s of %s, still dreaming %s", tostring(life.alive), tostring(life.stats[sim.vital]), tostring(was), tostring(life.battle ~= nil)))
-		end
-	end
-	for _, class in { "fighter", "mage", "assassin" } do
-		local bar = ""
-		local fire = S.HunterLive.progress.used
-		local casts = 0
-		S.HunterLive.progress.used = function(...)
-			casts += 1
-			return fire(...)
-		end
-		local ok, o = pcall(run, 1, class)
-		S.HunterLive.progress.used = fire
-		if not ok then
-			check(false, class .. ": the dream ran: " .. tostring(o))
-			continue
-		end
-		local life = session.profile.Data.life
-		for _, slot in { "Q", "E", "R", "T", "G" } do
-			bar ..= tostring(player.Character and player.Character:GetAttribute("AbilityId" .. slot)) .. " "
-		end
-		print(string.format("%s: %ds in all, the first blow at %.1f s, %d monsters, %d blows, %d moves cast; its boss %ds", class, o.total, o.first or -1, o.kills, o.blows, casts, (o.boss.till or 0) - (o.boss.from or 0)))
-		check(o.won and o.total >= 25 and o.total <= 90, class .. ": won, in half a minute to a minute and a half")
-		check(casts >= 5 and casts / math.max(1, o.total) >= 0.15, string.format("%s: the moves come thick and fast (one in %.1f s)", class, o.total / math.max(1, casts)))
-		check(o.kills / math.max(1, o.blows + casts) >= 0.25, string.format("%s: they break like glass, the boss and all (%.1f presses each)", class, (o.blows + casts) / math.max(1, o.kills)))
-		for _ = 1, 80 do
-			env.tick(0.1)
-		end
-		check(not D.of(player) and not life.battle and (player.Character == nil or player.Character.Parent == nil), class .. ": and awake by itself, at home")
-		check(o.crystals == 0 and S.HunterLive.progress.xpOf(session) == dreamXp and not (life.gear and life.gear.weapon), "nothing in it is kept: " .. o.crystals .. " crystals, " .. (S.HunterLive.progress.xpOf(session) - dreamXp) .. " XP")
-		check(HW.playerRank(sim, life) == 0 and life.alive and life.stats[sim.vital] >= 55, "a child again, unhurt")
 	end
 end
 do -- (nothing in the server broke on the way)
