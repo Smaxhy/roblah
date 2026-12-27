@@ -702,17 +702,22 @@ if part(9, "the page, the prices and the end") then
 	check(F.ending(new) == nil, "and the end of a life says nothing about Gates nobody was asked about")
 	-- a break you let go: the page, the prices and the last line all know it
 	local l = grown(303, 30)
-	pack.lifeLoops.join(sim, l)
+	-- (a life that has lived a year: its page comes with home, work, money and body)
+	pack.lifeLoops.year(sim, l, nil)
+	l.queue, l.pending, l.scheduled = {}, nil, {}
 	local price0, why0 = pack.ways.off(l, "gear")
 	local shown0 = sim:view(l).loops
-	gate(l, "hw_raid_C", { outcome = "break_spread", casualties = 40 })
+	gate(l, "hw_raid_B", { outcome = "break_spread", casualties = 40 })
 	press(l, "Leave")
+	-- (from a quiet street: how hard a break shakes it is the Gate's own dice)
+	F.state(l).streets[l.district] = nil
+	F.shake(sim, l, l.district, 30, F.state(l).list[1].place, nil, false)
 	local v = F.view(l)
 	local price1, why1 = pack.ways.off(l, "gear")
 	F.shake(sim, l, l.district, 60, F.state(l).list[1].place, nil, false)
 	local price2 = pack.ways.off(l, "gear")
 	check(#v.last == 1 and has(v.last[1].did, "You let ") and has(v.last[1].came, "It broke.") and v.last[1].tone == "bad" and v.empty == nil, "after one: " .. v.last[1].did .. " " .. v.last[1].came)
-	check(v.lost == F.state(l).lost and v.streets[1].level == 1 and type(v.streets[1].why) == "string", "the numbers are the life's own: " .. v.alive .. " alive, " .. v.lost .. " lost; " .. v.streets[1].name .. " is " .. v.streets[1].word .. " since " .. tostring(v.streets[1].why) .. " broke")
+	check(v.lost == F.state(l).lost and v.lost > 0 and v.streets[1].level == 1 and type(v.streets[1].why) == "string", "the numbers are the life's own: " .. v.alive .. " alive, " .. v.lost .. " lost; " .. v.streets[1].name .. " is " .. v.streets[1].word .. " since " .. tostring(v.streets[1].why) .. " broke")
 	check(price1 < price0 and price2 < price1 and has(why1, "Prices are up since"), string.format("an uneasy city is dearer (%.2f, was %.2f), chaos more (%.2f): %s", price1, price0, price2, tostring(why1)))
 	local shown = sim:view(l).loops
 	check(shown0 and shown0.choices and shown0.choices.empty and shown and shown.choices and shown.choices.lost == v.lost, "and the life sends it to the page")
