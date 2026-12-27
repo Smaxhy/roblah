@@ -308,7 +308,8 @@ if not only or only == "few" then
 			env.step(1 / 30)
 			t += 1 / 30
 		end
-		check(ok and t > 5 and people >= 4 and people <= 8, name .. ": it plays with the few there are", string.format("%s, %d people, %.1f s", tostring(why), people, t))
+		-- (you and the two who lived: your friend waits out at sea in this test. On the boat there is a crew besides)
+		check(ok and t > 5 and people >= 1 + #lived.who and people <= 8, name .. ": it plays with the few there are", string.format("%s, %d people, %.1f s", tostring(why), people, t))
 		env.run(3)
 		check(given() == nil and parts(env.workspace) <= before + 2, "  and gives all back", given() or parts(env.workspace) - before)
 	end
@@ -321,7 +322,7 @@ if not only or only == "helps" then
 	Cine.forget()
 	stand(CF.new(188, 10, -560))
 	local before = parts(env.workspace)
-	local queen = Actors.monster(world, "glasswing_queen") or Actors.person(world, { name = "Her", civilian = true })
+	local queen = Actors.monster(world, "wasp_matriarch", { scale = 2.6 })
 	queen:place(CF.new(220, 10, -602))
 	queen.model.PrimaryPart = queen.model.PrimaryPart or queen.root
 	local drones = {}
