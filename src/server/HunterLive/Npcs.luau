@@ -1412,6 +1412,25 @@ local aiCtx: any = {
 	now = 0,
 	onHit = function() end,
 	targets = Npcs.targetsNear,
+	-- (whoever a sleeping hall could notice: asked once a beat, for all of them. server/HunterLive/PackMind)
+	hunters = function(): { any }
+		local out = {}
+		for _, player in Players:GetPlayers() do
+			local ch = player.Character
+			local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local h = ch and ch:FindFirstChildOfClass("Humanoid")
+			if hrp and h and h.Health > 0 and ch:GetAttribute("HunterLive") then
+				table.insert(out, { kind = "player", victim = player, pos = hrp.CFrame.Position })
+			end
+		end
+		for _, r in Npcs.responders do
+			local rr = r.model and r.model.PrimaryPart
+			if rr and r.hum.Health > 0 and r.kind == "hunter" and not r.knocked then
+				table.insert(out, { kind = "responder", victim = r, pos = rr.CFrame.Position })
+			end
+		end
+		return out
+	end,
 	allies = function(m: any, radius: number): { any }
 		local out = {}
 		local root = m.model.PrimaryPart
@@ -1432,6 +1451,16 @@ local aiCtx: any = {
 	fx = fireFx,
 	move = function(m: any, pos: Vector3)
 		m.hum:MoveTo(if m.footing then Footing.keep(m, pos) else pos)
+	end,
+	-- (round the pillars of a hall: for those who only stroll about in it)
+	steer = function(m: any, from: Vector3, goal: Vector3): Vector3
+		return if m.obstacles or m.ledge then MonsterAI.steer(m, from, goal) else goal
+	end,
+	-- (the one a pack follows is a head taller than its kind)
+	grow = function(m: any, by: number)
+		m.model:ScaleTo(by)
+		m.baseHip = m.hum.HipHeight
+		Footing.fit(m)
 	end,
 	whereIs = function(kind: string?, victim: any): Vector3?
 		local r = rootOf(kind, victim)
@@ -1454,6 +1483,14 @@ function Npcs.stepMonsters(onHit: (any, string, any) -> ())
     local focusCount={}
 	for _, m in table.clone(Npcs.monsters) do
 		local root = m.model.PrimaryPart
+		-- (nothing of the pack's stays on one that has fallen; one that gets up again can fall again)
+		if m.unaware ~= nil then
+			local down = m.hum.Health <= 0
+			if down and not m.unminded then
+				pcall(MonsterAI.unmind, m)
+			end
+			m.unminded = down
+		end
 		-- (what was called up goes when it's dead, when its time is up, or when its Gate is done;
 		-- `endless`: a class trial's foes, who have no master and stay till they're put down)
 		if m.summoned and not m.endless then
@@ -1488,9 +1525,17 @@ function Npcs.stepMonsters(onHit: (any, string, any) -> ())
 			m.hum:MoveTo(m.lureAt)
 			continue
 		end
+		-- (a hall's pack sleeps, eats and keeps watch till one of them notices somebody: PackMind)
+		if m.formation and MonsterAI.unaware(m, now, aiCtx) then
+			m.target = nil
+			continue
+		end
 		-- the nearest living thing it can sense: a player character, a Hunter, a civilian (or
 		-- whoever provoked it, for a few seconds)
 		local best, bd, bk = nil, m.def.aggro or 90, nil
+		if m.formation and m.formation.awake and not m.formation.plain then
+			bd = math.max(bd, 260) -- (a hall that has been woken comes, all of it: nobody stands about at the far end)
+		end
 		local pv = Npcs.provoked and Npcs.provoked[m]
 		local forced = pv and pv.untilT > now and pv.player and pv.player.Character and pv.player.Character:FindFirstChild("HumanoidRootPart")
 		-- (an NPC Tanker's taunt: server/HunterLive/Allies)

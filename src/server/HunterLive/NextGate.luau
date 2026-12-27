@@ -3,8 +3,10 @@
 	two lights in its boss room: EXIT, and NEXT GATE. The second is a real Gate standing open in the
 	city, of about your own rank, that the roster lets you into; when none is, the Association posts
 	one near where you will come out. Never a Red Gate or a Double Dungeon: those are met, not picked.
-	Walk into it and you are in that Gate, whole and ready. In a raid of several the leader's press
-	takes everyone who has said yes (their own press on the light); nobody else is moved.
+	Walk into it, or press NEXT GATE on the results (client/UI/CombatHud), and you are in that Gate, whole
+	and ready. In a raid of several the leader's press takes everyone who has said yes (their own press);
+	nobody else is moved. Whoever is still looking at their results then reads JOIN MINA on the same button,
+	and one press brings them in beside her while the boss's door is open.
 	The taxi has it too: "The nearest Gate", so nobody has to run across the city for a fight.
 
 		local Next = NextGate.install(X)     from GateAccess.live, once the city stands
@@ -12,6 +14,9 @@
 		Next.find(player, from?, post?) -> the Gate, or nil     (post: open one when there is none)
 		Next.mouth(inc, from?)  -> CFrame     a few steps from it, facing it
 		Next.go(player, inc?)   -> (ok, why?) out of the cleared Gate and into the next
+		Next.stay(player)       they had said yes, and stay after all
+		Next.view(player, inst) -> { rank, word, lead?, me?, yes, others, gone? }     what that button says
+		Next.out(player, inc?)  -> boolean    out of a cleared Gate, whole, with the boss's hoard
 		Next.ride(player)       -> { ok, toast | error }     the taxi's
 		Next.road(player)       out of a cleared Gate: how far the next rank is
 		Next.here(player)       -> what is in front of them, once they are put down by one
@@ -144,11 +149,20 @@ function NextGate.install(X: any): any
 		return Next.streak(lifeOf(player))
 	end
 
-	-- out of a cleared Gate, whole, to the mouth of the next
-	local function out(player: any, inc: any): boolean
+	local function nameOf(p: any): string
+		return tostring(p.DisplayName or p.Name)
+	end
+	-- out of a cleared Gate, whole, to the mouth of the next (the boss's hoard is opened for whoever hadn't)
+	local function out(player: any, inc: any?): boolean
 		local session = S.sessions[player]
-		session.gateSpot = Next.mouth(inc)
-		S.HunterLive.dungeons.leave(player)
+		local D = S.HunterLive.dungeons
+		if D.takeHoard then
+			D.takeHoard(player)
+		end
+		session.gateSpot = if inc then Next.mouth(inc) else session.gateSpot
+		session.goesOn = true
+		D.leave(player)
+		session.goesOn = nil
 		local ch = player.Character
 		local h = ch and ch:FindFirstChildOfClass("Humanoid")
 		if h then
@@ -157,19 +171,84 @@ function NextGate.install(X: any): any
 		end
 		return h ~= nil
 	end
-	-- a press on the light -> did it take them, or why not. The leader's takes whoever said yes.
-	function Next.go(player: any, inc: any?): (boolean, string?)
+	Next.out = out
+	-- whose press takes this party on
+	local function leadOf(inst: any, player: any): any
+		return if inst.host and inst.host.Parent and S.HunterLive.dungeons.of(inst.host) == inst then inst.host else player
+	end
+	-- (the leader has gone on without them, and the next boss's door is still open)
+	local function ahead(inst: any): any
+		local D, F = S.HunterLive.dungeons, S.HunterLive.friends
+		local p = inst.wentOn
+		local to = p and p.Parent and D.of(p)
+		return if to and to ~= inst and F and F.late(to) == nil then p else nil
+	end
+	function Next.view(player: any, inst: any): any
+		local inc = inst.nextGate
+		if not inc or not inst.done then
+			return nil
+		end
+		local D = S.HunterLive.dungeons
+		local onward = inst.onward or {}
+		local yes, others = {}, {}
+		for p in inst.players do
+			if p ~= player and p.Parent and D.of(p) == inst then
+				table.insert(if onward[p] then yes else others, nameOf(p))
+			end
+		end
+		table.sort(yes)
+		table.sort(others)
+		local lead, gone = leadOf(inst, player), ahead(inst)
+		return {
+			rank = LETTERS[math.clamp(inc.readRank or 1, 1, 6)], word = X.danger(inc),
+			lead = if lead ~= player then nameOf(lead) else nil, me = onward[player] or nil,
+			yes = yes, others = others, gone = if gone then nameOf(gone) else nil,
+		}
+	end
+	function Next.stay(player: any)
+		local D = S.HunterLive.dungeons
+		local inst = D.of(player)
+		if inst and inst.onward and inst.onward[player] then
+			inst.onward[player] = nil
+			D.tell(inst)
+		end
+	end
+	-- a press on the light, or on the plate -> did it take them, or why not (and whether that is their yes, waiting
+	-- for the leader's). The leader's takes whoever said yes.
+	-- join: they pressed JOIN MINA, and nothing else will do.
+	function Next.go(player: any, inc: any?, join: boolean?): (boolean, string?, boolean?)
 		local D = S.HunterLive.dungeons
 		local inst = D and D.of(player)
 		local life = lifeOf(player)
 		if not inst or not inst.done or not S.sessions[player] or not life or not life.alive then
 			return false, "Not from here."
 		end
-		local lead = if inst.host and inst.host.Parent and D.of(inst.host) == inst then inst.host else player
+		local front = ahead(inst)
+		if front then
+			-- (in beside them)
+			if not out(player, inst.nextGate) then
+				return false, "Not from here."
+			end
+			local res = S.HunterLive.friends.join(player, S.sessions[player], front)
+			if type(res) == "table" and not res.ok and S.pushTo then
+				S.pushTo(player, { toast = res.error or "They have gone in without you." })
+			end
+			return true, nil
+		end
+		if join then
+			inst.wentOn = nil
+			D.tell(inst)
+			return false, "The boss's door has shut in there. Go to a Gate of your own?"
+		end
+		local lead = leadOf(inst, player)
 		inst.onward = inst.onward or {}
 		if lead ~= player then
-			inst.onward[player] = true
-			return false, string.format("You're in. %s leads: you go when they press it.", lead.DisplayName or lead.Name)
+			if not inst.onward[player] then
+				inst.onward[player] = true
+				D.tell(inst)
+				D.tellOne(lead, { fx = "story", ends = true, who = "", line = nameOf(player) .. " is ready for the next Gate.", tone = "party" })
+			end
+			return false, string.format("You're in. %s leads: you go when they press it.", nameOf(lead)), true
 		end
 		local rank = S.Engine.HunterWorld.playerRank(X.sim, life) or 1
 		if not Next.fits(life, inc, rank) then
@@ -201,6 +280,12 @@ function NextGate.install(X: any): any
 					S.pushTo(other, { toast = why })
 				end
 			end
+		end
+		-- (whoever is still in here: their button says JOIN now)
+		local to = D.of(player)
+		if to and to ~= inst and D.anyoneIn(inst) then
+			inst.wentOn = player
+			D.tell(inst)
 		end
 		return true, nil
 	end

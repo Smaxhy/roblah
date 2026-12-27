@@ -424,6 +424,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		if g.def.opens then
 			ops.unseal(g.def.opens)
 		end
+		ops.acts.done(g)
 		say(string.format("DONE: %s. %s", g.def.name, g.def.effect), "good")
 		E.announce(string.format("%s: %s is done (%d of %d).", def.name, g.def.name, doneCount(), def.need), "good", false)
 		if g.ward then
@@ -779,6 +780,9 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 
 	X = require(script.Parent:WaitForChild("IslandHard")).install({ L = L, R = R, run = run, ops = ops, def = def, rng = rng, Kit = Kit, Scaling = Scaling, near = near, ashore = ashore, alive = alive, say = say, note = note, ring = ring, drop = drop })
 	ops.hard = X
+	-- (the story it is played as: four acts, the people in it, the films)
+	local A: any = require(script.Parent:WaitForChild("IslandActs")).install({ L = L, R = R, run = run, ops = ops, def = def, rng = rng, Kit = Kit, E = E, tools = tools, near = near, ashore = ashore, alive = alive, thing = thing, group = group, ring = ring, drop = drop, points = points, lifeOf = lifeOfPlayer })
+	ops.acts = A
 
 	-- ── hidden chests ──
 	local function chests()
@@ -970,6 +974,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		ev.stageAt = os.clock()
 		table.insert(ops.stageLog, st.id)
 		local now = os.clock()
+		A.begin(st.id)
 		if st.id == "landing" then
 			ev.at = run.camp
 			ev.data = { n = st.waves or st.fires, done = 0, wave = 0 }
@@ -1686,7 +1691,14 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			local wait = run.call or 40
 			local left = if ops.firstAt then math.max(0, ops.firstAt + wait - now) else nil
 			ev.sub = if left then string.format("The first wave is %d s out (%d ashore)", math.ceil(left), #here) else "The boats are waiting at the ferry harbour"
+			-- (an island with a story: the crossing itself is played, IslandActs)
+			local sails = A.sail(now)
+			if sails then
+				left = math.max(0, sails)
+				ev.sub = string.format("The crossing (%d aboard)", #here)
+			end
 			if left and left <= 0 then
+				A.land(now)
 				ev.phase = "raid"
 				ev.rank = math.clamp(run.rank or HARD.rank, 1, 6)
 				ops.squads = {}
@@ -1698,6 +1710,10 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 				ops.nobody = true
 				E.finish(ev, "over", def.news.none)
 			end
+			return
+		end
+		-- (a film runs: every clock of the operation waits for it)
+		if A.hush(now, dt) then
 			return
 		end
 		-- nobody left on it for a while: the force pulls back
@@ -1720,7 +1736,9 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			for _, s in I.spots.campSpawns do
 				table.insert(spots, at(s, 1))
 			end
-			if st.waves then
+			if A.early(now) then
+				ev.stageAt += dt -- (they are still on their way up from the boats)
+			elseif st.waves then
 				if alive(g.list) == 0 or d.waveAt and now - d.waveAt > 75 then
 					if d.wave >= st.waves and alive(g.list) == 0 then
 						advance()
@@ -1734,7 +1752,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 						d.wave += 1
 						d.done = d.wave - 1
 						d.waveAt = now
-						ring(g, def.swarm, st.per + 2 * (#here - 1) + d.wave, 0, 0, spots)
+						ring(g, def.swarm, st.per + 2 * (#here - 1) + d.wave + (A.extra(d.wave) or 0), 0, 0, spots)
 						say(string.format("Wave %d of %d.", d.wave, st.waves))
 					end
 				end
@@ -1857,6 +1875,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		end
 		if ev.phase == "call" then
 			v.objective = "Get up to the camp. " .. (if run.arc == "jeju" then "The village is burning." else "They come from the ravine and the jungle.")
+			A.view(player, v)
 			return
 		end
 		-- (names beside them, in a list of its own: a remote can't carry a point with a name in it)
@@ -1959,6 +1978,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		if #names > 0 and #names == #marks then
 			v.markNames = names
 		end
+		A.view(player, v) -- (what the story asks of them right now)
 		if def.ash and ash.state ~= "clear" then
 			v.ash = { state = ash.state, left = math.max(0, math.floor(ash.untilT - os.clock())), safe = root ~= nil and sheltered(player, root.Position) or nil }
 		end
@@ -2102,14 +2122,18 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			end,
 		})
 		local made = E.begin(def.event, { at = run.camp, rank = math.clamp(run.rank or HARD.rank, 1, 6) }, {})
+		if made then
+			A.open()
+		end
 		return made
 	end
 	function ops.arrived(_player: any): string
+		local story = A.sofar()
 		if ev.phase == "call" then
-			return "You're ashore. Get up to the camp: it starts in a moment."
+			return story or "You're ashore. Get up to the camp: it starts in a moment."
 		end
 		local st = def.stages[ops.stage]
-		return string.format("You're ashore. %s: %s", st.name, tostring(ev.objective)) .. (if ops.front then " The relief runner in the camp takes you to the front." else "")
+		return string.format("You're ashore. %s%s: %s", if story then story .. " " else "", st.name, tostring(ev.objective)) .. (if ops.front then " The relief runner in the camp takes you to the front." else "")
 	end
 	function ops.stageName(): string?
 		local st = def.stages[ops.stage]
@@ -2119,6 +2143,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 	function ops.skip(): string
 		if ev.phase == "call" then
 			ops.firstAt = os.clock() - 9999
+			A.skip()
 			return def.stages[1].name
 		elseif ops.stage == 1 or ops.stage == 3 then
 			for _, g in ops.groups do
@@ -2154,6 +2179,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 	end
 	function ops.clear()
 		X.clear()
+		A.clear()
 		for _, sq in ops.squads do
 			dismiss(sq)
 		end

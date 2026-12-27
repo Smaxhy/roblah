@@ -1184,7 +1184,7 @@ local TITLE_WHO = {
 	life = { first = "Han", last = "Seo-jin", age = 27, preset = "fighter_c", rank = 3, class = "fighter", weapon = "w_crystal_longsword_3", city = "Seoul", hard = "Medium", goal = "Clear a B-rank Gate" },
 	monarch = { first = "Yun", last = "Ara", age = 34, preset = "vesper", rank = 6, class = "assassin", weapon = "w_shadowglass_5", city = "Tokyo", hard = "Hard", goal = "The Crown Gate, this week", up = "Monarch of Knives" },
 }
-local function titleOf(h, who: string?, page: string?)
+local function titleOf(h, who: string?, page: string?, more: any?)
 	States.titleOff(h)
 	h.closeSheets()
 	pcall(function()
@@ -1219,7 +1219,7 @@ local function titleOf(h, who: string?, page: string?)
 		return h.state.info.difficulties.list
 	end)
 	local t = h.ui("TitleMenu").show(layer, { OneLook = OneLook, look = life and life.appearance.r6, ap = life and life.appearance, direct = page ~= nil, hasLife = life ~= nil, life = life,
-		lifeLine = if life then string.format("%s %s, %d", life.first, life.last, life.age) else nil, difficulties = ok and list or {}, difficulty = "normal", modes = { { id = "life" } }, on = on })
+		lifeLine = if life then string.format("%s %s, %d", life.first, life.last, life.age) else nil, difficulties = ok and list or {}, difficulty = "normal", modes = { { id = "life" } }, on = on, back = more and more.back, over = more and more.over })
 	States.titleShown = t
 	h.wait(0.8)
 	if page then
@@ -1865,6 +1865,24 @@ local STATES = {
 			h.wait(1.6)
 			h.quiet(20)
 		end,
+	},
+	{
+		name = "play-look-bus",
+		note = "A card you look round on the bus: THE LAST STOP's first (Events/Tale_Bus), its bell, its sign, two things looked at.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.play(h, "tl_bus_1", 6)
+		end,
+		after = States.playOff,
+	},
+	{
+		name = "play-talk-bus",
+		note = "Mrs. Cha, who drives the 14, across from you with her torch (Events/Tale_Bus).",
+		pack = "BitLeveling",
+		run = function(h)
+			States.play(h, "tl_bus_2", 6)
+		end,
+		after = States.playOff,
 	},
 	{
 		name = "play-beat",
@@ -3498,6 +3516,7 @@ local STATES = {
 	},
 	{
 		name = "family-page",
+		pack = "BitLeveling",
 		note = "Your family: who they are, what home does for you, what they need (UI/FamilyPage).",
 		run = function(h)
 			h.closeSheets()
@@ -6464,6 +6483,38 @@ local STATES = {
 		pack = "BitLeveling",
 		run = function(h)
 			titleOf(h, nil, "new")
+		end,
+		after = States.titleOff,
+	},
+	{
+		name = "menu-back",
+		note = "The title while a friend is still in the Gate you lost the connection in: GO BACK TO KAI first, CONTINUE under it.",
+		pack = "BitLeveling",
+		run = function(h)
+			titleOf(h, "life", nil, { back = { id = 502, name = "Kai", gate = true, line = "C-rank Gate, hall 4 of 6. Your place is kept." } })
+			h.assert(h.has("Tile_BACK") and h.has("Tile_CONTINUE"), "no way back on the title")
+		end,
+		after = States.titleOff,
+	},
+	{
+		name = "menu-back-long",
+		note = "The same with the longest kind of name, and the friend out in the city.",
+		pack = "BitLeveling",
+		run = function(h)
+			titleOf(h, "life", nil, { back = { id = 503, name = "MoonlitSparrow2014", line = "In Seoul. You go straight to them." } })
+			h.assert(h.has("Tile_BACK"), "no way back on the title")
+		end,
+		after = States.titleOff,
+	},
+	{
+		name = "menu-over",
+		note = "The title when that Gate is over by then: how it ended and what you got, in one line where the button stood.",
+		pack = "BitLeveling",
+		run = function(h)
+			local t = titleOf(h, "life", nil, { back = { id = 502, name = "Kai", gate = true, line = "C-rank Gate, at the boss. Your place is kept." } })
+			t.setBack(nil, "Kai and Jun cleared that Gate. You get 1,280 XP for your 3 halls.")
+			h.wait(0.6)
+			h.assert(not h.has("Tile_BACK") and h.has("GateOver"), "the button is still there")
 		end,
 		after = States.titleOff,
 	},

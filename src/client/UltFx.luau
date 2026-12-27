@@ -3292,6 +3292,10 @@ function UltFx.beat(d: any, I: any)
 	overCity(d, I, clamp(wide, R, 800))
 end
 
+-- what a pack of plays draws its own ultimates' beats with (client/PlayFxBloom and the others put them in
+-- UltFx.BEAT): each takes the note of the move, a place, how wide, how long
+UltFx.HOW = { burst = burst, stand = stand, lane = lane, road = road, link = link, wait = wait_, patch = patch, sun = sun, dome = dome, roar = roar, thrown = thrown, gate = gate, full = full, again = again, due = due, near = near, feet = feet }
+
 -- what client/BigFx draws with
 function UltFx._kit(): any
 	return {

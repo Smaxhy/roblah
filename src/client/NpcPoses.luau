@@ -124,6 +124,22 @@ L.sit = { legs = true, f = function(P, t, s)
 	end
 	P.H = head(0.06 - 0.16 * smooth(sin(t * 0.5 + s * 9)), 0.7 * rests(t * 0.6 + s * 7))
 end }
+-- (asleep in the swarm's glass: arms folded close, the chin down, hardly breathing. Saltwind's old street)
+L.held = { legs = true, f = function(P, t, s)
+	P.R = arm(1, 1.2, 0.9, -0.04)
+	P.L = arm(-1, 1.05, 0.95, -0.04)
+	P.RL, P.LL = leg(1, 0.1, 0.02), leg(-1, -0.02, 0.02)
+	P.T = body(0.05 * sin(t * 0.6 + s * 6), 0.03)
+	P.H = head(-0.42 + 0.03 * sin(t * 0.8 + s * 5), 0.12 * sin(t * 0.21 + s * 9))
+end }
+-- (on somebody's back: arms over their shoulders, knees round their sides)
+L.carried = { legs = true, f = function(P, t, s)
+	P.R = arm(1, 1.5, 0.3, -0.08)
+	P.L = arm(-1, 1.42, 0.3, -0.08)
+	P.RL, P.LL = leg(1, 1.24, 0.34), leg(-1, 1.18, 0.34)
+	P.T = body(0, 0.16)
+	P.H = head(-0.06 + 0.05 * sin(t * 2.4), if s > 0.5 then 0.5 else -0.5)
+end }
 -- arms crossed, the weight on one leg
 local function crossed(P: any)
 	P.R = arm(1, 1.32, 0.98, 0)

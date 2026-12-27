@@ -215,6 +215,22 @@ def draw(path, w, h):
         sky = edge * np.exp(-up * 7) + top_ * (1 - np.exp(-up * 7)) * .8 + np.array((1, .5, .2)) * (by ** 30 * .5)[..., None] + np.array((1, .7, .4)) * (by ** 400 * .7)[..., None]
         void = (zb.reshape(H, W) > 1e8)[..., None]
         out = arr(np.where(void, sky, out.reshape(H, W, 3)).ravel())
+    lid = mood.get("clouds")
+    if lid and lid["cover"] > .6:  # (a closed sky: the storm's clouds, darker where they are thick, pale along the horizon)
+        Y, X = np.mgrid[0:H, 0:W]
+        ray = R[:, 0] * ((X + .5 - W / 2) / foc)[..., None] - R[:, 1] * ((Y + .5 - H / 2) / foc)[..., None] - R[:, 2]
+        ray /= np.linalg.norm(ray, axis=2, keepdims=True)
+        yy = np.clip(ray[..., 1], .035, 1)
+        u, v, n = ray[..., 0] / yy * .8, ray[..., 2] / yy * .8, 0
+        for k, (a, much) in enumerate(((1.1, .5), (2.3, .28), (5.1, .14), (10.7, .08))):
+            n = n + much * np.sin(u * a + 1.7 * np.sin(v * a * .7 + k)) * np.sin(v * a * 1.1 + 1.3 * np.sin(u * a * .8 + 2 * k))
+        n = np.clip(.5 + .9 * n, 0, 1)[..., None]
+        near = np.exp(-np.clip(ray[..., 1], 0, 1) * 6)[..., None]
+        cloud = np.array(WS.lin(np.array(lid["color"]))) * (.45 + 1.1 * n) * min(1.2, .5 + .25 * mood["brightness"])
+        k = min(1, (lid["cover"] - .5) * 2.1)
+        void = (zb.reshape(H, W) > 1e8)[..., None]
+        was = out.reshape(H, W, 3)
+        out = arr(np.where(void, was * (1 - k) + k * (cloud * (1 - near) + fog * near * .9), was).ravel())
     # glass: over the picture, the far ones first
     for tv, nn, cc, kk, tr in sorted(clear, key=lambda s: -np.linalg.norm(s[0].mean((0, 1)) - eye)):
         if tr > .96:

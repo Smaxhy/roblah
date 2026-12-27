@@ -8,6 +8,8 @@
 			tier 1..3 of the place; look: the R6 look of whoever strikes (Bex at the market, you at your own)
 		st.scene("forge" | "circle")        which one is seen
 		st.weapon(gearId?)                  what lies on the anvil / floats
+		st.wall({ gearId }?)                what hangs on the wall behind: real weapons too, the ones she
+		                                    sells or your own (none given: what fits the place's tier)
 		st.sockets(enchants, slots, at?, onPick?)   the stones; a press on a socket gives its number
 		st.strike({ to, short, done })      A STAR: heat, three strikes, quench, and the new weapon
 		                                    done(n): how many of the three were pressed in time (0..3)
@@ -34,6 +36,7 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
 local ItemPreview = require(script.Parent:WaitForChild("ItemPreview"))
 local FigureReady = require(script.Parent.Parent:WaitForChild("FigureReady"))
+local WeaponRacks = require(script.Parent.Parent:WaitForChild("WeaponRacks"))
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
 
@@ -125,7 +128,7 @@ function ForgeStage.new(parent: Instance, o: any): any
 
 	-- ── the camera, and a place in the picture as a place on the screen ──
 	local VIEW = {
-		forge = { V(1.1, 6.9, 7.6), V(0.1, 3.05, -0.4), 40 },
+		forge = { V(1.1, 6.9, 7.6), V(0.1, 3.35, -0.4), 40 }, -- (its top: the rail of weapons on the wall)
 		fire = { V(-1.6, 6.2, 5.6), V(-5.2, 3.1, -3.8), 44 },
 		-- (her hands, the hammer at its highest and the anvil, all in it)
 		blow = { V(1.7, 5.7, 7.7), V(0, 3.75, -0.9), 43 },
@@ -580,6 +583,39 @@ function ForgeStage.new(parent: Instance, o: any): any
 			load(id)
 		end
 	end
+	-- ── the wall behind ──
+	local onWall: { string } = {}
+	local hung: { any } = {}
+	local function dressWall()
+		if not forge or not forge.hooks then
+			return
+		end
+		local W = WeaponRacks.stand()
+		if not W then
+			return
+		end
+		local ids = W.choose(onWall, #forge.hooks, { set = forge.kind or "wall", grade = st.tier + 2, seed = 7 + st.tier })
+		-- (what hangs there keeps its hook: one you buy leaves the wall, the others stay where they are)
+		for i = 1, #forge.hooks do
+			local h = hung[i]
+			local k = h and table.find(ids, h.id)
+			if k then
+				table.remove(ids, k)
+			elseif h then
+				h.model:Destroy()
+				hung[i] = nil
+			end
+		end
+		for i, at in forge.hooks do
+			local id = if hung[i] then nil else table.remove(ids, 1)
+			local m = if id then WeaponRacks.hang(forge.model, id, at, { hang = true, room = forge.drop }) else nil
+			hung[i] = if hung[i] then hung[i] elseif m then { id = id, model = m } else nil
+		end
+	end
+	function st.wall(ids: { string }?)
+		onWall = ids or {}
+		dressWall()
+	end
 	function st.scene(name: string)
 		if not FP then
 			return
@@ -595,6 +631,7 @@ function ForgeStage.new(parent: Instance, o: any): any
 					d:Destroy()
 				end
 			end
+			dressWall()
 			buildSmith()
 			swing(REST)
 			if gear then
@@ -641,7 +678,7 @@ function ForgeStage.new(parent: Instance, o: any): any
 		o.look = who
 		if forge then
 			forge.model:Destroy()
-			forge = nil
+			forge, hung = nil, {}
 			table.clear(coal)
 		end
 		if smith then

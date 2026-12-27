@@ -901,7 +901,7 @@ end
 -- can't be built (client/GemMesh) that is a coloured block. Stone, ice and steel may be solid; anything
 -- else is a body of strokes in the same place, moving, turning and growing with a part nobody sees.
 local FIRM: { [any]: boolean } = {}
-for _, name in { "Slate", "Rock", "Basalt", "Granite", "Concrete", "Ice", "Glacier", "Metal", "DiamondPlate", "Wood", "WoodPlanks", "Limestone", "Marble" } do
+for _, name in { "Slate", "Rock", "Basalt", "Granite", "Concrete", "Ice", "Glacier", "Metal", "DiamondPlate", "Wood", "WoodPlanks", "Limestone", "Marble", "LeafyGrass" } do
 	FIRM[name] = true
 end
 -- is this better drawn as light? props: a part's (Size, Material, Shape), gem: the shape it would have
