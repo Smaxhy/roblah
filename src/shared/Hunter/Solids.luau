@@ -233,7 +233,7 @@ function Solids.build(list: { Solid }, opts: any): ({ BasePart }, Instance?)
 	end
 	local k = o.scale or 1
 	local even = type(k) == "number"
-	local hosts, ats = type(o.weldTo) == "table", type(o.at) == "table"
+	local hosts, ats = typeof(o.weldTo) == "table", typeof(o.at) == "table"
 	local out: { BasePart } = {}
 	for _, s in Solids.take(list, o.most) do
 		local host = if hosts then o.weldTo[s.group] else o.weldTo
