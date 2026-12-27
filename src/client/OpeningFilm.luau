@@ -83,7 +83,8 @@ function OpeningFilm.people(pref: string?, who: any?, lite: boolean?): { any }
 		as.name = "You"
 		as.weapon = if type(G.weapon) == "string" then { base = G.weapon, stars = 3 } else G.weapon
 		local a = Actors.person(room, as)
-		return a and a:sheathe(true)
+		-- (the face of your first cut, made before anybody sees it)
+		return a and a:sheathe(true):mood("calm")
 	end)
 	if pref == "full" then
 		add("child", function(room)

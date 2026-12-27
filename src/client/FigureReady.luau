@@ -26,6 +26,7 @@
 		FigureReady.whole(item) -> boolean          an item on its own (a weapon, a boot, an armour):
 		                                            every mesh it is made of is there. Without them it's a
 		                                            few plain blocks, or nothing at all
+		FigureReady.hurry(model)                    its weapon's shapes are made before anybody else's
 		FigureReady.late(model, max, there?)        a figure already standing in a scene: nobody sees it until
 		                                            it's whole (`max` seconds at most), then there()
 	It only reads: how a body is dressed is the outfits' business.
@@ -127,6 +128,22 @@ function FigureReady.wait(model: Instance, max: number): boolean
 		task.wait(0.1)
 	end
 	return FigureReady.ready(model)
+end
+
+-- (a film asks for forty weapons at once, and whoever asked last is served first: yours came at the end)
+function FigureReady.hurry(model: Instance)
+	local Lib, Kit = hunter("MeshLibrary"), hunter("KitFromData")
+	if not Lib or not Lib.roleOf or not Kit or not Kit.arm then
+		return
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d:GetAttribute("KitWeapon") and not d:GetAttribute("Dressed") then
+			local ok, role = pcall(Lib.roleOf, d)
+			if ok and role then
+				pcall(Kit.arm, role, true)
+			end
+		end
+	end
 end
 
 function FigureReady.refused(what: string): boolean

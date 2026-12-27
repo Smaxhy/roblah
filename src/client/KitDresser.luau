@@ -1528,7 +1528,9 @@ function KitDresser.start(opts: any?)
 			end
 			if next(queued) ~= nil and (MeshLibrary.ready() or WorldKit.ready() or MeshLibrary.solids) then
 				local remaining=budget-(os.clock()-t0)
-                if remaining>0 then KitDresser.flush(math.min(remaining,budget*.62)) end
+                -- (at least one figure a frame: on a slow computer the parts that came ate all of the time,
+                -- and nobody was dressed for as long as a set or the city was still coming in)
+                KitDresser.flush(math.clamp(remaining,0,budget*.62))
 			end
 			local left = budget - (os.clock() - t0)
 			if left > 0 then

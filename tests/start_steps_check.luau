@@ -310,6 +310,21 @@ local function run(name: string, pref: string, skipAt: number?): any
 		end
 		if args["until"] and r.filmAt and h.now() - r.filmAt > (tonumber(args["until"]) :: number) then
 			print("    stopped: " .. list(r.halves) .. " | " .. list(r.limbs))
+			-- (you, wherever you wait: how much of you is there, and which of your weapon's shapes are made)
+			local Lib = h.require(h.sharedRoot.Hunter.MeshLibrary)
+			for m in h.require(h.sharedRoot.Hunter.GarbClient).figs do
+				if m.Name == "You" and m.Parent then
+					local d, t = Ready.count(m)
+					local held = {}
+					for _, p in m:GetDescendants() do
+						if p:IsA("BasePart") and p:GetAttribute("KitWeapon") then
+							local role = Lib.roleOf(p)
+							table.insert(held, tostring(role) .. (if Lib.arms and Lib.arms:FindFirstChild(role) then " made" else " still to come"))
+						end
+					end
+					print(string.format("    you: %d of %d; weapon: %s", d, t, table.concat(held, ", ")))
+				end
+			end
 			r.stopped = true
 			break
 		end
