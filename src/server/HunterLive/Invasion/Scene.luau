@@ -50,10 +50,39 @@ function Scene.install(I: any): any
 		end
 	end
 
+	-- the street it is filmed along: the way it faces, or the nearest one to that with no house on it (nor
+	-- what is left of one)
+	local function street(ev: any): number
+		local best, most = ev.yaw, -math.huge
+		if not L.Map or not L.Map.lineOpen then
+			return best
+		end
+		for i = 0, 15 do
+			local turn = (if i % 2 == 0 then 1 else -1) * math.ceil(i / 2) * math.pi / 8
+			local a = ev.yaw + turn
+			local out = Vector3.new(-math.sin(a), 0, -math.cos(a))
+			local free = 0
+			for _, far in { 20, 34, 48, 62, 78 } do
+				if not L.Map.lineOpen(ev.home, ev.home + out * far, 7) then
+					break
+				end
+				free = far
+			end
+			local mark = free - math.abs(turn) * 6
+			if mark > most then
+				best, most = a, mark
+			end
+		end
+		return best
+	end
+
 	function Sc.start(ev: any, _now: number)
 		-- (the last second of it is the server's own: the second form is on its feet before anyone can move)
 		local long = math.min(Config.sceneLong, ev.phaseLong - 0.4)
 		ev.lead = Sc.lead(ev)
+		pcall(function()
+			ev.yaw = street(ev)
+		end)
 		ev.scene = { startsAt = I.serverNow() + math.max(0.2, ev.phaseLong - long - 0.35), long = long, lead = ev.lead, at = Kit.v3t(ev.home), body = ev.model, yaw = ev.yaw, tall = ev.height, up = ev.rootUp, floor = ev.floorY, lord = ev.lord.id, rank = ev.rank }
 		safe(ev, ev.phaseLong + 1.2)
 		-- (it stands in the middle of the place for it, facing whoever it is going to meet)

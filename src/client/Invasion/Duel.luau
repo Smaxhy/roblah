@@ -178,7 +178,12 @@ function Duel.film(P: any, S: any, d: any, api: any): boolean
 
 	-- THE GROUND IT IS PLAYED ON: the longest free way out from the Monarch, and the side with more room
 	local yaw = d.yaw or 0
-	local W, free = K.way(at + UP * 5, V(-math.sin(yaw), 0, -math.cos(yaw)), 96)
+	-- (the server chose a street for it; only when something stands in that: the freest way there is)
+	local W = V(-math.sin(yaw), 0, -math.cos(yaw))
+	local free = K.room(at + UP * 5, W, 96)
+	if free < 58 then
+		W, free = K.way(at + UP * 5, W, 96)
+	end
 	local X = W:Cross(UP).Unit
 	local gap = math.clamp(free - 18, 34, 66)
 	local mid = at + W * gap * 0.5
@@ -378,7 +383,7 @@ function Duel.film(P: any, S: any, d: any, api: any): boolean
 	end
 
 	-- ── THE WEAPONS MEET ──
-	local SIZE = { 1, 0.34, 0.72 }
+	local SIZE = { 1, 0.28, 0.72 }
 	local function meet(t: number, c: Vector3, n: number)
 		P:at(t, function()
 			call("impactFrame", if n == 2 then "black" else "white")
@@ -635,8 +640,8 @@ function Duel.film(P: any, S: any, d: any, api: any): boolean
 			end
 		end)
 		P:shot(T.lock - T.second, function(k)
-			return c2 + X * (10.5 - 2 * k) * back + W * (4.4 - 1.6 * k) * back - UP * (3.4 - 0.8 * k), c2 - X * 7 + UP * (3.4 + k)
-		end, { ease = "outExpo", fov = { 74, 62 }, roll = { -10, -3 }, collide = false })
+			return c2 + X * (13 - 2 * k) * back + W * (5.6 - 1.4 * k) * back + UP * (0.8 + 0.6 * k), c2 - X * 6 + UP * (2 + 1.6 * k)
+		end, { ease = "outExpo", fov = { 70, 60 }, roll = { -10, -3 }, collide = false })
 		shotOf("second", T.lock - T.second, T.second)
 		K.over(T.second + 0.06, T.lock - 0.1, function(k)
 			L:place(CFrame.lookAt(c2 + X * (2.2 + 3 * k * k) - UP * 3, c2 - X * 20 - UP * 3))
@@ -845,20 +850,20 @@ function Duel.film(P: any, S: any, d: any, api: any): boolean
 		end
 		local h = hold(F(mEnd + UP * 0.4), "Rise")
 		-- a pillar of it up to the crack
-		local pillar = kit.beam(h, Vector3.zero, UP * 260, { name = "Pillar", color = lord.color, tex = TEX.glow, w0 = 60, w1 = 40, alpha = { { 0, 0 }, { 1, 0.7 } }, bright = 3 })
+		local pillar = kit.beam(h, Vector3.zero, UP * 260, { name = "Pillar", color = lord.color, tex = TEX.glow, w0 = 30, w1 = 22, alpha = { { 0, 0.15 }, { 1, 0.75 } }, bright = 2.2 })
 		local heart = kit.beam(h, Vector3.zero, UP * 240, { name = "Heart", color = lord.glow, w0 = 9, w1 = 5, alpha = { { 0, 0 }, { 1, 0.8 } }, bright = 5 })
 		local walls = {}
 		for i = 1, if K.low then 1 else 3 do
-			walls[i] = kit.ring(h, { color = if i == 2 then lord.glow else lord.color, wall = 26, n = 14, bright = 2.6 })
+			walls[i] = kit.ring(h, { color = if i == 2 then lord.glow else lord.color, wall = 16, n = 14, bright = 1.8 })
 		end
 		kit.emit(h, { tex = TEX.star, color = lord.glow, color1 = lord.color, size = { { 0, 3.4 }, { 1, 0 } }, alpha = { { 0, 0 }, { 1, 0.4 } }, life = { 0.7, 1.5 }, speed = { 50, 120 }, spread = 80, accel = V(0, -60, 0), drag = 1, burst = 60, bright = 3.5 })
 		K.over(rise, rise + 1.3, function(k)
 			local e = 1 - (1 - k) ^ 2.2
-			pillar.Width0, pillar.Width1 = 60 * (1 - k), 40 * (1 - k)
+			pillar.Width0, pillar.Width1 = 30 * (1 - k), 22 * (1 - k)
 			heart.Width0, heart.Width1 = 9 * (1 - k), 5 * (1 - k)
 			for i, w in walls do
 				local q = clamp01(k * 1.25 - (i - 1) * 0.12)
-				w.set(6 + 90 * (1 - (1 - q) ^ 2.4), if q <= 0 then 1 else 0.1 + 0.9 * q ^ 1.3, 30 * (1 - 0.7 * q))
+				w.set(6 + 90 * (1 - (1 - q) ^ 2.4), if q <= 0 then 1 else 0.3 + 0.7 * q, 18 * (1 - 0.7 * q))
 			end
 			mLamp.Brightness = 9 - 5 * e
 		end)
