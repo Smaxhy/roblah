@@ -33,6 +33,7 @@ local Theme = require(script.Parent:WaitForChild("Theme"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
 local ItemPreview = require(script.Parent:WaitForChild("ItemPreview"))
+local FigureReady = require(script.Parent.Parent:WaitForChild("FigureReady"))
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
 
@@ -263,6 +264,7 @@ function ForgeStage.new(parent: Instance, o: any): any
 	local sceneName = "forge"
 	local drawn = false
 	local FORGE_AT, CIRCLE_AT = CFrame.new(), CFrame.new(0, 0, 0)
+	local stood: () -> () = function() end
 	local function buildSmith()
 		if not o.look or smith then
 			return
@@ -299,27 +301,42 @@ function ForgeStage.new(parent: Instance, o: any): any
 					end
 				end
 			end)
+			mine.late = not FigureReady.ready(rig)
 			rig.Parent = vp
+			if mine.late then
+				task.spawn(function()
+					FigureReady.wait(rig, 4)
+					mine.late, mine.angle = false, nil
+					if smith == mine and rig.Parent then
+						stood()
+					end
+				end)
+			end
 		end)
 	end
 	local SHOULDER = CFrame.new(1.5, 3.5, 0)
+	local REST, UPPED, STRUCK = math.rad(28), math.rad(152), math.rad(60)
 	local function swing(angle: number)
 		if not smith or not forge or smith.angle == angle then
 			return
 		end
 		local first = smith.angle == nil
 		smith.angle = angle
-		local arm = forge.smith * SHOULDER * CFrame.Angles(angle, 0, 0) * SHOULDER:Inverse()
+		-- (not dressed yet: below the floor, nobody sees half a smith)
+		local stands = if smith.late then forge.smith * CFrame.new(0, -400, 0) else forge.smith
+		local arm = stands * SHOULDER * CFrame.Angles(angle, 0, 0) * SHOULDER:Inverse()
 		for _, r in smith.rows do
 			if r[3] then
 				r[1].CFrame = arm * r[2]
 			elseif first then
-				r[1].CFrame = forge.smith * r[2]
+				r[1].CFrame = stands * r[2]
 			end
 		end
 	end
-	-- (a hammer of its own, for a forge with nobody at it)
-	local REST, UPPED, STRUCK = math.rad(28), math.rad(152), math.rad(60)
+
+	function stood()
+		swing(REST)
+	end
 
 	-- ── the weapon ──
 	local model: Model? = nil
@@ -352,8 +369,12 @@ function ForgeStage.new(parent: Instance, o: any): any
 			p.Material = if h > 0.45 then Enum.Material.Neon else b.material
 		end
 	end
+	-- (a weapon whose own meshes aren't laid yet waits below the floor: nobody sees plain blocks)
+	local below = false
+	local short: string? = nil
 	local function put(cf: CFrame)
-		where = cf
+		where = if below then cf + V(0, -400, 0) else cf
+		cf = where
 		for _, b in base do
 			b.part.CFrame = cf * b.cf
 		end
@@ -361,7 +382,8 @@ function ForgeStage.new(parent: Instance, o: any): any
 	local function restAt(): CFrame
 		return if sceneName == "circle" then float else lay
 	end
-	local function load(id: string?)
+	local load: (string?) -> ()
+	function load(id: string?)
 		if model then
 			model:Destroy()
 			model = nil
@@ -372,7 +394,7 @@ function ForgeStage.new(parent: Instance, o: any): any
 		end
 		local m = Instance.new("Model")
 		m.Name = "OnTheAnvil"
-		local got = ItemPreview.build(m, id)
+		local got = ItemPreview.build(m, id, short == id)
 		parts = got
 		-- (every part of it, seen or not: what its own meshes are laid on moves with it too)
 		for _, p in m:GetDescendants() do
@@ -412,7 +434,26 @@ function ForgeStage.new(parent: Instance, o: any): any
 			end
 		end)
 		m.Parent = vp
+		below = not FigureReady.whole(m)
 		put(restAt())
+		if below then
+			task.spawn(function()
+				local by = os.clock() + ItemPreview.PATIENCE
+				repeat
+					task.wait(0.1)
+				until model ~= m or m.Parent == nil or os.clock() > by or FigureReady.refused("arms") or FigureReady.whole(m)
+				if model ~= m or m.Parent == nil then
+					return
+				end
+				below = false
+				if FigureReady.whole(m) then
+					put(where + V(0, 400, 0))
+				else
+					short = id -- (its meshes won't come: built from its family's parts)
+					load(id)
+				end
+			end)
+		end
 	end
 
 	-- ── the stones ──

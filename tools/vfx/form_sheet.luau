@@ -24,7 +24,8 @@ for _, a in process.args do
 		table.insert(rows, a)
 	end
 end
-local h = H.new({ tier = if opt.low then "low" else "high", step = 1 / 60 })
+-- (--noimages: as in a place where Roblox gives no editable memory, which is what a player sees)
+local h = H.new({ tier = if opt.low then "low" else "high", step = 1 / 60, noImages = opt.noimages == true })
 h.onWarn = function(t)
 	print("warn: " .. string.sub(tostring(t), 1, 600))
 end

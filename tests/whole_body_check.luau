@@ -327,8 +327,27 @@ if Loader.asked == "asked" or Loader.asked == "lost" then
 	check(nearby > 0 and torn < 1, string.format("near you, nobody waits in the street's rough shape (%.2f s at most)", torn))
 end
 check(stood == 0, "and no stand-in is ever needed (" .. stood .. ")")
-run("no mesh can be made at all", function() return false end)
-run("the device refuses each one at the last step", function(_, step) return step ~= "part" end)
+-- (a haircut's or a hood's stand-in was a box as big as the head: a black cube with the face inside it)
+local hidden = {}
+local function faces(f, people)
+	if f % 60 ~= 0 then return end
+	for i, m in people do
+		local head = m:FindFirstChild("Head")
+		for _, p in m:GetChildren() do
+			if head and p:IsA("BasePart") and p:GetAttribute("GarbMesh") and p.Transparency < 1 and not p:GetAttribute("Face") then
+				local at = p.CFrame:PointToObjectSpace(head.CFrame * V3.new(0, 0, -head.Size.Z / 2 - 0.02))
+				if math.abs(at.X) < p.Size.X / 2 and math.abs(at.Y) < p.Size.Y / 2 and math.abs(at.Z) < p.Size.Z / 2 then
+					hidden["person " .. i .. "'s " .. p.Name] = true
+				end
+			end
+		end
+	end
+end
+run("no mesh can be made at all", function() return false end, { each = faces })
+run("the device refuses each one at the last step", function(_, step) return step ~= "part" end, { each = faces })
+local names = {}
+for n in hidden do table.insert(names, n) end
+check(#names == 0, "and no stand-in box hides a face" .. (if #names > 0 then ": " .. table.concat(names, ", ") else ""))
 for seed = 1, 6 do
 	local d = dice(seed * 7919)
 	local bad = {}

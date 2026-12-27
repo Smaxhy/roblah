@@ -676,7 +676,17 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			if name == nil or n == name then
 				for _, p in list do
 					pcall(function()
-						p:Destroy()
+						if p.Name == "SealShard" then
+							-- (it breaks: the pieces jump out of the way, fall through the ground and are gone)
+							p.Anchored = false
+							p.AssemblyLinearVelocity = V(rng:NextNumber(-30, 30), rng:NextNumber(20, 60), rng:NextNumber(-30, 30))
+							p.AssemblyAngularVelocity = V(rng:NextNumber(-5, 5), rng:NextNumber(-5, 5), rng:NextNumber(-5, 5))
+							task.delay(2.6, function()
+								p:Destroy()
+							end)
+						else
+							p:Destroy()
+						end
 					end)
 				end
 				seals[n] = {}
@@ -696,6 +706,31 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			p.Parent = run.root
 			seals[s.name] = seals[s.name] or {}
 			table.insert(seals[s.name], p)
+			-- (what makes it a barrier of glass, or of basalt, and not a pane: shards driven in all along it)
+			if s.size.Y > 12 then
+				local long = math.max(s.size.X, s.size.Z)
+				local across = s.size.X >= s.size.Z
+				local n = math.clamp(math.floor(long / 6.5), 4, 14)
+				for k = 0, n - 1 do
+					local h = s.size.Y * rng:NextNumber(0.55, 1.02)
+					local w = long / n * rng:NextNumber(1, 1.5)
+					local off = (k + 0.5) / n * long - long / 2
+					local out = (k % 2 * 2 - 1) * rng:NextNumber(1, 2.6)
+					local q = Instance.new("Part")
+					q.Name = "SealShard"
+					q.Anchored, q.CanCollide, q.CanTouch, q.CanQuery, q.CastShadow = true, false, false, false, false
+					q.TopSurface, q.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+					q.Size = V(w, h, rng:NextNumber(3, 5))
+					q.CFrame = p.CFrame * CFrame.new(if across then off else out, h / 2 - s.size.Y * 0.5 - 1.5, if across then out else off) * CFrame.Angles(0, if across then 0 else math.pi / 2, 0) * CFrame.Angles(rng:NextNumber(-0.14, 0.14), rng:NextNumber(-0.5, 0.5), rng:NextNumber(-0.22, 0.22))
+					if run.arc == "jeju" then
+						q.Color, q.Material = Color3.fromRGB(58, 52, 58):Lerp(Color3.fromRGB(96, 74, 66), rng:NextNumber()), Enum.Material.Basalt
+					else
+						q.Color, q.Material, q.Reflectance = Color3.fromRGB(150, 236, 214):Lerp(Color3.fromRGB(40, 104, 110), rng:NextNumber(0.1, 0.8)), if k % 3 == 0 then Enum.Material.Glass else Enum.Material.SmoothPlastic, 0.12
+					end
+					q.Parent = run.root
+					table.insert(seals[s.name], q)
+				end
+			end
 		end
 	end
 

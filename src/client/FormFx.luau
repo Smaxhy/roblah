@@ -285,8 +285,15 @@ local function eyes(ch: Model, folder: Instance, look: any, small: boolean)
 		e.Parent = folder
 	end
 end
+-- (the last bit before the tip, client/WeaponFx: from the whole blade it was a sheet behind the arm)
+local function narrow(ch: Model)
+	pcall(function()
+		(require((script.Parent :: any).WeaponFx) :: any).trails(ch)
+	end)
+end
 -- the weapon's edge: its own trail's two ends, lit all the while and not only as it strikes
 local function edge(ch: Model, b: any)
+	narrow(ch)
 	local got: Trail? = nil
 	for _, d in ch:GetDescendants() do
 		if d:IsA("Trail") and d.Name == "WeaponTrail" and d.Attachment0 and d.Attachment1 then
@@ -332,6 +339,7 @@ function FormFx.lookOf(reign: any, ch: Model): any
 	return lookOf(reign, classOf(ch))
 end
 function FormFx.edge(ch: Model, folder: Instance, look: any, life: number, tr: number)
+	narrow(ch)
 	for _, d in ch:GetDescendants() do
 		if d:IsA("Trail") and d.Name == "WeaponTrail" and d.Attachment0 and d.Attachment1 then
 			trail(folder, d.Attachment0, d.Attachment1, look.accent:Lerp(look.hue, 0.6), look.hue, life, tr, "CrownEdge")

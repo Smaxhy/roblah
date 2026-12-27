@@ -37,6 +37,8 @@ end
 local function shapeOf(p: any): string
 	if p:IsA("WedgePart") then
 		return "Wedge"
+	elseif p:IsA("CornerWedgePart") then
+		return "CornerWedge"
 	end
 	local sm = p:FindFirstChildWhichIsA("SpecialMesh")
 	if sm then
@@ -120,6 +122,9 @@ end
 -- A MONSTER WITH A MODEL OF ITS OWN (Hunter/MonsterKit): what a client puts over its blocks. Each of
 -- its meshes is written once, beside the frames (Dump.meshes: a folder), for the drawer to read.
 Dump.meshes = nil :: string?
+-- (false: the city's and the dungeons' parts are drawn as they stand, not as the meshes they would wear:
+-- what a player sees where the place may not build any)
+Dump.roles = true
 local meshOf: { [string]: string } = {}
 local function modelled(env: any, rig: any, out: any): boolean
 	local id = rig:GetAttribute("MonsterDesign")
@@ -266,7 +271,7 @@ function Dump.frame(env: any): any
 				end
 				table.insert(out.parts, {
 					d.Name, { r4(d.Size.X), r4(d.Size.Y), r4(d.Size.Z) }, cf12(d.CFrame), c255(d.Color), d.Material.Name, shapeOf(d), r4(tr(d)), parents[d.Parent],
-					d:GetAttribute("WorldRole") or 0, d:GetAttribute("WorldTurn") or 0, if d:GetAttribute("WorldCover") then 1 else 0, if d:GetAttribute("WorldHost") then 1 else 0,
+					Dump.roles and d:GetAttribute("WorldRole") or 0, d:GetAttribute("WorldTurn") or 0, if d:GetAttribute("WorldCover") then 1 else 0, if d:GetAttribute("WorldHost") then 1 else 0,
 				})
 			end
 		elseif d:IsA("Light") then

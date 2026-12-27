@@ -460,7 +460,12 @@ function Props.trail(B: any, land: any, o: any)
 						local gx, gz = mid.X + side.X * far, mid.Z + side.Z * far
 						gx, gz = land.settle(gx, gz, 3)
 						local gy = land.top(gx, gz)
-						if land.isLand(gx, gz) and not land.roofed(gx, gz) and math.abs(gy - mid.Y) < 3.6 then
+						-- (not on the lip of a drop: what grows there is a few studs wide)
+						local firm = land.isLand(gx, gz) and not land.roofed(gx, gz) and math.abs(gy - mid.Y) < 3.6
+						for q = 0, 3 do
+							firm = firm and gy - land.ledge(gx + (q % 2 * 2 - 1) * 5, gz + (math.floor(q / 2) * 2 - 1) * 5) < 9
+						end
+						if firm then
 							o.grow(V(gx, gy, gz), hash(gx, gz, 17), gx, gz)
 						end
 					end
@@ -595,14 +600,25 @@ function Props.sea(B: any, land: any, o: any)
 			if o.north then
 				z0 = math.max(z0, o.north)
 			end
-			if x1 - x0 > 40 and z1 - z0 > 40 then
-				B.put("Water", V((x0 + x1) / 2, -0.75, (z0 + z1) / 2), V(x1 - x0, 0.5, z1 - z0), o.color, M.SmoothPlastic, false)
-				B.put("SeaBed", V((x0 + x1) / 2, -6.5, (z0 + z1) / 2), V(x1 - x0, 5, z1 - z0), o.shelf, M.Sand, true)
+			-- (o.hole = { x0, z0, x1, z1 }: no sea there. An island's own basin, ringed by its land, whose
+			-- water is not the sea's: SaltwindIsland's drowned town)
+			local h = o.hole
+			local list = { { x0, z0, x1, z1 } }
+			if h and h[1] > x0 and h[3] < x1 and h[2] > z0 and h[4] < z1 then
+				list = { { x0, z0, x1, h[2] }, { x0, h[4], x1, z1 }, { x0, h[2], h[1], h[4] }, { h[3], h[2], x1, h[4] } }
+			end
+			for _, q in list do
+				if q[3] - q[1] > 40 and q[4] - q[2] > 40 then
+					B.put("Water", V((q[1] + q[3]) / 2, -0.75, (q[2] + q[4]) / 2), V(q[3] - q[1], 0.5, q[4] - q[2]), o.color, M.SmoothPlastic, false)
+					B.put("SeaBed", V((q[1] + q[3]) / 2, -6.5, (q[2] + q[4]) / 2), V(q[3] - q[1], 5, q[4] - q[2]), o.shelf, M.Sand, true)
+				end
 			end
 		end
 	end
 	-- (every sheet of water is one colour and not see-through, so no join shows from the air; the
-	-- shallows are a thin lighter skin over it, in steps that follow the coast)
+	-- shallows are a thin lighter skin over it, in steps that follow the coast. A group of their own:
+	-- they come and go with whoever is near, the sea is always there)
+	B.group("Shallows")
 	for band = 1, 2 do
 		local cell = 48
 		for j = -math.ceil((hz + 150) / cell), math.ceil((hz + 150) / cell) do
@@ -622,6 +638,7 @@ function Props.sea(B: any, land: any, o: any)
 	end
 	-- open water beyond, as far as anybody can see (no bed: nobody gets there); where the water has
 	-- to stop, on the city's side, the mainland's hills stand in the haze
+	B.group("Offing")
 	local xs = { -8925, -6925, -4925, -2925, -975, 975, math.min(2925, o.east or 2925) }
 	local zs = { -6925, -4925, -2925, -975, 975, 2925, 4925, 6925, 8925 }
 	for i = 1, #xs - 1 do
@@ -695,7 +712,7 @@ function Props.sea(B: any, land: any, o: any)
 			r -= 12
 		end
 		local x, z = c * r, s * r
-		if o.gap and (x - o.gap.x) ^ 2 + (z - o.gap.z) ^ 2 < o.gap.r ^ 2 then
+		if o.gap and (x - o.gap.x) ^ 2 + (z - o.gap.z) ^ 2 < o.gap.r ^ 2 or o.east and x > o.east - 40 or o.north and z < o.north + 40 then
 			continue
 		end
 		local w = 20 + hash(k, 1) ^ 2 * 40
@@ -722,8 +739,16 @@ function Props.sea(B: any, land: any, o: any)
 		local w = if big then 170 + hash(k, 1) * 90 else 34 + hash(k, 1) * 40
 		local h = if big then 90 + hash(k, 2) * 80 else 30 + hash(k, 2) * 60
 		local col = o.rock:Lerp(C(150, 172, 196), 0.42 + hash(k, 3) * 0.16)
-		B.put("FarRock", V(x, h / 2 - 8, z), V(w, h + 16, w * 0.7), col, M.SmoothPlastic, false, A(0, hash(k, 4) * 3, 0))
-		B.put("FarRock", V(x, h * 1.02, z), V(w * 0.62, h * 0.5, w * 0.48), col:Lerp(WHITE, 0.1), M.SmoothPlastic, false, A(0, hash(k, 6) * 3, 0))
+		-- (an islet far out: blocks standing on an edge in the water, so its outline is slopes)
+		local turn = hash(k, 4) * 3
+		local side = V(math.cos(turn), 0, -math.sin(turn))
+		for q = 0, if big then 2 else 1 do
+			local hq = h * (1 - q * 0.3) * (if big then 1.1 else 1.25)
+			local tilt = 0.52 + hash(k, q, 6) * 0.5
+			local s2 = hq * (if big then 2.1 else 1.5)
+			local reach = s2 / 2 * (math.cos(tilt) + math.sin(tilt))
+			B.put("FarRock", V(x, hq - reach, z) + side * ((q % 2 * 2 - 1) * math.min(q, 1) * w * 0.42), V(w * 0.55, s2, s2), col:Lerp(WHITE, q * 0.05), M.Slate, false, A(0, turn, 0) * A(tilt, 0, 0))
+		end
 	end
 end
 -- surf along the shore: pale strips where the sand meets the water

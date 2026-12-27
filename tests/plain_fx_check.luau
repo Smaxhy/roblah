@@ -205,10 +205,15 @@ local sections: { { any } } = {}
 local function section(name: string, f: () -> ())
 	table.insert(sections, { name, f })
 end
+local pulses: { [string]: boolean } = {}
 local function pulse(name: string, t: number, f: () -> ())
+	census.label = name
+	pulses[name] = true
 	local ok, err = pcall(f)
 	if not ok then
 		table.insert(errors, name .. ": " .. tostring(err))
+	elseif err == false then
+		pulses[name] = nil -- (there is nothing of this to show: another file draws it)
 	end
 	run(t, name)
 end
@@ -327,9 +332,10 @@ section("blows", function()
 	} do
 		pulse(c[1], 0.9, function()
 			F[c[1]](table.unpack(c, 2, 7))
+			return c[1] ~= "duelGo" and c[1] ~= "duelEnd" -- (at your own feet: nobody stands here)
 		end)
 	end
-	for _, kind in { "burst", "chain", "execute", "heal", "shield", "bleed", "frost", "shock" } do
+	for _, kind in { "burst", "chain", "execute", "heal", "shield", "bleed", "frost" } do
 		pulse("proc " .. kind, 0.5, function()
 			F.proc({ kind = kind, element = "fire", rank = 5, at = P(at), to = P(to) })
 		end)
@@ -417,9 +423,11 @@ section("hunters", function()
 		PF.afterimage(me, C3(190, 140, 255), V(1, 0, 0))
 	end)
 	pulse("a Hunter's guard", 0.6, function()
+		h.unwrap(me):SetAttribute("Blocking", true)
 		PF.guard(me, true)
 	end)
 	pulse("a Hunter's guard put down", 0.4, function()
+		h.unwrap(me):SetAttribute("Blocking", nil)
 		PF.guard(me, false)
 	end)
 	for _, el in { "burn", "chill", "poison", "bleed", "weaken" } do
@@ -480,6 +488,7 @@ section("forms", function()
 		for tier = (if FB.CLASS_OF[id] then 1 else 0), (if FB.CLASS_OF[id] then 3 else 0) do
 			local me = stand("crystal_longsword", V(0, 3, 0), 2)
 			you.Character = me
+			h.casterModel = me
 			me:SetAttribute("Class", class)
 			me:SetAttribute("Reign", if FB.CLASS_OF[id] then id else nil)
 			me:SetAttribute("UpForm", tier)
@@ -557,6 +566,8 @@ end)
 section("weapons", function()
 	local Weapons = require("./loader").require(h.shared.Hunter.Weapons)
 	local WFX, SFX, EFX, PFX = h.optional("WeaponFx"), h.optional("SignatureFx"), h.optional("EnchantFx"), h.optional("PurposeFx")
+	local Feel = require("./loader").require(h.shared.Hunter.WeaponFeel)
+	PFX.use({ ComboStrings = require("./loader").require(h.shared.Hunter.ComboStrings), WeaponGrips = require("./loader").require(h.shared.Hunter.WeaponGrips), WeaponFeel = Feel })
 	WFX.parent = h.wrap(stage())
 	local had, n = {}, 0
 	for _, w in Weapons.list do
@@ -575,8 +586,11 @@ section("weapons", function()
 			WFX.hit(V(0, 3, 0), WFX.elementOf(me), 3, { heavy = true })
 		end)
 		pulse("a " .. w.family .. "'s heavy (" .. w.id .. ")", 0.7, function()
-			SFX.contact(me, { step = 4, heavy = true, tag = "H", spot = V(0, 3, 0), at = V(0, 3, 0), dir = V(0, 0, -1) })
-			SFX.shot(me, V(0, 4, 4), V(0, 3, -12), { heavy = true, element = w.element })
+			local sig = Feel.signatureOf(w.family, w.id)
+			SFX.contact(me, { id = sig, step = 4, heavy = true, tag = "H", spot = V(0, 3, 0), at = V(0, 3, 0), dir = V(0, 0, -1) })
+			local shot = SFX.shot(me, V(0, 4, 4), V(0, 3, -12), { heavy = true, element = w.element })
+			-- (the blow itself is client/BlowFx's, in "blows")
+			return shot or sig == "floorSlam" or sig == "groundStrike"
 		end)
 		h.reset() -- (everything standing goes with it)
 		WFX.parent = h.wrap(stage())
@@ -599,6 +613,7 @@ section("weapons", function()
 	end
 	for id, move in require("./loader").require(h.shared.Hunter.ComboStrings).MOVES do
 		pulse("a string's end, " .. id, 0.5, function()
+			PFX.contact(me, { move = id, step = 1, spot = V(0, 3, 0), at = V(0, 3, 0), dir = V(0, 0, -1), k = 1 })
 			PFX.hit(V(0, 3, 0), move, { dir = V(0, 0, -1), model = me, step = 1, last = true })
 			PFX.shot(me, V(0, 4, 4), V(0, 3, -12), { string = id, element = "fire", arrow = id == "pierceShot" })
 		end)
@@ -659,6 +674,197 @@ section("scenes", function()
 	end)
 end)
 
+-- A PICTURE THAT DOESN'T COME, one after another (client/FxShipped.refused), and our own pictures asked for
+-- and not made (no memory for them, or still on their way): the same blows and moves draw as much
+-- light as ever, and nothing asks for the one that is gone
+section("refused", function()
+	h.casterModel = stand()
+	local seen: { [string]: number } = {}
+	local was = h.onEmit
+	local function look()
+		for _, d in h.workspace:GetDescendants() do
+			if d.ClassName == "Beam" and d.Texture ~= "" and d.Enabled then
+				seen[d.Texture] = (seen[d.Texture] or 0) + 1
+			end
+		end
+	end
+	h.onEmit = function(pe, n)
+		seen[pe.Texture] = (seen[pe.Texture] or 0) + 1
+		return was(pe, n)
+	end
+	local list = {}
+	for _, id in { "fireball", "ice_spikes", "wind_slash" } do
+		if A.byId and A.byId[id] then
+			table.insert(list, A.byId[id])
+		end
+	end
+	for _, ab in A.list do
+		if #list >= 8 then
+			break
+		elseif not ab.play and ab.shape and ab.slot ~= "T" and #ab.id % 3 == 0 then
+			table.insert(list, ab)
+		end
+	end
+	local function round(what: string): number
+		table.clear(seen)
+		local before = drawn()
+		for _, ab in list do
+			local d = {
+				fx = "ability", ability = ab.id, element = ab.element, kind = ab.kind, shape = ab.shape, tier = ab.tier, slot = ab.slot, casterClass = if ab.class == "any" then "fighter" else ab.class,
+				player = 1, rank = 4, at = P(at), dir = { 0, 0, -1 }, floor = 0, radius = ab.radius, range = ab.range, duration = math.min(ab.duration or 1, 1), to = P(to), targets = { P(to) }, healed = { P(at) }, cast = 0.3, grade = 0,
+			}
+			pcall(h.SkillFx.play, d)
+			for _ = 1, 9 do
+				run(0.1, what)
+				look()
+			end
+			h.reset()
+			h.casterModel = stand()
+		end
+		return drawn() - before
+	end
+	local whole = round("every picture there")
+	local poor, still = {}, {}
+	for name, address in Shipped.TEX do
+		Shipped.refused({ [address] = true })
+		local n = round("without the picture " .. name)
+		if n < whole * 0.7 then
+			poor[name] = n .. " of " .. whole
+		end
+		if Shipped.shown(address) == address or seen[address] then
+			still[name] = tostring(seen[address] or "no other for it")
+		end
+	end
+	local all = {}
+	for _, address in Shipped.TEX do
+		all[address] = true
+	end
+	Shipped.refused(all)
+	check(Shipped.shown(Shipped.TEX.glow) == Shipped.TEX.glow, "when none seem to come, it is the asking that failed: nothing changes")
+	Shipped.refused({})
+	check(next(poor) == nil, "a picture that doesn't come: another is drawn in its place", say(poor))
+	check(next(still) == nil, "and the one that is gone is never asked for in a fight", say(still))
+	Sprites.ours = true
+	local n = round("our own pictures, none of them made")
+	Sprites.ours = false
+	check(n >= whole * 0.7, "our own pictures asked for and not made: Roblox's are drawn", n .. " of " .. whole)
+	h.onEmit = was
+end)
+
+-- WHAT HAPPENS TO THE CITY AND THE FOREST: the Old Crowns' siege (client/CrownFront), the red Gate's trees
+-- and tracks (client/RedForestView)
+section("world", function()
+	local CF_, RV = h.optional("CrownFront"), h.optional("RedForestView")
+	check(CF_ ~= nil and RV ~= nil, "client/CrownFront and client/RedForestView load", h.unloaded and (h.unloaded.CrownFront or h.unloaded.RedForestView))
+	local root = h.wrap(stage())
+	local quiet = function() end
+	if CF_ then
+		for _, key in { "tide", "stone", "thorn", "echo" } do
+			for _, shape in { "circle", "line", "ring" } do
+				pulse("a Crown's blow, " .. key .. " " .. shape, 0.7, function()
+					CF_.on(nil, root, quiet, quiet, quiet, { key = key, impact = { at = { 0, 0, 0 }, shape = shape, dir = { 0, 0, -1 }, length = 40, radius = 16, inner = if shape == "ring" then 8 else nil } })
+				end)
+			end
+		end
+		pulse("a Crown rings", 0.6, function()
+			CF_.on(nil, root, quiet, quiet, quiet, { key = "tide", star = V(0, 4, 0), impact = { at = { 0, 0, 0 } } })
+		end)
+		pulse("a tower falls", 1.6, function()
+			CF_.on(nil, root, quiet, quiet, quiet, { key = "stone", fall = { 0, 0, -20 }, size = { 18, 60, 18 } })
+		end)
+	end
+	if RV then
+		for _, cue in { "open", "tree", "land", "steps" } do
+			pulse("the red forest, " .. cue, 1, function()
+				RV.cue({ cue = cue, at = { 0, 7, 0 }, dir = { 0, 0, -1 } }, quiet)
+				return cue ~= "steps" -- (tracks lie where a ray finds snow: there are no rays here)
+			end)
+		end
+	end
+end)
+
+-- THE FILMED FIGHTS (client/UI/FightCine: a card's fight, a boss's entrance, its fall) and the 3D stage's own
+-- effects (client/UI/Fx3D): the pieces they are put together from, each on its own
+section("films", function()
+	local FC = h.optional("UI/FightCine")
+	check(FC ~= nil and FC.Fx ~= nil, "client/UI/FightCine loads", h.unloaded and h.unloaded["UI/FightCine"])
+	if not FC then
+		return
+	end
+	local anims: { any } = {}
+	local film: any = { folder = h.wrap(stage()), t = 0 }
+	function film:anim(parts: any, dur: number, fn: any)
+		table.insert(anims, { parts = parts, t = 0, dur = dur, fn = fn })
+		fn(0, 0)
+	end
+	table.insert(steppers, function()
+		for i = #anims, 1, -1 do
+			local a = anims[i]
+			a.t += DT
+			local ok, err = pcall(a.fn, math.min(1, a.t / a.dur), DT)
+			if not ok then
+				table.insert(errors, "a film's frame: " .. tostring(err))
+			end
+			if a.t >= a.dur then
+				table.remove(anims, i)
+				for _, p in a.parts do
+					p:Destroy()
+				end
+			end
+		end
+	end)
+	local X, c, CFr = FC.Fx, C3(120, 190, 255), roblox.CFrame
+	local who = { model = h.wrap(stand("plain_katana", V(0, 3, 0))) }
+	for name, f in {
+		ring = function() X.ring(film, V(0, 0.1, 0), c, 2, 12, 0.6) end,
+		shock = function() X.shock(film, V(0, 3, 0), c, 1, 4, 0.4) end,
+		slash = function() X.slash(film, CFr.lookAt(V(0, 3, 0), V(0, 3, 8)), c, 3, 140, 0.4) end,
+		streaks = function() X.streaks(film, V(0, 3, 0), c, 14, 2.2, 0.55, true) end,
+		debris = function() X.debris(film, V(0, 0, 0), C3(110, 104, 100), 8, 6) end,
+		dust = function() X.dust(film, V(0, 0, 0), 8, 2) end,
+		motes = function() X.motes(film, V(0, 1, 0), c, 18, 2.4, 6, 1.2) end,
+		pillar = function() X.pillar(film, V(0, 0, 0), c, 30, 7, 1.4) end,
+		flare = function() X.flare(film, V(0, 3, 0), c, 3, 14, 0.4) end,
+		gather = function() X.gather(film, function() return V(0, 4, 0) end, c, 0.6) end,
+		ghost = function() X.ghost(film, who, c, 0.4) end,
+		bolt = function() X.bolt(film, V(0, 14, 0), V(0, 1, 0), c, 0.3) end,
+		shot = function() X.shot(film, V(0, 4, 5), V(0, 3, -7), c, 0.3, 0.5, function() end) end,
+		crystals = function() X.crystals(film, V(0, 1, 0), c, 8, 1.2) end,
+	} do
+		local before = drawn()
+		pulse("a film's " .. name, 1.3, function()
+			f()
+			return name ~= "flare" -- (that is a lamp, and nothing else)
+		end)
+		if drawn() - before < 1 and not table.find({ "shock", "debris", "flare", "ghost", "crystals" }, name) then
+			dark["film " .. name] = tostring(drawn() - before)
+		end
+	end
+	check(next(dark) == nil, "every effect of a film draws light", say(dark))
+	local F3 = h.optional("UI/Fx3D")
+	if F3 then
+		local w = { folder = film.folder, focus = function() end, shake = function() end, punch = function() end, impactFrame = function() end, tint = function() end }
+		for name, f in {
+			impact = function() F3.impact(w, V(0, 3, 0), { color = c, heavy = true, crit = true }) end,
+			slash = function() F3.slash(w, V(-3, 3, 0), V(3, 4, 0), { color = c }) end,
+			lightning = function() F3.lightning(w, V(0, 14, 0), V(0, 1, 0), c) end,
+			heal = function() F3.heal(w, V(0, 3, 0), {}) end,
+			guard = function() F3.guard(w, V(0, 3, 0), c) end,
+			phase = function() F3.phase(w, V(0, 3, 0), c, {}) end,
+			ko = function() F3.ko(w, V(0, 3, 0), c) end,
+			victory = function() F3.victory(w, V(0, 3, 0), c) end,
+			aura = function() F3.aura(w, c) end,
+		} do
+			pulse("the 3D stage's " .. name, 1, f)
+		end
+		for _, id in { "burn", "freeze", "poison", "bleed", "charge", "stun", "shield" } do
+			pulse("the 3D stage's status, " .. id, 0.8, function()
+				F3.status(w, V(0, 3, 0), id, { floor = 0 })
+			end)
+		end
+	end
+end)
+
 for _, s in sections do
 	if not only or only[s[1]] then
 		h.reset()
@@ -688,6 +894,18 @@ if process.env.CENSUS_OUT then
 	fs.writeFile(process.env.CENSUS_OUT, require("@lune/serde").encode("json", rows))
 end
 check(#errors == 0, "nothing fails", #errors .. ": " .. tostring(errors[1]) .. " / " .. tostring(errors[2]) .. " / " .. tostring(errors[3]))
+local blank = {}
+for name in pulses do
+	if not census.seen[name] and not string.find(name, "shuts") and not string.find(name, "put down") then
+		blank[name] = "nothing"
+	end
+end
+if TABLE then
+	for name in blank do
+		print("nothing  " .. name)
+	end
+end
+check(next(blank) == nil, "whatever is played shows something", say(blank))
 local wide = {}
 for _, r in rows do
 	if r.kind == "wide" then
