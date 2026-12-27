@@ -8,7 +8,7 @@
 	What a Hunter sees from the way in is compared, hall by hall with the next one they walk into:
 		SIZE    width, length and roof, each within an eighth
 		FLOOR   the floor seen from the way in, ten by ten: where something tall stands, where something low, where the
-		        ground is high. How much of the two is the same, 0 to 1 (a room of the same plan moved a step is 0.6 or more)
+		        ground is high, where there is none. How much of the two is the same, 0 to 1 (a room of the same plan moved a step is 0.6 or more)
 		GREAT   the great things on its floor (DungeonStands), and what the hall is about (its event, a mid-boss, a set piece)
 	Alike: the same SIZE, more than ALIKE of the FLOOR and nothing GREAT to tell them apart. None may be.
 ]]
@@ -43,16 +43,29 @@ local LIST = table.find(args, "list") ~= nil
 local ALIKE, STEP = 0.6, 0.125
 local N = 10
 
--- a room as it is seen from its way in: three layers of ten by ten (tall, low, high ground)
+-- a room as it is seen from its way in: four layers of ten by ten (tall, low, high ground, no ground)
 local function look(e: any, holder: any): any
 	local W, D = e.size.X, e.size.Y
 	local into = Vector3.new(e.center.X - e.near.X, 0, e.center.Z - e.near.Z)
 	into = if math.abs(into.X) > math.abs(into.Z) then Vector3.new(math.sign(into.X), 0, 0) else Vector3.new(0, 0, if into.Z == 0 then -1 else math.sign(into.Z))
 	local right = Vector3.new(-into.Z, 0, into.X)
 	local deep, wide = if into.X ~= 0 then W else D, if into.X ~= 0 then D else W
-	local layers = { {}, {}, {} }
+	local layers = { {}, {}, {}, {} }
 	for k = 1, N * N do
-		layers[1][k], layers[2][k], layers[3][k] = 0, 0, 0
+		layers[1][k], layers[2][k], layers[3][k], layers[4][k] = 0, 0, 0, 0
+	end
+	-- (a floor of platforms: how much of each piece of it has nothing to stand on, from sixteen points)
+	local M = 4
+	for i = 1, if e.islands then N * M else 0 do
+		for j = 1, N * M do
+			local at = e.center + right * ((i - 0.5) / (N * M) - 0.5) * wide + into * ((j - 0.5) / (N * M) - 0.5) * deep
+			local on = false
+			for _, q in e.islands do
+				on = on or at.X > q.x0 and at.X < q.x1 and at.Z > q.z0 and at.Z < q.z1
+			end
+			local c = math.floor((j - 1) / M) * N + math.floor((i - 1) / M) + 1
+			layers[4][c] += if on then 0 else 1 / (M * M)
+		end
 	end
 	for _, p in holder:GetDescendants() do
 		if not p:IsA("BasePart") or not p.CanCollide then
@@ -107,7 +120,7 @@ local function soft(l: { number }): { number }
 end
 local function floors(a: any, b: any): number
 	local both, any_ = 0, 0
-	for k = 1, 3 do
+	for k = 1, 4 do
 		local x, y = soft(a.layers[k]), soft(b.layers[k])
 		for c = 1, N * N do
 			both += math.min(x[c], y[c])

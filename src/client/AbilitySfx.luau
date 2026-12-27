@@ -10,6 +10,7 @@
 		                                 lands (SkillFx's landing: a projectile's flight, a move's
 		                                 delay), a TAIL after a big one, a channel's loop
 		AbilitySfx.tick(d)            -- fx "abilityTick": a construct's blow, a storm's bolt
+		AbilitySfx.beat(d)            -- fx "play": a beat of a move's own way (client/PlayVoices)
 		AbilitySfx.proc(d, draw?)     -- fx "proc": a weapon buff's proc or a combo; draw (CombatFx.proc)
 		                                 runs hushed, so its stock sounds don't double these
 		AbilitySfx.dmg(d)             -- fx "dmg": a move's blow landing on one more foe
@@ -1081,6 +1082,43 @@ function AbilitySfx.tick(d: any)
 		local at = v3(d.to) or P.at
 		playCue(expand({ { "ab.hit", 0.8 }, { "@impact", 0.6 }, { "blade.swish", 0.4, 1.1 } }, magic, 2, nil), at, o)
 	end
+end
+
+-- a beat of a move's own way of playing (fx "play"; client/PlayVoices): the trap that snaps, the blade
+-- back in the hand. One that lands is heard where it lands; one more of the same goes up a step
+AbilitySfx.BEATS_PER_SECOND = 6
+function AbilitySfx.beat(d: any): boolean
+	if type(d) ~= "table" then
+		return false
+	end
+	local ok, Voices = pcall(function()
+		return require(script.Parent:WaitForChild("PlayVoices", 5) :: any) :: any
+	end)
+	local layers, lands = nil, false
+	if ok and Voices then
+		layers, lands = Voices.of(d.play, d.ev, d.form)
+	end
+	if not layers then
+		return false
+	end
+	AbilitySfx.start()
+	local first = d.targets and d.targets[1]
+	local at = (lands and (v3(d.to) or v3(first))) or v3(d.at) or v3(d.to) or v3(first)
+	if not at then
+		return false
+	end
+	local m = table.clone(d)
+	m.at = at
+	local P = read(m)
+	if not P or not rate("beat:" .. tostring(d.player) .. ":" .. tostring(d.play) .. ":" .. tostring(d.ev), AbilitySfx.BEATS_PER_SECOND) then
+		return false
+	end
+	local k = math.clamp(tonumber(d.k) or 1, 1, 8)
+	return playCue(expand(layers :: any, EL[P.key].magic, weightOf(P.tier), P.ab.family), at, opts(P, {
+		prio = if lands then P.prio else math.min(P.prio, 2),
+		volume = P.vol * (if lands then 0.95 else 0.8),
+		pitch = P.pitch * (1 + (k - 1) * 0.045),
+	}))
 end
 
 -- a weapon buff's proc, or a combo between moves (draw: CombatFx.proc, run with WorldSfx.play hushed)

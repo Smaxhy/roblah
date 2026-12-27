@@ -636,6 +636,9 @@ function HunterLive.start(opts: any?)
 		if kind == "play" then
 			-- (how moves play, beat by beat: client/PlayFx)
 			(require(script.Parent.PlayFx) :: any).on(d)
+			if AbilitySfx then
+				AbilitySfx.beat(d) -- (and what it sounds like: client/PlayVoices)
+			end
 			return
 		elseif kind == "reign" then
 			-- (what a Monarch leaves standing: client/ReignFx)
@@ -3518,6 +3521,10 @@ function HunterLive.start(opts: any?)
 		end
 		if was and not HunterLive.walking then
 			HunterLive.showLife()
+			-- (a heart that beat because you were nearly down, and the dull world round it, stay behind)
+			pcall(function()
+				(require(script.Parent:WaitForChild("HitSfx")) :: any).near(1, 1)
+			end)
 			local okL, errL = pcall(WorldLight.finish)
 			if not okL then
 				warn("[BitLeveling] walk, the light: " .. tostring(errL))
