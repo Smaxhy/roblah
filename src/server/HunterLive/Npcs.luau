@@ -479,13 +479,15 @@ function Npcs.react(pos: Vector3, radius: number, shelters: { Vector3 }, waypoin
 		local root = c.model.PrimaryPart
 		if root and c.hum.Health > 0 and (root.Position - pos).Magnitude < radius and c.state == "walk" then
 			local d = (root.Position - pos).Magnitude
-			local first = life ~= nil and d < Npcs.RUN_FROM and (c.temper == "film" or c.temper == "calm")
+			local first = life ~= nil and d < Npcs.RUN_FROM and c.temper == "film"
 			c.thenAs, c.ranTill = nil, nil
 			if life then
 				life.drop(c)
-				c.startT = os.clock() + 0.25 + d / 130 + rng:NextNumber(0, 0.7)
+				local wait = 0.25 + d / 130 + rng:NextNumber(0, 0.7)
+				-- (one who guides people doesn't stand and stare: the arm is up at once)
+				c.startT = if c.temper == "guide" then nil else os.clock() + wait
 				c.aside, c.goTo = nil, nil
-				life.lookAt(c, pos + Vector3.new(0, 8, 0), c.startT + (if (c.temper == "film" and not first) or c.temper == "freeze" then 9 else 0.3))
+				life.lookAt(c, pos + Vector3.new(0, 8, 0), os.clock() + wait + (if (c.temper == "film" and not first) or c.temper == "freeze" then 9 else 0.3))
 				if d < 80 or rng:NextNumber() < 0.4 then
 					life.once(c, if d > 40 and rng:NextNumber() < 0.4 then "point" else "start")
 				end
@@ -583,16 +585,10 @@ function Npcs.react(pos: Vector3, radius: number, shelters: { Vector3 }, waypoin
 	end
 end
 
--- far enough, and out of breath: they stop and turn round to it, and get a phone out (or walk on)
+-- far enough, and out of breath: they stop and turn round to it, and some get a phone out
 local function halt(c: any, root: any)
 	local as = c.thenAs
 	c.thenAs, c.ranTill = nil, nil
-	if as == "calm" then
-		c.state = "calm"
-		c.hum.WalkSpeed = rng:NextNumber(9, 11)
-		animate(c.model, "walk")
-		return
-	end
 	c.target = root.Position
 	c.hum:MoveTo(root.Position)
 	animate(c.model, "idle")

@@ -8,6 +8,8 @@
 	  Gate breaking near by; after a word they stay a few seconds and go, and the next comes after GAP
 	  the words over their head are for anybody; what they answer goes to their own Hunter only
 	  somebody with a place (want.place: a mark of the map) waits there, and stays till they're met
+	  everybody else comes up to you: they see you, wave, and walk over (LifePeople.COME); if you're off
+	  again they stop where they are and wait
 
 		P = LifePeople.install(L) -> { step(now), live = { [player] = person }, drop(player) }
 ]]
@@ -17,6 +19,7 @@ local Kit = require(script.Parent:WaitForChild("WorkKit"))
 local LifePeople = {}
 LifePeople.MOST = 10
 LifePeople.NEAR, LifePeople.FAR, LifePeople.GONE = 26, 80, 260
+LifePeople.COME = { seconds = 20, speed = 13, near = 8 }
 LifePeople.FIRST, LifePeople.GAP, LifePeople.STAY, LifePeople.EVERY = 12, 75, 200, 3
 
 -- where a story's person waits: open ground by the place it names (Map.sites, or its mark)
@@ -240,6 +243,13 @@ function LifePeople.install(L: any): any
 		end
 		local look = nil
 		pcall(function()
+			-- (one of your guild's own: the face and the coat they have on its page)
+			local Folk = want.member and require(script.Parent:WaitForChild("GuildFolk")) :: any
+			local m = Folk and Folk.byKey(want.member)
+			if m then
+				look = m.look
+				return
+			end
 			local Looks = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim").Hunter.Looks) :: any
 			look = Looks.forPerson(string.format("street:%s:%s", tostring(life.id), tostring(want.seed)), nil, if want.kind == "hunter" then { mixed = true } else { civilian = true, mixed = true })
 		end)
@@ -251,6 +261,13 @@ function LifePeople.install(L: any): any
 		body.Anchored = true
 		r.scene = true
 		local one: any = { want = want, r = r, at = at, life = life, prompts = {}, untilT = if want.place then math.huge else os.clock() + LifePeople.STAY }
+		if not want.place then
+			one.comes = os.clock() + 1.6 -- (they have seen you: a wave first)
+			one.comeTill = one.comes + LifePeople.COME.seconds
+			r.model:SetAttribute("LookAt", p.UserId)
+			r.model:SetAttribute("ActionPose", "wave")
+			r.model:SetAttribute("ActionAt", workspace:GetServerTimeNow())
+		end
 		one.says = words(r.model:FindFirstChild("Head") or body, want.name, want.open)
 		for i, row in { { want.a, Enum.KeyCode.E, Enum.KeyCode.ButtonX }, { want.b, Enum.KeyCode.F, Enum.KeyCode.ButtonY } } do
 			if row[1] then
@@ -273,8 +290,62 @@ function LifePeople.install(L: any): any
 		return one
 	end
 
+	-- they come over: straight across open ground, no nearer than a word needs
+	local function comes(p: any, one: any, now: number)
+		local body = one.r.model.PrimaryPart
+		local root = Kit.rootOf(p)
+		if not body or not root then
+			one.comes = nil
+			return
+		end
+		local at, to = body.CFrame.Position, root.CFrame.Position
+		local C = LifePeople.COME
+		local d = Kit.flat(at, to)
+		local open = d < C.near + 1 or Map.lineOpen(at, to, 0.6)
+		if d < C.near or now > one.comeTill or one.done then
+			one.comes, one.at = nil, at
+			pcall(function()
+				one.r.hum:MoveTo(at)
+			end)
+			body.Anchored = true
+			if d > 0.5 then
+				body.CFrame = CFrame.lookAt(at, Vector3.new(to.X, at.Y, to.Z))
+			end
+			Npcs.animate(one.r.model, "idle")
+			return
+		end
+		if not open then
+			if one.walks then
+				one.walks = nil
+				one.r.hum:MoveTo(at)
+				Npcs.animate(one.r.model, "idle")
+			end
+			return
+		end
+		if not one.walks then
+			one.walks = true
+			body.Anchored = false
+			pcall(function()
+				body:SetNetworkOwner(nil)
+			end)
+			one.r.hum.WalkSpeed = C.speed
+			Npcs.animate(one.r.model, "walk")
+		end
+		if not one.toldTo or Kit.flat(one.toldTo, to) > 2.5 or now - one.toldAt > 3 then
+			local off = Vector3.new(at.X - to.X, 0, at.Z - to.Z)
+			one.toldTo, one.toldAt = to, now
+			one.r.hum:MoveTo(to + off.Unit * (C.near - 1.5))
+		end
+		one.at = at
+	end
+
 	local nextAt = 0
 	function X.step(now: number)
+		for p, one in X.live do
+			if one.comes and now >= one.comes then
+				comes(p, one, now)
+			end
+		end
 		if now < nextAt then
 			return
 		end

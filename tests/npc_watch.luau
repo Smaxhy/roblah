@@ -763,7 +763,7 @@ function Watch.city(R: any, o: any): any
 	local oneAt = #env.serverLog.one
 	local heard = ear(R)
 	local words: { string } = {}
-	local at = stops[1]
+	local at, at2 = stops[1], nil
 	local seconds = o.seconds or 600
 	local real0 = os.clock()
 	while spent < seconds do
@@ -781,28 +781,51 @@ function Watch.city(R: any, o: any): any
 		end
 		local stop = stops[math.floor(share * 11) % #stops + 1]
 		if stop ~= at then
-			at = stop
+			at, at2 = stop, nil
 			root.CFrame = CF.new(at + V3.new(0, 3, 0))
+		end
+		-- (they walk from corner to corner for twenty seconds, then stand for fifteen)
+		if spent % 35 < 20 then
+			local here = root.CFrame.Position
+			if not at2 or flat(at2 - here).Magnitude < 2 then
+				local near = {}
+				for _, w in Map.waypoints do
+					local d = flat(w - here).Magnitude
+					if d > 6 and d < 60 and flat(w - at).Magnitude < 90 then
+						table.insert(near, w)
+					end
+				end
+				at2 = near[math.floor(spent * 7.3) % math.max(1, #near) + 1] or at
+			end
+			local off = flat(at2 - here)
+			if off.Magnitude > 0.5 then
+				local step = off.Unit * math.min(off.Magnitude, 16 * dt)
+				local to = here + V3.new(step.X, 0, step.Z)
+				root.CFrame = CF.lookAt(to, to + V3.new(off.X, 0, off.Z))
+			end
 		end
 		-- a Gate in the street, at a fifth and at three quarters of it
 		if (not gate and share > 0.2) or (gate and gate.n == 1 and share > 0.72) then
 			local site, bd = nil, math.huge
 			for _, q in Map.sites do
-				local d = flat(q.pos - at).Magnitude
-				if d > 30 and d < bd then
+				local d = flat(q.pos - root.CFrame.Position).Magnitude
+				if d > 24 and d < bd then
 					site, bd = q, d
 				end
 			end
 			if site then
-				local inc = S.HunterLive.spawn({ site = site, rank = 2, kind = "gate" })
-				gate = { n = (gate and gate.n or 0) + 1, at = now, inc = inc, pos = site.pos, who = {}, took = gate and gate.took or {}, all = gate and gate.all or 0, reacted = gate and gate.reacted or 0, far = bd }
+				gate = { n = (gate and gate.n or 0) + 1, at = now, pos = site.pos, who = {}, took = gate and gate.took or {}, all = gate and gate.all or 0, reacted = gate and gate.reacted or 0, far = bd, close = gate and gate.close or 0, ran = gate and gate.ran or {} }
 				for _, c in Npcs.civilians do
 					local p = R.at(c)
 					if p and flat(p - site.pos).Magnitude < 110 then
-						gate.who[c] = { p = p, state = c.state }
+						gate.who[c] = { p = p, state = c.state, act = c.act, close = flat(p - site.pos).Magnitude < 44, far = flat(p - site.pos).Magnitude }
 						gate.all += 1
+						if gate.who[c].close then
+							gate.close += 1
+						end
 					end
 				end
+				gate.inc = S.HunterLive.spawn({ site = site, rank = 2, kind = "gate" })
 			end
 		end
 		R.tick(dt, true)
@@ -811,10 +834,20 @@ function Watch.city(R: any, o: any): any
 		local here = root.CFrame.Position
 		if gate and now - gate.at < 6 then
 			for c, q in gate.who do
-				if not q.done and (c.state ~= q.state or c.act and c.act ~= q.act) then
+				if not q.done and (c.state ~= q.state or c.act and c.act ~= q.act) and now >= (c.startT or 0) then
 					q.done = true
 					gate.reacted += 1
 					table.insert(gate.took, now - gate.at)
+				end
+			end
+		end
+		-- (those who stood right by it: how far off they are eight seconds on)
+		if gate and not gate.told and now - gate.at >= 8.5 then
+			gate.told = true
+			for c, q in gate.who do
+				local p = q.close and R.at(c)
+				if p then
+					table.insert(gate.ran, flat(p - gate.pos).Magnitude - q.far)
 				end
 			end
 		end
@@ -848,9 +881,11 @@ function Watch.city(R: any, o: any): any
 			if d < 130 then
 				nearN += 1
 				T.near += dt
-				if moved > 0.02 then
+				if (c.act and c.act ~= "gaze") or c.model:GetAttribute("Doing") then
+					T.doing += dt
+				elseif moved > 0.02 then
 					T.walking += dt
-				elseif c.act or c.model:GetAttribute("Doing") then
+				elseif false then
 					T.doing += dt
 				else
 					T.stood += dt
@@ -961,6 +996,12 @@ function Watch.city(R: any, o: any): any
 		n.c_15_gate_people_near = gate.all
 		n.c_16_gate_reacted_pct = pct(gate.reacted, gate.all)
 		n.c_17_gate_react_after_s = if #gate.took > 0 then sum / #gate.took else 0
+		local far = 0
+		for _, v in gate.ran do
+			far += v
+		end
+		n.c_17b_right_by_it = gate.close
+		n.c_17c_further_off_after_8s_studs = if #gate.ran > 0 then far / #gate.ran else 0
 	end
 	local st = {}
 	for k, v in T.states do

@@ -258,6 +258,32 @@ L.press = { f = function(P, t) -- (a finger on the machine, then down to take wh
 	P.T = body(-0.15 * k, 0.05 + 0.5 * k)
 	P.H = head(-0.05 - 0.2 * k, 0)
 end }
+-- (two at practice before their guild's door: one comes on with three, the other takes them on both arms,
+-- and then the other way round; DoingK says which of the two, the server's clock keeps them together)
+L.spar = { legs = true, f = function(P, _, _, model)
+	local now = workspace:GetServerTimeNow()
+	local k = tonumber(model:GetAttribute("DoingK")) or 1
+	local round = now / 2.6
+	local n = math.floor(round)
+	local x = (round - n) * 3.4 -- (three blows, and a breath)
+	local i = math.floor(x)
+	local q = x - i
+	local hit = if i > 2 then 0 else smooth(q / 0.3) * (1 - smooth((q - 0.44) / 0.42))
+	local bob = 0.035 * sin(now * 7.4 + k * 2)
+	P.RL, P.LL = leg(1, -0.36 - 0.1 * hit, 0.1), leg(-1, 0.4 + 0.12 * hit, 0.1)
+	if (n + k) % 2 == 0 then
+		local right = i ~= 1
+		P.T = C(0, 0, -0.42 * hit) * body(-0.1 + bob, 0.1 + 0.18 * hit, (if right then 0.55 else -0.5) * hit)
+		P.R = arm(1, if right then 1.95 - 0.38 * hit else 2.05, if right then 0.5 - 0.42 * hit else 0.62, 0)
+		P.L = arm(-1, if right then 2.05 else 1.95 - 0.38 * hit, if right then 0.62 else 0.5 - 0.42 * hit, 0)
+		P.H = head(0.04, (if right then -0.4 else 0.36) * hit)
+	else
+		P.T = C(0, 0, 0.3 * hit) * body(-0.1 + bob, 0.06 - 0.24 * hit, (if i == 1 then 0.2 else -0.2) * hit)
+		P.R = arm(1, 2.02 + 0.12 * hit, 0.62, 0)
+		P.L = arm(-1, 2.12 + 0.12 * hit, 0.66, 0)
+		P.H = head(-0.08 - 0.1 * hit, 0)
+	end
+end }
 L.puff = { legs = true, f = function(P, t, s) -- (out of breath: bent over, hands on their knees)
 	local b = sin(t * 5.2 + s)
 	P.T = body(-0.12 + 0.02 * b, 0.6 + 0.05 * b)

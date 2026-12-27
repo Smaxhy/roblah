@@ -24,6 +24,7 @@
 		Pack.pace(lanes) -> number            how much sooner those whose turn it is strike again
 		Pack.slot(lanes, land) -> boolean     nothing else lands just then
 		Pack.behind(tgt, root) -> boolean     it stands where you don't look
+		Pack.got(m, tgt, now, ctx)            a blow of its landed      Pack.shot(m, pos, away, now, ctx)   it shot
 	On the model: PackAct with PackAt ("sleep", "eat", "guard", "scrap", "shout", "start", "cower" ...),
 	Feint (a counter), Eyes (whom it watches): client/PackMoves draws them on whatever body it has.
 ]]
@@ -116,8 +117,16 @@ function Pack.meet(m: any, now: number)
 	g.born = g.born or now
 	g.list = g.list or {}
 	table.insert(g.list, m)
-	if m.boss then
-		g.awake = g.awake or now -- (a boss is awake, and so is whoever stands with it)
+	if m.boss or m.mid then
+		-- (a boss is awake, and so is whoever stands with it)
+		g.awake = g.awake or now
+		for _, o in g.list do
+			if o.unaware then
+				o.unaware = false
+				o.hum.WalkSpeed = o.baseSpeed or o.hum.WalkSpeed
+				act(o, nil)
+			end
+		end
 	end
 	-- (the ones who come later come running)
 	if g.awake or now - g.born > 1.2 or not ordinary(m) or m.wave ~= 1 then
@@ -330,7 +339,6 @@ function Pack.tick(g: any, now: number, ctx: any)
 				m.bolts = true
 				Pack.count.bolts += 1
 			end
-			m.scatterUntil = m.shakenUntil
 			act(m, if m.bolts then "bolt" else "cower")
 		end
 	end
@@ -500,6 +508,23 @@ function Pack.circle(m: any, tgt: any, pos: Vector3, away: Vector3, dist: number
 	local a = (m.way or 1) * (if h == "stalk" or h == "stream" then 0.62 else 0.42)
 	local dir = Vector3.new(away.X * math.cos(a) - away.Z * math.sin(a), 0, away.X * math.sin(a) + away.Z * math.cos(a))
 	return pos + dir * ring
+end
+-- it got one in
+function Pack.got(m: any, tgt: any, now: number, ctx: any)
+	local h = Pack.habitOf(m)
+	if h == "jeer" and tgt.kind == "player" and not m.elite and now > (m.jeerT or 0) and ctx.rand() < 0.6 then
+		-- (back out of reach, and it laughs at you)
+		m.jeerT, m.jeerUntil = now + 7, now + 1.25
+		act(m, "jeer")
+	end
+end
+-- it has just shot: those who never stand where you saw them last
+function Pack.shot(m: any, _pos: Vector3, away: Vector3, now: number, ctx: any)
+	if Pack.habitOf(m) == "shift" and now > (m.shiftT or 0) then
+		m.shiftT, m.shiftTill = now + 3.5, now + 1.4
+		local side = Vector3.new(-away.Z, 0, away.X) * (if ctx.rand() < 0.5 then 1 else -1)
+		m.shiftTo = rootOf(m).CFrame.Position + side * (11 + ctx.rand() * 5) + away * 3
+	end
 end
 function Pack.pace(lanes: any): number
 	local T = lanes.turns

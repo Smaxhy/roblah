@@ -32,7 +32,7 @@ local StreetLife = {
 	HIDDEN = 165, -- so far off they may just be there; nearer only behind a corner
 	STILL = 0.55, -- the share of them who stand, sit or queue (the others walk)
 	LINE = { 20, 40 }, -- seconds between two lines near one player
-	SPEAK = 26, -- how near somebody must be to be heard
+	SPEAK = 34, -- how near somebody must be to be heard
 }
 -- how many are about in a place, by how busy it is (Map.DISTRICTS.busy: 1 to 3)
 function StreetLife.want(busy: number, hour: number, rain: boolean): number
@@ -468,9 +468,15 @@ function StreetLife.install(L: any): any
 			c.model:SetAttribute("DoingAt", serverNow())
 			c.model:SetAttribute("Doing", n.doing)
 		end
-		if now > p.till or (p.kind == "talk" and not p.with) then
+		if now > p.till or ((p.kind == "talk" or p.kind == "spar") and not p.with) then
 			local bought = p.kind == "queue" and p.k == 1
+			local after, face = p.after, p.face
 			X.drop(c)
+			if after then
+				-- (hands on their knees, a moment, before they walk on)
+				c.plan = { kind = "gaze", at = root.CFrame.Position, face = face, doing = after, for_ = rng:NextNumber(3.5, 6), phase = "go", giveUp = now + 9, wait = now, once = if chance(0.5) then "nod" else nil }
+				return true
+			end
 			if bought then
 				hands(c, "eat")
 				c.handsTill = now + rng:NextNumber(18, 30)
@@ -836,7 +842,7 @@ function StreetLife.install(L: any): any
 				end
 				local off = Vector3.new(q.at.X - m.at.X, 0, q.at.Z - m.at.Z)
 				local ahead = if m.look.Magnitude > 0.1 and off.Magnitude > 0.1 then off.Unit:Dot(m.look.Unit) else 1
-				if ahead > 0 then
+				if ahead > 0 or q.gap < 15 then
 					local s = q.gap - 10 * ahead
 					if s < bs then
 						best, bs = q, s
@@ -953,6 +959,9 @@ function StreetLife.install(L: any): any
 			for _, m in X.here do
 				back(m, now)
 			end
+			if X.yard then
+				X.yard.step(now)
+			end
 		else
 			for _, m in X.here do
 				if now > m.line then
@@ -964,7 +973,35 @@ function StreetLife.install(L: any): any
 		end
 	end
 
-	X.free, X.lookAt, X.hands = free, lookAt, hands
+	X.free, X.lookAt, X.hands, X.plan = free, lookAt, hands, plan
+	-- somebody has this to say to you (words: a list; the first that wasn't heard lately). Your own clock
+	-- of lines runs on from it
+	function X.say(m: any, c: any, words: { string }, when: string, now: number): boolean
+		local pool = {}
+		for _, line in words do
+			if fresh(line, now) then
+				table.insert(pool, line)
+			end
+		end
+		local line = pool[rng:NextInteger(1, math.max(1, #pool))]
+		if not line or not Talk.bubble(c.model, fill(line, m)) then
+			return false
+		end
+		Talk.note(line, c, when, now)
+		said(m, c.model.PrimaryPart.CFrame.Position, now, 0)
+		return true
+	end
+	-- (a guild's people at their own door, and the ones who come up to you)
+	do
+		local ok, mod = pcall(function()
+			return (require(script.Parent:WaitForChild("GuildYard")) :: any).new(setmetatable({ life = X }, { __index = L }))
+		end)
+		if ok then
+			X.yard = mod
+		else
+			warn("[StreetLife] the guilds' people: " .. tostring(mod))
+		end
+	end
 	Npcs.life = X
 	return X
 end
