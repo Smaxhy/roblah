@@ -434,7 +434,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		for j = 0, 2 do
 			X.ring(P, g + UP * (0.2 + j * 0.5), I.radius * (1 - 0.22 * j), { t0 = 0.07 * j })
 		end
-		T.land(I, I.at, I.radius, 1.3)
+		T.land(I, I.at, I.radius, if I.slot == "G" then 1.3 else 0.3)
 	end
 	BODY.dome.rain, BODY.dome.turn = self_(2.4, 0.6), hand(1.4)
 

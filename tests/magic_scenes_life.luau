@@ -916,12 +916,42 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 		eye = { 22, 15, 18 }, look = { 0, 4, -2 },
 	})
 	add({
-		play = "orchard", form = "grove", name = "Green Mend", whose = "sc_lifebinder_green_mend", class = "healer", el = "life", tier = 3, slot = "T", foes = { { 0, -10 } }, friend = { -5, -3 }, press = { 3.4 }, hurt = 0.4, seconds = 9,
-		what = "a small tree, and its fruit",
-		want = function(r)
-			return { { r.me > 1.5, "fruit mends you", r.me } }
+		play = "orchard", form = "grove", name = "Saint's Garden", whose = "sc_lifebinder_saint_garden", class = "healer", el = "life", tier = 4, slot = "T", foes = { { 0, -14 } }, friend = { 9, 6 }, press = { 5.4 }, hurt = 0.4, seconds = 9,
+		walk = function(t)
+			return if t < 0.3 then { 0, 0 } else { -3 * math.min(1, (t - 0.3) * 3), 1.8 * math.min(1, (t - 0.3) * 3) }
 		end,
-		shots = { 0.9, 2.6, 3.8 }, words = { "A fruit tree grows by you.", "Its fruit turns gold: walk to one.", "Press: it all falls." },
-		eye = { 20, 13, 16 }, look = { 0, 5, -2 },
+		what = "a small garden, and its fruit",
+		want = function(r)
+			return { { r.me > 1.5, "fruit mends you", r.me }, { r.friend > 1.5, "and your friend", r.friend } }
+		end,
+		shots = { 0.9, 2.6, 5.8 }, words = { "A small garden grows round you.", "Its fruit turns gold: walk to one.", "Press: it all falls." },
+		eye = { 30, 20, 22 }, look = { 0, 3, -2 },
+	})
+	add({
+		play = "garden", form = "light", name = "Green Mend", whose = "sc_lifebinder_green_mend", class = "healer", el = "life", tier = 3, slot = "T", foes = { { 1, -7 } }, friend = { -5, -3 }, aim = { 0, -8 }, hit = 0.3, hurt = 0.4, seconds = 9,
+		what = "it grows as you strike",
+		want = function(r)
+			return { { r.me > 3 and r.friend > 3, "it mends you both", r.friend } }
+		end,
+		shots = { 0.6, 1.9, 4 }, words = { "Green light opens round you and mends.", "Strike a foe by it: it opens wider.", "It mends twice as much now." },
+		eye = { 16, 15, 17 }, look = { 0, 2, -2 },
+	})
+	add({
+		play = "overcast", form = "skies", name = "Sun Shower", whose = "sun_shower", class = "healer", el = "holy", tier = 5, slot = "R", touch = "mends", foes = { { 0, -16 }, { 8, -20 }, { -8, -15 } }, friend = { 5, -8 }, aim = { 0, -17 }, hit = 0.4, press = { 4.2 }, hurt = 0.4, seconds = 7,
+		what = "loaded with your blows",
+		want = function(r)
+			return { { r.share[1] > 0.35 and r.share[1] < 1.36, "it falls on all of them", r.share[1] }, { r.friend > 2, "and mends your team", r.friend } }
+		end,
+		shots = { 0.9, 3.72, 4.62 }, words = { "Light gathers over them.", "Every blow of yours adds to it.", "Press: it all falls, and your team mends." },
+		eye = { 26, 16, 14 }, look = { 0, 6, -14 },
+	})
+	add({
+		play = "windwall", form = "front", name = "Life Wave", whose = "life_wave", class = "healer", el = "life", tier = 5, slot = "R", touch = "mends", foes = { { 0, -12 }, { 6, -20 }, { -6, -16 } }, friend = { 4, -5 }, aim = { 0, -60 }, hurt = 0.4, seconds = 6,
+		what = "a wall of life rolls out",
+		want = function(r)
+			return { { r.share[1] > 0.35 and r.share[1] < 1.35, "it sweeps them off", r.share[1] }, { r.friend > 2, "and mends your team", r.friend } }
+		end,
+		shots = { 0.6, 1.3, 2.3 }, words = { "A wave of life rolls out from behind you.", "It sweeps foes off.", "At the far end it breaks." },
+		eye = { 34, 18, 14 }, look = { 0, 4, -22 },
 	})
 end
