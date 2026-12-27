@@ -69,7 +69,7 @@ local function starts(s: any, p: string): boolean
 end
 
 function F.install(pack: any): any
-	local api: any = { KIN = F.KIN, DATA = D, META = K.META, VOICE = F.VOICE, REST = F.REST }
+	local api: any = { KIN = F.KIN, DATA = D, META = K.META, HERE = K.HERE, VOICE = F.VOICE, REST = F.REST }
 	pack.family = api
 	pack.relationKinds.guardian = pack.relationKinds.guardian or { name = "As good as family", family = true }
 
@@ -760,10 +760,11 @@ function F.install(pack: any): any
 		r.fy = if type(r.fy) == "table" then r.fy else {}
 		r.fy.gone = life.age
 		local f = state(life)
-		-- a year on there's one card about it, not two. A Hunter: the box from the Association, and
-		-- somebody very close who had a last card: both are WorldStory's (ws_fam_mourn). Anybody who
+		-- a year on there's one card about it, not two. A Hunter: the box from the Association, and the
+		-- first one very close who had a last card: both are WorldStory's (ws_fam_mourn). Anybody who
 		-- went without one: what was in their pockets (Events/Family_Last)
-		local theirs = if f.said_ then (r.bond or 0) >= 75 else (r.rank or 0) > 0
+		local theirs = if f.said_ then (r.bond or 0) >= 75 and not f.mourned else (r.rank or 0) > 0
+		f.mourned = f.mourned or (f.said_ and theirs) or nil
 		if not theirs then
 			local ws = life.ws
 			if type(ws) == "table" and type(ws.mourned) == "table" then
@@ -817,6 +818,10 @@ function F.install(pack: any): any
 		local rank = pack.hunterWorld and D.rankOf(life) or 0
 		local now: string? = nil
 		-- (the biggest of a year's days is the one that gets a card)
+		if life.age == 11 and not s.eve and api.gates(life) then
+			s.eve = life.age
+			now = "eve"
+		end
 		if life.flags.licensed and not s.licence then
 			s.licence = life.age
 			now = "licence"
@@ -1097,6 +1102,25 @@ function F.install(pack: any): any
 	function api.about(life: any): any?
 		local meta = K.META[life.pending or ""]
 		return meta and byId(life, state(life).cards[meta.id]) or nil
+	end
+	-- who the card is about, by what you call them: its band says so (Engine/Sim.threadOf)
+	function api.named(life: any, id: string): string?
+		local r = K.META[id] and byId(life, state(life).cards[id])
+		return if r then call(life, r) else nil
+	end
+	-- whoever stands next to you in its picture (FamilyKit.HERE; client/UI/Stage)
+	function api.beside(sim: any, life: any, id: string): any?
+		local here = K.HERE[id]
+		local r = here and byId(life, state(life).cards[id])
+		if r and here == 2 then
+			r = other(life, r)
+		end
+		if not r or not r.alive then
+			return nil
+		end
+		local seen = sim:sceneView(life, { id = "beside", title = "", scene = { other = { relId = r.id } } })
+		local who = seen and seen.other
+		return if who and who.appearance then { name = call(life, r), appearance = who.appearance } else nil
 	end
 	local function cardOf(life: any, event: any): any?
 		local meta = event and K.META[event.id]

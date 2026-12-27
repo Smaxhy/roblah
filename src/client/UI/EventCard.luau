@@ -1210,7 +1210,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			-- (the card itself goes along: a scene kit reads its hour and season from its words)
 			if finale then lastCall(banner,pending.id) return end
             if tide then bellReef(banner,pending.id) return end
-			local drawn = art.draw(banner, pending.art, seed, { fade = C.paper, card = { title = pending.title, text = pending.text } })
+			local drawn = art.draw(banner, pending.art, seed, { fade = C.paper, card = { title = pending.title, text = pending.text }, with = pending.with })
 			-- a little life in it (a flickering sign, rain, a passing train), unless effects are off
 			if drawn and Kit.effects and art.animate then
 				art.animate(drawn)

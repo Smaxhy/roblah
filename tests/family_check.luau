@@ -217,6 +217,7 @@ do
 		return life, r
 	end
 	local never, open, broke, n = {}, {}, {}, 0
+	local band, seen, stand = {}, {}, 0
 	local ids = {}
 	for id in META do
 		table.insert(ids, id)
@@ -240,6 +241,23 @@ do
 			if not ok then
 				table.insert(never, id)
 			end
+		end
+		-- (its band says who, and they stand next to you wherever the words put them there)
+		if meta.kinds then
+			local life, r = lifeFor(meta, 9800 + i)
+			life.fam.cards[id], life.fam.now, life.pending = r.id, id, id
+			local thread, them = sim:threadOf(life, ev), fam.beside(sim, life, id)
+			if thread.kind ~= "people" or thread.label ~= fam.call(life, r) then
+				table.insert(band, id)
+			end
+			local with = them and them.appearance and them.name
+			stand += if with then 1 else 0
+			local want = if fam.HERE[id] == 2 then with and with ~= fam.call(life, r) elseif fam.HERE[id] then with == fam.call(life, r) else not with
+			if not want then
+				table.insert(seen, id)
+			end
+		elseif fam.HERE[id] then
+			table.insert(seen, id)
 		end
 		for c, choice in ev.choices do
 			local life, r = lifeFor(meta, 9800 + i)
@@ -314,6 +332,8 @@ do
 	check(talks >= 2 and clocks >= 2, "some of them are played: talks and clocks", talks .. " " .. clocks)
 	check(#wrong == 0, ways .. " ways through the talks: it's them who's talking, and each comes to an end", table.concat(wrong, " / "))
 	check(#never == 0, "each can come to somebody", table.concat(never, ", "))
+	check(#band == 0, "the card's band says who it's about", table.concat(band, ", "))
+	check(#seen == 0 and stand >= 40, string.format("they're in the picture with you when they're there (%d cards)", stand), table.concat(seen, ", "))
 	check(#broke == 0, n .. " answers, and none of them breaks", table.concat(broke, " / "))
 	check(#open == 0, "no word left open in any of them", table.concat(open, " / "))
 end
@@ -781,6 +801,10 @@ do
 	fam.join(life)
 	v = fam.view(sim, life)
 	check(#v.people == 1 and v.people[1].call == "Mum" and v.people[1].id == mum.id and #v.people[1].does >= 1, "and what each of them does for you")
+	life.fam.cards.fy_enough, life.fam.now, life.pending = mum.id, "fy_enough", "fy_enough"
+	local card = sim:view(life).pending
+	check(card and card.with and card.with.name == "Mum" and card.with.appearance ~= nil and card.thread.label == "Mum", "a card about her reaches the screen with her on it")
+	life.pending = nil
 	local told = nil
 	for _, b in pack.guide.basics do
 		told = if b.title == "Your family" then b.text else told

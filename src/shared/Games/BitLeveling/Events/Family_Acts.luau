@@ -73,7 +73,7 @@ return {
 		{ "Bring {fy} the rest of the way", "{fy} stayed nine days, and cleaned something on each of them, and on the tenth sat down. 'I could live in a city,' said {fy}. 'Not this one.'", { bond = 7, home = 6, time = -1, mem = "You brought them home for nine days." } },
 	}),
 	-- they move in
-	card("fy_budgie", { kinds = OLD, their = { 60, 96 }, age = { 24, 70 }, near = true, bond = { 45, 100 }, w = 6, want = function(life, r)
+	card("fy_budgie", { kinds = OLD, their = { 60, 96 }, age = { 24, 70 }, near = true, bond = { 45, 100 }, w = 9, want = function(life, r)
 		return not r.fy.live and (life.home ~= nil or (life.flags.homeTier or 0) >= 1)
 	end }, "home", "Only For The Weekend", "{fy} is staying for the weekend. {fy} has brought one case, one lamp and one budgie. 'He doesn't travel well,' says {fy}, and hangs him in your window. On Monday {fy}'s name is on your letterbox, in pencil. 'Pencil doesn't count,' says {fy}.", {
 		{ "Go over it in pen", "The budgie can say two things now. One of them is your name. The other is 'shoes'.", { live = true, home = 8, bond = 9, mem = "You went over their name in pen." } },
@@ -97,7 +97,7 @@ return {
 		{ "Ring up about the other two stars", "'I can't discuss it,' said {fy}. 'I'm a member of the public.' There was a TV on behind {fy}. It was your Gate again.", { sanity = 5, bond = 3, mem = "You rang to complain about two stars." } },
 	}),
 	-- how much flour
-	card("fy_enough", { kinds = OLD, their = { 42, 96 }, age = { 13, 60 }, near = true, bond = { 45, 100 }, w = 6 }, "home", "Enough", "You ask {fy} how to make the dumplings. 'Flour,' says {fy}. How much? 'Enough.' And water? 'Till it's right.' And how long for? {fy} looks at you as if you'd asked how long a street is. 'Till you've finished talking,' says {fy}.", {
+	card("fy_enough", { kinds = OLD, their = { 42, 96 }, age = { 13, 60 }, near = true, bond = { 45, 100 }, w = 7 }, "home", "Enough", "You ask {fy} how to make the dumplings. 'Flour,' says {fy}. How much? 'Enough.' And water? 'Till it's right.' And how long for? {fy} looks at you as if you'd asked how long a street is. 'Till you've finished talking,' says {fy}.", {
 		{ "Write it down exactly like that", "It's on your wall. 'Enough. Till it's right. Till you've finished talking.' Yours come out like stones. But they're your stones.", { home = 5, bond = 6, mem = "You wrote it down word for word." } },
 		{ "Weigh everything {fy} picks up", "Four hundred and ten grams, every time, to the gram. You never told {fy}. It would be like telling somebody how they walk.", { intelligence = 2, bond = 3, mem = "You weighed the flour, and thought nobody saw." } },
 		{ "Stand next to {fy} and do it", "It isn't in your head at all. It's in your shoulder. Round about midnight {fy} stopped looking at your hands. Then you ate all of them.", { meal = true, bond = 9, time = -1, mem = "You stood at the table and did it till midnight." } },
@@ -117,7 +117,7 @@ return {
 		{ "Take the picture anyway", "It's on the fridge. Mr Bae has got one too. He rings his bell twice now, when he goes past your street.", { home = 5, luck = 1, mem = "Mr Bae is on the fridge." } },
 	}),
 	-- the thing you do when it goes wrong
-	card("fy_sofa", { kinds = { "child", "sibling" }, their = { 8, 17 }, age = { 16, 60 }, flags = { "licensed" }, near = true, w = 7, want = function(life, r)
+	card("fy_sofa", { kinds = { "child", "sibling" }, their = { 8, 17 }, age = { 16, 60 }, flags = { "licensed" }, near = true, w = 10, want = function(life, r)
 		return life.age > (r.age or 0)
 	end }, "home", "Move The Sofa", "{fy} wants you to teach something. Not the big shiny thing. 'The thing you do when it goes wrong,' says {fy}. Nobody has ever asked you for that one. You have to stop, and think about where you put your feet. You move the sofa.", {
 		{ "Teach {fy} how to fall over", "It took eleven goes and a lamp. In March {fy} came off a bike in front of a van, rolled, stood up, and said 'Ha.' You had to go and sit down.", { bond = 9, agility = 1, home = -2, mem = "You taught them how to fall over." } },
@@ -125,13 +125,13 @@ return {
 		{ "'When you're older.'", "'You weren't,' said {fy}. It's true. You weren't.", { bond = -6, willpower = 2, sanity = -2, mem = "You said when you're older. They're keeping count." } },
 	}),
 	-- up there
-	card("fy_roof", { kinds = OLD, their = { 66, 94 }, age = { 18, 70 }, near = true, w = 6 }, "rooftop", "I Am There", "{fy} is {fyTheir}, and on the roof. There's a ladder. The picture on the TV is bad, and {fy} is putting it right, with a coat hanger and no doubt at all. 'Stay THERE,' you shout. 'I AM there,' {fy} shouts back.", {
+	card("fy_roof", { kinds = OLD, their = { 66, 94 }, age = { 18, 70 }, near = true, w = 9 }, "rooftop", "I Am There", "{fy} is {fyTheir}, and on the roof. There's a ladder. The picture on the TV is bad, and {fy} is putting it right, with a coat hanger and no doubt at all. 'Stay THERE,' you shout. 'I AM there,' {fy} shouts back.", {
 		{ "Go up as well", "It's a very good view. You'd had no idea. The two of you watched the lights come on, and nobody mended anything.", { bond = 11, sanity = 3, body = -2, mem = "You came up on the roof, and forgot the TV." } },
 		{ "Hold the ladder, and say nothing", "It took an hour and a half. You've stood in front of things with nine eyes and been less scared. The picture's worse.", { bond = 5, willpower = 3, mem = "You held the ladder, and never said a word." } },
 		{ "Buy {fy} a new TV", "{fy} was very pleased with it. {fy} stands the old one on it.", { means = -0.5, sent = 1, bond = 4, home = 2, mem = "You bought a very good stand for the old TV." } },
 	}),
 	-- a word with the guild
-	card("fy_hot_lunch", { kinds = OLD, their = { 40, 92 }, age = { 16, 60 }, near = true, bond = { 50, 100 }, flags = { "licensed" }, w = 6, want = function(life)
+	card("fy_hot_lunch", { kinds = OLD, their = { 40, 92 }, age = { 16, 60 }, near = true, bond = { 50, 100 }, flags = { "licensed" }, w = 9, want = function(life)
 		return type(life.gd) == "table" and life.gd.guild ~= nil
 	end }, "office", "And A Hot Lunch", "There's a meeting going on at your guild. You look in through the glass. Your guild master is standing up. {fy} is in the guild master's chair, with a list. '...AND a hot lunch,' says {fy}. The guild master is writing it down.", {
 		{ "Back away, very quietly", "There's hot lunch on Tuesdays and Thursdays now. The whole guild thinks somebody important complained. Somebody did.", { meal = true, work = 4, bond = 4, mem = "You saw them at your guild, and pretended you hadn't." } },
@@ -139,7 +139,7 @@ return {
 		{ "'You can't DO this.'", "{fy} took you home by the sleeve. The next day there was hot lunch. Nobody at the table would look at you.", { bond = -6, willpower = 2, work = -2, home = 1, mem = "You were ashamed of them, for about a day." } },
 	}),
 	-- who held the camera
-	card("fy_camera", { kinds = GROWN, their = { 12, 96 }, age = { 12, 75 }, w = 4, want = function(life)
+	card("fy_camera", { kinds = GROWN, their = { 12, 96 }, age = { 12, 75 }, w = 3, want = function(life)
 		for _, x in life.relations or {} do
 			if not x.alive and type(x.fy) == "table" and x.fy.gone then
 				return true
@@ -160,7 +160,7 @@ return {
 		{ "Put it with the others", "There are nineteen now. You've never told anybody that you keep them. They're in order.", { willpower = 3, sanity = 1, mem = "They send cuttings. They don't know if you get them." } },
 	}),
 	-- a bus station two towns away
-	card("fy_bun", { kinds = { "grandparent", "mother", "father", "parent", "guardian" }, their = { 72, 97 }, age = { 16, 75 }, near = true, w = 6, special = "turn" }, "bus", "Wanting Your Supper", "A man rings you from a bus station two towns away. 'I've got somebody here,' he says. 'Lovely. A bit lost. Keeps telling me you'll be wanting your supper.' It's {fy}. You can hear {fy} telling him to do up his coat.", {
+	card("fy_bun", { kinds = { "grandparent", "mother", "father", "parent", "guardian" }, their = { 72, 97 }, age = { 16, 75 }, near = true, w = 8, special = "turn" }, "bus", "Wanting Your Supper", "A man rings you from a bus station two towns away. 'I've got somebody here,' he says. 'Lovely. A bit lost. Keeps telling me you'll be wanting your supper.' It's {fy}. You can hear {fy} telling him to do up his coat.", {
 		{ "'Don't move. Twenty minutes.'", "It took you forty. They were sharing a bun. 'THERE you are,' said {fy}, as if it had been you who was lost. You let it have been you.", { bond = 10, sanity = -2, mem = "You were lost, and they found you. That's how they tell it." } },
 		{ "Ask him to find the right bus", "He did better than that. He came too. His name's Mr Ko, and he's been to lunch twice.", { luck = 2, home = 3, bond = 2, mem = "You sent them home with Mr Ko. They like Mr Ko." } },
 		{ "Sew your number into {fy}'s coat", "And the street, and the bus. In the winter you found {fy}'s in yours, in the same place, in very small neat stitches.", { bond = 7, home = 4, mem = "Your number's in their coat. Theirs is in yours." } },

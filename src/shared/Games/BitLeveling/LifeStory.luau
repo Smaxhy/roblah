@@ -1253,7 +1253,9 @@ function LS.install(pack: any): any
 		end
 		-- the ones that have waited longest first
 		local function patience(id: string): number
-			return (deals[id] or 0) + (if any(id, TIMED) then 3 elseif any(id, FLAVOUR) then -1 else 0)
+			-- (one of the family's own, Family.luau: there's one every few years, and it's about how things
+			-- are at home now. It goes before what has only just come up)
+			return (deals[id] or 0) + (if any(id, TIMED) then 3 elseif starts(id, "fy_") then 2 elseif any(id, FLAVOUR) then -1 else 0)
 		end
 		local function longest(x: string, y: string): boolean
 			local wx, wy = patience(x), patience(y)
