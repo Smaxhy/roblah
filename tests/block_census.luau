@@ -28,7 +28,14 @@ local BUILT = {
 	["FormCrownFx.thing"] = "an anvil, a gate, riders, bells", ["FormCrownFx.tree"] = "a tree's trunk", ["FormCrownFx.fruit"] = "its fruit", ["FormUltFx.ball"] = "a sun under its petals",
 	["CrownFront.effects"] = "a tower breaking up", ["Mountain"] = "a mountain, a hand of stone", ["Dawn.noon"] = "the noon sun's rays", ["Furnace.open"] = "a furnace's doors", ["FormCrownFx.pour"] = "bubbles of venom",
 }
-local function built(by: string): boolean
+local BUILT_NAME = {
+	UltOrb = "a black sun: two hoops of light turn round it, and what it draws in runs to it",
+	Forged = "a great blade, shield, hammer, bell or plough put together of tubes, wedges and boards (client/PlayFxBladesKit)",
+}
+local function built(by: string, name: string): boolean
+	if BUILT_NAME[name] then
+		return true
+	end
 	for name in BUILT do
 		if string.find(by, name, 1, true) then
 			return true
@@ -147,10 +154,10 @@ return function(h: any, own: ((any) -> boolean)?): any
 					if L > LIT and not (shape == "Cylinder" and math.max(d.Color.R, d.Color.G, d.Color.B) < 0.25) then
 						add("lit", d, size, L * mid, extra)
 					end
-				elseif shape == "Wedge" and FIRM[mat] and mid >= 2 and L >= 3 and not d:FindFirstChildOfClass("Beam") and not built(d:GetAttribute("MadeBy") or "") then
+				elseif shape == "Wedge" and FIRM[mat] and mid >= 2 and L >= 3 and not d:FindFirstChildOfClass("Beam") and not built(d:GetAttribute("MadeBy") or "", d.Name) then
 					add("board", d, size, L * mid, extra)
 				elseif shape == "Ball" then
-					if low >= 1.2 and not FIRM[mat] and mat ~= "ForceField" and d.Transparency < 0.6 and not d:FindFirstChildOfClass("Beam") and not built(d:GetAttribute("MadeBy") or "") then
+					if low >= 1.2 and not FIRM[mat] and mat ~= "ForceField" and d.Transparency < 0.6 and not d:FindFirstChildOfClass("Beam") and not built(d:GetAttribute("MadeBy") or "", d.Name) then
 						add("ball", d, size, L * mid, extra)
 					end
 				elseif shape == "Wedge" or shape == "CornerWedge" then

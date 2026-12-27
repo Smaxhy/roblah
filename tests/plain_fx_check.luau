@@ -126,7 +126,7 @@ check(asked > 100 and #list == 0, "every picture asked for has a stand-in", tabl
 -- somewhere and IS a lamp, a sign or a lit window is scenery, and a body's own pieces are a body.)
 local SCENERY = {
 	["BossPhases"] = "pieces of the boss's own body", ["BackdropCity"] = "the city behind the menus", ["CombatWorld"] = "the effects room's own walls", ["DungeonMood"] = "reads parts, makes none", ["GateProps"] = "the police line: lamps",
-	["LifeMarks"] = "a lamp in the street", ["FormFx"] = "a body's two eyes", ["PlaceSets"] = "rooms", ["RiverTraffic"] = "boats", ["PlayerFx"] = "asks CombatFx.asLight", ["CombatFx"] = "the pool itself", ["FxPieces"] = "the pool's", ["FxShipped"] = "the light itself",
+	["LifeMarks"] = "a lamp in the street", ["FormFx"] = "a body's two eyes", ["PlaceSets"] = "rooms", ["RiverTraffic"] = "boats", ["DungeonShow"] = "a hall's own set: a lift and its lamps, the cracks of a stone that rolls", ["NpcPoses"] = "the lit screen of a phone in a hand", ["PlayerFx"] = "asks CombatFx.asLight", ["CombatFx"] = "the pool itself", ["FxPieces"] = "the pool's", ["FxShipped"] = "the light itself",
 }
 local raw = {}
 for _, file in fs.readDir("src/client") do
@@ -283,13 +283,17 @@ section("wide", function()
 	end
 	check(#wrong == 0, "water, ice, shields and walls are strokes of light, never a wide box", table.concat(wrong, ", "))
 	local Play = h.optional("PlayFx")
-	local done = {}
+	local done, plays = {}, 0
 	h.casterModel = stand()
 	for _, ab in A.list do
 		-- (one of each play; "forms": every form of each, nine minutes)
 		local key = if ab.play then ab.play .. (if only and only.forms then "/" .. tostring(ab.form) else "") else nil
+		local mineNow = false
 		if key and not done[key] then
-			done[key] = true
+			done[key], plays = true, plays + 1
+			mineNow = not of or plays % tonumber(of) == tonumber(part) - 1
+		end
+		if mineNow then
 			local n = 9000 + #ab.id
 			for ev in Play.ON[ab.play] or {} do
 				pcall(Play.on, {
@@ -618,6 +622,43 @@ section("weapons", function()
 			PFX.shot(me, V(0, 4, 4), V(0, 3, -12), { string = id, element = "fire", arrow = id == "pierceShot" })
 		end)
 	end
+end)
+
+-- WHAT A GATE'S POWERS DO (client/PowerFx): each of them, as the server says it
+section("powers", function()
+	local Pow = h.optional("PowerFx")
+	check(Pow ~= nil, "client/PowerFx loads", h.unloaded and h.unloaded.PowerFx)
+	if not Pow then
+		return
+	end
+	local ME, FOE = V(0, 3, 6), V(0, 3, -4)
+	local across = { from = P(V(-7, 0.1, 4)), to = P(V(7, 0.1, -3)), left = 1 }
+	local SAY: { [string]: any } = {
+		take = { at = P(ME) }, shards = { at = P(ME) }, notyet = { at = P(ME) }, cut = { from = P(ME), to = P(V(0, 3, -12)) }, trail = across, ice = across,
+		mirror = { at = P(V(-3, 3, 2)), look = P(V(0.4, 0, -1)), wait = 0.55 }, star = { fall = 0.42 }, mote = { fall = 0.7 },
+	}
+	for how in Pow.ON do
+		for _, kind in if how == "take" then { "storm", "fire", "frost", "shade", "light", "stone", "deal" } else { "storm" } do
+			local me = stand("plain_katana", ME, 2, true)
+			h.casterModel, h.player = me, { UserId = 1, Character = me }
+			local d: any = { fx = "power", how = how, player = 1, floor = 0, at = P(FOE), radius = 14, wait = 0.1, kind = kind }
+			for k, v in SAY[how] or {} do
+				d[k] = v
+			end
+			pulse("a power, " .. how .. (if how == "take" then " of " .. kind else ""), 1.4, function()
+				Pow.play(d)
+			end)
+			h.reset()
+		end
+	end
+	local me = stand("plain_katana", ME, 2, true)
+	h.casterModel, h.player = me, { UserId = 1, Character = me }
+	h.unwrap(me):SetAttribute("Pow_orbs", 5)
+	table.insert(steppers, function()
+		Pow.step(h.now() + 1)
+	end)
+	pulse("a power, orbs", 1.2, function() end)
+	table.remove(steppers)
 end)
 
 section("gates", function()

@@ -465,6 +465,10 @@ function GateScenes.closes(P: any, S: any, d: any, api: any): boolean
 		for _, q in { -1, 1 } do
 			local p = base + inward * (11 + i * (min(deep, 74) - 16) / pairs_) + side * (half * q) + UP * 6
 			local wisp = K.part(V(0.1, 0.1, 0.1), F(p), COLD:Lerp(WHITE, 0.4), M.Neon, 1)
+			pcall(function()
+				-- (a flame, never a lit block)
+				(require((script.Parent :: any).FxShipped) :: any).wear(wisp)
+			end)
 			local lamp = if i <= 2 or not K.low then K.light(p, COLD, 0, 24) else nil
 			local t0 = T3 + (i - 1) * 0.15 + 0.05
 			K.every(function(t: number)
