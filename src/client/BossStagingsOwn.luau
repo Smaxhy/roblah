@@ -802,8 +802,11 @@ return function(S: any, help: any)
 				local d = V(cos(a), 0, sin(a))
 				local lean = if ring == 0 then 24 else -24
 				local p = mid + d * (C.R * 0.62 + 1.5) + UP * (H * (if ring == 0 then 0.3 else -0.3))
-				local b = C:block(V(H * 0.24, H * 0.66, 0.24), CFrame.lookAt(p, p + d) * rx(-lean), glass, M.Glass, if i % 3 == 0 then "WedgePart" else "Part", 0.42)
-				table.insert(panes, { b = b, d = d })
+				-- (each a facet that comes to a point, up above and down below: two wedges, their tall backs together)
+				local cf = CFrame.lookAt(p, p + d) * rx(-lean) * rz(ring * 180)
+				for s = -1, 1, 2 do
+					table.insert(panes, { b = C:block(V(0.24, H * 0.66, H * 0.12), cf * F(s * H * 0.06, 0, 0) * ry(-s * 90), glass:Lerp(WHITE, (s + 1) * 0.09), M.Glass, "WedgePart", 0.36), d = d })
+				end
 			end
 		end
 		C:block(V(0.3, H * 2, 0.3), F(mid + UP * (H * 1.6)), edge, M.Neon, nil, 0.4)
@@ -861,8 +864,8 @@ return function(S: any, help: any)
 		C:pose(2.8, 3.3, { Torso = rx(-26), Head = rx(-10), WingR = rz(-40), WingL = rz(40), ArmR = rx(60) * rz(44), ArmL = rx(60) * rz(-44) }, "inOut")
 		C:pose(3.6, 4.1, { Torso = rx(4), Head = rx(4), WingR = rz(50), WingL = rz(-50), ArmR = rx(10) * rz(40), ArmL = rx(10) * rz(-40) }, "out")
 		C:pose(4.4, 4.65, with(ROAR, { WingR = rz(62), WingL = rz(-62) }), "out")
-		local lake = C:round(V(1, 0.4, 1), F(f + UP * 0.06), rgb(24, 62, 74), M.Glass, 0.08)
-		local under = C:round(V(1, 0.3, 1), F(f + UP * 0.02), hot, M.Neon, 0.2)
+		local lake = C:round(V(1, 0.4, 1), F(f + UP * 0.06), rgb(24, 62, 74), M.Glass, 0.08, "pool") -- (its glass hides what is see-through behind it)
+		local under = C:round(V(1, 0.3, 1), F(f + UP * 0.02), hot, M.Neon, nil, "pool")
 		C:shot(1.55, C:out(1.35, 0.6, 0.5), C:out(1.2, 0.5, 0.36), C:p(0, 0, 0), C:p(0, 0, 0.05), { ease = "linear", fov = { 58, 52 } })
 		C:shot(1.2, C:out(1.05, -0.14, 0.05), C:out(0.95, -0.1, 0.06), C:p(0, 0, 0.12), C:p(0, 0, 0.24), { ease = "smooth", fov = { 48, 42 } })
 		C:shot(1.05, C:out(1.3, 0.5, 0.06), C:out(1.24, 0.42, 0.1), C:p(0, 0, 0.3), C:p(0, 0, 0.62), { ease = "out", fov = { 68, 62 }, roll = { -4, 0 } })
@@ -941,7 +944,7 @@ return function(S: any, help: any)
 		local turn = C.root.CFrame.Rotation
 		-- (built while it is still down there: everything is framed for where it is going to stand)
 		C.lifted = UP * (full - C.root.CFrame.Position.Y)
-		local glow = C:round(V(1, 0.3, 1), F(f + UP * 0.05), tint, M.Neon, 1)
+		local glow = C:round(V(1, 0.3, 1), F(f + UP * 0.05), tint, M.Neon, 1, "glow")
 		C:shot(T1, C:out(1.0, 0.52, 0.06), C:out(0.86, 0.46, 0.05), C:p(0, 0, 0.03), C:p(0, 0, 0.08), { ease = "smooth", fov = { 56, 46 }, roll = { -3, 0 } })
 		C:shot(T2 - T1, C:out(0.82, -0.36, 0.05), C:out(1.12, -0.4, 0.1), C:p(0, 0, 0.2), C:p(0, 0, 0.34), { ease = "out", fov = { 74, 58 } })
 		-- (over your shoulder, if you can see it from there: it is as big as it is because you're that small)

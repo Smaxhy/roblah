@@ -157,6 +157,31 @@ do
 	check((kinds.fire or 0) - (had.fire or 0) >= 4 and (kinds.bulb or 0) - (had.bulb or 0) >= 9, "a guild's fires burn and its candles glow")
 	parent:Destroy()
 end
+-- every lit part a piece of play makes by name is one of those WorldGlow knows (the city's own signs, strips and
+-- windows, and a flag's trim, are lit panes and stay so)
+do
+	local fs = require("@lune/fs")
+	local PANES = { Trim = true, Bulb = true, ReliefBoat = true, ["Paper lantern"] = true }
+	local unknown = {}
+	local function known(name: string): boolean
+		return Glow.KIND[name] ~= nil or Glow.KIND[(string.gsub(name, "%d+$", ""))] ~= nil or PANES[name] == true
+	end
+	local function read(file: string)
+		local src = fs.readFile("src/server/HunterLive/" .. file .. ".luau")
+		for line in string.gmatch(src, "[^\n]+") do
+			-- (an island's things are lit when they say nothing else)
+			local lit = string.find(line, "Material.Neon", 1, true) or (file == "IslandOps" and string.match(line, "^%s*name = ") and not string.find(line, "mat = ", 1, true) and not string.find(line, "clear = 1", 1, true))
+			local name = lit and (string.match(line, "name = \"([%w ]+)\"") or string.match(line, "Name ?= ?\"([%w ]+)\"") or string.match(line, "part%([%w%.]*,? ?\"([%w ]+)\"") or string.match(line, "piece%(\"([%w ]+)\""))
+			if name and not known(name) then
+				table.insert(unknown, file .. ": " .. name)
+			end
+		end
+	end
+	for _, file in { "Arena", "BossGames", "Dungeon", "DungeonShift", "GateAccess", "GuildWars", "IslandDuty", "IslandHard", "IslandOps", "NightCrossing", "OffDuty", "RogueHunt", "TrialHalls" } do
+		read(file)
+	end
+	check(#unknown == 0, "a lit part nobody draws as light: " .. table.concat(unknown, ", "))
+end
 -- the pieces that only come up in play, as the server makes them
 local function piece(name: string, size: any, mat: string, clear: number, shape: string?, cf: any?): any
 	local p = I.new("Part")
@@ -170,6 +195,9 @@ local function piece(name: string, size: any, mat: string, clear: number, shape:
 	return p
 end
 for _, row in {
+	{ "ArcSwitch", Vector3.new(3.4, 4, 3.4), "Neon", 0.15, "gem" }, { "Heartstone", Vector3.new(4.4, 4.4, 4.4), "Neon", 0, "gem" }, { "FrontRunner", Vector3.new(4, 5, 4), "Neon", 0, "bulb" }, { "HouseFire", Vector3.new(5, 4, 5), "Neon", 0.2, "fire" },
+	{ "TrialSweep", Vector3.new(0.16, 13, 13), "Neon", 0.45, "worn", "Cylinder" }, { "WarPoint3", Vector3.new(0.4, 22, 22), "Neon", 0.55, "worn", "Cylinder" }, { "TrialRing", Vector3.new(0.4, 0.14, 1.9), "Neon", 0, "worn" }, { "TrialLamp", Vector3.new(1.4, 1.6, 1.4), "Neon", 0, "bulb" },
+	{ "SignalBell", Vector3.new(3.2, 3, 3.2), "Neon", 0, "bulb", "Ball" }, { "Aurora", Vector3.new(17, 14, 0.32), "WasNeon", 0.68, "curtain" }, { "NestHeart", Vector3.new(8, 11, 8), "Glass", 0.1, "gem", "Ball" },
 	{ "Flame", Vector3.new(2.8, 4.6, 2.8), "Neon", 1, "fire" }, { "ColdFlame", Vector3.new(5, 9, 5), "Glass", 0.15, "fire" }, { "TorchFlame", Vector3.new(1.3, 2.2, 1.3), "Neon", 0, "fire" },
 	{ "Seal", Vector3.new(22, 17, 1.6), "Glass", 0.35, "curtain" }, { "Bond", Vector3.new(0.5, 0.5, 14), "Neon", 0.3, "worn" }, { "HelpUp", Vector3.new(5, 0.3, 5), "Glass", 0.45, "worn" },
 	{ "GoalPit", Vector3.new(60, 0.7, 1.6), "Glass", 0.25, "worn" }, { "PowerCrystal3", Vector3.new(2.6, 6, 2.6), "Neon", 0.1, "gem" }, { "DenCrystal", Vector3.new(3.4, 12, 3.4), "Glass", 0.1, "gem" },

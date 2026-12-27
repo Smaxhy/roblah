@@ -4,12 +4,13 @@
 	block, ball or board, no bare band, and something to see from the first tenth of a second on.
 	(tests/plain_fx_check plays one of each kind and looks twice; this is for a slot, a class or a pack.)
 		lune run tests/move_play_check beats FILE
-		lune run tests/cast_fx_check FILE [low|high] [part/of] [slot=G] [class=mage] [id,id] [all] [table]
+		lune run tests/cast_fx_check FILE [low|high] [part/of] [slot=G] [class=mage] [element=earth] [id,id] [all] [table]
 	Without `all`: one move of each play, form and element (they draw the same shapes).
 ]]
 local process = require("@lune/process")
 local H = require("../tools/vfx/fx_harness")
 local file, tier, part, of, slot, class, ids, all, TABLE = nil, "high", 1, 1, nil, nil, nil, false, false
+local matter: string? = nil
 for _, a in process.args do
 	local p, n = string.match(a, "^(%d+)/(%d+)$")
 	if p then
@@ -22,6 +23,8 @@ for _, a in process.args do
 		slot = string.sub(a, 6)
 	elseif string.sub(a, 1, 6) == "class=" then
 		class = string.sub(a, 7)
+	elseif string.sub(a, 1, 8) == "element=" then
+		matter = string.sub(a, 9)
 	elseif a == "all" then
 		all = true
 	elseif a == "table" then
@@ -50,7 +53,7 @@ local C = require("../tools/vfx/cast_move").new(h, file or error("a file of beat
 local had, n, played = {}, 0, 0
 local dark, late = {}, {}
 for _, ab in C.list do
-	if (slot and ab.slot ~= slot) or (class and C.classOf(ab) ~= class) or (ids and not ids[ab.id]) or not (ab.play or ab.shape) then
+	if (matter and ab.element ~= matter) or (slot and ab.slot ~= slot) or (class and C.classOf(ab) ~= class) or (ids and not ids[ab.id]) or not (ab.play or ab.shape) then
 		continue
 	end
 	local key = if all or ids then ab.id elseif ab.play then ab.play .. "/" .. tostring(ab.form) .. "/" .. tostring(ab.element) else tostring(ab.shape) .. "/" .. tostring(ab.element) .. "/" .. C.classOf(ab)
@@ -63,7 +66,9 @@ for _, ab in C.list do
 		continue
 	end
 	played += 1
+	h.step = 0.25 -- (what the last one left runs out in big steps: nobody looks at it)
 	local m = C.begin(ab, {})
+	h.step = 1 / 30
 	local i, first = 0, nil
 	local function look(t: number)
 		i += 1
@@ -95,7 +100,7 @@ local function check(ok: boolean, name: string, extra: string?)
 	print((if ok then "  ok    " else "  FAIL  ") .. name .. (if ok then "" else " (" .. tostring(extra) .. ")"))
 	failed += if ok then 0 else 1
 end
-print(string.format("%d moves cast (%s%s)", played, tier, if slot then ", slot " .. slot else ""))
+print(string.format("%d moves cast (%s%s), %.0f s", played, tier, if slot then ", slot " .. slot else "", os.clock()))
 local list = {}
 for f, c in faults do
 	table.insert(list, c .. "x " .. f)
