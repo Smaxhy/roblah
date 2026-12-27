@@ -556,6 +556,11 @@ do
 	fam.join(life)
 	v = fam.view(sim, life)
 	check(#v.people == 1 and v.people[1].call == "Mum" and v.people[1].id == mum.id and #v.people[1].does >= 1, "and what each of them does for you")
+	local told = nil
+	for _, b in pack.guide.basics do
+		told = if b.title == "Your family" then b.text else told
+	end
+	check(told ~= nil and #told < 260 and string.find(told, "MY FAMILY", 1, true) ~= nil, "the Guide says it once, and where to look", told)
 	-- who of the family is where: for a Gate that breaks (Fallout asks this one)
 	local place = life.district
 	local bro, kid = person(life, "sibling", 60, 34), person(life, "child", 90, 7)

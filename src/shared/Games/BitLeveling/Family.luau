@@ -1710,6 +1710,14 @@ function F.install(pack: any): any
 	end
 
 	-- ── into the rest of the game ──
+	-- (the Guide's first page: server/Guide)
+	local pages = type(pack.guide) == "table" and pack.guide.basics
+	if type(pages) == "table" then
+		table.insert(pages, math.max(1, #pages), {
+			title = "Your family",
+			text = "Close, they pay for school, buy your first gear, feed you before a Gate, and get you up again once inside. Cold, they don't. Then you have more time, and hit harder. PEOPLE, then MY FAMILY, says what each of them does for you, and needs.",
+		})
+	end
 	local story = pack.lifeStory
 	if story then
 		local year, after = story.year, story.afterChoice
