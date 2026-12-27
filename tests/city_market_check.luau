@@ -1553,6 +1553,82 @@ do
 		local _ = gained
 	end
 	check(broken == nil, deals .. " deals, " .. sales .. " sales and " .. tells .. " talks over 24 players: every won and every thing is accounted for", broken)
+	-- a life that ends in the middle of it: what it had on bids and what was up with the city goes on,
+	-- and comes to the next life
+	local lost, onBids, upThen, wonThen, soldThen = nil, 0, 0, 0, 0
+	for run = 1, 24 do
+		local w = world(2 + run % 5, Weapons.CLASSES[1 + run % 6], { money = rint(6000, 60000) })
+		for _, r in w.all() do
+			if r.mode == "auction" and not r.mine and rnd() < 0.6 then
+				-- (some just the least, some more than anybody else would give)
+				w.call("bid", { id = r.id, amount = if rnd() < 0.5 then math.max(r.minBid, math.floor(math.min(w.life.money / 3, r.minBid * 4))) else r.minBid })
+			elseif r.mode == "fixed" and r.kind == "weapon" and r.price < w.life.money / 4 and rnd() < 0.5 then
+				w.call("buy", { id = r.id, price = r.price })
+			end
+		end
+		for _ = 1, 2 do
+			if #w.life.stash > 0 then
+				w.call("citySale", { item = { kind = "weapon", gear = w.life.stash[1] } })
+			end
+		end
+		local function have(): (number, number)
+			local life = w.data.life
+			local m, n = w.data.marketWallet or 0, 0
+			if life.alive then
+				m += life.money
+				n += #life.stash + #(life.wardrobe or {}) + (if life.gear and life.gear.weapon then 1 else 0)
+			end
+			for _, e in w.data.auction.locker do
+				n += if e.item.k == "w" or e.item.k == "a" then 1 else 0
+			end
+			for _, L in w.data.auction.city.shelf do
+				m += L.mine or 0
+			end
+			for _ in w.data.auction.city.sales do
+				n += 1
+			end
+			return m, n
+		end
+		w.data.life.alive = false -- (what was in its pocket and its bag goes with it, as everywhere)
+		local m0, n0 = have()
+		onBids += if m0 > 0 then 1 else 0
+		upThen += if n0 > 0 then 1 else 0
+		local before = #w.data.auction.hist
+		w.pass(rint(20, 5000))
+		w.ah.step()
+		w.open()
+		if run % 2 == 0 then
+			w.data.auction = serde.decode("json", serde.encode("json", w.data.auction))
+		end
+		local nextLife = sim:newLife({ seed = 5000 + run, difficulty = "normal" })
+		nextLife.pending, nextLife.queue = nil, {}
+		nextLife.money, nextLife.stash, nextLife.gear, nextLife.wardrobe = 250, {}, {}, {}
+		w.data.life = nextLife
+		w.ah.step()
+		w.open()
+		w.pass(86400 * 2)
+		w.ah.step()
+		w.open()
+		local want, things = m0 + 250, n0
+		for i, h in w.data.auction.hist do
+			if i > before then
+				if h.why == "won" or h.why == "bought" then
+					want -= h.price
+					things += if h.item.k == "w" or h.item.k == "a" then 1 else 0
+					wonThen += 1
+				elseif h.why == "sold" then
+					want += h.money
+					things -= 1
+					soldThen += 1
+				end
+			end
+		end
+		local m1, n1 = have()
+		if m1 ~= want or n1 ~= things or next(w.data.auction.city.sales) ~= nil then
+			lost = lost or string.format("run %d: %d million won and %d things, it should be %d and %d", run, m1, n1, want, things)
+		end
+	end
+	check(lost == nil and onBids >= 12 and upThen >= 8 and wonThen >= 3 and soldThen >= 3, string.format("a life ends with money on bids (%d times) and things up (%d): %d won and %d sold after it, and all of it comes to the next life", onBids, upThen, wonThen, soldThen), lost)
 	-- a save somebody broke
 	local w = world(2, "mage")
 	w.open()
