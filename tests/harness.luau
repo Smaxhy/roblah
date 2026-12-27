@@ -578,6 +578,123 @@ local function layoutPass()
 	end
 end
 
+-- WHAT A LAYOUT HOLDS (RIG_REAL): how wide and how tall, about as Roblox works it out: a list's
+-- children with the gaps between them, a grid's cells, words that wrap (half their size a letter), and
+-- things that grow with what is in them. Without it AbsoluteContentSize was always 0, and a page that
+-- fits itself to what it holds never did so here
+local contentOf: (any, number, number, number) -> (number, number)
+local function plainText(real): string
+	local t = tostring(readOr(real, "Text", ""))
+	return if readOr(real, "RichText", false) then (string.gsub(t, "<[^>]+>", "")) else t
+end
+-- (how much of its room a thing takes, in its parent's own pixels)
+local function needs(real, roomW: number, roomH: number, depth: number): (number, number)
+	local size = real.Size
+	local auto = tostring(readOr(real, "AutomaticSize", "None")):gsub("^.*%.", "")
+	local w, h = size.X.Scale * roomW + size.X.Offset, size.Y.Scale * roomH + size.Y.Offset
+	if auto ~= "None" and depth < 24 then
+		local pad = real:FindFirstChildOfClass("UIPadding")
+		local px = if pad then pad.PaddingLeft.Offset + pad.PaddingRight.Offset else 0
+		local py = if pad then pad.PaddingTop.Offset + pad.PaddingBottom.Offset else 0
+		local growX, growY = string.find(auto, "X") ~= nil, string.find(auto, "Y") ~= nil
+		local cw, ch = 0, 0
+		if real:IsA("TextLabel") or real:IsA("TextButton") or real:IsA("TextBox") then
+			local tall, wraps, n = readOr(real, "TextSize", 14), readOr(real, "TextWrapped", false), 0
+			for line in string.gmatch(plainText(real) .. "\n", "(.-)\n") do
+				local long = #line * tall * 0.5
+				n += if wraps and not growX and w - px > 1 then math.max(1, math.ceil(long / (w - px))) else 1
+				cw = math.max(cw, long)
+			end
+			ch = if plainText(real) == "" then 0 else n * tall * 1.2
+		end
+		local iw, ih = contentOf(real, (if growX then math.max(w, roomW) else w) - px, h - py, depth + 1)
+		cw, ch = math.max(cw, iw), math.max(ch, ih)
+		w = if growX then math.max(w, cw + px) else w
+		h = if growY then math.max(h, ch + py) else h
+	end
+	local limit = real:FindFirstChildOfClass("UISizeConstraint")
+	if limit then
+		w = math.clamp(w, limit.MinSize.X, math.max(limit.MinSize.X, limit.MaxSize.X))
+		h = math.clamp(h, limit.MinSize.Y, math.max(limit.MinSize.Y, limit.MaxSize.Y))
+	end
+	local own = uiScaleOf(real)
+	return w * own, h * own
+end
+contentOf = function(holder, w: number, h: number, depth: number): (number, number)
+	local list, grid = holder:FindFirstChildOfClass("UIListLayout"), holder:FindFirstChildOfClass("UIGridLayout")
+	local along = list ~= nil and string.find(tostring(list.FillDirection), "Horizontal") ~= nil
+	local wraps = along and readOr(list, "Wraps", false)
+	local sum, most, n, wide, rows, line = 0, 0, 0, 0, 0, 0
+	for _, c in holder:GetChildren() do
+		if c:IsA("GuiObject") and c.Visible then
+			n += 1
+			if not grid then
+				local cw, ch = needs(c, w, h, depth)
+				if list then
+					local gap = list.Padding.Offset
+					if wraps and line > 0 and line + gap + cw > w then
+						rows, wide, line, most = rows + most + gap, math.max(wide, line), 0, 0
+					end
+					line += (if line > 0 then gap else 0) + cw
+					sum += (if n > 1 then gap else 0) + ch
+					most = math.max(most, ch)
+					wide = math.max(wide, cw)
+				else
+					local pos = c.Position
+					wide = math.max(wide, (if pos.X.Scale == 0 then pos.X.Offset else 0) + (if c.Size.X.Scale == 0 then cw else 0))
+					most = math.max(most, (if pos.Y.Scale == 0 then pos.Y.Offset else 0) + (if c.Size.Y.Scale == 0 then ch else 0))
+				end
+			end
+		end
+	end
+	if grid and n > 0 then
+		local cell, gap = grid.CellSize, grid.CellPadding
+		local cw, ch = cell.X.Scale * w + cell.X.Offset, cell.Y.Scale * h + cell.Y.Offset
+		local gx, gy = gap.X.Scale * w + gap.X.Offset, gap.Y.Scale * h + gap.Y.Offset
+		local across = math.max(1, math.floor((w + gx + 0.01) / math.max(1, cw + gx)))
+		if grid.FillDirectionMaxCells > 0 then
+			across = math.min(across, grid.FillDirectionMaxCells)
+		end
+		local down = math.ceil(n / across)
+		across = math.min(across, n)
+		return across * cw + (across - 1) * gx, down * ch + (down - 1) * gy
+	elseif along then
+		return math.max(wide, line), rows + most
+	elseif list then
+		return wide, sum
+	end
+	return wide, most
+end
+-- (a layout's content, or a scrolling page's canvas, in real pixels)
+local function contentSize(real, canvas: boolean?): (number, number)
+	local holder = if canvas then real else real.Parent
+	if not holder or not holder:IsA("GuiObject") then
+		return 0, 0
+	end
+	local _, _, w, h, k = absRect(holder)
+	local pad = holder:FindFirstChildOfClass("UIPadding")
+	local px = if pad then pad.PaddingLeft.Offset + pad.PaddingRight.Offset else 0
+	local py = if pad then pad.PaddingTop.Offset + pad.PaddingBottom.Offset else 0
+	k = math.max(0.001, k)
+	local cw, ch = contentOf(holder, w / k - px, h / k - py, 1)
+	return cw * k, ch * k
+end
+local watched: { [any]: { number } } = {} -- the layouts somebody listens to -> what they were last told
+local function contentPass()
+	for p, last in watched do
+		local real = realOf[p]
+		local ok, w, h = pcall(contentSize, real)
+		if not ok then
+			watched[p] = nil
+		elseif math.abs(w - last[1]) > 0.5 or math.abs(h - last[2]) > 0.5 then
+			last[1], last[2] = w, h
+			if propSignals[p] and propSignals[p].AbsoluteContentSize then
+				propSignals[p].AbsoluteContentSize:Fire()
+			end
+		end
+	end
+end
+
 local born = byInstance() -- instance (real) -> the frame it was made in (RIG_REAL)
 local newborn = {} -- (the proxies of this frame)
 local function absolute(real, key: string)
@@ -589,6 +706,10 @@ local function absolute(real, key: string)
 		return roblox.Vector2.new(w, h)
 	elseif key == "AbsolutePosition" then
 		return roblox.Vector2.new(x, y)
+	elseif key == "AbsoluteCanvasSize" and Harness.net.real then
+		local ok, cw, ch = pcall(contentSize, real, true)
+		local pad = real:FindFirstChildOfClass("UIPadding")
+		return roblox.Vector2.new(math.max(w, if ok then cw else 0), math.max(h, (if ok then ch else 0) + (if pad then pad.PaddingTop.Offset + pad.PaddingBottom.Offset else 0)))
 	elseif key == "AbsoluteCanvasSize" then
 		-- big on purpose: code that scrolls to the end sets CanvasPosition past the end, and
 		-- the renderer clamps it to the real end once it knows how tall the content is
@@ -602,6 +723,13 @@ local function absolute(real, key: string)
 		end
 		return r
 	elseif key == "AbsoluteContentSize" then
+		local last = Harness.net.real and watched[proxyOf[real]]
+		if last then
+			return roblox.Vector2.new(last[1], last[2])
+		elseif Harness.net.real then
+			local ok, cw, ch = pcall(contentSize, real)
+			return roblox.Vector2.new(if ok then cw else 0, if ok then ch else 0)
+		end
 		return roblox.Vector2.new(0, 0)
 	end
 	return roblox.Vector2.new(w, h)
@@ -791,6 +919,8 @@ function Methods.GetPropertyChangedSignal(p, prop)
 		local _ = readOr(real, prop, nil) -- (a typo in the name would fail here in ui_smoke)
 	elseif lateLayout and real:IsA("GuiBase2d") then
 		rectOf(real) -- (watched: its size is told once it's laid out)
+	elseif Harness.net.real and prop == "AbsoluteContentSize" then
+		watched[p] = watched[p] or { 0, 0 }
 	end
 	propSignals[p] = propSignals[p] or {}
 	propSignals[p][prop] = propSignals[p][prop] or Signal.new()
@@ -1323,7 +1453,7 @@ local function step()
 		newborn = {}
 		for _, p in list do
 			local ps = propSignals[p]
-			for _, key in { "AbsoluteSize", "AbsolutePosition", "AbsoluteContentSize", "AbsoluteWindowSize" } do
+			for _, key in { "AbsoluteSize", "AbsolutePosition", "AbsoluteWindowSize" } do
 				if ps and ps[key] then
 					ps[key]:Fire()
 				end
@@ -1332,6 +1462,9 @@ local function step()
 	end
 	now += FRAME
 	updateTweens()
+	if Harness.net.real and frameNo % 2 == 0 then
+		contentPass()
+	end
 	if lateLayout then
 		layoutPass()
 		flushDeferred()
