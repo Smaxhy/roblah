@@ -23,6 +23,13 @@
 		Land.builder(root, origin, pace?) -> B
 			B.group(name) ; B.put(name, pos, size, color, mat, solid?, rot?, o?) ; B.count
 			(pace: called after every part and every row of looking; it rests when its slice is used up)
+			o = { shape, clear, shine, shadow, wedge,
+			      role, turn    the world kit's mesh for this part (Hunter/WorldKit), and the degrees it is turned
+			      cover         only there for the parts-built look: gone once the mesh around it is on
+			      ghost         never seen itself: only its mesh is
+			      loose }       stands on something else than the ground (it isn't grown down to it)
+			B.close(at, reach?) -> is this a place a Hunter walks right past (a way, a place, a hall)?
+			B.roles             how many parts have a mesh so far
 
 	Nothing here moves, nothing here is random from one build to the next.
 ]]
@@ -99,7 +106,7 @@ Land.onPath = onPath
 -- by its middle can have a corner over a ledge: these pieces grow downwards until every corner of
 -- their foot is in the earth (a house on a slope gets a taller footing, as a real one would).
 local FEET: { [string]: boolean } = {}
-for _, n in { "Trunk", "PalmFoot", "Root", "Boulder", "Crag", "Footing", "StoneHouse", "LanternPost", "SignPost", "TentPole", "TentBack", "Plinth", "WardStone", "DryStone", "Sandbags", "Stake", "Crate", "Kerb", "Post", "ArchFoot", "SeaStack", "Basalt", "ReefRock", "WindTower", "BellTower", "RelayHut", "Pillar", "Well", "RackPost", "Dais", "SaltHeap", "RimTooth", "GlassSpire", "GlassFoot", "Lighthouse", "Turbine", "PierLight", "WashPost", "Resin", "Throne", "HallColumn", "Bush", "Pampas", "ChestBody", "Cot", "FallenDrum", "GateFoot", "Wreckage", "EggBed", "RoomStep", "RibPost", "QuayStone", "CraneLeg", "MillFoot", "VanWheel" } do
+for _, n in { "Trunk", "PalmFoot", "Root", "Boulder", "Crag", "Footing", "StoneHouse", "LanternPost", "SignPost", "TentPole", "TentBack", "Plinth", "WardStone", "DryStone", "Sandbags", "Stake", "Crate", "Kerb", "Post", "ArchFoot", "SeaStack", "Basalt", "ReefRock", "WindTower", "BellTower", "RelayHut", "Pillar", "Well", "RackPost", "Dais", "SaltHeap", "RimTooth", "GlassSpire", "GlassFoot", "Lighthouse", "Turbine", "PierLight", "WashPost", "Resin", "Throne", "HallColumn", "Bush", "Pampas", "ChestBody", "Cot", "FallenDrum", "GateFoot", "Wreckage", "EggBed", "RoomStep", "RibPost", "QuayStone", "CraneLeg", "MillFoot", "VanWheel", "Barrel", "Counter", "CraneFoot", "FlagPole", "MillStep" } do
 	FEET[n] = true
 end
 Land.FEET = FEET
@@ -137,8 +144,25 @@ function plant(land: any, pos: Vector3, size: Vector3, rot: CFrame): (Vector3, V
 	return pos + down * (need / 2), V(own[1], own[2], own[3])
 end
 
+-- (which roles the world kit knows: a mesh that isn't made yet is not asked for, the blocks stay)
+local made: { [string]: boolean }? = nil
+local function has(role: string): boolean
+	if not made then
+		local list: { [string]: boolean } = {}
+		pcall(function()
+			local kit: any = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WorldKit"))
+			for _, r in kit.ROLES do
+				list[r] = true
+			end
+		end)
+		made = list
+	end
+	return (made :: any)[role] == true
+end
+Land.has = has
+
 function Land.builder(root: Instance, origin: Vector3, pace: (() -> ())?): any
-	local B: any = { root = root, origin = origin, into = root, count = 0, batch = 0, lights = 0, pace = pace or function() end }
+	local B: any = { root = root, origin = origin, into = root, count = 0, batch = 0, lights = 0, roles = 0, reach = 40, pace = pace or function() end }
 	function B.group(name: string, parent: Instance?): Model
 		local m = Instance.new("Model")
 		m.Name = name
@@ -147,7 +171,10 @@ function Land.builder(root: Instance, origin: Vector3, pace: (() -> ())?): any
 		return m
 	end
 	function B.put(name: string, pos: Vector3, size: Vector3, color: Color3, mat: Enum.Material, solid: boolean?, rot: CFrame?, o: any?): BasePart
-		if B.land and FEET[name] then
+		if o and o.ghost and not has(o.role) then
+			return nil :: any
+		end
+		if B.land and FEET[name] and not (o and o.loose) then
 			pos, size = plant(B.land, pos, size, rot or CFrame.identity)
 		end
 		local p: any = Instance.new(if o and o.wedge then "WedgePart" else "Part")
@@ -171,6 +198,20 @@ function Land.builder(root: Instance, origin: Vector3, pace: (() -> ())?): any
 			if o.shine then
 				p.Reflectance = o.shine
 			end
+			if o.role and has(o.role) then
+				p:SetAttribute("WorldRole", o.role)
+				if o.turn then
+					p:SetAttribute("WorldTurn", o.turn)
+				end
+				B.roles += 1
+			end
+			if o.cover then
+				p:SetAttribute("WorldCover", true)
+			end
+			if o.ghost then
+				p.Transparency = 1
+				p:SetAttribute("WorldAlpha", o.clear or 0)
+			end
 		end
 		p.Parent = B.into
 		B.count += 1
@@ -180,11 +221,56 @@ function Land.builder(root: Instance, origin: Vector3, pace: (() -> ())?): any
 		end
 		return p
 	end
+	-- one thing of many parts, in a Model of its own (a part that is only a cover answers to a mesh beside it)
+	function B.within(name: string, fn: () -> ()): Model
+		local was = B.into
+		local m = Instance.new("Model")
+		m.Name = name
+		m.Parent = was
+		B.into = m
+		fn()
+		B.into = was
+		return m
+	end
 	-- a standing cylinder: across, tall
 	function B.drum(name: string, pos: Vector3, w: number, h: number, color: Color3, mat: Enum.Material, solid: boolean?, o: any?): BasePart
 		local q = o and table.clone(o) or {}
 		q.shape = Enum.PartType.Cylinder
 		return B.put(name, pos, V(h, w, w), color, mat, solid, A(0, 0, math.pi / 2), q)
+	end
+	-- THE WORLD KIT ON AN ISLAND: what stands beside a way, in a place or in a hall is a real model
+	-- (client/KitDresser lays it near the camera), what stands out in the wild keeps its blocks. This says
+	-- which: within `reach` studs of a way's edge or a place's
+	local near: { [number]: boolean } = {}
+	function B.close(at: Vector3, reach: number?): boolean
+		local land = B.land
+		if not land then
+			return true
+		end
+		local m = reach or B.reach
+		local key = floor(at.X / 6) * 100000 + floor(at.Z / 6) * 10 + (if reach then 1 else 0)
+		if not reach and near[key] ~= nil then
+			return near[key]
+		end
+		local yes = false
+		for _, p in land.paths do
+			if (onPath(p, at.X, at.Z)) < p.w / 2 + m then
+				yes = true
+				break
+			end
+		end
+		if not yes then
+			for _, p in land.spec.pads or {} do
+				if (at.X - p.x) ^ 2 + (at.Z - p.z) ^ 2 < (p.r + m * 0.5) ^ 2 then
+					yes = true
+					break
+				end
+			end
+		end
+		if not reach then
+			near[key] = yes
+		end
+		return yes
 	end
 	function B.lamp(host: BasePart, color: Color3, range: number, bright: number?)
 		local l = Instance.new("PointLight")
@@ -490,6 +576,26 @@ function Land.new(spec: any, pace: (() -> ())?): any
 		land.breathe = B.pace
 		local kinds = spec.kinds
 		local deep = spec.deep or -9
+		land.rocks = {} -- (the rock under each piece of ground, where it shows: IslandGround.banks takes back what a bank covers)
+		-- (does a block stand higher than anything beside it?)
+		local function bare(b: any, y: number): boolean
+			local i0, j0 = floor((b.x - b.w / 2) / cell + 0.5), floor((b.z - b.d / 2) / cell + 0.5)
+			local i1, j1 = i0 + floor(b.w / cell + 0.5) - 1, j0 + floor(b.d / cell + 0.5) - 1
+			for i = i0 - 1, i1 + 1 do
+				for j = j0 - 1, j1 + 1 do
+					if i < i0 or i > i1 or j < j0 or j > j1 then
+						if i < -nx or i >= nx or j < -nz or j >= nz then
+							return true
+						end
+						local k = id(i, j)
+						if lvl[k] <= SEA or lowF[k] or yOf(lvl[k]) < y - 2.1 then
+							return true
+						end
+					end
+				end
+			end
+			return false
+		end
 		-- the ground: one block down to the sea bed, and its turf
 		for _, b in merge(function(k)
 			return if lvl[k] > SEA then lvl[k] .. kind[k] .. (if lowC[k] then "r" .. floor(lowC[k] / 6) else "") else nil
@@ -500,9 +606,16 @@ function Land.new(spec: any, pace: (() -> ())?): any
 			local n = hash(b.x, b.z)
 			local rock = K.rock:Lerp(spec.shade or Color3.fromRGB(30, 30, 38), n * 0.16):Lerp(Color3.new(1, 1, 1), max(0, y / 260) * 0.12)
 			local low = if under then floor(under / 6) * 6 + 1 else min(deep, y - 8)
-			B.put("Rock", V(b.x, (y - 1.4 + low) / 2, b.z), V(b.w, y - 1.4 - low, b.d), rock, K.side or M.Rock, true, nil, { shadow = y > 20 })
+			-- (its rock only where it shows: with ground as high or higher all round it, nobody ever sees it)
+			if under or bare(b, y) then
+				local p = B.put("Rock", V(b.x, (y - 1.9 + low) / 2, b.z), V(b.w, y - 1.9 - low, b.d), rock, K.side or M.Rock, true, nil, { shadow = y > 20 })
+				if not under then
+					table.insert(land.rocks, { part = p, x = b.x, z = b.z, w = b.w, d = b.d, y = y })
+				end
+			end
 			local lip = if K.bare then 0 else 0.9
-			B.put("Ground", V(b.x, y - 0.8 + n * 0.08, b.z), V(b.w + lip, 1.6, b.d + lip), K.top:Lerp(K.alt or K.rock, 0.05 + n * 0.17), K.mat, true)
+			-- (thick enough that a step of the land's smallest height shows no rock)
+			B.put("Ground", V(b.x, y - 1.1 + n * 0.08, b.z), V(b.w + lip, 2.2, b.d + lip), K.top:Lerp(K.alt or K.rock, 0.05 + n * 0.17), K.mat, true)
 		end
 		-- the floors of what lies under it
 		for _, b in merge(function(k)
@@ -602,15 +715,16 @@ function Land.new(spec: any, pace: (() -> ())?): any
 					end
 					-- (kerb stones, one side then the other)
 					if not p.cave and not p.plain then
-						for q = 1, floor(flatLen / 46) do
-							local t = q / (floor(flatLen / 46) + 1)
+						for q = 1, floor(flatLen / 80) do
+							local t = q / (floor(flatLen / 80) + 1)
 							local sd = if q % 2 == 0 then 1 else -1
 							local c2 = s:Lerp(e, t) + V(dir.Z, 0, -dir.X) * sd * (p.w * 0.5 + 1)
-							local h = 2.4 + hash(q, i, p.w) * 2.6
+							local h = 1.5 + hash(q, i, p.w) * 1.8
 							if abs(land.ledge(c2.X, c2.Z) - c2.Y) > 3 then
 								continue
 							end
-							B.put("Kerb", c2 + V(0, h * 0.2, 0), V(4 + hash(q, i) * 3, h, 3.4), Color3.fromRGB(122, 116, 110), M.Slate, true, A(0, yaw + hash(i, q) * 2, 0.08))
+							-- (broken stones: a slope on each, none like the next)
+							B.put("Kerb", c2 + V(0, h * 0.3, 0), V(2.6 + hash(q, i) * 2, h, 3 + hash(i, q, 5) * 2), Color3.fromRGB(122, 116, 110):Lerp(Color3.fromRGB(160, 150, 138), hash(q, i, 7)), M.Slate, true, A(0.06, yaw + hash(i, q) * 6, 0.1), { wedge = true })
 						end
 					end
 				end
