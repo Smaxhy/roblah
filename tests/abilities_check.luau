@@ -2651,6 +2651,15 @@ do
 					end
 				end
 				step(2)
+				-- (what they were after is gone, body and all, in the middle of a move of theirs: a turn that
+				-- fails is said once, and that Hunter would stand still for the rest of the Gate)
+				local stood = {}
+				for _, r in allies do
+					if r.warned then
+						table.insert(stood, tostring(r.class))
+					end
+				end
+				check(#stood == 0, "nobody of the party stops when what they fought is gone (" .. table.concat(stood, ", ") .. ")")
 				local hum5 = serverPlayer.Character:FindFirstChildOfClass("Humanoid")
 				local hp5 = serverPlayer.Character.HumanoidRootPart.Position
 				healer.model:PivotTo(roblox.CFrame.new(hp5 + roblox.Vector3.new(4, 0, 0)))

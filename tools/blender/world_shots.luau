@@ -527,7 +527,7 @@ elseif what == "homes" then
 			Homes.dressBoard(p, { title = HD[nid].name, line = "$" .. HD[nid].price, adds = HD[nid].adds }, nid)
 		end
 		for k, cf in p.spots do
-			PI.standing(root, cf, ({ "t_stone_king", "w_x", "t_ash_queen", "f_clock", "t_tide", "f_globe", "t_moth" })[k], { name = "Stone King" })
+			PI.standing(root, cf, ({ "t_stone_king", "t_tide", "t_ash_queen", "f_clock", "t_tide", "f_globe", "t_moth" })[k], { name = "Stone King" })
 		end
 		for _, d in m:GetDescendants() do
 			if d.Name == "ForgeBench" then

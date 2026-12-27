@@ -378,4 +378,92 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 			return { { r.share[1] > 0.7 and r.share[1] < 1, "three strokes", r.share[1] }, { r.me > 20, "and it mends you", r.me } }
 		end,
 	})
+	-- ══ squire ══
+	add({
+		play = "squire", form = "knight", name = "Knight Call", class = "ranger", el = "mana", tier = 4, slot = "R", foes = { { 0, -12 }, { 6, -17 }, { -8, -22 } }, after = { 1.2, "pace", "breath", "Q", 4 }, press = { 2.4, 4.8 }, hit = 0.6, seconds = 14,
+		aim = function(t)
+			return if t < 4 then { 1, -13 } else { -8, -22 }
+		end,
+		what = "with a skill, blows, and two leaps",
+		want = function(r)
+			return { { r.share[1] > 0.7 and r.share[1] < 1.35, "he strikes with you, and leaps where you aim", r.share[1] }, { r.share[3] > 0.15, "the second leap goes to the third of them", r.share[3] } }
+		end,
+		shots = { 0.8, 1.5, 2.85 }, words = { "A knight walks at your side.", "He strikes with every skill you use.", "Press: he leaps where you aim." },
+		eye = { 13, 9, 9 }, look = { 0, 3, -7 },
+	})
+	add({
+		play = "squire", form = "warden", name = "Guardian of Spring", class = "healer", el = "life", tier = 6, slot = "E", foes = { { 0, -10 }, { 5, -14 } }, friend = { -5, -4 }, struck = 1.5, press = { 3, 4.5 }, aim = { 1, -11 }, seconds = 16,
+		what = "a blow for you, and its roots",
+		want = function(r)
+			return { { (r.lost or 1) < 0.3, "it takes the blow for you", r.lost }, { r.share[1] > 0.6 and r.share[1] < 1.35, "hits back, and holds them", r.share[1] }, { r.friend > 5, "and tends whoever is near", r.friend } }
+		end,
+		shots = { 0.8, 1.72, 3.35 }, words = { "A walking tree stands by you.", "It steps in front of a blow, and hits back.", "Press: its roots hold foes, and mend friends." },
+		eye = { 17, 12, 13 }, look = { 0, 4, -5 },
+	})
+	add({
+		play = "squire", form = "stag", name = "The Great Stag", class = "ranger", el = "mana", tier = 4, slot = "G", foes = { { 0, -18 }, { 7, -26 }, { -12, -22 } }, press = { 1.6, 2.7 }, seconds = 12,
+		aim = function(t)
+			return if t < 1.6 then { 2, -40 } elseif t < 2.7 then { -6, -10 } else { -4, -34 }
+		end,
+		what = "steered, and turned twice",
+		want = function(r)
+			return { { r.share[1] > 0.55 and r.share[1] < 1.35, "it runs them down again and again", r.share[1] }, { r.share[3] > 0.33, "and the ground jumps under all of them", r.share[3] } }
+		end,
+		shots = { 0.55, 1.25, 4.72 }, words = { "A giant stag comes up behind you.", "It charges where you aim. Press to wheel it.", "At the end it rears, and the ground jumps." },
+		eye = { 34, 24, 30 }, look = { 0, 5, -14 },
+	})
+	add({
+		play = "squire", form = "court", name = "The Wild Court", class = "ranger", el = "mana", tier = 6, slot = "G", foes = { { 0, -20, hp = 1e12 }, { 12, -26 }, { -13, -22 }, { 5, -33 } }, aim = { 0, -24 }, press = { 1.2, 2.4, 3.6, 4.8 }, seconds = 10,
+		what = "one after another",
+		want = function(r)
+			return { { r.share[1] > 0.7 and r.share[1] < 1.35, "gathered, stomped, charged", r.share[1] }, { r.share[2] > 0.5, "all of them", r.share[2] } }
+		end,
+		shots = { 0.9, 2.95, 5.3 }, words = { "Wolf, bear, hawk and stag stand round you.", "The wolf drives them together, the bear stomps.", "The hawk dives, and all four charge." },
+		eye = { 32, 21, 26 }, look = { 0, 4, -11 },
+	})
+	add({
+		play = "squire", form = "court", name = "The Wild Court", class = "ranger", el = "mana", tier = 6, slot = "G", foes = { { 0, -16 } }, seconds = 18,
+		what = "without a word",
+		want = function(r)
+			return { { r.share[1] > 0.5 and r.share[1] < 1, "they go by themselves, for less", r.share[1] } }
+		end,
+	})
+	-- ══ march ══
+	add({
+		play = "march", form = "riders", name = "Vanguard Riders", class = "ranger", el = "mana", tier = 6, slot = "E", foes = { { 0, -10 }, { 5, -17 }, { -4, -26 } }, press = { 0.6 }, seconds = 4,
+		what = "with them",
+		want = function(r)
+			local d = 0
+			for i = 1, 3 do
+				d = math.max(d, math.abs(r.at[i].X - 3000))
+			end
+			return { { r.share[1] > 0.9 and r.share[1] < 1.35, "driven along, and ridden down", r.share[1] }, { d < 5, "all of them in one heap", d }, { r.here[2] < -25, "and you are there", r.here[2] } }
+		end,
+		shots = { 0.35, 0.95, 1.68 }, words = { "Five riders come up behind you.", "They drive everything ahead of them.", "Into one heap, and ride it down." },
+		eye = { 34, 19, 8 }, look = { 0, 2, -19 },
+	})
+	add({
+		play = "march", form = "column", name = "The Host Marches", class = "ranger", el = "mana", tier = 5, slot = "G", foes = { { 0, -14 }, { 8, -17 }, { -9, -22 } }, friend = { -4, 4 }, press = { 5 }, seconds = 11,
+		walk = function(t)
+			return if t < 5 then { 0, -t * 1.6 } else nil
+		end,
+		what = "behind them, then the charge",
+		want = function(r)
+			return { { r.share[1] > 0.7 and r.share[1] < 1.35, "a wall that walks, then runs", r.share[1] }, { (r.friendGuard or 1) < 0.85 or r.friendGuard == nil, "who is behind it is safer", r.friendGuard } }
+		end,
+		shots = { 1, 3.6, 5.9 }, words = { "Eight walk in front of you.", "They push foes back; behind them you are safer.", "Press: they charge." },
+		eye = { 30, 21, 20 }, look = { 0, 4, -16 },
+	})
+	add({
+		play = "march", form = "waves", name = "The Marching Host", class = "ranger", el = "mana", tier = 6, slot = "G", foes = { { 0, -22 }, { 16, -26 }, { -18, -24 }, { 6, -40 } }, press = { 2.9 }, seconds = 10,
+		aim = function(t)
+			return if t < 1 then { 0, -40 } elseif t < 2 then { 16, -34 } elseif t < 2.8 then { -18, -34 } else { 0, -42 }
+		end,
+		what = "three ranks, then the rest",
+		want = function(r)
+			return { { r.share[1] > 0.6 and r.share[1] < 1.35, "rank after rank, and all at once", r.share[1] }, { r.share[3] > 0.4, "each where you aimed", r.share[3] } }
+		end,
+		shots = { 1.5, 3.6, 4.7 }, words = { "A gate opens behind you.", "Rank after rank marches where you aim.", "All at once, and then their weapons go up." },
+		eye = { 42, 30, 34 }, look = { 0, 5, -16 },
+	})
 end

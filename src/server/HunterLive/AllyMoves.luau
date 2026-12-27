@@ -143,7 +143,10 @@ function Moves.install(L: any): any
 		return { math.floor(v.X * 10 + 0.5) / 10, math.floor(v.Y * 10 + 0.5) / 10, math.floor(v.Z * 10 + 0.5) / 10 }
 	end
 	local function posOf(m: any): Vector3?
-		local root = m and m.model and m.model.PrimaryPart
+		if not m or m.removed then
+			return nil -- (fallen, and its body is gone: they look for somebody else)
+		end
+		local root = m.model and m.model.PrimaryPart
 		return if root and m.hum.Health > 0 then root.Position else nil
 	end
 	-- near a player: theirs
