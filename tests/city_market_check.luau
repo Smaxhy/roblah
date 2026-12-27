@@ -1084,13 +1084,30 @@ do
 		end
 		for field, id in over do
 			local list = Looks.listOf(field)
-			if not list or not Looks.find(list, id) then
+			if field ~= "accessories" and (not list or not Looks.find(list, id)) then
 				odd = odd or who.name .. ": " .. field .. " = " .. tostring(id)
 			end
+		end
+		-- (and it's what is drawn: UI/RigView asks for them just so)
+		local drawn = Looks.forPerson(who.look.person, nil, who.look)
+		for _, field in { "hair", "hairDye", "face", "figure", "beard", "headwear", "extra", "top", "weapon" } do
+			if over[field] ~= nil and tostring(drawn[field]) ~= tostring(over[field]) then
+				odd = odd or string.format("%s is drawn with %s %s, not %s", who.name, field, tostring(drawn[field]), tostring(over[field]))
+			end
+		end
+		if drawn.figure == "feminine" and drawn.beard ~= "none" then
+			odd = odd or who.name .. " is drawn with somebody else's beard"
 		end
 	end
 	for _, p2 in TALES.PEOPLE do
 		dressed(city.person(nil, "f:" .. p2.id))
+	end
+	for _, p2 in pack.marketFolk.FOLK do
+		-- (whoever is always there: their face by hand, their clothes as they come)
+		local who = city.person(nil, "f:" .. p2.id)
+		who.look.overrides = table.clone(who.look.overrides)
+		who.look.overrides.top = who.look.overrides.top or Looks.forPerson(who.look.person, nil, who.look).top
+		dressed(who)
 	end
 	for i = 1, 60 do
 		local w = lived(1 + i % 6, "fighter")

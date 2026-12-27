@@ -265,8 +265,27 @@ M.THANKS = {
 
 M.TALES = require(script.Parent:WaitForChild("MarketTales"))
 
+-- (their look is what stands in it, and nothing else: no beard, mask or hat that nobody chose)
+local WOMEN = {
+	bokja = true, duri = true, areum = true, nuri = true, sunok = true, minah = true, seolhee = true, ines = true, amara = true, okbun = true,
+	yubin = true, dohwa = true, greta = true, gyuri = true, sol = true, noor = true, sera = true,
+	okja = true, gilsun = true,
+}
+local function known(p: any)
+	local look = p.look
+	look.figure = look.figure or (if WOMEN[p.id] then "feminine" else "masculine")
+	look.beard = look.beard or "none"
+	look.headwear = look.headwear or "none"
+	look.extra = look.extra or "none"
+end
+for _, p in M.TALES.PEOPLE do
+	known(p)
+	p.look.weapon, p.look.accessories = "none", {} -- (they came to talk)
+end
+
 M.byId = {}
 for _, p in M.FOLK do
+	known(p)
 	M.byId[p.id] = p
 end
 

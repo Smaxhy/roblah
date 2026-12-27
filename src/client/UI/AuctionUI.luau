@@ -801,7 +801,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				},
 			},
 			lines = { if v.kind == "accessory" then "It's yours at once, in your wardrobe (the gear page puts it on)." else "It's yours at once, in your stash (or as soon as you have room for it)." },
-			button = "BUY FOR " .. cash(price),
+			button = "BUY FOR " .. string.upper(cash(price)),
 			enabled = after >= 0,
 			onConfirm = function()
 				buyIt(v, price)
@@ -857,12 +857,12 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		-- (near black: the moment is the item, and the shop's words don't show through it)
 		local scrim = new("TextButton", { Name = "Bought", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.06, Size = UDim2.fromScale(1, 1), ZIndex = Z + 20, Parent = frame }, { Kit.corner(12) })
 		local color = colorOf(v)
-		-- rays behind it
-		local rays = new("Frame", { Name = "Rays", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(340, 340), BackgroundColor3 = color, BackgroundTransparency = 0.6, ZIndex = Z + 21, Parent = scrim }, {
-			Kit.round(),
-			new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.6, 0.85), NumberSequenceKeypoint.new(1, 1) }) }),
-		})
-		local _ = rays
+		-- a soft round light behind it: discs over each other, so it is brightest at the item and gone at
+		-- its rim (one disc with a gradient was a half moon: a gradient runs across, not outward)
+		local rays = new("Frame", { Name = "Rays", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(420, 420), BackgroundTransparency = 1, ZIndex = Z + 21, Parent = scrim })
+		for i = 1, 8 do
+			new("Frame", { Name = "Light", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.5 + i / 16, 0.5 + i / 16), BackgroundColor3 = color, BackgroundTransparency = 0.93, BorderSizePixel = 0, ZIndex = Z + 21, Parent = rays }, { Kit.round() })
+		end
 		local title = new("TextLabel", { Name = "Words", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, -152), Size = UDim2.new(0.9, 0, 0, 44), BackgroundTransparency = 1, Text = words or "IT'S YOURS", TextColor3 = GOLD, FontFace = F.display, TextSize = 34, ZIndex = Z + 23, Parent = scrim })
 		local holder = new("Frame", { Name = "Flying", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(200, 200), BackgroundTransparency = 1, ZIndex = Z + 22, Parent = scrim })
 		ItemPreview.item(holder, previewItem(v), { size = UDim2.fromScale(1, 1), zIndex = Z + 22, corner = 14, speed = 1.6 })
@@ -2266,15 +2266,24 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			end
 		end
 		local toCity = town ~= nil and market.city == true and (form.way == "city" or market.closed == true)
-		heading("PUT IT UP")
+		-- (a phone: the way back is the first line, as on a listing's page, and what you're selling says less
+		-- about how it fights: what you get and the button are in sight without scrolling)
+		local function another()
+			selling = nil
+			render()
+		end
+		if narrow then
+			chip(chipRow(34), "< PICK ANOTHER", false, another, 1, "Unpick")
+		else
+			heading("PUT IT UP")
+		end
 		local shown = table.clone(v)
 		if isMat then
 			shown.qty = qty
 			shown.name = if selling.kind == "crystals" then string.format("%s mana crystals", num(qty)) else string.format("%s %s-rank monster cores", num(qty), LETTERS[selling.grade])
 		end
 		-- the item, large, with its name and what it is
-		-- (a phone: a small model beside its name and the rest under both, so what you get and the
-		-- button are in sight)
+		-- (a phone: a small model beside its name and the rest under both)
 		local head = new("Frame", { Name = "SellHead", BackgroundColor3 = C.panelHi, Size = UDim2.new(1, 0, 0, if narrow then 112 else 190), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), ZIndex = Z, Parent = body }, { Kit.corner(10), Kit.stroke(colorOf(shown), 1, 0.5), Kit.padding(0, 0, 10, 0) })
 		local px = if narrow then 92 else 174
 		local beside = head
@@ -2293,7 +2302,9 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		end
 		local shownBuff = buffOf(shown)
 		WeaponCard.buffLine(words, shownBuff, { order = 4, zIndex = Z })
-		label(under, "Effect", WeaponCard.withoutBuff(shown.effect, shownBuff), 12, C.faint, F.uiMedium, 5)
+		if not narrow then
+			label(under, "Effect", WeaponCard.withoutBuff(shown.effect, shownBuff), 12, C.faint, F.uiMedium, 5)
+		end
 		if shown.equipped then
 			label(under, "Worn", if isWear then '<font color="#ffc85a">YOU WEAR IT</font> · selling it takes it off' else '<font color="#ffc85a">IT IS IN YOUR HAND</font> · selling it leaves the hand empty', 12, C.sub, F.uiMedium, 6)
 		end
@@ -2305,11 +2316,9 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			new("Frame", { Name = "Gap", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 2), LayoutOrder = 7, ZIndex = Z, Parent = under })
 			Pieces.wants(under, whoWants, town.say, { px = 46, order = 8, z = Z, word = "MIGHT WANT IT" })
 		end
-		local unpick = hlist(under, "UnpickRow", 34, 6, 9)
-		button(unpick, "PICK ANOTHER", C.sub, true, function()
-			selling = nil
-			render()
-		end, 1, "Unpick", "back")
+		if not narrow then
+			button(hlist(under, "UnpickRow", 34, 6, 9), "PICK ANOTHER", C.sub, true, another, 1, "Unpick", "back")
+		end
 		-- how many of them (it counts for both ways)
 		local qtyBox: TextBox? = nil
 		if isMat then
@@ -2324,7 +2333,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			local ways = new("Frame", { Name = "Ways", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), ZIndex = Z, Parent = body }, {
 				new("UIListLayout", { FillDirection = if narrow then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
 			})
-			local size = if narrow then UDim2.new(1, 0, 0, 84) else UDim2.new(0.5, -4, 0, 84)
+			local size = if narrow then UDim2.new(1, 0, 0, 60) else UDim2.new(0.5, -4, 0, 84) -- (at least: they grow)
 			Pieces.way(ways, {
 				name = "WayCity",
 				title = "THE CITY BIDS",
@@ -2395,9 +2404,9 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				new("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }),
 			})
 			label(slip, "YouGet", if tooHigh then "NOBODY PAYS THAT" else string.format('YOU GET <font color="#ffc85a">%s</font> OR MORE', cash(left10(low))), 18, if tooHigh then BAD else C.text, F.display, 1)
-			label(slip, "Note", if tooHigh then string.format("The most anybody in the city pays for it is %s. Ask less, or sell it to players.", cash(town.most)) else string.format("They bid against each other, and the highest gets it. The house keeps %s of the price.", pct(market.fee)), 13, C.sub, F.uiMedium, 2)
+			label(slip, "Note", if tooHigh then string.format("The most anybody in the city pays for it is %s. Ask less, or sell it to players.", cash(town.most)) elseif narrow then string.format("The highest bid gets it. The house keeps %s.", pct(market.fee)) else string.format("They bid against each other, and the highest gets it. The house keeps %s of the price.", pct(market.fee)), 13, C.sub, F.uiMedium, 2)
 			if not tooHigh then
-				label(slip, "Note", string.format("Nobody wants it at %s? It comes straight back, and it costs you nothing.", cash(low)), 13, C.sub, F.uiMedium, 3)
+				label(slip, "Note", if narrow then "Nobody wants it? It comes back, for free." else string.format("Nobody wants it at %s? It comes straight back, and it costs you nothing.", cash(low)), 13, C.sub, F.uiMedium, 3)
 			end
 			if full then
 				label(slip, "Note", "The city is bidding on three things of yours already. Wait for one to sell.", 13, BAD, F.uiMedium, 4)
@@ -2907,8 +2916,11 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		else
 			where = '<font color="#ffb050"><b>This server only</b></font>'
 		end
-		-- (two short lines at most, on a phone too: where it is, your money, who pays the fee)
-		sub.Text = string.format('%s  ·  You have <font color="#ffc85a"><b>%s</b></font>%s  ·  %s fee to sell', where, cash(market.money), if (market.held or 0) > 0 then string.format(" (%s held)", cash(market.held)) else "", pct(market.fee))
+		-- (where it is, your money, who pays the fee; on a phone two lines of their own, so nothing breaks in
+		-- the middle: your money is the second)
+		local mine = string.format('You have <font color="#ffc85a"><b>%s</b></font>%s', cash(market.money), if (market.held or 0) > 0 then string.format(" (%s held)", (if narrow then short else cash)(market.held)) else "")
+		local fee = pct(market.fee) .. " fee to sell"
+		sub.Text = if narrow then where .. "  ·  " .. fee .. "\n" .. mine else where .. "  ·  " .. mine .. "  ·  " .. fee
 		local lim = market.limits or {}
 		local tabs = m.tabsBar
 		pcall(function()
