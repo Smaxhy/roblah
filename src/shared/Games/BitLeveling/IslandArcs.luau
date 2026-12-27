@@ -302,6 +302,8 @@ function I.light(Moods: any)
 	Moods.stage("saltwind", "landing", { hour = 17.2, weather = "clear", air = { density = 0.22, haze = 1, color = rgb(250, 218, 178) } })
 	-- the tide: the storm stands over the bay, slate and silver, and a low yellow line under it in the west
 	Moods.stage("saltwind", "tide", { like = "storm", hour = 17.9, air = { density = 0.31, haze = 1.5, glare = 0.1, color = rgb(134, 148, 158) }, grade = { tint = rgb(240, 246, 250), saturation = 0.02, contrast = 0.06 }, exposure = 0.06, cover = 0.96, cloud = rgb(104, 114, 128) })
+	-- the wings: the storm is through, and the sun goes down under it; wet, violet, the crater lit from inside
+	Moods.stage("saltwind", "wings", { hour = 17.95, weather = "clear", brightness = 2.3, ambient = rgb(96, 96, 130), outdoor = rgb(126, 122, 158), air = { density = 0.22, haze = 1, glare = 0.3, color = rgb(236, 172, 158), decay = rgb(98, 88, 146) }, grade = { tint = rgb(255, 246, 246), saturation = 0.1, contrast = 0.06 }, exposure = 0.12, cover = 0.56, cloud = rgb(168, 140, 176) })
 	-- Saltwind: the queen awake: a green storm light over the mountain, amber in the hall
 	Moods.stage("saltwind", "finale", { like = "dread", hour = 19.1, air = { density = 0.27, haze = 1.2, color = rgb(96, 150, 142) }, grade = { tint = rgb(240, 255, 246) }, exposure = 0.12 })
 end

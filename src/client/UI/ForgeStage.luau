@@ -226,6 +226,46 @@ function ForgeStage.new(parent: Instance, o: any): any
 	local fading = false
 	local act: any = nil
 	local coal: { any } = {}
+	-- a tongue of fire where the box of one stands: cut out of wedges that come to a point, a hot one in a
+	-- cooler one, and a low one beside them
+	local tongues: { any } = {}
+	local function tongue(box: BasePart, n: number): any
+		local w, h = box.Size.X * 2.6, box.Size.Y * 1.2
+		local t = { foot = box.CFrame.Position - V(0, box.Size.Y / 2, 0), parts = {} :: { any } }
+		local side = if n % 2 == 0 then 1 else -1
+		for _, q in {
+			{ box.Color, 1, 1, 0, 0.22 * side },
+			{ box.Color:Lerp(HOT, 0.8), 0.55, 0.56, 0.07, 0.22 * side },
+			{ box.Color:Lerp(EMBER, 0.6), 0.62, 0.5, 0.12, -0.3 * side, w * 0.52 * side },
+			{ box.Color:Lerp(HOT, 0.6), 0.32, 0.27, 0.18, -0.3 * side, w * 0.52 * side },
+		} do
+			local W, H = w * q[2], h * q[3]
+			local tip = q[5] * W
+			for _, s in { -1, 1 } do
+				local half = W / 2 - s * tip
+				for _, e in { { 0.61, 0.78, 0 }, { 0.11, 0.22, math.pi } } do
+					local p = Instance.new("WedgePart")
+					p.Name = "Flame"
+					p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+					p.Material, p.Color = Enum.Material.Neon, q[1]
+					p.Size = V(0.08, H * e[2], half)
+					p.Parent = box.Parent
+					table.insert(t.parts, { p, (q[6] or 0) + tip + s * half / 2, H * e[1], q[4], CFrame.Angles(0, -s * math.pi / 2, 0) * CFrame.Angles(0, 0, e[3]), p.Size })
+				end
+			end
+		end
+		box:Destroy()
+		return t
+	end
+	local function lick(t: any, beat: number?)
+		local tall = if beat then 0.94 + 0.2 * math.sin(beat) + 0.07 * math.sin(beat * 2.7) else 1
+		local to = eye - t.foot
+		local base = CFrame.new(t.foot) * CFrame.Angles(0, math.atan2(to.X, to.Z), if beat then 0.1 * math.sin(beat * 0.63) else 0)
+		for _, q in t.parts do
+			q[1].Size = V(q[6].X, q[6].Y * tall, q[6].Z)
+			q[1].CFrame = base * CFrame.new(q[2], q[3] * tall, q[4]) * q[5]
+		end
+	end
 	-- the hammer on the anvil (the city's own metal: client/WorldSfx)
 	local function clang(good: boolean)
 		local ok = pcall(function()
@@ -625,6 +665,15 @@ function ForgeStage.new(parent: Instance, o: any): any
 		drawn = true
 		if not forge then
 			forge = FP.forge(nil, FORGE_AT, st.tier, { lights = false })
+			-- (a picture draws no particles: each flame is cut to a point here, client/WorldGlow lights the ones outside)
+			tongues = {}
+			for i = #forge.coals, 1, -1 do
+				local c = forge.coals[i]
+				if c.Name == "Flame" then
+					table.remove(forge.coals, i)
+					table.insert(tongues, tongue(c, #tongues))
+				end
+			end
 			for _, d in forge.model:GetDescendants() do
 				-- (nothing between the camera and the anvil)
 				if d:IsA("BasePart") and (d.Name == "WorkLight" or d.Name == "WorkLampHood") then
@@ -680,6 +729,7 @@ function ForgeStage.new(parent: Instance, o: any): any
 			forge.model:Destroy()
 			forge, hung = nil, {}
 			table.clear(coal)
+			table.clear(tongues)
 		end
 		if smith then
 			smith.rig:Destroy()
@@ -1066,19 +1116,17 @@ function ForgeStage.new(parent: Instance, o: any): any
 			fireGlow(forge.fire, 3.4, 0.5 + 0.12 * math.sin(clock * 9) + 0.08 * math.sin(clock * 23))
 			if #coal == 0 then
 				for _, c in forge.coals do
-					table.insert(coal, { c, c.Color, c.Size, c.CFrame, c.Name == "Flame" })
+					table.insert(coal, { c, c.Color })
 				end
 			end
 			if not Motion.reduced() then
 				for i, c in coal do
 					local f = 0.5 + 0.5 * math.sin(clock * (5 + i % 4 * 2.3) + i * 1.9)
 					c[1].Color = c[2]:Lerp(HOT, f * 0.32)
-					if c[5] then
-						local h = c[3].Y * (0.72 + f * 0.42)
-						c[1].Size = V(c[3].X, h, c[3].Z)
-						c[1].CFrame = c[4] * CFrame.new(0, (h - c[3].Y) / 2, 0)
-					end
 				end
+			end
+			for i, t in tongues do
+				lick(t, if Motion.reduced() then nil else clock * (5.5 + i * 1.3) + i * 2.1)
 			end
 		else
 			fireGlow(V(0, 4.2, 0), 3, 0)

@@ -29,6 +29,8 @@ local STONE = Color3.fromRGB(112, 106, 100)
 local live: { [number]: { [string]: any } } = {}
 local count = 0
 
+-- (ice on its way out is not made see-through, which reads as a pane of glass: it gets small)
+local ICE = { Ice = true, Glacier = true }
 local function drop(n: number, key: string?, fade: number?)
 	local set = live[n]
 	if not set then
@@ -38,7 +40,12 @@ local function drop(n: number, key: string?, fade: number?)
 		if key == nil or k == key then
 			for _, p in h.parts do
 				if p.Parent then
-					K.tween(p, fade or 0.3, { Transparency = 1 }) -- (what was called goes its own way: below)
+					if ICE[p.Material.Name] and p.Transparency < 0.05 then
+						K.tween(p, fade or 0.3, { Size = p.Size * 0.04 })
+						K.tween(p, 0.05, { Transparency = 1 }, nil, nil, fade or 0.3)
+					else
+						K.tween(p, fade or 0.3, { Transparency = 1 }) -- (what was called goes its own way: below)
+					end
 					for _, c in p:GetChildren() do
 						if c:IsA("ParticleEmitter") or c:IsA("Beam") or c:IsA("Trail") or c:IsA("PointLight") then
 							(c :: any).Enabled = false
@@ -195,10 +202,11 @@ end
 
 -- a body of its own (client/CalledBodies): a wolf, a knight, a guardian of stone; nil: none is here.
 -- dir: it looks that way, and comes up where it stands (left out: your way, and it runs up from you)
-local function called(d: any, I: any, at: Vector3, left: number, n: number, pack: number, name: string?, dir: Vector3?): any
+-- scale: so many times its own size (an ultimate's)
+local function called(d: any, I: any, at: Vector3, left: number, n: number, pack: number, name: string?, dir: Vector3?, scale: number?): any
 	local Called = require(script.Parent:WaitForChild("CalledBodies")) :: any
 	local ok, b = Watch.try("a called body", Called.new, name or Called.kindOf(d.ability, nil, d.form), {
-		at = I.ground(at), dir = dir or I.dir, pal = I.pal, parent = K.root(), life = left + 1, n = n, pack = pack, mine = I.me, from = if dir then nil else I.at,
+		at = I.ground(at), dir = dir or I.dir, pal = I.pal, parent = K.root(), life = left + 1, n = n, pack = pack, mine = I.me, from = if dir then nil else I.at, scale = scale,
 	})
 	return if ok then b else nil
 end

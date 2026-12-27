@@ -52,7 +52,8 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local h = tall * (0.75 + (i % 3) * 0.2)
 			local p = T.made(I, V(h * 0.26, h, h * 0.2), stood(g + way * r * 0.25 - UP * h, h, way * 0.25), 0.72, gem or "double")
 			K.tween(p, 0.17, { CFrame = stood(g + way * r * 0.62, h, way * 0.75) }, Enum.EasingStyle.Quad)
-			K.tween(p, 0.34, { CFrame = stood(g + way * r - UP * h * 0.9, h, way * 1.5), Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.22)
+			-- (it goes into the floor whole, and small: seen through, a splinter of ice is a pane)
+			K.tween(p, 0.34, { CFrame = stood(g + way * r - UP * h * 0.9, h, way * 1.5), Size = V(h * 0.26, h, h * 0.2) * 0.35 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.22)
 		end
 	end
 	M.crown = crown
@@ -234,12 +235,12 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local left, top = d.left or 1.5, d.time or 0.95
 			local all = d.form == "all"
 			local high = if all then 15 else 11
-			local n = K.Q(if all then 24 else 10)
+			local n = K.Q(if all then 34 else 10)
 			local parts, seat = {}, {}
 			for i = 1, n do
 				local far = r * math.sqrt((i - 0.4) / n) * 0.94
 				local s = (if all then 2.5 else 1.5) * (0.6 + rnd() * 0.75)
-				local lump = i % 3 == 0
+				local lump = i % 3 == 0 and not all
 				parts[i] = stone(I, if lump then V(s, s * 0.9, s) else V(s * 1.1, s * 1.5, s * 0.5), F(g - UP * 5), left + 0.8, if lump then "boulder" else (if i % 3 == 1 then "slabA" else "slabB"))
 				seat[i] = { at = g + round(i * 2.4) * far, up = high * (0.2 + rnd() * 0.75), lean = A(rnd() * 0.9 - 0.45, rnd() * 6, rnd() * 0.9 - 0.45), spin = (rnd() - 0.5) * 1.6, late = if all then far / r * 0.7 else far / r * 0.15 }
 			end
@@ -745,8 +746,13 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 	-- ══ pitfall: the floor under them ════════════════════════════════════════
 	-- a pool that lies there: rounds of one colour, one over the edge of another, so it has no straight side.
 	-- lay(g, k): there, so far open
+	-- (always deep: a pale round you see through is a sheet lying there, a dark one is wet ground or a hole)
 	local function pool(I: any, n: number, r: number, color: Color3, life: number): ({ BasePart }, (Vector3, number) -> ())
 		local parts, seat = {}, {}
+		local top = max(color.R, color.G, color.B)
+		if top > 0.29 then
+			color = color:Lerp(BLACK, 1 - 0.29 / top)
+		end
 		for i = 1, n do
 			local far = if i == 1 then 0 else r * (0.5 + (i * 0.29) % 0.2)
 			local s = if i == 1 then r * 1.35 else r * (0.62 + (i * 0.37) % 0.36)

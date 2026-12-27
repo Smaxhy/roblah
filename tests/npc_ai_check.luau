@@ -405,10 +405,12 @@ do
 	if caller then
 		caller.upTier, caller.sub, caller.summoner = 0, "beastcaller", nil
 		local own = env.Loader.require(env.server.HunterLive.Allies).own
+		local CALLED = { pack = true, squire = true, march = true }
 		local function packs(t: any): number
 			local n = 0
 			for what, k in t do
-				if string.sub(what, 1, 5) == "pack " then
+				-- (a pack at its heel, one great beast beside it, a host that marches: all of them are called)
+				if CALLED[string.match(what, "^%S+") or ""] then
 					n += k
 				end
 			end

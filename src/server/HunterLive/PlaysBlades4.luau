@@ -244,9 +244,9 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 						if S.alive(m) then
 							c.hit(m, (0.46 + 0.66 * k) * (if byItself then 0.85 else 1), center, i > 6)
 							if small(m) then
-								local mp = H.monsterPos(m)
-								local off = V(mp.X - center.X, 0, mp.Z - center.Z)
-								if off.Magnitude > 3 and k > 0.2 then
+								local mp = H.monsterPos(m) -- (nil: this blow was its last)
+								local off = if mp then V(mp.X - center.X, 0, mp.Z - center.Z) else V(0, 0, 0)
+								if mp and off.Magnitude > 3 and k > 0.2 then
 									S.fly(c, m, V(center.X, mp.Y, center.Z) + off.Unit * 2.6, 0.4, 0.2, nil, nil, 0.6)
 								end
 								H.stun(m, 0.6 + 1.4 * k)

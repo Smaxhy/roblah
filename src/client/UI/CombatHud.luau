@@ -2362,8 +2362,17 @@ local END = {
 	lost = { "YOU FELL", "They carried you out.", "danger" },
 	fled = { "PULLED OUT", "You walked out of it alive. That counts.", "warn" },
 }
+-- (time to read a Gate's results, or NEXT GATE pressed on them: walked on sooner, the card outside says them again)
+CombatHud.READ = 4
+function CombatHud:hadTime(id: any): boolean
+	local seen = self.seen
+	return seen ~= nil and id ~= nil and seen.id == id and (seen.pressed == true or os.clock() - seen.at >= CombatHud.READ)
+end
 function CombatHud:summary(d: any)
 	self.s.summary = d
+	if not self.seen or self.seen.id ~= d.id then
+		self.seen = { id = d.id, at = os.clock() }
+	end
 	if self.summaryFrame then
 		self.summaryFrame:Destroy()
 	end
@@ -2527,6 +2536,9 @@ function CombatHud:nextButton(foot: any, size: UDim2)
 		end
 		n.why = nil
 		n.wait = self.clock
+		if self.seen then
+			self.seen.pressed = true
+		end
 		self:paintNext()
 		self:act("next", { join = d.next.gone ~= nil })
 	end })

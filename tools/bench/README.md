@@ -12,4 +12,8 @@ of the game file. Run them from the repository's root with `lune run tools/bench
 - `who_gives_a_rank.luau`: every card that can give a rank, a licence or a fight, and the youngest age it comes at.
 - `what_casts.luau CLASS RANK typical|best FORM [TIMES]`: every move of one class on the live server's rules: which it
   is, on which key, its hits and the biggest one. For a row of tests/scaling_check that is over its limit.
+- `rack_sheet.luau OUTDIR forge1,forge2,forge3,stall,room,home,place,own,fire`: walls and racks with the weapons that
+  hang there, drawn like `cine_view`. `stand_sizes.luau`: how long every weapon is when nobody holds it.
+- `isle_film.luau -- OUTDIR crossing [seconds...]`: Saltwind's films at chosen moments (LOW=1: a weak device,
+  FRIENDS=n: with n more players). Drawn like `cine_view`.
 - `hits`, `rank_d`, `best_a`, `worth`, `ab`: what a move or a class does on the live server's rules, one line each.

@@ -1200,7 +1200,8 @@ S.ranks = function(C)
 	for i = 1, per do
 		for s = -1, 1, 2 do
 			local at = C:p(0.7 - i * 0.42, s * (C.R / H + 0.26), 0)
-			local a = C:extra(C.info.minion or C.info.kind, at, -C.side * s + C.front * 0.35, h)
+			-- (three on Low: the far one of one row stays out)
+			local a = if C.low and i == per and s < 0 then nil else C:extra(C.info.minion or C.info.kind, at, -C.side * s + C.front * 0.35, h)
 			if a then
 				table.insert(rows, { a = a, t = 1.05 + (per - i) * 0.4, s = s })
 			end
