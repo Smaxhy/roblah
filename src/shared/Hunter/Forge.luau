@@ -78,6 +78,10 @@ Forge.ECONOMY = {
 	enchantBack = 0.25,
 	-- the Hunters' Market keeps this much of every sale (the seller gets the rest)
 	marketFee = 0.10,
+	-- (nobody pays more for a weapon than it takes to make one: Forge.leastCost) the most a shop ever
+	-- takes off (Engine/Sim.priceFor), the most a forge does (Forge.discounted), and the least the
+	-- city's people sell for at the Auction House, over what a thing is worth
+	least = { shop = 0.35, forge = 0.5, city = 0.86 },
 	-- forging stars: [grade] = { ★→★★, ★★→★★★ }
 	-- (the first star, ★ to ★★, takes no cores: a new Hunter who has never met a boss can still
 	-- forge one; and an E or D weapon's first star is cheap enough for a first hour in the city)
@@ -196,7 +200,7 @@ function Forge.sellValue(gearId: string): number
 		return 0
 	end
 	local g = Weapons.byId[base].grade
-	local n = Forge.plainWorth(base, stars :: number, shiny) * E.sellBack
+	local n = math.min(Forge.plainWorth(base, stars :: number, shiny) * E.sellBack, Forge.leastCost(base, stars :: number, shiny == true) * 0.95)
 	for _, e in list or {} do
 		n += Forge.enchantSpent(g, e.lv) * E.enchantBack
 	end
@@ -233,6 +237,35 @@ function Forge.forgeCost(base: string, stars: number, shiny: boolean?): any?
 		cores = math.ceil(E.forge.cores[g][stars]*rate),
 		coreGrade = g,
 	}
+end
+-- THE LEAST A WEAPON CAN COST anybody who goes about it cleverly: bought with every discount there
+-- is, or the star below it and the forge at half its money, the materials at their cheapest. A Shiny
+-- one forged up was worth so much more than that, that a rich smith could sell it back and do it
+-- again: whoever buys weapons (a workshop, SELL NOW, the city's people) stays under this
+local leastOf: { [string]: number } = {}
+function Forge.leastCost(base: string, stars: number, shiny: boolean?): number
+	local key = base .. ":" .. stars .. (if shiny then "s" else "")
+	local had = leastOf[key]
+	if had then
+		return had
+	end
+	local L = E.least
+	local n = Forge.plainWorth(base, stars, shiny) * L.city
+	for _, price in { Forge.workshopPrice(base, stars, shiny) or 0, Forge.shelfPrice(base, stars, shiny) or 0 } do
+		if price > 0 then
+			n = math.min(n, price * (1 - L.shop))
+		end
+	end
+	local c = if stars > 1 then Forge.forgeCost(base, stars - 1, shiny) else nil
+	if c then
+		-- (a core at what an hour of that rank's play makes it worth: AuctionHouse/Items.unitWorth)
+		local _, coresH = Forge.matsPerHour(c.coreGrade)
+		local core = round(Forge.incomePerHour(c.coreGrade) / math.max(1, coresH))
+		n = math.min(n, Forge.leastCost(base, stars - 1, shiny) + c.money * (1 - L.forge) + (c.crystals * E.supply.crystal + c.cores * core) * L.city)
+	end
+	n = math.max(1, math.floor(n))
+	leastOf[key] = n
+	return n
 end
 -- reaching level lv of an enchant (from lv - 1) on a weapon of this grade
 -- (id: a great one is dearer: Enchants.GREAT_COST)
