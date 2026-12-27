@@ -5507,6 +5507,9 @@ function HunterLive.install(S)
 		-- (strings) a shot fired point blank strikes what stands in front, not what it is aimed at
 		local close = move.near == true
 		local hbReach = move.reach or (WeaponGrips.hitbox(gripFamily, heavy) + (move.more or 0))
+		if heavy and not plunge and move.hit > 0.12 then
+			Npcs.MonsterAI.brace(Npcs.monsters, root.Position, root.CFrame.LookVector, if ranged and not close then 50 else hbReach + 5, now + move.hit, now)
+		end
 		-- (enchants: Momentum builds along a chain; an Infusion's element rides the last blow)
 		local en = enchantsOf(life)
 		if move.light and not move.flail and not plunge and en.momentum > 0 then
@@ -5700,6 +5703,9 @@ function HunterLive.install(S)
 						end
                         if landed and not first then
 							first = { m = m, hp = hpBefore }
+						end
+						if landed then
+							Npcs.MonsterAI.round(m, root.Position, at)
 						end
 						if landed and last then
 							infuse(m, base * mult)

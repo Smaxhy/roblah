@@ -189,6 +189,25 @@ end
 function MonsterAI.wall(m: any, from: Vector3, heavy: boolean, now: number): any
 	return if m.walling and packOf(m) then MonsterAI.ask(m.formation, "wall", m, from, heavy, now) else nil
 end
+-- (the same strike, when it has landed: from behind, and it looks round at whoever it was)
+function MonsterAI.round(m: any, from: Vector3, now: number)
+	if packOf(m) then
+		MonsterAI.ask(m.formation, "round", m, from, now)
+	end
+end
+-- (a Hunter draws back a heavy blow, to land at `untilT`: those in front who carry a shield put it up)
+function MonsterAI.brace(monsters: { any }, from: Vector3, look: Vector3, reach: number, untilT: number, now: number)
+	for _, m in monsters do
+		local root = m.formation and m.formation.awake and m.hum.Health > 0 and packOf(m) and m.model.PrimaryPart
+		if root then
+			local off = root.CFrame.Position - from
+			local far = Vector3.new(off.X, 0, off.Z).Magnitude
+			if far < reach + (m.def.size or 1) and math.abs(off.Y) < 10 and (off.X * look.X + off.Z * look.Z) > far * 0.5 then
+				MonsterAI.ask(m.formation, "brace", m, untilT, now)
+			end
+		end
+	end
+end
 -- (Npcs.stepMonsters, before it picks anybody out for this one: true while it hasn't noticed a soul)
 function MonsterAI.unaware(m: any, now: number, ctx: any): boolean
 	local g = m.formation

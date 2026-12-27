@@ -26,6 +26,7 @@
 		Pack.missed(m, sp, now, ctx)                          a big move of its found nobody
 		Pack.struck(m, now)   Pack.out(m, pos, away)          it bit: out, and round to the other side
 		Pack.wall(m, from, heavy, now) -> 0.5 | "down" | nil  a blow meets its shield
+		Pack.brace(m, untilT, now)                            a heavy blow is drawn back in front of it
 		Pack.help(g, now, ctx)                                the horn
 	A fault in one of them switches the ways off for that hall (`wayless`); the pack goes on without them.
 	`tools` comes from MonsterAI: schedule, area, fx, zone, START, KEEP_AWAY, windOf.
@@ -74,7 +75,7 @@ local MISS: { [string]: { [string]: { any } } } = {
 
 return function(Pack: any)
 	Pack.WAYS = { FAMILY = FAMILY, KIND = KIND, HELP = HELP, RAM = RAM, THROW = THROW, WALL = WALL, SWARM = SWARM, FEIGN = FEIGN, HORN = HORN, OPEN = OPEN }
-	for _, k in { "runs", "stuck", "nips", "throws", "walls", "smashed", "dizzy", "steps", "swarms", "heaps", "feigns", "found", "horns", "broken", "helped", "spent", "wayless" } do
+	for _, k in { "runs", "stuck", "nips", "throws", "walls", "braced", "smashed", "dizzy", "steps", "swarms", "heaps", "feigns", "found", "horns", "broken", "helped", "spent", "wayless" } do
 		Pack.count[k] = 0
 	end
 	local COUNT = Pack.count
@@ -299,12 +300,24 @@ return function(Pack: any)
 		return "down"
 	end)
 
+	-- (a heavy blow is drawn back in front of it: up with the shield. It won't hold, and that is a fine sight)
+	safe("brace", function(m, untilT: number, now: number)
+		if Pack.wayOf(m) ~= "wall" or m.walling or m.unaware or now < (m.wallDown or 0) or (m.busyUntil or 0) > now or (m.stunUntil or 0) > now then
+			return nil
+		end
+		m.braceTill = untilT + 0.35
+		m.walling = true
+		m.model:SetAttribute("Guarding", true)
+		COUNT.braced += 1
+		return nil
+	end)
+
 	-- ══ EACH WAY'S OWN BEAT ══
 	local WAY: any = {}
 	function WAY.wall(m: any, _: any, target: any, _: Vector3, dist: number, now: number)
 		local lanes = m.formation[target]
 		local mine = lanes and lanes.turns and lanes.turns.on[m]
-		local want = now > (m.wallDown or 0) and dist < 50 and not (mine and dist < (m.def.reach or 6) + 4)
+		local want = now > (m.wallDown or 0) and (now < (m.braceTill or 0) or dist < 50 and not (mine and dist < (m.def.reach or 6) + 4))
 		if want ~= (m.walling == true) then
 			m.walling = want or nil
 			m.model:SetAttribute("Guarding", want or nil)

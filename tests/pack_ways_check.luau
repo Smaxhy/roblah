@@ -269,6 +269,73 @@ if part ~= "2" then
 		check(AI.wall(S, p, false, now) == nil, "nobody else has one")
 		leave()
 	end
+	-- ══ WHAT A BLOW DOES TO THEM ══ (struck from behind; a heavy blow drawn back in front of a shield)
+	local send = env.serverLog.onServer
+	local function facingMe(m: any): number
+		local off = flat(me() - posOf(m))
+		return if off.Magnitude > 0.1 then flat(m.model.PrimaryPart.CFrame.LookVector):Dot(off.Unit) else 0
+	end
+	local function before(m: any, back: boolean, gap: number)
+		local p = me()
+		R.player.Character.HumanoidRootPart.CFrame = R.CF.lookAt(p, p + V3.new(1, 0, 0))
+		local at_ = V3.new(p.X + gap, posOf(m).Y, p.Z)
+		m.model:PivotTo(R.CF.lookAt(at_, at_ + V3.new(if back then 1 else -1, 0, 0)))
+	end
+	do
+		local inst, room, list = stage(2, { { "goblin", 3 } }, { far = 20, salt = 3 })
+		watch(inst, room, 0.4, nil)
+		local r0, turned, tries = Pack.count.rounds, 0, 0
+		local real = AI.round
+		AI.round = function(m: any, from: any, now: number)
+			before(m, true, 4.5) -- (as the blow lands it is looking the other way)
+			m.busyUntil = 0
+			return real(m, from, now)
+		end
+		for _, m in list do
+			if m.hum.Health > 0 then
+				m.hum.MaxHealth, m.hum.Health = 1e6, 1e6
+				m.stunUntil, m.roundT = 0, nil
+				before(m, true, 4.5)
+				tries += 1
+				local hp, seen, best = m.hum.Health, false, -1
+				send(R.player, "attack", { aim = { posOf(m).X, posOf(m).Y, posOf(m).Z } })
+				for _ = 1, 20 do
+					R.tick(0.05)
+					seen = seen or m.model:GetAttribute("PackAct") == "start"
+					best = if seen then math.max(best, facingMe(m)) else best
+				end
+				turned += if seen and best > 0.9 and m.hum.Health < hp then 1 else 0
+				m.model:PivotTo(R.CF.new(m.model.PrimaryPart.CFrame.Position + V3.new(0, 0, 26)))
+				R.tick(0.7)
+			end
+		end
+		AI.round = real
+		check(tries == 3 and turned == 3 and Pack.count.rounds == r0 + 3, "struck from behind, it starts and turns round to you", turned .. " of " .. tries)
+		leave()
+	end
+	do
+		local inst, room, list = stage(3, { { "dwarf_axeguard", 2 } }, { far = 34, salt = 4 })
+		local G = list[1]
+		G.hum.MaxHealth, G.hum.Health = 1e7, 1e7
+		watch(inst, room, 0.3, nil)
+		list[2].hum.Health = 0
+		local b0, s0 = Pack.count.braced, Pack.count.smashed
+		G.busyUntil, G.stunUntil, G.wallDown, G.walling, G.braceTill = 0, 0, nil, nil, nil
+		G.model:SetAttribute("Guarding", nil)
+		room.formation[R.player] = room.formation[R.player] or {}
+		local real = Pack.way -- (as if it had its shield down just now, for a blow of its own)
+		Pack.way = function() end
+		before(G, false, 6)
+		send(R.player, "heavy", { aim = { posOf(G).X, posOf(G).Y, posOf(G).Z } })
+		local up_ = G.walling == true and G.model:GetAttribute("Guarding") == true
+		for _ = 1, 10 do
+			R.tick(0.1)
+		end
+		Pack.way = real
+		check(Pack.count.braced == b0 + 1 and up_, "a heavy blow drawn back in front of a dwarf: up goes the shield", Pack.count.braced - b0)
+		check(Pack.count.smashed == s0 + 1 and G.model:GetAttribute("Guarding") == nil, "and the blow knocks it aside", Pack.count.smashed - s0)
+		leave()
+	end
 	-- ══ BURROW ══
 	do
 		local inst, room, list = stage(1, { { "kobold_tunneler", 3 } }, { far = 22 })

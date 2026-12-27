@@ -69,7 +69,7 @@ Pack.LEAD = { from = 4, size = 1.16, sign = { 4.5, 7 }, quiet = 1.1, first = 0.6
 -- what a blow of a Hunter's own counts on one that lies asleep or has its nose in its food (once), on one that
 -- has lost heart, and on all of them once there is nobody left to follow
 Pack.OPEN = { caught = 2, shaken = 1.3, lost = 1.1 }
-Pack.count = { roused = 0, feints = 0, swaps = 0, shaken = 0, bolts = 0, behind = 0, crowned = 0, signs = 0, caught = 0, first = 0 }
+Pack.count = { roused = 0, feints = 0, swaps = 0, shaken = 0, bolts = 0, behind = 0, crowned = 0, signs = 0, caught = 0, first = 0, rounds = 0 }
 
 -- ONE HABIT FOR EVERY FAMILY.
 --   stalk   goes round you while you look at it, and comes when you turn your back
@@ -617,6 +617,26 @@ function Pack.open(m: any, now: number, own: boolean): number
 	end
 	return 1
 end
+-- struck from behind: it starts, and looks round at whoever it was (one that is striking just now finishes that)
+function Pack.round(m: any, from: Vector3, now: number)
+	local root = rootOf(m)
+	if not root or m.unaware or m.boss or m.mid or not up(m) or (m.busyUntil or 0) > now or now < (m.roundT or 0) then
+		return
+	end
+	local off = flat(from - root.CFrame.Position)
+	if off.Magnitude < 1 or flat(root.CFrame.LookVector):Dot(off.Unit) > -0.15 then
+		return
+	end
+	m.roundT = now + 2.5
+	Pack.count.rounds += 1
+	act(m, "start")
+	Pack.tools.schedule(now + 0.14, function()
+		local r = rootOf(m)
+		if r and up(m) and (m.airUntil or 0) <= now and (m.busyUntil or 0) <= now then
+			facing(r, from)
+		end
+	end)
+end
 -- it has lost heart: where it goes (nil: it stands there and shakes)
 function Pack.lost(m: any, here: Vector3, pos: Vector3?, now: number): Vector3?
 	if now >= m.shakenUntil then
@@ -923,7 +943,7 @@ end
 
 -- THE WAYS THEY FIGHT (server/HunterLive/PackWays): what sets a hall of boars apart from a hall of wolves
 Pack.WAYS = { OPEN = 1 }
-for _, name in { "way", "stand", "run", "ran", "missed", "struck", "out", "wall", "help", "unway" } do
+for _, name in { "way", "stand", "run", "ran", "missed", "struck", "out", "wall", "brace", "help", "unway" } do
 	Pack[name] = function() end
 end
 do
