@@ -370,6 +370,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			end
 		end)
 	end
+	M.alight = alight
 	ON.kindle = {
 		ball = function(d, I)
 			local P = K.lookOf(I)

@@ -512,4 +512,146 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 			return { { r.share[1] > 0.4 and r.share[1] < 0.8, "too soon there is little in it" } }
 		end,
 	})
+
+	-- ══ the great ones (Hunter/PlaysMagic6) ══
+	add({
+		play = "encore", form = "book", name = "Closing Chapter", class = "mage", el = "mana", tier = 5, slot = "G", foes = { { 0, -30 }, { 9, -36 }, { -10, -27 }, { 3, -42 } }, aim = { 0, -32 }, seconds = 8, still = 9,
+		what = "three empty pages",
+		want = function(r)
+			return { { r.share[1] > 1 and r.share[1] < 1.35, "three pages and the slam" }, { r.share[4] > 0.6, "and it is wide" } }
+		end,
+		shots = { 0.75, 1.02, 4.1 }, words = { "A great book opens over them.", "An empty page: three beams.", "Then it slams shut on all of them." },
+		eye = { 30, 17, 12 }, look = { 0, 8, -26 },
+	})
+	add({
+		play = "prism", form = "fan", name = "Spectrum", class = "mage", el = "holy", tier = 5, slot = "G", foes = { { 0, -26 }, { 14, -28 }, { -15, -24 }, { 2, -44 } }, aim = { 0, -30 }, seconds = 6, still = 9,
+		what = "held to the end",
+		want = function(r)
+			return { { r.share[1] > 1 and r.share[1] < 1.35, "held, it is worth all of it" }, { r.share[2] > 0.05 and r.share[2] < 0.6, "at the side they are only brushed" } }
+		end,
+		shots = { 0.5, 2, 2.76 }, words = { "Seven beams, wide as a fan.", "Hold: they close on one point.", "Let go: all seven are one white flash." },
+		eye = { 22, 21, 14 }, look = { 0, 1, -18 },
+	})
+	add({
+		play = "prism", form = "fan", name = "Spectrum", class = "mage", el = "holy", tier = 5, slot = "G", foes = { { 0, -26 } }, aim = { 0, -30 }, up = 0.3, seconds = 5, still = 9,
+		what = "let go at once",
+		want = function(r)
+			return { { r.share[1] > 0.4 and r.share[1] < 0.7, "a flash, and not much more" } }
+		end,
+	})
+	add({
+		play = "cyclone", form = "drag", name = "Tempest", class = "mage", el = "wind", tier = 6, slot = "G", foes = { { 0, -14 }, { 7, -20 }, { -6, -24 }, { 12, -30 }, { 2, -34 } }, press = { 3.2 }, seconds = 7,
+		aim = function(t)
+			return if t < 2.6 then { math.sin(t * 2) * 8, -14 - t * 8 } else { 24, -34 }
+		end,
+		what = "steered through a crowd",
+		want = function(r)
+			return { { r.top[1] > 3, "they go round in it", r.top[1] }, { r.at[1].X - 3000 > 14, "and are hurled where you aim", r.at[1].X - 3000 }, { r.share[1] > 0.7 and r.share[1] < 1.35, "it hurts all the way" }, { math.abs(r.up[1]) < 1, "and they are down again", r.up[1] } }
+		end,
+		shots = { 0.7, 2.4, 3.86 }, words = { "A cyclone goes where you look.", "It takes up everyone it meets.", "Press: it hurls them where you aim." },
+		eye = { 34, 20, 14 }, look = { 5, 7, -24 },
+	})
+	add({
+		play = "swallow", form = "point", name = "Singularity", class = "mage", el = "void", tier = 6, slot = "G", foes = { { 0, -26 }, { 10, -32 }, { -12, -24 }, { 3, -40 }, { -6, -36 } }, aim = { 0, -28 }, hit = 0.4, seconds = 8,
+		what = "fed with your blows",
+		want = function(r)
+			return { { r.share[1] > 1 and r.share[1] < 1.36, "fed, it is worth all of it" }, { r.share[4] > 0.9, "for each of them" }, { math.abs(r.up[1]) < 1, "and they are down again", r.up[1] } }
+		end,
+		shots = { 0.8, 3.9, 4.86 }, words = { "A point of nothing pulls them in.", "Every blow you land feeds it.", "It lets go of all of it at once." },
+		eye = { 27, 17, -2 }, look = { 0, 5, -28 },
+	})
+	add({
+		play = "swallow", form = "point", name = "Singularity", class = "mage", el = "void", tier = 6, slot = "G", foes = { { 0, -26 }, { 10, -32 } }, aim = { 0, -28 }, seconds = 8,
+		what = "left alone",
+		want = function(r)
+			return { { r.share[1] > 0.6 and r.share[1] < 0.95, "alone it does a good part" } }
+		end,
+	})
+	add({
+		play = "toll", form = "bell", name = "Tolling Bell", class = "mage", el = "sound", tier = 5, slot = "G", foes = { { 0, -28 }, { 9, -33 }, { -10, -25 }, { 4, -40 } }, aim = { 0, -28 }, press = { 0.85, 1.8, 2.75, 3.7 }, seconds = 7, still = 9,
+		what = "four in time",
+		want = function(r)
+			return { { r.share[1] > 1.1 and r.share[1] < 1.4, "in time it is worth all of it" } }
+		end,
+		shots = { 0.6, 0.98, 3.84 }, words = { "A giant bell swings over them.", "In time with it, it tolls far louder.", "Four times. The last is the greatest." },
+		eye = { 31, 16, 2 }, look = { 0, 9, -27 },
+	})
+	add({
+		play = "toll", form = "bell", name = "Tolling Bell", class = "mage", el = "sound", tier = 5, slot = "G", foes = { { 0, -28 } }, aim = { 0, -28 }, press = { 0.45, 1.35 }, seconds = 7, still = 9,
+		what = "out of time",
+		want = function(r)
+			return { { r.share[1] > 0.6 and r.share[1] < 0.8, "out of time it only tolls" } }
+		end,
+	})
+	add({
+		play = "orbits", form = "orrery", name = "The Orrery", class = "mage", el = "mana", tier = 6, slot = "G", foes = { { 0, -14 }, { 10, 9 }, { -3, -34 } }, aim = { 0, -30 }, seconds = 9, still = 9,
+		what = "let be",
+		want = function(r)
+			return { { r.share[1] > 0.8 and r.share[1] < 1.35, "in the line and in the circle" }, { r.share[3] > 0.6, "far off, in the line" }, { r.share[2] < 0.4, "behind you only the stars" } }
+		end,
+		shots = { 0.8, 1.7, 2.12 }, words = { "Three stars circle you, and burn what they touch.", "They come together.", "In one line they fire where you look." },
+		eye = { 27, 22, 22 }, look = { 0, 1, -8 },
+	})
+	add({
+		play = "arcway", form = "vault", name = "Thunder Vault", class = "mage", el = "lightning", tier = 6, slot = "G", foes = { { 0, -24 }, { 11, -30 }, { -12, -27 }, { 5, -40 }, { -8, -42 } }, aim = { 0, -24 }, press = { 2.4 }, seconds = 7, still = 9,
+		what = "eight leaps over five",
+		want = function(r)
+			return { { r.share[1] > 0.7 and r.share[1] < 1.35, "leaps and roof" }, { r.share[5] > 0.7, "for each of them" } }
+		end,
+		shots = { 0.75, 2.1, 2.72 }, words = { "Lightning leaps from foe to foe. A pillar stays.", "Arches join them: a roof.", "Press: the whole roof comes down." },
+		eye = { 34, 20, 2 }, look = { 0, 7, -30 },
+	})
+	add({
+		play = "sunrise", form = "dawn", name = "Red Dawn", class = "mage", el = "fire", tier = 5, slot = "G", foes = { { 0, -24 }, { 14, -32 }, { -14, -20 }, { 4, -44 } }, aim = { 0, -40 }, seconds = 8, still = 9,
+		what = "waited till noon",
+		want = function(r)
+			return { { r.share[1] > 0.95 and r.share[1] < 1.35, "at noon it is worth all of it" }, { r.share[3] > 0.9, "and as wide as the field" } }
+		end,
+		shots = { 0.9, 2.9, 4.6 }, words = { "The sun comes up. Its light sets them alight.", "The higher it climbs, the hotter.", "Noon: all that burn burst." },
+		eye = { 21, 14, 24 }, look = { 0, 8, -34 },
+	})
+	add({
+		play = "sunrise", form = "dawn", name = "Red Dawn", class = "mage", el = "fire", tier = 5, slot = "G", foes = { { 0, -24 } }, aim = { 0, -40 }, press = { 1 }, seconds = 6, still = 9,
+		what = "noon far too soon",
+		want = function(r)
+			return { { r.share[1] > 0.5 and r.share[1] < 0.95, "early it does less" } }
+		end,
+	})
+	add({
+		play = "flights", form = "arrows", name = "Thousand Arrows", class = "ranger", el = "physical", tier = 5, slot = "G", foes = { { 0, -34 }, { 10, -40 }, { -11, -30 }, { 3, -48 } }, aim = { 0, -36 }, press = { 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1 }, seconds = 8, still = 9,
+		what = "eight flights",
+		want = function(r)
+			return { { r.share[1] > 1.05 and r.share[1] < 1.35, "eight flights are worth all of it" }, { r.share[4] > 1, "for all of them" } }
+		end,
+		shots = { 1.66, 2.75, 3.7 }, words = { "Every press sends up one more flight.", "They hang over the whole field.", "Then all of them come down." },
+		eye = { 27, 17, 12 }, look = { 0, 11, -26 },
+	})
+	add({
+		play = "flights", form = "arrows", name = "Thousand Arrows", class = "ranger", el = "physical", tier = 5, slot = "G", foes = { { 0, -34 } }, aim = { 0, -36 }, seconds = 8, still = 9,
+		what = "never pressed",
+		want = function(r)
+			return { { r.share[1] > 0.6 and r.share[1] < 0.95, "a few flights go by themselves" } }
+		end,
+	})
+	add({
+		play = "overcast", form = "skies", name = "The Sky Falls", class = "mage", el = "lightning", tier = 5, slot = "G", foes = { { 0, -24 }, { 12, -30 }, { -13, -22 }, { 3, -40 } }, aim = { 0, -26 }, hit = 0.4, press = { 4.2 }, seconds = 7, still = 9,
+		what = "loaded with your blows",
+		want = function(r)
+			return { { r.share[1] > 1.1 and r.share[1] < 1.36, "loaded it is worth all of it" }, { r.share[4] > 0.8, "and it falls on all of them" } }
+		end,
+		shots = { 0.9, 3.72, 4.62 }, words = { "The clouds go black.", "Every blow loads them, and calls one bolt.", "Press: all of its lightning at once." },
+		eye = { 29, 17, 4 }, look = { 0, 10, -25 },
+	})
+	add({
+		play = "gale", form = "wall", name = "Endless Gale", class = "ranger", el = "wind", tier = 5, slot = "G", foes = { { 0, -12 }, { 16, -20 }, { -18, -16 }, { 6, -30 } }, aim = { 0, -60 }, seconds = 7,
+		walk = function(t)
+			return { 0, -22 * math.clamp(t - 0.3, 0, 2) }
+		end,
+		what = "you run in it",
+		want = function(r)
+			return { { r.at[1].Z - 3000 < -45, "they are swept to the far end", r.at[1].Z - 3000 }, { r.share[1] > 0.8 and r.share[1] < 1.35, "it hurts all the way" }, { r.share[2] > 0.8 and r.share[3] > 0.8, "as wide as a street" }, { math.abs(r.up[1]) < 1, "and they are down again", r.up[1] } }
+		end,
+		shots = { 0.7, 1.6, 3.06 }, words = { "A wall of wind comes from behind you.", "It sweeps them off. You run in it.", "At the far end it breaks." },
+		eye = { 36, 20, 16 }, look = { 0, 4, -26 },
+	})
 end

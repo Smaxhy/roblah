@@ -2895,6 +2895,73 @@ BEAT["stormeye.blast"] = function(I, _d, R)
 	I.beaten = true
 	burst(I, feet(I, I.at), R, { self = true })
 end
+-- (client/PlayFxMagic6's, the great ones: a book, a bell, a black point, stars. The thing itself is drawn there)
+BEAT["encore.open"] = function(I, _d, R, _W, left)
+	due(I)
+	wait_(I, feet(I, I.to), R, left)
+end
+BEAT["encore.slam"] = function(I, _d, R)
+	I.beaten = true
+	burst(I, feet(I, I.at), R, {})
+end
+BEAT["prism.white"] = function(I, d, _R, W)
+	I.beaten = true
+	due(I)
+	lane(I, feet(I, I.at), flat(I.dir), tonumber(d.range) or 60, W * 1.5, {})
+end
+-- (it leaves torn floor behind it wherever it has been)
+BEAT["cyclone.at"] = function(I, _d, R)
+	if due(I, 0.95) then
+		patch(I, feet(I, I.at), R * 0.55, 1.5)
+	end
+end
+BEAT["cyclone.crash"] = function(I, d, R)
+	I.beaten = true
+	burst(I, feet(I, I.at), R * (if tonumber(d.k) == 1 then 1 else 0.9), {})
+end
+BEAT["swallow.point"] = function(I, _d, R, _W, left)
+	due(I)
+	stand(I, feet(I, I.at), R, left, {})
+end
+BEAT["swallow.burst"] = BEAT["encore.slam"]
+BEAT["toll.hang"] = function(I, _d, R, _W, left)
+	due(I)
+	wait_(I, feet(I, I.at), R, left)
+end
+BEAT["toll.toll"] = function(I, d, R)
+	if d.k == d.of then
+		I.beaten = true
+		burst(I, feet(I, I.at), R, {})
+	else
+		again(I, feet(I, I.at), R, 0.8)
+	end
+end
+BEAT["arcway.arch"] = function(I, _d, R, _W, left)
+	due(I)
+	wait_(I, feet(I, I.at), R, left)
+end
+BEAT["arcway.roof"] = BEAT["encore.slam"]
+BEAT["sunrise.burst"] = function(I, _d, R)
+	I.beaten = true
+	burst(I, feet(I, I.at), min(R, 32), {})
+end
+BEAT["flights.draw"] = BEAT["encore.open"]
+BEAT["flights.fall"] = function(I, d, R)
+	if d.k == d.of then
+		I.beaten = true
+		burst(I, feet(I, I.at), R, {})
+	elseif due(I, 0.45) then
+		again(I, feet(I, I.at), R * 0.8, 0.5)
+	end
+end
+BEAT["overcast.dark"] = BEAT["arcway.arch"]
+BEAT["overcast.drop"] = BEAT["encore.slam"]
+BEAT["gale.break"] = BEAT["encore.slam"]
+BEAT["orbits.stars"] = BEAT["stormeye.ring"]
+BEAT["orbits.line"] = function(I, d, _R, W)
+	due(I)
+	lane(I, feet(I, I.at), flat(I.dir), tonumber(d.range) or 60, W * 1.6, { quick = true, share = 0.7 })
+end
 -- (a line laid down waits as a line, not a ring)
 -- (a Monarch's own moves, client/ReignFx: which of their beats is the blow, which only keeps it going)
 local function holds(I, _d, R, _W, left)
