@@ -451,7 +451,9 @@ local function bounds(model: Instance?): any
 	local n = 0
 	pcall(function()
 		for _, d in model:GetDescendants() do
-			if d:IsA("BasePart") and d.Transparency < 0.98 then
+			-- (MKShown: out of sight while it gets its own shape, Hunter/MonsterKit: it is there all the same,
+			-- or a boss met this moment had no size, and its scene was words alone)
+			if d:IsA("BasePart") and math.min(d.Transparency, tonumber(d:GetAttribute("MKShown")) or 1) < 0.98 then
 				n += 1
 				if n > 400 then
 					break
