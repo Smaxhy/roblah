@@ -545,6 +545,18 @@ function MemoryGates.install(hands: any, D: any, L: any): any
 		end)
 	end
 
+	-- somebody else leads it now (GatePass): whoever came for the one before has nobody to talk to in there
+	function X.passed(inst: any)
+		local W = inst.memDoor
+		if W and not W.done then
+			W.done = true
+			pcall(function()
+				W.prompt:Destroy()
+			end)
+		end
+		inst.memDraw = nil
+	end
+
 	function X.waits(inst: any, at: Vector3, floorY: number)
 		local R = rules()
 		if not R or inst.dream or inst.memOver then

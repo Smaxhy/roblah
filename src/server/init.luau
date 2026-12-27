@@ -2325,6 +2325,13 @@ end
 		local session = sessions[player]
 		invites[player.UserId] = nil
 		if session then
+			-- (what has to be settled while their save is still open: the Gate they are in)
+			for _, fn in S.leaving or {} do
+				local ok, err = pcall(fn, player, session)
+				if not ok then
+					warn("[LifeSim] leaving: " .. tostring(err))
+				end
+			end
 			if S.adminLeft then
 				pcall(S.adminLeft, player, session) -- (a test preset doesn't outlive the visit)
 			end

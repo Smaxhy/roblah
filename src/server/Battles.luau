@@ -23,6 +23,8 @@
 	Every fighter gets the new state pushed after every move; the one who acted gets it as the
 	reply. A fighter who leaves the server is out of the fight; a host who leaves keeps the
 	fight on their life and can finish it alone.
+	* A Gate that is WALKED passes on instead (server/HunterLive/GatePass): S.fightWith says who is in
+	  whose fight now, S.fightOut that somebody is out of theirs, S.fightOver that it has ended.
 ]]
 
 local Players = game:GetService("Players")
@@ -40,6 +42,7 @@ function Battles.install(S)
 	local gameOpen = {} -- [hostUserId] = { game, at }: when the fight's boss moment opened
 	local hostOf = {} -- [userId] = hostUserId, for anyone in someone's fight (the host too)
 	local turnSince = {} -- [hostUserId] = os.clock() when the current turn opened
+	local passedTo = {} -- [hostUserId] = who leads that fight now (a walked Gate that was passed on)
 
 	local function lifeOfUser(userId: number)
 		local session = S.sessionOf(userId)
@@ -69,7 +72,52 @@ function Battles.install(S)
 		fightersOf[hostId] = nil
 		turnSince[hostId] = nil
 		gameOpen[hostId] = nil
+		for was, now in passedTo do
+			if now == hostId or was == hostId then
+				passedTo[was] = nil
+			end
+		end
 	end
+	-- (a walked Gate, server/HunterLive/GatePass) who is in it, and whose fight it is from now on
+	function S.fightWith(leadId: number, users: { number }, wasId: number?)
+		if wasId and wasId ~= leadId then
+			-- (and whoever led it before them)
+			local before = { [wasId] = true }
+			for was, now in passedTo do
+				if now == wasId then
+					before[was] = true
+				end
+			end
+			forget(wasId)
+			for was in before do
+				passedTo[was] = leadId
+			end
+		end
+		passedTo[leadId] = nil
+		local list = { leadId }
+		for _, uid in users do
+			if uid ~= leadId then
+				table.insert(list, uid)
+			end
+		end
+		fightersOf[leadId] = list
+		for _, uid in list do
+			hostOf[uid] = leadId
+		end
+		turnSince[leadId] = turnSince[leadId] or os.clock()
+	end
+	-- somebody is out of it, and the others go on
+	function S.fightOut(uid: number)
+		local hostId = hostOf[uid]
+		local list = hostId and hostId ~= uid and fightersOf[hostId]
+		local i = list and table.find(list, uid)
+		if i then
+			table.remove(list, i)
+			hostOf[uid] = nil
+		end
+	end
+	-- it has ended: everybody in it can be asked along again
+	S.fightOver = forget
 
 	-- who a player is fighting alongside: their own fight, or the one they joined
 	local function hostFor(player: Player, life): number?
@@ -256,6 +304,7 @@ function Battles.install(S)
 		local res = baseChoose(player, session, payload)
 		local life = session.profile.Data.life
 		if type(res) == "table" and res.ok and life and life.battle then
+			passedTo[player.UserId] = nil -- (asked in by them now means this one)
 			fightersOf[player.UserId] = { player.UserId }
 			hostOf[player.UserId] = player.UserId
 			turnSince[player.UserId] = os.clock()
@@ -283,6 +332,7 @@ function Battles.install(S)
 			return { ok = false, error = "Bad request." }
 		end
 		local hostId = math.floor(payload.host)
+		hostId = passedTo[hostId] or hostId -- (asked in by somebody who isn't in it any more: it's still on)
 		local life = session.profile.Data.life
 		if not life or not life.alive then
 			return { ok = false, error = "Start a life first." }
@@ -453,6 +503,11 @@ function Battles.install(S)
 
 	-- someone leaves: out of any fight they joined (the host keeps theirs on their life)
 	Players.PlayerRemoving:Connect(function(p)
+		-- (a Gate that is walked goes to the next of them first, whichever of us hears it first)
+		local live = S.HunterLive and S.HunterLive.dungeons
+		if live and live.left then
+			pcall(live.left, p)
+		end
 		local hostId = hostOf[p.UserId]
 		if hostId and hostId ~= p.UserId and fightersOf[hostId] then
 			local list = fightersOf[hostId]

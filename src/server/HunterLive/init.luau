@@ -6861,6 +6861,13 @@ function HunterLive.install(S)
 		hook.Parent = game:GetService("ServerStorage")
 	end
 
+	-- (whichever hears it first, this or the save's own: a Gate is left while the save is still open)
+	S.leaving = S.leaving or {}
+	table.insert(S.leaving, function(player: Player)
+		if D then
+			D.left(player)
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(player)
 		if HomesApi then
 			pcall(HomesApi.forget, player)

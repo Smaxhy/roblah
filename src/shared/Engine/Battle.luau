@@ -1908,6 +1908,60 @@ function Battle.run(sim: any, hostLife: any, lives: any): (any, string?)
 	return reports, nil
 end
 
+-- one fighter's own part of the end: what the choice gives or costs lands on their life. Returns the money
+-- it brought them
+local function settle(sim: any, b: any, def: any, choice: any, f: any, life: any, outcome: string, report: any): number
+	local gained = 0
+	life.scene = b.title or def.name
+	f.moneyBefore = life.money
+	if life.alive and outcome == "won" and not f.fled then
+		if not b.dream then
+			sim:tally(life, "bossesBeaten")
+			sim:push(life, report, { kind = "event", title = "Victory", text = def.name .. " is down." })
+		end
+		local moneyBefore = life.money
+		local win = (choice and choice.win) or def.win
+		-- (BitLeveling) carried through a Gate over your rank: your share of what it gives
+		-- (Engine/Carry; server/HunterLive/Dungeon sets f.carried)
+		if type(f.carried) == "number" and f.carried < 1 then
+			win = sim:scaledResult(win, f.carried, 1)
+			sim:push(life, report, { kind = "system", tone = "neutral", text = f.shareWord or string.format("You were carried through it: you keep %d%% of what the raid pays.", math.floor(f.carried * 100 + 0.5)) })
+		end
+		Effects.apply(sim, life, win, report)
+		gained = math.max(0, life.money - moneyBefore)
+	elseif life.alive and f.fled then
+		Effects.apply(sim, life, (choice and choice.fled) or def.fled or { sanity = -4, log = "You got out. Not everyone does." }, report)
+	elseif life.alive and outcome ~= "won" then
+		Effects.apply(sim, life, (choice and choice.lose) and Battle.withoutHealth(choice.lose, sim.vital) or { sanity = -6 }, report)
+	end
+	-- (pack.lifeLoops) who hears about it, and the bank's tenth if there's a debt
+	local loops = sim.pack.lifeLoops
+	if loops and life.alive and not b.dream then
+		report.loan, report.homeWord = loops.afterGate(sim, life, outcome == "won" and not f.fled, report, life.money - (f.moneyBefore or life.money))
+	end
+	life.scene = nil
+	life.battleWith = nil
+	if life.battle ~= b then
+		life.battleDone = nil -- (that was a fight of their own, some time ago)
+	end
+	report.battleDone = { outcome = outcome, boss = def.name }
+	return gained
+end
+
+-- (BitLeveling) somebody who went in on another's card: the Gate is on their record too (sim.partyHook).
+-- waits: their next cards only come if the letter for a higher rank is one of them
+local function walked(sim: any, b: any, def: any, f: any, life: any, with: any, event: any, inc: any, outcome: string, report: any, waits: boolean)
+	local won = outcome == "won" and not f.fled
+	-- (f.carry: the share of someone under the Gate's rank, Engine/Carry: half at one rank over)
+	sim.partyHook(sim, life, with, event, inc, won, report, type(f.carry) == "number" and f.carry < 0.5)
+	if sim.pack.journey and sim.pack.journey.afterBattle then
+		sim.pack.journey.afterBattle(sim, life, { outcome = if won then "won" elseif f.fled then "fled" else outcome, boss = def.name, id = b.boss, potions = math.max(0, RECOVERS - (f.recovers or RECOVERS)) }, event)
+	end
+	if waits and life.flags.hw_reassess_waiting and not life.pending then
+		sim:advance(life, report or sim.newReport())
+	end
+end
+
 -- the end: the choice's results land on everyone it should, and the fight is cleared
 function Battle.finish(sim: any, hostLife: any, lives: any, outcome: string, reports: any): any
 	local b = hostLife.battle
@@ -1919,57 +1973,37 @@ function Battle.finish(sim: any, hostLife: any, lives: any, outcome: string, rep
 	if outcome == "won" then
 		addLog(b, def.name .. " is down.", "good")
 	end
-	local hostGained = 0
+	-- (whoever left it early has had their part: Battle.part)
+	lives = table.clone(lives)
+	for _, f in b.fighters do
+		if f.settled then
+			lives[f.key] = nil
+		end
+	end
+	-- (a fight that was passed on: whoever's card and party it was, if they are still in it. Battle.pass)
+	local owner = if b.owner then lives[b.owner] else hostLife
+	local ownerGained = 0
 	for _, f in b.fighters do
 		local life = lives[f.key]
 		if life then
 			local report = reports[f.key] or sim.newReport()
 			reports[f.key] = report
-			life.scene = b.title or def.name
-			f.moneyBefore = life.money
-			if life.alive and outcome == "won" and not f.fled then
-				if not b.dream then
-					sim:tally(life, "bossesBeaten")
-					sim:push(life, report, { kind = "event", title = "Victory", text = def.name .. " is down." })
-				end
-				local moneyBefore = life.money
-				local win = (choice and choice.win) or def.win
-				-- (BitLeveling) carried through a Gate over your rank: your share of what it gives
-				-- (Engine/Carry; server/HunterLive/Dungeon sets f.carried)
-				if type(f.carried) == "number" and f.carried < 1 then
-					win = sim:scaledResult(win, f.carried, 1)
-					sim:push(life, report, { kind = "system", tone = "neutral", text = f.shareWord or string.format("You were carried through it: you keep %d%% of what the raid pays.", math.floor(f.carried * 100 + 0.5)) })
-				end
-				Effects.apply(sim, life, win, report)
-				if life == hostLife then
-					hostGained = math.max(0, life.money - moneyBefore)
-				end
-			elseif life.alive and f.fled then
-				Effects.apply(sim, life, (choice and choice.fled) or def.fled or { sanity = -4, log = "You got out. Not everyone does." }, report)
-			elseif life.alive and outcome ~= "won" then
-				Effects.apply(sim, life, (choice and choice.lose) and Battle.withoutHealth(choice.lose, sim.vital) or { sanity = -6 }, report)
+			local gained = settle(sim, b, def, choice, f, life, outcome, report)
+			if life == owner then
+				ownerGained = gained
 			end
-			-- (pack.lifeLoops) who hears about it, and the bank's tenth if there's a debt
-			local loops = sim.pack.lifeLoops
-			if loops and life.alive and not b.dream then
-				report.loan, report.homeWord = loops.afterGate(sim, life, outcome == "won" and not f.fled, report, life.money - (f.moneyBefore or life.money))
-			end
-			life.scene = nil
-			life.battleWith = nil
-			if life ~= hostLife then
-				life.battleWith = nil
-			end
-			report.battleDone = { outcome = outcome, boss = def.name }
 		end
 	end
 	-- (v0.19) the party that fought beside the host: what it cost them, and their shares
-	if b.allies then
-		local hostReport = reports[tostring(hostLife.id)] or sim.newReport()
-		reports[tostring(hostLife.id)] = hostReport
-		Party.afterBattle(sim, hostLife, b, outcome, hostReport, hostGained)
-	end
-	if hostLife.party then
-		hostLife.party.on = nil
+	if owner then
+		local key = tostring(owner.id)
+		if b.allies then
+			reports[key] = reports[key] or sim.newReport()
+			Party.afterBattle(sim, owner, b, outcome, reports[key], ownerGained)
+		end
+		if owner.party then
+			owner.party.on = nil
+		end
 	end
 	-- (the Hunter's Journal) which boss, and how many potions the host drank: a clean clear is none
 	local potions = 0
@@ -1981,38 +2015,135 @@ function Battle.finish(sim: any, hostLife: any, lives: any, outcome: string, rep
 	hostLife.battleDone = { outcome = outcome, boss = def.name, id = b.boss, potions = potions, last = b.last, log = b.log, turns = b.turns, finisher = if outcome == "won" and b.last and b.last.finisher then true else nil }
 	hostLife.battle = nil
 	-- (BitLeveling) which Gate it was, as the host's card knows it (the card's end forgets it)
-	local slot = event and hostLife.gw and hostLife.gw.byEvent and hostLife.gw.byEvent[event.id]
+	local slot = if b.owner then b.card else event and hostLife.gw and hostLife.gw.byEvent and hostLife.gw.byEvent[event.id]
 	local inc = slot and slot.inc
+	-- (passed on: the card went with the fight. Back in its owner's hands for a moment, to be closed like any
+	-- other; if they have another of that kind by now, this one is only a Gate they walked with somebody)
+	local closes = owner ~= nil
+	if owner and b.owner and slot then
+		local held = owner.gw and owner.gw.byEvent
+		closes = held ~= nil and held[event.id] == nil
+		if closes then
+			held[event.id] = slot
+		end
+	end
 	-- (BitLeveling) the card the fight came from learns how it went (Engine/HunterWorld.afterChoice)
-	if sim.battleHook and event and choice and not b.dream then
-		sim.battleHook(sim, hostLife, event, choice, outcome, reports[tostring(hostLife.id)])
+	if closes and owner and sim.battleHook and event and choice and not b.dream then
+		sim.battleHook(sim, owner, event, choice, outcome, reports[tostring(owner.id)])
+	end
+	-- (true: it's on their record as a Gate walked with somebody, further down)
+	local function walks(life: any): boolean
+		return sim.partyHook ~= nil and inc ~= nil and not b.dream and life.alive == true and not (life == owner and closes)
 	end
 	if sim.pack.journey and sim.pack.journey.afterBattle and not b.dream then
-		sim.pack.journey.afterBattle(sim, hostLife, hostLife.battleDone, event)
+		if not walks(hostLife) then
+			sim.pack.journey.afterBattle(sim, hostLife, hostLife.battleDone, event)
+		end
+		if owner and owner ~= hostLife and not walks(owner) then
+			sim.pack.journey.afterBattle(sim, owner, { outcome = outcome, boss = def.name, id = b.boss, potions = 0 }, event)
+		end
 	end
 	-- (BitLeveling) the others in the party: the Gate is on their record too, counts toward their own next
 	-- rank, and the letter for it comes to them like the host's (Engine/HunterWorld.walkedWith)
-	if sim.partyHook and inc and not b.dream then
-		for _, f in b.fighters do
-			local life = lives[f.key]
-			if life and life ~= hostLife and life.alive then
-				local won = outcome == "won" and not f.fled
-				-- (f.carry: the share of someone under the Gate's rank, Engine/Carry: half at one rank over)
-				sim.partyHook(sim, life, hostLife, event, inc, won, reports[f.key], type(f.carry) == "number" and f.carry < 0.5)
-				if sim.pack.journey and sim.pack.journey.afterBattle then
-					sim.pack.journey.afterBattle(sim, life, { outcome = if won then "won" elseif f.fled then "fled" else outcome, boss = def.name, id = b.boss, potions = math.max(0, RECOVERS - (f.recovers or RECOVERS)) }, event)
-				end
-				if life.flags.hw_reassess_waiting and not life.pending then
-					sim:advance(life, reports[f.key] or sim.newReport())
-				end
-			end
+	for _, f in b.fighters do
+		local life = lives[f.key]
+		if life and walks(life) then
+			-- (whoever leads it now went in with the one whose card it was)
+			walked(sim, b, def, f, life, if life == hostLife then { first = b.ownerName } else hostLife, event, inc, outcome, reports[f.key], life ~= hostLife)
 		end
 	end
-	-- the host's year goes on (anything queued behind the fight)
-	if hostLife.alive then
-		sim:advance(hostLife, reports[tostring(hostLife.id)] or sim.newReport())
+	-- the host's year goes on (anything queued behind the fight), and that of whoever's card it was
+	for _, life in { hostLife, if owner ~= hostLife then owner else nil } do
+		if life.alive then
+			sim:advance(life, reports[tostring(life.id)] or sim.newReport())
+		end
 	end
 	return reports
+end
+
+-- SOMEBODY IS OUT OF IT BEFORE IT ENDS, and the others go on (server/HunterLive/GatePass): their own part
+-- is settled now, once, as a fight they pulled out of. `life` isn't the one the fight is on (Battle.pass
+-- first, if it was). Returns their report.
+function Battle.part(sim: any, hostLife: any, life: any, report: any?): any
+	local b = hostLife and hostLife.battle
+	local f = b and fighterOf(b, tostring(life.id))
+	local mine = report or sim.newReport()
+	if not f or f.settled then
+		return mine
+	end
+	local def = defOf(sim, b)
+	local event = b.eventId and sim.eventsById[b.eventId]
+	local choice = event and event.choices and event.choices[b.choice or 0]
+	f.fled, f.settled = true, true
+	settle(sim, b, def, choice, f, life, "fled", mine)
+	local key = tostring(life.id)
+	local slot = if b.owner then b.card else event and hostLife.gw and hostLife.gw.byEvent and hostLife.gw.byEvent[event.id]
+	if b.owner == key then
+		-- (it was their card, and their party: both are done with them)
+		if b.allies then
+			Party.afterBattle(sim, life, b, "fled", mine, 0)
+		end
+		if life.party then
+			life.party.on = nil
+		end
+		local held = life.gw and life.gw.byEvent
+		if slot and held and held[event.id] == nil then
+			held[event.id] = slot
+		end
+		if sim.battleHook and event and choice and not b.dream then
+			sim.battleHook(sim, life, event, choice, "fled", mine)
+		end
+		if sim.pack.journey and sim.pack.journey.afterBattle and not b.dream then
+			sim.pack.journey.afterBattle(sim, life, { outcome = "fled", boss = def.name, id = b.boss, potions = 0 }, event)
+		end
+	elseif sim.partyHook and slot and slot.inc and life.alive and not b.dream then
+		walked(sim, b, def, f, life, hostLife, event, slot.inc, "fled", mine, true)
+	end
+	life.battleDone = { outcome = "fled", boss = def.name, id = b.boss, potions = 0 }
+	if life.alive then
+		sim:advance(life, mine)
+	end
+	return mine
+end
+
+-- THE FIGHT GOES TO SOMEBODY ELSE IN IT: it lives on their life from now on. The card it came from (and whose
+-- it was) goes with it, so nothing of it waits on the old life: their next Gate of that kind opens like any
+-- other. lives: everybody still in it.
+function Battle.pass(sim: any, from: any, to: any, lives: { any }, fight: any?): boolean
+	local b = fight or (from and from.battle)
+	if not b or b.outcome or to == from or not to.alive or not fighterOf(b, tostring(to.id)) then
+		return false
+	end
+	if not b.owner then
+		local gw = from.gw
+		local id = b.eventId
+		b.owner, b.ownerName = tostring(from.id), from.first
+		-- (they have another fight of that kind by now: the card on their life is that one's)
+		if id and not (from.battle and from.battle ~= b and from.battle.eventId == id) then
+			if gw and gw.byEvent then
+				b.card = gw.byEvent[id]
+				gw.byEvent[id] = nil
+				gw.tokens = nil
+			end
+			if from.flags then
+				from.flags["hw_on_" .. id] = nil
+			end
+		end
+		if from.party then
+			from.party.on = nil
+		end
+	end
+	if from.battle == b then
+		from.battle = nil
+	end
+	to.battle, to.battleWith = b, nil
+	for _, life in lives do
+		if life ~= to and life ~= from then
+			life.battleWith = tostring(to.id)
+		end
+	end
+	addLog(b, (to.first or "Someone") .. " leads now.", "good")
+	return true
 end
 
 -- a lose result without its Health loss (the fight already took that)
