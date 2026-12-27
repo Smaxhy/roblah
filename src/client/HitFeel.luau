@@ -512,7 +512,7 @@ function HitFeel.landed(d: any, now: boolean?)
 		Watch.try("HitFeel: struck", B.struck, spot, {
 			on = on, skin = if on == "slime" or on == "wood" then skinOf(model) else nil,
 			dir = (way + dir * 0.6 + (if (id == "risingCut" and heavy) or (mv and mv.does == "launch") then Vector3.new(0, 0.9, 0) elseif kind == "blunt" and force > 1.6 then Vector3.new(0, -0.35, 0) else Vector3.zero)).Unit,
-			line = mem and mem.line, color = color, element = el, force = force * k + (if crit then 0.5 else 0), kind = kind, shape = shape, crit = crit, mine = mine and i <= 2, floor = from.Y - 3,
+			line = mem and mem.line, color = color, element = el, force = force * k + (if crit then 0.5 else 0), kind = kind, shape = shape, crit = crit, mine = mine and i <= 2, blow = mine and i <= 2, floor = from.Y - 3,
 		})
 		F.noteHit(at, el)
 		-- (an enchanted weapon's own touch over the hit, by its strongest enchant: client/EnchantFx)
