@@ -70,6 +70,10 @@ Pack.LEAD = { from = 4, size = 1.16, sign = { 4.5, 7 }, quiet = 1.1, first = 0.6
 -- what a blow of a Hunter's own counts on one that lies asleep or has its nose in its food (once), on one that
 -- has lost heart, and on all of them once there is nobody left to follow
 Pack.OPEN = { caught = 2, shaken = 1.3, lost = 1.1 }
+-- (how far out of its own reach one waits. In the street there is no wall to hold them to you: they stand nearer and
+-- come straighter, or you would be walking from one to the next; measured, a second of five at rank E)
+Pack.RING = { out = 2.4, flank = 1.3, sweep = 12 }
+Pack.STREET = { out = 0.8, flank = 0.6, sweep = 6 }
 Pack.count = { roused = 0, feints = 0, swaps = 0, shaken = 0, bolts = 0, behind = 0, crowned = 0, signs = 0, caught = 0, first = 0, rounds = 0 }
 
 -- ONE HABIT FOR EVERY FAMILY.
@@ -826,7 +830,8 @@ function Pack.circle(m: any, tgt: any, pos: Vector3, away: Vector3, dist: number
 		return spot
 	end
 	-- (near enough that a wide blow of yours finds those who wait too)
-	local ring = reach + 2.4 + math.abs(m.flank or 0) * 1.3 + (if h == "stalk" then 1.2 else 0) + (if m.hangs then 5 else 0)
+	local R = if m.formation.street then Pack.STREET else Pack.RING
+	local ring = reach + R.out + math.abs(m.flank or 0) * R.flank + (if h == "stalk" then 1.2 else 0) + (if m.hangs then 5 else 0)
 	if m.feintTill then
 		if now < m.feintTill then
 			return pos + away * reach * 0.95
@@ -895,7 +900,7 @@ function Pack.sweep(m: any, goal: Vector3, away: Vector3, dist: number): Vector3
 		return goal
 	end
 	local w = Vector3.new(-away.Z, 0, away.X)
-	return Pack.inside(m, goal + w * side * math.min(if m.formation.street then 6 else 12, (dist - 11) * 0.42), 4)
+	return Pack.inside(m, goal + w * side * math.min((if m.formation.street then Pack.STREET else Pack.RING).sweep, (dist - 11) * 0.42), 4)
 end
 -- it got one in
 function Pack.got(m: any, tgt: any, now: number, ctx: any)

@@ -1253,7 +1253,8 @@ own rules.
 - **In the street too**: those who come out of a break together are one pack (`Npcs.spawnPack`, each wave of
   `Events`, the Red Gate's leaks: `Npcs.streetPack(the one before)`, `MonsterAI.street`): awake at once, turns
   (shared with the wave before), a leader, their ways, a house instead of the hall's wall. No sleep, no horn, eyes no
-  better than before, and whoever is nearest is still their target (`formation.street`). What a monster or a boss
+  better than before, and whoever is nearest is still their target (`formation.street`). They come at a run, and
+  where one of a hall would run away one of the street stands and shakes. What a monster or a boss
   calls up joins its pack and its hall (`Npcs.spawnSummon`), and a world boss's helpers are guards: turns, no leader.
 - Your party knows a pack (`AllyMind.pack`, `NpcTalk`): those who shoot or are quick take the one that hangs back,
   the leader and whoever plays dead are left to you, one of them points at the leader. A Tanker calls the biggest one
