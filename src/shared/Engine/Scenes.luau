@@ -14,7 +14,8 @@
 		clock   { seconds = 12, late = 4, line = "The door is closing." }
 		        late: the choice that happens when the time is up. The screen counts, and it can be
 		        switched off (Settings): then it's a button like the others
-		look    { most = 3, line = "...", spots = { { id, name, say, at = { x, z, y? }, prop, note } } }
+		look    { most = 3, line = "...", dark?, spots = { { id, name, say, at = { x, z, y? }, prop, note } } }
+		        (the picture is what you see: x from -4.5 to 4.5, z about 0.5. dark: the lights are out)
 		        a choice with found = "id" (or a list: all of them) comes up once that was looked at
 		hands   { how = "hold" | "beat" | "trace", stat, level, seconds, shape, skin, line, button,
 		          ends = { good = 1, fair = 2, poor = 3 } }      the rules: Engine/Hands
@@ -231,7 +232,7 @@ function Scenes.dress(sim: any, life: any, event: any, v: any)
 		out.seconds, out.late = math.clamp(play.seconds or 12, 6, 40), play.late
 	elseif play.kind == "look" then
 		local most, n = mostLooks(play), looked(st)
-		out.most, out.left, out.last = most, most - n, st.last
+		out.most, out.left, out.last, out.dark = most, most - n, st.last, play.dark
 		out.spots = {}
 		local list = {}
 		for i, s in play.spots do
@@ -497,7 +498,7 @@ Scenes.MOODS = MOODS
 local KEYS = {
 	talk = { kind = 1, who = 1, start = 1, nodes = 1, line = 1 },
 	clock = { kind = 1, seconds = 1, late = 1, line = 1 },
-	look = { kind = 1, most = 1, line = 1, spots = 1 },
+	look = { kind = 1, most = 1, line = 1, spots = 1, dark = 1 },
 	hands = { kind = 1, how = 1, stat = 1, level = 1, seconds = 1, shape = 1, skin = 1, line = 1, button = 1, ends = 1 },
 	first = { kind = 1, most = 1, line = 1, at = 1 },
 }
