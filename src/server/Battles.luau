@@ -116,6 +116,15 @@ function Battles.install(S)
 			hostOf[uid] = nil
 		end
 	end
+	-- and somebody who had lost the connection is back in it (HunterLive/GateSeats)
+	function S.fightIn(leadId: number, uid: number)
+		local list = fightersOf[leadId] or { leadId }
+		fightersOf[leadId] = list
+		if not table.find(list, uid) then
+			table.insert(list, uid)
+		end
+		hostOf[leadId], hostOf[uid] = leadId, leadId
+	end
 	-- it has ended: everybody in it can be asked along again
 	S.fightOver = forget
 
@@ -336,6 +345,15 @@ function Battles.install(S)
 		local life = session.profile.Data.life
 		if not life or not life.alive then
 			return { ok = false, error = "Start a life first." }
+		end
+		-- (they were in it, and lost the connection: their own place in there is still theirs)
+		local seats = S.HunterLive and S.HunterLive.dungeons and S.HunterLive.dungeons.seats
+		if seats and life.gateSeat then
+			local lead = Players:GetPlayerByUserId(hostId)
+			local inst = lead and S.HunterLive.dungeons.of(lead)
+			if inst and seats.holds(player, session, inst) then
+				return seats.back(player, session)
+			end
 		end
 		if life.pending or life.run or life.battle or life.battleWith or life.duel then
 			return { ok = false, error = "Finish what you're doing first." }

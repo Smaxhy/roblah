@@ -4441,6 +4441,9 @@ function Dungeon.install(L: any)
 		end
 		inst.done = true
 		inst.state = outcome
+		if D.seats then
+			D.seats.over(inst, outcome) -- (whoever lost the connection in here: how it ended, and their halls)
+		end
 		if inst.maiden and L.taste then
 			for player in inst.players do
 				pcall(L.taste, player, nil)
@@ -5403,6 +5406,9 @@ function Dungeon.install(L: any)
 		end
 		inst.done = true
 		inst.state = "abandoned"
+		if D.seats then
+			D.seats.over(inst, "shut")
+		end
 		inst.endedAt = os.clock()
 		inst.closeAt = os.clock()
 		for player in inst.players do
@@ -5428,6 +5434,10 @@ function Dungeon.install(L: any)
 		-- (no child walks into a Gate, whatever card or friend asks: everything of a Hunter's starts at 12)
 		if (tonumber(life.age) or 0) < 12 then
 			return false
+		end
+		-- (they had a place in a Gate they lost the connection in, and take this one instead)
+		if life.gateSeat and D.seats then
+			D.seats.gaveUp(player, session)
 		end
 		-- (a life with a seat in a Red Gate: back into that forest, or nowhere yet)
 		local seat = nil
@@ -5544,6 +5554,9 @@ function Dungeon.install(L: any)
 		if inst then
 			G.unmark(inst, player)
 			inst.players[player] = nil
+			if inst.recs and inst.recs[player] then
+				inst.recs[player].fell = true
+			end
 			if inst.downAt then
 				inst.downAt[player] = nil
 			end
@@ -6737,7 +6750,7 @@ function Dungeon.install(L: any)
 				kills = r.kills, dealt = math.floor(r.dealt), taken = math.floor(r.taken),
 				money = r.money, chests = r.chests, crystals = r.crystals, weapons = r.weapons, potions = r.potions,
 				xp = r.xp, downs = r.downs, revives = r.revives,
-				state = inst.players[p] or "gone",
+				state = inst.players[p] or (if D.seats and D.seats.away(inst, p) then "away" elseif r.fell then "fell" else "gone"),
 				-- (carried: the share of the pay they keep, in %)
 				carried = if c then math.floor(c.share * 100 + 0.5) else nil,
 				bonus = r.bonus,
@@ -6802,6 +6815,13 @@ function Dungeon.install(L: any)
 			inst.everN = (inst.everN or 0) + 1
 		end
 		local rec = G.rec(inst, player)
+		if not rec.from then
+			-- (the halls that were behind them already: what is counted for them starts here)
+			rec.from = 0
+			for _, room in inst.rooms do
+				rec.from += if room.state == "cleared" then 1 else 0
+			end
+		end
 		local session = S.sessions[player]
 		if session and L.rankOf then
 			local ok, rk = pcall(L.rankOf, session)
@@ -7202,12 +7222,13 @@ function Dungeon.install(L: any)
 			inst.players[player] = st
 			return false
 		end
-		G.pass.health(inst, player, life)
+		local share = G.pass.health(inst, player, life)
 		G.unmark(inst, player)
 		life.battleWith = nil
 		if S.fightOut then
 			S.fightOut(player.UserId)
 		end
+		D.seats.keep(inst, player, life, st, { share = share, walked = wasWalking[player] == true })
 		local lost = string.format("%s lost the connection.", nameOf(player))
 		if heir then
 			G.pass.leads(inst, heir, lost)
@@ -8190,6 +8211,9 @@ function Dungeon.install(L: any)
 	G.pass = require(script.Parent:WaitForChild("GatePass")).install({
 		L = L, D = D, S = S, sim = sim, byPlayer = byPlayer, lifeOfPlayer = lifeOfPlayer, standing = standing, alliesUp = alliesUp,
 		nameOf = nameOf, tell = tell, unmark = G.unmark, putOutside = putOutside,
+	})
+	D.seats = require(script.Parent:WaitForChild("GateSeats")).install({
+		L = L, D = D, S = S, sim = sim, byPlayer = byPlayer, standing = standing, nameOf = nameOf, tell = tell, dress = G.dress, wasWalking = wasWalking, fall = D.fall,
 	})
 	D.roomDone = roomDone -- (the mod menu: server/AdminTools/Gates)
 	D.folder = folder

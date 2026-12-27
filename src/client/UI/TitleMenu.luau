@@ -2,6 +2,9 @@
 	THE TITLE SCREEN AND MAIN MENU (BitLeveling): one screen, and never a black one. The logo and one
 	column on the left, your own Hunter before a great Gate on the right:
 
+	  GO BACK TO KAI  only while a friend you were playing with is still there: their face, and where they
+	                  are (server/HunterLive/WithFriends says so). When that is over while you look, one
+	                  line stands there instead: how it ended, and what you got for your halls
 	  CONTINUE        the one big card: your face, your name and age, your rank and class, how hard
 	                  the world is, where you were and what comes next. With no life yet: NEW LIFE
 	  NEW LIFE        beside it, MY LIVES with the faces of everybody you are living
@@ -18,7 +21,7 @@
 	ever changes its size or its place (tests/hover_check). Every part is the Kit's (docs/GUI.md).
 	Everything a button does is the app's own action (App passes them in).
 
-		local title = TitleMenu.show(parent, env)   -> { gui, menu(), setLook(look, ap), hide(), showAgain(), destroy() }
+		local title = TitleMenu.show(parent, env)   -> { gui, menu(), setLook(look, ap), setBack(back?, over?), hide(), showAgain(), destroy() }
 		TitleMenu.plain(parent, env)   the same doors with nothing round them (show() broke)
 		TitleMenu.waiting(parent, again)   the same screen before your save is here: the logo, why, and
 		                                   TRY AGAIN -> { say(text), destroy() }
@@ -27,7 +30,8 @@
 	A part that breaks never takes the menu with it: the place behind it, the picture, the character
 	and the drawing each fall back (a plain column of the same buttons last of all).
 	env = { OneLook?, look, ap? (who stands there), waitLook? (it's still on its way), direct? (back from the game: the logo is already in its place), hasLife, life?,
-	        lifeLine, difficulties = { { id, name, desc } }, difficulty, modes, on = { continue,
+	        lifeLine, back? = { id, name, line } (who they can go back to), over? (the line instead),
+	        difficulties = { { id, name, desc } }, difficulty, modes, on = { back, continue,
 	        newLife(difficultyId, modeId), together(difficultyId), slots(slot?, wipe?, lifeId?),
 	        character, talentSpin, surnameSpin, walk, endings, legacy, settings, replay } }
 ]]
@@ -207,6 +211,9 @@ local function plainDoors(gui: Instance, env: any): any
 		doors[1] = { "Tile_NEWLIFE", "NEW LIFE", born }
 		table.insert(doors, 1, { "Tile_CONTINUE", "CONTINUE", on.continue })
 		table.insert(doors, 2, { "Tile_CITY", "CITY", on.walk })
+		if type(env.back) == "table" and on.back then
+			table.insert(doors, 1, { "Tile_BACK", "GO BACK TO " .. string.upper(tostring(env.back.name)), on.back })
+		end
 	end
 	for i, d in doors do
 		local b = make("TextButton", { Name = d[1], Text = d[2], Position = UDim2.fromOffset(0, (i - 1) * 64), Size = UDim2.new(1, 0, 0, 56), BackgroundColor3 = if i == 1 then C.accent else C.panelHi, BorderSizePixel = 0, FontFace = F.display, TextSize = 17, TextColor3 = if i == 1 then C.onAccent else C.text, ZIndex = 7 }, col)
@@ -227,6 +234,14 @@ function TitleMenu.plain(parent: Instance, env: any): any
 		gui = gui,
 		menu = function() end,
 		setLook = function() end,
+		setBack = function(back: any)
+			local had = gui:FindFirstChild("Menu")
+			if had and gui.Parent then
+				had:Destroy()
+				env.back = if type(back) == "table" then back else nil
+				plainDoors(gui, env)
+			end
+		end,
 		hide = function()
 			gui.Visible = false
 		end,
@@ -257,7 +272,15 @@ function TitleMenu.show(parent: Instance, env: any): any
 		end
 	end
 
-	local handle: any = { gui = gui, stage = stage }
+	local function asBack(v: any): any
+		return if type(v) == "table" and type(v.name) == "string" and v.name ~= "" then { id = v.id, name = v.name, line = tostring(v.line or "") } else nil
+	end
+	-- (what stands under their name: where they are; on a low screen only that)
+	local function lineOf(v: any): string
+		local where = if measure(parent).Y < 560 then string.match(v.line, "^(.-%.) ") else nil
+		return where or v.line
+	end
+	local handle: any = { gui = gui, stage = stage, back = asBack(env.back), over = if type(env.over) == "string" and env.over ~= "" then env.over else nil }
 	local body: Frame? = nil -- (everything on it: made again when the screen changes shape)
 	local pageOpen: string? = nil
 	local openPage: (string) -> ()
@@ -484,11 +507,16 @@ function TitleMenu.show(parent: Instance, env: any): any
 		local size = math.floor(math.min(Logo.sizeFor(real) * px, E.Y * (if short then 0.13 else 0.118)))
 		local logoY = if tall then math.floor(E.Y * 0.075) + 8 elseif short then 16 else math.floor(E.Y * 0.075)
 		local under = logoY + math.floor(size * (if short then 1.06 else 1.42))
-		local gap = 10
 		local lives = env.hasLife or (env.otherLives or 0) > 0
+		-- (a friend to go back to, or what became of it: over the big card, which gives up some of its height)
+		local mate = if env.hasLife then handle.back else nil
+		local note = if env.hasLife and not mate then handle.over else nil
+		local gap = if (mate or note) and short then 8 else 10
+		local mateH = if mate then (if short then 64 elseif tall then 82 else 92) elseif note then (if short then 40 else 48) else 0
+		local lead = if mateH > 0 then mateH + gap else 0
 		-- (each as high as what is in it: a life has four lines and a face, a first one two lines)
-		local cardH = if env.hasLife then (if short then 106 elseif tall then 120 else 126) elseif short then 72 elseif tall then 80 else 88
-		local twoH = if not lives then 58 elseif short then 70 elseif tall then 76 else 84
+		local cardH = if mate then (if short then 64 elseif tall then 92 else 104) elseif env.hasLife then (if short then (if note then 88 else 106) elseif tall then 120 else 126) elseif short then 72 elseif tall then 80 else 88
+		local twoH = if not lives then 58 elseif short then (if lead > 0 then 44 else 70) elseif tall then 76 else 84
 		local rowH = if tall or short then 44 else 42
 		local list: { any } = {
 			{ "Tile_FRIENDS", "WITH FRIENDS", "tab.friends", function()
@@ -512,7 +540,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 		if env.hasLife then
 			table.insert(list, 1, { "Tile_CITY", "THE CITY", "tab.city", on.walk })
 		end
-		local head = cardH + gap + twoH + gap
+		local head = lead + cardH + gap + twoH + gap
 		local top = if tall then 0 else under + (if short then 6 else 14)
 		local cols = if tall or top + head + #list * rowH > E.Y - 14 then 2 else 1
 		local listH = math.ceil(#list / cols) * rowH
@@ -567,14 +595,80 @@ function TitleMenu.show(parent: Instance, env: any): any
 
 		local col = make("Frame", { Name = "Tiles", BackgroundTransparency = 1, Position = UDim2.fromOffset(colX, top), Size = UDim2.fromOffset(colW, head + listH), ZIndex = 6 }, f)
 
-		-- ── the main thing: CONTINUE, or your first life ──
 		local accent = C.accent
+		local goW = if tall or short then 46 else 54
+		-- (a card's end: the one bright thing on the screen, where to press)
+		local function bright(card: any)
+			local go = make("Frame", { Name = "GoEnd", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, goW, 1, 0), ZIndex = 3 }, card)
+			Kit.cut(go, { color = accent, tl = false, cut = 14, line = C.accentHi, lineAlpha = 0.6, zIndex = 1 })
+			local mark = Kit.chevron(go, if tall or short then 20 else 24, C.onAccent, "right", 4)
+			mark.AnchorPoint, mark.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+		end
+
+		-- ── a friend is still there: GO BACK TO KAI, before everything else ──
+		local mateTile: any = nil
+		if mate then
+			mateTile = plate({ parent = col, name = "Tile_BACK", position = UDim2.new(), size = UDim2.new(1, 0, 0, mateH), color = C.panel, tint = Theme.tint.blue, cut = 14, line = accent, lineAlpha = 0.35, sound = "confirm", onClick = function()
+				-- (the server takes a moment to put them there: it says so, and a second press does nothing)
+				if handle.going or not on.back then
+					return
+				end
+				handle.going = true
+				local l = mateTile:FindFirstChild("Line")
+				if l then
+					l.Text = "On your way to " .. mate.name .. "."
+				end
+				task.spawn(function()
+					local ok, err = pcall(on.back)
+					if not ok then
+						warn("[BitLeveling] going back to a friend: " .. tostring(err))
+					end
+					handle.going = nil
+					if alive and l and l.Parent and handle.back then
+						l.Text = lineOf(handle.back)
+					end
+				end)
+			end })
+			bright(mateTile)
+			local faceW = if short then 40 else 52
+			local who = Kit.who({ parent = mateTile, key = "MateFace", id = mate.id, name = mate.name, size = faceW, zIndex = 4 })
+			who.AnchorPoint, who.Position = Vector2.new(0, 0.5), UDim2.new(0, 16, 0.5, 0)
+			local x = 16 + faceW + 14
+			local room = colW - x - goW - 10
+			-- (a long name goes on a line of its own, under the words)
+			local name = string.upper(mate.name)
+			local big = if short or tall then 21 else 25
+			local function sizeOf(text: string): number
+				return math.floor(room / math.max(1, utf8.len(text) or #text) / 0.6)
+			end
+			local two = sizeOf("GO BACK TO " .. name) < 17
+			local size = math.clamp(sizeOf(if two then name else "GO BACK TO " .. name), 13, if two then 19 else big)
+			local y = math.floor((mateH - size - 5 - (if two then 34 else 30)) / 2) + (if short and not two then 5 else 0)
+			if two then
+				words(mateTile, "To", "GO BACK TO", 13, C.sub, F.display, UDim2.fromOffset(x, y), UDim2.fromOffset(room, 14))
+				y += 15
+			end
+			words(mateTile, "Kicker", if two then name else "GO BACK TO " .. name, size, C.text, F.display, UDim2.fromOffset(x, y), UDim2.fromOffset(room, size + 2), { TextTruncate = Enum.TextTruncate.AtEnd })
+			words(mateTile, "Line", if handle.going then "On your way to " .. mate.name .. "." else lineOf(mate), 13, C.sub, F.uiMedium, UDim2.fromOffset(x, y + size + (if two then 3 else 6)), UDim2.fromOffset(room, math.max(16, mateH - y - size - (if two then 6 else 12))), { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd })
+		elseif note then
+			-- (it is over: how it ended and what they got, where the button stood)
+			local strip = make("Frame", { Name = "GateOver", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, mateH), ZIndex = 7 }, col)
+			Kit.cut(strip, { color = C.panel, tint = Theme.tint.blue, cut = 10, lineAlpha = 0.72, zIndex = 1 })
+			local how, got = string.match(note, "^(.-%.) (.+)$") -- (what happened, and under it what they got)
+			local h = if got then 16 else mateH
+			local y = if got then math.floor((mateH - 33) / 2) else 0
+			words(strip, "Line", how or note, 13, C.text, F.uiBold, UDim2.fromOffset(16, y), UDim2.new(1, -30, 0, h), { TextWrapped = not got, TextTruncate = Enum.TextTruncate.AtEnd })
+			if got then
+				words(strip, "Got", got, 13, C.sub, F.uiMedium, UDim2.fromOffset(16, y + 17), UDim2.new(1, -30, 0, 16), { TextTruncate = Enum.TextTruncate.AtEnd })
+			end
+		end
+
+		-- ── the main thing: CONTINUE, or your first life ──
 		local main
 		do
-			local goW = if tall or short then 46 else 54
 			main = plate({
-				parent = col, name = if env.hasLife then "Tile_CONTINUE" else "Play", position = UDim2.new(), size = UDim2.new(1, 0, 0, cardH),
-				color = C.panel, tint = tone or Theme.tint.blue, cut = 14, line = accent, lineAlpha = 0.5, sound = "confirm",
+				parent = col, name = if env.hasLife then "Tile_CONTINUE" else "Play", position = UDim2.fromOffset(0, lead), size = UDim2.new(1, 0, 0, cardH),
+				color = C.panel, tint = tone or Theme.tint.blue, cut = 14, line = if mate then nil else accent, lineAlpha = if mate then 0.72 else 0.5, sound = "confirm",
 				onClick = function()
 					if env.hasLife then
 						if on.continue then
@@ -586,11 +680,13 @@ function TitleMenu.show(parent: Instance, env: any): any
 					end
 				end,
 			})
-			-- (its end: the one bright thing on the screen, where to press)
-			local go = make("Frame", { Name = "GoEnd", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, goW, 1, 0), ZIndex = 3 }, main)
-			Kit.cut(go, { color = accent, tl = false, cut = 14, line = C.accentHi, lineAlpha = 0.6, zIndex = 1 })
-			local mark = Kit.chevron(go, if tall or short then 20 else 24, C.onAccent, "right", 4)
-			mark.AnchorPoint, mark.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+			if mate then
+				-- (second now: the same card without the light)
+				local mark = Kit.chevron(main, 16, C.sub, "right", 4)
+				mark.AnchorPoint, mark.Position = Vector2.new(0.5, 0.5), UDim2.new(1, -math.floor(goW / 2), 0.5, 0)
+			else
+				bright(main)
+			end
 			local x = 20
 			if not env.hasLife then
 				-- (a small Gate in it, its light on the card: this is where it all begins)
@@ -614,7 +710,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 				disc(r * 0.14, 0, WHITE)
 			end
 			if env.hasLife and type(life) == "table" then
-				local faceW = if tall or short then 84 else 100
+				local faceW = if mate then (if short then 56 elseif tall then 70 else 80) elseif tall or short then 84 else 100
 				local pic = make("Frame", { Name = "Face", BackgroundTransparency = 1, ClipsDescendants = true, Position = UDim2.fromOffset(8, 6), Size = UDim2.new(0, faceW, 1, -7), ZIndex = 3 }, main)
 				pcall(function()
 					local View = require(script.Parent:FindFirstChild("AvatarView")) :: any
@@ -628,13 +724,19 @@ function TitleMenu.show(parent: Instance, env: any): any
 				x = faceW + 16
 			end
 			local room = UDim2.new(1, -x - goW - 10, 0, 0)
-			local kicker = if short or tall then 22 else 28
+			local kicker = if mate then 20 elseif short or tall then 22 else 28
 			local y = if not env.hasLife then math.floor((cardH - kicker - 22) / 2) elseif tall or short then 10 else 14
+			-- (a line that has no room on the card isn't there, rather than over its edge)
+			local function fits(h: number): boolean
+				return y + h <= cardH - 5
+			end
 			words(main, "Kicker", if env.hasLife then "CONTINUE" else "NEW LIFE", kicker, C.text, F.display, UDim2.fromOffset(x, y), room + UDim2.fromOffset(0, kicker))
 			y += kicker + 5
-			if env.hasLife and type(life) == "table" then
+			if env.hasLife and type(life) == "table" and fits(15) then
 				words(main, "Who", tostring(env.lifeLine or ""), 14, C.text, F.uiBold, UDim2.fromOffset(x, y), room + UDim2.fromOffset(0, 17), { TextTruncate = Enum.TextTruncate.AtEnd })
 				y += 21
+			end
+			if env.hasLife and type(life) == "table" and fits(18) then
 				-- (the rank's badge, the class in its own colour, how hard the world is)
 				local cx = x
 				if rank then
@@ -660,13 +762,16 @@ function TitleMenu.show(parent: Instance, env: any): any
 				words(main, "What", table.concat(bits, "  ·  "), 13, C.sub, F.uiBold, UDim2.fromOffset(cx, y), UDim2.new(1, -cx - goW - 10, 0, 18), { RichText = true, TextTruncate = Enum.TextTruncate.AtEnd })
 				y += if #bits > 0 or rank then 21 else 0
 			end
-			words(main, "Where", TitleMenu.where(env, short), if env.hasLife then 13 else 14, if env.hasLife then C.sub else C.text, F.uiMedium, UDim2.fromOffset(x, y), room + UDim2.fromOffset(0, math.max(16, cardH - y - 8)), { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd })
+			if not env.hasLife or fits(15) then
+				words(main, "Where", TitleMenu.where(env, short or mate ~= nil), if env.hasLife then 13 else 14, if env.hasLife then C.sub else C.text, F.uiMedium, UDim2.fromOffset(x, y), room + UDim2.fromOffset(0, math.max(16, cardH - y - 8)), { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd })
+			end
 		end
 
 		-- ── beside each other: NEW LIFE, and MY LIVES with who is in them ──
 		do
-			local y = cardH + gap
+			local y = lead + cardH + gap
 			local half = env.hasLife
+			local low = twoH < 60 -- (a low screen with a friend's card on it: their names only)
 			if half then
 				local b = plate({ parent = col, name = "Tile_NEWLIFE", position = UDim2.fromOffset(0, y), size = UDim2.new(0.5, -gap / 2, 0, twoH), color = C.panel, lineAlpha = 0.72, cut = 10, onClick = function()
 					together = false
@@ -675,13 +780,15 @@ function TitleMenu.show(parent: Instance, env: any): any
 				local sign = make("Frame", { Name = "Plus", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 13), Size = UDim2.fromOffset(14, 14), ZIndex = 4 }, b)
 				make("Frame", { Name = "Across", BackgroundColor3 = C.accentHi, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 6), Size = UDim2.fromOffset(14, 2), ZIndex = 4 }, sign)
 				make("Frame", { Name = "Down", BackgroundColor3 = C.accentHi, BorderSizePixel = 0, Position = UDim2.fromOffset(6, 0), Size = UDim2.fromOffset(2, 14), ZIndex = 4 }, sign)
-				words(b, "Title", "NEW LIFE", 17, C.text, F.display, UDim2.fromOffset(14, 10), UDim2.new(1, -44, 0, 19))
-				words(b, "Line", "Be somebody else, from the first day.", 12, C.sub, F.uiMedium, UDim2.fromOffset(14, 32), UDim2.new(1, -24, 1, -38), { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
+				words(b, "Title", "NEW LIFE", 17, C.text, F.display, UDim2.fromOffset(14, if low then 12 else 10), UDim2.new(1, -44, 0, 19))
+				if not low then
+					words(b, "Line", "Be somebody else, from the first day.", 12, C.sub, F.uiMedium, UDim2.fromOffset(14, 32), UDim2.new(1, -24, 1, -38), { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
+				end
 			end
 			local b = plate({ parent = col, name = "Tile_LIVES", position = if half then UDim2.new(0.5, gap / 2, 0, y) else UDim2.fromOffset(0, y), size = if half then UDim2.new(0.5, -gap / 2, 0, twoH) else UDim2.new(1, 0, 0, twoH), color = C.panel, lineAlpha = 0.72, cut = 10, onClick = function()
 				openPage("slots")
 			end })
-			words(b, "Title", "MY LIVES", 17, C.text, F.display, UDim2.fromOffset(14, 10), UDim2.new(1, -20, 0, 19))
+			words(b, "Title", "MY LIVES", 17, C.text, F.display, UDim2.fromOffset(14, if low and half then 12 else 10), UDim2.new(1, -20, 0, 19))
 			local fs = if half then math.min(40, twoH - 42) else math.min(48, twoH - 28)
 			if not lives then
 				-- (nobody yet: what will be here, in one quiet line; no empty boxes)
@@ -689,7 +796,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 			elseif not half then
 				words(b, "Line", "Go on with somebody you were.", 12, C.sub, F.uiMedium, UDim2.fromOffset(14, 32), UDim2.new(1, -3 * (fs + 7) - 34, 1, -38), { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
 			end
-			if lives then
+			if lives and not (low and half) then
 				local wide = if half then math.floor((colW - gap) / 2) - 24 else 3 * fs + 14
 				local holder = make("Frame", { Name = "Faces", BackgroundTransparency = 1, AnchorPoint = if half then Vector2.new(0, 1) else Vector2.new(1, 0.5), Position = if half then UDim2.new(0, 14, 1, -8) else UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(wide, fs), ZIndex = 3 }, b)
 				handle.faces = { holder = holder, size = fs, most = 3, words = half }
@@ -776,7 +883,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 			words(f, "Someday", "Your story starts here", if tall or short then 14 else 17, C.text, F.uiBold, UDim2.new(sx, -150, feet, if tall then 6 else 18), UDim2.fromOffset(300, 22), { TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6 })
 		end
 		if not handle.hidden then
-			focus(main)
+			focus(mateTile or main)
 		end
 		return f
 	end
@@ -1111,6 +1218,32 @@ function TitleMenu.show(parent: Instance, env: any): any
 		end))
 	end)
 
+	-- WHO THEY CAN GO BACK TO NOW (nil: nobody any more), and what became of it, in one line. Only the words
+	-- change while it stays the same friend; a page that is open stays, the column has it when it's back
+	function handle.setBack(back: any, over: string?)
+		if not alive then
+			return
+		end
+		local was, had = handle.back, handle.over
+		handle.back = asBack(back)
+		env.back = handle.back
+		handle.over = if type(over) == "string" and over ~= "" then over elseif handle.back then nil else handle.over
+		local tile = body and body:FindFirstChild("Tile_BACK", true)
+		if was and handle.back and was.name == handle.back.name and tile then
+			local l = tile:FindFirstChild("Line")
+			if l and not handle.going then
+				l.Text = lineOf(handle.back)
+			end
+			return
+		end
+		if (was ~= nil) == (handle.back ~= nil) and was == nil and had == handle.over then
+			return
+		end
+		handle.artFor = nil -- (upright, your Hunter stands higher when there is one card more)
+		if not pageOpen and not handle.hidden then
+			draw()
+		end
+	end
 	function handle.menu() end
 	function handle.page(id: string)
 		if alive and gui.Visible then
