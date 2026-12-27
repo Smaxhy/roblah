@@ -61,12 +61,18 @@ function Latest.new(env: any): any
 		people.drop(who.target)
 		people.skip[who.target], people.nextFor[who.target] = nil, 0
 		local ok, one = pcall(people.start, who.target)
-		if not ok or type(one) ~= "table" then
-			return "Nobody could stand near you here. Walk on a bit and press it again."
-		end
-		if not one.want.card then
+		-- (somebody your own story sent comes before a stranger: for this once they wait)
+		for _ = 1, 6 do
+			if not ok or type(one) ~= "table" or one.want.card then
+				break
+			end
+			people.skip[who.target].keys[one.want.key] = true
 			people.drop(who.target)
-			return "Somebody else wants you first. Press it again in a while."
+			ok, one = pcall(people.start, who.target)
+		end
+		if not ok or type(one) ~= "table" or not one.want.card then
+			people.drop(who.target)
+			return "Nobody could stand near you here. Walk on a bit and press it again."
 		end
 		L.last = one.want.card -- (pressed again: the one after)
 		return nil, one.want.name .. " has a story for you. Look for the blue \"!\"."
