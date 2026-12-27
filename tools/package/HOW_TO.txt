@@ -1,0 +1,32 @@
+BITLEVELING: HOW TO PLAY-TEST THIS FILE
+=======================================
+
+WHAT IS IN HERE
+  BitLeveling.rbxlx         the whole game. Open this one.
+  BitLevelingStudio.rbxmx   the BitLeveling plugin for Roblox Studio (only for step 3)
+  BitLevelingKit.rbxmx      the game without a place, for putting it into a place of your own
+  studio_bridge             for developers, you can ignore it
+
+STEP 1: OPEN IT
+  Open BitLeveling.rbxlx in Roblox Studio, then press Play.
+
+STEP 2: SWITCH THE 3D MODELS ON (once for each place)
+  The game builds its monsters, weapons, clothes and effects on each player's computer.
+  Roblox only allows that when this switch is on:
+     Home > Game Settings > Security > turn on "Allow Mesh / Image APIs" > Save
+  The place has to be published once before Game Settings opens (File > Publish to Roblox;
+  it can stay private). Roblox only shows the switch to accounts of 13 and up that are ID-checked.
+  In the same window turn on "Enable Studio Access to API Services", so lives are saved.
+  If the switch is off, you will read "MODELS AND EFFECTS ARE OFF" in the game, and everything
+  is made of simpler shapes.
+
+STEP 3: IF YOU CAN'T TURN THE SWITCH ON
+  1. In Studio: Plugins tab > Plugins Folder. Copy BitLevelingStudio.rbxmx into that folder,
+     then close Studio and open it again.
+  2. Open BitLeveling.rbxlx, click the BitLeveling button on the Plugins tab, and press
+     PUT THE 3D MODELS IN. It uploads the models to your own Roblox account and works
+     without the switch.
+
+IF SOMETHING LOOKS WRONG
+  Press F9 in the game, take a picture of the red lines and send it. Also tell me what you were
+  doing. The mod menu (the ` key) has a CHECKS page that shows errors too.

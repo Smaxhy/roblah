@@ -151,7 +151,7 @@ local function statBar(parent, def, order, key: string?)
 	local plain = Theme.flags.graphite
 	local color = Theme.rgb(def.color)
 	if plain then
-		color = if def.short == "VIT" or key == "health" then Theme.tint.red elseif def.short == "MP" then Theme.tint.blue else Theme.tint.sub
+		color = if def.short == "VIT" or key == "health" then Theme.tint.red elseif def.short == "MP" then Theme.tint.mana else Theme.tint.sub
 	end
 	local frame = new("Frame", { Name = "Stat_" .. tostring(key or order), BackgroundTransparency = 1, LayoutOrder = order, Parent = parent })
 	local label = Kit.caps({ Name = if Theme.isHunter() then "StatName" else nil, Text = def.name, Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, -46, 0, 15), TextSize = 12, TextColor3 = C.sub, Parent = frame })
@@ -688,7 +688,7 @@ function Hud.build(ctx, parent)
 		})
 	end
 	self.sanityFill = new("Frame", {
-		BackgroundColor3 = if noSanity then Theme.tint.blue else C.strange,
+		BackgroundColor3 = if noSanity then Theme.tint.mana else C.strange,
 		BorderSizePixel = 0,
 		Position = UDim2.new(if noSanity then 0 else 0.5, 0, 0, 0),
 		Size = UDim2.new(0, 0, 1, 0),
@@ -2365,7 +2365,7 @@ function Hud:setLife(life)
 		local max = (type(mp) == "table" and tonumber(mp.max)) or 0
 		local regen = (type(mp) == "table" and tonumber(mp.regen)) or 0
 		Kit.tween(self.sanityFill, 0.3, { Size = UDim2.new(if max > 0 then 1 else 0, 0, 1, 0) })
-		self.sanityLabel.Text = if Theme.flags.graphite then "POOL " .. Format.color(tostring(max), C.text) else "MP " .. Format.color(tostring(max), Theme.tint.blue)
+		self.sanityLabel.Text = if Theme.flags.graphite then "POOL " .. Format.color(tostring(max), C.text) else "MP " .. Format.color(tostring(max), Theme.tint.mana)
 		self.headsLabel.Text = string.format("+%.1f/s", regen)
 	else
 		local s = life.sanity or 0
@@ -2460,7 +2460,7 @@ function Hud:setLife(life)
 		if self.noSanity then
 			local was = type(previous.mp) == "table" and tonumber(previous.mp.max) or 0
 			local is = type(life.mp) == "table" and tonumber(life.mp.max) or 0
-			popup(self.sanityLabel, is - was, Theme.tint.blue, C.crimsonHi)
+			popup(self.sanityLabel, is - was, Theme.tint.mana, C.crimsonHi)
 		else
 			popup(self.headsLabel, (life.sanity or 0) - (previous.sanity or 0), C.strange, C.crimsonHi)
 		end

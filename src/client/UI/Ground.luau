@@ -12,9 +12,9 @@
 local Ground = {}
 
 local rgb = Color3.fromRGB
-Ground.wall = { rgb(9, 11, 15), rgb(22, 26, 34), rgb(31, 36, 46) } -- art: the wall, darkest at the top
-Ground.floor = { rgb(20, 24, 31), rgb(9, 11, 15) } -- art: the floor, lightest where it meets the wall
-local LIGHT = rgb(190, 205, 225) -- art: a plain light, no colour of its own
+Ground.wall = { rgb(6, 10, 22), rgb(13, 23, 47), rgb(20, 35, 70) } -- art: the wall, darkest at the top
+Ground.floor = { rgb(13, 22, 45), rgb(6, 10, 22) } -- art: the floor, lightest where it meets the wall
+local LIGHT = rgb(150, 190, 255) -- art: the game's blue, as a light
 Ground.LINE = 0.62 -- (where the floor starts, down the screen)
 
 function Ground.make(cls: string, props: any, parent: Instance?): any
