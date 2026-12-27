@@ -165,6 +165,24 @@ BUILD.helmet = function(b, x, y, z)
 	return t + 0.5 - y
 end
 
+BUILD.sword = function(b, x, y, z)
+	-- (cut out of a cereal box)
+	local t = stand(b, x, y, z)
+	local cf = CF(x, t + 0.5, z) * ANG(rad(-14), 0, rad(-32))
+	b:at(cf * CF(0, 0.34, 0), 0.34, 1.3, 0.07, rgb(244, 196, 84), M.SmoothPlastic)
+	b:at(cf * CF(0, 0.5, 0.05), 0.2, 0.5, 0.03, RED, M.SmoothPlastic)
+	b:at(cf * CF(0, -0.3, 0), 0.9, 0.18, 0.08, BLUE, M.SmoothPlastic)
+	b:at(cf * CF(0, -0.56, 0), 0.22, 0.44, 0.08, WOOD, M.SmoothPlastic)
+	return t + 0.6 - y
+end
+BUILD.leaf = function(b, x, y, z)
+	-- (made of green paper)
+	local t = stand(b, x, y, z)
+	b:blob(x - 0.1, t + 0.4, z, 1.1, 0.62, 0.08, GREEN, M.SmoothPlastic, { roll = 34 })
+	b:rod(V3(x - 0.6, t + 0.1, z + 0.06), V3(x + 0.34, t + 0.68, z + 0.06), 0.06, Props.dark(GREEN, 0.3), M.SmoothPlastic)
+	return t + 0.42 - y
+end
+
 -- ── things for the kitchen ──
 BUILD.kettle = function(b, x, y, z)
 	local t = stand(b, x, y, z)

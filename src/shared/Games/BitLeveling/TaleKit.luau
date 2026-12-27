@@ -2,7 +2,8 @@
 	THE TALES: how their cards are written (Events/Tale_*.luau). A tale is a short story of three to
 	six cards that you play as much as read (Engine/Scenes: a talk, a clock, a look round, your own
 	hands, who you get to first). Its people come back, it can end in more than one way, and it
-	leaves something behind: a flag, and often a thing you keep (KEEPS below).
+	leaves something behind: a flag, and often a thing you keep (tl_k_...: it's on your shelf when
+	you're old, Events/Tale_Shelf).
 
 	Which tale a life is dealt, and when: Tales.luau. docs/CONTENT_GUIDE.md, "A card you play".
 
@@ -42,9 +43,5 @@ function T.who(name: string, title: string?, age: number, look: any, more: any?)
 	end
 	return { name = name, title = title, age = age, look = look }
 end
-
--- what a tale can leave in your pocket, or on your shelf: the flag, what it is, and what it
--- says when you find it again, old (Events/Tale_Shelf)
-T.KEEPS = {} :: { any }
 
 return T

@@ -71,7 +71,14 @@ function PlayedCard.face(ctx: any, o: any): any
 	local out = { frame = holder }
 	local who = o.who or {}
 	local view = nil
-	if who.appearance then
+	if o.mark then
+		-- (a thing, not a person)
+		local m = Emblem.make(o.mark, 28, o.color or C.accent, C.text)
+		m.AnchorPoint = Vector2.new(0.5, 0.5)
+		m.Position = UDim2.fromScale(0.5, 0.5)
+		m.Parent = holder
+		Kit.raise(m, (o.zIndex or 3) + 1)
+	elseif who.appearance then
 		view = AvatarView.new(ctx, { size = UDim2.fromScale(1, 1), framing = "portrait", zIndex = o.zIndex or 3, background = C.panel })
 		view.frame.Parent = holder
 	else
@@ -422,7 +429,7 @@ local function mountFirst(ctx: any, o: any, pending: any, out: any)
 		end
 		local b = rowButton(o, parent, choice, order, 70, 8)
 		b:SetAttribute("Place", choice.index)
-		local face = PlayedCard.face(ctx, { parent = b, who = place.who, mood = place.mood, size = UDim2.fromOffset(48, 54), zIndex = z })
+		local face = PlayedCard.face(ctx, { parent = b, who = place.who, mark = place.mark, color = o.color, mood = place.mood, size = UDim2.fromOffset(48, 54), zIndex = z })
 		if Keys.shown() then
 			-- (beside the words, not over the face)
 			local badge = new("Frame", { Name = "Badge", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(1, 0.5), Size = UDim2.fromOffset(26, 26), ZIndex = z, Parent = b })
