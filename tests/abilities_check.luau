@@ -2421,12 +2421,12 @@ do
 				step(1)
 				-- a weakening curse: a quarter off your blows
 				fakeNow += 3
-				-- (the least of six first blows: a crit would muddy one of them, never all six)
-				-- (from right in front of it each time: a stagger carries it off, and with one blow of the
-				-- six landing, that one can well be the crit; and the curse again each time, it's short)
+				-- (the least of two dozen first blows, from right in front of it each time: more than half of them
+				-- carry a crit or a bonus of the moment, and a stagger carries it off, so some don't land; the
+				-- curse again each time, it's short)
 				local function plain(cursed: boolean?): number
 					local least = math.huge
-					for _ = 1, 6 do
+					for _ = 1, 24 do
 						ch:PivotTo(roblox.CFrame.new(victim.model.PrimaryPart.Position + roblox.Vector3.new(0, 0, 2)))
 						if cursed then
 							St.apply(serverPlayer, "weaken", 60)
