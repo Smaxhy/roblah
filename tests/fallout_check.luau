@@ -15,6 +15,8 @@
 	8. IT SAVES, and a broken save doesn't break a life
 	9. THE PAGE (what your choices did) is never empty, prices rise in an uneasy city and say why, and
 	   the end of a life has one line about it
+	10. THEY COME BACK: who's alive because of you says so in the street, once each; has a job for you;
+	   and one who became a Hunter is at the tape of your next Gate
 	Exit code 1 on any failure.
 ]]
 local process = require("@lune/process")
@@ -754,6 +756,76 @@ if part(9, "the page, the prices and the end") then
 	local lines = pack.story.epilogue(sim, l)
 	check(table.find(lines, line) ~= nil and why0 ~= why1, "and it's in the summary of the whole life")
 	odds(nil)
+end
+
+if part(10, "they come back") then
+	local life = grown(401, 30)
+	for i = 1, 4 do
+		F.add(life, { k = "came", place = "Dadar", district = life.district, urban = true, rank = 3, day = 4, live = 5, who = F.stranger(life, { rng = i * 3137 }, nil, i == 4) })
+	end
+	local kid = life.fo.list[4]
+	life.age = 33
+	local street, seen, bad, said = pack.lifeStreet, {}, {}, {}
+	for year = 1, 6 do
+		local want = nil
+		for _, f in street.sources do
+			local w = f(sim, life)
+			if w and string.sub(w.key, 1, 6) == "saved:" then
+				want = w
+			end
+		end
+		if want then
+			local before = life.sanity
+			life.sanity = math.min(life.sanity, 60)
+			local text = street.answer(sim, life, want.key, 1)
+			if not text or not has(text, "Because you went into the Dadar Gate") or not has(text, want.name) or string.find(text, "{", 1, true) or life.sanity <= 60 and before > 60 then
+				table.insert(bad, tostring(text))
+			end
+			if seen[want.key] or said[text or ""] then
+				table.insert(bad, "twice: " .. want.key)
+			end
+			seen[want.key], said[text or ""] = year, true
+			-- (once each, and nobody else that year)
+			for i = 1, 4 do
+				if street.answer(sim, life, "saved:" .. i, 1) then
+					table.insert(bad, "a second one in one year")
+				end
+			end
+			if year == 1 then
+				print("        " .. want.name .. ": \"" .. want.open .. "\" " .. text)
+			end
+		end
+		life.age += 1
+	end
+	local n = 0
+	for _ in seen do
+		n += 1
+	end
+	check(#bad == 0 and n == 3, "in the street: " .. n .. " people come up to you, one a year, each once, and say why", bad[1])
+	life.age = 42
+	check(street.answer(sim, life, "saved:" .. kid.n, 1) ~= nil, "and the kid does too, once grown up")
+	-- the clean jacket: a job whatever your numbers
+	local th = life.fo.list[1]
+	life.stats.intelligence = 5
+	local before = pack.ways.job(sim, life, "paramedic", pack.careers.paramedic)
+	life.fo.by.fo_c_hook = th.n
+	life.queue, life.pending = { "fo_c_hook" }, nil
+	sim:advance(life)
+	local v = view(life)
+	press(life, "Try it on")
+	local after, why = pack.ways.job(sim, life, "paramedic", pack.careers.paramedic)
+	check(before ~= true and after == true and has(why, "Because you went in") and has(v.text, th.who.f), "the tenth jacket is a job, whatever your numbers: " .. tostring(why))
+	-- the one who became a Hunter is there, at your next Gate
+	life.fo.by.fo_c_first = kid.n
+	life.queue, life.pending = { "fo_c_first" }, nil
+	sim:advance(life)
+	press(life, "Stand up")
+	life.age += 1
+	life.queue, life.pending = {}, nil
+	gate(life, "hw_raid_C", {})
+	-- (LifeStory asks who's at the tape when it deals a Gate its year)
+	local line = pack.memory.atGate(sim, life, life.gw.byEvent.hw_raid_C)
+	check(has(line, kid.who.f) and has(line, "Because you came"), "at your next Gate: " .. tostring(line))
 end
 
 print(if fails == 0 then "\nfallout_check: all good" else "\nfallout_check: " .. fails .. " FAILED")

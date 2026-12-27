@@ -241,6 +241,22 @@ D.AFTER = {
 	fo_o_pal = { { pal = 6 }, { pal = 12 }, { pal = -4 } },
 }
 
+-- ── in the walked city: somebody who's alive because of you ──
+-- (LifeStreet: they wave, come over, and say it once.) open: over their head, anybody may read it
+D.STREET = {
+	open = { "It's you! It IS you!", "Wait! Please wait!", "You won't remember me.", "Not you. Well, yes. You!", "I've been looking for you!" },
+	say = {
+		"'You won't know me,' says {foF}. 'I {foWhat}. I was up on the third floor.' {foF} shakes your hand, and doesn't let go of it till the lights change.",
+		"{foF} has a bag of oranges, and gives you all of them. 'I only came out for one,' says {foF}.",
+		"'I've practised this,' says {foF}. {foF} gets a bit of paper out, and looks at it, and can't read it just now. 'Well. Thank you. That's what it says.'",
+		"'You lost your hat in there,' says {foF}. 'I went back for it.' It isn't your hat. It's a good hat, though. You put it on.",
+		"'Do you get tired of people saying thank you?' says {foF}. You say no. 'Thank you,' says {foF}. 'Thank you. Thank you. Thank you.'",
+		"{foF} doesn't say anything. {foF} points up at a window with a light on, and then at you, and then at the window. Then {foF} goes in to dinner.",
+		"'My sister says I made you up,' says {foF}, and takes a photo of you both. It's mostly thumb. 'There,' says {foF}.",
+		"'I moved away after,' says {foF}. 'Then I moved back. It's a nice street. It's even got a bakery.' {foF} says it all as if that was your idea.",
+	},
+}
+
 -- ── years later ──
 -- k: what you did (let, left, ran, there, came, others, called). from, to: years after. dead: at
 -- least so many died; none: nobody did. near: about somebody you know. w: how much it wants to come
@@ -267,6 +283,8 @@ D.LATER = {
 	{ id = "fo_c_crossing", k = "came", from = 2, to = 20, urban = true, rank = 3, w = 1.6 },
 	{ id = "fo_c_near", k = "came", from = 1, to = 8, near = true, w = 2 },
 	{ id = "fo_c_drawing", k = "came", from = 1, to = 4, kid = true, w = 2 },
+	{ id = "fo_c_hook", k = "came", from = 3, to = 18, urban = true, kid = false, minAge = 20, maxAge = 55, licensed = true, w = 1.6 },
+	{ id = "fo_c_name", k = "came", from = 5, to = 14, kid = false, minAge = 24, w = 1.6 },
 	{ id = "fo_c_count", k = "came", from = 20, to = 60, kid = false, minAge = 48, w = 3 },
 	{ id = "fo_c_operator", k = "called", from = 1, to = 15, minAge = 16 },
 	{ id = "fo_o_stick", k = "others", from = 1, to = 7, cost = "hurt", licensed = true, w = 1.4 },

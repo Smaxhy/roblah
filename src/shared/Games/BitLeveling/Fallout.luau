@@ -1287,6 +1287,44 @@ function F.install(pack: any): any
 		return fill(line, { a = if a == 1 then "One person is" else capital(num(a)) .. " people are", L = if l == 1 then "One person" else capital(num(l)) .. " people", lt = if l == 1 then "that one's name" else "their names" })
 	end
 
+	-- ── in the walked city ──
+	-- somebody who's alive because of you comes up and says so (LifeStreet stands them there). Each of
+	-- them once, and one a year of the life: a thank-you a street would be a queue
+	local street = pack.lifeStreet
+	if street and street.sources then
+		local function met(life: any, th: any): boolean
+			local ago = life.age - th.age
+			return th.k == "came" and th.urban == true and th.who ~= nil and th.met == nil and (not th.who.kid or ago >= 10)
+		end
+		table.insert(street.sources, math.min(2, #street.sources + 1), function(_sim: any, life: any): any?
+			local st = type(life.fo) == "table" and life.fo or nil
+			if not st or st.metAt == life.age or life.flags.world_rewritten then
+				return nil
+			end
+			for i = #st.list, 1, -1 do
+				local th = st.list[i]
+				if met(life, th) then
+					local open = D.STREET.open
+					return { key = "saved:" .. th.n, name = th.who.f, kind = "civilian", seed = th.who.f .. th.who.l, open = open[1 + th.n % #open], a = "Talk" }
+				end
+			end
+			return nil
+		end)
+		street.answers.saved = function(sim: any, life: any, id: string): string?
+			local st = state(life)
+			local th = F.byN(life, tonumber(id))
+			if not th or not met(life, th) or st.metAt == life.age then
+				return nil
+			end
+			-- (nobody says what somebody else has said: each line once before any comes again)
+			local say, n = D.STREET.say, st.met or 0
+			local text = say[1 + (hash(tostring(life.id)) + n) % #say]
+			st.met, st.metAt, th.met = n + 1, life.age, life.age
+			sim:changeSanity(life, 3, nil)
+			return fill(text, { foF = th.who.f, foWhat = th.who.w }) .. " " .. api.why(life, th)
+		end
+	end
+
 	-- ── hooks ──
 	-- prices, while the city's like that (every shop asks Ways.off, and says why)
 	local ways = pack.ways
