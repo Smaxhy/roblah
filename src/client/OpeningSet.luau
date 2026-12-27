@@ -30,7 +30,7 @@ local OpeningSet = {}
 OpeningSet.__index = OpeningSet
 
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
-local rgb = Color3.fromRGB
+local rgb = Color3.fromRGB -- art: the opening film's own set (stone, sky, fire)
 local M = Enum.Material
 local CYL, BALL, WEDGE = Enum.PartType.Cylinder, Enum.PartType.Ball, Enum.PartType.Wedge
 local rad = math.rad
