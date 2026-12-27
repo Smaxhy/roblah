@@ -315,17 +315,21 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 				end)
 			end
 		end
+		-- (the slot counts them out: STAR 1/4, STAR 2/4: more presses do something)
+		local function word(k: number): string
+			return string.format("%s %d/%d", if form == "lines" then "STAR" else "MARK", k, ab.count)
+		end
 		add(c.aim)
-		c.again(ab.duration, "STAR", function(aim)
+		c.again(ab.duration, word(1), function(aim)
 			add(aim)
 			if #stars >= ab.count then
 				done()
 				return false
 			end
-			c.show({ pips = #stars, of = ab.count })
+			c.show({ word = word(#stars), pips = #stars, of = ab.count })
 			return true
 		end)
-		c.show({ pips = 1, of = ab.count })
+		c.show({ word = word(1), pips = 1, of = ab.count })
 		c.after(ab.duration, done)
 	end
 
