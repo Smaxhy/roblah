@@ -141,7 +141,7 @@ function MonsterAI.unmind(m: any)
 		end
 	end
 	m.rushWas, m.rushPace, m.rushTill, m.waitsNow = nil, nil, nil, nil
-	m.unaware, m.act, m.actTo, m.rouseAt, m.goTo = false, nil, nil, nil, nil
+	m.unaware, m.act, m.actTo, m.rouseAt, m.goTo, m.wokeAt, m.wokeFrom = false, nil, nil, nil, nil, nil, nil
 	m.paceWas, m.paceIdle, m.shakenUntil, m.bolts, m.hangs = nil, nil, nil, nil, nil
 	m.feintTill, m.jeerUntil, m.shiftTill, m.shiftTo, m.limps = nil, nil, nil, nil, nil
 	if MonsterAI.Pack then
@@ -797,6 +797,7 @@ START.blink = function(m, sp, tgt, ctx)
 		if packOf(m) then
 			-- (one of a hall's pack: a ring opens where it will strike, and then it is there)
 			m.busyUntil = ctx.now + 0.85
+			MonsterAI.Pack.count.steps += 1
 			fx(ctx, { what = "tele_ring", at = v3(p), r = 5.5, t = 0.5, c = sp.c })
 			zone(m, { shape = "circle", at = p, r = 5.5, untilT = ctx.now + 0.6 })
 			schedule(ctx.now + 0.5, function()

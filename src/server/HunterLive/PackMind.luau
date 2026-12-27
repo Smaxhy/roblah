@@ -56,7 +56,8 @@ Pack.ON = { 4, 4, 3, 4, 4, 4 }
 Pack.ALL = { 5, 5, 6, 7, 8, 8 }
 Pack.NOTICE = { min = 0.35, max = 1.5, near = 14, far = 90 } -- seconds, and studs
 -- (asleep: from how near it hears you, how long that takes it, and how much later than the others it is on its feet)
-Pack.ASLEEP = { near = 9, takes = 0.9, up = { 0.45, 0.95 } }
+-- (late: struck so soon after it woke, it still counts as caught)
+Pack.ASLEEP = { near = 9, takes = 0.9, up = { 0.45, 0.95 }, late = 0.4 }
 Pack.TURN = { 3.2, 5.2 } -- how long a turn is, when others wait
 Pack.SHAKEN = { 1.9, 3 }
 Pack.BOLT = 1 / 6
@@ -344,6 +345,7 @@ function Pack.rouse(m: any, now: number, ctx: any, first: boolean?, at: Vector3?
 	if not m.unaware then
 		return
 	end
+	m.wokeFrom, m.wokeAt = m.act, now
 	m.unaware, m.act, m.rouseAt = false, nil, nil
 	Pack.stride(m)
 	Pack.count.roused += 1
@@ -596,9 +598,11 @@ function Pack.fellFirst(m: any): boolean
 	return g.first
 end
 -- how much a blow counts on this one (own: a Hunter struck it themselves, by hand or with a move)
+-- (a blow is on its way for a third of a second: one that stirs in just that moment is caught all the same)
 local OFF_GUARD = { sleep = true, heap = true, sit = true, eat = true, scrap = true }
 function Pack.open(m: any, now: number, own: boolean): number
-	if own and m.unaware and not m.caught and OFF_GUARD[m.act] then
+	local caught = if m.unaware then OFF_GUARD[m.act] else m.wokeAt and now - m.wokeAt < Pack.ASLEEP.late and OFF_GUARD[m.wokeFrom]
+	if own and caught and not m.caught then
 		m.caught = now
 		Pack.count.caught += 1
 		return Pack.OPEN.caught

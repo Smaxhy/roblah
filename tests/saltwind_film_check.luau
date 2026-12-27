@@ -74,7 +74,7 @@ local function launch()
 end
 launch()
 
-local where = { crossing = keel * CF.new(0, ride.deck, -4), tide = CF.new(-151, 6, 633) * CF.Angles(0, 1.6, 0) }
+local where = { crossing = keel * CF.new(0, ride.deck, -4), tide = CF.new(-151, 6, 633) * CF.Angles(0, 1.6, 0), wings = CF.new(138, 61, -120) }
 local me: any, hum: any = nil, nil
 local hidden, controls = false, true
 local function person(name: string, at: any): any
@@ -177,7 +177,7 @@ end
 
 local only = process.args[1]
 -- (the later films stand in the island itself: the pieces of it a client has where it watches from)
-local NEAR = { tide = { Tide = true, Drowned = true, Town = true, Banks = true } }
+local NEAR = { tide = { Tide = true, Drowned = true, Town = true, Banks = true }, wings = { GlassGate = true, Peak = true, Crater = true } }
 if not only or NEAR[only] then
 	local B = Land.builder(root, V(0, 0, 0))
 	Loader.require(server.HunterLive.SaltwindIsland).build(B, function() end)
@@ -374,6 +374,58 @@ if not only or only == "tide" then
 	env.run(12)
 	check(not World.running() and not env.workspace:FindFirstChild("SaltwindSky"), "the island is gone: so is all of it")
 	root.Parent = kept
+	check(parts(env.workspace) <= before + 1, "nothing left", parts(env.workspace) - before)
+end
+
+-- the wind out of the mountain: what your own screen does with it
+print("the wind")
+if not only or only == "wings" then
+	local World = env.load("SaltwindWorld")
+	Cine.forget()
+	stand(where.wings)
+	local before = parts(env.workspace)
+	local p = me.root.CFrame.Position
+	local far = p + V(0, 0, -400)
+	Ride.fx({ fx = "isle", wings = { warn = 2.6, at = { { p.X + 9, p.Y - 3, p.Z - 6 }, { p.X - 14, p.Y - 3, p.Z - 30 }, { far.X, far.Y, far.Z } } } })
+	env.run(0.8)
+	local sky = env.workspace:FindFirstChild("SaltwindSky")
+	local signs, lamps, bright = 0, 0, 0
+	for _, d in sky and sky:GetDescendants() or {} do
+		if d.Name == "LeeSign" then
+			signs += 1
+		elseif d:IsA("PointLight") and d.Name == "LeeLamp" then
+			lamps += 1
+			bright = math.max(bright, d.Brightness)
+		end
+	end
+	check(signs == 2 and lamps == 2 and bright > 0.5, "it is told: a word and a lamp over each wax near you, none far off", string.format("%d, %d, %.1f", signs, lamps, bright))
+	env.run(1.8)
+	-- safe: you feel it and stand
+	Ride.fx({ fx = "isle", gust = { x = 0, z = 1, safe = true, seconds = 1.4 } })
+	env.run(0.3)
+	check(not me.root:FindFirstChildOfClass("LinearVelocity"), "behind the wax you stand")
+	env.run(3)
+	local left = 0
+	for _, d in sky:GetDescendants() do
+		left += if d.Name == "LeeSign" or d.Name == "LeeLamp" then 1 else 0
+	end
+	check(left == 0, "the signs and lamps are gone after it", left)
+	-- in the open: with it, for half a second (a real body isn't anchored; this stand-in is)
+	me.root.Anchored = false
+	Ride.fx({ fx = "isle", gust = { x = 0, z = 1, seconds = 1.4 } })
+	env.run(0.1)
+	local push = me.root:FindFirstChildOfClass("LinearVelocity")
+	check(push and push.PlaneVelocity.Y > 30 and math.abs(push.PlaneVelocity.X) < 1, "in the open it takes you along", push and push.PlaneVelocity)
+	env.run(1)
+	check(not me.root:FindFirstChildOfClass("LinearVelocity"), "and lets go")
+	-- somebody who is down isn't thrown about
+	hum.Health = 0
+	Ride.fx({ fx = "isle", gust = { x = 0, z = 1, seconds = 1.4 } })
+	env.run(0.1)
+	check(not me.root:FindFirstChildOfClass("LinearVelocity"), "whoever has fallen lies still")
+	hum.Health = 100
+	World.stop()
+	env.run(3)
 	check(parts(env.workspace) <= before + 1, "nothing left", parts(env.workspace) - before)
 end
 
