@@ -489,6 +489,10 @@ A Gate somebody says no to is decided again without them: somebody else clears i
 
 Who always goes loses nobody to a Gate they were asked about, and their city stays calm.
 
+**Everybody's days** (`FalloutData.DAYS`): a Gate breaks in a child's own streets in about one year in six (16 lives, 208
+years from five to seventeen), so a childhood has about one card of that kind. Grown, they come only while the city is
+uneasy or in chaos, which is one year in five for somebody who never goes. One every other year at most, each once.
+
 **By difficulty**, somebody who never goes, from 18 to 39 (`lune run tests/fallout_check 12`: 40 lives each, with no cards but the roster's, so there's more of it than in a whole life):
 
 | | Easy | Normal | Extreme | Normal, always goes |

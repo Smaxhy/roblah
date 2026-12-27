@@ -71,6 +71,33 @@ card("fo_l_coat", "loss", "home", "Eggs, Stamps", "It's been {foYears} years, an
 	{ "Put it back, just as it was", { sanity = -1, page = "{foNearF}'s coat is on its hook, with the list in the pocket.", log = "You folded the list the way it had been folded. You bought an umbrella. You've got three now. The coat's still dry." } },
 })
 
+-- ── what you said, and what you kept from them ──
+card("fo_l_next", "turn", "home", "So What Do I Put?", "The girl who paints the names is at your door. She's as tall as you are now. 'You said there wouldn't be a next time,' she says. She has a brush, and a list from {foPlace}. 'So what do I put?'", {
+	{ "'Put that somebody promised.'", { willpower = 1, sanity = -2, way = { word = 1 }, page = "Under the names from {foPlace} it says that somebody promised.", log = "She painted it under the last name, quite small: SOMEBODY PROMISED. She left out who. You go past it on your way to work. You'd have liked it better with your name on." } },
+	{ "Carry her ladder", { sanity = 1, way = { heart = 1 }, page = "You carried the ladder to the wall again, and promised nothing.", log = "You carried it there and back. You didn't say anything, and you didn't promise anything. 'Good,' she said." } },
+	{ "'I had my reasons.'", { sanity = -4, way = { word = -2 }, page = "You told the girl with the brush that you'd had your reasons.", log = "'Okay,' she said. She wasn't even angry. She pulled your door shut behind her very quietly, the way you do when somebody in the house is asleep." } },
+})
+card("fo_l_kept", "wonder", "street", "Still White", "The gap on the wall at {foPlace} is still white. The girl from the ladder is grown up now. She's brought her old pot of paint, and turns it upside down to show you. Nothing comes out. It dried up years ago.", {
+	{ "Paint a flower in the gap", { charisma = 1, sanity = 5, way = { heart = 1 }, page = "There's a blue flower on the wall at {foPlace}, where the next name would have gone.", log = "You bought a new pot, a blue one. It isn't a very good flower. People ask her whose it is. 'Nobody's,' she says. 'That's the whole point of it.'" } },
+	{ "Leave it white", { willpower = 2, sanity = 3, way = { nerve = 1, word = 1 }, page = "The gap on the wall at {foPlace} is still white.", log = "You both stood and looked at it for a while. It's a very good piece of wall." } },
+	{ "Ask if you can keep the pot", { luck = 1, sanity = 3, way = { word = 1 }, page = "You've got a pot of paint that nobody ever needed.", log = "It's on your windowsill. It's no use for anything at all. You've never owned anything you liked better." } },
+})
+card("fo_l_rang", nil, "hunter_office", "Where It Goes", "'I rang you first,' says the woman at the roster desk. 'The way you said.' She isn't cross this time, either. She has your card in one hand and the box in the other, and she doesn't know where it goes.", {
+	{ "'At the front. Still.'", { willpower = 2, sanity = 1, way = { nerve = 1 }, page = "Your card is still at the front of the roster box. You asked for that.", log = "She put it back at the very front. Then she took it out again, bent one corner over, and put it back. 'So I know which one,' she said." } },
+	{ "'Behind the ones who rest.'", { sanity = 2, way = { word = 1 }, page = "You asked the roster desk to put your card behind the ones who rest.", log = "'That isn't the same as gone,' she said. The drawer slid shut. It makes a very soft sound, for a drawer." } },
+	{ "Take the card home", { sanity = -3, loop = { name = -4 }, page = "You took your own card home from the roster desk.", log = "It's in the kitchen drawer, with the string. It has your name on it, your rank, and a row of ticks. You'd thought there would be more of them." } },
+})
+card("fo_l_battery", "family", "home", "One Battery", "{foNearC} was looking for a battery, and found the letter from the roster desk. It has your name on it, and {foGate}, and the word NO. {foNearF} has put it on the kitchen table, next to the clock.", {
+	{ "'I should have told you.'", { sanity = 3, way = { word = 2 }, page = "{foNearF} found out who they'd rung that week. You said you were sorry.", log = "'Yes,' said {foNearF}. Then {foNearF} put the battery in, and you both watched the clock start. 'Right,' said {foNearF}. 'Tell me now.'" } },
+	{ "'I didn't want you to worry.'", { sanity = -3, way = { word = -1 }, page = "{foNearF} found out who they'd rung that week. You said it had been for the best.", log = "'Worry?' said {foNearF}. 'It had already fallen on me.' It was very nearly a joke. You very nearly laughed." } },
+	{ "Fold the letter up again", { sanity = -5, way = { word = -2 }, page = "{foNearF} found out who they'd rung that week. Neither of you has said a word about it.", log = "You put it back in the drawer, under the string. Nobody has opened that drawer since. The clock has stopped again, and neither of you has said so." } },
+})
+card("fo_l_shoulder", nil, "hunter_office", "Half A Shoulder", "There's a photo in the corridor of the roster office: five people, squinting, in front of {foGate}. Somebody has cut one side a bit short. There's half a shoulder on it, in a jacket you know. It's yours.", {
+	{ "'That's me, there.'", { charisma = 1, sanity = 1, way = { word = 2 }, page = "You told the roster office whose half a shoulder it was.", log = "'We did wonder,' said the man at the desk. He wrote your name under it in pencil, with an arrow. 'In case you'd like to come and stand in the rest of it.'" } },
+	{ "Fold that side under", { sanity = -2, way = { word = -1 }, page = "You folded your half a shoulder out of the photo of {foGate}.", log = "Now it's five people standing very close together. It looks finished. You're getting good at folding." } },
+	{ "Ask all five to dinner", { money = -1, charisma = 2, sanity = 3, way = { heart = 1 }, page = "You had dinner with the five who went into {foGate}.", log = "They all came. Nobody mentioned it till the pudding. Then the tall one made everybody squash up for a new photo. There are six people in it. It hangs over the old one now." } },
+})
+
 -- ── streets that were given up (FalloutData.GIVEN) ──
 card("fo_g_up", "turn", "street", "The Last Bus", "They're putting a fence round the streets at {foPlace}. Too many Gates broke there. The last bus out is full, and it won't leave: an old man has gone back upstairs to water his plants. The driver looks at you.", {
 	{ "Go up and help him water", { sanity = 3, way = { heart = 2 }, page = "You watered forty plants at {foPlace}, on the last day anybody lived there.", log = "There were forty pots, and you did them all. Then he locked the door, and held the key out to you. 'Thursdays and Sundays,' he said. You've still got it." } },

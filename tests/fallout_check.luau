@@ -21,6 +21,9 @@
 	   docs/BALANCE.md, "What your choices do")
 	10. THEY COME BACK: who's alive because of you says so in the street, once each; has a job for you;
 	   and one who became a Hunter is at the tape of your next Gate
+	13. EVERYBODY'S DAYS: a break in your streets, or a city in chaos, changes a day at any age from five,
+	   and says why; never in a calm city. Who goes away till it's over is out of a Gate's reach
+	14. WHAT YOU SAID: a promise you broke, one you kept, and what they find out in a drawer
 	Exit code 1 on any failure.
 ]]
 local process = require("@lune/process")
@@ -70,6 +73,10 @@ if part(1, "the words") then
 	end
 	for _, id in D.GIVE_CARDS do
 		dealt[id] = true
+	end
+	for _, m in D.DAYS do
+		dealt[m.id] = true
+		LATER[m.id] = m -- (these say why, too)
 	end
 	local labels: { [string]: string } = {}
 	for _, e in pack.events do
@@ -573,7 +580,8 @@ local function wait(life: any, years: number): string?
 		life.scheduled = {}
 		F.year(sim, life, nil)
 		for _, x in life.scheduled do
-			if string.sub(x.event, 1, 3) == "fo_" then
+			-- (a card about everybody's days is about no deed: part 13)
+			if string.sub(x.event, 1, 3) == "fo_" and string.sub(x.event, 1, 5) ~= "fo_d_" then
 				local id = x.event
 				life.scheduled = {}
 				life.queue, life.pending = { id }, nil
@@ -1009,6 +1017,186 @@ if part(12, "how much it comes to by 39") then
 	check(always.broke == 0 and always.lost == 0 and always.close == 0 and always.given == 0 and always.bad <= always.years * 0.08, "who always goes: " .. line(always))
 	local easy, extreme = lives(false, N, "easy"), lives(false, N, "extreme")
 	check(easy.lost < never.lost * 0.8 and extreme.lost > never.lost * 1.2 and easy.given <= never.given and extreme.given >= never.given, "Easy is kinder: " .. line(easy) .. ". Extreme isn't: " .. line(extreme))
+end
+
+-- a year goes by, with or without a break in the streets they live in; the card about everybody's days
+-- that came of it is on the screen then
+local function dayCard(life: any, broke: boolean, report: any?): string?
+	life.age += 1
+	life.year += 1
+	life.stats[pack.stats.vital or "vitality"] = 90
+	life.queue, life.pending, life.scheduled = {}, nil, {}
+	HW.state(life).recent = if broke then { { n = 1, year = life.year, rank = 2, outcome = "break_spread", dead = 1, broke = true, district = life.district, place = "Dadar" } } else {}
+	F.year(sim, life, report)
+	for _, x in life.scheduled do
+		if string.sub(x.event, 1, 5) == "fo_d_" then
+			life.scheduled = {}
+			life.queue, life.pending = { x.event }, nil
+			sim:advance(life)
+			return if life.pending == x.event then x.event else error(x.event .. " didn't open")
+		end
+	end
+	return nil
+end
+
+if part(13, "everybody's days") then
+	local seen, bad = {}, {}
+	local function read(life: any, id: string, word: string, pick: number)
+		local v = view(life)
+		if not has(v.text, word) or string.find(v.text, "{", 1, true) then
+			table.insert(bad, id .. ": " .. v.text)
+		end
+		seen[id] = (seen[id] or 0) + 1
+		local told = logs(sim:choose(life, 1 + pick % #v.choices))
+		if told == "" or string.find(told, "{", 1, true) then
+			table.insert(bad, id .. " ends: " .. told)
+		end
+	end
+	local function child(seed: number): any
+		local life = sim:newLife({ seed = seed, birthEra = "under" })
+		HW.state(life)
+		life.age, life.fo = 4, nil
+		return life
+	end
+	-- a childhood in a street where a Gate breaks every year
+	local most, gap = 0, 99
+	for i = 1, 40 do
+		local life = child(4000 + i)
+		local n, last = 0, nil
+		while life.age < 17 do
+			local id = dayCard(life, true)
+			if id then
+				read(life, id, "since the Dadar Gate broke", i + n)
+				n += 1
+				gap = math.min(gap, life.age - (last or -99))
+				last = life.age
+			end
+		end
+		most = math.max(most, n)
+	end
+	local kids = { seen.fo_d_bag or 0, seen.fo_d_desks or 0, seen.fo_d_curfew or 0, seen.fo_d_exam or 0 }
+	check(#bad == 0 and math.min(table.unpack(kids)) >= 5, string.format("forty childhoods where Gates break: the bag %d, the empty class %d, the curfew %d, the exam %d, and each says why", table.unpack(kids)), bad[1])
+	check(gap >= 2 and most <= 4, string.format("never two years running (%d apart at least), %d in a childhood at most", gap, most))
+	local calm = 0
+	for i = 1, 12 do
+		local life = child(4100 + i)
+		while life.age < 60 do
+			calm += if dayCard(life, false) then 1 else 0
+		end
+	end
+	check(calm == 0, "in a calm city there's none of it, from five to sixty")
+	-- grown, in ten years of chaos, and then it's quiet
+	local sent, safe, back, quiet = 0, 0, 0, 0
+	for i = 1, 40 do
+		local life = grown(4200 + i, 30)
+		for y = 1, 13 do
+			F.state(life).streets[life.district] = if y <= 10 then { u = 95, why = "Dadar" } else nil
+			local rep = { entries = {} }
+			local id = dayCard(life, false, rep)
+			if y == 11 and F.state(life).away == nil and sent > back then
+				back += if has(logs(rep), "came home on the evening train") then 1 else 0
+			end
+			if id == "fo_d_cases" then
+				local v = view(life)
+				local who = F.state(life).today.near
+				local function there(): boolean
+					for _, rel in F.yours(life, life.district) do
+						if rel.id == who then
+							return true
+						end
+					end
+					return false
+				end
+				local before = there()
+				press(life, "See ")
+				sent += 1
+				safe += if before and not there() and has(v.text, "It's been like this since the Dadar Gate broke.") then 1 else 0
+				-- (so that whoever comes home does it when it's over, not because the time is up)
+				F.state(life).away.till = 99
+			elseif id then
+				quiet += if id == "fo_d_quiet" and y >= 11 then 1 else 0
+				read(life, id, "Dadar Gate broke", i + y)
+			end
+		end
+	end
+	check(#bad == 0 and (seen.fo_d_eggs or 0) >= 5 and (seen.fo_d_watch or 0) >= 5 and (seen.fo_d_lift or 0) >= 5, string.format("forty grown lives in chaos: the eggs %d, the street watch %d, the lift %d", seen.fo_d_eggs or 0, seen.fo_d_watch or 0, seen.fo_d_lift or 0), bad[1])
+	check(sent >= 8 and safe == sent, sent .. " times somebody was seen off at the station, and no Gate here can reach them")
+	check(back == sent, back .. " of them came home when it was over")
+	check(quiet >= 36 and quiet == (seen.fo_d_quiet or 0), quiet .. " of 40 had the first quiet night, and nobody before it was quiet")
+end
+
+if part(14, "what you said") then
+	local rows = {}
+	for _, m in D.LATER do
+		rows[m.id] = m
+	end
+	local function deed(life: any, o: any): any
+		local t: any = { k = "let", place = "Dadar", district = life.district, urban = true, rank = 3, day = 6, dead = 2, hurt = 9, who = F.stranger(life, { rng = o.rng or 7 }, nil) }
+		for k, v in o do
+			t[k] = v
+		end
+		return F.add(life, t)
+	end
+	local function open(life: any, id: string, th: any): any
+		F.state(life).by[id] = th.n
+		life.queue, life.pending = { id }, nil
+		sim:advance(life)
+		return view(life)
+	end
+	local function promised(seed: number, say: string): (any, any)
+		local life = grown(seed, 30)
+		local th = deed(life, {})
+		life.age += 1
+		open(life, "fo_l_wall", th)
+		press(life, say)
+		life.queue, life.pending = {}, nil
+		return life, th
+	end
+	-- kept
+	local life, one = promised(61, "'There won't be a next time.'")
+	life.age += 4
+	local early = F.fits(life, one, rows.fo_l_kept)
+	life.age += 2
+	local kept = F.fits(life, one, rows.fo_l_kept)
+	local v = open(life, "fo_l_kept", one)
+	check(kept and not early and has(v.text, "Because you promised her there wouldn't be a next time, six years ago."), "a promise you kept is there after five years: " .. v.text)
+	local other, was = promised(61, "Hold the ladder")
+	other.age += 8
+	check(not F.fits(other, was, rows.fo_l_kept), "and not for somebody who promised nothing")
+	-- broken
+	local l2, first = promised(62, "'There won't be a next time.'")
+	l2.age += 2
+	local two = deed(l2, { place = "the fish market", rng = 9 })
+	l2.age += 1
+	local v2 = open(l2, "fo_l_next", two)
+	check(F.fits(l2, two, rows.fo_l_next) and not F.fits(l2, first, rows.fo_l_next) and has(v2.text, "fish market") and has(v2.text, "Because you let"), "a promise you broke is at your door: " .. v2.text)
+	press(l2, "'I had my reasons.'")
+	l2.age += 7
+	check(not F.fits(l2, first, rows.fo_l_kept), "and never counts as kept")
+	-- ring me first
+	local l3 = grown(63, 30)
+	F.state(l3).list = {}
+	local a = deed(l3, { mood = "first", said = 30 })
+	l3.age += 2
+	local b = deed(l3, { rng = 11 })
+	l3.age += 1
+	check(F.fits(l3, b, rows.fo_l_rang) and not F.fits(l3, a, rows.fo_l_rang), "who asked to be rung first, and then said no, hears about it")
+	-- the letter in the drawer
+	local l4 = grown(64, 30)
+	local who, rel = near(l4, "home")
+	who.fate = "hurt"
+	local c = deed(l4, { near = who })
+	open(l4, "fo_now_ward", c)
+	press(l4, "'Who did they ring?'")
+	l4.queue, l4.pending = {}, nil
+	l4.age += 2
+	local v4 = open(l4, "fo_l_battery", c)
+	local bond = rel.bond
+	local found = F.fits(l4, c, rows.fo_l_battery)
+	press(l4, "Fold the letter up again")
+	check(found and has(v4.text, who.name) and has(v4.text, "Dadar Gate") and rel.bond < bond, string.format("what you hid is found in a drawer (%d to %d close): %s", bond, rel.bond, v4.text))
+	c.mood = "told"
+	check(not F.fits(l4, c, rows.fo_l_battery), "and not if you had told them")
 end
 
 print(if fails == 0 then "\nfallout_check: all good" else "\nfallout_check: " .. fails .. " FAILED")
