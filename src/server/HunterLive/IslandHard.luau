@@ -50,6 +50,10 @@ function Hard.install(c: any): any
 	function X.guard(m: any)
 		local before = m.guard
 		m.guard = function(mm: any, amount: number, crit: boolean?, life: any): (number, boolean?)
+			-- (a film runs: nothing of the swarm moves, and nothing of it is hurt, whoever skipped it)
+			if (run.hushUntil or 0) > os.clock() then
+				return 0, true
+			end
 			local soaked = nil
 			if before then
 				amount, soaked = before(mm, amount, crit, life)
@@ -136,7 +140,10 @@ function Hard.install(c: any): any
 			c.drop(pk.group)
 			pk.down = true
 		end
-		say(string.format("LOST: %s. %s is stronger for it.", g.def.name, def.boss.name), "danger")
+		say(string.format("LOST: %s. %s%s is stronger for it.", g.def.name, if g.def.gone then g.def.gone .. " " else "", def.boss.name), "danger")
+		if ops.acts then
+			ops.acts.lost(g)
+		end
 	end
 	local function openGoals(): { any }
 		local list = {}
