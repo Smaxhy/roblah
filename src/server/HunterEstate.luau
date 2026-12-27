@@ -311,10 +311,29 @@ function HunterEstate.install(S: any)
 
 	-- ── crafting ──
 	handlers.crView = open("craft")
+	-- (something to wear or to wield came of it: the pop-up shows it, with EQUIP on it. server/Opened)
+	local function handed(player: any, session: any, title: string, run: () -> any): any
+		local life = lifeOf(session)
+		local had = life and S.opened and S.opened.have(life)
+		local res = run()
+		if had and type(res) == "table" and res.ok then
+			for id, n in S.opened.have(life).items do
+				if n > (had.items[id] or 0) then
+					local def = Content.gear[id] or {}
+					local rank = (def.weapon and def.weapon.grade) or (def.wearable and def.wearable.grade) or def.rank
+					S.opened.tell(player, life, had, { title = title, what = "gift", rank = tonumber(rank) or 1 })
+					break
+				end
+			end
+		end
+		return res
+	end
 	function handlers.crCraft(player: any, session: any, payload: any)
 		local id = type(payload) == "table" and payload.id
-		return act(player, session, "craft", function(life, ctx)
-			return Crafting.craft(sim, life, id, ctx)
+		return handed(player, session, "YOU MADE IT", function()
+			return act(player, session, "craft", function(life, ctx)
+				return Crafting.craft(sim, life, id, ctx)
+			end)
 		end)
 	end
 	function handlers.crRefine(player: any, session: any, payload: any)
@@ -358,8 +377,10 @@ function HunterEstate.install(S: any)
 		end)
 	end
 	function handlers.asLot(player: any, session: any)
-		return act(player, session, "assets", function(life)
-			return Assets.buyGearLot(sim, life, life.year)
+		return handed(player, session, "THE LOT IS YOURS", function()
+			return act(player, session, "assets", function(life)
+				return Assets.buyGearLot(sim, life, life.year)
+			end)
 		end)
 	end
 	function handlers.asHeal(player: any, session: any)

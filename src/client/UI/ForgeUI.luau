@@ -25,6 +25,7 @@ local WeaponCard = require(script.Parent:WaitForChild("WeaponCard"))
 local ItemPreview = require(script.Parent:WaitForChild("ItemPreview"))
 local ForgeStage = require(script.Parent:WaitForChild("ForgeStage"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
+local PutOn = require(script.Parent:WaitForChild("PutOn")) :: any
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
 
@@ -385,6 +386,26 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		render()
 	end
 
+	-- EQUIP, at the anvil too: a weapon of yours that isn't in your hand goes there with one press. False
+	-- when there is nothing to press (it's in your hand, or made for another class)
+	local function equip(w: any?, main: boolean?): boolean
+		if not w or w.equipped or (w.class and view.class and w.class ~= view.class) then
+			return false
+		end
+		local b = PutOn.button({
+			it = { id = w.gear }, text = if main then "EQUIP" else "EQUIP IT", better = main == true, size = UDim2.new(1, 0, 0, if main then Theme.buttonH.big else 40), order = order(), zIndex = Z + 14,
+			enabled = not working,
+			after = function(ok: boolean)
+				if ok and root.Parent then
+					ask("fgOpen", nil)
+					render()
+				end
+			end,
+		})
+		b.Parent = foot
+		return true
+	end
+
 	-- ── FORGE ──
 	local function title(w: any)
 		say(body, "Weapon", plainName(w.name), 22, C.text, F.title)
@@ -472,6 +493,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			say(body, "Starfall", "All five stars. Every fifth blow that lands is a Starfall: half as strong again, and more for each enchant level on it.", 14, C.text)
 			say(foot, "Full", "Nothing left to forge on this one. The circle can still change it.", 14, C.sub)
 		end
+		equip(w)
 		-- (its passive, and what it does in these hands: Hunter/WeaponTraits, Forge.inHands)
 		local pv, hands = w.passive, w.hands
 		if pv then
@@ -1002,9 +1024,12 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 							say(foot, "Compare", "Power " .. num(b.power), 14, C.text, F.uiBold)
 						end
 					end
-					primary("Buy for " .. cash(r.price), r.enabled, r.reason, function()
-						simple("fgBuy", { id = r.id })
-					end)
+					-- (bought: the same button puts it in your hand)
+					if not (r.owned and equip(find(r.id), true)) then
+						primary("Buy for " .. cash(r.price), r.enabled, r.reason, function()
+							simple("fgBuy", { id = r.id })
+						end)
+					end
 				end
 			end
 		end

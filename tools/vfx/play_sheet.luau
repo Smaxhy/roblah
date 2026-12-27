@@ -2,7 +2,7 @@
 	MOVES AS THEY ARE PLAYED, OFFLINE: the scenes of tests/magic_scenes (tests/magic_play_check records what
 	the live server told the client, and where everybody stood) through the real client, three moments each.
 		lune run tests/magic_play_check beats FILE [pattern]
-		LIFESIM_BEATS=FILE lune run tools/vfx/play_sheet.luau <name> [pattern] [--low] [--plain]
+		LIFESIM_BEATS=FILE lune run tools/vfx/play_sheet.luau <name> [pattern,pattern] [--low] [--plain]
 		python3 tools/vfx/render_fx.py <name> --out=PATH
 	A row a move: its name, and under each picture what you do and what happens (the scene's own words).
 	--plain: as on a client that could build none of our pictures or meshes.
@@ -61,9 +61,9 @@ local function body(big: number, color: any): any
 		p.Parent = h.workspace
 		table.insert(parts, { p, b[2] * big, (b[3] or 0) * big })
 	end
-	return function(x: number?, z: number?)
+	return function(x: number?, z: number?, up: number?)
 		for _, e in parts do
-			e[1].CFrame = if x then CF.new(x + e[3], e[2], z) else CF.new(0, -300, 0)
+			e[1].CFrame = if x then CF.new(x + e[3], e[2] + (up or 0), z) else CF.new(0, -300, 0)
 		end
 	end
 end
@@ -75,7 +75,11 @@ local function home(v: any): any
 end
 for _, take in takes do
 	local which = take.play .. " " .. take.form
-	if pattern and not string.find(which, pattern) then
+	local wanted = pattern == nil
+	for _, x in string.split(pattern or "", ",") do
+		wanted = wanted or string.find(which, x) ~= nil
+	end
+	if not wanted then
 		continue
 	end
 	h.reset()
@@ -113,7 +117,7 @@ for _, take in takes do
 		end
 		for i, put in foes do
 			local f = best.foes[i]
-			put(f and f[1] or nil, f and f[2] or nil)
+			put(f and f[1] or nil, f and f[2] or nil, f and f[3] or nil)
 		end
 		if friend then
 			local f = best.friend

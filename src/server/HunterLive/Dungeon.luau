@@ -4289,7 +4289,8 @@ function Dungeon.install(L: any)
 	-- into the next Gate open to whoever led the raid. Not from a story's, a trial's or a street's.
 	function D.nextLight(inst: any, last: any, ring: BasePart, pad: BasePart): boolean
 		local Next = S.HunterLive and S.HunterLive.gates and S.HunterLive.gates.next
-		local host = inst.host
+		-- (whoever led it, or whoever is still in there)
+		local host = if inst.host and byPlayer[inst.host] == inst then inst.host else G.lead(inst)
 		if not Next or not inst.raid or not host or byPlayer[host] ~= inst or not wasWalking[host] then
 			return false
 		end
@@ -4407,6 +4408,7 @@ function Dungeon.install(L: any)
 		if inst.done then
 			return
 		end
+		local apart = if G.pass then G.pass.apart(inst) else {} -- (whoever left it early has had their part)
 		-- (a boss moment still running ends with the fight)
 		inst.gameAt = nil
 		if inst.game and BossGames then
@@ -4584,6 +4586,12 @@ function Dungeon.install(L: any)
 			D.classTrial.over(inst, outcome)
 		end
 		endSurge(inst)
+		for player, st in apart do
+			inst.players[player] = st
+		end
+		if S.fightOver and inst.host then
+			S.fightOver(inst.host.UserId) -- (all of them can be asked along again: server/Battles)
+		end
 		G.clearMarks(inst)
 		-- the end as the camera sees it (the cinematics client): the boss room, cleared or lost
 		if (outcome == "won" or outcome == "lost") and not inst.freeUntil then -- (a class trial won has its crowning)
@@ -5372,13 +5380,27 @@ function Dungeon.install(L: any)
 		return byPlayer[player]
 	end
 
+	-- somebody is still standing in it (its books also keep whoever left early)
+	function D.anyoneIn(inst: any): boolean
+		for p in inst.players do
+			if byPlayer[p] == inst then
+				return true
+			end
+		end
+		return false
+	end
+
 	-- a Gate whose fight is no longer the life's fight (the mod menu started another, a card
 	-- cleared it): nothing in it may pay out or end the life's new fight
 	function D.stale(inst: any): boolean
 		return inst ~= nil and not inst.done and inst.battle ~= nil and inst.hostLife ~= nil and inst.hostLife.battle ~= inst.battle
 	end
-	-- close a stale Gate: everyone in it is put back outside, nobody is paid, nothing is lost
+	-- close a stale Gate: everyone in it is put back outside, nobody is paid, nothing is lost. (Somebody
+	-- else is still up in there: it's theirs from now on, and only the one whose fight it was goes out)
 	function D.abandon(inst: any)
+		if not inst.done and inst.host and D.stale(inst) and G.pass and G.pass.stale(inst) then
+			return
+		end
 		inst.done = true
 		inst.state = "abandoned"
 		inst.endedAt = os.clock()
@@ -5438,7 +5460,7 @@ function Dungeon.install(L: any)
 			end
 			old.players[player] = nil
 			byPlayer[player] = nil
-			if next(old.players) == nil then
+			if not D.anyoneIn(old) then
 				destroy(old)
 			end
 		end
@@ -5477,11 +5499,7 @@ function Dungeon.install(L: any)
 			-- (the Gate is cleared, or lost: just going home)
 			inst.players[player] = nil
 			putOutside(player)
-			local anyone = false
-			for _ in inst.players do
-				anyone = true
-			end
-			if not anyone then
+			if not D.anyoneIn(inst) then
 				destroy(inst)
 			end
 			return
@@ -5511,14 +5529,10 @@ function Dungeon.install(L: any)
 		if behind and life and sim.pack.ways then
 			pcall(sim.pack.ways.deed, life, "left")
 		end
-		-- (going in together: you leave on your own, with what you got; the others are told)
-		G.onLeave(inst, player)
-		if player==inst.host or #standing(inst) == 0 then
+		-- (going in together: you leave on your own, with what you got; the others are told, and fight on)
+		if not G.goesOn(inst, player, "%s pulled out.") then
+			G.onLeave(inst, player)
 			finish(inst,"fled")
-		else
-			-- (the others fight on; this one's part ends when the raid does)
-			tell(inst)
-			G.sendResults(inst, player, "fled")
 		end
 		putOutside(player)
 		inst.players[player] = "fled"
@@ -5532,6 +5546,10 @@ function Dungeon.install(L: any)
 			inst.players[player] = nil
 			if inst.downAt then
 				inst.downAt[player] = nil
+			end
+			local heir = player == inst.host and not inst.done and G.pass and G.pass.pass(inst, player)
+			if heir then
+				G.pass.leads(inst, heir)
 			end
 		end
 		byPlayer[player] = nil
@@ -5622,7 +5640,11 @@ function Dungeon.install(L: any)
 		for _, r in inst.allies or {} do
 			local rr = r.model and r.model.PrimaryPart
 			if r.ally and r.ally.rel and rr and r.hum.Health > 0 and not r.knocked and (rr.Position - root.Position).Magnitude <= 60 then
-				local _, rel = bonds.beside(lifeOfPlayer(player), r.ally.rel)
+				local mine = lifeOfPlayer(player)
+				local _, rel = nil, nil
+				if (r.relLife or r.hostLife) == mine then -- (whose people they are: a number in that one life)
+					_, rel = bonds.beside(mine, r.ally.rel)
+				end
 				if rel and bonds.stepOf(rel.bond) >= 5 then
 					w.boundSaved = inst.id
 					pcall(function()
@@ -5653,7 +5675,7 @@ function Dungeon.install(L: any)
 		local best, bond, name = nil, -1, nil
 		for _, r in inst.allies or {} do
 			local rr = r.model and r.model.PrimaryPart
-			if r.ally and r.ally.rel and rr and r.hum.Health > 0 and not r.knocked and (rr.Position - root.Position).Magnitude <= 80 then
+			if r.ally and r.ally.rel and (r.relLife or r.hostLife) == life and rr and r.hum.Health > 0 and not r.knocked and (rr.Position - root.Position).Magnitude <= 80 then
 				local _, rel = bonds.beside(life, r.ally.rel)
 				local move = rel and bonds.joint(life, rel)
 				if move and rel.bond > bond then
@@ -5772,6 +5794,12 @@ function Dungeon.install(L: any)
 
 	function D.left(player: Player)
 		local inst = byPlayer[player]
+		-- (the connection is gone, and somebody else is still up in there: they go on)
+		if inst and not inst.done and not inst.forest and G.isGroup(inst) and G.dropped(inst, player) then
+			byPlayer[player] = nil
+			wasWalking[player] = nil
+			return
+		end
 		if sim.pack.carry then
 			sim.pack.carry.leave(lifeOfPlayer(player))
 		end
@@ -6978,10 +7006,7 @@ function Dungeon.install(L: any)
 		local life, session = lifeOfPlayer(player)
 		if (st and st.safe) or not (life and session and life.alive) or not L.fell then
 			-- (a practice Gate: carried out, alive)
-			inst.players[player] = "fled"
-			G.sendResults(inst, player, "fled")
-			putOutside(player, "lost")
-			tell(inst)
+			G.carriedOut(inst, player)
 			return
 		end
 		local report = sim.newReport()
@@ -6996,25 +7021,37 @@ function Dungeon.install(L: any)
 		life.redSeat = nil -- (a Red Gate keeps a seat for who it holds: this one is out of it)
 		if life.alive then
 			-- (another life to spend: Easy. Carried out, like out of a practice Gate)
-			inst.players[player] = "fled"
 			local res = S.lifeResponse(session, report)
 			res.toast = "You got back up. This was one of your lives."
 			S.pushTo(player, res)
-			G.sendResults(inst, player, "fled")
-			putOutside(player, "lost")
-			tell(inst)
+			G.carriedOut(inst, player)
 			return
 		end
 		G.note(inst, player, { fell = 1 })
 		inst.players[player] = nil
+		-- (they led it: whoever is still up does now)
+		local heir = player == inst.host and G.pass and G.pass.pass(inst, player)
 		byPlayer[player] = nil
 		wasWalking[player] = nil
-		sayToOthers(inst, player, string.format("%s fell. Nobody reached them in time.", nameOf(player)), "danger")
+		if heir then
+			G.pass.leads(inst, heir, string.format("%s fell. Nobody reached them in time.", nameOf(player)))
+		else
+			sayToOthers(inst, player, string.format("%s fell. Nobody reached them in time.", nameOf(player)), "danger")
+		end
 		tell(inst)
 		L.fell(player, session, report, "dungeon")
-		if #standing(inst) == 0 then
+		if #standing(inst) == 0 and not heir then
 			finish(inst, "lost")
 		end
+	end
+	-- pulled out of it alive, with nobody there in time: the others go on, or it's over for all of them
+	function G.carriedOut(inst: any, player: any)
+		inst.players[player] = "fled"
+		if not G.goesOn(inst, player, "%s was pulled out, alive.") then
+			finish(inst, "lost")
+		end
+		putOutside(player, "lost")
+		inst.players[player] = "fled"
 	end
 	-- a teammate gets them back on their feet (where they fell, a share of their Health)
 	local standUp: (inst: any, downed: Player, at: Vector3, byName: string, helper: Player?, share: number?) -> boolean
@@ -7123,6 +7160,62 @@ function Dungeon.install(L: any)
 		if G.isGroup(inst) and #standing(inst) > 0 then
 			sayToOthers(inst, player, string.format("%s pulled out, with what they found. The rest of you fight on.", nameOf(player)))
 		end
+	end
+	-- OUT OF IT, AND THE OTHERS GO ON (GatePass): who leads now if it was theirs, then their own part of it,
+	-- settled at once: free for the next Gate while this one is still being fought. False: nobody is left up
+	function G.goesOn(inst: any, player: any, how: string): boolean
+		local heir = nil
+		if player == inst.host then
+			heir = G.pass and G.pass.pass(inst, player)
+			if not heir then
+				return false
+			end
+		elseif #standing(inst) == 0 and alliesUp(inst) == 0 then
+			return false
+		end
+		if heir then
+			G.unmark(inst, player)
+			G.dress(inst, player)
+			G.pass.leads(inst, heir, string.format(how, nameOf(player)))
+		else
+			G.onLeave(inst, player)
+		end
+		G.pass.out(inst, player)
+		G.sendResults(inst, player, "fled")
+		tell(inst)
+		return true
+	end
+	-- THE CONNECTION IS GONE (D.left), with somebody else still up in there: they go on. It's no death, and no
+	-- Gate anybody ran from. False: nobody is left up in it, and it ends
+	function G.dropped(inst: any, player: any): boolean
+		local st = inst.players[player]
+		local life = inst.lifeRefs and inst.lifeRefs[player]
+		if not life or not G.pass or (inst.settled and inst.settled[player]) then
+			return false
+		end
+		inst.players[player] = nil
+		local heir = nil
+		if player == inst.host then
+			heir = G.pass.pass(inst, player)
+		end
+		if not heir and (player == inst.host or (#standing(inst) == 0 and alliesUp(inst) == 0)) then
+			inst.players[player] = st
+			return false
+		end
+		G.pass.health(inst, player, life)
+		G.unmark(inst, player)
+		life.battleWith = nil
+		if S.fightOut then
+			S.fightOut(player.UserId)
+		end
+		local lost = string.format("%s lost the connection.", nameOf(player))
+		if heir then
+			G.pass.leads(inst, heir, lost)
+		else
+			sayToOthers(inst, player, lost)
+		end
+		tell(inst)
+		return true
 	end
 	function G.sendResults(inst: any, player: any, state: string)
 		if not G.isGroup(inst) or not player.Parent then
@@ -8094,6 +8187,10 @@ function Dungeon.install(L: any)
 		L = L, sessions = S.sessions, fxTo = fxTo, tell = tell, standing = standing, spawnInto = spawnInto, hpOf = hpOf, guardHit = guardHit, removeMonster = Npcs.removeMonster, npcs = Npcs, Monsters = Monsters,
 	})
 	D.instances = instances
+	G.pass = require(script.Parent:WaitForChild("GatePass")).install({
+		L = L, D = D, S = S, sim = sim, byPlayer = byPlayer, lifeOfPlayer = lifeOfPlayer, standing = standing, alliesUp = alliesUp,
+		nameOf = nameOf, tell = tell, unmark = G.unmark, putOutside = putOutside,
+	})
 	D.roomDone = roomDone -- (the mod menu: server/AdminTools/Gates)
 	D.folder = folder
 	do
