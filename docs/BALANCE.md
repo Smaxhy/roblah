@@ -469,6 +469,45 @@ Counted over headless lives to the end, three kinds of player: close (visits all
 
 Before, a close family and a cold one were nearly the same life. What keeps it from drowning a life: one ordinary family card in three to five years (`F.GAP`), the year's budget of three cards (`LifeStory.direct`), and glowing cards at about one in eight at most (`tests/special_lives_check`).
 
+## What your choices do
+
+A Gate somebody says no to is decided again without them: somebody else clears it and pays for it, or nobody goes and it breaks in a street with people in it (`Games/BitLeveling/Fallout.luau`; every number below is in `FalloutData.luau`). These are whole lives on Normal, up to 70, played by a machine that answers all other cards at random. One player never goes. The other goes four times in five. The averages are of the lives that got a licence.
+
+| | Never goes | Goes four times in five |
+|---|---|---|
+| Lives, and those with a licence | 100, 70 | 70, 47 |
+| Gate cards in a life (the roster's own among them) | 9.6 (3.8) | 7.0 (2.6) |
+| Gates let go that broke | 2.5 | 0.1 |
+| Dead in them | 5.3 | 0.2 |
+| Alive because of this life | 0.6 | 14.6 |
+| Lives in which somebody close dies in one | 13% | 0% |
+| Lives in which streets are given up | 31% | 0% |
+| Years the city is uneasy, in chaos | 20.9%, 1.8% | 0.6%, 0.0% |
+| Cards about it in a life: the day after, years later | 2.3, 2.9 | 0.1, 1.6 |
+| **At 39:** Gates let go that broke | 1.5 | 0.1 |
+| **At 39:** have lost somebody to one | 66% | 12% |
+
+Who always goes loses nobody to a Gate they were asked about, and their city stays calm.
+
+**By difficulty**, somebody who never goes, from 18 to 39 (`lune run tests/fallout_check 12`: 40 lives each, with no cards but the roster's, so there's more of it than in a whole life):
+
+| | Easy | Normal | Extreme | Normal, always goes |
+|---|---|---|---|---|
+| Gates let go that broke | 2.0 | 3.1 | 4.2 | 0 |
+| Dead in them | 2.9 | 7.9 | 21.1 | 0 |
+| Lives that have lost people | 33 of 40 | 36 | 38 | 0 |
+| Lost somebody close | 0 of 40 | 2 | 9 | 0 |
+| Streets given up | 3 of 40 | 16 | 33 | 0 |
+| Years the city is uneasy or worse | 7% | 16% | 49% | 0% |
+| Alive because of them | 0 | 0 | 0 | 24 |
+
+- **Asked** (`D.ASK`, `LifeStory`): the roster leaves a Hunter alone for three years, then its Gate has a place in the next year that isn't full of older cards; after four years it has one anyway. Before, a full life had no room for it, and most were asked once or never.
+- **Somebody else goes** (`D.OTHERS`): 74% of the time at E, 38% at S. Each no in a row makes it less likely that anybody does (the chance that nobody comes: 0.75 times the usual at first, 1.75 times after four). Having gone within two years nearly halves that chance.
+- **A break** (`D.DEAD`, `D.HURT`, `D.SHAKE`): up to 2 dead at E, 3 to 12 at B, more at A and S, in a full street. It shakes the district by 20 (E) to 85 (S): uneasy from 25, chaos from 60, and 26 less every year on Normal.
+- **Streets given up** (`D.DIFF.give`, `win`): after four breaks in one district on Easy, three on Normal and Crisis, two on Extreme. One, two, two and three Gates cleared there open them again. Each Gate cleared before that takes one break back.
+- **Fair**: nothing is held against anybody for a Gate more than a rank over theirs, one they never answered, or one before they were sixteen. Two cards that bring something back are two years apart at least; only the day a fence goes up doesn't wait for that.
+- **In the walked city** (`server/HunterLive/CityOrder.luau`): a break shakes its part of the city by 36 (E) to 84 (S), a cleared Gate takes 9 to 32 back, and by itself a street goes from chaos to calm in about twelve minutes. Streets that are given up in a life don't.
+
 ## Old saves
 
 Nothing is taken away. Gear, stars, enchants, mastery and upgrades stay. Numbers on screen are smaller, and monsters were set against the smaller numbers. A weapon that asks for more than its owner has keeps at least 30% of its own power; the Build page says what is missing. Build points are there to spend from the first login, from the Hunter Level already earned.
