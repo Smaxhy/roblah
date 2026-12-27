@@ -54,6 +54,14 @@ Rig.run("island_last_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	local function walker(w: any): any
 		return S.HunterLive.people.walking[w.p]
 	end
+	-- (on the island: after a crew's win they stand at the ferry harbour in the city as well)
+	local function out(name: string): number
+		local n = 0
+		for _, m in t.named(name) do
+			n += if m:IsDescendantOf(R.run.root) then 1 else 0
+		end
+		return n
+	end
 	local function go(w: any, at: any)
 		t.put(w.p, at + Vector3.new(0, 3, 0))
 		walker(w).invulnUntil = vnow() + 900
@@ -157,7 +165,7 @@ Rig.run("island_last_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	local fight = ops.fight
 	X.count.pier, X.count.water, X.count.street = 4, 3, 5
 	X.saved.pier, X.saved.water, X.saved.street = true, true, true
-	check(#t.named("Captain Ros") == 1 and #t.named("Birk") == 1 and #t.named("Miss Maud") == 1 and #t.named("HallRadio") == 1, "the captain with her radio, her son, and the teacher stand by the way in")
+	check(out("Captain Ros") == 1 and out("Birk") == 1 and out("Miss Maud") == 1 and out("HallRadio") == 1, "the captain with her radio, her son, and the teacher stand by the way in")
 	for _, id in { "ros", "birk", "maud" } do
 		local w = X.who[id]
 		local d = (w.at - run.at(188, -570, 0)).Magnitude
@@ -271,7 +279,7 @@ Rig.run("island_last_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	run = down({ hana, jun }, {})
 	ops, ev, X = run.ops, run.ev, run.ops.acts
 	W, fight = X.last, ops.fight
-	check(#t.named("Captain Ros") == 1 and #t.named("Birk") == 0 and #t.named("Miss Maud") == 0, "the captain is alone with her radio")
+	check(out("Captain Ros") == 1 and out("Birk") == 0 and out("Miss Maud") == 0, "the captain is alone with her radio")
 	t.wait(44)
 	check(#W.helps == 0 and #isle(hana.p, "help", m2) == 0 and run.root:GetAttribute("Lanterns") == nil and W.doomed == nil, "nobody comes", #W.helps)
 	part(4)
@@ -312,7 +320,7 @@ Rig.run("island_last_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	run = down({ hana }, { people = true })
 	X = run.ops.acts
 	local m4 = t.mark()
-	hana.call("hwArcLeave", {})
+	check(R.home(hana.p), "Hana sails home before the end")
 	t.wait(1)
 	run.ops.timeUp()
 	t.wait(12)

@@ -2,14 +2,52 @@
 	TALE: SALT (whoever was on Saltwind Island at its end: server/HunterLive/IslandLast puts the first
 	card into their next year; never dealt by itself). A year to the day after it, Captain Ros is at
 	the door with a biscuit tin. Who is in the boat, and what lies on top of the salt, is what the crew
-	did out there (flags isle_sw_birk, isle_sw_min). And twelve years on, thirty children: one of them
-	has grown up and counts your shoes, or none of them has grown a day.
+	did out there (flags isle_sw_birk, isle_sw_min, isle_sw_both). And twelve years on, thirty children:
+	one of them has grown up and counts your shoes, or none of them has grown a day.
 ]]
 
 local T = require(script.Parent.Parent:WaitForChild("TaleKit"))
 local CAST = require(script.Parent.Parent:WaitForChild("IslandStory")).ARC.saltwind.cast
 
 local ROS = T.who("Captain Ros", "Sails the Tern", 51, CAST.ros.look)
+
+-- what she says: a, her son is still out there; b, he's down in the boat; and in the tin (_m) Min's drawing or
+-- (_n) one of the class's lamps
+local TALK: { [string]: any } = {}
+for _, tin in { "_m", "_n" } do
+	TALK["a" .. tin] = { say = "Birk's still out there, on the reef, in the glass. Asleep, the doctor says. Not gone. I put a lamp out on the pier for him, every night. He always forgets his key.", mood = "soft", replies = {
+		{ "'What's he like?'", to = "a2" .. tin, warm = 1 },
+		{ "'I should have gone to the reef first.'", to = "a3" .. tin },
+	} }
+	TALK["a2" .. tin] = { say = "He's seasick. On a boat. My own boy. He'd like to be a baker. He's terrible at it, and we eat every crumb.", mood = "soft", replies = {
+		{ "'Then he'll be hungry when he wakes up.'", to = "c" .. tin, warm = 1 },
+		{ "(Look at the tin.)", to = "c" .. tin },
+	} }
+	TALK["a3" .. tin] = { say = "You can't be on both sides of an island. I've tried it, and I've got the boat for it. Don't you carry that about. It's heavy, and it isn't yours.", mood = "stern", replies = {
+		{ "'I still think about it.'", to = "c" .. tin, warm = 1 },
+		{ "(Look at the tin.)", to = "c" .. tin },
+	} }
+	TALK["b" .. tin] = { say = "Birk's down in the boat. He won't come up. He's been sick twice, and it's a river.", mood = "smile", replies = {
+		{ "'Tell him thanks for the bang.'", to = "c" .. tin, warm = 1 },
+		{ "'How is he, really?'", to = "b2" .. tin, warm = 1 },
+	} }
+	TALK["b2" .. tin] = { say = "He wakes up at four. So I wake up at four, and we have toast. It isn't bad, four o'clock. I'd recommend the toast.", mood = "soft", replies = {
+		{ "'I wake up at four as well.'", to = "c" .. tin, warm = 1 },
+		{ "(Look at the tin.)", to = "c" .. tin },
+	} }
+	TALK["c" .. tin] = { say = "Anyway. It's from the island. It's salt. It's only salt. Everybody who's back put some in. And there's something on top.", mood = "shy", replies = {
+		{ "(Take the rubber band off.)", to = "tin" .. tin },
+		{ if tin == "_m" then "'Is Min still counting things?'" else "'Is there any news of the class?'", to = "tin" .. tin, warm = 1 },
+	} }
+end
+TALK.tin_m = { say = "That's by Min. It's all thirty of them, up on the roof. The enormous one's you. She's very good at counting. She isn't very good at sizes.", mood = "smile", replies = {
+	{ "(Look at it for a long time.)", ends = 1 },
+	{ "'What am I meant to do with the salt?'", ends = 2 },
+} }
+TALK.tin_n = { say = "It's one of their paper lamps. We go over on Sundays, with a torch, and we knock on the glass, so they know. I thought somebody here ought to have one.", mood = "sad", replies = {
+	{ "'I'll put it in the window.'", ends = 3 },
+	{ "'Put it out on the pier, next to yours.'", ends = 4 },
+} }
 
 return {
 	T.card({
@@ -18,43 +56,8 @@ return {
 		title = "A Tin of Salt",
 		text = "There's sand on your doormat. In the sand there's a pair of boots, and in the boots there's Captain Ros. It's a year to the day since Saltwind. She's got a biscuit tin under her arm, with a rubber band round it. She won't come in. If she sits down, she says, she'll stay.",
 		play = {
-			kind = "talk", who = ROS, start = { { "isle_sw_birk", "b" }, "a" },
-			nodes = {
-				a = { say = "Birk's still out there, on the reef, in the glass. Asleep, the doctor says. Not gone. I put a lamp out on the pier for him, every night. He always forgets his key.", mood = "soft", replies = {
-					{ "'What's he like?'", to = "a2", warm = 1 },
-					{ "'I should have gone to the reef first.'", to = "a3" },
-				} },
-				a2 = { say = "He's seasick. On a boat. My own boy. He'd like to be a baker. He's terrible at it, and we eat every crumb.", mood = "soft", replies = {
-					{ "'Then he'll be hungry when he wakes up.'", to = "c", warm = 1 },
-					{ "(Look at the tin.)", to = "c" },
-				} },
-				a3 = { say = "You can't be on both sides of an island. I've tried it, and I've got the boat for it. Don't you carry that about. It's heavy, and it isn't yours.", mood = "stern", replies = {
-					{ "'I still think about it.'", to = "c", warm = 1 },
-					{ "(Look at the tin.)", to = "c" },
-				} },
-				b = { say = "Birk's down in the boat. He won't come up. He's been sick twice, and it's a river.", mood = "smile", replies = {
-					{ "'Tell him thanks for the bang.'", to = "c", warm = 1 },
-					{ "'How is he, really?'", to = "b2", warm = 1 },
-				} },
-				b2 = { say = "He wakes up at four. So I wake up at four, and we have toast. It isn't bad, four o'clock. I'd recommend the toast.", mood = "soft", replies = {
-					{ "'I wake up at four as well.'", to = "c", warm = 1 },
-					{ "(Look at the tin.)", to = "c" },
-				} },
-				c = { say = "Anyway. It's from the island. It's salt. It's only salt. Everybody who's back put some in. And there's something on top.", mood = "shy", replies = {
-					{ "(Take the rubber band off.)", to = "m", requires = { flags = { "isle_sw_min" } } },
-					{ "'Is Min still counting things?'", to = "m", warm = 1, requires = { flags = { "isle_sw_min" } } },
-					{ "(Take the rubber band off, slowly.)", to = "n", requires = { notFlags = { "isle_sw_min" } } },
-					{ "'Is there any news of the class?'", to = "n", warm = 1, requires = { notFlags = { "isle_sw_min" } } },
-				} },
-				m = { say = "That's by Min. It's all thirty of them, up on the roof. The enormous one's you. She's very good at counting. She isn't very good at sizes.", mood = "smile", replies = {
-					{ "(Look at it for a long time.)", ends = 1 },
-					{ "'What am I meant to do with the salt?'", ends = 2 },
-				} },
-				n = { say = "It's one of their paper lamps. We go over on Sundays, with a torch, and we knock on the glass, so they know. I thought somebody here ought to have one.", mood = "sad", replies = {
-					{ "'I'll put it in the window.'", ends = 3 },
-					{ "'Put it out on the pier, next to yours.'", ends = 4 },
-				} },
-			},
+			kind = "talk", who = ROS, start = { { "isle_sw_both", "b_m" }, { "isle_sw_birk", "b_n" }, { "isle_sw_min", "a_m" }, "a_n" },
+			nodes = TALK,
 		},
 		choices = {
 			{ label = "Hang the drawing up", result = { sanity = 4, charisma = 1, log = "It's by your door now, next to your licence. People who visit always ask about the licence. You always tell them about the drawing. It's thirty small people on a roof, and one enormous one, with your hair.", page = "There's a drawing by your door of thirty people on a roof, and one enormous one. That's you.", setFlags = { "tl_k_salt" }, schedule = { event = "tl_salt_2", inYears = 12 } } },

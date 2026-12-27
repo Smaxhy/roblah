@@ -326,6 +326,7 @@ function Last.install(c: any, A: any, h: any): any
 				for _, k in A.story.keep do
 					life.flags["isle_sw_" .. k.id] = (if k.id == "hollis" then lives("hollis") else A.saved[k.id] == true) or nil
 				end
+				life.flags.isle_sw_both = A.saved.birk == true and A.saved.min == true or nil
 				local had = life.history and life.history.tl_salt_1
 				for _, q in life.scheduled or {} do
 					had = had or q.event == "tl_salt_1"
