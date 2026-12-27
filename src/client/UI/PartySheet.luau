@@ -80,8 +80,9 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end
 		if res.party then
 			view = res.party
+			Shared.keep("party", view)
 		end
-		if current == root then
+		if current == root and view then
 			render()
 			if res.result then
 				showResult(res.result)
@@ -278,10 +279,6 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 
 	render = function()
 		clear(body)
-		if not view then
-			Kit.label(body, { Text = "Finding your people...", TextColor3 = C.sub, LayoutOrder = 1 })
-			return
-		end
 		local v = view
 		local y = v.you or {}
 		title.Text = string.format("Your party · <font color=\"#%s\">%d / %d</font>", Kit.hex(C.mana), v.count or 0, v.max or 4)
@@ -481,19 +478,28 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	end
 
 	Shared.guard(body, { frame = frame, close = PartySheet.close })
-	render()
-	Kit.pop(frame, 0.94)
-	if not view then
-		task.spawn(function()
-			local res = call("partyView")
-			if res and res.party then
-				view = res.party
-				if current == root then
-					render()
-				end
-			end
-		end)
+	-- (who you had last time is there at once, the newest takes its place: UI/Kit.ask)
+	local asking = Shared.ask({
+		parent = body, order = 1, key = "party", shape = "cards", go = false,
+		ask = function()
+			local res, why = Shared.good(call("partyView"))
+			return res and res.party, why
+		end,
+		show = function(data)
+			view = data
+			render()
+		end,
+		closed = function()
+			return current ~= root
+		end,
+	})
+	if view then
+		Shared.keep("party", view)
+		render()
+	else
+		asking.go()
 	end
+	Kit.pop(frame, 0.94)
 	return {
 		frame = frame,
 		root = root,
