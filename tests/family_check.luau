@@ -305,6 +305,7 @@ do
 		end
 	end
 	check(cram and cram.cost > 0 and sim:activityCost(kid, cram) == 0, "a close parent pays for lessons")
+	check(fam.paid(kid, cram) == "Mum pays", "and it says so where the price would stand", fam.paid(kid, cram))
 	mum.bond = 30
 	check(sim:activityCost(kid, cram) == cram.cost, "a cold one doesn't")
 	mum.bond = 80

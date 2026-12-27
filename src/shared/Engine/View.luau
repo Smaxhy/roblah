@@ -509,6 +509,7 @@ function View.view(self: any, life: any): any
 				market = act.market,
 				daily = act.daily == true,
 				cost = self:activityCost(life, act),
+				paid = if pack.family then pack.family.paid(life, act) else nil, -- ("Mum pays")
 				enabled = enabled,
 				reason = why,
 				clash = if act.clash and enabled then self:clashPreview(life, act.clash) else nil,

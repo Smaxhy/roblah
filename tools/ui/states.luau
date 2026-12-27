@@ -4956,7 +4956,7 @@ local STATES = {
 				bring = { max = 2, guild = "Ironvale", now = { list[2].key }, list = list },
 			}, function()
 				return { ok = true }
-			end, function() end)
+			end, function() end, "Someone to come home to: blows hurt you a little less.\nYou've eaten at home: blows hurt you 4% less, healing does 5% more.\nOnce, Mum's voice gets you up again.\nThe Dented Flask: 4% more Mana.")
 			h.wait(0.6)
 			h.assert(h.has("GoIn") and h.has("Bring_nobody") and h.has("Holder"), "the way in, the holder or the names aren't there")
 		end,
@@ -5385,6 +5385,10 @@ local STATES = {
 		note = "Sitting down at home in the walked city: they bring up what you did last, and you eat together (server/HunterLive/HomeTable, client/UI/TalkBox).",
 		pack = "BitLeveling",
 		run = function(h)
+			-- (nothing else on the screen: a reveal from the life before this picture would cover it)
+			h.closeSheets()
+			h.quiet()
+			h.wait(1.2)
 			local T = h.ui("TalkBox")
 			T.show(overlay(h), function()
 				return { ok = true, text = "You say you're not hungry. There's a plate in front of you before you've finished saying it. You'll go in full." }

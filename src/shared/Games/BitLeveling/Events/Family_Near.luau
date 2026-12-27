@@ -36,7 +36,7 @@ return {
 	}),
 	card("fy_fourth_cup", { kinds = GROWN, their = { 20, 92 }, age = { 18, 65 }, near = true, flags = { "licensed" }, w = 7, special = "turn", want = function(life)
 		return raids(life) >= 6
-	end }, "hall", "A Fourth Cup", "There are two people on your doorstep, and {fy} is between them with a tray. She has brought flowers. You got her boy out. He hasn't brought anything. You didn't get his. They came on the same bus, and they've only just found out. {fy} has poured three cups, and gone back for a fourth.", {
+	end }, "hall", "A Fourth Cup", "There are two people on your doorstep, and {fy} is between them with a tray. The woman has brought flowers. You got her boy out. The man hasn't brought anything. You didn't get his. They came on the same bus, and they've only just found out. {fy} has poured three cups, and gone back for a fourth.", {
 		{ "Sit down next to him", "Nobody said anything for a long time. Then she gave him half of the flowers. {fy} has never told anybody about it, and neither have you.", { willpower = 3, sanity = -3, name = 4, bond = 4, mem = "You sat down next to the right one." } },
 		{ "Let {fy} ask the questions", "{fy} asked what his boy had liked. It was trains. They talked about trains till the last bus went, and by then you knew every one of the names.", { bond = 9, charisma = 1, intelligence = 1, mem = "You let them ask about the trains." } },
 		{ "Stay out in the hall", "{fy} never said a word about it. The fourth cup stood there till morning. It was still full.", { bond = -6, sanity = -4, willpower = 1, time = 1, mem = "You stood in the hall till they'd gone." } },

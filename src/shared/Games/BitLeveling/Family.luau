@@ -253,6 +253,11 @@ function F.install(pack: any): any
 	function api.cost(life: any, act: any, base: number): number
 		return if base > 0 and PAID[act.category or ""] and api.payer(life) then 0 else base
 	end
+	-- said where the price would stand (UI/DoTab): "Mum pays"
+	function api.paid(life: any, act: any): string?
+		local r = if (act.cost or 0) > 0 and PAID[act.category or ""] then api.payer(life) else nil
+		return if r then call(life, r) .. " pays" else nil
+	end
 	-- Health and Mana between Gates (server/HunterLive: out of a fight, in the city)
 	function api.rest(life: any): number
 		if type(life) ~= "table" or type(life.fam) ~= "table" or home(life) < F.VOICE.home then
@@ -1733,7 +1738,8 @@ function F.install(pack: any): any
 			local edge, words_ = edgeOf(life)
 			local more = api.lends(life)
 			if #more > 0 then
-				words_ = (if words_ then words_ .. " " else "") .. table.concat(more, " ")
+				-- (each on a line of its own)
+				words_ = (if words_ then words_ .. "\n" else "") .. table.concat(more, "\n")
 			end
 			return edge, words_
 		end
