@@ -613,12 +613,42 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		end
 	end
 	M.handOf = handOf
+	-- (only the Hand of Command has such a hand. A gust or a clap of thunder is a wall of it, bowed the way it goes,
+	-- a smaller one before it; a crossbow sends one great bolt)
+	local function pusherOf(I: any, s: number, life: number): ({ BasePart }, (CFrame, number) -> ())
+		if I.def == nil or I.def.group == "hand_of_command" then
+			return handOf(I, s, life)
+		elseif M.flies(I) == "arrow" then
+			local list, put = M.dart(I, s * 1.35, life)
+			local bars, ring_ = hoopOf(12, 0.3, I.pal.glow, life, 0)
+			join(list, bars)
+			return list, function(cf: CFrame, open_: number)
+				put(cf * A(-pi / 2, 0, 0))
+				ring_(cf * F(0, 0, -1.6 * s), (1.1 + 0.9 * open_) * s, open_ * 6)
+			end
+		end
+		local parts, spots = {}, {}
+		for row, r in { { 7, 2.5, 3.1, 0 }, { 5, 1.7, 2.2, 1.1 } } do -- (how many, how wide, how tall, how far before the other)
+			for i = 1, r[1] do
+				local q = (i - (r[1] + 1) / 2) / (r[1] - 1) * 2
+				table.insert(parts, T.made(I, V(1.15, r[3] * (1.12 - math.abs(q) * 0.3), 0.6) * s, F(I.at - UP * 40), life, "petal"))
+				table.insert(spots, { sin(q * 1.15) * r[2], (1 - cos(q * 1.15)) * r[2] * 0.9 - r[4], q * 1.15, row })
+			end
+		end
+		return parts, function(cf: CFrame, open_: number)
+			local wide = 0.62 + 0.38 * open_
+			for i, p in parts do
+				local at = spots[i]
+				p.CFrame = cf * F(at[1] * s * wide, -0.5 * s, at[2] * s) * A(0, -at[3], 0) * A(-0.42, 0, 0)
+			end
+		end
+	end
 	ON.shove = {
 		push = function(d, I)
 			local P = K.lookOf(I)
 			local g, far = I.ground(I.at), d.range or 17
 			local way = K.flat(I.dir)
-			local parts, put = handOf(I, 1.75, 0.9)
+			local parts, put = pusherOf(I, 1.75, 0.9)
 			local from = I.at + UP * 2.6
 			T.stand(d, "palm", parts, 0.62, function(s, _dt, t)
 				local u = out(min(1, t / 0.4))
@@ -661,7 +691,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local time = d.time or 0.36
 			local way = K.flat(I.dir)
 			local a, b = I.at + way * 19 + UP * 3, I.to + UP * 3.4
-			local parts, put = handOf(I, 1.75, time + 0.4)
+			local parts, put = pusherOf(I, 1.75, time + 0.4)
 			T.stand(d, "fist", parts, time + 0.2, function(s, _dt, t)
 				local u = min(1, t / time)
 				-- (its palm to you, and it shuts on the way)
