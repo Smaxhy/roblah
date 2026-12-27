@@ -48,6 +48,10 @@ F.TOKENS = {
 }
 
 local LETTERS = { "E", "D", "C", "B", "A", "S" }
+local LATER: { [string]: boolean } = {}
+for _, m in D.LATER do
+	LATER[m.id] = true
+end
 
 local function hash(s: string): number
 	local h = 5381
@@ -56,8 +60,14 @@ local function hash(s: string): number
 	end
 	return h
 end
+-- (stirred: "near12" and "gate12" are always the same step apart, and seeds a step apart roll alike. Who
+-- was near a Gate and whether somebody else cleared it were one roll that way: the last call never came)
 local function dice(life: any, salt: string): any
-	local st = { rng = Rng.seed(hash(tostring(life.id) .. ":" .. tostring(life.bornYear) .. ":" .. salt)) }
+	local h = hash(tostring(life.id) .. ":" .. tostring(life.bornYear) .. ":" .. salt)
+	for _ = 1, 3 do
+		h = bit32.bxor(h, bit32.rshift(h, 15)) * 48271 % 2147483647
+	end
+	local st = { rng = Rng.seed(h) }
 	Rng.next(st)
 	return st
 end
@@ -588,7 +598,7 @@ function F.install(pack: any): any
 		local n, need = fell(life, th.district) + 1, hard(life).give
 		st.fell[th.district] = n
 		if st.given ~= nil then
-			return
+			return -- (one at a time: this one was behind the fence)
 		elseif n < need then
 			if n == need - 1 then
 				say(sim, life, report, fill(D.GIVEN.warn, { place = th.place }), "danger")
@@ -596,11 +606,25 @@ function F.install(pack: any): any
 			return
 		end
 		st.given = { n = th.n, place = th.place, district = th.district, age = life.age, left = hard(life).win }
+		-- (the whole district is in chaos while it happens; it calms down to uneasy, and no further)
+		api.shake(sim, life, th.district, math.max(0, D.GIVEN.shake - (st.streets[th.district] or { u = 0 }).u), th.place, report, true)
 		local t = { place = th.place, k = num(n) }
 		headline(life, fill(D.GIVEN.news, t), fill(D.GIVEN.you, t), "danger")
 		local id = D.GIVE_CARDS.up
 		if api.has(id) and not had(life, id) then
 			-- (the fence goes up a year later: the day it broke has a card of its own)
+			-- (and it goes before a smaller one of ours that was waiting: never two of them in one year)
+			for i = #life.scheduled, 1, -1 do
+				local old = life.scheduled[i].event
+				if type(old) == "string" and LATER[old] then
+					local x = F.byN(life, st.by[old])
+					if x then
+						x.used = math.max(0, (x.used or 1) - 1)
+					end
+					st.by[old] = nil
+					table.remove(life.scheduled, i)
+				end
+			end
 			st.by[id] = th.n
 			table.insert(life.scheduled, { event = id, age = life.age + 1 })
 		else

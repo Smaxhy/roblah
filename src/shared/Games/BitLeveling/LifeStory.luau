@@ -1243,6 +1243,10 @@ function LS.install(pack: any): any
 			end
 		end
 		local room = math.max(0, limit - #out)
+		-- (pack.fallout) the roster hasn't asked about a Gate for years: this one's place is kept free, or
+		-- what waits in a full life would take it every year and nobody would ever have to choose
+		local kept = if #gates > 0 and room > 0 and pack.fallout and pack.fallout.due(life) then 1 else 0
+		room -= kept
 		-- (the life's own card has its place kept once it has waited two years, or one when it's a
 		-- turning point: the long stories used to take every one for ten years. Sooner than that and
 		-- the long stories don't get told: tests/lore_check counts them)
@@ -1298,6 +1302,7 @@ function LS.install(pack: any): any
 		end
 		-- a Gate gets its turn before the last thing that was due (and never two)
 		local g = nil
+		room += kept
 		if #gates > 0 then
 			local recent = 0
 			for _, at in ls.gates do

@@ -17,6 +17,8 @@
 	   the end of a life has one line about it
 	11. GIVEN UP: the third Gate you let break in one district closes its streets. It's said before, it
 	   shows everywhere, and Gates cleared there open them again
+	12. HOW MUCH IT COMES TO from 18 to 39, for who never goes and who always does (whole lives:
+	   docs/BALANCE.md, "What your choices do")
 	10. THEY COME BACK: who's alive because of you says so in the street, once each; has a job for you;
 	   and one who became a Hunter is at the tape of your next Gate
 	Exit code 1 on any failure.
@@ -152,6 +154,9 @@ local function gate(life: any, id: string, set: any?): any
 	inc.outcome, inc.casualties, inc.broke = "cleared", 0, false
 	for k, v in set or {} do
 		inc[k] = v
+	end
+	if inc.real then
+		inc.near, inc.real = nil, nil -- (whoever really lives there)
 	end
 	HW.state(life).recent = life.gw.recent or {}
 	table.insert(life.gw.recent, { n = inc.n, year = life.year, rank = rank, outcome = inc.outcome, dead = 0, broke = inc.broke, district = inc.district, place = inc.place })
@@ -417,6 +422,21 @@ if part(4, "the last call") then
 		second += if F.state(l).list[1].near.fate == "dead" then 1 else 0
 	end
 	check(second == 0, "in a year somebody close has died already, nobody else does")
+	-- nothing arranged: whoever really is near, and whoever really goes. (They were one roll once, and
+	-- somebody you know was only ever near a Gate that others cleared: the phone never rang)
+	odds(nil)
+	local by, calls = 0, 0
+	for i = 1, 260 do
+		local l = grown(1400 + i)
+		gate(l, "hw_raid_C", { real = true, pop = 1.2 })
+		if l.gw.byEvent.hw_raid_C.src.near then
+			by += 1
+			press(l, "Leave")
+			calls += if l.pending == "hw_call_C" then 1 else 0
+		end
+	end
+	check(by >= 40 and by <= 130 and calls >= by * 0.1 and calls <= by * 0.55, string.format("somebody you know was near %d of 260 Gates, and nobody else went into %d of those: the phone rings", by, calls))
+	odds(0)
 	-- it broke, and you were both in it
 	local safe, hurt, lost, kid = 0, 0, 0, 0
 	for i = 1, 120 do
@@ -929,6 +949,66 @@ if part(11, "streets given up, and won back") then
 	check(F.given(fair) == nil, "two let go for each one cleared, nine in all, and no street is given up")
 	sim.push = push
 	odds(nil)
+end
+
+if part(12, "how much it comes to by 39") then
+	-- (only the roster and the years: no other cards, so it's quick. The numbers of whole lives are lower)
+	local function lives(go: boolean, n: number, difficulty: string): any
+		local T = { asked = 0, broke = 0, lost = 0, some = 0, close = 0, given = 0, bad = 0, years = 0, alive = 0 }
+		for i = 1, n do
+			local l = grown(3000 + i, 17, difficulty)
+			while l.age < 39 do
+				l.age += 1
+				l.year += 1
+				l.queue, l.pending, l.scheduled = {}, nil, {}
+				F.year(sim, l, nil)
+				sim:advance(l)
+				for _ = 1, 4 do
+					local e = l.pending and sim.eventsById[l.pending]
+					if not e then
+						break
+					end
+					local pick = 1
+					local raid = string.sub(e.id, 1, 8) == "hw_raid_"
+					T.asked += if raid then 1 else 0
+					for k, c in e.choices do
+						if c.hw == (if go then "raided" else "declined") then
+							pick = k
+							break
+						end
+					end
+					if not sim:choose(l, pick) then
+						l.pending = nil
+					end
+					if l.battle then
+						require("./loader").finishBattle(sim, l)
+					end
+				end
+				T.years += 1
+				T.bad += if F.order(l) > 0 then 1 else 0
+			end
+			local st = F.state(l)
+			for _, th in st.list do
+				T.broke += if th.k == "let" then 1 else 0
+				T.close += if th.near and th.near.fate == "dead" then 1 else 0
+			end
+			T.lost += st.lost
+			T.alive += st.alive
+			T.some += if st.lost > 0 then 1 else 0
+			T.given += if st.given or st.back then 1 else 0
+		end
+		return T
+	end
+	local N = 40
+	local function line(T: any): string
+		return string.format("asked %.1f times, %.1f broke, %.1f dead (%d of %d have lost people), %d lost somebody close, %d lost a street, the city uneasy or worse %.0f%% of the years, %.0f alive", T.asked / N, T.broke / N, T.lost / N, T.some, N, T.close, T.given, 100 * T.bad / T.years, T.alive / N)
+	end
+	local never, always = lives(false, N, "normal"), lives(true, N, "normal")
+	check(never.broke >= N * 1.5 and never.some >= N * 0.6 and never.given >= N * 0.15 and never.bad >= never.years * 0.15, "who never goes: " .. line(never))
+	check(never.close <= N * 0.3, "and somebody close dies in few of those lives, never in most")
+	check(always.broke == 0 and always.lost == 0 and always.close == 0 and always.given == 0 and always.bad <= always.years * 0.08, "who always goes: " .. line(always))
+	local easy, extreme = lives(false, N, "easy"), lives(false, N, "extreme")
+	check(easy.lost < never.lost * 0.8 and extreme.lost > never.lost * 1.2 and easy.given <= never.given and extreme.given >= never.given, "Easy is kinder: " .. line(easy) .. ". Extreme isn't: " .. line(extreme))
 end
 
 print(if fails == 0 then "\nfallout_check: all good" else "\nfallout_check: " .. fails .. " FAILED")
