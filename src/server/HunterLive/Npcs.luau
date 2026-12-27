@@ -1452,6 +1452,10 @@ local aiCtx: any = {
 	move = function(m: any, pos: Vector3)
 		m.hum:MoveTo(if m.footing then Footing.keep(m, pos) else pos)
 	end,
+	-- (round the pillars of a hall: for those who only stroll about in it)
+	steer = function(m: any, from: Vector3, goal: Vector3): Vector3
+		return if m.obstacles or m.ledge then MonsterAI.steer(m, from, goal) else goal
+	end,
 	-- (the one a pack follows is a head taller than its kind)
 	grow = function(m: any, by: number)
 		m.model:ScaleTo(by)
@@ -1512,6 +1516,7 @@ function Npcs.stepMonsters(onHit: (any, string, any) -> ())
 			end
 			continue
 		end
+		m.unminded = nil -- (one that got up again can fall again)
 		-- (a decoy has it: it goes for that, and strikes at nothing. server/HunterLive/Plays)
 		if (m.lureUntil or 0) > now and m.lureAt then
 			m.hum:MoveTo(m.lureAt)
@@ -1526,7 +1531,7 @@ function Npcs.stepMonsters(onHit: (any, string, any) -> ())
 		-- whoever provoked it, for a few seconds)
 		local best, bd, bk = nil, m.def.aggro or 90, nil
 		if m.formation and m.formation.awake and not m.formation.plain then
-			bd = math.max(bd, 130) -- (a hall that has been woken comes, all of it: nobody stands about at the far end)
+			bd = math.max(bd, 260) -- (a hall that has been woken comes, all of it: nobody stands about at the far end)
 		end
 		local pv = Npcs.provoked and Npcs.provoked[m]
 		local forced = pv and pv.untilT > now and pv.player and pv.player.Character and pv.player.Character:FindFirstChild("HumanoidRootPart")

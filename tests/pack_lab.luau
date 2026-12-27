@@ -5,8 +5,8 @@
 	Nobody dies here, so the numbers of two fights can be put side by side: blows and hurt a minute, how
 	many at the same moment, how many from behind, how much of the ring round you they fill, how often one
 	of them feints. The pack may be livelier than it was, never harder: its hurt a minute stays under
-	what the same pack does without a mind (LIMIT). `felt` is the hurt that counts: the live server lets
-	nothing touch a Hunter for half a second after a monster's blow (HunterLive strikePlayer).
+	what the same pack does without a mind (LIMIT). (The live server lets nothing touch a Hunter for half a
+	second after a monster's blow, strikePlayer: what is really felt is measured in whole halls, below.)
 
 	WHOLE HALLS, on the live server, by a Hunter who runs, swings and casts, to the last of them:
 		lune run tests/pack_lab halls [ranks, 1,3,6] [how many come with you, 0] [Gates each way, 4] [their first number, 1]

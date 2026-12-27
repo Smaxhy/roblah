@@ -53,12 +53,15 @@ local function shown(test: (any) -> boolean): number
 	end
 	return k
 end
-local function crystals(): number
-	local k = 0
+-- the crystals that lie about, each by itself
+local function crystals(into: any?): any
+	local out = into or {}
 	for _, p in env.workspace:GetDescendants() do
-		k += if p.Name == "ManaCrystal" then 1 else 0
+		if p.Name == "ManaCrystal" then
+			out[p] = true
+		end
 	end
-	return k
+	return out
 end
 local function ordinary(m: any): boolean
 	return not (m.boss or m.mid or m.watcher or m.only or m.npcHunter or m.summoned or m.rival or m.elite)
@@ -208,7 +211,7 @@ for round = 1, 2 do
 				m.hum.Health = m.hum.MaxHealth
 			end
 		end
-		local stones = crystals()
+		local lay = crystals()
 		L.hum.Health = 0
 		local shaken, heavy, blows, ran = 0, 0, 0, 0
 		local swings = {}
@@ -236,7 +239,11 @@ for round = 1, 2 do
 		check(heavy == shaken, "and they take more while they shake", heavy)
 		check(blows == 0, "nobody who has lost heart strikes " .. round, blows)
 		check(g.fell and g.first == true, "it fell first " .. round, tostring(g.first))
-		check(crystals() > stones, "and left its crystal " .. round, crystals() - stones)
+		local stones = 0
+		for p in crystals() do
+			stones += if lay[p] then 0 else 1
+		end
+		check(stones >= 1, "and left its crystal " .. round, stones)
 		check(shown(function(d)
 			return d.what == "packfell"
 		end) == heard0 + 1, "everybody hears it, once " .. round)
@@ -260,6 +267,7 @@ for round = 1, 2 do
 			local hrp = R.player.Character.HumanoidRootPart
 			local mp = one.model.PrimaryPart.CFrame.Position
 			one.unaware, one.act, one.caught, one.alarm = true, "sleep", nil, -9
+			one.bornHp, one.rouseAt, one.disturbed, one.stunUntil = one.hum.Health, nil, nil, nil
 			hrp.CFrame = R.CF.lookAt(V3.new(mp.X + 3.5, hrp.CFrame.Position.Y, mp.Z), V3.new(mp.X, hrp.CFrame.Position.Y, mp.Z))
 			local was = shown(function(d)
 				return d.fx == "dmg" and d.caught == true

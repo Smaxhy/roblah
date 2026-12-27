@@ -1393,9 +1393,22 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
         m.occluded=if blocked then target else nil
         if blocked then
             m.lane=nil
-            if routed then ctx.move(m,waypoint)
-            elseif waypoint then go(waypoint)
-            else go(ctx.navigation.rally(m,root.CFrame.Position,now)) end
+            local to=waypoint or ctx.navigation.rally(m,root.CFrame.Position,now)
+            -- (held by something on the way: round it, on one side and then on the other)
+            local here=root.CFrame.Position
+            local on=flat(to-here)
+            if now>=(m.probeAt or 0) then
+                if m.probe and on.Magnitude>5 and flat(here-m.probe).Magnitude<1.1 and now-(m.probeAt or 0)<1 then
+                    m.escapeUntil=now+.8
+                    m.escapeSign=-(m.escapeSign or (if m.flank>0 then 1 else -1))
+                end
+                m.probe,m.probeAt=here,now+.85
+            end
+            if (m.escapeUntil or 0)>now and on.Magnitude>.1 then
+                on=on.Unit
+                ctx.move(m,here+Vector3.new(-on.Z,0,on.X)*10*m.escapeSign-on*2)
+            elseif routed then ctx.move(m,to)
+            else go(to) end
             return
         end
     end

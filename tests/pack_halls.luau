@@ -69,7 +69,8 @@ local function run(rank: number, team: number, gates: number, first: number, min
 							n += 1
 							-- (it knows you are there, and does nothing at all)
 							-- (stunned or held fast by a move of yours isn't idle; and how far it is from whom IT is after)
-							local busy = (m.busyUntil or 0) > now or (m.shakenUntil or 0) > now or (m.heldUntil or 0) > now or m.hum.WalkSpeed < 0.5
+							-- (nor is a chest that waits for you to open it)
+							local busy = m.disguised or (m.busyUntil or 0) > now or (m.shakenUntil or 0) > now or (m.heldUntil or 0) > now or m.hum.WalkSpeed < 0.5
 							local whom = m.target
 							local wr = if whom == R.player or whom == nil then root else type(whom) == "table" and whom.model and whom.model.PrimaryPart or root
 							if m.unaware ~= true and whom and not busy and (m._moved or 0) < 0.02 and flat(p - wr.CFrame.Position).Magnitude > (m.def.reach or 6) + 1 then
@@ -228,7 +229,7 @@ return function(args: { string })
 		local a, b = row[false], row[true]
 		check(b.s <= a.s * 1.05, "rank " .. word .. ": a hall takes no longer", string.format("%.1f and %.1f s, %+.0f%%", b.s / math.max(1, b.h), a.s / math.max(1, a.h), 100 * (b.s / math.max(1, a.s) - 1)))
 		check(b.lost <= a.lost * 1.05 + 0.02 * b.h, "rank " .. word .. ": and costs no more Health", string.format("%.2f and %.2f of a full bar", b.lost / math.max(1, b.h), a.lost / math.max(1, a.h)))
-		check(b.idleMost <= 4, "rank " .. word .. ": nobody stands idle for more than four seconds", string.format("%.1f s", b.idleMost))
+		check(b.idleMost <= 3, "rank " .. word .. ": nobody stands idle for more than three seconds", string.format("%.1f s", b.idleMost))
 		if got[true].dulled then
 			check(false, "its mind never failed", got[true].dulled)
 		end
