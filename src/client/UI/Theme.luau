@@ -128,6 +128,7 @@ Theme.tint = {
 	blue = Color3.fromRGB(120, 170, 255),
 	mana = Color3.fromRGB(74, 196, 255),
 	violet = Color3.fromRGB(180, 160, 236),
+	rose = Color3.fromRGB(232, 150, 186), -- (Charisma, and what you do for fun: a life's pages only)
 	white = Color3.fromRGB(255, 255, 255),
 	text = Color3.fromRGB(240, 245, 255),
 	silver = Color3.fromRGB(200, 216, 240),
@@ -142,6 +143,39 @@ Theme.tint = {
 Theme.dim = {}
 for k, c in Theme.tint do
 	Theme.dim[k] = Theme.tint.panel:Lerp(c, 0.24)
+end
+--[[
+	A LITTLE COLOUR IN A LIFE (the owner: "try a little more color variation in the bitlife section too, not
+	too much, just a little"). On the life's own pages each stat and each part of a life has one quiet colour
+	of its own, on small marks only: an icon, a stat's thin bar, a dot in the report, the word over a group,
+	the line under a tab. Panels, buttons and sentences stay as they are; the city and a fight stay blue.
+		Theme.part("strength")    a stat, a part of a life ("home", "work", "people"...) or a drawn icon
+		                          ("act.house", "stat.agility", "thread.work") -> its colour; nil: silver, as before
+]]
+local PARTS = {
+	orange = "strength grow training you act.dumbbell act.paw act.coffee tab.do slot.chest",
+	red = "vitality health body danger grudge trouble act.heal act.hospital act.stetho act.flag misc.skull",
+	teal = "agility people friends social act.run act.bike act.map tab.people tab.friends tab.crew tab.city",
+	violet = "intelligence school craft past brink self focus act.book act.pen misc.year",
+	rose = "charisma hobby act.music act.mic act.gamepad misc.bell",
+	green = "luck home family act.house act.leaf",
+	gold = "work money goals age act.shop act.stall act.trophy act.medal act.key act.star misc.star tab.work tab.goals tab.story tab.store cur.ahn",
+	mana = "willpower",
+	blue = "hunter guild story misc.fight act.gate act.shield act.tv tab.you",
+}
+local PART_OF: { [string]: string } = {}
+for tint, ids in PARTS do
+	for id in string.gmatch(ids, "%S+") do
+		PART_OF[id] = tint
+	end
+end
+function Theme.part(id: any): Color3?
+	if id == nil then
+		return nil
+	end
+	local name = tostring(id)
+	local tint = PART_OF[name] or PART_OF[string.match(name, "^stat%.(.+)$") or string.match(name, "^thread%.(.+)$") or ""]
+	return if tint then (Theme.tint :: any)[tint]:Lerp(Theme.tint.silver, 0.2) else nil
 end
 -- how rare a thing is: the item's own mark and name, nowhere else
 Theme.rarity = {

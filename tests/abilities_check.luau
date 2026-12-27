@@ -2577,8 +2577,16 @@ do
 			local v5 = lastDungeon(nP)
 			check(type(v5) == "table" and type(v5.party) == "table" and #v5.party == 2 and v5.party[1].name == "Han Jae-won", "and the HUD hears who is in there with them")
 			-- the host stands back; the party goes at the room
-			step(14)
+			-- (nobody picks the Gate's first power here and no client says its models are made: the hall waits
+			-- for both, GatePowers.HOLD and GateReady.HOLD, and then opens by itself)
 			local room5 = inst5.rooms[1]
+			local waited = 14
+			step(14)
+			while not room5.monsters and waited < 30 do
+				step(1)
+				waited += 1
+			end
+			check(room5.monsters ~= nil and #room5.monsters > 0, "the first hall opens by itself, whoever dawdles (" .. waited .. " s)")
 			local pool0 = 0
 			for _, m in room5.monsters do
 				pool0 += D.hpOf(m)

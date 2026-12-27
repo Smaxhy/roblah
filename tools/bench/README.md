@@ -1,0 +1,13 @@
+# Small benches
+
+Scripts for looking at one thing or measuring one thing, without Roblox and without Blender. None of them is part
+of the game file. Run them from the repository's root with `lune run tools/bench/<name>`.
+
+- `cine_view.luau OUTDIR <boss>@in:<way in> <seconds...>`: a boss's scene as pictures. Draw the files with
+  `node tools/gui_render/shoot.js --dump OUTDIR --png OUTDIR/png --bg dark --scale 1`. The boss shows as its bare
+  blocks here; its real model comes from Hunter/MonsterKit in the game.
+- `exam_sheet.luau OUTDIR kind rank [t,t,...]`: Rank Day's hall at chosen moments; `exam_reach.luau`: where the palm lands.
+- `hold_sheet`, `hold_show`, `actor_sheet`, `npc_sheet`: weapons in the hand, for players, actors and city people.
+- `plain_moves.luau`: which moves still have no behaviour of their own.
+- `who_gives_a_rank.luau`: every card that can give a rank, a licence or a fight, and the youngest age it comes at.
+- `hits`, `rank_d`, `best_a`, `worth`, `ab`: what a move or a class does on the live server's rules, one line each.

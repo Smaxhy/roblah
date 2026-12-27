@@ -30,8 +30,6 @@ local CHOICE_KEYS = { label = 1, hint = 1, requires = 1, result = 1, clash = 1, 
 	-- a boss fight with someone at your side who isn't in your party (the one who asked you along:
 	-- pack.allyOf turns the word into a person; Engine/Party.allies)
 	with = 1,
-	-- the class a child is in a dream of being a Hunter (BitLeveling/Dream)
-	dream = 1,
 	-- (a card that's played, Engine/Scenes) found: only once you've looked there; second, missed: a
 	-- place you get to after another one, and one you never get to; played: not there when it's read
 	found = 1, second = 1, missed = 1, played = 1 }

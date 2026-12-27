@@ -527,9 +527,6 @@ function HunterLive.install(S)
 	-- class's (and the school's) skills the life has learned. The server decides every hit.
 	local Abilities = require(hunter:WaitForChild("Abilities"))
 	local function classOf(life: any): string?
-		if life and life.battle and life.battle.dream then
-			return life.battle.dream -- (a child dreaming of being a Hunter: BitLeveling/Dream)
-		end
 		for _, id in Abilities.CLASSES do
 			if life and life.flags["class_" .. id] then
 				return id
@@ -698,7 +695,6 @@ function HunterLive.install(S)
   end
   set["@age"..age]=true
   set["@grow"]=grown<99 and came>1
-  if life and life.battle and life.battle.dream then set["@levelGate"],set["@grow"]=nil,false end -- (in a dream every slot is open)
   for _,n in {1,3,5,8,12,16} do set["@level"..n],set["@reached"..n]=level>=n and (grown>=n or n>came),level>=n end
   -- (weapon techniques, Hunter/Abilities_Techniques) the level of the weapon in hand
   set["@wlvGate"]=true
@@ -1699,6 +1695,88 @@ function HunterLive.install(S)
 			crown = if Up and Up.wear then Up.wear.worn(session) else nil })
 		return look, o, wornAttr
 	end
+	-- (how many dodges in a row this body has: the build's, a level's)
+	function PW.dodgesOf(session: any, bl: any): number
+		return math.max(1, 2 + math.floor(bl.dodge or 0) + (if PW.perk(session, "dodge") then 1 else 0))
+	end
+	--[[ WHAT YOU PUT ON SHOWS AT ONCE. Whenever this body should look other than it does (an armor, boots or a
+		jewel put on, taken off, hidden or sold, a loadout, a crown, a rank, new clothes), only the pieces that
+		differ change hands, on the body that is walking (R6Rig.redress): in the street, at home and in a Gate,
+		with no trip to MY LIFE and back. What is worn counts from that moment too: Health, pace, dodges.
+			PW.dressKey(session, figureOf(session)) -> string      two bodies with the same one look the same
+			PW.redress(player, session) -> did anything change?    (refreshGear: at every change of gear, and
+			                                                       every second for whatever came another way) ]]
+	function PW.dressKey(session: any, look: any, o: any, worn: string): string
+		-- (the look is a big table that hardly ever changes: read again only when it is another one)
+		if session.lookWas ~= look then
+			local function flat(v: any): string
+				if type(v) ~= "table" then
+					return tostring(v)
+				end
+				local list = {}
+				for k, x in v do
+					table.insert(list, tostring(k) .. "=" .. flat(x))
+				end
+				table.sort(list)
+				return "{" .. table.concat(list, ",") .. "}"
+			end
+			session.lookWas, session.lookKey = look, flat(look)
+		end
+		local gear = {}
+		local life = lifeOf(session)
+		for slot, id in (life and life.gear) or {} do
+			if slot ~= "weapon" and slot ~= "ride" then
+				table.insert(gear, slot .. "=" .. tostring(id))
+			end
+		end
+		table.sort(gear)
+		return table.concat({ session.lookKey, tostring(o.rank), tostring(o.class), tostring(o.element), tostring(o.armorGear), tostring(o.bootsGear),
+			tostring(o.crown), table.concat(o.accessories or {}, ","), worn, table.concat(gear, ",") }, "#")
+	end
+	function PW.redress(player: Player, session: any): boolean
+		local w, ch, life = walking[player], player.Character, lifeOf(session)
+		if not w or not ch or not life or not ch:GetAttribute("HunterLive") then
+			return false
+		end
+		local look, o, worn = figureOf(session)
+		local key = PW.dressKey(session, look, o, worn)
+		if w.dress == key then
+			return false
+		end
+		w.dress = key -- (once for every change, also when it goes wrong: never again every second)
+		local ok, err = pcall(R6Rig.redress, ch, look, o)
+		if not ok then
+			warn("[BitLeveling] new clothes couldn't be put on: " .. tostring(err))
+		end
+		ch:SetAttribute("Wearables", worn)
+		if w.sheathed then
+			pcall(WeaponModels.sheathe, ch, true) -- (a weapon put away sits over what is worn now)
+		end
+		-- and what it gives
+		buildCache[life] = nil
+		PW.sync(session)
+		local bl = buildLive(life)
+		ch:SetAttribute("Archetype", bl.archetypeName)
+		local most = PW.dodgesOf(session, bl)
+		if most ~= w.dodgeMax then
+			-- (one more fills up by itself: putting boots on and off is no way to dodge for ever)
+			w.dodgeMax, w.dodges = most, math.min(w.dodges or most, most)
+			ch:SetAttribute("DodgeMax", most)
+			ch:SetAttribute("Dodges", w.dodges)
+		end
+		local prank = rankOf(session)
+		if ch:GetAttribute("Rank") ~= prank then
+			ch:SetAttribute("Rank", prank)
+			local hum = ch:FindFirstChildOfClass("Humanoid")
+			if hum then
+				hum.JumpPower = 50 + prank * 6
+			end
+		end
+		if Prog then
+			Prog.after(player, session)
+		end
+		return true
+	end
 	local function spawnCharacter(player: Player, session: any, at: CFrame?)
 		if not session.openingFinished then return nil end
 		local old = player.Character
@@ -1712,6 +1790,7 @@ function HunterLive.install(S)
             end
         end
 		local look, o, wornAttr = figureOf(session)
+		local dress = PW.dressKey(session, look, o, wornAttr)
 		local hair = nil
 		local tpl = ensureHair(look.hair)
 		if tpl then
@@ -1912,8 +1991,9 @@ function HunterLive.install(S)
    if player.Character==model then setBarAttributes(model,session,life,classOf(life)) end
   end)
   local before = walking[player]
-		local dodgeMax = math.max(1, 2 + math.floor(bl.dodge or 0) + (if PW.perk(session, "dodge") then 1 else 0))
-		walking[player] = { at = os.clock(), invulnUntil = os.clock()+5, lastAttack = 0, picked = 0, combo = 0, dodges = dodgeMax, dodgeMax = dodgeMax, dodgeAt = 0, potions = before and before.potions, dungeon = before and before.dungeon, baseSpeed = hum.WalkSpeed }
+		local dodgeMax = PW.dodgesOf(session, bl)
+		walking[player] = { at = os.clock(), invulnUntil = os.clock()+5, lastAttack = 0, picked = 0, combo = 0, dodges = dodgeMax, dodgeMax = dodgeMax, dodgeAt = 0, potions = before and before.potions, dungeon = before and before.dungeon, baseSpeed = hum.WalkSpeed,
+			dress = dress } -- (what it wears: PW.redress)
 		model:SetAttribute("Dodges", dodgeMax)
 		model:SetAttribute("DodgeMax", dodgeMax)
 		-- (a class upgrade: a faster sprint)
@@ -1929,13 +2009,14 @@ function HunterLive.install(S)
 	end
 	-- a weapon swapped while walking (the inventory, the forge, the auction house: anything that
 	-- changes life.gear.weapon): the weapon in hand changes, and the skill bar follows it (the
-	-- arts need their family in hand), on the character and in the HUD
+	-- arts need their family in hand), on the character and in the HUD. And what is worn, all of it
 	local function refreshGear(player: Player, session: any): boolean
+		local dressed = PW.redress(player, session)
 		local key = gearKeyOf(session)
 		local was = gearKey[player]
 		gearKey[player] = key
 		if was == nil or was == key then
-			return false
+			return dressed
 		end
 		-- (a rank or a class that came from anywhere, the mod menu or the Leveler too: its set is theirs now)
 		grantNow(player, session)
@@ -2831,7 +2912,7 @@ function HunterLive.install(S)
 			end
 			-- (inside a Gate the Gate itself goes on the record, once: only its boss and its elites
 			-- each get a line of their own, or a long raid would push out everything else the life did)
-			if not (life.battle and life.battle.dream) and (not m.dungeon or m.boss or m.mid or m.elite) then
+			if not m.dungeon or m.boss or m.mid or m.elite then
 				HW.addHistory(life, { kind = "break", rank = m.rank, role = "fought", won = true, live = true, alive = true })
 			end
 			if Prog then
@@ -3633,10 +3714,6 @@ function HunterLive.install(S)
 			ab = table.clone(ab)
 			ab.mana, ab.mult = 0, (ab.mult or 0) * taste.more
 			ab.raw = ab.raw and ab.raw * taste.more -- (what a hit is reckoned from, where the move has it)
-		end
-		if life.battle and life.battle.dream then
-			ab = table.clone(ab)
-			ab.mana, ab.cd = 0, ab.cd * Content.dream.COOL
 		end
 		-- (a full bar always casts it, however dear: nothing asks more than most of a bar)
 		if ab.mana > mana.max * Abilities.MANA.bar then
@@ -4836,11 +4913,8 @@ function HunterLive.install(S)
                     local hit=lastHurt[p]
                     return (Ar and Ar.of(p)) or (hit and os.clock()-hit.t<8) or (ch and (ch:GetAttribute("CombatUntil") or 0)>workspace:GetServerTimeNow())
                 end,
-                figureOf=function(s) return figureOf(s) end, -- (CrownWear: what this body should look like now)
+                redress=function(p,s) return PW.redress(p,s) end, -- (CrownWear: this body as it should look now)
                 unlocks=function(s) return grantUnlocks(s) end,
-                dressed=function(p,ch) -- (a weapon put away sits over what is worn now)
-                    if walking[p] and walking[p].sheathed then WeaponModels.sheathe(ch,true) end
-                end,
                 refresh=function(p,s)
                     local life=lifeOf(s)
                     setBarAttributes(p.Character,s,life,classOf(life))

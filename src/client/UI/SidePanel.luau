@@ -68,13 +68,14 @@ local function scroller(parent: Instance, position: UDim2, size: UDim2)
 	}, { Kit.padding(12, 16, 24, 16), Kit.list(12) })
 end
 
-local function heading(parent: Instance, text: string, order: number, color: Color3?)
+-- (`part`: the part of the life it is about, for its quiet colour: Theme.part)
+local function heading(parent: Instance, text: string, order: number, color: Color3?, part: string?)
 	return Kit.caps({
 		Text = text,
 		FontFace = F.display,
 		TextSize = 12,
-		-- (graphite: a section's label is grey; colour is for what matters under it)
-		TextColor3 = if Theme.flags.graphite then C.sub else color or C.crimsonHi,
+		-- (graphite: a section's label is grey, or grey with a little of its part's colour)
+		TextColor3 = if Theme.flags.graphite then C.sub:Lerp(Theme.part(part) or C.sub, 0.6) else color or C.crimsonHi,
 		LayoutOrder = order,
 		ZIndex = 2,
 		Parent = parent,
@@ -271,7 +272,8 @@ function SidePanel:makePanel(name: string, position: UDim2, width: number, heigh
 			ZIndex = 2,
 			Parent = bar,
 		}, { Kit.corner(5) })
-		local icon = Emblem.make(TAB_ICONS[tab] or "tab.you", 20)
+		-- (its icon in its own quiet colour: Theme.part; the light under the one you're on has it too)
+		local icon = Emblem.life(TAB_ICONS[tab] or "tab.you", 20)
 		icon.Name = "Icon"
 		icon.AnchorPoint = Vector2.new(0.5, 0)
 		icon.Position = UDim2.new(0.5, 0, 0, 6)
@@ -616,6 +618,9 @@ function SidePanel:render(...)
 			if panel.indicator then
 				panel.indicator.Visible = at ~= nil
 				if at then
+					if Theme.flags.graphite then
+						panel.indicator.BackgroundColor3 = Theme.part(TAB_ICONS[lit]) or C.accent
+					end
 					local pos = UDim2.new((at - 1) / #panel.tabs, 8, 1, 3)
 					if wasLit == nil then
 						panel.indicator.Position = pos
@@ -812,13 +817,13 @@ end
 local MORE = {
 	{ head = "This life" },
 
-	{ id = "gear", name = "Gear", icon = "act.shield", line = "Weapons and armor: what you wear into a Gate.", life = "Gear" },
+	{ id = "gear", name = "Gear", icon = "slot.chest", line = "Weapons and armor: what you wear into a Gate.", life = "Gear" },
 	-- (the estate: Hunter packs only) the Association's screen and what you own
 	{ id = "assoc", name = "Association", icon = "act.shield", line = "Your standing, permits, the crystal exchange and quests.", action = "openAssociation", hunter = true },
 	{ id = "places", name = "My places", icon = "act.house", line = "Your home, your buildings, and who is waiting for you there.", action = "openPlaces", hunter = true },
 
 	{ id = "auction", name = "Auction House", icon = "act.shop", line = "Buy and sell with the city and other players.", action = "openAuctionHouse", hunter = true },
-	{id="cityRaid",name="Public raid",line="Spend one action to join a raid.",action="cityRaid",hunter=true,icon="act.shield"},
+	{id="cityRaid",name="Public raid",line="Spend one action to join a raid.",action="cityRaid",hunter=true,icon="act.gate"},
     {id="fastChildhood",name="Skip childhood",line="Jump to age 12 and miss childhood rewards.",action="fastChildhood",hunter=true,icon="misc.year"},
     {id="reopenTimeline",name="Restore Gates",line="End the rewritten timeline.",action="reopenTimeline",hunter=true,icon="misc.year"},
     { head = "Other players" },
@@ -1465,7 +1470,7 @@ function SidePanel:drawStory(body: Instance)
 	end
 	local story = life and life.story
 	if not life then
-		heading(body, "Your story", nextOrder(), C.sub)
+		heading(body, "Your story", nextOrder(), C.sub, "story")
 		Kit.text({ Text = if Theme.isHunter() then "Start a life. Every child gets a story on the way in." else "Start a life. The City hands every child a story on the way in.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = body })
 		return
 	end
@@ -1628,7 +1633,7 @@ function SidePanel:drawStory(body: Instance)
 			end
 		end
 	else
-		heading(body, "Your story", nextOrder(), C.sub)
+		heading(body, "Your story", nextOrder(), C.sub, "story")
 		Kit.empty(body, "The story you are in goes here. The next one finds you as you live.", nextOrder(), "year")
 	end
 
@@ -1673,7 +1678,7 @@ function SidePanel:drawStory(body: Instance)
 	-- YOUR GOALS: what this life is working toward, with how far along each is
 	local ambitions = life.ambitions or {}
 	if #ambitions > 0 then
-		heading(body, "Your goals", nextOrder(), C.accentHi)
+		heading(body, "Your goals", nextOrder(), C.accentHi, "goals")
 		for _, a in ambitions do
 			local gc = card(body, nextOrder())
 			gc.Name = "Goal"
@@ -1770,13 +1775,13 @@ end
 -- ── Family: the household you were born into, and the one you make ──────────
 
 local FAMILY_GROUPS = {
-	{ title = "Your parents", kinds = { mother = true, father = true } },
-	{ title = "Brothers and sisters", kinds = { sibling = true } },
-	{ title = "Your children", kinds = { child = true } },
-	{ title = "Friends", kinds = { friend = true } },
-	{ title = "Teachers and rivals", kinds = { mentor = true, rival = true } },
-	{ title = "Your household", kinds = { partner = true } },
-	{ title = "People you've met", kinds = { acquaintance = true } },
+	{ title = "Your parents", part = "family", kinds = { mother = true, father = true } },
+	{ title = "Brothers and sisters", part = "family", kinds = { sibling = true } },
+	{ title = "Your children", part = "family", kinds = { child = true } },
+	{ title = "Friends", part = "friends", kinds = { friend = true } },
+	{ title = "Teachers and rivals", part = "training", kinds = { mentor = true, rival = true } },
+	{ title = "Your household", part = "family", kinds = { partner = true } },
+	{ title = "People you've met", part = "friends", kinds = { acquaintance = true } },
 }
 
 function SidePanel:personRow(body: Instance, order: number, rel)
@@ -2005,7 +2010,7 @@ function SidePanel:drawFamily(body: Instance)
 		return order
 	end
 	if not life then
-		heading(body, "Family", nextOrder(), C.sub)
+		heading(body, "Family", nextOrder(), C.sub, "family")
 		Kit.text({ Text = "Start a life to see who you were born to.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = body })
 		return
 	end
@@ -2046,7 +2051,7 @@ function SidePanel:drawFamily(body: Instance)
 			end
 		end
 	end
-	heading(body, "Household", nextOrder())
+	heading(body, "Household", nextOrder(), nil, "home")
 	local home = card(body, nextOrder(), C.accent)
 	home.Name = "Household"
 	Kit.text({ Text = string.upper("The " .. Format.escape(life.last or "") .. " family"), FontFace = F.display, TextSize = 17, TextColor3 = C.accentHi, LayoutOrder = 1, ZIndex = 2, Parent = home })
@@ -2145,7 +2150,7 @@ function SidePanel:drawFamily(body: Instance)
 			if group.kinds[rel.kind] and rel.alive then
 				if first then
 					first = false
-					heading(body, group.title, nextOrder())
+					heading(body, group.title, nextOrder(), nil, group.part)
 				end
 				shown[rel.id] = true
 				self:personRow(body, nextOrder(), rel)
@@ -2158,7 +2163,7 @@ function SidePanel:drawFamily(body: Instance)
 		if not shown[rel.id] and rel.alive then
 			if firstOther then
 				firstOther = false
-				heading(body, "Close to you", nextOrder())
+				heading(body, "Close to you", nextOrder(), nil, "friends")
 			end
 			shown[rel.id] = true
 			self:personRow(body, nextOrder(), rel)
@@ -2188,7 +2193,7 @@ end
 local ROLE_ROWS = { { "primary", "Primary" }, { "secondary", "Secondary" }, { "weak", "Weak" } }
 function SidePanel:drawBuild(body: Instance, nextOrder: () -> number)
 	local b = self.life.build
-	heading(body, "Build", nextOrder())
+	heading(body, "Build", nextOrder(), nil, "training")
 	local a = b.archetype
 	local bc = card(body, nextOrder(), if a then C.strange else nil)
 	bc.Name = "Build"
@@ -2242,7 +2247,7 @@ function SidePanel:drawYou(body: Instance)
 	end
 	-- (BitLeveling) THE LICENCE: what the Association has on you, first
 	if Theme.isHunter() and life then
-		heading(body, "Hunter licence", nextOrder())
+		heading(body, "Hunter licence", nextOrder(), nil, "hunter")
 		local rank = HunterUi.lifeRank(life)
 		local class = if rank then HunterUi.lifeClass(life) else nil
 		local lic = card(body, nextOrder(), if rank then Theme.rankColor(rank) else nil)
@@ -2287,20 +2292,26 @@ function SidePanel:drawYou(body: Instance)
 		-- an awakening)
 		heading(body, "Your class", nextOrder())
 		local def = class and Theme.classes[class]
+		-- (before Rank Day: the one picked in the creator, said as what it will be)
+		local pickedId, pickedWords = nil, nil
+		if not def then
+			pickedId, pickedWords = HunterUi.picked(life)
+			def = pickedId and Theme.classes[pickedId]
+		end
 		local ccard = card(body, nextOrder(), if def then def.color else nil)
 		ccard.Name = "YourClass"
 		local crow = new("Frame", { Name = "Class", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, ZIndex = 2, Parent = ccard })
 		local mark
 		if def then
-			mark = HunterUi.classBadge(class, 44)
+			mark = HunterUi.classBadge(pickedId or class, 44)
 		else
 			mark = new("Frame", { Name = "ClassBadge", BackgroundTransparency = 1, Size = UDim2.fromOffset(44, 44) }, { Kit.round(), Kit.stroke(C.faint, 1.5, 0.2) })
 		end
 		mark.Parent = crow
 		Kit.raise(mark, 3)
 		local words = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(56, 0), Size = UDim2.new(1, -56, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 2, Parent = crow }, { Kit.list(Theme.space.xs) })
-		Kit.caps({ Name = "ClassName", Text = if def then def.name else "No class yet", Size = UDim2.new(1, 0, 0, 22), FontFace = F.title, TextSize = 17, TextColor3 = if def then def.color:Lerp(Color3.new(1, 1, 1), 0.2) else C.sub, LayoutOrder = 1, ZIndex = 3, Parent = words })
-		Kit.text({ Name = "ClassLine", Text = if def then def.line else "You get a class when you awaken. Your build leans you toward one.", FontFace = F.ui, TextSize = 13, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 3, Parent = words })
+		Kit.caps({ Name = "ClassName", Text = if def then (pickedWords or def.name) else "No class yet", Size = UDim2.new(1, 0, 0, 22), FontFace = F.title, TextSize = 17, TextColor3 = if def then def.color:Lerp(Color3.new(1, 1, 1), 0.2) else C.sub, LayoutOrder = 1, ZIndex = 3, Parent = words })
+		Kit.text({ Name = "ClassLine", Text = if pickedId then "The class you picked. You wake up as one on Rank Day, at 12." elseif def then def.line else "You get a class when you awaken. Your build leans you toward one.", FontFace = F.ui, TextSize = 13, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 3, Parent = words })
 		if def then
 			Kit.text({ Name = "ClassStats", Text = Format.color("LEANS ON ", C.sub) .. Format.escape(def.stats), FontFace = F.displayMed, TextSize = 12, TextColor3 = def.color:Lerp(Color3.new(1, 1, 1), 0.35), LayoutOrder = 3, ZIndex = 3, Parent = words })
 		end
@@ -2311,7 +2322,7 @@ function SidePanel:drawYou(body: Instance)
 		-- (the estate) THE ASSOCIATION: your standing, and what you own (view.estate)
 		local est = life.estate
 		if type(est) == "table" and (est.assoc or est.assets) then
-			heading(body, "Association", nextOrder())
+			heading(body, "Association", nextOrder(), nil, "hunter")
 			local ecard = card(body, nextOrder(), Theme.tint.gold)
 			ecard.Name = "Standing"
 			local a = est.assoc
@@ -2329,7 +2340,7 @@ function SidePanel:drawYou(body: Instance)
 		end
 	end
 	-- family name
-	heading(body, "Family name", nextOrder())
+	heading(body, "Family name", nextOrder(), nil, "family")
 	local fam = card(body, nextOrder())
 	local sn = self.surnames
 	local current = (sn and sn.current) or (self.meta and self.meta.surname)
@@ -2373,7 +2384,7 @@ function SidePanel:drawYou(body: Instance)
 	-- RENOWN: what the City calls you (Hana's grades for a threat), and what that does for you
 	local renown = life.renown
 	if renown and (renown.rank > 0 or renown.points > 0 or (life.age or 0) >= 16) then
-		heading(body, "Renown", nextOrder())
+		heading(body, "Renown", nextOrder(), nil, "goals")
 		local rcolor = if renown.color then Theme.rgb(renown.color) else C.sub
 		local rcard = card(body, nextOrder(), if renown.rank > 0 then rcolor else nil)
 		Kit.text({
@@ -2416,7 +2427,7 @@ function SidePanel:drawYou(body: Instance)
 	-- AN OFFICE OF YOUR OWN: its size is its rank, and it pays by the year
 	local office = life.office
 	if office then
-		heading(body, "Your Office", nextOrder())
+		heading(body, "Your Office", nextOrder(), nil, "work")
 		local ocard = card(body, nextOrder(), C.money)
 		Kit.text({
 			Text = Format.color(string.upper("The " .. Format.escape(office.name or "") .. " Office"), C.money) .. " · " .. Format.color(string.format("SIZE %d OF %d", office.size or 1, office.of or 1), C.faint),
@@ -2476,7 +2487,7 @@ function SidePanel:drawYou(body: Instance)
 	-- A HOME OF YOUR OWN (bought from a letting agent: DO tab, Spend)
 	local homeV = life.home
 	if homeV then
-		heading(body, "Your home", nextOrder())
+		heading(body, "Your home", nextOrder(), nil, "home")
 		local hcard = card(body, nextOrder(), C.good)
 		local hname = tostring(homeV.name or "")
 		Kit.text({
@@ -2516,7 +2527,7 @@ function SidePanel:drawYou(body: Instance)
 	-- the talent you were born with, and your sins
 	local talent = life.talent
 	if talent then
-		heading(body, "Talent", nextOrder())
+		heading(body, "Talent", nextOrder(), nil, "goals")
 		local tcolor = if talent.color then Theme.rgb(talent.color) else C.accentHi
 		local tcard = card(body, nextOrder(), tcolor)
 		Kit.text({
@@ -2546,7 +2557,7 @@ function SidePanel:drawYou(body: Instance)
 		end
 		if #sins > 0 or talent.resonance then
 			Kit.text({
-				Text = (if #sins > 0 then Format.color("SINS ", C.faint) .. table.concat(sins, " ") else "") .. (if talent.resonance then " · " .. Format.color("RESONANCE", tcolor) else ""),
+				Text = (if #sins > 0 then Format.color(if Theme.isHunter() then "CLASS " else "SINS ", C.faint) .. table.concat(sins, " ") else "") .. (if talent.resonance then " · " .. Format.color("RESONANCE", tcolor) else ""),
 				FontFace = F.displayMed,
 				TextSize = 12,
 				LayoutOrder = 3,
@@ -2557,7 +2568,7 @@ function SidePanel:drawYou(body: Instance)
 	end
 	-- (v0.17) how long this body is good for, old blood, and who's teaching you
 	if life.lifespan or life.bloodStage or life.trainer then
-		heading(body, "Body, blood and training", nextOrder())
+		heading(body, "Body, blood and training", nextOrder(), nil, "health")
 		local bc = card(body, nextOrder())
 		local lines = {}
 		if life.lifespan then
@@ -2575,7 +2586,7 @@ function SidePanel:drawYou(body: Instance)
 	-- the discipline: a way of fighting, and the organisation it belongs to
 	local style = life.style
 	if not style and self.ctx.info and self.ctx.info.schools then
-		heading(body, "Discipline", nextOrder())
+		heading(body, "Discipline", nextOrder(), nil, "training")
 		local nc = card(body, nextOrder())
 		Kit.text({ Text = "NONE YET", FontFace = F.display, TextSize = 14, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = 2, Parent = nc })
 		Kit.text({
@@ -2590,7 +2601,7 @@ function SidePanel:drawYou(body: Instance)
 	end
 	if style then
 		local school = style.school
-		heading(body, if school then "Discipline" else "Fighting style", nextOrder())
+		heading(body, if school then "Discipline" else "Fighting style", nextOrder(), nil, "training")
 		local sc = card(body, nextOrder(), if style.color then Theme.rgb(style.color) else nil)
 		local color = if style.color then Theme.rgb(style.color) else C.accentHi
 		if school then
@@ -2621,7 +2632,7 @@ function SidePanel:drawYou(body: Instance)
 	end
 	-- books and scrolls: what you hold, what each teaches, and reading it
 	if life.books and #life.books > 0 then
-		heading(body, "Books and scrolls", nextOrder())
+		heading(body, "Books and scrolls", nextOrder(), nil, "school")
 		for _, b in life.books do
 			local bc = card(body, nextOrder(), if b.trained then C.accentHi else nil)
 			bc.Name = "Book_" .. tostring(b.id)
@@ -2669,7 +2680,7 @@ function SidePanel:drawYou(body: Instance)
 	end
 	-- traits (none yet: no empty heading)
 	if #(life.traits or {}) > 0 then
-		heading(body, "Traits", nextOrder())
+		heading(body, "Traits", nextOrder(), nil, "hobby")
 	end
 	for _, t in life.traits or {} do
 		local tc = card(body, nextOrder())

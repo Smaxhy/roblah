@@ -19,6 +19,7 @@
 	  8. met before: a second and a half, and you keep the camera
 	  9. every boss there is has a way in; twelve or more are used; an S-rank's, a trial's own
 	 10. a party's skip is a vote, and the server's word ends it
+	 11. a boss whose shape comes while its scene runs is gone, or stone, as the rest of it is
 ]]
 local process = require("@lune/process")
 local Stage = require("./stage_env")
@@ -1032,6 +1033,56 @@ do
 	Cine.skip(true)
 	check(not Cine.showing() and #votes == 1, "alone: over at once, and the fight is told")
 	clear()
+end
+-- 11: ITS SHAPE CAME LATE (Hunter/MonsterKit takes a monster's blocks away at once and lays its shape some
+-- frames after): while it isn't there yet in its own scene the new pieces aren't either; while it is stone they are
+-- stone; and all of them are as they came when the scene is over
+if not next(only) or only.late then
+	print("\n── a shape that comes late")
+	local LTM = function(p)
+		local ok, k = pcall(function()
+			return p.LocalTransparencyModifier
+		end)
+		return if ok then k or 0 else 0
+	end
+	for _, q in { { "book", "gone" }, { "statue", "stone" }, { "runes", "stone" } } do
+		local way, how = q[1], q[2]
+		if not Ways[way] then
+			continue
+		end
+		force = way
+		setUp(bossOf[way] or "orc_warlord")
+		if not check(Cine.play(data()), way .. ": it plays") then
+			continue
+		end
+		for _ = 1, 10 do
+			step(1 / 20)
+		end
+		local new = roblox.Instance.new("Part")
+		new.Name, new.Size, new.Anchored, new.Transparency = "LateShape", V(2, 3, 2), true, 0
+		new.Color, new.Material = roblox.Color3.fromRGB(200, 40, 40), Enum.Material.Metal
+		new.CFrame = boss.root.CFrame
+		pcall(function()
+			new.LocalTransparencyModifier = 0
+		end)
+		new.Parent = boss.model
+		for _ = 1, 6 do
+			step(1 / 20)
+		end
+		if how == "gone" then
+			check(LTM(new) >= 0.99, way .. ": what comes late is not there either", LTM(new))
+		else
+			check(new.Material ~= Enum.Material.Metal, way .. ": what comes late is stone too", new.Material)
+		end
+		local s = 0
+		while Cine.showing() and s < 9 do
+			step(1 / 20)
+			s += 1 / 20
+		end
+		step(1 / 20)
+		check(LTM(new) <= 0.01 and new.Material == Enum.Material.Metal and math.abs(new.Color.R - 200 / 255) < 0.01, way .. ": and it is as it came when the scene is over", tostring(new.Material) .. " " .. LTM(new))
+	end
+	force = nil
 end
 if not next(only) or only.rest then
 	local used, none, count = {}, {}, 0

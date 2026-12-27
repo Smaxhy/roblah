@@ -894,4 +894,5 @@ return function(R: { [string]: (any, any, string) -> () }, T: any)
 		chosen = chosen, quiet = quiet, open = open, spots = spots, bend = bend,
 	}
 	;(require(script.Parent:WaitForChild("PlaysMagic2")) :: any)(R, T, M)
+	;(require(script.Parent:WaitForChild("PlaysMagic3")) :: any)(R, T, M)
 end

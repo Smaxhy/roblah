@@ -189,7 +189,7 @@ function LifeStrip.build(ctx: any, parent: Instance): any
 		end
 		first.word.Text = if low then low.name else "Comes first"
 		first.value.Text = if low then low.word elseif on and L.first then L.first.name else "Choose"
-		first.value.TextColor3 = if low then C.crimsonHi elseif on and L.first then C.text else C.accentHi
+		first.value.TextColor3 = if low then C.crimsonHi elseif on and L.first then C.text:Lerp(Theme.part(L.first.key) or C.text, 0.6) else C.accentHi
 		frame.Size = UDim2.new(1, 0, 0, self:height())
 	end
 	-- the left panel's two tiles, or a phone's row under the name

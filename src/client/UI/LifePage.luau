@@ -47,7 +47,8 @@ local function barRow(parent: Instance, b: any, order: number)
 	local color = LifePage.barColor(b)
 	local z = 4
 	local f = new("Frame", { Name = "Bar_" .. b.key, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 50), LayoutOrder = order, ZIndex = z, Parent = parent })
-	local icon = Emblem.make(LifePage.ICON[if b.name == "School" then "school" else b.key] or "misc.star", 18)
+	local part = if b.name == "School" then "school" else b.key
+	local icon = Emblem.life(LifePage.ICON[part] or "misc.star", 18, Theme.part(part))
 	icon.Position = UDim2.fromOffset(0, 2)
 	icon.Parent = f
 	Kit.raise(icon, z)
@@ -115,7 +116,8 @@ function LifePage.fill(ctx: any, content: Instance, life: any, press: (string) -
 				Kit.stroke(C.accent, 1.4, 0.1).Parent = b
 			end
 			local tone = if o.on then C.accentHi elseif open then C.text else C.faint
-			local icon = Emblem.make(LifePage.ICON[o.key] or "misc.star", 20, tone, tone)
+			-- (each has its own colour: Theme.part. One that isn't open yet is grey, sign and words)
+			local icon = if open then Emblem.life(LifePage.ICON[o.key] or "misc.star", 20, Theme.part(o.key)) else Emblem.make(LifePage.ICON[o.key] or "misc.star", 20, tone, tone)
 			icon.Position = UDim2.fromOffset(12, 12)
 			icon.Parent = b
 			Kit.raise(icon, 4)
@@ -167,7 +169,7 @@ function LifePage.fill(ctx: any, content: Instance, life: any, press: (string) -
 	end
 	local w = L.work
 	if w then
-		Kit.section(two, "Work", at())
+		Kit.section(two, "Work", at(), nil, "work")
 		local g = group(two, "Work", at())
 		Kit.text({ Name = "Title", Text = Format.escape(string.format("%s, %s", tostring(w.title or ""), tostring(w.place or ""))), FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 4, Parent = g })
 		if w.top then
@@ -185,7 +187,7 @@ function LifePage.fill(ctx: any, content: Instance, life: any, press: (string) -
 	end
 	local m = L.money
 	if m then
-		Kit.section(two, "Money each year", at())
+		Kit.section(two, "Money each year", at(), nil, "money")
 		local g = group(two, "Money", at())
 		fact(g, "Pay", if (m.inYear or 0) > 0 then "+" .. money(m.inYear) else "None", 1, if (m.inYear or 0) > 0 then C.good else C.sub)
 		if m.places and m.places ~= 0 then
@@ -210,7 +212,7 @@ function LifePage.fill(ctx: any, content: Instance, life: any, press: (string) -
 	end
 	local h = L.home or {}
 	if h.partner or #(h.kids or {}) > 0 then
-		Kit.section(two, "Home", at())
+		Kit.section(two, "Home", at(), nil, "home")
 		local g = group(two, "Home", at())
 		local p = h.partner
 		if p then

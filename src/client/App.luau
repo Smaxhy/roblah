@@ -3166,6 +3166,7 @@ function App.start()
 			alloc = choices and choices.alloc,
 			era = choices and choices.era,
 			r6 = choices and choices.r6,
+			hunterClass = choices and choices.hunterClass,
 			mode = state.mode,
 			confirm = true,
 		})
