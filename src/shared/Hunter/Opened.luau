@@ -9,6 +9,9 @@
 		    list = { { kind = "item"|"core"|"part", id?, name, rank?, n } } }, the best first
 		Opened.judge(sim, life, id, had) -> line, better, on     what a thing is and whether it beats
 		    what was worn before it came, in one line; on: it's worn already
+		Opened.mark(sim, life, list, had, best?)   judge's three for every thing in a list, on the thing
+		    itself, with its stars and whether it's worn (wear). best: of two for one place only the
+		    stronger one keeps `better` (a list that stays up while you put things on)
 		Opened.card(sim, life, had, o) -> the pop-up. o: { title, what?, rank?, shards?, potions?, sold? = { gearId } }
 		    { title, what, rank, money, crystals, shards, potions, list }   (list: each with stars?, shiny?,
 		    line?, better?, wear?, sold?)
@@ -145,6 +148,58 @@ function Opened.judge(sim: any, life: any, id: string, had: any): (string?, bool
 	return nil, nil, nil
 end
 
+-- (where it goes, and how strong it is there)
+local function strength(sim: any, life: any, id: string): (string?, number)
+	local base, stars, shiny, list = Weapons.parse(id)
+	if base and Weapons.byId[base] then
+		return "weapon", tonumber(Weapons.shown(base, stars, shiny, list)) or 0
+	end
+	local W = sim and sim.pack and sim.pack.wearables
+	local def = W and W.find and W.find(id)
+	if def then
+		return def.slot, tonumber(W.score(life, def)) or 0
+	end
+	def = sim and sim.pack and sim.pack.gear and sim.pack.gear[id]
+	return def and def.slot, 0
+end
+
+function Opened.mark(sim: any, life: any, list: { any }, had: any?, best: boolean?)
+	local top: { [string]: any } = {}
+	for _, it in list do
+		if it.kind == "item" then
+			local base, stars, shiny = Weapons.parse(it.id)
+			if base then
+				it.stars, it.shiny = stars, shiny == true or nil
+			end
+			if not it.sold then
+				local ok, line, better, on = pcall(Opened.judge, sim, life, it.id, had)
+				if ok then
+					it.line, it.better, it.on = line, better == true or nil, on == true or nil
+				end
+				it.wear = sim and sim.pack and sim.pack.wearables and sim.pack.wearables.isWearable(it.id) or nil
+				if best and it.better then
+					local fine, slot, n = pcall(strength, sim, life, it.id)
+					if fine and slot then
+						local was = top[slot]
+						if was and was.n >= n then
+							it.better = nil
+						else
+							if was then
+								was.it.better = nil
+							end
+							top[slot] = { it = it, n = n }
+						end
+					end
+				end
+			end
+		elseif it.kind == "core" then
+			it.line = "A monster's core, for the Forge."
+		elseif it.kind == "part" then
+			it.line = "For the Forge and the craft bench."
+		end
+	end
+end
+
 function Opened.card(sim: any, life: any, had: any, o: any): any
 	local got = Opened.over(had, Opened.have(life), function(id: string): any
 		return sim and sim.pack and sim.pack.gear and sim.pack.gear[id]
@@ -161,25 +216,7 @@ function Opened.card(sim: any, life: any, had: any, o: any): any
 		local base = Weapons.parse(id)
 		table.insert(out.list, 1, { kind = "item", id = id, name = tostring(def and def.name or id), rank = base and Weapons.byId[base] and Weapons.byId[base].grade or out.rank, n = 1, sold = true, line = "Sold on the spot: you have one, or your bag is full." })
 	end
-	for _, it in out.list do
-		if it.kind == "item" then
-			local base, stars, shiny = Weapons.parse(it.id)
-			if base then
-				it.stars, it.shiny = stars, shiny == true or nil
-			end
-			if not it.sold then
-				local ok, line, better, on = pcall(Opened.judge, sim, life, it.id, had)
-				if ok then
-					it.line, it.better, it.on = line, better == true or nil, on == true or nil
-				end
-				it.wear = sim and sim.pack and sim.pack.wearables and sim.pack.wearables.isWearable(it.id) or nil
-			end
-		elseif it.kind == "core" then
-			it.line = "A monster's core, for the Forge."
-		elseif it.kind == "part" then
-			it.line = "For the Forge and the craft bench."
-		end
-	end
+	Opened.mark(sim, life, out.list, had)
 	return out
 end
 

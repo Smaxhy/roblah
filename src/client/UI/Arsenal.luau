@@ -809,6 +809,12 @@ function Arsenal.jeweller(ctx, layer: Instance, after)
 		})
 		Kit.text({ Text = "Worked pieces for Hunters: rings, chains, bands and mantles with a little mana set in each. Nothing here is for Robux, and a price is a price.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = sheet.content })
 		local g, addStock = wearGrid(sheet.content, nextOrder(), columnsFor(sheet.content), "Stock")
+		local worn: { [string]: boolean } = {}
+		for _, s in W.slots or {} do
+			if s.item then
+				worn[s.item.id] = true
+			end
+		end
 		for i, it in W.shop or {} do
 			local note, color
 			if not it.enabled and it.reason then
@@ -820,18 +826,30 @@ function Arsenal.jeweller(ctx, layer: Instance, after)
 			if it.canWear == false and it.why then
 				note ..= "  ·  " .. it.why
 			elseif it.owned then
-				note ..= Format.color("  ·  you have one", C.faint)
+				note ..= Format.color(if worn[it.id] then "  ·  you wear one" else "  ·  you have one", C.faint)
 			elseif it.better then
 				note ..= Format.color("  ·  better for you", C.good)
 			end
-			addStock(i, wearTile(g, it, it.kindName or it.kind or "", i, if it.enabled then { { text = "Buy", style = "primary", onClick = function()
-				ctx.actions.wear("wearBuy", { id = it.id }, function()
-					fill()
-					if after then
-						after()
-					end
-				end)
-			end } } else nil, note, color))
+			local function done()
+				fill()
+				if after then
+					after()
+				end
+			end
+			-- (yours and not on: it goes on right here)
+			local wear = it.owned and not worn[it.id] and it.canWear ~= false
+			local buttons = {}
+			if it.enabled then
+				table.insert(buttons, { text = "Buy", style = if wear then "ghost" else "primary", onClick = function()
+					ctx.actions.wear("wearBuy", { id = it.id }, done)
+				end })
+			end
+			if wear then
+				table.insert(buttons, { text = "Wear", style = "primary", onClick = function()
+					ctx.actions.wear("wearEquip", { id = it.id }, done)
+				end })
+			end
+			addStock(i, wearTile(g, it, it.kindName or it.kind or "", i, if #buttons > 0 then buttons else nil, note, color))
 		end
 		heading(sheet.content, "Where wearables come from", nextOrder(), C.faint)
 		Kit.text({ Text = Format.escape(table.concat(W.odds or {}, "\n")), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = sheet.content })
@@ -1001,6 +1019,11 @@ function Arsenal.shop(ctx, layer: Instance)
 		local lastGroup = nil
 		local g = nil
 		local cols = columnsFor(sheet.content)
+		-- (yours, and lying in your bag: it goes on right here)
+		local bagged: { [string]: boolean } = {}
+		for _, s in life.stash or {} do
+			bagged[s.id] = true
+		end
 		for i, item in list do
 			if i > shown then
 				break
@@ -1015,7 +1038,7 @@ function Arsenal.shop(ctx, layer: Instance)
 			it.setName = it.set and sets[it.set]
 			local note, color
 			if item.owned then
-				note, color = "You own this", C.good
+				note, color = if bagged[item.id] then "In your bag" else "On you", C.good
 			elseif not item.enabled and item.reason then
 				note, color = item.reason, C.faint
 			else
@@ -1030,7 +1053,9 @@ function Arsenal.shop(ctx, layer: Instance)
 				carried = item.owned,
 				note = note,
 				noteColor = color,
-				buttons = if item.enabled and not item.owned then { { text = "Buy", style = "primary", onClick = function()
+				buttons = if item.owned and bagged[item.id] then { { text = "Equip", style = "primary", onClick = function()
+					ctx.actions.equipGear(item.id, fill)
+				end } } elseif item.enabled and not item.owned then { { text = "Buy", style = "primary", onClick = function()
 					ctx.actions.buyGear(item.id, fill)
 				end } } else nil,
 			})

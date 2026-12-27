@@ -7,6 +7,7 @@
 		aim = { x, z } | (t) -> { x, z } | false (a phone that says nothing)
 		press = { t... }   up = t (lets go)   hit = s (a plain blow of yours lands on the first foe so often)
 		walk = (t) -> { x, z }   foeAt = (i, t) -> { x, z }   struck = t (a blow lands on you)   seconds
+		still = t: nothing moves them before t (left to themselves one steps aside now and then)
 		after = { t, play, form, slot, tier }: another skill of theirs, used at t       high = (t) -> how far up they are
 		what: the way it was played         want = (r) -> { { ok, says } }
 		shots = { t... }, words = { one line under each }      the picture: three moments
@@ -421,6 +422,7 @@ add({
 	aim = function(t)
 		return if t < 0.6 then { -13, -15 } else { 13, -19 }
 	end,
+	still = 9,
 	what = "a line they stand in",
 	want = function(r)
 		return { { r.share[1] > 1 and r.share[1] < 1.35, "whoever stays in the line burns" } }
@@ -433,6 +435,7 @@ add({
 	aim = function(t)
 		return if t < 0.6 then { -13, -15 } else { 13, -19 }
 	end,
+	still = 9,
 	what = "a web across their way",
 	want = function(r)
 		return { { r.share[1] > 1 and r.share[1] < 1.35, "whoever stays in the web is worn down" } }
@@ -549,6 +552,11 @@ add({
 	shots = { 0.45, 1.5, 2.3 }, words = { "Fire, frost and lightning over your head.", "Each press throws the next.", "All three on one foe: a burst." },
 	eye = { 14, 11, 10 }, look = { 0, 3, -9 },
 })
+
+-- (Hunter/PlaysMagic3's are in a file of their own)
+require("./magic_scenes3")(add, between)
+-- (what mends, sings, calls and guards)
+;(require("./magic_scenes_life") :: any)(add, between)
 
 function Scenes.list(_MovePlay: any): { any }
 	return S

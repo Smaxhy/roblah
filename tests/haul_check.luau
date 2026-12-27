@@ -148,10 +148,13 @@ Rig.run(h, function()
 		h.wait(1.5)
 		return D.of(me)
 	end
-	local function play(rank: number): any
+	local function play(rank: number, inside: (() -> ())?): any
 		local inst = enter(rank)
 		if not inst then
 			return nil
+		end
+		if inside then
+			inside()
 		end
 		for _ = 1, 600 do
 			if inst.done then
@@ -284,10 +287,43 @@ Rig.run(h, function()
 	h.wait(3)
 	check(card() == nil, "for good")
 
-	inst = play(1)
+	-- a good weapon and a poor one come out of the second Gate: the good one has EQUIP on the plate
+	local Weapons = h.require(h.sharedRoot.Hunter.Weapons)
+	local ids: { [number]: string } = {}
+	for id, w in Weapons.byId do
+		if l.flags["class_" .. tostring(w.class)] then
+			ids[w.grade] = ids[w.grade] or id
+		end
+	end
+	l.gear = l.gear or {}
+	l.gear.weapon = Weapons.gearId(ids[1], 2)
+	l.stash = {}
+	h.admin({ op = "rank", rank = 3 })
+	local good, better, poor = Weapons.gearId(ids[2], 3), Weapons.gearId(ids[3], 3), Weapons.gearId(ids[1], 1)
+	inst = play(1, function()
+		for _, id in { good, better, poor } do
+			table.insert(l.stash, id)
+		end
+	end)
 	clear = inst and inst.clears and inst.clears[me]
 	check(clear and clear.streak == 2 and not clear.first, "a second one is two in a row, and no first-time pay twice", clear and clear.streak)
 	h.wait(7)
+	local puts = {}
+	for _, d in plate() and plate():GetDescendants() or {} do
+		if d.Name == "Equip" and d:IsA("TextButton") then
+			table.insert(puts, d)
+		end
+	end
+	check(#puts == 1, "of three weapons only the best one, better than yours, has EQUIP on the plate", #puts)
+	look("equip")
+	if puts[1] then
+		puts[1].Activated:Fire()
+		h.wait(0.8)
+		check(l.gear.weapon == better, "one press, and it's in your hand", l.gear.weapon)
+		check(puts[1].Text == "ON YOU", "and the plate says so", puts[1].Text)
+	end
+	h.admin({ op = "rank", rank = 1 })
+	h.clearPending()
 	local sum = pg:FindFirstChild("Summary", true)
 	check(sum ~= nil and press(sum, "Continue"), "the plate read, and closed")
 	D.leave(me)

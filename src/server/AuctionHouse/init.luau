@@ -1274,6 +1274,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 				v.town = town(item, v.quick)
 				v.spare = spare(item, equipped)
 				v.promise = promised(item)
+				v.fit = if equipped then nil else fitOf(item) -- (just bought: EQUIP asks for it, AuctionUI showBought)
 				table.insert(out.weapons, v)
 			end
 		end
@@ -1293,6 +1294,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 				v.town = town(item, v.quick)
 				v.spare = spare(item, worn)
 				v.promise = promised(item)
+				v.fit = if worn then nil else fitOf(item)
 				table.insert(out.accessories, v)
 			end
 		end
