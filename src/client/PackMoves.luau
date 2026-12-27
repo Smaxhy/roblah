@@ -667,7 +667,7 @@ function PackMoves.pose(r: any, t: number, pose: any, layer: any)
 		elseif (act == "cower" or act == "bolt") and r.seed % 1 < 0.6 then
 			voice(m, "hurt", 0.65)
 		elseif act == "feign" then
-			voice(m, "die", 0.8)
+			voice(m, "death", 0.8)
 		elseif act == "stuck" or act == "tumble" then
 			voice(m, "hurt", 0.9)
 		elseif act == "paw" then

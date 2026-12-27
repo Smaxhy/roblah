@@ -607,6 +607,17 @@ if part == nil or part == "2" then
 			check(kinds >= 5, "rank " .. rank .. ": five and more of them", table.concat(words, ", "))
 		end
 		check(#plain <= 12, "few families have none", table.concat(plain, ", "))
+		-- (and they are heard: every voice that is asked for is one a monster has)
+		local fs = require("@lune/fs")
+		local has = string.match(fs.readFile("src/client/WorldSfx.luau"), "MONSTER_EVENTS = (%b{})") or ""
+		local asked, mute = 0, {}
+		for event in string.gmatch(fs.readFile("src/client/PackMoves.luau"), 'voice%(m, "(%w+)"') do
+			asked += 1
+			if not string.find(has, '"' .. event .. '"', 1, true) then
+				table.insert(mute, event)
+			end
+		end
+		check(asked >= 6 and #mute == 0, "every voice they are drawn with is there", if #mute > 0 then table.concat(mute, ", ") else asked)
 		for _, kind in W.HELP do
 			check(Npcs.Monsters.DEFS[kind] ~= nil, "whoever comes to the horn is there: " .. kind)
 		end
