@@ -34,10 +34,13 @@ Tales.SLOTS = {
 Tales.LIST = {
 	{ id = "lights", first = "tl_lights_1", slots = { "child" } },
 	{ id = "soup", first = "tl_soup_1", slots = { "child" } },
+	{ id = "dog", first = "tl_dog_1", slots = { "child" } },
 	{ id = "exam", first = "tl_exam_1", slots = { "school" } },
 	{ id = "drill", first = "tl_drill_1", slots = { "school" } },
 	{ id = "sign", first = "tl_sign_1", slots = { "school" } },
 	{ id = "ring", first = "tl_ring_1", slots = { "young", "climb" } },
+	{ id = "key", first = "tl_key_1", slots = { "young", "climb", "peak" } },
+	{ id = "loud", first = "tl_loud_1", slots = { "young", "climb" } },
 } :: { any }
 
 local function hash(s: string): number
