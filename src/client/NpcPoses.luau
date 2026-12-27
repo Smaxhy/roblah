@@ -315,9 +315,135 @@ O.draw = { dur = 0.46, hands = true, sharp = true, f = function(P, k)
 	P.R = arm(1, 0.7 + 2.2 * d, 0.32 * d)
 	P.T = body(-0.08 * (1 - d), 0.1, 0.16 * d)
 end }
+-- their moves (server/HunterLive/AllyMoves): what the body does with each kind of them
+O.gather = { dur = 1.25, legs = true, f = function(P, k, t) -- (held back at the hip, and it shakes)
+	local q = sin(t * 41) * 0.018 * k
+	P.T = body(-0.26, 0.2 + q, -0.55)
+	P.RL, P.LL = leg(1, -0.5 + 0.2, 0.12), leg(-1, 0.62 + 0.2, 0.12)
+	P.R = arm(1, -0.85 + q, 0, 0.3)
+	P.L = arm(-1, 1.28 + q, 0.35)
+	P.H = head(0.12, 0.5)
+end }
+O.aim = { dur = 1.15, f = function(P, k, t) -- (a string drawn to the cheek)
+	P.T = body(0, 0.02, -0.72)
+	P.L = arm(-1, 1.62, -0.7 + 0.008 * sin(t * 30))
+	P.R = arm(1, 1.55, 0.98 - 0.5 * smooth(k * 2.4), 0.2)
+	P.H = head(0.02, 0.68)
+end }
+O.loose = { dur = 0.42, sharp = true, f = function(P, k)
+	local d = 1 - smooth(k)
+	P.T = body(0, -0.1 * d, -0.6 * d)
+	P.L = arm(-1, 1.62 * d + 0.1, -0.6 * d)
+	P.R = arm(1, 1.1 * d, -0.8 * d, 0.5 * d)
+	P.H = head(0.04, 0.55 * d)
+end }
+O.thrust = { dur = 0.46, legs = true, sharp = true, f = function(P, k)
+	local d = sin(pi * clamp(k * 1.05, 0, 1)) ^ 0.6
+	P.T = body(-0.3 * d, 0.34 * d, 0.5 * d)
+	P.RL, P.LL = leg(1, (0.95 + 0.34) * d), leg(-1, (-0.95 + 0.34) * d)
+	P.R = arm(1, (1.6 + 0.34) * d, -0.42 * d)
+	P.L = arm(-1, -0.8 * d, 0, 0.3 * d)
+	P.H = head(0.24 * d, -0.4 * d)
+end }
+O.raise = { dur = 0.95, f = function(P, k, t)
+	local d = hold(t, 0.16, 0.95, 0.3)
+	P.T = body(0.05 * d, -0.16 * d, -0.1 * d)
+	P.R = arm(1, 3.02 * d, 0.06, 0.1)
+	P.L = arm(-1, 0.75 * d, -0.2 * d, 0.5 * d)
+	P.H = head(0.42 * d, 0)
+end }
+O.throw = { dur = 0.52, sharp = true, f = function(P, k)
+	local a = smooth(k * 2.1)
+	P.T = body(-0.08 * a, -0.18 + 0.52 * a, -0.5 + 0.85 * a)
+	P.R = arm(1, 3.35 - 2.5 * a, 0.5 * a)
+	P.L = arm(-1, 1.35 * (1 - a), 0.1, 0.2)
+	P.H = head(0.1, 0.35 * (1 - a))
+end }
+O.push = { dur = 0.66, sharp = true, f = function(P, k)
+	local d = smooth(k * 3.4)
+	P.T = body(-0.06 * d, -0.1 + 0.36 * d)
+	P.R = arm(1, 1.05 + 0.75 * d, 0.62 * (1 - d) + 0.04)
+	P.L = arm(-1, 1.05 + 0.75 * d, 0.62 * (1 - d) + 0.04)
+	P.H = head(0.12, 0)
+end }
+O.slam = { dur = 0.56, legs = true, sharp = true, f = function(P, k)
+	local a = smooth(k * 2.5)
+	local lean = -0.22 + 0.98 * a
+	P.T = body(-0.52 * a, lean)
+	P.RL, P.LL = leg(1, lean + 0.42 * a, 0.12), leg(-1, lean - 0.6 * a, 0.12)
+	P.R, P.L = arm(1, 3.15 - 2.0 * a, 0.2), arm(-1, 3.15 - 2.0 * a, 0.3)
+	P.H = head(-0.1 + 0.3 * a, 0)
+end }
+O.spin = { dur = 0.5, legs = true, sharp = true, f = function(P, k)
+	local d = sin(pi * k)
+	P.T = body(-0.2 * d, 0.14 * d, 2 * pi * smooth(k * 1.08))
+	P.RL, P.LL = leg(1, 0.35 * d, 0.3 * d), leg(-1, -0.35 * d, 0.3 * d)
+	P.R, P.L = arm(1, 0.35 * d, 0, 1.5 * d), arm(-1, 0.2 * d, 0, 1.15 * d)
+	P.H = head(0.02, 0.3 * d)
+end }
+O.leap = { dur = 0.72, legs = true, f = function(P, k, t)
+	local d = hold(t, 0.14, 0.72, 0.16)
+	P.T = body(0, -0.16 * d)
+	P.RL, P.LL = leg(1, 1.05 * d), leg(-1, -0.62 * d)
+	P.R, P.L = arm(1, 3.0 * d, 0.12), arm(-1, 2.3 * d, 0, 0.35 * d)
+	P.H = head(-0.18 * d, 0)
+end }
+O.ram = { dur = 1.35, sharp = true, f = function(P) -- (shoulder first; the legs run as they run)
+	P.T = body(-0.16, 0.46, -0.5)
+	P.L = arm(-1, 1.35, 0.72)
+	P.R = arm(1, -0.65, 0, 0.32)
+	P.H = head(0.34, 0.44)
+end }
+O.plant = { dur = 0.85, legs = true, f = function(P, k, t)
+	kneeling(P, 0.42 * hold(t, 0.16, 0.85, 0.2), -0.94 * hold(t, 0.16, 0.85, 0.24))
+	P.R, P.L = arm(1, 1.0, 0.16), arm(-1, 0.7, 0.1)
+	P.H = head(-0.2, 0)
+end }
 
 -- (how somebody stands who has nothing to do: at a post, or like anybody who waits)
 Poses.STAND = { ["Police Officer"] = "guard", ["Association Staff"] = "guard" }
+
+-- WHOSE MOVE: the ones who come with you use the same moves as you (server/HunterLive/AllyMoves), under
+-- an id below every player's. Their body, for client/SkillFx and client/PlayFx
+local bodies: { [number]: Model } = setmetatable({}, { __mode = "v" }) :: any
+function Poses.body(id: any): Model?
+	if type(id) ~= "number" or id > -1000 then
+		return nil
+	end
+	local had = bodies[id]
+	if had and had.Parent then
+		return had
+	end
+	local world = workspace:FindFirstChild("BitLevelingLive")
+	local folder = world and world:FindFirstChild("LiveNPCs")
+	for _, m in if folder then folder:GetChildren() else {} do
+		if m:GetAttribute("CastId") == id then
+			bodies[id] = m :: any
+			return m :: any
+		end
+	end
+	return nil
+end
+-- on Low one move of theirs is drawn at a time: the one that went off first, until it is done
+local shown: any, shownUntil = nil, 0
+function Poses.quiet(d: any): boolean
+	if not d.n or not (d.fx == "play" or d.fx == "ability" or d.fx == "abilityTick") then
+		return false
+	end
+	local ok, tier = pcall(function()
+		return (require(script.Parent:WaitForChild("CombatFx")) :: any).tier()
+	end)
+	if not ok or tier ~= "low" then
+		return false
+	end
+	local now = os.clock()
+	if shown ~= d.n and now < shownUntil then
+		return true
+	end
+	shown = d.n
+	shownUntil = math.max(if shown == d.n then shownUntil else 0, now + clamp(tonumber(d.left) or 0.9, 0.9, 5))
+	return false
+end
 
 function Poses.mine(id: any): boolean
 	return id ~= nil and O[id] ~= nil

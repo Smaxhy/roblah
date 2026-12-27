@@ -106,6 +106,9 @@ WorldKit.ROLES = {
 	"crown_block", "pine_tier", "cliff_face", "cliff_bare", "waterfall", "fall_pool", "snow_drift", "end_wall", "stall_counter", "stall_tray", "stall_canopy",
 	-- what the first kit left as plain parts (CityDetail.roles names them)
 	"sign_fascia", "roof_saw", "post_arcade", "planter_long", "hedge_box", "lantern_ball", "turnstile",
+	-- the coast (tools/blender/world_coast.py; Saltwind and the islands after it)
+	"boat_cutter", "boat_row", "tent_canvas", "sandbags", "palm_crown", "palm_trunk", "fern", "grass_tuft", "shells",
+	"mill_sail", "net_rack", "anchor", "crab_pot", "handcart",
 }
 
 -- the meshes (written by tools/blender/world.py; a place without them still builds)

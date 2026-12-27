@@ -265,8 +265,13 @@ function GateVfx.new(parent: Instance, center: CFrame, radius: number, opts: any
 	end
 	-- the event horizon: a bright thin ring right around the eye
 	ring(wheel(2.4), "Horizon", if lite then 4 else 6, radius * 0.27, 0.34 * broadest, 0.02, 0)
-	-- the halo: a soft light as wide as the Gate and more, behind all of it
-	line(wheel(0, -1), "Halo", Vector3.new(-radius * 1.7, 0, 0), Vector3.xAxis, Vector3.new(radius * 1.7, 0, 0), Vector3.xAxis, 0, radius * 3.4, radius * 3.4, 0.62, 0, 0, true)
+	-- the halo: a soft light as wide as the Gate and more, behind all of it (it fades to nothing at both
+	-- ends as well: a strip of glow this broad has edges, and stands behind the Gate as a square)
+	local fade = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.18, 0.92), NumberSequenceKeypoint.new(0.36, 0.7), NumberSequenceKeypoint.new(0.5, 0.56),
+		NumberSequenceKeypoint.new(0.64, 0.7), NumberSequenceKeypoint.new(0.82, 0.92), NumberSequenceKeypoint.new(1, 1),
+	})
+	line(wheel(0, -1), "Halo", Vector3.new(-radius * 1.7, 0, 0), Vector3.xAxis, Vector3.new(radius * 1.7, 0, 0), Vector3.xAxis, 0, radius * 3.4, radius * 3.4, fade, 0, 0, true)
 
 	-- the core: a holder for the light and the inflow emitters, turned with the arms
 	local core = part({ Name = "Core", Size = Vector3.one * 0.2, Transparency = 1 }, model)

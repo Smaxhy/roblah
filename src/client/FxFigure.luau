@@ -950,7 +950,8 @@ function FxFigure.unbox(p: BasePart, low: boolean): (() -> ())?
 		lately, since = 0, now
 	end
 	lately += 1
-	return FxFigure.dress(p, if p:IsA("Part") and p.Shape == Enum.PartType.Cylinder then "disc" else nil, { hue, hue:Lerp(WHITE, 0.65), c:Lerp(BLACK, 0.65) }, low or lately > 14)
+	local shape = if p:IsA("Part") then p.Shape else nil
+	return FxFigure.dress(p, if shape == Enum.PartType.Cylinder then "disc" elseif shape == Enum.PartType.Ball then "orb" else nil, { hue, hue:Lerp(WHITE, 0.65), c:Lerp(BLACK, 0.65) }, low or lately > 14)
 end
 -- how: "cracks" (a rock that stays one, lit), "orb" (round), "leaf" (broad at its foot, a point on top), else a lens. c = { hue, hot, deep }
 function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean): () -> ()

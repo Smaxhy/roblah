@@ -527,7 +527,14 @@ end
 function Sim:zoneLabel(life): string
 	local side = self:sideDef(life)
 	local district = self:districtDef(life)
-	return (side.name or life.side) .. " of " .. (district.name or life.district)
+	local name = district.name or life.district
+	-- (a real city, in the words people use: "Gangnam, Seoul", and its far half "Outer Gangnam, Seoul";
+	-- it read "Central of Seoul · Gangnam")
+	if district.city then
+		local city, ward = string.match(name, "^(.-) · (.+)$")
+		return (if life.side == "outer" then "Outer " else "") .. (if ward then ward .. ", " .. city else name)
+	end
+	return (side.name or life.side) .. " of " .. name
 end
 
 function Sim:careerName(life, careerEntry): string
@@ -3280,8 +3287,9 @@ function Sim:ambitionDef(id: string)
 	return nil
 end
 
--- 0..1 progress toward an ambition, for the HUD bar (nil = no bar)
-function Sim:ambitionProgress(life, def): number?
+-- 0..1 progress toward an ambition, for the HUD bar (nil = no bar), and the two numbers behind it
+-- with what they count ("money", or nothing: "1 of 3")
+function Sim:ambitionProgress(life, def): (number?, number?, number?, string?)
 	local p = def.progress
 	if not p then
 		return nil
@@ -3300,7 +3308,7 @@ function Sim:ambitionProgress(life, def): number?
 	elseif p.children then
 		have, need = self:countKind(life, "child"), p.children
 	end
-	return math.clamp(have / math.max(1, need), 0, 1)
+	return math.clamp(have / math.max(1, need), 0, 1), have, need, if p.money then "money" else nil
 end
 
 -- fills empty slots with ambitions that fit this age and haven't been done

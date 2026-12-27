@@ -398,7 +398,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		HunterUi.bar(top, { value = (bk.have or 0) / math.max(1, bk.total or 1), color = GOLD, height = 10, order = 2 })
 		Kit.text({ Name = "BookNote", Text = "No single life can fill it. Every section pays your houses at 25, 50, 75 and 100 percent: renown, perks for the next life, wearables, titles.", FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 3, Parent = top })
 		local grid = new("Frame", { Name = "Sections", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), Parent = body }, {
-			new("UIGridLayout", { CellSize = UDim2.new(if narrow then 1 else 0.5, -8, 0, 88), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+			new("UIGridLayout", { CellSize = UDim2.new(if narrow then 1 else 0.5, -8, 0, if narrow then 100 else 88), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
 		for i, s in bk.sections or {} do
 			-- (its next milestone; all four are on its own page)
@@ -412,6 +412,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				parent = grid, name = "Open_" .. s.id, order = i, size = UDim2.fromScale(1, 1), seal = { icon = SECTION_ICON[s.id], color = GOLD, on = s.have > 0, size = 52 },
 				title = s.name, sub = string.format("%d of %d found", s.have, s.total), value = s.have / math.max(1, s.total), barColor = GOLD,
 				foot = if nextMark then string.format("At %d%%: %s", nextMark.at, nextMark.text or "") else "Complete",
+				footTall = narrow, -- (a phone: what it pays takes two lines, it was cut)
 				onClick = function()
 					section = s.id
 					all = false

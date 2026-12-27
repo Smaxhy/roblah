@@ -11290,6 +11290,706 @@
    ],
    "tris": 552
   },
+  "boat_cutter": {
+   "pieces": [
+    [
+     "boat_cutter",
+     "self",
+     [
+      0.0,
+      -0.2253,
+      -0.0067
+     ],
+     [
+      1.0056,
+      0.5494,
+      1.001
+     ]
+    ],
+    [
+     "boat_cutter__deck",
+     "wood",
+     [
+      0.0,
+      -0.0787,
+      -0.0005
+     ],
+     [
+      1.0445,
+      0.319,
+      1.001
+     ]
+    ],
+    [
+     "boat_cutter__house",
+     "white",
+     [
+      0.0,
+      -0.0266,
+      -0.0056
+     ],
+     [
+      0.9939,
+      0.5944,
+      0.9925
+     ]
+    ],
+    [
+     "boat_cutter__panes",
+     "window",
+     [
+      0.0,
+      0.0471,
+      -0.09
+     ],
+     [
+      0.4632,
+      0.1471,
+      0.16
+     ]
+    ],
+    [
+     "boat_cutter__gear",
+     "iron",
+     [
+      0.0,
+      -0.0088,
+      -0.0339
+     ],
+     [
+      0.9228,
+      1.0059,
+      0.9652
+     ]
+    ],
+    [
+     "boat_cutter__floats",
+     "hazard",
+     [
+      0.0018,
+      -0.1604,
+      0.1973
+     ],
+     [
+      1.0625,
+      0.2792,
+      0.494
+     ]
+    ],
+    [
+     "boat_cutter__light",
+     "lamp",
+     [
+      0.0,
+      0.3338,
+      -0.0831
+     ],
+     [
+      0.5368,
+      0.3559,
+      0.2562
+     ]
+    ]
+   ],
+   "covers": true,
+   "keep": false,
+   "ref": [
+    13.6,
+    17.0,
+    40.0
+   ],
+   "tris": 1520
+  },
+  "boat_row": {
+   "pieces": [
+    [
+     "boat_row",
+     "self",
+     [
+      0.0,
+      -0.0096,
+      -0.0038
+     ],
+     [
+      0.98,
+      0.9808,
+      0.9769
+     ]
+    ],
+    [
+     "boat_row__seats",
+     "wood",
+     [
+      0.0,
+      0.3227,
+      -0.004
+     ],
+     [
+      1.0689,
+      0.5377,
+      1.0003
+     ]
+    ],
+    [
+     "boat_row__oars",
+     "pale",
+     [
+      0.0,
+      0.225,
+      0.0368
+     ],
+     [
+      0.516,
+      0.1158,
+      0.7274
+     ]
+    ]
+   ],
+   "covers": true,
+   "keep": false,
+   "ref": [
+    5.0,
+    2.6,
+    13.0
+   ],
+   "tris": 380
+  },
+  "tent_canvas": {
+   "pieces": [
+    [
+     "tent_canvas",
+     "self",
+     [
+      0.0,
+      -0.0277,
+      0.0
+     ],
+     [
+      0.9943,
+      1.0018,
+      0.9333
+     ]
+    ],
+    [
+     "tent_canvas__flaps",
+     "pale",
+     [
+      0.0,
+      0.0038,
+      0.3833
+     ],
+     [
+      1.045,
+      1.0075,
+      0.2056
+     ]
+    ],
+    [
+     "tent_canvas__hem",
+     "trim",
+     [
+      0.0,
+      0.0011,
+      0.0
+     ],
+     [
+      1.0114,
+      1.0022,
+      0.9667
+     ]
+    ],
+    [
+     "tent_canvas__poles",
+     "wood",
+     [
+      0.0,
+      -0.0089,
+      0.0
+     ],
+     [
+      0.0313,
+      0.9821,
+      0.9778
+     ]
+    ],
+    [
+     "tent_canvas__ropes",
+     "rope",
+     [
+      0.0,
+      -0.2706,
+      0.0
+     ],
+     [
+      1.0136,
+      0.4767,
+      0.73
+     ]
+    ]
+   ],
+   "covers": true,
+   "keep": false,
+   "ref": [
+    17.6,
+    11.2,
+    18.0
+   ],
+   "tris": 512
+  },
+  "sandbags": {
+   "pieces": [
+    [
+     "sandbags",
+     "self",
+     [
+      0.0035,
+      0.0062,
+      0.0018
+     ],
+     [
+      1.0202,
+      1.05,
+      1.0595
+     ]
+    ],
+    [
+     "sandbags__worn",
+     "trim",
+     [
+      -0.0506,
+      0.0084,
+      0.0035
+     ],
+     [
+      0.9208,
+      1.0548,
+      1.0439
+     ]
+    ]
+   ],
+   "covers": true,
+   "keep": false,
+   "ref": [
+    16.0,
+    5.0,
+    4.4
+   ],
+   "tris": 1144
+  },
+  "palm_crown": {
+   "pieces": [
+    [
+     "palm_crown",
+     "self",
+     [
+      -0.0006,
+      -0.0156,
+      -0.0003
+     ],
+     [
+      0.9462,
+      0.6458,
+      0.947
+     ]
+    ],
+    [
+     "palm_crown__young",
+     "pale",
+     [
+      0.0,
+      0.3109,
+      0.0
+     ],
+     [
+      0.6775,
+      0.4388,
+      0.6223
+     ]
+    ],
+    [
+     "palm_crown__nuts",
+     "wood",
+     [
+      0.0037,
+      -0.0156,
+      -0.0124
+     ],
+     [
+      0.1751,
+      0.3812,
+      0.167
+     ]
+    ]
+   ],
+   "covers": true,
+   "keep": false,
+   "ref": [
+    20.0,
+    8.0,
+    20.0
+   ],
+   "tris": 1124
+  },
+  "palm_trunk": {
+   "pieces": [
+    [
+     "palm_trunk",
+     "self",
+     [
+      0.1606,
+      -0.0007,
+      -0.0544
+     ],
+     [
+      1.3981,
+      1.025,
+      1.325
+     ]
+    ]
+   ],
+   "covers": true,
+   "keep": false,
+   "ref": [
+    2.3,
+    22.0,
+    2.3
+   ],
+   "tris": 384
+  },
+  "fern": {
+   "pieces": [
+    [
+     "fern",
+     "self",
+     [
+      -0.0009,
+      -0.3386,
+      -0.0148
+     ],
+     [
+      0.9662,
+      0.5758,
+      1.001
+     ]
+    ],
+    [
+     "fern__young",
+     "pale",
+     [
+      0.0,
+      -0.1395,
+      0.0
+     ],
+     [
+      0.5479,
+      0.781,
+      0.5479
+     ]
+    ]
+   ],
+   "covers": true,
+   "keep": false,
+   "ref": [
+    6.0,
+    3.0,
+    6.0
+   ],
+   "tris": 502
+  },
+  "grass_tuft": {
+   "pieces": [
+    [
+     "grass_tuft",
+     "self",
+     [
+      0.0749,
+      -0.0015,
+      0.0598
+     ],
+     [
+      0.8169,
+      0.9971,
+      0.8363
+     ]
+    ],
+    [
+     "grass_tuft__dry",
+     "pale",
+     [
+      -0.0027,
+      -0.0089,
+      -0.0549
+     ],
+     [
+      0.3272,
+      0.9822,
+      0.4808
+     ]
+    ]
+   ],
+   "covers": true,
+   "keep": false,
+   "ref": [
+    3.0,
+    3.0,
+    3.0
+   ],
+   "tris": 100
+  },
+  "shells": {
+   "pieces": [
+    [
+     "shells",
+     "self",
+     [
+      0.0135,
+      -0.314,
+      -0.0288
+     ],
+     [
+      0.8291,
+      0.372,
+      0.4912
+     ]
+    ],
+    [
+     "shells__small",
+     "pale",
+     [
+      -0.0617,
+      -0.1333,
+      -0.0337
+     ],
+     [
+      0.4548,
+      0.9749,
+      0.867
+     ]
+    ]
+   ],
+   "covers": true,
+   "keep": false,
+   "ref": [
+    3.0,
+    0.6,
+    3.0
+   ],
+   "tris": 132
+  },
+  "mill_sail": {
+   "pieces": [
+    [
+     "mill_sail",
+     "self",
+     [
+      0.1435,
+      0.1174,
+      -0.5333
+     ],
+     [
+      0.6204,
+      0.7217,
+      0.7556
+     ]
+    ],
+    [
+     "mill_sail__stock",
+     "wood",
+     [
+      0.1204,
+      0.0,
+      0.0
+     ],
+     [
+      0.8889,
+      1.0,
+      1.2222
+     ]
+    ]
+   ],
+   "covers": true,
+   "keep": false,
+   "ref": [
+    5.4,
+    23.0,
+    0.9
+   ],
+   "tris": 200
+  },
+  "net_rack": {
+   "pieces": [
+    [
+     "net_rack",
+     "wood",
+     [
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.9714,
+      1.0,
+      1.0632
+     ]
+    ],
+    [
+     "net_rack__net",
+     "self",
+     [
+      0.0179,
+      0.0725,
+      -0.0617
+     ],
+     [
+      0.8209,
+      0.7021,
+      0.1546
+     ]
+    ],
+    [
+     "net_rack__floats",
+     "hazard",
+     [
+      0.0036,
+      0.4134,
+      -0.15
+     ],
+     [
+      0.81,
+      0.0998,
+      0.273
+     ]
+    ]
+   ],
+   "covers": true,
+   "keep": false,
+   "ref": [
+    14.0,
+    9.0,
+    3.0
+   ],
+   "tris": 694
+  },
+  "anchor": {
+   "pieces": [
+    [
+     "anchor",
+     "self",
+     [
+      0.0,
+      -0.0004,
+      0.0
+     ],
+     [
+      1.0329,
+      1.0468,
+      0.5357
+     ]
+    ]
+   ],
+   "covers": true,
+   "keep": false,
+   "ref": [
+    5.0,
+    7.0,
+    1.4
+   ],
+   "tris": 192
+  },
+  "crab_pot": {
+   "pieces": [
+    [
+     "crab_pot",
+     "wood",
+     [
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.95,
+      0.9833,
+      0.95
+     ]
+    ],
+    [
+     "crab_pot__net",
+     "self",
+     [
+      0.0,
+      -0.0417,
+      -0.0375
+     ],
+     [
+      0.85,
+      0.875,
+      0.925
+     ]
+    ]
+   ],
+   "covers": true,
+   "keep": false,
+   "ref": [
+    4.0,
+    2.4,
+    4.0
+   ],
+   "tris": 364
+  },
+  "handcart": {
+   "pieces": [
+    [
+     "handcart",
+     "wood",
+     [
+      0.0,
+      -0.0598,
+      -0.031
+     ],
+     [
+      0.924,
+      0.8587,
+      0.912
+     ]
+    ],
+    [
+     "handcart__wheels",
+     "trim",
+     [
+      0.0,
+      -0.087,
+      0.14
+     ],
+     [
+      1.186,
+      0.8261,
+      0.38
+     ]
+    ],
+    [
+     "handcart__axle",
+     "iron",
+     [
+      0.0,
+      -0.087,
+      0.14
+     ],
+     [
+      1.12,
+      0.087,
+      0.04
+     ]
+    ]
+   ],
+   "covers": true,
+   "keep": false,
+   "ref": [
+    5.0,
+    4.6,
+    10.0
+   ],
+   "tris": 588
+  },
   "traffic_signal_red": {
    "pieces": [
     [
@@ -14013,9 +14713,161 @@
   "crowd_row__heads": {
    "tris": 96,
    "verts": 192
+  },
+  "boat_cutter": {
+   "tris": 250,
+   "verts": 412
+  },
+  "boat_cutter__deck": {
+   "tris": 248,
+   "verts": 504
+  },
+  "boat_cutter__house": {
+   "tris": 336,
+   "verts": 696
+  },
+  "boat_cutter__panes": {
+   "tris": 12,
+   "verts": 24
+  },
+  "boat_cutter__gear": {
+   "tris": 228,
+   "verts": 424
+  },
+  "boat_cutter__floats": {
+   "tris": 378,
+   "verts": 487
+  },
+  "boat_cutter__light": {
+   "tris": 68,
+   "verts": 144
+  },
+  "boat_row": {
+   "tris": 164,
+   "verts": 185
+  },
+  "boat_row__seats": {
+   "tris": 168,
+   "verts": 336
+  },
+  "boat_row__oars": {
+   "tris": 48,
+   "verts": 96
+  },
+  "tent_canvas": {
+   "tris": 240,
+   "verts": 234
+  },
+  "tent_canvas__flaps": {
+   "tris": 56,
+   "verts": 80
+  },
+  "tent_canvas__hem": {
+   "tris": 36,
+   "verts": 72
+  },
+  "tent_canvas__poles": {
+   "tris": 36,
+   "verts": 72
+  },
+  "tent_canvas__ropes": {
+   "tris": 144,
+   "verts": 288
+  },
+  "sandbags": {
+   "tris": 748,
+   "verts": 1632
+  },
+  "sandbags__worn": {
+   "tris": 396,
+   "verts": 864
+  },
+  "palm_crown": {
+   "tris": 592,
+   "verts": 858
+  },
+  "palm_crown__young": {
+   "tris": 372,
+   "verts": 610
+  },
+  "palm_crown__nuts": {
+   "tris": 160,
+   "verts": 332
+  },
+  "palm_trunk": {
+   "tris": 384,
+   "verts": 684
+  },
+  "fern": {
+   "tris": 350,
+   "verts": 589
+  },
+  "fern__young": {
+   "tris": 152,
+   "verts": 240
+  },
+  "grass_tuft": {
+   "tris": 60,
+   "verts": 108
+  },
+  "grass_tuft__dry": {
+   "tris": 40,
+   "verts": 72
+  },
+  "shells": {
+   "tris": 32,
+   "verts": 52
+  },
+  "shells__small": {
+   "tris": 100,
+   "verts": 182
+  },
+  "mill_sail": {
+   "tris": 80,
+   "verts": 88
+  },
+  "mill_sail__stock": {
+   "tris": 120,
+   "verts": 240
+  },
+  "net_rack": {
+   "tris": 84,
+   "verts": 168
+  },
+  "net_rack__net": {
+   "tris": 348,
+   "verts": 696
+  },
+  "net_rack__floats": {
+   "tris": 262,
+   "verts": 343
+  },
+  "anchor": {
+   "tris": 192,
+   "verts": 348
+  },
+  "crab_pot": {
+   "tris": 288,
+   "verts": 576
+  },
+  "crab_pot__net": {
+   "tris": 76,
+   "verts": 120
+  },
+  "handcart": {
+   "tris": 156,
+   "verts": 312
+  },
+  "handcart__wheels": {
+   "tris": 400,
+   "verts": 640
+  },
+  "handcart__axle": {
+   "tris": 32,
+   "verts": 50
   }
  },
- "total_tris": 98488,
+ "total_tris": 106324,
  "largest": [
   [
    "web_canopy",

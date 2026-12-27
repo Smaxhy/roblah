@@ -71,6 +71,16 @@ U = np.concatenate([_q * s for s in np.array(np.meshgrid((1, -1), (1, -1), (1, -
 E3 = np.eye(3)
 
 
+def cross(a, b):
+    """(np.cross takes five times as long over a handful)"""
+    a, b = np.asarray(a, np.float64), np.asarray(b, np.float64)
+    if a.ndim == b.ndim == 1:
+        (x, y, z), (u, v, w) = a.tolist(), b.tolist()
+        return np.array([y * w - z * v, z * u - x * w, x * v - y * u])
+    x, y, z, u, v, w = a[..., 0], a[..., 1], a[..., 2], b[..., 0], b[..., 1], b[..., 2]
+    return np.stack([y * w - z * v, z * u - x * w, x * v - y * u], -1)
+
+
 def _unit_shapes():
     """(name, mask over U, turn, size over the box's size, prior): every shape that doesn't depend on proportions"""
     out = []
@@ -85,14 +95,14 @@ def _unit_shapes():
             for sd in (1, -1):
                 # Roblox's wedge: low at the front (-Z), its full height at the back (+Z)
                 y, z = E3[b] * sb, E3[d] * sd
-                T = np.stack([np.cross(y, z), y, z], 1)
+                T = np.stack([cross(y, z), y, z], 1)
                 out.append(("Wedge", box & (U[:, b] * sb <= U[:, d] * sd), T, np.abs(T).T @ np.ones(3), 0.98))
     for a in range(3):
         for sa in (1, -1):
             y = E3[a] * sa
             for q in range(4):
                 x = [E3[(a + 1) % 3], E3[(a + 2) % 3], -E3[(a + 1) % 3], -E3[(a + 2) % 3]][q]
-                z = np.cross(x, y)
+                z = cross(x, y)
                 # Roblox's corner wedge: a square foot, its tip over the corner (+X, -Z)
                 X, Y, Z = U @ x, U @ y, U @ z
                 out.append(("CornerWedge", box & (X >= Y) & (Z <= -Y), np.stack([x, y, z], 1), np.ones(3), 0.93))
@@ -117,9 +127,9 @@ def unit(v):
 def turned(a, b):
     """the smallest turn that takes direction a to b"""
     a, b = unit(a), unit(b)
-    v, c = np.cross(a, b), float(a @ b)
+    v, c = cross(a, b), float(a @ b)
     if c < -0.999999:
-        p = unit(np.cross(a, (1, 0, 0) if abs(a[0]) < 0.9 else (0, 1, 0)))
+        p = unit(cross(a, (1, 0, 0) if abs(a[0]) < 0.9 else (0, 1, 0)))
         return 2 * np.outer(p, p) - E3
     K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
     return E3 + K + K @ K / (1 + c)
@@ -141,7 +151,7 @@ class Lump:
     def __init__(self, P, T, tid):
         self.P, self.T, self.tid = P, T, tid
         a, b, c = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]
-        n = np.cross(b - a, c - a)
+        n = cross(b - a, c - a)
         self.area = np.linalg.norm(n, axis=1) / 2
         self.n = n / np.maximum(2 * self.area[:, None], 1e-12)
         self.all = float(self.area.sum())
@@ -277,8 +287,8 @@ class Cell:
         d = d[np.argsort(-ln)[:16]]
         for n in ways:
             n = unit(n)
-            u0 = unit(np.cross(n, (0, 1, 0) if abs(n[1]) < 0.9 else (1, 0, 0)))
-            v0 = np.cross(n, u0)
+            u0 = unit(cross(n, (0, 1, 0) if abs(n[1]) < 0.9 else (1, 0, 0)))
+            v0 = cross(n, u0)
             x, y = self.pts @ u0, self.pts @ v0
             du, dv = d @ u0, d @ v0
             A = np.append(np.arctan2(dv, du)[du * du + dv * dv > 0.09 * (d * d).sum(1)], 0.0) % (np.pi / 2)
@@ -287,7 +297,7 @@ class Cell:
             s = np.ptp(a, 1) * np.ptp(b, 1)
             k = int(np.argmin(s))
             u = u0 * np.cos(A[k]) + v0 * np.sin(A[k])
-            out.append(np.stack([u, np.cross(n, u), n], 1))
+            out.append(np.stack([u, cross(n, u), n], 1))
         if hint is not None:
             out.append(hint)
         keep = []
@@ -381,7 +391,7 @@ class Cell:
                 for sy in (1, -1):
                     t = Y * sy <= X * sx
                     y, z = E3[1] * sy, E3[0] * sx
-                    self.take((occ & t).sum() / max(1, (occ | t).sum()) * flat, "Wedge", c, R @ np.stack([np.cross(y, z), y, z], 1), np.array([thick, 2 * half[1], 2 * half[0]]))
+                    self.take((occ & t).sum() / max(1, (occ | t).sum()) * flat, "Wedge", c, R @ np.stack([cross(y, z), y, z], 1), np.array([thick, 2 * half[1], 2 * half[0]]))
 
     def take(self, s, shape, c, R, z):
         q = (float(s), shape, np.asarray(c, float), np.asarray(R, float), np.maximum(np.asarray(z, float), 1e-4))
@@ -426,8 +436,8 @@ class Eyes:
         M = []
         for way, _ in views:
             f = -unit(np.asarray(way, float))
-            r = unit(np.cross(f, (0, 1, 0) if abs(f[1]) < 0.95 else (1, 0, 0)))
-            M.append([r, np.cross(r, f), f])
+            r = unit(cross(f, (0, 1, 0) if abs(f[1]) < 0.95 else (1, 0, 0)))
+            M.append([r, cross(r, f), f])
         self.M = np.array(M)
 
     def mesh(self, P, n, mid, k, N):
@@ -523,7 +533,7 @@ def tents(cell):
                         continue
                     m = o * (far_ + near_) / 2 + t_ * (t_ @ (p1 + p2) / 2)
                     back = -(E3[b] * o[0] + E3[c] * o[1])  # (toward the core, where it is full height)
-                    T = np.stack([np.cross(up, back), up, back], 1)
+                    T = np.stack([cross(up, back), up, back], 1)
                     set_.append((1.0, "Wedge", at(*m), R @ T, np.array([np.linalg.norm(p2 - p1), d[a], far_ - near_])))
                 if len(set_) > 4:
                     out.append(set_)
@@ -559,7 +569,7 @@ def tents(cell):
                 m = (core[i][side] + wide[i][side]) / 2
                 back = E3[ax] * (1 if side == 0 else -1)  # (toward the core, where it is full height)
                 xy = (m, sum(across) / 2) if i == 0 else (sum(across) / 2, m)
-                T = np.stack([np.cross(up, back), up, back], 1)
+                T = np.stack([cross(up, back), up, back], 1)
                 set_.append((1.0, "Wedge", at(*xy), R @ T, np.array([across[1] - across[0], d[a], grow])))
         if len(set_) > 1:
             out.append(set_)
@@ -620,10 +630,12 @@ HARD = {"stone": 0.1, "metal": 0.22, "cloth": 0.22}
 
 def taste(q, hard):
     """a balloon is seldom what a plate, a limb or a rock looks like, however well it fills it"""
-    if q[1] != "Ball":
-        return 1.0
     a, b, c = np.sort(q[4])
-    return (1.14 if a < 0.3 * b else 1.0) * (1.06 if c > 1.7 * b else 1.0) * (1 + hard)
+    if q[1] != "Ball":
+        # (nor is a drum or a box what a body looks like)
+        drum = q[1] == "Block" and a > 0.4 * c or q[1] == "Cylinder" and 0.15 < q[4][0] / q[4][1] < 1.1
+        return 1.6 if drum and not hard else 1.0
+    return (1.3 if a < 0.42 * b else 1.0) * (1.06 if c > 1.7 * b else 1.0) * (1 + hard)
 
 
 class Likeness:
@@ -636,10 +648,21 @@ class Likeness:
         if root.best is None:
             return
         if share < 0.0005:
-            self.L, self.wrong = [(root, root.best)], 1 - root.best[0]
+            q = max(root.few(), key=lambda q: q[0] / taste(q, hard))
+            self.L, self.wrong = [(root, q)], 1 - q[0]
             return
         self.pic = Portrait(lump, eyes)
-        self.wrong, _, q = min((self.of([q]), i, q) for i, q in enumerate(root.few()))
+        few = root.few()
+        if not hard and not lump.open:
+            # (a dome, a shell: a ball that goes on a little below its rim)
+            for q in [q for q in few if q[1] == "Ball"][:1]:
+                a = int(np.argmax(np.abs(q[3][1])))
+                h, up = q[4][a], q[3][:, a] * np.sign(q[3][1, a])
+                for f in (0.08, 0.15, 0.22):
+                    z = q[4] * 1.05
+                    z[a] = h * (1 + 2 * f)
+                    few.append((max(q[0], 0.8), "Ball", q[2] - up * h * f, q[3], z))
+        self.wrong, _, q = min((self.of([q]), i, q) for i, q in enumerate(few))
         self.L = [(root, q)]
         self.tents = None
 
@@ -651,8 +674,14 @@ class Likeness:
         if self.pic is None or self.wrong < 0.13 or len(self.L) > 11:
             return None
         got = None
-        # (what one shape fills well is left whole: a leg in slices looks like a pile of balls)
-        for c, _ in sorted((x for x in self.L if id(x[0]) not in self.shut and not isinstance(x[0], Whole) and (x[1][0] < 0.7 or self.wrong > 0.3)), key=lambda x: -x[0].E)[:2]:
+        # (what one shape fills well is left whole: a leg in slices looks like a pile of balls; an ear, a fin
+        # or a plate of armour may be cut)
+        def may(q):
+            z = np.sort(q[4])
+            firm = self.hard or z[0] < 0.4 * z[1]
+            return q[0] < (0.7 if firm else 0.58) or self.wrong > (0.3 if firm else 0.5)
+
+        for c, _ in sorted((x for x in self.L if id(x[0]) not in self.shut and not isinstance(x[0], Whole) and may(x[1])), key=lambda x: -x[0].E)[:2]:
             rest = [q for x, q in self.L if x is not c]
             mine = None
             for _, A, B in c.splits():
@@ -681,7 +710,8 @@ class Likeness:
                 w = self.of([z for _, z in L])
                 best = (max(self.wrong - w, 0.12 * self.wrong) * self.share, w, L)
         if self.tents is None:
-            self.tents = [(self.of(t), t) for t in tents(self.L[0][0])] if len(self.L) == 1 else []
+            # (a body is never pleated: a slime isn't a tent)
+            self.tents = [(self.of(t), t) for t in tents(self.L[0][0])] if len(self.L) == 1 and self.hard >= 0.1 else []
             self.root = self.L[0][0]
         for wrong, t in self.tents:
             more = len(t) - len(self.L)
@@ -789,7 +819,7 @@ def fit(v, t, paint=None, palette=None, group=None, tone=None, most=60, views=No
     glows = np.array([p[1] == "glow" for p in palette])
     clears = np.array([p[2] > 0.05 or p[1] == "clear" for p in palette])
     col = shaded(rgb[paint], np.ones(len(T)) if tone_ is None else tone_)
-    n = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+    n = cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
     n /= np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
     eyes = Eyes(views or ROUND)
     N = 150
@@ -817,7 +847,7 @@ def fit(v, t, paint=None, palette=None, group=None, tone=None, most=60, views=No
     all_ = max(1.0, float((full.reshape(len(eyes.w), -1).sum(1) * eyes.w).sum()))
     vis /= all_
     if vis.sum() <= 0:
-        vis = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1)
+        vis = np.linalg.norm(cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1)
         vis /= vis.sum()  # (thinner than a pixel from every side)
     # one lump for each colour it has much of
     like = np.arange(len(palette))
@@ -827,7 +857,7 @@ def fit(v, t, paint=None, palette=None, group=None, tone=None, most=60, views=No
                 like[i] = like[j]
                 break
     LS = []
-    ar = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1) / 2
+    ar = np.linalg.norm(cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1) / 2
     for ks in lumps(P, T, group):
         g = like[paint[ks]]
         us = np.unique(g)
@@ -893,6 +923,12 @@ def fit(v, t, paint=None, palette=None, group=None, tone=None, most=60, views=No
     return cut(ordered(out, pics, eyes, mid, k_, N, all_, most), most)
 
 
+def holds(q, p):
+    """is a point inside a solid?"""
+    x = np.abs((p - q["c"]) @ q["R"]) / (np.asarray(q["z"]) / 2)
+    return float(x @ x) < 1 if q["shape"] == "Ball" else bool((x < 1).all())
+
+
 def ordered(L, pics, eyes, mid, k, N, all_, most):
     """in the order they make the whole picture better, one after another; what makes it no better stays away"""
     import heapq
@@ -924,11 +960,12 @@ def ordered(L, pics, eyes, mid, k, N, all_, most):
             if at != turn:
                 g2 = better(q)
                 # (something small that has sunk into the shape under it: out of its skin again)
-                if q["out"] is not None and own[i] > 0 and g2 < 0.7 * own[i]:
-                    r = float(np.sort(q["z"])[1])
+                far = float(N / k)
+                r = float(np.sort(q["z"])[1])
+                if q["out"] is not None and own[i] > 0 and g2 < 0.7 * own[i] and r < 0.16 * far:
                     c0, best = q["c"], (g2, q["c"])
-                    for f in (0.15, 0.3, 0.5, 0.8):
-                        q["c"] = c0 + q["out"] * min(r * f, 0.12 * float(np.linalg.norm(1 / k * N)))
+                    for f in (0.15, 0.3, 0.5, 0.75, 1.0):
+                        q["c"] = c0 + q["out"] * (min(r * f, 0.035 * far) if not q["keep"] else 0.13 * far * f)
                         x = better(q) * (1 - 0.1 * f)
                         if x > best[0] * 1.05 + 1e-7:
                             best = (x, q["c"])
@@ -943,6 +980,17 @@ def ordered(L, pics, eyes, mid, k, N, all_, most):
             turn += 1
             n += 1 if q["twin"] is None else 2
             done.append(q)
+    # (an eye that went in before the head round it did: on its skin)
+    far = N / k
+    for q in done:
+        if not q["keep"] or q["out"] is None:
+            continue
+        others = [z for x in done if not x["keep"] for z in ([x] if x["twin"] is None else [x, mirrored(x)]) if np.prod(z["z"]) > 2 * np.prod(q["z"])]
+        for _ in range(12):
+            p = q["c"] + q["out"] * float(np.abs(q["out"] @ q["R"]) @ q["z"]) * 0.2
+            if not any(holds(z, p) for z in others):
+                break
+            q["c"] = q["c"] + q["out"] * 0.012 * far
     if not done and L:
         # (thinner than a pixel from every side: still there)
         L = sorted(L, key=lambda q: -float(np.sort(q["z"])[1:].prod()) * q["fit"])[: max(1, most // 3)]
