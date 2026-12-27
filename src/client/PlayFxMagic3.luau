@@ -1842,7 +1842,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			parts = {
 				T.made(I, V(0.3 * size, L, 0.3 * size), away, life, "double"),
 				metal(V(0.55 * size, 1.4 * size, 0.55 * size), I.pal.core:Lerp(WHITE, 0.35)),
-				metal(V(min(1.15, 0.9 * size), 1.5 * size, 0.3), I.pal.core, "petal"),
+				metal(V(min(1, 0.72 * size), 1.5 * size, 0.24), I.pal.core),
 			}
 			off = { F(), F(0, L * 0.5, 0), F(0, -L * 0.42, 0) }
 		elseif kind == "spear" then
