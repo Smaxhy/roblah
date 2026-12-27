@@ -1,9 +1,10 @@
 --!nocheck
 --[[
 	EVERY FAMILY FIGHTS ITS OWN WAY (server/HunterLive/PackWays), staged in real halls on the live server:
-		lune run tests/pack_ways_check [part, 1 or 2; both] (ALL=1: every line)
+		lune run tests/pack_ways_check [part, 1, 2 or 3; all] (ALL=1: every line)
 	Each way does what it says, shows it before it lands, and has its weak moment; a fault in one of them
 	switches only the ways off; nothing of it is left on the dead; and from E to B there are at least eight.
+	(part 3) The Hunters in your party know a pack: they take the one that hangs back, and leave you its leader.
 ]]
 local process = require("@lune/process")
 local Rig = require("./npc_rig")
@@ -51,7 +52,7 @@ local function stage(rank: number, who: { any }, o: any?): (any, any, { any })
 	o = o or {}
 	D.salt = 500 + rank * 7 + (o.salt or 0)
 	math.randomseed(D.salt)
-	local inst = R.enter({ rank = rank, class = "fighter", kind = "gate" })
+	local inst = R.enter({ rank = rank, class = "fighter", kind = "gate", team = o.team })
 	local room = nil
 	R.walk(inst, { seconds = 40, dt = 0.125, keep = 0.5, keepTo = 1, onStep = function(_, _, r)
 		if r.state == "active" then
@@ -144,7 +145,7 @@ local function shownFor(what: string, land: number): number
 	return best
 end
 
-if part ~= "2" then
+if part == nil or part == "1" then
 	-- ══ RAM ══
 	do
 		local inst, room, list = stage(2, { { "razorback", 2 } }, { from = math.pi, spread = 0.5, far = 24, where = V3.new(0, 0, 0) })
@@ -365,7 +366,7 @@ if part ~= "2" then
 		leave()
 	end
 end
-if part ~= "1" then
+if part == nil or part == "2" then
 	-- ══ STEP ══
 	do
 		local inst, room, list = stage(4, { { "dark_elf_stalker", 2 } }, { far = 16 })
@@ -609,6 +610,114 @@ if part ~= "1" then
 		for _, kind in W.HELP do
 			check(Npcs.Monsters.DEFS[kind] ~= nil, "whoever comes to the horn is there: " .. kind)
 		end
+	end
+end
+if part == nil or part == "3" then
+	-- ══ YOUR PARTY ══
+	local Allies = R.Allies or env.Loader.require(env.server.HunterLive.Allies)
+	local mind, Talk = Allies.mind, Allies.Talk
+	local TEAM = { { class = "tanker" }, { class = "ranger" }, { class = "assassin" } }
+	do
+		local inst, room, list = stage(1, { { "goblin", 7 } }, { far = 15, team = TEAM })
+		local g = room.formation
+		watch(inst, room, 1, nil)
+		check(#(inst.allies or {}) == 3, "a party of three", #(inst.allies or {}))
+		-- (what each of them is worth to whom)
+		local st = { inst = inst, at = me() }
+		local now = env.now()
+		local m = list[1]
+		m.waitsNow, m.lead, m.feignTill = true, nil, nil
+		check(mind.pack(st, "assassin", m, now) < -10 and mind.pack(st, "ranger", m, now) < -10, "one that hangs back is for the quick one and the one who shoots")
+		m.waitsNow, m.lead = nil, true
+		check(mind.pack(st, "fighter", m, now) > 0, "the leader is yours")
+		m.lead, m.feignTill = nil, now + 2
+		check(mind.pack(st, "ranger", m, now) > 40, "and so is one that plays dead")
+		m.feignTill, g.hornBy, g.hornAt = nil, m, now - 1
+		check(mind.pack(st, "ranger", m, now) < -30, "whoever blows for help is anybody's")
+		g.hornBy = nil
+		check(mind.pack(nil, "ranger", m, now) == 0 and mind.pack(st, "ranger", { boss = true, formation = g }, now) == 0, "in the street and at a boss nothing of it counts")
+		leave()
+	end
+	do
+		-- (four halls: whom do they go for while some of the pack wait their turn?)
+		local wait, near, any, leadHit, calls, pointed = 0, 0, 0, 0, 0, 0
+		for round = 1, 4 do
+			for k in Talk.last do
+				Talk.last[k] = nil
+			end
+			local inst, room, list = stage(2, { { "goblin", 4 }, { "kobold", 3 } }, { far = 17, team = TEAM, salt = 20 + round })
+			for _, m in list do
+				m.hum.MaxHealth *= 6
+				m.hum.Health = m.hum.MaxHealth
+			end
+			local L = list[1]
+			local g = room.formation
+			g.leader, g.crowned, g.mates, g.fell, L.lead = L, true, 6, nil, true
+			local log0 = Talk.count
+			local said = nil
+			watch(inst, room, if round <= 2 then 16 else 8, function(now: number)
+				local waiting = 0
+				for _, m in list do
+					waiting += if m.waitsNow and m.hum.Health > 0 then 1 else 0
+				end
+				for _, r in inst.allies or {} do
+					if (r.class == "assassin" or r.class == "ranger") and r.focus and waiting > 0 then
+						any += 1
+						wait += if r.focus.waitsNow then 1 else 0
+						leadHit += if r.focus == L then 1 else 0
+						near += waiting / #list
+					end
+				end
+				for i = #Talk.log, 1, -1 do
+					local q = Talk.log[i]
+					if q.t < now - 1 then
+						break
+					end
+					if q.when == "lead" and not said then
+						said = q
+						calls += 1
+						pointed += if q.who.model:GetAttribute("ActionPose") == "point" then 1 else 0
+					end
+				end
+				return nil
+			end)
+			local _ = log0
+			leave()
+		end
+		check(any > 40, "they fight", any)
+		check(wait / math.max(1, any) > near / math.max(1, any), "they go for those who hang back more than for the others", string.format("%.0f %% of their time; by chance %.0f %%", wait / math.max(1, any) * 100, near / math.max(1, any) * 100))
+		check(leadHit / math.max(1, any) < 0.12, "and leave you the leader", string.format("%.0f %%", leadHit / math.max(1, any) * 100))
+		check(calls >= 1 and pointed == calls, "one of them tells you which it is, and points", calls .. " of 2 and more")
+	end
+	do
+		-- (a hall that sleeps, walked into with a party)
+		local said, early, halls = 0, 0, 0
+		for round = 1, 3 do
+			for k in Talk.last do
+				Talk.last[k] = nil
+			end
+			D.salt = 900 + round
+			math.randomseed(D.salt)
+			local inst = R.enter({ rank = 1, class = "fighter", kind = "gate", team = TEAM })
+			local first = #Talk.log
+			R.walk(inst, { seconds = 60, dt = 0.125, keep = 0.5, keepTo = 1, onStep = function(_, _, room)
+				local g = room.formation
+				if room.state == "active" and g and not g.awake then
+					for _, r in inst.allies or {} do
+						local f = r.focus
+						early += if f and f.unaware and f.hum.Health > 0 and (r.used == true) and f.formation == g then 1 else 0
+					end
+				end
+				return if inst.at > 2 then "stop" else nil
+			end })
+			halls += 1
+			for i = first + 1, #Talk.log do
+				said += if Talk.log[i].when == "asleep" then 1 else 0
+			end
+			leave()
+		end
+		check(early == 0, "nobody of yours wakes them before you", early)
+		check(said <= halls, "a word about it at most once a Gate", said .. " in " .. halls)
 	end
 end
 check(AI.dulled == nil, "its mind never failed", AI.dulled)

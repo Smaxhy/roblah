@@ -15,6 +15,9 @@
 	               its back, cuts three times and is gone for a moment. A Ranger and a Mage pick a place
 	               with a clear line that isn't in yours, and another one every few seconds. A Healer
 	               keeps behind you, and close when you are hurt. Nobody stands still for long.
+	  A PACK       (server/HunterLive/PackMind) one that hangs back is theirs: the quick ones and those who
+	               shoot go for it. The leader, and whoever only plays dead, they leave to you. Whoever
+	               blows for help is anybody's.
 	  MARKED       out of marked ground with a roll: about four times out of five in all (DODGE; the
 	               steps of a fight do the rest). A Tanker who doesn't get out plants the shield.
 	  STANDING     you stop, and they do: a blade wiped and put away, a look round, a drink, two of
@@ -28,6 +31,7 @@
 		M.of(r, now) -> st?         its Gate: the lead, the trail, what is near (nil in the street)
 		M.follow / M.rest / M.evade / M.stand / M.tooFar / M.face / M.go / M.pose
 		M.near(r, pos, radius) -> { m }     what it may fight round there, off one list a turn
+		M.pack(st, class, m, now) -> studs  one of a hall's pack: whose it is
 	st = { inst, who, root, hum, at, dir, speed, still, pts, off }
 	tests/npc_audit (the numbers), tests/npc_sense_check (their limits).
 ]]
@@ -54,6 +58,8 @@ Mind.PLACE = {
 Mind.PACE = { tanker = 22, fighter = 24, assassin = 29, ranger = 24, mage = 21, healer = 24 }
 -- how far off the ones who shoot like to stand
 Mind.BAND = { ranger = 29, mage = 23, healer = 24 }
+-- how much nearer one of a pack counts that waits for its turn (studs): whoever is quick, or shoots, takes it
+Mind.BACK = { assassin = 16, ranger = 18, mage = 9, fighter = 7, healer = 6, tanker = 0 }
 -- what they do while nothing happens: { seconds from, to }
 Mind.ACTS = {
 	look = { 2.6, 4.4 }, drink = { 3, 3 }, wipe = { 3.4, 3.4 }, stretch = { 2.6, 2.6 }, kneel = { 3.4, 4.6 },
@@ -872,6 +878,22 @@ function Mind.install(C: any): any
 		end
 		r.big = best
 		return best
+	end
+	-- one of a hall's pack: how much further off than it is this one counts, for one of your party
+	function M.pack(st: any, class: string, m: any, now: number): number
+		local g = m.formation
+		if not st or not g or g.plain or not g.awake or m.boss then
+			return 0
+		elseif g.hornBy == m and now - (g.hornAt or now) > 0.6 then
+			return if class == "tanker" or class == "healer" then 0 else -45
+		elseif m.feignTill and now < m.feignTill then
+			return 80 -- (yours to find out)
+		elseif m.lead then
+			return if class == "tanker" then 0 else 12 -- (they say which one it is: T.turn's "lead")
+		elseif m.waitsNow then
+			return -(Mind.BACK[class] or 0)
+		end
+		return 0
 	end
 	-- (is there a Tanker on their feet in here)
 	function M.tank(st: any): boolean

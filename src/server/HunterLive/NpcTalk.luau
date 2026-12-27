@@ -26,7 +26,7 @@ local Talk = {
 }
 -- how often each moment is worth a word
 Talk.CHANCE = {
-	start = 0.8, fight = 0.35, big = 0.5, boss = 0.85, half = 0.4, left = 0.75, right = 0.75, back = 0.6, front = 0.6,
+	start = 0.8, fight = 0.35, asleep = 0.7, lead = 0.9, fell = 0.5, horn = 0.9, big = 0.5, boss = 0.85, half = 0.4, left = 0.75, right = 0.75, back = 0.6, front = 0.6,
 	behind = 0.6, low = 0.9, down = 0.85, up = 0.6, clear = 0.3, still = 0.5, way = 1, win = 1,
 }
 
@@ -110,7 +110,7 @@ function Talk.install(C: any): any
 	end
 	T.hush = hush
 	local DOWN = { down = true }
-	local CALLED = { left = true, right = true, back = true, front = true, behind = true, low = true, boss = true }
+	local CALLED = { left = true, right = true, back = true, front = true, behind = true, low = true, boss = true, horn = true }
 	function T.gate(st: any, r: any, when: string, now: number, urgent: boolean?): boolean
 		local t = book(st, now)
 		local inst = st.inst
@@ -223,7 +223,40 @@ function Talk.install(C: any): any
 					T.gate(st, someone(st, if math.random() < 0.5 then "tanker" else nil), "boss", now, true)
 				end
 			else
+				-- (a hall's pack, server/HunterLive/PackMind: it sleeps, or it has a leader. Each once a Gate)
+				local g = room and room.formation
+				g = if g and not g.plain then g else nil
+				if g and not g.awake then
+					local asleep = false
+					for _, m in room.monsters or {} do
+						asleep = asleep or (m.unaware == true and (m.act == "sleep" or m.act == "heap") and m.hum.Health > 0)
+					end
+					if asleep and not t.asleep and T.gate(st, someone(st, nil, st.at), "asleep", now, true) then
+						t.asleep = true
+					end
+					f.at = now + 0.6 -- (and again when it has woken)
+					return
+				end
+				local L = g and g.crowned and g.leader
+				L = if L and L.lead and L.hum.Health > 0 and L.model.PrimaryPart and not t.lead then L else nil
+				if L and now < t.at and now < f.till then
+					return -- (somebody has just spoken: in a moment)
+				end
 				t.fight = nil
+				if L then
+					local r = someone(st, if math.random() < 0.5 then "tanker" else nil, st.at)
+					if T.gate(st, r, "lead", now, true) then
+						t.lead = true
+						local at, here = L.model.PrimaryPart.Position, r.model.PrimaryPart.Position
+						if C.face then
+							C.face(r, here, at, now)
+						end
+						if C.pose then
+							C.pose(r, "point")
+						end
+						return
+					end
+				end
 				local big = false
 				for _, m in room and room.monsters or {} do
 					if (m.elite or m.mid) and m.hum.Health > 0 and not m.unaware then
@@ -245,6 +278,16 @@ function Talk.install(C: any): any
 				if T.gate(st, someone(st, "healer", st.at, 50), "low", now, true) then
 					return
 				end
+			end
+			local g = room and room.formation
+			if state == "active" and g and g.hornBy and now - (g.hornAt or -9) < 1 and not t.horn then
+				t.horn = true
+				T.gate(st, someone(st, nil, st.at, 50), "horn", now, true)
+				return
+			elseif state == "active" and g and g.fell and g.crowned and now - g.fell < 3 and not t.fell then
+				t.fell = true
+				T.gate(st, someone(st, nil, st.at, 50), "fell", now, true)
+				return
 			end
 			if state == "active" and (t.calls or 0) < 2 and st.root then
 				local away = C.dangerAt and C.dangerAt({ dungeon = inst.id }, st.at)

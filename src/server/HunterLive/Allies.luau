@@ -423,6 +423,7 @@ function Allies.install(L: any): any
 				score = d - (if onWeak then 20 else 0)
 			end
 			if Npcs.nav then score+=Npcs.nav.bias(r,m,class,hp,now) end
+			score += mind.pack(st, class, m, now)
 			-- (one each while there are enough to go round; and what somebody has just thrown up or
 			-- stopped is worth jumping on)
 			if not m.boss and #list >= 3 then
@@ -467,7 +468,7 @@ function Allies.install(L: any): any
 		return if ok then away else nil
 	end
 
-	talk = Talk.install({ dangerAt = dangerAt, heldBy = mind.heldBy, pose = mind.pose })
+	talk = Talk.install({ dangerAt = dangerAt, heldBy = mind.heldBy, pose = mind.pose, face = mind.face })
 	Allies.talk = talk
 
 	-- ── revives: a Hunter down in this Gate, or a party member knocked down ──

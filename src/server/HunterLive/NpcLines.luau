@@ -48,6 +48,33 @@ Lines.gate = {
 		dry = { "They don't look pleased.", "Of course there's more." },
 		quiet = { "Yours. Mine.", "Here." },
 	},
+	-- it sleeps, and you haven't struck yet
+	asleep = {
+		any = { "They're asleep. You first.", "Shh. The first blow's yours.", "Nobody's seen us yet.", "Pick one and hit it hard." },
+		tanker = { "They're asleep. I go when you go." },
+		assassin = { "Asleep. My favorite kind." },
+		ranger = { "Take your time. They're asleep." },
+		brave = { "Let's wake them up!" },
+		careful = { "Walk. Don't run. They sleep." },
+		cheerful = { "Good morning, everybody. Not yet!" },
+		dry = { "Nap time's over, I suppose." },
+	},
+	-- one of them gives the signs: that one first
+	lead = {
+		any = { "See the crown? That one first!", "The one with the crown leads them. Drop it!", "Take their leader. The rest fall apart." },
+		tanker = { "I'll hold the rest. You take the leader." },
+		healer = { "The leader first. Then it gets easy." },
+		ranger = { "The crowned one gives the signs. Get it!" },
+		proud = { "The leader's yours. Just this once." },
+		dry = { "It wears a crown. Take it off." },
+	},
+	fell = {
+		any = { "Their leader's down. Push!", "Look at them shake.", "Now they don't know what to do." },
+		brave = { "No leader! Get them!" },
+		cheerful = { "Who's in charge now? Nobody!" },
+	},
+	-- it blows for help
+	horn = { any = { "The horn! Stop it!", "Don't let it blow that!", "It's calling more! Hit it!" } },
 	-- one of them is not like the others
 	big = {
 		any = { "That one's not like the others.", "Big one. Careful.", "Mind that one's arms." },
