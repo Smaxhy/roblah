@@ -4,6 +4,8 @@
 		SaltwindFilm.crossing(P, S, d, api)     act one: the island comes out of the haze, the swarm over it
 		SaltwindFilm.tide(P, S, d, api)         act two: the sea leaves the bay, and shows what lies under it
 		SaltwindFilm.wings(P, S, d, api)        act three: the gate bursts, and her wings open over the crater
+		SaltwindFilm.home(P, S, d, api)         the end, won: her glass comes down at dawn, and who is on the pier
+		SaltwindFilm.away(P, S, d, api)         the end, lost: the last boat by night, and the captain who stays
 	Each writes the plan for client/Cinematics (shots, cues, P.tick) and returns true; false when it can't be
 	staged here (then the act's name alone is shown). Never more than eight seconds. Everything in it is this
 	client's own and stands ready before the first frame: a copy of the boat that can roll, doubles of the
@@ -214,7 +216,7 @@ local function wake(K: any, boat: () -> CFrame, y: number, half: number, bow: nu
 			local go = k * life
 			local z = (if front then bow + 4 else stern - 2) + go * speed
 			-- (off the stem they open like a V; behind her they lie in the road she leaves)
-			local x = if front then s * (0.8 + min(1, go * speed / 30) * (half - 0.8) + max(0, go - 0.6) * 5 + lay) else s * half * 0.8 * lay
+			local x = if front then s * (0.8 + min(1, go * math.abs(speed) / 30) * (half - 0.8) + max(0, go - 0.6) * 5 + lay) else s * half * 0.8 * lay
 			local w = size * (0.6 + 0.8 * k)
 			c.Size = V(w, 0.6 * (1 - 0.7 * k), w * (2.2 + lay))
 			c.Transparency = 0.15 + 0.85 * k * k
@@ -1247,6 +1249,632 @@ function Film.wings(P: any, S: any, d: any, api: any): boolean
 		return { sat = 0.08, con = 0.08, bri = hit, tint = rgb(255, 244, 236) } -- art: the last light
 	end
 	P.handBack = { keep = true }
+	return true
+end
+
+-- ── THE END ───────────────────────────────────────────────────────────────────────────
+-- On the pier, both times. Won: the glass comes down off the mountain in the first sun, and there they stand,
+-- whoever lived; where somebody is missing, a lamp. Lost: the last boat leaves by night with whoever lived
+-- under blankets, and the captain stays on the pier with hers, for one more.
+--   d.who: who lived (ids of the story's cast), d.more: how many more came out of the water and the glass
+--   d.light, d.bell: the cape light burns; the school's bell still hangs
+
+-- the Tern, made here (her builder is everybody's: Hunter/IslandBoat), so she is there wherever the real one is
+local function tern(K: any, S: any, T: any, H: CFrame): any
+	local Boat = shared("Hunter", "IslandBoat")
+	if not Boat then
+		return nil
+	end
+	local hero = Instance.new("Model")
+	hero.Name = "Hero"
+	local B = {
+		put = function(name: string, pos: Vector3, size: Vector3, color: Color3, mat: any, _solid: boolean?, rot: CFrame?, o: any): any
+			o = o or {}
+			local p: any = Instance.new(if o.wedge then "WedgePart" else "Part")
+			p.Name, p.Anchored = name, true
+			p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = false, false, false, o.shadow == true
+			p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+			if o.shape then
+				p.Shape = o.shape
+			end
+			p.Size, p.CFrame, p.Color, p.Material = size, CFrame.new(pos) * (rot or CFrame.identity), color, mat
+			p.Transparency = if o.ghost then 1 else o.clear or 0
+			if o.role then
+				p:SetAttribute("WorldRole", o.role)
+			end
+			p.Parent = hero
+			return p
+		end,
+	}
+	local Theme: any = nil
+	pcall(function()
+		Theme = require((script.Parent :: any).UI.Theme)
+	end)
+	Boat.build(B, H, {
+		hull = rgb(58, 104, 150), trim = rgb(240, 238, 230), name = T.ride.boat, deck = T.ride.deck, -- art: the Tern's own paint
+		sign = function(board: BasePart, face: Enum.NormalId, text: string, ink: Color3)
+			local g = Instance.new("SurfaceGui")
+			g.Face, g.CanvasSize, g.LightInfluence = face, Vector2.new(600, 104), 1
+			local l = Instance.new("TextLabel")
+			l.Size, l.BackgroundTransparency, l.Text, l.TextScaled, l.TextColor3 = UDim2.fromScale(1, 1), 1, text, true, ink
+			pcall(function()
+				l.FontFace = Theme.fonts.display
+			end)
+			l.Parent = g
+			g.Parent = board
+		end,
+	})
+	local pin = K.part(V(0.2, 0.2, 0.2), H, WHITE, M.SmoothPlastic, 1)
+	pin.Parent = hero
+	hero.PrimaryPart = pin
+	hero.Parent = S.folder
+	pcall(function()
+		client("KitDresser").dress(hero, "world", "scene")
+	end)
+	return hero
+end
+-- how a boat lies on the water at t
+local function swell(t: number, seed: number, k: number): CFrame
+	return F(0, 0.45 * k * sin(t * 1.3 + seed), 0) * A(rad(1.2) * k * sin(t * 1.3 + 0.9 + seed), 0, rad(1.9) * k * sin(t * 0.95 + seed * 2))
+end
+-- a lamp left standing where somebody should be: a crate, a candle in glass
+local function lampFor(K: any, at: Vector3)
+	K.part(V(1.7, 1.2, 1.5), F(at + UP * 0.6) * A(0, 0.4, 0), rgb(150, 112, 74), M.WoodPlanks) -- art: a crate
+	K.egg(V(1.1, 0.24, 1.1), F(at + UP * 1.3), rgb(62, 58, 60), M.Metal) -- art: the lamp's foot
+	local glass = lit(K, V(0.72, 1.1, 0.72), F(at + UP * 1.92), rgb(255, 206, 124), 0.08) -- art: a candle behind glass
+	K.egg(V(0.9, 0.3, 0.9), F(at + UP * 2.55), rgb(62, 58, 60), M.Metal) -- art: and its lid
+	local l = K.light(at + UP * 2.2, rgb(255, 196, 112), 1.5, 13) -- art: candlelight
+	K.every(function(t: number)
+		if l then
+			l.Brightness = 1.4 + 0.25 * sin(t * 9 + at.X) + 0.12 * sin(t * 23)
+		end
+		glass.Transparency = 0.06 + 0.06 * sin(t * 11 + at.X)
+	end)
+end
+-- somebody nobody asked the name of: what they look like is theirs (the same one every time)
+local function stranger(K: any, S: any, key: string, at: CFrame, small: number?): any
+	local Looks = shared("Hunter", "Looks")
+	local ok, a = pcall(function()
+		local look = Looks.forPerson("isle:end:" .. key, nil, { civilian = true })
+		return K.Actors.person(S.folder, { name = "Islander", look = look, civilian = true, scale = small })
+	end)
+	if not (ok and a and a.root) then
+		return nil
+	end
+	a:place(at)
+	table.insert(K.cast, a)
+	return a
+end
+local HOLD = { root = { 6, 0, 0 }, neck = { 10, 24, 6 }, ra = { 70, -34, 0 }, la = { 58, -38, 0 }, rl = { -4, 4 }, ll = { 6, 4 } } -- (arms round somebody)
+local CLASP = { root = { 4, 0, 0 }, neck = { 14, 0, 0 }, ra = { 54, -40, 0 }, la = { 54, -40, 0 }, rl = { 2, 3 }, ll = { -3, 3 } } -- (both hands on what they hold before them)
+
+Film.HOME = 7.9
+function Film.home(P: any, S: any, d: any, api: any): boolean
+	local K = stage(P, S, api, GLASS)
+	local Story = shared("Games", "BitLeveling", "IslandStory")
+	local T = Story and Story.ARC[d.story or "saltwind"]
+	local origin = v3(d.origin)
+	local harbour, peak = island("saltwind", "Harbour"), island("saltwind", "Peak")
+	if not (K and T and origin and harbour and peak and #harbour:GetDescendants() > 60) then
+		return false
+	end
+	local function on(x: number, y: number, z: number): Vector3
+		return origin + V(x, y, z)
+	end
+	local DECK, WATER, ROW = 5, origin.Y - 0.5, 850
+	K.look(on(60, DECK, ROW), origin.Y + DECK)
+	local others = hideReal(K, S, on(60, DECK, 836), 60)
+	local here: { [string]: boolean } = {}
+	for _, id in d.who or {} do
+		here[id] = true
+	end
+	local OUT = on(60, DECK, 1400) -- (the sea: where they look once the boats call)
+	local UPTO = on(160, 262, -560)
+
+	-- ── who stands there ── they look up at the mountain first, their backs to us; then they turn
+	local stands = {}
+	local function put(a: any, x: number, z: number, pose: any, mood: string?): any
+		if not a then
+			return nil
+		end
+		local at = on(x, DECK, z)
+		a:place(CFrame.lookAt(at, V(UPTO.X, at.Y, UPTO.Z)))
+		a:snap(if #stands % 3 == 0 then "wonder" elseif #stands % 3 == 1 then "ease" else "relax")
+		a:look(UPTO)
+		table.insert(stands, { a = a, at = at, pose = pose, mood = mood or "smile" })
+		return a
+	end
+	local function one(id: string, x: number, z: number, pose: any, mood: string?): any
+		if here[id] then
+			return put(K.cast_(T, id, F(on(x, DECK, z))), x, z, pose, mood)
+		end
+		lampFor(K, on(x, DECK, z + 0.6))
+		return nil
+	end
+	local hollis = one("hollis", 69.2, ROW, "ease", "smile")
+	local tilda = one("tilda", 66.7, ROW - 0.4, if hollis then HOLD else CLASP, if hollis then "joy" else "sad")
+	one("corin", 63.4, ROW - 1.6, "relax", "calm")
+	local kid = one("min", 60.4, ROW + 1, "wave", "joy")
+	if kid then
+		-- (thirty of them. These are the ones who fit in)
+		for i, q in { { 58.6, -2.4, 0.72 }, { 62.2, -3.4, 0.76 }, { 60.2, -4.6, 0.82 }, { 57.4, -4.8, 0.7 } } do
+			if i > K.many(4, 1) then
+				break
+			end
+			put(stranger(K, S, "class" .. i, F(on(q[1], DECK, ROW + q[2])), q[3]), q[1], ROW + q[2], if i % 2 == 0 then "wave" else "wonder", "joy")
+		end
+	end
+	local maud = one("maud", 56.6, ROW - 0.2, if kid then CLASP else CLASP, if kid then "smile" else "sad")
+	local birk = one("birk", 51.6, ROW + 0.4, HOLD, "smile")
+	local ros = one("ros", if birk then 53.7 else 53.2, ROW + 0.4, if birk then HOLD else CLASP, if birk then "gone" else "sad")
+	-- you and whoever is with you, behind them
+	local me = put(K.double(S.char, F(on(64.8, DECK, ROW - 5))), 64.8, ROW - 5, "ease", "calm")
+	if not me or not ros then
+		return false
+	end
+	for i, q in { { 55, -5.6 }, { 67.8, -6.2 }, { 51.6, -6.4 } } do
+		if others[i] and i <= K.many(3, 1) then
+			put(K.double(others[i], F(on(q[1], DECK, ROW + q[2]))), q[1], ROW + q[2], if i % 2 == 0 then "proud" else "wave", "smile")
+		end
+	end
+	if not K.low then
+		for i = 1, min(tonumber(d.more) or 0, 3) do
+			local x = ({ 49.8, 70.4, 58.9 })[i]
+			put(stranger(K, S, "more" .. i, F(on(x, DECK, ROW - 8.6))), x, ROW - 8.6, if i == 2 then "wave" else "ease", "smile")
+		end
+	end
+	-- Min's lamp, in the hand that waves
+	if kid then
+		local lamp = lit(K, V(0.9, 1.15, 0.9), F(on(60, 0, ROW)), rgb(255, 196, 116), 0.05) -- art: a paper lamp
+		local top = K.egg(V(0.6, 0.16, 0.6), F(on(60, 0, ROW)), rgb(74, 52, 40), M.Wood) -- art: its lid
+		K.every(function(t: number)
+			local h = kid:hand() - UP * 1.1 + V(0.1 * sin(t * 5), 0, 0.1 * cos(t * 4))
+			lamp.CFrame, top.CFrame = F(h), F(h + UP * 0.6)
+		end)
+	end
+
+	-- ── the light: the sun is just up, over the sea in the east ──
+	local Moods = shared("Hunter", "WorldMoods")
+	local dawn = Moods and Moods.outdoor("saltwind", 6.5, "clear", "dawn")
+	if dawn then
+		K.mood(dawn)
+	end
+
+	-- ── the mountain: her glass takes the sun, cracks, and slides ──
+	local CRACK = 0.55
+	local glass = {}
+	for _, q in peak:GetDescendants() do
+		if q:IsA("BasePart") and string.sub(q.Name, 1, 5) == "Glass" and q.CFrame.Position.Y - origin.Y > T.last.glass then
+			table.insert(glass, q)
+		end
+	end
+	local was = {}
+	for _, q: any in glass do
+		pcall(function()
+			was[q] = q.LocalTransparencyModifier
+			q.LocalTransparencyModifier = 1
+		end)
+	end
+	table.insert(P.cleanup, function()
+		for q, n in was do
+			pcall(function()
+				(q :: any).LocalTransparencyModifier = n
+			end)
+		end
+	end)
+	local MID = on(160, 0, -560)
+	for i, q in glass do
+		if K.low and i % 3 == 0 then
+			continue
+		end
+		local size, cf = q.Size, q.CFrame
+		local flat = V(cf.Position.X - MID.X, 0, cf.Position.Z - MID.Z)
+		local out = if flat.Magnitude > 1 then flat.Unit else V(0, 0, 1)
+		local side = V(-out.Z, 0, out.X)
+		local late = CRACK + 1.15 * hash(i, 301)
+		local p = K.part(size * 1.04, cf, GLASS:Lerp(rgb(255, 226, 170), 0.55), M.Glass, 0.02) -- art: her glass with the sun in it
+		local foot = cf.Position - UP * size.Y * 0.5
+		K.over(0, 0.5, function(k)
+			p.Color = rgb(110, 176, 168):Lerp(rgb(255, 232, 184), smooth(k)) -- art: from green to gold as the sun reaches it
+		end)
+		local turn = (hash(i, 302) - 0.5) * 0.7
+		K.over(late, late + 2.1, function(k)
+			-- (it leans out over its foot, breaks off, and goes down the slope)
+			local tip = smooth(clamp01(k * 1.7)) * 1.35
+			local fall = clamp01((k - 0.22) / 0.78)
+			local at = foot + out * (150 * fall * fall + 16 * tip) - UP * (190 * fall * fall)
+			p.CFrame = F(at) * CFrame.fromAxisAngle(side, -tip) * A(0, turn * k * 3, 0) * F(foot):Inverse() * cf
+			p.Transparency = clamp01((k - 0.86) / 0.14)
+		end)
+		-- (what it knocks up on its way)
+		for j = 1, K.many(3, 0) do
+			local puff = K.egg(V(20, 14, 20), F(foot), rgb(238, 214, 186), M.SmoothPlastic, 1) -- art: dust in the sun
+			local t0 = late + 0.4 + j * 0.33
+			K.over(t0, t0 + 1.5, function(k)
+				local f = (0.1 + j * 0.24) ^ 2
+				puff.CFrame = F(foot + out * (150 * f + 20) - UP * (180 * f - 14 * k) + side * (hash(i * 7 + j, 303) - 0.5) * 50)
+				puff.Size = V(30, 20, 30) * (0.5 + 1.3 * k)
+				puff.Transparency = 0.5 + 0.5 * k
+			end)
+		end
+	end
+	-- the last of them: they come down like leaves, and lie still
+	local C = on(160, 330, -560)
+	for i = 1, K.many(64, 18) do
+		local a0, r = i * 2.399, 60 + 170 * hash(i, 311)
+		local y0, w0 = 60 * hash(i, 312) - 20, 5 + 6 * hash(i, 313)
+		local q = K.part(V(w0 * 0.55, 1, w0 * 1.3), F(C), if i % 4 == 0 then rgb(255, 224, 164) else rgb(176, 120, 84), M.SmoothPlastic, 0, "WedgePart") -- art: brown leaves with the sun on them
+		K.every(function(t: number)
+			local w = a0 + t * 0.5
+			local down = max(0, t - 0.3 - 0.6 * hash(i, 314))
+			local at = C + V(cos(w) * r + 9 * sin(t * 2.6 + i), y0 - 34 * down - 16 * down * down, sin(w) * r * 0.8)
+			q.CFrame = F(at) * A(1.1 * sin(t * 3.4 + i), i + t * 2, 0.9 * cos(t * 2.9 + i))
+		end)
+	end
+
+	-- ── the boats ──
+	local H0, SPEED = on(112, -5, 1046), 15
+	local boat = CFrame.identity
+	local hero = tern(K, S, T, F(H0))
+	if hero then
+		K.every(function(t: number)
+			boat = F(H0 - V(0, 0, SPEED * max(0, t - 5.2))) * swell(t, 0, 1)
+			hero:PivotTo(boat)
+		end)
+		wake(K, function()
+			return boat
+		end, WATER, 9.6, -38, 33, SPEED)
+	end
+	for i, q in { { -34, 1110, rgb(196, 92, 60), 1.15 }, { 190, 1092, rgb(74, 138, 122), 1.2 } } do -- art: the other two boats' paint
+		if K.low and i == 2 then
+			break
+		end
+		local size = V(13.6, 17, 40) * q[4]
+		local m = Instance.new("Model")
+		m.Name = "Mate"
+		local p = K.part(size, F(on(q[1], 0, q[2])), q[3], M.Metal)
+		p:SetAttribute("WorldRole", "boat_cutter")
+		p.Parent = m
+		m.PrimaryPart = p
+		m.Parent = S.folder
+		local n = 0
+		pcall(function()
+			client("KitDresser").dress(m, "world", "scene")
+			n = #m:GetChildren()
+		end)
+		if n < 2 and not d.bench then
+			m:Destroy() -- (no mesh to be had: rather no boat than a block)
+			continue
+		end
+		local at = CFrame.identity
+		K.every(function(t: number)
+			at = F(on(q[1], -0.5 + size.Y * 0.36, q[2] - SPEED * 0.8 * max(0, t - 5.2)))
+			m:PivotTo(at * swell(t, i * 2.1, 1.4))
+		end)
+		wake(K, function()
+			return at
+		end, WATER, 6.4 * q[4], -19 * q[4], 18 * q[4], SPEED)
+	end
+	for i = 1, K.many(6, 2) do
+		gull(K, function(t: number)
+			local w = i * 1.3 + t * 0.4
+			local at = on(66 + 30 * cos(w) + i * 6 - 20, 26 + i * 4 + 3 * sin(w * 2), 900 + 34 * sin(w) + i * 7)
+			return at, V(-sin(w), 0.1 * cos(w * 2), cos(w) * 1.2)
+		end, i * 0.37)
+	end
+
+	-- 1. from behind them, a long lens: what they are all looking at
+	local TURN = 2.45
+	P:shot(TURN, api.MOVES.dolly(on(55, 8.2, 889), on(57.4, 9.4, 884), on(118, 128, -300), on(116, 112, -300)), { ease = "inOut", fov = { 30, 27 }, collide = false })
+	P:at(0.05, function()
+		api.sound("aquatic.water", on(60, 0, 880), { volume = 0.5 })
+	end)
+	P:at(CRACK, function()
+		api.sound("frost.cracks", nil, { volume = 0.8, pitch = 0.6 })
+	end)
+	P:at(CRACK + 0.5, function()
+		api.sound("frost.shatter", nil, { volume = 0.9, pitch = 0.6 })
+		api.sound("earth.rumble", nil, { volume = 0.7, pitch = 0.8 })
+		api.call("CombatFx", "shake", 0.15)
+		me:pose("proud", 5)
+	end)
+	P:at(CRACK + 1.1, function()
+		if kid then
+			kid:pose("wave", 9)
+		end
+	end)
+
+	-- 2. the boats call. They turn round, and we go along them: who is here
+	P:at(TURN - 0.02, function()
+		api.sound("cine.gong", on(60, 10, 960), { volume = 0.8, pitch = 0.5 })
+		for i, s in stands do
+			local to = OUT
+			if s.a == birk and ros then
+				to = ros.ground.Position
+			elseif s.a == ros and birk then
+				to = birk.ground.Position
+			elseif s.a == tilda and hollis then
+				to = hollis.ground.Position + V(0, 0, 3)
+			end
+			s.a:place(CFrame.lookAt(s.at, V(to.X, s.at.Y, to.Z)))
+			s.a:look(if s.a == ros or s.a == birk or s.a == tilda and hollis then nil else on(60 + (s.at.X - origin.X - 60) * 2, 9, 950))
+			s.a:snap(s.pose)
+			s.a:mood(s.mood)
+			s.a:pose(s.pose, 5 + i % 3)
+		end
+	end)
+	P:shot(3.05, function(k: number)
+		local e = k * k * (3 - 2 * k)
+		local x = lerp(71.2, 50.6, e)
+		local eye = on(x, 8.7 + 0.5 * sin(k * pi), ROW + 10.4 - 1.6 * e)
+		return eye, on(lerp(67, 54.4, e), 9.1, ROW)
+	end, { ease = "linear", fov = { 44, 40 }, roll = { 1.5, -1 }, collide = false })
+	-- (a warm bounce off the planks into the faces)
+	local bounce = K.light(on(68, 7, ROW + 7), rgb(255, 206, 150), 0.8, 20) -- art: the sun off wet wood
+	K.every(function(t: number)
+		if bounce then
+			local k = clamp01((t - TURN) / 3.05)
+			bounce.Parent.CFrame = F(on(lerp(68, 54, k), 7, ROW + 7))
+		end
+	end)
+
+	-- 3. from the water: the boats coming in, all of them waving, the island in the first light
+	P:shot(2.4, api.MOVES.dolly(on(58, 5.4, 984), on(34, 24, 1030), on(66, 11, 860), on(92, 30, 700)), { ease = "inOut", fov = { 44, 58 }, roll = { -1, 0.5 }, collide = false })
+	P:at(5.52, function()
+		for i, s in stands do
+			if s.a ~= ros and s.a ~= birk then
+				s.a:pose(if i % 4 == 0 then "proud" else "wave", 8)
+			end
+		end
+		api.sound("flier.flap", on(60, 20, 930), { volume = 0.5 })
+	end)
+	P:at(5.75, function()
+		api.card(P.words)
+		api.sound("cine.shimmer", nil, { volume = 0.7 })
+		if d.bell then
+			api.sound("bell.ring", on(-124, 76, 368), { volume = 1, range = 1400 })
+		end
+	end)
+	P.grade = function(t: number)
+		local k = smooth(clamp01(t / 1.2))
+		return { sat = 0.02 + 0.1 * k, con = 0.06, bri = 0.02 * k, tint = rgb(255, 244, 226) } -- art: the first sun
+	end
+	P.handBack = { face = on(60, 8, 850) }
+	return true
+end
+
+Film.AWAY = 7.9
+function Film.away(P: any, S: any, d: any, api: any): boolean
+	local K = stage(P, S, api, GLASS)
+	local Story = shared("Games", "BitLeveling", "IslandStory")
+	local T = Story and Story.ARC[d.story or "saltwind"]
+	local origin = v3(d.origin)
+	if not (K and T and origin and island("saltwind", "Land")) then
+		return false
+	end
+	local function on(x: number, y: number, z: number): Vector3
+		return origin + V(x, y, z)
+	end
+	local WATER, DECK, SPEED = origin.Y - 0.5, T.ride.deck, 7
+	-- (she sails out: her bow to the open sea)
+	local KEEL = F(on(62, -5, 958)) * A(0, pi, 0)
+	K.look(on(60, 5, 900), origin.Y + 5)
+	local others = hideReal(K, S, on(60, 5, 836), 90)
+	local hero = tern(K, S, T, KEEL)
+	if not hero then
+		return false
+	end
+	local boat = KEEL
+	K.every(function(t: number)
+		boat = F(0, 0, SPEED * t) * KEEL * swell(t, 0, 0.8)
+		hero:PivotTo(boat)
+	end)
+	local here: { [string]: boolean } = {}
+	for _, id in d.who or {} do
+		here[id] = true
+	end
+
+	-- ── the light: night, a little moon on the water ──
+	local Moods = shared("Hunter", "WorldMoods")
+	local night = Moods and Moods.outdoor("saltwind", 20.7, "clear", "away")
+	if night then
+		K.mood(night)
+	end
+
+	-- ── on her deck: whoever lived, close together, a blanket round each ──
+	local riders = {}
+	local BLANKETS = { rgb(164, 64, 56), rgb(70, 104, 132), rgb(196, 148, 72), rgb(92, 116, 92), rgb(142, 96, 124) } -- art: relief blankets
+	local function sits(a: any, x: number, z: number, yaw: number, mood: string, stand: boolean?, small: number?): any
+		if not a then
+			return nil
+		end
+		local s = small or 1
+		local at = F(x, DECK + (if stand then 0 else -1.45 * s), z) * A(0, rad(yaw), 0)
+		a:place(KEEL * at)
+		a:snap(if stand then CLASP else { root = { 8, 0, 0 }, neck = { 8, 0, 0 }, ra = { 48, -34, 0 }, la = { 48, -34, 0 }, rl = { 84, 7 }, ll = { 80, 7 } })
+		a:mood(mood)
+		local color = BLANKETS[#riders % #BLANKETS + 1]
+		-- (over the shoulders, open in front; its hem on the planks)
+		local parts = {
+			{ K.egg(V(4.7, 3.3, 3.1) * s, F(), color, M.Fabric), F(0, 0.12 * s, 0.34 * s) },
+			{ K.egg(V(5.1, 2.6, 3.5) * s, F(), color:Lerp(BLACK, 0.14), M.Fabric), F(0, -0.95 * s, 0.42 * s) },
+			{ K.egg(V(3.3, 0.9, 2.5) * s, F(), color:Lerp(WHITE, 0.24), M.Fabric), F(0, 1.06 * s, 0.1 * s) },
+		}
+		table.insert(riders, { a = a, at = at, parts = parts, seed = #riders })
+		return a
+	end
+	local n = 0
+	local PLACES = { { -4.6, -6.5, -150 }, { 4.4, -5.2, 150 }, { -5.6, -1.4, -118 }, { 5.6, -0.6, 118 }, { -2.2, 3.4, 176 }, { 2.4, 3.6, -170 }, { -6.4, 4, -100 }, { 6.6, 4.4, 96 } }
+	local function next_(a: any, mood: string, small: number?)
+		if a then
+			n += 1
+			local q = PLACES[n]
+			if q then
+				sits(a, q[1], q[2], q[3], mood, false, small)
+			else
+				a:hide()
+			end
+		end
+	end
+	for _, q in { { "min", "afraid" }, { "maud", "sad" }, { "hollis", "calm" }, { "birk", "sad" }, { "corin", "sad" } } do
+		if here[q[1]] then
+			next_(K.cast_(T, q[1], KEEL), q[2], T.cast[q[1]].small)
+			if q[1] == "min" and not K.low then
+				next_(stranger(K, S, "class1", KEEL, 0.74), "afraid", 0.74)
+				next_(stranger(K, S, "class2", KEEL, 0.7), "gone", 0.7)
+			end
+		end
+	end
+	for i = 1, min(max(1, tonumber(d.more) or 0), K.many(5, 2)) do
+		if n < 8 then
+			next_(stranger(K, S, "more" .. i, KEEL), if i % 3 == 0 then "gone" else "sad")
+		end
+	end
+	-- Tilda at the stern: she looks back for both of them
+	local tilda = sits(K.cast_(T, "tilda", KEEL), 1.6, 30.6, 180, "sad", true)
+	K.every(function(t: number)
+		for _, r in riders do
+			local cf = boat * r.at
+			r.a:place(cf)
+			local breath = 1 + 0.012 * sin(t * 2 + r.seed)
+			local root = r.a.root and r.a.root.CFrame or cf
+			for _, q in r.parts do
+				q[1].CFrame = root * q[2] * F(0, 0.03 * (breath - 1) * 40, 0)
+			end
+		end
+	end)
+	-- the lamp on her deck, and one in the wheelhouse
+	local function hung(at: CFrame, bright: number, range: number)
+		local l = K.light((boat * at).Position, rgb(255, 198, 118), bright, range) -- art: a storm lamp
+		K.every(function(t: number)
+			if l then
+				l.Parent.CFrame = boat * at * F(0.3 * sin(t * 1.3), 0, 0)
+				l.Brightness = bright * (0.94 + 0.06 * sin(t * 13 + range))
+			end
+		end)
+	end
+	hung(F(0.6, 17.6, 3.4), 2.4, 26)
+	hung(F(3.2, 17.4, 9.8), 1.3, 14)
+	hung(F(0, 17, 32), 1.1, 13)
+	local lamp = lit(K, V(0.8, 1.05, 0.8), F(), rgb(255, 210, 132), 0.04) -- art: the lamp on the boom
+	local hook = K.part(V(0.1, 3, 0.1), F(), rgb(60, 54, 50), M.Metal) -- art: its hook
+	K.every(function(t: number)
+		local at = boat * F(0.6 + 0.3 * sin(t * 1.3), 17.6, 3.4)
+		lamp.CFrame, hook.CFrame = at, at * F(0, 2, 0)
+	end)
+
+	-- ── on the pier: the captain with her lamp; you beside her; whoever is with you ──
+	local PIER = on(60, 5, 903)
+	local ros = K.cast_(T, "ros", F(PIER))
+	local me = K.double(S.char, F(PIER + V(4, 0, -2)))
+	if not (ros and me and tilda) then
+		return false
+	end
+	local seaward = V(PIER.X, PIER.Y, PIER.Z + 400)
+	ros:place(CFrame.lookAt(PIER, seaward))
+	ros:snap({ root = { -2, 6, 0 }, neck = { -4, -4, 0 }, ra = { 142, 8, 0 }, la = { 8, 7, 0 }, rl = { 3, 5 }, ll = { -4, 5 } })
+	ros:mood("resolute")
+	me:place(CFrame.lookAt(PIER + V(4.4, 0, -2.2), seaward))
+	me:snap("proud")
+	me:mood("resolute")
+	for i, q in { { -4.6, -2.6 }, { 8, -4.6 }, { -8.2, -5 } } do
+		if others[i] and i <= K.many(3, 1) then
+			local a = K.double(others[i], F(PIER))
+			if a then
+				local at = PIER + V(q[1], 0, q[2])
+				a:place(CFrame.lookAt(at, V(at.X, at.Y, at.Z + 400)))
+				a:snap(if i == 2 then "ease" else "relax")
+				a:mood("sad")
+			end
+		end
+	end
+	local held = lit(K, V(0.95, 1.25, 0.95), F(PIER), rgb(255, 214, 140), 0.02) -- art: the captain's lamp
+	local cap = K.egg(V(0.7, 0.2, 0.7), F(PIER), rgb(60, 54, 50), M.Metal) -- art: its lid
+	local glow = K.light(PIER + UP * 8, rgb(255, 200, 120), 2.2, 24) -- art: and its light
+	K.every(function(t: number)
+		local h = ros:hand() - UP * 1.05 + V(0.12 * sin(t * 2.2), 0, 0)
+		held.CFrame, cap.CFrame = F(h), F(h + UP * 0.7)
+		if glow then
+			glow.Parent.CFrame = F(h)
+			glow.Brightness = 2.1 + 0.25 * sin(t * 9)
+		end
+	end)
+
+	-- ── over the crater: she spreads her wings on what is hers ──
+	local HEART = F(on(160, 326, -548))
+	local OPENAT = 3.3
+	for s = -1, 1, 2 do
+		local function pair(high: number, low_: number, late: number)
+			return function(t: number): (number, number, number)
+				local o = clamp01((t - OPENAT - late) / 1.6)
+				local e = 1 - (1 - o) ^ 3 * cos(o * 5)
+				return clamp01(e), lerp(high, low_, e) - 0.06 * sin(t * 2.1 + late * 9), 0.35 - 0.2 * e
+			end
+		end
+		wing(K, HEART * F(s * 14, 10, 0), s, 330, 128, pair(1.4, 0.44, 0))
+		if not K.low then
+			wing(K, HEART * F(s * 16, -22, 8), s, 246, 98, pair(1.16, -0.1, 0.16))
+		end
+	end
+	swarm(K, HEART.Position + UP * 50, K.many(84, 26), function(t: number)
+		return 0.7 + 0.5 * smooth(clamp01((t - OPENAT) / 2))
+	end, nil, 0.46)
+
+	-- ── the water ──
+	sea(K, F(on(60, 0, 1010)), WATER, 420, 420, 0)
+	wake(K, function()
+		return boat
+	end, WATER, 9.6, 34, -36, -SPEED)
+	-- (the moon's road, and her own lamps on the water)
+	for i = 1, K.many(26, 10) do
+		local q = K.egg(V(3 + 5 * hash(i, 401), 0.12, 0.7), F(on(0, 0, 0)), rgb(196, 214, 240), M.SmoothPlastic, 0.5) -- art: moonlight on the swell
+		local x, z = -36 + 60 * hash(i, 402), 930 + 190 * hash(i, 403)
+		K.every(function(t: number)
+			q.CFrame = F(on(x + 2 * sin(t + i), -0.32, z))
+			q.Transparency = 0.45 + 0.5 * math.abs(sin(t * 1.7 + i * 2.1))
+		end)
+	end
+
+	-- 1. on her deck, low, in the light of the lamp: past them, one after the other
+	local function aboard(x: number, y: number, z: number): Vector3
+		return (boat * F(x, y, z)).Position
+	end
+	P:shot(2.7, function(k: number)
+		return aboard(lerp(3.4, -2.6, k), DECK + lerp(2.6, 3.5, k), lerp(-19, -14.2, k)), aboard(lerp(-1.2, 0.6, k), DECK + 2.5, 1)
+	end, { ease = "smooth", fov = { 50, 44 }, roll = { 2, -1.4 }, collide = false })
+	P:at(0.04, function()
+		api.sound("aquatic.water", on(60, 0, 950), { volume = 0.7 })
+		api.sound("amb.wind", nil, { volume = 0.35, pitch = 0.8 })
+	end)
+
+	-- 2. from the stern, over Tilda's shoulder: the captain stays. And behind her, the mountain
+	P:shot(2.75, function(k: number)
+		return aboard(lerp(-2.4, -3.2, k), DECK + lerp(5.3, 6.1, k), lerp(23.6, 25.4, k)), on(lerp(66, 84, k), lerp(16, 74, smooth(k)), lerp(880, 500, k))
+	end, { ease = "linear", fov = { 44, 34 }, roll = { -1.4, 0.8 }, collide = false })
+	P:at(OPENAT - 0.05, function()
+		api.sound("cine.whomp", nil, { volume = 0.8, pitch = 0.6 })
+		api.sound("insect.buzz", nil, { volume = 0.5, pitch = 0.4 })
+	end)
+	P:at(OPENAT + 0.5, function()
+		tilda:pose("flinch", 5)
+		tilda:mood("afraid")
+	end)
+
+	-- 3. from the water: one small boat with its lamps lit, and all that dark behind it
+	P:shot(2.45, api.MOVES.dolly(on(8, 3.4, 1066), on(-6, 9, 1088), on(66, 22, 940), on(76, 52, 800)), { ease = "inOut", fov = { 46, 54 }, roll = { 1, 0 }, collide = false })
+	P:at(5.75, function()
+		api.card(P.words)
+		api.sound("cine.gong", nil, { volume = 0.8, pitch = 0.6 })
+	end)
+	if d.bell then
+		P:at(6.5, function()
+			api.sound("bell.ring", on(-124, 76, 368), { volume = 0.8, range = 1600 })
+		end)
+	end
+	P.grade = function(_t: number)
+		return { sat = -0.04, con = 0.08, tint = rgb(236, 242, 255) } -- art: a night with little in it
+	end
+	P.handBack = { face = PIER + V(0, 4, 0) }
 	return true
 end
 

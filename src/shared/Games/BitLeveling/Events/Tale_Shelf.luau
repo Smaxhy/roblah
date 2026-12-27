@@ -33,6 +33,7 @@ return {
 				kept("tl_k_knock", "knock", "A torch", "torch", "It works if you hit it. Byul gives you a new one every birthday, in case. You've got eleven of them. This is the one that you'd keep."),
 				kept("tl_k_sixty", "sixty", "In a frame", "photo", "It's a maths exam. Sixty-one. It isn't yours. It's Sori Han's, and she gave it to you on the day that she got a ward of her own."),
 				kept("tl_k_fish", "fish", "Something fishy", "fish", "It's an exam paper with the shape of a mackerel on it. It has never stopped smelling. It's the best thing that anybody's ever wrapped a fish in."),
+				kept("tl_k_salt", "salt", "A biscuit tin", "tin", "It's salt. It's only salt. If you put your ear to it you can hear a bell. You can't, of course. Put your ear to it."),
 				kept("tl_k_picks", "picks", "Two bits of wire", "tin", "You can open any door in this building in four seconds. You've only ever done it for other people. Ona made you practise, nine times, on the stairs."),
 				kept("tl_k_flask", "flask", "An old flask", "cup", "It's Mr. Tak's. On the bottom he's scratched a number, with a pin. 263. If anybody ever tells you that it's 262, you're to send them up there."),
 				kept("tl_k_sticks", "sticks", "Two drumsticks", "drum", "WHAT? it says on one of them. WHAT? it says on the other. You played one song, once, and you were terrible. You could have been terrible for a living."),

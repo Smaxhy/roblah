@@ -50,7 +50,7 @@ end)
 env.load("UI", "Theme").apply({ style = "hunter" })
 local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local Land = Loader.require(server.HunterLive.IslandLand)
-local Boat = Loader.require(server.HunterLive.IslandBoat)
+local Boat = Loader.require(env.shared.Hunter.IslandBoat)
 local T = Loader.require(env.shared.Games.BitLeveling.IslandStory).ARC.saltwind
 local Actors, Cine, Light, Graphics = env.load("Actors"), env.load("Cinematics"), env.load("WorldLight"), env.load("Graphics")
 local Ride = env.load("SaltwindRide")
