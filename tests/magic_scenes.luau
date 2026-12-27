@@ -7,6 +7,7 @@
 		aim = { x, z } | (t) -> { x, z } | false (a phone that says nothing)
 		press = { t... }   up = t (lets go)   hit = s (a plain blow of yours lands on the first foe so often)
 		walk = (t) -> { x, z }   foeAt = (i, t) -> { x, z }   struck = t (a blow lands on you)   seconds
+		after = { t, play, form, slot, tier }: another skill of theirs, used at t       high = (t) -> how far up they are
 		what: the way it was played         want = (r) -> { { ok, says } }
 		shots = { t... }, words = { one line under each }      the picture: three moments
 ]]
@@ -350,6 +351,200 @@ add({
 	end,
 	shots = { 0.6, 1.9, 3.1 }, words = { "Coals lie where you aim.", "Strike what stands on them: they flare up.", "Once more: they burst." },
 	eye = { 15, 14, 8 }, look = { 1, 2, -16 },
+})
+
+-- ══ prelude ══
+add({
+	play = "prelude", form = "free", name = "Spell Skip", class = "mage", el = "mana", tier = 2, slot = "E", foes = { { 0, -5 }, { 3, -4 }, { 1, -24 } }, aim = { 1, -24 }, seconds = 5,
+	after = { 1.2, "guided", "comet", "R", 3 },
+	what = "back out of it, then a skill",
+	want = function(r)
+		return { { r.here[2] > 9, "you are out of their reach", r.here[2] }, { r.share[1] > 0.8 and r.share[2] > 0.8, "it bursts where you stood" }, { (r.paid or 9) <= 0, "the next skill costs nothing", r.paid } }
+	end,
+	shots = { 0.35, 1, 1.35 }, words = { "Skip back: light bursts where you stood.", "Three stars wait at your shoulder.", "Your next skill takes them. It costs no MP." },
+	eye = { 14, 11, 24 }, look = { 0, 3, 2 },
+})
+add({
+	play = "prelude", form = "wide", name = "Evasive Roll", class = "ranger", el = "physical", tier = 1, slot = "E", foes = { { 0, -6 }, { 12, -18 }, { -4, -22 } }, aim = { 4, -18 }, seconds = 5,
+	after = { 1.2, "garden", "frost", "R", 1 },
+	what = "aside, then a wide one",
+	want = function(r)
+		local n = r.casts[2]
+		return { { n and n.ab.radius > 14, "the next skill is half as wide again", n and n.ab.radius }, { math.abs(r.here[1]) > 8, "you are out of the way", r.here[1] } }
+	end,
+	shots = { 0.3, 1, 1.75 }, words = { "Roll aside.", "A ring stays about you: something wide is ready.", "Your next skill reaches half as far again." },
+	eye = { 18, 15, 20 }, look = { 3, 2, -6 },
+})
+add({
+	play = "prelude", form = "twice", name = "Battle Focus", class = "ranger", el = "mana", tier = 1, slot = "T", foes = { { 0, -16 }, { 3, -18 } }, aim = { 0, -16 }, seconds = 6,
+	after = { 1.2, "longshot", "lane", "Q", 1 },
+	what = "then a skill, twice",
+	want = function(r)
+		return { { #r.casts == 3 and r.casts[3].encore == true, "the next skill goes off a second time", #r.casts }, { r.casts[3] and r.casts[3].dmg < r.casts[2].dmg * 0.5, "at less than half" } }
+	end,
+	shots = { 0.6, 1.3, 1.9 }, words = { "An echo of you wakes.", "Use a skill.", "The echo does it again." },
+	eye = { 14, 11, 12 }, look = { 0, 3, -6 },
+})
+
+-- ══ poles ══
+add({
+	play = "poles", form = "fold", name = "Arcane Step", class = "mage", el = "mana", tier = 2, slot = "E", foes = { { -3, -7 }, { 3, -12 }, { -2, -18 } }, aim = { 0, -17 }, seconds = 3,
+	what = "through three of them",
+	want = function(r)
+		local together = math.abs(r.at[1].Z - r.at[3].Z)
+		return { { r.here[2] < -18, "you are past them", r.here[2] }, { together < 7, "and they stand together", together }, { r.share[1] > 1 and r.share[1] < 1.3, "three of them: hit harder" } }
+	end,
+	shots = { 0.14, 0.32, 0.6 }, words = { "Step through them.", "What you passed is pulled together.", "The more of them, the harder." },
+	eye = { 20, 14, 8 }, look = { 0, 2, -12 },
+})
+add({
+	play = "poles", form = "fold", name = "Arcane Step", class = "mage", el = "mana", tier = 2, slot = "E", foes = { { 0, -10, big = true } }, aim = { 0, -10 }, seconds = 3,
+	what = "through a boss",
+	want = function(r)
+		return { { r.share[1] > 0.95, "one that can't be moved is torn at instead" } }
+	end,
+})
+add({
+	play = "poles", form = "iron", name = "Two Magnets", class = "mage", el = "earth", tier = 3, slot = "R", foes = { { -9, -16 }, { 0, -18 }, { 8, -21 } }, press = { 1 }, seconds = 5,
+	aim = function(t)
+		return if t < 0.6 then { -13, -15 } else { 12, -22 }
+	end,
+	what = "one each side of them",
+	want = function(r)
+		return { { r.share[1] > 1.1 and r.share[1] < 1.3, "all between them slams together" }, { math.abs(r.at[1].X - r.at[3].X) < 7, "in the middle" } }
+	end,
+	shots = { 0.5, 1.12, 1.5 }, words = { "Set a pole.", "Press: the other pole.", "Everything between them slams together." },
+	eye = { 16, 15, 12 }, look = { 0, 2, -16 },
+})
+add({
+	play = "poles", form = "storm", name = "Storm Poles", class = "mage", el = "lightning", tier = 4, slot = "R", foes = { { -6, -16 }, { 6, -18 } }, press = { 0.8 }, seconds = 8,
+	aim = function(t)
+		return if t < 0.6 then { -13, -15 } else { 13, -19 }
+	end,
+	what = "a line they stand in",
+	want = function(r)
+		return { { r.share[1] > 1 and r.share[1] < 1.35, "whoever stays in the line burns" } }
+	end,
+	shots = { 0.5, 1.3, 3 }, words = { "Set a pole.", "Press: lightning runs to the second.", "It burns there for four seconds." },
+	eye = { 16, 14, 12 }, look = { 0, 3, -16 },
+})
+add({
+	play = "poles", form = "silk", name = "Silk Lines", class = "ranger", el = "venom", tier = 4, slot = "R", foes = { { -6, -16 }, { 6, -18 } }, friend = { 0, -15 }, press = { 0.8 }, seconds = 8,
+	aim = function(t)
+		return if t < 0.6 then { -13, -15 } else { 13, -19 }
+	end,
+	what = "a web across their way",
+	want = function(r)
+		return { { r.share[1] > 1 and r.share[1] < 1.35, "whoever stays in the web is worn down" } }
+	end,
+	shots = { 0.5, 1.3, 3 }, words = { "Set a pole.", "Press: a web hangs between the two.", "Foes crawl in it, friends run." },
+	eye = { 16, 14, 12 }, look = { 0, 3, -16 },
+})
+
+-- ══ figure ══
+local CORNERS = { { -9, -12 }, { 9, -13 }, { 10, -28 }, { -9, -27 } }
+local function corner(t: number): { number }
+	return CORNERS[math.clamp(math.floor(t / 0.5 + 0.5) + 1, 1, 4)]
+end
+add({
+	play = "figure", form = "lines", name = "Star Lines", class = "mage", el = "holy", tier = 2, slot = "R", foes = { { 0, -19 }, { 4, -23 }, { -9, -20 } }, aim = corner, press = { 0.5, 1, 1.5 }, seconds = 5,
+	what = "four corners round them",
+	want = function(r)
+		return { { r.share[1] > 1.15 and r.share[1] < 1.3 and r.share[2] > 1.15, "what is inside burns twice" }, { r.share[3] > 0.7 and r.share[3] < 1.1, "what is on a line burns once" } }
+	end,
+	shots = { 1.2, 1.7, 2.12 }, words = { "Set four stars, a press each.", "The lines between them burn.", "Then everything inside." },
+	eye = { 16, 20, 10 }, look = { 0, 1, -17 },
+})
+add({
+	play = "figure", form = "lines", name = "Star Lines", class = "mage", el = "holy", tier = 2, slot = "R", foes = { { 0, -19 }, { 4, -23 } }, aim = { 0, -19 }, seconds = 6,
+	what = "one star, and nothing more",
+	want = function(r)
+		return { { r.share[1] > 0.5 and r.share[1] < 0.8, "one star alone still bursts" } }
+	end,
+})
+add({
+	play = "figure", form = "fall", name = "Arrow Shower", class = "ranger", el = "physical", tier = 1, slot = "G", foes = { { 0, -19 }, { 4, -23 }, { -4, -17 } }, aim = corner, press = { 0.5, 1, 1.5 }, seconds = 6,
+	what = "four corners round them",
+	want = function(r)
+		return { { r.share[1] > 1.15 and r.share[1] < 1.35 and r.share[3] > 1.15, "arrows fall on all inside" } }
+	end,
+	shots = { 1.2, 2.1, 3 }, words = { "Mark four corners, a press each.", "Arrows fall on everything inside.", "Wave after wave." },
+	eye = { 16, 20, 10 }, look = { 0, 2, -17 },
+})
+
+-- ══ halves ══
+add({
+	play = "halves", form = "sunmoon", name = "Smite", class = "healer", el = "holy", tier = 1, foes = { { 0, -15 }, { 3, -17 } }, aim = { 0, -15 }, press = { 1.4 }, seconds = 4,
+	what = "the sun, then the moon",
+	want = function(r)
+		return { { r.share[1] > 1.7 and r.share[1] < 2.1, "both halves on one foe burst (two casts)" } }
+	end,
+	shots = { 0.4, 1.55, 1.8 }, words = { "This time the sun falls where you aim.", "Next time a moon flies from you.", "Whoever has both: a burst." },
+	eye = { 14, 11, 10 }, look = { 0, 3, -10 },
+})
+add({
+	play = "halves", form = "tide", name = "Purifying Wave", class = "healer", el = "holy", tier = 2, slot = "E", foes = { { 0, -7 }, { 6, -6 } }, friend = { -6, -3 }, aim = { 0, -7 }, press = { 1.4 }, seconds = 4,
+	what = "out, then in",
+	want = function(r)
+		return { { r.share[1] > 1.7 and r.share[1] < 2.1, "both waves burst (two casts)" }, { r.friend > 2 and r.me > 2, "the second one mends" } }
+	end,
+	shots = { 0.3, 1.5, 1.85 }, words = { "This time a wave throws them back.", "Next time it comes in with them, and mends you.", "Whoever has both: a burst." },
+	eye = { 15, 14, 14 }, look = { 0, 2, -3 },
+})
+add({
+	play = "halves", form = "seed", name = "Seed and Bloom", class = "healer", el = "life", tier = 3, foes = { { 0, -15 }, { 5, -17 }, { -5, -13 } }, aim = { 0, -15 }, press = { 1.4 }, seconds = 4,
+	what = "planted, then in bloom",
+	want = function(r)
+		return { { r.share[1] > 1.7 and r.share[1] < 2.2 and r.share[3] > 1.7, "every seed blooms (two casts)" }, { r.me > 3, "and mends you" } }
+	end,
+	shots = { 0.6, 1.5, 1.8 }, words = { "This time you plant seeds in them.", "Next time every seed blooms, wherever they are.", "And you mend with every flower." },
+	eye = { 14, 12, 8 }, look = { 0, 3, -11 },
+})
+
+-- ══ glide ══
+local function up(t: number): number
+	return if t < 0.4 then t / 0.4 * 11 elseif t < 3 then 11 - (t - 0.4) * 2.2 else math.max(0, 5.3 - (t - 3) * 30)
+end
+add({
+	play = "glide", form = "kite", name = "Gale Step", class = "ranger", el = "wind", tier = 1, slot = "E", foes = { { 0, -14 }, { 3, -22 }, { -6, -18 } }, aim = { 0, -14 }, press = { 0.8, 1.4, 2 }, seconds = 5, high = up,
+	what = "three blades from the air",
+	want = function(r)
+		return { { r.share[1] > 0.85 and r.share[1] < 1.35, "each press sends one down" } }
+	end,
+	shots = { 0.45, 0.92, 1.5 }, words = { "The wind lifts you.", "Press: a blade of wind down where you aim.", "Three of them before you land." },
+	eye = { 17, 12, 12 }, look = { 0, 7, -7 },
+})
+add({
+	play = "glide", form = "wings", name = "Wings of Light", class = "healer", el = "holy", tier = 3, slot = "E", foes = { { 0, -14 }, { 3, -20 } }, friend = { -3, -9 }, aim = { 0, -30 }, press = { 2.6 }, seconds = 5, high = up,
+	walk = function(t)
+		return { 0, -math.min(16, t * 7) }
+	end,
+	what = "over a friend, then over them",
+	want = function(r)
+		return { { r.share[1] > 0.6 and r.share[1] < 1.35, "they burn as you pass over" }, { r.friend > 3, "your friend mends" } }
+	end,
+	shots = { 0.45, 1.6, 2.95 }, words = { "Wings of light carry you.", "Friends under you mend, foes burn.", "Press: dive on them." },
+	eye = { 22, 12, 6 }, look = { 0, 6, -11 },
+})
+
+-- ══ triad ══
+add({
+	play = "triad", form = "songs", name = "Soft Light", class = "healer", el = "life", tier = 1, slot = "T", foes = { { 0, -7 }, { 5, -5 } }, friend = { -6, -3 }, aim = { 0, -7 }, press = { 0.8, 1.7, 2.6 }, seconds = 5,
+	what = "mend, guard, strike",
+	want = function(r)
+		return { { r.friend > 2 and r.me > 2, "the first mends all of you" }, { (r.friendGuard or 1) < 0.8, "the second guards" }, { r.share[1] > 1, "the third strikes" } }
+	end,
+	shots = { 0.5, 1.85, 2.72 }, words = { "Three notes over your head, a press each.", "The first mends you all, the second guards you.", "The third strikes." },
+	eye = { 13, 12, 14 }, look = { 0, 4, -2 },
+})
+add({
+	play = "triad", form = "elements", name = "Three Elements", class = "mage", el = "mana", tier = 3, slot = "Q", foes = { { 0, -15 }, { 4, -18 }, { -4, -19 } }, aim = { 0, -15 }, press = { 0.6, 1.3, 2 }, seconds = 5,
+	what = "all three on one",
+	want = function(r)
+		return { { r.share[1] > 1.2 and r.share[1] < 1.4, "all three on one foe burst" } }
+	end,
+	shots = { 0.45, 1.5, 2.3 }, words = { "Fire, frost and lightning over your head.", "Each press throws the next.", "All three on one foe: a burst." },
+	eye = { 14, 11, 10 }, look = { 0, 3, -9 },
 })
 
 function Scenes.list(_MovePlay: any): { any }
