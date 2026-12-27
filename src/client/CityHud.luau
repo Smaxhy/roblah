@@ -18,6 +18,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Notices = require(script.Parent:WaitForChild("Notices")) :: any
+local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme")) :: any
 
 local CityHud = {}
 
@@ -40,6 +41,7 @@ function CityHud.read(folder: Instance): { any }
 				center = center,
 				size = size,
 				color = c:GetAttribute("Color"),
+				inst = c,
 				order = tonumber(c:GetAttribute("Order")) or 0,
 			})
 		end
@@ -72,9 +74,9 @@ local function make(className: string, props: any, parent: Instance?): any
 	end
 	return inst
 end
-function CityHud.banner(name: string, tagline: string?, color: Color3?, found: boolean?)
+function CityHud.banner(name: string, tagline: string?, color: Color3?, found: boolean?, key: string?)
 	Notices.send({
-		level = if found then "say" else "place", tone = if found then "good" else "info", key = "place|" .. name,
+		level = if found then "say" else "place", tone = if found then "good" else "info", key = "place|" .. (key or name),
 		title = string.upper(name), text = tagline or "", color = color, icon = "act.map",
 	})
 end
@@ -138,6 +140,7 @@ function CityHud.start(isWalking: (() -> boolean)?)
 			GateVfx = require(script.Parent:WaitForChild("GateVfx", 5) :: ModuleScript)
 		end)
 		local current: any = nil
+		local told: { [string]: string } = {} -- (what each part of the city was last said to be)
 		local journal=require(script.Parent.TrailJournal)
         local stamps=journal.found
 		local visited=0
@@ -214,11 +217,26 @@ function CityHud.start(isWalking: (() -> boolean)?)
                 pcall(function() require(script.Parent.WorldSfx).play("bell.ring",nil,{volume=.32,pitch=1.25}) end)
             end
             if d and d.id=="Jeju" and d==current and pos then discover(pos-d.center) end
-			if d ~= current then
+			-- how this part of the city is (server/HunterLive/CityOrder): said as you walk in, once for
+			-- each time it changes. A street that's calm again says so to whoever is standing in it
+			local how, line = 0, nil
+			if d and d.inst then
+				how, line = tonumber(d.inst:GetAttribute("Streets")) or 0, d.inst:GetAttribute("StreetsLine")
+			end
+			local came = d ~= current
+			if came then
 				current = d
-				if d then
-					CityHud.banner(d.name, d.tagline, if typeof(d.color) == "Color3" then d.color else nil)
+			end
+			if d and how > 0 and type(line) == "string" then
+				if told[d.id] ~= line then
+					told[d.id] = line
+					CityHud.banner(d.name, line, if how >= 2 then Theme.tint.blood else Theme.tint.orange, nil, d.name .. "|" .. line)
 				end
+			elseif d and told[d.id] then
+				told[d.id] = nil
+				CityHud.banner(d.name, "Calm again. The shutters go up.", Theme.tint.green, nil, d.name .. "|calm" .. tostring(math.floor(os.clock())))
+			elseif d and came then
+				CityHud.banner(d.name, d.tagline, if typeof(d.color) == "Color3" then d.color else nil)
 			end
 		end)
 	end)

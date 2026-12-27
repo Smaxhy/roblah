@@ -233,6 +233,17 @@ Lines.street = {
 		"Quiet tonight.", "The last bus is gone.", "Walk where the lamps are.", "I can't sleep since the siren.", "You're out late too, Hunter.",
 		"Even the pigeons went home.", "It's never this quiet for long.",
 	},
+	-- a Gate broke in this part of the city: it's uneasy, or in chaos (server/HunterLive/CityOrder)
+	after = {
+		{
+			"I walk home before dark now.", "The baker shuts at four. Everybody shuts at four.", "Mind the barrier. They only just put it back up.", "My sister took the children to our aunt's.",
+			"Two eggs cost what three did.", "At least there's a patrol. I count them.", "You hear every door on this street now.", "They say it's safe. They said it from a car.",
+		},
+		{
+			"Don't stop. Just walk.", "Nobody lives on my floor any more. It's just me and the lift.", "Curfew's at nine. I'm in by eight.", "Can you still smell the smoke? I can't tell.",
+			"I bring water down to the patrol. They never ask for it.", "The bus goes round us now.", "One Gate shut, Hunter. That's all this street wants.", "I'm staying. Somebody has to feed the cats.",
+		},
+	},
 	-- what each part of the city talks about
 	place = {
 		downtown = { "The lift's broken. Forty floors.", "That screen never sleeps.", "A meeting about meetings.", "You can see three Gates from my desk. Could, I mean.", "I eat lunch by the fountain. It drowns out the phones." },

@@ -46,6 +46,7 @@ local Party: any = require(script.Parent.Party) :: any
 local HunterWorld = require(script.Parent.HunterWorld)
 local Bag = require(script.Parent.Bag)
 local Money = require(script.Parent.Money)
+local Scenes: any = require(script.Parent.Scenes) :: any
 
 local Sim = {}
 Sim.__index = Sim
@@ -4662,7 +4663,7 @@ function Sim:newLifeFromHeir(parent, relId: number, seed: number)
 	end
 	-- (pack.lifeLoops) how they were brought up, and whoever is still at home
 	if pack.lifeLoops and pack.lifeLoops.inherit then
-		pack.lifeLoops.inherit(self, parent, life)
+		pack.lifeLoops.inherit(self, parent, life, report)
 	end
 	-- (builds) an heir's own build (pack.builds)
 	if pack.builds then
@@ -6408,7 +6409,8 @@ function Sim:resolveOption(life: any, option: any, report: any, approachId: stri
 	end
 end
 
-function Sim:choose(life: any, index: number, approachId: string?)
+-- hands: what was pressed on a card you do with your hands (Engine/Scenes)
+function Sim:choose(life: any, index: number, approachId: string?, hands: any?)
 	if not life.alive then
 		return nil, "This life is over."
 	end
@@ -6420,7 +6422,24 @@ function Sim:choose(life: any, index: number, approachId: string?)
 	if not event then
 		return nil, "Nothing to decide."
 	end
-	local choice = event.choices[index]
+	local choice, move = event.choices[index], nil
+	if event.play then
+		-- (a card that's played: a step of it leaves it up, the last one says which choice happens)
+		local no
+		if hands ~= nil then
+			move, no = Scenes.hands(self, life, event, hands)
+		else
+			move, no = Scenes.answer(self, life, event, index)
+		end
+		if not move then
+			return nil, no
+		elseif move.step then
+			local going = newReport()
+			going.step = true
+			return going
+		end
+		choice, index = move.choice, move.index
+	end
 	if not choice then
 		return nil, "That isn't an option."
 	end
@@ -6429,10 +6448,10 @@ function Sim:choose(life: any, index: number, approachId: string?)
 		return nil, why
 	end
 	self:markTerms(life, event)
-	life.pending = nil
+	life.pending, life.play = nil, nil
 	local report = newReport()
 	local title = self:render(life, event.title)
-	local choiceLabel = self:render(life, choice.label)
+	local choiceLabel = (move and Scenes.label(self, life, event, move)) or self:render(life, choice.label)
 	self:push(life, report, { kind = "event", title = title, choice = choiceLabel, story = event.story ~= nil or nil, thread = self:threadOf(life, event) })
 	self:highlight(life, title)
 	if event.story then
@@ -6528,6 +6547,11 @@ function Sim:choose(life: any, index: number, approachId: string?)
 	end
 	-- (v0.19) the people this card introduces, and the party card it was
 	Party.afterChoice(self, life, event, index, report)
+	if move then
+		Scenes.after(self, life, event, move, report, function(result: any)
+			Effects.apply(self, life, result, report)
+		end)
+	end
 	life.sceneRel = nil
 	life.scene = nil
 	life.focusLink = nil

@@ -361,7 +361,10 @@ function Actors:whole(): (boolean, string?)
 			return false, name .. " hangs on no joint"
 		end
 	end
-	return root.Anchored == true, "it isn't anchored"
+	if not root.Anchored then
+		return false, "it isn't anchored"
+	end
+	return true
 end
 
 function Actors:_put()

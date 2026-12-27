@@ -1180,10 +1180,11 @@ function App.start()
 				return
 			end
 		end
-		closeEvent = EventCard.show(ctx, modalColumn, life.pending, function(index: number, approach: string?)
+		closeEvent = EventCard.show(ctx, modalColumn, life.pending, function(index: number, approach: string?, hands: any?)
 			closeEvent = nil
 			task.spawn(function()
-				local res = call("choose", { index = index, approach = approach })
+				-- (hands: what was pressed on a card you do yourself; the server plays it over)
+				local res = call("choose", { index = index, approach = approach, hands = hands })
 				if res then
 					applyResponse(res)
 				elseif state.lastError == "Nothing to decide." and ctx.actions.resync then
@@ -1253,6 +1254,22 @@ function App.start()
 			applyResponse(res)
 		end
 		return res
+	end
+	-- (UI/PlayedCard) one step of a card that's played: what the card says next; or nil and true when
+	-- that was the end of it after all; or nil when no answer came (press again)
+	function ctx.actions.cardStep(index: number): (any, boolean?)
+		local res = call("choose", { index = index })
+		if res and res.step then
+			if state.life then
+				state.life.pending = res.step
+			end
+			return res.step
+		elseif res then
+			closeEvent = nil
+			task.defer(applyResponse, res)
+			return nil, true
+		end
+		return nil
 	end
 	-- (v0.18) for tests and the mod menu: where the decision stands on this screen
 	function ctx.actions.decisionState()

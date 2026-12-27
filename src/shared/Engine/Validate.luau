@@ -7,6 +7,7 @@
 
 local Clash = require(script.Parent.Clash)
 local Avatar = require(script.Parent.Avatar)
+local Scenes: any = require(script.Parent.Scenes) :: any
 
 local Validate = {}
 
@@ -17,6 +18,8 @@ local Validate = {}
 --   wonder  rare and good, once in a life     crown   a rank, a class, a Monarch: power
 local SPECIAL = { story = 1, turn = 1, family = 1, loss = 1, wonder = 1, crown = 1 }
 local EVENT_KEYS = { id = 1, title = 1, text = 1, weight = 1, once = 1, cooldown = 1, tags = 1, when = 1, result = 1, choices = 1, source = 1, codex = 1, always = 1, dialogue = 1, art = 1, story = 1, lucky = 1, unlucky = 1, draws = 1, thread = 1, cutscene = 1, social = 1, terms = 1, episode = 1, step = 1, theme = 1, special = 1, rare = 1, scene = 1, focus = 1, dread = 1, partyCard = 1,
+	-- a card you play instead of read (Engine/Scenes)
+	play = 1,
 	-- (pack.variety) `group`: one of several ways to tell one moment, once a life; `takesSlot`: a
 	-- card dealt for this year comes in place of a random one
 	group = 1, takesSlot = 1 }
@@ -28,7 +31,10 @@ local CHOICE_KEYS = { label = 1, hint = 1, requires = 1, result = 1, clash = 1, 
 	-- pack.allyOf turns the word into a person; Engine/Party.allies)
 	with = 1,
 	-- the class a child is in a dream of being a Hunter (BitLeveling/Dream)
-	dream = 1 }
+	dream = 1,
+	-- (a card that's played, Engine/Scenes) found: only once you've looked there; second, missed: a
+	-- place you get to after another one, and one you never get to
+	found = 1, second = 1, missed = 1 }
 -- (BitLeveling) the tokens a Gate incident card fills (Engine/HunterWorld.luau: HW.tokens)
 local GATE_TOKENS = { gRank = 1, gARank = 1, gTrueRank = 1, gPlace = 1, gCity = 1, gCountry = 1, gAssoc = 1, gGuild = 1, gMonster = 1, gEnv = 1, gDead = 1, gScene = 1, gCrowd = 1, gTime = 1, gWarn = 1, gClass = 1, gInside = 1, gDungeon = 1, gBuild = 1, gArch = 1, gHeadline = 1, gNation = 1, gRaids = 1 }
 local ACTIVITY_KEYS = {
@@ -385,6 +391,7 @@ function Validate.run(pack)
 
 	local allowRelTokens = false -- {rel}, {relName}, {relKind}: only inside interactions
 	local allowCrewTokens = false -- {crew}, {crewNames}, {champion}: only inside expeditions
+	local allowWho = false -- {who}: only in the words of a card that's played
 	-- (BitLeveling) a pack's own Gate tokens on top of HW.tokens' (pack.hunterWorld.tokens: the guilds')
 	local packTokens = (type(pack.hunterWorld) == "table" and type(pack.hunterWorld.tokens) == "table" and pack.hunterWorld.tokens) or {}
 	-- (pack.variety) the people and the world a life was dealt: {vpPal}, {vwCity}...
@@ -408,7 +415,7 @@ function Validate.run(pack)
 			if (token == "actor" or token == "actorDistrict") and not (cond and cond.chronicle) then
 				warn(where, "uses {" .. token .. "} without when.chronicle (it will read \"someone\")")
 			end
-			if not BASE_TOKENS[token] and not GATE_TOKENS[token] and not packTokens[token] and not varietyTokens[token] and not (allowRelTokens and REL_TOKENS[token]) and not (allowCrewTokens and CREW_TOKENS[token]) then
+			if not BASE_TOKENS[token] and not GATE_TOKENS[token] and not packTokens[token] and not varietyTokens[token] and not (allowRelTokens and REL_TOKENS[token]) and not (allowCrewTokens and CREW_TOKENS[token]) and not (allowWho and token == "who") then
 				if pack.relationKinds[token] then
 					local gated = false
 					for _, k in asList(cond and cond.hasRelation) do
@@ -1075,9 +1082,12 @@ function Validate.run(pack)
 			local most = if e.story then 5 else 4
 			-- (hide: only the lives that have it see it. tests/main_story_check counts what each one sees)
 			local shown = 0
+			-- (where a talk or your own hands lead isn't a row of buttons, and what you find isn't there at first)
+			local led = type(e.play) == "table" and (e.play.kind == "talk" or e.play.kind == "hands")
 			for _, c in e.choices do
-				shown += if c.hide then 0 else 1
+				shown += if c.hide or c.found ~= nil or led then 0 else 1
 			end
+			shown = if led then 1 else shown
 			if #e.choices < 1 or shown > most then
 				err(where, "should have 1-" .. most .. " choices")
 			end
@@ -1090,6 +1100,14 @@ function Validate.run(pack)
 				checkCond(cw .. ".requires", c.requires)
 				checkOption(cw, c, e.when, CHOICE_KEYS)
 			end
+		end
+		if e.play ~= nil then
+			if e.dialogue ~= nil then
+				err(where, "a card is played or it has a dialogue, not both")
+			end
+			allowWho = true
+			Scenes.check(where, e, { err = err, warn = warn, cond = checkCond, tokens = checkTokens, result = checkResult, pack = pack })
+			allowWho = false
 		end
 		-- collect schedule/trigger targets
 		local function collect(r)
@@ -1111,6 +1129,8 @@ function Validate.run(pack)
 			collect(c.result)
 			collect(c.win)
 			collect(c.lose)
+			collect(c.second)
+			collect(c.missed)
 		end
 	end
 	for id in targeted do

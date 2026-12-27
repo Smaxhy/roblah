@@ -713,6 +713,13 @@ function Events.install(L: any): any
 			return -- (it never really started: nothing to tell, nobody to pay)
 		end
 		local paid = payout(ev, outcome)
+		if ev.kind == "break" and E.order then
+			local who = {}
+			for p in paid do
+				table.insert(who, p)
+			end
+			pcall(E.order.over, ev.inc, outcome, who)
+		end
 		local line = text or ev.endText or string.format("%s is over.", ev.title)
 		announce(line, if outcome == "won" then "good" else "danger", false)
 		for _, p in cityPlayers() do
@@ -1172,6 +1179,10 @@ function Events.install(L: any): any
 		if not okW then
 			warn("[Events] the broken street: " .. tostring(errW))
 		end
+		-- (how that part of the city is after it: server/HunterLive/CityOrder)
+		if E.order then
+			pcall(E.order.broke, inc)
+		end
 		begin("break", { inc = inc, incident = inc.id, rank = inc.rank, at = inc.pos })
 	end
 	function E.holdsBreak(inc: any, _t: number?): boolean
@@ -1366,7 +1377,7 @@ function Events.install(L: any): any
 		for _, w in table.clone(E.wrecks) do
 			if now - w.made > (W.keep or 900) then
 				E.clearWreck(w)
-			elseif w.state == "waiting" and now >= (w.crewAt or math.huge) then
+			elseif w.state == "waiting" and now >= (w.crewAt or math.huge) and not (E.order and E.order.hold(w.at)) then
 				-- the Association's repair crew, at the tape
 				w.state = "repair"
 				for k = 1, (W.crew or 2) do
