@@ -308,7 +308,7 @@ local said = #(env.warnings or {})
 local n = 0
 for _, s in Scenes.list(MP) do
 	local name = s.play .. " " .. s.form
-	if not wanted(name) then
+	if not wanted(name .. " " .. tostring(s.name)) then -- ("march riders", or "Stone Host")
 		continue
 	end
 	n += 1
