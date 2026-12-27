@@ -1001,7 +1001,7 @@ function LS.install(pack: any): any
 	-- (of those, the ones that lose nothing by waiting a year, when it's already a full one)
 	local PATIENT = { "ot_", "sp_", "lsr_", "lsk_", "ls_", "ms_" }
 	local PRESSING = { "ls_walk_", "ls_night_", "ls_morning_" }
-	local STORY = { "ws_salt_", "lc_", "mem_", "rt_", "bn_lost" }
+	local STORY = { "ws_salt_", "lc_", "mem_", "rt_", "bn_lost", "fo_" }
 	-- (a card about somebody close, Bonds: it takes the room that's left once everything that was due has
 	-- had its turn, and none at all in a year with a card in line that can open or shut a door. A door is
 	-- what makes this life another one. After three years in line it has its turn all the same, and after
@@ -1046,7 +1046,7 @@ function LS.install(pack: any): any
 		return any(id, GATES) and not (starts(id, "ws_far_") and string.find(id, "_thanks", 1, true) ~= nil)
 	end
 	function api.isOwn(id: string): boolean
-		return any(id, { "ls_", "lsk_", "lsr_", "lc_", "mem_", "rt_", "wy_", "ms_", "mk_", "bn_" })
+		return any(id, { "ls_", "lsk_", "lsr_", "lc_", "mem_", "rt_", "wy_", "ms_", "mk_", "bn_", "fo_" })
 	end
 	-- a Gate card that isn't coming: the year forgets it was about to
 	local function dropGate(life: any, id: string)

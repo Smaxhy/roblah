@@ -137,6 +137,9 @@ for r = 1, 6 do
 		hw = "evacuated",
 		result = { sanity = -1 - math.floor(r / 2), log = { "You walked out past the tape with everyone else and didn't look back until you were three streets away.", "You left with the crowd. A man beside you was carrying a fish tank. Nobody asked him about it, and nobody asked you anything either.", "You went home by the long way. The kettle had boiled before you noticed your hands.", "You were on the first bus out. It was very quiet on that bus.", "You walked, then you walked faster. At the corner you looked back. Someone was going the other way." } },
 	}
+	-- (with a licence in your pocket it's a no, and what it's likely to mean is said first: {gSkip})
+	local cityWalkOn = table.clone(cityGetClear)
+	cityWalkOn.hint = "{gSkip}"
 	local cityCrowd = {
 		label = "Keep the crowd moving",
 		hint = "Somebody has to stop the crush at the crossing.",
@@ -186,14 +189,15 @@ for r = 1, 6 do
 				lose = { vitality = hurt(r, 0.8), sanity = -6, log = "You got three rooms in before you knew you'd made a mistake. The measurement team found you at the entrance.", cause = "Killed alone inside an unregistered Gate" },
 			},
 			cityCrowd,
-			cityGetClear,
+			cityWalkOn,
 		} },
 	}
 	for _, v in cityCards do
 		add({
 			id = "hw_city_" .. L .. v.suffix,
 			title = "{gARank} Gate in {gCity}",
-			text = "{gScene} {gWarn}",
+			-- ({gStake}: who lives there, how long it holds, and who of yours is near it: Fallout.luau)
+			text = "{gScene} {gWarn} {gStake}",
 			art = "gate_street",
 			tags = if r >= 4 then { "danger", "gate" } else { "gate" },
 			choices = v.choices,
@@ -265,7 +269,7 @@ for r = 1, 6 do
 		add({
 			id = "hw_break_" .. L .. v.suffix,
 			title = if v.suffix == "_h" then "Emergency Call: Dungeon Break at {gPlace}" else "Dungeon Break: {gPlace}",
-			text = "{gScene} {gWarn}",
+			text = "{gScene} {gWarn} {gStake}",
 			art = "gate_street",
 			tags = { "danger", "gate" },
 			choices = v.choices,
@@ -309,7 +313,7 @@ for r = 1, 6 do
 				fled = { sanity = -4, log = "You backed out of the boss room. The team finished it without you, and the share reflected it." },
 			}),
 			rear,
-			{ label = "Leave your name off the roster", hint = "There'll be other Gates.", hw = "declined", result = { sanity = 1, log = { "You didn't sign. The raid went in without you.", "You read the list twice and put the pen back. It was somebody else's name by lunch.", "You had dinner instead. The raid was on the news at ten, and all of them walked out of it.", "You said no. The clerk said, 'Fair enough,' and seemed to mean it." } } },
+			{ label = "Leave your name off the roster", hint = "{gSkip}", hw = "declined", result = { sanity = 1, log = { "You didn't sign. The clerk turned the list round to the next in the queue.", "You read the list twice, and put the pen back. It was on a string anyway.", "You had dinner instead. It was a good dinner. You left the news on.", "You said no. The clerk said, 'Fair enough,' and seemed to mean it." } } },
 		} },
 		-- your guild bought the licence
 		{ suffix = "_guild", title = "Guild Raid: {gRank} Gate at {gPlace}", choices = {
@@ -319,7 +323,7 @@ for r = 1, 6 do
 				fled = { sanity = -4, log = "You backed out of the boss room. The team finished it without you, and the share reflected it." },
 			}),
 			rear,
-			{ label = "Ask to sit this one out", hint = "The guild master decides who goes. You can ask.", hw = "declined", result = { sanity = 1, charisma = -1, log = { "You asked off the list. The guild master said fine in the voice that means it has been noted.", "You said you had a thing. Everybody knew there wasn't a thing. They went without you, and brought you back a rock.", "'Fair enough,' said the guild master, and crossed you off, and wrote the rookie in. You rang at eight to see if the rookie was home. He was.", "You swapped with someone who wanted the money more. She sent you a photo of the boss with its tongue out." } } },
+			{ label = "Ask to sit this one out", hint = "{gSkip}", hw = "declined", result = { sanity = 1, charisma = -1, log = { "You asked off the list. The guild master said fine in the voice that means it has been noted.", "You said you had a thing. Everybody knew there wasn't a thing.", "'Fair enough,' said the guild master, and crossed you off, and ran a finger down the list for somebody else.", "You asked around for somebody to swap with. 'I'll see who's free,' said the healer, and went to look." } } },
 		} },
 		-- your own guild: the licence is yours to buy
 		{ suffix = "_own", title = "Gate Licence: {gRank} Gate at {gPlace}", choices = {
@@ -336,7 +340,7 @@ for r = 1, 6 do
 				win = { charisma = 2, money = { math.floor(pay[1] * 1.6) - fee, math.floor(pay[2] * 1.6) - fee }, log = { "They came out in four hours with the crates full and nobody carried. You signed the collection receipt with a hand that had finally stopped shaking.", "You waited by the phone and tidied the same shelf three times. They came back loud, and hungry, and all of them." } },
 				lose = { money = -fee, sanity = -6, charisma = -1, log = "They came out early, carrying two of their own, with nothing. The licence was wasted, and you were the one who had sent them." },
 			},
-			{ label = "Let another guild have it", hint = "The licence goes to auction in the morning.", hw = "declined", result = { sanity = 1, log = { "Ironvale bought it. They sent a card. It had glitter in it.", "You went home early instead, and nobody knew what to do with you.", "It sold for twice what it was worth. You'd have paid three times.", "Your team had the evening off. One of them learned to juggle.", "Another guild had it cleared by six. You read about it over a very good soup.", "You slept badly. Then you slept very well.", "You passed. A bigger guild bought it by lunch.", "You let it go. You saw their van go past on the way there, and they waved.", "You put the printout in the bin. Your vice-master took it out again, and sighed, and put it back.", "Not this one. You kept the money, and slept." } } },
+			{ label = "Let another guild have it", hint = "{gSkip}", hw = "declined", result = { sanity = 1, log = { "You left it for the auction. Ironvale sent a card to say thank you. It had glitter in it.", "You went home early instead, and nobody knew what to do with you.", "You did the sums again in bed. It still didn't add up. You did them once more.", "Your team had the evening off. One of them learned to juggle.", "You read the printout again over a very good soup, and then you stood the bowl on it.", "You slept badly. Then you slept very well.", "You passed. The desk said it would try the bigger guilds.", "You let it go. The driver had the van running already. He turned it off again, quite slowly.", "You put the printout in the bin. Your vice-master took it out again, and sighed, and put it back.", "Not this one. You kept the money, and slept." } } },
 		} },
 	}
 	for _, v in raidCards do
@@ -344,7 +348,7 @@ for r = 1, 6 do
 			id = "hw_raid_" .. L .. v.suffix,
 			title = v.title,
 			-- ({gInside}: the kind of place the Gate opens onto, and a line about it: DungeonTypes)
-			text = "{gScene} {gWarn} {gInside}",
+			text = "{gScene} {gWarn} {gInside} {gStake}",
 			art = "gate_cave",
 			tags = if r >= 3 then { "danger", "gate" } else { "gate" },
 			choices = v.choices,

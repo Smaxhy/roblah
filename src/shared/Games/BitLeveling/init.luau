@@ -69,6 +69,9 @@ do
 	require(script:WaitForChild("MemoryGates")).install(pack)
 	-- (what a bond gives, in five steps: Bonds.luau, Events/Bond_Cards)
 	require(script:WaitForChild("Bonds")).install(pack)
+	-- (what your choices do: a Gate you let go is cleared by somebody else, or breaks, in a street with
+	-- people in it, and it's remembered: Fallout.luau, Events/Fallout_*)
+	require(script:WaitForChild("Fallout")).install(pack)
 end
 -- (the estate) the Hunter Association's standing and rules, mana crystals as crafting
 -- materials and scrolls, and very expensive assets that do something (Estate.luau,
