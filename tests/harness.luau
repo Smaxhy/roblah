@@ -2296,7 +2296,14 @@ function Harness.boot(dev, opts)
 	function h.respawn(apart: number?)
 		local p = localPlayer
 		local old = p.Character
+		-- (the server makes every body the same way and writes on it what it knows of you: without that the city's
+		-- windows were told "Enter the city first." for good)
+		local known = {}
 		if old then
+			pcall(function()
+				known = old:GetAttributes()
+			end)
+			known.__harnessKey = nil -- (the rig's own mark: two things with one mark are one thing to it)
 			local leaving = signalsOf[p] and signalsOf[p].CharacterRemoving
 			if leaving then
 				leaving:Fire(old)
@@ -2321,6 +2328,9 @@ function Harness.boot(dev, opts)
 			return b
 		end
 		ch.PrimaryPart = part("HumanoidRootPart")
+		for k, v in known do
+			ch:SetAttribute(k, v)
+		end
 		ch.Parent = wrap(realWorkspace)
 		p.Character = ch
 		local came = signalsOf[p] and signalsOf[p].CharacterAdded

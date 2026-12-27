@@ -36,8 +36,16 @@ Net.READS = {
 	gdView = true, gdPage = true, gwState = true, fgOpen = true, crView = true, asView = true, hqView = true,
 	mkOpen = true, mkSearch = true,
 	hwBag = true, hwProg = true, hwBuild = true, hwLadder = true, hwRanks = true, hwFates = true, hwBoard = true,
-	hwLive = true, hwEvents = true,
+	hwLive = true, hwEvents = true, hwFriends = true,
 }
+-- (one name for a page and for what is done on it: without this word of what is sent, or with "view" in it, it only
+-- looks. They were moves: TRY AGAIN on a page that didn't come was turned away while the first look was still out)
+Net.LOOKS = {
+	hwWork = "op", hwHunt = "op", hwGuildHome = "op", hwStreetWar = "mode", hwSiege = "mode",
+	hwApothecary = "buy", hwStories = "answer", hwSkillBar = "slot", hwPlaces = "tide",
+}
+-- (and these with list = true)
+Net.LISTS = { hwTravel = true, hwWorldTravel = true }
 -- (what the server says when it did nothing: server/init's request plumbing)
 Net.TURNED_AWAY = {
 	["Still working on your last move."] = true,
@@ -49,6 +57,13 @@ Net.SLOW = "The server is slow right now. Try again."
 function Net.isRead(action: string, payload: any?): boolean
 	if action == "characterSlots" then
 		return type(payload) ~= "table" or payload.slot == nil
+	end
+	local sent: any = if type(payload) == "table" then payload else {}
+	local word = Net.LOOKS[action]
+	if word then
+		return sent[word] == nil or sent[word] == "view"
+	elseif Net.LISTS[action] then
+		return sent.list == true
 	end
 	return Net.READS[action] == true
 end

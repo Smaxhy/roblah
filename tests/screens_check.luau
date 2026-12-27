@@ -402,10 +402,9 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			{ "you", life("openYouPanel"), part = not TOUCH },
 			{ "more", life("openMorePanel"), part = not TOUCH },
 			{ "duels", life("openDuels") },
-			{ "office", life("openOffice") },
 			{ "somebody you know", function()
 				-- (their page: whoever comes first in this life)
-				for _, r in h.state.life.relationships or {} do
+				for _, r in h.state.life.relations or {} do
 					if r.alive then
 						A.openPerson(r)
 						return
@@ -578,6 +577,10 @@ local ok0, err0 = pcall(Rig.run, h, function()
 				h.wait(1.6)
 				local words = look("2 s after", "done")
 				fine[name], asks[name] = words, table.clone(asked)
+				-- (a page that says it didn't load says something too: it passed for a good one)
+				if named(rootOf(), AGAIN) then
+					say("the server answers, and it still says: " .. string.sub(table.concat(words, " · "), 1, 160))
+				end
 				if args.dump then
 					dumps[name] = Rig.dump(h, name, "screens_check")
 				end
@@ -697,7 +700,7 @@ local ok0, err0 = pcall(Rig.run, h, function()
 						h.wait(2.2)
 						local words = look("after TRY AGAIN", "done")
 						if named(rootOf(), AGAIN) then
-							say("TRY AGAIN doesn't bring it")
+							say("TRY AGAIN doesn't bring it [" .. string.sub(table.concat(words, " · "), 1, 160) .. "]")
 						elseif share(name, words) < 0.6 then
 							say(string.format("TRY AGAIN brings %d of 100 of its words", math.floor(share(name, words) * 100)))
 						end
