@@ -889,7 +889,11 @@ local function bury(list)
 	for _, item in list do
 		local real = realOf[item]
 		signalsOf[item], propSignals[item], attrSignals[item], watched[item] = nil, nil, nil, nil
-		if real then
+		-- (somebody who heard of it may have destroyed this one already, by itself: a page takes its fade
+		-- along, Kit.foot. Lune raises for anything asked of it then, and the window would stay)
+		if real and pcall(function()
+			return real.Name
+		end) then
 			proxyOf[real], vpCamera[real], avatarOf[real], born[real] = nil, nil, nil, nil
 			if Harness.net.real then
 				graveN += 1
