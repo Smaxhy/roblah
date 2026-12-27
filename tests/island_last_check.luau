@@ -58,7 +58,8 @@ Rig.run("island_last_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	local function out(name: string): number
 		local n = 0
 		for _, m in t.named(name) do
-			n += if m:IsDescendantOf(R.run.root) then 1 else 0
+			local at = m.PrimaryPart and m.PrimaryPart.CFrame.Position
+			n += if at and R.on(at) == "saltwind" then 1 else 0
 		end
 		return n
 	end

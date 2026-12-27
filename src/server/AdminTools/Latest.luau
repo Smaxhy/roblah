@@ -8,6 +8,8 @@
 	power    you are asked which power to keep                                  (HunterLive/KeepPower)
 	streets  how the part of the city you stand in is: chaos, uneasy, calm      (HunterLive/CityOrder, Fallout)
 	dailySeven   day seven of the daily reward, the next time they join         (server/init dailyCheck)
+	isle     Saltwind Island as a story, from any of its four acts, or one of its films at once: the island
+	         opens, you are taken there, and what comes before that act is over (HunterLive/IslandActs)
 	The stories you play and the glowing cards are ordinary cards: `catalog` lists them, and the menu
 	starts them with the op every card is started with (event).
 ]]
@@ -134,6 +136,98 @@ function Latest.new(env: any): any
 			env.pushLife(who.target, who.session, nil, nil)
 		end
 		return nil, (district.name or "This part of the city") .. (if to == 0 then " is calm again." elseif to >= 90 then " is in chaos. Look around you." else " is uneasy.")
+	end
+
+	-- (the stage of the operation an act begins with; 0: on the boat. And the act each film belongs to)
+	local STAGE = { 0, 1, 3, 4 }
+	local FILM = { crossing = 1, tide = 2, wings = 3, home = 4, away = 4 }
+	L.tests.isle = true
+	function ops.isle(who: any, a: any): (string?, string?)
+		local HL = live(who)
+		local E, R = HL and HL.events, HL and HL.arcs and HL.arcs.islands
+		if not (E and R) then
+			return OUT
+		elseif R.run and R.run.arc ~= "saltwind" then
+			return "Another island is open. End it first."
+		end
+		local film = if FILM[a.film] then a.film else nil
+		local act = if film then FILM[film] else math.clamp(math.floor(tonumber(a.act) or 1), 1, 4)
+		local want = if film == "tide" then 2 else STAGE[act]
+		local player = who.target
+		local function stage(): number
+			local run = R.run
+			return if not (run and run.ev and run.ops) or run.ev.phase == "call" then 0 else run.ops.stage or 0
+		end
+		-- (it is further than that already: from the start again)
+		local was = R.run
+		if was and (was.over or stage() > want or want == 0 and stage() == 0 and was.ev and was.ops.acts.landed) then
+			R.stop()
+		end
+		if not R.run and not E.start("saltwind", { wait = 2 }) then
+			return "The island can't open right now. Press it again in a moment."
+		end
+		local run, turn = R.run, {}
+		L.isle = turn -- (a newer press wins)
+		local function on(): boolean
+			return L.isle == turn and R.run == run and not run.over and player.Parent ~= nil
+		end
+		task.spawn(function()
+			for _ = 1, 300 do
+				if not on() then
+					return
+				elseif run.built and run.ev then
+					break
+				end
+				task.wait(0.5)
+			end
+			if not run.ev then
+				return
+			end
+			run.out[player.UserId] = nil
+			if not R.players("saltwind")[1] or not table.find(R.players("saltwind"), player) then
+				local r = R.board(player, "saltwind")
+				if not (r and r.ok) then
+					pcall(S.pushTo, player, { toast = r and r.error or "The boat couldn't take you." })
+					return
+				end
+				task.wait(0.6)
+			end
+			for _ = 1, 90 do
+				if not on() or stage() >= want then
+					break
+				elseif not run.ops.acts.filming() then
+					R.skip()
+				end
+				task.wait(0.8)
+			end
+			if not on() then
+				return
+			end
+			-- (to where it happens; the wings and the queen are a long way from the boats)
+			if want >= 3 and run.ops.front then
+				R.lead(player, run.ops.front, run.ev.at)
+			end
+			if film == "tide" and not run.ops.acts.tide.start(os.clock()) then
+				run.ops.acts.film("tide")
+			elseif film == "home" or film == "away" then
+				-- (she is up: then she falls, or the time is over)
+				for _ = 1, 40 do
+					if not on() or run.ops.bossUp() and not run.ops.acts.filming() then
+						break
+					end
+					task.wait(0.5)
+				end
+				task.wait(1)
+				if on() then
+					if film == "home" then
+						run.ops.skip()
+					else
+						run.ops.timeUp()
+					end
+				end
+			end
+		end)
+		return nil, if act == 1 then "The Tern casts off as soon as the island stands: about half a minute." else "You're taken there: about half a minute."
 	end
 
 	function ops.dailySeven(who: any): (string?, string?)

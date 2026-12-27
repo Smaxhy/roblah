@@ -1341,6 +1341,12 @@ local function palm(a: any): Vector3
 	local up, out = rad(arm[1] or 0), rad(arm[2] or 0)
 	return (a.ground * F(V(1.5 + 1.5 * sin(out), 3.6 - 1.5 * cos(up) * cos(out), -1.5 * sin(up)) * s)).Position
 end
+-- parts from here and there, for K.unseen, which asks a body for what is in it
+local function these(list: { any }): any
+	return { GetDescendants = function()
+		return list
+	end }
+end
 -- somebody nobody asked the name of: what they look like is theirs (the same one every time)
 local function stranger(K: any, S: any, key: string, at: CFrame, small: number?): any
 	local Looks = shared("Hunter", "Looks")
@@ -1382,11 +1388,6 @@ function Film.home(P: any, S: any, d: any, api: any): boolean
 				table.insert(clutter, q)
 			end
 		end
-	end
-	local function these(list: { any }): any
-		return { GetDescendants = function()
-			return list
-		end }
 	end
 	local others = hideReal(K, S, on(60, DECK, 836), 60, { these(clutter) })
 	local here: { [string]: boolean } = {}
@@ -1662,10 +1663,10 @@ function Film.home(P: any, S: any, d: any, api: any): boolean
 
 	-- 3. back and up over the water: all of them waving, the Tern coming alongside, the island in the first light
 	P:shot(2.4, function(k: number)
-		local a, b, c = on(60, 8.6, 876), on(52, 10, 922), on(37, 30, 990)
+		local a, b, c = on(57, 10.4, 868), on(50, 18, 896), on(33, 27, 958)
 		local q = 1 - k
-		return a * (q * q) + b * (2 * q * k) + c * (k * k), on(lerp(60, 80, k), lerp(9, 17, k), lerp(840, 800, k))
-	end, { ease = "inOut", fov = { 46, 56 }, roll = { -1, 0.5 }, collide = false })
+		return a * (q * q) + b * (2 * q * k) + c * (k * k), on(lerp(60, 77, k), lerp(8.6, 15, k), lerp(846, 804, k))
+	end, { ease = "inOut", fov = { 46, 54 }, roll = { -1, 0.5 }, collide = false })
 	P:at(5.52, function()
 		for i, s in stands do
 			if s.a ~= ros and s.a ~= birk then
@@ -1705,7 +1706,14 @@ function Film.away(P: any, S: any, d: any, api: any): boolean
 	-- (she sails out: her bow to the open sea)
 	local KEEL = F(on(62, -5, 958)) * A(0, pi, 0)
 	K.look(on(60, 5, 900), origin.Y + 5)
-	local others = hideReal(K, S, on(60, 5, 836), 90)
+	-- (and the two buoys of the harbour's mouth: the lens goes past where they float)
+	local buoys = {}
+	for _, q in (island("saltwind", "Harbour") or S.folder):GetDescendants() do
+		if q:IsA("BasePart") and string.sub(q.Name, 1, 4) == "Buoy" then
+			table.insert(buoys, q)
+		end
+	end
+	local others = hideReal(K, S, on(60, 5, 836), 90, { these(buoys) })
 	local hero = tern(K, S, T, KEEL)
 	if not hero then
 		return false
@@ -1727,9 +1735,43 @@ function Film.away(P: any, S: any, d: any, api: any): boolean
 		K.mood(night)
 	end
 
-	-- ── on her deck: whoever lived, close together, a blanket round each ──
+	-- ── on her deck: whoever lived, close together round a lamp, a blanket round each ──
+	local LAMP = V(0, DECK, -7.4)
 	local riders = {}
-	local BLANKETS = { rgb(164, 64, 56), rgb(70, 104, 132), rgb(196, 148, 72), rgb(92, 116, 92), rgb(142, 96, 124) } -- art: relief blankets
+	local BLANKETS = { rgb(158, 66, 58), rgb(66, 98, 128), rgb(188, 142, 72), rgb(88, 112, 90), rgb(132, 92, 118) } -- art: relief blankets
+	-- cloth round somebody: over the shoulders, down the back and the sides, open in front, a pale stripe above
+	-- the hem. Fold beside fold, each of them soft, and no two alike
+	local function blanket(s: number, down: number): { any }
+		local seed = #riders
+		local color, parts = BLANKETS[seed % #BLANKETS + 1], {}
+		local N, GAP = if K.low then 6 else 11, rad(34)
+		local function soft(size: Vector3, at: CFrame, tint: Color3)
+			table.insert(parts, { K.egg(size * s, F(), tint, M.Fabric), F(at.Position * s) * at.Rotation })
+		end
+		for i = 0, N - 1 do
+			local k = (i + 0.5) / N
+			local w = GAP + (2 * pi - 2 * GAP) * k
+			local r = 0.16 * sin(i * 2.4 + seed)
+			local top, foot = V(sin(w) * 1.7, 1.12, 0.12 - cos(w) * 0.74), V(sin(w) * (2.42 + r), down - 0.3 * hash(i, 420 + seed), 0.16 - cos(w) * (1.62 + r))
+			local up = (top - foot).Unit
+			local out = V(sin(w), 0, -cos(w))
+			local side = up:Cross(out).Unit
+			local at = CFrame.fromMatrix((top + foot) / 2, side, up, side:Cross(up))
+			local long = (top - foot).Magnitude + 0.7
+			local wide = (if N == 6 then 3 else 1.86) + 0.3 * hash(i, 422 + seed)
+			local tint = color:Lerp(BLACK, 0.03 + 0.16 * hash(i + seed * 10, 421))
+			soft(V(wide, long, 0.86), at, tint)
+			if not K.low then
+				soft(V(wide * 0.84, 0.34, 0.9), at * F(0, -long * 0.29, -0.03), rgb(226, 214, 190)) -- art: its pale stripe
+			end
+		end
+		-- (over the shoulders and up round the neck)
+		for q = -1, 1, 2 do
+			soft(V(2.5, 1.05, 1.96), F(q * 1.12, 0.98, 0.16) * A(0, 0, -q * 0.22), color:Lerp(WHITE, 0.05))
+		end
+		soft(V(2.1, 0.72, 1.7), F(0, 1.24, 0.22) * A(-0.16, 0, 0), color:Lerp(WHITE, 0.1))
+		return parts
+	end
 	local function sits(a: any, x: number, z: number, yaw: number, mood: string, stand: boolean?, small: number?): any
 		if not a then
 			return nil
@@ -1737,26 +1779,22 @@ function Film.away(P: any, S: any, d: any, api: any): boolean
 		local s = small or 1
 		local at = F(x, DECK + (if stand then 0 else -1.45 * s), z) * A(0, rad(yaw), 0)
 		a:place(KEEL * at)
-		a:snap(if stand then CLASP else { root = { 8, 0, 0 }, neck = { 8, 0, 0 }, ra = { 48, -34, 0 }, la = { 48, -34, 0 }, rl = { 84, 7 }, ll = { 80, 7 } })
+		local k = #riders
+		a:snap(if stand then CLASP else { root = { 6 + 5 * hash(k, 422), 0, 5 * (hash(k, 423) - 0.5) }, neck = { 4 + 8 * hash(k, 424), 26 * (hash(k, 425) - 0.5), 0 }, ra = { 52, -36, 0 }, la = { 52, -36, 0 }, rl = { 84, 7 }, ll = { 78, 9 } })
 		a:mood(mood)
-		local color = BLANKETS[#riders % #BLANKETS + 1]
-		-- (over the shoulders, open in front; its hem on the planks)
-		local parts = {
-			{ K.egg(V(4.7, 3.3, 3.1) * s, F(), color, M.Fabric), F(0, 0.12 * s, 0.34 * s) },
-			{ K.egg(V(5.1, 2.6, 3.5) * s, F(), color:Lerp(BLACK, 0.14), M.Fabric), F(0, -0.95 * s, 0.42 * s) },
-			{ K.egg(V(3.3, 0.9, 2.5) * s, F(), color:Lerp(WHITE, 0.24), M.Fabric), F(0, 1.06 * s, 0.1 * s) },
-		}
-		table.insert(riders, { a = a, at = at, parts = parts, seed = #riders })
+		table.insert(riders, { a = a, at = at, parts = blanket(s, if stand then -2.4 else -1.3), seed = k })
 		return a
 	end
+	-- (the first one here sits next to the lens. All of them turned to the lamp)
 	local n = 0
-	local PLACES = { { -4.6, -6.5, -150 }, { 4.4, -5.2, 150 }, { -5.6, -1.4, -118 }, { 5.6, -0.6, 118 }, { -2.2, 3.4, 176 }, { 2.4, 3.6, -170 }, { -6.4, 4, -100 }, { 6.6, 4.4, 96 } }
+	local PLACES = { { -2.5, -3.6 }, { 1.4, -2.6 }, { 5, -3.4 }, { -5.8, -0.6 }, { 6.9, -7.4 }, { -1, 1.4 }, { 3.6, 1.6 }, { 6.8, 1 } }
 	local function next_(a: any, mood: string, small: number?)
 		if a then
 			n += 1
 			local q = PLACES[n]
 			if q then
-				sits(a, q[1], q[2], q[3], mood, false, small)
+				local to = V(LAMP.X - q[1], 0, LAMP.Z - q[2])
+				sits(a, q[1], q[2], math.deg(math.atan2(-to.X, -to.Z)) * 0.7, mood, false, small)
 			else
 				a:hide()
 			end
@@ -1777,18 +1815,51 @@ function Film.away(P: any, S: any, d: any, api: any): boolean
 		end
 	end
 	-- Tilda at the stern: she looks back for both of them
-	local tilda = sits(K.cast_(T, "tilda", KEEL), 1.6, 30.6, 180, "sad", true)
+	local tilda = sits(K.cast_(T, "tilda", KEEL), -4.7, 31.9, 180, "sad", true)
 	K.every(function(t: number)
 		for _, r in riders do
 			local cf = boat * r.at
 			r.a:place(cf)
-			local breath = 1 + 0.012 * sin(t * 2 + r.seed)
 			local root = r.a.root and r.a.root.CFrame or cf
+			local breath = F(0, 0.03 * sin(t * 2 + r.seed), 0) * A(0.012 * sin(t * 2 + r.seed), 0, 0)
 			for _, q in r.parts do
-				q[1].CFrame = root * q[2] * F(0, 0.03 * (breath - 1) * 40, 0)
+				q[1].CFrame = root * breath * q[2]
 			end
 		end
 	end)
+	-- a storm lamp on the planks, in the middle of them
+	do
+		local IRON = rgb(74, 66, 62) -- art: the lamp's iron
+		local rig = {}
+		local function iron(size: Vector3, at: CFrame, round: boolean?)
+			table.insert(rig, { if round then K.egg(size, F(), IRON, M.Metal) else K.part(size, F(), IRON, M.Metal), at })
+		end
+		iron(V(1.24, 0.42, 1.24), F(0, 0.2, 0), true)
+		iron(V(1.2, 0.5, 1.2), F(0, 1.62, 0), true)
+		iron(V(0.5, 0.34, 0.5), F(0, 1.9, 0), true)
+		for q = 0, 3 do
+			local w = q * pi / 2 + 0.6
+			iron(V(0.07, 1.3, 0.07), F(cos(w) * 0.47, 0.92, sin(w) * 0.47))
+		end
+		for q = -1, 1, 2 do
+			iron(V(0.07, 0.8, 0.07), F(q * 0.46, 2, 0) * A(0, 0, q * 0.42))
+		end
+		iron(V(0.62, 0.08, 0.08), F(0, 2.36, 0))
+		local glass = K.egg(V(0.84, 1.24, 0.84), F(), rgb(255, 214, 150), M.Glass, 0.72) -- art: its glass
+		local flame = lit(K, V(0.42, 0.86, 0.42), F(), rgb(255, 218, 146), 0) -- art: its flame
+		local l = K.light(LAMP, rgb(255, 188, 108), 2.6, 17) -- art: lamplight
+		K.every(function(t: number)
+			local at = boat * F(LAMP)
+			glass.CFrame, flame.CFrame = at * F(0, 0.94, 0), at * F(0, 0.88 + 0.02 * sin(t * 13), 0)
+			for _, q in rig do
+				q[1].CFrame = at * q[2]
+			end
+			if l then
+				l.Parent.CFrame = at * F(0, 2.3, 0)
+				l.Brightness = 2.5 + 0.22 * sin(t * 11) + 0.1 * sin(t * 27)
+			end
+		end)
+	end
 	-- the lamp on her deck, and one in the wheelhouse
 	local function hung(at: CFrame, bright: number, range: number)
 		local l = K.light((boat * at).Position, rgb(255, 198, 118), bright, range) -- art: a storm lamp
@@ -1799,13 +1870,12 @@ function Film.away(P: any, S: any, d: any, api: any): boolean
 			end
 		end)
 	end
-	hung(F(0.6, 17.6, 3.4), 2.4, 26)
-	hung(F(3.2, 17.4, 9.8), 1.3, 14)
-	hung(F(0, 17, 32), 1.1, 13)
+	hung(F(0.6, 18.4, 0.6), 0.9, 18)
+	hung(F(-8.4, 15.6, 28.6), 1.5, 9)
 	local lamp = lit(K, V(0.8, 1.05, 0.8), F(), rgb(255, 210, 132), 0.04) -- art: the lamp on the boom
 	local hook = K.part(V(0.1, 3, 0.1), F(), rgb(60, 54, 50), M.Metal) -- art: its hook
 	K.every(function(t: number)
-		local at = boat * F(0.6 + 0.3 * sin(t * 1.3), 17.6, 3.4)
+		local at = boat * F(0.6 + 0.3 * sin(t * 1.3), 18.4, 0.6)
 		lamp.CFrame, hook.CFrame = at, at * F(0, 2, 0)
 	end)
 
@@ -1881,13 +1951,13 @@ function Film.away(P: any, S: any, d: any, api: any): boolean
 		end)
 	end
 
-	-- 1. on her deck, low, in the light of the lamp: past them, one after the other
+	-- 1. on her deck: their faces in the light of the lamp; and as we go back, what they have left lies behind them
 	local function aboard(x: number, y: number, z: number): Vector3
 		return (boat * F(x, y, z)).Position
 	end
 	P:shot(2.7, function(k: number)
-		return aboard(lerp(3.4, -2.6, k), DECK + lerp(2.6, 3.5, k), lerp(-19, -14.2, k)), aboard(lerp(-1.2, 0.6, k), DECK + 2.5, 1)
-	end, { ease = "smooth", fov = { 50, 44 }, roll = { 2, -1.4 }, collide = false })
+		return aboard(lerp(0.9, -5.3, k), DECK + lerp(2.6, 4.9, k), lerp(-13, -20.5, k)), aboard(lerp(-1.4, -3, k), DECK + lerp(1.9, 4.7, k), lerp(-1, 8, k))
+	end, { ease = "smooth", fov = { 40, 46 }, roll = { 2, -1.2 }, collide = false })
 	P:at(0.04, function()
 		api.sound("aquatic.water", on(60, 0, 950), { volume = 0.7 })
 		api.sound("amb.wind", nil, { volume = 0.35, pitch = 0.8 })
@@ -1895,8 +1965,8 @@ function Film.away(P: any, S: any, d: any, api: any): boolean
 
 	-- 2. from the stern, over Tilda's shoulder: the captain stays. And behind her, the mountain
 	P:shot(2.75, function(k: number)
-		return aboard(lerp(-2.4, -3.2, k), DECK + lerp(5.3, 6.1, k), lerp(23.6, 25.4, k)), on(lerp(66, 84, k), lerp(16, 74, smooth(k)), lerp(880, 500, k))
-	end, { ease = "linear", fov = { 44, 34 }, roll = { -1.4, 0.8 }, collide = false })
+		return aboard(lerp(-7.7, -8.1, k), DECK + lerp(6.2, 6.7, k), lerp(26.2, 27.2, k)), on(lerp(64, 74, k), lerp(15, 46, smooth(k)), lerp(880, 500, k))
+	end, { ease = "linear", fov = { 43, 38 }, roll = { -1.4, 0.8 }, collide = false })
 	P:at(OPENAT - 0.05, function()
 		api.sound("cine.whomp", nil, { volume = 0.8, pitch = 0.6 })
 		api.sound("insect.buzz", nil, { volume = 0.5, pitch = 0.4 })
