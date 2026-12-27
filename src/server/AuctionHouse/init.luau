@@ -110,12 +110,14 @@ local Ledger = require(script:WaitForChild("Ledger"))
 local Items = require(script:WaitForChild("Items"))
 local Stores = require(script:WaitForChild("Stores"))
 local City = require(script:WaitForChild("City"))
+local Buyers = require(script:WaitForChild("Buyers"))
 
 local AuctionHouse = {}
 AuctionHouse.Ledger = Ledger
 AuctionHouse.Items = Items
 AuctionHouse.Stores = Stores
 AuctionHouse.City = City
+AuctionHouse.Buyers = Buyers
 
 AuctionHouse.CONFIG = {
 	storeName = "BitLeveling_AuctionHouse_v1",
@@ -399,7 +401,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 		elseif e.why == "bought" then
 			return string.format("You bought %s from %s for %s.", name, e.who or "somebody in the city", Money.say(e.price or 0))
 		elseif e.why == "sold" then
-			return string.format("SOLD: %s for %s. The house kept %s as its fee; %s is yours%s.", name, Money.say(e.price or 0), Money.say(e.fee or 0), Money.say((e.money or 0) - (e.dep or 0)), if (e.dep or 0) > 0 then string.format(" (and your %s deposit back)", Money.say(e.dep)) else "")
+			return string.format("SOLD%s: %s for %s. The house kept %s as its fee; %s is yours%s.", if e.who then " to " .. e.who else "", name, Money.say(e.price or 0), Money.say(e.fee or 0), Money.say((e.money or 0) - (e.dep or 0)), if (e.dep or 0) > 0 then string.format(" (and your %s deposit back)", Money.say(e.dep)) else "")
 		elseif e.why == "outbid" then
 			if e.who then
 				return string.format("%s bid %s on %s. Your %s came back.", e.who, Money.say(e.price or 0), name, Money.say(e.money or 0))
@@ -407,7 +409,12 @@ function AuctionHouse.new(S: any, opts: any?): any
 			return string.format("Outbid on %s: your %s came back.", name, Money.say(e.money or 0))
 		elseif e.why == "expired" then
 			return string.format("%s didn't sell. It came back to you (the house kept the %s deposit).", name, Money.say(e.dep or 0))
+		elseif e.why == "unsold" then
+			return string.format("Nobody in the city wanted %s at %s. It came back to you.", name, Money.say(e.price or 0))
 		elseif e.why == "cancelled" then
+			if e.city then
+				return string.format("You took %s back.", name)
+			end
 			return string.format("You took %s back (the house kept the %s deposit).", name, Money.say(e.dep or 0))
 		elseif e.why == "returned" then
 			return string.format("%s came back to you: that listing was never made.", name)
@@ -421,8 +428,23 @@ function AuctionHouse.new(S: any, opts: any?): any
 		return name
 	end
 
+	local city: any = nil -- (the city's people: City.luau and Buyers.luau, bound below)
 	-- a delivery taken into the profile (the caller saves, then acks the inbox)
 	local function applyDelivery(data: any, a: any, d: any): string
+		-- (your own listing came back, and somebody of the city stands there with the money you said yes
+		-- to: it goes to them, in this same step)
+		local deal = if city and d.give ~= nil and type(d.L) == "string" and type(d.to) == "number" then city.deal(data, a, d.to, d.L, d.give, d.why, now()) else nil
+		if deal then
+			local dep = if type(d.dep) == "number" then math.max(0, math.floor(d.dep)) else 0
+			payTo(data, deal.money + dep)
+			if type(d.closes) == "string" then
+				a.out[d.closes] = nil
+			end
+			a.applied[d.id] = now()
+			local entry = { why = "sold", L = d.L, item = d.item, price = deal.price, fee = deal.fee, dep = dep, money = deal.money + dep, who = deal.who, w = deal.w, say = deal.say }
+			remember(a, entry)
+			return noteFor(entry)
+		end
 		if type(d.money) == "number" and d.money > 0 then
 			payTo(data, math.floor(d.money))
 		end
@@ -440,10 +462,9 @@ function AuctionHouse.new(S: any, opts: any?): any
 
 	-- ── THE CITY'S PEOPLE (City.luau): their shelf lives in the player's own profile, so it is there
 	-- on an empty server, and when the players' ledger can't be reached ──
-	local city: any = nil
 	if opts.city ~= false and Content.marketFolk then
 		local wear = Content.wearables and Content.wearables.Wearables
-		city = City.bind({
+		local ctx = {
 			sim = sim, items = items, Weapons = Weapons, Forge = Forge, Wearables = wear, HW = HW, folk = Content.marketFolk,
 			cut = cut, payTo = payTo, giveTo = giveTo, seed = opts.citySeed,
 			lookOf = function(life: any, rel: any): any
@@ -454,7 +475,9 @@ function AuctionHouse.new(S: any, opts: any?): any
 				local v = sim.npcProfile and sim:npcProfile(life, rel.id)
 				return v and v.look
 			end,
-		})
+		}
+		city = City.bind(ctx)
+		Buyers.bind(city, ctx)
 	end
 	ah.city = city
 
@@ -880,6 +903,13 @@ function AuctionHouse.new(S: any, opts: any?): any
 			v.by = extra.by
 			v.full = extra.full
 			v.haggle = extra.haggle
+			v.people = extra.people -- (who bids: their faces)
+			if extra.sale then
+				-- (yours: the city is bidding on it. gets: what is left for you after the fee)
+				v.sale, v.gets, v.low, v.last = true, extra.gets, extra.low, extra.last
+				v.canCancel = v.bids == 0
+				v.status = "live"
+			end
 		end
 		return v
 	end
@@ -1069,7 +1099,9 @@ function AuctionHouse.new(S: any, opts: any?): any
 				if s.m ~= "a" then
 					n += math.clamp((items.worth(item) / math.max(1, s.p) - 1) * 60, -15, 15)
 				end
-				if not e.city then
+				if e.city and e.city.sale then
+					n += 200 -- (your own, with people bidding on it this minute)
+				elseif not e.city then
 					n += 30 -- (another player's: they are rarer, and somebody is waiting for the money)
 				elseif s.h == uid or (e.city and e.city.leading) then
 					n += 40
@@ -1117,7 +1149,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 				local item = items.fromCode(s.g, s.q)
 				local mine = s.s == uid and uid ~= 0 or s.h == uid and uid ~= 0 or (e.city and e.city.leading)
 				local cost = s.mb or s.p
-				if s.m == "a" then
+				if s.m == "a" and s.s ~= uid then
 					table.insert(auctions, e)
 				end
 				if not mine and not other then
@@ -1168,6 +1200,16 @@ function AuctionHouse.new(S: any, opts: any?): any
 		if not life then
 			return out
 		end
+		-- (the city's people: { from = the lowest price to put on it, most = the most anybody there pays,
+		-- keep, top = the same after the fee })
+		local function town(item: any, quick: number): any
+			local most = if city then city.ceil(item) else 0
+			if most < 1 then
+				return nil
+			end
+			local from = city.saleFrom(item, quick)
+			return { from = from, most = most, keep = select(2, cut(from)), top = select(2, cut(most)) }
+		end
 		local function add(gearId: any, equipped: boolean)
 			if type(gearId) == "string" and Weapons.parse(gearId) and Content.gear[gearId] then
 				local item = { k = "w", g = gearId }
@@ -1176,6 +1218,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 				v.suggest = suggest(item)
 				v.value = v.suggest.prefill
 				v.quick = ah.quickPrice(item) -- (SELL NOW: what the house pays on the spot)
+				v.town = town(item, v.quick)
 				table.insert(out.weapons, v)
 			end
 		end
@@ -1192,6 +1235,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 				v.suggest = suggest(item)
 				v.value = v.suggest.prefill
 				v.quick = ah.quickPrice(item)
+				v.town = town(item, v.quick)
 				table.insert(out.accessories, v)
 			end
 		end
@@ -1208,16 +1252,20 @@ function AuctionHouse.new(S: any, opts: any?): any
 		out.crystalSuggest = suggest({ k = "c", q = 1 })
 		-- (SELL NOW for materials: all of them at once, up to what one sale takes)
 		out.crystalsQuick = if out.crystals > 0 then ah.quickPrice({ k = "c", q = math.min(out.crystals, Items.MAX_CRYSTALS) }) else nil
+		-- (for a hundred of them, and ten cores: the screen works out the rest; the server decides)
+		out.crystalsTown = town({ k = "c", q = 100 }, ah.quickPrice({ k = "c", q = 100 }))
+		out.coresTown = {}
 		out.coresQuick = {}
 		for r = 1, 6 do
 			out.cores[r] = (m.cores and m.cores[r]) or 0
 			out.coreSuggest[r] = suggest({ k = "o", r = r, q = 1 })
+			out.coresTown[r] = town({ k = "o", r = r, q = 10 }, ah.quickPrice({ k = "o", r = r, q = 10 })) or false
 			out.coresQuick[r] = if out.cores[r] > 0 then ah.quickPrice({ k = "o", r = r, q = math.min(out.cores[r], Items.MAX_CORES) }) else 0
 		end
 		return out
 	end
 
-	local function opRow(opId: string, op: any, uid: number): any
+	local function opRow(opId: string, op: any, uid: number, data: any?, a: any?): any
 		local e = cache.byId[op.L]
 		local row = e and type(e.v) == "table" and rowOf(op.L, e.v, uid)
 		if not row then
@@ -1236,16 +1284,43 @@ function AuctionHouse.new(S: any, opts: any?): any
 		else
 			row.deposit = op.dep
 			row.canCancel = op.st == "placed" and (row.bids or 0) == 0 and row.status == "live"
+			-- (somebody of the city wants it: who, what they pay, what is left for you)
+			if city and data and a and row.canCancel and items.valid(op.item) then
+				local ask = city.askOn(data, a, uid, op.L, now())
+				if ask then
+					ask.line = city.askLine(data, a, uid, op.L, op.item, now())
+					ask.gets += op.dep or 0
+					row.ask = ask
+				end
+			end
 		end
 		return row
 	end
+	-- your listings that somebody of the city could ask about
+	local function upsOf(a: any): { any }
+		local out = {}
+		for _, op in a.out do
+			if type(op) == "table" and op.k == "list" and op.st == "placed" and type(op.L) == "string" and items.valid(op.item) then
+				local e = cache.byId[op.L]
+				local v = e and e.v
+				table.insert(out, { id = op.L, item = op.item, price = if op.mode == "auction" then nil else op.start, bids = if type(v) == "table" then v.k or 0 else 0, quick = ah.quickPrice(op.item) })
+			end
+		end
+		return out
+	end
 
-	local function historyView(a: any): { any }
+	local function historyView(a: any, life: any): { any }
 		local out = {}
 		for i = #a.hist, 1, -1 do
 			local h = a.hist[i]
 			if type(h) == "table" then
-				table.insert(out, { why = h.why, t = h.t, ago = math.max(0, now() - (h.t or now())), text = noteFor(h), item = if h.item and items.valid(h.item) then items.view(h.item) else nil, price = h.price, fee = h.fee, money = h.money })
+				-- (sold to somebody of the city: their face and what they said, for the newest few)
+				local by = nil
+				if city and h.why == "sold" and type(h.w) == "string" and #a.hist - i < 6 then
+					local p = city.person(life, h.w)
+					by = { name = h.who, say = h.say, look = p and p.look, age = p and p.age, job = p and p.job }
+				end
+				table.insert(out, { by = by, why = h.why, t = h.t, ago = math.max(0, now() - (h.t or now())), text = noteFor(h), item = if h.item and items.valid(h.item) then items.view(h.item) else nil, price = h.price, fee = h.fee, money = h.money })
 			end
 		end
 		return out
@@ -1298,7 +1373,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 				if op.k == "list" then
 					nList += 1
 					held += op.dep or 0
-					table.insert(listed, opRow(opId, op, uid))
+					table.insert(listed, opRow(opId, op, uid, data, a))
 				elseif op.k == "bid" then
 					nBid += 1
 					held += op.a or 0
@@ -1331,10 +1406,23 @@ function AuctionHouse.new(S: any, opts: any?): any
 			end
 			return tostring(x.id) < tostring(y.id)
 		end
-		-- (the city's own shelf: what's up there, and your bids on it)
+		-- (the city's own shelf: what's up there, and your bids on it; and what you have up with them)
 		local theirs = nil
+		local nCity, asks = 0, 0
+		for _, r in listed do
+			asks += if r.ask then 1 else 0
+		end
 		if city then
 			theirs = city.entries(data, a, uid, now())
+			local sales = city.saleEntries(data, a, uid, now())
+			nCity = #sales
+			for _, e in sales do
+				table.insert(theirs, e)
+				local r = rowOf(e.id, e.v, uid, e.city)
+				if r then
+					table.insert(listed, r)
+				end
+			end
 			for _, e in theirs do
 				if e.city.mine or e.city.was then
 					local r = rowOf(e.id, e.v, uid, e.city)
@@ -1377,14 +1465,15 @@ function AuctionHouse.new(S: any, opts: any?): any
 			snipe = Ledger.SNIPE,
 			hours = CFG.hours,
 			maxPrice = CFG.maxPrice,
-			limits = { listings = CFG.maxListings, bids = CFG.maxBids, listed = nList, bidding = nBid },
+			limits = { listings = CFG.maxListings, bids = CFG.maxBids, listed = nList, bidding = nBid, city = if city then Buyers.CONFIG.sales else 0, selling = nCity },
+			asks = asks,
 			browse = found,
 			listings = found.rows, -- (the old market's name for what's for sale)
 			sellables = sell,
 			mine = sell.weapons, -- (the old market's name for your weapons)
 			myListings = listed,
 			myBids = bidding,
-			history = historyView(a),
+			history = historyView(a, life),
 			locker = locker,
 			odds = Weapons.ODDS,
 			catalog = if type(raw) == "table" and raw.catalog then catalog() else nil,
@@ -1589,6 +1678,42 @@ function AuctionHouse.new(S: any, opts: any?): any
 		return reply(player, session, { ok = true, sold = pay, toast = string.format("Sold %s for %s.", items.name(item), Money.say(pay)) }, payload)
 	end
 
+	-- ── WITH THE CITY: its people bid on it, now (Buyers.luau; all of it in this profile: no store) ──
+	local citySoon: (uid: number) -> boolean = nil :: any
+	function ah.citySale(player: any, session: any, payload: any): any
+		if not city then
+			return { ok = false, error = CLOSED }
+		end
+		if type(payload) ~= "table" then
+			return { ok = false, error = "Pick something to sell." }
+		end
+		local item, why = items.fromRequest(payload.item or payload)
+		if not item then
+			return { ok = false, error = why }
+		end
+		local uid = player.UserId
+		if citySoon(uid) then
+			return { ok = false, error = "One moment..." }
+		end
+		if not lock(uid, true) then
+			return { ok = false, error = "Still working on your last move." }
+		end
+		local data = session.profile.Data
+		local r = city.sellTo(data, book(data), uid, item, int(payload.low), ah.quickPrice(item), now())
+		local res
+		if r.ok then
+			stateOf(uid).cityLook = clock()
+			res = { ok = true, sale = r.id }
+			if S.lifeResponse then
+				S.pushTo(player, S.lifeResponse(session, sim.newReport()))
+			end
+		else
+			res = { ok = false, error = if r.most then string.format("The most anybody in the city pays for it is %s. Ask less, or sell it to players.", Money.say(r.most)) else r.error }
+		end
+		unlock(uid)
+		return reply(player, session, res, payload)
+	end
+
 	-- ── BID and BUY ──
 	local REFUSED = {
 		missing = "That listing is gone.",
@@ -1603,7 +1728,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 	}
 	-- the city's people: their things are in this profile, so a deal is one step on this server.
 	-- (its own small limit: nothing here asks a DataStore for anything)
-	local function citySoon(uid: number): boolean
+	citySoon = function(uid: number): boolean
 		local st = stateOf(uid)
 		local t = clock()
 		if t - (st.cityAct or -1e9) < 0.35 then
@@ -1622,7 +1747,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 		if not lock(uid, true) then
 			return { ok = false, error = "Still working on your last move." }
 		end
-		ah.keep(player, session)
+		ah.keep(player, session, true)
 		local t = now()
 		local r
 		if what == "buy" then
@@ -1800,14 +1925,51 @@ function AuctionHouse.new(S: any, opts: any?): any
 	end
 
 	-- ── CANCEL ──
-	function ah.cancel(player: any, session: any, payload: any): any
-		if not store then
-			return { ok = false, error = CLOSED }
+	-- the listing taken down, if nobody has bid on it (the caller holds the lock): did the ledger
+	-- answer, and what it said
+	local function takeDown(player: any, session: any, id: string): (boolean, string?)
+		local uid = player.UserId
+		local ok, L, outcome = store:update("L_" .. id, function(old: any)
+			return Ledger.cancel(old, uid, now())
+		end)
+		if ok and outcome == "cancelled" then
+			if L then
+				settle(L)
+			end
+			deliverLocal(player, session)
+		elseif ok and outcome == "ended" then
+			touch(id)
+			deliverLocal(player, session)
 		end
+		return ok, outcome
+	end
+	local STAYS = { bids = "Someone has bid on it: an auction with a bid runs to its end.", ended = "It has ended: it settles in a moment.", closed = "It has ended already.", missing = "That listing is gone.", notyours = "That listing isn't yours." }
+	function ah.cancel(player: any, session: any, payload: any): any
 		local data = session.profile.Data
 		local a = book(data)
 		local uid = player.UserId
 		local id = type(payload) == "table" and payload.id
+		-- (up with the city: it's in this profile, and comes back this moment)
+		if city and type(id) == "string" and #id <= 24 and string.match(id, "^C%d+$") then
+			if citySoon(uid) then
+				return { ok = false, error = "One moment..." }
+			end
+			if not lock(uid, true) then
+				return { ok = false, error = "Still working on your last move." }
+			end
+			local r = city.takeBack(data, a, uid, id, now())
+			if r.ok then
+				remember(a, { why = "cancelled", item = r.item, city = true })
+				if S.lifeResponse then
+					S.pushTo(player, S.lifeResponse(session, sim.newReport()))
+				end
+			end
+			unlock(uid)
+			return reply(player, session, if r.ok then { ok = true, toast = "It's back with you." .. (if r.to == "locker" then " No room for it: it waits in your locker." else "") } else r, payload)
+		end
+		if not store then
+			return { ok = false, error = CLOSED }
+		end
 		local op = type(id) == "string" and a.out[id]
 		if type(op) ~= "table" or op.k ~= "list" then
 			return reply(player, session, { ok = false, error = "That listing isn't yours, or it has ended." }, payload)
@@ -1821,25 +1983,62 @@ function AuctionHouse.new(S: any, opts: any?): any
 		if not lock(uid, true) then
 			return { ok = false, error = "Still working on your last move." }
 		end
-		local ok, L, outcome = store:update("L_" .. id, function(old: any)
-			return Ledger.cancel(old, uid, now())
-		end)
+		if city then
+			city.forget(data, a, uid, id, now()) -- (taken back by hand: whoever asked about it goes home)
+		end
+		local ok, outcome = takeDown(player, session, id)
 		local res
 		if ok and outcome == "cancelled" then
-			if L then
-				settle(L)
-			end
-			deliverLocal(player, session)
 			res = { ok = true, toast = "Taken off the Auction House. It's back with you (the deposit is kept)." }
 		elseif ok then
-			local why = ({ bids = "Someone has bid on it: an auction with a bid runs to its end.", ended = "It has ended: it settles in a moment.", closed = "It has ended already.", missing = "That listing is gone.", notyours = "That listing isn't yours." })[outcome]
-			if outcome == "ended" then
-				touch(id)
-				deliverLocal(player, session)
-			end
-			res = { ok = false, error = why or "It can't be taken back now." }
+			res = { ok = false, error = STAYS[outcome or ""] or "It can't be taken back now." }
 		else
 			res = { ok = false, error = CLOSED }
+		end
+		unlock(uid)
+		return reply(player, session, res, payload)
+	end
+
+	-- SOMEBODY ASKED about a listing of yours: SELL (yes) or no thanks. SELL takes the listing down, as
+	-- your own TAKE BACK does; when it comes back it goes to them in that step (applyDelivery)
+	function ah.answer(player: any, session: any, payload: any): any
+		local id = type(payload) == "table" and payload.id
+		if not city or type(id) ~= "string" then
+			return { ok = false, error = "They have gone." }
+		end
+		local data = session.profile.Data
+		local a = book(data)
+		local uid = player.UserId
+		local yes = payload.yes == true
+		local op = a.out[id]
+		if type(op) ~= "table" or op.k ~= "list" or op.st ~= "placed" then
+			return reply(player, session, { ok = false, error = "That listing isn't yours, or it has ended." }, payload)
+		end
+		if yes and not store then
+			return { ok = false, error = CLOSED }
+		end
+		if (if yes then tooSoon(uid) else citySoon(uid)) then
+			return { ok = false, error = "One moment..." }
+		end
+		if not lock(uid, true) then
+			return { ok = false, error = "Still working on your last move." }
+		end
+		local r = city.answer(data, a, uid, id, yes, now())
+		local res
+		if not r.ok then
+			res = { ok = false, error = r.error }
+		elseif not yes then
+			res = { ok = true, toast = string.format("%s: “%s”", r.who, r.line or "All right.") }
+		else
+			local ok, outcome = takeDown(player, session, id)
+			if ok and outcome == "cancelled" then
+				res = { ok = true, sold = id } -- (what was paid is in the history, and the player was told)
+			elseif ok then
+				city.forget(data, a, uid, id, now())
+				res = { ok = false, error = if outcome == "bids" then "Somebody on another server bid on it just now. It stays up, and sells to the highest bid." else STAYS[outcome or ""] or "It can't be sold now." }
+			else
+				res = { ok = false, error = string.format("The Auction House is slow to answer. It goes to %s as soon as it comes down; if it doesn't, it stays up.", r.who) }
+			end
 		end
 		unlock(uid)
 		return reply(player, session, res, payload)
@@ -1862,8 +2061,18 @@ function AuctionHouse.new(S: any, opts: any?): any
 		end
 		local a = book(data)
 		local before = city.stamp(data, a, uid, now())
-		local events = city.tend(data, a, uid, now())
 		local open = clock() - (st.cityLook or -1e9) < 75
+		local events = if open or city.held(data, a, uid, now()) > 0 then city.tend(data, a, uid, now()) else {}
+		-- (what you have up with them; and, while the players' house answers, whether somebody asks
+		-- about what you have up there)
+		for _, e in city.tendSales(data, a, uid, now()) do
+			table.insert(events, e)
+		end
+		if store then
+			for _, e in city.wants(data, a, uid, upsOf(a), now()) do
+				table.insert(events, e)
+			end
+		end
 		local notes = {}
 		for _, e in events do
 			local entry
@@ -1871,6 +2080,10 @@ function AuctionHouse.new(S: any, opts: any?): any
 				entry = { why = "won", item = e.item, price = e.price, who = e.who, L = e.L }
 			elseif e.k == "outbid" then
 				entry = { why = "outbid", item = e.item, money = e.back, price = e.a, who = e.by, L = e.L }
+			elseif e.k == "sold" then
+				entry = { why = "sold", item = e.item, price = e.price, fee = e.fee, money = e.money, who = e.who, w = e.w, say = e.say, L = e.L }
+			elseif e.k == "unsold" then
+				entry = { why = "unsold", item = e.item, price = e.price, L = e.L }
 			end
 			if entry then
 				remember(a, entry)
@@ -1878,6 +2091,10 @@ function AuctionHouse.new(S: any, opts: any?): any
 			elseif e.k == "quit" and e.who and e.line and open then
 				-- (the last one against you gives up: they say so, to somebody who is watching)
 				S.pushTo(player, { toast = string.format("%s: “%s”", e.who, e.line) })
+			elseif e.k == "ask" and clock() - (st.askTold or -1e9) > 480 then
+				-- (one notice for it, and not one for every offer: the rest wait in MY LISTINGS)
+				st.askTold = clock()
+				S.pushTo(player, { toast = string.format("%s offers %s for your %s. See MY LISTINGS in the Auction House.", e.who, Money.say(e.a), items.name(e.item)), auction = { changed = true } })
 			end
 		end
 		tell(player, session, notes)
@@ -1997,10 +2214,18 @@ function AuctionHouse.new(S: any, opts: any?): any
 			local t = clock()
 			for p, s in S.sessions do
 				local data = s.profile and s.profile.Data
-				if type(data) == "table" and type(data.auction) == "table" and type(data.auction.city) == "table" then
-					local st = stateOf(p.UserId)
-					local open = t - (st.cityLook or -1e9) < 75
-					if (open or city.held(data, data.auction, p.UserId, now()) > 0) and lock(p.UserId, false) then
+				if type(data) == "table" and type(data.auction) == "table" then
+					local a = book(data)
+					local uid = p.UserId
+					local open = t - (stateOf(uid).cityLook or -1e9) < 75
+					local mine = false -- (something of theirs is up: with the city, or for players)
+					for _, op in a.out do
+						mine = mine or (store ~= nil and type(op) == "table" and op.k == "list")
+					end
+					if not (open or mine) and type(a.city) == "table" then
+						mine = city.held(data, a, uid, now()) > 0 or city.selling(data, a, uid, now()) > 0
+					end
+					if (open or mine) and lock(uid, false) then
 						local ok, err = pcall(ah.keep, p, s)
 						unlock(p.UserId)
 						if not ok then
@@ -2138,6 +2363,12 @@ function AuctionHouse.install(S: any): any?
 	end
 	function handlers.mkHaggle(player, session, payload)
 		return S.AuctionHouse.haggle(player, session, payload)
+	end
+	function handlers.mkCity(player, session, payload)
+		return S.AuctionHouse.citySale(player, session, payload)
+	end
+	function handlers.mkAnswer(player, session, payload)
+		return S.AuctionHouse.answer(player, session, payload)
 	end
 	function handlers.mkClaim(player, session, payload)
 		return S.AuctionHouse.claimNow(player, session, payload)

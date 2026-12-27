@@ -13,6 +13,9 @@
 		              low (an offer that isn't one), out (they stop raising), bid (they raise) } }
 		M.GUILD     what a guild's gear keeper says, and the job line
 		M.KNOWN     what somebody from your own life says when it's them selling, by how you stand
+		M.WANTS     when they buy from you: why they want it, by kind of thing (and `known`: somebody
+		            from your own life)
+		M.THANKS    what the one who got it says
 		M.line(person, kind, n)   the sentence on their listing
 		M.byId
 
@@ -210,6 +213,53 @@ M.KNOWN = {
 	acquaintance = { "I know you! Then it's a bit less.", "We've met. That counts for something." },
 	again = { "You again! Good. A bit less, then.", "My best customer. Don't tell the others." },
 	cold = { "Oh. It's you. The price is the price.", "I'd sell it to anyone. Even you." },
+}
+
+-- they buy from you: why they want it
+M.WANTS = {
+	w = {
+		"Mine broke in my hand this morning.",
+		"I carry the bags. I'd like to carry this.",
+		"My first Gate is tomorrow. I have a broom.",
+		"My old one is mostly tape.",
+		"I've looked for this all month.",
+		"Rank Day is on Monday. I want to look ready.",
+		"My sister says I'll never get it. Watch me.",
+		"I dropped mine in the river. Don't ask.",
+		"We need one for the new girl. She's good.",
+	},
+	a = {
+		"I lost mine in a swamp. The swamp won.",
+		"It's cold down there.",
+		"It matches my boots. Don't laugh.",
+		"The last one saved my neck. Then I gave it away.",
+		"It'll fit. I'll make it fit.",
+		"My daughter wants to look like a Hunter for a day.",
+		"I fight better when I feel lucky.",
+	},
+	m = {
+		"The forge is cold without them.",
+		"My master wants these before lunch.",
+		"I'm two short. I'm always two short.",
+		"The clinic's lamps run on these.",
+		"I'm building a heater. It mostly works.",
+		"Good colour. I'll take the lot.",
+	},
+	known = {
+		"I've had my eye on that since you first carried it.",
+		"Don't go easy on me just because we're friends.",
+		"Sell it to me and you can still borrow it.",
+	},
+}
+M.THANKS = {
+	"I'll look after it.",
+	"It's in good hands now. Big ones.",
+	"Worth every won.",
+	"You just made my week.",
+	"Wait until my team sees this.",
+	"I'm not letting go of it. Not even to pay.",
+	"Good doing business with you.",
+	"I'll think of you when it saves me.",
 }
 
 M.byId = {}
