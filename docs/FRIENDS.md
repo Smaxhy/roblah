@@ -53,7 +53,7 @@ with 2 players): there the two count as friends. Only leaving and coming back ne
 | A friend is on your server | The title says **Kai is here** under WITH FRIENDS. Press it, then **GO**: you stand next to them, or in their Gate. On one server friends are one party by themselves, with a gold name over each. |
 | One of you walks up to a Gate | The other gets one line with **JOIN**, and goes in with them. |
 | One of you finds a good thing in a Gate | One small line at the side for the others: "Kai: Galley Cleaver". |
-| A friend falls | A red mark for everybody in there: **HELP KAI**, with the seconds left. Hold the prompt where they fell. They see how far away you are, and that you are helping. |
+| A friend falls | A red mark for everybody in there: **HELP KAI**, with the seconds left. Hold the prompt where they fell. They see how far away you are, and that you are helping. Still down when the boss dies? They get up next to you, and the win is theirs too. |
 | The leader leaves, falls for good or loses the connection | The Gate goes on: "Mina leads now." Everybody keeps their own pay, XP and finds. |
 | Your connection drops in a Gate | You never die from it. The first button on the title is **GO BACK TO KAI**: back in next to them, with the Health and potions you had, for as long as somebody still stands in that Gate. Is it over by then? One line says how it ended, and you get the XP for the halls that were cleared. |
 | The Gate is won | The results have a row for each of you, with the best thing each found. **SAY THANKS** is one press for everybody. Nobody loses the boss's hoard: whoever goes without opening it has what was in it. |

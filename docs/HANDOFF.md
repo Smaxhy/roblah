@@ -1304,7 +1304,8 @@ they got. Where each part lives:
   the XP of the halls that were cleared. `Data.lastWith` is the friend they were with last. Both have a cleaning
   function (`GateSeats.clean`, `WithFriends.clean`). `tests/gate_back_check`.
 - **Down**: the team rows of a Gate's view carry `at` and `left` for whoever is down (`client/FriendMarks` downs draws
-  the red mark); fx `helping` tells the fallen that somebody holds the prompt.
+  the red mark); fx `helping` tells the fallen that somebody holds the prompt. Down as the boss falls: up again beside
+  the others, by `G.upAtEnd` (not in a class trial).
 - **Going again**: `server/HunterLive/NextGate` (`Next.view` is what the results' first button says, `Next.go` a press
   on it or on the light). Nobody is moved without a press of their own; the boss's hoard is opened for whoever hadn't,
   whichever way they leave a won Gate (`Dungeon.takeHoard`).

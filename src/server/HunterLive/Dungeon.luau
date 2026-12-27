@@ -4672,6 +4672,9 @@ function Dungeon.install(L: any)
 		if S.fightOver and inst.host then
 			S.fightOver(inst.host.UserId) -- (all of them can be asked along again: server/Battles)
 		end
+		if outcome == "won" and not inst.storyDef then
+			G.upAtEnd(inst)
+		end
 		G.clearMarks(inst)
 		-- the end as the camera sees it (the cinematics client): the boss room, cleared or lost
 		if (outcome == "won" or outcome == "lost") and not inst.freeUntil then -- (a class trial won has its crowning)
@@ -7221,7 +7224,7 @@ function Dungeon.install(L: any)
 		inst.players[player] = "fled"
 	end
 	-- a teammate gets them back on their feet (where they fell, a share of their Health)
-	local standUp: (inst: any, downed: Player, at: Vector3, byName: string, helper: Player?, share: number?) -> boolean
+	local standUp: (inst: any, downed: Player, at: Vector3, byName: string?, helper: Player?, share: number?) -> boolean
 	function D.revive(helper: Player, downed: Player): boolean
 		local inst = byPlayer[downed]
 		if not inst or inst.done or helper == downed or byPlayer[helper] ~= inst then
@@ -7280,7 +7283,7 @@ function Dungeon.install(L: any)
 	D.instanceOf = function(id: any): any
 		return instances[id]
 	end
-	standUp = function(inst: any, downed: Player, at: Vector3, byName: string, helper: Player?, share: number?): boolean
+	standUp = function(inst: any, downed: Player, at: Vector3, byName: string?, helper: Player?, share: number?): boolean
 		local session = S.sessions[downed]
 		if not session then
 			return false
@@ -7294,6 +7297,9 @@ function Dungeon.install(L: any)
 		if not ch then
 			inst.players[downed] = "down"
 			return false
+		end
+		if byPlayer[downed] ~= inst then
+			return false -- (out of it while their body was being made)
 		end
 		G.unmark(inst, downed)
 		inst.players[downed] = "in"
@@ -7314,15 +7320,34 @@ function Dungeon.install(L: any)
 			G.note(inst, helper, { revives = 1 })
 			deed(helper, "helped")
 		end
-		fxTo(inst, "revived", { player = downed.UserId, by = if helper then helper.UserId else nil, name = nameOf(downed), byName = byName, at = v3t(at) })
+		fxTo(inst, "revived", { player = downed.UserId, by = if helper then helper.UserId else nil, name = nameOf(downed), byName = byName, over = (byName == nil) or nil, at = v3t(at) })
 		-- (the two of them have it as "Kai helped you up" and "Kai is back on their feet")
 		for p in inst.players do
-			if p ~= downed and p ~= helper and p.Parent and byPlayer[p] == inst then
+			if byName and p ~= downed and p ~= helper and p.Parent and byPlayer[p] == inst then
 				L.event:FireClient(p, { fx = "story", who = "", line = string.format("%s helped %s back up.", byName, nameOf(downed)), tone = "party" })
 			end
 		end
 		tell(inst)
 		return true
+	end
+
+	-- THE BOSS IS DEAD, and somebody still lies on the floor: they get up beside the others. The win is theirs too,
+	-- and nobody could help them any more (a Gate that is over has no prompts)
+	function G.upAtEnd(inst: any)
+		for player, st in table.clone(inst.players) do
+			if st == "down" and player.Parent and byPlayer[player] == inst then
+				local mk = inst.marks and inst.marks[player]
+				local at = (mk and mk.Position) or rootPos(player) or inst.layout.entry.Position
+				task.spawn(function()
+					local ok, up = pcall(standUp, inst, player, at)
+					if ok and up and inst.ended then
+						inst.ended[player] = "in"
+					elseif not ok then
+						warn("[Dungeon] getting up at the end: " .. tostring(up))
+					end
+				end)
+			end
+		end
 	end
 
 	-- LEAVING ALONE: the others are told; the one who left gets their own results

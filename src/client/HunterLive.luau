@@ -3140,7 +3140,7 @@ function HunterLive.start(opts: any?)
 	end
 	function COMBAT_FX.revived(d: any)
 		if mine(d) then
-			Notices.fight({ rank = 3, title = "BACK ON YOUR FEET", sub = string.format("%s helped you up.", tostring(d.byName or "A teammate")), color = K.heal, hold = 2 })
+			Notices.fight({ rank = 3, title = "BACK ON YOUR FEET", sub = if d.over then "The boss is down. The win is yours too." else string.format("%s helped you up.", tostring(d.byName or "A teammate")), color = K.heal, hold = 2 })
 		elseif d.by == player.UserId then
 			Notices.fight({ rank = 1, title = "HELPED UP", sub = tostring(d.name or "Your teammate") .. " is back on their feet.", color = K.heal, hold = 1.6 })
 		end
