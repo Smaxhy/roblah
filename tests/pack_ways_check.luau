@@ -821,7 +821,12 @@ if part == nil or part == "4" then
 					for _ in T.on do
 						k += 1
 					end
-					over = math.max(over, k - Pack.ON[rank])
+					-- (a pack has some a rank above or below: how many at once goes by whoever asks)
+					local most = 0
+					for _, m in list do
+						most = math.max(most, Pack.ON[math.clamp(m.rank or rank, 1, 6)])
+					end
+					over = math.max(over, k - most)
 				end
 				return nil
 			end)

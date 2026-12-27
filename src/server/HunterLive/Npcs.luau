@@ -1326,7 +1326,7 @@ function Npcs.spawnSummon(kind: string, at: Vector3, master: any): any?
 	m.master = master
 	-- (it fights as one of those who called it: their turns, their eyes, the walls and pillars of their hall)
 	local pack = master.formation
-	if pack and not pack.plain and not master.npcHunter then
+	if pack and not pack.plain and MonsterAI.Pack and not master.npcHunter then
 		m.formation, m.leash, m.obstacles, m.ledge = pack, master.leash, master.obstacles, master.ledge
 	end
     m.doubleRaid=master.doubleRaid
