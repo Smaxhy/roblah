@@ -405,7 +405,7 @@ function Hard.install(c: any): any
 			fight.close = k
 			note("NO WAY BACK", def.boss.close, "danger", 7)
 		end
-		k.r = math.max(40, 88 - (now - k.from) * 0.5)
+		k.r = math.max(fight.edge or 40, 88 - (now - k.from) * 0.5) -- (edge: IslandLast, the class's lamps)
 		pcall(function()
 			k.wall.Size = V(18, k.r * 2, k.r * 2)
 		end)

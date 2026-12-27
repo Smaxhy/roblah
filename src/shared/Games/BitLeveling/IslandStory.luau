@@ -170,11 +170,54 @@ Story.ARC = {
 			quiet = 0.06, -- (of the queen's Health: she was still asleep)
 		},
 
+		-- ── ACT FOUR: THE QUEEN ── whoever was saved does something in her fight, each once. The captain comes
+		-- down with the radio from the Tern: whoever can't be in the hall speaks out of it. up: they stand on the
+		-- step that runs round the hall, by the way in from the comb
+		last = {
+			radio = { 92, -604, up = 2.4 },
+			hall = {
+				ros = { at = { 95, -611, up = 2.4 }, look = { 188, -570 } },
+				birk = { at = { 99, -619, up = 2.4 }, look = { 188, -570 } },
+				maud = { at = { 94, -530, up = 2.4 }, look = { 188, -570 } },
+			},
+			-- (the captain, when it begins: somebody is still up there, or nobody is)
+			with = "I've brought the radio down. They're all still up there. Listen.",
+			alone = "Nobody answers any more. ...Then it's us. Come on.",
+			-- part: of her fight; after: seconds into it; who says it ("radio": out of the set); hud: what the HUD
+			-- says while it lasts. guards: hers, that Birk's charges are for
+			helps = {
+				{ id = "birk", part = 1, after = 6, who = "birk", kind = "charges", line = "Mum, cover your ears! Fire in the hole!", hud = "Birk's charges took her guard." },
+				{ id = "min", part = 1, after = 26, who = "radio", kind = "lamps", edge = 46, line = "It's Min! We're up at the crater. All thirty of us. We brought the lamps!", hud = "Min's class lets the lamps down. The glass stops where their light falls." },
+				{ id = "light", part = 2, after = 5, who = "radio", kind = "light", seconds = 3, line = "Tilda here. I've got the big lamp by the handle. Look down, everybody!", hud = "She can't see! Hit her now." },
+				{ id = "bell", part = 3, after = 6, who = "radio", kind = "bell", share = 0.34, most = 6, line = "Can you hear it? It's the school bell. And nobody's ringing it.", hud = "The bell calls some of her drones away." },
+				{ id = "maud", part = 4, after = 16, who = "maud", kind = "crack", seconds = 6, open = 1.35, line = "That is quite enough. ...There. It's cracked. NOW, please!", hud = "Her glass is cracked! Hit her now." },
+			},
+			guards = 4,
+			-- THE END: how long after the last blow the film runs; who then stands where on the pier, and says what
+			-- (crew: where the crew stands then, four in a row, looking out to them. glass: what of hers stands on the
+			-- mountain higher than this comes down)
+			wait = { won = 5.2, lost = 2.4 },
+			crew = { 60, 812, gap = 5, look = { 60, 846 } },
+			glass = 230,
+			pier = {
+				ros = { { 66, 846 }, "He was sick the whole way over. Look at him. Isn't he lovely?", "I'll wait a bit longer. There's always another boat." },
+				birk = { { 62, 848 }, "I'm fine, Mum. Mum. People are looking." },
+				min = { { 57, 838 }, "I counted everybody. Then I counted twice. Thirty." },
+				maud = { { 54, 836 }, "Back before the bell. I did say.", "Back before the bell, I told them. I was. They weren't." },
+				tilda = { { 66, 830 }, "Grandpa? Your kettle. ...I know. I know you didn't miss it.", "The kettle's still warm. That's silly, isn't it?" },
+				hollis = { { 69, 827 }, "Tea? It's been stewing since Tuesday." },
+				corin = { { 52, 824 }, "Forty beds. I'm taking every one of them home empty. Best cargo I ever had." },
+			},
+		},
+
 		-- ── THE FILMS ── one an act. seconds: how long it holds everybody (FILM_MOST at most)
 		films = {
 			crossing = { seconds = 8, kicker = "ACT ONE", title = "SALTWIND ISLAND", sub = "The crossing" },
 			tide = { seconds = 8, kicker = "ACT TWO", title = "THE TIDE", sub = "The sea has left the bay" },
 			wings = { seconds = 8, kicker = "ACT THREE", title = "THE WINGS", sub = "She opens them over the crater" },
+			-- (act four's first is the queen's own entrance. This is how it ends: the pier at dawn, or the last boat out)
+			home = { seconds = 8, kicker = "THE END", title = "HOME", sub = "%d people came home" },
+			away = { seconds = 8, kicker = "THE END", title = "THE LAST BOAT", sub = "%d people are on it" },
 		},
 
 		-- ── WHAT EACH ACT LEAVES YOU WITH ── one piece you can see on yourself, the first time (the fourth is
@@ -185,13 +228,14 @@ Story.ARC = {
 			{ wear = "wr_glass_feather", say = "A splinter of the great wing fell at your feet. You put it behind your ear." },
 		},
 
-		-- ── WHAT CAN BE SAVED ── in the order the end tells them. of: how many there are
+		-- ── WHAT CAN BE SAVED ── in the order the end tells them. of: how many there are; people: how many they
+		-- are, for the end's count (whoever is `of` is counted one by one)
 		keep = {
-			{ id = "min", goal = "people", name = "Min's class" },
-			{ id = "maud", name = "Miss Maud" },
-			{ id = "birk", goal = "wreck", name = "the Marigold's crew" },
+			{ id = "min", goal = "people", name = "Min's class", people = 30 },
+			{ id = "maud", name = "Miss Maud", people = 1 },
+			{ id = "birk", goal = "wreck", name = "the Marigold's crew", people = 7 },
 			{ id = "light", goal = "relay", name = "the cape light" },
-			{ id = "hollis", name = "Old Hollis" },
+			{ id = "hollis", name = "Old Hollis", people = 1 },
 			{ id = "bell", goal = "knights", name = "the school's bell" },
 			{ id = "water", name = "from the water", of = 4 },
 			{ id = "pier", name = "from the pier", of = 4 },

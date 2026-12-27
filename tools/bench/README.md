@@ -3,6 +3,9 @@
 Scripts for looking at one thing or measuring one thing, without Roblox and without Blender. None of them is part
 of the game file. Run them from the repository's root with `lune run tools/bench/<name>`.
 
+- `isle_film.luau -- OUTDIR crossing|tide|wings|home|away <seconds...>`: an island's films on the real island
+  (`client/SaltwindFilm`). For the end's two WHO=ros,birk,min says who lived, MORE=n how many others. Draw the files with
+  `tools/front/film.py` as below.
 - `cine_view.luau OUTDIR <boss>@in:<way in> <seconds...>`: a boss's scene as pictures. Draw the files with
   `node tools/gui_render/shoot.js --dump OUTDIR --png OUTDIR/png --bg dark --scale 1`. The boss shows as its bare
   blocks here; its real model comes from Hunter/MonsterKit in the game.

@@ -61,6 +61,7 @@ Actions.WALK = {
 	{ id = "play", n = "A story you play", s = "Talk, look around, hold on, choose in time.", run = "newPlay:tl_lights_1" },
 	{ id = "someone", n = "Somebody with a story", s = "In the city: a blue \"!\" near you. Walk up and talk.", run = "newStreet" },
 	{ id = "chaos", n = "A district in chaos", s = "Smoke, wrecks, patrols, hardly anybody out.", run = "newStreets/1" },
+	{ id = "isle", n = "Saltwind from the boat", s = "Talk on deck, vote, land. An island with a story.", run = "newIsle/1" },
 	{ id = "keep", n = "A power to keep", s = "In the city: three to pick from.", run = "newPower" },
 	{ id = "people", n = "Your people", s = "Family, friends, rivals.", open = "openLife" },
 	{ id = "todo", n = "Things to do", s = "The activities of a year.", open = "openActivities" },
@@ -123,6 +124,12 @@ function Actions.build(cat: any, env: any): any
 			{ "Chaos", { how = "chaos" }, "The streets here: chaos" }, { "Uneasy", { how = "uneasy" }, "The streets here: uneasy" }, { "Calm", { how = "calm" }, "The streets here: calm" },
 		} })
 		add({ id = "newLeave", g = "new", n = "A Gate to leave to others", s = "LEAVE IT on its card, and nobody else goes.", w = "skip gate choice consequences break new", me = true, p = { op = "leave" }, shut = true, city = true })
+		add({ id = "newIsle", g = "new", n = "Saltwind, a story in four acts", s = "From the act you pick. About half a minute until you're there.", w = "island arc act crossing tide wings queen boat story new", me = true, p = { op = "isle" }, shut = true, city = true, chips = {
+			{ "1 The boat", { act = 1 }, "Saltwind, act one: the crossing" }, { "2 The tide", { act = 2 }, "Saltwind, act two: the landing" }, { "3 The wings", { act = 3 }, "Saltwind, act three: the way down" }, { "4 The queen", { act = 4 }, "Saltwind, act four: the queen" },
+		} })
+		add({ id = "newIsleFilm", g = "new", n = "Saltwind's films", s = "On the island itself, when its moment comes.", w = "island cutscene cinematic scene film new", me = true, p = { op = "isle" }, shut = true, city = true, chips = {
+			{ "Crossing", { film = "crossing" }, "Saltwind film: out of the haze" }, { "Tide", { film = "tide" }, "Saltwind film: under the bay" }, { "Wings", { film = "wings" }, "Saltwind film: over the crater" }, { "Won", { film = "home" }, "Saltwind film: the pier at dawn" }, { "Lost", { film = "away" }, "Saltwind film: the last boat" },
+		} })
 		add({ id = "newPower", g = "new", n = "A power to keep", s = "Lifts you to the next Hunter Level that gives one.", w = "keep power level pick new", me = true, p = { op = "power" }, shut = true, city = true })
 		add({ id = "newDaily", g = "new", n = "Day seven of the daily reward", s = "Leave and come back to see it.", w = "daily reward streak outfit new", me = true, p = { op = "dailySeven" } })
 	end

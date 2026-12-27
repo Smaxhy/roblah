@@ -13,6 +13,7 @@
 		                           d.surge = { left, rise }  the sea is coming back: you hear it first
 		                           d.wings = { warn, at }    she is about to beat her wings: the shelters light up
 		                           d.gust = { x, z, safe }   the wind is here: (x, z) is the way it goes
+		                           d.help = { id, ... }      somebody helps in the queen's fight (client/SaltwindHelps)
 	It starts with the first of these, costs nothing off the island, and stops when the island is gone.
 	Rain and light are this client's own; no part of it lies in anybody's way.
 ]]
@@ -91,6 +92,9 @@ function World.stop()
 			was.push.lv:Destroy()
 		end)
 	end
+	pcall(function()
+		client("SaltwindHelps").clear(was)
+	end)
 	pcall(function()
 		was.folder:Destroy()
 	end)
@@ -207,8 +211,9 @@ local function stepLamp(t: number)
 		local k = t % 15
 		on = k < 3 and k % 1 < 0.42
 	end
-	if on ~= L.on then
-		L.on = on
+	-- (also when it is lit for good in the middle of one of his flashes)
+	if on ~= L.on or state ~= L.seen then
+		L.on, L.seen = on, state
 		for _, b in L.beams do
 			b.Enabled = on and state == "lit"
 		end
@@ -509,6 +514,10 @@ local function step()
 	end
 	stepLamp(t)
 	stepBell(t)
+	local Helps = client("SaltwindHelps")
+	if Helps then
+		Helps.step(g, t)
+	end
 end
 -- (the nest and its hall lie under the mountain's shell)
 function World.under(eye: Vector3): boolean
@@ -584,6 +593,12 @@ function World.fx(d: any)
 	end
 	if type(d.gust) == "table" then
 		gust(d.gust)
+	end
+	if type(d.help) == "table" then
+		local Helps = client("SaltwindHelps")
+		if Helps then
+			Helps.show(g, d.help)
+		end
 	end
 	if type(d.surge) == "table" then
 		local bay = g.origin + V(-470, -8, 700)
