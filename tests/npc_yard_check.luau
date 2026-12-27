@@ -56,10 +56,13 @@ local spot = Map.standSpot(at, 13, 0.4, 1.5)
 stand(V3.new(spot.X, at.Y, spot.Z))
 local acts, idle, seen, badGround = {}, 0, 0, 0
 local function watch(seconds)
-	for _ = 1, seconds * 2 do
+	for i = 1, seconds * 2 do
 		City.setClock(10)
 		R.tick(0.5, true)
-		local street = S.HunterLive.gates.street or R.S.gates and R.S.gates.street
+		if i % 2 == 0 then
+			S.HunterLive.gates.step() -- (GateAccess's own clock, once a second: the rig keeps one heartbeat)
+		end
+		local street = S.HunterLive.gates.street
 		for _, c in street.here[id] or {} do
 			seen += 0.5
 			local k = c.act and (c.model:GetAttribute("Doing") or c.act) or (c._moved or 0) > 0.02 and "walk" or "idle"

@@ -17,7 +17,7 @@
 local PackMoves: any = {}
 local Players = game:GetService("Players")
 
-local sin, cos, clamp, max, min = math.sin, math.cos, math.clamp, math.max, math.min
+local sin, clamp, max = math.sin, math.clamp, math.max
 local function rx(a: number): CFrame
 	return CFrame.Angles(a, 0, 0)
 end
@@ -41,7 +41,6 @@ end
 
 local TWO = { biped = true, stomp = true, golem = true, centaur = true, hop = true }
 local MANY = { crawler = true, hexapod = true, spider = true }
-local AIR = { flyer = true, float = true, orbit = true, swim = true, tentacled = true }
 
 -- the whole body, off its root: laid under what hangs from the root
 local function whole(r: any, pose: any, X: CFrame)
@@ -335,7 +334,8 @@ function PackMoves.pose(r: any, t: number, pose: any, layer: any)
 		return
 	end
 	local m = r.model
-	local act = m:GetAttribute("PackAct")
+	-- (Asleep: the ones of a hall you are asked to walk past quietly, server/HunterLive/DungeonGoals)
+	local act = m:GetAttribute("PackAct") or (if m:GetAttribute("Asleep") then "sleep" else nil)
 	if act ~= r.packAct then
 		local seen = r.packRead
 		r.packAct, r.packT = act, t
@@ -361,6 +361,21 @@ function PackMoves.pose(r: any, t: number, pose: any, layer: any)
 				A.f(r, pose, layer, u, t, 1)
 			else
 				A.f(r, pose, layer, u, t, ease(u / A.into) * (1 - moving))
+			end
+		end
+	end
+	-- (it draws a blow back behind your back: you hear it, as the ground shows it)
+	if r.charge ~= r.packCharge then
+		r.packCharge = r.charge
+		if r.charge == "blow" then
+			local mine = Players.LocalPlayer and Players.LocalPlayer.Character
+			local hrp = mine and mine:FindFirstChild("HumanoidRootPart")
+			if hrp then
+				local off = r.root.CFrame.Position - hrp.CFrame.Position
+				local far = off.Magnitude
+				if far < 16 + r.size * 2 and hrp.CFrame.LookVector:Dot(off) < -0.25 * far then
+					voice(m, "aggro", 1.1)
+				end
 			end
 		end
 	end
@@ -399,8 +414,8 @@ function PackMoves.pose(r: any, t: number, pose: any, layer: any)
 		end
 	end
 	local now = r.packYaw or 0
-	now += (want - now) * min(1, 0.14)
-	r.packYaw = now
+	now += (want - now) * (1 - math.exp(-clamp(t - (r.packLast or t), 0, 0.2) * 9))
+	r.packYaw, r.packLast = now, t
 	if math.abs(now) > 0.04 then
 		whole(r, pose, ry(now))
 		-- (the legs keep to the way it goes)

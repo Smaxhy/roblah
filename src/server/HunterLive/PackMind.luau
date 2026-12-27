@@ -36,7 +36,7 @@ Pack.NOTICE = { min = 0.6, max = 2.5, near = 12, far = 78 } -- seconds, and stud
 Pack.TURN = { 3.2, 5.2 } -- how long a turn is, when others wait
 Pack.SHAKEN = { 1.9, 3 }
 Pack.BOLT = 1 / 6
-Pack.LATEST = 26 -- seconds: by then a hall is awake, whoever was seen
+Pack.LATEST = 16 -- seconds: by then a hall is awake, whoever was seen
 Pack.count = { roused = 0, feints = 0, swaps = 0, shaken = 0, bolts = 0, behind = 0 }
 
 -- ONE HABIT FOR EVERY FAMILY.
@@ -128,8 +128,9 @@ function Pack.meet(m: any, now: number)
 			end
 		end
 	end
-	-- (the ones who come later come running)
-	if g.awake or now - g.born > 1.2 or not ordinary(m) or m.wave ~= 1 then
+	-- (the ones who come later come running; the ones who hunt you through a whole forest are awake; what a
+	-- hall's own rule holds still is that rule's: a sleeper, a statue)
+	if g.awake or now - g.born > 1.2 or not ordinary(m) or m.wave ~= 1 or (m.def.aggro or 90) > 200 or (m.inertUntil or 0) > now + 60 or m.leaveBe then
 		return
 	end
 	m.unaware, m.alarm = true, 0
@@ -218,6 +219,17 @@ function Pack.rouse(m: any, now: number, ctx: any, first: boolean?, at: Vector3?
 		end
 	end
 end
+-- (whoever could be noticed: looked up once a beat, for all of them)
+local about = { at = -1, list = {} :: { any } }
+local function hunters(ctx: any, now: number, here: Vector3): { any }
+	if not ctx.hunters then
+		return ctx.targets(here, Pack.NOTICE.far)
+	end
+	if about.at ~= now then
+		about.at, about.list = now, ctx.hunters()
+	end
+	return about.list
+end
 function Pack.before(m: any, now: number, ctx: any): boolean
 	local g, root = m.formation, rootOf(m)
 	if not m.unaware or not root then
@@ -226,14 +238,19 @@ function Pack.before(m: any, now: number, ctx: any): boolean
 	if not g.parts and now - g.born > 0.2 then
 		parts(g, ctx)
 	end
+	if (m.inertUntil or 0) > now then
+		-- (the hall is still being shown: they go on with what they do, and see nobody yet)
+		g.born = now
+		return true
+	end
 	local here = root.CFrame.Position
 	-- whom it could notice
-	local best, bd, kind = nil, Pack.NOTICE.far, nil
-	for _, v in ctx.targets(here, Pack.NOTICE.far) do
+	local best, bd = nil, Pack.NOTICE.far
+	for _, v in hunters(ctx, now, here) do
 		if v.kind == "player" or v.kind == "responder" then
 			local d = (v.pos - here).Magnitude
 			if d < bd then
-				best, bd, kind = v.pos, d, v.kind
+				best, bd = v.pos, d
 			end
 		end
 	end
@@ -264,7 +281,6 @@ function Pack.before(m: any, now: number, ctx: any): boolean
 			m.alarm = math.max(0, m.alarm - dt * 0.4)
 		end
 	end
-	local _ = kind
 	-- what it does meanwhile
 	local a = m.act
 	if a == "walk" or (not a and now - (m.actT or 0) > 3) then

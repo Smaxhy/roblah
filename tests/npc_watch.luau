@@ -879,6 +879,30 @@ function Watch.city(R: any, o: any): any
 			table.insert(stops, list[math.ceil(#list / 2)])
 		end
 	end
+	-- (for a film: somebody who stands about where the next Gate opens, in the busiest place there is)
+	local filmSite = nil
+	if o.film then
+		local bd = math.huge
+		for _, id in { "market", "downtown" } do
+			local list = Map.waypointsIn(id)
+			for _, q in Map.sites do
+				for _, w in list do
+					local d = flat(q.pos - w).Magnitude
+					if d < bd then
+						filmSite, bd = q, d
+					end
+				end
+			end
+		end
+		local best, bw = filmSite.pos, math.huge
+		for _, w in Map.waypoints do
+			local d = math.abs(flat(w - filmSite.pos).Magnitude - 40)
+			if d < bw and Map.lineOpen(w, filmSite.pos, 1) then
+				best, bw = w, d
+			end
+		end
+		stops = { best }
+	end
 	local people = {}
 	local T = { t = 0, near = 0, walking = 0, doing = 0, stood = 0, wall = 0, stack = 0, frozen = 0, passes = 0, looked = 0, back = 0, legs = 0, rain = 0, rainOut = 0, night = 0, nightN = 0, day = 0, dayN = 0, states = {}, lines = 0, twice = 0, said = {} }
 	local dt = 0.5
@@ -895,11 +919,11 @@ function Watch.city(R: any, o: any): any
 		local now = env.now()
 		local share = spent / seconds
 		-- (a whole day in that time, whatever it is)
-		local hour = (8 + share * 24) % 24
+		local hour = if filmSite then 12.5 else (8 + share * 24) % 24
 		if spent % 5 < dt then
 			City.setClock(hour)
 		end
-		local wet = share > 0.3 and share < 0.42
+		local wet = share > 0.3 and share < 0.42 and not filmSite
 		local want = if wet then "rain" else "clear"
 		if City.weather ~= want then
 			City.setWeather(want)
@@ -910,7 +934,7 @@ function Watch.city(R: any, o: any): any
 			root.CFrame = CF.new(at + V3.new(0, 3, 0))
 		end
 		-- (they walk from corner to corner for twenty seconds, then stand for fifteen)
-		if spent % 35 < 20 then
+		if spent % 35 < 20 and not filmSite then
 			local here = root.CFrame.Position
 			if not at2 or flat(at2 - here).Magnitude < 2 then
 				local near = {}
@@ -930,13 +954,17 @@ function Watch.city(R: any, o: any): any
 			end
 		end
 		-- a Gate in the street, at a fifth and at three quarters of it
-		if (not gate and share > 0.2) or (gate and gate.n == 1 and share > 0.72) then
+		if (not gate and share > (if filmSite then 0.7 else 0.2)) or (gate and gate.n == 1 and share > 0.72 and not filmSite) then
 			local site, bd = nil, math.huge
 			for _, q in Map.sites do
 				local d = flat(q.pos - root.CFrame.Position).Magnitude
 				if d > 24 and d < bd then
 					site, bd = q, d
 				end
+			end
+			if filmSite then
+				site, bd = filmSite, flat(filmSite.pos - root.CFrame.Position).Magnitude
+				root.CFrame = CF.lookAt(root.CFrame.Position, V3.new(filmSite.pos.X, root.CFrame.Position.Y, filmSite.pos.Z))
 			end
 			if site then
 				gate = { n = (gate and gate.n or 0) + 1, at = now, pos = site.pos, who = {}, took = gate and gate.took or {}, all = gate and gate.all or 0, reacted = gate and gate.reacted or 0, far = bd, close = gate and gate.close or 0, ran = gate and gate.ran or {} }
@@ -954,6 +982,9 @@ function Watch.city(R: any, o: any): any
 			end
 		end
 		R.tick(dt, true)
+		if spent % 1 < dt and S.HunterLive.gates and S.HunterLive.gates.step then
+			S.HunterLive.gates.step() -- (GateAccess's own clock, once a second: the guilds' people at their doors)
+		end
 		spent += dt
 		now = env.now()
 		local here = root.CFrame.Position
