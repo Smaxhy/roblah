@@ -268,7 +268,7 @@ function Server.start()
 	-- eras of birth the player can pick in the creator
 	info.eras = {}
 	for _, e in (Content.calendar and Content.calendar.eras) or {} do
-		table.insert(info.eras, { id = e.id, name = e.name, desc = e.desc, years = e.years, default = e.default == true, has = e.has, opening = e.opening })
+		table.insert(info.eras, { id = e.id, name = e.name, desc = e.desc, years = e.years, default = e.default == true, has = e.has, opening = e.opening, year = e.year })
 	end
 	-- (with calendar.rollEra, picking no age lets the City decide)
 	info.rollEra = Content.calendar ~= nil and Content.calendar.rollEra == true

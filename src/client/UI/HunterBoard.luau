@@ -156,7 +156,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 				sub.Text = string.format("%s%s · %s, %s · %s%s", if narrow then "" else (board.modeName or "") .. " · ", yearText, board.city or "?", board.country or "", rankText, if board.rewritten then " · the world was rewritten" else "")
 			else
 				-- (a life in its very first year: nothing has been written about it, and each page says so)
-				board = { news = {}, recent = {}, history = {}, counts = {} }
+				board = { news = {}, recent = {}, history = {}, counts = {}, world = res.world }
 				sub.Text = "Your first year brings the first news."
 			end
 		end)

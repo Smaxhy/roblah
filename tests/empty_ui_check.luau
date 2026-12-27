@@ -69,6 +69,9 @@ local FINE = {
 	["Nothing here is for Robux"] = "the Jeweller's promise",
 	["Nobody dies in a guild war"] = "a rule",
 	["No lanterns yet"] = "the other games of this kit",
+	["Nobody goes higher. It is sold"] = "how the bidding on your thing stands, on its slip",
+	["Nobody wants it at that price. It comes back"] = "how the bidding on your thing stands, on its slip",
+	["Nobody wants it at %s?"] = "what happens to it then, beside the price you set",
 }
 local function bare(text: string): boolean
 	for _, p in BARE do

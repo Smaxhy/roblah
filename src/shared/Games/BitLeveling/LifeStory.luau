@@ -50,7 +50,7 @@ local OpeningData = require(script.Parent:WaitForChild("OpeningData"))
 local LS = {}
 
 LS.TOKENS = {
-	lsPal = 1, lsRival = 1, lsMentor = 1, lsKin = 1, lsKinWho = 1, lsKinWhoC = 1, lsPromise = 1, lsRank = 1, lsAgo = 1, lsAgoWords = 1,
+	lsPal = 1, lsRival = 1, lsMentor = 1, lsKin = 1, lsKinWho = 1, lsKinWhoC = 1, lsKinA = 1, lsKinB = 1, lsPromise = 1, lsRank = 1, lsAgo = 1, lsAgoWords = 1,
 	lsCrew = 1, lsCrewShort = 1, lsDid = 1, lsHurt = 1, lsBox = 1, lsHeir = 1, lsHeirC = 1, lsRivalThing = 1,
 }
 
@@ -230,7 +230,13 @@ function LS.install(pack: any): any
 		local o = life.origin
 		local parent = relOfKind(life, if Rng.chance(ls, 0.5) then { "mother", "father" } else { "father", "mother" })
 		local sib = relOfKind(life, { "sibling" })
-		local gran = relOfKind(life, { "grandparent" })
+		-- (her story says "she": only somebody you call Gran)
+		local gran = nil
+		for _, r in life.relations or {} do
+			if gran == nil and r.alive and r.kind == "grandparent" and r.userId == nil and not (pack.family and starts(pack.family.call(life, r), "Grandpa")) then
+				gran = r
+			end
+		end
 		local list, ws = {}, {}
 		local function offer(line: string, rel: any, w: number)
 			if rel then
@@ -238,12 +244,14 @@ function LS.install(pack: any): any
 				table.insert(ws, w * stale(life, "lsk_" .. line .. "_1"))
 			end
 		end
-		offer("band", parent, if o == "wealthy" then 1 else 2.2)
+		-- (four of these can be a new life's, and each is about a quarter of them: tests/life_story_check asks
+		-- that few lives share a family, a rival and a cost)
+		offer("band", parent, if o == "wealthy" then 1 else 1.6)
 		offer("shop", parent, if o == "shop" then 4 elseif o == "ordinary" then 1 else 0)
 		offer("nights", parent, if o == "single" then 4 elseif o == "ordinary" then 1 else 0)
-		offer("two", sib, if o == "doctor" or o == "military" then 4 else 1.5)
+		offer("two", sib, if o == "doctor" or o == "military" then 4 else 2.6)
 		offer("gran", gran, if o == "grandparents" then 6 else 0.8)
-		offer("money", parent or gran, if o == "wealthy" then 6 else 0)
+		offer("money", parent or relOfKind(life, { "grandparent" }), if o == "wealthy" then 6 else 0)
 		if #list == 0 and life.age == 0 then
 			-- (nobody any of these is about: there's an older brother or sister after all)
 			offer("two", sim:addRelation(life, { kind = "sibling", age = { 2, 5 }, bond = 60 }), 1)
@@ -1120,11 +1128,31 @@ function LS.install(pack: any): any
 		end
 		return e.when == nil or (Conditions.check(e.when, life, sim.pack, { noChance = true }))
 	end
+	-- is this card the next part of something the life is in the middle of? (Engine/Focus knows which
+	-- cards are one story; the signs before Saltwind are asked for one by one, WorldStory)
+	local function underWay(sim: any, life: any): (string) -> boolean
+		local ix, told = sim.focusIndex, {}
+		for id in (ix and life.history) or {} do
+			local t = ix.threadOf[id]
+			if t then
+				told[t] = true
+			end
+		end
+		return function(id: string): boolean
+			local t = ix and ix.threadOf[id]
+			return (t ~= nil and told[t] == true) or starts(id, "ws_salt_")
+		end
+	end
+	-- (how many years something may stand in line before it has begun. Five years on, whoever it was
+	-- about has moved on, and there is always another; one of the family's is about how things are at
+	-- home now, and Family.luau finds the next one. What has begun is told, however long it takes)
+	LS.LET_GO = { family = 3, other = 5 }
 	function api.direct(sim: any, life: any)
 		local ls = life.ls
 		if not ls or not life.alive or #life.queue == 0 then
 			return
 		end
+		local going = underWay(sim, life)
 		local must, story, due, gates, chance, loops, close = {}, {}, {}, {}, {}, {}, {}
 		local door = false
 		local gone, line = {}, {} :: { [string]: boolean }
@@ -1197,7 +1225,7 @@ function LS.install(pack: any): any
 			if n > 4 and any(id, FLAVOUR) then
 				return
 			end
-			if n > 5 and any(id, GIVES_WAY) and not any(id, STORY) then
+			if n > (if starts(id, "fy_") then LS.LET_GO.family else LS.LET_GO.other) and not any(id, MUST) and not going(id) and id ~= "bn_lost" then
 				return
 			end
 			if e and life.gw and life.gw.byEvent and life.gw.byEvent[id] then
@@ -1243,6 +1271,10 @@ function LS.install(pack: any): any
 			end
 		end
 		local room = math.max(0, limit - #out)
+		-- (pack.fallout) the roster hasn't asked about a Gate for years: this one's place is kept free, or
+		-- what waits in a full life would take it every year and nobody would ever have to choose
+		local kept = if #gates > 0 and room > 0 and pack.fallout and pack.fallout.due(life) then 1 else 0
+		room -= kept
 		-- (the life's own card has its place kept once it has waited two years, or one when it's a
 		-- turning point: the long stories used to take every one for ten years. Sooner than that and
 		-- the long stories don't get told: tests/lore_check counts them)
@@ -1253,9 +1285,9 @@ function LS.install(pack: any): any
 		end
 		-- the ones that have waited longest first
 		local function patience(id: string): number
-			-- (one of the family's own, Family.luau: there's one every few years, and it's about how things
-			-- are at home now. It goes before what has only just come up)
-			return (deals[id] or 0) + (if any(id, TIMED) then 3 elseif starts(id, "fy_") then 2 elseif any(id, FLAVOUR) then -1 else 0)
+			-- (the next part of a story goes before the first part of another. One of the family's own,
+			-- Family.luau: there's one every few years, and it goes before what has only just come up)
+			return (deals[id] or 0) + (if any(id, TIMED) then 3 elseif any(id, FLAVOUR) then -1 elseif going(id) or starts(id, "fy_") then 3 else 0)
 		end
 		local function longest(x: string, y: string): boolean
 			local wx, wy = patience(x), patience(y)
@@ -1298,6 +1330,7 @@ function LS.install(pack: any): any
 		end
 		-- a Gate gets its turn before the last thing that was due (and never two)
 		local g = nil
+		room += kept
 		if #gates > 0 then
 			local recent = 0
 			for _, at in ls.gates do
@@ -1598,6 +1631,9 @@ function LS.install(pack: any): any
 		end
 		ctx.lsKinWho = if word then "your " .. word else ctx.lsKin
 		ctx.lsKinWhoC = cap(ctx.lsKinWho)
+		-- (the first time a later card says it: "your mum Chaewon", "your sister Yejun". Years have gone by)
+		ctx.lsKinA = if kin and pack.family then pack.family.whose(life, kin) else ctx.lsKin
+		ctx.lsKinB = cap(ctx.lsKinA)
 		ctx.lsPromise = if f.ls_p_together then "stick together" elseif f.ls_p_out then "get out of here" elseif f.ls_p_street then "look after the street" else "do something that mattered"
 		local day = life.gw and life.gw.rankDay
 		local r = (day and day.rank) or tonumber(table.find({ "e", "d", "c", "b", "a", "s" }, letterOf(life) or "")) or 1

@@ -14,6 +14,10 @@
 		P.wants(parent, who, say, o)          who might want it, in a line
 		P.way(parent, o)                      one of the ways to sell a thing, as a card you press
 		P.sold(frame, h, o)                   the moment it's sold: who has it, what you got
+		P.tale(parent, v, o)                  somebody with a story is here: the first card on the page
+		P.talk(parent, v, o)                  their page: what they tell you, what they ask, what you
+		                                      say, what they say to that, and the price
+		P.said(frame, o)                      the last thing they say, when there's nothing to buy
 	`v` is a listing as server/AuctionHouse sends it (rowOf): v.who is somebody of the city.
 ]]
 local Theme = require(script.Parent:WaitForChild("Theme"))
@@ -22,6 +26,7 @@ local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
 local ItemPreview = require(script.Parent:WaitForChild("ItemPreview"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
 local AvatarView = require(script.Parent:WaitForChild("AvatarView"))
+local SpecialCard = require(script.Parent:WaitForChild("SpecialCard")) :: any
 local Money = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Engine"):WaitForChild("Money"))
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
@@ -166,7 +171,8 @@ function P.seller(parent: Instance, v: any, o: any): Frame
 	if two then
 		local job = if who then who.job or "" elseif v.mine then "Your listing" else "Another player"
 		if v.city and o.tight then
-			job = string.format('<font color="#%s"><b>CITY</b></font> %s', hex(CITY), job)
+			-- (a phone's card has no room for what they do: that's on their page)
+			job = string.format('<font color="#%s"><b>CITY</b></font>', hex(CITY))
 		end
 		words(row, "SellerJob", job, 12, C.faint, F.ui, 2, {
 			AutomaticSize = Enum.AutomaticSize.None,
@@ -349,7 +355,7 @@ function P.offer(frame: Instance, v: any, o: any): Frame
 	local function done(price: number, r: string)
 		clear()
 		local cheaper = price < (v.price or price)
-		words(body, "Result", if cheaper then string.format('<font color="#%s">%s</font>  →  <font color="#%s"><b>%s</b></font>', hex(C.faint), Money.say(v.price), hex(GOLD), Money.say(price)) else string.format("Still <b>%s</b>.", Money.say(price)), 17, if cheaper then GOLD else C.text, F.uiBold, 1, { TextXAlignment = Enum.TextXAlignment.Center }).ZIndex = z + 3
+		words(body, "Result", if cheaper then string.format('<font color="#%s">%s</font>  →  <font color="#%s"><b>%s</b></font>', hex(C.faint), if o.narrow then Money.short(v.price) else Money.say(v.price), hex(GOLD), Money.say(price)) else string.format("Still <b>%s</b>.", Money.say(price)), 17, if cheaper then GOLD else C.text, F.uiBold, 1, { TextXAlignment = Enum.TextXAlignment.Center }).ZIndex = z + 3
 		local _ = r
 		Kit.button({ name = "OfferBuy", text = "BUY FOR " .. Money.say(price), style = "primary", textSize = 17, size = UDim2.new(1, 0, 0, 48), order = 2, enabled = o.money == nil or o.money >= price, zIndex = z + 3, parent = body, onClick = function()
 			o.onBuy(price)
@@ -613,6 +619,214 @@ function P.sold(frame: Instance, h: any, o: any): Frame
 	Kit.tapOut(scrim, o.onClose)
 	Motion.sound("confirm")
 	Motion.haptic("success")
+	return scrim
+end
+
+-- ── SOMEBODY WITH A STORY (v.tale: server/AuctionHouse/Tales) ───────────────
+-- the kind of story, as the glowing story cards have it: its word, its colour, its sound
+function P.kindOf(v: any): any
+	return SpecialCard.KINDS[v.tale and v.tale.special or "story"] or SpecialCard.KINDS.story
+end
+function P.kindColor(v: any): Color3
+	return SpecialCard.color(P.kindOf(v))
+end
+-- an edge in the story's colour that breathes (a farewell's slowly, and less)
+local function lit(card: Instance, def: any)
+	local color = SpecialCard.color(def)
+	local edge = Kit.stroke(color, 1.6, if def.quiet then 0.35 else 0.15)
+	edge.Parent = card
+	local loop = Motion.loop(edge, if def.quiet then 3.6 else 2.2, { Transparency = if def.quiet then 0.7 else 0.65 })
+	card.Destroying:Connect(function()
+		if loop then
+			pcall(loop.stop)
+		end
+	end)
+end
+-- the colour from the left under the words, gone half way
+local function washed(card: Instance, def: any, z: number)
+	new("Frame", {
+		Name = "Wash",
+		BackgroundColor3 = SpecialCard.color(def),
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = z,
+		Parent = card,
+	}, {
+		Kit.corner(10),
+		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, if def.quiet then 0.88 else 0.8), NumberSequenceKeypoint.new(0.6, 0.97), NumberSequenceKeypoint.new(1, 1) }) }),
+	})
+end
+
+-- the first card on the page: who is here, one line, LISTEN. o: { order, narrow, item (for
+-- ItemPreview), onOpen }
+function P.tale(parent: Instance, v: any, o: any): Frame
+	local z = if parent:IsA("GuiObject") then parent.ZIndex else 1
+	local def, narrow = P.kindOf(v), o.narrow
+	local color = SpecialCard.color(def)
+	local px = if narrow then 84 else 122
+	local card = new("TextButton", {
+		Name = "Tale",
+		AutoButtonColor = false,
+		Text = "",
+		BackgroundColor3 = C.panelHi,
+		BorderSizePixel = 0,
+		Size = UDim2.new(1, 0, 0, px + 20 + (if narrow then 56 else 0)),
+		LayoutOrder = o.order or 0,
+		ZIndex = z,
+		Parent = parent,
+	}, { Kit.corner(10) })
+	lit(card, def)
+	washed(card, def, z)
+	card.Activated:Connect(function()
+		Motion.run(card, o.onOpen)
+	end)
+	P.face(card, v, px, z + 1, 0, UDim2.fromOffset(10, 10))
+	local side = if narrow then 0 else 330
+	local col = column(card, "Words", 4, 1, UDim2.new(1, -(px + 32 + side), 0, 0), UDim2.fromOffset(px + 22, 10))
+	col.ZIndex = z + 1
+	words(col, "Kind", v.tale.word or def.word, 13, color:Lerp(WHITE, 0.35), F.display, 1)
+	words(col, "Title", v.tale.title or "", if narrow then 17 else 22, C.text, F.title, 2)
+	words(col, "Hook", "“" .. ((v.who and v.who.line) or "") .. "”", 14, C.text, F.uiMedium, 3)
+	words(col, "Who", string.format('%s <font color="#%s">%s</font>', v.seller or "", hex(C.sub), (v.who and v.who.job) or ""), 12, C.text, F.uiBold, 4)
+	local go = {
+		name = "TaleGo", text = "LISTEN", style = "primary", textSize = 17, zIndex = z + 2, parent = card, onClick = o.onOpen,
+		size = if narrow then UDim2.new(1, -20, 0, 46) else UDim2.fromOffset(186, 50),
+	}
+	local b = Kit.button(go)
+	if narrow then
+		b.Position = UDim2.fromOffset(10, px + 20)
+	else
+		b.AnchorPoint = Vector2.new(1, 0.5)
+		b.Position = UDim2.new(1, -14, 0.5, 0)
+		ItemPreview.item(card, o.item, { size = UDim2.fromOffset(px, px), position = UDim2.new(1, -(px + 210), 0, 10), zIndex = z + 1, corner = 8, tag = false, speed = 0.5 })
+	end
+	return card
+end
+
+-- their page. o: { order, narrow, cash (words for a price), money, onAnswer(choice), onBuy }
+function P.talk(parent: Instance, v: any, o: any): Frame
+	local z = if parent:IsA("GuiObject") then parent.ZIndex else 1
+	local def, narrow, T = P.kindOf(v), o.narrow, v.tale
+	local color = SpecialCard.color(def)
+	local pale = color:Lerp(WHITE, 0.35)
+	local card = new("Frame", { Name = "Talk", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = o.order or 0, ZIndex = z, Parent = parent }, { Kit.corner(10) })
+	lit(card, def)
+	local inner = column(card, "Inner", 10, 1, UDim2.new(1, -28, 0, 0), UDim2.fromOffset(14, 14))
+	new("UIPadding", { PaddingBottom = UDim.new(0, 14), Parent = inner })
+	local px = if narrow then 84 else 132
+	local top = new("Frame", { Name = "Who", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, px), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, ZIndex = z, Parent = inner })
+	P.face(top, v, px, z + 1, 0)
+	local col = column(top, "Words", 4, 1, UDim2.new(1, -(px + 14), 0, 0), UDim2.fromOffset(px + 14, 0))
+	words(col, "Kind", v.tale.word or def.word, 13, pale, F.display, 1)
+	words(col, "Title", T.title or "", 22, C.text, F.title, 2)
+	words(col, "Who", string.format('%s <font color="#%s">%s</font>', v.seller or "", hex(C.sub), (v.who and v.who.job) or ""), 13, C.text, F.uiBold, 3)
+	-- (what they tell you: beside the face on a PC, under it on a phone, so the lines stay long)
+	local asked = T.choices ~= nil
+	words(if narrow then inner else col, "Tells", "“" .. (T.text or "") .. "”", 14, if asked or T.back then C.text else C.sub, F.uiMedium, if narrow then 2 else 4)
+	if asked then
+		words(inner, "Asks", T.ask or "", 17, pale, F.uiBold, 3)
+		local n = #T.choices
+		local row = new("Frame", { Name = "Answers", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if narrow then 0 else 62), AutomaticSize = if narrow then Enum.AutomaticSize.Y else Enum.AutomaticSize.None, LayoutOrder = 4, ZIndex = z, Parent = inner }, {
+			new("UIListLayout", { FillDirection = if narrow then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+		})
+		for i, c in T.choices do
+			local can = c.pay == nil or (o.money or 0) >= c.pay
+			local b = new("TextButton", {
+				Name = "Answer" .. i,
+				AutoButtonColor = false,
+				Text = "",
+				BackgroundColor3 = (Kit.pickFace(false)),
+				BorderSizePixel = 0,
+				Size = if narrow then UDim2.new(1, 0, 0, 48) else UDim2.new(1 / n, -8 * (n - 1) / n, 1, 0),
+				LayoutOrder = i,
+				ZIndex = z + 1,
+				Parent = row,
+			}, { Kit.corner(8), Kit.stroke(color, 1.2, 0.45) })
+			local line = c.text or ""
+			if c.pay then
+				line ..= string.format('\n<font size="13" color="#%s">%s</font>', hex(if can then GOLD else C.faint), o.cash(c.pay))
+			end
+			words(b, "Line", line, 14, if can then C.text else C.faint, F.uiBold, 1, {
+				AutomaticSize = Enum.AutomaticSize.None,
+				Position = UDim2.fromOffset(12, 0),
+				Size = UDim2.new(1, -24, 1, 0),
+				TextXAlignment = Enum.TextXAlignment.Center,
+				TextYAlignment = Enum.TextYAlignment.Center,
+			}).ZIndex = z + 2
+			Motion.attach(b, { sound = "confirm" })
+			Motion.setEnabled(b, can)
+			b.Activated:Connect(function()
+				if can then
+					Motion.run(b, function()
+						o.onAnswer(c)
+					end)
+				end
+			end)
+		end
+		words(inner, "Asking", string.format("The price is %s. What you say can change it.", o.cash(v.price)), 12, C.sub, F.uiMedium, 5)
+		return card
+	end
+	if T.said then
+		-- (what you said, and what they say to it)
+		local bubble = new("Frame", { Name = "Said", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 3, ZIndex = z, Parent = inner }, {
+			Kit.corner(8),
+			Kit.padding(10, 14, 11, 14),
+			new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
+		})
+		words(bubble, "Mine", string.format('<font color="#%s"><b>YOU</b></font>  %s', hex(C.faint), T.mine or ""), 13, C.sub, F.uiMedium, 1)
+		words(bubble, "Theirs", T.said, 17, C.text, F.uiBold, 2)
+		if o.fresh then
+			Motion.bump(bubble)
+		end
+	end
+	-- the price they made of it, and the one button
+	local can = (o.money or 0) >= v.price
+	local foot = new("Frame", { Name = "Foot", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if narrow then 106 else 54), LayoutOrder = 6, ZIndex = z, Parent = inner })
+	local cost = column(foot, "Cost", 2, 1, if narrow then UDim2.new(1, 0, 0, 0) else UDim2.new(1, -316, 0, 0), UDim2.fromOffset(0, 4))
+	words(cost, "PriceWord", if v.full and v.full > v.price then "FOR YOU" else "THE PRICE", 12, C.faint, F.display, 1)
+	words(cost, "Price", o.cash(v.price) .. (if v.full and v.full > v.price then string.format('  <font size="14" color="#%s">it was %s</font>', hex(C.faint), o.cash(v.full)) else ""), 22, GOLD, F.display, 2)
+	local b = Kit.button({
+		name = "Buy", text = if can then "BUY" else "NOT ENOUGH MONEY", style = "primary", textSize = 17, enabled = can, zIndex = z + 1, parent = foot, onClick = o.onBuy,
+		size = if narrow then UDim2.new(1, 0, 0, 48) else UDim2.fromOffset(300, 50),
+	})
+	b.AnchorPoint = if narrow then Vector2.new(0, 1) else Vector2.new(1, 0.5)
+	b.Position = if narrow then UDim2.fromScale(0, 1) else UDim2.fromScale(1, 0.5)
+	return card
+end
+
+-- the last thing they say (you gave the money and took nothing; or: not today).
+-- o: { z, narrow, v, say, line, onClose }
+function P.said(frame: Instance, o: any): Frame
+	local z, v = o.z, o.v
+	local def = P.kindOf(v)
+	local scrim = new("TextButton", { Name = "Confirm", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.2, Size = UDim2.fromScale(1, 1), ZIndex = z, Parent = frame }, { Kit.corner(12) })
+	local panel = new("Frame", {
+		Name = "SaidPanel",
+		Active = true,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(0.92, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundColor3 = C.panel,
+		ZIndex = z + 1,
+		Parent = scrim,
+	}, {
+		new("UISizeConstraint", { MaxSize = Vector2.new(460, 640) }),
+		Kit.corner(12),
+		Kit.padding(18, 18, 16, 18),
+		new("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }),
+	})
+	lit(panel, def)
+	Motion.enter(panel)
+	local mid = { TextXAlignment = Enum.TextXAlignment.Center }
+	local px = if o.narrow then 108 else 132
+	local stage = new("Frame", { Name = "Stage", BackgroundTransparency = 1, Size = UDim2.fromOffset(px, px), LayoutOrder = 1, ZIndex = z + 2, Parent = panel })
+	P.face(stage, v, px, z + 3, 0)
+	words(panel, "Who", v.seller or "", 14, C.text, F.uiBold, 2, mid).ZIndex = z + 2
+	words(panel, "Says", o.say or "", 17, C.text, F.uiMedium, 3, mid).ZIndex = z + 2
+	words(panel, "Line", o.line or "", 13, C.sub, F.uiMedium, 4, mid).ZIndex = z + 2
+	Kit.button({ name = "SaidOk", text = "OK", style = "primary", textSize = 17, size = UDim2.new(1, 0, 0, 46), order = 5, zIndex = z + 3, parent = panel, onClick = o.onClose })
+	Kit.tapOut(scrim, o.onClose)
 	return scrim
 end
 

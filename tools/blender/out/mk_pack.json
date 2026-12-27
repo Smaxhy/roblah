@@ -222,7 +222,7 @@
 "joints": 12
 },
 "ice_elf_scout": {
-"tris": 3684,
+"tris": 4187,
 "meshes": 17,
 "blocks": 18,
 "joints": 10
@@ -546,7 +546,7 @@
 "joints": 13
 },
 "frost_wolf": {
-"tris": 3393,
+"tris": 3773,
 "meshes": 14,
 "blocks": 19,
 "joints": 13
@@ -985,13 +985,13 @@
 },
 "minotaur": {
 "tris": 4699,
-"meshes": 17,
+"meshes": 15,
 "blocks": 21,
 "joints": 12
 },
 "minotaur_champion": {
-"tris": 5072,
-"meshes": 20,
+"tris": 6416,
+"meshes": 18,
 "blocks": 23,
 "joints": 13
 },
@@ -1806,7 +1806,7 @@
 "joints": 10
 },
 "sand_spitter": {
-"tris": 2461,
+"tris": 2589,
 "meshes": 11,
 "blocks": 18,
 "joints": 10
@@ -2574,9 +2574,9 @@
 "joints": 13
 },
 "mid_burrows": {
-"tris": 4073,
-"meshes": 25,
-"blocks": 33,
+"tris": 4477,
+"meshes": 27,
+"blocks": 34,
 "joints": 17
 },
 "mid_caldera": {
@@ -3150,16 +3150,16 @@
 "joints": 16
 },
 "tb_colosseum": {
-"tris": 8299,
-"meshes": 34,
+"tris": 9260,
+"meshes": 39,
 "blocks": 31,
 "joints": 16
 },
 "tb_coral": {
-"tris": 6369,
-"meshes": 24,
-"blocks": 31,
-"joints": 11
+"tris": 8261,
+"meshes": 29,
+"blocks": 32,
+"joints": 12
 },
 "tb_crevasse": {
 "tris": 1885,
@@ -3180,9 +3180,9 @@
 "joints": 12
 },
 "tb_drowned": {
-"tris": 4850,
-"meshes": 32,
-"blocks": 32,
+"tris": 7766,
+"meshes": 36,
+"blocks": 34,
 "joints": 18
 },
 "tb_dyingstar": {
@@ -3480,9 +3480,9 @@
 "joints": 15
 },
 "tb_thornmaze": {
-"tris": 6515,
-"meshes": 17,
-"blocks": 29,
+"tris": 8292,
+"meshes": 21,
+"blocks": 30,
 "joints": 11
 },
 "tb_throne": {
@@ -3492,9 +3492,9 @@
 "joints": 17
 },
 "tb_tomb": {
-"tris": 5872,
-"meshes": 23,
-"blocks": 30,
+"tris": 8212,
+"meshes": 32,
+"blocks": 31,
 "joints": 13
 },
 "tb_toybox": {
@@ -3666,8 +3666,8 @@
 "joints": 14
 },
 "ws_breaker": {
-"tris": 11849,
-"meshes": 46,
+"tris": 11780,
+"meshes": 36,
 "blocks": 40,
 "joints": 14
 },

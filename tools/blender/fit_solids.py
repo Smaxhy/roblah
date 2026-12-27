@@ -610,11 +610,21 @@ def rings(cell):
     r = np.linalg.norm(d, axis=1)
     a, b = np.quantile(r, (0.03, 0.97))
     lo, hi = np.quantile(q[:, 2], (0.03, 0.97))
-    R = (a + b) / 2
-    if a < 0.62 * b or hi - lo > 0.6 * R or R <= 0:
-        return []
-    full = np.histogram(np.arctan2(d[:, 1], d[:, 0]), 24, (-np.pi, np.pi))[0] > 0
+    at = np.clip(((np.arctan2(d[:, 1], d[:, 0]) + np.pi) / (2 * np.pi) * 24).astype(int), 0, 23)
+    full = np.bincount(at, minlength=24) > 0
     if full.sum() < 15:
+        return []
+    if a < 0.62 * b:
+        # (spikes, spokes or beads on it make it no less of a ring: its own edges are where most of it has them)
+        ins = np.array([np.quantile(r[at == k], 0.06) for k in range(24) if full[k]])
+        outs = np.array([np.quantile(r[at == k], 0.94) for k in range(24) if full[k]])
+        a, b = float(np.median(ins)), float(np.quantile(outs, 0.3))
+        on = (r > a * 0.98) & (r < b * 1.02)
+        if a < 0.62 * b or on.sum() < 40:
+            return []
+        lo, hi = np.quantile(q[on, 2], (0.05, 0.95))
+    R = (a + b) / 2
+    if hi - lo > 0.6 * R or R <= 0:
         return []
     out = []
     thick, deep = max(b - a, 0.02), max(hi - lo, 0.02)
@@ -634,6 +644,93 @@ def rings(cell):
                 z[1:] = (thick * deep) ** 0.5
             set_.append((1.0, shape, mid + out_ * R * np.cos(np.pi / n) ** 0.5, T, z))
         if len(set_) > 4:
+            out.append(set_)
+    return out
+
+
+def tubes(cell):
+    """what is long and bent (a ram's horn, a tail, a tentacle, the rod of a lure): rods one after another along
+    its middle: [[solid, ...], ...]"""
+    import heapq
+
+    L = cell.lump
+    P, T = L.P, L.T
+    if len(P) < 9 or len(P) > 1500 or len(L.S) < 60:
+        return []
+    go = [{} for _ in P]
+    for a, b in np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0).tolist():
+        go[a][b] = go[b][a] = float(np.linalg.norm(P[a] - P[b]))
+
+    def walk(i):
+        far = np.full(len(P), np.inf)
+        far[i], heap = 0.0, [(0.0, i)]
+        while heap:
+            d, k = heapq.heappop(heap)
+            if d > far[k]:
+                continue
+            for j, w in go[k].items():
+                if d + w < far[j] - 1e-12:
+                    far[j] = d + w
+                    heapq.heappush(heap, (d + w, j))
+        return far
+
+    far = walk(int(np.argmax(((P - L.S.mean(0)) ** 2).sum(1))))
+    if not np.isfinite(far).all():
+        return []
+    far = walk(int(np.argmax(far)))
+    # (how far along each point of its skin is)
+    A, B, C = (P[T[:, k]][L.sown] for k in range(3))
+    u, v, w = B - A, C - A, L.S - A
+    uu, uv, vv, wu, wv = (np.einsum("ij,ij->i", x, y) for x, y in ((u, u), (u, v), (v, v), (w, u), (w, v)))
+    den = np.maximum(uu * vv - uv * uv, 1e-18)
+    s, t = (vv * wu - uv * wv) / den, (uu * wv - uv * wu) / den
+    F = far[T][L.sown]
+    at = np.clip(F[:, 0] * (1 - s - t) + F[:, 1] * s + F[:, 2] * t, 0, far.max()) / far.max()
+    K = 14
+    k = np.minimum((at * K).astype(int), K - 1)
+    W = np.bincount(k, L.sw, K)
+    if (W <= 0).any():
+        return []
+    mid = np.stack([np.bincount(k, L.sw * L.S[:, i], K) / W for i in range(3)], 1)
+    way = np.gradient(mid, axis=0)
+    way /= np.maximum(np.linalg.norm(way, axis=1), 1e-9)[:, None]
+    d = L.S - mid[k]
+    r = np.linalg.norm(d - np.einsum("ij,ij->i", d, way[k])[:, None] * way[k], axis=1)
+    R = np.bincount(k, L.sw * r, K) / W
+    step = np.linalg.norm(np.diff(mid, axis=0), axis=1)
+    long = float(step.sum())
+    thick = float(np.median(R))
+    # (one thing, never two arms side by side: every slice of it is no wider than it is thick)
+    if long < 5 * thick or np.quantile(r / np.maximum(R[k], 1e-9), 0.97) > 2.1 or R.max() > 0.3 * long:
+        return []
+    line = mid[-1] - mid[0]
+    chord = float(np.linalg.norm(line))
+    off = mid - mid[0]
+    bent = float(np.linalg.norm(off - (off @ line)[:, None] * line / max(chord * chord, 1e-12), axis=1).max())
+    if chord > 0.96 * long and bent < 0.09 * long:
+        return []
+    # (its ends are where it ends, not the middle of the last slice)
+    ends = [mid[0] - way[0] * min(step[0] * 0.5, R[0] + step[0] * 0.3), mid[-1] + way[-1] * min(step[-1] * 0.5, R[-1] + step[-1] * 0.3)]
+    line = np.concatenate([ends[:1], mid, ends[1:]])
+    rad = np.concatenate([R[:1], R, R[-1:]])
+    run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
+    out = []
+    for n in (3, 4, 5, 6, 8):
+        x = np.linspace(0, run[-1], n + 1)
+        p = np.stack([np.interp(x, run, line[:, i]) for i in range(3)], 1)
+        set_ = []
+        for i in range(n):
+            a, b = p[i], p[i + 1]
+            d = b - a
+            z = float(np.linalg.norm(d))
+            if z < 1e-6:
+                continue
+            e = d / z
+            w = 2.12 * float(np.interp((x[i] + x[i + 1]) / 2, run, rad))
+            y = cross(e, (0, 1, 0) if abs(e[1]) < 0.9 else (1, 0, 0))
+            y /= np.linalg.norm(y)
+            set_.append((1.0, "Cylinder", (a + b) / 2, np.stack([e, y, cross(e, y)], 1), np.array([z + 0.42 * w, w, w])))
+        if len(set_) == n:
             out.append(set_)
     return out
 
@@ -777,6 +874,7 @@ class Likeness:
             self.root = self.L[0][0]
             self.tents = [(self.of(t), t) for t in tents(self.root, self.hard < 0.1)] if len(self.L) == 1 else []
             self.hoops = [(self.of(t), t) for t in rings(self.root)] if len(self.L) == 1 else []
+            self.bows = [(self.of(t), t) for t in tubes(self.root)] if len(self.L) == 1 and not self.hoops else []
         for wrong, t in self.tents:
             more = len(t) - len(self.L)
             worth = (self.wrong - wrong) * self.share / max(1, more)
@@ -788,6 +886,12 @@ class Likeness:
             worth = (self.wrong - wrong) * self.share / max(1, len(t) - len(self.L))
             if wrong < 0.75 * self.wrong and worth > 0.0004 and (best is None or best[1] > 0.02 * wrong):
                 best = (max(worth, 0.0012), 0.01 * wrong, [(Hoop(self.root), q) for q in t])
+        for wrong, t in self.bows:
+            worth = (self.wrong - wrong) * self.share / max(1, len(t) - len(self.L))
+            # (one rod more has to show. A horn that curls is what makes it a ram: it comes before one more tuft of wool)
+            much = 0.7 * wrong + (0.018 if self.share > 0.05 else 0.03 if self.share > 0.02 else 0.045) * len(t)
+            if wrong < 0.8 * self.wrong and worth > 0.0004 and (best is None or best[1] > much):
+                best = (max(4.5 * worth, 0.0012), much, [(Hoop(self.root), q) for q in t])
         return best
 
 
@@ -994,7 +1098,8 @@ def fit(v, t, paint=None, palette=None, group=None, tone=None, most=60, views=No
                 colour = palette[top][0]
                 tn = float(np.average(tone_[tri], weights=w))
             out.append(dict(shape=shape, c=at, R=R, z=np.maximum(z, 0.02), paint=top, rgb=colour, look=palette[top][1], clear=palette[top][2], tone=tn, group=int(group[ks[0]]), keep=bool(np.average(flag[tri], weights=L.sw[c.on]) > 0.5), fit=s, twin=int(group[LS[of[i]][0]]) if two else None, hoop=hoop, out=unit(nv) if np.linalg.norm(nv) > 1e-12 else None, pic=0 if ks[0] in pics[0]["ix"] else 1))
-    return cut(ordered(out, pics, eyes, mid, k_, N, all_, most), most)
+    out = ordered(out, pics, eyes, mid, k_, N, all_, most)
+    return cut(out, max(most, min(most + 16, sum(1 if q["twin"] is None else 2 for q in out))))
 
 
 def holds(q, p):
@@ -1023,18 +1128,43 @@ def ordered(L, pics, eyes, mid, k, N, all_, most):
                 g += lib().better(V, N, pic["on"].ctypes.data_as(U8), pic["want"].ctypes.data_as(_F), pic["nrm"].ctypes.data_as(_F), pic["weight"].ctypes.data_as(_F), eyes.w.ctypes.data_as(_D), s.ctypes.data_as(_D), c.ctypes.data_as(_D), now.ctypes.data_as(_F), depth.ctypes.data_as(_D), put)
             return g / all_ / (1 if q["twin"] is None else 2)
 
-        heap = [(-better(q), i, 0) for i, q in enumerate(L) if q["pic"] == pi]
+        # (what is there together or not at all, a hoop or a horn that curls, is weighed together)
+        units = [[i] for i, q in enumerate(L) if q["pic"] == pi and not q["hoop"]]
+        for h in sorted({q["hoop"] for q in L if q["pic"] == pi and q["hoop"]}):
+            units.append([i for i, q in enumerate(L) if q["pic"] == pi and q["hoop"] == h])
+
+        def value(U):
+            return sum(better(L[i]) for i in U) / len(U) * (2.2 if len(U) > 1 else 1)
+
+        heap = [(-value(U), u, 0) for u, U in enumerate(units)]
         heapq.heapify(heap)
-        own = {i: -g for g, i, _ in heap}
+        own = {units[u][0]: -g for g, u, _ in heap}
         turn = 0
         n = 0
         # (whatever else there is no room for: its eyes)
         two = lambda q: 1 if q["twin"] is None else 2  # noqa: E731
-        room = min(most // 6, sum(two(q) for i, q in enumerate(L) if q["pic"] == pi and q["keep"] and own[i] > 0))
-        while heap and n < most:
+        room = min(most // 6, sum(two(q) for i, q in enumerate(L) if q["pic"] == pi and q["keep"] and own.get(i, 0) > 0))
+        while heap and (n < most or room > 0):
             g, i, at = heapq.heappop(heap)
+            U = units[i]
+            if len(U) > 1:
+                need = sum(two(L[x]) for x in U)
+                # (it may take more than there is room for: half a hoop is none)
+                if n + need > most - room + 12 or -g < 0.00026:
+                    continue
+                if at != turn:
+                    heapq.heappush(heap, (-value(U), i, turn))
+                    continue
+                for e, x in enumerate(U):
+                    better(L[x], 1)
+                    L[x]["worth"] = -g * (1 - 1e-4 * e)
+                    done.append(L[x])
+                turn += 1
+                n += need
+                continue
+            u, i = i, U[0]
             q = L[i]
-            if not q["keep"] and n + two(q) > most - room:
+            if n + two(q) > (most + room if q["keep"] else most - room):
                 continue
             if at != turn:
                 g2 = better(q)
@@ -1049,7 +1179,7 @@ def ordered(L, pics, eyes, mid, k, N, all_, most):
                         if x > best[0] * 1.05 + 1e-7:
                             best = (x, q["c"])
                     g2, q["c"] = best
-                heapq.heappush(heap, (-g2, i, turn))
+                heapq.heappush(heap, (-g2, u, turn))
                 continue
             if -g < 0.00012 and not (q["keep"] and own[i] > 0):
                 if -g <= 0 or not q["keep"]:

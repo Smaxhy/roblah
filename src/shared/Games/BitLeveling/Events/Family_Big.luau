@@ -10,7 +10,7 @@ local GROWN = { "mother", "father", "parent", "guardian", "grandparent", "partne
 
 return {
 	-- ── the night before Rank Day ──
-	card("fyb_lunches", { day = "eve", kinds = PARENTS, bond = { 40, 100 } }, "home", "Two Lunches", "It's the night before Rank Day. {fy} is making two lunches. 'This one's for if you get a good letter,' says {fy}. 'This one's for if you don't.' You look in both boxes. It's the same lunch.", {
+	card("fyb_lunches", { day = "eve", kinds = PARENTS, bond = { 40, 100 }, w = 5 }, "home", "Two Lunches", "It's the night before Rank Day. {fy} is making two lunches. 'This one's for if you get a good letter,' says {fy}. 'This one's for if you don't.' You look in both boxes. It's the same lunch.", {
 		{ "Take the good-letter lunch", "You ate it in the queue. Egg, rice, one plum. You'd have known it anywhere.", { willpower = 2, bond = 4, mem = "You took the good-letter lunch, very calmly." } },
 		{ "Take the other one", "'Just in case,' you said. {fy} laughed till a lid came off. You weren't half as scared after that.", { sanity = 4, bond = 6, mem = "You took the other lunch, and made them laugh." } },
 		{ "'Now make one for you.'", "There were three boxes in the end. {fy} ate standing up, at six, by the window, with the light off.", { charisma = 2, bond = 9, mem = "You asked where their lunch was." } },
@@ -20,7 +20,7 @@ return {
 		{ "'What if it's a bad letter?'", "'Then you'll have a bad letter,' said {fy}, 'and good shoes.' {fy} held one up to the lamp. There was a small, worried face in it. It was yours, and it had to laugh.", { sanity = 5, bond = 5, mem = "You saw your own face in a shoe, and laughed." } },
 		{ "Put {fy}'s next to them", "{fy} looked at the four shoes in a row. 'Nobody'll be looking at mine,' said {fy}. {fy} did them, though. You both squeaked all the way there.", { bond = 9, home = 2, mem = "You put their shoes next to yours." } },
 	}),
-	card("fyb_bowl", { day = "eve", kinds = { "sibling" }, their = { 6, 22 }, bond = { 30, 100 }, two = true }, "home", "The Goldfish Is In The Jug", "Rank Day's tomorrow. {fy} has turned the goldfish bowl upside down on the table, with a torch in it. The goldfish is in the jug. 'Put your hand on it,' says {fy}. 'Then you'll have done it once.'", {
+	card("fyb_bowl", { day = "eve", kinds = { "sibling" }, their = { 6, 22 }, bond = { 30, 100 }, two = true, w = 7 }, "home", "The Goldfish Is In The Jug", "Rank Day's tomorrow. {fy} has turned the goldfish bowl upside down on the table, with a torch in it. The goldfish is in the jug. 'Put your hand on it,' says {fy}. 'Then you'll have done it once.'", {
 		{ "Put your hand on it", "{fy} pulled the torch out, looked at it, and shouted, 'S!' The goldfish jumped. Whatever they say tomorrow, somebody has shouted that about you.", { bond = 8, sanity = 3, mem = "You were an S-rank once, in the kitchen." } },
 		{ "'You first.'", "{fy} got a C, and was very happy with it. Then you had to do {fy2}, and the goldfish. The goldfish got an A. 'It's the jug,' said {fy}.", { charisma = 1, bond = 6, home = 2, mem = "You gave them a C with a torch." } },
 		{ "Shut your eyes and practise walking up", "You did it nine times, from the door to the table. The tenth time {fy} said, 'You can stop. That's what it looks like when you're not scared.'", { willpower = 3, bond = 4, mem = "You walked up to the goldfish bowl ten times." } },
@@ -61,7 +61,7 @@ return {
 		{ "Stand still", "You'd been first through a Gate. You were hosed down in the yard like a dog, and rolled in a towel, and given soup. You stood where you were told.", { bond = 5, home = 3, body = 3, mem = "You stood still for the hose." } },
 		{ "Hug {fy} anyway", "'Not in my good COAT,' said {fy}, and hugged back. That coat's never been the same. {fy} won't have it cleaned.", { bond = 10, sanity = 4, mem = "You ruined the good coat. They won't have it cleaned." } },
 	}),
-	card("fyb_gate_alone", { day = "gate", mood = { "cold", "alone" } }, "bus", "Two Missed Stops", "You went into a Gate, and you came out again, and there's nobody to tell. It's the last bus. There's dust in your ears. The driver looks at you in his mirror. 'Long day?' he says.", {
+	card("fyb_gate_alone", { day = "gate", mood = { "cold", "alone" }, want = function(life, _, api) return api.housemate(life) == nil end }, "bus", "Two Missed Stops", "You went into a Gate, and you came out again, and there's nobody to tell. It's the last bus. There's dust in your ears. The driver looks at you in his mirror. 'Long day?' he says.", {
 		{ "Tell him all of it", "He missed two stops. There was nobody else on, so nobody minded. At the end he got up and shook your hand, and then he had to sit down.", { charisma = 2, sanity = 5 } },
 		{ "'Long day.'", "He turned the heating up and the radio down. He drove the last bit very smoothly, for a bus.", { willpower = 2, sanity = 2 } },
 		{ "Get off early, and walk", "You walked the whole way, down the middle of the road. You weren't even tired. It was yours, all of it, and nobody asked.", { strength = 2, vitality = 2 } },
@@ -94,7 +94,7 @@ return {
 		{ "Read out the names", "The bus was full. You read them quite quietly. By the third one somebody had turned the radio off. Nobody got off till you'd finished.", { willpower = 3, sanity = -2, name = 2 } },
 		{ "Get off, and go to that street", "There were flowers, and people with brooms. Nobody asked you who you were. There was one broom left over.", { willpower = 2, strength = 1, body = -2, name = 3 } },
 	}),
-	card("fyb_loss_alone", { day = "loss", mood = { "cold", "alone" }, want = function(life) return life.fam.how ~= "let" end }, "night", "Table For One", "It went wrong in there, and it's two in the morning, and you're not going home, because there's nobody in it. The diner by the depot is open. The cook looks at your coat. He turns the sign round to CLOSED, and starts frying something.", {
+	card("fyb_loss_alone", { day = "loss", mood = { "cold", "alone" }, want = function(life, _, api) return life.fam.how ~= "let" and api.housemate(life) == nil end }, "night", "Table For One", "It went wrong in there, and it's two in the morning, and you're not going home, because there's nobody in it. The diner by the depot is open. The cook looks at your coat. He turns the sign round to CLOSED, and starts frying something.", {
 		{ "Eat, and say nothing", "It was eggs. He sat two tables away and did his crossword till it got light. He asked you for a word with nine letters.", { sanity = 6, vitality = 2 } },
 		{ "Wash up afterwards", "You did every pan he had. It was a good thing to do with your hands. The next week there was an apron on the hook, and nobody said whose.", { willpower = 3, sanity = 3, take = "cook at the diner by the depot" } },
 	}),
@@ -104,7 +104,7 @@ return {
 		{ "Give {fy} a key", "{fy} looked at it and put it on the ring, between two others. {fy} has never used it. {fy} takes it out on the bus, sometimes.", { bond = 12, mem = "You gave them a key." } },
 		{ "'Leave them. I want it empty.'", "They took the chairs home again, on the bus. {fy} forgot one. {fy} says that it was forgotten.", { willpower = 3, bond = -5, mem = "You sent the chairs home. All but one." } },
 	}),
-	card("fyb_home_alone", { day = "home", mood = { "cold", "alone" } }, "home", "A Very Quiet Doorbell", "Your own front door. You own a kettle. At seven you try the doorbell, from outside, to hear what it's like when somebody comes. It's a nice bell. You go in and say, 'Who is it?'", {
+	card("fyb_home_alone", { day = "home", mood = { "cold", "alone" }, want = function(life, _, api) return api.housemate(life) == nil end }, "home", "A Very Quiet Doorbell", "Your own front door. You own a kettle. At seven you try the doorbell, from outside, to hear what it's like when somebody comes. It's a nice bell. You go in and say, 'Who is it?'", {
 		{ "Ring at the door across the hall", "A man with a spoon opened it. 'Are you the bell?' he said. You had half of what was in the pan. It was meant for two, he told you. It usually was.", { charisma = 3, sanity = 4, take = "from across the hall" } },
 		{ "Lock it, and sleep in every room", "One night in each. The kitchen was best. Nobody knows where you are, and it's like having a coat with a good lining.", { willpower = 3, sanity = 2 } },
 	}),

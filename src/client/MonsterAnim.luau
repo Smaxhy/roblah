@@ -55,6 +55,9 @@ local MonsterAnim = {}
 -- the monsters' voices (client/WorldSfx: by family, from the model's Kind); quiet if it's missing
 local WorldSfx: any = nil
 local function voice(model: Instance, event: string, opts: any?)
+	if model:GetAttribute("Quiet") then
+		return -- (what a Hunter calls up: the move has its own sound. client/CalledBodies)
+	end
 	if WorldSfx == nil then
 		local ok, mod = pcall(function()
 			return require(script.Parent:FindFirstChild("WorldSfx") :: any)

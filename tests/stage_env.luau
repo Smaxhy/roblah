@@ -217,9 +217,11 @@ local function newEnv()
 			if not coroutine.isyieldable() then
 				return 0
 			end
-			local co = coroutine.running()
-			schedule(env.now + math.max(1 / 60, tonumber(t) or 0), resume, co)
-			return coroutine.yield()
+			-- (as Roblox's own: it gives back how long it really was)
+			local co, since = coroutine.running(), env.now
+			schedule(since + math.max(1 / 60, tonumber(t) or 0), resume, co)
+			coroutine.yield()
+			return env.now - since
 		end,
 		cancel = function() end,
 	}

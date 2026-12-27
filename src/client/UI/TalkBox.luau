@@ -44,7 +44,8 @@ end
 function TalkBox.tell(gui: Instance, title: string, text: string)
 	local w = window(gui, title)
 	local z = w.body.ZIndex + 1
-	Kit.text({ Name = "Words", Text = Format.escape(text), FontFace = F.serif, TextSize = 17, LineHeight = 1.15, TextColor3 = C.text, LayoutOrder = 1, ZIndex = z, Parent = w.body })
+	local words = Kit.text({ Name = "Words", Text = Format.escape(text), FontFace = F.serif, TextSize = 17, LineHeight = 1.15, TextColor3 = C.text, LayoutOrder = 1, ZIndex = z, Parent = w.body })
+	Kit.padding(0, 0, 6, 0).Parent = words
 	Kit.button({ name = "Answer1", text = "Go on", plain = true, textSize = 14, style = "primary", size = UDim2.new(1, 0, 0, 48), order = 2, zIndex = z, parent = w.body, onClick = TalkBox.close })
 end
 
@@ -53,10 +54,12 @@ function TalkBox.show(gui: Instance, call: any, toast: any, d: any)
 	local list = w.body
 	local z = list.ZIndex + 1
 	local function say(text: string, order: number)
-		Kit.text({ Name = "Words", Text = Format.escape(text), FontFace = F.serif, TextSize = 17, TextColor3 = C.text, LayoutOrder = order, ZIndex = z, Parent = list })
+		local words = Kit.text({ Name = "Words", Text = Format.escape(text), FontFace = F.serif, TextSize = 17, LineHeight = 1.15, TextColor3 = C.text, LayoutOrder = order, ZIndex = z, Parent = list })
+		Kit.padding(0, 0, 6, 0).Parent = words
 	end
+	-- (an answer grows with its words: on a phone one with a hint is three lines)
 	local function button(text: string, order: number, style: string, fn: any)
-		Kit.button({ name = "Answer" .. order, text = text, plain = true, textSize = 14, style = style, size = UDim2.new(1, 0, 0, 48), order = order, zIndex = z, parent = list, onClick = fn })
+		Kit.button({ name = "Answer" .. order, text = text, plain = true, textSize = 14, style = style, size = UDim2.new(1, 0, 0, 48), autoSize = Enum.AutomaticSize.Y, padding = 8, order = order, zIndex = z, parent = list, onClick = fn })
 	end
 	local busy = false
 	local function answer(c: any)

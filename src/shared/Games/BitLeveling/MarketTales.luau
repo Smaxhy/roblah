@@ -32,15 +32,15 @@ local M = {}
 
 M.PEOPLE = {
 	{ id = "okja", first = "Okja", last = "Han", age = 62, rank = 0, job = "Sora's mother", temper = "soft", sells = {}, lines = {},
-		look = { hair = 451220849, hairDye = "silver", face = "calm", extra = "glasses" } },
+		look = { hair = "k_bob", hairDye = "silver", face = "calm", top = "cardigan", topColor = "plum", trim = "cream", bottom = "long_skirt", bottomColor = "charcoal", shoes = "loafers", headwear = "none", extra = "round_glasses", armor = "none", back = "none", gloves = "none" } },
 	{ id = "dalho", first = "Dalho", last = "Cha", age = 48, rank = 1, class = "fighter", job = "Drives the night bus", temper = "fair", sells = {}, lines = {},
-		look = { hair = "k_french_crop", hairDye = "dark_brown", face = "tired", build = "broad", beard = "moustache" } },
+		look = { hair = "k_french_crop", hairDye = "dark_brown", face = "tired", build = "broad", beard = "moustache", top = "office_shirt", topColor = "sky", trim = "navy", bottom = "slacks", bottomColor = "navy", shoes = "dress", headwear = "none", extra = "lanyard", armor = "none", back = "none", gloves = "none" } },
 	{ id = "gilsun", first = "Gilsun", last = "Ok", age = 57, rank = 0, job = "Clears out empty flats", temper = "gruff", sells = {}, lines = {},
-		look = { hair = "k_lob", hairDye = "ash_blonde", face = "stern", build = "broad", extra = "cap" } },
+		look = { hair = "k_ponytail_low", hairDye = "ash_blonde", face = "stern", build = "broad", top = "windbreaker", topColor = "olive", trim = "sand", bottom = "cargo", bottomColor = "charcoal", shoes = "boots", headwear = "none", extra = "cap", armor = "none", back = "none", gloves = "work" } },
 	{ id = "haneul", first = "Haneul", last = "Jo", age = 18, rank = 0, job = "Here for his dad", temper = "young", sells = {}, lines = {},
-		look = { hair = "k_cowlick", hairDye = "jet", face = "shy", build = "slim" } },
+		look = { hair = "k_cowlick", hairDye = "jet", face = "shy", build = "slim", top = "varsity", topColor = "royal", trim = "white", bottom = "jeans", bottomColor = "denim", shoes = "sneakers", headwear = "none", extra = "none", armor = "none", back = "none", gloves = "none" } },
 	{ id = "sungho", first = "Sungho", last = "Ra", age = 35, rank = 2, class = "tanker", job = "Left the Hunters", temper = "soft", sells = {}, lines = {},
-		look = { hair = "k_shaggy", hairDye = "dark_brown", face = "tired", beard = "goatee" } },
+		look = { hair = "k_shaggy", hairDye = "dark_brown", face = "sad", beard = "goatee", top = "jacket", topColor = "brown", trim = "cream", bottom = "jeans", bottomColor = "charcoal", shoes = "boots", headwear = "none", extra = "scarf", armor = "none", back = "none", gloves = "none" } },
 }
 
 M.LIST = {
@@ -80,7 +80,7 @@ M.LIST = {
 		},
 	},
 	{
-		id = "gilsun", from = "gilsun", kind = "a", kinds = { "cape", "hands", "feet", "chest" }, up = 1, special = "wonder",
+		id = "gilsun", from = "gilsun", kind = "a", kinds = { "cape", "hands", "feet", "chest" }, up = 1, special = "story",
 		title = "The Letter",
 		hook = "There's a letter sewn into it.",
 		text = "I clear out flats when nobody comes for the things. This hung by a door. There's a letter sewn into the lining. I can feel it with my thumb. It isn't for me, so I didn't look.",

@@ -357,12 +357,12 @@ local function phaseBlocks(model: Model)
 	end
 end
 
-local function lay(model: Model, d: any, s: number, base: CFrame, root: BasePart, rank: number)
+local function lay(model: Model, d: any, s: number, base: CFrame, root: BasePart, rank: number, bare: boolean?)
 	local parts: { [number]: BasePart } = {}
 	local changes = false
 	local hurt = hurtNow(model)
 	for _, x in d.blocks do
-		if x.rank <= rank then
+		if x.rank <= rank and (x.own or not bare) then
 			local p = Instance.new("Part")
 			local j = d.joints[x.joint]
 			p.Name = if x.own then j.name else "Piece"
@@ -383,14 +383,17 @@ local function lay(model: Model, d: any, s: number, base: CFrame, root: BasePart
 			if x.what == 2 then
 				p.Transparency = 0.45
 			end
+			if bare then
+				p.Transparency = 1
+			end
 			p.Anchored = false
 			p.CanCollide = false
 			p.CanTouch = false
 			p.CanQuery = false
 			p.Massless = true
 			p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-			p.CastShadow = x.own and x.size.X * x.size.Y > 0.3
-			if x.phase ~= 0 then
+			p.CastShadow = x.own and not bare and x.size.X * x.size.Y > 0.3
+			if x.phase ~= 0 and not bare then
 				p:SetAttribute("MKPhase", x.phase)
 				p:SetAttribute("MKClear", p.Transparency)
 				changes = true
@@ -449,7 +452,8 @@ local function lay(model: Model, d: any, s: number, base: CFrame, root: BasePart
 end
 
 -- a kind's root and body into an empty model, standing on cf. Returns the root and its HipHeight.
-function MonsterKit.body(model: Model, id: string, s: number, cf: CFrame?): (BasePart, number)
+-- bare: only its joints, nothing to see (client/CalledBodies lays shapes on them)
+function MonsterKit.body(model: Model, id: string, s: number, cf: CFrame?, bare: boolean?): (BasePart, number)
 	local d = MonsterKit.design(id)
 	local base = cf or CFrame.identity
 	local root = Instance.new("Part")
@@ -462,7 +466,7 @@ function MonsterKit.body(model: Model, id: string, s: number, cf: CFrame?): (Bas
 	root.TopSurface, root.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
 	root.Parent = model
 	model.PrimaryPart = root
-	lay(model, d, s, base, root, 9)
+	lay(model, d, s, base, root, 9, bare)
 	-- (whoever scales it, Model:ScaleTo, scales its root: it stands on its feet at that size too)
 	pcall(function()
 		root:GetPropertyChangedSignal("Size"):Connect(function()

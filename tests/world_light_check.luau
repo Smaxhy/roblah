@@ -231,6 +231,27 @@ do
 	check(dayLow - nightHigh > 0.1, string.format("a day still looks like day and a night like night (%.2f and %.2f)", dayLow, nightHigh))
 	local eve, noon, night = Moods.outdoor("city", 17.7, "clear"), Moods.outdoor("city", 13, "clear"), Moods.outdoor("city", 0, "clear")
 	check(eve.air.color.R > eve.air.color.B + 0.25 and noon.air.color.B > noon.air.color.R and night.outdoor.B > night.outdoor.R + 0.15, "the evening is warm, the noon is clear, the night is blue")
+	-- (a street in chaos: smoke in the air, and still a street you can read)
+	local dull = {}
+	for half = 0, 47 do
+		for _, w in { "clear", "rain", "fog" } do
+			local was, m = Moods.outdoor("city", half / 2, w), Moods.smoke(Moods.outdoor("city", half / 2, w), 1)
+			local function warm(c: any): number
+				return math.max(c.R, c.G, c.B) - math.min(c.R, c.G, c.B)
+			end
+			for name, c in GROUND do
+				if Moods.floorLight(m, c, nil, true) < Moods.FLOOR then
+					table.insert(dull, string.format("%s %04.1f %s too dark", name, half / 2, w))
+				end
+			end
+			if not (m.air.density > was.air.density - 1e-6 and m.air.haze > was.air.haze + 1 and m.air.density <= 0.55 and warm(m.air.color) <= math.max(0.09, warm(was.air.color))) then
+				table.insert(dull, string.format("%04.1f %s: no smoke in it", half / 2, w))
+			end
+		end
+	end
+	check(#dull == 0, "smoke over a street in chaos greys the air at any hour, and never the ground", first(dull))
+	local plainNoon = Moods.smoke(Moods.outdoor("city", 13, "clear"), 0)
+	check(plainNoon.air.density == noon.air.density and plainNoon.air.color == noon.air.color, "and a calm street has none")
 end
 
 print("4b. a place's own stage")

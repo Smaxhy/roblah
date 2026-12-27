@@ -18,6 +18,13 @@
 	The live city draws its crowd from the whole roster (Hunter/Wardrobe), so they walk it too.
 ]]
 
+-- children and very young people: how old they can be, at most, when you first meet them by chance
+-- (their meeting cards have the same: maxNpcAge). Nobody of sixty is "a classmate"
+local MET_BY = {
+	dodam_seong = 11, haneul_pi = 14, saebyeok_nam = 16, taeyang_seok = 17, nabi_ok = 14, gaon_jeong = 12, sarang_bu = 16,
+	iseul_gwak = 20, mio_tanabe = 18, theo_marsh = 17, jaemin_do = 24,
+}
+
 local out = {}
 local seen = {}
 for _, name in { "RosterNew_A", "RosterNew_B", "RosterNew_C" } do
@@ -30,7 +37,7 @@ for _, name in { "RosterNew_A", "RosterNew_B", "RosterNew_C" } do
 		end
 		seen[id] = true
 		table.insert(out, {
-			id = id, first = d[2], last = d[3], born = d[4],
+			id = id, first = d[2], last = d[3], born = d[4], metBy = MET_BY[d[1]],
 			rank = d.rank, class = d.class, guild = d.guild,
 			role = d.role, home = d.home, abroad = d.abroad,
 			personality = d.is, likes = d.likes, dislikes = d.dislikes,

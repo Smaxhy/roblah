@@ -3,6 +3,9 @@
 	Power; docs/BALANCE.md has the tables and what they were before).
 		lune run tests/scaling_check             the check
 		lune run tests/scaling_check table       and print the whole table (for docs/BALANCE.md)
+	It is long (every class is dressed and struck with at every rank). In parts, side by side:
+		for k in 1 2 3; do lune run tests/scaling_check part=$k/3 save=DIR & done; wait
+		lune run tests/scaling_check from=DIR        (the check itself, on what the parts measured)
 
 	Every Hunter here is dressed on the live server (tests/scaling_rig) and every blow is read
 	from the server's own messages; the fights are then played out with fixed seeds from those
@@ -21,6 +24,54 @@ local process = require("@lune/process")
 local Rig = require("./scaling_rig")
 local wantTable = process.args[1] == "table"
 local wantExtreme = process.args[1] == "extreme"
+local fs, serde = require("@lune/fs"), require("@lune/serde")
+local PART, PARTS, SAVE, FROM = nil, nil, nil, nil
+for _, a in process.args do
+	local k, n = string.match(a, "^part=(%d+)/(%d+)$")
+	if k then
+		PART, PARTS = tonumber(k), tonumber(n)
+	end
+	SAVE = string.match(a, "^save=(.+)$") or SAVE
+	FROM = string.match(a, "^from=(.+)$") or FROM
+end
+-- (what has been measured, by name; a table's number keys are written "#1", as JSON has none)
+local function packed(v: any): any
+	if type(v) == "table" then
+		local out = {}
+		for k, x in v do
+			out[if type(k) == "number" then "#" .. k else k] = packed(x)
+		end
+		return out
+	elseif type(v) == "number" and (v ~= v or math.abs(v) == math.huge) then
+		return "@" .. tostring(v)
+	end
+	return v
+end
+local function unpacked(v: any): any
+	if type(v) == "table" then
+		local out = {}
+		for k, x in v do
+			local n = string.match(tostring(k), "^#(%-?[%d%.]+)$")
+			out[if n then tonumber(n) else k] = unpacked(x)
+		end
+		return out
+	elseif v == "@inf" then
+		return math.huge
+	elseif v == "@-inf" then
+		return -math.huge
+	end
+	return v
+end
+local known: { [string]: any } = {}
+if FROM then
+	for _, name in fs.readDir(FROM) do
+		if string.find(name, "^part%d+%.json$") then
+			for k, v in serde.decode("json", fs.readFile(FROM .. "/" .. name)) do
+				known[k] = unpacked(v)
+			end
+		end
+	end
+end
 local rig = Rig.new({ cframe = true })
 local env = rig.env
 local check = env.check
@@ -140,8 +191,60 @@ local function measured_(class: string, rank: number, kind: string?, up: number?
 	return m
 end
 local function measure(class: string, rank: number, kind: string, up: number): any
+	local name = table.concat({ class, rank, kind, up }, "/")
+	if known[name] then
+		local m = known[name]
+		table.insert(measured, m)
+		return m
+	end
 	rig.dress({ class = class, rank = rank, kind = kind, up = up })
-	return measured_(class, rank, kind, up)
+	local m = measured_(class, rank, kind, up)
+	known[name] = m
+	return m
+end
+-- the hardest single hit an A-rank of this class can land, with everything on
+local function hardest(class: string): any
+	local name = "hardest/" .. class
+	if not known[name] then
+		local warned = #env.warnings
+		rig.dress({ class = class, rank = 5, kind = "best", up = 3 })
+		rig.life.flags.reawakened = true
+		local top, what, tried, by = rig.hardest(3)
+		local broke = {}
+		for i = warned + 1, #env.warnings do
+			if string.find(env.warnings[i], ":%d+: ") then
+				table.insert(broke, env.warnings[i])
+			end
+		end
+		known[name] = { top = top, what = what, tried = tried, by = by, broke = broke }
+	end
+	return known[name]
+end
+if PART then
+	for i, class in Rig.CLASSES do
+		if i % PARTS == PART % PARTS then
+			for r = 1, 6 do
+				measure(class, r, "typical", 0)
+				measure(class, r, "best", 0)
+				if r >= 4 then
+					measure(class, r, "best", ({ [4] = 1, [5] = 2, [6] = 3 })[r])
+				end
+				if r > 1 then
+					measure(class, r, "weak", 0)
+				end
+			end
+			measure(class, 6, "best", 1)
+			measure(class, 6, "best", 2)
+			hardest(class)
+			print(string.format("  measured: %s (%.0f s)", class, os.clock()))
+		end
+	end
+	local out = {}
+	for k, v in known do
+		out[k] = packed(v)
+	end
+	fs.writeFile(string.format("%s/part%d.json", SAVE or ".", PART), serde.encode("json", out))
+	process.exit(0)
 end
 local rows: any = {}
 for _, class in Rig.CLASSES do
@@ -173,11 +276,13 @@ check(topA < 100000, string.format("the biggest number any perfect A-rank build 
 -- server: all they can wear, SSS+ (a re-awakened A-rank can hold it), a form on top, the strongest buff
 -- there is, on a boss that is exposed, broken and nearly beaten; every move the class can use)
 do
-	local worst, line, warned = 0, {}, #env.warnings
+	local worst, line, broke = 0, {}, {}
 	for _, class in Rig.CLASSES do
-		rig.dress({ class = class, rank = 5, kind = "best", up = 3 })
-		rig.life.flags.reawakened = true
-		local top, what, tried, by = rig.hardest(3)
+		local h = hardest(class)
+		local top, what, tried, by = h.top, h.what, h.tried, h.by
+		for _, w in h.broke do
+			table.insert(broke, w)
+		end
 		local none = 0
 		for _, n in by do
 			none += if n <= 0 then 1 else 0
@@ -187,12 +292,6 @@ do
 		check(tried - none >= 8, string.format("%s: %d of %d moves landed on the dummy", class, tried - none, tried))
 	end
 	print("        " .. table.concat(line, "\n        "))
-	local broke = {}
-	for i = warned + 1, #env.warnings do
-		if string.find(env.warnings[i], ":%d+: ") then
-			table.insert(broke, env.warnings[i])
-		end
-	end
 	check(#broke == 0, string.format("and every move works with a form on (%d broke)", #broke), broke[1])
 	check(worst > 60000 and worst < 100000, string.format("no single hit of an A-rank passes 100,000, whatever is on them: the hardest is %d", worst), worst)
 end

@@ -4298,7 +4298,7 @@ function HunterLive.start(opts: any?)
     end
     -- (never a page with nothing on it)
     if n==0 then
-     GuiKit.empty(list,"The places worth a visit go here. None is marked in this part of the city.",1,{"Open the map",function() w.close() HunterLive.menu.press("map") end})
+     GuiKit.empty(list, "The places worth a visit go here. None is marked in this part of the city.", 1, { "Open the map", function() w.close() HunterLive.menu.press("map") end })
     end
     end)
    end

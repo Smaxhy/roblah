@@ -157,6 +157,14 @@ function F.install(pack: any): any
 		return tostring(r.first)
 	end
 	local call = api.call
+	-- who that is, for somebody who last heard of them ten years ago: "your mum Chaewon", "your sister Yejun"
+	function api.whose(life: any, r: any): string
+		local said = call(life, r)
+		if said ~= r.first then
+			return "your " .. string.lower(string.match(said, "^%S+") or said) .. " " .. tostring(r.first)
+		end
+		return if pack.fallout then pack.fallout.called(life, r) else said
+	end
 	-- an habit, a wish, a memory: dealt once, the same for the same life
 	local function fill(life: any, r: any)
 		local fy = r.fy
@@ -242,6 +250,13 @@ function F.install(pack: any): any
 	-- do they live under your roof?
 	local function under(life: any, r: any): boolean
 		return r.kind == "partner" or (r.kind == "child" and (r.age or 0) < 18) or (type(r.fy) == "table" and r.fy.live == true) or (life.age or 0) < 18
+	end
+	api.under = under
+	-- somebody grown who lives with you, in a place of your own (the closest of them)
+	function api.housemate(life: any): any?
+		return if (life.age or 0) < 18 then nil else near(life, nil, function(r)
+			return r.kind ~= "child" and under(life, r)
+		end)
 	end
 	-- who of the family is there: in this district (nil: at home). For anything that breaks near them
 	function api.there(life: any, district: string?): { any }
@@ -618,8 +633,11 @@ function F.install(pack: any): any
 		local ids, rels, weights = {}, {}, {}
 		for _, id in order() do
 			local meta = K.META[id]
-			if want(meta) then
-				local w = (meta.w or 3) * (if life.stale and life.stale[id] then 0.1 else 1)
+			-- (one the last lives had doesn't come in this one: a quiet year, or a day without a card, is
+			-- better than the same words again. Only a sign and a farewell may, when there's no other)
+			local old = life.stale ~= nil and life.stale[id] == true
+			if want(meta) and not (old and meta.act == nil) then
+				local w = (meta.w or 3) * (if old then 0.1 else 1)
 				-- (one that's played isn't chosen the year after another one, if anything else will do: Tales)
 				w *= if meta.play and pack.tales and pack.tales.soon(life) then 0.001 else 1
 				if meta.kinds then
@@ -753,6 +771,30 @@ function F.install(pack: any): any
 		end
 		push(sim, life, report, string.format("%s is yours now. %s, for good.", d.name, d.does), "good")
 	end
+	-- a thing of the life before comes to you (the cards about its box: Events/Family_Next)
+	local function handed(sim: any, life: any, report: any, f: any)
+		local l = f.left
+		local d = type(l) == "table" and D.KEEPS[l.k]
+		if d then
+			table.insert(f.keep, { k = l.k, who = l.first .. (if l.last ~= life.last then " " .. tostring(l.last) else ""), first = l.first, at = life.age })
+			push(sim, life, report, string.format("%s is yours now. %s, for good.", d.name, d.does), "good")
+		end
+	end
+	-- (the last lives had that card: the box turns up all the same, in a line)
+	local function box(sim: any, life: any, report: any, f: any)
+		local l = f.left
+		if type(l) ~= "table" or f.box or not life.stale or life.age ~= (if l.last == life.last then 9 else 19) then
+			return
+		end
+		f.box = true
+		if l.last == life.last and life.stale.fy_attic then
+			push(sim, life, report, string.format("There's a box behind the good suitcase again, with %s's name on it. You opened it on your own this time.", l.first))
+			handed(sim, life, report, f)
+		elseif l.last ~= life.last and life.stale.fy_market_box then
+			push(sim, life, report, string.format("You bought a box on the market because of the name on it: %s %s. You don't know any %s.", l.first, tostring(l.last), l.first))
+			handed(sim, life, report, f)
+		end
+	end
 	-- somebody of the family died, in any way (Bonds.died): hear it once
 	function api.died(sim: any, life: any, r: any)
 		if not isKin(r) then
@@ -885,7 +927,8 @@ function F.install(pack: any): any
 		-- (years on your own: it takes two before it's a way to live, and one good one ends it)
 		f.alone = if life.age >= F.ADULT - 2 and (mood == "alone" or mood == "cold") then math.min(9, (f.alone or 0) + 1) else 0
 		if f.alone == F.ALONE.after and life.age >= F.ADULT then
-			push(sim, life, report, string.format("You're on your own now. One more thing to do each year, and you hit %d%% harder. Nobody's waiting up.", math.floor(F.ALONE.dmg * 100 + 0.5)))
+			push(sim, life, report, string.format(if api.housemate(life) then "At home you live round each other now, and nobody helps. One more thing to do each year, and you hit %d%% harder."
+				else "You're on your own now, with no help from home. One more thing to do each year, and you hit %d%% harder. Nobody's waiting up.", math.floor(F.ALONE.dmg * 100 + 0.5)))
 		end
 		if life.age == 12 and api.payer(life) and not f.seen.pays then
 			f.seen.pays = true
@@ -902,25 +945,35 @@ function F.install(pack: any): any
 			end
 		end
 		gear(sim, life, report, f)
+		box(sim, life, report, f)
 		-- (their help comes and goes with how things are at home: said when it turns, and never on top of a loss.
 		-- What years without a visit do to a bond is Bonds.wear)
 		local loss = false
 		for _, r in life.relations or {} do
 			loss = loss or (not r.alive and type(r.fy) == "table" and (r.fy.gone or -9) >= life.age - 1)
 		end
-		if f.was ~= mood then
-			if f.was and life.age >= 14 and not loss then
-				if mood == "cold" then
-					push(sim, life, report, "Nobody from home rings on Sundays any more. Things are cold there, and their help stops.", "bad")
-				elseif f.was == "cold" and mood ~= "alone" then
-					push(sim, life, report, "Somebody from home rang on Sunday. It was about nothing at all. It's not cold there any more.", "good")
-				elseif mood == "close" and life.age >= 18 and not f.seen.close then
-					f.seen.close = true
-					push(sim, life, report, "There's a place laid for you at home, whatever day it is. You're close, and they'll help.", "good")
+		if f.was and life.age >= 14 and loss and mood == "cold" and f.was ~= "cold" then
+			f.seen.hush = true -- (said when the year after is over, if it's still so)
+		elseif f.was and life.age >= 14 and not loss and (f.was ~= mood or f.seen.hush) then
+			-- (somebody in the next room doesn't ring on Sundays)
+			local mate = if life.age < 18 then near(life) else api.housemate(life)
+			if mood == "cold" then
+				f.seen.cold = true
+				if f.alone ~= F.ALONE.after or life.age < F.ADULT then -- (else that you're on your own is said already)
+					push(sim, life, report, if mate then string.format("You and %s say about nine words a day. Things are cold at home, and their help stops.", call(life, mate))
+						else "Nobody from home rings on Sundays any more. Things are cold there, and their help stops.", "bad")
 				end
+			elseif f.seen.cold and mood ~= "alone" then
+				f.seen.cold = nil
+				push(sim, life, report, if mate then string.format("%s has put the kettle on for two again. It's not cold at home any more.", call(life, mate))
+					else "Somebody from home rang on Sunday. It was about nothing at all. It's not cold there any more.", "good")
+			elseif mood == "close" and life.age >= 18 and not f.seen.close then
+				f.seen.close = true
+				push(sim, life, report, "There's a place laid for you at home, whatever day it is. You're close, and they'll help.", "good")
 			end
-			f.was = mood
+			f.seen.hush = nil
 		end
+		f.was = mood
 		for _, r in api.all(life) do
 			local fy = r.fy
 			if D.seenLately(life, r) or under(life, r) or fy.at == nil then
@@ -935,7 +988,8 @@ function F.install(pack: any): any
 				r.bond = math.min(100, (r.bond or 0) + 8)
 				if not f.said or f.said ~= life.age then
 					f.said = life.age
-					push(sim, life, report, words(life, r, w.say) .. " (Closer)", "good")
+					local said: any = if type(w.say) == "table" then w.say[life.age % #w.say + 1] else w.say
+					push(sim, life, report, words(life, r, said) .. " (Closer)", "good")
 				end
 			elseif w and not w.ok(life, r) and life.age - (fy.wAt or 0) >= 1 then
 				fy.w = nil
@@ -988,6 +1042,10 @@ function F.install(pack: any): any
 			return
 		end
 		local gap = if life.age < 12 then F.GAP.child elseif life.age < 18 then F.GAP.teen else F.GAP.grown
+		-- (the last one stood in line and never had its turn, LifeStory.LET_GO: the next comes sooner)
+		if f.now and not (life.history and life.history[f.now]) then
+			gap -= 2
+		end
 		if life.age < 4 or life.age - f.last < gap or not Rng.chance(dice(life, "year"), 0.7) then
 			return
 		end
@@ -1105,6 +1163,16 @@ function F.install(pack: any): any
 		local meta = K.META[life.pending or ""]
 		return meta and byId(life, state(life).cards[meta.id]) or nil
 	end
+	-- their hair, as the years go by: grey from somewhere in their fifties, then silver, then white. The
+	-- same on every screen (Engine/Party.lookOf). Hunters and shopkeepers alike, but only your own
+	function api.grey(r: any): any?
+		if not isKin(r) then
+			return nil
+		end
+		local years = (r.age or 0) - (50 + hash(tostring(r.first) .. ":grey:" .. tostring(r.id)) % 9)
+		local dye = if years < 0 then nil elseif years < 8 then "smoke" elseif years < 15 then "silver" else "white"
+		return if dye then { hairDye = dye, hairTint = "none" } else nil
+	end
 	-- who the card is about, by what you call them: its band says so (Engine/Sim.threadOf)
 	function api.named(life: any, id: string): string?
 		local r = K.META[id] and byId(life, state(life).cards[id])
@@ -1159,18 +1227,13 @@ function F.install(pack: any): any
 		end
 		-- (a thing from the life before: Events/Family_Next)
 		if fx.keep == "left" then
-			local l = f.left
-			local d = type(l) == "table" and D.KEEPS[l.k]
-			if d then
-				table.insert(f.keep, { k = l.k, who = l.first .. (if l.last ~= life.last then " " .. tostring(l.last) else ""), first = l.first, at = life.age })
-				push(sim, life, report, string.format("%s is yours now. %s, for good.", d.name, d.does), "good")
-			end
+			handed(sim, life, report, f)
 			fx = table.clone(fx)
 			fx.keep = nil
 		end
 		if type(fx.take) == "string" and #api.all(life) < 12 then
-			-- (somebody who took you in)
-			local n = sim:addRelation(life, { kind = "guardian", bond = 60, age = { math.max(34, life.age + 14), math.max(48, life.age + 30) } })
+			-- (somebody who took you in: older than you while you're young, and never too old for a night shift)
+			local n = sim:addRelation(life, { kind = "guardian", bond = 60, age = { math.clamp(life.age + 14, 34, 46), math.clamp(life.age + 30, 48, 62) } })
 			if n then
 				n.role = fx.take
 				fill(life, n)
@@ -1892,6 +1955,7 @@ function F.install(pack: any): any
 		pack.bonds.died = function(sim: any, life: any, r: any)
 			-- (family: the last card and what they left are ours; everybody else's are Bonds')
 			if isKin(r) then
+				pack.bonds.unsay(life, r)
 				api.died(sim, life, r)
 			else
 				died(sim, life, r)

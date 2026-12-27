@@ -94,12 +94,6 @@ function FriendsPlay.open(gui: Instance, call: any, opts: any): any
 			n += 1
 			return n
 		end
-		if not s then
-			Kit.again(list, "No answer from the server.", at(), function()
-				task.spawn(load)
-			end)
-			return
-		end
 		w.sub.Text = if s.own then string.format("Your own server. %d %s here.", s.count or 1, if (s.count or 1) == 1 then "player" else "players") else "You go to a server of your own"
 		if s.cant then
 			Kit.note(list, s.cant, at())
@@ -248,20 +242,32 @@ function FriendsPlay.open(gui: Instance, call: any, opts: any): any
 	end
 	me.paint = paint
 
-	load = function()
-		local ok, res = pcall(call, "fsState", { ids = me.ids })
-		if not alive() then
-			return
-		end
-		me.state = if ok and type(res) == "table" and res.ok then res else nil
-		paint()
-	end
+	-- (soft shapes the first time; a look that brings nothing leaves the page as it was, with a line
+	-- over it. It used to take the whole page away: UI/Kit.ask)
+	local asking = Kit.ask({
+		parent = list, order = 1, key = "friendsplay", shape = "rows", count = 6, go = false,
+		ask = function()
+			local res, why = Kit.good(call("fsState", { ids = me.ids }))
+			return res, why
+		end,
+		show = function(data)
+			me.state = data
+			paint()
+		end,
+		closed = function()
+			return not alive()
+		end,
+	})
+	load = asking.go
 	me.load = load
-	w.guard.loading()
+	asking.go()
 	task.spawn(function()
+		-- (who of your friends is playing takes Roblox a moment: asked again as soon as that's known)
 		while alive() do
-			me.ids, me.names = online()
-			if alive() and not me.busy then
+			local ids, names = online()
+			local more = #ids > 0 and #me.ids == 0
+			me.ids, me.names = ids, names
+			if alive() and not me.busy and (more or asking.shown) then
 				load()
 			end
 			task.wait(FriendsPlay.AGAIN)

@@ -238,7 +238,7 @@ add(K.story("npc_yeoreum_ha", {
 -- ── Jaemin Do: the blazer ─────────────────────────────────────────────────────
 add(K.story("npc_jaemin_do", {
 	{ key = "1", title = "The Envelope",
-		text = "<N>'s sister is eleven and does all his forms. She thinks he works in a warehouse. She's on your doorstep with an Association envelope she found: HUNTER LICENCE, DO JAEMIN. She holds it out. She doesn't ask anything. She waits.",
+		text = "<N>'s little sister does all his forms. She thinks he works in a warehouse. She's on your doorstep with an Association envelope she found: HUNTER LICENCE, DO JAEMIN. She holds it out. She doesn't ask anything. She waits.",
 		choices = {
 			{ label = "Tell her the truth, gently", result = { next = "2", log = "She listened with her arms folded. 'I knew. Warehouses don't give you THAT.' She meant the scar. 'I'll do his Gate forms too, then. He ticks the wrong boxes.'" } },
 			{ label = "Say it's his to tell", result = { close = true, next = "2", log = "She put it back exactly where she'd found it. He told her himself a month later, badly, over noodles. 'I KNOW. I've been waiting. You tick the wrong boxes.'" } },
@@ -255,7 +255,7 @@ add(K.story("npc_jaemin_do", {
 				lose = { next = "3", log = "The bursar had rules. He did the three wet Gates. He made Friday with an hour to spare, and a cough that lasted a month." } },
 		} },
 	{ key = "3", title = "Three Gates' Worth",
-		text = "<N>'s sister has got into the good school. The blazer's on a chair, with the badge on. She won't put it on. 'It cost him three Gates. I counted.' She wants to leave school and get a job. She's twelve.",
+		text = "<N>'s sister has got into the good school. The blazer's on a chair, with the badge on. She won't put it on. 'It cost him three Gates. I counted.' She wants to leave school and get a job. She's already picked out a tie.",
 		choices = {
 			{ label = "Tell her what he'd say, if he could", result = { close = true, next = "4", log = "'He'd say the blazer IS the job.' 'He can't say things like that. He says eat your dinner.' 'It means the same.' She put it on. The sleeves were too long. He'd bought it to last." } },
 			{ label = "Fetch him", result = { next = "4", log = "He came straight from a Gate, dust and all. He's no talker. He picked up the blazer and held it open, like a coat for a queen, and waited. She put her arms in. It was plenty." } },
@@ -264,7 +264,7 @@ add(K.story("npc_jaemin_do", {
 		text = "Parents' evening. <N> is the parent. He's in his one good shirt, on a very small chair, and the teacher is saying his sister's top in maths: she could be an engineer, a doctor, anything. He's looking at his hands. He looks at you, by the door.",
 		choices = {
 			{ label = "Remind him of the notebook", requires = { flags = { "@lent" } }, result = { close = true, sanity = 3, log = "'Eleven weeks, in coins. Every won. She gets it from somewhere.' He laughed, and then couldn't stop wiping his face. The teacher passed him a tissue from a box shaped like a frog." } },
-			{ label = "Give him a thumbs-up", result = { close = true, sanity = 2, log = "On the way out his sister took his arm. 'Engineer. I'll build Gates that don't leak. You can retire.' 'I'm twenty-three.' 'Then hurry up,' she said." } },
+			{ label = "Give him a thumbs-up", result = { close = true, sanity = 2, log = "On the way out his sister took his arm. 'Engineer. I'll build Gates that don't leak. You can retire.' 'I'm not old enough.' 'Then hurry up,' she said." } },
 		} },
 }, { minAge = 15, after = {
 	text = "A lad from the warehouse is at the school gate in his one good shirt, an hour early, holding a form he's filled in wrong. 'Parents' evening. I'm the parent. She's eleven. She's the clever one.' He shows you her report as if it were his own.",

@@ -92,10 +92,10 @@ M.FOLK = {
 	{ id = "duri", first = "Duri", last = "Paeng", age = 19, rank = 0, job = "A smith's apprentice", temper = "young", sells = { w = true }, ask = 0.95, max = 3,
 		look = { hair = "k_cowlick", hairDye = "dark_brown", face = "grin", build = "slim", extra = "headband" },
 		lines = { w = { "My master says the balance is off. I say she's wrong.", "First one I finished without burning myself.", "I made two. This is the good one." } } },
-	{ id = "sangchul", first = "Sangchul", last = "Moon", age = 44, rank = 1, class = "fighter", job = "Carries crystals out of Gates", temper = "fair", sells = { m = true }, ask = 1.0, max = 4,
+	{ id = "sangchul", first = "Sangchul", last = "Moon", age = 44, rank = 1, class = "fighter", job = "Hauls crystals for guilds", temper = "fair", sells = { m = true }, ask = 1.0, max = 4,
 		look = { hair = "k_crew", hairDye = "jet", face = "tired", build = "broad" },
 		lines = { m = { "Twelve hours underground for this lot.", "Found in my boots after a shift. The guild said keep it.", "Weighed twice. Once by me, once by my mother." } } },
-	{ id = "hyojin", first = "Hyojin", last = "Ban", age = 20, rank = 1, class = "assassin", job = "Rookie. Three weeks behind on rent", temper = "keen", sells = { w = true, a = true, m = true }, ask = 0.92, max = 2,
+	{ id = "hyojin", first = "Hyojin", last = "Ban", age = 20, rank = 1, class = "assassin", job = "Rookie. Behind on the rent", temper = "keen", sells = { w = true, a = true, m = true }, ask = 0.92, max = 2,
 		look = { hair = "k_shaggy", hairDye = "chestnut", face = "shy", build = "slim" },
 		lines = { w = { "The rent is due on Friday. Please.", "I was going to keep it. Then I opened my fridge." }, a = { "I can be cold. I can't be on the street.", "It's the last nice thing I own. It's really nice." }, m = { "I was saving these. Not any more.", "Friday. It has to be before Friday." } } },
 	{ id = "taegon", first = "Taegon", last = "Woo", age = 31, rank = 4, class = "fighter", job = "B-rank. Just moved up", temper = "fair", sells = { w = true, a = true }, ask = 1.08, max = 4,
@@ -119,7 +119,7 @@ M.FOLK = {
 	{ id = "dongil", first = "Dongil", last = "Rhee", age = 29, rank = 3, class = "mage", job = "Mage. No eyebrows since May", temper = "young", sells = { w = true, m = true }, only = "mage", ask = 0.98, max = 3,
 		look = { hair = "k_spiky", hairDye = "jet", face = "surprised", marks = "burn" },
 		lines = { w = { "It's very good. We just don't suit each other.", "Point it away from curtains." }, m = { "I promised my mum: no more tests indoors." } } },
-	{ id = "minah", first = "Minah", last = "Goh", age = 34, rank = 3, class = "fighter", job = "Starts at a school on Monday", temper = "soft", sells = { w = true, a = true }, ask = 0.97, max = 3,
+	{ id = "minah", first = "Minah", last = "Goh", age = 34, rank = 3, class = "fighter", job = "Starts school on Monday", temper = "soft", sells = { w = true, a = true }, ask = 0.97, max = 3,
 		look = { hair = "k_lob", hairDye = "jet", face = "smile" },
 		lines = { w = { "I teach seven-year-olds now. They said no swords.", "It kept me alive. Now I need it to buy chalk." }, a = { "It frightens the children. A bit. One of them liked it." } } },
 	{ id = "cheolmin", first = "Cheolmin", last = "Bu", age = 47, rank = 2, class = "tanker", job = "Father of four", temper = "keen", sells = { w = true, a = true, m = true }, ask = 0.94, max = 2,
@@ -131,7 +131,7 @@ M.FOLK = {
 	{ id = "kaito", first = "Kaito", last = "Miyabe", age = 27, rank = 3, class = "ranger", job = "Flying home to Osaka", temper = "fair", sells = { w = true, a = true, m = true }, ask = 0.95, max = 3,
 		look = { hair = "k_curtain", hairDye = "ash_blonde", face = "smile" },
 		lines = { w = { "They let me take twenty kilos. This is eleven.", "My flight is tonight. My bag won't close." }, a = { "It's summer at home. I'd melt." }, m = { "They won't let me fly with things that hum." } } },
-	{ id = "ines", first = "Ines", last = "Barros", age = 41, rank = 4, class = "healer", job = "Ship's Healer. In port two days", temper = "fair", sells = { w = true, a = true, m = true }, ask = 1.0, max = 4,
+	{ id = "ines", first = "Ines", last = "Barros", age = 41, rank = 4, class = "healer", job = "Ship's Healer. In port now", temper = "fair", sells = { w = true, a = true, m = true }, ask = 1.0, max = 4,
 		look = { hair = "k_long_wavy", hairDye = "dark_brown", face = "calm", skin = "olive" },
 		lines = { w = { "We sail at six. Make up your mind by five.", "Salt ruins it. Keep it on land." }, a = { "Bought in one port, sold in the next." }, m = { "Ballast, the captain calls them. Expensive ballast." } } },
 	{ id = "rowan", first = "Rowan", last = "Pike", age = 50, rank = 3, class = "fighter", job = "Salvage diver", temper = "gruff", sells = { w = true, a = true, m = true }, ask = 1.0, max = 4,
@@ -263,10 +263,29 @@ M.THANKS = {
 	"I'll think of you when it saves me.",
 }
 
--- (M.TALES = MarketTales.luau: the next step, once the screen can tell a story)
+M.TALES = require(script.Parent:WaitForChild("MarketTales"))
+
+-- (their look is what stands in it, and nothing else: no beard, mask or hat that nobody chose)
+local WOMEN = {
+	bokja = true, duri = true, areum = true, nuri = true, sunok = true, minah = true, seolhee = true, ines = true, amara = true, okbun = true,
+	yubin = true, dohwa = true, greta = true, gyuri = true, sol = true, noor = true, sera = true,
+	okja = true, gilsun = true,
+}
+local function known(p: any)
+	local look = p.look
+	look.figure = look.figure or (if WOMEN[p.id] then "feminine" else "masculine")
+	look.beard = look.beard or "none"
+	look.headwear = look.headwear or "none"
+	look.extra = look.extra or "none"
+end
+for _, p in M.TALES.PEOPLE do
+	known(p)
+	p.look.weapon, p.look.accessories = "none", {} -- (they came to talk)
+end
 
 M.byId = {}
 for _, p in M.FOLK do
+	known(p)
 	M.byId[p.id] = p
 end
 
