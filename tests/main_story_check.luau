@@ -510,7 +510,7 @@ do
 	check(string.find(c["6"].text, "keep you quiet", 1, true) and not string.find(d["6"].text, "keep you quiet", 1, true), "The Eleventh Name: Moon's post is remembered in his Gate", c["6"].text)
 	check(table.concat(c["7"].labels) ~= table.concat(d["7"].labels), "and the ends you're offered are others", table.concat(c["7"].labels, " / ") .. " || " .. table.concat(d["7"].labels, " / "))
 	-- the last bus: what you said about a seat, at twenty-seven and at forty-three
-	local e = told(83, "bus", "hunter_c", "tanker", { ["2"] = "Walk home", ["4"] = "Then go and tell", ["5"] = "There's room", ["7"] = "THERE'S ROOM" })
+	local e = told(83, "bus", "hunter_c", "tanker", { ["2"] = "Walk home", ["4"] = "Then tell", ["5"] = "There's room", ["7"] = "THERE'S ROOM" })
 	local g = told(83, "bus", "hunter_c", "tanker", { ["2"] = "Get on the bus", ["4"] = "Burn the ticket", ["5"] = "It's full", ["7"] = "Nothing" })
 	check(string.find(e["5"].text, "counting seats out loud", 1, true) and string.find(g["5"].text, "You burned the ticket at twenty-", 1, true), "The Last Bus: whose voice it was, told or burned, is at the wheel with you", e["5"].text .. " / " .. g["5"].text)
 	check((e["5"].edge and e["5"].edge.guardPts or 0) > (g["5"].edge and g["5"].edge.guardPts or 0), "and it helps on Hill Road, or it doesn't")
