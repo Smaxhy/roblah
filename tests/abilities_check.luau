@@ -2422,9 +2422,15 @@ do
 				-- a weakening curse: a quarter off your blows
 				fakeNow += 3
 				-- (the least of six first blows: a crit would muddy one of them, never all six)
-				local function plain(): number
+				-- (from right in front of it each time: a stagger carries it off, and with one blow of the
+				-- six landing, that one can well be the crit; and the curse again each time, it's short)
+				local function plain(cursed: boolean?): number
 					local least = math.huge
 					for _ = 1, 6 do
+						ch:PivotTo(roblox.CFrame.new(victim.model.PrimaryPart.Position + roblox.Vector3.new(0, 0, 2)))
+						if cursed then
+							St.apply(serverPlayer, "weaken", 60)
+						end
 						local before = victim.hum.Health
 						serverLog.strike(serverPlayer, "attack")
 						local d = before - victim.hum.Health
@@ -2437,7 +2443,7 @@ do
 				end
 				local full = plain()
 				St.apply(serverPlayer, "weaken", 60)
-				local weak = plain()
+				local weak = plain(true)
 				-- (a crit on either blow would muddy it: the weakening is read off the multiplier itself)
 				check(full > 0 and weak > 0 and S.HunterLive.status.defs.weaken.weak < 1 and weak < full, string.format("a weakening curse takes the edge off your blows (%.0f against %.0f)", weak, full))
 				fakeNow += 8
