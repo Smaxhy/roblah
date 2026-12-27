@@ -3,6 +3,12 @@
 	walls and towers out of a few chunky blocks each, in the city's own mountain style
 	(server/HunterLive/Mountains). Every one takes a B (IslandLand.builder) and the place its foot
 	stands, in the island's own coordinates; `turn` is in radians. The same place gives the same prop.
+
+	WHAT A HUNTER WALKS RIGHT PAST IS A REAL MODEL: beside a way, in a place and in a hall (B.close) a part
+	carries the world kit's role for it (Hunter/WorldKit: trees, rocks, crates, lamps, tents...), and
+	client/KitDresser lays that mesh near the camera. Out in the wild, and past the dresser's reach, the blocks
+	stay. KIT says which mesh each thing wears; tests/island_props_check counts them (900 on an island, 250
+	round one player on a phone).
 ]]
 
 local Land = require(script.Parent:WaitForChild("IslandLand"))
@@ -14,6 +20,29 @@ local BLACK, WHITE = Color3.new(0, 0, 0), Color3.new(1, 1, 1)
 local hash = Land.hash
 
 local WOOD, DARKWOOD = C(126, 90, 62), C(82, 60, 46)
+local UP = A(0, 0, pi / 2) -- (a cylinder's own axis is its X: this stands it up)
+local CYL = Enum.PartType.Cylinder
+
+-- a part's options with the kit's mesh for it, where it is near enough to a way to wear one
+local function kit(near: boolean, role: string, o: any?, turn: number?): any
+	if not near then
+		return o
+	end
+	local q = if o then table.clone(o) else {}
+	q.role, q.turn = role, turn
+	return q
+end
+Props.kit = kit
+-- a trunk: a square one out in the wild; round, with roots, where it is walked past
+local function trunk(B: any, near: boolean, mid: Vector3, w: number, tall: number, color: Color3, rot: CFrame?, role: string?, o: any?)
+	if near then
+		local q = if o then table.clone(o) else {}
+		q.shape, q.role = CYL, role or "tree_trunk"
+		return B.put("Trunk", mid, V(tall, w, w), color, M.Wood, true, (rot or CFrame.identity) * UP, q)
+	end
+	return B.put("Trunk", mid, V(w, tall, w), color, M.Wood, true, rot, o)
+end
+Props.trunk = trunk
 
 -- a frame at a foot, turned: things are placed in it
 local function frame(at: Vector3, turn: number?): (Vector3) -> Vector3
@@ -26,20 +55,27 @@ end
 -- ── green ─────────────────────────────────────────────────────────────────────
 function Props.pine(B: any, at: Vector3, h: number, tint: Color3)
 	local t = hash(at.X, at.Z) * 6
-	B.put("Trunk", at + V(0, h * 0.17, 0), V(h * 0.09, h * 0.4, h * 0.09), C(96, 72, 52), M.Wood, true)
+	local near = B.close(at)
+	trunk(B, near, at + V(0, h * 0.17, 0), h * 0.09, h * 0.4, C(96, 72, 52))
 	for k = 1, 3 do
 		local w = h * (0.54 - k * 0.125)
-		B.put("Pine", at + V(0, h * (0.24 + k * 0.215), 0), V(w, h * 0.28, w), tint:Lerp(C(150, 190, 120), (k - 1) * 0.09), M.LeafyGrass, false, A(0, t + k * 0.7, 0), { shadow = k == 1 })
+		B.put("Pine", at + V(0, h * (0.24 + k * 0.215), 0), V(w, h * (if near then 0.33 else 0.28), w), tint:Lerp(C(150, 190, 120), (k - 1) * 0.09), M.LeafyGrass, false, A(0, t + k * 0.7, 0), kit(near, "pine_tier", { shadow = k == 1 }))
 	end
 end
 -- a broad crown of two turned blocks on a leaning trunk
 function Props.leafy(B: any, at: Vector3, h: number, tint: Color3)
 	local t = hash(at.X, at.Z) * 6
 	local lean = (hash(at.Z, at.X) - 0.5) * 0.22
-	B.put("Trunk", at + V(-lean * h * 0.22, h * 0.26, 0), V(h * 0.11, h * 0.6, h * 0.11), C(104, 78, 58), M.Wood, true, A(0, t, lean))
+	local near = B.close(at)
+	trunk(B, near, at + V(-lean * h * 0.22, h * 0.26, 0), h * 0.1, h * 0.6, C(104, 78, 58), A(0, t, lean))
 	local top = at + V(-lean * h * 0.5, h * 0.7, 0)
-	B.put("Crown", top, V(h * 0.72, h * 0.3, h * 0.66), tint, M.LeafyGrass, false, A(0, t, 0), { shadow = true })
-	B.put("Crown", top + V(h * 0.06, h * 0.2, -h * 0.05), V(h * 0.5, h * 0.26, h * 0.52), tint:Lerp(C(176, 206, 118), 0.2), M.LeafyGrass, false, A(0.05, t + 0.7, 0))
+	if near and hash(at.X, at.Z, 5) < 0.45 then
+		-- (one round crown; the others are two clumps, one on the other)
+		B.put("Crown", top + V(0, h * 0.08, 0), V(h * 0.74, h * 0.5, h * 0.7), tint:Lerp(C(176, 206, 118), hash(at.Z, at.X, 5) * 0.2), M.LeafyGrass, false, A(0, t, 0), { shadow = true, role = "foliage_mass" })
+		return
+	end
+	B.put("Crown", top, V(h * 0.72, h * 0.32, h * 0.66), tint, M.LeafyGrass, false, A(0, t, 0), kit(near, "crown_block", { shadow = true }))
+	B.put("Crown", top + V(h * 0.06, h * 0.2, -h * 0.05), V(h * 0.5, h * 0.28, h * 0.52), tint:Lerp(C(176, 206, 118), 0.2), M.LeafyGrass, false, A(0.05, t + 0.7, 0), kit(near, "crown_block"))
 end
 -- a jungle giant, of four kinds: an umbrella, clouds of leaves on bare arms, a tower of shelves, a
 -- leaning one with a skirt of vines. Buttress roots on all of them
@@ -98,24 +134,43 @@ function Props.giant(B: any, at: Vector3, h: number, tint: Color3)
 	B.put("Canopy", at + V(h * 0.07, h * 0.88, h * 0.05), V(h * 0.62, h * 0.13, h * 0.66), tint:Lerp(C(150, 200, 96), 0.22), M.LeafyGrass, false, A(0, t + 0.6, 0))
 	B.put("Vine", at + V(math.cos(t) * h * 0.34, h * 0.56, math.sin(t) * h * 0.3), V(0.7, h * 0.36, 0.7), tint:Lerp(BLACK, 0.25), M.LeafyGrass)
 end
-function Props.palm(B: any, at: Vector3, h: number)
+local function palm(B: any, at: Vector3, h: number)
 	local t = hash(at.X, at.Z) * 6
 	local lean = 0.1 + hash(at.Z, at.X) * 0.1
 	local dir = V(math.cos(t), 0, math.sin(t))
 	local prev = at
 	for k = 1, 3 do
 		local q = at + V(0, h * k / 3, 0) + dir * (h * lean * (k / 3) ^ 2 * 1.6)
-		B.put(if k == 1 then "PalmFoot" else "Palm", (prev + q) / 2, V(1.9 - k * 0.25, 1.9 - k * 0.25, (q - prev).Magnitude + 1.6), C(150, 120, 86), M.Wood, k == 1, CFrame.lookAt(Vector3.zero, q - prev))
+		B.put(if k == 1 then "PalmFoot" else "Palm", (prev + q) / 2, V((q - prev).Magnitude + 1.2, 2.3 - k * 0.3, 2.3 - k * 0.3), C(158, 128, 92):Lerp(C(120, 92, 66), (k % 2) * 0.3), M.Wood, k == 1, CFrame.lookAt(Vector3.zero, q - prev) * A(0, pi / 2, 0), { shape = CYL })
 		prev = q
 	end
-	for k = 0, 5 do
-		local a = t + k * pi / 3
-		local f = V(math.cos(a), -0.36, math.sin(a)).Unit
-		B.put("Frond", prev + f * h * 0.23, V(2.8, 0.5, h * 0.48), if k % 2 == 0 then C(92, 150, 78) else C(112, 168, 84), M.LeafyGrass, false, CFrame.lookAt(Vector3.zero, f))
+	-- (each leaf goes up and out, then bends and hangs, to a point; the kit's crown where it has one)
+	B.put("CrownMesh", prev - V(0, h * 0.05, 0), V(h * 0.8, h * 0.33, h * 0.8), C(100, 158, 80), M.LeafyGrass, false, A(0, t, 0), { ghost = true, role = "palm_crown" })
+	for k = 0, 6 do
+		local a = t + k * pi * 2 / 7
+		local tint = if k % 2 == 0 then C(92, 150, 78) else C(116, 172, 86)
+		local out = V(math.cos(a), 0, math.sin(a))
+		local bend = prev + out * h * 0.2 + V(0, h * (0.05 + (k % 3) * 0.025), 0)
+		local tip = bend + out * h * 0.17 - V(0, h * (0.13 + (k % 2) * 0.05), 0)
+		B.put("Frond", (prev + bend) / 2, V(h * 0.075, 0.35, (bend - prev).Magnitude + 0.5), tint, M.LeafyGrass, false, CFrame.lookAt(Vector3.zero, bend - prev), { shadow = k % 3 == 0, cover = true })
+		B.put("Frond", (bend + tip) / 2, V(0.35, h * 0.085, (tip - bend).Magnitude + 0.6), tint:Lerp(C(150, 190, 100), 0.2), M.LeafyGrass, false, CFrame.lookAt(Vector3.zero, tip - bend) * A(0, 0, pi / 2), { wedge = true, cover = true })
 	end
+	B.put("Nut", prev - V(0, h * 0.035, 0) + dir * h * 0.03, V(h * 0.07, h * 0.07, h * 0.07), C(112, 82, 56), M.Wood, false, nil, { shape = Enum.PartType.Ball, cover = true })
+	B.put("Nut", prev - V(0, h * 0.045, 0) - dir * h * 0.03, V(h * 0.06, h * 0.06, h * 0.06), C(126, 94, 62), M.Wood, false, nil, { shape = Enum.PartType.Ball, cover = true })
+end
+function Props.palm(B: any, at: Vector3, h: number)
+	B.within("PalmTree", function()
+		palm(B, at, h)
+	end)
 end
 function Props.bush(B: any, at: Vector3, w: number, tint: Color3)
 	local t = hash(at.X, at.Z) * 6
+	if B.close(at) then
+		-- (one clump of leaves, of two kinds)
+		local wide = hash(at.X, at.Z, 5) < 0.5
+		B.put("Bush", at + V(0, w * 0.27, 0), V(w, w * (if wide then 0.62 else 0.72), w * 0.92), tint:Lerp(C(170, 206, 110), hash(at.Z, at.X, 5) * 0.2), M.LeafyGrass, false, A(0, t, 0), { role = if wide then "foliage_mass" else "shrub" })
+		return
+	end
 	B.put("Bush", at + V(0, w * 0.2, 0), V(w, w * 0.48, w * 0.8), tint:Lerp(BLACK, 0.08), M.LeafyGrass, false, A(0, t, 0))
 	B.put("Bush", at + V(math.cos(t) * w * 0.12, w * 0.42, math.sin(t) * w * 0.12), V(w * 0.62, w * 0.4, w * 0.6), tint:Lerp(C(170, 206, 110), 0.12), M.LeafyGrass, false, A(0.06, t + 0.7, 0.08))
 end
@@ -134,11 +189,15 @@ function Props.azalea(B: any, at: Vector3, w: number, bloom: Color3, n: number?)
 		end
 	end
 end
--- a tuft of grass: two crossed blades, and a flower on it
-function Props.tuft(B: any, at: Vector3, w: number, tint: Color3, bloom: Color3?)
+-- a tuft of grass: blades that run to a point, each leaning its own way (n of them), and a flower on it
+function Props.tuft(B: any, at: Vector3, w: number, tint: Color3, bloom: Color3?, n: number?)
 	local t = hash(at.X, at.Z) * 6
-	B.put("Tuft", at + V(0, w * 0.26, 0), V(w * 0.95, w * 0.62, w * 0.22), tint, M.Grass, false, A(0, t, 0.1))
-	B.put("Tuft", at + V(0, w * 0.34, 0), V(w * 0.7, w * 0.8, w * 0.2), tint:Lerp(C(190, 210, 120), 0.14), M.Grass, false, A(0, t + 1.3, -0.12))
+	for k = 0, (n or 2) - 1 do
+		local a = t + k * pi * 2 / (n or 2) + (hash(k, at.X) - 0.5) * 0.7
+		local tall = w * (0.86 + hash(k, at.Z) * 0.5)
+		-- (a wedge standing on its long side: its slope is the blade's back)
+		B.put("Tuft", at + V(math.cos(a) * w * 0.16, tall * 0.44, math.sin(a) * w * 0.16), V(w * 0.2, tall, w * 0.42), tint:Lerp(C(190, 210, 120), k * 0.13), M.Grass, false, A(0, -a - pi / 2, 0) * A(-0.3, 0, 0), { wedge = true })
+	end
 	if bloom then
 		B.put("Bloom", at + V(0, w * 0.84, 0), V(w * 0.36, w * 0.22, w * 0.36), bloom, M.SmoothPlastic, false, A(0.1, t + 0.6, 0.1))
 	end
@@ -149,7 +208,8 @@ function Props.fern(B: any, at: Vector3, w: number, tint: Color3, n: number?)
 	for k = 0, (n or 3) - 1 do
 		local a = t + k * pi * 2 / (n or 3)
 		local d = V(math.cos(a), 0.42 + (k % 2) * 0.3, math.sin(a)).Unit
-		B.put("Fern", at + d * w * 0.42, V(w * 0.26, w * 0.05 + 0.14, w * 0.9), tint:Lerp(C(160, 200, 100), (k % 2) * 0.18), M.LeafyGrass, false, CFrame.lookAt(Vector3.zero, d))
+		-- (a leaf: broad where it leaves the ground, a point at its end)
+		B.put("Fern", at + d * w * 0.42, V(0.22, w * 0.36, w * 0.92), tint:Lerp(C(160, 200, 100), (k % 2) * 0.18), M.LeafyGrass, false, CFrame.lookAt(Vector3.zero, d) * A(0, 0, if k % 2 == 0 then pi / 2 else -pi / 2), { wedge = true })
 	end
 end
 -- a citrus tree: a round crown of blocks with fruit in it
@@ -167,9 +227,10 @@ end
 -- ── rock ──────────────────────────────────────────────────────────────────────
 function Props.rocks(B: any, at: Vector3, w: number, rock: Color3, top: Color3?, solid: boolean?)
 	local t = hash(at.X, at.Z) * 6
-	B.put("Boulder", at + V(0, w * 0.26, 0), V(w, w * 0.8, w * 0.82), rock, M.Slate, solid ~= false, A(0.08, t, 0.1), { shadow = w > 9 })
-	B.put("Boulder", at + V(math.cos(t) * w * 0.58, w * 0.1, math.sin(t) * w * 0.5), V(w * 0.6, w * 0.5, w * 0.56), rock:Lerp(BLACK, 0.12), M.Slate, solid ~= false, A(-0.12, t + 0.9, 0.06))
-	if top then
+	local near = B.close(at)
+	B.put("Boulder", at + V(0, w * 0.26, 0), V(w, w * 0.8, w * 0.82), rock, M.Slate, solid ~= false, A(0.08, t, 0.1), kit(near, if hash(at.X, at.Z, 5) < 0.2 and w > 6 then "horn_rock" else "rock_mass", { shadow = w > 9 }))
+	B.put("Boulder", at + V(math.cos(t) * w * 0.58, w * 0.1, math.sin(t) * w * 0.5), V(w * 0.6, w * 0.5, w * 0.56), rock:Lerp(BLACK, 0.12), M.Slate, solid ~= false, A(-0.12, t + 0.9, 0.06), kit(near and w > 8, "rock_mass"))
+	if top and not near then
 		B.put("Moss", at + V(0, w * 0.67, 0), V(w * 0.76, w * 0.09, w * 0.6), top, M.Grass, false, A(0.08, t, 0.1))
 	end
 end
@@ -245,44 +306,95 @@ function Props.house(B: any, at: Vector3, turn: number, o: any)
 		B.put("Chimney", f(V(w * 0.3, h + 6.5, -d * 0.2)), V(3, 7, 3), C(140, 120, 110), M.Brick, false, A(0, turn, 0))
 	end
 end
--- an army tent of the relief force, open at the front
+-- an army tent of the relief force: canvas over a ridge pole, its back laced shut, its flaps tied open,
+-- ropes to their pegs, two cots and a lamp on the ground sheet
 function Props.tent(B: any, at: Vector3, turn: number, cloth: Color3, cross: boolean?)
 	local f = frame(at, turn)
-	for s = -1, 1, 2 do
-		B.put("Tent", f(V(s * 4.6, 6, 0)), V(12.6, 0.7, 18), cloth:Lerp(BLACK, if s == 1 then 0.1 else 0), M.Fabric, true, A(0, turn, 0) * A(0, 0, -s * 0.86), { shadow = true })
-		B.put("TentPole", f(V(0, 5.4, s * 8.6)), V(0.7, 10.8, 0.7), DARKWOOD, M.Wood, false, A(0, turn, 0))
-	end
-	B.put("TentBack", f(V(0, 4, -8.4)), V(11, 7.4, 0.5), cloth:Lerp(BLACK, 0.2), M.Fabric, true, A(0, turn, 0))
-	if cross then
-		B.put("Cross", f(V(-5, 6.35, 0)), V(4.6, 0.4, 1.4), C(222, 66, 66), M.SmoothPlastic, false, A(0, turn, 0) * A(0, 0, 0.86))
-		B.put("Cross", f(V(-5, 6.35, 0)), V(1.4, 0.44, 4.6), C(222, 66, 66), M.SmoothPlastic, false, A(0, turn, 0) * A(0, 0, 0.86))
-	end
-	B.put("Cot", f(V(0, 0.9, -2)), V(4, 2, 9), C(214, 208, 190), M.Fabric, false, A(0, turn, 0))
+	local R = A(0, turn, 0)
+	B.within("Tent", function()
+		B.put("TentMesh", f(V(0, 5.6, 0)), V(17.6, 11.2, 18), cloth, M.Fabric, false, R, { ghost = true, role = "tent_canvas" })
+		B.put("TentFloor", f(V(0, 0.16, 0)), V(15.4, 0.4, 17), cloth:Lerp(BLACK, 0.55), M.Fabric, false, R)
+		for s = -1, 1, 2 do
+			B.put("Tent", f(V(s * 4.6, 6, 0)), V(12.6, 0.6, 18), cloth:Lerp(BLACK, if s == 1 then 0.1 else 0), M.Fabric, true, R * A(0, 0, -s * 0.86), { shadow = true, cover = true })
+			-- (the hem, and the seam where two lengths of canvas meet)
+			B.put("TentSeam", f(V(s * 8.4, 1.6, 0)), V(1.6, 0.8, 18.3), cloth:Lerp(BLACK, 0.3), M.Fabric, false, R * A(0, 0, -s * 0.86), { cover = true })
+			B.put("TentSeam", f(V(s * 4.7, 6.3, 0)), V(12.4, 0.3, 0.7), cloth:Lerp(BLACK, 0.22), M.Fabric, false, R * A(0, 0, -s * 0.86), { cover = true })
+			-- (the back: two halves of a triangle; the front: a flap each side, tied back)
+			local out = R * CFrame.lookAt(Vector3.zero, V(s, 0, 0))
+			B.put("TentBack", f(V(s * 4.2, 5.7, -8.5)), V(0.5, 9.8, 8.4), cloth:Lerp(BLACK, 0.2), M.Fabric, true, out, { wedge = true, cover = true })
+			B.put("TentFlap", f(V(s * 6.1, 3.4, 8.7)), V(0.5, 5.4, 4.6), cloth:Lerp(WHITE, 0.08), M.Fabric, false, out * A(0, s * -0.35, 0), { wedge = true, cover = true })
+			B.put("TentPole", f(V(0, 5.5, s * 9)), V(0.7, 11.4, 0.7), DARKWOOD, M.Wood, false, R, { cover = true })
+			for e = -1, 1, 2 do
+				local from, to = f(V(s * 8, 2.2, e * 7)), f(V(s * 12, 0.2, e * 9.6))
+				B.put("TentRope", (from + to) / 2, V(0.18, 0.18, (to - from).Magnitude), C(206, 190, 150), M.Fabric, false, CFrame.lookAt(Vector3.zero, to - from), { cover = true })
+			end
+			B.put("Cot", f(V(s * 4.4, 1.1, -2.4)), V(3.2, 1.2, 8.4), C(196, 188, 164), M.Fabric, true, R)
+			B.put("Pillow", f(V(s * 4.4, 1.9, -5.6)), V(2.6, 0.7, 1.6), C(240, 238, 228), M.Fabric, false, R)
+		end
+		B.put("TentRidge", f(V(0, 11, 0)), V(0.6, 0.6, 19.6), DARKWOOD, M.Wood, false, R, { cover = true })
+		if cross then
+			for k = 0, 1 do
+				B.put("Cross", f(V(-5, 6.35, 0)), if k == 0 then V(4.6, 0.4, 1.4) else V(1.4, 0.44, 4.6), C(222, 66, 66), M.SmoothPlastic, false, R * A(0, 0, 0.86))
+			end
+		end
+		B.put("TentLamp", f(V(0, 8.6, 1)), V(1.5, 1.8, 1.5), C(255, 214, 140), M.Neon, false, R, { role = "lantern_cage" })
+	end)
 end
--- a low wall of sandbags and stakes; o.tall for the gate side
+-- the camp's ring: sandbags in courses, and sharpened stakes before them
 function Props.barricade(B: any, at: Vector3, turn: number, w: number)
 	local f = frame(at, turn)
-	B.put("Sandbags", f(V(0, 1.4, 0)), V(w, 3, 4), C(176, 160, 124), M.Fabric, true, A(0, turn, 0), { shadow = true })
-	B.put("Sandbags", f(V(0.6, 3.6, -0.4)), V(w * 0.8, 1.8, 3), C(190, 174, 138), M.Fabric, true, A(0, turn, 0))
-	for k = -1, 1 do
-		B.put("Stake", f(V(k * w * 0.36, 4, 2.6)), V(1.1, 9.4, 1.1), DARKWOOD, M.Wood, false, A(0, turn, 0) * A(0.62, 0, k * 0.1))
-	end
+	local R = A(0, turn, 0)
+	B.within("Barricade", function()
+		B.put("BagMesh", f(V(0, 2.4, 0)), V(w, 5, 4.4), C(182, 166, 128), M.Fabric, false, R, { ghost = true, role = "sandbags" })
+		for row = 0, 2 do
+			local n = math.max(1, math.floor(w / 4.2) - row)
+			for k = 1, n do
+				local x = (k - (n + 1) / 2) * 4.1 + (hash(k, row, at.X) - 0.5) * 0.5
+				B.put("Sandbags", f(V(x, 0.8 + row * 1.5, (hash(row, k, at.Z) - 0.5) * 0.7)), V(4.3, 1.7, 3.6 - row * 0.4), C(182, 166, 128):Lerp(C(150, 132, 98), hash(k, row, at.Z)), M.Fabric, row < 2, R * A(0.05, (hash(k, at.Z, row) - 0.5) * 0.22, 0.04 * (k % 2 * 2 - 1)), { shadow = row == 0, cover = true, loose = row > 0 })
+			end
+		end
+	end)
+	B.put("Stake", f(V(0, 2.4, 4.2)), V(w * 0.9, 5, 3.4), DARKWOOD, M.Wood, false, R, { role = "spike_barricade" })
 end
 function Props.crates(B: any, at: Vector3, turn: number, n: number?)
 	local f = frame(at, turn)
-	B.put("Crate", f(V(0, 2.2, 0)), V(4.4, 4.4, 4.4), C(142, 108, 72), M.WoodPlanks, true, A(0, turn, 0), { shadow = true })
+	B.put("Crate", f(V(0, 2.2, 0)), V(4.4, 4.4, 4.4), C(142, 108, 72), M.WoodPlanks, true, A(0, turn, 0), { shadow = true, role = "crate" })
 	if (n or 3) > 1 then
-		B.put("Crate", f(V(4.9, 1.7, 0.6)), V(3.4, 3.4, 3.4), C(74, 104, 96), M.Metal, true, A(0, turn + 0.3, 0))
+		B.put("Crate", f(V(4.9, 1.7, 0.6)), V(3.4, 3.4, 3.4), C(74, 104, 96), M.Metal, true, A(0, turn + 0.3, 0), { role = "crate" })
 	end
 	if (n or 3) > 2 then
-		B.put("Crate", f(V(0.4, 5.8, 0.2)), V(3, 2.8, 3), C(156, 120, 80), M.WoodPlanks, true, A(0, turn + 0.5, 0))
+		B.put("Crate", f(V(0.4, 5.8, 0.2)), V(3, 2.8, 3), C(156, 120, 80), M.WoodPlanks, true, A(0, turn + 0.5, 0), { role = "crate", loose = true })
+		Props.barrel(B, f(V(-4.4, 0, 1)), if at.X % 2 < 1 then C(92, 116, 136) else C(142, 96, 62))
 	end
+end
+function Props.barrel(B: any, at: Vector3, tint: Color3)
+	B.put("Barrel", at + V(0, 2.1, 0), V(4.2, 3.2, 3.2), tint, if tint.R > tint.B then M.Wood else M.Metal, true, UP, { shape = CYL, role = "barrel" })
+end
+-- a post and rail fence between two points of the ground (n bays)
+function Props.fence(B: any, a: Vector3, b: Vector3, tint: Color3, posts: boolean?)
+	local dir = (b - a).Unit
+	local turn = math.atan2(-dir.Z, dir.X)
+	local pitch = math.asin(math.clamp(dir.Y, -1, 1))
+	local rot = A(0, turn, 0) * A(0, 0, pitch)
+	for k = 0, 1 do
+		B.put("FenceRail", (a + b) / 2 + V(0, 1.7 + k * 1.7, 0), V((b - a).Magnitude, 0.55, 0.45), tint, M.Wood, false, rot)
+	end
+	for _, p in if posts == false then { a } else { a, b } do
+		B.put("Post", p + V(0, 2.1, 0), V(0.9, 5, 0.9), tint:Lerp(BLACK, 0.08), M.Wood)
+	end
+end
+-- a pole with a flag of cloth on it
+function Props.flag(B: any, at: Vector3, h: number, turn: number, cloth: Color3)
+	B.put("FlagPole", at + V(0, h / 2, 0), V(h, 0.7, 0.7), C(214, 210, 200), M.Metal, false, UP, { shape = CYL, role = "banner_pole" })
+	local rot = A(0, turn, 0)
+	B.put("Flag", at + V(0, h * 0.76, 0) + rot:PointToWorldSpace(V(h * 0.16, 0, 0)), V(h * 0.27, h * 0.4, 0.3), cloth, M.Fabric, false, rot * A(0, 0, 0.03), { role = "banner_cloth", shadow = true })
 end
 -- a post with a warm lamp on it; `light`: a real one (few of them)
 function Props.lantern(B: any, at: Vector3, color: Color3, light: number?)
-	B.put("LanternPost", at + V(0, 4.6, 0), V(0.8, 9.4, 0.8), DARKWOOD, M.Wood)
-	B.put("LanternCap", at + V(0, 11, 0), V(2.8, 0.6, 2.8), C(52, 48, 50), M.Metal)
-	local p = B.put("Lantern", at + V(0, 9.8, 0), V(1.7, 1.9, 1.7), color, M.Neon)
+	-- (the kit's lamp: a turned iron post, and a cage of iron round the light)
+	B.put("LanternPost", at + V(0, 4.6, 0), V(9.4, 0.8, 0.8), C(58, 52, 50), M.Metal, false, UP, { shape = CYL, role = "lamp_post" })
+	B.put("LanternCap", at + V(0, 11, 0), V(2.8, 0.6, 2.8), C(52, 48, 50), M.Metal, false, nil, { cover = true })
+	local p = B.put("Lantern", at + V(0, 9.9, 0), V(1.7, 1.9, 1.7), color, M.Neon, false, nil, { role = "lantern_cage" })
 	if light then
 		B.lamp(p, color, light)
 	end
@@ -301,21 +413,135 @@ function Props.pier(B: any, a: Vector3, b: Vector3, w: number)
 		end
 	end
 end
--- a small cutter: hull of three blocks, a wheelhouse, a mast lamp. tilt: wrecked
+-- a prow: two halves that come to an edge. from: its foot's middle; w across, tall, long
+local function prow(B: any, cf: CFrame, name: string, w: number, tall: number, long: number, color: Color3, mat: any, solid: boolean?, o: any?)
+	local q = if o then table.clone(o) else {}
+	q.wedge = true
+	for s = -1, 1, 2 do
+		B.put(name, cf:PointToWorldSpace(V(s * w / 4, 0, -long / 2)), V(tall, w / 2, long), color:Lerp(BLACK, if s == 1 then 0 else 0.05), mat, solid, cf.Rotation * A(0, 0, -s * pi / 2), q)
+	end
+end
+Props.prow = prow
+-- a small cutter: a hull that comes to an edge, bulwarks that rise to the bow, a wheelhouse with glass
+-- round it, a mast and its boom, tyres down her sides. tilt: wrecked
 function Props.boat(B: any, at: Vector3, turn: number, hull: Color3, tilt: number?)
 	local cf = CFrame.new(at) * A(0, turn, tilt or 0)
-	local function f(p: Vector3): Vector3
-		return cf:PointToWorldSpace(p)
-	end
 	local R = cf.Rotation
-	B.put("Hull", f(V(0, 1.6, 2)), V(13, 7, 30), hull, M.Metal, true, R, { shadow = true })
-	B.put("Bow", f(V(0, 1.8, -16)), V(9.2, 6.6, 9.2), hull, M.Metal, true, R * A(0, pi / 4, 0), { shadow = true })
-	B.put("Stripe", f(V(0, 4.4, 2)), V(13.4, 1.1, 30.4), C(236, 238, 236), M.SmoothPlastic, false, R)
-	B.put("Deck", f(V(0, 5.3, 1)), V(12, 0.5, 30), C(156, 122, 88), M.WoodPlanks, true, R)
-	B.put("Wheelhouse", f(V(0, 9.4, 6)), V(9, 8, 10), C(238, 236, 226), M.Metal, true, R, { shadow = true })
-	B.put("BridgeGlass", f(V(0, 10.8, 0.8)), V(8, 3, 0.5), C(66, 98, 116), M.Glass, false, R)
-	B.put("Mast", f(V(0, 18, 7)), V(0.7, 10, 0.7), C(66, 70, 78), M.Metal, false, R)
-	return B.put("MastLamp", f(V(0, 23.4, 7)), V(1.4, 1.4, 1.4), C(255, 206, 120), M.Neon, false, R)
+	local lamp: BasePart? = nil
+	B.within("Boat", function()
+		local function put(name: string, p: Vector3, size: Vector3, col: Color3, mat: any, solid: boolean?, rot: CFrame?, o: any?): BasePart
+			local q = if o then table.clone(o) else {}
+			if q.cover == nil then
+				q.cover = true
+			end
+			return B.put(name, cf:PointToWorldSpace(p), size, col, mat, solid, R * (rot or CFrame.identity), q)
+		end
+		local WHITEP, dark = C(238, 236, 226), hull:Lerp(BLACK, 0.42)
+		B.put("BoatMesh", cf:PointToWorldSpace(V(0, 6.6, -3)), V(13.6, 17, 40), hull, M.Metal, false, R, { ghost = true, role = "boat_cutter" })
+		put("Hull", V(0, 1.6, 5), V(13, 7, 24), hull, M.Metal, true, nil, { shadow = true })
+		put("Keel", V(0, -1.2, 5), V(10, 3, 23), dark, M.Metal, true)
+		prow(B, cf * CFrame.new(0, 1.6, -7), "Bow", 13, 7, 15, hull, M.Metal, true, { shadow = true, cover = true })
+		prow(B, cf * CFrame.new(0, -1.2, -6.5), "Keel", 10, 3, 12, dark, M.Metal, false, { cover = true })
+		prow(B, cf * CFrame.new(0, 4.3, -7), "Stripe", 13.5, 1.1, 15.6, C(236, 238, 236), M.SmoothPlastic, false, { cover = true })
+		put("Stripe", V(0, 4.3, 5), V(13.5, 1.1, 24.4), C(236, 238, 236), M.SmoothPlastic)
+		put("Deck", V(0, 5.2, 4.6), V(12, 0.6, 23), C(160, 126, 92), M.WoodPlanks, true)
+		prow(B, cf * CFrame.new(0, 5.2, -6.9), "Deck", 11.6, 0.6, 13, C(160, 126, 92), M.WoodPlanks, true, { cover = true })
+		for s = -1, 1, 2 do
+			-- (the bulwark: level along her side, and up to the bow)
+			put("Bulwark", V(s * 6.1, 6.6, 5), V(0.7, 2.6, 24), hull:Lerp(WHITE, 0.06), M.Metal, true)
+			local a, b = V(s * 6.1, 6.9, -7), V(s * 0.5, 7.9, -21)
+			put("Bulwark", (a + b) / 2, V(0.7, 3.2, (b - a).Magnitude), hull:Lerp(WHITE, 0.06), M.Metal, true, CFrame.lookAt(Vector3.zero, b - a))
+			for k = 0, 2 do
+				put("Tyre", V(s * 6.9, 2.4, -4 + k * 8.4), V(1.2, 3.6, 3.6), C(42, 42, 46), M.Rubber or M.Fabric, false, nil, { shape = CYL })
+			end
+		end
+		put("Bulwark", V(0, 6.6, 16.7), V(12.6, 2.6, 0.7), hull:Lerp(WHITE, 0.06), M.Metal, true)
+		put("Wheelhouse", V(0, 9.2, 8), V(8.6, 7.6, 9), WHITEP, M.Metal, true, nil, { shadow = true })
+		put("BridgeGlass", V(0, 10.9, 8), V(8.9, 2.5, 9.3), C(60, 92, 110), M.Glass)
+		put("WheelRoof", V(0, 13.4, 7.6), V(10, 0.7, 11), hull, M.Metal, true)
+		put("BoatDoor", V(2, 8.6, 12.6), V(2.8, 5.6, 0.4), hull:Lerp(BLACK, 0.2), M.Metal)
+		put("Mast", V(0, 18.6, 6), V(10, 0.7, 0.7), C(66, 70, 78), M.Metal, false, UP, { shape = CYL })
+		put("Boom", V(0, 12.4, -4.6), V(0.5, 0.5, 17), C(66, 70, 78), M.Metal, false, A(0.5, 0, 0))
+		put("Winch", V(0, 6.5, -4), V(4, 2, 2), C(80, 88, 98), M.Metal, true, nil, { shape = CYL })
+		lamp = put("MastLamp", V(0, 24.2, 6), V(1.4, 1.4, 1.4), C(255, 206, 120), M.Neon, false, nil, { cover = false })
+		-- (what lies on her deck is there whichever way she is drawn)
+		B.put("Crate", cf:PointToWorldSpace(V(-3.4, 7, 14.6)), V(3, 3, 3), C(142, 108, 72), M.WoodPlanks, false, R * A(0, 0.2, 0), { role = "crate", loose = true })
+		B.put("Net", cf:PointToWorldSpace(V(3.4, 6.4, -7)), V(4.6, 2, 4), C(74, 128, 120), M.Fabric, false, R * A(0.1, 0.4, 0.1), { role = "wax_swell" })
+	end)
+	return lamp
+end
+-- a windmill: a round tower, a thatched cap, a hub and four sails of cloth on their lattice, turned to `face`
+-- (radians). o = { h, w, wall, cap, cloth, roll }
+function Props.mill(B: any, at: Vector3, face: number, o: any)
+	local f = frame(at, face)
+	local R = A(0, face, 0)
+	local near = B.close(at, 60)
+	local h, w = o.h or 34, o.w or 15
+	local wall, cap = o.wall or C(248, 244, 234), o.cap or C(176, 88, 66)
+	B.drum("MillFoot", at + V(0, h * 0.29, 0), w, h * 0.62, wall, M.Plaster, true, { shadow = true })
+	B.drum("MillBand", at + V(0, h * 0.61, 0), w * 0.94, 1.2, cap:Lerp(BLACK, 0.3), M.Wood)
+	B.drum("MillBody", at + V(0, h * 0.77, 0), w * 0.8, h * 0.34, wall:Lerp(BLACK, 0.03), M.Plaster, true)
+	B.put("MillCap", at + V(0, h * 1.01, 0), V(w * 1.02, h * 0.26, w * 1.02), cap, M.Slate, false, R, kit(near, "pine_tier", { shadow = true }))
+	B.put("MillCap", at + V(0, h * 1.13, 0), V(w * 0.5, h * 0.12, w * 0.5), cap:Lerp(BLACK, 0.1), M.Slate, false, R * A(0, pi / 4, 0), kit(near, "pine_tier"))
+	B.put("MillDoor", f(V(0, 3.9, w * 0.49)), V(4, 7.6, 0.8), o.door or C(92, 120, 132), M.Wood, false, R)
+	B.put("MillStep", f(V(0, 0.5, w * 0.49 + 1.4)), V(6, 1.2, 3), C(150, 144, 136), M.Slate, true, R)
+	for s = -1, 1, 2 do
+		B.put("MillWindow", f(V(s * w * 0.34, h * 0.46, w * 0.35)), V(2.2, 3, 0.7), C(58, 70, 84), M.Glass, false, R * A(0, s * 0.78, 0))
+	end
+	local hub = V(0, h * 0.9, w * 0.4 + 2.2)
+	B.put("MillHub", f(hub), V(4.6, 3, 3), DARKWOOD, M.Wood, false, R * A(0, pi / 2, 0), { shape = CYL })
+	local long = h * 0.66
+	for q = 0, 3 do
+		local a = q * pi / 2 + (o.roll or 0.35)
+		local lie = A(0, 0, a - pi / 2)
+		-- (an arm, the bars across it and the cloth laced to them: all on one side of the arm, as they are)
+		local function sail(p: Vector3): Vector3
+			return f(hub + V(0, 0, 1.6) + lie:PointToWorldSpace(p))
+		end
+		B.within("Sail", function()
+			local _ = near and B.put("SailMesh", sail(V(1.7, long * 0.54, 0)), V(5.4, long, 0.9), o.cloth or C(252, 244, 224), M.Fabric, false, R * lie, { ghost = true, role = "mill_sail" })
+			B.put("MillArm", sail(V(0, long * 0.52, -0.3)), V(0.9, long * 1.04, 0.7), DARKWOOD, M.Wood, false, R * lie, { cover = true })
+			B.put("MillSail", sail(V(2.2, long * 0.58, 0.1)), V(4, long * 0.78, 0.25), o.cloth or C(252, 244, 224), M.Fabric, false, R * lie, { shadow = true, cover = true })
+			for k = 0, 1 do
+				B.put("SailBar", sail(V(1.9, long * (0.36 + k * 0.42), 0.3)), V(5, 0.4, 0.4), C(120, 92, 66), M.Wood, false, R * lie, { cover = true })
+			end
+		end)
+	end
+end
+-- a quay crane: a lattice mast, a jib over the water with its cab, weights and hook
+function Props.crane(B: any, at: Vector3, turn: number, h: number, jib: number, tint: Color3)
+	local f = frame(at, turn)
+	B.put("CraneFoot", at + V(0, 0.8, 0), V(9, 2.6, 9), C(150, 146, 140), M.Concrete, true, A(0, turn, 0), { shadow = true })
+	B.put("CraneMast", at + V(0, h / 2 + 1.6, 0), V(3.6, h, 3.6), tint, M.Metal, true, A(0, turn, 0), { shadow = true, role = "crane_mast" })
+	B.put("CraneArm", f(V(jib * 0.3, h + 2, 0)), V(jib, 3.6, 3.6), tint, M.Metal, false, A(0, turn, 0), { shadow = true, role = "crane_jib" })
+end
+-- a market stall: a counter with sacks before it, trays of what the boats brought, a striped awning
+function Props.stall(B: any, at: Vector3, turn: number, cloth: Color3, wares: { Color3 })
+	local f = frame(at, turn)
+	local R = A(0, turn, 0)
+	B.put("Counter", f(V(0, 1.7, 0)), V(10, 3.4, 4.6), C(130, 96, 64), M.Wood, true, R, { shadow = true, role = "stall_counter" })
+	for k, c in wares do
+		B.put("Tray", f(V((k - (#wares + 1) / 2) * 2.9, 3.85, -0.6)), V(2.7, 0.9, 3), c, M.SmoothPlastic, false, R, { role = "stall_tray" })
+	end
+	B.put("Canopy", f(V(0, 8.3, 0)), V(12, 0.4, 6.4), cloth, M.Fabric, false, R, { shadow = true, role = "stall_canopy" })
+end
+-- nets hung over a rail to dry
+function Props.nets(B: any, a: Vector3, b: Vector3, tints: { Color3 })
+	local dir = (b - a).Unit
+	local turn = math.atan2(-dir.Z, dir.X)
+	local len = (b - a).Magnitude
+	local n = #tints
+	for k = 0, n do
+		B.put("RackPost", a:Lerp(b, k / n) + V(0, 4.6, 0), V(0.8, 9.6, 0.8), DARKWOOD, M.Wood)
+	end
+	B.put("RackRail", (a + b) / 2 + V(0, 8.8, 0), V(len + 2, 0.6, 0.6), DARKWOOD, M.Wood, false, A(0, turn, 0))
+	for k, c in tints do
+		local mid = a:Lerp(b, (k - 0.5) / n)
+		B.put("DryingNet", mid + V(0, 7.6, 0), V(len / n * 0.9, 1.6, 4.6), c, M.Fabric, false, A(0, turn, 0), { role = "web_canopy" })
+		for q = -1, 1, 2 do
+			B.put("NetFloat", mid + V(0, 3.4, 0) + A(0, turn, 0):PointToWorldSpace(V(q * len / n * 0.26, 0, 1.6 * q)), V(1.1, 1.1, 1.1), C(240, 150, 60), M.SmoothPlastic, false, nil, { shape = Enum.PartType.Ball })
+		end
+	end
 end
 -- a round tower with bands and a lamp room: a lighthouse
 function Props.lighthouse(B: any, at: Vector3, h: number, band: Color3, lit: boolean)
@@ -446,8 +672,12 @@ function Props.trail(B: any, land: any, o: any)
 					local x, z = mid.X + side.X * lat, mid.Z + side.Z * lat
 					local level = math.abs(land.ledge(x + side.X * s * 6, z + side.Z * s * 6) - mid.Y) < 3.4
 					-- (turf over the edge where the ground is level with it; fallen stone where it isn't)
+					-- (loose ground, sand or salt, has no turf: o.turf says nil)
+					local turf = o.turf(x, z)
 					if level or hs < 0.45 then
-						B.put("Verge", on(t + (hs - 0.5) * 0.4 / n, lat) - nrm * 0.06, V(2.6 + hs * 3.4, 0.5, 11 + hash(i, k, s) * 9), o.turf(x, z), M.Grass, false, lay * A(0, (hash(s, k, i) - 0.5) * 0.3, 0))
+						if turf and hs < 0.62 then
+							B.put("Verge", on(t + (hs - 0.5) * 0.4 / n, lat) - nrm * 0.02, V(2.6 + hs * 3.4, 0.3, 11 + hash(i, k, s) * 9), turf, M.Grass, false, lay * A(0, (hash(s, k, i) - 0.5) * 0.3, 0))
+						end
 					else
 						local r = 1.6 + hs * 2.6
 						if hash(i, k * s, 19) < 0.5 then
@@ -470,7 +700,7 @@ function Props.trail(B: any, land: any, o: any)
 						end
 					end
 				end
-				if h < (if wide then 0.9 else 0.45) then
+				if h < (if wide then 0.8 else 0.26) then
 					local r = 0.8 + h * 1.7
 					B.put("Pebble", on(t, -sway * 1.5 + (h - 0.3) * p.w * 0.4) + up3 * r * 0.2, V(r * 1.5, r, r * 1.3), o.stone:Lerp(WHITE, h * 0.2), M.Slate, false, A(0.1, h * 20, 0.2))
 				end
@@ -509,7 +739,8 @@ function Props.vault(B: any, land: any, room: any, o: any)
 				local p, q = pts[i], pts[i + 1]
 				local w = thick * (1.25 - i * 0.22)
 				local cf = CFrame.lookAt(Vector3.zero, q - p)
-				B.put("Rib", (p + q) / 2, V(w, w * 1.25, (q - p).Magnitude + w * 0.7), o.color:Lerp(WHITE, i * 0.05), o.mat or M.Slate, i == 1, cf)
+				-- (a rib with its joints: the mesh stands along its Y, so the part does too)
+				B.put("Rib", (p + q) / 2, V(w, (q - p).Magnitude + w * 0.7, w * 1.25), o.color:Lerp(WHITE, i * 0.05), o.mat or M.Slate, i == 1, cf * A(pi / 2, 0, 0), kit(i < 3, "vault_rib"))
 				if o.vein and i < 3 then
 					B.put("RibVein", (p + q) / 2 - cf.UpVector * (if cf.UpVector.X * c + cf.UpVector.Z * s > 0 then w * 0.6 else -w * 0.6), V(w * 0.22, w * 0.3, (q - p).Magnitude * 0.86), o.vein, M.Neon, false, cf)
 				end
@@ -620,7 +851,7 @@ function Props.sea(B: any, land: any, o: any)
 	-- they come and go with whoever is near, the sea is always there)
 	B.group("Shallows")
 	for band = 1, 2 do
-		local cell = 48
+		local cell = 56
 		for j = -math.ceil((hz + 150) / cell), math.ceil((hz + 150) / cell) do
 			land.breathe()
 			local from = nil
@@ -666,7 +897,7 @@ function Props.sea(B: any, land: any, o: any)
 			local at = V(x0 + (x1 - x0) * t, h - reach, z0 + (z1 - z0) * t) + out * back
 			B.put("FarHill", at, V(50, s, s), tint, mat, false, A(0, turn, 0) * A(tilt, 0, 0))
 		end
-		local n = math.floor(len / 300)
+		local n = math.floor(len / 410)
 		for k = 0, n do
 			local t = (k + (hash(k, seed) - 0.5) * 0.5) / n
 			local h = (150 + hash(k, seed, 5) ^ 2 * 230) * tall

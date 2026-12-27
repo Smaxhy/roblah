@@ -30,6 +30,16 @@ end
 -- a comb: hexagonal wax tubes stacked against a wall, a few of them lit
 local function comb(B: any, at: Vector3, turn: number, n: number, lit: boolean?)
 	local cf = CFrame.new(at) * A(0, turn, 0)
+	if B.close(at, 22) then
+		-- (walked past: real cells, six sides, a rim and a mouth, big enough to crawl into; fewer of them,
+		-- the same wall. The lit ones glow from inside)
+		for k = 0, math.ceil(n * 0.62) - 1 do
+			local row, col = math.floor(k / 3), k % 3
+			local glow = lit and k % 4 == 1
+			B.put("Comb", cf:PointToWorldSpace(V((col - 1) * 8 + (row % 2) * 4, 4.2 + row * 7, 0)), V(6 + hash(k, at.X) * 3.6, 9, 7.9), if glow then RESIN else WAX:Lerp(Color3.new(0, 0, 0), hash(k, at.Z) * 0.22), if glow then M.Neon else M.SmoothPlastic, k < 6, A(0, turn + pi / 2, 0), { role = "hive_cell" })
+		end
+		return
+	end
 	for k = 0, n - 1 do
 		local row, col = math.floor(k / 3), k % 3
 		local p = cf:PointToWorldSpace(V((col - 1) * 6.4 + (row % 2) * 3.2, 3.2 + row * 5.6, 0))
@@ -45,17 +55,26 @@ end
 local function spire(B: any, at: Vector3, h: number, lean: number)
 	local t = hash(at.X, at.Z) * 6
 	local w = h * 0.16
+	if B.close(at) then
+		-- (walked past: two clusters of real crystals, the great one leaning over the small)
+		B.put("GlassSpire", at + V(0, h * 0.42, 0), V(w * 1.5, h * 0.92, w * 1.4), GLASS:Lerp(C(40, 90, 96), 0.2), M.Glass, true, A(lean * 0.6, t, lean * 0.4), { clear = 0.1, shadow = true, role = "crystal_shard" })
+		if h > 20 then
+			B.put("GlassFoot", at + V(w * 0.9, h * 0.14, w * 0.4), V(w, h * 0.4, w), GLASS, M.Glass, false, A(-0.24, t + 1, 0.3), { clear = 0.15, role = "crystal_shard" })
+		end
+		return
+	end
 	B.put("GlassSpire", at + V(0, h * 0.3, 0), V(w, h * 0.7, w * 0.9), GLASS:Lerp(C(40, 90, 96), 0.35), M.Glass, true, A(lean, t, lean * 0.6), { clear = 0.12, shadow = true })
 	B.put("GlassTip", (CFrame.new(at + V(0, h * 0.3, 0)) * A(lean, t, lean * 0.6)):PointToWorldSpace(V(0, h * 0.44, 0)), V(w * 0.6, h * 0.62, w * 0.54), GLASS, M.Glass, false, A(lean * 1.5, t + 0.6, lean), { clear = 0.2 })
 	B.put("GlassFoot", at + V(w * 0.7, h * 0.12, w * 0.3), V(w * 0.6, h * 0.34, w * 0.6), GLASS:Lerp(C(40, 90, 96), 0.2), M.Glass, false, A(-0.3, t + 1, 0.34), { clear = 0.15 })
 end
 -- eggs in a heap with a resin foot (scenery: the ones that must burn are the operation's)
 local function clutch(B: any, at: Vector3, n: number)
+	local near = B.close(at, 8)
 	B.put("Resin", at + V(0, 0.5, 0), V(9, 1.4, 8), RESIN:Lerp(C(90, 60, 30), 0.4), M.Glass, false, A(0, hash(at.X, at.Z) * 3, 0))
 	for k = 1, n do
 		local a = k / n * pi * 2 + hash(at.Z, at.X)
 		local w = 3 + hash(k, at.X) * 2
-		B.put("Egg", at + V(math.cos(a) * 2.6, w * 0.6, math.sin(a) * 2.4), V(w, w * 1.3, w), C(226, 232, 176), M.Glass, false, A(0.2 * math.cos(a), a, 0.2), { shape = Enum.PartType.Ball, clear = 0.1 })
+		B.put("Egg", at + V(math.cos(a) * 2.6, w * 0.6, math.sin(a) * 2.4), V(w, w * 1.3, w), C(226, 232, 176), M.Glass, false, A(0.2 * math.cos(a), a, 0.2), { shape = Enum.PartType.Ball, clear = 0.1, role = if near then "egg_sac" else nil })
 	end
 end
 Nest.comb, Nest.spire, Nest.clutch = comb, spire, clutch
@@ -161,7 +180,7 @@ function Nest.build(B: any, ctx: any, rooms: any)
 		if roofed(x, z) and floorAt(x, z) < 14 then
 			if k % 4 == 0 then
 				-- (the great columns that hold the mountain up)
-				B.put("HallColumn", under(x, z, 34), V(18, 72, 18), WAX:Lerp(C(110, 76, 44), 0.3), M.SmoothPlastic, true, A(0, a, 0.05))
+				B.put("HallColumn", under(x, z, 34), V(18, 72, 18), WAX:Lerp(C(110, 76, 44), 0.3), M.SmoothPlastic, true, A(0, a, 0.05), { role = "root_column" })
 				B.put("HallVein", under(x, z, 34), V(4, 70, 18.6), RESIN, M.Neon, false, A(0, a, 0.05))
 			elseif k % 2 == 0 then
 				comb(B, under(x, z), -a + pi / 2, 15, true)

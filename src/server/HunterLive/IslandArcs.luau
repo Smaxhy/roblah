@@ -378,7 +378,7 @@ function IslandArcs.install(L: any, tools: any): any
 	end
 	-- (what is there for whoever is on the island, however far off: its outline and its sea. The paths,
 	-- the shallows and everything that stands on the ground come and go with streaming)
-	local ALWAYS = { Land = true, Cliffs = true, Sea = true, Offing = true, Horizon = true, Reef = true, Peak = true, Crater = true, Tide = true }
+	local ALWAYS = { Land = true, Cliffs = true, Sea = true, Offing = true, Horizon = true, Reef = true, Peak = true, Crater = true, Tide = true, Banks = true }
 	local function raise(run: any)
 		if run.raising then
 			return

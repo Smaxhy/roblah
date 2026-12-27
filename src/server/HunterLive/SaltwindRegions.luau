@@ -12,6 +12,7 @@
 
 local Land = require(script.Parent:WaitForChild("IslandLand"))
 local Props = require(script.Parent:WaitForChild("IslandProps"))
+local Ground = require(script.Parent:WaitForChild("IslandGround"))
 local Nest = require(script.Parent:WaitForChild("SaltwindNest"))
 
 local V, C, A, M = Vector3.new, Color3.fromRGB, CFrame.Angles, Enum.Material
@@ -125,20 +126,8 @@ function Regions.build(B: any, ctx: any)
 	Props.crates(B, V(52, 5, 846), 0.3, 3)
 	Props.crates(B, V(68, 5, 796), 1.1, 2)
 	Props.crates(B, V(118, 5, 829), 0.2, 3)
-	-- the quay's crane: four legs, a cabin, an arm out over the water
-	do
-		local c = on(126, 752)
-		for _, s in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
-			B.put("CraneLeg", c + V(s[1] * 7, 14, s[2] * 7), V(1.6, 30, 1.6), C(222, 156, 52), M.Metal, true, A(-s[2] * 0.12, 0, s[1] * 0.12))
-		end
-		B.put("CraneDeck", c + V(0, 28.6, 0), V(13, 1.6, 13), C(70, 76, 86), M.Metal, true)
-		B.put("CraneCab", c + V(0, 33, 1), V(8, 7.4, 9), C(222, 156, 52), M.Metal, true, A(0, 0.5, 0), { shadow = true })
-		B.put("CraneGlass", c + V(-1.4, 34, -2.6), V(6, 3, 3), C(60, 92, 110), M.Glass, false, A(0, 0.5, 0))
-		local from, to = c + V(0, 36, 0), c + V(-24, 58, 38)
-		B.put("CraneArm", (from + to) / 2, V(2, 2, (to - from).Magnitude), C(222, 156, 52), M.Metal, false, CFrame.lookAt(Vector3.zero, to - from), { shadow = true })
-		B.put("CraneLine", to - V(0, 17, 0), V(0.4, 34, 0.4), C(40, 42, 48), M.Metal)
-		B.put("CraneHook", to - V(0, 35, 0), V(2.6, 3.4, 1.6), C(60, 64, 72), M.Metal, false, A(0, 0.4, 0.2))
-	end
+	-- the quay's crane: a lattice mast, its jib out over the water
+	Props.crane(B, on(126, 752), 0.95, 38, 44, C(222, 156, 52))
 	-- two long sheds with their doors open, nets drying between them
 	for k, p in { { 184, 716, 0.16 }, { 214, 650, 0.3 } } do
 		local at = on(p[1], p[2])
@@ -153,12 +142,15 @@ function Regions.build(B: any, ctx: any)
 			B.put("ShedDoor", cf:PointToWorldSpace(V(q * 14, 6.6, 10.3)), V(9, 11, 0.7), if q == 0 then C(30, 32, 38) else tone:Lerp(WHITE, 0.4), M.WoodPlanks, false, A(0, p[3], 0))
 		end
 	end
-	for k = 0, 3 do
-		local at = on(150 + k * 9, 690 - k * 4)
-		B.put("RackPost", at + V(0, 4.6, 0), V(0.8, 9.6, 0.8), DARKWOOD, M.Wood)
-		if k < 3 then
-			B.put("DryingNet", at + V(4.5, 5.6, -2), V(9.4, 6, 0.4), ({ C(74, 128, 120), C(196, 108, 72), C(92, 116, 136) })[k + 1], M.Fabric, false, A(0, 0.42, 0.03), { clear = 0.25 })
+	Props.nets(B, on(144, 694), on(180, 680), { C(74, 128, 120), C(196, 108, 72), C(92, 116, 136) })
+	-- the fish market under its awnings, on the way up from the quay: nobody packed the trays
+	for k, p in { { 104, 742, 0.3 }, { 98, 716, 0.2 }, { 44, 728, pi - 0.1 }, { 44, 702, pi + 0.1 }, { 102, 690, 0 } } do
+		if clear(p[1], p[2]) > 3 then
+			Props.stall(B, on(p[1], p[2]), p[3] + pi / 2, ({ C(206, 84, 70), C(66, 122, 150), C(226, 168, 72), C(88, 146, 108) })[(k - 1) % 4 + 1], ({ { C(236, 142, 116), C(196, 206, 214) }, { C(246, 190, 90), C(236, 142, 116), C(150, 190, 120) }, { C(196, 206, 214), C(226, 120, 100) } })[k % 3 + 1])
 		end
+	end
+	for k, p in { { 116, 726 }, { 120, 722 }, { 36, 716 }, { 32, 744 }, { 90, 758 } } do
+		Props.barrel(B, on(p[1], p[2]), ({ C(142, 96, 62), C(92, 116, 136) })[k % 2 + 1])
 	end
 	for _, s in { -1, 1 } do
 		B.put("Buoy", V(60 + s * 66, 2, 1000), V(5, 8, 5), if s == 1 then C(222, 74, 60) else C(66, 170, 110), M.Metal, false, A(0.1, 0.4, 0.08))
@@ -198,8 +190,7 @@ function Regions.build(B: any, ctx: any)
 			B.put("BelfryPost", cf:PointToWorldSpace(V(-29 + s[1] * 6, 48, s[2] * 6)), V(2.4, 12, 2.4), stone, M.Limestone, false, rot)
 		end
 		B.put("BelfryBeam", cf:PointToWorldSpace(V(-29, 53.4, 0)), V(12, 1.4, 1.6), DARKWOOD, M.Wood, false, rot)
-		B.drum("Bell", cf:PointToWorldSpace(V(-29, 50.2, 0)), 5, 5.4, C(206, 156, 72), M.Metal)
-		B.drum("BellLip", cf:PointToWorldSpace(V(-29, 47.2, 0)), 7, 1.4, C(222, 174, 88), M.Metal)
+		B.drum("Bell", cf:PointToWorldSpace(V(-29, 49.6, 0)), 7, 6.4, C(206, 156, 72), M.Metal, false, { role = "bell_great" })
 		B.put("Spire", cf:PointToWorldSpace(V(-29, 55, 0)), V(17, 2.4, 17), slate, M.Slate, false, rot)
 		B.put("Spire", cf:PointToWorldSpace(V(-29, 60.4, 0)), V(11, 9, 11), slate, M.Slate, false, rot * A(0, pi / 4, 0), { shadow = true })
 		B.put("Spire", cf:PointToWorldSpace(V(-29, 68.6, 0)), V(5.4, 9, 5.4), slate:Lerp(BLACK, 0.12), M.Slate, false, rot)
@@ -219,6 +210,18 @@ function Regions.build(B: any, ctx: any)
 	Props.crates(B, on(36, 524), 0.6, 3)
 	Props.crates(B, on(96, 512), -0.4, 3)
 	Props.crates(B, on(122, 566), 0.9, 2)
+	for k, p in { { 48, 600 }, { 74, 598 } } do
+		B.put("FireBasket", on(p[1], p[2], 2.2), V(4.4, 4.6, 4.6), C(50, 46, 44), M.Metal, false, A(0, 0, pi / 2), { shape = Enum.PartType.Cylinder, role = "fire_basket" })
+	end
+	B.put("WeaponRack", on(112, 574, 2.6), V(9, 5, 2), WOOD, M.Wood, true, A(0, 1.2, 0), { role = "weapon_rack" })
+	B.put("WeaponRack", on(16, 540, 2.6), V(9, 5, 2), WOOD, M.Wood, true, A(0, -0.4, 0), { role = "weapon_rack" })
+	Props.flag(B, on(84, 604), 22, -0.4, C(206, 84, 70))
+	Props.flag(B, on(40, 618), 22, 0.5, C(66, 122, 150))
+	for k, p in { { 100, 616, 0.2 }, { 22, 632, -0.5 }, { -18, 580, 1.2 }, { 132, 600, 1.7 } } do
+		if clear(p[1], p[2]) > 4 then
+			B.put("LogPile", on(p[1], p[2], 1.4), V(11, 3, 4), C(150, 112, 78), M.Wood, true, A(0, p[3], 0), { role = "stick_bundle", shadow = k == 1 })
+		end
+	end
 	Props.lantern(B, on(30, 572), C(255, 214, 140), 46)
 	Props.lantern(B, on(86, 556), C(255, 214, 140), 46)
 	-- the radio van's mast and the map table under its awning
@@ -340,12 +343,19 @@ function Regions.build(B: any, ctx: any)
 				local col = CORAL[k // 3 % 4 + 1]
 				for q = 0, 2 do
 					local b = q * 2.1 + k
-					B.put("Coral", V(x + math.cos(b) * 1.6, y + 1.8 + q * 0.7, z + math.sin(b) * 1.6), V(2, 4.6 + q, 1.6), col:Lerp(WHITE, q * 0.14), M.Limestone, false, A(0.3 * math.cos(b), b, 0.3 * math.sin(b)))
+					local at = V(x + math.cos(b) * 1.9, y + 2 + q * 0.7, z + math.sin(b) * 1.9)
+					B.put("Coral", at, V(2.4, 5.2 + q, 2.2), col:Lerp(WHITE, q * 0.14), M.Limestone, false, A(0.3 * math.cos(b), b, 0.3 * math.sin(b)), Props.kit(q < 2 and B.close(at, 26), "coral_branch"))
 				end
 			else
 				local tall = math.min(11, 3 - y)
 				for q = 0, 1 do
-					B.put("Kelp", V(x + q * 2.2, y + tall / 2 - 0.4, z + q), V(1.7, tall, 0.5), C(66, 118, 78):Lerp(C(120, 140, 70), hash(k, q) * 0.5), M.LeafyGrass, false, A(0.12 * math.sin(k), a + q, 0.14 * math.cos(k * 2)))
+					local at, tint = V(x + q * 2.2, y + tall / 2 - 0.4, z + q), C(66, 118, 78):Lerp(C(120, 140, 70), hash(k, q) * 0.5)
+					local lean = A(0.12 * math.sin(k), a + q, 0.14 * math.cos(k * 2))
+					if B.close(at, 26) then
+						B.put("Kelp", at, V(tall + 1, 0.9, 1.1), tint, M.LeafyGrass, false, lean * A(0, 0, pi / 2), { role = "kelp_strand" })
+					else
+						B.put("Kelp", at, V(1.7, tall, 0.5), tint, M.LeafyGrass, false, lean)
+					end
 				end
 			end
 		end
@@ -374,8 +384,9 @@ function Regions.build(B: any, ctx: any)
 					if n > 0.5 then
 						-- (raked into cones, left standing)
 						for q = 0, 2 do
-							B.put("SaltCone", V(x - 20 + q * 12, 11.8, z + 14 - q * 3), V(6.4, 3.4, 6.4), C(254, 252, 248), SALT, false, A(0, q * 0.7, 0))
-							B.put("SaltCone", V(x - 20 + q * 12, 14, z + 14 - q * 3), V(3.6, 2.4, 3.6), C(254, 252, 248), SALT, false, A(0, q * 0.7 + 0.7, 0))
+							local at = V(x - 20 + q * 12, 12, z + 14 - q * 3)
+							B.put("SaltCone", at, V(7, 4.2, 7), C(254, 252, 248), SALT, false, A(0, q * 0.7, 0), Props.kit(B.close(at), "wax_swell"))
+							B.put("SaltCone", at + V(0, 2.6, 0), V(3.8, 3, 3.8), C(254, 252, 248), SALT, false, A(0, q * 0.7 + 0.7, 0), Props.kit(B.close(at), "wax_swell"))
 						end
 					end
 				end
@@ -385,20 +396,7 @@ function Regions.build(B: any, ctx: any)
 	-- the windmills that lift the brine: white towers, four sails each, all turned to the sea wind
 	for k, p in { { -960, 292 }, { -1150, 190 }, { -1196, 16 }, { -960, -110 }, { -770, 60 }, { -1090, 330 } } do
 		if land.isLand(p[1], p[2]) and clear(p[1], p[2]) > 12 then
-			local at = on(p[1], p[2])
-			B.drum("MillFoot", at + V(0, 10, 0), 15, 22, C(248, 244, 234), M.Plaster, true, { shadow = true })
-			B.drum("MillBody", at + V(0, 26, 0), 12, 12, C(244, 238, 226), M.Plaster, true)
-			B.put("MillCap", at + V(0, 34.4, 0), V(12.4, 5.4, 12.4), C(176, 88, 66), M.Slate, false, A(0, 0.6, 0), { shadow = true })
-			B.put("MillCap", at + V(0, 38.6, 0), V(7, 4, 7), C(176, 88, 66), M.Slate, false, A(0, 0.6 + pi / 4, 0))
-			B.put("MillDoor", at + V(-1, 4.4, 7.4), V(4, 7.4, 0.8), C(92, 120, 132), M.Wood)
-			local hub = at + V(0, 31, 8.6)
-			B.put("MillHub", hub, V(2.4, 2.4, 4), DARKWOOD, M.Wood)
-			for q = 0, 3 do
-				local a = q * pi / 2 + 0.35 + k
-				local d = V(math.cos(a), math.sin(a), 0)
-				B.put("MillArm", hub + d * 11 + V(0, 0, 1.2), V(1, 22, 0.8), DARKWOOD, M.Wood, false, A(0, 0, a - pi / 2))
-				B.put("MillSail", hub + d * 12.4 + V(-math.sin(a) * 2.4, math.cos(a) * 2.4, 1.4), V(4.6, 17, 0.4), C(252, 244, 224), M.Fabric, false, A(0, 0, a - pi / 2), { shadow = true })
-			end
+			Props.mill(B, on(p[1], p[2]), (hash(k, 8) - 0.5) * 0.7, { h = 34 + (k % 3) * 3, roll = 0.35 + k, cap = if k % 2 == 0 then C(176, 88, 66) else C(82, 116, 134) })
 		end
 	end
 	-- the salt works: a long blue shed, a chimney, a conveyor up to its roof, mountains of white
@@ -425,9 +423,9 @@ function Regions.build(B: any, ctx: any)
 			if land.isLand(h[1], h[2]) and clear(h[1], h[2]) > h[3] * 0.4 then
 				local foot = on(h[1], h[2])
 				local w = h[3]
-				B.put("SaltHeap", foot + V(0, w * 0.18, 0), V(w * 1.5, w * 0.42, w * 1.4), C(250, 248, 242), SALT, true, A(0, k, 0), { shadow = true })
-				B.put("SaltHeap", foot + V(0, w * 0.5, 0), V(w * 1.02, w * 0.36, w * 0.98), C(254, 252, 248), SALT, true, A(0, k + 0.7, 0))
-				B.put("SaltTop", foot + V(0, w * 0.8, 0), V(w * 0.52, w * 0.3, w * 0.5), WHITE, SALT, true, A(0, k + 0.3, 0))
+				B.put("SaltHeap", foot + V(0, w * 0.18, 0), V(w * 1.6, w * 0.46, w * 1.5), C(250, 248, 242), SALT, true, A(0, k, 0), { shadow = true, role = "snow_drift" })
+				B.put("SaltHeap", foot + V(0, w * 0.5, 0), V(w * 1.12, w * 0.44, w * 1.06), C(254, 252, 248), SALT, true, A(0, k + 0.7, 0), { role = "wax_swell" })
+				B.put("SaltTop", foot + V(0, w * 0.84, 0), V(w * 0.62, w * 0.42, w * 0.6), WHITE, SALT, true, A(0, k + 0.3, 0), { role = "wax_swell" })
 			end
 		end
 	end
@@ -456,9 +454,9 @@ function Regions.build(B: any, ctx: any)
 						B.drum("EngineStack", at + dir * 3.4 + V(0, 9, 0), 2, 5, C(46, 50, 54), M.Metal)
 						B.put("EngineLamp", at + dir * 6.2 + V(0, 5.4, 0), V(1.8, 1.8, 0.8), C(255, 220, 150), M.Neon, false, rot)
 					else
-						B.put("Wagon", at + V(0, 3.6, 0), V(6.4, 4, 12), C(150, 112, 78), M.WoodPlanks, true, rot, { shadow = true })
+						B.put("Wagon", at + V(0, 3.6, 0), V(6.4, 4.4, 12), C(150, 112, 78), M.WoodPlanks, true, rot, { shadow = true, role = "mine_cart" })
 						if k ~= 3 then
-							B.put("WagonLoad", at + V(0, 6.2, 0), V(5.4, 2.6, 10), C(252, 250, 246), SALT, false, rot * A(0, 0.1, 0.05))
+							B.put("WagonLoad", at + V(0, 6, 0), V(5.2, 2.4, 10), C(252, 250, 246), SALT, false, rot, { role = "ore_heap" })
 						end
 					end
 					B.put("Axle", at + V(0, 1.4, 0), V(5.6, 1.5, 9), C(50, 52, 58), M.Metal, false, rot)
@@ -532,12 +530,14 @@ function Regions.build(B: any, ctx: any)
 		local a = -1.1 + k * 0.17
 		local x, z = 1152 + math.cos(a) * 66, 738 + math.sin(a) * 60
 		if land.isLand(x, z) and land.ledge(x, z) > 40 and clear(x, z) > 2 then
-			B.put("Post", on(x, z, 2), V(0.9, 5, 0.9), WHITE, M.Wood)
-			B.put("FenceRail", on(x, z, 3.2) + V(-math.sin(a) * 5, 0, math.cos(a) * 5), V(11.6, 0.6, 0.5), WHITE, M.Wood, false, A(0, -a - pi / 2, 0))
+			local a2 = a + 0.17
+			local x2, z2 = 1152 + math.cos(a2) * 66, 738 + math.sin(a2) * 60
+			if land.isLand(x2, z2) and math.abs(land.ledge(x2, z2) - land.ledge(x, z)) < 5 then
+				Props.fence(B, on(x, z), on(x2, z2), C(246, 244, 238), false)
+			end
 		end
 	end
-	B.put("LanternPost", on(1164, 716, 13), V(0.8, 28, 0.8), WHITE, M.Metal)
-	B.put("Flag", on(1164, 716, 24) + V(4.6, 0, 0), V(8.6, 5.6, 0.3), C(214, 82, 66), M.Fabric, false, A(0, 0.14, 0.05))
+	Props.flag(B, on(1164, 716), 30, 0.14, C(214, 82, 66))
 	Props.scatter(land, 780, 520, 1320, 860, 130, 71, function(x, z, y)
 		return y > 24 and land.kindAt(x, z) == "chalk"
 	end, function(x, y, z, h)
@@ -586,39 +586,59 @@ function Regions.build(B: any, ctx: any)
 	-- ═══ 5. THE GLASSWOOD ═══
 	B.group("Glasswood")
 	local PANE = { C(140, 226, 212), C(120, 200, 220), C(176, 196, 238), C(196, 240, 214) }
-	local function crystal(at: Vector3, w: number, h: number, tint: Color3, turn: number, glass: boolean?)
-		B.put("GlassCrown", at, V(w, h, w * 0.9), tint, if glass then M.Glass else M.SmoothPlastic, false, A(pi / 4 * 0.8, turn, 0.34), if glass then { clear = 0.2, shadow = true } else { shine = 0.24 })
+	-- (beside a way it is a cluster of real crystals, each with its faces; out in the wood a turned block)
+	local function crystal(at: Vector3, w: number, h: number, tint: Color3, turn: number, glass: boolean?, lean: number?)
+		local o = if glass then { clear = 0.2, shadow = true } else { shine = 0.24 }
+		if B.close(at) then
+			B.put("GlassCrown", at, V(w * 0.8, h * 1.3, w * 0.76), tint, if glass then M.Glass else M.SmoothPlastic, false, A(0, turn, 0) * A(0, 0, lean or 0), Props.kit(true, "crystal_shard", o))
+		else
+			B.put("GlassCrown", at, V(w, h, w * 0.9), tint, if glass then M.Glass else M.SmoothPlastic, false, A(pi / 4 * 0.8, turn, 0.34), o)
+		end
 	end
 	local function glassTree(at: Vector3, h: number, n: number)
 		local t = n * 40
 		local tint = PANE[math.floor(n * 97) % 4 + 1]
 		local bark = C(96, 150, 156):Lerp(C(150, 190, 196), hash(at.X, at.Z, 3))
+		local near = B.close(at)
+		-- (a stem: square out in the wood, round with roots beside a way)
+		local function stem(mid: Vector3, w: number, tall: number, rot: CFrame, shadow: boolean?)
+			if near then
+				B.put("Trunk", mid, V(tall, w, w), bark, M.SmoothPlastic, true, rot * A(0, 0, pi / 2), { shine = 0.14, shadow = shadow, shape = Enum.PartType.Cylinder, role = "tree_trunk" })
+			else
+				B.put("Trunk", mid, V(w, tall, w), bark, M.SmoothPlastic, true, rot, { shine = 0.14, shadow = shadow })
+			end
+		end
 		if n < 0.36 then
 			-- (a fir: three turned panes up a straight stem)
-			B.put("Trunk", at + V(0, h * 0.24, 0), V(h * 0.08, h * 0.54, h * 0.08), bark, M.SmoothPlastic, true, A(0, t, 0), { shine = 0.14 })
+			stem(at + V(0, h * 0.24, 0), h * 0.08, h * 0.54, A(0, t, 0))
 			for k = 1, 3 do
 				local w = h * (0.52 - k * 0.12)
-				B.put("GlassCrown", at + V(0, h * (0.26 + k * 0.2), 0), V(w, h * 0.24, w), tint:Lerp(WHITE, (k - 1) * 0.16), if k == 1 then M.Glass else M.SmoothPlastic, false, A(0.12, t + k * 0.7, 0.1), if k == 1 then { clear = 0.16, shadow = true } else { shine = 0.22 })
+				B.put("GlassCrown", at + V(0, h * (0.26 + k * 0.2), 0), V(w, h * (if near then 0.31 else 0.24), w), tint:Lerp(WHITE, (k - 1) * 0.16), if k == 1 then M.Glass else M.SmoothPlastic, false, if near then A(0, t + k * 0.7, 0) else A(0.12, t + k * 0.7, 0.1), Props.kit(near, "pine_tier", if k == 1 then { clear = 0.16, shadow = true } else { shine = 0.22 }))
 			end
 		elseif n < 0.74 then
-			-- (a broad one: crystals on bent arms)
+			-- (a broad one: crystals on bent arms, or one round crown of panes)
 			local lean = (hash(at.Z, at.X) - 0.5) * 0.3
-			B.put("Trunk", at + V(-lean * h * 0.2, h * 0.28, 0), V(h * 0.1, h * 0.62, h * 0.09), bark, M.SmoothPlastic, true, A(0, t, lean), { shine = 0.14 })
+			stem(at + V(-lean * h * 0.2, h * 0.28, 0), h * 0.095, h * 0.62, A(0, t, lean))
 			local top = at + V(-lean * h * 0.5, h * 0.64, 0)
-			crystal(top + V(0, h * 0.06, 0), h * 0.4, h * 0.34, tint, t, true)
-			crystal(top + V(math.cos(t) * h * 0.2, h * 0.16, math.sin(t) * h * 0.2), h * 0.25, h * 0.22, tint:Lerp(WHITE, 0.3), t + 1)
-			crystal(top + V(math.cos(t + 2.4) * h * 0.21, h * 0.02, math.sin(t + 2.4) * h * 0.21), h * 0.22, h * 0.2, tint:Lerp(C(90, 130, 170), 0.3), t + 2)
+			if near and n < 0.55 then
+				B.put("GlassCrown", top + V(0, h * 0.1, 0), V(h * 0.62, h * 0.44, h * 0.58), tint, M.SmoothPlastic, false, A(0, t, 0), { shine = 0.22, shadow = true, role = "foliage_mass" })
+				B.put("GlassCrown", top + V(math.cos(t) * h * 0.2, h * 0.3, math.sin(t) * h * 0.2), V(h * 0.3, h * 0.24, h * 0.3), tint:Lerp(WHITE, 0.3), M.SmoothPlastic, false, A(0, t + 1, 0), { shine = 0.24, role = "crown_block" })
+			else
+				crystal(top + V(0, h * 0.06, 0), h * 0.4, h * 0.34, tint, t, true)
+				crystal(top + V(math.cos(t) * h * 0.2, h * 0.12, math.sin(t) * h * 0.2), h * 0.25, h * 0.22, tint:Lerp(WHITE, 0.3), -t, false, -0.6)
+				crystal(top + V(math.cos(t + 2.4) * h * 0.21, h * 0.02, math.sin(t + 2.4) * h * 0.21), h * 0.22, h * 0.2, tint:Lerp(C(90, 130, 170), 0.3), -t - 2.4, false, -0.75)
+			end
 		else
 			-- (a giant: a stem like a tower, four great panes, each a floor of its own)
-			B.put("Trunk", at + V(0, h * 0.44, 0), V(h * 0.09, h * 0.92, h * 0.09), bark, M.SmoothPlastic, true, A(0, t, 0), { shine = 0.14, shadow = true })
-			for k = 0, 2 do
-				local a = t + k * 2.1
-				B.put("Root", at + V(math.cos(a) * h * 0.08, h * 0.05, math.sin(a) * h * 0.08), V(h * 0.16, h * 0.13, h * 0.04), bark:Lerp(BLACK, 0.14), M.SmoothPlastic, false, A(0, -a, -0.35), { shine = 0.1 })
+			if near then
+				B.put("Trunk", at + V(0, h * 0.44, 0), V(h * 0.92, h * 0.1, h * 0.1), bark, M.SmoothPlastic, true, A(0, t, 0) * A(0, 0, pi / 2), { shine = 0.14, shadow = true, shape = Enum.PartType.Cylinder, role = "tree_giant" })
+			else
+				stem(at + V(0, h * 0.44, 0), h * 0.09, h * 0.92, A(0, t, 0), true)
 			end
 			for k = 0, 3 do
 				local w = h * ({ 0.44, 0.58, 0.4, 0.22 })[k + 1]
 				local a = t + k * 0.9
-				B.put("GlassCrown", at + V(math.cos(a) * h * 0.08, h * (0.44 + k * 0.15), math.sin(a) * h * 0.08), V(w, h * 0.055, w * 0.86), tint:Lerp(WHITE, k * 0.12), if k == 1 then M.Glass else M.SmoothPlastic, false, A(0.1, a, -0.09), if k == 1 then { clear = 0.18, shadow = true } else { shine = 0.24 })
+				B.put("GlassCrown", at + V(math.cos(a) * h * 0.08, h * (0.44 + k * 0.15), math.sin(a) * h * 0.08), V(w, h * (if near then 0.13 else 0.055), w * 0.86), tint:Lerp(WHITE, k * 0.12), if k == 1 then M.Glass else M.SmoothPlastic, false, A(if near then 0 else 0.1, a, if near then 0 else -0.09), Props.kit(near, if k == 3 then "crown_block" else "foliage_mass", if k == 1 then { clear = 0.18, shadow = true } else { shine = 0.24 }))
 			end
 			B.put("GlassTip", at + V(0, h * 0.98, 0), V(h * 0.06, h * 0.2, h * 0.06), C(200, 255, 236), M.Neon, false, A(0.3, t, 0.3))
 		end
@@ -675,20 +695,22 @@ function Regions.build(B: any, ctx: any)
 		if clear(kx + math.cos(a) * 66, kz + math.sin(a) * 64) > 5 then
 			local at = on(kx + math.cos(a) * 66, kz + math.sin(a) * 64)
 			local h = if k % 3 == 0 then 12 elseif k % 5 == 0 then 22 else 40
-			B.put("Pillar", at + V(0, h / 2, 0), V(9, h, 9), C(214, 200, 168):Lerp(C(150, 146, 130), hash(k, 2) * 0.4), M.Limestone, true, A(0, -a, 0), { shadow = true })
+			-- (standing ones fluted, with a foot and a head; broken ones with their stump torn)
+			B.put("Pillar", at + V(0, h / 2, 0), V(h, 9, 9), C(214, 200, 168):Lerp(C(150, 146, 130), hash(k, 2) * 0.4), M.Limestone, true, A(0, -a, 0) * A(0, 0, pi / 2), { shadow = true, role = if h == 40 then "column_round" else "column_broken" })
 			if h == 40 then
-				B.put("Capital", at + V(0, h + 1.5, 0), V(13, 3, 13), C(226, 210, 172), M.Limestone, false, A(0, -a, 0))
+				B.put("Capital", at + V(0, h + 1.5, 0), V(13, 3, 13), C(226, 210, 172), M.Limestone, false, A(0, -a, 0), { role = "capital_block" })
 				if k % 2 == 0 and (k + 1) % 3 ~= 0 and (k + 1) % 5 ~= 0 then
 					local b = (k + 0.5) / 14 * pi * 2
 					B.put("Lintel", on(kx + math.cos(b) * 66, kz + math.sin(b) * 64, h + 5), V(34, 5, 9), C(206, 190, 154), M.Limestone, false, A(0, -b + pi / 2, 0.02), { shadow = true })
 				end
 			elseif k % 3 == 0 then
-				B.put("FallenDrum", at + V(math.cos(a) * -13, 4, math.sin(a) * -13), V(8, 8, 22), C(196, 184, 154), M.Limestone, true, A(0, a, 0.1))
+				B.put("FallenDrum", at + V(math.cos(a) * -13, 3.6, math.sin(a) * -13), V(22, 8.4, 8.4), C(196, 184, 154), M.Limestone, true, A(0, -a, 0.05), { role = "column_drum" })
+				B.put("RuinBlock", on(kx + math.cos(a + 0.2) * 48, kz + math.sin(a + 0.2) * 48, 2), V(11, 7, 7), C(206, 192, 160), M.Limestone, true, A(0, a * 3, 0), { role = "ruin_block" })
 			end
 		end
 	end
 	for k = 0, 3 do
-		B.put("Dais", on(kx, kz - 10, 0.7 + k * 1.3), V(40 - k * 8, 1.6, 40 - k * 8), C(222, 208, 176), M.Limestone, true, A(0, k * 0.2, 0))
+		B.put("Dais", on(kx, kz - 10, 0.7 + k * 1.3), V(40 - k * 8, 1.6, 40 - k * 8), C(222, 208, 176), M.Limestone, true, A(0, k * 0.2, 0), { role = "dais_step" })
 	end
 	B.put("CrownStone", on(kx, kz - 10, 14), V(5, 17, 5), C(120, 226, 214), M.Neon, false, A(0.1, 0.6, 0.12))
 
@@ -807,7 +829,8 @@ function Regions.build(B: any, ctx: any)
 				if n < 0.74 then
 					local rock = ROCK[1]:Lerp(ROCK[2], n * 0.6)
 					local at = V(wx - side.X * s * 1.5, foot + tall / 2 - 1, wz - side.Z * s * 1.5)
-					B.put("Boulder", at, V(9 + n * 7, tall + 2, 15 + hash(i, s, k) * 12), rock, M.Sandstone, true, A(0, turn + (hash(s, k, i) - 0.5) * 0.5, 0), { shadow = true })
+					-- (a buttress of the wall, its layers and clefts towards the way)
+					B.put("Boulder", at, V(15 + hash(i, s, k) * 12, tall + 2, 9 + n * 7), rock, M.Sandstone, true, A(0, turn + (hash(s, k, i) - 0.5) * 0.5 + (if s == 1 then -pi / 2 else pi / 2), 0), { shadow = true, role = "cliff_bare" })
 					if n > 0.3 then
 						B.put("Moss", at + V(0, tall / 2 + 1.3, 0), V(9 + n * 7, 1.2, 12 + hash(i, s, k) * 9), C(128, 150, 84), M.Grass, false, A(0, turn + (hash(s, k, i) - 0.5) * 0.5, 0))
 					end
@@ -839,23 +862,14 @@ function Regions.build(B: any, ctx: any)
 		end
 	end
 	-- the spring behind which the cave is
-	for k = -2, 2 do
-		B.put("Spring", V(-408.6, 27 - math.abs(k), 178 + k * 3), V(1.4, 30, 3.4), C(196, 236, 240):Lerp(C(120, 206, 220), (k % 2)), M.Glass, false, nil, { clear = 0.25 })
-	end
+	B.put("Spring", V(-408.6, 26.4, 178), V(16, 31, 3.6), C(150, 214, 228), M.Glass, false, A(0, -pi / 2, 0), { clear = 0.2, role = "waterfall" })
 	B.put("Pool", V(-398, land.top(-398, 178) + 0.25, 178), V(20, 0.6, 26), C(96, 190, 200), M.SmoothPlastic, false, nil, { clear = 0.16, shine = 0.16 })
 
 	-- ═══ the downs: wind towers over the road, a farm, walls, the old stones ═══
 	B.group("Downs")
 	for _, p in { { -150, 260 }, { 96, 200 }, { -110, -30 }, { 220, 60 } } do
 		if clear(p[1], p[2]) > 14 and level(p[1], p[2], 8) then
-			local at = on(p[1], p[2])
-			B.put("WindTower", at + V(0, 15, 0), V(14, 30, 14), C(240, 230, 206), M.Plaster, true, A(0, 0.3, 0), { shadow = true })
-			B.put("WindCap", at + V(0, 32, 0), V(16.5, 5, 16.5), C(150, 78, 58), M.Slate, false, A(0, 0.3, 0))
-			for k = 0, 3 do
-				local a = k * pi / 2 + 0.35 + p[1]
-				B.put("Sail", at + V(math.cos(a) * 11, 27 + math.sin(a) * 11, 9), V(4.6, 20, 0.7), C(224, 120, 84), M.Fabric, false, A(0, 0, a - pi / 2))
-			end
-			B.put("SailHub", at + V(0, 27, 8.4), V(3, 3, 4), DARKWOOD, M.Wood)
+			Props.mill(B, on(p[1], p[2]), 0.3, { h = 32, w = 14, roll = 0.35 + p[1], wall = C(240, 230, 206), cap = C(150, 78, 58), cloth = C(228, 150, 110), door = C(96, 66, 50) })
 		end
 	end
 	if clear(150, 140) > 16 then
@@ -877,8 +891,12 @@ function Regions.build(B: any, ctx: any)
 	B.group("Wayside")
 	Props.trail(B, land, {
 		step = 30, stone = C(150, 138, 124), skip = { town = true, quay = true, street = true, flats = true },
-		turf = function(x: number, z: number): Color3
-			local K = KINDS[land.kindAt(x, z) or "grass"]
+		turf = function(x: number, z: number): Color3?
+			local kind = land.kindAt(x, z) or "grass"
+			local K = KINDS[kind]
+			if kind == "sand" or kind == "salt" or kind == "seabed" then
+				return nil -- (loose ground has no edge to it)
+			end
 			return K.top:Lerp(K.alt, 0.3 + hash(x, z, 9) * 0.5)
 		end,
 		grow = function(at: Vector3, h: number, x: number, z: number)
@@ -891,12 +909,21 @@ function Regions.build(B: any, ctx: any)
 				end
 			elseif kind == "sand" or kind == "seabed" then
 				-- (on dry sand, and flat under both its ends)
+				if h < 0.3 then
+					return
+				end
 				local here, turn, half = land.ledge(x, z), h * 19, 3 + h * 3
 				local ex, ez = math.cos(turn) * half, -math.sin(turn) * half
 				if here < 1 or math.abs(land.ledge(x + ex, z + ez) - here) > 0.6 or math.abs(land.ledge(x - ex, z - ez) - here) > 0.6 then
 					return
 				end
-				B.put("Driftwood", at + V(0, 0.4, 0), V(5 + h * 6, 0.9, 1.1), C(168, 146, 118), M.Wood, false, A(0.05, h * 19, 0.08))
+				if h > 0.55 then
+					-- (a whole dead tree the sea has peeled)
+					local long = 5 + h * 6
+					B.put("Driftwood", at + V(0, 0.7, 0), V(1.2, long, 1.2), C(186, 170, 144), M.Wood, false, A(0, h * 19, 0) * A(0, 0, pi / 2 - 0.06), { role = "tree_dead" })
+				else
+					B.put("Driftwood", at + V(0, 0.4, 0), V(5 + h * 6, 0.9, 1.1), C(168, 146, 118), M.Wood, false, A(0.05, h * 19, 0.08), { role = "branch_bare" })
+				end
 			elseif kind == "ash" or kind == "ember" or kind == "slope" then
 				Props.rocks(B, at, 3 + h * 4, DARKROCK, nil, false)
 			elseif kind == "hive" then
@@ -914,6 +941,8 @@ function Regions.build(B: any, ctx: any)
 	})
 
 	-- ═══ the rest of the green ═══
+	B.group("Litter")
+	Ground.litter(B, land, { every = 68, KINDS = KINDS })
 	B.group("Green")
 	Props.scatter(land, -1330, -1230, 1330, 1000, 420, 23, function(x, z, y)
 		return y > 0 and y < 6 and inside(x, z) > 14
