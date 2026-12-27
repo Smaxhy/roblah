@@ -100,7 +100,7 @@ local RAISED = { mother = 1, father = 1, parent = 1, guardian = 1, grandparent =
 D.RAISED = RAISED
 D.WISHES = {
 	{ k = "school", text = "You, finishing school", ok = function(life, r) return life.age >= 7 and life.age <= 16 and RAISED[r.kind] end, met = function(life) return life.age >= 18 end, say = "{fy} framed your last school report. The frame cost more than the bag you carried it in." },
-	{ k = "quiet", text = "One whole year with no Gate in it", ok = function(life) return life.age >= 20 and life.flags.licensed == true end, met = function(life, _, f) return f.raids == 0 end, say = "A whole year, and not one Gate. {fy} didn't say anything. {fy} baked." },
+	{ k = "quiet", text = "One whole year with no Gate in it", ok = function(life) return life.age >= 20 and life.flags.licensed == true end, met = function(life, _, f) return f.raids == 0 end, say = { "A whole year, and not one Gate. {fy} didn't say anything. {fy} baked.", "Not one Gate all year. {fy} has started sleeping with the window open.", "A year with no Gate in it. {fy} has put the radio back in the kitchen, and it plays music now." } },
 	{ k = "letter", text = "A better letter on your licence", ok = function(life) return life.flags.licensed == true and rankOf(life) >= 1 and rankOf(life) <= 4 end, met = function(life, r) return rankOf(life) > (r.fy.wN or 9) end, mark = rankOf, say = "{fy} got a better letter to talk about, and has been talking about it since Monday." },
 	{ k = "door", text = "A front door that's yours", ok = function(life) return life.age >= 19 and not life.home and (life.flags.homeTier or 0) <= 0 end, met = function(life) return life.home ~= nil or (life.flags.homeTier or 0) >= 1 end, say = "{fy} came to see your front door. {fy} opened it and shut it eleven times." },
 	{ k = "debt", text = "You, owing nobody anything", ok = function(life) return life.loops ~= nil and (life.loops.debt or 0) > 0 end, met = function(life) return life.loops ~= nil and (life.loops.debt or 0) <= 0 end, say = "You owe nobody anything. {fy} slept till ten." },
@@ -148,7 +148,7 @@ D.KEEPS = {
 	notebook = { name = "The Squared Notebook", life = "training", n = 0.05, does = "You learn 5% more from training", story = "Every mistake they ever made, with the date, and what they did instead." },
 	key = { name = "The Key To Nothing", gate = "fortune", n = 0.04, does = "You find 4% more in Gates", story = "Nobody knows what it opens. They tried it on everything, all their life." },
 	thimble = { name = "The Thimble", gate = "crit", n = 0.03, does = "3% more of your blows land where it hurts", story = "'It's not about pushing hard,' they said. 'It's about where.'" },
-	gloves = { name = "The Work Gloves", gate = "dmg", n = 0.03, does = "You hit 3% harder in Gates", story = "Worn through at both thumbs. They fit you. They never used to." },
+	gloves = { name = "The Work Glove", gate = "dmg", n = 0.03, does = "You hit 3% harder in Gates", story = "The left one. Nobody ever found the other. It fits you now. It never used to." },
 	-- (only ever from a life before this one: Family.inherit, life.fam.left)
 	licence = { name = "The Old Licence", life = "training", n = 0.04, does = "You learn 4% more from training", story = "The corner's been chewed. Somebody was very small, and very interested." },
 	song = { name = "The Music Box", gate = "skill", n = 0.03, does = "Your moves hit 3% harder", story = "It plays half of one song. You know the rest, and where to breathe." },

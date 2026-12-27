@@ -807,6 +807,10 @@ function Sim:randomName(life, who: string?)
 				taken[r.first or ""] = true
 			end
 		end
+		-- (nor with somebody this life has yet to meet: Games/BitLeveling/Variety deals them at birth)
+		for _, p in (type(life.vary) == "table" and life.vary.people) or {} do
+			taken[p.first or ""] = true
+		end
 		local at = table.find(firsts, first) or 1
 		for i = 0, #firsts - 1 do
 			local name = firsts[(at - 1 + i) % #firsts + 1]
@@ -1096,6 +1100,9 @@ function Sim:addRelation(life, spec)
 			for _, r in life.relations do
 				taken = taken or r.first == first
 			end
+			for _, p in (type(life.vary) == "table" and life.vary.people) or {} do
+				taken = taken or p.first == first
+			end
 			if not taken then
 				break
 			end
@@ -1245,10 +1252,16 @@ function Sim:relationDied(life, rel, extra, how: string?, fate: string?)
 	end
 	local kindDef = self.pack.relationKinds[rel.kind] or {}
 	local label = string.lower(kindDef.name or rel.kind)
+	local who = "Your " .. label .. " " .. rel.first
+	local fam = (self.pack :: any).family
+	if kindDef.family and fam and fam.whose then
+		who = fam.whose(life, rel) -- ("your mum Chaewon", "your sister Yejun": not "your sibling")
+		who = string.upper(string.sub(who, 1, 1)) .. string.sub(who, 2)
+	end
 	table.insert(extra, {
 		kind = "system",
 		tone = "bad",
-		text = how or (if rel.kind == "acquaintance" then string.format("%s, who you used to know, died at %d.", rel.first, rel.age) else "Your " .. label .. " " .. rel.first .. " died at " .. rel.age .. "."),
+		text = how or (if rel.kind == "acquaintance" then string.format("%s, who you used to know, died at %d.", rel.first, rel.age) else who .. " died at " .. rel.age .. "."),
 	})
 	local grief = if kindDef.family then Rng.int(life, 4, 9) else Rng.int(life, 2, 4)
 	self:changeSanity(life, -grief, {})

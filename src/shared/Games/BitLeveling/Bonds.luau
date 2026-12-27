@@ -260,6 +260,11 @@ function B.install(pack: any): any
 	end
 	api.doorOf = doorOf
 
+	-- what you call them: Mum is Mum here too, not her first name
+	local function nameOf(life: any, rel: any): string
+		local fam = pack.family
+		return if fam and fam.isKin and fam.isKin(rel) then fam.call(life, rel) else tostring(rel.first)
+	end
 	-- ── what counts now ── { [gift] = { n, who, rel?, step? } }, the best of each
 	function api.live(life: any): { [string]: any }
 		local out: { [string]: any } = {}
@@ -276,10 +281,10 @@ function B.install(pack: any): any
 				local step = B.stepOf(rel.bond)
 				if rel.alive and step >= 2 then
 					local gift = api.giftOf(life, rel)
-					add(gift, api.size(gift, step), rel.first, rel, step)
+					add(gift, api.size(gift, step), nameOf(life, rel), rel, step)
 				elseif rel.bnKeep then
 					local gift = rel.bnKept or api.giftOf(life, rel)
-					add(gift, api.size(gift, 5) * B.KEPT, rel.first, rel)
+					add(gift, api.size(gift, 5) * B.KEPT, nameOf(life, rel), rel)
 				end
 			end
 		end
@@ -499,7 +504,7 @@ function B.install(pack: any): any
 					told = true
 					rel.bnTop = step
 					local gift = api.giftOf(life, rel)
-					local text = string.format(NEWS[step], rel.first)
+					local text = string.format(NEWS[step], nameOf(life, rel))
 					-- (a child is told what a child can use)
 					if life.age >= ADULT or gift == "training" then
 						local g = gives(life, rel, step)
@@ -515,7 +520,7 @@ function B.install(pack: any): any
 				local first = how(life, rel)
 				if first then
 					-- (on a line of its own it says who)
-					push(sim, life, report, (string.gsub(first, "^You two", "You and " .. rel.first)))
+					push(sim, life, report, (string.gsub(first, "^You two", "You and " .. nameOf(life, rel))))
 				end
 			end
 		end
@@ -523,16 +528,20 @@ function B.install(pack: any): any
 
 	-- ── what they do for you, over the years ──
 	local function why(life: any, rel: any): string
-		return if rel.metAt then string.format("you've known %s since you were %d", rel.first, rel.metAt) elseif KIN[rel.kind] then "you're " .. rel.first .. "'s own" else "you never let " .. rel.first .. " go"
+		local who = nameOf(life, rel)
+		if rel.metAt == 0 then
+			return string.format("you've known %s all your life", who)
+		end
+		return if rel.metAt then string.format("you've known %s since you were %d", who, rel.metAt) elseif KIN[rel.kind] then "you're " .. who .. "'s own" else "you never let " .. who .. " go"
 	end
 	local function give(sim: any, life: any, report: any, rel: any): boolean
 		local kind, _, what = doorOf(life, rel)
 		local ways = pack.ways
 		if kind == "move" then
-			state(life).moves[what.id] = rel.first
-			push(sim, life, report, string.format("%s taught you %s. You can put it on your bar.", rel.first, what.name))
+			state(life).moves[what.id] = nameOf(life, rel)
+			push(sim, life, report, string.format("%s taught you %s. You can put it on your bar.", nameOf(life, rel), what.name))
 		elseif kind == "shop" and ways then
-			ways.open(sim, life, { k = "shop", name = "the shops " .. rel.first .. " knows", line = "You pay a bit less, and you can pay later.", why = why(life, rel) })
+			ways.open(sim, life, { k = "shop", name = "the shops " .. nameOf(life, rel) .. " knows", line = "You pay a bit less, and you can pay later.", why = why(life, rel) })
 		elseif kind == "exam" and ways then
 			ways.open(sim, life, { k = "exam", name = "the Association", line = "Your papers are on top of the pile.", why = why(life, rel) })
 		elseif kind == "job" and ways then
@@ -541,7 +550,7 @@ function B.install(pack: any): any
 			if rankOf(life) < 1 or not life.flags.licensed then
 				return false -- (nobody makes one for somebody who can't carry it)
 			end
-			ways.open(sim, life, { k = "heirloom", name = rel.first, line = rel.first .. " made it for you, and won't say how long it took.", why = why(life, rel) })
+			ways.open(sim, life, { k = "heirloom", name = nameOf(life, rel), line = nameOf(life, rel) .. " made it for you, and won't say how long it took.", why = why(life, rel) })
 		elseif kind == "none" or kind == "bail" or kind == "mend" or kind == "lesson" then
 			return kind ~= "none" -- (these are done every year they can be: below)
 		end
@@ -563,11 +572,11 @@ function B.install(pack: any): any
 				rel.bnPaid = life.age
 				local n = math.max(3, math.floor(life.age / 4))
 				life.money = (life.money or 0) + n
-				push(sim, life, report, string.format("You had nothing left. %s put %s on the table, and talked about the weather.", rel.first, Money.say(n)))
+				push(sim, life, report, string.format("You had nothing left. %s put %s on the table, and talked about the weather.", nameOf(life, rel), Money.say(n)))
 			elseif kind == "mend" and (life.stats[sim.vital] or 100) < sim:maxHealthOf(life) * 0.6 then
 				did[kind] = true
 				life.stats[sim.vital] = math.min(sim:maxHealthOf(life), (life.stats[sim.vital] or 0) + 15)
-				push(sim, life, report, string.format("%s fed you till you could walk straight. Health +15.", rel.first))
+				push(sim, life, report, string.format("%s fed you till you could walk straight. Health +15.", nameOf(life, rel)))
 			elseif kind == "lesson" and life.age >= 10 then
 				did[kind] = true
 				local low = nil
@@ -724,8 +733,24 @@ function B.install(pack: any): any
 		api.check(sim, life, report)
 	end
 
+	-- (a card about somebody who has died and that was still in line: they can't stand there and say it
+	-- was them. Anybody's, family or not: Family.luau calls it for its own)
+	function api.unsay(life: any, rel: any)
+		if type(life.bn) ~= "table" or life.bn.now ~= rel.id then
+			return
+		end
+		for _, list in { life.scheduled, life.queue } do
+			for i = #list, 1, -1 do
+				local id = if type(list[i]) == "table" then list[i].event else list[i]
+				if type(id) == "string" and string.sub(id, 1, 3) == "bn_" and id ~= "bn_lost" then
+					table.remove(list, i)
+				end
+			end
+		end
+	end
 	-- somebody died (Sim:relationDied): a Bound one leaves you something, and it's a card
 	function api.died(_sim: any, life: any, rel: any)
+		api.unsay(life, rel)
 		if rel.userId ~= nil or not life.alive or life.age < 13 or B.stepOf(rel.bond) < 5 or (rel.age or 0) < ADULT then
 			return
 		end
@@ -757,7 +782,7 @@ function B.install(pack: any): any
 				end
 				if fx.keep then
 					rel.bnKeep = true
-					push(sim, life, report, string.format("%s's stays with you: %s, for good.", rel.first, string.lower(says(rel.bnKept or "hp", api.size(rel.bnKept or "hp", 5) * B.KEPT))))
+					push(sim, life, report, string.format("What %s gave you stays with you: %s, for good.", nameOf(life, rel), string.lower(says(rel.bnKept or "hp", api.size(rel.bnKept or "hp", 5) * B.KEPT))))
 				end
 				if fx.friend and rel.kind == "rival" then
 					rel.kind, rel.formerRival = "friend", true
@@ -782,7 +807,7 @@ function B.install(pack: any): any
 	function api.fillTokens(_sim: any, life: any, ctx: any)
 		local rel = api.nowRel(life)
 		local gift = rel and (rel.bnKept or api.giftOf(life, rel)) or "hp"
-		ctx.bnWho = rel and rel.first or "somebody"
+		ctx.bnWho = if rel then nameOf(life, rel) else "somebody"
 		ctx.bnThing = B.GIFT[gift].thing
 		ctx.bnStill = string.lower(says(gift, api.size(gift, 5) * B.KEPT))
 		local other = first(life, function(r)

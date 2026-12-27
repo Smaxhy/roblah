@@ -704,6 +704,47 @@ do
 	end
 end
 
+-- ── 5a. a year that is full ──
+print("5a. a full year")
+do
+	-- (LifeStory.direct: a year holds three cards. An everyday card about home waits three years at most, a
+	-- farewell not one, and what has begun is told however long it takes)
+	local life = V.startLife(ctx, V.newProfile("Doe"), 9341)
+	life.age, life.pending = 30, nil
+	local function year(id: string, waited: number, told: string?): string
+		life.history = if told then { [told] = 25 } else {}
+		life.queue, life.scheduled = { "aw_rankday_B", "aw_rankday_C", "aw_rankday_D", id }, {}
+		life.ls.wait = { [id] = waited }
+		pack.lifeStory.direct(sim, life)
+		if table.find(life.queue, id) then
+			return "now"
+		end
+		for _, x in life.scheduled do
+			if x.event == id then
+				return "later"
+			end
+		end
+		return "gone"
+	end
+	require("./loader").require(ctx.root.Engine.Focus).build(sim)
+	check(year("fy_boxes", 2) == "later" and year("fy_boxes", 3) == "gone", "an everyday card waits three years at most", year("fy_boxes", 2) .. " " .. year("fy_boxes", 3))
+	check(year("fyl_last_yard", 0) == "now" and year("fyb_crown", 0) == "now", "a farewell and a big day don't wait at all", year("fyl_last_yard", 0) .. " " .. year("fyb_crown", 0))
+	-- (a card of a long story that this life could have now, and another card of the same story)
+	local ix, Conditions = sim.focusIndex, require("./loader").require(ctx.root.Engine.Conditions)
+	local part, before = nil, nil
+	for _, e in pack.events do
+		local t = ix.threadOf[e.id]
+		if part == nil and t and string.sub(e.id, 1, 4) == "arc_" and e.weight == 0 and (e.when == nil or Conditions.check(e.when, life, pack, { noChance = true })) then
+			for id, o in ix.threadOf do
+				if o == t and id ~= e.id then
+					part, before = e.id, id
+				end
+			end
+		end
+	end
+	check(part and year(part, 5) == "gone" and year(part, 4) == "later" and year(part, 9, before) == "later", "what has begun is told however long it takes, what hasn't in five years goes", part and part .. ": " .. year(part, 5) .. " " .. year(part, 4) .. " " .. year(part, 9, before))
+end
+
 -- ── 5b. nobody stays close by itself ──
 print("5b. years without a visit")
 do
@@ -768,6 +809,21 @@ do
 		had[text] = true
 	end
 	check(#doubled == 0 and bare == 0, "fifteen years under one roof, fifteen things to say about them", table.concat(doubled, " / ") .. " " .. bare)
+	-- nobody new at home has the name of somebody this life has yet to meet
+	local shared, asked = {}, 0
+	for seed = 1, 25 do
+		local l = V.startLife(ctx, V.newProfile("Doe"), 9700 + seed)
+		for _ = 1, 3 do
+			local r = sim:addRelation(l, { kind = "grandparent", bond = 60, age = { 60, 60 } })
+			for role, p in (l.vary and l.vary.people) or {} do
+				asked += 1
+				if p.first == r.first then
+					table.insert(shared, r.first .. " (" .. role .. ")")
+				end
+			end
+		end
+	end
+	check(#shared == 0 and asked > 100, "nobody at home shares a name with your teacher or your rival", table.concat(shared, ", ") .. " of " .. asked)
 	-- what they're called: the name says it, and the picture says the same
 	local names = pack.names.byCountry and pack.names.byCountry[life.bornCountry or ""] or pack.names
 	local odd = {}
@@ -805,6 +861,19 @@ do
 	local card = sim:view(life).pending
 	check(card and card.with and card.with.name == "Mum" and card.with.appearance ~= nil and card.thread.label == "Mum", "a card about her reaches the screen with her on it")
 	life.pending = nil
+	-- they go grey, on every screen, and stay who they are
+	local Looks = require("./loader").require(ctx.root.Hunter.Looks)
+	local function hairAt(years: number): (string, any)
+		mum.age = years
+		local p = sim:sceneView(life, { id = "x", title = "", scene = { other = { relId = mum.id } } }).other.appearance.person
+		local look = Looks.forPerson(p.person, p.preset, p)
+		return tostring(look.hairDye), look.hair
+	end
+	local young, cut = hairAt(40)
+	local mid, cut2 = hairAt(60)
+	local old, cut3 = hairAt(80)
+	check(young ~= mid and (mid == "smoke" or mid == "silver") and old == "white" and cut == cut2 and cut == cut3, "the years show in their hair: " .. young .. ", " .. mid .. ", " .. old)
+	mum.age = 60
 	local told = nil
 	for _, b in pack.guide.basics do
 		told = if b.title == "Your family" then b.text else told
@@ -1075,6 +1144,21 @@ do
 	local pa = person(same, "father", 70, 40)
 	fam.join(same)
 	check(fam.fits(same, META.fy_attic, pa) and not fam.fits(same, META.fy_market_box, nil), "the same name: in the attic")
+	-- (the last lives had that card: it doesn't come again, and the thing does all the same)
+	same.stale = { fy_attic = true }
+	local kept = #same.fam.keep
+	local rep = report()
+	fam.year(sim, same, rep)
+	local said = ""
+	for _, e in rep.entries do
+		said ..= tostring(e.text) .. " | "
+	end
+	local waits = false
+	for _, x in same.scheduled do
+		waits = waits or x.event == "fy_attic"
+	end
+	check(not waits and #same.fam.keep == kept + 1 and string.find(said, "good suitcase again", 1, true) ~= nil, "a card the last lives had doesn't come again: the box is a line", said)
+	same.stale = nil
 	local other = after("Moon")
 	other.age = 20
 	check(not fam.fits(other, META.fy_attic, pa) and fam.fits(other, META.fy_market_box, nil), "another name: on a market stall")
@@ -1083,6 +1167,119 @@ do
 	local text = sim:render(other, sim.eventsById.fy_market_box.text)
 	local r3 = sim:choose(other, 1)
 	check(string.find(text, "Hana Doe", 1, true) and r3 and #other.fam.keep == 1 and (pack.bonds.gate(other).mana or 0) >= 0.04, "and it's yours if you pay the man", text)
+end
+
+-- ── 10. read aloud ──
+print("10. read aloud: what a whole life sounded wrong with")
+do
+	-- (one word for one thing: "The Work Gloves is yours now")
+	local many = {}
+	for k, d in fam.DATA.KEEPS do
+		if string.sub(d.name, -1) == "s" then
+			table.insert(many, d.name)
+		end
+	end
+	check(#many == 0, "every keepsake is one thing", table.concat(many, ", "))
+
+	-- a cold home with somebody in it isn't an empty one
+	local life = grown(9701, 40)
+	hunter(life, 2)
+	local mate = person(life, "partner", 40, 41)
+	fam.join(life)
+	check(fam.mood(life) == "cold" and fam.housemate(life) == mate, "somebody lives with you, and it's cold")
+	local cooked, asked = fam.fits(life, META.fy_new_year, nil), fam.fits(life, META.fy_half_year, nil)
+	mate.alive = false
+	local bro = person(life, "sibling", 40, 38)
+	fam.join(life)
+	check(not cooked and not asked and fam.fits(life, META.fy_new_year, nil) and fam.fits(life, META.fy_half_year, nil), "'cooked for one', 'nobody to ask': only when nobody else has a key")
+	table.clear(life.relations)
+	life.age = 70
+	local r = report()
+	fam.apply(sim, life, { id = "fy_new_year" }, { take = "who runs the night crew" }, r)
+	local n = life.relations[1]
+	check(n and n.age <= 62, "whoever is as good as family at seventy isn't ninety", n and n.age or lines(r))
+
+	-- going cold: said once, and not in the year of a loss; and warm again only after that
+	local function years(seed: number, live: boolean, loss: boolean?): (string, string, string)
+		local l = grown(seed, 40)
+		l.fam = nil
+		local mum = person(l, "mother", 90, 66)
+		local o = person(l, if live then "partner" else "sibling", 40, 40)
+		fam.join(l)
+		fam.state(l).last = 99
+		fam.year(sim, l, report())
+		mum.alive, mum.fy.gone = false, if loss then 40 else 20
+		local out = {}
+		for i, bond in { 40, 40, 70 } do
+			l.age, o.bond = 40 + i, bond
+			local rep = report()
+			fam.year(sim, l, rep)
+			out[i] = lines(rep)
+		end
+		return out[1], out[2], out[3]
+	end
+	local a1, a2, a3 = years(9702, false)
+	check(string.find(a1, "Nobody from home rings on Sundays", 1, true) and not string.find(a2, "Sunday", 1, true) and string.find(a3, "Somebody from home rang on Sunday", 1, true), "it goes cold, and warm again, each said once", a1 .. " || " .. a2 .. " || " .. a3)
+	local c1, c2, c3 = years(9706, false, true)
+	check(not string.find(c1, "home", 1, true) and string.find(c2, "on your own now, with no help from home", 1, true) and not string.find(c2, "Sunday", 1, true) and string.find(c3, "Somebody from home rang on Sunday", 1, true), "after a loss it's said a year later, in one line", c1 .. " || " .. c2 .. " || " .. c3)
+	local b1, b2, b3 = years(9703, true)
+	check(not string.find(b1 .. b2 .. b3, "Sunday", 1, true) and string.find(b1, "nine words a day", 1, true) and string.find(b2, "live round each other", 1, true) and string.find(b3, "the kettle on for two", 1, true), "with somebody in the next room nobody rings", b1 .. " || " .. b2 .. " || " .. b3)
+
+	-- the year's line about whoever is close: no parcel from the next room, and Mum is Mum
+	local home = grown(9704, 9)
+	local mum = person(home, "mother", 90, 38)
+	fam.join(home)
+	local said = {}
+	for i = 1, 40 do
+		home.age = 9
+		if home.ws then
+			home.ws.bondAt = -99
+		end
+		local rep = report()
+		pack.worldStory.year(sim, home, rep)
+		for _, e in rep.entries do
+			if string.find(tostring(e.text), "Mum", 1, true) or string.find(tostring(e.text), mum.first, 1, true) then
+				table.insert(said, tostring(e.text))
+			end
+		end
+	end
+	local all = table.concat(said, " / ")
+	check(#said >= 5 and not string.find(all, "parcel", 1, true) and not string.find(all, " rang ", 1, true) and not string.find(all, mum.first, 1, true), "at home nobody posts you a parcel", all)
+
+	-- somebody you've known all your life; and a later part of a family story says who it's about
+	mum.metAt, mum.bond, mum.bnTop = 0, 96, 1
+	local rep = report()
+	pack.bonds.check(sim, home, rep)
+	check(string.find(lines(rep), "You and Mum are bound for life", 1, true) ~= nil, "'You and Mum'", lines(rep))
+	home.ls = home.ls or {}
+	home.ls.kin, home.ls.kinLine, home.ls.stand, home.ls.cast = mum.id, "band", nil, nil
+	local text = sim:render(home, sim.eventsById.lsk_band_3a.text)
+	check(string.find(text, "Your mum " .. mum.first .. "'s song", 1, true) ~= nil, "'Your mum " .. mum.first .. "'s song'", text)
+	local extra = {}
+	sim:relationDied(home, mum, extra)
+	check(string.find(extra[1].text, "Your mum " .. mum.first .. " died at", 1, true) == 1, "and not 'your sibling', like a form", extra[1].text)
+
+	-- nobody of sixty is met as a classmate
+	local old = grown(9705, 69)
+	old.year = 62
+	local kids = {}
+	for _ = 1, 260 do
+		old.relations = {}
+		require("./loader").require(ctx.root.Engine.Party).rosterMeet(sim, old, report())
+		for _, x in old.relations do
+			for _, d in pack.roster do
+				if d.id == x.roster and d.metBy then
+					table.insert(kids, d.first)
+				end
+			end
+		end
+		for k in old.flags do
+			if string.sub(k, 1, 8) == "met_npc_" then
+				old.flags[k] = nil
+			end
+		end
+	end
+	check(#kids == 0, "nobody of sixty is met as a classmate", table.concat(kids, ", "))
 end
 
 print(if fails == 0 then "\nFAMILY: all good" else string.format("\nFAMILY: %d failed", fails))
