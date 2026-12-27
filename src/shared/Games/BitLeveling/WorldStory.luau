@@ -533,7 +533,9 @@ function WS.install(pack: any): any
 				if life.age >= 6 and fits(life, id) then
 					ws.lost = rel.id
 					ws.mournUntil = y + 1
-					table.insert(life.scheduled, { event = id, age = life.age + 1 })
+					-- (somebody who went at the end of a card, last year, has been gone a year already: Family)
+					local gone = type(rel.fy) == "table" and tonumber(rel.fy.gone) or life.age
+					table.insert(life.scheduled, { event = id, age = if gone < life.age then life.age else life.age + 1 })
 					break
 				end
 			end

@@ -68,7 +68,7 @@ return {
 		{ "You can't say anything", "The pencil had touched the paper. 'I was in the TOILET,' said {fy}, from the doorway. You've never been so pleased with a word in your life.", { bond = 4, sanity = 1, mem = "They were in the toilet. You cried a bit." } },
 	}),
 	-- something of theirs, in there with you
-	card("fy_in_the_pocket", { age = { 14, 70 }, flags = { "licensed" }, w = 14, special = "family", want = function(life)
+	card("fy_in_the_pocket", { age = { 14, 70 }, flags = { "licensed" }, w = 6, want = function(life)
 		return #(life.fam and life.fam.keep or {}) >= 1 and raids(life) >= 1
 	end }, "gate_cave", "No Business In Here", "It's the first time you've had {famKept} with you in a Gate. It was {famFrom}'s. It has no business in here. Something comes round the corner, all teeth, and you find that you've got one hand on it, to see if it's all right.", {
 		{ "Fight with that elbow in", "You came out with a cut lip and two broken straps. It didn't have a mark on it. You've kept that elbow in ever since. It turns out that's how you're meant to do it.", { vitality = 2, agility = 1 } },

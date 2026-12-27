@@ -10,10 +10,12 @@
 			          mood = { "close" }      how things are at home (Family.mood): close, fine, cold, alone
 			          hunts = true | false    they have a rank
 			          near = true | false     they live close by, or moved away
+			          apart = true | false    under another roof than you, or the same one
 			          job = "lost"            how their work is going (rel.fy.job)
 			          day = "licence"         a big day (Family.DAYS), dealt only on it
 			          act = "last"            dealt only by name ("sign", "last", or "things": somebody
 			                                  who went without a last card, a year on)
+			          sign = "coat"           only for this sign of getting old (FamilyData.SIGNS)
 			          two = true              somebody else of the family is needed too ({fy2})
 			          flags, notFlags, sent = n (years you sent money), w = weight (3 is ordinary),
 			          want = function(life, rel, api) }
