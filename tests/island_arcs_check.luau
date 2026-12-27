@@ -575,7 +575,8 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		t.wait(3)
 		heal()
 		check(ops.fight.split == nil and (ops.fight.wildUntil or 0) > vnow() and (q.empoweredUntil or 0) > vnow(), "two of three held isn't enough: she goes wild")
-		check(q.hum.Health <= q.hum.MaxHealth * 0.6 + 1, string.format("and gets no Health back (%d%%)", q.hum.Health / q.hum.MaxHealth * 100))
+		-- (Health is a 32-bit number: at seventy million it goes in steps of 8, so a rounding is no healing)
+		check(q.hum.Health <= q.hum.MaxHealth * 0.6 + 16, string.format("and gets no Health back (%.4f%% of %d)", q.hum.Health / q.hum.MaxHealth * 100, q.hum.MaxHealth))
 	end
 	-- the marks
 	local seen = {}
