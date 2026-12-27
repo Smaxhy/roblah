@@ -5342,6 +5342,26 @@ local STATES = {
 		end,
 	},
 	{
+		name = "home-talk",
+		note = "Sitting down at home in the walked city: they bring up what you did last, and you eat together (server/HunterLive/HomeTable, client/UI/TalkBox).",
+		pack = "BitLeveling",
+		run = function(h)
+			local T = h.ui("TalkBox")
+			T.show(overlay(h), function()
+				return { ok = true, text = "You say you're not hungry. There's a plate in front of you before you've finished saying it. You'll go in full." }
+			end, function() end, {
+				key = "home:4:1", name = "Mum, Minseo", title = "At home",
+				text = "'Show me both hands.' You show her both hands. She counts the fingers anyway. 'It was in the paper,' she says. 'It didn't say your name. I rang everybody.' You're closer.",
+				choices = { { i = 1, label = "Eat with Mum", hint = "Your next Gate: blows hurt 4% less, healing does 5% more", go = true }, { i = 2, label = "Tell Mum how it really was", hint = "Closer, and it weighs less" }, { i = 3, label = "Just sit for a while" } },
+			})
+			h.wait(0.4)
+			h.assert(T.isOpen(), "nobody spoke")
+		end,
+		after = function(h)
+			h.ui("TalkBox").close()
+		end,
+	},
+	{
 		name = "guide",
 		note = "The guide.",
 		run = function(h)

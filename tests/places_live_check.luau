@@ -122,9 +122,24 @@ Rig.run("places_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun
 	push("BoardPrompt", "openPlaces", "the board opens what comes next")
 	check(home.model:FindFirstChild("NextHome", true) ~= nil, "a model of the next home stands on it")
 	check(trigger(hana, home, "RestPrompt") and P.sleep(hana.life) ~= nil and hana.life.estate.slept == true, "the bed: well rested for the next Gate")
+	local mkTalk = t.mark()
 	check(trigger(hana, home, "KinPrompt", function(d)
 		return d.ObjectText == "Bo Han"
 	end) and kin.bond > 60, "an hour with Bo", kin.bond)
+	-- (sitting down is a panel: Bo's words, and what you say back. server/HunterLive/HomeTable)
+	do
+		local said = t.fxTo(hana.p, "lifeTalk", mkTalk)
+		local talk = said[1] and (said[1].lifeTalk or said[1])
+		check(#said == 1 and type(talk) == "table" and type(talk.text) == "string" and #talk.choices >= 1, "Bo's words open as a panel", #said)
+		if type(talk) == "table" and talk.choices then
+			local other = jun.call("lifeTalk", { key = talk.key, n = 1 })
+			check(not (other and other.ok), "nobody else can answer for her")
+			local r1 = hana.call("lifeTalk", { key = talk.key, n = #talk.choices })
+			check(r1 and r1.ok and type(r1.text) == "string", "and you say something back", r1 and (r1.error or r1.text))
+			local r2 = hana.call("lifeTalk", { key = talk.key, n = 1 })
+			check(not (r2 and r2.ok), "once")
+		end
+	end
 	-- the bank's letters: there while you owe, and a press pays what you can
 	hana.life.loops.debt, hana.life.money = 40, 500
 	api.tick()
