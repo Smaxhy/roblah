@@ -3,10 +3,11 @@
 	in chaos, looks it, and gets better with every Gate that's cleared there.
 		lune run tests/streets_check
 	1. a Gate somebody let go in their own life has its place in the walked city, and says which Gate
-	2. the street there is dressed: barriers, burnt ground, shut shops, a guild's patrol, fewer people
-	3. nothing stands in the way of a car or of somebody walking
+	2. the street there is dressed: wreckage, barriers, burnt ground, shut shops, a guild's patrol, fewer people
+	3. nothing stands in the way of a car or of somebody walking, and both go round the wreckage
 	4. Gates cleared bring it back, they calm the life's own city and count on its page
 	5. a break in the street does the same, and holding it takes most of that back at once
+	6. a Gate she walks into for real and clears counts once, though it ends in the city and on her card
 	Exit code 1 on any failure.
 ]]
 local Rig = require("./work_rig")
@@ -20,6 +21,8 @@ Rig.run("streets_check", { hunters = { { "Mina", 501, 4, "fighter" }, { "Sol", 5
 	end
 	local CO = t.h.require(t.h.serverRoot.HunterLive.CityOrder)
 	local Map = t.h.require(t.h.serverRoot.HunterLive.Map)
+	local City = t.h.require(t.h.serverRoot.HunterLive.CityLife)
+	local Npcs = t.h.require(t.h.serverRoot.HunterLive.Npcs)
 	local F = sim.pack.fallout
 	local mina = t.who[1]
 	local function flat(a, b)
@@ -105,6 +108,22 @@ Rig.run("streets_check", { hunters = { { "Mina", 501, 4, "fighter" }, { "Sol", 5
 		end
 	end
 	check(#bad == 0, "no barrier stands where people walk or cars drive", bad[1])
+	-- (which stretches of road are shut: from one crossing to the next)
+	local function shutRoads()
+		local out = {}
+		for key, node in Map.roads.nodes do
+			for to in node.links do
+				if City.closed(key .. ">" .. to) then
+					table.insert(out, { node.pos, Map.roads.nodes[to].pos })
+				end
+			end
+		end
+		return out
+	end
+	local w = a.wreck
+	local roads = shutRoads()
+	check(w and w.parts > 20 and flat(w.at, a.at) < 1 and #roads >= 2 and #roads <= 8, string.format("a street full of wreckage (%d pieces), and %d lanes past it are shut to cars", w and w.parts or 0, #roads))
+	check(Npcs.dangers["streets:harbor"] ~= nil and Npcs.pathClear(a.at + V.new(60, 0, 0), a.at - V.new(60, 0, 0)) == false, "nobody walks through it")
 	-- 4.
 	local u0, alive0 = F.state(mina.life).streets[mina.life.district].u, F.state(mina.life).alive
 	local ids = 0
@@ -132,6 +151,18 @@ Rig.run("streets_check", { hunters = { { "Mina", 501, 4, "fighter" }, { "Sol", 5
 		end
 		t.wait(6)
 		check(O.level("harbor") == 0 and #parts("Barrier") == 0 and d:GetAttribute("Streets") == 0, "five cleared, and the barriers are gone")
+		local crew, less, all = 0, false, w and w.parts or 0
+		for _ = 1, 60 do
+			t.wait(5)
+			if w then
+				crew = math.max(crew, #w.crew)
+				less = less or (w.parts < all and w.parts > 0)
+				if w.state == "clear" then
+					break
+				end
+			end
+		end
+		check(w and w.state == "clear" and crew >= 1 and less and #shutRoads() == 0 and Npcs.dangers["streets:harbor"] == nil, string.format("a repair crew of %d takes the wreckage away piece by piece, and the cars are back", crew))
 		local came = 0
 		for _, th in F.state(mina.life).list do
 			came += if th.k == "came" then 1 else 0
@@ -175,4 +206,59 @@ Rig.run("streets_check", { hunters = { { "Mina", 501, 4, "fighter" }, { "Sol", 5
 	local u2 = m.u
 	t.wait(28)
 	check(m.u < u2 - 1.5 and m.u > u2 - 4, string.format("it gets better by itself, slowly (%.0f, and %.0f half a minute later)", u2, m.u))
+	-- 6. (a new year of her life: an evening's Gates are one deed)
+	local D = S.HunterLive.dungeons
+	mina.life.age += 1
+	mina.life.pending, mina.life.queue = nil, {}
+	local open = S.HunterLive.spawn({ site = S.HunterLive.sites[1], rank = 3, kind = "gate" })
+	t.put(mina.p, open.pos + V.new(22, 3, 0))
+	t.wait(1)
+	local st6 = F.state(mina.life)
+	local was, deeds = st6.alive, st6.n
+	F.shake(sim, mina.life, mina.life.district, 50, "Dadar", nil)
+	local damage = 0
+	for _, n in mina.life.gw.damage do
+		damage += n
+	end
+	local r = mina.call("hwRespond", { id = open.id })
+	r = if D.of(mina.p) then r else mina.call("raidChoice", { mode = "solo" })
+	t.wait(0.5)
+	local inst = D.of(mina.p)
+	check(inst ~= nil, "she walks into a Gate", r and r.error)
+	if inst then
+		D.forceGoal = "clear"
+		for _ = 1, 900 do
+			if inst.done then
+				break
+			end
+			local hum = mina.p.Character:FindFirstChildOfClass("Humanoid")
+			hum.Health = hum.MaxHealth
+			local room = inst.rooms[inst.at]
+			local c, out = room.layout.center, room.layout.exitCF
+			if room.task and room.task.id == "sleepers" and out then
+				t.put(mina.p, if room.state == "active" then out.Position + out.LookVector * 8 + V.new(0, 3, 0) else (room.layout.near or c):Lerp(c, 0.3) + V.new(0, 3, 0))
+			else
+				t.put(mina.p, V.new(c.X, (room.layout.floorY or c.Y) + 3, c.Z))
+			end
+			if room.state == "active" and not room.holdUntil then
+				for _, m in table.clone(room.monsters) do
+					if D.hpOf(m) > 0 and not (room.task and not room.task.awake) then
+						m.hum.Health = 0
+					end
+				end
+			end
+			t.wait(0.3)
+		end
+		t.wait(3)
+		local after = 0
+		for _, n in mina.life.gw.damage do
+			after += n
+		end
+		local new = st6.alive - was
+		check(inst.state == "won" and st6.live and st6.live.n == 1, string.format("and clears it: that's one Gate she went into, not two (%s)", tostring(st6.live and st6.live.n)), tostring(inst.state))
+		check(new >= 1 and st6.n - deeds <= 1 and st6.streets[mina.life.district].u > 50 - 2 * 17, string.format("%d people are alive because of it, once, and her city calms once (%d, was 50)", new, st6.streets[mina.life.district].u))
+		check(after == damage, "and no other city of her life changes")
+		local news = mina.life.gw.news[#mina.life.gw.news]
+		check(news and news.you ~= nil and string.find(news.you, "You went in", 1, true) ~= nil, "the News tells it: " .. tostring(news and news.text) .. " / " .. tostring(news and news.you))
+	end
 end)
