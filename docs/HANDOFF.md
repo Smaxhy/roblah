@@ -1256,7 +1256,9 @@ own rules.
   better than before, and whoever is nearest is still their target (`formation.street`). What a monster or a boss
   calls up joins its pack and its hall (`Npcs.spawnSummon`), and a world boss's helpers are guards: turns, no leader.
 - Your party knows a pack (`AllyMind.pack`, `NpcTalk`): those who shoot or are quick take the one that hangs back,
-  the leader and whoever plays dead are left to you, one of them points at the leader.
+  the leader and whoever plays dead are left to you, one of them points at the leader. A Tanker calls the biggest one
+  from 36 studs away and the next biggest with it (not one that is at you); a Beastcaller's pack goes before its other
+  moves (`AllyMoves`' `fits`).
 - The client draws it over any body: `client/PackMoves.luau` (attributes `PackAct`, `PackAt`, `PackLead`, `Guarding`)
   and `MonsterAnim`'s DRAW.pack*.
 - Measured (`lune run tests/pack_lab halls [ranks] [team] [Gates]`, with and without it): halls take 2 to 19 % less time

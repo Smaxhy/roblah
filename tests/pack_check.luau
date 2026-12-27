@@ -321,6 +321,40 @@ do
 	check(AI.open({ hum = m.hum }, 0, true) == 1, "nor anything without a pack")
 end
 
+-- (struck before its first beat, a quarter of a second after it came: it isn't one of them yet. It was given the
+-- start of one, kept it when the hall's mind went, and lay down to sleep with your blow in its side)
+do
+	D.salt = 915
+	local inst = R.enter({ rank = 2, class = "fighter", kind = "gate" })
+	local room = nil
+	R.walk(inst, { seconds = 40, dt = 0.125, keep = 0.5, keepTo = 1, onStep = function(_: number, _: number, r: any)
+		if r.state == "active" and r.formation and r.formation.list then
+			room = r
+			return "stop"
+		end
+		return nil
+	end })
+	check(room ~= nil, "(a hall to strike one in)")
+	if room then
+		local L, g = room.layout, room.formation
+		for _, m in room.monsters do
+			m.hum.Health = 0
+		end
+		local m = D.spawnInto(inst, room, V3.new(L.center.X, L.floorY, L.center.Z), "goblin", { wave = 1 })
+		g.awake, g.born = nil, env.now()
+		m.hum.Health -= 1
+		local cf = m.model.PrimaryPart.CFrame
+		AI.round(m, cf.Position - cf.LookVector * 4, env.now())
+		check(m.model:GetAttribute("PackAct") == nil, "one struck the moment it comes isn't one of the pack yet", m.model:GetAttribute("PackAct"))
+		R.player.Character.HumanoidRootPart.CFrame = R.CF.new(L.center.X + 60, L.floorY + 3, L.center.Z)
+		R.tick(0.3)
+		R.tick(0.3)
+		check(m.unaware == false, "and it doesn't go to sleep on it", tostring(m.unaware))
+	end
+	D.leave(R.player)
+	R.tick(0.2)
+end
+
 -- ══ 4 · A FAULT IN ITS MIND: the hall fights on as it did before there was one ══
 for _, fault in { "waits", "tick", "before", "sign" } do
 	local real = Pack[fault]

@@ -775,6 +775,13 @@ function Allies.install(L: any): any
 				r.holdAt = now + 4
 				provoked[target] = { responder = r, untilT = now + 5.5 }
 				r.holds = (r.holds or 0) + 1
+				-- (the next biggest hears it too, unless it is at you already: when the first falls that one is on the
+				-- Tanker, and not on its way to you)
+				local two = st and mind.biggest(st, r, target)
+				local pv2 = two and provoked[two]
+				if two and (two.model.PrimaryPart.Position - pos).Magnitude < 36 and not (pv2 and pv2.untilT > now) then
+					provoked[two] = { responder = r, untilT = now + 4.5 }
+				end
 				mind.pose(r, "taunt")
 			end
 		end

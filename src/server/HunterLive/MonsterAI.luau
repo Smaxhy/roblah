@@ -181,9 +181,10 @@ function MonsterAI.open(m: any, now: number, own: boolean): number
 	local g = m.formation
 	return if g and not g.plain and not m.boss and not m.mid then MonsterAI.ask(g, "open", m, now, own) or 1 else 1
 end
--- (one of a hall's ordinary ones, with a mind and a way of its own: server/HunterLive/PackWays)
+-- (one of a hall's ordinary ones, with a mind and a way of its own: server/HunterLive/PackWays. Before its first
+-- beat it isn't one of them yet: `unaware` is nil till PackMind.meet)
 local function packOf(m: any): any
-	return if m.formation and not m.formation.plain and not m.boss and not m.mid and not m.npcHunter then m.formation else nil
+	return if m.unaware ~= nil and m.formation and not m.formation.plain and not m.boss and not m.mid and not m.npcHunter then m.formation else nil
 end
 -- those who come out into the street together are a pack too: awake from the first moment, their eyes no better
 -- than they were, turns, a leader and their family's way to fight. No horn: a break has waves of its own.
@@ -204,7 +205,9 @@ function MonsterAI.wall(m: any, from: Vector3, heavy: boolean, now: number): any
 end
 -- (the same strike, when it has landed: from behind, and it looks round at whoever it was)
 function MonsterAI.round(m: any, from: Vector3, now: number)
-	if packOf(m) then
+	if m.unaware == nil then
+		m.disturbed = true -- (struck in the moment it came: it won't lie down to sleep now)
+	elseif packOf(m) then
 		MonsterAI.ask(m.formation, "round", m, from, now)
 	end
 end
