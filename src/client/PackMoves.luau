@@ -589,6 +589,48 @@ function PackMoves.crown(r: any): boolean
 	return true
 end
 
+-- THE HORN one of them blows for help: bone, with a brass rim, at its lips. There while it blows, and gone
+function PackMoves.horn(r: any, on: boolean)
+	local joint = r.joints.Head or r.joints.Torso
+	local host = joint and joint.Part1
+	if not host then
+		return
+	end
+	for _, c in host:GetChildren() do
+		if c.Name == "PackHorn" then
+			c:Destroy()
+		end
+	end
+	if not on then
+		return
+	end
+	local turned = atRest(r, host).Rotation
+	local X, Y, Z = turned.XVector, turned.YVector, turned.ZVector
+	local h = host.Size
+	local high = math.abs(X.Y) * h.X + math.abs(Y.Y) * h.Y + math.abs(Z.Y) * h.Z
+	local deep = math.abs(X.Z) * h.X + math.abs(Y.Z) * h.Y + math.abs(Z.Z) * h.Z
+	local unit = max(clamp(high, 0.7, 3), r.size * 0.8)
+	local BONE, BRASS = Color3.fromRGB(236, 222, 190), Color3.fromRGB(255, 196, 110) -- art: a horn of bone with a brass rim
+	-- (from the lips outward: each piece wider than the last, and turned further up)
+	local on_ = host.CFrame * turned:Inverse() * at(0, -high * 0.14, -deep * 0.5) * rx(-0.12)
+	for _, q in { { 0.34, 0.13, 0.22, BONE }, { 0.34, 0.21, 0.42, BONE }, { 0.32, 0.31, 0.42, BONE }, { 0.09, 0.4, 0.1, BRASS } } do
+		on_ = on_ * rx(q[3])
+		local p = Instance.new("Part")
+		p.Name = "PackHorn"
+		p.Shape = Enum.PartType.Cylinder
+		p.Massless, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Material = Enum.Material.SmoothPlastic
+		p.Color = q[4]
+		p.Size = Vector3.new(q[1] * 1.12, q[2], q[2]) * unit
+		p.CFrame = on_ * at(0, 0, -q[1] * 0.5 * unit) * ry(math.pi / 2)
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0, weld.Part1 = host, p
+		weld.Parent = p
+		p.Parent = host
+		on_ = on_ * at(0, 0, -q[1] * unit)
+	end
+end
+
 local function voice(model: Model, event: string, volume: number)
 	local MA = PackMoves.anim
 	if MA and MA.voice then
@@ -606,6 +648,9 @@ function PackMoves.pose(r: any, t: number, pose: any, layer: any)
 	local act = m:GetAttribute("PackAct") or (if m:GetAttribute("Asleep") then "sleep" else nil)
 	if act ~= r.packAct then
 		local seen = r.packRead
+		if act == "horn" or r.packAct == "horn" then
+			pcall(PackMoves.horn, r, act == "horn")
+		end
 		r.packAct, r.packT = act, t
 		if act and not seen then
 			-- (it was at it before you came: no lying down before your eyes)
@@ -645,6 +690,10 @@ function PackMoves.pose(r: any, t: number, pose: any, layer: any)
 		layer(pose, "Head", rx(0.08))
 		layer(pose, "ArmR", rz(0.13))
 		layer(pose, "ArmL", rz(-0.13))
+	end
+	if act == "horn" and r.packHornT ~= r.packT and t - r.packT > ACT.horn.dur then
+		r.packHornT = r.packT
+		pcall(PackMoves.horn, r, false) -- (blown out: it lets it hang)
 	end
 	if act then
 		local A = ACT[act]
