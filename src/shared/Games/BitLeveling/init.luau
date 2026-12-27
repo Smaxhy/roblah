@@ -76,6 +76,9 @@ require(script:WaitForChild("Matters")).install(pack)
 -- materials and scrolls, and very expensive assets that do something (Estate.luau,
 -- Association.luau, Crafting.luau, Assets.luau)
 require(script:WaitForChild("Estate")).install(pack)
+-- (the family: who they are, what they do for you, and what your choices do to them: Family.luau,
+-- Events/Family_*. After Bonds, Carry and Estate, whose words it adds to)
+require(script:WaitForChild("Family")).install(pack)
 -- (the life creator) clothes a piece at a time: a top, bottoms and shoes, each in its colour
 require(script:WaitForChild("Clothes")).install(pack)
 -- (the life creator's WHERE step) the countries a life can be born in, the names people have

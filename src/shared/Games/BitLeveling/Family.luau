@@ -1,0 +1,1290 @@
+--[[
+	THE FAMILY (BitLeveling, ORIGINAL GAME CONTENT): pack.family. Everybody at home is somebody, and
+	how things are with them changes how you play. The words are FamilyData.luau, the cards
+	Events/Family_*.luau (written with FamilyKit.luau), the page client/UI/FamilyPage.luau.
+
+	WHO THEY ARE   rel.fy: a habit, a wish for you, one thing you did that they remember; their job
+	               is Bonds' own (what it gives you), and their worry is read off how things are.
+	MOOD           api.mood(life): "close", "fine", "cold" or "alone". Everything below follows it.
+	WHAT IT DOES   api.helps / api.misses say every one of these in a line, on the page and on cards
+	  close home   school and training are paid till 18; your first gear; Health and Mana come back half
+	               again as fast in the city; a meal before a Gate; once a Gate the voice of somebody
+	               Bound to you gets you up (Carry.turn); a brother or sister who awakens can join you
+	  cold, alone  none of that. One more thing to do a year, and you hit harder: nobody's waiting
+	  the old      grandparents teach you one move with a broom, that turns out to be real (Bonds.moves)
+	WHAT YOU DO    money sent, visits, promises, the Gates you leave open near them (api.there: who of
+	               the family is there). Each card is about one of them, and they remember it (mem).
+	GROWING OLD    nobody in a family dies on a dice roll any more: Sim.passive asks api.fades. First a
+	               sign, on a card with something to do about it (time, a doctor, or believing them);
+	               years later the last card; then what they left is yours (life.fam.keep, FamilyData KEEPS)
+	BIG DAYS       licence, first Gate, a better letter, a crown, a first home, a bad loss: who came
+	THE NEXT LIFE  keepsakes and one story go to the heir (api.inherit); a new life of the same name
+	               finds one of them in the attic (data.famLeft)
+
+	life.fam = { cards = { [card id] = rel.id }, keep = { { k, who, at } }, seen = {}, last = age,
+	raids = n (last year's), lost = n, sent = n, alone = years, fed = true?, taught = { who, at }? }
+	rel.fy = { h, w, wAt, wN?, m, mAt, job?, away?, s = { k, at, due?, did? }?, kept? }
+	Plain data. tests/family_check.luau.
+]]
+local Engine = script.Parent.Parent.Parent:WaitForChild("Engine")
+local Money = require(Engine:WaitForChild("Money"))
+local Rng = require(Engine:WaitForChild("Rng"))
+local K = require(script.Parent:WaitForChild("FamilyKit"))
+local D = require(script.Parent:WaitForChild("FamilyData"))
+
+local F = {}
+F.KIN = { mother = 1, father = 1, parent = 1, guardian = 1, grandparent = 1, sibling = 1, partner = 1, child = 1 }
+F.PARENT = { mother = 1, father = 1, parent = 1, guardian = 1 }
+F.OLD = { mother = 1, father = 1, parent = 1, guardian = 1, grandparent = 1 }
+F.ADULT = 16
+-- how much each thing is worth, in one place
+F.PAYS = 55 -- (a parent this close pays for lessons, and buys the first gear)
+F.TEACHES = 65 -- (a grandparent this close teaches you the broom)
+F.VOICE = { bond = 90, home = 60, heal = 0.45, mana = 0.25 }
+F.REST = 0.5 -- (a good home: Health and Mana come back this much faster between Gates)
+F.MEAL = { guardPts = 0.04, heal = 0.05 }
+F.ALONE = { after = 2, dmg = 0.06, time = 1 } -- (years of it before it counts)
+F.GEAR = "gw_raid_vest"
+F.GAP = { child = 3, teen = 3, grown = 5 } -- (years between two ordinary cards)
+F.DAYS = { "licence", "gate", "rank", "crown", "home", "loss" }
+
+local function hash(s: string): number
+	local h = 5381
+	for i = 1, #s do
+		h = (h * 33 + string.byte(s, i)) % 2147483647
+	end
+	return h
+end
+local function dice(life: any, salt: string): any
+	return { rng = Rng.seed(hash(tostring(life.id) .. ":" .. tostring(life.age) .. ":fam:" .. salt)) }
+end
+local function has(list: any, x: any): boolean
+	return type(list) == "table" and table.find(list, x) ~= nil
+end
+local function starts(s: any, p: string): boolean
+	return type(s) == "string" and string.sub(s, 1, #p) == p
+end
+
+function F.install(pack: any): any
+	local api: any = { KIN = F.KIN, DATA = D, META = K.META, VOICE = F.VOICE, REST = F.REST }
+	pack.family = api
+	pack.relationKinds.guardian = pack.relationKinds.guardian or { name = "As good as family", family = true }
+
+	local function state(life: any): any
+		local f = life.fam
+		if type(f) ~= "table" then
+			f = { last = -9, raids = 0, lost = 0, sent = 0, alone = 0 }
+			life.fam = f
+		end
+		for _, k in { "cards", "keep", "seen" } do
+			f[k] = if type(f[k]) == "table" then f[k] else {}
+		end
+		return f
+	end
+	api.state = state
+
+	-- ── who is family ──
+	local function isKin(r: any): boolean
+		return F.KIN[r.kind] ~= nil and r.userId == nil
+	end
+	api.isKin = isKin
+	function api.all(life: any): { any }
+		local out = {}
+		for _, r in life.relations or {} do
+			if isKin(r) and r.alive then
+				table.insert(out, r)
+			end
+		end
+		return out
+	end
+	-- the closest of these kinds (want: a test of its own)
+	local function near(life: any, kinds: any?, want: ((any) -> boolean)?): any?
+		local best = nil
+		for _, r in api.all(life) do
+			if (kinds == nil or kinds[r.kind]) and (want == nil or want(r)) and (best == nil or (r.bond or 0) > (best.bond or 0)) then
+				best = r
+			end
+		end
+		return best
+	end
+	api.near = near
+	local function byId(life: any, id: any): any?
+		for _, r in life.relations or {} do
+			if id ~= nil and r.id == id then
+				return r
+			end
+		end
+		return nil
+	end
+	-- what you call them
+	function api.call(life: any, r: any): string
+		if r.kind == "mother" then
+			return "Mum"
+		elseif r.kind == "father" then
+			return "Dad"
+		elseif r.kind == "grandparent" then
+			local word = if type(r.look) == "table" and r.look.body == "masculine" then "Grandpa" elseif type(r.look) == "table" and r.look.body == "feminine" then "Gran" elseif hash(tostring(r.first)) % 2 == 0 then "Gran" else "Grandpa"
+			for _, o in life.relations or {} do
+				if o ~= r and o.kind == "grandparent" then
+					return word .. " " .. r.first
+				end
+			end
+			return word
+		end
+		return tostring(r.first)
+	end
+	local call = api.call
+	-- an habit, a wish, a memory: dealt once, the same for the same life
+	local function fill(life: any, r: any)
+		local fy = r.fy
+		if type(fy) ~= "table" then
+			fy = {}
+			r.fy = fy
+		end
+		local old = F.OLD[r.kind] ~= nil
+		if fy.h == nil then
+			local taken, list = {}, {}
+			for _, o in life.relations do
+				if type(o.fy) == "table" and o.fy.h then
+					taken[o.fy.h] = true
+				end
+			end
+			for _, h in D.HABITS do
+				if not taken[h.k] and (h.who == nil or (h.who == "old") == old) then
+					table.insert(list, h.k)
+				end
+			end
+			fy.h = if #list > 0 then list[hash(tostring(life.id) .. ":habit:" .. tostring(r.id) .. tostring(r.first)) % #list + 1] else "stairs"
+		end
+		if fy.m == nil then
+			local list = D.MEMORY[r.kind] or D.MEMORY.guardian
+			fy.m = list[hash(tostring(life.id) .. ":mem:" .. tostring(r.id)) % #list + 1]
+		end
+	end
+	local HABIT = {}
+	for _, h in D.HABITS do
+		HABIT[h.k] = h
+	end
+	api.HABIT = HABIT
+	local function wish(life: any, r: any)
+		local fy = r.fy
+		local list = {}
+		for _, w in D.WISHES do
+			if not (fy.had and fy.had[w.k]) and w.ok(life, r) then
+				table.insert(list, w)
+			end
+		end
+		local w = if #list > 0 then list[hash(tostring(life.id) .. ":wish:" .. tostring(r.id) .. ":" .. tostring(life.age)) % #list + 1] else nil
+		fy.w, fy.wAt = w and w.k, life.age
+		fy.wN = if w and w.mark then w.mark(life) else nil
+	end
+	-- everybody is somebody: called by the year, and by whoever looks at them
+	function api.join(life: any): any
+		local f = state(life)
+		for _, r in life.relations or {} do
+			if isKin(r) and r.alive and (type(r.fy) ~= "table" or r.fy.h == nil or r.fy.m == nil) then
+				fill(life, r)
+				wish(life, r)
+			end
+		end
+		return f
+	end
+
+	-- ── how things are at home ──
+	function api.mood(life: any): string
+		local n, sum, best = 0, 0, 0
+		for _, r in api.all(life) do
+			if (r.age or 0) >= 3 then
+				n += 1
+				sum += r.bond or 0
+				best = math.max(best, r.bond or 0)
+			end
+		end
+		if n == 0 then
+			return "alone"
+		elseif best < 45 or sum / n < 35 then
+			return "cold"
+		elseif best >= 75 and sum / n >= 55 then
+			return "close"
+		end
+		return "fine"
+	end
+	local function home(life: any): number
+		return if type(life.loops) == "table" and type(life.loops.bar) == "table" then life.loops.bar.home or 50 else 50
+	end
+	-- on your own for long enough that it has become who you are
+	function api.alone(life: any): boolean
+		return (life.age or 0) >= F.ADULT and type(life.fam) == "table" and (life.fam.alone or 0) >= F.ALONE.after
+	end
+	-- who of the family is there: in this district (nil: at home). For anything that breaks near them
+	function api.there(life: any, district: string?): { any }
+		local out = {}
+		if type(life) ~= "table" then
+			return out
+		end
+		local f = state(life)
+		for _, r in api.all(life) do
+			local withYou = r.kind == "partner" or (r.kind == "child" and (r.age or 0) < 18) or (type(r.fy) == "table" and r.fy.live) or (life.age or 0) < 18
+			local where = if withYou then life.district elseif type(r.fy) == "table" and r.fy.away then nil else (f.home or life.district)
+			if where ~= nil and where == (district or life.district) then
+				table.insert(out, r)
+			end
+		end
+		table.sort(out, function(a, b)
+			return if (a.bond or 0) ~= (b.bond or 0) then (a.bond or 0) > (b.bond or 0) else tostring(a.id) < tostring(b.id)
+		end)
+		return out
+	end
+
+	-- ── what a good home gives ── (each is said in one line by api.helps)
+	-- who pays for your lessons, till you're 18
+	function api.payer(life: any): any?
+		if (life.age or 0) >= 18 or (life.age or 0) < 5 then
+			return nil
+		end
+		return near(life, F.OLD, function(r)
+			return (r.bond or 0) >= F.PAYS and not (type(r.fy) == "table" and r.fy.job == "lost")
+		end)
+	end
+	local PAID = { school = true, training = true }
+	function api.cost(life: any, act: any, base: number): number
+		return if base > 0 and PAID[act.category or ""] and api.payer(life) then 0 else base
+	end
+	-- Health and Mana between Gates (server/HunterLive: out of a fight, in the city)
+	function api.rest(life: any): number
+		if type(life) ~= "table" or type(life.fam) ~= "table" or home(life) < F.VOICE.home then
+			return 0
+		end
+		local m = api.mood(life)
+		return if m == "close" then F.REST elseif m == "fine" then F.REST / 2 else 0
+	end
+	-- the one you hear when you're nearly done
+	function api.voice(life: any): any?
+		if type(life) ~= "table" or home(life) < F.VOICE.home then
+			return nil
+		end
+		return near(life, nil, function(r)
+			return (r.bond or 0) >= F.VOICE.bond and (r.age or 0) >= 4
+		end)
+	end
+	function api.voiceLine(life: any, r: any): string
+		local list = D.VOICE[r.kind] or D.VOICE.guardian
+		local n = type(life.carry) == "table" and life.carry.n or 0
+		return call(life, r) .. ": " .. list[(hash(tostring(r.id)) + n) % #list + 1]
+	end
+	-- what they left you: the newest few count
+	function api.kept(life: any): { any }
+		local out = {}
+		local list = type(life.fam) == "table" and life.fam.keep or {}
+		for i = #list, math.max(1, #list - D.KEEP_MOST + 1), -1 do
+			local d = D.KEEPS[list[i].k]
+			if d then
+				table.insert(out, { k = list[i].k, who = list[i].who, at = list[i].at, name = d.name, does = d.does, story = d.story, def = d })
+			end
+		end
+		return out
+	end
+	-- in a Gate, all of it together: { [live key] = share } (server/HunterLive/Power caps it)
+	function api.gate(life: any): { [string]: number }
+		local out: { [string]: number } = {}
+		local function add(k: string, n: number)
+			out[k] = (out[k] or 0) + n
+		end
+		if type(life) ~= "table" or type(life.fam) ~= "table" then
+			return out
+		end
+		for _, x in api.kept(life) do
+			if x.def.gate then
+				add(x.def.gate, x.def.n)
+			end
+		end
+		if life.fam.fed then
+			for k, n in F.MEAL do
+				add(k, n)
+			end
+		end
+		if api.alone(life) then
+			add("dmg", F.ALONE.dmg)
+		end
+		return out
+	end
+	function api.sum(life: any, key: string): number
+		local n = 0
+		for _, x in api.kept(life) do
+			if x.def.life == key then
+				n += x.def.n
+			end
+		end
+		return n
+	end
+	-- one more thing to do a year: nobody's Sunday to keep
+	function api.extraTime(life: any): number
+		return if api.alone(life) then F.ALONE.time else 0
+	end
+
+	-- every one of them in a line: what they do for you now
+	function api.helps(life: any): { any }
+		local out = {}
+		local function add(k: string, who: any?, text: string)
+			table.insert(out, { k = k, who = who and who.id or nil, text = text })
+		end
+		local f = state(life)
+		local payer = api.payer(life)
+		if payer and life.age >= 6 then
+			add("lessons", payer, call(life, payer) .. " pays: school and training cost you nothing till you're 18.")
+		end
+		if payer and not f.seen.gear and life.age < 14 and F.PARENT[payer.kind] then
+			add("gear", payer, "Your first gear is under " .. call(life, payer) .. "'s bed, for the day you get your licence.")
+		end
+		local rest = api.rest(life)
+		if rest > 0 and life.age >= 12 then
+			add("rest", nil, string.format("A home to come back to: Health and Mana come back %d%% faster in the city.", math.floor(rest * 100 + 0.5)))
+		end
+		local voice = api.voice(life)
+		if voice and life.age >= 12 then
+			add("voice", voice, string.format("Once a Gate, %s's voice gets you up: %d%% Health.", call(life, voice), math.floor(F.VOICE.heal * 100 + 0.5)))
+		end
+		if f.fed then
+			add("fed", nil, "You've eaten at home. In the next Gate, blows hurt you 4% less and healing does 5% more.")
+		end
+		for _, r in api.all(life) do
+			if type(r.fy) == "table" and r.fy.job == "shop" and (r.bond or 0) >= 30 then
+				add("shop", r, call(life, r) .. "'s shop: everything costs you less.")
+			end
+		end
+		if api.alone(life) then
+			add("free", nil, "Nobody's Sunday to keep: one more thing to do each year.")
+			add("hard", nil, string.format("Nobody waiting up: you hit %d%% harder in Gates.", math.floor(F.ALONE.dmg * 100 + 0.5)))
+		end
+		return out
+	end
+	-- and what you go without
+	function api.misses(life: any): { string }
+		local out = {}
+		local m = api.mood(life)
+		if m == "close" then
+			return out
+		end
+		if life.age >= 6 and life.age < 18 and not api.payer(life) then
+			table.insert(out, "Nobody pays for your lessons. School and training cost what they cost.")
+		end
+		if life.age >= 12 and api.rest(life) == 0 then
+			table.insert(out, "No light on in the hall. Health and Mana come back at their own speed.")
+		end
+		if life.age >= 12 and not api.voice(life) and (m == "cold" or m == "alone") then
+			table.insert(out, "No voice in your head in the Gate. Down is down.")
+		end
+		return out
+	end
+
+	-- ── what's wrong ── the first thing that is, in words, and what would help
+	function api.worry(life: any, r: any): (string?, string?, string?)
+		local fy = r.fy or {}
+		local c = call(life, r)
+		local grown = (r.age or 0) >= F.ADULT
+		if fy.s and not fy.s.good then
+			local s = D.SIGNS[fy.s.k]
+			return s.see .. ".", "Time with you, while there is some.", "sign"
+		elseif fy.job == "lost" then
+			return "Out of work. Leaves at eight anyway.", "To be asked. Or a little money, with no note.", "job"
+		elseif (r.bond or 0) < 35 then
+			return "You two don't really talk.", "A first word. Any word.", "cold"
+		elseif (life.age or 0) >= 20 and grown and not (fy.live or r.kind == "partner") and life.age - (fy.at or life.age) >= 3 then
+			return string.format("Hasn't had a visit since you were %d.", fy.at), "You, on the doorstep.", "visit"
+		elseif home(life) < 30 then
+			return "There's a row in the air. Doors are being shut quietly.", "Somebody to say sorry first.", "row"
+		elseif (life.fam and life.fam.lost or 0) > 0 then
+			return "Heard about the Gate you lost. Reads the list every morning.", "To see both your hands.", "loss"
+		elseif (life.fam and life.fam.raids or 0) >= 5 then
+			return string.format("Counted your Gates last year: %d.", life.fam.raids), "One evening with no siren in it.", "raids"
+		elseif (r.rank or 0) > 0 and grown and r.kind ~= "partner" then
+			return "Goes into Gates with people you've never met.", "You at the tape, once.", "hunter"
+		end
+		return nil, nil, nil
+	end
+
+	-- ── cards ──
+	local ORDER: { string }? = nil
+	local function order(): { string }
+		if not ORDER then
+			local list = {}
+			for id in K.META do
+				table.insert(list, id)
+			end
+			table.sort(list)
+			ORDER = list
+		end
+		return ORDER :: any
+	end
+	local function within(n: number, range: any?): boolean
+		return range == nil or (n >= range[1] and n <= range[2])
+	end
+	local function other(life: any, r: any?): any?
+		return near(life, nil, function(o)
+			return o ~= r and (o.age or 0) >= 8
+		end)
+	end
+	-- may this card be about this person now?
+	function api.fits(life: any, meta: any, r: any?): boolean
+		if life.history and life.history[meta.id] then
+			return false
+		end
+		if not within(life.age, meta.age) or (meta.mood and not has(meta.mood, api.mood(life))) then
+			return false
+		end
+		local flags = life.flags
+		for _, k in meta.flags or {} do
+			if not flags[k] then
+				return false
+			end
+		end
+		for _, k in meta.notFlags or {} do
+			if flags[k] then
+				return false
+			end
+		end
+		if meta.sent and (state(life).sent or 0) < meta.sent then
+			return false
+		end
+		if meta.kinds then
+			if not r or not r.alive or not has(meta.kinds, r.kind) or not within(r.age or 0, meta.their) or not within(r.bond or 0, meta.bond) then
+				return false
+			end
+			local fy = r.fy or {}
+			if (meta.hunts ~= nil and meta.hunts ~= ((r.rank or 0) > 0)) or (meta.near ~= nil and meta.near ~= not fy.away) then
+				return false
+			end
+			if (meta.job ~= nil and meta.job ~= (fy.job or "fine")) or (fy.s and not meta.act and not meta.ill) then
+				return false
+			end
+			if meta.two and not other(life, r) then
+				return false
+			end
+		end
+		return meta.want == nil or meta.want(life, r, api) == true
+	end
+	-- the world has Gates in it by now
+	function api.gates(life: any): boolean
+		return pack.hunterWorld ~= nil and (life.year or 0) >= (pack.hunterWorld.firstYear or 0)
+	end
+	-- (one of these at a time: an ordinary card that is still waiting gives way to a day that matters,
+	-- and can come another year)
+	local function deal(life: any, id: string, r: any?)
+		local f = state(life)
+		for _, list in { life.scheduled, life.queue } do
+			for i = #list, 1, -1 do
+				if K.META[if type(list[i]) == "table" then list[i].event else list[i]] then
+					table.remove(list, i)
+				end
+			end
+		end
+		f.cards[id] = if r then r.id else 0
+		f.now = id -- (whose words the card and its answers are: fillTokens)
+		f.last = life.age
+		table.insert(life.scheduled, { event = id, age = life.age })
+	end
+	api.deal = deal
+	-- one of these is still to come: "must" (a big day, a sign, a farewell), or "any"
+	local function waiting(life: any): string?
+		local out: string? = nil
+		local function look(id: any)
+			local meta = type(id) == "string" and K.META[id]
+			if meta then
+				out = if meta.act or meta.day then "must" else out or "any"
+			end
+		end
+		look(life.pending)
+		for _, id in life.queue or {} do
+			look(id)
+		end
+		for _, x in life.scheduled or {} do
+			look(x.event)
+		end
+		return out
+	end
+	-- (a card whose person is gone, or isn't this any more, never comes)
+	local function sweep(life: any)
+		local f = state(life)
+		for i = #life.scheduled, 1, -1 do
+			local meta = K.META[life.scheduled[i].event]
+			if meta then
+				local r = byId(life, f.cards[meta.id])
+				if meta.kinds and (not r or not r.alive) then
+					table.remove(life.scheduled, i)
+				end
+			end
+		end
+		for i = #life.queue, 1, -1 do
+			local meta = K.META[life.queue[i]]
+			if meta and meta.kinds then
+				local r = byId(life, f.cards[meta.id])
+				if not r or not r.alive then
+					table.remove(life.queue, i)
+				end
+			end
+		end
+	end
+	-- the best of these for somebody of the family: nil when nothing fits
+	local function choose(life: any, salt: string, want: (any) -> boolean, who: any?): (string?, any?)
+		local ids, rels, weights = {}, {}, {}
+		for _, id in order() do
+			local meta = K.META[id]
+			if want(meta) then
+				local w = (meta.w or 3) * (if life.stale and life.stale[id] then 0.1 else 1)
+				if meta.kinds then
+					for _, r in if who then { who } else api.all(life) do
+						if api.fits(life, meta, r) then
+							table.insert(ids, id)
+							table.insert(rels, r)
+							table.insert(weights, w * (0.6 + (r.bond or 0) / 125))
+						end
+					end
+				elseif api.fits(life, meta, nil) then
+					table.insert(ids, id)
+					table.insert(rels, false)
+					table.insert(weights, w)
+				end
+			end
+		end
+		if #ids == 0 then
+			return nil, nil
+		end
+		local i = Rng.weighted(dice(life, salt), weights) or 1
+		return ids[i], rels[i] or nil
+	end
+	api.choose = choose
+
+	-- ── growing old ── (Sim.passive: the year's roll said somebody goes. Not in a family: a sign first)
+	function api.fades(_sim: any, life: any, r: any): boolean
+		if not isKin(r) then
+			return false
+		end
+		api.join(life)
+		if life.age >= 13 and not r.fy.s then
+			local taken = {}
+			for _, o in life.relations do
+				if type(o.fy) == "table" and o.fy.s then
+					taken[o.fy.s.k] = true
+				end
+			end
+			local at = hash(tostring(life.id) .. ":sign:" .. tostring(r.id))
+			for i = 0, #D.SIGN_ORDER - 1 do
+				local k = D.SIGN_ORDER[(at + i) % #D.SIGN_ORDER + 1]
+				if not taken[k] or i == #D.SIGN_ORDER - 1 then
+					r.fy.s = { k = k, at = life.age }
+					break
+				end
+			end
+		end
+		return true
+	end
+	local function push(sim: any, life: any, report: any, text: string, tone: string?, deltas: any?)
+		if type(report) == "table" and type(report.entries) == "table" then
+			sim:push(life, report, { kind = if tone then "system" else "log", tone = tone, thread = "people", text = text, deltas = deltas })
+		end
+	end
+	local function words(life: any, r: any, text: string): string
+		return (string.gsub(string.gsub(text, "{fy}", call(life, r)), "{fyName}", tostring(r.first)))
+	end
+	-- the years a sign gives: what you did about it decides
+	local YEARS = { doctor = { 5, 9 }, time = { 3, 5 }, believe = { 1, 2 } }
+	local function age(sim: any, life: any, report: any): boolean
+		-- (one card about it a year; the one who has waited longest first)
+		local last, new = nil, nil
+		for _, r in api.all(life) do
+			local s = r.fy and r.fy.s
+			if s and not s.good then
+				if s.due and life.age >= s.due then
+					if last == nil or s.due < last.fy.s.due then
+						last = r
+					end
+				elseif not s.did and (new == nil or s.at < new.fy.s.at) then
+					new = r
+				end
+			end
+		end
+		if last then
+			local id = choose(life, "last", function(m)
+				return m.act == "last"
+			end, last)
+			if id then
+				deal(life, id, last)
+				return true
+			end
+			-- (every farewell has been told once in this life: a line, and what they left)
+			local extra = {}
+			sim:relationDied(life, last, extra)
+			for _, e in extra do
+				sim:push(life, report, e)
+			end
+			return false
+		end
+		if new then
+			local id = choose(life, "sign", function(m)
+				return m.act == "sign"
+			end, new)
+			if id then
+				deal(life, id, new)
+				return true
+			end
+			local s = new.fy.s
+			s.did, s.due = "time", life.age + 3
+			push(sim, life, report, words(life, new, "{fy}: " .. string.lower(string.sub(D.SIGNS[s.k].see, 1, 1)) .. string.sub(D.SIGNS[s.k].see, 2) .. ". '" .. D.SIGNS[s.k].says .. "'"), "bad")
+		end
+		return false
+	end
+	-- what they leave: something nobody has left you yet, by who they were
+	local function leave(life: any, r: any): string
+		local f = state(life)
+		local had = {}
+		for _, x in f.keep do
+			had[x.k] = true
+		end
+		local at = hash(tostring(life.id) .. ":keep:" .. tostring(r.id))
+		for i = 0, #D.KEEP_ORDER - 1 do
+			local k = D.KEEP_ORDER[(at + i) % #D.KEEP_ORDER + 1]
+			if not had[k] then
+				return k
+			end
+		end
+		return D.KEEP_ORDER[at % #D.KEEP_ORDER + 1]
+	end
+	api.leaves = leave
+	local function keep(sim: any, life: any, report: any, r: any, k: string)
+		local f = state(life)
+		local d = D.KEEPS[k]
+		if not d then
+			return
+		end
+		table.insert(f.keep, { k = k, who = call(life, r), first = r.first, at = life.age })
+		while #f.keep > 8 do
+			table.remove(f.keep, 1)
+		end
+		push(sim, life, report, string.format("%s is yours now. %s, for good.", d.name, d.does), "good")
+	end
+	-- somebody of the family died, in any way (Bonds.died): hear it once
+	function api.died(sim: any, life: any, r: any)
+		if not isKin(r) then
+			return
+		end
+		api.join(life)
+		r.fy = if type(r.fy) == "table" then r.fy else {}
+		r.fy.gone = life.age
+		sweep(life)
+		-- (whatever they gave you, half of it stays: Bonds)
+		if pack.bonds and (r.bond or 0) >= 90 and (r.age or 0) >= F.ADULT and life.age >= 13 then
+			r.bnKept = r.bnKept or pack.bonds.giftOf(life, r)
+			r.bnKeep = true
+		end
+	end
+
+	-- ── the year ──
+	local function gatesOf(life: any, f: any)
+		local raids, lost, near_ = 0, 0, false
+		for _, h in (life.gw and life.gw.history) or {} do
+			if (h.hn or 0) > (f.hn or 0) then
+				f.hn = h.hn
+				local went = h.role == "raided" or h.role == "fought" or h.role == "held" or h.role == "helped"
+				if went then
+					raids += 1
+					if h.won == false then
+						lost += 1
+					end
+				elseif (h.role and h.kind == "break") or (type(h.outcome) == "string" and starts(h.outcome, "break")) then
+					near_ = true
+				end
+			end
+		end
+		f.raids, f.lost, f.broke = raids, lost, near_
+	end
+	local function bigDay(sim: any, life: any, f: any): string?
+		local s = f.seen
+		local rank = pack.hunterWorld and D.rankOf(life) or 0
+		local now: string? = nil
+		-- (the biggest of a year's days is the one that gets a card)
+		if life.flags.licensed and not s.licence then
+			s.licence = life.age
+			now = "licence"
+		end
+		if f.raids > 0 and not s.gate and life.flags.licensed then
+			s.gate = life.age
+			now = "gate"
+		end
+		if (life.home ~= nil or (life.flags.homeTier or 0) >= 1) and not s.home then
+			s.home = life.age
+			if life.age >= 18 then
+				now = "home"
+			end
+		end
+		if rank > (s.rankN or rank) and (s.rankN or 0) >= 1 and life.flags.licensed then
+			now = "rank"
+		end
+		s.rankN = math.max(rank, s.rankN or 0)
+		if f.lost > 0 and life.age >= 16 and not s.loss then
+			s.loss = life.age
+			now = "loss"
+		end
+		if (life.flags.up_monarch or life.flags.sgm_crowned) and not s.crown then
+			s.crown = life.age
+			now = "crown"
+		end
+		return now
+	end
+	local function gear(sim: any, life: any, report: any, f: any)
+		if f.seen.gear or not life.flags.licensed then
+			return
+		end
+		f.seen.gear = life.age
+		local r = near(life, F.PARENT, function(x)
+			return (x.bond or 0) >= F.PAYS
+		end)
+		local def = pack.gear and pack.gear[F.GEAR]
+		if not r or not def or life.age > 24 or (life.gear and life.gear[def.slot]) then
+			return
+		end
+		local extra = {}
+		if sim:giveGear(life, F.GEAR, extra) then
+			r.fy.gave = life.age
+			push(sim, life, report, string.format("%s had it under the bed since March: %s, one size too big. 'You'll grow.' 15%% less damage.", call(life, r), "a " .. def.name), "good")
+		end
+	end
+	function api.year(sim: any, life: any, report: any)
+		api.sim = sim
+		if not life.alive then
+			return
+		end
+		local f = api.join(life)
+		f.home = f.home or life.district
+		sweep(life)
+		gatesOf(life, f)
+		local mood = api.mood(life)
+		-- (years on your own: it takes two before it's a way to live, and one good one ends it)
+		f.alone = if life.age >= F.ADULT - 2 and (mood == "alone" or mood == "cold") then math.min(9, (f.alone or 0) + 1) else 0
+		if f.alone == F.ALONE.after and life.age >= F.ADULT then
+			push(sim, life, report, string.format("You're on your own now. One more thing to do each year, and you hit %d%% harder. Nobody's waiting up.", math.floor(F.ALONE.dmg * 100 + 0.5)))
+		end
+		if life.age == 12 and api.payer(life) and not f.seen.pays then
+			f.seen.pays = true
+			local r = api.payer(life) :: any
+			push(sim, life, report, call(life, r) .. " pays for lessons. School and training cost you nothing till you're 18.", "good")
+		end
+		-- the broom: it was a real move all along
+		if f.taught and not f.taught.id and pack.bonds then
+			local id, name = api.broomMove(life)
+			if id then
+				f.taught.id = id
+				pack.bonds.state(life).moves[id] = f.taught.who
+				push(sim, life, report, string.format("What %s taught you with a broom has a name: %s. You can put it on your bar.", f.taught.who, name), "good")
+			end
+		end
+		gear(sim, life, report, f)
+		for _, r in api.all(life) do
+			local fy = r.fy
+			if D.seenLately(life, r) or life.age < 18 or r.kind == "partner" or fy.at == nil then
+				fy.at = life.age
+			end
+			-- a wish: it came true, or it doesn't fit any more
+			local w = D.WISH[fy.w or ""]
+			if w and w.met and life.age > (fy.wAt or 0) and w.met(life, r, f) then
+				fy.had = if type(fy.had) == "table" then fy.had else {}
+				fy.had[w.k] = life.age
+				fy.w, fy.wAt = nil, life.age
+				r.bond = math.min(100, (r.bond or 0) + 8)
+				if not f.said or f.said ~= life.age then
+					f.said = life.age
+					push(sim, life, report, words(life, r, w.say) .. " (Closer)", "good")
+				end
+			elseif w and not w.ok(life, r) and life.age - (fy.wAt or 0) >= 1 then
+				fy.w = nil
+			elseif w and life.age - (fy.wAt or 0) >= 9 then
+				fy.had = if type(fy.had) == "table" then fy.had else {}
+				fy.had[w.k] = life.age
+				fy.w = nil
+			end
+			if fy.w == nil and life.age - (fy.wAt or 0) >= 2 then
+				wish(life, r)
+			end
+			-- out of work, not for ever
+			if fy.job == "lost" and life.age - (fy.jobAt or life.age) >= 3 then
+				fy.job = nil
+				push(sim, life, report, call(life, r) .. " has work again. " .. call(life, r) .. " bought everybody a fish.", "good")
+			end
+		end
+		local wait = waiting(life)
+		if wait == "must" then
+			return
+		end
+		local day = bigDay(sim, life, f)
+		if age(sim, life, report) then
+			return
+		end
+		if day then
+			local id, r = choose(life, "day" .. day, function(m)
+				return m.day == day
+			end)
+			if id then
+				deal(life, id, r)
+				return
+			end
+		end
+		-- an ordinary year: not every one is about the family
+		if wait then
+			return
+		end
+		local gap = if life.age < 12 then F.GAP.child elseif life.age < 18 then F.GAP.teen else F.GAP.grown
+		if life.age < 4 or life.age - f.last < gap or not Rng.chance(dice(life, "year"), 0.7) then
+			return
+		end
+		local id, r = choose(life, "act", function(m)
+			return m.act == nil and m.day == nil
+		end)
+		if id then
+			deal(life, id, r)
+		end
+	end
+	-- a plain move of another class, the weakest there is
+	local Abilities: any = nil
+	do
+		local folder = script.Parent.Parent.Parent:FindFirstChild("Hunter")
+		local mod = folder and folder:FindFirstChild("Abilities")
+		if mod then
+			Abilities = require(mod) :: any
+		end
+	end
+	function api.broomMove(life: any): (string?, string?)
+		local class = nil
+		for _, id in { "fighter", "mage", "assassin", "tanker", "ranger", "healer" } do
+			if life.flags["class_" .. id] then
+				class = id
+			end
+		end
+		if not class or not Abilities or D.rankOf(life) < 1 then
+			return nil, nil
+		end
+		local list = {}
+		for _, ab in Abilities.list do
+			if (ab.class == "fighter" or ab.class == "tanker" or ab.class == "assassin") and ab.class ~= class and (ab.slot == "E" or ab.slot == "R") and (ab.tier or 1) <= 1 and not (ab.family or ab.subclass or ab.upTier or ab.monarch or ab.technique or ab.school or ab.unlock or ab.wlevel or ab.art or ab.ascendant) then
+				table.insert(list, ab)
+			end
+		end
+		if #list == 0 then
+			return nil, nil
+		end
+		local ab = list[hash(tostring(life.id) .. ":broom") % #list + 1]
+		return ab.id, ab.name
+	end
+
+	-- ── what an answer does to them ──
+	function api.chips(life: any, fx: any): { any }
+		local out = {}
+		local f = type(life) == "table" and life.fam
+		local meta = f and life.pending and K.META[life.pending]
+		local r = meta and byId(life, f.cards[meta.id])
+		local who = if r then call(life, r) else "them"
+		local function add(text: string, tone: string?, arrow: number?)
+			table.insert(out, { key = "loop", bar = "home", min = 0, max = 0, text = text, arrow = arrow or 0, tone = tone })
+		end
+		if type(fx.bond) == "number" and fx.bond ~= 0 then
+			add((if fx.bond > 0 then "Closer to " else "Further from ") .. who, if fx.bond > 0 then "good" else "bad", (if fx.bond > 0 then 1 else -1) * (if math.abs(fx.bond) >= 8 then 2 else 1))
+		end
+		if type(fx.all) == "number" and fx.all ~= 0 then
+			add(if fx.all > 0 then "Closer, all of you" else "Further apart, all of you", if fx.all > 0 then "good" else "bad", if fx.all > 0 then 1 else -1)
+		end
+		if type(fx.other) == "number" and fx.other ~= 0 and r then
+			local o = other(life, r)
+			if o then
+				add((if fx.other > 0 then "Closer to " else "Further from ") .. call(life, o), if fx.other > 0 then "good" else "bad", if fx.other > 0 then 1 else -1)
+			end
+		end
+		if fx.wish then
+			add("What " .. who .. " wished for", "good", 1)
+		end
+		if fx.sign == "doctor" then
+			add("More years, very likely", "good", 1)
+		elseif fx.sign == "time" then
+			add("A few good years", "good", 1)
+		elseif fx.sign == "believe" then
+			add("You let it be", nil)
+		end
+		if fx.taught then
+			add("A move, for when you're a Hunter", "good", 1)
+		end
+		if fx.meal then
+			add("Fed: the next Gate hurts less", "good", 1)
+		end
+		if fx.wakes then
+			add(who .. " is a Hunter now", nil)
+		end
+		if fx.join then
+			add(who .. " joins your party", "good", 1)
+		end
+		if fx.job == "shop" then
+			add("Everything costs you less there", "good", 1)
+		end
+		if fx.live then
+			add(who .. " lives with you", "good", 1)
+		end
+		if fx.keep and r then
+			local d = D.KEEPS[if fx.keep == true then leave(life, r) else fx.keep]
+			if d then
+				add(d.does .. ", for good", "good", 1)
+			end
+		elseif fx.pass and r then
+			local o = other(life, r)
+			add("It goes to " .. (if o then call(life, o) else "somebody else"), nil)
+		end
+		if fx.vow then
+			add("A promise. It counts in Gates", nil)
+		end
+		return out
+	end
+	local function cardOf(life: any, event: any): any?
+		local meta = event and K.META[event.id]
+		return meta and byId(life, state(life).cards[event.id]) or nil
+	end
+	function api.apply(sim: any, life: any, event: any, fx: any, report: any)
+		local f = state(life)
+		local r = cardOf(life, event)
+		local o = other(life, r)
+		local function closer(p: any?, n: number)
+			if p and p.alive then
+				p.bond = math.clamp((p.bond or 50) + n, 0, 100)
+			end
+		end
+		if type(fx.all) == "number" then
+			for _, p in api.all(life) do
+				closer(p, fx.all)
+			end
+		end
+		if type(fx.other) == "number" then
+			closer(o, fx.other)
+		end
+		if type(fx.sent) == "number" then
+			f.sent = (f.sent or 0) + fx.sent
+		end
+		if fx.meal then
+			f.fed = true
+		end
+		if fx.taught and r then
+			f.taught = { who = call(life, r), at = life.age }
+		end
+		if type(fx.take) == "string" and #api.all(life) < 12 then
+			-- (somebody who took you in)
+			local n = sim:addRelation(life, { kind = "guardian", bond = 60, age = { math.max(34, life.age + 14), math.max(48, life.age + 30) } })
+			if n then
+				n.role = fx.take
+				fill(life, n)
+				wish(life, n)
+				n.fy.stand = fx.take
+				n.fy.m = "You said yes to a chair at their table."
+				push(sim, life, report, string.format("%s, %s. As good as family now.", n.first, fx.take), "good")
+			end
+		end
+		if not r then
+			return
+		end
+		local fy = r.fy or {}
+		r.fy = fy
+		if type(fx.bond) == "number" then
+			closer(r, fx.bond)
+			if fx.bond > 0 then
+				fy.at = life.age
+			end
+		end
+		if type(fx.mem) == "string" then
+			fy.m, fy.mAt = sim:render(life, fx.mem), life.age
+		end
+		if fx.wish then
+			fy.had = if type(fy.had) == "table" then fy.had else {}
+			if fy.w then
+				fy.had[fy.w] = life.age
+			end
+			fy.w, fy.wAt = nil, life.age
+			closer(r, 4)
+		end
+		if fx.job == "found" or fx.job == "rest" then
+			fy.job = nil
+		elseif type(fx.job) == "string" then
+			fy.job, fy.jobAt = fx.job, life.age
+			if fx.job == "shop" then
+				r.bnG, r.bnDoor = "shop", nil
+			end
+		end
+		if fx.away ~= nil then
+			fy.away = if fx.away then true else nil
+			fy.live = if fx.away then nil else fy.live
+		end
+		if fx.live then
+			fy.live, fy.away = true, nil
+			if F.OLD[r.kind] then
+				life.flags.llh_kin_in = true
+			end
+		end
+		if fx.vow and pack.carry then
+			local st = pack.carry.state(life)
+			st.vow, st.who = "promise", call(life, r)
+		end
+		if fx.wakes then
+			local Party = require(Engine:WaitForChild("Party")) :: any
+			Party.ensure(sim, life, r)
+			local roll = dice(life, "wakes" .. tostring(r.id))
+			r.rank = math.max(r.rank or 0, if Rng.chance(roll, 0.12) then 3 elseif Rng.chance(roll, 0.35) then 2 else 1)
+			r.class = r.class or ({ "fighter", "mage", "assassin", "tanker", "ranger", "healer" })[Rng.int(roll, 1, 6)]
+			Party.note(life, r, "Awakened.")
+		end
+		if fx.join then
+			local Party = require(Engine:WaitForChild("Party")) :: any
+			local extra = {}
+			local m = Party.addMember(sim, life, r, extra, "Asked, with a packed bag, and you said yes.")
+			for _, e in extra do
+				sim:push(life, report, e)
+			end
+			if not m then
+				push(sim, life, report, "Your party is full just now. " .. call(life, r) .. " is first on the list.")
+			end
+		end
+		if type(fx.sign) == "string" and fy.s then
+			local s = fy.s
+			local range = YEARS[fx.sign] or YEARS.time
+			s.did = fx.sign
+			s.due = life.age + Rng.int(dice(life, "due" .. tostring(r.id)), range[1], range[2])
+			if fx.sign == "doctor" and (r.age or 0) < 72 and Rng.chance(dice(life, "good" .. tostring(r.id)), 0.3) then
+				-- (it was nothing: it can start again, years from now)
+				fy.s = nil
+				push(sim, life, report, words(life, r, "It was nothing. They said so on paper. {fy} had it framed."), "good")
+			end
+		end
+		local gift = leave(life, r)
+		if fx.dies and r.alive then
+			fy.s = nil
+			local extra = {}
+			sim:relationDied(life, r, extra)
+			for _, e in extra do
+				sim:push(life, report, e)
+			end
+			local h = HABIT[fy.h or ""]
+			if h then
+				push(sim, life, report, h.after)
+			end
+		end
+		if fx.keep then
+			keep(sim, life, report, r, if fx.keep == true then gift else fx.keep)
+		elseif fx.pass and o then
+			closer(o, 12)
+			push(sim, life, report, string.format("%s has it now: %s.", call(life, o), (string.gsub(D.KEEPS[gift].name, "^The", "the"))))
+		end
+	end
+	function api.afterChoice(sim: any, life: any, event: any, choice: any, report: any)
+		api.sim = sim
+		if not event then
+			return
+		end
+		if K.META[event.id] and choice then
+			local result = choice.result
+			if choice.win or choice.lose then
+				local won = report and report.clash and report.clash.won
+				result = if won == true then choice.win elseif won == false then choice.lose else nil
+			end
+			local fx = type(result) == "table" and result.fam
+			if type(fx) == "table" then
+				api.apply(sim, life, event, fx, if report and report.entries then report else report and report.report)
+			end
+		end
+		if life.alive and life.flags.licensed and not state(life).seen.gear then
+			api.join(life)
+			gear(sim, life, if report and report.entries then report else report and report.report, state(life))
+		end
+	end
+
+	-- ── words on a card ──
+	F.TOKENS = { fy = 1, fyName = 1, fyHe = 1, fyHim = 1, fyHis = 1, fyHabit = 1, fyJob = 1, fy2 = 1, fyKind = 1, fyThing = 1, fyDoes = 1, fyTheir = 1, fyYears = 1, fySign = 1, fySays = 1, fyGave = 1 }
+	function api.fillTokens(_sim: any, life: any, ctx: any)
+		local f = state(life)
+		local meta = K.META[life.pending or ""] or (f.now and K.META[f.now])
+		local r = meta and byId(life, f.cards[meta.id])
+		local o = other(life, r)
+		ctx.fy = if r then call(life, r) else "Somebody"
+		ctx.fyName = if r then r.first else "Somebody"
+		local she = r and (r.kind == "mother")
+		ctx.fyHe, ctx.fyHim, ctx.fyHis = if she then "she" else "he", if she then "her" else "him", if she then "her" else "his"
+		local h = r and r.fy and HABIT[r.fy.h or ""]
+		ctx.fyHabit = if h then h.does else "counts the stairs out loud"
+		local trade = r and pack.bonds and (r.age or 0) >= F.ADULT and (r.rank or 0) == 0 and pack.bonds.tradeOf(life, r)
+		ctx.fyJob = if trade and trade.does then string.lower(string.sub(trade.does, 1, 1)) .. string.sub(trade.does, 2) else "works"
+		ctx.fy2 = if o then call(life, o) else "somebody next door"
+		local kd = r and pack.relationKinds[r.kind]
+		ctx.fyKind = string.lower(kd and kd.name or "family")
+		ctx.fyTheir = tostring(r and r.age or 60)
+		ctx.fyYears = tostring(life.age)
+		local k = r and D.KEEPS[leave(life, r)]
+		ctx.fyThing = if k then (string.gsub(k.name, "^The ", "the ")) else "a flask"
+		ctx.fyDoes = if k then k.does else ""
+		local s = r and r.fy and r.fy.s and D.SIGNS[r.fy.s.k]
+		ctx.fySign = if s then string.lower(string.sub(s.see, 1, 1)) .. string.sub(s.see, 2) else "is tired"
+		ctx.fySays = if s then (string.gsub(s.says, "%.$", "")) else "I'm fine"
+	end
+
+	-- ── the FAMILY page (client/UI/FamilyPage; Engine/View) ──
+	local MOOD = {
+		close = { "Close", "A light on in the hall, whatever time you come in." },
+		fine = { "Getting along", "They're there. You could be there more." },
+		cold = { "Cold", "You know their birthdays. You don't ring." },
+		alone = { "On your own", "Nobody here yet. That can change, at any age." },
+	}
+	function api.view(sim: any, life: any): any
+		local f = api.join(life)
+		local mood = api.mood(life)
+		local people = {}
+		local helps = api.helps(life)
+		for _, r in life.relations or {} do
+			if isKin(r) and (r.alive or type(r.fy) == "table" and r.fy.gone) then
+				local fy = r.fy or {}
+				local kd = pack.relationKinds[r.kind] or {}
+				local grown = (r.age or 0) >= F.ADULT
+				local job
+				if (r.rank or 0) > 0 and grown then
+					job = string.format("%s-rank %s", ({ "E", "D", "C", "B", "A", "S" })[r.rank] or "E", pack.bonds and pack.bonds.NAME and pack.bonds.NAME[r.class or "fighter"] or "Hunter")
+				elseif fy.job == "lost" then
+					job = "Between jobs"
+				elseif fy.stand and not grown then
+					job = nil
+				elseif not grown then
+					job = if (r.age or 0) < 6 then "Too small for a job" else "At school"
+				elseif (r.age or 0) >= 66 and fy.job ~= "shop" then
+					job = "Retired, officially"
+				else
+					local t = pack.bonds and pack.bonds.tradeOf(life, r)
+					job = if fy.job == "shop" then "Has a shop, all their own" else t and t.does
+				end
+				local worry, need, why = nil, nil, nil
+				if r.alive then
+					worry, need, why = api.worry(life, r)
+				end
+				local does = {}
+				for _, h in helps do
+					if h.who == r.id then
+						table.insert(does, h.text)
+					end
+				end
+				if r.alive and pack.bonds and life.age >= F.ADULT then
+					local row = pack.bonds.row(sim, life, r)
+					if row and row.now then
+						table.insert(does, row.now .. ".")
+					end
+				end
+				local h = HABIT[fy.h or ""]
+				local w = D.WISH[fy.w or ""]
+				table.insert(people, {
+					id = r.id, call = call(life, r), name = r.first, kind = kd.name or r.kind, age = r.age, bond = r.bond, alive = r.alive, job = job,
+					step = pack.bonds and pack.bonds.STEPS[pack.bonds.stepOf(r.bond)].word or nil,
+					habit = h and (string.upper(string.sub(h.does, 1, 1)) .. string.sub(h.does, 2)) or nil,
+					wish = if r.alive then (if r.kind == "partner" and r.wantWords then r.wantWords else w and w.text) else nil,
+					mem = fy.m, memAt = fy.mAt, worry = worry, need = need, why = why, does = does,
+					away = fy.away, live = fy.live, stand = fy.stand, gone = fy.gone,
+				})
+			end
+		end
+		table.sort(people, function(a, b)
+			if a.alive ~= b.alive then
+				return a.alive
+			end
+			return if (a.bond or 0) ~= (b.bond or 0) then (a.bond or 0) > (b.bond or 0) else a.id < b.id
+		end)
+		local all = {}
+		for _, h in helps do
+			table.insert(all, { k = h.k, text = h.text, who = h.who })
+		end
+		local keepers = {}
+		for i = #f.keep, 1, -1 do
+			local x = f.keep[i]
+			local d = D.KEEPS[x.k]
+			if d then
+				table.insert(keepers, { name = d.name, who = x.who, at = x.at, does = d.does, story = d.story, on = #f.keep - i < D.KEEP_MOST })
+			end
+		end
+		return {
+			name = life.last, mood = mood, word = MOOD[mood][1], line = MOOD[mood][2], home = home(life),
+			people = people, helps = all, misses = api.misses(life), keep = keepers,
+			standIn = if mood == "alone" then api.standIn(life) else nil,
+		}
+	end
+	-- (nobody at home: who stands in, and what can grow there)
+	function api.standIn(life: any): any
+		local age_ = life.age or 0
+		if age_ < 16 then
+			return { who = "The people at the home", text = "Eleven children, two cooks and a caretaker with a very big key ring. It's loud. There's always somebody up.", grow = "Friends made young can grow into family. So can a mentor who stays." }
+		end
+		return { who = "The caretaker, and the night crew", text = "The caretaker has your spare key. The night crew at the depot keep a chair, and never ask.", grow = "Say yes when somebody offers you a chair. A home shared, a child, a friend who is Bound to you: that's a family too." }
+	end
+
+	-- ── into the rest of the game ──
+	local story = pack.lifeStory
+	if story then
+		local year, after = story.year, story.afterChoice
+		story.year = function(sim: any, life: any, report: any, ...)
+			year(sim, life, report, ...)
+			api.year(sim, life, report)
+		end
+		story.afterChoice = function(sim: any, life: any, event: any, choice: any, report: any, ...)
+			after(sim, life, event, choice, report, ...)
+			api.afterChoice(sim, life, event, choice, report)
+		end
+	end
+	if pack.variety then
+		local merged = table.clone(pack.variety.TOKENS or {})
+		for k, v in F.TOKENS do
+			merged[k] = v
+		end
+		pack.variety.TOKENS = merged
+		local tokens = pack.variety.tokens
+		pack.variety.tokens = function(sim: any, life: any, ctx: any, text: string?)
+			tokens(sim, life, ctx, text)
+			if text == nil or string.find(text, "{fy", 1, true) then
+				api.fillTokens(sim, life, ctx)
+			end
+		end
+	end
+	if pack.bonds then
+		local gate, sum, died = pack.bonds.gate, pack.bonds.sum, pack.bonds.died
+		pack.bonds.gate = function(life: any): { [string]: number }
+			local out = gate(life)
+			for k, n in api.gate(life) do
+				out[k] = (out[k] or 0) + n
+			end
+			return out
+		end
+		pack.bonds.sum = function(life: any, key: string): number
+			return sum(life, key) + api.sum(life, key)
+		end
+		pack.bonds.died = function(sim: any, life: any, r: any)
+			-- (family: the last card and what they left are ours; everybody else's are Bonds')
+			if isKin(r) then
+				api.died(sim, life, r)
+			else
+				died(sim, life, r)
+			end
+		end
+	end
+	if pack.carry then
+		local turn, leaves = pack.carry.turn, pack.carry.leave
+		-- once a Gate: the voice of somebody Bound to you is stronger than anything you carry
+		pack.carry.turn = function(life: any): any?
+			local used = type(life) == "table" and type(life.carry) == "table" and life.carry.used
+			local t = turn(life)
+			local r = not used and type(life) == "table" and type(life.carry) == "table" and api.voice(life)
+			if not r then
+				return t
+			end
+			return { who = "Home", line = api.voiceLine(life, r) .. " Up.", heal = math.max(F.VOICE.heal, t and t.heal or 0), mana = math.max(F.VOICE.mana, t and t.mana or 0), tone = "good" }
+		end
+		pack.carry.leave = function(life: any)
+			leaves(life)
+			if type(life) == "table" and type(life.fam) == "table" then
+				life.fam.fed = nil
+			end
+		end
+	end
+	return api
+end
+
+return F
