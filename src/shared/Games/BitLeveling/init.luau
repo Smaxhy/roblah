@@ -69,6 +69,9 @@ do
 	require(script:WaitForChild("MemoryGates")).install(pack)
 	-- (what a bond gives, in five steps: Bonds.luau, Events/Bond_Cards)
 	require(script:WaitForChild("Bonds")).install(pack)
+	-- (what your choices do: a Gate you let go is cleared by somebody else, or breaks, in a street with
+	-- people in it, and it's remembered: Fallout.luau, Events/Fallout_*)
+	require(script:WaitForChild("Fallout")).install(pack)
 end
 -- (the cards that matter) which cards are another kind of card, lit from their edges (Matters.luau)
 require(script:WaitForChild("Matters")).install(pack)
@@ -78,6 +81,11 @@ require(script:WaitForChild("Tales")).install(pack)
 -- materials and scrolls, and very expensive assets that do something (Estate.luau,
 -- Association.luau, Crafting.luau, Assets.luau)
 require(script:WaitForChild("Estate")).install(pack)
+-- (the family: who they are, what they do for you, and what your choices do to them: Family.luau,
+-- Events/Family_*. After Bonds, Carry and Estate, whose words it adds to)
+require(script:WaitForChild("Family")).install(pack)
+-- (who sells at the Auction House beside the players: MarketFolk.luau, server/AuctionHouse/City)
+pack.marketFolk = require(script:WaitForChild("MarketFolk"))
 -- (the life creator) clothes a piece at a time: a top, bottoms and shoes, each in its colour
 require(script:WaitForChild("Clothes")).install(pack)
 -- (the life creator's WHERE step) the countries a life can be born in, the names people have

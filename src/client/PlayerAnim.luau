@@ -123,6 +123,14 @@ local function loco(): any
 	return locoMod
 end
 PlayerAnim.locomotion = loco
+-- (v-hold: how a weapon is carried while nobody is fighting: client/WeaponHold)
+local holdMod: any = nil
+local function holds(): any
+	if not holdMod then
+		holdMod = require((script.Parent :: any):WaitForChild("WeaponHold"))
+	end
+	return holdMod
+end
 -- (how each ride is sat in: Hunter/Rides.SEAT by the design's name, or a summoner's beast)
 local ridesMod: any = nil
 local ASTRIDE = { kind = "hooves", y = -0.5, legs = { 34, 62 }, arms = { 38, -8 }, bow = 5 }
@@ -562,10 +570,27 @@ local function aimWrist(t: any, p: any, side: string, arm: CFrame, c0: { [string
 	local name = side .. " Wrist"
 	local w = t.motors[name]
 	local a = if side == "Left" and p.aimL then p.aimL else p.aim
+	local wrist = w and w.Part1
+	if w and t.base[name] and (p.level or 0) > 0.01 and w.Enabled ~= false and wrist and wrist:GetAttribute("GripAims") == false then
+		-- (what is held up, not pointed: it stays as upright as it was made while the arm comes up, and
+		-- stands on the fist, or hangs from it)
+		local hand = arm * t.base[name]
+		local turn = t.base[name].Rotation * w.C1.Rotation:Inverse()
+		local at = hand.Position
+		local sit = wrist:GetAttribute("GripSit")
+		if typeof(sit) == "Vector3" then
+			local u = arm.Rotation:Inverse() * Vector3.new(0, 1, 0)
+			local top = 0.5 / math.max(math.abs(u.X), math.abs(u.Y), math.abs(u.Z))
+			local over = arm * (Vector3.new(0, -0.62, 0) + u * (top + (wrist:GetAttribute("GripGap") or 0) + (p.bob or 0)))
+			-- (an arm that hangs has no top to stand it on: there it is as it was made, in front of the fist)
+			local up = math.clamp((1 - math.abs(u.Y)) * 5 - 0.2, 0, 1)
+			at = at:Lerp(over - turn * sit, up)
+		end
+		return CFrame.new():Lerp(hand:Inverse() * (CFrame.new(at) * turn) * w.C1, math.min(1, p.level))
+	end
 	if not (w and t.base[name] and a and a[2] > 0.001) then
 		return nil
 	end
-	local wrist = w.Part1
 	local axis = wrist and wrist:GetAttribute("GripAxis")
 	if typeof(axis) ~= "Vector3" or wrist:GetAttribute("GripAims") == false or w.Enabled == false then
 		return nil
@@ -575,6 +600,29 @@ local function aimWrist(t: any, p: any, side: string, arm: CFrame, c0: { [string
 	local d = dirOf(a[1] / a[2], (a[3] or 0) / a[2], sgn)
 	if p.guard == side and torso then
 		d = torso.Rotation * d
+	end
+	local easy = p.easy or 0
+	local slide = 0
+	if easy > 0.01 then
+		local H = holds()
+		local hand = (arm * t.base[name]).Position
+		local floor = t.floorY or -3
+		local tip, tail = wrist:GetAttribute("GripTip") or 0, wrist:GetAttribute("GripTail") or 0
+		if (p.rest or 0) > 0.01 and torso and side == "Right" then
+			-- (it lies on the shoulder: the line from the fist over the arm's top edge)
+			local over = torso * H.SHOULDER - hand
+			if over.Magnitude > 0.2 then
+				local to = d:Lerp(over.Unit, math.min(1, p.rest))
+				d = if to.Magnitude > 0.05 then to.Unit else over.Unit
+			end
+		end
+		local safe = H.settle(d, hand, tip, tail, floor)
+		d = d:Lerp(safe, math.min(1, easy))
+		d = if d.Magnitude > 0.05 then d.Unit else safe
+		if (p.prop or 0) > 0.01 and d.Y > 0.5 then
+			-- (planted: held as high up its shaft as it takes for the butt to stand on the floor)
+			slide = math.clamp((hand.Y - floor) / d.Y - tail, -1.4, 2.2) * p.prop
+		end
 	end
 	local m = (arm * t.base[name]).Rotation
 	local c1 = w.C1.Rotation:Inverse()
@@ -605,7 +653,24 @@ local function aimWrist(t: any, p: any, side: string, arm: CFrame, c0: { [string
 			q = CFrame.fromAxisAngle(want, ang * math.min(1, p.motionW)) * q
 		end
 	end
-	return CFrame.new():Lerp(q, weight)
+	if (p.rest or 0) > 0.01 and side == "Right" and weight > 0.01 then
+		-- (on the shoulder a broad blade lies flat; a one-edged one on its back)
+		local up = m:Inverse() * Vector3.new(0, 1, 0)
+		local flat, edge = wrist:GetAttribute("GripFlat"), wrist:GetAttribute("GripEdge")
+		local face = if wrist:GetAttribute("GripOneEdge") == true and typeof(edge) == "Vector3" then edge else flat
+		if typeof(face) == "Vector3" then
+			local f = q * (c1 * face)
+			if face == flat and f:Dot(up) < 0 then
+				f = -f
+			end
+			local ang = rollAbout(want, f, up)
+			if ang then
+				q = CFrame.fromAxisAngle(want, ang * math.min(1, p.rest)) * q
+			end
+		end
+	end
+	local turned = CFrame.new():Lerp(q, weight)
+	return if slide ~= 0 then CFrame.new(want * -slide) * turned else turned
 end
 -- the left arm reached onto a two-handed weapon's handle (from its wrist, at GripSupport along
 -- its line): the arm's own pose turned the least way that puts its end on the line, as near the
@@ -737,7 +802,7 @@ function PlayerAnim.offsets(t: any, p: any): { [string]: CFrame }
 	local rightWrist: CFrame? = nil
 	local a = p.aim
 	if a and a[2] > 0.001 then
-		pullRight(t, torso, c0, math.min(1, a[2]))
+		pullRight(t, torso, c0, math.min(1, a[2]) * (p.pull or 1))
 	end
 	local ra = armOf("Right")
 	if ra then
@@ -1214,7 +1279,9 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 	-- (the arms are the fight's while there is one: a stance, a guard, a blow)
 	local blowing = t.windup ~= nil or (t.swing ~= nil and clock - t.swing.at < t.swing.clip.total * 0.8)
 	t.w.blow += ((if blowing then 1 else 0) - t.w.blow) * (1 - math.exp(-dt * (if blowing then 34 else 12)))
-	t.w.stance += ((if model:GetAttribute("Sheathed") then 0 elseif fighting then 1 elseif model:GetAttribute("WeaponFamily") then (if kind == "twohand" or kind == "staff" then 0.62 elseif kind == "bow" then 0.47 else 0.32) else 0) - t.w.stance) * k
+	local armed = model:GetAttribute("WeaponFamily") ~= nil and not model:GetAttribute("Sheathed")
+	t.w.stance += ((if armed == false and model:GetAttribute("Sheathed") then 0 elseif fighting then 1 else 0) - t.w.stance) * k
+	t.w.ease = (t.w.ease or 0) + ((if armed and not fighting then 1 else 0) - (t.w.ease or 0)) * k
 	t.w.guard += ((if model:GetAttribute("Blocking") == true then 1 else 0) - t.w.guard) * (1 - math.exp(-dt * 16))
 	local busy = math.max(t.w.blow, t.w.guard, t.w.stance * 0.8) * (1 - over)
 	t.w.upper += (busy - t.w.upper) * (1 - math.exp(-dt * 14))
@@ -1272,8 +1339,36 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 		p.legs = { st.rl[1] * stanceLow, st.rl[2] * stanceLow, st.ll[1] * stanceLow, st.ll[2] * stanceLow }
 		p.plant = stanceLow
 	end
-	-- (v-grips) the stance points the weapon too (out of a fight, as much as the stance shows)
+	-- (v-grips) the stance points the weapon too
 	aimAt(p, AIM.stance[kind], stanceUp, AIM_YAW.stance[kind])
+	-- (v-hold) what is held up stands on the fist in a fight too; an orb breathes a little
+	p.level = if armed and kind == "focus" then 1 else 0
+	p.bob = math.sin(clock * 1.7) * 0.05
+	if kind == "focus" and model:GetAttribute("WeaponFamily") == "twinorbs" then
+		add(p, { la = { 20, 18, 0 } }, stanceUp) -- (an orb on each fist)
+	end
+	-- out of a fight it is carried: low at the side, on the shoulder, planted, trailing on the run
+	local ease = (t.w.ease or 0) * (1 - t.w.blow) * (1 - t.w.guard) * (1 - over) * (1 - 0.6 * L.air)
+	if ease > 0.001 then
+		local H = holds()
+		local family = model:GetAttribute("WeaponFamily")
+		local g = grips()
+		if t.wayOf ~= family then
+			t.wayOf = family
+			t.way = H.WAYS[H.wayOf(family, g and type(family) == "string" and g.FAMILIES[family], kind)]
+		end
+		-- (one way or the other, never for long between two: a tip half way from ahead to behind points nowhere)
+		local turnK = 1 - math.exp(-dt * 9)
+		t.w.go = (t.w.go or 0) + ((if L.speed > (if (t.w.go or 0) > 0.5 then 9 else 11) then 1 else 0) - (t.w.go or 0)) * turnK
+		t.w.fast = (t.w.fast or 0) + ((if L.sprint > (if (t.w.fast or 0) > 0.5 then 0.4 else 0.6) then 1 else 0) - (t.w.fast or 0)) * turnK
+		H.pose(p, t.way, arms, ease, t.w.go, t.w.fast, moving)
+		-- (and the feet a little apart, the way somebody armed stands)
+		local st, set = STANCES[kind], ease * 0.3 * (1 - moving) * (1 - L.air)
+		for i, v in { st.rl[1], st.rl[2], st.ll[1], st.ll[2] } do
+			p.legs[i] += v * set
+		end
+		p.plant = math.min(1, p.plant + set)
+	end
 	if kind == "staff" or kind == "bow" then
 		add(p, { root = { 0, 0, breathe * 0.8, 0 }, ra = { breathe * 2, 0, 0 }, la = { -breathe * 1.6, 0, 0 } }, stanceUp)
 	end

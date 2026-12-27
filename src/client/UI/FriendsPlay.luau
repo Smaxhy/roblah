@@ -283,7 +283,7 @@ function FriendsPlay.trip(on: boolean, text: string?)
 	if open and open.w and open.w.frame.Parent then
 		open.w.close()
 	end
-	local gui = Kit.new("ScreenGui", { Name = "FriendTrip", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 140, Parent = Players.LocalPlayer:WaitForChild("PlayerGui") })
+	local gui = Kit.new("ScreenGui", { Name = "FriendTrip", IgnoreGuiInset = true, ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 140, Parent = Players.LocalPlayer:WaitForChild("PlayerGui") })
 	local back = Kit.new("TextButton", { Name = "Cover", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.shade, BackgroundTransparency = 0.08, BorderSizePixel = 0, AutoButtonColor = false, Text = "", Modal = true, Parent = gui })
 	local mid = Kit.new("Frame", { Name = "Middle", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -48, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 2, Parent = back }, { Kit.list(10, nil, Enum.HorizontalAlignment.Center) })
 	Kit.new("TextLabel", { Name = "Words", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36), Text = text or "Changing servers", FontFace = F.title, TextSize = 28, TextScaled = false, TextColor3 = C.text, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, ZIndex = 2, Parent = mid })

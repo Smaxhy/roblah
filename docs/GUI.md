@@ -11,31 +11,35 @@ tab was called PEOPLE on the bar and BONDS in the panel; skills in a fight were 
 
 ## The look in one line
 
-Graphite panels, thin silver keylines, **one accent**: your class's colour. Everything else is grey.
+Navy panels, thin light-blue keylines, **one accent: blue**, on every screen and for every class (the
+owner, December 27: "make the main gui color blue"). Everything else is a quieter blue-grey.
 
 ## Colour
 
 | Token (`Theme.colors`) | Value | Used for |
 |---|---|---|
-| `shade` | 8 9 11 | behind everything, scrims |
-| `panelLo` | 16 18 21 | wells: a bar's track, an input, a picture's ground |
-| `panel` | 23 25 29 | a panel |
-| `panelHi` | 41 45 53 | a row or a secondary button on a panel |
-| `stroke` | 66 71 80 | a keyline |
-| `strokeHi` | 176 184 196 | silver: a selected or focused edge |
-| `text` / `sub` / `faint` | 242 / 178 / 128 | what matters / what explains / what can wait |
-| `accent` (`Hi`, `Lo`) | your class | the one main action, the selected tab, your level |
+| `shade` | 5 9 20 | behind everything, scrims |
+| `panelLo` | 9 16 33 | wells: a bar's track, an input, a picture's ground |
+| `panel` | 16 27 52 | a panel (a little lighter at its top: `Kit.depth`) |
+| `panelHi` | 30 48 86 | a row or a secondary button on a panel |
+| `stroke` | 48 74 124 | a keyline |
+| `strokeHi` | 128 176 255 | light blue: a selected or focused edge |
+| `text` / `sub` / `faint` | 240 / 172 / 128 | what matters / what explains / what can wait |
+| `accent` (`Hi`, `Lo`) | 50 123 248 | the one main action, the selected tab, your level. White words on it |
 | `good` `bad` `money` | green, red, gold | a change, a danger, won. Never decoration |
 
-**The accent.** Before you awaken it is silver. When you get a class the interface takes its colour:
-Fighter orange, Mage blue, Assassin violet, Tanker gold, Ranger green, Healer mint
-(`Theme.setClass`, which retints what is already on screen). Rank colours stay on rank badges only.
-Rarity colours stay on the item's own mark and name only.
+**The accent** is the same blue before and after you awaken. Your class's colour stays on what is about
+your class: its badge, its name, its page of the skill tree (`Theme.classColor`). Rank colours stay on
+rank badges only. Rarity colours stay on the item's own mark and name only. Mana is a lighter, greener
+blue of its own (`Theme.tint.mana`), so a bar is never taken for a button.
+
+The look is on from the first picture: `Theme.luau` puts it on as it loads, before the server has said
+which game this is.
 
 Never by colour alone: a rank has its letter, a class its icon, a warning its icon and word.
 
 **What a colour means** (`Theme.tint`, the same on every screen): red danger or loss, gold won and
-rare, green a gain, blue mana, violet the strange, orange effort, teal the city. `Theme.dim` is the
+rare, green a gain, blue links and the rare, violet the strange, orange effort, teal the city. `Theme.dim` is the
 same colour as a dark ground, for a band or a plate. How rare a thing is: `Theme.rarity`.
 
 ## Type
@@ -64,7 +68,7 @@ sections 24. Button heights 36 small, 44 normal, 56 big, 72 the year. A thing yo
 Corners (`Theme.radius`, `Kit.corner`): 3 a thin bar, 5 a tag, 8 a row or a button, 10 a panel, 12 a
 window. That says what a thing is; how round it is drawn is said once, in `Theme.sharp` (12 is drawn
 as 6), and `Kit.corner` and `Theme.round(n)` read it, so the whole game has the menu's hard lines.
-`Kit.round` for a pill or a circle. An outline is 1 px of silver, almost clear. There are no
+`Kit.round` for a pill or a circle. An outline is 1 px of light blue, almost clear. There are no
 drop shadows: what is above something is lighter than it, and what is behind steps back into the dark.
 
 ## The two frames
@@ -102,13 +106,13 @@ the second press of a quick double press would shut what the first one opened.
 | Part | Kit | Rule |
 |---|---|---|
 | Window | `Kit.window{ parent, name, title, sub, page, onClose }` | the only frame with a title. Dims what is behind it. The X is top right. |
-| Panel | `Kit.panel` | graphite, one keyline, no brackets, no glow |
+| Panel | `Kit.panel` | navy, one keyline, no brackets, no glow |
 | Section | `Kit.section(parent, "TITLE", order)` | a label on the panel itself, **not another box** |
 | Row | `Kit.row{ parent, icon, title, sub, value, onClick, danger, selected, boxed }` | no box: a hairline under it, lit when you point at it; the one you are on is filled with a bar at its left. `boxed = true` keeps a fill, for a row alone on a page. A chevron only when it opens something |
-| Plate | `Kit.plate(panel, { cut, tint?, accent?, tl? })` | puts a panel on a graphite plate with two corners cut (`Kit.cut`): the menu's cards, the life screen's panels. Always solid. `Kit.button{ cut = 12 }` is a button cut the same way; the main button always is |
+| Plate | `Kit.plate(panel, { cut, tint?, accent?, tl? })` | puts a panel on a navy plate with two corners cut (`Kit.cut`): the menu's cards, the life screen's panels. Always solid. `Kit.button{ cut = 12 }` is a button cut the same way; the main button always is |
 | Light | `Kit.lit(button, { rest?, clear? })` | what a row or a card says back: its ground comes up under the mouse or a pad, brighter while it is held, and its chevron with it. Never a change of size |
 | Main button | `Kit.button{ style = "primary" }` | **one on a screen**, filled with the accent, dark words. In a list only what is ready to give you something has it (HAND IN) |
-| Normal button | `Kit.button{}` | lighter graphite, white words |
+| Normal button | `Kit.button{}` | lighter navy, white words |
 | Quiet button | `Kit.button{ style = "ghost" }` | back, not now |
 | Danger button | `Kit.button{ style = "danger" }` | red ground, light red words |
 | Locked button | `Kit.button{ locked = "Level 20" }` | dark, a small lock and what it needs; a press says no and nothing runs |

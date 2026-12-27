@@ -105,7 +105,7 @@ for r = 1, 6 do
 	add({
 		id = "hw_raid_" .. L .. "_lic",
 		title = "Your Licence: {gRank} Gate at {gPlace}",
-		text = "{gScene} {gWarn}",
+		text = "{gScene} {gWarn} {gStake}",
 		art = "gate_cave",
 		tags = if r >= 3 then { "danger", "gate" } else { "gate" },
 		choices = {
@@ -122,7 +122,7 @@ for r = 1, 6 do
 				win = { charisma = 2, money = share(pay, 1.4), log = "They came out in four hours with the crates full and nobody carried. You paid them on the spot and kept the rest." },
 				lose = { sanity = -5, charisma = -1, log = "They came out early, carrying one of their own, with nothing. A licence wasted, and day rates still owed." },
 			},
-			{ label = "Sell the licence back to the Association", hint = "It buys back unused licences at a third of the price.", hw = "declined", result = { money = { math.max(1, math.floor(Guilds.FEE[r] * 0.6)), math.max(1, math.floor(Guilds.FEE[r] * 0.8)) }, log = "The clerk took the permit back and counted out a third of what you paid. Someone else's Gate now." } },
+			{ label = "Sell the licence back to the Association", hint = "You get a third of it back. {gSkip}", hw = "declined", result = { money = { math.max(1, math.floor(Guilds.FEE[r] * 0.6)), math.max(1, math.floor(Guilds.FEE[r] * 0.8)) }, log = "The clerk took the permit back and counted out a third of what you paid. Someone else's Gate now." } },
 		},
 	})
 
@@ -130,7 +130,7 @@ for r = 1, 6 do
 	add({
 		id = "hw_raid_" .. L .. "_contract",
 		title = "Guild Contract: {gRank} Gate at {gPlace}",
-		text = "{gScene} {gWarn}",
+		text = "{gScene} {gWarn} {gStake}",
 		art = "gate_cave",
 		tags = if r >= 3 then { "danger", "gate" } else { "gate" },
 		choices = {
@@ -140,7 +140,7 @@ for r = 1, 6 do
 				{ sanity = -4, money = share(pay, 0.2), log = "You backed out of the boss room. The guild finished it without you and paid the fee, and nothing more." }
 			),
 			rear,
-			{ label = "Turn the contract down", hint = "There'll be other contracts.", hw = "declined", result = { sanity = 1, log = "You said no thanks. The recruiter wrote something in a notebook and moved on to the next name." } },
+			{ label = "Turn the contract down", hint = "{gSkip}", hw = "declined", result = { sanity = 1, log = "You said no thanks. The recruiter wrote something in a notebook and moved on to the next name." } },
 		},
 	})
 
@@ -148,7 +148,7 @@ for r = 1, 6 do
 	add({
 		id = "hw_raid_" .. L .. "_paid",
 		title = "{gOwnerShort}'s Gate: {gRank} at {gPlace}",
-		text = "{gScene} {gWarn}",
+		text = "{gScene} {gWarn} {gStake}",
 		art = "gate_cave",
 		tags = if r >= 3 then { "danger", "gate" } else { "gate" },
 		choices = {
@@ -158,7 +158,7 @@ for r = 1, 6 do
 				{ sanity = -4, log = "You backed out of the boss room. The guild's own team went in after you, and nobody asked you for a fee." }
 			),
 			rear,
-			{ label = "Leave it to them", hint = "Their team goes in if nobody else does.", hw = "declined", result = { sanity = 1, log = "You nodded to the two at the door and walked on. Their team had it cleared by evening." } },
+			{ label = "Leave it to them", hint = "{gSkip}", hw = "declined", result = { sanity = 1, log = "You nodded to the two at the door and walked on. One of them was halfway through a crossword." } },
 		},
 	})
 
@@ -166,7 +166,7 @@ for r = 1, 6 do
 	add({
 		id = "hw_raid_" .. L .. "_crew",
 		title = "Team Raid: {gRank} Gate at {gPlace}",
-		text = "{gScene} {gWarn}",
+		text = "{gScene} {gWarn} {gStake}",
 		art = "gate_cave",
 		tags = if r >= 3 then { "danger", "gate" } else { "gate" },
 		choices = {
@@ -176,7 +176,7 @@ for r = 1, 6 do
 				{ sanity = -4, log = "You pulled out at the boss room door. The team finished it, and kept your share for next time." }
 			),
 			rear,
-			{ label = "Sit this one out", hint = "They'll ask again.", hw = "declined", result = { sanity = 1, log = "You told the team to go without you. They sent pictures of the crates." } },
+			{ label = "Sit this one out", hint = "{gSkip}", hw = "declined", result = { sanity = 1, log = "You told the team you'd sit this one out. They said they'd see who else was free." } },
 		},
 	})
 end

@@ -117,7 +117,7 @@ local BUFF_MARK: { [string]: { any } } = {
 	ward = { "■", Theme.tint.blue },
 	haste = { "»", Theme.tint.gold },
 	crit = { "★", Theme.tint.gold },
-	mana = { "●", Theme.tint.blue },
+	mana = { "●", Theme.tint.mana },
 	fury = { "▲", Theme.tint.orange },
 	precision = { "◇", Theme.tint.text },
 }

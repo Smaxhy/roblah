@@ -49,6 +49,7 @@ local INTERACTION_KEYS = {
 	name = 1, desc = 1, kinds = 1, linked = 1, online = 1, minAge = 1, relMinAge = 1, relMaxAge = 1, minBond = 1, maxBond = 1,
 	cost = 1, cooldown = 1, actions = 1, result = 1, clash = 1, win = 1, lose = 1, logs = 1, scenes = 1, when = 1,
 	party = 1, member = 1, hunter = 1, sort = 1, -- (v0.19) Engine/Party.luau
+	fam = 1, -- (BitLeveling) Games/BitLeveling/FamilyActs.luau
 	short = 1, -- a quick button's word (the people list: "Teach")
 }
 local REL_TOKENS = { rel = 1, relName = 1, relKind = 1 }
@@ -90,7 +91,7 @@ local BASE_RESULT_KEYS = {
 	lifespan = 1, train = 1, -- (v0.17)
 	means = 1, loop = 1, -- (BitLeveling) Games/BitLeveling/LifeLoops.luau
 	way = 1, door = 1, mark = 1, -- (BitLeveling) Games/BitLeveling/Ways.luau
-	remember = 1, person = 1, page = 1, bn = 1, -- (BitLeveling) Games/BitLeveling/Memory.luau, LifeStory.luau, Bonds.luau
+	remember = 1, person = 1, page = 1, bn = 1, fam = 1, -- (BitLeveling) Games/BitLeveling/Memory.luau, LifeStory.luau, Bonds.luau, Family.luau
 	loyalty = 1, partyLoyalty = 1, partyJoin = 1, partyLeave = 1, partyShare = 1, partyRecover = 1, partyPay = 1, -- (v0.19) Engine/Party.luau
 }
 -- filled from the pack's own stats (pack.stats.order) at the start of every run

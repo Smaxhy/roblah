@@ -813,6 +813,14 @@ function CityMenu.new(gui: Instance, o: any): any
 		focus(frame, panel.first)
 		Motion.enter(frame, 0.985)
 	end
+	-- (a phone is turned with it open: drawn again for the screen as it is now)
+	Kit.resized(gui, function()
+		if panel and panel.kind == "city" then
+			menu.open()
+		elseif panel then
+			menu.openFight()
+		end
+	end)
 	function menu.refresh(force: boolean?)
 		if panel and panel.kind == "fight" then
 			local v = readFight()

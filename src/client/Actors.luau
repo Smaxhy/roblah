@@ -326,7 +326,7 @@ function Actors.wings(): Instance?
 		return nil
 	end
 	local gui = Instance.new("ScreenGui")
-	gui.Name, gui.ResetOnSpawn, gui.DisplayOrder = "ActorsWings", false, -100
+	gui.Name, gui.ResetOnSpawn, gui.DisplayOrder, gui.ZIndexBehavior = "ActorsWings", false, -100, Enum.ZIndexBehavior.Sibling
 	local view = Instance.new("ViewportFrame")
 	view.Name = "Wings"
 	view.BackgroundTransparency, view.ImageTransparency = 1, 1
@@ -376,6 +376,46 @@ function Actors:chest(): Vector3
 end
 function Actors:hand(): Vector3
 	return (self.ground * CFrame.new(1.4 * self.scale, 3 * self.scale, -1.6 * self.scale)).Position
+end
+
+-- HOW THEY CARRY WHAT IS IN THEIR HAND. A pose says where the arms are, and where the weapon points only
+-- when that matters (aim). Left out, a blade stood straight out of a hanging hand like a stick. So a
+-- hanging arm carries it its family's way (client/WeaponHold: low, on the shoulder, planted, at the side).
+-- An arm that is up on purpose, a pose that aims and a fight stance are left alone. run: 0 .. 1
+local ZERO = { 0, 0, 0 }
+function Actors:carried(now: any, run: number): any
+	local model = self.model
+	local family = model:GetAttribute("WeaponFamily")
+	if not family or model:GetAttribute("Sheathed") then
+		return now
+	end
+	local PA, Hold = client("PlayerAnim"), client("WeaponHold")
+	if not (PA and Hold) then
+		return now
+	end
+	if self.wayOf ~= family then
+		self.wayOf = family
+		local g = PA.grips()
+		self.way = Hold.WAYS[Hold.wayOf(family, g and g.FAMILIES[family], PA.kindOf(family))]
+	end
+	local way = self.way
+	if not (way and way.still) then
+		return now
+	end
+	local arm = if way.still.ra then now.ra else now.la
+	local up = math.max(math.abs(arm[1] or 0) - 36, math.abs(arm[2] or 0) - 30, 0) / 26
+	local free = (1 - math.clamp(now.aim[2] or 0, 0, 1)) * (1 - math.clamp(up, 0, 1))
+	if free < 0.02 then
+		return now
+	end
+	local p: any = table.clone(now)
+	for _, k in LISTS do
+		if p[k] then
+			p[k] = table.clone(p[k])
+		end
+	end
+	Hold.pose(p, way, { ra = now.ra or ZERO, la = now.la or ZERO }, free, run, 0, run)
+	return p
 end
 
 -- ── what it does ────────────────────────────────────────────────────────────
@@ -504,7 +544,8 @@ end
 
 function Actors:_apply()
 	local PA = client("PlayerAnim")
-	local offs = PA.offsets(self.anim, self.now)
+	local path = self.path
+	local offs = PA.offsets(self.anim, self:carried(self.now, if path and path.run then 1 else 0))
 	local s = self.scale
 	for name, m in self.anim.motors do
 		local o = offs[name]

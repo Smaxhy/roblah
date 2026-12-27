@@ -2606,6 +2606,7 @@ function CombatFx.vignette(color: Color3, strength: number?)
 			local pg = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 			local gui = Instance.new("ScreenGui")
 			gui.Name = "CombatFxScreen"
+			gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 			gui.IgnoreGuiInset = true
 			gui.ResetOnSpawn = false
 			gui.DisplayOrder = 37
@@ -3027,6 +3028,7 @@ local function countLabel(): any
 		local pg = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 		local gui = Instance.new("ScreenGui")
 		gui.Name = "CombatFxCount"
+		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 		gui.IgnoreGuiInset = true
 		gui.ResetOnSpawn = false
 		gui.DisplayOrder = 41
@@ -4523,6 +4525,7 @@ function CombatFx.screenFlash(color: Color3, strength: number?, dur: number?)
 			local pg = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 			local gui = Instance.new("ScreenGui")
 			gui.Name = "CombatFxFlash"
+			gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 			gui.IgnoreGuiInset = true
 			gui.ResetOnSpawn = false
 			gui.DisplayOrder = 38

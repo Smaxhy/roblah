@@ -243,6 +243,7 @@ function Art.step(model)
 			if gui then
 				card=Instance.new("ScreenGui")
 				card.Name="SaltwindArrival"
+				card.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
 				card.ResetOnSpawn=true
 				card.Parent=gui
 				local title=Instance.new("TextLabel")

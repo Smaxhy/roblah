@@ -113,8 +113,9 @@ function Theme.round(r: number): UDim
 	return UDim.new(0, Theme.sharp[Theme.snapRadius(r)] or r)
 end
 -- FIXED COLOURS, for what a colour means (docs/GUI.md): the same everywhere, safe to read before
--- the look is chosen. red danger or loss, gold won and rare, green gain, blue mana and links,
--- violet the strange, orange effort, teal the city; the greys are the panels'. dim is the same
+-- the look is chosen. red danger or loss, gold won and rare, green gain, blue links and the rare,
+-- mana its own light blue (lighter and greener than the button blue, so a bar is never taken for a
+-- button), violet the strange, orange effort, teal the city; the rest are the panels'. dim is the same
 -- colour as a ground: a band or a plate that has it.
 Theme.tint = {
 	blood = Color3.fromRGB(224, 76, 82), -- (Health, and the blow you can only get away from)
@@ -124,17 +125,18 @@ Theme.tint = {
 	green = Color3.fromRGB(112, 210, 152),
 	teal = Color3.fromRGB(120, 200, 212),
 	blue = Color3.fromRGB(120, 170, 255),
+	mana = Color3.fromRGB(74, 196, 255),
 	violet = Color3.fromRGB(180, 160, 236),
 	white = Color3.fromRGB(255, 255, 255),
-	text = Color3.fromRGB(242, 243, 246),
-	silver = Color3.fromRGB(206, 214, 226),
-	sub = Color3.fromRGB(178, 184, 194),
-	faint = Color3.fromRGB(128, 134, 145),
-	stroke = Color3.fromRGB(66, 71, 80),
-	panelHi = Color3.fromRGB(41, 45, 53),
-	panel = Color3.fromRGB(23, 25, 29),
-	panelLo = Color3.fromRGB(16, 18, 21),
-	shade = Color3.fromRGB(8, 9, 11),
+	text = Color3.fromRGB(240, 245, 255),
+	silver = Color3.fromRGB(200, 216, 240),
+	sub = Color3.fromRGB(172, 188, 216),
+	faint = Color3.fromRGB(128, 147, 182),
+	stroke = Color3.fromRGB(48, 74, 124),
+	panelHi = Color3.fromRGB(30, 48, 86),
+	panel = Color3.fromRGB(16, 27, 52),
+	panelLo = Color3.fromRGB(9, 16, 33),
+	shade = Color3.fromRGB(5, 9, 20),
 }
 Theme.dim = {}
 for k, c in Theme.tint do
@@ -179,14 +181,14 @@ Theme.colors.onAccent = Theme.colors.ink
 -- A style is a palette, a type family, corner radii and a few switches the screens read
 -- (Theme.style is its name; nil is the kit's own look, "the file"). It is applied before
 -- spec.theme's own colors, so a game can take a style and still change a color or two.
---   hunter   BitLeveling (docs/GUI.md): graphite panels, thin silver keylines, one accent (your
---            class's), Hunter rank colors on rank badges, dark event cards.
+--   hunter   BitLeveling (docs/GUI.md): navy panels, thin light-blue keylines, one accent (blue, for
+--            everybody), Hunter rank colors on rank badges, dark event cards.
 Theme.style = nil :: string?
 -- switches a style sets (screens read these rather than the style's name where they can)
 --   glow       panels and cards carry a soft accent stroke, brackets become corner ticks
 --   darkCards  event cards and the death record are dark panels, not paper
 --   sansProse  prose is set in the UI sans, not the serif
---   graphite   the Hunter look: keylined graphite panels, no brackets, solid accent buttons
+--   graphite   the Hunter look: keylined plain panels, no brackets, solid accent buttons
 Theme.flags = { glow = false, darkCards = false, sansProse = false, system = false, graphite = false }
 -- the kit's own words for its metaphors; a style can say them its own way (Theme.word)
 Theme.words = {}
@@ -240,28 +242,13 @@ function Theme.classColor(id: string?): Color3
 	return if c then c.color else Theme.colors.accent
 end
 
--- THE ACCENT IS YOUR CLASS'S. Theme.setClass(id) changes accent, accentHi and accentLo (silver
--- with no class) and tells whoever asked (Kit repaints what is on the screen).
+-- THE ACCENT IS BLUE, for everybody and on every screen (the owner: "make the main gui color blue").
+-- Your class's colour stays on what is about your class: its badge, its page in the skill tree, its
+-- name (Theme.classColor). Theme.setClass(id) only says whose life is on the screen.
 Theme.classId = nil :: string?
 local accentListeners: { (any, any) -> () } = {}
 function Theme.onAccent(fn: (any, any) -> ())
 	table.insert(accentListeners, fn)
-end
-local restAccent: any = nil
-function Theme.accentOf(id: string?): any
-	local def = id and Theme.classes[string.lower(id)]
-	if not def then
-		return restAccent or { accent = Theme.colors.accent, accentHi = Theme.colors.accentHi, accentLo = Theme.colors.accentLo }
-	end
-	-- (a dark violet would be hard to read words on: every accent is at least this light)
-	local c = def.color
-	local light = 0.3 * c.R + 0.59 * c.G + 0.11 * c.B
-	if light < 0.56 then
-		c = c:Lerp(Color3.new(1, 1, 1), (0.56 - light) / (1 - light))
-	end
-	-- (accentHi is mostly white and accentLo mostly graphite: labels and edges drawn in them stay
-	-- quiet, and the accent itself is the only strong colour on a screen)
-	return { accent = c, accentHi = c:Lerp(Color3.fromRGB(240, 242, 246), 0.72), accentLo = c:Lerp(Color3.fromRGB(52, 56, 64), 0.78) }
 end
 function Theme.setClass(id: string?)
 	if not Theme.flags.graphite then
@@ -271,16 +258,11 @@ function Theme.setClass(id: string?)
 	if key == Theme.classId then
 		return
 	end
-	local C = Theme.colors
-	restAccent = restAccent or { accent = C.accent, accentHi = C.accentHi, accentLo = C.accentLo }
-	local old = { accent = C.accent, accentHi = C.accentHi, accentLo = C.accentLo }
-	local now = Theme.accentOf(key)
 	Theme.classId = key
-	for k, v in now do
-		C[k] = v
-	end
+	local C = Theme.colors
+	local now = { accent = C.accent, accentHi = C.accentHi, accentLo = C.accentLo }
 	for _, fn in accentListeners do
-		task.spawn(fn, old, now)
+		task.spawn(fn, now, now)
 	end
 end
 
@@ -288,7 +270,7 @@ local function gothamFace(weight: Enum.FontWeight, italic: boolean?): Font
 	return Font.new(Font.fromEnum(Enum.Font.Gotham).Family, weight, if italic then Enum.FontStyle.Italic else Enum.FontStyle.Normal)
 end
 
--- (the Hunter look, docs/GUI.md: graphite, silver keylines, crisp Titillium Web for names,
+-- (the Hunter look, docs/GUI.md: navy, light-blue keylines, crisp Titillium Web for names,
 -- numbers and buttons, Gotham for sentences)
 local function titillium(weight: Enum.FontWeight, italic: boolean?): Font
 	return Font.new(Font.fromEnum(Enum.Font.TitilliumWeb).Family, weight, if italic then Enum.FontStyle.Italic else Enum.FontStyle.Normal)
@@ -296,37 +278,36 @@ end
 
 local STYLES = {}
 STYLES.hunter = {
-	-- (docs/GUI.md) graphite and silver; the one accent is your class's (Theme.setClass), silver
-	-- until you awaken
+	-- (docs/GUI.md) navy and light blue; the one accent is blue
 	colors = {
-		shade = { 8, 9, 11 },
-		panel = { 23, 25, 29 },
-		panelHi = { 41, 45, 53 },
-		panelLo = { 16, 18, 21 },
-		stroke = { 66, 71, 80 },
-		strokeHi = { 176, 184, 196 },
-		text = { 242, 243, 246 },
-		sub = { 178, 184, 194 },
-		faint = { 128, 134, 145 },
-		accent = { 206, 214, 226 },
-		accentHi = { 232, 237, 244 },
-		accentLo = { 74, 80, 90 },
+		shade = { 5, 9, 20 },
+		panel = { 16, 27, 52 },
+		panelHi = { 30, 48, 86 },
+		panelLo = { 9, 16, 33 },
+		stroke = { 48, 74, 124 },
+		strokeHi = { 128, 176, 255 },
+		text = { 240, 245, 255 },
+		sub = { 172, 188, 216 },
+		faint = { 128, 147, 182 },
+		accent = { 50, 123, 248 },
+		accentHi = { 190, 216, 255 },
+		accentLo = { 28, 58, 116 },
 		crimson = { 224, 76, 82 },
 		crimsonHi = { 246, 128, 128 },
-		crimsonLo = { 66, 28, 32 },
-		-- event cards are dark: their "paper" is graphite, their "ink" is light
-		paper = { 23, 25, 29 },
-		paperEdge = { 84, 90, 101 },
-		paperHi = { 41, 45, 53 },
-		ink = { 242, 243, 246 },
-		inkSub = { 178, 184, 194 },
-		onAccent = { 15, 16, 19 },
+		crimsonLo = { 70, 28, 44 },
+		-- event cards are dark: their "paper" is navy, their "ink" is light
+		paper = { 16, 27, 52 },
+		paperEdge = { 70, 104, 168 },
+		paperHi = { 30, 48, 86 },
+		ink = { 240, 245, 255 },
+		inkSub = { 172, 188, 216 },
+		onAccent = { 255, 255, 255 },
 		good = { 112, 210, 152 },
 		bad = { 244, 110, 112 },
 		strange = { 180, 160, 236 },
 		money = { 232, 198, 116 },
-		coinHeads = { 206, 214, 226 },
-		coinTails = { 41, 45, 53 },
+		coinHeads = { 190, 216, 255 },
+		coinTails = { 30, 48, 86 },
 	},
 	fonts = {
 		display = titillium(Enum.FontWeight.Bold),
@@ -357,18 +338,18 @@ STYLES.hunter = {
 		guide = "Guide",
 		archive = "Association Archive",
 	},
-	-- how an event card is dressed, by theme (Theme.cardThemes): the same graphite, one tint each
+	-- how an event card is dressed, by theme (Theme.cardThemes): the same navy, one tint each
 	cardThemes = {
-		terminal = { paper = { 23, 25, 29 }, edge = { 52, 107, 82 }, band = { 30, 39, 35 }, accent = { 96, 196, 150 }, word = "Facility record" },
-		delve = { paper = { 23, 25, 29 }, edge = { 72, 90, 123 }, band = { 33, 36, 42 }, accent = { 132, 164, 224 }, word = "Inside the Gate" },
-		blood = { paper = { 23, 25, 29 }, edge = { 127, 52, 57 }, band = { 42, 30, 31 }, accent = { 232, 96, 104 }, word = "By invitation" },
-		library = { paper = { 23, 25, 29 }, edge = { 124, 103, 66 }, band = { 42, 38, 32 }, accent = { 226, 188, 120 }, word = "From the archive" },
-		street = { paper = { 23, 25, 29 }, edge = { 123, 93, 61 }, band = { 42, 37, 32 }, accent = { 224, 170, 112 }, word = "On the street" },
-		smoke = { paper = { 23, 25, 29 }, edge = { 101, 104, 111 }, band = { 38, 39, 40 }, accent = { 184, 190, 202 }, word = "From before" },
-		strange = { paper = { 23, 25, 29 }, edge = { 99, 88, 129 }, band = { 38, 36, 43 }, accent = { 180, 160, 236 }, word = "Unexplained" },
-		nest = { paper = { 23, 25, 29 }, edge = { 124, 105, 74 }, band = { 42, 39, 34 }, accent = { 226, 192, 136 }, word = "In good company" },
-		lake = { paper = { 23, 25, 29 }, edge = { 66, 110, 116 }, band = { 32, 40, 41 }, accent = { 120, 200, 212 }, word = "By the water" },
-		gold = { paper = { 23, 25, 29 }, edge = { 129, 110, 61 }, band = { 43, 40, 32 }, accent = { 236, 200, 112 }, word = "Once in a life" },
+		terminal = { paper = { 16, 27, 52 }, edge = { 54, 108, 99 }, band = { 26, 49, 65 }, accent = { 96, 196, 150 }, word = "Facility record" },
+		delve = { paper = { 16, 27, 52 }, edge = { 72, 93, 135 }, band = { 31, 45, 74 }, accent = { 132, 164, 224 }, word = "Inside the Gate" },
+		blood = { paper = { 16, 27, 52 }, edge = { 120, 60, 77 }, band = { 44, 36, 59 }, accent = { 232, 96, 104 }, word = "By invitation" },
+		library = { paper = { 16, 27, 52 }, edge = { 117, 104, 85 }, band = { 43, 48, 61 }, accent = { 226, 188, 120 }, word = "From the archive" },
+		street = { paper = { 16, 27, 52 }, edge = { 116, 96, 81 }, band = { 43, 46, 60 }, accent = { 224, 170, 112 }, word = "On the street" },
+		smoke = { paper = { 16, 27, 52 }, edge = { 97, 105, 124 }, band = { 38, 48, 72 }, accent = { 184, 190, 202 }, word = "From before" },
+		strange = { paper = { 16, 27, 52 }, edge = { 95, 91, 140 }, band = { 37, 44, 76 }, accent = { 180, 160, 236 }, word = "Unexplained" },
+		nest = { paper = { 16, 27, 52 }, edge = { 117, 106, 92 }, band = { 43, 48, 63 }, accent = { 226, 192, 136 }, word = "In good company" },
+		lake = { paper = { 16, 27, 52 }, edge = { 66, 110, 129 }, band = { 30, 49, 73 }, accent = { 120, 200, 212 }, word = "By the water" },
+		gold = { paper = { 16, 27, 52 }, edge = { 122, 110, 81 }, band = { 45, 49, 60 }, accent = { 236, 200, 112 }, word = "Once in a life" },
 	},
 }
 
@@ -418,6 +399,18 @@ local function applyStyle(name: string)
 			word = ct.word or base.word,
 			motif = base.motif,
 		}
+	end
+end
+-- (BitLeveling's look is on from the very first picture: the loading screen and the title are up
+-- before the server has said which game this is, and used to be drawn in the kit's brass)
+do
+	local ok, pack = pcall(function()
+		local shared = game:GetService("ReplicatedStorage"):FindFirstChild("LifeSim")
+		local config = shared and shared:FindFirstChild("Config")
+		return if config then (require(config) :: any).pack else "BitLeveling"
+	end)
+	if not ok or pack == "BitLeveling" then
+		applyStyle("hunter")
 	end
 end
 function Theme.isHunter(): boolean

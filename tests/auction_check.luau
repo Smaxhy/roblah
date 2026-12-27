@@ -764,6 +764,7 @@ local function newServer(opts: any?): any
 	spawnOn(server, function()
 		server.ah = AuctionHouse.new(S, {
 			store = store,
+			city = false, -- (this is the players' ledger: the city's own people are tests/city_market_check)
 			now = osTime,
 			clock = osClock,
 			jobId = server.name,

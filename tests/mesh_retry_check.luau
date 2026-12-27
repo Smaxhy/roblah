@@ -116,8 +116,26 @@ do
 	local K = fresh()
 	check(K.MEM_GROWTH >= 2000, "a loaded city's memory doesn't stop the models")
 end
+-- (then nothing is asked for again, Roblox's own shapes stand in for all of it, Hunter/SolidKit, and it is said once)
 refusing = true
-run("not allowed in this game at all", 10, function(a, _, K) return a == 0 and not K.arms() end, ", and it says so once and stops")
+local said, tries = 0, 0
+local function heard(...)
+	local line = table.concat({ ... }, " ")
+	said += if string.find(line, "allowed here", 1, true) or string.find(line, "may be built here", 1, true) or string.find(line, "weapon meshes:", 1, true) then 1 else 0
+	print(line)
+end
+Loader.globals.warn, Loader.globals.print = heard, heard
+local make = assets.CreateEditableMesh
+assets.CreateEditableMesh = function(...)
+	tries += 1
+	return make(...)
+end
+run("not allowed in this game at all", 10, function(a, _, K)
+	local before = tries
+	task.wait(1.5)
+	return a == 0 and K.solid == true and K.arms() and said == 1 and before > 0 and tries == before
+end, ", all in plain shapes instead; it says so once and stops asking")
+print(string.format("        (asked %d times, said %d times)", tries, said))
 
 print(if fails == 0 then "What couldn't be made at once is made later." else "mesh_retry_check: " .. fails .. " FAILED")
 process.exit(if fails == 0 then 0 else 1)

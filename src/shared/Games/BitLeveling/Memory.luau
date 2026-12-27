@@ -250,6 +250,10 @@ function Memory.install(pack: any): any
 		if life.age < 13 then
 			return nil
 		end
+		-- (Fallout.luau knows how that Gate ended, and remembers it by its own names)
+		if h.fo and (h.role == "declined" or WALKED[h.role]) then
+			return nil
+		end
 		if WON[h.role] and h.won ~= false and street and Rng.chance(st, 0.6) then
 			local s = Rng.pick(st, SAVED)
 			return api.add(sim, life, { k = "saved", what = s.what, kid = s.kid, where = where, by = h.ev or h.kind })

@@ -58,7 +58,7 @@ end)
 local narrow = w < 700
 local below = if narrow then 0.5 else 0.6 -- (LoadingScreen's own measures: nothing jumps when it opens)
 
-local gui = make("ScreenGui", { Name = "BitLevelingFirst", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 250 })
+local gui = make("ScreenGui", { Name = "BitLevelingFirst", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 250, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
 local root = make("CanvasGroup", { Name = "Root", Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.shade, BorderSizePixel = 0, Active = true }, gui)
 local backing = make("Frame", { Name = "Dark", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, root)
 make("UIGradient", { Color = ColorSequence.new(T.panel, T.shade), Rotation = 90 }, backing)

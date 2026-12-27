@@ -12,11 +12,15 @@
 		MonsterKit.body(model, id, s, cf)    -- the root and the body, at size s, its ground's middle at cf
 		MonsterKit.rebody(model, id, rank)   -- a boss's own body in place of its kind's
 
-	ON A CLIENT Hunter/MeshLibrary.dress (client/KitDresser, the menus' stages) comes here for a model
-	with the attribute MonsterDesign:
-		MonsterKit.dress(model)              -- its meshes over its blocks; builds them the first time a
-		                                        kind is seen, a few milliseconds a frame
-		MonsterKit.strip(model)              -- its blocks again (far away: KitDresser)
+	ON A CLIENT nobody sees those blocks: from the moment it comes into view a monster is its meshes, or
+	a few dozen of Roblox's own shapes fitted to them (Hunter/MonsterSolids), where a place may not build
+	meshes, while they are being made, and far off. Hunter/MeshLibrary.dress (client/KitDresser, the
+	menus' stages) comes here for a model with the attribute MonsterDesign:
+		MonsterKit.meet(model, part, near)   -- it (or one more of its parts) has just come into view
+		MonsterKit.dress(model)              -- its meshes; builds them the first time a kind is seen, a few
+		                                        milliseconds a frame: until then, and without them, its shapes
+		MonsterKit.far(model)                -- as it is from afar: the fewest of its shapes that still make it out
+		MonsterKit.strip(model)              -- its blocks (before its body or colours are changed)
 	Everything of one joint is one mesh, painted, however many pieces it was packed in; what glows is
 	another. A boss's design may have pieces that come off or appear once it is badly hurt (the model's
 	Enraged, or Phase 2 and up).
@@ -24,9 +28,11 @@
 
 local MonsterKit = {}
 
-MonsterKit.REACH = 125 -- studs: an ordinary monster wears its meshes within this, its blocks beyond
+MonsterKit.REACH = 125 -- studs: an ordinary monster wears its meshes within this, its far shapes beyond
 MonsterKit.REACH_PHONE = 80
-MonsterKit.REACH_MONARCH = 3000 -- the invasion's four, forty studs tall and one at a time: never as plain blocks
+MonsterKit.REACH_MONARCH = 3000 -- the invasion's four, forty studs tall and one at a time: always in full
+MonsterKit.SHAPES = 80 -- of Roblox's own shapes, laid a frame (on a weak device: half)
+MonsterKit.weak = false -- (a weak device: client/KitDresser says so)
 -- how many ordinary monsters wear their meshes at once, the nearest first, and within how many studs,
 -- on a graphics level (client/KitDresser's LITE_FROM and FULL_UNITS); a boss always does
 MonsterKit.LOW = { 5, 55 }
@@ -38,6 +44,7 @@ function MonsterKit.full(liteFrom: number, fullUnits: number): (number, number)
 end
 MonsterKit.SLICE = 0.003 -- seconds of unpacking a frame
 MonsterKit.NO_DATA = 61 -- seconds before a kind whose data didn't come is asked for again
+MonsterKit.RETRY = 20 -- seconds before a kind whose meshes couldn't be made is tried again
 MonsterKit.KEEP = 70 -- kinds whose finished meshes are kept for the next one (the oldest go first)
 
 local V3 = Vector3.new
@@ -906,10 +913,19 @@ function MonsterKit.arm(id: string?)
 					task.delay(MonsterKit.NO_DATA, again, one)
 				end
 			else
-				waiting[one] = nil
-				if MonsterKit.stats.meshes == 0 then
-					off = true
-					warn("[BitLeveling] kit: the monsters stay plain blocks: " .. tostring(if ok then why else made))
+				local From = sibling("KitFromData")
+				local refused = From ~= nil and From.notAllowed == true
+				if refused and MonsterKit.stats.meshes == 0 then
+					off = true -- (this place builds none: Hunter/KitFromData has said so)
+					waiting[one] = nil
+				elseif (tries[one] or 0) < 6 then
+					-- (no memory for it now, or its data came broken: once more in a while, if one is still there)
+					tries[one] = (tries[one] or 0) + 1
+					asked[one] = nil
+					task.delay(MonsterKit.RETRY, again, one)
+				else
+					waiting[one] = nil
+					warn("[BitLeveling] kit: " .. one .. " stays in plain shapes: " .. tostring(if ok then why else made))
 				end
 			end
 			task.wait()
@@ -939,6 +955,8 @@ function MonsterKit.ready(ids: { string }): (number, number)
 	return done, all
 end
 
+-- ── what a client shows of each ──────────────────────────────────────────────
+-- worn[model] = { kind = "mesh" | "near" | "far", parts = { { part, phase, clear } } }
 local worn: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
 -- what can't be dressed yet (the pack, or some of its own parts, still coming down) is tried again,
 -- twice a second, for as long as it is there and wanted
@@ -958,7 +976,7 @@ end
 
 local function hide(p: BasePart, on: boolean)
 	if on then
-		if p:GetAttribute("MKShown") == nil then
+		if p:GetAttribute("MKShown") == nil or p.Transparency < 1 then
 			p:SetAttribute("MKShown", p.Transparency)
 		end
 		p.Transparency = 1
@@ -970,26 +988,335 @@ local function hide(p: BasePart, on: boolean)
 		end
 	end
 end
+-- one of the server's blocks? (what a boss wears over its kind's body stays on: Hunter/BossLooks)
+local function plain(p: Instance, root: Instance?): boolean
+	return p:IsA("BasePart") and p ~= root and p.Name ~= "HumanoidRootPart" and p:GetAttribute("KitRole") == nil and not p:GetAttribute("BossPiece")
+end
 
-local function phaseMeshes(model: Model, w: any)
+local under: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any -- its blocks are out of sight: { conns }
+local function phased(model: Model)
 	local hurt = hurtNow(model)
-	for _, x in w.parts do
+	local w = worn[model]
+	for _, x in if w then w.parts else {} do
 		if x.phase ~= 0 then
 			x.part.Transparency = if shows(x.phase, hurt) then x.clear else 1
 		end
 	end
-	-- (its blocks for it came or went on the server: they stay hidden under the meshes)
-	for _, p in w.blocks do
-		if p.Transparency < 1 then
-			p:SetAttribute("MKShown", p.Transparency)
-			p.Transparency = 1
+	-- (its blocks for it came or went on the server: they stay hidden)
+	if under[model] then
+		for _, p in model:GetChildren() do
+			if plain(p) and (p :: BasePart).Transparency < 1 then
+				hide(p :: BasePart, true)
+			end
 		end
 	end
 end
+local reshape: (Model) -> () = nil :: any
+local function cover(model: Model)
+	for _, p in model:GetChildren() do
+		if plain(p) then
+			hide(p :: BasePart, true)
+		end
+	end
+	if under[model] then
+		return
+	end
+	local u = { conns = {}, key = MonsterKit.keyOf(model) }
+	under[model] = u
+	pcall(function() -- (the offline tests' models have no signals)
+		for _, a in { "Enraged", "Phase" } do
+			table.insert(u.conns, model:GetAttributeChangedSignal(a):Connect(function()
+				phased(model)
+				task.delay(0.2, phased, model)
+			end))
+		end
+		for _, a in { "MonsterDesign", "MonsterTint" } do
+			table.insert(u.conns, model:GetAttributeChangedSignal(a):Connect(function()
+				-- (another body, or other colours, given to one that stands here already)
+				if under[model] == u and MonsterKit.keyOf(model) ~= u.key then
+					u.key = MonsterKit.keyOf(model)
+					reshape(model)
+				end
+			end))
+		end
+	end)
+end
+local function uncover(model: Model)
+	local u = under[model]
+	under[model] = nil
+	for _, c in if u then u.conns else {} do
+		c:Disconnect()
+	end
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") and p:GetAttribute("MKShown") ~= nil then
+			hide(p, false)
+		end
+	end
+	phaseBlocks(model)
+end
 
--- A kind met before its model is here: a shadow in a dark mist, there to be seen and hit (never its
--- plain blocks), until the model is made. MonsterKit.SHADOWS: the engine draws only so many of these
--- at once, so in a bigger crowd the others' bodies are painted as dark instead.
+-- all of what it wore goes and all of the new is there, in the same frame: it is never seen without
+local function put(model: Model, kind: string?, parts: { any })
+	local w = worn[model]
+	if w then
+		for _, x in w.parts do
+			pcall(x.part.Destroy, x.part)
+		end
+	else
+		for _, p in model:GetChildren() do
+			if p:GetAttribute("KitRole") == "monster" then
+				p:Destroy() -- (a copy of one that wore them: they came with it)
+			end
+		end
+	end
+	for _, x in parts do
+		x.part.Parent = model
+	end
+	worn[model] = if kind then { kind = kind, parts = parts } else nil
+	model:SetAttribute("MonsterDressed", if kind == "mesh" then true else nil)
+	model:SetAttribute("MonsterShapes", if kind == "mesh" then nil else kind)
+	if kind then
+		cover(model)
+	end
+end
+
+-- ── in Roblox's own shapes ───────────────────────────────────────────────────
+local Shapes: any = nil
+local function shapesOf(id: any): any
+	if Shapes == nil then
+		Shapes = sibling("MonsterSolids") or false
+	end
+	return if Shapes and Shapes.has(id) then Shapes else nil
+end
+-- is this design never seen as plain blocks?
+function MonsterKit.fitted(id: string?): boolean
+	return shapesOf(id and string.match(id, "^[^#]+")) ~= nil
+end
+
+local function dead(model: Model): boolean
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	return hum ~= nil and hum.Health <= 0 and hum.MaxHealth > 0
+end
+
+-- who waits for shapes: { level = "near" | "far", from = when it was asked, n = how many of them are made,
+-- parts = those held back until all are there (it shows something else so far) }
+local line: { [any]: any } = {}
+local function drop(model: Model)
+	local e = line[model]
+	line[model] = nil
+	for _, x in if e and e.parts then e.parts else {} do
+		pcall(x.part.Destroy, x.part)
+	end
+end
+
+-- some more of one's shapes, `room` at most; -> how many. It leaves the line with the last of them
+local function more(model: Model, e: any, room: number, now: number): number
+	local id = model:GetAttribute("MonsterDesign")
+	local d, base = MonsterKit.design(MonsterKit.keyOf(model) :: any), MonsterKit.design(id :: any)
+	local way = if e.level == "near" and MonsterKit.weak then "weak" else e.level
+	local list = d and Shapes.list(id, way)
+	if not list then
+		if now - e.from > 20 then
+			line[model] = nil
+			uncover(model) -- (its data never came: better its blocks than nothing)
+		end
+		return 0
+	end
+	if e.n == 0 then
+		local short = model:FindFirstChild("HumanoidRootPart") == nil
+		for _, j in d.joints do
+			short = short or model:FindFirstChild(j.name) == nil
+		end
+		if short and now - e.from < 0.6 then
+			return 0 -- (some of it is still on its way)
+		end
+		e.short = short
+	end
+	local shown = worn[model]
+	local hold = shown ~= nil and not shown.going
+	local to = math.min(#list, e.n + room)
+	local parts = Shapes.lay(model, d, way, { base = base, from = e.n + 1, to = to, hurt = hurtNow(model), shows = shows, stone = model:GetAttribute("Watcher") == true, parent = not hold })
+	local did = to - e.n
+	e.n = to
+	if hold then
+		e.parts = e.parts or {}
+		table.move(parts, 1, #parts, #e.parts + 1, e.parts)
+		if to >= #list then
+			line[model] = nil
+			put(model, e.level, e.parts)
+		end
+	else
+		if not shown then
+			shown = { kind = e.level, parts = {}, going = true }
+			worn[model] = shown
+			model:SetAttribute("MonsterShapes", e.level)
+			cover(model)
+		end
+		table.move(parts, 1, #parts, #shown.parts + 1, shown.parts)
+		if to >= #list then
+			line[model] = nil
+			shown.going = nil
+		end
+	end
+	if to >= #list and worn[model] then
+		worn[model].short = e.short
+	end
+	return did
+end
+
+-- one frame's worth of them: whoever shows nothing yet first, the nearest of those first
+local function step(room: number): number
+	local eye = nil
+	pcall(function()
+		eye = (workspace.CurrentCamera :: Camera).CFrame.Position
+	end)
+	local list = {}
+	local now = os.clock()
+	for model, e in line do
+		if not model.Parent then
+			drop(model)
+			continue
+		end
+		local far = 0
+		local root = model:FindFirstChild("HumanoidRootPart")
+		if eye and root and model:IsDescendantOf(workspace) then
+			far = ((root :: BasePart).CFrame.Position - eye).Magnitude
+		end
+		local shown = worn[model]
+		table.insert(list, { model = model, e = e, far = far + (if not shown then 0 elseif shown.going then 1e5 else 2e5) })
+	end
+	table.sort(list, function(a, b)
+		return a.far < b.far
+	end)
+	local laid = 0
+	for _, x in list do
+		if laid >= room then
+			break
+		end
+		if line[x.model] ~= x.e then
+			continue
+		end
+		if worn[x.model] and dead(x.model) then
+			drop(x.model) -- (it falls as it is)
+			continue
+		end
+		local ok, n = pcall(more, x.model, x.e, room - laid, now)
+		if ok then
+			laid += n
+		else
+			warn("[BitLeveling] kit: a monster stays plain blocks: " .. tostring(n))
+			drop(x.model)
+			MonsterKit.strip(x.model)
+		end
+	end
+	return laid
+end
+
+local laying = false
+local function lineUp(model: Model, level: string)
+	local w = worn[model]
+	if w and w.kind == level then
+		if line[model] and not w.going then
+			drop(model)
+		end
+		return
+	end
+	local e = line[model]
+	if e and e.level == level then
+		return
+	end
+	if w and w.going then
+		-- (half of one level is there and the other one is wanted: the rest of it, then the other)
+		w.going = nil
+	end
+	drop(model)
+	line[model] = { level = level, from = os.clock(), n = 0 }
+	cover(model)
+	if laying then
+		return
+	end
+	laying = true
+	task.spawn(function()
+		task.wait() -- (the rest of it comes with it)
+		while next(line) do
+			step(if MonsterKit.weak then MonsterKit.SHAPES // 2 else MonsterKit.SHAPES)
+			task.wait()
+		end
+		laying = false
+	end)
+end
+
+-- (tests, pictures) all of its shapes, now
+function MonsterKit.shape(model: Model, level: string?): number
+	if not shapesOf(model:GetAttribute("MonsterDesign")) then
+		return 0
+	end
+	drop(model)
+	local w = worn[model]
+	if w and w.kind == (level or "near") and not w.going then
+		return #w.parts
+	end
+	if w and w.going then
+		w.going = nil
+	end
+	local e = { level = level or "near", from = -math.huge, n = 0 }
+	line[model] = e
+	cover(model)
+	more(model, e, math.huge, 0)
+	line[model] = nil
+	return if worn[model] then #worn[model].parts else 0
+end
+
+local met: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+-- It has just come into view here, or one more of its parts has: its blocks are out of sight before the first
+-- picture of it is drawn, and it stands in line for its shapes. near: close enough to want all of them
+function MonsterKit.meet(model: Model, part: BasePart?, near: boolean?)
+	if met[model] then
+		if part and under[model] and plain(part) then
+			hide(part, true)
+			local w = worn[model]
+			if w and w.short then
+				reshape(model) -- (more of it has come: all of it once more, on every joint)
+			end
+		end
+		return
+	end
+	if not client() or not shapesOf(model:GetAttribute("MonsterDesign")) then
+		return
+	end
+	met[model] = true
+	if worn[model] or model:GetAttribute("MonsterDressed") or model:GetAttribute("MonsterShapes") then
+		return -- (dressed before it was put here)
+	end
+	lineUp(model, if near then "near" else "far")
+end
+-- was it near when it was met? (nil: it wasn't met)
+function MonsterKit.metNear(model: Model): boolean?
+	local w = worn[model] or line[model]
+	return if w and met[model] then (w.kind or w.level) ~= "far" else nil
+end
+
+reshape = function(model: Model)
+	local w, e = worn[model], line[model]
+	local level = if e then e.level elseif w then w.kind else "near"
+	drop(model)
+	if level == "mesh" then
+		put(model, nil, {})
+		MonsterKit.dress(model)
+	elseif shapesOf(model:GetAttribute("MonsterDesign")) then
+		if w then
+			w.kind = "old" -- (it keeps those until the new ones are made)
+			w.going = nil
+		end
+		lineUp(model, level)
+	else
+		MonsterKit.strip(model)
+	end
+end
+
+-- A kind met before its model is here, and without a list of shapes: a shadow in a dark mist, there to be
+-- seen and hit (never its plain blocks), until the model is made. MonsterKit.SHADOWS: the engine draws only
+-- so many of these at once, so in a bigger crowd the others' bodies are painted as dark instead.
 MonsterKit.SHADOWS = 20
 MonsterKit.SHADOW = Color3.fromRGB(20, 15, 32)
 local veiled: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
@@ -1046,9 +1373,18 @@ function MonsterKit.veil(model: Model)
 	end)
 end
 
+-- close by: its meshes, or all of its shapes until they are made (and where none may be). -> meshes laid
 function MonsterKit.dress(model: Model): number
 	local id = MonsterKit.keyOf(model)
-	if off or type(id) ~= "string" or worn[model] or model:GetAttribute("MonsterDressed") or not client() then
+	local w = worn[model]
+	if type(id) ~= "string" or w and w.kind == "mesh" or not w and model:GetAttribute("MonsterDressed") or not client() then
+		return 0
+	end
+	local fitted = shapesOf(model:GetAttribute("MonsterDesign")) ~= nil
+	if off then
+		if fitted then
+			lineUp(model, "near")
+		end
 		return 0
 	end
 	local d = MonsterKit.design(id)
@@ -1060,10 +1396,17 @@ function MonsterKit.dress(model: Model): number
 		waiting[id] = waiting[id] or setmetatable({}, { __mode = "k" }) :: any
 		waiting[id][model] = true
 		MonsterKit.arm(id)
-		if away() and not ready[id] then
-			MonsterKit.veil(model)
+		if not ready[id] then
+			if fitted then
+				lineUp(model, "near")
+			elseif away() then
+				MonsterKit.veil(model)
+			end
 		end
 		return 0
+	end
+	if w and dead(model) then
+		return 0 -- (it falls as it is)
 	end
 	local hosts = {}
 	for _, x in d.joints do
@@ -1076,16 +1419,9 @@ function MonsterKit.dress(model: Model): number
 	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
 	local s = if root then root.Size.Y / d.root.Y else 1
 	local rank = model:GetAttribute("MonsterRank") or 9
-	local w: any = { parts = {}, blocks = {}, conns = {} }
 	local hurt = hurtNow(model)
 	local stone = model:GetAttribute("Watcher") == true
-	for _, p in model:GetChildren() do
-		-- (what a boss wears over its kind's body stays on: Hunter/BossLooks)
-		if p:IsA("BasePart") and p ~= root and p:GetAttribute("KitRole") == nil and not p:GetAttribute("BossPiece") then
-			table.insert(w.blocks, p)
-		end
-	end
-	local n = 0
+	local parts = {}
 	for _, x in set do
 		local g = x.g
 		if g.rank <= rank then
@@ -1107,51 +1443,43 @@ function MonsterKit.dress(model: Model): number
 			if not shows(g.phase, hurt) then
 				p.Transparency = 1
 			end
-			p.Parent = model
-			n += 1
-			table.insert(w.parts, { part = p, phase = g.phase, clear = clear })
+			table.insert(parts, { part = p, phase = g.phase, clear = clear })
 		end
 	end
-	for _, p in w.blocks do
-		hide(p, true)
-	end
-	worn[model] = w
+	drop(model)
+	put(model, "mesh", parts)
 	late[model] = nil
-	model:SetAttribute("MonsterDressed", true)
-	for _, a in { "Enraged", "Phase" } do
-		table.insert(w.conns, model:GetAttributeChangedSignal(a):Connect(function()
-			phaseMeshes(model, w)
-			task.delay(0.2, phaseMeshes, model, w)
-		end))
-	end
-	return n
+	return #parts
 end
 
-function MonsterKit.strip(model: Model)
+local function forget(model: Model)
 	local id = MonsterKit.keyOf(model)
 	late[model] = nil
 	if id and waiting[id] then
 		waiting[id][model] = nil -- (its meshes are on their way: it no longer asks for them)
 	end
-	local w = worn[model]
-	if not w then
+end
+
+-- far off: the fewest of its shapes that still make it out; its blocks only where it has none
+function MonsterKit.far(model: Model)
+	if client() and shapesOf(model:GetAttribute("MonsterDesign")) then
+		forget(model)
+		lineUp(model, "far")
+	else
+		MonsterKit.strip(model)
+	end
+end
+
+function MonsterKit.strip(model: Model)
+	forget(model)
+	drop(model)
+	met[model] = nil
+	if not worn[model] and not under[model] and not model:GetAttribute("MonsterShapes") then
 		return
 	end
-	worn[model] = nil
-	for _, c in w.conns do
-		c:Disconnect()
-	end
-	for _, x in w.parts do
-		pcall(x.part.Destroy, x.part)
-	end
-	for _, p in w.blocks do
-		if p.Parent then
-			hide(p, false)
-		end
-	end
 	-- (also one not in the world yet: a scene's boss, stood up from its kind, dresses once it's there)
-	model:SetAttribute("MonsterDressed", nil)
-	phaseBlocks(model)
+	put(model, nil, {})
+	uncover(model)
 end
 
 -- how near a unit wears its meshes (client/KitDresser)
