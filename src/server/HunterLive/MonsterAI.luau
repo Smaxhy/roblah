@@ -119,6 +119,69 @@ MonsterAI.BEHAVIOURS = {
 }
 local KEEP_AWAY = { ranged = true, caster = true, healer = true, summoner = true }
 
+-- A PACK WITH A MIND (server/HunterLive/PackMind): what a hall's ordinary monsters do before they notice
+-- you, and how they come at you together. Every question to it goes through `ask`: whatever fails in there
+-- switches it off for that hall, and its monsters fight as they did before there was one. `plain` on a
+-- formation does that on purpose. A boss, a mid-boss and a hostile Hunter have their own rules always.
+do
+	local ok, mind = pcall(function()
+		return require(script.Parent:WaitForChild("PackMind"))
+	end)
+	MonsterAI.Pack = if ok then mind else nil
+	if not ok then
+		warn("[MonsterAI] no pack mind: " .. tostring(mind))
+	end
+end
+-- (whatever it left on one of them is taken off: when the hall's mind goes, and when the monster falls)
+function MonsterAI.unmind(m: any)
+	if m.paceWas and math.abs(m.hum.WalkSpeed - (m.paceIdle or 0)) < 0.05 then
+		m.hum.WalkSpeed = m.paceWas
+	end
+	m.unaware, m.act, m.actTo, m.rouseAt, m.goTo = false, nil, nil, nil, nil
+	m.paceWas, m.paceIdle, m.shakenUntil, m.bolts, m.hangs = nil, nil, nil, nil, nil
+	m.feintTill, m.jeerUntil, m.shiftTill, m.shiftTo, m.limps = nil, nil, nil, nil, nil
+	if m.model and m.model.Parent then
+		for _, name in { "PackAct", "PackAt", "Eyes", "Feint" } do
+			if m.model:GetAttribute(name) ~= nil then
+				m.model:SetAttribute(name, nil)
+			end
+		end
+	end
+end
+function MonsterAI.dull(g: any, why: string?)
+	g.plain = true
+	if why then
+		MonsterAI.dulled = (MonsterAI.dulled or 0) + 1
+		warn("[PackMind] off for this hall: " .. why)
+	end
+	for _, m in g.list or {} do
+		pcall(MonsterAI.unmind, m)
+	end
+end
+function MonsterAI.ask(g: any, what: string, ...: any): any
+	if g.plain or not MonsterAI.Pack then
+		return nil
+	end
+	local ok, out = pcall(MonsterAI.Pack[what], ...)
+	if ok then
+		return out
+	end
+	MonsterAI.dull(g, what .. ": " .. tostring(out))
+	return nil
+end
+-- (Npcs.stepMonsters, before it picks anybody out for this one: true while it hasn't noticed a soul)
+function MonsterAI.unaware(m: any, now: number, ctx: any): boolean
+	local g = m.formation
+	if g.plain then
+		return false
+	end
+	if m.unaware == nil then
+		MonsterAI.ask(g, "meet", m, now)
+	end
+	MonsterAI.ask(g, "tick", g, now, ctx)
+	return m.unaware == true and MonsterAI.ask(g, "before", m, now, ctx) == true
+end
+
 -- what's in the air or under the ground: { at, fn }
 MonsterAI.pending = {} :: { any }
 MonsterAI.lastUpdate = nil :: number?
@@ -256,7 +319,7 @@ end
 -- raise it right as the blow lands to turn it (server/HunterLive strikePlayer). Big things wind
 -- up longer; a swarm barely at all; an enraged one quicker. It lands only if the target is
 -- still in reach when it does.
-MonsterAI.BLOW = { min = 0.3, max = 0.62, perSize = 0.05, swarm = 0.72, enraged = 0.85, slack = 2.5 }
+MonsterAI.BLOW = { min = 0.3, max = 0.62, perSize = 0.05, swarm = 0.72, enraged = 0.85, slack = 2.5, behind = 0.55 }
 local function windOf(m: any): number
 	local B = MonsterAI.BLOW
 	local w = math.clamp(B.min + (m.def.size or 1) * B.perSize, B.min, B.max)
@@ -283,6 +346,12 @@ local function blow(m: any, tgt: any, mult: number, ctx: any)
 	end
 	if m.npcHunter then m.model:SetAttribute("ActionPose","strike") m.model:SetAttribute("ActionAt",workspace:GetServerTimeNow()) end
     local wind = windOf(m)
+	local pack = if m.formation and not m.boss and not m.mid and not m.npcHunter then m.formation else nil
+	if pack and MonsterAI.ask(pack, "behind", tgt, root) then
+		-- (from where you don't look: long enough to hear it and turn round)
+		wind = math.max(wind, MonsterAI.BLOW.behind)
+		MonsterAI.Pack.count.behind += 1
+	end
 	face(m, tgt.pos)
 	ctx.move(m, root.CFrame.Position)
 	-- (how long it draws back, so the client winds it up over just that: client/MonsterAnim)
@@ -317,6 +386,9 @@ local function blow(m: any, tgt: any, mult: number, ctx: any)
             and (not m.formation or not ctx.navigation or ctx.navigation.visible(r.CFrame.Position,p)) then
 			m.landed = (m.landed or 0) + 1
 			strike(m, tgt, mult, ctx)
+			if pack then
+				MonsterAI.ask(pack, "got", m, tgt, ctx.now, ctx)
+			end
 		else
 			m.whiffs = (m.whiffs or 0) + 1
 		end
@@ -1193,9 +1265,22 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 			return
 		end
 	end
+	-- (one of a hall's pack: PackMind has a say in where it goes, and when it strikes)
+	local pack = if m.formation and not m.formation.plain and not m.boss and not m.mid and not m.npcHunter then m.formation else nil
+	if pack and m.shakenUntil then
+		-- (its leader fell: it has lost heart, and strikes at nobody)
+		local to = MonsterAI.ask(pack, "lost", m, root.CFrame.Position, pos, now)
+		if m.shakenUntil then
+			ctx.move(m, if to then MonsterAI.steer(m, root.CFrame.Position, to) else root.CFrame.Position)
+			return
+		end
+	end
 	if not target or not pos then
 		ctx.move(m, m.home or root.CFrame.Position)
 		return
+	end
+	if kind ~= "player" and kind ~= "responder" then
+		pack = nil
 	end
 	-- a badly hurt beast backs off for a moment (never a boss, an elite or a summoned thing)
 	local T = MonsterAI.TACTICS
@@ -1250,6 +1335,10 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 		ctx.move(m, p)
 	end
 	if (m.retreatUntil or 0) > now then
+		if pack and not m.limps then
+			m.limps = true
+			MonsterAI.ask(pack, "act", m, "limp")
+		end
 		if m.regroupTo then
 			go(m.regroupTo)
 			return
@@ -1260,6 +1349,25 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 		return
 	end
 	m.regroupTo = nil
+	if m.limps then
+		m.limps = nil
+		if pack then
+			MonsterAI.ask(pack, "act", m, nil)
+		end
+	end
+	-- (it got one in, and laughs at you from out of reach; or it shot, and is somewhere else before you look)
+	if pack and (m.jeerUntil or 0) > now then
+		local off = flat(root.CFrame.Position - pos)
+		go(MonsterAI.ask(pack, "inside", m, pos + (if off.Magnitude > 0.1 then off.Unit else Vector3.new(1, 0, 0)) * (def.reach + 7)) or root.CFrame.Position)
+		return
+	end
+	if pack and m.shiftTo then
+		if (m.shiftTill or 0) > now then
+			go(m.shiftTo)
+			return
+		end
+		m.shiftTo = nil
+	end
 	-- a swarm that has just struck darts back out
 	if T.hitAndRun[def.beh] and (m.dartUntil or 0) > now then
 		local away = Vector3.new(root.CFrame.Position.X - pos.X, 0, root.CFrame.Position.Z - pos.Z)
@@ -1335,6 +1443,21 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
     if m.formation and not m.boss and (kind=="player" or kind=="responder") and dist<math.max(65,(def.range or 0)+10) then
         lane,group,reserve,angle=approach(m,target,away,now,KEEP_AWAY[beh])
     end
+	-- (whose turn it is: three to five are on you, by the rank. Whoever waits goes round you, feints, and
+	-- gives its place up)
+	if pack and group and not KEEP_AWAY[beh] then
+		if MonsterAI.ask(pack, "waits", m, kind, target, group, dist, now, ctx) then
+			local to = MonsterAI.ask(pack, "circle", m, tgt, pos, away, dist, group, now, ctx)
+			if to then
+				m.lane = nil
+				go(to)
+				return
+			end
+		end
+		if now < (m.busyUntil or 0) then
+			return -- (it beats its chest first)
+		end
+	end
     -- the ones that keep their distance: back off, close in, or hold and shoot
 	if KEEP_AWAY[beh] then
 		local band = math.max(14, def.range)
@@ -1359,6 +1482,9 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 			spec.id = def.basic
 			spec.basic = true
 			START[basic.mech](m, spec, tgt, ctx)
+			if pack then
+				MonsterAI.ask(pack, "shot", m, pos, away, now, ctx)
+			end
 			return
 		end
 		-- (and a blow, if you've come right up to it)
@@ -1378,6 +1504,9 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 		local a = m.flank * (1 + (if tac then tac.flank or 0 else 0) * 1.4)
 		local dir = Vector3.new(away.X * math.cos(a) - away.Z * math.sin(a), 0, away.X * math.sin(a) + away.Z * math.cos(a))
 		goal = pos + lead + dir * def.reach * 0.81
+	end
+	if pack and lane and dist > 13 then
+		goal = MonsterAI.ask(pack, "sweep", m, goal, away, dist) or goal -- (from two sides, not in a heap)
 	end
 	-- (a leader lets its pack go in first, while it still has one)
 	if beh == "leader" and dist < 16 and dist > def.reach and m.hum.Health > m.hum.MaxHealth * 0.6 and #ctx.allies(m, 25) >= 2 and math.floor(now) % 6 < 2 then
@@ -1413,6 +1542,7 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
     if dist < def.reach and now > m.cool then
         if group then
             if group.nextSwing>now or (reserve and dist>def.reach*.55) then return end
+            if pack and MonsterAI.ask(pack,"slot",group,now+windOf(m))==false then return end -- (one lands at a time)
             group.nextSwing=now+.24
         end
 		if T.hitAndRun[def.beh] then
@@ -1432,6 +1562,9 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 				cd *= 1 - tac.pressure
 				m.pressed = (m.pressed or 0) + 1
 			end
+		end
+		if pack and group then
+			cd *= MonsterAI.ask(pack, "pace", group) or 1 -- (while others wait, those whose turn it is strike the oftener)
 		end
 		m.cool = now + cd
 		if m.ambushNext then

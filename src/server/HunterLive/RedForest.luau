@@ -272,7 +272,7 @@ function Red.install(C: any): any
 		F.body = body
 
 		local function group(id: string, who: string, pos: Vector3, n: number, o2: any?): any
-			local g = { id = id, who = who, pos = pos, home = pos, n = n, full = n, list = {}, up = false, t = 1, formation = setmetatable({}, { __mode = "k" }), kinds = if who == "bear" then BEARS else ELVES }
+			local g = { id = id, who = who, pos = pos, home = pos, n = n, full = n, list = {}, up = false, t = 1, formation = setmetatable({ plain = true }, { __mode = "k" }), kinds = if who == "bear" then BEARS else ELVES }
 			for k, v in o2 or {} do
 				g[k] = v
 			end

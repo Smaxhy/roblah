@@ -1412,6 +1412,25 @@ local aiCtx: any = {
 	now = 0,
 	onHit = function() end,
 	targets = Npcs.targetsNear,
+	-- (whoever a sleeping hall could notice: asked once a beat, for all of them. server/HunterLive/PackMind)
+	hunters = function(): { any }
+		local out = {}
+		for _, player in Players:GetPlayers() do
+			local ch = player.Character
+			local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local h = ch and ch:FindFirstChildOfClass("Humanoid")
+			if hrp and h and h.Health > 0 and ch:GetAttribute("HunterLive") then
+				table.insert(out, { kind = "player", victim = player, pos = hrp.CFrame.Position })
+			end
+		end
+		for _, r in Npcs.responders do
+			local rr = r.model and r.model.PrimaryPart
+			if rr and r.hum.Health > 0 and r.kind == "hunter" and not r.knocked then
+				table.insert(out, { kind = "responder", victim = r, pos = rr.CFrame.Position })
+			end
+		end
+		return out
+	end,
 	allies = function(m: any, radius: number): { any }
 		local out = {}
 		local root = m.model.PrimaryPart
@@ -1481,11 +1500,20 @@ function Npcs.stepMonsters(onHit: (any, string, any) -> ())
 			end
 		end
 		if not root or m.hum.Health <= 0 then
+			if m.unaware ~= nil and not m.unminded then
+				m.unminded = true
+				pcall(MonsterAI.unmind, m) -- (nothing of the pack's stays on one that has fallen)
+			end
 			continue
 		end
 		-- (a decoy has it: it goes for that, and strikes at nothing. server/HunterLive/Plays)
 		if (m.lureUntil or 0) > now and m.lureAt then
 			m.hum:MoveTo(m.lureAt)
+			continue
+		end
+		-- (a hall's pack sleeps, eats and keeps watch till one of them notices somebody: PackMind)
+		if m.formation and MonsterAI.unaware(m, now, aiCtx) then
+			m.target = nil
 			continue
 		end
 		-- the nearest living thing it can sense: a player character, a Hunter, a civilian (or

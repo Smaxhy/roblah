@@ -1109,7 +1109,12 @@ function Dungeon.install(L: any)
 		end
         m.dungeon = inst.id
         m.dream = inst.dream -- (nothing for it, even if it falls as the Hunter wakes)
-        room.formation=room.formation or setmetatable({},{__mode="k"})
+        if not room.formation then
+            room.formation=setmetatable({},{__mode="k"})
+            -- (a hall's pack has a mind, server/HunterLive/PackMind; practice, a class trial and the street a break
+            -- pours into have rules of their own)
+            room.formation.plain=if inst.practice or inst.kind=="practice" or inst.kind=="break" or inst.storyDef or inst.trial then true else nil
+        end
         m.formation=room.formation
         m.doubleRaid=inst.kind=="double"
         m.home = at

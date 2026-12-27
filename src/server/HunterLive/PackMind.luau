@@ -19,17 +19,22 @@
 	              three seconds; one in six runs from you, and comes back when it has found itself again
 	  HABIT       every family has one that you can learn (Pack.HABIT)
 
-		Pack.meet(m, now)                     the first time it is stepped: is it awake
-		Pack.before(m, now, ctx) -> boolean   true: it hasn't noticed anybody yet (nothing else is asked of it)
-		Pack.rouse(m, now, ctx, first?, at?)  it wakes; the first one shouts
-		Pack.tick(g, now, ctx)                once a beat for a hall: has its leader fallen
-		Pack.waits(m, target, lanes, dist, now) -> boolean     it isn't this one's turn
-		Pack.circle(m, tgt, pos, away, dist, lanes, now, ctx) -> Vector3     where it goes meanwhile
-		Pack.sweep(m, goal, away, dist) -> Vector3     from its own side, while it is still coming
-		Pack.pace(lanes) -> number            how much sooner those whose turn it is strike again
-		Pack.slot(lanes, land) -> boolean     nothing else lands just then
-		Pack.behind(tgt, root) -> boolean     it stands where you don't look
-		Pack.got(m, tgt, now, ctx)            a blow of its landed      Pack.shot(m, pos, away, now, ctx)   it shot
+		Pack.meet(m, now)                      the first time it is stepped: is it awake
+		Pack.before(m, now, ctx) -> boolean    true: it hasn't noticed anybody yet (nothing else is asked of it)
+		Pack.rouse(m, now, ctx, first?, at?)   it wakes; the first one shouts
+		Pack.tick(g, now, ctx)                 once a beat for a hall: has its leader fallen
+		Pack.lost(m, here, pos, now) -> Vector3?    it has lost heart: where it goes (nil: it stands and shakes)
+		Pack.waits(m, kind, target, lanes, dist, now, ctx) -> boolean    it isn't this one's turn
+		Pack.circle(m, tgt, pos, away, dist, lanes, now, ctx) -> Vector3    where it goes meanwhile
+		Pack.sweep(m, goal, away, dist) -> Vector3    from its own side, while it is still coming
+		Pack.pace(lanes) -> number             how much sooner those whose turn it is strike again
+		Pack.slot(lanes, land) -> boolean      nothing else lands just then
+		Pack.behind(tgt, root) -> boolean      it stands where you don't look
+		Pack.got(m, tgt, now, ctx)             a blow of its landed      Pack.shot(m, pos, away, now, ctx)   it shot
+		Pack.inside(m, p) -> Vector3           the same place, but never in the hall's walls
+	MonsterAI asks all of it through MonsterAI.ask: whatever fails in here switches it off for that hall, and
+	its monsters fight as they did before there was one. `formation.plain` does the same on purpose (a break
+	in the street, a class trial, practice, a Red Gate's forest: they have rules of their own).
 	On the model: PackAct with PackAt ("sleep", "eat", "guard", "scrap", "shout", "start", "cower" ...),
 	Feint (a counter), Eyes (whom it watches): client/PackMoves draws them on whatever body it has.
 ]]
@@ -104,6 +109,15 @@ local function act(m: any, id: string?)
 	m.model:SetAttribute("PackAt", workspace:GetServerTimeNow())
 end
 Pack.act = act
+-- (the same place, but never in the hall's walls)
+function Pack.inside(m: any, p: Vector3, margin: number?): Vector3
+	local L = m.leash
+	if not L then
+		return p
+	end
+	local x, z = math.max(1, L.size.X / 2 - (margin or 5)), math.max(1, L.size.Y / 2 - (margin or 5))
+	return Vector3.new(math.clamp(p.X, L.center.X - x, L.center.X + x), p.Y, math.clamp(p.Z, L.center.Z - z, L.center.Z + z))
+end
 local function facing(root: any, at: Vector3)
 	local here = root.CFrame.Position
 	local look = Vector3.new(at.X, here.Y, at.Z)
@@ -128,7 +142,7 @@ function Pack.meet(m: any, now: number)
 		for _, o in g.list do
 			if o.unaware then
 				o.unaware = false
-				o.hum.WalkSpeed = o.baseSpeed or o.hum.WalkSpeed
+				Pack.stride(o)
 				act(o, nil)
 			end
 		end
@@ -140,7 +154,16 @@ function Pack.meet(m: any, now: number)
 	end
 	m.unaware, m.alarm = true, 0
 	m.bornHp = m.hum.Health
-	m.hum.WalkSpeed = (m.baseSpeed or m.hum.WalkSpeed) * 0.42
+	m.paceWas = m.hum.WalkSpeed
+	m.paceIdle = m.paceWas * 0.42
+	m.hum.WalkSpeed = m.paceIdle
+end
+-- (its own pace again: only what was taken from it here, never what a slow or a rage has made of it since)
+function Pack.stride(m: any)
+	if m.paceWas and math.abs(m.hum.WalkSpeed - m.paceIdle) < 0.05 then
+		m.hum.WalkSpeed = m.paceWas
+	end
+	m.paceWas, m.paceIdle = nil, nil
 end
 -- the one the others follow: an elite, one whose kind leads, or the strongest there is
 local function leaderOf(g: any): any
@@ -164,9 +187,9 @@ end
 local function deal(g: any)
 	local n, last = 0, nil
 	for _, m in g.list do
-		if up(m) and not m.side and not m.boss and not m.mid then
+		if up(m) and not m.wing and not m.boss and not m.mid then
 			g.dealt = (g.dealt or 0) + 1
-			m.side = if g.dealt % 2 == 0 then 1 else -1
+			m.wing = if g.dealt % 2 == 0 then 1 else -1
 			if ordinary(m) and not m.elite and m ~= g.leader then
 				n, last = n + 1, m
 			end
@@ -240,7 +263,7 @@ function Pack.rouse(m: any, now: number, ctx: any, first: boolean?, at: Vector3?
 		return
 	end
 	m.unaware, m.act, m.rouseAt = false, nil, nil
-	m.hum.WalkSpeed = m.baseSpeed or m.hum.WalkSpeed
+	Pack.stride(m)
 	Pack.count.roused += 1
 	local root = rootOf(m)
 	if root and at then
@@ -329,12 +352,9 @@ function Pack.before(m: any, now: number, ctx: any): boolean
 			-- (the leader walks its round; the others keep to it, a few steps off)
 			local lead = g.leader
 			local close = if lead and lead ~= m and up(lead) and flat(rootOf(lead).CFrame.Position - here).Magnitude < 60 then rootOf(lead).CFrame.Position else nil
-			local home, L = close or m.home or here, m.leash
+			local home = close or m.home or here
 			local ang = ctx.rand() * math.pi * 2
-			local p = home + Vector3.new(math.cos(ang), 0, math.sin(ang)) * (7 + ctx.rand() * 9)
-			if L then
-				p = Vector3.new(math.clamp(p.X, L.center.X - L.size.X / 2 + 5, L.center.X + L.size.X / 2 - 5), p.Y, math.clamp(p.Z, L.center.Z - L.size.Y / 2 + 5, L.center.Z + L.size.Y / 2 - 5))
-			end
+			local p = Pack.inside(m, home + Vector3.new(math.cos(ang), 0, math.sin(ang)) * (7 + ctx.rand() * 9))
 			m.goTo, m.actT = p, now + 4 + ctx.rand() * 3
 			ctx.move(m, p)
 		end
@@ -596,7 +616,7 @@ function Pack.circle(m: any, tgt: any, pos: Vector3, away: Vector3, dist: number
 				end
 			end
 		end
-		m.way = if first and m.side then m.side elseif math.abs(push) > 0.02 then (if push > 0 then 1 else -1) else (if ctx.rand() < 0.5 then 1 else -1)
+		m.way = if first and m.wing then m.wing elseif math.abs(push) > 0.02 then (if push > 0 then 1 else -1) else (if ctx.rand() < 0.5 then 1 else -1)
 	end
 	local a = (m.way or 1) * (if h == "stalk" or h == "stream" then 0.62 else 0.42)
 	local dir = Vector3.new(away.X * math.cos(a) - away.Z * math.sin(a), 0, away.X * math.sin(a) + away.Z * math.cos(a))
@@ -604,17 +624,12 @@ function Pack.circle(m: any, tgt: any, pos: Vector3, away: Vector3, dist: number
 end
 -- while it is still coming: round its own side of you, the nearer the straighter
 function Pack.sweep(m: any, goal: Vector3, away: Vector3, dist: number): Vector3
-	local side = m.side
+	local side = m.wing
 	if not side or m.elite or dist < 13 or dist > 75 then
 		return goal
 	end
 	local w = Vector3.new(-away.Z, 0, away.X)
-	local to, L = goal + w * side * math.min(17, (dist - 11) * 0.55), m.leash
-	if L then
-		-- (never into the hall's walls)
-		to = Vector3.new(math.clamp(to.X, L.center.X - L.size.X / 2 + 4, L.center.X + L.size.X / 2 - 4), to.Y, math.clamp(to.Z, L.center.Z - L.size.Y / 2 + 4, L.center.Z + L.size.Y / 2 - 4))
-	end
-	return to
+	return Pack.inside(m, goal + w * side * math.min(17, (dist - 11) * 0.55), 4)
 end
 -- it got one in
 function Pack.got(m: any, tgt: any, now: number, ctx: any)

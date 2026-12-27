@@ -163,6 +163,21 @@ local function designOf(model: Model): any?
 	local ok, d = pcall(Kit.design, id)
 	return if ok then d else nil
 end
+-- (what it does when it isn't striking: asleep, eating, on guard, round you, out of heart. client/PackMoves.
+-- One whose body it can't move goes on as it always did)
+local Packs: any = nil
+local function packs(): any
+	if Packs == nil then
+		local ok, mod = pcall(function()
+			return require(script.Parent:FindFirstChild("PackMoves") :: any)
+		end)
+		Packs = if ok and mod then mod else false
+		if Packs then
+			Packs.anim = MonsterAnim
+		end
+	end
+	return Packs
+end
 -- ── ITS FEET STAY ON THE FLOOR. A stride that straightens a bent knee, or a crouch of the body its legs
 -- hang from, puts a foot through the ground: a stud or three on a boss. Each leg is followed down to
 -- where it touches the floor (the design's Sole points), and the body is carried up by as much as the
@@ -1342,6 +1357,14 @@ local function animate(r: any, dt: number, t: number)
 		local ok, a, b, c = pcall(require(script.Parent.BossDance).staged, r.model)
 		if ok and a then
 			stJoints, stBody, stStill = a, b, c or 0
+		end
+	end
+	-- (and how a pack behaves: never over a scene, a throw, or a chest that lies in wait)
+	if not (stJoints or stBody or flung or r.disguised or r.packOff) and r.aloftK < 0.02 and packs() then
+		local ok, err = pcall(Packs.pose, r, t, pose, layer)
+		if not ok then
+			r.packOff = true
+			warn("[MonsterAnim] no pack moves on " .. tostring(r.model:GetAttribute("Kind")) .. ": " .. tostring(err))
 		end
 	end
 
