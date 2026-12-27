@@ -821,7 +821,8 @@ do
 			if d.Name == "Pillar" and d.Size.X > 20 then
 				pillar = true
 			end
-			if d.Name == "Letter" and d.Material == Enum.Material.Neon then
+			-- (a lit letter is drawn as light: client/FxShipped)
+			if d.Name == "Letter" and (d.Material == Enum.Material.Neon or d:GetAttribute("Worn")) then
 				stone = true
 			end
 		end
