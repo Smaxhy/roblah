@@ -22,6 +22,8 @@
 		played.button(parent, choice, order) -> TextButton?     a button of its own look, or nil
 		played.skips(choice) -> bool   drawn here, not as a button in the list
 		played.said(choice)            it was pressed: shown before the server has answered
+		played.again()                 no answer came: the same things can be pressed again (or nil)
+		played.keys() -> { { btn, press } }   more things a number key presses (or nil)
 		played.stop()                  the card goes, or a choice was made
 ]]
 
@@ -466,6 +468,12 @@ function PlayedCard.mount(ctx: any, o: any, pending: any): any
 			return nil
 		end,
 	}
+	-- (for the kinds that are files of their own: words that write themselves, and the card as it is now)
+	local at = pending
+	o.write = write
+	o.now = function(): any
+		return at
+	end
 	local mount: any = MOUNT[kind]
 	if not mount then
 		local m = part(if kind == "look" then "PlayedLook" else "PlayedHands")
@@ -477,6 +485,11 @@ function PlayedCard.mount(ctx: any, o: any, pending: any): any
 			-- (it still can be answered: the choices are there as buttons)
 			warn("[PlayedCard] " .. kind .. ": " .. tostring(err))
 		end
+	end
+	local update = out.update
+	out.update = function(p: any)
+		at = p
+		update(p)
 	end
 	return out
 end

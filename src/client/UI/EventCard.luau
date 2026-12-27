@@ -1210,7 +1210,9 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			-- (the card itself goes along: a scene kit reads its hour and season from its words)
 			if finale then lastCall(banner,pending.id) return end
             if tide then bellReef(banner,pending.id) return end
-			local drawn = art.draw(banner, pending.art, seed, { fade = C.paper, card = { title = pending.title, text = pending.text } })
+			-- (a picture you look round in holds still: UI/PlayedLook)
+			local still = pending.play ~= nil and pending.play.kind == "look"
+			local drawn = art.draw(banner, pending.art, seed, { fade = C.paper, card = { title = pending.title, text = pending.text }, still = still })
 			-- a little life in it (a flickering sign, rain, a passing train), unless effects are off
 			if drawn and Kit.effects and art.animate then
 				art.animate(drawn)
@@ -1667,6 +1669,13 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		end
 		local btn = (played and played.button(choices, choice, i * 2)) or choiceButton(ctx, choices, choice, i * 2)
 		table.insert(allButtons, btn)
+		if choice.found then
+			-- (something you found opened this one)
+			local tag = new("TextLabel", { Name = "FoundTag", BackgroundColor3 = Theme.dim.blue, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, Text = "FOUND", FontFace = F.uiBold, TextSize = 12, TextColor3 = C.accentHi, ZIndex = 4, Parent = btn }, { Kit.corner(5), Kit.padding(0, 7, 0, 7) })
+			if choice.fresh then
+				Motion.pop(tag, 1.2)
+			end
+		end
 		local picker = nil
 		if choice.clash and choice.enabled and not choice.battle and choice.clash.approaches and #choice.clash.approaches > 0 then
 			picker = approachRow(ctx, choices, choice.clash, choice.stakes, i * 2 + 1, function(approachId, approachButton)
@@ -1716,6 +1725,10 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	end
 	-- (a computer) 1, 2, 3...: the choices you can take, top to bottom, as the caps say
 	local function numberThem()
+		-- (what can be pressed in the picture comes after the choices: UI/PlayedLook)
+		for _, it in if played and played.keys then played.keys() else {} do
+			table.insert(pressers, it)
+		end
 		for n, it in pressers do
 			local badge = it.btn:FindFirstChild("Badge") or it.btn:FindFirstChild("Face")
 			local cap: any = badge and badge:FindFirstChild("KeyCap")
@@ -1775,6 +1788,9 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			table.clear(allButtons)
 			table.clear(pressers)
 			committed = false
+			if not again and played.again then
+				played.again()
+			end
 			if again then
 				-- (the scene is set: what's said now is what counts)
 				if pending.play.kind == "talk" then

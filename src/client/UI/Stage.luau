@@ -1076,6 +1076,7 @@ local function hunterDiorama(ctx: any, parent: Instance, scene: string?, seed: n
 	vf:SetAttribute("Season", tostring(env.season))
 	vf:SetAttribute("Weather", tostring(env.weather))
 	vf:SetAttribute("Parts", meta.parts)
+	vf:SetAttribute("FloorY", meta.y or 0) -- (UI/PlayedLook stands things on it)
 	vf:SetAttribute("BuildMs", math.floor((meta.firstMs or meta.ms or 0) * 10 + 0.5) / 10)
 	-- you, in the place's pose (a shovel or an umbrella only out in the street)
 	local at = meta.at or { -2.4, 0.8 }
