@@ -60,6 +60,12 @@ Moves.WANT = {
 	riposte = { near = true, held = 0.9 }, shell = { near = true, held = 0.7 }, lives = { near = true, held = 0.7 },
 	banner = { big = 0.3, crowd = 0.1, any = true }, lend = { low = 1.2, held = 0.2 }, vow = { held = 0.6, big = 0.3, any = true },
 	pack = { big = 0.4 }, hush = { near = true, crowd = 0.35 }, ["inout/spot"] = { crowd = 0.4, min = 2, moves = true }, ["inout/self"] = { near = true, crowd = 0.4, min = 2, moves = true },
+	thread = { far = true, crowd = 0.2 }, ["grown/blade"] = { near = true, big = 0.3 }, ["grown/shield"] = { held = 0.4, wall = true }, bowl = { near = true, moves = true },
+	juggle = { near = true, moves = true }, carry = { far = true, crowd = 0.2, moves = true }, ["carry/drop"] = { near = true, moves = true }, opening = { near = true, big = 0.5 },
+	stowaway = { far = true, held = 0.2 }, guided = { crowd = 0.2 }, ["guided/pillar"] = { low = 0.6, crowd = 0.1 }, locks = { crowd = 0.3 },
+	["locks/hands"] = { crowd = 0.4, min = 2, moves = true }, longshot = { long = true }, paint = { crowd = 0.3 }, ["paint/wall"] = { crowd = 0.2, wall = true },
+	["bond/give"] = { low = 0.5, any = true }, ["bond/step"] = { low = 0.8, any = true }, ["bond/share"] = { never = true }, ["bond/fetch"] = { never = true },
+	garden = { big = 0.3, crowd = 0.2 }, ["garden/light"] = { near = true, low = 0.6 },
 	-- (moves without a play: by their shape)
 	nova = { near = true, crowd = 0.3 }, shockwave = { near = true, crowd = 0.3 }, slash = { near = true }, cone = { near = true, crowd = 0.2 }, orbit = { near = true, crowd = 0.2 },
 	dash = { far = true }, leap = { far = true }, blink = { far = true }, taunt = { near = true, held = 0.4 }, field = { crowd = 0.3 }, rain = { crowd = 0.3 },
@@ -70,7 +76,9 @@ Moves.WANT = {
 Moves.HAND = {
 	["SET OFF"] = { 0.9, 1.7 }, ["SEND IT"] = { 0.18, 0.34 }, ["CASH IN"] = { 3, 4.6 }, ["BREAK IT"] = { 0.9, 1.5 }, LOOSE = { 1.2, 2.2 },
 	SHOVE = { 0.8, 1.3 }, HAUL = { 0.7, 1.2 }, CHANGE = { 1.1, 2 }, RETURN = { 0.9, 1.6 }, ["GIVE BACK"] = { 1.6, 2.2 }, BURST = { 2.2, 3.8 },
-	MEND = { 3.2, 4.8 }, SEND = { 1, 2 }, CHARGE = { 3, 5 }, PULL = { 1, 1.8 }, ["CALL IT"] = false, CRASH = false,
+	MEND = { 3.2, 4.8 }, SEND = { 1, 2 }, CHARGE = { 3, 5 }, PULL = { 1, 1.8 }, ["CALL IT"] = false, CRASH = { 0.9, 1.4 },
+	["DROP IT"] = { 1.2, 2.2 }, ["ALL OF IT"] = { 2.4, 4 }, AGAIN = { 0.5, 0.75 }, AWAY = { 0.55, 0.8 }, DOWN = { 0.55, 0.8 }, WHIP = { 1.5, 2.4 }, ["STEP OUT"] = { 1.2, 2.1 },
+	SHOOT = { 1.5, 2.3 },
 } :: { [string]: any }
 
 -- what the body does with it (client/NpcPoses), as it goes off and at the beats that follow
@@ -81,20 +89,22 @@ Moves.POSE = {
 	turret = "plant", trap = "plant", fence = "raise", shatter = "slam", roller = "push", loose = "raise", hook = "throw", seize = "push", tether = "throw",
 	drain = "push", link = "raise", swap = "spin", echo = "spin", ["echo/mirror"] = "thrust", decoy = "roll", ["anchor/line"] = "thrust", anchor = "plant", ride = "ram", flow = "thrust",
 	["veil/smoke"] = "roll", ["veil/burrow"] = "plant", skyfall = "leap", riposte = "brace", shell = "brace", lives = "raise", banner = "plant", lend = "push", vow = "brace",
-	pack = "call", hush = "raise", inout = "raise", thread = "thrust",
+	pack = "call", hush = "raise", inout = "raise", thread = "thrust", grown = "spin", ["grown/shield"] = "brace", bowl = "push", juggle = "raise", carry = "ram", ["carry/drop"] = "leap",
+	opening = "thrust", stowaway = "roll", guided = "push", ["guided/pillar"] = "raise", locks = "gather", longshot = "aim", paint = "push", bond = "push", garden = "plant",
 	dash = "thrust", leap = "leap", blink = "spin", nova = "slam", shockwave = "slam", slash = "spin", cone = "push", taunt = "taunt", ward = "brace", dome = "raise",
 } :: { [string]: any }
 Moves.BEAT = {
 	loose = { cut = "spin", shot = "loose", quake = "slam", out = "push", one = "push", rain = "push" }, beat = { cuts = "spin", thrusts = "thrust", steps = "thrust", rings = "slam", columns = "slam" },
 	burst = "push", smash = "slam", dash = "thrust", dive = "slam", shove = "push", cash = "push", mark = "raise", crash = "slam", change = "spin", snap = "thrust", answer = "thrust",
 	give = "slam", pounce = "call", pull = "spin", slam = "slam", throw = "throw",
+	up = "raise", spike = "slam", off = "push", whip = "throw", fall = { carry = "slam" },
 } :: { [string]: any }
 
 local V3 = Vector3.new
 local rnd = math.random
 
 function Moves.install(L: any): any
-	local X: any = { runs = 0, landed = 0 }
+	local X: any = { runs = 0, landed = 0, used = {} } -- (used: [play form] = times; tests read it)
 	local P: any, H: any = nil, nil
 	local serial = 0
 	local now_: any = nil -- whose move this is, while it runs
@@ -315,13 +325,16 @@ function Moves.install(L: any): any
 				base.lure(m, at, math.min(seconds, 2.5))
 			end
 		end
-		H.walking = {}
+		H.walking, H.cools = {}, {}
 		H.fx = function(what: string, d: any)
 			if type(d) == "table" and type(d.player) == "number" and d.player < 0 then
 				d.npc = true
+				if type(d.n) == "number" and d.n > 0 then
+					d.n = -d.n -- (a cast's number is its own: yours count up from one, theirs down)
+				end
 				local r = now_ and now_.r
 				local b = d.ev and Moves.BEAT[d.ev]
-				local id = if type(b) == "table" then b[d.form] else b
+				local id = if type(b) == "table" then b[d.form] or b[d.play] else b
 				if r and id and d.play and not (d.ev == "beat" and d.k == 1 and d.play == "string") then
 					L.pose(r, id)
 				end
@@ -431,7 +444,31 @@ function Moves.install(L: any): any
 			return
 		end
 		h = h or { 0.3, 0.48 }
-		task.delay(math.min(h[1] + rnd() * (h[2] - h[1]), math.max(0.1, (d.left or 1) - 0.1)), down)
+		local t = math.min(h[1] + rnd() * (h[2] - h[1]), math.max(0.1, (d.left or 1) - 0.1))
+		if d.word == "SHOOT" then
+			r.busyUntil = math.max(r.busyUntil or 0, os.clock() + t) -- (it steadies while they stand)
+		end
+		task.delay(t, down)
+	end
+	-- an aim that passes over them one by one (a mark for each), or draws a line across where they stand
+	local function drawn(r: any, key: any, ab: any, at: Vector3, look: Vector3)
+		local n = if ab.play == "locks" then 8 else 10
+		local list = if ab.play == "locks" then L.near(r, at, 18) else {}
+		local side = V3(-look.Z, 0, look.X)
+		if ab.form == "river" or rnd() < 0.4 then
+			side = look
+		end
+		for i = 1, n do
+			task.delay((i - 1) * (if ab.play == "locks" then 0.15 else 0.1), function()
+				if standing(r) then
+					local p = if #list > 0 then posOf(list[(i - 1) % #list + 1]) elseif ab.play == "locks" then nil else at + side * ((i - 1) / (n - 1) - 0.5) * 22
+					if p then
+						P.steer(key, { p.X, p.Y, p.Z })
+					end
+				end
+			end)
+		end
+		r.drawing = os.clock() + n * 0.15
 	end
 	-- their body: sprung up, dropped, set running (a player's own machine does that for a player)
 	function X.body(r: any, key: any, d: any)
@@ -488,7 +525,7 @@ function Moves.install(L: any): any
 		r.hum:MoveTo(root.Position + way * 24)
 	end
 	function X.busy(r: any, now: number): boolean
-		if r.key and r.prey and P then
+		if r.key and r.prey and P and now > (r.drawing or 0) then
 			local aim = aimOf(r)
 			if aim then
 				P.steer(r.key, aim)
@@ -553,6 +590,8 @@ function Moves.install(L: any): any
 		local s = 1 + rnd() * 0.8 + (w.crowd or 0) * math.min(4, o.crowd - 1)
 		if w.far then
 			s += if o.dist > 13 then 0.7 else -0.2
+		elseif w.long then
+			s += if o.dist > 22 then 0.7 else -0.6
 		end
 		if w.big then
 			s += if great(o.target) then w.big else -0.4
@@ -691,13 +730,19 @@ function Moves.install(L: any): any
 				plain(c)
 			end
 		end)
+		if ab.play == "locks" or ab.play == "paint" then
+			drawn(r, key, ab, at, look)
+		end
 		if not r.busyUntil or r.busyUntil < now + 0.35 then
 			r.busyUntil = now + 0.35
 		end
 		local id = Moves.POSE[(ab.play or "") .. "/" .. (ab.form or "")] or Moves.POSE[ab.play or ab.shape or "none"] or "raise"
 		L.pose(r, id)
+		msg.n = msg.n and -math.abs(msg.n)
 		L.fx("ability", msg)
 		X.runs += 1
+		local what = (ab.play or ab.shape or "?") .. " " .. (ab.form or "")
+		X.used[what] = (X.used[what] or 0) + 1
 		r.castN = (r.castN or 0) + 1
 		run()
 		if dmg > 0 then
@@ -722,6 +767,7 @@ function Moves.install(L: any): any
 		return c
 	end
 
+	X.go, X.wantOf, X.lands, X.build = go, wantOf, lands, build
 	-- one of a team at a time, a second apart, and never into the middle of yours
 	local streets: any = { castAt = -9 }
 	local function clear(o: any): boolean
