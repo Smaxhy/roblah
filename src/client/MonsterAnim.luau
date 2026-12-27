@@ -1700,6 +1700,12 @@ DRAW.shot = function(d)
 			tr.Color = ColorSequence.new(c:Lerp(Color3.new(1, 1, 1), 0.4), c)
 			tr.Transparency = NumberSequence.new(if kind == "boulder" then 0.6 else 0.2, 1)
 			tr.WidthScale = NumberSequence.new(1, 0)
+			local Soft = cfx()
+			if Soft and Soft.softTrail then
+				Soft.softTrail(tr)
+			elseif w > 0.47 then
+				tr.Texture, tr.TextureMode = "rbxasset://textures/particles/explosion01_implosion_main.dds", Enum.TextureMode.Stretch
+			end
 			tr.Parent = p
 			if kind == "ball" then
 				local F = cfx()
@@ -2077,11 +2083,18 @@ DRAW.dust = function(d)
 			pcall(F.dust, at - Vector3.new(0, 0.5, 0), math.max(1, (d.r or 4) * 0.35), 8, c)
 			pcall(F.groundRing, at - Vector3.new(0, 0.5, 0), c, d.r or 4, { dust = true, glow = false })
 		else
-			local puff = fxPart(Vector3.one * 2, CFrame.new(at), c, Enum.Material.SmoothPlastic, Enum.PartType.Ball, 0.3)
-			effect(0.7, { puff }, function(a, ps)
-				ps[1].Size = Vector3.one * (2 + a * (d.r or 4))
-				ps[1].Transparency = 0.3 + a * 0.7
+			-- (still smoke: a ball that swells is a ball)
+			local puff = fxPart(Vector3.one, CFrame.new(at), c, Enum.Material.SmoothPlastic, nil, 1)
+			pcall(function()
+				local pe = Instance.new("ParticleEmitter")
+				pe.Texture = "rbxasset://textures/particles/smoke_main.dds"
+				pe.Color, pe.Rate, pe.LightInfluence, pe.Drag = ColorSequence.new(c), 0, 1, 2
+				pe.Lifetime, pe.Speed, pe.SpreadAngle = NumberRange.new(0.6, 1), NumberRange.new(4, 10), Vector2.new(80, 80)
+				pe.Size, pe.Transparency = NumberSequence.new(1.5, math.min(9, (d.r or 4) * 1.4)), NumberSequence.new(0.45, 1)
+				pe.Parent = puff
+				require(script.Parent:WaitForChild("FxWatch")).emit(pe, 8)
 			end)
+			effect(1.1, { puff }, function() end)
 		end
 	end
 end

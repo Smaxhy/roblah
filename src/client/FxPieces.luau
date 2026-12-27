@@ -477,6 +477,13 @@ function FxPieces.bolt(P: any, a: Vector3, b: Vector3, o: any?)
 	local n = clamp(floor(L / 3 + 1.5), 2, if P.low then 4 else 7)
 	local cf = CFrame.lookAt(a, b, if math.abs((b - a).Unit.Y) > 0.98 then V(1, 0, 0) else UP)
 	local from, w = a, o.w or 0.3
+	if w > 0.85 then
+		-- (a thick one is strands round a thick one, each broken its own way: one line this wide is a band)
+		for _ = 1, if P.low then 1 else 2 do
+			FxPieces.bolt(P, a, b, { w = w * 0.35, life = (o.life or 0.24) * 1.2, t0 = o.t0, color = P.hue, bright = 5 })
+		end
+		w = 0.85
+	end
 	for i = 1, n do
 		local u = i / n
 		local off = if i == n then 0 else L * 0.075
@@ -1235,7 +1242,7 @@ function FxPieces.ground(P: any, at: Vector3, R: number, o: any?)
 						elseif kind ~= "ice" and kind ~= "plank" and Fx.gems() then
 							props.Gem = if i % 2 == 0 then "slabA" else "slabB"
 							props.Size = V(wide * 1.15, tall, thick)
-						elseif shape and (kind == "stone" or kind == "street") then
+						elseif kind == "stone" or kind == "street" then
 							-- (a splinter with one high corner, each turned its own way: a wedge shows you a flat board)
 							shape = Enum.PartType.CornerWedge
 							roll += (i % 4) * pi / 2
@@ -1933,7 +1940,7 @@ local FIGURE: { [string]: any } = {
 function FxPieces.seal(P: any, at: Vector3, R: number, life: number, o: any?)
 	o = o or {}
 	local fig = FIGURE[o.figure or P.class] or FIGURE.mage
-	local g = onFloor(P, at, 0.07)
+	local g = if o.air then at else onFloor(P, at, 0.07) -- (air: it hangs where it is said)
 	local t0 = o.t0 or 0
 	local draw = o.draw or min(0.3, life * 0.4)
 	local turn0 = o.turn or 0
@@ -2100,6 +2107,33 @@ function FxPieces.smoke(P: any, at: Vector3, R: number, life: number, o: any?)
 			Fx.emitAt("screen", F(g + round(i * 2.4) * R * 0.45), max(2, floor(n * 0.35)), c, R / 11)
 		end)
 	end
+end
+
+-- A CLOUD, A BANK OF MIST: smoke that hangs about a thing that moves or stands (it is hidden, only its place
+-- counts). size: how broad the puffs get (Roblox stops at 10). o: thick (0..1), rate, rise
+function FxPieces.fog(P: any, host: BasePart, color: Color3, size: number, o: any?)
+	o = o or {}
+	host.Transparency = 1
+	pcall(function()
+		local thick = o.thick or 0.7
+		local s = clamp(size, 2, 10)
+		local pe = Instance.new("ParticleEmitter")
+		pe.Name = "Fog"
+		pe.Texture = (require((script.Parent :: any).FxShipped) :: any).shown("rbxasset://textures/particles/smoke_main.dds")
+		pe.Color = ColorSequence.new(color:Lerp(WHITE, 0.12), color)
+		pe.LightInfluence, pe.LightEmission = 0.35, 0
+		pe.Shape, pe.ShapeStyle = Enum.ParticleEmitterShape.Sphere, Enum.ParticleEmitterShapeStyle.Volume
+		pe.Lifetime = NumberRange.new(1.7, 2.7)
+		pe.Rate = (o.rate or 7) * (if P.low then 0.5 else 1)
+		pe.Speed = NumberRange.new(0.2, 1.2)
+		pe.SpreadAngle = Vector2.new(180, 180)
+		pe.Acceleration = V(0, o.rise or 0, 0)
+		pe.Rotation, pe.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-14, 14)
+		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, s * 0.6), NumberSequenceKeypoint.new(1, s) })
+		pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.18, 1 - thick), NumberSequenceKeypoint.new(0.7, 1 - thick * 0.7), NumberSequenceKeypoint.new(1, 1) })
+		pe.Parent = host
+		Watch.emit(pe, if P.low then 2 else 5)
+	end)
 end
 
 -- a low wall walking outward from r0 to R: solid, so the reach of a blow is a thing you see coming

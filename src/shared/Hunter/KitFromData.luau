@@ -949,8 +949,25 @@ local function always(): (boolean, string?)
 	return true, nil
 end
 function KitFromData.arms(): boolean
-	return not armsOff and next(KitCodec.arms()) ~= nil
+	return (not armsOff or KitFromData.solid) and next(KitCodec.arms()) ~= nil
 end
+-- Roblox said no to meshes in this place: everything is drawn with its own shapes instead (Hunter/SolidKit)
+KitFromData.solid = false
+local function useSolids()
+	if KitFromData.solid or not KitFromData.notAllowed then
+		return
+	end
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("SolidKit")) :: any).start()
+	end)
+	KitFromData.solid = ok
+	if ok then
+		log("no meshes may be built here (Game Settings > Security > Allow Mesh / Image APIs): weapons, the city and the dungeons are drawn with plain shapes fitted to them")
+	else
+		warn("[BitLeveling] kit: the plain shapes didn't start: " .. tostring(err))
+	end
+end
+KitFromData.useSolids = useSolids
 -- let go of what no one wears, the longest unworn first, until `room` more triangles fit -> do they?
 function KitFromData.armsTrim(room: number, first: boolean?): boolean
 	if KitFromData.armsTris + room <= armsCap() then
@@ -1084,7 +1101,8 @@ function KitFromData.arm(name: string, first: boolean?)
 			end
 			if KitFromData.armsMade == 0 and rep and rep.refused then
 				armsOff = true
-				warn("[BitLeveling] kit: the weapons stay plain blocks: " .. tostring(rep.why))
+				warn("[BitLeveling] kit: no weapon meshes: " .. tostring(rep.why))
+				useSolids()
 			elseif again > 0 then
 				KitFromData.armsAgain += again
 				if again == #batch then
@@ -1295,6 +1313,7 @@ local function buildOne(kitName: string, share: number?)
 			hand(kitName, nil)
 		end
 		warn("[BitLeveling] kit: the " .. kitName .. " meshes stay parts: " .. tostring(report.why))
+		useSolids()
 		emit(kitName, "failed")
 		return
 	end

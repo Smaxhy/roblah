@@ -82,6 +82,7 @@ KitDresser.LITE_FROM = 120
 KitDresser.FULL_UNITS = 14
 KitDresser.LITE_BOSS = false
 KitDresser.CAP = 2600 -- world meshes laid at once
+KitDresser.SOLIDS = 1.4 -- (so many times that, where they are plain shapes: a block costs less than a mesh)
 KitDresser.UNITS = 70 -- units (not bosses) dressed at once
 KitDresser.MEM_GROWTH = 1500 -- MB the client may grow by while dressing before safe mode
 KitDresser.MEM_HARD = 6500 -- MB over which dressing stops whatever the growth
@@ -200,13 +201,21 @@ local function connect(signalOf: () -> any, fn: (...any) -> ()): any
 	return if ok then c else nil
 end
 
+-- (a piece drawn with Roblox's own shapes, Hunter/SolidKit: what changes on it changes on all of them)
+local function put(m: any, prop: string, v: any)
+	if m:GetAttribute("Solids") and MeshLibrary.solids then
+		MeshLibrary.solids.put(m, prop, v)
+	else
+		m[prop] = v
+	end
+end
 local function sync(rec: any, prop: string)
 	local p, m = rec.part, rec.mesh
 	if prop == "LocalTransparencyModifier" then
 		if p.LocalTransparencyModifier ~= 1 then
 			-- (the camera fading the character: the mesh fades, the part stays unseen)
 			if m and m.Parent then
-				m.LocalTransparencyModifier = p.LocalTransparencyModifier
+				put(m, "LocalTransparencyModifier", p.LocalTransparencyModifier)
 			end
 			p.LocalTransparencyModifier = 1
 		end
@@ -216,14 +225,13 @@ local function sync(rec: any, prop: string)
 		return
 	end
 	if prop == "Transparency" then
-		m.Transparency = meshAlpha(rec, p.Transparency)
-	elseif prop == "Color" then
-		m.Color = p.Color
-	elseif prop == "Material" then
-		m.Material = p.Material
-	elseif prop == "Reflectance" then
-		m.Reflectance = p.Reflectance
+		put(m, prop, meshAlpha(rec, p.Transparency))
+	elseif prop == "Color" or prop == "Material" or prop == "Reflectance" then
+		put(m, prop, p[prop])
 	elseif prop == "Size" then
+		if m:GetAttribute("Solids") then
+			return -- (each solid has its own)
+		end
 		local from = m.Size
 		m.Size = p.Size
 		local role = m:GetAttribute("KitRole")
@@ -251,7 +259,7 @@ local function track(p: BasePart, m: BasePart?)
 	end
 	if m then
 		m:SetAttribute("KitClient", true)
-		m.Transparency = meshAlpha(rec, p.Transparency)
+		put(m, "Transparency", meshAlpha(rec, p.Transparency))
 	end
 	table.insert(rec.conns, connect(function()
 		return p.Changed
@@ -337,7 +345,7 @@ end
 
 local MonsterKit: any = nil -- (Hunter/MonsterKit: monsters with a design of their own)
 local function fromData(): boolean
-	return KitFromData ~= nil and KitFromData.source() == "data"
+	return KitFromData ~= nil and (KitFromData.source() == "data" or KitFromData.solid == true and KitFromData.source() == nil)
 end
 
 -- (a weapon's own meshes are always this client's, with a published kit too: Hunter/KitFromData.arm;
@@ -480,13 +488,26 @@ local function undressWorld(rec: any)
 	rec.laid = 0
 end
 
+local function cap(): number
+	return KitDresser.CAP * (if WorldKit.solids and WorldKit.solids() then KitDresser.SOLIDS else 1)
+end
 local function dressWorld(rec: any): number
 	local p = rec.part
 	if not p.Parent then
 		forgetWorld(rec)
 		return 0
 	end
+	-- (plain shapes, Hunter/SolidKit: more of them the nearer it is)
+	local solids = WorldKit.solids and WorldKit.solids()
+	local focus = solids and limited() and focusAt()
+	if focus then
+		rec.fine = solids.detail((rec.at - focus).Magnitude)
+		solids.most = rec.fine
+	end
 	local ok, n, hid = pcall(WorldKit.dressOne, p, worldHide)
+	if solids then
+		solids.most = solids.PROP
+	end
 	if not ok then
 		errors += 1
 		return 0
@@ -832,7 +853,7 @@ function KitDresser.dress(unit: Instance, kind: string?, mode: string?): number
 		end
 		return if ok then n else 0
 	end
-	if not MeshLibrary.ready() then
+	if not MeshLibrary.ready() and not MeshLibrary.solids then
 		return 0
 	end
 	if mode == "live" and serverDressed(unit) and not armed(unit) then
@@ -1100,10 +1121,30 @@ function KitDresser.tick(now: number?)
 			end
 		end
 	end
+	-- (plain shapes: what you walked up to gets more of them, what you left behind fewer, a few at a time)
+	local solids = WorldKit and WorldKit.solids and WorldKit.solids()
+	if solids then
+		local list = {}
+		for _, rec in dressedW do
+			local d = (rec.at - focus).Magnitude
+			if rec.fine and (solids.detail(d * 1.15) > rec.fine or solids.detail(d * 0.8) < rec.fine) then
+				rec.d = d
+				table.insert(list, rec)
+			end
+		end
+		table.sort(list, function(a, b)
+			return a.d < b.d
+		end)
+		for i = 1, math.min(#list, 10) do
+			undressWorld(list[i])
+			dressWorld(list[i])
+		end
+	end
 	-- at the cap: the dressed ones outside the radius go first, furthest first, for nearer ones
 	-- (and well over it, the level has just gone down: client/Graphics. The furthest go, near or not)
-	local over = worldLaid > KitDresser.CAP * 1.02
-	if over or (worldLaid >= KitDresser.CAP and candAt <= #candidates) then
+	local most = cap()
+	local over = worldLaid > most * 1.02
+	if over or (worldLaid >= most and candAt <= #candidates) then
 		local out = {}
 		for _, rec in dressedW do
 			local d = (rec.at - focus).Magnitude
@@ -1116,7 +1157,7 @@ function KitDresser.tick(now: number?)
 			return a.d > b.d
 		end)
 		for _, rec in out do
-			if worldLaid < KitDresser.CAP * (if over then 1 else 0.9) then
+			if worldLaid < most * (if over then 1 else 0.9) then
 				break
 			end
 			undressWorld(rec)
@@ -1178,7 +1219,7 @@ function KitDresser.stepWorld(budget: number?): number
 	local t0 = os.clock()
 	local laid = 0
 	while candAt <= #candidates do
-		if worldLaid >= KitDresser.CAP then
+		if worldLaid >= cap() then
 			break
 		end
 		local rec = candidates[candAt]
@@ -1395,7 +1436,7 @@ function KitDresser.start(opts: any?)
 				if #pending > 512 then
 					table.clear(pending)
 				end
-				if next(queued) ~= nil and MeshLibrary.ready() then
+				if next(queued) ~= nil and (MeshLibrary.ready() or MeshLibrary.solids) then
 					KitDresser.flush(KitDresser.BUDGET / 2)
 				end
 			end)
@@ -1412,7 +1453,7 @@ function KitDresser.start(opts: any?)
 					KitDresser.consider(d)
 				end
 			end
-			if next(queued) ~= nil and (MeshLibrary.ready() or WorldKit.ready()) then
+			if next(queued) ~= nil and (MeshLibrary.ready() or WorldKit.ready() or MeshLibrary.solids) then
 				local remaining=budget-(os.clock()-t0)
                 if remaining>0 then KitDresser.flush(math.min(remaining,budget*.62)) end
 			end

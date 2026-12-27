@@ -116,9 +116,17 @@ if process.args[1] ~= "alike" then
 		-- (the pack of blades: they need your own blows)
 		kickable = true, ringed = true }
 	local n = 0
-	local only = process.env.PLAY_ONLY -- (a pattern: just these plays, for the beats)
+	local only = process.env.PLAY_ONLY -- (a pattern, or a few with commas: just these plays, for the beats)
+	local function wanted(play: string): boolean
+		for _, x in string.split(only or "", ",") do
+			if string.find(play, x) then
+				return true
+			end
+		end
+		return false
+	end
 	for play, p in MP.PLAYS do
-		if only and not string.find(play, only) then
+		if not wanted(play) then
 			continue
 		end
 		for form in p.forms do
@@ -266,7 +274,9 @@ local function always(what: string): boolean
 end
 local MOVES = { dash = true, flow = true, anchor = true, ride = true, veil = true, swap = true, skyfall = true, hook = true, facing = true, gates = true, trail = true, height = true, decoy = true,
 	-- (the pack of blades: server/HunterLive/PlaysBlades)
-	carry = true, stowaway = true, seesaw = true }
+	carry = true, stowaway = true, seesaw = true,
+	-- (the pack of magic: server/HunterLive/PlaysMagic)
+	["bond step"] = true }
 do
 	for _, class in F.CLASSES do
 		local fams = {}
@@ -304,7 +314,7 @@ do
 						if b == "dash" then
 							dash += 1
 						end
-						if MOVES[b] then
+						if MOVES[b] or MOVES[b .. " " .. tostring(MP.sigOf(ab).form)] then
 							moving += 1
 						end
 						for j = i + 1, #l do

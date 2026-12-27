@@ -99,7 +99,13 @@ local function street(): any
 	end
 	return { rooms = { {}, { center = V(0, 0, 0), bossSpot = CF.new(0, 0, 0), entry = V(0, 0, 100), size = V(400, 1, 400), height = 300 } } }
 end
-local layout = if WORLD then street() else DB.build({ theme = DB.themeFor({ boss = id }), rank = scene.rank, seed = 3, origin = V(0, 0, 0), parent = place, stages = { { kind = "halls" }, { kind = "boss", boss = id } } })
+-- (the door that shuts: the room it really shuts on, under a Double Dungeon's first hall)
+local double = nil
+if SCENE == "doorCloses" then
+	local theme = DB.themeFor({ boss = id })
+	double = DB.build({ kind = "double", theme = theme, rank = 3, seed = 5, origin = V(0, 0, 0), parent = place, stages = DB.plan({ kind = "double", rank = 3, seed = 5, stages = { { kind = "halls" }, { kind = "halls" }, { kind = "halls" }, { kind = "boss", boss = id } } }) })
+end
+local layout = if double then double elseif WORLD then street() else DB.build({ theme = DB.themeFor({ boss = id }), rank = scene.rank, seed = 3, origin = V(0, 0, 0), parent = place, stages = { { kind = "halls" }, { kind = "boss", boss = id } } })
 local room = layout.rooms[2]
 local mood = env.lighting
 mood.ClockTime, mood.Brightness, mood.Ambient, mood.OutdoorAmbient = 0, 1, roblox.Color3.fromRGB(70, 72, 92), roblox.Color3.fromRGB(60, 62, 80)
@@ -107,6 +113,9 @@ local spot = room.bossSpot or CF.new(room.center)
 spot = if typeof(spot) == "CFrame" then spot.Position else spot
 local toDoor = room.entry or room.center
 toDoor = if typeof(toDoor) == "CFrame" then toDoor.Position else toDoor
+if double and room.near then
+	toDoor = room.near
+end
 local way = V(toDoor.X - spot.X, 0, toDoor.Z - spot.Z)
 way = if way.Magnitude > 1 then way.Unit else V(0, 0, 1)
 local actors = {}
@@ -207,7 +216,7 @@ if not hum then
 	hum = roblox.Instance.new("Humanoid")
 	hum.Parent = me.model
 end
-hum.Health = 100
+hum.Health = if process.env.DOWN then 0 else 100 -- (DOWN=1: you are down)
 local player = env.services.Players.LocalPlayer
 player.Character = me.model
 env.services.Players.GetPlayers = function()

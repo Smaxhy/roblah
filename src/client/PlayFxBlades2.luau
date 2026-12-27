@@ -14,7 +14,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 	local pi, sin, cos, max, min, clamp = math.pi, math.sin, math.cos, math.max, math.min, math.clamp
 	local out, into = G.out, G.into
 	local P, blow, hoop, furrow, lie, side = Z.P, Z.blow, Z.hoop, Z.furrow, Z.lie, Z.side
-	local GOLD = Color3.fromRGB(255, 208, 96)
+	local GOLD = Color3.fromRGB(255, 208, 96) -- art: gold light of a held blow
 	local function round(a: number): Vector3
 		return V(cos(a), 0, sin(a))
 	end

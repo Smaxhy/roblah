@@ -468,15 +468,15 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		if i == 1 and m then
 			local land, o = run.land, run.origin
 			local lo, hi = nil, nil
-			for x = 200, 400, 24 do
-				for z = 0, 200, 24 do
-					local a, b = land.floor(x, z), land.floor(x + 24, z)
-					if not lo and land.isLand(x, z) and land.isLand(x + 24, z) and not land.roofed(x, z) and b - a > 6 and b - a < 12 then
-						lo, hi = Vector3.new(x + 4, a, z), Vector3.new(x + 28, b, z)
+			for x = -300, 900, 4 do
+				for z = -300, 500, 24 do
+					local a, b = land.floor(x, z), land.floor(x + 8, z)
+					if not lo and land.isLand(x, z) and land.isLand(x + 30, z) and not land.roofed(x, z) and not land.roofed(x + 8, z) and b - a > 6 and b - a < 12 and land.floor(x + 30, z) == b then
+						lo, hi = Vector3.new(x, a, z), Vector3.new(x + 24, b, z)
 					end
 				end
 			end
-			check(lo ~= nil, "a ledge in the jungle to try it on")
+			check(lo ~= nil, "a ledge on the island to try it on")
 			if lo then
 				m.model:PivotTo(CFrame.new(o + lo + Vector3.new(0, 3, 0)))
 				t.put(hana.p, o + hi + Vector3.new(3, 4, 0))

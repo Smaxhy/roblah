@@ -887,7 +887,7 @@ local function scaleModel(model: Model, k: number)
 			j.C0 = j.C0 - j.C0.Position + j.C0.Position * k
 			j.C1 = j.C1 - j.C1.Position + j.C1.Position * k
 		elseif d:IsA("Attachment") then
-			d.Position *= k
+			d.CFrame = d.CFrame - d.CFrame.Position + d.CFrame.Position * k
 		elseif d:IsA("SpecialMesh") then
 			d.Scale *= k
 		elseif d:IsA("Humanoid") then
@@ -1110,11 +1110,36 @@ end
 -- ════════════════════════════════════════════════════════════════════════════
 -- THE EFFECTS (parts of the film's own, moved by its clock: slow motion slows them too)
 -- ════════════════════════════════════════════════════════════════════════════
+-- Drawn with the game's own pieces (client/FxPieces, client/FxBody: the ones the moves use, Beams and
+-- Roblox's own particles). A film used to cut its slashes, bolts and streaks out of lit boxes. Those are
+-- only what is left if the pieces can't be had at all.
 local Fx = {}
 FightCine.Fx = Fx
+local function pieces(film: any, at: Vector3, color: Color3, dir: Vector3?, f: (any, any, any) -> ()): boolean
+	local X, B = clientMod("FxPieces"), clientMod("FxBody")
+	if not X or not X.look or film.plainFx then
+		return false
+	end
+	local ok, err = pcall(function()
+		-- (one hot heart, one colour, and no more of it than a phone can take: look asks the device)
+		f(X, B, X.look({ at = at, dir = dir, hue = color, me = true, tier = 4 }))
+	end)
+	if not ok then
+		local W = clientMod("FxWatch")
+		if W then
+			W.fail("a film's effect", err)
+		end
+	end
+	return ok
+end
 
 -- a ring across the floor, growing and fading
 function Fx.ring(film: any, pos: Vector3, color: Color3, r0: number, r1: number, dur: number, thick: number?)
+	if pieces(film, pos, color, nil, function(X, _B, P)
+		X.ring(P, pos, r1 * 0.9)
+	end) then
+		return
+	end
 	local width = math.max(0.18, (thick or 0.12) * 2.2)
 	local n = math.clamp(math.floor(r1 * 2.2), 14, 40)
 	local segs = ringSegs(film.folder, n, color, 0.2, "FxRing")
@@ -1139,6 +1164,14 @@ end
 -- a crescent of light across a blow, facing the way cf looks (point it at the camera): the arc
 -- goes round cf's look axis, its middle at cf's up, sweeping across in `dur`
 function Fx.slash(film: any, cf: CFrame, color: Color3, radius: number, span: number?, dur: number?)
+	-- (the sweep's arc runs in the plane of its own right and look, its middle ahead)
+	if pieces(film, cf.Position, color, cf.UpVector, function(X, B, P)
+		local arc = CFrame.fromMatrix(cf.Position, cf.RightVector, -cf.LookVector, -cf.UpVector)
+		B.sweep(P, arc, radius, dur or 0.45, 1.3)
+		X.sparks(P, cf.Position + cf.UpVector * radius * 0.6, radius, { dir = cf.RightVector, spread = 40, n = 14 * P.q })
+	end) then
+		return
+	end
 	local n = 11
 	local sp = math.rad(span or 150)
 	local parts = {}
@@ -1167,6 +1200,12 @@ function Fx.slash(film: any, cf: CFrame, color: Color3, radius: number, span: nu
 end
 -- streaks shooting out of a point (speed lines in the world)
 function Fx.streaks(film: any, pos: Vector3, color: Color3, n: number, len: number, dur: number, flatOnly: boolean?)
+	if pieces(film, pos, color, nil, function(X, _B, P)
+		X.core(P, pos, math.clamp(len * 2, 3, 9), { ground = false })
+		X.sparks(P, pos, len * 2.4, { n = n * 1.5 * P.q, spread = if flatOnly then 70 else 180 })
+	end) then
+		return
+	end
 	local parts, dirs = {}, {}
 	local rnd = Random.new(math.floor(pos.X * 13 + pos.Z * 7 + n))
 	for i = 1, n do
@@ -1198,6 +1237,10 @@ function Fx.debris(film: any, pos: Vector3, color: Color3, n: number, spread: nu
 	for i = 1, n do
 		local s = (size or 0.8) * rnd:NextNumber(0.5, 1.4)
 		local p = mk(film.folder, { name = "FxRock", size = V3(s, s * 0.8, s), cf = CF(pos + V3(rnd:NextNumber(-1, 1), 0.4, rnd:NextNumber(-1, 1))), color = color:Lerp(BLACK, rnd:NextNumber(0, 0.35)), material = M.Slate })
+		local Shipped = clientMod("FxShipped")
+		if Shipped then
+			Shipped.cut(p) -- (broken off something: a splinter, never a cube)
+		end
 		table.insert(parts, p)
 		vel[i] = V3(rnd:NextNumber(-1, 1) * spread, rnd:NextNumber(10, 22), rnd:NextNumber(-1, 1) * spread)
 		spin[i] = V3(rnd:NextNumber(-6, 6), rnd:NextNumber(-6, 6), rnd:NextNumber(-6, 6))
@@ -1218,6 +1261,9 @@ end
 -- dust rolling out along the floor
 function Fx.dust(film: any, pos: Vector3, n: number, size: number?, color: Color3?)
 	cfx("dust", pos, size or 2, n, color)
+	if clientMod("CombatFx") and not film.plainFx then
+		return
+	end
 	local parts, dirs = {}, {}
 	for i = 1, n do
 		local a = (i / n) * math.pi * 2
@@ -1241,6 +1287,17 @@ function Fx.dust(film: any, pos: Vector3, n: number, size: number?, color: Color
 end
 -- motes of light rising (a monster coming apart, mana let go)
 function Fx.motes(film: any, pos: Vector3, color: Color3, n: number, spread: number, height: number, dur: number)
+	if pieces(film, pos, color, nil, function(X, B, P)
+		X.embers(P, pos, math.max(2, spread), dur)
+		for k = 0, 2 do
+			X.later(dur * 0.22 * k, function()
+				X.petals(P, pos + V3(0, height * 0.15 * k, 0), spread, n * 0.5 * P.q, { rise = height / dur, life = dur * 0.6 })
+			end)
+		end
+		B.haze(P, pos + V3(0, height * 0.35, 0), math.min(9, spread * 2.4), dur * 0.8, { a = 0.45 })
+	end) then
+		return
+	end
 	local parts, from, sp = {}, {}, {}
 	local rnd = Random.new(math.floor(pos.X * 5 + pos.Z * 9 + n))
 	for i = 1, n do
@@ -1259,6 +1316,14 @@ function Fx.motes(film: any, pos: Vector3, color: Color3, n: number, spread: num
 end
 -- a pillar of light (a buff, a clear)
 function Fx.pillar(film: any, pos: Vector3, color: Color3, height: number, width: number, dur: number)
+	if pieces(film, pos, color, nil, function(X, B, P)
+		B.beacon(P, pos, width * 0.7, dur, math.clamp(height / 18, 0.8, 1.9))
+		X.ring(P, pos, width * 1.4)
+		X.petals(P, pos + V3(0, 1, 0), width * 0.6, 16 * P.q, { rise = 9, life = dur * 0.8 })
+		Fx.flare(film, pos + V3(0, 3, 0), color, 2.6, 24, dur)
+	end) then
+		return
+	end
 	local core = mk(film.folder, { name = "FxPillarCore", shape = Enum.PartType.Cylinder, size = V3(height, width * 0.3, width * 0.3), cf = CF(pos + V3(0, height / 2, 0)) * ANG(0, 0, math.rad(90)), color = color:Lerp(WHITE, 0.4), material = M.Neon, transparency = 0.35 })
 	local shell = mk(film.folder, { name = "FxPillar", shape = Enum.PartType.Cylinder, size = V3(height, width, width), cf = core.CFrame, color = color, material = M.ForceField, transparency = 0.55 })
 	local l = light(core, color, 22, 0)
@@ -1283,6 +1348,11 @@ function Fx.flare(film: any, pos: Vector3, color: Color3, bright: number, range:
 end
 -- mana gathering into a point (a wind-up): bits drawn in, a growing glow
 function Fx.gather(film: any, posOf: () -> Vector3, color: Color3, dur: number)
+	if pieces(film, posOf(), color, nil, function(X, _B, P)
+		X.gather(P, posOf, dur, { R = 4.5, dim = 0 })
+	end) then
+		return
+	end
 	local parts, offs = {}, {}
 	local rnd = Random.new(7)
 	for i = 1, 14 do
@@ -1310,6 +1380,13 @@ function Fx.gather(film: any, posOf: () -> Vector3, color: Color3, dur: number)
 end
 -- a ghost of someone where they were (an afterimage): their visible parts, in a colour
 function Fx.ghost(film: any, actor: any, color: Color3, dur: number)
+	local F = clientMod("CombatFx")
+	if F and F.afterimage and not film.plainFx and actor.model:FindFirstChild("Head") then
+		-- (a limb of light where each limb was; copies of the limbs were a man of boxes)
+		if pcall(F.afterimage, actor.model, color, dur, actor.pos) then
+			return
+		end
+	end
 	local parts = {}
 	local n = 0
 	for _, p in actor.model:GetDescendants() do
@@ -1320,6 +1397,11 @@ function Fx.ghost(film: any, actor: any, color: Color3, dur: number)
 				pcall(function()
 					(g :: Part).Shape = (p :: Part).Shape
 				end)
+				-- (a round head is a mesh in a box: without it the ghost had a cube on its shoulders)
+				local round = p:FindFirstChildOfClass("SpecialMesh")
+				if round then
+					round:Clone().Parent = g
+				end
 			end
 			table.insert(parts, g)
 		end
@@ -1332,6 +1414,13 @@ function Fx.ghost(film: any, actor: any, color: Color3, dur: number)
 end
 -- a bolt of mana from one point to another (a jagged line)
 function Fx.bolt(film: any, a: Vector3, b: Vector3, color: Color3, dur: number?)
+	if pieces(film, b, color, b - a, function(X, _B, P)
+		X.bolt(P, a, b, { w = 0.6, life = dur or 0.35 })
+		X.bolt(P, a, b, { w = 0.3, life = (dur or 0.35) * 0.8, t0 = 0.05 })
+		X.core(P, b, 4, { ground = false })
+	end) then
+		return
+	end
 	local parts = {}
 	local n = 7
 	local rnd = Random.new(math.floor(a.X * 3 + b.Z * 5))
@@ -1352,6 +1441,23 @@ end
 -- something flying from a to b (an arrow, a fireball, a thrown shield), then what it does there
 function Fx.shot(film: any, a: Vector3, b: Vector3, color: Color3, dur: number, size: number?, onHit: (() -> ())?)
 	local s = size or 0.5
+	if pieces(film, a, color, b - a, function(X, _B, P)
+		X.missile(P, a, b, dur, if s < 0.4 then "arrow" else "shard", { size = math.clamp(s * 2, 0.7, 1.6), arc = V3(0, 1.2, 0) })
+	end) then
+		film:anim({}, dur, function(k: number)
+			if k >= 1 and onHit then
+				local f = onHit
+				onHit = nil
+				pcall(function()
+					pieces(film, b, color, b - a, function(X, _B, P)
+						X.core(P, b, 5, { ground = false })
+					end)
+					f()
+				end)
+			end
+		end)
+		return
+	end
 	local head = mk(film.folder, { name = "FxShot", shape = Enum.PartType.Ball, size = V3(s, s, s), cf = CF(a), color = color:Lerp(WHITE, 0.4), material = M.Neon, transparency = 0.1 })
 	local tail = mk(film.folder, { name = "FxShotTail", size = V3(s * 0.5, s * 0.5, 0.1), cf = CF(a), color = color, material = M.Neon, transparency = 0.35 })
 	local hit = false
@@ -1377,7 +1483,11 @@ function Fx.crystals(film: any, pos: Vector3, color: Color3, n: number, dur: num
 	for i = 1, n do
 		local a = i / n * math.pi * 2
 		local s = 0.5 + (i % 3) * 0.2
-		local p = mk(film.folder, { name = "FxCrystal", size = V3(s, s * 1.8, s), cf = CF(pos), color = color:Lerp(WHITE, 0.2), material = M.Glass, transparency = 0.15 })
+		local p = mk(film.folder, { name = "FxCrystal", size = V3(s, s * 1.8, s), cf = CF(pos), color = color:Lerp(WHITE, 0.2), material = M.SmoothPlastic, transparency = 0 })
+		local Shipped = clientMod("FxShipped")
+		if Shipped then
+			Shipped.cut(p) -- (a crystal comes to a point)
+		end
 		table.insert(parts, p)
 		d[i] = { a = a, r = 2 + (i % 4) * 0.9, h = 3 + (i % 5) * 1.1 }
 	end
@@ -1387,7 +1497,7 @@ function Fx.crystals(film: any, pos: Vector3, color: Color3, n: number, dur: num
 			local q = d[i]
 			local a = q.a + k * 2.2
 			p.CFrame = CF(pos + V3(math.sin(a) * q.r * e, q.h * e + math.sin(k * 8 + i) * 0.2, math.cos(a) * q.r * e)) * ANG(0, k * 6 + i, math.rad(45))
-			p.Transparency = 0.15 + 0.85 * clamp01((k - 0.75) / 0.25)
+			p.Transparency = clamp01((k - 0.75) / 0.25)
 		end
 	end)
 end

@@ -225,6 +225,8 @@ local function loadHarness()
 	return Harness
 end
 
+local REFUSED = require("@lune/process").env.MESHES == "refused"
+
 -- ── boot ────────────────────────────────────────────────────────────────────
 function Rig.boot(device: any, opts: any?)
 	opts = opts or {}
@@ -243,6 +245,14 @@ function Rig.boot(device: any, opts: any?)
 		return { FilterType = roblox.Enum.RaycastFilterType.Exclude, FilterDescendantsInstances = {}, IgnoreWater = true }
 	end }
 	Loader.globals.OverlapParams = Loader.globals.RaycastParams
+	-- MESHES=refused: what a device that can't make meshes shows (Hunter/GarbClient and KitFromData have
+	-- given up: its plain parts, no modelled clothes, no weapon's own model)
+	if REFUSED then
+		h.require(h.sharedRoot.Hunter.GarbClient).failed = true
+		h.require(h.sharedRoot.Hunter.KitFromData).state = function()
+			return "failed"
+		end
+	end
 	-- the live city's people stand still and its Gates wait (humanoids don't walk in Lune, and a
 	-- Gate opening mid-picture would cover it with its toasts); a driver opens one with h.openGate
 	if type(h.Config.hunterLive) == "table" and opts.liveCity ~= false then
@@ -485,6 +495,9 @@ end
 -- (once for each mesh) and the renderer draws it. The square limb under a modelled one isn't drawn.
 local garbShapes: { [string]: any } = {}
 local function garbShape(h, key: string): any
+	if REFUSED then
+		return nil
+	end
 	if garbShapes[key] == nil then
 		garbShapes[key] = false
 		local ok, err = pcall(function()
@@ -528,6 +541,9 @@ end
 -- goes along and those blocks stay out. Each triangle has its own paint, so nothing is shared.
 local armShapes: { [string]: any } = {}
 local function armShape(h, role: string): any
+	if REFUSED then
+		return nil
+	end
 	if armShapes[role] == nil then
 		armShapes[role] = false
 		local ok, err = pcall(function()
@@ -564,6 +580,22 @@ local function armShape(h, role: string): any
 end
 local function partsOf(h, vp)
 	local parts = {}
+	if REFUSED then
+		-- (as GarbClient does then: what a box can stand in for is one, the face and the hair are their plain ones)
+		local GarbC, R6Rig = h.require(h.sharedRoot.Hunter.GarbClient), h.require(h.sharedRoot.Hunter.R6Rig)
+		for _, m in vp:GetDescendants() do
+			if m:IsA("Model") and m:GetAttribute("R6Look") ~= nil then
+				pcall(R6Rig.plainFace, m)
+				pcall(R6Rig.plainHair, m)
+				for _, p in m:GetDescendants() do
+					if p:IsA("BasePart") and p:GetAttribute("GarbMesh") then
+						GarbC.plain(p)
+						p:SetAttribute("StandIn", if p.Transparency < 1 then true else nil)
+					end
+				end
+			end
+		end
+	end
 	local under = {}
 	local modelled: { [string]: boolean } = {}
 	for _, d in vp:GetDescendants() do
@@ -592,7 +624,7 @@ local function partsOf(h, vp)
 				class = "Garb", garb = arm, size = ENCODE.Vector3(d.Size), cframe = ENCODE.CFrame(d.CFrame), color = ENCODE.Color3(d.Color),
 				material = d.Material.Name, transparency = 0,
 			})
-		elseif type(garb) == "string" then
+		elseif type(garb) == "string" and not d:GetAttribute("StandIn") then
 			if garbShape(h, garb) then
 				h.garbMeshes = h.garbMeshes or {}
 				h.garbMeshes[garb] = garbShapes[garb]

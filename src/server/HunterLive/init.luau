@@ -3140,6 +3140,14 @@ function HunterLive.install(S)
 			return type(inst) == "table" and inst.foe or nil
 		end
 		PW.ways = require(script.Ways).install(H, PW.traits)
+		-- (the powers each Hunter picks for the Gate they're in: in front of both)
+		PW.powers = require(script.GatePowers).install(H, PW.traits, {
+			slots = function(player: Player): any
+				local session = S.sessions[player]
+				local life = session and lifeOf(session)
+				return if life then barOf(session, life, classOf(life)) else nil
+			end,
+		})
 		-- (what each Monarch alone can do, from the first class upgrade on)
 		PW.reigns = require(script.Reigns).install(PW, H, {
 			hurt = hurt, sessions = S.sessions, lifeOf = lifeOf,
@@ -4497,6 +4505,7 @@ function HunterLive.install(S)
 			end })
 			D = Dungeon.install({
 				haul = Haul,
+				powers = PW.powers, -- (three to pick from, on the way in and between halls: HunterLive/GatePowers)
                 tuneMob=require(script.MobRank),
 				-- (what a Hunter Level gave for good: Hunter/Milestones)
 				perk = function(player: Player, id: string): boolean
@@ -6224,6 +6233,12 @@ function HunterLive.install(S)
 	-- snap a frozen bystander out of it
 	-- THE MOUNT KEY (Hunter/Controls "mount", H; Hunter/Rides): on the best ride the life owns,
 	-- or off it again. Out in the city only: never in a Gate or the sparring hall.
+	-- one of the three powers they were shown (client/UI/PowerPick)
+	function handlers.hwPower(player, _session, payload)
+		local i = type(payload) == "table" and tonumber(payload.pick) or 0
+		local ok, why = PW.powers.pick(player, math.floor(i :: number))
+		return { ok = ok, error = why }
+	end
 	function handlers.hwMount(player, session)
 		local life = lifeOf(session)
 		local w = walking[player]
