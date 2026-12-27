@@ -759,7 +759,17 @@ Rig.run(h, function()
 			check((L().flags.homeTier or 0) == tier, string.format("room %d is added and paid", tier), L().flags.homeTier)
 		end
 		PU.close()
-		-- (the owner: "alot of guis are empty") a slow answer, then none, then a good one
+		-- (the owner: "alot of guis are empty") a slow answer, then none, then a good one. UI/Kit ask: from the
+		-- first moment there are soft shapes where its things will stand, or what was there the last time
+		local function filled(): boolean
+			local said = 0
+			for _, d in layer:GetDescendants() do
+				if d:IsA("TextLabel") and #d.Text > 1 and d.TextTransparency < 0.9 then
+					said += 1
+				end
+			end
+			return h.has("Asking") or said >= 6
+		end
 		for _, how in { "slow", "nil", "error", "turned away" } do
 			local dead = how ~= "slow"
 			PU.open(layer, function(a, pl)
@@ -773,14 +783,14 @@ Rig.run(h, function()
 				return h.call(a, pl)
 			end, function() end, nil, nil)
 			h.wait(0.1)
-			check(h.findText("Loading your places...") ~= nil, "MY PLACES, " .. how .. ": says it's loading at once")
+			check(filled(), "MY PLACES, " .. how .. ": something is there at once")
 			h.wait(0.6)
 			if dead then
 				check(h.has("TryAgain"), "MY PLACES, " .. how .. ": offers Try again")
 				dead = false
 				h.press("TryAgain")
 			else
-				check(h.findText("Loading your places...") ~= nil, "MY PLACES, slow: still says so")
+				check(filled(), "MY PLACES, slow: and stays while it waits")
 			end
 			h.wait(1.4)
 			check(layer:FindFirstChild("Home", true) ~= nil and not h.has("TryAgain") and h.findText("Loading your places...") == nil, "MY PLACES, " .. how .. ": and then the places")
@@ -795,8 +805,7 @@ Rig.run(h, function()
 			return if dead then nil else h.call(a, pl)
 		end, function() end, nil)
 		h.wait(0.1)
-		-- (UI/Kit ask: soft shapes where its things will stand)
-		check(h.has("Asking"), "the forge shows that it's coming up")
+		check(filled(), "the forge isn't empty while it's coming up")
 		h.wait(0.6)
 		check(h.has("TryAgain"), "no answer: the forge offers Try again")
 		dead = false
@@ -826,13 +835,13 @@ Rig.run(h, function()
 			return if dead then nil else h.call(a, pl)
 		end, function() end, nil)
 		h.wait(0.1)
-		local said = h.has("Asking")
+		local said = filled()
 		h.wait(0.6)
 		local again = h.has("TryAgain")
 		dead = false
 		h.press("TryAgain")
 		h.wait(0.8)
-		check(said and again and not h.has("TryAgain") and not h.has("Asking"), "no answer: the Association shows that it's asking, offers Try again, and then opens")
+		check(said and again and not h.has("TryAgain") and not h.has("Asking"), "no answer: the Association isn't empty, offers Try again, and then opens")
 		pcall(AU.close)
 		h.wait(1.5) -- (the home is built again around you, with its new rooms)
 		local have = homes.inside[p1]
