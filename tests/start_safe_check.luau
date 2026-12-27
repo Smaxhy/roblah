@@ -108,10 +108,31 @@ local function until_(fn: () -> any, max: number): number?
 	return nil
 end
 
+local LIMBS = { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }
+local function worn(m: any): { boolean }
+	local on: { [string]: boolean }, out = {}, {}
+	for _, p in m:GetChildren() do
+		if p:IsA("BasePart") and p.Transparency < 0.9 then
+			on[p:GetAttribute("Limb") or p.Name] = true
+		end
+	end
+	for i, l in LIMBS do
+		out[i] = on[l] == true
+	end
+	return out
+end
 local function bodies(): (number, number)
 	-- (every picture of a person on the screen: how many show, how many of them lack a limb)
 	local n, bad = 0, 0
 	for _, m in h.realPlayerGui:GetDescendants() do
+		if m:IsA("Model") and m.Name == "PlainBody" and not m:FindFirstChild("Torso") then
+			-- (the same figure in Roblox's own parts, Hunter/GarbWedges: something of it on every limb)
+			n += 1
+			for _, l in worn(m) do
+				bad += if l then 0 else 1
+			end
+			continue
+		end
 		if m:IsA("Model") and m:FindFirstChild("Head") and m:FindFirstChild("Torso") and m.Torso.CFrame.Y > -100 then
 			n += 1
 			for _, l in { "Left Arm", "Right Arm" } do
@@ -517,10 +538,8 @@ local function driver()
 		FR.present(world, m)
 		local plain = world:FindFirstChild("PlainBody")
 		local limbs = 0
-		for _, l in FR.LIMBS do
-			if plain and plain:FindFirstChild(l) then
-				limbs += 1
-			end
+		for _, l in if plain then worn(plain) else {} do
+			limbs += if l then 1 else 0
 		end
 		h.wait(0.4)
 		check(limbs == 6 and (m:GetPivot().Position - home).Magnitude > 50 and world:FindFirstChild("PlainBody") ~= nil, "still being dressed: a plain body of six limbs stands there, the other is out of sight", limbs)

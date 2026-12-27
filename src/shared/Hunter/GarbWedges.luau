@@ -503,6 +503,7 @@ function GarbWedges.build(model: Instance, most: number, breathe: (() -> ())?): 
 		local limb = look.limbs[q.limb]
 		if not limb then continue end
 		local p = piece(q)
+		p:SetAttribute("Limb", q.limb)
 		p.Anchored = false
 		p.CFrame = limb.CFrame * q.cf
 		local w = Instance.new("Weld")
