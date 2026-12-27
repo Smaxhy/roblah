@@ -649,11 +649,13 @@ function Together.install(s: any)
 		local ok, why2 = rivalFight(player)
 		return { ok = ok, error = why2, toast = if ok then "Your rival steps out of the crowd." else nil }
 	end
-	function handlers.spotState(player: Player)
+	-- (all = true: the whole "Players here" page in one answer. It was three questions, one after the other)
+	function handlers.spotState(player: Player, _session: any, payload: any)
 		local life = lifeOf(player)
 		local st = spot[player]
 		local rival = life and Together.rivalOf(life)
-		return { ok = true, solo = st and st.solo or false, asked = st and st.asked ~= nil or false, rival = rival and { name = rival.name, class = rival.class, wins = rival.wins or 0, losses = rival.losses or 0 } or nil }
+		local all = type(payload) == "table" and payload.all == true
+		return { ok = true, tr = if all then handlers.tradeState(player) else nil, party = if all then handlers.partyList(player) else nil, solo = st and st.solo or false, asked = st and st.asked ~= nil or false, rival = rival and { name = rival.name, class = rival.class, wins = rival.wins or 0, losses = rival.losses or 0 } or nil }
 	end
 
 	Players.PlayerRemoving:Connect(function(p)

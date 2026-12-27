@@ -312,6 +312,15 @@ local function dressOnce(key: string, opts: any, pool: any, simple: boolean?, ba
 		look.aura = "none"
 		look.eyeGlow = "none"
 	end
+	-- (what was chosen for them by hand is laid over it last, as in Looks.forPerson: it was lost here. A
+	-- haircut says whose figure it is, unless that was chosen too)
+	local chosen = if type(opts.overrides) == "table" then opts.overrides else {}
+	if chosen.hair ~= nil and chosen.figure == nil then
+		look.figure, look.beard = Looks.figureOf(key, chosen.hair)
+	end
+	for f, v in chosen do
+		look[f] = v
+	end
 	look.gear = "none"
 	if not uniform and not (opts.student or opts.staff) then
 		look = Looks.harmony(look, key)

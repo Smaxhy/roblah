@@ -6,16 +6,17 @@
 		RankDay.kindOf(cardId) -> "rankday" | "leveler" | "reassess" | nil
 		RankDay.play(ctx, layer, pending)     -- yields until it's over (or skipped)
 		RankDay.build(layer, pending, o?)     -- the frames alone (tools/ui/states draws a beat:
-		                                         o.beat = "touch" | "climb" | "reveal")
+		                                         o.beat = "touch" | "climb" | "reveal"; o.hall: the
+		                                         words and the ladder that lie over the hall)
 
-	Four beats: the hall and the line ("RANK DAY", hand flat on the orb); the orb lighting from
-	its core while the ladder E D C B A S lights letter by letter; a flash and the rank's letter
-	slamming in, in the rank's colour, with a line under it (an S-rank's orb cracks and the
-	camera flashes pop round the edges; an A-rank's a single flash); and the fade. THE LEVELER's
-	reading climbs past S: the letters turn to question marks, the orb flashes three times, and
-	UNBOUNDED comes down instead of a letter. Tap once to hurry to the reveal, again (or SKIP,
-	Space, Enter, a pad's A or B) to close it. Reduced motion: no flashes, a shorter climb.
-	Shapes and light only.
+	IT IS A PLACE (client/ExamHall): you step out of the line, lay your hand on the orb, and the light
+	climbs through the hall while the ladder E D C B A S lights with it; the rank's letter comes to stand
+	in the ring behind the orb, the people who are there show what they think of it, and you turn round.
+	THE LEVELER's reading climbs past S and ends in a question mark: UNBOUNDED. Tap once to hurry to the
+	letter, again (or SKIP, Space, Enter, a pad's A or B) to close it. Reduced motion: the lens hardly
+	moves, no flashes.
+	Where that place can't be had ("3D effects" off, or nobody could be built in time) the same beats are
+	drawn flat: the orb, the ladder and the letter over it. There is never nothing to see.
 ]]
 
 local UserInputService = game:GetService("UserInputService")
@@ -153,6 +154,10 @@ function RankDay.build(layer: Instance, pending: any, o: any?): any
 		TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.44, orbPx / 2 + chipW + 40),
 		Size = UDim2.new(1, -48, 0, 48), ZIndex = 62,
 	})
+	-- (over the hall: the words and the ladder at the foot of the picture, no drawn orb and no drawn letter)
+	if opts.hall then
+		RankDay.over(S, narrow, chipW)
+	end
 	S.flash = new("Frame", { Name = "Flash", BackgroundColor3 = WHITE, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 70, Parent = S.root })
 	S.skip = Kit.button(S.root, "SKIP", C.mana or WHITE, function()
 		S.done = true
@@ -172,6 +177,39 @@ function RankDay.build(layer: Instance, pending: any, o: any?): any
 		RankDay.reveal(S, true)
 	end
 	return S
+end
+
+-- the frames as they lie over the hall
+function RankDay.over(S: any, narrow: boolean, chipW: number)
+	S.hall = true
+	S.root.BackgroundTransparency = 1
+	S.root:FindFirstChildOfClass("UIGradient").Enabled = false
+	for _, drawn in { S.root:FindFirstChild("Floor"), S.orb, S.letter } do
+		drawn.Parent = nil -- (the orb and the letter are real here)
+	end
+	S.caption.Text = "Your turn."
+	-- (a shade at the foot and at the head, so that the words can be read over anything)
+	for _, side in { { "Foot", 1, 90, 0.42 }, { "Head", 0, 270, 0.22 } } do
+		new("Frame", {
+			Name = side[1], BackgroundColor3 = C.shade, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, side[2]), Position = UDim2.fromScale(0, side[2]),
+			Size = UDim2.fromScale(1, side[4]), ZIndex = 61, Parent = S.root,
+		}, { new("UIGradient", { Rotation = side[3], Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.22) }) }) })
+	end
+	S.title.Position = UDim2.new(0.5, 0, 0, if narrow then 44 else 40)
+	S.sub.Position = UDim2.new(0.5, 0, 0, if narrow then 78 else 82)
+	S.ladder.AnchorPoint = Vector2.new(0.5, 1)
+	S.ladder.Position = UDim2.new(0.5, 0, 1, if narrow then -26 else -34)
+	S.caption.AnchorPoint = Vector2.new(0.5, 1)
+	S.caption.Position = UDim2.new(0.5, 0, 1, -(chipW + (if narrow then 34 else 46)))
+	S.caption.Size = UDim2.new(1, if narrow then -32 else -48, 0, if narrow then 40 else 26)
+	S.big = Kit.label(S.root, {
+		Name = "Big", Text = "", FontFace = F.display, TextSize = if narrow then Theme.type.big else Theme.type.stage, TextColor3 = WHITE, TextTransparency = 1,
+		TextStrokeTransparency = 1, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -(chipW + (if narrow then 76 else 76))), Size = UDim2.new(1, -32, 0, if narrow then 36 else 56), ZIndex = 64,
+	})
+	S.bigScale = new("UIScale", { Scale = 1, Parent = S.big })
+	-- (until everybody stands there: the dark, with the day's name on it)
+	S.cover = new("Frame", { Name = "Cover", BackgroundColor3 = C.shade, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 60, Parent = S.root })
 end
 
 -- a letter of the ladder lights
@@ -200,6 +238,14 @@ function RankDay.reveal(S: any, still: boolean?)
 		S.letter.Text = LETTERS[S.rank]
 		S.caption.Text = string.format("%s-RANK. %s", LETTERS[S.rank], LINES[S.rank])
 	end
+	if S.big then
+		-- (the letter itself stands in the hall's ring: here is what it's called)
+		S.big.Text = if S.kind == "leveler" then "UNBOUNDED" else LETTERS[S.rank] .. "-RANK"
+		S.caption.Text = if S.kind == "leveler" then "The orb can't read you. You're a Leveler (1 in 250)." else LINES[S.rank]
+		S.big.TextColor3 = col:Lerp(WHITE, 0.25)
+		S.big.TextTransparency = 0
+		return
+	end
 	S.letter.TextColor3 = col
 	S.letter.TextTransparency = 0
 	S.orbStroke.Color = col
@@ -214,14 +260,249 @@ function RankDay.reveal(S: any, still: boolean?)
 	end
 end
 
-local function sfx(ctx: any, name: string)
+local function sfx(ctx: any, name: string, opts: any?)
 	if ctx and ctx.sfx then
-		pcall(ctx.sfx, name)
+		pcall(ctx.sfx, name, opts)
 	end
+end
+
+-- ── THE PLACE ──────────────────────────────────────────────────────────────────────
+local function near(name: string, inUI: boolean?): any
+	local ok, m = pcall(function()
+		return require(((if inUI then UI else UI.Parent) :: any):FindFirstChild(name))
+	end)
+	return if ok then m else nil
+end
+-- how big somebody of that age is, beside a grown person
+local function sizeOf(age: any): number
+	local a = tonumber(age) or 20
+	return if a < 18 then math.clamp(0.5 + a * 0.03, 0.6, 1) else 1
+end
+-- who is there: you as you are now, and who came with you (your mother and father at twelve, your own
+-- family at a second reading). Plain data for client/ExamHall
+function RankDay.cast(life: any, kind: string): any
+	local RigView = near("RigView", true)
+	local look = life and life.appearance and RigView and RigView.lookOf(life.appearance)
+	if not look then
+		return nil
+	end
+	local you: any = { look = look, scale = sizeOf(life.age), opts = { civilian = true } }
+	if kind == "reassess" then
+		-- (a Hunter comes in their own gear)
+		pcall(function()
+			local shared = game:GetService("ReplicatedStorage"):FindFirstChild("LifeSim") :: any
+			you.opts = (require(shared.Hunter.OneLook) :: any).opts(life.appearance)
+			you.opts.weapon = false
+		end)
+	end
+	local kin = {}
+	local wanted = if kind == "reassess" then { "spouse", "partner", "child", "mother", "father" } else { "mother", "father", "grandparent", "sibling" }
+	for _, k in wanted do
+		for _, r in life.relations or {} do
+			if #kin < 2 and r.kind == k and r.alive ~= false and r.appearance then
+				local ok, l = pcall(RigView.lookOf, r.appearance)
+				if ok and l then
+					table.insert(kin, { look = l, scale = sizeOf(r.age) })
+				end
+			end
+		end
+	end
+	return { you = you, kin = kin }
+end
+
+-- true: it has played (or was skipped) in the hall; false: there is no hall to be had
+local function inTheHall(ctx: any, layer: Instance, pending: any): boolean
+	local World3D, ExamHall = near("World3D", true), near("ExamHall")
+	local life = ctx and ctx.state and ctx.state.life
+	local kind = RankDay.kindOf(pending and pending.id) or "rankday"
+	if not (World3D and ExamHall and life and World3D.available(ctx)) then
+		return false
+	end
+	local cast = RankDay.cast(life, kind)
+	if not cast then
+		return false
+	end
+	local S = RankDay.build(layer, pending, { hall = true })
+	local w = World3D.open(ctx, layer, { mood = "inside", fov = 52 })
+	if not w then
+		S.root:Destroy()
+		return false
+	end
+	local reduced = Motion.reduced()
+	local gold = Theme.tint.gold
+	local great = S.kind == "leveler" or S.rank >= 5
+	local Graphics = near("Graphics")
+	local lite = (Graphics ~= nil and Graphics.applied == "low") or (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled)
+	local cam = workspace.CurrentCamera
+	local size = cam and cam.ViewportSize
+	local World = near("WorldSfx")
+	local function flash(strength: number)
+		if not reduced then
+			S.flash.BackgroundTransparency = 1 - strength
+			tween(S.flash, 0.45, { BackgroundTransparency = 1 })
+		end
+	end
+	local hall = ExamHall.new({
+		parent = w.folder, kind = S.kind, rank = S.rank, you = cast.you, kin = cast.kin, lite = lite, calm = reduced,
+		aspect = if size and size.Y > 0 then size.X / size.Y else nil,
+		color = function(i: number): Color3
+			return Theme.rankColors[i] or WHITE
+		end,
+		gold = gold,
+		shake = function(how: string)
+			w:shake(how)
+		end,
+		on = {
+			touch = function()
+				sfx(ctx, "resonance")
+				S.caption.Text = "Hand flat on the orb."
+				tween(S.title, 0.5, { TextTransparency = 1 })
+				tween(S.sub, 0.5, { TextTransparency = 1 })
+			end,
+			lit = function(i: number)
+				RankDay.light(S, i)
+				S.caption.Text = "The light climbs..."
+				-- (each rank a step higher)
+				sfx(ctx, "tick", { pitch = 0.9 + i * 0.09 })
+				if i >= 4 then
+					sfx(ctx, "shimmer", { pitch = 0.8 + i * 0.05 })
+				end
+			end,
+			beyond = function(k: number)
+				S.caption.Text = "Past S... and still climbing."
+				flash(0.5)
+				sfx(ctx, "shatter", { pitch = 0.9 + k * 0.1 })
+				for i, chip in S.chips do
+					if (k + i) % 2 == 0 then
+						chip.label.Text = "?"
+					end
+				end
+			end,
+			hush = function()
+				S.caption.Text = ""
+			end,
+			reveal = function()
+				flash(if great then 0.85 else 0.45)
+				RankDay.reveal(S)
+				S.bigScale.Scale = if reduced then 1 else 1.7
+				S.big.TextTransparency = 1
+				tween(S.big, 0.24, { TextTransparency = 0 })
+				tween(S.bigScale, 0.3, { Scale = 1 })
+				sfx(ctx, "slam")
+				if S.kind == "leveler" then
+					sfx(ctx, "ending")
+				elseif S.rank >= 6 then
+					sfx(ctx, "shatter")
+					sfx(ctx, "spinWin")
+				elseif S.rank >= 4 then
+					sfx(ctx, "rankUp")
+				end
+				if great and World then
+					pcall(World.city, "cheer", Vector3.new(0, 4, -8), { duration = 3.5 })
+				end
+			end,
+		},
+	})
+	if not hall then
+		w:close()
+		S.root:Destroy()
+		return false
+	end
+
+	local t, last, hurried = 0, os.clock(), false
+	local plan = hall.plan
+	local function hurry()
+		if t >= plan.reveal then
+			S.done = true
+		elseif not hurried then
+			-- (straight to the letter: the ladder lights with it)
+			hurried = true
+			hall:jump(plan.reveal - 0.12)
+			t = plan.reveal - 0.12
+			for i = 1, (if S.kind == "leveler" then 6 else S.rank) do
+				RankDay.light(S, i)
+			end
+			S.title.TextTransparency, S.sub.TextTransparency = 1, 1
+		end
+	end
+	S.root.Activated:Connect(hurry)
+	local conn = UserInputService.InputBegan:Connect(function(inp: any)
+		local k = inp.KeyCode
+		if k == Enum.KeyCode.Space or k == Enum.KeyCode.Return or k == Enum.KeyCode.ButtonA or k == Enum.KeyCode.ButtonB then
+			S.done = true
+		end
+	end)
+	local ok, err = pcall(function()
+		-- everybody dressed first, behind the day's name; whoever isn't after this long comes as they are
+		w:setCamera(hall:lens(0))
+		local since = os.clock()
+		while not S.done and not (hall:whole() and os.clock() - since > 0.5) and os.clock() - since < 2.5 do
+			hall:step(0, task.wait())
+		end
+		tween(S.cover, 0.45, { BackgroundTransparency = 1 })
+		sfx(ctx, "whoosh")
+		last = os.clock()
+		while t < plan.out and not S.done do
+			task.wait()
+			local now = os.clock()
+			local dt = math.min(0.1, now - last)
+			last = now
+			t += dt
+			hall:step(t, dt)
+			w:setCamera(hall:lens(t))
+		end
+	end)
+	conn:Disconnect()
+	if not ok then
+		warn("[RankDay] " .. tostring(err))
+	end
+	-- out: into the dark, then the hall is taken down behind it
+	S.cover.ZIndex = 71
+	S.cover.BackgroundTransparency = if ok then 1 else 0
+	tween(S.cover, 0.3, { BackgroundTransparency = 0 })
+	local gone = os.clock()
+	while ok and os.clock() - gone < 0.32 do
+		local dt = math.min(0.1, task.wait())
+		t += dt
+		pcall(function()
+			hall:step(t, dt)
+			w:setCamera(hall:lens(t))
+		end)
+	end
+	hall:destroy()
+	w:close()
+	S.skip.Visible = false
+	for _, d in S.root:GetDescendants() do
+		if d:IsA("TextLabel") or d:IsA("TextButton") then
+			d.Visible = false
+		end
+	end
+	tween(S.cover, 0.25, { BackgroundTransparency = 1 })
+	task.wait(0.25)
+	S.root:Destroy()
+	return true
 end
 
 -- the whole scene: yields until it's done
 function RankDay.play(ctx: any, layer: Instance, pending: any)
+	local World3D = near("World3D", true)
+	local below = World3D and World3D.current and World3D.current()
+	local okHall, played = pcall(inTheHall, ctx, layer, pending)
+	if okHall and played then
+		return
+	end
+	if not okHall then
+		-- (whatever it had put up comes down first)
+		warn("[RankDay] " .. tostring(played))
+		pcall(function()
+			World3D.closeAbove(below)
+		end)
+		for _, c in layer:GetChildren() do
+			if c.Name == "RankDay" then
+				c:Destroy()
+			end
+		end
+	end
 	local S = RankDay.build(layer, pending)
 	local reduced = Motion.reduced()
 	local hurry = false
