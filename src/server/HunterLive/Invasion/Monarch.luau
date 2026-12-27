@@ -490,13 +490,13 @@ function Monarch.install(I: any): any
 			end
 		end
 		-- (what it left on people goes too: the scene is nobody's fall)
-		for _, id in ev.marks or {} do
+		for _, id in ev.floorMarks or {} do
 			I.near(ev)
 			for _, p in I.near(ev) do
 				E.send(p, { fx = "telegraphEnd", id = id, hit = false })
 			end
 		end
-		ev.marks = {}
+		ev.floorMarks = {}
 	end
 
 	function M.second(ev: any)
@@ -520,8 +520,8 @@ function Monarch.install(I: any): any
 		for _, p in I.near(ev) do
 			E.send(p, msg)
 		end
-		ev.marks = ev.marks or {}
-		ev.marks[id] = id
+		ev.floorMarks = ev.floorMarks or {}
+		ev.floorMarks[id] = id
 		-- (the Association's own step out of it too)
 		pcall(function()
 			local Z = Npcs.MonsterAI.zones
@@ -530,10 +530,10 @@ function Monarch.install(I: any): any
 			end
 		end)
 		task.delay(after, function()
-			if not ev.marks or not ev.marks[id] then
+			if not ev.floorMarks or not ev.floorMarks[id] then
 				return -- (called off: the scene has begun, or it is over)
 			end
-			ev.marks[id] = nil
+			ev.floorMarks[id] = nil
 			local live = ev.state == "running" and ev.active and I.ev == ev
 			local struck = false
 			if live then
@@ -796,7 +796,7 @@ function Monarch.install(I: any): any
 	end
 	function M.gone(ev: any)
 		ev.active = false
-		ev.marks, ev.shelters, ev.attack = nil, nil, nil
+		ev.floorMarks, ev.shelters, ev.attack = nil, nil, nil
 		if ev.proxy then
 			Npcs.removeMonster(ev.proxy)
 			ev.proxy = nil

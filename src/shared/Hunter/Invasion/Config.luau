@@ -21,10 +21,11 @@ Config.time = {
 	hush = 4, -- nothing moves; everybody looks up
 	arrival = 8.5, -- the Monarch comes down
 	stage1 = 280, -- its first form, down to half its Health
-	scene = 11, -- the scene everybody sees at the same moment (client/Invasion/Duel)
+	scene = 11.6, -- the scene everybody sees at the same moment (client/Invasion/Duel)
 	stage2 = 300, -- its second form, to the end
 	ending = 14, -- it falls (or leaves), the sky heals, the plate says what you did
 }
+Config.sceneLong = 10.2 -- the scene itself, inside its part: a second before it so every screen starts together
 Config.ORDER = { "warning", "waves", "hush", "arrival", "stage1", "scene", "stage2", "ending" }
 
 -- ── WHERE ──
@@ -79,7 +80,7 @@ Config.ruins = {
 	most = 5, -- buildings at once
 	arrival = 2, -- how many break as it lands
 	reach = 230, -- how far from the middle
-	pieces = 46, -- parts a ruin is built from, at most (fewer on a small building)
+	pieces = 74, -- parts a ruin is built from, at most (the building it stands in for has more)
 	craters = 6, -- holes in the street at once
 }
 

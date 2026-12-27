@@ -51,14 +51,15 @@ end
 Invasion.serverNow = serverNow
 
 -- ── THE LIST OF WHAT WAS MADE ──
--- a part or a model (destroyed), a connection (cut), a thread (stopped) or a function (called)
+-- bag:add(thing, how?): a part or a model (its Destroy is called; or say "Disconnect" for a connection), a
+-- thread (stopped) or a function (called)
 local Bag = {}
 Bag.__index = Bag
 function Bag.new(): any
 	return setmetatable({ list = {} }, Bag)
 end
-function Bag:add(thing: any): any
-	table.insert(self.list, thing)
+function Bag:add(thing: any, how: string?): any
+	table.insert(self.list, { thing, how or "Destroy" })
 	return thing
 end
 function Bag:count(): number
@@ -68,19 +69,16 @@ end
 function Bag:empty(): number
 	local n = 0
 	while #self.list > 0 do
-		local thing = table.remove(self.list)
+		local row = table.remove(self.list)
+		local thing, how = row[1], row[2]
 		n += 1
 		local ok, err = pcall(function()
 			if type(thing) == "function" then
 				thing()
 			elseif type(thing) == "thread" then
 				task.cancel(thing)
-			elseif type(thing) == "table" and thing.Disconnect then
-				thing:Disconnect()
-			elseif typeof(thing) == "RBXScriptConnection" then
-				thing:Disconnect()
 			else
-				thing:Destroy()
+				thing[how](thing)
 			end
 		end)
 		if not ok then
@@ -103,7 +101,7 @@ function Invasion.install(L: any): any
 	local over = type(cityCfg.monarch) == "table" and cityCfg.monarch or {}
 
 	local I: any = {
-		cfg = Config, lords = Lords, hooks = Hooks, Kit = Kit, Bag = Bag, L = L, E = E, rng = rng,
+		shared = shared, cfg = Config, lords = Lords, hooks = Hooks, Kit = Kit, Bag = Bag, L = L, E = E, rng = rng,
 		serverNow = serverNow, ev = nil, last = nil,
 		shift = 0, -- how far a test or the mod menu moved the clock
 		auto = (if over.auto ~= nil then over.auto else Config.auto) and (cityCfg.arcs == nil or cityCfg.arcs.auto ~= false) and (type(cityCfg.events) ~= "table" or cityCfg.events.auto ~= false),
@@ -224,10 +222,10 @@ function Invasion.install(L: any): any
 			f(ev, ev.phaseT0)
 		end
 		-- (everybody who walks the city hears of it now; whoever comes later is told as they come: I.late)
-		ev.told = {}
+		ev.heard = {}
 		local snap = I.snapshot(ev)
 		for _, p in E.cityPlayers() do
-			ev.told[p] = true
+			ev.heard[p] = true
 			E.send(p, { monarch = { state = snap } })
 		end
 		I.hook("state", state, ev)
@@ -238,17 +236,17 @@ function Invasion.install(L: any): any
 		local here = {}
 		for _, p in E.cityPlayers() do
 			here[p] = true
-			if not ev.told[p] then
-				ev.told[p] = true
+			if not ev.heard[p] then
+				ev.heard[p] = true
 				E.send(p, { monarch = { state = I.snapshot(ev), late = true } })
 				if ev.phase == "scene" then
 					Scene.late(ev, p)
 				end
 			end
 		end
-		for p in ev.told do
+		for p in ev.heard do
 			if not here[p] then
-				ev.told[p] = nil
+				ev.heard[p] = nil
 				if p.Parent then
 					E.send(p, { monarch = { off = true } })
 				end
@@ -497,12 +495,27 @@ function Invasion.install(L: any): any
 		local ev = E.begin("monarch", { rank = o.rank or I.rankFor(), at = Vector3.zero, crowd = E.crowdRank() }, o)
 		return ev
 	end
-	-- (the mod menu and the plugin start any event through E.start: this one asks here first)
+	-- (the mod menu and the plugin start any event through E.start: ours are asked for here. The menu shows
+	-- what `said` says)
 	do
 		local start0 = E.start
 		function E.start(kind: string, opts: any?): (any?, any?)
-			if kind == "monarch" then
-				return I.start(opts), nil
+			if kind == "monarchNext" then
+				local to = I.skip()
+				return { said = if to then "The invasion goes on: " .. to .. "." else "No invasion is on, or this is its last part." }, nil
+			elseif kind == "monarchEnd" then
+				return { said = if I.stop("over") then "The invasion is over. Everything is back." else "No invasion is on." }, nil
+			elseif kind == "monarch" or Lords.byId[kind] then
+				if I.ev then
+					return { said = "An invasion is already on. End it first." }, nil
+				end
+				local o = table.clone(opts or {})
+				o.lord = if Lords.byId[kind] then kind else o.lord
+				local ev = I.start(o)
+				if ev then
+					ev.said = string.format("%s is coming to %s. One minute.", ev.lord.name, ev.label)
+				end
+				return ev, nil
 			end
 			return start0(kind, opts)
 		end
