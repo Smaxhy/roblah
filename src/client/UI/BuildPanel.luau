@@ -93,31 +93,40 @@ function BuildPanel.page(parent: Instance, o: any): any
 	local draw: () -> ()
 	local busy = false
 	local did: string? = nil -- (what the last point did: one line over the stats)
+	-- (soft shapes the first time, the last numbers at once after that: Kit.ask)
+	local asking = Kit.ask({
+		parent = list, order = 1, key = "build", shape = "rows", count = 6, go = false,
+		ask = function()
+			local res, why = Kit.good(call("hwBuild"))
+			return res and res.build, why
+		end,
+		show = function(data)
+			view = data
+			draw()
+		end,
+	})
+	-- one press at a time: what it did or why it didn't, and the new numbers
 	local function ask(action: string, payload: any?)
 		if busy then
 			return
 		end
 		busy = true
-		local ok, res = pcall(call, action, payload)
+		local ok, answer = pcall(call, action, payload)
 		busy = false
-		if not ok or type(res) ~= "table" then
-			return
-		end
-		if res.build then
-			view = res.build
-		end
-		did = if type(res.did) == "string" then res.did elseif action == "hwBuild" then did else nil
-		if res.toast then
+		local res, why = Kit.good(if ok then answer else nil)
+		did = if res and type(res.did) == "string" then res.did else nil
+		if not res then
+			toast(why or "That didn't work. Try again.", C.bad)
+		elseif res.toast then
 			toast(res.toast, C.good)
-		elseif res.error then
-			toast(res.error, C.bad)
 		end
-		if list.Parent then
-			draw()
+		local fresh = type(answer) == "table" and answer.build
+		if fresh and list.Parent then
+			asking.set(fresh)
 		end
 	end
 	self.refresh = function()
-		ask("hwBuild")
+		asking.go()
 	end
 
 	draw = function()
@@ -277,9 +286,10 @@ function BuildPanel.page(parent: Instance, o: any): any
 			list.CanvasPosition = at
 		end)
 	end
-	draw()
 	if view == nil then
-		self.refresh()
+		asking.go()
+	else
+		draw()
 	end
 	return self
 end

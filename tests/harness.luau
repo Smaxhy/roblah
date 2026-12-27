@@ -889,11 +889,9 @@ local function bury(list)
 	for _, item in list do
 		local real = realOf[item]
 		signalsOf[item], propSignals[item], attrSignals[item], watched[item] = nil, nil, nil, nil
-		-- (somebody who heard of it may have destroyed this one already, by itself: a page takes its fade
-		-- along, Kit.foot. Lune raises for anything asked of it then, and the window would stay)
-		if real and pcall(function()
-			return real.Name
-		end) then
+		-- (one of them may have been destroyed on the way, by who heard that it goes: Lune can't be asked
+		-- for its name any more then, and there is nothing left to let go of)
+		if real and pcall(keyOf, real) then
 			proxyOf[real], vpCamera[real], avatarOf[real], born[real] = nil, nil, nil, nil
 			if Harness.net.real then
 				graveN += 1
@@ -2298,7 +2296,14 @@ function Harness.boot(dev, opts)
 	function h.respawn(apart: number?)
 		local p = localPlayer
 		local old = p.Character
+		-- (the server makes every body the same way and writes on it what it knows of you: without that the city's
+		-- windows were told "Enter the city first." for good)
+		local known = {}
 		if old then
+			pcall(function()
+				known = old:GetAttributes()
+			end)
+			known.__harnessKey = nil -- (the rig's own mark: two things with one mark are one thing to it)
 			local leaving = signalsOf[p] and signalsOf[p].CharacterRemoving
 			if leaving then
 				leaving:Fire(old)
@@ -2323,6 +2328,9 @@ function Harness.boot(dev, opts)
 			return b
 		end
 		ch.PrimaryPart = part("HumanoidRootPart")
+		for k, v in known do
+			ch:SetAttribute(k, v)
+		end
 		ch.Parent = wrap(realWorkspace)
 		p.Character = ch
 		local came = signalsOf[p] and signalsOf[p].CharacterAdded

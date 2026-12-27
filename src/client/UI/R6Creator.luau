@@ -48,6 +48,7 @@ local okKit, Kit = pcall(function()
 end)
 
 local Creator: any = {}
+Creator.SLOW = "The server is slow. Your look comes as soon as it answers."
 Creator.onSaved = nil :: ((any) -> ())?
 local open: Frame? = nil
 local ground: any = nil -- (the dark behind it; a press on it does nothing: a look not saved would be gone)
@@ -1073,7 +1074,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	button(4, "SAVE", "primary", 150, function()
 		if not loaded then
 			-- (saving now would put a stranger's look over yours)
-			status.Text = "Still getting your look. One moment."
+			status.Text = Creator.SLOW
 			return
 		end
 		status.Text = "Saving..."
@@ -1165,14 +1166,11 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	end
 
 	-- ── what the server knows: your look, your rank, your class ──
-	-- (one question may take a quarter of a minute: the line says so by itself, not when it is over)
+	-- (one question may take a quarter of a minute: the line says so by itself, not when it is over. It asks again
+	-- until your look is here, so there is nothing for you to press)
 	task.delay(2, function()
 		if not loaded and open == frame then
-			status.Text = "Getting your look..."
-			task.wait(4)
-			if not loaded and open == frame then
-				status.Text = "The server is slow. Still trying to get your look."
-			end
+			status.Text = Creator.SLOW
 		end
 	end)
 	task.spawn(function()
@@ -1187,7 +1185,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			return
 		end
 		loaded = true
-		if string.find(status.Text, "your look", 1, true) then
+		if status.Text == Creator.SLOW then
 			status.Text = ""
 		end
 		myRank = (res and tonumber(res.rank)) or 0

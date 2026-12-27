@@ -660,7 +660,7 @@ function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: an
 				current()
 			else
 				clear()
-				Kit.empty(body, "Gate alerts come with a life. Start one, and they go here.", 1)
+				Kit.empty(body, "Start a life to get Gate alerts. They go here.", 1)
 			end
 		end
 	end

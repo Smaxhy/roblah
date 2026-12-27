@@ -241,21 +241,27 @@ function Together.open(parent: Instance, call: any, toast: any)
 			Kit.empty(list, "The players on this server go here: trade, or fill your party.", at(), "invite")
 		end
 	end
-	-- (three questions, one after the other: the server takes one at a time. A "no" to one of them is
-	-- told, with TRY AGAIN: it used to read as "nobody is here")
+	-- (one question for the whole page: three, one after the other, took three times as long on a slow server.
+	-- A "no" is told, with TRY AGAIN: it used to read as "nobody is here")
 	asking = Kit.ask({
 		parent = list, shape = "rows", count = 6, go = false,
 		closed = function()
 			return not panel.Parent
 		end,
 		ask = function()
-			local out = {}
-			for key, name in { spot = "spotState", tr = "tradeState", party = "partyList" } do
-				local res, why = Kit.good(call(name, {}))
-				if not res then
-					return nil, why
+			local spot, why = Kit.good(call("spotState", { all = true }))
+			if not spot then
+				return nil, why
+			end
+			local out = { spot = spot, tr = spot.tr, party = spot.party }
+			for key, name in { tr = "tradeState", party = "partyList" } do
+				if not out[key] then
+					local res, no = Kit.good(call(name, {}))
+					if not res then
+						return nil, no
+					end
+					out[key] = res
 				end
-				out[key] = res
 			end
 			return out
 		end,

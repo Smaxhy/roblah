@@ -53,7 +53,7 @@ function ChoicesPage.fill(ctx: any, content: Instance, life: any)
 		return order
 	end
 	if not v then
-		Kit.empty(content, "Your life is only just starting. What you choose is written here.", at())
+		Kit.empty(content, "Your life is only just starting. What you choose is written here.", at(), "do")
 		return
 	end
 	local here = (v.streets and v.streets[1]) or { name = "Your city", level = 0 }
@@ -74,7 +74,7 @@ function ChoicesPage.fill(ctx: any, content: Instance, life: any)
 
 	Kit.section(content, "Your last choices", at())
 	if v.empty then
-		Kit.empty(content, v.empty, at())
+		Kit.empty(content, v.empty, at(), "gate")
 		return
 	end
 	for _, d in v.last or {} do

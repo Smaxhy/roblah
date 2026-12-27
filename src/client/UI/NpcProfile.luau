@@ -453,6 +453,9 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 		end
 		if res.profile then
 			profile = res.profile
+			if opts.relId then
+				Shared.keep("person/" .. tostring(opts.relId), profile)
+			end
 		end
 		if opts.onChanged then
 			opts.onChanged(res)
@@ -460,7 +463,7 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 		if res.result and opts.onResult then
 			opts.onResult(res.result)
 		end
-		if current == root then
+		if current == root and profile then
 			render()
 		end
 	end
@@ -522,10 +525,6 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 	render = function()
 		clear(left)
 		clear(body)
-		if not profile then
-			Kit.label(body, { Text = "Loading...", TextColor3 = C.sub, LayoutOrder = 1 })
-			return
-		end
 		local p = profile
 		local rank = p.rank or 0
 		local rcol = Kit.rankColor(rank)
@@ -723,19 +722,30 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 		end
 	end
 
-	render()
-	Kit.pop(frame, 0.92)
-	if not profile and opts.relId then
-		task.spawn(function()
-			local res = call("partyProfile", { relId = opts.relId })
-			if res and res.profile then
-				profile = res.profile
-				if current == root then
-					render()
-				end
-			end
-		end)
+	-- (what you knew of them last time is there at once, the newest takes its place: UI/Kit.ask)
+	local key = "person/" .. tostring(opts.relId)
+	local asking = Shared.ask({
+		parent = body, order = 1, key = if opts.relId then key else nil, shape = "page", go = false,
+		ask = function()
+			local res, why = Shared.good(call("partyProfile", { relId = opts.relId }))
+			return res and res.profile, why
+		end,
+		show = function(data)
+			profile = data
+			render()
+		end,
+		closed = function()
+			return current ~= root
+		end,
+	})
+	if profile then
+		render()
+	else
+		-- (where they stand: one soft block, the size of their picture)
+		Shared.new("Frame", { Name = "Coming", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.45, BorderSizePixel = 0, Size = if narrow then UDim2.new(0, 104, 1, 0) else UDim2.new(1, 0, 0, 330), ZIndex = Z, Parent = left }, { Shared.corner(8) })
+		asking.go()
 	end
+	Kit.pop(frame, 0.92)
 	return {
 		frame = frame,
 		root = root,
