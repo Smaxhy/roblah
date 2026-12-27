@@ -1,7 +1,4 @@
 --[[
-	WORK IN PROGRESS: nothing loads this yet, and it has never run. Act one is written, acts two to four
-	are not (docs/SALTWIND_ACTS.md).
-
 	AN ISLAND ARC PLAYED AS A STORY (BitLeveling, server; beside IslandOps). The operation is IslandOps',
 	its hardness IslandHard's; this gives it four acts, people with a name, choices with a price and one
 	filmed moment an act. The words and places are data: Games/BitLeveling/IslandStory. An island without
@@ -554,6 +551,16 @@ function Acts.install(c: any): any
 	function A.extra(wave: number): number
 		local q = A.landed and T.landing[A.landed]
 		return q and q.extra and q.extra[wave] or 0
+	end
+
+	-- (the mod menu's NEXT PART, on the boat: she lands now)
+	function A.skip()
+		if boat and boat.t then
+			boat.t = -1e9
+			A.filmed.crossing = A.filmed.crossing or 0
+		end
+	end
+	function A.lost(g: any)
 	end
 
 	-- ── the stages ──
