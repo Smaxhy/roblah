@@ -751,7 +751,8 @@ return function(R: { [string]: (any, any, string) -> () }, T: any)
 						-- (three abreast, on the far side of the plough)
 						local row, col = math.floor((i - 1) / 3), (i - 1) % 3
 						local wide = ({ 0, -1, 1 })[col + 1] * 2.3
-						S.hold(c, m, V(pos.X, y, pos.Z) + dir * (5 + row * 1.9) + V(-dir.Z, 0, dir.X) * wide)
+						-- (they lie on their backs before it, low: you see where you're going)
+						S.hold(c, m, V(pos.X, y - 1.3, pos.Z) + dir * (5.2 + row * 2.2) + V(-dir.Z, 0, dir.X) * wide)
 					end
 				end
 			end
@@ -976,7 +977,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any)
 		end)
 	end
 
-	for _, name in { "PlaysBlades2" } do
+	for _, name in { "PlaysBlades2", "PlaysBlades3", "PlaysBlades4", "PlaysBlades5" } do
 		(require(script.Parent:WaitForChild(name)) :: any)(R, T, S)
 	end
 end

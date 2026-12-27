@@ -231,26 +231,107 @@ function SHAPES.bell()
 		{ "glow", V(0, 1.3, -1.42), V(0, 2.6, -1.2), 0.1 },
 	}
 end
--- (its foot at the origin, 4 tall)
+-- (its foot at the origin, 4 tall: three flat spires through one another, so it comes to a point from
+-- wherever you look, and small ones leaning out round its foot)
 function SHAPES.crystal()
 	local out: { Piece } = {}
-	for i = 0, 1 do
-		local t = A(0, i * pi / 2 + 0.4, 0)
-		table.insert(out, { "block", V(0.7, 2.3, 1.2), t * F(0, 1.15, 0), 1 })
-		table.insert(out, { "wedge", V(0.7, 1.7, 0.6), t * o(V(0, 3.15, 0.3), Z_, Y_), 1 })
-		table.insert(out, { "wedge", V(0.7, 1.7, 0.6), t * o(V(0, 3.15, -0.3), -Z_, Y_), 2 })
+	local function spire(t: CFrame, tall: number, w: number, thick: number, c: number)
+		local body = tall * 0.52
+		table.insert(out, { "block", V(thick, body, w), t * F(0, body / 2, 0), c })
+		table.insert(out, { "wedge", V(thick, tall - body, w / 2), t * o(V(0, (tall + body) / 2, w / 4), Z_, Y_), c })
+		table.insert(out, { "wedge", V(thick, tall - body, w / 2), t * o(V(0, (tall + body) / 2, -w / 4), -Z_, Y_), c })
 	end
-	for i = 1, 3 do
-		local a = i * 2.1 + 0.5
-		local t = F(cos(a) * 0.7, 0, sin(a) * 0.7) * A(0, -a, 0) * A(0, 0, -0.42)
-		table.insert(out, { "wedge", V(0.4, 1.7, 0.34), t * o(V(0, 0.8, 0.17), Z_, Y_), 2 })
-		table.insert(out, { "wedge", V(0.4, 1.7, 0.34), t * o(V(0, 0.8, -0.17), -Z_, Y_), 1 })
+	for i = 0, 2 do
+		spire(A(0, i * pi / 3 + 0.4, 0), 4 - i * 0.24, 1.36, 0.42, if i == 1 then 2 else 1)
 	end
-	table.insert(out, { "glow", V(0, 0.3, 0.7), V(0, 2.3, 0.7), 0.1 })
-	table.insert(out, { "glow", V(0, 2.3, 0.7), V(0, 4, 0), 0.1 })
-	table.insert(out, { "glow", V(0.6, 0.3, -0.36), V(0.6, 2.3, -0.36), 0.1 })
+	for i = 1, 4 do
+		local a = i * 1.62 + 0.5
+		spire(F(cos(a) * 0.62, 0, sin(a) * 0.62) * A(0, -a, 0) * A(0, 0, -0.5 - (i % 2) * 0.16), 1.5 + (i % 3) * 0.42, 0.62, 0.3, if i % 2 == 0 then 1 else 2)
+	end
+	table.insert(out, { "glow", V(0.1, 0.3, 0.72), V(0.1, 2.1, 0.72), 0.09 })
+	table.insert(out, { "glow", V(0.1, 2.1, 0.72), V(0, 4, 0), 0.09 })
+	table.insert(out, { "glow", V(0.62, 0.3, -0.4), V(0.62, 2, -0.4), 0.09 })
+	table.insert(out, { "glow", V(0.62, 2, -0.4), V(0, 3.7, 0), 0.09 })
 	return out
 end
+
+-- (a giant of stone from the hips up: its hips at the origin, its crown at +Y 4, looking along +Z)
+function SHAPES.torso()
+	local out: { Piece } = {
+		{ "block", V(1.5, 0.9, 1), F(0, 0.4, 0), 2 },
+		{ "block", V(2.1, 1.1, 1.15), F(0, 1.4, 0), 1 },
+		-- (the chest comes forward and narrows down to the belly)
+		{ "wedge", V(2.1, 0.42, 1.1), o(V(0, 1.4, 0.78), -Y_, Z_), 1 },
+		{ "wedge", V(2.1, 0.42, 1.1), o(V(0, 1.4, -0.78), -Y_, -Z_), 2 },
+		{ "tube", V(0.5, 0.8, 0.8), F(0, 2.1, 0) * UPRIGHT, 2 },
+		-- (the head, its brow, its jaw, the crest)
+		{ "block", V(0.92, 0.78, 0.9), F(0, 2.72, 0.06), 1 },
+		{ "wedge", V(0.92, 0.36, 0.5), o(V(0, 3.2, 0.26), Z_, Y_), 1 },
+		{ "wedge", V(0.92, 0.36, 0.4), o(V(0, 3.2, -0.2), -Z_, Y_), 1 },
+		{ "wedge", V(0.7, 0.3, 0.34), o(V(0, 2.5, 0.6), Z_, -Y_), 2 },
+		{ "wedge", V(0.2, 0.7, 1.3), o(V(0, 3.62, -0.1), -Z_, Y_), 4 },
+		{ "glow", V(-0.32, 2.86, 0.54), V(-0.08, 2.8, 0.55), 0.1 },
+		{ "glow", V(0.32, 2.86, 0.54), V(0.08, 2.8, 0.55), 0.1 },
+		{ "glow", V(-0.8, 1.86, 1.0), V(0, 1.1, 0.86), 0.08 },
+		{ "glow", V(0.8, 1.86, 1.0), V(0, 1.1, 0.86), 0.08 },
+	}
+	for _, x in { -1, 1 } do
+		-- (shoulders: two slabs, one over the other)
+		table.insert(out, { "wedge", V(1.5, 0.74, 0.95), o(V(1.42 * x, 1.94, 0), X_ * x, Y_), 4 })
+		table.insert(out, { "wedge", V(1.2, 0.5, 0.8), o(V(1.36 * x, 1.42, 0), X_ * x, -Y_), 2 })
+	end
+	return out
+end
+-- (its arm: the shoulder at the origin, the knuckles at +Y 4)
+function SHAPES.limb()
+	return {
+		{ "tube", V(1.5, 0.86, 0.86), F(0, 0.7, 0) * UPRIGHT, 2 },
+		{ "ball", V(1, 1, 1), F(0, 1.5, 0), 4 },
+		{ "block", V(0.96, 1.3, 1), F(0, 2.3, 0), 1 },
+		{ "wedge", V(1, 0.3, 1.3), o(V(0, 2.3, 0.64), -Y_, Z_), 1 },
+		{ "wedge", V(1, 0.3, 1.3), o(V(0, 2.3, -0.64), -Y_, -Z_), 2 },
+		{ "block", V(1.3, 0.86, 1.3), F(0, 3.36, 0), 1 },
+		{ "wedge", V(1.3, 0.66, 0.36), o(V(0, 3.92, 0.32), Z_, Y_), 2 },
+		{ "wedge", V(1.3, 0.66, 0.36), o(V(0, 3.92, -0.32), -Z_, Y_), 2 },
+		{ "glow", V(0.5, 1.8, 0.52), V(0.5, 2.9, 0.52), 0.07 },
+		{ "glow", V(-0.5, 1.8, 0.52), V(-0.5, 2.9, 0.52), 0.07 },
+	}
+end
+-- (something great that swims: its tail at the origin, its nose at +Y 4, its belly +Z)
+function SHAPES.whale()
+	local out: { Piece } = {
+		{ "block", V(1.24, 1.5, 0.62), F(0, 2.3, -0.31), 2 },
+		{ "block", V(1.24, 1.5, 0.5), F(0, 2.3, 0.25), 1 },
+		{ "wedge", V(1.24, 0.62, 1), o(V(0, 3.55, -0.31), Y_, -Z_), 2 },
+		{ "wedge", V(1.24, 0.5, 0.94), o(V(0, 3.52, 0.25), Y_, Z_), 1 },
+		{ "wedge", V(1, 0.6, 1.3), o(V(0, 0.92, -0.3), -Y_, -Z_), 2 },
+		{ "wedge", V(1, 0.46, 1.3), o(V(0, 0.92, 0.23), -Y_, Z_), 1 },
+		{ "block", V(0.4, 0.9, 0.3), F(0, 0.5, 0), 2 },
+		{ "wedge", V(0.2, 0.62, 0.9), o(V(0, 2.1, -0.9), -Y_, -Z_), 4 },
+		{ "glow", V(0.64, 3.5, 0.02), V(0.64, 1.5, 0.02), 0.07 },
+		{ "glow", V(-0.64, 3.5, 0.02), V(-0.64, 1.5, 0.02), 0.07 },
+		{ "ball", V(0.2, 0.2, 0.2), F(0.6, 3.2, -0.2), 4 },
+		{ "ball", V(0.2, 0.2, 0.2), F(-0.6, 3.2, -0.2), 4 },
+	}
+	for _, x in { -1, 1 } do
+		table.insert(out, { "wedge", V(0.84, 0.2, 1.2), o(V(0.72 * x, 0.2, 0), V(x, -0.35, 0), -Z_), 4 })
+		table.insert(out, { "wedge", V(0.76, 0.18, 1.3), o(V(1.1 * x, 2.4, 0.3), V(x, -0.7, 0.2), -Z_), 1 })
+	end
+	return out
+end
+-- (a spark with a body: six points, 4 from tip to tip)
+function SHAPES.star()
+	local out: { Piece } = {}
+	for i = 1, 6 do
+		local way = if i == 1 then Y_ elseif i == 2 then -Y_ elseif i == 3 then X_ elseif i == 4 then -X_ elseif i == 5 then Z_ else -Z_
+		local up = if i <= 2 then X_ elseif i <= 4 then Z_ else Y_
+		table.insert(out, { "wedge", V(0.7, 0.36, 1.9), o(way * 1.05 + up * 0.17, way, up), if i % 2 == 0 then 1 else 4 })
+		table.insert(out, { "wedge", V(0.7, 0.36, 1.9), o(way * 1.05 - up * 0.17, way, -up), if i % 2 == 0 then 4 else 1 })
+		table.insert(out, { "glow", way * 0.2, way * 2, 0.12 })
+	end
+	return out
+end
+
 -- ── what else a Hunter may hold, grown (Kit.OWN says which family is which) ──
 -- (a bow held by its lower end: its belly to +Z, bladed; its string a line of light)
 function SHAPES.bow()
@@ -583,14 +664,15 @@ function Kit.join(K: any, T: any): any
 		end
 	end
 
-	-- a piece of the floor: `long` along +Z, its top at the origin
+	-- a piece of the floor: `long` along +Z, its top at the origin. (made small, like all the others: a big
+	-- flat piece is taken for a stroke of light by client/FxShipped. G.set(s, cf, 1) gives it its size)
 	function G.slab(I: any, at: Vector3, long: number, wide: number, life: number): any
 		local stone, mat = rgb(128, 124, 120), Enum.Material.Slate
 		pcall(function()
 			local X = require(script.Parent:WaitForChild("FxPieces")) :: any
 			stone = X.floorColor(at):Lerp(rgb(140, 134, 128), 0.45)
 		end)
-		local s: any = { parts = {}, rel = {}, size = {}, glow = {}, long = 1, k = 1 }
+		local s: any = { parts = {}, rel = {}, size = {}, glow = {}, long = 1, k = 0.05 }
 		local n = clamp(math.ceil(long / (wide * 0.5)), 3, 9)
 		local step = long / n
 		local thick = clamp(wide * 0.22, 0.5, 1.3)
@@ -601,14 +683,14 @@ function Kit.join(K: any, T: any): any
 			local x = wide * 0.04 * ((i * 7) % 5 - 2)
 			local size = V(w, thick * (1 + (i % 2) * 0.16), step * 1.03)
 			local cf = F(x, -size.Y / 2 + (i % 2) * 0.06, z)
-			table.insert(s.parts, piece("block", size, F(at) * cf, stone:Lerp(BLACK, 0.07 * (i % 3)), mat, life))
+			table.insert(s.parts, piece("block", size * s.k, F(at) * cf, stone:Lerp(BLACK, 0.07 * (i % 3)), mat, life))
 			table.insert(s.rel, cf)
 			table.insert(s.size, size)
 			-- (broken off at the sides, not sawn)
 			for _, side in { -1, 1 } do
 				local size2 = V(step * 0.94, size.Y, wide * (0.13 + ((i + side) % 3) * 0.05))
 				local cf2 = o(V(x + side * (w / 2 + size2.Z / 2 - 0.05), -size.Y / 2 + (i % 2) * 0.06, z), X_ * side, -Y_)
-				table.insert(s.parts, piece("wedge", size2, F(at) * cf2, stone:Lerp(BLACK, 0.18), mat, life))
+				table.insert(s.parts, piece("wedge", size2 * s.k, F(at) * cf2, stone:Lerp(BLACK, 0.18), mat, life))
 				table.insert(s.rel, cf2)
 				table.insert(s.size, size2)
 			end
@@ -617,11 +699,64 @@ function Kit.join(K: any, T: any): any
 		for _, e in { -1, 1 } do
 			local size = V(wide * 0.66, thick * 0.9, step * 0.7)
 			local cf = o(V(0, -size.Y / 2, e * (long / 2 + size.Z / 2 - 0.04)), Z_ * e, -Y_)
-			table.insert(s.parts, piece("wedge", size, F(at) * cf, stone:Lerp(BLACK, 0.12), mat, life))
+			table.insert(s.parts, piece("wedge", size * s.k, F(at) * cf, stone:Lerp(BLACK, 0.12), mat, life))
 			table.insert(s.rel, cf)
 			table.insert(s.size, size)
 		end
 		return s
+	end
+
+	-- a body of light: somebody who is there for a moment. G.pose(s, at, dir, { lean, step, arm, both, turn })
+	-- puts it there: leaning forward, a leg out before, its right arm (or both) raised so far
+	local FIGURE = { { V(2, 2, 1), V(0, 0, 0) }, { V(1.2, 1.2, 1.2), V(0, 1.6, 0) }, { V(1, 2, 1), V(-1.5, 1, 0) }, { V(1, 2, 1), V(1.5, 1, 0) }, { V(1, 2, 1), V(-0.5, -1, 0) }, { V(1, 2, 1), V(0.5, -1, 0) } }
+	function G.figure(I: any, life: number, color: Color3?): any
+		local s: any = { parts = {} }
+		for _, g in FIGURE do
+			table.insert(s.parts, T.solid({ Name = "Figure", Size = g[1], CFrame = F(I.at - V(0, 60, 0)), Color = color or I.pal.core, Material = Enum.Material.ForceField, Transparency = 0.1 }, life))
+		end
+		return s
+	end
+	function G.pose(s: any, at: Vector3, dir: Vector3, o: any?)
+		local w = o or {}
+		local cf = CFrame.lookAt(at, at + dir) * A(-(w.lean or 0), w.turn or 0, 0)
+		s.cf = cf
+		s.parts[1].CFrame = cf
+		s.parts[2].CFrame = cf * F(0, 1.6, 0)
+		local arm, step = w.arm or 0, w.step or 0
+		local turns = { if w.both then arm else -step * 0.8, if arm ~= 0 then arm else step * 0.8, step, -step }
+		for i = 1, 4 do
+			-- (an arm hangs from the shoulder, a leg from the hip)
+			s.parts[i + 2].CFrame = cf * F(FIGURE[i + 2][2]) * A(turns[i], 0, 0) * F(0, -1, 0)
+		end
+	end
+	-- (where its right hand is, and which way that arm points)
+	function G.handOf(s: any): (Vector3, Vector3)
+		local cf = s.parts[4].CFrame
+		return cf * V(0, -1, 0), -cf.UpVector
+	end
+
+	-- a coil of steel from `base` along `axis`: `len` studs long, `r` wide, so many turns
+	function G.coil(I: any, n: number, w: number, life: number): any
+		local skin = G.skin(I)
+		local s: any = { parts = {} }
+		for i = 1, n do
+			table.insert(s.parts, T.bar(I.at - V(0, 60, 0), I.at - V(0, 59, 0), w, skin[if i % 3 == 0 then 4 else 1], life, Enum.Material.Metal, 0))
+		end
+		return s
+	end
+	function G.layCoil(s: any, base: Vector3, axis: Vector3, len: number, r0: number, r1: number, turns: number, phase: number?)
+		local y = axis.Unit
+		local u = y:Cross(if math.abs(y.Y) > 0.95 then X_ else Y_).Unit
+		local v = y:Cross(u)
+		local n = #s.parts
+		local function at(k: number): Vector3
+			local a = k * turns * 2 * pi + (phase or 0)
+			local r = r0 + (r1 - r0) * k
+			return base + y * (len * k) + (u * cos(a) + v * sin(a)) * r
+		end
+		for i, p in s.parts do
+			T.layBar(p, at((i - 1) / n), at(i / n + 0.004))
+		end
 	end
 
 	-- the caster's own body. (after the cast's own little swing, which comes with the same message)

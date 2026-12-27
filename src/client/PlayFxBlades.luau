@@ -566,11 +566,11 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 	-- the blade of a plough: broad, hollow like a wave about to break. They pile up on its far side
 	local function plough(I: any, life: number, wide: number): any
 		local skin = G.skin(I)
-		local s: any = { parts = {}, rel = {}, size = {}, glow = {}, long = 1, k = 1 }
+		local s: any = { parts = {}, rel = {}, size = {}, glow = {}, long = 1, k = 0.05 } -- (made small, like the rest: client/FxShipped)
 		local mat = (Enum.Material :: any)[skin[5]] or Enum.Material.Metal
 		local far = F(I.at - UP * 60)
 		local function add(kind: string, size: Vector3, rel: CFrame, color: Color3, m: any?)
-			local p = K.part({ Name = if kind == "glow" then "Bar" else "Forged", Shape = if kind == "tube" then Enum.PartType.Cylinder elseif kind == "glow" then nil else Enum.PartType.Wedge, Size = size, CFrame = far, Color = color, Material = m or mat }, life)
+			local p = K.part({ Name = if kind == "glow" then "Bar" else "Forged", Shape = if kind == "tube" then Enum.PartType.Cylinder elseif kind == "glow" then nil else Enum.PartType.Wedge, Size = size * s.k, CFrame = far, Color = color, Material = m or mat }, life)
 			if kind == "block" then
 				pcall(function()
 					p.Shape = Enum.PartType.Block
@@ -606,13 +606,40 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 			local L = P(I)
 			G.act(d, I, "bash", 0.4, 0.15)
 			G.sound("ab.dash", I.at, 0.8, 0.9)
-			local s = if d.form == "gather" then { parts = {} } else plough(I, life, (d.width or 5) * 1.6)
+			local ram = d.form ~= "gather"
+			local s = if ram then plough(I, life, (d.width or 5) * 1.6) else { parts = {} }
+			local all = G.parts(s)
+			local first = #all
+			-- (what it turns over: a wave of the floor's own stone on both sides, as high as a man at the blade
+			-- and running out behind; you see it past whoever is piled up in front)
+			local clods = if ram then (if L.low then 4 else 6) else 0
+			if ram then
+				local stone = X.floorColor(I.at)
+				for i = 1, clods * 2 do
+					table.insert(all, K.part({ Name = "Clod", Shape = Enum.PartType.Wedge, Size = V(0.1, 0.1, 0.1), CFrame = F(I.at - UP * 60), Color = stone:Lerp(Color3.new(0, 0, 0), 0.08 * (i % 3)), Material = Enum.Material.Slate }, life))
+				end
+			end
+			local half = (d.width or 5) * 0.8
 			local h
-			h = T.stand(d, "run", s.parts, life, function(h_, dt, t)
+			h = T.stand(d, "run", all, life, function(h_, dt, t)
 				local me, look = I.caster(), G.look(d, I)
 				if s.rel then
 					local at = I.ground(me) + look * 3 + UP * (0.06 + 0.07 * sin(t * 40))
 					G.set(s, CFrame.lookAt(at, at + look) * A(0, 0, sin(t * 30) * 0.02), 0.3 + 0.7 * out(t / 0.16))
+					local up = out(t / 0.25)
+					for j = 1, clods do
+						for x = 0, 1 do
+							local p = h_.parts[first + (j - 1) * 2 + x + 1]
+							local s_ = x * 2 - 1
+							local u = (j - 1) / (clods - 1)
+							local roll = sin(t * 26 + j * 1.7 + x) * 0.16
+							local tall = (3.7 - 2.6 * u + roll) * up
+							local g = at + look * (1 - u * 8) + side(look) * s_ * (half + 0.9 + u * 2.8)
+							p.Size = V(1.9 - u * 0.5, max(0.1, tall), 1.5 + (1 - u) * 0.7)
+							-- (steep on the plough's side, curling over outwards)
+							p.CFrame = CFrame.lookAt(g + UP * (tall * 0.5 - 0.1), g + UP * (tall * 0.5 - 0.1) + side(look) * s_) * A(0, (j % 3 - 1) * 0.2, 0) * A(-0.18 - roll * 0.6, 0, 0)
+						end
+					end
 				end
 				h_.wait = (h_.wait or 0) - dt
 				if h_.wait <= 0 then
@@ -1078,7 +1105,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 		return if w.Magnitude > 0.05 then w.Unit else V(0, 0, -1)
 	end
 	local Z = { P = P, blow = blow, side = side, lie = lie, hoop = hoop, furrow = furrow, smack = smack, miss = miss, flatWay = flatWay }
-	for _, name in { "PlayFxBlades2" } do
+	for _, name in { "PlayFxBlades2", "PlayFxBlades3", "PlayFxBlades4", "PlayFxBlades5" } do
 		(require(script.Parent:WaitForChild(name)) :: any)(ON, K, T, G, Z)
 	end
 end

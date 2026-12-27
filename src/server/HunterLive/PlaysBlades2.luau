@@ -550,10 +550,9 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 			if over then
 				return false
 			end
-			local here = c.root.Position
-			local off = V(at.X - here.X, 0, at.Z - here.Z)
+			-- (you stand by it and strike: that is enough. Which way the blow went is which way the slab goes)
 			local dir = if typeof(way) == "Vector3" and way.Magnitude > 0.1 then flat(way) else facing(c)
-			if off.Magnitude > 9 or (off.Magnitude > 2.5 and off.Unit:Dot(dir) < 0.1) then
+			if flatFar(c.root.Position, at) > 8.5 then
 				return true
 			end
 			struck += 1
@@ -639,10 +638,10 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 			end)
 			c.after(time, function()
 				local spot = floorAt(c, at - look * 1.5)
-				c.say("stand", { at = spot, left = ab.duration, radius = 5 })
+				c.say("stand", { at = spot, left = ab.duration, radius = 6 })
 				local t0 = os.clock()
 				c.run(ab.duration, 0.05, function()
-					if flatFar(c.root.Position, spot) > 5 then
+					if flatFar(c.root.Position, spot) > 6 then
 						return true
 					end
 					c.say("pull", { at = spot, radius = ab.radius, k = 1 })

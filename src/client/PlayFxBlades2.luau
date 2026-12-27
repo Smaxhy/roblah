@@ -322,7 +322,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 			if kind == "shield" or kind == "fist" then
 				kind = "axe"
 			end
-			local size = if d.form == "one" then 8 elseif d.form == "ring" then 4.2 else 5
+			local size = if d.form == "one" then 8 elseif d.form == "ring" then 5.2 else 6.4
 			local time = d.time or 0.2
 			local all, set = {}, {}
 			for _, e in I.targets do
@@ -692,8 +692,10 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 			local L = P(I)
 			local spear = d.form == "spear"
 			local kind = if spear then "spear" else G.weaponOf(T.model(d), "axe")
-			if not spear and (kind == "shield" or kind == "fist" or kind == "knife") then
+			if not spear and (kind == "fist" or kind == "knife") then
 				kind = "axe"
+			elseif kind == "shield" then
+				kind = "rim"
 			end
 			local size = if spear then 9 else 5.2 + (d.k or 1) * 0.6
 			local time = d.time or 0.2
@@ -776,7 +778,10 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 		stand = function(d, I)
 			local life = (d.left or 5) + 0.4
 			T.drop(d.n, "thrown", 0)
-			local s = G.make(I, "spear", life)
+			-- (a bright shaft: that is what stands out of the floor)
+			local skin = table.clone(G.skin(I))
+			skin[3] = skin[1]
+			local s = G.make(I, "spear", life, { skin = skin })
 			local n = 10
 			local first = #s.parts
 			T.stand(d, "stood", G.parts(s, bars(I, n + 3, 0.34, GOLD, life)), life, function(h, _dt, t)
@@ -784,7 +789,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 				local tip = (-UP + I.dir * (0.3 + shiver)).Unit
 				local rise = if h.pull then out((t - h.pull) / 0.14) * 9 else 0
 				G.set(s, lie(I.at - tip * 7.4 + UP * rise, tip, side(I.dir)), 9)
-				layRing(h.parts, first, n, I.at, 5 * out(t / 0.2), t)
+				layRing(h.parts, first, n, I.at, I.radius * out(t / 0.2), t)
 				for i = 1, 3 do
 					-- (come here)
 					local u = (t * 1.1 + i / 3) % 1

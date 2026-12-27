@@ -1831,13 +1831,16 @@ function PlayFx.move(d: any)
 	elseif d.kind == "sky" then
 		-- (up out of reach, held there, then down)
 		root.AssemblyLinearVelocity = V(0, 95, 0)
+		riding += 1
+		local mine = riding
 		local t0 = os.clock()
 		local c: any
 		c = RunService.Heartbeat:Connect(function()
 			local t = os.clock() - t0
-			if t > (d.time or 1) or not root.Parent then
+			if t > (d.time or 1) or not root.Parent or riding ~= mine then
 				c:Disconnect()
-				if root.Parent then
+				-- (told to stop: the server has put you where you land)
+				if root.Parent and riding == mine then
 					root.AssemblyLinearVelocity = V(0, -140, 0)
 				end
 			elseif t > 0.25 then
