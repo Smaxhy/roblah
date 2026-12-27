@@ -9,6 +9,9 @@
 		                                            whose model is still to come is whole as parts)
 		FigureReady.ready(model) -> boolean         all of them (or this device can't: then it's as
 		                                            whole as it will ever be)
+		FigureReady.standing(model) -> boolean      ready, or whole in Roblox's own parts while its meshes are
+		                                            on their way: nothing of it is missing, it is only
+		                                            simpler (they change places in one go when they're there)
 		FigureReady.wait(model, max) -> boolean     yields until it's ready, at most `max` seconds
 		FigureReady.plain(model) -> Model?          the same figure standing still, in Roblox's own parts
 		                                            (Hunter/GarbWedges; or six plain limbs in its
@@ -105,6 +108,12 @@ end
 function FigureReady.ready(model: Instance): boolean
 	local ok, done, total = pcall(FigureReady.count, model)
 	return not ok or done >= total
+end
+
+function FigureReady.standing(model: Instance): boolean
+	-- (Hunter/GarbWedges: all it wears, its hair and its face, in a few dozen parts)
+	local box = model:FindFirstChild("GarbWedges")
+	return (box ~= nil and #box:GetChildren() > 0) or FigureReady.ready(model)
 end
 
 function FigureReady.wait(model: Instance, max: number): boolean

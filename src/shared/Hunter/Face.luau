@@ -194,7 +194,7 @@ function Face.mood(model: Instance, name: string): { any }
 			p:SetAttribute("Face", true)
 			p:SetAttribute("EyeCut", cut)
 		end
-		table.insert(out, { gone = gone, by = new[1] })
+		table.insert(out, { gone = gone, by = new[1], new = new })
 		return true
 	end
 	-- (a cut with one set of lids, dots and the like, stays as it is)

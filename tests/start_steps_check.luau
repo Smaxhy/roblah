@@ -162,7 +162,8 @@ local LIMBS = { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg
 local function people(root: any): { any }
 	local out = {}
 	for _, m in root:GetDescendants() do
-		if m:IsA("Model") and m:GetAttribute("Actor") and m:FindFirstChild("Torso") and m:FindFirstChild("Head") then
+		-- (a monster has limbs of its own kind)
+		if m:IsA("Model") and m:GetAttribute("Actor") and m:GetAttribute("Gait") == nil and m:FindFirstChild("Torso") and m:FindFirstChild("Head") then
 			table.insert(out, m)
 		end
 	end
@@ -177,6 +178,23 @@ local function lacks(m: any): string?
 	return nil
 end
 
+-- (which pieces of somebody aren't there yet: said when the test fails)
+local function undressed(m: any): string
+	local out = {}
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") and not d:GetAttribute("GarbLaid") and d:GetAttribute("KitRole") == nil then
+			if d:GetAttribute("GarbMesh") ~= nil then
+				if not d:GetAttribute("GarbDressed") then
+					table.insert(out, "garb " .. d.Name)
+				end
+			elseif not d:GetAttribute("Dressed") and not d:GetAttribute("KitWeapon") and d.Transparency < 0.95 then
+				table.insert(out, d.Name)
+			end
+		end
+	end
+	return table.concat(out, " ", 1, math.min(#out, 12))
+end
+
 local App: any, Boot: any, Ready: any, Sky: any
 local held: any = nil
 local function menuUp(): boolean
@@ -188,6 +206,15 @@ end
 local ws: any = nil
 local function filmFolder(): any
 	return ws:FindFirstChild("OpeningCutscene") or ws:FindFirstChild("OpeningWings")
+end
+
+local function list(t: { [string]: any }): string
+	local out = {}
+	for k in t do
+		table.insert(out, k)
+	end
+	table.sort(out)
+	return table.concat(out, "; ", 1, math.min(#out, 6))
 end
 
 -- one start, watched: skipAt = seconds into the film. -> what was seen
@@ -244,8 +271,9 @@ local function run(name: string, pref: string, skipAt: number?): any
 				if not known[m] then
 					known[m] = true
 					local ok, d, t = pcall(Ready.count, m)
-					if ok and d < t then
-						r.halves[string.format("%s %d of %d", m.Name, d, t)] = true
+					-- (in Roblox's own parts it is whole too, only simpler)
+					if ok and d < t and not Ready.standing(m) then
+						r.halves[string.format("%s %d of %d (%s)", m.Name, d, t, undressed(m))] = true
 					end
 				end
 			end
@@ -280,6 +308,11 @@ local function run(name: string, pref: string, skipAt: number?): any
 		if r.pressed and not r.gone and not filmFolder() then
 			r.gone = h.now() - r.pressed
 		end
+		if args["until"] and r.filmAt and h.now() - r.filmAt > (tonumber(args["until"]) :: number) then
+			print("    stopped: " .. list(r.halves) .. " | " .. list(r.limbs))
+			r.stopped = true
+			break
+		end
 		if menuUp() and not up("BitLevelingLoading") and not up("OpeningCutsceneGui") and not up("BitLevelingRescue") then
 			r.menu = h.now() - r.t0
 			break
@@ -287,19 +320,15 @@ local function run(name: string, pref: string, skipAt: number?): any
 		h.wait(0.1)
 	end
 	h.wait(1)
+	-- (what the game says on purpose where no mesh may be made, or not all of them, isn't an error)
 	r.after = {}
 	for i = warned0 + 1, #h.errors do
-		table.insert(r.after, h.errors[i])
+		local e = tostring(h.errors[i])
+		if not string.find(e, "kit: ", 1, true) and not string.find(e, "isn't allowed here", 1, true) then
+			table.insert(r.after, e)
+		end
 	end
 	return r
-end
-local function list(t: { [string]: any }): string
-	local out = {}
-	for k in t do
-		table.insert(out, k)
-	end
-	table.sort(out)
-	return table.concat(out, "; ", 1, math.min(#out, 6))
 end
 local function leftOver(): { string }
 	local out = {}
@@ -373,6 +402,7 @@ local function driver()
 	h.require(h.clientRoot.HunterLive).start = function() end
 	if case.life then
 		h.call("hello")
+		h.call("openingDone", { openingFinished = true })
 		local made = h.call("newLife", { difficulty = "normal" })
 		check(made and made.ok ~= false and h.serverLife() ~= nil, "a life was lived here before", made and made.error)
 	end
@@ -393,6 +423,10 @@ local function driver()
 	end
 
 	local r = run(case[1], if case.life then "short" else "full")
+	if r.stopped then
+		finished = true
+		return
+	end
 	judge(r, "")
 	-- the title: its own figure, whole, and every button that should be there
 	h.ctx = App.ctx

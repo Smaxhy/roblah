@@ -76,7 +76,9 @@ function Morning.people(add: any, pref: string?, lite: boolean?)
 			local shared = game:GetService("ReplicatedStorage"):FindFirstChild("LifeSim") :: any
 			local Looks = require(shared.Hunter.Looks) :: any
 			local look = Looks.forPerson("opening_crowd_" .. i, q.base, { civilian = not q.uniform, uniform = q.uniform == true })
-			return Actors.person(room, { name = "Crowd" .. i, look = look, civilian = true, scale = q.tall })
+			local a = Actors.person(room, { name = "Crowd" .. i, look = look, civilian = true, scale = q.tall })
+			-- (the face it wears in its picture is made before it is seen)
+			return a and a:mood(if q.act == "salute" then "resolute" else "joy")
 		end, true)
 	end
 end
