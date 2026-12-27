@@ -2150,14 +2150,14 @@ None of this is in the game yet. Each branch holds all there is of it.
   (`server/HunterLive/GatePass`). Compiles, no Gate test has run, and it changes how every fight ends
   (`Engine/Battle.finish`). Next: `tests/gate_leader_check`, then coming back after a dropped connection, GO BACK
   TO (name) on the title.
-- **claude/wip-r-magic**: ten of the 47 plain attacking spells are in the game (`PlaysMagic3`); this branch adds
-  their played scenes to `tests/magic_play_check`. 37 are left. Planned: pitfall (mire, gravity_well, tremor), stormeye
-  (rod_clear_light, inferno, arrow_storm), bundle (bolas_tangle), catcher (hurl_away, gust_burst), overhead
-  (meteor, meteor_shot, weight_press, great_stone_shot), cell (frozen_prison, water_prison, crystal_prison), tread
-  (sonic_boom, gale_lances), one each for fireball, dissonance, hand push, eagle_eye, chakram_ring, falling_sand,
-  rod_tap, royal_decree and the ultimates closing_chapter, spectrum, tempest, singularity, tolling_bell, orrery,
-  thunder_vault, red_dawn, thousand_arrows; new forms for sky_falls and endless_gale. The ultimate Levitate All has
-  no build-up of its own in `UltFx` yet, and `scaling_check` hasn't been run on the ten.
+- **claude/wip-r-magic**: done and in the game since the evening of 27 December. All 47 plain attacking spells and
+  shots have a play of their own (`PlaysMagic3`, `PlaysMagic5`, `PlaysMagic6`), and 83 more moves left the crowded
+  forms for these: no form has more than twelve moves but `shell mend`, a healing one. Played scenes are in
+  `tests/magic_scenes3`; `AS=id,id lune run tests/magic_play_check beats FILE` plays a form's scene as any other move
+  that has it, for `tools/vfx/play_sheet`. What a spell throws (an arrow, a knife, an axe, a javelin, a splinter of its
+  element) is `flier` in `client/PlayFxMagic3`. A weapon's technique that plays in a way of its own is called what it
+  does (`Abilities_Techniques.NAMED`). All plays in one table: docs/BALANCE.md, written by
+  `tools/bench/plays_table.luau`.
 - **claude/wip-r-life**: the 56 plain healing, song, holy, summoning and craft moves. Only words, numbers and the
   design of all of them (`shared/Hunter/PlaysMagic4`, loaded by nothing); then 21 doubles of the fighters,
   assassins and tanks.

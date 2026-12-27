@@ -284,7 +284,9 @@ local MOVES = { dash = true, windrun = true, grove = true, ["note ride"] = true,
 	-- (the pack of blades: server/HunterLive/PlaysBlades)
 	carry = true, stowaway = true, seesaw = true, slide = true, vault = true, stride = true, ["windup run"] = true, pincer = true, boost = true,
 	-- (the pack of magic: server/HunterLive/PlaysMagic)
-	["bond step"] = true, ["prelude free"] = true, ["prelude wide"] = true, ["poles fold"] = true, glide = true }
+	["bond step"] = true, ["prelude free"] = true, ["prelude wide"] = true, ["poles fold"] = true, glide = true,
+	-- (you run through them, faster and faster, or along a road that carries you: server/HunterLive/PlaysMagic3 and 5)
+	phase = true, tread = true, current = true }
 do
 	for _, class in F.CLASSES do
 		local fams = {}

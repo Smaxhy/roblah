@@ -454,16 +454,18 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 
 	-- ══ crossing: where they meet ════════════════════════════════════════════
 	ON.crossing = {
-		-- a fork of sound stands behind them, and a line on the floor half way: that is where to have them
+		-- a fork of sound stands behind them (for a spell of anything else, the second ball of light), and a line on
+		-- the floor half way: that is where to have them
 		note = function(d, I)
 			local P = K.lookOf(I)
 			local left = d.left or 3
 			local g = I.ground(I.to)
 			local parts = {}
+			local sound = I.def == nil or I.def.element == "sound"
 			for i = 1, 2 do
-				parts[i] = T.made(I, V(0.9, 7, 0.9), F(g - UP * 20), left, "double")
+				parts[i] = T.made(I, if sound then V(0.9, 7, 0.9) else V(0.7, 2.8, 0.7), F(g - UP * 20), left, "double")
 			end
-			parts[3] = T.made(I, V(1, 3.4, 1), F(g - UP * 20), left, "double")
+			parts[3] = if sound then T.made(I, V(1, 3.4, 1), F(g - UP * 20), left, "double") else T.solid({ Name = "Heart", Shape = Enum.PartType.Ball, Pal = I.pal, Size = V(2.8, 2.8, 2.8), CFrame = F(g - UP * 20), Color = P.hue, Material = NEON }, left)
 			for i = 1, 3 do
 				parts[i].Color = P.hue
 			end
@@ -485,9 +487,9 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				local base = g + UP * (3 * come - 3)
 				for k = 0, 1 do
 					local x = side * (k * 2 - 1) * (0.95 + shake)
-					s.parts[k + 1].CFrame = F(base + x + UP * 5.6)
+					s.parts[k + 1].CFrame = if sound then F(base + x + UP * 5.6) else F(base + UP * 5.4 + round(t * 3.4 + k * pi) * (2.5 + s.ring)) * A(0.5, -t * 3.4 - k * pi, 0)
 				end
-				s.parts[3].CFrame = F(base + UP * 1.4)
+				s.parts[3].CFrame = if sound then F(base + UP * 1.4) else F(base + UP * (5.4 + sin(t * 3) * 0.3))
 				putHum(look(base + UP * 5.4, way), 1.9 + s.ring * 1.2 + sin(t * 9) * 0.1, t * 2)
 				-- (where the two meet: a broken line across, half way; it moves as you do)
 				local mid = I.ground((me + g) / 2)
@@ -817,13 +819,39 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		end
 	end
 	M.ringOf = ringOf
+	-- (who throws axes sends an axe, turning over and over; a spell is a ball of its own light in a ring of splinters)
+	local function sentOf(I: any, s: number, life: number): ({ BasePart }, (CFrame, number) -> ())
+		local kind = M.flier(I)
+		if kind == "axe" then
+			local list, put = M.dart(I, s * 0.95, life)
+			return list, function(cf: CFrame, spin: number)
+				put(cf * A(0, pi / 2, spin * 0.5))
+			end
+		elseif kind ~= "shard" and kind ~= "star" then
+			return ringOf(I, s, life)
+		end
+		local parts = { T.solid({ Name = "Heart", Shape = Enum.PartType.Ball, Pal = I.pal, Size = V(1.5, 1.5, 1.5) * s, CFrame = F(I.at - UP * 40), Color = I.pal.core, Material = Enum.Material.Neon }, life) }
+		for i = 1, 6 do
+			parts[i + 1] = T.made(I, V(0.55, 1.6, 0.5) * s, F(I.at - UP * 40), life, "double")
+		end
+		local bars, put = hoopOf(10, 0.2 * s, I.pal.glow, life, 0)
+		join(parts, bars)
+		return parts, function(cf: CFrame, spin: number)
+			parts[1].CFrame = cf
+			for i = 1, 6 do
+				local a = i / 6 * 2 * pi + spin * 0.35
+				parts[i + 1].CFrame = cf * F(cos(a) * 1.6 * s, sin(a) * 1.6 * s, 0) * A(0, 0, a - pi / 2)
+			end
+			put(cf, 1.15 * s, -spin * 0.35)
+		end
+	end
 	ON.circler = {
 		go = function(d, I)
 			local P = K.lookOf(I)
 			local time = max(0.06, d.time or 0.3)
 			local h = T.held(d, "ring")
 			if not h then
-				local parts, put = ringOf(I, 1.5, 9)
+				local parts, put = sentOf(I, 1.5, 9)
 				h = T.stand(d, "ring", parts, 9, function(s, dt, t)
 					local spin = -t * 30
 					if s.own and s.since >= s.time then
