@@ -53,6 +53,19 @@ return {
 		{ "Cross yours out. Write: THE DOOR", "'That IS a job,' said {fy}, and moved the stopwatch over. You've got the best time in the house. Nobody else is allowed to touch the door.", { home = 5, vitality = 1, work = -2, mem = "You gave yourself the door." } },
 		{ "'There won't be one here.'", "'No,' said {fy}, and hung the stopwatch on its nail. Some nights you hear it ticking. It's not supposed to tick.", { bond = -5, sanity = -2, willpower = 2, mem = "You said there wouldn't be one here." } },
 	}),
+	-- somebody who has lately said no to a Gate (Fallout keeps the list)
+	card("fy_names", { kinds = GROWN, their = { 16, 92 }, age = { 16, 65 }, near = true, flags = { "licensed" }, w = 22, special = "turn", want = function(life)
+		for _, th in (type(life.fo) == "table" and life.fo.list) or {} do
+			if (th.k == "let" or th.k == "others" or th.k == "left") and life.age - (th.age or 0) <= 3 then
+				return true
+			end
+		end
+		return false
+	end }, "underpass", "Ninety-One Names", "It broke two streets from home. In the shelter a warden with a torch is reading out the houses. 'Here.' 'Here.' 'Here, and the cat.' '{fyName}?' says the warden. Nobody says anything. You were eleven minutes away when it broke. You'd told them it was somebody else's turn.", {
+		{ "Shout it again, louder", "'I'm HERE,' said {fy}, from right at the back, holding somebody else's baby and very annoyed. 'Some of us are busy.' You had to sit down on the floor.", { bond = 7, sanity = -3, mem = "You shouted their name till they answered." } },
+		{ "Take the torch. Read out the rest", "{fy} was fourth from the end, and had been fetching water. You read every one of them down to the bottom. Your voice only went once.", { name = 5, bond = 3, charisma = 1, mem = "You read out ninety-one names." } },
+		{ "Go back up and look", "{fy} was on the stairs at number nine, bringing somebody's grandmother down, one step at a time. You took her other arm. Nobody said where you should have been.", { bond = 8, strength = 1, body = -3, mem = "You came back up for them." } },
+	}),
 	-- something of theirs, in there with you
 	card("fy_in_the_pocket", { age = { 14, 70 }, flags = { "licensed" }, w = 14, special = "family", want = function(life)
 		return #(life.fam and life.fam.keep or {}) >= 1 and raids(life) >= 1

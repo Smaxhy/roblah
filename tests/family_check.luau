@@ -167,6 +167,7 @@ do
 		life.gw = life.gw or {}
 		life.gw.byEvent, life.gw.counts, life.gw.history = life.gw.byEvent or {}, { raids = 9 }, {}
 		life.gd = { guild = "skyforge" }
+		life.fo = { n = 1, list = { { n = 1, k = "let", age = age - 1, rank = 1, dead = 0, hurt = 2 } }, by = {}, streets = {} }
 		for k in life.stats do
 			life.stats[k] = 60
 		end
@@ -513,8 +514,15 @@ do
 		life.scheduled = {}
 		got[tag .. " loss"] = after(life, function(l) gate(l, false) end)
 		life.scheduled = {}
+		got[tag .. " home"] = after(life, function(l) l.flags.homeTier = 1 end)
+		life.scheduled = {}
+		got[tag .. " crown"] = after(life, function(l) l.flags.up_monarch = true end)
+		life.scheduled = {}
+		got[tag .. " again"] = after(life, function(l) l.flags.up_monarch = true end)
+		life.scheduled = {}
 	end
-	for _, d in { "licence", "gate", "rank", "loss" } do
+	check(got["close again"] == nil and got["cold again"] == nil, "a day comes once", tostring(got["close again"]) .. " " .. tostring(got["cold again"]))
+	for _, d in { "licence", "gate", "rank", "loss", "home", "crown" } do
 		local a, b = got["close " .. d], got["cold " .. d]
 		check(a and b and a ~= b and META[a].day == d and META[b].day == d, "the day of " .. d .. ": one card for a close home, another for a cold one", tostring(a) .. " " .. tostring(b))
 	end
@@ -532,7 +540,28 @@ do
 	fam.join(life)
 	v = fam.view(sim, life)
 	check(#v.people == 1 and v.people[1].call == "Mum" and v.people[1].id == mum.id and #v.people[1].does >= 1, "and what each of them does for you")
-	check(#fam.there(life) == 0 or true, "who of the family is there can be asked")
+	-- who of the family is where: for a Gate that breaks (Fallout asks this one)
+	local place = life.district
+	local bro, kid = person(life, "sibling", 60, 34), person(life, "child", 90, 7)
+	fam.join(life)
+	fam.state(life).home = place
+	local function there(d: string?): string
+		local out = {}
+		for _, r in fam.there(life, d) do
+			table.insert(out, r.kind)
+		end
+		return table.concat(out, " ")
+	end
+	check(there(place) == "child mother sibling", "who's near a Gate at home: all of them, the closest first", there(place))
+	check(there("nowhere_at_all") == "", "and nobody near one somewhere else")
+	bro.fy.away = true
+	check(there(place) == "child mother", "who moved to the sea is safe from it", there(place))
+	life.district = "another_town"
+	check(there("another_town") == "child" and there(place) == "mother", "you moved: your child came with you, and your mother didn't", there("another_town") .. " / " .. there(place))
+	mum.fy.live = true
+	check(there("another_town") == "child mother" and there(place) == "", "she moved in with you: then she's where you are", there("another_town"))
+	kid.alive = false
+	check(there("another_town") == "mother", "the dead are left in peace", there("another_town"))
 end
 
 -- ── 7. what you can do with each of them ──
