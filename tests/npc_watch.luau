@@ -897,7 +897,7 @@ function Watch.city(R: any, o: any): any
 			end
 			if wet and d < 200 then
 				T.rain += dt
-				if not (c.act == "roof" or c.model:FindFirstChild("Umbrella") or c.state == "shelter") then
+				if not (c.act == "roof" or c.hands == "umbrella" or (c.act == "sit" and c.plan and c.plan.place.bus) or c.state == "shelter") then
 					T.rainOut += dt
 				end
 			end

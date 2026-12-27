@@ -13,9 +13,12 @@
 		Poses.LOOP / Poses.ONCE                     { [id] = { legs?, prop?, dur? , f } }
 	B's joints: arms R and L, legs RL and LL, the body T, the head H, each as StreetMotion's `set`
 	takes them (turned in the body's own frame, arms and legs hanging down when nothing is turned).
-	The model's LookAt (a Vector3): the head turns to it, as far as a neck goes.
+	The model's LookAt (a Vector3, or a player's UserId): the head turns to it, as far as a neck goes.
+	Hands: a second act for the hands alone, over the first or over the walk ("phone", "read", "eat",
+	"umbrella": server/HunterLive/StreetLife).
 ]]
 local Poses: any = {}
+local Players = game:GetService("Players")
 local A, C = CFrame.Angles, CFrame.new
 local sin, pi, clamp, abs = math.sin, math.pi, math.clamp, math.abs
 
@@ -200,7 +203,8 @@ end }
 L.bench = { legs = true, f = function(P, t, s, model)
 	-- (on a seat: SeatY says how high it is over the ground)
 	local y = (tonumber(model:GetAttribute("SeatY")) or 1.9) - 2
-	P.T = body(y + 0.05, -0.06 + 0.012 * sin(t * 1.6))
+	-- (they stand before it, SeatBack from where they sit)
+	P.T = C(0, 0, tonumber(model:GetAttribute("SeatBack")) or 0) * body(y + 0.05, -0.06 + 0.012 * sin(t * 1.6))
 	P.RL, P.LL = leg(1, 1.5, 0.04), leg(-1, 1.5, 0.06)
 	P.R, P.L = arm(1, 0.78, 0.1), arm(-1, 0.82, 0.12)
 	P.H = head(-0.05, 0.75 * rests(t * 0.55 + s * 6))
@@ -229,6 +233,30 @@ L.sweep = { prop = "broom", f = function(P, t)
 	P.R, P.L = arm(1, 0.95, 0.35 + 0.3 * k), arm(-1, 1.12, 0.62 - 0.26 * k)
 	P.T = body(0, 0.16, 0.24 * k)
 	P.H = head(-0.25, -0.1 * k)
+end }
+-- (a shop window: a hand to the chin, then a step nearer)
+L.window = { f = function(P, t, s)
+	local k = smooth(sin(t * 0.7 + s * 4) * 2)
+	P.T = body(0, 0.1 + 0.12 * k, 0.1 * sin(t * 0.4 + s * 5))
+	P.H = head(-0.16 - 0.1 * k, 0.55 * rests(t * 0.6 + s * 7))
+	P.R = arm(1, 2.05, 0.62, 0)
+	P.L = arm(-1, 0.86, 0.92, 0)
+end }
+-- (behind a counter: over the goods, a wave to whoever passes, back to the goods)
+L.sell = { f = function(P, t, s)
+	local round = (t + s * 7) % 7.5
+	local call = hold(round, 0.3, 2.3, 0.35)
+	local k = sin(t * 3.4)
+	P.R = arm(1, 1.02 + 0.12 * k + (1.5 + 0.35 * sin(t * 9)) * call, 0.34 * (1 - call), 0.1 + 0.3 * call)
+	P.L = arm(-1, 1.02 - 0.12 * k, 0.4)
+	P.T = body(0, 0.16 * (1 - call), 0.18 * sin(t * 0.8))
+	P.H = head(-0.24 * (1 - call) + 0.12 * call, 0.4 * rests(t * 0.7 + s * 3))
+end }
+L.press = { f = function(P, t) -- (a finger on the machine, then down to take what falls out)
+	local k = smooth((t - 1.1) * 3)
+	P.R = arm(1, 1.55 - 0.5 * k, 0.12)
+	P.T = body(-0.15 * k, 0.05 + 0.5 * k)
+	P.H = head(-0.05 - 0.2 * k, 0)
 end }
 L.guard = { f = function(P, t, s) -- (somebody at a post: hands together in front, eyes about)
 	P.R, P.L = arm(1, 0.52, 0.62), arm(-1, 0.5, 0.6)
@@ -554,6 +582,7 @@ local function seed(model: any): number
 	return h / 9973
 end
 local scratch: any = {}
+local EYES = { drink = true, wipe = true, check = true, help = true, hide = true, stretch = true, press = true }
 
 -- `now`: the server's clock, as DoingAt and ActionAt are written
 function Poses.over(r: any, model: any, B: any, dt: number, now: number, speed: number)
@@ -566,6 +595,11 @@ function Poses.over(r: any, model: any, B: any, dt: number, now: number, speed: 
 	end
 	-- the head turns to what they look at
 	local at = model:GetAttribute("LookAt")
+	if type(at) == "number" then
+		local who = Players:GetPlayerByUserId(at)
+		local eyes = who and who.Character and who.Character:FindFirstChild("Head")
+		at = eyes and eyes.CFrame.Position
+	end
 	local yaw, up = 0, 0
 	if at then
 		local p = r.root.CFrame:PointToObjectSpace(at)
@@ -579,7 +613,6 @@ function Poses.over(r: any, model: any, B: any, dt: number, now: number, speed: 
 		r.lookYaw = (r.lookYaw or 0) + (yaw - (r.lookYaw or 0)) * k
 		r.lookUp = (r.lookUp or 0) + (up - (r.lookUp or 0)) * k
 		r.lookW = (r.lookW or 0) + ((if at then 1 else 0) - (r.lookW or 0)) * k
-		B.H = B.H * A(0, 0, 0):Lerp(head(r.lookUp, r.lookYaw), r.lookW)
 	end
 	-- what goes on: in over a third of a second, out as fast; from one to another through standing
 	local act = model:GetAttribute("Doing")
@@ -596,7 +629,8 @@ function Poses.over(r: any, model: any, B: any, dt: number, now: number, speed: 
 		w -= dt / 0.24
 		if w <= 0 then
 			w, r.act, r.actT = 0, want, now
-			put(r, model, want and L[want].prop, s)
+			r.prop = want and L[want].prop
+			put(r, model, r.prop or r.second and L[r.second].prop, s)
 		end
 	elseif want then
 		w = math.min(1, w + dt / 0.32)
@@ -606,6 +640,33 @@ function Poses.over(r: any, model: any, B: any, dt: number, now: number, speed: 
 		table.clear(scratch)
 		L[r.act].f(scratch, math.max(0, now - (r.act == act and model:GetAttribute("DoingAt") or r.actT or now)), s, model)
 		lay(B, scratch, smooth(w), speed < 2.2)
+	end
+	-- the hands alone: a phone on a bench, a book on the way
+	local second = model:GetAttribute("Hands")
+	if second and not (L[second] and L[second].hands) then
+		second = nil
+	end
+	local w2 = r.handW or 0
+	if second ~= r.second then
+		w2 -= dt / 0.24
+		if w2 <= 0 then
+			w2, r.second, r.secondT = 0, second, now
+			put(r, model, r.prop or second and L[second].prop, s)
+		end
+	elseif second then
+		w2 = math.min(1, w2 + dt / 0.32)
+	end
+	r.handW = w2
+	if r.second and w2 > 0 then
+		table.clear(scratch)
+		L[r.second].f(scratch, now - (r.secondT or now) + s * 9, s, model)
+		-- (who walks with an umbrella looks where they go; who reads looks down)
+		scratch.T = nil
+		lay(B, scratch, smooth(w2), false)
+	end
+	-- (the look goes over what they do, but for the work that needs their eyes)
+	if (r.lookW or 0) > 0.01 and not (r.act and w > 0.5 and EYES[r.act]) then
+		B.H = B.H:Lerp(B.T.Rotation:Inverse():Lerp(A(0, 0, 0), 0.4) * head(r.lookUp, r.lookYaw), r.lookW)
 	end
 	-- once
 	local once = O[model:GetAttribute("ActionPose") or ""]

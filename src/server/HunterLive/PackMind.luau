@@ -1,0 +1,535 @@
+--[[
+	A PACK WITH A MIND (BitLeveling, server; Npcs.stepMonsters and MonsterAI ask it). The ordinary monsters
+	of a hall: what they do until they notice you, and how they come at you together. It changes no
+	Health and no damage.
+
+	  BEFORE      they sleep, eat, keep the door, walk a round, quarrel. Each notices for itself: by sight in
+	              0.6 to 2.5 seconds, the nearer the sooner (behind its back or asleep only close by), at
+	              once when it is hit. The first one shouts, and the rest wake one after another
+	  TURNS       three to five are on you, by the rank; the others go round you, wait, and feint. Whoever
+	              has had its turn gives way to the one who waited longest, but never while you are at it.
+	              Those who are on you strike the oftener, so the blows a minute stay what they were
+	  LANDING     one blow at a time lands on one Hunter (two when there are many of them), and one from
+	              behind is heard and seen half a second before it falls
+	  THE LEADER  when it falls, those near it lose heart for two or three seconds; one in six runs from
+	              you, and comes back when it has found itself again
+	  HABIT       every family has one that you can learn (Pack.HABIT)
+
+		Pack.meet(m, now)                     the first time it is stepped: is it awake
+		Pack.before(m, now, ctx) -> boolean   true: it hasn't noticed anybody yet (nothing else is asked of it)
+		Pack.rouse(m, now, ctx, first?, at?)  it wakes; the first one shouts
+		Pack.tick(g, now, ctx)                once a beat for a hall: has its leader fallen
+		Pack.waits(m, target, lanes, dist, now) -> boolean     it isn't this one's turn
+		Pack.circle(m, tgt, pos, away, dist, lanes, now, ctx) -> Vector3     where it goes meanwhile
+		Pack.pace(lanes) -> number            how much sooner those whose turn it is strike again
+		Pack.slot(lanes, land) -> boolean     nothing else lands just then
+		Pack.behind(tgt, root) -> boolean     it stands where you don't look
+	On the model: PackAct with PackAt ("sleep", "eat", "guard", "scrap", "shout", "start", "cower" ...),
+	Feint (a counter), Eyes (whom it watches): client/PackMoves draws them on whatever body it has.
+]]
+local Pack: any = {}
+
+-- by the hall's rank, E to S: how many are on one Hunter at a time
+Pack.ON = { 3, 3, 3, 4, 4, 5 }
+Pack.NOTICE = { min = 0.6, max = 2.5, near = 12, far = 78 } -- seconds, and studs
+Pack.TURN = { 3.2, 5.2 } -- how long a turn is, when others wait
+Pack.SHAKEN = { 1.9, 3 }
+Pack.BOLT = 1 / 6
+Pack.LATEST = 26 -- seconds: by then a hall is awake, whoever was seen
+Pack.count = { roused = 0, feints = 0, swaps = 0, shaken = 0, bolts = 0, behind = 0 }
+
+-- ONE HABIT FOR EVERY FAMILY.
+--   stalk   goes round you while you look at it, and comes when you turn your back
+--   jeer    hops back and jeers at you when it has got one in
+--   line    beats its chest or its shield before it comes the first time, shoulder to shoulder
+--   heavy   takes its time: a long look before it moves, and it doesn't give way
+--   dart    stands dead still, then rushes
+--   stream  comes one close behind the other
+--   march   never hurries, never steps back, never feints
+--   root    is a tree, a statue, a chest until you are close
+--   shift   shoots, and is somewhere else before you look
+--   sway    drifts about you, never where it was
+local HABIT: { [string]: string } = {
+	wolves = "stalk", hounds = "stalk", great_cats = "stalk", lycans = "stalk", foldwings = "stalk", anglers = "stalk",
+	goblins = "jeer", kobolds = "jeer", gremlins = "jeer", vermin = "jeer", gourdlings = "jeer", masques = "jeer",
+	orcs = "line", high_orcs = "line", dwarves = "line", lizardfolk = "line", constructs = "line", demons = "line", minotaurs = "line", cinderfolk = "line",
+	ogres = "heavy", trolls = "heavy", giants = "heavy", bears = "heavy", shellbacks = "heavy", beetles = "heavy", boars = "heavy", rollbacks = "heavy", woolhorns = "heavy", gloomhorns = "heavy", basilisks = "heavy", dragonkin = "heavy",
+	spiders = "dart", centipedes = "dart", scorpions = "dart", mantises = "dart", hermits = "dart",
+	ants = "stream", wasps = "stream", harpies = "stream", rimemoths = "stream", drakes = "stream", skyrays = "stream",
+	undead = "march", slimes = "march", marionettes = "march", glimmersnails = "march",
+	plants = "root", golems = "root", totems = "root", sporefolk = "root", orreries = "root",
+	ice_elves = "shift", forest_elves = "shift", dark_elves = "shift", centaurs = "shift",
+	elementals = "sway", naga = "sway", aquatic = "sway", glassborn = "sway", driftjellies = "sway",
+}
+Pack.HABIT = HABIT
+function Pack.habitOf(m: any): string
+	local h = m.habit
+	if not h then
+		h = HABIT[tostring(m.def.family or "")] or "sway"
+		m.habit = h
+	end
+	return h
+end
+-- what each kind does while nobody is there: act, how often
+local IDLE: { [string]: { any } } = {
+	stalk = { "sleep", 4, "eat", 3, "scrap", 2, "walk", 2 },
+	jeer = { "scrap", 3, "eat", 3, "sleep", 2, "walk", 2 },
+	line = { "guard", 3, "eat", 3, "scrap", 2, "walk", 2, "sleep", 1 },
+	heavy = { "sleep", 5, "eat", 3, "walk", 1 },
+	dart = { "still", 5, "eat", 2, "walk", 2 },
+	stream = { "eat", 4, "walk", 4, "still", 1 },
+	march = { "still", 4, "heap", 4, "walk", 2 },
+	root = { "still", 1 },
+	shift = { "guard", 4, "walk", 3, "sit", 2 },
+	sway = { "walk", 5, "still", 3 },
+}
+
+local function flat(v: Vector3): Vector3
+	return Vector3.new(v.X, 0, v.Z)
+end
+local function rootOf(m: any): any
+	return m.model and m.model.PrimaryPart
+end
+local function up(m: any): boolean
+	return m.model ~= nil and m.model.Parent ~= nil and m.hum.Health > 0
+end
+local function act(m: any, id: string?)
+	m.model:SetAttribute("PackAct", id)
+	m.model:SetAttribute("PackAt", workspace:GetServerTimeNow())
+end
+Pack.act = act
+local function facing(root: any, at: Vector3)
+	local here = root.CFrame.Position
+	local look = Vector3.new(at.X, here.Y, at.Z)
+	if (look - here).Magnitude > 0.1 then
+		root.CFrame = CFrame.lookAt(here, look)
+	end
+end
+
+-- ══ BEFORE ══
+local function ordinary(m: any): boolean
+	return not (m.boss or m.mid or m.watcher or m.only or m.npcHunter or m.summoned or m.rival or m.disguised)
+end
+function Pack.meet(m: any, now: number)
+	local g = m.formation
+	m.unaware = false
+	g.born = g.born or now
+	g.list = g.list or {}
+	table.insert(g.list, m)
+	if m.boss then
+		g.awake = g.awake or now -- (a boss is awake, and so is whoever stands with it)
+	end
+	-- (the ones who come later come running)
+	if g.awake or now - g.born > 1.2 or not ordinary(m) or m.wave ~= 1 then
+		return
+	end
+	m.unaware, m.alarm = true, 0
+	m.bornHp = m.hum.Health
+	m.hum.WalkSpeed = (m.baseSpeed or m.hum.WalkSpeed) * 0.42
+end
+-- (who does what: decided when the hall is full, so that two can share one thing)
+local function parts(g: any, ctx: any)
+	g.parts = true
+	local free = {}
+	for _, m in g.list do
+		if m.unaware and up(m) then
+			table.insert(free, m)
+		end
+	end
+	local taken = {}
+	for i, m in free do
+		if taken[m] then
+			continue
+		end
+		local list = IDLE[Pack.habitOf(m)] or IDLE.sway
+		local sum = 0
+		for k = 2, #list, 2 do
+			sum += list[k]
+		end
+		local r, id = ctx.rand() * sum, list[1]
+		for k = 1, #list, 2 do
+			r -= list[k + 1]
+			if r <= 0 then
+				id = list[k]
+				break
+			end
+		end
+		-- (a quarrel and a meal need two)
+		if id == "scrap" or id == "eat" then
+			local here = rootOf(m).CFrame.Position
+			local mate, md = nil, 34
+			for k = i + 1, #free do
+				local o = free[k]
+				local d = if taken[o] then 99 else (rootOf(o).CFrame.Position - here).Magnitude
+				if d < md then
+					mate, md = o, d
+				end
+			end
+			if mate then
+				local mid = (here + rootOf(mate).CFrame.Position) / 2
+				local off = flat(here - mid)
+				off = if off.Magnitude > 0.1 then off.Unit else Vector3.new(1, 0, 0)
+				local gap = 1.6 + (m.def.size or 1) * 1.7
+				taken[mate] = true
+				m.act, m.actAt, m.actTo = id, mid, mid + off * gap
+				mate.act, mate.actAt, mate.actTo = id, mid, mid - off * gap
+				act(mate, "walk")
+				act(m, "walk")
+				continue
+			elseif id == "scrap" then
+				id = "guard"
+			end
+		end
+		m.act = id
+		act(m, id)
+	end
+end
+function Pack.rouse(m: any, now: number, ctx: any, first: boolean?, at: Vector3?)
+	if not m.unaware then
+		return
+	end
+	m.unaware, m.act, m.rouseAt = false, nil, nil
+	m.hum.WalkSpeed = m.baseSpeed or m.hum.WalkSpeed
+	Pack.count.roused += 1
+	local root = rootOf(m)
+	if root and at then
+		facing(root, at)
+	end
+	act(m, if first then "shout" else "start")
+	m.busyUntil = math.max(m.busyUntil or 0, now + (if first then 0.7 else 0.3 + ctx.rand() * 0.2))
+	m.cool = math.max(m.cool or 0, now + 0.9)
+	local g = m.formation
+	if not g.awake then
+		g.awake = now
+		local here = root and root.CFrame.Position
+		for _, o in g.list or {} do
+			if o.unaware and up(o) and here then
+				o.rouseAt = now + math.min(2.1, 0.32 + (rootOf(o).CFrame.Position - here).Magnitude / 58 + ctx.rand() * 0.55)
+			end
+		end
+	end
+end
+function Pack.before(m: any, now: number, ctx: any): boolean
+	local g, root = m.formation, rootOf(m)
+	if not m.unaware or not root then
+		return false
+	end
+	if not g.parts and now - g.born > 0.2 then
+		parts(g, ctx)
+	end
+	local here = root.CFrame.Position
+	-- whom it could notice
+	local best, bd, kind = nil, Pack.NOTICE.far, nil
+	for _, v in ctx.targets(here, Pack.NOTICE.far) do
+		if v.kind == "player" or v.kind == "responder" then
+			local d = (v.pos - here).Magnitude
+			if d < bd then
+				best, bd, kind = v.pos, d, v.kind
+			end
+		end
+	end
+	if m.hum.Health < (m.bornHp or 0) - 0.5 or (m.stunUntil or 0) > now or m.disturbed then
+		Pack.rouse(m, now, ctx, g.awake == nil, best) -- (hit)
+		return false
+	end
+	if (m.rouseAt and now >= m.rouseAt) or now - g.born > Pack.LATEST then
+		Pack.rouse(m, now, ctx, false, best)
+		return false
+	end
+	local dt = math.min(0.6, now - (m.senseT or now))
+	m.senseT = now
+	if best then
+		local N = Pack.NOTICE
+		local to = flat(best - here)
+		local ahead = if to.Magnitude > 0.1 then root.CFrame.LookVector:Dot(to.Unit) else 1
+		local asleep = m.act == "sleep" or m.act == "heap"
+		local sees = if asleep or Pack.habitOf(m) == "root" then bd < 13 else bd < N.near or ahead > 0.1
+		if sees and (bd < N.near or ctx.navigation == nil or ctx.navigation.visible(here, best)) then
+			local t = N.min + (N.max - N.min) * math.clamp((bd - N.near) / 58, 0, 1)
+			m.alarm += dt / t
+			if m.alarm >= 1 then
+				Pack.rouse(m, now, ctx, g.awake == nil, best)
+				return false
+			end
+		else
+			m.alarm = math.max(0, m.alarm - dt * 0.4)
+		end
+	end
+	local _ = kind
+	-- what it does meanwhile
+	local a = m.act
+	if a == "walk" or (not a and now - (m.actT or 0) > 3) then
+		if not m.goTo or flat(m.goTo - here).Magnitude < 3 or now > (m.actT or 0) then
+			local home, L = m.home or here, m.leash
+			local ang = ctx.rand() * math.pi * 2
+			local p = home + Vector3.new(math.cos(ang), 0, math.sin(ang)) * (7 + ctx.rand() * 9)
+			if L then
+				p = Vector3.new(math.clamp(p.X, L.center.X - L.size.X / 2 + 5, L.center.X + L.size.X / 2 - 5), p.Y, math.clamp(p.Z, L.center.Z - L.size.Y / 2 + 5, L.center.Z + L.size.Y / 2 - 5))
+			end
+			m.goTo, m.actT = p, now + 4 + ctx.rand() * 3
+			ctx.move(m, p)
+		end
+	elseif m.actTo then
+		if flat(m.actTo - here).Magnitude < 2.2 or now - g.born > 5 then
+			ctx.move(m, here)
+			facing(root, m.actAt)
+			m.actTo = nil
+			act(m, a)
+		elseif now > (m.actT or 0) then
+			m.actT = now + 2
+			ctx.move(m, m.actTo)
+		end
+	end
+	return true
+end
+
+-- ══ THE LEADER ══
+function Pack.tick(g: any, now: number, ctx: any)
+	if g.beat == now then
+		return
+	end
+	g.beat = now
+	if not g.awake or not g.list or g.fell then
+		return
+	end
+	local L = g.leader
+	if not L then
+		if now > (g.leaderT or 0) then
+			g.leaderT = now + 1
+			for _, m in g.list do
+				if up(m) and not m.boss and (m.elite or m.mid or m.def.beh == "leader" or m.def.role == "elite") then
+					g.leader = m
+					break
+				end
+			end
+		end
+		return
+	end
+	if up(L) then
+		g.leaderAt = rootOf(L).CFrame.Position
+		return
+	end
+	g.fell = now
+	local at = g.leaderAt
+	local n = 0
+	for _, m in g.list do
+		if up(m) and ordinary(m) and not m.elite then
+			n += 1
+		end
+	end
+	for _, m in g.list do
+		if at and up(m) and ordinary(m) and not m.elite and (rootOf(m).CFrame.Position - at).Magnitude < 46 then
+			local h = Pack.habitOf(m)
+			if h == "march" then
+				continue -- (nothing makes those stop)
+			end
+			m.shakenUntil = now + Pack.SHAKEN[1] + ctx.rand() * (Pack.SHAKEN[2] - Pack.SHAKEN[1])
+			Pack.count.shaken += 1
+			if n >= 3 and ctx.rand() < Pack.BOLT * 1.0 then
+				m.shakenUntil = now + 4.4
+				m.bolts = true
+				Pack.count.bolts += 1
+			end
+			m.scatterUntil = m.shakenUntil
+			act(m, if m.bolts then "bolt" else "cower")
+		end
+	end
+end
+-- it has lost heart: where it goes (nil: it stands there and shakes)
+function Pack.lost(m: any, here: Vector3, pos: Vector3?, now: number): Vector3?
+	if now >= m.shakenUntil then
+		m.shakenUntil, m.bolts = nil, nil
+		act(m, nil)
+		return nil
+	end
+	local away = if pos then flat(here - pos) else Vector3.zero
+	away = if away.Magnitude > 0.1 then away.Unit else Vector3.new(1, 0, 0)
+	if m.bolts then
+		return here + away * 22 + Vector3.new(-away.Z, 0, away.X) * (m.flank or 0) * 12
+	end
+	return if away.Magnitude > 0 and pos and flat(here - pos).Magnitude < 16 then here + away * 7 else nil
+end
+
+-- ══ TURNS ══ lanes: the hall's table for one Hunter (MonsterAI's approach keeps its places in it too)
+local function rankOf(m: any): number
+	return math.clamp(tonumber(m.rank) or tonumber(m.def.rank) or 1, 1, 6)
+end
+function Pack.waits(m: any, kind: string?, target: any, lanes: any, dist: number, now: number, ctx: any): boolean
+	local T = lanes.turns
+	if not T then
+		T = { on = {}, seen = {}, pick = {}, n = 0, k = 0, most = 3 }
+		lanes.turns = T
+	end
+	if not T.seen[m] then
+		m.waitT = now
+	end
+	T.seen[m] = now
+	if T.at ~= now then
+		T.at = now
+		T.n, T.k, T.most = 0, 0, Pack.ON[rankOf(m)]
+		local line = {}
+		for o, t in T.seen do
+			if now - t > 0.9 or not up(o) then
+				T.seen[o], T.on[o] = nil, nil
+			else
+				T.n += 1
+				if T.on[o] then
+					T.k += 1
+				elseif not (o.shakenUntil and o.shakenUntil > now) then
+					table.insert(line, o)
+				end
+			end
+		end
+		table.sort(line, function(a, b)
+			return (a.waitT or 0) - (a.eager or 0) < (b.waitT or 0) - (b.eager or 0)
+		end)
+		T.pick = {}
+		for i = 1, T.most - T.k do
+			if line[i] then
+				T.pick[line[i]] = true
+			end
+		end
+	end
+	local h = Pack.habitOf(m)
+	local mine = T.on[m]
+	if mine then
+		-- (its turn is over when somebody waits, and nobody is hitting it)
+		if now > mine and T.n > T.k and now - (m.lastHurt or 0) > 1.4 and h ~= "heavy" then
+			T.on[m] = nil
+			T.k -= 1
+			m.waitT = now
+			Pack.count.swaps += 1
+			return true
+		end
+		return false
+	end
+	-- (it stalks you: not while you look at it, unless it has waited long enough)
+	if h == "stalk" and kind == "player" and now - (m.waitT or now) < 2.4 and dist < 26 and T.n > 1 then
+		if Pack.seen(target, rootOf(m)) then
+			return true
+		elseif T.k <= T.most then
+			T.pick[m] = true
+		end
+	end
+	if T.pick[m] then
+		T.pick[m] = nil
+		T.on[m] = now + Pack.TURN[1] + ctx.rand() * (Pack.TURN[2] - Pack.TURN[1])
+		T.k += 1
+		m.feintTill = nil
+		if h == "line" and not m.beaten and dist > 9 and dist < 34 and not m.elite then
+			-- (once: it beats its chest, and comes)
+			m.beaten = true
+			act(m, "beat")
+			m.busyUntil = now + 0.5
+			ctx.move(m, rootOf(m).CFrame.Position)
+		end
+		return false
+	end
+	return true
+end
+-- a player has it before their eyes
+function Pack.seen(target: any, root: any): boolean
+	local ch = target and target.Character
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	if not hrp or not root then
+		return true
+	end
+	local off = flat(root.CFrame.Position - hrp.CFrame.Position)
+	return off.Magnitude < 0.5 or hrp.CFrame.LookVector:Dot(off.Unit) > 0.1
+end
+function Pack.behind(tgt: any, root: any): boolean
+	if tgt.kind ~= "player" then
+		return false
+	end
+	local ok, ch = pcall(function()
+		return tgt.victim.Character
+	end)
+	local hrp = ok and ch and ch:FindFirstChild("HumanoidRootPart")
+	if not hrp then
+		return false
+	end
+	local off = flat(root.CFrame.Position - hrp.CFrame.Position)
+	return off.Magnitude > 0.5 and hrp.CFrame.LookVector:Dot(off.Unit) < -0.25
+end
+function Pack.circle(m: any, tgt: any, pos: Vector3, away: Vector3, dist: number, lanes: any, now: number, ctx: any): Vector3
+	local root = rootOf(m)
+	local reach, h = m.def.reach, Pack.habitOf(m)
+	-- (whom it watches: the client turns the body to them while it goes round)
+	if tgt.kind == "player" and now > (m.eyesT or 0) then
+		m.eyesT = now + 1.5
+		m.model:SetAttribute("Eyes", tgt.victim.UserId)
+	end
+	local ring = reach + 5.2 + math.abs(m.flank or 0) * 2.4 + (if h == "stalk" then 2 else 0)
+	if m.feintTill then
+		if now < m.feintTill then
+			return pos + away * reach * 0.95
+		end
+		m.feintTill = nil
+	elseif h ~= "march" and h ~= "heavy" and now > (lanes.feintT or 0) and dist < ring + 4 and dist > reach then
+		-- (one of them comes half a step while another strikes: nothing falls)
+		lanes.feintT = now + 1 + ctx.rand() * 1.5
+		if ctx.rand() < 0.75 then
+			m.feintTill = now + 0.3
+			m.model:SetAttribute("Feint", (m.model:GetAttribute("Feint") or 0) + 1)
+			Pack.count.feints += 1
+			return pos + away * reach * 0.95
+		end
+	end
+	if h == "march" then
+		return if dist > ring then pos + away * ring * 0.9 else root.CFrame.Position
+	end
+	if h == "dart" and math.floor((now + (m.flank or 0) * 4) * 1.6) % 2 == 0 and dist < ring + 6 then
+		return root.CFrame.Position
+	end
+	-- (round to where there is room: away from the nearest of its own who waits)
+	if now > (m.wayT or 0) then
+		m.wayT = now + 1.6 + ctx.rand() * 2.4
+		local side = Vector3.new(-away.Z, 0, away.X)
+		local push = 0
+		for o in lanes.turns and lanes.turns.seen or {} do
+			local r = o ~= m and rootOf(o)
+			if r then
+				local off = flat(r.CFrame.Position - root.CFrame.Position)
+				if off.Magnitude < 18 and off.Magnitude > 0.1 then
+					push -= off.Unit:Dot(side) / off.Magnitude
+				end
+			end
+		end
+		m.way = if math.abs(push) > 0.02 then (if push > 0 then 1 else -1) else (if ctx.rand() < 0.5 then 1 else -1)
+	end
+	local a = (m.way or 1) * (if h == "stalk" or h == "stream" then 0.62 else 0.42)
+	local dir = Vector3.new(away.X * math.cos(a) - away.Z * math.sin(a), 0, away.X * math.sin(a) + away.Z * math.cos(a))
+	return pos + dir * ring
+end
+function Pack.pace(lanes: any): number
+	local T = lanes.turns
+	if not T or T.n <= T.most then
+		return 1
+	end
+	return math.clamp(T.most / math.min(6, T.n), 0.62, 1)
+end
+-- a quarter second on the clock for every blow (the server lands them on its beats)
+function Pack.slot(lanes: any, land: number): boolean
+	local S = lanes.slots
+	if not S then
+		S = {}
+		lanes.slots = S
+	end
+	local k = math.ceil(land * 4)
+	local T = lanes.turns
+	if (S[k] or 0) >= (if T and T.n > 7 then 2 else 1) or (S[k - 1] or 0) + (S[k + 1] or 0) >= 2 then
+		return false
+	end
+	S[k] = (S[k] or 0) + 1
+	if (lanes.slotT or 0) < land - 4 then
+		lanes.slotT = land
+		for i in S do
+			if i < k - 8 then
+				S[i] = nil
+			end
+		end
+	end
+	return true
+end
+
+return Pack

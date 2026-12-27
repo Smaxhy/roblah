@@ -3,6 +3,7 @@
 	tools/front/film.py:
 		lune run tools/front/npcs -- <outdir> acts <id,id,...> [seconds...]     a row, each doing one
 		lune run tools/front/npcs -- <outdir> once <id> [class]                 one of them, moment by moment
+		lune run tools/front/npcs -- <outdir> casts <id:class,...> [shares...]  a row, each in the middle of one
 		lune run tools/front/npcs -- <outdir> play <file.json>                  what tests/npc_rig wrote down
 		                                                                       (tests/npc_film): where everybody
 		                                                                       was, what they did, what they said
@@ -171,6 +172,39 @@ elseif WHAT == "once" then
 			t += 1 / 60
 		end
 		shoot(string.format("%s %.2f", id, m))
+	end
+elseif WHAT == "casts" then
+	slab(V(120, 1, 60), V(0, -0.5, 0), C3(112, 108, 104), "Slate")
+	slab(V(120, 30, 2), V(0, 15, 9), C3(150, 142, 150), "Brick")
+	local list = string.split(args[3], ",")
+	local wide = 6.4
+	local once = env.load("NpcPoses").ONCE
+	for k, w in list do
+		local id, class = table.unpack(string.split(w, ":"))
+		local x = (k - (#list + 1) / 2) * wide
+		local p = person({ name = "Someone" .. k, class = class or "fighter", k = k, rank = 4, at = CF.new(x, 3, 0) * CF.Angles(0, -0.62, 0) })
+		folk[#folk].pose, folk[#folk].dur = id, once[id].dur
+		local _ = p
+	end
+	local dist = #list * wide / 2 / math.tan(math.rad(25)) / ASPECT + 1.5
+	cam.CFrame = CF.lookAt(V(0, 4.8, -dist), V(0, 3.1, 0))
+	for _ = 1, 12 do
+		step(1 / 30)
+	end
+	local shares = {}
+	for i = 4, #args do
+		table.insert(shares, tonumber(args[i]))
+	end
+	for _, share in if #shares > 0 then shares else { 0.2, 0.55 } do
+		-- (each of them that far into its own, however long it is)
+		for _ = 1, 16 do
+			for _, p in folk do
+				p.model:SetAttribute("ActionPose", p.pose)
+				p.model:SetAttribute("ActionAt", env.now - share * p.dur)
+			end
+			step(1 / 60)
+		end
+		shoot(string.format("%.2f", share))
 	end
 elseif WHAT == "play" then
 	local film = serde.decode("json", fs.readFile(args[3]))
