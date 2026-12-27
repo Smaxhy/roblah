@@ -1156,9 +1156,13 @@ function App.start()
 				return
 			end
 			state.streetCard = life.pending.title
-			pcall(function()
+			local okCity, errCity = pcall(function()
 				(require(script.Parent:WaitForChild("HunterLive")) :: any).cardLayer(true)
 			end)
+			if not okCity then
+				warn("[LifeSim] a card in the street: " .. tostring(errCity))
+				return
+			end
 		end
 		-- (BitLeveling) Rank Day, the Leveler and a re-assessment: the orb's cutscene first
 		-- (UI/RankDay), once per card
@@ -1770,13 +1774,16 @@ function App.start()
 				words = words or (e.kind == "log" and not e.hands and type(e.text) == "string" and e.text ~= "" and e.text or nil)
 			end
 			if inLiveCity() then
-				pcall(function()
+				local okCity, errCity = pcall(function()
 					local HL = require(script.Parent:WaitForChild("HunterLive")) :: any
 					HL.cardLayer(false)
 					if words then
 						HL.told(title, words)
 					end
 				end)
+				if not okCity then
+					warn("[LifeSim] a card in the street: " .. tostring(errCity))
+				end
 			end
 		end
 		task.defer(ensureDecision)

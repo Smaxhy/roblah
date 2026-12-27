@@ -454,3 +454,19 @@ A move has a **shape** (a cone, a dash, a rain) and, for most of them, a **play*
 ## Changing it
 
 Change a number in `Scaling.luau` or `Attributes.luau`, run `tests/scaling_check` and `tests/build_check`. Do not multiply damage anywhere else: add to a group. In `server/HunterLive/init.luau`, `hurt(..., edge)` takes a sum of shares for the moment, and `PW.unit(life, kind, { training, rise, moment })` the rest.
+
+## How often a story is played
+
+A card you play (a talk, a clock, your own hands: docs/CONTENT_GUIDE.md) is a moment, and moments keep apart. Sixty lives, `lune run tests/tales_check 32 700` and `28 900`:
+
+| Part of a life | Moments in it | One every |
+|---|---|---|
+| childhood, 5 to 12 | 1.5 | 5.4 years |
+| school, 13 to 21 | 2.1 | 4.3 years |
+| 22 to 35 | 2.8 | 5.0 years |
+| 36 to 55 | 3.6 | 5.6 years |
+| from 56 on | 2.7 | 7.8 years |
+
+Nobody goes through a part of life without one. Half of them come within four years of the last, nine in ten within nine. Two years running happens only for a farewell (1 of 515). A card about the family still comes in 35 to 38 % of the years, and one card in 8.5 is one that glows.
+
+The knobs: `Tales.SLOTS` (when a story can begin), `Tales.APART` (years between two moments: 2 as a child and at school, 4 up to 58, then 2), `StreetTales.REST` (years between two in the street). `tests/tales_check 32` fails outside 1.8 to 3.2 in the school years, one every 3.9 to 6.2 years after them, or under 34 % for the family.

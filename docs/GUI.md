@@ -255,6 +255,13 @@ The year's story is the page. Everything else is one line, or one tap away.
   breathes slowly, its own way in (the light opens first, then the card) and its own sound. A colour a
   kind, from `Theme.tint`: blue, orange, green, silver, gold, violet. All of it stands outside the card,
   so it never lies on a word or a choice; a farewell is pale and slow. `tests/special_card_check`.
+- **A card you play** (`play` on its event, `client/UI/PlayedCard.luau`) is drawn inside the card, and says
+  in its band what it is: TALK, QUICK, LOOK AROUND, YOUR HANDS or WHO FIRST. The answers stay the rows
+  they always are. A clock stands still while something covers the card and can be switched off in
+  Settings; "Let it play out" does the hands for you. `tests/played_card_check pc|phone`.
+- **In the street** (`client/StreetMark.luau`): a round blue mark with a "!" over somebody who has a story for
+  you, for your eyes only. Their card comes up over the walk (`HunterLive.cardLayer`), and what came of it
+  is said in the city's own window (`TalkBox.tell`). States `play-street`, `play-street-2`, `play-street-mark`.
 - **A card to decide** covers the year until you answer: the picture, the title, what happened, then
   up to four rows with what each may give and its odds.
 
