@@ -1,0 +1,588 @@
+--[[
+	SALTWIND'S FILMS (BitLeveling, client), one an act (Games/BitLeveling/IslandStory, films):
+
+		SaltwindFilm.crossing(P, S, d, api)     act one: the island comes out of the haze, the swarm over it
+	Each writes the plan for client/Cinematics (shots, cues, P.tick) and returns true; false when it can't be
+	staged here (then the act's name alone is shown). Never more than eight seconds. Everything in it is this
+	client's own and stands ready before the first frame: a copy of the boat that can roll, doubles of the
+	people on her, boats beside her, a sea that moves, the swarm. Nothing waits for the island to load, nobody
+	real is moved (they are only not drawn while it runs), and all of it goes when it ends or is skipped.
+]]
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Film = {}
+local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
+local UP = V(0, 1, 0)
+local rad, sin, cos, pi, max, min = math.rad, math.sin, math.cos, math.pi, math.max, math.min
+local rgb = Color3.fromRGB
+local M = Enum.Material
+local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+local SEA, FOAM = rgb(38, 128, 160), rgb(226, 242, 244) -- art: the island's own water (server/HunterLive/SaltwindIsland) and its foam
+local AMBER, GLASS, DUSK = rgb(196, 138, 62), rgb(129, 233, 225), rgb(52, 46, 48) -- art: the swarm: amber, wing glass, dark bodies
+
+local function client(name: string): any
+	local ok, m = pcall(function()
+		return require((script.Parent :: any):FindFirstChild(name))
+	end)
+	return if ok then m else nil
+end
+local function shared(...: string): any
+	local at: any = ReplicatedStorage:FindFirstChild("LifeSim")
+	for _, name in { ... } do
+		at = at and at:FindFirstChild(name)
+	end
+	local ok, m = pcall(require, at)
+	return if ok then m else nil
+end
+local function v3(t: any): Vector3?
+	if typeof(t) == "Vector3" then
+		return t
+	end
+	return if type(t) == "table" and tonumber(t[1]) and tonumber(t[2]) and tonumber(t[3]) then V(t[1], t[2], t[3]) else nil
+end
+local function clamp01(x: number): number
+	return math.clamp(x, 0, 1)
+end
+local function smooth(k: number): number
+	return k * k * (3 - 2 * k)
+end
+local function lerp(a: number, b: number, k: number): number
+	return a + (b - a) * k
+end
+local function hash(i: number, s: number): number
+	local x = sin(i * 127.1 + s * 311.7) * 43758.5453
+	return x - math.floor(x)
+end
+
+-- the stage of a film here: client/CityScenes' kit, with round things, a sea and a light of its own
+local function stage(P: any, S: any, api: any, hue: Color3): any
+	local City = client("CityScenes")
+	local K = City and City.kit and City.kit(P, S, api, hue, "ice")
+	if not K then
+		return nil
+	end
+	P.cleanup = P.cleanup or {}
+	P.linger = 0 -- (nothing of it stays a moment longer than the film: it stands where the real ones do)
+	local Look = client("CityScenes")
+	K.egg = function(size: Vector3, cf: CFrame, color: Color3, material: any?, clear: number?): BasePart
+		local p = K.part(size, cf, color, material or M.SmoothPlastic, clear)
+		local m = Instance.new("SpecialMesh")
+		m.MeshType = Enum.MeshType.Sphere
+		m.Parent = p
+		return p
+	end
+	K.many = function(n: number, low: number): number
+		return if K.low then low else n
+	end
+	-- its light: a mood of Hunter/WorldMoods, which may change as it runs (client/WorldLight writes it)
+	K.mood = function(first: any)
+		local WL = client("WorldLight")
+		if not (WL and first) then
+			return
+		end
+		pcall(WL.scene, nil, first)
+		table.insert(P.cleanup, function()
+			pcall(WL.scene, nil)
+		end)
+		return function(m: any)
+			pcall(WL.scene, nil, m)
+		end
+	end
+	-- somebody of the story (Games/BitLeveling/IslandStory): the same face they have on the island
+	K.cast_ = function(T: any, id: string, at: CFrame): any
+		local one = T and T.cast and T.cast[id]
+		local Looks = shared("Hunter", "Looks")
+		if not (one and Looks) then
+			return nil
+		end
+		local ok, a = pcall(K.Actors.person, S.folder, { name = one.name, look = Looks.clean(table.clone(one.look)), civilian = true, scale = one.small })
+		if not (ok and a and a.root) then
+			return nil
+		end
+		a:place(at)
+		table.insert(K.cast, a)
+		return a
+	end
+	-- a relief Hunter: the island's own colours, a weapon on the back
+	K.hunter = function(name: string, preset: string, base: string, at: CFrame): any
+		local ok, a = pcall(K.Actors.person, S.folder, { name = name, preset = preset, weapon = { base = base }, rank = 5 })
+		if not (ok and a and a.root) then
+			return nil
+		end
+		a:place(at)
+		table.insert(K.cast, a)
+		return a
+	end
+	K.double = function(ch: any, at: CFrame): any
+		local ok, a = pcall(K.Actors.double, S.folder, ch)
+		if not (ok and a and a.root) then
+			return nil
+		end
+		a:place(at)
+		table.insert(K.cast, a)
+		return a
+	end
+	return K
+end
+
+-- everybody real around here: seen again when it ends
+local function hideReal(K: any, S: any, at: Vector3, reach: number, more: { any }?): { any }
+	local bodies, others = {}, {}
+	for _, p in Players:GetPlayers() do
+		local ch = p.Character
+		local root = ch and ch:FindFirstChild("HumanoidRootPart")
+		if root and (root.CFrame.Position - at).Magnitude < reach then
+			table.insert(bodies, ch)
+			if ch ~= S.char then
+				table.insert(others, ch)
+			end
+		end
+	end
+	local seen: { [any]: boolean } = {}
+	pcall(function()
+		for _, q in Workspace:GetPartBoundsInRadius(at, reach) do
+			local m = q:FindFirstAncestorOfClass("Model")
+			while m and not m:FindFirstChildOfClass("Humanoid") do
+				m = m:FindFirstAncestorOfClass("Model")
+			end
+			if m and not seen[m] and not m:IsDescendantOf(S.folder) and not table.find(bodies, m) then
+				seen[m] = true
+				table.insert(bodies, m)
+			end
+		end
+	end)
+	for _, m in more or {} do
+		table.insert(bodies, m)
+	end
+	K.unseen(bodies)
+	return others
+end
+
+-- a piece of the island as this client has it (server/HunterLive/IslandArcs: Island_<id>)
+local function island(id: string, name: string): any
+	for _, c in Workspace:GetChildren() do
+		local root = c:FindFirstChild("Island_" .. id) or (c.Name == "Island_" .. id and c)
+		if root then
+			return root:FindFirstChild(name)
+		end
+	end
+	return nil
+end
+
+-- water that goes by: low round crests, and white water where something cuts through it
+local function sea(K: any, at: CFrame, y: number, wide: number, long: number, speed: number)
+	local n = K.many(84, 30)
+	for i = 1, n do
+		local x, z0 = (hash(i, 1) - 0.5) * wide, hash(i, 2) * long
+		local len = 7 + hash(i, 3) * 15
+		local c = K.egg(V(len, 0.7, 1.4 + hash(i, 4) * 1.6), F(0, y, 0), SEA:Lerp(FOAM, 0.12 + hash(i, 5) * 0.3))
+		local turn = A(0, (hash(i, 6) - 0.5) * 0.5, 0)
+		local pace = speed * (0.9 + hash(i, 7) * 0.2)
+		K.every(function(t: number)
+			local z = (z0 + t * pace) % long - long * 0.5
+			local edge = clamp01((long * 0.5 - math.abs(z)) / 24)
+			c.CFrame = at * F(x, 0, z) * turn + UP * (y - at.Y - 0.5 + 0.32 * edge + 0.16 * sin(t * 2 + i))
+		end)
+	end
+end
+-- the white water a boat throws up: off her bow to both sides, and the road of it behind her
+local function wake(K: any, boat: () -> CFrame, y: number, half: number, bow: number, stern: number, speed: number)
+	local n = K.many(44, 14)
+	for i = 1, n do
+		local s = if i % 2 == 0 then 1 else -1
+		local size = 1 + hash(i, 11) * 1.7
+		local c = K.egg(V(1, 0.5, 1), F(0, y, 0), FOAM, M.SmoothPlastic, 1)
+		local life = 1.3 + hash(i, 12) * 1.1
+		local t0 = hash(i, 13) * life
+		local front = i % 4 ~= 0
+		local lay = hash(i, 14)
+		K.every(function(t: number)
+			local k = ((t + t0) % life) / life
+			local go = k * life
+			local z = (if front then bow + 4 else stern - 2) + go * speed
+			-- (off the stem they open like a V; behind her they lie in the road she leaves)
+			local x = if front then s * (0.8 + min(1, go * speed / 30) * (half - 0.8) + max(0, go - 0.6) * 5 + lay) else s * half * 0.8 * lay
+			local w = size * (0.6 + 0.8 * k)
+			c.Size = V(w, 0.6 * (1 - 0.7 * k), w * (2.2 + lay))
+			c.Transparency = 0.15 + 0.85 * k * k
+			local g = boat()
+			c.CFrame = F(g.Position.X + x, y + 0.1, g.Position.Z + z) * A(0, if front then s * 0.34 else 0.2 * s, 0)
+		end)
+	end
+end
+-- a burst of spray where her stem meets a wave
+local function spray(K: any, at: () -> CFrame, t0: number, big: number)
+	for i = 1, K.many(18, 7) do
+		local s = if i % 2 == 0 then 1 else -1
+		local v = V(s * (5 + hash(i, 21) * 9), 11 + hash(i, 22) * 13, 6 + hash(i, 23) * 12) * big
+		local size = (0.35 + hash(i, 24) * 0.75) * big
+		local c = K.egg(V(size, size * 1.5, size), F(0, -40, 0), FOAM, M.SmoothPlastic, 1)
+		local from: Vector3? = nil
+		K.over(t0 + hash(i, 25) * 0.18, t0 + 1.05, function(k)
+			from = from or at().Position
+			local g = k * 0.9
+			c.CFrame = F((from :: Vector3) + V(s * 0.8, 0, 0) + v * g - UP * 21 * g * g)
+			c.Transparency = 0.1 + 0.9 * k * k
+		end)
+	end
+end
+-- a gull: a body and two bent wings that beat, then glide
+local function gull(K: any, path: (number) -> (Vector3, Vector3), seed: number)
+	local body = K.egg(V(0.8, 0.75, 2.5), F(0, -40, 0), rgb(246, 246, 242)) -- art: a gull
+	local wings = {}
+	for s = -1, 1, 2 do
+		table.insert(wings, { s = s, a = K.egg(V(2.6, 0.16, 1.1), F(0, -40, 0), rgb(232, 234, 236)), b = K.egg(V(2.4, 0.14, 0.8), F(0, -40, 0), rgb(150, 158, 168)) }) -- art: its wings, grey at the tips
+	end
+	K.every(function(t: number)
+		local at, way = path(t)
+		local g = CFrame.lookAt(at, at + way)
+		body.CFrame = g
+		local beat = if (t * 0.4 + seed) % 1 < 0.6 then sin(t * 9 + seed * 7) else 0.25
+		for _, w in wings do
+			local up = A(0, 0, w.s * (0.12 + 0.55 * beat))
+			local root = g * F(w.s * 0.3, 0.1, -0.1) * up
+			w.a.CFrame = root * F(w.s * 1.2, 0, 0)
+			w.b.CFrame = root * F(w.s * 2.4, 0, 0.1) * A(0, -w.s * 0.35, w.s * (0.2 - 0.5 * beat)) * F(w.s * 1, 0, 0)
+		end
+	end)
+end
+
+-- THE SWARM as it is seen from far away: rings of glass wings turning over the mountain. open(t) lets it
+-- widen; away(i, t) takes one of them somewhere else (it left the ring)
+local function swarm(K: any, C: Vector3, n: number, open: (number) -> number, away: ((number, number) -> CFrame?)?)
+	local LAYERS = { { 190, -46, 0.62 }, { 262, 0, 0.46 }, { 330, 42, 0.36 }, { 236, 74, -0.4 } }
+	for i = 1, n do
+		local L = LAYERS[(i - 1) % #LAYERS + 1]
+		local a0 = i * 2.399 + hash(i, 31)
+		local r0, y0 = L[1] * (0.86 + hash(i, 32) * 0.3), L[2] + (hash(i, 33) - 0.5) * 44
+		local lit = i % 7 == 0
+		local size = V(7 + hash(i, 34) * 7, 2, 13 + hash(i, 35) * 11)
+		local q = K.part(size, F(C), if lit then GLASS:Lerp(WHITE, 0.2) else DUSK:Lerp(AMBER, hash(i, 36) * 0.3), if lit then M.Glass else M.SmoothPlastic, 0, "WedgePart")
+		K.every(function(t: number)
+			local gone = away and away(i, t)
+			if gone then
+				q.CFrame = gone
+				return
+			end
+			local w = a0 + t * L[3]
+			local r = r0 * open(t)
+			local at = C + V(cos(w) * r, y0 + 12 * sin(w * 3 + i), sin(w) * r * 0.8)
+			local s = if L[3] > 0 then 1 else -1
+			q.CFrame = CFrame.lookAt(at, at + V(-sin(w) * s, 0.12 * cos(w * 3 + i), cos(w) * s * 0.8)) * A(0, 0, 0.7 * sin(t * 6 + i * 1.7))
+		end)
+	end
+end
+
+-- ── ACT ONE: THE CROSSING ─────────────────────────────────────────────────────────────
+Film.CROSSING = 7.3
+function Film.crossing(P: any, S: any, d: any, api: any): boolean
+	local K = stage(P, S, api, GLASS)
+	local Story = shared("Games", "BitLeveling", "IslandStory")
+	local T = Story and Story.ARC[d.story or "saltwind"]
+	local keel, origin = v3(d.boat), v3(d.origin)
+	local real = island("saltwind", "RideBoat")
+	if not (K and T and keel and origin and real) then
+		return false
+	end
+	K.look(keel, origin.Y - 0.5)
+	local SPEED, WATER = 27, origin.Y - 0.5
+	local DECK = T.ride.deck
+	local H = F(keel)
+	-- her copy: it pitches and rolls, and everybody on it with it
+	real.Archivable = true
+	local ok, hero = pcall(function()
+		return real:Clone()
+	end)
+	if not ok or not hero then
+		return false
+	end
+	for _, q in hero:GetDescendants() do
+		if q:IsA("BasePart") then
+			local p: any = q
+			p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+			pcall(function()
+				p.LocalTransparencyModifier = if p:GetAttribute("KitHidden") then 1 else 0
+			end)
+			p:SetAttribute("WorldRole", nil)
+		elseif q:IsA("ProximityPrompt") or q:IsA("BillboardGui") or q.Name == "Adrift" or q.Name == "LandBoard" or q.Name == "BoardLeg" then
+			q:Destroy()
+		end
+	end
+	for _, name in { "LandBoard", "BoardLeg", "Adrift", "Anchor" } do
+		for _, q in hero:GetChildren() do
+			if q.Name == name then
+				q:Destroy()
+			end
+		end
+	end
+	hero.Name = "Hero"
+	-- (she turns about her keel, wherever her own middle is)
+	local pin = K.part(V(0.2, 0.2, 0.2), H, WHITE, M.SmoothPlastic, 1)
+	pin.Parent = hero
+	hero.PrimaryPart = pin
+	hero.Parent = S.folder
+	local others = hideReal(K, S, keel + UP * DECK, 60, { real })
+	local now = 0
+	local function roll(t: number, seed: number, k: number): CFrame
+		return F(0, 0.5 * k * sin(t * 1.5 + seed), 0) * A(rad(1.5) * k * sin(t * 1.5 + 0.9 + seed), 0, rad(2.2) * k * sin(t * 1.05 + seed * 2))
+	end
+	local deck = H
+	K.every(function(t: number)
+		now = t
+		deck = H * roll(t, 0, 1)
+		hero:PivotTo(deck)
+	end)
+	-- who is on her: each has their place at the rail
+	local riders = {}
+	local function rides(a: any, x: number, z: number, yaw: number, pose: string, mood: string?)
+		if not a then
+			return nil
+		end
+		local at = F(x, DECK, z) * A(0, rad(yaw), 0)
+		a:place(H * at)
+		a:snap(pose)
+		if mood then
+			a:mood(mood)
+		end
+		table.insert(riders, { a = a, at = at })
+		return a
+	end
+	local maud = rides(K.cast_(T, "maud", H), 2.5, -29.2, -16, "rail", "resolute")
+	local scout = rides(K.hunter("Relief Hunter", "vanguard", "sage_staff", H), -3.1, -27.4, 14, "lean", "calm")
+	local me = rides(K.double(S.char, H), -0.5, -22.6, 4, "ease", nil)
+	local tilda = rides(K.cast_(T, "tilda", H), 5.4, -23.4, -8, "rail", "curious")
+	local corin = if K.low then nil else rides(K.cast_(T, "corin", H), -6, -20.6, 10, "ease", "calm")
+	local spots = { { 6.9, -17, -6 }, { -7.2, -15.6, 8 }, { 7.4, -12.6, -8 } }
+	for i, ch in others do
+		if i > (if K.low then 1 else 3) then
+			break
+		end
+		rides(K.double(ch, H), spots[i][1], spots[i][2], spots[i][3], "ease", nil)
+	end
+	if not (maud and me) then
+		return false
+	end
+	K.every(function()
+		for _, r in riders do
+			r.a:place(deck * r.at)
+		end
+	end)
+	-- the water, two boats beside her, the birds
+	sea(K, F(keel.X, 0, keel.Z), WATER, 420, 420, SPEED)
+	wake(K, function()
+		return deck
+	end, WATER, 9.6, -38, 33, SPEED)
+	local mates = {}
+	for i, q in { { -50, -46, rgb(196, 92, 60), 1.15 }, { 58, -2, rgb(74, 138, 122), 1.25 } } do -- art: the other two boats' paint
+		if K.low and i == 2 then
+			break
+		end
+		local m = Instance.new("Model")
+		m.Name = "Mate"
+		local size = V(13.6, 17, 40) * q[4]
+		local at = F(keel.X + q[1], WATER + size.Y * 0.36, keel.Z + q[2])
+		local p = K.part(size, at, q[3], M.Metal)
+		p:SetAttribute("WorldRole", "boat_cutter")
+		p.Parent = m
+		m.PrimaryPart = p
+		m.Parent = S.folder
+		local KD = client("KitDresser")
+		local dressed = 0
+		pcall(function()
+			dressed = KD.dress(m, "world", "scene")
+		end)
+		mates[i] = m
+		if #m:GetChildren() < 2 and not d.bench then
+			-- (no mesh to be had here: a boat-shaped hull and a house, not a block)
+			p.Transparency = 1
+			local s = q[4]
+			for _, e in { { V(12, 6, 26), V(0, -5, 3), q[3] }, { V(8, 8, 9), V(0, 1.6, 2), rgb(240, 238, 230) }, { V(9, 0.8, 11), V(0, 6, 2), q[3] } } do -- art: her white house
+				local b = K.part(e[1] * s, at * F(e[2] * s), e[3], M.Metal)
+				b.Parent = m
+			end
+			for side = -1, 1, 2 do
+				local b = K.part(V(6 * s, 12 * s, 6 * s), at * F(V(side * 3, -5, -16) * s) * CFrame.fromMatrix(Vector3.zero, V(0, side, 0), V(0, 0, -1), V(-side, 0, 0)), q[3], M.Metal, 0, "WedgePart")
+				b.Parent = m
+			end
+		end
+		K.every(function(t: number)
+			m:PivotTo(at * roll(t, i * 2.1, 1.5))
+		end)
+		wake(K, function()
+			return at
+		end, WATER, 6.4 * q[4], -19 * q[4], 18 * q[4], SPEED)
+	end
+	for i = 1, K.many(4, 2) do
+		gull(K, function(t: number)
+			local w = i * 1.7 + t * 0.42
+			local at = keel + V(-30 + i * 14 + 16 * cos(w), 34 + i * 3.5 + 3 * sin(w * 2), 18 - i * 11 + 20 * sin(w))
+			return at, V(-sin(w), 0.1 * cos(w * 2), cos(w) * 1.2 - 0.9)
+		end, i * 0.37)
+	end
+	-- the swarm: it turns over the mountain; when the boats are in sight the ring breaks open, and a rope of
+	-- it lets go and comes
+	local PEAK = origin + V(160, 392, -560)
+	local OPENS = 4.95
+	local rope = K.many(22, 10)
+	swarm(K, PEAK, K.many(210, 70), function(t: number): number
+		return 1 + 0.42 * smooth(clamp01((t - OPENS) / 1.2))
+	end, function(i: number, t: number): CFrame?
+		if i > rope or t < OPENS + i * 0.03 then
+			return nil
+		end
+		local k = clamp01((t - OPENS - i * 0.03) / 1.5)
+		local a, b, c2 = PEAK + V(-60 + i * 5, -70, 250), PEAK + V(-190 + i * 8, -40, 700), keel + V(-60 + i * 9, 150, -420)
+		local function at(q: number): Vector3
+			local w = 1 - q
+			return a * (w * w) + b * (2 * w * q) + c2 * (q * q) + V(14 * sin(i * 2 + q * 9), 10 * sin(i * 3 + q * 7), 0)
+		end
+		local e = k * k
+		local p0, p1 = at(e), at(min(1, e + 0.01) + 0.002)
+		return CFrame.lookAt(p0, p1) * A(0, 0, sin(t * 11 + i) * 0.8)
+	end)
+
+	-- the light: the haze is thick at first, and thins till the mountain is there
+	local Moods = shared("Hunter", "WorldMoods")
+	local clear = Moods and Moods.outdoor("saltwind", 16.6, "clear", "crossing")
+	if clear then
+		local function hazy(k: number): any
+			local m = table.clone(clear)
+			m.air = table.clone(clear.air)
+			m.air.density = lerp(0.47, 0.15, k)
+			m.air.haze = lerp(2.7, 0.8, k)
+			return m
+		end
+		local set = K.mood(hazy(0))
+		K.over(0.35, 2.7, function(k)
+			if set then
+				set(hazy(smooth(k)))
+			end
+		end)
+		P:at(4.5, function()
+			if set then
+				set(hazy(0.84))
+			end
+		end)
+		P:at(5.86, function()
+			if set then
+				set(hazy(1))
+			end
+		end)
+	end
+
+	local function on(x: number, y: number, z: number): Vector3
+		return H:PointToWorldSpace(V(x, y, z))
+	end
+	-- 1. behind them at the bow, low, then up over their shoulders: nothing ahead but haze, and then it is there
+	local far = PEAK - UP * 150
+	local e1, e2 = on(-2.6, DECK + 2.7, -8.5), on(-1.3, DECK + 7.7, -13.5)
+	local a1 = on(0.2, DECK + 4.2, -30)
+	P:shot(2.5, function(k: number)
+		-- (what it looks at goes from their backs to the mountain as it rises)
+		local eye = e1:Lerp(e2, k) + UP * 0.12 * sin(now * 2.3)
+		local near, off = (a1 - eye).Unit, (far - eye).Unit
+		return eye, eye + near:Lerp(off, smooth(clamp01(k * 1.15))) * 40
+	end, { ease = "inOut", fov = { 60, 46 }, roll = { -1.6, 1.2 }, collide = false, dof = { at = a1, radius = 30, far = 0.12 } })
+	P:at(0.05, function()
+		api.sound("aquatic.water", keel, { volume = 0.7 })
+		api.sound("amb.wind", keel, { volume = 0.5 })
+	end)
+	spray(K, function()
+		return deck * F(0, 5, -37)
+	end, 0.5, 1)
+	P:at(1.05, function()
+		if scout then
+			scout:look(far)
+			scout:pose("point", 6)
+		end
+	end)
+	P:at(1.35, function()
+		me:look(far)
+		me:mood("surprised")
+		if tilda then
+			tilda:look(far)
+			tilda:pose("wonder", 5)
+		end
+	end)
+	P:at(1.7, function()
+		if corin then
+			corin:look(far)
+			corin:mood("sad")
+		end
+		api.sound("cine.shimmer", keel, { volume = 0.5 })
+	end)
+
+	-- 2. the three of them from the water, small, and how big it is
+	P:shot(2, api.MOVES.dolly(on(-78, 8, 104), on(-70, 17, 74), on(-4, 20, -40), on(-6, 33, -115)), { ease = "smooth", fov = { 44, 41 }, roll = { 1.4, -0.6 }, collide = false })
+	P:at(2.62, function()
+		api.card(P.words)
+		api.sound("cine.gong", keel, { volume = 0.6, pitch = 0.8 })
+	end)
+	spray(K, function()
+		return deck * F(0, 5, -37)
+	end, 2.9, 1.3)
+
+	-- 3. a long lens on the mountain: the ring opens, and part of it comes
+	local tele = on(-30, 34, -90)
+	P:shot(1.35, api.MOVES.dolly(tele, tele + V(14, 5, 0), PEAK - UP * 66, PEAK - UP * 96), { ease = "inOut", fov = { 23, 17 }, collide = false })
+	P:at(OPENS, function()
+		api.sound("insect.buzz", tele + V(0, 4, -20), { volume = 0.9, pitch = 0.6 })
+		api.sound("cine.whomp", tele, { volume = 0.8 })
+		api.call("CombatFx", "shake", 0.35)
+	end)
+
+	-- 4. their faces, from the stem: the first of it goes over them. She doesn't duck
+	local low = on(-1.5, DECK + 2.4, -33.6)
+	P:shot(1.45, api.MOVES.dolly(low, low + V(0.5, 0.5, -0.5), on(0.4, DECK + 5, -22), on(0.7, DECK + 6.6, -21)), { ease = "out", fov = { 66, 72 }, roll = { -3, 2 }, collide = false })
+	local OVER = 6.1
+	for i = 1, if K.low then 1 else 3 do
+		local okM, w = pcall(K.Actors.monster, S.folder, ({ "wasp_lancer", "wasp_spitter", "wasp_lancer" })[i], { scale = 1.3 })
+		if okM and w and w.root then
+			table.insert(K.cast, w)
+			local x, y, late = ({ 1.2, -7.5, 9 })[i], ({ 6.8, 11, 13 })[i], ({ 0, 0.2, 0.34 })[i]
+			w:place(on(0, -60, 0) and F(on(x, -60, 0)))
+			K.over(OVER - 0.3 + late, OVER + late + 0.95, function(k)
+				local z = lerp(-80, 34, k)
+				local at = on(x + 3 * sin(k * 5 + i), DECK + y + 6 * (1 - sin(clamp01(k * 1.15) * pi)), z)
+				w:place(CFrame.lookAt(at, at + V(0.12 * cos(k * 5), -0.1, 1)) * A(0, 0, 0.35 * sin(k * 6 + i)))
+			end)
+		end
+	end
+	P:at(OVER - 0.14, function()
+		api.sound("flier.flap", on(0, DECK + 10, -30), { volume = 1, pitch = 0.8 })
+		api.sound("insect.buzz", on(0, DECK + 10, -20), { volume = 1 })
+	end)
+	P:at(OVER + 0.12, function()
+		for i, a in { me, scout, tilda, corin } do
+			if a then
+				a:look(nil)
+				a:pose("flinch", 15 - i)
+				a:mood("afraid")
+			end
+		end
+		maud:look(on(4, DECK + 30, 40))
+	end)
+	-- (their shadow goes over the deck)
+	local shade = K.light(on(0, DECK + 12, -22), rgb(255, 236, 206), 0, 34) -- art: the low sun on their faces
+	K.over(5.75, OVER, function(k)
+		shade.Brightness = 0.9 * k
+	end)
+	K.over(OVER + 0.02, OVER + 0.7, function(k)
+		shade.Brightness = 0.9 - 0.8 * sin(k * pi)
+	end)
+	P:at(6.85, function()
+		me:pose("brace", 8)
+		me:mood("fierce")
+	end)
+	P.grade = function(t: number)
+		local k = smooth(clamp01((t - 0.4) / 2.2))
+		local dread = clamp01((t - OPENS) / 0.6) * (1 - clamp01((t - 6.9) / 0.4))
+		return { sat = -0.2 + 0.28 * k - 0.14 * dread, con = 0.02 + 0.1 * k + 0.06 * dread, tint = rgb(255, 240, 216):Lerp(rgb(226, 246, 240), dread * 0.6) } -- art: warm haze, then the swarm's green in it
+	end
+	P.handBack = { face = keel + V(0, DECK, -200) }
+	return true
+end
+
+return Film

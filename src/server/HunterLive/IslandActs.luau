@@ -308,11 +308,11 @@ function Acts.install(c: any): any
 		if not ride or (run.call and run.call < 20) then
 			return
 		end
-		local Regions = require(script.Parent:WaitForChild("SaltwindRegions")) :: any
+		local Boat = require(script.Parent:WaitForChild("IslandBoat")) :: any
 		local B, model = builder("RideBoat")
 		local at = CFrame.new(ride.at[1], ride.at[2], ride.at[3])
 		boat = { hull = CFrame.new(run.origin) * at, model = model, votes = {}, boards = {}, n = 0, adrift = {}, said = 0 }
-		Regions.ship(B, at, { hull = Color3.fromRGB(58, 104, 150), trim = Color3.fromRGB(240, 238, 230), name = ride.boat, sign = L.Map.signText, bare = true })
+		Boat.build(B, at, { hull = Color3.fromRGB(58, 104, 150), trim = Color3.fromRGB(240, 238, 230), name = ride.boat, sign = L.Map.signText, deck = ride.deck })
 		-- (what a relief boat carries: stores lashed down by the rail, a lamp, a radio on the wheelhouse's wall)
 		local wood = Color3.fromRGB(170, 132, 88)
 		local function here(x: number, z: number, up: number): Vector3

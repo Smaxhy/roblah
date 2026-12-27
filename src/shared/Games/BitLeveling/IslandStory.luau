@@ -37,16 +37,16 @@ Story.ARC = {
 		ride = {
 			boat = "TERN", at = { 60, -5, 1560 }, deck = 11.2, seconds = 80, film = 49, least = 47,
 			-- (where the Hunters come aboard: amidships, everyone facing the bow and the two boards)
-			berths = { { -2.5, 1 }, { 2.5, 1 }, { -5, -3 }, { 5, -3 }, { -2.5, -7.5 }, { 2.5, -7.5 }, { 0, 5 }, { -5.5, 3.5 }, { 0, -11 }, { -4, -13.5 }, { 4, -13.5 }, { -2.6, 7 }, { 0, 1.5 }, { -6.5, -6.5 }, { 5.6, -7 }, { 0, -14.5 } },
+			berths = { { -2.5, 1 }, { 2.5, 1 }, { -5, -3 }, { 5, -3 }, { -2.5, -7.5 }, { 2.5, -7.5 }, { -3.6, 4.4 }, { 3.6, 3.6 }, { 0, -11 }, { -4, -13.5 }, { 4, -13.5 }, { 5.2, -10.5 }, { 0, 1.5 }, { -6.5, -6.5 }, { 5.6, -7 }, { 0, -14.5 } },
 			-- (who, where on deck, where they look)
 			people = {
-				{ "ros", { 3.4, 8 }, { 0, -20 } },
+				{ "ros", { 4.4, 8.4 }, { 0, -20 } },
 				{ "maud", { 2.6, -28.5 }, { 2.6, -90 } },
 				{ "tilda", { 7.4, -12 }, { -4, -7 } },
 				{ "corin", { -7.4, -12 }, { 3, -6 } },
 			},
 			crew = { { "hunter", { -4.2, -27 }, { -14, -90 } }, { "hunter", { 7.2, 4.6 }, { -4, -6 } } },
-			radio = { -5.4, 8.2 },
+			radio = { -4.9, 10.8 },
 			lines = {
 				{ 1.5, "ros", "Mind the ropes. Nine years I've sailed this, and it was always day-trippers." },
 				{ 7, "maud", "I'm the teacher over there. I left my class on the school roof, and rowed for help." },

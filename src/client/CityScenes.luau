@@ -638,4 +638,5 @@ function CityScenes.duel(P: any, S: any, d: any, api: any): boolean
 	return true
 end
 
+CityScenes.kit = kit -- (client/SaltwindFilm is made with it too)
 return CityScenes
