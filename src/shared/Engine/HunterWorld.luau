@@ -2328,6 +2328,8 @@ function HW.view(sim: any, life: any): any
 		counts = gw.counts,
 		rank = if prank > 0 then HW.rankLetter(prank) else nil,
 		lost = gw.lost,
+		-- (how the streets are, and since which Gate: the first line of the News)
+		streets = if sim.pack.fallout and life.year >= cfg.firstYear then sim.pack.fallout.orderView(life) else nil,
 	}
 end
 
