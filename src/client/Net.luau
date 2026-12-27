@@ -5,7 +5,8 @@
 	just starting. A screen that waits on it then never opens, and the app thinks it's busy for
 	good. Here every call has a time limit, and comes back with { ok = false, error, late = true }
 	when it's over. The server also turns a call away, undone, while it works on the last one
-	("Still working on your last move.") or when they come too fast; those are asked again here.
+	("Still working on your last move.") or when they come too fast; those are asked again here, the
+	moment the one before it is back, and never more in a second than the server takes.
 
 		local ask = Net.wrap(remote)          -- used like the remote: ask:InvokeServer(action, payload)
 		Net.READS[action]                     -- only looks something up, or saves a small setting:
@@ -24,9 +25,18 @@ Net.LIMITS = { hello = 24, openingDone = 24, newLife = 24, crewTogetherStart = 2
 	-- (another server: the save is seen to land before anybody is moved)
 	fsPlay = 100, fsAnswer = 100, fsJoin = 100, fsPublic = 100, hwWorldTravel = 100, hwJoinFriend = 100 }
 Net.AGAIN = 6 -- seconds a turned-away call is asked again for
+Net.PER_SECOND = 7 -- (the server takes 8 a second of one player, those it turns away counted too: server/init)
 Net.READS = {
 	hello = true, openingDone = true, r6Get = true, r6Hair = true, setFlag = true, setSetting = true, crewState = true,
 	guide = true, codex = true, leaderboard = true, store = true, duelTargets = true, fsState = true,
+	-- (what a window shows. They were moves: opening the Journal held up +1 YEAR and every other window
+	-- until its answer came, and a second look was taken for the same press twice)
+	jnOpen = true, lgOpen = true, surnames = true, surnameAlbum = true, friends = true, talentState = true,
+	partyView = true, partyProfile = true, partyList = true, spotState = true, tradeState = true,
+	gdView = true, gdPage = true, gwState = true, fgOpen = true, crView = true, asView = true, hqView = true,
+	mkOpen = true, mkSearch = true,
+	hwBag = true, hwProg = true, hwBuild = true, hwLadder = true, hwRanks = true, hwFates = true, hwBoard = true,
+	hwLive = true, hwEvents = true,
 }
 -- (what the server says when it did nothing: server/init's request plumbing)
 Net.TURNED_AWAY = {
@@ -81,17 +91,46 @@ local function once(remote: any, limit: number, action: string, payload: any?): 
 	return true, res
 end
 
+-- THE LINE. The server works on one question of a player at a time. Two windows that asked at once
+-- turned each other away, four times a second each, till the server said "Slow down a little." to both.
+-- So: no more go out in a second than it takes, and one that is turned away goes again when the one
+-- before it is back.
+local out, back = 0, 0 -- how many are on their way; how many have come back
+local went: { number } = {} -- when the last ones went
+local function turn(by: number)
+	while true do
+		local now = os.clock()
+		while went[1] and now - went[1] > 1.05 do
+			table.remove(went, 1)
+		end
+		if #went < Net.PER_SECOND or now > by then
+			table.insert(went, now)
+			return
+		end
+		task.wait(0.05)
+	end
+end
+
 function Net.ask(remote: any, action: string, payload: any?): any
 	local limit = Net.LIMITS[action] or Net.LIMIT
-	local again = os.clock() + Net.AGAIN
+	local began = os.clock()
+	local again = began + Net.AGAIN
 	while true do
+		turn(began + limit)
+		out += 1
 		local answered, res = once(remote, limit, action, payload)
+		out -= 1
+		back += 1
 		if not answered then
 			Net.trouble = { at = os.clock(), action = action, words = Net.SLOW }
 			return { ok = false, error = Net.SLOW, late = true }
 		end
-		if type(res) == "table" and not res.ok and Net.TURNED_AWAY[res.error] and os.clock() < again then
-			task.wait(0.25)
+		-- (as long as another of our own is with the server it is only a matter of waiting for it)
+		if type(res) == "table" and not res.ok and Net.TURNED_AWAY[res.error] and os.clock() < (if out > 0 then began + limit else again) then
+			local seen, by = back, os.clock() + (if out > 0 then 1 else 0.25)
+			repeat
+				task.wait()
+			until back ~= seen or os.clock() >= by
 			continue
 		end
 		if type(res) ~= "table" then

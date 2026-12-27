@@ -90,10 +90,6 @@ function Guide.open(ctx, layer: Instance, startSection: string?)
 
 	local function showSection(id: string?)
 		clear(body)
-		if not guide then
-			Kit.text({ Text = "Opening the " .. string.lower(book) .. "...", FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.sub, ZIndex = 2, Parent = body })
-			return
-		end
 		local sec = guide.sections[1]
 		for _, s in guide.sections do
 			if s.id == id then
@@ -146,11 +142,11 @@ function Guide.open(ctx, layer: Instance, startSection: string?)
 		end
 	end)
 
-	showSection(nil)
-	ctx.actions.loadGuide(function(g)
-		if sheet.isClosed() or not g then
-			return
-		end
+	Kit.ask({ parent = body, shape = "rows", closed = sheet.isClosed, ask = function()
+		return Kit.answer(function(done)
+			ctx.actions.loadGuide(done)
+		end)
+	end, show = function(g)
 		guide = g
 		for _, s in g.sections do
 			tabs.add(s.id, string.upper(s.name), function(id)
@@ -159,7 +155,7 @@ function Guide.open(ctx, layer: Instance, startSection: string?)
 			end)
 		end
 		showSection(current)
-	end)
+	end })
 	return sheet
 end
 

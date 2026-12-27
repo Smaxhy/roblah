@@ -1185,7 +1185,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 		end
 		-- (into the next screen through a short dark, not a cut)
 		pcall(function()
-			local layer = make("ScreenGui", { Name = "TitleWipe", IgnoreGuiInset = true, DisplayOrder = 60, ResetOnSpawn = false }, game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui"))
+			local layer = make("ScreenGui", { Name = "TitleWipe", IgnoreGuiInset = true, DisplayOrder = 60, ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui"))
 			local dark = make("Frame", { Name = "Dark", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.shade, BorderSizePixel = 0 }, layer)
 			tween(dark, 0.45, { BackgroundTransparency = 1 }, Enum.EasingStyle.Quad)
 			task.delay(0.5, function()

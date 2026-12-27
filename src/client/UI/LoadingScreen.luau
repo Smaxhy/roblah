@@ -459,7 +459,7 @@ end
 -- the title builds (so the old loading words never flash up between them)
 function LoadingScreen.curtain(parent: Instance?, ready: () -> boolean, max: number?): any
 	local host = parent or playerGui()
-	local gui = make("ScreenGui", { Name = "BitLevelingCurtain", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 150 })
+	local gui = make("ScreenGui", { Name = "BitLevelingCurtain", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 150, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
 	local black = make("Frame", { Name = "Black", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.bottom, BorderSizePixel = 0, Active = true }, gui)
 	local mark = make("TextLabel", { Name = "Words", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(260, 30), BackgroundTransparency = 1, Text = "One moment", TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 17, TextTransparency = 1 }, black)
 	gui.Parent = host

@@ -382,6 +382,7 @@ start("menu", function()
 		local pressed = false
 		local gui = Instance.new("ScreenGui")
 		gui.Name, gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = "BitLevelingRescue", true, false, 300
+		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 		gui.Parent = pg
 		local ok, w = pcall(function()
 			return (require(script:WaitForChild("UI"):WaitForChild("TitleMenu", 5) :: any) :: any).waiting(gui, function()

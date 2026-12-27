@@ -128,7 +128,6 @@ function SurnameRoll.open(ctx, layer: Instance, initial)
 			return
 		end
 		if not state then
-			Kit.text({ Text = "No family names in this game.", FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.sub, ZIndex = 2, Parent = content })
 			return
 		end
 		-- THE REEL: the name in the middle, the one before and the one after it, pale. It stands on a
@@ -376,12 +375,17 @@ function SurnameRoll.open(ctx, layer: Instance, initial)
 		end
 	end
 
-	fill(false)
-	if not state then
-		ctx.actions.loadSurnames(function(s)
+	if state then
+		fill(false)
+	else
+		Kit.ask({ parent = content, shape = "rows", closed = sheet.isClosed, ask = function()
+			return Kit.answer(function(done)
+				ctx.actions.loadSurnames(done)
+			end)
+		end, show = function(s)
 			state = s
 			fill(false)
-		end)
+		end })
 	end
 	return sheet
 end

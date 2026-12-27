@@ -246,6 +246,7 @@ function App.start()
 	local back = new("ScreenGui", {
 		Name = "LifeSimBack",
 		ResetOnSpawn = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		IgnoreGuiInset = true,
 		DisplayOrder = 1,
 		Parent = playerGui,
@@ -339,6 +340,7 @@ function App.start()
 	local fxGui = new("ScreenGui", {
 		Name = "LifeSimFX",
 		ResetOnSpawn = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		IgnoreGuiInset = true,
 		DisplayOrder = 11,
 		Parent = playerGui,
@@ -417,6 +419,10 @@ function App.start()
 		return Prompt.show(modalColumn, opts)
 	end
 	App.ctx = ctx -- exposed for tests and for your own add-on scripts
+	-- (what a page kept of the last answer is about this life: UI/Kit, Kit.ask)
+	Kit.whose = function(): string
+		return if state.life then tostring(state.life.id) else "none"
+	end
 
 	local loading = Screens.loading(ctx, mainColumn)
 	loading.frame.Visible = true
@@ -514,7 +520,7 @@ function App.start()
 				break
 			end
 			if not waiting and okTitle and TitleMenu.waiting and os.clock() - began > 3 then
-				local layer = new("ScreenGui", { Name = "LifeSimWaiting", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 40, Parent = playerGui })
+				local layer = new("ScreenGui", { Name = "LifeSimWaiting", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, IgnoreGuiInset = true, DisplayOrder = 40, Parent = playerGui })
 				local okW, w = pcall(TitleMenu.waiting, layer, function()
 					askedAt = os.clock()
 					task.spawn(askNow)
@@ -1716,7 +1722,7 @@ function App.start()
 
 	function applyResponse(res)
         if res.grade then
-            local scene=new("ScreenGui",{Name="ExamResult",DisplayOrder=130,ResetOnSpawn=false,Parent=playerGui})
+            local scene=new("ScreenGui",{Name="ExamResult",DisplayOrder=130,ResetOnSpawn=false,ZIndexBehavior=Enum.ZIndexBehavior.Sibling,Parent=playerGui})
             local rank=string.upper(string.sub(tostring(res.grade),1,1))
             -- (the exam's result, on the one stage: UI/Moments)
             local ok=pcall(ctx.moment,{layer=scene,kind="exam",kicker="Hunter licence",title=rank.."-rank Hunter",sub="The city and its Gates are open to you.",color=Theme.rankColor(rank),sound="rankUp",
@@ -1737,6 +1743,27 @@ function App.start()
 
 	-- ── actions ──
 	local actions = ctx.actions
+
+	-- A PRESS IS NEVER LOST. While the server still works on the last thing you did (a year, a choice), a
+	-- button that opens a window waits for that, a second and a half at most, and then opens it. Pressed
+	-- another one meanwhile: that one counts. (It was dropped without a word: a button that does nothing.)
+	local pressed = 0
+	local function soon(open: () -> ())
+		pressed += 1
+		if not state.busy then
+			open()
+			return
+		end
+		local mine, by = pressed, os.clock() + 1.5
+		task.spawn(function()
+			while state.busy and mine == pressed and os.clock() < by do
+				task.wait()
+			end
+			if mine == pressed then
+				open()
+			end
+		end)
+	end
 
 	function actions.ageUp()
 		local life = state.life
@@ -1870,16 +1897,16 @@ function App.start()
 			if ok and type(res) == "table" and res.ok then
 				after(res.targets)
 			else
-				after({})
+				after(nil, type(res) == "table" and res.error)
 			end
 		end)
 	end
 
 	function actions.openDuels()
-		if not state.busy then
+		soon(function()
 			sound("click")
 			Social.duels(ctx, sheetColumn)
-		end
+		end)
 	end
 
 	-- ── expeditions ──
@@ -2046,17 +2073,17 @@ function App.start()
 	end
 
 	function actions.openCrew()
-		if not state.busy then
+		soon(function()
 			sound("click")
 			Social.crew(ctx, sheetColumn)
-		end
+		end)
 	end
 
 	function actions.openRankings()
-		if not state.busy then
+		soon(function()
 			sound("click")
 			Social.rankings(ctx, sheetColumn)
-		end
+		end)
 	end
 
 	function actions.loadLeaderboard(board: string, after)
@@ -2064,8 +2091,12 @@ function App.start()
 			local ok, res = pcall(function()
 				return Request:InvokeServer("leaderboard", { board = board })
 			end)
-			if ok and type(res) == "table" and res.ok and after then
-				after(res.board)
+			if after then
+				if ok and type(res) == "table" and res.ok then
+					after(res.board)
+				else
+					after(nil, type(res) == "table" and res.error)
+				end
 			end
 		end)
 	end
@@ -2084,8 +2115,7 @@ function App.start()
 				state.guide = res.guide
 				after(res.guide)
 			else
-				toast(if Theme.isHunter() then "The guide didn't load. Try again in a moment." else "The guidebook is stuck. Try again in a moment.")
-				after(nil)
+				after(nil, type(res) == "table" and res.error)
 			end
 		end)
 	end
@@ -2096,27 +2126,27 @@ function App.start()
 	end
 	-- HOW TO PLAY: six short cards (UI/HowTo); another pack has only its guidebook
 	function actions.openHowTo()
-		if state.busy then
-			return
-		elseif not Theme.isHunter() then
+		if not Theme.isHunter() then
 			actions.openGuide()
 			return
 		end
-		sound("click")
-		;(require(UI:WaitForChild("HowTo")) :: any).open(ctx, sheetColumn)
+		soon(function()
+			sound("click")
+			;(require(UI:WaitForChild("HowTo")) :: any).open(ctx, sheetColumn)
+		end)
 	end
 	function actions.openGuide(section: string?)
-		if not state.busy then
+		soon(function()
 			sound("click")
 			Guide.open(ctx, sheetColumn, section)
-		end
+		end)
 	end
 
 	function actions.openStore()
-		if not state.busy then
+		soon(function()
 			sound("click")
 			Social.store(ctx, quickColumn)
-		end
+		end)
 	end
 
 	function actions.loadStore(after)
@@ -2124,8 +2154,12 @@ function App.start()
 			local ok, res = pcall(function()
 				return Request:InvokeServer("store")
 			end)
-			if ok and type(res) == "table" and res.ok and after then
-				after(res.store, res.note, res.looksOnly)
+			if after then
+				if ok and type(res) == "table" and res.ok then
+					after(res.store, res.note, res.looksOnly)
+				else
+					after(nil, type(res) == "table" and res.error)
+				end
 			end
 		end)
 	end
@@ -2213,10 +2247,12 @@ function App.start()
 	end
 
 	function actions.openGoals()
-		if state.life and not state.busy then
-			sound("click")
-			Social.goals(ctx, sheetColumn)
-		end
+		soon(function()
+			if state.life then
+				sound("click")
+				Social.goals(ctx, sheetColumn)
+			end
+		end)
 	end
 
 	function actions.toggleMusic()
@@ -2245,29 +2281,35 @@ function App.start()
 	end
 
 	function actions.openActivities()
-		if state.life and state.life.alive and not state.busy and not state.applying then
-			sound("click")
-			if side and side.wide then
-				-- (a wide screen has DO in the hub already: no second copy over the story)
-				side:open("activities")
-			else
-				Sheets.activities(ctx, sheetColumn)
+		soon(function()
+			if state.life and state.life.alive and not state.applying then
+				sound("click")
+				if side and side.wide then
+					-- (a wide screen has DO in the hub already: no second copy over the story)
+					side:open("activities")
+				else
+					Sheets.activities(ctx, sheetColumn)
+				end
 			end
-		end
+		end)
 	end
 
 	-- "Your life": what comes first, and how it's going (UI/LifePage)
 	function actions.openLifePage()
-		if state.life and not state.busy then
-			sound("click")
-			require(script.Parent:WaitForChild("UI"):WaitForChild("LifePage")).open(ctx, sheetColumn)
-		end
+		soon(function()
+			if state.life then
+				sound("click")
+				require(script.Parent:WaitForChild("UI"):WaitForChild("LifePage")).open(ctx, sheetColumn)
+			end
+		end)
 	end
 	function actions.openLife(tab: string?)
-		if state.life and not state.busy then
-			sound("click")
-			Sheets.life(ctx, sheetColumn, tab)
-		end
+		soon(function()
+			if state.life then
+				sound("click")
+				Sheets.life(ctx, sheetColumn, tab)
+			end
+		end)
 	end
 	-- the same Gear page as MORE, then Gear: from the walked city's BAG and a Gate's GEAR button
 	-- (the life screens are hidden while you walk, so it opens on its own layer)
@@ -2357,10 +2399,12 @@ function App.start()
 
 	-- (v0.18) your own Office: the sign, the building, rooms, the roster, the lab
 	function actions.openOffice(opts)
-		if state.life and state.life.office and not state.busy then
-			sound("click")
-			OfficeSheet.open(ctx, sheetColumn, opts)
-		end
+		soon(function()
+			if state.life and state.life.office then
+				sound("click")
+				OfficeSheet.open(ctx, sheetColumn, opts)
+			end
+		end)
 	end
 
 	function actions.officeAct(op: string, arg: any, after)
@@ -2386,7 +2430,7 @@ function App.start()
 	end
 
 	function actions.openPerson(rel)
-		if state.life and not state.busy then
+		if state.life then
 			sound("click")
 			-- (v0.19) a pack with a party: someone in your life opens their profile (their story,
 			-- what they like, your history, everything you can do together); a linked friend, a
@@ -2396,7 +2440,9 @@ function App.start()
 				return
 			end
 			task.delay(0.25, function()
-				Sheets.person(ctx, sheetColumn, rel)
+				soon(function()
+					Sheets.person(ctx, sheetColumn, rel)
+				end)
 			end)
 		end
 	end
@@ -2509,15 +2555,19 @@ function App.start()
 		end
 	end
 	function actions.openParty()
-		if state.life and state.life.party and state.life.alive and not state.busy then
-			sound("click")
-			PartySheet.open(partyGui, call, partyOpts())
-		end
+		soon(function()
+			if state.life and state.life.party and state.life.alive then
+				sound("click")
+				PartySheet.open(partyGui, call, partyOpts())
+			end
+		end)
 	end
 	function actions.openNpc(relId: number)
-		if state.life and state.life.party and state.life.alive and not state.busy and type(relId) == "number" then
-			NpcProfile.open(partyGui, call, partyOpts({ relId = relId }))
-		end
+		soon(function()
+			if state.life and state.life.party and state.life.alive and type(relId) == "number" then
+				NpcProfile.open(partyGui, call, partyOpts({ relId = relId }))
+			end
+		end)
 	end
 	function actions.closeParty()
 		PartySheet.close()
@@ -2688,10 +2738,12 @@ function App.start()
 	end
 
 	function actions.openDistrict()
-		if state.life and not state.busy then
-			sound("click")
-			Sheets.district(ctx, sheetColumn)
-		end
+		soon(function()
+			if state.life then
+				sound("click")
+				Sheets.district(ctx, sheetColumn)
+			end
+		end)
 	end
 
 	-- ── friends ──
@@ -2711,6 +2763,8 @@ function App.start()
 			if after then
 				after(res.friends)
 			end
+		elseif action == "friends" and after then
+			after(nil, state.lastError) -- (the page says so)
 		end
 	end
 
@@ -2876,6 +2930,9 @@ function App.start()
 			if not holder then
 				holder = Instance.new("ScreenGui")
 				holder.Name = "WardrobeLayer"
+				-- (a ScreenGui made by a script draws in ONE order for all of it unless it says otherwise: the shade
+				-- behind the wardrobe then lay over everything in it, and took every press)
+				holder.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 				holder.ResetOnSpawn = false
 				holder.IgnoreGuiInset = true
 				holder.DisplayOrder = 45
@@ -3002,9 +3059,6 @@ function App.start()
 	end
 
 	function actions.openLobby()
-		if state.busy then
-			return
-		end
 		local res = call("lobbyOpen")
 		if not res then
 			return
@@ -3771,7 +3825,6 @@ function App.start()
 
 	-- GET MY LICENCE: one press, from the life screen's city button, NEXT GOAL or the Association
 	function actions.getLicence()
-		if state.busy then return end
 		local res = call("getLicence", {})
 		if res and res.ok == false then
 			Alerts.push(res.error or "Try again in a moment.", { level = "info" })
@@ -3783,7 +3836,7 @@ function App.start()
 
 	local function intoCity(to: string?)
     local life=state.life
-    if not life or not life.alive or state.busy then return end
+    if not life or not life.alive then return end
     local hw=life.hw or {}
     if hw.rewritten then
         Alerts.push("Open More to restore the Gate timeline.",{level="info"})
@@ -3865,6 +3918,8 @@ end
 			if after then
 				after(res.surnames)
 			end
+		elseif after then
+			after(nil, state.lastError)
 		end
 	end
 
@@ -3914,13 +3969,18 @@ end
 		if ok and type(res) == "table" and res.ok then
 			codexCache = res.entries
 			after(codexCache)
+		else
+			after(nil, type(res) == "table" and res.error)
 		end
 	end
 
 	function actions.openLore(id: string)
-		actions.loadCodex(function(entries)
-			local entry = entries[id]
+		actions.loadCodex(function(entries, why)
+			local entry = entries and entries[id]
 			if not entry then
+				if not entries then
+					toast(why or "That page didn't load. Press it again.", "warning")
+				end
 				return
 			end
 			local sheet = Sheets.open(sheetColumn, entry.title)

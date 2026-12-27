@@ -277,14 +277,14 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 		if not fates then
 			guard.loading()
 			task.spawn(function()
-				local res = call("hwFates")
+				local res, why = Kit.good(call("hwFates"))
 				fates = res and res.fates
 				if open == frame and current == showEndings then
 					if fates then
 						showEndings()
 					else
 						guard.retry = showEndings
-						guard.fail()
+						guard.fail(why)
 					end
 				end
 			end)
@@ -326,7 +326,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 		if not ranks or (ranksBoard ~= nil and ranks.country ~= ranksBoard) then
 			guard.loading()
 			task.spawn(function()
-				local res = call("hwRanks", if ranksBoard then { country = ranksBoard } else nil)
+				local res, why = Kit.good(call("hwRanks", if ranksBoard then { country = ranksBoard } else nil))
 				ranks = res and res.ranks
 				if ranks then
 					ranksBoard = ranks.country
@@ -336,7 +336,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 						showRanks()
 					else
 						guard.retry = showRanks
-						guard.fail()
+						guard.fail(why)
 					end
 				end
 			end)
@@ -458,7 +458,8 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 		m.setTab("news")
 	end
 	local function ask()
-		local res = call("hwBoard")
+		-- (the city's own code gets a "no" as it is said: that isn't an empty paper)
+		local res, why = Kit.good(call("hwBoard"))
 		board = res and res.board
 		if open ~= frame then
 			return
@@ -467,7 +468,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 			-- (nothing came: it isn't the same as nothing to read)
 			sub.Text = "The news didn't come."
 			clear()
-			guard.fail()
+			guard.fail(why)
 			return
 		end
 		if board then
