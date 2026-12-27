@@ -384,7 +384,7 @@ function LH.install(pack: any, api: any)
 	end
 
 	-- the child you brought up, as the next life
-	function LH.inherit(sim: any, parent: any, heir: any)
+	function LH.inherit(sim: any, parent: any, heir: any, report: any?)
 		local from = nil
 		for _, r in parent.relations do
 			if r.kind == "child" and r.first == heir.first and (from == nil or r.age == heir.age) then
@@ -417,6 +417,10 @@ function LH.install(pack: any, api: any)
 		if p then
 			table.insert(heir.relations, { id = heir.nextRelId, kind = "parent", first = p.first, last = p.last, age = p.age, bond = math.max(55, p.bond or 55), alive = true, look = p.look })
 			heir.nextRelId += 1
+		end
+		-- (who comes, what's on the shelf, what the name is worth: Family)
+		if pack.family and pack.family.inherit then
+			pack.family.inherit(sim, parent, heir, from, report)
 		end
 	end
 	api.inherit = LH.inherit -- (called where an heir's life begins: init.luau)

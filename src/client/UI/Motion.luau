@@ -988,16 +988,19 @@ function Motion.slideIn(view: Instance, delay: number?, dx: number?, opts: any?)
 	end
 	local function go()
 		if not owner.Parent then
-			-- (not on the screen, or not yet: it is as it should be the moment it is. It stayed unseen)
-			for _, it in texts do
-				it[1].TextTransparency = it[2]
-			end
-			for _, it in fills do
-				it[1].BackgroundTransparency = it[2]
-			end
-			if pad and base then
-				pad.PaddingLeft, pad.PaddingRight = base, baseR
-			end
+			-- (not on the screen, or not yet: it is as it should be the moment it is. It stayed unseen.
+			-- One that was closed for good meanwhile has nothing left to set)
+			pcall(function()
+				for _, it in texts do
+					it[1].TextTransparency = it[2]
+				end
+				for _, it in fills do
+					it[1].BackgroundTransparency = it[2]
+				end
+				if pad and base then
+					pad.PaddingLeft, pad.PaddingRight = base, baseR
+				end
+			end)
 			return
 		end
 		for _, it in texts do

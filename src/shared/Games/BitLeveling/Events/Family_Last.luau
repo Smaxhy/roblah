@@ -30,9 +30,20 @@ return {
 		{ "Sit on the ground, and listen", "You heard eleven different things. {fy} knew what all of them were. Then you counted alone for a bit, and then you noticed.", { dies = true, keep = true, bond = 5, sanity = 4 } },
 		{ "'What do I do with this?'", "'What I did,' said {fy}. 'Everything. Badly, to start with.' You laughed. {fy} was smiling when you looked round, and didn't stop.", { dies = true, keep = true, bond = 5, willpower = 2 } },
 	}),
-	card("fyl_last_late", { act = "last", kinds = ALL, bond = { 0, 45 }, special = "loss" }, "clinic", "Visiting Hours", "Visiting ends at eight. It's eleven. The nurse looks at you, and at your wet coat, and starts searching for something in a drawer with her back to the door. 'I haven't seen anybody,' she tells the drawer. You and {fy} haven't really talked for years.", {
+	card("fyl_last_late", { act = "last", kinds = ALL, bond = { 0, 45 }, special = "loss" }, "clinic", "Eleven At Night", "Visiting ends at eight. It's eleven. The nurse looks at you, and at your wet coat, and starts searching for something in a drawer with her back to the door. 'I haven't seen anybody,' she tells the drawer. You and {fy} haven't really talked for years.", {
 		{ "Go in", "{fy} was awake. Nobody said sorry. {fy} asked if you'd eaten. There was one biscuit. You had half each. By morning {fy} was gone.", { dies = true, keep = true, bond = 22, sanity = 4 } },
 		{ "Sit down in the corridor", "You sat against the wall till it got light. 'Knew you were there,' the nurse told you, after. 'Said you've always breathed like that.'", { dies = true, keep = true, bond = 12, willpower = 2 } },
 		{ "Leave a note with the nurse", "You wrote for an hour. It came out as one line. She said that {fy} read it twice, and asked for it to be put where it could be seen.", { dies = true, pass = true, bond = 8, charisma = 1 } },
+	}),
+	-- ── somebody who went without a last card (a Gate, mostly): a year on, what was theirs ──
+	card("fyl_bag", { act = "things", kinds = ALL, special = "loss" }, "hall", "One Paper Bag", "A man from the Association has come up all the stairs with a paper bag, holding it in both hands. It's what was in {fy}'s pockets. A comb, four keys, half a biscuit in a napkin, and {fyThing}. 'There's a form,' he says. He doesn't get it out.", {
+		{ "Put it in your own pocket", "It was still there when you went to bed. It's been there ever since. You've stopped noticing it, the way you don't notice your own hand.", { keep = true, sanity = 3 } },
+		{ "Ask him to sit down", "He'd carried nine of those bags that week. Nobody had asked him before. He told you where {fy} had been standing, and who {fy} had by the hand.", { keep = true, willpower = 2, sanity = -2 } },
+		{ "Give it to {fy2}", "{fy2} didn't say anything. In the morning it was on the table, in the middle, between the two of you. That's where it lives.", { pass = true, home = 4, charisma = 1 } },
+	}),
+	card("fyl_drawer", { act = "things", kinds = ALL, special = "loss" }, "home", "The Top Drawer", "It's taken you a year to open {fy}'s top drawer. String. Candles. Every bus ticket to your street, in a rubber band. A birthday card for you, for next year, already signed. And right at the back {fyThing}, with a label tied to it. The label says your name.", {
+		{ "Keep all of it", "It's your top drawer now. You've added some string.", { keep = true, home = 3 } },
+		{ "Open the birthday card early", "It said: 'ANOTHER one! Eat something.' On the day, you stood it up on the table with the rest.", { keep = true, sanity = 5, luck = -1 } },
+		{ "Give {fy2} what the label's on", "'It's got YOUR name on it,' said {fy2}. 'I know,' you said. You kept the label.", { pass = true, willpower = 1, charisma = 1 } },
 	}),
 }

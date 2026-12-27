@@ -14,6 +14,8 @@ local Market: any = require(script.Parent.Market) :: any
 local Money = require(script.Parent.Money)
 -- (v0.19) the party (pack.party): nil everywhere for a pack without one
 local Party: any = require(script.Parent.Party) :: any
+-- a card that's played: what can be pressed now, and what it shows (Engine/Scenes)
+local Scenes: any = require(script.Parent.Scenes) :: any
 
 local View = {}
 
@@ -228,6 +230,9 @@ function View.pending(self: any, life: any): any?
 					appearance = friend.appearance,
 				}
 			end
+		end
+		if event.play then
+			Scenes.dress(self, life, event, v.pending)
 		end
 	end
 	return v.pending
@@ -509,6 +514,7 @@ function View.view(self: any, life: any): any
 				market = act.market,
 				daily = act.daily == true,
 				cost = self:activityCost(life, act),
+				paid = if pack.family then pack.family.paid(life, act) else nil, -- ("Mum pays")
 				enabled = enabled,
 				reason = why,
 				clash = if act.clash and enabled then self:clashPreview(life, act.clash) else nil,

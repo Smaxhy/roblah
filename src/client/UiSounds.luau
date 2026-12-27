@@ -242,6 +242,16 @@ CUES.cardCrown = { layers = {
 	L("ui_aura", 0.2, 0.9, { delay = 0.1, len = 1, fade = 0.4 }),
 	L("ct_gong", 0.09, 1.1, { delay = 0.22, len = 1.8, fade = 1.2 }),
 }, duck = { 0.65, 1.2 } }
+-- a card you play (UI/PlayedCard): somebody answers, a clock starts and runs out, something found, a
+-- push that holds, a beat met or missed, and how it went
+CUES.talkLine = { layers = { L("ui_bubble", 0.16, { 0.94, 1.06 }, { len = 0.5, fade = 0.25 }) }, gap = 0.1 }
+CUES.clockStart = { layers = { L("ui_tick", 0.24, 0.8), L("ho_bell", 0.05, 1.1, { delay = 0.03, len = 0.8, fade = 0.5 }) } }
+CUES.clockTick = { layers = { L("ui_tick", 0.3, { 0.84, 0.88 }), L("ui_indicator", 0.06, 0.8, { len = 0.25, fade = 0.1 }) } }
+CUES.found = { layers = { L("ui_pickup", 0.2, { 0.98, 1.04 }), L("ct_crystal", 0.08, 1.15, { delay = 0.04 }) } }
+CUES.beatHit = { layers = { L("ui_tick2", 0.26, { 1, 1.04 }), L("ho_bell", 0.05, { 1.2, 1.26 }, { len = 0.5, fade = 0.3 }) }, gap = 0.02 }
+CUES.beatMiss = { layers = { L("ui_negative", 0.14, { 0.8, 0.84 }, { len = 0.3, fade = 0.15 }) }, gap = 0.05 }
+CUES.handsGood = { layers = { L("ui_stinger", 0.24, 1), L("ho_tree", 0.1, 1.2, { delay = 0.08, len = 1.3, fade = 0.7 }) } }
+CUES.handsPoor = { layers = { L("ui_notifyLow", 0.22, 0.86, { len = 1.1, fade = 0.5 }) } }
 local ALIAS = { tap = "click", cant = "deny", win = "statUp", lose = "loss", ageUp = "year", coin = "money" }
 local WEIGHT: { [string]: { number } } = {
 	hover = { 0, 0.04 }, tile = { 0, 0.04 }, slider = { 0, 0.03 }, tick = { 0, 0.02 }, yearTick = { 0, 0.02 },
@@ -254,6 +264,8 @@ local WEIGHT: { [string]: { number } } = {
 	chest1 = { 4, 0.3 }, chest2 = { 5, 0.5 }, chest3 = { 6, 0.8 },
 	powerOpen = { 5, 0.4 }, powerTake = { 6, 0.6 },
 	cardStory = { 5, 0.6 }, cardTurn = { 5, 0.6 }, cardFamily = { 5, 0.6 }, cardLoss = { 5, 0.9 }, cardWonder = { 5, 0.6 }, cardCrown = { 5, 0.7 },
+	talkLine = { 2, 0.1 }, clockStart = { 3, 0.2 }, clockTick = { 3, 0.2 }, found = { 3, 0.25 },
+	beatHit = { 1, 0.02 }, beatMiss = { 1, 0.05 }, handsGood = { 4, 0.5 }, handsPoor = { 4, 0.5 },
 	unlock = { 5, 0.8 }, spinWin = { 5, 0.8 }, rankUp = { 6, 1.4 }, ending = { 6, 1.4 },
 }
 UiSounds.WEIGHT = WEIGHT
