@@ -162,10 +162,10 @@ local function place(P: any, S: any, api: any, color: Color3, class: string?): a
 	-- the dark, and the water
 	local ink = rgb(5, 5, 9)
 	for _, w in { { V(620, 300, 4), F(0, 80, -230) }, { V(620, 300, 4), F(0, 80, 230) }, { V(4, 300, 460), F(-290, 80, 0) }, { V(4, 300, 460), F(290, 80, 0) } } do
-		K.part(w[1], w[2], ink, M.SmoothPlastic)
+		K.part(w[1], w[2], ink, M.SmoothPlastic, { name = "Dark" })
 	end
 	K.part(V(620, 4, 460), F(0, 230, 0), ink, M.SmoothPlastic, { shadow = true, name = "Roof" })
-	K.part(V(620, 2, 460), F(0, -64, 0), BLACK, M.SmoothPlastic)
+	K.part(V(620, 2, 460), F(0, -64, 0), BLACK, M.SmoothPlastic, { name = "Dark" })
 	K.part(V(620, 0.2, 460), F(0, -0.1, 0), WATER, M.SmoothPlastic, { clear = if low then 0 else 0.5, floor = true, name = "Water" })
 
 	-- light on your double: one lamp that shows the face, one behind in the scene's own colour
@@ -189,7 +189,7 @@ local function place(P: any, S: any, api: any, color: Color3, class: string?): a
 			local len = 2 * pi * r / n
 			local cf = F(x + cos(t) * r, y + sin(t) * r, z) * A(0, 0, t)
 			K.part(V(r * 0.13 * deep, len * 0.96, 4 * deep), cf, STONE:Lerp(BLACK, 0.25), M.Slate, { name = "RingStone" })
-			table.insert(K.ringStone, K.part(V(0.5, len * 0.8, 0.6), F(x + cos(t) * r * 0.925, y + sin(t) * r * 0.925, z + 2) * A(0, 0, t), DEAD:Lerp(BLACK, 0.4), M.Slate))
+			table.insert(K.ringStone, K.part(V(0.5, len * 0.8, 0.6), F(x + cos(t) * r * 0.925, y + sin(t) * r * 0.925, z + 2) * A(0, 0, t), DEAD:Lerp(BLACK, 0.4), M.Slate, { name = "Carved" }))
 		end
 		local disc = K.part(V(0.4, r * 1.82, r * 1.82), F(x, y, z - 1) * A(0, pi / 2, 0), BLACK, M.SmoothPlastic, { shape = Enum.PartType.Cylinder, name = "Disc" })
 		local glow = K.light(V(x, y, z + 14), color, 0, 60)
