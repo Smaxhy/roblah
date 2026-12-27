@@ -341,8 +341,8 @@ function Props.tent(B: any, at: Vector3, turn: number, cloth: Color3, cross: boo
 				local from, to = f(V(s * 8, 2.2, e * 7)), f(V(s * 12, 0.2, e * 9.6))
 				B.put("TentRope", (from + to) / 2, V(0.18, 0.18, (to - from).Magnitude), C(206, 190, 150), M.Fabric, false, CFrame.lookAt(Vector3.zero, to - from), { cover = true })
 			end
-			B.put("Cot", f(V(s * 4.4, 1.1, -2.4)), V(3.2, 1.2, 8.4), C(196, 188, 164), M.Fabric, true, R)
-			B.put("Pillow", f(V(s * 4.4, 1.9, -5.6)), V(2.6, 0.7, 1.6), C(240, 238, 228), M.Fabric, false, R)
+			B.put("Cot", f(V(s * 4.4, 0.94, -2.4)), V(3.2, 1.2, 8.4), C(196, 188, 164), M.Fabric, true, R)
+			B.put("Pillow", f(V(s * 4.4, 1.86, -5.6)), V(2.6, 0.7, 1.6), C(240, 238, 228), M.Fabric, false, R)
 		end
 		B.put("TentRidge", f(V(0, 11, 0)), V(0.6, 0.6, 19.6), DARKWOOD, M.Wood, false, R, { cover = true })
 		if cross then
@@ -350,7 +350,7 @@ function Props.tent(B: any, at: Vector3, turn: number, cloth: Color3, cross: boo
 				B.put("Cross", f(V(-5, 6.35, 0)), if k == 0 then V(4.6, 0.4, 1.4) else V(1.4, 0.44, 4.6), C(222, 66, 66), M.SmoothPlastic, false, R * A(0, 0, 0.86))
 			end
 		end
-		B.put("TentLamp", f(V(0, 8.6, 1)), V(1.5, 1.8, 1.5), C(255, 214, 140), M.Neon, false, R, { role = "lantern_cage" })
+		B.put("TentLamp", f(V(0, 9.8, 1)), V(1.5, 1.8, 1.5), C(255, 214, 140), M.Neon, false, R, { role = "lantern_cage" })
 	end)
 end
 -- the camp's ring: sandbags in courses, and sharpened stakes before them
@@ -400,7 +400,7 @@ end
 function Props.flag(B: any, at: Vector3, h: number, turn: number, cloth: Color3)
 	B.put("FlagPole", at + V(0, h / 2, 0), V(h, 0.7, 0.7), C(214, 210, 200), M.Metal, false, UP, { shape = CYL, role = "banner_pole" })
 	local rot = A(0, turn, 0)
-	B.put("Flag", at + V(0, h * 0.76, 0) + rot:PointToWorldSpace(V(h * 0.16, 0, 0)), V(h * 0.27, h * 0.4, 0.3), cloth, M.Fabric, false, rot * A(0, 0, 0.03), { role = "banner_cloth", shadow = true })
+	B.put("Flag", at + V(0, h * 0.76, 0) + rot:PointToWorldSpace(V(h * 0.135 + 0.2, 0, 0)), V(h * 0.27, h * 0.4, 0.3), cloth, M.Fabric, false, rot * A(0, 0, 0.03), { role = "banner_cloth", shadow = true })
 end
 -- a post with a warm lamp on it; `light`: a real one (few of them)
 function Props.lantern(B: any, at: Vector3, color: Color3, light: number?)
@@ -474,7 +474,7 @@ function Props.boat(B: any, at: Vector3, turn: number, hull: Color3, tilt: numbe
 		put("WheelRoof", V(0, 13.4, 7.6), V(10, 0.7, 11), hull, M.Metal, true)
 		put("BoatDoor", V(2, 8.6, 12.6), V(2.8, 5.6, 0.4), hull:Lerp(BLACK, 0.2), M.Metal)
 		put("Mast", V(0, 18.6, 6), V(10, 0.7, 0.7), C(66, 70, 78), M.Metal, false, UP, { shape = CYL })
-		put("Boom", V(0, 12.4, -4.6), V(0.5, 0.5, 17), C(66, 70, 78), M.Metal, false, A(0.5, 0, 0))
+		put("Boom", V(0, 9.7, -4.6), V(0.5, 0.5, 17), C(66, 70, 78), M.Metal, false, A(0.5, 0, 0))
 		put("Winch", V(0, 6.5, -4), V(4, 2, 2), C(80, 88, 98), M.Metal, true, nil, { shape = CYL })
 		lamp = put("MastLamp", V(0, 24.2, 6), V(1.4, 1.4, 1.4), C(255, 206, 120), M.Neon, false, nil, { cover = false })
 		-- (what lies on her deck is there whichever way she is drawn)
@@ -552,6 +552,9 @@ function Props.stall(B: any, at: Vector3, turn: number, cloth: Color3, wares: { 
 	for k, c in wares do
 		B.put("Tray", f(V((k - (#wares + 1) / 2) * 2.9, 3.85, -0.6)), V(2.7, 0.9, 3), c, M.SmoothPlastic, false, R, { role = "stall_tray" })
 	end
+	for s = -1, 1, 2 do
+		B.put("StallPole", f(V(s * 4.7, 4.2, 2)), V(0.45, 8.2, 0.45), DARKWOOD, M.Wood, false, R)
+	end
 	B.put("Canopy", f(V(0, 8.3, 0)), V(12, 0.4, 6.4), cloth, M.Fabric, false, R, { shadow = true, role = "stall_canopy" })
 end
 -- nets hung over a rail to dry
@@ -581,9 +584,6 @@ function Props.nets(B: any, a: Vector3, b: Vector3, tints: { Color3 })
 	for k, c in tints do
 		local mid = a:Lerp(b, (k - 0.5) / n)
 		B.put("DryingNet", mid + V(0, 7.6, 0), V(len / n * 0.9, 1.6, 4.6), c, M.Fabric, false, A(0, turn, 0), { role = "web_canopy" })
-		for q = -1, 1, 2 do
-			B.put("NetFloat", mid + V(0, 3.4, 0) + A(0, turn, 0):PointToWorldSpace(V(q * len / n * 0.26, 0, 1.6 * q)), V(1.1, 1.1, 1.1), C(240, 150, 60), M.SmoothPlastic, false, nil, { shape = Enum.PartType.Ball })
-		end
 	end
 end
 -- a round tower with bands and a lamp room: a lighthouse
