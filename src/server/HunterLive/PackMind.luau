@@ -24,6 +24,7 @@
 	              first, it leaves a crystal for certain
 	  NOBODY      awake, with nobody to go for, they prowl about their hall
 	  HABIT       every family has one that you can learn (Pack.HABIT)
+	  WAY         and a way to fight, with a weak moment in it (server/HunterLive/PackWays)
 
 		Pack.meet(m, now)                      the first time it is stepped: is it awake
 		Pack.before(m, now, ctx) -> boolean    true: it hasn't noticed anybody yet (nothing else is asked of it)
@@ -68,7 +69,7 @@ Pack.LEAD = { from = 4, size = 1.16, sign = { 4.5, 7 }, quiet = 1.1, first = 0.6
 -- what a blow of a Hunter's own counts on one that lies asleep or has its nose in its food (once), on one that
 -- has lost heart, and on all of them once there is nobody left to follow
 Pack.OPEN = { caught = 2, shaken = 1.3, lost = 1.1 }
-Pack.count = { roused = 0, feints = 0, swaps = 0, shaken = 0, bolts = 0, behind = 0, crowned = 0, signs = 0, caught = 0, first = 0 }
+Pack.count = { roused = 0, feints = 0, swaps = 0, shaken = 0, bolts = 0, behind = 0, crowned = 0, signs = 0, caught = 0, first = 0, rounds = 0 }
 
 -- ONE HABIT FOR EVERY FAMILY.
 --   stalk   goes round you while you look at it, and comes when you turn your back
@@ -462,6 +463,7 @@ function Pack.tick(g: any, now: number, ctx: any)
 		return
 	end
 	g.beat = now
+	Pack.ctx = ctx
 	g.left = 0
 	for _, m in g.list or {} do
 		if up(m) then
@@ -471,6 +473,12 @@ function Pack.tick(g: any, now: number, ctx: any)
 	if g.list and g.awake and g.dealtOf ~= #g.list then
 		g.dealtOf = #g.list -- (more of them came: they get their sides too)
 		deal(g)
+	end
+	if g.leader and up(g.leader) then
+		g.leaderAt = rootOf(g.leader).CFrame.Position -- (known in its sleep too: it may be put down in it)
+	end
+	if g.awake and g.list then
+		Pack.help(g, now, ctx) -- (half of them down: one blows the horn)
 	end
 	if not g.awake or not g.list or g.fell then
 		return
@@ -485,7 +493,6 @@ function Pack.tick(g: any, now: number, ctx: any)
 		return
 	end
 	if up(L) then
-		g.leaderAt = rootOf(L).CFrame.Position
 		if L.lead and now >= (g.signT or g.awake + 2.2) then
 			Pack.sign(g, L, now, ctx)
 		end
@@ -595,12 +602,40 @@ function Pack.open(m: any, now: number, own: boolean): number
 		m.caught = now
 		Pack.count.caught += 1
 		return Pack.OPEN.caught
+	elseif own and m.feignTill and now < m.feignTill then
+		-- (it only played dead, and you didn't fall for it)
+		m.feignTill, m.busyUntil = nil, now + 0.6
+		Pack.count.found += 1
+		act(m, "tumble")
+		return Pack.OPEN.caught
 	elseif m.shakenUntil and now < m.shakenUntil then
 		return Pack.OPEN.shaken
+	elseif (m.openUntil or 0) > now then
+		return Pack.WAYS.OPEN -- (its weak moment: stuck, dizzy, out of breath)
 	elseif m.formation.fell and m.formation.crowned and ordinary(m) and not m.elite then
 		return Pack.OPEN.lost
 	end
 	return 1
+end
+-- struck from behind: it starts, and looks round at whoever it was (one that is striking just now finishes that)
+function Pack.round(m: any, from: Vector3, now: number)
+	local root = rootOf(m)
+	if not root or m.unaware or m.boss or m.mid or not up(m) or (m.busyUntil or 0) > now or now < (m.roundT or 0) then
+		return
+	end
+	local off = flat(from - root.CFrame.Position)
+	if off.Magnitude < 1 or flat(root.CFrame.LookVector):Dot(off.Unit) > -0.15 then
+		return
+	end
+	m.roundT = now + 2.5
+	Pack.count.rounds += 1
+	act(m, "start")
+	Pack.tools.schedule(now + 0.14, function()
+		local r = rootOf(m)
+		if r and up(m) and (m.airUntil or 0) <= now and (m.busyUntil or 0) <= now then
+			facing(r, from)
+		end
+	end)
 end
 -- it has lost heart: where it goes (nil: it stands there and shakes)
 function Pack.lost(m: any, here: Vector3, pos: Vector3?, now: number): Vector3?
@@ -777,6 +812,11 @@ function Pack.circle(m: any, tgt: any, pos: Vector3, away: Vector3, dist: number
 		m.eyesT = now + 1.5
 		m.model:SetAttribute("Eyes", tgt.victim.UserId)
 	end
+	-- (some wait in a place of their own: a ram stands off, a shield goes in front of its archers)
+	local spot = not m.feintTill and Pack.stand(m, pos, away, dist, now, ctx)
+	if spot then
+		return spot
+	end
 	-- (near enough that a wide blow of yours finds those who wait too)
 	local ring = reach + 2.4 + math.abs(m.flank or 0) * 1.3 + (if h == "stalk" then 1.2 else 0) + (if m.hangs then 5 else 0)
 	if m.feintTill then
@@ -899,6 +939,20 @@ function Pack.slot(lanes: any, land: number): boolean
 		end
 	end
 	return true
+end
+
+-- THE WAYS THEY FIGHT (server/HunterLive/PackWays): what sets a hall of boars apart from a hall of wolves
+Pack.WAYS = { OPEN = 1 }
+for _, name in { "way", "stand", "run", "ran", "missed", "struck", "out", "wall", "brace", "help", "unway" } do
+	Pack[name] = function() end
+end
+do
+	local ok, why = pcall(function()
+		(require(script.Parent:WaitForChild("PackWays")) :: any)(Pack)
+	end)
+	if not ok then
+		warn("[PackMind] without its ways: " .. tostring(why))
+	end
 end
 
 return Pack

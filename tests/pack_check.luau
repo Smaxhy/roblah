@@ -26,7 +26,11 @@ local function check(ok: any, what: string, more: any?)
 end
 check(Pack ~= nil, "the monsters have their pack's mind")
 
-local ACTS = { sleep = 1, heap = 1, sit = 1, eat = 1, scrap = 1, guard = 1, still = 1, walk = 1, shout = 1, start = 1, beat = 1, jeer = 1, limp = 1, cower = 1, bolt = 1, sign = 1 }
+-- (what the client can draw, by its own word: client/PackMoves. A walk is the body's own)
+local ACTS = { walk = 1 }
+for name in string.gmatch("\n" .. require("@lune/fs").readFile("src/client/PackMoves.luau"), "\nACT%.(%w+) = {") do
+	ACTS[name] = 1
+end
 local BEFORE = { sleep = true, heap = true, sit = true, eat = true, scrap = true, guard = true, still = true, walk = true }
 local LEFT = { "PackAct", "PackAt", "Eyes", "Feint" }
 

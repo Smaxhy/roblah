@@ -1115,6 +1115,12 @@ function Dungeon.install(L: any)
             -- (a hall's pack has a mind, server/HunterLive/PackMind; practice, a class trial and the street a break
             -- pours into have rules of their own)
             room.formation.plain=if inst.practice or inst.kind=="practice" or inst.kind=="break" or inst.storyDef or inst.trial then true else nil
+            room.formation.tell=function(id: string)
+                if D.PACK[id] and not room.packTold then
+                    room.packTold=id
+                    for player in inst.players do D.once(inst,player,"way_"..id,D.PACK[id]) end
+                end
+            end
         end
         m.formation=room.formation
         m.doubleRaid=inst.kind=="double"
@@ -2993,6 +2999,14 @@ function Dungeon.install(L: any)
 	D.PACK = {
 		caught = "It never saw you coming. The first blow on one that sleeps or eats counts double.",
 		leader = "Their leader is down. The rest lose heart: they take more, and fewer come at once. Look for the crown.",
+		-- (the ways they fight, HunterLive/PackWays: one of these a hall at most, each once in a life)
+		ram = "It ran into the wall and is stuck. Hit it now!",
+		burrow = "It came up in the wrong place and is dizzy. Hit it now!",
+		heavy = "After a huge blow that misses, it has to catch its breath. That is your moment.",
+		wall = "A raised shield takes half of a light blow. Use a heavy one, or hit it from behind.",
+		feign = "Some only play dead: their eyes still glow. Hit them where they lie.",
+		swarm = "The swarm missed you and lies in a heap. Hit them all at once!",
+		horn = "One of them blows a horn for help. Hit it to stop it!",
 	}
 	function D.once(inst: any, player: Player, id: string, line: string)
 		local life = inst.lifeRefs and inst.lifeRefs[player]

@@ -11,7 +11,7 @@
 		R.walk(inst, { seconds, onStep = function(now, dt) end, still = function() -> bool })
 		R.tick(dt)              the bodies walk, the server thinks, and what it cost is counted
 		R.cost()                -> { [what] = real seconds per second of the game }
-		R.hits                  { { t, m, kind, victim } }  every blow of a monster that landed
+		R.hits                  { { t, m, kind, victim, with } }  every blow of a monster that landed (with: which special)
 		R.at(x)                 where a body is
 	What only Studio can show: the push of two bodies against each other, stairs, jumps, paths.
 ]]
@@ -98,7 +98,7 @@ function NpcRig.new(o: any?): any
 		Npcs.stepMonsters = function(onHit: any)
 			local t = clock()
 			local r = real(function(m: any, kind: string, victim: any, ...)
-				table.insert(R.hits, { t = env.now(), m = m, kind = kind, victim = victim, dmg = (m.def.dmg or 0) * (tonumber((...)) or 1) })
+				table.insert(R.hits, { t = env.now(), m = m, kind = kind, victim = victim, dmg = (m.def.dmg or 0) * (tonumber((...)) or 1), with = m.hitWith })
 				return onHit(m, kind, victim, ...)
 			end)
 			R.spent.monsters = (R.spent.monsters or 0) + clock() - t
