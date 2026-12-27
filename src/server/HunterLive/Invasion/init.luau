@@ -164,8 +164,20 @@ function Invasion.install(L: any): any
 				table.insert(folk, r.Position)
 			end
 		end
-		for _, s in E.landmarks() do
-			local clear = Map.openAt == nil or Map.openAt(s.pos, 26)
+		-- (a wide crossing with houses on its corners is best: room to fight, a free look at the sky down four
+		-- streets, and something that can fall. Then squares and parks)
+		local list = {}
+		for _, s in Map.sites or {} do
+			if s.kind == "street" or s.kind == "plaza" or s.kind == "park" then
+				-- (never lower than the pavement: its marks would lie under it)
+				table.insert(list, { label = s.label, pos = Vector3.new(s.pos.X, math.max(s.pos.Y, 0.6), s.pos.Z), plus = if s.kind == "street" then 0 else 260 })
+			end
+		end
+		if #list == 0 then
+			list = E.landmarks()
+		end
+		for _, s in list do
+			local clear = Map.openAt == nil or Map.openAt(s.pos, 18)
 			for _, inc in L.incidents or {} do
 				if Kit.flat(inc.pos, s.pos) < 105 then
 					clear = false
@@ -178,7 +190,7 @@ function Invasion.install(L: any): any
 				end
 				local walls = #Ruin.near(s.pos, Config.ruins.reach)
 				-- (near counts most; a place where nothing can fall is only used when there is no other)
-				local score = far / math.max(1, #folk) + (if walls >= 3 then 0 else 900) + rng:NextNumber(0, 260) + (if I.lastPlace == s.label then 500 else 0)
+				local score = far / math.max(1, #folk) + (s.plus or 0) + (if walls >= 3 then 0 else 900) + rng:NextNumber(0, 260) + (if I.lastPlace == s.label then 500 else 0)
 				table.insert(spots, { label = s.label, pos = s.pos, score = score })
 			end
 		end
@@ -188,7 +200,27 @@ function Invasion.install(L: any): any
 		if want then
 			return { label = "the city", pos = want }
 		end
-		return spots[1] or E.landmarks()[1]
+		-- (what the plan doesn't know of, a roof, a station, a bridge: looked at where it stands. The first of the
+		-- best eight that is free up to the knees of a giant)
+		local best, least = nil, math.huge
+		for i = 1, math.min(8, #spots) do
+			local s = spots[i]
+			local n = 0
+			pcall(function()
+				for _, part in workspace:GetPartBoundsInBox(CFrame.new(s.pos + Vector3.new(0, 19, 0)), Vector3.new(58, 26, 58)) do
+					if part.Transparency < 0.9 and math.max(part.Size.X, part.Size.Y, part.Size.Z) > 5 then
+						n += 1
+					end
+				end
+			end)
+			if n + i * 0.5 < least then
+				best, least = s, n + i * 0.5
+			end
+			if n <= 4 then
+				break
+			end
+		end
+		return best or E.landmarks()[1]
 	end
 
 	-- ════════════════════════════ THE STATES ════════════════════════════

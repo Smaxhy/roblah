@@ -20,7 +20,7 @@ local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 local Sky = {}
 Sky.BEYOND = 330 -- how far behind the place it hangs
 Sky.UP = 262 -- how high
-Sky.LONG, Sky.WIDE = 430, 27 -- (how far its edges stand from its middle, at the widest)
+Sky.LONG, Sky.WIDE = 560, 34 -- (how far its edges stand from its middle, at the widest)
 Sky.LETTERS_UP = 140
 
 -- what the crack stands open at in each part
@@ -369,7 +369,7 @@ function Sky.new(env: any): any
 				far = (V(S.sign.CFrame.Position.X, 0, S.sign.CFrame.Position.Z) - V(root.CFrame.Position.X, 0, root.CFrame.Position.Z)).Magnitude
 			end
 			local half = math.tan(math.rad(math.clamp(cam.FieldOfView, 40, 90)) / 2) * math.max(0.3, v.X / math.max(1, v.Y))
-			wide = math.clamp(far * half * 2 * 0.6, 120, 600)
+			wide = math.clamp(far * half * 2 * 0.7, 120, 700)
 		end
 		if math.abs((S.signW or 0) - wide) > 6 then
 			S.signW = wide

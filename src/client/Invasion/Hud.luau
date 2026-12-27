@@ -119,7 +119,7 @@ function Hud.new(env: any): any
 			G.ghosts[i] = word({ Name = "Ghost" .. i, Position = O(0, 32), Size = U(1, 0, 0, if wide then 78 else 56), TextSize = if wide then TY.giant else TY.stage, TextColor3 = if i == 1 then lord.color else T.blood, TextTransparency = 0.45, TextXAlignment = Enum.TextXAlignment.Center, Visible = false, Parent = G.big })
 		end
 		G.title = shadow(word({ Name = "Title", Position = O(0, 32), Size = U(1, 0, 0, if wide then 78 else 56), TextSize = if wide then TY.giant else TY.stage, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3, Parent = G.big }))
-		G.line = shadow(word({ Name = "Line", Position = U(0.04, 0, 0, if wide then 112 else 90), Size = U(0.92, 0, 0, if wide then 26 else 38), FontFace = FN.uiMedium, TextSize = if wide then TY.head else TY.body, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center, Parent = G.big }))
+		G.line = shadow(word({ Name = "Line", Position = U(0.04, 0, 0, if wide then 110 else 90), Size = U(0.92, 0, 0, if wide then 32 else 38), FontFace = FN.uiMedium, TextSize = if wide then TY.title else TY.body, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center, Parent = G.big }))
 
 		-- GO THERE, for whoever is far away
 		G.join = UiKit.button({ text = "GO THERE", size = O(178, 42), style = "primary", onClick = function()
@@ -164,18 +164,28 @@ function Hud.new(env: any): any
 	local function name(words: string, title: string?)
 		G.name.Text = words
 		if G.wide and title and title ~= "" then
-			-- (as wide as it is drawn; before it has been, about that)
-			local w = #words * G.name.TextSize * 0.6
-			pcall(function()
-				local drawn = G.name.TextBounds.X
-				w = if drawn > 8 then drawn else w
-			end)
 			G.who.Text = title
-			G.who.Position = O(128 + w + 18, 12)
-			G.who.Size = U(1, -(128 + w + 18 + 150), 0, 24)
 			G.who.Visible = true
+			G.beside = nil
+			it:beside()
 		else
 			G.who.Visible = false
+		end
+	end
+
+	-- (right of the name, as wide as that is drawn; before it has been, about that)
+	function it.beside(_self: any)
+		local w = 0
+		pcall(function()
+			w = G.name.TextBounds.X
+		end)
+		if w <= 8 then
+			w = #G.name.Text * G.name.TextSize * 0.6
+		end
+		if G.beside ~= w then
+			G.beside = w
+			G.who.Position = O(128 + w + 20, 12)
+			G.who.Size = U(1, -(128 + w + 20 + 150), 0, 24)
 		end
 	end
 
@@ -229,10 +239,11 @@ function Hud.new(env: any): any
 		G.value.TextColor3 = C.light
 		local fresh = not late
 		if d.name == "warning" then
-			name(L .. " IS COMING", T2)
+			-- (who, where and how long: up here all the time. Its title stands in the sky)
+			name(L .. " IS COMING", if d.label then "OVER " .. string.upper(d.label) else T2)
 			paint(lord.color:Lerp(BLACK, 0.25), lord.color)
 			if fresh then
-				it:title("MONARCH INVASION", T2, string.format("%s The sky opens over %s in one minute.", lord.says.warning, d.label or "the city"), 6.5)
+				it:title("MONARCH INVASION", "THE SKY IS BREAKING", lord.says.warning, 6.5)
 			end
 		elseif d.name == "waves" then
 			G.wave = nil
@@ -369,6 +380,9 @@ function Hud.new(env: any): any
 		G.k = (G.k or 0) + ((if G.up then 1 else 0) - (G.k or 0)) * math.min(1, dt * 7)
 		show(G.k)
 		words(dt)
+		if G.who.Visible then
+			it:beside()
+		end
 		-- the bar
 		if now.name == "warning" then
 			local left = math.max(0, now.ends - t)

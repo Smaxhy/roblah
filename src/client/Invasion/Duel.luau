@@ -406,7 +406,7 @@ function Duel.film(P: any, S: any, d: any, api: any): boolean
 			local ring = kit.ring(h, { color = WHITE, w = 1, n = 12, bright = 4 })
 			local wide = kit.ring(h, { color = lord.color, w = 2, n = 12, bright = 2.6 })
 			local flat = kit.ring(hold(V(c.X, floor + 0.4, c.Z), "Under"), { color = lord.glow, w = 2, n = 12, bright = 2 })
-			local lamp = kit.light(h, lord.glow, 60, 5)
+			local lamp = kit.light(h, lord.glow, 60, 3)
 			K.over(t, t + 0.6, function(k)
 				local e = 1 - (1 - k) ^ 3
 				for _, f in flare do
@@ -416,7 +416,7 @@ function Duel.film(P: any, S: any, d: any, api: any): boolean
 				ring.set(2 + 26 * size * e, k ^ 1.3, nil, 1.6 * (1 - k) + 0.1)
 				wide.set(1 + 17 * size * e, 0.2 + 0.8 * k, nil, 4 * (1 - k) + 0.1)
 				flat.set(3 + 40 * size * e, 0.3 + 0.7 * k, nil, 3 * (1 - k) + 0.2)
-				lamp.Brightness = 5 * (1 - k)
+				lamp.Brightness = 3 * (1 - k)
 			end)
 			if n ~= 2 then
 				K.fx("shockwall", V(c.X, floor, c.Z), 15, {})
@@ -476,7 +476,7 @@ function Duel.film(P: any, S: any, d: any, api: any): boolean
 			lamp.Brightness += (lit - lamp.Brightness) * math.min(1, dt * 8)
 		end)
 		local function burn(k: number)
-			lit = 1.7 * k
+			lit = 0.9 * k
 			if aura then
 				aura.Enabled = k > 0
 				aura.Rate = (if K.low then 16 else 34) * k
@@ -613,7 +613,7 @@ function Duel.film(P: any, S: any, d: any, api: any): boolean
 			kit.sound("vanish", "ab.teleport", nil, 0.8, 1)
 		end)
 
-		-- ════════════ 5.25  SECOND: their face, over the blades ════════════
+		-- ════════════ 5.25  SECOND: from behind them, up at all of it ════════════
 		local out2 = blade("acrossRight")
 		local m2 = mid - W * 3 - X * 4
 		local c2 = m2 + X * (out2 + 5) + UP * tall * 0.6
@@ -635,8 +635,8 @@ function Duel.film(P: any, S: any, d: any, api: any): boolean
 			end
 		end)
 		P:shot(T.lock - T.second, function(k)
-			return c2 - X * (4.6 + 0.8 * k) * back + W * (4.6 - 1.2 * k) * back + UP * (0.4 + 0.8 * k), c2 + X * 2.2 + UP * 0.8
-		end, { ease = "outExpo", fov = { 66, 54 }, roll = { -10, -3 }, collide = false })
+			return c2 + X * (10.5 - 2 * k) * back + W * (4.4 - 1.6 * k) * back - UP * (3.4 - 0.8 * k), c2 - X * 7 + UP * (3.4 + k)
+		end, { ease = "outExpo", fov = { 74, 62 }, roll = { -10, -3 }, collide = false })
 		shotOf("second", T.lock - T.second, T.second)
 		K.over(T.second + 0.06, T.lock - 0.1, function(k)
 			L:place(CFrame.lookAt(c2 + X * (2.2 + 3 * k * k) - UP * 3, c2 - X * 20 - UP * 3))
@@ -667,7 +667,7 @@ function Duel.film(P: any, S: any, d: any, api: any): boolean
 			end
 			burn(1.6)
 		end)
-		local e3 = lens(g3, (X + W * 0.35).Unit, math.min(side * 0.9, 17) * back, 2.6, { g3 + UP * 3, c3, c3 - W * 10 + UP * 12 })
+		local e3 = lens(g3, (X + W * 0.35).Unit, math.min(side * 0.9, 33), 2.4, { g3 + UP * 3, c3, c3 - W * 10 + UP * 12, m3 + UP * tall * 0.85 })
 		local slabs = {}
 		P:at(T.lock, function()
 			kit.sound(nil, "boss.quake", g3, 1, 0.8)
@@ -718,7 +718,7 @@ function Duel.film(P: any, S: any, d: any, api: any): boolean
 				s.b.Width0 = 0.8 * k
 				s.b.Attachment1.Position = s.way * (if i % 2 == 0 then 6.5 else 4) * k
 			end
-			sLamp.Brightness = 2.4 * k
+			sLamp.Brightness = 1.1 * k
 			if on then
 				tremble = 0.35 + 0.5 * smooth((t - 6.4) / 0.7)
 			end
@@ -741,10 +741,10 @@ function Duel.film(P: any, S: any, d: any, api: any): boolean
 			K.fx("shockwall", g3, 8, {})
 		end)
 		P:shot(T.thrown - T.lock, function(k)
-			-- (it creeps round them and in, as it goes on)
-			local o = A(0, 0.32 * k, 0):VectorToWorldSpace(e3 - g3) * (1 - 0.2 * k)
-			return g3 + V(o.X, math.max(1.5, o.Y), o.Z), g3 + UP * (6.4 - 1.6 * k) - W * 1.5
-		end, { ease = "out", fov = { 74, 54 }, roll = { 6, -4 }, collide = false })
+			-- (all of it over the one small Hunter; then round them and in, to whoever holds it)
+			local o = A(0, 0.34 * k, 0):VectorToWorldSpace(e3 - g3) * (1 - (if young then 0.28 else 0.56) * k)
+			return g3 + V(o.X, math.max(1.5, o.Y), o.Z), g3 + UP * (tall * 0.36 * (1 - k) + 5 * k) - W * (6 * (1 - k) + 1)
+		end, { ease = "inOut", fov = { 70, 56 }, roll = { 6, -4 }, collide = false })
 		shotOf("lock", T.thrown - T.lock, T.lock)
 
 		-- ════════════ 7.20  THROWN: they push it away, and land on their feet ════════════
