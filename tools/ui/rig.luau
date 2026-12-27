@@ -226,6 +226,45 @@ local function loadHarness()
 end
 
 local REFUSED = require("@lune/process").env.MESHES == "refused"
+-- MESHES=made: a device that makes meshes, as most do: AssetService answers, a frame later, and has
+-- room for MESH_ROOM of them (then it gives nil, as Roblox does when its memory for them is spent).
+-- Without it every try is an error, which is what a place says that doesn't allow them
+local MADE = require("@lune/process").env.MESHES == "made"
+local function meshes(H)
+	local room = tonumber(require("@lune/process").env.MESH_ROOM) or math.huge
+	local alive = 0
+	roblox.implementMethod("AssetService", "CreateEditableMesh", function()
+		if alive >= room then
+			return nil
+		end
+		alive += 1
+		local n, there = 0, true
+		local function id()
+			n += 1
+			return n
+		end
+		local em = {}
+		for _, k in { "AddVertex", "AddNormal", "AddColor", "AddTriangle", "AddUV", "SetFaceNormals", "SetFaceColors", "SetFaceUVs" } do
+			em[k] = id
+		end
+		function em.Destroy()
+			alive -= if there then 1 else 0
+			there = false
+		end
+		return em
+	end)
+	roblox.implementMethod("AssetService", "CreateDataModelContentAsync", function()
+		H.task.wait()
+		error("opaque content isn't made here", 0)
+	end)
+	roblox.implementMethod("AssetService", "CreateMeshPartAsync", function()
+		H.task.wait()
+		return roblox.Instance.new("MeshPart")
+	end)
+	Loader.globals.Content = { fromObject = function(em)
+		return { em = em }
+	end, fromUri = roblox.Content.fromUri, none = roblox.Content.none }
+end
 
 -- ── boot ────────────────────────────────────────────────────────────────────
 function Rig.boot(device: any, opts: any?)
@@ -245,6 +284,9 @@ function Rig.boot(device: any, opts: any?)
 		return { FilterType = roblox.Enum.RaycastFilterType.Exclude, FilterDescendantsInstances = {}, IgnoreWater = true }
 	end }
 	Loader.globals.OverlapParams = Loader.globals.RaycastParams
+	if MADE then
+		meshes(H)
+	end
 	-- MESHES=refused: what a device that can't make meshes shows (Hunter/GarbClient and KitFromData have
 	-- given up: its plain parts, no modelled clothes, no weapon's own model)
 	if REFUSED then

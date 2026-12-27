@@ -219,10 +219,17 @@ if loadingScreen then
 		end)
 		local warmed = false
 		task.spawn(function()
-			-- (the app's screens are read in, and the street the opening and the title stand in is built)
+			-- (the app's screens and the city's code are read in, and the street the opening and the title
+			-- stand in is built)
 			pcall(function()
 				require(script:WaitForChild("App", 5) :: any)
 			end)
+			if live then
+				task.wait()
+				pcall(function()
+					require(script:WaitForChild("HunterLive", 5) :: any)
+				end)
+			end
 			pcall(function()
 				local own = if Config.pack == nil or Config.pack == "City" then nil else script:FindFirstChild("BackdropSkyline")
 				if own and live then
@@ -346,32 +353,43 @@ if playOpening then
 	end
 	-- (the opening's logo stays on the dark until the title is up: OpeningCutscene, opts.ready)
 end
--- (BitLeveling) capes, robe tails and scarves made with bones swing (SmartBone-style)
-task.spawn(start, "cloth", function()
-	require(script:WaitForChild("ClothPhysics")).start()
-	-- (what floats on a weapon: a staff's broken ring, an orb's hoops, a tassel)
-	pcall(function()
-		require(script:WaitForChild("WeaponIdle")).start()
+-- THE MENU FIRST, THEN THE STREET. The city's own code, flying and swinging cloth used to be started here,
+-- before the menu: on a slow computer the title waited in the dark for things nobody had asked for yet.
+-- They start once the app has made its first screen (it often still waits for its figure then), and
+-- after ten seconds whatever happens
+local menuMade = false
+task.spawn(function()
+	local by = os.clock() + 10
+	while not menuMade and os.clock() < by do
+		task.wait()
+	end
+	-- (BitLeveling) capes, robe tails and scarves made with bones swing (SmartBone-style)
+	task.spawn(start, "cloth", function()
+		require(script:WaitForChild("ClothPhysics")).start()
+		-- (what floats on a weapon: a staff's broken ring, an orb's hoops, a tassel)
+		pcall(function()
+			require(script:WaitForChild("WeaponIdle")).start()
+		end)
+		-- (the Graphics level: Auto's measuring and the world passes; UI/Settings and App set it)
+		pcall(function()
+			require(script:WaitForChild("Graphics")).start()
+		end)
 	end)
-	-- (the Graphics level: Auto's measuring and the world passes; UI/Settings and App set it)
-	pcall(function()
-		require(script:WaitForChild("Graphics")).start()
-	end)
+	if live then
+		task.spawn(start, "city walk", function()
+			-- (the backdrop the live city pauses while you walk it: the game's own. BitLeveling's
+			-- is the Hunter skyline; the City pack's skyline is never loaded here)
+			local own = if Config.pack == nil or Config.pack == "City" then "BackdropCity" else "BackdropSkyline"
+			require(script:WaitForChild("HunterLive")).start({
+				backdrops = { require(script:WaitForChild(own)) },
+			})
+		end)
+		-- (flight over the city, a summoner's mount, the class UPGRADE prompt: client/Movement)
+		task.spawn(start, "movement", function()
+			require(script:WaitForChild("Movement")).start()
+		end)
+	end
 end)
-if live then
-	task.spawn(start, "city walk", function()
-		-- (the backdrop the live city pauses while you walk it: the game's own. BitLeveling's
-		-- is the Hunter skyline; the City pack's skyline is never loaded here)
-		local own = if Config.pack == nil or Config.pack == "City" then "BackdropCity" else "BackdropSkyline"
-		require(script:WaitForChild("HunterLive")).start({
-			backdrops = { require(script:WaitForChild(own)) },
-		})
-	end)
-	-- (flight over the city, a summoner's mount, the class UPGRADE prompt: client/Movement)
-	task.spawn(start, "movement", function()
-		require(script:WaitForChild("Movement")).start()
-	end)
-end
 -- THE MENU COMES UP, WHATEVER HAPPENS. The app is started; if it breaks before its first screen, or
 -- shows none for a long while, what it made is cleared and it starts again, once by itself, then
 -- each time TRY AGAIN is pressed.
@@ -415,6 +433,7 @@ start("menu", function()
 				App.start()
 			end)
 			ended = true
+			menuMade = true
 		end)
 		local by = os.clock() + 40
 		while not ended and not titleUp() and os.clock() < by do

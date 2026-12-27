@@ -177,6 +177,62 @@ function States.specialOff(h)
 	end
 end
 
+-- A CARD YOU PLAY (UI/PlayedCard, Engine/Scenes), on the real server: this life stands in front of
+-- it, at this age. `presses`: the labels pressed on it before the picture is taken.
+function States.play(h, id: string, age: number, presses: { string }?, before: ((any) -> ())?)
+	if not h.ctx then
+		h.startApp()
+	end
+	local life = h.serverLife()
+	if not (life and life.alive) then
+		-- (asked for alone, with none of the screens before it: a life straight from the server)
+		local res = h.call("newLife", { confirm = true })
+		h.assert(res and res.ok ~= false, "no life: " .. tostring(res and res.error))
+		h.pushLife()
+		h.waitFor(function()
+			return h.state.life ~= nil and h.state.life.alive
+		end, 10, "the life never got to the screen")
+		h.wait(1)
+		if h.has("SkipTutorial") then
+			h.press("SkipTutorial")
+			h.wait(0.4)
+		end
+	end
+	h.clearPending()
+	h.closeSheets()
+	life = h.serverLife()
+	life.queue, life.age = {}, age
+	if before then
+		before(life)
+	end
+	life.pending, life.play = id, nil
+	h.pushLife()
+	h.waitFor(function()
+		return h.has("EventCard") and not h.has("SpecialLight")
+	end, 6, "the card never came")
+	h.wait(0.9)
+	for _, words in presses or {} do
+		h.assert(h.choice(words), "'" .. words .. "' can't be pressed")
+		h.settle()
+		h.wait(0.6)
+	end
+end
+-- (it's answered, and nothing it would have led to comes)
+function States.playOff(h)
+	h.clearPending()
+	local life = h.serverLife()
+	if life then
+		life.queue, life.scheduled, life.pending, life.play = {}, {}, nil, nil
+		for flag in life.flags do
+			if string.sub(flag, 1, 3) == "tl_" then
+				life.flags[flag] = nil
+			end
+		end
+		h.pushLife()
+	end
+	h.wait(0.4)
+end
+
 -- the fight goes on: both sides whole again, so no picture of it ends it
 -- (why there is no fight any more: said in the assert)
 function States.why(h): string
@@ -1501,6 +1557,70 @@ local STATES = {
 		after = States.specialOff,
 		run = function(h)
 			States.special(h, "crown")
+		end,
+	},
+	{
+		name = "play-clock",
+		note = "A card you play (UI/PlayedCard), QUICK: a decision against a clock. It waits while you read, then the bar runs out; doing nothing is an answer too.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_exam_1", 16)
+		end,
+	},
+	{
+		name = "play-clock-late",
+		note = "The same with three seconds left: the bar and the number go red.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_exam_1", 16)
+			h.waitFor(function()
+				local c = h.find("Clock")
+				return c ~= nil and c:GetAttribute("Left") == 3
+			end, 40, "the clock never got to three")
+			h.wait(0.3)
+		end,
+	},
+	{
+		name = "play-talk",
+		note = "A card you play, TALK: somebody's face, what they say, and what you can say back.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_exam_2", 16)
+		end,
+	},
+	{
+		name = "play-talk-2",
+		note = "The same talk one answer on: another face, what you said, and that he'll remember it. The scene's words make room.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_exam_2", 16, { "It's mine, sir." })
+			h.wait(1.6)
+		end,
+	},
+	{
+		name = "play-talk-old",
+		note = "A talk with an old woman on the phone (Is It Raining?): four things said, her face changes.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_ring_1", 27, { "It is, a bit." })
+			h.wait(1.6)
+		end,
+	},
+	{
+		name = "play-talk-turn",
+		note = "A talk on a card that matters (TURNING POINT): the roof over it and the talk in it.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_exam_4", 26, nil, function(life)
+				life.flags.tl_exam_fish = true
+			end)
+			h.wait(1.6)
 		end,
 	},
 	{

@@ -33,7 +33,7 @@ Rig.run("places_live_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun
 	for _ in Map.lots do
 		n += 1
 	end
-	check(n == 23, "twenty-three lots stand in the city", n)
+	check(n == 24 and Map.lots.corner_shop ~= nil, "twenty-four lots stand in the city, the corner shop's among them", n)
 	local pub = h.dm:GetService("ReplicatedStorage"):FindFirstChild("HunterPlaces")
 	check(pub ~= nil and pub:GetAttribute("at_cafe") ~= nil and pub:GetAttribute("at_home_rooftop") ~= nil, "the clients are told where")
 	local least = math.huge
