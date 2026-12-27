@@ -223,17 +223,29 @@ local KIND = { "street", "room", "boss", "island", "forest" }
 for _, level in { "low", "medium", "high" } do
 	for _, phone in if level == "low" then { true, false } else { false } do
 		local L = Graphics.limits(level, phone)
+		local refused = table.clone(L)
+		refused.refused = true
 		print(string.format("%s%s: one Hunter near %.0f triangles (%.0f meshes), at 100 studs %.0f, at 200 %.0f; a townsman near %.0f, at 100 %.0f; a monster near %.0f; the boss %.0f", level, if phone then " (phone)" else "",
 			mean(players, 20, L), select(2, mean(players, 20, L)), (mean(players, 100, L)), (mean(players, 200, L)), (mean(townsfolk, 20, L)), (mean(townsfolk, 100, L)), (mean(beasts, 20, L)), (boss.cost(40, L))))
+		print(string.format("  where no meshes may be built: a monster near %.0f triangles in %.0f shapes, at 100 studs %.0f in %.0f; the boss %.0f in %.0f", (mean(beasts, 20, refused)), (select(2, mean(beasts, 20, refused))), (mean(beasts, 100, refused)), (select(2, mean(beasts, 100, refused))), boss.cost(40, refused), (select(2, boss.cost(40, refused)))))
 		for _, kind in KIND do
 			local worst, where = nil, nil
+			local plain = nil
 			for _, p in places do
 				if p.id == kind then
 					for _, cam in p.cams do
 						rng.s = 7
-						local got = r.view(p.pile, p.people(cam), cam, L)
+						local crowd = p.people(cam)
+						local got = r.view(p.pile, crowd, cam, L)
 						if not worst or got.tris + got.shadowTris > worst.tris + worst.shadowTris then
 							worst, where = got, p.name
+						end
+						-- (the same view where the place builds no meshes: its monsters in Roblox's own shapes)
+						if kind ~= "street" then
+							got = r.view(p.pile, crowd, cam, refused)
+							if not plain or got.tris > plain.tris then
+								plain = got
+							end
 						end
 					end
 				end
@@ -249,6 +261,9 @@ for _, level in { "low", "medium", "high" } do
 					most = OVER_LOW_ISLAND
 				end
 				check(worst.tris <= most, string.format("%s, %s: %d triangles at most", level, kind, most), math.floor(worst.tris))
+				if plain then
+					check(plain.tris <= most, string.format("%s, %s, monsters in plain shapes: %d triangles at most", level, kind, most), math.floor(plain.tris))
+				end
 			end
 		end
 	end
