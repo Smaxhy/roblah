@@ -73,7 +73,7 @@ local function run(rank: number, team: number, gates: number, first: number, min
 								m._idle = (m._idle or 0) + dt
 								H.idle += dt
 								H.idleMost = math.max(H.idleMost, m._idle)
-								if m._idle > 4 and process.env.WHO then
+								if m._idle > 3 and process.env.WHO then
 									print("IDLE", m.kind, m.def.beh, m.act, m.wayT, m.hangs, flat(p - root.CFrame.Position).Magnitude)
 								end
 							else
