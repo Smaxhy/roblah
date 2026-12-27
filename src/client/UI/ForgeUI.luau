@@ -1150,10 +1150,24 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 				end
 			end
 		else
+			-- (her finest first; of the same grade, what your class uses)
+			local rows = {}
 			for _, r in view.shop or {} do
 				if not r.owned then
-					table.insert(hang, r.id)
+					table.insert(rows, r)
 				end
+			end
+			table.sort(rows, function(a, b)
+				if (a.rank or 0) ~= (b.rank or 0) then
+					return (a.rank or 0) > (b.rank or 0)
+				end
+				if (a.class == view.class) ~= (b.class == view.class) then
+					return a.class == view.class
+				end
+				return a.id < b.id
+			end)
+			for i, r in rows do
+				hang[i] = r.id
 			end
 		end
 		stage.wall(hang)

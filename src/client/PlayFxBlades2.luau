@@ -34,32 +34,20 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 		end
 	end
 	Z.bars, Z.layRing, Z.round, Z.GOLD = bars, layRing, round, GOLD
-	-- a low wall of air runs out over the floor: plates side by side, leaning the way they go, a lit line
-	-- along their tops
+	-- a low wall of air runs out over the floor: strokes of light side by side, leaning the way they go
+	-- (client/FxBody.wall: plates of plain color read as plates), a lit line along their tops
 	local function airWall(d: any, I: any, key: string, at: Vector3, from: number, to: number, time: number, tall: number)
 		local L = P(I)
 		local n = if L.low then 10 else 18
-		local parts = {}
-		for i = 1, n do
-			table.insert(parts, K.part({ Name = "Shard", Shape = Enum.PartType.Wedge, Size = V(1, 0.1, 0.4), CFrame = F(at), Color = if i % 2 == 0 then I.pal.glow else I.pal.glow:Lerp(I.pal.core, 0.45), Material = Enum.Material.SmoothPlastic, Transparency = 1 }, time + 0.5))
-		end
-		for _, p in bars(I, n, 0.34, I.pal.core, time + 0.5, 0.1) do
-			table.insert(parts, p)
-		end
-		T.stand(d, key, parts, time + 0.24, function(h, _dt, t)
+		T.Body.wall(L, at, to * 0.98, clamp(tall * 0.38, 0.5, 1.4))
+		T.stand(d, key, bars(I, n, 0.34, I.pal.core, time + 0.5, 0.1), time + 0.24, function(h, _dt, t)
 			local k = clamp(t / time, 0, 1)
 			local r = from + (to - from) * out(k)
 			local gone = into(clamp((t - time * 0.75) / (time * 0.25 + 0.2), 0, 1))
 			local up = tall * min(1, 0.35 + t / 0.07) * (1 - 0.35 * k) * (1 - gone)
-			local wide = 2 * pi * r / n * 0.94
 			for i = 1, n do
-				local w = round(i / n * 2 * pi)
-				local p = h.parts[i]
-				p.Size = V(wide, max(0.05, up), max(0.05, up * 0.42))
-				p.CFrame = CFrame.lookAt(at + w * r, at + w * (r + 9)) * A(-0.2, 0, 0) * F(0, up * 0.5, 0)
-				p.Transparency = 0.3 + 0.6 * gone
 				local a, b = at + round((i - 0.47) / n * 2 * pi) * (r + 0.1) + UP * up * 0.98, at + round((i + 0.47) / n * 2 * pi) * (r + 0.1) + UP * up * 0.98
-				T.layBar(h.parts[n + i], a, b)
+				T.layBar(h.parts[i], a, b)
 			end
 		end)
 	end
