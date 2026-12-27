@@ -1,0 +1,228 @@
+--[[
+	WHAT YOUR CHOICES DO: the numbers and the short words (Fallout.luau is the engine, the cards are
+	Events/Fallout_*.luau). ORIGINAL GAME CONTENT. Everything a player reads here is one plain sentence.
+]]
+
+local D = {}
+
+D.NUM = { "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve" }
+D.NTH = { "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth" }
+
+-- ── the odds ──
+-- how likely somebody else clears a Gate you said no to, by its reading (E to S)
+D.OTHERS = { 0.74, 0.7, 0.64, 0.57, 0.48, 0.38 }
+-- fail: how much likelier nobody comes. dead: how many a break takes. close: what it does to somebody
+-- you know. heal: how fast a city calms down in a year
+D.DIFF = {
+	easy = { fail = 0.6, dead = 0.5, close = 0.4, heal = 34 },
+	normal = { fail = 1, dead = 1, close = 1, heal = 26 },
+	crisis = { fail = 1.2, dead = 1.25, close = 1.2, heal = 20 },
+	extreme = { fail = 1.35, dead = 1.6, close = 1.5, heal = 15 },
+}
+-- a break nobody stopped, in a full street: who dies and who's hurt, by the Gate's real rank
+D.DEAD = { { 0, 2 }, { 0, 3 }, { 1, 6 }, { 3, 12 }, { 9, 32 }, { 40, 170 } }
+D.HURT = { { 2, 8 }, { 4, 14 }, { 8, 28 }, { 20, 60 }, { 50, 160 }, { 200, 900 } }
+-- what it costs the ones who went instead of you: { somebody dies, somebody's hurt }
+D.COST = { { 0.02, 0.22 }, { 0.03, 0.28 }, { 0.06, 0.32 }, { 0.09, 0.38 }, { 0.13, 0.42 }, { 0.2, 0.45 } }
+-- people who are alive because a Gate was cleared in time, in a full street
+D.SAVES = { { 1, 3 }, { 2, 6 }, { 4, 11 }, { 9, 24 }, { 20, 45 }, { 70, 160 } }
+-- how much a break shakes the city it's in (0 to 100: uneasy from 25, chaos from 60)
+D.SHAKE = { 20, 26, 34, 46, 62, 85 }
+D.UNEASY, D.CHAOS = 25, 60
+-- prices, while a city is like that
+D.PRICE = { [1] = 0.05, [2] = 0.13 }
+
+-- ── before you choose ──
+D.STAKE = {
+	many = "About {n} people live here.",
+	some = "About {n} people live near it.",
+	none = "Hardly anybody lives near it.",
+	hold = "If nobody goes, it breaks in about {days} days.",
+	out = "About {n} people live in these streets.",
+}
+-- how sure it is that somebody else goes: by the real odds
+D.SKIP = {
+	{ at = 0.8, line = "Somebody else will almost surely go." },
+	{ at = 0.62, line = "Somebody else will probably go." },
+	{ at = 0.42, line = "Somebody else might go. They might not." },
+	{ at = -1, line = "There may be nobody else." },
+}
+D.SHORT = "They've asked you a few times now, and the list is getting short."
+D.FAR = "It's too strong for you. Bigger Hunters are on their way."
+-- somebody you know is near it: {W} is who, {w} how far
+D.NEAR = {
+	nursery = "{W}'s nursery is {w}.",
+	school = "{W}'s school is {w}.",
+	work = "{W} works {w}.",
+	home = "{W} lives {w}.",
+	hunter = "{W} lives {w}, and won't wait for a team.",
+}
+D.FARWORD = { "two streets away", "across the road", "round the corner", "one stop down the line", "behind the next block" }
+
+-- ── people ──
+-- somebody who was there. {name}, who <this>. No two begin the same way
+D.WHAT = {
+	"drove the night bus", "sold umbrellas by the station", "taught the violin on the third floor", "mended watches in a booth as wide as a door",
+	"knew every dog in the street by name", "was two weeks from retiring", "kept pigeons on the roof", "cooked for four hundred children a day",
+	"had just bought a bicycle", "sang in the lift", "carried everybody's shopping up", "played the tuba, badly, on Sundays",
+	"opened the bakery at five", "wrote the answers in the crossword in pen", "swept the steps nobody asked them to sweep", "had a joke for every customer",
+	"looked after the flowers on the roundabout", "was learning to swim at sixty", "lent out books and never asked for them back", "ran the key and shoe stall",
+	"fed half the cats in the district", "always held the door", "painted the numbers on the houses", "waved at trains",
+}
+-- a child who was there and is fine: {name}, who <this>
+D.KID = {
+	"was at the window with a telescope", "had a frog in a lunchbox", "was up a tree", "had two different shoes on", "was selling lemonade", "had just lost a tooth",
+	"was asleep on a pile of coats", "had learned to whistle that morning",
+}
+
+-- ── the day somebody else went ──
+-- {day} the day it was cleared, {who} the one who led it, {team} the ones who went in
+D.CLEARED = {
+	"Day {day}: {who} took the place you left, and led six people in. Seven came out. {who} sent the list back to the desk with a tick by each name.",
+	"{Team} cleared it on day {day}. Nobody was hurt, and the buses were running again by the evening.",
+	"Day {day}: {who} went in, and came out with everyone, and a fish. Nobody ever explained the fish.",
+	"It was cleared on day {day}. {who} did it with a team who'd met that morning. They have dinner together now, on Thursdays.",
+	"{Team} had it shut by day {day}. The street put out chairs for them. They were too tired to sit up in them.",
+}
+D.CLEARED_HURT = {
+	"{Team} cleared it on day {day}. Two of them are in hospital. One is {who}, who signed on the line under yours.",
+	"Day {day}, second try: cleared. {who} went in both times, and has a cast up to the elbow.",
+	"It was cleared on day {day}. {who} held the way out until the rest were through. The doctors say {who} will walk. They say it carefully.",
+}
+D.CLEARED_DIED = {
+	"{Team} cleared it on day {day}. Five went in and four came out. The fifth was {who}.",
+	"The Gate was cleared on day {day}. {who} went back in for somebody, and that somebody came out.",
+}
+-- a friend with a licence took your place
+D.CLEARED_FRIEND = "{who} went instead of you, on day {day}. {who} came round after, smelling of smoke, to say it was easy. It took three goes to pick up the cup."
+-- one that was never yours to clear, and broke
+D.BROKE_FAR = "{Gate} broke on the {nth} day. {toll} It was {rank}. Nobody your size could have stopped it."
+D.BROKE_PLAIN = "{Gate} broke on the {nth} day. {toll}"
+-- you weren't there to clear it, but you did something
+D.STAYED_FINE = {
+	"You kept people back till the van came. The Gate was cleared on day {day}, and nobody in the street was hurt.",
+	"Because the street was empty when the team got there, they went straight in. Cleared on day {day}. Nobody hurt.",
+}
+D.CALLED_FINE = {
+	"Because it was called in so fast, a team was there by lunch. Cleared on day {day}. Nobody hurt.",
+	"The operator rang you back on day {day}. 'It's shut,' she said. 'I thought you'd like to know.' They never ring back.",
+}
+D.STAYED_BROKE = "{Gate} broke on the {nth} day all the same. The street was already empty. {toll}"
+
+-- ── the streets ──
+D.LEVEL = { [0] = "calm", "uneasy", "chaos" }
+D.LEVEL_LINE = {
+	[0] = "Shops open, buses on time.",
+	"Some shops are shut. People walk home before dark.",
+	"Shops are shut. Curfew at nine. People are leaving.",
+}
+D.TURN = {
+	up = { "{city} is uneasy. Half the shutters stay down, and people walk home before it's dark.", "{city} is in chaos. There's a curfew at nine, the schools are shut, and the queue for bread goes round the corner." },
+	down = { "{city} is calm again. The buses are on time. Everybody complains about them, just like before.", "{city} is quieter now. The curfew's gone. The shutters go up one at a time." },
+}
+
+-- ── the last call, and coming in time ──
+D.CALL = {
+	nursery = "{W}'s nursery hasn't shut. Nobody has told them to.",
+	school = "The bell has just gone at {f}'s school. Nobody has told them to close.",
+	work = "{W} is at work, two streets from it, and has put the sign out as usual.",
+	home = "{W}'s light is on. You can see it from your window, if you lean.",
+	hunter = "{W} has gone to look for a torch.",
+}
+D.CAME_NEAR = {
+	nursery = "{W}'s nursery sent you a card. It's mostly handprints.",
+	school = "{W}'s school opened on Monday, as if nothing had happened. There was a maths test. {f} says that's your fault.",
+	work = "{W} was late home, and cross about the buses. You didn't say anything. You put the kettle on.",
+	home = "{W} had slept through the whole of it, and wanted to know why there was a van outside.",
+	hunter = "{W} was at the tape with a torch and half a shield. 'I was just about to,' said {f}. You both knew.",
+}
+
+-- ── which card tells the day after ──
+-- first: it goes before all the others when it fits. fate: what became of the one you know.
+-- dead = 0: only when nobody died; else at least that many. field: out of town
+D.NOW = {
+	{ id = "fo_now_gone", first = true, fate = "dead" },
+	{ id = "fo_now_ward", first = true, fate = "hurt" },
+	{ id = "fo_now_gym", first = true, fate = "shaken" },
+	{ id = "fo_now_rang", first = true, fate = "rang" },
+	{ id = "fo_now_alone", first = true, fate = "alone" },
+	{ id = "fo_now_clip", first = true, film = true, dead = 1 },
+	{ id = "fo_now_again", first = true, again = true },
+	{ id = "fo_now_blankets", first = true, rank = 4, dead = 3, street = true },
+	{ id = "fo_now_field", first = true, field = true },
+	{ id = "fo_now_table", guild = true, dead = 1 },
+	{ id = "fo_now_names", dead = 1 },
+	{ id = "fo_now_phones", dead = 1, street = true },
+	{ id = "fo_now_row", dead = 1 },
+	{ id = "fo_now_nobody", dead = 0, street = true },
+	{ id = "fo_now_form", k = "let" },
+	{ id = "fo_now_tape", k = "left", street = true },
+}
+
+-- ── what an answer does besides what its card says ──
+-- calm: how much quieter the city gets. mood: how you answered, for the cards that come later.
+-- near, pal: closer to (or further from) the one it's about. over: this deed won't come back again
+D.AFTER = {
+	fo_now_names = { { calm = 8, mood = "helped" }, { calm = 3, mood = "paid" }, { mood = "away" } },
+	fo_now_phones = { { mood = "helped" }, { calm = 4, mood = "helped" }, { mood = "away" } },
+	fo_now_row = { { mood = "sat" }, { mood = "stood" }, { mood = "paid" } },
+	fo_now_nobody = { { calm = 6, mood = "helped" }, { mood = "away" }, { mood = "told" } },
+	fo_now_blankets = { { calm = 8, mood = "helped" }, { calm = 5, mood = "helped" }, { mood = "away" } },
+	fo_now_field = { { calm = 6, mood = "helped" }, { calm = 6, mood = "helped" }, { mood = "away" } },
+	fo_now_table = { { mood = "told" }, { mood = "away" }, { calm = 6, mood = "helped" } },
+	fo_now_again = { { calm = 8, mood = "helped" }, { calm = 4, mood = "told" }, { mood = "away" } },
+	fo_now_clip = { { mood = "told" }, { mood = "away" }, { mood = "away" } },
+	fo_now_form = { { mood = "told" }, { mood = "told" }, { mood = "ill" } },
+	fo_now_tape = { { mood = "helped" }, { calm = 6, mood = "helped" }, { mood = "away" } },
+	fo_now_gone = { { mood = "told" }, { calm = 6, mood = "helped" }, { mood = "away" } },
+	fo_now_ward = { { near = 8, mood = "told" }, { near = 10, mood = "helped" }, { near = -2, mood = "hid" } },
+	fo_now_gym = { { near = 10, mood = "helped" }, { near = 7, mood = "helped" }, { near = -4, mood = "away" } },
+	fo_now_rang = { { near = 3, mood = "told" }, { mood = "hid" }, { near = 5, calm = 10, mood = "helped" } },
+	fo_now_alone = { { near = 8, mood = "told" }, { near = 5, calm = 3, mood = "helped" }, { near = -14, mood = "away" } },
+	fo_l_wall = { { calm = 5, mood = "helped" }, { calm = 5, mood = "told" }, { mood = "away" } },
+	fo_l_mother = { { mood = "told", over = true }, { mood = "told", over = true }, { mood = "liedtoher" } },
+	fo_l_reporter = { { calm = 12, over = true }, { over = true }, { over = true } },
+	fo_l_let = { { calm = 14, over = true }, { calm = 6 }, {} },
+	fo_l_drill = { { calm = 12, alive = 5 }, { calm = 8, alive = 5 }, {} },
+	fo_l_file = { { calm = 10, streak = 0 }, {}, {} },
+	fo_l_near = { { near = 9 }, { near = 5 } },
+	fo_c_soup = { { alive = 1, over = true }, { over = true }, { over = true } },
+	fo_c_crossing = { { alive = 2 }, {}, {} },
+	fo_c_near = { { near = 6 }, { near = 10 } },
+	fo_o_pal = { { pal = 6 }, { pal = 12 }, { pal = -4 } },
+}
+
+-- ── years later ──
+-- k: what you did (let, left, ran, came, rang, others, called). from, to: years after. dead: at
+-- least so many died; none: nobody did. near: about somebody you know. w: how much it wants to come
+local LET = { "let", "left", "ran" }
+D.LATER = {
+	{ id = "fo_l_wall", k = LET, from = 1, to = 6, dead = 2, w = 1.4 },
+	{ id = "fo_l_mother", k = LET, from = 2, to = 9, dead = 1, licensed = true, w = 1.6 },
+	{ id = "fo_l_found", k = LET, from = 3, to = 14, mood = "liedtoher", w = 4 },
+	{ id = "fo_l_ill", k = "let", from = 1, to = 8, mood = "ill", licensed = true, w = 4 },
+	{ id = "fo_l_reporter", k = LET, from = 3, to = 12, dead = 1, w = 1.2 },
+	{ id = "fo_l_bench", k = LET, from = 2, to = 25, dead = 1, urban = true },
+	{ id = "fo_l_let", k = LET, from = 1, to = 6, urban = true, minAge = 20 },
+	{ id = "fo_l_drill", k = LET, from = 4, to = 16, dead = 1, w = 1.2 },
+	{ id = "fo_l_file", k = LET, from = 1, to = 10, licensed = true, lets = 3, w = 1.4 },
+	{ id = "fo_l_near", k = LET, from = 2, to = 12, near = "hurt", w = 2 },
+	{ id = "fo_l_coat", k = LET, from = 2, to = 15, gone = true, w = 3 },
+	{ id = "fo_c_noodles", k = "came", from = 2, to = 14, urban = true, kid = false, w = 1.2 },
+	{ id = "fo_c_first", k = "came", from = 9, to = 22, kid = true, licensed = true, w = 2.4 },
+	{ id = "fo_c_queue", k = "came", from = 1, to = 15, kid = false },
+	{ id = "fo_c_bus", k = "came", from = 1, to = 20, urban = true, kid = false },
+	{ id = "fo_c_soup", k = "came", from = 3, to = 25, kid = false, minAge = 21 },
+	{ id = "fo_c_rent", k = "came", from = 1, to = 20, kid = false, poor = true, w = 3 },
+	{ id = "fo_c_crossing", k = "came", from = 2, to = 20, urban = true, rank = 3, w = 1.6 },
+	{ id = "fo_c_near", k = "came", from = 1, to = 8, near = true, w = 2 },
+	{ id = "fo_c_drawing", k = "came", from = 1, to = 4, kid = true, w = 2 },
+	{ id = "fo_c_count", k = "came", from = 20, to = 60, kid = false, minAge = 48, w = 3 },
+	{ id = "fo_c_operator", k = "called", from = 1, to = 15, minAge = 16 },
+	{ id = "fo_o_stick", k = "others", from = 1, to = 7, cost = "hurt", licensed = true, w = 1.4 },
+	{ id = "fo_o_helmet", k = "others", from = 1, to = 4, cost = "died", licensed = true, w = 2 },
+	{ id = "fo_o_captain", k = "others", from = 4, to = 20, whole = true },
+	{ id = "fo_o_pal", k = "others", from = 1, to = 6, pal = true, w = 2 },
+}
+
+return D
