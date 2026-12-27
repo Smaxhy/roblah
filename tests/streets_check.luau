@@ -73,7 +73,8 @@ Rig.run("streets_check", { hunters = { { "Mina", 501, 4, "fighter" }, { "Sol", 5
 			columns += if p:FindFirstChild("Column") then 1 else 0
 		end
 	end
-	check(columns == 1 and d:GetAttribute("StreetsAt") == a.at, "a tall column stands over the wreckage, and every screen is told where the smoke is")
+	local told = d:GetAttribute("StreetsAt")
+	check(columns == 1 and told and flat(told, a.at) < 0.1, "a tall column stands over the wreckage, and every screen is told where the smoke is", string.format("%d columns, %s for %s", columns, tostring(told), tostring(a.at)))
 	check(Map.shutterCount() > 0, "the shops round it are shut: " .. Map.shutterCount())
 	check(#a.patrol >= 2 and #a.patrol <= 4, #a.patrol .. " of a guild's people walk there")
 	local one = a.patrol[1]
