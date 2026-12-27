@@ -147,11 +147,12 @@ end
 -- is one smooth fill over a dark track with a notch at every tier (20, 40, 60, 80), so you
 -- can see how far the next perk is.
 local function statBar(parent, def, order, key: string?)
-	-- (docs/GUI.md) one quiet silver for every stat; Health is red and MP blue, as in a fight
+	-- (docs/GUI.md) each stat's thin bar has its own quiet colour (Theme.part), the same as what trains
+	-- it in DO; Health is red and MP blue, as in a fight
 	local plain = Theme.flags.graphite
 	local color = Theme.rgb(def.color)
 	if plain then
-		color = if def.short == "VIT" or key == "health" then Theme.tint.red elseif def.short == "MP" then Theme.tint.mana else Theme.tint.sub
+		color = if def.short == "VIT" or key == "health" then Theme.tint.red elseif def.short == "MP" then Theme.tint.mana else (Theme.part(key) or Theme.part(def.id) or Theme.tint.sub)
 	end
 	local frame = new("Frame", { Name = "Stat_" .. tostring(key or order), BackgroundTransparency = 1, LayoutOrder = order, Parent = parent })
 	local label = Kit.caps({ Name = if Theme.isHunter() then "StatName" else nil, Text = def.name, Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, -46, 0, 15), TextSize = 12, TextColor3 = C.sub, Parent = frame })
@@ -478,7 +479,7 @@ function Hud.build(ctx, parent)
 			if bottomTabs then
 				self:bareTab(b)
 			end
-			local icon = Emblem.make(item.icon, 20)
+			local icon = Emblem.life(item.icon, 20)
 			icon.Name = "Icon"
 			icon.AnchorPoint = Vector2.new(0.5, 0)
 			icon.Position = UDim2.new(0.5, 0, 0, 7)
@@ -810,7 +811,7 @@ function Hud.build(ctx, parent)
 			activities.Size = UDim2.fromScale(1 / 5, 1)
 			activities.Text = ""
 			self:bareTab(activities)
-			local icon = Emblem.make("tab.do", 20)
+			local icon = Emblem.life("tab.do", 20)
 			icon.Name = "Icon"
 			icon.AnchorPoint = Vector2.new(0.5, 0)
 			icon.Position = UDim2.new(0.5, 0, 0, 7)
@@ -1567,8 +1568,8 @@ function Hud:buildYearStrip(root: any)
 		return { holder = holder, color = color, pips = {} }
 	end
 	self.counters = {
-		actions = counter("Do", "DO", if Theme.flags.graphite then C.accent else C.accentHi, 1, "Things you can still do this year. Speed and Intelligence give you more."),
-		social = counter("People", "PEOPLE", if Theme.flags.graphite then C.accent else C.strange, 2, "Time you still have for family and friends this year. Charisma gives you more."),
+		actions = counter("Do", "DO", if Theme.flags.graphite then (Theme.part("tab.do") or C.accent) else C.accentHi, 1, "Things you can still do this year. Speed and Intelligence give you more."),
+		social = counter("People", "PEOPLE", if Theme.flags.graphite then (Theme.part("people") or C.accent) else C.strange, 2, "Time you still have for family and friends this year. Charisma gives you more."),
 	}
 
 end
@@ -1614,7 +1615,7 @@ function Hud:setCounters(life: any)
 				c.pips[i] = pip
 			end
 			pip.Visible = i <= (total or 0)
-			pip.BackgroundColor3 = if i <= (left or 0) then (if Theme.flags.graphite then C.accent else c.color) else C.stroke
+			pip.BackgroundColor3 = if i <= (left or 0) then c.color else C.stroke
 		end
 	end
 	pips(self.counters.actions, life.actionsLeft, life.actionsPerYear)
@@ -3130,7 +3131,7 @@ function Hud:addEntry(entry, animate: any)
 			end
 		end
 		self.yearCards = {}
-		self.card = Feed.year(self.info, entry)
+		self.card = Feed.year(self.info, entry, Theme.lifeLight(tonumber(string.match(tostring(entry.text), "%d+")), tonumber(entry.year), self.lifePlace))
 		view = self.card.frame
 	else
 		view = self:entryView(entry)
@@ -3246,7 +3247,9 @@ function Hud:litTab(id: string?)
 		end
 		local line = b:FindFirstChild("Lit")
 		if not line then
-			line = new("Frame", { Name = "Lit", BackgroundColor3 = C.accent, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(1, -24, 0, 2), ZIndex = 3, Parent = b })
+			-- (the colour of the tab's own icon: Theme.part)
+			local icon = b:FindFirstChild("Icon")
+			line = new("Frame", { Name = "Lit", BackgroundColor3 = Theme.part(icon and icon:GetAttribute("EmblemId")) or C.accent, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(1, -24, 0, 2), ZIndex = 3, Parent = b })
 		end
 		line.Visible = tid == id
 	end
