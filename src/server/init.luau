@@ -1713,7 +1713,8 @@ startHunterRecord(data)
 	end
 
 	-- (v-grips) the gear changes in the city or in a Gate (between blows, not in the middle of
-	-- one), and the weapon in the hand changes with it at once (server/HunterLive refreshGear)
+	-- one), and the weapon in the hand and all that is worn change with it at once, on the body
+	-- that is walking (server/HunterLive refreshGear)
 	local function swinging(player): boolean
 		local hl = liveS and liveS.HunterLive
 		return hl ~= nil and type(hl.midSwing) == "function" and hl.midSwing(player) == true
@@ -1800,9 +1801,9 @@ startHunterRecord(data)
 			if not W or type(payload) ~= "table" or type(payload[field]) ~= "string" then
 				return { ok = false, error = "Bad request." }
 			end
-			return lifeAction(player, session, function(life)
+			return gearChanged(player, session, lifeAction(player, session, function(life)
 				return W.act(sim, life, what, payload)
-			end)
+			end))
 		end
 	end
 	handlers.wearEquip = wearHandler("equip", "id")

@@ -525,6 +525,52 @@ Rig.run(h, function()
 		h.settle()
 		life = L()
 		check(stash0 == 0 or gearOf(life) ~= before, "EQUIP: it's worn now", before .. " -> " .. gearOf(life))
+		-- (the owner: "make it equip on the spot": an armor and a pair of boots by their own buttons, and the
+		-- body that stands in the street wears them when the button is let go: no trip to MY LIFE and back)
+		local p = me()
+		local function garb(): { [string]: number }
+			local out = {}
+			for _, x in p.Character:GetChildren() do
+				local m = x:IsA("BasePart") and not x:GetAttribute("GarbLeaving") and x:GetAttribute("GarbMesh")
+				if m then
+					out[m] = (out[m] or 0) + 1
+				end
+			end
+			return out
+		end
+		local function changed(a: any, b: any): number
+			local n = 0
+			for k, v in b do
+				n += if a[k] ~= v then 1 else 0
+			end
+			return n
+		end
+		local street = p.Character
+		life.stash = life.stash or {}
+		local sess = h.S.sessions[p]
+		local real = sess.profile.Data.life
+		local stash1, armor1 = table.clone(real.stash), real.gear.armor
+		for _, id in { "gw_jacket", "gw_field_coat" } do
+			table.insert(real.stash, id)
+		end
+		h.pushLife()
+		for _, id in { "gw_jacket", "gw_field_coat" } do
+			h.closeSheets()
+			h.actions.openGear()
+			h.wait(0.5)
+			h.press("Part_bag")
+			h.wait(0.4)
+			local was = garb()
+			local at = h.press("Bag_" .. id)
+			h.wait(0.3)
+			local put = h.press("Equip")
+			local now = garb() -- (no wait: what the server did when it answered)
+			check(at and put and real.gear.armor == id, "the bag's EQUIP on an armor (" .. id .. ")", tostring(real.gear.armor))
+			check(p.Character == street and changed(was, now) >= 3, "and the body in the street wears it at once", changed(was, now))
+			h.settle()
+		end
+		real.stash, real.gear.armor = stash1, armor1 -- (the rest of this goes on with what it had)
+		h.pushLife()
 		h.closeSheets()
 	end)
 

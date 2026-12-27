@@ -17,7 +17,6 @@ return function(L: any, U: any): any
 	local W: any = {}
 	local hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
 	local Looks = require(hunter:WaitForChild("Looks")) :: any
-	local R6Rig = require(hunter:WaitForChild("R6Rig")) :: any
 	local S = L.S
 
 	function W.held(session: any): string?
@@ -54,18 +53,9 @@ return function(L: any, U: any): any
 				pcall(S.pushTo, player, { crownWorn = worn or false }) -- (the life's screens draw it too)
 			end
 		end
-		local ch = player.Character
-		if not ch or not ch:GetAttribute("HunterLive") or ch:GetAttribute("CrownSet") == worn or not L.figureOf then
-			return
-		end
-		local look, o = L.figureOf(session)
-		local ok, err = pcall(R6Rig.redress, ch, look, o)
-		if not ok then
-			-- (tried once for each crown, then left as it is: never every two seconds)
-			ch:SetAttribute("CrownSet", worn)
-			warn("[BitLeveling] a crown's outfit couldn't be put on: " .. tostring(err))
-		elseif L.dressed then
-			pcall(L.dressed, player, ch)
+		-- (the body walking now, if it wears anything else: server/HunterLive PW.redress)
+		if L.redress then
+			L.redress(player, session)
 		end
 	end
 
