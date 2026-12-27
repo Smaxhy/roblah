@@ -18,6 +18,7 @@ local Feed = require(script.Parent.Feed)
 local HunterUi = require(script.Parent.HunterUi)
 local LifePage = require(script.Parent.LifePage)
 local SpecialCard = require(script.Parent.SpecialCard)
+local PlayedCard = require(script.Parent.PlayedCard)
 
 -- the scene illustration module (client/SceneArt); optional, loaded once
 local sceneArt = nil
@@ -1154,6 +1155,9 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			ZIndex = 3,
 			Parent = band,
 		})
+	elseif PlayedCard.of(pending) and not gate then
+		-- (a card you play says so: TALK, QUICK, LOOK AROUND...)
+		Kit.caps({ Name = "PlayWord", Text = PlayedCard.WORDS[pending.play.kind], AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromScale(0.38, 1), FontFace = F.display, TextSize = 12, TextColor3 = if special then SpecialCard.color(special) else C.accentHi, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3, Parent = band })
 	elseif life and life.district and not Theme.isHunter() and not (gate and (layer :: any).AbsoluteSize.X > 0 and (layer :: any).AbsoluteSize.X < 470) then
 		Kit.caps({
 			-- (the Hunter style names the city, not a ward number and a side of a wall)
@@ -1262,7 +1266,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	if Theme.isHunter() then
 		-- (the Hunter style, for young players: about one sentence, MORE for the rest)
 		-- (a card that matters is read whole)
-		short = if emergency then full else EventCard.opening(full, if special then 300 else 120)
+		short = if emergency then full else EventCard.opening(full, if special or pending.play then 300 else 120)
 	end
 	local textLabel = Kit.text({ Name = "EventText", Text = Format.escape(short), FontFace = F.serif, TextSize = if dark then 14 else 17, TextColor3 = if dark then C.text:Lerp(C.sub, 0.25) else C.ink, LineHeight = if dark then 1.25 else 1.2, LayoutOrder = 3, ZIndex = 2, Parent = body })
 	if short ~= full then
@@ -1585,11 +1589,15 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	-- second, or a press on another choice, does nothing.
 	local committed = false
 	local allButtons = {}
-	local function commit(chosen: GuiObject, index: number, approachId: string?)
+	local played: any = nil -- (a card you play: UI/PlayedCard)
+	local function commit(chosen: GuiObject, index: number, approachId: string?, hands: any?)
 		if committed or closed then
 			return
 		end
 		committed = true
+		if played then
+			played.stop()
+		end
 		for _, b in allButtons do
 			-- (they're not choices any more: nothing should press them again)
 			if b.Name == "Choice" then
@@ -1608,7 +1616,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			edge.Thickness = 2
 		end
 		Motion.pop(chosen, 1.03)
-		onChoose(index, approachId)
+		onChoose(index, approachId, hands)
 		task.spawn(function()
 			local t0 = os.clock()
 			task.wait(Motion.time(0.14, true))
@@ -1628,8 +1636,28 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	local waiting = special ~= nil
 	local openPicker = nil
 	local pressers = {}
-	for i, choice in pending.choices do
-		local btn = choiceButton(ctx, choices, choice, i * 2)
+	local step: (GuiObject, any) -> ()
+	if PlayedCard.of(pending) and not pending.readOnly then
+		played = PlayedCard.mount(ctx, {
+			body = body, choices = choices, card = card, banner = sceneBanner, narrow = narrowCard, order = 4,
+			color = if special then SpecialCard.color(special) else C.accent,
+			late = function(from: GuiObject, index: number)
+				commit(from, index, nil)
+			end,
+			hands = function(from: GuiObject, presses: any)
+				commit(from, 99, nil, presses)
+			end,
+			press = function(from: GuiObject, choice: any)
+				step(from, choice)
+			end,
+		}, pending)
+		card:SetAttribute("Play", pending.play.kind)
+	end
+	local function addChoice(i: number, choice: any)
+		if played and played.skips(choice) then
+			return
+		end
+		local btn = (played and played.button(choices, choice, i * 2)) or choiceButton(ctx, choices, choice, i * 2)
 		table.insert(allButtons, btn)
 		local picker = nil
 		if choice.clash and choice.enabled and not choice.battle and choice.clash.approaches and #choice.clash.approaches > 0 then
@@ -1664,7 +1692,12 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 				if narrowCard and sceneBanner and sceneBanner.Parent then
 					sceneBanner.Visible = openPicker == nil
 				end
+			elseif choice.step and ctx.actions and ctx.actions.cardStep then
+				step(btn, choice)
 			else
+				if played then
+					played.said(choice)
+				end
 				commit(btn, choice.index, nil)
 			end
 		end
@@ -1674,16 +1707,88 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		end
 	end
 	-- (a computer) 1, 2, 3...: the choices you can take, top to bottom, as the caps say
-	for n, it in pressers do
-		local badge = it.btn:FindFirstChild("Badge")
-		local cap: any = badge and badge:FindFirstChild("KeyCap")
-		if cap and n <= 9 then
-			cap.Text = tostring(n)
-			cap.Visible = true
+	local function numberThem()
+		for n, it in pressers do
+			local badge = it.btn:FindFirstChild("Badge") or it.btn:FindFirstChild("Face")
+			local cap: any = badge and badge:FindFirstChild("KeyCap")
+			if cap and n <= 9 then
+				cap.Text = tostring(n)
+				cap.Visible = true
+			end
 		end
 	end
+	local function addAll(list: { any })
+		for i, choice in list do
+			addChoice(i, choice)
+		end
+		if played and played.places then
+			played.places(choices, 0)
+		end
+		numberThem()
+	end
+	addAll(pending.choices)
+	-- A STEP of a card that's played: it stays up. What was pressed goes to the server, and what
+	-- comes back is what it says and what can be pressed next.
+	function step(chosen: GuiObject, choice: any)
+		if committed or closed or waiting then
+			return
+		end
+		committed = true
+		for _, b in allButtons do
+			if b ~= chosen then
+				Motion.dim(b, true)
+			end
+		end
+		Motion.pop(chosen, 1.03)
+		played.said(choice)
+		task.spawn(function()
+			local again, over = ctx.actions.cardStep(choice.index)
+			if closed or not card.Parent then
+				return
+			end
+			if over then
+				-- (it was the last one after all: the next thing is on its way)
+				played.stop()
+				close()
+				return
+			end
+			-- (no answer: the same things can be pressed again)
+			if again then
+				pending = again
+			end
+			for _, b in allButtons do
+				b:Destroy()
+			end
+			for _, b in choices:GetChildren() do
+				if b.Name == "Been" then
+					b:Destroy()
+				end
+			end
+			table.clear(allButtons)
+			table.clear(pressers)
+			committed = false
+			if again then
+				-- (the scene is set: what's said now is what counts)
+				if pending.play.kind == "talk" then
+					textLabel.Visible = false
+					if narrowCard and sceneBanner and sceneBanner.Parent then
+						sceneBanner.Visible = false
+					end
+				end
+				played.update(again)
+			end
+			addAll(pending.choices)
+			local n = 0
+			for _, b in allButtons do
+				if b.Name == "Choice" then
+					n += 1
+					Motion.slideIn(b, 0.12 + n * 0.05, 10)
+				end
+			end
+		end)
+	end
 	local keyConn: RBXScriptConnection? = nil
-	if #pressers > 0 then
+	if #pressers > 0 or played then
 		keyConn = game:GetService("UserInputService").InputBegan:Connect(function(input, processed)
 			local n = Keys.digit(input)
 			if not n or not Keys.free(processed) or closed or committed or waiting or not choices.Visible then
@@ -1707,6 +1812,9 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		card.Destroying:Connect(function()
 			if keyConn then
 				keyConn:Disconnect()
+			end
+			if played then
+				played.stop()
 			end
 		end)
 	end
