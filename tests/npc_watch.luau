@@ -127,6 +127,26 @@ function Watch.gate(R: any, o: any): any
 					table.insert(foes, m)
 				end
 			end
+			-- (a film of a hall: PACK=<file>. tools/front/pack draws it)
+			if o.film and not o.film.done then
+				local F = o.film
+				if not F.at and inst.at >= (F.hall or 1) and room.state == "active" and #foes >= (F.least or 4) then
+					F.at, F.frames, F.ids, F.folk = now, {}, { n = 0, of = {}, what = {} }, { n = 0, of = {}, what = {} }
+				end
+				if F.at then
+					local spot = F.mid or host
+					local f = Watch.moment(R, spot, 90, now - F.at, F.folk, inst.allies or {})
+					f.me = { host.X, host.Y, host.Z, math.atan2(-hlook.X, -hlook.Z) }
+					f.pack = Watch.pack(R, spot, 90, F.ids, foes)
+					table.insert(F.frames, f)
+					if now - F.at > (F.seconds or 14) then
+						F.done = true
+						local fs, serde = require("@lune/fs"), require("@lune/serde")
+						fs.writeFile(F.path, serde.encode("json", { at = { host.X, host.Y, host.Z }, what = F.folk.what, kinds = F.ids.what, frames = F.frames, parts = Watch.street(R, host, 60, inst.layout and inst.layout.model) }))
+						print("film: " .. F.path)
+					end
+				end
+			end
 			mostMonsters = math.max(mostMonsters, #foes)
 			roomSeconds[inst.at] = (roomSeconds[inst.at] or 0) + dt
 
@@ -761,7 +781,7 @@ local function moment(R: any, at: any, far: number, t: number, ids: any, list: {
 	return { t = t, who = who }
 end
 -- (the street itself: every part near it, as it stands)
-local function street(R: any, at: any, far: number): { any }
+local function street(R: any, at: any, far: number, whole: any?): { any }
 	local out = {}
 	local function take(d: any)
 		if d:IsA("BasePart") and d.Transparency < 0.95 then
@@ -778,6 +798,12 @@ local function street(R: any, at: any, far: number): { any }
 			end
 		end
 	end
+	if whole then
+		for _, d in whole:GetDescendants() do
+			take(d)
+		end
+		return out
+	end
 	for _, top in R.env.workspace:GetChildren() do
 		if top.Name == "BitLevelingLive" then
 			for _, f in top:GetChildren() do
@@ -793,6 +819,33 @@ local function street(R: any, at: any, far: number): { any }
 	return out
 end
 Watch.moment, Watch.street = moment, street
+-- (the monsters of a hall at that moment: where, turned how, at what)
+local function pack(R: any, at: any, far: number, ids: any, list: { any }): any
+	local out = {}
+	for _, m in list do
+		local root = m.model and m.model.PrimaryPart
+		if root and R.flat(root.CFrame.Position - at).Magnitude < far then
+			local id = ids.of[m]
+			if not id then
+				ids.n += 1
+				id = ids.n
+				ids.of[m] = id
+				ids.what[id] = { kind = m.kind, size = m.model:GetAttribute("Size"), elite = m.elite == true, name = m.def.name }
+			end
+			local g = function(k: string)
+				return m.model:GetAttribute(k)
+			end
+			local p, look = root.CFrame.Position, root.CFrame.LookVector
+			out[tostring(id)] = {
+				at = { p.X, p.Y, p.Z }, yaw = math.atan2(-look.X, -look.Z), low = p.Y - (m.hum.HipHeight or 2) - root.Size.Y / 2,
+				act = g("PackAct"), since = g("PackAt") and (R.env.now() - g("PackAt")), feint = g("Feint"), eyes = g("Eyes") ~= nil,
+				charging = g("Charging"), time = g("BlowTime"), out = g("BlowOut"), casting = g("Casting"), special = g("Special"), hurt = m.hum.Health / math.max(1, m.hum.MaxHealth),
+			}
+		end
+	end
+	return out
+end
+Watch.pack = pack
 
 -- ══ THE CITY ══
 -- A day of it (24 minutes), somebody standing in it and walking now and then: morning, noon, an hour of
