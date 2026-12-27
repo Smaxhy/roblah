@@ -626,7 +626,8 @@ return function(R: { [string]: (any, any, string) -> () }, T: any)
 	function R.bond(c, ab, form)
 		local pos = c.root.Position
 		local me = self(c)
-		local f = chosen(c, ab.range)
+		-- (a step, or a pull, is for the one you aim at. A tie finds a friend wherever they are)
+		local f = chosen(c, ab.range, if form == "step" then 11 elseif form == "fetch" then 16 else nil)
 		if form == "step" then
 			local light: Vector3? = nil
 			local function arrive(share: number, heal: number)
@@ -882,4 +883,11 @@ return function(R: { [string]: (any, any, string) -> () }, T: any)
 			c.say("gone", { at = at })
 		end)
 	end
+
+	-- ══ and the others, with the same tools ══════════════════════════════════
+	local M: any = {
+		level = level, streamed = streamed, aimNow = aimNow, friends = friends, well = well, need = need, mend = mend, cover = cover, self = self,
+		chosen = chosen, quiet = quiet, open = open, spots = spots, bend = bend,
+	}
+	;(require(script.Parent:WaitForChild("PlaysMagic2")) :: any)(R, T, M)
 end
