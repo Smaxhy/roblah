@@ -53,7 +53,7 @@ local function check(ok, msg, more)
 end
 local env = Stage.new({ device = "laptop" })
 -- (plain: who made each part, for the census)
-local hook: any = { workspace = env.workspace }
+local hook: any = { workspace = env.workspace, skip = { BossSet = true } }
 if plain then
 	local I = roblox.Instance
 	require("./loader").globals.Instance = setmetatable({ new = function(cls, parent)
@@ -319,6 +319,10 @@ end
 if plain then
 	local bodies = setmetatable({}, { __mode = "k" })
 	local census = require("./block_census")(hook, function(d)
+		-- (a crowd of monsters: bodies)
+		if string.find(d:GetAttribute("MadeBy") or "", "Monster", 1, true) then
+			return true
+		end
 		local p = d
 		while p and p ~= env.workspace do
 			if p == place or p == (boss and boss.model) or p == (me and me.model) or p.Name == "Double" or (p.ClassName == "Model" and p:FindFirstChildOfClass("Humanoid")) then

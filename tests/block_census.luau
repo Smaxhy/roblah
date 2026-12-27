@@ -57,7 +57,7 @@ return function(h: any, own: ((any) -> boolean)?): any
 				break
 			end
 			local file = string.match(src, "([%w_]+)%.luau") or string.match(src, "([%w_]+)$")
-			if string.find(src, "src/", 1, true) and file and file ~= "FxShipped" and not SKIP[name or ""] then
+			if string.find(src, "src/", 1, true) and file and file ~= "FxShipped" and not SKIP[name or ""] and not (h.skip and h.skip[file]) then
 				table.insert(out, file .. (if name and name ~= "" then "." .. name else "") .. ":" .. line)
 				if #out >= 2 then
 					break
@@ -146,6 +146,11 @@ return function(h: any, own: ((any) -> boolean)?): any
 				local L, low = math.max(s.X, s.Y, s.Z), math.min(s.X, s.Y, s.Z)
 				local mid = s.X + s.Y + s.Z - L - low
 				local shape = if cls == "MeshPart" then (if d.MeshId == "" and not d:GetAttribute("Meshed") then "Block" else "Mesh") else d.Shape.Name
+				-- (a block rounded by a mesh: an egg, a drop, or, flat, a pool)
+				local egg = if shape == "Block" then d:FindFirstChildOfClass("SpecialMesh") else nil
+				if egg and egg.MeshType.Name == "Sphere" then
+					shape = if low < 0.5 and mid > 1.6 then "Cylinder" else "Ball"
+				end
 				local mat = d.Material.Name
 				local extra = { shape = shape, material = mat, color = string.format("%d,%d,%d", d.Color.R * 255, d.Color.G * 255, d.Color.B * 255) }
 				local size = string.format("%.2fx%.2fx%.2f", L, mid, low) .. (if d.Transparency > 0.04 then string.format(" (%.0f%% clear)", d.Transparency * 100) else "")
@@ -167,7 +172,7 @@ return function(h: any, own: ((any) -> boolean)?): any
 					end
 				elseif shape == "Cylinder" then
 					-- (a dark one is a hole)
-					if low < 0.5 and mid > 1.6 and d.Transparency > 0.05 and (not FIRM[mat] or mat == "Ice") and math.max(d.Color.R, d.Color.G, d.Color.B) > 0.3 then
+					if low < 0.5 and mid > 1.6 and not d:FindFirstChildOfClass("Beam") and d.Transparency > 0.05 and (not FIRM[mat] or mat == "Ice") and math.max(d.Color.R, d.Color.G, d.Color.B) > 0.3 then
 						add("wide", d, size, L * mid, extra)
 					end
 				elseif shape == "Block" then

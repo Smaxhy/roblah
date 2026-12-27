@@ -953,11 +953,13 @@ function FxFigure.unbox(p: BasePart, low: boolean): (() -> ())?
 	local shape = if p:IsA("Part") then p.Shape else nil
 	return FxFigure.dress(p, if shape == Enum.PartType.Cylinder then "disc" elseif shape == Enum.PartType.Ball then "orb" else nil, { hue, hue:Lerp(WHITE, 0.65), c:Lerp(BLACK, 0.65) }, low or lately > 14)
 end
--- how: "cracks" (a rock that stays one, lit), "orb" (round), "leaf" (broad at its foot, a point on top), else a lens. c = { hue, hot, deep }
+-- how: "cracks" (a rock that stays one, lit), "orb" (round), "leaf" (broad at its foot, a point on top),
+-- "pool" (it lies there and stays: water, goo, molten rock; its edge and its drift are drawn on it), "disc" (a
+-- standing one; only its light), else a lens. c = { hue, hot, deep }
 function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean): () -> ()
 	local clear, conns = p.Transparency, {}
 	local thin = 1
-	if how ~= "cracks" then
+	if how ~= "cracks" and how ~= "pool" then
 		pcall(function()
 			(p :: any).LocalTransparencyModifier = 1
 		end)
@@ -979,17 +981,20 @@ function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean): () -> 
 		for _, b in beams do
 			if b.r0 then
 				-- (on the round: from b.r0 at b.a0 to b.r1 at b.a1, bent along it)
-				local R = min(s.Y, s.Z) / 2
+				local flat = how == "pool" or how == "glow"
+				local R = if flat then min(s.X, s.Z) / 2 else min(s.Y, s.Z) / 2
 				local function at(a: number, r: number): Vector3
-					return V(0, cos(a), sin(a)) * R * r
+					return (if flat then V(cos(a), 0, sin(a)) else V(0, cos(a), sin(a))) * R * r
 				end
 				local from, to = at(b.a0, b.r0), at(b.a1, b.r1)
 				local round = b.r0 == b.r1
 				local k = if round then R * b.r0 * (4 / 3) * math.tan((b.a1 - b.a0) / 4) else (to - from).Magnitude / 3
 				local m0 = if round then at(b.a0 + pi / 2, 1).Unit else (to - from).Unit
 				local m1 = if round then at(b.a1 + pi / 2, 1).Unit else (at(b.a1 + pi / 2, 1).Unit * 0.8 + (to - from).Unit).Unit
-				b.a.CFrame = CFrame.lookAt(from, from + m0, V(1, 0, 0)) * CFrame.Angles(0, pi / 2, 0)
-				b.b.CFrame = CFrame.lookAt(to, to + m1, V(1, 0, 0)) * CFrame.Angles(0, pi / 2, 0)
+				local up = if flat then V(0, 1, 0) else V(1, 0, 0)
+				local lift = if flat then V(0, s.Y * 0.36 * math.sqrt(max(0, 1 - b.r1 * b.r1 * 0.8)) + 0.05, 0) else Vector3.zero
+				b.a.CFrame = CFrame.lookAt(from + lift, from + lift + m0, up) * CFrame.Angles(0, pi / 2, 0)
+				b.b.CFrame = CFrame.lookAt(to + lift, to + lift + m1, up) * CFrame.Angles(0, pi / 2, 0)
 				b.beam.CurveSize0, b.beam.CurveSize1 = k, k
 				local wide = clamp(R * b.w, 0.14, 0.9) * thin
 				b.beam.Width0, b.beam.Width1 = wide, wide * b.tip
@@ -1034,7 +1039,7 @@ function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean): () -> 
 				return x:Cross(y)
 			end else nil })
 		end
-	elseif how == "disc" then
+	elseif how == "disc" or how == "pool" or how == "glow" then
 		-- (broken arcs round its edge, crooked lines in from them)
 		local n = if low then 3 else 5
 		for i = 1, n do

@@ -722,6 +722,22 @@ section("refused", function()
 	h.casterModel = stand()
 	local seen: { [string]: number } = {}
 	local was = h.onEmit
+	-- (who put a picture on something while it is gone: said with the failure)
+	local gone, asks = nil :: string?, {}
+	local set = h.onSet
+	h.onSet = function(real: any, key: string)
+		if key == "Texture" and gone and real.Texture == gone then
+			local path = {}
+			for level = 3, 16 do
+				local src, line, name = debug.info(level, "sln")
+				if src and string.find(src, "src/client", 1, true) then
+					table.insert(path, string.match(src, "([%w_]+)%.luau") .. "." .. tostring(name) .. ":" .. line)
+				end
+			end
+			asks[table.concat(path, " < ", 1, math.min(#path, 4))] = true
+		end
+		return set and set(real, key)
+	end
 	local function look()
 		for _, d in h.workspace:GetDescendants() do
 			if d.ClassName == "Beam" and d.Texture ~= "" and d.Enabled then
@@ -768,12 +784,15 @@ section("refused", function()
 	local poor, still = {}, {}
 	for name, address in Shipped.TEX do
 		Shipped.refused({ [address] = true })
+		gone = address
+		table.clear(asks)
 		local n = round("without the picture " .. name)
+		gone = nil
 		if n < whole * 0.7 then
 			poor[name] = n .. " of " .. whole
 		end
 		if Shipped.shown(address) == address or seen[address] then
-			still[name] = tostring(seen[address] or "no other for it")
+			still[name] = tostring(seen[address] or "no other for it") .. (if next(asks) then ", asked by " .. next(asks) else "")
 		end
 	end
 	local all = {}
@@ -789,7 +808,7 @@ section("refused", function()
 	local n = round("our own pictures, none of them made")
 	Sprites.ours = false
 	check(n >= whole * 0.7, "our own pictures asked for and not made: Roblox's are drawn", n .. " of " .. whole)
-	h.onEmit = was
+	h.onEmit, h.onSet = was, set
 end)
 
 -- WHAT HAPPENS TO THE CITY AND THE FOREST: the Old Crowns' siege (client/CrownFront), the red Gate's trees
