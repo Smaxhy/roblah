@@ -351,7 +351,7 @@ for _, s in Scenes.list(MP) do
 		end
 	end
 	if FILE and s.shots then
-		table.insert(takes, { play = s.play, form = s.form, row = r.row, later = r.later, beats = beats, track = track, class = s.class, shots = s.shots, words = s.words, eye = s.eye, look = s.look, big = s.big, name = s.name })
+		table.insert(takes, { play = s.play, form = s.form, row = r.row, later = r.later, beats = beats, track = track, class = s.class, shots = s.shots, words = s.words, eye = s.eye, look = s.look, big = s.big, name = s.name, whose = s.whose })
 	end
 end
 local bad = {}
