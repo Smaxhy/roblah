@@ -371,7 +371,12 @@ do
 	end
 	check(longest <= 110, "short ones", longest)
 	-- a meal counts in the next Gate, and is used up
+	ma.bond = 95
 	close.fam.fed = true
+	local _, lent = pack.lifeLoops.edgeOf(close)
+	check(lent and string.find(lent, "Mum's voice", 1, true) and string.find(lent, "eaten at home", 1, true), "the Gate's own card says what comes in with you", lent)
+	local _, hard = pack.lifeLoops.edgeOf(far)
+	check(hard and string.find(hard, "6% harder", 1, true) ~= nil, "and what being alone gives", hard)
 	local g = pack.bonds.gate(close)
 	pack.carry.leave(close)
 	local g2 = pack.bonds.gate(close)

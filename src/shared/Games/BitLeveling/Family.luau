@@ -361,6 +361,28 @@ function F.install(pack: any): any
 		end
 		return out
 	end
+	-- what goes into the next Gate with you, for the Gate's own card (UI/EnterGate) and Your life
+	function api.lends(life: any): { string }
+		local out = {}
+		if type(life.fam) ~= "table" then
+			return out
+		end
+		if life.fam.fed then
+			table.insert(out, "You've eaten at home: blows hurt you 4% less, healing does 5% more.")
+		end
+		local voice = api.voice(life)
+		if voice then
+			table.insert(out, string.format("Once, %s's voice gets you up again.", call(life, voice)))
+		end
+		if api.alone(life) then
+			table.insert(out, string.format("Nobody waiting up: you hit %d%% harder.", math.floor(F.ALONE.dmg * 100 + 0.5)))
+		end
+		local kept = api.kept(life)[1]
+		if kept then
+			table.insert(out, kept.name .. ": " .. string.lower(string.sub(kept.def.does, 1, 1)) .. string.sub(kept.def.does, 2) .. ".")
+		end
+		return out
+	end
 	-- and what you go without
 	function api.misses(life: any): { string }
 		local out = {}
@@ -1702,6 +1724,18 @@ function F.install(pack: any): any
 			if text == nil or string.find(text, "{f[ya]", 1) then
 				api.fillTokens(sim, life, ctx)
 			end
+		end
+	end
+	-- (what your life lends you, said on the Gate's own card: the family's part of it too)
+	if pack.lifeLoops and pack.lifeLoops.edgeOf then
+		local edgeOf = pack.lifeLoops.edgeOf
+		pack.lifeLoops.edgeOf = function(life: any): (any?, string?)
+			local edge, words_ = edgeOf(life)
+			local more = api.lends(life)
+			if #more > 0 then
+				words_ = (if words_ then words_ .. " " else "") .. table.concat(more, " ")
+			end
+			return edge, words_
 		end
 	end
 	-- (a life that isn't an heir's finds one thing of the last one: Events/Family_Next)
