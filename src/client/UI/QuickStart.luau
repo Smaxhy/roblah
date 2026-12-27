@@ -38,6 +38,7 @@ local RigView = require(script.Parent.RigView)
 local BirthSteps = require(script.Parent.BirthSteps)
 local Alerts = require(script.Parent.Alerts)
 local ClassGlance = require(script.Parent.ClassGlance)
+local BirthNotes = require(script.Parent.BirthNotes)
 local LookPics = require(script.Parent.LookPics) :: any -- (a picture for every option of the look)
 
 local Avatar = AvatarView.Avatar
@@ -1122,12 +1123,13 @@ function QuickStart.new(ctx, parent: Instance)
 			order += 1
 			local cards = {}
 			local function paint()
-				if hunter and picked[1] ~= shownClass then
+				if hunter and (picked[1] ~= shownClass or not glance) then
 					shownClass = picked[1]
 					if glance then
 						glance:Destroy()
 					end
-					glance = ClassGlance.draw(options, shownClass, { order = glanceAt, narrow = not wide, zIndex = 2 })
+					-- (none picked yet: which ones suit how you like to play)
+					glance = ClassGlance.draw(options, shownClass, { order = glanceAt, narrow = not wide, zIndex = 2 }) or BirthNotes.classes(options, { order = glanceAt })
 				end
 				for id, c in cards do
 					local on = table.find(picked, id) ~= nil
@@ -1415,6 +1417,15 @@ function QuickStart.new(ctx, parent: Instance)
 				pulse(scale)
 				fillOptions()
 			end)
+		end
+		if plain then
+			local now = nil
+			for _, e in eras do
+				if e.id == eraPick then
+					now = e
+				end
+			end
+			BirthNotes.years(options, now, { order = 2 + #list, narrow = not wide })
 		end
 	end
 

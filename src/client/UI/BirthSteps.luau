@@ -33,6 +33,7 @@ local Kit = require(script.Parent.Kit)
 local Motion = require(script.Parent.Motion)
 local Format = require(script.Parent.Format)
 local Talent = require(script.Parent.Talent)
+local BirthNotes = require(script.Parent.BirthNotes)
 
 local C = Theme.colors
 local F = Theme.fonts
@@ -1007,6 +1008,7 @@ function BirthSteps.new(ctx, hooks)
 		if st.spun then
 			local card = Talent.card(ctx, options, 2)
 			say(options, "Your class makes matching talents more likely when you reroll.", 3)
+			BirthNotes.talents(ctx, options, { order = 4 })
 			return card
 		end
 		say(options, "Every life is born with one talent. Spin to see yours. Rare ones are much stronger.", 2)

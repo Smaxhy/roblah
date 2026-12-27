@@ -6033,13 +6033,18 @@ function HunterLive.install(S)
 			return { ok = true, board = nil }
 		end
 		local board = HW.view(sim, life)
-		-- (this life's world, in its own words: what the first year's page shows)
-		if board and sim.pack.variety then
+		-- (this life's world, in its own words: what the first year's page shows. In the very first year
+		-- there is no board yet, only this)
+		local world = nil
+		if sim.pack.variety then
 			pcall(function()
-				board.world = sim.pack.variety.revealView(sim, life).twists
+				world = sim.pack.variety.revealView(sim, life).twists
 			end)
 		end
-		return { ok = true, board = board }
+		if board then
+			board.world = world
+		end
+		return { ok = true, board = board, world = if board then nil else world }
 	end
 	-- the endings this player's lives have found, and the ones still locked (with a hint)
 	function handlers.hwFates(_player, session)
