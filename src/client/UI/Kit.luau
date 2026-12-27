@@ -730,7 +730,7 @@ function Kit.button(opts)
 			local c = if btn:GetAttribute("Off") then btn.BackgroundColor3:Lerp(C.panel, 0.62) else btn.BackgroundColor3
 			for _, f in face:GetChildren() do
 				if f:GetAttribute("Face") then
-					f.BackgroundColor3 = c
+					(f :: any).BackgroundColor3 = c
 				end
 			end
 		end

@@ -2083,7 +2083,7 @@ function Hud:sayCity()
 	line.Text = if hw.canLicence then (if self.wide then "One press. No exam, no fee." else "One press, free")
 		elseif hw.licensed and Hud.rankOf(self.life) then (if self.wide then "Gates, bosses and work" else "Gates and work")
 		elseif hw.rewritten then "No Gates here"
-		else (if self.wide then "Opens at 12, after Rank Day" else "From age 12")
+		else (if self.wide then "Opens at 12" else "From age 12")
 end
 
 function Hud:refreshButtons()
@@ -2440,15 +2440,15 @@ function Hud:setLife(life)
 				end,
 			})
 		end
-		-- a class of your own: the interface takes its colour in the same breath
+		-- a class of your own: its name comes up in its own colour
 		local had = if was then Hud.classOf(previous) else nil
 		local def = class and Theme.classes[class]
 		if def and not had then
 			self:playMoment({
 				kind = "class", hold = 6, kicker = if was then "Your class" else "You awakened", title = def.name, sub = def.line .. " Leans on " .. def.stats .. ".",
-				color = Theme.colors.accent, sound = "rankUp",
+				color = Theme.classColor(class), sound = "rankUp",
 				badge = function(px)
-					return HunterUi.classIcon(class, px, Theme.colors.accent)
+					return HunterUi.classIcon(class, px, Theme.classColor(class))
 				end,
 			})
 		end
