@@ -1743,7 +1743,7 @@ function Sim:giveGear(life, id: string, extra, selected: boolean?)
         life.stash=life.stash or {}
         if table.find(life.stash,id) or #life.stash>=Bag.cap(life) then return false end
         table.insert(life.stash,id)
-        table.insert(extra,{kind="system",tone="good",text=def.name.." stored. Choose Equip in Inventory to switch."})
+        table.insert(extra,{kind="system",tone="good",text=def.name.." is in your bag. EQUIP puts it on."})
         return true
     end
     life.gear[def.slot] = id

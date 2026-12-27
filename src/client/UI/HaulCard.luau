@@ -10,13 +10,15 @@
 		card.done          it has all been shown
 	clear: server/HunterLive/ClearHaul.view: { grade, parts, par, seconds, streak, record, first,
 	       bonus = { grade, streak, first }, haul = { money, crystals, items = { gearId }, xpFrom, xpTo,
-	       list = { { id?, kind, name, rank?, n } } } }. No grade (you left, or lost it): the haul alone.
+	       list = { { id?, kind, name, rank?, n, better?, wear? } } } }. No grade (you left, or lost it): the
+	       haul alone. A thing that beats what you have on (better) has EQUIP on it (UI/PutOn).
 	o: most = things shown by name (6), tall = the list scrolls inside this height
 ]]
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
 local Motion = require(script.Parent.Motion)
 local Format = require(script.Parent.Format)
+local PutOn = require(script.Parent.PutOn) :: any
 local C, F, T = Theme.colors, Theme.fonts, Theme.tint
 local new = Kit.new
 
@@ -150,23 +152,44 @@ function HaulCard.new(parent: Instance, clear: any, o: any): any
 	if #list > 0 then
 		local most = o.most or HaulCard.ITEMS
 		local high = if wide then 40 else 36
-		local shown = if #list > most then most - 1 else #list
-		local rows = math.ceil(math.min(#list, most) / 2)
-		local tall = rows * (high + 6) - 6
+		-- (two to a row. What beats the thing you have on comes first, on a row of its own: it has EQUIP on it)
+		local mine, others = {}, {}
+		for _, it in list do
+			table.insert(if it.better and it.id and PutOn.go then mine else others, it)
+		end
+		local first = #mine
+		list = mine
+		table.move(others, 1, #others, #mine + 1, list)
+		local places = {}
+		local row, col = 0, 0
+		for i = 1, #list do
+			if row >= math.ceil(most / 2) then
+				break
+			end
+			places[i] = { row = row, col = col }
+			if i <= first or col == 1 then
+				row, col = row + 1, 0
+			else
+				col = 1
+			end
+		end
+		local shown = if #places < #list then #places - 1 else #list
+		local tall = (places[#places].row + 1) * (high + 6) - 6
 		local cut = o.tall ~= nil and tall > o.tall
 		local shelf = new(if cut then "ScrollingFrame" else "Frame", { Name = "Items", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, if cut then o.tall else tall), LayoutOrder = 4, ZIndex = z, Parent = root })
 		if cut then
 			shelf.CanvasSize = UDim2.fromOffset(0, tall)
 			shelf.ScrollBarThickness = 3
 		end
-		for i = 1, math.min(#list, most) do
+		for i, place in places do
 			local it = list[i]
 			local rest = i > shown
+			local whole = i <= first or #list == 1
 			local col = if rest or not it.rank then C.text else Theme.rankColors[math.clamp(math.floor(tonumber(it.rank) or 1), 1, 6)]
 			local slot = new("Frame", {
 				Name = "Item", BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.15, BorderSizePixel = 0, ZIndex = z, Parent = shelf,
-				Position = UDim2.new(((i - 1) % 2) * 0.5, if i % 2 == 0 then 3 else 0, 0, math.floor((i - 1) / 2) * (high + 6)),
-				Size = UDim2.new(if #list == 1 then 1 else 0.5, if #list == 1 then 0 elseif cut then -5 else -3, 0, high),
+				Position = UDim2.new(place.col * 0.5, place.col * 3, 0, place.row * (high + 6)),
+				Size = UDim2.new(if whole then 1 else 0.5, if cut then -5 elseif whole then 0 else -3, 0, high),
 			}, { Kit.corner(8), new("UIStroke", { Color = col, Transparency = 0.55, Thickness = 1 }) })
 			local face = new("Frame", { Name = "Face", BackgroundTransparency = 1, Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(high - 6, high - 6), ZIndex = z + 1, Parent = slot })
 			if rest then
@@ -179,7 +202,29 @@ function HaulCard.new(parent: Instance, clear: any, o: any): any
 				if not ok then
 					new("Frame", { Name = "Mark", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.45, 0.45), Rotation = 45, BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = z + 1, Parent = face })
 				end
-				text({ Name = "Name", Text = tostring(it.name) .. (if (tonumber(it.n) or 1) > 1 then "  x" .. it.n else ""), Position = UDim2.fromOffset(high + 3, 1), Size = UDim2.new(1, -high - 8, 1, -2), TextColor3 = col:Lerp(T.white, 0.25), TextSize = if #tostring(it.name) > 22 then 12 else 13, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = slot })
+				local put = i <= first
+				local name = tostring(it.name) .. (if (tonumber(it.n) or 1) > 1 then "  x" .. it.n else "")
+				-- (how much better: the second half of what the server says of it, Hunter/Opened.judge)
+				local why = if put then string.match(tostring(it.line or ""), "%.%s+(.+)$") else nil
+				local label = text({ Name = "Name", Text = name, Position = UDim2.fromOffset(high + 3, 1), Size = UDim2.new(1, if put then -high - 90 else -high - 8, if why then 0.5 else 1, if why then 1 else -2), TextColor3 = col:Lerp(T.white, 0.25), TextSize = if #name > 22 and not put then 12 else 13, TextWrapped = not why, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = slot })
+				if put then
+					local line = why and text({ Name = "Line", Text = why, Position = UDim2.new(0, high + 3, 0.5, 0), Size = UDim2.new(1, -high - 90, 0.5, -2), TextColor3 = T.green, FontFace = F.uiMedium, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = slot })
+					local b = PutOn.button({
+						it = { id = it.id, wear = it.wear }, size = UDim2.fromOffset(80, high - 8), position = UDim2.new(1, -4, 0.5, 0), anchor = Vector2.new(1, 0.5), textSize = 14, zIndex = z + 7,
+						after = function(on: boolean)
+							if on then
+								it.better, it.on = nil, true
+								if line and line.Parent then
+									line.Text = "It's on you now."
+								end
+								if label.Parent then
+									Motion.bump(face)
+								end
+							end
+						end,
+					})
+					b.Parent = slot
+				end
 			end
 			local flash = new("Frame", { Name = "Flash", BackgroundColor3 = T.white, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = z + 6, Parent = slot }, { Kit.corner(8) })
 			local full = slot.Size

@@ -297,6 +297,10 @@ middle, your name and class over the picture and your stats under it (nothing li
 picture, what it gives, what it needs of your stats and what you have, and one button. Bag: pictures,
 sorted by weapons, armor and worn pieces.
 
+Nobody has to come here to put on what they just got: wherever the game hands you a piece of gear there is an
+EQUIP on that very screen (`UI/PutOn.luau`), and it says ON YOU once it is. Blue when it beats yours, quiet when
+yours is better, not there at all when you can't use it.
+
 ## The order of the screen
 
 `client/UI/Layers.luau` owns who has the screen, so two windows are never on it together. Back to front:

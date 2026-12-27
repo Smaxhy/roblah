@@ -1670,6 +1670,11 @@ do
 	local server = Loader.preload(Loader.node("src/server", "Server", nil))
 	local okReq, Live = pcall(Loader.require, server.HunterLive)
 	check(okReq, "server/HunterLive loads", Live)
+	-- (a Gate's first hall holds for whoever is still picking a power, 9 seconds at most: nobody here picks
+	-- one, and that wait has tests of its own, gate_powers_check. So these Gates open their halls at once)
+	pcall(function()
+		Loader.require(server.HunterLive.GatePowers).TUNE.HOLD = 0
+	end)
 	local all = {}
 	for id, def in Skills.traits do
 		if type(def) == "table" and def.category == "skill" then
@@ -2576,17 +2581,25 @@ do
 			check(near, "the party comes in behind the Hunter, each a Hunter of their own (" .. #allies .. ")")
 			local v5 = lastDungeon(nP)
 			check(type(v5) == "table" and type(v5.party) == "table" and #v5.party == 2 and v5.party[1].name == "Han Jae-won", "and the HUD hears who is in there with them")
-			-- the host stands back; the party goes at the room
-			-- (nobody picks the Gate's first power here and no client says its models are made: the hall waits
-			-- for both, GatePowers.HOLD and GateReady.HOLD, and then opens by itself)
-			local room5 = inst5.rooms[1]
-			local waited = 14
+			-- the Hunter stands in the hall and does nothing; the party goes at the room. (They fight where you
+			-- are: further than AllyMind.LEASH from you and they come back first)
 			step(14)
-			while not room5.monsters and waited < 30 do
-				step(1)
-				waited += 1
+			local room5 = inst5.rooms[1]
+			check(room5.monsters ~= nil and #room5.monsters > 0, "the first hall opens by itself")
+			local function stand5() -- (nobody falls in these scenes: what a fall does comes after them)
+				local hum5 = serverPlayer.Character:FindFirstChildOfClass("Humanoid")
+				hum5.Health = hum5.MaxHealth
+				for _, r in allies do
+					r.hum.Health = r.hum.MaxHealth
+				end
+				serverPlayer.Character:PivotTo(roblox.CFrame.new(room5.layout.center + roblox.Vector3.new(0, 3, 0)))
 			end
-			check(room5.monsters ~= nil and #room5.monsters > 0, "the first hall opens by itself, whoever dawdles (" .. waited .. " s)")
+			-- (a hall sleeps till somebody wakes it, and your people don't: one blow, and they are all up)
+			room5.monsters[1].hum.Health *= 0.98
+			for _ = 1, 10 do
+				stand5()
+				step(1)
+			end
 			local pool0 = 0
 			for _, m in room5.monsters do
 				pool0 += D.hpOf(m)
@@ -2595,8 +2608,7 @@ do
 				r.model:PivotTo(roblox.CFrame.new(room5.monsters[1].model.PrimaryPart.Position + roblox.Vector3.new(3, 0, 0)))
 			end
 			for _ = 1, 12 do
-				local hum5 = serverPlayer.Character:FindFirstChildOfClass("Humanoid")
-				hum5.Health = hum5.MaxHealth
+				stand5()
 				step(1)
 			end
 			local pool1 = 0
@@ -2627,6 +2639,7 @@ do
 							break
 						end
 					end
+					stand5()
 					step(1)
 				end
 				check(taunted > 0, "the Tanker taunts the room's monsters onto itself (" .. taunted .. ")")
