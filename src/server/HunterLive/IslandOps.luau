@@ -869,7 +869,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		elseif ash.state == "fall" then
 			if now >= ash.untilT then
 				ash.state, ash.next = "clear", now + cfg.every
-				R.light(run.arc, if ops.stage < 4 then nil else "finale")
+				R.light(run.arc, if ops.stage < 4 then (A.sky or nil) else "finale")
 				for _, p in ashore() do
 					tools.tell(p, { islandAsh = { state = "clear" } })
 				end
@@ -981,7 +981,12 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			ev.data = { n = st.waves or st.fires, done = 0, wave = 0 }
 			if st.fires then
 				ops.fires = {}
-				for k, s in I.spots.fires do
+				local houses = table.clone(I.spots.fires)
+				for _, s in A.blaze() or {} do
+					table.insert(houses, s)
+				end
+				ev.data.n = #houses
+				for k, s in houses do
 					local pos = at(s, 3)
 					ops.fires[k] = thing({
 						name = "HouseFire", at = pos, size = V(5, 4, 5), color = Color3.fromRGB(255, 130, 50), clear = 0.2, light = 40,
@@ -1761,10 +1766,10 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			else
 				if not d.woke then
 					d.woke = true
-					ring(g, def.swarm, st.per * 2 + 2 * (#here - 1), 0, 0, spots)
+					ring(g, def.swarm, st.per * 2 + 2 * (#here - 1) + (A.extra(1) or 0), 0, 0, spots)
 				elseif not d.second and d.done >= 2 then
 					d.second = true
-					ring(g, def.swarm, st.per + 2 * #here, 0, 0, spots)
+					ring(g, def.swarm, st.per + 2 * #here + (A.extra(2) or 0), 0, 0, spots)
 				end
 				if d.done >= d.n and alive(g.list) == 0 then
 					advance()
