@@ -47,6 +47,8 @@ Tales.LIST = {
 	{ id = "knock", first = "tl_knock_1", slots = { "climb", "peak" } },
 	{ id = "water", first = "tl_water_1", slots = { "peak" } },
 	{ id = "bench", first = "tl_bench_1", slots = { "old" } },
+	{ id = "hands", first = "tl_hands_1", slots = { "old" } },
+	{ id = "shelf", first = "tl_shelf_1", slots = { "old" } },
 } :: { any }
 
 local function hash(s: string): number
