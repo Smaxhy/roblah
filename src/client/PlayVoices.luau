@@ -124,6 +124,22 @@ Voices.VOICES = {
 		up = { { "flier.flap", 0.5 }, { "wind.burst", 0.4 } }, shot = { { "@projectile", 0.4 } }, feathers = { { "air.flick", 0.4 } }, fold = { { "flier.flap", 0.4, 0.9 } },
 	},
 	triad = { three = { { "bell.chime", 0.45 } }, use = { { "@cast", 0.5 } }, arc = { { "@projectile", 0.5 } } },
+	-- streams, lifts, clouds, what closes on them (Hunter/PlaysMagic3)
+	current = {
+		flow = { { "@projectile", 0.5 }, { "ab.whoosh.big", 0.35, 0.9 } }, turn = { { "ab.whoosh.big", 0.6, 0.8 } }, crash = { { "@explosion", 0.8 }, { "ab.debris", LIGHT, 1, 0.05 } },
+		bite = { { "#hit", 0.2, 1.1 } },
+	},
+	upturn = {
+		weigh = { { "air.pound", 0.5 } }, rise = { { "void.suck", 0.45, 1.2 }, { "earth.crack", 0.35 } }, join = { { "ab.launch", 0.5 } }, down = { { "ab.whoosh.big", 0.45, 1.1 } },
+		land = { { "ab.slam", 0.8 }, { "#boom", 0.5, 1, 0.03 } },
+	},
+	phase = { out = { { "ab.teleport", 0.5, 1.2 } }, cut = { { "blade.swish", 0.45, 1.2 }, { "#hit", LIGHT, 1, 0.04 } }, back = { { "ab.teleport", 0.5, 0.85 }, { "@nova", 0.5, 1, 0.1 } } },
+	burnin = { lit = { { "@beam", 0.45 } }, heat = { { "@charge", 0.14, 1.3 } }, burst = { { "@explosion", 0.85 }, { "ab.debris", LIGHT, 1, 0.05 } } },
+	weather = {
+		gather = { { "earth.rumble", 0.5, 0.8 }, { "wind.burst", LIGHT } }, bolt = { { "@impact", 0.6 }, { "ab.crack", 0.35, 1.2 } }, rumble = { { "earth.rumble", LIGHT, 0.7 } },
+		puff = { { "magic.poof", 0.5 } }, cling = { { "@impact", 0.16, 0.9 } },
+	},
+	scissor = { close = { { "ab.whoosh.big", 0.5, 1.2 } }, meet = { { "metal.clang", 0.5, 1.2 }, { "@explosion", 0.6, 1, 0.02 } } },
 } :: { [string]: { [string]: { any } } }
 
 -- the beats where it lands: heard there, and as heavy as the move is
