@@ -778,7 +778,11 @@ function B:crystals(x: number, z: number, n: number, color: any?, size: number?,
 	local c = col(color or rgb(110, 210, 255))
 	for _ = 1, n do
 		local h = r(1, 2.6) * s
-		self:at(CF(x + r(-1.4, 1.4) * s, (y or 0) + h * 0.4, z + r(-1, 1) * s) * ANG(r(-0.45, 0.45), r(0, 6.28), r(-0.45, 0.45)), h * 0.32, h, h * 0.32, c, M.Neon, { role = "crystal_shard", t = 0.08, name = "Crystal" })
+		-- (it comes to a point: two wedges, their tall backs together, one side of it lighter; the point is seen from
+		-- the front, where a picture is looked at from)
+		local cf = CF(x + r(-1.4, 1.4) * s, (y or 0) + h * 0.4, z + r(-1, 1) * s) * ANG(r(-0.45, 0.45), 1.57 + r(-0.6, 0.6), 0) * ANG(r(-0.4, 0.4), 0, 0)
+		self:wedge(cf * CF(0, 0, -h * 0.1), h * 0.26, h, h * 0.2, c, M.Neon, { t = 0.08, name = "Crystal" })
+		self:wedge(cf * CF(0, 0, h * 0.1) * ANG(0, math.pi, 0), h * 0.26, h, h * 0.2, light(c, 0.4), M.Neon, { t = 0.08, name = "Crystal" })
 	end
 	self:blob(x, (y or 0) + 0.15, z, 3.6 * s, 0.4, 2.6 * s, dark(c, 0.55), M.Slate)
 end
