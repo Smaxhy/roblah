@@ -47,7 +47,7 @@ PLAYS.toll = {
 }
 -- ══ stars round you ══
 PLAYS.orbits = {
-	name = "Stars round you", like = "orbit", dmg = 1.4, timing = "again", ask = "line them up",
+	name = "Stars round you", like = "orbit", dmg = 1.1, timing = "again", ask = "line them up",
 	def = {},
 	forms = {
 		orrery = { def = { range = 44, radius = 7, width = 2, duration = 6 }, words = "Three stars circle you, near, further and far, and burn what they touch. Each time they stand in one line they fire where you look. Press: they line up now." },
