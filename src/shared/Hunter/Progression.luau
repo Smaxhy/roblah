@@ -973,8 +973,13 @@ function Progression.classKey(class: string?): string
 end
 
 -- ── a player's record ──
+Progression.Powers = require(script.Parent:WaitForChild("GatePowers")) :: any
 function Progression.newState(): any
-	return { v = 1, xp = 0, shards = 0, alloc = {}, asc = {}, mastery = {}, titles = {}, title = nil, bonus = 0, stats = {}, seen = {}, up = {}, pts = {} }
+	return {
+		v = 1, xp = 0, shards = 0, alloc = {}, asc = {}, mastery = {}, titles = {}, title = nil, bonus = 0, stats = {}, seen = {}, up = {}, pts = {},
+		-- (powers kept for life, by class, and the three on offer: Hunter/GatePowers, HunterLive/KeepPower)
+		keep = {}, keepOpen = {},
+	}
 end
 -- whatever was saved, made safe: plain data, known ids only, sane numbers (old saves, edited saves)
 function Progression.clean(raw: any): any
@@ -1030,6 +1035,20 @@ function Progression.clean(raw: any): any
 	end
 	if type(raw.title) == "string" and s.titles[raw.title] then
 		s.title = raw.title
+	end
+	-- (the powers kept for life: known ones only, each once, no more than the levels give)
+	for field, most in { keep = #Progression.Powers.KEEP_AT, keepOpen = 3 } do
+		for key, list in (if type(raw[field]) == "table" then raw[field] else {}) do
+			if type(key) == "string" and Progression.trees[key] and key ~= "general" and type(list) == "table" then
+				local own = {}
+				for _, id in list do
+					if #own < most and Progression.Powers.canKeep(id) and not table.find(own, id) then
+						table.insert(own, id)
+					end
+				end
+				s[field][key] = if #own > 0 then own else nil
+			end
+		end
 	end
 	-- (the class upgrades won in the trials: Hunter/Ladder, { [class] = 1..3 })
 	for key, t in (if type(raw.up) == "table" then raw.up else {}) do

@@ -59,6 +59,14 @@ local function straysOf(name: string, src: string): { string }
 		local function stray(what: string)
 			table.insert(out, string.format("%d: %s", n, what))
 		end
+		-- in the Hunter look "ink" is light and "paperHi" is navy: a plate mixed with ink turns cream,
+		-- a word in paperHi can't be read on the navy behind it (C.shade darkens, C.light is light)
+		if string.find(line, ":Lerp%(C%.ink[,%s]") and string.find(line, "BackgroundColor3") then
+			stray("a plate mixed with C.ink (use C.shade)")
+		end
+		if string.find(line, "TextColor3 = C%.paperHi") or string.find(line, "TextColor3 = color or C%.paperHi") then
+			stray("words in C.paperHi (use C.light)")
+		end
 		local gui = false
 		for _, k in GUI_KEY do
 			gui = gui or string.find(line, k) ~= nil

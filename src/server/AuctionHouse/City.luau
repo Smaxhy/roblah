@@ -25,13 +25,16 @@
 		city.entries(data, a, t)     -> { entry }  as the browse list wants them (rowExtra on each)
 		city.buy / bid / haggle(data, a, uid, id, amount, t) -> result
 		city.floor(item), city.ceil(item), city.source(item)
+	They buy from the player too: Buyers.luau, in this same book. And now and then one of them brings a
+	story with the thing: Tales.luau.
 
 	data.auction.city = { v, life, rank, class, s (random), n (last id), at, shelf = { [id] = L },
-	                      know = { [who] = { n = times you bought, m = mood } } }
+	                      know = { [who] = { n = times you bought, m = mood } }, sales, asks (Buyers),
+	                      tales (Tales) }
 	L = { id, w = who, ln = which line, i = item, m = "f" | "a", p (price; an auction's high bid or
 	      start), st, b?, c, e, k = bids, h = { n, a, me? }, bh = { last bids }, rv = { { w, l } },
 	      nb = when somebody answers, mine = your held bid, hg = { r, a } (a haggle: one a listing),
-	      kn = why it's cheaper for you }
+	      kn = why it's cheaper for you, tl = the story that comes with it (Tales) }
 ]]
 
 local City = {}
@@ -73,7 +76,7 @@ function City.bind(ctx: any): any
 	local pack = sim and sim.pack or {}
 	local folk = ctx.folk
 	local gearDefs = ctx.gear or pack.gear or {}
-	local now, cut, payTo, giveTo = ctx.now, ctx.cut, ctx.payTo, ctx.giveTo
+	local cut, payTo, giveTo = ctx.cut, ctx.payTo, ctx.giveTo
 	local city: any = {}
 
 	-- ── the two prices that hold everything ─────────────────────────────────
@@ -291,6 +294,8 @@ function City.bind(ctx: any): any
 					return says[(math.max(1, n) - 1) % #says + 1]
 				end,
 			}
+		elseif kind and rest and city.others then
+			return city.others(life, kind, rest, key) -- (Tales: who only comes with a story)
 		end
 		return nil
 	end
@@ -365,6 +370,36 @@ function City.bind(ctx: any): any
 		end
 		local id = pick(k, list)
 		return if id then { k = "a", g = id } else nil
+	end
+	-- (for a seller with a story: this grade or the nearest under it; `kinds`: only these places)
+	local function weaponOf(k: any, class: string, grade: number, stars: number): any
+		local P = poolsOf()
+		for g = grade, 1, -1 do
+			local list = P.w[class .. g]
+			if list and #list > 0 then
+				local id = Weapons.gearId(pick(k, list), stars, false)
+				return if gearDefs[id] then { k = "w", g = id } else nil
+			end
+		end
+		return nil
+	end
+	local function wearOf(k: any, class: string?, grade: number, kinds: { string }?): any
+		local P = poolsOf()
+		for g = grade, 1, -1 do
+			local list = {}
+			for _, from in { P.fine, P.a } do
+				for _, e in from[g] or {} do
+					local w = gearDefs[e.id].wearable
+					if (e.class == nil or e.class == "any" or class == nil or e.class == class) and (kinds == nil or table.find(kinds, w.kind) ~= nil) then
+						table.insert(list, e.id)
+					end
+				end
+			end
+			if #list > 0 then
+				return { k = "a", g = pick(k, list) }
+			end
+		end
+		return nil
 	end
 	local function matItem(k: any, rank: number): any
 		if roll(k) < 0.5 then
@@ -464,12 +499,12 @@ function City.bind(ctx: any): any
 		return L.st
 	end
 	city.least = least
-	local function putBid(L: any, name: string, amount: number, t: number, me: boolean?, key: string?)
+	local function putBid(L: any, name: string, amount: number, t: number, me: boolean?, key: string?, say: string?)
 		L.h = { n = name, a = amount, me = me, w = key }
 		L.p = amount
 		L.k = (L.k or 0) + 1
 		L.bh = L.bh or {}
-		table.insert(L.bh, { n = name, a = amount, t = t, me = me })
+		table.insert(L.bh, { n = name, a = amount, t = t, me = me, w = key, say = say })
 		while #L.bh > CFG.keep do
 			table.remove(L.bh, 1)
 		end
@@ -495,7 +530,16 @@ function City.bind(ctx: any): any
 		-- (mostly the next step; somebody keen jumps a bit)
 		local a = math.min(r.l, if roll(k) < 0.25 then math.ceil(need * between(k, 1.02, 1.1)) else need)
 		local who = person(life, r.w)
-		putBid(L, who.name, a, t, nil, r.w)
+		-- (beating you, they say something; among themselves, now and then. The first time they bid
+		-- it's why they want it, after that it's how far they'd still go)
+		local temper = folk.TEMPERS[who.temper] or folk.TEMPERS.fair
+		local again = false
+		for _, b in L.bh or {} do
+			again = again or b.w == r.w
+		end
+		local why = folk.WANTS and folk.WANTS[KIND[L.i.k]]
+		local say = if (L.h and L.h.me) or roll(k) < 0.3 then pick(k, if again or not why then temper.bid else why) else nil
+		putBid(L, who.name, a, t, nil, r.w, say)
 		return true
 	end
 
@@ -597,6 +641,18 @@ function City.bind(ctx: any): any
 			end
 		end
 		k.shelf = shelf
+		if city.cleanMine then
+			city.cleanMine(k, data, a, t) -- (Buyers: what is up with the city, and who asked)
+		end
+		if city.cleanTales then
+			city.cleanTales(k, t)
+		else
+			for id, L in shelf do
+				if L.tl ~= nil or L.q == "tale" then
+					shelf[id] = nil -- (a story this game doesn't have)
+				end
+			end
+		end
 		return k
 	end
 	-- (once a session's table: the check is for what a save brought, not for what this file wrote)
@@ -764,7 +820,8 @@ function City.bind(ctx: any): any
 			for id, L in table.clone(k.shelf) do
 				local g = items.facts(L.i).grade or 0
 				local far = big or (L.i.k ~= "c" and math.abs(g - math.max(1, rank)) > (if L.q == "dream" then 2 else 1)) or (L.q == "own" and class ~= nil and k.class ~= class)
-				if far and not L.mine then
+				-- (somebody with a story came for you, not for your rank)
+				if far and not L.mine and (big or not L.tl) then
 					k.shelf[id] = nil
 				end
 			end
@@ -777,7 +834,7 @@ function City.bind(ctx: any): any
 				runAuction(k, data, a, life, L, t, events)
 			elseif L.e <= t then
 				k.shelf[L.id] = nil
-			elseif string.sub(L.w, 1, 2) == "r:" and not person(life, L.w) then
+			elseif (string.sub(L.w, 1, 2) == "r:" or L.tl) and not person(life, L.w) then
 				k.shelf[L.id] = nil -- (they're gone, or somebody else's life)
 			end
 		end
@@ -840,7 +897,15 @@ function City.bind(ctx: any): any
 			end
 		end
 		if not soon then
-			newListing(k, life, pick(k, { "own", "wear", "own" }), busy, t, { auction = true, len = between(k, 110, CFG.soon - 30) })
+			-- (a try can come to nothing: everybody who'd have such a thing has something up already)
+			for i = 1, 10 do
+				if newListing(k, life, ({ "own", "wear", "own", "other", "wear" })[(i - 1) % 5 + 1], busy, t, { auction = true, len = between(k, 110, CFG.soon - 30) }) then
+					break
+				end
+			end
+		end
+		if city.tendTales then
+			city.tendTales(k, a, life, t, events)
 		end
 		k.at = t
 		return events
@@ -855,7 +920,9 @@ function City.bind(ctx: any): any
 		end
 		local kind = KIND[L.i.k]
 		local line
-		if L.kn and not p.known and folk and folk.KNOWN[L.kn] then
+		if L.tl and city.taleHook then
+			line = city.taleHook(L)
+		elseif L.kn and not p.known and folk and folk.KNOWN[L.kn] then
 			local says = folk.KNOWN[L.kn]
 			line = says[(math.max(1, L.ln) - 1) % #says + 1]
 		else
@@ -868,7 +935,7 @@ function City.bind(ctx: any): any
 		if L.bh then
 			bh = {}
 			for _, b in L.bh do
-				table.insert(bh, { n = b.n, a = b.a, t = b.t, me = b.me })
+				table.insert(bh, { n = b.n, a = b.a, t = b.t, me = b.me, w = b.w, say = b.say })
 			end
 		end
 		local hg = L.hg
@@ -879,9 +946,11 @@ function City.bind(ctx: any): any
 				e = L.e, c = L.c, k = L.k or 0, s = 0, st = L.st, bh = bh,
 			},
 			city = {
-				who = whoView(life, L), leading = L.h ~= nil and L.h.me == true, mine = L.mine, was = L.was, by = L.h and L.h.n,
-				full = if L.m == LOW and L.hg and L.hg.r ~= "no" then L.st else nil, -- (what it cost before you haggled)
-				haggle = if L.m == LOW then (if hg then { r = hg.r, line = hg.line } else { can = L.kn ~= "cold" and L.p > floorOf(L.i) }) else nil,
+				who = whoView(life, L), people = if L.m == HIGH and city.faces then city.faces(life, L.bh) else nil, leading = L.h ~= nil and L.h.me == true, mine = L.mine, was = L.was, by = L.h and L.h.n,
+				-- (what it cost before you haggled, or before you said what you'd do with it)
+				full = if L.m == LOW and ((L.hg and L.hg.r ~= "no") or (L.tl and L.p < L.st)) then L.st else nil,
+				tale = if L.tl and city.taleView then city.taleView(L) else nil,
+				haggle = if L.m == LOW and not L.tl then (if hg then { r = hg.r, line = hg.line } else { can = L.kn ~= "cold" and L.p > floorOf(L.i) }) else nil,
 			},
 		}
 	end
@@ -904,7 +973,13 @@ function City.bind(ctx: any): any
 		local k = bookOf(data, a, uid, t)
 		local n = (k.n or 0) * 7919
 		for _, L in k.shelf do
-			n += 1 + (L.k or 0) * 31
+			n += 1 + (L.k or 0) * 31 + (if L.tl then (if L.tl.c then 211 else 107) else 0)
+		end
+		for _, S in k.sales or {} do
+			n += 3 + #S.log * 53 + (if S.last then 17 else 0)
+		end
+		for _, r in k.asks or {} do
+			n += if r.w then 101 else 0
 		end
 		return n
 	end
@@ -951,6 +1026,10 @@ function City.bind(ctx: any): any
 		if not cost then
 			return { ok = false, error = "That one is an auction: bid on it." }
 		end
+		local wait = L.tl and city.taleBlocks and city.taleBlocks(L)
+		if wait then
+			return { ok = false, error = wait }
+		end
 		-- (the price you were shown is the price you pay)
 		if num(price) and price ~= cost then
 			return { ok = false, error = "The price changed. Look again." }
@@ -966,7 +1045,11 @@ function City.bind(ctx: any): any
 		life.money -= cost
 		k.shelf[L.id] = nil
 		local to = giveTo(data, a, L.i, "n:" .. L.id .. ":" .. tostring(L.c))
-		noted(k, L.w, true)
+		if L.tl then
+			city.taleBought(k, life, L, t)
+		else
+			noted(k, L.w, true)
+		end
 		local who = person(life, L.w)
 		return { ok = true, item = L.i, price = cost, who = who and who.name, to = to }
 	end
@@ -1027,6 +1110,8 @@ function City.bind(ctx: any): any
 		end
 		if L.hg then
 			return { ok = false, error = "You asked once already." }
+		elseif L.tl then
+			return { ok = false, error = "They told you the price." }
 		end
 		local who = person(life, L.w)
 		if not who then
@@ -1062,6 +1147,8 @@ function City.bind(ctx: any): any
 		return { ok = true, r = r, line = said, price = L.p, who = who.name }
 	end
 
+	-- (for Buyers.luau and Tales.luau: the same dice, the same people, the same book)
+	city.core = { roll = roll, between = between, whole = whole, pick = pick, num = num, lifeOf = lifeOf, canSell = canSell, standing = standing, weaponOf = weaponOf, wearOf = wearOf }
 	return city
 end
 

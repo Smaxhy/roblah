@@ -140,7 +140,12 @@ do
 	print(string.format("        %d cards, %d of them glow", n, special))
 	check(n >= 60, "enough family cards", n)
 	check(#long == 0, "every one is short", table.concat(long, ", "))
-	check(#twice == 0, "no title twice", table.concat(twice, ", "))
+	for _, ev in pack.events do
+		if not META[ev.id] and titles[ev.title] then
+			table.insert(twice, ev.title .. " (" .. ev.id .. ")")
+		end
+	end
+	check(#twice == 0, "no title twice, and none that another card has", table.concat(twice, ", "))
 	check(#dull == 0, "every answer does something", table.concat(dull, ", "))
 	check(#he == 0, "'she' and 'he' only for a mother or a father", table.concat(he, ", "))
 	check(#open == 0, "each knows who it's about", table.concat(open, ", "))
@@ -185,7 +190,7 @@ do
 			elseif F_OLD[kind] then
 				low, high = age + 18, 92
 			end
-			r = person(life, kind, mid(meta.bond, 0, 100), mid(meta.their, low, high))
+			r = person(life, kind, if cold and not meta.bond then 25 else mid(meta.bond, 0, 100), mid(meta.their, low, high))
 			if meta.hunts then
 				r.rank, r.class = 2, "mage"
 			end
@@ -199,7 +204,7 @@ do
 		if r then
 			r.fy.job = if meta.job ~= nil and meta.job ~= "fine" then meta.job else nil
 			r.fy.away = if meta.near == false then true else nil
-			r.fy.s = if meta.act == "sign" or meta.act == "last" then { k = "stairs", at = age, due = age } else nil
+			r.fy.s = if meta.act == "sign" or meta.act == "last" then { k = meta.sign or "stairs", at = age, due = age } else nil
 			r.fy.w = "sea"
 			if meta.act == "things" then
 				r.alive, r.fy.gone = false, age - 1
@@ -212,6 +217,7 @@ do
 		return life, r
 	end
 	local never, open, broke, n = {}, {}, {}, 0
+	local band, seen, stand = {}, {}, 0
 	local ids = {}
 	for id in META do
 		table.insert(ids, id)
@@ -221,12 +227,12 @@ do
 		local meta = META[id]
 		local ev = sim.eventsById[id]
 		-- (it can come: the life it's made for, or the same life with another past)
-		if not meta.act and not meta.day then
+		if meta.act ~= "things" then
 			local ok = false
 			for v = 1, 3 do
 				local life, r = lifeFor(meta, 9800 + i)
 				if v == 2 then
-					life.fam.left.last, life.flags.homeTier = "Moon", 1
+					life.fam.left.last, life.flags.homeTier, life.fam.how = "Moon", 1, "let"
 				elseif v == 3 then
 					life.fam.before = { first = "Hana", last = "Doe", did = "x", rank = 5, k = "flask", n = 40, raised = false }
 				end
@@ -235,6 +241,23 @@ do
 			if not ok then
 				table.insert(never, id)
 			end
+		end
+		-- (its band says who, and they stand next to you wherever the words put them there)
+		if meta.kinds then
+			local life, r = lifeFor(meta, 9800 + i)
+			life.fam.cards[id], life.fam.now, life.pending = r.id, id, id
+			local thread, them = sim:threadOf(life, ev), fam.beside(sim, life, id)
+			if thread.kind ~= "people" or thread.label ~= fam.call(life, r) then
+				table.insert(band, id)
+			end
+			local with = them and them.appearance and them.name
+			stand += if with then 1 else 0
+			local want = if fam.HERE[id] == 2 then with and with ~= fam.call(life, r) elseif fam.HERE[id] then with == fam.call(life, r) else not with
+			if not want then
+				table.insert(seen, id)
+			end
+		elseif fam.HERE[id] then
+			table.insert(seen, id)
 		end
 		for c, choice in ev.choices do
 			local life, r = lifeFor(meta, 9800 + i)
@@ -255,13 +278,62 @@ do
 				end
 			end
 			for _, w in words do
-				if string.find(w, "{", 1, true) or string.find(w, "nil", 1, true) or string.find(w, "Somebody {", 1, true) then
+				if string.find(w, "{", 1, true) or string.find(w, "%f[%w]nil%f[%W]") or string.find(w, "Somebody {", 1, true) then
 					table.insert(open, id .. " " .. c .. ": " .. w)
 				end
 			end
 		end
 	end
+	-- the ones you play (Engine/Scenes): every way through a talk, and the clock that runs out
+	local talks, clocks, wrong, ways = 0, 0, {}, 0
+	for i, id in ids do
+		local ev = sim.eventsById[id]
+		local play = ev.play
+		if play then
+			talks += if play.kind == "talk" then 1 else 0
+			clocks += if play.kind == "clock" then 1 else 0
+			local function go(path: { number })
+				local life, r = lifeFor(META[id], 9900 + i)
+				life.fam.cards[id], life.fam.now, life.pending = r and r.id or 0, id, id
+				local rep = nil
+				for _, step in path do
+					rep = sim:choose(life, 100 + step)
+				end
+				if rep and not rep.step then
+					ways += 1
+					if life.pending ~= nil or #rep.entries == 0 then
+						table.insert(wrong, id .. " doesn't end")
+					end
+					return
+				end
+				local v = sim:cardView(life).pending
+				local p = v and v.play
+				if not p or not p.who or p.who.name ~= fam.call(life, r) or p.who.appearance == nil then
+					table.insert(wrong, id .. ": it isn't them")
+					return
+				end
+				if string.find(p.say, "{", 1, true) or string.find(tostring(p.who.title), "{", 1, true) then
+					table.insert(wrong, id .. ": " .. p.say)
+				end
+				for _, c in v.choices do
+					if string.find(c.label, "{", 1, true) then
+						table.insert(wrong, id .. ": " .. c.label)
+					end
+					local on = table.clone(path)
+					table.insert(on, c.index - 100)
+					go(on)
+				end
+			end
+			if play.kind == "talk" then
+				go({})
+			end
+		end
+	end
+	check(talks >= 2 and clocks >= 2, "some of them are played: talks and clocks", talks .. " " .. clocks)
+	check(#wrong == 0, ways .. " ways through the talks: it's them who's talking, and each comes to an end", table.concat(wrong, " / "))
 	check(#never == 0, "each can come to somebody", table.concat(never, ", "))
+	check(#band == 0, "the card's band says who it's about", table.concat(band, ", "))
+	check(#seen == 0 and stand >= 40, string.format("they're in the picture with you when they're there (%d cards)", stand), table.concat(seen, ", "))
 	check(#broke == 0, n .. " answers, and none of them breaks", table.concat(broke, " / "))
 	check(#open == 0, "no word left open in any of them", table.concat(open, " / "))
 end
@@ -456,7 +528,7 @@ do
 	sud.pending = bag or "fyl_bag"
 	local said = sim:render(sud, sim.eventsById.fyl_bag.text)
 	local r4 = sim:choose(sud, 1)
-	check(string.find(said, "Dad's pockets", 1, true) and r4 and #sud.fam.keep == 1, "it's about him, and what was in his pockets is yours", said)
+	check(string.find(said, "everything Dad had", 1, true) and r4 and #sud.fam.keep == 1, "it's about him, and what he had with him is yours", said)
 	sud.age, sud.scheduled, sud.queue = 32, {}, {}
 	fam.year(sim, sud, report())
 	check(not (sud.scheduled[1] and META[sud.scheduled[1].event] and META[sud.scheduled[1].event].act == "things"), "once")
@@ -475,6 +547,70 @@ do
 		return l.ws.mourned[tostring(r.id)] == nil and l.fam.things == nil
 	end
 	check(mourn(60, 3, false) and mourn(90, 0, true) and not mourn(60, 0, false) and not mourn(50, 0, true), "one card a year on, not two: a Hunter's box, or the empty chair of somebody very close")
+	-- (the farewell was last year's card: it's a year on now, and not next year)
+	local yr = grown(9204, 30)
+	hunter(yr, 3)
+	local ma = person(yr, "mother", 90, 78)
+	person(yr, "father", 70, 58)
+	fam.join(yr)
+	yr.ws = nil
+	pack.worldStory.year(sim, yr, report())
+	fam.state(yr).said_ = true
+	sim:relationDied(yr, ma, {})
+	fam.state(yr).said_ = nil
+	yr.age, yr.year, yr.scheduled, yr.queue = 31, (yr.year or 0) + 1, {}, {}
+	pack.worldStory.year(sim, yr, report())
+	local when = nil
+	for _, x in yr.scheduled do
+		when = if string.find(x.event, "^ws_fam_mourn") then x.age else when
+	end
+	check(when == 31, "'it's been a year' comes after one year, not two", when)
+	-- every sign has its own card, whoever it is; nobody has to go without a farewell
+	local bare, few = {}, {}
+	for _, k in fam.DATA.SIGN_ORDER do
+		local own = false
+		for _, m in META do
+			own = own or m.sign == k
+		end
+		if not own then
+			table.insert(bare, k)
+		end
+	end
+	check(#bare == 0, "each thing you can see has a card of its own", table.concat(bare, ", "))
+	local function open(kind: string, bond: number, age: number, act: string, sign: string?): { string }
+		local l = grown(9205, age)
+		hunter(l, 2)
+		local r = person(l, kind, bond, 74)
+		person(l, if kind == "sibling" then "mother" else "sibling", 70, 40)
+		fam.join(l)
+		r.fy.s = { k = sign or "stairs", at = age, due = age }
+		local out = {}
+		for id, m in META do
+			if m.act == act and fam.fits(l, m, r) then
+				table.insert(out, id)
+			end
+		end
+		return out
+	end
+	for _, kind in { "mother", "father", "parent", "guardian", "grandparent", "sibling", "partner" } do
+		for _, bond in { 85, 20 } do
+			local n = #open(kind, bond, 40, "last")
+			if n < (if bond < 46 and kind == "partner" then 1 else 2) then
+				table.insert(few, kind .. " " .. bond .. "=" .. n)
+			end
+		end
+	end
+	check(#few == 0, "at least two farewells for each of them, close or not", table.concat(few, ", "))
+	local home, own = {}, 0
+	for _, k in fam.DATA.SIGN_ORDER do
+		for _, id in open("mother", 80, 15, "sign", k) do
+			own += if META[id].sign == k then 1 else 0
+			if META[id].apart then
+				table.insert(home, id)
+			end
+		end
+	end
+	check(#home == 0 and own == #fam.DATA.SIGN_ORDER, "nobody rings you about somebody who's in the next room", table.concat(home, ", "))
 	-- too young
 	local kid = grown(9201, 9)
 	local gran = person(kid, "grandparent", 85, 80)
@@ -538,10 +674,119 @@ do
 		life.scheduled = {}
 	end
 	check(got["close again"] == nil and got["cold again"] == nil, "a day comes once", tostring(got["close again"]) .. " " .. tostring(got["cold again"]))
+	-- (a Gate you were asked to, that you let be, and people died there: Fallout's own record)
+	for i, home in { closeHome, coldHome } do
+		local life: any = day(home, 9310 + i)
+		hunter(life)
+		life.fam.seen.licence, life.fam.seen.rankN, life.fam.seen.gear = 20, 1, 20
+		local tag = if i == 1 then "close" else "cold"
+		got[tag .. " let"] = after(life, function(l)
+			l.fo = { n = 1, list = { { n = 1, k = "let", age = l.age - 1, dead = 3, hurt = 5, rank = 1 } }, by = {}, streets = {} }
+		end)
+		life.scheduled = {}
+		got[tag .. " let twice"] = after(life, function(l)
+			table.insert(l.fo.list, { n = 2, k = "let", age = l.age - 1, dead = 2, hurt = 5, rank = 1 })
+		end)
+		life.scheduled = {}
+		got[tag .. " nobody"] = if fam.worry(life, life.relations[1]) then after(life, function(l)
+			table.insert(l.fo.list, { n = 3, k = "others", age = l.age - 1, dead = 0, hurt = 1, rank = 1 })
+		end) else nil
+		life.scheduled = {}
+		got[tag .. " ran"] = after(life, function(l)
+			table.insert(l.fo.list, { n = 4, k = "ran", age = l.age - 1, dead = 2, hurt = 1, rank = 1 })
+		end)
+	end
+	check(got["close let"] == "fyb_paper" and got["cold let"] == "fyb_paper_alone", "people died at a Gate you let be: somebody sits on the paper, or nobody does", tostring(got["close let"]) .. " " .. tostring(got["cold let"]))
+	check(got["close let twice"] == nil and got["close nobody"] == nil and got["close ran"] == "fyb_loss", "that comes once; the one you ran from is another day", tostring(got["close ran"]))
 	for _, d in { "licence", "gate", "rank", "loss", "home", "crown" } do
 		local a, b = got["close " .. d], got["cold " .. d]
 		check(a and b and a ~= b and META[a].day == d and META[b].day == d, "the day of " .. d .. ": one card for a close home, another for a cold one", tostring(a) .. " " .. tostring(b))
 	end
+end
+
+-- ── 5b. nobody stays close by itself ──
+print("5b. years without a visit")
+do
+	-- (what the years do to a bond is Bonds.wear; what that does to a home, and that it's said, is ours)
+	local life = grown(9350, 20)
+	hunter(life, 2)
+	local mum = person(life, "mother", 80, 45)
+	local bro = person(life, "sibling", 74, 22)
+	local gran = person(life, "grandparent", 80, 70)
+	fam.join(life)
+	gran.fy.live = true
+	fam.state(life).last = 99 -- (no cards: only the years)
+	local said, at = {}, {}
+	local function year(age: number)
+		life.age = age
+		local rep = report()
+		pack.bonds.year(sim, life, rep)
+		fam.year(sim, life, rep)
+		at[age] = mum.bond
+		for _, e in rep.entries do
+			table.insert(said, tostring(e.text))
+		end
+		life.scheduled, life.queue, life.pending = {}, {}, nil
+	end
+	for age = 20, 42 do
+		year(age)
+	end
+	check(at[22] == 80 and at[24] < 80 and at[24] >= 74, "two years are nothing; after that it cools a little every year, not twice", at[22] .. " " .. at[24])
+	check(at[42] >= 30 and bro.bond >= 30, "it never cools to nothing by itself", at[42])
+	check(gran.bond >= 80, "somebody who lives with you is seen every day", gran.bond)
+	gran.alive, gran.fy.gone = false, 40
+	for age = 43, 45 do
+		year(age)
+	end
+	local all = table.concat(said, " | ")
+	local _, times = string.gsub(all, "Nobody from home rings", "")
+	check(fam.mood(life) == "cold" and times == 1, "and the day their help stops, it says so, once", fam.mood(life) .. " " .. times .. ": " .. all)
+	year(46)
+	check(fam.rest(life) == 0 and fam.voice(life) == nil and fam.alone(life), "no help from home then, and the other road: on your own")
+	local _, need = fam.worry(life, bro)
+	check(type(need) == "string", "the page says what would help", need)
+	mum.bond, mum.fy.at = 70, 46
+	said = {}
+	year(47)
+	check(string.find(table.concat(said, " | "), "not cold there any more", 1, true) ~= nil and not fam.alone(life), "and when it turns back, that's said too", table.concat(said, " | "))
+	-- a year with somebody under one roof: not the same line every year
+	local Market = require("./loader").require(ctx.root.Engine.Market)
+	local pair = grown(9352, 30)
+	local mate = person(pair, "partner", 80, 31)
+	fam.join(pair)
+	local had, doubled, bare = {}, {}, 0
+	for age = 30, 44 do
+		pair.age, pair.sanity = age, 50
+		local rep = report()
+		Market.householdYear(sim, pair, rep)
+		local e = rep.entries[1]
+		local text = e and tostring(e.text) or ""
+		bare += if string.find(text, mate.first, 1, true) and not string.find(text, "{", 1, true) then 0 else 1
+		if had[text] then
+			table.insert(doubled, text)
+		end
+		had[text] = true
+	end
+	check(#doubled == 0 and bare == 0, "fifteen years under one roof, fifteen things to say about them", table.concat(doubled, " / ") .. " " .. bare)
+	-- what they're called: the name says it, and the picture says the same
+	local names = pack.names.byCountry and pack.names.byCountry[life.bornCountry or ""] or pack.names
+	local odd = {}
+	for i = 1, math.min(#names.m, #names.f, 12) do
+		for _, she in { true, false } do
+			local l = grown(9360 + i, 14)
+			local r = person(l, "grandparent", 70, 70)
+			r.first = if she then names.f[i] else names.m[i]
+			r.look = r.look or {}
+			r.look.body = if she then "masculine" else "feminine"
+			l.bornCountry = life.bornCountry
+			fam.join(l)
+			local word = fam.call(l, r)
+			if (word == "Gran") ~= she or (r.look.body == "feminine") ~= she then
+				table.insert(odd, word .. " " .. r.first .. " (" .. tostring(r.look.body) .. ")")
+			end
+		end
+	end
+	check(#odd == 0, "no Gran called Rhys", table.concat(odd, ", "))
 end
 
 -- ── 6. the page ──
@@ -556,6 +801,15 @@ do
 	fam.join(life)
 	v = fam.view(sim, life)
 	check(#v.people == 1 and v.people[1].call == "Mum" and v.people[1].id == mum.id and #v.people[1].does >= 1, "and what each of them does for you")
+	life.fam.cards.fy_enough, life.fam.now, life.pending = mum.id, "fy_enough", "fy_enough"
+	local card = sim:view(life).pending
+	check(card and card.with and card.with.name == "Mum" and card.with.appearance ~= nil and card.thread.label == "Mum", "a card about her reaches the screen with her on it")
+	life.pending = nil
+	local told = nil
+	for _, b in pack.guide.basics do
+		told = if b.title == "Your family" then b.text else told
+	end
+	check(told ~= nil and #told < 260 and string.find(told, "MY FAMILY", 1, true) ~= nil, "the Guide says it once, and where to look", told)
 	-- who of the family is where: for a Gate that breaks (Fallout asks this one)
 	local place = life.district
 	local bro, kid = person(life, "sibling", 60, 34), person(life, "child", 90, 7)

@@ -1085,17 +1085,32 @@ local function hunterDiorama(ctx: any, parent: Instance, scene: string?, seed: n
 		pose = meta.pose or "stand"
 	end
 	vf:SetAttribute("Pose", pose)
+	-- (somebody next to you, opts.with: you make room, unless you're sitting, and turn to each other)
+	local with = opts and opts.with
+	local beside = type(with) == "table" and with.appearance ~= nil
+	local room = if beside and pose ~= "sit" and pose ~= "read" then 2.2 else 0
 	if life and life.appearance and not (opts and opts.empty) then
 		pcall(function()
-			local you = newActor(ctx, world, { appearance = life.appearance, name = "", x = at[1], z = at[2], portrait = meta.weapon ~= true })
+			local you = newActor(ctx, world, { appearance = life.appearance, name = "", x = at[1] + room, z = at[2], portrait = meta.weapon ~= true })
 			if you then
 				you.y = meta.y or 0
-				you.yaw = FACE.camera + (meta.yaw or 0)
+				you.yaw = FACE.camera + (meta.yaw or 0) - (if room > 0 then 0.3 else 0)
 				posePlayer(you, pose, meta)
 				-- (what's in their hand comes with them, once they are dressed)
 				FigureReady.late(you.model, 3, function()
 					holdProp(world, you, pose)
 				end)
+			end
+		end)
+	end
+	if beside then
+		pcall(function()
+			local them = newActor(ctx, world, { appearance = with.appearance, name = "", x = at[1] + room - 4.4, z = at[2] - 0.1, portrait = true })
+			if them then
+				them.y = meta.y or 0
+				them.yaw = FACE.camera + 0.3
+				them:place()
+				vf:SetAttribute("With", tostring(with.name or ""))
 			end
 		end)
 	end

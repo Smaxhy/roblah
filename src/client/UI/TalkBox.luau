@@ -73,7 +73,7 @@ function TalkBox.show(gui: Instance, call: any, toast: any, d: any)
 	for n, c in d.choices or {} do
 		local label = Format.escape(tostring(c.label))
 		if c.hint then
-			label ..= "\n" .. Format.color(Format.escape(tostring(c.hint)), C.sub)
+			label ..= "\n" .. Format.color(Format.escape(tostring(c.hint)), if c.go then C.onAccent else C.sub)
 		end
 		button(label, 1 + n, if c.go then "primary" else "secondary", function()
 			answer(c)

@@ -58,11 +58,11 @@ end
 -- six of the highest rank, one of each class (each has a look and a voice of their own in the game),
 -- the child, and what comes out of the river
 OpeningFilm.PARTY = {
-	{ id = "tor", class = "tanker", color = rgb(255, 190, 90), weapon = "bulwark", look = { hair = 0, hairDye = "jet", skin = "umber", face = "resolute", beard = "full" } },
-	{ id = "sable", class = "fighter", color = rgb(255, 200, 110), weapon = "ogre_greatsword", look = { hair = "k_braid", hairDye = "jet", skin = "tan", face = "daring", headwear = "sable_rings" } },
-	{ id = "vesper", class = "assassin", color = rgb(120, 230, 255), weapon = "shadowglass", look = { hair = "k_messy", hairDye = "white", skin = "tan", face = "smirk" } },
-	{ id = "redline", class = "ranger", color = rgb(150, 230, 150), weapon = "wyvern_longbow", look = { hair = "k_wolf", hairDye = "jet", skin = "fair", face = "focused" } },
-	{ id = "ione", class = "mage", color = rgb(190, 150, 255), weapon = "sage_staff", look = { hair = "k_bob", hairDye = "navy", skin = "light", face = "soft", figure = "feminine" } },
+	{ id = "tor", mood = "fierce", class = "tanker", color = rgb(255, 190, 90), weapon = "bulwark", look = { hair = 0, hairDye = "jet", skin = "umber", face = "resolute", beard = "full" } },
+	{ id = "sable", mood = "fierce", class = "fighter", color = rgb(255, 200, 110), weapon = "ogre_greatsword", look = { hair = "k_braid", hairDye = "jet", skin = "tan", face = "daring", headwear = "sable_rings" } },
+	{ id = "vesper", mood = "fierce", class = "assassin", color = rgb(120, 230, 255), weapon = "shadowglass", look = { hair = "k_messy", hairDye = "white", skin = "tan", face = "smirk" } },
+	{ id = "redline", mood = "resolute", class = "ranger", color = rgb(150, 230, 150), weapon = "wyvern_longbow", look = { hair = "k_wolf", hairDye = "jet", skin = "fair", face = "focused" } },
+	{ id = "ione", mood = "resolute", class = "mage", color = rgb(190, 150, 255), weapon = "sage_staff", look = { hair = "k_bob", hairDye = "navy", skin = "light", face = "soft", figure = "feminine" } },
 	{ id = "lyra", class = "healer", color = rgb(150, 255, 210), weapon = "mercy_lantern", look = { hair = "k_twin_buns", hairDye = "peach", skin = "tan", face = "smile", headwear = "lyra_pins", figure = "feminine" } },
 }
 OpeningFilm.CHILD = { look = { hair = "k_messy", hairDye = "jet", skin = "light", face = "curious", top = "hoodie", topColor = "navy", trim = "crimson", bottom = "cargo", bottomColor = "charcoal", shoes = "sneakers", back = "long_scarf", backColor = "crimson", extra = "none", build = "slim" }, scale = 0.62 }
@@ -114,7 +114,9 @@ function OpeningFilm.people(pref: string?, who: any?, lite: boolean?): { any }
 		end)
 		for _, p in OpeningFilm.PARTY do
 			add(p.id, function(room)
-				return Actors.person(room, { name = p.id, preset = p.id, look = p.look, weapon = { base = p.weapon, stars = 3 }, rank = 6, class = p.class })
+				local a = Actors.person(room, { name = p.id, preset = p.id, look = p.look, weapon = { base = p.weapon, stars = 3 }, rank = 6, class = p.class })
+				-- (the face each of them wears at their first cut, made before anybody sees it)
+				return if a and p.mood then a:mood(p.mood) else a
 			end)
 		end
 	end

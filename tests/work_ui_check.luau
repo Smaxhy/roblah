@@ -1,9 +1,10 @@
 --[[
 	THE HUNTER-WORK BOARDS ON SCREEN (client/WorkBoards): fed the server's own views.
 		lune run tests/work_ui_check
-	The panel's five tabs draw from what the server sends (jobs, the Big Hunt, travel, friends,
-	crystals), buttons call the server, and the cards (Red Gate rules, an arc's call and end)
-	come up.
+	The window's five tabs draw from what the server sends (jobs, the Big Hunt, travel, friends,
+	crystals), buttons call the server, the cards (Red Gate rules, an arc's call and end) come up,
+	and a "no" from the server is told with TRY AGAIN: it read as "Loading" or "nobody" for good.
+	(The window is UI/Kit's own since December 27: words in normal letters, so the words looked for are too.)
 ]]
 local Rig = require("./work_rig")
 
@@ -63,8 +64,8 @@ Rig.run("work_ui_check", { hunters = { { "Hana", 501, 3, "fighter" } } }, functi
 	local okOn, err = pcall(WB.on, { workBoard = S.HunterLive.work.view(hana.p), open = true }, call)
 	check(okOn, "the board opens from the server's message", err)
 	check(has("Bounty") or has("Gate inspection") or has("Collection crew"), "jobs are listed")
-	check(has("Field Licence") and has("Brightcup Tea") and has("HIRE A HUNTER"), "exams, sponsors and the Hunter for hire are there")
-	check(press("TAKE"), "TAKE is a button")
+	check(has("Field Licence") and has("Brightcup Tea") and has("Hire a Hunter"), "exams, sponsors and the Hunter for hire are there")
+	check(press("Take it"), "a job can be taken")
 	t.wait(0.5)
 	check(table.find(calls, "hwWork") ~= nil and t.W.state(hana.life).active ~= nil, "pressing it takes the job on the server")
 	pcall(WB.on, { work = S.HunterLive.work.progressView(hana.p) }, call)
@@ -74,21 +75,55 @@ Rig.run("work_ui_check", { hunters = { { "Hana", 501, 3, "fighter" } } }, functi
 	local H = S.HunterLive.hunts
 	H.post({ rank = 3, signup = 60 })
 	pcall(WB.on, { bigHunt = H.view(hana.p), open = true }, call)
-	check(has("THE BIG HUNT") and has("SIGN UP"), "the hunt board shows the hunt and a SIGN UP button")
-	check(press("SIGN UP"), "SIGN UP is pressed")
+	check(has("The Big Hunt") and has("Sign up"), "the hunt board shows the hunt and a button to sign up")
+	check(press("Sign up"), "Sign up is pressed")
 	t.wait(0.5)
-	check(H.hunt.signed[hana.p] == true and has("LEAVE"), "she's signed up, and the board says so")
+	check(H.hunt.signed[hana.p] == true and has("Leave"), "she's signed up, and the board says so")
 	local okEnd = pcall(WB.on, { bigHuntEnd = { outcome = "won", ranking = { { place = 1, name = "Hana", pts = 12 }, { place = 2, name = "Lantern Squad", pts = 9, squad = true } }, loot = "a B-rank weapon" } }, call)
-	check(okEnd and has("THE BIG HUNT IS OVER") and has("Lantern Squad"), "the end card shows the ranking, squads and all")
+	check(okEnd and has("The Big Hunt is over") and has("Lantern Squad"), "the end card shows the ranking, squads and all")
 
 	print("3. travel and friends")
 	pcall(WB.on, { worldTravel = S.HunterLive.travel.list(hana.p), open = true }, call)
-	check(has("YOU ARE IN SEOUL") and has("Tokyo") and has("GO") and has("SOON"), "the travel desk lists cities: GO, or not open yet")
+	check(has("You are in Seoul") and has("Tokyo") and has("Go") and has("Not open yet"), "the travel desk lists cities: Go, or not open yet")
 	local okF = pcall(WB.show, "FRIENDS", true)
 	t.wait(0.5)
-	check(okF and has("WHERE ARE MY FRIENDS"), "the friends tab opens")
+	check(okF and (has("Friends and teammates who are playing") or has("Join")), "the friends tab opens")
 	local okC = pcall(WB.show, "CRYSTALS", false)
-	check(okC and has("MANA CRYSTALS") and has("Walk over one"), "the crystals tab says what they are and where to use them")
+	check(okC and has("in your bag") and has("Walk over one") and has("Show me the Forge"), "the crystals tab says what they are and where to use them")
+
+	print("3b. an answer that is a no, or none at all")
+	do
+		local how = "no"
+		local function bad(action, payload)
+			if how == "no" then
+				return { ok = false, error = "Still working on your last move." }
+			elseif how == "none" then
+				return nil
+			end
+			return call(action, payload)
+		end
+		for _, tab in { "JOBS", "HUNT", "TRAVEL", "FRIENDS", "CRYSTALS" } do
+			-- (nothing kept from before, no window up: the first look at it)
+			t.h.require(t.h.clientRoot.UI.Kit).kept = {}
+			local gui = t.h.realPlayerGui:FindFirstChild("WorkBoardsGui")
+			local up = gui and gui:FindFirstChild("WorkBoards")
+			if up then
+				up:Destroy()
+			end
+			how = "no"
+			WB.open(bad, tab)
+			t.wait(0.5)
+			check(has("Still working on your last move."), tab .. ": a no is told in the server's words")
+			how = "none"
+			check(press("Try again"), tab .. ": and it can be asked again")
+			t.wait(0.5)
+			check(has("This didn't load.") and not has("Still working"), tab .. ": no answer is told too")
+			how = "yes"
+			press("Try again")
+			t.wait(0.5)
+			check(not has("Try again"), tab .. ": and the next answer is shown")
+		end
+	end
 
 	print("4. the cards")
 	local okR = pcall(WB.on, { redGate = { title = "RED GATE", rules = t.W.RED.rules, hoard = "The Red Hoard" } }, call)

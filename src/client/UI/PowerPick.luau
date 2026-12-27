@@ -4,7 +4,8 @@
 	{ power = view }; your pick goes back as hwPower { pick = 1..3 }.
 
 		local pick = PowerPick.new(gui, { ask = (i) -> { ok, error }?, screen, input = "keys" | "pad" | "touch" })
-		pick:set(view)         view = { have = { { id, level } }, open = { { id, level, pair } }?, n, most }
+		pick:set(view)         view = { have = { { id, level, kept } }, open = { { id, level, pair } }?, n, most,
+		                       life = true? (one to keep in every Gate: server/HunterLive/KeepPower) }
 		pick:layout(screen, input)
 		pick:step(dt, { fight, show, count = (id) -> number? })
 		pick:key(i) -> boolean        a key for card i went down: was it ours?
@@ -90,7 +91,11 @@ end
 local function pips(parent: any, level: number, color: Color3, z: number, props: any?): any
 	local f = new("Frame", { Name = "Steps", BackgroundTransparency = 1, Size = UDim2.fromOffset(38, 4), ZIndex = z, Parent = parent }, { Kit.list(4, Enum.FillDirection.Horizontal) })
 	for i = 1, 3 do
-		new("Frame", { Name = "Step", BackgroundColor3 = if i <= level then color:Lerp(Color3.new(1, 1, 1), 0.25) else C.strokeHi, BackgroundTransparency = if i <= level then 0 else 0.7, BorderSizePixel = 0, Size = UDim2.fromOffset(10, 4), LayoutOrder = i, ZIndex = z, Parent = f }, { Kit.corner(3) })
+		local step = new("Frame", { Name = "Step", BackgroundColor3 = if i <= level then color:Lerp(Color3.new(1, 1, 1), 0.25) else C.strokeHi, BackgroundTransparency = if i <= level then 0 else 0.7, BorderSizePixel = 0, Size = UDim2.fromOffset(10, 4), LayoutOrder = i, ZIndex = z, Parent = f }, { Kit.corner(3) })
+		if i > level and i - level < 1 then
+			-- (one they keep, on its own: half of the first step)
+			new("Frame", { Name = "Half", BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), 0.25), BorderSizePixel = 0, Size = UDim2.fromScale(1 - (i - level), 1), ZIndex = z, Parent = step }, { Kit.corner(3) })
+		end
 	end
 	for name, v in props or {} do
 		(f :: any)[name] = v
@@ -228,7 +233,7 @@ function Pick:card(parent: any, i: number, e: any, w: number, h: number, flat: b
 	text({ Name = "Name", Text = p.name, Position = if flat then UDim2.fromOffset(x, 22) else UDim2.fromOffset(70, 30), Size = UDim2.new(1, -(if flat then x + 12 else 82), 0, 24), FontFace = F.title, TextSize = 17, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4, Parent = btn })
 	text({ Name = "Words", Text = P.words(p, e.level), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = if flat then UDim2.fromOffset(x, 46) else UDim2.fromOffset(14, 70), Size = UDim2.new(1, -(x + 12), 0, if flat then h - 50 else 54), TextSize = if flat then 13 else 14, TextColor3 = C.sub:Lerp(white, 0.35), ZIndex = 4, Parent = btn })
 	-- (a second of its kind, or the same again: said here, that's what makes it worth taking)
-	local chip = if p.deal then nil elseif e.pair then "PAIR: BOTH STRONGER" elseif e.level > 1 then "STRONGER" else nil
+	local chip = if p.deal then nil elseif e.pair then "PAIR: BOTH STRONGER" elseif e.kept then "YOU KEEP THIS: STRONGER" elseif e.level > 1 then "STRONGER" else nil
 	if chip then
 		text({ Name = "Pair", Text = chip, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, if flat then 8 else 15), Size = UDim2.fromOffset(150, 15), TextXAlignment = Enum.TextXAlignment.Right, FontFace = F.displayMed, TextSize = 12, TextColor3 = T.gold, ZIndex = 4, Parent = btn })
 	end
@@ -265,10 +270,10 @@ function Pick:paint()
 	local small = self.fight and not self.opened
 	self.small = small
 	local keys = Pick.KEYS[self.input]
-	local head = string.format("PICK A POWER   %d OF %d", v.n or 1, v.most or 1)
+	local head = string.format(if v.life then "A POWER TO KEEP   %d OF %d" else "PICK A POWER   %d OF %d", v.n or 1, v.most or 1)
 	if small and (self.touch or not keys) then
 		-- (a phone in a fight: one button, clear of both thumbs)
-		local b = Kit.button({ name = "PickPower", text = "PICK A POWER", textSize = 14, size = UDim2.fromOffset(142, 44), anchor = Vector2.new(0, 0.5), zIndex = 3, style = "primary",
+		local b = Kit.button({ name = "PickPower", text = if v.life then "KEEP A POWER" else "PICK A POWER", textSize = 14, size = UDim2.fromOffset(142, 44), anchor = Vector2.new(0, 0.5), zIndex = 3, style = "primary",
 			position = if self.wide then UDim2.new(0, 16, 0, 268) else UDim2.new(0, 10, 0, 402), onClick = function()
 				self.opened = true
 				self:paint()
@@ -322,7 +327,7 @@ function Pick:paint()
 	local first = (v.n or 1) == 1
 	new("TextLabel", {
 		Name = "Head", BackgroundColor3 = C.shade, BackgroundTransparency = if flat then 1 else 0.25, BorderSizePixel = 0, AnchorPoint = Vector2.new(if flat then 0 else 0.5, 0), Position = UDim2.new(if flat then 0 else 0.5, 0, 0, 0),
-		Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, Text = if first and not flat then head .. "   ·   YOURS UNTIL YOU LEAVE THIS GATE" else head, FontFace = F.title, TextSize = 17, TextColor3 = C.text, ZIndex = 3, Parent = f,
+		Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, Text = if flat then head elseif v.life then head .. "   ·   YOURS IN EVERY GATE FROM NOW ON" elseif first then head .. "   ·   YOURS UNTIL YOU LEAVE THIS GATE" else head, FontFace = F.title, TextSize = 17, TextColor3 = C.text, ZIndex = 3, Parent = f,
 	}, { Kit.corner(8), new("UIPadding", { PaddingLeft = UDim.new(0, if flat then 6 else 14), PaddingRight = UDim.new(0, 14) }) })
 	local list = new("Frame", { Name = "List", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 1, -34), ZIndex = 3, Parent = f }, { Kit.list(gap, if flat then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal) })
 	local cards = {}
@@ -374,7 +379,7 @@ function Pick:paintRow(v: any)
 			tip = new("Frame", { Name = "Tip", BackgroundColor3 = C.panel, BackgroundTransparency = 0.04, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, px + 14), Size = UDim2.fromOffset(232, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 8, Parent = slot }, {
 				Kit.corner(8), Kit.stroke(color, 1, 0.5), Kit.padding(9, 11, 10, 11), Kit.list(3),
 			})
-			text({ Name = "Name", Text = p.name, Size = UDim2.new(1, 0, 0, 18), FontFace = F.title, TextSize = 14, ZIndex = 9, LayoutOrder = 1, Parent = tip })
+			text({ Name = "Name", Text = p.name .. (if e.kept then "   (you keep it)" else ""), Size = UDim2.new(1, 0, 0, 18), FontFace = F.title, TextSize = 14, ZIndex = 9, LayoutOrder = 1, Parent = tip })
 			text({ Name = "Words", Text = P.words(p, e.level), TextWrapped = true, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 13, TextColor3 = C.sub:Lerp(Color3.new(1, 1, 1), 0.35), ZIndex = 9, LayoutOrder = 2, Parent = tip })
 		end
 		slot.MouseEnter:Connect(show)

@@ -170,10 +170,21 @@ end
 local function plain(t: string): string
 	return (string.gsub(string.gsub(t, "<[^>]+>", ""), "%s+", " "))
 end
+-- (a window's own title is not what it says; a row's title on its page is)
+local function inPage(o: any, root: any): boolean
+	local a = o.Parent
+	while a and a ~= root and not a:IsA("ScreenGui") do
+		if a:IsA("ScrollingFrame") or a.Name == "Body" then
+			return true
+		end
+		a = a.Parent
+	end
+	return false
+end
 local function wordsIn(root: any): { string }
 	local out = {}
 	eachSeen(root, function(o)
-		if textual(o) and #o.Text > 1 and o.TextTransparency < 0.9 and not FURNITURE[o.Name] and not isTab(o) and not (o.Parent and isTab(o.Parent)) then
+		if textual(o) and #o.Text > 1 and o.TextTransparency < 0.9 and not (FURNITURE[o.Name] and not inPage(o, root)) and not isTab(o) and not (o.Parent and isTab(o.Parent)) then
 			table.insert(out, plain(o.Text))
 		end
 	end)
@@ -346,6 +357,20 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			HL.menu.press(id)
 		end
 	end
+	-- (the city's own screen, which its windows stand on; and the column your life's sheets hang in)
+	local function hub(): any
+		return h.gui:FindFirstChild("HunterLiveGui")
+	end
+	local function column(): any
+		local g = h.gui:FindFirstChild("LifeSimSheets")
+		return g:FindFirstChildWhichIsA("Frame") or g
+	end
+	-- (what comes from the server by itself, as it would send it)
+	local function pushed(d: any): () -> ()
+		return function()
+			h.sharedRoot.Remotes.HunterLive:FireClient(h.service("Players").LocalPlayer, d)
+		end
+	end
 	local LIST: { any } = if WHERE == "life"
 		then {
 			{ "do", life("openActivities"), part = not TOUCH },
@@ -376,6 +401,22 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			{ "family", life("openFamily"), part = not TOUCH },
 			{ "you", life("openYouPanel"), part = not TOUCH },
 			{ "more", life("openMorePanel"), part = not TOUCH },
+			{ "duels", life("openDuels") },
+			{ "office", life("openOffice") },
+			{ "somebody you know", function()
+				-- (their page: whoever comes first in this life)
+				for _, r in h.state.life.relationships or {} do
+					if r.alive then
+						A.openPerson(r)
+						return
+					end
+				end
+			end },
+			{ "a district", life("openDistrict") },
+			{ "forge's shop", life("openShop") },
+			{ "jeweller", function()
+				h.ui("Arsenal").jeweller(h.ctx, column())
+			end },
 		}
 		else {
 			{ "menu", function()
@@ -403,6 +444,33 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			{ "taxi", function()
 				HL.openTaxi()
 			end },
+			{ "street war", function()
+				h.require(h.clientRoot.WarDesk).open(hub(), HL.call, HL.toast)
+			end },
+			{ "defend the city", function()
+				h.require(h.clientRoot.CrownFront).on(hub(), h.service("Workspace"), HL.call, HL.toast, function() end, { open = true })
+			end },
+			{ "potion shop", function()
+				h.require(h.clientRoot.TravelDesk)(hub(), nil, HL.call, nil, nil, HL.toast, "shop")
+			end },
+			{ "invite a friend", function()
+				h.require(h.clientRoot.TravelDesk)(hub(), nil, HL.call, nil, nil, HL.toast, "friends")
+			end },
+			{ "players here", function()
+				h.ui("Together").open(hub(), HL.call, HL.toast)
+			end },
+			{ "guild war", function()
+				h.ui("GuildWar").open(hub(), HL.call, HL.toast)
+			end },
+			{ "guild maker", function()
+				h.ui("GuildMaker").open(hub(), HL.call, HL.toast)
+			end },
+			{ "stamps", function()
+				HL.ferryGuide()
+			end },
+			{ "city line", pushed({ transit = "Plaza" }) },
+			{ "enter the gate", pushed({ raidChoice = true, alone = false, crew = {}, gate = { rank = 2, name = "The Sunken Hall", place = "the plaza", holder = "Nobody holds it", fee = 0 } }) },
+			{ "somebody in the street", pushed({ lifeTalk = { key = "test", name = "Mina", title = "From your school days", text = "You came back. I wasn't sure you would.", choices = { { i = 1, label = "Sit with her", hint = "She smiles" }, { i = 2, label = "Another time" } } } }) },
 			{ "city's guild", life("openGuild") },
 			{ "forge", life("openForge") },
 			{ "association", life("openAssociation") },

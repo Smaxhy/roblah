@@ -105,18 +105,166 @@ local F={}
 local Theme=require(script.Parent.UI.Theme)
 local Kit=require(script.Parent.UI.Kit)
 local UC=Theme.colors
-local panel,header,brief,chip
-local buttons,skies={},{}
-local state,locked,stamp=nil,false,0
-local story=nil
+--[[ THE WINDOW "Defend the city" (UI/Kit's one window; Kit.ask: soft shapes while the answer is on its way, a
+line when it is slow, TRY AGAIN when it doesn't come). It shows one of three things: nobody attacks (what it
+is, and one button that calls it), the three districts with a way to each, or the call on channel 30. While
+the attack is on the server says how it stands every second: the words and the bars change in their places,
+and the page is only made again when a district is won, lost or its boss comes. ]]
+local up:any=nil       -- the window that is open: { w, ask, sign, rows }
+local chip:any=nil     -- DEFEND CITY, over the street while the attack is on (client/HudSlots gives it its place)
+local skies={}
+local state:any,stamp=nil,0
+local locked=false
+local env:any=nil      -- { gui, root, call, toast, sound }
+
+local function gone(): boolean
+    return up==nil or not up.w.frame.Parent
+end
+local function close()
+    local u=up
+    up=nil
+    if u then u.w.close() end
+end
 function F.clear()
     stamp+=1
     for k,v in skies do v:Destroy() skies[k]=nil end
-    if panel then panel.Visible=false chip.Visible=false end
+    if chip then chip.Visible=false end
     state=nil
-    story=nil
+    if not gone() then close() end
 end
+
+-- how a district stands, in a few words -> words, how full its bar is, the bar's colour
+local function told(row:any): (string,number,Color3)
+    if row.state=="held" then return "Won. It is safe now.",1,UC.good end
+    if row.state=="lost" then return "Lost. Help the others.",0,UC.bad end
+    if row.siegeTime then return "Hit it down to "..tostring(row.goal).."% in "..row.siegeTime.." s, or a tower falls!",(row.percent or 0)/100,UC.bad end
+    if row.boss then return row.boss..": "..tostring(row.percent).."% health left",(row.percent or 0)/100,UC.bad end
+    if row.delay>0 then return "They break in here in "..row.delay.." s",(row.hp or 0)/100,UC.accent end
+    return "Wave "..math.max(1,row.wave).." of 3. Shield "..row.hp.."%",(row.hp or 0)/100,UC.accent
+end
+local function there(row:any): string
+    return if row.count==1 then "1 Hunter here" else row.count.." Hunters here"
+end
+local function clock(t:number?): string
+    return string.format("%d:%02d",math.floor((t or 0)/60),(t or 0)%60)
+end
+-- (one press at a time, and what comes back goes on the page)
+local function press(payload:any,then_:(any)->())
+    if locked then return end
+    locked=true
+    local res=env.call("hwSiege",payload)
+    locked=false
+    if not res or not res.ok then
+        env.toast(res and res.error or "No answer. Try again.")
+        return
+    end
+    then_(res)
+end
+
+-- nobody attacks: what it is, and one button that starts it
+local function quiet(w:any)
+    local list=w.body
+    Kit.note(list,"Three Crown monsters break into three districts. Everyone in this city fights together.",1)
+    Kit.section(list,"How you win",2)
+    for i,step in {{"Go to a district","Beat three waves there, then its Crown"},{"Bring people to safety","It repairs the district's shield"},{"Win two districts","Then the last fight starts at the plaza"}} do
+        Kit.row({parent=list,name="Step"..i,order=2+i,title=i..". "..step[1],sub=step[2]})
+    end
+    Kit.button({name="CallInvasion",text="Call the invasion",style="primary",size=UDim2.new(1,0,0,56),order=10,zIndex=list.ZIndex+1,parent=list,onClick=function()
+        press({mode="start"},function(res)
+            if res.data then F.on(env.gui,env.root,env.call,env.toast,env.sound,res.data) end
+        end)
+    end})
+    Kit.note(list,"You can call it once you finished The Old Crowns in your life. Friends in this city can join from here.",11)
+end
+
+-- the call on channel 30: what they ask, two answers, or later
+local function ring(w:any,story:any)
+    local list=w.body
+    w.title.Text="Channel 30: "..story.voice
+    Kit.note(list,story.line,1)
+    for i,c in {{"shelter","Count the footsteps on the way out.","From now on people you save repair more of the shield"},{"strike","Break the crown when it rings.","From now on you hit a Crown 20% harder while it charges"}} do
+        Kit.row({parent=list,name="Choice"..i,order=1+i,title=c[2],sub=c[3],open=true,onClick=function()
+            press({mode="reply",choice=c[1]},function(res)
+                if state or gone() then env.toast(res.note) return end
+                env.sound("holy.chime",nil,.76,1.08)
+                w.clear()
+                w.title.Text="The call has ended"
+                Kit.note(list,res.note,1)
+                Kit.button({name="Done",text="Done",style="primary",size=UDim2.new(1,0,0,44),order=2,zIndex=list.ZIndex+1,parent=list,onClick=close})
+            end)
+        end})
+    end
+    Kit.button({name="Choice3",text="Decide later",style="ghost",size=UDim2.new(1,0,0,44),order=9,zIndex=list.ZIndex+1,parent=list,onClick=close})
+end
+
+-- the attack: how long it still goes, and a card for each district with the way there
+local function sign(d:any): string
+    local out={tostring(d.phase)}
+    for _,row in d.rows do table.insert(out,row.label..row.state..tostring(row.boss)..tostring(row.siegeTime~=nil)) end
+    return table.concat(out,"|")
+end
+local function front(w:any,d:any)
+    local list=w.body
+    local final=d.phase=="throne"
+    local now=sign(d)
+    if up.sign~=now or not (up.left and up.left.Parent) then
+        up.sign=now
+        w.clear()
+        w.title.Text=if final then "The last fight" else "Defend the city"
+        up.left=Kit.note(list,"",1)
+        local items={}
+        for i,row in d.rows do
+            local words,fill,color=told(row)
+            local over=row.state=="held" or row.state=="lost"
+            table.insert(items,{id=i,title=row.label,line=words,icon="act.shield",tint=palette[row.key],dim=over,
+                bar={fill,nil,color},facts=if over then nil else {{there(row),UC.sub}},
+                buttons=if over then nil else {{"Go there",function()
+                    press({mode="join",id=state and state.id,phase=state and state.phase,index=i},close)
+                end,if final then "primary" else "secondary",name="Go"..i}}})
+        end
+        up.grid,up.rows=Kit.deals(list,2,items,{name="Districts",prefix="District_",cols=1})
+        Kit.note(list,if final then "When both circles glow, stand in the clear ring between them." else "Win two of the three. Beat three waves in a district and its Crown comes.",3)
+    end
+    up.left.Text=(if final then "Everybody to the plaza! " else "")..clock(d.time).." left"
+    for i,row in d.rows do
+        local h=up.rows[i]
+        if h then
+            local words,fill,color=told(row)
+            if h.line then h.line.Text=words end
+            if h.bar then h.bar.set(fill,true) h.bar.fill.BackgroundColor3=color end
+            local facts=h.frame:FindFirstChild("Facts")
+            local fact=facts and facts:FindFirstChild("Fact1")
+            local label=fact and (if fact:IsA("TextLabel") then fact else fact:FindFirstChildWhichIsA("TextLabel",true))
+            if label then label.Text=there(row) end
+        end
+    end
+end
+local function draw(d:any)
+    local w=up.w
+    if d.rows then front(w,d) return end
+    up.sign=nil
+    w.clear()
+    w.title.Text="Defend the city"
+    if d.story then ring(w,d.story) else quiet(w) end
+end
+local function openWindow()
+    if not gone() then return end
+    local w=Kit.window({parent=env.gui,name="OldCrowns",title="Defend the city",size=Kit.FRAME.card,zIndex=94,onClose=function() if up then up=nil end end})
+    up={w=w,rows={}}
+    local mine=up
+    up.ask=Kit.ask({parent=w.body,shape="rows",count=4,go=false,closed=function() return up~=mine or not w.frame.Parent end,ask=function()
+        local res,why=Kit.good(env.call("hwSiege",{mode="view"}))
+        if not res then return nil,why end
+        return res.data or {story=res.story}
+    end,show=function(d)
+        -- (both at once: the fight is on, and somebody is on the line)
+        if d.rows then F.on(env.gui,env.root,env.call,env.toast,env.sound,d) else draw(d) end
+    end})
+    up.ask.go()
+end
+
 function F.on(gui,root,call,toast,sound,d)
+    env={gui=gui,root=root,call=call,toast=toast,sound=sound}
     if d.incoming then
         sound("bell.ring",nil,.8,.84)
         toast("Open Defend City to answer your younger self.",{notice="important",title="CHANNEL 30",key="channel30"})
@@ -125,91 +273,26 @@ function F.on(gui,root,call,toast,sound,d)
     if d.message then toast(d.message,{notice="say"}) return end
     if d.star or d.fall or d.impact then effects(root,d,sound) return end
     if d.closed then F.clear() return end
-    if not panel then
+    if not chip or not chip.Parent then
         chip=Kit.new("TextButton",{Name="DefendCity",Text="DEFEND CITY",AutoButtonColor=true,Visible=false,AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,47),Size=UDim2.fromOffset(190,36),BackgroundColor3=UC.panel,BackgroundTransparency=.1,BorderSizePixel=0,TextColor3=UC.text,FontFace=Theme.fonts.display,TextSize=14,ZIndex=56,Parent=gui},{Kit.corner(10),Kit.stroke(UC.strokeHi,1,Kit.KEYLINE)})
-        chip.Activated:Connect(function() panel.Visible=not panel.Visible end)
-        panel=Kit.panel({Name="OldCrowns",AutomaticSize=Enum.AutomaticSize.None,Size=UDim2.fromOffset(360,330),AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Visible=false,ZIndex=56,Parent=gui})
-        local scale=Instance.new("UIScale",panel)
-        local function resize()
-            scale.Scale=math.clamp(math.min(gui.AbsoluteSize.X/376,gui.AbsoluteSize.Y/354),.55,1)
-        end
-        resize()
-        gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
-        header=Kit.new("TextLabel",{Name="Title",BackgroundTransparency=1,Position=UDim2.fromOffset(16,12),Size=UDim2.fromOffset(280,30),Text="The Old Crowns",FontFace=Theme.fonts.title,TextSize=22,TextColor3=UC.text,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=57,Parent=panel})
-        ;(require(script.Parent.UI.Layers) :: any).toggle(panel,{shade=UC.shade,see=.34}) -- (one window at a time: it stayed over the next one)
-        Kit.closeButton(panel,function() panel.Visible=false end,58).Position=UDim2.new(1,-6,0,6)
-        brief=Kit.new("TextLabel",{Name="Brief",BackgroundTransparency=1,Position=UDim2.fromOffset(16,46),Size=UDim2.fromOffset(328,70),Text="",FontFace=Theme.fonts.ui,TextSize=13,TextColor3=UC.sub,TextWrapped=true,TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Top,ZIndex=57,Parent=panel})
-        for i=1,3 do
-            local b
-            b=Kit.button({name="Choice"..i,text="",plain=true,style="secondary",size=UDim2.fromOffset(328,58),position=UDim2.fromOffset(16,124+(i-1)*66),textSize=13,zIndex=57,parent=panel,onClick=function()
-                if locked or not b.Visible then return end
-                if story then
-                    if i==3 then panel.Visible=false return end
-                    locked=true
-                    local result=call("hwSiege",{mode="reply",choice=if i==1 then "shelter" else "strike"})
-                    locked=false
-                    if not result or not result.ok then toast(result and result.error or "Try again.") return end
-                    story=nil
-                    if state then toast(result.note) return end
-                    sound("holy.chime",nil,.76,1.08)
-                    header.Text="The call has ended"
-                    brief.Size=UDim2.fromOffset(328,180)
-                    brief.Text=result.note
-                    for _,other in buttons do other.Visible=false end
-                    return
-                end
-                local row=state and state.rows[i]
-                if row and (row.state=="held" or row.state=="lost") then return end
-                locked=true
-                local res=call("hwSiege",if row then {mode="join",id=state.id,phase=state.phase,index=i} else {mode="start"})
-                locked=false
-                if not res or not res.ok then toast(res and res.error or "Please try again.") return end
-                if res.data then F.on(gui,root,call,toast,sound,res.data) else panel.Visible=false end
-            end})
-            buttons[i]=b
-        end
+        chip.Activated:Connect(function() if gone() then openWindow() else close() end end)
     end
-    if d.open then
-        local res=call("hwSiege",{mode="view"})
-        if not res or not res.ok then toast(res and res.error or "Please try again.") return end
-        d=res.data or {story=res.story}
-        panel.Visible=true
-    end
+    if d.open then openWindow() return end
+    if not d.rows then return end
+    -- (no news of it for six seconds: it is over, or you are somewhere else)
     stamp+=1
     local token=stamp
-    if d.rows then task.delay(6,function() if stamp==token then F.clear() end end) end
-    story=d.story
-    brief.Size=UDim2.fromOffset(328,70)
-    if story then
-        state=nil
-        chip.Visible=false
-        header.Text="Channel 30: "..story.voice
-        brief.Text=story.line
-        for i,line in {"Count the footsteps on the way out.\nRescues repair 22 ward HP.","Break the crown when it rings.\n+20% damage during siege charges.","Let it ring. Decide later."} do
-            buttons[i].Text=line buttons[i].Visible=true buttons[i].TextColor3=UC.text
-        end
-        return
-    end
-    state=if d.rows then d else nil
-    chip.Visible=state~=nil
-    local final=d.phase=="throne"
-    header.Text=if final then "The Borrowed Voice" else "The Old Crowns"
-    chip.Text=(if final then "PLAZA" else "DEFEND CITY").."   "..math.floor((d.time or 0)/60)..string.format(":%02d",(d.time or 0)%60)
-    brief.Text=if not state then "Finished Old Crowns? Call an invasion for this server. Friends can join from Defend City. Hold two districts to reach the plaza."
-        elseif final then "Rally to Central Plaza. When both circles glow, stand in the clear strip between them."
-        else "Tap a district to rally. Beat three waves and its Crown. Send people to safety to repair the ward. Hold two districts."
+    task.delay(6,function() if stamp==token then F.clear() end end)
+    state=d
+    chip.Visible=true
+    chip.Text=(if d.phase=="throne" then "TO THE PLAZA" else "DEFEND CITY").."   "..clock(d.time)
     local keep={}
     local urgent=false
-    for i,b in buttons do
-        local row=d.rows and d.rows[i]
-        b.Visible=row~=nil or (not state and i==1)
-        if not row then b.Text="CALL INVASION" continue end
-        local done=row.state=="lost" or row.state=="held"
-        if not done then
+    for _,row in d.rows do
+        if row.state~="lost" and row.state~="held" then
             keep[row.key]=true
             if not skies[row.key] then skies[row.key]=crown(root,row) end
         end
-        b.TextColor3=if done then UC.faint else UC.text
         if row.siegeTime then
             local me=game:GetService("Players").LocalPlayer.Character
             if me and (me:GetPivot().Position-V(unpack(row.at))).Magnitude<170 then
@@ -217,10 +300,9 @@ function F.on(gui,root,call,toast,sound,d)
                 urgent=true
             end
         end
-        local info=if done then string.upper(row.state) elseif row.boss then row.boss.."  "..row.percent.."%" elseif row.delay>0 then "Breach in "..row.delay.."s" else "Wave "..math.max(1,row.wave).."/3"
-        b.Text="<b>"..row.label.."</b>   "..row.count.." here"..(if final or done then "" else "   Ward "..row.hp.."%").."\n"..info
     end
     chip.TextColor3=if urgent then UC.bad else UC.text
     for k,v in skies do if not keep[k] then v:Destroy() skies[k]=nil end end
+    if not gone() and up.ask.shown then draw(d) elseif not gone() then up.ask.set(d) end
 end
 return F
