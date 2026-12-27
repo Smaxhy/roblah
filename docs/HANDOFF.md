@@ -1744,6 +1744,8 @@ without them loads. Tests: `life_choice_check`, `life_people_check`, `main_story
 | The ways in: shared, and one boss's own | `client/BossStagings.luau`, `client/BossStagingsOwn.luau` |
 | Phase changes; last blows and ways to fall | `client/BossPhases.luau`; `client/LastBlow.luau` |
 | Playing, skipping, giving the camera back | `client/Cinematics.luau` (`bossIntro`, `midBoss`, `bossPhase`, `lastBlow`, `worldBoss`) |
+| Scenes with you in them: a Gate cleared, failed, its doors closing, a rank and a class gained | `client/GateScenes.luau` |
+| Scenes in the street: a Gate tears open, the old crowns rise, two Hunters face each other | `client/CityScenes.luau` (its header lists its tools; `tests/city_scenes_check`) |
 | The fight held for it | `server/HunterLive/Dungeon.luau`: `hold`, `phaseScene`, `lastBlow`, `D.skipIntro` |
 
 Hold times (`BossEntrances`):
