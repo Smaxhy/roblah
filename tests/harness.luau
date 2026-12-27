@@ -125,6 +125,23 @@ function Signal:Fire(...)
 		resume(co, ...)
 	end
 end
+-- (one event for each of a list, as a model put in the world says DescendantAdded for all of its parts)
+function Signal:Each(list, wrapped)
+	if #self.conns == 0 then
+		return
+	end
+	local conns = table.clone(self.conns)
+	table.insert(deferredQ, { co = coroutine.create(function()
+		for _, d in list do
+			local p = wrapped(d)
+			for _, conn in conns do
+				if conn.Connected then
+					resume(coroutine.create(conn.fn), p)
+				end
+			end
+		end
+	end), args = table.pack() })
+end
 function Signal:Wait()
 	if not coroutine.isyieldable() then
 		return nil
@@ -738,6 +755,25 @@ local function absolute(real, key: string)
 	return roblox.Vector2.new(w, h)
 end
 
+-- (RIG_REAL: DescendantAdded and DescendantRemoving, of whoever listens above the place)
+local treeWatched = false
+local function tellTree(real, from, name)
+	local list = nil
+	local a = from
+	while a do
+		local ap = proxyOf[a]
+		local sig = ap and signalsOf[ap] and signalsOf[ap][name]
+		if sig and #sig.conns > 0 then
+			if not list then
+				list = real:GetDescendants()
+				table.insert(list, 1, real)
+			end
+			sig:Each(list, wrap)
+		end
+		a = a.Parent
+	end
+end
+
 -- ── tags ────────────────────────────────────────────────────────────────────
 -- (RIG_REAL: CollectionService, as in Roblox: whoever asks hears of everything with their tag that comes
 -- into the game or leaves it. Lune has none, so whatever finds its parts by a tag broke at its start
@@ -866,6 +902,9 @@ function Methods.Destroy(p)
 		end
 		if next(tagGone) and inGame(real) then
 			tell(real, tagGone)
+		end
+		if treeWatched then
+			tellTree(real, real.Parent, "DescendantRemoving")
 		end
 		for _, d in real:GetDescendants() do
 			d.Parent = nil
@@ -1157,6 +1196,9 @@ meta.__index = function(p, key)
 		end
 		signalsOf[p] = signalsOf[p] or {}
 		signalsOf[p][key] = signalsOf[p][key] or Signal.new()
+		if Harness.net.real and (key == "DescendantAdded" or key == "DescendantRemoving") then
+			treeWatched = true
+		end
 		return signalsOf[p][key]
 	end
 	local m = Methods[key]
@@ -1367,8 +1409,14 @@ meta.__newindex = function(p, key, value)
 		error("The Parent property of " .. real.Name .. " is locked, it was destroyed", 2)
 	end
 	local was = tagsOn and key == "Parent" and inGame(real)
+	if treeWatched and key == "Parent" and real.Parent then
+		tellTree(real, real.Parent, "DescendantRemoving")
+	end
 	real[key] = value
 	fireChanged(p, key)
+	if treeWatched and key == "Parent" then
+		tellTree(real, value, "DescendantAdded")
+	end
 	if tagsOn and key == "Parent" and was ~= inGame(real) then
 		tell(real, if was then tagGone else tagAdded)
 	end
