@@ -296,9 +296,23 @@ function WS.install(pack: any): any
 	local INVITE_KINDS = { friend = "friend", partner = "friend", mother = "family", father = "family", sibling = "family", child = "family", grandparent = "family", mentor = "mentor", rival = "rival" }
 	local KIND_WEIGHT = { friend = 3, family = 3, mentor = 2, rival = 1.5 }
 	local Party = require(Engine:WaitForChild("Party")) :: any
+	-- (Mum is Mum; and nobody posts a parcel to the next room)
+	local function named(life: any, rel: any): string
+		local fam = pack.family
+		return if fam and fam.isKin(rel) then fam.call(life, rel) else tostring(rel.first)
+	end
+	local function roof(life: any, rel: any): boolean
+		local fam = pack.family
+		return if fam and fam.isKin(rel) then fam.under(life, rel) else (life.age or 0) < 18
+	end
 	local function kindWord(rel: any): string
 		local k = pack.relationKinds and pack.relationKinds[rel.kind]
 		return string.lower((k and k.name) or rel.kind or "friend")
+	end
+	-- "your sister Mina", "your friend Joon": not "your sibling", like a form
+	local function whoIs(life: any, rel: any): string
+		local fam = pack.family
+		return if fam and fam.isKin(rel) then fam.whose(life, rel) else "your " .. kindWord(rel) .. " " .. tostring(rel.first)
 	end
 	-- (free(group): whether that kind of person still has something to ask: without it a year's
 	-- asking was lost whenever the dice named somebody who had already asked)
@@ -361,14 +375,14 @@ function WS.install(pack: any): any
 		local rel = ws and ws.inviter and sim and sim.relationById and sim:relationById(life, ws.inviter)
 		if rel then
 			ctx.inviter = rel.first
-			ctx.inviterWho = "your " .. kindWord(rel) .. " " .. rel.first
+			ctx.inviterWho = whoIs(life, rel)
 		else
 			ctx.inviter = (ws and ws.strangerName and string.match(ws.strangerName, "^(%S+)")) or "a Hunter"
 			ctx.inviterWho = ctx.inviter
 		end
 		local lost = ws and ws.lost and sim and sim.relationById and sim:relationById(life, ws.lost)
 		local missing=ws and ws.missing and sim and sim.relationById and sim:relationById(life,ws.missing)
-        ctx.missingPerson=if missing then "your "..kindWord(missing).." "..missing.first else (ws and ws.missingName) or "someone from your family"
+        ctx.missingPerson=if missing then whoIs(life, missing) else (ws and ws.missingName) or "someone from your family"
         ctx.lost = if lost then lost.first else "them"
 		ctx.lostKind = if lost then kindWord(lost) else "family"
 		-- Each life recognises a different trace of the original rescue network.
@@ -569,14 +583,17 @@ function WS.install(pack: any): any
 				bump("charisma", 1, deltas)
 				-- (said once in a while, and never the same way twice running)
 				local CLOSE = {
-					" rang about nothing, and stayed on the phone for an hour.", " saved you the crispy bit.", " still waits up. They say they were awake anyway.",
-					" told a stranger all about you, on a bus, with you sitting next to them.", " sent you a parcel. Socks, and a pear.", " doesn't ask how it went any more. They look, and put the kettle on.",
+					" saved you the crispy bit.", " still waits up, and has always just been on the way to bed.", " told a stranger all about you, on a bus, with you sitting right there.",
+					" doesn't ask how it went any more. One look, and the kettle's on.",
+					-- (these two only from another roof)
+					" rang about nothing, and stayed on the phone for an hour.", " sent you a parcel. Socks, and a pear.",
 				}
 				ws.closeN = (ws.closeN or Rng.int(ws, 0, 5)) + 1
-				local text = close.first .. CLOSE[ws.closeN % #CLOSE + 1]
+				local who = named(life, close)
+				local text = who .. CLOSE[ws.closeN % (if roof(life, close) then 4 else #CLOSE) + 1]
 				if (close.rank or 0) > 0 and letterOf(life) and flags.licensed then
 					bump(if Rng.chance(ws, 0.5) then "strength" else "agility", 1, deltas)
-					text = close.first .. ({ " beat you to the top of the hill on Sunday, in their Gate boots, and was sick, and denied it.", " is a Hunter too. On Sundays you train, and argue about whose turn it is to fall over.", " checked your straps without asking. You checked theirs." })[ws.closeN % 3 + 1]
+					text = who .. ({ " beat you to the top of the hill on Sunday, in full Gate boots, and was sick, and denied it.", " is a Hunter too. On Sundays you train, and argue about whose turn it is to fall over.", " checked your straps without asking. You did the same." })[ws.closeN % 3 + 1]
 				end
 				sim:push(life, report, { kind = "log", text = text, deltas = deltas, thread = "people" })
 			elseif cold then
@@ -584,7 +601,7 @@ function WS.install(pack: any): any
 				local deltas = {}
 				bump("willpower", -1, deltas)
 				bump("charisma", -1, deltas)
-				sim:push(life, report, { kind = "log", text = "You and " .. cold.first .. " still aren't talking. You wrote a message, and looked at it, and put the phone down.", deltas = deltas, thread = "people" })
+				sim:push(life, report, { kind = "log", text = "You and " .. named(life, cold) .. " still aren't talking. " .. (if roof(life, cold) then "At supper the salt goes the long way round." else "You wrote a message, and looked at it, and put the phone down."), deltas = deltas, thread = "people" })
 			end
 		end
 

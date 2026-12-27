@@ -1955,7 +1955,8 @@ function Party.rosterMeet(sim: any, life: any, report: any)
 	for _, d in roster do
 		if type(d) == "table" and type(d.id) == "string" and not d.canon and not life.flags["met_" .. d.id] then
 			local age = if type(d.born) == "number" then (life.year or 0) - d.born else 30
-			if age >= 16 and age <= 75 and math.abs(age - life.age) <= 30 then
+			-- (metBy: somebody whose story is a child's is met as a child, or not at all)
+			if age >= 16 and age <= (d.metBy or 75) and math.abs(age - life.age) <= 30 then
 				local w = if d.home ~= nil and d.home == life.district then 5 else 1
 				-- (pack.variety) who is in this life's world, and who this player met lately
 				local variety = sim.pack.variety

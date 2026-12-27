@@ -50,7 +50,7 @@ local OpeningData = require(script.Parent:WaitForChild("OpeningData"))
 local LS = {}
 
 LS.TOKENS = {
-	lsPal = 1, lsRival = 1, lsMentor = 1, lsKin = 1, lsKinWho = 1, lsKinWhoC = 1, lsPromise = 1, lsRank = 1, lsAgo = 1, lsAgoWords = 1,
+	lsPal = 1, lsRival = 1, lsMentor = 1, lsKin = 1, lsKinWho = 1, lsKinWhoC = 1, lsKinA = 1, lsKinB = 1, lsPromise = 1, lsRank = 1, lsAgo = 1, lsAgoWords = 1,
 	lsCrew = 1, lsCrewShort = 1, lsDid = 1, lsHurt = 1, lsBox = 1, lsHeir = 1, lsHeirC = 1, lsRivalThing = 1,
 }
 
@@ -230,7 +230,13 @@ function LS.install(pack: any): any
 		local o = life.origin
 		local parent = relOfKind(life, if Rng.chance(ls, 0.5) then { "mother", "father" } else { "father", "mother" })
 		local sib = relOfKind(life, { "sibling" })
-		local gran = relOfKind(life, { "grandparent" })
+		-- (her story says "she": only somebody you call Gran)
+		local gran = nil
+		for _, r in life.relations or {} do
+			if gran == nil and r.alive and r.kind == "grandparent" and r.userId == nil and not (pack.family and starts(pack.family.call(life, r), "Grandpa")) then
+				gran = r
+			end
+		end
 		local list, ws = {}, {}
 		local function offer(line: string, rel: any, w: number)
 			if rel then
@@ -245,7 +251,7 @@ function LS.install(pack: any): any
 		offer("nights", parent, if o == "single" then 4 elseif o == "ordinary" then 1 else 0)
 		offer("two", sib, if o == "doctor" or o == "military" then 4 else 2.6)
 		offer("gran", gran, if o == "grandparents" then 6 else 0.8)
-		offer("money", parent or gran, if o == "wealthy" then 6 else 0)
+		offer("money", parent or relOfKind(life, { "grandparent" }), if o == "wealthy" then 6 else 0)
 		if #list == 0 and life.age == 0 then
 			-- (nobody any of these is about: there's an older brother or sister after all)
 			offer("two", sim:addRelation(life, { kind = "sibling", age = { 2, 5 }, bond = 60 }), 1)
@@ -1620,6 +1626,9 @@ function LS.install(pack: any): any
 		end
 		ctx.lsKinWho = if word then "your " .. word else ctx.lsKin
 		ctx.lsKinWhoC = cap(ctx.lsKinWho)
+		-- (the first time a later card says it: "your mum Chaewon", "your sister Yejun". Years have gone by)
+		ctx.lsKinA = if kin and pack.family then pack.family.whose(life, kin) else ctx.lsKin
+		ctx.lsKinB = cap(ctx.lsKinA)
 		ctx.lsPromise = if f.ls_p_together then "stick together" elseif f.ls_p_out then "get out of here" elseif f.ls_p_street then "look after the street" else "do something that mattered"
 		local day = life.gw and life.gw.rankDay
 		local r = (day and day.rank) or tonumber(table.find({ "e", "d", "c", "b", "a", "s" }, letterOf(life) or "")) or 1

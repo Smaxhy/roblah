@@ -33,9 +33,9 @@ local OPENING = "Rank Day. Every twelve-year-old in {gCity} lines up at the Asso
 
 local REVEAL = {
 	E = "A faint glow, low in the glass. 'E-rank,' says the tester, kindly. {gClass}. Most of the hall got the same. Most Hunters ever have.",
-	D = "Light climbs a little way up the glass and holds. 'D-rank. A {gClass}.' A few kids behind you clap.",
+	D = "Light climbs a little way up the glass and holds. 'D-rank. {gClass}.' A few kids behind you clap.",
 	C = "The orb glows a steady blue, halfway up. The tester looks up for the first time today. 'C-rank. {gClass}. A good number.'",
-	B = "Light floods the glass. A supervisor hurries over. 'B-rank. A {gClass}.' Phones come out all down the line.",
+	B = "Light floods the glass. A supervisor hurries over. 'B-rank. {gClass}.' Phones come out all down the line.",
 	A = "The orb blazes white and the hall goes quiet. The supervisor checks it three times. 'A-rank. {gClass}.' Your parent grips the railing.",
 	S = "The orb blazes white, then cracks like ice. A second orb reads the same: S-rank, {gClass}. Nobody moves. Then every phone in the hall rings.",
 }

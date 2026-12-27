@@ -61,7 +61,7 @@ return {
 		{ "Stand still", "You'd been first through a Gate. You were hosed down in the yard like a dog, and rolled in a towel, and given soup. You stood where you were told.", { bond = 5, home = 3, body = 3, mem = "You stood still for the hose." } },
 		{ "Hug {fy} anyway", "'Not in my good COAT,' said {fy}, and hugged back. That coat's never been the same. {fy} won't have it cleaned.", { bond = 10, sanity = 4, mem = "You ruined the good coat. They won't have it cleaned." } },
 	}),
-	card("fyb_gate_alone", { day = "gate", mood = { "cold", "alone" } }, "bus", "Two Missed Stops", "You went into a Gate, and you came out again, and there's nobody to tell. It's the last bus. There's dust in your ears. The driver looks at you in his mirror. 'Long day?' he says.", {
+	card("fyb_gate_alone", { day = "gate", mood = { "cold", "alone" }, want = function(life, _, api) return api.housemate(life) == nil end }, "bus", "Two Missed Stops", "You went into a Gate, and you came out again, and there's nobody to tell. It's the last bus. There's dust in your ears. The driver looks at you in his mirror. 'Long day?' he says.", {
 		{ "Tell him all of it", "He missed two stops. There was nobody else on, so nobody minded. At the end he got up and shook your hand, and then he had to sit down.", { charisma = 2, sanity = 5 } },
 		{ "'Long day.'", "He turned the heating up and the radio down. He drove the last bit very smoothly, for a bus.", { willpower = 2, sanity = 2 } },
 		{ "Get off early, and walk", "You walked the whole way, down the middle of the road. You weren't even tired. It was yours, all of it, and nobody asked.", { strength = 2, vitality = 2 } },
@@ -94,7 +94,7 @@ return {
 		{ "Read out the names", "The bus was full. You read them quite quietly. By the third one somebody had turned the radio off. Nobody got off till you'd finished.", { willpower = 3, sanity = -2, name = 2 } },
 		{ "Get off, and go to that street", "There were flowers, and people with brooms. Nobody asked you who you were. There was one broom left over.", { willpower = 2, strength = 1, body = -2, name = 3 } },
 	}),
-	card("fyb_loss_alone", { day = "loss", mood = { "cold", "alone" }, want = function(life) return life.fam.how ~= "let" end }, "night", "Table For One", "It went wrong in there, and it's two in the morning, and you're not going home, because there's nobody in it. The diner by the depot is open. The cook looks at your coat. He turns the sign round to CLOSED, and starts frying something.", {
+	card("fyb_loss_alone", { day = "loss", mood = { "cold", "alone" }, want = function(life, _, api) return life.fam.how ~= "let" and api.housemate(life) == nil end }, "night", "Table For One", "It went wrong in there, and it's two in the morning, and you're not going home, because there's nobody in it. The diner by the depot is open. The cook looks at your coat. He turns the sign round to CLOSED, and starts frying something.", {
 		{ "Eat, and say nothing", "It was eggs. He sat two tables away and did his crossword till it got light. He asked you for a word with nine letters.", { sanity = 6, vitality = 2 } },
 		{ "Wash up afterwards", "You did every pan he had. It was a good thing to do with your hands. The next week there was an apron on the hook, and nobody said whose.", { willpower = 3, sanity = 3, take = "cook at the diner by the depot" } },
 	}),
@@ -104,7 +104,7 @@ return {
 		{ "Give {fy} a key", "{fy} looked at it and put it on the ring, between two others. {fy} has never used it. {fy} takes it out on the bus, sometimes.", { bond = 12, mem = "You gave them a key." } },
 		{ "'Leave them. I want it empty.'", "They took the chairs home again, on the bus. {fy} forgot one. {fy} says that it was forgotten.", { willpower = 3, bond = -5, mem = "You sent the chairs home. All but one." } },
 	}),
-	card("fyb_home_alone", { day = "home", mood = { "cold", "alone" } }, "home", "A Very Quiet Doorbell", "Your own front door. You own a kettle. At seven you try the doorbell, from outside, to hear what it's like when somebody comes. It's a nice bell. You go in and say, 'Who is it?'", {
+	card("fyb_home_alone", { day = "home", mood = { "cold", "alone" }, want = function(life, _, api) return api.housemate(life) == nil end }, "home", "A Very Quiet Doorbell", "Your own front door. You own a kettle. At seven you try the doorbell, from outside, to hear what it's like when somebody comes. It's a nice bell. You go in and say, 'Who is it?'", {
 		{ "Ring at the door across the hall", "A man with a spoon opened it. 'Are you the bell?' he said. You had half of what was in the pan. It was meant for two, he told you. It usually was.", { charisma = 3, sanity = 4, take = "from across the hall" } },
 		{ "Lock it, and sleep in every room", "One night in each. The kitchen was best. Nobody knows where you are, and it's like having a coat with a good lining.", { willpower = 3, sanity = 2 } },
 	}),

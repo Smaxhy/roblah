@@ -341,6 +341,7 @@ function C.side(s: any): { any }
 		w.notFlags = addFlag(w.notFlags, "hc_on_" .. (n + 1))
 		w.notFlags = addFlag(w.notFlags, "hc_done_" .. (n + 1))
 	end
+	w.notFlags = addFlag(w.notFlags, "hc_told") -- (the Wren Team is home: nobody's waiting for them any more)
 	w.chance = s.chance or 0.6
 	w.district = w.district or C.KOREA
 	local e = card(n, s, w)
