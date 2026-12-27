@@ -91,6 +91,12 @@ local function kit(P: any, S: any, api: any, hue: Color3, element: string?): any
 		p.Name = "Set"
 		p.Size, p.CFrame, p.Color, p.Material, p.Transparency = size, cf, color, material, clear or 0
 		p.Parent = S.folder
+		if material == M.Neon then
+			-- (light, never a lit block: client/FxShipped lays a Beam along it, which follows the part)
+			pcall(function()
+				(require((script.Parent :: any).FxShipped) :: any).wear(p, false, "rod", true)
+			end)
+		end
 		return p
 	end
 	K.light = function(at: Vector3, color: Color3, bright: number, range: number): any
@@ -309,7 +315,7 @@ function CityScenes.opens(P: any, S: any, d: any, api: any): boolean
 		api.call("CombatFx", "shake", 0.9)
 		K.fx("ring", at + UP * 0.1, size * 1.5)
 		K.fx("ring", core, size * 0.9, { up = true, t0 = 0.05 })
-		K.fx("shockwall", at, size * 1.3)
+		K.fx("shockwall", at, size * 0.85)
 		K.fx("dust", at, size * 0.9, { n = 14 })
 		K.fx("sparks", core, size * 0.6, { n = 24, dir = out, spread = 75 })
 		api.sound("gate.open", core, { rank = d.rank })
@@ -404,8 +410,19 @@ function CityScenes.crown(P: any, S: any, d: any, api: any): boolean
 	for i = 1, n do
 		rim[i] = K.part(V(1, 0.5, 0.5), F(top), GOLD:Lerp(WHITE, 0.25), M.Neon)
 	end
+	-- (its edge burns, and the cloud is smoke: lit blocks and grey wedges this size are lit blocks and grey wedges)
+	local Lit, Pieces = client("FxShipped"), client("FxPieces")
+	for _, q in rim do
+		if Lit then
+			Lit.wear(q)
+		end
+	end
 	for i = 1, n do
-		cloud[i] = K.part(V(1, 1, 1), F(top), rgb(34, 30, 48):Lerp(rgb(92, 74, 70), i % 5 / 6), M.SmoothPlastic, 0.1, "WedgePart")
+		local tint = rgb(34, 30, 48):Lerp(rgb(92, 74, 70), i % 5 / 6)
+		cloud[i] = K.part(V(1, 1, 1), F(top), tint, M.SmoothPlastic, if Pieces then 1 else 0.1, "WedgePart")
+		if Pieces then
+			Pieces.fog({ low = K.low }, cloud[i], tint, 10, { thick = 0.8, rate = 5 })
+		end
 	end
 	K.every(function(t: number)
 		local k = smooth(clamp01((t - 0.25) / 1.1))
@@ -421,7 +438,9 @@ function CityScenes.crown(P: any, S: any, d: any, api: any): boolean
 			local far = r + 5 + (i * 5 % 9)
 			q.Size = V(3 + i % 4, 4 + (i % 3) * 3, 9 + (i % 5) * 3)
 			q.CFrame = F(top + UP * (1.5 + i % 4 * 1.4)) * A(0, a, 0) * F(far, 0, 0) * A(rad(80), rad(i * 37), 0)
-			q.Transparency = 1 - 0.92 * k
+			if not Pieces then
+				q.Transparency = 1 - 0.92 * k
+			end
 		end
 	end)
 	-- the crown: a band and nine teeth of black iron, light in their seams

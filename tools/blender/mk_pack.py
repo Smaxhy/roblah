@@ -53,20 +53,25 @@ def flat(g, slots, plain=False):
     """welded, in the unit box; colours (slot, tone) a triangle. plain: a glow, all one slot"""
     q = np.round(np.array(g.v, float), 4)
     uniq, inv = np.unique(q, axis=0, return_inverse=True)
-    inv = inv.reshape(-1)
+    inv, Q, U = inv.reshape(-1).tolist(), q.tolist(), uniq.tolist()
+    at = {s: i for i, s in enumerate(slots)}
     pal, pi, tris, cols = [], {}, [], []
     for f, t, s in zip(g.f, g.t, g.s):
-        c = (255 if plain else slots.index(s), max(1, min(255, int(round(t * 21)) * 6)))
+        c = (255 if plain else at[s], max(1, min(255, int(round(t * 21)) * 6)))
         if c not in pi:
             pi[c] = len(pal)
             pal.append(c)
         # (cut from the corner that is also first on the mirrored side, so a face and its mirror image
         # are stored once)
-        k0 = min(range(len(f)), key=lambda i: (q[f[i]][1], q[f[i]][2], abs(q[f[i]][0]), q[f[i]][0]))
+        k0 = min(range(len(f)), key=lambda i: (Q[f[i]][1], Q[f[i]][2], abs(Q[f[i]][0]), Q[f[i]][0]))
         f = list(f[k0:]) + list(f[:k0])
         for i in range(1, len(f) - 1):
-            a, b, d = int(inv[f[0]]), int(inv[f[i]]), int(inv[f[i + 1]])
-            if a == b or b == d or a == d or np.linalg.norm(np.cross(uniq[b] - uniq[a], uniq[d] - uniq[a])) < 1e-7:
+            a, b, d = inv[f[0]], inv[f[i]], inv[f[i + 1]]
+            if a == b or b == d or a == d:
+                continue
+            (x, y, z), (x1, y1, z1), (x2, y2, z2) = U[a], U[b], U[d]
+            x1, y1, z1, x2, y2, z2 = x1 - x, y1 - y, z1 - z, x2 - x, y2 - y, z2 - z
+            if (y1 * z2 - z1 * y2) ** 2 + (z1 * x2 - x1 * z2) ** 2 + (x1 * y2 - y1 * x2) ** 2 < 1e-14:
                 continue
             tris.append((a, b, d))
             cols.append(pi[c])
@@ -86,15 +91,15 @@ def key(v, t, pal, cols, mid, mirror=False):
     """the same for the same shape, whatever order its corners came in"""
     q = np.round(v * 10000).astype(np.int64)
     q = (2 * q - q.min(0) - q.max(0)) * (np.array([-1, 1, 1]) if mirror else 1)
-    fs = []
-    for f, c in zip(t, cols):
-        p = [tuple(q[i]) for i in f]
-        if mirror:
-            p = p[::-1]
-        i = p.index(min(p))
-        fs.append((tuple(p[i:] + p[:i]), pal[c]))
-    fs.sort()
-    return hashlib.md5(repr(fs).encode()).hexdigest()
+    at, rank = np.unique(q, axis=0, return_inverse=True)
+    f = rank.reshape(-1)[t]
+    if mirror:
+        f = f[:, ::-1]
+    f = f[np.arange(len(f))[:, None], (f.argmin(1)[:, None] + np.arange(3)) % 3]
+    c = np.array([a * 256 + b for a, b in pal], np.int64)[np.array(cols, np.int64)]
+    f = np.column_stack([f, c])
+    f = f[np.lexsort(f.T[::-1])]
+    return hashlib.md5(at.tobytes() + b"|" + f.tobytes()).hexdigest()
 
 
 GRID = 4095

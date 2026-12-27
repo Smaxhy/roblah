@@ -1859,7 +1859,7 @@ function PlayFx.move(d: any)
 				return
 			end
 			-- (always forward, the way the camera looks: you steer, you don't stop)
-			local cam = workspace.CurrentCamera
+			local cam = (game:GetService("Workspace") :: any).CurrentCamera
 			local f = cam and cam.CFrame.LookVector or root.CFrame.LookVector
 			local flat = V(f.X, 0, f.Z)
 			if flat.Magnitude > 0.05 then

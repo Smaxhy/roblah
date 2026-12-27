@@ -1005,7 +1005,12 @@ local function goAway(kind: string)
 		S.rain.Rate = 0
 		S.snow.Rate = 0
 	end
-	if kind == "paused" then
+	if kind == "film" then
+		-- (somebody else's place fills the screen: out of the picture as it is, whole, till that's over)
+		pcall(function()
+			S.root.Parent = nil
+		end)
+	elseif kind == "paused" then
 		-- out of Workspace altogether (the live city's frames are its own), the Gates and sets dropped
 		for _, g in S.gates do
 			dropGate(g)
@@ -1087,7 +1092,7 @@ end
 local function comeBack()
 	local was = S.away
 	S.away = nil
-	if was == "paused" then
+	if was == "paused" or was == "film" then
 		pcall(function()
 			S.root.Parent = Workspace
 		end)
@@ -1365,7 +1370,7 @@ local function step(dt: number)
  if not S.cine and not S.hold and sinceUpdate<1/24 then return end
  dt=math.min(sinceUpdate,.1)
  sinceUpdate=0
-	local away = if Skyline.paused == true then "paused" elseif Lighting:FindFirstChild("LifeSimWorldGrade") then "world" else nil
+	local away = if Skyline.paused == true then "paused" elseif S.filming then "film" elseif Lighting:FindFirstChild("LifeSimWorldGrade") then "world" else nil
 	if away == "paused" then
 		-- (paused by the plain field, or while it was being built: taken down all the same.) The
 		-- camera is never touched while paused: a rebuild still going when you walked back into
@@ -1472,6 +1477,11 @@ function Skyline.build(_districts: any?)
 	-- it comes straight down again)
 	if Skyline.paused then
 		task.defer(Skyline.setPaused, true)
+		return
+	end
+	if S.filming then
+		-- (a film is on in a place of its own: its light stays, and this waits for its end)
+		S.away = "film"
 		return
 	end
 	root.Parent = Workspace
@@ -1595,6 +1605,23 @@ function Skyline.hold(fn: ((number) -> ())?)
 end
 function Skyline.held(): boolean
 	return S.hold ~= nil
+end
+-- a film in a place of its own (client/OpeningCutscene, on client/OpeningSet): the city steps out of the
+-- picture, and neither its light nor its camera is touched here until it's told the film is over
+function Skyline.film(on: boolean)
+	if (S.filming == true) == on then
+		return
+	end
+	S.filming = on
+	if not S.ready or S.torn or Skyline.paused then
+		return
+	end
+	if on and S.away ~= "film" then
+		S.away = nil
+		goAway("film")
+	elseif not on and S.away == "film" then
+		comeBack()
+	end
 end
 -- a set that's up (nil while it's built), and places in the skyline's own studs
 function Skyline.stage(name: string): any?

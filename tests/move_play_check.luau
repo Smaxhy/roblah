@@ -125,8 +125,16 @@ if process.args[1] ~= "alike" then
 		end
 		return false
 	end
-	for play, p in MP.PLAYS do
-		if not wanted(play) then
+	-- (the beats a part at a time: PLAY_PART=2/6)
+	local part, of = string.match(process.env.PLAY_PART or "1/1", "^(%d+)/(%d+)$")
+	local names = {}
+	for play in MP.PLAYS do
+		table.insert(names, play)
+	end
+	table.sort(names)
+	for i, play in names do
+		local p = MP.PLAYS[play]
+		if not wanted(play) or i % (tonumber(of) :: number) ~= (tonumber(part) :: number) - 1 then
 			continue
 		end
 		for form in p.forms do

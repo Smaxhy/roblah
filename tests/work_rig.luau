@@ -4,7 +4,7 @@
 	(opts.live), a few licensed Hunters walking it, and the helpers those checks share.
 
 		local Rig = require("./work_rig")
-		Rig.run("red_gate_check", { hunters = { { "Hana", 501, 4, "fighter" } }, cfg = function(hl) end }, function(t)
+		Rig.run("red_gate_check", { hunters = { { "Hana", 501, 4, "fighter" } }, cfg = function(hl, Config, h) end }, function(t)
 			t.check(ok, msg, detail)
 			t.S, t.sim, t.HW, t.W (HunterWork), t.who[i] = { name, call, p, session, life, rank }
 			t.wait(seconds), t.put(p, pos), t.walk(w), t.pushesTo(p, since), t.said(p, since, needle)
@@ -43,7 +43,7 @@ function Rig.run(name: string, opts: any, body: (any) -> ())
 		hl.rare = false -- (a check turns the rare Gates on when it's what it checks)
 	end
 	if opts.cfg then
-		opts.cfg(hl, h.Config)
+		opts.cfg(hl, h.Config, h)
 	end
 	local Live = h.require(h.serverRoot.HunterLive)
 	local S: any = nil

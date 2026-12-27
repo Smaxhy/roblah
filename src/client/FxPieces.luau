@@ -2118,7 +2118,7 @@ function FxPieces.smoke(P: any, at: Vector3, R: number, life: number, o: any?)
 end
 
 -- A CLOUD, A BANK OF MIST: smoke that hangs about a thing that moves or stands (it is hidden, only its place
--- counts). size: how broad the puffs get (Roblox stops at 10). o: thick (0..1), rate, rise
+-- and its size count). size: how broad the puffs get (Roblox stops at 10). o: thick (0..1), rate, rise
 function FxPieces.fog(P: any, host: BasePart, color: Color3, size: number, o: any?)
 	o = o or {}
 	host.Transparency = 1

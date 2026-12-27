@@ -129,6 +129,7 @@ return function(L)
         piece("Bronze base",off.X,4.95,off.Z,3,1.5,3,dark,Enum.Material.Metal,true)
         local bell=piece(names[i],off.X,7,off.Z,3.2,3,3.2,colors[i],Enum.Material.Neon)
         bell.Shape=Enum.PartType.Ball
+        bell.Name="SignalBell" -- (client/WorldGlow draws it as a light, not a lit ball)
         pads[i]=bell
         prompt(bell,"Ring",names[i],function(p) ring(p,i) end)
     end

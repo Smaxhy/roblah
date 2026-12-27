@@ -385,7 +385,14 @@ function AmbientSfx.start(isWalking: (() -> boolean)?)
 		if echo then
 			AmbientSfx.echo(echo)
 		elseif echoNow then
-			-- (a screen's own set is up: it says how it rings, UI/World3D; we say it again when you walk)
+			-- (a screen's own set is up: it says how it rings, UI/World3D; we say it again when you walk.
+			-- Where nothing has said so since, the hall you left stops ringing)
+			pcall(function()
+				local sounds = game:GetService("SoundService")
+				if (sounds.AmbientReverb :: any).Name == echoNow then
+					sounds.AmbientReverb = Enum.ReverbType.NoReverb
+				end
+			end)
 			echoNow = nil
 		end
 		local mult = if os.clock() < duckUntil then duckLevel else 1
