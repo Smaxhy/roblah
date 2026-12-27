@@ -10,7 +10,7 @@
 		mercy      flash: its next blow mends them
 ]]
 return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
-	local H, P, flat, small = T.H, T.P, T.flat, T.small
+	local H, flat, small = T.H, T.flat, T.small
 	local V = Vector3.new
 	local level, friends, mend, cover, self, need = M.level, M.friends, M.mend, M.cover, M.self, M.need
 	local quiet, rootsOf, shove, aimed, mendAll, raise = M.quiet, M.rootsOf, M.shove, M.aimed, M.mendAll, M.raise
@@ -220,8 +220,8 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			local foes = H.monstersIn(mp, 8)
 			c.all(foes, if x then 0.16 else 0.12, from)
 			c.say("shape", { at = from, to = mp, dir = way, k = i, of = if x then 2 else 1, targets = T.spotsOf(foes) })
-			if x and P.repeatOf then
-				P.repeatOf(c, x, 0.22)
+			if x then
+				M.repeated(c, x, 0.22)
 			end
 		end
 		local function out(k: number)

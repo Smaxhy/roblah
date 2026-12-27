@@ -9,10 +9,10 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 	local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 	local UP = V(0, 1, 0)
 	local NEON = Enum.Material.Neon
-	local pi, sin, min, max, clamp, rnd = math.pi, math.sin, math.min, math.max, math.clamp, math.random
+	local pi, sin, cos, min, max, clamp, rnd = math.pi, math.sin, math.cos, math.min, math.max, math.clamp, math.random
 	local LAY = T.lay
 	local round, look, tap, stood, self_, hand = M.round, M.look, M.tap, M.stood, M.self_, M.hand
-	local allMended, thing, deep, pop, fly, onFoe, onFriend = M.allMended, M.thing, M.deep, M.pop, M.fly, M.onFoe, M.onFriend
+	local allMended, deep, pop, fly, onFoe, onFriend = M.allMended, M.deep, M.pop, M.fly, M.onFoe, M.onFriend
 
 	local function taps(I: any, r: number, most: number)
 		for i, at in I.targets do
@@ -161,35 +161,37 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 	BODY.heels = { blink = self_(2, 0.5), off = self_(2.2, 0.5), burst = hand(0.4) }
 
 	-- ══ poise ═════════════════════════════════════════════════════════════════
-	-- scales over a body, row over row, like those of a fish. put(cf, open, turned)
+	-- small scales close to a body, row over row, tips down: they are seen through and between. put(cf, open, turned)
 	local function scales(I: any, life: number): ({ BasePart }, (CFrame, number, number) -> ())
 		local parts, list = {}, {}
-		for row = 0, 3 do
-			local n = if row == 3 then 4 elseif X.low then 4 else 6
+		local rows, n = if X.low then 3 else 5, if X.low then 4 else 5
+		for row = 0, rows - 1 do
 			for i = 1, n do
-				local p = deep(I, V(1.7, 2.1, 0.3), F(I.at), life, "petal", 0.25 + 0.15 * row)
+				local p = deep(I, V(0.9, 1.25, 0.14), F(I.at), life, "petal", 0.15 + 0.1 * row)
+				p.Transparency = 0.2
 				table.insert(parts, p)
-				table.insert(list, { p, (i + 0.5 * (row % 2)) / n * 2 * pi, row })
+				table.insert(list, { p, (i + 0.5 * (row % 2)) / n * 2 * pi, row / (rows - 1) })
 			end
 		end
 		return parts, function(cf: CFrame, open: number, turned: number)
 			for _, x in list do
-				local row = x[3]
-				local r = (2.05 - (if row == 3 then 0.7 else 0)) * (1 + open)
-				x[1].CFrame = cf * A(0, x[2] + turned, 0) * F(0, -2 + row * 1.35 + open, -r) * A(0.24 + (if row == 3 then 0.55 else 0) + open * 0.7, 0, pi)
+				local up = x[3]
+				local r = (1.3 + 0.75 * sin(min(1, up * 1.25) * pi * 0.6)) * (1 + open)
+				x[1].CFrame = cf * A(0, x[2] + turned, 0) * F(0, -2.4 + up * 4.3 + open, -r) * A(0.16 + open * 0.7, 0, pi)
 			end
 		end
 	end
 	-- a stone of the floor: rock, whatever their element
-	local ROCK = Color3.fromRGB(122, 112, 100) -- art: stone
-	local function rock(I: any, size: Vector3, cf: CFrame, life: number): BasePart
+	local ROCK = Color3.fromRGB(156, 146, 132) -- art: stone
+	local function rock(I: any, size: Vector3, cf: CFrame, life: number, i: number): BasePart
 		local c = X.floorColor and X.floorColor(I.at)
-		return T.solid({ Name = "Rock", Gem = "boulder", Size = size, CFrame = cf, Color = if typeof(c) == "Color3" then c:Lerp(ROCK, 0.6) else ROCK, Material = Enum.Material.Slate }, life)
+		return T.solid({ Name = "Rock", Gem = if i % 2 == 0 then "slabA" else "slabB", Size = size, CFrame = cf, Color = if typeof(c) == "Color3" then c:Lerp(ROCK, 0.7) else ROCK, Material = Enum.Material.Slate }, life)
 	end
 	local LAYER = 6
 	local function seatOf(cf: CFrame, k: number, i: number): CFrame
 		local a = (i + 0.5 * (k % 2)) / LAYER * 2 * pi
-		return cf * A(0, a, 0) * F(0, -2.5 + (k - 1) * 1.05, -(2.15 - 0.09 * k)) * A(0.1, i * 1.3, i * 0.9)
+		-- (plates that lean on one another, edge over edge: a coat of them)
+		return cf * A(0, a, 0) * F(0, -2.4 + (k - 1) * 1.08, -(1.95 - 0.07 * k)) * A(-0.14, 0.22 * ((i % 3) - 1), 0.3 * ((i + k) % 3 - 1))
 	end
 	local poise = ON.poise
 	-- (mana over the skin)
@@ -331,7 +333,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		end
 		local parts = {}
 		for i = 1, LAYER do
-			parts[i] = rock(I, V(1.7, 1.3, 1.1) * (1.08 - 0.05 * k), F(I.at - UP * 5), max(1, h.over - h.t))
+			parts[i] = rock(I, V(1.95, 1.75, 0.7) * (1.06 - 0.05 * k), F(I.at - UP * 5), max(1, h.over - h.t), i + k)
 			table.insert(h.parts, parts[i])
 		end
 		h.stones[k] = { parts = parts, t0 = h.t }
@@ -410,7 +412,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		local parts, put = bubble(I, left + 0.4, if d.ev == "shut" then 0.5 else 0.34)
 		local h = T.stand(d, "bubble" .. tostring(d.k or 1), parts, left + 0.4, function(s, dt, t)
 			s.jolt = max(0, s.jolt - dt * 3)
-			put(where() + UP * 0.2, r * max(0.05, pop(t - 0.18, 0.35)) * (1 + 0.1 * s.jolt * sin(t * 50)) + sin(t * 2.6) * 0.1, t)
+			put(I.ground(where()) + UP * r * 0.9, r * max(0.05, pop(t - 0.18, 0.35)) * (1 + 0.1 * s.jolt * sin(t * 50)) + sin(t * 2.6) * 0.1, t)
 		end)
 		h.jolt = 0
 		-- (thrown to them, small, and there it grows)
@@ -441,14 +443,15 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		if h then
 			h.jolt = 1
 		end
-		X.sparks(K.lookOf(I), I.at + UP, 3.4, { n = 5 })
-		M.hoop(K.lookOf(I), I.at + UP * 0.4, I.dir, 4.4, 0.3, 0, 0.4)
+		local mid = I.ground(I.at) + UP * 3.6
+		X.sparks(K.lookOf(I), mid + UP, 3.4, { n = 5 })
+		M.hoop(K.lookOf(I), mid, I.dir, 4.4, 0.3, 0, 0.4)
 	end
 	dome.pop = function(d, I)
 		local P = K.lookOf(I)
 		local g = I.ground(I.at)
 		T.drop(d.n, "bubble" .. tostring(d.k or 1), 0.06)
-		fling(I, I.at + UP * 0.5, I.radius * 0.95, K.Q(10), V(0.8, 1.7, 0.6), "double")
+		fling(I, g + UP * 3.4, I.radius * 0.95, K.Q(10), V(0.8, 1.7, 0.6), "double")
 		X.ring(P, g, I.radius)
 		X.petals(P, I.at + UP * 2, 3, 7, { rise = 4 })
 		for i, at in I.targets do
@@ -463,48 +466,40 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 	BODY.dome.round, BODY.dome.shut, BODY.dome.pop = hand(0.4), hand(0.7), hand(0.3)
 
 	-- ══ pace ══════════════════════════════════════════════════════════════════
-	-- a mallet: a round head with a band of light at each end, on a long handle. Its foot is at the hand's
-	-- end; put(cf, k): cf at the middle of the head, the handle runs back from it
-	local WOOD = Color3.fromRGB(96, 66, 44) -- art: wood
-	local function mallet(I: any, life: number, s: number): ({ BasePart }, (CFrame, number) -> ())
-		local P = K.lookOf(I)
-		local CYL = Enum.PartType.Cylinder
-		local list: { any } = {}
-		local function add(p: BasePart, cf: CFrame)
-			table.insert(list, { p, cf })
-		end
-		-- (a cylinder lies along X: the head stands on its end, the handle runs off along Z)
-		local stand = A(0, 0, pi / 2)
-		add(T.solid({ Name = "Head", Shape = CYL, Size = V(7, 4.6, 4.6) * s, CFrame = F(I.at), Color = P.deep:Lerp(P.hue, 0.18), Material = Enum.Material.Metal }, life), stand)
-		add(T.solid({ Name = "Handle", Shape = CYL, Size = V(17, 0.95, 0.95) * s, CFrame = F(I.at), Color = WOOD, Material = Enum.Material.Wood }, life), F(0, 0, 9.5 * s) * A(0, pi / 2, 0))
-		for i = -1, 1, 2 do
-			local n = 9
-			for j = 1, n do
-				local a, b = round(j / n * 2 * pi), round((j + 0.9) / n * 2 * pi)
-				local mid = (a + b) / 2 * 2.42 * s + UP * i * 2.7 * s
-				local p = T.bar(mid, mid + (b - a), 0.6 * s, P.hue, life, NEON, 0.05)
-				T.layBar(p, a * 2.42 * s + UP * i * 2.7 * s, b * 2.42 * s + UP * i * 2.7 * s)
-				add(p, p.CFrame)
-			end
-		end
-		return thing(list)
-	end
+	local G: any = (require(script.Parent:WaitForChild("PlayFxBladesKit")) :: any).join(K, T)
+	local IRON = Color3.fromRGB(92, 92, 104) -- art: iron
 	local pace = ON.pace
 	pace.anvil = function(d, I)
 		local P = K.lookOf(I)
 		local g = I.ground(I.at)
 		local left, gap = d.left or 6, d.time or 0.9
-		local parts, put = mallet(I, left, 1.35)
-		-- (the anvil: four horns of light that lean out from under the foe, and a ring)
-		local horns = {}
-		for i = 1, 4 do
-			local p = deep(I, V(3.4, 8, 2.4), F(g - UP * 9), left, "fang", 0.35)
+		local ham = G.make(I, "hammer", left)
+		local parts = table.clone(ham.parts)
+		-- (the anvil comes up out of the floor under them: a foot, a long face with a horn at one end, light on its edges)
+		local wide = V(-I.dir.Z, 0, I.dir.X)
+		local seat = CFrame.fromMatrix(g, wide, UP)
+		local iron = IRON:Lerp(P.deep, 0.3)
+		local function lay(size: Vector3, cf: CFrame, tone: number, gem: string?)
+			local p = T.solid({ Name = "Anvil", Gem = gem, Shape = if gem then nil else Enum.PartType.Wedge, Size = size, CFrame = seat * F(0, -4, 0) * cf, Color = iron:Lerp(P.hue, tone), Material = Enum.Material.Metal }, left)
+			if not gem then
+				pcall(function()
+					p.Shape = Enum.PartType.Block
+				end)
+			end
 			table.insert(parts, p)
-			horns[i] = p
-			K.tween(p, 0.35, { CFrame = look(g + round(i * pi / 2 + 0.78) * 7 + UP * 1.1, round(i * pi / 2 + 0.78) + UP * 0.22) * LAY }, Enum.EasingStyle.Back)
+			K.tween(p, 0.35, { CFrame = seat * cf }, Enum.EasingStyle.Back)
+		end
+		lay(V(11, 0.9, 8), F(0, 0.45, 0), 0)
+		lay(V(14, 1.4, 6.2), F(0, 1.6, 0), 0.1)
+		lay(V(3.4, 0.8, 5), F(-8.4, 1.3, 0), 0.05)
+		lay(V(5.4, 7, 1.3), F(10.2, 1.7, 0) * A(0, 0, -pi / 2), 0.14, "fang")
+		for i = -1, 1, 2 do
+			local a, b_ = seat * V(-7, 2.35, 3.1 * i), seat * V(7, 2.35, 3.1 * i)
+			local p = T.bar(a - UP * 4, b_ - UP * 4, 0.28, P.hue, left, NEON, 0)
+			table.insert(parts, p)
+			K.tween(p, 0.35, { CFrame = p.CFrame + UP * 4 }, Enum.EasingStyle.Back)
 		end
 		local back = -K.flat(I.dir)
-		local base = CFrame.lookAt(V(), -back)
 		local h = T.stand(d, "forge", parts, left, function(s, dt, t)
 			s.size += ((if s.lift then 1.55 else 1) - s.size) * min(1, dt * 4)
 			-- (up after each beat, and down on the next: it falls as the ring shuts)
@@ -517,10 +512,13 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				k = if t < 0.5 then min(1, t / 0.3) else sin(min(1, u * 1.7) * pi * 0.5) * (1 - clamp((u - 0.8) / 0.2, 0, 1) ^ 2)
 			end
 			s.k = k
-			-- (it turns about its handle's end, far behind and a little over the floor)
-			local reach = 19 * 1.35 * s.size
-			local pivot = g + back * reach + UP * 5
-			put(F(pivot) * base * A(k * 1.15, 0, 0) * F(0, 0, -reach) * F(0, 4.6 * s.size * (1 - k), 0), min(1, t / 0.25) * s.size)
+			-- (it turns about its handle's end, far behind them, and its face comes down on the anvil)
+			local long = 26 * s.size * pop(t, 0.35)
+			local a = k * 1.2
+			local ahead = -back
+			local tip = ahead * cos(a) + UP * sin(a)
+			local cut = ahead * sin(a) - UP * cos(a)
+			G.set(ham, CFrame.fromMatrix(g + back * long * 0.84 + UP * (long * 0.27 + 2), tip:Cross(cut), tip, cut), long)
 		end)
 		h.size = 1
 		for j = 1, d.k or 3 do

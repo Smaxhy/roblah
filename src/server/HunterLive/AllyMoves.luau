@@ -69,6 +69,14 @@ Moves.WANT = {
 	-- (these take hold of what they hit: never of the one you are busy with)
 	["dome/keepout"] = { held = 0.7, low = 0.5, moves = true }, maypole = { near = true, crowd = 0.3, moves = true }, ["weakspot/eye"] = { big = 0.4, moves = true },
 	ringed = { near = true, crowd = 0.3, moves = true },
+	-- (what heals, sings, shines and is called: Hunter/PlaysMagic4 and the packs it joins)
+	["poise/wrap"] = { low = 1, any = true }, ["poise/front"] = { near = true, held = 0.6 }, ["poise/calm"] = { near = true, held = 0.6 }, ["poise/dare"] = { near = true, held = 0.4 },
+	windrun = { low = 0.4, any = true }, lifeline = { low = 0.8, any = true }, pace = { low = 0.6, any = true }, ["mercy/seal"] = { big = 0.3, low = 0.4 }, ["mercy/flash"] = { held = 0.4 }, rewind = { held = 0.5 }, harvest = { near = true, crowd = 0.3 },
+	bed = { low = 0.8, any = true }, grove = { low = 0.7, any = true }, season = { near = true, crowd = 0.3 }, bud = { crowd = 0.25 }, forest = { low = 0.5, crowd = 0.25 }, gale = { near = true, crowd = 0.3, moves = true }, second = { low = 1, any = true }, chalice = { low = 0.7, any = true },
+	lull = { near = true, crowd = 0.3 }, peal = { near = true, crowd = 0.3 }, ["street/ring"] = { low = 0.4, crowd = 0.2 }, ["street/rounds"] = { low = 0.7, any = true },
+	["squire/knight"] = { big = 0.3 }, ["squire/warden"] = { held = 0.5, low = 0.3 }, ["squire/stag"] = { far = true, crowd = 0.25 }, ["squire/court"] = { big = 0.3, crowd = 0.2, moves = true }, march = { crowd = 0.3 }, ["march/riders"] = { far = true, crowd = 0.25, moves = true },
+	["lantern/stand"] = { low = 0.7, any = true }, ["sun/noon"] = { crowd = 0.3 }, sun = { low = 0.7, any = true }, grace = { low = 0.9, any = true }, rebirth = { low = 0.9, any = true }, orchard = { low = 0.8, any = true },
+	["dome/rain"] = { held = 0.6, low = 0.4, moves = true }, signature = { near = true, crowd = 0.3 },
 	-- (moves without a play: by their shape)
 	nova = { near = true, crowd = 0.3 }, shockwave = { near = true, crowd = 0.3 }, slash = { near = true }, cone = { near = true, crowd = 0.2 }, orbit = { near = true, crowd = 0.2 },
 	dash = { far = true }, leap = { far = true }, blink = { far = true }, taunt = { near = true, held = 0.4 }, field = { crowd = 0.3 }, rain = { crowd = 0.3 },

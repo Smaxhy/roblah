@@ -98,10 +98,11 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local left, turn = d.left or 1.9, d.time or 0.42
 			local where = if d.k == 1 then I.caster else onFriend(I.at)
 			local cloth = WHITE:Lerp(I.pal.core, 0.16)
+			local band_ = K.lookOf(I).hue:Lerp(WHITE, 0.3)
 			local parts = {}
 			for _ = 1, #BANDS * PIECES do
 				-- (a ribbon of light: a flat piece of cloth would be a plank)
-				table.insert(parts, T.bar(V(0, -80, 0), V(0, -80, 1), 0.5, cloth, left + 0.6, NEON, 0.05))
+				table.insert(parts, T.bar(V(0, -80, 0), V(0, -80, 1), 0.3, band_, left + 0.6, NEON, 0.2))
 			end
 			local roll = T.solid({ Name = "Roll", Shape = Enum.PartType.Cylinder, Size = V(0.75, 1.3, 1.3), CFrame = F(I.at), Color = cloth, Material = Enum.Material.Fabric }, left + 0.6)
 			table.insert(parts, roll)
@@ -127,7 +128,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				roll.Transparency = if t > turn * 4 then 1 else 0
 			end)
 			h.where = where
-			X.tail(K.lookOf(I), hand_, turn * 4, { w = 0.7, lag = 0.2, color = WHITE, color1 = I.pal.core, bright = 1.6 })
+			X.tail(K.lookOf(I), hand_, turn * 4, { w = 0.6, lag = 0.2, color = band_, color1 = I.pal.core, bright = 1.2 })
 			K.sound("cast", I.at, 0.35, 1.2)
 		end,
 		turn = function(d, I)
@@ -907,4 +908,5 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 	;(require(script.Parent:WaitForChild("PlayFxHosts")) :: any)(ON, BODY, K, T, M)
 	;(require(script.Parent:WaitForChild("PlayFxHoly")) :: any)(ON, BODY, K, T, M)
 	;(require(script.Parent:WaitForChild("PlayFxCraft")) :: any)(ON, BODY, K, T, M)
+	;(require(script.Parent:WaitForChild("PlayFxWard")) :: any)(ON, BODY, K, T, M)
 end
