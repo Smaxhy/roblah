@@ -2686,8 +2686,9 @@ function App.start()
 		end
 	end
 
-	-- (UI/ChestPop's EQUIP: a weapon in your hand, a piece to wear on you)
-	;(require(UI.ChestPop) :: any).equip = function(it: any, done: (boolean?) -> ())
+	-- (EQUIP wherever you're handed a thing, UI/PutOn and UI/ChestPop: a weapon in your hand, a piece to
+	-- wear on you)
+	function actions.putOn(it: any, done: (boolean?) -> ())
 		task.spawn(function()
 			local res = call(if it.wear then "wearEquip" else "equipGear", { id = it.id })
 			if res then
@@ -2696,6 +2697,8 @@ function App.start()
 			done(res ~= nil)
 		end)
 	end
+	;(require(UI.ChestPop) :: any).equip = actions.putOn
+	;(require(UI.PutOn) :: any).go = actions.putOn
 
 	-- (v-grips) loadouts: save what you carry as set n, or put set n back on
 	-- (the Build page's view, for the Gear page's "needs": server/HunterLive/Power)

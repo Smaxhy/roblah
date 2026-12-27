@@ -652,7 +652,7 @@ local ALL = { "fighter", "mage", "assassin", "tanker", "ranger", "healer" }
 add({ class = "any", group = "craft", element = "mana" }, {
 	{ "battle_focus", "Battle Focus", "T", 1, "aura", "Breathe, and every blow counts for more.", { classes = ALL, element = "physical" } },
 	{ "swift_feet", "Swift Feet", "E", 1, "haste", "Run 45% faster for 7 seconds. Stacks with sprint.", { classes = ALL, element = "wind", duration=7 } },
-	{ "first_aid", "First Aid", "Q", 1, "motes", "Bandage, pressure, a few calm words.", { unlock = "sk_field_medicine", element = "life", size = 0.4, healMul = 0.7 } },
+	{ "first_aid", "First Aid", "Q", 1, "motes", "Bandage, pressure, a few calm words.", { unlock = "sk_field_medicine", element = "life", healMul = 0.7 } },
 	{ "challenge", "Challenge", "R", 1, "taunt", "Call the nearest monsters to you.", { classes = ALL, element = "physical", size = 0.6, hit = false } },
 	{ "mana_barrier", "Mana Barrier", "T", 2, "dome", "A plain barrier of mana; every Hunter learns one.", { unlock = "sk_mana_armour" } },
 	{ "clear_mind", "Clear Mind", "T", 2, "cleanse", "A breath that clears the fear out of everyone near.", { unlock = "sk_mana_breathing", element = "holy" } },
