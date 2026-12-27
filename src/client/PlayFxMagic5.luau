@@ -50,6 +50,12 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		return got
 	end
 	M.places = places
+	-- somewhere up a body: 0 its feet, 1 where a blow is said to land (its middle, high up on a tall one)
+	local function up_(I: any, p: Vector3, k: number): Vector3
+		local g = I.ground(p)
+		return V(p.X, g.Y + max(0.6, (p.Y - g.Y) * k), p.Z)
+	end
+	M.up_ = up_
 
 	-- ══ tread: at a run ══════════════════════════════════════════════════════
 	ON.tread = {
@@ -122,21 +128,50 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			X.shockwall(P, g, r, { h = 1.4 + k })
 			X.dust(P, g, r, { n = 9 })
 		end,
-		-- wind gathers round you: it wants to be let out
+		-- seven lances of wind wait at each side of you, like the feathers of two wings; pair by pair they go
 		gale = function(d, I)
 			local P = K.lookOf(I)
 			local left = d.left or 3.6
-			for j = 1, 5 do
-				local a0, r, y = j * 1.26, 2.3 + (j % 3) * 0.7, -2 + j * 0.9
+			local parts = {}
+			for i = 1, 14 do
+				parts[i] = T.made(I, V(0.75, 5.4, 0.75), F(I.at - UP * 40), left, "double")
+			end
+			local h
+			h = T.stand(d, "fan", parts, left, function(s, dt, t)
+				local cf = stance(I)
+				for i, p in s.parts do
+					local k = (i + 1) // 2
+					local side = if i % 2 == 0 then 1 else -1
+					if k <= s.went then
+						s.off[i] = min(1, (s.off[i] or 0) + dt * 12)
+						p.Transparency = s.off[i]
+						continue
+					end
+					local come = out(clamp((t - k * 0.03) / 0.25, 0, 1))
+					-- (the next pair to go stands lowest and leans out: you see what comes)
+					local j = k - s.went
+					local q = (0.05 + (j - 1) * 0.21) * come + sin(t * 5 + k) * 0.03
+					local way = V(side * cos(q), sin(q), 0.28)
+					local mid = V(side * 1.1, 0.7, 0.9) + way * (2.6 + 1.1 * come)
+					p.CFrame = look((cf * F(mid)).Position, cf:VectorToWorldSpace(way)) * LAY
+				end
+			end)
+			h.went, h.off = 0, {}
+			for j = 1, 3 do
+				local a0, r, y = j * 2.1, 2.6 + j * 0.4, -2.4 + j * 0.8
 				X.tail(P, function(t)
 					return I.caster() + round(a0 + t * (6 + j * 0.4)) * r * min(1, t * 4) + UP * y
-				end, left - 0.2, { w = 0.3, lag = 0.2, color = I.pal.core, color1 = I.pal.core, bright = 1.8 })
+				end, left - 0.2, { w = 0.4, lag = 0.24, color = P.hue, color1 = P.hot, bright = 1.6 })
 			end
 			X.ring(P, I.ground(I.at), 5)
 			K.sound("cast", I.at, 0.55, 1)
 		end,
 		lance = function(d, I)
 			local P = K.lookOf(I)
+			local h = T.held(d, "fan")
+			if h then
+				h.went = d.k or h.went + 1
+			end
 			local from, ends = places(d.from), places(d.ends)
 			for i, a in from do
 				local b = ends[i] or a
@@ -145,21 +180,22 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 					continue
 				end
 				local u = way.Unit
-				-- (a long spearhead of wind, three rings where it left you, and the air it tore)
-				local p = T.made(I, V(1.1, 8.5, 1.1), look(a, u) * LAY, 0.5, "double")
-				K.tween(p, 0.17, { CFrame = look(b - u * 2, u) * LAY }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-				K.tween(p, 0.16, { Transparency = 1, Size = V(0.2, 12, 0.2) }, nil, nil, 0.19)
+				-- (a long spearhead of wind, rings where it left you, and the air it tore, for a while)
+				local p = T.made(I, V(1.7, 10, 1.7), look(a, u) * LAY, 0.6, "double")
+				K.tween(p, 0.2, { CFrame = look(b - u * 3, u) * LAY }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+				K.tween(p, 0.2, { Transparency = 1, Size = V(0.2, 14, 0.2) }, nil, nil, 0.24)
 				for k = -1, 1, 2 do
-					X.line(P, a, b, 0.1, 0.55, 0.3, { grow = true, fold = true, bend = V(-u.Z, 0.4, u.X) * k * 1.5, color = I.pal.core, color1 = I.pal.glow, bright = 2 })
+					X.line(P, a, b, 0.16, 0.9, 0.46, { grow = true, fold = true, bend = V(-u.Z, 0.5, u.X) * k * 1.7, color = P.hue, color1 = P.hot, bright = 1.6 })
 				end
-				M.hoop(P, a + u * 1.6, u, 1.7, 0.3, 0, 0.24)
-				M.hoop(P, a + u * 5, u, 1.2, 0.3, 0.05, 0.2)
-				X.dust(P, I.ground(b), 2.4, { n = 3 })
+				for k = 1, 3 do
+					M.hoop(P, a + u * (k * 4 - 2.4), u, 2.4 - k * 0.35, 0.42, k * 0.04, 0.26)
+				end
+				X.dust(P, I.ground(b), 2.6, { n = 3 })
 			end
 			for i, at in I.targets do
 				if i <= 4 then
 					X.later(0.14, function()
-						nip(I, at, 1.3)
+						nip(I, up_(I, at, 0.7), 1.4)
 					end)
 				end
 			end
@@ -215,23 +251,23 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			table.insert(parts, line_)
 			local h
 			h = T.stand(d, "cord" .. k, parts, left + 0.4, function(s, dt, t)
-				local me, mid = own(), hub()
+				local me, mid = up_(I, own(), 0.5), up_(I, hub(), 0.6)
 				local tight = out(min(1, t / 0.16))
 				for j = 1, 2 do
 					puts[j](me + UP * (-0.7 + j * 0.9 + sin(t * 3 + j) * 0.05), 3.4 - 1.7 * tight + s.pull * 0.2, t * (if j == 1 then 9 else -9) * (1 - tight) + j)
 				end
 				s.pull = max(0, s.pull - dt * 4)
 				-- (it hums like a string that was plucked)
-				local a, b = me + UP * 0.6, mid + UP * 0.6
+				local a, b = me + UP * 0.5, mid
 				if s.to then
 					b = s.to()
 				end
 				T.layBar(line_, a, b)
 			end)
 			h.pull = 1
-			X.line(P, I.to + UP * 0.6, I.at + UP * 0.6, 0.6, 0.1, 0.22, { grow = true, fold = true, color = WHITE, color1 = I.pal.core, bright = 3 })
+			X.line(P, up_(I, I.to, 0.6), up_(I, I.at, 0.6), 0.6, 0.1, 0.22, { grow = true, fold = true, color = WHITE, color1 = I.pal.core, bright = 3 })
 			X.ring(P, I.ground(I.to), 2.6, { inward = true })
-			nip(I, I.to, 1)
+			nip(I, up_(I, I.to, 0.5), 1)
 			if k > 1 then
 				X.dust(P, I.ground(I.to), 2.4, { n = 4 })
 			end
@@ -251,7 +287,14 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			end
 			for i, at in I.targets do
 				if i <= 5 then
-					X.wave(P, I.ground(at), K.flat(I.to - at), max(3, (I.to - at).Magnitude), 1.4, { speed = (I.to - at).Magnitude / time })
+					-- (heels in the floor: two furrows and the dust of them)
+					local a, b = I.ground(at), I.ground(I.to)
+					local side = (b - a).Unit:Cross(UP) * 0.5
+					for k = -1, 1, 2 do
+						X.line(P, a + side * k + UP * 0.12, b + side * k + UP * 0.12, 0.34, 0.34, time + 0.5, { grow = true, fold = true, color = P.deep, color1 = P.deep, bright = 1 })
+					end
+					X.dust(P, a:Lerp(b, 0.35), 3, { n = 4 })
+					X.dust(P, a:Lerp(b, 0.75), 3, { n = 4 })
 				end
 			end
 			X.gather(P, function()
@@ -260,12 +303,25 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			K.sound("cast", I.at, 0.55, 0.8)
 		end,
 		slam = function(d, I)
+			local P = K.lookOf(I)
 			local g, k = floorOf(I, I.at), d.k or 1
-			T.land(I, I.at, I.radius * (0.8 + k * 0.08), 0.6 + k * 0.1)
-			X.dust(K.lookOf(I), g, 5, { n = 7 })
-			K.debrisAt(I, g, 3 + k)
+			-- (they come down on one heap: floor and dust, no light: it is a cord with weights)
+			X.ring(P, g, 4 + k * 0.8)
+			X.dust(P, g, 5 + k, { n = 9 })
+			K.debrisAt(I, g, 4 + k)
+			X.shockwall(P, g, 4 + k * 0.7, { h = 1 })
+			for i = 1, 5 do
+				local w = round(i * 1.257 + 0.4)
+				X.line(P, g + w * 1.2 + UP * 1.4, g + w * (4 + k * 0.5) + UP * 0.3, 0.7, 0.08, 0.26, { grow = true, fold = true, color = P.hot, color1 = P.hue, bright = 1.6 })
+			end
+			for i, at in I.targets do
+				if i <= 4 then
+					nip(I, up_(I, at, 0.5), 1.1)
+				end
+			end
+			K.landSound(I, I.at, 0.6)
 			for j = 1, 5 do
-				T.drop(d.n, "cord" .. j, 0.15)
+				T.drop(d.n, "cord" .. j, 0.35)
 			end
 		end,
 		snap = function(d, I)
@@ -276,8 +332,9 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			for i, at in I.targets do
 				if i <= 5 then
 					local way = round(i * 1.9)
-					X.line(P, at + way * 2.4 + UP, at - way * 2.4 + UP * 0.4, 0.5, 0.06, 0.2, { grow = true, fold = true, color = WHITE, color1 = I.pal.core, bright = 3 })
-					nip(I, at, 1.2)
+					local m = up_(I, at, 0.5)
+					X.line(P, m + way * 2.4 + UP * 0.6, m - way * 2.4, 0.5, 0.06, 0.2, { grow = true, fold = true, color = WHITE, color1 = I.pal.core, bright = 3 })
+					nip(I, m, 1.2)
 				end
 			end
 			K.landSound(I, I.at, 0.45)
@@ -403,14 +460,17 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local g = I.ground(I.to)
 			local parts = {}
 			for i = 1, 2 do
-				parts[i] = T.made(I, V(0.8, 6.4, 0.8), F(g - UP * 20), left, "double")
+				parts[i] = T.made(I, V(0.9, 7, 0.9), F(g - UP * 20), left, "double")
 			end
-			parts[3] = T.made(I, V(0.9, 3, 0.9), F(g - UP * 20), left, "double")
-			local hum, putHum = hoopOf(10, 0.16, I.pal.glow, left, 0.15)
+			parts[3] = T.made(I, V(1, 3.4, 1), F(g - UP * 20), left, "double")
+			for i = 1, 3 do
+				parts[i].Color = P.hue
+			end
+			local hum, putHum = hoopOf(10, 0.18, P.hue, left, 0.1)
 			join(parts, hum)
 			local bars = {}
 			for i = 1, 9 do
-				bars[i] = T.bar(g, g + UP, 0.3, I.pal.core, left, NEON, 0.05)
+				bars[i] = T.bar(g, g + UP, 0.34, if i % 2 == 0 then P.hue else P.accent, left, NEON, 0.05)
 				table.insert(parts, bars[i])
 			end
 			local h
@@ -449,10 +509,13 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local apart = max(1, (I.ground(I.at) - I.ground(I.to)).Magnitude)
 			local speed = apart * 0.5 / time
 			local life = min(1, r / speed)
+			local P = K.lookOf(I)
 			for i, at in { I.at, I.to } do
 				local g = I.ground(at)
-				local parts, put = rim(26, 0.42, if i == 1 then I.pal.core else I.pal.glow, life + 0.1, 0)
-				local inner, put2 = rim(18, 0.2, I.pal.core, life + 0.1, 0.2)
+				-- (yours is one colour, the other note's another: you see which is which when they cross)
+				local own = if i == 1 then P.accent else P.hue
+				local parts, put = rim(26, 0.5, own, life + 0.1, 0)
+				local inner, put2 = rim(18, 0.24, own:Lerp(WHITE, 0.4), life + 0.1, 0.1)
 				join(parts, inner)
 				T.stand(d, "ring" .. i .. tostring(d.k), parts, life, function(s, _dt, t)
 					local u = min(1, t / life)
@@ -463,7 +526,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 					end
 				end)
 				for j = 1, 3 do
-					M.hoop(K.lookOf(I), at + UP * (j - 1), UP, 1 + j * 0.5, 0.25, j * 0.03, 0.2)
+					M.hoop(P, at + UP * (j - 1), UP, 1 + j * 0.5, 0.25, j * 0.03, 0.2)
 				end
 			end
 			K.sound("cast", I.at, 0.4, 0.8 + (d.k or 1) * 0.15)
@@ -480,15 +543,23 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			for i = 1, n do
 				local x = -half + i / n * half * 2
 				local p = g + side * x + UP * (if i % 2 == 0 then 0.3 else 3 + rnd() * 4) * (1 - math.abs(x) / half * 0.6)
-				X.line(P, was, p, 0.5, 0.5, 0.34, { t0 = math.abs(i - n / 2) * 0.012, color = I.pal.glow, color1 = I.pal.core, bright = 3 })
+				X.line(P, was, p, 0.7, 0.7, 0.42, { t0 = math.abs(i - n / 2) * 0.012, color = if i % 2 == 0 then P.hue else P.accent, color1 = P.hue, bright = 1.8 })
 				was = p
 			end
 			for i, at in I.targets do
 				if i <= 4 then
-					for j = 1, 3 do
-						M.hoop(P, at + UP * (j * 1.6 - 2.6), UP, 2.4, 0.32, j * 0.04, 0.3)
+					-- (and it goes through whoever stands there: jagged, from both sides at once)
+					local m = up_(I, at, 0.6)
+					for k = -1, 1, 2 do
+						local a = m + way * k * 4.4
+						for j = 1, 4 do
+							local b = m + way * k * (4.4 - j * 1.1) + UP * (if j % 2 == 0 then -1.3 else 1.5) * (1 - j / 5)
+							X.line(P, a, b, 0.6, 0.6, 0.36, { t0 = j * 0.015, color = if k == 1 then P.hue else P.accent, color1 = if k == 1 then P.hue else P.accent, bright = 2 })
+							a = b
+						end
 					end
-					tap(I, at + UP, 3.4)
+					M.hoop(P, m, UP, 2.6, 0.32, 0.05, 0.34)
+					nip(I, m, 1.3)
 				end
 			end
 			X.sparks(P, g + UP, 5, { n = 10 })
@@ -501,27 +572,41 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 	-- put(cf, open): its palm's middle and the way it faces; open 1 spread, 0 a fist
 	local function handOf(I: any, s: number, life: number): ({ BasePart }, (CFrame, number) -> ())
 		local parts = {}
-		for i = 1, 3 do
-			parts[i] = T.made(I, V(1.5, 4, 1) * s, F(I.at - UP * 40), life, "double")
+		local P = K.lookOf(I)
+		for i = 1, 5 do
+			parts[i] = T.made(I, V(1.5, 4.6, 1) * s, F(I.at - UP * 40), life, "double")
 		end
 		for i = 1, 5 do
-			parts[3 + i] = T.made(I, V(1, 3.4, 0.9) * s, F(I.at - UP * 40), life, "double")
-			parts[8 + i] = T.made(I, V(0.85, 2.6, 0.8) * s, F(I.at - UP * 40), life, "double")
+			parts[5 + i] = T.made(I, V(1.05, 3.2, 0.9) * s, F(I.at - UP * 40), life, "double")
+			parts[10 + i] = T.made(I, V(0.95, 2.7, 0.8) * s, F(I.at - UP * 40), life, "double")
+		end
+		-- (its edge: knuckles and wrist, a line of light each)
+		for i = 1, 6 do
+			parts[15 + i] = T.bar(I.at, I.at + UP, 0.24 * s, P.hot, life, NEON, 0)
 		end
 		return parts, function(cf: CFrame, open_: number)
-			for i = 1, 3 do
-				parts[i].CFrame = cf * F((i - 2) * 1.15 * s, 0, 0)
-			end
 			for i = 1, 5 do
-				-- (four fingers over the palm, a thumb at its side)
-				local thumb = i == 5
-				local x = if thumb then -2.1 else -1.75 + (i - 1) * 1.17
-				local root = cf * F(x * s, (if thumb then -0.5 else 1.7) * s, 0) * A(0, 0, if thumb then 0.95 else (1.5 - i + 1) * 0.1 * open_)
-				local curl = (1 - open_) * 1.1
-				local first = root * A(-curl, 0, 0) * F(0, 1.35 * s, 0)
-				parts[3 + i].CFrame = first
-				parts[8 + i].CFrame = first * F(0, 1.35 * s, 0) * A(-curl * 1.1, 0, 0) * F(0, 1 * s, 0)
+				parts[i].CFrame = cf * F((i - 3) * 0.95 * s, -0.2 * s, 0) * A(0, 0, (3 - i) * 0.09)
 			end
+			local curl = (1 - open_) * 1.1
+			local tops = {}
+			for i = 1, 5 do
+				-- (four fingers over the palm, spread; a thumb out at its side)
+				local thumb = i == 5
+				local x = if thumb then -2.3 else -1.85 + (i - 1) * 1.23
+				local root = cf * F(x * s, (if thumb then -0.9 else 1.75) * s, 0) * A(0, 0, if thumb then 0.95 else (2.5 - i) * 0.17 * open_)
+				local first = root * A(-curl, 0, 0) * F(0, 1.3 * s, 0)
+				parts[5 + i].CFrame = first
+				parts[10 + i].CFrame = first * F(0, 1.3 * s, 0) * A(-curl * 1.1, 0, 0) * F(0, 1.05 * s, 0)
+				tops[i] = root.Position
+			end
+			for i = 1, 3 do
+				T.layBar(parts[15 + i], tops[i], tops[i + 1])
+			end
+			local low = { cf * F(-1.7 * s, -2.3 * s, 0), cf * F(0, -2.7 * s, 0), cf * F(1.7 * s, -2.3 * s, 0) }
+			T.layBar(parts[19], low[1].Position, low[2].Position)
+			T.layBar(parts[20], low[2].Position, low[3].Position)
+			T.layBar(parts[21], low[1].Position, tops[5])
 		end
 	end
 	M.handOf = handOf
@@ -530,8 +615,8 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local P = K.lookOf(I)
 			local g, far = I.ground(I.at), d.range or 17
 			local way = K.flat(I.dir)
-			local parts, put = handOf(I, 1.35, 0.9)
-			local from = I.at + UP * 1.4
+			local parts, put = handOf(I, 1.75, 0.9)
+			local from = I.at + UP * 2.6
 			T.stand(d, "palm", parts, 0.62, function(s, _dt, t)
 				local u = out(min(1, t / 0.4))
 				put(look(from + way * (2.5 + (far - 5) * u), way) * F(0, 0.6, 0), 1)
@@ -572,8 +657,8 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local P = K.lookOf(I)
 			local time = d.time or 0.36
 			local way = K.flat(I.dir)
-			local a, b = I.at + way * 19 + UP * 2, I.to + UP * 2
-			local parts, put = handOf(I, 1.35, time + 0.4)
+			local a, b = I.at + way * 19 + UP * 3, I.to + UP * 3.4
+			local parts, put = handOf(I, 1.75, time + 0.4)
 			T.stand(d, "fist", parts, time + 0.2, function(s, _dt, t)
 				local u = min(1, t / time)
 				-- (its palm to you, and it shuts on the way)
@@ -592,10 +677,15 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			K.sound("cast", I.at, 0.6, 0.7)
 		end,
 		heap = function(d, I)
+			local P = K.lookOf(I)
 			local g, k = floorOf(I, I.at), d.k or 1
-			T.land(I, I.at, I.radius * (0.8 + 0.05 * k), 0.6 + 0.1 * k)
-			X.dust(K.lookOf(I), g, 6, { n = 8 })
+			X.blow(P, g + UP * 2, 3, { R = I.radius * (0.7 + 0.06 * k), quiet = true })
+			X.ring(P, g, I.radius)
+			X.ring(P, g, I.radius * 0.6, { t0 = 0.07 })
+			X.shockwall(P, g, I.radius * 0.9, { h = 1.2 })
+			X.dust(P, g, 6, { n = 8 })
 			K.debrisAt(I, g, 3 + k)
+			K.landSound(I, I.at, 0.7)
 		end,
 	}
 	BODY.shove = { push = hand(1.2), pull = hand(1) }
@@ -732,21 +822,21 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local time = max(0.06, d.time or 0.3)
 			local h = T.held(d, "ring")
 			if not h then
-				local parts, put = ringOf(I, 1.1, 9)
+				local parts, put = ringOf(I, 1.5, 9)
 				h = T.stand(d, "ring", parts, 9, function(s, dt, t)
 					local spin = -t * 30
 					if s.own and s.since >= s.time then
 						-- (round and round it, so near that it shaves it)
 						s.a += dt * 11
 						local mid = s.own()
-						local goal = mid + round(s.a) * 3.1 + UP * (0.3 + sin(s.a * 0.7) * 0.9)
+						local goal = up_(I, mid, 0.62) + round(s.a) * 3.3 + UP * sin(s.a * 0.7) * 0.8
 						s.at = s.at:Lerp(goal, min(1, dt * 24))
-						put(look(s.at, UP + round(s.a) * 0.35), spin)
+						put(look(s.at, UP + round(s.a) * 0.9), spin)
 					else
 						s.since += dt
 						local u = min(1, s.since / s.time)
 						s.at = s.from:Lerp(s.goal(), u)
-						put(look(s.at, UP + V(0.3, 0, 0.1)), spin)
+						put(look(s.at, UP + V(0.5, 0, 0.5)), spin)
 					end
 				end)
 				h.at, h.a = I.at, 0

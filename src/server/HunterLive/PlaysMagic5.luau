@@ -103,12 +103,19 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			local r = ab.radius * (0.65 + 0.45 * k)
 			local list = H.monstersIn(me, r)
 			c.all(list, 0.5 + 0.65 * k, me)
-			for _, m in list do
-				H.push(m, me, { knock = 34 + 34 * k })
-				if small(m) then
-					H.stun(m, 0.5 + 0.9 * k) -- (reeling)
-				else
+			for i, m in list do
+				local mp = H.monsterPos(m)
+				if not mp then
+					continue
+				elseif not small(m) then
 					H.slow(m, 0.6, 1 + 2 * k)
+				elseif i <= 10 then
+					-- (off their feet and away from you; they lie there reeling)
+					local way = flat(mp - me)
+					local free = H.clearDistance(mp, way, 6 + 13 * k)
+					S.fly(c, m, mp + way * math.max(0, free - 1.4), 2 + 3 * k, 0.4 + 0.15 * k, nil, nil, 0.4 + 0.8 * k)
+				else
+					H.push(m, me, { knock = 34 + 34 * k })
 				end
 			end
 			if k >= 1 then
@@ -385,6 +392,14 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 		local list = T.cone(pos, look, ab.range, 0.35)
 		local flung: { any } = {}
 		local over = false
+		-- (one bump for each of them, however many it flies into)
+		local bumped: { [any]: boolean } = {}
+		local function bump(m: any, share: number, at: Vector3)
+			if not bumped[m] then
+				bumped[m] = true
+				c.hit(m, share, at, true)
+			end
+		end
 		c.say("push", { at = pos, dir = look, range = ab.range, targets = T.spotsOf(list) })
 		for i, m in list do
 			local mp = H.monsterPos(m)
@@ -404,13 +419,13 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 				S.fly(c, m, mp + way * math.max(0, free - 1.6), 3, 0.42, function(o: any, at: Vector3)
 					if not met then
 						met = true
-						c.hit(o, 0.14, at, true)
-						c.hit(m, 0.14, at, true)
+						bump(o, 0.14, at)
+						bump(m, 0.14, at)
 						c.say("bump", { at = at })
 					end
 				end, function(at: Vector3)
 					if wall then
-						c.hit(m, 0.25, at)
+						bump(m, 0.25, at)
 						H.stun(m, 0.8)
 						c.say("bump", { at = at, k = 2 })
 					end
@@ -445,7 +460,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 						table.insert(heap, m)
 					end
 				end
-				c.all(heap, 0.5 + 0.06 * math.min(4, math.max(0, #heap - 1)), dest)
+				c.all(heap, 0.48 + 0.05 * math.min(4, math.max(0, #heap - 1)), dest)
 				c.say("heap", { at = dest, radius = ab.radius, targets = T.spotsOf(heap), k = math.max(1, #heap) })
 			end)
 		end)
@@ -455,7 +470,8 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 	function R.weakspot(c, ab, _form)
 		local pos = c.root.Position
 		local most = 5
-		local lit: any, n, since, over = nil, 0, 0, false
+		local lit: any, last_: any, n, since, over = nil, nil, 0, 0, false
+		local struck: { [any]: number } = {}
 		local all = H.monstersIn(pos, ab.radius)
 		for _, m in all do
 			H.slow(m, 0.45, 4)
@@ -468,17 +484,17 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 		local function jump()
 			local me = c.root.Position
 			local around = H.monstersIn(me, ab.radius)
-			local was = lit
+			local was = lit or last_
 			-- (it burns where it rested, a little: hitting it yourself is worth twice that)
-			if was and was.hum.Health > 0 and since >= 1.5 then
-				quiet(c, c.hit, was, 0.11, me, true)
+			if lit and lit.hum.Health > 0 and since >= 1.5 then
+				quiet(c, c.hit, lit, 0.11, me, true)
 			end
 			local best, score = nil, math.huge
 			for _, m in around do
 				local mp = H.monsterPos(m)
-				-- (one you can reach: ahead of you, near, and not the same again if there is another)
+				-- (one you can reach: ahead of you, near, and one you haven't struck yet before one you have)
 				if mp then
-					local s = level(mp, me) * (if flat(mp - me):Dot(T.facing(c)) > 0.2 then 1 else 1.5) + (if m == was then 40 else 0)
+					local s = level(mp, me) * (if flat(mp - me):Dot(T.facing(c)) > 0.2 then 1 else 1.5) + (if m == was then 40 else 0) + (struck[m] or 0) * 14
 					if s < score then
 						best, score = m, s
 					end
@@ -501,7 +517,8 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			if m == lit and not c.mine then
 				n += 1
 				local at = H.monsterPos(m) or pos
-				lit = nil
+				lit, last_ = nil, m
+				struck[m] = (struck[m] or 0) + 1
 				quiet(c, c.hit, m, 0.21, c.root.Position)
 				open(m, 1.08, 2)
 				c.say("found", { at = at, dir = flat(at - c.root.Position), k = n })
@@ -621,7 +638,11 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			end
 			if not flying then
 				sends += 1
-				local nxt = nearest(H.monstersIn(at, ab.radius), at, function(m)
+				local near = H.monstersIn(at, ab.radius)
+				-- (one it hasn't been to yet, before one it has)
+				local nxt = nearest(near, at, function(m)
+					return m ~= on and not took[m]
+				end) or nearest(near, at, function(m)
 					return m ~= on
 				end)
 				goTo(nxt or on, 0.26)
