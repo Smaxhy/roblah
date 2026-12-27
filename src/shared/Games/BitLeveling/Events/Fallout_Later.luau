@@ -1,7 +1,7 @@
 --[[
 	IT COMES BACK (BitLeveling, ORIGINAL GAME CONTENT): the cards of Fallout.luau that come years
 	after a Gate you let go (fo_l_...), one you went into (fo_c_...), or one that somebody else went
-	into for you (fo_o_...). FalloutData.LATER says which fits what happened, FalloutData.AFTER what an
+	into for you (fo_o_...); and the streets that were given up, and opened again (fo_g_...). FalloutData.LATER says which fits what happened, FalloutData.AFTER what an
 	answer does. Each comes once in a life, two years apart at least, and says why it came: {foWhy}.
 
 	{foWho} is who died there (fo_l_), who's alive because of you (fo_c_), or who went (fo_o_);
@@ -69,6 +69,28 @@ card("fo_l_coat", "loss", "home", "Eggs, Stamps", "It's been {foYears} years, an
 	{ "Buy the eggs and the stamps", { sanity = 5, way = { heart = 1 }, page = "You did {foNearF}'s shopping, {foYears} years late.", log = "You bought six eggs and a book of stamps. That left one thing on the list. You stood in the rain and thought about it, and you didn't know the answer either." } },
 	{ "Wear it", { charisma = 1, sanity = 3, page = "You wear {foNearF}'s coat when it rains.", log = "It's short in the arms. People who knew {foNearF} see it come round the corner, and stop. Then they see it's you. They always wave anyway." } },
 	{ "Put it back, just as it was", { sanity = -1, page = "{foNearF}'s coat is on its hook, with the list in the pocket.", log = "You folded the list the way it had been folded. You bought an umbrella. You've got three now. The coat's still dry." } },
+})
+
+-- ── streets that were given up (FalloutData.GIVEN) ──
+card("fo_g_up", "turn", "street", "The Last Bus", "They're putting a fence round the streets at {foPlace}. Too many Gates broke there. The last bus out is full, and it won't leave: an old man has gone back upstairs to water his plants. The driver looks at you.", {
+	{ "Go up and help him water", { sanity = 3, way = { heart = 2 }, page = "You watered forty plants at {foPlace}, on the last day anybody lived there.", log = "There were forty pots, and you did them all. Then he locked the door, and held the key out to you. 'Thursdays and Sundays,' he said. You've still got it." } },
+	{ "Carry bags to the bus", { charisma = 1, sanity = 1, way = { heart = 1 }, page = "You carried bags to the last bus out of {foPlace}.", log = "The last thing you carried was a door. It was a front door, a blue one, with the number on. 'It's MINE,' said the woman. 'I'm not leaving it for them.' It went on the roof." } },
+	{ "Watch from across the road", { sanity = -3, way = { heart = -1 }, page = "You watched the fence go up at {foPlace}.", log = "A man on a ladder was putting up the sign. 'Is it straight?' he called over to you. It was straight. It said NOBODY LIVES HERE." } },
+})
+card("fo_g_key", "turn", "home", "Thursdays And Sundays", "The phone rings. It's the old man from {foPlace}. He's at his daughter's now. 'Did you do the tall one, by the window?' he asks. You've still got his key. It's a Thursday. You've never been.", {
+	{ "Climb the fence with a watering can", { vitality = 1, sanity = 6, way = { nerve = 2, heart = 1 }, page = "You climbed the fence at {foPlace} with a watering can.", log = "Thirty-nine of them were dead. The tall one wasn't. It had pushed one leaf out through the broken window. You rang him from the balcony, and he asked you to hold the phone up to it." } },
+	{ "'The tall one's doing well.'", { sanity = -3, way = { word = -2 }, page = "You tell an old man how his plants are. You've never been.", log = "'I KNEW it,' he said. 'It likes you.' He rings every Thursday now. You've got very good at describing a plant." } },
+	{ "'I haven't been. I'm sorry.'", { willpower = 1, sanity = 2, way = { word = 2 }, page = "You told an old man you'd never been to water his plants.", log = "He was quiet for a bit. 'No,' he said. 'I wouldn't, either.' Then he told you about every one of them, all forty, so that somebody would know." } },
+})
+card("fo_g_upstairs", nil, "home", "Nine Of Them", "A family from {foPlace} has moved in upstairs. There are nine of them, in two rooms. You never hear a thing. They're so quiet that you lie awake and listen. Then, at three in the morning, somebody drops a pan.", {
+	{ "Go up there with a pan of your own", { sanity = 5, way = { heart = 2 }, page = "The nine from {foPlace} live upstairs. You know all their names.", log = "'We're so SORRY,' they said, all nine of them. You held up your pan. You'd brought eggs. Nobody up there has whispered since, and it's the best noise in the house." } },
+	{ "Bang on the ceiling", { sanity = -4, way = { heart = -2 }, page = "There are nine people upstairs. You never hear them.", log = "It went quiet. It stayed quiet. They walk about in their socks now, even the baby. You'd give a lot to hear that pan again." } },
+	{ "Tell them the desk rang you", { sanity = 1, way = { word = 2 }, page = "You told nine people from {foPlace} that the desk had rung you, and you'd said no.", log = "Nobody spoke. The grandmother looked at you for a long time. 'Can you mend a tap?' she said in the end. By Thursday you could." } },
+})
+card("fo_g_back", "wonder", "street", "Somebody's Found The Switch", "They took the fence down at {foPlace} this morning. Now it's evening, and the whole street is dark, from one end to the other. You're the only one there. Then a light goes on, on the second floor.", {
+	{ "Count the lights", { sanity = 9, page = "You stood at {foPlace} the night the lights came back on.", log = "You'd got to forty when the street lamps came on as well, and spoiled it. 'SOUP!' somebody shouted out of a window. They meant everybody." } },
+	{ "Take the sign down", { charisma = 1, sanity = 7, way = { heart = 1 }, page = "You took the sign down at {foPlace}. A boy's got it on his bedroom door.", log = "NOBODY LIVES HERE, it said. It only took one screwdriver. A boy with a suitcase asked if he could have it. He wants it for his bedroom door." } },
+	{ "Go home before anybody sees you", { willpower = 1, sanity = 8, page = "You left {foPlace} just as everybody was coming back to it.", log = "You got as far as the corner. A whole bus was coming the other way, with a blue front door tied to the roof. The driver opened his window. 'You're going the wrong way,' he said." } },
 })
 
 -- ── one you went into ──

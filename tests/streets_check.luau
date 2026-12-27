@@ -8,6 +8,8 @@
 	4. Gates cleared bring it back, they calm the life's own city and count on its page
 	5. a break in the street does the same, and holding it takes most of that back at once
 	6. a Gate she walks into for real and clears counts once, though it ends in the city and on her card
+	7. streets given up in a life are fenced off here, shut and nearly empty, for as long as it takes;
+	   Gates cleared open them again
 	Exit code 1 on any failure.
 ]]
 local Rig = require("./work_rig")
@@ -270,4 +272,42 @@ Rig.run("streets_check", { hunters = { { "Mina", 501, 4, "fighter" }, { "Sol", 5
 		local news = mina.life.gw.news[#mina.life.gw.news]
 		check(news and news.you ~= nil and string.find(news.you, "You went in", 1, true) ~= nil, "the News tells it: " .. tostring(news and news.text) .. " / " .. tostring(news and news.you))
 	end
+	-- 7. (somebody else's life: nothing else is wrong there, and a district that's given up is never calm)
+	local sol = t.who[2]
+	t.walk(sol)
+	S.HunterLive.homes.forget(sol.p)
+	sol.p.Character:SetAttribute("AtHome", nil)
+	t.put(sol.p, Map.marks.plaza + V.new(0, 4, 0))
+	F.state(mina.life).streets = {} -- (Dadar, from part 6, is in the same part of this city)
+	local st7 = F.state(sol.life)
+	st7.streets, st7.live = {}, nil
+	st7.given = { n = 0, place = "the temple stairs", district = sol.life.district, age = sol.life.age, left = 2 }
+	t.wait(5)
+	local n7, g = O.level("hillside")
+	local d7 = pub.Districts:FindFirstChild("hillside")
+	local function line7(): string
+		return tostring(d7 and d7:GetAttribute("StreetsLine"))
+	end
+	local function posts7(): number
+		local k = 0
+		for _, p in t.named("Barrier") do
+			k += if p:GetAttribute("Streets") == "hillside" then 1 else 0
+		end
+		return k
+	end
+	check(CO.home("the temple stairs") == "hillside" and n7 == 1 and g.given == 2 and line7() == "Given up. 2 more Gates cleared here open it again.", "streets are given up in Sol's life, and in the city they are too: " .. line7())
+	local shut0 = Map.shutterCount()
+	t.put(sol.p, g.at + V.new(12, 4, 0))
+	t.wait(25)
+	local bars7, share, shut7 = posts7(), O.people("hillside"), Map.shutterCount() - shut0
+	check(bars7 >= 12 and share <= 0.22, string.format("fenced off along the kerbs (%d barriers), and hardly anybody out (%.0f%%)", bars7, share * 100))
+	check(shut7 >= 6, shut7 .. " shops round it are shut")
+	t.wait(200)
+	check(O.level("hillside") == 1 and posts7() == bars7, "it doesn't get better by itself")
+	F.live(sim, sol.life, { place = "the bathhouse", rank = 2 })
+	t.wait(4)
+	check(line7() == "Given up. One more Gate cleared here opens it again." and posts7() == bars7, "one Gate cleared: " .. line7())
+	F.live(sim, sol.life, { place = "the bus depot", rank = 2 })
+	t.wait(5)
+	check(st7.given == nil and O.level("hillside") == 0 and posts7() == 0 and O.people("hillside") == 1, "and another: the fence is gone, and people are back", string.format("given %s, level %d, %d barriers, %.2f of the people, u %.0f, life %.0f, why %s", tostring(st7.given ~= nil), (O.level("hillside")), posts7(), O.people("hillside"), g.u, g.life, tostring(g.why)))
 end)

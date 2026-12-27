@@ -12,12 +12,13 @@ D.NTH = { "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "ei
 -- how likely somebody else clears a Gate you said no to, by its reading (E to S)
 D.OTHERS = { 0.74, 0.7, 0.64, 0.57, 0.48, 0.38 }
 -- fail: how much likelier nobody comes. dead: how many a break takes. close: what it does to somebody
--- you know. heal: how fast a city calms down in a year
+-- you know. heal: how fast a city calms down in a year. give: how many you let break in one district
+-- before its streets are given up. win: how many cleared there open them again
 D.DIFF = {
-	easy = { fail = 0.6, dead = 0.5, close = 0.4, heal = 34 },
-	normal = { fail = 1, dead = 1, close = 1, heal = 26 },
-	crisis = { fail = 1.2, dead = 1.25, close = 1.2, heal = 20 },
-	extreme = { fail = 1.35, dead = 1.6, close = 1.5, heal = 15 },
+	easy = { fail = 0.6, dead = 0.5, close = 0.4, heal = 34, give = 4, win = 1 },
+	normal = { fail = 1, dead = 1, close = 1, heal = 26, give = 3, win = 2 },
+	crisis = { fail = 1.2, dead = 1.25, close = 1.2, heal = 20, give = 3, win = 2 },
+	extreme = { fail = 1.35, dead = 1.6, close = 1.5, heal = 15, give = 2, win = 3 },
 }
 -- a break nobody stopped, in a full street: who dies and who's hurt, by the Gate's real rank
 D.DEAD = { { 0, 2 }, { 0, 3 }, { 1, 6 }, { 3, 12 }, { 9, 32 }, { 40, 170 } }
@@ -30,7 +31,7 @@ D.SAVES = { { 1, 3 }, { 2, 6 }, { 4, 11 }, { 9, 24 }, { 20, 45 }, { 70, 160 } }
 D.SHAKE = { 20, 26, 34, 46, 62, 85 }
 D.UNEASY, D.CHAOS = 25, 60
 -- prices, while a city is like that
-D.PRICE = { [1] = 0.05, [2] = 0.13 }
+D.PRICE = { [1] = 0.05, [2] = 0.13, given = 0.08 }
 
 -- the roster asks a licensed Hunter: years it leaves you alone first, the odds of a year after that,
 -- the age it stops at, how many cards may be waiting, and how far from your own rank the Gate is
@@ -43,6 +44,10 @@ D.STAKE = {
 	none = "Hardly anybody lives near it.",
 	hold = "If nobody goes, it breaks in about {days} days.",
 	out = "About {n} people live in these streets.",
+	-- (a district that has lost nearly as many as it can take, and one that's given up already)
+	brink = "One more lost here, and the city gives these streets up.",
+	win = "Clear it, and the streets round {place} open again.",
+	winning = "Clear it and {n} more, and the streets round {place} open again.",
 }
 -- how sure it is that somebody else goes: by the real odds
 D.SKIP = {
@@ -124,6 +129,29 @@ D.TURN = {
 	up = { "{city} is uneasy. Half the shutters stay down, and people walk home before it's dark.", "{city} is in chaos. There's a curfew at nine, the schools are shut, and the queue for bread goes round the corner." },
 	down = { "{city} is calm again. The buses are on time. Everybody complains about them, just like before.", "{city} is quieter now. The curfew's gone. The shutters go up one at a time." },
 }
+
+-- ── streets given up ──
+-- so many Gates broke there that nobody goes back. {place} is what people call it, {More} how many
+-- cleared Gates in that district would open it again, {k} how many this life let go there
+D.GIVEN = {
+	warn = "The Mayor was on the News, in front of a map. 'One more like that round {place},' she said, 'and we'll have to give those streets up.'",
+	news = "The streets round {place} have been given up. There's a fence, and nobody lives behind it.",
+	you = "You let {k} Gates go there.",
+	line = "The streets round {place} are given up. {More} cleared in {city} would open them again.",
+	far = "The streets round {place} are given up.",
+	left = "{More} cleared in {city} would open them again.",
+	one = "{More}, and the fence at {place} comes down.",
+	won = "They've taken the fence down at {place}. People are moving back in.",
+	wonYou = "You cleared the last Gate that was in the way.",
+	stays = "The streets round {place} are still behind a fence.",
+	back = "The streets round {place} were given up once. People live there again.",
+	price = "Prices are up. The streets round {place} are given up.",
+	deed = "The streets round {place} are open again.",
+}
+-- two cards of its own: the fence goes up, and it comes down. And the ones that only make sense while
+-- it's there
+D.GIVE_CARDS = { up = "fo_g_up", back = "fo_g_back" }
+D.GIVE_ONLY = { "fo_g_up", "fo_g_key", "fo_g_upstairs" }
 
 -- ── the News page: under a headline, what you did about that Gate ──
 D.NEWS = {
@@ -235,6 +263,9 @@ D.AFTER = {
 	fo_l_drill = { { calm = 12, alive = 5 }, { calm = 8, alive = 5 }, {} },
 	fo_l_file = { { calm = 10, streak = 0 }, {}, {} },
 	fo_l_near = { { near = 9 }, { near = 5 } },
+	fo_g_up = { { mood = "key" }, { mood = "helped" }, { mood = "away" } },
+	fo_g_key = { { over = true }, {}, {} },
+	fo_g_back = { { calm = 20 }, { calm = 20 }, { calm = 20 } },
 	fo_c_soup = { { alive = 1, over = true }, { over = true }, { over = true } },
 	fo_c_crossing = { { alive = 2 }, {}, {} },
 	fo_c_near = { { near = 6 }, { near = 10 } },
@@ -273,6 +304,8 @@ D.LATER = {
 	{ id = "fo_l_drill", k = LET, from = 4, to = 16, dead = 1, w = 1.2 },
 	{ id = "fo_l_file", k = LET, from = 1, to = 10, licensed = true, lets = 3, w = 1.4 },
 	{ id = "fo_l_near", k = ANY, from = 2, to = 12, near = "hurt", w = 2 },
+	{ id = "fo_g_key", k = LET, from = 2, to = 14, given = true, mood = "key", w = 6 },
+	{ id = "fo_g_upstairs", k = LET, from = 2, to = 14, given = true, w = 4 },
 	{ id = "fo_l_coat", k = LET, from = 2, to = 15, gone = true, w = 3 },
 	{ id = "fo_c_noodles", k = "came", from = 2, to = 14, urban = true, kid = false, w = 1.2 },
 	{ id = "fo_c_first", k = "came", from = 9, to = 22, kid = true, licensed = true, w = 2.4 },

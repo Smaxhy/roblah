@@ -11,6 +11,10 @@
 	           barriers, burnt ground that still smokes, shops shut all round, four of them; and after dark
 	           the street is nearly empty. When it's quieter the repair crew comes and clears it piece by piece
 
+	  given up (Fallout.given: Gate after Gate that somebody here let break in one district of their life)
+	           whatever else it is: fenced off along the kerbs, every shop round it shut, hardly anybody out,
+	           a patrol; it doesn't get better by itself. So many Gates cleared, here or in their life, open it
+
 	It gets better by itself, slowly, and at once with every Gate that's cleared there, by anybody. One
 	you cleared yourself calms your own life's city too, and the people there are alive because of you
 	(Fallout.live). Nobody is blamed for a street that broke while they were asleep or somewhere else.
@@ -37,6 +41,9 @@ local CityOrder = {
 	PEOPLE = { [0] = 1, 0.6, 0.28 },
 	DARK = 0.4, -- (in chaos nobody stays out after nine)
 	LOOK = { [0] = { posts = 0, burnt = 0, shops = 0, patrol = 0 }, { posts = 4, burnt = 0, shops = 110, patrol = 2 }, { posts = 8, burnt = 2, shops = 220, patrol = 4, wreck = true } },
+	-- streets that are given up: at least this much of it (no more pieces than in chaos: a phone draws them
+	-- too), and this few people at the most
+	GIVEN = { posts = 8, shops = 300, patrol = 2, people = 0.22 },
 	WRECKS = 2, -- streets with wreckage at once, a break's own among them
 	RING = 30, -- studs round the wreckage that nobody walks into
 	SHUT = 42, -- a road this near it is shut to cars (its pieces lie that far out, and a car is wide)
@@ -49,6 +56,7 @@ local CityOrder = {
 		"Uneasy since {gate} broke. Every Gate cleared here helps.",
 		"In chaos since {gate} broke. Every Gate cleared here helps.",
 		plain = { "Uneasy. Every Gate cleared here helps.", "In chaos. Every Gate cleared here helps." },
+		given = { "Given up. One more Gate cleared here opens it again.", "Given up. {n} more Gates cleared here open it again." },
 	},
 }
 -- which part of the city a place in a life is like
@@ -113,7 +121,8 @@ function CityOrder.install(L: any): any
 	function O.people(id: any): number
 		local n = O.level(id)
 		local clock = City.clock or 12
-		return CityOrder.PEOPLE[n] * (if n == 2 and (clock >= 21 or clock < 5) then CityOrder.DARK else 1)
+		local a = O.areas[id]
+		return math.min(CityOrder.PEOPLE[n], if a and a.given then CityOrder.GIVEN.people else 1) * (if n == 2 and (clock >= 21 or clock < 5) then CityOrder.DARK else 1)
 	end
 	local function levelOf(u: number): number
 		return if Fallout then Fallout.level(u) else (if u >= 60 then 2 elseif u >= 25 then 1 else 0)
@@ -324,10 +333,21 @@ function CityOrder.install(L: any): any
 			end
 		end
 	end
+	-- what it should look like now, and the name for that (another name, and it's dressed again)
+	function O.look(a: any): any
+		local look, g = CityOrder.LOOK[a.level], CityOrder.GIVEN
+		if not a.given then
+			return look
+		end
+		return { posts = math.max(look.posts, g.posts), burnt = look.burnt, shops = math.max(look.shops, g.shops), patrol = math.max(look.patrol, g.patrol), wreck = look.wreck }
+	end
+	local function looks(a: any): string
+		return a.level .. tostring(a.why) .. (if a.given then ":given" else "")
+	end
 	local function dress(a: any)
 		strip(a, a.level < 2)
-		local look = CityOrder.LOOK[a.level]
-		a.made = a.level .. tostring(a.why)
+		local look = O.look(a)
+		a.made = looks(a)
 		if look.posts == 0 then
 			return
 		end
@@ -383,7 +403,7 @@ function CityOrder.install(L: any): any
 			local d = f and f:FindFirstChild("Districts") and f.Districts:FindFirstChild(a.id)
 			if d then
 				local lines = CityOrder.LINES
-				d:SetAttribute("StreetsLine", if a.level == 0 then nil elseif a.why then (string.gsub(lines[a.level], "{gate}", a.why)) else lines.plain[a.level])
+				d:SetAttribute("StreetsLine", if a.level == 0 then nil elseif a.given then (string.gsub(lines.given[math.min(a.given, 2)], "{n}", tostring(a.given))) elseif a.why then (string.gsub(lines[a.level], "{gate}", a.why)) else lines.plain[a.level])
 				d:SetAttribute("StreetsAt", if a.level == 0 then nil else a.at)
 				d:SetAttribute("Streets", a.level)
 			end
@@ -404,8 +424,8 @@ function CityOrder.install(L: any): any
 			a.why, a.at = a.lifeWhy, nil
 		end
 		a.at = a.at or spotOf(a)
-		if n ~= a.level or a.why ~= a.told then
-			a.level, a.told = n, a.why
+		if n ~= a.level or a.why ~= a.told or a.given ~= a.toldGiven then
+			a.level, a.told, a.toldGiven = n, a.why, a.given
 			publish(a)
 		end
 	end
@@ -496,19 +516,27 @@ function CityOrder.install(L: any): any
 					if n > 0 and s and s.why then
 						local id = CityOrder.home(s.why)
 						if not worst[id] or s.u > worst[id].u then
-							worst[id] = { u = s.u, why = Fallout.gateName(s.why) }
+							worst[id] = { u = s.u, why = Fallout.gateName(s.why), given = worst[id] and worst[id].given }
 						end
+					end
+					-- (streets that are given up: how many Gates it still takes)
+					local g = Fallout.given(life)
+					if g then
+						local id = CityOrder.home(g.place)
+						local w = worst[id] or { u = Fallout.D.UNEASY, why = Fallout.gateName(g.place) }
+						w.given = math.max(w.given or 0, g.left)
+						worst[id] = w
 					end
 				end
 			end
 		end
 		for id, w in worst do
 			local a = area(id)
-			a.life, a.lifeWhy = w.u, w.why
+			a.life, a.lifeWhy, a.given = w.u, w.why, w.given
 		end
 		for id, a in O.areas do
 			if not worst[id] then
-				a.life = 0
+				a.life, a.given = 0, nil
 			end
 		end
 	end
@@ -518,7 +546,7 @@ function CityOrder.install(L: any): any
 		for _, at in list do
 			here += if flat(at, a.at) < 150 then 1 else 0
 		end
-		return math.min(CityOrder.LOOK[a.level].patrol, if here >= CityOrder.CROWD then 2 else 99)
+		return math.min(O.look(a).patrol, if here >= CityOrder.CROWD then 2 else 99)
 	end
 
 	local last, nextLives = nil, 0
@@ -540,7 +568,7 @@ function CityOrder.install(L: any): any
 			settle(a)
 			local d = gap(a.at, list)
 			if a.level > 0 and d < CityOrder.NEAR then
-				if a.made ~= a.level .. tostring(a.why) then
+				if a.made ~= looks(a) then
 					dress(a)
 				end
 				-- (one a second, and somebody who was called to a Gate has left the street for it)
@@ -564,12 +592,13 @@ function CityOrder.install(L: any): any
 					a.wreck.made = os.clock() -- (it lies there as long as it's chaos)
 				end
 			end
-			if #a.patrol > CityOrder.LOOK[a.level].patrol or (d > CityOrder.FAR and #a.patrol > 0) then
+			local most = O.look(a).patrol
+			if #a.patrol > most or (d > CityOrder.FAR and #a.patrol > 0) then
 				-- (they walk on when nobody looks)
 				for i = #a.patrol, 1, -1 do
 					local c = a.patrol[i]
 					local root = c.model.PrimaryPart
-					if #a.patrol > CityOrder.LOOK[a.level].patrol or d > CityOrder.FAR then
+					if #a.patrol > most or d > CityOrder.FAR then
 						if not root or gap(root.CFrame.Position, list) > CityOrder.UNSEEN then
 							table.remove(a.patrol, i)
 							if c.model.Parent then
