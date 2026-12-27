@@ -153,9 +153,9 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 		end
 		HUNG[d.n] = nil
 	end
-	-- a line that hangs: hair-thin, white at its middle. `n`th of those on one body
+	-- a cut that hangs: thin, white at its middle, as long as a man is tall. `n`th of those on one body
 	local function hang(I: any, n: number): { BasePart }
-		return bars(I, n, 0.13, I.pal.core, 6, 0.1)
+		return bars(I, n, 0.3, I.pal.core, 6, 0)
 	end
 	local function layHang(p: BasePart, at: Vector3, i: number, size: number, grown: number)
 		-- (each at its own slant, all through the middle of it)
@@ -213,7 +213,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 				T.stand(d, hung(d, "hang" .. i), parts, (d.left or 1.3) + 0.2, function(_h, _dt, t)
 					was = if who then G.at(who, was) else was
 					for j, p in parts do
-						layHang(p, was, j + i, 3.4, out((t - j * 0.03) / 0.08))
+						layHang(p, was, j + i, 4.6, out((t - j * 0.03) / 0.08))
 					end
 				end)
 			end
@@ -257,9 +257,10 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 			local parts = hang(I, 1)
 			T.stand(d, hung(d, "line" .. #(HUNG[d.n] or {})), parts, 6, function(h, _dt, t)
 				was = if who then G.at(who, was) else was
-				layHang(h.parts[1], was, k, 3.6, out(t / 0.08))
+				-- (it shivers a little: it is waiting)
+				layHang(h.parts[1], was, k, 5.2 + 0.25 * sin(t * 23 + k), out(t / 0.08))
 			end)
-			X.cut(L, I.at + UP * 0.6, V(cos(k * 2.4), 0.4, sin(k * 2.4)), 2.4, 0.3, 0.16)
+			X.cut(L, I.at + UP * 0.6, V(cos(k * 2.4), 0.4, sin(k * 2.4)), 5, 0.6, 0.2)
 			G.sound("blade.swish", I.at, 0.5, 1.2 + 0.08 * k)
 		end,
 		hang = function(d, I)

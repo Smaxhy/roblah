@@ -486,13 +486,14 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 				X.sparks(L, g + UP * 0.4, 2, { n = 5 })
 				G.sound("frost.crackle", g, 0.6, 1 + 0.06 * (n % 5))
 			else
-				-- (a flower as wide as a cart: petals that open and stay)
-				X.spikes(L, g, r * 0.6, "petal", { life = life, rings = { { 0.42, 5, 0.5 }, { 0.8, 7, 0.6 } } })
-				local bud = K.part({ Name = "Bud", Shape = Enum.PartType.Ball, Size = V(0.1, 0.1, 0.1), CFrame = F(g + UP * 0.6), Color = GOLD, Material = Enum.Material.Metal }, life + 0.5)
-				T.stand(d, "print" .. n, { bud }, life, function(h, _dt, t)
-					local k = out(t / 0.2) * (1 + 0.08 * sin(t * 4))
-					h.parts[1].Size = V(1.1, 0.9, 1.1) * k
+				-- (a flower as wide as a cart: its petals open, turn a little in the air, and shut at the end)
+				local glow, core = I.pal.glow, I.pal.core
+				local s = G.make(I, "flower", life, { skin = { glow:Lerp(core, 0.55), glow, I.pal.dark, GOLD, "SmoothPlastic" } })
+				T.stand(d, "print" .. n, s.parts, life, function(_h, _dt, t)
+					local k = out(t / 0.22) * (1 + 0.05 * sin(t * 3 + n)) * (1 - into(clamp((t - life + 0.35) / 0.35, 0, 1)))
+					G.set(s, F(g + UP * 0.05) * A(0, n * 1.3 + t * 0.12, 0), max(0.1, r * 1.15 * k))
 				end)
+				X.sparks(L, g + UP * 0.6, 2, { n = 5 })
 				G.sound("holy.chime", g, 0.35, 1 + 0.07 * (n % 6))
 			end
 		end,
@@ -581,10 +582,9 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 				at = (if m then G.at(m, at) else at - UP * 0.8) + UP * 0.8
 				local k = clamp(t / time, 0, 1)
 				local r = size * out(t / 0.05) * (1 - 0.55 * k)
-				local cam = K.info and workspace.CurrentCamera
 				local right = V(1, 0, 0)
 				pcall(function()
-					local c = cam.CFrame.RightVector
+					local c = game:GetService("Workspace").CurrentCamera.CFrame.RightVector
 					right = V(c.X, 0, c.Z).Unit
 				end)
 				local w = 0.75 * (1 - 0.6 * k)

@@ -23,8 +23,16 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 			S.miss(c, 8)
 			return
 		end
+		-- (where the top of its head is: as its body stands there, else by its size)
 		local function high(o: any): number
-			return math.clamp(5 + o.def.size * 4, 5, 26)
+			local tall = 5.2 * (o.def.size or 1)
+			pcall(function()
+				local _, size = o.model:GetBoundingBox()
+				if size.Y > 2 then
+					tall = math.clamp(size.Y, tall * 0.6, tall * 1.7)
+				end
+			end)
+			return math.clamp(tall, 3, 42)
 		end
 		if form == "across" then
 			local n = 0

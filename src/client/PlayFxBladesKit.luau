@@ -338,6 +338,50 @@ function SHAPES.star()
 	end
 	return out
 end
+-- (a Hunter's double, in pieces: 4 is life-size. Broad shoulders, thin at the waist, a hood, a line of light
+-- for its eyes, its breast and its back. An arm and a leg hang from the origin)
+function SHAPES.chest()
+	return {
+		{ "wedge", V(2, 0.58, 2.1), o(V(0, 0.02, -0.28), -Y_, -Z_), 1 },
+		{ "wedge", V(2, 0.58, 2.1), o(V(0, 0.02, 0.28), -Y_, Z_), 2 },
+		{ "tube", V(1.5, 0.8, 0.8), F(0, -0.8, 0), 2 },
+		{ "ball", V(1.02, 1.02, 1.02), F(1.42, 0.72, 0), 4 },
+		{ "ball", V(1.02, 1.02, 1.02), F(-1.42, 0.72, 0), 4 },
+		{ "glow", V(-0.72, 0.86, -0.6), V(0, -0.15, -0.36), 0.12 },
+		{ "glow", V(0.72, 0.86, -0.6), V(0, -0.15, -0.36), 0.12 },
+		{ "glow", V(0, 0.95, 0.62), V(0, -0.75, 0.2), 0.14 },
+	} :: { Piece }
+end
+function SHAPES.head()
+	return {
+		{ "ball", V(1.2, 1.2, 1.2), F(0, 0, 0), 1 },
+		{ "wedge", V(1.06, 0.56, 1.3), o(V(0, 0.42, 0.2), Z_ - Y_ * 0.5, Y_), 2 },
+		{ "glow", V(-0.4, 0.06, -0.58), V(0.4, 0.06, -0.58), 0.15 },
+	} :: { Piece }
+end
+function SHAPES.arm()
+	return {
+		{ "tube", V(1.6, 0.66, 0.66), F(0, -0.86, 0) * UPRIGHT, 1 },
+		{ "ball", V(0.8, 0.8, 0.8), F(0, -1.75, 0), 4 },
+	} :: { Piece }
+end
+function SHAPES.leg()
+	return {
+		{ "tube", V(1.6, 0.74, 0.74), F(0, -0.8, 0) * UPRIGHT, 2 },
+		{ "wedge", V(0.86, 0.56, 1.3), o(V(0, -1.72, -0.2), -Z_, Y_), 4 },
+	} :: { Piece }
+end
+-- (a flower open on the floor: six broad petals round a bud; its middle at the origin, 4 from tip to tip)
+function SHAPES.flower()
+	local out: { Piece } = { { "ball", V(1, 0.8, 1), F(0, 0.62, 0), 4 } }
+	for i = 1, 6 do
+		local a = i / 6 * 2 * pi
+		local way = V(cos(a), 0, sin(a))
+		local along = way + Y_ * 0.5
+		table.insert(out, { "wedge", V(1.25, 0.3, 1.8), o(way * 1.12 + Y_ * 0.5, along, Y_), if i % 2 == 0 then 1 else 2 })
+	end
+	return out
+end
 
 -- ── what else a Hunter may hold, grown (Kit.OWN says which family is which) ──
 -- (a bow held by its lower end: its belly to +Z, bladed; its string a line of light)
@@ -713,33 +757,42 @@ function Kit.join(K: any, T: any): any
 		return s
 	end
 
-	-- a body of light: somebody who is there for a moment. G.pose(s, at, dir, { lean, step, arm, both, turn })
-	-- puts it there: leaning forward, a leg out before, its right arm (or both) raised so far
-	local FIGURE = { { V(2, 2, 1), V(0, 0, 0) }, { V(1.2, 1.2, 1.2), V(0, 1.6, 0) }, { V(1, 2, 1), V(-1.5, 1, 0) }, { V(1, 2, 1), V(1.5, 1, 0) }, { V(1, 2, 1), V(-0.5, -1, 0) }, { V(1, 2, 1), V(0.5, -1, 0) } }
+	-- your double: somebody who is there for a moment, as solid as you are, in the move's colour, with a line of
+	-- light for its eyes. G.pose(s, at, dir, { lean, step, arm, both, turn }) puts it there: leaning forward, a
+	-- leg out before, its right arm (or both) raised so far
+	local LIMBS = { { "chest", V(0, 0, 0) }, { "head", V(0, 1.62, 0) }, { "arm", V(-1.5, 1, 0) }, { "arm", V(1.5, 1, 0) }, { "leg", V(-0.5, -1, 0) }, { "leg", V(0.5, -1, 0) } }
 	function G.figure(I: any, life: number, color: Color3?): any
-		local s: any = { parts = {} }
-		for _, g in FIGURE do
-			table.insert(s.parts, T.solid({ Name = "Figure", Size = g[1], CFrame = F(I.at - V(0, 60, 0)), Color = color or I.pal.glow, Material = Enum.Material.ForceField, Transparency = 0.1 }, life))
+		local s: any = { parts = {}, limbs = {}, cf = F(I.at) }
+		local c = color or I.pal.glow
+		local skin = { c:Lerp(I.pal.dark, 0.3), c:Lerp(I.pal.dark, 0.55), I.pal.dark, c:Lerp(I.pal.core, 0.35), "SmoothPlastic" }
+		for i, l in LIMBS do
+			local x = G.make(I, l[1], life, { skin = skin })
+			s.limbs[i] = x
+			for _, p in x.parts do
+				table.insert(s.parts, p)
+			end
 		end
 		return s
 	end
-	function G.pose(s: any, at: Vector3, dir: Vector3, o: any?)
-		local w = o or {}
+	function G.pose(s: any, at: Vector3, dir: Vector3, o_: any?)
+		local w = o_ or {}
 		local cf = CFrame.lookAt(at, at + dir) * A(-(w.lean or 0), w.turn or 0, 0)
 		s.cf = cf
-		s.parts[1].CFrame = cf
-		s.parts[2].CFrame = cf * F(0, 1.6, 0)
 		local arm, step = w.arm or 0, w.step or 0
-		local turns = { if w.both then arm else -step * 0.8, if arm ~= 0 then arm else step * 0.8, step, -step }
-		for i = 1, 4 do
+		local turns = { 0, 0, if w.both then arm else -step * 0.8, if arm ~= 0 then arm else step * 0.8, step, -step }
+		for i, l in LIMBS do
 			-- (an arm hangs from the shoulder, a leg from the hip)
-			s.parts[i + 2].CFrame = cf * F(FIGURE[i + 2][2]) * A(turns[i], 0, 0) * F(0, -1, 0)
+			local at_ = cf * F(l[2]) * A(turns[i], 0, 0)
+			G.set(s.limbs[i], at_, 4)
+			if i == 4 then
+				s.hand = at_
+			end
 		end
 	end
 	-- (where its right hand is, and which way that arm points)
 	function G.handOf(s: any): (Vector3, Vector3)
-		local cf = s.parts[4].CFrame
-		return cf * V(0, -1, 0), -cf.UpVector
+		local cf = s.hand or s.cf
+		return cf * V(0, -1.9, 0), -cf.UpVector
 	end
 
 	-- a coil of steel from `base` along `axis`: `len` studs long, `r` wide, so many turns
