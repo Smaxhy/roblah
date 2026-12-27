@@ -3198,6 +3198,33 @@ function HunterLive.install(S)
 		H.addBuff = function(player: Player, buff: any, seconds: number)
 			addBuff(player, buff, seconds, RANK_SPEED[rankOf(S.sessions[player])] or 16)
 		end
+		-- (what mends does more than Health: server/HunterLive/PlaysMagic4) nothing weighs on them any more
+		H.steady = function(p: any)
+			addGuard(p.player, 0.8, 2)
+			local w = walking[p.player]
+			if w and w.status then
+				for bad in w.status do
+					w.status[bad] = nil
+				end
+				w.stunUntil = 0
+				weakened[p.player] = nil
+				refreshSpeed(p.player)
+				showStatus(p.player)
+			end
+		end
+		-- whoever is down near a point gets up again, Hunters in a Gate and the ones who fight beside them
+		H.raise = function(player: Player, at: Vector3, radius: number): number
+			local n = 0
+			local inst = D and D.of and D.of(player)
+			if inst and D.downedNear and D.reviveBy then
+				for _, x in D.downedNear(inst, at, radius) do
+					if D.reviveBy(x.player, player.Name, 0.5, player) then
+						n += 1
+					end
+				end
+			end
+			return n + (if Npcs.reviveAllies then Npcs.reviveAllies(at, radius, 0.5) else 0)
+		end
 		PW.plays = require(script.Plays).install(H)
 		-- (the passives of A and S weapons: server/HunterLive/Traits; its procFx is set further down)
 		H.hurt, H.burn, H.cools, H.sheetOf = hurt, burnMonster, cools, PW.sheet

@@ -2993,6 +2993,15 @@ function HunterLive.start(opts: any?)
 			sound("weapon.blunt.hit", at, 1, 1.2)
 		end
 	end
+	-- what a move gave back, a number over each one who got it: { list = { { x, y, z, Health } } }
+	-- (server/HunterLive/PlaysMagic4 adds up half a second of it)
+	function COMBAT_FX.mended(d: any)
+		for _, x in if type(d.list) == "table" then d.list else {} do
+			if near(x) then
+				CombatWorld.damage({ at = v3(x) + Vector3.new(0, 2.8, 0), amount = x[4], kind = "heal" })
+			end
+		end
+	end
 	-- a potion drunk: { player, at, amount, saved }
 	function COMBAT_FX.potion(d: any)
 		if d.at and near(d.at) then

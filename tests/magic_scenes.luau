@@ -550,6 +550,9 @@ add({
 	eye = { 14, 11, 10 }, look = { 0, 3, -9 },
 })
 
+-- (what mends, sings, calls and guards)
+;(require("./magic_scenes_life") :: any)(add, between)
+
 function Scenes.list(_MovePlay: any): { any }
 	return S
 end
