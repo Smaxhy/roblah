@@ -259,6 +259,22 @@ function BuildPanel.page(parent: Instance, o: any): any
 				end })
 			end
 		end
+		-- what they keep in every Gate (Hunter/GatePowers)
+		local K = v.keep
+		if type(K) == "table" and (#(K.have or {}) > 0 or K.nextAt or (K.owed or 0) > 0) then
+			Kit.section(list, "Yours in every Gate", nextOrder())
+			for i, h in K.have or {} do
+				local f = card("Keep" .. i, false)
+				line(f, "Name", h.name, 1, C.accentHi, 15)
+				line(f, "Words", h.words, 2, C.text)
+			end
+			local more = if (K.owed or 0) > 0 then (if K.owed == 1 then "One power to pick" else string.format("%d powers to pick", K.owed)) .. ". Walk the city: you're asked when nothing is going on."
+				elseif K.nextAt then string.format("At level %d you pick %s to keep.", K.nextAt, if #(K.have or {}) == 0 then "a power" else "one more")
+				else nil
+			if more then
+				line(list, "KeepNext", more, nextOrder(), if (K.owed or 0) > 0 then C.good else C.sub)
+			end
+		end
 		-- the road ahead (Hunter/Milestones)
 		if type(v.road) == "table" and #v.road > 0 then
 			Kit.section(list, "Coming up", nextOrder())

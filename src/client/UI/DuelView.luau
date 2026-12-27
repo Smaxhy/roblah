@@ -84,7 +84,7 @@ function DuelView.open(ctx, layer: Instance, handlers)
 			Size = if wide then UDim2.new(1, 0, 0, 20) else UDim2.new(1, 0, 0, 14),
 			FontFace = F.mono,
 			TextSize = if wide then 13 else 12,
-			TextColor3 = if wide then C.sub else C.paperHi,
+			TextColor3 = if wide then C.sub else C.light,
 			TextStrokeTransparency = if wide then 1 else 0.5,
 			TextXAlignment = if not wide then Enum.TextXAlignment.Center elseif align == Enum.TextXAlignment.Left then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left,
 			Text = "",
@@ -126,7 +126,7 @@ function DuelView.open(ctx, layer: Instance, handlers)
 	end
 
 	-- what happened last turn, between them
-	self.summary = new("TextLabel", { Name = "Summary", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, stageTop + 4), Size = UDim2.new(0.5, 0, 0, 44), FontFace = F.display, TextSize = if wide then 22 else 14, TextWrapped = true, TextColor3 = C.paperHi, Text = "", ZIndex = Z + 3, Parent = root })
+	self.summary = new("TextLabel", { Name = "Summary", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, stageTop + 4), Size = UDim2.new(0.5, 0, 0, 44), FontFace = F.display, TextSize = if wide then 22 else 14, TextWrapped = true, TextColor3 = C.light, Text = "", ZIndex = Z + 3, Parent = root })
 
 	-- the log
 	local logBox = new("Frame", { Name = "Log", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.25, BorderSizePixel = 0, Position = UDim2.new(0, pad, stageH, stageTop + 6), Size = UDim2.new(1, -pad * 2, 0, if wide then 74 else 60), ZIndex = Z + 1, Parent = root }, { Kit.corner(5), Kit.stroke(C.stroke, 1, 0.5), Kit.padding(6) })
@@ -192,7 +192,7 @@ local function setBar(side, s, lastHp: number?)
 	local mark = side.holder:FindFirstChild("FloorMark")
 	if (s.floor or 0) > 0 then
 		if not mark then
-			mark = new("Frame", { Name = "FloorMark", BackgroundColor3 = C.paperHi, BorderSizePixel = 0, Size = UDim2.fromOffset(2, 18), ZIndex = 200, Parent = side.holder })
+			mark = new("Frame", { Name = "FloorMark", BackgroundColor3 = C.light, BorderSizePixel = 0, Size = UDim2.fromOffset(2, 18), ZIndex = 200, Parent = side.holder })
 		end
 		(mark :: any).Position = UDim2.new(math.clamp(s.floor / math.max(1, s.start), 0, 1), -1, 0, -3)
 	end

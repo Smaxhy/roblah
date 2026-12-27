@@ -1320,7 +1320,7 @@ function FightView:turnFx(last: any, view: any)
 				else
 					Vfx.impact(root, at, { heavy = e.crit, shake = not reduced(), color = if e.crit then C.accentHi else nil })
 				end
-				Vfx.number(root, at + Vector2.new(0.02, -0.06), tostring(e.dealt), if e.crit then C.accentHi else C.paperHi, e.crit)
+				Vfx.number(root, at + Vector2.new(0.02, -0.06), tostring(e.dealt), if e.crit then C.accentHi else C.light, e.crit)
 			end
 			if (e.healed or 0) > 0 and self.arena then
 				pcall(self.arena.heal, self.arena, e.key)

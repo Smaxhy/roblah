@@ -32,6 +32,8 @@
 		Unlocks.restrict(look, owned) -> look, changed  a look with only what's owned
 		Unlocks.grandfather(owned, look)     every piece of a look owned
 		Unlocks.starterLook(seed) -> look    a look dealt from the starter set
+		Unlocks.gift(owned, rng) -> piece?   one piece they don't have, out of what Mana buys (the
+		                                     seventh day in a row: server/init's dailyCheck)
 		Unlocks.audit() -> counts            (tools/avatar/gear_audit)
 ]]
 
@@ -534,6 +536,22 @@ function Unlocks.starterLook(seed: number?): any
 end
 
 -- (tools/avatar/gear_audit) how every option and every rank set can be reached
+-- one piece a player doesn't have yet, out of those Mana can buy: { field, id, name, key }. Not given
+-- here: the caller sets owned[key]. nil when they have every one.
+function Unlocks.gift(owned: any, rng: any): any
+	local list = {}
+	for _, field in Unlocks.FIELDS do
+		local of = Looks[Looks.FIELDS[field]]
+		for _, d in (if type(of) == "table" then of else {}) do
+			local rule = Unlocks.rule(field, d.id)
+			if rule.mana and not rule.free and type(d.name) == "string" and not Unlocks.owns(owned, field, d.id) then
+				table.insert(list, { field = field, id = d.id, name = d.name, key = Unlocks.key(field, d.id) })
+			end
+		end
+	end
+	return if #list > 0 then list[rng:NextInteger(1, #list)] else nil
+end
+
 function Unlocks.audit(): any
 	local out = { starter = 0, rank = 0, age = 0, career = 0, feat = 0, mana = 0, free = 0, reachable = 0, total = 0, sets = 0 }
 	for f, listName in Looks.FIELDS do

@@ -9,12 +9,6 @@ local PARENTS = { "mother", "father", "parent", "guardian" }
 local OLD = { "mother", "father", "parent", "guardian", "grandparent" }
 
 return {
-	-- the night before Rank Day
-	card("fy_two_lunches", { kinds = PARENTS, age = { 11, 11 }, bond = { 40, 100 }, w = 14, want = function(life, _, api) return api.gates(life) end }, "home", "Two Lunches", "It's the night before Rank Day. {fy} is making two lunches. 'This one's for if you get a good letter,' says {fy}. 'This one's for if you don't.' You look in both boxes. It's the same lunch.", {
-		{ "Take the good-letter lunch", "You ate it in the queue. Egg, rice, one plum. You'd have known it anywhere.", { willpower = 2, bond = 4, mem = "You took the good-letter lunch, very calmly." } },
-		{ "Take the other one", "'Just in case,' you said. {fy} laughed till a lid came off. You weren't half as scared after that.", { sanity = 4, bond = 6, mem = "You took the other lunch, and made them laugh." } },
-		{ "'Now make one for you.'", "There were three boxes in the end. {fy} ate standing up, at six, by the window, with the light off.", { charisma = 2, bond = 9, mem = "You asked where their lunch was." } },
-	}),
 	-- a grandparent who isn't only sweeping
 	card("fy_broom", { kinds = { "grandparent" }, age = { 8, 12 }, bond = { 55, 100 }, w = 12 }, "home", "What The Broom Is For", "{fy} sweeps the yard every morning at six. Today {fy} stops, turns the broom round, and taps you behind the knee. You're on the ground. You don't know how. 'That's not sweeping,' you say. 'No,' says {fy}.", {
 		{ "'Again.'", "You went down eleven times. The twelfth time you stepped, and the broom hit the bucket. {fy} swept the rest of the yard with a very straight back.", { agility = 2, taught = true, bond = 6, mem = "You got up twelve times in one morning." } },

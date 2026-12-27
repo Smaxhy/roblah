@@ -213,7 +213,12 @@ function EnterGate.open(gui: any, d: any, call: (string, any) -> any, say: (stri
 		end)
 	end
 	if lends then
-		Kit.note(list, lends, 40)
+		-- (home, work, what somebody left you: before the names, so it's seen)
+		local p = plate(list, 2, list.ZIndex + 1)
+		p.Name = "FromHome"
+		Kit.list(4).Parent = p
+		Kit.text({ Name = "Head", Text = "WHAT YOUR LIFE GIVES YOU IN THERE", FontFace = Theme.fonts.display, TextSize = 12, TextColor3 = C.good, LayoutOrder = 1, ZIndex = p.ZIndex + 1, Parent = p })
+		Kit.text({ Name = "Text", Text = lends, FontFace = Theme.fonts.ui, TextSize = 14, TextColor3 = C.text, LayoutOrder = 2, ZIndex = p.ZIndex + 1, Parent = p })
 	end
 	local foot = w.foot(72)
 	local solo = Kit.button({ text = "GO IN", style = "primary", size = UDim2.new(1, 0, 0, 48), order = 1, zIndex = foot.ZIndex + 1, parent = foot, onClick = function()

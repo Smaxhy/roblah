@@ -16,7 +16,7 @@ local Vector2, Vector3, UDim2, Enum = roblox.Vector2, roblox.Vector3, roblox.UDi
 
 local States = {}
 States.pack = "BitLeveling" -- set by the driver before it runs them
-local auctionSeed, auctionOutbid, auctionReady, marketScroll
+local auctionSeed, auctionOutbid, auctionReady, marketScroll, saleTime
 
 -- nothing named here (a letter, a card) shows a raw {token} in any of its words (and, with
 -- `noNil`, no stray "nil" either)
@@ -215,6 +215,84 @@ function States.play(h, id: string, age: number, presses: { string }?, before: (
 		h.assert(h.choice(words), "'" .. words .. "' can't be pressed")
 		h.settle()
 		h.wait(0.6)
+	end
+end
+-- a ring in the picture (UI/PlayedLook), by its name
+function States.spot(h, name: string)
+	for _, b in h.findAll("Spot") do
+		if string.find(string.upper(tostring(b:GetAttribute("Label"))), string.upper(name), 1, true) then
+			h.assert(h.press(b), "'" .. name .. "' can't be pressed")
+			h.settle()
+			h.wait(0.6)
+			return
+		end
+	end
+	h.assert(false, "nothing called '" .. name .. "' to look at")
+end
+-- a finger or the mouse on a thing: down, on the way, up. x, y: where on it, 0..1
+function States.touch(h, b: any, kind: string, x: number?, y: number?)
+	local pos, size = b.AbsolutePosition, b.AbsoluteSize
+	local input = {
+		UserInputType = if h.device.touch then Enum.UserInputType.Touch elseif kind == "InputChanged" then Enum.UserInputType.MouseMovement else Enum.UserInputType.MouseButton1,
+		UserInputState = Enum.UserInputState.Begin, KeyCode = Enum.KeyCode.Unknown,
+		Position = Vector3.new(pos.X + size.X * (x or 0.5), pos.Y + size.Y * (y or 0.5), 0),
+	}
+	if kind == "InputBegan" then
+		h.fire(b, kind, input)
+	else
+		h.service("UserInputService")[kind]:Fire(input)
+	end
+end
+-- the people at home are as old as they'd be (a picture sets your age, not theirs)
+function States.kinAges(life: any)
+	for i, r in life.relations do
+		local from = ({ mother = 23, father = 25, parent = 24, guardian = 28, grandparent = 49 })[r.kind]
+		if from and ((r.age or 0) < life.age + from - 4 or (r.age or 0) > life.age + from + 14) then
+			r.age = life.age + from + i % 5
+		end
+	end
+end
+-- (Games/BitLeveling/Family) one of the family's own cards, about somebody of this kind who is close
+function States.kinCard(h, id: string, kind: string, age: number, presses: { string }?, more: ((any, any) -> ())?)
+	States.play(h, id, age, presses, function(life)
+		-- (whatever the card does to them is undone after the picture: States.kinOff)
+		local function copy(v: any): any
+			if type(v) ~= "table" then
+				return v
+			end
+			local out = {}
+			for k, x in v do
+				out[k] = copy(x)
+			end
+			return out
+		end
+		States.kin = { relations = copy(life.relations), fam = copy(life.fam or {}), conditions = copy(life.conditions), sanity = life.sanity }
+		States.kinAges(life)
+		local sim = h.S.sim
+		local fam = sim.pack.family
+		local who = nil
+		for _, r in life.relations do
+			who = if r.kind == kind and r.alive then r else who
+		end
+		who = who or sim:addRelation(life, { kind = kind, bond = 88, age = { age + 30, age + 30 } })
+		who.bond = 88
+		fam.join(life)
+		life.fam.cards[id], life.fam.now = who.id, id
+		if more then
+			more(life, who)
+		end
+	end)
+end
+function States.kinOff(h)
+	States.playOff(h)
+	local life = h.serverLife()
+	if life and States.kin then
+		for k, v in States.kin do
+			life[k] = v
+		end
+		States.kin = nil
+		h.pushLife()
+		h.wait(0.3)
 	end
 end
 -- (it's answered, and nothing it would have led to comes)
@@ -550,6 +628,19 @@ marketScroll = function(h, y: number)
 	h.assert(scroll ~= nil, "the market isn't open")
 	scroll.CanvasPosition = Vector2.new(0, y)
 	h.wait(0.8)
+end
+-- (some seconds go by for what you have up with the city: its people bid meanwhile)
+saleTime = function(h, id: string, seconds: number)
+	local book = h.session().profile.Data.auction.city
+	for _ = 1, math.ceil(seconds / 5) do
+		local S = book.sales[id]
+		if not S then
+			break
+		end
+		S.c, S.e, S.nb = S.c - 5, S.e - 5, S.nb - 5
+		h.S.AuctionHouse.step()
+	end
+	h.wait(0.3)
 end
 auctionSeed = function(h)
 	local AH = h.require(h.serverRoot.AuctionHouse)
@@ -1375,7 +1466,7 @@ local STATES = {
 				h.wait(0.4)
 			end
 			h.closeSheets()
-			h.dailyClose = h.ui("Celebrate").daily(h.ctx, h.wrap(gui:FindFirstChildWhichIsA("Frame")), { streak = 3, day = 3, glow = 2, rewards = { 1, 1, 2, 1, 2, 2, 4 } })
+			h.dailyClose = h.ui("Celebrate").daily(h.ctx, h.wrap(gui:FindFirstChildWhichIsA("Frame")), { streak = 3, day = 3, glow = 2, rewards = { 1, 1, 2, 1, 2, 2, 4 }, rolls = 1, lunacy = 10, prizeDay = 7 })
 			h.wait(0.6)
 			h.assert(h.has("Daily"), "no daily reward")
 		end,
@@ -1624,6 +1715,136 @@ local STATES = {
 		end,
 	},
 	{
+		name = "play-look",
+		note = "A card you play, LOOK AROUND (UI/PlayedLook): the picture is bigger and holds still, with a ring on each thing that can be looked at.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_lights_1", 6)
+		end,
+	},
+	{
+		name = "play-look-2",
+		note = "The same with both looks used: what the last one said, a check on each, and the two choices they opened (FOUND).",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_lights_1", 6)
+			States.spot(h, "The drawer")
+			States.spot(h, "The wall")
+			h.wait(1.6)
+		end,
+	},
+	{
+		name = "play-beat",
+		note = "A card you play, YOUR HANDS (UI/PlayedHands): knock on the beat. Before the first press.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_lights_2", 6)
+		end,
+	},
+	{
+		name = "play-beat-2",
+		note = "The same while it runs: dots slide into the ring; one met, one missed.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_lights_2", 6)
+			local b = h.find("HandsButton")
+			States.touch(h, b, "InputBegan")
+			States.touch(h, b, "InputEnded")
+			h.wait(1.62)
+			States.touch(h, b, "InputBegan")
+			States.touch(h, b, "InputEnded")
+			h.wait(1.3)
+		end,
+	},
+	{
+		name = "play-hold",
+		note = "YOUR HANDS: keep the mark inside the band (hold to push, let go to rest). Before the first press.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_drill_2", 16)
+		end,
+	},
+	{
+		name = "play-hold-2",
+		note = "The same while it runs, outside the band: it goes red.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_drill_2", 16)
+			States.touch(h, h.find("HandsButton"), "InputBegan")
+			h.wait(2.4)
+		end,
+	},
+	{
+		name = "play-hold-3",
+		note = "The same when it's over: how it went, in a word.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_drill_2", 16)
+			States.touch(h, h.find("HandsButton"), "InputBegan")
+			h.waitFor(function()
+				local b = h.find("Hands")
+				return b ~= nil and b:GetAttribute("Grade") ~= nil
+			end, 20, "it never ended")
+			h.wait(0.4)
+		end,
+	},
+	{
+		name = "play-trace",
+		note = "YOUR HANDS: draw along the line (a signature). Before the first touch.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_sign_1", 15)
+		end,
+	},
+	{
+		name = "play-trace-2",
+		note = "The same half way along: what's done is lit.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_sign_1", 15)
+			local pad = h.find("Board")
+			local marks = pad:FindFirstChild("Mark") and {} or nil
+			h.assert(marks ~= nil, "no line on the pad")
+			for _, m in pad:GetChildren() do
+				if m.Name == "Mark" then
+					table.insert(marks, m)
+				end
+			end
+			States.touch(h, pad, "InputBegan", marks[1].Position.X.Scale, marks[1].Position.Y.Scale)
+			for i = 2, math.floor(#marks * 0.6) do
+				States.touch(h, pad, "InputChanged", marks[i].Position.X.Scale, marks[i].Position.Y.Scale)
+				h.wait(0.03)
+			end
+		end,
+	},
+	{
+		name = "play-first",
+		note = "A card you play, WHO FIRST: three people, what they need, and time for two.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_drill_1", 16)
+		end,
+	},
+	{
+		name = "play-first-2",
+		note = "The same after the first of them: who's next, or only them.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "tl_drill_1", 16, { "Ona" })
+		end,
+	},
+	{
 		name = "card-gate",
 		note = "A Gate's card that is a turning point too: the Gate's own band stays, the roof stands over it.",
 		pack = "BitLeveling",
@@ -1807,6 +2028,31 @@ local STATES = {
 			local hud = combat(h, "raid")
 			hud:setTarget(nil)
 			States.powers(h, hud, { have = {}, n = 1, most = 3, open = { { id = "ember", level = 1 }, { id = "ice", level = 1 }, { id = "mirror", level = 1 } } }, false)
+		end,
+	},
+	{
+		name = "power-keep",
+		note = "At levels 15, 25, 35 and 45, in the quiet of the street: one of three to keep in every Gate (server/HunterLive/KeepPower).",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "city")
+			States.powers(h, hud, { life = true, have = {}, n = 2, most = 4, open = { { id = "wide", level = 0.5 }, { id = "orbs", level = 1, pair = true }, { id = "ember", level = 0.5 } } }, false)
+		end,
+	},
+	{
+		name = "power-kept",
+		note = "In a Gate with two you keep: half a step each, and one of them offered again.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "raid")
+			hud:setTarget(nil)
+			hud.s.combo = nil
+			States.powers(h, hud, {
+				have = { { id = "wide", level = 0.5, kept = true }, { id = "bolt", level = 0.5, kept = true } }, n = 1, most = 4,
+				open = { { id = "bolt", level = 2, kept = true }, { id = "thorn", level = 2, pair = true }, { id = "mend", level = 1 } },
+			}, false)
 		end,
 	},
 	{
@@ -3122,6 +3368,9 @@ local STATES = {
 		note = "Your family: who they are, what home does for you, what they need (UI/FamilyPage).",
 		run = function(h)
 			h.closeSheets()
+			States.kinAges(h.serverLife())
+			h.pushLife()
+			h.wait(0.3)
 			local life = h.ctx.state.life
 			local v = life and life.family
 			h.assert(v ~= nil, "the life has a family view")
@@ -3154,6 +3403,71 @@ local STATES = {
 		end,
 		after = function(h)
 			h.closeSheets()
+		end,
+	},
+	{
+		name = "family-card",
+		note = "One of the family's own cards on a big day (Events/Family_Big): the licence photo, and it glows.",
+		pack = "BitLeveling",
+		after = States.kinOff,
+		run = function(h)
+			States.kinCard(h, "fyb_blink", "mother", 13)
+		end,
+	},
+	{
+		name = "family-talk",
+		note = "A family card you play: talking through the bathroom door with whoever has locked your licence in.",
+		pack = "BitLeveling",
+		after = States.kinOff,
+		run = function(h)
+			States.kinCard(h, "fy_door", "mother", 14)
+			h.wait(1.6)
+		end,
+	},
+	{
+		name = "family-last",
+		note = "A farewell (Events/Family_Last): a talk on a card that matters, by the hospital window.",
+		pack = "BitLeveling",
+		after = States.kinOff,
+		run = function(h)
+			States.kinCard(h, "fyl_last_window", "mother", 34, nil, function(life, who)
+				who.age, who.fy.s = 71, { k = "cough", at = 30, did = "time", due = 34 }
+			end)
+			h.wait(1.6)
+		end,
+	},
+	{
+		name = "family-next",
+		note = "The next life: somebody at home tells the story of the one before you, a little wrong.",
+		pack = "BitLeveling",
+		after = States.kinOff,
+		run = function(h)
+			States.kinCard(h, "fy_told_wrong", "mother", 12, nil, function(life)
+				life.fam.before = { first = "Hana", last = life.last, rank = 4, n = 41, did = "went into 41 Gates and came out of 41", call = "Gran", k = "flask", raised = true }
+			end)
+		end,
+	},
+	{
+		name = "family-page-heir",
+		note = "The family page in the next life: who was before you, and what they left.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.closeSheets()
+			local life = h.serverLife()
+			h.S.sim.pack.family.join(life)
+			life.fam.before = { first = "Hana", last = life.last, rank = 4, n = 41, did = "went into 41 Gates and came out of 41", call = "Gran", k = "flask", raised = true }
+			life.fam.keep = { { k = "flask", who = "Gran", first = "Hana", at = 0 } }
+			h.pushLife()
+			h.wait(0.4)
+			h.actions.openFamilyPage()
+			h.wait(0.8)
+			h.quiet()
+		end,
+		after = function(h)
+			h.closeSheets()
+			local life = h.serverLife()
+			life.fam.before, life.fam.keep = nil, {}
+			h.pushLife()
 		end,
 	},
 	{
@@ -3438,11 +3752,78 @@ local STATES = {
 		end,
 	},
 	{
+		name = "market-quiet-sell",
+		note = "SELL: what you own, what the house pays on the spot, and GET MORE.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.auction.sell(0)
+			h.wait(0.6)
+			h.assert(h.has("Sell"), "nothing to put up")
+			h.assert(h.has("SellsWell") and h.has("Wants"), "nobody says what of yours they'd like")
+			noRawTokens(h, { "Market" }, true)
+		end,
+	},
+	{
+		name = "market-quiet-sell-form",
+		note = "SELL, one thing picked: who buys it (the city's people bid, or players buy), what it brings, one big button.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.auction.sell(2, "city")
+			h.wait(0.6)
+			h.assert(h.has("WayCity") and h.has("LetThemBid"), "no way to let the city bid")
+			h.assert(h.has("Wants"), "nobody might want it")
+			noRawTokens(h, { "Market" }, true)
+		end,
+	},
+	{
+		name = "market-quiet-sale",
+		note = "The city bids on what you put up: who, what they say, how much, and what you get.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("LetThemBid")
+			h.wait(0.8)
+			local id = next(h.session().profile.Data.auction.city.sales)
+			h.assert(id ~= nil, "it isn't up with the city")
+			saleTime(h, id, 60)
+			h.auction.show(id)
+			h.wait(0.8)
+			h.assert(h.has("Bidders"), "nobody bids on it")
+			noRawTokens(h, { "Market" }, true)
+		end,
+	},
+	{
+		name = "market-quiet-sale-list",
+		note = "MY LISTINGS while the city bids: WATCH, and what you'd get.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.auction.tab("listings")
+			h.wait(0.6)
+			h.assert(h.has("Watch"), "the sale isn't in MY LISTINGS")
+			noRawTokens(h, { "Market" }, true)
+		end,
+	},
+	{
+		name = "market-quiet-sold",
+		note = "SOLD: who has it now, what they say, what you got.",
+		pack = "BitLeveling",
+		run = function(h)
+			local id = next(h.session().profile.Data.auction.city.sales)
+			h.assert(id ~= nil, "the sale was over too soon")
+			saleTime(h, id, 400)
+			h.auction.tab("listings")
+			h.auction.fresh()
+			h.wait(0.8)
+			h.assert(h.has("SoldWord"), "no word that it's sold")
+			noRawTokens(h, { "Sold" }, true)
+		end,
+	},
+	{
 		name = "market",
 		note = "The Auction House, BROWSE: other Hunters' listings (an enchanted Shiny with bids, fixed prices, crystals, cores) and yours, the city's people, filters, timers.",
 		pack = "BitLeveling",
 		run = function(h)
 			auctionReady(h)
+			pcall(h.press, "SoldOk")
 			auctionSeed(h)
 			-- yours: an auction and a fixed price; a bid you lead, a bid that's beaten, a buy
 			pcall(h.call, "mkSell", { item = { kind = "weapon", gear = "w_warlord_blade_3_s" }, mode = "auction", price = 240, buyout = 900, hours = 24 })
@@ -3554,6 +3935,27 @@ local STATES = {
 		run = function(h)
 			h.auction.tab("listings")
 			h.wait(0.4)
+		end,
+	},
+	{
+		name = "market-offer",
+		note = "MY LISTINGS, somebody of the city wants what you have up for players: their face, their price, SELL or No thanks.",
+		pack = "BitLeveling",
+		run = function(h)
+			local data = h.session().profile.Data
+			local city = h.S.AuctionHouse.city
+			for id, r in data.auction.city.asks do
+				if not r.w then
+					r.nx = 0
+				end
+			end
+			data.auction.city.askAt = nil
+			h.S.AuctionHouse.step()
+			h.wait(0.3)
+			h.auction.fresh()
+			h.wait(0.6)
+			h.assert(city ~= nil and h.has("Ask"), "nobody asks about it")
+			noRawTokens(h, { "Market" }, true)
 		end,
 	},
 	{

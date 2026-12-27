@@ -782,7 +782,7 @@ function BattleView:set(view)
 			table.insert(self.marks, new("Frame", { Name = "PhaseDiamond", BackgroundColor3 = Theme.tint.shade, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(at, 0, 0, -4), Size = UDim2.fromOffset(9, 9), Rotation = 45, ZIndex = self.Z + 6, Parent = self.hpHolder }, { new("UIStroke", { Color = color, Thickness = 1.5 }) }))
 			table.insert(self.marks, new("TextLabel", { Name = "PhasePip", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(at, 0, 1, 3), Size = UDim2.fromOffset(70, 13), Text = "PHASE " .. tostring(i + 1), FontFace = F.display, TextSize = 12, TextColor3 = color, ZIndex = self.Z + 5, Parent = self.hpHolder }))
 		else
-			table.insert(self.marks, new("Frame", { Name = "PhaseMark", BackgroundColor3 = C.paperHi, BorderSizePixel = 0, Position = UDim2.new(at, -1, 0, -3), Size = UDim2.fromOffset(2, 20), ZIndex = self.Z + 5, Parent = self.hpHolder }))
+			table.insert(self.marks, new("Frame", { Name = "PhaseMark", BackgroundColor3 = C.light, BorderSizePixel = 0, Position = UDim2.new(at, -1, 0, -3), Size = UDim2.fromOffset(2, 20), ZIndex = self.Z + 5, Parent = self.hpHolder }))
 		end
 	end
 	if self.gateSlot and self.gateBoss ~= boss.id then
@@ -1000,7 +1000,7 @@ function BattleView:turnFx(last, view)
 			if e.dealt and e.dealt > 0 then
 				local heavy = e.dealt >= 60
 				Vfx.impact(root, bossAt, { status = e.status, heavy = heavy, shake = true, angle = math.random(-60, 20) })
-				Vfx.number(root, bossAt + Vector2.new(0.03, -0.06), tostring(e.dealt), if e.won then C.accentHi else C.paperHi, heavy)
+				Vfx.number(root, bossAt + Vector2.new(0.03, -0.06), tostring(e.dealt), if e.won then C.accentHi else C.light, heavy)
 			elseif e.action == "strike" and e.won == false then
 				Vfx.ring(root, bossAt, C.crimsonHi, 140)
 			end
@@ -1046,7 +1046,7 @@ function BattleView:arenaTurn(last, view, myKey)
 				task.delay(0.2, function()
 					local at = self:arenaAt("boss", 0.9)
 					if at and self.root then
-						Vfx.number(root, at, tostring(e.dealt), if e.won then C.accentHi else C.paperHi, heavy)
+						Vfx.number(root, at, tostring(e.dealt), if e.won then C.accentHi else C.light, heavy)
 					end
 				end)
 			elseif e.action == "strike" and e.won == false then

@@ -33,7 +33,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any)
 		end)
 	end
 	function S.alive(m: any): boolean
-		return m ~= nil and m.hum ~= nil and m.hum.Health > 0 and H.monsterPos(m) ~= nil
+		return m ~= nil and H.monsterPos(m) ~= nil
 	end
 	-- how far that way is free: walls, the end of the floor, its room's edge. -> studs, was it a wall
 	local function floorUnder(p: Vector3): number?

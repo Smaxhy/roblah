@@ -14,8 +14,11 @@
 	  6. BIDDING: a rival answers, the money is back at once, they give up, you win; never under the
 	     least the city takes; an unlucky save can't hurt it
 	  7. HAGGLING: once a listing; yes, the middle, or no, in their own words; friends sell cheaper
-	  8. A FUZZ: hundreds of random days of buying, bidding and haggling: every won and every item is
-	     accounted for
+	  8. THEY BUY FROM YOU: a thing put up with the city is bid on by people with a face and a reason,
+	     never under your lowest price nor over the most they pay, never less than SELL NOW at the price
+	     the house suggests; nobody wants it: it's back; it is never in two places
+	  9. A FUZZ: hundreds of random days of buying, selling, bidding and haggling: every won and every
+	     item is accounted for
 ]]
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
@@ -715,11 +718,306 @@ do
 	check(cold >= 5 and coldCheap == 0, "a rival who can't stand you sells at the price, and won't talk about it (" .. cold .. ")", coldCheap)
 end
 
--- ── 8. a fuzz ───────────────────────────────────────────────────────────────
+-- ── 8. they buy from you ────────────────────────────────────────────────────
+print("they buy from you")
+do
+	-- (a weapon that comes back goes into an empty hand first)
+	local function has(who: any, gear: string): number
+		local n = if who.life.gear.weapon == gear then 1 else 0
+		for _, g in who.life.stash do
+			n += if g == gear then 1 else 0
+		end
+		return n
+	end
+	local function hold(who: any, list: { string })
+		who.life.gear.weapon, who.life.stash = nil, list
+	end
+	local function mineOf(m: any, id: string): any
+		for _, r in m.myListings do
+			if r.id == id then
+				return r
+			end
+		end
+		return nil
+	end
+	local w = world(3, "fighter", { money = 1000 })
+	local blade = Weapons.gearId("frostbite_saber", 2, false)
+	w.life.stash = { blade }
+	local town = nil
+	for _, v in w.open().sellables.weapons do
+		town = v.town
+	end
+	local item = { k = "w", g = blade }
+	check(town and town.from >= 1 and town.most == city.ceil(item) and town.keep >= w.ah.quickPrice(item) and town.top > town.keep, "the sell page knows what the city pays: at least SELL NOW, at most the most anybody pays", town and serde.encode("json", town))
+	-- up it goes, and back again while nobody has spoken
+	local res = w.call("citySale", { item = { kind = "weapon", gear = blade } })
+	local row = res.ok and mineOf(res.market, res.sale)
+	check(res.ok and #w.life.stash == 0 and row and row.sale and row.mine and row.canCancel and row.city, "it leaves the bag and stands in MY LISTINGS", res.error)
+	check(res.market.limits.selling == 1, "and it's counted")
+	local back = (w.ah :: any).cancel(w.player, w.session, { id = res.sale })
+	check(back.ok or back.error == "One moment...", "(taken back)", back.error)
+	if not back.ok then
+		clockNow += 1
+		back = (w.ah :: any).cancel(w.player, w.session, { id = res.sale })
+	end
+	check(back.ok and has(w, blade) == 1 and back.market.limits.selling == 0 and w.life.money == 1000, "nobody has bid yet: it comes back, and costs nothing", back.error)
+	-- and now they bid
+	local sale = w.call("citySale", { item = { kind = "weapon", gear = blade } })
+	local first, last, faces, said, moved = nil, nil, 0, 0, 0
+	table.clear(w.pushes)
+	local t0 = NOW
+	local seenRow = nil
+	while NOW - t0 < 420 do
+		w.pass(2)
+		w.ah.step()
+		local r = mineOf(w.ah.search(w.player, w.session, {}).market, sale.sale)
+		if not r then
+			break
+		end
+		seenRow = r
+		if r.bids > 0 and not first then
+			first = NOW - t0
+		end
+		if last and r.price > last then
+			moved += 1
+		end
+		last = r.price
+	end
+	for _, e in seenRow.history do
+		faces += if seenRow.people[e.w] and type(seenRow.people[e.w].look) == "table" then 1 else 0
+		said += if type(e.say) == "string" and #e.say > 3 then 1 else 0
+	end
+	check(first ~= nil and first <= 16, "somebody speaks up within a quarter of a minute (" .. tostring(first) .. " s)")
+	check(moved >= 2, "they bid against each other (" .. moved .. " raises, " .. (NOW - t0) .. " s in all)")
+	check(faces == #seenRow.history and said >= 2, "each has a face, and says why", faces .. "/" .. #seenRow.history .. ", " .. said)
+	local h = w.data.auction.hist[#w.data.auction.hist]
+	local fee, paid = Forge.marketCut(h.price or 0)
+	check(h.why == "sold" and h.who and h.say and h.price >= town.from and h.price <= town.most and h.fee == fee and w.life.money == 1000 + paid and #w.life.stash == 0, "the highest gets it: the price less the house's fee is yours, once", serde.encode("json", h))
+	local toasts = 0
+	for _, p2 in w.pushes do
+		toasts += if p2.toast then 1 else 0
+	end
+	check(toasts == 1, "and you're told once", toasts)
+	local shown = w.open().history[1]
+	check(shown.by and shown.by.name == h.who and type(shown.by.look) == "table" and shown.by.say == h.say, "the history shows who has it now")
+
+	-- what can't be done
+	hold(w, { blade })
+	local over = w.call("citySale", { item = { kind = "weapon", gear = blade }, low = town.most + 1 })
+	check(not over.ok and string.find(over.error or "", "most anybody") ~= nil and #w.life.stash == 1, "a price nobody here pays: they say so before it leaves the bag", over.error)
+	for _, bad in { 5, "x", {}, { item = 5 }, { item = { kind = "weapon", gear = "nonsense" } }, { item = { kind = "weapon", gear = Weapons.gearId("frostbite_saber", 3, false) } }, { item = { kind = "crystals", qty = 50 } } } :: { any } do
+		local r = w.call("citySale", bad)
+		if r.ok or #w.life.stash ~= 1 then
+			check(false, "a bad request sells nothing", serde.encode("json", r))
+		end
+	end
+	for _, bad in { 0, -5, 0 / 0, 1e300, "9", {} } :: { any } do
+		hold(w, { blade })
+		local r = w.call("citySale", { item = { kind = "weapon", gear = blade }, low = bad })
+		local up = 0
+		for _, S in w.data.auction.city.sales do
+			up += 1
+			if S.low < 1 or S.low > town.most or S.low ~= math.floor(S.low) then
+				check(false, "a strange lowest price never gets in", tostring(S.low))
+			end
+		end
+		if r.ok then
+			w.pass(1)
+			w.ah.cancel(w.player, w.session, { id = r.sale })
+		end
+		if has(w, blade) ~= 1 then
+			check(false, "it's in one place", up)
+		end
+	end
+	-- three at once
+	hold(w, { blade, blade, blade, blade })
+	local ups = 0
+	for _ = 1, 4 do
+		ups += if w.call("citySale", { item = { kind = "weapon", gear = blade } }).ok then 1 else 0
+	end
+	check(ups == 3 and #w.life.stash == 1, "three things at once, not more", ups)
+	w.pass(1000)
+	w.open()
+	-- the price nobody pays: back it comes, soon
+	local n0, tries, unsold, waited = 0, 0, 0, 0
+	for i = 1, 12 do
+		local w2 = world(1 + i % 6, "mage", { money = 0 })
+		w2.life.stash = { blade }
+		local r = w2.call("citySale", { item = { kind = "weapon", gear = blade }, low = town.most })
+		tries += if r.ok then 1 else 0
+		local t1 = NOW
+		while next(w2.data.auction.city.sales) and NOW - t1 < 400 do
+			w2.pass(2)
+			w2.ah.step()
+		end
+		if has(w2, blade) == 1 then
+			unsold += 1
+			waited = math.max(waited, NOW - t1)
+			n0 += w2.life.money
+		end
+	end
+	check(tries == 12 and unsold >= 6 and waited <= 70 and n0 == 0, "asking the very most: mostly nobody wants it, and it's back within a minute", unsold .. " of " .. tries .. ", " .. waited .. " s")
+
+	-- over a few hundred things of every kind: the price is always in its place
+	local wrong, sold, ratio, least = nil, 0, 0, 1e9
+	for i = 1, 260 do
+		local r = 1 + i % 6
+		local w2 = world(r, Weapons.CLASSES[1 + i % 6], { money = 0 })
+		local it: any
+		local ask: any
+		if i % 4 == 0 then
+			it = { k = "c", q = rint(10, 900) }
+			w2.life.mats = { crystals = it.q, cores = { 0, 0, 0, 0, 0, 0 } }
+			ask = { kind = "crystals", qty = it.q }
+		elseif i % 4 == 1 then
+			it = { k = "o", r = r, q = rint(1, 9) }
+			w2.life.mats = { crystals = 0, cores = { 0, 0, 0, 0, 0, 0 } }
+			w2.life.mats.cores[r] = it.q
+			ask = { kind = "cores", grade = r, qty = it.q }
+		else
+			local d = Weapons.list[rint(1, #Weapons.list)]
+			it = { k = "w", g = Weapons.gearId(d.id, rint(1, 3), rnd() < 0.3) }
+			w2.life.stash = { it.g }
+			ask = { kind = "weapon", gear = it.g }
+		end
+		local quick = w2.ah.quickPrice(it)
+		local res2 = w2.call("citySale", { item = ask })
+		if not res2.ok then
+			-- (one or two mana crystals: nobody buys just that)
+			if items.worth(it) > 4 then
+				wrong = wrong or items.name(it) .. ": " .. tostring(res2.error)
+			end
+			continue
+		end
+		w2.pass(700)
+		w2.ah.step()
+		local e = w2.data.auction.hist[1]
+		if not e or e.why ~= "sold" then
+			wrong = wrong or items.name(it) .. " wasn't sold: " .. tostring(e and e.why)
+		else
+			sold += 1
+			local _, got = Forge.marketCut(e.price)
+			if e.price > city.ceil(it) or w2.life.money ~= got or got < quick then
+				wrong = wrong or string.format("%s: %d, the most is %d, SELL NOW %d, got %d", items.name(it), e.price, city.ceil(it), quick, w2.life.money)
+			end
+			if items.worth(it) > 20 then
+				ratio += got / math.max(1, quick)
+				least = math.min(least, got / math.max(1, quick))
+			else
+				sold -= 1
+			end
+		end
+	end
+	check(wrong == nil, sold .. " things of every kind at the price the house suggests: every one sold, never over the most they pay, never for less than SELL NOW", wrong)
+	check(ratio / math.max(1, sold) > 1.15, string.format("and it is worth the wait: %.2f times SELL NOW on average (least %.2f)", ratio / math.max(1, sold), least))
+
+	-- a life that ends while it's up: the money waits for the next one
+	local w3 = world(4, "tanker", { money = 0 })
+	w3.life.stash = { blade }
+	check(w3.call("citySale", { item = { kind = "weapon", gear = blade } }).ok, "(one more up)")
+	w3.life.alive = false
+	check(w3.call("citySale", { item = { kind = "weapon", gear = blade } }).ok == false, "a life that is over sells nothing more")
+	w3.pass(700)
+	w3.ah.step()
+	check((w3.data.marketWallet or 0) > 0 and next(w3.data.auction.city.sales) == nil, "a life that ended meanwhile: the money waits for the next", w3.data.marketWallet)
+	-- a save somebody broke never costs the thing
+	local w4 = world(3, "fighter", { money = 0 })
+	w4.open()
+	w4.data.auction.city.sales = { C9 = { i = item, low = "x" }, C8 = { i = { k = "w", g = "nonsense" } }, C7 = 5, zz = { i = item, low = 5, e = NOW + 50, c = NOW, rv = {} } }
+	w4.data.auction.city = table.clone(w4.data.auction.city)
+	w4.open()
+	local have = has(w4, blade)
+	for _, e in w4.data.auction.locker do
+		have += if e.item.g == blade then 1 else 0
+	end
+	check(have == 2 and next(w4.data.auction.city.sales) == nil, "a broken save gives the thing back", have)
+
+	-- WHO MIGHT WANT IT: the person the sell page shows is a real one, stays the same for the hour, is
+	-- the first to bid when it goes up, and says what the page said
+	local same, first2, faces2, tried, lines = 0, 0, 0, 0, 0
+	local who2: { [string]: boolean } = {}
+	for i = 1, 24 do
+		local w5 = world(1 + i % 6, Weapons.CLASSES[1 + i % 6], { money = 0 })
+		local d = Weapons.list[rint(1, #Weapons.list)]
+		local gear = Weapons.gearId(d.id, rint(1, 3), false)
+		hold(w5, { gear })
+		w5.life.gear.weapon = blade
+		local function shows(): (any, any)
+			local sell = w5.open().sellables
+			for _, v in sell.weapons do
+				if v.gear == gear and not v.equipped then
+					return v, sell.people
+				end
+			end
+			return nil, nil
+		end
+		local v, people = shows()
+		if not (v and v.town and v.town.who) then
+			continue
+		end
+		tried += 1
+		who2[v.town.who] = true
+		local p5 = people[v.town.who]
+		faces2 += if p5 and type(p5.look) == "table" and type(p5.name) == "string" and type(p5.job) == "string" and p5.job ~= "" then 1 else 0
+		w5.pass(3)
+		local again = shows()
+		same += if again.town.who == v.town.who and again.town.say == v.town.say then 1 else 0
+		local up = w5.call("citySale", { item = { kind = "weapon", gear = gear } })
+		w5.pass(20)
+		w5.ah.step()
+		local r = up.ok and mineOf(w5.ah.search(w5.player, w5.session, {}).market, up.sale)
+		local e = r and r.history and r.history[1]
+		first2 += if e and e.w == v.town.who then 1 else 0
+		lines += if e and e.say == v.town.say then 1 else 0
+	end
+	local kinds = 0
+	for _ in who2 do
+		kinds += 1
+	end
+	check(tried >= 20 and faces2 == tried and same == tried, "who might want it: somebody with a face and a job, the same one when you look again", tried .. ", " .. faces2 .. ", " .. same)
+	check(first2 == tried and lines == tried, "put it up, and they are the first to bid, for the reason they gave", first2 .. " and " .. lines .. " of " .. tried)
+	check(kinds >= 8, "not always the same people", kinds)
+	-- WHAT YOU'D NEVER MISS: another class's, one too many, weaker than what you have; never what's on you
+	local w6 = world(4, "fighter", { money = 0 })
+	local strong, weak, staff = nil, nil, nil
+	for _, d in Weapons.list do
+		local class = items.facts({ k = "w", g = Weapons.gearId(d.id, 1, false) }).class
+		if class == "fighter" and (strong == nil or d.grade > strong.grade) then
+			strong = d
+		end
+		if class == "fighter" and (weak == nil or d.grade < weak.grade) then
+			weak = d
+		end
+		if class == "mage" and staff == nil then
+			staff = d
+		end
+	end
+	local top, low2, other = Weapons.gearId(strong.id, 2, false), Weapons.gearId(weak.id, 1, false), Weapons.gearId(staff.id, 2, false)
+	w6.life.gear.weapon, w6.life.stash = top, { top, low2, other }
+	local why: { [string]: string } = {}
+	local onYou = nil
+	for _, v in w6.open().sellables.weapons do
+		if v.equipped then
+			onYou = v.spare
+		else
+			why[v.gear] = tostring(v.spare)
+		end
+	end
+	check(onYou == nil and why[top] == "You have two of it" and why[low2] == "You fight with a better one" and why[other] == "For a Mage", "what you'd never miss is named, and it's never what you have in your hand", serde.encode("json", { on = onYou or "nothing", why = why }))
+	w6.life.gear.weapon, w6.life.stash = low2, { top }
+	for _, v in w6.open().sellables.weapons do
+		if v.gear == top then
+			why[top] = tostring(v.spare)
+		end
+	end
+	check(why[top] == "nil", "a better one than yours isn't something to sell", why[top])
+end
+
+-- ── 9. a fuzz ───────────────────────────────────────────────────────────────
 print("hundreds of random days")
 do
 	local broken = nil
-	local deals = 0
+	local deals, sales = 0, 0
 	for run = 1, 24 do
 		local w = world(1 + run % 6, Weapons.CLASSES[1 + run % 6], { money = rint(50, 40000) })
 		local gained = {} -- (what must be owned: codes)
@@ -741,6 +1039,13 @@ do
 			end
 			return n
 		end
+		local function up(): number
+			local n = 0
+			for _, S in w.data.auction and w.data.auction.city and w.data.auction.city.sales or {} do
+				n += if S.i.k == "w" or S.i.k == "a" then 1 else 0
+			end
+			return n
+		end
 		w.open()
 		local seen = 0
 		for _ = 1, 90 do
@@ -752,10 +1057,20 @@ do
 			if r and x < 0.35 and r.mode == "fixed" then
 				local res = w.call("buy", { id = r.id, price = r.price })
 				deals += if res.ok then 1 else 0
-			elseif r and x < 0.7 and r.mode == "auction" then
+			elseif r and x < 0.7 and r.mode == "auction" and not r.mine then
 				local res = w.call("bid", { id = r.id, amount = r.minBid + rint(0, 3) })
 				deals += if res.ok then 1 else 0
-			elseif r and x < 0.8 then
+			elseif x < 0.76 and #w.life.stash + #w.life.wardrobe > 0 then
+				-- (put up with the city, and sometimes taken back)
+				local wear = #w.life.stash == 0
+				local gear = if wear then w.life.wardrobe[1] else w.life.stash[rint(1, #w.life.stash)]
+				local res = w.call("citySale", { item = { kind = if wear then "accessory" else "weapon", gear = gear }, low = if rnd() < 0.3 then rint(1, 5000) else nil })
+				sales += if res.ok then 1 else 0
+				if res.ok and rnd() < 0.3 then
+					w.pass(1)
+					w.ah.cancel(w.player, w.session, { id = res.sale })
+				end
+			elseif r and x < 0.84 then
 				w.call("haggle", { id = r.id, amount = math.max(1, math.floor((r.price or 1) * rnd())) })
 			else
 				w.pass(rint(1, 1200))
@@ -776,12 +1091,18 @@ do
 		if held() ~= 0 then
 			broken = broken or "money still held after every auction ended: " .. held()
 		end
+		if up() ~= 0 then
+			broken = broken or "still up with the city after two days: " .. up()
+		end
 		-- the history says what came in and what it cost; money and things must be exactly that
 		local paid, came = 0, 0
 		for _, h in w.data.auction.hist do
 			if h.why == "bought" or h.why == "won" then
 				paid += h.price
 				if h.item.k == "w" or h.item.k == "a" then came += 1 end
+			elseif h.why == "sold" then
+				paid -= h.money
+				came -= 1
 			end
 		end
 		if #w.data.auction.hist < AuctionHouse.CONFIG.historyKeep then
@@ -794,7 +1115,7 @@ do
 		end
 		local _ = gained
 	end
-	check(broken == nil, deals .. " deals over 24 players: every won and every thing is accounted for", broken)
+	check(broken == nil, deals .. " deals and " .. sales .. " sales over 24 players: every won and every thing is accounted for", broken)
 	-- a save somebody broke
 	local w = world(2, "mage")
 	w.open()

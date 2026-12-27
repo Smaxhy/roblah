@@ -548,6 +548,8 @@ function Power.install(L: any): any
 		local wid = life.gear and life.gear.weapon
 		return {
 			level = level, road = Milestones.road(level, 3), class = sh.class, classKey = key, rank = sh.rank,
+			-- (the powers they keep in every Gate: server/HunterLive/KeepPower)
+			keep = PW.keep and PW.keep.list(session) or nil,
 			points = { total = total, spent = spent, left = math.max(0, total - spent), cap = cap, next = Attributes.nextPoint(level), reset = if spent <= 0 then nil elseif PW.perk(session, "respec") then 0 else Attributes.RESPEC[math.clamp(sh.rank, 0, 6)] },
 			stats = rows, builds = builds,
 			build = sh.build and { id = sh.build.id, name = sh.build.name, bonus = Attributes.buildText(sh.build) } or nil,

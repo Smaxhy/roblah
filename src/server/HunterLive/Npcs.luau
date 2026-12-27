@@ -1167,6 +1167,7 @@ function Npcs.removeMonster(m: any)
 			summonsLive = math.max(0, summonsLive - 1)
 		end
 	end
+	m.removed = true -- (a blow still on its way asks where it is: nowhere, H.monsterPos)
 	if m.model then
 		m.model:Destroy()
 	end

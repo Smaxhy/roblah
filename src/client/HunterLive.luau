@@ -1075,6 +1075,18 @@ function HunterLive.start(opts: any?)
 			HunterLive.setWalking(d.walk == true)
 		end
 		-- the powers of this Gate: what you have, and the three to pick from
+		if type(d.keptPower) == "table" then
+			-- (one to keep, picked: server/HunterLive/KeepPower)
+			local k = d.keptPower
+			local GP = require(Hunter:WaitForChild("GatePowers")) :: any
+			local p = GP.byId[k.id]
+			if p then
+				Notices.send({
+					level = "important", tone = "good", key = "keep|" .. tostring(k.id), title = string.upper(p.name) .. " IS YOURS", color = C.accentHi, icon = "misc.star", sound = "unlock",
+					text = GP.words(p, tonumber(k.level) or 1) .. " In every Gate from now on." .. (if tonumber(k.nextAt) then string.format(" The next one: level %d.", k.nextAt) else ""),
+				})
+			end
+		end
 		if type(d.power) == "table" and HunterLive.powers then
 			step("powers", HunterLive.powers.set, HunterLive.powers, d.power)
 			if HunterLive.hud then

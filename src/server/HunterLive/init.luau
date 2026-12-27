@@ -636,6 +636,19 @@ function HunterLive.install(S)
 			return (Unlocks.restrict(look, ownedOf(session)))
 		end
 	end
+	-- (the seventh day in a row: a piece of clothing they don't have yet. All of them? Three names to roll)
+	if S.dailyPrize then
+		S.dailyPrize.give = function(session: any): any
+			local owned = ownedOf(session)
+			local piece = Unlocks.gift(owned, Random.new())
+			if not piece then
+				session.profile.Data.rolls = (session.profile.Data.rolls or 0) + 3
+				return { name = "3 family name rolls", rolls = 3 }
+			end
+			owned[piece.key] = true
+			return { name = piece.name, field = piece.field, id = piece.id }
+		end
+	end
 	-- (after every life action: what it unlocked, for the client's moment: res.unlocked)
 	table.insert(S.responseHooks or {}, function(session: any, res: any)
 		local pieces, sets = grantUnlocks(session)
@@ -2448,8 +2461,12 @@ function HunterLive.install(S)
 		return if f.Magnitude > 1e-3 then f.Unit else Vector3.new(0, 0, -1)
 	end
 	local function monsterPos(m: any): Vector3?
+		-- (one that's down, or whose body is already cleared away, is nowhere: a blow still on its way finds nobody)
+		if m.removed or not (m.hum and m.hum.Health > 0) then
+			return nil
+		end
 		local mr = m.model and m.model.PrimaryPart
-		return if mr and m.hum.Health > 0 then mr.Position else nil
+		return if mr then mr.Position else nil
 	end
 	-- monsters within a radius of a point (flat distance, with some height for flyers)
 	-- everything a blow or a skill can land on: the monsters, and (in a duel) the Hunter across
@@ -3140,13 +3157,28 @@ function HunterLive.install(S)
 			return type(inst) == "table" and inst.foe or nil
 		end
 		PW.ways = require(script.Ways).install(H, PW.traits)
-		-- (the powers each Hunter picks for the Gate they're in: in front of both)
+		-- (the powers each Hunter picks for the Gate they're in: in front of both; and the ones they
+		-- keep in every Gate, one each at levels 15, 25, 35 and 45)
+		PW.keep = require(script.KeepPower).install({
+			sessions = S.sessions, lifeOf = lifeOf, classOf = classOf, tell = H.tell,
+			free = function(player: any): boolean
+				local ch = player.Character
+				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+				return hum ~= nil and hum.Health > 0 and H.inStreets(player)
+					and (tonumber(ch:GetAttribute("CombatUntil")) or 0) < workspace:GetServerTimeNow()
+			end,
+			-- (in a Gate the row belongs to that Gate's own powers)
+			clear = function(player: any): boolean
+				return PW.powers == nil or PW.powers.view(player) == nil
+			end,
+		})
 		PW.powers = require(script.GatePowers).install(H, PW.traits, {
 			slots = function(player: Player): any
 				local session = S.sessions[player]
 				local life = session and lifeOf(session)
 				return if life then barOf(session, life, classOf(life)) else nil
 			end,
+			kept = PW.keep.kept,
 		})
 		-- (what each Monarch alone can do, from the first class upgrade on)
 		PW.reigns = require(script.Reigns).install(PW, H, {
@@ -6236,7 +6268,8 @@ function HunterLive.install(S)
 	-- one of the three powers they were shown (client/UI/PowerPick)
 	function handlers.hwPower(player, _session, payload)
 		local i = type(payload) == "table" and tonumber(payload.pick) or 0
-		local ok, why = PW.powers.pick(player, math.floor(i :: number))
+		local from = if PW.powers.view(player) == nil and PW.keep.asking(player) then PW.keep else PW.powers
+		local ok, why = from.pick(player, math.floor(i :: number))
 		return { ok = ok, error = why }
 	end
 	function handlers.hwMount(player, session)
@@ -6937,6 +6970,9 @@ function HunterLive.install(S)
 		local now = os.clock()
 		if PW.plays then
 			guarded("plays", PW.plays.step, now)
+		end
+		if PW.keep then
+			guarded("kept powers", PW.keep.step, now)
 		end
 		if accNpc >= 0.25 then
 			accNpc = 0

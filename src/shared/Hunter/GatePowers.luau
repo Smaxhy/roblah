@@ -16,6 +16,15 @@
 
 	A DEAL is a strong one with a price, said on its card. At most one of the three is one, never on the
 	first pick. No Roblox globals here.
+
+	KEPT FOR LIFE (server/HunterLive/KeepPower). At four levels a Hunter picks one power that is theirs
+	in every Gate from then on, for the class they fight as. On its own it is worth half of level I; it
+	counts for pairs, and taking it again in a Gate makes it a whole step stronger: a run starts with a
+	direction, and still has to be built.
+		P.KEEP_AT          the levels; P.keeps(level) -> how many they may have kept by now
+		P.canKeep(id)      a deal, or one that only works whole, can't be kept
+		P.level(have, id, kept?), P.after(have, id, kept?)      0.5: kept, and nothing else to it
+		P.rollKeep(o)      -> three ids. o = { class, kept, rng }
 ]]
 local P = {}
 
@@ -82,12 +91,29 @@ for _, p in P.LIST do
 	P.byId[p.id] = p
 end
 
-function P.level(have: { string }, id: string): number
+-- (the first four of a Hunter's levels that bring nothing else as big: Hunter/Milestones says so too)
+P.KEEP_AT = { 15, 25, 35, 45 }
+P.HALF = 0.5
+-- these do one thing once, or hold a foe still: half of that is nothing, or no less than all of it
+local WHOLE = { notyet = true, freeze = true }
+function P.keeps(level: number?): number
+	local n = 0
+	for _, at in P.KEEP_AT do
+		n += if (tonumber(level) or 0) >= at then 1 else 0
+	end
+	return n
+end
+function P.canKeep(id: any): boolean
+	local p = type(id) == "string" and P.byId[id] or nil
+	return p ~= nil and not p.deal and not WHOLE[p.id]
+end
+
+function P.level(have: { string }, id: string, kept: { string }?): number
 	local p = P.byId[id]
 	if not p then
 		return 0
 	end
-	local mine, kin = 0, 0
+	local mine, kin, own = 0, 0, false
 	for _, h in have do
 		if h == id then
 			mine += 1
@@ -95,23 +121,36 @@ function P.level(have: { string }, id: string): number
 			kin += 1
 		end
 	end
-	if mine == 0 then
-		return 0
+	for _, h in kept or {} do
+		if h == id then
+			own = true
+		elseif P.byId[h] and P.byId[h].kind == p.kind then
+			kin += 1
+		end
 	end
-	return if p.deal then 1 else math.min(3, mine + (if kin > 0 then 1 else 0))
+	if p.deal then
+		return if mine > 0 then 1 else 0
+	end
+	if mine == 0 then
+		-- (kept: half of a first step alone, a whole one beside another of its kind)
+		return if not own then 0 elseif kin > 0 then 1 else P.HALF
+	end
+	return math.min(3, mine + (if own then 1 else 0) + (if kin > 0 then 1 else 0))
 end
 -- the level it would have if it were picked now, and whether that makes a pair
-function P.after(have: { string }, id: string): (number, boolean)
+function P.after(have: { string }, id: string, kept: { string }?): (number, boolean)
 	local list = table.clone(have)
 	table.insert(list, id)
 	local p, pair = P.byId[id], false
-	for _, h in have do
-		pair = pair or (h ~= id and P.byId[h] ~= nil and P.byId[h].kind == p.kind and not p.deal)
+	for _, all in { have, kept or {} } do
+		for _, h in all do
+			pair = pair or (h ~= id and P.byId[h] ~= nil and P.byId[h].kind == p.kind and not p.deal)
+		end
 	end
-	return P.level(list, id), pair
+	return P.level(list, id, kept), pair
 end
 function P.v(p: any, level: number): number
-	return p.v[math.clamp(level, 1, 3)]
+	return if level < 1 then p.v[1] * P.HALF else p.v[math.clamp(level, 1, 3)]
 end
 function P.words(p: any, level: number): string
 	local v = P.v(p, level)
@@ -138,24 +177,35 @@ end
 function P.roll(o: any): { string }
 	local rng = o.rng
 	local have = o.have or {}
+	local kept = o.kept or {}
 	local none = o.none or {}
 	local kinds: { [string]: number } = {}
+	local roots: { [string]: boolean } = {}
 	for _, h in have do
 		local p = P.byId[h]
 		if p and not p.deal then
 			kinds[p.kind] = (kinds[p.kind] or 0) + 1
 		end
 	end
+	for _, h in kept do
+		local p = P.byId[h]
+		if p then
+			roots[p.kind] = true
+		end
+	end
 	local pool = {}
 	local total = 0
 	for _, p in P.LIST do
-		local lv = P.level(have, p.id)
+		local lv = P.level(have, p.id, kept)
 		local fits = not none[p.id] and (p.only == nil or p.only[o.class or ""] == true)
 		if fits and not (p.deal and ((o.nth or 1) < 2 or lv > 0)) and lv < 3 then
 			local w = (if p.deal then 0.45 else 1) * (p.lean and p.lean[o.class or ""] or 1)
 			-- (one that makes a pair comes a little more often: that's what a run builds up to)
 			if not p.deal and lv == 0 and kinds[p.kind] then
 				w *= 1.7
+			elseif not p.deal and roots[p.kind] then
+				-- (what they keep for life pulls its own kind, itself among it)
+				w *= 1.35
 			elseif lv > 0 then
 				w *= 0.8
 			end
@@ -186,6 +236,15 @@ function P.roll(o: any): { string }
 		table.insert(out, p.id)
 	end
 	return out
+end
+-- the three to keep one of: none that can't be, none they have
+function P.rollKeep(o: any): { string }
+	local none = {}
+	local kept = o.kept or {}
+	for _, p in P.LIST do
+		none[p.id] = not P.canKeep(p.id) or table.find(kept, p.id) ~= nil
+	end
+	return P.roll({ class = o.class, rng = o.rng, nth = 1, none = none, kept = kept })
 end
 
 return P

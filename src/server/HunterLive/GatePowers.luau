@@ -14,7 +14,7 @@
 		G.waiting(inst) -> boolean somebody is still choosing (the first hall holds for them, HOLD at most)
 		G.has(inst, id)            did anyone take this deal?
 		G.bossHp(inst)             how much more Health its boss gets for them (Hard and Extreme answer)
-		G.view(player) -> { have = { { id, level } }, open = { { id, level, pair } }?, n, most }?
+		G.view(player) -> { have = { { id, level, kept } }, open = { { id, level, pair, kept } }?, n, most }?
 		G.stop(player)
 
 	The client is told { power = view }. On the character, for the HUD: Pow_<id> = how many it holds now
@@ -142,14 +142,14 @@ function GatePowers.install(H: any, X: any, S: any): any
 		end
 		local have = {}
 		for _, id in r.order do
-			table.insert(have, { id = id, level = r.lv[id] })
+			table.insert(have, { id = id, level = r.lv[id], kept = table.find(r.kept, id) ~= nil or nil })
 		end
 		local open = nil
 		if r.open then
 			open = {}
 			for i, id in r.open do
-				local lv, pair = P.after(r.have, id)
-				open[i] = { id = id, level = lv, pair = pair or nil }
+				local lv, pair = P.after(r.have, id, r.kept)
+				open[i] = { id = id, level = lv, pair = pair or nil, kept = table.find(r.kept, id) ~= nil or nil }
 			end
 		end
 		return { have = have, open = open, n = #r.have + (if r.open then 1 else 0), most = P.most(r.inst.rank), by = r.openAt and r.openAt + T.LATE or nil }
@@ -186,7 +186,7 @@ function GatePowers.install(H: any, X: any, S: any): any
 		local w = H.walking[player]
 		local life = H.lifeOf(player)
 		local sh = life and H.sheetOf(life)
-		local list = P.roll({ class = sh and sh.class, have = r.have, rng = G.rng, nth = #r.have + 1, none = useless(player, r) })
+		local list = P.roll({ class = sh and sh.class, have = r.have, kept = r.kept, rng = G.rng, nth = #r.have + 1, none = useless(player, r) })
 		if #list < 2 or not w then
 			return
 		end
@@ -195,10 +195,13 @@ function GatePowers.install(H: any, X: any, S: any): any
 	end
 	local function relevel(r: any)
 		r.lv, r.order = {}, {}
-		for _, id in r.have do
-			if not r.lv[id] then
-				table.insert(r.order, id)
-				r.lv[id] = P.level(r.have, id)
+		-- (what they keep for life first, then this Gate's own)
+		for _, all in { r.kept, r.have } do
+			for _, id in all do
+				if not r.lv[id] then
+					table.insert(r.order, id)
+					r.lv[id] = P.level(r.have, id, r.kept)
+				end
 			end
 		end
 	end
@@ -209,8 +212,13 @@ function GatePowers.install(H: any, X: any, S: any): any
 		local r = runs[player]
 		if not r or r.inst ~= inst then
 			G.stop(player)
-			r = { inst = inst, have = {}, lv = {}, order = {}, st = {}, hurtAt = os.clock() }
+			r = { inst = inst, have = {}, kept = {}, lv = {}, order = {}, st = {}, hurtAt = os.clock() }
 			runs[player] = r
+			-- (HunterLive/KeepPower: theirs in every Gate. A life's first one asks one thing at a time)
+			if not inst.maiden and S and S.kept then
+				r.kept = S.kept(player) or {}
+			end
+			relevel(r)
 		end
 		-- (a first Gate asks one thing at a time: its pick comes with its first cleared hall)
 		if not inst.maiden and P.due(inst.rank, 0, #r.have) then
@@ -303,7 +311,7 @@ function GatePowers.install(H: any, X: any, S: any): any
 			local r = runs[player]
 			if r and r.inst == inst then
 				people += 1
-				n += #r.have
+				n += #r.have + #r.kept * P.HALF
 			end
 		end
 		local mode = inst.foe and inst.foe.id

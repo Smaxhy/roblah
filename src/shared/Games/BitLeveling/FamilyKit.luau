@@ -10,14 +10,18 @@
 			          mood = { "close" }      how things are at home (Family.mood): close, fine, cold, alone
 			          hunts = true | false    they have a rank
 			          near = true | false     they live close by, or moved away
+			          apart = true | false    under another roof than you, or the same one
 			          job = "lost"            how their work is going (rel.fy.job)
 			          day = "licence"         a big day (Family.DAYS), dealt only on it
 			          act = "last"            dealt only by name ("sign", "last", or "things": somebody
 			                                  who went without a last card, a year on)
+			          sign = "coat"           only for this sign of getting old (FamilyData.SIGNS)
 			          two = true              somebody else of the family is needed too ({fy2})
 			          flags, notFlags, sent = n (years you sent money), w = weight (3 is ordinary),
 			          want = function(life, rel, api) }
 			          special = "family" | "loss" | "turn"  (docs/CONTENT_GUIDE "A card that matters")
+			          play = { ... }          a card you play (Engine/Scenes): who = { fam = true } is
+			                                  the person it's about
 			choices = { { label, log, { effects }, requires?, hint? }, ... }
 	WORDS IN THE TEXT: {fy} what you call them (Mum, Dad, Gran, else their name), {fyName} their first
 	name, {fyHabit} what they always do ("waters the plastic plant"), {fyJob}, {fy2} somebody else at
@@ -48,6 +52,20 @@
 
 local K = {}
 K.META = {} :: { [string]: any }
+
+-- WHO STANDS NEXT TO YOU in the card's picture: whoever it's about, where the words put them in the
+-- same place as you (true), or {fy2} (2). Not somebody on the phone, behind a door or in a bed.
+K.HERE = {} :: { [string]: any }
+for id in string.gmatch([[
+	fy_bag fy_boxes fy_halfway fy_budgie fy_jam_jars fy_enough fy_mr_bae fy_sofa fy_roof fy_hot_lunch fy_camera
+	fyb_licence fyb_blink fyb_plates fyb_gate fyb_shoes fyb_mat fyb_rank fyb_paper fyb_home fyb_crown
+	fyb_lunches fyb_polish fyb_bowl fy_broom fy_pigeons fy_washing fy_shop_sign fy_cold_flat fy_tin fy_sea fy_claw
+	fyl_sign_tuesday fyl_sign_names fyl_sign_stairs fyl_sign_cup fyl_last_game fyl_last_word
+	fy_elbows fy_good_shelf fy_jar_lid fy_fourth_cup fy_ladle fy_stopwatch fy_told_wrong fy_attic
+]], "%S+") do
+	K.HERE[id] = true
+end
+K.HERE.fyl_sign_door = 2
 
 local FAM = {
 	bond = 1, all = 1, other = 1, mem = 1, wish = 1, job = 1, away = 1, live = 1, sent = 1, sign = 1, dies = 1, keep = 1, pass = 1, wakes = 1, join = 1,
@@ -98,7 +116,7 @@ function K.card(id: string, who: any, art: string?, title: string, text: string,
 		end
 		table.insert(list, out)
 	end
-	return { id = id, title = title, text = text, weight = 0, once = true, art = art, tags = { "people" }, special = who.special, choices = list }
+	return { id = id, title = title, text = text, weight = 0, once = true, art = art, tags = { "people" }, special = who.special, play = who.play, choices = list }
 end
 
 return K

@@ -148,7 +148,7 @@ function Vfx.slash(layer: Instance, at: Vector2?, color: Color3?, angle: number?
 		return
 	end
 	local a = anchor(layer, at, 0.6)
-	local col = color or C.paperHi
+	local col = color or C.light
 	local len = length or 220
 	local rot = angle or (-30 + math.random(-20, 20))
 	for i, spec in { { 14, col, 0.05 }, { 5, Color3.new(1, 1, 1), 0 } } do
@@ -202,7 +202,7 @@ function Vfx.ring(layer: Instance, at: Vector2?, color: Color3?, size: number?, 
 	local a = anchor(layer, at, 0.7)
 	local r = new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(12, 12), ZIndex = Z, Parent = a })
 	new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = r })
-	local stroke = new("UIStroke", { Color = color or C.paperHi, Thickness = thickness or 4, Transparency = 0, Parent = r })
+	local stroke = new("UIStroke", { Color = color or C.light, Thickness = thickness or 4, Transparency = 0, Parent = r })
 	local s = size or 180
 	tween(r, 0.5, { Size = UDim2.fromOffset(s, s) }, Enum.EasingStyle.Quart)
 	tween(stroke, 0.5, { Transparency = 1, Thickness = 1 })
@@ -237,7 +237,7 @@ function Vfx.number(layer: Instance, at: Vector2?, text: string, color: Color3?,
 		Size = UDim2.fromOffset(240, 60),
 		FontFace = F.display,
 		TextSize = if big then 48 else 34,
-		TextColor3 = color or C.paperHi,
+		TextColor3 = color or C.light,
 		TextStrokeColor3 = Color3.new(0, 0, 0),
 		TextStrokeTransparency = 0.2,
 		Text = text,
@@ -378,7 +378,7 @@ function Vfx.impact(layer: Instance, at: Vector2?, opts: any?)
 		return
 	end
 	opts = opts or {}
-	local col = opts.color or (opts.status and STATUS[opts.status]) or C.paperHi
+	local col = opts.color or (opts.status and STATUS[opts.status]) or C.light
 	Vfx.slash(layer, at, col, opts.angle, if opts.heavy then 320 else 220)
 	if opts.heavy then
 		task.delay(0.06, function()
