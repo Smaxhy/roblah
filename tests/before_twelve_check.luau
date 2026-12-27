@@ -228,6 +228,10 @@ local function play()
 	local HW, sim = S.Engine.HunterWorld, S.sim
 	local life = session.profile.Data.life
 	check(life.chosenClass == PICK, "born with the pick kept by name", life.chosenClass)
+	-- (and their own screen says so: "Mage at 12", not "No class yet")
+	local tag = h.find("ClassTag")
+	local word = tag and tag:FindFirstChild("ClassName")
+	check(word ~= nil and word.Text == "Mage at 12", "a baby's own screen names the class they picked", word and word.Text)
 	local HL = h.require(h.clientRoot.HunterLive)
 	h.vtask.spawn(function()
 		pcall(HL.start)

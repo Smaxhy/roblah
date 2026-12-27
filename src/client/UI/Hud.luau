@@ -2244,19 +2244,27 @@ function Hud:setLife(life)
 	-- YOUR CLASS, plainly, by the name (left panel and the phone's file card)
 	if hunter then
 		local classId = if rank then Hud.classOf(life) else nil
+		local pickedId, pickedWords = nil, nil
+		if not classId then
+			pickedId, pickedWords = HunterUi.picked(life)
+		end
 		for _, tag in { self.leftClass, self.headClass } do
 			if tag then
-				HunterUi.setClassTag(tag, classId)
+				HunterUi.setClassTag(tag, classId or pickedId, nil, pickedWords)
 				if not tag:GetAttribute("Tipped") then
 					tag:SetAttribute("Tipped", true)
 					Tip.attach(tag, function()
 						local id = self.life and Hud.rankOf(self.life) and Hud.classOf(self.life)
 						local def = id and Theme.classes[id]
-						return if def then def.name else "No class yet"
+						local _, words = HunterUi.picked(self.life)
+						return if def then def.name else words or "No class yet"
 					end, function()
 						local id = self.life and Hud.rankOf(self.life) and Hud.classOf(self.life)
 						local def = id and Theme.classes[id]
-						return if def then (def.line .. " Leans on " .. def.stats .. ".") else "You get a class when you awaken."
+						local mine = HunterUi.picked(self.life)
+						return if def then (def.line .. " Leans on " .. def.stats .. ".")
+							elseif mine then "The class you picked. You wake up as one on Rank Day, at 12."
+							else "You get a class when you awaken."
 					end)
 				end
 			end

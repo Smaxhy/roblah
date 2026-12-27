@@ -2309,6 +2309,8 @@ function HW.summary(sim: any, life: any): any
 		beforeGates = life.year < cfg.firstYear,
 		rewritten = life.flags.world_rewritten == true,
 		rank = if prank > 0 then HW.rankLetter(prank) else nil,
+		-- (before the awakening) the class picked in the creator: the one this life wakes up as
+		wakesAs = if prank <= 0 then HW.pickedClass(sim, life) else nil,
 		damage = gw.damage[life.district] or 0,
 		latest = latest,
 		counts = gw.counts,

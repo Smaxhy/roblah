@@ -516,11 +516,13 @@ end
 
 --[[
 	THE CLASS TAG: your class, plainly, next to your name ("it's not obvious enough which class
-	I am"). The class's badge and its name in words, in the class's colour; before an awakening
-	(or with no class) a hollow ring and "No class yet". It is as wide as its words.
+	I am"). The class's badge and its name in words, in the class's colour. Before an awakening it
+	is the class picked in the creator, quietly ("Fighter at 12"), so nobody has to wonder whether
+	the pick was kept; with none picked, a hollow ring and "No class yet". It is as wide as its words.
 
 		HunterUi.classTag(classId?, { size = 22, textSize = 14, rank = "C-RANK" })
-		HunterUi.setClassTag(tag, classId?, rank?)   (the same tag, for a new class or rank)
+		HunterUi.setClassTag(tag, classId?, rank?, picked?)   (the same tag, for a new class or rank)
+		HunterUi.picked(life) -> classId?, words?             the class a life is going to wake up as
 ]]
 function HunterUi.classTag(classId: string?, opts: any?): Frame
 	local o = opts or {}
@@ -544,12 +546,22 @@ function HunterUi.classTag(classId: string?, opts: any?): Frame
 	return tag
 end
 
-function HunterUi.setClassTag(tag: Frame, classId: string?, rank: string?)
+function HunterUi.picked(life: any): (string?, string?)
+	local id = life and type(life.hw) == "table" and life.hw.wakesAs or nil
+	local def = id and Theme.classes[id]
+	if not def then
+		return nil, nil
+	end
+	return id, def.name .. (if (life.age or 0) < 12 then " at 12" else ", not awake yet")
+end
+
+function HunterUi.setClassTag(tag: Frame, classId: string?, rank: string?, picked: string?)
 	local id = classId and string.lower(classId) or nil
-	if tag:GetAttribute("Shown") == (tostring(id) .. ":" .. tostring(rank)) then
+	local shown = tostring(id) .. ":" .. tostring(rank) .. ":" .. tostring(picked)
+	if tag:GetAttribute("Shown") == shown then
 		return
 	end
-	tag:SetAttribute("Shown", tostring(id) .. ":" .. tostring(rank))
+	tag:SetAttribute("Shown", shown)
 	for _, ch in tag:GetChildren() do
 		if not ch:IsA("UIListLayout") then
 			ch:Destroy()
@@ -561,6 +573,11 @@ function HunterUi.setClassTag(tag: Frame, classId: string?, rank: string?)
 	local mark: Frame
 	if def then
 		mark = HunterUi.classBadge(id, s)
+		if picked then
+			-- (not yours yet: the same badge, standing back)
+			local sleep = new("Frame", { Name = "Asleep", BackgroundColor3 = Theme.colors.panel, BackgroundTransparency = 0.45, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = mark })
+			new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = sleep })
+		end
 	else
 		-- a hollow ring: no class (yet)
 		mark = new("Frame", {
@@ -580,10 +597,10 @@ function HunterUi.setClassTag(tag: Frame, classId: string?, rank: string?)
 		BackgroundTransparency = 1,
 		Size = UDim2.fromOffset(0, s),
 		AutomaticSize = Enum.AutomaticSize.X,
-		Text = if def then def.name else "No class yet",
+		Text = if def then (picked or def.name) else "No class yet",
 		FontFace = Theme.fonts.title,
 		TextSize = ts,
-		TextColor3 = if def then def.color:Lerp(WHITE, 0.2) else Theme.colors.sub,
+		TextColor3 = if def then (if picked then Theme.colors.sub:Lerp(def.color, 0.4) else def.color:Lerp(WHITE, 0.2)) else Theme.colors.sub,
 		LayoutOrder = 2,
 		ZIndex = (tag.ZIndex or 1) + 1,
 		Parent = tag,

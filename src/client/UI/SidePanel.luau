@@ -2292,20 +2292,26 @@ function SidePanel:drawYou(body: Instance)
 		-- an awakening)
 		heading(body, "Your class", nextOrder())
 		local def = class and Theme.classes[class]
+		-- (before Rank Day: the one picked in the creator, said as what it will be)
+		local pickedId, pickedWords = nil, nil
+		if not def then
+			pickedId, pickedWords = HunterUi.picked(life)
+			def = pickedId and Theme.classes[pickedId]
+		end
 		local ccard = card(body, nextOrder(), if def then def.color else nil)
 		ccard.Name = "YourClass"
 		local crow = new("Frame", { Name = "Class", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, ZIndex = 2, Parent = ccard })
 		local mark
 		if def then
-			mark = HunterUi.classBadge(class, 44)
+			mark = HunterUi.classBadge(pickedId or class, 44)
 		else
 			mark = new("Frame", { Name = "ClassBadge", BackgroundTransparency = 1, Size = UDim2.fromOffset(44, 44) }, { Kit.round(), Kit.stroke(C.faint, 1.5, 0.2) })
 		end
 		mark.Parent = crow
 		Kit.raise(mark, 3)
 		local words = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(56, 0), Size = UDim2.new(1, -56, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 2, Parent = crow }, { Kit.list(Theme.space.xs) })
-		Kit.caps({ Name = "ClassName", Text = if def then def.name else "No class yet", Size = UDim2.new(1, 0, 0, 22), FontFace = F.title, TextSize = 17, TextColor3 = if def then def.color:Lerp(Color3.new(1, 1, 1), 0.2) else C.sub, LayoutOrder = 1, ZIndex = 3, Parent = words })
-		Kit.text({ Name = "ClassLine", Text = if def then def.line else "You get a class when you awaken. Your build leans you toward one.", FontFace = F.ui, TextSize = 13, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 3, Parent = words })
+		Kit.caps({ Name = "ClassName", Text = if def then (pickedWords or def.name) else "No class yet", Size = UDim2.new(1, 0, 0, 22), FontFace = F.title, TextSize = 17, TextColor3 = if def then def.color:Lerp(Color3.new(1, 1, 1), 0.2) else C.sub, LayoutOrder = 1, ZIndex = 3, Parent = words })
+		Kit.text({ Name = "ClassLine", Text = if pickedId then "The class you picked. You wake up as one on Rank Day, at 12." elseif def then def.line else "You get a class when you awaken. Your build leans you toward one.", FontFace = F.ui, TextSize = 13, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 3, Parent = words })
 		if def then
 			Kit.text({ Name = "ClassStats", Text = Format.color("LEANS ON ", C.sub) .. Format.escape(def.stats), FontFace = F.displayMed, TextSize = 12, TextColor3 = def.color:Lerp(Color3.new(1, 1, 1), 0.35), LayoutOrder = 3, ZIndex = 3, Parent = words })
 		end
