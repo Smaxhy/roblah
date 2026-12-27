@@ -166,7 +166,7 @@ ACT.sit = { into = 0.6, f = function(r, pose, layer, _, t, k)
 	end
 end }
 ACT.eat = { into = 0.5, f = function(r, pose, layer, _, t, k)
-	local g = r.gait
+	local g: string = r.gait
 	local tear = sin(t * 5.4 + r.seed)
 	local pull = max(0, sin(t * 1.3 + r.seed)) ^ 3
 	if TWO[g] and g ~= "centaur" then

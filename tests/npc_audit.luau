@@ -20,5 +20,6 @@ elseif what == "load" then
 	Watch.show("what it costs", Watch.load(Rig.new({ civilians = 60 }), { seconds = tonumber(a[2]) or 30 }))
 else
 	local R = Rig.new({ civilians = tonumber(a[3]) or 60 })
-	Watch.show("the city", Watch.city(R, { seconds = tonumber(a[2]) or 300, trace = tonumber(a[4]) }))
+	local film = process.env.FILM and { path = process.env.FILM, seconds = 13 } or nil
+	Watch.show("the city", Watch.city(R, { seconds = tonumber(a[2]) or 300, trace = tonumber(a[4]), film = film }))
 end

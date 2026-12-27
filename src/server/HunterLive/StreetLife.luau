@@ -468,7 +468,7 @@ function StreetLife.install(L: any): any
 			c.model:SetAttribute("DoingAt", serverNow())
 			c.model:SetAttribute("Doing", n.doing)
 		end
-		if now > p.till or ((p.kind == "talk" or p.kind == "spar") and not p.with) then
+		if now > p.till or (p.kind == "talk" and not p.with) or (p.kind == "spar" and not p.with) then
 			local bought = p.kind == "queue" and p.k == 1
 			local after, face = p.after, p.face
 			X.drop(c)

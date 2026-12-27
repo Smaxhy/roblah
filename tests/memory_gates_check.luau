@@ -429,7 +429,8 @@ local function driver()
 		local function crowd(): number
 			for _, c in table.clone(Npcs.civilians) do
 				c.state, c.danger = "walk", nil
-				c.model:PivotTo(CFrame.new(at + Vector3.new(30, 0, 0)))
+				-- (past Npcs.RUN_FROM: nearer than that everybody runs first, whatever they are like)
+				c.model:PivotTo(CFrame.new(at + Vector3.new(60, 0, 0)))
 			end
 			Npcs.react(at, 200, {}, {})
 			local n = 0

@@ -32,7 +32,7 @@ assert(out and out.ok, "never got out: " .. tostring(out and out.error))
 pcall(S.leaveResidence, player)
 player.Character:SetAttribute("AtHome", nil)
 local root = player.Character:FindFirstChild("HumanoidRootPart")
-local life = S.HunterLive.power and session.life or session.life
+local life = session.profile.Data.life
 City.setClock(10)
 City.setWeather("clear")
 R.clearSolids()

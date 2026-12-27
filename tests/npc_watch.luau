@@ -722,6 +722,78 @@ function Watch.load(R: any, o: any): any
 	return n
 end
 
+-- ══ WRITTEN DOWN, TO BE FILMED ══ (tools/front/npcs play <file>)
+-- a moment of the people round a spot: where each stands, which way it looks, what it is doing
+local function moment(R: any, at: any, far: number, t: number, ids: any, list: { any }): any
+	local who = {}
+	for _, c in list do
+		local root = c.model.PrimaryPart
+		local p = root and R.at(c)
+		if p and R.flat(p - at).Magnitude < far then
+			local id = ids.of[c]
+			if not id then
+				ids.n += 1
+				id = ids.n
+				ids.of[c] = id
+				ids.what[id] = { hunter = c.class or (c.kind == "hunter" and "fighter") or nil, name = c.model.Name, rank = c.rank }
+			end
+			local look = root.CFrame.LookVector
+			local g = function(k: string)
+				return c.model:GetAttribute(k)
+			end
+			local eye = g("LookAt")
+			who[tostring(id)] = {
+				at = { p.X, p.Y, p.Z },
+				yaw = math.atan2(-look.X, -look.Z),
+				doing = g("Doing"),
+				k = g("DoingK"),
+				seat = g("SeatY"),
+				since = g("DoingAt") and (R.env.now() - g("DoingAt")),
+				pose = g("ActionPose"),
+				ago = g("ActionAt") and (R.env.now() - g("ActionAt")),
+				hands = g("Hands"),
+				eye = if typeof(eye) == "Vector3" then { eye.X, eye.Y, eye.Z } else nil,
+				state = c.state,
+				says = g("Say"),
+			}
+		end
+	end
+	return { t = t, who = who }
+end
+-- (the street itself: every part near it, as it stands)
+local function street(R: any, at: any, far: number): { any }
+	local out = {}
+	local function take(d: any)
+		if d:IsA("BasePart") and d.Transparency < 0.95 then
+			local p, s = d.CFrame.Position, d.Size
+			local off = R.flat(p - at)
+			local half = math.max(s.X, s.Z) / 2
+			if off.Magnitude - half < far then
+				local cf = { d.CFrame:GetComponents() }
+				local shape = "Block"
+				pcall(function()
+					shape = d.Shape.Name
+				end)
+				table.insert(out, { s = { s.X, s.Y, s.Z }, cf = cf, c = { d.Color.R, d.Color.G, d.Color.B }, m = d.Material.Name, shape = shape, tr = d.Transparency })
+			end
+		end
+	end
+	for _, top in R.env.workspace:GetChildren() do
+		if top.Name == "BitLevelingLive" then
+			for _, f in top:GetChildren() do
+				if f.Name ~= "LiveNPCs" and f.Name ~= "Traffic" then
+					take(f)
+					for _, d in f:GetDescendants() do
+						take(d)
+					end
+				end
+			end
+		end
+	end
+	return out
+end
+Watch.moment, Watch.street = moment, street
+
 -- ══ THE CITY ══
 -- A day of it (24 minutes), somebody standing in it and walking now and then: morning, noon, an hour of
 -- rain, a Gate opening down the street, evening, night. o: { seconds, trace }
@@ -832,6 +904,31 @@ function Watch.city(R: any, o: any): any
 		spent += dt
 		now = env.now()
 		local here = root.CFrame.Position
+		-- (a film of what the street does when a Gate opens in it)
+		if o.film and not o.film.done then
+			local F = o.film
+			F.ids = F.ids or { n = 0, of = {}, what = {} }
+			F.frames = F.frames or {}
+			local mid = if gate then gate.pos else here
+			local m = moment(R, mid, if gate then 58 else 1e4, now, F.ids, Npcs.civilians)
+			local look = root.CFrame.LookVector
+			m.me = { here.X, here.Y, here.Z, math.atan2(-look.X, -look.Z) }
+			table.insert(F.frames, m)
+			if not gate then
+				while #F.frames > 4 do
+					table.remove(F.frames, 1)
+				end
+			elseif now - gate.at > (F.seconds or 13) then
+				F.done = true
+				local fs, serde = require("@lune/fs"), require("@lune/serde")
+				for _, f in F.frames do
+					f.t -= gate.at
+				end
+				fs.writeFile(F.path, serde.encode("json", { at = { gate.pos.X, gate.pos.Y, gate.pos.Z }, what = F.ids.what, frames = F.frames, parts = street(R, gate.pos, 74) }))
+				print("film: " .. F.path)
+				break
+			end
+		end
 		if gate and now - gate.at < 6 then
 			for c, q in gate.who do
 				if not q.done and (c.state ~= q.state or c.act and c.act ~= q.act) and now >= (c.startT or 0) then
