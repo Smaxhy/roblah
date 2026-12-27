@@ -13,7 +13,9 @@
 		    d     Hunter/MonsterKit's design (its joints; in a boss's own tint)
 		    way   "near": all of it   "weak": all of it, for a weak device   "far": what makes it out from afar
 		    o     { base = the design without its tint, hurt = is it badly hurt?, stone = a statue?,
-		            from, to = only these of the list (it is laid a few a frame), parent = false: held back }
+		            from, to = only these of the list (it is laid a few a frame), parent = false: held back,
+		            ink = function(colour, look, tone) -> colour, material, transparency: in other colours
+		            (client/CalledBodies) }
 ]]
 local MonsterSolids = {}
 
@@ -26,6 +28,9 @@ MonsterSolids.WAYS = {
 	near = {},
 	weak = { balls = 6, rods = 12 },
 	far = { first = true, balls = 3, rods = 5 },
+	-- (one of a called pack on a weak device, its head round before anything else: client/CalledBodies)
+	few = { first = true, balls = 2, rods = 2, heads = 6 },
+	least = { first = true, balls = 1, rods = 2, heads = 6 }, -- (and one of four or more)
 } :: { [string]: any }
 MonsterSolids.SHADOW = 1.1 -- studs: what is at least this long and wide casts one, near by
 
@@ -125,7 +130,7 @@ local function plainer(s: any): any
 	return p
 end
 
-local function fewer(list: { any }, shape: string, most: number): { any }
+local function fewer(list: { any }, shape: string, most: number, set: any, heads: number?): { any }
 	local all = {}
 	for i, s in list do
 		if s.shape == shape then
@@ -133,7 +138,11 @@ local function fewer(list: { any }, shape: string, most: number): { any }
 			local big, least = math.max(a, b, c), math.min(a, b, c)
 			local mid = a + b + c - big - least
 			-- (a long ball is as good as a rod; what is about round is better round)
-			table.insert(all, { i = i, v = big * mid * (if shape == "Ball" and big > 1.6 * mid then 0.4 else 1) })
+			local v = big * mid * (if shape == "Ball" and big > 1.6 * mid then 0.4 else 1)
+			if heads and string.find(set.groups[s.group + 1].joint, "^Head") then
+				v *= heads
+			end
+			table.insert(all, { i = i, v = v })
 		end
 	end
 	table.sort(all, function(a, b)
@@ -159,7 +168,7 @@ function MonsterSolids.list(id: string, way: string): ({ any }?, any)
 			list = table.move(list, 1, set.first, 1, table.create(set.first))
 		end
 		if W.balls then
-			list = fewer(fewer(list, "Ball", W.balls), "Cylinder", W.rods)
+			list = fewer(fewer(list, "Ball", W.balls, set, W.heads), "Cylinder", W.rods, set)
 		end
 		set.ways[way] = list
 	end
@@ -237,6 +246,9 @@ function MonsterSolids.lay(model: Model, d: any, way: string, o: any?): { any }
 			local k = q.paint + 1
 			local c = inks[k] or STONE
 			local look = set.looks[k]
+			if o.ink then
+				return o.ink(c, look, q.tone)
+			end
 			return if q.tone == 1 then c else Solids.shade(c.R, c.G, c.B, q.tone), if look == "glow" then Enum.Material.Neon else Enum.Material.SmoothPlastic, if look == "clear" then 0.45 else 0
 		end,
 	})

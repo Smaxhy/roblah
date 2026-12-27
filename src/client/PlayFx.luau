@@ -38,7 +38,7 @@ local function drop(n: number, key: string?, fade: number?)
 		if key == nil or k == key then
 			for _, p in h.parts do
 				if p.Parent then
-					K.tween(p, fade or 0.3, { Transparency = 1 })
+					K.tween(p, fade or 0.3, { Transparency = 1 }) -- (what was called goes its own way: below)
 					for _, c in p:GetChildren() do
 						if c:IsA("ParticleEmitter") or c:IsA("Beam") or c:IsA("Trail") or c:IsA("PointLight") then
 							(c :: any).Enabled = false
@@ -46,6 +46,9 @@ local function drop(n: number, key: string?, fade: number?)
 					end
 					K.debris(p, (fade or 0.3) + 0.5)
 				end
+			end
+			for _, b in h.bodies or {} do
+				b:drop(math.max(fade or 0.7, if fade == 0 then 0 else 0.15))
 			end
 			set[k] = nil
 			count -= 1
@@ -188,6 +191,20 @@ local function pointsOf(d: any): { Vector3 }
 		table.insert(out, K.v3(t))
 	end
 	return out
+end
+
+-- a body of its own (client/CalledBodies): a wolf, a knight, a guardian of stone; nil: none is here.
+-- dir: it looks that way, and comes up where it stands (left out: your way, and it runs up from you)
+local function called(d: any, I: any, at: Vector3, left: number, n: number, pack: number, name: string?, dir: Vector3?): any
+	local Called = require(script.Parent:WaitForChild("CalledBodies")) :: any
+	local ok, b = Watch.try("a called body", Called.new, name or Called.kindOf(d.ability, nil, d.form), {
+		at = I.ground(at), dir = dir or I.dir, pal = I.pal, parent = K.root(), life = left + 1, n = n, pack = pack, mine = I.me, from = if dir then nil else I.at,
+	})
+	return if ok then b else nil
+end
+-- the beast a move is named after, where its play is another one's (a grab, a double, a banner)
+local function beastOf(d: any): string?
+	return (require(script.Parent:WaitForChild("CalledBodies")) :: any).MOVES[d.ability]
 end
 
 local ON: { [string]: { [string]: (any, any) -> () } } = {}
@@ -678,33 +695,47 @@ ON.turret = {
 	stand = function(d, I)
 		local g = I.ground(I.at)
 		local left = (d.left or 8)
-		local parts = {
+		-- (a hawk, or the grove's guardian: it stands there itself)
+		local own = beastOf(d)
+		local b = own and called(d, I, I.at, left, 1, 1, own)
+		local parts = if b then {} else {
 			solid({ Size = V(1.6, 0.5, 1.6), CFrame = CFrame.new(g + V(0, 0.25, 0)), Color = Color3.fromRGB(58, 62, 72), Material = Enum.Material.Metal }, left),
 			solid({ Size = V(0.4, 3, 0.4), CFrame = CFrame.new(g + V(0, 2, 0)), Color = STEEL, Material = Enum.Material.Metal }, left),
 			made(I, if d.form == "lantern" then V(1.6, 2.2, 1.6) else V(1, 3, 1), CFrame.new(g + V(0, 4, 0)), left, "double"),
 		}
-		K.light(parts[3], I.pal.glow, 12, 1.5)
+		K.light(if b then b.root else parts[3], I.pal.glow, 12, 1.5)
 		if d.form ~= "bolt" then
 			for _, p in edge(I, I.at, I.radius, left) do
 				table.insert(parts, p)
 			end
 		end
-		stand(d, "turret", parts, left + 0.2, function(h, _dt, t)
+		local h = stand(d, "turret", parts, left + 0.2, function(h, _dt, t)
+			if b then
+				return
+			end
 			local dir = h.aim or turn(I.dir, t)
 			h.kick = math.max(0, (h.kick or 0) - 0.06)
 			h.parts[3].CFrame = if d.form == "lantern" then CFrame.new(g + V(0, 4.3 + math.sin(t * 2) * 0.2, 0)) * CFrame.Angles(0, t, 0) else CFrame.lookAt(g + V(0, 4, 0), g + V(0, 4, 0) + dir) * CFrame.new(0, 0, h.kick) * LONG
 		end)
+		h.bodies = if b then { b } else nil
 	end,
 	shoot = function(d, I)
 		local h = held(d, "turret")
 		if h then
 			h.aim, h.kick = K.flat(I.to - I.at), 0.6
+			if h.bodies then
+				h.bodies[1]:strike(I.to)
+			end
 		end
 		K.shoot(I, up(I.at, 1.4), up(I.to), 0.5, 150, function()
 			small(I, I.to)
 		end)
 	end,
-	beat = function(_d, I)
+	beat = function(d, I)
+		local h = held(d, "turret")
+		if h and h.bodies then
+			h.bodies[1]:strike(I.at + turn(I.dir, math.random() * 6) * 3)
+		end
 		for i = 0, 5 do
 			local dir = turn(I.dir, i * math.pi / 3 + math.random())
 			K.slash(up(I.at, 1), up(I.at + dir * I.radius * 0.9, 0.2), I.pal.core, 0.35, 0.18)
@@ -975,8 +1006,16 @@ ON.seize = {
 			land(I, I.to, I.radius, 1.2)
 		end)
 	end,
-	lift = function(_d, I)
+	lift = function(d, I)
 		K.pillar(I.ground(I.to), 1.6, 12, I.pal.core, 0.5)
+		-- (a bear: it rears up behind the foe, and it is its paws that bring it down)
+		local own = beastOf(d)
+		local dir = K.flat(I.to - I.at)
+		local b = own and called(d, I, I.to + dir * 3.2, 2, 1, 1, own, -dir)
+		if b then
+			b:strike(I.to)
+			stand(d, "beast", {}, (d.time or 0.55) + 0.8).bodies = { b }
+		end
 	end,
 	slam = function(_d, I)
 		K.debrisAt(I, I.at, 12)
@@ -1107,7 +1146,23 @@ ON.echo = {
 }
 ON.decoy = {
 	double = function(d, I)
-		PlayFx.double(d, I, "double", I.at, (d.left or 3) + 0.1)
+		-- (wolves, where it is a pack that draws them off: they snap at whoever comes)
+		local left = (d.left or 3) + 0.1
+		local own, pack = beastOf(d), {}
+		for i = 1, if own then 2 else 0 do
+			table.insert(pack, called(d, I, I.at + V(-I.dir.Z, 0, I.dir.X) * (if i == 1 then -2.3 else 2.3), left, i, 2, own))
+		end
+		if pack[1] then
+			stand(d, "double", {}, left, function(h, _dt, t)
+				if t > (h.nextAt or 0.6) then
+					h.nextAt, h.turn = t + 0.6, (h.turn or 0) + 1
+					local b = pack[h.turn % #pack + 1]
+					b:strike(b.at + I.dir * 4)
+				end
+			end).bodies = pack
+		else
+			PlayFx.double(d, I, "double", I.at, left)
+		end
 		if d.form ~= "burst" then
 			K.ring(I.ground(I.at), 1, I.radius, I.pal.glow, 0.5, 14)
 		end
@@ -1388,6 +1443,10 @@ ON.banner = {
 		end
 		local h = stand(d, "banner", parts, left + 0.2)
 		h.from = I.at
+		-- (a beast's banner has one lying by it)
+		local own = beastOf(d)
+		local b = own and called(d, I, I.at + V(-I.dir.Z, 0, I.dir.X) * 3.4, left, 1, 1, own)
+		h.bodies = if b then { b } else nil
 		K.ring(g, 1, I.radius, I.pal.glow, 0.5, 14)
 	end,
 	move = function(d, I)
@@ -1396,6 +1455,9 @@ ON.banner = {
 			local off = I.at - h.from
 			for _, p in h.parts do
 				p.CFrame += V(off.X, 0, off.Z)
+			end
+			for _, b in h.bodies or {} do
+				b:go(b.at + V(off.X, 0, off.Z))
 			end
 			h.from = I.at
 			K.flash(up(I.at, 3), I.pal.glow, 6, 0.3)
@@ -1470,14 +1532,31 @@ local function unit(I: any, form: string, at: Vector3, left: number): { any }
 	end
 	return s
 end
+-- whoever is nearest strikes
+local function bite(h: any, at: Vector3)
+	local best, off = nil, 1e9
+	for _, u in h.units or {} do
+		local far = if u.body and not u.body.gone then (V(u.body.at.X, at.Y, u.body.at.Z) - at).Magnitude else 1e9
+		if far < off then
+			best, off = u.body, far
+		end
+	end
+	if best and off < 26 then
+		best:strike(at)
+	end
+end
 ON.pack = {
 	call = function(d, I)
 		local left = (d.left or 10) + 0.3
-		local units, parts = {}, {}
+		local units, parts, bodies = {}, {}, {}
 		for i, u in d.units or {} do
 			local at = K.v3(u)
-			local s = unit(I, d.form, at, left)
-			units[i] = { at = at, from = at, goal = at, t = 0, s = s, dir = I.dir }
+			local b = called(d, I, at, left, i, #d.units)
+			local s = if b then {} else unit(I, d.form, at, left)
+			units[i] = { at = at, from = at, goal = at, t = 0, s = s, dir = I.dir, body = b }
+			if b then
+				table.insert(bodies, b)
+			end
 			for _, e in s do
 				table.insert(parts, e[1])
 			end
@@ -1496,7 +1575,10 @@ ON.pack = {
 				end
 			end
 		end)
-		h.units = units
+		h.units, h.bodies = units, bodies
+		if bodies[1] then
+			K.light(bodies[1].root, I.pal.glow, 14, 1.4)
+		end
 	end,
 	walk = function(d, I)
 		local h = held(d, "pack")
@@ -1511,14 +1593,23 @@ ON.pack = {
 					u.dir = K.flat(to - u.at)
 				end
 				u.from, u.goal, u.t = u.at, to, 0
+				if u.body then
+					u.body:go(to)
+				end
 			end
 		end
 		for _, at in I.targets do
+			bite(h, at)
 			small(I, at)
 		end
 	end,
 	pounce = function(d, I)
 		ON.pack.walk(d, I)
+		for _, u in (held(d, "pack") or {}).units or {} do
+			if u.body then
+				u.body:strike(I.at)
+			end
+		end
 		land(I, I.at, 6, 1.2)
 	end,
 	blast = function(d, I)
@@ -1766,7 +1857,7 @@ local function start()
 	-- (each Monarch's own moves: client/ReignFx)
 	;(require(script.Parent:WaitForChild("ReignFx")) :: any).join(ON, K, { stand = stand, drop = drop, solid = solid, bar = bar, edge = edge, up = up, land = land, small = small, points = pointsOf })
 	-- (more plays, in packs: Hunter/PlaysMore)
-	local T = { stand = stand, held = held, drop = drop, solid = solid, bar = bar, layBar = layBar, edge = edge, up = up, land = land, small = small, points = pointsOf, made = made, turn = turn, model = model, lay = LONG }
+	local T = { stand = stand, held = held, drop = drop, solid = solid, bar = bar, layBar = layBar, edge = edge, up = up, land = land, small = small, points = pointsOf, made = made, turn = turn, model = model, lay = LONG, called = called, beastOf = beastOf }
 	;(require(script.Parent:WaitForChild("PlayFxBlades")) :: any)(ON, PlayFx.BODY, K, T)
 	;(require(script.Parent:WaitForChild("PlayFxMagic")) :: any)(ON, PlayFx.BODY, K, T)
 	RunService.RenderStepped:Connect(step)

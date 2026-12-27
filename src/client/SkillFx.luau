@@ -677,6 +677,7 @@ local function info(d: any): any
 	local dir = flat(v3(d.dir, Vector3.new(0, 0, -1)))
 	local floor = if type(d.floor) == "number" then d.floor else at.Y - 3
 	local I: any = {
+		id = d.ability,
 		at = at,
 		dir = dir,
 		right = dir:Cross(Vector3.yAxis),
@@ -807,7 +808,35 @@ local STYLES = {
 }
 -- (`back`: it stands behind others of a host. It is the same figure in fewer, larger pieces, and
 -- the front row's runes and light are enough for all of them)
-local function buildConstruct(key: string, style: string, at: Vector3, I: any, seconds: number, back: boolean?): any
+-- (nth of how many: a host's are different ones of a kind)
+local function buildConstruct(key: string, style: string, at: Vector3, I: any, seconds: number, back: boolean?, nth: number?, many: number?): any
+	-- a real body: one of the monsters' own, in the move's colours, on its own legs (client/CalledBodies).
+	-- The figures below are for a place that has none of them
+	local Called = require(script.Parent:WaitForChild("CalledBodies")) :: any
+	local okB, own = Watch.try("a called body", Called.new, Called.kindOf(I.id, style), {
+		at = Vector3.new(at.X, I.floor, at.Z), dir = I.dir, pal = I.pal, parent = root(), life = seconds + 2, n = nth, pack = many, mine = I.me, from = I.at,
+	})
+	if okB and own then
+		local h: any = { parts = {}, body = own, style = style, def = STYLES[style] or STYLES.knight, pos = at, move = 0, swing = 0, alive = true }
+		h.root = function(): CFrame
+			return CFrame.new(own:middle())
+		end
+		h.place = function() end
+		if not back then
+			light(own.root, I.pal.glow, math.clamp(own.high * 2, 12, 24), 2)
+			emitter(own.root, { color = I.pal.glow, rate = 10, size = 0.45, life = { 0.5, 1 }, speed = { 0.5, 2 }, locked = false })
+			rune(I.ground(at), math.clamp(own.long * 0.8, 5, 11), I.pal.glow, 1.2, 10)
+			flash(own:middle(), I.pal.glow, 9 + own.high * 0.4, 0.6)
+		end
+		burst(own:middle(), { color = I.pal.glow, size = 1, life = { 0.5, 1 }, speed = { 6, 14 } }, math.max(8, math.floor((if back then 12 else 30) / (1 + (many or 1) * 0.3))))
+		constructs[key] = h
+		Watch.after(seconds + 2.5, function()
+			if constructs[key] == h then
+				constructs[key] = nil
+			end
+		end)
+		return h
+	end
 	local def = STYLES[style] or STYLES.knight
 	if back and STYLES[style .. "Back"] then
 		def = STYLES[style .. "Back"]
@@ -900,6 +929,11 @@ local function buildConstruct(key: string, style: string, at: Vector3, I: any, s
 	return h
 end
 local function moveConstruct(h: any, to: Vector3)
+	if h.body then
+		h.pos = to
+		h.body:go(to)
+		return
+	end
 	h.move += 1
 	local id = h.move
 	local from = h.pos
@@ -920,6 +954,15 @@ local function moveConstruct(h: any, to: Vector3)
 end
 local function dissolve(h: any, I: any)
 	h.alive = false
+	if h.body then
+		if not h.body.gone and not h.body.leaving then
+			local at = h.body:middle()
+			h.body:drop(0.8)
+			burst(at, { color = I.pal.glow, size = 1.2, life = { 0.6, 1.2 }, speed = { 3, 9 }, accel = Vector3.new(0, 6, 0) }, 24)
+			flash(at, I.pal.glow, 10, 0.5)
+		end
+		return
+	end
 	-- (it went with the Gate or the street it stood in: nothing to take apart, and the new one still comes)
 	if not (h.parts[1] and Watch.alive(h.parts[1].p)) then
 		return
@@ -1233,7 +1276,7 @@ SHAPES.legion = function(d, I)
         local skin=if style=="horde" then ({"knight","sentinel","wolf","knight"})[(i-1)%4+1]
 			elseif style=="wolfpack" then "wolf" -- (five beasts are five, not five packs of three)
 			else style
-        buildConstruct(key,skin,I.to+I.right*side-I.dir*row*4,I,I.duration,row>0)
+        buildConstruct(key,skin,I.to+I.right*side-I.dir*row*4,I,I.duration,row>0,i,drawn)
 	end
 	flourish(I, I.to + Vector3.new(0, 1, 0), 1)
 	shake(I.to, 0.8 + I.tier * 0.2, 70)
@@ -1741,7 +1784,9 @@ function SkillFx.tick(d: any)
 		local key = tostring(d.player) .. ":" .. d.ability
         if d.hit and d.to and d.unit==1 then
             local at=v3(d.to)
-            ctx.sound(if d.style=="hawk" then "air.flick" elseif d.style=="wolf" or d.style=="wolfpack" then "beast.attack" else "bell.hit",at,.45,1.1)
+            local first=constructs[key] or constructs[key.."#1"]
+            local body=first and first.body
+            ctx.sound(if d.style=="hawk" then "air.flick" elseif d.style=="wolf" or d.style=="wolfpack" or body and body.K.leave=="run" then "beast.attack" else "bell.hit",at,.45,1.1)
             CombatFx.shockRing(at,I.pal.glow,5,{dur=.32,width=.3,r0=.5})
         end
 		if type(d.unit) == "number" then
@@ -1766,6 +1811,9 @@ function SkillFx.tick(d: any)
 		if d.hit and d.to then
 			local target = v3(d.to)
 			h.swing = 1
+			if h.body then
+				h.body:strike(target)
+			end
 			Watch.after(0.25, function()
 				h.swing = 0
 			end)

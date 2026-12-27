@@ -1949,6 +1949,11 @@ stay in `src/shared/Hunter`. `MODELS=asked` before a test makes it ask too, `MOD
   core, about two seconds a design), `python mk_solids.py write fitted.pkl` (the pack), `python mk_solids.py sheet
   out.png ids` (mesh, near, first part, from afar, side by side: look at it). The fitter is `fit_solids.py` and
   `fit_solids.c`; `mk_solids.settle` then closes gaps in legs, gives a bare joint a shape and puts eyes on the skin.
+- **What a Hunter calls up** (wolves, a bear, a stag, hawks, knights, golems, a host): `client/CalledBodies`. `KINDS` says
+  whose models a kind wears, how tall it is, how it comes, strikes and leaves; `MOVES` which move calls which. The bodies
+  are the same shapes on the same joints in the move's colours, moved by `client/MonsterAnim`; `client/SkillFx` (the old
+  constructs and hosts) and `client/PlayFx` (`called`: packs, hawks, the bear that slams, wolves that draw foes off)
+  stand them up, tell them where to go and when to bite. Test: `called_bodies_check` (`-- --table`: every body).
 - **Rides**: `Hunter/Rides` says which design a gear is (`MODELS`), which a summoner's beast is (`BEASTS`) and how each
   is sat in (`SEAT`); `client/RideModels` shows it under the rider, rolls its wheels and puts it away in a
   Gate, at home and in a fight. The server only sets the character's `RideId` or `Mounted`.

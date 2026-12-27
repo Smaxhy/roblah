@@ -233,8 +233,28 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 			local r = side(I.dir)
 			local c = I.at
 			closing(d, I, "when", c, 8, 1.6, time, true)
+			local beast = T.beastOf and T.beastOf(d)
 			for i = 1, 2 do
 				local x = if i == 1 then -1 else 1
+				-- (two of a pack, where it is wolves that come from both sides)
+				local b = beast and T.called(d, I, c + r * x * wide - I.dir * 2, time + 1, i, 2, beast, r * -x)
+				if b then
+					local from, across = b.at, side(r * -x) * 1.6
+					local floor = V(c.X, from.Y, c.Z)
+					local way = Z.flatWay(from, floor)
+					T.stand(d, "two" .. i, {}, time + 0.6, function(h, _dt, t)
+						local k = clamp((t - 0.06) / time, 0, 1.45)
+						b.at, b.u = from + way * (floor - from).Magnitude * k + across, 1
+						if k > 0.72 and not h.bit then
+							h.bit = true
+							b:strike(floor)
+						elseif k > 1.1 then
+							b:drop(0.35)
+						end
+					end).bodies = { b }
+					X.dust(L, I.ground(from), 3, { n = 4 })
+					continue
+				end
 				local s = G.figure(I, time + 0.8)
 				local arm = G.make(I, G.ownOf(T.model(d), "sword"), time + 0.8)
 				local from = c + r * x * wide - I.dir * 2
