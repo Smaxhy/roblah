@@ -4,6 +4,7 @@
 	let go, and what it promises is measured: what each foe took (in shares of the whole move), what was mended
 	(in hundredths of their Health), where everyone ended up.
 		lune run tests/magic_play_check [pattern,pattern]             only the scenes whose name fits
+		AS=id,id lune run tests/magic_play_check [beats FILE]         the scene of a form, played as these moves
 		lune run tests/magic_play_check beats FILE [pattern]           and what the client was told, with where
 		                                                              everybody stood, for tools/vfx/play_sheet
 	The scenes are in tests/magic_scenes.luau: tools/vfx/play_sheet draws the same ones.
@@ -306,7 +307,25 @@ end
 
 local said = #(env.warnings or {})
 local n = 0
-for _, s in Scenes.list(MP) do
+-- (AS=id,id: the scene of a form played as other moves that have it: their name, element, key and rank. What
+-- is measured is told, and only that it goes off is asked)
+local LIST = Scenes.list(MP)
+if process.env.AS then
+	LIST = {}
+	for _, id in string.split(process.env.AS, ",") do
+		local ab = assert(A.byId[id], "no move " .. id)
+		for _, s in Scenes.list(MP) do
+			if s.play == ab.play and s.form == ab.form and s.shots then
+				local as = table.clone(s)
+				as.name, as.class, as.el, as.slot, as.tier, as.touch = ab.name, if ab.class == "any" then s.class else ab.class, ab.element, ab.slot, ab.tier, ab.touch
+				as.want, as.what = nil, "as " .. id
+				table.insert(LIST, as)
+				break
+			end
+		end
+	end
+end
+for _, s in LIST do
 	local name = s.play .. " " .. s.form
 	if not wanted(name) then
 		continue
