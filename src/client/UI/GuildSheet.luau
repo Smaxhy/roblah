@@ -78,9 +78,9 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	end)
 	local filter = { tier = "all", where = "all", ready = false, open = false }
 	local paged: string? = nil -- the guild whose PAGE is open (from the directory)
-	sub.Text = "Loading the guilds..."
 	local view: any = opts.view
 	local current: () -> () = function() end
+	local asking: any = nil
 	local leaveArmed = false
 
 	local function clear()
@@ -606,13 +606,25 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	end
 	GuildSheet._dir = showDirectory
 
+	-- (a part picked before the answer is here: it is drawn when it is)
+	local function draw()
+		if asking and asking.shown then
+			if view then
+				current()
+			else
+				clear()
+				Kit.empty(body, "A guild is a team of Hunters. Start a life, and look for one that suits you.", 1)
+			end
+		end
+	end
+	local touched = false -- (you picked a part yourself: it stays yours)
 	m.tab("mine", "MY GUILD", function()
-		current = showMine
-		current()
+		current, touched = showMine, true
+		draw()
 	end)
 	m.tab("directory", "DIRECTORY", function()
-		current = showDirectory
-		current()
+		current, touched = showDirectory, true
+		draw()
 	end)
 	if opts.tab == "directory" then
 		current = showDirectory
@@ -621,19 +633,24 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		current = showMine
 		m.setTab("mine")
 	end
-	task.spawn(function()
-		local res = if view then { guilds = view } else call("gdView")
-		if not open then
-			return
+	asking = Kit.ask({ parent = body, shape = "tiles", go = false, clear = clear, closed = function()
+		return open ~= frame
+	end, ask = function()
+		if view then
+			return { guilds = view }
 		end
-		view = res and res.guilds
+		return Kit.good(call("gdView"))
+	end, show = function(res)
+		view = res.guilds
 		header()
-		if view and not view.guild and opts.tab == nil and current == showMine and not view.applying then
+		if not touched and view and not view.guild and opts.tab == nil and current == showMine and not view.applying then
 			current = showDirectory
 			m.setTab("directory")
 		end
-		current()
-	end)
+		touched = true
+		draw()
+	end })
+	asking.go()
 end
 
 return GuildSheet

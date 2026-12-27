@@ -729,6 +729,17 @@ function Methods.WaitForChild(p, name, limit)
 		table.insert(errors, "WaitForChild would hang forever: " .. tostring(name) .. " in " .. realOf[p]:GetFullName() .. "\n" .. debug.traceback())
 	end
 	assert(c or limit, "WaitForChild would hang forever: " .. tostring(name))
+	-- (RIG_REAL: as in Roblox it waits for what comes later, and only then gives up. At once was kind:
+	-- nobody saw what a screen does in those seconds)
+	if not c and Harness.net.real and limit > 0 and coroutine.isyieldable() then
+		local by = now + limit
+		repeat
+			task.wait()
+			pcall(function()
+				c = realOf[p]:FindFirstChild(name)
+			end)
+		until c or now >= by
+	end
 	return c and wrap(c) or nil
 end
 function Methods.IsA(p, cls)
@@ -1909,6 +1920,75 @@ function Harness.boot(dev, opts)
 		end, p
 	end
 	h.net = Harness.net
+	-- THE WINDOW CHANGES ITS SIZE: a phone is turned, a laptop's window is dragged. The camera says so
+	-- and everything on the screen that is listened to has another size
+	function h.resize(width: number, height: number)
+		device.width, device.height = width, height
+		fireChanged(wrap(workspaceCamera), "ViewportSize")
+		if not lateLayout then
+			local list = {}
+			for p in propSignals do
+				table.insert(list, p)
+			end
+			for _, p in list do
+				local real = realOf[p]
+				local ok, is = pcall(function()
+					return real:IsA("GuiBase2d") and real.Parent ~= nil
+				end)
+				if ok and is then
+					for _, key in { "AbsoluteSize", "AbsolutePosition", "AbsoluteWindowSize" } do
+						if propSignals[p] and propSignals[p][key] then
+							propSignals[p][key]:Fire()
+						end
+					end
+				end
+			end
+		end
+	end
+	-- YOU FALL AND COME BACK: the old body goes, every ScreenGui that says so goes with it, and another
+	-- body stands there, one limb at a time (`apart` seconds between them)
+	function h.respawn(apart: number?)
+		local p = localPlayer
+		local old = p.Character
+		if old then
+			local leaving = signalsOf[p] and signalsOf[p].CharacterRemoving
+			if leaving then
+				leaving:Fire(old)
+			end
+			pcall(Methods.Destroy, old)
+		end
+		for _, g in playerGui:GetChildren() do
+			if g:IsA("ScreenGui") and g.ResetOnSpawn then
+				pcall(Methods.Destroy, wrap(g))
+			end
+		end
+		task.wait(0.1)
+		local new = Loader.globals.Instance.new
+		local ch = new("Model")
+		ch.Name = p.Name
+		local hum = new("Humanoid")
+		hum.Parent = ch
+		local function part(name: string)
+			local b = new("Part")
+			b.Name = name
+			b.Parent = ch
+			return b
+		end
+		ch.PrimaryPart = part("HumanoidRootPart")
+		ch.Parent = wrap(realWorkspace)
+		p.Character = ch
+		local came = signalsOf[p] and signalsOf[p].CharacterAdded
+		if came then
+			came:Fire(ch)
+		end
+		for _, name in { "Torso", "Head", "Left Arm", "Right Arm", "Left Leg", "Right Leg" } do
+			if apart and apart > 0 then
+				task.wait(apart)
+			end
+			part(name)
+		end
+		return ch
+	end
 	return h
 end
 

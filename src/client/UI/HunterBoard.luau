@@ -120,10 +120,9 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	open = frame
 	local across = Kit.sizeOf(gui).X
 	local narrow = across > 1 and across < 700
-	sub.Text = "Loading..."
-	local guard = m.guard
 
 	local board: any = nil
+	local current: any = nil
 	local function clear()
 		for _, c in body:GetChildren() do
 			if not (c:IsA("UIListLayout") or c:IsA("UIPadding")) then
@@ -134,10 +133,37 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	local function note(text: string, order: number?)
 		Kit.text({ Name = "Note", Text = text, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = order or 1, Parent = body })
 	end
-	-- (a tab picked before the news is here: still "Loading...")
+	-- (a part asks for its own page, and draws itself when it is here: UI/Kit, Kit.ask)
+	local function fetch(mine: () -> (), get: () -> (any, string?), take: (any) -> ())
+		Kit.ask({ parent = body, shape = "rows", clear = clear, closed = function()
+			return open ~= frame or current ~= mine
+		end, ask = get, show = function(res)
+			take(res)
+			mine()
+		end })
+	end
+	-- (the paper itself: four of the parts are pages of it)
+	local function fetchBoard(mine: () -> ())
+		fetch(mine, function()
+			-- (the city's own code gets a "no" as it is said: that isn't an empty paper)
+			return Kit.good(call("hwBoard"))
+		end, function(res)
+			board = res.board
+			if board then
+				local yearText = if board.beforeGates then string.format("%d years before the Gates", -board.gateYear) else string.format("Gate Year %d", board.gateYear)
+				local rankText = if board.rank then string.format('<font color="#%s"><b>%s-rank Hunter</b></font>', Theme.rankColor(board.rank):ToHex(), board.rank) else "unawakened"
+				sub.Text = string.format("%s%s · %s, %s · %s%s", if narrow then "" else (board.modeName or "") .. " · ", yearText, board.city or "?", board.country or "", rankText, if board.rewritten then " · the world was rewritten" else "")
+			else
+				-- (a life in its very first year: nothing has been written about it, and each page says so)
+				board = { news = {}, recent = {}, history = {}, counts = {} }
+				sub.Text = "Your first year brings the first news."
+			end
+		end)
+	end
 	local function showNews()
 		clear()
 		if not board then
+			fetchBoard(current)
 			return
 		end
 		-- (a life with little news yet: what the papers say about the world it was born into)
@@ -172,6 +198,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	local function showIncidents()
 		clear()
 		if not board then
+			fetchBoard(current)
 			return
 		elseif #board.recent == 0 then
 			Kit.empty(body, "Gates near you go here, year by year.", 1, nil, "incidents")
@@ -199,6 +226,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	local function showRecord()
 		clear()
 		if not board then
+			fetchBoard(current)
 			return
 		end
 		local c = board.counts or {}
@@ -270,23 +298,15 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	end
 	-- every fate a life can end in: found ones in full, locked ones as a hint
 	local fates: any = nil
-	local current: any = nil
 	local STAR_COLORS = { Theme.rankColors[1], Theme.rankColors[2], Theme.rankColors[3], Theme.rankColors[4], Theme.rankTrim }
 	local function showEndings()
 		clear()
 		if not fates then
-			guard.loading()
-			task.spawn(function()
+			fetch(current, function()
 				local res, why = Kit.good(call("hwFates"))
-				fates = res and res.fates
-				if open == frame and current == showEndings then
-					if fates then
-						showEndings()
-					else
-						guard.retry = showEndings
-						guard.fail(why)
-					end
-				end
+				return res and res.fates, why
+			end, function(list)
+				fates = list
 			end)
 			return
 		end
@@ -324,21 +344,11 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	local function showRanks()
 		clear()
 		if not ranks or (ranksBoard ~= nil and ranks.country ~= ranksBoard) then
-			guard.loading()
-			task.spawn(function()
+			fetch(current, function()
 				local res, why = Kit.good(call("hwRanks", if ranksBoard then { country = ranksBoard } else nil))
-				ranks = res and res.ranks
-				if ranks then
-					ranksBoard = ranks.country
-				end
-				if open == frame and current == showRanks then
-					if ranks then
-						showRanks()
-					else
-						guard.retry = showRanks
-						guard.fail(why)
-					end
-				end
+				return res and res.ranks, why
+			end, function(list)
+				ranks, ranksBoard = list, list.country
 			end)
 			return
 		end
@@ -457,37 +467,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	else
 		m.setTab("news")
 	end
-	local function ask()
-		-- (the city's own code gets a "no" as it is said: that isn't an empty paper)
-		local res, why = Kit.good(call("hwBoard"))
-		board = res and res.board
-		if open ~= frame then
-			return
-		end
-		if not res then
-			-- (nothing came: it isn't the same as nothing to read)
-			sub.Text = "The news didn't come."
-			clear()
-			guard.fail(why)
-			return
-		end
-		if board then
-			local yearText = if board.beforeGates then string.format("%d years before the Gates", -board.gateYear) else string.format("Gate Year %d", board.gateYear)
-			local rankText = if board.rank then string.format('<font color="#%s"><b>%s-rank Hunter</b></font>', Theme.rankColor(board.rank):ToHex(), board.rank) else "unawakened"
-			sub.Text = string.format("%s%s · %s, %s · %s%s", if Kit.measure(gui, "AbsoluteSize").X > 1 and Kit.measure(gui, "AbsoluteSize").X < 700 then "" else (board.modeName or "") .. " · ", yearText, board.city or "?", board.country or "", rankText, if board.rewritten then " · the world was rewritten" else "")
-		else
-			-- (a life in its very first year: nothing has been written about it, and each page says so)
-			board = { news = {}, recent = {}, history = {}, counts = {} }
-			sub.Text = "Your first year brings the first news."
-		end
-		current()
-	end
-	guard.retry = function()
-		sub.Text = "Loading..." -- (the endings and the rankings ask for themselves)
-		guard.loading()
-		task.spawn(ask)
-	end
-	task.spawn(ask)
+	current()
 end
 
 return Board

@@ -16,7 +16,9 @@
 	  nil       it answers nothing
 	  refused   it says no, with a reason
 	  broken    asking raises an error
-	and with it open the window changes its size (a phone is turned) and, in the city, you respawn.
+	  tabs      it answers for the window, then not for any of its tabs; each is pressed
+	  turned    the screen changes its size while the window is open (a phone is turned)
+	  respawn   (the city) you fall and come back while the window is open
 	FAILS when
 	  - nothing has come up half a second after the press, or what is up says nothing
 	  - six seconds later there is still no word about it and no TRY AGAIN
@@ -94,7 +96,7 @@ local WHERE = args.where
 local h = Rig.boot(args.device, { pack = "BitLeveling" })
 local TOUCH = Rig.DEVICES[args.device].touch == true
 local ONLY: any = if args.only then string.split(args.only, ",") else nil
-local STATES = if args.state then string.split(args.state, ",") else { "fine", "late", "never", "nil", "refused", "broken" }
+local STATES = if args.state then string.split(args.state, ",") else { "fine", "late", "never", "nil", "refused", "broken", "tabs", "turned", "respawn" }
 
 local fails, checks, finished = 0, 0, false
 local function check(ok: any, what: string, detail: any?)
@@ -437,6 +439,9 @@ local ok0, err0 = pcall(Rig.run, h, function()
 		end
 		print("\n" .. WHERE .. " / " .. name)
 		for _, state in STATES do
+			if state == "respawn" and WHERE ~= "city" then
+				continue
+			end
 			clean()
 			h.clearPending()
 			if WHERE == "life" and A.pressHome then
@@ -447,13 +452,15 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			local e0 = #h.errors
 			local before = shownWindows()
 			table.clear(asked)
-			rule = if state == "fine"
+			local CALM = { fine = true, tabs = true, turned = true, respawn = true }
+			rule = if CALM[state]
 				then nil
 				else function(action)
 					return if QUIET[action] then nil else state
 				end
+			local part = s.part == true -- (a page beside the others on a wide screen: nothing opens over it)
 			local function rootOf(): any
-				return if s.part then nil else rootNow() or drawer()
+				return if part then nil else rootNow() or drawer()
 			end
 			local opened, openErr = true, nil
 			h.vtask.spawn(function()
@@ -464,7 +471,7 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			end
 			local function look(when: string, must: string?): { string }
 				local root = rootOf()
-				if not root and not s.part then
+				if not root and not part then
 					say(when .. ": nothing is up")
 					return {}
 				end
@@ -505,6 +512,89 @@ local ok0, err0 = pcall(Rig.run, h, function()
 				fine[name], asks[name] = words, table.clone(asked)
 				if args.dump then
 					dumps[name] = Rig.dump(h, name, "screens_check")
+				end
+			elseif state == "tabs" then
+				h.wait(1.6)
+				local root = rootOf()
+				local tabs: { string } = {}
+				if root then
+					eachSeen(root, function(o)
+						if isTab(o) and not table.find(tabs, o.Name) then
+							table.insert(tabs, o.Name)
+						end
+					end)
+				end
+				for _, tab in tabs do
+					local now = rootOf()
+					local b = now and named(now, { tab })
+					if not b then
+						continue -- (a page of its own, with other tabs)
+					end
+					rule = function(action)
+						return if QUIET[action] then nil else "never"
+					end
+					table.clear(asked)
+					h.fire(h.wrap(b), "Activated")
+					h.wait(0.6)
+					look(tab .. " is pressed")
+					local waits = false
+					for _, a in asked do
+						waits = waits or not QUIET[a]
+					end
+					if waits then
+						h.wait(6.6)
+						local words = look(tab .. ", 7 s after")
+						local again = named(rootOf(), AGAIN)
+						if waiting(words) and not again then
+							say(tab .. ", 7 s after: \"" .. tostring(waiting(words)) .. "\" and no TRY AGAIN")
+						elseif #words == 0 and not again then
+							say(tab .. ", 7 s after: nothing on it says anything")
+						end
+						rule = nil
+						if again then
+							h.fire(h.wrap(again), "Activated")
+							h.wait(2)
+							look(tab .. ", after TRY AGAIN", "done")
+							if named(rootOf(), AGAIN) then
+								say(tab .. ": TRY AGAIN doesn't bring it")
+							end
+						end
+						h.wait(16) -- (what was asked and never answered is over)
+					end
+					rule = nil
+				end
+			elseif state == "turned" then
+				h.wait(1.6)
+				look("before", "done")
+				local w, tall = h.device.width, h.device.height
+				-- (a phone's drawer: held on its side there is room for its pages beside the story)
+				part = part or rootNow() == nil
+				h.resize(if TOUCH then tall else 1000, if TOUCH then w else 620)
+				h.wait(1)
+				look("the screen has another size", "done")
+				if args.dump then
+					dumps[name .. "-turned"] = Rig.dump(h, name .. "-turned", "screens_check")
+				end
+				local root = rootOf()
+				if root and not named(root, { "Close", "X", "Back", "CloseDrawer" }) and not named(root.Parent, { "Close", "X", "Back", "CloseDrawer" }) then
+					say("the screen has another size: no way out")
+				end
+				h.resize(w, tall)
+				h.wait(1)
+				look("and is as it was again", "done")
+			elseif state == "respawn" then
+				h.wait(1.6)
+				local up = #shownWindows()
+				h.respawn(0.12)
+				h.wait(1.2)
+				-- (it stays, or it goes for good: half a window, or its shade alone, is what mustn't be)
+				if #shownWindows() == up or rootOf() then
+					look("you came back", "done")
+				else
+					local left = named(nil, { "Close" })
+					if left then
+						say("you came back: the window has gone and left " .. left:GetFullName())
+					end
 				end
 			else
 				if #asks == 0 and fine[name] == nil then
@@ -547,7 +637,8 @@ local ok0, err0 = pcall(Rig.run, h, function()
 				end
 			end
 			-- the way out
-			if not s.part then
+			rule = nil
+			if not part then
 				local root = rootOf()
 				if root then
 					local x = nil
