@@ -429,6 +429,17 @@ function Pack.before(m: any, now: number, ctx: any): boolean
 	return true
 end
 
+-- awake, and nobody there to go for (you got away, or you are down): it prowls about its hall
+function Pack.prowl(m: any, now: number, ctx: any): Vector3
+	local here = rootOf(m).CFrame.Position
+	if not m.goTo or flat(m.goTo - here).Magnitude < 3 or now > (m.actT or 0) then
+		local ang = ctx.rand() * math.pi * 2
+		m.goTo = Pack.inside(m, (m.home or here) + Vector3.new(math.cos(ang), 0, math.sin(ang)) * (8 + ctx.rand() * 14))
+		m.actT = now + 2.5 + ctx.rand() * 2.5
+	end
+	return m.goTo
+end
+
 -- ══ THE LEADER ══
 function Pack.tick(g: any, now: number, ctx: any)
 	if g.beat == now then
@@ -469,17 +480,18 @@ function Pack.tick(g: any, now: number, ctx: any)
 	local at = g.leaderAt
 	local near = {}
 	for _, m in g.list do
-		-- (nothing makes the dead stop, or a thing that was made)
-		if at and up(m) and ordinary(m) and not m.elite and Pack.habitOf(m) ~= "march" and (rootOf(m).CFrame.Position - at).Magnitude < 46 then
+		if at and up(m) and ordinary(m) and not m.elite and (rootOf(m).CFrame.Position - at).Magnitude < 60 then
 			table.insert(near, m)
 		end
 	end
-	-- (one in four or so turns and runs, whoever has the least heart: it comes back)
+	-- (one in six or so turns and runs, at least one of four: it comes back. The dead and the slow never run, and
+	-- are over it sooner: nothing holds those up for long)
 	local run = if #near >= 4 then math.max(1, math.floor(#near * Pack.BOLT + ctx.rand())) else 0
 	local skip = math.floor(ctx.rand() * math.max(1, #near))
 	for i, m in near do
-		m.bolts = (i + skip) % #near < run or nil
-		m.shakenUntil = now + (if m.bolts then 2.8 else Pack.SHAKEN[1] + ctx.rand() * (Pack.SHAKEN[2] - Pack.SHAKEN[1]))
+		local stolid = Pack.habitOf(m) == "march"
+		m.bolts = not stolid and (i + skip) % #near < run or nil
+		m.shakenUntil = now + (if m.bolts then 2.8 elseif stolid then 1.3 else Pack.SHAKEN[1] + ctx.rand() * (Pack.SHAKEN[2] - Pack.SHAKEN[1]))
 		Pack.count.shaken += 1
 		Pack.count.bolts += if m.bolts then 1 else 0
 		act(m, if m.bolts then "bolt" else "cower")
@@ -584,9 +596,14 @@ function Pack.lost(m: any, here: Vector3, pos: Vector3?, now: number): Vector3?
 	local away = if pos then flat(here - pos) else Vector3.zero
 	away = if away.Magnitude > 0.1 then away.Unit else Vector3.new(1, 0, 0)
 	if m.bolts then
-		return here + away * 22 + Vector3.new(-away.Z, 0, away.X) * (m.flank or 0) * 12
+		-- (never out of the hall: with a wall behind it, along it)
+		local to = Pack.inside(m, here + away * 22 + Vector3.new(-away.Z, 0, away.X) * (m.flank or 0) * 12)
+		if flat(to - here).Magnitude < 8 then
+			to = Pack.inside(m, here + Vector3.new(-away.Z, 0, away.X) * (if (m.flank or 0) > 0 then 18 else -18))
+		end
+		return to
 	end
-	return if away.Magnitude > 0 and pos and flat(here - pos).Magnitude < 16 then here + away * 7 else nil
+	return if away.Magnitude > 0 and pos and flat(here - pos).Magnitude < 16 then Pack.inside(m, here + away * 7, 3) else nil
 end
 
 -- ══ TURNS ══ lanes: the hall's table for one Hunter (MonsterAI's approach keeps its places in it too)
@@ -798,11 +815,11 @@ end
 -- its turn, and its arm not ready yet: half a step at you while another of them strikes
 function Pack.tease(m: any, lanes: any, dist: number, now: number, ctx: any)
 	local h, T = Pack.habitOf(m), lanes.turns
-	if h == "march" or h == "heavy" or h == "root" or not T or T.n < 2 or dist > m.def.reach + 3 or now < (lanes.feintT or 0) or (m.busyUntil or 0) > now then
+	if h == "march" or h == "heavy" or h == "root" or not T or (m.formation.left or 0) < 2 or dist > m.def.reach + 4 or now < (lanes.feintT or 0) or (m.busyUntil or 0) > now then
 		return
 	end
-	lanes.feintT = now + 1.4 + ctx.rand() * 2
-	if ctx.rand() < 0.7 then
+	lanes.feintT = now + 1.1 + ctx.rand() * 1.8
+	if ctx.rand() < 0.75 then
 		m.model:SetAttribute("Feint", (m.model:GetAttribute("Feint") or 0) + 1)
 		Pack.count.feints += 1
 	end
@@ -844,7 +861,8 @@ function Pack.pace(lanes: any): number
 	end
 	return math.clamp(T.most / math.min(6, T.n), 0.75, 1)
 end
--- a quarter second on the clock for every blow (the server lands them on its beats)
+-- a quarter second on the clock for every blow (the server lands them on its beats), and one free after it: two
+-- blows a second are the most that a pack lands on one Hunter
 function Pack.slot(lanes: any, land: number): boolean
 	local S = lanes.slots
 	if not S then
@@ -852,8 +870,7 @@ function Pack.slot(lanes: any, land: number): boolean
 		lanes.slots = S
 	end
 	local k = math.ceil(land * 4)
-	local T = lanes.turns
-	if (S[k] or 0) >= (if T and T.n > 7 then 2 else 1) or (S[k - 1] or 0) + (S[k + 1] or 0) >= 2 then
+	if (S[k] or 0) + (S[k - 1] or 0) + (S[k + 1] or 0) >= 1 then
 		return false
 	end
 	S[k] = (S[k] or 0) + 1

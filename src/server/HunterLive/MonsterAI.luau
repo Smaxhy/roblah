@@ -1285,7 +1285,7 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 		end
 	end
 	if not target or not pos then
-		ctx.move(m, m.home or root.CFrame.Position)
+		ctx.move(m, pack and MonsterAI.ask(pack, "prowl", m, now, ctx) or m.home or root.CFrame.Position)
 		return
 	end
 	if pack and m.rushWas then
@@ -1357,7 +1357,8 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 		end
 		local away = Vector3.new(root.CFrame.Position.X - pos.X, 0, root.CFrame.Position.Z - pos.Z)
 		away = if away.Magnitude > 0.1 then away.Unit else Vector3.new(1, 0, 0)
-		go(root.CFrame.Position + away * 16)
+		local to = root.CFrame.Position + away * 16
+		go(if pack then MonsterAI.ask(pack, "inside", m, to) or to else to)
 		return
 	end
 	m.regroupTo = nil
@@ -1554,7 +1555,7 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
     end
     if m.footing and dist < root.Size.Z / 2 + 1.5 then goal = root.CFrame.Position end -- (you stand at its body already: it doesn't walk onto you)
     go(goal)
-	if pack and group and m.cool - now > 0.7 then
+	if pack and group and m.cool - now > 0.55 then
 		MonsterAI.ask(pack, "tease", m, group, dist, now, ctx)
 	end
     if dist < def.reach and now > m.cool then

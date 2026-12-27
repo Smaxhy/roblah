@@ -365,6 +365,28 @@ PackMoves.ACT = ACT
 
 -- THE CROWN: over the head of the one the others follow (server/HunterLive/PackMind). Five points of old gold
 -- and one red stone, a little askew, the same from every side; it goes where the head goes
+-- (how a part sits when nothing moves it, off the root: many a head is built lying on its side)
+local function atRest(r: any, part: any): CFrame
+	local cf, on = CFrame.identity, part
+	for _ = 1, 8 do
+		if on == r.root then
+			return cf
+		end
+		local jt = nil
+		for _, j in r.joints do
+			if j.Part1 == on then
+				jt = j
+				break
+			end
+		end
+		if not jt then
+			break
+		end
+		cf = jt.C0 * jt.C1:Inverse() * cf
+		on = jt.Part0
+	end
+	return r.root.CFrame:ToObjectSpace(part.CFrame)
+end
 function PackMoves.crown(r: any): boolean
 	local joint = r.joints.Head or r.joints.Torso or r.joints.Body
 	local host = joint and joint.Part1 or r.root
@@ -374,19 +396,31 @@ function PackMoves.crown(r: any): boolean
 	if host:FindFirstChild("PackCrown") then
 		return true
 	end
-	local size = host.Size
-	local unit = clamp(max(math.min(size.X, size.Z), size.Y * 0.8), 0.7, 5) * 0.62
-	-- (over whatever it wears: horns, a helmet, ears)
+	-- (its box as it stands: across, high, deep)
+	local turned = atRest(r, host).Rotation
+	local X, Y, Z = turned.XVector, turned.YVector, turned.ZVector
+	local h = host.Size
+	local size = Vector3.new(
+		math.abs(X.X) * h.X + math.abs(Y.X) * h.Y + math.abs(Z.X) * h.Z,
+		math.abs(X.Y) * h.X + math.abs(Y.Y) * h.Y + math.abs(Z.Y) * h.Z,
+		math.abs(X.Z) * h.X + math.abs(Y.Z) * h.Y + math.abs(Z.Z) * h.Z
+	)
+	local upright = host.CFrame * turned:Inverse()
+	local unit = max(clamp(max(math.min(size.X, size.Z), size.Y * 0.8), 0.8, 5) * (if r.joints.Head then 0.7 else 0.34), r.size * 0.62)
+	-- (over whatever it wears: horns, a helmet, ears; and over the knees of one that crawls)
 	local top = size.Y * 0.5
+	local crawls = MANY[r.gait]
 	for _, p in r.model:GetDescendants() do
 		if p:IsA("BasePart") and p ~= host and p.Transparency < 0.9 then
-			local o = host.CFrame:PointToObjectSpace(p.CFrame.Position)
-			if math.abs(o.X) < size.X * 0.6 and math.abs(o.Z) < size.Z * 0.6 and o.Y > 0 then
+			local o = upright:PointToObjectSpace(p.CFrame.Position)
+			if crawls then
+				top = max(top, math.min(o.Y + 0.2, size.Y * 0.5 + r.size * 2.6))
+			elseif math.abs(o.X) < size.X * 0.6 and math.abs(o.Z) < size.Z * 0.6 and o.Y > 0 then
 				top = max(top, math.min(o.Y + math.min(p.Size.X, p.Size.Y, p.Size.Z) * 0.5, size.Y * 1.1))
 			end
 		end
 	end
-	local base = host.CFrame * at(0, top + unit * 0.3, 0) * rz(0.13) * rx(0.05)
+	local base = upright * at(0, top + unit * 0.3, 0) * rz(0.13) * rx(0.05)
 	local GOLD, STONE = Color3.fromRGB(255, 200, 92), Color3.fromRGB(255, 84, 62) -- art: old gold and a red stone, on a monster
 	local function piece(class: string, dims: Vector3, cf: CFrame, color: Color3, neon: boolean?)
 		local p = Instance.new(class) :: BasePart

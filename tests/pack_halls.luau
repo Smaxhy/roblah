@@ -68,13 +68,17 @@ local function run(rank: number, team: number, gates: number, first: number, min
 						if p and m.hum.Health > 0 and not m.watcher then
 							n += 1
 							-- (it knows you are there, and does nothing at all)
-							local busy = (m.busyUntil or 0) > now or (m.shakenUntil or 0) > now
-							if m.unaware ~= true and m.target and not busy and (m._moved or 0) < 0.02 and flat(p - root.CFrame.Position).Magnitude > (m.def.reach or 6) + 1 then
+							-- (stunned or held fast by a move of yours isn't idle; and how far it is from whom IT is after)
+							local busy = (m.busyUntil or 0) > now or (m.shakenUntil or 0) > now or (m.heldUntil or 0) > now or m.hum.WalkSpeed < 0.5
+							local whom = m.target
+							local wr = if whom == R.player or whom == nil then root else type(whom) == "table" and whom.model and whom.model.PrimaryPart or root
+							if m.unaware ~= true and whom and not busy and (m._moved or 0) < 0.02 and flat(p - wr.CFrame.Position).Magnitude > (m.def.reach or 6) + 1 then
 								m._idle = (m._idle or 0) + dt
 								H.idle += dt
 								H.idleMost = math.max(H.idleMost, m._idle)
 								if m._idle > 3 and process.env.WHO then
-									print("IDLE", m.kind, m.def.beh, m.act, m.wayT, m.hangs, flat(p - root.CFrame.Position).Magnitude)
+									local far = string.format("%.0f", flat(p - root.CFrame.Position).Magnitude)
+									print("IDLE", g, at_, string.format("%.1f", now), m.kind, m.def.beh, "far " .. far, "wave", m.wave, "inert", (m.inertUntil or 0) > now, "stun", (m.stunUntil or 0) > now, "pace", m.hum.WalkSpeed, "waits", m.waitsNow, "occl", m.occluded ~= nil, "task", room.task and room.task.id, room.turn and room.turn.id, "leaveBe", m.leaveBe)
 								end
 							else
 								m._idle = 0
@@ -83,6 +87,9 @@ local function run(rank: number, team: number, gates: number, first: number, min
 								m._stuck = (m._stuck or 0) + dt
 								if m._stuck > 1.5 then
 									H.stuck += dt
+									if process.env.WHO then
+										print("STUCK", g, at_, string.format("%.1f", now), m.kind, m.def.beh, "at", string.format("%.0f %.0f of %.0f %.0f", p.X - L.center.X, p.Z - L.center.Z, L.size.X / 2, L.size.Y / 2), "far", string.format("%.0f", flat(p - root.CFrame.Position).Magnitude), "waits", m.waitsNow, "act", m.model:GetAttribute("PackAct"), m.shakenUntil, m.bolts)
+									end
 								end
 							else
 								m._stuck = 0

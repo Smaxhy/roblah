@@ -4,7 +4,8 @@
 		lune run tools/front/pack -- <outdir> acts <kind:act,kind:act,...> [seconds...]   a row, each at one
 		lune run tools/front/pack -- <outdir> play <file.json> [seconds...]               what a pack did round
 		                                       you, written down by PACK=<file> lune run tests/npc_audit gate …
-	act: sleep heap sit eat scrap guard still shout start beat jeer cower bolt, "feint", "eyes", "none"
+	act: sleep heap sit eat scrap guard still shout start beat jeer sign limp cower bolt, "feint", "none";
+	kind:act:lead is the one with the crown, a head taller than its kind
 ]]
 local process = require("@lune/process")
 local fs = require("@lune/fs")
@@ -84,10 +85,14 @@ if WHAT == "acts" then
 	local list = string.split(args[3], ",")
 	local wide = tonumber(process.env.WIDE) or 7
 	for k, w in list do
-		local kind, act = table.unpack(string.split(w, ":"))
+		local kind, act, lead = table.unpack(string.split(w, ":"))
 		local x = (k - (#list + 1) / 2) * wide
 		local a = monster(kind, CF.new(x, 0, 0) * CF.Angles(0, (if k % 2 == 0 then 0.5 else -0.5), 0))
 		a.act = act
+		if lead then
+			pcall(a.model.ScaleTo, a.model, 1.16)
+			a.model:SetAttribute("PackLead", true)
+		end
 	end
 	local dist = #list * wide / 2 / math.tan(math.rad(25)) / ASPECT + 3
 	cam.CFrame = Stage.CF.lookAt(V(0, 5.2, -dist), V(0, 2.3, 0))
