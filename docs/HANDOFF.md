@@ -1945,3 +1945,32 @@ stay in `src/shared/Hunter`. `MODELS=asked` before a test makes it ask too, `MOD
   Gate, at home and in a fight. The server only sets the character's `RideId` or `Mounted`.
 - **Tests**: `monster_models_check` (every kind has a design, budgets, whole in blocks, no two outlines alike, a second
   half that shows), `monster_anim_check`, `colossi_check`, `ride_models_check`, `rides_check`.
+
+## 25. How a weapon is held
+
+The owner: "Make sure the weapons are held properly aswell all weapons spears swordsetc". A weapon used to
+stand straight out of a hanging hand like a stick. Now every family has a way it is carried when nobody
+fights, and three kinds of people use the same tables.
+
+| Way | Who | Standing | Running |
+| --- | --- | --- | --- |
+| `low`, `pair` | swords, axes, maces, pairs of blades | at the side, the tip just off the floor | trails behind |
+| `shoulder` | greatswords, hammers, scythes, war clubs | on the right shoulder | stays there; trails in a sprint |
+| `plant`, `phalanx` | spears, halberds, staffs | upright, the butt on the floor | level at the side |
+| `couch` | lances | upright in the fist | couched, the point ahead |
+| `bow` | bows | in the left hand, the string to the body | the same, lower |
+| `rifle`, `point`, `held`, `shield`, `arms`, `small`, `fists` | the rest | see the head of `client/WeaponHold.luau` | |
+
+- **`client/WeaponHold.luau`** holds the ways and says which family has which (`wayOf`). To change how a
+  family is carried, change it there; nothing else knows.
+- **Your own Hunter and other players:** `client/PlayerAnim.luau` lays the way over the walk and takes it
+  off again as the fight stance comes in. `settle` keeps both ends over the floor.
+- **NPC Hunters** (the city, your guild, who comes into a Gate with you): `client/NpcArms.luau`, asked by
+  `client/StreetMotion.luau`. The walk stays on the joints' Transform; this writes C0. A blow plays the
+  family's own swing (`PlayerAnim.blowClip`), a spell the caster's.
+- **People in a film** (`client/Actors.luau`, `client/FilmActing.luau`): `Actors:carried`. A pose that says
+  where the weapon points (`aim`), an arm that is up on purpose and a fight stance are left alone. So a new
+  scene needs no aim unless the weapon matters in it.
+- **Tests:** `tests/weapon_hold_check` (players, in three parts), `tests/npc_hold_check` (NPCs and film
+  people), all 90 families in each.
+

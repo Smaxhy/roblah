@@ -67,6 +67,7 @@ local function speedLines(kind: string, power: number)
 	if not (linesGui and linesGui.Parent) then
 		linesGui = Instance.new("ScreenGui")
 		linesGui.Name = "MoveFxSpeedLines"
+		linesGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 		linesGui.IgnoreGuiInset = true
 		linesGui.ResetOnSpawn = false
 		linesGui.DisplayOrder = 38

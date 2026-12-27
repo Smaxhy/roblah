@@ -174,6 +174,8 @@ function Rig.new()
 	-- (a person's middle and far versions are joined meshes: counted as Hunter/GarbFar makes them)
 	local GarbFar = r.load(shared.Hunter.GarbFar)
 	local MonsterKit = r.load(shared.Hunter.MonsterKit)
+	local MonsterSolids = r.load(shared.Hunter.MonsterSolids)
+	local PLAIN = { Block = "Block", Wedge = "Wedge", CornerWedge = "Corner", Cylinder = "Cylinder", Ball = "Ball" }
 	-- a person, a monster, a boss, a weapon: what it draws near, further off, and as plain parts
 	function r.unit(model: any, o: any?): any
 		local u: any = { rows = {}, boss = o and o.boss, me = o and o.me, name = o and o.name or model.Name }
@@ -185,12 +187,27 @@ function Rig.new()
 				sockets[p:GetAttribute("MeshId")] = true
 			end
 		end
-		-- (a monster with a model of its own: its meshes near, the blocks under them further off)
+		-- (a monster with a model of its own: its meshes near, Roblox's own shapes further off; where a place
+		-- builds no meshes, L.refused, its shapes near by too: Hunter/MonsterSolids. The server's blocks only
+		-- where there are no shapes)
 		local design = model:GetAttribute("MonsterDesign")
+		local fitted = design and MonsterSolids.has(design)
 		if design then
 			for _, g in MonsterKit.groups(design) do
 				if g.phase == 0 or g.phase == 10 then
-					table.insert(u.rows, { near = g.nt, lite = 0, far = 0, key = g.name })
+					table.insert(u.rows, { near = g.nt, lite = 0, far = 0, key = g.name, mesh = true })
+				end
+			end
+			local rank = model:GetAttribute("MonsterRank") or 9
+			for _, way in if fitted then { "near", "weak", "far" } else {} do
+				local list, set = MonsterSolids.list(design, way)
+				for _, s in list :: any do
+					local g = set.groups[s.group + 1]
+					if g.rank <= rank and (g.phase == 0 or g.phase == 10) then
+						local n = Rig.SHAPE[PLAIN[s.shape]]
+						local far = way == "far"
+						table.insert(u.rows, { near = 0, lite = if far then n else 0, far = if far then n else 0, way = way, n = n, key = PLAIN[s.shape] .. "SmoothPlastic" })
+					end
 				end
 			end
 		end
@@ -200,7 +217,7 @@ function Rig.new()
 				continue
 			end
 			if design then
-				if p.Transparency < 0.97 then
+				if p.Transparency < 0.97 and not fitted then
 					local n = Rig.SHAPE[shapeOf(p)] or 12
 					table.insert(u.rows, { near = 0, lite = n, far = n, key = shapeOf(p) .. p.Material.Name })
 				end
@@ -264,6 +281,10 @@ function Rig.new()
 					t = if u.me then e.near elseif d <= armR then e.lite else 0
 				elseif e.block then
 					t = if u.me or d <= armR then 0 else e.far
+				elseif e.mesh and L.refused then
+					t = 0
+				elseif e.way and e.way ~= "far" then
+					t = if L.refused and dressed and not lite and e.way == (if L.liteFrom <= 0 then "weak" else "near") then e.n else 0
 				elseif (step or 0) > 0 and not u.beast then
 					-- (its body and hair are in the joined mesh too)
 					garb += math.max(e.near, e.far)

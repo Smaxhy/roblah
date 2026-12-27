@@ -80,10 +80,6 @@ function Social.rankings(ctx, layer: Instance, startBoard: string?)
 		if sheet.isClosed() then
 			return
 		end
-		if not board then
-			Kit.text({ Text = "Reading the ledgers...", FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.sub, ZIndex = 2, Parent = body })
-			return
-		end
 		Kit.text({ Text = Format.escape(board.desc or ""), FontFace = F.serif, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 0, ZIndex = 2, Parent = body })
 		if #board.entries == 0 then
 			Kit.empty(body, "The best lives go here. Live one to the end and yours is on it.", 1, nil, "lives")
@@ -175,11 +171,18 @@ function Social.rankings(ctx, layer: Instance, startBoard: string?)
 	if Theme.isHunter() then
 		table.remove(boards, 7) -- (Fixer grades: the City pack's, not a Hunter's)
 	end
+	local at: string? = nil
 	local select = tabRow(content, boards, 1, function(id)
-		fill(nil)
-		ctx.actions.loadLeaderboard(id, function(board)
-			fill(board)
-		end)
+		at = id
+		Kit.ask({ parent = body, shape = "rows", key = "rankings/" .. id, clear = function()
+			clear(body)
+		end, closed = function()
+			return sheet.isClosed() or at ~= id
+		end, ask = function()
+			return Kit.answer(function(done)
+				ctx.actions.loadLeaderboard(id, done)
+			end)
+		end, show = fill })
 	end)
 	select(startBoard or "best")
 	return sheet
@@ -388,7 +391,6 @@ function Social.store(ctx, layer: Instance)
 		end })
 
 		if not store then
-			Kit.text({ Text = "Opening the shutters...", FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = 2, Parent = content })
 			return
 		end
 
@@ -643,10 +645,19 @@ function Social.store(ctx, layer: Instance)
 			end
 		end
 	end
+	-- (what you have and the code box are there at once; the shelves come with the answer)
 	fill(nil, nil)
-	ctx.actions.loadStore(function(store, note, looksOnly)
-		fill(store, note, looksOnly)
-	end)
+	Kit.ask({ parent = content, order = 1, shape = "cards", count = if Kit.sizeOf(content).X >= 620 then 4 else 3, key = "store", closed = sheet.isClosed, ask = function()
+		local store, note, looksOnly = Kit.answer(function(done)
+			ctx.actions.loadStore(done)
+		end)
+		if store then
+			return { store, note, looksOnly }
+		end
+		return nil, note
+	end, show = function(d)
+		fill(d[1], d[2], d[3])
+	end })
 	return sheet
 end
 
@@ -671,11 +682,10 @@ function Social.duels(ctx, layer: Instance)
 			Parent = content,
 		})
 		if not targets then
-			Kit.text({ Text = "Looking for opponents...", FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = 2, Parent = content })
 			return
 		end
 		if #targets == 0 then
-			Kit.text({ Text = "Link with a friend or make a " .. Theme.word("crew", "crew") .. " first. Then you can duel them here.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = 1, ZIndex = 2, Parent = content })
+			Kit.empty(content, "You duel your friends and your " .. Theme.word("crew", "crew") .. " here. Nobody is with you yet.", 1, nil, "team")
 		end
 		for i, t in targets do
 			Sheets.personCard(ctx, content, i + 1, {
@@ -703,7 +713,11 @@ function Social.duels(ctx, layer: Instance)
 		end
 	end
 	fill(nil)
-	ctx.actions.loadDuelTargets(fill)
+	Kit.ask({ parent = content, order = 1, shape = "rows", closed = sheet.isClosed, ask = function()
+		return Kit.answer(function(done)
+			ctx.actions.loadDuelTargets(done)
+		end)
+	end, show = fill })
 	return sheet
 end
 
@@ -716,7 +730,7 @@ function Social.crew(ctx, layer: Instance)
 	local capW = Theme.word("captain", "captain")
 	local sheet = Sheets.open(layer, Theme.word("Crew", "Crew"), nil, { tall = true, wide = true })
 	local content = sheet.content
-	local refresh
+	local refresh: any
 
 	local function fill(state)
 		clear(content)
@@ -727,10 +741,6 @@ function Social.crew(ctx, layer: Instance)
 		local function nextOrder()
 			order += 1
 			return order
-		end
-		if not state then
-			Kit.text({ Text = "Rounding everyone up...", FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.sub, ZIndex = 2, Parent = content })
-			return
 		end
 		if hunter and not state.crew then
 			Kit.empty(content, "Up to four Hunters go into a Gate together. Nobody has to be old, or strong.", nextOrder(), nil, "team")
@@ -930,16 +940,22 @@ function Social.crew(ctx, layer: Instance)
 		end
 	end
 
+	local page = Kit.ask({ parent = content, shape = "rows", key = "crew", go = false, clear = function()
+		clear(content)
+	end, closed = sheet.isClosed, ask = function()
+		local got: any = nil
+		ctx.actions.crewCall("crewState", nil, function(s)
+			got = s
+		end)
+		return got
+	end, show = fill })
 	function refresh(state)
 		if state then
-			fill(state)
+			page.set(state)
 		else
-			ctx.actions.crewCall("crewState", nil, function(s)
-				fill(s)
-			end)
+			page.go()
 		end
 	end
-	fill(nil)
 	refresh(nil)
 	ctx.crewSheetRefresh = function()
 		if not sheet.isClosed() then

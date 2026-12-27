@@ -298,13 +298,18 @@ function Art.dress(host: GuiObject?, name: string, opts: any?): ImageLabel?
 		end
 		background()
 		onChange(h, "BackgroundTransparency", background)
+		-- (a button with a cut plate says it's off by its attribute, not by going see-through)
+		h:GetAttributeChangedSignal("Off"):Connect(function()
+			img.ImageTransparency = if h:GetAttribute("Off") then math.max(base, 0.5) else base
+		end)
 		for _, c in h:GetChildren() do
 			if c:IsA("UIStroke") and c.ApplyStrokeMode == Enum.ApplyStrokeMode.Border then
 				if isButton then
 					-- the outline only while Kit lights it (hover, focus): the focus ring
 					local stroke = c
+					local rest = stroke.Transparency
 					local function ring()
-						stroke.Enabled = stroke.Transparency < 0.1
+						stroke.Enabled = stroke.Transparency < math.max(0.1, rest - 0.02)
 					end
 					ring()
 					onChange(stroke, "Transparency", ring)

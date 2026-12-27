@@ -37,7 +37,10 @@ function Layout.kind(): string
 	local okVp, vp = pcall(function()
 		return workspace.CurrentCamera.ViewportSize
 	end)
-	if not okVp or typeof(vp) ~= "Vector2" or vp.X <= 1 then
+	-- (a window that has no size yet says nothing about what this is: a phone asked in its first frame
+	-- stayed a tablet for good)
+	local known = okVp and typeof(vp) == "Vector2" and vp.X > 1
+	if not known then
 		vp = Vector2.new(1280, 720)
 	end
 	if ok and tenFoot then
@@ -47,7 +50,7 @@ function Layout.kind(): string
 	elseif UserInputService.GamepadEnabled and not UserInputService.KeyboardEnabled and not UserInputService.MouseEnabled then
 		kind = "console"
 	end
-	cached = kind
+	cached = if known then kind else nil
 	return kind
 end
 
@@ -151,13 +154,32 @@ function Layout.isTouch(): boolean
 	return k == "phone" or k == "tablet"
 end
 
--- the device can change (a gamepad plugged in, a touch screen used)
-UserInputService.LastInputTypeChanged:Connect(function()
-	local before = cached
+-- the device can change (a gamepad plugged in, a touch screen used, the window's size known or changed)
+local said = Layout.kind()
+local function again()
 	cached = nil
-	if Layout.kind() ~= before then
+	local kind = Layout.kind()
+	if kind ~= said then
+		said = kind
 		changed:Fire()
 	end
+end
+UserInputService.LastInputTypeChanged:Connect(again)
+local eye: RBXScriptConnection? = nil
+local function watch()
+	if eye then
+		eye:Disconnect()
+		eye = nil
+	end
+	local cam = workspace.CurrentCamera
+	if cam then
+		eye = cam:GetPropertyChangedSignal("ViewportSize"):Connect(again)
+	end
+	again()
+end
+pcall(function()
+	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watch)
 end)
+pcall(watch)
 
 return Layout

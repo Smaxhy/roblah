@@ -428,12 +428,19 @@ for _, slot in Abilities.SLOTS do
 	-- the same shape at a higher tier hits harder
 	local shapeLines, shapeOk = 0, true
 	local bad = {}
+	-- (a fan's number counts all of its bolts, a play's is the whole of it: each beside its own kind)
+	local kinds = {}
 	for shapeId in Abilities.SHAPES do
+		table.insert(kinds, { shapeId, false })
+		table.insert(kinds, { shapeId, true })
+	end
+	for _, k in kinds do
+		local shapeId, played = k[1], k[2]
 		local prev = nil
 		for t = 1, 6 do
 			local xs = {}
 			for _, ab in Abilities.list do
-				if ab.slot == slot and ab.shape == shapeId and ab.tier == t and ab.mult > 0 then
+				if ab.slot == slot and ab.shape == shapeId and (ab.play ~= nil) == played and ab.tier == t and ab.mult > 0 then
 					table.insert(xs, rating(ab))
 				end
 			end
@@ -1847,7 +1854,8 @@ do
 				if ab.mult > 0 and not hit then
 					table.insert(harmless, class .. "/" .. ab.id)
 				end
-				if #warnings > before then
+				-- (a boss that takes a step out of the way: wide_boss_check covers it)
+				if #warnings > before and not string.find(warnings[#warnings], "[Footing]", 1, true) then
 					table.insert(bad, ab.id .. " warned: " .. warnings[#warnings])
 					before = #warnings
 				end

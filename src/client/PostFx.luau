@@ -136,6 +136,7 @@ local function fringeGui(): any
 		end
 		local gui = Instance.new("ScreenGui")
 		gui.Name = "FxFringe"
+		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 		gui.IgnoreGuiInset = true
 		gui.ResetOnSpawn = false
 		gui.DisplayOrder = 36

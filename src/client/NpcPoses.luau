@@ -603,6 +603,12 @@ local function lay(B: any, P: any, w: number, legs: boolean)
 		local want = P[k]
 		if want and (legs or (k ~= "RL" and k ~= "LL")) then
 			B[k] = if w >= 0.995 then want else B[k]:Lerp(want, w)
+			-- (how far an arm is taken: what it holds is somebody else's to know, client/NpcArms)
+			if k == "R" then
+				B.wR = math.max(B.wR or 0, w)
+			elseif k == "L" then
+				B.wL = math.max(B.wL or 0, w)
+			end
 		end
 	end
 end

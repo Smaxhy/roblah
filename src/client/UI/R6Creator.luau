@@ -1165,12 +1165,21 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	end
 
 	-- ── what the server knows: your look, your rank, your class ──
+	-- (one question may take a quarter of a minute: the line says so by itself, not when it is over)
+	task.delay(2, function()
+		if not loaded and open == frame then
+			status.Text = "Getting your look..."
+			task.wait(4)
+			if not loaded and open == frame then
+				status.Text = "The server is slow. Still trying to get your look."
+			end
+		end
+	end)
 	task.spawn(function()
 		local res = call("r6Get")
 		local tries = 0
 		while not (res and res.look) and open == frame do
 			tries += 1
-			status.Text = if tries < 3 then "Getting your look..." else "The server is slow. Still trying to get your look."
 			task.wait(1)
 			res = if open == frame then call("r6Get") else nil
 		end
@@ -1178,7 +1187,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			return
 		end
 		loaded = true
-		if tries > 0 then
+		if string.find(status.Text, "your look", 1, true) then
 			status.Text = ""
 		end
 		myRank = (res and tonumber(res.rank)) or 0

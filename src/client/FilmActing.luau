@@ -280,6 +280,7 @@ function Person:step(s: number, dt: number)
 		step.plant = 0
 		blend(now, step, gait.much)
 	end
+	self.ran = if gait and gait.amp > 1.2 then gait.much else 0
 	-- alive: breath, weight from leg to leg, a head that is never quite still
 	local life = self.alive
 	if life > 0 then
@@ -340,7 +341,8 @@ end
 function Person:apply(now: any, s: number)
 	local a = self.a
 	local an = a.anim
-	local offs = PA.offsets(an, now)
+	-- (a drawn weapon in a hanging hand is carried its family's way: Actors.carried)
+	local offs = PA.offsets(an, a:carried(now, self.ran or 0))
 	local k = a.scale
 	local base, motors = an.base, an.motors
 	local rj = motors.RootJoint

@@ -475,9 +475,9 @@ function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: an
 	local m = HunterUi.modal(gui, { name = "HunterApp", title = "Hunter App", color = C.accent, zIndex = 20, onClose = GuildUi.close })
 	local frame, sub, body = m.frame, m.sub, m.body
 	open = frame
-	sub.Text = "Loading your alerts..."
 	local view: any = opts.view
 	local current: () -> () = function() end
+	local asking: any = nil
 
 	local function clear()
 		for _, c in body:GetChildren() do
@@ -653,14 +653,25 @@ function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: an
 			btn.Parent = row
 		end
 	end
+	-- (a part picked before the answer is here: it is drawn when it is)
+	local function draw()
+		if asking and asking.shown then
+			if view then
+				current()
+			else
+				clear()
+				Kit.empty(body, "Gate alerts come with a life. Start one, and they go here.", 1)
+			end
+		end
+	end
 	current = showAlerts
 	m.tab("alerts", "ALERTS", function()
 		current = showAlerts
-		current()
+		draw()
 	end)
 	m.tab("settings", "SETTINGS", function()
 		current = showSettings
-		current()
+		draw()
 	end)
 	if GuildUi.openGuild then
 		local b = m.tab("guild", "GUILD", function()
@@ -678,37 +689,32 @@ function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: an
 	end
 	m.setTab("alerts")
 	refreshOpen = function(v: any)
-		view = v
-		header()
-		current()
+		asking.set({ guilds = v })
 	end
-	local function ask()
-		local res = if view then { guilds = view } else call("gdView")
-		if open ~= frame then
-			return
+	local read = false
+	asking = Kit.ask({ parent = body, shape = "rows", go = false, clear = clear, closed = function()
+		return open ~= frame
+	end, ask = function()
+		if view then
+			return { guilds = view }
 		end
-		if not res then
-			sub.Text = "Your alerts didn't come."
-			m.guard.fail()
-			return
-		end
+		return Kit.good(call("gdView"))
+	end, show = function(res)
 		view = res.guilds
 		header()
-		current()
+		draw()
 		-- read now that they're seen
-		if view and (view.unread or 0) > 0 then
-			local r2 = call("gdRead")
-			if r2 and r2.guilds and opts.apply then
-				opts.apply(r2)
-			end
+		if not read and view and (view.unread or 0) > 0 then
+			read = true
+			task.spawn(function()
+				local r2 = Kit.good(call("gdRead"))
+				if r2 and r2.guilds and opts.apply then
+					opts.apply(r2)
+				end
+			end)
 		end
-	end
-	m.guard.retry = function()
-		sub.Text = "Loading your alerts..."
-		m.guard.loading()
-		task.spawn(ask)
-	end
-	task.spawn(ask)
+	end })
+	asking.go()
 end
 
 -- ── on the life screen: ALERTS and GUILD beside PARTY ──────────────────────

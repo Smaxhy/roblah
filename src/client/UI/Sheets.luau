@@ -323,17 +323,18 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		if closed then
 			return
 		end
-		local scaler = layer:FindFirstChildOfClass("UIScale") :: any
-		local k = if scaler and scaler.Scale > 0.1 then scaler.Scale else 1
+		-- (the panel's own scale too: it comes in a hair smaller, and its measure with it. Without this
+		-- a page moved up and down by a few pixels as it opened)
 		local h = 0
 		pcall(function()
-			h = (list :: any).AbsoluteContentSize.Y / k
+			h = (list :: any).AbsoluteContentSize.Y / Kit.zoomOf(panel)
 		end)
 		if h <= 4 then
 			return
 		end
 		h += HEAD + 2 + 32 -- (the head, and the page's own edges)
-		if inner == nil or math.abs(h - inner) > 1 then
+		local own = panel:FindFirstChildOfClass("UIScale") :: any
+		if inner == nil or math.abs(h - inner) > (if own and math.abs(own.Scale - 1) > 0.002 then 10 else 1) then
 			local first = inner == nil
 			inner = h
 			fit(not first)
@@ -1361,7 +1362,6 @@ function Sheets.friendsContent(ctx, content, friends, refresh)
 		return order
 	end
 	if not friends then
-		Kit.text({ Text = "Asking around...", FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.sub, ZIndex = 2, Parent = content })
 		return
 	end
 	Kit.text({
@@ -1725,17 +1725,21 @@ function Sheets.life(ctx, layer: Instance, startTab: string?)
 				end
 			end, layer)
 		elseif name == "Friends" then
+			local page: any = nil
 			local function refresh()
-				if not sheet.isClosed() and current == "Friends" then
-					ctx.actions.loadFriends(function(friends)
-						if not sheet.isClosed() and current == "Friends" then
-							Sheets.friendsContent(ctx, body, friends, refresh)
-						end
-					end)
+				if page then
+					page.go()
 				end
 			end
-			Sheets.friendsContent(ctx, body, nil, refresh)
-			refresh()
+			page = Kit.ask({ parent = body, shape = "rows", key = "friends", closed = function()
+				return sheet.isClosed() or current ~= "Friends"
+			end, ask = function()
+				return Kit.answer(function(done)
+					ctx.actions.loadFriends(done)
+				end)
+			end, show = function(friends)
+				Sheets.friendsContent(ctx, body, friends, refresh)
+			end })
 		elseif name == "City" then
 			cityTab(ctx, body)
 		else

@@ -2,20 +2,27 @@
 	THE AUCTION HOUSE SCREEN (BitLeveling): weapons, wearables and materials bought and sold on
 	every server,
 	laid out like a shop window: you see what you'd get before you read about it.
+	Other players sell here, and so do THE CITY'S PEOPLE (server/AuctionHouse/City): each with a face,
+	a name, what they do, why they sell it, and a small CITY tag; so it is never empty.
 		BROWSE       a storefront. Category tabs across the top (everything, weapons, wearables,
-		             crystals, cores) and, for weapons and wearables, a row of the six classes; the filters (grade, family,
-		             stars, shine, element, enchant, a price range) and the sort under them (folded
-		             on a phone). On the first page, three rows to catch the eye: HOT (the most
-		             bids), ENDING SOON and THE BEST ON SALE. Then every listing as a card in a grid
-		             (GRID) or a row (LIST): a live 3D model of the item (UI/ItemPreview) in its
-		             rarity's frame, its name, grade and stars, its enchants as chips, its price or
-		             high bid and its timer. A card opens its DETAIL.
+		             crystals, cores), who sells (everyone, the city, players), the sort (FOR YOU
+		             first: what helps you most), and the rest under FILTERS (class, grade, family,
+		             stars, shine, element, enchant, a price range). On the first page THE BEST FOR
+		             YOU TODAY, large, with one button, then a row or two to catch the eye: ENDING
+		             SOON, HOT (the most bids), THE BEST ON SALE. Then every listing as a card in a
+		             grid (GRID) or a row (LIST): a live 3D model of the item (UI/ItemPreview) in its
+		             rarity's frame, its name, grade and stars, what it does for you against what you
+		             wear, who sells it, its price or high bid and its timer. A card opens its DETAIL.
+		             (A look every now and then keeps the cards that are still there: only what
+		             changed moves, nothing blinks.)
 		DETAIL       the item large, turning (drag it), every number it has, COMPARED with the
 		             weapon in your hand (green better, red worse), its enchants explained, who
 		             sells it, its bids as a little chart, and what it's worth against its price.
 		             A WEARABLE (ring, mask, mantle...) turns on a small stand in its rarity's
 		             colour, with its slot, grade, rarity, stats, set (and which pieces of it you
 		             own) and its build synergy, COMPARED with what you wear in that slot.
+		             Who sells it stands beside it with their reason; OFFER LESS talks about the
+		             price (once a listing: they say yes, meet you in the middle, or no).
 		             PLACE BID and BUY NOW ask first: a confirmation that shows exactly what you
 		             get and what you pay (the house's fee is the seller's; yours is the price),
 		             and your money after. A buy, or a win, is a moment: the item flies into your
@@ -43,6 +50,7 @@ local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
 local WeaponCard = require(script.Parent:WaitForChild("WeaponCard"))
 local ItemPreview = require(script.Parent:WaitForChild("ItemPreview"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
+local Pieces = require(script.Parent:WaitForChild("MarketPieces"))
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
 
@@ -57,6 +65,7 @@ local BAD = Theme.tint.red
 local RARITY = Theme.rarity
 local WHY = {
 	won = { "WON", GOOD },
+	bought = { "BOUGHT", GOOD },
 	sold = { "SOLD", GOLD },
 	outbid = { "OUTBID", Theme.tint.blue },
 	expired = { "UNSOLD", Theme.tint.sub },
@@ -65,7 +74,7 @@ local WHY = {
 	refunded = { "REFUNDED", Theme.tint.blue },
 	migrated = { "OLD MARKET", Theme.tint.sub },
 }
-local SORTS = { { "ending", "ENDING SOON" }, { "price", "PRICE: LOW FIRST" }, { "price_desc", "PRICE: HIGH FIRST" }, { "newest", "NEWEST" } }
+local SORTS = { { "you", "FOR YOU" }, { "ending", "ENDING SOON" }, { "price", "PRICE: LOW FIRST" }, { "price_desc", "PRICE: HIGH FIRST" }, { "newest", "NEWEST" } }
 local CATEGORIES = { { nil, "EVERYTHING", "all" }, { "weapon", "WEAPONS", "weapon" }, { "accessory", "WEARABLES", "accessory" }, { "crystals", "CRYSTALS", "crystals" }, { "cores", "CORES", "cores" } }
 local WEAR_COLOR = Theme.rarity.epic
 local CLASS_ORDER = { "fighter", "mage", "assassin", "tanker", "ranger", "healer" }
@@ -183,6 +192,10 @@ end
 local function rarityName(r: string?): string
 	local W = wearMod()
 	return (W and W.RARITY_NAMES[r or "common"]) or string.upper(string.sub(r or "common", 1, 1)) .. string.sub(r or "common", 2)
+end
+-- a set's name with the word set after it, once ("Stormchaser's Travelling Set" has it already)
+local function setWord(name: string): string
+	return if string.find(string.lower(name), "set$") then name else name .. " set"
 end
 -- its numbers as rows the compare can line up: { key = n }, and how each reads
 local WEAR_ROWS = {
@@ -329,7 +342,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 
 	local market: any = nil
 	local tab = "browse"
-	local q: any = { sort = "ending", page = 1 }
+	local q: any = { sort = "you", page = 1 }
 	local view = if narrow then "grid" else "grid" -- "grid" | "list"
 	local detail: any = nil -- the listing the DETAIL view shows
 	local selling: any = nil -- what the SELL tab is putting up: { kind, gear?, grade?, view }
@@ -337,6 +350,9 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 	local form = { mode = "fixed", price = nil, buyout = nil, hours = 48, qty = nil }
 	local confirmFrame: Frame? = nil
 	local timers: { any } = {}
+	-- (what stays on the page from one look to the next: the grid with its cards, the pick, and what
+	-- the page showed last, so a look that brings nothing new leaves it be)
+	local kept: any = { cards = {} }
 	local fetchedAt = os.clock()
 	local seenWins: { [string]: boolean }? = nil -- (the wins already in the history when it opened)
 	local render: () -> ()
@@ -375,7 +391,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 	local asked = false -- (it has answered, or it has not)
 	local function act(action: string, payload: any, quiet: boolean?)
 		payload = payload or {}
-		if type(payload) == "table" and payload.query == nil and (action == "mkBid" or action == "mkBuy" or action == "mkCancel" or action == "mkSell" or action == "mkQuick" or action == "mkClaim") then
+		if type(payload) == "table" and payload.query == nil and (action == "mkBid" or action == "mkBuy" or action == "mkCancel" or action == "mkSell" or action == "mkQuick" or action == "mkClaim" or action == "mkHaggle") then
 			payload.query = q
 		end
 		local res = call(action, payload)
@@ -390,8 +406,12 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		if res and res.ok and action == "mkSell" then
 			selling = nil
 		end
-		closeConfirm()
-		render()
+		if action ~= "mkHaggle" and not quiet then -- (they are still talking: the window stays; so it does through a look)
+			closeConfirm()
+		end
+		if not (quiet and kept.same and kept.same()) then
+			render()
+		end
 		local won = newWins()
 		if won and action ~= "mkBuy" then
 			showBought(won.item, "YOU WON IT")
@@ -507,10 +527,31 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 	local function numberIn(b: TextBox): number?
 		return tonumber((string.gsub(b.Text, "[^%d]", "")))
 	end
-	local function timer(label: TextLabel, secondsLeft: number?, fmt: string)
-		if secondsLeft then
-			table.insert(timers, { label = label, left = secondsLeft, at = fetchedAt, fmt = fmt })
+	local function timer(label: TextLabel, secondsLeft: number?, fmt: string): any
+		if not secondsLeft then
+			return nil
 		end
+		local t = { label = label, left = secondsLeft, at = fetchedAt, fmt = fmt }
+		table.insert(timers, t)
+		return t
+	end
+	-- a part of the page that stays while it says the same thing (`sig`): it isn't drawn again
+	local function part(name: string, sig: string, build: () -> (GuiObject?, { any }))
+		local had = kept.parts and kept.parts[name]
+		if had and had.sig == sig and had.f and had.f.Parent == body then
+			had.f.Visible = true
+			had.f.LayoutOrder = nextOrder()
+			for _, t in had.clocks do
+				table.insert(timers, t)
+			end
+			return
+		end
+		if had and had.f then
+			had.f:Destroy()
+		end
+		local f, clocks = build()
+		kept.parts = kept.parts or {}
+		kept.parts[name] = { f = f, sig = sig, clocks = clocks }
 	end
 	local function label(parent: Instance, name: string, text: string, size: number, color: Color3, font: any, order: number?, props: any?): TextLabel
 		local l = new("TextLabel", {
@@ -562,7 +603,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		elseif v.kind == "accessory" then
 			local w = wearDef(v)
 			local setName = v.setName or (w and w.set and wearMod() and wearMod().setById[w.set] and wearMod().setById[w.set].name)
-			return string.format('<font color="#%s">%s</font> %s-grade %s%s', hex(colorOf(v)), rarityName(v.rarity), v.grade or (w and w.gradeLetter) or "?", string.lower(slotName(v)), if setName then " · " .. setName .. " set" else "")
+			return string.format('<font color="#%s">%s</font> %s-grade %s%s', hex(colorOf(v)), rarityName(v.rarity), v.grade or (w and w.gradeLetter) or "?", string.lower(slotName(v)), if setName then " · " .. setWord(setName) else "")
 		elseif v.kind == "crystals" then
 			return string.format("%s mana crystals · about %s each", num(v.qty), cash(v.unit))
 		end
@@ -656,6 +697,20 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			-- (the unit beside the box wraps in what's left of the row, never past the panel)
 			new("TextLabel", { Name = "Unit", Size = UDim2.new(1, -(boxW + 8), 0, 32), BackgroundTransparency = 1, Text = opts.input.unit or "million won", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 12, LayoutOrder = 2, ZIndex = Z + 8, Parent = row })
 		end
+		if opts.input and opts.input.quick then
+			-- (a press instead of typing: the least, a little more, a lot more)
+			local quick = chipRow(32, panel)
+			quick.LayoutOrder = o()
+			quick.ZIndex = Z + 7
+			for i, s in opts.input.quick do
+				local qb = chip(quick, s[1], false, function()
+					if input then
+						input.Text = tostring(s[2])
+					end
+				end, i, "Quick" .. i)
+				qb.ZIndex = Z + 8
+			end
+		end
 		local buttons = new("Frame", { Name = "Buttons", Size = UDim2.new(1, 0, 0, 38), BackgroundTransparency = 1, LayoutOrder = o(), ZIndex = Z + 7, Parent = panel }, {
 			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }),
 		})
@@ -672,6 +727,13 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 	local function askBid(v: any)
 		local least = v.minBid or v.price or 1
 		local money = market and market.money or 0
+		local quick = { { "LEAST · " .. short(least), least } }
+		for _, k in { 1.12, 1.3 } do
+			local n = math.floor(least * k + 0.5)
+			if n > quick[#quick][2] and n <= money and not (v.buyout and n >= v.buyout) then
+				table.insert(quick, { short(n), n })
+			end
+		end
 		confirm({
 			title = "Place a bid",
 			item = v,
@@ -681,11 +743,11 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				amount = least,
 				lines = {
 					string.format("It stands at %s with %d bid%s, %s left. A bid beats the high bid by 5%%.", cash(v.price), v.bids or 0, if v.bids == 1 then "" else "s", left(v.left)),
-					string.format("Your bid is held from your money (%s now). Beaten, it comes straight back; won, it pays for it. No fee for you: the house's %s comes out of the seller's side.", cash(money), pct(market and market.fee)),
+					if v.city then string.format("Your bid is held from your money (%s now). Beaten, it comes straight back; won, it pays for it.", cash(money)) else string.format("Your bid is held from your money (%s now). Beaten, it comes straight back; won, it pays for it. No fee for you: the house's %s comes out of the seller's side.", cash(money), pct(market and market.fee)),
 				},
 			},
 			lines = if v.buyout then { string.format("Or buy it out now for %s.", cash(v.buyout)) } else nil,
-			input = { value = least, placeholder = "your bid", unit = "million won (at least " .. cash(least) .. ")" },
+			input = { value = least, placeholder = "your bid", unit = "million won (at least " .. cash(least) .. ")", quick = if #quick > 1 then quick else nil },
 			button = "PLACE BID",
 			onConfirm = function(input: TextBox?)
 				local amount = input and numberIn(input)
@@ -696,6 +758,12 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				act("mkBid", { id = v.id, amount = amount })
 			end,
 		})
+	end
+	local function buyIt(v: any, price: number)
+		local res = act("mkBuy", { id = v.id, price = if v.city then price else nil })
+		if res and res.ok then
+			showBought(v, "IT'S YOURS")
+		end
 	end
 	local function askBuy(v: any)
 		local price = v.buyout or v.price
@@ -709,19 +777,37 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				amount = price,
 				lines = {
 					string.format("Your money: %s → <b>%s</b>%s", cash(money), cash(math.max(0, after)), if after < 0 then ' <font color="#f06e64">(not enough)</font>' else ""),
-					string.format("No fee for you: the price is all you pay. The house's %s comes out of the seller's side, and they're paid on their server, or when they next play.", pct(market and market.fee)),
+					if v.city then "The price is all you pay." else string.format("No fee for you: the price is all you pay. The house's %s comes out of the seller's side, and they're paid on their server, or when they next play.", pct(market and market.fee)),
 				},
 			},
 			lines = { if v.kind == "accessory" then "It's yours at once, in your wardrobe (the gear page puts it on)." else "It's yours at once, in your stash (or as soon as you have room for it)." },
 			button = "BUY FOR " .. cash(price),
 			enabled = after >= 0,
 			onConfirm = function()
-				local res = act("mkBuy", { id = v.id })
-				if res and res.ok then
-					showBought(v, "IT'S YOURS")
-				end
+				buyIt(v, price)
 			end,
 		})
+	end
+	-- OFFER LESS: a talk with whoever sells it, once a listing
+	local function askLess(v: any)
+		closeConfirm()
+		confirmFrame = Pieces.offer(frame, v, {
+			z = Z + 5,
+			narrow = narrow,
+			money = market and market.money or 0,
+			ask = function(amount: number)
+				local res = act("mkHaggle", { id = v.id, amount = amount }, true)
+				local h = res and res.haggle
+				return if h then { ok = true, r = h.r, line = h.line, price = h.price } else { ok = false, error = res and res.error }
+			end,
+			onBuy = function(price: number)
+				buyIt(v, price)
+			end,
+			onClose = function()
+				closeConfirm()
+				render()
+			end,
+		}) :: any
 	end
 	local function askCancel(v: any)
 		confirm({
@@ -819,8 +905,24 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			body.CanvasPosition = Vector2.new()
 		end)
 	end
-	local function gridCard(parent: Instance, v: any, order: number, cellW: number): Frame
+	-- (what a listing says besides its price and its clock: while that's the same its card stays)
+	local function rowSig(v: any): string
+		local f, h = v.fit or {}, v.haggle
+		return table.concat({ v.id, tostring(v.status), tostring(v.mine), tostring(v.leading), tostring(v.outbid), tostring(f.no or f.up), if h then tostring(h.r or h.can) else "", tostring((v.left or 1e9) < 900) }, "/")
+	end
+	local function gridCard(parent: Instance, v: any, order: number, cellW: number, rich: boolean): any
 		local color = colorOf(v)
+		local sig = rowSig(v)
+		local had = kept.cards[v.id]
+		if had and had.sig == sig and had.w == cellW and had.f.Parent == parent then
+			had.v, had.used = v, true
+			had.f.LayoutOrder = order
+			had.fresh(v)
+			return had.f
+		elseif had then
+			had.f:Destroy()
+		end
+		local entry: any = { sig = sig, w = cellW, v = v, used = true }
 		local cardF = new("TextButton", {
 			Name = "Listing",
 			AutoButtonColor = false,
@@ -834,36 +936,59 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			Kit.stroke(if v.shiny then color else C.strokeHi, 1, if v.shiny then 0.3 else Kit.KEYLINE),
 			new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Theme.tint.sub) }),
 		})
+		entry.f = cardF
+		kept.cards[v.id] = entry
 		Motion.attach(cardF :: any, { sound = "confirm" })
 		cardF.Activated:Connect(function()
 			Motion.run(cardF, function()
-				openDetail(v)
+				openDetail(entry.v)
 			end)
 		end)
 		if v.shiny then
 			HunterUi.glow(cardF, GOLD, 0.12)
 		end
-		local pvH = math.floor(cellW * 0.66)
+		local pvH = math.floor(cellW * 0.6)
 		ItemPreview.item(cardF, previewItem(v), { size = UDim2.new(1, -12, 0, pvH), position = UDim2.fromOffset(6, 6), zIndex = Z + 1, corner = 8 })
-		-- (the words: its own name on up to two lines, what it is, its enchants and its buff; the
-		-- grid's cells leave room for all of them, so nothing is cut. Its effect is on its page.)
+		-- (the words: its own name on up to two lines, what it is, what it does for you, its enchants
+		-- and its buff; the grid's cells leave room for all of them, so nothing is cut. Its effect is on
+		-- its page.)
 		local words = vlist(cardF, "Words", 3, 0, UDim2.new(1, -16, 0, 0))
 		words.Position = UDim2.fromOffset(8, pvH + 10)
 		label(words, "ItemName", plainName(v), 13, color:Lerp(Color3.new(1, 1, 1), 0.25), F.uiBold, 1, { TextYAlignment = Enum.TextYAlignment.Top })
-		label(words, "Facts", factsOf(v), 11, C.sub, F.ui, 2)
-		if type(v.enchants) == "table" and #v.enchants > 0 then
-			WeaponCard.chips(words, v.enchants, { order = 3, size = UDim2.new(1, 0, 0, 18), textSize = 12, room = cellW - 16 })
+		label(words, "Facts", factsOf(v), 12, C.sub, F.ui, 2)
+		local fit, fitColor = Pieces.fit(v)
+		if fit then
+			label(words, "Fit", fit, 12, fitColor, F.uiBold, 3)
 		end
-		WeaponCard.buffLine(words, buffOf(v), { order = 4, textSize = 12, nameOnly = true, zIndex = Z })
-		-- the price and the clock, along the bottom
+		if rich then
+			if type(v.enchants) == "table" and #v.enchants > 0 then
+				WeaponCard.chips(words, v.enchants, { order = 4, size = UDim2.new(1, 0, 0, 18), textSize = 12, room = cellW - 16 })
+			end
+			WeaponCard.buffLine(words, buffOf(v), { order = 5, textSize = 12, nameOnly = true, zIndex = Z })
+		end
+		-- who sells it, then the price and the clock, along the bottom
+		Pieces.seller(cardF, v, { px = 28, z = Z + 1, anchor = Vector2.new(0, 1), position = UDim2.new(0, 8, 1, -44), size = UDim2.new(1, -16, 0, 28), tight = cellW < 190 })
 		local foot = new("Frame", { Name = "Foot", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -6), Size = UDim2.new(1, -16, 0, 34), BackgroundTransparency = 1, ZIndex = Z + 1, Parent = cardF })
-		label(foot, "PriceWord", priceWord(v), 11, C.faint, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(0.55, 0, 0, 13), TextWrapped = false })
-		label(foot, "Price", short(v.price), 16, GOLD, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(0, 13), Size = UDim2.new(0.6, 0, 0, 20), TextWrapped = false })
-		local bidsText = if v.mode == "auction" then string.format("%d bid%s\n", v.bids or 0, if v.bids == 1 then "" else "s") else ""
-		local t = label(foot, "Timer", bidsText .. left(v.left), 11, if (v.left or 0) < 3600 then BAD else C.sub, F.uiMedium, 0, { AutomaticSize = Enum.AutomaticSize.None, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.42, 0, 1, 0), TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Bottom })
-		timer(t, v.left, bidsText .. "%s")
-		-- a ribbon: yours, or you lead
-		local ribbon = if v.mine then { "YOURS", GOLD } elseif v.leading then { "YOU LEAD", GOOD } elseif (v.left or 99999) < 900 then { "ENDING", BAD } else nil
+		local word = label(foot, "PriceWord", priceWord(v), 12, C.faint, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(0.55, 0, 0, 13), TextWrapped = false })
+		local price = label(foot, "Price", short(v.price), 17, GOLD, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(0, 13), Size = UDim2.new(0.6, 0, 0, 20), TextWrapped = false })
+		local clock = label(foot, "Timer", "", 12, C.sub, F.uiMedium, 0, { AutomaticSize = Enum.AutomaticSize.None, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.42, 0, 1, 0), TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Bottom })
+		-- (its price and clock, as this look found them; a price that went up says so with a bump)
+		local was = v.price
+		function entry.fresh(n: any)
+			local bids = if n.mode == "auction" then string.format("%d bid%s\n", n.bids or 0, if n.bids == 1 then "" else "s") else ""
+			word.Text = priceWord(n)
+			price.Text = short(n.price)
+			clock.Text = bids .. left(n.left)
+			clock.TextColor3 = if (n.left or 0) < 900 then BAD else C.sub
+			timer(clock, n.left, bids .. "%s")
+			if n.price ~= was then
+				was = n.price
+				Motion.bump(price)
+			end
+		end
+		entry.fresh(v)
+		-- a ribbon: yours, or you lead, or it's about to end
+		local ribbon = if v.mine then { "YOURS", GOLD } elseif v.leading then { "YOU LEAD", GOOD } elseif v.mode == "auction" and (v.left or 99999) < 900 then { "ENDING", BAD } else nil
 		if ribbon then
 			new("TextLabel", { Name = "Ribbon", Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = ribbon[2], Text = ribbon[1], TextColor3 = C.onAccent, FontFace = F.display, TextSize = 12, ZIndex = Z + 4, Parent = cardF }, { Kit.corner(5), Kit.padding(0, 6, 0, 6) })
 		end
@@ -906,7 +1031,11 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			title ..= ' <font color="#9aa6c0">(worn)</font>'
 		end
 		label(words, "ItemName", title, 14, color, F.uiBold, 1)
-		label(words, "Facts", factsOf(v) .. (if v.seller then " · from " .. v.seller else ""), 12, C.sub, F.ui, 2)
+		label(words, "Facts", factsOf(v) .. (if v.seller and not v.city then " · from " .. v.seller else ""), 12, C.sub, F.ui, 2)
+		local fit, fitColor = Pieces.fit(v)
+		if fit and not v.mine then
+			label(words, "Fit", fit, 12, fitColor, F.uiBold, 2)
+		end
 		local buff = buffOf(v)
 		local effect = WeaponCard.withoutBuff(v.effect, buff)
 		-- three numbers and the passive; the whole paragraph is behind a press on the row
@@ -943,13 +1072,19 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		if extraLine then
 			label(words, "Status", extraLine, 12, C.sub, F.uiMedium, 6)
 		end
+		if v.city then
+			Pieces.seller(words, v, { px = 28, order = 7, z = Z, size = if narrow then UDim2.new(1, 0, 0, 28) else UDim2.fromOffset(250, 28) })
+			if v.who and v.who.line then
+				label(words, "SellerLine", "“" .. v.who.line .. "”", 12, C.sub, F.uiMedium, 8)
+			end
+		end
 		-- its side (price, buttons): at the right on a wide screen; under the words on a phone
 		local side = new("Frame", {
 			Name = "Side",
 			AnchorPoint = if narrow then Vector2.new(0, 0) else Vector2.new(1, 0.5),
 			Position = if narrow then UDim2.new() else UDim2.new(1, -10, 0.5, 0),
 			Size = if narrow then UDim2.new(1, 0, 0, 34) else UDim2.fromOffset(sideW, 60),
-			LayoutOrder = 7,
+			LayoutOrder = 9,
 			BackgroundTransparency = 1,
 			ZIndex = Z,
 			Parent = if narrow then words else r,
@@ -1133,7 +1268,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		local W = math.min(guiW * 0.94, Kit.FRAME.page.X) - 48
 		local cols = if narrow then 2 else math.clamp(math.floor((W + 10) / 212), 3, 4)
 		local cellW = math.floor((W - (cols - 1) * 10) / cols)
-		local cellH = math.floor(cellW * 0.66) + 146
+		local cellH = math.floor(cellW * 0.6) + 164
 		return cols, cellW, cellH
 	end
 	-- a spotlight row: a few listings side by side under a heading (HOT, ENDING SOON, THE BEST)
@@ -1142,44 +1277,101 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			return
 		end
 		heading(title, color)
-		local row = new("ScrollingFrame", {
-			Name = name,
-			BackgroundTransparency = 1,
-			BorderSizePixel = 0,
-			Size = UDim2.new(1, 0, 0, 150),
-			CanvasSize = UDim2.new(),
-			AutomaticCanvasSize = Enum.AutomaticSize.X,
-			ScrollingDirection = Enum.ScrollingDirection.X,
-			ScrollBarThickness = 3,
-			ScrollBarImageColor3 = color,
-			LayoutOrder = nextOrder(),
-			ZIndex = Z,
-			Parent = body,
-		}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
-		for i, v in list do
-			local spot = new("TextButton", { Name = "Spot", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(if narrow then 150 else 190, 144), BackgroundColor3 = C.panelHi, LayoutOrder = i, ZIndex = Z, Parent = row }, {
-				Kit.corner(10),
-				Kit.stroke(C.strokeHi, 1, Kit.KEYLINE),
-			})
-			Motion.attach(spot :: any, { sound = "confirm" })
-			spot.Activated:Connect(function()
-				Motion.run(spot, function()
-					openDetail(v)
-				end)
-			end)
-			-- (its own name, on up to two lines, under a shorter model)
-			ItemPreview.item(spot, previewItem(v), { size = UDim2.new(1, -10, 0, 74), position = UDim2.fromOffset(5, 5), zIndex = Z + 1, corner = 7 })
-			label(spot, "ItemName", plainName(v), 12, colorOf(v):Lerp(Color3.new(1, 1, 1), 0.25), F.uiBold, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(8, 83), Size = UDim2.new(1, -16, 0, 30), TextYAlignment = Enum.TextYAlignment.Top })
-			local line = if name == "Featured_ending" then string.format('<font color="#f06e64">%s</font> · %s', left(v.left), short(v.price)) elseif name == "Featured_hot" then string.format("%d bid%s · %s", v.bids or 0, if v.bids == 1 then "" else "s", short(v.price)) else string.format('<font color="#ffc85a">%s</font> · %s', if v.kind == "weapon" then string.format("power %d", math.floor((v.power or 0) + 0.5)) elseif v.kind == "accessory" then (v.grade or "?") .. "-grade " .. string.lower(slotName(v)) else (v.grade or "") .. "-rank", short(v.price))
-			label(spot, "Line", line, 12, C.sub, F.uiMedium, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(8, 118), Size = UDim2.new(1, -16, 0, 18), TextWrapped = false })
+		local sig = {}
+		for _, v in list do
+			table.insert(sig, v.id .. ":" .. tostring(v.price) .. ":" .. tostring(v.bids))
 		end
+		part(name, table.concat(sig, " "), function(): (GuiObject?, { any })
+			local clocks = {}
+			local row = new("ScrollingFrame", {
+				Name = name,
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				Size = UDim2.new(1, 0, 0, 150),
+				CanvasSize = UDim2.new(),
+				AutomaticCanvasSize = Enum.AutomaticSize.X,
+				ScrollingDirection = Enum.ScrollingDirection.X,
+				ScrollBarThickness = 3,
+				ScrollBarImageColor3 = color,
+				LayoutOrder = nextOrder(),
+				ZIndex = Z,
+				Parent = body,
+			}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
+			for i, v in list do
+				local spot = new("TextButton", { Name = "Spot", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(if narrow then 150 else 190, 144), BackgroundColor3 = C.panelHi, LayoutOrder = i, ZIndex = Z, Parent = row }, {
+					Kit.corner(10),
+					Kit.stroke(C.strokeHi, 1, Kit.KEYLINE),
+				})
+				Motion.attach(spot :: any, { sound = "confirm" })
+				spot.Activated:Connect(function()
+					Motion.run(spot, function()
+						openDetail(v)
+					end)
+				end)
+				-- (its own name, on up to two lines, under a shorter model)
+				ItemPreview.item(spot, previewItem(v), { size = UDim2.new(1, -10, 0, 74), position = UDim2.fromOffset(5, 5), zIndex = Z + 1, corner = 7 })
+				label(spot, "ItemName", plainName(v), 12, colorOf(v):Lerp(Color3.new(1, 1, 1), 0.25), F.uiBold, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(8, 83), Size = UDim2.new(1, -16, 0, 30), TextYAlignment = Enum.TextYAlignment.Top })
+				local fmt = nil
+				local line = if name == "Featured_hot" then string.format("%d bid%s · %s", v.bids or 0, if v.bids == 1 then "" else "s", short(v.price)) else string.format('<font color="#ffc85a">%s</font> · %s', if v.kind == "weapon" then string.format("power %d", math.floor((v.power or 0) + 0.5)) elseif v.kind == "accessory" then (v.grade or "?") .. "-grade " .. string.lower(slotName(v)) else (v.grade or "") .. "-rank", short(v.price))
+				if name == "Featured_ending" then
+					fmt = string.format('<font color="#%s">%%s</font> · %s', hex(BAD), short(v.price))
+					line = string.format(fmt, left(v.left))
+				end
+				local l = label(spot, "Line", line, 12, C.sub, F.uiMedium, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(8, 118), Size = UDim2.new(1, -16, 0, 18), TextWrapped = false })
+				if fmt then
+					local t = timer(l, v.left, fmt)
+					if t then
+						table.insert(clocks, t)
+					end
+				end
+			end
+			return row, clocks
+		end)
+	end
+	-- THE BEST FOR YOU TODAY: large, with one button
+	local function pickOf(v: any)
+		local canPay = (market.money or 0) >= (if v.mode == "auction" and not v.buyout then v.minBid or v.price else v.buyout or v.price)
+		part("Pick", rowSig(v) .. ":" .. tostring(v.price) .. ":" .. tostring(canPay), function(): (GuiObject?, { any })
+			local clocks = {}
+			local f = Pieces.pick(body, v, {
+				order = nextOrder(),
+				narrow = narrow,
+				name = plainName(v),
+				facts = factsOf(v),
+				color = colorOf(v),
+				item = previewItem(v),
+				left = left(v.left) .. " left",
+				canPay = canPay,
+				timer = function(l: TextLabel)
+					local t = timer(l, v.left, "%s left")
+					if t then
+						table.insert(clocks, t)
+					end
+				end,
+				onOpen = function()
+					openDetail(v)
+				end,
+				onGo = function()
+					if v.mode == "auction" and not v.buyout then
+						askBid(v)
+					else
+						askBuy(v)
+					end
+				end,
+			})
+			return f, clocks
+		end)
 	end
 	local function anyFilter(): boolean
-		return q.kind ~= nil or q.class ~= nil or q.grade ~= nil or q.stars ~= nil or q.shiny ~= nil or q.enchant ~= nil or q.element ~= nil or q.min ~= nil or q.max ~= nil or q.family ~= nil
+		return q.kind ~= nil or q.class ~= nil or q.grade ~= nil or q.stars ~= nil or q.shiny ~= nil or q.enchant ~= nil or q.element ~= nil or q.min ~= nil or q.max ~= nil or q.family ~= nil or q.from ~= nil
 	end
 
 	local function renderBrowse()
-  note("Bid to compete. Your coins are held until someone bids more. Buy Now wins instantly. Check My Bids and History.")
+		-- (on a phone this line stands lower, over the list: the first thing there is what's for sale)
+		local HOW = "Bid to compete. Your coins are held until someone bids more. Buy Now wins instantly. Check My Bids and History."
+		if not narrow then
+			note(HOW)
+		end
 		local lists = filterLists()
 		local weaponsOnly = q.kind == "weapon" or q.kind == nil
 		-- the categories, with their marks
@@ -1213,8 +1405,8 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		if catOn then
 			Kit.showInRow(cats, catOn)
 		end
-		-- the classes (weapons, and the class a wearable is cut for)
-		if weaponsOnly or q.kind == "accessory" then
+		-- the classes (weapons, and the class a wearable is cut for): under FILTERS, or while one is on
+		if (showFilters or q.class ~= nil) and (weaponsOnly or q.kind == "accessory") then
 			local classes = new("ScrollingFrame", {
 				Name = "FilterClass",
 				BackgroundTransparency = 1,
@@ -1255,6 +1447,19 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			o += 1
 			chip(row1, text, on, fn, o, name)
 		end
+		-- (who sells: everyone, the city's people, players; with how many each has)
+		do
+			local n = (market.browse and market.browse.counts) or {}
+			if market.city then
+				for _, w in { { nil, "EVERYONE", n.all }, { "city", "THE CITY", n.city }, { "players", "PLAYERS", n.players } } do
+					c(if w[3] then string.format("%s %d", w[2] :: string, w[3] :: number) else w[2] :: string, q.from == w[1], function()
+						if q.from ~= w[1] then
+							setQ("from", w[1])
+						end
+					end, "From_" .. ((w[1] or "all") :: string))
+				end
+			end
+		end
 		c("SORT: " .. labelOf(SORTS, q.sort), false, function()
 			q.sort = cycle(SORTS, q.sort)
 			q.page = 1
@@ -1270,7 +1475,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		end, "ViewList")
 		do
 			local on = 0
-			for _, k in { "grade", "family", "stars", "shiny", "element", "enchant", "min", "max" } do
+			for _, k in { "class", "grade", "family", "stars", "shiny", "element", "enchant", "min", "max" } do
 				if q[k] ~= nil then
 					on += 1
 				end
@@ -1328,13 +1533,15 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		end
 
 		local b = market.browse or { rows = market.listings or {}, page = 1, pages = 1, total = #(market.listings or {}) }
-		if market.searchable == false then
+		if market.closed then
+			note("Other players' things are away for a moment (yours are safe). The city's people are still selling.", Theme.tint.orange)
+		elseif market.searchable == false then
 			note("Search is down for a moment (the index didn't answer). Your listings and bids are safe: MY LISTINGS and MY BIDS still work.", C.crimsonHi)
 		end
 		local rows = b.rows or {}
 		if (b.total or 0) == 0 then
 			if anyFilter() then
-				Kit.empty(body, "Nothing for sale matches that.", nextOrder(), { "Show everything", function()
+				Kit.empty(body, if q.from == "players" and market.browse and market.browse.counts and market.browse.counts.city > 0 then "No player is selling that right now. The city's people are." else "Nothing for sale matches that.", nextOrder(), { "Show everything", function()
 					q = { sort = q.sort, page = 1 }
 					search()
 				end })
@@ -1347,9 +1554,17 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				end } else "buy", "browse")
 			end
 		end
-		-- the spotlights (the first page, nothing filtered, a grid)
+		-- the best for you today (the server's pick: server/AuctionHouse browse)
+		local pick = if (b.page or 1) == 1 and not anyFilter() then b.pick else nil
+		if pick then
+			pickOf(pick)
+		end
+		-- the spotlights (the first page, nothing filtered, a grid): one row on a phone, two at most
 		if (b.page or 1) == 1 and not anyFilter() and view == "grid" and #rows >= 4 then
 			local shown = {}
+			if pick then
+				shown[pick.id] = true
+			end
 			local function top(list: { any }, score: (any) -> number?, n: number): { any }
 				local scored = {}
 				for _, v in list do
@@ -1368,11 +1583,12 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				end
 				return out
 			end
-			local hot = top(rows, function(v)
-				return if (v.bids or 0) > 0 then v.bids else nil
+			-- (b.ending: the auctions that end first, of everything there is, not only this page)
+			local ending = top(b.ending or rows, function(v)
+				return if v.mode == "auction" and (v.left or 1e9) < 6 * 3600 then -(v.left or 0) else nil
 			end, 4)
-			local ending = top(rows, function(v)
-				return if (v.left or 1e9) < 6 * 3600 then -(v.left or 0) else nil
+			local hot = top(rows, function(v)
+				return if (v.bids or 0) > 0 and not v.city then v.bids else nil
 			end, 4)
 			local best = top(rows, function(v)
 				if v.kind ~= "weapon" then
@@ -1380,19 +1596,57 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				end
 				return (v.power or 0) + (if v.shiny then 100 else 0) + (v.stars or 1) * 10
 			end, 4)
-			spotlight("Featured_hot", "HOT · THE MOST BIDS", BAD, hot)
-			spotlight("Featured_ending", "ENDING SOON", Theme.tint.orange, ending)
-			spotlight("Featured_top", "THE BEST ON SALE", GOLD, best)
+			local most, up = if narrow then 1 else 2, 0
+			for _, s in { { "Featured_ending", "ENDING SOON · BID NOW", Theme.tint.orange, ending, 2 }, { "Featured_hot", "HOT · THE MOST BIDS", BAD, hot, 2 }, { "Featured_top", "THE BEST ON SALE", GOLD, best, 3 } } :: { any } do
+				if up < most and #s[4] >= s[5] then
+					up += 1
+					spotlight(s[1], s[2], s[3], s[4])
+				end
+			end
+		end
+		if narrow then
+			note(HOW)
 		end
 		if (b.total or 0) > 0 then
-			heading(string.format("%s FOR SALE%s · PAGE %d OF %d", num(b.total), if market.worldwide then " ON EVERY SERVER" else "", b.page or 1, b.pages or 1), C.sub)
+			heading(string.format("%s FOR SALE%s", num(b.total), if (b.pages or 1) > 1 then string.format(" · PAGE %d OF %d", b.page or 1, b.pages or 1) else ""), C.sub)
 		end
 		if view == "grid" then
 			local cols, cellW, cellH = gridMeasure()
-			local grid = gridOf(body, "Grid", cols, cellW, cellH)
-			for i, v in rows do
-				gridCard(grid, v, i, cellW)
+			-- (room for enchants and buffs only where something on the page has them)
+			local rich = false
+			for _, v in rows do
+				rich = rich or (type(v.enchants) == "table" and #v.enchants > 0) or buffOf(v) ~= nil
 			end
+			cellH += if rich then 40 else 0
+			local grid = kept.grid
+			if not (grid and grid.Parent == body and kept.rich == rich) then
+				if grid then
+					grid:Destroy()
+				end
+				kept.cards = {}
+				grid = gridOf(body, "Grid", cols, cellW, cellH)
+				kept.grid, kept.rich = grid, rich
+			end
+			grid.Visible = true
+			grid.LayoutOrder = nextOrder()
+			for _, e in kept.cards do
+				e.used = false
+			end
+			local n = 0
+			for i, v in rows do
+				-- (the pick stands at the top already)
+				if not (pick and pick.id == v.id) then
+					gridCard(grid, v, i, cellW, rich)
+					n += 1
+				end
+			end
+			for id, e in table.clone(kept.cards) do
+				if not e.used then
+					e.f:Destroy()
+					kept.cards[id] = nil
+				end
+			end
+			grid.Visible = n > 0
 		else
 			for _, v in rows do
 				local status = nil
@@ -1507,25 +1761,32 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			render()
 		end, 1, "DetailBack")
 		local wrap = new("Frame", { Name = "Detail", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), ZIndex = Z, Parent = body })
-		local pvSize = if narrow then UDim2.new(1, 0, 0, 260) else UDim2.fromOffset(340, 340)
+		-- (a phone: a lower model, so the price and its button are in sight without scrolling)
+		local stageH = if narrow then 168 else 340
+		local pvSize = if narrow then UDim2.new(1, 0, 0, stageH) else UDim2.fromOffset(340, stageH)
 		local stage = new("Frame", { Name = "Stage", BackgroundTransparency = 1, Size = pvSize, ZIndex = Z, Parent = wrap })
 		ItemPreview.item(stage, previewItem(v), { size = UDim2.fromScale(1, 1), zIndex = Z + 1, corner = 12, drag = true, speed = 0.4 })
 		label(stage, "DragHint", "drag to turn it", 11, C.faint, F.uiMedium, 0, { AutomaticSize = Enum.AutomaticSize.None, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(1, 0, 0, 14), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = Z + 3 })
 		local info = vlist(wrap, "Info", 6, 0, if narrow then UDim2.new(1, 0, 0, 0) else UDim2.new(1, -356, 0, 0))
 		if narrow then
-			info.Position = UDim2.fromOffset(0, 270)
+			info.Position = UDim2.fromOffset(0, stageH + 10)
 		else
 			info.Position = UDim2.fromOffset(356, 0)
 		end
 		-- (the wrap's height follows the taller side)
-		local spacer = new("Frame", { Name = "Spacer", BackgroundTransparency = 1, Size = UDim2.new(0, 1, 0, if narrow then 270 else 348), ZIndex = Z, Parent = wrap })
+		local fit, fitColor = Pieces.fit(v)
+		local spacer = new("Frame", { Name = "Spacer", BackgroundTransparency = 1, Size = UDim2.new(0, 1, 0, stageH + 8), ZIndex = Z, Parent = wrap })
 		local _ = spacer
 		local io = 0
 		local function o(): number
 			io += 1
 			return io
 		end
-		label(info, "ItemName", v.name or v.label or "?", if narrow then 20 else 24, color:Lerp(Color3.new(1, 1, 1), 0.2), F.title, o())
+		-- (on a phone what it says of itself stands under the price)
+		local function later(): number
+			return o() + (if narrow then 100 else 0)
+		end
+		label(info, "ItemName", v.name or v.label or "?", 22, color:Lerp(Color3.new(1, 1, 1), 0.2), F.title, o())
 		local badges = hlist(info, "Badges", 30, 8, o())
 		local badge = HunterUi.rankBadge(v.grade or "E", 28)
 		badge.LayoutOrder = 1
@@ -1552,21 +1813,28 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		if wearing then
 			-- what it gives, its set, and the build it's cut for
 			local stats, synergy, archName = wearWords(wdef)
-			label(info, "Effect", (stats or v.effect or "") .. "." .. (if v.desc then '\n<font color="#9aa6c0">' .. v.desc .. "</font>" else ""), 13, C.text, F.uiMedium, o())
+			label(info, "Effect", (stats or v.effect or "") .. "." .. (if v.desc then '\n<font color="#9aa6c0">' .. v.desc .. "</font>" else ""), 13, C.text, F.uiMedium, later())
 			local W = wearMod()
 			local set = wdef and wdef.set and W and W.setById[wdef.set]
 			if set or v.setName then
-				label(info, "SetLine", string.format('<font color="#%s"><b>%s SET</b></font> · %d pieces · bonuses at %s worn', hex(WEAR_COLOR:Lerp(Color3.new(1, 1, 1), 0.3)), string.upper((set and set.name) or v.setName or ""), set and #set.pieces or 0, if set and #set.pieces >= 5 then "2, 3 and 5" else "2 and 3"), 12, C.sub, F.uiMedium, o())
+				label(info, "SetLine", string.format('<font color="#%s"><b>%s</b></font> · %d pieces · bonuses at %s worn', hex(WEAR_COLOR:Lerp(Color3.new(1, 1, 1), 0.3)), string.upper(setWord((set and set.name) or v.setName or "")), set and #set.pieces or 0, if set and #set.pieces >= 5 then "2, 3 and 5" else "2 and 3"), 12, C.sub, F.uiMedium, later())
 			end
 			if synergy and archName then
-				label(info, "Synergy", string.format('<font color="#ffc85a"><b>%s SYNERGY</b></font> · worn by the %s build: %s', string.upper(archName), archName, synergy), 12, C.sub, F.uiMedium, o())
+				label(info, "Synergy", string.format('<font color="#ffc85a"><b>%s SYNERGY</b></font> · worn by the %s build: %s', string.upper(archName), archName, synergy), 12, C.sub, F.uiMedium, later())
 			end
 		elseif v.desc or v.effect then
 			local buff = buffOf(v)
-			label(info, "Effect", Kit.lines(WeaponCard.withoutBuff(v.effect, buff)) .. (if v.desc then '\n<font color="#9aa6c0">' .. v.desc .. "</font>" else ""), 13, C.text, F.uiMedium, o())
-			WeaponCard.buffLine(info, buff, { order = o(), textSize = 13, zIndex = Z })
+			label(info, "Effect", Kit.lines(WeaponCard.withoutBuff(v.effect, buff)) .. (if v.desc then '\n<font color="#9aa6c0">' .. v.desc .. "</font>" else ""), 13, C.text, F.uiMedium, later())
+			WeaponCard.buffLine(info, buff, { order = later(), textSize = 13, zIndex = Z })
 		end
-		-- the price, the clock, the seller, the buttons
+		if fit and not v.mine then
+			label(info, "Fit", fit, 17, fitColor, F.uiBold, o())
+		end
+		-- who sells it, and why
+		if v.city then
+			Pieces.sellerBox(info, v, { px = if narrow then 60 else 68, order = o(), z = Z })
+		end
+		-- the price, the clock, the buttons
 		local priceBox = new("Frame", { Name = "PriceBox", BackgroundColor3 = C.panelHi, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = o(), ZIndex = Z, Parent = info }, {
 			Kit.corner(10),
 			Kit.stroke(GOLD, 1, 0.5),
@@ -1574,29 +1842,46 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
 		label(priceBox, "PriceWord", priceWord(v), 11, C.faint, F.display, 1)
-		label(priceBox, "Price", string.format('%s', cash(v.price)), 28, GOLD, F.display, 2)
+		label(priceBox, "Price", (if v.full and v.full > v.price then string.format('<font size="17" color="#%s">%s</font>  ', hex(C.faint), cash(v.full)) else "") .. cash(v.price), 28, GOLD, F.display, 2)
 		local clock = label(priceBox, "Timer", "", 12, if (v.left or 0) < 3600 then BAD else C.sub, F.uiMedium, 3)
-		local meta = string.format("%s%s left · sold by %s", if v.mode == "auction" then string.format("%d bid%s · ", v.bids or 0, if v.bids == 1 then "" else "s") else "", "%s", v.seller or "a Hunter")
+		local meta = (if v.mode == "auction" then string.format("%d bid%s · ", v.bids or 0, if v.bids == 1 then "" else "s") else "") .. "%s left" .. (if v.city then (if v.by and not v.leading then " · " .. string.gsub(v.by, "%%", "%%%%") .. " leads" else "") else " · sold by " .. string.gsub(v.seller or "a Hunter", "%%", "%%%%"))
 		clock.Text = string.format(meta, left(v.left))
 		timer(clock, v.left, meta)
 		if v.mode == "auction" and v.minBid then
 			label(priceBox, "MinBid", string.format("The next bid: at least %s.%s", cash(v.minBid), if v.buyout then string.format(" Buy it out: %s.", cash(v.buyout)) else ""), 12, C.sub, F.uiMedium, 4)
 		end
-		local acts = hlist(priceBox, "Actions", 36, 8, 5)
+		-- (one big button; what else can be done with it is smaller, under it)
+		local acts = vlist(priceBox, "Actions", 8, 5)
+		local function big(name: string, text: string, enabled: boolean, order: number, fn: () -> (), style: string?)
+			Kit.button({ name = name, text = text, style = style or "primary", textSize = if style then 14 else 17, size = UDim2.new(1, 0, 0, if style then 40 else 50), order = order, enabled = enabled, zIndex = Z + 1, parent = acts, onClick = fn })
+		end
+		local money = market.money or 0
 		if v.mine then
-			label(acts, "Yours", "YOUR LISTING", 14, GOLD, F.display, 1, { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 30), TextWrapped = false })
+			label(acts, "Yours", "YOUR LISTING", 14, GOLD, F.display, 1)
 		elseif v.leading then
-			label(acts, "Leading", "YOU HAVE THE HIGH BID", 14, GOOD, F.display, 1, { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 30), TextWrapped = false })
+			label(acts, "Leading", "YOU HAVE THE HIGH BID", 17, GOOD, F.display, 1)
 		else
 			if v.mode == "auction" then
-				button(acts, "PLACE BID", GOLD, true, function()
+				local least = v.minBid or v.price or 1
+				big("Bid", "BID " .. cash(least), money >= least, 1, function()
 					askBid(v)
-				end, 1, "Bid")
+				end)
 			end
 			if v.buyout then
-				button(acts, "BUY NOW · " .. cash(v.buyout), C.good, (market.money or 0) >= v.buyout, function()
+				big("Buy", (if v.mode == "auction" then "OR BUY IT NOW · " else "BUY · ") .. cash(v.buyout), money >= v.buyout, 2, function()
 					askBuy(v)
-				end, 2, "Buy")
+				end, if v.mode == "auction" then "secondary" else nil)
+			end
+			if v.haggle and v.haggle.can and #Pieces.offers(v.price) > 0 then
+				big("Haggle", "OFFER LESS", true, 3, function()
+					askLess(v)
+				end, "ghost")
+			elseif v.haggle and v.haggle.line then
+				label(acts, "Said", string.format("%s: “%s”", (v.who and v.who.first) or "They", v.haggle.line), 13, C.sub, F.uiMedium, 3)
+			end
+			local need = if v.mode == "auction" then v.minBid or v.price else v.price
+			if money < need then
+				label(acts, "Short", string.format("You need %s more.", cash(need - money)), 13, BAD, F.uiMedium, 4)
 			end
 		end
 		-- its worth against its price
@@ -1604,7 +1889,21 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		if worth > 0 then
 			local ratio = (v.price or 0) / math.max(1, worth)
 			local verdict = if ratio <= 0.85 then string.format('<font color="#7ad68c">%s under its worth</font>', pct(1 - ratio)) elseif ratio >= 1.2 then string.format('<font color="#f06e64">%s over its worth</font>', pct(ratio - 1)) else "about what it's worth"
-			label(info, "Suggest", string.format("SUGGESTED PRICE: about <b>%s</b> (its worth%s). At %s it's %s.", cash(worth), if v.kind == "weapon" then ", enchants and all" else "", cash(v.price), verdict), 12, C.sub, F.uiMedium, o())
+			label(info, "Suggest", string.format("SUGGESTED PRICE: about <b>%s</b> (its worth%s). At %s it's %s.", cash(worth), if v.kind == "weapon" then ", enchants and all" else "", cash(v.price), verdict), 12, C.sub, F.uiMedium, later())
+		end
+
+		-- who bids against you (the city's people have names)
+		if v.city and v.mode == "auction" and type(v.history) == "table" and #v.history > 0 then
+			heading("WHO IS BIDDING", GOLD)
+			local bidders = vlist(body, "Bidders", 4, nextOrder())
+			for i = #v.history, math.max(1, #v.history - 4), -1 do
+				local e = v.history[i]
+				if type(e) == "table" then
+					local r = new("Frame", { Name = "Bidder", BackgroundColor3 = if i == #v.history then C.panelHi else C.panelLo, Size = UDim2.new(1, 0, 0, 30), LayoutOrder = #v.history - i + 1, ZIndex = Z, Parent = bidders }, { Kit.corner(5), Kit.padding(0, 10, 0, 10) })
+					label(r, "Name", (if e.me then "You" else tostring(e.n or "Somebody")) .. (if i == #v.history then " · highest" else ""), 13, if e.me then GOOD else C.text, F.uiBold, 0, { AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.fromScale(0.6, 1), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Center })
+					label(r, "Amount", cash(e.a), 13, if i == #v.history then GOLD else C.sub, F.uiBold, 0, { AutomaticSize = Enum.AutomaticSize.None, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromScale(0.4, 1), TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Center })
+				end
+			end
 		end
 
 		-- the rest, under both
@@ -1662,7 +1961,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			local W = wearMod()
 			local set = wdef and wdef.set and W and W.setById[wdef.set]
 			if set then
-				heading(string.format("THE %s SET", string.upper(set.name or "")), WEAR_COLOR:Lerp(Color3.new(1, 1, 1), 0.25))
+				heading("THE " .. string.upper(setWord(set.name or "")), WEAR_COLOR:Lerp(Color3.new(1, 1, 1), 0.25))
 				local setBox = vlist(body, "SetBox", 4, nextOrder())
 				local owned: { [string]: string } = {}
 				for _, s in (market.sellables and market.sellables.accessories) or {} do
@@ -1743,8 +2042,10 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			statRow(cmp, "Each", "You pay each", num((v.price or 0) / math.max(1, v.qty or 1)), nil, nil, 3)
 			note(v.effect or "", C.sub, cmp).LayoutOrder = 9
 		end
-		heading("ITS BIDS", MANA)
-		bidChart(body, v, nextOrder())
+		if not v.city then
+			heading("ITS BIDS", MANA)
+			bidChart(body, v, nextOrder())
+		end
 	end
 
 	-- ── SELL ──
@@ -2073,7 +2374,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 					button(side, "CLAIM", C.good, market.alive == true, function()
 						act("mkClaim", {})
 					end, 2, "Claim")
-				end, "Make room in your stash (it holds 30), or start a life, and it's yours.")
+				end, "Make room in your stash, or start a life, and it's yours.")
 			end
 		end
 	end
@@ -2142,30 +2443,75 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		end
 	end
 
-	render = function()
-		for _, c in body:GetChildren() do
-			if not (c:IsA("UIListLayout") or c:IsA("UIPadding")) then
-				c:Destroy()
-			end
-		end
-		timers = {}
-		orderN = 0
+	-- what the page says now, in a line: a look that brings the same leaves the page alone
+	local function pageSig(): string
 		if not market then
-			if asked then
-				Kit.again(body, "The Auction House didn't answer.", nextOrder(), function()
-					asked = false
-					render()
-					if refreshHook then
-						refreshHook()
-					end
-				end)
-			else
-				note("Opening the Auction House...")
-			end
-			return
+			return ""
 		end
+		local out = { tab, view, tostring(showFilters), tostring(market.closed), tostring(market.alive), tostring(market.searchable) }
+		local keys = {}
+		for k in q do
+			table.insert(keys, k)
+		end
+		table.sort(keys)
+		for _, k in keys do
+			table.insert(out, k .. "=" .. tostring(q[k]))
+		end
+		local function add(v: any)
+			table.insert(out, rowSig(v) .. ":" .. tostring(v.price) .. ":" .. tostring(v.bids) .. ":" .. tostring(v.status) .. ":" .. tostring(v.myBid))
+		end
+		if tab == "browse" and detail then
+			table.insert(out, tostring((market.money or 0) >= (detail.minBid or detail.price or 0)))
+			local still = false
+			for _, r in (market.browse and market.browse.rows) or {} do
+				if r.id == detail.id then
+					still = true
+					add(r)
+				end
+			end
+			if not still then
+				add(detail)
+			end
+		elseif tab == "browse" then
+			local b = market.browse or {}
+			table.insert(out, tostring(b.total) .. "/" .. tostring(b.pages) .. "/" .. tostring(b.counts and b.counts.players))
+			if b.pick then
+				add(b.pick)
+				table.insert(out, tostring((market.money or 0) >= (b.pick.minBid or b.pick.price or 0)))
+			end
+			for _, v in b.rows or {} do
+				add(v)
+			end
+			for _, v in b.ending or {} do
+				add(v)
+			end
+		elseif tab == "sell" then
+			local s = market.sellables or {}
+			table.insert(out, string.format("%d/%d/%d", #(s.weapons or {}), #(s.accessories or {}), s.crystals or 0))
+			for _, n in s.cores or {} do
+				table.insert(out, tostring(n))
+			end
+			table.insert(out, tostring(selling and (selling.gear or selling.kind)))
+		elseif tab == "listings" then
+			for _, v in market.myListings or {} do
+				add(v)
+			end
+			table.insert(out, #(market.locker or {}) .. "/" .. tostring(market.wallet))
+		elseif tab == "bids" then
+			for _, v in market.myBids or {} do
+				add(v)
+			end
+		else
+			local h = market.history and market.history[1]
+			table.insert(out, tostring(#(market.history or {})) .. "/" .. tostring(h and h.t))
+		end
+		return table.concat(out, "|")
+	end
+	local function headline()
 		local where
-		if market.closed then
+		if market.closed and market.city then
+			where = '<font color="#ffb050"><b>City sellers only</b></font>'
+		elseif market.closed then
 			where = '<font color="#e2564c"><b>Closed for a moment</b></font>'
 		elseif market.worldwide then
 			where = '<font color="#7ad68c"><b>Every server</b></font>'
@@ -2180,7 +2526,46 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			(tabs:FindFirstChild("Tab_listings") :: TextButton).Text = string.format("MY LISTINGS (%d)", lim.listed or 0);
 			(tabs:FindFirstChild("Tab_bids") :: TextButton).Text = string.format("MY BIDS (%d)", lim.bidding or 0)
 		end)
-		if market.closed then
+	end
+	kept.same = function(): boolean
+		if not market or kept.sig ~= pageSig() then
+			return false
+		end
+		headline()
+		return true
+	end
+
+	render = function()
+		for _, c in body:GetChildren() do
+			local stays = c == kept.grid
+			for _, p in kept.parts or {} do
+				stays = stays or c == p.f
+			end
+			if stays then
+				(c :: any).Visible = false
+			elseif not (c:IsA("UIListLayout") or c:IsA("UIPadding")) then
+				c:Destroy()
+			end
+		end
+		timers = {}
+		orderN = 0
+		kept.sig = pageSig()
+		if not market then
+			if asked then
+				Kit.again(body, "The Auction House didn't answer.", nextOrder(), function()
+					asked = false
+					render()
+					if refreshHook then
+						refreshHook()
+					end
+				end)
+			else
+				note("Opening the Auction House...")
+			end
+			return
+		end
+		headline()
+		if market.closed and not market.city then
 			Kit.again(body, "The Auction House is closed for a moment. Everything of yours in it is safe.", nextOrder(), function()
 				local payload = table.clone(q)
 				act("mkOpen", payload, true)
@@ -2325,6 +2710,36 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		view = function(mode: string)
 			view = mode
 			render()
+		end,
+		-- (OFFER LESS on the first that can be talked about; answer: press one of the three offers)
+		offer = function(index: number?)
+			local v = rowAt(index, function(r)
+				return r.haggle ~= nil and r.haggle.can == true and r.price > 20 and r.price <= (market and market.money or 0)
+			end)
+			if v then
+				tab = "browse"
+				m.setTab("browse")
+				openDetail(v)
+				askLess(v)
+			end
+			return v
+		end,
+		market = function(): any
+			return market
+		end,
+		-- (one listing's page, by its id)
+		show = function(id: string)
+			(refreshHook :: () -> ())()
+			for _, list in { market.browse.rows, market.browse.ending or {}, market.myBids or {} } do
+				for _, r in list do
+					if r.id == id then
+						tab = "browse"
+						m.setTab("browse")
+						openDetail(r)
+						return
+					end
+				end
+			end
 		end,
 		-- (kind: "weapon" (the default), "accessory", or a wearable's gear id; index 0: just the list)
 		sell = function(index: number?, mode: string?, kind: string?)

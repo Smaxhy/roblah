@@ -642,6 +642,12 @@ local function capital(line: string): string
 	return string.upper(string.sub(line, 1, 1)) .. string.sub(line, 2)
 end
 HW.capital = capital
+-- (and so does each sentence of it: "...by the stairs. A B-rank reading.")
+local function sentences(line: string): string
+	return (string.gsub(line, "([^%.][%.%?!] +)(%l)", function(before: string, first: string): string
+		return before .. string.upper(first)
+	end))
+end
 
 function HW.tokens(inc: any, cfg: any, situation: string?, st: any?, prank: number?): any
 	local country = cfg.countries[inc.country] or cfg.countries.home or {}
@@ -670,6 +676,9 @@ function HW.tokens(inc: any, cfg: any, situation: string?, st: any?, prank: numb
 		-- (a pack with kinds of dungeon: what the scouts saw inside, and its name)
 		gInside = "",
 		gDungeon = "",
+		-- (pack.fallout) what's at stake if nobody goes, and how likely it is that somebody else does
+		gStake = "",
+		gSkip = "",
 	}
 	local DT = cfg.dungeons
 	if inc.dungeon and type(DT) == "table" and type(DT.cardLine) == "function" then
@@ -687,7 +696,7 @@ function HW.tokens(inc: any, cfg: any, situation: string?, st: any?, prank: numb
 			return ""
 		end
 		local line = if st then Rng.pick(st, pool) else pool[1]
-		return fill(line, t)
+		return sentences(fill(line, t))
 	end
 	t.gTime = pickLine(lines.times)
 	local sit = situation and lines[situation]
@@ -970,7 +979,7 @@ end
 -- ── news, history ──────────────────────────────────────────────────────────
 function HW.addNews(life: any, tag: string, text: string, tone: string?, extra: any?)
 	local gw = HW.state(life)
-	table.insert(gw.news, { year = life.year, age = life.age, tag = tag, tone = tone or "plain", text = text, canon = extra and extra.canon or nil })
+	table.insert(gw.news, { year = life.year, age = life.age, tag = tag, tone = tone or "plain", text = text, canon = extra and extra.canon or nil, n = extra and extra.n or nil })
 	while #gw.news > NEWS_LIMIT do
 		table.remove(gw.news, 1)
 	end
@@ -1057,7 +1066,7 @@ local function queueCard(sim: any, life: any, eventId: string, inc: any, role: s
 	local byCall = situation == "raid" and cfg.lines and cfg.lines.raid and cfg.lines.raid.byCall
 	local pool = byCall and byCall[call]
 	if type(pool) == "table" and #pool > 0 then
-		tokens.gScene = capital(fill(Rng.pick(life, pool), tokens))
+		tokens.gScene = sentences(capital(fill(Rng.pick(life, pool), tokens)))
 	end
 	gw.byEvent[eventId] = { n = inc.n, role = role, tokens = tokens, inc = {
 		n = inc.n, rank = inc.rank, readRank = inc.readRank, kind = inc.kind, place = inc.placeName, city = inc.city,
@@ -1066,6 +1075,10 @@ local function queueCard(sim: any, life: any, eventId: string, inc: any, role: s
 		theme = inc.theme or (if cfg and cfg.guilds and cfg.guilds.themeOf then cfg.guilds.themeOf(inc) else nil),
 		dungeon = inc.dungeon, bigHunt = inc.bigHunt, plus = inc.plus,
 	} }
+	-- (pack.fallout: Games/BitLeveling/Fallout.luau) who lives there, and what happens if you don't go
+	if sim.pack.fallout then
+		sim.pack.fallout.dress(sim, life, inc, gw.byEvent[eventId], situation)
+	end
 	if role == "raider" then
 		HW.noteKind(life, inc.dungeon)
 	end
@@ -1373,7 +1386,12 @@ function HW.year(sim: any, life: any, report: any)
 		-- licence's raid is news when the auction closes: Guilds)
 		if not inc.auction and (inc.broke or inc.readRank >= cfg.headlineRank or inc.kind ~= "gate" or (inc.urban and inc.pop >= 0.8)) then
 			local text, tone = HW.headline(inc, cfg, nil, life)
-			HW.addNews(life, "local", text, tone)
+			-- (pack.fallout) a Gate you may be asked about isn't news yet: how it ends is up to you too
+			if eventId and sim.pack.fallout and inc.kind == "gate" and not string.find(eventId, "^hw_break_") then
+				inc.held = { text, tone }
+			else
+				HW.addNews(life, "local", text, tone, { n = inc.n })
+			end
 			inc.reported = true
 		end
 		if inc.broke then
@@ -1395,6 +1413,12 @@ function HW.year(sim: any, life: any, report: any)
 			shown += 1
 			p.inc.player = { role = p.role }
 			queueCard(sim, life, p.id, p.inc, p.role)
+			p.inc.asked = true
+		end
+	end
+	for _, p in picked do
+		if p.inc.held and not p.inc.asked then
+			HW.addNews(life, "local", p.inc.held[1], p.inc.held[2], { n = p.inc.n })
 		end
 	end
 	-- (guilds) the year in the guilds: the auction, the Hunter app's alerts, membership
@@ -1831,6 +1855,10 @@ function HW.onShow(sim: any, life: any, event: any)
 	if slot then
 		gw.tokens = slot.tokens
 	end
+	-- (pack.fallout) which of this life's deeds the card is about
+	if sim.pack.fallout then
+		sim.pack.fallout.onShow(sim, life, event)
+	end
 end
 
 -- the player answered a card: the incident (and the record) knows what they did
@@ -1865,10 +1893,17 @@ function HW.afterChoice(sim: any, life: any, event: any, choice: any, report: an
 	if cfgG and cfgG.guilds and choice then
 		cfgG.guilds.after(sim, life, event, choice, slot, won, if report and report.entries then report else report and report.report)
 	end
+	-- (pack.fallout) what this answer does to the Gate: who goes instead of you, or that nobody does. It
+	-- comes before the record is written, because it's what the record has to say
+	local fallout = sim.pack.fallout
+	local told = fallout and choice and fallout.afterGate(sim, life, event, choice, slot, won, if report and report.entries then report else report and report.report)
 	local role = choice.hw or "watched"
 	local inc = slot.inc
+	local kind = string.match(event.id, "^hw_(%a+)_") or "incident"
 	local entry = {
-		kind = string.match(event.id, "^hw_(%a+)_") or "incident",
+		-- (a Gate they rang you about twice is a raid like any other)
+		kind = if kind == "call" then "raid" else kind,
+		fo = told or nil,
 		rank = inc.readRank,
 		trueRank = inc.rank,
 		gateKind = inc.kind,
@@ -2250,6 +2285,8 @@ function HW.summary(sim: any, life: any): any
 		counts = gw.counts,
 		-- (guilds) the Hunter app's unread alerts, and your guild's short name
 		alerts = if cfg.guilds and life.gd then cfg.guilds.unread(life) else nil,
+		-- (pack.fallout) how the streets are: { level = 0 calm, 1 uneasy, 2 chaos, word, line, why }
+		order = if sim.pack.fallout then sim.pack.fallout.orderView(life) else nil,
 		guild = if cfg.guilds and life.gd and life.gd.guild and cfg.guilds.byId[life.gd.guild] then cfg.guilds.byId[life.gd.guild].short else nil,
 	}
 end
