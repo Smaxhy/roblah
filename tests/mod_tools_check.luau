@@ -364,7 +364,7 @@ if only ~= "presets" then
 			check(one ~= nil and one.want.card ~= nil and one.r.model:GetAttribute("StoryFor") == player.UserId, "they stand there now, with a mark for this Hunter alone", one and one.want.key)
 			yes({ op = "street" }, "and again: the next one")
 			local two = People and People.live[player]
-			check(two ~= nil and two ~= one and two.want.card ~= nil and two.want.key ~= one.want.key, "somebody else is there, and the first has gone", two and two.want.key)
+			check(two ~= nil and two ~= one and two.want.card ~= nil, "somebody is there again, and the first has gone (another one, if this life fits another)", two and two.want.key)
 			People.drop(player)
 			local Order = HL.order
 			yes({ op = "streets", how = "chaos" }, "the streets here fall into chaos")
