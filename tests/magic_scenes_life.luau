@@ -888,14 +888,14 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 	add({
 		play = "street", form = "ring", name = "Song of the City", whose = "sc_choirwarden_song_of_the_city", class = "healer", el = "sound", tier = 6, slot = "G", foes = { { 0, -14 }, { 10, -20 }, { -9, -26 } }, friend = { 5, -4 }, hurt = 0.4, seconds = 9,
 		walk = function(t)
-			return if t < 3.4 then { 0, -1 } else { 0, 1 }
+			return { 0, -13 * math.min(t, 2.6) + 13 * math.max(0, t - 3) }
 		end,
 		what = "a whole street that rings",
 		want = function(r)
 			return { { r.friend > 5, "everyone near is healed", r.friend }, { r.share[1] > 0.4 and r.share[1] < 1.35, "and foes hear it", r.share[1] } }
 		end,
-		shots = { 0.6, 1.5, 2.6 }, words = { "Every step you take rings.", "It heals your team and hurts foes.", "Every fourth step: all of them again." },
-		eye = { 40, 26, 18 }, look = { 0, 2, -12 },
+		shots = { 0.6, 1.2, 1.5 }, words = { "Every step you take rings.", "It heals your team and hurts foes.", "Every fourth step: all of them again." },
+		eye = { 46, 30, 16 }, look = { 0, 3, -14 },
 	})
 	add({
 		play = "sun", form = "noon", name = "Radiant Judgement", whose = "radiant_judgement", class = "healer", el = "holy", tier = 5, slot = "G", touch = "mends", foes = { { 0, -22 }, { 9, -26 }, { -8, -20 } }, aim = { 0, -22 }, press = { 3.2 }, seconds = 7,
@@ -937,13 +937,17 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 		eye = { 16, 15, 17 }, look = { 0, 2, -2 },
 	})
 	add({
-		play = "overcast", form = "skies", name = "Sun Shower", whose = "sun_shower", class = "healer", el = "holy", tier = 5, slot = "R", touch = "mends", foes = { { 0, -16 }, { 8, -20 }, { -8, -15 } }, friend = { 5, -8 }, aim = { 0, -17 }, hit = 0.4, press = { 4.2 }, hurt = 0.4, seconds = 7,
-		what = "loaded with your blows",
-		want = function(r)
-			return { { r.share[1] > 0.35 and r.share[1] < 1.36, "it falls on all of them", r.share[1] }, { r.friend > 2, "and mends your team", r.friend } }
+		play = "paint", form = "rain", name = "Sun Shower", whose = "sun_shower", class = "healer", el = "holy", tier = 5, slot = "R", touch = "mends", foes = { { -9, -20 }, { 0, -17 }, { 9, -21 } }, friend = { 5, -5 }, hurt = 0.4, seconds = 4,
+		aim = function(t)
+			local k = math.clamp(t / 0.9, 0, 1)
+			return { -13 + 26 * k, -20 }
 		end,
-		shots = { 0.9, 3.72, 4.62 }, words = { "Light gathers over them.", "Every blow of yours adds to it.", "Press: it all falls, and your team mends." },
-		eye = { 26, 16, 14 }, look = { 0, 6, -14 },
+		what = "a line of light over all of them",
+		want = function(r)
+			return { { math.min(r.share[1], r.share[2], r.share[3]) > 0.35, "it falls on all of them", r.share[1] }, { r.friend > 2, "and mends your team", r.friend } }
+		end,
+		shots = { 0.75, 1.32, 1.75 }, words = { "Draw a line on the floor with your aim.", "Warm light falls all along it.", "Foes burn, and your team mends." },
+		eye = { 20, 17, 13 }, look = { 0, 3, -15 },
 	})
 	add({
 		play = "windwall", form = "front", name = "Life Wave", whose = "life_wave", class = "healer", el = "life", tier = 5, slot = "R", touch = "mends", foes = { { 0, -12 }, { 6, -20 }, { -6, -16 } }, friend = { 4, -5 }, aim = { 0, -60 }, hurt = 0.4, seconds = 6,

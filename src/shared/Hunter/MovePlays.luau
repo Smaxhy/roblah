@@ -667,7 +667,7 @@ return {
 	pulse_of_light = "stormeye calm",
 	mending_arts_full_mend = "shell mend",
 	life_wave = "windwall front mends",
-	sun_shower = "overcast skies mends",
+	sun_shower = "paint rain mends",
 	haven_lights = "turret lantern",
 	calm_water = "dome rain mends",
 	mending_arts_shared_hurt = "tether pair covers",
