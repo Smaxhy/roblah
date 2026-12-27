@@ -4956,7 +4956,7 @@ local STATES = {
 				bring = { max = 2, guild = "Ironvale", now = { list[2].key }, list = list },
 			}, function()
 				return { ok = true }
-			end, function() end, "Someone to come home to: blows hurt you a little less.\nYou've eaten at home: blows hurt you 4% less, healing does 5% more.\nOnce, Mum's voice gets you up again.\nThe Dented Flask: 4% more Mana.")
+			end, function() end, "Someone to come home to: blows hurt you a little less.\nYou've eaten at home: blows hurt you 4% less, healing does 5% more.\nOnce, Mum's voice gets you up again.\nThe Dented Flask: mana comes back 4% faster.")
 			h.wait(0.6)
 			h.assert(h.has("GoIn") and h.has("Bring_nobody") and h.has("Holder"), "the way in, the holder or the names aren't there")
 		end,

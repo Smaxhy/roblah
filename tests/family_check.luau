@@ -460,6 +460,21 @@ do
 	sud.age, sud.scheduled, sud.queue = 32, {}, {}
 	fam.year(sim, sud, report())
 	check(not (sud.scheduled[1] and META[sud.scheduled[1].event] and META[sud.scheduled[1].event].act == "things"), "once")
+	-- and WorldStory's own cards about a loss still come: a Hunter's box, and somebody very close
+	local function mourn(bond: number, rank: number, last: boolean): boolean
+		local l = grown(9203, 30)
+		hunter(l, 3)
+		local r = person(l, "father", bond, 60)
+		r.rank, r.class = rank, "mage"
+		person(l, "mother", 70, 58)
+		fam.join(l)
+		l.ws = { mourned = {} }
+		fam.state(l).said_ = if last then true else nil
+		sim:relationDied(l, r, {})
+		fam.state(l).said_ = nil
+		return l.ws.mourned[tostring(r.id)] == nil and l.fam.things == nil
+	end
+	check(mourn(60, 3, false) and mourn(90, 0, true) and not mourn(60, 0, false) and not mourn(50, 0, true), "one card a year on, not two: a Hunter's box, or the empty chair of somebody very close")
 	-- too young
 	local kid = grown(9201, 9)
 	local gran = person(kid, "grandparent", 85, 80)

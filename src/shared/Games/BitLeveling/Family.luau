@@ -726,13 +726,18 @@ function F.install(pack: any): any
 		r.fy = if type(r.fy) == "table" then r.fy else {}
 		r.fy.gone = life.age
 		local f = state(life)
-		-- (WorldStory's own card about a loss, a year on, isn't needed: this module has one)
-		local ws = life.ws
-		if type(ws) == "table" and type(ws.mourned) == "table" then
-			ws.mourned[tostring(r.id)] = true
-		end
-		if not f.said_ then
-			f.things = { id = r.id, at = life.age }
+		-- a year on there's one card about it, not two. A Hunter: the box from the Association, and
+		-- somebody very close who had a last card: both are WorldStory's (ws_fam_mourn). Anybody who
+		-- went without one: what was in their pockets (Events/Family_Last)
+		local theirs = if f.said_ then (r.bond or 0) >= 75 else (r.rank or 0) > 0
+		if not theirs then
+			local ws = life.ws
+			if type(ws) == "table" and type(ws.mourned) == "table" then
+				ws.mourned[tostring(r.id)] = true
+			end
+			if not f.said_ then
+				f.things = { id = r.id, at = life.age }
+			end
 		end
 		sweep(life)
 		-- (whatever they gave you, half of it stays: Bonds)
