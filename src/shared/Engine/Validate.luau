@@ -33,8 +33,8 @@ local CHOICE_KEYS = { label = 1, hint = 1, requires = 1, result = 1, clash = 1, 
 	-- the class a child is in a dream of being a Hunter (BitLeveling/Dream)
 	dream = 1,
 	-- (a card that's played, Engine/Scenes) found: only once you've looked there; second, missed: a
-	-- place you get to after another one, and one you never get to
-	found = 1, second = 1, missed = 1 }
+	-- place you get to after another one, and one you never get to; played: not there when it's read
+	found = 1, second = 1, missed = 1, played = 1 }
 -- (BitLeveling) the tokens a Gate incident card fills (Engine/HunterWorld.luau: HW.tokens)
 local GATE_TOKENS = { gRank = 1, gARank = 1, gTrueRank = 1, gPlace = 1, gCity = 1, gCountry = 1, gAssoc = 1, gGuild = 1, gMonster = 1, gEnv = 1, gDead = 1, gScene = 1, gCrowd = 1, gTime = 1, gWarn = 1, gClass = 1, gInside = 1, gDungeon = 1, gBuild = 1, gArch = 1, gHeadline = 1, gNation = 1, gRaids = 1 }
 local ACTIVITY_KEYS = {

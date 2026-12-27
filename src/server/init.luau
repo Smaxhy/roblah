@@ -1501,7 +1501,7 @@ startHunterRecord(data)
 		-- is all that goes back)
 		local now = session.profile.Data.life
 		local card = now and now.alive and now.pending and sim.eventsById[now.pending]
-		if card and card.play and not hands and Engine.Scenes.step(now, card, index) then
+		if card and card.play and not hands and Engine.Scenes.plays(sim, now, card) and Engine.Scenes.step(now, card, index) then
 			local going, why = sim:choose(now, index)
 			if not going then
 				return { ok = false, error = why }

@@ -620,6 +620,8 @@ function F.install(pack: any): any
 			local meta = K.META[id]
 			if want(meta) then
 				local w = (meta.w or 3) * (if life.stale and life.stale[id] then 0.1 else 1)
+				-- (one that's played isn't chosen the year after another one, if anything else will do: Tales)
+				w *= if meta.play and pack.tales and pack.tales.soon(life) then 0.001 else 1
 				if meta.kinds then
 					for _, r in if who then { who } else api.all(life) do
 						if api.fits(life, meta, r) then

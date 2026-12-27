@@ -9,7 +9,14 @@
 	The year's director (LifeStory.direct) still decides what a year has room for, so a tale takes the
 	place of something else and never makes a year longer.
 
-	THE STATE (life.tales, plain data): { rng, dealt = { [slot] = tale id }, at = { [slot] = age } }.
+	NEVER TWO IN A ROW. A card you play is a moment, whoever wrote it: a tale's, the family's. The year
+	after one has none (Tales.APART), and no year has two, but for what comes straight on from it (a
+	`trigger`): api.rest puts the others off once the year is decided. Only a farewell waits for nobody.
+	A tale doesn't begin next to another moment either. Old cards that can be read as well as played
+	(play.soft) fill the longer gaps: Scenes.plays. How often it all comes to: docs/BALANCE.md.
+
+	THE STATE (life.tales, plain data): { rng, dealt = { [slot] = tale id }, at = { [slot] = age } },
+	and life.playedAt (Engine/Scenes): the age of the last moment.
 	tests/tales_check.luau plays every tale to every end and counts how many a lived life meets.
 ]]
 
@@ -19,6 +26,8 @@ local Rng = require(Engine:WaitForChild("Rng"))
 local Conditions = require(Engine:WaitForChild("Conditions"))
 
 local Tales = {}
+
+Tales.APART = 2 -- (years from one played moment to the next, at the least)
 
 -- the places in a life a tale can begin: from which age to which (somewhere in the first years of it)
 Tales.SLOTS = {
@@ -83,10 +92,48 @@ function Tales.install(pack: any): any
 		return e.when == nil or Conditions.check(e.when, life, pack, { noChance = true }) == true
 	end
 
+	-- always played, whenever it comes
+	local function played(id: any): boolean
+		local e = byId[id]
+		return e ~= nil and e.play ~= nil and not e.play.soft
+	end
+	-- was there a moment last year (or this year already)?
+	function api.soon(life: any): boolean
+		return life.age < (life.playedAt or -99) + Tales.APART
+	end
+	-- a farewell: it's this year or never
+	local function urgent(id: any): boolean
+		local meta = pack.family and pack.family.META and pack.family.META[id]
+		return meta ~= nil and meta.act ~= nil
+	end
+	-- the year is decided (LifeStory.direct): one moment stays, if none was last year
+	function api.rest(life: any)
+		local taken, keep = false, {}
+		for _, id in life.queue do
+			taken = taken or (played(id) and urgent(id))
+		end
+		for _, id in life.queue do
+			if played(id) and not urgent(id) and (taken or api.soon(life)) then
+				local at = if taken then life.age + Tales.APART else (life.playedAt or 0) + Tales.APART
+				table.insert(life.scheduled, { event = id, age = math.max(life.age + 1, at) })
+			else
+				taken = taken or played(id)
+				table.insert(keep, id)
+			end
+		end
+		life.queue = keep
+	end
+
 	-- once a year: does one begin?
 	function api.year(_sim: any, life: any)
-		if not life.alive then
+		if not life.alive or api.soon(life) then
 			return
+		end
+		for _, s in life.scheduled do
+			-- (another one is nearly here)
+			if s.age <= life.age + 1 and played(s.event) then
+				return
+			end
 		end
 		local t = state(life)
 		for _, slot in Tales.SLOTS do
@@ -121,6 +168,14 @@ function Tales.install(pack: any): any
 				year(sim, life, report, ...)
 			end
 			api.year(sim, life)
+		end
+	end
+	local lifeStory = pack.lifeStory
+	if lifeStory and lifeStory.direct then
+		local direct = lifeStory.direct
+		lifeStory.direct = function(sim: any, life: any, ...)
+			direct(sim, life, ...)
+			api.rest(life)
 		end
 	end
 	return api

@@ -37,6 +37,11 @@
 	and for hands the presses themselves (Scenes.hands), which the server plays over again. Where it
 	leads, how it went and what it was worth is all worked out here; nothing about what lies ahead is sent.
 
+	RARE ENOUGH TO MATTER. life.playedAt is the age the last one was played at. play.soft = true: the card
+	reads well like any other, too, and is only played when none was for Scenes.REST years and no other
+	is waiting this year (Scenes.plays); else it's an ordinary card, without the choices that say
+	played = true. (Games/BitLeveling/Tales keeps the ones that are always played apart.)
+
 	HOW FAR IT HAS COME is on the life (life.play), plain data, and goes when the card does.
 	sim.playStrict: the live server's. Without it a tool or a test may answer a talk with the
 	number of its ending, as it answers every other card.
@@ -51,6 +56,7 @@ local Scenes = {}
 Scenes.KINDS = { talk = 1, clock = 1, look = 1, hands = 1, first = 1 }
 Scenes.ENOUGH, Scenes.OUT, Scenes.SAY, Scenes.SPOT = 98, 99, 100, 200
 Scenes.MOST_WORDS = 8 -- (a talk ends, whatever happens, after this many things said)
+Scenes.REST = 3 -- (years without a played card before one that can also be read is played)
 
 local function hash(s: string): number
 	local h = 5381
@@ -73,6 +79,29 @@ local function begins(life: any, play: any): any
 		end
 	end
 	return nil
+end
+
+-- is this card played, this time? (decided once, when it's first shown: see RARE ENOUGH above)
+function Scenes.plays(sim: any, life: any, event: any): boolean
+	local play = event.play
+	if type(play) ~= "table" then
+		return false
+	elseif not play.soft then
+		return true
+	end
+	local st = life.play
+	if type(st) == "table" and st.id == event.id and st.age == life.age then
+		return not st.read
+	end
+	local on = life.age - (life.playedAt or -99) >= Scenes.REST
+	for _, id in life.queue or {} do
+		local e = sim.eventsById[id]
+		on = on and not (e and e.play and not e.play.soft)
+	end
+	if not on then
+		life.play = { id = event.id, age = life.age, read = true }
+	end
+	return on
 end
 
 -- how far this card has come; a new one when it's another card, or the same one another year
@@ -526,11 +555,11 @@ end
 local MOODS = { calm = 1, smile = 1, joy = 1, grin = 1, soft = 1, shy = 1, curious = 1, surprised = 1, playful = 1, smirk = 1, daring = 1, focused = 1, resolute = 1, stern = 1, fierce = 1, tired = 1, sad = 1, bored = 1, afraid = 1, shout = 1 }
 Scenes.MOODS = MOODS
 local KEYS = {
-	talk = { kind = 1, who = 1, start = 1, nodes = 1, line = 1 },
-	clock = { kind = 1, seconds = 1, late = 1, line = 1 },
-	look = { kind = 1, most = 1, line = 1, spots = 1, dark = 1 },
-	hands = { kind = 1, how = 1, stat = 1, level = 1, seconds = 1, shape = 1, skin = 1, line = 1, button = 1, ends = 1 },
-	first = { kind = 1, most = 1, line = 1, at = 1 },
+	talk = { kind = 1, soft = 1, who = 1, start = 1, nodes = 1, line = 1 },
+	clock = { kind = 1, soft = 1, seconds = 1, late = 1, line = 1 },
+	look = { kind = 1, soft = 1, most = 1, line = 1, spots = 1, dark = 1 },
+	hands = { kind = 1, soft = 1, how = 1, stat = 1, level = 1, seconds = 1, shape = 1, skin = 1, line = 1, button = 1, ends = 1 },
+	first = { kind = 1, soft = 1, most = 1, line = 1, at = 1 },
 }
 local REPLY_KEYS = { to = 1, ends = 1, warm = 1, note = 1, requires = 1 }
 Scenes.SKINS = { door = 1, rope = 1, child = 1, pipe = 1, letter = 1, carry = 1, seam = 1, water = 1, badge = 1, drum = 1 }
@@ -551,6 +580,17 @@ function Scenes.check(where: string, e: any, it: any)
 		return
 	end
 	local n = #e.choices
+	-- (what's there when it's read like any other card)
+	local plainly = 0
+	for i, c in e.choices do
+		if c.played ~= nil and not play.soft then
+			it.err(where .. ".choices[" .. i .. "]", "played = true is for a card that can also be read (play.soft)")
+		end
+		plainly += if c.played then 0 else 1
+	end
+	if play.soft and plainly < 2 then
+		it.err(at, "read like any other card it needs two choices without `played`")
+	end
 	local function words(w: string, text: any, most: number)
 		if type(text) ~= "string" and type(text) ~= "table" then
 			it.err(w, "missing words")
