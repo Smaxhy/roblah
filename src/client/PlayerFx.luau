@@ -67,7 +67,7 @@ local function root(): Instance?
 		return PlayerFx.root
 	end
 	local ok, f = pcall(function()
-		local ws = workspace
+		local ws = game:GetService("Workspace")
 		local found = ws:FindFirstChild("PlayerFx")
 		if not found then
 			found = Instance.new("Folder")
