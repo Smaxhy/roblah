@@ -35,7 +35,7 @@ local function wanted(name: string): boolean
 	return false
 end
 
-rig.dress({ class = "mage", rank = 4, kind = "typical" })
+rig.dress({ class = "mage", rank = 6, kind = "typical" }) -- (the highest: a move of the sixth tier can be used too)
 rig.crit = env.S.HunterLive.combatOf(rig.life).critMult
 rig.st = rig.session.profile.Data.hlProg
 local PW = env.S.HunterLive.power
@@ -137,10 +137,13 @@ local function play(s: any): any
 	end
 	local out: any = { share = {}, row = row }
 	local own = {}
-	for i in foes do
+	local stood: { number } = {} -- (how high each stands when it stands on the floor)
+	for i, m in foes do
 		out.share[i] = 0
 		own[i] = V3.new(3000 + s.foes[i][1], 4, 3000 + s.foes[i][2])
+		stood[i] = if m.model.PrimaryPart then m.model.PrimaryPart.Position.Y else 4
 	end
+	out.top = {} -- (and how far up each has been)
 	local beats, track = {}, {}
 	local at = #env.serverLog.all + 1
 	local stamped = at
@@ -222,13 +225,14 @@ local function play(s: any): any
 			local pp = m.model and m.model.PrimaryPart
 			if pp then
 				own[j] = pp.Position
+				out.top[j] = math.max(out.top[j] or 0, own[j].Y - stood[j])
 			end
 		end
 		if FILE then
 			local cf = ch.PrimaryPart.CFrame
 			local list = {}
 			for j, m in foes do
-				list[j] = if m.hum.Health > 0 then { own[j].X - 3000, own[j].Z - 3000 } else false
+				list[j] = if m.hum.Health > 0 then { own[j].X - 3000, own[j].Z - 3000, own[j].Y - stood[j] } else false
 			end
 			local fp = friend and friend.model.PrimaryPart and friend.model.PrimaryPart.Position
 			table.insert(track, { t = t, me = { cf.Position.X - 3000, cf.Position.Z - 3000, cf.LookVector.X, cf.LookVector.Z, cf.Position.Y - 4 }, foes = list, friend = if fp then { fp.X - 3000, fp.Z - 3000 } else false })
@@ -296,7 +300,7 @@ for _, s in Scenes.list(MP) do
 	end
 	if s.want then
 		for _, w in s.want(r) do
-			check(w[1], name .. ": " .. w[2], line)
+			check(w[1], name .. ": " .. w[2], (if w[3] ~= nil then "it was " .. tostring(w[3]) .. "; " else "") .. line)
 		end
 	end
 	if FILE and s.shots then

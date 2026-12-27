@@ -550,6 +550,9 @@ add({
 	eye = { 14, 11, 10 }, look = { 0, 3, -9 },
 })
 
+-- (Hunter/PlaysMagic3's are in a file of their own)
+require("./magic_scenes3")(add, between)
+
 function Scenes.list(_MovePlay: any): { any }
 	return S
 end
