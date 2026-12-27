@@ -205,10 +205,32 @@ function WeaponFx.styleOf(model: Instance): string
 	return (fam and FALLBACK_STYLE[fam]) or "slash"
 end
 
+-- A weapon's trail comes from its whole blade (Hunter/WeaponModels: tip to root), and one with no picture
+-- of its own is then a bare sheet as wide as the blade is long, behind every swing. Its edge is enough:
+-- the last bit before the tip (the swing's shape is client/BlowFx's crescent)
+local EDGE = 0.9
+local function narrow(t: Trail)
+	if t:GetAttribute("EdgeOnly") then
+		return
+	end
+	t:SetAttribute("EdgeOnly", true)
+	pcall(function()
+		local a, b = t.Attachment0 :: Attachment, t.Attachment1 :: Attachment
+		local wide = (b.Position - a.Position).Magnitude
+		if a.Parent == b.Parent and wide > EDGE then
+			local near = Instance.new("Attachment")
+			near.Name = "TrailNear"
+			near.CFrame = CFrame.new(a.Position:Lerp(b.Position, EDGE / wide))
+			near.Parent = a.Parent
+			t.Attachment1 = near
+		end
+	end)
+end
 function WeaponFx.trails(model: Instance): { Trail }
 	local out = {}
 	for _, d in model:GetDescendants() do
 		if d:IsA("Trail") and d.Name == "WeaponTrail" then
+			narrow(d)
 			table.insert(out, d)
 		end
 	end
@@ -663,6 +685,8 @@ local function projectile(s, from: Vector3, to: Vector3, size: Vector3, speed: n
 	local trailTex = CombatFx.tex("trail")
 	if trailTex and CombatFx.has("trail") then
 		tr.Texture = trailTex
+	else
+		CombatFx.softTrail(tr)
 	end
 	tr.Parent = bolt
 	-- a glow carried round its head
@@ -1373,6 +1397,7 @@ end
 -- a glow over the weapon's pieces (welded to them, so it follows the hand), a ring and a burst
 function WeaponFx.equip(model: Model, opts: any?)
 	local parent = folder(opts)
+	WeaponFx.trails(model) -- (its edge, before anything lights it: client/FormFx does all the while)
 	local element = WeaponFx.elementOf(model)
 	local pal = palette(element)
 	local shiny = model:GetAttribute("WeaponShiny") == true

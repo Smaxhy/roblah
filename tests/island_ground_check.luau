@@ -2,10 +2,14 @@
 	THE GROUND OF THE ARC ISLANDS (server/HunterLive/SaltwindIsland, Jeju over IslandLand), built
 	headless on real Roblox instance types.
 		lune run tests/island_ground_check
-	  1. the budget: parts, lights, sizes; everything anchored; the ground three times what it was
+	  1. the budget: parts, lights, sizes; everything anchored; the ground three times what it was. An
+	     island is streamed: what counts for a phone is what is always there (its outline and its sea)
+	     and what stands within the streaming circle of wherever a Hunter is, not the whole of it
 	  2. every place the operation uses can be walked to from the pier (steps a Hunter can jump)
 	  3. what must stay shut until the finale is shut: no way into the hall but the seals
 	  4. every point is on dry, open ground; patrols can walk their rounds; the bosses' arenas are flat
+	  5. an island's own basin (the drowned town): no gap round its water, a bed under whoever wades
+	     there, and streets nobody is stuck in once the tide is out
 ]]
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
@@ -31,12 +35,14 @@ local Land = Loader.require(server.HunterLive.IslandLand)
 
 -- (what the islands were before the arcs: studs squared you could stand on, and their parts)
 local BEFORE = { saltwind = { area = 0.63e6, parts = 426 }, jeju = { area = 1.03e6, parts = 2159 } }
+-- (all of it; what is always there; the densest circle of 512 studs, the place's streaming radius)
+local BUDGET = { saltwind = { 12800, 4600, 2900 }, jeju = { 8200, 4600, 2900 } }
+local ALWAYS = { Land = true, Cliffs = true, Sea = true, Offing = true, Horizon = true, Reef = true, Peak = true, Crater = true, Tide = true }
 local STEP = 7.5 -- the lowest rank's jump clears this much
 
 for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 	local id = spec[1]
 	local M = Loader.require(server.HunterLive[spec[2]])
-	M.east = 1500
 	print(string.upper(id))
 	local land = M.land()
 	local root = I.new("Model")
@@ -46,9 +52,15 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 	end)
 	M.build(B)
 	local count, lights, solid, loose, huge, streams = 0, 0, 0, 0, 0, 0
+	local always, near = 0, {}
 	for _, d in root:GetDescendants() do
 		if d:IsA("BasePart") then
 			count += 1
+			if ALWAYS[(d.Parent :: any).Name] then
+				always += 1
+			else
+				table.insert(near, d.CFrame.Position)
+			end
 			solid += if d.CanCollide then 1 else 0
 			loose += if d.Anchored then 0 else 1
 			huge += if math.max(d.Size.X, d.Size.Y, d.Size.Z) > 2048 then 1 else 0
@@ -59,7 +71,24 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 		end
 	end
 	print(string.format("  %d parts (%d solid), %d real lights, %d emitters, %.2f million studs squared, peak %d studs", count, solid, lights, streams, land.area / 1e6, land.peak))
-	check(count <= 8200, "within the budget of 8,200 parts", count)
+	check(count <= BUDGET[id][1], string.format("within the budget of %d parts", BUDGET[id][1]), count)
+	do
+		local worst, where = 0, ""
+		for _, p in land.paths do
+			for _, n in p.nodes do
+				local c = 0
+				for _, q in near do
+					if (q.X - n[1]) ^ 2 + (q.Z - n[3]) ^ 2 < 512 ^ 2 then
+						c += 1
+					end
+				end
+				if c > worst then
+					worst, where = c, p.id
+				end
+			end
+		end
+		check(always <= BUDGET[id][2] and worst <= BUDGET[id][3], string.format("a phone holds it: %d parts always there, and at most %d more around anybody (%s)", always, worst, where))
+	end
 	check(lights <= 24 and streams <= 4, "few real lights and emitters", lights)
 	check(loose == 0 and huge == 0, "all anchored, none too big for the engine", loose .. " loose, " .. huge .. " too big")
 	check(breaths >= count, "the build can stop for breath at every single part, and while it measures the ground", breaths)
@@ -68,6 +97,7 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 
 	-- ── walking it ──
 	local G = 8
+	local full = true
 	local function layers(x: number, z: number): { number }
 		local out = {}
 		local function add(y: number)
@@ -94,7 +124,12 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 				paved = true
 			end
 		end
-		if not paved and land.isLand(x, z) and top > -3 then
+		-- (the basin: with the tide in, its bed; with the tide out, the ground under it)
+		local pool = M.lagoon
+		if top < -3 and land.isLand(x, z) and full and pool and x > pool[1] and x < pool[3] and z > pool[2] and z < pool[4] then
+			return { -4 }
+		end
+		if not paved and land.isLand(x, z) and top > -20 then
 			add(top)
 		end
 		if roofed then
@@ -181,6 +216,57 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 			return false
 		end
 	end
+	-- 5. THE BASIN
+	if M.lagoon then
+		local q = M.lagoon
+		local gap, wet = {}, 0
+		for t = 0, 1, 0.02 do
+			for _, e in { { q[1] + (q[3] - q[1]) * t, q[2] }, { q[1] + (q[3] - q[1]) * t, q[4] }, { q[1], q[2] + (q[4] - q[2]) * t }, { q[3], q[2] + (q[4] - q[2]) * t } } do
+				if land.ledge(e[1], e[2]) < 1 then
+					table.insert(gap, string.format("%d, %d", e[1], e[2]))
+				end
+			end
+		end
+		local out = {}
+		for x = -M.half[1] + 14, M.half[1] - 14, 14 do
+			for z = -M.half[2] + 14, M.half[2] - 14, 14 do
+				if land.isLand(x, z) and land.ledge(x, z) < -3 and not land.roofed(x, z) then
+					wet += 1
+					if x < q[1] or x > q[3] or z < q[2] or z > q[4] then
+						table.insert(out, x .. ", " .. z)
+					end
+				end
+			end
+		end
+		check(#gap == 0 and #out == 0 and wet > 200, "the basin's water ends under dry land on every side", table.concat(gap, "; ") .. " / " .. table.concat(out, "; "))
+		-- (every street down there leads out again)
+		full = false
+		local lost, seen2 = {}, {}
+		for _, n in { { -470, 664 }, { -300, 700 }, { -640, 560 }, { -470, 500 }, { -470, 830 } } do
+			local y = land.floor(n[1], n[2])
+			seen2 = walk({ n[1], n[2] }, y)
+			local home = false
+			for key in seen2 do
+				local k = string.split(key, ":")
+				if math.abs(tonumber(k[1]) * G - first[1]) < 20 and math.abs(tonumber(k[2]) * G - first[3]) < 20 then
+					home = true
+				end
+			end
+			if y > -5 or not home then
+				table.insert(lost, n[1] .. ", " .. n[2] .. " at " .. y)
+			end
+		end
+		check(#lost == 0, "with the tide out nobody is stuck on the lagoon's floor", table.concat(lost, "; "))
+		full = true
+		table.clear(cache)
+		-- the tide goes down and is gone
+		M.drain(root, 0.5)
+		local t = root:FindFirstChild("Tide")
+		local sheet = t and t:FindFirstChild("Tide")
+		check(sheet and math.abs(sheet.CFrame.Position.Y + 7.25) < 0.1, "half way out, the water stands half as deep", sheet and sheet.CFrame.Position.Y)
+		M.drain(root, 1)
+		check(t and #t:GetChildren() == 0, "and then it is gone, and its bed with it", t and #t:GetChildren())
+	end
 	local shut, trail = walk({ first[1], first[3] }, first[2], sealed(false))
 	local open = walk({ first[1], first[3] }, first[2], sealed(true))
 	local function each(list: any): { any }
@@ -189,9 +275,9 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 		end
 		return if type(list[1]) == "number" then { list } else list
 	end
-	local late = { gate = false, nursery = true, comb = true, hall = true, bossFrom = true, crater = true, vent = true, peak = id == "jeju" }
+	local late = { gate = false, nursery = true, comb = true, well = true, lake = true, hall = true, bossFrom = true, crater = true, vent = true, peak = id == "jeju" }
 	for name, list in s do
-		if name == "land" or name == "boat" or name == "vent" or name == "runner" then
+		if name == "land" or name == "boat" or name == "vent" or name == "runner" or name == "crossing" then
 			continue
 		end
 		local bad = {}
@@ -224,7 +310,7 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 	-- second; every rank after that is faster)
 	do
 		local SPRINT = 18 * 1.48
-		local function far(from: { number }, y: number, open2: boolean): { [string]: number }
+		local function far(froms: { any }, open2: boolean): { [string]: number }
 			local dist, buckets, top = {}, {}, 0
 			local function push(i, j, h, d)
 				local key = i .. ":" .. j .. ":" .. math.round(h)
@@ -236,7 +322,9 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 					top = math.max(top, b)
 				end
 			end
-			push(math.round(from[1] / G), math.round(from[2] / G), y, 0)
+			for _, from in froms do
+				push(math.round(from[1] / G), math.round(from[2] / G), land.floor(from[1], from[2]), 0)
+			end
 			local b = 0
 			local stop = sealed(open2)
 			while b <= top do
@@ -282,17 +370,22 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 			end
 			return best / SPRINT
 		end
-		local camp = far(s.camp, land.floor(s.camp[1], s.camp[2]), false)
+		-- (from the camp, or from where the relief runner can put you down)
+		local froms = { s.camp }
+		for _, p in s.posts or {} do
+			table.insert(froms, p)
+		end
+		local dist = far(froms, false)
 		local worst, where = 0, ""
 		for _, name in { "statues", "stones", "people", "light", "broods", "eggs", "relay", "wreck", "packs", "gate" } do
 			for k, p in each(s[name]) do
-				local foot = to(camp, p)
+				local foot = to(dist, p)
 				if foot > worst then
 					worst, where = foot, name .. " " .. k
 				end
 			end
 		end
-		check(worst <= 90, string.format("the furthest task is %.0f s from the camp at an E-rank's sprint: %s", worst, where))
+		check(worst <= if s.posts then 45 else 90, string.format("the furthest task is %.0f s from %s at an E-rank's sprint: %s", worst, if s.posts then "a runner's post" else "the camp", where))
 	end
 	-- patrols: every leg is walkable, end to end
 	local broken = {}

@@ -138,10 +138,15 @@ return function(G: any): any
 		prison = function(d, I, T)
 			local left = d.left or 3
 			local mid = CFrame.new(I.at + V(0, 1.5, 0))
-			local ball = G.solid({ Shape = Enum.PartType.Ball, Size = Vector3.one * 9, CFrame = mid, Color = WATER, Material = Enum.Material.Glass, Transparency = 0.45 }, left + 1)
-			local core = G.solid({ Shape = Enum.PartType.Ball, Size = Vector3.one * 7.6, CFrame = mid, Color = DEEP, Material = Enum.Material.Glass, Transparency = 0.6 }, left + 1)
+			local ball = G.solid({ Shape = Enum.PartType.Ball, Size = Vector3.one * 9, CFrame = mid, Color = WATER, Material = Enum.Material.Glass, Transparency = 0.82 }, left + 1)
+			-- (the water itself is strokes that run round it: a blue ball is a blue ball)
+			local core = G.solid({ Shape = Enum.PartType.Ball, Size = Vector3.one * 8.6, CFrame = mid, Color = WATER, Transparency = 0 }, left + 1)
+			pcall(function()
+				(require((script.Parent :: any).Parent.FxFigure) :: any).dress(core, "orb", { WATER, FOAM, DEEP }, G.look(I).low == true)
+			end)
 			T.stand(d, "ball", { ball, core }, left, function(h, _dt, t)
 				G.size(h.parts[1], Vector3.one * (9 * math.min(1, t / 0.15) + math.sin(t * 6) * 0.35))
+				G.put(h.parts[2], mid * CFrame.Angles(t * 1.3, t * 2.1, t * 0.7))
 			end)
 			X.blow(G.look(I), I.at, 2)
 		end,
