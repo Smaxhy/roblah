@@ -784,13 +784,15 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		mud = function(d, I)
 			local P = K.lookOf(I)
 			local g, r, left = floorOf(I, I.at), I.radius, d.left or 4
-			local brown = X.floorColor(I.at):Lerp(Color3.fromRGB(74, 48, 28), 0.78) -- art: wet earth
+			local sand = I.def ~= nil and I.def.family == "hourglass"
+			local brown = X.floorColor(I.at):Lerp(if sand then Color3.fromRGB(120, 92, 44) else Color3.fromRGB(74, 48, 28), 0.78) -- art: deep sand, or wet earth
+			local lump = if sand then Color3.fromRGB(196, 160, 98) else brown:Lerp(BLACK, 0.25) -- art: dry sand
 			local dry = X.floorColor(I.at):Lerp(BLACK, 0.12)
 			local n = K.Q(10)
 			local parts, lay = pool(I, n, r, brown, left)
 			local lumps = K.Q(9)
 			for i = 1, lumps do
-				parts[n + i] = T.solid({ Name = "Lump", Gem = "boulder", Size = V(1, 1, 1), CFrame = F(g - UP * 5), Color = brown:Lerp(BLACK, 0.25), Material = Enum.Material.Slate }, left)
+				parts[n + i] = T.solid({ Name = "Lump", Gem = "boulder", Size = V(1, 1, 1), CFrame = F(g - UP * 5), Color = lump, Material = Enum.Material.Slate }, left)
 			end
 			local h
 			h = T.stand(d, "mud", parts, left + 0.6, function(s, _dt, t)
@@ -813,7 +815,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			T.stand(d, "edge", T.edge(I, I.at, r, left), left)
 			X.ring(P, g, r)
 			X.dust(P, g, r * 0.7, { n = 6 })
-			X.air("drop", g + UP, r * 0.6, K.Q(14), brown:Lerp(I.pal.core, 0.3))
+			X.air("drop", g + UP, r * 0.6, K.Q(14), (if sand then lump else brown):Lerp(I.pal.core, 0.3))
 			K.sound("cast", I.at, 0.5, 0.8)
 			return h
 		end,
@@ -1161,8 +1163,21 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		return out_
 	end
 	-- the burning rock comes down, a tail of fire behind it
+	-- (what hangs up there: of light it is the moon, silver out of a night sky; else it has the move's own colours)
+	local MOON = { core = Color3.fromRGB(158, 182, 255), glow = Color3.fromRGB(228, 236, 255), dark = Color3.fromRGB(22, 30, 84) } -- art: moonlight
+	local function skyOf(I: any): any
+		return if I.def and I.def.element == "holy" then MOON else I.pal
+	end
+	local function tongue(I: any, size: Vector3, cf: CFrame, life: number): BasePart
+		local pal = skyOf(I)
+		if pal == I.pal then
+			return T.made(I, size, cf, life, "petal")
+		end
+		local body = K.body(I, 1)
+		return T.solid({ Name = "Flame", Gem = "petal", Pal = pal, Size = size, CFrame = cf, Color = pal.core, Material = body.material or Enum.Material.SmoothPlastic, Transparency = body.transparency or 0 }, life)
+	end
 	local function rockFall(d: any, I: any)
-		local P = K.lookOf(I)
+		local P, pal = K.lookOf(I), skyOf(I)
 		local time = max(0.1, d.time or 0.5)
 		local h = T.held(d, "tear")
 		local g = floorOf(I, I.at)
@@ -1182,9 +1197,9 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			X.tail(P, function(t)
 				local u = min(1, t / time)
 				return sky:Lerp(g, u * u) + off * (1 + (1 - u) * 0.3) + UP * big * 0.3
-			end, time, { w = if i == 1 then big * 0.5 else big * 0.24, lag = 0.26, color = if i % 2 == 1 then I.pal.glow else I.pal.core, color1 = I.pal.core })
+			end, time, { w = if i == 1 then big * 0.5 else big * 0.24, lag = 0.26, color = if i % 2 == 1 then pal.glow else pal.core, color1 = pal.core })
 		end
-		T.stand(d, "mark", T.edge(I, I.at, I.radius, time), time)
+		T.stand(d, "mark", T.edge(I, I.at, I.radius, time, pal.core), time)
 		X.ring(P, g, I.radius, { inward = true })
 		X.dust(P, g, I.radius, { n = 8, inward = true })
 		K.sound("cast", I.at, 0.6, 0.7)
@@ -1210,7 +1225,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		for i = 1, K.Q(18) do
 			local at = g + round(i * 2.4) * r * 0.62 * math.sqrt((i - 0.5) / 18)
 			local tall = 2.2 + rnd() * 2.8
-			local p = T.made(I, V(tall * 0.42, tall, tall * 0.3), stood(at - UP * tall, tall, round(i) * 0.22), 2.2, "petal")
+			local p = tongue(I, V(tall * 0.42, tall, tall * 0.3), stood(at - UP * tall, tall, round(i) * 0.22), 2.2)
 			local t0 = 0.25 + (i % 6) * 0.22
 			K.tween(p, 0.22, { CFrame = stood(at, tall, round(i) * 0.22) }, Enum.EasingStyle.Back, nil, t0)
 			K.tween(p, 0.4, { CFrame = stood(at - UP * tall, tall * 0.9, round(i) * 0.3), Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, t0 + 0.7)
@@ -1431,18 +1446,18 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local high = 12.5 + most * 0.5
 			local parts = {}
 			-- (burnt stone out of a red sky; of light, a pale moon out of the night; else a piece of the ground)
-			local el = I.def and I.def.element
-			local rock = T.solid({ Name = "Rock", Gem = "boulder", Pal = I.pal, Size = V(3, 3, 3), CFrame = F(g + UP * high), Color = if el == "holy" then Color3.fromRGB(236, 228, 200) elseif el == "fire" then Color3.fromRGB(58, 40, 36) else Color3.fromRGB(104, 90, 78), Material = Enum.Material.Slate }, left + 1.5) -- art: a moon, burnt stone, a boulder
-			K.light(rock, I.pal.glow, 34, 2.2)
+			local el, pal = I.def and I.def.element, skyOf(I)
+			local rock = T.solid({ Name = "Rock", Gem = "boulder", Pal = pal, Size = V(3, 3, 3), CFrame = F(g + UP * high), Color = if el == "holy" then Color3.fromRGB(236, 228, 200) elseif el == "fire" then Color3.fromRGB(58, 40, 36) else Color3.fromRGB(104, 90, 78), Material = Enum.Material.Slate }, left + 1.5) -- art: a moon, burnt stone, a boulder
+			K.light(rock, pal.glow, 34, 2.2)
 			for i = 1, n do
-				parts[i] = T.made(I, V(3, 6, 1), F(g + UP * 90), left + 1, "petal")
+				parts[i] = tongue(I, V(3, 6, 1), F(g + UP * 90), left + 1)
 			end
 			local lumps = 5
 			for i = 1, lumps do
 				parts[n + i] = stone(I, V(1, 1, 1), F(g + UP * 90), left + 1.5, if i % 2 == 0 then "slabA" else "slabB")
 			end
 			local hole, lay = pool(I, 6, 1, if el == "holy" then Color3.fromRGB(12, 20, 70) elseif el == "fire" then Color3.fromRGB(74, 14, 14) else Color3.fromRGB(44, 34, 26), left + 1) -- art: another sky behind the tear, night blue, dark red or dust
-			local spot, put = rim(16, 0.3, I.pal.core, left + 1, 0.05)
+			local spot, put = rim(16, 0.3, pal.core, left + 1, 0.05)
 			for _, p in hole do
 				table.insert(parts, p)
 			end
@@ -1484,9 +1499,9 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 					-- (flames lick up off it, and sparks drop)
 					local a = rnd() * 6.3
 					local from = s.sky + round(a) * big * 0.42 + UP * (rnd() - 0.3) * big * 0.4
-					X.line(P, from, from + UP * (2.5 + big * 0.5) + round(a) * 0.6, 0.2 + big * 0.07, 0.04, 0.32, { grow = true, fold = true, color = I.pal.glow, color1 = I.pal.core, bright = 3 })
+					X.line(P, from, from + UP * (2.5 + big * 0.5) + round(a) * 0.6, 0.2 + big * 0.07, 0.04, 0.32, { grow = true, fold = true, color = pal.glow, color1 = pal.core, bright = 3 })
 					local drop = s.sky + round(rnd() * 6.3) * big * 0.4 * rnd()
-					X.line(P, drop, drop - UP * (5 + rnd() * 6), 0.05, 0.16, 0.36, { grow = true, fold = true, color = I.pal.glow, color1 = I.pal.core })
+					X.line(P, drop, drop - UP * (5 + rnd() * 6), 0.05, 0.16, 0.36, { grow = true, fold = true, color = pal.glow, color1 = pal.core })
 				end
 			end)
 			h.rock = rock
@@ -1847,7 +1862,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		elseif kind == "axe" then
 			parts = {
 				metal(V(0.36 * size, 3.7 * size, 0.36 * size), GRIP),
-				metal(V(min(1.6, 1.3 * size), min(2.6, 2.1 * size), 0.3 * size), STEEL_:Lerp(I.pal.core, 0.12)),
+				metal(V(min(1.5, 1.3 * size), min(2.6, 2.1 * size), 0.3 * size), STEEL_:Lerp(I.pal.core, 0.12)), -- (wider, and flat, it would be drawn as light: FxFigure.wide)
 				metal(V(0.6 * size, 1.1 * size, 0.28 * size), STEEL_:Lerp(I.pal.core, 0.3)),
 			}
 			off = { F(0, -L * 0.1, 0), F(0.42 * size, L * 0.22, 0), F(-0.34 * size, L * 0.24, 0) }
@@ -1899,7 +1914,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			K.tween(p, 0.35, { Transparency = 1 }, nil, nil, t0 + 0.2 + stay)
 		end
 		local far = clearOf(foot)
-		X.line(K.lookOf(I), foot + up * (7 + 25 * far), foot, 0.05, 0.16 + 0.34 * far, 0.25, { t0 = t0, grow = true, fold = true, color = I.pal.core, color1 = I.pal.glow })
+		X.line(K.lookOf(I), foot + up * (6 + 17 * far), foot, 0.04, 0.12 + 0.2 * far, 0.24, { t0 = t0, grow = true, fold = true, color = I.pal.core, color1 = I.pal.glow })
 	end
 	M.falls = falls
 	ON.stormeye = {

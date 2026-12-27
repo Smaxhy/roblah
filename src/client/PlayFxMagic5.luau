@@ -619,8 +619,9 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		if I.def == nil or I.def.group == "hand_of_command" then
 			return handOf(I, s, life)
 		elseif M.flies(I) == "arrow" then
-			local list, put = M.dart(I, s * 1.35, life)
+			local bolt, put = M.dart(I, s * 1.35, life)
 			local bars, ring_ = hoopOf(12, 0.3, I.pal.glow, life, 0)
+			local list = table.clone(bolt) -- (`put` lays out every piece of its own table)
 			join(list, bars)
 			return list, function(cf: CFrame, open_: number)
 				put(cf * A(-pi / 2, 0, 0))
