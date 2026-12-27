@@ -997,7 +997,7 @@ function LS.install(pack: any): any
 
 	-- ── the director: what a year holds ──
 	local BIG = { "ws_isle_", "ws_crown_" }
-	local MUST = { "ws_isle_", "ws_crown_", "cn_", "aw_", "rd_", "ls_", "lsk_", "lsr_", "ms_", "mk_", "ws_fam_", "ot_", "sp_", "station_", "llw_rev_", "lls_results", "llt_", "sg_mon_", "mr_rakan_", "mr_sillad_", "mr_querehsha_", "mr_legia_", "mr_tarnak_" } -- (the last six: a crown and its reign, eighteen years of it. It waited behind the small stories and never ended)
+	local MUST = { "ws_isle_", "ws_crown_", "cn_", "aw_", "rd_", "ls_", "lsk_", "lsr_", "ms_", "mk_", "ws_fam_", "fyl_", "fyb_", "ot_", "sp_", "station_", "llw_rev_", "lls_results", "llt_", "sg_mon_", "mr_rakan_", "mr_sillad_", "mr_querehsha_", "mr_legia_", "mr_tarnak_" } -- (the last six: a crown and its reign, eighteen years of it. It waited behind the small stories and never ended)
 	-- (of those, the ones that lose nothing by waiting a year, when it's already a full one)
 	local PATIENT = { "ot_", "sp_", "lsr_", "lsk_", "ls_", "ms_" }
 	local PRESSING = { "ls_walk_", "ls_night_", "ls_morning_" }
@@ -1046,7 +1046,7 @@ function LS.install(pack: any): any
 		return any(id, GATES) and not (starts(id, "ws_far_") and string.find(id, "_thanks", 1, true) ~= nil)
 	end
 	function api.isOwn(id: string): boolean
-		return any(id, { "ls_", "lsk_", "lsr_", "lc_", "mem_", "rt_", "wy_", "ms_", "mk_", "bn_" })
+		return any(id, { "ls_", "lsk_", "lsr_", "lc_", "mem_", "rt_", "wy_", "ms_", "mk_", "bn_", "fy_", "fyl_", "fyb_" })
 	end
 	-- a Gate card that isn't coming: the year forgets it was about to
 	local function dropGate(life: any, id: string)

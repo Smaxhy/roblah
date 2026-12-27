@@ -2626,7 +2626,7 @@ function Sim:nature(life): string?
 end
 
 function Sim:actionsPerYear(life): number
-	return (self.pack.meta.actionsPerYear or 3) + self:perkSum(life, "actions")
+	return (self.pack.meta.actionsPerYear or 3) + self:perkSum(life, "actions") + (if (self.pack :: any).family then (self.pack :: any).family.extraTime(life) else 0)
 end
 
 function Sim:socialPerYear(life): number?
@@ -4880,7 +4880,10 @@ function Sim:passive(life: any, report: any)
 		if rel.alive and rel.userId == nil then
 			rel.age += 1
 			if rel.age >= 60 and Rng.chance(life, (rel.age - 58) * 0.012) then
-				self:relationDied(life, rel, extra)
+				-- (pack.family) nobody at home is gone from one line to the next: a sign comes first
+				if not ((self.pack :: any).family and (self.pack :: any).family.fades(self, life, rel)) then
+					self:relationDied(life, rel, extra)
+				end
 			end
 		end
 	end
@@ -6708,6 +6711,10 @@ end
 function Sim:activityCost(life, act): number
 	if act.move == "charter" then
 		return self:districtDef(life).charterCost or act.cost or 0
+	end
+	-- (pack.family) a parent who pays for your lessons
+	if (act.cost or 0) > 0 and (self.pack :: any).family then
+		return (self.pack :: any).family.cost(life, act, act.cost)
 	end
 	return act.cost or 0
 end
