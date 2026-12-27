@@ -16,7 +16,7 @@ local Vector2, Vector3, UDim2, Enum = roblox.Vector2, roblox.Vector3, roblox.UDi
 
 local States = {}
 States.pack = "BitLeveling" -- set by the driver before it runs them
-local auctionSeed, auctionOutbid, auctionReady, marketScroll, saleTime
+local auctionSeed, auctionOutbid, auctionReady, marketScroll, saleTime, taleNow, taleRow
 
 -- nothing named here (a letter, a card) shows a raw {token} in any of its words (and, with
 -- `noNil`, no stray "nil" either)
@@ -563,6 +563,28 @@ saleTime = function(h, id: string, seconds: number)
 		h.S.AuctionHouse.step()
 	end
 	h.wait(0.3)
+end
+-- (a story at the Auction House, now, this one: server/AuctionHouse/Tales)
+taleNow = function(h, id: string)
+	local data = h.session().profile.Data
+	local AH = h.S.AuctionHouse
+	local uid = 0
+	for p in h.S.sessions do
+		uid = p.UserId
+	end
+	local L = AH.city.bringTale(data, data.auction, uid, id, AH.now())
+	h.assert(L, "nobody comes with " .. id)
+	return L
+end
+-- (the listing that comes with a story: { [id] = it })
+taleRow = function(h)
+	local out = {}
+	for id, L in h.session().profile.Data.auction.city.shelf do
+		if L.tl then
+			out[id] = L
+		end
+	end
+	return out
 end
 auctionSeed = function(h)
 	local AH = h.require(h.serverRoot.AuctionHouse)
@@ -3514,6 +3536,123 @@ local STATES = {
 			h.wait(0.8)
 			h.assert(h.has("SoldWord"), "no word that it's sold")
 			noRawTokens(h, { "Sold" }, true)
+		end,
+	},
+	{
+		name = "market-tale",
+		note = "Somebody with a story is at the Auction House: the first card on the page, who, one line, LISTEN.",
+		pack = "BitLeveling",
+		run = function(h)
+			pcall(h.press, "SoldOk")
+			taleNow(h, "okja")
+			h.auction.tab("browse")
+			h.auction.fresh()
+			h.wait(0.8)
+			h.assert(h.has("Tale") and h.has("TaleGo"), "nobody with a story on the page")
+			noRawTokens(h, { "Market" }, true)
+		end,
+	},
+	{
+		name = "market-tale-page",
+		note = "Their page: the face, what they tell you, one question, three answers, the thing itself under it.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("TaleGo")
+			h.wait(0.8)
+			h.assert(h.has("Talk") and h.has("Answer1") and h.has("Answer3"), "no question, or no answers")
+			h.assert(not h.has("Buy"), "it can be bought before you've answered")
+			noRawTokens(h, { "Market" }, true)
+		end,
+	},
+	{
+		name = "market-tale-said",
+		note = "You promised to keep it: what they say to that, the price they made of it, BUY.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("Answer2")
+			h.wait(0.8)
+			h.assert(h.has("Said") and h.has("Buy"), "no answer to your answer")
+			noRawTokens(h, { "Market" }, true)
+		end,
+	},
+	{
+		name = "market-tale-promise",
+		note = "SELL, the thing you promised never to sell: it says so before you do.",
+		pack = "BitLeveling",
+		run = function(h)
+			local id = next(taleRow(h))
+			local bought = h.call("mkBuy", { id = id, price = taleRow(h)[id].p })
+			h.assert(bought and bought.ok, "it can't be bought: " .. tostring(bought and bought.error))
+			h.auction.fresh()
+			h.auction.sell(0)
+			h.wait(0.6)
+			local m = h.auction.market()
+			local at = nil
+			for i, v in m.sellables.weapons do
+				at = if v.promise then i else at
+			end
+			h.assert(at ~= nil, "the sell page forgot the promise")
+			h.auction.sell(at, "city")
+			h.wait(0.6)
+			h.assert(h.has("Promise"), "it doesn't say what you promised")
+			noRawTokens(h, { "Market" }, true)
+		end,
+	},
+	{
+		name = "market-tale-family",
+		note = "Your mother or father sells something of the family's: a story in the family's colour; one answer pays and takes nothing home, and says its price.",
+		pack = "BitLeveling",
+		run = function(h)
+			taleNow(h, "kin")
+			h.auction.sell(0)
+			h.auction.tab("browse")
+			h.auction.fresh()
+			h.wait(0.6)
+			h.press("TaleGo")
+			h.wait(0.8)
+			h.assert(h.has("Answer1"), "no answers")
+			noRawTokens(h, { "Market" }, true)
+		end,
+	},
+	{
+		name = "market-tale-given",
+		note = "You paid and took nothing home: the last thing they say.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("Answer1")
+			h.wait(0.5)
+			h.press("ConfirmButton")
+			h.wait(0.8)
+			h.assert(h.has("SaidPanel"), "they say nothing")
+			noRawTokens(h, { "Market" }, true)
+		end,
+	},
+	{
+		name = "market-tale-lost",
+		note = "A farewell: the family of somebody you lost has what they left. Silver, slow, nothing flashes.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("SaidOk")
+			local life = h.serverLife()
+			local gone = nil
+			for _, r in life.relations do
+				if r.alive and r.userId == nil and (r.kind == "friend" or r.kind == "rival" or r.kind == "mentor" or r.kind == "acquaintance") then
+					gone = gone or r
+				end
+			end
+			h.assert(gone ~= nil, "nobody to lose in this life")
+			gone.alive, gone.bond, gone.rank = false, 88, math.max(2, gone.rank or 0)
+			for _, c in { "fighter", "mage", "assassin", "tanker", "ranger", "healer" } do
+				gone.class = if life.flags["class_" .. c] then c else gone.class
+			end
+			taleNow(h, "lost")
+			h.auction.tab("browse")
+			h.auction.fresh()
+			h.wait(0.6)
+			h.press("TaleGo")
+			h.wait(0.8)
+			h.assert(h.has("Answer3"), "no answers")
+			noRawTokens(h, { "Market" }, true)
 		end,
 	},
 	{

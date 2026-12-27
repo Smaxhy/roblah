@@ -1105,8 +1105,8 @@ function AuctionHouse.new(S: any, opts: any?): any
 				if s.m ~= "a" then
 					n += math.clamp((items.worth(item) / math.max(1, s.p) - 1) * 60, -15, 15)
 				end
-				if e.city and e.city.sale then
-					n += 200 -- (your own, with people bidding on it this minute)
+				if e.city and (e.city.sale or e.city.tale) then
+					n += 200 -- (your own, with people bidding on it this minute; or they came to talk to you)
 				elseif not e.city then
 					n += 30 -- (another player's: they are rarer, and somebody is waiting for the money)
 				elseif s.h == uid or (e.city and e.city.leading) then
@@ -1145,6 +1145,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 		-- (the first look, nothing asked for: the one thing that would help you most, and the auctions
 		-- that end first, of everything there is)
 		local pick, ending = nil, nil
+		local tale = nil -- (somebody with a story is here: they come first)
 		if page == 1 and theirs and not (q.kind or q.class or q.family or q.grade or q.stars or q.enchant or q.element or q.min or q.max or q.from or q.mine) and q.shiny == nil then
 			local money = life and life.money or 0
 			local best, bestN = nil, 0
@@ -1155,6 +1156,13 @@ function AuctionHouse.new(S: any, opts: any?): any
 				local item = items.fromCode(s.g, s.q)
 				local mine = s.s == uid and uid ~= 0 or s.h == uid and uid ~= 0 or (e.city and e.city.leading)
 				local cost = s.mb or s.p
+				if e.city and e.city.tale then
+					tale = rowOf(e.id, s, uid, e.city)
+					if tale then
+						tale.fit = fitOf(item)
+					end
+					continue
+				end
 				if s.m == "a" and s.s ~= uid then
 					table.insert(auctions, e)
 				end
@@ -1189,7 +1197,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 				end
 			end
 		end
-		return { rows = rows, page = page, pages = pages, total = #found, sort = sort, query = q, searchable = cache.complete, counts = counts, pick = pick, ending = ending }
+		return { rows = rows, page = page, pages = pages, total = #found, sort = sort, query = q, searchable = cache.complete, counts = counts, pick = pick, ending = ending, tale = tale }
 	end
 
 	-- what to put in the price box: its worth, or what it has sold for lately (once there are a
@@ -1201,7 +1209,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 		local worth = items.worth(item)
 		return { worth = worth, recent = recent, sales = #sales, prefill = if recent and #sales >= 3 then recent else worth }
 	end
-	local function sellables(life: any?, uid: number): any
+	local function sellables(life: any?, uid: number, a: any): any
 		-- (people: who might want each of them, { [key] = name, job, face })
 		local out = { weapons = {}, accessories = {}, crystals = 0, cores = { 0, 0, 0, 0, 0, 0 }, crystalSuggest = nil, coreSuggest = {}, people = {} }
 		if not life then
@@ -1246,6 +1254,10 @@ function AuctionHouse.new(S: any, opts: any?): any
 			end
 			return nil
 		end
+		-- (you said you'd never sell it: to whom. You're told before you do, not after)
+		local function promised(item: any): string?
+			return if city and city.promised then city.promised(a.city, life, item) else nil
+		end
 		local function add(gearId: any, equipped: boolean)
 			if type(gearId) == "string" and Weapons.parse(gearId) and Content.gear[gearId] then
 				local item = { k = "w", g = gearId }
@@ -1256,6 +1268,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 				v.quick = ah.quickPrice(item) -- (SELL NOW: what the house pays on the spot)
 				v.town = town(item, v.quick)
 				v.spare = spare(item, equipped)
+				v.promise = promised(item)
 				table.insert(out.weapons, v)
 			end
 		end
@@ -1274,6 +1287,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 				v.quick = ah.quickPrice(item)
 				v.town = town(item, v.quick)
 				v.spare = spare(item, worn)
+				v.promise = promised(item)
 				table.insert(out.accessories, v)
 			end
 		end
@@ -1480,7 +1494,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 		table.sort(listed, byLeft)
 		table.sort(bidding, byLeft)
 		local found = browse(q, uid, theirs, life)
-		local sell = sellables(life, uid)
+		local sell = sellables(life, uid, a)
 		local locker = {}
 		for _, e in a.locker do
 			if type(e) == "table" and items.valid(e.item) then
