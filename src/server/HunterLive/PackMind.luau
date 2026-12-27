@@ -474,6 +474,9 @@ function Pack.tick(g: any, now: number, ctx: any)
 		g.dealtOf = #g.list -- (more of them came: they get their sides too)
 		deal(g)
 	end
+	if g.leader and up(g.leader) then
+		g.leaderAt = rootOf(g.leader).CFrame.Position -- (known in its sleep too: it may be put down in it)
+	end
 	if g.awake and g.list then
 		Pack.help(g, now, ctx) -- (half of them down: one blows the horn)
 	end
@@ -490,7 +493,6 @@ function Pack.tick(g: any, now: number, ctx: any)
 		return
 	end
 	if up(L) then
-		g.leaderAt = rootOf(L).CFrame.Position
 		if L.lead and now >= (g.signT or g.awake + 2.2) then
 			Pack.sign(g, L, now, ctx)
 		end
