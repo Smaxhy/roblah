@@ -278,7 +278,7 @@ function Plays.install(H: any): any
 		end
 		-- one hit, `share` of the whole move
 		function c.hit(m: any, share: number, from: Vector3?, light: boolean?)
-			if share > 0 and m.hum.Health > 0 then
+			if share > 0 and not m.removed and m.hum.Health > 0 then
 				c.apply(m, c.dmg * share, from or c.root.Position, share, light)
 			end
 		end

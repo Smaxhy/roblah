@@ -125,6 +125,14 @@ D.TURN = {
 	down = { "{city} is calm again. The buses are on time. Everybody complains about them, just like before.", "{city} is quieter now. The curfew's gone. The shutters go up one at a time." },
 }
 
+-- ── the News page: under a headline, what you did about that Gate ──
+D.NEWS = {
+	came = "You went in.", let = "You let this one go.", left = "You walked away from this one.", ran = "You ran. Most people did.", there = "You were in that street.",
+	others = "You let it go. {who} went instead.", called = "You called it in.", stood = "You kept people back.",
+	one = "One of them was {who}.", late = "You got there on the last day.",
+	alive = "{n} alive because of it.", alone = "{n} alive because of it: {who}.", is = "One of them is {who}.",
+	shut = "{Gate} is shut. Nobody in the street was hurt.", held = "{Gate} broke, and the street was held until the last one was down.",
+}
 -- ── the page, and the last line of a life ──
 D.EMPTY = {
 	kid = "Nothing yet. When a Gate opens near you one day, what you do about it is written here: who got out, who didn't, and what they said years later.",

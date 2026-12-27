@@ -133,8 +133,8 @@ function Signal:Each(list, wrapped)
 	local conns = table.clone(self.conns)
 	table.insert(deferredQ, { co = coroutine.create(function()
 		for _, d in list do
-			local p = wrapped(d)
-			for _, conn in conns do
+			local there, p = pcall(wrapped, d) -- (gone again before its turn came: nobody hears of it)
+			for _, conn in if there then conns else {} do
 				if conn.Connected then
 					resume(coroutine.create(conn.fn), p)
 				end
@@ -283,8 +283,9 @@ local function lerp(a, b, k: number)
 end
 
 -- ── instance proxies ────────────────────────────────────────────────────────
--- (all strong: a proxy that got collected would lose the signals connected to it)
-local realOf = {}
+-- (proxyOf holds every living one: a proxy that got collected would lose the signals connected to it. A
+-- destroyed one is let go there, `bury`, and these two forget it once no script holds it any more)
+local realOf = setmetatable({}, { __mode = "k" })
 -- Lune (0.10) hands out a new userdata each time an instance is reached (a FindFirstChild, a
 -- property), so a table keyed by the userdata never finds it again. Tables keyed by an instance
 -- go through its own stable id instead: a hidden attribute set the first time it's seen.
@@ -313,9 +314,9 @@ local function byInstance(): any
 	})
 end
 local proxyOf = byInstance()
-local signalsOf = {}
-local propSignals = {}
-local attrSignals = {}
+local signalsOf = setmetatable({}, { __mode = "k" })
+local propSignals = setmetatable({}, { __mode = "k" })
+local attrSignals = setmetatable({}, { __mode = "k" })
 local vpCamera = byInstance() -- ViewportFrame (real) -> Camera (real)
 local avatarOf = byInstance() -- ViewportFrame (real) -> { framing, appearance, ... }
 local cleared = byInstance() -- instance (real) -> { [property] = true }: a reference set to nothing
@@ -502,6 +503,9 @@ local function gridCell(real, parent, pw: number, ph: number, ps: number): (numb
 	end
 	return (at % across) * (w + gx), math.floor(at / across) * (h + gy), w, h
 end
+-- (RIG_REAL: what grows with its content is as tall as that, `needs` below; it was as tall as its Size says,
+-- so a window made to fit had no height at all here)
+local grown: any = nil
 local function absRect(real, depth: number?)
 	depth = (depth or 0) + 1
 	if depth > 64 then
@@ -539,6 +543,9 @@ local function absRect(real, depth: number?)
 	local own = uiScaleOf(real)
 	local bw = size.X.Scale * pw + size.X.Offset * ps
 	local bh = size.Y.Scale * ph + size.Y.Offset * ps
+	if Harness.net.real and grown then
+		bw, bh = grown(real, bw, bh, pw, ph, ps)
+	end
 	-- (a window never grows past its own limit)
 	local limit = (size.X.Scale ~= 0 or size.Y.Scale ~= 0) and real:FindFirstChildOfClass("UISizeConstraint")
 	if limit then
@@ -684,6 +691,28 @@ contentOf = function(holder, w: number, h: number, depth: number): (number, numb
 		return wide, sum
 	end
 	return wide, most
+end
+local grew, grewAt = {} :: { [any]: { number } }, -1
+grown = function(real, w: number, h: number, pw: number, ph: number, ps: number): (number, number)
+	local auto = tostring(readOr(real, "AutomaticSize", "None"))
+	if string.find(auto, "None") or ps <= 0 then
+		return w, h
+	end
+	if grewAt ~= frameNo then
+		grew, grewAt = {}, frameNo
+	end
+	local k = keyOf(real)
+	local r = grew[k]
+	if not r then
+		r = { 0, 0 }
+		grew[k] = r
+		local own = math.max(0.001, uiScaleOf(real))
+		local ok, nw, nh = pcall(needs, real, pw / ps, ph / ps, 1)
+		if ok then
+			r[1], r[2] = nw / own, nh / own
+		end
+	end
+	return math.max(w, r[1] * ps), math.max(h, r[2] * ps)
 end
 -- (a layout's content, or a scrolling page's canvas, in real pixels)
 local function contentSize(real, canvas: boolean?): (number, number)
@@ -852,6 +881,38 @@ function Methods.AddTag(p, tag)
 end
 local locked = setmetatable({}, { __mode = "k" }) -- (RIG_REAL: what was destroyed)
 local gone = setmetatable({}, { __mode = "k" }) -- (destroyed already: once more does nothing, as in Roblox)
+-- WHAT IS DESTROYED IS LET GO. The rig kept every thing it ever made, with its signals and all they
+-- hold: a test that opens a hundred windows grew to four gigabytes, and the machine stopped it.
+-- (RIG_REAL: a script may still read a thing it destroyed, so the thing itself goes when nobody holds it)
+local graves, graveOf, graveN, graveDue = setmetatable({}, { __mode = "v" }), {}, 0, 4000
+local function bury(list)
+	for _, item in list do
+		local real = realOf[item]
+		signalsOf[item], propSignals[item], attrSignals[item], watched[item] = nil, nil, nil, nil
+		if real then
+			proxyOf[real], vpCamera[real], avatarOf[real], born[real] = nil, nil, nil, nil
+			if Harness.net.real then
+				graveN += 1
+				graves[graveN], graveOf[graveN] = item, real
+			end
+		end
+	end
+end
+local function sweepGraves()
+	if graveN < graveDue then
+		return
+	end
+	local n = 0
+	for id, real in graveOf do
+		if graves[id] == nil then
+			graveOf[id] = nil
+			pcall(real.Destroy, real)
+		else
+			n += 1
+		end
+	end
+	graveDue = graveN + math.max(2000, n // 2)
+end
 function Methods.Destroy(p)
 	local real = realOf[p]
 	-- (or gone with whatever it stood in: Lune raises for anything asked of it then)
@@ -910,8 +971,10 @@ function Methods.Destroy(p)
 			d.Parent = nil
 		end
 		real.Parent = nil
+		bury(list)
 		return
 	end
+	bury(list)
 	real:Destroy()
 end
 function Methods.GetChildren(p)
@@ -1301,6 +1364,13 @@ meta.__index = function(p, key)
 			return nil
 		end
 	end
+	if key == "Health" or key == "MaxHealth" then
+		-- (Lune knows no default for them: a new Humanoid has 100 of both)
+		local okH, n = pcall(function()
+			return real[key]
+		end)
+		return if okH and n ~= nil then n else 100
+	end
 	if key == "AssemblyLinearVelocity" or key == "AssemblyAngularVelocity" then
 		-- (nothing moves by itself here: standing still unless something set it)
 		local okV, vel = pcall(function()
@@ -1580,6 +1650,9 @@ local function frameSignal()
 end
 local function step()
 	frameNo += 1
+	if frameNo % 60 == 0 then
+		sweepGraves()
+	end
 	if #newborn > 0 then
 		local list = newborn
 		newborn = {}

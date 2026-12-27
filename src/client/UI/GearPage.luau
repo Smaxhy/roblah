@@ -380,16 +380,17 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		Kit.list(6).Parent = left
 		local plate = new("Frame", { Name = "NamePlate", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, plateH - 6), LayoutOrder = 1, ZIndex = 2, Parent = left })
 		local figure = AvatarView.new(ctx, { size = UDim2.fromOffset(midW, figureH - stripH), framing = "full", chart = true, zIndex = 2 })
-		-- (the place you stand in: your class's crest behind you, its light coming up from the floor)
+		-- (the place you stand in: your class's crest behind you, blue light coming up from the floor. The class's
+		-- own colour stays on the crest and the edge: washed over navy, a warm one turned the stage brown)
 		local class = HunterUi.lifeClass(life)
 		local def = class and Theme.classes[string.lower(class)]
 		local tint = if def then Theme.classColor(class) else C.accent
 		local floor = new("Frame", { Name = "Floor", BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ClipsDescendants = true, Position = UDim2.fromOffset(px + 14, 0), Size = UDim2.new(1, -2 * (px + 14), 0, figureH), ZIndex = 1, Parent = slots }, {
 			Kit.corner(8),
 			Kit.stroke(tint, 1, 0.7),
-			new("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.panelLo:Lerp(tint, 0.05)), ColorSequenceKeypoint.new(0.5, C.panelLo:Lerp(tint, 0.13)), ColorSequenceKeypoint.new(1, C.panelLo:Lerp(tint, 0.42)) }) }),
+			new("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.panelLo), ColorSequenceKeypoint.new(0.55, C.panel:Lerp(C.accent, 0.1)), ColorSequenceKeypoint.new(1, C.panelHi:Lerp(C.accent, 0.4)) }) }),
 		})
-		local crest = if def then HunterUi.classIcon(class, math.floor(math.min(figureH, midW) * 0.92), C.panelLo:Lerp(tint, 0.24)) else Emblem.make("tab.you", math.floor(figureH * 0.5), C.panelLo:Lerp(tint, 0.2))
+		local crest = if def then HunterUi.classIcon(class, math.floor(math.min(figureH, midW) * 0.92), C.panelHi:Lerp(C.accent, 0.12):Lerp(tint, 0.16)) else Emblem.make("tab.you", math.floor(figureH * 0.5), C.panelLo:Lerp(tint, 0.2))
 		crest.AnchorPoint, crest.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.42)
 		crest.Parent = floor
 		figure.frame.BackgroundTransparency = 1

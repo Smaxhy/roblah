@@ -80,11 +80,11 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 	if type(v) ~= "table" then
 		-- (the window is up at once, and says so if the answer never comes: UI/Kit fetch)
 		local wait: any
-		wait = Shared.fetch({ parent = gui, name = "LadderPanel", title = "Your class", size = Vector2.new(480, 620), zIndex = 60, onClose = function()
+		wait = Shared.fetch({ parent = gui, name = "LadderPanel", title = "Your class", max = Vector2.new(760, 700), sheet = true, zIndex = 60, onClose = function()
 			LadderPanel.close()
 		end }, function()
-			local res = call("hwLadder")
-			return res and res.ladder
+			local res, why = Shared.good(call("hwLadder"))
+			return res and res.ladder, why
 		end, function(view)
 			local with = table.clone(o)
 			with.view = view

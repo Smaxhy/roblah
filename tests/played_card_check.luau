@@ -9,6 +9,11 @@
 	  a clock    waits while you read, runs, stands still while something covers the card, and when it
 	             is over the late choice is what happened; switched off in Settings there's no clock
 	             and doing nothing is a button
+	  look       rings on the things in the picture, all of them in it and none over another; what one
+	             tells you, the choice it opens, and no more looks than there's time for
+	  hands      a thumb that plays it: held in the band, on the beat, along the line; the server
+	             says the same as the screen; "Let it play out" does it without you
+	  who first  faces and needs, the first stays on the card, the third is the one you didn't get to
 	  all        nothing lies over a choice, every choice is on the screen and can be pressed, with
 	             reduced motion too, and nothing is left running when the card has gone
 ]]
@@ -187,6 +192,220 @@ local function play()
 	check(h.serverLife().flags.tl_exam_hid == true, "and it's what happens")
 	h.actions.setSetting("storyClock", true)
 	h.settle()
+
+	-- ── looking round ──
+	States.playOff(h)
+	States.play(h, "tl_lights_1", 6)
+	local look = card()
+	local spots = h.findAll("Spot")
+	check(#spots == 4, "look: a ring on each thing", #spots)
+	local bx0, by0, bx1, by1 = rect(on("Scene"))
+	for i, b in spots do
+		local x0, y0, x1, y1 = rect(b)
+		local name = tostring(b:GetAttribute("Label"))
+		check(x0 >= bx0 and x1 <= bx1 and y0 >= by0 and y1 <= by1, "look: the ring on '" .. name .. "' is in the picture", string.format("%d..%d in %d..%d, %d..%d in %d..%d", x0, x1, bx0, bx1, y0, y1, by0, by1))
+		check(x1 - x0 >= 44, "look: '" .. name .. "' is big enough for a thumb", x1 - x0)
+		for j = i + 1, #spots do
+			local u0, v0, u1, v1 = rect(spots[j])
+			check(x1 <= u0 or u1 <= x0 or y1 <= v0 or v1 <= y0, "look: '" .. name .. "' and '" .. tostring(spots[j]:GetAttribute("Label")) .. "' don't lie on each other")
+		end
+	end
+	local function eyes(): number
+		local n = 0
+		for _, d in on("Eyes"):GetChildren() do
+			if d.Name == "Look" and d.Size.X.Offset > 7 then
+				n += 1
+			end
+		end
+		return n
+	end
+	check(#choices() == 1 and not h.choice("Knock on the wall"), "look: what you haven't found isn't a choice yet", #choices())
+	check(eyes() == 2, "look: time for two", eyes())
+	States.spot(h, "The wall")
+	h.wait(0.6)
+	check(card() == look, "look: the card stays where it is")
+	check(on("LookTitle").Text == "THE WALL" and string.find(said(), "small crying", 1, true) ~= nil, "look: it tells you", said())
+	check(#choices() == 2 and on("FoundTag") ~= nil, "look: and it opens a choice, marked", #choices())
+	check(eyes() == 1, "look: time for one more", eyes())
+	fits("look: ")
+	States.spot(h, "The wall")
+	check(eyes() == 1, "look: hearing it again costs nothing", eyes())
+	if device == "pc" then
+		-- (two choices are 1 and 2; the rings go on from there, from the left)
+		key("Three")
+		h.settle()
+		h.wait(1)
+	else
+		States.spot(h, "The drawer")
+	end
+	check(on("LookTitle").Text == "THE DRAWER", "look: the second one", on("LookTitle").Text)
+	check(#choices() == 3, "look: both together open another", #choices())
+	check(eyes() == 0, "look: the time is up", eyes())
+	for _, b in h.findAll("Spot") do
+		if b:GetAttribute("Label") == "The clock" then
+			h.press(b)
+		end
+	end
+	h.settle()
+	h.wait(0.4)
+	check(on("LookTitle").Text == "THE DRAWER" and h.serverLife().play.seen.clock == nil, "look: there's no third look")
+	check(press("Push the torch", 1.6), "look: the choice you found")
+	check(h.serverLife().flags.tl_lights_torch == true, "look: and it happens")
+
+	-- ── your hands ──
+	-- (a thumb on the big button, or a finger on the board)
+	local function down(b: any)
+		States.touch(h, b, "InputBegan")
+	end
+	local function up(b: any)
+		States.touch(h, b, "InputEnded")
+	end
+	local function over(tag: string): string
+		local grade = nil
+		h.waitFor(function()
+			local box = on("Hands")
+			grade = box and box:GetAttribute("Grade") or grade
+			return grade ~= nil
+		end, 25, tag .. "it never ended")
+		h.wait(1.6)
+		return grade
+	end
+	check(h.serverLife().pending == "tl_lights_2" and on("Hands") ~= nil, "beat: the next card is something to do", h.serverLife().pending)
+	h.wait(2.5)
+	check(on("Hands"):GetAttribute("Grade") == nil and #h.findAll("Beat") > 0, "beat: nothing starts until you do")
+	fits("beat: ")
+	local b = on("HandsButton")
+	down(b)
+	up(b)
+	local ring = on("Ring")
+	for _ = 1, 60 * 14 do
+		h.wait(1 / 60)
+		if not on("Hands") or on("Hands"):GetAttribute("Grade") then
+			break
+		end
+		for _, d in on("Board"):GetChildren() do
+			if d.Name == "Beat" and d.Visible and d.BackgroundTransparency == 0 and math.abs(d.Position.X.Scale - ring.Position.X.Scale) < 0.012 then
+				down(b)
+				up(b)
+				break
+			end
+		end
+	end
+	check(over("beat: ") == "good", "beat: on every beat is good")
+	local function last(): string
+		-- (what the life's log says was chosen)
+		local list = h.serverLife().log or {}
+		for i = #list, 1, -1 do
+			local en = list[i]
+			if en.kind == "event" and en.choice then
+				return en.choice
+			end
+		end
+		return ""
+	end
+	check(last() == "She knocked back", "beat: and the server heard the same", last())
+
+	States.playOff(h)
+	States.play(h, "tl_drill_2", 16, nil, function(life)
+		life.stats.strength = 40
+	end)
+	b = on("HandsButton")
+	down(b)
+	local held, was = true, on("Pin").Position.X.Scale
+	for _ = 1, 6 * 14 do
+		h.wait(1 / 6)
+		local box = on("Hands")
+		if not box or box:GetAttribute("Grade") then
+			break
+		end
+		-- (a thumb, six times a second: where the mark is, and how fast it's going)
+		local at = on("Pin").Position.X.Scale
+		local speed = (at - was) * 6
+		was = at
+		local want = at + speed * 0.2 < on("Zone").Position.X.Scale
+		if want ~= held then
+			held = want
+			if held then
+				down(b)
+			else
+				up(b)
+			end
+		end
+	end
+	local grade = over("hold: ")
+	check(grade ~= "poor", "hold: a thumb that follows the band holds the door", grade)
+	check(last() == (if grade == "good" then "The door held" else "It held, just about"), "hold: and the server says the same", last())
+
+	-- (left alone: it's done without you)
+	States.playOff(h)
+	States.play(h, "tl_drill_2", 16)
+	h.wait(4)
+	check(h.serverLife().pending == "tl_drill_2", "hold: it waits for you for as long as you like")
+	check(press("Let it play out", 1.6), "hold: or it plays out")
+	check(h.serverLife().pending ~= "tl_drill_2", "hold: without you")
+
+	States.playOff(h)
+	States.play(h, "tl_sign_1", 15)
+	local pad = on("Board")
+	local px0, _, px1 = rect(pad)
+	local hx0, _, hx1 = rect(on("Hands"))
+	check(px0 >= hx0 and px1 <= hx1, "trace: the pad is inside its box", string.format("%d..%d in %d..%d", px0, px1, hx0, hx1))
+	local marks = {}
+	for _, m in pad:GetChildren() do
+		if m.Name == "Mark" then
+			table.insert(marks, m)
+		end
+	end
+	local function finger(kind: string, i: number)
+		States.touch(h, pad, kind, marks[i].Position.X.Scale, marks[i].Position.Y.Scale)
+	end
+	finger("InputBegan", 1)
+	for i = 2, #marks do
+		finger("InputChanged", i)
+		h.wait(1 / 60)
+	end
+	check(over("trace: ") == "good", "trace: along the line is good")
+	check(h.serverLife().flags.tl_sign_neat == true, "trace: and the server saw the same line")
+
+	-- ── who first ──
+	States.playOff(h)
+	States.play(h, "tl_drill_1", 16)
+	local first = card()
+	check(#choices() == 3 and #h.findAll("Need") == 3, "who first: three people and what they need", #choices())
+	fits("who first: ")
+	check(press("Ona"), "who first: one of them")
+	check(card() == first and on("Been") ~= nil, "who first: she stays on the card, first")
+	check(#choices() == 3 and not h.choice("Ona"), "who first: the other two, or only her", #choices())
+	check(press("Ilho", 1.6), "who first: and then another")
+	local due = nil
+	for _, s in h.serverLife().scheduled do
+		due = if string.sub(s.event, 1, 9) == "tl_drill_" then s.event else due
+	end
+	check(due == "tl_drill_tak", "who first: the one you didn't get to is a story for later", due)
+	check(h.serverLife().pending == "tl_drill_2", "who first: and it goes on", h.serverLife().pending)
+
+	-- ── a controller ──
+	States.playOff(h)
+	local real = uis.GetLastInputType
+	uis.GetLastInputType = function()
+		return Enum.UserInputType.Gamepad1
+	end
+	States.play(h, "tl_drill_2", 16)
+	local gui = h.service("GuiService")
+	check(gui.SelectedObject ~= nil and gui.SelectedObject.Name == "HandsButton", "controller: it starts on the thing to do", gui.SelectedObject and gui.SelectedObject.Name)
+	local function pad1(kind: string)
+		uis[kind]:Fire({ KeyCode = Enum.KeyCode.ButtonA, UserInputType = Enum.UserInputType.Gamepad1, UserInputState = Enum.UserInputState.Begin, Position = roblox.Vector3.new(0, 0, 0) }, true)
+	end
+	pad1("InputBegan")
+	h.wait(0.6)
+	pad1("InputEnded")
+	h.wait(0.6)
+	check(on("Pin").Position.X.Scale ~= 0.35, "controller: A holds it")
+	for _, c in choices() do
+		check(c.Selectable == false, "controller: the stick can't wander to '" .. tostring(c:GetAttribute("Label")) .. "' while it runs")
+	end
+	uis.GetLastInputType = real
+	over("controller: ")
 
 	-- ── reduced motion ──
 	States.playOff(h)

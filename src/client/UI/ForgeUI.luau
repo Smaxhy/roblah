@@ -320,9 +320,11 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		end
 		if res.forge then
 			view = res.forge
+			Kit.keep("forge", view)
 		end
 		if res.craft then
 			craft = res.craft
+			Kit.keep("forge/craft", craft)
 		end
 		return res
 	end
@@ -759,7 +761,18 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			return
 		end
 		if not craft then
-			Kit.empty(body, "Counting your crystals...", order())
+			Kit.ask({ parent = body, order = order(), key = "forge/craft", shape = "rows", count = 4, closed = function()
+				return mode ~= "craft" or craft ~= nil or not root.Parent
+			end, ask = function(): (any, any)
+				local res, why = Kit.good(call("crView", nil))
+				return res and res.craft, why
+			end, show = function(c, old)
+				craft = c
+				render()
+				if old then
+					craft = nil -- (from before: the newest is on its way)
+				end
+			end })
 			return
 		end
 		if part.craft == "crystals" then
@@ -1065,20 +1078,22 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 	renderFoot = function()
 		empty(foot)
 	end
-	-- the first look: "coming up", then the forge, or a button to ask once more
-	local failed = false
-	local function firstLook()
-		failed = false
+	-- (UI/Kit ask: soft shapes while it comes, a line when it is slow, TRY AGAIN when it doesn't)
+	local asking = Kit.ask({ parent = body, key = "forge", shape = "rows", count = 5, go = false, closed = function()
+		return not root.Parent
+	end, ask = function(): (any, any)
+		local res, why = Kit.good(call("fgOpen", nil))
+		return res and res.forge, why
+	end, show = function(v)
+		view = v
 		render()
-		task.spawn(function()
-			ask("fgOpen", nil)
-			failed = view == nil
-			render()
-		end)
-	end
+	end })
 	render = function()
 		if not root.Parent or stage.busy() then
 			return
+		end
+		if not view then
+			return -- (what is coming stands there)
 		end
 		local page = mode .. "|" .. tostring(part[mode]) .. "|" .. tostring(family) .. "|" .. tostring(socket) .. "|" .. tostring(swapping)
 		local keep = if page == lastPage then body.CanvasPosition else Vector2.zero
@@ -1086,14 +1101,6 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		empty(body)
 		empty(foot)
 		n = 0
-		if not view then
-			if failed then
-				Kit.again(body, "The forge didn't answer.", order(), firstLook)
-			else
-				Kit.empty(body, "The fire is coming up...", order())
-			end
-			return
-		end
 		local want, none = mode == "enchant" and family ~= nil or mode == "shop", #(view.weapons or {}) == 0
 		if want ~= tight or none ~= bare then
 			tight, bare = want, none
@@ -1157,13 +1164,6 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		end
 		mode, pick, armed = id, nil, nil
 		render()
-		if id == "craft" and not craft then
-			task.spawn(function()
-				if ask("crView", nil) then
-					render()
-				end
-			end)
-		end
 	end })
 	place()
 	Kit.onChange(root, "AbsoluteSize", function()
@@ -1174,9 +1174,10 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 	end)
 	Kit.onChange(foot, "AbsoluteSize", fitBody)
 	Motion.enter(panel, 0.98)
-	render()
-	if not first then
-		firstLook()
+	if first then
+		asking.set(first)
+	else
+		asking.go()
 	end
 	-- (the names this screen's parts had before still open the right page)
 	local OLD = { weapon = { "forge", "weapon" }, armor = { "forge", "armour" }, list = { "forge", "weapon" }, workshop = { "craft", "work" }, buy = { "shop", "buy" }, sell = { "shop", "sell" }, rules = { "help" } }
@@ -1207,13 +1208,6 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			end
 			tabs.set(mode)
 			render()
-			if mode == "craft" and not craft then
-				task.spawn(function()
-					if ask("crView", nil) then
-						render()
-					end
-				end)
-			end
 		end,
 	}
 end

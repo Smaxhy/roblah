@@ -17,6 +17,7 @@ local Theme = require(script.Parent:WaitForChild("Theme"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Notices = require(script.Parent.Parent:WaitForChild("Notices")) :: any
 local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
+local Emblem = require(script.Parent:WaitForChild("Emblem")) :: any
 local GuildLogo = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("GuildLogo")) :: any
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
@@ -178,6 +179,21 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 				Kit.caps({ Name = "Section", Text = "This year and before", TextSize = 12, FontFace = F.display, TextColor3 = C.sub, LayoutOrder = -1, Size = UDim2.new(1, 0, 0, 20), Parent = body })
 			end
 		end
+		-- how the city is, since which Gate: and the way to the page of what you did about it
+		local s = board.streets
+		if type(s) == "table" then
+			local color = if s.level == 2 then C.crimsonHi elseif s.level == 1 then Theme.tint.orange else C.good
+			Kit.row({
+				name = "Streets", parent = body, order = 0, icon = Emblem.make("tab.city", 22, color, color),
+				title = tostring(board.city or "Your city") .. (if s.level == 2 then " is in chaos" elseif s.level == 1 then " is uneasy" else " is calm"),
+				sub = (if s.level > 0 and s.why then "Since " .. tostring(s.why) .. " broke. " else "") .. tostring(s.line or ""),
+				open = opts ~= nil and opts.choices ~= nil or nil,
+				onClick = if opts and opts.choices then function()
+					Board.close()
+					opts.choices()
+				end else nil,
+			})
+		end
 		if #board.news == 0 then
 			Kit.empty(body, if board.beforeGates then "Each year's news goes here. There are no Gates yet." else "Each year's news goes here.", 1, nil, "incidents")
 			return
@@ -188,7 +204,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 			local item = entry(body, i, if n.tag == "live" then C.crimson else nil, if narrow then nil else function(slot)
 				pill(slot, tag, tagColor, 1, 96).Position = UDim2.fromOffset(0, 1)
 				return 96
-			end, n.text, TONES[n.tone or "plain"])
+			end, n.text, TONES[n.tone or "plain"], n.you)
 			-- (a phone: the tag stands over the words; beside them it left half the width for eight short lines)
 			if narrow then
 				pill((item :: any).Words, tag, tagColor, 0)

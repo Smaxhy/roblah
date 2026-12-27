@@ -32,8 +32,23 @@ Tales.SLOTS = {
 
 -- id, its first card, and the slots it can take
 Tales.LIST = {
+	{ id = "lights", first = "tl_lights_1", slots = { "child" } },
+	{ id = "soup", first = "tl_soup_1", slots = { "child" } },
+	{ id = "dog", first = "tl_dog_1", slots = { "child" } },
 	{ id = "exam", first = "tl_exam_1", slots = { "school" } },
+	{ id = "drill", first = "tl_drill_1", slots = { "school" } },
+	{ id = "sign", first = "tl_sign_1", slots = { "school" } },
 	{ id = "ring", first = "tl_ring_1", slots = { "young", "climb" } },
+	{ id = "key", first = "tl_key_1", slots = { "young", "climb", "peak" } },
+	{ id = "loud", first = "tl_loud_1", slots = { "young", "climb" } },
+	{ id = "line", first = "tl_line_1", slots = { "young", "climb" } },
+	{ id = "live", first = "tl_live_1", slots = { "climb", "peak" } },
+	{ id = "tree", first = "tl_tree_1", slots = { "climb", "peak" } },
+	{ id = "knock", first = "tl_knock_1", slots = { "climb", "peak" } },
+	{ id = "water", first = "tl_water_1", slots = { "peak" } },
+	{ id = "bench", first = "tl_bench_1", slots = { "old" } },
+	{ id = "hands", first = "tl_hands_1", slots = { "old" } },
+	{ id = "shelf", first = "tl_shelf_1", slots = { "old" } },
 } :: { any }
 
 local function hash(s: string): number

@@ -1600,6 +1600,11 @@ function Sim:threadOf(life: any, event: any): any
 	if event.thread then
 		return { kind = event.thread }
 	end
+	-- (somebody of the family: the band says who. Games/BitLeveling/Family)
+	local kin = pack.family and pack.family.named(life, event.id)
+	if kin then
+		return { kind = "people", label = kin }
+	end
 	if event.story and self.storylinesById[event.story] then
 		return { kind = "story", label = self.storylinesById[event.story].name }
 	end

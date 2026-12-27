@@ -247,13 +247,47 @@ CityLife.peopleOn = function(node: any): boolean
 	return S ~= nil and peopleOn(node)
 end
 
+-- A ROAD THAT'S SHUT: no car turns into it while a wreck lies on it (server/HunterLive/CityOrder)
+local shut: { [any]: { [string]: boolean } } = {}
+function CityLife.closeRoad(id: any, pos: Vector3, radius: number): number
+	local lanes, n = {}, 0
+	for key, a in (S and S.map and S.map.roads.nodes) or {} do
+		for to in a.links do
+			local b = S.map.roads.nodes[to]
+			if b then
+				local x, z = b.pos.X - a.pos.X, b.pos.Z - a.pos.Z
+				local px, pz = pos.X - a.pos.X, pos.Z - a.pos.Z
+				local k = math.clamp((px * x + pz * z) / math.max(1, x * x + z * z), 0, 1)
+				if (px - x * k) ^ 2 + (pz - z * k) ^ 2 < radius * radius then
+					lanes[key .. ">" .. to] = true
+					n += 1
+				end
+			end
+		end
+	end
+	shut[id] = lanes
+	return n
+end
+function CityLife.openRoad(id: any)
+	shut[id] = nil
+end
+local function closed(lane: string): boolean
+	for _, lanes in shut do
+		if lanes[lane] then
+			return true
+		end
+	end
+	return false
+end
+CityLife.closed = closed
+
 local function spawnCar(parent: Instance, keys: { string }): any?
 	local nodes = S.map.roads.nodes
 	for _ = 1, 30 do
 		local a = nodes[keys[math.floor(S.rand() * #keys) + 1]]
 		local opts = {}
 		for to, dir in a.links do
-			if not S.occupied[a.key .. ">" .. to] then
+			if not S.occupied[a.key .. ">" .. to] and not closed(a.key .. ">" .. to) then
 				table.insert(opts, { to, dir })
 			end
 		end
@@ -288,10 +322,14 @@ local function stepCar(car: any)
 			return
 		end
 		-- straight on most often, a turn now and then; back the way it came only at a dead end
-		local opts, total = {}, 0
+		-- (nor where the only other way is shut)
+		local opts, total, ways = {}, 0, 0
+		for to in b.links do
+			ways += if closed(b.key .. ">" .. to) then 0 else 1
+		end
 		for to, dir in b.links do
 			local back = dir:Dot(car.dir) < -0.5
-			if not S.occupied[b.key .. ">" .. to] and (not back or b.degree == 1) then
+			if not S.occupied[b.key .. ">" .. to] and not closed(b.key .. ">" .. to) and (not back or b.degree == 1 or ways <= 1) then
 				local w = if dir:Dot(car.dir) > 0.5 then 3 else 1
 				table.insert(opts, { to, dir, w })
 				total += w
