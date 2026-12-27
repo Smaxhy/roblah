@@ -4693,6 +4693,8 @@ function HunterLive.start(opts: any?)
 		local room = d.room
 		return {
 			inGate = true,
+			rank = d.rank,
+			kind = d.kind,
 			duel = d.kind == "duel",
 			exitLocked = d.exitLocked,
 			title = tostring(d.title or "The Gate"),

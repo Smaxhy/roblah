@@ -2350,12 +2350,47 @@ function CombatHud:summary(d: any)
 	local w = math.min(if group and self.wide then 640 else 420, self.w - 2 * self.m)
 	-- (a phone's group results are tall: from the top, clear of the thumb controls)
 	local top = group and not self.wide
-	local f = plate({ Name = "Summary", AnchorPoint = Vector2.new(0.5, if top then 0 else 0.5), Position = if top then UDim2.new(0.5, 0, 0, 72) else UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(w, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 20, Parent = self.root }, color, 0.06)
-	Kit.padding(16, 18, 16, 18).Parent = f
-	Kit.list(8).Parent = f
+	local low = self.h < 520 -- (a phone on its side)
+	-- (never past the edge of the screen: six Hunters and what you found are taller than a phone. What
+	-- doesn't fit is scrolled, and the two ways on stay in sight under it)
+	local HEAD, FOOT = if low then 66 else 84, 68
+	local most = math.floor(if top then self.h - 72 - 20 elseif low then self.h - 16 else self.h * 0.84 - 16)
+	local whole = plate({
+		Name = "Summary",
+		AnchorPoint = Vector2.new(0.5, if top then 0 else 0.5),
+		Position = if top then UDim2.new(0.5, 0, 0, 72) else UDim2.fromScale(0.5, if low then 0.5 else 0.42),
+		Size = UDim2.fromOffset(w, most),
+		ZIndex = 20,
+		Parent = self.root,
+	}, color, 0.06)
+	new("UISizeConstraint", { MaxSize = Vector2.new(w, most), Parent = whole })
+	-- (the head every window has: the place's own picture, the word over it. The fight is over, so it may
+	-- cost a little; what follows is listed on a page of its own under it)
+	whole.ClipsDescendants = true
+	Kit.hero({ parent = whole, scene = if d.kind == "duel" then "hunter_training" else "gate_street", seed = 7, color = color, height = HEAD, zIndex = 20, radius = 10 })
+	local f = new("ScrollingFrame", {
+		Name = "Page",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(0, HEAD),
+		Size = UDim2.new(1, 0, 1, -HEAD - FOOT),
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		ScrollBarThickness = 3,
+		ScrollBarImageColor3 = C.strokeHi,
+		ZIndex = 20,
+		Parent = whole,
+	}, {
+		Kit.padding(12, 18, 6, 18),
+		Kit.list(8),
+	})
+	Kit.foot(f, C.panel, 22)
+	Kit.hug(whole, f, 200)
+	local foot = new("Frame", { Name = "Foot", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, -14), Size = UDim2.new(1, -36, 0, 44), ZIndex = 21, Parent = whole })
 	local rank = Theme.rankIndex(d.rank)
-	label({ Name = "Title", Text = if d.kind == "duel" then (if d.state == "won" then "DUEL WON" elseif d.state == "lost" then "DUEL LOST" else "DUEL ENDED") else e[1], Size = UDim2.new(1, 0, 0, 34), FontFace = F.title, TextSize = if self.wide then 28 else 28, TextColor3 = if d.state == "won" then C.text else color:Lerp(WHITE, 0.2), LayoutOrder = 1, ZIndex = 21, Parent = f })
-	label({ Name = "Where", Text = string.format("%s%s", if rank then RANKS[rank] .. "-RANK  ·  " else "", string.upper(tostring(d.title or (KIND_WORD[d.kind or "raid"] or "GATE")))), Size = UDim2.new(1, 0, 0, 14), FontFace = F.title, TextSize = 12, TextColor3 = if rank then Theme.rankColors[rank]:Lerp(WHITE, 0.3) else C.sub, LayoutOrder = 2, ZIndex = 21, Parent = f })
+	label({ Name = "Title", Text = if d.kind == "duel" then (if d.state == "won" then "DUEL WON" elseif d.state == "lost" then "DUEL LOST" else "DUEL ENDED") else e[1], Position = UDim2.fromOffset(18, HEAD - 64), Size = UDim2.new(1, -36, 0, 32), FontFace = F.title, TextSize = if self.wide then 28 else 28, TextColor3 = if d.state == "won" then C.text else color:Lerp(WHITE, 0.2), LayoutOrder = 1, ZIndex = 23, Parent = whole })
+	label({ Name = "Where", Text = string.format("%s%s", if rank then RANKS[rank] .. "-RANK  ·  " else "", string.upper(tostring(d.title or (KIND_WORD[d.kind or "raid"] or "GATE")))), Position = UDim2.fromOffset(18, HEAD - 30), Size = UDim2.new(1, -36, 0, 16), FontFace = F.title, TextSize = 12, TextColor3 = if rank then Theme.rankColors[rank]:Lerp(WHITE, 0.3) else C.sub, LayoutOrder = 2, ZIndex = 23, Parent = whole })
 	local line = if d.kind == "duel" then "" else e[2]
 	local sum = d.summary
 	if group and d.early then
@@ -2365,7 +2400,8 @@ function CombatHud:summary(d: any)
 	end
 	label({ Name = "Line", Text = line, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextWrapped = true, LayoutOrder = 3, ZIndex = 21, Parent = f })
 	if group then
-		GroupResults.new(f, d.results, { wide = self.wide, z = 21, order = 4 })
+		-- (what YOU earned comes first, the others under it)
+		GroupResults.new(f, d.results, { wide = self.wide, z = 21, order = if type(haulOf(d)) == "table" then 5 else 4 })
 	elseif type(sum) == "table" and not d.clear then
 		local grid = new("Frame", { Name = "Numbers", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 52), LayoutOrder = 4, ZIndex = 21, Parent = f }, {
 			new("UIGridLayout", { CellSize = UDim2.new(0.25, -6, 1, 0), CellPadding = UDim2.fromOffset(8, 0), SortOrder = Enum.SortOrder.LayoutOrder }),
@@ -2386,7 +2422,7 @@ function CombatHud:summary(d: any)
 		if not group and d.clear then
 			f.Line.Visible = false -- (GATE CLEARED says it)
 		end
-		self.haul = HaulCard.make(f, d.clear or { haul = d.got }, { wide = self.wide, z = 21, order = 5, most = if self.h < 520 then 4 else 6 })
+		self.haul = HaulCard.make(f, d.clear or { haul = d.got }, { wide = self.wide, z = 21, order = 4, most = if self.h < 520 then 4 else 6 })
 		if self.s.haulShown == d.id then
 			self.haul:finish() -- (drawn again for a new window size: not played twice)
 		end
@@ -2395,14 +2431,14 @@ function CombatHud:summary(d: any)
 	-- (a loan: what the bank took of this raid's pay, and what is left of it)
 	if type(d.loan) == "table" and (tonumber(d.loan.n) or 0) > 0 then
 		local left = tonumber(d.loan.left) or 0
-		label({ Name = "Loan", Text = string.format("Your loan: the bank took a tenth of the pay, %s. %s", Format.money(d.loan.n), if left > 0 then string.format("%s left to pay.", Format.money(left)) else "It's paid off."), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiBold, TextSize = 13, TextColor3 = K.gold, TextWrapped = true, LayoutOrder = 5, ZIndex = 21, Parent = f })
+		label({ Name = "Loan", Text = string.format("Your loan: the bank took a tenth of the pay, %s. %s", Format.money(d.loan.n), if left > 0 then string.format("%s left to pay.", Format.money(left)) else "It's paid off."), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiBold, TextSize = 13, TextColor3 = K.gold, TextWrapped = true, LayoutOrder = 6, ZIndex = 21, Parent = f })
 	end
 	-- (the powers this Gate gave you, each its mark and its name)
 	if d.kind ~= "duel" and self.gatePowers then
 		self:powersLine(f, self.gatePowers, 7)
 	end
 	local two = d.kind ~= "duel" and not d.early
-	local go = Kit.button({ name = "Continue", style = "primary", text = if two then "Stay in the city" else "Continue", textSize = if two then 14 else 17, size = UDim2.new(1, 0, 0, 44), order = 8, zIndex = 21, parent = f })
+	local go = Kit.button({ name = "Continue", style = "primary", text = if two then "Stay in the city" else "Continue", textSize = if two then 14 else 17, size = UDim2.fromScale(1, 1), zIndex = 21, parent = foot })
 	-- (read, and closed by hand: with nothing more since, the card outside has nothing to add)
 	local function read()
 		local now = self.s.dungeon
@@ -2415,17 +2451,15 @@ function CombatHud:summary(d: any)
 	end)
 	-- (and the same way home as the corner's MY LIFE)
 	if two then
-		local ways = new("Frame", { Name = "Ways", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 8, ZIndex = 21, Parent = f })
 		go.Size = UDim2.new(0.5, -4, 1, 0)
-		go.Parent = ways
-		Kit.button({ name = "MyLife", text = "Back to my life", textSize = 14, cut = 10, size = UDim2.new(0.5, -4, 1, 0), position = UDim2.fromScale(1, 0), anchor = Vector2.new(1, 0), zIndex = 21, parent = ways, onClick = function()
+		Kit.button({ name = "MyLife", text = "Back to my life", textSize = 14, cut = 10, size = UDim2.new(0.5, -4, 1, 0), position = UDim2.fromScale(1, 0), anchor = Vector2.new(1, 0), zIndex = 21, parent = foot, onClick = function()
 			read()
 			self:act("life")
 		end })
 	end
-	self.summaryFrame = f
+	self.summaryFrame, self.summaryPage = whole, f
 	pcall(self.paintTracker, self)
-	Layers.open(f, { kind = "results", close = function()
+	Layers.open(whole, { kind = "results", close = function()
 		read()
 		self:act("continue")
 	end })
@@ -2574,7 +2608,7 @@ function CombatHud:found(bag: any, words: { string }): boolean
 	return true
 end
 function CombatHud:paintFound()
-	local f, s = self.summaryFrame, self.s.found
+	local f, s = self.summaryFrame and self.summaryPage, self.s.found
 	if not f or not s then
 		return
 	end
