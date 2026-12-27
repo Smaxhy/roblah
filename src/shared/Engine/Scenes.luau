@@ -15,16 +15,20 @@
 		        late: the choice that happens when the time is up. The screen counts, and it can be
 		        switched off (Settings): then it's a button like the others
 		look    { most = 3, line = "...", dark?, spots = { { id, name, say, at = { x, z, y? }, prop, note } } }
-		        (the picture is what you see: x from -4.5 to 4.5, z about 0.5. dark: the lights are out)
+		        (the picture is what you see: x from -4.5 to 4.5, z about 0.5. dark: the lights are out.
+		        A spot can have `requires`: something only some lives have. Four at most are there: those
+		        first, then the others; without `at` they stand in a row)
 		        a choice with found = "id" (or a list: all of them) comes up once that was looked at
 		hands   { how = "hold" | "beat" | "trace", stat, level, seconds, shape, skin, line, button,
 		          ends = { good = 1, fair = 2, poor = 3 } }      the rules: Engine/Hands
 		first   { most = 2, line = "...", at = { { who = WHO, line = "..." }, ... } }   one per choice
+		        (mark = an emblem's name instead of who: a thing or a place, not a person)
 		        a choice's result is what happens when you go there first, `second` when you go there
 		        after somebody else, `missed` when you never get there
 
 	WHO     { role = "pal" | "rival" | "mentor" | "kin" } (this life's own people), { rel = "mother" },
-	        { name = "Mrs. Oh", age = 71, look = {} } or { cast = "id" }. {who} in the words is their name.
+	        { name = "Mrs. Oh", age = 71, look = {} }, { cast = "id" }, or { name = "The voice", eyes =
+	        { r, g, b } } (nobody you can see). {who} in the words is their name.
 
 	WHAT THE SCREEN SENDS is only ever "I pressed that one", as the choice's number:
 		1..n    the card's own choices          98   enough: go with what I have (first)
@@ -127,6 +131,9 @@ function Scenes.who(sim: any, life: any, who: any): any
 		return { name = sp.name, title = sp.title, appearance = if sp.look then { look = sp.look, age = who.age or 34, form = "human" } else nil, creature = sp.creature }
 	end
 	local name = sim:render(life, who.name or "Somebody")
+	if who.eyes then
+		return { name = name, title = if who.title then sim:render(life, who.title) else nil, creature = { eye = who.eyes } }
+	end
 	local appearance = sim:npcAppearance(name, nil, who.age)
 	appearance.person = Scenes.dressed(name, who.look, who.age)
 	return { name = name, title = if who.title then sim:render(life, who.title) else nil, appearance = appearance }
@@ -190,8 +197,28 @@ local function looked(st: any): number
 	end
 	return n
 end
-local function mostLooks(play: any): number
-	return math.min(play.most or #play.spots, #play.spots)
+-- the spots there are for this life, by their numbers: what's its own first, then the others
+local ROWS = { { 0 }, { -2.4, 2.4 }, { -3.4, 0, 3.4 }, { -4.1, -1.4, 1.4, 4.1 } }
+local function spotsOf(sim: any, life: any, play: any): { number }
+	local own, rest = {}, {}
+	for i, s in play.spots do
+		if s.requires == nil then
+			table.insert(rest, i)
+		elseif open(sim, life, s.requires) then
+			table.insert(own, i)
+		end
+	end
+	for _, i in rest do
+		table.insert(own, i)
+	end
+	while #own > 4 do
+		table.remove(own)
+	end
+	table.sort(own)
+	return own
+end
+local function mostLooks(play: any, there: { number }): number
+	return math.min(play.most or #there, #there)
 end
 
 local function skillOf(life: any, play: any): number
@@ -228,14 +255,16 @@ function Scenes.dress(sim: any, life: any, event: any, v: any)
 	elseif play.kind == "clock" then
 		out.seconds, out.late = math.clamp(play.seconds or 12, 6, 40), play.late
 	elseif play.kind == "look" then
-		local most, n = mostLooks(play), looked(st)
+		local there = spotsOf(sim, life, play)
+		local most, n = mostLooks(play, there), looked(st)
 		out.most, out.left, out.last, out.dark = most, most - n, st.last, play.dark
 		out.spots = {}
 		local list = {}
-		for i, s in play.spots do
+		for k, i in there do
+			local s = play.spots[i]
 			local seen = st.seen[s.id] == true
 			table.insert(out.spots, {
-				id = s.id, name = say(sim, life, s.name), at = s.at, prop = s.prop, index = Scenes.SPOT + i, seen = seen or nil,
+				id = s.id, name = say(sim, life, s.name), at = s.at or { ROWS[#there][k], 0.5 }, prop = s.prop, index = Scenes.SPOT + i, seen = seen or nil,
 				-- (what it tells you is only sent once you've looked)
 				say = if seen then say(sim, life, s.say) else nil,
 			})
@@ -271,7 +300,7 @@ function Scenes.dress(sim: any, life: any, event: any, v: any)
 			table.insert(out.places, {
 				index = i, label = say(sim, life, c.label, who and who.name), line = if place and place.line then say(sim, life, place.line, who and who.name) else nil,
 				who = if who then { name = who.name, appearance = who.appearance, creature = who.creature } else nil,
-				mood = place and place.mood, pick = table.find(st.picks, i),
+				mood = place and place.mood, mark = place and place.mark, pick = table.find(st.picks, i),
 			})
 			if not table.find(st.picks, i) then
 				table.insert(list, { index = i, label = say(sim, life, c.label, who and who.name), enabled = true, step = if #st.picks + 1 < most then true else nil, place = true })
@@ -363,13 +392,14 @@ function Scenes.answer(sim: any, life: any, event: any, index: number): (any, st
 		return ends(n, { felt = st.felt })
 	elseif play.kind == "look" and index > Scenes.SPOT then
 		local s = play.spots[index - Scenes.SPOT]
-		if not s then
+		local there = spotsOf(sim, life, play)
+		if not s or not table.find(there, index - Scenes.SPOT) then
 			return nil, "That isn't an option."
 		end
 		if st.seen[s.id] then
 			return nil, "You've looked at that."
 		end
-		if looked(st) >= mostLooks(play) then
+		if looked(st) >= mostLooks(play, there) then
 			return nil, "There's no time for more."
 		end
 		st.seen[s.id] = true
@@ -649,11 +679,11 @@ function Scenes.check(where: string, e: any, it: any)
 			it.err(at, "seconds is a number from 6 to 40")
 		end
 	elseif play.kind == "look" then
-		if type(play.spots) ~= "table" or #play.spots < 2 or #play.spots > 4 then
+		if type(play.spots) ~= "table" or #play.spots < 2 then
 			it.err(at, "needs two to four spots")
 			return
 		end
-		local ids = {}
+		local ids, always = {}, 0
 		for i, s in play.spots do
 			local w = at .. ".spots[" .. i .. "]"
 			if type(s.id) ~= "string" or ids[s.id] then
@@ -663,9 +693,14 @@ function Scenes.check(where: string, e: any, it: any)
 			end
 			words(w .. ".name", s.name, 30)
 			words(w .. ".say", s.say, 200)
-			if type(s.at) ~= "table" or type(s.at[1]) ~= "number" or type(s.at[2]) ~= "number" then
-				it.err(w, "needs at = { x, z }")
+			if s.at ~= nil and (type(s.at) ~= "table" or type(s.at[1]) ~= "number" or type(s.at[2]) ~= "number") then
+				it.err(w, "at is { x, z }")
 			end
+			it.cond(w .. ".requires", s.requires)
+			always += if s.requires then 0 else 1
+		end
+		if always < 2 or always > 4 then
+			it.err(at, "two to four spots have to be there for everybody")
 		end
 		local plain = 0
 		for i, c in e.choices do
@@ -702,7 +737,9 @@ function Scenes.check(where: string, e: any, it: any)
 			it.err(at, "stat '" .. tostring(play.stat) .. "' isn't one")
 		end
 		words(at .. ".line", play.line, 90)
-		words(at .. ".button", play.button, 16)
+		if play.how ~= "trace" or play.button then
+			words(at .. ".button", play.button, 16)
+		end
 		if type(play.ends) ~= "table" or not play.ends.good or not play.ends.poor then
 			it.err(at, "needs ends = { good, fair?, poor }")
 		else
