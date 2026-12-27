@@ -206,8 +206,28 @@ local function play(s: any): any
 			send(player, "skillUp", { slot = slot, aim = aimAt(t) })
 		end
 		if s.hit and t % s.hit < 0.049 then
-			-- (a plain blow of theirs lands on the first foe)
-			local m = foes[1]
+			-- (a plain blow of theirs lands on the first foe; `hitOn` says which: told the one a "lit" beat named last)
+			local which = 1
+			if s.hitOn then
+				local lit = nil
+				for i = #beats, 1, -1 do
+					local d = beats[i].d
+					if d.ev == "found" then
+						break
+					elseif d.ev == "lit" and d.to then
+						local bd = 4
+						for j in foes do
+							local far = math.abs(own[j].X - d.to[1]) + math.abs(own[j].Z - d.to[3])
+							if far < bd then
+								lit, bd = j, far
+							end
+						end
+						break
+					end
+				end
+				which = s.hitOn(t, lit) or 0
+			end
+			local m = foes[which]
 			if m and m.hum.Health > 0 then
 				plays.onHurt(player, m, 1, true)
 			end
