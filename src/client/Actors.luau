@@ -9,6 +9,7 @@
 
 		local a = Actors.person(parent, { name, preset?, look?, weapon?, rank?, class?, civilian?, scale?, accessories? })
 		local m = Actors.monster(parent, "dire_wolf")      m:hold({ Jaw = CFrame, ... }, rate?)
+		                                  (o: { id = one of its bodies, scale = how many times its size })
 		a:place(groundCFrame)             stand there, facing its -Z
 		a:pose(pose, rate?)               ease to a pose (Actors.POSES, PlayerAnim.stancePose(...), a function(t))
 		a:snap(pose)                      the same, at once
@@ -168,6 +169,11 @@ function Actors.person(parent: Instance, o: any): any
 		class = o.class,
 		civilian = o.civilian,
 		accessories = o.accessories,
+		-- (a player's own Hunter wears what they do: Hunter/OneLook.opts)
+		crown = o.crown,
+		armorGear = o.armorGear,
+		bootsGear = o.bootsGear,
+		element = o.element,
 		npc = true,
 	})
 	if not ok or not model then
@@ -247,16 +253,23 @@ function Actors.double(parent: Instance, character: Model): any
 	return self
 end
 
-function Actors.monster(parent: Instance, kind: string): any
+function Actors.monster(parent: Instance, kind: string, o: any?): any
 	local Monsters, MA = hunter("Monsters"), client("MonsterAnim")
 	if not Monsters then
 		return nil
 	end
-	local ok, model = pcall(Monsters.build, kind)
+	local ok, model = pcall(Monsters.build, kind, o and o.id)
 	if not ok or not model or not model.PrimaryPart then
 		return nil
 	end
 	local self: any = setmetatable({ model = model, root = model.PrimaryPart, scale = 1, t = 0, person = false }, Actors)
+	if o and o.scale and o.scale ~= 1 then
+		local scaled = pcall(function()
+			(model :: any):ScaleTo(o.scale)
+		end)
+		self.scale = if scaled then o.scale else 1
+		model:SetAttribute("ActorScale", self.scale)
+	end
 	-- (its root's height over its feet, before the Humanoid that knows it goes)
 	local low = math.huge
 	for _, d in model:GetDescendants() do
