@@ -105,6 +105,14 @@ Story.ARC = {
 			crossing = { seconds = 8, kicker = "ACT ONE", title = "SALTWIND ISLAND", sub = "The crossing" },
 		},
 
+		-- ── WHAT EACH ACT LEAVES YOU WITH ── one piece you can see on yourself, the first time (the fourth is
+		-- the island's own: IslandArcs, wear)
+		pay = {
+			{ wear = "wr_tern_whistle", say = "Captain Ros hung a whistle on a cord round your neck." },
+			{ wear = "wr_keeper_lantern", say = "The keeper's lantern is yours to carry now." },
+			{ wear = "wr_glass_feather", say = "A splinter of the great wing fell at your feet. You put it behind your ear." },
+		},
+
 		-- ── WHAT CAN BE SAVED ── in the order the end tells them. of: how many there are
 		keep = {
 			{ id = "min", goal = "people", name = "Min's class" },

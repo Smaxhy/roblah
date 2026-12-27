@@ -2448,6 +2448,15 @@ function HunterLive.start(opts: any?)
 			hud:say(d)
 		end
 	end
+	-- an island's story: the sea round the relief boat, a ring thrown, black for the step ashore
+	function COMBAT_FX.isle(d: any)
+		local ok, Ride = pcall(function()
+			return require(script.Parent:FindFirstChild("SaltwindRide") :: any)
+		end)
+		if ok then
+			Ride.fx(d)
+		end
+	end
 	-- a cutscene: { kind, at, look, title, sub, rank, red, hold, ... } (client/Cinematics)
 	function COMBAT_FX.cine(d: any)
 		-- (a Gate's way in and a boss are short and can't keep the camera: client/Cinematics.

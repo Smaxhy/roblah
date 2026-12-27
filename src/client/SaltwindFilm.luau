@@ -65,7 +65,11 @@ local function stage(P: any, S: any, api: any, hue: Color3): any
 	end
 	P.cleanup = P.cleanup or {}
 	P.linger = 0 -- (nothing of it stays a moment longer than the film: it stands where the real ones do)
-	local Look = client("CityScenes")
+	local G, look = client("Graphics"), K.look
+	K.look = function(at: Vector3, floor: number)
+		look(at, floor)
+		K.low = K.low == true or (G ~= nil and G.applied == "low")
+	end
 	K.egg = function(size: Vector3, cf: CFrame, color: Color3, material: any?, clear: number?): BasePart
 		local p = K.part(size, cf, color, material or M.SmoothPlastic, clear)
 		local m = Instance.new("SpecialMesh")
@@ -155,6 +159,11 @@ local function hideReal(K: any, S: any, at: Vector3, reach: number, more: { any 
 	end)
 	for _, m in more or {} do
 		table.insert(bodies, m)
+	end
+	-- (the ride's own water and birds, client/SaltwindRide: the film has its own)
+	local ride = Workspace:FindFirstChild("RideSea")
+	if ride then
+		table.insert(bodies, ride)
 	end
 	K.unseen(bodies)
 	return others
@@ -249,6 +258,22 @@ local function gull(K: any, path: (number) -> (Vector3, Vector3), seed: number)
 	end)
 end
 
+-- the sea round the boat while the ride is played (client/SaltwindRide): the same water as in the film
+function Film.around(K: any, keel: Vector3)
+	local y = keel.Y + 4.5
+	sea(K, F(keel.X, 0, keel.Z), y, 380, 380, 20)
+	wake(K, function()
+		return F(keel)
+	end, y, 9.6, -38, 33, 20)
+	for i = 1, K.many(4, 1) do
+		gull(K, function(t: number)
+			local w = i * 1.7 + t * 0.4
+			local at = keel + V(10 * i - 24 + 20 * cos(w), 40 + i * 4 + 3 * sin(w * 2), 8 - i * 9 + 24 * sin(w))
+			return at, V(-sin(w), 0.1 * cos(w * 2), cos(w) * 1.2 - 0.6)
+		end, i * 0.37)
+	end
+end
+
 -- THE SWARM as it is seen from far away: rings of glass wings turning over the mountain. open(t) lets it
 -- widen; away(i, t) takes one of them somewhere else (it left the ring)
 local function swarm(K: any, C: Vector3, n: number, open: (number) -> number, away: ((number, number) -> CFrame?)?)
@@ -298,6 +323,12 @@ function Film.crossing(P: any, S: any, d: any, api: any): boolean
 	if not ok or not hero then
 		return false
 	end
+	-- (what doesn't sail in the film: the signs, the anchor, whoever is still in the water)
+	for _, q in hero:GetChildren() do
+		if q.Name == "LandBoard" or q.Name == "BoardLeg" or q.Name == "Adrift" or q.Name == "Anchor" then
+			q:Destroy()
+		end
+	end
 	for _, q in hero:GetDescendants() do
 		if q:IsA("BasePart") then
 			local p: any = q
@@ -306,15 +337,8 @@ function Film.crossing(P: any, S: any, d: any, api: any): boolean
 				p.LocalTransparencyModifier = if p:GetAttribute("KitHidden") then 1 else 0
 			end)
 			p:SetAttribute("WorldRole", nil)
-		elseif q:IsA("ProximityPrompt") or q:IsA("BillboardGui") or q.Name == "Adrift" or q.Name == "LandBoard" or q.Name == "BoardLeg" then
-			q:Destroy()
-		end
-	end
-	for _, name in { "LandBoard", "BoardLeg", "Adrift", "Anchor" } do
-		for _, q in hero:GetChildren() do
-			if q.Name == name then
-				q:Destroy()
-			end
+		elseif q:IsA("ProximityPrompt") or q:IsA("BillboardGui") then
+			(q :: any).Enabled = false
 		end
 	end
 	hero.Name = "Hero"

@@ -375,6 +375,7 @@ function Acts.install(c: any): any
 			local q = ride.berths[(boat.n - 1) % #ride.berths + 1]
 			boat.berth = boat.berth or {}
 			boat.berth[u] = q
+			tell(player, { fx = "isle", sea = true, boat = { boat.hull.Position.X, boat.hull.Position.Y, boat.hull.Position.Z } })
 			return deck(q[1], q[2], 3.2), deck(q[1] * 0.4, q[2] - 60, 3.2)
 		elseif ops.stage == 1 and A.landed and A.early(os.clock()) then
 			local at, to = A.shore()
@@ -764,6 +765,31 @@ function Acts.install(c: any): any
 		end
 	end
 
+	-- something to see on yourself for each act (once for a record, like the island's mantle: IslandOps, pay)
+	function A.pay(act: number)
+		local g = T.pay and T.pay[act]
+		if not g or not (L.sim.pack.gear and L.sim.pack.gear[g.wear]) then
+			return
+		end
+		for _, p in ashore() do
+			local session, life = S.sessions[p], c.lifeOf(p)
+			local data = session and session.profile and session.profile.Data
+			if life and life.alive and data then
+				data.islandWear = type(data.islandWear) == "table" and data.islandWear or {}
+				local key = run.arc .. "_" .. act
+				if not data.islandWear[key] then
+					local ok, got = pcall(function()
+						return L.sim:giveGear(life, g.wear, {})
+					end)
+					if ok and got then
+						data.islandWear[key] = true
+						Kit.grant(L, p, { log = g.say }, g.say)
+					end
+				end
+			end
+		end
+	end
+
 	-- ── the stages ──
 	function A.begin(id: string)
 		if id == "landing" then
@@ -787,6 +813,7 @@ function Acts.install(c: any): any
 			if A.landed and not A.saved.pier then
 				A.gone.pier = true
 			end
+			A.pay(1)
 		elseif id == "nest" then
 			A.act = 3
 		elseif id == "queen" then

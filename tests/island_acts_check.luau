@@ -100,6 +100,7 @@ Rig.run("island_acts_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	end
 	local ops, ev, X = run.ops, run.ev, run.ops.acts
 	check(#t.named("RideBoat") == 1 and X.riding() and ev.phase == "call", "they stand on the deck of a boat, and the operation waits")
+	check(#t.fxTo(hana.p, "sea", m0) == 1, "her own screen has the sea go by")
 	local deckY = t.rootPos(hana.p).Y
 	check(deckY > 8 and deckY < 12 and A.onIsland(t.rootPos(hana.p)), "on her deck, in the island's own water", deckY)
 	local folk = 0
@@ -167,6 +168,7 @@ Rig.run("island_acts_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	check(late and late.ok and t.rootPos(ari.p).Y > 8 and string.find(late.toast, "aboard the Tern", 1, true) ~= nil, "Ari comes a little late: on the deck with the others", late and (late.error or late.toast))
 	check(not A.onIsland(t.rootPos(jun.p)), "Jun goes home from the boat")
 	check(got == 3 and X.count.water == 3, "three of the four are hauled aboard", got .. " / " .. tostring(X.count.water))
+	check(#t.fxTo(hana.p, "ring", m0) == 3 and #t.fxTo(bo.p, "ring", m0) == 3, "everyone sees each ring fly")
 	local wet = 0
 	for _, f in ops.acts.boat().adrift do
 		wet += if f.state == "saved" and f.r.model.PrimaryPart.CFrame.Position.Y > 8 then 1 else 0
@@ -245,6 +247,16 @@ Rig.run("island_acts_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	check(ops.stage == 2 and X.act == 2, "four waves broken: act one is over")
 	check((waves[2] or 99) <= 11 + 2 * 2 + 2 - 4 + 1, "and the second wave was smaller by four", waves[2])
 	check(X.saved.pier and X.saved.water and not X.gone.pier, "who was saved is remembered")
+	-- what the act leaves them with: seen on them at once, once for a record
+	t.wait(2)
+	local gear = (hana.life.gear or {}).neck
+	check(gear == "wr_tern_whistle", "Captain Ros hangs a whistle round her neck, and she wears it", gear)
+	local shown = false
+	for _, q in hana.p.Character:GetDescendants() do
+		shown = shown or q:GetAttribute("Accessory") == "acc_cord_choker" or q.Name == "acc_cord_choker"
+	end
+	check(shown or (S.HunterLive.people.walking[hana.p].dress or ""):find("tern_whistle") ~= nil or (S.HunterLive.people.walking[hana.p].dress or ""):find("acc_cord_choker") ~= nil, "and it shows on her body")
+	check((jun.life.gear or {}).neck ~= "wr_tern_whistle", "Jun went home: nothing for him")
 	check(string.find(X.sofar(), "3 of 4 from the pier", 1, true) and string.find(X.sofar(), "3 of 4 from the water", 1, true) and string.find(X.sofar(), "landed at the pier", 1, true) ~= nil, "and whoever comes late is told: " .. tostring(X.sofar()))
 	local r3 = jun.call("hwArcJoin", { arc = "saltwind" })
 	check(r3.ok and (t.rootPos(jun.p) - run.camp).Magnitude < 30 and string.find(r3.toast, "3 of 4", 1, true) ~= nil, "Jun comes back: he is put down in the camp, with the others", r3.error or r3.toast)
