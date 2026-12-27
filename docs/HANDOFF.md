@@ -2140,29 +2140,35 @@ A card can be played instead of read (`Engine/Scenes.luau`, `Engine/Hands.luau`;
 - Checks: `tests/scenes_check`, `tests/tales_check [lives] [seed]`, `tests/street_tale_check`,
   `tests/played_card_check pc|phone`, `tests/special_card_check`, `tests/special_lives_check [lives]`.
 
-## 29. Half done, kept on branches of their own (27 December, evening)
+## 29. Half done, kept on branches of their own (27 December, night)
 
 What each branch still holds that isn't in the game. `docs/HANDOFF.md` on the branch itself is newer than this list.
 
-- **claude/wip-r-packs**: done and in the game since the evening of 27 December (section 11, "A hall's monsters are a
-  pack").
-- **claude/wip-r-friends**: a Gate goes on when its leader walks out, falls or drops out
-  (`server/HunterLive/GatePass`). Compiles, no Gate test has run, and it changes how every fight ends
-  (`Engine/Battle.finish`). Next: `tests/gate_leader_check`, then coming back after a dropped connection, GO BACK
-  TO (name) on the title.
-- **claude/wip-r-magic**: ten of the 47 plain attacking spells are in the game (`PlaysMagic3`); this branch adds
-  their played scenes to `tests/magic_play_check`. 37 are left. Planned: pitfall (mire, gravity_well, tremor), stormeye
-  (rod_clear_light, inferno, arrow_storm), bundle (bolas_tangle), catcher (hurl_away, gust_burst), overhead
-  (meteor, meteor_shot, weight_press, great_stone_shot), cell (frozen_prison, water_prison, crystal_prison), tread
-  (sonic_boom, gale_lances), one each for fireball, dissonance, hand push, eagle_eye, chakram_ring, falling_sand,
-  rod_tap, royal_decree and the ultimates closing_chapter, spectrum, tempest, singularity, tolling_bell, orrery,
-  thunder_vault, red_dawn, thousand_arrows; new forms for sky_falls and endless_gale. The ultimate Levitate All has
-  no build-up of its own in `UltFx` yet, and `scaling_check` hasn't been run on the ten.
-- **claude/wip-r-life**: the 56 plain healing, song, holy, summoning and craft moves. Only words, numbers and the
-  design of all of them (`shared/Hunter/PlaysMagic4`, loaded by nothing); then 21 doubles of the fighters,
-  assassins and tanks.
-- **claude/wip-r-saltwind**: Saltwind in four acts. The whole plan is in `docs/SALTWIND_ACTS.md` there; written so
-  far are its people and the boat ride's words (`IslandStory`) and a first draft of act one on the server
-  (`HunterLive/IslandActs`, never run, loaded by nothing). Next: hook act one into `IslandOps`, `IslandArcs` and
-  `IslandHard`, then the films (`client/SaltwindFilm`), acts two to four, `tests/island_acts_check`; then Jeju.
-- Last of all: the hourly Monarch Invasion, from `docs/MONARCH_INVASION.md`.
+- **claude/wip-r-magic**: 83 plain moves that all used the same few shapes get one of their own (a spell throws splinters
+  of what it is made of), and the ultimate Orrery is made stronger. Before it goes in: the whole `move_play_check`,
+  `scaling_check`, `abilities_check casts`.
+- **claude/wip-r-life**: 22 moves of the fighters, tanks and assassins that were twins of another one (Timberfall is a
+  tree you fell, the Moving Fortress a castle that walks).
+- **claude/wip-r-friends**: the second part of playing with friends (three Gates in one evening pay extra, SAY THANKS,
+  a friend's best find, results full height on a phone).
+- **claude/wip-r-saltwind**: Saltwind's fourth act and its two end films. After it: Jeju, in the same way.
+- **claude/wip-r-packs**: a break in the street fought as a pack, measured first (no more than a tenth harder).
+- **claude/wip-r-invasion**: the hourly Monarch Invasion, from `docs/MONARCH_INVASION.md`.
+
+## 30. What your choices do (Gates you skip or leave)
+
+`shared/Games/BitLeveling/Fallout.luau` (what happens), `FalloutData.luau` (every word and number),
+`Events/Fallout_*.luau` (the cards that bring it back), `client/UI/ChoicesPage.luau` (the page CHOICES). Kept in the
+life as `life.fo`. Numbers: docs/BALANCE.md, "What your choices do".
+
+- **In the life**: a Gate's card says how many live there, who of yours is near and whether somebody else would go. A no is
+  decided afterwards: another team goes (and may pay for it), or it breaks: people with names, the News, the district.
+- **In the walked city**: `server/HunterLive/CityOrder.luau` keeps how every part of the city is (calm, uneasy, chaos,
+  given up) and dresses the streets. A live Gate's own card (`client/UI/EnterGate.luau`) has the same three lines
+  and **LEAVE IT** beside GO IN. `O.leave` rolls by the odds the card told; when nobody goes, the engine's plan for that
+  Gate becomes a break. `O.gone` (from `endIncident`) tells whoever left it how it ended, and it is kept in their life like
+  one they let go there. They can still come back: standing in the street counts as coming (`O.over`). Closing the
+  card is no answer and costs nothing. A Gate that comes with a story, or one far too strong, has no LEAVE IT.
+- **Try it**: mod menu, page New, "A Gate to leave to others" (nobody else goes to that one).
+- **Tests**: `tests/fallout_check` (the life), `tests/streets_check` (the city, 5b is LEAVE IT). Picture:
+  `lune run tools/ui/screens -- --pack BitLeveling --only --states enter-gate --device phone --out DIR`.

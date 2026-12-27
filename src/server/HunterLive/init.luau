@@ -1277,6 +1277,9 @@ function HunterLive.install(S)
 		if Prog then
 			pcall(Prog.incidentEnd, inc)
 		end
+		if inc.left and S.HunterLive.order then
+			pcall(S.HunterLive.order.gone, inc) -- (whoever left it to others hears how it ended)
+		end
 		for _, r in inc.responders do
 			Npcs.removeResponder(r)
 		end
