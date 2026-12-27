@@ -134,6 +134,7 @@ D.TURN = {
 -- so many Gates broke there that nobody goes back. {place} is what people call it, {More} how many
 -- cleared Gates in that district would open it again, {k} how many this life let go there
 D.GIVEN = {
+	shake = 90, -- how the streets are the day it happens (0 to 100)
 	warn = "The Mayor was on the News, in front of a map. 'One more like that round {place},' she said, 'and we'll have to give those streets up.'",
 	news = "The streets round {place} have been given up. There's a fence, and nobody lives behind it.",
 	you = "You let {k} Gates go there.",
