@@ -61,13 +61,18 @@ return function(G: any): any
 		end
 		G.sound("volt.crack", pts[1], 0.55, 1.1)
 	end
+	-- (the cloud: banks of dark smoke lit from inside, never balls)
 	local function clouds(I: any, G2: any, r: number, up: number, left: number, n: number): { BasePart }
 		local parts = {}
+		local P = G2.look(I)
 		for i = 1, n do
 			local a = i * 2.399
 			local far = r * math.sqrt(i / n) * 0.85
 			local p = I.at + V(math.cos(a) * far, up + (i % 3) * 1.6, math.sin(a) * far)
-			table.insert(parts, G2.solid({ Shape = Enum.PartType.Ball, Size = Vector3.one * (r * (0.34 + (i % 4) * 0.07)), CFrame = CFrame.new(p), Color = if i % 3 == 0 then Color3.fromRGB(74, 78, 104) else Color3.fromRGB(44, 46, 66), Material = Enum.Material.SmoothPlastic, Transparency = 0.12 }, left + 1))
+			local wide = r * (0.34 + (i % 4) * 0.07)
+			local bank = G2.solid({ Size = V(wide, 2.5, wide), CFrame = CFrame.new(p), Transparency = 1 }, left + 1)
+			X.fog(P, bank, if i % 3 == 0 then Color3.fromRGB(74, 78, 104) else Color3.fromRGB(44, 46, 66), 10, { thick = 0.85 })
+			table.insert(parts, bank)
 		end
 		return parts
 	end

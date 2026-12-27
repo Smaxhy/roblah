@@ -3014,16 +3014,34 @@ function WeaponModels.sheathed(model: Model): boolean
 end
 
 -- take a weapon off a rig: its parts, the kit's meshes over them, its attributes
-function WeaponModels.detach(model: Model)
-	-- (all of it found first, then taken: a mesh is known by the piece it lies on, so the piece must still be there)
-	local gone = {}
+-- every part a weapon is drawn with: its plain blocks, the meshes on them, and where a place may not build
+-- meshes each shape that stands in for one (Hunter/SolidKit: the first on a piece carries the others)
+function WeaponModels.pieces(model: Model): { BasePart }
+	local out = {}
 	for _, d in model:GetChildren() do
 		if d:IsA("BasePart") then
-			local weld = d:FindFirstChildOfClass("WeldConstraint")
-			local over = weld and weld.Part0
-			if d:GetAttribute("WeaponPiece") or d:GetAttribute("WeaponWrist") or d:GetAttribute("WeaponPivot") or (d:IsA("MeshPart") and over and over:GetAttribute("WeaponPiece")) then
-				table.insert(gone, d)
+			local weld = d:FindFirstChildOfClass("WeldConstraint") or d:FindFirstChildOfClass("Weld")
+			local over = weld and (weld :: any).Part0
+			local solid = d:GetAttribute("WorldPiece") == "solid"
+			if d:GetAttribute("WeaponPiece") or ((solid or d:IsA("MeshPart")) and over and over:GetAttribute("WeaponPiece")) then
+				table.insert(out, d)
+				for _, c in if solid then d:GetChildren() else {} do
+					if c:IsA("BasePart") then
+						table.insert(out, c)
+					end
+				end
 			end
+		end
+	end
+	return out
+end
+
+function WeaponModels.detach(model: Model)
+	-- (all of it found first, then taken: a mesh is known by the piece it lies on, so the piece must still be there)
+	local gone = WeaponModels.pieces(model)
+	for _, d in model:GetChildren() do
+		if d:IsA("BasePart") and (d:GetAttribute("WeaponWrist") or d:GetAttribute("WeaponPivot")) then
+			table.insert(gone, d)
 		end
 	end
 	for _, d in gone do
@@ -3155,7 +3173,7 @@ function WeaponModels.attach(model: Model, base: string, stars: number?, shiny: 
 		quiver(ctx, of, 3)
 	end
 	-- the weapon's own Blender design (Hunter/WeaponKit), or its family's part builder
-	local design = WeaponKit.of(w)
+	local design = if model:GetAttribute("PlainWeapon") then nil else WeaponKit.of(w)
 	if design then
 		WeaponKit.build(ctx, w, design)
 	else
@@ -3307,19 +3325,7 @@ end
 --   the trail takes on the enchant's colour; attributes WeaponEnchant (its key),
 --   WeaponEnchantColor, WeaponEnchantLevel (the levels together) for client/WeaponFx
 --	WeaponModels.enchant(model, enchants)   enchants: the list Weapons.parse gives (nil/{} clears)
-local function weaponParts(model: Model): { BasePart }
-	local out = {}
-	for _, d in model:GetChildren() do
-		if d:IsA("BasePart") then
-			local weld = d:FindFirstChildOfClass("WeldConstraint")
-			local over = weld and weld.Part0
-			if d:GetAttribute("WeaponPiece") or (d:IsA("MeshPart") and over and over:GetAttribute("WeaponPiece")) then
-				table.insert(out, d)
-			end
-		end
-	end
-	return out
-end
+local weaponParts = WeaponModels.pieces
 local function infuse(model: Model, el: string, stars: number, shiny: boolean)
 	local e = Weapons.ELEMENTS[el]
 	if not e then

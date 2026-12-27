@@ -2,16 +2,18 @@
 --[[
 	WHEN ROBLOX ISN'T LETTING THE GAME BUILD ITS MODELS. Every weapon, outfit, monster and most effects
 	are built on the player's own device, and a game only may do that with one switch on: Game Settings >
-	Security > Allow Mesh / Image APIs. With it off nothing breaks and nothing says so: everything just
-	stays plain blocks. So whoever can change it (an admin, or anybody in Studio) is told, once a visit,
-	with where the switch is. Players never see it.
+	Security > Allow Mesh / Image APIs. With it off nothing breaks and nothing says so: everything is
+	plain shapes. So whoever can change it (an admin, or anybody in Studio) is told, once a visit, with
+	where the switch is, and what to do without it: the plugin's one button puts the models in the place
+	itself (Roblox gives the switch to accounts of 13 and over with their ID checked). Players never see it.
 		MeshNotice.start(parent)      looks for the answer for the first minute, then stops
 ]]
 local MeshNotice = {}
 
 local TITLE = "MODELS AND EFFECTS ARE OFF"
-local LINE = "Roblox is blocking them, so you see plain blocks. Turn it on, then start the game again:"
+local LINE = "Roblox is blocking them, so you see plain shapes. Turn it on, then start the game again:"
 local STEPS = { "Studio, HOME tab: Game Settings", "Security", "Allow Mesh / Image APIs: ON", "Save, then publish" }
+local OTHER = "Can't turn it on? (Roblox wants an ID-checked account, 13 or older.) Use the BitLeveling plugin: PUT THE 3D MODELS IN. Then save and publish."
 
 local shown = false
 local function off(): boolean
@@ -48,6 +50,7 @@ function MeshNotice.show(parent: Instance): any
 	for i, step in STEPS do
 		line("Step_" .. i, i .. ".  " .. step, F.uiBold, 14, C.text, 2 + i)
 	end
+	line("Other", OTHER, F.ui, 14, C.sub, 8)
 	Kit.button({ name = "Got", text = "GOT IT", plain = true, style = "primary", textSize = 14, size = UDim2.new(1, 0, 0, 42), order = 9, parent = card, onClick = function()
 		gui:Destroy()
 	end })

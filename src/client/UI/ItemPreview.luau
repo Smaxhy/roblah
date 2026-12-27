@@ -34,6 +34,12 @@
 	lifted off on its own and set on a little stand, in its rarity's frame; one the rig can't
 	draw shows its slot's mark. Anything else is a jewel in its grade's colour.
 
+	NEVER HALF A MODEL: a weapon or a piece of clothing is a few plain blocks (or unseen) until its
+	own meshes are laid. Until then its kind's mark stands there in its rarity's colour, and the
+	model takes its place whole, in one frame. A device that can't make meshes, or one that has no
+	room for more after ItemPreview.PATIENCE: a weapon is built from its family's parts instead
+	(Hunter/WeaponModels), a piece of clothing keeps its mark.
+
 	Cheap: one model per card, built once; one Heartbeat loop turns every live preview's camera
 	(no parts move), skips the ones not on screen, and forgets a preview when its frame goes.
 ]]
@@ -43,6 +49,7 @@ local RunService = game:GetService("RunService")
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local FigureReady = require(script.Parent.Parent:WaitForChild("FigureReady"))
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
 
@@ -304,10 +311,13 @@ function ItemPreview.weaponId(id: any): string?
 	end
 	return nil
 end
-local function weaponModel(model: Model, gearId: string): ({ BasePart }, any)
+local function weaponModel(model: Model, gearId: string, plain: boolean?): ({ BasePart }, any)
 	local H = hunter()
 	if not H then
 		return {}, nil
+	end
+	if plain or FigureReady.refused("arms") then
+		model:SetAttribute("PlainWeapon", true) -- (its family's parts, not the blocks under a mesh)
 	end
 	local base, stars, shiny, enchants = H.Weapons.parse(gearId)
 	if not base then
@@ -448,6 +458,17 @@ local function holder(parent: Instance?, opts: any, accent: Color3, tagText: str
 	return f, vp
 end
 
+-- where the camera stands for what's in the picture
+local function aim(h: any, parts: { BasePart }, fit: number)
+	local c, a, r = shapeOf(parts)
+	-- the view across the long axis
+	local ref = if math.abs(a.Z) < 0.9 then Vector3.new(0, 0, 1) else Vector3.new(1, 0, 0)
+	local perp = (ref - a * ref:Dot(a)).Unit
+	h.center, h.axis, h.perp, h.side = c, a, perp, a:Cross(perp).Unit
+	-- (fit: how far back, against the bounding sphere; a blade across the view can come in close)
+	h.dist = r / math.sin(math.rad(h.camera.FieldOfView / 2)) * fit
+end
+
 -- point the camera at what's in the viewport, and start it turning
 local function frameUp(f: Frame, vp: ViewportFrame, model: Model, parts: { BasePart }, opts: any, roll: number, fit: number): any
 	local cam = Instance.new("Camera")
@@ -455,26 +476,16 @@ local function frameUp(f: Frame, vp: ViewportFrame, model: Model, parts: { BaseP
 	cam.Parent = vp
 	vp.CurrentCamera = cam
 	model.Parent = vp
-	local c, a, r = shapeOf(parts)
-	-- the view across the long axis
-	local ref = if math.abs(a.Z) < 0.9 then Vector3.new(0, 0, 1) else Vector3.new(1, 0, 0)
-	local perp = (ref - a * ref:Dot(a)).Unit
-	local side = a:Cross(perp).Unit
-	local h = {
+	local h: any = {
 		frame = f,
 		viewport = vp,
 		camera = cam,
-		center = c,
-		axis = a,
-		perp = perp,
-		side = side,
-		-- (fit: how far back, against the bounding sphere; a blade across the view can come in close)
-		dist = r / math.sin(math.rad(cam.FieldOfView / 2)) * (opts.fit or fit),
 		angle = math.rad(-35),
 		roll = roll,
 		speed = opts.speed or 0.55,
 		spin = opts.spin ~= false,
 	}
+	aim(h, parts, opts.fit or fit)
 	place(h)
 	function h.setSpin(on: boolean)
 		h.spin = on
@@ -536,6 +547,63 @@ local function slotMark(f: Instance, icon: string, color: Color3, opts: any)
 	end)
 end
 
+-- ── the wait for its meshes ─────────────────────────────────────────────────
+-- the model stays unseen under its kind's mark until it's whole; `otherwise` is asked once when it
+-- won't be (the device can't, or it has waited long enough) and gives the model to show instead
+ItemPreview.PATIENCE = 5
+local settling: { any } = {}
+local settlingRuns = false
+local function settled(w: any): boolean
+	if w.h.dead or w.vp.Parent == nil or w.f.Parent == nil then
+		return true
+	end
+	if FigureReady.whole(w.model) then
+		w.vp.ImageTransparency = 0
+		if w.mark then
+			w.mark:Destroy()
+		end
+		return true
+	end
+	if w.otherwise and (FigureReady.refused("arms") or os.clock() - w.born > ItemPreview.PATIENCE) then
+		local other = w.otherwise
+		w.otherwise = nil
+		local ok, model = pcall(other)
+		if ok and model then
+			w.model = model
+			return settled(w)
+		end
+	end
+	return false
+end
+-- (one look over those that wait -> how many still do)
+function ItemPreview.look(): number
+	for i = #settling, 1, -1 do
+		local ok, done = pcall(settled, settling[i])
+		if not ok or done then
+			table.remove(settling, i)
+		end
+	end
+	return #settling
+end
+local function settle(h: any, f: Frame, vp: ViewportFrame, model: Model, icon: string, color: Color3, opts: any, otherwise: (() -> Model?)?)
+	if FigureReady.whole(model) then
+		return
+	end
+	vp.ImageTransparency = 1
+	slotMark(f, icon, color, opts)
+	table.insert(settling, { h = h, f = f, vp = vp, model = model, born = os.clock(), otherwise = otherwise, mark = f:FindFirstChild("SlotMark") })
+	if settlingRuns then
+		return
+	end
+	settlingRuns = true
+	task.spawn(function()
+		repeat
+			task.wait(0.1)
+		until ItemPreview.look() == 0
+		settlingRuns = false
+	end)
+end
+
 -- ── the public calls ───────────────────────────────────────────────────────────────────────
 function ItemPreview.mark(f: any, vp: any, icon: string, color: Color3, opts: any): any
 	vp.Visible = false
@@ -576,7 +644,21 @@ function ItemPreview.weapon(parent: Instance?, gearId: string, opts: any?): any
 		warn("[BitLeveling] no model for the weapon " .. tostring(gearId))
 		return ItemPreview.mark(f, vp, "slot.weapon", rar.color, opts)
 	end
-	return frameUp(f, vp, model, parts, opts, math.rad(-38), 0.74)
+	local h = frameUp(f, vp, model, parts, opts, math.rad(-38), 0.74)
+	settle(h, f, vp, model, "slot.weapon", rar.color, opts, function()
+		local m = Instance.new("Model")
+		m.Name = "Item"
+		local ps = weaponModel(m, gearId, true)
+		if #ps == 0 then
+			return nil
+		end
+		model:Destroy()
+		m.Parent = vp
+		aim(h, ps, opts.fit or 0.74)
+		place(h)
+		return m
+	end)
+	return h
 end
 
 function ItemPreview.gem(parent: Instance?, kind: string, grade: number?, opts: any?): any
@@ -798,6 +880,14 @@ end
 
 -- a wearable: its piece on a stand in a frame of its rarity's colour; a piece the rig can't draw
 -- shows its slot's mark instead (Hunter/Wearables.SLOTS' icon)
+local function wornIcon(M: any, w: any, suit: boolean): string
+	for _, s in (M and M.Wearables.SLOTS) or {} do
+		if w and s.kind == w.slot then
+			return if Theme.isHunter() then "slot." .. w.slot else s.icon
+		end
+	end
+	return if not Theme.isHunter() then "misc.star" elseif suit then "slot.armor" else "slot.charm"
+end
 function ItemPreview.wearable(parent: Instance?, id: string, opts: any?): any
 	opts = opts or {}
 	local M = wearHunter()
@@ -827,14 +917,7 @@ function ItemPreview.wearable(parent: Instance?, id: string, opts: any?): any
 	if not model then
 		-- (no piece to show: the slot's mark, large, in the rarity's colour; the empty view hidden)
 		vp.Visible = false
-		local icon = if Theme.isHunter() then "slot.charm" else "misc.star"
-		for _, s in (M and M.Wearables.SLOTS) or {} do
-			if w and s.kind == w.slot then
-				icon = if Theme.isHunter() then "slot." .. w.slot else s.icon
-				break
-			end
-		end
-		return ItemPreview.mark(f, vp, icon, color, opts)
+		return ItemPreview.mark(f, vp, wornIcon(M, w, suit ~= nil), color, opts)
 	end
 	model.Name = "Item"
 	local parts = {}
@@ -854,6 +937,7 @@ function ItemPreview.wearable(parent: Instance?, id: string, opts: any?): any
 	h.perp = (h.perp - h.axis * h.perp:Dot(h.axis)).Unit
 	h.side = h.axis:Cross(h.perp).Unit
 	place(h)
+	settle(h, f, vp, model, wornIcon(M, w, suit ~= nil), color, opts)
 	return h
 end
 

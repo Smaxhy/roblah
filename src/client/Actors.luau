@@ -411,6 +411,53 @@ function Actors:look(point: Vector3?): any
 	self.lookAtPoint = point
 	return self
 end
+-- its face: a mood of Hunter/Face.MOODS ("fierce", "resolute", "joy", "sad", "afraid", "gone" ...)
+function Actors:mood(name: string): any
+	local Face = if self.person then hunter("Face") else nil
+	if Face and Face.mood and self.faceNow ~= name then
+		self.faceNow = name
+		local ok, swaps = pcall(Face.mood, self.model, name)
+		self.faceSwaps = self.faceSwaps or {}
+		for _, s in if ok then swaps else {} do
+			table.insert(self.faceSwaps, { gone = s.gone, by = s.by, t = 0 })
+		end
+		-- (where no mesh may be made: the plain face, drawn again)
+		local bits = self.model:FindFirstChild("Head")
+		local plain = {}
+		for _, home in { self.model, bits } do
+			for _, p in (home and home:GetChildren()) or {} do
+				if p.Name == "FaceBit" then
+					table.insert(plain, p)
+				end
+			end
+		end
+		if #plain > 0 then
+			for _, p in plain do
+				p:Destroy()
+			end
+			pcall(hunter("R6Rig").plainFace, self.model)
+		end
+	end
+	return self
+end
+-- (what an old mood wore goes once the new one's own meshes are on, or after a second)
+function Actors:_face(dt: number)
+	local list = self.faceSwaps
+	for i = #list, 1, -1 do
+		local s = list[i]
+		s.t += dt
+		local on = s.t > 1
+		for _, m in if s.by and s.by.Parent then s.by:GetChildren() else {} do
+			on = on or m:GetAttribute("GarbLaid") == true
+		end
+		if on then
+			for _, p in s.gone do
+				p:Destroy()
+			end
+			table.remove(list, i)
+		end
+	end
+end
 function Actors:sheathe(on: boolean): any
 	if self.WM then
 		pcall(self.WM.sheathe, self.model, on)
@@ -476,6 +523,9 @@ local function towards(a: any, b: any, k: number)
 end
 
 function Actors:step(dt: number)
+	if self.faceSwaps and #self.faceSwaps > 0 then
+		self:_face(dt)
+	end
 	if self.dead then
 		return
 	end

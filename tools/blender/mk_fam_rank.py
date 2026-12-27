@@ -449,8 +449,8 @@ def _(m):
         spikes(m, ("MandR", "MandL"), "bone", 0.55, 0.12, 2)
     with at_rank(m, C):  # (a frill it spreads)
         g = G()
-        for i in range(6):
-            a = 28 + 26 * i
+        for i in range(5):  # (none lower than its chin: its head lies near the floor)
+            a = 20 + 19 * i
             d = unit(A((sn(a), cs(a), 0.28)))
             v = unit(A((cs(a), -sn(a), 0)))
             L = 2.35 - 0.18 * abs(i - 2)

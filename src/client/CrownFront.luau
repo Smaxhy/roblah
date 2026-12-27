@@ -41,11 +41,15 @@ local function effects(root,d,sound)
         local w,h,z=unpack(d.size)
         for i=1,7 do
             local cf=CF(at+V(0,(i-.5)*h/7,0))
-            local slab=part(root,cf,V(w,h/7,z),Color3.fromRGB(66+i*3,76+i*3,95+i*3),0,Enum.Material.Concrete)
+            -- (a storey in two halves that fit each other, so it stands whole and breaks across as it falls)
+            local stone=Color3.fromRGB(66+i*3,76+i*3,95+i*3)
+            local slab=part(root,cf,V(w,h/7,z),stone,0,Enum.Material.Concrete,Enum.PartType.Wedge)
+            local half=part(root,cf*A(math.pi,0,0),V(w,h/7,z),stone:Lerp(Color3.new(),.14),0,Enum.Material.Concrete,Enum.PartType.Wedge)
             local dest=CF(at+V(i*.7,1+i*.3,0))*A(.045*i,0,-.071*i)
             local strip=part(root,cf,V(w+.2,.6,z+.2),tint,.23)
             local t=.48+i*.12
             move(slab,t,{CFrame=dest,Transparency=.88},Enum.EasingStyle.Exponential)
+            move(half,t,{CFrame=dest*CF(0,1.5,-z*.22)*A(math.pi-.3,0,.1),Transparency=.88},Enum.EasingStyle.Exponential)
             move(strip,t,{CFrame=dest,Transparency=1})
         end
         -- (the dust it throws up round its foot: smoke, not balls)
@@ -81,7 +85,7 @@ local function effects(root,d,sound)
             size=V(.38,12,.38)
         elseif o.shape=="line" then
             local dir=V(unpack(o.dir))
-            cf=CF.lookAt(at,at+dir)*CF(0,1,-o.length*(i-.5)/n)*A(.25,0,i*.11)
+            cf=CFrame.lookAt(at,at+dir)*CF(0,1,-o.length*(i-.5)/n)*A(.25,0,i*.11)
             size=V(5,9+i%4,4)
         elseif d.key=="thorn" then
             cf=cf*CF(0,0,o.radius*(if i%2==0 then .45 else .84))*A(-.45,0,.2)

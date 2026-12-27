@@ -68,7 +68,7 @@ LastBlow.STRIKES = S
 -- one long run, one leap, everything in one blow from above
 S.fighter = function(K)
 	local C, a = K.C, K.a
-	local top = K.near + UP * math.min(K.H * 0.55, 16)
+	local top = K.near + UP * math.min(K.T - K.H * 0.45, 24)
 	a:blow(4, "from", 14)
 	C:at(0.3, function()
 		a:walk(K.start:Lerp(K.near, 0.55), 0.28, { run = true, ease = "in" })
@@ -108,10 +108,22 @@ S.assassin = function(K)
 			C:sound("metal.clang", K.heart, { rank = 1, volume = 0.5 })
 		end)
 	end
-	C:at(HIT, function()
+	-- (with room behind it, that is where the lens waits for them: their face, the blade, and then it bursts)
+	local room = C:room(behind + UP * 3, K.way, 14)
+	if room > 8.5 then
+		K.shots = function(G: any)
+			K.opening(0.5)
+			C:shot(0.36, G.wide, G.wide + K.way * (G.T * 0.1), G.mid, G.mid, { ease = "linear", fov = { 66, 58 }, roll = { 8, -3 } })
+			local eye = behind + K.way * math.min(room - 1.5, 8) + G.best * 2.6 + UP * 1.5
+			C:shot(0.56, eye, eye - K.way * 1.1 + UP * 0.2, behind + UP * 3.9, behind + UP * 4.4, { ease = "out", fov = { 62, 54 }, roll = { -4, 0 } })
+		end
+	end
+	C:at(if K.shots then 0.86 else HIT, function()
 		a:show()
 		a:place(CFrame.lookAt(behind, behind + K.way))
 		a:blow(2, "to", 60)
+	end)
+	C:at(HIT, function()
 		K.hit(4, { ground = false })
 	end)
 	C:at(HIT + 0.35, function()
@@ -119,26 +131,49 @@ S.assassin = function(K)
 		a:look(nil)
 	end)
 end
--- a circle over it, as wide as it is tall. then the light comes down through the circle
+-- three circles turn over it, one under the other. then what is behind them comes down through all three
 S.mage = function(K)
 	local C, a = K.C, K.a
-	local sky = K.foot + UP * (K.H * 1.35)
+	-- (as high as the room lets it: under a low roof they lie close on its head)
+	local high = math.clamp(C:room(K.foot + UP * 3, UP, K.T * 2) + 1, K.T * 1.12 + 2, K.T * 1.9)
+	local wide = math.max(C.R * 1.1, K.T * 0.34, 5)
 	a:pose({ root = { -8, 0, 0 }, neck = { -20, 0, 0 }, ra = { 168, 10, 0 }, la = { 40, 16, 0 }, rl = { -10, 5 }, ll = { 12, 5 } }, 9)
-	C:at(0.1, function()
-		K.fx("gather", K.start + UP * 5.4 + K.way, 0.75, { R = 4 })
-		K.fx("seal", K.foot, math.max(C.R * 1.3, 6), 1.2, { figure = "mage" })
+	C:at(0.02, function()
+		K.fx("seal", K.start, 5, 0.6, { figure = "mage", draw = 0.16 })
+		K.fx("gather", K.start + UP * 6.6 + K.way, 0.5, { R = 3 })
 		C:sound("holy.swell", K.start)
 	end)
-	C:at(0.45, function()
-		K.fx("ring", sky, math.max(C.R, 5), {})
-	end)
-	C:at(HIT - 0.06, function()
+	for i = 0, 2 do
+		C:at(0.4 + i * 0.13, function()
+			local at = K.foot + UP * (high - (high - K.T * 1.06) * i / 2)
+			K.fx("seal", at, wide * (1.3 - i * 0.24), 1.05 - i * 0.1, { figure = "mage", air = true, draw = 0.14, turn = i * 0.5, thick = math.clamp(wide * 0.62, 4, 9) })
+			K.fx("ring", at, wide * 1.2, { up = true, normal = UP, lift = 0 })
+			C:sound("holy.chime", at, { rank = 1, volume = 0.5 + i * 0.2 })
+		end)
+	end
+	C:at(HIT - 0.07, function()
 		a:pose({ root = { 12, 0, 0 }, ra = { 62, 6, 0 }, la = { 30, 22, 0 }, rl = { 14, 6 }, ll = { -14, 6 } }, 30)
-		K.fx("beam", sky, K.foot, math.clamp(C.R * 0.55, 1.6, 5), { hold = 0.4 })
+		K.fx("beam", K.foot + UP * high, K.foot, math.clamp(wide * 1.25, 4, 15), { hold = 0.42, wind = 9 })
 	end)
 	C:at(HIT, function()
-		K.hit(5, {})
+		K.hit(5, { R = math.clamp(K.H * 0.6, 7, 20) })
+		K.fx("shockwall", K.foot, math.clamp(K.H * 0.7, 6, 16), {})
+		K.fx("embers", K.foot, K.H * 0.6, 1.2)
 	end)
+	K.shots = function(G: any)
+		-- their face, from the floor before them; then up past it, at what is turning over its head
+		local near = C:room(K.start + UP * 2, K.way, 8)
+		local eye = K.start + K.way * math.min(near - 1, 6.4) + G.best * 2.8 + UP * 1.2
+		if near > 5 and K.reach - C.R > 8 then
+			C:shot(0.46, eye, eye - K.way * 0.7 + UP * 0.25, K.start + UP * 4.4, K.start + UP * 5.6, { ease = "out", fov = { 60, 52 }, roll = { -5, 0 } })
+		else
+			K.opening(0.46)
+		end
+		local low = K.foot + K.dir * (C.R + 3.5) + G.best * (C.R * 0.4 + 2) + UP * 1.1
+		C:shot(0.45, low, low - K.dir * 1.2, K.foot + UP * (K.T * 0.8), K.foot + UP * (K.T * 0.98), { ease = "smooth", fov = { 74, 84 }, roll = { 12, -6 } })
+		local out = G.wide + K.dir * (G.T * 0.26) + UP * 0.6
+		C:shot(0.51, out, out + K.dir * (G.T * 0.07), G.mid + UP * (G.T * 0.1), G.mid + UP * (G.T * 0.02), { ease = "out", fov = { 66, 60 }, roll = { 2, 0 } })
+	end
 end
 -- it has been trying to move them all fight. it is moved
 S.tanker = function(K)
@@ -159,37 +194,141 @@ S.tanker = function(K)
 		C:sound("boss.boom", K.heart)
 	end)
 end
--- one breath in, one arrow
+-- one breath in, one arrow; and you fly with it
 S.ranger = function(K)
 	local C, a = K.C, K.a
-	a:pose({ root = { -3, -62, 0 }, neck = { 0, 60, 0 }, ra = { 88, 34, 0 }, la = { 92, -64, 0 }, rl = { 16, 12 }, ll = { -16, 12 } }, 9)
-	local from = K.start + UP * 4 + K.way * 1.5
-	C:at(0.15, function()
-		K.fx("gather", from, 0.65, { R = 3 })
+	-- (drawn as their own weapon is drawn: a bow, a crossbow, a javelin)
+	a:blow(1, "from", 12)
+	local LET = 0.5
+	local from = K.start + UP * 4.1 + K.way * 2.2
+	local dirTo = (K.heart - from).Unit
+	-- where its head is at t: held back a moment by the air, then it is there
+	local function tip(t: number): Vector3
+		local k = clamp01((t - LET) / (HIT - LET))
+		return from:Lerp(K.heart, k * (0.35 + 0.65 * k * k))
+	end
+	C:at(0.06, function()
+		K.fx("gather", from, LET - 0.1, { R = 3.4 })
 	end)
-	C:at(HIT - 0.07, function()
-		K.fx("line", from, K.heart + K.way * (K.H * 1.4), 0.5, 0.12, 0.4, {})
-		K.fx("smear", from, K.heart)
-		a:pose({ root = { -8, -62, 0 }, neck = { 0, 60, 0 }, ra = { 70, 74, 0 }, la = { 92, -64, 0 }, rl = { 16, 12 }, ll = { -16, 12 } }, 40)
+	local wood = C:block(V(0.24, 0.24, 6), F(from), rgb(58, 42, 34), M.Wood, nil, 1)
+	local tip1 = C:block(V(0.2, 0.55, 1.9), F(from), rgb(226, 234, 240), M.Metal, "WedgePart", 1)
+	local tip2 = C:block(V(0.2, 0.55, 1.9), F(from), rgb(226, 234, 240), M.Metal, "WedgePart", 1)
+	local vane1 = C:block(V(0.1, 0.8, 1.7), F(from), K.P.hue, M.SmoothPlastic, "WedgePart", 1)
+	local vane2 = C:block(V(0.1, 0.8, 1.7), F(from), K.P.hue, M.SmoothPlastic, "WedgePart", 1)
+	local vane3 = C:block(V(0.1, 0.8, 1.7), F(from), K.P.hot, M.SmoothPlastic, "WedgePart", 1)
+	K.every(function(t)
+		local on = t >= LET and t < HIT + 0.03
+		local p = tip(t)
+		local cf = CFrame.lookAt(p, p + dirTo) * rz(t * 900)
+		for _, q in {
+			{ wood, F(0, 0, 3.6) }, { tip1, F(0, 0.27, 0.9) }, { tip2, rz(180) * F(0, 0.27, 0.9) },
+			{ vane1, F(0, 0.5, 5.8) }, { vane2, rz(120) * F(0, 0.5, 5.8) }, { vane3, rz(240) * F(0, 0.5, 5.8) },
+		} do
+			if q[1] then
+				q[1].CFrame, q[1].Transparency = cf * q[2], if on then 0 else 1
+			end
+		end
+	end)
+	C:at(LET, function()
+		a:blow(1, "to", 40)
 		C:sound("heavy.whoosh", from)
+		-- (the lens goes where they stand: they aren't drawn till it's through)
+		a:hide()
+		K.fx("tail", function(s: number)
+			return tip(LET + s) - dirTo * 6.6
+		end, HIT - LET, { w = 0.6, lag = 0.2 })
+		K.fx("ring", from, 3, { up = true, normal = -K.way, lift = 0 })
 	end)
+	for i = 1, 3 do
+		local t = LET + (HIT - LET) * (0.36 + i * 0.19)
+		C:at(t, function()
+			K.fx("ring", tip(t), 1.6 + i * 0.7, { up = true, normal = -K.way, lift = 0 })
+		end)
+	end
 	C:at(HIT, function()
+		a:show()
 		K.hit(4, { ground = false, dir = K.way })
-		K.fx("sparks", K.heart + K.way * C.R, K.H * 0.5, { dir = K.way, spread = 24 })
+		K.fx("line", K.heart - K.way * 3, K.heart + K.way * (K.H * 1.7), 1.6, 0.2, 0.5, {})
+		K.fx("sparks", K.heart + K.way * C.R, K.H * 0.8, { dir = K.way, spread = 22 })
+		K.fx("ring", K.heart + K.way * (C.R * 0.8), K.H * 0.42, { up = true, normal = -K.way, lift = 0 })
+		C:shards(K.heart + K.way * C.R, 14, K.H * 0.035, K.P.hot, M.Neon, K.way * 46, C.R * 0.3)
 		K.fx("pins", K.foot, C.R * 1.2, 6, {})
 	end)
+	K.shots = function(G: any)
+		-- the string at their cheek; the arrow, from just behind it; and out of its back, at you
+		local eye = K.start + K.way * 6.8 + G.best * 2.6 + UP * 3.9
+		C:shot(LET, eye, eye - K.way * 0.6, K.start + UP * 4.1 + K.way * 0.8, K.start + UP * 4.2 + K.way * 0.8, { ease = "smooth", fov = { 50, 43 }, roll = { -4, 0 } })
+		C:shot(HIT - LET, from - K.way * 4, K.heart, K.heart, K.heart, { keep = true, ease = "linear", fov = { 58, 92 }, roll = { 0, 14 } })
+		do
+			local shot = C.P.shots[#C.P.shots]
+			shot.move = function(k: number)
+				local p = tip(LET + k * (HIT - LET))
+				return p - dirTo * (10.5 - 2 * k) + G.best * 2.2 + UP * 1.7, p + dirTo * 5
+			end
+		end
+		local back = C:room(K.foot + UP * 4, K.way, C.R + G.T * 0.8)
+		if back > C.R + math.max(6, G.T * 0.34) then
+			local b = K.foot + K.way * math.min(back - 1.5, C.R + G.T * 0.62) + G.best * (G.T * 0.3) + UP * math.max(1.4, G.T * 0.16)
+			C:shot(0.47, b, b + K.way * 0.9, K.foot + UP * (G.T * 0.52), K.foot + UP * (G.T * 0.46), { ease = "out", fov = { 74, 66 }, roll = { 6, 1 } })
+		else
+			C:shot(0.47, G.wide, G.wide - K.dir * (G.T * 0.08), G.mid, G.mid, { ease = "out", fov = { 62, 56 }, roll = { 5, 1 } })
+		end
+	end
 end
--- it is allowed to stop
+-- it is allowed to stop: two wings open behind them, wider than the room, and close round it
 S.healer = function(K)
 	local C, a = K.C, K.a
 	a:pose({ root = { -4, 0, 0 }, neck = { 8, 0, 0 }, ra = { 84, -28, 0 }, la = { 84, -28, 0 }, rl = { 3, 3 }, ll = { -3, 3 } }, 8)
-	C:at(0.15, function()
-		K.fx("dome", K.foot, math.max(C.R * 1.35, K.H * 0.55), 1.3, {})
-		K.fx("seal", K.start, 4, 1.4, { figure = "healer" })
+	local n = if C.low then 5 else 9
+	local span = math.clamp(K.T * 0.62, 9, 22)
+	local root = K.start + UP * 4.2 - K.way * 0.9
+	local light = K.P.hot:Lerp(WHITE, 0.35)
+	local wing = {}
+	for s = -1, 1, 2 do
+		for i = 1, n do
+			local u = (i - 1) / (n - 1)
+			-- (the long ones on top; two rows, so it is a wing and not a rake)
+			local L = span * (0.4 + 0.42 * sin(0.35 + u * 2.1))
+			table.insert(wing, { s = s, u = u, L = L, b = C:block(V(0.14, L, L * 0.2), F(root), if i % 2 == 0 then rgb(255, 248, 232) else rgb(244, 230, 204), M.SmoothPlastic, "WedgePart", 1) })
+			table.insert(wing, { s = s, u = u, L = L * 0.5, short = true, b = C:block(V(0.2, L * 0.5, L * 0.2), F(root), light, M.Neon, "WedgePart", 1) })
+		end
+	end
+	K.every(function(t)
+		local open = 1 - (1 - clamp01((t - 0.36) / 0.4)) ^ 3
+		local shut = clamp01((t - HIT + 0.17) / 0.17)
+		shut *= shut
+		local gone = clamp01((t - HIT - 0.24) / 0.5)
+		for _, q in wing do
+			if q.b then
+				-- (a wing: its arm goes up and out from the shoulder, and the feathers hang from it, the
+				-- outer ones longer and more and more level. folded: all of it down their back)
+				local arm = root + (K.side * q.s * (0.12 + 0.62 * q.u) + UP * (0.06 + 0.5 * sin(q.u * 2))) * span * (0.12 + 0.88 * open)
+				local ang = rad(174 - (8 + 96 * q.u ^ 1.3) * open) * q.s
+				local up = UP * cos(ang) + K.side * sin(ang)
+				local at = arm + up * (q.L * 0.46) - K.way * (if q.short then 0.1 else 0.35 + q.u * 0.5)
+				local spread = CFrame.lookAt(at, at + K.way, up) * ry(90 * q.s) -- (a wedge is thin across: its broad side to the front)
+				-- (round it: each stands where a palm would be)
+				local th = pi * (0.1 + 0.8 * q.u) * q.s
+				local ring = V(0, 0, 0) + K.dir * cos(th) + K.side * sin(th)
+				local h = K.foot + UP * (K.T * 0.5 + gone * K.H * 0.5) + ring * (C.R * 0.85 + 1.5 + gone * K.H * 0.5 + (if q.short then 0.7 else 0))
+				local round = CFrame.lookAt(h, h - ring, (UP + ring * -0.4).Unit) * ry(90 * q.s)
+				q.b.CFrame = spread:Lerp(round, shut)
+				q.b.Size = V(0.14, q.L + shut * (K.H * 0.95 - q.L), q.L * (if q.short then 0.4 else 0.2) + shut * C.R * 0.34)
+				q.b.Transparency = math.max(1 - open * 0.92, gone)
+			end
+		end
+	end)
+	C:at(0.05, function()
+		K.fx("seal", K.start, 5, 1.2, { figure = "healer" })
 		C:sound("holy.swell", K.foot)
 	end)
-	C:at(0.6, function()
-		a:pose({ root = { -10, 0, 0 }, neck = { -16, 0, 0 }, ra = { 150, 34, 0 }, la = { 150, 34, 0 }, rl = { 3, 3 }, ll = { -3, 3 } }, 7)
+	C:at(0.36, function()
+		a:pose({ root = { -10, 0, 0 }, neck = { -16, 0, 0 }, ra = { 150, 34, 0 }, la = { 150, 34, 0 }, rl = { 3, 3 }, ll = { -3, 3 } }, 9)
+		K.fx("petals", root, 6, 12, {})
+		C:sound("wind.suck", root)
+	end)
+	C:at(HIT - 0.17, function()
+		a:pose({ root = { 6, 0, 0 }, neck = { 4, 0, 0 }, ra = { 88, -34, 0 }, la = { 88, -34, 0 }, rl = { 10, 4 }, ll = { -8, 4 } }, 16)
 	end)
 	C:at(HIT, function()
 		K.hit(4, { ground = false })
@@ -197,6 +336,14 @@ S.healer = function(K)
 		K.fx("petals", K.heart, K.H * 0.5, 16, {})
 		C:sound("holy.chime", K.heart)
 	end)
+	K.shots = function(G: any)
+		-- their hands and their face; the wings; and what they close on
+		local eye = K.start + K.way * 4.6 - G.best * 1.7 + UP * 3.6
+		C:shot(0.36, eye, eye - K.way * 0.3, K.start + UP * 4.2, K.start + UP * 4.3, { ease = "smooth", fov = { 44, 40 } })
+		local low = K.start + K.way * math.clamp(K.reach - C.R - 1, 5, 9.5) + G.best * 1.6 + UP * 1.5
+		C:shot(0.44, low, low + K.way * 0.6 + UP * 0.2, K.start + UP * 4.6, K.start + UP * (5 + span * 0.2), { ease = "out", fov = { 62, 86 }, roll = { 4, 0 } })
+		C:shot(0.62, G.wide, G.wide - K.dir * (G.T * 0.06), G.mid, G.mid + UP * (G.T * 0.03), { ease = "out", fov = { 64, 58 }, roll = { -3, 0 } })
+	end
 end
 
 -- ══ THE MONARCHS ═════════════════════════════════════════════════════════════════════════
@@ -730,7 +877,9 @@ function LastBlow.film(C: any, d: any)
 	local start, near = foot + dir * reach, foot + dir * (C.R * 0.75 + 2.6)
 	local way = -dir
 	local side = way:Cross(UP).Unit
-	local heart = foot + UP * (H * 0.55)
+	-- (one that hangs in the air is that much higher: it is struck where it is)
+	local T = H + (C.info.hover or 0)
+	local heart = foot + UP * (T - H * 0.4)
 	local P = Pieces and Pieces.look({
 		at = heart, dir = way, hue = entry and c3(entry.color.core) or nil, hot = entry and c3(entry.color.glow) or nil, deep = entry and c3(entry.color.dark) or nil,
 		element = CLASS_LOOK[class] or "physical", me = true, tier = if crown then 6 else 5, ult = true, class = class, floor = C.floor,
@@ -740,7 +889,7 @@ function LastBlow.film(C: any, d: any)
 		local ok, r = pcall(Actors.double, C.S.folder, body)
 		a = ok and r or nil
 	end
-	local still = { walk = true, pose = true, blow = true, stance = true, place = true, look = true, face = true, hide = true, show = true, step = true, destroy = true }
+	local still = { walk = true, pose = true, blow = true, stance = true, place = true, look = true, face = true, hide = true, show = true, step = true, destroy = true, mood = true }
 	-- (their body isn't here to copy: the blow is seen without them)
 	a = a or setmetatable({ none = true, model = nil }, { __index = function(_, k)
 		return if still[k] then function(q)
@@ -788,9 +937,16 @@ function LastBlow.film(C: any, d: any)
 
 	a:place(CFrame.lookAt(start, start + way))
 	a:look(heart)
+	a:mood("fierce")
 	-- it is beaten and knows it: held up by nothing much
 	C:pose(0, 0.12, { Torso = rx(-22), Head = rx(-16), Body = rx(-6), ArmR = rx(14) * rz(10), ArmL = rx(14) * rz(-10), Jaw = rx(14) }, "out")
 	C:pose(0.12, HIT, { Torso = rx(-12), Head = rx(4), Body = rx(-3), ArmR = rx(18) * rz(16), ArmL = rx(18) * rz(-16), Jaw = rx(20) }, "smooth")
+	K.T, K.dir, K.reach = T, dir, reach
+	-- (the first look, for whoever has shots of their own: them, small, from low behind, and what is before them)
+	K.opening = function(dur: number)
+		local eye = start - way * 7.5 + side * 3.4 + UP * 2.2
+		C:shot(dur, eye, eye + way * 0.9 + UP * 0.2, start:Lerp(heart, 0.5) + UP * (H * 0.12), start:Lerp(heart, 0.5) + UP * (H * 0.1), { ease = "out", fov = { 58, 54 }, roll = { -2, 0 } })
+	end
 	strike(K)
 	local own = entry and entry.monarch and crown and X[entry.monarch.id]
 	if own then
@@ -837,14 +993,22 @@ function LastBlow.film(C: any, d: any)
 			end
 			pcall(a.destroy, a)
 		end
+		-- (the game's own camera may show them again while a lens is near: asked for every frame)
+		local function unseen(q: any)
+			q.LocalTransparencyModifier = 1
+		end
+		ticks[#ticks + 1] = function()
+			if not shown then
+				for q in hidden do
+					pcall(unseen, q)
+				end
+			end
+		end
 		C:at(LastBlow.LEN - 0.73, back)
 		table.insert(C.P.cleanup, back)
 	end
 
-	-- 1. them, small, from low behind; and what is in front of them
-	local eye = start - way * 7.5 + side * 3.4 + UP * 2.2
-	C:shot(0.62, eye, eye + way * 0.9 + UP * 0.2, start:Lerp(heart, 0.5) + UP * (H * 0.12), start:Lerp(heart, 0.5) + UP * (H * 0.1), { ease = "out", fov = { 58, 54 }, roll = { -3, 0 } })
-	-- 2. the blow: from their side of it, far enough round that its whole front and all of them are in it
+	-- the blow: from their side of it, far enough round that its whole front and all of them are in it
 	local best, least = side, math.huge
 	for _, s in { side, -side } do
 		local at = foot + dir * (C.R + H * 0.62) + s * (H * 0.78) + UP * (H * 0.2)
@@ -853,18 +1017,24 @@ function LastBlow.film(C: any, d: any)
 			best, least = s, n
 		end
 	end
-	-- (one that hangs in the air is that much taller to the lens)
-	local T = H + (C.info.hover or 0)
 	local wide = foot + dir * (C.R + T * 0.66) + best * (T * 0.8) + UP * math.max(1.4, T * 0.14)
 	local mid = near:Lerp(foot, 0.55) * V(1, 0, 1) + UP * (foot.Y + T * 0.5)
-	if class == "ranger" or class == "mage" or class == "healer" then
-		-- (from where they stand: past their shoulder, them on one side and it on the other)
-		local eye = start + dir * 6.5 + best * 4.6 + UP * 2.4
-		local aim = eye + (way * 0.95 - best * 0.31) * 20
-		aim = V(aim.X, foot.Y + math.max(4, T * 0.4), aim.Z)
-		C:shot(0.8, eye, eye + way * 0.8, aim, aim, { ease = "out", fov = { 64, 58 }, roll = { 3, 0 } })
+	if K.shots then
+		-- (their own: together as long as these two)
+		K.shots({ best = best, wide = wide, mid = mid, T = T })
 	else
-		C:shot(0.8, wide, wide - dir * (T * 0.08) - best * (T * 0.1), mid + UP * (T * 0.03), mid - UP * (T * 0.02), { ease = "out", fov = { 62, 56 }, roll = { 4, 1 } })
+		-- 1. them, and what is in front of them. 2. the blow; the lens swings round it as it lands
+		K.opening(0.62)
+		C:shot(0.8, wide, wide - dir * (T * 0.08) - best * (T * 0.1), mid, mid, { ease = "linear", fov = { 62, 55 }, roll = { 5, 0 } })
+		local shot = C.P.shots[#C.P.shots]
+		local e0, e1 = wide - mid, C.api.clearEye(mid, mid + CFrame.fromAxisAngle(UP, rad(26) * (if best == side then 1 else -1)):VectorToWorldSpace(wide - mid) * 0.9, C.P.ignore) - mid
+		shot.move = function(k: number)
+			-- (slow till it lands, then round in one go)
+			local t = 0.62 + k * 0.8
+			local q = if t < HIT then 0.12 * (t - 0.62) / (HIT - 0.62) else 0.12 + 0.88 * (1 - (1 - clamp01((t - HIT) / 0.44)) ^ 3)
+			local e = e0:Lerp(e1, q)
+			return mid + e.Unit * (e0.Magnitude + (e1.Magnitude - e0.Magnitude) * q), mid + UP * (T * (0.03 - 0.05 * q))
+		end
 	end
 	-- 3. and they turn round, and walk; it comes down behind them, wherever it falls
 	local out = near + dir * 2.4
@@ -919,6 +1089,33 @@ function LastBlow.film(C: any, d: any)
 			g = n
 		end
 		return { bri = g[2], sat = g[3], con = g[4], tint = WHITE }
+	end
+	-- what was in it goes to whoever ended it: a dozen lights, each its own way round
+	C.onBurst = function(at: Vector3)
+		local last = start + UP * 3
+		local function find(): Vector3?
+			if a.model and not a.dead and a.model.Parent and a.model.PrimaryPart then
+				return a.model.PrimaryPart.CFrame.Position + UP * 0.4
+			end
+			return if from and from.Parent then from.CFrame.Position + UP * 0.4 else nil
+		end
+		local function you(): Vector3
+			local ok, p = pcall(find) -- (they may have left the room, or the game)
+			last = if ok and p then p else last
+			return last
+		end
+		local r = C.rng
+		for i = 1, if C.low then 5 else 14 do
+			local p0 = at + V(r:NextNumber(-1, 1), r:NextNumber(-0.3, 0.8), r:NextNumber(-1, 1)) * (C.R * 0.8)
+			local bow = p0 + (V(r:NextNumber(-1, 1), r:NextNumber(0.2, 1), r:NextNumber(-1, 1))) * (H * 0.5)
+			local time = 0.42 + i * 0.022
+			K.fx("tail", function(s: number)
+				local k = clamp01(s / time)
+				k = k * k * (3 - 2 * k)
+				local to = you()
+				return p0:Lerp(bow, k):Lerp(bow:Lerp(to, k), k)
+			end, time, { w = 0.5, lag = 0.13, bright = 6, color = WHITE:Lerp(K.P.hot, 0.4), color1 = (C.info.glow or C.hue) })
+		end
 	end
 	-- (gone for good: its body doesn't come back when the set is put away)
 	C:at(LastBlow.LEN - 0.72, function()

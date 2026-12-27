@@ -53,6 +53,7 @@ local Format = require(script.Parent.Format)
 -- (v0.18) the real 3D stage and its effects; a scene falls back to its ViewportFrame without them
 local World3D = require(script.Parent.World3D)
 local RigView = require(script.Parent.RigView)
+local FigureReady = require(script.Parent.Parent:WaitForChild("FigureReady"))
 local Fx3D = require(script.Parent.Fx3D)
 
 local Engine = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Engine")
@@ -1090,7 +1091,10 @@ local function hunterDiorama(ctx: any, parent: Instance, scene: string?, seed: n
 				you.y = meta.y or 0
 				you.yaw = FACE.camera + (meta.yaw or 0)
 				posePlayer(you, pose, meta)
-				holdProp(world, you, pose)
+				-- (what's in their hand comes with them, once they are dressed)
+				FigureReady.late(you.model, 3, function()
+					holdProp(world, you, pose)
+				end)
 			end
 		end)
 	end

@@ -244,7 +244,7 @@ function Cinematics.mode(): string
 	return if m == "off" or m == "short" then m else "full"
 end
 -- the longest any of them may hold the screen (seconds): a Gate's way in, a boss, the rest
-Cinematics.MAX = { gateEnter = 2.4, bossIntro = 7, midBoss = 4.2, bossPhase = 3, lastBlow = 3.8, doorCloses = 3, gateCleared = 2.4, gateFailed = 2.6, crownRise = 3.2, worldBoss = 3.6, other = 5 }
+Cinematics.MAX = { gateEnter = 2.4, bossIntro = 7, midBoss = 4.2, bossPhase = 3, lastBlow = 3.8, doorCloses = 3, gateCleared = 3, gateFailed = 3, crownRise = 3.2, worldBoss = 3.6, other = 5 }
 -- the "Cutscene length" and "Camera shake" choices (client/UI/Settings) live on Kit for the
 -- session; a saved one (if the server keeps them) fills them in the first time
 function Cinematics.syncPrefs()
@@ -2458,6 +2458,37 @@ DIRECT.gateEnter = function(d, S, P)
 	end)
 end
 
+-- its end, good or bad, and the door that shuts behind you: you act in them (client/GateScenes, a double
+-- of you). False with no body of yours to copy, or on Short: then as written below, from where you stand
+local function acted(name: string, d: any, S: any, P: any, spec: any): boolean
+	local Scenes = mod("GateScenes")
+	if not Scenes or S.short or not S.char or not S.root then
+		return false
+	end
+	local api = { MOVES = MOVES, flash = flash, fadeTo = fadeTo, call = call, sound = sound, groundY = groundY, probe = probe, card = function(c)
+		card(table.clone(c))
+	end }
+	local t = table.clone(d)
+	t.rank, t.kicker = spec.rank, spec.kicker
+	local ok, done = pcall(Scenes[name], P, S, t, api)
+	if ok and done and #P.shots > 0 then
+		P.cardSpec = spec
+		return true
+	end
+	if not ok then
+		warn("[Cinematics] " .. name .. ": " .. tostring(done))
+	end
+	-- (nothing half made stays)
+	for _, f in P.cleanup or {} do
+		pcall(f)
+	end
+	if S.folder then
+		S.folder:ClearAllChildren()
+	end
+	P.shots, P.cues, P.length, P.tick, P.cleanup, P.grade, P.vignette, P.scaled, P.followsMe = {}, {}, 0, nil, nil, nil, nil, nil, true
+	return false
+end
+
 -- THE DOOR CLOSES BEHIND YOU (a Double Dungeon: the party is down in the Hollow). `at` is the
 -- middle of the way back (the server's seal is already there), `look` the room's middle. A whip
 -- round to it, a slab of black stone grinding down over it (the client's own, gone after), the
@@ -2479,6 +2510,10 @@ DIRECT.doorCloses = function(d, S, P)
 	P.followsMe = false
 	local spec = { style = "slam", rank = rank, color = COLD, kicker = "DOUBLE DUNGEON", title = d.title or "THE DOOR CLOSES", sub = "There is no way back. Follow the rules.", hold = 1.4 }
 	P.cardSpec = spec
+	if acted("closes", d, S, P, spec) then
+		return
+	end
+	P.ignore, P.followsMe = S.ignore, false
 	-- 1. a whip round to the way back
 	P:shot(0.25, MOVES.whip(S.cam.Position, S.camAhead, doorMid, eyeNear), { ease = "inOutExpo", blur = 16, fov = { S.camFov, 58 }, collide = false })
 	-- 2. a push in as the stone comes down
@@ -2783,6 +2818,9 @@ DIRECT.gateCleared = function(d, S, P)
 	local from = flat(S.cam.Position - S.me) or -S.facing
 	local a0 = math.atan2(from.Z, from.X)
 	local rank = rankOf(d.rank)
+	if acted("cleared", d, S, P, { style = "slam", gate = true, rank = rank, color = GOLD, kicker = gateLabel(d, rank), title = "GATE CLEARED", sub = d.title }) then
+		return
+	end
 	P.ignore = S.ignore
 	P:shot(0.6, MOVES.orbit(feet, a0, a0 + 0.2, 10, 8.5, 3.8, 3.4, chest + UP * 0.6, chest + UP * 0.6), { ease = "out", fov = { S.camFov, 48 }, focus = chest, dof = { at = chest, radius = 3, far = 0.5 } })
 	P:shot(1.8, MOVES.orbit(feet, a0 + 0.2, a0 + 1.5, 8.5, 11, 3.4, 5, chest + UP * 0.6, chest + UP * 0.4), { ease = "inOut", fov = { 48, 60 }, focus = chest })
@@ -2842,6 +2880,9 @@ DIRECT.gateFailed = function(d, S, P)
 	local dir = flat(S.cam.Position - focus) or -S.facing
 	local side = dir:Cross(UP).Unit
 	local rank = rankOf(d.rank)
+	if acted("failed", d, S, P, { style = "soft", gate = true, rank = rank, color = GREY, kicker = gateLabel(d, rank), title = "RAID FAILED", sub = d.title }) then
+		return
+	end
 	P.ignore = S.ignore
 	P.followsMe = false
 	local e0 = focus + dir * 7 + side * 1.5 + UP * 2.5

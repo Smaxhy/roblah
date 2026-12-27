@@ -89,7 +89,9 @@ function ModelHealth.run(Health: any, hunter: Instance, side: string)
 			-- what it sees, and says so in its own lines)
 			Health.ok("models: " .. name, "blocks on the server (no models in the place): the clients dress them")
 		elseif not has then
-			Health.fail("models: " .. name, "blocks: " .. where)
+			-- (weapons and the city have shapes fitted to their models: Hunter/SolidKit)
+			local shapes = MeshLibrary.solids ~= nil
+			Health.fail("models: " .. name, (if shapes then "plain shapes fitted to the models: " else "blocks: ") .. where .. (if shapes then "; or " .. ModelHealth.ALLOW else ""))
 		else
 			Health.fail("models: " .. name, "blocks: the kit has none of these pieces" .. (if note then " (" .. note .. ")" else ""))
 		end

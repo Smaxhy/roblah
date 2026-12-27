@@ -32,6 +32,14 @@ local function client(name: string): any
 	end)
 	return if ok then m else nil
 end
+-- every part your weapon is drawn with (Hunter/WeaponModels.pieces)
+local function weaponPieces(model: Model): { BasePart }
+	local ok, list = pcall(function()
+		local shared = game:GetService("ReplicatedStorage"):FindFirstChild("LifeSim")
+		return require((shared :: any).Hunter.WeaponModels).pieces(model)
+	end)
+	return if ok then list else {}
+end
 local function clamp01(x: number): number
 	return math.clamp(x, 0, 1)
 end
@@ -457,19 +465,12 @@ end
 -- your own weapon, as tall as `tall`, its point in the water (one with no point stands on its foot)
 local function giant(K: any, model: Model, tall: number, at: CFrame): any
 	local wrist: BasePart? = nil
-	local pieces = {}
 	for _, p in model:GetChildren() do
-		if p:IsA("BasePart") then
-			if p:GetAttribute("WeaponWrist") and (wrist == nil or p.Name:find("Right")) then
-				wrist = p
-			end
-			local weld = p:FindFirstChildOfClass("WeldConstraint")
-			local over = weld and weld.Part0
-			if p:GetAttribute("WeaponPiece") or (p:IsA("MeshPart") and over and over:GetAttribute("WeaponPiece")) then
-				table.insert(pieces, p)
-			end
+		if p:IsA("BasePart") and p:GetAttribute("WeaponWrist") and (wrist == nil or p.Name:find("Right")) then
+			wrist = p
 		end
 	end
+	local pieces = weaponPieces(model)
 	if #pieces == 0 then
 		return nil
 	end
@@ -491,7 +492,7 @@ local function giant(K: any, model: Model, tall: number, at: CFrame): any
 	local function heldBy(p: BasePart): (string?, boolean)
 		local host: any = p
 		for _ = 1, 4 do
-			local w = host:FindFirstChildOfClass("WeldConstraint")
+			local w = host:FindFirstChildOfClass("WeldConstraint") or host:FindFirstChildOfClass("Weld")
 			host = w and w.Part0
 			if not host then
 				return nil, false
@@ -675,6 +676,7 @@ function RiseScene.class(P: any, S: any, d: any, api: any): boolean
 	a:place(CFrame.lookAt(feet, feet + V(0, 0, 1)))
 	a:sheathe(true)
 	a:snap("land")
+	a:mood("resolute")
 	K.keyFrom = V(3, 4.4, 5)
 	local quick = S.short or d.quick == true
 	local A1 = if quick then 0 else 0.7 + tier * 0.15
@@ -732,6 +734,7 @@ function RiseScene.class(P: any, S: any, d: any, api: any): boolean
 		a:sheathe(false)
 		a:snap("recoil")
 		a:stance(8)
+		a:mood("fierce")
 		if arm then
 			for _, q in arm.parts do
 				q.part.Color, q.part.Material = q.color, q.material

@@ -26,7 +26,7 @@ for _, a in process.args do
 end
 name = name or "reigns"
 local takes = serde.decode("json", fs.readFile(process.env.LIFESIM_BEATS or "tests/.beats.json"))
-local h = H.new({ tier = if opt.low then "low" else "high", step = 1 / 60 })
+local h = H.new({ tier = if opt.low then "low" else "high", step = 1 / 60, noImages = opt.noimages == true })
 h.onWarn = function(t)
 	print("warn: " .. string.sub(t, 1, 300))
 end

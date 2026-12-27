@@ -1976,7 +1976,7 @@ Kit.PLACE = {
 	WorkBoards = "hunter_site", FriendsPlay = "cafe", Taxi = "train", GuildMaker = "hall", LadderPanel = "hunter_training", ProgressionPanel = "rooftop",
 	Journal = "library", LegacyBook = "library", HunterBoard = "studio", AuctionBoard = "hall", Market = "market",
 	PartySheet = "hunter_plaza", NpcProfile = "cafe", Association = "hall", GuildSheet = "hunter_training", HunterApp = "office",
-	RaidOptions = "hunter_site",
+	RaidOptions = "hunter_site", Wardrobe = "hunter_training",
 	-- (the life's own pages, by the word over them: UI/Sheets)
 	Job = "office", Gear = "hunter_training", Quests = "hunter_plaza", Friends = "cafe", Records = "library", Team = "hunter_site",
 	["Do this year"] = "street", Goals = "rooftop", Rankings = "studio", Store = "market", Shop = "market", Jeweller = "market", Duels = "hunter_training",
@@ -2465,6 +2465,22 @@ function Kit.window(o: any): any
 		Kit.hug(frame, body)
 	end
 	return w
+end
+
+-- SO MANY IN A ROW, at most `most`: as full a last row as can be, and never one alone beside a hole
+function Kit.inRow(n: number, most: number): number
+	if n <= most then
+		return math.max(1, n)
+	end
+	local best, least = most, math.huge
+	for p = most, 2, -1 do
+		local holes = math.ceil(n / p) * p - n
+		local cost = holes / p + (most - p) * 0.35 + (if holes == p - 1 then 1 else 0)
+		if cost < least then
+			best, least = p, cost
+		end
+	end
+	return best
 end
 
 -- NOTHING IS CUT THROUGH THE MIDDLE at the foot of a page that goes on below: its last lines sink

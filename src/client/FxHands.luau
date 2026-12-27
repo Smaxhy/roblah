@@ -27,7 +27,7 @@ local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
 local X: any = FxPieces
 local Grade: any = require(script.Parent:WaitForChild("FxGrade"))
 -- (the plain shapes the faceted ones fall back to: a point stays a point, never a cube)
-local GEM_SHAPE: any = { spire = Enum.PartType.CornerWedge, cluster = Enum.PartType.CornerWedge, icicle = Enum.PartType.CornerWedge, double = Enum.PartType.CornerWedge, boulder = Enum.PartType.CornerWedge, slabA = Enum.PartType.Wedge, slabB = Enum.PartType.Wedge, petal = Enum.PartType.Wedge, fang = Enum.PartType.CornerWedge }
+local GEM_SHAPE: any = { spire = Enum.PartType.CornerWedge, cluster = Enum.PartType.CornerWedge, icicle = Enum.PartType.CornerWedge, double = Enum.PartType.CornerWedge, boulder = Enum.PartType.CornerWedge, slabA = Enum.PartType.CornerWedge, slabB = Enum.PartType.CornerWedge, petal = Enum.PartType.Wedge, fang = Enum.PartType.CornerWedge }
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local UP = V(0, 1, 0)
 local WHITE = Color3.new(1, 1, 1)

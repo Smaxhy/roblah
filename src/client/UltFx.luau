@@ -59,7 +59,8 @@ local function load()
 		X = require((script.Parent :: any).FxPieces)
 		H = require((script.Parent :: any).FxHands)
 		Fx = require((script.Parent :: any).CombatFx)
-		SOFT = (require((script.Parent :: any).FxShipped) :: any).TEX.glow
+		local Shipped: any = require((script.Parent :: any).FxShipped)
+		SOFT = Shipped.shown(Shipped.TEX.glow)
 		X._load()
 		local kit = (UltFx :: any)._kit()
 		kit.X, kit.H, kit.Fx = X, H, Fx
