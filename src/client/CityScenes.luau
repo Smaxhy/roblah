@@ -91,6 +91,12 @@ local function kit(P: any, S: any, api: any, hue: Color3, element: string?): any
 		p.Name = "Set"
 		p.Size, p.CFrame, p.Color, p.Material, p.Transparency = size, cf, color, material, clear or 0
 		p.Parent = S.folder
+		if material == M.Neon then
+			-- (light, never a lit block: client/FxShipped lays a Beam along it, which follows the part)
+			pcall(function()
+				(require((script.Parent :: any).FxShipped) :: any).wear(p, false, "rod", true)
+			end)
+		end
 		return p
 	end
 	K.light = function(at: Vector3, color: Color3, bright: number, range: number): any
@@ -309,7 +315,7 @@ function CityScenes.opens(P: any, S: any, d: any, api: any): boolean
 		api.call("CombatFx", "shake", 0.9)
 		K.fx("ring", at + UP * 0.1, size * 1.5)
 		K.fx("ring", core, size * 0.9, { up = true, t0 = 0.05 })
-		K.fx("shockwall", at, size * 1.3)
+		K.fx("shockwall", at, size * 0.85)
 		K.fx("dust", at, size * 0.9, { n = 14 })
 		K.fx("sparks", core, size * 0.6, { n = 24, dir = out, spread = 75 })
 		api.sound("gate.open", core, { rank = d.rank })

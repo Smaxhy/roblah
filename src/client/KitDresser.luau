@@ -1299,6 +1299,38 @@ function KitDresser.record(p: BasePart): any
 	return records[keyOf(p)]
 end
 
+-- (a Gate's fight waits for the models of who is in it, a few seconds at most: server/HunterLive/GateReady)
+-- which of them are here, said again each time another one is
+KitDresser.TELL_FOR = 90 -- seconds
+function KitDresser.useMonsters(kit: any) -- (the tests)
+	MonsterKit = kit
+end
+function KitDresser.tellReady(player: any, list: string, event: any?)
+	event = event or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Remotes"):WaitForChild("HunterLive", 30)
+	if not event then
+		return
+	end
+	local ids = string.split(list, ",")
+	local said, from = -1, os.clock()
+	while player:GetAttribute("GateKinds") == list and os.clock() - from < KitDresser.TELL_FOR do
+		local have = {}
+		for _, id in ids do
+			local done, all = MonsterKit.ready({ id })
+			if done >= all then
+				table.insert(have, id)
+			end
+		end
+		if #have > said then
+			said = #have
+			event:FireServer("modelsReady", have)
+		end
+		if said >= #ids then
+			break
+		end
+		task.wait(0.2)
+	end
+end
+
 -- ── start ───────────────────────────────────────────────────────────────────
 function KitDresser.use(mods: any)
 	MeshLibrary = mods.MeshLibrary or MeshLibrary
@@ -1405,6 +1437,7 @@ function KitDresser.start(opts: any?)
 			local list = player:GetAttribute("GateKinds")
 			if type(list) == "string" and MonsterKit and MonsterKit.expect then
 				MonsterKit.expect(string.split(list, ","))
+				task.spawn(KitDresser.tellReady, player, list)
 			end
 		end
 		player:GetAttributeChangedSignal("GateKinds"):Connect(expect)

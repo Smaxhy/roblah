@@ -581,7 +581,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, K: any, T: any
 				at = (if m then G.at(m, at) else at - UP * 0.8) + UP * 0.8
 				local k = clamp(t / time, 0, 1)
 				local r = size * out(t / 0.05) * (1 - 0.55 * k)
-				local cam = K.info and workspace.CurrentCamera
+				local cam = K.info and (game:GetService("Workspace") :: any).CurrentCamera
 				local right = V(1, 0, 0)
 				pcall(function()
 					local c = cam.CFrame.RightVector
