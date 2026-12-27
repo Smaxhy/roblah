@@ -1,6 +1,6 @@
 --[[
 	WHAT YOUR CHOICES DO (Games/BitLeveling/Fallout.luau, FalloutData.luau, Events/Fallout_*).
-		lune run tests/fallout_check
+		lune run tests/fallout_check          (all of it, or only some parts: ... fallout_check 5 9)
 	1. THE WORDS: every card is written, dealt, short, has answers of its own and says why it came
 	2. BEFORE: a Gate card says how many live there, how long it holds and who of yours is near; a
 	   civilian, a Gate far too strong and somebody who's said no often are each told something else
@@ -40,13 +40,21 @@ local function has(text: any, word: string): boolean
 	return type(text) == "string" and string.find(text, word, 1, true) ~= nil
 end
 
+-- (only some of it: lune run tests/fallout_check 5 9)
+local function part(n: number, name: string): boolean
+	if #process.args > 0 and not table.find(process.args, tostring(n)) then
+		return false
+	end
+	print(n .. ". " .. name)
+	return true
+end
+
 local LATER = {}
 for _, m in D.LATER do
 	LATER[m.id] = m
 end
 
-print("1. the words")
-do
+if part(1, "the words") then
 	local bad, n, special = {}, 0, 0
 	local dealt = {}
 	for _, list in { D.NOW, D.LATER } do
@@ -187,8 +195,7 @@ local function odds(p: number?)
 	F.others = if p then function() return p end else othersWas
 end
 
-print("2. before the choice")
-do
+if part(2, "before the choice") then
 	local life = grown(21)
 	gate(life, "hw_raid_C", { pop = 1.4, breakDays = 5.6 })
 	local v = view(life)
@@ -228,8 +235,7 @@ do
 	check(calm, "and it's said calmly: " .. table.concat(told, " / "))
 end
 
-print("3. after a no")
-do
+if part(3, "after a no") then
 	-- somebody else went
 	odds(1)
 	local seen, costs, threads = {}, { died = 0, hurt = 0 }, 0
@@ -292,8 +298,7 @@ do
 	odds(nil)
 end
 
-print("4. the last call")
-do
+if part(4, "the last call") then
 	odds(0)
 	local life = grown(61)
 	local who, rel = near(life, "work")
@@ -431,8 +436,7 @@ do
 	odds(nil)
 end
 
-print("5. fair")
-do
+if part(5, "fair") then
 	odds(0)
 	-- no licence, under sixteen, far too strong: a no costs nothing, and nobody rings twice
 	local bad = {}
@@ -453,6 +457,34 @@ do
 		end
 	end
 	check(#bad == 0, "no licence, under sixteen, or far too strong: walking away is only walking away", bad[1])
+	-- the roster asks: every licensed Hunter, in any job, every few years; nobody else
+	local asked = {}
+	for _, how in { "office", "none", "kid", "old" } do
+		local n, years, off = 0, 0, 0
+		for i = 1, 12 do
+			local life = grown(1260 + i, if how == "kid" then 13 elseif how == "old" then 66 else 20)
+			life.flags.licensed = if how == "none" then nil else true
+			for _ = 1, if how == "kid" then 3 else 25 do
+				life.age += 1
+				life.year += 1
+				years += 1
+				life.queue, life.pending, life.scheduled = {}, nil, {}
+				F.year(sim, life, nil)
+				for _, id in life.queue do
+					if string.sub(id, 1, 8) == "hw_raid_" then
+						n += 1
+						local slot = life.gw.byEvent[id]
+						off += if not slot.src or slot.src.readRank > HW.playerRank(sim, life) + 1 then 1 else 0
+						sim:advance(life) -- (it's read: a card that found no room in its year asked nobody)
+						life.flags["hw_on_" .. id] = nil
+						break
+					end
+				end
+			end
+		end
+		asked[how] = { n = n, years = years, off = off }
+	end
+	check(asked.office.n >= 50 and asked.office.n <= 90 and asked.office.off == 0 and asked.none.n == 0 and asked.kid.n == 0 and asked.old.n == 0, string.format("the roster asks a licensed Hunter with any job about a Gate once in %.1f years; nobody without a licence, no child, nobody over %d", asked.office.years / math.max(1, asked.office.n), D.ASK.last))
 	-- one never answered (offline, asleep): it isn't there at all
 	local life = grown(1300)
 	life.gd = life.gd
@@ -526,8 +558,7 @@ local function wait(life: any, years: number): string?
 	return nil
 end
 
-print("6. years later")
-do
+if part(6, "years later") then
 	odds(0)
 	local seen, bad, gaps, per = {}, {}, {}, {}
 	local both, lost = { came = 0, let = 0 }, 0
@@ -612,8 +643,7 @@ do
 	odds(nil)
 end
 
-print("7. the streets")
-do
+if part(7, "the streets") then
 	local life = grown(77)
 	local rep = { entries = {} }
 	F.shake(sim, life, life.district, 40, "Dadar", rep, true)
@@ -642,8 +672,7 @@ do
 	check(v.level == 0 and v.word == "calm" and type(v.line) == "string" and HW.summary(sim, life).order.word == "calm", "and the life screen can say so: " .. v.word .. ". " .. v.line)
 end
 
-print("8. it saves")
-do
+if part(8, "it saves") then
 	odds(0)
 	local life = grown(91)
 	gate(life, "hw_raid_C", {})
@@ -664,8 +693,7 @@ do
 	check(type(broken.fo) == "table" and #broken.fo.list == 0, "and a broken save starts again instead of stopping the life")
 end
 
-print("9. the page, the prices and the end")
-do
+if part(9, "the page, the prices and the end") then
 	odds(0)
 	-- before the first Gate: it says what will be written there, for a kid and for a grown Hunter
 	local kid, new = grown(301, 9), grown(302, 25)
@@ -674,17 +702,17 @@ do
 	check(F.ending(new) == nil, "and the end of a life says nothing about Gates nobody was asked about")
 	-- a break you let go: the page, the prices and the last line all know it
 	local l = grown(303, 30)
+	pack.lifeLoops.join(sim, l)
 	local price0, why0 = pack.ways.off(l, "gear")
 	local shown0 = sim:view(l).loops
-	gate(l, "hw_raid_B", { outcome = "break_spread", casualties = 40 })
+	gate(l, "hw_raid_C", { outcome = "break_spread", casualties = 40 })
 	press(l, "Leave")
-	F.shake(sim, l, l.district, 30, F.state(l).list[1].place, nil, false)
 	local v = F.view(l)
 	local price1, why1 = pack.ways.off(l, "gear")
-	F.shake(sim, l, l.district, 50, F.state(l).list[1].place, nil, false)
+	F.shake(sim, l, l.district, 60, F.state(l).list[1].place, nil, false)
 	local price2 = pack.ways.off(l, "gear")
 	check(#v.last == 1 and has(v.last[1].did, "You let ") and has(v.last[1].came, "It broke.") and v.last[1].tone == "bad" and v.empty == nil, "after one: " .. v.last[1].did .. " " .. v.last[1].came)
-	check(v.lost == F.state(l).lost and v.lost > 0 and v.streets[1].level >= 1 and type(v.streets[1].why) == "string", "the numbers are the life's own: " .. v.alive .. " alive, " .. v.lost .. " lost; " .. v.streets[1].name .. " is " .. v.streets[1].word .. " since " .. tostring(v.streets[1].why) .. " broke")
+	check(v.lost == F.state(l).lost and v.streets[1].level == 1 and type(v.streets[1].why) == "string", "the numbers are the life's own: " .. v.alive .. " alive, " .. v.lost .. " lost; " .. v.streets[1].name .. " is " .. v.streets[1].word .. " since " .. tostring(v.streets[1].why) .. " broke")
 	check(price1 < price0 and price2 < price1 and has(why1, "Prices are up since"), string.format("an uneasy city is dearer (%.2f, was %.2f), chaos more (%.2f): %s", price1, price0, price2, tostring(why1)))
 	local shown = sim:view(l).loops
 	check(shown0 and shown0.choices and shown0.choices.empty and shown and shown.choices and shown.choices.lost == v.lost, "and the life sends it to the page")

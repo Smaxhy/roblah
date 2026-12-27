@@ -36,6 +36,7 @@ local F = {}
 F.CAP = 26
 F.GAP = 2 -- (years between two cards that bring something back)
 F.EACH = 2 -- (and one deed comes back this often, no more)
+F.PATIENCE = 5 -- (years a card may stand in line in a full life before it's let go)
 F.ADULT = 16 -- (before this nobody is asked to go, so nobody is asked why they didn't)
 F.TOKENS = {
 	foPlace = 1, foPlaceC = 1, foGate = 1, foGateC = 1, foAgo = 1, foWho = 1, foF = 1, foWhat = 1, foToll = 1, foNth = 1, foDay = 1, foHurt = 1, foHurtP = 1, foDead = 1, foDeadC = 1,
@@ -881,9 +882,22 @@ function F.install(pack: any): any
 				return true
 			end
 		end
-		for _, x in life.scheduled do
-			if own(x.event) then
-				return true
+		local wait = type(life.ls) == "table" and type(life.ls.wait) == "table" and life.ls.wait or nil
+		for i = #life.scheduled, 1, -1 do
+			local id = life.scheduled[i].event
+			if own(id) then
+				if not wait or (wait[id] or 0) < F.PATIENCE then
+					return true
+				end
+				-- (a full life had no room for it all these years: it won't come, and another may)
+				table.remove(life.scheduled, i)
+				wait[id] = nil
+				local st = state(life)
+				local th = F.byN(life, st.by[id])
+				if th then
+					th.used = math.max(0, (th.used or 1) - 1)
+				end
+				st.by[id] = nil
 			end
 		end
 		return false
@@ -986,14 +1000,43 @@ function F.install(pack: any): any
 			sim:changeSanity(life, -2, nil)
 		end
 		api.later(sim, life)
+		api.ask(sim, life)
+	end
+
+	-- THE ROSTER ASKS: a Hunter with a licence who hasn't been asked about a Gate for some years is, in
+	-- any job. So what you do about Gates is a choice in every life. The card is the roster's own (or
+	-- your guild's, or your licence desk's), and the Gate is as real as any (HunterWorld.seekRaid)
+	function api.ask(sim: any, life: any): boolean
+		local st = state(life)
+		local A = D.ASK
+		if life.flags.licensed ~= true or life.age < F.ADULT or life.age > A.last or HW.playerRank(sim, life) <= 0 then
+			return false
+		end
+		st.asked = st.asked or life.age - A.gap + 1
+		if life.age - st.asked < A.gap or #life.queue >= A.room then
+			return false
+		end
+		local d = dice(life, "ask" .. life.age)
+		if not Rng.chance(d, A.odds) then
+			return false
+		end
+		return HW.seekRaid(sim, life, { offset = Rng.pick(d, A.offset) })
 	end
 
 	-- (HunterWorld.onShow) the card that's coming up is about this deed
-	function api.onShow(_sim: any, life: any, event: any)
+	function api.onShow(sim: any, life: any, event: any)
+		local slot = life.gw and life.gw.byEvent and life.gw.byEvent[event.id]
+		if slot and slot.src and api.fair(sim, life, slot.src) then
+			-- (asked: a card that found no room in its year didn't ask anybody)
+			state(life).asked = life.age
+		end
 		if string.sub(event.id, 1, 3) == "fo_" then
 			local st = state(life)
 			st.now = st.by[event.id]
 			st.by[event.id] = nil
+			if string.sub(event.id, 1, 7) ~= "fo_now_" then
+				st.at = life.age -- (two years apart from when you read it, not from when it was dealt)
+			end
 		end
 	end
 	function api.afterChoice(sim: any, life: any, event: any, choice: any, report: any)

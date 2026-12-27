@@ -32,6 +32,10 @@ D.UNEASY, D.CHAOS = 25, 60
 -- prices, while a city is like that
 D.PRICE = { [1] = 0.05, [2] = 0.13 }
 
+-- the roster asks a licensed Hunter: years it leaves you alone first, the odds of a year after that,
+-- the age it stops at, how many cards may be waiting, and how far from your own rank the Gate is
+D.ASK = { gap = 3, odds = 0.7, last = 62, room = 2, offset = { 0, 0, 0, -1, 1 } }
+
 -- ── before you choose ──
 D.STAKE = {
 	many = "About {n} people live here.",
@@ -130,7 +134,7 @@ D.EMPTY = {
 D.END = {
 	only = "{a} alive because of this life. Most of them never knew the name.",
 	none = "{L} died in Gates this life let go. Somebody painted {lt} on a wall.",
-	more = "{a} alive because of this life. {L} died in a Gate it let go, and it never forgot that either.",
+	more = "{a} alive because of this life. {L} died in Gates it let go, and it never forgot that either.",
 	less = "{L} died in Gates this life let go. {a} alive because of the times it went.",
 	both = "{a} alive because of this life. {L} died in the Gates it let go. It could have told you every name.",
 }
