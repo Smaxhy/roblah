@@ -157,9 +157,9 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		return {
 			{ "block", V(3.6, 1.24, 0.3), F(0, 0.62, 0), 1 },
 			{ "block", V(3.7, 0.22, 0.46), F(0, 1.18, 0), 4 },
-			{ "block", V(0.62, 0.34, 0.4), F(-1.24, 1.44, 0), 1 },
-			{ "block", V(0.62, 0.34, 0.4), F(0, 1.44, 0), 1 },
-			{ "block", V(0.62, 0.34, 0.4), F(1.24, 1.44, 0), 1 },
+			{ "block", V(0.78, 0.36, 0.34), F(-1.24, 1.45, 0), 1 },
+			{ "block", V(0.78, 0.36, 0.34), F(0, 1.45, 0), 1 },
+			{ "block", V(0.78, 0.36, 0.34), F(1.24, 1.45, 0), 1 },
 			{ "glow", V(-1.7, 0.74, -0.18), V(1.7, 0.74, -0.18), 0.07 },
 		}
 	end
@@ -288,23 +288,32 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 
 	-- ══ axes, where a storm of arrows has them (client/PlayFxMagic3) ══════════
 	-- (two bits on a haft; it tumbles as it goes round)
-	M.axe = function(I: any, size: number, life: number, tumbles: boolean?): ({ BasePart }, (CFrame) -> ())
-		local far = F(I.at + UP * 70)
-		local L = 4 * size
-		local parts = {
-			T.solid({ Name = "Haft", Shape = Enum.PartType.Cylinder, Size = V(L, 0.26 * size, 0.26 * size), CFrame = far, Color = WOOD, Material = Enum.Material.Wood }, life),
-			T.solid({ Name = "Head", Gem = "petal", Size = V(1.7 * size, 2.7 * size, 0.42 * size), CFrame = far, Color = I.pal.core:Lerp(I.pal.glow, 0.5), Material = Enum.Material.Metal }, life),
-			T.made(I, V(0.34 * size, 2.9 * size, 0.2 * size), far, life, "double"),
+	function Kit.SHAPES.hatchet()
+		local function fan(y: number, up: number): CFrame
+			local at = V(0, y, 0.4)
+			return CFrame.lookAt(at, at - V(0, 0, 1), V(0, up, 0)) -- (a spike behind the haft, wide at the edge)
+		end
+		return {
+			{ "tube", V(4, 0.26, 0.26), UPRIGHT, 3 },
+			{ "wedge", V(0.32, 1.3, 2), fan(2.03, 1), 1 },
+			{ "wedge", V(0.32, 1.3, 2), fan(0.73, -1), 1 },
 		}
+	end
+	-- (and one whose edge is alight: those that whirl round you. Those that fall are many at a time)
+	function Kit.SHAPES.litHatchet()
+		local all = Kit.SHAPES.hatchet()
+		table.insert(all, { "glow", V(0, 0.1, 1.42), V(0, 2.66, 1.42), 0.14 })
+		return all
+	end
+	M.axe = function(I: any, size: number, life: number, tumbles: boolean?): ({ BasePart }, (CFrame) -> ())
+		local axe = G.make(I, if tumbles then "litHatchet" else "hatchet", life)
 		local n = 0
-		return parts, function(cf: CFrame)
+		return table.clone(axe.parts), function(cf: CFrame)
 			if tumbles then
 				n += 1
-				cf *= A(n * 0.32, 0, 0)
+				cf *= A(n * 0.32, 0, 0) -- (head over haft, as they fly)
 			end
-			parts[1].CFrame = cf * UPRIGHT
-			parts[2].CFrame = cf * F(0, L * 0.4, 0) * UPRIGHT
-			parts[3].CFrame = cf * F(0, L * 0.4, 0) * UPRIGHT
+			G.set(axe, cf * F(0, -0.6 * size, 0), 4 * size)
 		end
 	end
 

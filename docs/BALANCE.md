@@ -515,7 +515,7 @@ Nothing is taken away. Gear, stars, enchants, mastery and upgrades stay. Numbers
 
 ## How moves play
 
-A move has a **shape** (a cone, a dash, a rain) and, for most of them, a **play**: what it asks of the hand. 187 plays in 451 forms are in `src/shared/Hunter/MovePlay.luau` and the packs it joins (`Hunter/Plays*.luau`); `src/shared/Hunter/MovePlays.luau` and those packs say which move has which (`split_ground = "called lines held"`: the play, its form, what it also does to a foe). The server does them in `src/server/HunterLive/Plays.luau`, the client draws them in `src/client/PlayFx.luau`.
+A move has a **shape** (a cone, a dash, a rain) and, for most of them, a **play**: what it asks of the hand. 188 plays in 453 forms are in `src/shared/Hunter/MovePlay.luau` and the packs it joins (`Hunter/Plays*.luau`); `src/shared/Hunter/MovePlays.luau` and those packs say which move has which (`split_ground = "called lines held"`: the play, its form, what it also does to a foe). The server does them in `src/server/HunterLive/Plays.luau`, the client draws them in `src/client/PlayFx.luau`.
 
 - A play shares out the move's own damage. Played well it comes to about 1.0 to 1.3 of it, played badly to less; it has no multiplier of its own and goes through the same groups and ceiling as everything else. A move that also heals or guards does half.
 - **The same-play measure** (`MovePlay.apart`): the behaviour, then its form, its timing, what it asks, what it does to a foe, what it does for you. Two moves of one behaviour that differ in fewer than two of the rest play alike.
@@ -584,6 +584,8 @@ Every one of these 56 moves is something you do: aim it, catch it, stand in it, 
 |  | Moon Mirror Bright Bonk (Q) | `mercy flash` | Dazzle a foe: its next blow heals you. |
 |  | Parasol Sanctum (G) | `dome parasol` | It catches what falls on you. Press: it flies out. |
 |  | Light Vessel Bright Bonk (Q) | `chalice cup` | Your blows fill a cup. Press: drink it, or pour it out. |
+
+**No toy twice in one kit.** Inside one class, family, subclass or craft no two moves of fighters, tanks and assassins play the same way, on any key. The two newest forms are theirs: Timberfall (`timber fall`: a great tree, three chops or blows, and it falls where you aim) and the Tower Shield's Moving Fortress (`dome fortress`: walls and towers that walk with you, take blows and fly outward). `tools/bench/plain_moves.luau` lists moves without a play; there are none.
 
 At most 12 moves have one form over the whole game (some older ones have more), and within one Hunter's reach no two moves on a key play alike. What a party member needs to know of a play (is it for close by, for a crowd, for somebody hurt, does it move foes) is a line in `Moves.WANT`, `server/HunterLive/AllyMoves`; without `moves = true` one that moves foes would pull yours away (`lune run tests/npc_moves_check 2`).
 
