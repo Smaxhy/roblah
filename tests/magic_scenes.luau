@@ -362,7 +362,7 @@ add({
 		return { { r.here[2] > 9, "you are out of their reach", r.here[2] }, { r.share[1] > 0.8 and r.share[2] > 0.8, "it bursts where you stood" }, { (r.paid or 9) <= 0, "the next skill costs nothing", r.paid } }
 	end,
 	shots = { 0.35, 1, 1.35 }, words = { "Skip back: light bursts where you stood.", "Three stars wait at your shoulder.", "Your next skill takes them. It costs no MP." },
-	eye = { 14, 11, 24 }, look = { 0, 3, 2 },
+	eye = { 19, 14, 29 }, look = { 1, 2, 4 },
 })
 add({
 	play = "prelude", form = "wide", name = "Evasive Roll", class = "ranger", el = "physical", tier = 1, slot = "E", foes = { { 0, -6 }, { 12, -18 }, { -4, -22 } }, aim = { 4, -18 }, seconds = 5,
@@ -447,7 +447,10 @@ local function corner(t: number): { number }
 	return CORNERS[math.clamp(math.floor(t / 0.5 + 0.5) + 1, 1, 4)]
 end
 add({
-	play = "figure", form = "lines", name = "Star Lines", class = "mage", el = "holy", tier = 2, slot = "R", foes = { { 0, -19 }, { 4, -23 }, { -9, -20 } }, aim = corner, press = { 0.5, 1, 1.5 }, seconds = 5,
+	play = "figure", form = "lines", name = "Star Lines", class = "mage", el = "holy", tier = 2, slot = "R", foes = { { 0, -19 }, { 4, -23 }, { -11, -20 } }, aim = corner, press = { 0.5, 1, 1.5 }, seconds = 5,
+	foeAt = function(i)
+		return ({ { 0, -19 }, { 4, -23 }, { -11, -20 } })[i]
+	end,
 	what = "four corners round them",
 	want = function(r)
 		return { { r.share[1] > 1.15 and r.share[1] < 1.3 and r.share[2] > 1.15, "what is inside burns twice" }, { r.share[3] > 0.7 and r.share[3] < 1.1, "what is on a line burns once" } }
@@ -479,7 +482,7 @@ add({
 	want = function(r)
 		return { { r.share[1] > 1.7 and r.share[1] < 2.1, "both halves on one foe burst (two casts)" } }
 	end,
-	shots = { 0.4, 1.55, 1.8 }, words = { "This time the sun falls where you aim.", "Next time a moon flies from you.", "Whoever has both: a burst." },
+	shots = { 0.4, 1.52, 1.8 }, words = { "This time the sun falls where you aim.", "Next time a moon flies from you.", "Whoever has both: a burst." },
 	eye = { 14, 11, 10 }, look = { 0, 3, -10 },
 })
 add({
@@ -509,10 +512,10 @@ add({
 	play = "glide", form = "kite", name = "Gale Step", class = "ranger", el = "wind", tier = 1, slot = "E", foes = { { 0, -14 }, { 3, -22 }, { -6, -18 } }, aim = { 0, -14 }, press = { 0.8, 1.4, 2 }, seconds = 5, high = up,
 	what = "three blades from the air",
 	want = function(r)
-		return { { r.share[1] > 0.85 and r.share[1] < 1.35, "each press sends one down" } }
+		return { { r.share[1] > 0.7 and r.share[1] < 1.2, "each press sends one down" } }
 	end,
 	shots = { 0.45, 0.92, 1.5 }, words = { "The wind lifts you.", "Press: a blade of wind down where you aim.", "Three of them before you land." },
-	eye = { 17, 12, 12 }, look = { 0, 7, -7 },
+	eye = { 24, 13, 17 }, look = { 0, 9, -5 },
 })
 add({
 	play = "glide", form = "wings", name = "Wings of Light", class = "healer", el = "holy", tier = 3, slot = "E", foes = { { 0, -14 }, { 3, -20 } }, friend = { -3, -9 }, aim = { 0, -30 }, press = { 2.6 }, seconds = 5, high = up,

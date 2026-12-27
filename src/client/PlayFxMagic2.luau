@@ -124,7 +124,9 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			-- (where you stood it draws in, and bursts)
 			X.gather(P, I.at, 0.2, { R = 5, n = 8 })
 			X.later(0.2, function()
-				T.land(I, I.at, I.radius * 0.8, 0.6)
+				tap(I, I.at, 3)
+				X.ring(P, I.ground(I.at), I.radius)
+				K.landSound(I, I.at, 0.45)
 				for i = 1, K.Q(7) do
 					local way = round(i * 2 * pi / 7)
 					local g = I.ground(I.at) + way * 0.8
@@ -139,7 +141,8 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local P = K.lookOf(I)
 			X.ring(P, I.ground(I.at), I.radius)
 			X.ring(P, I.ground(I.at), I.radius * 0.6, { t0 = 0.1 })
-			T.land(I, I.at, I.radius * 0.7, 0.5)
+			tap(I, I.at - UP, 3)
+			K.landSound(I, I.at, 0.4)
 			charm(d, I, d.left or 8)
 			K.sound("cast", I.at, 0.5, 0.8)
 		end,
@@ -190,14 +193,14 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			table.insert(parts, tooth)
 		end
 		local tip = orb(I, 1.3, left)
-		tip.CFrame = F(g + V(0, tall + 0.7, 0))
+		tip.CFrame = F(g + V(0, tall * 0.9, 0))
 		K.light(tip, I.pal.glow, 14, 1.6)
 		table.insert(parts, tip)
 		K.tween(parts[1], if drop then 0.14 else 0.2, { CFrame = F(g + V(0, tall / 2 - 0.3, 0)) }, if drop then Enum.EasingStyle.Quad else Enum.EasingStyle.Back)
 		local h
 		h = T.stand(d, key, parts, left + 0.1, function(s, _dt, t)
 			if not s.gone then
-				tip.CFrame = F(g + V(0, tall + 0.8 + sin(t * 4) * 0.25, 0))
+				tip.CFrame = F(g + V(0, tall * 0.9 + sin(t * 4) * 0.2, 0))
 			end
 		end)
 		h.foot, h.tall = g, tall
@@ -230,7 +233,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			end
 			T.drop(d.n, "rim", 0.15)
 			local a, b = floorOf(I, I.to), floorOf(I, I.at)
-			local top = V(0, h.tall + 0.8, 0)
+			local top = V(0, h.tall * 0.9, 0)
 			local left = d.left or 4
 			if d.form == "iron" then
 				X.chain(P, a + top, b + top, { hold = 0.25 })
@@ -483,20 +486,29 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			end
 		end)
 	end
-	-- a wall of it all round, standing up: r and how tall at t
-	local function surf(d: any, I: any, g: Vector3, life: number, f: (number) -> (number, number), facesOut: boolean)
-		local n = K.Q(16)
+	-- a wave all round: three rows of long pieces laid along it, the upper ones leaning over the way it goes.
+	-- f(t): how far out it is, how tall
+	local function surf(d: any, I: any, g: Vector3, life: number, f: (number) -> (number, number), goesOut: boolean)
+		local n = K.Q(13)
 		local parts = {}
-		for _ = 1, n do
-			table.insert(parts, T.made(I, V(2.5, 4.2, 1.2), F(g - UP * 9), life, "petal"))
+		for row = 1, 3 do
+			for _ = 1, n do
+				table.insert(parts, T.made(I, V(if row == 2 then 1.9 else 1.3, 4, 1.2), F(g - UP * 9), life, "double"))
+			end
 		end
 		T.stand(d, "wave", parts, life + 0.05, function(h, _dt, t)
 			local r, high = f(t)
+			high = max(0.1, high)
+			local long = max(2.4, 2 * pi * r / n * 1.25)
 			for i, p in h.parts do
-				local way = round(i / n * 2 * pi)
-				local tall = max(0.2, high * (1 + 0.22 * sin(i * 2.3)))
-				p.Size = V(2.5 * (0.55 + r * 0.05), tall, 1.2)
-				p.CFrame = CFrame.lookAt(g + way * r, g + way * (r + (if facesOut then -1 else 1))) * A(-0.35, 0, 0) * F(0, tall / 2, 0)
+				local row, j = math.floor((i - 1) / n), (i - 1) % n
+				local a = (j + row * 0.5) / n * 2 * pi
+				local way = round(a)
+				-- (it swells and dips along its length, and its crest hangs over)
+				local y = (0.35 + row * 0.42) * high * (1 + 0.16 * sin(a * 4 + t * 9))
+				local lean = (if goesOut then 1 else -1) * row * row * 0.34 * high * 0.4
+				p.Size = V(if row == 1 then 1.9 else 1.3, long, 1.2)
+				p.CFrame = look(g + way * (r + lean) + V(0, y, 0), V(-way.Z, 0, way.X)) * LAY
 			end
 		end)
 	end
