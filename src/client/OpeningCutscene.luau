@@ -281,6 +281,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 	-- ── the screen: black until the first frame is ready ──
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "OpeningCutsceneGui"
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.IgnoreGuiInset = true
 	gui.DisplayOrder = 100
 	gui.ResetOnSpawn = false

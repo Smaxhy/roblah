@@ -346,6 +346,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	local arcFilter: { [string]: string? } = {}
 	local more: { [string]: number } = {} -- (how many past the first few of a group are open)
 	local busy = false
+	local came = false -- (the first answer is here: until then the page is the shapes of it)
 	local render: () -> ()
 
 	local function load(res: any)
@@ -358,10 +359,6 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		if res.legacy ~= nil then
 			legacy = res.legacy
 		end
-	end
-	load(call("jnOpen", {}))
-	if not journal and tab ~= "legacy" then
-		tab = "legacy"
 	end
 
 	local orderN = 0
@@ -750,10 +747,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	local function legacyPage()
 		local lg = legacy
 		if not lg then
-			Kit.again(body, "Your house's legacy didn't load.", nextOrder(), function()
-				load(call("jnOpen", {}))
-				render()
-			end)
+			Kit.empty(body, "Your house's name and what it has earned go here. It starts with your first life.", nextOrder(), nil, "houses")
 			return
 		end
 		local h = lg.house or {}
@@ -868,6 +862,9 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	end
 
 	function render()
+		if not came then
+			return -- (a tab asked for before the answer: it opens on it)
+		end
 		for _, c in body:GetChildren() do
 			if c:IsA("GuiObject") then
 				c:Destroy()
@@ -903,26 +900,37 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		local n = readyIn(kind)
 		return if n > 0 then string.format("%s (%d)", word, n) else word
 	end
-	if journal then
-		m.tab("main", tabText("MAIN", "main"), function()
-			tab = "main"
-			render()
-		end)
-		m.tab("side", tabText("SIDE", "side"), function()
-			tab = "side"
-			render()
-		end)
-	end
-	m.tab("legacy", "LEGACY", function()
-		tab = "legacy"
-		render()
-	end)
-	for _, b in m.tabsBar:GetChildren() do
-		if b:IsA("TextButton") then
-			Journal.motion(b)
+	Kit.ask({ parent = body, shape = "rows", closed = function()
+		return open ~= m.frame
+	end, ask = function()
+		return Kit.good(call("jnOpen", {}))
+	end, show = function(res)
+		load(res)
+		came = true
+		if not journal then
+			tab = "legacy"
 		end
-	end
-	render()
+		if journal then
+			m.tab("main", tabText("MAIN", "main"), function()
+				tab = "main"
+				render()
+			end)
+			m.tab("side", tabText("SIDE", "side"), function()
+				tab = "side"
+				render()
+			end)
+		end
+		m.tab("legacy", "LEGACY", function()
+			tab = "legacy"
+			render()
+		end)
+		for _, b in m.tabsBar:GetChildren() do
+			if b:IsA("TextButton") then
+				Journal.motion(b)
+			end
+		end
+		render()
+	end })
 
 	return {
 		frame = m.frame,

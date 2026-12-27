@@ -823,6 +823,7 @@ local function frameGui(): any?
 		local pg = (game:GetService("Players").LocalPlayer :: any):FindFirstChildOfClass("PlayerGui")
 		local gui = Instance.new("ScreenGui")
 		gui.Name = "FxImpactFrame"
+		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 		gui.IgnoreGuiInset = true
 		gui.ResetOnSpawn = false
 		gui.DisplayOrder = -5 -- (over the world, under every button and bar)

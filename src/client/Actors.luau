@@ -326,7 +326,7 @@ function Actors.wings(): Instance?
 		return nil
 	end
 	local gui = Instance.new("ScreenGui")
-	gui.Name, gui.ResetOnSpawn, gui.DisplayOrder = "ActorsWings", false, -100
+	gui.Name, gui.ResetOnSpawn, gui.DisplayOrder, gui.ZIndexBehavior = "ActorsWings", false, -100, Enum.ZIndexBehavior.Sibling
 	local view = Instance.new("ViewportFrame")
 	view.Name = "Wings"
 	view.BackgroundTransparency, view.ImageTransparency = 1, 1
