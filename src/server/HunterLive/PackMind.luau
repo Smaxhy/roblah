@@ -41,7 +41,8 @@
 local Pack: any = {}
 
 -- by the hall's rank, E to S: how many are on one Hunter at a time, and on all who came together
-Pack.ON = { 3, 3, 3, 4, 4, 5 }
+-- (the first ranks' are weak: four, or a hall drags)
+Pack.ON = { 4, 4, 3, 4, 4, 5 }
 Pack.ALL = { 5, 5, 6, 7, 8, 9 }
 Pack.NOTICE = { min = 0.35, max = 1.5, near = 14, far = 90 } -- seconds, and studs
 Pack.TURN = { 3.2, 5.2 } -- how long a turn is, when others wait
@@ -49,8 +50,14 @@ Pack.SHAKEN = { 1.9, 3 }
 Pack.BOLT = 1 / 6
 Pack.LATEST = 12 -- seconds: by then a hall is awake, whoever was seen
 -- (awake, they come at a run: what their sleep cost is made good, and it looks like what it is)
-Pack.RUSH = { by = 1.45, time = 3, till = 13 } -- times its pace, for so long, till so near
-Pack.count = { roused = 0, feints = 0, swaps = 0, shaken = 0, bolts = 0, behind = 0 }
+Pack.RUSH = { by = 1.45, time = 3, till = 3 } -- times its pace, for so long, till it is so near to striking
+-- the one with the crown: in packs of so many and more; how much bigger; seconds between two of its signs;
+-- how long nobody strikes after its fall; and the share of its pack still up for it to have been "first"
+Pack.LEAD = { from = 4, size = 1.16, sign = { 4.5, 7 }, quiet = 1.1, first = 0.6 }
+-- what a blow of a Hunter's own counts on one that lies asleep or has its nose in its food (once), on one that
+-- has lost heart, and on all of them once there is nobody left to follow
+Pack.OPEN = { caught = 2, shaken = 1.3, lost = 1.1 }
+Pack.count = { roused = 0, feints = 0, swaps = 0, shaken = 0, bolts = 0, behind = 0, crowned = 0, signs = 0, caught = 0, first = 0 }
 
 -- ONE HABIT FOR EVERY FAMILY.
 --   stalk   goes round you while you look at it, and comes when you turn your back
@@ -181,30 +188,47 @@ function Pack.rush(m: any, now: number)
 end
 -- (it is there, or has run long enough: its own pace again, unless something else has set it since)
 function Pack.settle(m: any, now: number, dist: number?)
-	if m.rushWas and (now > m.rushTill or (dist or 99) < Pack.RUSH.till) then
+	if m.rushWas and (now > m.rushTill or (dist or 99) < (m.def.reach or 6) + Pack.RUSH.till) then
 		if math.abs(m.hum.WalkSpeed - m.rushPace) < 0.05 then
 			m.hum.WalkSpeed = m.rushWas
 		end
 		m.rushWas, m.rushPace, m.rushTill = nil, nil, nil
 	end
 end
--- the one the others follow: an elite, one whose kind leads, or the strongest there is
+-- the one the others follow: one whose kind leads, or the strongest of the ordinary ones (an elite has a
+-- mark of its own, and is nobody's shepherd); in a small pack the elite, or whoever is strongest
 local function leaderOf(g: any): any
-	local best, bs = nil, -1
+	local best, bs, n = nil, -1, 0
 	for _, m in g.list do
 		if up(m) and not m.boss and not m.summoned and not m.npcHunter then
 			local s = m.hum.MaxHealth
-			if m.mid or m.elite then
+			if m.mid then
 				s += 1e9
-			elseif m.def.beh == "leader" or m.def.role == "elite" then
-				s += 1e8
+			elseif ordinary(m) and not m.elite then
+				n += 1
+				s += if m.def.beh == "leader" or m.def.role == "elite" then 1e8 else 1e7
 			end
 			if s > bs then
 				best, bs = m, s
 			end
 		end
 	end
-	return best
+	return best, n
+end
+-- (once a hall: the crown on its head, a head taller than its kind. Everything it is to the others is below)
+local function crown(g: any, ctx: any)
+	local L, n = leaderOf(g)
+	g.leader = L
+	if not L or g.crowned or n < Pack.LEAD.from or L.mid or L.elite or not ordinary(L) then
+		return
+	end
+	g.crowned, g.mates = true, n - 1
+	L.lead = true
+	L.model:SetAttribute("PackLead", true)
+	if ctx.grow then
+		pcall(ctx.grow, L, Pack.LEAD.size)
+	end
+	Pack.count.crowned += 1
 end
 -- (which side of you each comes round, and who hangs back: dealt out once, by turns)
 local function deal(g: any)
@@ -225,7 +249,9 @@ end
 -- (who does what: decided when the hall is full, so that two can share one thing)
 local function parts(g: any, ctx: any)
 	g.parts = true
-	g.leader = g.leader or leaderOf(g)
+	if not g.leader then
+		crown(g, ctx)
+	end
 	deal(g)
 	local free = {}
 	for _, m in g.list do
@@ -234,6 +260,12 @@ local function parts(g: any, ctx: any)
 		end
 	end
 	local taken = {}
+	-- (the one they follow keeps watch while the others sleep, eat and quarrel)
+	if g.leader and g.leader.lead and g.leader.unaware then
+		taken[g.leader] = true
+		g.leader.act = if Pack.habitOf(g.leader) == "root" then "still" else "guard"
+		act(g.leader, g.leader.act)
+	end
 	for i, m in free do
 		if taken[m] then
 			continue
@@ -420,39 +452,127 @@ function Pack.tick(g: any, now: number, ctx: any)
 	if not L then
 		if now > (g.leaderT or 0) then
 			g.leaderT = now + 1
-			g.leader = leaderOf(g)
+			crown(g, ctx)
 			deal(g)
 		end
 		return
 	end
 	if up(L) then
 		g.leaderAt = rootOf(L).CFrame.Position
+		if L.lead and now >= (g.signT or g.awake + 2.2) then
+			Pack.sign(g, L, now, ctx)
+		end
 		return
 	end
 	g.fell = now
+	local first = Pack.fellFirst(L)
 	local at = g.leaderAt
+	local near = {}
+	for _, m in g.list do
+		-- (nothing makes the dead stop, or a thing that was made)
+		if at and up(m) and ordinary(m) and not m.elite and Pack.habitOf(m) ~= "march" and (rootOf(m).CFrame.Position - at).Magnitude < 46 then
+			table.insert(near, m)
+		end
+	end
+	-- (one in four or so turns and runs, whoever has the least heart: it comes back)
+	local run = if #near >= 4 then math.max(1, math.floor(#near * Pack.BOLT + ctx.rand())) else 0
+	local skip = math.floor(ctx.rand() * math.max(1, #near))
+	for i, m in near do
+		m.bolts = (i + skip) % #near < run or nil
+		m.shakenUntil = now + (if m.bolts then 2.8 else Pack.SHAKEN[1] + ctx.rand() * (Pack.SHAKEN[2] - Pack.SHAKEN[1]))
+		Pack.count.shaken += 1
+		Pack.count.bolts += if m.bolts then 1 else 0
+		act(m, if m.bolts then "bolt" else "cower")
+	end
+	-- (a beat in which nobody strikes, and everybody hears why)
+	for _, lanes in g do
+		if type(lanes) == "table" and lanes.nextSwing then
+			lanes.nextSwing = math.max(lanes.nextSwing, now + Pack.LEAD.quiet)
+			lanes.nextShot = math.max(lanes.nextShot or 0, now + Pack.LEAD.quiet)
+		end
+	end
+	if L.lead and at and #near > 0 and ctx.fx then
+		pcall(ctx.fx, { fx = "monster", what = "packfell", at = { at.X, at.Y, at.Z }, first = first or nil, n = #near })
+	end
+end
+-- it points at you, and those who wait their turn come at a run: whoever has been at you a while makes room
+-- (never more of them at once than without it)
+function Pack.sign(g: any, L: any, now: number, ctx: any)
+	local S = Pack.LEAD.sign
+	if (L.busyUntil or 0) > now or (L.stunUntil or 0) > now or L.shakenUntil then
+		g.signT = now + 0.6
+		return
+	end
 	local n = 0
 	for _, m in g.list do
-		if up(m) and ordinary(m) and not m.elite then
+		if n < 2 and m ~= L and m.waitsNow and not m.shakenUntil and up(m) then
 			n += 1
+			m.waitT, m.hangs, m.feintTill = now - 20, nil, nil -- (first in the line)
+			Pack.rush(m, now)
 		end
 	end
-	for _, m in g.list do
-		if at and up(m) and ordinary(m) and not m.elite and (rootOf(m).CFrame.Position - at).Magnitude < 46 then
-			local h = Pack.habitOf(m)
-			if h == "march" then
-				continue -- (nothing makes those stop)
+	if n == 0 then
+		g.signT = now + 1 -- (everybody is at it already)
+		return
+	end
+	g.signT = now + S[1] + ctx.rand() * (S[2] - S[1])
+	for _, lanes in g do
+		local T = type(lanes) == "table" and lanes.turns
+		for o in T and T.on or {} do
+			if n > 0 and o ~= L and now - (o.hitT or -99) > 1.4 then
+				T.on[o] = math.min(T.on[o], now)
+				n -= 1
 			end
-			m.shakenUntil = now + Pack.SHAKEN[1] + ctx.rand() * (Pack.SHAKEN[2] - Pack.SHAKEN[1])
-			Pack.count.shaken += 1
-			if n >= 4 and ctx.rand() < Pack.BOLT then
-				m.shakenUntil = now + 2.8
-				m.bolts = true
-				Pack.count.bolts += 1
-			end
-			act(m, if m.bolts then "bolt" else "cower")
 		end
 	end
+	local root = rootOf(L)
+	local at = nil
+	local bd = math.huge
+	for _, v in hunters(ctx, now, root.CFrame.Position) do
+		local d = (v.pos - root.CFrame.Position).Magnitude
+		if d < bd then
+			at, bd = v.pos, d
+		end
+	end
+	if at then
+		facing(root, at)
+	end
+	ctx.move(L, root.CFrame.Position)
+	L.busyUntil = now + 0.55
+	act(L, "sign")
+	Pack.count.signs += 1
+end
+-- was it put down while most of those it led were still on their feet
+function Pack.fellFirst(m: any): boolean
+	local g = m.formation
+	if not m.lead or not g or up(m) then
+		return false
+	end
+	if g.first == nil then
+		local n = 0
+		for _, o in g.list or {} do
+			if o ~= m and up(o) and ordinary(o) and not o.elite then
+				n += 1
+			end
+		end
+		g.first = n >= math.max(2, (g.mates or 99) * Pack.LEAD.first)
+		Pack.count.first += if g.first then 1 else 0
+	end
+	return g.first
+end
+-- how much a blow counts on this one (own: a Hunter struck it themselves, by hand or with a move)
+local OFF_GUARD = { sleep = true, heap = true, sit = true, eat = true, scrap = true }
+function Pack.open(m: any, now: number, own: boolean): number
+	if own and m.unaware and not m.caught and OFF_GUARD[m.act] then
+		m.caught = now
+		Pack.count.caught += 1
+		return Pack.OPEN.caught
+	elseif m.shakenUntil and now < m.shakenUntil then
+		return Pack.OPEN.shaken
+	elseif m.formation.fell and m.formation.crowned and ordinary(m) and not m.elite then
+		return Pack.OPEN.lost
+	end
+	return 1
 end
 -- it has lost heart: where it goes (nil: it stands there and shakes)
 function Pack.lost(m: any, here: Vector3, pos: Vector3?, now: number): Vector3?
@@ -492,7 +612,8 @@ function Pack.waits(m: any, kind: string?, target: any, lanes: any, dist: number
 	-- once a beat: who is still there, and whose turn comes next
 	if T.at ~= now then
 		T.at = now
-		T.n, T.k, T.most = 0, 0, Pack.ON[rankOf(m)]
+		-- (with nobody to follow they come one fewer at a time)
+		T.n, T.k, T.most = 0, 0, Pack.ON[rankOf(m)] - (if m.formation.fell and m.formation.crowned then 1 else 0)
 		local line = {}
 		for o, t in T.seen do
 			if now - t > 0.9 or not up(o) then
@@ -577,6 +698,9 @@ function Pack.waits(m: any, kind: string?, target: any, lanes: any, dist: number
 		T.on[m] = now + Pack.TURN[1] + ctx.rand() * (Pack.TURN[2] - Pack.TURN[1])
 		T.k += 1
 		m.feintTill = nil
+		if h ~= "march" and dist > (m.def.reach or 6) + 5 then
+			Pack.rush(m, now) -- (whose turn it is comes at a run: you needn't go after it)
+		end
 		if h == "line" and not m.beaten and dist > 9 and dist < 34 and not m.elite then
 			-- (once: it beats its chest, and comes)
 			m.beaten = true
@@ -671,6 +795,18 @@ function Pack.circle(m: any, tgt: any, pos: Vector3, away: Vector3, dist: number
 	local dir = Vector3.new(away.X * math.cos(a) - away.Z * math.sin(a), 0, away.X * math.sin(a) + away.Z * math.cos(a))
 	return Pack.sweep(m, pos + dir * ring, away, dist)
 end
+-- its turn, and its arm not ready yet: half a step at you while another of them strikes
+function Pack.tease(m: any, lanes: any, dist: number, now: number, ctx: any)
+	local h, T = Pack.habitOf(m), lanes.turns
+	if h == "march" or h == "heavy" or h == "root" or not T or T.n < 2 or dist > m.def.reach + 3 or now < (lanes.feintT or 0) or (m.busyUntil or 0) > now then
+		return
+	end
+	lanes.feintT = now + 1.4 + ctx.rand() * 2
+	if ctx.rand() < 0.7 then
+		m.model:SetAttribute("Feint", (m.model:GetAttribute("Feint") or 0) + 1)
+		Pack.count.feints += 1
+	end
+end
 -- while it is still coming: round its own side of you, the nearer the straighter
 function Pack.sweep(m: any, goal: Vector3, away: Vector3, dist: number): Vector3
 	local side = m.wing
@@ -706,7 +842,7 @@ function Pack.pace(lanes: any): number
 	if not T or T.n <= T.most then
 		return 1
 	end
-	return math.clamp(T.most / math.min(6, T.n), 0.62, 1)
+	return math.clamp(T.most / math.min(6, T.n), 0.75, 1)
 end
 -- a quarter second on the clock for every blow (the server lands them on its beats)
 function Pack.slot(lanes: any, land: number): boolean

@@ -8,6 +8,7 @@
 		Watch.show(title, numbers)
 	Every number says something dumb (or its opposite); tests/npc_sense_check holds them to a limit.
 ]]
+local process = require("@lune/process")
 local Watch = {}
 
 local function pct(a: number, b: number): number
@@ -361,7 +362,8 @@ function Watch.gate(R: any, o: any): any
 						A.tankT += dt
 						local big, bh = nil, 0
 						for _, m in foes do
-							if m.hum.MaxHealth > bh and flat(R.at(m) - host).Magnitude < 45 then
+							-- (one that sleeps is after nobody, and is left to sleep: it isn't anybody's to hold)
+							if m.unaware ~= true and m.hum.MaxHealth > bh and flat(R.at(m) - host).Magnitude < 45 then
 								big, bh = m, m.hum.MaxHealth
 							end
 						end
@@ -500,6 +502,11 @@ function Watch.gate(R: any, o: any): any
 					M.idleT += dt
 					if moved < 0.02 and not m.act then
 						M.idle += dt
+						if process.env.WHO then
+							M.who = M.who or {}
+							local k = string.format("%s wave %s boss %s inert %s aware %s born %.0f", tostring(m.kind), tostring(m.wave), tostring(m.boss), tostring((m.inertUntil or 0) > os.clock()), tostring(m.unaware), m.formation and (m.formation.born or 0) or -1)
+							M.who[k] = (M.who[k] or 0) + dt
+						end
 					end
 				end
 				for _, q in foes do
@@ -679,6 +686,9 @@ function Watch.gate(R: any, o: any): any
 	n.m_13_shooters_in_melee_pct = pct(M.rangedNear, M.ranged)
 	n.m_14_backs_off = M.flee
 	n.m_15_idle_nothing_pct = pct(M.idle, M.idleT)
+	for who, t in M.who or {} do
+		print(string.format("  IDLE %.0f s  %s", t, who))
+	end
 	n.m_16_leaders_fell = M.leaders
 	n.m_17_ran_after = M.ranAfter
 	local Pack = MonsterAI.Pack

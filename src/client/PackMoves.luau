@@ -8,6 +8,8 @@
 	  PackAct, PackAt   "sleep" "heap" "sit" "eat" "scrap" "guard" "still"       before it has noticed anybody
 	                    "shout" "start"                                         it has: the first one calls
 	                    "beat" "jeer" "limp" "cower" "bolt"                     it comes, it mocks, it is badly hurt, it loses heart
+	                    "sign"                                                  the leader points at you: those who wait come
+	  PackLead          the one the others follow: a crown, its chest out, its head up
 	  Feint             a counter: half a step at you, with the arm up, and back. Nothing falls
 	  Eyes              whom it watches while it goes round: the body turns to them, the legs walk on
 
@@ -333,7 +335,86 @@ ACT.bolt = { dur = 5, f = function(r, pose, layer, u, t)
 	layer(pose, "Tail", rx(-0.6 * k))
 	layer(pose, "Body", rx(-0.1 * k))
 end }
+-- (the arm thrown out at you: go. Without an arm to point with it rears up, and comes down)
+ACT.sign = { dur = 0.85, f = function(r, pose, layer, u, _)
+	local k = hold(u, 0.13, 0.85, 0.3)
+	local s = r.size
+	layer(pose, "Head", rx(0.3 * k))
+	layer(pose, "Neck", rx(0.35 * k))
+	layer(pose, "Jaw", rx(0.95 * k))
+	layer(pose, "MandR", ry(0.7 * k))
+	layer(pose, "MandL", ry(-0.7 * k))
+	if r.joints.ArmR then
+		whole(r, pose, at(0, 0.05 * s * k, -0.16 * s * k) * rx(-0.05 * k))
+		layer(pose, "Torso", ry(0.3 * k) * rx(0.08 * k))
+		layer(pose, "ArmR", rx(1.62 * k) * ry(-0.3 * k))
+		layer(pose, "ArmL", rx(-0.45 * k) * rz(-0.55 * k))
+		layer(pose, "LegR", rx(0.3 * k))
+		layer(pose, "LegL", rx(-0.25 * k))
+	elseif r.gait == "quad" then
+		whole(r, pose, at(0, 0.34 * s * k, 0.1 * s * k) * rx(0.44 * k))
+		legs(r, pose, layer, rx(0.9 * k), rx(-0.35 * k))
+	else
+		whole(r, pose, at(0, 0.26 * s * k, 0) * rx(0.24 * k))
+		layer(pose, "WingR", rz(1.0 * k))
+		layer(pose, "WingL", rz(-1.0 * k))
+		layer(pose, "Torso", rx(0.3 * k))
+	end
+end }
 PackMoves.ACT = ACT
+
+-- THE CROWN: over the head of the one the others follow (server/HunterLive/PackMind). Five points of old gold
+-- and one red stone, a little askew, the same from every side; it goes where the head goes
+function PackMoves.crown(r: any): boolean
+	local joint = r.joints.Head or r.joints.Torso or r.joints.Body
+	local host = joint and joint.Part1 or r.root
+	if not host then
+		return false
+	end
+	if host:FindFirstChild("PackCrown") then
+		return true
+	end
+	local size = host.Size
+	local unit = clamp(max(math.min(size.X, size.Z), size.Y * 0.8), 0.7, 5) * 0.62
+	-- (over whatever it wears: horns, a helmet, ears)
+	local top = size.Y * 0.5
+	for _, p in r.model:GetDescendants() do
+		if p:IsA("BasePart") and p ~= host and p.Transparency < 0.9 then
+			local o = host.CFrame:PointToObjectSpace(p.CFrame.Position)
+			if math.abs(o.X) < size.X * 0.6 and math.abs(o.Z) < size.Z * 0.6 and o.Y > 0 then
+				top = max(top, math.min(o.Y + math.min(p.Size.X, p.Size.Y, p.Size.Z) * 0.5, size.Y * 1.1))
+			end
+		end
+	end
+	local base = host.CFrame * at(0, top + unit * 0.3, 0) * rz(0.13) * rx(0.05)
+	local GOLD, STONE = Color3.fromRGB(255, 200, 92), Color3.fromRGB(255, 84, 62) -- art: old gold and a red stone, on a monster
+	local function piece(class: string, dims: Vector3, cf: CFrame, color: Color3, neon: boolean?)
+		local p = Instance.new(class) :: BasePart
+		p.Name = "PackCrown"
+		p.Massless, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		p.Color = color
+		p.Size = dims * unit
+		p.CFrame = base * cf
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0, weld.Part1 = host, p
+		weld.Parent = p
+		p.Parent = host
+	end
+	local n, R = 5, 0.72
+	local side = 2 * R * math.tan(math.pi / n)
+	for i = 0, n - 1 do
+		local turn = ry(i * 2 * math.pi / n)
+		local out = turn * at(0, 0, -R * unit)
+		piece("Part", Vector3.new(side * 1.04, 0.3, 0.12), out, GOLD)
+		-- (a point: two halves back to back. A wedge is high at its back: that goes to the middle)
+		for _, s in { -1, 1 } do
+			piece("WedgePart", Vector3.new(0.1, 0.62, side * 0.5), out * at(s * side * 0.25 * unit, 0.44 * unit, 0) * ry(s * math.pi / 2), GOLD:Lerp(Color3.new(1, 1, 1), 0.12))
+		end
+	end
+	piece("Part", Vector3.new(0.24, 0.24, 0.14), at(0, 0.02 * unit, -(R + 0.05) * unit) * rz(math.pi / 4), STONE, true)
+	return true
+end
 
 local function voice(model: Model, event: string, volume: number)
 	local MA = PackMoves.anim
@@ -363,10 +444,29 @@ function PackMoves.pose(r: any, t: number, pose: any, layer: any)
 			voice(m, "aggro", 0.7)
 		elseif act == "jeer" or act == "beat" then
 			voice(m, "attack", 0.9)
+		elseif act == "sign" then
+			voice(m, "aggro", 1.15)
+		elseif (act == "cower" or act == "bolt") and r.seed % 1 < 0.6 then
+			voice(m, "hurt", 0.65)
 		end
 	end
 	r.packRead = true
 	local moving = clamp((r.speed or 0) / 4, 0, 1)
+	if m:GetAttribute("PackLead") then
+		if not r.packCrown then
+			r.packCrown = true
+			local ok, err = pcall(PackMoves.crown, r)
+			if not ok then
+				warn("[PackMoves] no crown on " .. tostring(m:GetAttribute("Kind")) .. ": " .. tostring(err))
+			end
+		end
+		-- (proud: its chest out, its head up, its arms off its sides)
+		layer(pose, "Torso", rx(0.1))
+		layer(pose, "Neck", rx(0.14))
+		layer(pose, "Head", rx(0.08))
+		layer(pose, "ArmR", rz(0.13))
+		layer(pose, "ArmL", rz(-0.13))
+	end
 	if act then
 		local A = ACT[act]
 		local u = t - r.packT

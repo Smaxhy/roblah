@@ -2816,6 +2816,8 @@ function HunterLive.install(S)
 		if striker and m.dungeon and not exact and D and D.others then
 			amount *= Scaling.together(D.others(striker))
 		end
+		-- (found asleep, or with its nose in its food: the first blow counts double. HunterLive/PackMind)
+		local open = if exact then 1 else Npcs.MonsterAI.open(m, os.clock(), life ~= nil and not by and not proc)
 		-- (every bonus against this foe, added; then the ceiling one blow has, by rank)
 		if not exact then
 			amount *= Scaling.target(target)
@@ -2826,6 +2828,7 @@ function HunterLive.install(S)
 				end
 				amount = Scaling.landed(amount, cr, cu, weight)
 			end
+			amount *= open
 		end
 		-- (a Gate's own say, server/HunterLive/Dungeon: a boss being introduced takes nothing, a
 		-- shielded elite's bubble soaks the blow up)
@@ -2878,6 +2881,7 @@ function HunterLive.install(S)
 				element = if element and element ~= "none" then element else nil,
 				targetId = m.hitId,
 				by = striker,
+				caught = open >= 2 or nil, -- (it was asleep)
 			})
 		end
 		if D and life then

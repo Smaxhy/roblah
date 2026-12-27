@@ -173,6 +173,11 @@ function MonsterAI.ask(g: any, what: string, ...: any): any
 	MonsterAI.dull(g, what .. ": " .. tostring(out))
 	return nil
 end
+-- how much a blow counts on it: double on one it finds asleep, more on one that has lost heart (PackMind.open)
+function MonsterAI.open(m: any, now: number, own: boolean): number
+	local g = m.formation
+	return if g and not g.plain and not m.boss and not m.mid then MonsterAI.ask(g, "open", m, now, own) or 1 else 1
+end
 -- (Npcs.stepMonsters, before it picks anybody out for this one: true while it hasn't noticed a soul)
 function MonsterAI.unaware(m: any, now: number, ctx: any): boolean
 	local g = m.formation
@@ -1549,6 +1554,9 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
     end
     if m.footing and dist < root.Size.Z / 2 + 1.5 then goal = root.CFrame.Position end -- (you stand at its body already: it doesn't walk onto you)
     go(goal)
+	if pack and group and m.cool - now > 0.7 then
+		MonsterAI.ask(pack, "tease", m, group, dist, now, ctx)
+	end
     if dist < def.reach and now > m.cool then
         if group then
             if group.nextSwing>now or (reserve and dist>def.reach*.55) then return end

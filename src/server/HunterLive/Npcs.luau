@@ -1452,6 +1452,12 @@ local aiCtx: any = {
 	move = function(m: any, pos: Vector3)
 		m.hum:MoveTo(if m.footing then Footing.keep(m, pos) else pos)
 	end,
+	-- (the one a pack follows is a head taller than its kind)
+	grow = function(m: any, by: number)
+		m.model:ScaleTo(by)
+		m.baseHip = m.hum.HipHeight
+		Footing.fit(m)
+	end,
 	whereIs = function(kind: string?, victim: any): Vector3?
 		local r = rootOf(kind, victim)
 		return r and r.CFrame.Position
@@ -1519,6 +1525,9 @@ function Npcs.stepMonsters(onHit: (any, string, any) -> ())
 		-- the nearest living thing it can sense: a player character, a Hunter, a civilian (or
 		-- whoever provoked it, for a few seconds)
 		local best, bd, bk = nil, m.def.aggro or 90, nil
+		if m.formation and m.formation.awake and not m.formation.plain then
+			bd = math.max(bd, 130) -- (a hall that has been woken comes, all of it: nobody stands about at the far end)
+		end
 		local pv = Npcs.provoked and Npcs.provoked[m]
 		local forced = pv and pv.untilT > now and pv.player and pv.player.Character and pv.player.Character:FindFirstChild("HumanoidRootPart")
 		-- (an NPC Tanker's taunt: server/HunterLive/Allies)
