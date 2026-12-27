@@ -112,7 +112,7 @@ Rig.run("island_wings_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Ju
 	end
 	local function left(): string
 		local out = {}
-		for _, name in { "WaxLee", "LeeMark", "WayBoard", "GlassCell", "Miss Maud", "Tilda", "Doctor Corin", "Captain Ros", "Min", "Birk", "Old Hollis" } do
+		for _, name in { "WaxLee", "LeeRib", "WayBoard", "GlassCell", "Miss Maud", "Tilda", "Doctor Corin", "Captain Ros", "Min", "Birk", "Old Hollis" } do
 			local n = #t.named(name)
 			if n > 0 then
 				table.insert(out, name .. " x" .. n)

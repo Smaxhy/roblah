@@ -278,14 +278,14 @@ end
 
 -- THE SWARM as it is seen from far away: rings of glass wings turning over the mountain. open(t) lets it
 -- widen; away(i, t) takes one of them somewhere else (it left the ring)
-local function swarm(K: any, C: Vector3, n: number, open: (number) -> number, away: ((number, number) -> CFrame?)?)
+local function swarm(K: any, C: Vector3, n: number, open: (number) -> number, away: ((number, number) -> CFrame?)?, big: number?)
 	local LAYERS = { { 190, -46, 0.62 }, { 262, 0, 0.46 }, { 330, 42, 0.36 }, { 236, 74, -0.4 } }
 	for i = 1, n do
 		local L = LAYERS[(i - 1) % #LAYERS + 1]
 		local a0 = i * 2.399 + hash(i, 31)
 		local r0, y0 = L[1] * (0.86 + hash(i, 32) * 0.3), L[2] + (hash(i, 33) - 0.5) * 44
 		local lit = i % 7 == 0
-		local size = V(7 + hash(i, 34) * 7, 2, 13 + hash(i, 35) * 11)
+		local size = V(7 + hash(i, 34) * 7, 2, 13 + hash(i, 35) * 11) * (big or 1)
 		local q = K.part(size, F(C), if lit then GLASS:Lerp(WHITE, 0.2) else DUSK:Lerp(AMBER, hash(i, 36) * 0.3), if lit then M.Glass else M.SmoothPlastic, 0, "WedgePart")
 		K.every(function(t: number)
 			local gone = away and away(i, t)
@@ -973,6 +973,12 @@ end
 -- one of her wings, as big as a hillside: panes of glass between lit veins. at: where it leaves her back; s: which
 -- side (1 or -1); open(t): how it stands: how far it is spread (0..1), how high it is lifted (radians)
 local VIOLET = rgb(186, 150, 232) -- art: what the last light does in the glass
+-- a round thing that shines by itself (K.part would lay a beam along it, for a straight one)
+local function lit(K: any, size: Vector3, cf: CFrame, color: Color3, clear: number?): BasePart
+	local p = K.egg(size, cf, color, M.SmoothPlastic, clear)
+	p.Material = M.Neon
+	return p
+end
 local function wing(K: any, at: CFrame, s: number, long: number, wide: number, open: (number) -> (number, number, number))
 	local pieces = {}
 	local function chord(u: number): number
@@ -982,7 +988,8 @@ local function wing(K: any, at: CFrame, s: number, long: number, wide: number, o
 		return wide * 0.3 * sin(pi * u * 0.8)
 	end
 	local function add(size: Vector3, x: number, y: number, roll: number, color: Color3, mat: any, clear: number, z: number?)
-		table.insert(pieces, { p = K.egg(size, F(at.Position - UP * 600), color, mat, clear), x = x, y = y, roll = roll, z = z or 0 })
+		local far = F(at.Position - UP * 600)
+		table.insert(pieces, { p = if mat == M.Neon then lit(K, size, far, color, clear) else K.egg(size, far, color, mat, clear), x = x, y = y, roll = roll, z = z or 0 })
 	end
 	local COLS, ROWS = K.many(7, 5), K.many(3, 2)
 	for i = 1, COLS do
@@ -990,7 +997,7 @@ local function wing(K: any, at: CFrame, s: number, long: number, wide: number, o
 		local c = chord(u)
 		for j = 1, ROWS do
 			local v = (j - 0.5) / ROWS
-			local tone = GLASS:Lerp(VIOLET, clamp01(u * 0.9 - 0.15 + 0.2 * hash(i, j + 160))):Lerp(AMBER, 0.55 * clamp01(0.35 - u) * 2.4)
+			local tone = GLASS:Lerp(VIOLET, clamp01(u * 0.95 - 0.38 + 0.22 * hash(i, j + 160))):Lerp(AMBER, 0.55 * clamp01(0.35 - u) * 2.4)
 			add(V(long / COLS * 1.3, c / ROWS * 1.28, 1.6), u * long, lead(u) - c * v, 0.1 * (hash(i, 170 + j) - 0.5) + 0.16 * (v - 0.5), tone:Lerp(WHITE, 0.12 * hash(i, 180 + j)), M.Glass, 0.24 + 0.14 * hash(i, 190 + j), 0.5 * (j - 2))
 		end
 	end
@@ -1025,7 +1032,7 @@ end
 local function streaks(K: any, at: Vector3, dir: Vector3, box: Vector3, n: number, from: number, to: number, speed: number)
 	local side = V(-dir.Z, 0, dir.X)
 	for i = 1, n do
-		local s = K.egg(V(0.12 + 0.12 * hash(i, 201), 0.12 + 0.1 * hash(i, 202), 7 + 9 * hash(i, 203)), F(at - UP * 400), if i % 5 == 0 then rgb(255, 214, 150) else rgb(222, 244, 240), M.Neon, 1) -- art: grit in the wind
+		local s = lit(K, V(0.08 + 0.08 * hash(i, 201), 0.08 + 0.07 * hash(i, 202), 7 + 9 * hash(i, 203)), F(at - UP * 400), if i % 5 == 0 then rgb(255, 214, 150) else rgb(222, 244, 240), 1) -- art: grit in the wind
 		local t0 = from + (to - from) * hash(i, 204)
 		local off = side * (hash(i, 205) - 0.5) * box.X + UP * hash(i, 206) * box.Y
 		local life = box.Z / speed
@@ -1066,7 +1073,7 @@ function Film.wings(P: any, S: any, d: any, api: any): boolean
 			break
 		end
 		local at = F(on(q[1], 61, gz + q[2])) * A(0, q[3], 0)
-		local a = if others[i] then K.double(others[i], at) else (if i == 1 then K.hunter("Relief Hunter", "vanguard", "sunforged_greatsword", at) elseif i == 2 then K.hunter("Relief Hunter", "ranger", "sunfire_longbow", at) else nil)
+		local a = if others[i] then K.double(others[i], at) else (if i == 1 then K.hunter("Relief Hunter", "vanguard", "sunforged_greatsword", at) elseif i == 2 then K.hunter("Relief Hunter", "ranger", "sunfire_longbow", at) else K.hunter("Relief Hunter", "healer", "sage_staff", at))
 		if a then
 			a:snap("ease")
 			table.insert(crew, a)
@@ -1074,8 +1081,12 @@ function Film.wings(P: any, S: any, d: any, api: any): boolean
 	end
 	-- the light: the storm is through, the sun goes down under it
 	local Moods = shared("Hunter", "WorldMoods")
-	local dusk = Moods and Moods.outdoor("saltwind", 18.2, "clear", "wings")
+	local dusk = Moods and Moods.outdoor("saltwind", 17.95, "clear", "wings")
 	if dusk then
+		-- (what stands over the crater is far away: less between the lens and it)
+		dusk = table.clone(dusk)
+		dusk.air = table.clone(dusk.air)
+		dusk.air.density, dusk.air.haze = dusk.air.density * 0.62, dusk.air.haze * 0.7
 		K.mood(dusk)
 	end
 
@@ -1160,9 +1171,9 @@ function Film.wings(P: any, S: any, d: any, api: any): boolean
 			m.p.Transparency = 1 - 0.5 * up * (1 - gone * 0.9)
 		end
 	end)
-	swarm(K, HEART.Position + UP * 40, K.many(54, 20), function(t: number)
+	swarm(K, HEART.Position + UP * 40, K.many(72, 24), function(t: number)
 		return 0.62 + 0.5 * smooth(clamp01((t - OPENAT) / 1.6)) + (if t > BEAT then 0.5 * smooth(clamp01((t - BEAT) / 1)) else 0)
-	end)
+	end, nil, 0.42)
 	if not K.low then
 		local lit = K.light(HEART.Position + UP * 10, rgb(255, 196, 110), 0, 60) -- art: the crater, lit from inside
 		K.every(function(t: number)

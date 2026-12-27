@@ -91,11 +91,6 @@ function World.stop()
 			was.push.lv:Destroy()
 		end)
 	end
-	for _, m in was.lee and was.lee.marks or {} do
-		if m.Parent then
-			m.Transparency = 0.86
-		end
-	end
 	pcall(function()
 		was.folder:Destroy()
 	end)
@@ -284,35 +279,58 @@ local function stepBell(t: number)
 end
 
 -- ── the wind out of the mountain ──
--- she is about to beat her wings: a hum that climbs, and what shelters lights up with a word over it
+-- she is about to beat her wings: a hum that climbs. Behind each wax wall near you light runs together on the
+-- ground, a lamp wakes there, and a word hangs over it
+local HIDE = rgb(129, 233, 225) -- art: where the wind can't reach you
 local function shelters(d: any)
-	local model = g.root and g.root:FindFirstChild("Wings")
 	local root = me()
 	local warn = math.clamp(tonumber(d.warn) or 2.6, 0.5, 6)
-	g.lee = { t0 = os.clock(), warn = warn, marks = {}, signs = {} }
+	g.lee = { t0 = os.clock(), warn = warn, lamps = {}, signs = {} }
 	local Theme = nil
 	pcall(function()
 		Theme = require((script.Parent :: any).UI.Theme)
 	end)
-	for _, m in model and model:GetChildren() or {} do
-		if m.Name == "LeeMark" then
-			table.insert(g.lee.marks, m)
-			if root and (m.CFrame.Position - root.CFrame.Position).Magnitude < 130 then
-				local bb = Instance.new("BillboardGui")
-				bb.Name, bb.Size, bb.AlwaysOnTop, bb.LightInfluence, bb.MaxDistance = "LeeSign", UDim2.fromOffset(120, 40), true, 0, 140
-				bb.StudsOffsetWorldSpace = V(0, 7, 0)
-				bb.Adornee = m
-				local l = Instance.new("TextLabel")
-				l.BackgroundTransparency, l.Size, l.Text = 1, UDim2.fromScale(1, 1), "GET BEHIND"
-				if Theme then
-					l.TextColor3, l.FontFace, l.TextSize = Theme.colors.text, Theme.fonts.display or Theme.fonts.uiMedium, Theme.type.title
-				end
-				l.TextStrokeTransparency = 0.35
-				l.Parent = bb
-				bb.Parent = g.folder
-				table.insert(g.lee.signs, bb)
+	local Pieces = client("FxPieces")
+	local near = {}
+	for _, q in if root and type(d.at) == "table" then d.at else {} do
+		if type(q) == "table" and tonumber(q[1]) and tonumber(q[2]) and tonumber(q[3]) then
+			local at = V(q[1], q[2], q[3])
+			local far = (at - root.CFrame.Position).Magnitude
+			if far < 130 and #near < 12 then
+				table.insert(near, { at = at, d = far })
 			end
 		end
+	end
+	table.sort(near, function(a, b)
+		return a.d < b.d
+	end)
+	for i, q in near do
+		local at = q.at
+		pcall(function()
+			local P = Pieces.look({ at = at, dir = V(0, 0, 1), hue = HIDE, tier = 2, floor = at.Y })
+			-- (the two nearest twice as thick: that is where you go)
+			for j = 0, math.ceil(warn / (if i <= 2 then 0.36 else 0.72)) - 1 do
+				Pieces.ring(P, at, 4.2, { inward = true, t0 = j * (if i <= 2 then 0.36 else 0.72), life = 0.62 })
+			end
+		end)
+		local lamp = Instance.new("PointLight")
+		lamp.Name, lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows = "LeeLamp", HIDE, 15, 0, false
+		local spot = piece(g.folder, "LeeSpot", V(0.2, 0.2, 0.2), F(at + V(0, 3, 0)))
+		lamp.Parent = spot
+		table.insert(g.lee.lamps, lamp)
+		local bb = Instance.new("BillboardGui")
+		bb.Name, bb.Size, bb.AlwaysOnTop, bb.LightInfluence, bb.MaxDistance = "LeeSign", UDim2.fromOffset(140, 40), true, 0, 140
+		bb.StudsOffsetWorldSpace = V(0, 4, 0)
+		bb.Adornee = spot
+		local l = Instance.new("TextLabel")
+		l.BackgroundTransparency, l.Size, l.Text = 1, UDim2.fromScale(1, 1), "HIDE HERE"
+		if Theme then
+			l.TextColor3, l.FontFace, l.TextSize = Theme.colors.text, Theme.fonts.display or Theme.fonts.uiMedium, if i <= 2 then Theme.type.title else Theme.type.body
+		end
+		l.TextStrokeTransparency = 0.35
+		l.Parent = bb
+		bb.Parent = g.folder
+		table.insert(g.lee.signs, bb)
 	end
 	for k = 0, 3 do
 		task.delay(k * warn / 4, function()
@@ -327,9 +345,9 @@ local function endLee()
 		return
 	end
 	g.lee = nil
-	for _, m in L.marks do
-		if m.Parent then
-			m.Transparency = 0.86
+	for _, l in L.lamps do
+		if l.Parent then
+			l.Parent:Destroy()
 		end
 	end
 	for _, s in L.signs do
@@ -348,13 +366,11 @@ local function stepLee()
 	end
 	-- (faster and faster until it comes)
 	local beat = 0.5 + 0.5 * math.sin(k * k * 26)
-	for _, m in L.marks do
-		if m.Parent then
-			m.Transparency = 0.62 - 0.4 * beat * math.min(1, k + 0.3)
-		end
+	for _, l in L.lamps do
+		l.Brightness = (1.2 + 2.4 * beat) * math.min(1, k * 3)
 	end
 	for _, s in L.signs do
-		s.StudsOffsetWorldSpace = V(0, 7 + 0.6 * math.sin(k * 14), 0)
+		s.StudsOffsetWorldSpace = V(0, 4 + 0.6 * math.sin(k * 14), 0)
 	end
 end
 -- it comes: streaks of it past your eye, grit and splinters of glass in it; whoever stands in the open goes with it

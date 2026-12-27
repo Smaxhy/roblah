@@ -79,7 +79,7 @@ function Wings.install(c: any, A: any, h: any): any
 	local function build()
 		local B, model = h.builder("Wings")
 		W.model = model
-		local WAX, RESIN, LIT = Color3.fromRGB(214, 160, 84), Color3.fromRGB(150, 96, 44), Color3.fromRGB(129, 233, 225)
+		local WAX, RESIN = Color3.fromRGB(214, 160, 84), Color3.fromRGB(150, 96, 44)
 		for k, q in T.covers do
 			local base = run.at(q[1], q[2], 0)
 			local _, dir = wind(base)
@@ -93,8 +93,6 @@ function Wings.install(c: any, A: any, h: any): any
 				B.put("LeeRib", at(V(s * 5.8, 7.4, 0.6)), V(2.6, 17, 3.6), RESIN, Enum.Material.SmoothPlastic, true, turn * CFrame.Angles(0, 0, s * 0.12), { role = "resin_rib" })
 			end
 			local lee = at(V(0, 0.12, -7))
-			local mark = B.drum("LeeMark", lee, T.lee * 2, 0.16, LIT, Enum.Material.Neon, false, { clear = 0.86 })
-			mark.CastShadow = false
 			W.lees[k] = run.origin + lee
 		end
 		-- Miss Maud, in the glass at the bottom of the stair
