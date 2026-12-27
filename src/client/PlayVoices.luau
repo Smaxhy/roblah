@@ -126,6 +126,10 @@ Voices.VOICES = {
 	triad = { three = { { "bell.chime", 0.45 } }, use = { { "@cast", 0.5 } }, arc = { { "@projectile", 0.5 } } },
 	-- what mends: a bandage, a line, a breath, a bud of light (Hunter/PlaysMagic4)
 	poise = {
+		front = { { "shield.hit", 0.7, 0.7 }, { "metal.clang", 0.5, 0.7 } }, clang = { { "shield.hit", 0.8 } }, hold = { { "metal.clang", LIGHT, 1.2 } }, march = { { "ab.whoosh.big", 0.6, 0.8 } }, crash = { { "#boom", 0.9 }, { "metal.clang", 0.7, 0.8 } },
+		skin = { { "ab.shield", 0.6 }, { "arcane.shimmer", 0.3 } }, held = { { "shield.hit", 0.6 } }, shed = { { "@explosion", 0.7 } }, ["shed calm"] = { { "earth.crack", 0.8 }, { "ab.debris", 0.5 } },
+		dare = { { "ab.release.heavy", 0.6, 0.75 } }, heat = { { "ab.proc.mark", LIGHT } }, answer = { { "#hit", 0.6 } }, roar = { { "#boom", 0.8 }, { "beast.growl", 0.5, 0.7 } },
+		stand = { { "earth.scrape", 0.6 } }, layer = { { "earth.scrape", 0.4, 1.2 } }, crack = { { "ab.crack", 0.7 } },
 		wrap = { { "plant.rustle", 0.4, 1.3 } }, turn = { { "heal.sparkle", 0.35 }, { "air.flick", LIGHT, 1.2 } }, tie = { { "ab.heal", 0.5 }, { "air.flick", 0.5, 0.9 } },
 		tear = { { "ab.ui.fizzle", 0.4 } },
 	},
@@ -135,11 +139,20 @@ Voices.VOICES = {
 	},
 	lifeline = { line = { { "@beam", 0.4, 1.2 } }, run = { { "heal.sparkle", 0.12, 1.2 } }, snap = { { "ab.heal", 0.5 }, { "@impact", 0.35 } } },
 	pace = {
+		anvil = { { "metal.clang", 0.7, 0.6 }, { "ab.charge", 0.5 } }, stroke = { { "metal.clang", 1, 0.8 }, { "#hit", 0.5 } }, lift = { { "ab.whoosh.big", 0.7, 0.7 } }, master = { { "#boom", 1 }, { "metal.clang", 0.9, 0.6 } },
+		set = { { "ab.heal", 0.4 } }, step = { { "plant.rustle", 0.25, 1.2 } }, lose = { { "ab.ui.fizzle", 0.3 } }, rest = { { "ab.heal", 0.8 }, { "plant.rustle", 0.5 } },
 		count = { { "bell.chime", 0.3, 0.8 } }, note = { { "bell.hit", 0.4, 1.1 } }, voice = { { "heal.sparkle", LIGHT, 1.2 } },
 		rings = { { "bell.chime", 0.4, 0.9 } }, breath = { { "holy.ding", 0.4 } }, clear = { { "holy.choir", 0.5 }, { "ab.heal", 0.4, 1.1, 0.05 } },
 	},
-	dome = { rise = { { "ab.shield", 0.6 }, { "plant.rustle", LIGHT, 0.8 } }, bump = { { "shield.hit", 0.5 } }, burst = { { "@nova", 0.65 }, { "holy.chime", 0.4 } } },
+	dome = {
+		rain = { { "water.flow", 0.8 }, { "ab.shield", 0.4 } }, fall = { { "water.splash", LIGHT } }, turn = { { "wind.suck", 0.7, 0.8 } }, wave = { { "water.boom", 1 }, { "@explosion", 0.7 } },
+		fan = { { "flier.flap", 0.8 }, { "ab.shield", 0.5 } }, feather = { { "thrown.whoosh", 0.6, 1.3 } }, fly = { { "wind.big", 0.9 }, { "@explosion", 0.7 } },
+		open = { { "flier.flap", 0.9, 0.7 }, { "ab.shield", 0.5 } }, catch = { { "ab.proc.mark", 0.4 }, { "wood.smack", LIGHT } }, spin = { { "wind.suck", 0.8 } }, scatter = { { "wind.big", 0.9 }, { "@explosion", 0.7 } },
+		round = { { "water.bubble", 0.7 }, { "ab.shield", 0.4, 1.2 } }, shut = { { "water.bubble", 0.7, 0.8 }, { "chain.clink", 0.3 } }, dent = { { "shield.hit", 0.5, 1.3 } }, pop = { { "water.splash", 0.7 }, { "@impact", 0.5 } },
+		rise = { { "ab.shield", 0.6 }, { "plant.rustle", LIGHT, 0.8 } }, bump = { { "shield.hit", 0.5 } }, burst = { { "@nova", 0.65 }, { "holy.chime", 0.4 } },
+	},
 	mercy = {
+		flash = { { "@beam", 0.7 }, { "holy.chime", 0.6, 1.3 } }, mirror = { { "frost.shatter", 0.5, 1.2 }, { "ab.heal", 0.7 } },
 		seal = { { "holy.chime", 0.55 }, { "ab.proc.mark.set", 0.4, 1, 0.1 } }, serve = { { "#hit", 0.45 }, { "heal.sparkle", LIGHT, 1, 0.1 } }, kneel = { { "heal.sparkle", 0.35 } },
 		["break"] = { { "frost.shatter", 0.5, 1.2 }, { "@nova", 0.55, 1, 0.03 } }, bless = { { "holy.ding", 0.5 } },
 	},
@@ -165,6 +178,37 @@ Voices.VOICES = {
 		form = { { "metal.clang", 0.5, 0.8 }, { "ab.release.heavy", 0.5 } }, push = { { "#hit", 0.35 } }, charge = { { "ab.whoosh.big", 0.8 }, { "earth.rumble", 0.6 } },
 		gate = { { "gate.down", 0.8, 0.8 }, { "arcane.morph", 0.5 } }, rank = { { "gate.swoosh", 0.6 }, { "metal.clang", 0.35, 0.9 } }, salute = { { "#boom", 1 }, { "blade.draw", 0.7 } },
 	},
+	-- light (Hunter/PlaysHoly)
+	lantern = {
+		stand = { { "holy.chime", 0.7, 0.8 }, { "ab.slam", 0.3 } }, take = { { "ab.heal", 0.5 }, { "holy.ding", 0.4, 1.2 } }, sear = { { "@impact", 0.4 } },
+		burst = { { "@explosion", 0.7 }, { "holy.chime", 0.4 } }, run = { { "ab.dash", 0.5 }, { "holy.ding", 0.3, 0.9, 0.1 } }, light = { { "holy.ding", 0.6, 1.1 }, { "@impact", 0.35 } },
+	},
+	sun = {
+		hang = { { "@charge", 0.6, 1.1 } }, beat = { { "@beam", LIGHT } }, fall = { { "ab.whoosh.big", 0.5 } }, flare = { { "@explosion", 0.9 } },
+		rise = { { "holy.choir", 0.7, 0.8 }, { "ab.charge", 0.5, 0.7 } }, early = { { "ab.ui.fizzle", 0.4 } }, noon = { { "#boom", 1 }, { "holy.choir", 0.8, 1.1 } }, warm = { { "arcane.shimmer", LIGHT } },
+		sing = { { "holy.choir", 0.5, 1.2 } }, mend = { { "holy.chime", 0.3, 1.1 } }, send = { { "ab.launch", 0.6 } }, hit = { { "@explosion", 0.8, 0.9 } },
+	},
+	grace = {
+		open = { { "ab.whoosh.big", 0.8, 0.7 }, { "holy.choir", 0.6 } }, shine = { { "ab.heal", 0.8 }, { "holy.chime", 0.6 } },
+		feather = { { "ab.shield", 0.8 }, { "holy.ding", 0.7, 1.3 } }, beat = { { "wind.burst", 1, 0.8 }, { "#boom", 0.8 } },
+	},
+	rebirth = {
+		fold = { { "@charge", 0.7, 0.7 }, { "plant.creak", 0.4 } }, fed = { { "ab.proc.drain", 0.6 } }, pulse = { { "earth.rumble", 0.3, 1.2 }, { "arcane.shimmer", 0.3 } },
+		rise = { { "#boom", 1 }, { "holy.choir", 0.8 }, { "ab.heal", 0.7 } }, drift = { { "heal.sparkle", LIGHT } },
+	},
+	orchard = {
+		grow = { { "plant.creak", 0.8, 0.7 }, { "earth.rumble", 0.5 } }, ripe = { { "holy.ding", 0.25, 1.4 } }, eat = { { "ab.heal", 0.5 }, { "plant.rustle", 0.4 } },
+		drop = { { "wood.smack", 0.5, 1, 0.38 } }, shake = { { "plant.rustle", 0.9 }, { "#boom", 0.5 } },
+	},
+	-- what every Hunter can learn (Hunter/PlaysCraft)
+	heels = {
+		blink = { { "ab.teleport", 0.6 } }, air = { { "air.flick", 0.8 }, { "ab.proc.echo", 0.5 } }, twice = { { "#hit", 0.8 }, { "blade.swish", 0.4, 1.2, 0.09 } },
+		off = { { "ab.dash", 0.5, 1.1 }, { "wind.burst", 0.3 } }, wind = { { "air.flick", 0.4, 1.2 } }, gust = { { "wind.burst", 0.8 }, { "#hit", 0.6 } }, burst = { { "ab.dash", 0.8 }, { "ab.whoosh", 0.4 } },
+	},
+	-- what stands before others (Hunter/PlaysWard)
+	signature = {
+		three = { { "@charge", 0.8 }, { "arcane.shimmer", 0.6 } }, shape = { { "ab.dash", 0.6 }, { "#hit", 0.7, 1, 0.24 } }, gather = { { "void.suck", 0.8 } }, all = { { "#boom", 1 }, { "@explosion", 1 } },
+	},
 	-- songs (Hunter/PlaysSongs)
 	lull = {
 		sing = { { "holy.choir", 0.55, 1.1 } }, hush = { { "heal.sparkle", LIGHT, 0.8 } }, sleep = { { "bell.chime", 0.4, 0.7 } },
@@ -176,7 +220,10 @@ Voices.VOICES = {
 		call = { { "@cast", 0.7 }, { "bell.ring", 0.4, 1.2 } }, reply = { { "bell.chime", 0.45, 0.9 }, { "heal.sparkle", LIGHT } },
 		leap = { { "ab.whoosh", 0.45, 1.2 }, { "bell.chime", 0.4 } }, land = { { "bell.hit", 0.6 }, { "ab.slam", 0.3, 1.2 } }, echo = { { "bell.ring", 0.35, 1.3 } },
 	},
-	street = { key = { { "bell.hit", 0.45, 1.2 } }, chord = { { "bell.ring", 0.7 }, { "@nova", 0.4 } } },
+	street = {
+		key = { { "bell.hit", 0.45, 1.2 } }, chord = { { "bell.ring", 0.7 }, { "@nova", 0.4 } },
+		round = { { "ab.heal", 0.4 }, { "holy.chime", 0.3 } }, pass = { { "ab.heal", 0.45, 1.15 }, { "bell.chime", 0.3, 1.2 } }, glow = { { "ab.proc.echo", 0.5 } }, alone = { { "heal.sparkle", LIGHT } }, ring = { { "bell.ring", 0.7 }, { "@nova", 0.5 } },
+	},
 	peal = {
 		hang = { { "chain.clink", 0.6, 0.7 }, { "holy.choir", 0.35, 0.8 } }, load = { { "bell.chime", 0.3, 1.3 } },
 		stroke = { { "bell.ring", 1, 0.6 }, { "#boom", 0.5 } }, hum = { { "bell.chime", LIGHT, 0.8 } },
@@ -206,6 +253,8 @@ Voices.VOICES = {
 		mark = { { "holy.chime", 0.6 }, { "@nova", 0.5 } }, back = { { "ab.teleport", 0.7, 0.8 }, { "ab.heal", 0.6, 1, 0.08 } }, fade = { { "holy.ding", 0.4 } },
 	},
 	chalice = {
+		dew = { { "water.bubble", 0.4 } }, drop = { { "water.bubble", LIGHT, 1.3 } }, spill = { { "water.splash", 0.5 }, { "shield.hit", 0.3 } }, shower = { { "ab.whoosh", 0.4 } }, wash = { { "water.burst", 0.7 }, { "ab.heal", 0.6 } },
+		bonk = { { "wood.smack", 0.9, 0.7 }, { "bell.hit", 0.5, 0.8 } }, drink = { { "ab.heal", 0.8 }, { "water.bubble", 0.4 } }, splash = { { "water.splash", 0.7 }, { "@impact", 0.5 } },
 		cup = { { "holy.chime", 0.6, 0.8 }, { "bell.ring", LIGHT, 0.7 } }, fill = { { "water.bubble", 0.35, 1.2 } }, pour = { { "water.flow", 0.8 } },
 		flood = { { "water.boom", 0.7 }, { "ab.heal", 0.6 } },
 	},
