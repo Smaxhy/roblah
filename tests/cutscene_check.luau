@@ -77,10 +77,10 @@ local function play(pref, onFrame, limit, opts)
 		local gui = env.playerGui:FindFirstChild("OpeningCutsceneGui")
 		local cap = gui and gui:FindFirstChild("Caption")
 		if cap and cap.Text ~= "" then
-			if began then
-				r.words[cap.Text] = true
-			else
+			if not began then
 				r.waiting = cap.Text -- (said over the dark while it's set up: not one of the film's lines)
+			elseif cap.Text ~= r.waiting then
+				r.words[cap.Text] = true
 			end
 		end
 		local w = gui and gui:FindFirstChild("Word", true)
