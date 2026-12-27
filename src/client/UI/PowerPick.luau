@@ -401,6 +401,20 @@ function Pick:paintRow(v: any)
 	end
 end
 
+-- WHERE A SPOKEN LINE STAYS IN SIGHT while the cards are up (UI/CombatHud say): over them; on a phone under
+-- them. nil: its own place is free
+function Pick:clear(): (UDim2?, Vector2?)
+	local c = self.cards
+	if not c or not c.frame.Parent or not (self.root and self.root.Visible) then
+		return nil, nil
+	elseif self.small then
+		return if self.touch or not Pick.KEYS[self.input] then nil else UDim2.new(0.5, 0, 1, -206), if self.touch or not Pick.KEYS[self.input] then nil else Vector2.new(0.5, 1)
+	elseif not self.touch and self.wide then
+		return UDim2.new(0.5, 0, 1, -(c.frame.Size.Y.Offset + 174)), Vector2.new(0.5, 1)
+	end
+	return UDim2.new(0.5, 0, 0, c.frame.Position.Y.Offset + c.frame.Size.Y.Offset + 12), Vector2.new(0.5, 0)
+end
+
 function Pick:step(dt: number, s: any)
 	self.clock += dt
 	if not self.root then

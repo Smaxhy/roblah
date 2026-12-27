@@ -2328,7 +2328,24 @@ function CombatHud:say(d: any)
 	who.Visible = (d.who or "") ~= ""
 	local line = label({ Name = "Line", Text = tostring(d.line or ""), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.uiMedium, TextSize = if self.wide then 17 else 14, TextColor3 = WHITE, TextStrokeTransparency = 0.6, LayoutOrder = 2, ZIndex = 16, Parent = f })
 	local hold = math.clamp(#tostring(d.line or "") / 18, 2.2, 6)
-	self.spoken = { frame = f, who = who, line = line, age = 0, hold = hold }
+	self.spoken = { frame = f, who = who, line = line, age = 0, hold = hold, at = f.Position, anchor = f.AnchorPoint }
+	self:placeSaid()
+end
+-- (never under a Gate's three power cards: they say where there is room, UI/PowerPick clear; and on an
+-- upright phone under the plate of somebody who is down, not across it)
+function CombatHud:placeSaid()
+	local sp = self.spoken
+	if not sp then
+		return
+	end
+	local ok, at, anchor = pcall(self.sayAt or function() end)
+	if self.downPlate and self.downPlate.Visible and not self.wide then
+		ok, at, anchor = true, UDim2.new(0.5, 0, 0.34, 116), Vector2.new(0.5, 0)
+	end
+	at, anchor = if ok and at then at else sp.at, if ok and at then anchor else sp.anchor
+	if sp.frame.Position ~= at then
+		sp.frame.Position, sp.frame.AnchorPoint = at, anchor
+	end
 end
 
 -- the end of a dungeon: what it was, how it went, the numbers; it stays until answered
@@ -2529,9 +2546,11 @@ function CombatHud:buildDown()
 	Kit.padding(10, 14, 10, 14).Parent = f
 	Kit.list(4).Parent = f
 	label({ Name = "Title", Text = "You're down", Size = UDim2.new(1, 0, 0, 24), FontFace = F.title, TextSize = 22, TextColor3 = C.crimsonHi, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1, ZIndex = 13, Parent = f })
-	self.downLine = label({ Name = "Line", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 2, ZIndex = 13, Parent = f })
+	-- (who is on their way to you: "Kai is 12 m away.")
+	self.downWho = label({ Name = "Who", Size = UDim2.new(1, 0, 0, 20), FontFace = F.uiBold, TextSize = 16, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd, Visible = false, LayoutOrder = 2, ZIndex = 13, Parent = f })
 	-- (how long is left to help you up, when the Gate says)
-	local track = new("Frame", { Name = "Bleed", BackgroundColor3 = C.shade, BackgroundTransparency = 0.3, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 4), LayoutOrder = 3, ZIndex = 13, Parent = f }, { Kit.round() })
+	local track = new("Frame", { Name = "Bleed", BackgroundColor3 = C.shade, BackgroundTransparency = 0.3, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 6), LayoutOrder = 3, ZIndex = 13, Parent = f }, { Kit.round() })
+	self.downLine = label({ Name = "Line", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 4, ZIndex = 13, Parent = f })
 	self.downFill = new("Frame", { Name = "Fill", BackgroundColor3 = K.danger, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 14, Parent = track }, { Kit.round() })
 	self.downTrack = track
 	self.downPlate = f
@@ -2568,10 +2587,34 @@ function CombatHud:paintDown()
 				standing += 1
 			end
 		end
-		self.downLine.Text = if standing > 0
-			then "A teammate can help you up: they hold the prompt where you fell. If nobody does in time, " .. (if d.safe then "you are pulled out, alive." elseif (tonumber(game.Players.LocalPlayer:GetAttribute("LivesLeft")) or 1) > 1 then "you lose one of your lives." else "this life ends.")
-			else "Nobody is left standing to help you up."
+		self.downHope = standing > 0 or d.npcHelp == true
+		self.downCost = if d.safe then "you are pulled out, alive" elseif (tonumber(game.Players.LocalPlayer:GetAttribute("LivesLeft")) or 1) > 1 then "you lose one of your lives" else "this life ends"
+		self:sayHelp()
 	end
+end
+-- WHO IS COMING: { name, far? (studs), hold? (0 to 1: they are helping you up now) }, a few times a second
+-- from client/HunterLive; nil: nobody it knows of
+function CombatHud:setHelp(h: any)
+	self.help = h
+	if self.downPlate and self.downPlate.Visible then
+		self:sayHelp()
+	end
+end
+function CombatHud:sayHelp()
+	local h = self.help
+	local who = if not h then nil
+		elseif h.hold then h.name .. " is helping you up"
+		elseif h.far and h.far <= 14 then h.name .. " is right by you"
+		elseif h.far then string.format("%s is %d m away", h.name, math.floor(h.far + 0.5))
+		else h.name .. " can still help you up"
+	self.downWho.Visible = who ~= nil
+	self.downWho.Text = who or ""
+	self.downWho.TextColor3 = if h and h.hold then K.heal else C.text
+	self.downFill.BackgroundColor3 = if h and h.hold then K.heal else K.danger
+	local left = if self.downAt then math.max(0, math.ceil(self.downAt.left - (self.clock - self.downAt.clock))) else nil
+	self.downLine.Text = if not self.downHope then "Nobody is left standing to help you up."
+		elseif left then string.format("Up again within %d seconds, or %s.", left, self.downCost or "this life ends")
+		else string.format("A teammate can help you up. If nobody does in time, %s.", self.downCost or "this life ends")
 end
 
 -- WHAT YOU FOUND, yours alone. Nothing pops up while you fight: client/Notices gathers it and
@@ -2807,7 +2850,9 @@ function CombatHud:step(dt: number)
 			u.stroke.Transparency = math.clamp(0.4 - u.lit, 0, 0.4)
 		end
 	end
-	if self.downAt then
+	if self.downAt and self.help and self.help.hold then
+		self.downFill.Size = UDim2.fromScale(self.help.hold, 1)
+	elseif self.downAt then
 		self.downFill.Size = UDim2.fromScale(math.clamp((self.downAt.left - (self.clock - self.downAt.clock)) / self.downAt.total, 0, 1), 1)
 	end
 	-- the count of hits settles after each one and fades when the hitting stops [12]
@@ -2835,6 +2880,7 @@ function CombatHud:step(dt: number)
 	-- a spoken line fades in, holds as long as it takes to read, fades
 	local sp = self.spoken
 	if sp then
+		self:placeSaid()
 		sp.age += dt
 		local a = if sp.age < 0.15 then 1 - sp.age / 0.15 elseif sp.age > sp.hold then (sp.age - sp.hold) / 0.35 else 0
 		a = math.clamp(a, 0, 1)

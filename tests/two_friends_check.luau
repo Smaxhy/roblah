@@ -355,7 +355,8 @@ Rig.run(h, function()
 		told(me, "MINA")
 		told(kai, "KAI")
 		check(inst.players[kai] == "down", "Kai is down", inst.players[kai])
-		check(onScreen("Kai"), "Mina's screen says so")
+		check(onScreen("HELP KAI"), "a red mark over him calls Mina: HELP KAI")
+		check(onScreen("Kai is down. Go and help them up"), "and one line says what to do")
 		mark = #h.pushes
 		put(me, at(kai) + Vector3.new(3, 0, 0))
 		h.wait(0.6)
@@ -368,6 +369,8 @@ Rig.run(h, function()
 		check(inst.players[kai] == "in", "she gets him up", inst.players[kai])
 
 		print("6. Mina falls")
+		put(kai, c + Vector3.new(44, 0, 0))
+		h.wait(0.3)
 		mark = #h.pushes
 		hum(me).Health = 0
 		D.onDown(me)
@@ -375,9 +378,21 @@ Rig.run(h, function()
 		look("12-mina-down")
 		told(me, "MINA")
 		told(kai, "KAI")
+		check(onScreen("You're down") and onScreen("Kai is ") and onScreen(" m away"), "Mina is down, and sees how far away Kai is")
 		mark = #h.pushes
-		put(kai, at(me) + Vector3.new(3, 0, 0))
+		local lies = inst.marks[me]
+		put(kai, lies.CFrame.Position + Vector3.new(3, 3, 0))
 		h.wait(0.4)
+		check(onScreen("Kai is right by you"), "he stands by her")
+		-- (he holds the prompt over her)
+		local prompt = lies:FindFirstChildOfClass("ProximityPrompt")
+		local sig = h.signalsOf[prompt] and h.signalsOf[prompt].PromptButtonHoldBegan
+		if sig then
+			sig:Fire(kai)
+		end
+		h.wait(1)
+		check(onScreen("Kai is helping you up"), "and she sees that he is helping her")
+		look("12b-kai-helps")
 		D.revive(kai, me)
 		h.wait(1)
 		look("13-mina-up")
