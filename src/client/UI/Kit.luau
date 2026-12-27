@@ -2525,7 +2525,9 @@ function Kit.foot(page: any, color: Color3?, tall: number?): Frame?
 			fade:Destroy()
 		end)
 	end)
-	task.defer(more)
+	task.defer(function()
+		pcall(more) -- (a page drawn again in the same frame is gone by now)
+	end)
 	return fade
 end
 
