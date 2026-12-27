@@ -1657,7 +1657,9 @@ function hooks.act(sim: any, life: any, what: string, payload: any): (any, strin
 	if not life.alive then
 		return nil, "This life is over."
 	end
-	if life.pending or life.run then
+	-- (a card waiting doesn't stop it, as with weapons (Engine/Sim.equipGear): the walked city keeps one
+	-- waiting most of the time, and a helmet changes no choice already on the table. A run's minigame does.)
+	if life.run then
 		return nil, "Not now."
 	end
 	local id = type(payload) == "table" and payload.id or nil

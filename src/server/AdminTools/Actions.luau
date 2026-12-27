@@ -119,7 +119,7 @@ function Actions.build(cat: any, env: any): any
 		add({ id = "newPlay", g = "new", n = "Stories you play", s = "You talk, look around, hold on, choose in time.", w = "interactive story tale card new", list = "tales", each = "Played story: %s", me = true, p = { op = "event", force = true }, shut = true })
 		add({ id = "newStreet", g = "new", n = "Somebody in the street has a story", s = "Walk the city. A blue \"!\" is over them.", w = "interactive story tale street new", me = true, p = { op = "street" }, shut = true, city = true })
 		add({ id = "newGlow", g = "new", n = "Cards that glow", s = "The moments that matter: family, loss, a turning point.", w = "special story card glow family new", list = "glowing", each = "Glowing card: %s", me = true, p = { op = "event", force = true }, shut = true })
-		add({ id = "newStreets", g = "new", n = "The streets around you", s = "What Gates nobody answered do to a district.", w = "chaos skipped gate smoke patrol consequences new", me = true, p = { op = "streets" }, shut = true, city = true, chips = {
+		add({ id = "newStreets", g = "new", n = "The streets around you", s = "What missed Gates do to them.", w = "chaos skipped gate smoke patrol consequences new", me = true, p = { op = "streets" }, shut = true, city = true, chips = {
 			{ "Chaos", { how = "chaos" }, "The streets here: chaos" }, { "Uneasy", { how = "uneasy" }, "The streets here: uneasy" }, { "Calm", { how = "calm" }, "The streets here: calm" },
 		} })
 		add({ id = "newPower", g = "new", n = "A power to keep", s = "Lifts you to the next Hunter Level that gives one.", w = "keep power level pick new", me = true, p = { op = "power" }, shut = true, city = true })

@@ -6467,6 +6467,7 @@ do
 	end
 	for _, t in {
 		{ "start", "what was pinned and used last, and good things to start with" },
+		{ "new", "what came lately, each one press away" },
 		{ "build", "rank, class, level, mastery, stars, stats, talents" },
 		{ "fight", "foes and bosses by name, a dummy, never die and the rest" },
 		{ "gates", "a Gate of any rank, kind and place, and what can be done inside one" },
