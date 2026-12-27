@@ -2400,7 +2400,8 @@ function CombatHud:summary(d: any)
 	end
 	label({ Name = "Line", Text = line, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextWrapped = true, LayoutOrder = 3, ZIndex = 21, Parent = f })
 	if group then
-		GroupResults.new(f, d.results, { wide = self.wide, z = 21, order = 4 })
+		-- (what YOU earned comes first, the others under it)
+		GroupResults.new(f, d.results, { wide = self.wide, z = 21, order = if type(haulOf(d)) == "table" then 5 else 4 })
 	elseif type(sum) == "table" and not d.clear then
 		local grid = new("Frame", { Name = "Numbers", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 52), LayoutOrder = 4, ZIndex = 21, Parent = f }, {
 			new("UIGridLayout", { CellSize = UDim2.new(0.25, -6, 1, 0), CellPadding = UDim2.fromOffset(8, 0), SortOrder = Enum.SortOrder.LayoutOrder }),
@@ -2421,7 +2422,7 @@ function CombatHud:summary(d: any)
 		if not group and d.clear then
 			f.Line.Visible = false -- (GATE CLEARED says it)
 		end
-		self.haul = HaulCard.make(f, d.clear or { haul = d.got }, { wide = self.wide, z = 21, order = 5, most = if self.h < 520 then 4 else 6 })
+		self.haul = HaulCard.make(f, d.clear or { haul = d.got }, { wide = self.wide, z = 21, order = 4, most = if self.h < 520 then 4 else 6 })
 		if self.s.haulShown == d.id then
 			self.haul:finish() -- (drawn again for a new window size: not played twice)
 		end
@@ -2430,7 +2431,7 @@ function CombatHud:summary(d: any)
 	-- (a loan: what the bank took of this raid's pay, and what is left of it)
 	if type(d.loan) == "table" and (tonumber(d.loan.n) or 0) > 0 then
 		local left = tonumber(d.loan.left) or 0
-		label({ Name = "Loan", Text = string.format("Your loan: the bank took a tenth of the pay, %s. %s", Format.money(d.loan.n), if left > 0 then string.format("%s left to pay.", Format.money(left)) else "It's paid off."), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiBold, TextSize = 13, TextColor3 = K.gold, TextWrapped = true, LayoutOrder = 5, ZIndex = 21, Parent = f })
+		label({ Name = "Loan", Text = string.format("Your loan: the bank took a tenth of the pay, %s. %s", Format.money(d.loan.n), if left > 0 then string.format("%s left to pay.", Format.money(left)) else "It's paid off."), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiBold, TextSize = 13, TextColor3 = K.gold, TextWrapped = true, LayoutOrder = 6, ZIndex = 21, Parent = f })
 	end
 	-- (the powers this Gate gave you, each its mark and its name)
 	if d.kind ~= "duel" and self.gatePowers then
