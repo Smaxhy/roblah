@@ -2425,7 +2425,7 @@ function HunterLive.install(S)
 			-- party member is knocked down, not killed: server/HunterLive/Allies)
 			local raw = m.def.dmg * (if (m.weakUntil or 0) > os.clock() then (m.weakMult or 1) else 1)
 			if AlliesMod then
-				AlliesMod.hurt(victim, raw)
+				AlliesMod.hurt(victim, raw, m)
 			else
 				local g = if (victim.guardUntil or 0) > os.clock() then (victim.guardMult or 1) else 1
 				victim.hum:TakeDamage(raw * (victim.takes or 0.5) * g)
@@ -3040,7 +3040,7 @@ function HunterLive.install(S)
 				local side = if life and sim.pack.ways then (sim.pack.ways.side(life, "heart")) else 0
 				return if side > 0 then 0.75 elseif side < 0 then 1.15 else 1
 			end,
-			healPlayer = healPlayer,
+			healPlayer = healPlayer, plays = function() return PW.playHelpers end, -- (AllyMoves)
 			playersNear = function(pos: Vector3, radius: number): { any }
 				return playersIn(pos, radius)
 			end,

@@ -620,10 +620,12 @@ HARD = {"stone": 0.1, "metal": 0.22, "cloth": 0.22}
 
 def taste(q, hard):
     """a balloon is seldom what a plate, a limb or a rock looks like, however well it fills it"""
-    if q[1] != "Ball":
-        return 1.0
     a, b, c = np.sort(q[4])
-    return (1.14 if a < 0.3 * b else 1.0) * (1.06 if c > 1.7 * b else 1.0) * (1 + hard)
+    if q[1] != "Ball":
+        # (nor is a drum or a box what a body looks like)
+        drum = q[1] == "Block" and a > 0.4 * c or q[1] == "Cylinder" and 0.15 < q[4][0] / q[4][1] < 1.1
+        return 1.6 if drum and not hard else 1.0
+    return (1.3 if a < 0.42 * b else 1.0) * (1.06 if c > 1.7 * b else 1.0) * (1 + hard)
 
 
 class Likeness:
@@ -636,10 +638,21 @@ class Likeness:
         if root.best is None:
             return
         if share < 0.0005:
-            self.L, self.wrong = [(root, root.best)], 1 - root.best[0]
+            q = max(root.few(), key=lambda q: q[0] / taste(q, hard))
+            self.L, self.wrong = [(root, q)], 1 - q[0]
             return
         self.pic = Portrait(lump, eyes)
-        self.wrong, _, q = min((self.of([q]), i, q) for i, q in enumerate(root.few()))
+        few = root.few()
+        if not hard and not lump.open:
+            # (a dome, a shell: a ball that goes on a little below its rim)
+            for q in [q for q in few if q[1] == "Ball"][:1]:
+                a = int(np.argmax(np.abs(q[3][1])))
+                h, up = q[4][a], q[3][:, a] * np.sign(q[3][1, a])
+                for f in (0.08, 0.15, 0.22):
+                    z = q[4] * 1.05
+                    z[a] = h * (1 + 2 * f)
+                    few.append((max(q[0], 0.8), "Ball", q[2] - up * h * f, q[3], z))
+        self.wrong, _, q = min((self.of([q]), i, q) for i, q in enumerate(few))
         self.L = [(root, q)]
         self.tents = None
 
@@ -651,8 +664,14 @@ class Likeness:
         if self.pic is None or self.wrong < 0.13 or len(self.L) > 11:
             return None
         got = None
-        # (what one shape fills well is left whole: a leg in slices looks like a pile of balls)
-        for c, _ in sorted((x for x in self.L if id(x[0]) not in self.shut and not isinstance(x[0], Whole) and (x[1][0] < 0.7 or self.wrong > 0.3)), key=lambda x: -x[0].E)[:2]:
+        # (what one shape fills well is left whole: a leg in slices looks like a pile of balls; an ear, a fin
+        # or a plate of armour may be cut)
+        def may(q):
+            z = np.sort(q[4])
+            firm = self.hard or z[0] < 0.4 * z[1]
+            return q[0] < (0.7 if firm else 0.58) or self.wrong > (0.3 if firm else 0.5)
+
+        for c, _ in sorted((x for x in self.L if id(x[0]) not in self.shut and not isinstance(x[0], Whole) and may(x[1])), key=lambda x: -x[0].E)[:2]:
             rest = [q for x, q in self.L if x is not c]
             mine = None
             for _, A, B in c.splits():
@@ -681,7 +700,8 @@ class Likeness:
                 w = self.of([z for _, z in L])
                 best = (max(self.wrong - w, 0.12 * self.wrong) * self.share, w, L)
         if self.tents is None:
-            self.tents = [(self.of(t), t) for t in tents(self.L[0][0])] if len(self.L) == 1 else []
+            # (a body is never pleated: a slime isn't a tent)
+            self.tents = [(self.of(t), t) for t in tents(self.L[0][0])] if len(self.L) == 1 and self.hard >= 0.1 else []
             self.root = self.L[0][0]
         for wrong, t in self.tents:
             more = len(t) - len(self.L)
@@ -893,6 +913,12 @@ def fit(v, t, paint=None, palette=None, group=None, tone=None, most=60, views=No
     return cut(ordered(out, pics, eyes, mid, k_, N, all_, most), most)
 
 
+def holds(q, p):
+    """is a point inside a solid?"""
+    x = np.abs((p - q["c"]) @ q["R"]) / (np.asarray(q["z"]) / 2)
+    return float(x @ x) < 1 if q["shape"] == "Ball" else bool((x < 1).all())
+
+
 def ordered(L, pics, eyes, mid, k, N, all_, most):
     """in the order they make the whole picture better, one after another; what makes it no better stays away"""
     import heapq
@@ -924,11 +950,12 @@ def ordered(L, pics, eyes, mid, k, N, all_, most):
             if at != turn:
                 g2 = better(q)
                 # (something small that has sunk into the shape under it: out of its skin again)
-                if q["out"] is not None and own[i] > 0 and g2 < 0.7 * own[i]:
-                    r = float(np.sort(q["z"])[1])
+                far = float(N / k)
+                r = float(np.sort(q["z"])[1])
+                if q["out"] is not None and own[i] > 0 and g2 < 0.7 * own[i] and r < 0.16 * far:
                     c0, best = q["c"], (g2, q["c"])
-                    for f in (0.15, 0.3, 0.5, 0.8):
-                        q["c"] = c0 + q["out"] * min(r * f, 0.12 * float(np.linalg.norm(1 / k * N)))
+                    for f in (0.15, 0.3, 0.5, 0.75, 1.0):
+                        q["c"] = c0 + q["out"] * (min(r * f, 0.035 * far) if not q["keep"] else 0.13 * far * f)
                         x = better(q) * (1 - 0.1 * f)
                         if x > best[0] * 1.05 + 1e-7:
                             best = (x, q["c"])
@@ -943,6 +970,17 @@ def ordered(L, pics, eyes, mid, k, N, all_, most):
             turn += 1
             n += 1 if q["twin"] is None else 2
             done.append(q)
+    # (an eye that went in before the head round it did: on its skin)
+    far = N / k
+    for q in done:
+        if not q["keep"] or q["out"] is None:
+            continue
+        others = [z for x in done if not x["keep"] for z in ([x] if x["twin"] is None else [x, mirrored(x)]) if np.prod(z["z"]) > 2 * np.prod(q["z"])]
+        for _ in range(12):
+            p = q["c"] + q["out"] * float(np.abs(q["out"] @ q["R"]) @ q["z"]) * 0.2
+            if not any(holds(z, p) for z in others):
+                break
+            q["c"] = q["c"] + q["out"] * 0.012 * far
     if not done and L:
         # (thinner than a pixel from every side: still there)
         L = sorted(L, key=lambda q: -float(np.sort(q["z"])[1:].prod()) * q["fit"])[: max(1, most // 3)]

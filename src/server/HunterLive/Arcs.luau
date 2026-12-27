@@ -615,6 +615,7 @@ function Arcs.install(L: any): any
 			end
 			news(string.format("%s %d of %d districts held, %d people sent to the shelters.", if outcome == "won" then IV.news.won else IV.news.lost, ev.held or 0, #ev.fronts, saved), if outcome == "won" then "good" else "bad")
 			inv.ev = nil
+            siege.sky(false)
 			inv.nextAt = Kit.schedule(os.clock(), IV.every, rng)
 		end,
 	}

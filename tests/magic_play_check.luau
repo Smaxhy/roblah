@@ -43,6 +43,7 @@ local plays = PW.plays
 -- (told apart from everything else that goes on: what each play itself lands, in shares of the whole move,
 -- and what it itself mends, in hundredths of their Health)
 local cast: any = nil
+local casts: { any } = {}
 local dealt: { [any]: number }, given: { [any]: number } = {}, {}
 do
 	local run = plays.run
@@ -50,6 +51,7 @@ do
 		if not c.encore then
 			cast = c
 		end
+		table.insert(casts, c)
 		local apply = c.apply
 		function c.apply(m: any, amount: number, ...)
 			dealt[m] = (dealt[m] or 0) + amount / c.dmg
@@ -80,7 +82,9 @@ local function put(s: any): any
 		row.cd, row.mana, row.cast = 0.5, 1, 0
 		A.byId[mine] = row
 	end
-	rig.session.profile.Data.hlBar = { [s.slot or "Q"] = mine }
+	local bar = if s.beside then rig.session.profile.Data.hlBar else {}
+	bar[s.slot or "Q"] = mine
+	rig.session.profile.Data.hlBar = bar
 	rig.st.mastery[mine] = 0
 	return A.byId[mine]
 end
@@ -111,6 +115,8 @@ local function play(s: any): any
 	ch:PivotTo(CF.new(3000, 4, 3000))
 	hum.Health = hum.MaxHealth * (s.hurt or 0.4)
 	local row = put(s)
+	-- (`after`: another skill of theirs, used later: { t, play, form, slot, tier })
+	local later = s.after and put({ play = s.after[2], form = s.after[3], slot = s.after[4] or "R", tier = s.after[5], el = s.el, beside = true })
 	local foes = {}
 	for i, f in s.foes or {} do
 		foes[i] = foe(f, f)
@@ -139,16 +145,27 @@ local function play(s: any): any
 	local at = #env.serverLog.all + 1
 	local stamped = at
 	cast, dealt, given = nil, {}, {}
+	casts = {}
 	send(player, "skill", { slot = slot, aim = aimAt(0) })
 	local struck = false
 	for k = 1, math.floor((s.seconds or 4) * 20) do
 		local t = k / 20
+		if s.after and math.abs(s.after[1] - t) < 0.026 then
+			out.before = PW.playHelpers.mana(player).cur
+			send(player, "skill", { slot = later.slot, aim = aimAt(t) })
+			out.paid = out.before - PW.playHelpers.mana(player).cur
+		end
+		if s.high then
+			local p = ch.PrimaryPart.Position
+			ch:PivotTo(CF.lookAt(V3.new(p.X, 4 + s.high(t), p.Z), V3.new(p.X, 4 + s.high(t), p.Z) + V3.new(ch.PrimaryPart.CFrame.LookVector.X, 0, ch.PrimaryPart.CFrame.LookVector.Z)))
+		end
 		if s.walk then
 			local w = s.walk(t)
 			if w then
-				local p = V3.new(3000 + w[1], 4, 3000 + w[2])
+				local y = 4 + (if s.high then s.high(t) else 0)
+				local p = V3.new(3000 + w[1], y, 3000 + w[2])
 				local face = aimAt(t) or { 3000, 4, 2980 }
-				ch:PivotTo(CF.lookAt(p, V3.new(face[1], 4, face[3] + 1e-3)))
+				ch:PivotTo(CF.lookAt(p, V3.new(face[1], y, face[3] + 1e-3)))
 			end
 		end
 		if k % 2 == 0 and s.aim ~= false then
@@ -195,7 +212,8 @@ local function play(s: any): any
 		for i = stamped, #env.serverLog.all do
 			local e = env.serverLog.all[i]
 			-- (a friend who fights beside you says things too)
-			if (e.fx == "play" or e.fx == "ability") and (e.id or e.ability) == row.id then
+			local id = e.id or e.ability
+			if (e.fx == "play" or e.fx == "ability") and (id == row.id or later and id == later.id) then
 				table.insert(beats, { t = t, d = e })
 			end
 		end
@@ -217,6 +235,8 @@ local function play(s: any): any
 		end
 	end
 	out.beats = beats
+	out.casts = casts
+	out.later = later
 	out.foes, out.at = foes, own
 	out.c = cast
 	for j, m in foes do
@@ -280,7 +300,7 @@ for _, s in Scenes.list(MP) do
 		end
 	end
 	if FILE and s.shots then
-		table.insert(takes, { play = s.play, form = s.form, row = r.row, beats = beats, track = track, class = s.class, shots = s.shots, words = s.words, eye = s.eye, look = s.look, big = s.big, name = s.name })
+		table.insert(takes, { play = s.play, form = s.form, row = r.row, later = r.later, beats = beats, track = track, class = s.class, shots = s.shots, words = s.words, eye = s.eye, look = s.look, big = s.big, name = s.name })
 	end
 end
 local bad = {}

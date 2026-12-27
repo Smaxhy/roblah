@@ -1879,6 +1879,20 @@ and Health back for everyone round a dead campfire the first time it is lit. Mor
 what stands out by rank is evened with the time between hunts and an elf's own blow (`gap`, `even`: a harder difficulty never
 has the softer blow). `tests/red_hard_check` holds what a difficulty should let through (`table kept`: only that); `RED_EASE` tries other numbers.
 
+### Powers: a pick of three, for this Gate only (Dec 27)
+
+On the way in and between its halls a Gate puts three cards up and you take one; they are gone when you leave.
+`Hunter/GatePowers.luau` is the whole list (32 powers of 7 kinds: storm, fire, frost, shade, light, stone, and the deals,
+which give a lot and take something), with their words, their three steps and how many a Gate gives by rank
+(`P.MOST` 2, 3, 3, 4, 4, 5). Two of a kind are a pair: both a step stronger.
+- Server: `server/HunterLive/GatePowers.luau`. The hall waits while you read (9 s at most), a pick left lying is made for
+  you after 45 s. On Hard and Extreme the boss answers with a little more Health for each. A Red Gate gives none; the
+  first Gate of a life asks nothing at the door.
+- Client: `UI/PowerPick.luau` (cards, the row of what you have, 1/2/3, the cross on a pad, a button on a phone in a fight)
+  and `PowerFx.luau` (what each looks and sounds like).
+- Tests: `gate_powers_check` (every power does what its card says), `gate_powers_run wait|run|deals|first` (a real Gate),
+  `power_fx_check` (drawn, heard, nothing left, no blocks); `tools/vfx/power_sheet.luau` draws them.
+
 ## 23. The pace: from one fight to the next
 
 What a player waits for, walks through or presses for nothing, and the tests that keep it short.

@@ -2232,6 +2232,17 @@ local function planTerrain(room: any, rand: any)
 	room.plan = plan
 	room.cuts = cutting ~= nil and cutting[room.S] == true
 	local shape = room.shape
+	if room.isle then
+		-- (a floor of platforms: what stands on them was laid out with them, and stands well inside their edges)
+		for name, r in { pillars = 5, covers = 6 } do
+			for _, q in room.isle.plan[name] do
+				if math.abs(q.x) >= LANE + r - 2 and room:onIsland(q.x, q.z, r) then
+					table.insert(plan[name], q)
+				end
+			end
+		end
+		return
+	end
 	local function free(x: number, z: number, r: number): boolean
 		if math.abs(x) < LANE + r or math.abs(x) > W / 2 - BAND - 10 - r or z < 30 + r or z > D - 26 - r then
 			return false
@@ -2286,6 +2297,11 @@ local function planTerrain(room: any, rand: any)
 		local way = DungeonBuilder.GROUNDS[1 + ((cutting.start or 0) + cutting.turn * (cutting.stride or 1)) % #DungeonBuilder.GROUNDS]
 		local gaps = room.gaps or {}
 		local sideWay = #(gaps.left or {}) > 0 or #(gaps.right or {}) > 0
+		-- (a small room, as in a maze at E and D: one thing wide from the way through to the wall, so what stands
+		-- there is moved in until it fits; it used to be left out, and every such room was the same bare floor)
+		local snug = W < 118
+		-- (and where the place has great things of its own to stand there, one side is left for one: DungeonStands)
+		local kept = if snug and Stands.fits({ theme = room.place or cutting.theme }, room) then (if cutting.turn % 2 == 0 then 1 else -1) else 0
 		-- (a side with no way through it can carry the high ground)
 		local high: number? = nil
 		if way == "high" and W >= 118 and D >= 118 then
@@ -2301,7 +2317,15 @@ local function planTerrain(room: any, rand: any)
 		end
 		local set = {}
 		local function put(list: { any }, x: number, z: number, r: number, yaw: number?)
-			if not free(x, z, r) or not free0(x, z) or (sideWay and math.abs(z - D / 2) < 13 + r) then
+			if snug and x * kept > 0 then
+				return
+			elseif snug then
+				local edge = W / 2 - BAND - 10 - r
+				x = math.sign(x) * math.clamp(math.abs(x), LANE + r, math.max(LANE + r, edge))
+				z = math.clamp(z, math.max(30 + r, if room.index == 1 then 56 else 0), math.max(56, D - 26 - r))
+			end
+			local open = if snug then #(gaps[if x < 0 then "left" else "right"] or {}) > 0 else sideWay
+			if not free(x, z, r) or not free0(x, z) or (open and math.abs(z - D / 2) < 13 + r) then
 				return
 			end
 			for _, q in set do
@@ -2325,6 +2349,21 @@ local function planTerrain(room: any, rand: any)
 				put(plan.pillars, -high * W * 0.27, D / 2 + k * D * 0.22, 6)
 			end
 			put(plan.covers, -high * W * 0.2, D * 0.5, 5, high * 0.4)
+		elseif snug and (way == "files" or way == "wall") then
+			local side = if cutting.turn % 2 == 0 then 1 else -1
+			for k = -1, 1 do
+				if way == "files" then
+					-- (one file down one side, low stones down the other)
+					put(plan.pillars, side * W * 0.22, D * (0.5 + k * 0.2), 6)
+					if k ~= 0 then
+						put(plan.covers, -side * W * 0.22, D * (0.5 + k * 0.12), 5, k * 0.5)
+					end
+				elseif k ~= 0 then
+					-- (a gate of two pillars, and what fell of it before it)
+					put(plan.pillars, k * W * 0.2, D * (0.5 + side * 0.18), 6)
+					put(plan.covers, k * W * 0.2, D * (0.5 - side * 0.14), 5, k * 0.2)
+				end
+			end
 		elseif way == "ring" then
 			local R = math.min(W, D) * 0.28
 			for _, deg in { 48, 90, 132 } do
@@ -3776,11 +3815,17 @@ function DungeonBuilder.applyLayout(out: { any }, kind: string, info: any, rank:
 				made += 1
 			end
 		end
-		for p = 2, n do
-			local room = halls[p]
-			if made < want and plain(room) and room.event ~= "gauntlet" and (p % 2 == 0) then
-				room.event, room.shape = "gauntlet", "gauntlet"
-				made += 1
+		-- (never two of them one after the other: the second would be the same run again)
+		local function alone(p: number): boolean
+			return halls[p].event ~= "gauntlet" and not (halls[p - 1] and halls[p - 1].event == "gauntlet") and not (halls[p + 1] and halls[p + 1].event == "gauntlet")
+		end
+		for odd = 0, 1 do
+			for p = 2, n do
+				local room = halls[p]
+				if made < want and p % 2 == odd and plain(room) and alone(p) then
+					room.event, room.shape = "gauntlet", "gauntlet"
+					made += 1
+				end
 			end
 		end
 	elseif kind == "arena" then
@@ -4014,6 +4059,18 @@ function DungeonBuilder.applyLayout(out: { any }, kind: string, info: any, rank:
 			elseif p > 1 and room.event ~= "vault" and room.event ~= "rest" then
 				room.event = if rand() < 0.35 then "rest" else nil
 				room.shape = if room.event == "rest" then "rest" else room.shape
+			end
+		end
+		-- (the place's own mid-boss may stand between two of them: no two in a row fight on the same floor)
+		for p = 2, n do
+			local was, room, nxt = halls[p - 1], halls[p], halls[p + 1]
+			if was.mid and room.mid and was.shape == room.shape then
+				for _, s in { "hall", "pillars", "cavern" } do
+					if s ~= was.shape and not (nxt and nxt.mid and nxt.shape == s) then
+						room.shape = s
+						break
+					end
+				end
 			end
 		end
 	end
@@ -4964,9 +5021,10 @@ local function spiral(b: any, S: any, room: any, rise: number, s: number, ex: nu
 end
 
 -- a floor of platforms: shores at both ends (the ways in and on), a strip along each wall (what
--- stands by the walls stands on it), and islands between, three abreast in rows, a jump apart;
--- the middle file always there (the way through). room.islands, in the room's own x and z.
+-- stands by the walls stands on it), and islands between, a jump apart (DungeonBuilder.ISLES: how they
+-- lie); the middle file always there (the way through). room.islands, in the room's own x and z.
 local GAPJUMP = 8
+DungeonBuilder.ISLES = { "rows", "heart", "spine", "heart" } -- (rows and a spine are the two nearest alike: never side by side)
 local function planIslands(room: any, rand: any)
 	local W, D = room.W, room.D
 	local list = {}
@@ -4974,33 +5032,109 @@ local function planIslands(room: any, rand: any)
 	local far = D - 40
 	table.insert(list, { x0 = -W / 2, x1 = W / 2, z0 = -T / 2, z1 = near, shore = true })
 	table.insert(list, { x0 = -W / 2, x1 = W / 2, z0 = far, z1 = D + T / 2, shore = true })
-	for side = -1, 1, 2 do
-		local x0, x1 = side * (W / 2 - BAND), side * W / 2
-		table.insert(list, { x0 = math.min(x0, x1), x1 = math.max(x0, x1), z0 = near, z1 = far, strip = true })
+	local function strips(a: number, c: number)
+		for side = -1, 1, 2 do
+			local x0, x1 = side * (W / 2 - BAND), side * W / 2
+			table.insert(list, { x0 = math.min(x0, x1), x1 = math.max(x0, x1), z0 = a, z1 = c, strip = true })
+		end
 	end
 	local span = W - BAND * 2 - GAPJUMP * 2
 	local iw = (span - GAPJUMP * 2) / 3
 	local z0, z1 = near + GAPJUMP, far - GAPJUMP
-	local rows = math.max(2, math.floor((z1 - z0) / 42))
-	local id = ((z1 - z0) - (rows - 1) * GAPJUMP) / rows
-	for r = 1, rows do
-		local zz = z0 + (r - 1) * (id + GAPJUMP)
-		local drop = if rand() < 0.45 then (if rand() < 0.5 then -1 else 1) else 0
-		-- Give the party a choice of flank each row. Keep the jumps along
-		-- the middle file, and only span to an island that actually exists.
-		local flank = if drop == 0 then (if r % 2 == 0 then 1 else -1) else -drop
-		for c = -1, 1 do
-			if c ~= 0 and c == drop then
-				continue
+	-- THREE PLANS, in turn through a Gate, so the next floor is never the last one again:
+	--   rows    islands three abreast, one of the outer two missing here and there
+	--   heart   one great platform from wall to wall, with stepping stones to it and from it
+	--   spine   one long causeway down the middle, great platforms hanging off it, left and right in turn
+	-- whichever it is, there is ground down the middle from door to door, and something to fight round on it
+	local turn = 0
+	if cutting then
+		cutting.isles = (cutting.isles or (cutting.start or 0)) + 1
+		turn = cutting.isles
+	end
+	local way = DungeonBuilder.ISLES[turn % #DungeonBuilder.ISLES + 1]
+	-- (the side a spine begins on; a heart's outer stones lie on the other one, before it and after it)
+	local first = if math.floor(turn / #DungeonBuilder.ISLES) % 2 == 0 then 1 else -1
+	local put = { pillars = {}, covers = {} }
+	room.isle = { way = way, plan = put }
+	local function isle(x0: number, x1: number, a: number, c: number)
+		table.insert(list, { x0 = x0, x1 = x1, z0 = a, z1 = c })
+	end
+	local function crossing(a: number, c: number, z: number)
+		table.insert(list, { x0 = math.min(a, c), x1 = math.max(a, c), z0 = z - 4, z1 = z + 4, crossing = true })
+	end
+	if way == "heart" and z1 - z0 >= 78 then
+		local hd = math.clamp((z1 - z0) * 0.5, 36, 112)
+		local zc = (near + far) / 2
+		strips(near, zc - hd / 2)
+		strips(zc + hd / 2, far)
+		isle(-W / 2, W / 2, zc - hd / 2, zc + hd / 2)
+		-- (from each shore to it: stones a jump apart, and one way round on either side)
+		for s = -1, 1, 2 do
+			local from, to = if s < 0 then near else zc + hd / 2, if s < 0 then zc - hd / 2 else far
+			local n = math.max(1, math.ceil((to - from - GAPJUMP) / (30 + GAPJUMP)))
+			local id = (to - from - (n + 1) * GAPJUMP) / n
+			local half = math.min(iw, 34) / 2
+			for k = 1, n do
+				local a = from + GAPJUMP + (k - 1) * (id + GAPJUMP)
+				isle(-half, half, a, a + id)
+				local side = -first
+				isle(math.min(side * (half + GAPJUMP), side * span / 2), math.max(side * (half + GAPJUMP), side * span / 2), a, a + id)
+				if id >= 12 then
+					crossing(side * half, side * (half + GAPJUMP), a + id / 2)
+				end
 			end
-			local x = c * (iw + GAPJUMP)
-			-- (a little ragged: not every island is the same)
-			local shrink = if c == 0 then 0 else rand(0, 4)
-			table.insert(list, { x0 = x - iw / 2 + shrink, x1 = x + iw / 2 - shrink, z0 = zz + rand(0, 2), z1 = zz + id - rand(0, 2) })
-			if c == flank and id >= 15 then
-				local a, b = c * iw / 2, c * (iw / 2 + GAPJUMP + shrink)
-				table.insert(list, { x0 = math.min(a,b), x1 = math.max(a,b),
-					z0 = zz + id / 2 - 4, z1 = zz + id / 2 + 4, crossing = true })
+		end
+		for sx = -1, 1, 2 do
+			for sz = -1, 1, 2 do
+				table.insert(put.pillars, { x = sx * (span / 2 - 8), z = zc + sz * (hd / 2 - 8) })
+			end
+			table.insert(put.covers, { x = sx * (LANE + 7), z = zc - sx * 3, yaw = sx * 0.5 })
+		end
+	elseif way == "spine" and z1 - z0 >= 64 then
+		local half = math.max(LANE, iw * 0.72)
+		strips(near, far)
+		isle(-half, half, z0, z1)
+		local n = math.max(2, math.floor((z1 - z0 + GAPJUMP) / 62))
+		local id = (z1 - z0 - (n - 1) * GAPJUMP) / n
+		for k = 1, n do
+			local side = if k % 2 == 1 then first else -first
+			local a = z0 + (k - 1) * (id + GAPJUMP)
+			local x0, x1 = side * (half + GAPJUMP), side * span / 2
+			isle(math.min(x0, x1), math.max(x0, x1), a, a + id)
+			crossing(side * half, x0, a + id / 2)
+			local x = (x0 + x1) / 2
+			table.insert(put.pillars, { x = x + side * math.max(0, math.abs(x1 - x0) / 2 - 8), z = a + id * 0.22 })
+			if id >= 30 then
+				table.insert(put.covers, { x = x, z = a + id * 0.8, yaw = side * 0.4 })
+			end
+		end
+	else
+		strips(near, far)
+		local rows = math.max(2, math.floor((z1 - z0) / 42))
+		local id = ((z1 - z0) - (rows - 1) * GAPJUMP) / rows
+		for r = 1, rows do
+			local zz = z0 + (r - 1) * (id + GAPJUMP)
+			-- (one side or the other, by turns)
+			local drop = if rand() < 0.3 then 0 elseif r % 2 == 0 then first else -first
+			-- Give the party a choice of flank each row. Keep the jumps along
+			-- the middle file, and only span to an island that actually exists.
+			local flank = if drop == 0 then (if r % 2 == 0 then 1 else -1) else -drop
+			for c = -1, 1 do
+				if c ~= 0 and c == drop then
+					continue
+				end
+				local x = c * (iw + GAPJUMP)
+				-- (a little ragged: not every island is the same)
+				local shrink = if c == 0 then 0 else rand(0, 4)
+				table.insert(list, { x0 = x - iw / 2 + shrink, x1 = x + iw / 2 - shrink, z0 = zz + rand(0, 2), z1 = zz + id - rand(0, 2) })
+				if c == flank and id >= 15 then
+					local a, b = c * iw / 2, c * (iw / 2 + GAPJUMP + shrink)
+					table.insert(list, { x0 = math.min(a,b), x1 = math.max(a,b),
+						z0 = zz + id / 2 - 4, z1 = zz + id / 2 + 4, crossing = true })
+				elseif c ~= 0 and id >= 26 then
+					-- (the one you jump to has something to stand behind)
+					table.insert(put.covers, { x = x, z = zz + id / 2, yaw = c * 0.3 })
+				end
 			end
 		end
 	end
@@ -5286,7 +5420,7 @@ function DungeonBuilder.build(spec: any): any
 	assert(type(spec) == "table", "DungeonBuilder.build: a spec")
 	local id = known(spec.theme)
 	local S = THEMES[id]
-	cutting = {}
+	cutting = { theme = id }
 	-- (where the grounds of its halls begin, and which comes after which: this Gate's own)
 	do
 		local n = math.floor(math.abs(tonumber(spec.seed) or 1))
@@ -5486,7 +5620,8 @@ function DungeonBuilder.build(spec: any): any
 				room = mkRoom(i, st, kind, W, D, H, cx, origin.Y, z, S, rank, spread, #stages, scene, tall)
 			else
 				local cx, z = cellAt(pos[1], pos[2])
-				local h = ch + (if st.mid then 8 else 0)
+				-- (one low, the next high over you: the grid is the same width everywhere, its roofs aren't)
+				local h = ch + ({ 0, 13, 5 })[(i - 1) % 3 + 1] + (if st.mid then 8 else 0)
 				room = mkRoom(i, st, kind, cw, cd, h, cx, origin.Y, z, S, rank, spread, #stages, scene, tall)
 				room.shape = "cell"
 				room.cell = pos

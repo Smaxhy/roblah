@@ -554,7 +554,7 @@ function HunterLive.start(opts: any?)
 		end,
 		characterOf = function(userId: number): Model?
 			local who = Players:GetPlayerByUserId(userId)
-			return who and who.Character
+			return (who and who.Character) or (require(script.Parent.NpcPoses) :: any).body(userId) -- (the ones who come with you)
 		end,
 	})
 
@@ -617,7 +617,7 @@ function HunterLive.start(opts: any?)
 	end
 	local function onFx(d: any)
 		local kind = d.fx
-		if tooFar(d) then
+		if tooFar(d) or (d.npc and (require(script.Parent.NpcPoses) :: any).quiet(d)) then
 			return
 		end
 		if kind == "fell" then
@@ -647,6 +647,9 @@ function HunterLive.start(opts: any?)
 		if kind == "play" then
 			-- (how moves play, beat by beat: client/PlayFx)
 			(require(script.Parent.PlayFx) :: any).on(d)
+			if AbilitySfx then
+				AbilitySfx.beat(d) -- (and what it sounds like: client/PlayVoices)
+			end
 			return
 		elseif kind == "reign" then
 			-- (what a Monarch leaves standing: client/ReignFx)
@@ -752,16 +755,24 @@ function HunterLive.start(opts: any?)
 				g.vfx:surge(1)
 			end
 		elseif kind == "gateOpen" then
-			local g = gates[d.id]
-			if g then
-				flash(g.core.Position, BLUE, g.size * 1.5, 0.8)
-				g.vfx:surge(1.5)
-				shakeNear(g.pos, 0.8, 120)
-				sound("gate.open", g.core.Position, 1, nil, { rank = g.rank })
+			-- (a scene of it may be right behind this: then it opens when the scene says so, client/CityScenes)
+			task.delay(0.15, function()
+				local g = gates[d.id]
+				if not g then
+					return
+				end
+				local film = Cinematics.current()
+				local at = film and film.kind == "gateOpen" and v3(film.data.at)
+				if not (at and (at - g.pos).Magnitude < 70) then
+					flash(g.core.Position, BLUE, g.size * 1.5, 0.8)
+					g.vfx:surge(1.5)
+					shakeNear(g.pos, 0.8, 120)
+					sound("gate.open", g.core.Position, 1, nil, { rank = g.rank })
+				end
 				if WorldSfx and not g.hum then
 					g.hum = WorldSfx.gate("hum", g.core, { rank = g.rank, fadeIn = 2 })
 				end
-			end
+			end)
 		elseif kind == "redGate" then
 			local g = gates[d.id]
 			if g then
@@ -1066,6 +1077,9 @@ function HunterLive.start(opts: any?)
 		-- the powers of this Gate: what you have, and the three to pick from
 		if type(d.power) == "table" and HunterLive.powers then
 			step("powers", HunterLive.powers.set, HunterLive.powers, d.power)
+			if HunterLive.hud then
+				step("powersKept", HunterLive.hud.powers, HunterLive.hud, d.power) -- (the results plate names them)
+			end
 		end
 		-- the skill bar: what's in it, a cooldown the server started, mana, a cast refused
 		if HunterLive.onBar then
@@ -3518,6 +3532,10 @@ function HunterLive.start(opts: any?)
 		end
 		if was and not HunterLive.walking then
 			HunterLive.showLife()
+			-- (a heart that beat because you were nearly down, and the dull world round it, stay behind)
+			pcall(function()
+				(require(script.Parent:WaitForChild("HitSfx")) :: any).near(1, 1)
+			end)
 			local okL, errL = pcall(WorldLight.finish)
 			if not okL then
 				warn("[BitLeveling] walk, the light: " .. tostring(errL))
@@ -3717,6 +3735,20 @@ function HunterLive.start(opts: any?)
 	-- (the LOW HEALTH warning: under this share, once per dip, at most every 20 seconds)
 	local LOW_HP = 0.3
 	local lowWarned, lowWarnAt = false, -100
+	-- (your own heart when you're nearly down, and quiet again once you stand or leave the walk)
+	local heartOn = false
+	function HunterLive.heart(ratio: number)
+		if ratio >= LOW_HP and not heartOn then
+			return
+		end
+		local okHeart, H = pcall(function()
+			return require(script.Parent:WaitForChild("HitSfx")) :: any
+		end)
+		if okHeart then
+			pcall(H.near, ratio, 0.1)
+			heartOn = ratio > 0 and ratio < LOW_HP or (require(script.Parent.WorldSfx) :: any).dullness > 0
+		end
+	end
 	-- (one tick of the walk's HUD; a tick that breaks is reported once and the next one runs:
 	-- the HUD never freezes for the rest of the session)
 	local hudBroke = false
@@ -3735,6 +3767,7 @@ function HunterLive.start(opts: any?)
 				if hum and hrp then
 					-- (low Health: say plainly that you can die out here, and what to do; once per dip)
 					local ratio = hum.Health / math.max(1, hum.MaxHealth)
+					HunterLive.heart(ratio)
 					if ratio > 0 and ratio < LOW_HP then
 						if not lowWarned and os.clock() - lowWarnAt > 20 then
 							lowWarned, lowWarnAt = true, os.clock()

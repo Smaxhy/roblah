@@ -155,7 +155,7 @@ def light_cards(f, eye, right, up):
             side = side / max(1e-6, np.linalg.norm(side))
             w0, w1 = [(b["w0"] + (b["w1"] - b["w0"]) * x / 8) / 2 for x in (k, k + 1)]
             Q.append([a - side * w0, a + side * w0, z + side * w1, z - side * w1])
-            c.append([*WS.lin(np.array(b["color"]) / 255), b["alpha"]])
+            c.append([*WS.lin(np.array(b["color"]) / 255), b["along"][k] if "along" in b else b["alpha"]])
             m.append(2)
     return Q, c, m
 

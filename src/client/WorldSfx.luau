@@ -728,6 +728,11 @@ S("cine.boom", { vol = 0.9, pitch = { 0.95, 1.02 }, range = 300, prio = 3, life 
 	{ 9125484367, "Deep Hits Big Reverberant Booms Rumbling Tai (SFX)" }, -- PSE
 	{ 9125404320, "Boom Impact Deep Distant Thumping Hits Boomi (SFX)" }, -- PSE
 } })
+-- (a heart: one hit of a bass drum, cut short. client/HitSfx.near plays it twice, lub-dub)
+S("heart", { vol = 0.6, pitch = { 0.98, 1.02 }, range = 100, max = 3, prio = 3, life = 1.2, cut = 0.5, v = {
+	{ 9113343286, "Bass Drum Various Hits 3 (SFX)" }, -- PSE
+	{ 9113343212, "Bass Drum Various Hits 1 (SFX)" }, -- PSE
+} })
 S("cine.whomp", { vol = 0.55, pitch = { 0.95, 1.05 }, range = 200, max = 6, v = {
 	{ 9119882039, "Synth Whomps 38 (SFX)" }, -- PSE
 	{ 9119880580, "Synth Whomps 17 (SFX)" }, -- PSE
@@ -2249,6 +2254,27 @@ function WorldSfx.breath(seconds: number)
 	task.delay(s, function()
 		breathTill = 0
 		applyLevel()
+	end)
+end
+
+-- the world through cotton wool (0 not at all .. 1): the top taken off everything in it, for somebody
+-- who is nearly down (client/HitSfx.near)
+local dull: any = nil
+WorldSfx.dullness = 0
+function WorldSfx.muffle(k: number)
+	k = math.clamp(k, 0, 1)
+	if not group or math.abs(k - WorldSfx.dullness) < 0.01 and not (k == 0 and WorldSfx.dullness ~= 0) then
+		return
+	end
+	WorldSfx.dullness = k
+	pcall(function()
+		if not dull then
+			dull = Instance.new("EqualizerSoundEffect")
+			dull.Name = "NearlyDown"
+			dull.Parent = group
+		end
+		dull.Enabled = k > 0
+		dull.LowGain, dull.MidGain, dull.HighGain = 1.5 * k, -4 * k, -18 * k
 	end)
 end
 

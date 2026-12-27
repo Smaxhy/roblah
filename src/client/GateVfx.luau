@@ -269,10 +269,15 @@ function GateVfx.new(parent: Instance, center: CFrame, radius: number, opts: any
 	if fine then
 		self:dig(lite, broadest)
 	end
-	-- the halo: a soft light as wide as the Gate and more, behind all of it
+	-- the halo: a soft light as wide as the Gate and more, behind all of it (it fades to nothing at both
+	-- ends as well: a strip of glow this broad has edges, and stands behind the Gate as a square)
 	-- (it turns to the eye: one that fills the screen is looked up at, and its light, leaning forward,
 	-- would lie across the dark of it with a straight edge. So it stands well behind)
-	line(wheel(0, if fine then -radius * 0.45 / self.lift else -1), "Halo", Vector3.new(-radius * 1.7, 0, 0), Vector3.xAxis, Vector3.new(radius * 1.7, 0, 0), Vector3.xAxis, 0, radius * 3.4, radius * 3.4, 0.62, 0, 0, true)
+	local fade = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.18, 0.92), NumberSequenceKeypoint.new(0.36, 0.7), NumberSequenceKeypoint.new(0.5, 0.56),
+		NumberSequenceKeypoint.new(0.64, 0.7), NumberSequenceKeypoint.new(0.82, 0.92), NumberSequenceKeypoint.new(1, 1),
+	})
+	line(wheel(0, if fine then -radius * 0.45 / self.lift else -1), "Halo", Vector3.new(-radius * 1.7, 0, 0), Vector3.xAxis, Vector3.new(radius * 1.7, 0, 0), Vector3.xAxis, 0, radius * 3.4, radius * 3.4, fade, 0, 0, true)
 
 	-- the core: a holder for the light and the inflow emitters, turned with the arms
 	local core = part({ Name = "Core", Size = Vector3.one * 0.2, Transparency = 1 }, model)

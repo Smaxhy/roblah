@@ -332,6 +332,14 @@ function Allies.install(L: any): any
 		end
 		r.dealt = (r.dealt or 0) + math.max(0, had) -- (what it really took off it)
 	end
+	-- (their own moves, played the way yours are: AllyMoves)
+	local own: any = (require(script.Parent:WaitForChild("AllyMoves")) :: any).install({
+		helpers = L.plays, near = mind.near, playersNear = playersNear, hit = hit, pose = mind.pose, fx = fx,
+		ranged = function(class: string): boolean
+			return Allies.CLASS[class] ~= nil and Allies.CLASS[class].ranged == true
+		end,
+	})
+	Allies.own = own
 	local function draw(r: any, ab: any, at: Vector3, to: Vector3, targets: { Vector3 }?, extra: any?)
 		if not ab then
             return
@@ -543,6 +551,7 @@ function Allies.install(L: any): any
 	end
 	function Allies.step(r: any, now: number)
 		if not alive(r) or r.knocked then
+			own.drop(r)
 			if r.knocked and now - r.knocked > Allies.KNOCK_FOR and r.hum.Health > 0 then
 				-- (nobody came in time)
 				r.hum.Health = 0
@@ -567,6 +576,10 @@ function Allies.install(L: any): any
 		mind.feel(r, pos, now)
 		-- 1. out of marked ground first
 		if mind.evade(r, pos, now, dangerAt) then
+			return
+		end
+		-- (both hands full: a charge being held, a ride, up in the air)
+		if own.busy(r, now) then
 			return
 		end
 		-- 2. a friend down: somebody goes and helps them up, the others keep what did it busy
@@ -673,7 +686,14 @@ function Allies.install(L: any): any
 					end
 					table.insert(spots, f.root.Position)
 				end
-				draw(r, moves.T or moves.R, pos, pos, spots, { healed = nil, allies = nil })
+				if not (now >= (r.showAt or 0) and own.show(r, moves.T or moves.R, { now = now, class = class, st = st, tp = pos, target = nil })) then
+					for _, at in spots do
+						pcall(fx, "proc", { kind = "heal", from = v3t(pos), to = v3t(at), at = v3t(at), rank = r.rank, element = "holy" })
+					end
+				else
+					r.showAt = now + 9
+				end
+				mind.pose(r, "raise")
 				return
 			elseif weak and weakShare < 0.85 then
 				r.skillAt = now + cls.skillCd + early
@@ -683,7 +703,13 @@ function Allies.install(L: any): any
 					weak.hum.Health = math.min(weak.hum.MaxHealth, weak.hum.Health + weak.hum.MaxHealth * amount)
 				end
 				turnTo(r, weak.root.Position)
-				draw(r, moves.Q or moves.T, pos, weak.root.Position, { weak.root.Position })
+				local at = weak.root.Position
+				if now >= (r.showAt or 0) and own.show(r, moves.Q or moves.T, { now = now, class = class, st = st, tp = at, target = nil }) then
+					r.showAt = now + 9
+				else
+					pcall(fx, "proc", { kind = "heal", from = v3t(pos), to = v3t(at), at = v3t(at), rank = r.rank, element = "holy" })
+					mind.pose(r, "push")
+				end
 				return
 			end
 		end
@@ -750,6 +776,11 @@ function Allies.install(L: any): any
 		-- where to stand: AllyMind
 		mind.stand(st, r, class, target, tp, pos, reach, weak, now)
 		local b = base(r)
+		local o: any = {
+			now = now, class = class, target = target, tp = tp, pos = pos, dist = dist, st = st, base = b,
+			held = mind.heldBy(target, now) == r, low = weakShare < 0.55,
+		}
+		own.earn(r, if class == "ranger" and summonerOf(r, moves) then "summoner" else class, tp, pos, now)
 		-- 5. the ultimate: its class's own big move, every so often, when it's worth it
 		if now >= r.ultAt and dist <= math.max(reach, 30) then
 			local crowd = monstersNear(r, tp, 16)
@@ -802,9 +833,13 @@ function Allies.install(L: any): any
 					end
 					Allies.reviveNear(pos, 34, 0.5)
 				end
-				for _, m in crowd do
-					hit(r, m, b * (if class == "healer" then 1.5 else 4), moves.G and moves.G.element)
-					table.insert(spots, (m.model.PrimaryPart :: BasePart).Position)
+				local times = if class == "healer" then 1.5 else 4
+				local played = own.ult(r, moves.G, o, times, math.max(1, #crowd))
+				if not played then
+					for _, m in crowd do
+						hit(r, m, b * times, moves.G and moves.G.element)
+						table.insert(spots, (m.model.PrimaryPart :: BasePart).Position)
+					end
 				end
 				if class == "tanker" then
 					for _, m in monstersNear(r, pos, 30) do
@@ -812,97 +847,24 @@ function Allies.install(L: any): any
 					end
 					r.guardMult, r.guardUntil = 0.4, now + 6
 				end
-				draw(r, moves.G, pos, tp, spots)
+				if not played then
+					draw(r, moves.G, pos, tp, spots)
+				end
 				r.cool = now + cls.cd
 				return
 			end
 		end
-		-- 6. the class's skill
-		if now >= r.skillAt and dist <= reach + 4 then
-			turnTo(r, tp)
-			r.skillAt = now + cls.skillCd
-			local spots = {}
+		-- 6. a move of its own, every 8 to 12 seconds (AllyMoves): what its skill always dealt, by the
+		-- plays its class really has
+		if own.cast(r, moves, o) then
 			if class == "tanker" then
 				for _, m in monstersNear(r, pos, 26) do
 					provoked[m] = { responder = r, untilT = now + 4.5 }
-					hit(r, m, b * 0.6, "earth")
-					table.insert(spots, (m.model.PrimaryPart :: BasePart).Position)
 				end
 				r.guardMult, r.guardUntil = 0.5, now + 4
-				draw(r, moves.T or moves.R, pos, pos, spots)
-			elseif class == "fighter" then
-				for _, m in monstersNear(r, tp, 10) do
-					hit(r, m, b * 1.7 * weight(moves.R, "R", 1.15), moves.R and moves.R.element)
-					table.insert(spots, (m.model.PrimaryPart :: BasePart).Position)
-				end
-				draw(r, moves.R or moves.Q, pos, tp, spots)
-			elseif class == "assassin" then
-				local behind = flat(target.model.PrimaryPart.CFrame.LookVector):Dot(flat(pos - tp)) < -0.3
-				hit(r, target, b * 3 * (if behind then 1.4 else 1) * weight(moves.E, "E", 1.05), moves.E and moves.E.element)
-				draw(r, moves.E or moves.Q, pos, tp, { tp })
-			elseif class == "ranger" and summonerOf(r, moves) then
-				-- (a Beastcaller: its familiar comes and fights beside it for a while)
-				r.familiar = { untilT = now + 8, at = tp, next = now + 0.5, ab = moves.Q or moves.G }
-				r.summons = (r.summons or 0) + 1
-				hit(r, target, b * 1.2, moves.Q and moves.Q.element)
-				draw(r, moves.Q or moves.R, pos, tp, { tp })
-			elseif class == "ranger" then
-				local list = monstersNear(r, pos, cls.reach)
-				table.sort(list, function(a, c)
-					return a.hum.Health < c.hum.Health
-				end)
-				for i = 1, math.min(4, #list) do
-					hit(r, list[i], b * 1.35, "physical")
-					table.insert(spots, (list[i].model.PrimaryPart :: BasePart).Position)
-				end
-				draw(r, moves.R or moves.Q, pos, tp, spots)
-			elseif class == "mage" then
-				-- its strongest blast of Q and R; a beam burns a line through everything between
-				local mv = moves.R or moves.Q
-				if moves.Q and moves.R and weight(moves.Q, "Q", 1) > weight(moves.R, "R", 1.15) then
-					mv = moves.Q
-				end
-				local w = weight(mv, mv and mv.slot or "R", if mv and mv.slot == "Q" then 1 else 1.15)
-				if mv and mv.kind == "beam" then
-					local dir = flat(tp - pos)
-					local len = math.clamp((mv.range or 40) + 6, 20, 80)
-					for _, m in monstersNear(r, pos, len) do
-						local rel = (m.model.PrimaryPart :: BasePart).Position - pos
-						local along = rel:Dot(dir)
-						local off = (Vector3.new(rel.X, 0, rel.Z) - dir * along).Magnitude
-						if along > -2 and along <= len and off <= math.max(4, (mv.width or 4)) + (m.def.size or 1) then
-							hit(r, m, b * 2.2 * w, mv.element)
-							table.insert(spots, (m.model.PrimaryPart :: BasePart).Position)
-						end
-					end
-					r.beams = (r.beams or 0) + 1
-				else
-					for _, m in monstersNear(r, tp, math.clamp((mv and mv.radius) or 12, 8, 16)) do
-						hit(r, m, b * 2 * w, mv and mv.element)
-						table.insert(spots, (m.model.PrimaryPart :: BasePart).Position)
-					end
-				end
-				draw(r, mv, pos, tp, spots)
-			else
-				hit(r, target, b * 1.4, "holy")
-				draw(r, moves.R or moves.Q, pos, tp, { tp })
 			end
 			r.cool = now + cls.cd
 			return
-		end
-		-- (its familiar, while it lasts: a bite on what's nearest it every second)
-		local fam = r.familiar
-		if fam and now < fam.untilT and now >= fam.next then
-			fam.next = now + 1
-			local near_ = monstersNear(r, tp, 12)
-			if #near_ > 0 then
-				hit(r, near_[1], b * 0.6, fam.ab and fam.ab.element)
-				fam.bites = (fam.bites or 0) + 1
-				r.familiarBites = (r.familiarBites or 0) + 1
-				pcall(fx, "proc", { kind = "burst", from = v3t(tp + Vector3.new(2, 1, 2)), to = v3t((near_[1].model.PrimaryPart :: BasePart).Position), rank = r.rank, element = fam.ab and fam.ab.element })
-			end
-		elseif fam and now >= fam.untilT then
-			r.familiar = nil
 		end
 		-- 7. its blow
 		if dist <= reach + 1 and now >= r.cool then
@@ -927,6 +889,7 @@ function Allies.install(L: any): any
 				amount *= if behind then 1.4 else 1
 			end
 			hit(r, target, amount, if cls.ranged then (moves.Q and moves.Q.element) else nil)
+			own.heard(r, target, amount)
 			if cls.ranged then
 				pcall(fx, "proc", { kind = "burst", from = v3t(pos + Vector3.new(0, 1.5, 0)), to = v3t(tp), rank = r.rank, element = moves.Q and moves.Q.element })
 			else
@@ -937,10 +900,11 @@ function Allies.install(L: any): any
 
 	-- a blow on an NPC Hunter: its guard, its class's share; a raid's party member is knocked
 	-- down instead of killed (and dies only if nobody helps it up in time)
-	function Allies.hurt(r: any, amount: number): number
+	function Allies.hurt(r: any, amount: number, by: any?): number
 		if not alive(r) or r.knocked or amount <= 0 then
 			return 0
 		end
+		amount = own.struck(r, by, amount) -- (a counter, a shell, a plate of its own)
 		local cls = Allies.CLASS[classOf(r)]
 		local g = if (r.guardUntil or 0) > os.clock() then (r.guardMult or 1) else 1
 		local took = amount * (r.takes or cls.takes or 0.5) * g
