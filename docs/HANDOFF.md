@@ -2039,3 +2039,22 @@ the stories, no money machine, nothing twice, and a random player), `tests/aucti
 Screens: `lune run tools/ui/screens -- --pack BitLeveling --states market-quiet --device phone --png` (the city's
 shelf), `--states market-tale` (the stories), `--states market` (all of it); without `--only`, they need the
 states before them.
+
+## 27. The day you are read (Rank Day, the Leveler, a second reading)
+
+`client/UI/RankDay.play(ctx, layer, pending)` answers the cards `aw_rankday_*`, `aw_leveler` and
+`aw_reassess_*`. It plays in a place of its own, `client/ExamHall`: the Association's exam centre, with
+the orb on its steps, a ring over it, pillars that take a light each rank, the examiner, your parents
+(your own people at a second reading, `RankDay.cast`), and whoever waits for their own turn.
+
+- One clock: `hall.plan` has every moment in seconds (`touch`, `lit[1..6]`, `hush`, `reveal`, `crowd`,
+  `react`, `out`), `hall:step(t, dt)` plays it, `hall:lens(t)` is where the camera stands, `hall:jump(t)`
+  cuts ahead. A tap jumps to the letter, a second one or SKIP ends it. An E lasts 8 seconds, the Leveler 13.
+- The palm lies on the orb for every size of person: the table `REACH` in ExamHall, measured, not guessed. Whoever
+  changes the orb (`ExamHall.ORB`, `BALL`) or a body measures again.
+- `lite` (a phone, or the lowest graphics) leaves out people and small pieces; reduced motion plays it
+  without shakes and flashes.
+- It waits up to 2.5 seconds, behind its own dark, until everybody is dressed. If the hall can't be
+  built (3D effects off, no look known), or anything in it fails, the older flat scene plays instead.
+- Checks: `tests/rank_scene_check pc 1/2`, `pc 2/2`, `phone`. Pictures: `lune run tools/front/rank.luau OUT
+  aw_rankday_S "0.8,3,8,11.6" pc`, then `node tools/gui_render/shoot.js --dump OUT --png OUT/png`.
