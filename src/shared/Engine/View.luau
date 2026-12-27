@@ -215,6 +215,8 @@ function View.pending(self: any, life: any): any?
 			episode = self:episodeTag(event),
 			theme = event.theme or (event.episode and pack.episodes and pack.episodes[event.episode] and pack.episodes[event.episode].theme) or nil,
 			rare = event.rare == true or nil,
+			-- (a story moment is another kind of card: Validate lists the kinds)
+			special = event.special,
 			-- (v0.14) a cutscene played before the card (client/UI/Stage.luau)
 			scene = self:sceneView(life, event),
 		}

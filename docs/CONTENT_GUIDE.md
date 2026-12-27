@@ -873,6 +873,11 @@ as the first.
 **How a card looks.** `theme = "terminal" | "delve" | "blood" | "library" | "street" | "smoke" |
 "strange" | "nest" | "lake" | "gold"` (or its episode's), and `rare = true` for a gold ribbon.
 
+**A card that matters.** `special = "story" | "turn" | "family" | "loss" | "wonder" | "crown"`
+makes it another kind of card, lit from its edges: a beat of the main story, a choice that stays
+made, a day your family will talk of, a loss, something rare and good, a rank or a Monarch. Keep
+it for those: if every card glows, none does (about one card in twelve in a life).
+
 **Ways in.** `City/Entrances.luau`: an expedition with an entrance gets a one-time card that
 finds it (`title`, `text`, `weight`, `when`, `go`, `later`, `leave` and their logs). A result
 with `expedition = "<id>"` starts it straight away, with no action spent. Expeditions can say
