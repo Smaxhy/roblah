@@ -1,6 +1,6 @@
 --[[
 	THINGS TO WEAR FROM THE GATES (BitLeveling, ORIGINAL items): data only, read by Hunter/Wearables (the pieces
-	and their sets), Hunter/Accessories (the looks) and server/HunterLive/GearActs (what a set does in a fight).
+	and their sets), Hunter/Accessories (the looks) and server/HunterLive/GateGear (what a set does in a fight).
 
 	Each piece has a look nobody else has: its own model (tools/blender/garb/p_more*.py, the second pack in
 	Hunter/GarbPack: "x_" and its name) in its own colours.

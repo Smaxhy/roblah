@@ -10,7 +10,7 @@
 		neither                  an ordinary weapon: Gates of its grade, the shelf, the Forge
 
 	WHAT THEY DO: from C-grade up most have a passive you can see (Hunter/WeaponTraits, TRAITS here; carried
-	out by server/HunterLive/GateTraits; drawn by client/GearFx). SHIFT: the parts that move with it.
+	out by server/HunterLive/GateGear; drawn by client/GearFx; client/WeaponShift moves the weapon's own parts).
 ]]
 
 local function rgb(r: number, g: number, b: number): { number }
@@ -68,6 +68,25 @@ G.BUFFS = {
 	lantern_on_a_chain = { "Last Rounds", "mark" },
 	bell_jelly_lamp = { "Slow Tide", "lifesteal" },
 	first_key = { "Every Lock", "precision" },
+}
+
+-- WHAT THEY DO (Hunter/WeaponTraits reads these with its own: `v` at each of its three ranks). Every one of
+-- them is seen: `shift` moves the weapon's own parts (client/WeaponShift), the rest is client/GearFx
+G.TRAITS = {
+	{ id = "stagrush", name = "Stag Rush", v = { 0.9, 1.2, 1.5 }, pct = true, text = "The first blow within a second of a dash carries the foe and everything behind it back with you, and takes %s of a blow more from each.", last = 1.1, reach = 13, cd = 2 },
+	{ id = "anchor", name = "Drop Anchor", v = { 2.2, 2.7, 3.3 }, text = "A heavy string ender drops the anchor on the foe: it can't leave that spot for %s seconds, and what is near is dragged to it.", reach = 12, cd = 4 },
+	{ id = "candles", name = "Three Flames", v = { 0.7, 0.9, 1.2 }, pct = true, text = "Each heal lights a flame over you. The third sends all three at your foes, %s of a blow each, and warms everyone near you.", most = 3, range = 34, share = 0.04, cd = 0.35 },
+	{ id = "snip", name = "Snip", v = { 1.5, 1.9, 2.4 }, blows = true, text = "A heavy string opens the shears. The next light string ends with them snapping shut: %s blows more, half as much again on a foe under a third of its Health.", last = 9, low = 1 / 3, shift = "open" },
+	{ id = "notes", name = "Field Notes", v = { 0.025, 0.032, 0.04 }, pct = true, text = "Finish a kind of foe you haven't yet in this Gate and a page fills: you do %s more for each, six pages at most. The book grows with you.", most = 6, shift = "grow" },
+	{ id = "fairyring", name = "Fairy Ring", v = { 0.28, 0.36, 0.46 }, pct = true, text = "Where you heal somebody a ring of mushrooms comes up for six seconds. Foes in it are slow, and it takes %s of a blow from them each second.", last = 6, radius = 9, cd = 7 },
+	{ id = "wound", name = "Wound Up", v = { 0.4, 0.5, 0.62 }, pct = true, text = "Stand still and the spring winds, three turns at most. Your next shot looses that many bolts more, %s of a blow each.", most = 3, each = 0.55, range = 70, shift = "wind" },
+	{ id = "gravelight", name = "Grave Lights", v = { 0.4, 0.5, 0.65 }, pct = true, text = "A foe you finish leaves a small light for ten seconds. Dash through it and your next blow counts as from behind, lands %s harder, and some of your MP comes back.", last = 10, radius = 7, mp = 0.06, most = 4 },
+	{ id = "drift", name = "Drift", v = { 0.8, 1, 1.3 }, pct = true, text = "Whoever you heal has a jellyfish beside them for eight seconds. A foe that strikes them is stung for %s of a blow, and slowed.", last = 8, cd = 1 },
+	{ id = "doors", name = "Every Door", v = { 0.7, 0.9, 1.15 }, pct = true, text = "Every fourth blow comes out of a small Gate behind the foe: it counts as from behind, and takes %s of a blow more.", every = 4 },
+}
+G.TRAIT_OF = {
+	antler_axe = "stagrush", skiff_anchor = "anchor", nave_candlestick = "candles", wardrobe_shears = "snip", field_guide = "notes",
+	toadstool_parasol = "fairyring", mainspring_bow = "wound", lantern_on_a_chain = "gravelight", bell_jelly_lamp = "drift", first_key = "doors",
 }
 
 for _, w in G.LIST do

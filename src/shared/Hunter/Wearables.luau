@@ -1804,6 +1804,32 @@ function hooks.wornStat(sim: any, life: any, key: string): number
 	return n
 end
 
+-- what the things somebody has on do in a fight (Hunter/WearablesGate ACTS; server/HunterLive/GateGear):
+-- a small companion's own, and a set's once enough of its pieces are on
+function Wearables.acts(life: any): { string }
+	local out, n, seen = {}, {}, {}
+	for _, s in Wearables.SLOTS do
+		local w = type(life) == "table" and type(life.gear) == "table" and byId[life.gear[s.id]] or nil
+		if w and not seen[w.id] then
+			seen[w.id] = true
+			if w.act then
+				table.insert(out, w.act)
+			end
+			if w.set then
+				n[w.set] = (n[w.set] or 0) + 1
+			end
+		end
+	end
+	for id, k in n do
+		for need, b in setById[id].tiers do
+			if b.act and k >= need then
+				table.insert(out, b.act)
+			end
+		end
+	end
+	return out
+end
+
 -- everything worn that a clash reads (Sim:clashSides): pieces, set bonuses, synergies
 --   stat     worn points of the stat being checked (Vitality: none, it's max Vitality)
 --   heads    hit chance (capped at CAPS.heads)

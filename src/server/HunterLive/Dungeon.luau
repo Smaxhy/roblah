@@ -4170,6 +4170,10 @@ function Dungeon.install(L: any)
 			result.loot = { rank = lootRank, chance = 1, minStars = if big then 2 else nil }
 			result.log ..= " And a weapon."
 		end
+		if result.loot then
+			-- (what only this kind of place keeps: Weapons.PLACE, and the things to wear of the same places)
+			result.loot.theme = inst.theme
+		end
 		local paid, whyNot = pcall(function()
 			sim:applyResult(life, result, report)
 		end)

@@ -680,6 +680,10 @@ function HunterLive.start(opts: any?)
 			-- (a Gate's powers: client/PowerFx)
 			(require(script.Parent.PowerFx) :: any).play(d)
 			return
+		elseif kind == "gear" then
+			-- (what the Gate arms and the Gate clothes do: client/GearFx)
+			(require(script.Parent.GearFx) :: any).play(d)
+			return
 		end
 		if kind == "ability" then
 			SkillFx.play(d)
@@ -1455,7 +1459,8 @@ function HunterLive.start(opts: any?)
 			end,
 		})
 		local PowerFx = require(script.Parent.PowerFx) :: any
-		PowerFx.step()
+		PowerFx.step();
+		(require(script.Parent.GearFx) :: any).step()
 		HunterLive.stepDown(dt)
 	end
 	-- a spoken line keeps clear of the cards (UI/CombatHud say)

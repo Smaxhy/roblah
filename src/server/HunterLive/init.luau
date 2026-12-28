@@ -3317,6 +3317,8 @@ function HunterLive.install(S)
 			end,
 			kept = PW.keep.kept,
 		})
+		-- (the arms and the clothes that come out of the Gates themselves: in front of all of it)
+		PW.gear = require(script.GateGear).install(H, PW.traits)
 		-- (what each Monarch alone can do, from the first class upgrade on)
 		PW.reigns = require(script.Reigns).install(PW, H, {
 			hurt = hurt, sessions = S.sessions, lifeOf = lifeOf,
@@ -7130,6 +7132,9 @@ function HunterLive.install(S)
 		end
 		if PW.keep then
 			guarded("kept powers", PW.keep.step, now)
+		end
+		if PW.gear then
+			guarded("gate gear", PW.gear.step, now)
 		end
 		if accNpc >= 0.25 then
 			accNpc = 0
