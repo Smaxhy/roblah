@@ -27,7 +27,11 @@ if process.env.LOW then
 		env.load("Graphics").quality = "low"
 	end)
 end
-if not process.env.PLAIN then
+if process.env.PLAIN then
+	local K = env.hunter("KitFromData")
+	K.notAllowed = true
+	K.useSolids()
+else
 	Dump.kit(env)
 end
 env.load("UI", "Theme").apply({ style = "hunter" })
