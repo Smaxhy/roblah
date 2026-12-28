@@ -417,7 +417,7 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 
 	-- ══ shove ══
 	add({
-		play = "shove", form = "push", whose = { group = "hand_of_command" }, name = "Push", class = "mage", el = "void", tier = 3, slot = "E", foes = { { 0, -9 }, { 5, -11 }, { -5, -10 }, { 1, -15 } }, aim = { 0, -20 }, press = { 1.2 }, seconds = 5,
+		play = "shove", form = "push", whose = "hand_of_command_push", name = "Push", class = "mage", el = "void", tier = 3, slot = "E", foes = { { 0, -9 }, { 5, -11 }, { -5, -10 }, { 1, -15 } }, aim = { 0, -20 }, press = { 1.2 }, seconds = 5,
 		what = "off, and back again",
 		want = function(r)
 			local far = 0
@@ -430,7 +430,7 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 		eye = { 18, 11, 7 }, look = { 0, 2, -12 },
 	})
 	add({
-		play = "shove", form = "push", whose = { group = "hand_of_command" }, name = "Push", class = "mage", el = "void", tier = 3, slot = "E", foes = { { 0, -9 }, { 5, -11 } }, aim = { 0, -20 }, seconds = 5,
+		play = "shove", form = "push", whose = "hand_of_command_push", name = "Push", class = "mage", el = "void", tier = 3, slot = "E", foes = { { 0, -9 }, { 5, -11 } }, aim = { 0, -20 }, seconds = 5,
 		what = "only pushed",
 		want = function(r)
 			return { { r.at[1].Z - 3000 < -20, "they lie far off", r.at[1].Z - 3000 }, { r.share[1] > 0.4, "and it did half" } }

@@ -372,6 +372,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			end
 		end
 	end
+	M.guardAll = guardAll
 	function DOME.feathers(c: any, ab: any)
 		local r = ab.radius
 		local left, over = ab.count, false

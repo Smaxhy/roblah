@@ -489,6 +489,10 @@ A Gate somebody says no to is decided again without them: somebody else clears i
 
 Who always goes loses nobody to a Gate they were asked about, and their city stays calm.
 
+**Everybody's days** (`FalloutData.DAYS`): a Gate breaks in a child's own streets in about one year in six (16 lives, 208
+years from five to seventeen), so a childhood has about one card of that kind. Grown, they come only while the city is
+uneasy or in chaos, which is one year in five for somebody who never goes. One every other year at most, each once.
+
 **By difficulty**, somebody who never goes, from 18 to 39 (`lune run tests/fallout_check 12`: 40 lives each, with no cards but the roster's, so there's more of it than in a whole life):
 
 | | Easy | Normal | Extreme | Normal, always goes |
@@ -585,6 +589,8 @@ Every one of these 56 moves is something you do: aim it, catch it, stand in it, 
 |  | Moon Mirror Bright Bonk (Q) | `mercy flash` | Dazzle a foe: its next blow heals you. |
 |  | Parasol Sanctum (G) | `dome parasol` | It catches what falls on you. Press: it flies out. |
 |  | Light Vessel Bright Bonk (Q) | `chalice cup` | Your blows fill a cup. Press: drink it, or pour it out. |
+
+**No toy twice in one kit.** Inside one class, family, subclass or craft no two moves of fighters, tanks and assassins play the same way, on any key. The two newest forms are theirs: Timberfall (`timber fall`: a great tree, three chops or blows, and it falls where you aim) and the Tower Shield's Moving Fortress (`dome fortress`: walls and towers that walk with you, take blows and fly outward). `tools/bench/plain_moves.luau` lists moves without a play; there are none.
 
 At most 12 moves have one form over the whole game (some older ones have more), and within one Hunter's reach no two moves on a key play alike. What a party member needs to know of a play (is it for close by, for a crowd, for somebody hurt, does it move foes) is a line in `Moves.WANT`, `server/HunterLive/AllyMoves`; without `moves = true` one that moves foes would pull yours away (`lune run tests/npc_moves_check 2`).
 

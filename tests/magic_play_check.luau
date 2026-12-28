@@ -318,7 +318,7 @@ if process.env.AS then
 			if s.play == ab.play and s.form == ab.form and s.shots then
 				local as = table.clone(s)
 				as.name, as.class, as.el, as.slot, as.tier, as.touch = ab.name, if ab.class == "any" then s.class else ab.class, ab.element, ab.slot, ab.tier, ab.touch
-				as.want, as.what, as.whose = nil, "as " .. id, { family = ab.family, group = ab.group }
+				as.want, as.what, as.whose = nil, "as " .. id, id
 				table.insert(LIST, as)
 				break
 			end
@@ -327,7 +327,7 @@ if process.env.AS then
 end
 for _, s in LIST do
 	local name = s.play .. " " .. s.form
-	if not wanted(name) then
+	if not wanted(name .. " " .. tostring(s.name)) then -- ("march riders", or "Stone Host")
 		continue
 	end
 	n += 1
@@ -369,12 +369,8 @@ for _, s in LIST do
 			check(w[1], name .. ": " .. w[2], (if w[3] ~= nil then "it was " .. tostring(w[3]) .. "; " else "") .. line)
 		end
 	end
-	if s.whose then -- (what it is thrown with says what it looks like; not on the row itself: only who holds one may use it)
-		r.row = table.clone(r.row)
-		r.row.family, r.row.group = s.whose.family, s.whose.group
-	end
 	if FILE and s.shots then
-		table.insert(takes, { play = s.play, form = s.form, row = r.row, later = r.later, beats = beats, track = track, class = s.class, shots = s.shots, words = s.words, eye = s.eye, look = s.look, big = s.big, name = s.name })
+		table.insert(takes, { play = s.play, form = s.form, row = r.row, later = r.later, beats = beats, track = track, class = s.class, shots = s.shots, words = s.words, eye = s.eye, look = s.look, big = s.big, name = s.name, whose = s.whose })
 	end
 end
 local bad = {}

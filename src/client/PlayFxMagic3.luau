@@ -1830,10 +1830,17 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 	end
 	local STEEL_ = Color3.fromRGB(206, 214, 226) -- art: a clean blade
 	local GRIP = Color3.fromRGB(62, 46, 40) -- art: wrapped leather
-	local function dart(I: any, size: number, life: number): ({ BasePart }, (CFrame) -> (), { CFrame })
+	local function dart(I: any, size: number, life: number, tumbles: boolean?): ({ BasePart }, (CFrame) -> ())
 		local L = 4.6 * size
 		local away = F(I.at + UP * 70)
 		local kind = flier(I)
+		if kind == "axe" then
+			-- (whoever throws axes has a storm of axes: client/PlayFxTimber. One that doesn't tumble shows its face)
+			local parts, put = M.axe(I, size, life, tumbles)
+			return parts, if tumbles then put else function(cf: CFrame)
+				put(cf * A(0, pi / 2, 0))
+			end
+		end
 		local function metal(v: Vector3, color: Color3, gem: string?): BasePart
 			return T.solid({ Name = "Head", Gem = gem or "double", Size = v, CFrame = away, Color = color, Material = Enum.Material.Metal }, life)
 		end
@@ -1859,13 +1866,6 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				T.solid({ Name = "Glint", Gem = "double", Size = V(0.2, 2.7 * size, 0.36 * size), CFrame = away, Color = I.pal.core, Material = NEON }, life),
 			}
 			off = { F(0, L * 0.18, 0), F(0, -L * 0.24, 0), F(0, L * 0.18, 0) }
-		elseif kind == "axe" then
-			parts = {
-				metal(V(0.36 * size, 3.7 * size, 0.36 * size), GRIP),
-				metal(V(min(1.5, 1.3 * size), min(2.6, 2.1 * size), 0.3 * size), STEEL_:Lerp(I.pal.core, 0.12)), -- (wider, and flat, it would be drawn as light: FxFigure.wide)
-				metal(V(0.6 * size, 1.1 * size, 0.28 * size), STEEL_:Lerp(I.pal.core, 0.3)),
-			}
-			off = { F(0, -L * 0.1, 0), F(0.42 * size, L * 0.22, 0), F(-0.34 * size, L * 0.24, 0) }
 		elseif kind == "star" then
 			parts = {
 				T.made(I, V(0.72 * size, L * 0.95, 0.42 * size), away, life, "double"),
@@ -1885,7 +1885,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			for i, p in parts do
 				p.CFrame = cf * off[i]
 			end
-		end, off
+		end
 	end
 	M.dart = dart
 	-- (how near what falls there comes past your own eyes: 0 right before them, 1 well away. A streak from the sky
@@ -1907,10 +1907,15 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		local up = (UP + lean).Unit
 		local L = 4.6 * size
 		local cf = look(foot + up * L * 0.42, -up) * LAY
-		local parts, put, off = dart(I, size, t0 + stay + 0.7)
+		local parts, put = dart(I, size, t0 + stay + 0.7)
+		put(cf)
+		local goal = {}
+		for i, p in parts do
+			goal[i] = p.CFrame
+		end
 		put(cf + up * 40)
 		for i, p in parts do
-			K.tween(p, 0.15, { CFrame = cf * off[i] }, Enum.EasingStyle.Linear, nil, t0)
+			K.tween(p, 0.15, { CFrame = goal[i] }, Enum.EasingStyle.Linear, nil, t0)
 			K.tween(p, 0.35, { Transparency = 1 }, nil, nil, t0 + 0.2 + stay)
 		end
 		local far = clearOf(foot)
@@ -2065,11 +2070,11 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		storm = function(d, I)
 			local P = K.lookOf(I)
 			local r, left = I.radius, d.left or 6
-			local n = K.Q(20)
+			local n = K.Q(if I.def and I.def.family == "throwingaxes" then 15 else 20) -- (an axe is of more pieces)
 			local big = broad(I)
 			local parts, puts = {}, {}
 			for i = 1, n do
-				local list, put_ = dart(I, 0.7 + big * 0.42, left + 0.3)
+				local list, put_ = dart(I, 0.7 + big * 0.42, left + 0.3, true)
 				puts[i] = put_
 				for _, p in list do
 					table.insert(parts, p)
