@@ -71,7 +71,7 @@ function LiveRig.boot(opts: any?): any
 		end
 		return pressed[id]
 	end
-	local EVENTS = { Activated = true, MouseButton1Click = true, MouseEnter = true, MouseLeave = true, Changed = true, FocusLost = true, Died = true, Running = true, StateChanged = true, Triggered = true, DescendantAdded = true, ChildAdded = true, ChildRemoved = true, Touched = true, TouchEnded = true, AncestryChanged = true, Destroying = true, PromptShown = true, PromptHidden = true }
+	local EVENTS = { Activated = true, MouseButton1Click = true, MouseEnter = true, MouseLeave = true, Changed = true, FocusLost = true, Died = true, Running = true, StateChanged = true, Triggered = true, DescendantAdded = true, ChildAdded = true, ChildRemoved = true, Touched = true, TouchEnded = true, AncestryChanged = true, Destroying = true, PromptShown = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true, PromptHidden = true }
 	local serverLog = { all = {}, one = {}, onServer = nil }
 	env.serverLog = serverLog
 	local REMOTE = {

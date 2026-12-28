@@ -20,7 +20,7 @@ The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Sec
 - DONE: Weapon boxes and high crystals are rarer.
 - DONE: One way out of a cleared Gate (the next Gate is a second key at the same light). The results wait until the boss's chest is open, and an X closes them.
 - DONE: Whoever goes down goes limp, and can be helped up while a ring counts down: players, NPC Hunters and people in the street; in Gates, in the city, on the islands and in the Monarch Invasion. NPC Hunters help you up too. TEST.
-- NOW: Far better looking chests, weapon boxes and crystals.
+- DONE: Chests, weapon boxes and crystals with models of their own: ten chests, six weapon boxes that fall, stand up and open like a case, six crystals that leap out, turn and break into splinters. Each opens on your own screen. TEST: how clear the crystal glass looks.
 
 ### Fighting, skills and effects
 - DONE: Ultimates are far bigger and look it. DONE: hold the light attack without opening a menu; combos; no stuck combo hint.
@@ -34,14 +34,14 @@ The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Sec
 ### Monarchs and ranks
 - DONE: Three Monarchs for each class, with moves, forms, auras and outfits that go on. The owner (Dec 28): "extremely strong yhats good": they stay as they are.
 - DONE: The Monarch Invasion: at half past every hour, or from the mod menu (City): warning, Gates in the sky, waves, the Monarch, the ten seconds with whoever did the most, its second form, 24 sets of armor and 24 weapons with moves of their own.  TEST in Studio.
-- NOW: The invasion's weapons get models of their own (they use their family's shape so far), and a place for your own animations, sky, particles and sounds.
+- DONE: The invasion's 24 weapons have models and a power of their own; the Monarch's own drop gets its moment on the results; the book has a section for what the Monarchs left; all 34 places for your own animations, sky, particles and sounds work (MONARCH_INVASION.md).
 - DONE: Rank scenes and class trials. DONE: nothing of a Hunter before 12, and you wake up as the class you picked.
 
 ### Life
 - DONE: Choices have consequences (a Gate you leave can cost lives, and people remember). DONE: family matters. DONE: stories you play, and cards that glow when they are special.
 - DONE: You can go on with a life you already have. DONE: from the city back to your life, and into the city again.
 - DONE: Easy, Medium, Hard and Extreme, with their lives, loot and what they open.
-- NOW: Bigger arcs: Saltwind has four acts; Jeju has four too (the ferry in the ash; lost people led in by the hand; the stone giant on the burning stair; the drake, with two endings on film). NEXT: a third arc.
+- DONE: Bigger arcs: Saltwind has four acts; Jeju has four too (the ferry in the ash; lost people led in by the hand; the stone giant on the burning stair; the drake, with two endings on film). Win one and somebody small walks with you: a stone grandfather, or a tern. The third arc is the endgame's (below).
 
 ### Screens and sound
 - DONE: The interface is blue, with a little more color on the life screens. DONE: nothing moves on hover, no empty window, no painted city behind the screens.
