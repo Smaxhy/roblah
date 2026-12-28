@@ -664,7 +664,15 @@ do
 		w.pass(2)
 		w.ah.step()
 	end
-	check(#w.pushes == 0, "with the house shut, and no bid out: not a word", #w.pushes)
+	-- (somebody out of your own life with a story comes whether you look or not, and says so once: section 9
+	-- counts those. Whether one comes in these ten minutes is the dice, and those move with every new thing to sell)
+	local words = {}
+	for _, p in w.pushes do
+		if not (p.toast and string.find(p.toast, "asked for you", 1, true)) then
+			table.insert(words, p)
+		end
+	end
+	check(#words == 0 and #w.pushes - #words <= 1, "with the house shut, and no bid out: not a word", serde.encode("json", w.pushes))
 end
 
 -- ── 7. haggling ─────────────────────────────────────────────────────────────

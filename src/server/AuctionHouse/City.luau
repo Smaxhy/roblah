@@ -449,7 +449,9 @@ function City.bind(ctx: any): any
 				if gid then
 					local n = #guilds.people.members(guilds.byId[gid])
 					local key = "g:" .. gid .. ":" .. whole(k, math.min(2, n), n)
-					if not busy["g:" .. gid] then
+					-- (and nobody with the name of somebody who's already here: you'd think they sold twice)
+					local who = if busy["g:" .. gid] then nil else person(life, key)
+					if who and not busy["n:" .. who.name] then
 						return key
 					end
 				end
@@ -752,12 +754,16 @@ function City.bind(ctx: any): any
 	end
 
 	-- ── the shelf is kept ───────────────────────────────────────────────────
-	local function countKinds(k: any): (any, any, number)
+	local function countKinds(k: any, life: any): (any, any, number)
 		local have = { own = 0, other = 0, wear = 0, mats = 0, dream = 0 }
 		local busy = {}
 		local auctions = 0
 		for _, L in k.shelf do
 			busy[busyKey(L.w)] = true
+			local who = person(life, L.w)
+			if who then
+				busy["n:" .. who.name] = true
+			end
 			have[L.q or "own"] = (have[L.q or "own"] or 0) + 1
 			if L.m == HIGH then
 				auctions += 1
@@ -798,6 +804,10 @@ function City.bind(ctx: any): any
 						L.q = what
 						k.shelf[L.id] = L
 						busy[busyKey(key)] = true
+						local who = person(life, key)
+						if who then
+							busy["n:" .. who.name] = true
+						end
 						return L
 					end
 				end
@@ -840,7 +850,7 @@ function City.bind(ctx: any): any
 			end
 		end
 		-- and what comes in its place
-		local have, busy, auctions = countKinds(k)
+		local have, busy, auctions = countKinds(k, life)
 		local total = 0
 		for _, q in QUOTA do
 			total += CFG.shelf[q]
