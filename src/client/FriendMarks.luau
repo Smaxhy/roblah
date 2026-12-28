@@ -8,7 +8,8 @@
 	               is for everybody who is in there with you, friend or not (downs)
 	  the map      a gold dot for each, and a row: GO THERE, CALL HERE, or JOIN while they are in a Gate
 	               whose boss's door is still shut (client/HunterLive's map; UI/Together's "Players here")
-	  the lines    you have just come to a friend in the street: a Gate together, by taxi? A friend calls you over; a friend stands at a Gate, or has gone in. One small card
+	  the lines    you have just come to a friend in the street: a Gate together, by taxi? A friend calls
+	               you over; a friend stands at a Gate, or has gone in. One small card
 	               each through client/Notices, with its answer on it; never the same one twice
 
 		FriendMarks.start({ event, call, toast, walking = () -> boolean, busy = (() -> boolean)? })
