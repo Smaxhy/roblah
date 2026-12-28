@@ -35,6 +35,7 @@ More.ACTS = {
 	-- the companions
 	peck = { name = "Peck", v = 0.4, every = 6, who = "x_tin_bird", el = "wind", text = "Every six seconds in a fight it flies out and pecks what you're striking: %s of a blow" },
 	snail = { name = "No Hurry", v = 0.15, every = 1, text = "Stand still in a fight and it goes for a walk round you. Its trail slows enemies by %s" },
+	hop = { name = "Hop", v = 0.35, every = 7, who = "x_frog", el = "water", text = "Every seven seconds in a fight it hops onto what you're striking and back: %s of a blow" },
 }
 function More.actText(id: any): string?
 	local a = More.ACTS[id]
@@ -160,6 +161,20 @@ More.PIECES = {
 	-- ── S ──
 	{ "half_moon_mask", "The Other Half of the Moon", "face", 6, "legendary", "assassin", { "agi", "crit", "critDmg" }, "The half you can see is up there. This is the half you can't.", "drop", "x_moon_mask", { "observatory", "eclipse", "dyingstar" } },
 	{ "small_sky_belt", "Belt of the Small Sky", "waist", 6, "legendary", "mage", { "int", "mana", "critDmg" }, "Five worlds on a wire. The second one has lights at night.", "auction", "x_star_belt", { "observatory", "dyingstar", "starfall" } },
+	{ "good_bucket", "The Good Bucket", "head", 1, "common", "tanker", { "vit", "guard" }, "Two holes to see through. It's still the good one: the other one leaks.", "drop", "x_bucket", { "burrows", "quarry", "warcamp" } },
+	{ "oven_gloves", "Oven Gloves", "hands", 1, "common", "healer", { "mp", "hp" }, "Hot soup, hot stones, hot tempers. You can hold any of them.", "drop", "x_oven_gloves", { "pantry", "giant" } },
+	{ "clothes_pegs", "Three Clothes-Pegs", "ear", 1, "common", "ranger", { "agi", "lck" }, "They keep your hair out of your eyes, and one of them can whistle.", "drop", "x_pegs", { "street", "luggage" } },
+	{ "odd_socks", "The Lucky Socks", "feet", 1, "common", "ranger", { "agi", "lck" }, "You've not lost once in these. You've also not washed them.", "drop", "x_socks", { "toybox", "street" } },
+	{ "reed_pipes", "Five Reeds and a String", "neck", 1, "common", "healer", { "mp", "regen" }, "Blow across the top. The long one makes slimes sit down.", "drop", "x_reed_pipes", { "bog", "lilypond", "bamboo" } },
+	{ "sleepy_frog", "A Frog, Mostly Asleep", "back", 2, "rare", "healer", { "mp", "hp" }, "It opens one eye for a fight and both for lunch.", "drop", "x_frog", { "bog", "lilypond", "slime" }, "hop" },
+	{ "three_lenses", "The Mender's Three Lenses", "face", 2, "uncommon", "mage", { "int", "crit" }, "The first makes things big. The second shows the mana. Leave the third alone.", "drop", "x_lenses", { "clockwork", "library", "nightschool" } },
+	{ "bamboo_guard", "Split Bamboo Guards", "wrists", 2, "uncommon", "ranger", { "agi", "guard" }, "Light, green and tied by somebody who knew how.", "drop", "x_bamboo_wrist", { "bamboo", "lilypond" } },
+	{ "net_floats", "The Net That Got Away", "waist", 2, "uncommon", "ranger", { "agi", "hp" }, "Four floats and one fish. The fish isn't a real one. Probably.", "drop", "x_floats", { "wreck", "drowned", "saltflat" } },
+	{ "hip_teapot", "Tea for Two, Anywhere", "waist", 2, "uncommon", "healer", { "mp", "regen" }, "Nobody has ever been attacked during the second cup.", "drop", "x_teapot", { "pantry", "manor", "papergarden" } },
+	{ "statue_feet", "The Statue's Own Sandals", "feet", 2, "uncommon", "tanker", { "vit", "hp" }, "The rest of the statue said you could have them.", "drop", "x_stone_feet", { "colosseum", "citadel", "sanctum" } },
+	{ "night_nurse_lamp", "The Night Nurse's Lamp", "back", 3, "rare", "healer", { "mp", "hp", "regen" }, "It hangs over you on its pole, and everyone knows where to come.", "drop", "x_lamp_pole", { "manor", "nightschool", "sanctum" } },
+	{ "ear_trumpets", "Two Ear Trumpets", "ear", 3, "uncommon", "ranger", { "agi", "crit" }, "You heard that. You heard the one before it as well.", "drop", "x_ear_trumpets", { "opera", "choir", "cavern" } },
+	{ "curtain_cape", "The Curtain, Rail and All", "cape", 3, "uncommon", "assassin", { "agi", "critDmg" }, "You were hiding behind it. Then you had to leave quickly.", "drop", "x_curtain_cape", { "opera", "manor" } },
 }
 
 local STRAW, INK, GOLD, STEEL, COPPER, HIDE, BONE = "#dcb878", "#2a2b34", "gold~m", "steel~m", "#c8794a~m", "#8a5f3d", "#ece3cf"
@@ -226,6 +241,20 @@ More.LOOKS = {
 	x_star_chart = { spot = "hip", color = { 60, 66, 130 }, glow = { 255, 240, 180 }, paint = { leather = "#3a4590", gold = GOLD, paper = "paper", ink = "#39447e", star = "#e0a020" } },
 	x_falling_stars = { spot = "ear", color = { 250, 232, 170 }, glow = { 255, 240, 180 }, paint = { gold = GOLD, star = "#fff0b0~g" } },
 	x_star_belt = { spot = "waist", color = { 40, 48, 100 }, glow = { 190, 220, 255 }, paint = { main = "#2b3370", gold = GOLD, red = "#d9604a", blue = "#4d9ae8", sand = "#e6c078", green = "#6cc48a", white = "#eef2fa", glow = "#bfe0ff~g" } },
+	x_bucket = { spot = "head", cap = "helm", color = { 160, 170, 182 }, paint = { main = "#a9b3bf~m", band = "#7c8592~m", dark = INK, wood = "#b98549", rust = "#b0663e" } },
+	x_oven_gloves = { spot = "gloves", color = { 236, 150, 120 }, paint = { main = "#ee9a7c", band = "#fff1dc", heart = "#d0404e" } },
+	x_pegs = { spot = "ear", color = { 226, 184, 130 }, paint = { wood = "#e4bd86", steel = STEEL, red = "#d8524a", blue = "#4d9ae8" } },
+	x_socks = { spot = "ankle", shoes = "sneakers", color = { 240, 120, 90 }, paint = { a = "#ee6a4c", b = "#fbe6b8", c = "#3f8fb0" } },
+	x_reed_pipes = { spot = "neck", color = { 200, 180, 100 }, paint = { main = "#cdb45e", tip = "#8f9b48", cord = "#b0503c", dark = "#4a3a2a" } },
+	x_frog = { spot = "shoulder", color = { 110, 180, 80 }, paint = { main = "#78bb52", belly = "#e8ecb4", dark = INK, eye = "#f6c84a" } },
+	x_lenses = { spot = "face", color = { 200, 150, 90 }, glow = { 150, 220, 255 }, paint = { brass = "#d8a558~m", leather = "#6d4630", glass = "#bfe6f2~c", red = "#f08a7a~c", green = "#9be0a0~c" } },
+	x_bamboo_wrist = { spot = "wrist", color = { 150, 184, 92 }, paint = { main = "#9bbb5a", node = "#6f8f3e", cord = "#a8442f" } },
+	x_floats = { spot = "hip", color = { 220, 80, 60 }, paint = { net = "#9a8a62", red = "#d8482f", white = "#f3efe2", fish = "#7fb4c8", dark = INK, cork = "#c69a64" } },
+	x_teapot = { spot = "hip", color = { 110, 150, 200 }, paint = { main = "#f0f0ea", blue = "#3f72b4", gold = GOLD, tea = "#b8743a", steam = "#e8eef4~c", cord = "#8a6a48" } },
+	x_stone_feet = { spot = "ankle", shoes = "sandals", color = { 176, 172, 164 }, paint = { stone = "#b7b2a7", dark = "#8b867d", moss = "#7d9a4e", gold = GOLD } },
+	x_lamp_pole = { spot = "pack", color = { 226, 190, 110 }, glow = { 255, 214, 120 }, paint = { wood = "#8a5f3d", iron = "#4b505c~m", glow = "#ffd777~g", glass = "#fff2cf~c", leather = HIDE, cloth = "#f2ede0", red = "#c9403a" } },
+	x_ear_trumpets = { spot = "ear", color = { 214, 164, 84 }, paint = { brass = "#dba84e~m", dark = "#6a4a26" } },
+	x_curtain_cape = { spot = "back", color = { 170, 40, 60 }, paint = { cloth = "#ad2f45", fold = "#8a2238", brass = "#dcb05c~m", gold = "#f0cf7c" } },
 }
 
 return More

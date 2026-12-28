@@ -90,6 +90,7 @@ def geo(rec):
         if kitm is None:
             kitm = json.load(open(os.path.join(OUT, "kit_mesh.json")))["roles"]
             arms = json.load(gzip.open(os.path.join(OUT, "weapon_mesh.json.gz")))
+            arms.update(json.load(gzip.open(os.path.join(OUT, "weapon_mesh_more.json.gz"))))
         if rec["kit"] in arms:
             e = arms[rec["kit"]]
             v, t = np.array(e["v"], float).reshape(-1, 3), np.array(e["t"]).reshape(-1, 3)
