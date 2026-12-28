@@ -566,9 +566,14 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		end
 		return { { "wedge", V(0.05, 0.6, 0.8), point(-0.4, 1), 1 }, { "wedge", V(0.05, 0.6, 0.8), point(0.4, -1), 1 } }
 	end
-	-- its sign: two blades of light crossed on a disc
+	-- its sign, seen from both sides: two blades of light crossed on a disc
 	function Kit.SHAPES.sign()
-		return { { "tube", V(0.05, 0.86, 0.86), A(0, pi / 2, 0), 4 }, { "tube", V(0.08, 0.66, 0.66), A(0, pi / 2, 0), 2 }, { "glow", V(-0.24, -0.24, -0.06), V(0.24, 0.24, -0.06), 0.09 }, { "glow", V(0.24, -0.24, -0.06), V(-0.24, 0.24, -0.06), 0.09 } }
+		local out_: { any } = { { "tube", V(0.1, 0.94, 0.94), A(0, pi / 2, 0), 4 }, { "tube", V(0.14, 0.72, 0.72), A(0, pi / 2, 0), 2 } }
+		for _, z in { -0.09, 0.09 } do
+			table.insert(out_, { "glow", V(-0.25, -0.25, z), V(0.25, 0.25, z), 0.1 })
+			table.insert(out_, { "glow", V(0.25, -0.25, z), V(-0.25, 0.25, z), 0.1 })
+		end
+		return out_
 	end
 	-- where the nth of them waits: by turns left and right of the pole, the later ones further out
 	local function seat(at: Vector3, dir: Vector3, k: number): Vector3
@@ -604,7 +609,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 					cf *= A((0.09 + 0.05 * i) * sin(t * 2.6 - i * 0.9) + 0.12 * s.jolt, 0, 0)
 					G.set(b, cf, tall)
 					if i == 3 then
-						G.set(sign, cf * F(0, -0.1 * k, -0.06 * k), tall * grown)
+						G.set(sign, cf * F(0, -0.1 * k, 0), tall * grown)
 					end
 					cf *= F(0, -0.44 * k * grown, 0)
 				end
