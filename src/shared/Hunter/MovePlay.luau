@@ -758,6 +758,7 @@ local BEAST: { [string]: string } = {
 	mon_rakan_mana_wolf = "Two wolves run in from both sides. Press as they meet.",
 	sc_beastcaller_call_bear = "A bear rears up behind a foe and brings it down.",
 	sc_beastcaller_hawk_flight = "A hawk dives at the nearest foe for seven seconds.",
+	sc_beastcaller_pack_circle = "Two small beasts run in from both sides. Press as they meet.",
 	sc_beastcaller_war_pack = "Two wolves stand where you aim. Foes go for them instead.",
 	sc_beastcaller_whistle_hawk = "A hawk among them beats out in all directions.",
 	sc_wildheart_great_herd = "Two beasts run in from both sides. Press as they meet.",

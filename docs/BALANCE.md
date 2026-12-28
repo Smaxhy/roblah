@@ -521,7 +521,7 @@ Nothing is taken away. Gear, stars, enchants, mastery and upgrades stay. Numbers
 
 ## How moves play
 
-A move has a **shape** (a cone, a dash, a rain) and, for most of them, a **play**: what it asks of the hand. 188 plays in 453 forms are in `src/shared/Hunter/MovePlay.luau` and the packs it joins (`Hunter/Plays*.luau`); `src/shared/Hunter/MovePlays.luau` and those packs say which move has which (`split_ground = "called lines held"`: the play, its form, what it also does to a foe). The server does them in `src/server/HunterLive/Plays.luau`, the client draws them in `src/client/PlayFx.luau`.
+A move has a **shape** (a cone, a dash, a rain) and, for most of them, a **play**: what it asks of the hand. 188 plays in 454 forms are in `src/shared/Hunter/MovePlay.luau` and the packs it joins (`Hunter/Plays*.luau`); `src/shared/Hunter/MovePlays.luau` and those packs say which move has which (`split_ground = "called lines held"`: the play, its form, what it also does to a foe). The server does them in `src/server/HunterLive/Plays.luau`, the client draws them in `src/client/PlayFx.luau`.
 
 - A play shares out the move's own damage. Played well it comes to about 1.0 to 1.3 of it, played badly to less; it has no multiplier of its own and goes through the same groups and ceiling as everything else. A move that also heals or guards does half.
 - **The same-play measure** (`MovePlay.apart`): the behaviour, then its form, its timing, what it asks, what it does to a foe, what it does for you. Two moves of one behaviour that differ in fewer than two of the rest play alike.
@@ -564,7 +564,8 @@ Every one of these 56 moves is something you do: aim it, catch it, stand in it, 
 |  | The Wild Court (G) | `squire court` | Four beasts, a press each: gather, stomp, dive, charge. |
 |  | Vanguard Riders (E) | `march riders` | Riders drive foes into one heap. Press to ride along. |
 |  | The Host Marches (G) | `march column` | Eight walk before you and shield you. Press: they charge. |
-|  | The Marching Host (G) | `march waves` | Rank after rank marches where you aim. Press: all at once. |
+|  | The Marching Host (G), Host Horn (R) | `march waves` | Rank after rank marches where you aim. Press: all at once. |
+|  | Banner of Hosts (G) | `march banner` | Each blow brings a knight to your banner. Press: all charge. |
 | Holy light | Sanctum Field (R) | `lantern stand` | Walk under it: it mends, and your blows burn. Press: it bursts. |
 |  | Noonfall (R) | `sun noon` | A sun follows your aim, hotter all the time. Press: it falls. |
 |  | Daybreak Over the City (G) | `sun dawn` | The sun comes up over the field. Press at noon. |

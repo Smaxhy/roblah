@@ -870,6 +870,41 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 		shots = { 0.3, 1.0, 1.78 }, words = { "Up with it.", "Higher.", "And down on the crowd." },
 		eye = { 24, 14, 12 }, look = { 0, 6, -7 },
 	})
+	-- ══ the last of the beast caller's ══
+	add({
+		play = "march", form = "banner", name = "Banner of Hosts", whose = "sc_beastcaller_banner_of_hosts", class = "ranger", el = "mana", tier = 6, slot = "G", foes = { { 0, -16 }, { 9, -24 }, { -8, -30 } }, friend = { -6, 3 }, hit = 0.5, press = { 5.2 }, aim = { 0, -34 }, seconds = 11,
+		what = "eight gathered, and let go",
+		want = function(r)
+			return { { r.share[1] > 0.8 and r.share[1] < 1.35, "all of them ride it down", r.share[1] }, { r.share[3] > 0.5, "and those behind it", r.share[3] } }
+		end,
+		shots = { 0.7, 3.2, 5.9 }, words = { "A banner as tall as a house.", "Each blow brings one more to it.", "Press: all of them charge." },
+		eye = { 40, 24, 24 }, look = { 0, 8, -12 },
+	})
+	add({
+		play = "march", form = "banner", name = "Banner of Hosts", whose = "sc_beastcaller_banner_of_hosts", class = "ranger", el = "mana", tier = 6, slot = "G", foes = { { 0, -16 } }, press = { 1.2 }, aim = { 0, -20 }, seconds = 5,
+		what = "let go at once, with one of them",
+		want = function(r)
+			return { { r.share[1] > 0.4 and r.share[1] < 0.8, "one knight alone is worth far less", r.share[1] } }
+		end,
+	})
+	add({
+		play = "march", form = "waves", name = "Host Horn", whose = "sc_beastcaller_host_horn", class = "ranger", el = "mana", tier = 4, slot = "R", foes = { { 0, -16 }, { 5, -22 } }, press = { 3 }, aim = { 0, -18 }, seconds = 8,
+		what = "rank after rank, at the horn",
+		want = function(r)
+			return { { r.share[1] > 0.4 and r.share[1] < 1.35, "they march where you aim", r.share[1] } }
+		end,
+		shots = { 0.6, 1.7, 3.6 }, words = { "The horn opens a gate behind you.", "Rank after rank marches out.", "Press: the rest go all at once." },
+		eye = { 30, 18, 18 }, look = { 0, 4, -8 },
+	})
+	add({
+		play = "pincer", form = "pincer", name = "Pack Circle", whose = "sc_beastcaller_pack_circle", class = "ranger", el = "mana", tier = 3, slot = "R", foes = { { 0, -14 }, { 3, -16 } }, aim = { 1, -15 }, press = { 0.8 }, seconds = 4,
+		what = "from both sides",
+		want = function(r)
+			return { { r.share[1] > 0.35 and r.share[1] < 1.35, "they meet in the middle", r.share[1] } }
+		end,
+		shots = { 0.35, 0.7, 1.0 }, words = { "Small beasts run in from both sides.", "Press as they meet.", "And they pounce." },
+		eye = { 20, 12, 12 }, look = { 0, 3, -10 },
+	})
 	-- ══ healers whose two moves of one kind are two kinds now ══
 	add({
 		play = "kneel", form = "decree", name = "Exorcism", whose = "sc_exorcist_exorcism", class = "healer", el = "holy", tier = 3, slot = "G", touch = "opened", foes = { { 0, -12 }, { 8, -14 }, { -8, -13 }, { 14, -22 }, { -14, -24 } }, seconds = 6,
