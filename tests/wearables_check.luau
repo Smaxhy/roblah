@@ -108,7 +108,39 @@ do
 end
 -- (what the four Monarchs leave behind is counted apart: one for each class, in no chest and no shop. Hunter/Invasion/Regalia)
 local ofLords = #Loader.require(shared.Hunter.Invasion.Regalia).sets(Loader.require(shared.Hunter.BodyGear).SETS)
-check(#W.sets - ofLords >= 12 and #W.sets - ofLords <= 60 and ofLords == 24, "12 to 60 sets (ten more came with capes and boots, twenty with body gear, nine out of their own kinds of Gate) (" .. #W.sets - ofLords .. "), and " .. ofLords .. " of fallen Monarchs")
+check(#W.sets - ofLords >= 12 and #W.sets - ofLords <= 72 and ofLords == 24, "12 to 72 sets (ten more came with capes and boots, twenty with body gear, twenty out of their own kinds of Gate) (" .. #W.sets - ofLords .. "), and " .. ofLords .. " of fallen Monarchs")
+-- (why that many are no trouble, the reason it went from 50 to 72: the Gear page lists only the sets a player has a
+-- piece of, and a set doesn't get harder to finish by there being more of them, as long as it has a kind of Gate to
+-- itself, or nearly. Half of the body gear found in a Gate comes from that Gate's own sets of the rank)
+do
+	local share: { [string]: number } = {}
+	local at = function(s: any, t: string): string
+		return s.grade .. t
+	end
+	for _, s in W.sets do
+		if s.theme == "body" then
+			for _, t in s.themes or {} do
+				share[at(s, t)] = (share[at(s, t)] or 0) + 1
+			end
+		end
+	end
+	local lost, homes = {}, 0
+	for _, s in W.sets do
+		if s.theme == "body" and #(s.themes or {}) > 0 then
+			homes += 1
+			local least = math.huge
+			for _, t in s.themes do
+				least = math.min(least, share[at(s, t)])
+			end
+			if least > 2 then
+				table.insert(lost, s.name .. " shares every place with " .. least - 1)
+			end
+		end
+	end
+	check(homes >= 20 and #lost == 0, homes .. " sets of body gear each have a kind of Gate where one in four finds of it or more is theirs", table.concat(lost, "; "))
+	local new = pack.wearables.view(sim, sim:newLife({ seed = 7300, difficulty = "normal" }))
+	check(#new.sets == 0, "and the Gear page lists only the sets a player has begun", #new.sets)
+end
 local badSets = {}
 local setPieces = 0
 for _, s in W.sets do
