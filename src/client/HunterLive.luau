@@ -168,6 +168,7 @@ function HunterLive.start(opts: any?)
 	task.defer(function() require(script.Parent:WaitForChild("GuildTags")).start() end)
 	task.defer(function() require(script.Parent:WaitForChild("StreetMark")).start() end) -- (the "!" over somebody with a story)
 	task.defer(function() require(script.Parent.ArcCalendar).start() end) -- (the island arcs' countdown)
+	task.defer(function() require(script.Parent:WaitForChild("SmallFriend")).start() end) -- (who walks behind you: the Pebble Ring)
 	-- The prompt can replicate after the character, including after a streamed respawn.
 	local function hideOwnPrompt(obj)
 		if obj:IsA("ProximityPrompt") and obj.Name=="DuelPrompt" then
