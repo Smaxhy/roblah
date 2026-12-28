@@ -71,7 +71,7 @@ More.SETS = {
 			{ "cape", "Skyhunter's Feather Cloak", { "agi", "crit", "lck" }, "Every feather was found, never taken.", nil, "acc_feather_cloak" },
 			{ "feet", "Skyhunter's Trail Boots", { "agi", "hp" }, "Soft soles for moss and rooftops." },
 		}),
-	regalia("dawnmender", "Dawnmender's Raiment", "healer", { 240, 220, 170 }, "White and gold. People stop running when they see it.",
+	regalia("dawnmender_raiment", "Dawnmender's Raiment", "healer", { 240, 220, 170 }, "White and gold. People stop running when they see it.",
 		{ wear = { willpower = 6 } }, { mana = 30, maxHealth = 20 }, { manaRegen = 0.2, toughness = 0.95 }, {
 			{ "head", "Dawnmender's Circlet", { "mp", "mana" }, "A thin gold band, warm to the touch." },
 			{ "hands", "Dawnmender's Mending Gloves", { "mp", "regen" }, "White. They somehow stay white." },
@@ -132,6 +132,7 @@ More.PIECES = {
 	{ "keeper_lantern", "The Keeper's Lantern", "waist", 5, "epic", "any", { "vit", "hp", "lck" }, "It hung in the lighthouse on Saltwind's cape for forty years. It still burns.", nil, "arc", "acc_wisp_lantern" },
 	{ "glass_feather", "Glass Feather", "ear", 5, "epic", "any", { "agi", "crit" }, "A splinter of a wing that opened over Saltwind, worn behind the ear.", nil, "arc", "acc_hawk_feather" },
 	{ "deep_pearl_cord", "Granny Oh's Pearl", "neck", 4, "rare", "any", { "vit", "rFire" }, "Brought up from nineteen metres on one breath. Jeju's divers don't sell the first one.", nil, "arc", "acc_deep_pearl" },
+	{ "tangerine_sprig", "Picker's Leaf", "ear", 5, "epic", "any", { "vit", "lck", "rFire" }, "From the oldest tree on Jeju. The pickers wear one, so they can find each other in the ash.", nil, "arc", "acc_windleaf" },
 	{ "mandarin_cloak", "Mandarin Dawn Cloak", "cape", 6, "legendary", "any", { "vit", "hp", "rFire" }, "Dyed with tangerine peel by the women of a Jeju village, for the ones who climbed.", nil, "arc", "acc_dawn_cape" },
 	-- ── boots ──
 	{ "rookie_trail_boots", "Rookie's Trail Boots", "feet", 1, "common", "any", { "agi", "vit" }, "Already scuffed when you got them.", nil, "drop" },

@@ -8,6 +8,9 @@
 	                 over a friend, their dot on the map). Only to friends: nobody else's screen has it
 	  CALL HERE      asks a friend to come to you; their yes brings them (frCall, frAnswer)
 	  GO THERE       to them, or in beside them if they are in a Gate (frGo)
+	  TO A GATE      a press has brought you beside a friend in the street: one card asks whether the two of
+	                 you want a Gate. The taxi takes you there, its card opens, and your friend has their
+	                 JOIN line (frGate). Once in a while for each friend, never while they are at a Gate
 	  JOIN           you step up to a Gate and each friend gets one line. Pressed while you stand there:
 	                 they are put next to you and go in with you. Pressed after: they come in beside you,
 	                 as long as the boss's door is shut (frJoin; server/HunterLive/GateAccess says atGate)
@@ -52,6 +55,7 @@ WithFriends.TUNE = {
 	most = 8,
 	with = 120, -- studs: this near each other, they are playing together
 	last = 1800, -- seconds the friend they were with last is somebody to go back to
+	offer = 600, -- seconds before "a Gate together?" is asked again beside the same friend
 	farAgain = 20, -- seconds between two looks for that friend on other servers, while the title asks
 }
 -- the friend they were with last, and the evening's Gates, as a save is opened: those, or nothing
@@ -188,11 +192,14 @@ function WithFriends.install(L: any): any
 
 	-- ── three Gates in one evening ──
 	-- (the goal, in one sentence, as friends come together; had already: what else a party is good to know)
-	function F.goal(p: any): string
+	local function had(p: any): boolean
 		local session = S.sessions[p]
 		local e = session and session.profile and session.profile.Data and session.profile.Data.evening
 		local paid = type(e) == "table" and tonumber(e.paid) or nil
-		return if paid and os.time() - paid < Grade.TOGETHER.again then " In a Gate everyone gets their own drops."
+		return paid ~= nil and os.time() - paid < Grade.TOGETHER.again
+	end
+	function F.goal(p: any): string
+		return if had(p) then " In a Gate everyone gets their own drops."
 			else string.format(" Win %d Gates together tonight for extra crystals.", Grade.TOGETHER.gates)
 	end
 	function F.evening(p: any, inst: any): any
@@ -413,18 +420,15 @@ function WithFriends.install(L: any): any
 		end
 		local res = S.handlers.meetFriend(p, session, { uid = q.UserId })
 		if type(res) == "table" and res.ok and not res.toast then
-			res.toast = "You're with " .. nameOf(q) .. "."
+			if F.offer(p, session, q) then
+				res.asked = true -- (the card says who they are with)
+			else
+				res.toast = "You're with " .. nameOf(q) .. "."
+			end
 		end
 		return res
 	end
 
-	-- ── calling a friend over ──
-	local calls: { [any]: { [any]: number } } = setmetatable({}, { __mode = "k" }) :: any -- [who is called][by whom] = when
-	local refused: { [any]: { [any]: number } } = setmetatable({}, { __mode = "k" }) :: any
-	local function mark(t: any, a: any, b: any, v: number?)
-		t[a] = t[a] or setmetatable({}, { __mode = "k" })
-		t[a][b] = v
-	end
 	local function mate(p: any, uid: any): (any, any)
 		local q = here(uid)
 		if not q or q == p then
@@ -433,6 +437,61 @@ function WithFriends.install(L: any): any
 			return nil, no("You can only do that with a friend.")
 		end
 		return q, nil
+	end
+
+	-- ── beside a friend, and now? ──
+	-- (two friends stood in the street, no Gate open near them, and nothing said what to do: tests watched 25 seconds
+	-- of it. The taxi goes to one, and opens one when there is none)
+	local offered: { [any]: { [number]: number } } = setmetatable({}, { __mode = "k" }) :: any
+	local function hunts(p: any): boolean
+		local life = lifeOf(p)
+		return not not (life and life.alive and life.flags.licensed and life.age >= 12)
+	end
+	-- the card goes to the one who came, instead of "You're with Kai." -> was it sent?
+	function F.offer(p: any, session: any, q: any): boolean
+		local now, mine = os.clock(), offered[p] or {}
+		if now - (mine[q.UserId] or -math.huge) < T.offer or not L.walking[p] or not hunts(p) or not hunts(q) or tied(p, session) or not F.free(q) or F.waits(q) then
+			return false
+		end
+		mine[q.UserId] = now
+		offered[p] = mine
+		event:FireClient(p, { gateOffer = { u = q.UserId, n = nameOf(q), goal = if had(p) then nil else Grade.TOGETHER.gates } })
+		return true
+	end
+	function S.handlers.frGate(p, session, payload)
+		local q, bad = mate(p, type(payload) == "table" and payload.uid)
+		if bad then
+			return bad
+		end
+		local N = L.gates and L.gates.next
+		local why = if not hunts(p) then "You need your Hunter licence first." else tied(p, session)
+		if why then
+			return no(why)
+		elseif inGate(p) then
+			return no("You're in a Gate.")
+		elseif not N or not S.handlers.hwTravel then
+			return no("No Gate is open for you right now.")
+		elseif F.waits(q) or instOf(q) then
+			return S.handlers.frJoin(p, session, payload) -- (they have found one meanwhile: that one)
+		end
+		stepOut(p)
+		N.rode[p] = nil
+		local res = S.handlers.hwTravel(p, session, { to = "gate" })
+		local inc = N.rode[p]
+		if type(res) ~= "table" or not res.ok or not inc then
+			return res or no("The taxi didn't come. Try again.")
+		end
+		-- (its card is what there is to read there: the taxi's own words would lie over it)
+		N.card(p, inc)
+		return { ok = true }
+	end
+
+	-- ── calling a friend over ──
+	local calls: { [any]: { [any]: number } } = setmetatable({}, { __mode = "k" }) :: any -- [who is called][by whom] = when
+	local refused: { [any]: { [any]: number } } = setmetatable({}, { __mode = "k" }) :: any
+	local function mark(t: any, a: any, b: any, v: number?)
+		t[a] = t[a] or setmetatable({}, { __mode = "k" })
+		t[a][b] = v
 	end
 	function S.handlers.frCall(p, _session, payload)
 		local q, bad = mate(p, type(payload) == "table" and payload.uid)
@@ -500,6 +559,12 @@ function WithFriends.install(L: any): any
 	local function free(p: any): boolean
 		local session = S.sessions[p]
 		return session ~= nil and tied(p, session) == nil and not inGate(p) and not dueling(p)
+	end
+	F.free = free
+	-- do they stand at a Gate, waiting for whoever comes along?
+	function F.waits(p: any): boolean
+		local d = doors[p]
+		return d ~= nil and os.clock() - d.at <= T.door
 	end
 	local function line(to: any, by: any, rank: any, inside: boolean)
 		local r = math.clamp(math.floor(tonumber(rank) or 1), 1, 6)

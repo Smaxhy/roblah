@@ -165,7 +165,7 @@ function Acts.install(c: any): any
 	end
 	A.speak, A.stand, A.leave = speak, stand, leave
 	-- the act's own light (A.sky: what it is now, for whatever puts its own light over it for a while: the ash on Jeju)
-	local function light(stage: string)
+	local function light(stage: string?)
 		A.sky = stage
 		R.light(run.arc, stage)
 	end
@@ -254,6 +254,7 @@ function Acts.install(c: any): any
 	function A.hush(now: number, dt: number): boolean
 		if not A.filming(now) then
 			A.tide.step(now)
+			A.grey.step(now)
 			A.wings.step(now)
 			if ops.camp and ops.camp.lost and not A.fled then
 				-- (the camp is overrun: whoever stood there is down at the boats now)
@@ -265,6 +266,7 @@ function Acts.install(c: any): any
 		if A.tide.hold then
 			A.tide.hold(dt)
 		end
+		A.grey.hold(dt)
 		A.wings.hold(dt)
 		-- (the clocks of the stage, the camp and the two calls wait for it)
 		local ev = ops.ev
@@ -866,6 +868,14 @@ function Acts.install(c: any): any
 			table.insert(A.things, { part = cove })
 		end
 	end
+	-- (somebody goes back to where they stand in this act)
+	function A.back(id: string)
+		local q = T.places and T.places[id]
+		if q and A.who[id] and not (ops.camp and ops.camp.lost) then
+			stand(id, run.at(q.at[1], q.at[2], 0, q.at.y), run.at(q.look[1], q.look[2], 0))
+			talkTo(id, q.back or q.say)
+		end
+	end
 	-- where the others stand from now on: the doctor in the camp, Tilda at its radio, the captain by her boat;
 	-- Miss Maud is gone up the hill before anybody can stop her
 	function A.ashore()
@@ -930,7 +940,12 @@ function Acts.install(c: any): any
 			end
 		end,
 	}
+	help.toast = function(player: any, text: string)
+		pcall(S.pushTo, player, { toast = text })
+	end
 	A.tide = Tide.install(c, A, help)
+	-- (on Jeju: nobody sees further than their own lamp)
+	A.grey = (require(script.Parent:WaitForChild("IslandGrey")) :: any).install(c, A, help)
 	-- ── ACT THREE: the wind on the stair, and Miss Maud in the glass (IslandWings) ──
 	A.wings = (require(script.Parent:WaitForChild("IslandWings")) :: any).install(c, A, help)
 	-- ── ACT FOUR: her fight with everybody who was saved, and the end (IslandLast) ──
@@ -1148,7 +1163,7 @@ function Acts.install(c: any): any
 		if A.last.view(player, v) or A.wings.view(player, v) then
 			return true
 		end
-		return A.tide.view(player, v)
+		return A.grey.view(player, v) or A.tide.view(player, v)
 	end
 	-- (in the end's own order: "Min's class", "3 of 4 from the pier")
 	local function names(set: any): { string }
@@ -1196,6 +1211,7 @@ function Acts.install(c: any): any
 		end
 		A.set = nil
 		A.tide.clear()
+		A.grey.clear()
 		A.wings.clear()
 		A.last.clear()
 		for id in table.clone(A.who) do

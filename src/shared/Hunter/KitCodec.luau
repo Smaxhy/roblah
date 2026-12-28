@@ -663,10 +663,15 @@ function KitCodec.arms(): { [string]: any }
 	if armRows == nil then
 		local rows = {}
 		local f = weapons()
-		local ok, own = pcall(function()
-			return f and require(f)
-		end)
-		if ok and type(own) == "table" and own.format == 2 then
+		-- (two packs beside each other: the first, and More, whose meshes are named from its `from` on)
+		for _, more in { false, true } do
+			local ok, own = pcall(function()
+				local at = if more then f and f:FindFirstChild("More") else f
+				return at and require(at)
+			end)
+			if not ok or type(own) ~= "table" or own.format ~= 2 then
+				continue
+			end
 			local i, m = 0, 1
 			for line in string.gmatch(own.meshes, "[^;]+") do
 				i += 1
@@ -674,7 +679,7 @@ function KitCodec.arms(): { [string]: any }
 					m += 1
 				end
 				local packed, raw, nv, nt = string.match(line, "(%d+),(%d+),(%d+),(%d+)")
-				local name = "w" .. i
+				local name = "w" .. (own.from or 0) + i
 				rows[name] = { name, own.modules[m][1], tonumber(packed), tonumber(raw), tonumber(nv), tonumber(nt), 2 }
 			end
 		end

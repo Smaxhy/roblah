@@ -5,6 +5,7 @@ groups, so its parts go where they count most.
     lune run tools/blender/fit_arms.luau in_1.json 1/3      (and 2/3, 3/3)
     python fit_arms.py fit in_1.json fitted_1.pkl            (half an hour for a third; run again, it goes on where it was)
     python fit_arms.py write src/shared/Hunter/WeaponSolids fitted_*.pkl
+    python fit_arms.py more src/shared/Hunter/WeaponSolids fitted_*.pkl       (the second pack's, in files of their own)
     python fit_arms.py sheet out.png in_1.json fitted_1.pkl id,id,...      mesh | solids | the old blocks
 """
 import json
@@ -37,7 +38,7 @@ def fit(src, dst):
     print("%d weapons, %.1f solids each, %d at most" % (len(n), sum(n) / max(1, len(n)), max(n or [0])))
 
 
-def write(folder, parts):
+def write(folder, parts, more=False):
     import pack_kit as pk
 
     lists = {}
@@ -46,6 +47,7 @@ def write(folder, parts):
     os.makedirs(folder, exist_ok=True)
     white = [FS.ink((255, 255, 255))]
     files, rows, size, index = [], [], 0, {}
+    first = 51 if more else 1  # (the second pack's pages: Arms51 and on, their index More.luau)
     for name in sorted(lists):
         if not lists[name]:
             continue
@@ -57,16 +59,16 @@ def write(folder, parts):
             rows, size = [], 0
         rows.append(row)
         size += len(row) + 1
-        index[name] = len(files) + 1
+        index[name] = first + len(files)
     files.append(rows)
     head = "-- MADE BY tools/blender/fit_arms.py, never by hand: weapons as Roblox's own shapes (Hunter/ArmSolids).\nreturn {\n"
     total = 0
     for i, r in enumerate(files):
         s = head + "\n".join(r) + "\n}\n"
-        open(os.path.join(folder, "Arms%02d.luau" % (i + 1)), "w").write(s)
+        open(os.path.join(folder, "Arms%02d.luau" % (first + i)), "w").write(s)
         total += len(s)
     s = head + "\n".join("\t[%s] = %d," % (json.dumps(k), v) for k, v in sorted(index.items())) + "\n}\n"
-    open(os.path.join(folder, "init.luau"), "w").write(s)
+    open(os.path.join(folder, "More.luau" if more else "init.luau"), "w").write(s)
     print("%d weapons in %d files, %d KB" % (len(index), len(files), (total + len(s)) // 1024))
 
 
@@ -116,4 +118,4 @@ if __name__ == "__main__":
     elif sys.argv[1] == "sheet":
         sheet(sys.argv[2], sys.argv[3], sys.argv[4], (sys.argv[5].split(",") if len(sys.argv) > 5 else []))
     else:
-        write(sys.argv[2], sys.argv[3:])
+        write(sys.argv[2], sys.argv[3:], more=sys.argv[1] == "more")

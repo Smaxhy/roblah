@@ -68,6 +68,12 @@ T.LIST = {
 	{ id = "overflow", name = "Overflow", v = { 0.12, 0.16, 0.22 }, pct = true, text = "Healing past full becomes a barrier, up to %s of Health, on whoever it was for.", last = 10 },
 	{ id = "mercy", name = "Stern Mercy", v = { 0.6, 0.8, 1.05 }, pct = true, text = "When you heal someone, the foe nearest them takes %s of a blow. Once a second.", range = 22, cd = 1 },
 }
+-- (the Gate arms bring their own, one each and from C-grade up: Hunter/WeaponsGate, server/HunterLive/GateGear)
+local Gate = require(script.Parent:WaitForChild("WeaponsGate")) :: any
+for _, t in Gate.TRAITS do
+	t.gate = true
+	table.insert(T.LIST, t)
+end
 T.byId = {}
 for _, t in T.LIST do
 	T.byId[t.id] = t
@@ -129,6 +135,10 @@ T.WEAPON = {
 	snow_lotus_staff = "rime", blossom_parasol = "drinker", sanctum_rod = "overflow", stillwater_scepter = "clearmind",
 	jr_lamplight_vessel = "mercy",
 }
+
+for id, trait in Gate.TRAIT_OF do
+	T.WEAPON[id] = trait
+end
 
 function T.of(base: any): any?
 	local id = type(base) == "string" and T.WEAPON[base] or nil

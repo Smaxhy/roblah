@@ -197,6 +197,8 @@ A.GEAR_LOTS = {
 	{ gear = "w_dawnbloom_3", price = 90000 },
 	{ gear = "w_rift_fangs_3", price = 90000 },
 	{ gear = "w_redline_bow_3", price = 90000 },
+	-- (and what the Gates' own clothes send to the great sale: Hunter/WearablesGate from = "auction")
+	{ gear = "wr_small_sky_belt", price = 60000 },
 }
 function A.gearLotOf(year: number?): any
 	return A.GEAR_LOTS[(math.floor(year or 0) % #A.GEAR_LOTS) + 1]

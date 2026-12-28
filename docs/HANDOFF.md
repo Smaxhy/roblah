@@ -188,6 +188,10 @@ lune run tests/compile_check                     # every .luau parses
 lune run tests/project_check                     # every shared module is in every project file
 lune run tools/checkgame BitLeveling --quick     # validate, lint, a few headless lives
 python3 tests/safety_scan.py src/shared/Games/BitLeveling   # must be 0 hits
+lune run tests/theme_check                                   # every colour, size and corner comes from UI/Theme
+python3 tests/kit_names_check.py                             # every model asked for by name is there
+python3 tests/wait_paths_check.py                            # no WaitForChild waits for something that never comes
+python3 tests/handler_names_check.py                         # no request and no mod menu row is made twice
 ```
 
 Then the checks for what you touched. The full list, with what each covers, is under **Testing**
@@ -1329,6 +1333,11 @@ they got. Where each part lives:
 - **Down**: the team rows of a Gate's view carry `at` and `left` for whoever is down (`client/FriendMarks` downs draws
   the red mark); fx `helping` tells the fallen that somebody holds the prompt. Down as the boss falls: up again beside
   the others, by `G.upAtEnd` (not in a class trial).
+- **From WITH FRIENDS to the first blow**: beside a friend in the street, `F.offer` sends one card (`gateOffer`, instead
+  of "You're with Kai."), and `frGate` is the taxi (`hwTravel` to "gate") with that Gate's card open (`Next.card`), so
+  the friend's JOIN line goes out by itself. Measured on the test server: 15 s and 4 presses until the first monsters
+  stand there (9 s of it are the Gate's own opening). Before, nothing on the screen said what to do in the street (25 s
+  watched), and the way was MAP, its taxi, a few steps and the Gate's prompt.
 - **Going again**: `server/HunterLive/NextGate` (`Next.view` is what the results' first button says, `Next.go` a press
   on it or on the light). Nobody is moved without a press of their own; the boss's hoard is opened for whoever hadn't,
   whichever way they leave a won Gate (`Dungeon.takeHoard`).
@@ -2244,8 +2253,9 @@ What each branch still holds that isn't in the game. `docs/HANDOFF.md` on the br
   `tools/bench/plays_table.luau`.
 - **claude/wip-r-life**: all its moves are in (healers, songs, the Beastcaller's hosts). Last: an NPC healer measured in a
   C and an A Gate.
-- **claude/wip-r-saltwind**: Jeju, the way Saltwind was made (section 17). Act one is in the game (`IslandStory.ARC.jeju`,
-  `client/JejuFilm.luau`, `tests/island_jeju_check`); act two, THE GREY, is on the branch.
+- **claude/wip-r-saltwind**: Jeju, the way Saltwind was made (section 17). Acts one and two are in the game (`IslandStory.ARC.jeju`,
+  `client/JejuFilm.luau`, `client/JejuWorld.luau`, `server/HunterLive/IslandGrey.luau`, `tests/island_jeju_check`,
+  `tests/island_grey_check`); act three, a stone giant on the burning stair, is on the branch.
 - **claude/wip-r-packs**: five attacks that several of a pack do together, measured first (no more than a tenth harder).
   Packs in halls and in the street are in the game.
 - **claude/wip-r-invasion**: what the Monarch Invasion still misses. A first version is in the game and starts from the

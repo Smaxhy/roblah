@@ -169,10 +169,19 @@ local function sit()
 	local h = if w < 400 then 54 else 38
 	local under = p.Y + z.Y + 14 + h < screen.Y - 8 and p.Y < screen.Y * 0.5
 	local x = math.clamp(p.X + z.X / 2 - w / 2, 12, math.max(12, screen.X - w - 12))
+	local y = if under then p.Y + z.Y + 14 else p.Y - 14
+	-- (on a phone your own health stands right under the buttons at the top: the line goes below it, not over it)
+	local you = if under then env.find("Vitals") else nil
+	if you then
+		local v, vz = you.AbsolutePosition - base, you.AbsoluteSize
+		if x < v.X + vz.X and v.X < x + w and y < v.Y + vz.Y and v.Y < y + h then
+			y = v.Y + vz.Y + 12
+		end
+	end
 	s.plate.AnchorPoint = Vector2.new(0, if under then 0 else 1)
-	s.plate.Position = UDim2.fromOffset(x, if under then p.Y + z.Y + 14 else p.Y - 14)
+	s.plate.Position = UDim2.fromOffset(x, y)
 	s.plate.Size = UDim2.fromOffset(w, 0)
-	s.arrow.Position = UDim2.fromOffset(math.clamp(p.X + z.X / 2, x + 16, x + w - 16), if under then p.Y + z.Y + 14 else p.Y - 14)
+	s.arrow.Position = UDim2.fromOffset(math.clamp(p.X + z.X / 2, x + 16, x + w - 16), y)
 	s.ring.Position = UDim2.fromOffset(p.X - 4, p.Y - 4)
 	s.ring.Size = UDim2.fromOffset(z.X + 8, z.Y + 8)
 end

@@ -174,7 +174,8 @@ function Fall.install(X: any): any
 			h.Health = math.max(math.min(h.Health, 1), h.Health - h.MaxHealth * Fall.COST)
 		end
 		inst.falls = (inst.falls or 0) + 1
-		X.fx(inst, "fell", { player = player.UserId, at = { to.X, to.Y, to.Z } })
+		-- (never "fell": that is the end of a life, and everybody here got its black screen for a slip)
+		X.fx(inst, "drop", { what = "back", player = player.UserId, at = { to.X, to.Y, to.Z } })
 		if line then
 			X.say(player, line)
 		end

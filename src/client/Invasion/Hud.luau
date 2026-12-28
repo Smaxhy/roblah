@@ -128,7 +128,7 @@ function Hud.new(env: any): any
 			end
 			G.asking = true
 			task.spawn(function()
-				local ok, r = pcall(env.call, "hwMonarch", { mode = "join" })
+				local ok, r = pcall(env.call, "hwInvasion", { mode = "join" })
 				G.asking = false
 				if ok and type(r) == "table" and r.ok == false and r.error then
 					env.toast(tostring(r.error), C.crimsonHi)
