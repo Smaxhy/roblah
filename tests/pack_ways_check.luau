@@ -962,7 +962,13 @@ if part == nil or part == "5" then
 		g.clocks[what] = env.now() + 0.6
 		g.swarm = { at = 1e9 }
 		local c0 = Pack.count[count]
-		local q = { hits = 0, others = 0, open = 0, inst = inst, room = room, list = list, g = g, first = #R.hits, looks = {} }
+		local tellIt = g.tell
+		local told: { [string]: boolean } = {}
+		g.tell = function(id: string)
+			told[id] = true
+			return tellIt(id)
+		end
+		local q = { what = what, told = told, hits = 0, others = 0, open = 0, inst = inst, room = room, list = list, g = g, first = #R.hits, looks = {} }
 		local hrp = R.player.Character.HumanoidRootPart
 		local hum = R.player.Character:FindFirstChildOfClass("Humanoid")
 		local floor = room.layout.floorY + 3
@@ -1025,6 +1031,7 @@ if part == nil or part == "5" then
 			check(q.looks[l], name .. ": they look it, " .. l)
 		end
 		check(q.seen and q.seen <= q.t0 + 1.3, name .. ": it is shown", q.seen and q.seen - q.t0)
+		check(type(D.PACK[q.what]) == "string" and q.told[q.what], name .. ": and whoever it catches is told what to do")
 		return true
 	end
 
@@ -1134,7 +1141,7 @@ if part == nil or part == "5" then
 	q = play(1, { { "slime", 2 } }, "hop", "hops", "tele_ring", { far = 18 })
 	if said(q, "a hop", { "hop" }) then
 		check(q.hits == 1, "a hop: who stands there is under it", q.hits)
-		check(q.hitAt and q.hitAt - q.seen >= 0.7, "a hop: its ring is there before it", q.hitAt and q.hitAt - q.seen)
+		check(q.hitAt and q.hitAt - q.seen >= 0.8, "a hop: its ring is there before it", q.hitAt and q.hitAt - q.seen)
 	end
 	q = play(1, { { "slime", 2 } }, "hop", "hops", "tele_ring", { far = 18 }, function(now, z)
 		return if now - z.t0 > 1.2 then z.home + V3.new(11, 0, 0) else nil

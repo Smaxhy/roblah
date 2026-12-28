@@ -28,10 +28,10 @@ local KIND: { [string]: string } = {
 }
 -- (who shoots does it by what it is, not by its family; a chain may be held by those who cast, too)
 local VOLLEY = { from = 3, most = 5, first = { 2.5, 5 }, every = { 9, 12 }, draw = 1.05, fly = 0.55, radius = 3.9, apart = 8.6, mult = 0.8, reload = 1.4, near = 9, far = 75 }
-local CHAIN = { first = { 2, 4 }, every = { 9, 12 }, half = 10, off = 15, set = 1.15, wait = 0.35, run = 28, speed = 14, mult = 0.9, high = 1.3, weak = 1.5, near = 45 }
+local CHAIN = { first = { 2, 4 }, every = { 9, 12 }, half = 10, off = 15, set = 1.15, wait = 0.35, run = 28, speed = 14, mult = 0.9, high = 1.3, weak = 1.5, near = 45, torn = 7 }
 local RANK = { from = 3, most = 4, first = { 1.5, 3.5 }, every = { 9, 12 }, off = 14, apart = 5.2, set = 0.9, beat = 0.95, half = 2.4, run = 28, speed = 40, mult = 1, weak = 1.25, near = 34 }
 local BREATH = { first = { 1.5, 4 }, every = { 8, 11 }, wind = 0.85, step = 0.42, parts = 3, angle = 17, len = 17, mult = 0.85, weak = 1.6, near = 19 }
-local HOP = { first = { 0.5, 3 }, every = { 6, 9 }, each = 0.5, last = 0.75, radius = 4.6, mult = 1, weak = 1.4, near = 30, all = 1.2 }
+local HOP = { first = { 0.5, 3 }, every = { 6, 9 }, each = 0.5, last = 0.9, radius = 4.6, mult = 1, weak = 1.4, near = 30, all = 1.2 }
 -- what the line between two of them is made of, and what comes out of one that breathes
 local LINE: { [string]: any } = { spiders = "web", orreries = "gear", totems = "gear" }
 local TINT: { [string]: { number } } = {
@@ -101,6 +101,7 @@ return function(Pack: any, K: any)
 	end
 	local function strikeOnce(o: any, v: any, mult: number, ctx: any, id: string)
 		Pack.tools.strike(o, v, mult, ctx, { id = id, mech = id })
+		tell(o, id) -- (it caught you: what to do about it, once in a life)
 	end
 
 	-- ══ VOLLEY ══
@@ -159,10 +160,9 @@ return function(Pack: any, K: any)
 			end
 		end)
 		T.schedule(land, function()
-			local n = 0
 			for i, o in with do
 				if loosed[i] and o.model and o.model.Parent then
-					n += T.area(o, rings[i], VOLLEY.radius, VOLLEY.mult, ctx, { id = "volley", mech = "volley" })
+					T.area(o, rings[i], VOLLEY.radius, VOLLEY.mult, ctx, { id = "volley", mech = "volley" })
 				end
 			end
 			for _, o in with do
@@ -171,9 +171,7 @@ return function(Pack: any, K: any)
 				end
 			end
 			COUNT.reloads += 1
-			if n == 0 then
-				tell(with[1], "volley")
-			end
+			tell(with[1], "volley")
 		end)
 		return true
 	end
@@ -243,7 +241,9 @@ return function(Pack: any, K: any)
 		local was: number? = nil
 		local cleared = false
 		local function step()
-			if lost(m, now, ctx.now) or lost(mate, now, ctx.now) then
+			-- (one of them caught on something and the other walked on)
+			local torn = ctx.now > go and up(m) and up(mate) and math.abs(flat(rootOf(m).CFrame.Position - rootOf(mate).CFrame.Position):Dot(away)) > CHAIN.torn
+			if torn or lost(m, now, ctx.now) or lost(mate, now, ctx.now) then
 				-- (one of the two is struck off it: it snaps, and the other sits down hard)
 				snap("cut")
 				COUNT.snapped += 1
@@ -538,8 +538,8 @@ return function(Pack: any, K: any)
 				if T.area(m, aim, r, HOP.mult, ctx, { id = "hop", mech = "hop" }) == 0 then
 					weak(m, ctx.now, HOP.weak, "flat")
 					COUNT.flats += 1
-					tell(m, "hop")
 				end
+				tell(m, "hop")
 			end)
 		end)
 		return true

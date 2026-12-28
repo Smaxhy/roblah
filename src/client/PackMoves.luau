@@ -569,10 +569,10 @@ ACT.inhale = { dur = 2, f = function(r, pose, layer, u, t)
 	layer(pose, "Tail", rx(0.4 * fill))
 end }
 -- (hop, hop, HOP: squashed before each, stretched on the way up)
-ACT.hop = { dur = 1.8, f = function(r, pose, layer, u, _)
+ACT.hop = { dur = 1.95, f = function(r, pose, layer, u, _)
 	local from, long, high = 0, 0.5, 1.5
 	if u >= 1 then
-		from, long, high = 1, 0.75, 5.5
+		from, long, high = 1, 0.9, 5.5
 	elseif u >= 0.5 then
 		from, high = 0.5, 2.2
 	end
@@ -580,7 +580,7 @@ ACT.hop = { dur = 1.8, f = function(r, pose, layer, u, _)
 	local air = clamp((q - 0.12) / 0.88, 0, 1)
 	local y = 4 * air * (1 - air)
 	local squat = if q < 0.12 then sin(q / 0.12 * math.pi) else 0
-	local over = 1 - ease((u - 1.75) / 0.05)
+	local over = 1 - ease((u - 1.9) / 0.05)
 	whole(r, pose, at(0, (high * r.size * y - 0.4 * r.hip * squat) * over, 0) * rx((0.24 - 0.48 * air) * math.min(1, y * 2) * over))
 	layer(pose, "ArmR", rx(0.5 * y * over) * rz(1.1 * y * over))
 	layer(pose, "ArmL", rx(0.5 * y * over) * rz(-1.1 * y * over))
