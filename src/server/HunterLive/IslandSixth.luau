@@ -518,6 +518,9 @@ function Sixth.install(c: any, A: any, h: any): any
 		end
 		-- (as stone walks: not fast, but he doesn't stop for anything)
 		local function go(to: () -> Vector3?, long: number)
+			if not (W.part and W.part.Parent) or W.cleared then
+				return -- (called off while he had him)
+			end
 			local from, t0 = W.part.CFrame.Position, os.clock()
 			put("walks")
 			while W.part and W.part.Parent and R.run == run and not W.cleared do

@@ -407,6 +407,7 @@ if JEJU and (not only or only == "world") then
 	end
 	for _, q in { { id = "steam", fly = 0.9, hands = { arr(HALL_ + V(-9, 238, -62)), arr(HALL_ + V(9, 238, -62)) }, at = { arr(HALL_ + V(-20, 237, -130)), arr(HALL_ + V(20, 237, -130)), arr(HALL_ + V(4, 237, -120)) } },
 		{ id = "rim" }, { id = "light", model = drake, seconds = 3 }, { id = "heal", who = { player.UserId } }, { id = "bell", who = { drake } }, { id = "hold", model = drake, seconds = 6 } } do
+		drake:PivotTo(CF.new(HALL_ + V(0, 244, -150))) -- (the bell has led it out)
 		Ride.fx({ fx = "isle", help = q })
 		env.run(0.4)
 		local n = #(World.running().helps or {})
