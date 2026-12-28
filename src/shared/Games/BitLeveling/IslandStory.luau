@@ -234,12 +234,14 @@ Story.ARC = {
 			away = { seconds = 8, kicker = "THE END", title = "THE LAST BOAT", sub = "%d people are on it" },
 		},
 
-		-- ── WHAT EACH ACT LEAVES YOU WITH ── one piece you can see on yourself, the first time (the fourth is
-		-- the island's own: IslandArcs, wear)
+		-- ── WHAT EACH ACT LEAVES YOU WITH ── one piece you can see on yourself, the first time (a win has
+		-- the island's own as well: IslandArcs, wear)
 		pay = {
 			{ wear = "wr_tern_whistle", say = "Captain Ros hung a whistle on a cord round your neck." },
 			{ wear = "wr_keeper_lantern", say = "The keeper's lantern is yours to carry now." },
 			{ wear = "wr_glass_feather", say = "A splinter of the great wing fell at your feet. You put it behind your ear." },
+			-- (won: said on the pier, after the film. client/SmallFriend)
+			{ wear = "wr_little_tern", say = "Captain Ros put a small blue ring on your finger. Somebody white flew after it. Look up." },
 		},
 
 		-- ── WHAT CAN BE SAVED ── in the order the end tells them. of: how many there are; people: how many they

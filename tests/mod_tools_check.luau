@@ -394,6 +394,8 @@ if only ~= "presets" then
 			data.life.form = "hunter_s"
 			yes({ op = "friend" }, "an S-rank puts it on")
 			check((data.life.gear or {}).ring == "wr_little_grandfather" or (data.life.gear or {}).ring2 == "wr_little_grandfather", "it's on their hand")
+			yes({ op = "friend", who = "tern" }, "and the Tern's Ring")
+			check((data.life.gear or {}).ring == "wr_little_tern" or (data.life.gear or {}).ring2 == "wr_little_tern", "on the other")
 			data.life.form = form
 			yes({ op = "dailySeven" }, "day seven of the daily reward")
 			session.daily = nil -- (they left)

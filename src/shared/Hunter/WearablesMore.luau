@@ -134,6 +134,7 @@ More.PIECES = {
 	{ "deep_pearl_cord", "Granny Oh's Pearl", "neck", 4, "rare", "any", { "vit", "rFire" }, "Brought up from nineteen metres on one breath. Jeju's divers don't sell the first one.", nil, "arc", "acc_deep_pearl" },
 	{ "tangerine_sprig", "Picker's Leaf", "ear", 5, "epic", "any", { "vit", "lck", "rFire" }, "From the oldest tree on Jeju. The pickers wear one, so they can find each other in the ash.", nil, "arc", "acc_windleaf" },
 	{ "stone_cuff", "Mason Ko's Cuff", "wrists", 5, "epic", "any", { "str", "vit", "rFire" }, "Black stone from the crater stair, cut to fit your wrist in one evening. It is always a little warm.", nil, "arc", "acc_titan_grip" },
+	{ "little_tern", "Tern's Ring", "ring", 6, "legendary", "any", { "agi", "crit", "hp" }, "Blue enamel from the wheel of Captain Ros's boat. A small white tern goes where it goes, and sits on your shoulder.", nil, "arc", "acc_apprentice_ring" },
 	{ "little_grandfather", "Pebble Ring", "ring", 6, "legendary", "any", { "vit", "guard", "rFire" }, "A warm black pebble from Jeju's crater. Put it on, and a knee-high stone grandfather gets up and walks after you.", nil, "arc", "acc_mountain_ring" },
 	{ "mandarin_cloak", "Mandarin Dawn Cloak", "cape", 6, "legendary", "any", { "vit", "hp", "rFire" }, "Dyed with tangerine peel by the women of a Jeju village, for the ones who climbed.", nil, "arc", "acc_dawn_cape" },
 	-- ── boots ──

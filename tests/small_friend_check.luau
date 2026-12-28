@@ -166,6 +166,48 @@ Cine.showing = was
 env.run(0.8)
 check(not hidden(me) and not hidden(friend), "and after it both are")
 
+print("4b. the tern")
+me:SetAttribute("Wearables", "ring2=wr_little_tern")
+env.run(1.2)
+local b = Friend.list()[me]
+check(b and b.kind == "tern" and n() == 2, "another ring: she comes instead of him", b and b.kind)
+local mine = 0
+for _, q in b.me.parts do
+	mine += if q.p.Parent then 1 else 0
+end
+check(mine > 10 and mine < 24, "of few pieces", mine)
+local r = me.HumanoidRootPart
+walk(me, V(-300, 3, 120), 14)
+local over = b.me.parts[1].p.CFrame.Position - r.CFrame.Position
+check(over.Magnitude < 6 and over.Y > 1.8 and b.perch < 0.1, "you walk: she flies along over your shoulder", over)
+env.run(5)
+over = r.CFrame:PointToObjectSpace(b.me.parts[1].p.CFrame.Position)
+check(b.perch > 0.95 and (over - V(1.42, 1.36, 0.1)).Magnitude < 0.2, "you stand: she sits on it", over)
+walk(me, V(-300, 3, 60), 30)
+over = b.me.parts[1].p.CFrame.Position - r.CFrame.Position
+check(over.Magnitude < 9 and b.perch < 0.1, "you run: she is off again, and keeps up", over.Magnitude)
+me:SetAttribute("Sheathed", false)
+env.run(2)
+over = b.me.parts[1].p.CFrame.Position - r.CFrame.Position
+check(over.Y > 3.5 and over.Magnitude < 8 and b.perch < 0.1, "you draw: she circles over you", over)
+me:SetAttribute("Sheathed", true)
+me:SetAttribute("Riding", "bike")
+env.run(0.3)
+check(hidden(me), "on a ride she isn't there either")
+me:SetAttribute("Riding", nil)
+me:SetAttribute("Wearables", RING)
+env.run(1.2)
+
+me:SetAttribute("Wearables", "ring=wr_little_grandfather,ring2=wr_little_tern")
+env.run(1.2)
+local first, other = Friend.list()
+check(first[me] and first[me].kind == "stone" and other[me] and other[me].kind == "tern", "both rings on: both of them come")
+me:SetAttribute("Wearables", "ring2=wr_little_tern")
+env.run(1.2)
+check(first[me] and first[me].kind == "tern" and other[me] == nil, "one ring off: one of them goes")
+me:SetAttribute("Wearables", RING)
+env.run(1.2)
+
 print("5. off again")
 friend:SetAttribute("Wearables", RING .. "~")
 env.run(1)

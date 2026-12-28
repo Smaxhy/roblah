@@ -252,6 +252,9 @@ Rig.run("island_last_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		local w = X.who[id]
 		check(w and (w.at - run.at(60, 836, 0, 5)).Magnitude < 26 and w.thing and w.thing.keep, T.cast[id].name .. " stands on the pier, and has a word for you")
 	end
+	t.wait(3)
+	local worn = hana.p.Character:GetAttribute("Wearables") or ""
+	check(string.find(worn, "wr_little_tern", 1, true) ~= nil and t.said(hana.p, m1, "Look up."), "the captain's blue ring is on her hand, and she is told: a tern flies with her", worn)
 	check(X.who.ros and X.who.ros.lines[1] == L4.pier.ros[2], "the captain has her boy back", X.who.ros and X.who.ros.lines[1])
 	for _, w in { hana, jun, ari } do
 		local d = (t.rootPos(w.p) - run.at(60, 812, 3, 5)).Magnitude

@@ -764,6 +764,14 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	local titleOf = E.start("islandNext")
 	t.wait(3)
 	check(titleOf ~= nil and ops.stage == 3 and ops.hearts and #ops.hearts == 3, "the crater stair: three magma hearts")
+	-- (act three opens with its film, and no clock of the operation runs in it: nobody can break a heart before it is over)
+	for _ = 1, 60 do
+		if ops.acts.sixth.state ~= "opens" and not ops.acts.filming() then
+			break
+		end
+		t.wait(0.5)
+	end
+	t.wait(0.5)
 	for k = 1, 3 do
 		local heart = ops.hearts[k]
 		t.put(hana.p, heart.at + Vector3.new(4, 3, 0))

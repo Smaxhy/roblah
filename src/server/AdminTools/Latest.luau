@@ -141,8 +141,9 @@ function Latest.new(env: any): any
 
 	-- what walks behind you (client/SmallFriend): on your hand at once
 	L.tests.friend = true
-	function ops.friend(who: any): (string?, string?)
-		local life, id, wear = who.data.life, "wr_little_grandfather", sim.pack.wearables
+	function ops.friend(who: any, a: any): (string?, string?)
+		local tern = a.who == "tern"
+		local life, id, wear = who.data.life, if tern then "wr_little_tern" else "wr_little_grandfather", sim.pack.wearables
 		if not life or not life.alive or not wear or not (sim.pack.gear and sim.pack.gear[id]) then
 			return "Start a life first."
 		end
@@ -168,7 +169,7 @@ function Latest.new(env: any): any
 		if why then
 			return why
 		end
-		return nil, "Put on. Walk a few steps and look behind you."
+		return nil, if tern then "Put on. Look up, and then stand still." else "Put on. Walk a few steps and look behind you."
 	end
 
 	-- (its card's LEAVE IT: the city would roll whether somebody else goes, here nobody does)
