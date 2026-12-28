@@ -22,6 +22,7 @@ local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme")) ::
 
 local DownRings = {}
 DownRings.FAR = 120 -- studs
+DownRings.FOLK = 55 -- one of the street's own people: a whole street of rings says nothing
 local BIG = 22 -- (the seconds)
 local OUT, IN = 30, 22 -- (how many strokes each ring has)
 local T = Theme.tint
@@ -74,7 +75,7 @@ function DownRings.add(part: any): any
 	end
 	local gui = make("BillboardGui", {
 		Name = "DownRing", Adornee = part, Size = UDim2.fromOffset(170, 108), StudsOffsetWorldSpace = Vector3.new(0, 4.2, 0), AlwaysOnTop = true,
-		LightInfluence = 0, MaxDistance = DownRings.FAR, ResetOnSpawn = false,
+		LightInfluence = 0, MaxDistance = if part:GetAttribute("Folk") then DownRings.FOLK else DownRings.FAR, ResetOnSpawn = false,
 	}, nil)
 	local dial = make("Frame", { Name = "Dial", AnchorPoint = V2(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(66, 66), BackgroundTransparency = 1 }, gui)
 	local ground = make("Frame", { Name = "Ground", AnchorPoint = V2(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(50, 50), BackgroundColor3 = T.panelLo, BackgroundTransparency = 0.3, BorderSizePixel = 0, ZIndex = 1 }, dial)

@@ -518,7 +518,7 @@ end
 -- the thumb buttons: there while you walk and fight, gone under a window and a Gate's results
 function CombatHud:paintTouch()
 	if self.touchLayer then
-		self.touchLayer.Visible = self.visible and self.s.summary == nil and not self.handsAway
+		self.touchLayer.Visible = self.visible and self.s.summary == nil and not self.handsAway and not (self.downPlate and self.downPlate.Visible) -- (down: nothing of it does anything, and it lay over GIVE UP)
 	end
 end
 function CombatHud:holdBlock(on: boolean)
@@ -2754,7 +2754,7 @@ function CombatHud:buildDown()
 	local w = math.min(if self.wide then 420 else 330, self.w - 2 * self.m)
 	local f = plate({ Name = "Down", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, if self.wide then 0.56 else 0.34, 0), Size = UDim2.fromOffset(w, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, ZIndex = 12, Parent = self.root }, C.crimson, 0.15)
 	Kit.padding(10, 14, 10, 14).Parent = f
-	Kit.list(4).Parent = f
+	Kit.list(4, nil, Enum.HorizontalAlignment.Center).Parent = f
 	label({ Name = "Title", Text = "You're down", Size = UDim2.new(1, 0, 0, 24), FontFace = F.title, TextSize = 22, TextColor3 = C.crimsonHi, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1, ZIndex = 13, Parent = f })
 	-- (who is on their way to you: "Kai is 12 m away.")
 	self.downWho = label({ Name = "Who", Size = UDim2.new(1, 0, 0, 20), FontFace = F.uiBold, TextSize = 17, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd, Visible = false, LayoutOrder = 2, ZIndex = 13, Parent = f })
@@ -2803,6 +2803,7 @@ function CombatHud:paintDown()
 		self.picks:clear() -- (what you picked up stuck out from under the plate on a phone)
 	end
 	self.downPlate.Visible = on
+	self:paintTouch()
 	if not on then
 		self.downAt, self.downSure = nil, nil
 	end
