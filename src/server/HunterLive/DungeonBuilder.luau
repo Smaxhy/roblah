@@ -161,6 +161,7 @@ local Scenes: any = require(script.Parent:WaitForChild("DungeonScenes") :: Modul
 local Spaces: any = require(script.Parent:WaitForChild("DungeonSpaces") :: ModuleScript)
 local Shift: any = require(script.Parent:WaitForChild("DungeonShift") :: ModuleScript)
 local Stands: any = require(script.Parent:WaitForChild("DungeonStands") :: ModuleScript)
+DungeonBuilder.Forks = require(script.Parent:WaitForChild("DungeonForks") :: ModuleScript) :: any
 local Ride: any = require(script.Parent:WaitForChild("DungeonRide") :: ModuleScript)
 local cutting: any = nil -- [style] = true (the place being built, when its halls are cut into spaces)
 
@@ -850,6 +851,9 @@ DungeonBuilder.boxDist = boxDist
 -- where monsters can be put: a loose grid well inside the walls, away from the way in, clear of
 -- whatever stands in the room (a cell every 24 studs or so: a bigger room has more of them)
 local function spawnsFor(room: any, rand: any): { Vector3 }
+	if room.wide then
+		return Ride.spawns(room, rand)
+	end
 	local W, D = room.W, room.D
 	local x0, x1 = -(W / 2 - INSET), W / 2 - INSET
 	local z0, z1 = (if room.index == 1 then 46 else INSET + 2), D - INSET
@@ -3955,9 +3959,9 @@ function DungeonBuilder.applyLayout(out: { any }, kind: string, info: any, rank:
 		local p = opts[math.floor(rand(1, #opts + 0.999))]
 		local room = halls[p]
 		local mine = if room.event == "vault" or room.event == "rest" then nil else room.event
-		-- (one side a hoard, more often than not; the other whatever the hall had)
-		local other = if rand() < 0.65 then "vault" else (if mine == "hazard" then "surge" else "hazard")
-		room.branch = if rand() < 0.5 then { { event = mine }, { event = other } } else { { event = other }, { event = mine } }
+		-- (a hoard on one side, an easy way on the other, and a board over each door: DungeonForks)
+		local left, right = DungeonBuilder.Forks.sides(rand, mine)
+		room.branch = { left, right }
 		room.event = room.branch[1].event
 		room.shape = "wing"
 		halls[p - 1].shape = "hall"
@@ -5752,6 +5756,7 @@ function DungeonBuilder.build(spec: any): any
 					local room = mkRoom(i, sub, "halls", wing, Dw, Hw, origin.X + side * ox, origin.Y, zNear, S, rank, spread, #stages, nil, nil)
 					room.shape = "wing"
 					room.wing = side
+					room.fork = alt
 					link(prev, "far", side * ox, room, "near", 0)
 					table.insert(pair, room)
 				end
@@ -5850,7 +5855,14 @@ function DungeonBuilder.build(spec: any): any
 				b:disc(room:at(0, 0, 7), 12, b.accent, M.Neon, 0.55)
 			end
 			for _, g in room.doorGaps do
+				-- (a fork's two doors burn in the colour of what is behind them, and say it)
+				local accent, says = b.accent, g.to and g.to.fork and DungeonBuilder.Forks.SIDE[DungeonBuilder.Forks.KEY(g.to.fork) or ""]
+				b.accent = if says then says.color else accent
 				local d = if room.stoneDoor then DungeonBuilder.blackDoor(b, room, gapCF(room, g.side, g.off)) else door(b, room, S, gapCF(room, g.side, g.off))
+				b.accent = accent
+				if says then
+					DungeonBuilder.Forks.sign(b, room, S, gapCF(room, g.side, g.off), g.to.fork, rank, mark, OW, OH, WT)
+				end
 				if g.late then
 					-- (shut until its group of halls is done: server/HunterLive/Dungeon opens it)
 					d.Name = "LateDoor"
@@ -6197,7 +6209,7 @@ function DungeonBuilder.build(spec: any): any
 			ledge = ledge,
 			highSpawns = high,
 			hazards = extra.hazards,
-			ride = room.ride, wide = room.wide,
+			ride = room.ride, wide = room.wide, fork = room.fork,
 			-- (a boss's room: what wakes in its floor, and the pillars that can come down)
 			sleeping = room.sleeping,
 			standing = room.standing,

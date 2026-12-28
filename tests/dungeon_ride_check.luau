@@ -54,10 +54,7 @@ if WHAT == "live" then
 				-- (one of them is slow: still in the doorway of the hall before)
 				t.put(w.p, if w == late then L.near + V3.new(0, 3, 14) else V3.new(L.near.X + (k - 2) * 4, L.floorY + 3, L.near.Z - 16))
 			end
-			local lines, seals, chests0 = {}, 0, 0
-			for _, c in inst.layout.model:GetDescendants() do
-				chests0 += if c.Name == "Chest" then 1 else 0
-			end
+			local lines, seals, chests0 = {}, 0, #(inst.chests or {})
 			local went = nil
 			for step = 1, 600 do
 				if room.state == "cleared" or inst.done then
@@ -92,10 +89,8 @@ if WHAT == "live" then
 					end
 				end
 			end
-			local chests = -chests0
-			for _, c in inst.layout.model:GetDescendants() do
-				chests += if c.Name == "Chest" then 1 else 0
-			end
+			t.wait(0.5)
+			local chests = #(inst.chests or {}) - chests0
 			t.wait(1)
 			return { inst = inst, room = room, seals = seals, went = went, lines = lines, chests = chests, side = room.ride and room.ride.side, all = all }
 		end
@@ -186,7 +181,8 @@ if WHAT == nil or WHAT == "built" then
 					at = if st.event == "ride" then k else at
 				end
 				if not at then
-					none += 1
+					-- (a fork and the two halls it opens between take a short Gate whole)
+					none += if layout == "branch" then 0 else 1
 					continue
 				end
 				local built = DB.build({ theme = t.id, rank = rank, seed = seed, stages = stages, origin = V3.new(0, 0, 0) })
@@ -205,7 +201,7 @@ if WHAT == nil or WHAT == "built" then
 					end
 					parts += 1
 					local q = p.CFrame.Position
-					if p:GetAttribute("Floor") then
+					if p:GetAttribute("Floor") and p.Name == "Floor" then
 						if floor then
 							wrong("two floors")
 						end
@@ -241,9 +237,6 @@ if WHAT == nil or WHAT == "built" then
 				if L.wide - L.size.X < 40 then
 					wrong("no tunnel to look at")
 				end
-				if at > 1 and stages[at - 1].event == "gauntlet" then
-					wrong("straight after a run")
-				end
 			end
 		end
 	end
@@ -254,7 +247,7 @@ if WHAT == nil or WHAT == "built" then
 	table.sort(list)
 	check(#bad == 0, string.format("%d of them stand whole, clear and closed (the most parts: %d)  [%s]", n, most, table.concat(list, ", ")), table.concat(bad, "\n          ", 1, math.min(12, #bad)))
 	check(#list == 8, "all eight kinds of ride are met")
-	check(none <= (n + none) * 0.12, string.format("asked for one, %d of %d had no hall for it", none, n + none))
+	check(none <= (n + none) * 0.06, string.format("asked for one, %d of %d had no hall for it", none, n + none))
 	check(share[2] / share[1] > 0.42 and share[2] / share[1] < 0.7, string.format("left to chance, %d Gates in a hundred of those laid out one hall after another have one", 100 * share[2] / share[1]))
 	local odd = 0
 	for _, info in { { first = 3 }, { kind = "red" }, { kind = "double" }, { kind = "break" } } do

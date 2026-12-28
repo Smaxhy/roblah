@@ -42,13 +42,13 @@ Ride.TUNE = {
 -- which one a place has
 Ride.KIND = {}
 for kind, places in {
-	cart = "cavern mine nest burrows quarry den roots hive",
+	cart = "cavern mine nest burrows quarry den roots hive library",
 	train = "subway nightschool upturned",
 	barge = "ruin drowned lilypond bog crypt tomb wreck coral leviathan glasssea",
 	sled = "ice snowfield crevasse citadel",
-	wagon = "fort warcamp graveyard grove orchard bamboo mushroom jungle sanctum thornmaze papergarden market manor giant kingsroad opera slime",
+	wagon = "fort warcamp graveyard grove orchard bamboo mushroom jungle sanctum thornmaze papergarden market manor giant kingsroad opera slime colosseum",
 	slag = "forge lavatube caldera lair bastion obsidian",
-	raft = "throne skyisle stormpeak roost celestial rift starfall dyingstar eclipse cathedral hourglass ridge lichtower glasswood firstgate saltflat mirror choir",
+	raft = "throne skyisle stormpeak roost celestial rift starfall dyingstar eclipse cathedral hourglass ridge lichtower glasswood firstgate saltflat mirror choir observatory worldspine",
 	belt = "toybox luggage pantry funfair clockwork",
 } do
 	for id in string.gmatch(places, "%S+") do
@@ -90,13 +90,13 @@ function Ride.choose(out: { any }, layout: string, info: any, rank: number, rand
 	if not always and (info.ride == false or rand() > Ride.CHANCE) then
 		return nil
 	end
-	local KEEP = { rest = true, vault = true, gauntlet = true, rescue = true }
+	local KEEP = { rest = true, vault = true, gauntlet = true } -- (a cage goes last)
 	local best, score = nil, math.huge
 	for p, st in out do
 		local before, after = out[p - 1], out[p + 1]
 		if p > 1 and st.kind == "halls" and not st.mid and not st.branch and not KEEP[st.event or ""] and before and after and not before.branch and not after.branch then
 			-- (past the middle, and rather where nothing else goes on)
-			local s = math.abs(p - #out * 0.62) + (if st.event then 0.8 else 0) + rand() * 1.2
+			local s = math.abs(p - #out * 0.62) + (if st.event == "rescue" then 4 elseif st.event then 0.8 else 0) + (if before.event == "gauntlet" or after.event == "gauntlet" then 1 else 0) + rand() * 1.2
 			if s < score then
 				best, score = p, s
 			end
@@ -188,6 +188,18 @@ function Ride.build(b: any, room: any, S: any, mark: any)
 	b:deco(V3(0.7, 6, 0.7), room:cf(-13.5, 3, D - 5) * CFrame.Angles(0.5, 0, 0), rgb(196, 62, 48), M.Metal, { name = "RideLever", role = false })
 	b:deco(V3(1.6, 1.6, 1.6), room:cf(-13.5, 5.8, D - 3.5), rgb(230, 222, 204), M.SmoothPlastic, { name = "RideLeverKnob", role = false })
 	-- (a mark in the middle of the floor for each half: what the fork's signs stand over later is drawn by the client)
+end
+
+-- where they come aboard: three abreast between what it carries, never at the way in
+function Ride.spawns(room: any, rand: any): { Vector3 }
+	local out = {}
+	local n = math.max(5, math.floor((room.D - 56) / 13))
+	for j = 0, n - 1 do
+		for k = -1, 1 do
+			table.insert(out, room:at(k * 11 + rand(-2, 2), 0, 40 + j * (room.D - 56) / (n - 1) + rand(-2, 2)))
+		end
+	end
+	return out
 end
 
 -- ── what happens on it ──

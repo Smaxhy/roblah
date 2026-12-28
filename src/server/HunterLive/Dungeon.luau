@@ -776,7 +776,7 @@ function Dungeon.install(L: any)
 		elseif inst.state == "enter" then
 			objective = "Get ready! Enemies arrive in "..math.max(0,math.ceil((inst.entryReadyAt or os.clock())-os.clock())).."s"
 		elseif inst.state == "cleared" then
-			objective = if inst.at < #inst.rooms then (D.groupLine(inst, room) or "The way is open: go on") else "Cleared"
+			objective = if inst.at < #inst.rooms then (D.groupLine(inst, room) or D.forkLine(room) or "The way is open: go on") else "Cleared"
 		elseif inst.state == "boss" then
 			objective = "Bring down " .. (inst.boss and inst.boss.name or "the boss")
 		elseif inst.state == "won" then
@@ -1852,6 +1852,12 @@ function Dungeon.install(L: any)
 		end
 		if inst.maiden then
 			room.waves = Dungeon.First.waves(room, players) or room.waves -- (the first Gate of a life)
+		end
+		if room.layout.fork and room.layout.fork.calm then
+			-- (a fork's easy way: as its board says)
+			for i, w in room.waves or {} do
+				room.waves[i] = math.max(2, math.floor(w * Builder.Forks.FEWER + 0.5))
+			end
 		end
 		if room.fewer and room.waves and room.waves[1] then
 			room.waves[1] = math.max(2, math.floor(room.waves[1] * room.fewer + 0.5)) -- (DungeonSecrets: the drawing)
@@ -4927,7 +4933,7 @@ function Dungeon.install(L: any)
 		-- (a Hunter's first: short, a plain line, the same goal every time: DungeonFirst)
 		local maiden = raid and not (b.practice or D.forceGoal or D.forceLayout) and Dungeon.First.is(HW, life, rank, kind)
 		if raid and Builder and type(Builder.plan) == "function" then
-			local ok, planned = pcall(Builder.plan, { first = if maiden then Dungeon.First.HALLS else nil, layout = if maiden then Dungeon.First.LAYOUT else nil, rank = rank, kind = kind, seed = spec.seed, stages = stages, theme = spec.theme, mode = if danger then "crisis" else "normal", ride = D.forceRide })
+			local ok, planned = pcall(Builder.plan, { first = if maiden then Dungeon.First.HALLS else nil, layout = if maiden then Dungeon.First.LAYOUT else D.forceLayout, rank = rank, kind = kind, seed = spec.seed, stages = stages, theme = spec.theme, mode = if danger then "crisis" else "normal", ride = D.forceRide })
 			if ok and type(planned) == "table" and #planned >= #stages then
 				stages = planned
 				spec.stages = stages
@@ -5954,6 +5960,13 @@ function Dungeon.install(L: any)
 			return "The way on is open. More to clear here if you want it"
 		end
 		return if done == 0 then "Pick any way in" else string.format("Pick the next: %d of %d done", done, need)
+	end
+	-- (two doors, and what is behind each: DungeonForks)
+	function D.forkLine(room: any): string?
+		if not room or not room.alt or room.chose or not room.layout.fork or not room.alt.fork then
+			return nil
+		end
+		return Builder.Forks.line(room.layout.fork, room.alt.fork)
 	end
 	local function chooseNext(inst: any, room: any): any
 		local g = room and room.state == "wait" and groupOf(inst, room)

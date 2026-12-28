@@ -217,9 +217,9 @@ function CUE.ride(d: any, H: any)
 			end
 			if me.side < 0 then
 				for i, s in sides do
-					local p = T.part(f, "RideGold", V3(10, 6.5, 10), CFrame.new(at), GOLD, M.Foil)
+					local p = T.part(f, "RideGold", V3(12, 17, 13), CFrame.new(at), GOLD, M.Foil)
 					T.dress(p, "hoard_pile")
-					go(p, CFrame.new(s.side * (W / 2 + 6), LOW + 5, 0) * CFrame.Angles(0, i, 0), i * D / #sides, D)
+					go(p, CFrame.new(s.side * (W / 2 + 9), LOW + 8, 0) * CFrame.Angles(0, i, 0), i * D / #sides, D)
 				end
 			end
 		end
@@ -327,12 +327,12 @@ function CUE.fork(d: any, H: any)
 			T.part(f, "ForkEdge", V3(w, 0.2, 0.7), CFrame.new(at + V3(x, 0.2, e * (D / 2 - 7))), hue, M.Neon, 0.1)
 		end
 		-- (what waits down that track, as a thing you can see: a heap of gold, or an arrow that says "on")
-		local face = CFrame.new(at + V3(x, 15, -D / 2 + 7))
+		local face = CFrame.new(at + V3(x, 16, -D * 0.2)) -- (over the front half of it: near enough to read from the back)
 		local board = T.part(f, "ForkBoard", V3(w - 2, 7.6, 0.8), face, rgb(30, 28, 34), M.WoodPlanks)
 		T.part(f, "ForkBoardRim", V3(w - 1, 0.6, 1), face * CFrame.new(0, 4, 0), hue, M.Neon)
 		T.part(f, "ForkBoardRim", V3(w - 1, 0.6, 1), face * CFrame.new(0, -4, 0), hue, M.Neon)
 		for e = -1, 1, 2 do
-			T.part(f, "ForkChain", V3(0.5, 14, 0.5), face * CFrame.new(e * (w / 2 - 3), 11, 0), rgb(120, 116, 112), M.Metal)
+			T.part(f, "ForkChain", V3(0.5, 14, 0.5), face * CFrame.new(e * (w / 2 - 3), 10, 0), rgb(120, 116, 112), M.Metal)
 		end
 		T.light(board, hue, 40, 1.8)
 		local gui = Instance.new("SurfaceGui")
