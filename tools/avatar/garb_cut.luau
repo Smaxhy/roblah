@@ -17,6 +17,10 @@ local MeshWedges = Loader.require(shared.Hunter.MeshWedges)
 local Garb = Loader.require(shared.Hunter.Garb)
 local GarbFar = Loader.require(shared.Hunter.GarbFar)
 local pack = Loader.require(shared.Hunter.GarbPack)
+if shared.Hunter.GarbPack:FindFirstChild("More") then -- (the second pack's pieces too)
+	pack = { pieces = table.clone(pack.pieces) }
+	for name, d in Loader.require(shared.Hunter.GarbPack.More).pieces do pack.pieces[name] = d end
+end
 local args = {}
 for _, a in process.args do
 	if a ~= "--" then table.insert(args, a) end
