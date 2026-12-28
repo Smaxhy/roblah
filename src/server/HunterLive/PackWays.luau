@@ -86,7 +86,7 @@ return function(Pack: any)
 		return m.model and m.model.PrimaryPart
 	end
 	local function up(m: any): boolean
-		return m.model ~= nil and m.model.Parent ~= nil and m.hum.Health > 0
+		return m.model ~= nil and m.model.Parent ~= nil and m.model.PrimaryPart ~= nil and m.hum.Health > 0 -- (a body without its middle is out of it)
 	end
 	local function turned(v: Vector3, a: number): Vector3
 		return Vector3.new(v.X * math.cos(a) - v.Z * math.sin(a), 0, v.X * math.sin(a) + v.Z * math.cos(a))
