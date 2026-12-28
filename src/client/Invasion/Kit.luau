@@ -10,6 +10,7 @@
 		kit.ring(hold, o) -> { set(r, a?) }  a ring of light: flat on the ground, or a wall of it (o.wall = how tall)
 		kit.arc(hold, o) -> { set(...) }     a piece of a ring (a great swing)
 		kit.curtain(hold, a, b, o)           a wall of light along a line
+		kit.swell(o) -> Part                 round and swollen: a back of water
 		kit.piece(o) -> Part                 a splinter, a slab, a shard: a wedge, never a box
 		kit.round(o) -> Part                 a round one: a drum, a ball
 		kit.run(f)                           f(age, dt) every frame until it returns true
@@ -259,6 +260,20 @@ function Kit.new(env: any): any
 		p.Size, p.CFrame, p.Color = o.size, o.cf, o.color
 		p.Material = o.material or Enum.Material.SmoothPlastic
 		p.Transparency, p.Reflectance = o.alpha or 0, o.shine or 0
+		p.Parent = o.parent or kit.root()
+		return p
+	end
+	-- something round and swollen, as wide, tall and deep as its size says: a back of water, a cloud of dust
+	function kit.swell(o: any): any
+		local p = Instance.new("Part")
+		p.Name = o.name or "Swell"
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, o.shadow == true
+		p.Size, p.CFrame, p.Color = o.size, o.cf, o.color
+		p.Material = o.material or Enum.Material.SmoothPlastic
+		p.Transparency = o.alpha or 0
+		local m = Instance.new("SpecialMesh")
+		m.MeshType = Enum.MeshType.Sphere
+		m.Parent = p
 		p.Parent = o.parent or kit.root()
 		return p
 	end

@@ -258,6 +258,11 @@ local function eye(t: number)
 		cam.CFrame = Stage.CF.lookAt(at + side * 210 + out * 150 + V(0, 90, 0), at + V(0, 60, 0))
 		return
 	end
+	if #wear > 0 then
+		local mid = V(stand.X, rec.floor, stand.Z)
+		cam.CFrame = Stage.CF.lookAt(mid + out * 19 + V(0, 5, 0), mid + V(0, 3.4, 0))
+		return
+	end
 	local flat = V(at.X - p.X, 0, at.Z - p.Z).Unit
 	local up = tonumber(process.env.UP) or 0.27
 	cam.CFrame = Stage.CF.lookAt(p + V(0, 5, 0) - flat * BACK, p + V(0, 5, 0) + flat * 40 + V(0, 40 * up, 0))
@@ -295,6 +300,26 @@ pcall(function()
 		return true
 	end })
 end)
+-- WEAR=corrow: what that Monarch leaves behind, on six Hunters side by side, one of each class, weapon in hand
+local wear: { any } = {}
+if process.env.WEAR then
+	local lord = process.env.WEAR
+	local arms = string.split(process.env.ARMS or "", ",")
+	for k, class in { "fighter", "mage", "tanker", "assassin", "ranger", "healer" } do
+		local worn = {}
+		for _, slot in { "shoulders", "arms", "chest", "legs", "aura" } do
+			table.insert(worn, "acc_" .. lord .. "_" .. class .. "_" .. slot)
+		end
+		local a = Actors.person(world, { name = "Wears" .. k, look = env.hunter("Looks").forPerson("wear" .. k, nil, { class = class, rank = 5 }), weapon = if arms[k] and arms[k] ~= "" then { base = arms[k], stars = 3 } else nil, rank = 6, class = class, accessories = worn })
+		if a then
+			local spot = stand + V(-out.Z, 0, out.X) * ((k - 3.5) * 5.4) + V(0, 0, 0)
+			a:place(Stage.CF.lookAt(V(spot.X, rec.floor, spot.Z), V(spot.X, rec.floor, spot.Z) + (if process.env.WEAR_BACK then -out else out)))
+			table.insert(cast, a)
+			table.insert(wear, a)
+		end
+	end
+	me:place(CF.new(0, -500, 0))
+end
 shift = rec.t0 - env.now
 local start = env.now
 local i, b = 1, 1

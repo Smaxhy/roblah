@@ -328,27 +328,23 @@ function Blows.new(env: any): any
 		local dir = env.v3(row.dir)
 		local to = dir * row.length
 		local side = V(-dir.Z, 0, dir.X)
-		local n = if kit.low() then 4 else 7
+		local n = if kit.low() then 5 else 9
 		local water = {}
 		for i = 1, n do
-			-- two slopes back to back make a crest; no two of them stand alike
-			local wide = row.length / n
-			local tall = 9 + 5 * math.abs(math.sin(i * 1.9))
-			local mid = at + dir * (row.length * (i - 0.5) / n)
-			for way = -1, 1, 2 do
-				local deep = if way == 1 then 7 else 4
-				local cf = CFrame.lookAt(mid, mid + side * way) * F(0, 0, -deep / 2) * A(0, 0, rad(4 * math.sin(i * 2.6) * way))
-				local p = kit.piece({ name = "Water", size = V(wide * 1.12, 1, deep), cf = cf, color = if way == 1 then L.color:Lerp(L.deep, 0.2) else L.color:Lerp(L.deep, 0.5), material = Enum.Material.Glass, alpha = 1, parent = h })
-				table.insert(water, { part = p, cf = cf, wide = wide * 1.12, deep = deep, tall = tall, off = i * 0.05 })
-			end
+			-- round backs of water, one running into the next; no two stand alike, and they lean the way they break
+			local wide = row.length / n * 2.1
+			local mid = at + dir * (row.length * (i - 0.5) / n) + side * (1.6 * math.sin(i * 2.3))
+			local cf = CFrame.lookAt(mid, mid + side) * A(rad(10 * math.sin(i * 1.7)), rad(9 * math.sin(i * 2.9)), 0)
+			local p = kit.swell({ name = "Water", size = V(wide, 1, 10), cf = cf, color = L.color:Lerp(L.deep, 0.15 + 0.35 * (i % 2)), material = Enum.Material.Glass, alpha = 1, parent = h })
+			table.insert(water, { part = p, cf = cf, wide = wide, deep = 9 + 3 * math.abs(math.sin(i * 2.6)), tall = 9 + 5 * math.abs(math.sin(i * 1.9)), off = i * 0.05 })
 		end
 		local foam = kit.beam(h, V(0, 0.3, 0), to + V(0, 0.3, 0), { color = L.glow, tex = TEX.glow, w = 5, alpha = 0.55, bright = 1.4 })
 		local spray = if kit.low() then nil else kit.emit(h, { tex = TEX.smoke, color = L.glow, size = { { 0, 2 }, { 1, 6 } }, alpha = { { 0, 0.5 }, { 1, 1 } }, life = { 0.4, 0.8 }, speed = { 8, 20 }, spread = 40, glow = 0.4 })
 		local function stand(high: (any) -> number, clear: number)
 			for _, w in water do
 				local tall = math.max(0.1, w.tall * high(w))
-				w.part.Size = V(w.wide, tall, w.deep)
-				w.part.CFrame = w.cf * F(0, tall / 2 - 0.2, 0)
+				w.part.Size = V(w.wide, tall * 2, w.deep * (0.6 + 0.4 * math.min(1, tall / w.tall)))
+				w.part.CFrame = w.cf
 				w.part.Transparency = if tall < 0.2 then 1 else clear
 			end
 		end

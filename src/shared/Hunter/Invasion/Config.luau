@@ -45,9 +45,9 @@ Config.gateRing = 74 -- how far out from the middle
 -- body: the same for the pack. A wave is about half a minute for one Hunter who is quick, three quarters for
 -- a full server (tests/invasion_play_check).
 Config.waves = {
-	{ down = 2, bosses = { 1, 0.2 }, pack = { 4, 0.9 }, scale = 2.1, toughness = { 5.5, 2.2 }, body = { 1.3, 0.3 } },
-	{ down = 1, bosses = { 1, 0.3 }, pack = { 5, 1 }, scale = 2.4, toughness = { 6, 2.5 }, body = { 1.3, 0.3 } },
-	{ down = 0, bosses = { 2, 0.25 }, pack = { 6, 1.1 }, scale = 2.7, toughness = { 6.5, 2.7 }, body = { 1.3, 0.3 } },
+	{ down = 2, bosses = { 1, 0.2 }, pack = { 4, 0.9 }, scale = 2.1, toughness = { 10, 2.4 }, body = { 2.2, 0.35 } },
+	{ down = 1, bosses = { 1, 0.3 }, pack = { 5, 1 }, scale = 2.4, toughness = { 10, 2.7 }, body = { 2.1, 0.35 } },
+	{ down = 0, bosses = { 2, 0.25 }, pack = { 6, 1.1 }, scale = 2.7, toughness = { 8, 2.8 }, body = { 1.8, 0.35 } },
 }
 Config.most = { bosses = 6, pack = 20 } -- of one wave, whatever the crowd
 Config.alive = 16 -- this many out at once; the rest wait up in the Gates, so a laptop keeps up
