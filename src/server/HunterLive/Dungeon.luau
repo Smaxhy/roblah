@@ -228,6 +228,7 @@ Dungeon.Ready = require(script.Parent:WaitForChild("GateReady")) :: any
 Dungeon.First = require(script.Parent:WaitForChild("DungeonFirst")) :: any
 -- (the one thing a layout is remembered by: a flood, a lift, a star through the roof)
 Dungeon.Show = require(script.Parent:WaitForChild("DungeonShow")) :: any
+Dungeon.Coins = require(script.Parent:WaitForChild("DungeonCoins")) :: any
 Dungeon.Last = require(script.Parent:WaitForChild("DungeonLast")) :: any
 Dungeon.Ride = require(script.Parent:WaitForChild("DungeonRide")) :: any
 local function twist(inst: any, key: string, base: number): number
@@ -1882,6 +1883,9 @@ function Dungeon.install(L: any)
 		end
 		if room.turn and D.turns then
 			D.turns.wake(inst, room, os.clock())
+		end
+		if D.coins then
+			pcall(D.coins.wake, inst, room)
 		end
 		if D.last then
 			local okL, errL = pcall(D.last.wake, inst, room, os.clock())
@@ -4800,6 +4804,9 @@ function Dungeon.install(L: any)
 		if D.last then
 			pcall(D.last.stop, inst)
 		end
+		if D.coins then
+			pcall(D.coins.stop, inst)
+		end
 		for _, c in inst.chests or {} do
 			pcall(function()
 				c.model:Destroy()
@@ -5082,6 +5089,12 @@ function Dungeon.install(L: any)
 		end
 		if raid and kind ~= "red" and kind ~= "double" and not (b.practice or inst.practice) then
 			pcall(D.secrets.place, inst)
+			if D.coins and not maiden then
+				local okC, errC = pcall(D.coins.place, inst)
+				if not okC then
+					warn("[Dungeon] the lucky coins: " .. tostring(errC))
+				end
+			end
 		end
 		-- WHAT ELSE HAPPENS IN THERE (server/HunterLive/DungeonTurns): the halls the goal left alone
 		-- each get something of their own, never one of the last few this Hunter had
@@ -8229,6 +8242,7 @@ function Dungeon.install(L: any)
 				return Builder ~= nil and Builder.describe((room and room.layout.place) or inst.theme).outdoors == true
 			end,
 		}, { __index = hands }))
+		D.coins = Dungeon.Coins.install(hands)
 		D.show = Dungeon.Show.install(setmetatable({
 			outdoors = function(inst: any, room: any?): boolean
 				return Builder ~= nil and Builder.describe((room and room.layout.place) or inst.theme).outdoors == true
@@ -8347,6 +8361,13 @@ function Dungeon.install(L: any)
 				if not ok then
 					warn("[Dungeon] the loose stone: " .. tostring(err))
 					inst.secret = nil
+				end
+			end
+			if inst.coins then
+				local okC, errC = pcall(D.coins.step, inst, now)
+				if not okC then
+					warn("[Dungeon] the lucky coins: " .. tostring(errC))
+					inst.coins = nil
 				end
 			end
 			if inst.powers then

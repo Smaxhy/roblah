@@ -714,9 +714,13 @@ local function driver()
 						wait(0.25)
 					end
 				end
+				local came = nil -- (its Health as it came in: a keg may roll at it while its entrance still plays)
 				for _ = 1, 160 do
 					heal()
 					put(open2(last.layout))
+					if inst.boss and not inst.boss.mid then
+						came = math.max(came or 0, inst.boss.m.hum.Health)
+					end
 					-- (its entrance is filmed, and nothing hurts it until that is over)
 					if inst.boss and not inst.boss.mid and not last.holdUntil and (inst.boss.m.inertUntil or 0) <= clock() then
 						break
@@ -738,7 +742,8 @@ local function driver()
 					check(r0 and last.turn.rings < r0, "the boss's gong rings", r0)
 				elseif b then
 					-- (rolled at it; what heals it is looked at elsewhere)
-					local low = hp0
+					local low = b.m.hum.Health
+					hp0 = math.max(hp0, came or 0)
 					kill(last.monsters, b.m) -- (its guards stand in the way of a keg, as they should)
 					for _, keg in last.turn.kegs or {} do
 						local at = b.m.model.PrimaryPart.Position

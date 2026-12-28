@@ -1958,6 +1958,13 @@ hands sweep the hall, a tide that runs its length past lit stones, bouncy things
 chain. They hit foes and Hunters alike, and take seven tenths of a foe's Health at the most (`TUNE.cap`): the rest is
 yours. The clock and the swing get the hall with the widest open floor (`Own.open`).
 
+**Three lucky coins** (`HunterLive/DungeonCoins.luau`, every raid Gate but red, double, story, trial and practice ones):
+three halls have a coin as big as a shield, up on the high ground or behind one of the stands, never within ten studs of
+the middle line. Walk into it: everybody in the Gate is mended a little and it rings, each higher than the last
+(`client/DungeonOwnFx`: "coin" turns it, "got" rings). All of them bring a chest down where the last one was. A line at
+the first and at the last, "2 / 3" over the spot in between. `tests/dungeon_coins_check` looks at where they lie in every
+kind of place, and plays it.
+
 **What you see before you have it** (`HunterLive/DungeonLast.luau`): a hall that will leave a chest has it hanging over the
 middle from the start, shut; the last foe down and it comes down with a bang. As many as before, and the last hall before
 a boss always has one. In that hall something hits the boss's door from the other side, faster as the hall empties, and

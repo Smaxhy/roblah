@@ -86,7 +86,8 @@ function Last.install(X: any): any
 		local at = L.center + V3(0, 0, 6)
 		-- (what swings or turns in the middle of the hall doesn't go through it)
 		local turn = room.turn
-		if turn and turn.own and turn.at and math.abs(turn.at.Z - at.Z) < 15 then
+		-- (`at` is a place for some of them and a moment for others: the drums keep time in it)
+		if turn and turn.own and turn.at and type(turn.at) ~= "number" and math.abs(turn.at.Z - at.Z) < 15 then
 			at = V3(at.X, at.Y, turn.at.Z + 17)
 		end
 		local chest = X.chest(inst, at, L.floorY, false)

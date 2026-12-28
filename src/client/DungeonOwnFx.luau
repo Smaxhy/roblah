@@ -13,8 +13,12 @@
 		                             "prize"  { at, up, fall }: the chest over the hall comes down
 		                             "knock"  { at, look, n }: something hits the boss's door from inside
 		                             "way"    { list, wait, gap }: the fires up to that door, a pair at a time
+		                             "coin"   { at }: a lucky coin in this hall turns (server/HunterLive/DungeonCoins)
+		                             "got"    { at, n, of }: and somebody has it
 ]]
 local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local Theme: any = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme") :: ModuleScript)
 local CombatFx: any = require(script.Parent:WaitForChild("CombatFx") :: ModuleScript)
 local Show: any = require(script.Parent:WaitForChild("DungeonShow") :: ModuleScript)
 local T: any = Show.tools
@@ -373,6 +377,70 @@ function CUE.way(d: any, _H: any)
 		T.sound("boss.growl", last, 1.5, 0.6)
 		T.shake(last, 0.4, 160)
 		return true
+	end)
+end
+-- a lucky coin: the server's own, kept turning; it isn't there any more when somebody has it
+function CUE.coin(d: any, _H: any)
+	local at = T.v3(d.at)
+	local model, set, look = nil :: Model?, {}, 0
+	T.run("coin" .. math.floor(at.X) .. ":" .. math.floor(at.Z), nil, function(t: number)
+		if not model then
+			if t > 120 then
+				return true
+			end
+			if t >= look then
+				look = t + 0.6
+				local all = Workspace:FindFirstChild("Dungeons")
+				for _, gate in if all then all:GetChildren() else {} do
+					for _, m in gate:GetChildren() do
+						local p = m.Name == "LuckyCoin" and m:FindFirstChild("Coin") :: BasePart?
+						if p and (p.CFrame.Position - at).Magnitude < 2 then
+							model = m
+						end
+					end
+				end
+				for _, p in if model then model:GetChildren() else {} do
+					if p:IsA("BasePart") then
+						table.insert(set, p)
+					end
+				end
+			end
+			return false
+		end
+		if not model.Parent then
+			return true
+		end
+		local cf = CFrame.new(at + V3(0, math.sin(t * 1.7) * 0.4, 0)) * CFrame.Angles(0, t * 1.9, 0)
+		for _, p in set do
+			p.CFrame = cf
+		end
+		return false
+	end)
+end
+function CUE.got(d: any, H: any)
+	local at = T.v3(d.at)
+	-- (each one rings higher than the last)
+	T.sound("bell.chime", at, 1.5, 1 + d.n * 0.18)
+	T.sound("holy.chime", at, if d.n >= d.of then 1.3 else 0.6, 0.9 + d.n * 0.1)
+	pcall(CombatFx.flash, at, GOLD, if d.n >= d.of then 5 else 3)
+	pcall(CombatFx.sparks, at, GOLD, if d.n >= d.of then 44 else 24)
+	pcall(CombatFx.groundRing, at - V3(0, 3, 0), GOLD, if d.n >= d.of then 14 else 8, {})
+	local f = T.folder(H, "got")
+	local p = T.part(f, "CoinWord", V3(0.2, 0.2, 0.2), CFrame.new(at), GOLD, M.SmoothPlastic, 1)
+	local g = Instance.new("BillboardGui")
+	g.Size, g.StudsOffsetWorldSpace, g.MaxDistance = UDim2.fromScale(7, 3), V3(0, 2, 0), 160
+	g.AlwaysOnTop, g.LightInfluence = true, 0
+	local w = Instance.new("TextLabel")
+	w.Size, w.BackgroundTransparency, w.TextScaled = UDim2.fromScale(1, 1), 1, true
+	w.FontFace, w.Text, w.TextColor3 = Theme.fonts.display, d.n .. " / " .. d.of, GOLD
+	w.TextStrokeTransparency = 0.3
+	w.Parent = g
+	g.Parent = p
+	T.run("got" .. tostring(d.n), f, function(t: number)
+		p.CFrame = CFrame.new(at + V3(0, 1 + 4 * (1 - (1 - math.min(1, t / 0.7)) ^ 3), 0))
+		w.TextTransparency = math.clamp((t - 1.2) / 0.5, 0, 1)
+		w.TextStrokeTransparency = 0.3 + 0.7 * w.TextTransparency
+		return t > 1.8
 	end)
 end
 function CUE.over(d: any)

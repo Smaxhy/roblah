@@ -1087,6 +1087,24 @@ else
 				end
 			end
 		end
+		-- ("coin1" to "coin3": the lucky coins, from the way through: server/HunterLive/DungeonCoins; "last": the hall before
+		-- the boss, its door and the fires up to it: server/HunterLive/DungeonLast)
+		if not street then
+			local inst: any = { id = 7, raid = true, layout = layout, rooms = {} }
+			for i, e in layout.rooms do
+				local st = stages[i]
+				table.insert(inst.rooms, { index = i, kind = if st.kind == "boss" then "boss" else "halls", layout = e, event = st.event, mid = st.mid, alt = e.alt })
+			end
+			Loader.require(server.HunterLive.DungeonCoins).install({}).place(inst)
+			for k, z in (inst.coins or {}).list or {} do
+				local L = inst.rooms[z.room].layout
+				table.insert(shots, shot("coin" .. k, V3.new(L.center.X + (if z.at.X > L.center.X then -4 else 4), L.floorY + 11, math.min(z.at.Z + 34, L.center.Z + L.size.Y / 2 - 6)), z.at, 74))
+			end
+			local L = layout.rooms[#layout.rooms - 1]
+			if L then
+				table.insert(shots, shot("last", V3.new(L.center.X + 4, L.floorY + 11, L.center.Z - L.size.Y * 0.08), V3.new(L.far.X, L.floorY + 9, L.far.Z), 74))
+			end
+		end
 		-- the detail the client adds to the room you are in
 		for _, room in layout.model:GetChildren() do
 			if room:GetAttribute("ArtSize") and Walls then
