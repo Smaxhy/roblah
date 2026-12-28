@@ -490,8 +490,18 @@ local function driver()
 		check(#fxTo(hana.p, "down", n1) == 1 and findText(fxTo(hana.p, "story", n1), "help them up"), "the others are told where")
 		local vj = lastView(jun.p)
 		check(vj and vj.down and string.find(tostring(vj.objective), "help you up", 1, true) and string.find(tostring(vj.objective), "life ends", 1, true), "Jun's HUD: down, a teammate can help them up in time, or the life ends", vj and vj.objective)
+		-- (as the engine does it: the button goes down, it is held for as long as it takes, then it counts. Firing
+		-- only the last of the three is what a cheater's program does, and the server no longer takes it)
 		local sig = prompt and h.signalsOf[prompt] and h.signalsOf[prompt].Triggered
 		if sig then
+			sig:Fire(hana.p)
+			check(inst.players[jun.p] == "down", "a prompt that was never held helps nobody up")
+			hana.p.Character:PivotTo(CFrame.new(mark.CFrame.Position + Vector3.new(3, 3, 0)))
+			local held = h.signalsOf[prompt].PromptButtonHoldBegan
+			if held then
+				held:Fire(hana.p)
+			end
+			wait(prompt.HoldDuration + 0.1)
 			sig:Fire(hana.p)
 		end
 		wait(0.5)

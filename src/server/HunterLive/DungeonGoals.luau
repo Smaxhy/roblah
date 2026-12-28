@@ -1508,6 +1508,7 @@ function Goals.install(X: any): any
 			r.hum.WalkSpeed = 15
 			g.scout = { r = r, name = SCOUTS[inst.id % #SCOUTS + 1], t = 0 }
 			r.model.Name = g.scout.name
+			r.falls = { name = g.scout.name } -- (knocked down, not killed: server/HunterLive/Allies hurt)
 			g.scout.words = label(r.model.PrimaryPart, g.scout.name, rgb(150, 240, 170), 4)
 			X.say(inst, "My leg's bad, but I can walk. Get me as far as the last door?", "party", g.scout.name)
 		end,

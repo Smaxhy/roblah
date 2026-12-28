@@ -4,7 +4,7 @@
 local A=CFrame.Angles
 local Poses=require(script.Parent:WaitForChild("NpcPoses"))
 local Arms=require(script.Parent:WaitForChild("NpcArms"))
-local Limp=nil
+local Limp,said=nil,false
 local B={}
 local I=CFrame.identity or CFrame.new()
 local said={}
@@ -96,6 +96,7 @@ return function(model,eye,dt,t)
         Limp=Limp or require(script.Parent:WaitForChild("Ragdoll"))
         local ok,on=pcall(Limp.hold,model,root,r,nil,dt)
         r.limp=ok and on or nil
+        if not ok and not said then said=true warn("[StreetMotion] lying down: "..tostring(on)) end
         if r.limp then return end
     end
     if down then

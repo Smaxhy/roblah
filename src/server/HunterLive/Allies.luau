@@ -523,7 +523,7 @@ function Allies.install(L: any): any
 			return
 		end
 		Downed.offer({
-			key = o, model = o.model, name = o.ally.name, dungeon = o.dungeon, parent = workspace:FindFirstChild("Dungeons") or o.model.Parent,
+			key = o, model = o.model, name = (o.ally or o.falls).name, dungeon = o.dungeon, parent = workspace:FindFirstChild("Dungeons") or o.model.Parent,
 			at = p.CFrame.Position - Vector3.new(0, 2.8, 0), total = Allies.KNOCK_FOR, hold = Allies.HOLD,
 			can = function(helper: any): boolean
 				local Dg = D and D()
@@ -978,7 +978,7 @@ function Allies.install(L: any): any
 		local cls = Allies.CLASS[classOf(r)]
 		local g = if (r.guardUntil or 0) > os.clock() then (r.guardMult or 1) else 1
 		local took = amount * (r.takes or cls.takes or 0.5) * g
-		if r.ally and r.hum.Health - took <= 1 then
+		if (r.ally or r.falls) and r.hum.Health - took <= 1 then
 			r.hum.Health = 1
 			r.knocked = os.clock()
 			r.hum.PlatformStand = true
@@ -988,7 +988,7 @@ function Allies.install(L: any): any
 			offer(r)
 			local p = rootOf(r)
 			if p then
-				pcall(fx, "allyKnocked", { at = v3t(p.Position), name = r.ally.name })
+				pcall(fx, "allyKnocked", { at = v3t(p.Position), name = (r.ally or r.falls).name })
 			end
 			return took
 		end

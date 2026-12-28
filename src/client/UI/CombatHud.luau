@@ -1498,7 +1498,7 @@ function CombatHud:paintParty()
 			end
 			-- (Health to the nearest twentieth: a bar that moves a hair isn't redrawn)
 			local share = math.clamp((tonumber(m.hp) or 0) / math.max(1, tonumber(m.maxHp) or 1), 0, 1)
-			table.insert(parts, string.format("%s:%s:%s:%d:%s:%s", tostring(m.name), tostring(m.rank), tostring(m.class), math.floor(share * 20 + 0.5), tostring(m.down == true), tostring(m.carried)))
+			table.insert(parts, string.format("%s:%s:%s:%d:%s:%s:%s", tostring(m.name), tostring(m.rank), tostring(m.class), math.floor(share * 20 + 0.5), tostring(m.down == true), tostring(m.carried), tostring(m.left)))
 		end
 	end
 	-- (a Healer) WHO TO HEAL: the ally still standing with the least Health, marked so you never
@@ -1582,8 +1582,10 @@ function CombatHud:paintParty()
 		icon.Parent = top
 		local rank = Theme.rankIndex(m.rank)
 		local long = carried and not down and self.wide
-		local stateText = if down then "DOWN" elseif mark then "HEAL" elseif long then (if rank then RANKS[rank] .. " CARRIED" else "CARRIED") elseif rank then RANKS[rank] else ""
-		local stateW = if down or mark then 44 elseif long then 80 else 14
+		-- (down: how many seconds are left to help them up, in the colour of the ring over them)
+		local left = down and tonumber(m.left) or nil
+		local stateText = if left then string.format("DOWN %d", left) elseif down then "DOWN" elseif mark then "HEAL" elseif long then (if rank then RANKS[rank] .. " CARRIED" else "CARRIED") elseif rank then RANKS[rank] else ""
+		local stateW = if left then 62 elseif down or mark then 44 elseif long then 80 else 14
 		label({ Name = "Name", Position = UDim2.fromOffset(19, 0), Size = UDim2.new(1, -23 - stateW, 0, 16), AutomaticSize = Enum.AutomaticSize.Y, Text = tostring(m.name or "?"), FontFace = F.uiBold, TextSize = if self.wide then 13 else 12, TextColor3 = if down then C.faint else C.text, TextTruncate = Enum.TextTruncate.AtEnd, Parent = top })
 		label({ Name = "State", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(stateW, 16), Text = stateText, FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = if down then C.crimsonHi elseif mark then C.accent elseif carried then K.gold elseif rank then Theme.rankColors[rank] else C.sub, TextXAlignment = Enum.TextXAlignment.Right, Parent = top })
 		local bar = meter(row, { name = "Health", color = if down then C.faint else K.heal, height = 3, order = 2 })
