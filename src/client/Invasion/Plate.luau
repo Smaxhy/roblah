@@ -132,7 +132,9 @@ function Plate.new(env: any): any
 		local W = if wide then 620 else math.min(v.X - 20, 420)
 		local top = r.top or {}
 		local rowsH = #top * 26
-		local headH = 92
+		-- (its last words take two lines on an upright phone)
+		local two = not wide and #tostring(r.line or "") > 40
+		local headH = if two then 108 else 92
 		local bodyH = if wide then math.max(if took then 136 else 0, rowsH + 24) else (if took then 104 else 0) + rowsH + 30
 		-- (on an upright phone what an item is takes two lines)
 		local itemH = if wide then 44 else 60
@@ -160,7 +162,7 @@ function Plate.new(env: any): any
 		})
 		word({ Name = "Kicker", Position = O(22, 10), Size = U(1, -44, 0, 18), TextSize = TY.label, TextColor3 = lord.glow, Text = "MONARCH INVASION", ZIndex = 2, Parent = f })
 		word({ Name = "Title", Position = O(22, 26), Size = U(1, -44, 0, 36), FontFace = FN.display, TextSize = if wide then TY.hero else TY.big, Text = string.upper(lord.name) .. (if r.won then " HAS FALLEN" else " HAS LEFT"), ZIndex = 2, Parent = f })
-		word({ Name = "Line", Position = O(22, 62), Size = U(1, -44, 0, 20), FontFace = FN.uiMedium, TextSize = TY.body, TextColor3 = C.sub, Text = tostring(r.line or ""), ZIndex = 2, Parent = f })
+		word({ Name = "Line", Position = O(22, 62), Size = U(1, -44, 0, if two then 36 else 20), FontFace = FN.uiMedium, TextSize = TY.body, TextWrapped = two, TextYAlignment = if two then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center, TextColor3 = C.sub, Text = tostring(r.line or ""), ZIndex = 2, Parent = f })
 
 		local y = headH
 		local left = if wide then 250 else W - 44
@@ -256,6 +258,9 @@ function Plate.new(env: any): any
 		local bar = new("Frame", { Name = "Time", BackgroundColor3 = lord.color, BackgroundTransparency = 0.3, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = U(0, 12, 1, -4), Size = U(1, -24, 0, 2), Parent = f })
 
 		Plate.up = true
+		if env.Hud and env.Hud.away then
+			env.Hud.away()
+		end
 		local c: any = { gui = gui }
 		card = c
 		local age = 0

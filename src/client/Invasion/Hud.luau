@@ -332,6 +332,12 @@ function Hud.new(env: any): any
 		end
 		_ = was
 	end
+	-- the results plate opens: it says who fell, so the band goes (on a lying phone it would look out behind it)
+	function it.away()
+		if G then
+			G.up = false
+		end
+	end
 	function it.on_left(_self: any, left: number, d: any)
 		if not G or not now or now.name ~= "waves" then
 			return
