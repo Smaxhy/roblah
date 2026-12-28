@@ -5,7 +5,7 @@
 
 		local had = S.opened.have(life)            before anything is given
 		... give it ...
-		S.opened.tell(player, life, had, { title, what?, rank?, report?, shards?, potions? })
+		S.opened.tell(player, life, had, { title, what?, rank?, report?, shards?, potions?, chest?, case? })
 		    report: the sim's report of it (what was sold on the spot is in there: entry.soldId)
 		S.opened.gift(title, list) -> card         a gift that isn't in the life: list = { { name, n } }; it goes
 		                                           on the answer as `opened`
@@ -36,6 +36,8 @@ function Out.install(S: any)
 		end
 		local card = Opened.card(S.sim, life, had, { title = o.title, what = o.what, rank = o.rank, shards = o.shards, potions = o.potions, sold = sold })
 		card.at = os.clock()
+		card.chest = o.chest -- (the chest that stands there: client/ChestShow opens it first)
+		card.case = o.case -- (or the weapon box that lay there: HunterLive/ChestStand.card)
 		return card
 	end
 	function O.tell(player: any, life: any, had: any, o: any): any

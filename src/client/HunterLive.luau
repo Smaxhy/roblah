@@ -577,6 +577,10 @@ function HunterLive.start(opts: any?)
 	end)
 	CombatFx.watchStatuses()
 	CombatFx.watchElites()
+	-- (chests: how each looks near you, and how it opens on your screen: client/ChestShow)
+	local ChestShow = require(script.Parent:WaitForChild("ChestShow")) :: any
+	ChestShow.start({ sound = sound })
+	Notices.show = ChestShow.take
 	-- (sfx) hand an fx event to client/AbilitySfx, if it loaded
 	local function abilitySfx(call: string, ...: any)
 		if AbilitySfx and AbilitySfx[call] then
@@ -3158,11 +3162,19 @@ function HunterLive.start(opts: any?)
 		if d.what ~= "chest" then
 			Notices.gain({ money = tonumber(d.pay), potion = if d.potion then 1 else nil })
 		end
-		if d.at and tonumber(d.pay) and near(d.at) then
-			CombatWorld.word(v3(d.at) + Vector3.new(0, 3, 0), "+" .. Format.moneyShort(tonumber(d.pay)), K.gold)
+		local function say()
+			if d.at and tonumber(d.pay) and near(d.at) then
+				CombatWorld.word(v3(d.at) + Vector3.new(0, 3, 0), "+" .. Format.moneyShort(tonumber(d.pay)), K.gold)
+			end
+			if d.at and near(d.at) then
+				sound("city.crystal", v3(d.at), 0.7, if d.what == "chest" then 0.9 else 1.1)
+			end
 		end
-		if d.at and near(d.at) then
-			sound("city.crystal", v3(d.at), 0.7, if d.what == "chest" then 0.9 else 1.1)
+		if d.what == "chest" and d.at then
+			-- (when the lid is up and it leaps out, not before: client/ChestShow)
+			task.delay(0.1, function() task.delay(ChestShow.wait(v3(d.at)), say) end)
+		else
+			say()
 		end
 	end
 	-- a friend beside you found something good: { name, item = { id, name, rank } }
@@ -3284,13 +3296,10 @@ function HunterLive.start(opts: any?)
 				if m:GetAttribute("Chest") ~= nil and took(m, "OpenedBy") then
 					hiddenFor[m] = true
 					promptsOn(m, false)
-					local glow = m:FindFirstChild("Glow")
-					if glow and glow:IsA("BasePart") then
-						glow.LocalTransparencyModifier = 1
-						local l = glow:FindFirstChildWhichIsA("Light")
-						if l then
-							l.Enabled = false
-						end
+					local body = m:FindFirstChild("Body")
+					local l = body and body:FindFirstChildWhichIsA("Light")
+					if l then
+						l.Enabled = false
 					end
 				elseif m:GetAttribute("Downed") == player.UserId then
 					hiddenFor[m] = true

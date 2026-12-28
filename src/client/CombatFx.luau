@@ -3647,7 +3647,9 @@ function ON.elite(d)
 end
 function ON.chest(d)
 	local at = v3t(d.at)
-	if at then
+	-- (yours opens on its own hinge: client/ChestShow)
+	local Show = sibling("ChestShow")
+	if at and not (d.player == ctx.me and Show and Show.at(at)) then
 		CombatFx.chest(at, d.big == true, d.weapon == true, d.potion == true, d.player ~= nil and d.player == ctx.me)
 	end
 end
@@ -3825,11 +3827,15 @@ local function lod(count: number): number
 end
 CombatFx.lod = lod
 
--- (v-flash) crystal shards: little diamonds of light bursting out of a point, hanging, rising
--- and gone (a monster's death, a mana crystal breaking). Pooled parts.
+-- (v-flash) crystal shards: splinters bursting out of a point, falling, hopping once and gone (a monster's
+-- death, a mana crystal breaking): client/Shards. Where that can't be had: little diamonds of light, pooled.
 function CombatFx.crystals(pos: Vector3, color: Color3, count: number, k: number?)
 	local kk = k or 1
 	if share(pos) <= 0 then
+		return
+	end
+	local Sh = sibling("Shards")
+	if Sh and pcall(Sh.burst, pos, color, lod(count), kk) then
 		return
 	end
 	local pale = WHITE:Lerp(color, 0.5)

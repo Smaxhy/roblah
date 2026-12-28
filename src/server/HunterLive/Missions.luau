@@ -347,21 +347,11 @@ function Missions.install(L: any): any
 		r.veins = {}
 		for k = 1, a.n do
 			local ang = k / a.n * math.pi * 2
-			local at = site.pos + Vector3.new(math.cos(ang) * 11, 1.6, math.sin(ang) * 11)
-			local vein = Instance.new("Part")
-			vein.Name = "CrystalVein"
-			vein.Anchored = true
-			vein.CanCollide = false
-			vein.Size = Vector3.new(2.4, 3.2, 2.4)
-			vein.Material = Enum.Material.Glass
-			vein.Color = Color3.fromRGB(110, 200, 255)
-			vein.CFrame = CFrame.new(at) * CFrame.Angles(0.2, ang, 0.3)
+			local at = site.pos + Vector3.new(math.cos(ang) * 11, 0, math.sin(ang) * 11)
+			-- (the rock and the stones growing out of it: Hunter/ChestLooks, client/ChestShow)
+			local vein = (require(script.Parent:WaitForChild("ChestStand")) :: any).vein(CFrame.new(at) * CFrame.Angles(0, ang, 0), nil)
 			vein:SetAttribute("Work", player.UserId)
 			vein.Parent = L.world
-			local glow = Instance.new("PointLight")
-			glow.Color = vein.Color
-			glow.Range = 12
-			glow.Parent = vein
 			local prompt = Instance.new("ProximityPrompt")
 			prompt.ActionText = "Mine"
 			prompt.ObjectText = "Crystal vein"

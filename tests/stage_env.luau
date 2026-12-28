@@ -703,7 +703,10 @@ pcall(function()
 			w:SetAttribute("_rel", CF.new(r.Position * k) * r.Rotation)
 		end
 	end
-	roblox.implementMethod("Model", "ScaleTo", function(self, k)
+	roblox.implementMethod("Model", "ScaleTo", function(self, to)
+		-- (Roblox's is absolute: asked twice for half its size it is still half, not a quarter)
+		local k = to / (self:GetAttribute("StageScale") or 1)
+		self:SetAttribute("StageScale", to)
 		local pivot = self.PrimaryPart and self.PrimaryPart.CFrame.Position or roblox.Vector3.zero
 		for _, d in self:GetDescendants() do
 			if d:IsA("BasePart") then

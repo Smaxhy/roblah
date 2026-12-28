@@ -4100,42 +4100,10 @@ function Dungeon.install(L: any)
 		return ok and news or nil
 	end
 	local Drops = require(ReplicatedStorage:WaitForChild("LifeSim").Hunter.Drops) :: any
+	local ChestStand = require(script.Parent:WaitForChild("ChestStand")) :: any
 	local function spawnChest(inst: any, at: Vector3, floorY: number, big: boolean, rare: string?)
-		local model = Instance.new("Model")
-		model.Name = if big then "BossChest" else "Chest"
-		local s = if big then 1.6 else 1
-		local base = Vector3.new(at.X, floorY, at.Z)
-		local function part(name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material): BasePart
-			local p = Instance.new("Part")
-			p.Name = name
-			p.Anchored = true
-			p.Size = size * s
-			p.CFrame = cf
-			p.Color = color
-			p.Material = material
-			p.TopSurface = Enum.SurfaceType.Smooth
-			p.BottomSurface = Enum.SurfaceType.Smooth
-			p.Parent = model
-			return p
-		end
-		-- (the Hollow Cache: black stone banded in silver, a cold light in it)
-		local wood = if rare then Color3.fromRGB(26, 28, 36) else Color3.fromRGB(110, 70, 42)
-		local metal = if rare then Color3.fromRGB(190, 200, 220) elseif big then Color3.fromRGB(214, 172, 70) else Color3.fromRGB(120, 124, 132)
-		local body = part("Body", Vector3.new(4, 2.2, 2.6), CFrame.new(base + Vector3.new(0, 1.1 * s, 0)), wood, Enum.Material.Wood)
-		model.PrimaryPart = body
-		local lid = part("Lid", Vector3.new(4.1, 0.9, 2.7), CFrame.new(base + Vector3.new(0, 2.65 * s, 0)), wood:Lerp(Color3.new(0, 0, 0), 0.1), Enum.Material.Wood)
-		for _, x in { -1.4, 0, 1.4 } do
-			part("Band", Vector3.new(0.3, 3.2, 2.8), CFrame.new(base + Vector3.new(x * s, 1.6 * s, 0)), metal, Enum.Material.Metal).CanCollide = false
-		end
-		part("Lock", Vector3.new(0.6, 0.7, 0.3), CFrame.new(base + Vector3.new(0, 2.1 * s, 1.4 * s)), metal, Enum.Material.Metal).CanCollide = false
-		local glow = part("Glow", Vector3.new(3.6, 0.2, 2.2), CFrame.new(base + Vector3.new(0, 2.25 * s, 0)), if rare then Color3.fromRGB(120, 220, 255) elseif big then Color3.fromRGB(255, 210, 120) else Color3.fromRGB(140, 200, 255), Enum.Material.Neon)
-		glow.CanCollide = false
-		glow.Transparency = 0.35
-		local light = Instance.new("PointLight")
-		light.Color = glow.Color
-		light.Range = if big then 16 else 10
-		light.Brightness = 1.4
-		light.Parent = glow
+		-- (how it looks and which way it stands: HunterLive/ChestStand; it opens on each player's own screen: client/ChestShow)
+		local model, body = ChestStand.chest(inst, at, floorY, big, rare, folder)
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "Open"
 		prompt.ObjectText = if rare == "enchanted" then ENCHANTED.reward.name elseif rare == "red" then tostring(RED.reward.name) elseif rare then tostring((DOUBLE.reward or {}).name or "A rare cache") elseif big then "The boss's hoard" else "A chest"
@@ -4144,8 +4112,7 @@ function Dungeon.install(L: any)
 		prompt.RequiresLineOfSight = false
 		prompt.Parent = body
 		model:SetAttribute("Chest", if rare then rare elseif big then "boss" else "room")
-		model.Parent = folder
-		local chest = { model = model, opened = {}, big = big, body = body, lid = lid, scale = s, inst = inst, rare = rare }
+		local chest = { model = model, opened = {}, big = big, body = body, inst = inst, rare = rare }
 		inst.chests = inst.chests or {}
 		table.insert(inst.chests, chest)
 		prompt.Triggered:Connect(function(player: Player)
@@ -4277,7 +4244,9 @@ function Dungeon.install(L: any)
 		S.opened.tell(player, life, had, {
 			title = if chest.rare then string.upper(prompt and prompt.ObjectText or "A rare cache") elseif big then "THE BOSS'S HOARD" else "CHEST OPENED",
 			what = if big or chest.rare then "hoard" else "chest", rank = if result.loot then result.loot.rank else lootRank, report = report, potions = if gotPotion then 1 else 0,
+			chest = ChestStand.id(chest.model), -- (which one: it opens on their screen, and then says it)
 		})
+		ChestStand.opened(chest.model, player)
 		D.haulNews(inst, player, true)
         -- (alone in here: an opened chest has nothing more to ask)
         if not G.isGroup(inst) and prompt then prompt.Enabled=false end
@@ -4289,21 +4258,10 @@ function Dungeon.install(L: any)
 			-- PERSONAL LOOT: everyone opens each chest for themselves. What you found is told to
 			-- you alone; the chest stays shut for the others, its prompt gone only for you.
 			L.event:FireClient(player, { fx = "loot", what = "chest", big = big or nil, at = { p.X, p.Y, p.Z }, pay = pay, weapon = result.loot ~= nil or nil, potion = gotPotion or nil, carried = inst.carried and inst.carried[player] ~= nil or nil })
-			pcall(function()
-				chest.model:SetAttribute("OpenedBy", (chest.model:GetAttribute("OpenedBy") or ",") .. tostring(player.UserId) .. ",")
-			end)
 			tell(inst)
 			return true
 		end
 		fxTo(inst, "chest", { player = player.UserId, big = big or nil, at = { p.X, p.Y, p.Z }, pay = pay, weapon = result.loot ~= nil or nil, potion = gotPotion or nil })
-		-- (the lid swings back for whoever looks)
-		if not chest.lidOpen then
-			chest.lidOpen = true
-			local sc = chest.scale
-			pcall(function()
-				chest.lid.CFrame = chest.lid.CFrame * CFrame.new(0, 0.6 * sc, -1.2 * sc) * CFrame.Angles(math.rad(-70), 0, 0)
-			end)
-		end
 		tell(inst)
 		return true
 	end
