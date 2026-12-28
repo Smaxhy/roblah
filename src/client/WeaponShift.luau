@@ -3,7 +3,8 @@
 	server says how far on the character (server/HunterLive/GateGear) and everybody's screen moves the weapon's
 	own parts by their joints ("<Name>Float", Hunter/WeaponKit's pivots); nothing is built and nothing is sent.
 
-		GearOpen  0 or 1      a pair of shears stands open, or snaps shut
+		GearOpen  0 or 1      a pair of shears stands open, or snaps shut; jaws, wings, a drawbridge (how far:
+		                      Hunter/WeaponsGate OPEN)
 		GearGrow  0 to 6      a book's pages: one more mark sticks out of it for each
 		none of them there    (a menu, a rack) the weapon is as it was drawn
 
@@ -11,6 +12,7 @@
 		WeaponShift.step(ch, dt)     one of them (tests, a picture)
 ]]
 local WeaponShift = {}
+local Gate = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WeaponsGate")) :: any
 
 WeaponShift.RATE = 30
 WeaponShift.OPEN = 20 -- (degrees each blade)
@@ -73,7 +75,13 @@ function WeaponShift.step(ch: any, dt: number)
 				h.at = want
 			end
 			for _, o in h.open do
-				o.j.C1 = CFrame.Angles(rad(WeaponShift.OPEN * o.way * h.at), 0, 0):Inverse()
+				o.j.C1 = CFrame.Angles(rad((Gate.OPEN[h.id] or WeaponShift.OPEN) * o.way * h.at), 0, 0):Inverse()
+			end
+		elseif want == 1 and Gate.BEAT[h.id] then
+			-- (wings: they beat for as long as they are open)
+			local a = Gate.OPEN[h.id] + Gate.BEAT[h.id] * math.sin(os.clock() * 26)
+			for _, o in h.open do
+				o.j.C1 = CFrame.Angles(rad(a * o.way), 0, 0):Inverse()
 			end
 		end
 	end

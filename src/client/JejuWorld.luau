@@ -8,12 +8,13 @@
 		"Pony"             a part of the island: where Cloud is. What he looks like is made here, and he walks
 		Lost = true        on one of the people in Workspace.LiveNPCs: their lamp, that blinks
 		"Sixth"            a part of the island: where the sixth grandfather stands, and State = "sleeps" | "wakes" | "walks"
-		                   | "waits" | "holds" | "stands" (server/HunterLive/IslandSixth). He is made here, and walks here
+		                   | "waits" | "holds" | "stands" | "grips" (server/HunterLive/IslandSixth). He is made here, and walks here
 	and for the moment:
 		JejuWorld.fx(d)    d.hand = { model, by }    somebody has taken their hand (by = nil: let go). Between the
 		                   two hang small lights, gold, and red when they are about to lose you
 		d.fire = { from, to, warn, speed, stops }    fire comes down the crater stair, told `warn` seconds before
 		d.burnt = { x, z }                           it has thrown you aside
+		d.help = { id, ... }                         somebody helps in the drake's fight (client/JejuHelps)
 	It starts with the first message, costs nothing off the island, and stops when the island is gone.
 	All of it is this client's own, and nothing of it can be touched.
 ]]
@@ -111,6 +112,8 @@ local function stepLamps(t: number, grey: boolean)
 		g.lampsAt = t
 		local want: { [any]: any } = {}
 		local n = 0
+		-- (and, in the drake's fight, whoever stands on the edge of the crater with theirs: IslandLast)
+		local rim = g.root:GetAttribute("Rim") == true
 		if grey then
 			for _, p in Players:GetPlayers() do
 				local r = rootOf(p)
@@ -118,6 +121,8 @@ local function stepLamps(t: number, grey: boolean)
 					want[p] = { root = r, mine = true }
 				end
 			end
+		end
+		if grey or rim then
 			local folk = Workspace:FindFirstChild("LiveNPCs")
 			for _, m in if folk then folk:GetChildren() else {} do
 				local r = m:GetAttribute("Lost") == true and m:FindFirstChild("HumanoidRootPart")
@@ -129,6 +134,9 @@ local function stepLamps(t: number, grey: boolean)
 		for who, L in g.lamps do
 			if not want[who] then
 				L.clear()
+				if L.halo then
+					L.halo.host:Destroy()
+				end
 				g.lamps[who] = nil
 			elseif L.light then
 				n += 1
@@ -142,6 +150,12 @@ local function stepLamps(t: number, grey: boolean)
 				local L = lantern(n < (if low() then 2 else 6))
 				n += if L.light then 1 else 0
 				L.root, L.mine, L.seed = q.root, q.mine, (n * 1.7) % 6
+				-- (from down in the crater you see a light up there before you see who holds it)
+				local JF = rim and client("JejuFilm")
+				if JF then
+					local set, host = JF.puff(g.kit(), rgb(255, 198, 112), 9, "glow") -- art: lamplight, from far
+					L.halo = { set = set, host = host }
+				end
 				g.lamps[who] = L
 			end
 		end
@@ -156,11 +170,39 @@ local function stepLamps(t: number, grey: boolean)
 				k = 0.15
 			end
 			L.put(at, k)
+			if L.halo then
+				L.halo.set(at.Position, 17, 0.5 + 0.45 * k, 0)
+			end
 		end
 	end
 end
 
 -- ── the ash in the air ──
+-- once the mountain is won: snow on everything that is high, and a little of it in the air (its film begins it)
+local function setSnow(on: boolean)
+	if on and not g.snow then
+		local JF = client("JejuFilm")
+		if not JF then
+			return
+		end
+		JF.whiten(g.root)(1)
+		local p = piece(V(110, 1, 110), ASH, nil, 1)
+		p.Name = "Snowfall"
+		local e = Instance.new("ParticleEmitter")
+		e.Name, e.Texture = "Snow", "rbxasset://textures/particles/smoke_main.dds"
+		e.Rate, e.Lifetime, e.Speed = if low() then 22 else 70, NumberRange.new(6, 9), NumberRange.new(2.5, 4.5)
+		e.EmissionDirection, e.SpreadAngle = Enum.NormalId.Bottom, Vector2.new(16, 16)
+		e.Size, e.Rotation, e.RotSpeed = NumberSequence.new(0.34, 0.26), NumberRange.new(0, 360), NumberRange.new(-40, 40)
+		e.Color, e.Transparency = ColorSequence.new(rgb(248, 250, 255)), NumberSequence.new(0.05) -- art: snow
+		e.LightEmission, e.LightInfluence = 0.25, 1
+		e.Parent = p
+		g.snow = p
+	end
+	if g.snow then
+		local cam = Workspace.CurrentCamera
+		g.snow.CFrame = F((cam and cam.CFrame.Position or g.origin) + V(0, 24, 0))
+	end
+end
 local function setGrey(on: boolean, t: number)
 	if on and not g.murk then
 		local few = low()
@@ -251,7 +293,7 @@ local function stepPony(t: number, dt: number, grey: boolean)
 	g.ponyAt = F(now) * was.Rotation:Lerp(turn, 1 - math.exp(-dt * 4))
 	g.ponyStep += speed * dt * 0.95
 	g.ponyPace += (math.clamp(speed / 9, 0, 1) - g.ponyPace) * (1 - math.exp(-dt * 6))
-	g.pony.place(g.ponyAt, g.ponyStep, g.ponyPace, t, if grey and g.ponyPace < 0.2 then 0.7 else 0.1)
+	g.pony.place(g.ponyAt, g.ponyStep, g.ponyPace, t, if (g.ponyShake or 0) > os.clock() then 0.5 + 0.5 * sin(t * 26) elseif grey and g.ponyPace < 0.2 then 0.7 else 0.1)
 	-- (his rope: in the hand of whoever stands by him)
 	local folk = Workspace:FindFirstChild("LiveNPCs")
 	local girl = folk and folk:FindFirstChild("Boram")
@@ -312,13 +354,21 @@ local function stepSixth(t: number, dt: number)
 		return
 	end
 	local q = g.sixth
+	-- (in the crater he stands up to his full height: server/HunterLive/IslandSixth)
+	local tall = tonumber(spot:GetAttribute("Tall")) or 20
+	if q and q.tall ~= tall then
+		for _, one in q.me.parts do
+			one.p:Destroy()
+		end
+		q, g.sixth = nil, nil
+	end
 	if not q then
 		local JF = client("JejuFilm")
 		if not JF then
 			return
 		end
 		local state = spot:GetAttribute("State")
-		q = { me = JF.sixth(kit(), 20), at = spot.CFrame * F(0, 0, 0), step = 0, pace = 0, hold = 0, awake = if state == "sleeps" then 0 else 1, wake = 1 }
+		q = { tall = tall, hug = 0, me = JF.sixth(kit(), tall), at = spot.CFrame * F(0, 0, 0), step = 0, pace = 0, hold = 0, awake = if state == "sleeps" then 0 else 1, wake = 1 }
 		g.sixth = q
 	end
 	-- (a film has its own of him)
@@ -354,6 +404,7 @@ local function stepSixth(t: number, dt: number)
 	local walks = state == "walks" and way.Magnitude > 0.3
 	q.pace += ((if walks then 1 else 0) - q.pace) * (1 - math.exp(-dt * 3))
 	q.hold += ((if state == "holds" then 1 else 0) - q.hold) * (1 - math.exp(-dt * 7))
+	q.hug += ((if state == "grips" then 1 else 0) - q.hug) * (1 - math.exp(-dt * 6))
 	q.awake += ((if state == "sleeps" then 0 else 1) - q.awake) * (1 - math.exp(-dt * 1.6))
 	q.step += dt * 3.3 * q.pace
 	-- (each time he comes down on an edge of his foot, the stair feels it)
@@ -370,7 +421,7 @@ local function stepSixth(t: number, dt: number)
 			end)
 		end
 	end
-	q.me.place(q.at, { t = t, step = q.step, pace = q.pace, hold = q.hold, awake = q.awake, wake = if q.wokeAt then (t - q.wokeAt) / 2.6 else 1 })
+	q.me.place(q.at, { t = t, step = q.step, pace = q.pace, hold = q.hold, hug = q.hug, awake = q.awake, wake = if q.wokeAt then (t - q.wokeAt) / 2.6 else 1 })
 	-- (how far he shelters: a ring of small lights on the steps)
 	q.ring = q.ring or (function()
 		local list = {}
@@ -542,6 +593,7 @@ local function step(dt: number)
 		grey = false
 	end
 	setGrey(grey, t)
+	setSnow(g.root:GetAttribute("Snow") == true and not (C and C.showing and C.showing()))
 	stepLamps(t, grey)
 	stepHands(t)
 	if g.here then
@@ -549,6 +601,9 @@ local function step(dt: number)
 		stepSixth(t, dt)
 	end
 	stepRiver(t)
+	if g.helps then
+		client("JejuHelps").step(g)
+	end
 end
 function World.start()
 	if g then
@@ -563,7 +618,7 @@ function World.start()
 	folder:SetAttribute("ClientScene", true)
 	folder.Parent = Workspace
 	local o = root:GetAttribute("Origin")
-	g = { t0 = os.clock(), root = root, folder = folder, origin = if typeof(o) == "Vector3" then o else V(-4300, 0, 4900), lamps = {}, hands = {}, seen = 0 }
+	g = { t0 = os.clock(), root = root, folder = folder, origin = if typeof(o) == "Vector3" then o else V(-4300, 0, 4900), lamps = {}, hands = {}, seen = 0, kit = kit }
 	g.conn = RunService.RenderStepped:Connect(function(dt: number?)
 		local ok, why = pcall(step, dt or 1 / 60)
 		if not ok then
@@ -583,6 +638,9 @@ function World.fx(d: any)
 	end
 	if type(d.burnt) == "table" then
 		burnt(d.burnt)
+	end
+	if type(d.help) == "table" then
+		client("JejuHelps").show(g, d.help)
 	end
 	if d.hand and typeof(d.hand.model) == "Instance" then
 		for _, h in g.hands do

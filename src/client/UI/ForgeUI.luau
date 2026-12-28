@@ -140,13 +140,10 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		body.Position = UDim2.fromOffset(0, 0)
 		body.Size = UDim2.new(1, 0, 1, -footH)
 	end
-	-- (the page starts under Roblox's own buttons and the game's top row)
+	-- (the page starts under Roblox's own buttons and the game's top row. Roblox counts places from under its bar: a
+	-- layer that covers the bar starts above nought)
 	local function under(): number
-		local top = 58
-		pcall(function()
-			top = math.max(36, (game:GetService("GuiService"):GetGuiInset()).Y)
-		end)
-		return math.max(0, top - Kit.measure(screen, "AbsolutePosition").Y)
+		return math.max(0, -Kit.measure(screen, "AbsolutePosition").Y)
 	end
 	local function place()
 		local drop = under()

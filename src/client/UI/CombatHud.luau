@@ -853,7 +853,29 @@ function CombatHud:stepEnding(dt: number)
 	end
 	e.t += dt
 	if self.scene() and e.t < 8 then
+		e.seen = true
 		return
+	end
+	-- THE BOSS'S CHEST FIRST: the results lay over it the moment the boss fell, and the owner couldn't get at it. They
+	-- come once it is open and what was in it has been read; or outside, on the card there
+	if e.d.state == "won" and (tonumber(e.d.hoard) or 0) > 0 then
+		if not e.waits then
+			e.waits = true
+			if not e.seen then
+				self:moment({ title = "GATE CLEARED", sub = "Open the boss's chest.", color = K.heal, hold = 2.2 })
+			end
+		end
+		e.after = 0
+		return
+	elseif e.waits then
+		e.after += dt
+		local reading = false
+		pcall(function()
+			reading = (require(script.Parent:WaitForChild("ChestPop")) :: any).up() == true
+		end)
+		if e.after < 1.4 or (reading and e.after < 20) then
+			return
+		end
 	end
 	self.ending = nil
 	-- (you walked out of it: the card outside has all of it, client/UI/GateCard)
@@ -866,14 +888,14 @@ function CombatHud:got(d: any)
 	self.s.got = d.total
 	self.trackKey = nil
 	self:paintTracker()
-	if not self.summaryFrame and not self.ending then
+	if not self.summaryFrame and (not self.ending or self.ending.waits) then
 		self.picks:add(d)
 	end
 end
 
 -- what a friend beside you just found (one thing, the best of it): the same small line, with their name
 function CombatHud:mateGot(d: any)
-	if not self.summaryFrame and not self.ending then
+	if not self.summaryFrame and (not self.ending or self.ending.waits) then
 		self.picks:mate(d)
 	end
 end
@@ -2509,7 +2531,9 @@ function CombatHud:summary(d: any)
 		self:powersLine(f, self.gatePowers, 8)
 	end
 	local two = d.kind ~= "duel" and not d.early
-	local go = Kit.button({ name = "Continue", style = if nx then "secondary" else "primary", cut = 10, text = if two then "Stay in the city" else "Continue", textSize = if two then 14 else 17, size = UDim2.fromScale(1, 1), zIndex = 21, parent = foot })
+	-- (still in there: the button takes you out, and the X only closes this. It said "Stay in the city" inside a Gate)
+	local inside = two and d.state == "won" and self.s.dungeon ~= nil and self.s.dungeon.id == d.id
+	local go = Kit.button({ name = "Continue", style = if nx then "secondary" else "primary", cut = 10, text = if inside then "Leave the Gate" elseif two then "Stay in the city" else "Continue", textSize = if two then 14 else 17, size = UDim2.fromScale(1, 1), zIndex = 21, parent = foot })
 	-- (read, and closed by hand: with nothing more since, the card outside has nothing to add)
 	local function read()
 		local now = self.s.dungeon
@@ -2523,9 +2547,11 @@ function CombatHud:summary(d: any)
 			self:act("next", { stay = true })
 		end
 		read()
-		self:act("continue")
+		self:act(if inside then "leave" else "continue")
 	end
 	go.Activated:Connect(stay)
+	-- (closed, and nothing else: whoever said yes to the next Gate still goes along. Escape and B do the same)
+	Kit.closeButton(whole, read, 24)
 	-- (and the same way home as the corner's MY LIFE)
 	if two then
 		local life = Kit.button({ name = "MyLife", text = "Back to my life", textSize = 14, cut = 10, size = UDim2.new(0.5, -4, 1, 0), position = UDim2.fromScale(1, 0), anchor = Vector2.new(1, 0), zIndex = 21, parent = foot, onClick = function()
@@ -2550,7 +2576,7 @@ function CombatHud:summary(d: any)
 	self.summaryFrame, self.summaryPage = whole, f
 	self:paintNext()
 	pcall(self.paintTracker, self)
-	Layers.open(whole, { kind = "results", close = stay })
+	Layers.open(whole, { kind = "results", close = read })
 	self:paintFound()
 end
 -- every Hunter's row on the results, as they stand now
@@ -2648,7 +2674,7 @@ function CombatHud:paintNext()
 	elseif #others > 0 then
 		what, who = "NEXT GATE", string.format("%s  ·  %s can follow you", rank, names(others))
 	else
-		what, who = "NEXT GATE", string.format("%s  ·  %s danger", rank, tostring(x.word or "Low"))
+		what, who = "NEXT GATE", string.format("%s  ·  %s", rank, if type(x.pull) == "string" then x.pull else tostring(x.word or "Low") .. " danger")
 	end
 	if n.wait then
 		what, who = "GOING IN", rank

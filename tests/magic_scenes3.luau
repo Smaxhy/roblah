@@ -529,7 +529,7 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 		want = function(r)
 			return { { r.share[1] > 1 and r.share[1] < 1.35, "held, it is worth all of it" }, { r.share[2] > 0.05 and r.share[2] < 0.6, "at the side they are only brushed" } }
 		end,
-		shots = { 0.5, 2, 2.76 }, words = { "Seven beams, wide as a fan.", "Hold: they close on one point.", "Let go: all seven are one white flash." },
+		shots = { 0.5, 2, 3.6 }, words = { "Seven beams, wide as a fan.", "Hold: they close on one point.", "Let go: one white flash, and a rainbow stands where it went." },
 		eye = { 22, 21, 14 }, look = { 0, 1, -18 },
 	})
 	add({

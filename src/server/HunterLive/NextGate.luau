@@ -204,7 +204,9 @@ function NextGate.install(X: any): any
 		table.sort(yes)
 		table.sort(others)
 		local lead, gone = leadOf(inst, player), ahead(inst)
+		local okP, pull = pcall(Next.pull, player)
 		return {
+			pull = if okP then pull else nil, -- (what one more brings: the next level's gift, or the streak's pay)
 			rank = LETTERS[math.clamp(inc.readRank or 1, 1, 6)], word = X.danger(inc),
 			lead = if lead ~= player then nameOf(lead) else nil, me = onward[player] or nil,
 			yes = yes, others = others, gone = if gone then nameOf(gone) else nil,

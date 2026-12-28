@@ -198,7 +198,9 @@ local NEAR: { [string]: any } = { tide = { Tide = true, Drowned = true, Town = t
 NEAR.few = { Harbour = true, Peak = true, Land = true }
 NEAR.helps = { Nest = true }
 if JEJU then
-	NEAR = { crossing = { Crater = true }, grey = { Village = true, Harbour = true }, stair = { Crater = true, Paths = true }, world = { Harbour = true } }
+	NEAR = { crossing = { Crater = true }, grey = { Village = true, Harbour = true }, stair = { Crater = true, Paths = true }, world = { Harbour = true }, home = { Harbour = true, Crater = true }, away = { Harbour = true, Land = true } }
+	where.home, where.away = CF.new(0, 8, 762), CF.new(0, 8, 762)
+	lived = { who = { "baek", "boram", "ko", "oh", "pil", "sun", "yuna" }, more = 5, light = true, cloud = true, sixth = true, n = 18 }
 end
 if not only or NEAR[only] then
 	local B = Land.builder(root, V(0, 0, 0))
@@ -392,6 +394,42 @@ if JEJU and (not only or only == "world") then
 	check(me.root.AssemblyLinearVelocity.X > 20, "whoever is in its way is thrown aside", me.root.AssemblyLinearVelocity.X)
 	env.run(6)
 	check(World.running().river == nil, "and nothing of it is left on the stair")
+	-- won: snow on what is high, and in the air; and it stays until the operation is taken away
+	root:SetAttribute("Snow", true)
+	env.run(0.5)
+	check(named("Snowfall") == 1, "snow in the air", named("Snowfall"))
+	root:SetAttribute("Snow", nil)
+	-- the drake's fight: each who helps, once
+	six:SetAttribute("Tall", 30)
+	six:SetAttribute("State", "grips")
+	stand(CF.new(0, 237, -110))
+	local HALL_ = root:GetAttribute("Origin") or roblox.Vector3.new(0, 0, 0)
+	local drake = roblox.Instance.new("Model")
+	local body = roblox.Instance.new("Part")
+	body.Anchored, body.Size, body.CFrame, body.Parent = true, V(12, 14, 20), CF.new(HALL_ + V(0, 244, -150)), drake
+	drake.PrimaryPart = body
+	drake.Name, drake.Parent = "Drake", root
+	local base = #World.running().folder:GetChildren()
+	local function arr(v: any): any
+		return { v.X, v.Y, v.Z }
+	end
+	for _, q in { { id = "steam", fly = 0.9, hands = { arr(HALL_ + V(-9, 238, -62)), arr(HALL_ + V(9, 238, -62)) }, at = { arr(HALL_ + V(-20, 237, -130)), arr(HALL_ + V(20, 237, -130)), arr(HALL_ + V(4, 237, -120)) } },
+		{ id = "rim" }, { id = "light", model = drake, seconds = 3 }, { id = "heal", who = { player.UserId } }, { id = "bell", who = { drake } }, { id = "hold", model = drake, seconds = 6 } } do
+		drake:PivotTo(CF.new(HALL_ + V(0, 244, -150))) -- (the bell has led it out)
+		Ride.fx({ fx = "isle", help = q })
+		env.run(0.4)
+		local n = #(World.running().helps or {})
+		local more = #World.running().folder:GetChildren() - base
+		env.run(1.3)
+		local shown = 0
+		for _, p in World.running().folder:GetDescendants() do
+			shown += if p:IsA("Beam") and p.Enabled and p.Transparency.Keypoints[1].Value < 0.95 then 1 else 0
+		end
+		check(n == 1 and (more > 0 or q.id == "bell") and (shown > 0 or q.id == "bell"), q.id .. ": you see it", string.format("%d pieces, %d lit", more, shown))
+		env.run(7)
+		check(#World.running().helps == 0 and #World.running().folder:GetChildren() == base, "and nothing of it stays", #World.running().folder:GetChildren() - base)
+	end
+	drake:Destroy()
 	six:Destroy()
 	env.run(0.5)
 	check(World.running().sixth == nil, "gone with the operation")
@@ -400,6 +438,42 @@ if JEJU and (not only or only == "world") then
 	check(parts(env.workspace) <= before + 1 and #env.warnings == 0, "nothing left", env.warnings[1] or parts(env.workspace) - before)
 end
 
+if JEJU and (not only or only == "home" or only == "away") then
+	print("the ends, with hardly anybody")
+	local tooth = nil
+	for _, d in root:GetDescendants() do
+		tooth = tooth or (d.Name == "RimTooth" and d) or nil
+	end
+	local color = tooth and tooth.Color
+	lived = { who = { "baek", "oh" }, more = 0, light = false, n = 0 }
+	for _, name in { "home", "away" } do
+		if not only or only == name then
+			Cine.forget()
+			stand(where[name])
+			table.clear(made)
+			local before = parts(env.workspace)
+			local ok, why = Cine.play(film(name))
+			local people, t, white = #made, 0, false
+			while Cine.showing() and t < 10 do
+				env.step(1 / 30)
+				t += 1 / 30
+				white = white or (tooth ~= nil and tooth.Color.B > 0.8)
+			end
+			check(ok and t > 5 and people >= 3 and people <= 6, name .. ": it plays with the few there are", string.format("%s, %d people, %.1f s", tostring(why), people, t))
+			env.run(3)
+			check(given() == nil and parts(env.workspace) <= before + 2, "  and gives all back", given() or parts(env.workspace) - before)
+			if name == "home" and tooth then
+				check(white and tooth.Color == color, "  the mountain was white, and is as it was", tostring(tooth.Color))
+				root:SetAttribute("Snow", true)
+				Cine.forget()
+				Cine.play(film(name))
+				env.run(9)
+				check(tooth.Color.B > 0.8, "  won: it stays white", tostring(tooth.Color))
+				root:SetAttribute("Snow", nil)
+			end
+		end
+	end
+end
 if JEJU then
 	print(if fails == 0 then "Jeju's films: all ok" else fails .. " FAILED")
 	process.exit(if fails == 0 then 0 else 1)

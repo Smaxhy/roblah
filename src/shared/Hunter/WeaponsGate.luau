@@ -79,6 +79,27 @@ G.LIST = {
 	{ id = "fishbone_longbow", name = "What the Sea Left", family = "longbow", grade = 3, element = "frost", place = { "saltflat" }, where = "a Gate that used to be a sea", c = { rgb(232, 228, 210), rgb(96, 84, 70), rgb(214, 206, 184), rgb(110, 230, 240) }, p = {}, desc = "The sea went away. The fish took it personally." },
 	{ id = "anvil_maul", name = "The Apprentice's Anvil", family = "hammer", grade = 3, element = "fire", place = { "caldera", "lavatube", "obsidian", "quarry" }, where = "a Gate of fire and stone", c = { rgb(84, 90, 104), rgb(130, 90, 56), rgb(150, 156, 168), rgb(255, 140, 60) }, p = {}, desc = "Somebody left the shop in a hurry and took the heavy half." },
 	{ id = "moth_daggers", name = "Two Moths, Asleep", family = "daggers", grade = 3, element = "void", c = { rgb(206, 204, 224), rgb(74, 56, 80), rgb(150, 112, 140), rgb(255, 216, 130) }, p = {}, desc = "Move slowly and they sleep. Move fast and you have wings." },
+	-- B
+	{ id = "stag_katars", name = "Stag and Stag", family = "katar", grade = 4, element = "earth", place = { "burrows", "den", "hive", "nest" }, where = "a Gate dug by something small", c = { rgb(58, 74, 66), rgb(70, 48, 36), rgb(206, 164, 92), rgb(150, 240, 150) }, p = {}, desc = "Two beetles who couldn't agree on anything until they met you." },
+	{ id = "kaleidoscope", name = "The Kaleidoscope", family = "prism", grade = 4, element = "holy", place = { "glasswood" }, where = "a Gate made of colored glass", c = { rgb(190, 140, 76), DARK, GOLD, rgb(255, 250, 230) }, p = {}, desc = "It has never shown anybody the same thing twice. Foes don't enjoy it." },
+	{ id = "paperknife", name = "The Paper Knife", family = "spellblade", grade = 4, element = "none", c = { rgb(208, 214, 226), rgb(40, 48, 88), rgb(214, 172, 92), rgb(110, 150, 255) }, p = {}, desc = "It opens letters, and arguments, and doors." },
+	{ id = "portcullis", name = "The Last Gate Down", family = "shieldspear", grade = 4, element = "earth", place = { "bastion", "citadel", "warcamp", "colosseum" }, where = "a Gate somebody built to be held", c = { rgb(142, 140, 146), rgb(70, 50, 42), rgb(80, 84, 96), rgb(255, 196, 110) }, p = {}, desc = "The castle fell. The gate didn't get the message." },
+	{ id = "boiler_fists", name = "Full Steam", family = "gauntlets", grade = 4, element = "fire", c = { rgb(186, 106, 66), rgb(60, 44, 40), rgb(222, 178, 96), rgb(255, 150, 70) }, p = {}, desc = "There's a line on the dial you shouldn't let it pass. It's right there. You just did." },
+	{ id = "late_bloomer", name = "The Late Bloomer", family = "lotus", grade = 4, element = "holy", c = { rgb(96, 156, 104), rgb(92, 70, 56), GOLD, rgb(255, 232, 150) }, p = {}, desc = "Everyone else opened in spring. It was waiting for somebody to need it." },
+	{ id = "leaf_axes", name = "Two That Fell", family = "throwingaxes", grade = 4, element = "wind", place = { "orchard", "grove" }, where = "a Gate where it's always autumn", c = { rgb(222, 118, 50), rgb(116, 78, 50), rgb(176, 128, 70), rgb(255, 210, 110) }, p = {}, desc = "Leaves fall. These two aim." },
+	-- A
+	{ id = "night_shutters", name = "The Night Shutters", family = "tonfa", grade = 5, element = "void", c = { rgb(62, 84, 112), rgb(56, 40, 40), rgb(150, 156, 172), rgb(255, 206, 120) }, p = {}, desc = "There's a light on behind them. Nobody has ever seen who's home." },
+	{ id = "thin_moon", name = "The Thin Moon", family = "karambit", grade = 5, element = "holy", place = { "celestial", "starfall" }, where = "a Gate above the clouds", c = { rgb(228, 232, 246), rgb(34, 40, 78), rgb(180, 188, 220), rgb(180, 214, 255) }, p = {}, desc = "It was cut from the part of the moon nobody was looking at." },
+	{ id = "near_bank", name = "The Near Bank", family = "roundshield", grade = 5, element = "earth", c = { rgb(126, 136, 152), rgb(74, 56, 46), rgb(92, 88, 86), rgb(255, 214, 130) }, p = {}, desc = "Half a bridge. The other half is a bow, and somebody out there is holding it." },
+	{ id = "far_bank", name = "The Far Bank", family = "longbow", grade = 5, element = "earth", c = { rgb(126, 136, 152), rgb(74, 56, 46), rgb(92, 88, 86), rgb(255, 214, 130) }, p = {}, desc = "Half a bridge. The other half is a shield. They were never meant to be this far apart." },
+	{ id = "organ_harp", name = "The Pocket Organ", family = "harp", grade = 5, element = "holy", c = { rgb(214, 206, 196), rgb(96, 58, 40), GOLD, rgb(255, 236, 170) }, p = {}, desc = "It plays one hymn very well. Everybody knows it by the third note." },
+	{ id = "waiting_noon", name = "Noon, Waiting", family = "sundisc", grade = 5, element = "fire", place = { "eclipse", "dyingstar", "saltflat" }, where = "a Gate with something wrong with its sun", c = { rgb(214, 190, 150), rgb(110, 74, 48), rgb(222, 164, 74), rgb(255, 224, 120) }, p = {}, desc = "A sundial with one hour on it. It's nearly that time." },
+	{ id = "stopped_hour", name = "The Stopped Hour", family = "hourglass", grade = 5, element = "void", c = { rgb(204, 214, 232), DARK, rgb(176, 146, 90), rgb(150, 170, 255) }, p = {}, desc = "The sand stopped halfway. So did everything else in the room." },
+	{ id = "tide_and_moon", name = "The Tide and Her Moon", family = "twinorbs", grade = 5, element = "frost", c = { rgb(70, 140, 206), rgb(40, 50, 90), rgb(190, 196, 214), rgb(170, 236, 255) }, p = {}, desc = "One pulls. The other comes when it's called." },
+	-- S
+	{ id = "tally_cleaver", name = "The Tally", family = "cleaver", grade = 6, element = "none", c = { rgb(150, 156, 170), rgb(84, 40, 36), rgb(110, 104, 104), rgb(255, 120, 70) }, p = {}, desc = "One notch for every great thing it has put down. There's room for more." },
+	{ id = "drawbridge", name = "Drawbridge", family = "halberd", grade = 6, element = "earth", place = { "kingsroad", "citadel", "worldspine" }, where = "the road of the old kings", c = { rgb(176, 184, 200), rgb(66, 48, 42), rgb(120, 116, 118), rgb(255, 200, 110) }, p = {}, desc = "Up, it's a tower. Down, it's a road, and whoever stood there is under it." },
+	{ id = "grafted_branch", name = "A Twig From Everyone", family = "rod", grade = 6, element = "holy", c = { rgb(120, 190, 96), rgb(110, 78, 54), GOLD, rgb(255, 236, 160) }, p = {}, desc = "Everybody it ever helped tied something on. It took, all of it." },
 }
 
 -- [weapon id] = { the buff's name, its kind, its own numbers? }  (Hunter/WeaponBuffs)
@@ -93,6 +114,29 @@ G.BUFFS = {
 	lantern_on_a_chain = { "Last Rounds", "mark" },
 	bell_jelly_lamp = { "Slow Tide", "lifesteal" },
 	first_key = { "Every Lock", "precision" },
+	rainline = { "Before the Thunder", "haste" },
+	school_slate = { "Extra Homework", "echo", { chance = 0.22 } },
+	fishbone_longbow = { "Cold Current", "chain" },
+	anvil_maul = { "Hammer Rhythm", "ward" },
+	moth_daggers = { "To the Light", "precision" },
+	stag_katars = { "Grip", "mark" },
+	kaleidoscope = { "Turn It Again", "chain" },
+	paperknife = { "Second Draft", "echo", { chance = 0.24 } },
+	portcullis = { "The Last Bar", "ward" },
+	boiler_fists = { "Pressure", "finisher" },
+	late_bloomer = { "Slow and Sure", "lifesteal" },
+	leaf_axes = { "Windfall", "haste" },
+	night_shutters = { "Lights Out", "precision" },
+	thin_moon = { "By Moonlight", "echo", { chance = 0.25 } },
+	near_bank = { "Meet Me Halfway", "ward" },
+	far_bank = { "I Can See You From Here", "mark" },
+	organ_harp = { "All the Stops", "lifesteal" },
+	waiting_noon = { "Long Shadows", "mark" },
+	stopped_hour = { "Ten to", "haste" },
+	tide_and_moon = { "Low Water", "chain" },
+	tally_cleaver = { "Room for One More", "execute" },
+	drawbridge = { "The King's Road", "nova" },
+	grafted_branch = { "Something From Everyone", "lifesteal" },
 }
 
 -- WHAT THEY DO (Hunter/WeaponTraits reads these with its own: `v` at each of its three ranks). Every one of
@@ -108,11 +152,42 @@ G.TRAITS = {
 	{ id = "gravelight", name = "Grave Lights", v = { 0.4, 0.5, 0.65 }, pct = true, text = "A foe you finish leaves a small light for ten seconds. Dash through it and your next blow counts as from behind, lands %s harder, and some of your MP comes back.", last = 10, radius = 7, mp = 0.06, most = 4 },
 	{ id = "drift", name = "Drift", v = { 0.8, 1, 1.3 }, pct = true, text = "Whoever you heal has a jellyfish beside them for eight seconds. A foe that strikes them is stung for %s of a blow, and slowed.", last = 8, cd = 1 },
 	{ id = "doors", name = "Every Door", v = { 0.7, 0.9, 1.15 }, pct = true, text = "Every fourth blow comes out of a small Gate behind the foe: it counts as from behind, and takes %s of a blow more.", every = 4 },
+	-- (the second lot: server/HunterLive/GateGearMore, client/GearFxMore)
+	{ id = "rain", name = "Still Raining", v = { 0.45, 0.55, 0.7 }, pct = true, text = "A heavy string ends in rain: three lines of it come down one behind the other, and each takes %s of a blow from whatever stands there." },
+	{ id = "sums", name = "Up to Five", v = { 1.3, 1.6, 2 }, blows = true, text = "Every blow chalks a line over the foe. The fifth is struck through the other four, for %s blows more.", count = 5, shift = "grow" },
+	{ id = "shoal", name = "The Shoal", v = { 0.55, 0.7, 0.9 }, pct = true, text = "Every third shot that lands brings a shoal of bone fish with it. They swim on through everything in line, %s of a blow each.", count = 3 },
+	{ id = "heat", name = "Struck Hot", v = { 0.4, 0.5, 0.62 }, pct = true, text = "Every blow you take heats the anvil, three times at most. Your next string ender rings it: a circle of sparks, %s of a blow for each time.", most = 3 },
+	{ id = "wings", name = "Wide Awake", v = { 0.28, 0.35, 0.45 }, pct = true, text = "A dash wakes the moths for four seconds. While their wings are open one flies out with each blow and takes %s of it again.", last = 4, shift = "open" },
+	{ id = "pinch", name = "Pinch", v = { 0.7, 0.9, 1.15 }, pct = true, text = "The jaws stand open. The next string ender shuts them on the foe: it is held for a second, and %s of a blow goes with it. They open again in four.", cd = 4, hold = 1, shift = "open" },
+	{ id = "facets", name = "Six Colors", v = { 0.45, 0.6, 0.75 }, pct = true, text = "A move or a heavy string that lands breaks into colors: one flies to each of the five foes nearest it and takes %s of a blow.", },
+	{ id = "ink", name = "Full Stop", v = { 0.8, 1, 1.3 }, pct = true, text = "Each string ender writes a line from the last one to this. Three, and the sentence is finished: all it touched take %s of a blow and are drawn together.", count = 3, last = 10 },
+	{ id = "gatefall", name = "Gate Down", v = { 0.8, 1, 1.3 }, pct = true, text = "A foe that strikes you has a gate dropped on it: half its blow is stopped, it can't move for a moment, and it takes %s of one of yours. Every seven seconds.", cd = 7, hold = 1.4 },
+	{ id = "steam", name = "Full Steam", v = { 1.2, 1.5, 1.9 }, blows = true, text = "Light blows fill the boiler, five at most. A heavy string ender opens the valve: steam throws back what's ahead of you, up to %s blows' worth.", most = 5, shift = "grow" },
+	{ id = "bloom", name = "In Bloom", v = { 0.6, 0.8, 1 }, pct = true, text = "Each heal opens a ring of petals. When all five are open the next one sets them free: everyone near is healed a little more and foes take %s of a blow.", most = 5, radius = 14, share = 0.05, shift = "grow" },
+	{ id = "fall", name = "Coming Home", v = { 0.6, 0.75, 0.95 }, pct = true, text = "Every fourth throw, both leaves come home the long way and take %s of a blow from everything they pass.", count = 4 },
+	{ id = "shutter", name = "Somebody's Home", v = { 0.7, 0.9, 1.15 }, pct = true, text = "Dash, and a lit window stands where you were. Whoever lives there reaches out for the foes round it: %s of a blow each, and they're slowed.", cd = 3, radius = 10 },
+	{ id = "moon", name = "Full Moon", v = { 1.3, 1.6, 2 }, blows = true, text = "Each blow makes the moon over you rounder. When it's full your next string ender brings it down: %s blows to all it lands on.", count = 8 },
+	{ id = "span", name = "The Other Side", v = { 0.3, 0.38, 0.48 }, pct = true, text = "A bridge of light joins you to the ally nearest you. Foes on it are slow and take %s of a blow each second. If they hold the other bank it takes twice that, and nothing hits either of you as hard.", range = 48 },
+	{ id = "hymn", name = "Three Notes", v = { 0.4, 0.5, 0.65 }, pct = true, text = "Whoever you heal carries the hymn: their next three blows each ring out for %s of one of yours.", count = 3, last = 12 },
+	{ id = "noon", name = "High Noon", v = { 1.2, 1.5, 1.9 }, blows = true, text = "Every fourteen seconds of a fight it's noon: the sun stands over that spot for three seconds, heals who is in it and takes %s blows in all from foes.", every = 14, radius = 13, share = 0.015 },
+	{ id = "halt", name = "Not Yet", v = { 0.35, 0.45, 0.55 }, pct = true, text = "A move or a heavy string stops the clock of what it hits for two seconds. Then %s of all you did to it meanwhile happens again, up to three blows.", cd = 9, hold = 2 },
+	{ id = "tide", name = "Ebb and Flood", v = { 0.8, 1, 1.25 }, pct = true, text = "End a light string and the moon pulls foes together. End a heavy one and the sea comes in: a wave throws them back and takes %s of a blow." },
+	{ id = "tally", name = "The Count", v = { 0.12, 0.15, 0.19 }, pct = true, text = "The blade keeps count of the Gate bosses you've put down, for good: a notch at 1, 5, 15, 40, 100 and 250. Each notch is one more cut in your heavy string ender, %s of a blow.", shift = "grow" },
+	{ id = "lowered", name = "Lower the Bridge", v = { 1, 1.25, 1.6 }, blows = true, text = "A heavy string ender lowers the bridge: %s blows to all under it, and they can't get up for a moment. For five seconds you're safer on it, and so is anyone with you.", cd = 6, last = 5, shift = "open" },
+	{ id = "twigs", name = "It Took", v = { 0.004, 0.005, 0.0065 }, pct = true, text = "Each heal grows another spray of leaves, six at most in one Gate. A leaf from every one flies to whoever else is hurt the most: %s of their Health each.", most = 6, shift = "grow" },
 }
 G.TRAIT_OF = {
 	antler_axe = "stagrush", skiff_anchor = "anchor", nave_candlestick = "candles", wardrobe_shears = "snip", field_guide = "notes",
 	toadstool_parasol = "fairyring", mainspring_bow = "wound", lantern_on_a_chain = "gravelight", bell_jelly_lamp = "drift", first_key = "doors",
+	rainline = "rain", school_slate = "sums", fishbone_longbow = "shoal", anvil_maul = "heat", moth_daggers = "wings",
+	stag_katars = "pinch", kaleidoscope = "facets", paperknife = "ink", portcullis = "gatefall", boiler_fists = "steam", late_bloomer = "bloom", leaf_axes = "fall",
+	night_shutters = "shutter", thin_moon = "moon", near_bank = "span", far_bank = "span", organ_harp = "hymn", waiting_noon = "noon", stopped_hour = "halt",
+	tide_and_moon = "tide", tally_cleaver = "tally", drawbridge = "lowered", grafted_branch = "twigs",
 }
+-- how far a weapon's own parts turn when it opens (client/WeaponShift; degrees, 20 if it isn't here), and
+-- whether they beat while they are open
+G.OPEN = { stag_katars = -17, moth_daggers = -26, drawbridge = -70 }
+G.BEAT = { moth_daggers = 15 }
 
 for _, w in G.LIST do
 	w.gate = true

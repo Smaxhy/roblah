@@ -5,6 +5,7 @@
 
 	SECTIONS (Collection.sections):
 		arms       the legendary arms (Hunter/Weapons: every one-of-a-kind weapon)
+		keeps      the weapons one kind of place keeps to itself (Hunter/WeaponsGate `place`)
 		families   weapon families held (Hunter/Weapons.FAMILIES: ninety)
 		wearables  the Journal's wearables (JourneyQuests.WEARABLES; a pending one counts, and
 		           says it's pending until the wearables catalog has it)
@@ -71,6 +72,20 @@ function Collection.sections(pack: any): { any }
 		end
 	end
 	table.insert(out, { id = "arms", name = "Legendary Arms", entries = arms })
+	-- what one kind of place keeps: where to look is no secret, what it is comes with the first one found
+	local keeps = {}
+	for _, w in (if Weapons then Weapons.list else {}) do
+		if w.place then
+			local fam = Weapons.FAMILIES[w.family]
+			table.insert(keeps, { id = w.id, name = w.name, grade = w.grade, sub = string.format("%s · %s", Weapons.GRADES[w.grade], w.where) })
+		end
+	end
+	table.sort(keeps, function(a, b)
+		return if a.grade ~= b.grade then a.grade < b.grade else a.name < b.name
+	end)
+	if #keeps > 0 then
+		table.insert(out, { id = "keeps", name = "What Places Keep", entries = keeps })
+	end
 	local fams = {}
 	if Weapons then
 		for _, f in Weapons.FAMILY_ORDER or {} do
@@ -154,6 +169,7 @@ Collection.RARE_LIVES = {
 Collection.MILESTONES = { 25, 50, 75, 100 }
 Collection.REWARDS = {
 	arms = { { renown = 10 }, { renown = 25, perk = "perk_hunter_blood" }, { renown = 40, wearable = "jr_house_banner" }, { renown = 80, title = "Keeper of Legends" } },
+	keeps = { { renown = 10 }, { renown = 20 }, { renown = 35 }, { renown = 70, title = "Knows Where to Look" } },
 	families = { { renown = 5 }, { renown = 10, perk = "perk_early_drills" }, { renown = 20 }, { renown = 40, title = "Master of Arms" } },
 	wearables = { { renown = 5 }, { renown = 10 }, { renown = 15, perk = "perk_known_name" }, { renown = 30, title = "Best Dressed in the Guild Quarter" } },
 	relics = { { renown = 10 }, { renown = 20, perk = "perk_steady_hands" }, { renown = 30 }, { renown = 60, title = "Relic Keeper" } },
@@ -170,7 +186,7 @@ Collection.REWARDS = {
 function Collection.book(lg: any): any
 	lg.book = lg.book or {}
 	local b = lg.book
-	for _, k in { "arms", "families", "wearables", "relics", "gates", "dungeons", "bosses", "fates", "titles", "crises", "lives" } do
+	for _, k in { "arms", "keeps", "families", "wearables", "relics", "gates", "dungeons", "bosses", "fates", "titles", "crises", "lives" } do
 		b[k] = b[k] or {}
 	end
 	return b
@@ -183,7 +199,8 @@ function Collection.fold(pack: any, lg: any, life: any, fates: any?)
 	local jr = life and life.jr
 	if jr then
 		for base in jr.c.uniq or {} do
-			b.arms[base] = true
+			local w = Weapons and Weapons.byId[base]
+			b[if w and w.place then "keeps" else "arms"][base] = true
 		end
 		for id in jr.relics or {} do
 			b.relics[id] = true
@@ -255,6 +272,9 @@ function Collection.fold(pack: any, lg: any, life: any, fates: any?)
 				local w = base and Weapons.byId[base]
 				if w then
 					b.families[w.family] = true
+					if w.place then
+						b.keeps[base] = true
+					end
 				end
 			end
 			look(life.gear and life.gear.weapon)
