@@ -176,6 +176,7 @@ Voices.VOICES = {
 		hawk = { { "flier.flap", 0.6 }, { "ab.whoosh", 0.5, 1.3 } }, dive = { { "#hit", 0.9 } }, charge = { { "beast.growl", 0.9 }, { "ab.whoosh.big", 0.7 } }, meet = { { "#boom", 1 } },
 	},
 	march = {
+		plant = { { "ab.whoosh.big", 0.8, 0.7 }, { "earth.quake", 0.8, 1, 0.2 }, { "gate.swoosh", 0.4, 0.8, 0.1 } }, arrive = { { "metal.clang", 0.45, 1.1 }, { "ab.release", 0.35 } },
 		ride = { { "ab.whoosh.big", 0.7, 0.8 }, { "earth.rumble", 0.5 } }, join = { { "ab.dash", 0.5 } }, heap = { { "metal.clang", 0.6 }, { "#boom", 0.7 } },
 		form = { { "metal.clang", 0.5, 0.8 }, { "ab.release.heavy", 0.5 } }, push = { { "#hit", 0.35 } }, charge = { { "ab.whoosh.big", 0.8 }, { "earth.rumble", 0.6 } },
 		gate = { { "gate.down", 0.8, 0.8 }, { "arcane.morph", 0.5 } }, rank = { { "gate.swoosh", 0.6 }, { "metal.clang", 0.35, 0.9 } }, salute = { { "#boom", 1 }, { "blade.draw", 0.7 } },

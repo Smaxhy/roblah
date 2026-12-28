@@ -1161,7 +1161,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		crash = function(d, I)
 			local P = K.lookOf(I)
 			local g, r, k = floorOf(I, I.at), I.radius, d.k or 1
-			for j = 1, 3 do
+			for j = 1, 6 do
 				T.drop(d.n, "crown" .. j, 0.12)
 			end
 			T.land(I, I.at, r, 0.7 + k * 0.1)

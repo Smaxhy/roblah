@@ -383,7 +383,10 @@ function Together.step(now: number)
 						table.insert(near, o.DisplayName)
 					end
 				end
-				if #near > 0 then
+				local F = S.HunterLive and S.HunterLive.friends
+				if #near > 0 and F and F.toldOf and F.toldOf[player] then
+					st.together[crew.id] = true -- (friends: said the moment they were one party)
+				elseif #near > 0 then
 					st.together[crew.id] = true
 					push(player, { toast = "Your party is together: " .. table.concat(near, ", ") .. ". Go into a Gate together and everyone gets their own drops." })
 				end

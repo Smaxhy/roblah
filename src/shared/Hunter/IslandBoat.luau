@@ -127,6 +127,33 @@ function Boat.build(B: any, cf: CFrame, o: any)
 		end
 	end
 end
+-- one of the boxes she carries for a nurse: white boards, two iron bands, a cross on every side, a lid
+-- (server/HunterLive/IslandActs stands them on deck; what isn't put out in time burns them)
+function Boat.box(parent: any, stands: CFrame, s: number): (Model, BasePart)
+	local m = Instance.new("Model")
+	m.Name = "ReliefBox"
+	local function part(name: string, size: Vector3, at: CFrame, color: Color3, mat: any, solid: boolean?): BasePart
+		local p = Instance.new("Part")
+		p.Name, p.Anchored = name, true
+		p.CanCollide, p.CanQuery, p.CanTouch = solid == true, solid == true, false
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		p.Size, p.CFrame, p.Color, p.Material = size, at, color, mat
+		p.Parent = m
+		return p
+	end
+	m.PrimaryPart = part("BoxBody", V(s, s * 0.76, s), stands * CFrame.new(0, s * 0.38, 0), C(232, 232, 224), M.WoodPlanks, true)
+	for _, y in { 0.12, 0.62 } do
+		part("BoxBand", V(s + 0.12, 0.24, s + 0.12), stands * CFrame.new(0, s * y, 0), C(96, 104, 112), M.Metal)
+	end
+	local lid = part("BoxLid", V(s + 0.24, 0.34, s + 0.24), stands * CFrame.new(0, s * 0.76 + 0.17, 0), C(214, 216, 210), M.WoodPlanks)
+	for side = 0, 3 do
+		local face = stands * A(0, side * pi / 2, 0) * CFrame.new(0, s * 0.38, -s / 2 - 0.05)
+		part("BoxCross", V(s * 0.36, s * 0.11, 0.1), face, C(52, 148, 190), M.SmoothPlastic)
+		part("BoxCross", V(s * 0.11, s * 0.36, 0.1), face, C(52, 148, 190), M.SmoothPlastic)
+	end
+	m.Parent = parent
+	return m, lid
+end
 -- half the deck's width at z (where feet can be)
 function Boat.half(z: number): number
 	for k = 1, #LINE - 1 do

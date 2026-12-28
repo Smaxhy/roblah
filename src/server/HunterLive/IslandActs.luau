@@ -50,7 +50,7 @@ function Acts.install(c: any): any
 	if not T then
 		-- (no story written for this island: nothing here has anything to say)
 		return setmetatable({
-			act = 0, bonus = {},
+			act = 0, bonus = {}, sky = false,
 			below = function(): boolean
 				return false
 			end,
@@ -164,6 +164,12 @@ function Acts.install(c: any): any
 		return true
 	end
 	A.speak, A.stand, A.leave = speak, stand, leave
+	-- the act's own light (A.sky: what it is now, for whatever puts its own light over it for a while: the ash on Jeju)
+	local function light(stage: string)
+		A.sky = stage
+		R.light(run.arc, stage)
+	end
+	A.light = light
 	local function closest(pos: Vector3, r: number): Vector3?
 		local best, d = nil, r
 		for _, p in ashore() do
@@ -232,7 +238,7 @@ function Acts.install(c: any): any
 			end
 		end
 		local d: any = {
-			kind = "islandFilm", film = id, island = def.route, title = F.title, sub = F.sub, kicker = F.kicker, rank = math.clamp(run.rank or 6, 1, 6), hold = long,
+			kind = "islandFilm", film = id, story = run.arc, island = def.route, title = F.title, sub = F.sub, kicker = F.kicker, rank = math.clamp(run.rank or 6, 1, 6), hold = long,
 			origin = { run.origin.X, run.origin.Y, run.origin.Z },
 		}
 		for k, v in more or {} do
@@ -287,6 +293,7 @@ function Acts.install(c: any): any
 	-- the boat lies still in the fairway, south of the island: the water runs past her (client/SaltwindFilm
 	-- gives her the wake), so nobody slides on her deck. The people in the water drift by for the same reason
 	local ride, landing = T.ride, T.landing
+	local FIRST = ride and ride.choice[1].id -- (where people wait: what a draw means, and who is left behind otherwise)
 	local boat: any = nil
 	local function builder(name: string): (any, Model)
 		local Land = require(script.Parent:WaitForChild("IslandLand")) :: any
@@ -331,17 +338,26 @@ function Acts.install(c: any): any
 		local Boat = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("IslandBoat")) :: any
 		local B, model = builder("RideBoat")
 		local at = CFrame.new(ride.at[1], ride.at[2], ride.at[3])
-		boat = { hull = CFrame.new(run.origin) * at, model = model, votes = {}, boards = {}, n = 0, adrift = {}, said = 0 }
-		Boat.build(B, at, { hull = Color3.fromRGB(58, 104, 150), trim = Color3.fromRGB(240, 238, 230), name = ride.boat, sign = L.Map.signText, deck = ride.deck })
+		boat = { hull = CFrame.new(run.origin) * at, model = model, votes = {}, boards = {}, n = 0, adrift = {}, fires = {}, came = {}, said = 0 }
+		Boat.build(B, at, { hull = if ride.hull then rgb(ride.hull) else Color3.fromRGB(58, 104, 150), trim = if ride.trim then rgb(ride.trim) else Color3.fromRGB(240, 238, 230), name = ride.boat, sign = L.Map.signText, deck = ride.deck })
 		-- (what a relief boat carries: stores lashed down by the rail, a lamp, a radio on the wheelhouse's wall)
 		local wood = Color3.fromRGB(170, 132, 88)
 		local function here(x: number, z: number, up: number): Vector3
 			return at:PointToWorldSpace(V(x, ride.deck + up, z))
 		end
-		for _, q in { { -7.2, 3.6, 3.2, 0.1 }, { -7.2, 3.4, 2.4, 0.3, 3.2 }, { 7.4, -2.6, 3, 0.2 } } do
+		for _, q in if ride.boxes then {} else { { -7.2, 3.6, 3.2, 0.1 }, { -7.2, 3.4, 2.4, 0.3, 3.2 }, { 7.4, -2.6, 3, 0.2 } } do
 			B.put("Crate", here(q[1], q[2], q[3] / 2 + (q[5] or 0)), V(q[3], q[3], q[3]), wood, Enum.Material.WoodPlanks, true, CFrame.Angles(0, q[4], 0), { role = "crate" })
 		end
-		B.put("Barrel", here(7.6, -6.2, 1.9), V(2.8, 3.8, 2.8), Color3.fromRGB(120, 92, 70), Enum.Material.WoodPlanks, true, nil, { role = "barrel" })
+		if not ride.boxes then
+			B.put("Barrel", here(7.6, -6.2, 1.9), V(2.8, 3.8, 2.8), Color3.fromRGB(120, 92, 70), Enum.Material.WoodPlanks, true, nil, { role = "barrel" })
+		end
+		-- (what the fires are about: white boxes with a cross on them. Whoever is in one of them pushes its lid up)
+		boat.boxes = {}
+		for k, q in ride.boxes or {} do
+			local stands = boat.hull * CFrame.new(q[1], ride.deck, q[2]) * CFrame.Angles(0, q[4], 0)
+			local m, lid = Boat.box(model, stands, q[3])
+			boat.boxes[k] = { model = m, lid = lid, at = stands.Position, who = q.who, size = q[3] }
+		end
 		local rx = CFrame.new(deck(ride.radio[1], ride.radio[2], 3.6))
 		local set = Instance.new("Model")
 		set.Name = "DeckRadio"
@@ -384,7 +400,7 @@ function Acts.install(c: any): any
 			end
 		end
 		run.deck = deck(0, 1, 3.2)
-		R.light(run.arc, "crossing")
+		light("crossing")
 	end
 	-- where a boat puts somebody down: on deck while she sails; afterwards where the others are
 	function A.berth(player: any, spot: Vector3, look: Vector3): (Vector3, Vector3)
@@ -403,7 +419,7 @@ function Acts.install(c: any): any
 			local q = ride.berths[(boat.n - 1) % #ride.berths + 1]
 			boat.berth = boat.berth or {}
 			boat.berth[u] = q
-			tell(player, { fx = "isle", sea = true, boat = { boat.hull.Position.X, boat.hull.Position.Y, boat.hull.Position.Z } })
+			tell(player, { fx = "isle", sea = true, arc = run.arc, boat = { boat.hull.Position.X, boat.hull.Position.Y, boat.hull.Position.Z } })
 			return deck(q[1], q[2], 3.2), deck(q[1] * 0.4, q[2] - 60, 3.2)
 		elseif ops.stage == 1 and A.landed and A.early(os.clock()) then
 			local at, to = A.shore()
@@ -426,7 +442,7 @@ function Acts.install(c: any): any
 
 	-- the people in the water. The server says where each is every second; between those the clients move
 	-- them by the same sum (the raft's own attributes: client/SaltwindFilm)
-	local D = ride and ride.adrift
+	local D = ride and ride.adrift or {}
 	local function driftAt(f: any, t: number): Vector3
 		local z = D.from + D.speed * (t - f.def[1])
 		return boat.hull:PointToWorldSpace(V(f.def[2] * D.out, 4.3, z))
@@ -519,9 +535,120 @@ function Acts.install(c: any): any
 			end
 		end
 	end
+	-- STONES OUT OF THE SKY: each is seen coming, and burns where it falls until somebody puts it out. What burns too
+	-- long has eaten what stood there (fires.keep: what is saved when none of them did)
+	local FD = ride and ride.fires or {}
+	local function stepFires(t: number)
+		for k = 1, #FD do
+			if t >= FD[k][1] and not boat.fires[k] then
+				local at = deck(FD[k][2], FD[k][3])
+				boat.fires[k] = { at = at, state = "falls", t = FD[k][1] }
+				for _, p in ashore() do
+					tell(p, { fx = "isle", stone = { at = { at.X, at.Y, at.Z }, fly = FD.fly, n = k } })
+				end
+			end
+		end
+		for _, f in boat.fires do
+			if f.state == "falls" and t >= f.t + FD.fly then
+				f.state, f.t = "burns", t
+				f.thing = c.thing({
+					name = "HouseFire", at = f.at + V(0, 1.4, 0), size = V(3.4, 2.8, 3.4), color = Color3.fromRGB(255, 130, 50), clear = 0.2, light = 26, float = true, verb = FD.verb, object = FD.object, hold = FD.hold, reach = FD.reach,
+					on = function(player, th)
+						if f.state ~= "burns" then
+							return false
+						end
+						f.state, th.used = "out", true
+						kill(th.part)
+						A.count.deck = (A.count.deck or 0) + 1
+						c.points(player, 1.5)
+						for _, p in ashore() do
+							tell(p, { fx = "isle", hiss = { f.at.X, f.at.Y, f.at.Z } })
+						end
+						return true
+					end,
+				})
+				table.insert(A.things, f.thing)
+			elseif f.state == "burns" and t > f.t + FD.last then
+				f.state, f.thing.used = "burnt", true
+				kill(f.thing.part)
+				-- (the box that stood next to it is coal now)
+				local best, most = nil, 7
+				for _, b in boat.boxes do
+					local far = Kit.flat(b.at, f.at)
+					if not b.burnt and far < most then
+						best, most = b, far
+					end
+				end
+				if best then
+					best.burnt = true
+					for _, q in best.model:GetChildren() do
+						if q.Name == "BoxCross" then
+							kill(q)
+						elseif q:IsA("BasePart") then
+							q.Color = q.Color:Lerp(Color3.fromRGB(38, 34, 34), 0.86)
+						end
+					end
+				end
+			end
+		end
+		-- (the last of them is out, or has gone out by itself: whose boxes they were says what is left)
+		if #FD > 0 and not boat.judged and #boat.fires == #FD then
+			local over = true
+			for _, f in boat.fires do
+				over = over and (f.state == "out" or f.state == "burnt")
+			end
+			if over then
+				boat.judged = true
+				A.judge()
+				local line = FD.said and (if A.saved[FD.keep] then FD.said.kept else FD.said.lost)
+				if line then
+					local w = A.who[line[1]]
+					speak(line[1], line[2], if w then closest(w.at, 30) else nil, 5)
+				end
+			end
+		end
+	end
+	-- (what the fires were about: decided when the last of them is out, or when she lands)
+	function A.judge()
+		if FD.keep and not A.saved[FD.keep] and not A.gone[FD.keep] then
+			local whole = true
+			for _, f in boat.fires do
+				whole = whole and f.state == "out"
+			end
+			if whole then
+				A.saved[FD.keep] = true
+			else
+				A.gone[FD.keep] = true
+			end
+		end
+	end
+	-- somebody who wasn't on deck when she sailed
+	local function stepLater(t: number)
+		for k, q in ride.later or {} do
+			if t >= q[1] and not boat.came[k] then
+				boat.came[k] = true
+				for _, b in boat.boxes do
+					if b.who == q[2] then
+						-- (the lid slides off to one side)
+						b.lid.CFrame = b.lid.CFrame * CFrame.new(-b.size * 0.42, -0.25, 0) * CFrame.Angles(0, 0, 0.5)
+					end
+				end
+				local w = stand(q[2], deck(q[3][1], q[3][2]), deck(q[4][1], q[4][2]))
+				if w and ride.talk[q[2]] then
+					talkTo(q[2], ride.talk[q[2]])
+				end
+			end
+		end
+	end
 	local function waterClear(): boolean
 		for k = 1, #D do
 			if not boat.adrift[k] or boat.adrift[k].state == "adrift" then
+				return false
+			end
+		end
+		for k = 1, #FD do
+			local f = boat.fires[k]
+			if not f or f.state == "falls" or f.state == "burns" then
 				return false
 			end
 		end
@@ -552,6 +679,8 @@ function Acts.install(c: any): any
 		end
 		local t = now - boat.t
 		stepWater(t)
+		stepFires(t)
+		stepLater(t)
 		-- everybody has chosen and nobody is left in the water: no more waiting (the island is still seen first)
 		local chosen = #here > 0
 		for _, p in here do
@@ -567,7 +696,7 @@ function Acts.install(c: any): any
 				return ride.seconds - t
 			end
 		end
-		if chosen and A.filmed.crossing and t < ride.seconds - 5 then
+		if chosen and A.filmed.crossing and (#FD == 0 or waterClear()) and t < ride.seconds - 5 then
 			boat.t = now - (ride.seconds - 5)
 			t = ride.seconds - 5
 			-- (the one thing they have to know before they set foot there)
@@ -621,12 +750,13 @@ function Acts.install(c: any): any
 		end
 		local o, said = choice()
 		boat.landed = true
+		A.judge()
 		A.landed, A.landedAt = o.id, now
 		A.chose.landing = o.id
 		local line = if said then o.said else ride.choice.none
 		speak(line[1], line[2])
 		run.deck = nil
-		R.light(run.arc, "landing")
+		light("landing")
 		local spot, look = A.shore()
 		local old = boat
 		for _, p in ashore() do
@@ -713,7 +843,11 @@ function Acts.install(c: any): any
 			table.insert(A.things, one.thing)
 			table.insert(A.folk, one)
 		end
-		if A.landed ~= "pier" then
+		if q.heart then
+			-- (what somebody here has already carried out into the open)
+			ops.stoneMoved(q.heart.name, run.at(q.heart.at[1], q.heart.at[2], 0, ground))
+		end
+		if A.landed ~= FIRST then
 			-- (they saw her turn: nobody is there when the crew comes by)
 			local at = run.at(landing.left[1], landing.left[2], 0, 5)
 			local m = Instance.new("Model")
@@ -723,7 +857,7 @@ function Acts.install(c: any): any
 			part(m, "HandLamp", V(1.4, 1, 1), CFrame.new(at + V(3.4, 0.7, 1.2)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(255, 206, 120), Enum.Material.Neon, { light = 14, shape = Enum.PartType.Cylinder })
 			m.Parent = run.root
 			table.insert(A.things, { part = m })
-			A.gone.pier = true
+			A.gone[FIRST] = true
 			-- (and a rowing boat on the sand, for the old man)
 			local B, cove = builder("CapeBoat")
 			pcall(function()
@@ -735,11 +869,13 @@ function Acts.install(c: any): any
 	-- where the others stand from now on: the doctor in the camp, Tilda at its radio, the captain by her boat;
 	-- Miss Maud is gone up the hill before anybody can stop her
 	function A.ashore()
-		leave("maud")
+		for _, id in ride.gone do
+			leave(id)
+		end
 		for id, q in T.places or {} do
 			if A.who[id] then
 				stand(id, run.at(q.at[1], q.at[2], 0, q.at.y), run.at(q.look[1], q.look[2], 0))
-				talkTo(id, q.say)
+				talkTo(id, if q.lost and FD.keep and A.gone[FD.keep] then q.lost else q.say)
 			end
 		end
 		local one = A.folk[1]
@@ -757,6 +893,11 @@ function Acts.install(c: any): any
 			return false
 		end
 		return not (q.near and #near(run.camp, q.near) > 0)
+	end
+	-- (where the village had to wait for the crew, one house more is on fire)
+	function A.blaze(): { any }
+		local q = A.landed and landing[A.landed]
+		return q and q.blaze or {}
 	end
 	-- (the swarm saw where the boat went: more of it at once, fewer of it later)
 	function A.extra(wave: number): number
@@ -930,8 +1071,8 @@ function Acts.install(c: any): any
 				end
 			end
 			A.folk = {}
-			if A.landed and not A.saved.pier then
-				A.gone.pier = true
+			if A.landed and not A.saved[FIRST] then
+				A.gone[FIRST] = true
 			end
 			A.pay(1)
 		elseif id == "nest" then
@@ -963,7 +1104,18 @@ function Acts.install(c: any): any
 					table.insert(names, "In the water")
 				end
 			end
-			if inWater then
+			local burns = false
+			for _, f in boat.fires do
+				if f.state == "burns" or f.state == "falls" then
+					burns = true
+					table.insert(marks, Kit.v3t(f.at))
+					table.insert(names, "Fire")
+				end
+			end
+			if burns then
+				v.marks, v.markNames = marks, names
+				v.objective = string.format("Fire on deck! Put it out, before the boxes burn (%d of %d).", A.count.deck or 0, #FD)
+			elseif inWater then
 				v.marks, v.markNames = marks, names
 				v.objective = string.format("People in the water! Throw them a ring from the rail (%d of %d).", A.count.water or 0, #D)
 			elseif not A.filmed.crossing and not boat.votes[player] then
@@ -977,7 +1129,7 @@ function Acts.install(c: any): any
 				end
 				v.objective = string.format("%s. You land in %d s.", table.concat(said, ", "), math.max(1, math.ceil(ride.seconds - t)))
 			else
-				v.objective = string.format("Pier or cape? Choose at one of the two boards at the bow. %d s left.", math.max(1, math.ceil(ride.seconds - t)))
+				v.objective = string.format("%s Choose at one of the two boards at the bow. %d s left.", ride.choice.short, math.max(1, math.ceil(ride.seconds - t)))
 			end
 			return true
 		elseif ops.stage == 1 and waiting() > 0 then
@@ -1011,12 +1163,12 @@ function Acts.install(c: any): any
 	A.names = names
 	function A.sofar(): string?
 		if A.riding() then
-			return "You're aboard the Tern. Talk to the others, then choose at the bow where to land."
+			return ride.choice.aboard
 		end
 		local safe, gone = names(A.saved), names(A.gone)
 		local bits = {}
 		if A.landed then
-			table.insert(bits, if A.landed == "pier" then "The crew landed at the pier." else "The crew landed at the cape.")
+			table.insert(bits, landing[A.landed].told)
 		end
 		if #safe > 0 then
 			table.insert(bits, "Safe: " .. table.concat(safe, ", ") .. ".")

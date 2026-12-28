@@ -651,7 +651,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 		local list: { any } = {}
 		local id, ticks, over = 0, 0, false
 		local widest = ab.radius * 0.62
-		local bite = 0.62 / (ab.duration / 0.4)
+		local bite = 0.5 / (ab.duration / 0.4)
 		c.say("clouds", { at = at, dir = c.look, radius = ab.radius, left = ab.duration + 0.5 })
 		-- (the biggest pool a foe stands in, and how big it is, 0 to 1)
 		local function under(m: any): number?
@@ -670,7 +670,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 				if over then
 					return
 				end
-				c.all(H.monstersIn(p, 3.4), 0.02, p, true)
+				c.all(H.monstersIn(p, 3.4), 0.01, p, true)
 				local new, gone = { at = p, r = 2.9 }, {}
 				local again = true
 				while again do
@@ -712,7 +712,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 				for _, m in H.monstersIn(at, ab.radius * 1.3) do
 					local big = under(m)
 					if big then
-						c.hit(m, 0.4 + 0.3 * math.min(1, big), at)
+						c.hit(m, 0.38 + 0.26 * math.min(1, big), at)
 						table.insert(hit, m)
 					end
 				end

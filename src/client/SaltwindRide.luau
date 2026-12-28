@@ -1,11 +1,12 @@
 --[[
-	THE WAY OVER, AS YOU SEE IT FROM THE DECK (BitLeveling, client). The relief boat lies still on the server
+	THE WAY OVER, AS YOU SEE IT FROM THE DECK (BitLeveling, client), to either island. The relief boat lies still on the server
 	(server/HunterLive/IslandActs), so nobody slides on her; the sea is what moves, and only here:
 
 		SaltwindRide.fx(d)     what the server says ({ fx = "isle", ... }):
 			sea = true, boat = { x, y, z }     you are aboard: the water runs by, white at her bow; gulls;
 			                                   the people in the water drift past without a step in it
 			ring = { from, raft }              somebody threw a ring to them: it flies, and they are drawn in
+			stone = { at, fly }, hiss = at     (Jeju) a glowing stone comes down on deck; a fire put out
 			curtain = seconds, title, line     black for the step ashore, with where you are on it
 	It all stops by itself when the boat has gone or you have. Less of it on Low.
 ]]
@@ -56,10 +57,12 @@ end
 
 local function boatOf(at: Vector3): any
 	for _, c in Workspace:GetChildren() do
-		local root = c:FindFirstChild("Island_saltwind")
-		local b = root and root:FindFirstChild("RideBoat")
-		if b then
-			return b
+		for _, id in { "saltwind", "jeju" } do
+			local root = c:FindFirstChild("Island_" .. id)
+			local b = root and root:FindFirstChild("RideBoat")
+			if b then
+				return b
+			end
 		end
 	end
 	return nil
@@ -129,7 +132,7 @@ end
 
 local function start(d: any)
 	Ride.stop()
-	local Film = client("SaltwindFilm")
+	local Film = client(if d.arc == "jeju" then "JejuFilm" else "SaltwindFilm")
 	local at = d.boat
 	if not (Film and type(at) == "table") then
 		return
@@ -161,6 +164,22 @@ local function start(d: any)
 	K.every = function(f)
 		table.insert(g.ticks, f)
 	end
+	-- (from t0 to t1 on the ride's own clock, once: then it is off the list)
+	K.over = function(t0: number, t1: number, f: (number) -> ())
+		local function step(t: number)
+			if t >= t0 then
+				f(math.clamp((t - t0) / math.max(0.01, t1 - t0), 0, 1))
+				if t >= t1 then
+					local k = table.find(g.ticks, step)
+					if k then
+						g.ticks[k] = function() end
+					end
+				end
+			end
+		end
+		table.insert(g.ticks, step)
+	end
+	g.K = K
 	Film.around(K, g.keel)
 	going = g
 	g.conn = RunService.Heartbeat:Connect(function()
@@ -250,6 +269,49 @@ local function ring(d: any)
 	end)
 end
 
+-- something the mountain threw: seen coming, down on deck with a thud. And a fire put out: steam, a hiss
+local function stone(d: any)
+	local g, Film = going, client("JejuFilm")
+	local at = d.stone and V(d.stone.at[1], d.stone.at[2], d.stone.at[3])
+	if not (g and g.K and at and Film) then
+		return
+	end
+	local fly = math.clamp(tonumber(d.stone.fly) or 1, 0.4, 3)
+	local t0 = os.clock() - g.t0
+	Film.stone(g.K, at + V(-52, 170, -250), at + V(0, 0.6, 0), t0, fly, 1)
+	local S, F2 = client("WorldSfx"), client("CombatFx")
+	pcall(function()
+		S.play("fire.whoosh", at + V(0, 20, -30), { volume = 0.7 })
+	end)
+	task.delay(fly, function()
+		pcall(function()
+			S.play("fire.explode", at, { volume = 0.7 })
+			F2.shake(0.5)
+		end)
+	end)
+end
+local function hiss(at: Vector3)
+	local g = going
+	if not (g and g.K) then
+		return
+	end
+	local t0 = os.clock() - g.t0
+	for i = 1, g.K.many(9, 4) do
+		local q = g.K.egg(V(1, 1, 1), F(at), rgb(224, 222, 220), M.SmoothPlastic, 1) -- art: steam
+		local a = i * 2.4
+		g.K.over(t0 + i * 0.03, t0 + 1.5 + i * 0.04, function(k: number)
+			local s = 1.2 + 3.4 * k
+			q.Size = V(s, s * 0.8, s)
+			q.CFrame = F(at + V(math.cos(a) * 1.8 * k, 0.6 + 6 * k, math.sin(a) * 1.8 * k))
+			q.Transparency = 0.35 + 0.65 * k
+		end)
+	end
+	local S = client("WorldSfx")
+	pcall(function()
+		S.play("fire.sizzle", at, { volume = 0.8 })
+	end)
+end
+
 -- black for the step ashore. It goes by itself, whatever happens to the rest
 local function curtain(d: any)
 	local pg = Players.LocalPlayer and Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
@@ -313,6 +375,12 @@ function Ride.fx(d: any)
 	end
 	if d.ring then
 		ring(d.ring)
+	end
+	if d.stone then
+		stone(d)
+	end
+	if type(d.hiss) == "table" then
+		hiss(V(d.hiss[1], d.hiss[2], d.hiss[3]))
 	end
 	if d.curtain then
 		curtain(d)

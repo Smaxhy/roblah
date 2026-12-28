@@ -324,6 +324,9 @@ Rig.run(h, function()
 	end
 	h.admin({ op = "rank", rank = 1 })
 	h.clearPending()
+	-- (the boss's hoard too, with the plate up. Left shut it comes along on the way out, and the card has more to say)
+	D.takeHoard(me)
+	h.wait(1.5)
 	local sum = pg:FindFirstChild("Summary", true)
 	check(sum ~= nil and press(sum, "Continue"), "the plate read, and closed")
 	D.leave(me)
@@ -422,6 +425,7 @@ Rig.run(h, function()
 	h.wait(1)
 
 	print("7. the plate and the scene")
+	m0 = l.money
 	inst = enter(1)
 	h.wait(2)
 	-- (the rig has no camera to film with: the scene is said to be on, for as long as one lasts)
@@ -439,9 +443,12 @@ Rig.run(h, function()
 	local pay = g and g:FindFirstChild("Pay", true)
 	check(host ~= nil and host.Enabled and g.Visible and pay ~= nil and pay.CRYSTALS.Value.Text == "+0", "then the plate, on a screen that is on, from its first number", pay and pay.CRYSTALS.Value.Text)
 	h.wait(5)
-	-- walking into the light that leads out, no key: the same card
+	-- walking into the light that leads out, no key: the same card, with the hoard they walked past
 	press(g, "Continue")
 	Forge.gain(l, 9)
+	local end7 = inst.rooms[#inst.rooms].layout
+	D.spawnChest(inst, end7.center, end7.floorY, true)
+	m1 = l.money
 	h.wait(1)
 	local light = inst.lights and inst.lights[1]
 	if light then
@@ -451,6 +458,8 @@ Rig.run(h, function()
 	end
 	c = up(true, 12)
 	check(light ~= nil and D.of(me) == nil and c ~= nil and string.find(words(c), "Cleared", 1, true) ~= nil and crystals(c) == "+" .. inst.clears[me].haul.crystals, "out by walking into the light, with more since the plate was read", (light and "" or "no light ") .. words(c))
+	local earned = c and c:FindFirstChild("EARNED", true)
+	check(l.money > m1 and earned ~= nil and earned.Value.Text == "+" .. Money.moneyShort(l.money - m0), "and what was in the boss's hoard, though they left it shut", (l.money - m1) .. ", " .. tostring(earned and earned.Value.Text))
 	press(card(), "Ok")
 	h.wait(1)
 

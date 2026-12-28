@@ -1,10 +1,11 @@
 --!nocheck
 --[[
 	EVERY FAMILY FIGHTS ITS OWN WAY (server/HunterLive/PackWays), staged in real halls on the live server:
-		lune run tests/pack_ways_check [part, 1, 2 or 3; all] (ALL=1: every line)
+		lune run tests/pack_ways_check [part, 1 to 4; all] (ALL=1: every line)
 	Each way does what it says, shows it before it lands, and has its weak moment; a fault in one of them
 	switches only the ways off; nothing of it is left on the dead; and from E to B there are at least eight.
 	(part 3) The Hunters in your party know a pack: they take the one that hangs back, and leave you its leader.
+	(part 4) What comes out into the street is a pack too, and so is what a boss or one of theirs calls up.
 ]]
 local process = require("@lune/process")
 local Rig = require("./npc_rig")
@@ -729,6 +730,220 @@ if part == nil or part == "3" then
 		end
 		check(early == 0, "nobody of yours wakes them before you", early)
 		check(said <= halls, "a word about it at most once a Gate", said .. " in " .. halls)
+	end
+end
+if part == nil or part == "4" then
+	-- ══ IN THE STREET ══ (a break: no hall, no sleep, no horn; houses instead of walls)
+	local player = R.rig.player
+	R.player = player
+	local serial = 0
+	-- who = { { kind, how many }, ... } or how many of whatever comes out; o: { from, spread, far, rank, house, own }
+	local function street(who: any, o: any?): (any, { any }, any)
+		o = o or {}
+		serial += 1
+		local rank = o.rank or 2
+		math.randomseed(4100 + serial * 13)
+		R.rig.dress({ class = "fighter", rank = rank, kind = "typical" })
+		local at_ = V3.new(3000, 0, 3000 + serial * 500)
+		local hrp = player.Character.HumanoidRootPart
+		local hum = player.Character:FindFirstChildOfClass("Humanoid")
+		hrp.CFrame = R.CF.new(at_ + V3.new(0, 3, 0))
+		hum.Health = hum.MaxHealth
+		R.clearSolids()
+		R.groundAt = function()
+			return 0
+		end
+		if o.house then
+			local make = env.Loader.globals.Instance.new
+			local model = make("Model")
+			local wall = make("Part")
+			wall.Name, wall.Size, wall.Anchored, wall.CanCollide = "House", V3.new(o.house.size[1], 30, o.house.size[2]), true, true
+			wall.CFrame = R.CF.new(at_ + V3.new(o.house.at[1], 15, o.house.at[2]))
+			wall.Parent = model
+			model.Parent = env.Loader.globals.workspace
+			R.solid(model)
+		end
+		R.tick(0.05)
+		local id = 990000 + serial
+		local list = nil
+		if type(who) == "number" then
+			list = Npcs.spawnPack(rank, at_ + V3.new(0, 0, -30), id, who)
+		else
+			list = {}
+			local pack = Npcs.streetPack()
+			for _, q in who do
+				for _ = 1, q[2] do
+					local m = Npcs.spawnMonster(rank, at_ + V3.new(0, 0, -30), id, q[1], true)
+					m.formation = pack
+					table.insert(list, m)
+				end
+			end
+		end
+		for i, m in list do
+			local a = (o.from or -math.pi / 2) + (i - (#list + 1) / 2) * (o.spread or 0.35)
+			local y = m.model.PrimaryPart.CFrame.Position.Y
+			m.model:PivotTo(R.CF.new(V3.new(at_.X + math.cos(a) * (o.far or 26), y, at_.Z + math.sin(a) * (o.far or 26))))
+			Npcs.holdLine(m)
+		end
+		local layout = { floorY = 0, center = at_, near = at_, size = env.roblox.Vector2.new(400, 400) }
+		return { done = false, at = 1, rooms = { { kind = "hall", state = "active", monsters = list, layout = layout } } }, list, at_
+	end
+	local function clear(list: { any })
+		for _, m in list do
+			Npcs.removeMonster(m)
+		end
+		R.tick(0.2)
+	end
+	local IDLE = { sleep = true, eat = true, scrap = true, guard = true, heap = true, sit = true, still = true }
+	do
+		-- (what the city puts out when a Gate breaks)
+		local led, slept, over, horns = 0, 0, 0, Pack.count.horns
+		for rank = 1, 4 do
+			local fake, list = street(6, { rank = rank })
+			local g = list[1].formation
+			local one = g ~= nil and g.street == true and not g.plain
+			for _, m in list do
+				one = one and m.formation == g
+			end
+			check(one, "rank " .. rank .. ": those who come out together are one pack")
+			local lead = nil
+			watch(fake, fake.rooms[1], 14, function(now: number)
+				for _, m in list do
+					slept += if m.unaware or IDLE[m.model:GetAttribute("PackAct") or ""] then 1 else 0
+					lead = lead or (m.model:GetAttribute("PackLead") and m)
+					if m.hum.Health > 0 and now % 3 < 0.13 then
+						m.hum.Health = math.max(1, m.hum.Health - m.hum.MaxHealth * 0.1)
+					end
+				end
+				local T = g[player] and g[player].turns
+				if T then
+					local k = 0
+					for _ in T.on do
+						k += 1
+					end
+					-- (a pack has some a rank above or below: how many at once goes by whoever asks)
+					local most = 0
+					for _, m in list do
+						most = math.max(most, Pack.ON[math.clamp(m.rank or rank, 1, 6)])
+					end
+					over = math.max(over, k - most)
+				end
+				return nil
+			end)
+			led += if lead then 1 else 0
+			-- (half of them down: no horn)
+			for i = 1, 3 do
+				list[i].hum.Health = 0
+			end
+			watch(fake, fake.rooms[1], 4, nil)
+			local left = 0
+			for i = 1, 3 do
+				for _, k in { "PackAct", "Eyes", "Feint", "Guarding" } do
+					left += if list[i].model.Parent and list[i].model:GetAttribute(k) ~= nil then 1 else 0
+				end
+			end
+			check(left == 0, "rank " .. rank .. ": nothing of it is left on the dead", left)
+			clear(list)
+		end
+		check(led == 4, "each with one to follow", led .. " of 4")
+		check(slept == 0, "nobody sleeps, eats or stands guard in the street", slept)
+		check(over <= 0, "they take turns", over)
+		check(Pack.count.horns == horns, "and nobody blows for help: a break has waves of its own")
+	end
+	do
+		-- (two waves at once share their turns)
+		local fake, list = street({ { "goblin", 4 } }, { rank = 1 })
+		watch(fake, fake.rooms[1], 4, nil)
+		local old = list[1].formation
+		local new = Npcs.streetPack(old)
+		check(old[player] ~= nil and new[player] == old[player], "the next wave takes its turns with those who are still there")
+		check(new ~= old and new.leader == nil and new.list == nil, "and is a pack of its own")
+		check(next(Npcs.streetPack({ plain = true, [player] = { nextSwing = 0 } })[player] or {}) == nil, "(nothing is taken over from one without a mind)")
+		clear(list)
+	end
+	do
+		-- (a boar and a house: the house stands ten studs behind the Hunter)
+		local fake, list, at_ = street({ { "razorback", 2 } }, { house = { at = { 0, 18 }, size = { 60, 8 } }, far = 24, spread = 0.4 })
+		local faceZ = at_.Z + 14
+		for _, m in list do
+			m.cds.charge = 0
+		end
+		local ran, stuck, dodged, inside = {}, 0, 0, -math.huge
+		watch(fake, fake.rooms[1], 16, function(now: number)
+			for _, m in list do
+				inside = math.max(inside, posOf(m).Z - faceZ)
+				if m.model:GetAttribute("Charging") == "charge" and not ran[m] then
+					ran[m] = now
+				elseif ran[m] and ran[m] > 0 and now - ran[m] > 0.55 then
+					ran[m] = -1
+					dodged += 1
+					return at_ + V3.new(if dodged % 2 == 1 then 20 else -20, 0, 0)
+				end
+				stuck += if m.model:GetAttribute("PackAct") == "stuck" then 1 else 0
+			end
+			return if stuck > 3 then "stop" else nil
+		end)
+		check(dodged > 0 and stuck > 0, "a boar that misses you runs into the house behind you and sticks there", dodged .. " runs")
+		check(inside < 0, "and never through its wall", string.format("%.1f studs", inside))
+		clear(list)
+	end
+	do
+		-- (behind a house: nobody pushes at the wall, and nobody stands there like a post)
+		local fake, list, at_ = street({ { "goblin", 4 } }, { rank = 1, house = { at = { 0, -30 }, size = { 160, 6 } }, far = 60, spread = 0.12 })
+		local stood, worst, wall = {}, 0, 0
+		watch(fake, fake.rooms[1], 12, function(now: number)
+			for _, m in list do
+				local moving = (m._moved or 0) > 0.02 or m.model:GetAttribute("PackAct") ~= nil or (m.busyUntil or 0) > now
+				stood[m] = if moving then 0 else (stood[m] or 0) + 0.125
+				worst = math.max(worst, stood[m])
+				wall += if m._wall then 1 else 0
+			end
+			return nil
+		end)
+		check(worst < 4, "out of your sight they look about, and don't stand there", string.format("%.1f s", worst))
+		local _ = at_
+		clear(list)
+	end
+	do
+		-- (its mind fails: they fight on without it. Goblins: whom the city sends is chance, and archers never ask for a turn)
+		local real = Pack.waits
+		Pack.waits = function()
+			error("a fault, on purpose")
+		end
+		local fake, list = street({ { "goblin", 5 } }, { rank = 2 })
+		local first = #R.hits
+		watch(fake, fake.rooms[1], 12, nil)
+		check(list[1].formation.plain == true, "a fault in its mind switches it off for that wave")
+		check(#R.hits > first, "and they fight on without it", #R.hits - first)
+		Pack.waits, AI.dulled = real, nil
+		clear(list)
+	end
+	do
+		-- (called up: one of those who called it)
+		local inst, room, list = stage(3, { { "orc", 3 } }, { far = 24 })
+		local s = Npcs.spawnSummon("goblin", posOf(list[1]) + V3.new(4, 0, 0), list[1])
+		check(s ~= nil and s.formation == room.formation and s.leash == list[1].leash and s.obstacles == list[1].obstacles, "what one of them calls up fights as one of them, in their hall")
+		watch(inst, room, 4, nil)
+		check(s.lead == nil and not s.unaware and table.find(room.formation.list, s) ~= nil, "it takes its turn, and leads nobody")
+		room.formation.plain = true
+		local t = Npcs.spawnSummon("goblin", posOf(list[1]) + V3.new(4, 0, 0), list[1])
+		check(t ~= nil and t.formation == nil, "(where they fight without a mind it does too)")
+		leave()
+		-- (by a boss in the street: guards, who follow nobody else)
+		local fake, guards = street({ { "goblin", 5 } }, { rank = 1 })
+		local pack = Npcs.streetPack(nil, true)
+		for _, m in guards do
+			m.formation = pack
+		end
+		local crowns = 0
+		watch(fake, fake.rooms[1], 5, function()
+			for _, m in guards do
+				crowns += if m.model:GetAttribute("PackLead") then 1 else 0
+			end
+			return nil
+		end)
+		check(crowns == 0 and pack[player] ~= nil and pack[player].turns ~= nil, "a boss's guards take turns, and none of them wears the mark of a leader")
+		clear(guards)
 	end
 end
 check(AI.dulled == nil, "its mind never failed", AI.dulled)
