@@ -459,10 +459,8 @@ function MAKE.cut(p: any, _k: any): boolean
 	p.Shape = Enum.PartType.CornerWedge
 	p.Material = Enum.Material.Glass
 	local s = p.Size
-	if p:GetAttribute("WorldRole") == "crystal_shard" and math.min(s.X, s.Y, s.Z) >= 1.5 and not low() then
-		-- (you look into it: its mesh takes both from this part, client/KitDresser)
-		p.Transparency = math.max(p.Transparency, 0.36)
-		stoneSoon(p, "heart")
+	if p.Transparency >= 0.2 and p:GetAttribute("WorldRole") == "crystal_shard" and math.min(s.X, s.Y, s.Z) >= 1.5 and not low() then
+		stoneSoon(p, "heart") -- (one you can look into; the world kit draws the glass, client/KitDresser)
 	end
 	return true
 end

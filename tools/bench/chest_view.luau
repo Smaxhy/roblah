@@ -5,7 +5,7 @@
 	row: every design side by side on the floor of a hall     boss: the boss's hall, from the way in, up to it, open
 	open: one opening in six frames                           plain: the same where the place builds no meshes
 	drops: weapon boxes and crystals of every rank, and the vein     case: a box comes down, stands up, opens (RANK)
-	break: a crystal, a vein, taken
+	break: a crystal, a vein, taken          stones: the crystals a place is built with (THEME=mine)
 	THEME=crypt   RANK=4   PRIZE=w_moonlit_katana_4   PLAIN=1: no meshes   GRADE=5: how good what is in it is
 ]]
 local process = require("@lune/process")
@@ -305,6 +305,38 @@ elseif WHAT == "break" then
 		end
 		run(1 / 60)
 		frame("broken")
+	end
+elseif WHAT == "stones" then
+	give("gem1")
+	-- (as each client dresses them: client/WorldGlow)
+	local Glow = env.load("WorldGlow")
+	local at, big = {}, {}
+	for _, d in layout.model:GetDescendants() do
+		if d:IsA("BasePart") and Glow.kindOf(d) and string.find(d.Name, "Crystal", 1, true) then
+			local kind = Glow.dress(d)
+			if kind then
+				table.insert(if d.Name == "GreatCrystal" then big else at, d.CFrame.Position)
+			end
+		end
+	end
+	print("stones", #at, "great", #big)
+	cam.FieldOfView = 55
+	for i, list in { big, at, at } do
+		local p = list[math.max(1, math.floor(#list * (if i == 3 then 0.7 else 0.4)))]
+		if p then
+			local mid = nil
+			for _, r in layout.rooms do
+				if not mid or (V(r.center.X, 0, r.center.Z) - V(p.X, 0, p.Z)).Magnitude < (V(mid.X, 0, mid.Z) - V(p.X, 0, p.Z)).Magnitude then
+					mid = V(r.center.X, r.floorY, r.center.Z)
+				end
+			end
+			local way = (V(mid.X, 0, mid.Z) - V(p.X, 0, p.Z)).Unit
+			local d = if i == 1 then 34 else 15
+			look(p + way * d + V(0, if i == 1 then 2 else 3, 0), p)
+			me:place(CF.new(V(p.X, mid.Y, p.Z) + way * (d - 5) + V(-way.Z, 0, way.X) * 4))
+			run(0.2)
+			frame("stones")
+		end
 	end
 elseif WHAT == "boss" then
 	local r = boss
