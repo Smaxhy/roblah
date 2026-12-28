@@ -63,12 +63,19 @@ local function idOf(model: Model): any
 	return model:GetAttribute("DownWho") or (ok and p and p.UserId) or nil
 end
 
+-- (a turn an Animator or a street walk put on it; the tests' joints have none until somebody sets it)
+local function turnOf(j: any): CFrame
+	local ok, v = pcall(function()
+		return j.Transform
+	end)
+	return if ok and v then v else CFrame.new()
+end
 -- where each piece is, from the root (as whoever posed it last left it)
 local function now(root: BasePart, joints: any): any
 	local out = {}
 	local torso = joints.RootJoint
 	local function rel(j: any): CFrame
-		return j.C0 * j.Transform * j.C1:Inverse()
+		return j.C0 * turnOf(j) * j.C1:Inverse()
 	end
 	out.Torso = rel(torso)
 	for name, joint in JOINT do
@@ -87,7 +94,7 @@ local function write(h: any, joints: any, base: any?, pose: any)
 		if j then
 			local rel = if name == "Torso" then pose.Torso else back * pose[name]
 			if base then
-				j.C0 = rel * j.C1 * j.Transform:Inverse()
+				j.C0 = rel * j.C1 * turnOf(j):Inverse()
 			else
 				j.Transform = j.C0:Inverse() * rel * j.C1
 			end
@@ -203,15 +210,19 @@ end
 local knees: { [Model]: any } = setmetatable({}, { __mode = "k" }) :: any
 local function kneel(model: Model, root: BasePart, joints: any, base: any?, dt: number): boolean
 	local g = knees[model]
-	local v = root.AssemblyLinearVelocity
-	local on = model:GetAttribute("Doing") == "help" and Vector3.new(v.X, 0, v.Z).Magnitude < 3 and math.abs(v.Y) < 4
+	local on = model:GetAttribute("Doing") == "help"
+	local at = root.CFrame.Position
 	if not g then
 		if not on then
 			return false
 		end
-		g = { from = now(root, joints), k = 0, t = 0 }
+		g = { from = now(root, joints), k = 0, t = 0, at = at, pace = 0 }
 		knees[model] = g
 	end
+	-- (nobody walks about on one knee)
+	g.pace += (math.min(30, (at - g.at).Magnitude / math.max(dt, 1 / 240)) - g.pace) * math.min(1, dt * 12)
+	g.at = at
+	on = on and g.pace < 3
 	g.t += dt
 	g.k = math.clamp(g.k + (if on then dt / 0.28 else -dt / 0.2), 0, 1)
 	if g.k <= 0 then
@@ -224,7 +235,7 @@ end
 
 function Ragdoll.hold(model: Model, root: BasePart, joints: any, base: any?, dt: number): boolean
 	local h = has[model]
-	if base and not h and (knees[model] or model:GetAttribute("Doing")) and not model:GetAttribute("Down") then
+	if base and not h and (knees[model] or model:GetAttribute("Doing") == "help") and not model:GetAttribute("Down") then
 		return kneel(model, root, joints, base, dt)
 	end
 	knees[model] = nil

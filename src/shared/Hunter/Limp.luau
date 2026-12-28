@@ -161,13 +161,26 @@ local function allowed(l: any, d: Vector3): Vector3
 end
 Limp.allowed = allowed
 
--- the ground under each piece and the wall beside it, looked for ten times a second
+-- the ground under each piece and the wall beside it, looked for ten times a second (at first twice that)
 local function look(b: any)
 	local ray = b.ray
 	if not ray then
 		return
 	end
 	local mid = (b.x[1] + b.x[2] + b.x[3] + b.x[4]) / 4
+	-- the wall they fly at: it stops every piece of them
+	local go = b.x[1] - b.px[1]
+	go = V3(go.X, 0, go.Z) / STEP
+	if b.goal and (b.lookN or 0) % 2 == 1 then
+		go = V3(b.goal.X - mid.X, 0, b.goal.Z - mid.Z) * 8 -- (or are drawn to)
+	end
+	b.lookN = (b.lookN or 0) + 1
+	if go.Magnitude > 4 then
+		local at, m = ray(mid, go.Unit * (go.Magnitude * 0.12 + 2.4))
+		if at and m and math.abs(m.Y) < 0.5 then
+			b.front = { at, m }
+		end
+	end
 	local function one(i: any)
 		local p = b.x[i]
 		-- (from no higher than the middle of the body: a low roof is no floor)
@@ -199,7 +212,7 @@ local function tick(b: any)
 	local x, px = b.x, b.px
 	b.t += STEP
 	if b.t >= (b.lookAt or 0) then
-		b.lookAt = b.t + 0.1
+		b.lookAt = b.t + (if b.t < 0.5 then 0.05 else 0.1)
 		look(b)
 	end
 	-- (the longer it lies about, the thicker the air: nobody twitches on the floor)
@@ -263,11 +276,37 @@ local function tick(b: any)
 				x[i] = V3(p.X, low, p.Z)
 				touch[i] = true
 			end
-			local w = b.wall[i]
-			if w then
-				local gap = (x[i] - w[1]):Dot(w[2]) - r * 0.8
-				if gap < 0 then
-					x[i] -= w[2] * gap
+			for k = 1, 2 do
+				local w = if k == 1 then b.front else b.wall[i]
+				if w then
+					local gap = (x[i] - w[1]):Dot(w[2]) - r
+					if gap < 0 then
+						x[i] -= w[2] * gap
+					end
+				end
+			end
+		end
+	end
+	-- (the shoulders stand out past the body: they don't go into the wall either)
+	-- (what stands straight up from a body that lies tips over: an arm to its own side, a leg down again)
+	if b.down and up < 0.35 then
+		local cf = frame(b)
+		for _, name in ORDER do
+			local l = LIMBS[name]
+			if l.side and x[name].Y > cf.Position.Y + 0.55 then
+				x[name] += (if l.long > 1.2 then cf.UpVector * -1 else cf.RightVector * l.side) * (60 * STEP * STEP)
+				b.quiet = 0
+			end
+		end
+	end
+	local front = b.front
+	if front then
+		for _, name in ORDER do
+			local gap = (placeOn(x, LIMBS[name]) - front[1]):Dot(front[2]) - THICK
+			if gap < 0 then
+				local s = front[2] * -gap
+				for i = 1, 4 do
+					x[i] += s
 				end
 			end
 		end
@@ -288,7 +327,7 @@ local function tick(b: any)
 		local off = V3(b.goal.X - mid.X, 0, b.goal.Z - mid.Z)
 		local far = off.Magnitude
 		if far > 0.35 then
-			local s = off * min(0.055, 0.12 / far)
+			local s = off * min(if b.t < 0.5 then 0.055 else 0.09, 0.13 / far)
 			for i in x do
 				x[i] += s
 				px[i] += s
@@ -373,7 +412,7 @@ end
 
 -- GETTING UP: the knees under the body and the hands on the floor, one foot down, up
 local KNEEL = built(CF(0, -1.05, 0.25) * A(-0.55, 0, 0), {
-	R = A(0.75, 0, 0.12), L = A(0.85, 0, -0.12), RL = A(1.5, 0, 0.05), LL = A(-0.35, 0, -0.05), Head = A(0.15, 0, 0),
+	R = A(0.75, 0, 0.12), L = A(0.85, 0, -0.12), RL = A(1.85, 0, 0.05), LL = A(-0.8, 0, -0.05), Head = A(0.15, 0, 0),
 })
 local FOOT = built(CF(0, -0.55, 0.05) * A(-0.35, 0, 0), {
 	R = A(0.35, 0, 0.12), L = A(0.9, 0, -0.08), RL = A(1.05, 0, 0.04), LL = A(-0.15, 0, -0.04), Head = A(0.2, 0, 0),
@@ -412,7 +451,7 @@ function Limp.rise(from: any, t: number): any
 end
 
 -- ON ONE KNEE BESIDE THEM, both hands out: whoever helps somebody up. t: seconds
-local HELP = { torso = CF(0, -0.95, 0.1) * A(-0.42, 0, 0), RL = A(1.42, 0, 0.05), LL = A(-0.5, 0, -0.05), Head = A(-0.2, 0, 0) }
+local HELP = { torso = CF(0, -0.95, 0.1) * A(-0.42, 0, 0), RL = A(1.75, 0, 0.05), LL = A(-0.95, 0, -0.05), Head = A(-0.2, 0, 0) }
 function Limp.help(t: number): any
 	local k = sin(t * 5.2) * 0.12
 	return Limp.lift(built(HELP.torso, { R = A(1.35 + k, 0, -0.12), L = A(1.35 - k, 0, 0.12), RL = HELP.RL, LL = HELP.LL, Head = HELP.Head }), -Limp.HIGH)
