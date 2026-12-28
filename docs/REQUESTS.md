@@ -37,7 +37,7 @@ The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Sec
 - DONE: Choices have consequences (a Gate you leave can cost lives, and people remember). DONE: family matters. DONE: stories you play, and cards that glow when they are special.
 - DONE: You can go on with a life you already have. DONE: from the city back to your life, and into the city again.
 - DONE: Easy, Medium, Hard and Extreme, with their lives, loot and what they open.
-- NOW: Bigger arcs: Saltwind has four acts; Jeju's first act (the ferry in the ash) is in, its second is being made. NEXT: a third arc.
+- NOW: Bigger arcs: Saltwind has four acts; Jeju's first two acts are in (the ferry in the ash; lost people led in by the hand), its third is being made. NEXT: a third arc.
 
 ### Screens and sound
 - DONE: The interface is blue, with a little more color on the life screens. DONE: nothing moves on hover, no empty window, no painted city behind the screens.

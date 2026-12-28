@@ -2241,8 +2241,9 @@ What each branch still holds that isn't in the game. `docs/HANDOFF.md` on the br
   `scaling_check`, `abilities_check casts`.
 - **claude/wip-r-life**: all its moves are in (healers, songs, the Beastcaller's hosts). Last: an NPC healer measured in a
   C and an A Gate.
-- **claude/wip-r-saltwind**: Jeju, the way Saltwind was made (section 17). Act one is in the game (`IslandStory.ARC.jeju`,
-  `client/JejuFilm.luau`, `tests/island_jeju_check`); act two, THE GREY, is on the branch.
+- **claude/wip-r-saltwind**: Jeju, the way Saltwind was made (section 17). Acts one and two are in the game (`IslandStory.ARC.jeju`,
+  `client/JejuFilm.luau`, `client/JejuWorld.luau`, `server/HunterLive/IslandGrey.luau`, `tests/island_jeju_check`,
+  `tests/island_grey_check`); act three, a stone giant on the burning stair, is on the branch.
 - **claude/wip-r-packs**: five attacks that several of a pack do together, measured first (no more than a tenth harder).
   Packs in halls and in the street are in the game.
 - **claude/wip-r-invasion**: what the Monarch Invasion still misses. A first version is in the game and starts from the
