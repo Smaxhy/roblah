@@ -594,7 +594,7 @@ end }
 ACT.flat = { dur = 1.4, f = function(r, pose, layer, u, t)
 	local k = hold(u, 0.08, 1.4, 0.35)
 	local w = sin(t * 9) * 0.1
-	whole(r, pose, at(0, -r.hip * 0.8 * k, 0) * rx(-0.16 * k))
+	whole(r, pose, at(0, -r.hip * (if TWO[r.gait] or r.legsR[1] then 0.8 else 0.36) * k, 0) * rx(-0.16 * k))
 	layer(pose, "ArmR", rx(1.4 * k) * rz((1.2 + w) * k))
 	layer(pose, "ArmL", rx(1.4 * k) * rz((-1.2 + w) * k))
 	layer(pose, "LegR", rx(-0.9 * k) * rz(0.5 * k))

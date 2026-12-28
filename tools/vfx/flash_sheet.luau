@@ -10,6 +10,7 @@
 		                   staff, daggers, a shiny three-star katana, an enchanted odachi, a plunge
 		hits               blows of each weight, a crit, a blow taken, deaths breaking into crystal,
 		                   a boss's telegraphs filling, an S-rank ultimate, the combo's tenth hit
+		packs              what several of a pack do together: the line, the volley, the rank, the breath
 		procs              the eight weapon-buff procs (burst, chain, slash, mark, heal, shield,
 		                   execute, echo), each in an element
 		ultimate           your own S-rank ultimates through their beats, with the PC tier's
@@ -635,6 +636,53 @@ PAGES.hits = { cols = 4, w = 420, h = 280, scenes = {
 		WeaponFx.hit(V(0, 3, 0), "earth", 30, { heavy = true, dir = V(0, 0, -1), sound = false })
 	end },
 } }
+-- (what several of a pack do together: server/HunterLive/PackWays2)
+local function later(t: number, f: () -> ())
+	Loader.globals.task.delay(t, f)
+end
+local function pack(d: any)
+	d.fx = "monster"
+	MonsterAnim.fx(d)
+end
+PAGES.packs = { cols = 3, w = 560, h = 340, scenes = {
+	{ "A thread between two spiders, coming", 2.3, function()
+		pack({ what = "packline", id = "a", at = { 0, 2.6, -9 }, from = { -10, 2.6, -9 }, to = { 10, 2.6, -9 }, way = { 0, 0, 1 }, set = 1.15, wait = 0.35, run = 2, speed = 14, c = { 236, 240, 248 }, kind = "web" })
+	end, { { 0, 9, 20 }, { 0, 0.5, 0 } } },
+	{ "A crackling line, as it goes taut", 1.2, function()
+		pack({ what = "packline", id = "b", at = { 0, 2.6, -5 }, from = { -10, 2.6, -5 }, to = { 10, 2.6, -5 }, way = { 0, 0, 1 }, set = 1.15, wait = 0.35, run = 2, speed = 14, c = { 140, 220, 255 }, kind = "spark" })
+	end, { { 0, 9, 18 }, { 0, 1, -2 } } },
+	{ "The line snaps", 1.3, function()
+		pack({ what = "packline", id = "c", at = { 0, 2.6, -5 }, from = { -10, 2.6, -5 }, to = { 10, 2.6, -5 }, way = { 0, 0, 1 }, set = 1.15, wait = 0.35, run = 2, speed = 14, c = { 140, 220, 255 }, kind = "spark" })
+		later(1.2, function()
+			pack({ what = "packlineoff", id = "c", why = "cut", at = { -10, 2.6, -5 }, c = { 140, 220, 255 } })
+		end)
+	end, { { -4, 8, 12 }, { -7, 2, -5 } } },
+	{ "A volley: rings across you", 1.3, function()
+		for k = -1, 2 do
+			pack({ what = "tele_ring", at = { k * 8.6, 2.6, 0 }, r = 3.9, t = 1.6, c = { 255, 80, 60 } })
+			later(1.05, function()
+				pack({ what = "shot", at = { k * 5, 5, -26 }, to = { k * 8.6, 2.6, 0 }, t = 0.55, kind = "arrow", lob = true })
+			end)
+		end
+	end, { { 2, 16, 24 }, { 3, 0, -4 } } },
+	{ "Shoulder to shoulder: a lane each", 0.75, function()
+		pack({ what = "packrank", at = { 0, 2.6, -14 }, n = 3, t = 0.95 })
+		for k = -1, 1 do
+			pack({ what = "tele_line", at = { k * 5.2, 2.6, -14 }, to = { k * 5.2, 2.6, 14 }, r = 2.4, t = 0.95, c = { 255, 100, 60 } })
+		end
+	end, { { 0, 18, 24 }, { 0, 0, 0 } } },
+	{ "A breath from side to side", 1.35, function()
+		for k = -1, 1 do
+			local a = k * math.rad(34)
+			local d = { math.sin(a), 0, math.cos(a) }
+			local when = 0.85 + (k + 1) * 0.42
+			pack({ what = "tele_cone", at = { 0, 2.6, -10 }, dir = d, len = 20, angle = 17, t = when, c = { 255, 120, 40 } })
+			later(when, function()
+				pack({ what = "cone", at = { 0, 4, -9 }, dir = d, len = 20, angle = 17, t = 0.45, c = { 255, 120, 40 } })
+			end)
+		end
+	end, { { 0, 16, 22 }, { 0, 0, -1 } } },
+} }
 PAGES.procs = { cols = 4, w = 420, h = 280, scenes = {} }
 for _, pr in { { "burst", "fire" }, { "chain", "lightning" }, { "slash", "wind" }, { "mark", "void" }, { "heal", "life" }, { "shield", "frost" }, { "execute", "holy" }, { "echo", "mana" } } do
 	table.insert(PAGES.procs.scenes, { string.format("Proc: %s (%s)", pr[1], pr[2]), if pr[1] == "mark" then 0.3 else 0.14, function()
@@ -675,7 +723,7 @@ PAGES.ultimate = { cols = 4, w = 420, h = 280, scenes = {
 	ult("collapse", "Collapse"),
 } }
 local want = wantPages
-local ORDER = { "moves_a", "moves_b", "shapes", "weapons", "hits", "procs", "ultimate" }
+local ORDER = { "moves_a", "moves_b", "shapes", "weapons", "hits", "packs", "procs", "ultimate" }
 for _, pageName in ORDER do
 	if next(want) ~= nil and not want[pageName] then
 		continue
