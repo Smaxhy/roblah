@@ -1566,6 +1566,9 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 	local lane,group,reserve,angle
     if m.formation and not m.boss and (kind=="player" or kind=="responder") and dist<math.max(65,(def.range or 0)+10) then
         lane,group,reserve,angle=approach(m,target,away,now,KEEP_AWAY[beh])
+        -- (in the street they come at you as they always did, not to a place each all round you: you would have to turn
+        -- and walk to every one of them)
+        if m.formation.street then lane,reserve,angle,m.lane=nil,nil,nil,nil end
     end
 	-- (whose turn it is: three to five are on you, by the rank. Whoever waits goes round you, feints, and
 	-- gives its place up)
