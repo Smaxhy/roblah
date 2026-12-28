@@ -157,7 +157,8 @@ Rig.run("island_menu_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		end, 150), "and the mountain opens by itself")
 		check(press(hana, { arc = "saltwind", act = 1 }).ok ~= true, "not two islands at once")
 		local run = R.run
-		for act, want in { [2] = 1, [3] = 3, [4] = 4 } do
+		for _, q in { { 2, 1 }, { 3, 3 }, { 4, 4 } } do
+			local act, want = q[1], q[2]
 			t.wait(2)
 			r = press(hana, { arc = "jeju", act = act })
 			check(r.ok and until_(function()
@@ -168,6 +169,14 @@ Rig.run("island_menu_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		R.stop()
 		t.wait(6)
 		check(R.run == nil and #t.named("Island_jeju") == 0, "called off: nothing is left")
+		local m3 = t.mark()
+		r = press(hana, { arc = "jeju", film = "grey" })
+		check(r.ok and until_(function()
+			safe()
+			return films(m3).grey
+		end, 200) and stage() == 2 and R.run.ops.acts.grey.state == "out", "the grey, at once", stage())
+		R.stop()
+		t.wait(4)
 	end
 	check(#t.h.errors == 0, "no errors", t.h.errors[1])
 end)

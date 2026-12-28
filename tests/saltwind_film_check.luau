@@ -10,7 +10,7 @@
 	  7. who helps in the queen's fight: every one of them is seen, and gone after it
 	  8. the ride: the water runs by, whoever is in it drifts without a step, a ring draws them in; it stops
 	     by itself when the boat has gone or you have; black for the step ashore, and it goes
-		lune run tests/saltwind_film_check [film | few | helps | ride]
+		lune run tests/saltwind_film_check [film | few | helps | ride]   (ISLE=jeju: film | world)
 	  JEJU'S FILMS (client/JejuFilm) by the same rules (1 to 5), on Jeju:
 		ISLE=jeju lune run tests/saltwind_film_check [film]
 	Exit code 1 on any failure.
@@ -83,7 +83,7 @@ local function launch()
 end
 launch()
 
-local where = { crossing = keel * CF.new(0, ride.deck, -4), tide = CF.new(-151, 6, 633) * CF.Angles(0, 1.6, 0), wings = CF.new(138, 61, -120), home = CF.new(60, 5, 846), away = CF.new(60, 5, 846) }
+local where = { grey = CF.new(10, 10, 640), crossing = keel * CF.new(0, ride.deck, -4), tide = CF.new(-151, 6, 633) * CF.Angles(0, 1.6, 0), wings = CF.new(138, 61, -120), home = CF.new(60, 5, 846), away = CF.new(60, 5, 846) }
 local me: any, hum: any = nil, nil
 local hidden, controls = false, true
 local function person(name: string, at: any): any
@@ -198,7 +198,7 @@ local NEAR: { [string]: any } = { tide = { Tide = true, Drowned = true, Town = t
 NEAR.few = { Harbour = true, Peak = true, Land = true }
 NEAR.helps = { Nest = true }
 if JEJU then
-	NEAR = { crossing = { Crater = true } }
+	NEAR = { crossing = { Crater = true }, grey = { Village = true, Harbour = true }, world = { Harbour = true } }
 end
 if not only or NEAR[only] then
 	local B = Land.builder(root, V(0, 0, 0))
@@ -300,6 +300,64 @@ for name, F in T.films do
 	env.run(9)
 	Graphics.applied = "high"
 	check(given() == nil, "and gives all back", given())
+end
+
+print("the grey, on your own screen")
+if JEJU and (not only or only == "world") then
+	local World = env.load("JejuWorld")
+	Cine.forget()
+	mate:place(CF.new(30, 10, 646))
+	stand(CF.new(20, 10, 640))
+	local before = parts(env.workspace)
+	local folk = roblox.Instance.new("Folder")
+	folk.Name = "LiveNPCs"
+	folk.Parent = env.workspace
+	local lost = Actors.person(folk, { name = "Citizen", civilian = true })
+	lost:place(CF.new(26, 10, 660))
+	lost.model:SetAttribute("Lost", true)
+	local pony = roblox.Instance.new("Part")
+	pony.Name, pony.Anchored, pony.Transparency, pony.Size, pony.CFrame = "Pony", true, 1, V(2, 4, 5), CF.new(10, 12, 652)
+	pony.Parent = root
+	local function named(name: string): number
+		local n = 0
+		local sky = env.workspace:FindFirstChild("JejuSky")
+		for _, q in if sky then sky:GetDescendants() else {} do
+			n += if q.Name == name then 1 else 0
+		end
+		return n
+	end
+	Ride.fx({ fx = "isle", state = true })
+	env.run(1.5)
+	check(World.running() ~= nil and named("Murk") == 0 and named("LampGlow") == 0, "clear air: no smoke and no lamps")
+	check(named("Rope") == 1, "Cloud stands there", named("Rope"))
+	root:SetAttribute("Grey", true)
+	env.run(2)
+	check(named("Murk") >= 4 and named("Flakes") == 1, "the ash hangs in the air", named("Murk"))
+	check(named("LampGlow") == 3, "you, your mate and whoever is lost carry a lamp", named("LampGlow"))
+	Ride.fx({ fx = "isle", hand = { model = lost.model, by = player.UserId } })
+	env.run(0.5)
+	local lights = named("HandLight")
+	check(lights >= 4, "a string of lights between two hands", lights)
+	-- (he walks where the server says)
+	local head0 = World.running().pony.head.Position
+	for k = 1, 8 do
+		pony.CFrame = CF.new(10 + k * 3, 12, 652 + k)
+		env.run(0.25)
+	end
+	check((World.running().pony.head.Position - head0).Magnitude > 14 and World.running().ponyPace > 0.4, "Cloud walks", World.running().ponyPace)
+	Ride.fx({ fx = "isle", hand = { model = lost.model } })
+	env.run(0.4)
+	check(named("HandLight") == 0, "let go", named("HandLight"))
+	root:SetAttribute("Grey", nil)
+	env.run(2)
+	check(named("Murk") == 0 and named("LampGlow") == 0, "it lifts: the lamps go out", named("LampGlow"))
+	pony:Destroy()
+	env.run(0.5)
+	check(named("Rope") == 0, "and he is gone with the operation", named("Rope"))
+	folk:Destroy()
+	World.stop()
+	env.run(1)
+	check(parts(env.workspace) <= before + 1 and #env.warnings == 0, "nothing left", env.warnings[1] or parts(env.workspace) - before)
 end
 
 if JEJU then

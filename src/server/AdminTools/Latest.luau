@@ -168,7 +168,7 @@ function Latest.new(env: any): any
 
 	-- (the stage of the operation an act begins with; 0: on the boat. And the act each film belongs to)
 	local STAGE = { 0, 1, 3, 4 }
-	local FILM = { crossing = 1, tide = 2, wings = 3, home = 4, away = 4 }
+	local FILM = { crossing = 1, tide = 2, grey = 2, wings = 3, home = 4, away = 4 }
 	-- (which island: Saltwind if nothing is said; and the ferry each has)
 	local ISLE = { saltwind = "Tern", jeju = "Mandarin" }
 	L.tests.isle = true
@@ -184,7 +184,7 @@ function Latest.new(env: any): any
 		end
 		local film = if FILM[a.film] then a.film else nil
 		local act = if film then FILM[film] else math.clamp(math.floor(tonumber(a.act) or 1), 1, 4)
-		local want = if film == "tide" then 2 else STAGE[act]
+		local want = if film == "tide" or film == "grey" then 2 else STAGE[act]
 		local player = who.target
 		local function stage(): number
 			local run = R.run
@@ -239,8 +239,8 @@ function Latest.new(env: any): any
 			if want >= 3 and run.ops.front then
 				R.lead(player, run.ops.front, run.ev.at)
 			end
-			if film == "tide" and not run.ops.acts.tide.start(os.clock()) then
-				run.ops.acts.film("tide")
+			if (film == "tide" or film == "grey") and not run.ops.acts[film].start(os.clock()) then
+				run.ops.acts.film(film)
 			elseif film == "home" or film == "away" then
 				-- (she is up: then she falls, or the time is over)
 				for _ = 1, 40 do

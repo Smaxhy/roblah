@@ -385,10 +385,13 @@ function Ride.fx(d: any)
 	if d.curtain then
 		curtain(d)
 	end
-	-- (the storm, the cape light, the bell, somebody on somebody's back: client/SaltwindWorld)
-	local W = client("SaltwindWorld")
-	if W and not d.sea then
-		W.fx(d)
+	-- (the storm, the cape light, somebody on somebody's back: client/SaltwindWorld. The ash, the lamps, the pony:
+	-- client/JejuWorld. Each starts only where its own island stands)
+	for _, name in if d.sea then {} else { "SaltwindWorld", "JejuWorld" } do
+		local W = client(name)
+		if W then
+			W.fx(d)
+		end
 	end
 end
 
