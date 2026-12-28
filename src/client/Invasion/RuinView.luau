@@ -37,6 +37,42 @@ function RuinView.new(env: any): any
 		return h
 	end
 
+	-- A PIECE OF ITS WALL, torn out: two halves of a slab that don't quite meet, the plaster of the room on its
+	-- inside, a corner broken off and the iron sticking out of it. set(cf) puts all of it there at once
+	local function chunk(s: number, color: Color3): any
+		local dark = color:Lerp(Color3.new(0, 0, 0), 0.12 + 0.22 * math.random())
+		local inner = color:Lerp(Color3.fromRGB(196, 188, 176), 0.55) -- art: plaster
+		local thick, tall, long = s * 0.26 + 0.3, s * (0.85 + 0.35 * math.random()), s * (0.8 + 0.4 * math.random())
+		local slip = s * (0.1 + 0.16 * math.random())
+		local parts = {}
+		local function add(size: Vector3, off: CFrame, c: Color3, material: any, corner: boolean?)
+			table.insert(parts, { p = kit.piece({ name = "Fallen", size = size, cf = F(0, -400, 0), color = c, material = material, corner = corner }), off = off })
+		end
+		local over = A(math.pi, 0, 0)
+		add(V(thick, tall, long), F(0, 0, slip / 2), dark, Enum.Material.Concrete)
+		add(V(thick * 0.94, tall * 0.9, long), F(0, tall * 0.07, -slip / 2) * over, dark:Lerp(color, 0.4), Enum.Material.Concrete)
+		if not kit.low() then
+			add(V(0.22, tall * 0.8, long * 0.84), F(thick / 2 + 0.06, -tall * 0.04, slip / 2 + long * 0.04), inner, Enum.Material.SmoothPlastic)
+			add(V(thick * 1.25, tall * 0.36, long * 0.4), F(0, tall * 0.42, long * 0.34) * A(0.5, 0.3, 0), dark, Enum.Material.Concrete, true)
+			for i = -1, 1, 2 do
+				-- (a splinter so thin that it is a rod)
+				add(V(0.2, 0.2, s * 0.5), F(0, i * tall * 0.2, -long * 0.62) * A(0.25 * i, 0.12 * i, 0), Color3.fromRGB(74, 66, 62), Enum.Material.Metal) -- art: rusty iron
+			end
+		end
+		local c: any = {}
+		function c.set(cf: CFrame)
+			for _, q in parts do
+				q.p.CFrame = cf * q.off
+			end
+		end
+		function c.gone()
+			for _, q in parts do
+				q.p:Destroy()
+			end
+		end
+		return c
+	end
+
 	function it.on_ruin(_self: any, d: any)
 		local at, from = env.v3(d.at), env.v3(d.from)
 		local far = kit.far(at)
@@ -86,24 +122,29 @@ function RuinView.new(env: any): any
 			kit.sound(nil, "boss.avalanche", at, 1, 0.8)
 			kit.sound(nil, "boss.boom", at, 0.6, 0.8)
 			kit.fx("shakeAt", at, 0.75, 280)
-			for i = 1, if kit.low() then 4 else 11 do
+			for i = 1, if kit.low() then 4 else 9 do
 				local a = i * 2.399
 				local out = (V(math.cos(a), 0, math.sin(a)) + away * 0.6).Unit
 				local s = 2.4 + 5 * math.random()
-				local p = kit.piece({ name = "Fallen", size = V(s * 1.3, s * 0.6, s), cf = F(at), color = color:Lerp(Color3.new(0, 0, 0), 0.3 * math.random()), material = Enum.Material.Concrete, corner = i % 3 == 0 })
+				local p = chunk(s, color)
 				local r0, r1 = wide * 0.35, wide * (0.75 + 0.6 * math.random())
 				local top = d.h * (0.2 + 0.4 * math.random())
 				local spin = A(math.random() * 6, math.random() * 6, 0)
 				local fly = 0.9 + 0.5 * math.random()
+				local down = false
 				kit.run(function(age)
 					local q = math.clamp(age / fly, 0, 1)
-					p.CFrame = F(at + out * (r0 + (r1 - r0) * q) + V(0, top * (1 - q * q) + 0.6, 0)) * spin * A(q * 7, q * 5, 0)
-					if q >= 1 and not p:GetAttribute("Down") then
-						p:SetAttribute("Down", true)
-						kit.fx("dust", p.CFrame.Position, 1.4, 3)
+					if not down then
+						-- (then it lies there, and goes under with the dust)
+						local spot = at + out * (r0 + (r1 - r0) * q)
+						p.set(F(spot + V(0, top * (1 - q * q) + s * 0.18, 0)) * spin * A(q * 7, q * 5, 0))
+						if q >= 1 then
+							down = true
+							kit.fx("dust", spot, 1.4, 3)
+						end
 					end
 					if age > fly + 3 then
-						p:Destroy()
+						p.gone()
 						return true
 					end
 					return nil

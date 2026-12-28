@@ -4,7 +4,7 @@
 		lune run tools/bench/invasion_view -- <outdir> rec.json <seconds...>
 	Seconds are the record's own. After each frame its words and bars too (<name>.gui.json).
 	FROM=46: hurry to that second first   FILM=1: the seconds count from the scene's start (client/Invasion/Duel)
-	DEVICE=phone|tall|pc   LOW=1: a weak device   EYE=over: from the side, from far   BACK=n: studs behind you
+	DEVICE=phone|tall|pc   LOW=1: a weak device   EYE=over: from the side, from far   EYE=ruin: at the first building that falls   BACK=n: studs behind you
 	ONLY=a,b: these parts of client/Invasion only   HIT=1: you strike it, now and then
 ]]
 local process = require("@lune/process")
@@ -43,6 +43,18 @@ world.Parent = env.workspace
 local Map = Loader.require(server.HunterLive.Map)
 local city = Map.build(world)
 local at = V(rec.at[1], rec.at[2], rec.at[3])
+-- (Lune keeps a Position that was written apart from the CFrame: half of the houses stood at the middle of the
+-- world and were thrown away below, so no picture showed a house near the fight)
+for _, d in city:GetDescendants() do
+	if d:IsA("BasePart") and d.CFrame.Position.Magnitude < 1e-3 then
+		local ok, p = pcall(function()
+			return d.Position
+		end)
+		if ok and p and p.Magnitude > 1e-3 then
+			d.CFrame = CF.new(p) * d.CFrame.Rotation
+		end
+	end
+end
 -- (what is near it, and big things a little further: the rest would only take time)
 for _, b in Map.buildings do
 	if (V(b.center.X, 0, b.center.Z) - V(at.X, 0, at.Z)).Magnitude > 620 then
@@ -184,6 +196,27 @@ do
 	end
 	local turn = math.rad(tonumber(process.env.DIR) or faces or best)
 	out = V(math.sin(turn), 0, math.cos(turn))
+	-- (does every building of the record stand in this city?)
+	for _, q in rec.said do
+		local r = q.d.monarch and q.d.monarch.ruin
+		if r then
+			local near, far = nil, math.huge
+			for _, b in Map.buildings do
+				local d = (V(b.center.X, 0, b.center.Z) - V(r.at[1], 0, r.at[3])).Magnitude
+				if d < far then
+					near, far = b, d
+				end
+			end
+			local seen, all = 0, 0
+			for _, d in near.model:GetDescendants() do
+				if d:IsA("BasePart") then
+					all += 1
+					seen += if d.Transparency < 0.95 then 1 else 0
+				end
+			end
+			print(string.format("falls at %.1f: %s, %.0f studs off, %d of %d parts to be seen, in the world: %s, center %s", r.falls - rec.t0, tostring(near.model.Name), far, seen, all, tostring(near.model.Parent and near.model.Parent.Name), tostring(near.center)))
+		end
+	end
 	print("seen from", math.deg(turn), "in the way", least, "of", #tall)
 end
 local stand = at + out * FAR
@@ -258,6 +291,18 @@ local function eye(t: number)
 		local side = V(-out.Z, 0, out.X)
 		cam.CFrame = Stage.CF.lookAt(at + side * 210 + out * 150 + V(0, 90, 0), at + V(0, 60, 0))
 		return
+	end
+	if process.env.EYE == "ruin" then
+		-- (the first building that falls, from the middle of the place)
+		for _, q in rec.said do
+			local ruin = q.d.monarch and q.d.monarch.ruin
+			if ruin then
+				local b = V(ruin.at[1], rec.floor, ruin.at[3])
+				local to = V(at.X - b.X, 0, at.Z - b.Z).Unit
+				cam.CFrame = Stage.CF.lookAt(b + to * (tonumber(process.env.FAR) or 58) + V(0, 8, 0), b + V(0, 9, 0))
+				return
+			end
+		end
 	end
 	if #wear > 0 then
 		local mid = V(stand.X, rec.floor, stand.Z)
