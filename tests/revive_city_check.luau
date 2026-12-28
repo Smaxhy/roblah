@@ -220,6 +220,66 @@ Rig.run("revive_city_check", { maxSeconds = 3000, civilians = 3, hunters = { { "
 	t.wait(8)
 	check(hum(noa) and hum(noa).Health > 0, "and walks again")
 
+	print("6b. on an island: the medics, as before")
+	local function whole(w: any)
+		hum(w).Health = hum(w).MaxHealth
+	end
+	-- (while no arc runs whoever is out there is brought home at once: so the island comes to them, for as long as
+	-- they fall. The arc itself is tests/arcs_live_check's)
+	local arcs = S.HunterLive.arcs
+	local islandAt = arcs.islandAt
+	local function onIsland(w: any)
+		arcs.islandAt = function() return "jeju" end
+		falls(w)
+		arcs.islandAt = islandAt
+	end
+	gather(mina, noa)
+	since = t.mark()
+	onIsland(noa)
+	m = Downed.marks[noa.p]
+	said = lying(noa, since)
+	check(m ~= nil and said and said.left == 30 and string.find(said.cost, "medics", 1, true) ~= nil, "Noa lies on the island, thirty seconds, and it would be the medics", said and said.cost)
+	if m then
+		helps(m, mina)
+	end
+	check(hum(noa).Health > 0 and noa.life.alive, "Mina gets her up")
+	t.wait(1.6)
+	t.put(mina.p, far)
+	onIsland(noa)
+	t.wait(3.4)
+	check(noa.life.alive and hum(noa) and hum(noa).Health > 0, "nobody near: three seconds, and the medics bring her back to the city, alive")
+	t.wait(1)
+
+	print("6c. in a Monarch Invasion: the medics, with their own clock")
+	local I = S.HunterLive.monarch
+	local function inEvent(ev: any, w: any)
+		local was_ = I.ev
+		I.ev = ev -- (only while they fall: the rest of the event is tests/invasion_play_check's)
+		falls(w)
+		I.ev = was_
+	end
+	local ev = { state = "running", home = home }
+	gather(mina, noa)
+	since = t.mark()
+	inEvent(ev, noa)
+	m = Downed.marks[noa.p]
+	said = lying(noa, since)
+	check(m ~= nil and said and said.left == I.cfg.down.first and said.noGive == true, "Noa lies there for as long as the medics take, with a ring; no button to skip it", said and said.left)
+	local body = noa.p.Character
+	if m then
+		helps(m, mina)
+	end
+	local up1 = noa.p.Character
+	check(up1 ~= body and hum(noa).Health > 0, "Mina is faster than the medics")
+	t.wait(I.cfg.down.first + 1)
+	check(noa.p.Character == up1, "and they don't come for her any more")
+	gather(mina, noa)
+	inEvent(ev, noa)
+	body = noa.p.Character
+	t.wait(I.cfg.down.first + I.cfg.down.more + 0.6)
+	check(noa.life.alive and noa.p.Character ~= body and hum(noa).Health > 0 and Downed.marks[noa.p] == nil, "nobody comes: the medics do, a little later than the first time, and it is no life lost")
+	t.wait(1)
+
 	print("7. an NPC Hunter of the street helps a player up")
 	gather(mina, noa)
 	t.put(mina.p, far)
