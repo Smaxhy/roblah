@@ -228,6 +228,10 @@ function Latest.new(env: any): any
 				if not on() or stage() >= want then
 					break
 				elseif not run.ops.acts.filming() then
+					-- (everybody saved: who comes to help at the end, and who stands on the quay)
+					if a.all == true and want == 4 and stage() == 3 then
+						run.ops.acts.saveAll()
+					end
 					R.skip()
 				end
 				task.wait(0.8)

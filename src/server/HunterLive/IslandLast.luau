@@ -481,6 +481,12 @@ function Last.install(c: any, A: any, h: any): any
 				for key, k in T.ends do
 					more[key] = A.saved[k] == true
 				end
+				if T.light then
+					A.light(T.light[id])
+				end
+				if won and T.snow then
+					run.root:SetAttribute("Snow", true) -- (each screen lays it: client/JejuFilm, JejuWorld)
+				end
 				A.film(id, more)
 				task.delay(1, function()
 					if not W.cleared then

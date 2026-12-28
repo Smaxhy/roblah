@@ -434,6 +434,7 @@ Story.ARC = {
 			},
 			guards = 4,
 			wait = { won = 5.2, lost = 2.4 },
+			light = { home = "home", away = "away" }, snow = true,
 			crew = { 0, 762, gap = 5, look = { 0, 792 } },
 			face = { 0, 720 }, stream = { 0, 786 }, count = { "quay", "grey" }, ends = { sixth = "sixth", cloud = "cloud", light = "light" },
 			home = "%d people came home on the ferries.",

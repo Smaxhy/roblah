@@ -216,6 +216,7 @@ Rig.run("island_drake_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Ju
 	check(bell.who[1].Parent == nil, "and are gone")
 	part(4)
 	local home = X.sixth.part.CFrame.Position
+	check(((home - fight.hall) * Vector3.new(1, 0, 1)).Magnitude < 80 and X.sixth.ward.finale ~= nil, "he stands in the crater, in a circle of his own", tostring(home - run.origin))
 	check(until_(function()
 		return W.used.sixth
 	end, 120), "part four: the sixth grandfather gets up")
@@ -241,6 +242,7 @@ Rig.run("island_drake_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Ju
 		return #films(hana.p, m1) == 1
 	end, 8), "then the film of the quay")
 	local f = films(hana.p, m1)[1]
+	check(run.root:GetAttribute("Snow") == true, "and snow on the mountain")
 	check(f and f.film == "home" and #films(ari.p, m1) == 1 and f.sub == "18 people came home", "everybody together, with how many came home", f and f.sub)
 	check(f and table.concat(f.who, " ") == "baek boram ko oh pil sun yuna" and f.sixth and f.cloud and f.light, "and who they are", f and table.concat(f.who, " "))
 	check((walker(hana).invulnUntil or 0) > vnow() + 6, "nobody can be hurt while it runs")
@@ -286,6 +288,7 @@ Rig.run("island_drake_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Ju
 		return #films(hana.p, m3) == 1
 	end, 6), "the film of the last ferry")
 	f = films(hana.p, m3)[1]
+	check(run.root:GetAttribute("Snow") == nil, "no snow on it")
 	check(f and f.film == "away" and table.concat(f.who, " ") == "baek ko oh pil yuna" and not f.sixth, "who is on it", f and table.concat(f.who, " "))
 	t.wait(10)
 	check(#t.fxTo(hana.p, "arcEnd", m3) == 1, "then the result")

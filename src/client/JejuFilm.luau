@@ -35,7 +35,7 @@ local NIGHTSEA, FOAM = rgb(52, 78, 98), rgb(206, 214, 216) -- art: the sea befor
 -- is long, so it can be far bigger than a particle (those stop at ten studs) and goes where it is told to.
 -- set(at, size, thick 0..1, turn, colour?): it thins out by itself as it comes up to the lens, so none of it ever
 -- stands before your eye as a shape. `pic`: another of the game's pictures ("glow", "fire", "core"), which is light then
-local function puff(K: any, color: Color3, ahead: number?, pic: string?): (Vector3, number, number, number, Color3?) -> ()
+local function puff(K: any, color: Color3, ahead: number?, pic: string?): ((Vector3, number, number, number, Color3?) -> (), BasePart)
 	local host = K.part(V(0.2, 0.2, 0.2), F(0, -900, 0), color, M.SmoothPlastic, 1)
 	host.Name = "Puff"
 	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
@@ -76,11 +76,12 @@ local function puff(K: any, color: Color3, ahead: number?, pic: string?): (Vecto
 			beam.Color = ColorSequence.new(tone)
 		end
 		host.CFrame = F(at) * eye.Rotation * A(0, 0, turn)
-	end
+	end, host
 end
 Film.puff = puff
 -- a soft light drawn out from one point to another (a stretch of fire on a stair). set(from, to, wide, strong 0..1, colour?)
-local function band(K: any, color: Color3): (Vector3?, Vector3?, number?, number?, Color3?) -> ()
+-- (tip: how wide it is where it ends, of its width where it begins: a tongue of fire is thin at the top)
+local function band(K: any, color: Color3, tip: number?): (Vector3?, Vector3?, number?, number?, Color3?) -> ()
 	local host = K.part(V(0.2, 0.2, 0.2), F(0, -900, 0), color, M.SmoothPlastic, 1)
 	host.Name = "Band"
 	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
@@ -113,7 +114,7 @@ local function band(K: any, color: Color3): (Vector3?, Vector3?, number?, number
 		end
 		if wide and abs(wide - wide_) > 0.05 then
 			wide_ = wide
-			beam.Width0, beam.Width1 = wide, wide
+			beam.Width0, beam.Width1 = wide, wide * (tip or 1)
 		end
 		if tone then
 			beam.Color = ColorSequence.new(tone)
@@ -1271,6 +1272,7 @@ function Film.sixth(K: any, h: number): any
 	end
 	function me.place(ground: CFrame, o: any)
 		local pace, hold, step, t = o.pace or 0, o.hold or 0, o.step or 0, o.t or 0
+		local hug = o.hug or 0 -- (both arms round something as tall as he is)
 		-- (from edge to edge: the foot he turns on stays, the other comes round)
 		local yaw, roll = 0.2 * sin(step) * pace, 0.075 * cos(step) * pace
 		local shake = (1 - clamp01(o.wake or 1)) * 0.02 * sin(t * 47)
@@ -1283,8 +1285,8 @@ function Film.sixth(K: any, h: number): any
 		end
 		for s, a in arms do
 			local sh = base * (V(s * 0.245, 0.51, 0.01) * h)
-			local el = base * (V(s * 0.285, 0.34, -0.05):Lerp(V(s * 0.31, 0.5, -0.2), hold) * h)
-			local ha = base * (V(s * 0.09, if s == 1 then 0.27 else 0.36, -0.235):Lerp(V(s * 0.2, 0.6, -0.44), hold) * h)
+			local el = base * (V(s * 0.285, 0.34, -0.05):Lerp(V(s * 0.31, 0.5, -0.2), hold):Lerp(V(s * 0.4, 0.5, -0.27), hug) * h)
+			local ha = base * (V(s * 0.09, if s == 1 then 0.27 else 0.36, -0.235):Lerp(V(s * 0.2, 0.6, -0.44), hold):Lerp(V(s * 0.19, if s == 1 then 0.46 else 0.56, -0.62), hug) * h)
 			local function between(p: BasePart, from: Vector3, to: Vector3)
 				p.Size = V(p.Size.X, p.Size.Y, (to - from).Magnitude + 0.06 * h)
 				p.CFrame = CFrame.lookAt((from + to) / 2, to, base.UpVector)
@@ -1294,7 +1296,7 @@ function Film.sixth(K: any, h: number): any
 			-- (at rest they lie flat on his belly; up, their palms are to the fire)
 			local flat = (base.Rotation + ha) * A(0, 0, s * 1.35)
 			local open = (base.Rotation + ha) * A(-0.12, 0, s * -0.1)
-			local palm = flat:Lerp(open, hold)
+			local palm = flat:Lerp(open, hold):Lerp((base.Rotation + ha) * A(0, s * -0.5, s * 1.35), hug)
 			a.hand.CFrame = palm
 			for f = 0, 3 do
 				a["f" .. f].CFrame = palm * F((f - 1.5) * 0.043 * h, 0.15 * h - (if f % 3 == 0 then 0.015 * h else 0), 0)
@@ -1331,6 +1333,11 @@ function Film.river(K: any, at: (number) -> CFrame, o: any): (number) -> boolean
 	for i = 1, if K.low then 5 else 14 do
 		head[i] = { set = puff(K, HOT:Lerp(EMBER, 0.7 * hash(i, 514)), 1, if i % 3 == 0 then "core" else "fire"), x = (hash(i, 511) - 0.5) * wide0, s = 6 + 5 * hash(i, 512), u = hash(i, 513) }
 	end
+	-- (tongues of it, that stand up out of the front and lean back the way it came)
+	local tongue = {}
+	for i = 1, if K.low then 6 else 16 do
+		tongue[i] = { set = band(K, if i % 3 == 0 then rgb(255, 214, 128) else HOT:Lerp(EMBER, hash(i, 531)), 0.12), x = ((i - 0.5) / (if K.low then 6 else 16) - 0.5) * wide0, tall = 5 + 5 * hash(i, 532), back = 5 * hash(i, 533) } -- art: the heat in its middle
+	end
 	local smoke = {}
 	for i = 1, if K.low then 2 else 6 do
 		smoke[i] = { set = puff(K, SMOKE:Lerp(ASH, 0.15 * hash(i, 516)), 0), u = hash(i, 517), x = (hash(i, 518) - 0.5) * wide0 }
@@ -1339,7 +1346,7 @@ function Film.river(K: any, at: (number) -> CFrame, o: any): (number) -> boolean
 	host.Name = "FireHead"
 	local flames = {}
 	pcall(function()
-		for i, w in { { "fire_main", HOT, EMBER, 8, 70, 0.7, 1 }, { "fire_sparks_main", EMBER, HOT, 3, 24, 1, 1 } } do
+		for i, w in { { "fire_main", HOT, EMBER, 5, 70, 0.55, 1 }, { "fire_sparks_main", EMBER, HOT, 0.4, 40, 1, 1 } } do
 			local e = Instance.new("ParticleEmitter")
 			e.Texture, e.Color = "rbxasset://textures/particles/" .. w[1] .. ".dds", ColorSequence.new(w[2], w[3])
 			e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, w[4] * 0.5), NumberSequenceKeypoint.new(0.4, w[4]), NumberSequenceKeypoint.new(1, w[4] * 0.3) })
@@ -1352,14 +1359,17 @@ function Film.river(K: any, at: (number) -> CFrame, o: any): (number) -> boolean
 		end
 	end)
 	local over = o.t0 + (o.from - o.to) / o.speed
+	local lens = game:GetService("Workspace").CurrentCamera
 	return function(t: number): boolean
 		local front = o.from - max(0, t - o.t0) * o.speed
 		local stood = if o.stops then 1.1 else 0.1
 		local runs = t >= o.t0 and t <= over + stood
 		host.Size = V(wide0 * 0.8, 1, 5)
 		host.CFrame = if runs then at(max(front, o.to)) * F(0, 1, 0) else far
-		for _, e in flames do
-			e.Enabled = runs
+		-- (right before the lens a flame is only a blot: there the tongues do it alone)
+		local far_ = runs and (host.CFrame.Position - lens.CFrame.Position).Magnitude > 46
+		for i, e in flames do
+			e.Enabled = runs and (i == 2 or far_)
 		end
 		for _, q in list do
 			local since = t - (o.t0 + (o.from - q.s) / o.speed)
@@ -1383,9 +1393,20 @@ function Film.river(K: any, at: (number) -> CFrame, o: any): (number) -> boolean
 		for i, q in head do
 			local u = (q.u + t * 2.1) % 1
 			local s = max(front, o.to) + 7 * u
-			local rise = if t > over then 13 * u else 5.5 * u
+			local rise = if t > over then 9 * u else 3.5 * u
 			local side = if t > over then q.x * (1 + 1.6 * u) else q.x
-			q.set((at(s) * F(side, 1.6 + rise, 0)).Position, q.s * (0.75 + 0.5 * u), if runs then sin(u * pi) ^ 0.6 * 0.85 else 0, i + t * (if i % 2 == 0 then 2 else -2))
+			q.set((at(s) * F(side, 1.6 + rise, 0)).Position, q.s * (0.75 + 0.3 * u), if runs then sin(u * pi) ^ 0.6 * 0.6 else 0, i + t * (if i % 2 == 0 then 2 else -2))
+		end
+		for i, q in tongue do
+			if runs then
+				local lick = 0.72 + 0.28 * sin(t * (11 + 3 * hash(i, 534)) + i * 2.3)
+				local g = at(max(front, o.to) + q.back)
+				local foot = (g * F(q.x, -0.4, 0)).Position
+				local top = (g * F(q.x + 1.4 * sin(t * 6 + i), q.tall * lick * (if t > over then 1.5 else 1), 2.5 + 3 * lick)).Position
+				q.set(foot, top, 3.4, 0.9 * lick)
+			else
+				q.set()
+			end
 		end
 		for i, q in smoke do
 			local u = (q.u + t * 0.8) % 1
@@ -1925,7 +1946,7 @@ function Film.away(P: any, S: any, d: any, api: any): boolean
 			local eye = puff(K, GLOW, 2, "glow")
 			K.every(function(t: number)
 				local k = clamp01((t - t0) / 0.35)
-				eye(at + side * s * q[4] * (1 + way.Magnitude / 900) + way.Unit * 5, 13 + way.Magnitude / 45 + 16 * sin(k * pi), 0.98 * k, 0)
+				eye(at + side * s * q[4] * (1.5 + way.Magnitude / 600) + way.Unit * 5, 9 + way.Magnitude / 55 + 16 * sin(k * pi), 0.98 * k, 0)
 			end)
 		end
 	end
@@ -2026,7 +2047,7 @@ function Film.away(P: any, S: any, d: any, api: any): boolean
 			end
 		end
 		if baek then
-			baek:place(boat * F(-7.9, DECK, 4.5) * A(0, rad(196), 0))
+			baek:place(boat * F(-5.9, DECK, 3.4) * A(0, rad(190), 0))
 		end
 	end)
 	-- (the bridge's windows are lit: somebody is at the wheel)
@@ -2051,7 +2072,7 @@ function Film.away(P: any, S: any, d: any, api: any): boolean
 	end
 
 	-- 1. her face over the lamp. Behind her everything burns; she looks after the boat as you look after children
-	P:shot(CUT1, api.MOVES.dolly((OHAT * F(-2.6, 3.6, -5.4)).Position, (OHAT * F(-3.6, 5.2, -7.6)).Position, (OHAT * F(1.2, 4.1, 0)).Position, (OHAT * F(2.6, 6.4, 0)).Position), { ease = "smooth", fov = { 46, 40 }, roll = { 1.5, -0.5 }, collide = false })
+	P:shot(CUT1, api.MOVES.dolly((OHAT * F(-2.6, 3.6, -5.4)).Position, (OHAT * F(-3.6, 5.2, -7.6)).Position, (OHAT * F(1.2, 4.1, 0)).Position, (OHAT * F(2.2, 5.1, 0)).Position), { ease = "smooth", fov = { 46, 40 }, roll = { 1.5, -0.5 }, collide = false })
 	P:at(0.05, function()
 		api.sound("aquatic.water", QUAY, { volume = 0.7 })
 		api.sound("amb.wind", nil, { volume = 0.35, pitch = 0.8 })
@@ -2064,7 +2085,7 @@ function Film.away(P: any, S: any, d: any, api: any): boolean
 	-- 2. on the deck, faces round a lamp; then past the captain's shoulder, astern: the light on the quay, already small
 	P:shot(CUT2 - CUT1, function(k: number)
 		local e = smooth(clamp01(k * 1.15 - 0.1))
-		return aboard(lerp(2.6, -6.2, e), DECK + lerp(2.7, 5.9, e), lerp(-14.6, -12.5, e)), aboard(lerp(-0.6, -7.6, e), DECK + lerp(1.9, 4.6, e), lerp(-3, 30, e))
+		return aboard(lerp(2.6, -8.4, e), DECK + lerp(2.7, 5.6, e), lerp(-14.6, -10.5, e)), aboard(lerp(-0.6, -8.8, e), DECK + lerp(1.9, 4.6, e), lerp(-3, 30, e))
 	end, { ease = "linear", fov = { 46, 40 }, roll = { -1.5, 1 }, collide = false })
 	P:at(CUT1 + 0.05, function()
 		api.sound("water.flow", aboard(0, 0, 30), { volume = 0.5 })

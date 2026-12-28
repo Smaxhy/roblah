@@ -156,7 +156,7 @@ function SHOW.rim(g: any, _d: any)
 	run(g, 5, function(K, Film)
 		local set = {}
 		for i = 1, if K.low then 4 else 9 do
-			set[i] = Film.puff(K, rgb(255, 196, 112), 0, "glow") -- art: lamplight on black stone
+			set[i] = Film.puff(K, rgb(255, 196, 112), 12, "glow") -- art: lamplight on black stone
 		end
 		return function(t: number)
 			for i, put in set do
@@ -314,15 +314,16 @@ function SHOW.hold(g: any, d: any)
 	local next_ = 0.5
 	run(g, seconds, function(K, Film)
 		local fire = {}
-		for i = 1, if K.low then 4 else 10 do
-			fire[i] = Film.puff(K, if i % 3 == 0 then rgb(255, 126, 44) else EMBER, 1, if i % 3 == 0 then "core" else "fire") -- art: fire
+		for i = 1, if K.low then 4 else 11 do
+			fire[i] = Film.band(K, if i % 3 == 0 then rgb(255, 126, 44) else EMBER, 0.12) -- art: tongues of fire
 		end
 		return function(t: number)
 			local at = middle(d.model) or at0
 			for i, set in fire do
 				local u = (t * 1.3 + hash(i, 21)) % 1
 				local a = i * 2.4
-				set(at + V(math.cos(a) * (5 + 8 * u), 2 + 13 * u, math.sin(a) * (5 + 8 * u)), 8 - 3 * u, 0.6 * math.sin(u * math.pi) * math.clamp((seconds - t) / 0.6, 0, 1), a + t * 3)
+				local foot = at + V(math.cos(a) * 7, -7 + 9 * u, math.sin(a) * 7)
+				set(foot, foot + V(math.cos(a + 0.5) * 3, 6 + 5 * u, math.sin(a + 0.5) * 3), 3.4, 0.85 * math.sin(u * math.pi) * math.clamp((seconds - t) / 0.6, 0, 1))
 			end
 			if t > next_ then
 				next_ = t + 1.15

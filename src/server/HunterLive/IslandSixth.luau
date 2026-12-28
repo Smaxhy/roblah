@@ -98,6 +98,11 @@ function Sixth.install(c: any, A: any, h: any): any
 		end
 		return best
 	end
+	-- (round him it is safe, like round the others)
+	local function circle()
+		W.ward = { at = W.part.CFrame.Position, r = T.circle, lit = true, sixth = true, goal = { def = { name = T.name } } }
+		table.insert(ops.wards, W.ward)
+	end
 	local function build()
 		local model = Instance.new("Model")
 		model.Name = "SixthPlace"
@@ -212,8 +217,7 @@ function Sixth.install(c: any, A: any, h: any): any
 			c.points(p, 2)
 		end
 		W.state, W.at, W.wakesTo = "walks", select(1, where(W.part.CFrame.Position)), now + T.wakes
-		W.ward = { at = W.part.CFrame.Position, r = T.circle, lit = true, sixth = true, goal = { def = { name = T.name } } }
-		table.insert(ops.wards, W.ward)
+		circle()
 		put("wakes")
 	end
 
@@ -483,8 +487,10 @@ function Sixth.install(c: any, A: any, h: any): any
 		end
 	end
 	function W.over()
-		if W.state == "over" or W.state == "in" then
+		if W.state == "over" or W.state == "in" and not A.saved.sixth then
 			return
+		elseif W.state == "in" then
+			build() -- (nobody has seen the stair: the mod menu, IslandActs.saveAll)
 		end
 		rest()
 		if W.state == "walks" then
@@ -494,6 +500,15 @@ function Sixth.install(c: any, A: any, h: any): any
 		end
 		W.state, W.fire = "over", nil
 		if A.saved.sixth then
+			-- (at the top of the stair, wherever he had got to: he looks down at the one in the crater)
+			if W.part and W.part.Parent then
+				local at = stair(total - T.top)
+				stands(at, run.at(0, -150, 0))
+				W.part:SetAttribute("Tall", 30) -- (up here he stands as tall as he can)
+				if not W.ward then
+					circle()
+				end
+			end
 			put("stands")
 		end
 	end
@@ -513,7 +528,7 @@ function Sixth.install(c: any, A: any, h: any): any
 			end
 			local p, look = body.CFrame.Position, body.CFrame.LookVector
 			local flat = V(look.X, 0, look.Z)
-			local at = p - (if flat.Magnitude > 0.1 then flat.Unit else V(0, 0, 1)) * (body.Size.Z * 0.5 + 5)
+			local at = p - (if flat.Magnitude > 0.1 then flat.Unit else V(0, 0, 1)) * (body.Size.Z * 0.5 + 4.5)
 			return V(at.X, home.Position.Y, at.Z)
 		end
 		-- (as stone walks: not fast, but he doesn't stop for anything)

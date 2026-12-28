@@ -1037,6 +1037,17 @@ function Acts.install(c: any): any
 			shows(k.id, true)
 		end
 	end
+	-- (the mod menu: as if a crew had saved everybody there is to save, for somebody who starts at the end)
+	function A.saveAll()
+		for _, k in T.keep do
+			if not k.loss then
+				A.saved[k.id], A.gone[k.id] = true, nil
+				if k.of then
+					A.count[k.id] = k.of
+				end
+			end
+		end
+	end
 	function A.lost(g: any)
 		local k = keepOf(g.def.id)
 		if k and not A.gone[k.id] and not A.saved[k.id] then
