@@ -251,9 +251,10 @@ end
 local Emblem = require(script.Parent.Emblem)
 local Spring = require(script.Parent.Spring)
 
-local ICON_BY_TIER = { Lunacy = "cur.lunacy", Passes = "misc.star", Looks = "tab.you", Boosts = "tab.light", ["Family names"] = "misc.coin_heads" }
+local ICON_BY_TIER = { Lunacy = "cur.lunacy", Passes = "misc.star", Looks = "tab.you", Boosts = "tab.light", ["Family names"] = "misc.coin_heads", Health = "stat.fortitude", Training = "act.dumbbell", Forge = "cur.lunacy", People = "act.house" }
 local ICON_BY_KEY = {
 	boost_heal = "stat.fortitude", boost_ahn = "cur.ahn", boost_mastery = "misc.fight", light_6 = "cur.light", light_25 = "cur.light",
+	gift_camp = "act.run", gift_core = "cur.light", gift_team = "tab.crew",
 	pass_trait = "thread.life", pass_points = "stat.justice", pass_bloodline = "faction.bloodfiend", pass_vip = "misc.star",
 }
 
