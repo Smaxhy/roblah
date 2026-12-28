@@ -231,7 +231,7 @@ Rig.run("island_sixth_check", { hunters = HUNTERS, maxSeconds = 20000 }, functio
 	for _, w in ops.wards do
 		lit += if w.lit and not w.sixth then 1 else 0
 	end
-	check(lit == 3 and math.abs(ops.effect("hp", 1) - hp0 - 0.05) < 0.001, "one grandfather is dark again, and the drake has it back", ops.effect("hp", 1) - hp0)
+	check(lit == 3 and math.abs(ops.effect("hp", 1) - hp0 - X.story.sixth.back) < 0.001 and X.story.sixth.back >= 0.05, "one grandfather is dark again, and the drake has it back, and a little more", ops.effect("hp", 1) - hp0)
 	check(#t.named("SixthBoard") == 0, "the boards are gone")
 	-- he walks with somebody
 	clear()
