@@ -11,6 +11,8 @@
 	  8. the ride: the water runs by, whoever is in it drifts without a step, a ring draws them in; it stops
 	     by itself when the boat has gone or you have; black for the step ashore, and it goes
 		lune run tests/saltwind_film_check [film | few | helps | ride]
+	  JEJU'S FILMS (client/JejuFilm) by the same rules (1 to 5), on Jeju:
+		ISLE=jeju lune run tests/saltwind_film_check [film]
 	Exit code 1 on any failure.
 ]]
 local process = require("@lune/process")
@@ -53,7 +55,9 @@ env.load("UI", "Theme").apply({ style = "hunter" })
 local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local Land = Loader.require(server.HunterLive.IslandLand)
 local Boat = Loader.require(env.shared.Hunter.IslandBoat)
-local T = Loader.require(env.shared.Games.BitLeveling.IslandStory).ARC.saltwind
+local ISLE = process.env.ISLE or "saltwind"
+local JEJU = ISLE == "jeju"
+local T = Loader.require(env.shared.Games.BitLeveling.IslandStory).ARC[ISLE]
 local Actors, Cine, Light, Graphics = env.load("Actors"), env.load("Cinematics"), env.load("WorldLight"), env.load("Graphics")
 local Ride = env.load("SaltwindRide")
 local cam, player = env.camera, env.services.Players.LocalPlayer
@@ -63,7 +67,7 @@ local world = roblox.Instance.new("Folder")
 world.Name = "World"
 world.Parent = env.workspace
 local root = roblox.Instance.new("Model")
-root.Name = "Island_saltwind"
+root.Name = "Island_" .. ISLE
 root.Parent = world
 local ride = T.ride
 local keel = CF.new(ride.at[1], ride.at[2], ride.at[3])
@@ -73,6 +77,9 @@ local function launch()
 	B.group("RideBoat")
 	Boat.build(B, keel, { hull = roblox.Color3.fromRGB(58, 104, 150), trim = roblox.Color3.fromRGB(240, 238, 230), name = ride.boat, deck = ride.deck })
 	boat = root:FindFirstChild("RideBoat")
+	for _, q in ride.boxes or {} do
+		Boat.box(boat, keel * CF.new(q[1], ride.deck, q[2]) * CF.Angles(0, q[4], 0), q[3])
+	end
 end
 launch()
 
@@ -172,7 +179,7 @@ end
 local lived = { who = { "birk", "corin", "hollis", "maud", "min", "ros", "tilda" }, more = 6, light = true, bell = true, n = 51 }
 local function film(name: string, more: any?): any
 	local F = T.films[name]
-	local d = { kind = "islandFilm", film = name, story = "saltwind", title = F.title, sub = F.sub, kicker = F.kicker, rank = 6, hold = F.seconds, origin = { 0, 0, 0 }, boat = { keel.X, keel.Y, keel.Z } }
+	local d = { kind = "islandFilm", film = name, story = ISLE, title = F.title, sub = F.sub, kicker = F.kicker, rank = 6, hold = F.seconds, origin = { 0, 0, 0 }, boat = { keel.X, keel.Y, keel.Z } }
 	if name == "home" or name == "away" then
 		for k, v in lived do
 			d[k] = v
@@ -190,9 +197,12 @@ local only = process.args[1]
 local NEAR: { [string]: any } = { tide = { Tide = true, Drowned = true, Town = true, Banks = true }, wings = { GlassGate = true, Peak = true, Crater = true }, home = { Harbour = true, Peak = true }, away = { Harbour = true, Land = true } }
 NEAR.few = { Harbour = true, Peak = true, Land = true }
 NEAR.helps = { Nest = true }
+if JEJU then
+	NEAR = { crossing = { Crater = true } }
+end
 if not only or NEAR[only] then
 	local B = Land.builder(root, V(0, 0, 0))
-	Loader.require(server.HunterLive.SaltwindIsland).build(B, function() end)
+	Loader.require(server.HunterLive[if JEJU then "Jeju" else "SaltwindIsland"]).build(B, function() end)
 	for _, m in root:GetChildren() do
 		local keep = m == boat
 		for name, list in NEAR do
@@ -290,6 +300,11 @@ for name, F in T.films do
 	env.run(9)
 	Graphics.applied = "high"
 	check(given() == nil, "and gives all back", given())
+end
+
+if JEJU then
+	print(if fails == 0 then "Jeju's films: all ok" else fails .. " FAILED")
+	process.exit(if fails == 0 then 0 else 1)
 end
 
 -- the end with hardly anybody left: the same films, a lamp where somebody should be

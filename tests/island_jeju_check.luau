@@ -62,9 +62,12 @@ Rig.run("island_jeju_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	end
 	local function kill(list: any)
 		for _, m in table.clone(list) do
-			if m.hum.Health > 0 then
-				m.hum.Health = 0
-			end
+			-- (some of them are gone within the same second: an ember that has burned down)
+			pcall(function()
+				if m.hum.Health > 0 then
+					m.hum.Health = 0
+				end
+			end)
 		end
 	end
 	local function view(w: any): any
