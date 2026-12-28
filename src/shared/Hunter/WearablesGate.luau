@@ -7,6 +7,8 @@
 
 		SETS     five pieces each: bonuses at 2 and 3, and at 5 something you SEE in a fight (`act`, ACTS)
 		PIECES   one by one. The small companions do something of their own too (`act`)
+		BODY     sets for shoulders, arms, chest and legs (at A also what floats behind), rows as in Hunter/BodyGear,
+		         which reads them in and holds them to its own limits
 		LOOKS    [name] = { spot, paint, cap?, both?, side?, shoes? }
 		             spot   where it sits (Hunter/Accessories.SPOTS); pack: carried on the back, also over a cape;
 		                    ankle: at the end of the leg, over the shoes
