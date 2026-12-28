@@ -128,6 +128,9 @@ function Grey.install(c: any, A: any, h: any): any
 	end
 	-- somebody who waits: a light in the ash, a voice
 	wait = function(f: any, at: Vector3)
+		if f.by then
+			h.everyone({ fx = "isle", hand = { model = f.r.model } })
+		end
 		f.state, f.by = "lost", nil
 		local ground = run.land.floor(at.X - run.origin.X, at.Z - run.origin.Z) + run.origin.Y
 		f.at = V(at.X, ground, at.Z)
@@ -286,6 +289,7 @@ function Grey.install(c: any, A: any, h: any): any
 		pcall(function()
 			f.r.model:SetAttribute("Lost", nil)
 		end)
+		h.everyone({ fx = "isle", hand = { model = f.r.model } })
 		c.points(player, 3)
 		if f.girl then
 			A.saved.boram = true
@@ -329,6 +333,9 @@ function Grey.install(c: any, A: any, h: any): any
 		for _, f in W.lost do
 			drop(f)
 			if f.state == "lost" or f.state == "comes" then
+				if f.by then
+					h.everyone({ fx = "isle", hand = { model = f.r.model } })
+				end
 				f.state = "gone"
 				if f.girl then
 					A.gone.boram, A.gone.cloud = true, true
@@ -400,6 +407,7 @@ function Grey.install(c: any, A: any, h: any): any
 			pcall(function()
 				run.root:SetAttribute("Grey", true)
 			end)
+			h.everyone({ fx = "isle", state = true })
 			local q = T.girl
 			A.film("grey", { camp = h.v3(run.camp), girl = h.v3(run.at(q[1], q[2], 0)) })
 			W.untilT = math.max(run.hushUntil or now, now) + T.seconds
