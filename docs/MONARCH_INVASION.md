@@ -1,6 +1,6 @@
 # The Monarch Invasion: plan
 
-The hourly event the owner asked for on Dec 25. This is the plan it is built from, brought up to date as it was built. What is done and what isn't: "How far it is", at the end.
+The hourly event the owner asked for on Dec 25. This is the plan it was built from, brought up to date as it was built. How far it is: at the end.
 
 ## What a player sees
 
@@ -161,4 +161,9 @@ A test plays the whole event ten times in a row and compares the city before and
 
 ## How far it is
 
-HOWFAR
+Dec 28: it is all built, and it comes by itself, at half past every hour.
+
+- Parts 1 to 5 are finished and tested. How long it takes when it is played out offline: for one Hunter about 8 minutes, for fifteen about 7. A whole hour on the clock runs clean: it starts at its minute, ends, leaves nothing, and the next one comes an hour later with the next Monarch.
+- It is hard, as the owner wants it: three Hunters of its rank went down twice between them. Every attack has a way out.
+- Part 6 is mostly there: light, tears, rain, glass, waves, ruins and sounds, fewer pieces on weak devices, and nothing that needs a picture of our own to be seen. Still to do: somebody has to see it in Roblox itself, with real players, on a real phone.
+- Ideas for later: a crown and a cloak for whoever wears a whole set.

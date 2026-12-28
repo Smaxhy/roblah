@@ -7,9 +7,8 @@
 local Config = {}
 
 -- ── WHEN IT COMES ──
--- it comes by itself, once an hour. OFF until all of it is built (docs/MONARCH_INVASION.md, "How far it is"):
--- until then only the mod menu starts one
-Config.auto = false
+-- it comes by itself, once an hour. false: only the mod menu starts one
+Config.auto = true
 Config.minute = 30 -- at this minute of every hour, on the world's clock (UTC): the same moment on every server
 Config.late = 240 -- something else big is still going on? It waits this long for it, then skips the hour
 Config.hush = 540 -- and nothing else that is big starts by itself this long before it
@@ -45,8 +44,8 @@ Config.gateRing = 74 -- how far out from the middle
 -- body: the same for the pack. A wave is about half a minute for one Hunter who is quick, three quarters for
 -- a full server (tests/invasion_play_check).
 Config.waves = {
-	{ down = 2, bosses = { 1, 0.2 }, pack = { 4, 0.9 }, scale = 2.1, toughness = { 10, 2.4 }, body = { 2.2, 0.35 } },
-	{ down = 1, bosses = { 1, 0.3 }, pack = { 5, 1 }, scale = 2.4, toughness = { 10, 2.7 }, body = { 2.1, 0.35 } },
+	{ down = 2, bosses = { 1, 0.2 }, pack = { 4, 0.9 }, scale = 2.1, toughness = { 15, 2.4 }, body = { 3, 0.35 } },
+	{ down = 1, bosses = { 1, 0.3 }, pack = { 5, 1 }, scale = 2.4, toughness = { 12, 2.7 }, body = { 2.5, 0.35 } },
 	{ down = 0, bosses = { 2, 0.25 }, pack = { 6, 1.1 }, scale = 2.7, toughness = { 8, 2.8 }, body = { 1.8, 0.35 } },
 }
 Config.most = { bosses = 6, pack = 20 } -- of one wave, whatever the crowd

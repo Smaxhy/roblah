@@ -322,36 +322,59 @@ function Blows.new(env: any): any
 	end
 
 	-- one row of the wave: it stands up, breaks, and is gone as the next one stands
-	-- a wave: it swells out of the street along its line, crest over crest, breaks and runs flat
+	-- a wave: it swells out of the street along its line, breaks and runs flat
 	function SOON.wave(row: any, at: Vector3, L: any)
 		local h = hold(at + V(0, 0.2, 0), "Tide")
 		local dir = env.v3(row.dir)
 		local to = dir * row.length
 		local side = V(-dir.Z, 0, dir.X)
-		local n = if kit.low() then 5 else 9
+		-- one long back of water: two slopes in the middle, and at each end two corners that run out to a point
 		local water = {}
+		local UP = Vector3.yAxis
+		local mid, long, last = at + to / 2, row.length * 0.64, row.length * 0.18
+		local front, behind = L.color:Lerp(L.deep, 0.12), L.color:Lerp(L.deep, 0.45)
+		local function body(corner: boolean, size: Vector3, cf: CFrame, color: Color3, off: number)
+			local p = kit.piece({ name = "Water", corner = corner, size = V(size.X, 1, size.Z), cf = cf, color = color, material = Enum.Material.Glass, alpha = 1, parent = h })
+			table.insert(water, { part = p, cf = cf, x = size.X, z = size.Z, tall = size.Y, off = off, clear = 0.22 })
+		end
+		for way = -1, 1, 2 do
+			local out = side * way
+			local deep = if way == 1 then 8 else 4.5
+			local color = if way == 1 then front else behind
+			body(false, V(long, 9, deep), CFrame.lookAt(mid, mid + out) + out * (deep / 2), color, 0)
+			for _, along2 in { dir, -dir } do
+				local foot = mid + along2 * (long / 2 + last / 2) + out * (deep / 2)
+				-- (a corner is full at its +X, -Z: turned so that it falls outward and to the end)
+				if (-along2):Cross(UP):Dot(out) > 0 then
+					body(true, V(last, 9, deep), CFrame.fromMatrix(foot, -along2, UP, out), color, 0)
+				else
+					body(true, V(deep, 9, last), CFrame.fromMatrix(foot, -out, UP, along2), color, 0)
+				end
+			end
+		end
+		-- and what flies off its top
+		local n = if kit.low() then 3 else 8
 		for i = 1, n do
-			-- round backs of water, one running into the next; no two stand alike, and they lean the way they break
-			local wide = row.length / n * 2.1
-			local mid = at + dir * (row.length * (i - 0.5) / n) + side * (1.6 * math.sin(i * 2.3))
-			local cf = CFrame.lookAt(mid, mid + side) * A(rad(10 * math.sin(i * 1.7)), rad(9 * math.sin(i * 2.9)), 0)
-			local p = kit.swell({ name = "Water", size = V(wide, 1, 10), cf = cf, color = L.color:Lerp(L.deep, 0.15 + 0.35 * (i % 2)), material = Enum.Material.Glass, alpha = 1, parent = h })
-			table.insert(water, { part = p, cf = cf, wide = wide, deep = 9 + 3 * math.abs(math.sin(i * 2.6)), tall = 9 + 5 * math.abs(math.sin(i * 1.9)), off = i * 0.05 })
+			local p = mid + dir * (long * ((i - 0.5) / n - 0.5)) + side * 0.6
+			local cf = CFrame.lookAt(p, p + side) * A(0, rad(math.random(-30, 30)), 0) * F(0, 5.4, 0) * A(rad(-34 - 16 * math.random()), 0, 0)
+			local color = L.glow:Lerp(L.color, 0.25 * math.random())
+			local part = kit.piece({ name = "Spray", corner = true, size = V(1.6 + 1.4 * math.random(), 1, 1), cf = cf, color = color, material = Enum.Material.Glass, alpha = 1, parent = h })
+			table.insert(water, { part = part, cf = cf, x = part.Size.X, z = 1.1, tall = 4.5 + 3.5 * math.random(), off = 0.25 + i % 3 * 0.05, clear = 0.15 })
 		end
 		local foam = kit.beam(h, V(0, 0.3, 0), to + V(0, 0.3, 0), { color = L.glow, tex = TEX.glow, w = 5, alpha = 0.55, bright = 1.4 })
 		local spray = if kit.low() then nil else kit.emit(h, { tex = TEX.smoke, color = L.glow, size = { { 0, 2 }, { 1, 6 } }, alpha = { { 0, 0.5 }, { 1, 1 } }, life = { 0.4, 0.8 }, speed = { 8, 20 }, spread = 40, glow = 0.4 })
-		local function stand(high: (any) -> number, clear: number)
+		local function stand(high: (any) -> number, gone: number)
 			for _, w in water do
 				local tall = math.max(0.1, w.tall * high(w))
-				w.part.Size = V(w.wide, tall * 2, w.deep * (0.6 + 0.4 * math.min(1, tall / w.tall)))
-				w.part.CFrame = w.cf
-				w.part.Transparency = if tall < 0.2 then 1 else clear
+				w.part.Size = V(w.x, tall, w.z)
+				w.part.CFrame = w.cf * F(0, tall / 2 - 0.2, 0)
+				w.part.Transparency = if tall < 0.2 then 1 else w.clear + (1 - w.clear) * gone
 			end
 		end
 		until_(h, row.lands, 0.42, function(k)
 			stand(function(w)
 				return math.clamp(k * 1.3 - w.off, 0, 1) ^ 2
-			end, 0.3)
+			end, 0)
 			foam.Width0, foam.Width1 = 3 + 6 * k, 3 + 6 * k
 		end, function()
 			say("water.burst", at + to * 0.5, 0.8, 0.8)
@@ -362,7 +385,7 @@ function Blows.new(env: any): any
 			play(h, 0.5, function(k)
 				stand(function(w)
 					return math.clamp(1.15 - k * 1.15 - w.off * k, 0, 1) ^ 1.4
-				end, 0.3 + 0.55 * k)
+				end, 0.6 * k)
 				foam.Width0, foam.Width1 = 9 + 14 * k, 9 + 14 * k
 				foam.Transparency = NumberSequence.new(0.45 + 0.55 * k)
 			end, "tide breaks")
@@ -559,27 +582,28 @@ function Blows.new(env: any): any
 		end
 		shake(at + dir * 30, 0.4, 110)
 	end
-	-- a wall of glass stands up along the line, pane by pane, and comes down again. Ten of them stand at once, so
-	-- nothing here is bright: it is glass, and you have to see the squares between them
+	-- a hedge of broken glass stands up along the line, and sinks again. Ten of them stand at once, so none is
+	-- bright or tall: you have to see the squares between them, and the Monarch behind them
 	function LAND.panes(d: any, at: Vector3, L: any)
 		local dir = along(d, at, L.color, L, { long = 0.4, soft = 0.72, thin = 0.16 })
 		local h = hold(at, "Panes")
-		local n = if kit.low() then 4 else 8
+		local n = math.clamp(math.ceil(d.length / 9), 4, if kit.low() then 5 else 11)
 		local side = V(-dir.Z, 0, dir.X)
 		local list = {}
 		for i = 1, n do
-			local tall = 13 + 7 * math.random()
-			local p = at + dir * (d.length * (i - 0.5) / n)
-			local cf = CFrame.lookAt(p, p + side) * A(rad(math.random(-5, 5)), rad(math.random(-9, 9)), rad(math.random(-5, 5)))
-			local part = kit.piece({ name = "Pane", size = V(d.length / n * (0.62 + 0.3 * math.random()), tall, 1.1), cf = cf, color = if i % 3 == 0 then L.glow else L.color:Lerp(L.deep, 0.25 * (i % 2)), material = Enum.Material.Glass, alpha = 0.35, parent = h })
-			list[i] = { part = part, cf = cf, tall = tall, wait = i * 0.018 }
+			local tall = 5 + 5 * math.random() + (if i % 3 == 0 then 4 else 0)
+			local p = at + dir * (d.length * (i - 0.5) / n) + side * (math.random() * 2 - 1)
+			-- (a splinter: flat, broad at the foot, a point at the top; every other one the other way round)
+			local cf = CFrame.lookAt(p, p + dir * (if i % 2 == 0 then 1 else -1)) * A(rad(-6 - 14 * math.random()), rad(math.random(-14, 14)), rad(math.random(-10, 10)))
+			local part = kit.piece({ name = "Pane", corner = true, size = V(0.7, tall, 2.6 + 2 * math.random()), cf = cf, color = if i % 3 == 0 then L.glow else L.color:Lerp(L.deep, 0.25 * (i % 2)), material = Enum.Material.Glass, alpha = 0.3, parent = h })
+			list[i] = { part = part, cf = cf, tall = tall, wait = i * 0.014 }
 		end
 		play(h, 0.95, function(_, age)
 			for _, s in list do
 				local t = age - s.wait
 				local up = if t < 0 then 0 elseif t < 0.09 then t / 0.09 else 1 - math.clamp((t - 0.42) / 0.3, 0, 1) ^ 2
-				s.part.CFrame = s.cf * F(0, s.tall * (up - 0.5), 0)
-				s.part.Transparency = if up <= 0 then 1 else 0.35
+				s.part.CFrame = s.cf * F(0, s.tall * (up - 0.52), 0)
+				s.part.Transparency = if up <= 0 then 1 else 0.3
 			end
 		end, "panes")
 		say("frost.shatter", at + dir * d.length / 2, 0.9, 0.7)

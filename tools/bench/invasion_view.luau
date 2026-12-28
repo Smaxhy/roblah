@@ -251,6 +251,7 @@ end
 local cam = env.camera
 cam.FieldOfView = 70
 local BACK = tonumber(process.env.BACK) or 15
+local wear: { any } = {} -- (WEAR: below)
 local function eye(t: number)
 	local p = me.root.CFrame.Position
 	if process.env.EYE == "over" then
@@ -301,7 +302,6 @@ pcall(function()
 	end })
 end)
 -- WEAR=corrow: what that Monarch leaves behind, on six Hunters side by side, one of each class, weapon in hand
-local wear: { any } = {}
 if process.env.WEAR then
 	local lord = process.env.WEAR
 	local arms = string.split(process.env.ARMS or "", ",")

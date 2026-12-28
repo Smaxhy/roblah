@@ -696,8 +696,9 @@ function Invasion.install(L: any): any
 	end
 
 	-- ════════════════════════════ THE HOURLY CLOCK ════════════════════════════
+	-- (Roblox's own world clock: seconds since 1970, the same on every server)
 	function I.now(): number
-		return os.time() + I.shift
+		return serverNow() + I.shift
 	end
 	I.dueAt = Config.nextAt(I.now())
 	function I.nextIn(): number
