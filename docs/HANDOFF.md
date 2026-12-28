@@ -2251,16 +2251,18 @@ What each branch still holds that isn't in the game. `docs/HANDOFF.md` on the br
   element) is `flier` in `client/PlayFxMagic3`. A weapon's technique that plays in a way of its own is called what it
   does (`Abilities_Techniques.NAMED`). All plays in one table: docs/BALANCE.md, written by
   `tools/bench/plays_table.luau`.
-- **claude/wip-r-life**: all its moves are in (healers, songs, the Beastcaller's hosts). Last: an NPC healer measured in a
-  C and an A Gate.
+- **claude/wip-r-life**: finished and all in (healers, songs, the Beastcaller's hosts, and an NPC healer who looks after the
+  party between the halls: `tests/npc_healer_check`).
 - **claude/wip-r-saltwind**: Jeju, the way Saltwind was made (section 17). Acts one and two are in the game (`IslandStory.ARC.jeju`,
   `client/JejuFilm.luau`, `client/JejuWorld.luau`, `server/HunterLive/IslandGrey.luau`, `tests/island_jeju_check`,
-  `tests/island_grey_check`); act three, a stone giant on the burning stair, is on the branch.
+  `tests/island_grey_check`), and act three, The Sixth Grandfather (`tests/island_sixth_check`); act four is on the branch.
 - **claude/wip-r-packs**: five attacks that several of a pack do together, measured first (no more than a tenth harder).
   Packs in halls and in the street are in the game.
-- **claude/wip-r-invasion**: what the Monarch Invasion still misses. A first version is in the game and starts from the
-  mod menu (City); the branch holds the last three Monarchs, the class armor and weapons, and the clock that starts it
-  every hour (`Config.auto` in `src/shared/Hunter/Invasion/Config.luau`, off until a play-through with sixteen is good).
+- **claude/wip-r-invasion**: the Monarch Invasion is in the game and starts by itself at half past every hour
+  (`Config.auto` in `src/shared/Hunter/Invasion/Config.luau`) or from the mod menu (City). The branch holds what is still
+  to come: walls and spikes that aren't slabs, weak devices, the scene with the player's own gear, a file for your own
+  animations, sky, particles and sounds. Its 24 weapons (`Invasion/Regalia.luau`) use their family's model until
+  claude/wip-r-gear has made theirs (`tests/weapon_kit_check` says so).
 - **claude/wip-r-dungeons**: halls that carry you, pits, forks that say what is behind each door. Nothing merged yet.
 - **claude/wip-r-gear**: the first 46 weapons and 32 things to wear are in the game (`shared/Hunter/WeaponsGate`,
   `WearablesGate`, `server/HunterLive/GateGear`, `client/GearFx`, `tests/gate_gear_check`); 18 more weapons and six

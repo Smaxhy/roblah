@@ -30,14 +30,15 @@ The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Sec
 
 ### Monarchs and ranks
 - DONE: Three Monarchs for each class, with moves, forms, auras and outfits that go on. The owner (Dec 28): "extremely strong yhats good": they stay as they are.
-- NOW: The Monarch Invasion: a first version starts from the mod menu (City). To come: the class armor and weapons, a play-through with sixteen, and then the clock that starts it every hour.
+- DONE: The Monarch Invasion: at half past every hour, or from the mod menu (City): warning, Gates in the sky, waves, the Monarch, the ten seconds with whoever did the most, its second form, 24 sets of armor and 24 weapons with moves of their own.  TEST in Studio.
+- NOW: The invasion's weapons get models of their own (they use their family's shape so far), and a place for your own animations, sky, particles and sounds.
 - DONE: Rank scenes and class trials. DONE: nothing of a Hunter before 12, and you wake up as the class you picked.
 
 ### Life
 - DONE: Choices have consequences (a Gate you leave can cost lives, and people remember). DONE: family matters. DONE: stories you play, and cards that glow when they are special.
 - DONE: You can go on with a life you already have. DONE: from the city back to your life, and into the city again.
 - DONE: Easy, Medium, Hard and Extreme, with their lives, loot and what they open.
-- NOW: Bigger arcs: Saltwind has four acts; Jeju's first two acts are in (the ferry in the ash; lost people led in by the hand), its third is being made. NEXT: a third arc.
+- NOW: Bigger arcs: Saltwind has four acts; Jeju's first three acts are in (the ferry in the ash; lost people led in by the hand; the stone giant on the burning stair), the last one is being made. NEXT: a third arc.
 
 ### Screens and sound
 - DONE: The interface is blue, with a little more color on the life screens. DONE: nothing moves on hover, no empty window, no painted city behind the screens.
