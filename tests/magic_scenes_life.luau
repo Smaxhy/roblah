@@ -904,6 +904,7 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 		end,
 		shots = { 0.35, 0.7, 1.0 }, words = { "Small beasts run in from both sides.", "Press as they meet.", "And they pounce." },
 		eye = { 20, 12, 12 }, look = { 0, 3, -10 },
+	})
 	-- ══ healers whose two moves of one kind are two kinds now ══
 	add({
 		play = "kneel", form = "decree", name = "Exorcism", whose = "sc_exorcist_exorcism", class = "healer", el = "holy", tier = 3, slot = "G", touch = "opened", foes = { { 0, -12 }, { 8, -14 }, { -8, -13 }, { 14, -22 }, { -14, -24 } }, seconds = 6,
