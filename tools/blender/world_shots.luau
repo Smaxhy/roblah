@@ -904,7 +904,7 @@ else
 		local boss = BOSS[theme]
 		local rank = askedRank or (boss and BossScenes.bosses[boss] and BossScenes.bosses[boss].rank) or rankOf[theme] or 3
 		local street = theme == "street"
-		local stages = if street then { { kind = "break" } } else DB.plan({ theme = theme, kind = "raid", rank = rank, seed = 7, layout = process.env.SHOT_LAYOUT, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss", boss = boss } } })
+		local stages = if street then { { kind = "break" } } else DB.plan({ theme = theme, kind = "raid", rank = rank, seed = 7, layout = process.env.SHOT_LAYOUT, drop = process.env.SHOT_DROP ~= nil or nil, ride = if process.env.SHOT_DROP then false else nil, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss", boss = boss } } })
 		local layout = DB.build({ theme = theme, rank = rank, seed = 7, origin = V3.new(0, 0, 0), parent = world, stages = stages })
 		local shots = {}
 		for i, room in layout.rooms do
@@ -913,6 +913,24 @@ else
 			if i <= 3 or room.bossSpot then
 				local id = if room.bossSpot then "boss" else "room" .. i
 				table.insert(shots, shot(id, V3.new(room.center.X + math.min(9, w * 0.12), room.floorY + 9, zn - math.min(12, d * 0.1)), V3.new(room.center.X - w * 0.05, room.floorY + 8, zn - d * 0.72), 74))
+			end
+		end
+		-- ("pit": a hall whose floor ends in places, from its way in and from up in a corner; "fork": the two doors of
+		-- one, from the middle of the hall before them; "stair": the way up to the boss)
+		for i, room in layout.rooms do
+			local w, d = room.size.X, room.size.Y
+			local zn = room.center.Z + d / 2
+			if room.pits then
+				table.insert(shots, shot("pit", V3.new(room.center.X + 5, room.floorY + 11, zn - 10), V3.new(room.center.X - 3, room.floorY + 1, zn - d * 0.55), 78))
+				table.insert(shots, shot("pitdown", V3.new(room.center.X - w * 0.36, room.floorY + 22, zn - d * 0.14), V3.new(room.center.X + w * 0.1, room.floorY - 4, zn - d * 0.55), 80))
+			end
+			if room.alt and i > 1 then
+				local from = layout.rooms[i - 1]
+				table.insert(shots, shot("fork", V3.new(from.center.X + 2, from.floorY + 10, from.center.Z + from.size.Y * 0.12), V3.new(from.center.X, from.floorY + 13, from.center.Z - from.size.Y / 2), 72))
+			end
+			if room.bossSpot and i > 1 then
+				local near = room.near or V3.new(room.center.X, room.floorY, zn)
+				table.insert(shots, shot("stair", V3.new(near.X + 4, near.Y - (near.Y - layout.rooms[i - 1].floorY) + 9, layout.rooms[i - 1].center.Z - layout.rooms[i - 1].size.Y / 2 + 14), V3.new(near.X, near.Y + 9, near.Z), 70))
 			end
 		end
 		-- ("look1" to "look4": down over a hall from under its roof, in one of its corners: how its floor is laid out)

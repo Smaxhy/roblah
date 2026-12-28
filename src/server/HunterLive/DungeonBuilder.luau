@@ -48,7 +48,7 @@ DungeonBuilder.ROOM_BUDGET = {
 -- stairs and ramps between them): LAYOUT_EXTRA a room; the other side of a fork is a hall's
 -- budget again, a maze's dead end ANNEX; an arena is its one great room (a boss room's and a
 -- hall's budgets together).
-DungeonBuilder.LAYOUT_EXTRA = { descent = 50, climb = 60, maze = 40, branch = 45, islands = 45, double = 80, hub = 45, loop = 45, field = 45, shaft = 45 }
+DungeonBuilder.LAYOUT_EXTRA = { linear = 30, gauntlet = 30, descent = 50, climb = 60, maze = 40, branch = 45, islands = 45, double = 80, hub = 45, loop = 45, field = 45, shaft = 45 }
 DungeonBuilder.ANNEX = 150
 function DungeonBuilder.budget(stages: { any }, rank: number): number
 	local r = math.clamp(math.floor(tonumber(rank) or 1), 1, 6)
@@ -162,6 +162,8 @@ local Spaces: any = require(script.Parent:WaitForChild("DungeonSpaces") :: Modul
 local Shift: any = require(script.Parent:WaitForChild("DungeonShift") :: ModuleScript)
 local Stands: any = require(script.Parent:WaitForChild("DungeonStands") :: ModuleScript)
 DungeonBuilder.Forks = require(script.Parent:WaitForChild("DungeonForks") :: ModuleScript) :: any
+local Drops: any = require(script.Parent:WaitForChild("DungeonDrops") :: ModuleScript) :: any -- (a floor that ends in places)
+DungeonBuilder.Drops = Drops
 local Ride: any = require(script.Parent:WaitForChild("DungeonRide") :: ModuleScript)
 local cutting: any = nil -- [style] = true (the place being built, when its halls are cut into spaces)
 
@@ -696,8 +698,10 @@ local function shell(b: any, room: any, S: any, nextRoom: any?)
 	-- (a ride's walls stand off its deck: it has a tunnel to go along)
 	local W, D, H = room.wide or room.W, room.D, room.H
 	if not room.noFloor then
-		local floor = b:solid(V3(W + WT * 2, 4, D + T), room:cf(0, -2, D / 2), S.floor[1], S.floor[2], { name = "Floor" })
-		floor:SetAttribute("Floor", true)
+		for _, r in Drops.floor(-W / 2 - WT, W / 2 + WT, -T / 2, D + T / 2, room.pits) do
+			local floor = b:solid(V3(r[2] - r[1], 4, r[4] - r[3]), room:cf((r[1] + r[2]) / 2, -2, (r[3] + r[4]) / 2), S.floor[1], S.floor[2], { name = "Floor" })
+			floor:SetAttribute("Floor", true)
+		end
 	end
 	if S.sideWalls and not room.wide then
 		S.sideWalls(b, room)
@@ -2240,6 +2244,7 @@ local function planTerrain(room: any, rand: any)
 	local plan = { pillars = {}, covers = {} }
 	room.plan = plan
 	room.cuts = cutting ~= nil and cutting[room.S] == true
+	Drops.fit(room)
 	local shape = room.shape
 	if room.isle then
 		-- (a floor of platforms: what stands on them was laid out with them, and stands well inside their edges)
@@ -2266,6 +2271,21 @@ local function planTerrain(room: any, rand: any)
 			end
 		end
 		return true
+	end
+	-- A FLOOR THAT ENDS IN PLACES: what stands in it stands on the floor there is, where the holes aren't
+	if room.pits then
+		local function firmAt(x: number, z: number, r: number): boolean
+			return free(x, z, r) and Drops.over(room.pits, x, z, r + 9) == nil
+		end
+		for _, sx in { -1, 1 } do
+			for _, k in { 0.16, 0.33, 0.5, 0.67, 0.84 } do
+				local x, z = sx * W * 0.26, D * k
+				if firmAt(x, z, 6) then
+					table.insert(if math.abs(k - 0.5) < 0.2 and k ~= 0.5 then plan.covers else plan.pillars, { x = x, z = z, yaw = sx * 0.5 })
+				end
+			end
+		end
+		return
 	end
 	-- A BOSS'S ROOM: high ground down one side, two ramps up. A wave along the floor and what the floor
 	-- itself does pass under whoever stands there; the boss can come up after you (server/Dungeon)
@@ -3394,6 +3414,12 @@ function DungeonBuilder.plan(info: any): { any }
 	end
 	-- (and one hall of it goes somewhere: server/HunterLive/DungeonRide)
 	Ride.choose(out, kind, info, rank, stream((tonumber(info.seed) or 1) * 43 + rank * 19 + 11))
+	-- (its floors don't all lie on the level: stepsOf, when it is built)
+	if out[1] and not info.first and (info.kind == nil or info.kind == "raid") and info.steps ~= false then
+		out[1].rolls = true
+	end
+	-- (and the floor of another ends in places: server/HunterLive/DungeonDrops)
+	Drops.choose(out, kind, info, rank, stream((tonumber(info.seed) or 1) * 47 + rank * 23 + 3))
 	return out
 end
 
@@ -4904,7 +4930,7 @@ end
 local function shellOpen(b: any, room: any, S: any)
 	local W, D, H = room.wide or room.W, room.D, room.H
 	if not room.islands and not room.wide then
-		for _, r in around(W, D, room.hole) do
+		for _, r in if room.pits then Drops.floor(-W / 2 - WT, W / 2 + WT, -WT, D + WT, room.pits) else around(W, D, room.hole) do
 			local floor = b:solid(V3(r[2] - r[1], 4, r[4] - r[3]), room:cf((r[1] + r[2]) / 2, -2, (r[3] + r[4]) / 2), S.floor[1], S.floor[2], { name = "Floor" })
 			floor:SetAttribute("Floor", true)
 		end
@@ -5211,7 +5237,7 @@ local function mkRoom(i: number, st: any, kind: string, W: number, D: number, H:
 		index = i, kind = kind, W = W, D = D, H = H, cx = cx, floorY = floorY, zNear = zNear, tall = if kind == "boss" then (tall or 14) else nil,
 		boss = st.boss, scene = scene, S = S, last = i == nStages, rank = rank, spread = if kind == "break" then 1 else spread,
 		shape = st.shape or (if kind == "halls" then "hall" else kind),
-		event = if kind == "halls" and type(st.event) == "string" then st.event else nil, blocks = {}, gaps = { near = {}, far = {}, left = {}, right = {} }, doorGaps = {},
+		event = if kind == "halls" and type(st.event) == "string" then st.event else nil, blocks = {}, gaps = { near = {}, far = {}, left = {}, right = {} }, doorGaps = {}, drop = st.drop,
 	}, Room)
 	if kind == "boss" then
 		room.bossSpot = room:at(0, 0, D * 0.7)
@@ -5314,7 +5340,12 @@ function DungeonBuilder.placeMore(kindOf: string, X: any)
 				i += 4
 				row += 2
 			else
-				local room = mk(i, nil, nil, nil, ox, z0 - row * pz)
+				local by = if X.steps and stages[i].kind == "boss" and rooms[i - 1] then X.steps[i] else 0
+				local run = if by ~= 0 then math.floor(by * 2.3 + 8) else 0
+				if by ~= 0 then
+					rooms[i - 1].stairAfter = { drop = -by, run = run, last = true }
+				end
+				local room = mk(i, nil, nil, nil, ox, z0 - row * pz - run, y + by)
 				if rooms[i - 1] then
 					X.link(rooms[i - 1], "far", 0, room, "near", 0)
 				end
@@ -5429,6 +5460,30 @@ local function layoutOf(spec: any, stages: any): string
 	return if LAID[k] or CHAIN[k] then k else "linear"
 end
 
+-- how far each room's floor lies over the one before it (nil: every one on the level). stages[1].flat: never.
+function DungeonBuilder.stepsOf(kindOf: string, stages: any, rank: number, seed: number): { number }?
+	if not DungeonBuilder.STEPPED[kindOf] or #stages < 3 or stages[1].flat or stages[1].rolls ~= true then
+		return nil
+	end
+	local rand = stream(seed * 61 + rank * 31 + 5)
+	local out = { 0 }
+	local last = 0
+	for i = 2, #stages do
+		if stages[i].kind == "boss" then
+			out[i] = if stages[i].branch or stages[i - 1].branch then 0 else math.floor(10 + rank * 0.8 + rand(0, 3))
+		elseif kindOf == "linear" or kindOf == "gauntlet" then
+			local x = rand()
+			-- (never two alike on end)
+			local up = if last > 0 then false elseif last < 0 then true else x < 0.5
+			out[i] = if last == 0 or x < 0.4 then (if up then 1 else -1) * math.floor(7 + rank * 0.5 + rand(0, 4)) else 0
+			last = out[i]
+		else
+			out[i] = 0
+		end
+	end
+	return out
+end
+DungeonBuilder.STEPPED = { linear = true, gauntlet = true, branch = true, maze = true, loop = true }
 function DungeonBuilder.build(spec: any): any
 	assert(type(spec) == "table", "DungeonBuilder.build: a spec")
 	local id = known(spec.theme)
@@ -5482,6 +5537,10 @@ function DungeonBuilder.build(spec: any): any
 		end
 	end
 	local accent = if red then RED_LIGHT else RANK_LIGHT[rank]
+	-- UP AND DOWN (a line of rooms used to be one flat floor from the Gate to the boss): some of its halls
+	-- lie higher or lower than the last, with a stair between, and the boss's door is at the top of the last one
+	local steps = DungeonBuilder.stepsOf(kindOf, stages, rank, seed)
+	local laid = LAID[kindOf] == true or (steps ~= nil and CHAIN[kindOf] == true)
 
 	local model = Instance.new("Model")
 	model.Name = "Dungeon_" .. id
@@ -5532,7 +5591,30 @@ function DungeonBuilder.build(spec: any): any
 		end
 		arenaRoom = room
 		units = { room }
-	elseif not LAID[kindOf] then
+	elseif steps and CHAIN[kindOf] then
+		-- a line that rises and falls: each hall its own four walls, a stair where the next lies higher or lower
+		local zNear, y = origin.Z + 22, origin.Y
+		for i, st in stages do
+			local kind = kindOfStage(st)
+			local scene, tall = sceneOf(st)
+			local W, D, H = roomSize(kind, rank, rand, i, tall, shapeOf(kind, st))
+			local room = mkRoom(i, st, kind, W, D, H, origin.X, y, zNear, S, rank, spread, #stages, scene, tall)
+			room.shape = shapeOf(kind, st) or (if kind == "halls" then (if (i % 2) == 1 then "hall" else "long") else kind)
+			rooms[i] = room
+			units[i] = room
+			if i > 1 then
+				link(rooms[i - 1], "far", 0, room, "near", 0)
+			end
+			zNear -= D + WT * 2
+			local by = steps[i + 1] or 0
+			if by ~= 0 then
+				local run = math.floor(math.abs(by) * 2.3 + 8)
+				room.stairAfter = { drop = -by, run = run, last = stages[i + 1].kind == "boss" }
+				zNear -= run
+				y += by
+			end
+		end
+	elseif not laid then
 		-- a chain: rooms down -Z from the entry (which stands 22 studs inside the first)
 		local zNear = origin.Z + 22
 		for i, st in stages do
@@ -5544,7 +5626,7 @@ function DungeonBuilder.build(spec: any): any
 				index = i, kind = kind, W = W, D = D, H = H, cx = origin.X, floorY = origin.Y, zNear = zNear, tall = if kind == "boss" then (tall or 14) else nil,
 				boss = st.boss, scene = scene, S = S, last = i == #stages, rank = rank, spread = if kind == "break" then 1 else spread,
 				shape = shape or (if kind == "halls" then (if (i % 2) == 1 then "hall" else "long") else kind),
-				event = if kind == "halls" and type(st.event) == "string" then st.event else nil, blocks = {},
+				event = if kind == "halls" and type(st.event) == "string" then st.event else nil, blocks = {}, drop = st.drop,
 			}, Room)
 			if kind == "boss" then
 				room.bossSpot = room:at(0, 0, D * 0.7)
@@ -5631,7 +5713,13 @@ function DungeonBuilder.build(spec: any): any
 				-- (the boss room: past the grid, in front of the last room of the way through)
 				local W, D, H = roomSize(kind, rank, rand, i, tall, shapeOf(kind, st))
 				local cx, z = cellAt(lastRow + 1, lastCol)
-				room = mkRoom(i, st, kind, W, D, H, cx, origin.Y, z, S, rank, spread, #stages, scene, tall)
+				local by = if steps and rooms[i - 1] and kind == "boss" then steps[i] else 0
+				if by ~= 0 then
+					local run = math.floor(by * 2.3 + 8)
+					rooms[i - 1].stairAfter = { drop = -by, run = run, last = true }
+					z -= run
+				end
+				room = mkRoom(i, st, kind, W, D, H, cx, origin.Y + by, z, S, rank, spread, #stages, scene, tall)
 			else
 				local cx, z = cellAt(pos[1], pos[2])
 				-- (one low, the next high over you: the grid is the same width everywhere, its roofs aren't)
@@ -5735,7 +5823,7 @@ function DungeonBuilder.build(spec: any): any
 		end
 	elseif kindOf == "branch" then
 		-- a fork: two narrow halls side by side between a hall that forks and one where they meet
-		local zNear = origin.Z + 22
+		local zNear, y = origin.Z + 22, origin.Y
 		local i = 1
 		while i <= #stages do
 			local st = stages[i]
@@ -5793,7 +5881,14 @@ function DungeonBuilder.build(spec: any): any
 					shape = "hall"
 				end
 				local W, D, H = roomSize(kind, rank, rand, i, tall, shape)
-				local room = mkRoom(i, st, kind, W, D, H, origin.X, origin.Y, zNear, S, rank, spread, #stages, scene, tall)
+				local by = if steps and kind == "boss" and rooms[i - 1] then steps[i] else 0
+				if by ~= 0 then
+					local run = math.floor(by * 2.3 + 8)
+					rooms[i - 1].stairAfter = { drop = -by, run = run, last = true }
+					zNear -= run
+					y += by
+				end
+				local room = mkRoom(i, st, kind, W, D, H, origin.X, y, zNear, S, rank, spread, #stages, scene, tall)
 				if shape then
 					room.shape = shape
 				end
@@ -5809,11 +5904,16 @@ function DungeonBuilder.build(spec: any): any
 	end
 	if kindOf == "hub" or kindOf == "loop" or kindOf == "field" or kindOf == "shaft" then
 		DungeonBuilder.placeMore(kindOf, {
-			stages = stages, rooms = rooms, units = units, rank = rank, rand = rand, origin = origin, S = S, spread = spread,
+			stages = stages, rooms = rooms, units = units, rank = rank, rand = rand, origin = origin, S = S, spread = spread, steps = steps,
 			kindOfStage = kindOfStage, sceneOf = sceneOf, mkRoom = mkRoom, link = link,
 		})
 	end
-	if LAID[kindOf] then
+	if laid then
+		for _, room in units do
+			if room.shape == "islands" then
+				planIslands(room, rand)
+			end
+		end
 		-- (the entry's way back, behind the Hunters: room 1's near wall, its middle)
 		table.insert(rooms[1].gaps.near, 0)
 		rooms[1].sealedEntry = true
@@ -5846,7 +5946,7 @@ function DungeonBuilder.build(spec: any): any
 		b.into = holder
 		b.glows = 0
 		local doorPart, doorParts = nil, {}
-		if LAID[kindOf] then
+		if laid then
 			shellOpen(b, room, S)
 			-- (room 1's way in is the Gate's way back: dark, sealed, the entry's own frame)
 			if room.sealedEntry then
@@ -5918,6 +6018,7 @@ function DungeonBuilder.build(spec: any): any
 			end
 		end
 		local ride = room.wide ~= nil
+		Drops.build(b, room, S)
 		if ride then
 			-- (its lamps are its own: nothing hangs still over a deck that is under way)
 			local bare = table.clone(S)
@@ -6095,6 +6196,16 @@ function DungeonBuilder.build(spec: any): any
 				end
 				continue
 			end
+			if box.pit then
+				-- (a file of circles down the long way of it: what walks goes round)
+				local rr = math.min(box.half.X, box.half.Z)
+				local sx, sz = box.half.X - rr, box.half.Z - rr
+				local n = math.max(1, math.ceil(2 * math.max(sx, sz) / rr))
+				for j = 0, n do
+					table.insert(obstacles, { x = p.X - sx + 2 * sx * j / n, z = p.Z - sz + 2 * sz * j / n, r = rr, pit = true })
+				end
+				continue
+			end
 			if box.part and box.part.Name == "Ledge" then
 				-- One large avoidance radius used to swallow both approach lanes.
 				local radius = box.half.X
@@ -6154,7 +6265,7 @@ function DungeonBuilder.build(spec: any): any
 		local exit = room.exitTo or { side = "far", off = 0 }
 		local nearCF = gapCF(room, enter.side, enter.off) * CFrame.new(0, 0, WT / 2) * CFrame.Angles(0, math.pi, 0)
 		local exitCF = gapCF(room, exit.side, exit.off) * CFrame.new(0, 0, -WT / 2)
-		if not LAID[kindOf] then
+		if not laid then
 			nearCF = CFrame.new(room:at(0, 0, 0))
 			exitCF = CFrame.new(room:at(0, 0, room.D))
 		end
@@ -6209,7 +6320,7 @@ function DungeonBuilder.build(spec: any): any
 			ledge = ledge,
 			highSpawns = high,
 			hazards = extra.hazards,
-			ride = room.ride, wide = room.wide, fork = room.fork,
+			ride = room.ride, wide = room.wide, fork = room.fork, pits = Drops.world(room),
 			-- (a boss's room: what wakes in its floor, and the pillars that can come down)
 			sleeping = room.sleeping,
 			standing = room.standing,
@@ -6319,8 +6430,8 @@ function DungeonBuilder.build(spec: any): any
 		table.sort(all, function(x: any, y: any): boolean
 			return x.zNear > y.zNear
 		end)
-		b.laid = LAID[kindOf] == true
-		S.skybox(b, if LAID[kindOf] then all else (if arenaRoom then { arenaRoom } else rooms))
+		b.laid = laid
+		S.skybox(b, if laid then all else (if arenaRoom then { arenaRoom } else rooms))
 		b.laid = nil
 		holder.Parent = model
 	end
@@ -6346,6 +6457,9 @@ function DungeonBuilder.build(spec: any): any
 				floorDetail(b, det.room, det.room.S or S, cap, function(): number
 					return det.own + b.count - start
 				end, det.seed)
+			end
+			if det.room.pits then
+				b.count -= Drops.sweep(det.room, det.holder:GetDescendants())
 			end
 			carry = allow - (b.count - start)
 			if det.room.hole then

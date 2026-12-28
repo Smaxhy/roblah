@@ -2857,6 +2857,15 @@ function HunterLive.start(opts: any?)
 			end
 		end
 	end
+	-- (over the edge: a foe knocked in, or somebody put back on their feet: client/DungeonDrops)
+	function COMBAT_FX.drop(d: any)
+		if d.at and near(d.at, 260) then
+			local ok, DungeonDrops = pcall(require, script.Parent:WaitForChild("DungeonDrops"))
+			if ok then
+				DungeonDrops.play(d, { root = fxRoot })
+			end
+		end
+	end
 	-- (a hall that goes somewhere: client/DungeonRide)
 	function COMBAT_FX.ride(d: any)
 		if d.at and near(d.at, 420) then

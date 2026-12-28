@@ -11,6 +11,8 @@
 	  never      out of its room, over an edge, or to where there is no floor: the way is looked at first
 	             and cut short, and if it still ends up without a floor under it, it is put back where it
 	             stood. It is the same monster with the same Health, so its room counts it as before
+	             (but over the edge of a drop that is there for it, m.pits, it goes: DungeonDrops, and what
+	             that costs it is DungeonFall's and Dungeon's to say)
 	  never      the same foe twice in AGAIN seconds: a party can't bat one about, away from each other
 	  never      more than AIR of them at once near each other: the rest only stagger
 	An elite is pushed as it always was; a boss, a mid-boss and another Hunter are not moved.
@@ -34,6 +36,7 @@ Thrown.AGAIN = 1.5
 Thrown.AIR = 5
 Thrown.TIME = 0.26 -- seconds in the air
 Thrown.EVERY = 0.05
+Thrown.NEAR, Thrown.PAST = 5, 4 -- (a drop this much further off still takes it; and it goes this far out over it)
 Thrown.STUMBLE, Thrown.STUMBLE_ELITE = 0.8, 0.5 -- seconds open
 Thrown.STUMBLE_AGAIN = 4
 
@@ -70,8 +73,17 @@ local function inside(m: any, p: Vector3): boolean
 	return math.abs(off.X) < L.size.X / 2 - 2 and math.abs(off.Z) < L.size.Y / 2 - 2
 end
 
--- how far it can really go that way: walls, the room's edge, the end of the floor. -> studs, wall?
-function Thrown.way(m: any, from: Vector3, dir: Vector3, want: number, env: any): (number, boolean)
+-- is this over one of the holes in its hall (DungeonDrops; the world's own x and z)
+local function overPit(m: any, p: Vector3): boolean
+	for _, h in m.pits or {} do
+		if p.X > h.x0 and p.X < h.x1 and p.Z > h.z0 and p.Z < h.z1 then
+			return true
+		end
+	end
+	return false
+end
+-- how far it can really go that way: walls, the room's edge, the end of the floor. -> studs, wall?, over an edge?
+function Thrown.way(m: any, from: Vector3, dir: Vector3, want: number, env: any): (number, boolean, boolean?)
 	local free = env.clear(from, dir, want + 1.5)
 	local wall = free < want
 	local far = math.min(want, free)
@@ -85,6 +97,9 @@ function Thrown.way(m: any, from: Vector3, dir: Vector3, want: number, env: any)
 	deep += 4
 	while at <= far + 1e-3 do
 		local p = from + dir * at
+		if m.pits and overPit(m, p) then
+			return at + Thrown.PAST, false, true
+		end
 		if not inside(m, p) or not env.floor(p, deep) then
 			return good, false -- (it stops short of it: an edge is not a wall)
 		end
@@ -143,7 +158,7 @@ end
 function Thrown.settle(t: any): boolean
 	local m = t.m
 	local mr = m.model.PrimaryPart
-	if not mr or not m.model.Parent or m.hum.Health <= 0 then
+	if not mr or not m.model.Parent or m.hum.Health <= 0 or t.edge then
 		return true
 	end
 	if t.env.floor(mr.Position, 14 + (m.def and m.def.size or 1) * 3) and inside(m, mr.Position) and mr.Position.Y > t.from.Y - 9 then
@@ -182,12 +197,19 @@ function Thrown.begin(m: any, dir: Vector3, knock: number, env: any, most: numbe
 			return nil
 		end
 	end
-	local far, wall = Thrown.way(m, mr.Position, dir, want, env)
+	local far, wall, edge = Thrown.way(m, mr.Position, dir, want + (if m.pits and not most then Thrown.NEAR else 0), env)
+	if m.pits and not edge then
+		far, wall = Thrown.way(m, mr.Position, dir, want, env)
+	end
 	if far < 1.2 and not wall then
 		return nil -- (it stands at an edge: a stagger, no more)
 	end
 	m.thrownAt, m.thrownFar = now(), math.max(0.4, far)
-	local t = { m = m, env = env, dir = dir, from = mr.Position, stood = m.model:GetPivot(), far = math.max(0.4, far), wall = wall, time = math.max(0.1, Thrown.TIME * math.clamp(far / want, 0.3, 1) + 0.04), speed = want / Thrown.TIME, age = 0, over = 0, met = {}, now = now }
+	if edge then
+		m.overAt = now() -- (Dungeon: it didn't walk in)
+		want = far
+	end
+	local t = { m = m, env = env, edge = edge, dir = dir, from = mr.Position, stood = m.model:GetPivot(), far = math.max(0.4, far), wall = wall, time = math.max(0.1, Thrown.TIME * math.clamp(far / want, 0.3, 1) + 0.04), speed = math.min(want / Thrown.TIME, 62), age = 0, over = 0, met = {}, now = now }
 	flying[t] = true
 	env.stun(m, Thrown.HOLD)
 	mr.AssemblyLinearVelocity = dir * t.speed * 1.25 + Vector3.new(0, 15, 0)

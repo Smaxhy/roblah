@@ -10,7 +10,7 @@
 		Fall.ground(inst)            every floor the Gate has (its floors, stairs, ramps, bridges)
 		Fall.under(list, p) -> y?    the top of the highest one below p
 		Fall.install(X) -> { step(inst, now), hold(player, character, seconds), back(inst, player, to, free, line) }
-		  X = { standing(inst) -> { Player }, bodies(inst) -> { { model, hum, home, floorY } },
+		  X = { standing(inst) -> { Player }, bodies(inst) -> { { model, hum, home, floorY, over?(to) } },
 		        fx(inst, kind, data), say(inst, player, line), tell(inst), stream(player, at) }
 	OPEN COUNTRY (RedForest) has no floors to list: it sets inst.groundAt(p) -> y? (the ground at p's own
 	level: a cave's floor from inside it; nil past the edge) and inst.firmAt(p) (a place to be put back on).
@@ -27,6 +27,7 @@ Fall.EDGE = 3 -- (safe ground has ground this far round it)
 
 -- (the first time a life meets a drop that is meant)
 Fall.LINES = {
+	pits = "The floor ends here. Knock them over the edge! If you fall, you're put back.",
 	islands = "The floor is broken here. Jump the gaps or keep to the edges. If you fall, you're put back.",
 	shaft = "This Gate goes straight down. Clear a hall and its hatch opens: drop through, the landing is soft.",
 }
@@ -174,7 +175,8 @@ function Fall.install(X: any): any
 			h.Health = math.max(math.min(h.Health, 1), h.Health - h.MaxHealth * Fall.COST)
 		end
 		inst.falls = (inst.falls or 0) + 1
-		X.fx(inst, "fell", { player = player.UserId, at = { to.X, to.Y, to.Z } })
+		-- (never "fell": that is the end of a life, and everybody here got its black screen for a slip)
+		X.fx(inst, "drop", { what = "back", player = player.UserId, at = { to.X, to.Y, to.Z } })
 		if line then
 			X.say(player, line)
 		end
@@ -211,7 +213,11 @@ function Fall.install(X: any): any
 			if root and root.Parent then
 				local fell, back = look(inst, m.model, root.Position, list)
 				if fell and back then
-					put(m.model, root, if inst.safe[m.model] then back else (m.home or back))
+					local to = if inst.safe[m.model] then back else (m.home or back)
+					put(m.model, root, to)
+					if m.over then
+						m.over(to) -- (knocked over the edge of a drop: DungeonDrops)
+					end
 				end
 			elseif m.gone and m.model then
 				m.gone() -- (its body is lost to the void: it doesn't hold the hall)

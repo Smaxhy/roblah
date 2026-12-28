@@ -116,7 +116,8 @@ function Ride.build(b: any, room: any, S: any, mark: any)
 	local W, D, H = room.W, room.D, room.H
 	local r = b.rand
 	local deckC, deckM, edgeC, edgeM = L.deck[1], L.deck[2], L.edge[1], L.edge[2]
-	local floor = b:solid(V3(W, 2.4, D + 8), room:cf(0, -1.2, D / 2), deckC, deckM, { name = "Floor" })
+	-- (to the middle of the wall it shares with the next hall, or through its own: a laid-out Gate's have one each)
+	local floor = b:solid(V3(W, 2.4, D + (if room.gaps then 12 else 8)), room:cf(0, -1.2, D / 2), deckC, deckM, { name = "Floor" })
 	floor:SetAttribute("Floor", true)
 	-- the way below it: dark, and nothing anyone could take for ground
 	b:deco(V3(room.wide, 0.6, D + 6), room:cf(0, -13, D / 2), L.bed[1], L.bed[2], { name = "RideBed", role = false })

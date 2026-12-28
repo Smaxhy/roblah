@@ -55,14 +55,14 @@ function Forks.sign(b: any, room: any, S: any, at: CFrame, side: any, rank: numb
 	end
 	local hue = K.color
 	local z = WT / 2 + 2.2
-	local face = at * CFrame.new(0, OH + 9.6, z)
-	local board = b:solid(V3(25, 7.4, 1), face, rgb(32, 28, 32), M.WoodPlanks, { name = "ForkBoard", role = false })
+	local face = at * CFrame.new(0, OH + 9, z)
+	local board = b:solid(V3(30, 9, 1), face, rgb(32, 28, 32), M.WoodPlanks, { name = "ForkBoard", role = false })
 	board.CanCollide, board.CanQuery = false, false
 	board:SetAttribute("Fork", key)
 	for s = -1, 1, 2 do
-		b:deco(V3(26, 0.6, 1.3), face * CFrame.new(0, s * 3.9, 0), hue, M.Neon, { name = "ForkRim", role = false })
-		b:deco(V3(0.6, 8.4, 1.3), face * CFrame.new(s * 12.8, 0, 0), hue, M.Neon, { name = "ForkRim", role = false })
-		b:deco(V3(0.6, 6, 0.6), face * CFrame.new(s * 9, 7, 0), rgb(118, 112, 108), M.Metal, { name = "ForkChain", role = "chain" })
+		b:deco(V3(31, 0.6, 1.3), face * CFrame.new(0, s * 4.7, 0), hue, M.Neon, { name = "ForkRim", role = false })
+		b:deco(V3(0.6, 10, 1.3), face * CFrame.new(s * 15.3, 0, 0), hue, M.Neon, { name = "ForkRim", role = false })
+		b:deco(V3(0.6, 6, 0.6), face * CFrame.new(s * 11, 7.6, 0), rgb(118, 112, 108), M.Metal, { name = "ForkChain", role = "chain" })
 	end
 	b:light(board, hue, 44, 1.7):SetAttribute("KeepLamp", true)
 	local gui = Instance.new("SurfaceGui")
@@ -84,11 +84,20 @@ function Forks.sign(b: any, room: any, S: any, at: CFrame, side: any, rank: numb
 		t.Text = text
 		t.Parent = gui
 	end
-	-- a strip of it over the floor, from well out in the hall to the door
-	b:deco(V3(3, 0.12, 34), at * CFrame.new(0, 0.12, WT / 2 + 20), hue, M.Neon, { transparency = 0.25, name = "ForkPath", role = false })
-	for k = 0, 2 do
+	-- a line of it over the floor: the two start side by side in the middle of the hall, and part
+	do
+		local door = (at * CFrame.new(0, 0, WT / 2 + 3)).Position
+		local x = if door.X < room.cx then -1.7 else 1.7
+		local from, turn = room:at(x, 0.12, room.D * 0.3), room:at(x, 0.12, room.D * 0.52)
+		local bend = V3(door.X, turn.Y, math.min(turn.Z - 6, door.Z + 20))
+		for _, leg in { { from, turn }, { turn, bend }, { bend, V3(door.X, turn.Y, door.Z) } } do
+			local long = (leg[2] - leg[1]).Magnitude
+			if long > 1 then
+				b:deco(V3(2.4, 0.12, long + 1), CFrame.lookAt((leg[1] + leg[2]) / 2, leg[2]), hue, M.Neon, { transparency = 0.2, name = "ForkPath", role = false })
+			end
+		end
 		for s = -1, 1, 2 do
-			b:deco(V3(5, 0.14, 1.3), at * CFrame.new(s * 1.7, 0.16, WT / 2 + 9 + k * 10) * CFrame.Angles(0, -s * 0.8, 0), rgb(255, 255, 255):Lerp(hue, 0.45), M.Neon, { name = "ForkPath", role = false })
+			b:deco(V3(6, 0.14, 1.5), at * CFrame.new(s * 2, 0.16, WT / 2 + 9) * CFrame.Angles(0, -s * 0.8, 0), rgb(255, 255, 255):Lerp(hue, 0.45), M.Neon, { name = "ForkPath", role = false })
 		end
 	end
 	-- and what you would find, beside the door

@@ -813,7 +813,7 @@ function Scenes.hall(b: any, room: any, S: any, spare: number, held: any, busy: 
 		local c = tools(b, room, S)
 		c.busy = busy
 		-- (a hall whose floor is the riddle keeps its floor as it is)
-		c.bare = room.event == "corridor" or room.event == "gauntlet" or room.event == "rules"
+		c.bare = room.pits ~= nil or room.event == "corridor" or room.event == "gauntlet" or room.event == "rules"
 		for _, piece in list do
 			if spare - (b.count - start) >= piece[1] then
 				piece[2](c)

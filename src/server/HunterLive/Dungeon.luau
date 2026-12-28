@@ -1132,6 +1132,7 @@ function Dungeon.install(L: any)
 		m.leash = { center = room.layout.center, size = room.layout.size }
 		m.obstacles = room.layout.obstacles
 		m.ledge = room.layout.ledge
+		m.pits = room.layout.pits
 		m.guard = guardHit
 		m.wave = (o and o.wave) or 1
         if inst.raid and o and o.wave and o.wave>0 and not o.summoned then
@@ -1916,7 +1917,7 @@ function Dungeon.install(L: any)
 		end
 		-- (a drop that is meant is said the first time a life meets one)
 		do
-			local id = if room.layout.islands then "islands" elseif inst.layoutKind == "shaft" and index == 1 then "shaft" else nil
+			local id = if room.layout.islands then "islands" elseif room.layout.pits then "pits" elseif inst.layoutKind == "shaft" and index == 1 then "shaft" else nil
 			for player in if id then inst.lifeRefs or {} else {} do
 				D.once(inst, player, id, Dungeon.Fall.LINES[id])
 			end
@@ -4933,7 +4934,7 @@ function Dungeon.install(L: any)
 		-- (a Hunter's first: short, a plain line, the same goal every time: DungeonFirst)
 		local maiden = raid and not (b.practice or D.forceGoal or D.forceLayout) and Dungeon.First.is(HW, life, rank, kind)
 		if raid and Builder and type(Builder.plan) == "function" then
-			local ok, planned = pcall(Builder.plan, { first = if maiden then Dungeon.First.HALLS else nil, layout = if maiden then Dungeon.First.LAYOUT else D.forceLayout, rank = rank, kind = kind, seed = spec.seed, stages = stages, theme = spec.theme, mode = if danger then "crisis" else "normal", ride = D.forceRide })
+			local ok, planned = pcall(Builder.plan, { first = if maiden then Dungeon.First.HALLS else nil, layout = if maiden then Dungeon.First.LAYOUT else D.forceLayout, rank = rank, kind = kind, seed = spec.seed, stages = stages, theme = spec.theme, mode = if danger then "crisis" else "normal", ride = D.forceRide, drop = D.forceDrop })
 			if ok and type(planned) == "table" and #planned >= #stages then
 				stages = planned
 				spec.stages = stages
@@ -5836,6 +5837,9 @@ function Dungeon.install(L: any)
 	-- what a player did to a monster, and what was done to them (for the summary)
 	function D.dealt(player: Player, amount: number, killed: boolean, m: any?)
 		local inst = byPlayer[player]
+		if m then
+			m.lastBy = player
+		end
 		if inst and m and m.caught and not m.caughtTold then
 			m.caughtTold = true
 			D.once(inst, player, "caught", D.PACK.caught)
@@ -6091,6 +6095,38 @@ function Dungeon.install(L: any)
 	end
 	-- FALLING (server/HunterLive/DungeonFall): whoever is under the floor, in any Gate, is put back
 	-- where they last stood: Hunters, whoever walks with them, monsters and bosses
+	-- KNOCKED OVER THE EDGE (DungeonDrops): an ordinary foe is gone, and what it had lies where it stood; a strong
+	-- one hauls itself out again, hurt. One that only walked in is put back like anybody
+	function D.overEdge(inst: any, m: any, to: Vector3)
+		local thrown = os.clock() - (m.overAt or -99) < 4
+		local strong = m.elite or m.mid or m.boss or m.turned
+		if not thrown and not (strong and os.clock() - (m.climbedAt or -99) > 6) then
+			return
+		end
+		local by, near = nil, 90
+		for _, player in standing(inst) do
+			local root = rootOfPlayer(player)
+			local d = root and (root.Position - to).Magnitude or 999
+			if d < near then
+				by, near = player, d
+			end
+		end
+		if m.lastBy and inst.players[m.lastBy] == "in" then
+			by = m.lastBy
+		end
+		if strong then
+			m.climbedAt = os.clock()
+			D.edgeHurt(m, m.hum.MaxHealth * (if m.boss or m.mid then 0.03 else Builder.Drops.CLIMB), by)
+			fxTo(inst, "drop", { what = "climb", at = v3t(to) })
+			return
+		end
+		inst.dropped = (inst.dropped or 0) + 1
+		fxTo(inst, "drop", { what = "gone", at = v3t(to) })
+		D.edgeHurt(m, m.hum.MaxHealth * 3, by)
+		if m.hum.Health > 0 then
+			m.hum.Health = 0
+		end
+	end
 	D.fall = Dungeon.Fall.install({
 		standing = standing,
 		bodies = function(inst: any): { any }
@@ -6100,7 +6136,9 @@ function Dungeon.install(L: any)
 					if hpOf(m) > 0 then
 						table.insert(out, { model = m.model, home = m.home, gone = function()
 							m.gone = true
-						end })
+						end, over = if m.pits then function(to: Vector3)
+							D.overEdge(inst, m, to)
+						end else nil })
 					end
 				end
 				for _, w in room.task or {} do
@@ -8147,6 +8185,7 @@ function Dungeon.install(L: any)
 			end,
 		}
 		D.goals = DungeonGoals.install(hands)
+		D.edgeHurt = hands.hurt
 		D.turns = Dungeon.Turns.install(hands)
 		D.show = Dungeon.Show.install(setmetatable({
 			outdoors = function(inst: any, room: any?): boolean
