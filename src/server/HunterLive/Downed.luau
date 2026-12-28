@@ -177,8 +177,11 @@ local function stand(model: any, after: (() -> ())?)
 	model:SetAttribute("RiseAt", at)
 	model:SetAttribute("Down", nil)
 	task.delay(Limp.RISE, function()
-		if model:GetAttribute("RiseAt") ~= at or model:GetAttribute("Down") then
-			return -- (down again already)
+		local ok, up = pcall(function()
+			return model:GetAttribute("RiseAt") == at and not model:GetAttribute("Down")
+		end)
+		if not ok or not up then
+			return -- (down again already, or gone with the place)
 		end
 		model:SetAttribute("RiseAt", nil)
 		local root = rootOf(model)
