@@ -301,7 +301,7 @@ function Npcs.resident(look: any, at: Vector3, name: string, near: Vector3, reac
 	hum.WalkSpeed = rng:NextNumber(6, 8)
 	hum.MaxHealth, hum.Health = 100, 100
 	-- (they are Hunters: when a Gate breaks they wave the others to a shelter, and nobody leads them out)
-	local c = { model = model, hum = hum, temper = "guide", state = "walk", target = nil, until_ = 0, home = at, wp = nil, near = near, reach = reach, evac = "hunter" }
+	local c = { model = model, hum = hum, temper = "guide", state = "walk", target = nil, until_ = 0, home = at, wp = nil, near = near, reach = reach, evac = "hunter", name = name }
 	table.insert(Npcs.civilians, c)
 	animate(model, "walk")
 	return c
