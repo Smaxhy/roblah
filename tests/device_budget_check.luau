@@ -221,6 +221,112 @@ for _, theme in { "cathedral", "market", "forge", "grove", "toybox" } do
 		return join(spread(players, 4, cam, 9, 30), spread(beasts, 12, cam, 14, 80))
 	end)
 end
+-- (the halls with the most going on, S-rank, a full pack: a floor with holes in it and the place's own great thing going,
+-- a hall that is under way with all its scenery. What each screen draws itself is drawn here by the client's own code)
+do
+	local Loader = require("./loader")
+	local frame: any = nil
+	local get = Loader.globals.game.GetService
+	local services: any = {
+		Workspace = { CurrentCamera = { CFrame = CF.new() } },
+		RunService = { RenderStepped = { Connect = function(_, f: any)
+			frame = f
+			return { Disconnect = function()
+				frame = nil
+			end }
+		end } },
+		TweenService = { Create = function(_, p: any, _i: any, props: any)
+			return { Play = function()
+				for k, v in props do
+					p[k] = v
+				end
+			end }
+		end },
+	}
+	Loader.globals.game = { GetService = function(self: any, name: string)
+		return services[name] or get(self, name)
+	end }
+	Loader.globals.TweenInfo = { new = function()
+		return {}
+	end }
+	local Show = r.load(r.client.DungeonShow)
+	local OwnFx, RideFx = r.load(r.client.DungeonOwnFx), r.load(r.client.DungeonRide)
+	local Turns, Own = r.load(r.server.HunterLive.DungeonTurns), r.load(r.server.HunterLive.DungeonOwn)
+	local function run(secs: number)
+		for _ = 1, math.floor(secs * 30) do
+			if frame then
+				frame(1 / 30)
+			end
+		end
+	end
+	local hall: any
+	function hall(theme: string, ride: boolean, seed_: number?)
+		local seed = seed_ or 7
+		local world = I.new("Model")
+		local rank = DB.Types.byId[theme].ranks[#DB.Types.byId[theme].ranks]
+		local stages = DB.plan({ theme = theme, kind = "raid", rank = rank, seed = seed, layout = "linear", ride = ride, drop = not ride, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss", boss = DB.Types.bossFor(theme, rank, false) } } })
+		local layout = DB.build({ theme = theme, rank = rank, seed = seed, origin = V(0, 0, 0), parent = world, stages = stages })
+		local L = nil
+		for _, room in layout.rooms do
+			if room.pits and not ride or room.ride and ride then
+				L = L or room
+			end
+		end
+		if not L then
+			if seed < 11 then
+				hall(theme, ride, seed + 1) -- (a hall that is too narrow for one has none)
+			else
+				check(false, theme .. ": has a hall like that")
+			end
+			return
+		end
+		local mid = V(L.center.X, L.floorY, L.center.Z)
+		if ride then
+			RideFx.play({ what = "go", id = 1, room = 1, kind = L.ride, wide = L.wide, at = { mid.X, mid.Y, mid.Z }, size = { L.size.X, L.height, L.size.Y }, since = 5 }, { root = world })
+			run(2)
+		else
+			local cues, e = {}, Own.OF[theme]
+			local X = setmetatable({ hp = function()
+				return 1
+			end, at = function(p: any)
+				return p.at
+			end, standing = function()
+				return { { at = mid } }
+			end, send = function(_: any, fx: string, d: any)
+				if fx == "own" then
+					table.insert(cues, d)
+				end
+			end }, { __index = function()
+				return function() end
+			end })
+			local G = Turns.install(X).G.own
+			local room: any = { index = 1, layout = L, monsters = { { boss = true, leaveBe = true, def = {}, hum = { Health = 1, MaxHealth = 1 }, model = { PrimaryPart = { CFrame = CF.new(mid), Position = mid } } } }, turn = { id = "own", own = e } }
+			local inst = { id = 1, rank = rank, theme = theme, rooms = { room }, layout = { model = L.holder or world } }
+			G.wake(inst, room, room.turn, 100)
+			for k = 1, 8 do
+				G.step(inst, room, room.turn, 100 + k * 0.25, 0.25)
+			end
+			for _, d in cues do
+				OwnFx.play(d, { root = world })
+			end
+			run(2.6)
+		end
+		local cams, D = {}, L.size.Y
+		for _, k in { 0.44, 0.1 } do
+			table.insert(cams, { from = mid + V(6, 9, D * k), to = mid + V(0, 7, -D * 0.4), streaming = 512 })
+		end
+		place("great", (if ride then "a ride (" else "holes in the floor and its own great thing (") .. theme .. "), 4 players and 16 monsters", world, cams, function(cam)
+			return join(spread(players, 4, cam, 9, 30), spread(beasts, 16, cam, 14, 90))
+		end)
+		Show.stop()
+	end
+	for _, theme in { "forge", "cathedral", "clockwork", "mushroom", "coral", "observatory", "bastion" } do
+		hall(theme, false)
+	end
+	for _, theme in { "mine", "crypt", "clockwork", "subway" } do
+		hall(theme, true)
+	end
+end
 for _, theme in { "cathedral", "throne" } do
 	local world, cams = dungeon(theme, "boss")
 	place("boss", "a boss (" .. theme .. "), 8 players with ultimates", world, cams, function(cam)
@@ -270,7 +376,7 @@ end
 local OVER_LOW_ISLAND = 150000
 local OVER_LOW_CORNER = 163000 -- (the market's own houses: 160k in peace with its usual crowd, and about as many in chaos)
 local BUDGET = Graphics.BUDGET or { low = { tris = 150000 }, medium = { tris = 350000 }, high = { tris = 800000 } }
-local KIND = { "street", "calm", "chaos", "room", "boss", "island", "forest" }
+local KIND = { "street", "calm", "chaos", "room", "great", "boss", "island", "forest" }
 for _, level in { "low", "medium", "high" } do
 	for _, phone in if level == "low" then { true, false } else { false } do
 		local L = Graphics.limits(level, phone)

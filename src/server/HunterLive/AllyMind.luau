@@ -967,7 +967,7 @@ function Mind.install(C: any): any
 		local room = st and st.inst.rooms and st.inst.rooms[st.inst.at]
 		local L = room and room.layout
 		if L and (L.obstacles or L.ledge) and MonsterAI and MonsterAI.steer then
-			return MonsterAI.steer({ obstacles = L.obstacles, ledge = L.ledge, def = { size = 0.7 } }, pos, to)
+			return MonsterAI.steer({ obstacles = L.obstacles, ledge = L.ledge, pits = L.pits, def = { size = 0.7 } }, pos, to)
 		end
 		return to
 	end

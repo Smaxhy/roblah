@@ -839,7 +839,7 @@ elseif what == "shows" or what == "rides" or what == "own" then
 					OwnView.play(d, { root = world })
 				end
 			end
-			for _ = 1, math.floor((if e.how == "tide" then 2.9 elseif e.how == "swing" then 1.42 else 1.4) * 30) do
+			for _ = 1, math.floor((if e.how == "tide" then 2.75 elseif e.how == "swing" then 1.42 else 1.4) * 30) do
 				if frame then
 					frame(1 / 30)
 				end

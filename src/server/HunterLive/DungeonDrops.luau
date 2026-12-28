@@ -14,6 +14,7 @@
 		Drops.floor(x0, x1, z0, z1, pits)         the slabs a floor is laid in round them
 		Drops.build(b, room, S, dark)             what they look like
 		Drops.sweep(room, parts) -> n             nothing that lies on a floor lies over one of them
+		Drops.round(pits, from, goal, size?)      where to walk next, round them; Drops.guide(MonsterAI): everybody does
 		Drops.over(pits, x, z, by?) -> pit?       is this point over one (pits in the world's own x and z)
 ]]
 local V3, rgb, M = Vector3.new, Color3.fromRGB, Enum.Material
@@ -26,7 +27,9 @@ Drops.EVENTS = { surge = true, ambush = true, rescue = true, hazard = true }
 Drops.DEEP = 15
 Drops.LANE = 17 -- (studs either side of the middle that are always floor)
 Drops.WALK = 25 -- (and the walk behind them)
-Drops.CLIMB = 0.16 -- (of an elite's Health: what falling in costs it)
+Drops.CLIMB = 0.16 -- (of a strong one's Health: what falling in costs it)
+Drops.OVER = 2 -- (a foe this many ranks above whoever threw it is a strong one to them: it climbs out again)
+Drops.AGAIN = 6 -- (seconds before falling in costs the same strong one anything again)
 Drops.LINE = "The floor ends here. Knock them over the edge!"
 
 function Drops.choose(out: { any }, layout: string, info: any, rank: number, rand: any): number
@@ -224,6 +227,140 @@ function Drops.sweep(room: any, parts: { any }): number
 		end
 	end
 	return n
+end
+
+-- ── ROUND IT ── where to walk next from `from` to `goal` without going over the edge: the goal itself when nothing is in
+-- the way, else the corner the shortest way round goes by. (Circles down the middle of a long hole didn't do: who
+-- came at it end on walked straight in.)
+local function crosses(p: any, a: Vector3, c: Vector3, by: number): boolean
+	local x0, x1, z0, z1 = p.x0 - by, p.x1 + by, p.z0 - by, p.z1 + by
+	local ax, az = a.X, a.Z
+	local dx, dz = c.X - ax, c.Z - az
+	local t0, t1 = 0, 1
+	if math.abs(dx) < 1e-6 then
+		if ax <= x0 or ax >= x1 then
+			return false
+		end
+	else
+		local u, v = (x0 - ax) / dx, (x1 - ax) / dx
+		t0, t1 = math.max(t0, math.min(u, v)), math.min(t1, math.max(u, v))
+	end
+	if math.abs(dz) < 1e-6 then
+		if az <= z0 or az >= z1 then
+			return false
+		end
+	else
+		local u, v = (z0 - az) / dz, (z1 - az) / dz
+		t0, t1 = math.max(t0, math.min(u, v)), math.min(t1, math.max(u, v))
+	end
+	return t1 - t0 > 1e-4
+end
+-- (a point that is over one, or on its very edge: the nearest ground beside it)
+local function beside(pits: { any }, q: Vector3, by: number): Vector3
+	for _, p in pits do
+		if q.X > p.x0 - by and q.X < p.x1 + by and q.Z > p.z0 - by and q.Z < p.z1 + by then
+			local l, r, n, f = q.X - (p.x0 - by), (p.x1 + by) - q.X, q.Z - (p.z0 - by), (p.z1 + by) - q.Z
+			local least = math.min(l, r, n, f) + 0.1
+			return if least > l then V3(q.X - least, q.Y, q.Z) elseif least > r then V3(q.X + least, q.Y, q.Z) elseif least > n then V3(q.X, q.Y, q.Z - least) else V3(q.X, q.Y, q.Z + least)
+		end
+	end
+	return q
+end
+Drops.EDGE = 0.8 -- (this near an edge is as near as anybody walks)
+function Drops.round(pits: { any }, from: Vector3, goal: Vector3, size: number?): Vector3
+	local E = Drops.EDGE
+	local to = beside(pits, goal, E)
+	local at = beside(pits, from, E)
+	if at ~= from then
+		return at -- (on the edge itself: a step back first)
+	end
+	local function free(a: Vector3, c: Vector3): boolean
+		for _, p in pits do
+			if crosses(p, a, c, E - 0.05) then
+				return false
+			end
+		end
+		return true
+	end
+	if free(from, to) then
+		return to
+	end
+	local by = 2.6 + (size or 1)
+	local spots = { from, to }
+	for _, p in pits do
+		for _, x in { p.x0 - by, p.x1 + by } do
+			for _, z in { p.z0 - by, p.z1 + by } do
+				table.insert(spots, V3(x, from.Y, z))
+			end
+		end
+	end
+	-- (the shortest way over the corners: ten points at the most)
+	local n = #spots
+	local far, by_, done = table.create(n, math.huge), {}, {}
+	far[1] = 0
+	for _ = 1, n do
+		local k = nil
+		for i = 1, n do
+			if not done[i] and far[i] < math.huge and (k == nil or far[i] < far[k]) then
+				k = i
+			end
+		end
+		if not k or k == 2 then
+			break
+		end
+		done[k] = true
+		for i = 2, n do
+			if not done[i] then
+				local d = far[k] + V3(spots[i].X - spots[k].X, 0, spots[i].Z - spots[k].Z).Magnitude
+				if d < far[i] and free(spots[k], spots[i]) then
+					far[i], by_[i] = d, k
+				end
+			end
+		end
+	end
+	if far[2] == math.huge then
+		return to
+	end
+	local i = 2
+	while by_[i] and by_[i] ~= 1 do
+		i = by_[i]
+	end
+	return spots[i]
+end
+-- everybody who walks by MonsterAI.steer (foes, and the party's own: AllyMind) goes round them, and then round
+-- whatever stands in the hall, a hole's own circles left out
+function Drops.guide(AI: any)
+	if AI.roundPits then
+		return
+	end
+	AI.roundPits = true
+	local steer = AI.steer
+	local solids = setmetatable({}, { __mode = "k" }) :: any
+	AI.steer = function(m: any, from: Vector3, goal: Vector3): Vector3
+		if not m.pits or #m.pits == 0 then
+			return steer(m, from, goal)
+		end
+		local next_ = Drops.round(m.pits, from, goal, m.def and m.def.size)
+		local all = m.obstacles
+		if not all then
+			return steer(m, from, next_)
+		end
+		local kept = solids[all]
+		if not kept or kept.n ~= #all then
+			kept = { n = #all, list = {} }
+			for _, o in all do
+				if not o.pit then
+					table.insert(kept.list, o)
+				end
+			end
+			solids[all] = kept
+		end
+		m.obstacles = kept.list
+		local ok, to = pcall(steer, m, from, next_)
+		m.obstacles = all
+		-- (what stands in the way beside a hole isn't gone round over the hole)
+		return if ok then Drops.round(m.pits, from, to, m.def and m.def.size) else next_
+	end
 end
 
 -- this hall's, in the world's own x and z (layout.rooms[i].pits)

@@ -172,6 +172,17 @@ function Turns.assign(inst: any, seed: number, recent: { string }?, force: strin
 	local own = n > 0 and (n > 1 or rng:NextNumber() < Turns.TUNE.own) or how ~= nil
 	local ids = Turns.choose({ rank = inst.rank, seed = seed, recent = recent, n = n })
 	local at = if own and #ids > 0 then rng:NextInteger(1, #ids) else 0
+	-- (the big ones want room: a clock with a wall through it is no clock. The hall with the widest open floor has it)
+	if at > 0 and Own.WIDE[(Own.of(inst, can[1]) or {}).how or ""] then
+		local most = -1
+		for k = 1, #ids do
+			local room = can[math.floor((k - 0.5) * #can / #ids) + 1]
+			local r = Own.open(room.layout)
+			if r > most + 4 then
+				at, most = k, r
+			end
+		end
+	end
 	inst.turns = {}
 	local others = {}
 	for k, id in ids do

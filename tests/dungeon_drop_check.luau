@@ -4,8 +4,11 @@
 		lune run tests/dungeon_drop_check built     every kind of place that can have one: no floor over it, light along every edge of
 		                                            it, nothing lying over it or standing in it, ground from door to door, a walk
 		                                            behind it, nobody and nothing put over it; and every stair whole, the boss's going up
-		lune run tests/dungeon_drop_check live      a C-rank Hunter: a foe is knocked over the edge, a strong one climbs out again, one
-		                                            that only walked in is put back; the Hunter falls, and it isn't the end of them
+		lune run tests/dungeon_drop_check live      a C-rank Hunter: a foe is knocked over the edge (and counts for XP, the day's task
+		                                            and the hall like any other), a strong one climbs out again, so does an ordinary
+		                                            one two ranks above whoever threw it, one that only walked in is put back; a
+		                                            friend of the party's goes round, and is put back if thrown in; the Hunter falls,
+		                                            and it isn't the end of them
 	Exit code 1 on any failure.
 ]]
 local process = require("@lune/process")
@@ -83,6 +86,12 @@ if WHAT == "live" then
 			m.model:PivotTo(t.CFrame.new(edge))
 			local before = #inst.rooms
 			local crystals = inst.dropped or 0
+			local Prog = t.S.HunterLive.progress
+			local st = Prog.stateOf(mina.session)
+			local xp0, kills0, standing0 = st.xp + (st.level or 0) * 1e6, st.stats.kills or 0, 0
+			for _, o in room.monsters do
+				standing0 += if D.hpOf(o) > 0 then 1 else 0
+			end
 			t.check(Thrown.go(m, V3.new(side, 0, 0), 26, env) and m.overAt ~= nil, "a blow that knocks takes it over the edge")
 			m.model:PivotTo(t.CFrame.new(V3.new((pit.x0 + pit.x1) / 2, L.floorY - 12, (pit.z0 + pit.z1) / 2)))
 			t.wait(1)
@@ -97,6 +106,86 @@ if WHAT == "live" then
 				gone = gone or (type(d) == "table" and d.fx == "drop" and d.what == "gone")
 			end
 			t.check(gone, "seen and heard")
+			local standing1 = 0
+			for _, o in room.monsters do
+				standing1 += if D.hpOf(o) > 0 and (o.wave or 1) == (m.wave or 1) then 1 else 0
+			end
+			t.check(m.credited == true and st.xp + (st.level or 0) * 1e6 > xp0, "it pays its XP to whoever threw it", string.format("%s, %d XP more", tostring(m.credited), st.xp + (st.level or 0) * 1e6 - xp0))
+			t.check((st.stats.kills or 0) == kills0 + 1, "it counts for the day's task", (st.stats.kills or 0) - kills0)
+			t.check(m.fallen == true and standing1 == standing0 - 1, "it goes through the same door as every other kill (the crystal it may leave), and the hall has one less to go", tostring(m.fallen) .. " " .. standing0 .. " -> " .. standing1)
+		end
+		-- an ordinary one, thrown by somebody two ranks under the Gate
+		local far = small()
+		if far then
+			local hole = V3.new((pit.x0 + pit.x1) / 2, L.floorY - 12, (pit.z0 + pit.z1) / 2)
+			local form = mina.life.form
+			mina.life.form = "hunter_e"
+			local rank = t.HW.playerRank(t.sim, mina.life)
+			local hp, dropped = far.hum.Health, inst.dropped or 0
+			local lost = {}
+			for k = 1, 3 do
+				far.overAt, far.lastBy = os.clock(), mina.p
+				far.model:PivotTo(t.CFrame.new(hole))
+				t.wait(1)
+				lost[k] = (hp - far.hum.Health) / far.hum.MaxHealth
+			end
+			t.check(rank == 1 and D.hpOf(far) > 0 and (inst.dropped or 0) == dropped and lost[1] > 0.05 and lost[1] < 0.3 and far.model.PrimaryPart.CFrame.Position.Y > L.floorY - 2,
+				string.format("an E-rank throws a C-rank one in: it climbs out, %d%% the worse", 100 * lost[1]), string.format("rank %s, %.0f%%", tostring(rank), 100 * lost[1]))
+			t.check(lost[3] == lost[1], "and throwing it in again at once takes nothing more", string.format("%.2f %.2f %.2f", lost[1], lost[2], lost[3]))
+			mina.life.form = form
+			far.hum.Health = 0
+			t.wait(0.5)
+		end
+		-- a friend of the party's: round it, and out of it
+		do
+			local hole = V3.new((pit.x0 + pit.x1) / 2, L.floorY - 12, (pit.z0 + pit.z1) / 2)
+			local AI = t.h.require(t.h.serverRoot.HunterLive.MonsterAI)
+			local worst, late = nil, nil
+			for _, size in { 0.7, 1, 1.6 } do -- (0.7: the party's own, server/HunterLive/AllyMind)
+				for _, p in L.pits do
+					local cx, cz = (p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2
+					for _, way in { { V3.new(cx, 0, p.z1 + 12), V3.new(cx, 0, p.z0 - 12) }, { V3.new(cx, 0, p.z0 - 12), V3.new(cx, 0, p.z1 + 12) }, { V3.new(p.x0 - 9, 0, cz + 5), V3.new(p.x1 + 9, 0, cz - 5) }, { V3.new(p.x0 - 9, 0, p.z1 + 6), V3.new(p.x1 + 9, 0, p.z0 - 6) } } do
+						local at, to, steps = way[1], way[2], 0
+						while (to - at).Magnitude > 3 and steps < 400 do
+							steps += 1
+							local next_ = AI.steer({ obstacles = L.obstacles, pits = L.pits, def = { size = size } }, at, to)
+							local d = V3.new(next_.X - at.X, 0, next_.Z - at.Z)
+							if d.Magnitude < 0.01 then
+								break
+							end
+							at += d.Unit * math.min(1, d.Magnitude)
+							if at.X > p.x0 and at.X < p.x1 and at.Z > p.z0 and at.Z < p.z1 then
+								worst = worst or string.format("size %.1f, %s to %s: %.0f, %.0f", size, tostring(way[1]), tostring(way[2]), at.X - cx, at.Z - cz)
+							end
+						end
+						if (to - at).Magnitude > 3 then
+							late = late or string.format("size %.1f, %s to %s: stuck at %s", size, tostring(way[1]), tostring(way[2]), tostring(at))
+						end
+					end
+				end
+			end
+			t.check(worst == nil, "whoever walks from one side of it to the other goes round it (a party's friend, a foe, a big one)", worst)
+			t.check(late == nil, "and gets there", late)
+			local Npcs = t.h.require(t.h.serverRoot.HunterLive.Npcs)
+			local r = Npcs.responder("hunter", edge, edge + V3.new(0, 0, 10), {})
+			if r then
+				r.fighter, r.dungeon, r.rank, r.hostLife = true, inst.id, 3, mina.life
+				r.ally = { name = "Test Friend", rank = 3, class = "fighter", hp = 100, maxHp = 100 }
+				r.hum.MaxHealth, r.hum.Health = 1000, 1000
+				inst.allies = inst.allies or {}
+				table.insert(inst.allies, r)
+				t.wait(0.6)
+				r.model:PivotTo(t.CFrame.new(hole))
+				t.wait(1)
+				local q = r.model.PrimaryPart.CFrame.Position
+				local over = false
+				for _, p in L.pits do
+					over = over or q.X > p.x0 and q.X < p.x1 and q.Z > p.z0 and q.Z < p.z1
+				end
+				t.check(q.Y > L.floorY - 2 and not over and r.hum.Health > 0 and not r.ally.down, "a friend thrown in by a boss stands on the floor again, still up", tostring(q))
+				table.remove(inst.allies, table.find(inst.allies, r) or 1)
+				pcall(Npcs.removeResponder, r)
+			end
 		end
 		-- one that only walked in
 		local w = small()

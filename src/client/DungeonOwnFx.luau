@@ -6,7 +6,7 @@
 
 		OwnFx.play(d, H)    d.what = "hands"  { at, long, short, turns = { long's, short's }, age, look, color }
 		                             "swing"  { at, high, wide, low, time, age, look, color }
-		                             "tide"   { at, size, warn, stay, color }
+		                             "tide"   { at, size, stones, warn, cross, stay, color }
 		                             "hop"    { at, player, up, color }
 		                             "over"   that hall's is done with
 ]]
@@ -217,43 +217,73 @@ end
 function CUE.tide(d: any, H: any)
 	local key = keyOf(d)
 	local at, color = T.v3(d.at), hue(d)
+	local white = rgb(238, 248, 252)
 	local W, D = d.size[1] - 1.5, d.size[2] - 1.5
 	local f = T.folder(H, "tide")
-	local sheet = T.part(f, "TideWater", V3(W, 0.6, D), CFrame.new(at - V3(0, 3, 0)), color, M.Glass, 0.32)
+	-- (ankle deep: the lit stones stand out of it)
+	local sheet = T.part(f, "TideWater", V3(W, 0.5, 1), CFrame.new(at - V3(0, 3, 0)), color, M.Glass, 0.3)
 	sheet.Reflectance = 0.08
 	local foam, n = {}, 9
 	for k = 1, n do
-		table.insert(foam, { p = T.part(f, "TideFoam", V3(W * (0.2 + (k % 3) * 0.1), 0.16, 1.4), CFrame.new(at - V3(0, 3, 0)), rgb(238, 248, 252), M.SmoothPlastic, 0.25), x = ((k * 37) % 100 / 100 - 0.5) * W * 0.62, z = (k - 0.5) / n * D - D / 2, k = k })
+		table.insert(foam, { p = T.part(f, "TideFoam", V3(W * (0.1 + (k % 3) * 0.06), 0.14, 1.1), CFrame.new(at - V3(0, 3, 0)), white, M.SmoothPlastic, 0.3), x = ((k * 37) % 100 / 100 - 0.5) * W * 0.8, z = (k - 0.5) / n * D - D / 2, k = k })
 	end
-	-- (it comes over the floor from the far wall first: a bright line that runs ahead of it)
-	local front = T.part(f, "TideFront", V3(W, 1.6, 2.2), CFrame.new(at), rgb(238, 248, 252), M.SmoothPlastic, 0.1)
+	-- (the wave: great round swells shoulder to shoulder, no two as high, with white water tumbling down their front)
+	local rolls, m = {}, math.clamp(math.floor(W / 8), 10, 22)
+	for k = 1, m do
+		local x = (k - 0.5) / m * W - W / 2
+		local size = W / m * 1.45 + math.sin(k * 2.3) * 1.5
+		table.insert(rolls, {
+			p = T.part(f, "TideRoll", V3(size, size, size), CFrame.new(at - V3(0, 14, 0)), color:Lerp(white, 0.12), M.Glass, 0.16, BALL),
+			c = T.part(f, "TideCrest", V3(size, size, size) * 0.5, CFrame.new(at - V3(0, 14, 0)), white, M.SmoothPlastic, 0.1, BALL), x = x, r = size / 2, k = k,
+		})
+	end
+	-- (where it's dry: a wall of light round every stone)
+	local dry = {}
+	for _, s in d.stones or {} do
+		table.insert(dry, T.part(f, "TideDry", V3(6, 13.6, 13.6), CFrame.new(T.v3(s) + V3(0, 3, 0)) * CFrame.Angles(0, 0, math.pi / 2), rgb(255, 214, 120), M.ForceField, 0.2, CYL))
+	end
 	local rush = T.loop("water.flow", at + V3(0, 3, 0), 1.4, 0.9)
-	T.sound("wind.suck", at, 1, 0.7)
-	local came = false
+	T.sound("wind.suck", at - V3(0, 0, D / 2), 1.3, 0.7)
+	T.shake(at, 0.35, 200)
+	local came, met = false, false
 	T.run(key, f, function(t: number)
 		local g = T.going[key]
 		if g and g.ending then
 			return true
 		end
-		local k = math.clamp(t / d.warn, 0, 1)
-		local down = math.clamp((t - d.warn - d.stay) / 1.4, 0, 1)
-		local y = if down > 0 then 2.6 - 6 * down * down else -0.2 + (if k > 0.75 then 2.8 * (k - 0.75) * 4 else 0)
-		-- (while it runs in, it is only as long as it has come)
-		local long = math.max(1, D * math.clamp(k / 0.85, 0, 1))
-		sheet.Size = V3(W, 0.6, long)
-		sheet.CFrame = CFrame.new(at + V3(0, y + math.sin(t * 2.2) * 0.18, -D / 2 + long / 2))
-		front.CFrame = CFrame.new(at + V3(0, y + 0.6, -D / 2 + long))
-		front.Transparency = if k >= 0.85 then math.clamp(0.1 + (k - 0.85) * 6, 0.1, 1) else 0.1
+		local go = t - d.warn
+		local down = math.clamp((go - d.cross - d.stay) / 1.2, 0, 1)
+		-- (it draws itself up at the far end first)
+		local up = math.clamp(t / d.warn, 0, 1)
+		local front = D * math.clamp(go / d.cross, 0, 1)
+		local past = math.clamp((go - d.cross) / 0.4, 0, 1)
+		local y = 0.45 - 3 * down * down
+		sheet.Size = V3(W, 0.5, math.max(0.5, front))
+		sheet.CFrame = CFrame.new(at + V3(0, y + math.sin(t * 2.2) * 0.1, -D / 2 + front / 2))
+		for _, r in rolls do
+			local lift = math.min(5.4 - r.r, r.r * 0.3) + math.sin(t * 5 + r.k * 1.7) * 0.7 - (1 - up) * r.r * 1.8 - past * r.r * 2.4
+			local z = -D / 2 + front + math.sin(t * 3 + r.k * 2.1) * 1.4
+			r.p.CFrame = CFrame.new(at + V3(r.x, lift, z))
+			local tumble = t * 6 + r.k * 2.4
+			r.c.CFrame = CFrame.new(at + V3(r.x + math.sin(tumble) * 1.6, lift + r.r * (0.62 + math.cos(tumble) * 0.22), z + r.r * 0.72))
+		end
 		for _, s in foam do
 			local z = (s.z + D / 2 + t * (7 + s.k % 4)) % D - D / 2
-			s.p.CFrame = CFrame.new(at + V3(s.x + math.sin(t * 1.4 + s.k) * 2, y + 0.4, z))
-			s.p.Transparency = if z + D / 2 > long then 1 else 0.25 + 0.75 * down
+			s.p.CFrame = CFrame.new(at + V3(s.x + math.sin(t * 1.4 + s.k) * 2, y + 0.3, z))
+			s.p.Transparency = if z + D / 2 > front then 1 else 0.3 + 0.7 * down
 		end
-		if k >= 1 and not came then
+		for _, p in dry do
+			p.Transparency = 0.2 + 0.8 * math.max(past, 1 - up)
+		end
+		if go >= 0 and not came then
 			came = true
-			T.sound("boss.crash", at, 1, 0.9)
-			T.shake(at, 0.7, 160)
-			pcall(CombatFx.groundRing, at, rgb(238, 248, 252), math.min(W, D) * 0.4, {})
+			T.sound("boss.crash", at - V3(0, 0, D / 2), 1, 0.9)
+			T.shake(at, 0.6, 200)
+		end
+		if past > 0 and not met then
+			met = true
+			T.sound("boss.crash", at + V3(0, 0, D / 2), 0.8, 1.1)
+			pcall(CombatFx.dust, at + V3(0, 1, D / 2 - 3), 5, 20, white)
 		end
 		return down >= 1
 	end, function()

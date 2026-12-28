@@ -4,9 +4,10 @@
 
 	  hands    you are standing on a clock: two great hands go round, and strike whatever they pass over
 	  bounce   things to jump on: up you go, and you come down on them like a hammer
-	  tide     the water comes in, and goes: be on a lit stone when it does. They never are
+	  tide     a wave runs the length of the hall: be on a lit stone when it goes by. They never are
 	  swing    something enormous on a chain, to and fro across the hall, through whoever stands in its way
 
+	None of them clears a hall for you: they take T.cap of a monster's Health in all, and the rest is left to you.
 	The hands and the swing never touch a Hunter; the tide only wets one (a small knock that never takes the
 	last of anybody). What they look like is drawn on each screen, frame by frame (client/DungeonOwnFx): the
 	server says where in its round a thing is, again every few seconds, and reckons the blows by the same sum.
@@ -16,7 +17,7 @@ local CYL = Enum.PartType.Cylinder
 
 return function(K: any, T: any): any
 	local X = K.X
-	local flat, people, nearest, alive, posOf, part, lamp, boom, blast, hush, spots, tween = K.flat, K.people, K.nearest, K.alive, K.posOf, K.part, K.lamp, K.boom, K.blast, K.hush, K.spots, K.tween
+	local flat, people, nearest, alive, posOf, part, lamp, boom, hush, spots, tween = K.flat, K.people, K.nearest, K.alive, K.posOf, K.part, K.lamp, K.boom, K.hush, K.spots, K.tween
 	local G: any = {}
 	local function floorOf(room: any): number
 		return room.layout.floorY or room.layout.center.Y
@@ -89,6 +90,17 @@ return function(K: any, T: any): any
 			turn.over_ = nil
 		end
 	end
+	-- a share of one's Health, as a blow of whoever is nearest: no more than T.cap of it in all
+	local function wound(inst: any, turn: any, m: any, share: number, by: any?)
+		turn.took = turn.took or {}
+		local had = turn.took[m] or 0
+		local n = math.min(share, T.cap - had)
+		if n > 0.005 then
+			turn.took[m] = had + n
+			local w = if by then nil else nearest(people(inst), posOf(m))
+			X.hurt(m, m.hum.MaxHealth * n, by or w and w.player)
+		end
+	end
 	-- one of them, struck: a share of its Health, a champion's less, a boss's a sliver, and not again for a moment
 	local function struck(inst: any, turn: any, m: any, now: number, t: any): boolean
 		turn.met = turn.met or {}
@@ -99,8 +111,7 @@ return function(K: any, T: any): any
 		if m.boss or m.mid then
 			K.bite(inst, m, t.boss, (nearest(people(inst), posOf(m)) or {}).player)
 		else
-			local w = nearest(people(inst), posOf(m))
-			X.hurt(m, m.hum.MaxHealth * (if m.elite or m.turned then t.big else t.share), w and w.player)
+			wound(inst, turn, m, if m.elite or m.turned then t.big else t.share)
 			hush(m, now + t.stun)
 		end
 		turn.hits += 1
@@ -196,12 +207,17 @@ return function(K: any, T: any): any
 				if up then
 					if now >= up.most or (now >= up.least and w.at.Y - floorY < 5.4) then
 						turn.air[w.player] = nil
-						turn.hits += blast(room, w.at, t.reach, t.share, t.big, t.boss, w.player, inst)
 						X.mend(inst, w.player, 0, t.mana)
 						boom(V3(w.at.X, floorY + 2, w.at.Z), t.reach, turn.own.c, inst, "drop")
 						for _, m in alive(room) do
-							if not m.boss and not m.mid and flat(posOf(m), w.at) <= t.reach then
-								hush(m, now + t.stun)
+							if flat(posOf(m), w.at) <= t.reach + ((m.def.size or 1) - 1) * 2 then
+								turn.hits += 1
+								if m.boss or m.mid then
+									K.bite(inst, m, t.boss, w.player)
+								else
+									wound(inst, turn, m, if m.elite or m.turned then t.big else t.share, w.player)
+									hush(m, now + t.stun)
+								end
 							end
 						end
 					end
@@ -242,30 +258,38 @@ return function(K: any, T: any): any
 		step = function(inst: any, room: any, turn: any, now: number)
 			local t, L = T.tide, room.layout
 			local b = turn.wave
+			local mid = V3(L.center.X, floorOf(room), L.center.Z)
 			if not b then
 				if now >= turn.next and turn.times < t.most_ and #alive(room) > 0 then
 					turn.times += 1
-					turn.wave = { at = now + t.warn, till = now + t.warn + t.stay }
-					X.send(inst, "own", { what = "tide", at = v3t(V3(L.center.X, floorOf(room), L.center.Z)), id = inst.id, room = room.index, size = { L.size.X, L.size.Y }, warn = t.warn, stay = t.stay, color = col(turn.own.a) })
-					boom(V3(L.center.X, floorOf(room) + 6, L.center.Z), 40, turn.own.a, inst, "ring")
-					for _, s in turn.list do
+					turn.wave = { from = now + t.warn, met = {} }
+					local stones = {}
+					for k, s in turn.list do
 						s.ring.Transparency = 0
+						stones[k] = v3t(s.at)
 					end
+					X.send(inst, "own", { what = "tide", at = v3t(mid), id = inst.id, room = room.index, size = { L.size.X, L.size.Y }, stones = stones, warn = t.warn, cross = t.cross, stay = t.stay, color = col(turn.own.a) })
+					boom(mid + V3(0, 6, -L.size.Y * 0.4), 40, turn.own.a, inst, "ring")
 				end
 				return
 			end
-			if now >= b.at and not b.hit then
-				b.hit = true
-				local function dry(p: Vector3): boolean
-					for _, s in turn.list do
-						if flat(s.at, p) < 7.4 then
-							return true
-						end
+			if now < b.from then
+				return
+			end
+			-- (the wave runs in from the far end; whatever it has just gone past, it has met)
+			local front = mid.Z - L.size.Y / 2 + L.size.Y * (now - b.from) / t.cross
+			local function dry(p: Vector3): boolean
+				for _, s in turn.list do
+					if flat(s.at, p) < 7.6 then
+						return true
 					end
-					return false
 				end
-				for _, w in people(inst) do
-					if dry(w.at) or w.at.Y - floorOf(room) > 7 then
+				return false
+			end
+			for _, w in people(inst) do
+				if not b.met[w.player] and w.at.Z <= front then
+					b.met[w.player] = true
+					if dry(w.at) or w.at.Y - mid.Y > 7 then
 						turn.dry += 1
 						X.mend(inst, w.player, t.mend, t.mana)
 						boom(w.at + V3(0, 1, 0), 6, rgb(255, 214, 120), inst, "light")
@@ -273,16 +297,18 @@ return function(K: any, T: any): any
 						X.knock(inst, w.player, t.wet)
 					end
 				end
-				for _, m in alive(room) do
+			end
+			for _, m in alive(room) do
+				if not b.met[m] and posOf(m).Z <= front then
+					b.met[m] = true
 					if not (m.boss or m.mid or m.leaveBe) then
-						local w = nearest(people(inst), posOf(m))
 						turn.hits += 1
-						X.hurt(m, m.hum.MaxHealth * (if m.elite or m.turned then t.big else t.share), w and w.player)
+						wound(inst, turn, m, if m.elite or m.turned then t.big else t.share)
 						hush(m, now + t.stun)
 					end
 				end
 			end
-			if now >= b.till then
+			if now >= b.from + t.cross + t.stay then
 				turn.wave, turn.next = nil, now + t.rest
 				for _, s in turn.list do
 					s.ring.Transparency = 0.55

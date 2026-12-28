@@ -30,7 +30,8 @@ if WHAT == "live" then
 			return hum.Health / hum.MaxHealth
 		end
 		-- (side: which half they stand on when the signs come up; who: how many of them do)
-		local function ride(all: { any }, side: number, late: any?): any
+		-- (meanwhile: something that happens to them once it is under way)
+		local function ride(all: { any }, side: number, late: any?, meanwhile: any?): any
 			local host, friends = all[1], {}
 			for k = 2, #all do
 				table.insert(friends, all[k])
@@ -44,6 +45,7 @@ if WHAT == "live" then
 				at = if r.event == "ride" then i else at
 			end
 			t.check(at ~= nil, "one of its halls goes somewhere", inst.theme)
+			local party = all
 			if not at then
 				return nil
 			end
@@ -61,6 +63,10 @@ if WHAT == "live" then
 					break
 				end
 				local s = room.ride
+				if s and s.phase == "go" and meanwhile and os.clock() - s.t0 > 1 then
+					all = meanwhile(inst, all)
+					meanwhile = nil
+				end
 				if s and s.phase ~= "board" then
 					seals = math.max(seals, if room.seal then 1 else 0)
 					for k, w in all do
@@ -81,7 +87,7 @@ if WHAT == "live" then
 				end
 				t.wait(0.25)
 			end
-			for _, w in { all[1] } do
+			for _, w in { party[1] } do
 				for _, d in t.pushesTo(w.p, m) do
 					local v = type(d) == "table" and d.dungeon
 					if type(v) == "table" and v.objective then
@@ -107,6 +113,18 @@ if WHAT == "live" then
 			t.check(r.seals == 1 and r.room.seal == nil and r.room.door == nil, "the way back was shut while it ran; both ways are open now")
 			t.check(has(r, "All aboard") and has(r, "Jump") and has(r, "Stand LEFT"), "the line at the top said what to do, each time")
 			t.check(R.toEnd(r.inst, r.all) and r.inst.state == "won", "and the Gate goes on to its end", tostring(r.inst.state) .. " at " .. r.inst.at)
+			if r.lost then
+				-- (whose line broke has a seat kept, and who was beaten is still lying there: it closes on them by itself)
+				D.leave(r.all[1].p)
+				for _ = 1, 60 do
+					if D.instances[r.inst.id] == nil then
+						break
+					end
+					t.wait(5)
+				end
+				t.check(D.instances[r.inst.id] == nil, "with nobody left to come back, the Gate closes")
+				return
+			end
 			R.home(r.inst, r.all)
 		end
 		print("1. three of them, one slow, and all to the left")
@@ -122,6 +140,30 @@ if WHAT == "live" then
 			t.check(r.side == 1 and r.chests == 0, "the right was the short way: no more of them, no chest", tostring(r.side) .. ", chests " .. r.chests)
 			done(r)
 		end
+		print("3. three of them: one's line breaks on the deck, one is beaten on it")
+		r = ride(three, 1, nil, function(inst: any, all: { any })
+			t.h.removePlayer(all[2].p)
+			local hum = all[3].p.Character:FindFirstChildOfClass("Humanoid")
+			hum.Health = 0
+			D.onDown(all[3].p)
+			t.check(inst.players[all[2].p] ~= "in", "one of them is gone from the server")
+			return { all[1] }
+		end)
+		if r then
+			t.check(r.side == 1, "who is left chooses the way", r.side)
+			r.lost = true
+			done(r)
+		end
+		print("4. alone, and out of it while it runs")
+		local closed = nil
+		r = ride({ three[1] }, 1, nil, function(inst: any, all: { any })
+			D.leave(all[1].p)
+			closed = inst
+			t.wait(1)
+			t.check(D.of(all[1].p) == nil, "she is out of it")
+			return {}
+		end)
+		t.check(closed ~= nil and (closed.done or closed.state ~= "fight"), "and the Gate doesn't run on without anybody", closed and closed.state)
 	end)
 	return
 end

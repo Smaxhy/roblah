@@ -34,6 +34,25 @@ local More = require(script.Parent.DungeonOwnMore)
 
 local Own = {}
 Own.HOW = { "rails", "shake", "light", "pods", "maw", "gust", "echo", "risen", "called", "beat", "wheel", "still", "hands", "bounce", "tide", "swing" }
+Own.WIDE = { hands = true, swing = true } -- (these want the hall with the widest open floor)
+-- how wide that is: the biggest circle with nothing standing in it (layout.obstacles), about its middle third
+function Own.open(L: any): number
+	local best = 0
+	if L.islands or L.chasms then
+		return best
+	end
+	for i = -3, 3 do
+		for j = -3, 3 do
+			local x, z = L.center.X + i * L.size.X / 14, L.center.Z + j * L.size.Y / 14
+			local least = math.min(L.size.X / 2 - math.abs(x - L.center.X), L.size.Y / 2 - math.abs(z - L.center.Z))
+			for _, o in L.obstacles or {} do
+				least = math.min(least, math.sqrt((o.x - x) ^ 2 + (o.z - z) ^ 2) - o.r)
+			end
+			best = math.max(best, least)
+		end
+	end
+	return best
+end
 Own.BOSS = { shake = true, light = true, beat = true, still = true, hands = true, bounce = true, swing = true } -- (those that are good in a boss's room too)
 Own.TUNE = {
 	rails = { uses = 4, rest = 6.5, warn = 1.4, width = 15, across = 0.9, share = 0.36, big = 0.11, dmg = 1 },
@@ -48,10 +67,12 @@ Own.TUNE = {
 	beat = { first = 2.8, every = 4.2, radius = 8, reach = 24, share = 0.2, big = 0.07, boss = 0.02, mana = 6, most = 14 },
 	wheel = { spins = 3, turn = 1.6, rest = 4, stop = 3.2, reach = 24, share = 0.42, big = 0.13, mend = 0.35, mana = 8, coins = 3 },
 	still = { every = 8, hold = 2.6, boss = 1.1, most = 7 },
+	-- (the four big ones never finish anybody by themselves: this much of one's Health between them, and the rest is yours)
+	cap = 0.7,
 	-- (time for a whole round of the long hand and of the short one, and the other way; of: how long the short one is)
 	hands = { long = 7, short = 10, of = 0.62, width = 5, share = 0.3, big = 0.1, boss = 0.02, again = 2.6, stun = 0.7 },
 	bounce = { n = 5, near = 5.4, rest = 2.2, up = 88, most = 1.7, reach = 15, share = 0.36, big = 0.12, boss = 0.03, stun = 0.9, mana = 6 },
-	tide = { n = 5, first = 1.6, warn = 2.1, stay = 2.6, rest = 4.4, most_ = 8, share = 0.34, big = 0.11, stun = 1.5, wet = 0.05, mend = 0.05, mana = 7 },
+	tide = { n = 5, first = 1.2, warn = 1.6, cross = 1.9, stay = 1.4, rest = 3.6, most_ = 8, share = 0.34, big = 0.11, stun = 1.5, wet = 0.05, mend = 0.05, mana = 7 },
 	swing = { time = 3.8, low = 3, head = 8, half = 7, width = 13, share = 0.36, big = 0.12, boss = 0.03, again = 1.5, stun = 0.8 },
 }
 

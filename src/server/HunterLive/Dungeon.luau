@@ -4934,7 +4934,9 @@ function Dungeon.install(L: any)
 		-- (a Hunter's first: short, a plain line, the same goal every time: DungeonFirst)
 		local maiden = raid and not (b.practice or D.forceGoal or D.forceLayout) and Dungeon.First.is(HW, life, rank, kind)
 		if raid and Builder and type(Builder.plan) == "function" then
-			local ok, planned = pcall(Builder.plan, { first = if maiden then Dungeon.First.HALLS else nil, layout = if maiden then Dungeon.First.LAYOUT else D.forceLayout, rank = rank, kind = kind, seed = spec.seed, stages = stages, theme = spec.theme, mode = if danger then "crisis" else "normal", ride = D.forceRide, drop = D.forceDrop })
+			local ok, planned = pcall(Builder.plan, { first = if maiden then Dungeon.First.HALLS else nil, layout = if maiden then Dungeon.First.LAYOUT else D.forceLayout, rank = rank, kind = kind, seed = spec.seed, stages = stages, theme = spec.theme, mode = if danger then "crisis" else "normal",
+				-- (a practice Gate has neither: they are as they always were)
+				ride = if b.practice then false else D.forceRide, drop = if b.practice then false else D.forceDrop, steps = if b.practice then false else nil })
 			if ok and type(planned) == "table" and #planned >= #stages then
 				stages = planned
 				spec.stages = stages
@@ -6100,9 +6102,6 @@ function Dungeon.install(L: any)
 	function D.overEdge(inst: any, m: any, to: Vector3)
 		local thrown = os.clock() - (m.overAt or -99) < 4
 		local strong = m.elite or m.mid or m.boss or m.turned
-		if not thrown and not (strong and os.clock() - (m.climbedAt or -99) > 6) then
-			return
-		end
 		local by, near = nil, 90
 		for _, player in standing(inst) do
 			local root = rootOfPlayer(player)
@@ -6114,18 +6113,32 @@ function Dungeon.install(L: any)
 		if m.lastBy and inst.players[m.lastBy] == "in" then
 			by = m.lastBy
 		end
+		-- (what is two ranks and more above whoever threw it is no ordinary foe to them: a new Hunter with a heavy
+		-- hammer doesn't clear an A-rank hall into a hole)
+		local life = by and lifeOfPlayer(by)
+		local hw = S.Engine and S.Engine.HunterWorld
+		if life and hw and not strong then
+			local ok, rank = pcall(hw.playerRank, sim, life)
+			strong = ok and inst.rank - (rank or 1) >= Builder.Drops.OVER
+		end
+		if not thrown and not (m.elite or m.mid or m.boss or m.turned) or strong and os.clock() - (m.climbedAt or -99) < Builder.Drops.AGAIN then
+			return -- (it only walked in, or it has only just climbed out: put back, and that is all)
+		end
 		if strong then
 			m.climbedAt = os.clock()
-			D.edgeHurt(m, m.hum.MaxHealth * (if m.boss or m.mid then 0.03 else Builder.Drops.CLIMB), by)
+			D.edgeHurt(m, m.hum.MaxHealth * (if m.boss or m.mid then 0.03 else Builder.Drops.CLIMB), by, true)
 			fxTo(inst, "drop", { what = "climb", at = v3t(to) })
 			return
 		end
 		inst.dropped = (inst.dropped or 0) + 1
 		fxTo(inst, "drop", { what = "gone", at = v3t(to) })
-		D.edgeHurt(m, m.hum.MaxHealth * 3, by)
+		D.edgeHurt(m, m.hum.MaxHealth * 3, by, true)
 		if m.hum.Health > 0 then
 			m.hum.Health = 0
 		end
+	end
+	if Builder and Npcs.MonsterAI then
+		Builder.Drops.guide(Npcs.MonsterAI)
 	end
 	D.fall = Dungeon.Fall.install({
 		standing = standing,
