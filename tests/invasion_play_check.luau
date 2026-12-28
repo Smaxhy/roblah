@@ -3,6 +3,9 @@
 	server (fifteen: the stand-in server lets no more in at one time), on the live server, from the first warning to the plate.
 		lune run tests/invasion_play_check                both
 		lune run tests/invasion_play_check -- 15 saverne  only this many, against this Monarch
+		lune run tests/invasion_play_check -- 3 clock     A WHOLE HOUR: nobody starts it, the clock does, at its minute,
+		                                                  with the Monarch whose hour it is; it is played out, the rest of
+		                                                  the hour is quiet, and the next one comes an hour after the first
 	  - it ends, won, and says how long each part took
 	  - every attack can be walked out of, by a Hunter who sees its mark and moves at a Hunter's pace
 	  - whoever goes down is back in the fight a few seconds later, and it was not the end of a life
@@ -38,6 +41,7 @@ for _, a in process.args do
 		table.insert(args, a)
 	end
 end
+local CLOCK = args[2] == "clock"
 local RUNS = if tonumber(args[1]) then { { tonumber(args[1]) :: number, args[2] or "corrow" } } else { { 1, "corrow" }, { 15, "isaura" } }
 local most = 1
 for _, r in RUNS do
@@ -68,6 +72,23 @@ Rig.run("invasion_play_check", { hunters = hunters, maxSeconds = 40000 }, functi
 	end
 	local function flat(a: any, b: any): number
 		return math.sqrt((a.X - b.X) ^ 2 + (a.Z - b.Z) ^ 2)
+	end
+	-- THE CLOCK: the minutes until it is due pass; it comes by itself
+	local Lords = I.lords
+	local function due(): (any, number)
+		I.auto = true
+		I.dueAt = Config.nextAt(I.now())
+		local at = I.dueAt
+		check(at % 3600 == Config.minute * 60 and at - I.now() <= 3600 and at > I.now(), "it is due at its minute of the hour", os.date("!%H:%M", at))
+		local n0, early = 0, false
+		while not I.ev and n0 < 4000 do
+			n0 += 1
+			early = I.now() < at - 1
+			t.wait(1)
+		end
+		check(I.ev ~= nil and not early or math.abs(I.now() - at) <= 3, "it comes by itself, then and not before", I.now() - at)
+		check(I.ev ~= nil and I.ev.lord.id == Lords.at(at).id, "with the Monarch whose hour it is", I.ev and I.ev.lord.id)
+		return I.ev, at
 	end
 	local walking = 0
 	for _, run in RUNS do
@@ -165,7 +186,18 @@ Rig.run("invasion_play_check", { hunters = hunters, maxSeconds = 40000 }, functi
 		for _, b in Map.buildings do
 			buildings += if b.model.Parent and not b.repairing then 1 else 0
 		end
-		local ev = I.start({ lord = lord })
+		local ev, dueAt
+		if CLOCK then
+			-- (the last four minutes before it: nothing else that is big may begin now)
+			I.shift += Config.nextAt(I.now()) - I.now() - 240
+			t.wait(1)
+			I.dueAt = Config.nextAt(I.now())
+			I.auto = true
+			check(E.bigWait(I.serverNow()) > 0 and not E.bigFree(I.serverNow()), "nothing else that is big starts just before it")
+			ev, dueAt = due()
+		else
+			ev = I.start({ lord = lord })
+		end
 		check(ev ~= nil, "it starts")
 		if not ev then
 			return
@@ -377,6 +409,24 @@ Rig.run("invasion_play_check", { hunters = hunters, maxSeconds = 40000 }, functi
 		check(again == buildings, "every building stands again", again - buildings)
 		check(#Npcs.monsters <= before and t.h.dm:GetService("Workspace"):FindFirstChild("MonarchInvasion", true) == nil, "nothing of it is left", #Npcs.monsters - before)
 		check(I.last ~= nil and I.last.left == 0, "and it says so itself", I.last and I.last.left)
+		if CLOCK then
+			-- the rest of the hour: nothing of it comes back, and the next one is an hour after the first
+			check(I.dueAt == dueAt + 3600, "the next is due an hour later", I.dueAt - dueAt)
+			local calm = true
+			while I.now() < dueAt + 3600 - 2 do
+				t.wait(2)
+				calm = calm and I.ev == nil
+			end
+			check(calm, "the rest of the hour is quiet")
+			for _ = 1, 8 do
+				t.wait(1)
+			end
+			check(I.ev ~= nil and I.ev.phase == "warning" and I.ev.lord.id == Lords.at(dueAt + 3600).id, "then the next one's warning, with the next Monarch", I.ev and I.ev.lord.id)
+			I.auto = false
+			I.stop("over")
+			t.wait(2)
+			check(I.ev == nil and I.last.left == 0 and #Npcs.monsters <= before, "stopped, and nothing of it is left", I.last.left)
+		end
 		E.send = send0
 	end
 end)

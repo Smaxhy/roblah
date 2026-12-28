@@ -85,14 +85,16 @@ function Blows.new(env: any): any
 
 	-- ── the pieces of a landing ──
 	-- a wall of light running out over the street
-	local function wave(at: Vector3, r0: number, r1: number, color: Color3, tall: number, long: number, name: string?)
+	-- (clear: how much you see through it from the start, 0.25 when nobody says)
+	local function wave(at: Vector3, r0: number, r1: number, color: Color3, tall: number, long: number, name: string?, clear: number?)
 		local h = hold(at + V(0, 0.2, 0), name or "Wave")
 		local wall = kit.ring(h, { color = color, wall = tall, n = if r1 > 60 then 14 else 9 })
 		local foot = kit.ring(h, { color = WHITE:Lerp(color, 0.35), w = 1.2, n = if r1 > 60 then 14 else 9, bright = 3 })
 		play(h, long, function(k)
 			local e = 1 - (1 - k) ^ 2.2
 			local r = r0 + (r1 - r0) * e
-			wall.set(r, 0.25 + 0.75 * k ^ 1.6, tall * (1 - 0.72 * k))
+			local from = clear or 0.25
+			wall.set(r, from + (1 - from) * k ^ 1.6, tall * (1 - 0.72 * k))
 			foot.set(r, k ^ 2, nil, 0.6 + 2.2 * (1 - k))
 		end, "wave")
 	end
@@ -320,27 +322,53 @@ function Blows.new(env: any): any
 	end
 
 	-- one row of the wave: it stands up, breaks, and is gone as the next one stands
+	-- a wave: it swells out of the street along its line, crest over crest, breaks and runs flat
 	function SOON.wave(row: any, at: Vector3, L: any)
 		local h = hold(at + V(0, 0.2, 0), "Tide")
 		local dir = env.v3(row.dir)
 		local to = dir * row.length
-		local water = kit.curtain(h, Vector3.zero, to, { color = L.color:Lerp(L.deep, 0.25), glow = 0.35, bright = 1.4 })
-		local foam = kit.curtain(h, V(0, 0, 0), to, { color = L.glow, bright = 2 })
+		local side = V(-dir.Z, 0, dir.X)
+		local n = if kit.low() then 4 else 7
+		local water = {}
+		for i = 1, n do
+			-- two slopes back to back make a crest; no two of them stand alike
+			local wide = row.length / n
+			local tall = 9 + 5 * math.abs(math.sin(i * 1.9))
+			local mid = at + dir * (row.length * (i - 0.5) / n)
+			for way = -1, 1, 2 do
+				local deep = if way == 1 then 7 else 4
+				local cf = CFrame.lookAt(mid, mid + side * way) * F(0, 0, -deep / 2) * A(0, 0, rad(4 * math.sin(i * 2.6) * way))
+				local p = kit.piece({ name = "Water", size = V(wide * 1.12, 1, deep), cf = cf, color = if way == 1 then L.color:Lerp(L.deep, 0.2) else L.color:Lerp(L.deep, 0.5), material = Enum.Material.Glass, alpha = 1, parent = h })
+				table.insert(water, { part = p, cf = cf, wide = wide * 1.12, deep = deep, tall = tall, off = i * 0.05 })
+			end
+		end
+		local foam = kit.beam(h, V(0, 0.3, 0), to + V(0, 0.3, 0), { color = L.glow, tex = TEX.glow, w = 5, alpha = 0.55, bright = 1.4 })
 		local spray = if kit.low() then nil else kit.emit(h, { tex = TEX.smoke, color = L.glow, size = { { 0, 2 }, { 1, 6 } }, alpha = { { 0, 0.5 }, { 1, 1 } }, life = { 0.4, 0.8 }, speed = { 8, 20 }, spread = 40, glow = 0.4 })
-		water.set(0.02, 1)
-		foam.set(0.02, 1)
+		local function stand(high: (any) -> number, clear: number)
+			for _, w in water do
+				local tall = math.max(0.1, w.tall * high(w))
+				w.part.Size = V(w.wide, tall, w.deep)
+				w.part.CFrame = w.cf * F(0, tall / 2 - 0.2, 0)
+				w.part.Transparency = if tall < 0.2 then 1 else clear
+			end
+		end
 		until_(h, row.lands, 0.42, function(k)
-			water.set(13 * k * k, 0.12)
-			foam.set(3 * k, 0.55)
+			stand(function(w)
+				return math.clamp(k * 1.3 - w.off, 0, 1) ^ 2
+			end, 0.3)
+			foam.Width0, foam.Width1 = 3 + 6 * k, 3 + 6 * k
 		end, function()
 			say("water.burst", at + to * 0.5, 0.8, 0.8)
 			shake(at + to * 0.5, 0.16, 46)
 			if spray then
 				kit.burst(spray, 8)
 			end
-			play(h, 0.45, function(k)
-				water.set(13 * (1 - k) ^ 1.5, 0.12 + 0.88 * k)
-				foam.set(3 + 9 * k, 0.4 + 0.6 * k)
+			play(h, 0.5, function(k)
+				stand(function(w)
+					return math.clamp(1.15 - k * 1.15 - w.off * k, 0, 1) ^ 1.4
+				end, 0.3 + 0.55 * k)
+				foam.Width0, foam.Width1 = 9 + 14 * k, 9 + 14 * k
+				foam.Transparency = NumberSequence.new(0.45 + 0.55 * k)
 			end, "tide breaks")
 		end, "tide")
 	end
@@ -391,11 +419,12 @@ function Blows.new(env: any): any
 	function it.everything(at: Vector3, L: any)
 		say("boss.boom", at, 1, 0.7)
 		say("ab.boom.big", at, 1, 0.8)
-		wave(at, 8, 134, L.color, 46, 0.9)
-		wave(at, 4, 120, L.glow, 24, 1.25)
-		pillar(at, 16, 190, L.glow, 0.9)
+		-- (it goes through everybody: it must be huge, and you must still see where you stand)
+		wave(at, 8, 134, L.color, 34, 0.9, nil, 0.62)
+		wave(at, 4, 120, L.glow, 10, 1.25, nil, 0.4)
+		pillar(at, 13, 190, L.glow, 0.9)
 		kit.fx("impactFrame", "white")
-		kit.fx("screenFlash", L.glow, 0.6, 0.5)
+		kit.fx("screenFlash", L.color, 0.3, 0.3)
 		shake(at, 1.1, 420)
 		kit.fx("punch", -7)
 		for i = 1, if kit.low() then 5 else 11 do
@@ -468,7 +497,7 @@ function Blows.new(env: any): any
 		shake(at, 0.5, 140)
 	end
 	function LAND.pulse(d: any, at: Vector3, L: any)
-		wave(at, d.inner, d.radius, L.color, 20, 0.7)
+		wave(at, d.inner, d.radius, L.color, 20, 0.7, nil, 0.4)
 		wave(at, d.inner, d.radius * 0.8, L.glow, 9, 0.9)
 		say("cine.gong", at, 1, 0.6)
 		say("boss.boom", at, 0.8, 0.9)

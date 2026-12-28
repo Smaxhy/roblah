@@ -933,11 +933,14 @@ function States.monarch(h, name, more)
 	combat(h, "city")
 	local Invasion = h.require(h.clientRoot.Invasion)
 	Invasion.clear()
-	local folder = Instance.new("Folder")
+	local folder = h.wrap(h.roblox.Instance.new("Folder"))
 	folder.Name = "MonarchFx"
-	folder.Parent = workspace
+	-- (in the game the screens stand beside the walking HUD's, in the player's own folder)
+	local beside = h.wrap(h.roblox.Instance.new("ScreenGui"))
+	beside.Name, beside.Parent = "MonarchBeside", h.gui
+	h.monarchGui = beside
 	h.fxFolder = folder
-	local t = workspace:GetServerTimeNow()
+	local t = h.now()
 	local d = { id = 1, name = name, lord = "corrow", rank = 4, at = { 0, 0, -60 }, floor = 0, began = t - 19, ends = t + 60, opened = t - 19, label = "Harbor Street" }
 	for k, v in more do
 		d[k] = v
@@ -945,16 +948,18 @@ function States.monarch(h, name, more)
 	if more.ends then
 		d.ends = t + more.ends
 	end
-	Invasion.on(h.gui, folder, h.call, function() end, function() end, { state = d })
+	Invasion.on(beside, folder, h.call, function() end, function() end, { state = d })
 	return Invasion
 end
 function States.monarchOff(h)
 	pcall(function()
 		h.require(h.clientRoot.Invasion).clear()
 	end)
-	if h.fxFolder then
-		h.fxFolder:Destroy()
-		h.fxFolder = nil
+	for _, key in { "fxFolder", "monarchGui" } do
+		if h[key] then
+			h[key]:Destroy()
+			h[key] = nil
+		end
 	end
 	States.combatOff(h)
 end
@@ -2550,8 +2555,8 @@ local STATES = {
 		run = function(h)
 			local I = States.monarch(h, "stage1", { hp = 78000, max = 100000 })
 			h.wait(1)
-			local t = workspace:GetServerTimeNow()
-			I.on(h.gui, h.fxFolder, h.call, function() end, function() end, { attack = { key = "toll", name = "THREE TOLLS", tip = "Step into each ring after it has burst.", t0 = t, long = 3, strikes = { 1.3, 2.1, 2.9 }, dir = { 0, 0, -1 }, there = { 0, 0, 0 } } })
+			local t = h.now()
+			I.on(h.monarchGui, h.fxFolder, h.call, function() end, function() end, { attack = { key = "toll", name = "THREE TOLLS", tip = "Step into each ring after it has burst.", t0 = t, long = 3, strikes = { 1.3, 2.1, 2.9 }, dir = { 0, 0, -1 }, there = { 0, 0, 0 } } })
 			h.wait(0.5)
 		end,
 	},
@@ -2564,7 +2569,7 @@ local STATES = {
 		end,
 		run = function(h)
 			local I = States.monarch(h, "ending", { outcome = "won" })
-			I.on(h.gui, h.fxFolder, h.call, function() end, function() end, { result = {
+			I.on(h.monarchGui, h.fxFolder, h.call, function() end, function() end, { result = {
 				won = true, outcome = "won", lord = "corrow", rank = 4, line = "The last bell is silent.", place = 2, of = 14, dealt = 48210, best = 2140, helped = 0, share = 0.11,
 				top = { { name = "Seo-yun Cho", dealt = 61240 }, { name = "Hana Mori", dealt = 48210, me = true }, { name = "Park Min-ji", dealt = 39020 }, { name = "Lee Jun", dealt = 21300 }, { name = "Han So-ra", dealt = 18450 } },
 				money = 184, xp = 1240, shards = 22, seconds = 431,
