@@ -430,6 +430,11 @@ function Looks.slotColor(piece: any, o: any): Color3?
 	-- (a slot's mesh is painted light and dark only: its colour is the part's own)
 	return slotOf(piece.slot, o)
 end
-Looks.isClient = RunService:IsClient()
+Looks.isClient = (function(): boolean
+	local ok, v = pcall(function()
+		return RunService:IsClient()
+	end)
+	return ok and v == true
+end)()
 
 return Looks
