@@ -108,7 +108,7 @@ do
 end
 -- (what the four Monarchs leave behind is counted apart: one for each class, in no chest and no shop. Hunter/Invasion/Regalia)
 local ofLords = #Loader.require(shared.Hunter.Invasion.Regalia).sets(Loader.require(shared.Hunter.BodyGear).SETS)
-check(#W.sets - ofLords >= 12 and #W.sets - ofLords <= 50 and ofLords == 24, "12 to 50 sets (ten more came with capes and boots, twenty with body gear) (" .. #W.sets - ofLords .. "), and " .. ofLords .. " of fallen Monarchs")
+check(#W.sets - ofLords >= 12 and #W.sets - ofLords <= 60 and ofLords == 24, "12 to 60 sets (ten more came with capes and boots, twenty with body gear, nine out of their own kinds of Gate) (" .. #W.sets - ofLords .. "), and " .. ofLords .. " of fallen Monarchs")
 local badSets = {}
 local setPieces = 0
 for _, s in W.sets do
@@ -413,12 +413,12 @@ end
 local legend = 0
 for g = 5, 6 do
 	for _, row in W.rarityOdds(g) do
-		if row.rarity == "legendary" and row.p > 0 and row.p < 0.15 then
+		if row.rarity == "legendary" and row.p > 0 and row.p <= W.ODDS.legends + 1e-6 and W.ODDS.legends <= 0.1 then
 			legend += 1
 		end
 	end
 end
-check(legend == 2, "A and S drop Legendaries, rarely")
+check(legend == 2, "A and S drop Legendaries, rarely: one find in ten at most, however many there are")
 
 -- ── 3. the economy ────────────────────────────────────────────────────────
 print("\n3. economy (million won)")

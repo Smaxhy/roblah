@@ -129,6 +129,8 @@ Wearables.ODDS = {
 	themeSet = 0.35,
 	-- a piece's weight in a drop of its grade, by rarity (Common .. Legendary)
 	rarity = { 50, 28, 14, 6.5, 1.5 },
+	-- the most of a grade's drops that can be Legendary, however many of them there are
+	legends = 0.10,
 }
 
 -- ── the slots ───────────────────────────────────────────────────────────────
@@ -1120,9 +1122,24 @@ local function pick(rand: () -> number, ids: { string }): string?
 	return ids[math.clamp(math.floor(rand() * #ids) + 1, 1, #ids)]
 end
 
--- a piece's weight in a drop (Wearables.ODDS.rarity by its rarity)
-local function rarityWeight(r: string): number
-	return Wearables.ODDS.rarity[Wearables.RARITY_RANK[r] or 1] or 1
+-- a piece's weight in a drop of a grade (Wearables.ODDS.rarity by its rarity). However many Legendaries a
+-- grade has, together they are never more than ODDS.legends of what it drops: a new one makes the list
+-- longer, not the find commoner
+local function rarityWeight(r: string, g: number): number
+	local w = Wearables.ODDS.rarity[Wearables.RARITY_RANK[r] or 1] or 1
+	if r == "legendary" then
+		local others = 0
+		for _, o in RARITIES do
+			if o ~= r then
+				others += #dropPool[g][o] * (Wearables.ODDS.rarity[Wearables.RARITY_RANK[o] or 1] or 1)
+			end
+		end
+		local most = Wearables.ODDS.legends / (1 - Wearables.ODDS.legends) * others
+		if others > 0 and #dropPool[g][r] * w > most then
+			return most / #dropPool[g][r]
+		end
+	end
+	return w
 end
 
 -- the chance of each rarity in a drop of a grade: { { rarity, p } }, Common first, only the
@@ -1131,13 +1148,13 @@ function Wearables.rarityOdds(grade: number): { any }
 	local g = math.clamp(math.floor(grade), 1, 6)
 	local total = 0
 	for _, r in RARITIES do
-		total += #dropPool[g][r] * rarityWeight(r)
+		total += #dropPool[g][r] * rarityWeight(r, g)
 	end
 	local out = {}
 	for _, r in RARITIES do
 		local n = #dropPool[g][r]
 		if n > 0 then
-			table.insert(out, { rarity = r, p = n * rarityWeight(r) / total })
+			table.insert(out, { rarity = r, p = n * rarityWeight(r, g) / total })
 		end
 	end
 	return out
@@ -1148,7 +1165,7 @@ function Wearables.pieceAt(rand: () -> number, grade: number): string?
 	local g = math.clamp(math.floor(grade), 1, 6)
 	local total = 0
 	for _, r in RARITIES do
-		total += #dropPool[g][r] * rarityWeight(r)
+		total += #dropPool[g][r] * rarityWeight(r, g)
 	end
 	if total <= 0 then
 		return nil
@@ -1156,10 +1173,11 @@ function Wearables.pieceAt(rand: () -> number, grade: number): string?
 	local x = rand() * total
 	for _, r in RARITIES do
 		local ids = dropPool[g][r]
-		local w = #ids * rarityWeight(r)
+		local each = rarityWeight(r, g)
+		local w = #ids * each
 		if w > 0 then
 			if x < w then
-				return ids[math.clamp(math.floor(x / rarityWeight(r)) + 1, 1, #ids)]
+				return ids[math.clamp(math.floor(x / each) + 1, 1, #ids)]
 			end
 			x -= w
 		end
