@@ -87,6 +87,8 @@ Moves.WANT = {
 	shove = { crowd = 0.2, held = 0.3, moves = true }, circler = { crowd = 0.25 }, taps = { crowd = 0.25 }, kneel = { crowd = 0.3, moves = true }, turnover = { crowd = 0.3, moves = true },
 	encore = { crowd = 0.3 }, prism = { crowd = 0.3 }, cyclone = { crowd = 0.4, moves = true }, swallow = { crowd = 0.4, moves = true }, toll = { crowd = 0.35 }, orbits = { near = true, crowd = 0.3 },
 	arcway = { crowd = 0.35 }, sunrise = { crowd = 0.3 }, flights = { crowd = 0.3 }, overcast = { crowd = 0.35 }, windwall = { crowd = 0.3, moves = true },
+	flood = { crowd = 0.35, moves = true }, whiteout = { crowd = 0.35, moves = true }, icepeak = { near = true, crowd = 0.3, moves = true }, runes = { crowd = 0.35, moves = true },
+	circles = { crowd = 0.25, moves = true }, rink = { near = true, crowd = 0.3, moves = true }, liverod = { near = true, crowd = 0.3 }, pools = { crowd = 0.35, moves = true },
 	-- (moves without a play: by their shape)
 	nova = { near = true, crowd = 0.3 }, shockwave = { near = true, crowd = 0.3 }, slash = { near = true }, cone = { near = true, crowd = 0.2 }, orbit = { near = true, crowd = 0.2 },
 	dash = { far = true }, leap = { far = true }, blink = { far = true }, taunt = { near = true, held = 0.4 }, field = { crowd = 0.3 }, rain = { crowd = 0.3 },
@@ -124,6 +126,7 @@ Moves.POSE = {
 	overhead = "raise", ["overhead/arrow"] = "aim", cell = "raise", stormeye = "raise", tread = "thrust", bundle = "throw", kindle = "push", crossing = "push", shove = "push",
 	weakspot = "aim", circler = "throw", taps = "plant", kneel = "raise", turnover = "raise", encore = "raise", prism = "push", cyclone = "raise", swallow = "raise", toll = "raise",
 	orbits = "spin", arcway = "raise", sunrise = "raise", flights = "aim", overcast = "raise", windwall = "push",
+	flood = "raise", whiteout = "push", icepeak = "slam", runes = "raise", circles = "raise", rink = "slam", liverod = "raise", pools = "raise",
 	dash = "thrust", leap = "leap", blink = "spin", nova = "slam", shockwave = "slam", slash = "spin", cone = "push", taunt = "taunt", ward = "brace", dome = "raise",
 } :: { [string]: any }
 Moves.BEAT = {

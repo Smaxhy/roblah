@@ -1012,4 +1012,5 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 	;(require(script.Parent:WaitForChild("PlayFxMagic4")) :: any)(ON, BODY, K, T, M)
 	;(require(script.Parent:WaitForChild("PlayFxMagic5")) :: any)(ON, BODY, K, T, M)
 	;(require(script.Parent:WaitForChild("PlayFxMagic6")) :: any)(ON, BODY, K, T, M)
+	;(require(script.Parent:WaitForChild("PlayFxMagic7")) :: any)(ON, BODY, K, T, M)
 end

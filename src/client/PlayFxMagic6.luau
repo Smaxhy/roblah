@@ -1081,18 +1081,34 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local P = K.lookOf(I)
 			local left = d.left or 3
 			local g, R = I.ground(I.to), I.radius
-			-- (a bow of light as tall as you are twice, bent back over you)
-			local parts = {}
-			for i = 1, 8 do
+			-- (a bow of light as tall as you are twice, bent back over you; who throws knives or axes has eight of
+			-- them standing open over the shoulders)
+			local parts, puts = {}, {}
+			local thrown = M.flies(I) == "knife"
+			for i = 1, if thrown then 8 else 0 do
+				local list, put_ = M.dart(I, 0.85, left + 0.3)
+				puts[i] = put_
+				for _, p in list do
+					table.insert(parts, p)
+				end
+			end
+			for i = 1, if thrown then 0 else 8 do
 				parts[i] = T.bar(FAR, FAR + UP, 0.5 - math.abs(i - 4.5) * 0.06, P.hue, left + 0.3, NEON, 0)
 			end
-			for i = 9, 10 do
+			for i = 9, if thrown then 0 else 10 do
 				parts[i] = T.bar(FAR, FAR + UP, 0.16, P.hot, left + 0.3, NEON, 0)
 			end
 			local h
 			h = T.stand(d, "bow", parts, left, function(s, dt, t)
 				s.kick = max(0, s.kick - dt * 5)
 				local come = out(min(1, t / 0.25))
+				if thrown then
+					local back = stance(I) * F(0, 1.4, 1.1)
+					for i, put_ in puts do
+						put_(back * A(0.3, 0, (i - 4.5) * 0.4 * come) * F(0, 3.2 + s.kick * 1.8 + sin(t * 3 + i) * 0.12, 0))
+					end
+					return
+				end
 				local cf = stance(I) * F(0, 1.6, -1.4) * A(1.05, 0, 0)
 				local function on(q: number): Vector3
 					local a = q * 1.15
@@ -1147,7 +1163,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			for i = 1, 6 do
 				local b = (cf * F((i - 3.5) * 2.6 + (rnd() - 0.5) * 2, 40 + rnd() * 8, -14 - rnd() * 8)).Position
 				X.line(P, a, b, 0.7, 0.12, 0.34, { t0 = i * 0.012, grow = true, fold = true, color = P.hot, color1 = P.hue, bright = 2 })
-				X.missile(P, a, b, 0.3 + i * 0.012, "arrow", { size = 1.5 })
+				X.missile(P, a, b, 0.3 + i * 0.012, M.flies(I), { size = 1.5 })
 			end
 			X.ring(P, I.ground(I.at), 3.4)
 			X.sparks(P, a, 3, { n = 5, dir = UP })

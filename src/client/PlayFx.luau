@@ -77,6 +77,10 @@ end
 local function held(d: any, key: string): any
 	return live[d.n] and live[d.n][key]
 end
+-- (all that stands of one cast, by key)
+local function kept(d: any): { [string]: any }
+	return live[d.n] or {}
+end
 function PlayFx.out(): number
 	return count
 end
@@ -1865,7 +1869,7 @@ local function start()
 	-- (each Monarch's own moves: client/ReignFx)
 	;(require(script.Parent:WaitForChild("ReignFx")) :: any).join(ON, K, { stand = stand, drop = drop, solid = solid, bar = bar, edge = edge, up = up, land = land, small = small, points = pointsOf })
 	-- (more plays, in packs: Hunter/PlaysMore)
-	local T = { stand = stand, held = held, drop = drop, solid = solid, bar = bar, layBar = layBar, edge = edge, up = up, land = land, small = small, points = pointsOf, made = made, turn = turn, model = model, lay = LONG, called = called, beastOf = beastOf }
+	local T = { stand = stand, held = held, kept = kept, drop = drop, solid = solid, bar = bar, layBar = layBar, edge = edge, up = up, land = land, small = small, points = pointsOf, made = made, turn = turn, model = model, lay = LONG, called = called, beastOf = beastOf }
 	;(require(script.Parent:WaitForChild("PlayFxBlades")) :: any)(ON, PlayFx.BODY, K, T)
 	;(require(script.Parent:WaitForChild("PlayFxMagic")) :: any)(ON, PlayFx.BODY, K, T)
 	RunService.RenderStepped:Connect(step)

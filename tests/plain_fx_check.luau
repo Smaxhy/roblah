@@ -11,6 +11,8 @@
 	Run: lune run tests/plain_fx_check [low|base|high] [part/of] [section,section] [table]
 	     (e.g. base 1/4 moves: every fourth move; table: prints every row, with its place in the code)
 	     PLAY_ONLY=pitfall,catcher lune run tests/plain_fx_check base wide      those plays, all their forms
+	     PLAY_AS=wx_crescent_full_moon,wt_sling_storm_volley … base wide        their plays, as these moves have them
+	     (an axe thrower's is drawn with axes, a moon staff's with a moon)
 ]]
 local process = require("@lune/process")
 local fs = require("@lune/fs")
@@ -288,11 +290,14 @@ section("wide", function()
 	h.casterModel = stand()
 	for _, ab in A.list do
 		-- (one of each play; "forms": every form of each, nine minutes)
-		-- (PLAY_ONLY=play,play in the environment: those plays, every form of each)
-		local asked = process.env.PLAY_ONLY
+		-- (PLAY_ONLY=play,play in the environment: those plays, every form of each; PLAY_AS=id,id: these moves)
+		local asked, as = process.env.PLAY_ONLY, process.env.PLAY_AS
 		local key = if ab.play then ab.play .. (if asked or (only and only.forms) then "/" .. tostring(ab.form) else "") else nil
 		if key and asked and not table.find(string.split(asked, ","), ab.play) then
 			key = nil
+		end
+		if as then
+			key = if ab.play and table.find(string.split(as, ","), ab.id) then ab.id else nil
 		end
 		local mineNow = false
 		if key and not done[key] then
