@@ -97,18 +97,20 @@ function Spoils.install(I: any): any
 		local list = ev.tally:ranking()
 		local top = ev.tally:top(5)
 		local part = if won then 1 elseif outcome == "lost" then cfg.lost else cfg.lost * 0.5
-		local n = 0
+		-- (who took part, and what they did on average, each for their own rank)
+		local n, all = 0, 0
 		for _, r in list do
-			if r.share >= cfg.share then
+			if r.effort >= cfg.effort then
 				n += 1
+				all += r.effort
 			end
 		end
 		for _, r in list do
 			local player = r.player
 			local session = player.Parent and S.sessions[player]
-			if session and r.share >= cfg.share then
+			if session and r.effort >= cfg.effort then
 				local own = math.clamp(math.max(1, E.rankOfPlayer(player)), 1, 6)
-				local rel = math.clamp(r.share * n, 0.3, 2.5)
+				local rel = math.clamp(r.effort / (all / n), 0.3, 2.5)
 				local f = (0.5 + 0.5 * rel) * part
 				local pay = {
 					xp = math.floor(cfg.xp[math.clamp(ev.rank, 1, 6)] * f + 0.5),

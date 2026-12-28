@@ -3121,6 +3121,7 @@ function HunterLive.install(S)
 		p.hum.Health = math.min(p.hum.MaxHealth, p.hum.Health + p.hum.MaxHealth * share)
 		if life then
 			PW.traits.healed(healer, life, p, math.max(0, over) + lost)
+			if S.HunterLive.monarch then S.HunterLive.monarch.healed(healer, p, share - math.max(0, over)) end
 		end
 	end
 	-- (the party) the NPC Hunters fighting beside the players (a raid's party in a Gate, the

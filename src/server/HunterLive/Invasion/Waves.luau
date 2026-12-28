@@ -23,6 +23,7 @@ function Waves.install(I: any): any
 	local L, E, Kit, Config, rng = I.L, I.E, I.Kit, I.cfg, I.rng
 	local Npcs, Map = L.Npcs, L.Map
 	local Monsters = Npcs.Monsters
+	local Scaling = require(I.shared.Parent:WaitForChild("Scaling")) :: any
 	local W: any = {}
 
 	function W.plan(ev: any)
@@ -62,8 +63,14 @@ function Waves.install(I: any): any
 	-- what one wave is made of, for the Hunters who are there now
 	local function fill(ev: any, i: number)
 		local row = Config.waves[i]
-		local n = math.max(1, #E.near(ev.home, Config.reach))
 		local rank = Config.waveRank(ev.crowd or ev.rank, i)
+		-- how many Hunters it is for: each counts by how strong they are beside the crowd's own rank (somebody on
+		-- their first day in a C-rank street is not a whole C-rank), so a mixed street gets waves it can win
+		local n, usual = 0, Scaling.typicalUnit(ev.crowd or ev.rank)
+		for _, p in E.near(ev.home, Config.reach) do
+			n += math.min(1, Scaling.typicalUnit(math.max(1, E.rankOfPlayer(p))) / usual)
+		end
+		n = math.max(1, n)
 		local family = ev.lord.waves[i] or ev.lord.waves[1]
 		local kinds = Kit.kindsOf(Monsters, family, rank)
 		local leader = Kit.leader(Monsters, family, rank) or kinds[1]

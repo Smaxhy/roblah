@@ -98,7 +98,10 @@ Config.ruins = {
 
 -- ── WHAT YOU GET ──
 Config.spoils = {
-	share = 0.01, -- at least this much of the fight (dealt, healed or guarded) counts as taking part
+	-- you took part from this many seconds of your own rank's blows on (healing somebody all the way up is worth
+	-- `heal` seconds, a blow of the Monarch's turned on your guard `guard`). It is counted by your OWN rank: a
+	-- new Hunter beside an S-rank is paid for a full fight too (server/HunterLive/Invasion/Tally)
+	effort = 10, heal = 14, guard = 3,
 	money = 4.5, xp = { 520, 730, 1040, 1460, 2080, 3000 }, shards = 16,
 	lost = 0.3, -- of all that, when the Monarch leaves by itself
 	-- when it is won: the chance of something of the Monarch's own (Hunter/Invasion/Regalia), by place; everybody

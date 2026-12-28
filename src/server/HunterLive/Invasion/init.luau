@@ -516,6 +516,15 @@ function Invasion.install(L: any): any
 		end
 	end
 
+	-- A HEAL counts too: a Healer who never strikes a blow is as much a part of it as anybody (HunterLive/init,
+	-- healPlayer; share: what the other one really got back of their Health)
+	function I.healed(healer: any, other: any, share: number)
+		local ev = I.ev
+		if ev and ev.state == "running" and other and other.player and other.player ~= healer and share > 0 and other.root and Kit.flat(other.root.Position, ev.home) <= Config.reach then
+			ev.tally:healed(healer, share)
+		end
+	end
+
 	-- what the events' own small card says (client/LiveEvents)
 	function K.view(ev: any, player: any, v: any)
 		v.left = math.max(0, math.floor(ev.phaseEnds - os.clock()))

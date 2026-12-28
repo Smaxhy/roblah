@@ -545,7 +545,12 @@ function Monarch.install(I: any): any
 						hits[p] = true
 						local ease = if ev.proxy.open then ev.proxy.open.ease else 1
 						local weak = if (ev.proxy.weakUntil or 0) > os.clock() then (ev.proxy.weakMult or 1) else 1
+						local t0 = os.clock()
 						local took = L.strikePlayer(ev.proxy, p, h.MaxHealth * share * CFG.blows[math.max(1, ev.stage)] * ease * weak)
+						local w = L.walking and L.walking[p]
+						if w and (w.turnedAt or 0) >= t0 then
+							ev.tally:guarded(p) -- (they stood there with their guard up, and it broke on it)
+						end
 						if took > 0 then
 							struck = true
 							A.struck[p] = true

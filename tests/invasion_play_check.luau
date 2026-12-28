@@ -3,6 +3,8 @@
 	server (fifteen: the stand-in server lets no more in at one time), on the live server, from the first warning to the plate.
 		lune run tests/invasion_play_check                both
 		lune run tests/invasion_play_check -- 15 saverne  only this many, against this Monarch
+		lune run tests/invasion_play_check -- 15 corrow street  A MIXED STREET: five on their first day (E-rank, nothing
+		                                                  worn, nothing trained), three D, four C, two B and an S
 		lune run tests/invasion_play_check -- 3 corrow waves   only its waves: how long each is for this many
 		lune run tests/invasion_play_check -- 3 clock     A WHOLE HOUR: nobody starts it, the clock does, at its minute,
 		                                                  with the Monarch whose hour it is; it is played out, the rest of
@@ -53,9 +55,10 @@ local POST = { fighter = 19, assassin = 17, tanker = 18, mage = 44, ranger = 52,
 local SEES = 0.8 -- of the marks, in time
 local PACE, DASH, DASH_EVERY = 19, 20, 2.5 -- studs a second; a dash, and how often
 local TICK = 0.25
+local STREET = if args[3] == "street" then { 1, 2, 3, 1, 4, 1, 3, 2, 1, 6, 3, 1, 4, 2, 3 } else nil
 local hunters = {}
 for i = 1, most do
-	table.insert(hunters, { "Hunter" .. i, 700 + i, 3, CLASS[(i - 1) % 6 + 1] })
+	table.insert(hunters, { "Hunter" .. i, 700 + i, if STREET then STREET[i] or 1 else 3, CLASS[(i - 1) % 6 + 1] })
 end
 
 Rig.run("invasion_play_check", { hunters = hunters, maxSeconds = 40000 }, function(t)
@@ -159,7 +162,10 @@ Rig.run("invasion_play_check", { hunters = hunters, maxSeconds = 40000 }, functi
 		local bots = {}
 		for i = 1, n do
 			local w = t.who[i]
-			table.insert(bots, { w = w, class = w.class, a = i / n * math.pi * 2, dashAt = 0, potionAt = 0, falls = 0, up = true })
+			local r = w.rank
+			-- (one on their first day: stats as they come, no gear, no training)
+			local own = if STREET and r == 1 then Scaling.unit({ rank = 1, stat = Scaling.LETTER.A * Scaling.curve(45) + Scaling.LETTER.C * Scaling.curve(35) }) else Scaling.typicalUnit(r)
+			table.insert(bots, { w = w, class = w.class, rank = r, power = own * Scaling.OPEN.rate[r], a = i / n * math.pi * 2, dashAt = 0, potionAt = 0, falls = 0, up = true })
 		end
 		local function parts(): (number, number)
 			local sum, foes = 0, 0
@@ -207,6 +213,15 @@ Rig.run("invasion_play_check", { hunters = hunters, maxSeconds = 40000 }, functi
 		for _, b in bots do
 			t.put(b.w.p, ev.home + V3.new(math.cos(b.a) * 40, 4, math.sin(b.a) * 40))
 		end
+		local cost: { [string]: any } = {}
+		local quiet = 0 -- (the same city with nobody's invasion in it, for comparison)
+		do
+			local c0 = os.clock()
+			for _ = 1, 24 do
+				t.wait(TICK)
+			end
+			quiet = (os.clock() - c0) / 24
+		end
 		local long: { [string]: number } = {}
 		local waves: { number } = {}
 		local met: { [any]: boolean }, work: { number } = {}, {} -- (how many seconds of one Hunter's blows each wave is)
@@ -220,7 +235,19 @@ Rig.run("invasion_play_check", { hunters = hunters, maxSeconds = 40000 }, functi
 				I.stop("over")
 				break
 			end
+			local c0, sent0 = os.clock(), #t.h.pushes
 			t.wait(TICK)
+			do
+				-- (what the server did in this quarter second: how long it took here, and what it sent the first Hunter)
+				local k = cost[phase] or { t = 0, n = 0, top = 0, sent = 0, most = 0 }
+				cost[phase] = k
+				local dt, msgs = os.clock() - c0, 0
+				for i = sent0 + 1, #t.h.pushes do
+					msgs += if t.h.pushes[i].player == t.who[1].p then 1 else 0
+				end
+				k.t, k.n, k.sent = k.t + dt, k.n + 1, k.sent + msgs
+				k.top, k.most = math.max(k.top, dt), math.max(k.most, msgs)
+			end
 			local T = now()
 			long[phase] = (long[phase] or 0) + TICK
 			if phase == "waves" and wave then
@@ -353,7 +380,7 @@ Rig.run("invasion_play_check", { hunters = hunters, maxSeconds = 40000 }, functi
 				end
 				-- what it does in this moment (nobody swings while running for a circle)
 				if foe and not (shelters and T < shelters.untilT) then
-					local blow = unit * rate * TICK
+					local blow = b.power * TICK
 					local function strike(x: any, amount: number)
 						if x.guard then
 							amount = x.guard(x, amount)
@@ -411,6 +438,16 @@ Rig.run("invasion_play_check", { hunters = hunters, maxSeconds = 40000 }, functi
 			check(d.stuck <= math.max(1, d.n * 0.5), "there is a way out of " .. k, d.stuck .. " of " .. d.n)
 		end
 		print(string.format("        at most %d monsters and %d parts of it in the world at once", topFoes, topParts))
+		do
+			local rows = {}
+			for _, k in Config.ORDER do
+				local c = cost[k]
+				if c then
+					table.insert(rows, string.format("%s x%.1f (%.1f messages a second, %d at once)", k, c.t / c.n / math.max(1e-6, quiet), c.sent / c.n / TICK, c.most))
+				end
+			end
+			print(string.format("        what it costs the server, beside the same city in its first quiet seconds (%.0f ms a quarter second here): %s", quiet * 1000, table.concat(rows, ", ")))
+		end
 		check(topFoes <= Config.alive and topParts < 2200, "no more than a laptop can carry", topParts)
 		check(topFoes >= (if n >= 10 then 10 else 4), "and enough to feel like an invasion", topFoes)
 		local told = 0
@@ -419,6 +456,19 @@ Rig.run("invasion_play_check", { hunters = hunters, maxSeconds = 40000 }, functi
 			told += if r and r.won and (r.money or 0) > 0 and r.place then 1 else 0
 		end
 		check(told == n, "everybody gets a plate with what they did and got", told)
+		for i, b in bots do
+			local r = plate[b.w.p]
+			if r and (i <= 3 or STREET or i == n) then
+				local got = {}
+				for _, it in r.items or {} do
+					table.insert(got, tostring(it.name))
+				end
+				print(string.format("        %s (%s-rank %s): #%s of %s, down %d times, never under %d%% Health; %s money, %s XP, %s shards%s", b.w.name, string.sub("EDCBAS", b.rank, b.rank), b.class, tostring(r.place), tostring(r.of), b.falls, math.floor((least[b] or 1) * 100), tostring(r.money), tostring(r.xp), tostring(r.shards), if #got > 0 then "; " .. table.concat(got, ", ") else ""))
+				if STREET and b.rank == 1 then
+					check(b.falls <= 3 and (r.money or 0) > 0 and (r.xp or 0) > 0, "somebody on their first day has a part in it, and is paid for it", b.falls)
+				end
+			end
+		end
 		t.wait(4)
 		local again = 0
 		for _, b in Map.buildings do
