@@ -1,10 +1,10 @@
 --[[
-	THE MONARCH INVASION ON A PLAYER'S SCREEN (client/Invasion), three in a row, from the first warning to the plate:
+	THE MONARCH INVASION ON A PLAYER'S SCREEN (client/Invasion), six in a row, from the first warning to the plate:
 		lune run tests/invasion_screen_check             a computer, and a weak phone
 		lune run tests/invasion_screen_check -- phone    only the weak phone
 	  - while it is on: the words, the wide bar, the scene and its music are there, and nothing of it breaks
 	  - after it: the world, the screen, the light, the camera and the music are what they were before it
-	  - after three in a row the memory is what it was after the first
+	  - after six in a row the memory is what it was after the third
 	  - how many parts, beams and particle makers it puts on the screen at its worst moment
 	What the screen is told is tests/invasion_tape.json: what one player heard in a real run on the test server
 	(tools/bench/invasion_record).
@@ -28,12 +28,24 @@ local function check(ok: any, msg: string, detail: any?)
 end
 -- everything a run made and dropped is really dropped before it is counted
 local function memory(): number
-	-- (Lune sweeps as new things are made: enough of them for two whole rounds)
-	local least = math.huge
-	for _ = 1, 700 do
-		local junk = table.create(60000, 0)
+	-- (Lune sweeps as new things are made: until what it holds has been seen to fall by a good part four times.
+	-- SMALL things: with big ones it can't keep up, reads 899 MB for 88, and once took 7 GB of the machine)
+	local least, top, falls = math.huge, 0, 0
+	for _ = 1, 120000 do
+		local junk = table.create(600, 0)
 		junk[1] = 1
-		least = math.min(least, collectgarbage("count"))
+		local now = collectgarbage("count")
+		top = math.max(top, now)
+		least = math.min(least, now)
+		if now < top * 0.8 then
+			falls, top = falls + 1, now
+			if falls >= 4 then
+				break
+			end
+		end
+		if now > 1500 * 1024 then
+			break
+		end
 	end
 	return least / 1024
 end
@@ -207,7 +219,7 @@ local function play(name: string, o: any)
 	for _, d in env.workspace:GetDescendants() do
 		base += if d:IsA("BasePart") then 1 else 0
 	end
-	for round = 1, 3 do
+	for round = 1, 6 do
 		local saw = { words = false, bar = false, scene = false, cues = {} :: any }
 		local body = Actors.monster(world, "demon_noble", { scale = 2.4 })
 		pcall(env.hunter("BossLooks").apply, body.model, "inv_" .. tape.lord, { rank = 4 })
@@ -333,7 +345,9 @@ local function play(name: string, o: any)
 		table.insert(held, memory())
 		print(string.format("        memory %.1f MB, waiting %d, easing %d", held[#held], #env.delayed, #env.tweens))
 	end
-	check(held[3] - held[1] < 1.5, string.format("the memory after three (%.1f MB) is what it was after one (%.1f MB)", held[3], held[1]), held[3] - held[1])
+	-- (the first two fill the game's own stores of shapes and pictures; from there on it has to stay level:
+	-- eight in a row once held 90.0, 88.5, 88.5, 88.3, 88.3, 87.9 MB from the third on)
+	check(held[6] - held[3] < 1.5, string.format("the memory after six (%.1f MB) is what it was after three (%.1f MB)", held[6], held[3]), held[6] - held[3])
 	check(#env.errors == 0, "nothing broke on the way", env.errors[1])
 	local bad = {}
 	for _, w in env.warnings do
