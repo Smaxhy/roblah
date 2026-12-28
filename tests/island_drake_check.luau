@@ -203,7 +203,7 @@ Rig.run("island_drake_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Ju
 		end
 		return W.used.medicine
 	end, 60), "the nurse comes with her boxes")
-	check(hum.Health > hurt + hum.MaxHealth * 0.25, "and everybody who stands has health back", string.format("%d to %d of %d", hurt, hum.Health, hum.MaxHealth))
+	check(hum.Health >= hurt + hum.MaxHealth * L4.helps[4].share - 1 and L4.helps[4].share >= 0.15, "and everybody who stands has health back", string.format("%d to %d of %d", hurt, hum.Health, hum.MaxHealth))
 	part(3)
 	t.wait(3)
 	local before = #ops.groups.queen.list

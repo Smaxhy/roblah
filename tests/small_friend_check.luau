@@ -182,7 +182,7 @@ local over = b.me.parts[1].p.CFrame.Position - r.CFrame.Position
 check(over.Magnitude < 6 and over.Y > 1.8 and b.perch < 0.1, "you walk: she flies along over your shoulder", over)
 env.run(5)
 over = r.CFrame:PointToObjectSpace(b.me.parts[1].p.CFrame.Position)
-check(b.perch > 0.95 and (over - V(1.42, 1.36, 0.1)).Magnitude < 0.2, "you stand: she sits on it", over)
+check(b.perch > 0.95 and (over - V(1.42, 1.5, 0.05)).Magnitude < 0.2, "you stand: she sits on it", over)
 walk(me, V(-300, 3, 60), 30)
 over = b.me.parts[1].p.CFrame.Position - r.CFrame.Position
 check(over.Magnitude < 9 and b.perch < 0.1, "you run: she is off again, and keeps up", over.Magnitude)

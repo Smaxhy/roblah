@@ -283,7 +283,7 @@ local function fly(ch: any, f: any, root: any, dt: number)
 	f.fast = (f.fast or 0) + (((here - was) * FLAT).Magnitude / math.max(dt, 1 / 240) - (f.fast or 0)) * (1 - math.exp(-dt * 6))
 	local drawn = ch:GetAttribute("WeaponFamily") ~= nil and ch:GetAttribute("Sheathed") ~= true
 	f.still = if f.fast > 1.5 or drawn then 0 else f.still + dt
-	local seat = body * F(1.42, 1.36, 0.1)
+	local seat = body * F(1.42, 1.5, 0.05)
 	local t = clock + f.seed
 	local goal
 	if f.still > 2.2 then
