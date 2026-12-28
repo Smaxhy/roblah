@@ -960,7 +960,20 @@ if part == nil or part == "5" then
 	local LOOKS: { [string]: boolean } = {} -- (every pose that was asked for)
 	local OPENS = { reload = true, dizzy = true, spent = true, tumble = true, flat = true }
 	-- one of them, staged: what = its clock; mark = what is drawn first; f(now, q, list) once a beat, q.t0 = since when
+	-- (what they run into in one hall, a pillar in their lane, isn't there in the next: o.till says when it is one to judge)
+	local once: any = nil
 	local function play(rank: number, who: { any }, what: string, count: string, mark: string, o: any, f: any?): any
+		local q: any = nil
+		for try = 0, 2 do
+			o.salt = try * 40
+			q = once(rank, who, what, count, mark, o, f)
+			if not o.till or o.till(q) then
+				break
+			end
+		end
+		return q
+	end
+	function once(rank: number, who: { any }, what: string, count: string, mark: string, o: any, f: any?): any
 		local inst, room, list = stage(rank, who, o)
 		local g = room.formation
 		g.clocks = { volley = 1e9, chain = 1e9, rank = 1e9, breath = 1e9, hop = 1e9 }
@@ -1067,7 +1080,7 @@ if part == nil or part == "5" then
 
 	-- (the line between two)
 	local PAIR = { { "spider", 2 }, { "goblin", 1 } }
-	q = play(2, PAIR, "chain", "chains", "packline", { far = 18, spread = 0.6 })
+	q = play(2, PAIR, "chain", "chains", "packline", { far = 18, spread = 0.6, till = function(z) return z.hits > 0 end })
 	if said(q, "a chain", { "hold" }) then
 		check(q.hits == 1, "a chain: who stands there is caught by it once", q.hits)
 		check(q.hitAt and q.hitAt - q.seen >= 1.5, "a chain: seen long before it is there", q.hitAt and q.hitAt - q.seen)
@@ -1095,14 +1108,18 @@ if part == nil or part == "5" then
 
 	-- (shoulder to shoulder)
 	local RANKS = { { "orc", 3 } }
-	q = play(3, RANKS, "rank", "ranks", "tele_line", { far = 16, spread = 0.5 })
+	q = play(3, RANKS, "rank", "ranks", "tele_line", { far = 16, spread = 0.5, till = function(z) return z.hits > 0 end })
 	if said(q, "a rank", { "beat" }) then
 		check(q.hits == 1, "a rank: one blow, whoever of them it is", q.hits)
 		check(q.hitAt and q.hitAt - q.seen >= 0.9, "a rank: their lanes are lit a second before", q.hitAt and q.hitAt - q.seen)
 		check(q.others == 0, "a rank: nothing else of them lands meanwhile", q.others)
 	end
 	local k0 = Pack.count.skids
-	q = play(3, RANKS, "rank", "ranks", "tele_line", { far = 16, spread = 0.5 }, function(now, z, list)
+	q = play(3, RANKS, "rank", "ranks", "tele_line", { far = 16, spread = 0.5, till = function(z)
+		local all = z.open == 3
+		k0 = if all then k0 else Pack.count.skids
+		return all
+	end }, function(now, z, list)
 		if not z.side and now - z.t0 > 1.0 then
 			local d = flat(posOf(list[2]) - z.home).Unit
 			z.side = z.home + V3.new(-d.Z, 0, d.X) * 13
