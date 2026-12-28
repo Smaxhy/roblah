@@ -691,7 +691,8 @@ if part == nil or part == "3" then
 					if q.when == "lead" and not said then
 						said = q
 						calls += 1
-						pointed += if q.who.model:GetAttribute("ActionPose") == "point" then 1 else 0
+						-- (struck, or out of a blow's way, in the very moment it pointed: that pose is on top then)
+						pointed += if q.who.model:GetAttribute("ActionPose") == "point" or (q.who.showsTill or 0) > now then 1 else 0
 					end
 				end
 				return nil
