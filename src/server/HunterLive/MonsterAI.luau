@@ -1772,7 +1772,18 @@ function MonsterAI.reset()
 end
 
 if MonsterAI.Pack then
-	MonsterAI.Pack.tools = { schedule = schedule, area = area, fx = fx, zone = zone, START = START, KEEP_AWAY = KEEP_AWAY, windOf = windOf }
+	MonsterAI.Pack.tools = {
+		schedule = schedule, area = area, fx = fx, zone = zone, START = START, KEEP_AWAY = KEEP_AWAY, windOf = windOf, strike = strike, S = S,
+		players = function(ctx: any, at: Vector3, r: number): { any }
+			local out = {}
+			for _, v in ctx.targets(at, r) do
+				if v.kind == "player" then
+					table.insert(out, v)
+				end
+			end
+			return out
+		end,
+	}
 end
 
 return MonsterAI

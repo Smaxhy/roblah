@@ -500,6 +500,110 @@ ACT.horn = { dur = 2.05, f = function(r, pose, layer, u, _)
 	layer(pose, "ArmR", rx(2.05 * k) * rz(-0.62 * k))
 	layer(pose, "ArmL", rx(0.5 * k) * rz(-0.35 * k))
 end }
+-- WHAT SEVERAL OF THEM DO TOGETHER (server/HunterLive/PackWays2)
+-- (a bow, a sling, a staff: aimed high, held, and let go at 1.05)
+ACT.draw = { dur = 1.6, f = function(r, pose, layer, u, t)
+	local k = hold(u, 0.3, 1.6, 0.35)
+	local off = clamp((u - 1.05) / 0.12, 0, 1)
+	local pull = ease(u / 0.85) * (1 - off)
+	whole(r, pose, at(0, -0.06 * r.hip * k, 0.1 * r.size * pull) * rx((0.16 + 0.1 * pull) * k))
+	layer(pose, "ArmL", rx((2.15 + 0.25 * off) * k) * rz(0.1 * k))
+	layer(pose, "ArmR", rx((1.9 - 0.9 * off) * k) * rz(-0.55 * pull))
+	layer(pose, "Torso", ry(-0.35 * pull))
+	layer(pose, "Head", rx(0.42 * k) * ry(0.3 * pull))
+	layer(pose, "Neck", rx(0.3 * k))
+	layer(pose, "Jaw", rx(0.5 * off * k))
+	layer(pose, "Tail", rx(0.5 * k + sin(t * 20) * 0.05 * pull))
+	layer(pose, "WingR", rz(0.6 * k))
+	layer(pose, "WingL", rz(-0.6 * k))
+end }
+-- (nothing on the string: it bends down and fumbles for the next one)
+ACT.reload = { dur = 1.4, f = function(r, pose, layer, u, _)
+	local k = hold(u, 0.18, 1.4, 0.25)
+	local w = sin(u * 13)
+	whole(r, pose, at(0, -0.2 * r.hip * k, 0))
+	layer(pose, "Torso", rx(-0.5 * k) * ry(0.3 * k))
+	layer(pose, "Head", rx(-0.45 * k) * ry(0.12 * w * k))
+	layer(pose, "Neck", rx(-0.4 * k))
+	layer(pose, "ArmR", rx((0.6 + 0.35 * w) * k) * rz(0.2 * k))
+	layer(pose, "ArmL", rx((1.0 - 0.2 * w) * k) * rz(-0.35 * k))
+	layer(pose, "LegR", rx(0.35 * k))
+	layer(pose, "LegL", rx(-0.25 * k))
+	layer(pose, "WingR", rz(-0.6 * k))
+	layer(pose, "WingL", rz(0.6 * k))
+end }
+-- (one end of the line in both hands, leaning back against it)
+ACT.hold = { dur = 6, f = function(r, pose, layer, u, t)
+	local k = ease(u / 0.25)
+	local taut = ease((u - 0.9) / 0.3)
+	local w = sin(t * 31) * 0.03 * taut
+	whole(r, pose, at(w * r.size, 0, 0) * rz(w))
+	layer(pose, "ArmR", rx((1.25 + w) * k) * rz(-0.5 * taut * k))
+	layer(pose, "ArmL", rx((1.25 - w) * k) * rz(0.5 * taut * k))
+	layer(pose, "Torso", rx(0.12 * taut * k))
+	layer(pose, "Head", rx(0.2 * k))
+	layer(pose, "Jaw", rx(0.45 * taut * k))
+	layer(pose, "Tail", rx(0.8 * taut * k))
+	if r.legsR[1] then
+		layer(pose, "LegR1", rz(0.8 * taut * k))
+		layer(pose, "LegL1", rz(-0.8 * taut * k))
+	end
+end }
+-- (the chest fills, the head goes back; then it comes down and goes from one side to the other)
+ACT.inhale = { dur = 2, f = function(r, pose, layer, u, t)
+	local side = r.model:GetAttribute("BreathSide") or 1
+	local fill = ease(u / 0.7) * (1 - ease((u - 0.8) / 0.12))
+	local out = ease((u - 0.8) / 0.12) * (1 - ease((u - 1.75) / 0.25))
+	local yaw = (1 - 2 * clamp((u - 0.85) / 0.85, 0, 1)) * -0.35 * side
+	local w = sin(t * 47) * 0.03 * out
+	whole(r, pose, at(0, 0.1 * r.size * fill, 0.22 * r.size * fill - 0.2 * r.size * out) * rx(0.2 * fill - 0.1 * out))
+	layer(pose, "Torso", rx(0.3 * fill - 0.15 * out))
+	layer(pose, "Body", rx(0.1 * fill))
+	layer(pose, "Neck", rx(0.7 * fill - 0.3 * out + w) * ry(yaw * out))
+	layer(pose, "Head", rx(0.5 * fill - 0.12 * out + w) * ry(yaw * out))
+	layer(pose, "Jaw", rx(0.15 * fill + 1.1 * out))
+	layer(pose, "ArmR", rx(-0.6 * (fill + out)) * rz(0.5 * (fill + out)))
+	layer(pose, "ArmL", rx(-0.6 * (fill + out)) * rz(-0.5 * (fill + out)))
+	layer(pose, "WingR", rz(0.9 * fill + 0.5 * out))
+	layer(pose, "WingL", rz(-0.9 * fill - 0.5 * out))
+	layer(pose, "Tail", rx(0.4 * fill))
+end }
+-- (hop, hop, HOP: squashed before each, stretched on the way up)
+ACT.hop = { dur = 1.8, f = function(r, pose, layer, u, _)
+	local from, long, high = 0, 0.5, 1.5
+	if u >= 1 then
+		from, long, high = 1, 0.75, 5.5
+	elseif u >= 0.5 then
+		from, high = 0.5, 2.2
+	end
+	local q = clamp((u - from) / long, 0, 1)
+	local air = clamp((q - 0.12) / 0.88, 0, 1)
+	local y = 4 * air * (1 - air)
+	local squat = if q < 0.12 then sin(q / 0.12 * math.pi) else 0
+	local over = 1 - ease((u - 1.75) / 0.05)
+	whole(r, pose, at(0, (high * r.size * y - 0.4 * r.hip * squat) * over, 0) * rx((0.24 - 0.48 * air) * math.min(1, y * 2) * over))
+	layer(pose, "ArmR", rx(0.5 * y * over) * rz(1.1 * y * over))
+	layer(pose, "ArmL", rx(0.5 * y * over) * rz(-1.1 * y * over))
+	layer(pose, "LegR", rx((0.9 * squat - 0.5 * y) * over))
+	layer(pose, "LegL", rx((0.9 * squat - 0.3 * y) * over))
+	layer(pose, "Head", rx(0.3 * y * over))
+	layer(pose, "Jaw", rx(0.7 * y * over))
+	legs(r, pose, layer, rx(0.5 * y * over), rx(-0.4 * y * over))
+end }
+-- (it came down on nothing: flat on its front, everything spread)
+ACT.flat = { dur = 1.4, f = function(r, pose, layer, u, t)
+	local k = hold(u, 0.08, 1.4, 0.35)
+	local w = sin(t * 9) * 0.1
+	whole(r, pose, at(0, -r.hip * 0.8 * k, 0) * rx(-0.16 * k))
+	layer(pose, "ArmR", rx(1.4 * k) * rz((1.2 + w) * k))
+	layer(pose, "ArmL", rx(1.4 * k) * rz((-1.2 + w) * k))
+	layer(pose, "LegR", rx(-0.9 * k) * rz(0.5 * k))
+	layer(pose, "LegL", rx(-0.9 * k) * rz(-0.5 * k))
+	layer(pose, "Head", rx(-0.2 * k) * ry(w * 2 * k))
+	legs(r, pose, layer, rz(0.7 * k), rz(0.7 * k), true)
+	layer(pose, "WingR", rz(-0.8 * k))
+	layer(pose, "WingL", rz(0.8 * k))
+end }
 PackMoves.ACT = ACT
 
 -- THE CROWN: over the head of the one the others follow (server/HunterLive/PackMind). Five points of old gold

@@ -141,6 +141,9 @@ return function(Pack: any)
 			m.model:SetAttribute("Guarding", nil)
 		end
 		m.feignTill, m.openUntil, m.nips = nil, nil, nil
+		if m.baseSpeed and m.hum then
+			m.hum.WalkSpeed = m.baseSpeed
+		end
 	end
 	function Pack.wayOf(m: any): string?
 		local w = m.wayIs
@@ -396,7 +399,7 @@ return function(Pack: any)
 			q = { at = now + pick(SWARM.first, ctx) }
 			g.swarm = q
 		end
-		if (q.on and now < q.on) or now < q.at or dist > 32 then
+		if (q.on and now < q.on) or now < q.at or dist > 32 or now < (g.bigTill or 0) then
 			return nil
 		end
 		local with = {}
@@ -479,7 +482,27 @@ return function(Pack: any)
 		end)
 		return true
 	end
+	-- (five more, that several of them do together)
+	local K: any = { flat = flat, rootOf = rootOf, up = up, turned = turned, v3 = v3, pick = pick, tell = tell, weak = weak, WAY = WAY }
+	do
+		local ok, why = pcall(function()
+			(require(script.Parent:WaitForChild("PackWays2")) :: any)(Pack, K)
+		end)
+		if ok then
+			for k, v in Pack.WAYS2.FAMILY do
+				FAMILY[k] = FAMILY[k] or v
+			end
+			for k, v in Pack.WAYS2.KIND do
+				KIND[k] = v
+			end
+		else
+			warn("[PackWays] without the five that they do together: " .. tostring(why))
+		end
+	end
 	safe("way", function(m, kind: any, target: any, pos: Vector3, dist: number, now: number, ctx: any)
+		if K.volley and Pack.tools.KEEP_AWAY[m.def.beh] and K.volley(m, kind, target, pos, dist, now, ctx) then
+			return true
+		end
 		local w = Pack.wayOf(m)
 		local f = w and WAY[w]
 		return f and f(m, kind, target, pos, dist, now, ctx) or nil
