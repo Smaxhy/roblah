@@ -20,8 +20,8 @@ function Spoils.install(I: any): any
 		return if S.sim and S.sim.money then S.sim:money(n) else tostring(n)
 	end
 
-	local Regalia = require(I.shared:WaitForChild("Hunter"):WaitForChild("Invasion"):WaitForChild("Regalia")) :: any
-	local Weapons = require(I.shared:WaitForChild("Hunter"):WaitForChild("Weapons")) :: any
+	local Regalia = require(I.shared:WaitForChild("Regalia")) :: any
+	local Weapons = require(I.shared.Parent:WaitForChild("Weapons")) :: any
 	local RARE = { rare = { 90, 170, 255 }, epic = { 180, 110, 255 }, legendary = { 255, 200, 90 }, unreal = { 255, 110, 150 } }
 
 	-- what is found in what is left of a Monarch. pay.items: rows of the plate { name, text, color }

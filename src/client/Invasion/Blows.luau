@@ -124,7 +124,7 @@ function Blows.new(env: any): any
 			local d = r * math.sqrt((i - 0.5) / n)
 			local tall = o.tall * (0.65 + 0.6 * math.random())
 			local lean = CFrame.lookAt(at + out * d, at + out * (d + 1)) * A(rad(-(o.lean or 14) * (0.5 + math.random())), math.random() * 0.6 - 0.3, 0)
-			local p = kit.piece({ name = "Spike", size = V(o.wide * 0.35, tall, o.wide), cf = lean, color = if i % 3 == 0 then o.color2 or o.color else o.color, material = o.material, alpha = o.alpha or 0, parent = h })
+			local p = kit.piece({ name = "Spike", corner = true, size = V(o.wide * 0.5, tall, o.wide), cf = lean, color = if i % 3 == 0 then o.color2 or o.color else o.color, material = o.material, alpha = o.alpha or 0, parent = h })
 			list[i] = { part = p, cf = lean, tall = tall, wait = d / math.max(1, r) * 0.08 }
 		end
 		play(h, o.long or 0.95, function(_, age)
@@ -509,13 +509,13 @@ function Blows.new(env: any): any
 		local h = hold(at + V(0, o.up or 0.4, 0), "Line")
 		local to = dir * d.length
 		local soft = kit.beam(h, Vector3.zero, to, { color = color, tex = o.tex, w = d.width * 1.5, alpha = o.soft or 0.35, bright = 2 })
-		local core = kit.beam(h, Vector3.zero, to, { color = L.glow, w = d.width * 0.4, alpha = { { 0, 0.6 }, { 0.2, 0 }, { 1, 0.1 } }, bright = 3.6 })
+		local core = kit.beam(h, Vector3.zero, to, { color = L.glow, w = d.width * (o.thin or 0.4), alpha = { { 0, 0.6 }, { 0.2, 0 }, { 1, 0.1 } }, bright = 3.6 })
 		local wall = if o.wall then kit.curtain(h, V(0, -(o.up or 0.4), 0), to - V(0, o.up or 0.4, 0), { color = color, glow = o.glow, bright = 1.6 }) else nil
 		local long = o.long or 0.4
 		play(h, long, function(k)
 			local thin = (1 - k) ^ 1.6
 			soft.Width0, soft.Width1 = d.width * 1.5 * thin, d.width * 1.5 * thin
-			core.Width0, core.Width1 = d.width * 0.4 * thin, d.width * 0.4 * thin
+			core.Width0, core.Width1 = d.width * (o.thin or 0.4) * thin, d.width * (o.thin or 0.4) * thin
 			if wall then
 				wall.set(o.wall * (if k < 0.2 then k / 0.2 else 1), 0.1 + 0.9 * math.max(0, (k - 0.35) / 0.65))
 			end
@@ -534,14 +534,35 @@ function Blows.new(env: any): any
 		end
 		shake(at + dir * 30, 0.4, 110)
 	end
+	-- a wall of glass stands up along the line, pane by pane, and comes down again. Ten of them stand at once, so
+	-- nothing here is bright: it is glass, and you have to see the squares between them
 	function LAND.panes(d: any, at: Vector3, L: any)
-		local dir = along(d, at, L.color, L, { wall = 22, long = 0.85, glow = 0.5 })
+		local dir = along(d, at, L.color, L, { long = 0.4, soft = 0.72, thin = 0.16 })
+		local h = hold(at, "Panes")
+		local n = if kit.low() then 4 else 8
+		local side = V(-dir.Z, 0, dir.X)
+		local list = {}
+		for i = 1, n do
+			local tall = 13 + 7 * math.random()
+			local p = at + dir * (d.length * (i - 0.5) / n)
+			local cf = CFrame.lookAt(p, p + side) * A(rad(math.random(-5, 5)), rad(math.random(-9, 9)), rad(math.random(-5, 5)))
+			local part = kit.piece({ name = "Pane", size = V(d.length / n * (0.62 + 0.3 * math.random()), tall, 1.1), cf = cf, color = if i % 3 == 0 then L.glow else L.color:Lerp(L.deep, 0.25 * (i % 2)), material = Enum.Material.Glass, alpha = 0.35, parent = h })
+			list[i] = { part = part, cf = cf, tall = tall, wait = i * 0.018 }
+		end
+		play(h, 0.95, function(_, age)
+			for _, s in list do
+				local t = age - s.wait
+				local up = if t < 0 then 0 elseif t < 0.09 then t / 0.09 else 1 - math.clamp((t - 0.42) / 0.3, 0, 1) ^ 2
+				s.part.CFrame = s.cf * F(0, s.tall * (up - 0.5), 0)
+				s.part.Transparency = if up <= 0 then 1 else 0.35
+			end
+		end, "panes")
 		say("frost.shatter", at + dir * d.length / 2, 0.9, 0.7)
 		say("glassbreak.wav", at + dir * d.length / 2, 0.5, 0.7)
 		shake(at + dir * d.length / 2, 0.22, 90)
 		if not kit.low() then
-			for i = 1, 3 do
-				kit.fx("shards", at + dir * (d.length * (i / 4)) + V(0, 6, 0), 4, L.glow, 6)
+			for i = 1, 2 do
+				kit.fx("shards", at + dir * (d.length * (i / 3)) + V(0, 6, 0), 4, L.glow, 6)
 			end
 		end
 	end

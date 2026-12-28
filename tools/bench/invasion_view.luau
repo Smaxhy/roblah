@@ -175,7 +175,14 @@ do
 			best, least = turn, n
 		end
 	end
-	local turn = math.rad(tonumber(process.env.DIR) or best)
+	-- (in front of the Monarch, as it looks when it has landed: a fight is seen from there)
+	local faces = nil
+	for _, b in rec.body do
+		if not faces and b.at[2] < rec.floor + 60 then
+			faces = math.deg(b.yaw) + 180
+		end
+	end
+	local turn = math.rad(tonumber(process.env.DIR) or faces or best)
 	out = V(math.sin(turn), 0, math.cos(turn))
 	print("seen from", math.deg(turn), "in the way", least, "of", #tall)
 end

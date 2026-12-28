@@ -161,6 +161,9 @@ Rig.run("invasion_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 
 	t.wait(2)
 	local before, stood = census(), buildings()
 	print("2. from start to end")
+	-- (this once, whoever helps finds something of the Monarch's own)
+	local rare = Config.spoils.own
+	Config.spoils.own = { 1 }
 	local m0 = t.mark()
 	local ev = I.start({ lord = "corrow" })
 	check(ev ~= nil and ev.phase == "warning", "it starts with a warning")
@@ -168,7 +171,6 @@ Rig.run("invasion_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 
 		return
 	end
 	check(ev.rank == 3, "two Hunters in the city: it has their rank", ev.rank)
-	check(E.taken == nil or true, "")
 	t.put(hana.p, ev.home + t.Vector3.new(30, 4, 0))
 	t.put(jun.p, ev.home + t.Vector3.new(-30, 4, 10))
 	check(I.start({}) == nil, "never two at once")
@@ -181,17 +183,18 @@ Rig.run("invasion_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 
 	t.wait(1)
 	local late = states(ari.p, m1)
 	check(late[1] == "waves" and #late == 1, "somebody who walks in late is told at once where it stands", table.concat(late, ","))
-	local seenWaves = {}
+	local seenWaves, outMost = {}, 0
 	for _ = 1, 400 do
 		if ev.phase ~= "waves" then
 			break
 		end
 		seenWaves[ev.wave] = ev.of
-		check(#ev.out <= Config.alive, "") 
+		outMost = math.max(outMost, #ev.out)
 		killWave(ev)
 		t.wait(0.5)
 	end
 	check(seenWaves[1] ~= nil and seenWaves[2] ~= nil and seenWaves[3] ~= nil, "three waves", tostring(seenWaves[1]) .. " " .. tostring(seenWaves[2]) .. " " .. tostring(seenWaves[3]))
+	check(outMost <= Config.alive and outMost > 0, "never more of them out at once than a laptop can carry", outMost)
 	check(ev.phase == "hush", "the last one falls: it goes quiet", ev.phase)
 	t.wait(Config.time.hush + 0.5)
 	check(ev.phase == "arrival" and ev.model ~= nil and ev.model.Parent ~= nil, "the Monarch comes down", ev.phase)
@@ -232,12 +235,37 @@ Rig.run("invasion_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 
 	end
 	check(ev.phase == "ending" and ev.outcome == "won", "and it falls", ev.phase)
 	t.wait(Config.time.ending + 1)
-	check(I.ev == nil and E.current == nil or I.ev == nil, "it is over")
+	check(I.ev == nil, "it is over")
 	local res = nil
 	for _, d in t.fxTo(hana.p, "monarch", m0) do
 		res = d.monarch.result or res
 	end
 	check(res ~= nil and res.won == true and res.place ~= nil and (res.money or 0) > 0 and (res.xp or 0) > 0, "a plate says what Hana did and got", res and res.money)
+	-- what was found is on the plate, in the bag, and opens the Monarch's moves
+	Config.spoils.own = rare
+	local Regalia = t.h.require(t.h.sharedRoot.Hunter.Invasion.Regalia)
+	local mine = nil
+	for _, it in (res and res.items) or {} do
+		if string.find(it.id, "corrow", 1, true) then
+			mine = it.id
+		end
+	end
+	local bag = {}
+	for _, list in { hana.life.stash or {}, hana.life.wardrobe or {}, hana.life.gear or {} } do
+		for _, id in list do
+			bag[id] = true
+		end
+	end
+	check(mine ~= nil and bag[mine] == true, "something of Corrow's is on the plate, and it is really in the bag", mine)
+	local held = hana.life.gear.weapon
+	hana.life.gear.weapon = t.h.require(t.h.sharedRoot.Hunter.Weapons).gearId(Regalia.ARM.corrow.fighter, 3, false)
+	local with = hana.call("hwSkillBar", {})
+	hana.life.gear.weapon = held
+	local without = hana.call("hwSkillBar", {})
+	local function knows(r: any): boolean
+		return type(r) == "table" and t.findText(r, "reg_falling_bells") ~= nil and t.findText(r, "reg_falling_bells") ~= false
+	end
+	check(knows(with) and not knows(without), "with its weapon in hand its moves are there to choose, without it they are not", tostring(knows(with)) .. " " .. tostring(knows(without)))
 	local all = states(hana.p, m0)
 	check(table.concat(all, " ") == "warning waves hush arrival stage1 scene stage2 ending", "every part, once", table.concat(all, " "))
 	local offs = 0
@@ -267,7 +295,7 @@ Rig.run("invasion_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 
 	local stops = { "warning", "waves", "hush", "arrival", "stage1", "scene", "stage2", "ending", "stage1", "scene" }
 	for i, where in stops do
 		local e2 = I.start({ lord = Lords.LIST[(i - 1) % 4 + 1].id })
-		check(e2 ~= nil, "")
+		check(e2 ~= nil, i .. ": it starts")
 		if e2 then
 			t.put(hana.p, e2.home + t.Vector3.new(34, 4, 0))
 			t.wait(1)
@@ -292,7 +320,7 @@ Rig.run("invasion_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 
 			t.wait(2.5)
 			local d = diff(before, census())
 			check(d == nil and buildings() == stood and I.ev == nil and ours() == 0, i .. ": the city is as it was", d)
-			check(#(I.L.Npcs.monsters) == 0, "", #(I.L.Npcs.monsters))
+			check(#(I.L.Npcs.monsters) == 0, i .. ": and none of its monsters is left", #(I.L.Npcs.monsters))
 		end
 	end
 end)
