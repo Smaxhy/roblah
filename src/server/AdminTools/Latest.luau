@@ -168,19 +168,23 @@ function Latest.new(env: any): any
 
 	-- (the stage of the operation an act begins with; 0: on the boat. And the act each film belongs to)
 	local STAGE = { 0, 1, 3, 4 }
-	local FILM = { crossing = 1, tide = 2, wings = 3, home = 4, away = 4 }
+	local FILM = { crossing = 1, tide = 2, grey = 2, wings = 3, home = 4, away = 4 }
+	-- (which island: Saltwind if nothing is said; and the ferry each has)
+	local ISLE = { saltwind = "Tern", jeju = "Mandarin" }
 	L.tests.isle = true
 	function ops.isle(who: any, a: any): (string?, string?)
 		local HL = live(who)
 		local E, R = HL and HL.events, HL and HL.arcs and HL.arcs.islands
 		if not (E and R) then
 			return OUT
-		elseif R.run and R.run.arc ~= "saltwind" then
+		end
+		local arc = if ISLE[a.arc] then a.arc else "saltwind"
+		if R.run and R.run.arc ~= arc then
 			return "Another island is open. End it first."
 		end
 		local film = if FILM[a.film] then a.film else nil
 		local act = if film then FILM[film] else math.clamp(math.floor(tonumber(a.act) or 1), 1, 4)
-		local want = if film == "tide" then 2 else STAGE[act]
+		local want = if film == "tide" or film == "grey" then 2 else STAGE[act]
 		local player = who.target
 		local function stage(): number
 			local run = R.run
@@ -191,7 +195,7 @@ function Latest.new(env: any): any
 		if was and (was.over or stage() > want or want == 0 and stage() == 0 and was.ev and was.ops.acts.landed) then
 			R.stop()
 		end
-		if not R.run and not E.start("saltwind", { wait = 2 }) then
+		if not R.run and not E.start(arc, { wait = 2 }) then
 			return "The island can't open right now. Press it again in a moment."
 		end
 		local run, turn = R.run, {}
@@ -212,8 +216,8 @@ function Latest.new(env: any): any
 				return
 			end
 			run.out[player.UserId] = nil
-			if not R.players("saltwind")[1] or not table.find(R.players("saltwind"), player) then
-				local r = R.board(player, "saltwind")
+			if not table.find(R.players(arc), player) then
+				local r = R.board(player, arc)
 				if not (r and r.ok) then
 					pcall(S.pushTo, player, { toast = r and r.error or "The boat couldn't take you." })
 					return
@@ -235,8 +239,8 @@ function Latest.new(env: any): any
 			if want >= 3 and run.ops.front then
 				R.lead(player, run.ops.front, run.ev.at)
 			end
-			if film == "tide" and not run.ops.acts.tide.start(os.clock()) then
-				run.ops.acts.film("tide")
+			if (film == "tide" or film == "grey") and not run.ops.acts[film].start(os.clock()) then
+				run.ops.acts.film(film)
 			elseif film == "home" or film == "away" then
 				-- (she is up: then she falls, or the time is over)
 				for _ = 1, 40 do
@@ -255,7 +259,7 @@ function Latest.new(env: any): any
 				end
 			end
 		end)
-		return nil, if act == 1 then "The Tern casts off as soon as the island stands: about half a minute." else "You're taken there: about half a minute."
+		return nil, if act == 1 then string.format("The %s casts off as soon as the island stands: about half a minute.", ISLE[arc]) else "You're taken there: about half a minute."
 	end
 
 	function ops.dailySeven(who: any): (string?, string?)

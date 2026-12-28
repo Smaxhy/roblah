@@ -137,6 +137,9 @@ Rig.run("with_friends_check", { cfg = listen, hunters = { { "Mina", 501, 4, "fig
 	t.wait(0.5)
 	local d = (t.rootPos(kai.p) - t.rootPos(mina.p)).Magnitude
 	check(r and r.ok and d < 20, string.format("Kai says yes and stands by her (%.0f studs)", d), r and r.error)
+	local offer = lines(kai, "gateOffer", m)
+	check(#offer == 1 and offer[1].gateOffer.n == "Mina" and offer[1].gateOffer.goal == 3 and not r.toast and r.asked == true, "and one card asks him about a Gate together, instead of a second line", r and r.toast)
+	check(#lines(mina, "gateOffer", m) == 0, "she reads only that he is here")
 	r = kai.call("frAnswer", { uid = 501, yes = true })
 	check(r and r.ok == false, "one call, one answer")
 	t.put(rook.p, spot + Vector3.new(-180, 0, 0))
@@ -250,4 +253,69 @@ Rig.run("with_friends_check", { cfg = listen, hunters = { { "Mina", 501, 4, "fig
 	save = { evening = "three" }
 	Module.clean(save)
 	check(save.evening == nil, "whatever it is")
+
+	print("6. beside a friend: one press to a Gate for two")
+	for _, w in { mina, kai, rook } do
+		if D.of(w.p) then
+			D.leave(w.p)
+		end
+	end
+	t.wait(100) -- (nobody waits at a Gate any more)
+	for _, w in { mina, kai } do
+		if not L.walking[w.p] then
+			t.walk(w)
+		end
+		local life = S.sessions[w.p].profile.Data.life
+		life.pending, life.queue, life.battle, life.battleWith = nil, {}, nil, nil
+		S.HunterLive.homes.forget(w.p)
+	end
+	t.put(mina.p, spot)
+	t.put(kai.p, spot + Vector3.new(300, 0, 0))
+	t.wait(1)
+	local function busy(w)
+		local l = S.sessions[w.p].profile.Data.life
+		return string.format("pending %s, battle %s, in a Gate %s, walks %s", tostring(l.pending), tostring(l.battle ~= nil), tostring(D.of(w.p) ~= nil), tostring(L.walking[w.p] ~= nil))
+	end
+	m = t.mark()
+	r = mina.call("frGo", { uid = 502 })
+	t.wait(0.3)
+	check(r and r.ok and #lines(mina, "gateOffer", m) == 1, "she goes to him, and is asked", (r and r.error or "") .. " " .. busy(mina) .. " / " .. busy(kai))
+	-- (Tess is of their party since section 4)
+	for _, bad in { { uid = 501 }, { uid = 999 }, { uid = "x" }, {} } do
+		local q = mina.call("frGate", bad)
+		check(q and q.ok == false and D.of(mina.p) == nil, "a made-up friend brings no taxi (" .. tostring(bad.uid) .. ")", q and q.error)
+	end
+	local crewless = S.sessions[mina.p].profile.Data.life
+	crewless.flags.licensed = nil
+	r = mina.call("frGate", { uid = 502 })
+	check(r and r.ok == false and D.of(mina.p) == nil, "nor has anybody without a licence", r and r.error)
+	crewless.flags.licensed = true
+	m = t.mark()
+	r = mina.call("frGate", { uid = 502 })
+	t.wait(1.2)
+	local card = lines(mina, "raidChoice", m)
+	check(r and r.ok and #card == 1, "TO A GATE: the taxi takes her there and the Gate's card is open", r and r.error)
+	g = lines(kai, "gateMate", m)
+	check(#g == 1 and g[1].gateMate.n == "Mina", "and he has his line, with JOIN on it")
+	r = kai.call("frJoin", { uid = 501 })
+	t.wait(0.4)
+	d = (t.rootPos(kai.p) - t.rootPos(mina.p)).Magnitude
+	check(r and r.ok and d < 20, string.format("he is beside her (%.0f studs)", d), r and r.error)
+	check(#lines(kai, "gateOffer", m) == 0, "and isn't asked about a Gate at the Gate")
+	r = mina.call("raidChoice", { mode = "solo" })
+	t.wait(3)
+	check(r and r.ok and D.of(mina.p) ~= nil and D.of(kai.p) == D.of(mina.p), "GO IN, and both are in it", r and r.error)
+	D.leave(kai.p)
+	D.leave(mina.p)
+	t.wait(100)
+	for _, w in { mina, kai } do
+		local life = S.sessions[w.p].profile.Data.life
+		life.pending, life.queue, life.battle, life.battleWith = nil, {}, nil, nil
+	end
+	t.put(mina.p, spot)
+	t.put(kai.p, spot + Vector3.new(300, 0, 0))
+	m = t.mark()
+	r = mina.call("frGo", { uid = 502 })
+	t.wait(0.3)
+	check(r and r.ok and #lines(mina, "gateOffer", m) == 0 and r.toast ~= nil, "to him again some minutes later: only that she is with him", r and (r.toast or r.error))
 end)

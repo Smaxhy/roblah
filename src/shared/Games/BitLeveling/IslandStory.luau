@@ -47,6 +47,7 @@ Story.ARC = {
 			},
 			crew = { { "hunter", { -4.2, -27 }, { -14, -90 } }, { "hunter", { 7.2, 4.6 }, { -4, -6 } } },
 			radio = { -4.9, 10.8 },
+			gone = { "maud" }, -- (who isn't seen again once she has landed: up the hill before anybody can stop her)
 			lines = {
 				{ 1.5, "ros", "Mind the ropes. Nine years I've sailed this, and it was always day-trippers." },
 				{ 7, "maud", "I'm the teacher over there. I left my class on the school roof, and rowed for help." },
@@ -74,7 +75,8 @@ Story.ARC = {
 			},
 			-- THE FIRST CHOICE
 			choice = {
-				ask = "Where do we land?",
+				ask = "Where do we land?", short = "Pier or cape?",
+				aboard = "You're aboard the Tern. Talk to the others, then choose at the bow where to land.",
 				{ id = "pier", name = "THE PIER", board = "THE PIER\nFour people wait there. So does the swarm.", at = { -6.5, -18.5 }, color = { 255, 196, 104 }, verb = "Land at the pier",
 					said = { "ros", "The pier, then. Hold on to something." }, line = "People are waiting here. The swarm saw the boat too." },
 				{ id = "cape", name = "THE CAPE", board = "THE CAPE\nQuiet, and far. Tilda's grandpa is there.", at = { 6.5, -18.5 }, color = { 129, 233, 225 }, verb = "Land at the cape",
@@ -86,9 +88,9 @@ Story.ARC = {
 		-- old man, nobody at your back, and half the island to cross; the pier is empty when you get there
 		landing = {
 			verb = "Help them aboard", hold = 0.8, sail = 40, -- (seconds the boat waits for them)
-			pier = { extra = { 4, -4 }, wait = 16, object = "Someone waiting", ask = "Help the people on the pier aboard", cheer = "You came. I said they'd come. Didn't I say?",
+			pier = { told = "The crew landed at the pier.", extra = { 4, -4 }, wait = 16, object = "Someone waiting", ask = "Help the people on the pier aboard", cheer = "You came. I said they'd come. Didn't I say?",
 				folk = { { 53, 818 }, { 67, 815, small = true }, { 57, 808 }, { 64, 806, small = true } }, boat = { 69, 862 } },
-			cape = { spot = { 906, 838, y = 2 }, look = { 1000, 700 }, wait = 75, near = 240, object = "Old Hollis", ask = "Help Old Hollis aboard", cheer = "The tide went out on Tuesday. It never goes out on a Tuesday.",
+			cape = { told = "The crew landed at the cape.", spot = { 906, 838, y = 2 }, look = { 1000, 700 }, wait = 75, near = 240, object = "Old Hollis", ask = "Help Old Hollis aboard", cheer = "The tide went out on Tuesday. It never goes out on a Tuesday.",
 				cast = "hollis", folk = { { 918, 822 } }, boat = { 906, 856 }, y = 2 },
 			left = { 58, 812 },
 		},
@@ -240,6 +242,149 @@ Story.ARC = {
 			{ id = "water", name = "from the water", of = 4 },
 			{ id = "pier", name = "from the pier", of = 4 },
 			{ id = "street", name = "from the old street", of = 6 },
+		},
+	},
+
+	-- ══ JEJU: THE MOUNTAIN WAKES ══ ash instead of glass, stone instead of wings. The grandfathers of the island are
+	-- asleep: each is missing his heart. What is written so far: act one. The rest of the operation is as it was
+	jeju = {
+		cast = {
+			baek = { name = "Captain Baek", look = { skin = "honey", face = "tired", hair = "k_crew", hairDye = "silver", beard = "moustache", top = "jacket", topColor = "orange", trim = "white", bottom = "cargo", bottomColor = "charcoal", shoes = "boots", extra = "cap", build = "heavy", figure = "masculine", eyes = "dark" } },
+			oh = { name = "Granny Oh", look = { skin = "tan", face = "resolute", hair = "k_bun_low", hairDye = "white", top = "turtleneck", topColor = "black", trim = "orange", bottom = "slacks", bottomColor = "black", shoes = "tabi", headwear = "goggles", build = "slim", figure = "feminine", eyes = "dark" } },
+			boram = { name = "Boram", small = 0.76, look = { skin = "warm", face = "curious", hair = "k_pigtails_short", hairDye = "dark_brown", top = "puffer", topColor = "crimson", trim = "cream", bottom = "jeans", bottomColor = "denim", shoes = "boots", extra = "scarf", build = "slim", figure = "feminine", eyes = "brown" } },
+			ko = { name = "Mason Ko", look = { skin = "bronze", face = "calm", hair = "k_tied_back", hairDye = "ash", beard = "goatee", top = "durumagi", topColor = "slate", trim = "cream", bottom = "baji", bottomColor = "ash", shoes = "boots", headwear = "sedge_hat", build = "slim", figure = "masculine", eyes = "dark" } },
+			yuna = { name = "Nurse Yuna", look = { skin = "fair", face = "soft", hair = "k_lob", hairDye = "jet", top = "medic", topColor = "sky", trim = "white", bottom = "slacks", bottomColor = "white", shoes = "sneakers", extra = "lanyard", build = "regular", figure = "feminine", eyes = "brown" } },
+			sun = { name = "Auntie Sun", look = { skin = "tan", face = "grin", hair = "k_curly_bob", hairDye = "ash", top = "turtleneck", topColor = "charcoal", trim = "teal", bottom = "slacks", bottomColor = "charcoal", shoes = "tabi", headwear = "goggles", build = "broad", figure = "feminine", eyes = "brown" } },
+			pil = { name = "Uncle Pil", look = { skin = "bronze", face = "shy", hair = "k_shaggy", hairDye = "dark_brown", beard = "boxed", top = "waistcoat", topColor = "olive", trim = "cream", bottom = "baji", bottomColor = "sand", shoes = "boots", headwear = "bucket_hat", build = "broad", figure = "masculine", eyes = "brown" } },
+		},
+
+		-- ── ACT ONE ── ASH ON THE WATER: the ferry before sunrise. The mountain throws glowing stones after her, and
+		-- somebody is in one of the crates
+		ride = {
+			boat = "MANDARIN", hull = { 214, 122, 44 }, trim = { 246, 240, 226 }, at = { 0, -5, 1290 }, deck = 11.2, seconds = 80, film = 24.4, least = 48,
+			berths = { { -2.5, 1 }, { 2.5, 1 }, { -4, -3 }, { 4.4, -3 }, { -2.5, -7.5 }, { 2.5, -7.5 }, { -3, 4.4 }, { 3.6, 3.6 }, { 0, -11 }, { -3, -13.5 }, { 2.4, -13.5 }, { 4.4, -9.5 }, { 0, 1.5 }, { -5, -6.5 }, { 5, -6 }, { 0, -14.5 } },
+			people = {
+				{ "baek", { 4.4, 8.4 }, { 0, -20 } },
+				{ "ko", { 2.4, -28.5 }, { 2.4, -90 } },
+				{ "yuna", { 7.2, -10.6 }, { -4, -6 } },
+			},
+			-- (seconds in, who, where, where they look: out of the crate; over the rail, wet)
+			later = {
+				{ 46, "boram", { -4.8, 0.2 }, { 4, -8 } },
+				{ 59, "oh", { -7, -9 }, { 4, -8 } },
+			},
+			crew = { { "hunter", { -4.2, -27 }, { -14, -90 } }, { "hunter", { 7.2, 4.6 }, { -4, -6 } } },
+			radio = { -4.9, 10.8 },
+			gone = { "oh" },
+			lines = {
+				{ 1.5, "baek", "That isn't snow. It's ash. Please don't catch it on your tongue." },
+				{ 7, "yuna", "The mountain woke four days ago. When it breathes, nobody can stay outside." },
+				{ 13, "ko", "The stone grandfathers keep the ash off. They used to. My family mends them." },
+				{ 19, "ko", "They're asleep. Each one needs his heart back: a stone, this big, still warm." },
+				{ 24.6, "baek", "It's throwing stones at us! Put the fires out! Mind the medicine!" },
+				{ 46.5, "boram", "Um. Hello. I was in the crate. Don't turn round, please. My pony's over there." },
+				{ 60, "oh", "You're late, so I swam. The quay's on fire. My cave's quiet, and there's a heart in it." },
+				{ 66.5, "baek", "Mother! You're seventy-four! ...You heard her. The quay, or the cave?" },
+			},
+			-- THE STONES: when, and where on deck each comes down. Whoever is quick saves the nurse's boxes
+			-- (fly: seconds it is seen coming; last: how long it burns before it has eaten what stood there)
+			fires = {
+				fly = 1.1, last = 14, hold = 0.9, reach = 9, verb = "Put it out", object = "Fire on deck", keep = "medicine",
+				{ 25.6, -5.6, -10.6 }, { 27.4, 4.8, -14.8 }, { 29.2, 5.8, -4.2 }, { 31, -1.6, -21 }, { 33, -5.4, 4.6 },
+				said = { kept = { "yuna", "All six boxes. I'd hug you, but you're covered in soot. ...Oh, come here." }, lost = { "yuna", "That one was the bandages. It's fine. It isn't fine. Thank you for trying." } },
+			},
+			-- (the nurse's boxes, by where the stones come down: x, z, how wide, how turned. In one of them is a girl)
+			boxes = { { -7.6, -12.8, 2.8, 0.15 }, { 7, -13.6, 2.6, -0.2 }, { 7.6, -2.2, 2.8, 0.1 }, { -3.8, -22.6, 2.4, 0.3 }, { -7.2, 2.4, 3.6, -0.08, who = "boram" }, { 7.8, -5.8, 2.4, 0.3 } },
+			talk = {
+				baek = { "My mother's dived off this island for fifty years. She tells the sea what to do. It listens.", "She's called the Mandarin. Because she's orange. No, I didn't pick it." },
+				ko = { "My grandfather put their noses back on, after the last time. You can still see the join.", "There's a sixth one. I never finished him. I don't talk about it." },
+				yuna = { "Medicine for forty people, in six boxes. And I've got two hands.", "A wet cloth over your mouth. That's half of medicine, really." },
+				boram = { "He's called Cloud. He's small and grey, and he's scared of thunder. And bags.", "I'm eleven. I left a note. It says sorry on both sides." },
+				oh = { "I can hold my breath for two minutes. It's so nice and quiet down there.", "Eat something. You look like string." },
+			},
+			choice = {
+				ask = "Where do we land?", short = "Quay or cave?",
+				aboard = "You're aboard the Mandarin. Talk to the others, then choose at the bow where to land.",
+				{ id = "quay", name = "THE QUAY", board = "THE QUAY\nPeople wait at the end of it. So does the swarm.", at = { -6.5, -18.5 }, color = { 255, 166, 84 }, verb = "Land at the quay",
+					said = { "baek", "The quay. Right through the middle. Heads down!" }, line = "People wait at the end of the quay. The swarm saw the boat too." },
+				{ id = "cave", name = "THE CAVE", board = "THE CAVE\nQuiet, and a heart lies in it. The village burns on.", at = { 6.5, -18.5 }, color = { 104, 206, 214 }, verb = "Land at the cave",
+					said = { "oh", "My cave, then. Wipe your feet." }, line = "It's quiet here. Take the heartstone along: the harbour's grandfather needs one." },
+				none = { "baek", "Nobody? The quay, then. I can hear them shouting from here." },
+			},
+		},
+		-- THE LANDING. The quay: people to help aboard, more of the swarm at once and fewer later. The cave: one
+		-- hurt diver, a heartstone within reach, and one house more on fire when you get to the village
+		landing = {
+			verb = "Help them aboard", hold = 0.8, sail = 40,
+			quay = { told = "The crew landed at the quay.", extra = { 5, -5 }, wait = 16, object = "Someone waiting", ask = "Help the people on the quay aboard", cheer = "You came! We kept the lamp on for you. Sorry about the ash in it.",
+				folk = { { -5, 784 }, { 6, 780, small = true }, { -4, 772 }, { 5, 768, small = true } }, boat = { 7, 796 } },
+			cave = { told = "The crew landed at the divers' cave.", spot = { -488, 634, y = 2 }, look = { -610, 566 }, wait = 75, near = 230, object = "Auntie Sun", ask = "Help Auntie Sun aboard", cheer = "Mind the third step. That's the one that got me.",
+				cast = "sun", folk = { { -474, 626 } }, boat = { -470, 650 }, y = 2, blaze = { { 58, 612 } }, heart = { name = "the divers' cave", at = { -480, 618 } } },
+			left = { 4, 778 },
+		},
+		places = {
+			yuna = { at = { 14, 604 }, look = { 0, 640 }, say = { "Beds are up. Wet cloths are in the bucket. Take one.", "Any order you like. But when the mountain breathes in, get to a roof or a grandfather." },
+				lost = { "Half my boxes burned on that deck. Please don't get hurt. I mean it.", "Any order you like. But when the mountain breathes in, get to a roof or a grandfather." } },
+			ko = { at = { -16, 606 }, look = { 0, 640 }, say = { "Five hearts, five grandfathers. Any heart fits any of them. They aren't proud.", "The harbour one is right up those steps. He's the kindest. Start with him." } },
+			boram = { at = { -9, 578 }, look = { 0, 620 }, say = { "Cloud's up on the pasture, in the north. He comes if you've got tangerines.", "You said I could stay. ...You didn't say I couldn't." }, back = { "I left another note. It only says: back soon. That's not a lie if you come back.", "Next time I'll ask first. If you're not busy." } },
+			baek = { at = { 6, 762, y = 5 }, look = { 0, 700 }, say = { "Engine's running. Mother's gone back in the water. She says it's cleaner.", "I'm not leaving without every last one of her divers." } },
+		},
+
+		-- ── ACT TWO: THE GREY ── at the height of the tasks the mountain breathes out over everything (film). For two
+		-- and a half minutes nobody sees further than their own lamp. Five people stand still out there; and a girl
+		-- who has gone up for her pony. Take a hand, walk (don't run) to the village or to a grandfather who is awake
+		grey = {
+			tasks = 2, after = 7 * 60, -- (when two tasks are done, or after seven minutes)
+			seconds = 150, wide = 90, close = 44, pace = 30, hands = 2, hold = 0.4,
+			wake = 2, swarm = { "ashen_lycan", "magma_slime" },
+			verb = "Take their hand", object = "Somebody lost",
+			ask = "Find who is lost in the ash, and lead them to a shelter", lead = "Lead them to a shelter. Don't run: they follow your lamp.",
+			open = "Nobody sees a thing out there. Follow the little lights, take a hand, and walk slowly.",
+			full = "You've only got two hands.", behind = "You were too quick: they've lost your light.",
+			wait = { "Hello? I can't see you any more!", "Wait! Please wait for me!", "Where did you go?" },
+			thanks = { "Is that the village? I walked past it twice.", "Your hand's all sweaty. I don't mind.", "I'd stopped shouting. I thought nobody was out here." },
+			lost = {
+				{ -170, 650, "I was only going to fetch the washing in." },
+				{ -300, 480, "Are you real? I waved at a tree for ten minutes." },
+				{ 120, 400, "I can't find my brother. He can't find me either, then.", small = true, safe = "He's here! He was here the whole time!" },
+				{ 300, 430, "I kept the lamp on. You said to keep the lamp on." },
+				{ 170, 640, "The sea's that way. Or that way. I stopped, in case." },
+			},
+			girl = { 424, 516, "" },
+			-- (the choice. both: he is heard, and he walks slowly)
+			pony = {
+				name = "Cloud", close = 30, pace = 17, pack = 3, per = 0.5, home = { -16, 586, 0.6 },
+				verb = { girl = "Take only Boram", both = "Lead them both" },
+				said = { girl = "No! He's scared! He's just scared! ...Cloud, stay. Stay there. Please.", both = "He'll come if you go slowly. He doesn't like bags. Have you got a bag?" },
+				safe = { girl = "He'll be all right. Ponies know the way. ...They do, don't they?", both = "Did you see? He wasn't scared at all. I was scared. He wasn't." },
+			},
+			shut = {
+				all = "The ash lifts. All %d of %d are in. Somebody is laughing in the village.",
+				some = "The ash lifts. %d of %d found the way in. Somebody's lamp is still out there, on the ground.",
+				none = "The ash lifts. Nobody else came in. There are little lamps out there, on the ground.",
+			},
+		},
+		camp = {
+			people = { who = { { "pil", { 22, 582 }, { 0, 620 }, "I stayed with my trees until the last one had a wet blanket on. They're only trees. I know." } }, more = { { 28, 588 }, { 26, 576 } } },
+		},
+
+		films = {
+			crossing = { seconds = 8, kicker = "ACT ONE", title = "JEJU", sub = "Ash on the water" },
+			grey = { seconds = 8, kicker = "ACT TWO", title = "THE GREY", sub = "The mountain breathes out" },
+		},
+		pay = {
+			{ wear = "wr_deep_pearl_cord", say = "Granny Oh hung a pearl round your neck. She found it when she was nine." },
+			{ wear = "wr_tangerine_sprig", say = "Uncle Pil's pickers tucked a tangerine leaf behind your ear. It means: one of us." },
+		},
+		keep = {
+			{ id = "people", goal = "people", name = "the divers and the pickers", people = 9 },
+			{ id = "sun", name = "Auntie Sun", people = 1 },
+			{ id = "light", goal = "light", name = "the cape light" },
+			{ id = "grey", name = "out of the ash", of = 5 },
+			{ id = "boram", name = "Boram", people = 1 },
+			{ id = "cloud", name = "Cloud the pony" },
+			{ id = "medicine", name = "the medicine" },
+			{ id = "quay", name = "from the quay", of = 4 },
 		},
 	},
 }
