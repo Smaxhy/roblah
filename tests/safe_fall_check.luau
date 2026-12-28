@@ -104,7 +104,14 @@ Rig.run("safe_fall_check", { hunters = { { "Mira", 601, 6, "mage" }, { "Bo", 602
 		local inst = open(ids[1], true)
 		if inst then
 			fall(bo)
-			t.wait(75)
+			-- (she only has to stand there: the pack in there would have her down too in all that time)
+			for _ = 1, 150 do
+				local h = mira.p.Character and mira.p.Character:FindFirstChildOfClass("Humanoid")
+				if h then
+					h.Health = h.MaxHealth
+				end
+				t.wait(0.5)
+			end
 			check(bo.life.alive and D.of(bo.p) == nil, "nobody helps them up in time: pulled out, alive", tostring(inst.players[bo.p]))
 			check(not inst.done and mira.life.alive, "and the other is still in there")
 		end
