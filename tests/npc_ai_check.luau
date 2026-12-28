@@ -421,7 +421,7 @@ do
 			caller.model:PivotTo(roblox.CFrame.new(field + V3.new(4, 3, -6)))
 			-- (four that can't fall, of kinds drawn by lot: giants could have it down before it called. This asks
 			-- whether it calls, not whether it lives. That it seldom called in a crowd at all was the game's own
-			-- fault: AllyMoves' `fits` puts its pack first now)
+			-- fault: Moves.CALLS puts its pack first now)
 			caller.hum.Health = caller.hum.MaxHealth
 			env.tick(0.25)
 			if packs(own.used) > calls0 and packs(own.bit) >= bites0 + 3 then

@@ -310,6 +310,9 @@ Rig.run("gate_back_check", { maxSeconds = 20000, hunters = { { "Mina", 501, 3, "
 
 	print("9. a friend out in the city")
 	;(function()
+		-- (Jun came out of that Gate too and stood about in the street: a friend of hers as well, and with him nearer to
+		-- her than Kai her button said GO BACK TO JUN, rightly. He goes home first)
+		jun.call("hwWalk", { on = false })
 		for _, w in { mina, kai } do
 			R.begin(w)
 			t.walk(w)
@@ -328,7 +331,8 @@ Rig.run("gate_back_check", { maxSeconds = 20000, hunters = { { "Mina", 501, 3, "
 		h.removePlayer(kai.p)
 		h.removePlayer(mina.p)
 		R.again(mina)
-		check(title(mina) == nil, "he has gone home: no button")
+		b = title(mina)
+		check(b == nil, "he has gone home: no button", b and string.format("%s | gate %s | %s", tostring(b.name), tostring(b.gate), tostring(b.line)))
 		local _ = HW
 	end)()
 

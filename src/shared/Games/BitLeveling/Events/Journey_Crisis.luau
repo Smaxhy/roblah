@@ -115,6 +115,7 @@ table.insert(events, {
 	text = "Someone in the family gives you a notebook with a hard cover and your name on the front. \"Every Hunter keeps one,\" they say. \"Even the ones who never go in.\"",
 	once = true,
 	always = true,
+	rests = true,
 	weight = 1,
 	-- (one of the ways a first notebook comes: VarietyData's JOURNAL come first, at 6-9)
 	group = "journal_intro",
