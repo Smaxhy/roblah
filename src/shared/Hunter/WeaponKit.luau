@@ -37,6 +37,16 @@ local lines: { [string]: string } = {}
 pcall(function()
 	lines = require((script.Parent :: any):WaitForChild("WeaponPack"):WaitForChild("Designs"))
 end)
+-- (and those of the second pack: tools/blender/weapons_kit.py pack more)
+pcall(function()
+	local more = (script.Parent :: any):WaitForChild("WeaponPack"):FindFirstChild("MoreDesigns")
+	if more then
+		lines = table.clone(lines)
+		for id, line in (require :: any)(more) do
+			lines[id] = line
+		end
+	end
+end)
 local MATERIALS = { "SmoothPlastic", "Neon", "Metal", "Fabric" }
 local function n3(x: string): number
 	return (tonumber(x) or 0) / 1000

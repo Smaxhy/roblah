@@ -21,7 +21,7 @@ The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Sec
 
 ### Fighting, skills and effects
 - DONE: Ultimates are far bigger and look it. DONE: hold the light attack without opening a menu; combos; no stuck combo hint.
-- DONE: Moves have over a hundred ways of their own (it was 40). DONE: healers and the Beastcaller. NOW: the last plain spells.
+- DONE: Moves have over a hundred ways of their own (it was 40). DONE: healers, the Beastcaller, and 83 more spells and shots; eight old ultimates are great spells now. NOW: twelve more ultimates.
 - DONE: No effect is a plain block; effects show on every floor. TEST with mesh building switched on and off.
 - DONE: Mana matters; classes lean on what they are for; healers and tanks are worth playing.
 - DONE: Stats are felt, bosses have a fixed strength by rank, an A-rank can take a B-rank boss alone. DONE: bosses don't heal, and are hit where they stand.
@@ -45,12 +45,12 @@ The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Sec
 - DONE: New music in one style, new sounds for hits, steps, windows and places. TEST: nobody has listened to all of it yet.
 
 ### Gear and houses
-- NOW: Even more weapons and accessories, with models of their own.
+- DONE: 46 more weapons and 32 more things to wear (three sets), with models and passives of their own; some lie only in one kind of place. NOW: 18 more B, A and S weapons, six more sets.
 - DONE: Gear shows on your body the moment you put it on; EQUIP is wherever you get something. DONE: every weapon is held right, and the ones on the Forge's walls have their textures.
 - DONE: NPCs sell and bid at the auction house. DONE: player houses, and how the Forge looks and enchants.
 
 ### Playing together
-- DONE: Friends get a server of their own; the party plays on its highest difficulty; NPC guilds, your own guild with a logo and a name.
+- DONE: Friends get a server of their own; the party plays on its highest difficulty; NPC guilds, your own guild with a logo and a name. DONE: "A Gate together?": from the title to the first monsters with a friend in a few presses.
 - DONE: Three Gates in one evening with a friend pay extra crystals; SAY THANKS; you read what your friend found; the win is yours too if you were down when the boss died.
 
 ### Scenes

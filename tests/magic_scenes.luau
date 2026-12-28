@@ -555,6 +555,7 @@ add({
 
 -- (Hunter/PlaysMagic3's are in a file of their own)
 require("./magic_scenes3")(add, between)
+;(require("./magic_scenes7") :: any)(add, between)
 -- (what mends, sings, calls and guards)
 ;(require("./magic_scenes_life") :: any)(add, between)
 

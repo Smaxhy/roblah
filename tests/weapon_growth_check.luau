@@ -89,7 +89,7 @@ do
 				end
 				seen[key] = true
 			end
-		elseif tr then
+		elseif tr and not tr.gate then -- (the Gate arms have theirs from C-grade up: tests/gate_gear_check)
 			table.insert(none, w.id .. " has one it shouldn't")
 		end
 	end
@@ -481,6 +481,9 @@ function TRY.mercy()
 	return lost(m) > 0, "a heal struck the nearest foe"
 end
 for _, tr in Traits.LIST do
+	if tr.gate then
+		continue -- (each of those is tried in tests/gate_gear_check)
+	end
 	local w = hero(tr.id)
 	home()
 	local ok, a, b = pcall(TRY[tr.id])

@@ -200,6 +200,42 @@ pcall(function()
 	end
 end)
 
+-- (one that plays in a way of its own is called what it does, not what its style's others are: a "Piercing
+-- Shot" that circles its foe would only puzzle whoever reads it. Which plays how: Hunter/MovePlays)
+local NAMED: { [string]: string } = {
+	wt_shuriken_piercing_shot = "Circling Star",
+	wt_boomerang_piercing_shot = "Round Flight",
+	wt_twinorbs_focused_beam = "Circling Orb",
+	wt_throwingaxes_triple_shot = "Circling Axe",
+	wt_chakram_piercing_shot = "Closing Rings",
+	wt_prism_focused_beam = "Closing Light",
+	wt_sling_piercing_shot = "Great Slingstone",
+	wt_runestones_focused_beam = "Great Runestone",
+	wt_bolas_piercing_shot = "Three Iron Weights",
+	wt_tablet_focused_beam = "Falling Tablets",
+	wt_sling_triple_shot = "Three Heavy Stones",
+	wt_javelin_triple_shot = "Javelin in the Sky",
+	wt_sling_storm_volley = "Stone Out of the Sky",
+	wt_crossbow_piercing_shot = "Throwback Bolt",
+	wt_staff_mana_step = "Running Lances",
+	wt_prism_mana_step = "Running Light",
+	wt_orb_mana_step = "Orb Rush",
+	wt_runestones_mana_step = "Runestone Rush",
+	wt_tablet_mana_step = "Rune Road",
+	wt_quill_mana_step = "Written Road",
+	wt_javelin_storm_volley = "Javelin Run",
+	wt_boomerang_storm_volley = "Boomerang Gale",
+	wt_warfan_falling_star = "Great Fan Gale",
+	wt_twinorbs_quick_bolt = "Answering Orbs",
+	wt_crystal_quick_bolt = "Crystal Shell",
+	wt_wand_quick_bolt = "Three Taps",
+	wt_warfan_quick_bolt = "Turning Wind",
+	wt_hourglass_quick_bolt = "Sinking Sand",
+	wt_twinorbs_falling_star = "Stars in Line",
+	wt_orb_focused_beam = "Burning Stare",
+}
+Techniques.NAMED = NAMED
+
 local sets = {}
 local order = Weapons.FAMILY_ORDER or {}
 for i, fam in order do
@@ -223,7 +259,8 @@ for i, fam in order do
 		if tiers[k] >= 5 then
 			ex.unlock = MASTERY
 		end
-		table.insert(rows, { "wt_" .. fam .. "_" .. e[1], f.name .. " " .. e[2], e[3], tiers[k], e[4], e[5], ex })
+		local id = "wt_" .. fam .. "_" .. e[1]
+		table.insert(rows, { id, NAMED[id] or f.name .. " " .. e[2], e[3], tiers[k], e[4], e[5], ex })
 	end
 	table.insert(sets, {
 		base = { class = "any", classes = { f.class }, family = fam, familyName = called(f.name), group = "weapon", element = elementOf[fam] or CLASS_ELEMENT[f.class] or "physical" },

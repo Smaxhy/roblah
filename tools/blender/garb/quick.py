@@ -40,6 +40,8 @@ if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(src):
 lib = ctypes.CDLL(so)
 cells = json.load(open(args[0]))
 garb = pickle.load(open(os.path.join(HERE, "..", "out", "garb.pkl"), "rb"))
+if os.path.exists(os.path.join(HERE, "..", "out", "garb_more.pkl")):  # (the second pack: make.py --more)
+    garb.update(pickle.load(open(os.path.join(HERE, "..", "out", "garb_more.pkl"), "rb")))
 sys.path.insert(0, HERE)
 import hairpic  # noqa: E402
 

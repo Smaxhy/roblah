@@ -46,10 +46,10 @@ local function dataOf(mod: ModuleScript): any
 end
 
 -- is this one of a pack's data modules (Garb01, Hair03, Monsters12, Data7...)? The rest goes with the
--- game: the index, the designs, the people's simpler shapes (Far01...), and what's kept beside them
+-- game: the index, the designs, the people's simpler shapes (Far01..., MoreFar01...), and what's kept beside them
 function ModelParts.isData(name: string): boolean
 	local kind = string.match(name, "^(%a+)%d+$")
-	return kind ~= nil and kind ~= "Designs" and kind ~= "Far"
+	return kind ~= nil and kind ~= "Designs" and kind ~= "Far" and kind ~= "MoreFar"
 end
 
 function ModelParts.answer(player: Player, rows: any): any

@@ -2858,6 +2858,11 @@ function HunterLive.install(S)
 					cr, cu = PW.ceiling(life)
 				end
 				amount = Scaling.landed(amount, cr, cu, weight)
+				local had = PW.castOf -- (a move's hit: what the whole cast has landed on each so far. Read once: it is this blow's)
+				if had then
+					PW.castOf = nil
+					amount = Scaling.whole(had, m, amount, cr, cu)
+				end
 			end
 			amount *= open
 		end
@@ -3324,6 +3329,8 @@ function HunterLive.install(S)
 			end,
 			kept = PW.keep.kept,
 		})
+		-- (the arms and the clothes that come out of the Gates themselves: in front of all of it)
+		PW.gear = require(script.GateGear).install(H, PW.traits)
 		-- (what each Monarch alone can do, from the first class upgrade on)
 		PW.reigns = require(script.Reigns).install(PW, H, {
 			hurt = hurt, sessions = S.sessions, lifeOf = lifeOf,
@@ -3962,7 +3969,10 @@ function HunterLive.install(S)
 				-- (a move can land true, as a blow can: by the same chance, for a little less. The hits of a
 				-- field that keeps working don't: there are too many of them)
 				local crit = ab.kind ~= "zone" and amount > 0 and not m.rival and math.random() < moveCrit.crit
+				paid.landed = paid.landed or {}
+				PW.castOf = paid.landed
 				local hit = hurt(m, amount * (if crit then 1 + (moveCrit.critMult - 1) * 0.6 else 1), life, crit or nil, nil, ab.element, edge, nil, Scaling.hitWeight(ab, slot, moveRank, share))
+				PW.castOf = nil
 				if hit and not m.rival and amount>0 then
 					PW.traits.moved(player, life, m, { ab = ab, pos = pos, amount = amount })
 					if kitHit.job == "build" and not built then
@@ -7143,6 +7153,9 @@ function HunterLive.install(S)
 		end
 		if PW.keep then
 			guarded("kept powers", PW.keep.step, now)
+		end
+		if PW.gear then
+			guarded("gate gear", PW.gear.step, now)
 		end
 		if accNpc >= 0.25 then
 			accNpc = 0

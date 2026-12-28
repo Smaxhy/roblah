@@ -835,7 +835,7 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 		eye = { 16, 9, 8 }, look = { 0, 3, -5 },
 	})
 	add({
-		play = "stormeye", form = "arrows", name = "Storm of Axes", whose = "wt_throwingaxes_storm_volley", class = "fighter", el = "physical", tier = 5, slot = "G", foes = { { 0, -14 }, { 10, -8 }, { -12, -16 } }, seconds = 8,
+		play = "stormeye", form = "arrows", name = "Axe Rain", whose = "wx_throwingaxes_axe_rain", class = "fighter", el = "physical", tier = 5, slot = "E", foes = { { 0, -14 }, { 10, -8 }, { -12, -16 } }, seconds = 8,
 		what = "axes, not arrows",
 		want = function(r)
 			return { { r.share[1] > 0.4 and r.share[1] < 1.35, "they rain on all near", r.share[1] } }

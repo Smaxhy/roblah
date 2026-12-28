@@ -743,6 +743,9 @@ local function shoeOf(w: any): string?
 	if not w or w.slot ~= "feet" or not (M and M.GarbSets) then
 		return nil
 	end
+	if w.look then
+		return nil -- (it has a model of its own)
+	end
 	return M.GarbSets.WORN_BOOTS[w.id] or "boots"
 end
 -- the accessory's own parts (a template Model, or nil when the rig can't draw it); "shoes:<id>" is
