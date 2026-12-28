@@ -257,6 +257,8 @@ function Gates.new(env: any): any
 				table.insert(cat.turns, { id = "own:" .. how, name = "Own: " .. how, sub = "Borrowed from a place that has it." })
 			end
 		end
+		table.insert(cat.turns, { id = "ride", name = "A hall that goes somewhere", sub = "The mine cart, the train, the barge..." })
+		table.insert(cat.turns, { id = "drop", name = "Holes in the floor", sub = "Knock them over the edge." })
 		local Goals, Builder = liveMod("DungeonGoals"), liveMod("DungeonBuilder")
 		for _, id in (Goals and Goals.order) or {} do
 			table.insert(cat.goals, { id = id, name = Goals.DEFS[id].name, sub = Goals.DEFS[id].card })
@@ -299,9 +301,13 @@ function Gates.new(env: any): any
 		-- (picked for this one Gate alone)
 		local D = dungeons()
 		D.forceLayout, D.forceGoal = known("layouts", a.layout), known("goals", a.goal)
-		D.forceTurn = known("turns", a.turn)
+		local turn = known("turns", a.turn)
+		if turn == "ride" or turn == "drop" then
+			D.forceRide, D.forceDrop, turn = turn == "ride", turn == "drop", nil
+		end
+		D.forceTurn = turn
 		local okIn, why = pcall(goIn, who)
-		D.forceLayout, D.forceGoal, D.forceTurn = nil, nil, nil
+		D.forceLayout, D.forceGoal, D.forceTurn, D.forceRide, D.forceDrop = nil, nil, nil, nil, nil
 		if not okIn or why then
 			return tostring(why)
 		end

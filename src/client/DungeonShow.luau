@@ -699,4 +699,9 @@ function Show.play(d: any, H: any)
 	end
 end
 Show.CUE = CUE
+-- (what client/DungeonRide draws with: the same clock, the same parts)
+Show.tools = {
+	going = going, v3 = v3, sound = sound, loop = loop, hush = hush, shake = shake, part = part, light = light,
+	folder = folder, fade = fade, dress = dress, run = run, cameraAt = cameraAt,
+}
 return Show

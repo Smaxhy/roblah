@@ -322,8 +322,34 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 		for _, b in boxes do
 			if b.floor and math.abs(b.cf.Position.X - c.X) < 1 and math.abs(b.cf.Position.Z - c.Z) < 6 then
 				floorTop = b.cf.Position.Y + b.half.Y
-				t(b.half.X >= W / 2 and b.half.Z >= D / 2, tag .. ": the floor covers the room")
+				t(room.pits ~= nil or b.half.X >= W / 2 and b.half.Z >= D / 2, tag .. ": the floor covers the room")
 			end
+		end
+		-- (holes left in it on purpose, server/HunterLive/DungeonDrops: floor everywhere but in them, none near the way through)
+		local function overPit(x: number, z: number, by: number): boolean
+			for _, q in room.pits or {} do
+				if x > q.x0 - by and x < q.x1 + by and z > q.z0 - by and z < q.z1 + by then
+					return true
+				end
+			end
+			return false
+		end
+		if room.pits then
+			local bare = 0
+			for x = -W / 2 + 3, W / 2 - 3, 6 do
+				for z = -D / 2 + 3, D / 2 - 3, 6 do
+					local at = Vector3.new(c.X + x, y0 - 0.2, c.Z + z)
+					local held = overPit(at.X, at.Z, 0)
+					for _, b in roomBoxes do
+						if not held and b.floor and math.abs(b.cf.Position.Y + b.half.Y - y0) < 1e-3 and distToBox(b, at) < 0.05 then
+							held, floorTop = true, y0
+						end
+					end
+					bare += if held then 0 else 1
+				end
+			end
+			t(bare == 0, string.format("%s: %d spots with no floor that aren't in a hole", tag, bare))
+			t(not overPit(c.X, c.Z, 12) and not overPit(c.X, c.Z + D / 2 - 6, 12) and not overPit(c.X, c.Z - D / 2 + 6, 12), tag .. ": no hole near the way through")
 		end
 		t(floorTop ~= nil and math.abs(floorTop - y0) < 1e-3, tag .. ": one floor, its top at floorY")
 		local spots = table.clone(room.spawns)
@@ -332,6 +358,7 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 		end
 		for k, s in spots do
 			t(math.abs(s.Y - y0) < 1e-3 and inside(s, 18 - 1e-3), string.format("%s: spot %d on the floor, 18 studs or more from the walls", tag, k))
+			t(not overPit(s.X, s.Z, 6), string.format("%s: spot %d is 6 studs or more from a hole", tag, k))
 			for _, b in roomBoxes do
 				if not b.floor and distToBox(b, s) < 6 then
 					t(false, string.format("%s: spot %d is %.1f studs from %s", tag, k, distToBox(b, s), b.part.Name))
@@ -350,6 +377,10 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 			end
 			-- (an S-rank hall's own moving stone: server/HunterLive/DungeonShift, held by dungeon_variety_check)
 			if d.Name == "ShiftBlock" then
+				return true
+			end
+			-- (the kerb, the lamps and the light round a hole: tests/dungeon_drop_check)
+			if string.sub(d.Name, 1, 3) == "Pit" and overPit(d.CFrame.Position.X, d.CFrame.Position.Z, 4) then
 				return true
 			end
 			if d.CanCollide then
@@ -456,7 +487,13 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 			local from = Vector3.new(c.X, y0 + h, c.Z)
 			for k = 0, 63 do
 				local a = k / 64 * math.pi * 2
-				local hit = cast(roomBoxes, from, Vector3.new(math.cos(a), 0, math.sin(a)))
+				local way = Vector3.new(math.cos(a), 0, math.sin(a))
+				local hit = cast(roomBoxes, from, way)
+				-- (through the opening and up or down the stair to the hall before or after it: it ends in there)
+				if (not hit or hit > math.max(W, D)) and math.abs(way.X / way.Z) * (D / 2 + 4) < OW / 2 + 1 then
+					hit = cast(boxes, from, way)
+					hit = hit and math.min(hit, 1)
+				end
 				if not hit or hit > math.max(W, D) then
 					leaks += 1
 				end

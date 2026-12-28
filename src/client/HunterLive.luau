@@ -2866,6 +2866,33 @@ function HunterLive.start(opts: any?)
 			end
 		end
 	end
+	-- (over the edge: a foe knocked in, or somebody put back on their feet: client/DungeonDrops)
+	function COMBAT_FX.drop(d: any)
+		if d.at and near(d.at, 260) then
+			local ok, DungeonDrops = pcall(require, script.Parent:WaitForChild("DungeonDrops"))
+			if ok then
+				DungeonDrops.play(d, { root = fxRoot })
+			end
+		end
+	end
+	-- (the big things only one kind of place does: client/DungeonOwnFx)
+	function COMBAT_FX.own(d: any)
+		if d.at and near(d.at, 420) then
+			local ok, OwnFx = pcall(require, script.Parent:WaitForChild("DungeonOwnFx"))
+			if ok then
+				OwnFx.play(d, { root = fxRoot })
+			end
+		end
+	end
+	-- (a hall that goes somewhere: client/DungeonRide)
+	function COMBAT_FX.ride(d: any)
+		if d.at and near(d.at, 420) then
+			local ok, DungeonRide = pcall(require, script.Parent:WaitForChild("DungeonRide"))
+			if ok then
+				DungeonRide.play(d, { root = fxRoot })
+			end
+		end
+	end
 	function COMBAT_FX.turn(d: any)
 		if not d.at or not near(d.at, 220) then
 			return

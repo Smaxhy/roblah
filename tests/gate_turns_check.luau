@@ -481,6 +481,34 @@ local function driver()
 			put(t.list[(t.k - 1) % #t.list + 1] + Vector3.new(2, 3, 0))
 			seen.ok = t.with >= 2
 		end,
+		hands = function(_room, t)
+			seen.ok = t.hits >= 2 -- (they pass over everything in their round: nobody has to do anything)
+		end,
+		bounce = function(room, t)
+			local pad = nil
+			for _, q in t.list do
+				pad = if not pad and clock() >= q.ready then q else pad
+			end
+			if pad then
+				put(pad.at + Vector3.new(1, 3, 0))
+				bring(room, { model = p.Character }, 2)
+			end
+			seen.ok = t.hops >= 2 and t.hits >= 1
+		end,
+		tide = function(_room, t)
+			put(t.list[1].at + Vector3.new(1, 3, 0))
+			seen.ok = t.hits >= 1 and t.dry >= 1
+		end,
+		swing = function(room, t)
+			local n = 0
+			for _, m in room.monsters do
+				if n < 2 and D.hpOf(m) > 0 and m.model.PrimaryPart then
+					n += 1
+					m.model:PivotTo(CFrame.new(t.at + Vector3.new(n * 4 - 6, 3, n - 1)))
+				end
+			end
+			seen.ok = t.hits >= 1
+		end,
 	}
 
 	local function walk(id: string, rank: number, use: any?)
@@ -597,6 +625,13 @@ local function driver()
 				wait(0.25)
 			end
 			local broke, left, n, most = "", "", 0, 0
+			-- (another hall of this Gate may have one of its own standing already: only what this hall's adds is looked at)
+			local stood = {}
+			for _, x in inst.layout.model:GetDescendants() do
+				if x:GetAttribute("Turn") == "own" then
+					stood[x] = true
+				end
+			end
 			for place, e in Turns.Own.OF do
 				n += 1
 				room.turn = { id = "own", own = e }
@@ -621,7 +656,7 @@ local function driver()
 				end
 				D.turns.cleared(inst, room)
 				for _, x in inst.layout.model:GetDescendants() do
-					if x:GetAttribute("Turn") == "own" then
+					if x:GetAttribute("Turn") == "own" and not stood[x] then
 						left ..= " " .. place
 						break
 					end
@@ -638,7 +673,7 @@ local function driver()
 	if only == nil or only == "boss" then
 		print("4. what a run is made of")
 		local runs, chosen, dull, thin = {}, 0, 0, 0
-		for k = 1, 5 do
+		for k = 1, 10 do -- (ten Gates: of five, one in ten had one thing each by plain luck)
 			local inst = open(3, "lamps")
 			if inst then
 				local free = 0
@@ -656,8 +691,8 @@ local function driver()
 				wait(0.3)
 			end
 		end
-		print("        five C-rank Gates: " .. table.concat(runs, " | "))
-		check(chosen >= 6 and thin == 0 and dull == 0, "every plain hall has something going on in it", dull .. " without, " .. thin .. " Gates with none")
+		print("        ten C-rank Gates: " .. table.concat(runs, " | "))
+		check(chosen >= 12 and thin == 0 and dull == 0, "every plain hall has something going on in it", dull .. " without, " .. thin .. " Gates with none")
 		-- how the boss is found
 		local moods, same = {}, 0
 		local last = nil
@@ -686,9 +721,13 @@ local function driver()
 						wait(0.25)
 					end
 				end
+				local came = nil -- (its Health as it came in: a keg may roll at it while its entrance still plays)
 				for _ = 1, 160 do
 					heal()
 					put(open2(last.layout))
+					if inst.boss and not inst.boss.mid then
+						came = math.max(came or 0, inst.boss.m.hum.Health)
+					end
 					-- (its entrance is filmed, and nothing hurts it until that is over)
 					if inst.boss and not inst.boss.mid and not last.holdUntil and (inst.boss.m.inertUntil or 0) <= clock() then
 						break
@@ -710,7 +749,8 @@ local function driver()
 					check(r0 and last.turn.rings < r0, "the boss's gong rings", r0)
 				elseif b then
 					-- (rolled at it; what heals it is looked at elsewhere)
-					local low = hp0
+					local low = b.m.hum.Health
+					hp0 = math.max(hp0, came or 0)
 					kill(last.monsters, b.m) -- (its guards stand in the way of a keg, as they should)
 					for _, keg in last.turn.kegs or {} do
 						local at = b.m.model.PrimaryPart.Position

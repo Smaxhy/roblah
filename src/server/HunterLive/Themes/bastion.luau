@@ -55,12 +55,13 @@ return function(K)
 			for k = 1, math.floor(room.D / 40) do
 				for side = -1, 1, 2 do
 					local at = room:at(side * room.W * 0.26, 0, k * 40)
-					local pit = b:disc(at, 10, FIRE, M.Neon, 0.1)
+					b:disc(at, 11, dark(IRON, 0.1), M.Metal, 0)
+					local pit = b:deco(V3(0.1, 8.6, 8.6), CFrame.new(at + V3(0, 0.16, 0)) * CFrame.Angles(0, 0, math.rad(90)), FIRE, M.Neon, { shape = K.CYL, transparency = 0.1, name = "FirePit", role = false })
 					b:light(pit, FIRE, 30, 1.4)
 					b:flat(room, side * room.W * 0.26, k * 40, 10, 1, IRON, M.Metal)
 				end
 			end
-			b:flat(room, 0, room.D / 2, 12, room.D - 4, CLOTH, M.Fabric)
+			b:runner(room, 12, room.D - 4, CLOTH, rgb(150, 118, 70))
 		end,
 		hang = function(b: any, room: any, at: Vector3): BasePart
 			-- a brass fire-basket on a chain

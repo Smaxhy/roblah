@@ -874,6 +874,9 @@ local REST = process.args[1] == nil or process.args[1] == "part" and tonumber(pr
 print("4. story and practice Gates are walked as written")
 if REST then
 	local bad, n = {}, 0
+	-- (the Gate behind the Crown is somewhere else every week: the place it has this week, not the first week's)
+	local Crown = Loader.require(shared.Games.BitLeveling.CrownGates)
+	local week = Crown.weeks[select(2, Crown.week(os.time()))]
 	for _, src in { pack.storyDungeons or {}, pack.practiceGates or {} } do
 		for id, story in src do
 			n += 1
@@ -888,7 +891,8 @@ if REST then
 				table.insert(bad, id .. ": couldn't go in")
 				continue
 			end
-			if #inst.rooms ~= #story.rooms or inst.layoutKind ~= "linear" or (story.theme and inst.theme ~= story.theme) then
+			local place = if id == "crown_gate" then week.theme else story.theme
+			if #inst.rooms ~= #story.rooms or inst.layoutKind ~= "linear" or (place and inst.theme ~= place) then
 				table.insert(bad, string.format("%s: %d rooms (written %d), %s in %s", id, #inst.rooms, #story.rooms, tostring(inst.layoutKind), tostring(inst.theme)))
 			end
 			D.leave(player)

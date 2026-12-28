@@ -111,7 +111,7 @@ end
 
 -- which halls: spread over the Gate, never a fork's (two sides), a mid-boss's or a room with rules
 -- of its own; a plain hall before one with an event in it (which then loses its event)
-local KEEP = { rest = true, vault = true, quiet = true, rules = true, gauntlet = true }
+local KEEP = { rest = true, vault = true, quiet = true, rules = true, gauntlet = true, ride = true }
 local LAST = { rescue = 2, collapse = 2, corridor = 3 } -- (taken only when there is nothing plainer)
 function Goals.assign(inst: any, id: string): any
 	local def = Goals.DEFS[id]

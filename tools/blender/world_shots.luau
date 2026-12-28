@@ -5,6 +5,8 @@
 
 		lune run tools/blender/world_shots.luau -- <out.json> city|dungeons|<theme,theme>  [rank]
 		lune run tools/blender/world_shots.luau -- <out.json> shows [weights,stone,...|all] [rank]
+		lune run tools/blender/world_shots.luau -- <out.json> rides [cart,barge,...|all] [rank]
+		lune run tools/blender/world_shots.luau -- <out.json> own <place,place> [rank]      (its own big thing: HunterLive/DungeonOwnMore)
 	then
 		<venv>/bin/python tools/blender/world_shots.py <out.json> <folder> [shot,shot|all] [mood,mood]
 
@@ -430,6 +432,51 @@ elseif what == "pieces" then
 	table.insert(places, { id = "pieces", kind = "city", parts = parts, lights = lights, signs = signs, moods = if Moods then { day = plain(Moods.outdoor("city", 13, "clear")) } else {}, shots = {
 		shot("left", V3.new(-20, 8, 20), V3.new(-19, 3.5, 0), 74), shot("right", V3.new(18, 8, 20), V3.new(18, 3.5, 0), 74), shot("trouble", V3.new(0, 10, 38), V3.new(0, 1.5, 15), 62),
 	} })
+elseif what == "stands" then
+	-- what stands out on the halls' floors (HunterLive/DungeonStands), piece by piece, a Hunter's height beside them.
+	-- args[3]: "cavern,forge"; two places to a picture
+	local Stands = Loader.require(server.HunterLive.DungeonStands)
+	local list = string.split(args[3], ",")
+	for n = 1, #list, 2 do
+		local root = I.new("Folder")
+		local x, ids = 0, {}
+		for q = n, math.min(n + 1, #list) do
+			table.insert(ids, list[q])
+			for _, kind in Stands.KIND[list[q]] do
+				local function put(solid: boolean)
+					return function(size, cf, color, mat, name, shape, shadow, _long, clear)
+						local p = I.new("Part")
+						if shape then
+							p.Shape = shape
+						end
+						p.Name, p.Anchored, p.CanCollide, p.CastShadow = name, true, solid, shadow == true
+						p.Size, p.CFrame, p.Color, p.Material, p.Transparency = size, cf, color, mat or roblox.Enum.Material.SmoothPlastic, clear or 0
+						p.Parent = root
+					end
+				end
+				local c = { solid = put(true), deco = put(false), lamp = function(cf, size, color, range)
+					put(false)(V3.new(size, size, size), cf, color, roblox.Enum.Material.Neon, "Glow", roblox.Enum.PartType.Ball)
+					local l = I.new("PointLight")
+					l.Color, l.Range, l.Brightness = color, range or 32, 1.6
+					l.Parent = root:GetChildren()[#root:GetChildren()]
+				end }
+				kind[5](c, CF.new(x + kind[1], 0, 0))
+				print(list[q], string.format("half %d by %d, %d parts, %d tall", kind[1], kind[2], kind[3], kind[4]))
+				x += kind[1] * 2 + 5
+			end
+		end
+		local man = I.new("Part")
+		man.Size, man.CFrame, man.Color = V3.new(2, 5, 1), CF.new(-2, 2.5, -4), roblox.Color3.fromRGB(90, 130, 200)
+		man.Parent = root
+		local floor = I.new("Part")
+		floor.Size, floor.CFrame, floor.Color = V3.new(x + 60, 1, 90), CF.new(x / 2, -0.5, 0), roblox.Color3.fromRGB(84, 80, 88)
+		floor.Parent = root
+		local parts, lights, signs = dump(root)
+		local mid = V3.new((x - 5) / 2, 5, 0)
+		table.insert(places, { id = table.concat(ids, "_"), kind = "city", parts = parts, lights = lights, signs = signs, moods = if Moods then { day = plain(Moods.outdoor("city", 13, "clear")) } else {}, shots = {
+			shot("a", mid + V3.new(-4, 9, -(x * 0.62 + 6)), mid, 58),
+		} })
+	end
 elseif what == "smithy" then
 	-- the forge by tier, and the enchanting circle with stones in its sockets (Hunter/ForgePlace)
 	local FP = Loader.require(shared.Hunter.ForgePlace)
@@ -630,7 +677,7 @@ elseif what == "homesout" then
 		end
 		print(id, table.concat(n, " / "))
 	end
-elseif what == "shows" then
+elseif what == "shows" or what == "rides" or what == "own" then
 	-- what each of the six layouts met most is remembered by (HunterLive/DungeonShow and client/DungeonShow),
 	-- caught in the middle of it. args[3]: which ones; args[4]: a rank
 	local function nothing() end
@@ -681,14 +728,31 @@ elseif what == "shows" then
 	local SIX = {
 		{ "weights", "branch", "manor" }, { "stone", "maze", "tomb" }, { "keeper", "hub", "crypt" }, { "star", "field", "cavern" }, { "lift", "descent", "mine" }, { "flood", "linear", "cavern" },
 	}
+	local RideView = nil
+	if what == "rides" then
+		-- (the halls that go somewhere: HunterLive/DungeonRide and client/DungeonRide, one of each)
+		RideView = Loader.require(client.DungeonRide)
+		SIX = {
+			{ "cart", "linear", "mine" }, { "train", "linear", "subway" }, { "barge", "linear", "ruin" }, { "sled", "linear", "ice" },
+			{ "wagon", "linear", "fort" }, { "slag", "descent", "forge" }, { "raft", "islands", "skyisle" }, { "belt", "linear", "toybox" },
+		}
+	end
+	local OwnView, OwnG = nil, nil
+	if what == "own" then
+		OwnView = Loader.require(client.DungeonOwnFx)
+		SIX = {}
+		for _, place in string.split(args[3], ",") do
+			table.insert(SIX, { place, "linear", place })
+		end
+	end
 	for k, row in SIX do
 		local id, kind, theme = row[1], row[2], row[3]
 		if args[3] and args[3] ~= "all" and not string.find("," .. args[3] .. ",", "," .. id .. ",", 1, true) then
 			continue
 		end
-		local rank = tonumber(args[4]) or 2
+		local rank = tonumber(args[4]) or if RideView or OwnView then math.max(2, DB.Types.byId[theme].ranks[1]) else 2
 		local world = I.new("Model")
-		local stages = DB.plan({ theme = theme, kind = "raid", rank = rank, seed = 7 + k, layout = kind, stages = { { kind = "halls" }, { kind = "boss", boss = "minotaur" } } })
+		local stages = DB.plan({ theme = theme, kind = "raid", rank = rank, seed = 7 + k, layout = kind, ride = RideView ~= nil, stages = { { kind = "halls" }, { kind = "boss", boss = "minotaur" } } })
 		local layout = DB.build({ theme = theme, rank = rank, seed = 7 + k, origin = V3.new(0, 0, 0), parent = world, stages = stages })
 		local inst: any = { id = 1, theme = theme, layout = layout, rooms = {}, rank = rank }
 		for i, e in layout.rooms do
@@ -704,7 +768,7 @@ elseif what == "shows" then
 				return p.at
 			end,
 			hp = function()
-				return 0
+				return if OwnView then 1 else 0
 			end,
 			send = function(_i: any, _fx: string, d: any)
 				table.insert(cues, d)
@@ -718,8 +782,24 @@ elseif what == "shows" then
 			knock = nothing,
 		}
 		local S = Show.install(X)
-		local why = S.place(inst, id)
+		local why = if RideView or OwnView then nil else S.place(inst, id)
+		if OwnView then
+			local Turns = Loader.require(server.HunterLive.DungeonTurns)
+			OwnG = Turns.install(X).G.own
+		end
 		local s = inst.show
+		if RideView then
+			for _, r in inst.rooms do
+				s = if r.event == "ride" then { room = r } else s
+			end
+			why = "no ride in it"
+		elseif OwnView then
+			for _, r in inst.rooms do
+				if r.kind == "halls" and r.event ~= "ride" and #r.layout.spawns > 8 and not (s and s.room.event == nil and r.event) then
+					s = { room = r }
+				end
+			end
+		end
 		if not s then
 			print(id, theme, "nothing:", why)
 			continue
@@ -760,7 +840,59 @@ elseif what == "shows" then
 		end
 		local shots = {}
 		local L = (s.room or inst.rooms[2]).layout
-		if id == "weights" then
+		if RideView then
+			-- (four moments of it: under way, the log, the fork, the treasure track)
+			local c = V3.new(L.center.X, L.floorY, L.center.Z)
+			local D = L.size.Y
+			eye.CFrame = CF.new(c + V3.new(0, 12, D * 0.4))
+			local function cue(w: string, d: any)
+				d.what, d.id, d.room, d.kind, d.wide = w, 1, 1, L.ride, L.wide
+				d.at, d.size = { c.X, c.Y, c.Z }, { L.size.X, L.height, D }
+				RideView.play(d, { root = world })
+			end
+			local moment = args[5] or "log"
+			cue("go", { since = 5 })
+			play(3)
+			if moment == "log" then
+				cue("log", { wait = 1, secs = 2.3 })
+				play(1.75)
+			elseif moment == "fork" then
+				cue("fork", { secs = 7 })
+				play(0.6)
+			elseif moment == "gold" or moment == "quick" then
+				cue("took", { side = if moment == "gold" then -1 else 1 })
+				play(1.4)
+			end
+			hunter(c + V3.new(-5, 0, D * 0.24), c - V3.new(5, 0, D), 1)
+			hunter(c + V3.new(9, 0, D * 0.16), c - V3.new(-9, 0, D), 2)
+			table.insert(shots, shot(id .. "_" .. moment, c + V3.new(3, 13, D * 0.24 + 24), c + V3.new(-2, 3, -D * 0.12), 78))
+			table.insert(shots, shot(id .. "_side", c + V3.new(-L.size.X * 0.34, 11, D * 0.32), c + V3.new(L.size.X * 0.7, -2, -D * 0.18), 78))
+		elseif OwnView then
+			local e = Loader.require(server.HunterLive.DungeonOwn).OF[theme]
+			local room = s.room
+			room.monsters, room.turn = {}, { id = "own", own = e }
+			local c = V3.new(L.center.X, L.floorY, L.center.Z)
+			folk = { { at = c + V3.new(0, 3, L.size.Y * 0.3) } }
+			OwnG.wake(inst, room, room.turn, 100)
+			for t = 1, 12 do
+				room.monsters = if e.how == "tide" then { { boss = true, hum = { Health = 1, MaxHealth = 1 }, model = { PrimaryPart = { Position = c, CFrame = CF.new(c) } }, def = {}, leaveBe = true } } else {}
+				OwnG.step(inst, room, room.turn, 100 + t * 0.25, 0.25)
+			end
+			for _, d in cues do
+				if d.what ~= "tide" or not s.tide then
+					s.tide = s.tide or d.what == "tide"
+					OwnView.play(d, { root = world })
+				end
+			end
+			for _ = 1, math.floor((if e.how == "tide" then 2.75 elseif e.how == "swing" then 1.42 else 1.4) * 30) do
+				if frame then
+					frame(1 / 30)
+				end
+			end
+			hunter(c + V3.new(-7, 0, math.min(L.size.Y * 0.3, 40)), c, 1)
+			hunter(c + V3.new(14, 0, math.min(L.size.Y * 0.2, 28)), c, 2)
+			table.insert(shots, shot("a", c + V3.new(4, 14, math.min(L.size.Y * 0.44, 62)), c + V3.new(0, 8, 0), 80))
+		elseif id == "weights" then
 			s.room.state = "cleared"
 			folk = { { at = s.spots[1] + V3.new(0, 3, 0) } }
 			tick(9)
@@ -833,7 +965,7 @@ elseif what == "shows" then
 		local tint = layout.model:GetAttribute("RoomTint")
 		table.insert(places, { id = "show_" .. id, kind = "dungeon", tint = tint and rgb(tint), parts = parts, lights = lights, signs = signs, shots = shots, rank = rank,
 			moods = if Moods then { inside = plain(Moods.dungeon(theme, tint)) } else {} })
-		print(id, theme, #parts .. " parts", "running: " .. table.concat(View.running(), ","))
+		print(id, theme, #parts .. " parts", "in the hall: " .. #L.holder:GetDescendants(), "running: " .. table.concat(View.running(), ","))
 		View.stop()
 		world:Destroy()
 	end
@@ -861,7 +993,7 @@ else
 		local boss = BOSS[theme]
 		local rank = askedRank or (boss and BossScenes.bosses[boss] and BossScenes.bosses[boss].rank) or rankOf[theme] or 3
 		local street = theme == "street"
-		local stages = if street then { { kind = "break" } } else DB.plan({ theme = theme, kind = "raid", rank = rank, seed = 7, layout = process.env.SHOT_LAYOUT, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss", boss = boss } } })
+		local stages = if street then { { kind = "break" } } else DB.plan({ theme = theme, kind = "raid", rank = rank, seed = 7, layout = process.env.SHOT_LAYOUT, drop = process.env.SHOT_DROP ~= nil or nil, ride = if process.env.SHOT_DROP then false else nil, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss", boss = boss } } })
 		local layout = DB.build({ theme = theme, rank = rank, seed = 7, origin = V3.new(0, 0, 0), parent = world, stages = stages })
 		local shots = {}
 		for i, room in layout.rooms do
@@ -870,6 +1002,24 @@ else
 			if i <= 3 or room.bossSpot then
 				local id = if room.bossSpot then "boss" else "room" .. i
 				table.insert(shots, shot(id, V3.new(room.center.X + math.min(9, w * 0.12), room.floorY + 9, zn - math.min(12, d * 0.1)), V3.new(room.center.X - w * 0.05, room.floorY + 8, zn - d * 0.72), 74))
+			end
+		end
+		-- ("pit": a hall whose floor ends in places, from its way in and from up in a corner; "fork": the two doors of
+		-- one, from the middle of the hall before them; "stair": the way up to the boss)
+		for i, room in layout.rooms do
+			local w, d = room.size.X, room.size.Y
+			local zn = room.center.Z + d / 2
+			if room.pits then
+				table.insert(shots, shot("pit", V3.new(room.center.X + 5, room.floorY + 11, zn - 10), V3.new(room.center.X - 3, room.floorY + 1, zn - d * 0.55), 78))
+				table.insert(shots, shot("pitdown", V3.new(room.center.X - w * 0.36, room.floorY + 22, zn - d * 0.14), V3.new(room.center.X + w * 0.1, room.floorY - 4, zn - d * 0.55), 80))
+			end
+			if room.alt and i > 1 then
+				local from = layout.rooms[i - 1]
+				table.insert(shots, shot("fork", V3.new(from.center.X + 2, from.floorY + 10, from.center.Z + from.size.Y * 0.12), V3.new(from.center.X, from.floorY + 13, from.center.Z - from.size.Y / 2), 72))
+			end
+			if room.bossSpot and i > 1 then
+				local near = room.near or V3.new(room.center.X, room.floorY, zn)
+				table.insert(shots, shot("stair", V3.new(near.X + 4, near.Y - (near.Y - layout.rooms[i - 1].floorY) + 9, layout.rooms[i - 1].center.Z - layout.rooms[i - 1].size.Y / 2 + 14), V3.new(near.X, near.Y + 9, near.Z), 70))
 			end
 		end
 		-- ("look1" to "look4": down over a hall from under its roof, in one of its corners: how its floor is laid out)
@@ -935,6 +1085,24 @@ else
 					local w, d = room.size.X, room.size.Y
 					table.insert(shots, shot("arena", V3.new(room.center.X + 6, room.floorY + 15, room.center.Z + d / 2 - 16), V3.new(room.center.X - 2, room.floorY + 7, room.center.Z - d * 0.2), 78))
 				end
+			end
+		end
+		-- ("coin1" to "coin3": the lucky coins, from the way through: server/HunterLive/DungeonCoins; "last": the hall before
+		-- the boss, its door and the fires up to it: server/HunterLive/DungeonLast)
+		if not street then
+			local inst: any = { id = 7, raid = true, layout = layout, rooms = {} }
+			for i, e in layout.rooms do
+				local st = stages[i]
+				table.insert(inst.rooms, { index = i, kind = if st.kind == "boss" then "boss" else "halls", layout = e, event = st.event, mid = st.mid, alt = e.alt })
+			end
+			Loader.require(server.HunterLive.DungeonCoins).install({}).place(inst)
+			for k, z in (inst.coins or {}).list or {} do
+				local L = inst.rooms[z.room].layout
+				table.insert(shots, shot("coin" .. k, V3.new(L.center.X + (if z.at.X > L.center.X then -4 else 4), L.floorY + 11, math.min(z.at.Z + 34, L.center.Z + L.size.Y / 2 - 6)), z.at, 74))
+			end
+			local L = layout.rooms[#layout.rooms - 1]
+			if L then
+				table.insert(shots, shot("last", V3.new(L.center.X + 4, L.floorY + 11, L.center.Z - L.size.Y * 0.08), V3.new(L.far.X, L.floorY + 9, L.far.Z), 74))
 			end
 		end
 		-- the detail the client adds to the room you are in

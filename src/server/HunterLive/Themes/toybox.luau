@@ -61,9 +61,9 @@ return function(K)
 				end
 			end)
 			-- a runner of checks down the middle, crayon scribbles on the boards
-			b:flat(room, 0, room.D / 2, 20, room.D - 8, rgb(230, 80, 90), M.Fabric)
+			b:runner(room, 20, room.D - 8, rgb(196, 84, 84), rgb(226, 196, 120))
 			for k = 1, math.floor((room.D - 20) / 20) do
-				b:flat(room, if k % 2 == 0 then -5 else 5, k * 20, 10, 10, rgb(250, 240, 220), M.Fabric)
+				b:sheet(room, if k % 2 == 0 then -5 else 5, k * 20, 10, 10, 0.102, rgb(206, 192, 166), M.Fabric)
 			end
 			for _ = 1, 3 do
 				b:flat(room, r(-room.W / 3, room.W / 3), r(20, room.D - 20), r(14, 24), 1.2, PAINT[math.floor(r(1, 6.99))], M.SmoothPlastic, 0, r(0, 3))
