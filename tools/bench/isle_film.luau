@@ -76,7 +76,7 @@ showKit(root)
 local Actors, Cine = env.load("Actors"), env.load("Cinematics")
 if process.env.LOW then
 	pcall(function()
-		env.load("Graphics").quality = "low"
+		env.load("Graphics").applied = "low"
 	end)
 end
 local cast, extras = {}, {}

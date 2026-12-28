@@ -938,7 +938,7 @@ function Film.grey(P: any, S: any, d: any, api: any): boolean
 		local l = if i % 2 == 0 and not K.low then K.light(at(q[1], q[3], q[2] + 4), rgb(255, 196, 112), 1.5, 30) else nil -- art: its light
 		K.every(function(t: number)
 			local out = front(t) > q[2] + 6
-			glow(at(q[1], q[3], q[2]), 9, if out then 0 else 0.55, 0)
+			glow(at(q[1], q[3] - 2, q[2]), 6.5, if out then 0 else 0.5, 0)
 			if l then
 				l.Brightness = if out then 0 else 1.4 + 0.1 * sin(t * 13 + i)
 			end

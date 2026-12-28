@@ -8,11 +8,19 @@
 	     stands still; the hearts break, he comes up last, and stands in the crater as one more shelter
 	  2. let him sleep: nobody goes dark, the fire comes all the way
 	  3. nobody says a word and they go up; called off in the middle: nothing is left
+	With `crew`: a full test server (fifteen): all see the film, all have a word, all fit behind him when the fire comes.
 ]]
 local Rig = require("./work_rig")
 local Loader = require("./loader")
+local CREW = require("@lune/process").args[1] == "crew"
+local HUNTERS = { { "Hana", 501, 6, "fighter" }, { "Jun", 502, 6, "healer" }, { "Ari", 503, 6, "mage" } }
+if CREW then
+	for i = 4, 15 do -- (the test server lets no more in at once)
+		HUNTERS[i] = { "Crew" .. i, 500 + i, 6, ({ "fighter", "healer", "mage", "ranger", "tank", "assassin" })[i % 6 + 1] }
+	end
+end
 
-Rig.run("island_sixth_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun", 502, 6, "healer" }, { "Ari", 503, 6, "mage" } }, maxSeconds = 20000 }, function(t)
+Rig.run("island_sixth_check", { hunters = HUNTERS, maxSeconds = 20000 }, function(t)
 	local check, S = t.check, t.S
 	local hana, jun, ari = t.who[1], t.who[2], t.who[3]
 	local A, E = S.HunterLive.arcs, S.HunterLive.events
@@ -116,6 +124,77 @@ Rig.run("island_sixth_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Ju
 			end
 		end
 		return table.concat(out, ", ")
+	end
+
+	if CREW then
+		print(#t.who .. " of them")
+		local m = t.mark()
+		local run = land(t.who)
+		local W = run.ops.acts.sixth
+		filmed(run)
+		local saw = 0
+		for _, w in t.who do
+			saw += films(w.p, m)
+		end
+		check(saw == #t.who, "all of them see the film", saw)
+		for i, w in t.who do
+			put(w, 84 + 2.2 * i, if i % 2 == 0 then 5 else -5)
+		end
+		t.wait(1.2)
+		for i, w in t.who do
+			W.vote(w.p, if i <= 8 then "wake" else "sleep")
+		end
+		t.wait(2)
+		check(W.state == "walks", "eight to seven: he gets his heart", W.state)
+		-- (they walk close behind him, four abreast)
+		local function behind(open: boolean?)
+			for i, w in t.who do
+				local row, col = (i - 1) // 4, (i - 1) % 4
+				put(w, math.max(2, W.at - 4 - 3.2 * row), -5.4 + 3.6 * col, open)
+			end
+		end
+		local s0 = W.at
+		for _ = 1, 40 do
+			if W.fire and W.at > s0 + 20 then
+				break
+			end
+			behind()
+			clear()
+			t.wait(0.5)
+		end
+		check(W.at > s0 + 20, "he walks at the head of all of them", W.at - s0)
+		for _ = 1, 60 do
+			if not W.fire then
+				break
+			end
+			behind()
+			t.wait(0.5)
+		end
+		for _ = 1, 80 do
+			if W.fire then
+				break
+			end
+			behind()
+			clear()
+			t.wait(0.5)
+		end
+		behind(true)
+		local hid, burnt = W.hid, W.burnt
+		local told = 0
+		for _, w in t.who do
+			told += if string.find(view(w).objective, "behind him", 1, true) then 1 else 0
+		end
+		for _ = 1, 40 do
+			if not W.fire then
+				break
+			end
+			t.wait(0.5)
+		end
+		check(W.burnt == burnt and W.hid == hid + #t.who, "the fire breaks on his hands: all of them stand dry behind him", string.format("%d burnt, %d behind him, %d told", W.burnt - burnt, W.hid - hid, told))
+		R.stop()
+		t.wait(6)
+		check(left() == "", "nothing is left", left())
+		return
 	end
 
 	print("1. a crew")
