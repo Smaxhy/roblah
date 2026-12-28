@@ -420,7 +420,7 @@ function Sky.new(env: any): any
 			local g: any = { at = at, i = i }
 			gates[i] = g
 			kit.later(if slow then (i - 1) * 0.28 else 0, function()
-				local gate = GateVfx.new(kit.root(), CFrame.lookAt(at, down), 17, { look = look(S.lord), rank = d.rank, thick = 1.7 })
+				local gate = GateVfx.new(kit.root(), CFrame.lookAt(at, down), 17, { look = look(S.lord), rank = d.rank, thick = 1.7, quality = if #d.gates > 4 then "lite" else nil }) -- (a sky full of them: each a little plainer)
 				g.gate = gate
 				gate:open(if slow then 1.1 else 0.4)
 				if slow then

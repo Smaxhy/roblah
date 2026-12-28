@@ -69,9 +69,9 @@ Rig.run("island_menu_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		for _, a in S.handlers.adminState(hana.p, hana.session, {}).admin.catalog.menu.actions do
 			rows[a.id] = a
 		end
-		check(rows.newIsle and #rows.newIsle.chips == 4 and rows.newIsle.g == "new", "four acts in the page New")
+		check(rows.newIsle and #rows.newIsle.chips == 5 and rows.newIsle.g == "new", "four acts in the page New")
 		check(rows.newIsleFilm and #rows.newIsleFilm.chips == 5, "and five films")
-		check(rows.newJeju and rows.newJeju.p.arc == "jeju" and #rows.newJeju.chips >= 5, "and Jeju's row")
+		check(rows.newJeju and rows.newJeju.p.arc == "jeju" and #rows.newJeju.chips == 5 and rows.newJejuFilm and #rows.newJejuFilm.chips == 5, "and Jeju's: its acts and its films")
 	end
 
 	local r: any = nil
@@ -165,6 +165,12 @@ Rig.run("island_menu_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 				safe()
 				return stage() == want
 			end, 90) and R.run == run, "act " .. act .. ": the same island goes on", stage())
+			if act == 3 then
+				check(until_(function()
+					safe()
+					return films(m2).stair
+				end, 30), "and the mountain splits")
+			end
 		end
 		R.stop()
 		t.wait(6)
@@ -175,6 +181,33 @@ Rig.run("island_menu_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 			safe()
 			return films(m3).grey
 		end, 200) and stage() == 2 and R.run.ops.acts.grey.state == "out", "the grey, at once", stage())
+		R.stop()
+		t.wait(4)
+		local m4 = t.mark()
+		r = press(hana, { arc = "jeju", act = 4, all = true })
+		check(r.ok and until_(function()
+			safe()
+			return stage() == 4 and R.run.ops.fight ~= nil
+		end, 260), "the drake, with everybody saved", stage())
+		local X = R.run.ops.acts
+		t.wait(3)
+		check(X.sixth.part ~= nil and X.sixth.part:GetAttribute("State") == "stands" and X.sixth.ward.finale ~= nil, "the sixth grandfather stands in the crater", X.sixth.part and X.sixth.part:GetAttribute("State"))
+		check(until_(function()
+			safe()
+			return X.last.used.people
+		end, 40) and X.who.boram ~= nil and X.who.ko ~= nil, "and they come to help")
+		r = press(hana, { arc = "jeju", film = "home", all = true })
+		check(r.ok and until_(function()
+			safe()
+			return films(m4).home
+		end, 90) and R.run.over == "won", "won: snow on the quay", R.run and R.run.over)
+		t.wait(12)
+		local m5 = t.mark()
+		r = press(hana, { arc = "jeju", film = "away" })
+		check(r.ok and until_(function()
+			safe()
+			return films(m5).away
+		end, 260) and R.run.over == "lost", "lost: the last ferry", R.run and R.run.over)
 		R.stop()
 		t.wait(4)
 	end

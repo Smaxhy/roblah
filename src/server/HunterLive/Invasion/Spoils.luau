@@ -1,8 +1,10 @@
 --[[
 	WHAT EVERYBODY GETS (the Monarch Invasion, server). Whoever did at least 1% of the fight (struck, healed or
-	guarded) is paid: money, XP and shards by how big their part was. The top half opens a chest, the top three
-	a better one. And everybody has one roll for something of the Monarch's own, for the class they play
-	(Hunter/Invasion/Regalia): rare, about one in twelve for the top three, one in sixty for the rest.
+	guarded) is paid: money, XP and shards by how big their part was. When it is won, everybody also has one roll
+	for something of the Monarch's own, for the class they play (Hunter/Invasion/Regalia): one in eight for whoever
+	did the most, one in twelve for the next two, one in forty for the rest, and never one they have already. And
+	the first three have first pick of an ordinary weapon. All of it is on the one plate: no other pop-up.
+	The chances are Config.spoils.
 
 		Sp.pay(ev, outcome)      once, as it ends; each Hunter gets their own plate: { monarch = { result = {...} } }
 ]]
@@ -18,6 +20,74 @@ function Spoils.install(I: any): any
 		return if S.sim and S.sim.money then S.sim:money(n) else tostring(n)
 	end
 
+	local Regalia = require(I.shared:WaitForChild("Regalia")) :: any
+	local Weapons = require(I.shared.Parent:WaitForChild("Weapons")) :: any
+	local RARE = { rare = { 90, 170, 255 }, epic = { 180, 110, 255 }, legendary = { 255, 200, 90 }, unreal = { 255, 110, 150 } }
+
+	-- what is found in what is left of a Monarch. pay.items: rows of the plate { name, text, color }
+	function Sp.treasure(ev: any, _player: any, session: any, r: any, n: number, pay: any, own: number)
+		local life = L.lifeOf(session)
+		local sim = L.sim
+		if not life or not S.opened then
+			return
+		end
+		local gear = sim.pack.gear or {}
+		-- FIRST PICK: a weapon, for the best three (alone you are always the best: then one time in three)
+		local pick = cfg.pick[r.place]
+		if pick and (n >= 3 or rng:NextNumber() < cfg.alone) then
+			local had = S.opened.have(life)
+			local report = sim.newReport()
+			local rank = math.clamp(math.min(ev.rank, own + 1), 1, 6)
+			sim:applyResult(life, { loot = { rank = rank, chance = 1, minStars = pick.minStars, shinyBoost = pick.shiny } }, report)
+			for _, it in S.opened.card(life, had, { title = "", report = report }).list do
+				if it.kind == "item" then
+					local def = gear[it.id]
+					table.insert(pay.items, { id = it.id, name = it.name, text = string.format("First pick, #%d. %s", r.place, it.line or ""), color = def and RARE[def.rarity] or RARE.rare })
+				end
+			end
+		end
+		-- SOMETHING OF THE MONARCH'S OWN
+		if rng:NextNumber() >= (cfg.own[r.place] or cfg.own[#cfg.own]) then
+			return
+		end
+		local class = nil
+		for _, c in Regalia.CLASSES do
+			if life.flags["class_" .. c] then
+				class = c
+			end
+		end
+		local function has(kind: string, id: string): boolean
+			for _, bag in { life.stash or {}, life.wardrobe or {}, life.gear or {} } do
+				for _, x in bag do
+					if x == id or (kind == "weapon" and type(x) == "string" and Weapons.parse(x) == id) then
+						return true
+					end
+				end
+			end
+			return false
+		end
+		local got = class and Regalia.roll(function()
+			return rng:NextNumber()
+		end, ev.lord.id, class, has, own < 5)
+		if not got then
+			return
+		end
+		local f = Regalia.byId[ev.lord.id]
+		if got.kind == "weapon" then
+			local id = Weapons.gearId(got.id, cfg.stars, false)
+			if not gear[id] then
+				return
+			end
+			life.stash = life.stash or {}
+			table.insert(life.stash, id)
+			table.insert(pay.items, 1, { id = id, name = gear[id].name, text = string.format("%s left it behind. Hold it, and its three moves are yours.", ev.lord.name), color = f.color })
+		elseif gear[got.id] and sim:giveGear(life, got.id, {}) then
+			local text = if own < 5 then "Yours from A-rank on. Four pieces lend you its moves." else "Four pieces of it lend you its own three moves."
+			table.insert(pay.items, 1, { id = got.id, name = gear[got.id].name, text = text, color = f.color })
+		end
+		pay.own = got
+	end
+
 	function Sp.pay(ev: any, outcome: string)
 		if ev.paid then
 			return
@@ -27,18 +97,20 @@ function Spoils.install(I: any): any
 		local list = ev.tally:ranking()
 		local top = ev.tally:top(5)
 		local part = if won then 1 elseif outcome == "lost" then cfg.lost else cfg.lost * 0.5
-		local n = 0
+		-- (who took part, and what they did on average, each for their own rank)
+		local n, all = 0, 0
 		for _, r in list do
-			if r.share >= cfg.share then
+			if r.effort >= cfg.effort then
 				n += 1
+				all += r.effort
 			end
 		end
 		for _, r in list do
 			local player = r.player
 			local session = player.Parent and S.sessions[player]
-			if session and r.share >= cfg.share then
+			if session and r.effort >= cfg.effort then
 				local own = math.clamp(math.max(1, E.rankOfPlayer(player)), 1, 6)
-				local rel = math.clamp(r.share * n, 0.3, 2.5)
+				local rel = math.clamp(r.effort / (all / n), 0.3, 2.5)
 				local f = (0.5 + 0.5 * rel) * part
 				local pay = {
 					xp = math.floor(cfg.xp[math.clamp(ev.rank, 1, 6)] * f + 0.5),
@@ -52,9 +124,17 @@ function Spoils.install(I: any): any
 				ev.paid[player] = pay
 				pay.items = {}
 				if won and Sp.treasure then
-					local ok, err = pcall(Sp.treasure, ev, player, session, r, n, pay)
+					local ok, err = pcall(Sp.treasure, ev, player, session, r, n, pay, own)
 					if not ok then
 						warn("[Invasion] spoils: " .. tostring(err))
+					end
+					if #pay.items > 0 then
+						-- (into the life's own story, and their bag on the screen is brought up to date)
+						local names = {}
+						for _, it in pay.items do
+							table.insert(names, it.name)
+						end
+						Kit.grant(L, player, { log = string.format("%s fell. In what was left you found: %s.", ev.lord.name, table.concat(names, ", ")) })
 					end
 				end
 			end
@@ -76,12 +156,10 @@ function Spoils.install(I: any): any
 				won = won, outcome = outcome, lord = ev.lord.id, rank = ev.rank, line = ev.lord.says[if won then "won" else "lost"],
 				place = mine and mine.place, of = math.max(n, #list), dealt = mine and math.floor(mine.dealt) or 0, best = mine and math.floor(mine.best) or 0, helped = mine and math.floor(mine.helped) or 0,
 				share = mine and mine.share or 0, top = rows,
-				money = pay and pay.money, xp = pay and pay.xp, shards = pay and pay.shards, items = pay and pay.items, chest = pay and pay.chest,
+				money = pay and pay.money, xp = pay and pay.xp, shards = pay and pay.shards, items = pay and pay.items,
 				seconds = math.floor(I.serverNow() - ev.opened),
 			} } })
 		end
-		_ = Kit
-		_ = rng
 	end
 	return Sp
 end

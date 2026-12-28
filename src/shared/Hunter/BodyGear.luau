@@ -242,6 +242,12 @@ BodyGear.SETS = {
 	} },
 }
 
+-- what a fallen Monarch leaves behind (Hunter/Invasion/Regalia): a set for each of the four and each class. Each
+-- has the numbers of one of the sets above (twin), and comes from nowhere else (from)
+for _, s in (require(script.Parent:WaitForChild("Invasion"):WaitForChild("Regalia")) :: any).sets(BodyGear.SETS) do
+	table.insert(BodyGear.SETS, s)
+end
+
 function BodyGear.slug(name: string): string
 	local s = string.gsub(string.lower(string.gsub(name, "'", "")), "[^%w]+", "_")
 	return (string.gsub(string.gsub(s, "^_+", ""), "_+$", ""))
@@ -253,8 +259,9 @@ BodyGear.byId = {} :: { [string]: any }
 for _, s in BodyGear.SETS do
 	for _, p in s[14] do
 		local e = {
-			id = "wr_" .. BodyGear.slug(p[2]), name = p[2], slot = p[1], spot = BodyGear.SPOT[p[1]], model = p[3], line = p[4], desc = p[5],
+			id = "wr_" .. (p[6] or BodyGear.slug(p[2])), name = p[2], slot = p[1], spot = BodyGear.SPOT[p[1]], model = p[3], line = p[4], desc = p[5],
 			grade = s[4], rarity = s[5], class = s[6], set = s[1], two = s[7], color = s[9], glow = s[10],
+			only = s.from, lord = s.lord, twin = s.twin,
 		}
 		table.insert(BodyGear.list, e)
 		BodyGear.byId[e.id] = e

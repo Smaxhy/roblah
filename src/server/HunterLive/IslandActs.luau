@@ -256,6 +256,7 @@ function Acts.install(c: any): any
 			A.tide.step(now)
 			A.grey.step(now)
 			A.wings.step(now)
+			A.sixth.step(now)
 			if ops.camp and ops.camp.lost and not A.fled then
 				-- (the camp is overrun: whoever stood there is down at the boats now)
 				A.fled = true
@@ -268,6 +269,7 @@ function Acts.install(c: any): any
 		end
 		A.grey.hold(dt)
 		A.wings.hold(dt)
+		A.sixth.hold(dt)
 		-- (the clocks of the stage, the camp and the two calls wait for it)
 		local ev = ops.ev
 		if ev.stageAt then
@@ -949,11 +951,13 @@ function Acts.install(c: any): any
 	-- ── ACT THREE: the wind on the stair, and Miss Maud in the glass (IslandWings) ──
 	A.wings = (require(script.Parent:WaitForChild("IslandWings")) :: any).install(c, A, help)
 	-- ── ACT FOUR: her fight with everybody who was saved, and the end (IslandLast) ──
+	-- (on Jeju: a stone grandfather who never had a heart, and fire on the stair)
+	A.sixth = (require(script.Parent:WaitForChild("IslandSixth")) :: any).install(c, A, help)
 	A.last = (require(script.Parent:WaitForChild("IslandLast")) :: any).install(c, A, help)
 	A.fight, A.finish, A.home = A.last.fight, A.last.finish, A.last.home
 	-- (the stair is clear: is there still something to be decided down there?)
 	function A.below(now: number): boolean
-		return A.wings.below(now)
+		return A.wings.below(now) or A.sixth.below(now)
 	end
 
 	-- ── a task done, a task lost ──
@@ -1033,6 +1037,17 @@ function Acts.install(c: any): any
 			shows(k.id, true)
 		end
 	end
+	-- (the mod menu: as if a crew had saved everybody there is to save, for somebody who starts at the end)
+	function A.saveAll()
+		for _, k in T.keep do
+			if not k.loss then
+				A.saved[k.id], A.gone[k.id] = true, nil
+				if k.of then
+					A.count[k.id] = k.of
+				end
+			end
+		end
+	end
 	function A.lost(g: any)
 		local k = keepOf(g.def.id)
 		if k and not A.gone[k.id] and not A.saved[k.id] then
@@ -1042,7 +1057,8 @@ function Acts.install(c: any): any
 	end
 
 	-- something to see on yourself for each act (once for a record, like the island's mantle: IslandOps, pay)
-	function A.pay(act: number)
+	-- (after: said that many seconds later; it is theirs at once)
+	function A.pay(act: number, after: number?)
 		local g = T.pay and T.pay[act]
 		if not g or not (L.sim.pack.gear and L.sim.pack.gear[g.wear]) then
 			return
@@ -1059,7 +1075,17 @@ function Acts.install(c: any): any
 					end)
 					if ok and got then
 						data.islandWear[key] = true
-						Kit.grant(L, p, { log = g.say }, g.say)
+						local say = if g.needs and not A.saved[g.needs] then g.other else g.say
+						if after then
+							Kit.grant(L, p, { log = say }, nil)
+							task.delay(after, function()
+								if p.Parent then
+									Kit.grant(L, p, {}, say)
+								end
+							end)
+						else
+							Kit.grant(L, p, { log = say }, say)
+						end
 					end
 				end
 			end
@@ -1097,6 +1123,7 @@ function Acts.install(c: any): any
 			-- down in the hall: whatever nobody went to is gone
 			A.act = 4
 			A.wings.over()
+			A.sixth.over()
 			A.pay(3)
 			for _, g in ops.goals do
 				if g.state ~= "done" then
@@ -1160,7 +1187,7 @@ function Acts.install(c: any): any
 			v.marks, v.markNames = marks, names
 			return true
 		end
-		if A.last.view(player, v) or A.wings.view(player, v) then
+		if A.last.view(player, v) or A.wings.view(player, v) or A.sixth.view(player, v) then
 			return true
 		end
 		return A.grey.view(player, v) or A.tide.view(player, v)
@@ -1213,6 +1240,7 @@ function Acts.install(c: any): any
 		A.tide.clear()
 		A.grey.clear()
 		A.wings.clear()
+		A.sixth.clear()
 		A.last.clear()
 		for id in table.clone(A.who) do
 			leave(id)

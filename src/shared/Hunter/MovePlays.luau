@@ -1700,4 +1700,17 @@ return {
 	wt_whip_coil_sweep = "tether leash",
 	wx_whip_lashing_storm = "tether leash drawn",
 	wt_whip_chain_lash = "drain leash",
+	-- what a fallen Monarch leaves behind (Hunter/Invasion/Regalia): its own attacks, in a Hunter's hands
+	reg_falling_bells = "called stones held",
+	reg_three_tolls = "pulse rings held",
+	reg_last_bell = "charge quake held",
+	reg_glass_rain = "loose rain slowed",
+	reg_walls_of_glass = "fence triangle slowed",
+	reg_sky_shatters = "lob cluster slowed",
+	reg_left_then_right = "echo shade lifted",
+	reg_red_seeds = "plant ground eaten",
+	reg_last_harvest = "sweep wheel eaten",
+	reg_the_anchor = "hook from slowed",
+	reg_whirlpool = "inout spot slowed",
+	reg_sea_above = "roller tide shoved",
 }

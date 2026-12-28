@@ -139,6 +139,10 @@ T.WEAPON = {
 for id, trait in Gate.TRAIT_OF do
 	T.WEAPON[id] = trait
 end
+-- (a fallen Monarch's: Hunter/Invasion/Regalia)
+for id, passive in (require(script.Parent:WaitForChild("Invasion"):WaitForChild("Regalia")) :: any).PASSIVE do
+	T.WEAPON[id] = passive
+end
 
 function T.of(base: any): any?
 	local id = type(base) == "string" and T.WEAPON[base] or nil

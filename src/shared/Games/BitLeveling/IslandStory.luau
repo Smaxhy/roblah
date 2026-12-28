@@ -3,11 +3,15 @@
 	is IslandArcs' (its stages, tasks and numbers); this says who it is about, what they stand to lose and
 	what is said. server/HunterLive/IslandActs tells it, client/SaltwindFilm films it.
 
-	Four acts, one film in each (never more than eight seconds):
+	Four acts, one film in each (never more than eight seconds). Saltwind, and Jeju:
 	  1 THE CROSSING   the boat: who is on it, people in the water, where to land; and the landing
+	                   (Jeju: the ferry under falling stones, and a girl in a crate)
 	  2 THE TIDE       the eight tasks. What is done first is saved, what is left goes
+	                   (THE GREY: people lost in the ash, and one of two hands for each)
 	  3 THE WINGS      dusk, the way down, and somebody from the boat in the glass
+	                   (THE SIXTH: fire on the stair, and a stone man without a heart)
 	  4 THE QUEEN      whoever was saved does something in her fight; the end is told by who lived
+	                   (THE DRAKE: the same; snow, or the last ferry)
 
 	  cast    the people with a name. look: fields of Hunter/Looks. Each is this game's own
 	  ride    the boat: how long, who stands where (studs from her keel: +x right, -z ahead), what they say
@@ -176,7 +180,13 @@ Story.ARC = {
 		-- down with the radio from the Tern: whoever can't be in the hall speaks out of it. up: they stand on the
 		-- step that runs round the hall, by the way in from the comb
 		last = {
-			radio = { 92, -604, up = 2.4 },
+			voice = "ros", radio = { 92, -604, up = 2.4 },
+			-- (what a life keeps of it, and the card that comes a year later: Events/Tale_Salt. both: two of them together)
+			flag = "isle_sw", tale = "tl_salt_1", both = { isle_sw_both = { "birk", "min" } },
+			-- (who has to have been saved to be there, by any of these; and whose own line changes with whom)
+			needs = { hollis = { "hollis", "light" }, min = { "min" }, maud = { "maud" }, birk = { "birk" } },
+			with_ = { ros = "birk", tilda = "hollis", maud = "min" },
+			order = { "ros", "birk", "maud", "min", "tilda", "hollis", "corin" }, stays = "ros",
 			hall = {
 				ros = { at = { 95, -611, up = 2.4 }, look = { 188, -570 } },
 				birk = { at = { 99, -619, up = 2.4 }, look = { 188, -570 } },
@@ -200,6 +210,8 @@ Story.ARC = {
 			-- mountain higher than this comes down)
 			wait = { won = 5.2, lost = 2.4 },
 			crew = { 60, 812, gap = 5, look = { 60, 846 } },
+			face = { 60, 780 }, stream = { 60, 836 }, count = { "pier", "street", "water" }, ends = { bell = "bell", light = "light" },
+			home = "%d people came home on the boats.",
 			glass = 230,
 			pier = {
 				ros = { { 66, 846 }, "He was sick the whole way over. Look at him. Isn't he lovely?", "I'll wait a bit longer. There's always another boat." },
@@ -246,7 +258,7 @@ Story.ARC = {
 	},
 
 	-- ══ JEJU: THE MOUNTAIN WAKES ══ ash instead of glass, stone instead of wings. The grandfathers of the island are
-	-- asleep: each is missing his heart. What is written so far: act one. The rest of the operation is as it was
+	-- asleep: each is missing his heart. All four acts are written
 	jeju = {
 		cast = {
 			baek = { name = "Captain Baek", look = { skin = "honey", face = "tired", hair = "k_crew", hairDye = "silver", beard = "moustache", top = "jacket", topColor = "orange", trim = "white", bottom = "cargo", bottomColor = "charcoal", shoes = "boots", extra = "cap", build = "heavy", figure = "masculine", eyes = "dark" } },
@@ -364,17 +376,96 @@ Story.ARC = {
 				none = "The ash lifts. Nobody else came in. There are little lamps out there, on the ground.",
 			},
 		},
+		-- ── ACT THREE: THE SIXTH GRANDFATHER ── the mountain splits at dusk (film) and fire runs down its stair.
+		-- At the foot stands one more stone grandfather, half carved: Mason Ko's. He never had a heart. Give him one of
+		-- the others', and he walks up before you, and holds the fire back with both hands
+		sixth = {
+			name = "The Sixth Grandfather",
+			-- the stair, from the village up to the rim (server/HunterLive/Jeju, paths)
+			way = { { 0, 18, 490 }, { -64, 34, 390 }, { 60, 50, 300 }, { -80, 76, 226 }, { 96, 112, 166 }, { -92, 150, 104 }, { 88, 188, 46 }, { -66, 218, 2 }, { 0, 234, -56 }, { 0, 234, -110 } },
+			seat = { -66, 380 }, look = { -20, 440 },
+			first = 9, every = 21, warn = 3, speed = 88, ahead = 130, -- (the fire: seconds; how fast it runs; how far above the first of you it starts)
+			half = 7.5, wide = 26, hurt = 0.11, bathe = 2.8, open = 1.3, -- (how broad it is; what it takes; what lives in fire stands still so long, and takes this much more)
+			wakes = 3.4, pace = 7.5, near = 48, foe = 17, short = 30, circle = 17, top = 62, wait = 45,
+			ko = { at = { -54, 390 }, look = { -30, 430 },
+				open = "This is him. The sixth. I started him when my son was born, and I stopped when... I stopped.",
+				none = "This is him. The sixth. All he needs is a heart, and there isn't one awake to ask." },
+			choice = {
+				seconds = 26, near = 80,
+				ask = "Mason Ko's sixth grandfather has no heart. Give him one of the others'?",
+				-- (the first is what a draw means)
+				{ id = "wake", mark = "Give him a heart", board = "GIVE HIM A HEART\nHe walks before you and holds the fire. One grandfather goes dark.", at = { -46, 398 }, look = { -22, 440 }, color = { 255, 196, 104 }, verb = "Give him a heart",
+					said = "%s gives him his. ...Look. Look! He has his mouth open. I never finished his mouth." },
+				{ id = "sleep", mark = "Let him sleep", board = "LET HIM SLEEP\nThe others stay awake. Keep to the edge of the stair.", at = { -76, 404 }, look = { -40, 444 }, color = { 129, 200, 255 }, verb = "Let him sleep",
+					said = "No. You're right. The others have only just woken up. ...Keep to the edge, all of you." },
+				own = "Then he has mine. The small one, that I kept. ...Look. Look! He opens his eyes.",
+				none = "They've gone up already? Then he sleeps. Keep to the edge! The edge!",
+			},
+			say = "FIRE ON THE STAIR! Get behind him, or to the edge.", edge = "FIRE ON THE STAIR! Get to the edge.", good = "Good. Stay behind him.",
+			walks = "Go up with the sixth grandfather. He holds the fire. Magma hearts left: %d.",
+			held = "He can't get past. Clear his way. Magma hearts left: %d.",
+			alone = "He waits for you. He only walks where somebody walks with him. Hearts left: %d.",
+			last = "The way is clear. He's nearly at the top.",
+		},
 		camp = {
 			people = { who = { { "pil", { 22, 582 }, { 0, 620 }, "I stayed with my trees until the last one had a wet blanket on. They're only trees. I know." } }, more = { { 28, 588 }, { 26, 576 } } },
+		},
+
+		-- ── ACT FOUR: THE DRAKE ── he sits in the crater. Granny Oh has come up all those steps, and she isn't the
+		-- only one: whoever was saved does something in the fight. Then the quay: snow on the mountain, or the last ferry
+		last = {
+			voice = "oh", radio = { -25, -70 },
+			flag = "isle_jj", tale = "tl_tangerine_1", both = { isle_jj_both = { "boram", "cloud" } },
+			needs = { boram = { "boram" }, sun = { "sun", "people" } },
+			with_ = { boram = "cloud", ko = "sixth", yuna = "medicine" },
+			order = { "baek", "oh", "ko", "yuna", "boram", "sun", "pil" }, stays = "oh",
+			hall = {
+				oh = { at = { -19, -68 }, look = { 0, -150 } },
+				ko = { at = { 20, -68 }, look = { 0, -150 } },
+				yuna = { at = { 12, -64 }, look = { 0, -150 } },
+				boram = { at = { -11, -63 }, look = { 0, -150 } },
+			},
+			pony = { -6.5, -64 },
+			with = "Six hundred and forty steps. At my age. ...There he is. Isn't he rude? Don't worry. We've all come.",
+			alone = "I came up on my own. ...I'd rather hoped there'd be more of us. Never mind. Chins up.",
+			helps = {
+				{ id = "people", part = 1, after = 6, who = "oh", kind = "steam", line = "You look warm, young man. ...DIVERS! BUCKETS!", hud = "The divers' seawater put out his guard." },
+				{ id = "grey", part = 1, after = 26, who = "radio", kind = "rim", edge = 46, most = 5, line = "It's us! From the ash! You held our hands. Look up! We've brought all the lamps!", hud = "The people you led home hold the rim with their lamps. It falls in less far." },
+				{ id = "light", part = 2, after = 5, who = "radio", kind = "light", seconds = 3, line = "Hello? I've got the big lamp out on the cape. I'm going to shine it at him. Is that allowed?", hud = "He can't see! Hit him now." },
+				{ id = "medicine", part = 2, after = 26, who = "yuna", kind = "heal", share = 0.2, line = "Stand still, all of you! I did not carry six boxes up here to take them home again!", hud = "Nurse Yuna's medicine. You can breathe again." },
+				{ id = "cloud", part = 3, after = 6, who = "boram", kind = "bell", share = 0.34, most = 6, line = "Shake, Cloud! Shake! ...They like his bell! Everybody likes his bell!", hud = "Cloud's bell leads some of them away." },
+				{ id = "sixth", part = 4, after = 16, who = "ko", kind = "hold", walk = 2.6, seconds = 5, open = 1.2, line = "He's getting up. I didn't ask him to. Did you ask him? ...HE'S GOT HIM!", hud = "The sixth grandfather holds him! Hit him now." },
+			},
+			guards = 4,
+			wait = { won = 5.2, lost = 2.4 },
+			light = { home = "home", away = "away" }, snow = true,
+			crew = { 0, 762, gap = 5, look = { 0, 792 } },
+			face = { 0, 720 }, stream = { 0, 786 }, count = { "quay", "grey" }, ends = { sixth = "sixth", cloud = "cloud", light = "light" },
+			home = "%d people came home on the ferries.",
+			pier = {
+				baek = { { 6, 790 }, "Snow! In my engine! ...Look at me. I'm happy about snow in my engine." },
+				oh = { { 2, 792 }, "It's stopped growling. I told it to. I told it for four days." },
+				ko = { { -4, 790 }, "He won't come down. He likes it up there. ...I finished his mouth. He's smiling.", "I'll go up again on Sunday, with my chisel. He's waited long enough for a mouth." },
+				yuna = { { 9, 786 }, "Nobody needs me. For the first time in four days, nobody needs me. Can I sit down?", "I've used my own scarf as a bandage. It's a good scarf. It's a very good bandage." },
+				boram = { { -8, 787 }, "Cloud's had nine tangerines. He isn't sorry. I am, a bit.", "Ponies know the way. So I'm waiting. Somebody has to be here when he comes." },
+				sun = { { -1, 785 }, "Fifty years I've dived here. It's never been this quiet. I don't trust it." },
+				pil = { { 12, 789 }, "Every tree's still got its blanket on. They can keep them. It's cold up there." },
+			},
 		},
 
 		films = {
 			crossing = { seconds = 8, kicker = "ACT ONE", title = "JEJU", sub = "Ash on the water" },
 			grey = { seconds = 8, kicker = "ACT TWO", title = "THE GREY", sub = "The mountain breathes out" },
+			stair = { seconds = 8, kicker = "ACT THREE", title = "THE SIXTH", sub = "Fire on the crater stair" },
+			home = { seconds = 8, kicker = "THE END", title = "SNOW", sub = "%d people came home" },
+			away = { seconds = 8, kicker = "THE END", title = "THE LAST FERRY", sub = "%d people are on it" },
 		},
 		pay = {
 			{ wear = "wr_deep_pearl_cord", say = "Granny Oh hung a pearl round your neck. She found it when she was nine." },
 			{ wear = "wr_tangerine_sprig", say = "Uncle Pil's pickers tucked a tangerine leaf behind your ear. It means: one of us." },
+			{ wear = "wr_stone_cuff", say = "Mason Ko closed a cuff of black stone round your wrist. He cut it while you were up there." },
+			-- (won: said on the quay, after the film. client/SmallFriend)
+			{ wear = "wr_little_grandfather", needs = "sixth", say = "The sixth grandfather put a warm pebble in your hand. Look behind you.", other = "Mason Ko cut you a pebble from the stone that slept. It's warm. Look behind you." },
 		},
 		keep = {
 			{ id = "people", goal = "people", name = "the divers and the pickers", people = 9 },
@@ -383,10 +474,33 @@ Story.ARC = {
 			{ id = "grey", name = "out of the ash", of = 5 },
 			{ id = "boram", name = "Boram", people = 1 },
 			{ id = "cloud", name = "Cloud the pony" },
+			{ id = "sixth", name = "the sixth grandfather" },
+			{ id = "ward", name = "one grandfather's heart", loss = true }, -- (never saved: what the sixth one costs)
 			{ id = "medicine", name = "the medicine" },
 			{ id = "quay", name = "from the quay", of = 4 },
 		},
 	},
 }
+
+-- along a way of points { x, y, z }, `s` studs from its start (flat): how long it is, the place, and which way it goes
+function Story.along(way: any, s: number): (number, Vector3, Vector3)
+	local gone, at, dir = 0, Vector3.new(way[1][1], way[1][2], way[1][3]), Vector3.new(0, 0, -1)
+	local found = false
+	for i = 1, #way - 1 do
+		local a, b = way[i], way[i + 1]
+		local flat = Vector3.new(b[1] - a[1], 0, b[3] - a[3])
+		local long = flat.Magnitude
+		if not found and (s < gone + long or i == #way - 1) then
+			found = true
+			local k = math.clamp((s - gone) / math.max(1, long), 0, 1)
+			-- (flat on the pad at each bend, a slope between: server/HunterLive/IslandLand lays it so)
+			local pad = math.min(10, long * 0.3)
+			local up = math.clamp((k * long - pad) / math.max(1, long - pad * 2), 0, 1)
+			at, dir = Vector3.new(a[1] + flat.X * k, a[2] + (b[2] - a[2]) * up, a[3] + flat.Z * k), flat.Unit
+		end
+		gone += long
+	end
+	return gone, at, dir
+end
 
 return Story

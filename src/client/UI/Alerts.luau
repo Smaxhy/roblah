@@ -498,10 +498,8 @@ function Alerts.setTop(y: number?)
 	if y then
 		local inset, scale = 0, 1
 		pcall(function()
-			local g = (host :: Frame):FindFirstAncestorOfClass("ScreenGui")
-			if g and not g.IgnoreGuiInset then
-				inset = game:GetService("GuiService"):GetGuiInset().Y
-			end
+			-- (Roblox counts AbsolutePosition from under its own top bar, whatever the layer)
+			inset = game:GetService("GuiService"):GetGuiInset().Y
 			local sc = (host :: Frame).Parent and ((host :: Frame).Parent :: Instance):FindFirstChildOfClass("UIScale")
 			if sc and sc.Scale > 0 then
 				scale = sc.Scale

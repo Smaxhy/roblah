@@ -134,6 +134,9 @@ local function up(m: any): boolean
 	return m.model ~= nil and m.model.Parent ~= nil and m.hum.Health > 0
 end
 local function act(m: any, id: string?)
+	if m.formation and m.formation.plain then
+		return -- (this hall has no mind any more: what was on its way sets nothing on them)
+	end
 	m.model:SetAttribute("PackAct", id)
 	m.model:SetAttribute("PackAt", workspace:GetServerTimeNow())
 end

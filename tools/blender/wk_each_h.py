@@ -68,6 +68,15 @@ def _(d):  # the big one and the bigger one: a dome, a rim, a black knob, one de
     XL(d, "dark", [(0.2, 0.05), (0.27, 0.05), (0.3, 0.13), (0.37, 0.13), (0.4, 0.06)], 9, (0, y, 0), tone=0.5)
     XL(d, "glow", [(0.1, 0.045), (0.16, 0.045)], 7, (0, y + 0.3, 0.12))
     d.add("trim", hoop(r * 0.78, 0.03, 0.02, 18, axis="x").move(x=0.105, y=y))
+    # (and an ear on either side, to carry it to the table by: nothing else in the rack has ears)
+    for a in (52, -128):
+        s, c = math.sin(math.radians(a)), math.cos(math.radians(a))
+        P = []
+        for i in range(7):
+            t = math.radians(-90 + 30 * i)
+            u, v = r - 0.03 + 0.27 * math.cos(t), 0.27 * math.sin(t)
+            P.append((0.01, y + u * c - v * s, u * s + v * c))
+        d.add("dark", tube(P, 0.055, 6))
     RIMGRIP(d, y - r * 0.92, 0.12)
     points(d, y - 0.55 * r, y + r, -0.7 * r)
 
@@ -461,3 +470,453 @@ def _(d):  # two moths asleep on two needles; they open their wings when somebod
             y, z = q[j]
             TB(d, "fur", [(y, z), (y + 0.1, z + 0.09 * s)], 0.01, 3)
     points(d, 0.9, 2.05)
+
+
+# ── B ─────────────────────────────────────────────────────────────────────────
+@w("stag_katars", "katar", 4)
+def _(d):  # a stag beetle on each fist: its shell over the hand, its jaws ahead of it
+    q = 0.57
+    d.add("grip", shell(0.24, 0.62, q, q))
+    d.add("trim", shell(0.3, 0.38, q + 0.03, q + 0.03))
+    # (the wing cases, split down the middle; the head)
+    for s in (1, -1):
+        d.add("blade", loft([[[q + 0.02, 0.62, 0.02 * s], [q + 0.02, 0.6, 0.44 * s], [q + 0.1, 0.6, 0.34 * s], [q + 0.14, 0.62, 0.04 * s]], [[q + 0.04, 0.2, 0.02 * s], [q + 0.02, 0.2, 0.62 * s], [q + 0.24, 0.2, 0.4 * s], [q + 0.3, 0.2, 0.04 * s]], [[q + 0.02, -0.12, 0.02 * s], [q + 0.0, -0.12, 0.56 * s], [q + 0.16, -0.12, 0.36 * s], [q + 0.2, -0.12, 0.04 * s]]][::s]), wear=wearing(4))
+    d.add("trim", box(0.3, 0.26, 0.9, 0.06).move(q + 0.02, -0.24, 0), wear=0.011)
+    for s in (1, -1):
+        d.add("glow", ico(0.09, 1).move(q + 0.14, -0.26, 0.36 * s))
+    for nm, s in (("ShiftA", 1), ("ShiftB", -1)):
+        p = FL(d, nm, (q, -0.34, 0.3 * s))
+        P = [(q, y, z * s) for y, z in C((-0.32, 0.3), (-0.62, 0.62), (-1.1, 0.72), (-1.5, 0.44), (-1.66, 0.14), n=2)]
+        m = len(P)
+        d.add("blade", horn(P, [0.26 * (1 - (i / (m - 1)) ** 2) + 0.01 for i in range(m)], [0.2 * (1 - (i / (m - 1)) ** 2) + 0.01 for i in range(m)]), pivot=p, wear=wearing(4))
+        for a, b in (((-0.96, 0.64), (-0.92, 0.3)), ((-1.28, 0.56), (-1.2, 0.32))):
+            d.add("trim", horn([(q, a[0], a[1] * s), (q, (a[0] + b[0]) / 2 - 0.03, (a[1] + b[1]) / 2 * s), (q, b[0], b[1] * s)], [0.16, 0.1, 0.01], [0.12, 0.08, 0.01]), pivot=p)
+    for s in (1, -1):
+        d.add("trim", tube([(q + 0.1, -0.36, 0.1 * s), (q + 0.34, -0.52, 0.2 * s), (q + 0.4, -0.74, 0.14 * s)], [0.02, 0.018, 0.026], 4))
+    d.info["mirror"] = True
+    d.point("KnuckleR", (q, -0.4, 0)).point("Tip", (q, -1.62, 0)).point("EdgeTip", (q, -1.4, 0.5)).point("EdgeBase", (q, -0.5, 0.5))
+
+
+@w("kaleidoscope", "prism", 4)
+def _(d):  # a brass tube and, always just ahead of it, whatever it is showing you now
+    p = FL(d, "Core", (0, 0, 0), sway=(6, 0, 10), bob=0.05, period=4)
+    T = lambda q: q.rot("x", 62)
+    d.add("blade", T(lathe([(-0.74, 0.12), (-0.7, 0.17), (-0.3, 0.18), (0.1, 0.24), (0.4, 0.27)], 12)), pivot=p, wear=wearing(4))
+    for y, r in ((-0.68, 0.2), (-0.26, 0.21), (0.08, 0.27), (0.4, 0.32)):
+        d.add("trim", T(hoop(r, 0.07, 0.04, 14).move(y=y)), pivot=p, wear=0.01)
+    d.add("dark", T(lathe([(-0.76, 0.02), (-0.75, 0.1)], 10)), pivot=p, tone=0.3)
+    q = FL(d, "RingPivot", (0, 0.3, 0.56), spin=(0, 0, 0), sway=(0, 0, 60), period=6)
+    cols = ((236, 84, 110), (255, 190, 70), (110, 214, 130), (80, 170, 250), (176, 110, 240), (255, 240, 190))
+    for i, c in enumerate(cols):
+        g = "pane%d" % i
+        d.col(g, c)
+        d.soft.add(g)
+        for r0, r1, w_, t in ((0.06, 0.46, 0.15, 0.0), (0.4, 0.72, 0.1, 30)):
+            pane = FP([(r0, 0.0), ((r0 + r1) / 2, w_), (r1, 0.0), ((r0 + r1) / 2, -w_)], 0.02, 0.012, 0.012).rot("x", 60 * i + t).rot("y", 90)
+            d.add(g, T(pane.rot("x", -90).move(y=0.62 + (0.1 if t else 0))), pivot=q)
+    d.add("glow", T(gem(0.16, 0.24, 0.16, 6).move(y=0.62)), pivot=q)
+    d.point("Tip", (0, 0.6, 0.6))
+
+
+@w("paperknife", "spellblade", 4)
+def _(d):  # a letter opener as long as a sword, its point a pen's; pages come loose behind it as it goes
+    d.col("paper", (244, 238, 220))
+    d.soft.add("paper")
+    HI(d, 0.5, 0.074, pom=False)
+    LA(d, "trim", [(-0.66, 0.03), (-0.62, 0.11), (-0.54, 0.12), (-0.5, 0.07)], 8)
+    # (the guard: a page rolled at both ends)
+    PL(d, "paper", [(0.5, -0.5), (0.5, 0.5), (0.7, 0.5), (0.7, -0.5)][::-1], 0.012, 0.05, 0.04, wear=False)
+    for s in (1, -1):
+        d.add("paper", tube([(0, 0.6 + 0.12 * math.cos(a) * (1 - a / 14), (0.52 + 0.1 * math.sin(a) * (1 - a / 14)) * s) for a in [i * 0.9 for i in range(9)]], 0.045, 5))
+        d.add("trim", box(0.16, 0.24, 0.07, 0.02).move(0, 0.6, 0.38 * s), wear=0.01)
+    BL(d, [(0.7, 0.08), (0.7, -0.08), (1.0, -0.12), (2.3, -0.1), (2.46, -0.2), (2.72, -0.15), (3.3, 0.0), (2.72, 0.15), (2.46, 0.2), (2.3, 0.1), (1.0, 0.12)], 0.034, 0.05, holes=[NG(8, 0.05, 2.56, 0)])
+    LN(d, [(2.62, 0), (3.24, 0)], x=0.036, w=0.02, g="dark", tone=0.3)
+    LN(d, [(1.06, -0.03), (2.2, -0.03)], [(1.06, 0.03), (1.86, 0.03)], x=0.035, w=0.018)
+    p = FL(d, "Shards", (0, 1.4, 0.2), sway=(9, 6, 7), bob=0.06, period=2.6)
+    for i, (y, z, a) in enumerate(((0.98, 0.34, 24), (1.42, 0.42, -14), (1.9, 0.36, 34))):
+        d.add("paper", FP([(-0.15, -0.11), (-0.15, 0.11), (0.09, 0.11), (0.15, 0.04), (0.15, -0.11)], 0.01, 0.008, 0.007).rot("y", 20 * (i - 1)).rot("x", a).move(0.03 * (i - 1), y, z), pivot=p, tone=1.0 - 0.06 * i)
+        d.add("glow", ribs([[(0.012, 0.06, -0.06), (0.012, 0.06, 0.04)], [(0.012, 0.0, -0.06), (0.012, 0.0, 0.06)]], 0.02, 0.006).rot("y", 20 * (i - 1)).rot("x", a).move(0.03 * (i - 1), y, z), pivot=p)
+    points(d, 0.9, 3.3)
+
+
+@w("portcullis", "shieldspear", 4)
+def _(d):  # the last gate of a castle that isn't there: bars, points, and the arch it used to drop from
+    F.arming(d, 4, "spear")
+    arch = [(-0.5, -0.94)] + [(0.36 + 0.94 * math.sin(math.radians(a)), -0.94 * math.cos(math.radians(a))) for a in range(0, 181, 18)] + [(-0.5, 0.94)]
+    in_ = [(-0.5, 0.7)] + [(0.36 + 0.7 * math.sin(math.radians(a)), 0.7 * math.cos(math.radians(a))) for a in range(0, 181, 18)] + [(-0.5, -0.7)]
+    o = arch + in_
+    if area2(o) < 0:
+        o = o[::-1]
+    d.add("blade", plate(o, 0.03, 0.16, 0.1, two=False, cap=True), "L", wear=wearing(4))
+    for i in range(7):
+        a = math.radians(18 + 24 * i)
+        d.add("trim", box(0.06, 0.05, 0.26, 0.01).rot("x", math.degrees(a) - 90 + 90).move(0.16, 0.36 + 0.82 * math.sin(a), -0.82 * math.cos(a)), "L", tone=0.8)
+    for k in range(5):
+        z = -0.56 + 0.28 * k
+        top = 0.36 + 0.7 * math.sqrt(max(0, 1 - (z / 0.7) ** 2))
+        d.add("trim", box(0.11, top + 0.9, 0.1, 0.02).move(0.02, (top - 0.9) / 2, z), "L", wear=0.011)
+        d.add("trim", lathe([(-0.42, 0.003), (-0.12, 0.09), (0.0, 0.05)], 4).move(0.02, -0.86, z), "L")
+    for y in (-0.62, -0.24, 0.14, 0.52):
+        w_ = min(1.36, 2 * 0.7 * math.sqrt(max(0.05, 1 - (max(0, y - 0.36) / 0.7) ** 2)))
+        d.add("trim", box(0.09, 0.09, w_, 0.02).move(0.07, y, 0), "L", wear=0.011)
+        for k in range(5):
+            z = -0.56 + 0.28 * k
+            if abs(z) < w_ / 2:
+                d.add("cap", ico(0.045, 0).move(0.13, y, z), "L")
+    shield_back(d, 4, 1.4)
+    d.point("ShieldFace", (0.3, 0, 0), "L")
+    d.add("glow", FP(STAR(4, 0.09, 0.24), 0.05, 0.02, 0.02).move(0.19, 1.16, 0), "L")
+    d.add("glow", box(0.03, 0.05, 1.2).move(0.1, -0.44, 0), "L", tone=0.8)
+
+
+@w("boiler_fists", "gauntlets", 4)
+def _(d):  # a boiler on each arm: two gauges, one valve, and a chimney by the elbow
+    q = KN(d, big=0.02)
+    d.add("blade", shell(0.18, 0.98, q + 0.1, q + 0.1), wear=wearing(4))
+    for y in (0.22, 0.58, 0.94):
+        d.add("trim", shell(y - 0.05, y + 0.05, q + 0.15, q + 0.15), wear=0.011)
+        for z in (-0.44, -0.15, 0.15, 0.44):
+            d.add("cap", ico(0.035, 0).move(q + 0.17, y, z))
+    for i in range(4):
+        z = (i - 1.5) * 0.26
+        d.add("trim", tube([(q + 0.12, 0.2, z), (q + 0.26, 0.06, z), (q + 0.2, -0.1, z)], 0.05, 6))
+        d.add("blade", lathe([(0, 0.09), (0.12, 0.11), (0.18, 0.08)], 8).rot("z", 180).move(q + 0.02, -0.04, z), wear=wearing(4))
+    d.add("trim", lathe([(0, 0.17), (0.06, 0.18), (0.08, 0.14)], 12).rot("z", -90).move(q + 0.12, 0.4, -0.02), wear=0.01)
+    d.col("dial", (246, 240, 222))
+    d.soft.add("dial")
+    d.add("dial", lathe([(0.0, 0.14), (0.02, 0.13)], 12).rot("z", -90).move(q + 0.19, 0.4, -0.02))
+    # (the needle climbs: one stroke after another round the dial)
+    for i in range(5):
+        p = FL(d, "Grow%d" % (i + 1), (0, 0, 0))
+        a = math.radians(-120 + 60 * i)
+        d.add("glow", ribs([[(0, 0.07 * math.cos(a), 0.07 * math.sin(a)), (0, 0.125 * math.cos(a), 0.125 * math.sin(a))]], 0.035, 0.012, two=False).move(q + 0.215, 0.4, -0.02), pivot=p)
+    d.add("glow", box(0.03, 0.12, 0.34, 0.01).move(q + 0.12, 0.74, 0.0))
+    d.add("trim", lathe([(0.0, 0.1), (0.42, 0.09), (0.44, 0.14), (0.54, 0.15), (0.56, 0.08)], 8).move(q + 0.06, 0.92, 0.36), wear=0.011)
+    RG(d, 0.13, 0.035, 0.03, y=0.72, axis="x", g="dark", n=10, x=q + 0.2, z=-0.42)
+
+
+@w("late_bloomer", "lotus", 4)
+def _(d):  # shut tight in the bag; it opens a ring of petals at a time for whoever looks after people
+    top = PO(d, 1.85, 2.1, 0.08, off=0.85)
+    d.soft |= {"petal", "petal2"}
+    d.col("petal", (246, 176, 204)).col("petal2", (252, 220, 230))
+    TB(d, "blade", [(0.055 * math.cos(u * 9), top - 1.0 + 1.0 * u, 0.1 * math.sin(u * 9)) for u in [i / 14 for i in range(15)]], 0.03, 4)
+    d.add("blade", lathe([(top - 0.12, 0.09), (top + 0.02, 0.2), (top + 0.1, 0.18)], 9))
+    d.add("glow", lathe([(top + 0.06, 0.1), (top + 0.24, 0.19), (top + 0.44, 0.13), (top + 0.6, 0.01)], 8))
+    # (the bud's own leaves, then five rings: each opens wider than the last)
+    P, _g = petal([(0.12, top), (0.24, top + 0.2), (0.17, top + 0.6)], [0.12, 0.26, 0.02], cup=0.4, thick=0.02)
+    d.add("petal2", round__(P, 5))
+    for i, (g, n, r, h, w_, st) in enumerate((("petal", 6, 0.42, 0.66, 0.34, 30), ("petal2", 6, 0.62, 0.62, 0.4, 0), ("petal", 7, 0.82, 0.5, 0.44, 20), ("petal2", 8, 0.98, 0.32, 0.46, 0), ("blade", 7, 1.12, 0.06, 0.4, 25))):
+        nm = FL(d, "Grow%d" % (i + 1), (0, 0, 0))
+        P, _g = petal([(0.14, top + 0.02 - 0.03 * i), (r * 0.62, top + h * (0.34 - 0.03 * i)), (r, top + h)], [0.14, w_, 0.02], cup=0.3, thick=0.022)
+        d.add(g, round__(P, n, st), pivot=nm)
+    for a, y in ((20, top - 0.34), (200, top - 0.62)):
+        d.add("blade", FP(NG(9, 0.26, 0.0, 0.32), 0.02, 0.03, 0.01).rot("z", 90).rot("y", a).move(y=y))
+    d.point("Star", (0, top + 0.4, 0)).point("Core", (0, top + 0.4, 0)).point("Tip", (0, top + 0.7, 0))
+
+
+@w("leaf_axes", "throwingaxes", 4)
+def _(d):  # two oak leaves that fell with a good deal more purpose than the rest
+    d.info["view"] = "side"
+    HI(d, 0.46, 0.08, pom=False)
+    d.add("trim", lathe([(-0.2, 0.01), (-0.12, 0.09), (0.0, 0.14), (0.05, 0.13)], 8).move(y=-0.5))
+    d.add("wood", lathe([(0.03, 0.16), (0.1, 0.13), (0.14, 0.05)], 8).move(y=-0.5))
+    TB(d, "wood", C((0.44, 0.0), (0.8, 0.04), (1.1, -0.06), n=1), [0.07, 0.06, 0.055, 0.05, 0.045], 6)
+    leaf = [(0.62, 0.0), (0.66, -0.2), (0.62, -0.42), (0.82, -0.5), (0.98, -0.4), (0.98, -0.72), (1.24, -0.82), (1.36, -0.6), (1.44, -0.86), (1.7, -0.8), (1.68, -0.54), (1.86, -0.6), (2.02, -0.34), (1.8, -0.14), (1.94, 0.04), (1.72, 0.22), (1.5, 0.12), (1.46, 0.36), (1.2, 0.38), (1.12, 0.16), (0.94, 0.26), (0.8, 0.12)]
+    if area2(leaf) < 0:
+        leaf = leaf[::-1]
+    BL(d, leaf, 0.05, 0.06)
+    LN(d, C((0.7, -0.02), (1.2, -0.14), (1.86, -0.3)), [(1.0, -0.1), (0.8, -0.38)], [(1.24, -0.16), (1.18, -0.66)], [(1.48, -0.2), (1.6, -0.68)], [(1.1, -0.12), (1.3, 0.24)], [(1.42, -0.18), (1.74, 0.08)], x=0.05, w=0.026)
+    points(d, 0.9, 1.9, -0.5, -0.6)
+
+
+# ── A ─────────────────────────────────────────────────────────────────────────
+@w("night_shutters", "tonfa", 4)
+def _(d):  # window shutters from a house nobody comes out of; light leaks through the slats
+    y1, y0 = 2.1, -0.95
+    LA(d, "wood", [(y0 - 0.05, 0.08), (y0, 0.1), (y1 - 0.04, 0.1), (y1, 0.07)], 8)
+    d.add("grip", lathe([(0.0, 0.08), (0.95, 0.08)], 8).rot("z", 90), tone=0.9)
+    d.add("cap", ico(0.13, 1).move(-1.0, 0, 0))
+    fr = [(y0 + 0.2, -0.1), (y1 - 0.3, -0.1), (y1 - 0.06, -0.4), (y1 - 0.3, -0.72), (y0 + 0.2, -0.72)]
+    fr = fr if area2(fr) > 0 else fr[::-1]
+    PL(d, "blade", fr, 0.03, 0.06, 0.04, holes=[inset(fr, 0.1)])
+    IN(d, inset(fr, 0.09), x=-0.004, g="glow", h=0.008, tone=0.8)
+    n = 9
+    for i in range(n):
+        y = y0 + 0.38 + (y1 - y0 - 0.95) * i / (n - 1)
+        d.add("blade", box(0.03, 0.24, 0.46, 0.008).rot("z", 32).move(0, y, -0.41), wear=None, tone=0.84 + 0.16 * (i % 2))
+    BL(d, [(y0 + 0.2, -0.7), (y1 - 0.34, -0.7), (y1 + 0.34, -0.34), (y1 - 0.2, -0.86), (y0 + 0.3, -0.86)][::-1], 0.03, 0.05, g="trim")
+    for y in (y0 + 0.4, 0.5, y1 - 0.5):
+        LA(d, "trim", [(y - 0.08, 0.12), (y + 0.08, 0.12)], 8, wear=False)
+        BX(d, "trim", (0.06, 0.12, 0.2), (0.05, y, -0.14), 0.015)
+    d.info["mirror"], d.info["oneEdge"], d.info["carry"], d.info["flat"] = True, True, "hips", "z"
+    points(d, y0 + 0.3, y1 + 0.3, -0.8, -0.4)
+    d.point("KnuckleR", (0, y1, 0))
+
+
+@w("thin_moon", "karambit", 4)
+def _(d):  # a moon two nights old, held by its dark side; one star has never left it
+    HI(d, 0.44, 0.078, pom=False)
+    RG(d, 0.17, 0.07, 0.05, y=-0.62, axis="x", n=12)
+    d.add("glow", ico(0.05, 0).move(0, -0.8, 0))
+    y, z, r = 1.26, -0.12, 0.86
+    outer = [(y + r * math.cos(math.radians(a)), z + r * math.sin(math.radians(a))) for a in range(200, -125, -13)]
+    inner = [(y + 0.16 + r * 0.8 * math.cos(math.radians(a)), z - 0.1 + r * 0.8 * math.sin(math.radians(a))) for a in range(-118, 200, 13)]
+    o = outer + inner
+    if area2(o) < 0:
+        o = o[::-1]
+    BL(d, o, 0.05, 0.08)
+    LN(d, [(y + 0.06 + r * 0.9 * math.cos(math.radians(a)), z - 0.04 + r * 0.9 * math.sin(math.radians(a))) for a in range(180, -70, -14)], x=0.05, w=0.028)
+    for a, q in ((150, 0.075), (96, 0.1), (40, 0.07)):
+        d.add("trim", FP(NG(9, q, y + 0.03 + r * 0.9 * math.cos(math.radians(a)), z - 0.02 + r * 0.9 * math.sin(math.radians(a))), 0.058, 0.02, 0.05))
+    BX(d, "trim", (0.16, 0.14, 0.24), (0, 0.48, -0.02), 0.03)
+    p = FL(d, "Core", (0, y + 0.1, z - 0.1), sway=(0, 0, 0), spin=(0, 40, 0), bob=0.05, period=3)
+    d.add("glow", FP(STAR(4, 0.07, 0.3, 0, 0), 0.05, 0.03, 0.01).move(0, y + 0.14, z - 0.12) + FP(STAR(4, 0.05, 0.16, 0, 0, 45), 0.04, 0.02, 0.01).move(0, y + 0.14, z - 0.12), pivot=p)
+    points(d, 0.7, y + r * 0.6, 0.4, -0.9)
+
+
+def _bank(d, limb, y0, k):
+    """the stone and lamplight both halves of the bridge have"""
+    d.col("stone", (186, 178, 164)).col("moss", (96, 132, 84))
+
+
+@w("near_bank", "roundshield", 4)
+def _(d):  # half a stone bridge: one arch, a parapet, a lamp lit for whoever is on the other side
+    _bank(d, "L", 0, 1)
+    F.arming(d, 4, "sword")
+    # (the arch: a half-round of cut stones over dark water)
+    o = [(-0.66, -1.12)] + [(-0.66 + 1.62 * math.sin(math.radians(a)), -1.12 * math.cos(math.radians(a))) for a in range(12, 169, 12)] + [(-0.66, 1.12)]
+    if area2(o) < 0:
+        o = o[::-1]
+    SH(d, o, 0.08, 0.06, 0.05, curve=0.0)
+    for i in range(9):
+        a = 10 + 20 * i
+        q = [(-0.62 + r * math.sin(math.radians(b)) * (1.5 / 1.0), -r * math.cos(math.radians(b))) for r, b in ((0.66, a - 8.6), (0.98, a - 8.6), (0.98, a + 8.6), (0.66, a + 8.6))]
+        if area2(q) < 0:
+            q = q[::-1]
+        SF(d, "stone", q, 0.08, 0.07 + 0.02 * (i == 4), 0.03, 0.04, tone=0.9 + 0.1 * (i % 2))
+    w_ = [(-0.62, -0.64)] + [(-0.62 + 0.96 * math.sin(math.radians(a)), -0.64 * math.cos(math.radians(a))) for a in range(15, 166, 15)] + [(-0.62, 0.64)]
+    if area2(w_) < 0:
+        w_ = w_[::-1]
+    SF(d, "dark", w_, 0.075, 0.02, 0.02, 0.015, wear=False, tone=0.55)
+    LL(d, [(-0.5, -0.5), (-0.46, -0.2), (-0.5, 0.1), (-0.46, 0.46)], [(-0.34, -0.36), (-0.3, -0.06), (-0.34, 0.3)], [(-0.2, -0.2), (-0.17, 0.16)], x=0.1, w=0.035)
+    d.add("stone", box(0.2, 0.17, 2.36, 0.03).move(0.08, -0.72, 0), "L", tone=0.86)
+    d.add("moss", ico(0.12, 0).scale(0.5, 0.5, 1.6).move(0.17, -0.66, 0.7) + ico(0.1, 0).scale(0.5, 0.5, 1.4).move(0.15, 0.62, -0.62), "L")
+    # (the lamp on its post, over the keystone)
+    d.add("trim", tube([(0.1, 0.9, 0), (0.1, 1.24, 0)], 0.045, 5), "L")
+    d.add("trim", lathe([(1.2, 0.1), (1.24, 0.13)], 6).move(x=0.1) + lathe([(1.46, 0.16), (1.56, 0.06), (1.64, 0.02)], 6).move(x=0.1), "L", wear=0.01)
+    d.add("glow", lathe([(1.24, 0.09), (1.46, 0.13)], 6).move(x=0.1), "L")
+
+
+@w("far_bank", "longbow", 4)
+def _(d):  # the other half: a bridge hung on its own string, two small towers, a lamp on each
+    _bank(d, "R", 0, 1)
+    H, zs = 1.95, 0.5
+    BOW(d, H, zs, L=2.0)
+    P = C((0.24, -0.06), (0.8, -0.3), (1.4, -0.16), (H + 0.08, 0.4), n=2)
+    LIMB(d, P, [0.2, 0.19, 0.17, 0.15, 0.13, 0.11, 0.08], 0.17, "blade")
+    for i in range(1, len(P)):  # (planks across the back of it)
+        y, z = P[i]
+        BOTH(d, "wood", box(0.3, 0.07, 0.16, 0.015).move(0, y - 0.1, z + 0.02), tone=0.9)
+    # (a tower each side of the hand, its cable to the tip)
+    BOTH(d, "stone", box(0.2, 0.2, 0.72, 0.03).move(0, 0.62, -0.56) + box(0.25, 0.26, 0.12, 0.02).move(0, 0.62, -0.86))
+    BOTH(d, "glow", ico(0.09, 1).scale(1, 1, 1.2).move(0, 0.62, -1.02))
+    BOTH(d, "trim", tube([(0, *p) for p in C((0.62, -0.84), (1.2, -0.42), (H, 0.34), n=2)], 0.022, 4) + tube([(0, *p) for p in C((0.62, -0.84), (0.34, -0.5), (0.2, -0.16), n=2)], 0.022, 4), wear=False)
+    for y, z0, z1 in ((0.92, -0.6, -0.36), (1.18, -0.42, -0.3), (1.46, -0.2, -0.14)):
+        BOTH(d, "trim", tube([(0, y, z0 - 0.03), (0, y, z1)], 0.014, 3), wear=False)
+    d.add("moss", ico(0.1, 0).scale(1, 1.4, 0.6).move(0.02, -0.54, -0.3))
+
+
+@w("organ_harp", "harp", 4)
+def _(d):  # a chapel organ small enough to carry: seven pipes for the pillar, strings where the choir stood
+    d.info["view"] = "face"
+    PL(d, "wood", ST(C((-0.86, -0.7), (-0.8, 0.0), (-0.5, 0.62), n=1), [0.13, 0.15, 0.13, 0.12, 0.1]), 0.03, 0.17, 0.11, wear=False)
+    # (the pipes, each with its mouth)
+    for i in range(7):
+        h = 1.86 - 0.14 * i
+        z, y0 = -0.66 + 0.155 * i, -0.72 + 0.035 * i * i * 0.35
+        r = 0.082 - 0.004 * i
+        d.add("blade", lathe([(y0, 0.03), (y0 + 0.14, r), (y0 + h * (0.98 - 0.02 * i), r), (y0 + h, r * 1.12)], 8).move(0, 0, z) if i < 3 else lathe([(y0, 0.03), (y0 + 0.12, r), (y0 + 0.3 + 0.03 * (7 - i), r), (y0 + 0.36 + 0.03 * (7 - i), r * 1.12)], 8).move(0.0, 0, z), wear=wearing(4))
+        d.add("glow", box(0.03, 0.06, 0.07).move(r, y0 + 0.26, z) + box(0.03, 0.06, 0.07).move(-r, y0 + 0.26, z))
+    d.add("trim", box(0.26, 0.09, 0.56, 0.02).move(0, 0.2, -0.52), wear=0.011)
+    # (the arm over the top, a wing carved into it, and the strings)
+    PL(d, "trim", ST(C((0.98, -0.68), (1.16, -0.24), (0.9, 0.24), (0.36, 0.6), (-0.4, 0.68), n=2), [0.1, 0.13, 0.14, 0.13, 0.12, 0.11, 0.1, 0.1, 0.09]), 0.03, 0.09, 0.05)
+    for i, (y, z) in enumerate(((1.08, -0.3), (1.0, 0.0), (0.8, 0.26), (0.5, 0.5))):
+        SP(d, "trim", [(y, z), (y + 0.24, z + 0.14), (y + 0.34, z + 0.38)], 0.17, 0.06)
+    for i in range(6):
+        u = (i + 0.6) / 6.4
+        TB(d, "glow", [(-0.66 + 0.24 * u * u, -0.1 + 0.7 * u), (1.02 - 0.72 * u * u, -0.14 + 0.72 * u)], 0.012, 3)
+    d.add("glow", FP(STAR(6, 0.06, 0.15), 0.1, 0.02, 0.05).move(0, 1.06, -0.62))
+    d.point("Core", (0, 0.1, 0.2)).point("Tip", (0, 1.1, 0))
+
+
+@w("waiting_noon", "sundisc", 4)
+def _(d):  # a sundial that has only ever had one hour on it
+    d.info["view"] = "face"
+    y = 0.2
+    PL(d, "blade", NG(24, 0.7, y, 0), 0.05, 0.06, 0.03)
+    PL(d, "trim", NG(24, 0.76, y, 0), 0.03, 0.085, 0.05, [NG(24, 0.63, y, 0)])
+    for i in range(12):
+        a = 30 * i
+        for s in (0.062, ):
+            d.add("dark" if i else "glow", FP(S((0.42, 0.022), (0.58, 0.03)) if i else S((0.4, 0.05), (0.6, 0.0)), 0.012, 0.008, 0.01).rot("x", a).move(x=s, y=y) + FP(S((0.42, 0.022), (0.58, 0.03)) if i else S((0.4, 0.05), (0.6, 0.0)), 0.012, 0.008, 0.01).rot("x", a).move(x=-s, y=y), tone=0.5 if i else None)
+    # (the fin that throws the shadow, straight out of the plate; the shadow, at noon, under it)
+    for s in (1, -1):
+        g = Geo([[0, y - 0.3, -0.02], [0, y - 0.3, 0.02], [0, y + 0.34, -0.02], [0, y + 0.34, 0.02], [0.42, y + 0.34, -0.015], [0.42, y + 0.34, 0.015]], [[0, 1, 3, 2], [2, 3, 5, 4], [0, 2, 4], [1, 5, 3], [0, 4, 5, 1]], [1] * 5).move(x=0.05)
+        d.add("trim", g if s > 0 else g.scale(-1, 1, 1))
+    # (eight rays, long and short, and the sun itself going nowhere just above)
+    for i in range(8):
+        d.add("trim", FP(S((0.74, 0.1), (1.12 if i % 2 == 0 else 0.94, 0.0)), 0.04, 0.03, 0.015).rot("x", 45 * i).move(y=y) if i != 4 else FP(S((0.74, 0.1), (0.8, 0.09)), 0.04, 0.02, 0.015).rot("x", 180).move(y=y), wear=0.011)
+    p = FL(d, "Core", (0, y + 1.36, 0), spin=(0, 0, 0), sway=(0, 0, 20), bob=0.03, period=5)
+    d.add("glow", ico(0.15, 1).move(y=y + 1.36), pivot=p)
+    d.add("glow", (FP(STAR(12, 0.19, 0.3, 0, 0), 0.02, 0.01, 0.008, [NG(12, 0.17)])).move(y=y + 1.36), pivot=p, tone=0.9)
+    d.add("grip", grip(0.78, 0.078, 5, 8).move(y=-0.98))
+    LA(d, "trim", [(-1.5, 0.03), (-1.44, 0.1), (-1.36, 0.08)], 8)
+    LA(d, "trim", [(-0.62, 0.08), (-0.56, 0.12), (-0.5, 0.09)], 8)
+    d.point("Halo", (0, y, 0)).point("Tip", (0, y + 1.5, 0))
+
+
+@w("stopped_hour", "hourglass", 4)
+def _(d):  # the sand stopped halfway down. So did everything else in the room
+    p = FL(d, "Core", (0, 0, 0), sway=(0, 14, 5), bob=0.04, period=5)
+    for s in (1, -1):
+        d.add("trim", lathe([(0.58, 0.34), (0.62, 0.44), (0.7, 0.44), (0.74, 0.3), (0.86, 0.06)], 6).scale(1, s, 1) if s > 0 else lathe([(-0.86, 0.06), (-0.74, 0.3), (-0.7, 0.44), (-0.62, 0.44), (-0.58, 0.34)], 6), pivot=p, wear=0.011)
+        d.add("glow", gem(0.09, 0.2, 0.09, 4).move(y=0.94 * s), pivot=p)
+    d.add("blade", lathe([(-0.58, 0.3), (-0.36, 0.33), (-0.05, 0.05), (0.05, 0.05), (0.36, 0.33), (0.58, 0.3)], 12), pivot=p, tone=0.95)
+    d.add("glow", lathe([(-0.57, 0.31), (-0.42, 0.24), (-0.34, 0.03)], 12).scale(1.05, 1, 1.05) + lathe([(0.16, 0.05), (0.36, 0.32), (0.4, 0.05)], 12).scale(1.06, 1, 1.06), pivot=p)
+    # (the grains, hanging where they were)
+    rng = random.Random(3)
+    for i in range(9):
+        a, r, y = rng.random() * 6.28, 0.36 + 0.16 * rng.random(), -0.24 + 0.055 * i
+        d.add("glow", ico(0.026, 0).move(r * math.cos(a), y, r * math.sin(a)), pivot=p)
+    for a in (45, 165, 285):
+        d.add("trim", tube([(0.38, -0.62, 0), (0.46, 0.0, 0), (0.38, 0.62, 0)], [0.035, 0.028, 0.035], 5).rot("y", a), pivot=p, wear=False)
+    # (a clock's ring round the waist, tipped, twelve marks, both hands stuck at ten to)
+    q = FL(d, "RingPivot", (0, 0, 0), spin=(0, 0, 0), sway=(0, 6, 0), period=6)
+    T = lambda g: g.rot("z", 24)
+    d.add("trim", T(hoop(0.86, 0.09, 0.035, 28)), pivot=q, wear=0.01)
+    for i in range(12):
+        d.add("glow" if i % 3 == 0 else "trim", T(box(0.13 if i % 3 == 0 else 0.08, 0.13, 0.05).move(0.86, 0, 0).rot("y", 30 * i)), pivot=q)
+    for a, L in ((60, 0.7), (118, 0.46)):
+        d.add("dark", T(FP(S((0.36, 0.025), (L * 0.86, 0.05), (L + 0.06, 0.0)), 0.015, 0.01, 0.01).rot("z", -90).rot("y", a)), pivot=q, tone=0.5)
+    d.point("Tip", (0, 0.9, 0))
+
+
+@w("tide_and_moon", "twinorbs", 4)
+def _(d):  # one pulls, one comes: a small moon with its craters, a drop of sea standing up in a wave
+    p = FL(d, "Core", (0, 0, 0), spin=(0, 24, 0), bob=0.05, period=4)
+    d.col("moon", (232, 230, 216))
+    m = ico(0.24, 2)
+    d.add("moon", m.move(-0.36, 0.14, 0), pivot=p)
+    for v, r in (((-0.7, 0.5, -0.5), 0.07), ((-0.2, 0.75, 0.6), 0.055), ((-0.6, -0.3, 0.7), 0.08), ((0.3, 0.2, -0.93), 0.06), ((-0.9, -0.1, 0.1), 0.05)):
+        n = np.array(v) / np.linalg.norm(v)
+        d.add("trim", ico(r, 1).scale(1, 1, 1).move(*(np.array([-0.36, 0.14, 0]) + n * (0.24 - r * 0.72))), pivot=p, tone=0.7)
+    d.add("glow", hoop(0.33, 0.03, 0.02, 20).rot("z", 28).move(-0.36, 0.14, 0), pivot=p)
+    # (the wave: three crests round a drop, each curling over)
+    q = lambda g: g.move(0.36, -0.1, 0)
+    d.add("blade", q(ico(0.21, 2)), pivot=p, tone=0.92)
+    for k in range(3):
+        P = C((0.17, -0.1), (0.29, 0.06), (0.26, 0.26), (0.08, 0.36), (0.0, 0.27), n=2)
+        d.add("blade" if k else "glow", q(horn([(a, b, 0) for a, b in P], [0.17, 0.2, 0.2, 0.18, 0.15, 0.12, 0.09, 0.05, 0.01], [0.09, 0.08, 0.07, 0.06, 0.05, 0.04, 0.03, 0.02, 0.01]).rot("y", 120 * k)), pivot=p)
+    for i in range(5):
+        a = 1.26 * i
+        d.add("glow", q(ico(0.03, 0).move(0.36 * math.cos(a), 0.24 + 0.05 * (i % 3), 0.36 * math.sin(a))), pivot=p)
+    LA(d, "trim", [(-0.62, 0.02), (-0.52, 0.12), (-0.46, 0.2), (-0.42, 0.21), (-0.4, 0.14)], 8)
+    TB(d, "trim", [(-0.42, -0.12, 0.0) if False else (-0.1, -0.42, 0), (-0.32, -0.26, 0), (-0.42, -0.1, 0)], 0.025, 4)
+    TB(d, "trim", [(0.1, -0.42, 0), (0.3, -0.38, 0), (0.38, -0.3, 0)], 0.025, 4)
+    d.point("RingPivot", (0, 0, 0)).point("Tip", (0, 0.4, 0))
+
+
+# ── S ─────────────────────────────────────────────────────────────────────────
+@w("tally_cleaver", "cleaver", 5)
+def _(d):  # one notch for every great thing it has put down; there is room for more
+    HI(d, 0.66, 0.095, pom="ring")
+    BX(d, "trim", (0.26, 0.2, 0.62), (0, 0.76, -0.1), 0.05)
+    o = [(0.84, 0.16), (0.84, -0.34), (1.1, -0.62), (3.3, -0.94), (3.86, -0.6), (3.6, -0.46), (3.92, -0.2), (3.62, 0.02), (3.8, 0.26), (3.0, 0.22), (2.84, 0.34), (2.5, 0.2), (2.2, 0.32), (1.94, 0.18), (1.5, 0.26)]
+    if area2(o) < 0:
+        o = o[::-1]
+    BL(d, o, 0.075, 0.13, holes=[NG(8, 0.1, 3.3, -0.1)])
+    # (the tally: five strokes and a bar across them, cut deep and lit one at a time)
+    for i in range(6):
+        p = FL(d, "Grow%d" % (i + 1), (0, 0, 0))
+        ln = [(1.2 + 0.32 * i, 0.04), (1.26 + 0.32 * i, -0.36)] if i < 5 else [(1.1, -0.28), (2.66, -0.02)]
+        LN(d, ln, x=0.076, w=0.085, lift=0.014, pivot=p)
+    LN(d, [(1.1, -0.5), (3.2, -0.8)], x=0.05, w=0.02, g="trim")
+    for y, z in ((2.9, 0.1), (1.3, 0.12)):
+        d.add("cap", ico(0.05, 0).move(0.08, y, z) + ico(0.05, 0).move(-0.08, y, z))
+    # (what it keeps: a fang, a claw and a coin on a cord)
+    p = FL(d, "Tassel", (0, -0.8, 0), sway=(14, 0, 10), period=1.9)
+    d.col("bone", (236, 226, 200))
+    for k, (z, L) in enumerate(((0.0, 0.34), (0.1, 0.52), (-0.1, 0.44))):
+        TB(d, "grip", [(-0.78, z * 0.3), (-0.78 - L, z)], 0.018, 3, pivot=p)
+        y = -0.78 - L
+        if k < 2:
+            d.add("bone", horn([(0, y + 0.03, z), (0, y - 0.14, z + 0.02), (0, y - 0.28, z + 0.12)], [0.11, 0.08, 0.01], [0.09, 0.07, 0.01]), pivot=p)
+        else:
+            d.add("trim", FP(NG(10, 0.11, y - 0.1, z), 0.03, 0.02, 0.02), pivot=p)
+    points(d, 1.2, 3.8, -0.5, -0.7)
+
+
+@w("drawbridge", "halberd", 5)
+def _(d):  # up, it is a tower on a pole; down, it is a road, and whoever stood there is under it
+    top = PO(d, 1.85, 2.2, 0.088)
+    d.col("plank", (158, 112, 70))
+    # (the gatehouse: two small towers with teeth, a lit arch between them)
+    y = top + 0.1
+    for z in (-0.3, 0.3):
+        d.add("trim", lathe([(-0.36, 0.17), (0.5, 0.16), (0.54, 0.21), (0.66, 0.21)], 8).move(0, y, z), wear=0.012)
+        for k in range(4):
+            d.add("trim", box(0.09, 0.13, 0.09).move(0.15, 0, 0).rot("y", 90 * k + 45).move(0, y + 0.72, z))
+    BX(d, "trim", (0.26, 0.72, 0.5), (0, y + 0.0, 0), 0.02)
+    d.add("glow", FP([(-0.26, -0.13), (-0.26, 0.13), (0.06, 0.13), (0.2, 0.07), (0.25, 0.0), (0.2, -0.07), (0.06, -0.13)][::-1], 0.02, 0.012, 0.012).move(0.135, y, 0) + FP([(-0.26, -0.13), (-0.26, 0.13), (0.06, 0.13), (0.2, 0.07), (0.25, 0.0), (0.2, -0.07), (0.06, -0.13)][::-1], 0.02, 0.012, 0.012).move(-0.135, y, 0))
+    LA(d, "trim", [(top - 0.5, 0.1), (top - 0.4, 0.15), (top - 0.26, 0.2)], 8)
+    RB(d, S((y + 0.6, 0.08), (y + 0.8, 0.19), (y + 1.7, 0.0)), [(y + 0.7, 0, 0.08), (y + 1.4, 0, 0.05)])
+    # (the bridge: planks bound in iron, its lip an axe's; it swings on the hinge)
+    p = FL(d, "ShiftA", (0, y - 0.26, -0.46))
+    h = y - 0.26
+    plank = lambda i: FP([(h - 0.05 + 0.36 * i, -0.5), (h - 0.05 + 0.36 * i, -0.98 - 0.07 * i), (h + 0.29 + 0.36 * i, -1.0 - 0.07 * i), (h + 0.29 + 0.36 * i, -0.5)], 0.06, 0.02, 0.045)
+    for i in range(4):
+        d.add("plank", plank(i), pivot=p, tone=0.86 + 0.14 * (i % 2))
+    for z in (-0.58, -0.88):
+        d.add("trim", box(0.16, 1.44, 0.09, 0.02).move(0, h + 0.68, z), pivot=p, wear=0.012)
+    e = [(h - 0.22, -0.94), (h - 0.3, -1.2), (h + 0.3, -1.5), (h + 0.96, -1.56), (h + 1.66, -1.36), (h + 1.44, -1.12), (h + 1.42, -0.5), (h + 1.3, -0.5), (h + 1.3, -1.16)]
+    if area2(e) < 0:
+        e = e[::-1]
+    BL(d, e, 0.06, 0.1, pivot=p)
+    LN(d, C((h + 0.1, -1.3), (h + 0.7, -1.42), (h + 1.3, -1.32)), x=0.06, w=0.04, pivot=p)
+    for s in (0.09, -0.09):
+        d.add("trim", chain([(s, y + 0.5, -0.36), (s, h + 1.2, -0.62)], 0.13, 0.022, 3, 6), pivot=p)
+    d.add("cap", lathe([(-0.16, 0.08), (0.16, 0.08)], 8).rot("z", 90).move(0, h - 0.02, -0.46), wear=0.01)
+    PL(d, "trim", [(y + 0.1, 0.44), (y + 0.24, 0.62), (y + 0.1, 0.96), (y - 0.04, 0.62)][::-1] if area2([(y + 0.1, 0.44), (y + 0.24, 0.62), (y + 0.1, 0.96), (y - 0.04, 0.62)]) < 0 else [(y + 0.1, 0.44), (y + 0.24, 0.62), (y + 0.1, 0.96), (y - 0.04, 0.62)], 0.03, 0.07, 0.02)
+    points(d, h, y + 1.7, -1.4, -0.1)
+
+
+@w("grafted_branch", "rod", 5)
+def _(d):  # one living branch and a twig from everybody it ever helped, each tied on with a different thread
+    top = PO(d, 1.8, 1.5, 0.08, off=0.85)
+    P = C((top - 0.1, 0.0), (top + 0.4, 0.06), (top + 0.9, -0.06), (top + 1.3, -0.4), (top + 1.24, -0.86), (top + 0.86, -0.96), n=2)
+    TB(d, "wood", P, [0.095 - 0.07 * (i / (len(P) - 1)) ** 1.4 for i in range(len(P))], 7)
+    for (y, z), (y2, z2) in (((top + 0.2, 0.02), (top + 0.56, 0.44)), ((top + 0.7, 0.02), (top + 1.24, 0.3)), ((top + 1.24, -0.3), (top + 1.74, -0.3)), ((top + 1.32, -0.62), (top + 1.68, -0.94))):
+        TB(d, "wood", C((y, z), ((y + y2) / 2 - 0.02, (z + z2) / 2 + 0.05), (y2, z2), n=1), [0.055, 0.045, 0.02], 5)
+    cols = ((214, 74, 70), (70, 130, 214), (240, 190, 70), (130, 90, 190), (90, 180, 120), (240, 140, 60))
+    for i, (y, z) in enumerate(((top - 0.02, 0.0), (top + 0.24, 0.05), (top + 0.52, 0.06), (top + 0.76, 0.0), (top + 1.1, -0.2), (top + 1.3, -0.5))):
+        g = "knot%d" % (i % 3)  # (three colours of thread: each is a piece of its own to build)
+        d.col(g, cols[i % 3])
+        d.soft.add(g)
+        for k in range(2):
+            d.add(g, hoop(0.112 - 0.008 * i, 0.05, 0.03, 7).move(0, y + 0.06 * k, z))
+    # (six sprays of leaves and blossom: one for each time it has helped, up to six)
+    d.soft |= {"leaf", "bloom"}
+    d.col("leaf", (120, 190, 96)).col("bloom", (255, 214, 226))
+    lf = [(0.0, 0.0), (0.1, 0.09), (0.24, 0.1), (0.38, 0.0), (0.24, -0.1), (0.1, -0.09)]
+    lf = lf if area2(lf) > 0 else lf[::-1]
+    for i, (y, z) in enumerate(((top + 0.56, 0.44), (top + 1.24, 0.3), (top + 1.74, -0.3), (top + 1.68, -0.94), (top + 1.0, -0.98), (top + 0.36, -0.2))):
+        p = FL(d, "Grow%d" % (i + 1), (0, 0, 0))
+        for k in range(6):
+            d.add("leaf", FP(lf, 0.014, 0.014, 0.008).rot("z", -48).rot("y", 60 * k + 20 * i).move(0, y - 0.04, z), pivot=p, tone=0.84 + 0.16 * (k % 2))
+        d.add("bloom", round__(FP([(0.0, 0.0), (0.07, 0.05), (0.14, 0.0), (0.07, -0.05)][::-1], 0.012, 0.01, 0.008).rot("z", -30), 5).move(0, y + 0.1, z), pivot=p)
+        d.add("bloom", ico(0.05, 0).move(0, y + 0.12, z), pivot=p, tone=0.9)
+    q = FL(d, "Lamp", (0, top + 0.86, -0.96), sway=(10, 0, 8), period=2.4, level=(0, -1, 0))
+    TB(d, "trim", [(top + 0.86, -0.96), (top + 0.66, -0.96)], 0.014, 3, pivot=q)
+    d.add("glow", lathe([(-0.2, 0.02), (-0.12, 0.13), (0.02, 0.15), (0.12, 0.07), (0.16, 0.03)], 8).move(0, top + 0.52, -0.96), pivot=q)
+    d.point("Star", (0, top + 0.9, -0.5)).point("Core", (0, top + 0.52, -0.96)).point("Tip", (0, top + 1.7, -0.3))

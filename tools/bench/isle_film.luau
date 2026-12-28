@@ -50,7 +50,7 @@ local B = Land.builder(root, origin)
 I.build(B, function() end)
 -- (what is always there for whoever is on the island: IslandArcs. The rest only where you stand)
 local ALWAYS = { Land = true, Cliffs = true, Sea = true, Offing = true, Horizon = true, Reef = true, Peak = true, Crater = true, Tide = true, Banks = true }
-local NEAR = if ISLE == "jeju" then { crossing = {}, grey = { Village = true, Harbour = true, Grandfathers = true, Grandfather1 = true, Shore = true, Orchard = true } } else { crossing = {}, tide = { Harbour = true, Drowned = true, Town = true, Coast = true, Shore = true }, wings = { HiveFace = true, GlassGate = true, Glasswood = true, Crown = true }, home = { Harbour = true, Town = true, Shore = true, Coast = true }, away = { Harbour = true, Town = true, Shore = true, Coast = true } }
+local NEAR = if ISLE == "jeju" then { crossing = {}, grey = { Paths = true, Village = true, Harbour = true, Grandfathers = true, Grandfather1 = true, Shore = true, Orchard = true }, stair = { Paths = true, Village = true, Grandfathers = true, Grandfather1 = true, Stair = true, Slopes = true }, home = { Harbour = true, Shore = true, Village = true, Grandfather1 = true, Paths = true, Green = true, Coast = true }, away = { Harbour = true, Shore = true, Village = true, Coast = true, Grandfather1 = true, Grandfather2 = true, Grandfather5 = true, Cape = true } } else { crossing = {}, tide = { Harbour = true, Drowned = true, Town = true, Coast = true, Shore = true }, wings = { HiveFace = true, GlassGate = true, Glasswood = true, Crown = true }, home = { Harbour = true, Town = true, Shore = true, Coast = true }, away = { Harbour = true, Town = true, Shore = true, Coast = true } }
 for _, m in root:GetChildren() do
 	if not (ALWAYS[m.Name] or NEAR[FILM][m.Name]) then
 		m:Destroy()
@@ -76,7 +76,7 @@ showKit(root)
 local Actors, Cine = env.load("Actors"), env.load("Cinematics")
 if process.env.LOW then
 	pcall(function()
-		env.load("Graphics").quality = "low"
+		env.load("Graphics").applied = "low"
 	end)
 end
 local cast, extras = {}, {}
@@ -86,7 +86,7 @@ local function person(o: any, at: any): any
 	table.insert(cast, a)
 	return a
 end
-local where = { grey = CF.new(10, 10, 640), crossing = keel * CF.new(0, ride.deck, -4), tide = CF.new(60, 5, 700), wings = CF.new(138, 60, -60), home = CF.new(60, 5, 812), away = CF.new(60, 5, 812) }
+local where = { stair = CF.new(-56, 34, 396), grey = CF.new(10, 10, 640), crossing = keel * CF.new(0, ride.deck, -4), tide = CF.new(60, 5, 700), wings = CF.new(138, 60, -60), home = if ISLE == "jeju" then CF.new(0, 8, 768) else CF.new(60, 5, 812), away = if ISLE == "jeju" then CF.new(0, 8, 768) else CF.new(60, 5, 812) }
 local me = person({ name = "Tester", preset = "commander", weapon = { base = "moonlit_katana", stars = 4 }, rank = 6, class = "assassin" }, where[FILM])
 local players = { env.services.Players.LocalPlayer }
 local function body(a: any): any
@@ -134,8 +134,9 @@ Cine.configure({
 local data = { kind = "islandFilm", film = FILM, story = ISLE, title = F.title, sub = F.sub, kicker = F.kicker, rank = 6, hold = F.seconds, origin = { 0, 0, 0 }, boat = { keel.X, keel.Y, keel.Z }, bench = true }
 -- (the end: WHO=ros,birk,min lived; MORE=n others)
 if FILM == "home" or FILM == "away" then
-	data.who, data.more, data.light, data.bell = string.split(process.env.WHO or "ros,birk,min,maud,tilda,hollis,corin", ","), tonumber(process.env.MORE or "6"), true, true
-	data.sub = string.format(F.sub, 51)
+	data.who, data.more, data.light, data.bell = string.split(process.env.WHO or (if ISLE == "jeju" then "baek,boram,ko,oh,pil,sun,yuna" else "ros,birk,min,maud,tilda,hollis,corin"), ","), tonumber(process.env.MORE or "6"), true, true
+	data.sub = string.format(F.sub, if ISLE == "jeju" then 18 else 51)
+	data.sixth, data.cloud = process.env.SIXTH ~= "0", process.env.CLOUD ~= "0"
 end
 local moments = {}
 for k = 0, 11 do

@@ -2077,7 +2077,8 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			-- (only over the sky)
 			local ok, inside = pcall(function()
 				local p, s = sky.vp.AbsolutePosition, sky.vp.AbsoluteSize
-				local m = UserInputService:GetMouseLocation()
+				-- (the mouse is counted from the screen's very top, a place on it from under Roblox's bar)
+				local m = UserInputService:GetMouseLocation() - game:GetService("GuiService"):GetGuiInset()
 				return m.X >= p.X and m.X <= p.X + s.X and m.Y >= p.Y and m.Y <= p.Y + s.Y, m - p
 			end)
 			if ok and inside then

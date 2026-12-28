@@ -518,7 +518,7 @@ for _, p in BodyGear.list do
 	add({
 		id = p.id, name = p.name, slot = p.slot, grade = p.grade, rarity = p.rarity, class = p.class, mix = p.two, desc = p.desc, color = p.color,
 		set = p.set, body = true, give = BodyGear.give(p.slot, p.grade, p.two, p.line), look = "acc_" .. string.sub(p.id, 4),
-		source = "body", shop = p.rarity ~= "legendary",
+		source = if p.only then "quest" else "body", from = p.only, shop = p.rarity ~= "legendary" and not p.only,
 	})
 	table.insert(setById[p.set].pieces, p.id)
 end
@@ -596,7 +596,7 @@ end
 -- (kept out of the drop pool the way a quest's piece is: source "quest", with `from` saying where)
 Wearables.FROM = { craft = {}, assoc = {}, auction = {}, arc = {}, body = {} }
 for _, p in BodyGear.list do
-	if p.grade >= 5 then
+	if p.grade >= 5 and not p.only then
 		table.insert(Wearables.FROM.body, p.id) -- (A and S body gear can be made too: Games/BitLeveling/Crafting)
 	end
 end
@@ -1994,7 +1994,7 @@ function hooks.visuals(sim: any, life: any): ({ string }, string)
 		local id = life.gear and life.gear[s.id]
 		local w = Wearables.find(id)
 		if w then
-			table.insert(pairs_, s.id .. "=" .. w.id)
+			table.insert(pairs_, s.id .. "=" .. w.id .. (if hooks.hidden(life, s.id) then "~" else "")) -- ("~": worn, but not shown)
 			if not hooks.hidden(life, s.id) then
 				local a = Accessories.find(Wearables.visualOf(w))
 				local cap = a and Accessories.SPOTS[a.spot] and Accessories.SPOTS[a.spot].cap or 1

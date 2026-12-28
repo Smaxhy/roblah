@@ -977,6 +977,25 @@ function H.new(opts: any?)
 			if d:IsA("BasePart") and (d.Transparency < 0.99 or own) and not d:GetAttribute("OfLight") then
 				local shape = if d:IsA("Part") then d.Shape.Name else "Block"
 				local gem = d:GetAttribute("Gem")
+				-- (a round thing longer one way than the other: the engine's sphere in a plain part)
+				local round = d:FindFirstChildOfClass("SpecialMesh")
+				if round and round.MeshType.Name == "Sphere" then
+					shape = "gem:round"
+					if not gems.round then
+						local list = {}
+						local function at(i, j)
+							local a, b = j / 10 * math.pi * 2, (i / 6 - 0.5) * math.pi
+							return { math.cos(a) * math.cos(b) / 2, math.sin(b) / 2, math.sin(a) * math.cos(b) / 2 }
+						end
+						for i = 0, 5 do
+							for j = 0, 9 do
+								local c = if i == 0 then { at(0, j), at(1, j), at(1, j + 1) } elseif i == 5 then { at(5, j), at(6, j), at(5, j + 1) } else { at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1) }
+								table.insert(list, { c = c, s = 0.95 })
+							end
+						end
+						gems.round = list
+					end
+				end
 				if own then
 					shape = "gem:" .. own
 					if not gems[own] then
