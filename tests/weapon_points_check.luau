@@ -25,6 +25,10 @@ local Weapons = Loader.require(shared.Hunter.Weapons)
 local WeaponKit = Loader.require(shared.Hunter.WeaponKit)
 local R6Rig = Loader.require(shared.Hunter.R6Rig)
 local MESH = serde.decode("json", serde.decompress("gzip", fs.readFile("tools/blender/out/weapon_mesh.json.gz")))
+-- (and those packed after them: Hunter/WeaponPack/More)
+for role, m in serde.decode("json", serde.decompress("gzip", fs.readFile("tools/blender/out/weapon_mesh_more.json.gz"))) do
+	MESH[role] = m
+end
 
 local all, only = false, {}
 for _, a in process.args do

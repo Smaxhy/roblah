@@ -3330,6 +3330,14 @@ function HunterLive.install(S)
 			kept = PW.keep.kept,
 		})
 		-- (the arms and the clothes that come out of the Gates themselves: in front of all of it)
+		-- (what the Hunter's record counts: a cleaver that keeps a tally reads it)
+		H.record = function(player: Player, key: string): number
+			local session = S.sessions[player]
+			local ok, st = pcall(function()
+				return if session and Prog and Prog.stateOf then Prog.stateOf(session) else nil
+			end)
+			return if ok and st and st.stats then tonumber(st.stats[key]) or 0 else 0
+		end
 		PW.gear = require(script.GateGear).install(H, PW.traits)
 		-- (what each Monarch alone can do, from the first class upgrade on)
 		PW.reigns = require(script.Reigns).install(PW, H, {

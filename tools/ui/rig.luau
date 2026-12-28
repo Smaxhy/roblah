@@ -846,6 +846,7 @@ function Rig.helpers(h)
 		return false
 	end
 	h.visible = visible
+	h.pixels = Harness.pixels
 	local function plain(s: string): string
 		s = string.gsub(s, "<[^>]*>", "")
 		s = string.gsub(s, "&lt;", "<")

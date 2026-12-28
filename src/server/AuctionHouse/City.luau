@@ -302,7 +302,8 @@ function City.bind(ctx: any): any
 	city.person = person
 
 	-- ── what goes on the shelf ──────────────────────────────────────────────
-	-- the weapons and wearables a shelf may have, by class and grade (never a one-of-a-kind thing)
+	-- the weapons and wearables a shelf may have, by class and grade (never a one-of-a-kind thing, nor a weapon
+	-- only one kind of Gate has: that one you go and get)
 	local pools: any = nil
 	local function poolsOf(): any
 		if pools then
@@ -310,7 +311,7 @@ function City.bind(ctx: any): any
 		end
 		local w, a, fine = {}, {}, {}
 		for _, d in Weapons.list do
-			if not d.unique then
+			if Weapons.sold(d) then
 				local key = d.class .. d.grade
 				w[key] = w[key] or {}
 				table.insert(w[key], d.id)
@@ -448,7 +449,9 @@ function City.bind(ctx: any): any
 				if gid then
 					local n = #guilds.people.members(guilds.byId[gid])
 					local key = "g:" .. gid .. ":" .. whole(k, math.min(2, n), n)
-					if not busy["g:" .. gid] then
+					-- (and nobody with the name of somebody who's already here: you'd think they sold twice)
+					local who = if busy["g:" .. gid] then nil else person(life, key)
+					if who and not busy["n:" .. who.name] then
 						return key
 					end
 				end
@@ -751,12 +754,16 @@ function City.bind(ctx: any): any
 	end
 
 	-- ── the shelf is kept ───────────────────────────────────────────────────
-	local function countKinds(k: any): (any, any, number)
+	local function countKinds(k: any, life: any): (any, any, number)
 		local have = { own = 0, other = 0, wear = 0, mats = 0, dream = 0 }
 		local busy = {}
 		local auctions = 0
 		for _, L in k.shelf do
 			busy[busyKey(L.w)] = true
+			local who = person(life, L.w)
+			if who then
+				busy["n:" .. who.name] = true
+			end
 			have[L.q or "own"] = (have[L.q or "own"] or 0) + 1
 			if L.m == HIGH then
 				auctions += 1
@@ -797,6 +804,10 @@ function City.bind(ctx: any): any
 						L.q = what
 						k.shelf[L.id] = L
 						busy[busyKey(key)] = true
+						local who = person(life, key)
+						if who then
+							busy["n:" .. who.name] = true
+						end
 						return L
 					end
 				end
@@ -839,7 +850,7 @@ function City.bind(ctx: any): any
 			end
 		end
 		-- and what comes in its place
-		local have, busy, auctions = countKinds(k)
+		local have, busy, auctions = countKinds(k, life)
 		local total = 0
 		for _, q in QUOTA do
 			total += CFG.shelf[q]
@@ -1148,6 +1159,7 @@ function City.bind(ctx: any): any
 	end
 
 	-- (for Buyers.luau and Tales.luau: the same dice, the same people, the same book)
+	city.pools = poolsOf
 	city.core = { roll = roll, between = between, whole = whole, pick = pick, num = num, lifeOf = lifeOf, canSell = canSell, standing = standing, weaponOf = weaponOf, wearOf = wearOf }
 	return city
 end

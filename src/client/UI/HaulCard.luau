@@ -36,6 +36,18 @@ local function levelOf(xp: number): (number, number, number)
 	end
 	return Progression.levelOf(xp)
 end
+-- (a weapon only this kind of place has: it says so, you can't get it anywhere else)
+local Weapons: any = nil
+local function kept(id: any): boolean
+	if type(id) ~= "string" or string.sub(id, 1, 2) ~= "w_" then
+		return false
+	end
+	if not Weapons then
+		Weapons = require((game:GetService("ReplicatedStorage") :: any):WaitForChild("LifeSim").Hunter.Weapons)
+	end
+	local ok, where = pcall(Weapons.keptBy, id)
+	return ok and where ~= nil
+end
 local function clock(s: number): string
 	return string.format("%d:%02d", math.floor(s / 60), math.floor(s) % 60)
 end
@@ -209,9 +221,13 @@ function HaulCard.new(parent: Instance, clear: any, o: any): any
 				local name = tostring(it.name) .. (if (tonumber(it.n) or 1) > 1 then "  x" .. it.n else "")
 				-- (how much better: the second half of what the server says of it, Hunter/Opened.judge)
 				local why = if put then string.match(tostring(it.line or ""), "%.%s+(.+)$") else nil
+				local own = kept(it.id)
+				if own then
+					why = "Only this place has it" .. (if why then ".  " .. why else "")
+				end
 				local label = text({ Name = "Name", Text = name, Position = UDim2.fromOffset(high + 3, 1), Size = UDim2.new(1, if put then -high - 90 else -high - 8, if why then 0.5 else 1, if why then 1 else -2), TextColor3 = col:Lerp(T.white, 0.25), TextSize = if #name > 22 and not put then 12 else 13, TextWrapped = not why, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = slot })
+				local line = why and text({ Name = "Line", Text = why, Position = UDim2.new(0, high + 3, 0.5, 0), Size = UDim2.new(1, if put then -high - 90 else -high - 8, 0.5, -2), TextColor3 = if own then T.gold else T.green, FontFace = F.uiMedium, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = slot })
 				if put then
-					local line = why and text({ Name = "Line", Text = why, Position = UDim2.new(0, high + 3, 0.5, 0), Size = UDim2.new(1, -high - 90, 0.5, -2), TextColor3 = T.green, FontFace = F.uiMedium, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = slot })
 					local b = PutOn.button({
 						it = { id = it.id, wear = it.wear }, size = UDim2.fromOffset(80, high - 8), position = UDim2.new(1, -4, 0.5, 0), anchor = Vector2.new(1, 0.5), textSize = 14, zIndex = z + 7,
 						after = function(on: boolean)

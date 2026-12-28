@@ -3007,6 +3007,12 @@ function Dungeon.install(L: any)
 		feign = "Some only play dead: their eyes still glow. Hit them where they lie.",
 		swarm = "The swarm missed you and lies in a heap. Hit them all at once!",
 		horn = "One of them blows a horn for help. Hit it to stop it!",
+		-- (HunterLive/PackWays2: what several of them do together)
+		volley = "All of them draw at once: step between the rings. Then they reload, and that is your moment!",
+		chain = "Two of them carry a line between them. Jump over it, or hit one of the two and it snaps.",
+		rank = "Shoulder to shoulder they charge: step out of their lanes, and hit them from behind!",
+		breath = "Its breath sweeps from one side to the other. Get behind it, and hit it when it coughs.",
+		hop = "Hop, hop, HOP: step out of its ring and it lies flat. Then hit it!",
 	}
 	function D.once(inst: any, player: Player, id: string, line: string)
 		local life = inst.lifeRefs and inst.lifeRefs[player]

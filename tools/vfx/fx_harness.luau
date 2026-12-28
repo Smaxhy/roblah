@@ -825,9 +825,28 @@ function H.new(opts: any?)
 		debris = left
 	end
 	h.step = O.step or (1 / 60)
+	-- (smoke, fog and flames that run by themselves throw their particles at their own Rate. h.flows = true:
+	-- a picture has those too, not only what was told to Emit)
+	h.flows = false
+	local dice = 11 -- (dice of its own: an instance is another key every time it is asked for, so nothing can be owed to it)
+	local function flow(dt: number)
+		for _, d in h.workspace:GetDescendants() do
+			if d:IsA("ParticleEmitter") and d.Enabled and d.Rate > 0 then
+				dice = (dice * 16807) % 2147483647
+				local n = math.floor(d.Rate * dt + dice / 2147483647)
+				if n > 0 then
+					pcall(burstOf, d, n)
+				end
+			end
+		end
+	end
 	function h.advance(t: number)
 		while now < t - 1e-9 do
-			stepOnce(math.min(h.step, t - now))
+			local dt = math.min(h.step, t - now)
+			stepOnce(dt)
+			if h.flows and h.capture then
+				flow(dt)
+			end
 		end
 	end
 	function h.now(): number
@@ -958,6 +977,25 @@ function H.new(opts: any?)
 			if d:IsA("BasePart") and (d.Transparency < 0.99 or own) and not d:GetAttribute("OfLight") then
 				local shape = if d:IsA("Part") then d.Shape.Name else "Block"
 				local gem = d:GetAttribute("Gem")
+				-- (a round thing longer one way than the other: the engine's sphere in a plain part)
+				local round = d:FindFirstChildOfClass("SpecialMesh")
+				if round and round.MeshType.Name == "Sphere" then
+					shape = "gem:round"
+					if not gems.round then
+						local list = {}
+						local function at(i, j)
+							local a, b = j / 10 * math.pi * 2, (i / 6 - 0.5) * math.pi
+							return { math.cos(a) * math.cos(b) / 2, math.sin(b) / 2, math.sin(a) * math.cos(b) / 2 }
+						end
+						for i = 0, 5 do
+							for j = 0, 9 do
+								local c = if i == 0 then { at(0, j), at(1, j), at(1, j + 1) } elseif i == 5 then { at(5, j), at(6, j), at(5, j + 1) } else { at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1) }
+								table.insert(list, { c = c, s = 0.95 })
+							end
+						end
+						gems.round = list
+					end
+				end
 				if own then
 					shape = "gem:" .. own
 					if not gems[own] then

@@ -1421,9 +1421,26 @@ local chip = 0
 local unboxed: { [BasePart]: () -> () } = setmetatable({}, { __mode = "k" }) :: any -- (drawn as light for now)
 local GEM_SHAPE = { spire = Enum.PartType.CornerWedge, cluster = Enum.PartType.CornerWedge, icicle = Enum.PartType.CornerWedge, double = Enum.PartType.CornerWedge, crystal = Enum.PartType.CornerWedge, boulder = Enum.PartType.CornerWedge, slabA = Enum.PartType.CornerWedge, slabB = Enum.PartType.CornerWedge, petal = Enum.PartType.Wedge }
 local gemOf: { [BasePart]: string } = setmetatable({}, { __mode = "k" }) :: any
+-- (props.Round: longer one way than the other and still round: a petal, a leaf, a fish's body. A Ball goes by its
+-- shortest side, so it can't be that. The engine's own sphere in a plain part: every device has it)
+local roundOne: Part? = nil
+local function roundPart(): Part
+	local p = roundOne
+	if not p then
+		p = newPart({ Name = "FxRound", Shape = Enum.PartType.Block }, nil)
+		local m = Instance.new("SpecialMesh")
+		m.MeshType = Enum.MeshType.Sphere
+		m.Parent = p
+		roundOne = p
+	end
+	return p :: Part
+end
 local function takePart(shape: Enum.PartType?, props: any, reserve: number?): BasePart?
 	local gem: BasePart? = nil
-	if props.Gem then
+	local kind = if props.Round then "round" else props.Gem
+	if props.Round then
+		gem = roundPart()
+	elseif props.Gem then
 		local G = sibling("GemMesh")
 		gem = G and G.template(props.Gem)
 		if not gem and shape == nil then
@@ -1455,7 +1472,7 @@ local function takePart(shape: Enum.PartType?, props: any, reserve: number?): Ba
 			continue
 		end
 		local is = gemOf[p]
-		if (gem and is == props.Gem) or (not gem and not is and (p :: Part).Shape == (shape or Enum.PartType.Block)) then
+		if (gem and is == kind) or (not gem and not is and (p :: Part).Shape == (shape or Enum.PartType.Block)) then
 			found = table.remove(partPool, i)
 			break
 		end
@@ -1464,7 +1481,7 @@ local function takePart(shape: Enum.PartType?, props: any, reserve: number?): Ba
 		local ok, p = pcall(function(): BasePart
 			if gem then
 				local c = gem:Clone()
-				gemOf[c] = props.Gem
+				gemOf[c] = kind
 				c.Parent = pf
 				return c
 			end

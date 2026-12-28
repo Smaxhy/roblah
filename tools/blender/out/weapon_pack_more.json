@@ -228,5 +228,95 @@
 "tris": 1344,
 "parts": 13,
 "boxes": 14
+},
+"stag_katars": {
+"tris": 2104,
+"parts": 22,
+"boxes": 14
+},
+"kaleidoscope": {
+"tris": 1664,
+"parts": 11,
+"boxes": 14
+},
+"paperknife": {
+"tris": 1396,
+"parts": 10,
+"boxes": 14
+},
+"portcullis": {
+"tris": 3380,
+"parts": 14,
+"boxes": 14
+},
+"boiler_fists": {
+"tris": 5336,
+"parts": 26,
+"boxes": 14
+},
+"late_bloomer": {
+"tris": 1670,
+"parts": 11,
+"boxes": 14
+},
+"leaf_axes": {
+"tris": 888,
+"parts": 7,
+"boxes": 11
+},
+"night_shutters": {
+"tris": 2756,
+"parts": 14,
+"boxes": 14
+},
+"thin_moon": {
+"tris": 1436,
+"parts": 7,
+"boxes": 14
+},
+"near_bank": {
+"tris": 2413,
+"parts": 16,
+"boxes": 14
+},
+"far_bank": {
+"tris": 2112,
+"parts": 12,
+"boxes": 14
+},
+"organ_harp": {
+"tris": 1812,
+"parts": 5,
+"boxes": 13
+},
+"waiting_noon": {
+"tris": 2680,
+"parts": 7,
+"boxes": 14
+},
+"stopped_hour": {
+"tris": 1502,
+"parts": 6,
+"boxes": 11
+},
+"tide_and_moon": {
+"tris": 1796,
+"parts": 5,
+"boxes": 8
+},
+"tally_cleaver": {
+"tris": 1492,
+"parts": 15,
+"boxes": 14
+},
+"drawbridge": {
+"tris": 2752,
+"parts": 12,
+"boxes": 14
+},
+"grafted_branch": {
+"tris": 4604,
+"parts": 21,
+"boxes": 14
 }
 }

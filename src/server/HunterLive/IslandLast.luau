@@ -5,14 +5,16 @@
 	  the helps    whoever was saved does something in her fight, each once, where you can see it: Birk's charges
 	               take her guard, the class lets lamps down through the crater and the glass stops where their
 	               light falls, the cape light blinds her, the school's bell calls some of her drones away, and
-	               Miss Maud cracks her glass. Nobody saved: nobody comes. They are worth about what the crew's
+	               Miss Maud cracks her glass. (Jeju: seawater on his guard, lamps along the rim, the cape light, a
+	               nurse with six boxes, a pony's bell, and a stone giant who takes hold of him.)
+	               Nobody saved: nobody comes. They are worth about what the crew's
 	               choices cost it (tests/island_hard_check, ACTS)
 	  the voices   the captain stands by the way in with the radio from the Tern: who can't be here speaks from it
 	  the end      a film on the pier, told by who lived (won: the glass comes down off the mountain at dawn; lost:
 	               the last boat leaves by night, and the captain stays with her lamp). The crew stands there too when
 	               it is over, among them, each of them with a word. The news says it in a sentence, the ferry
 	               harbour in the city fills with them, and everybody who had a part in it is brought a tin a year
-	               later (Events/Tale_Salt; flags isle_sw, isle_sw_<who>)
+	               later (Events/Tale_Salt, Tale_Tangerine; flags isle_sw, isle_sw_<who>, isle_jj...)
 
 		IslandLast.install(ctx, A, help) -> W
 		W.begin()                         the crew goes down into the hall
@@ -38,16 +40,29 @@ function Last.install(c: any, A: any, h: any): any
 	local R, run, ops, def = c.R, c.run, c.ops, c.def
 	local Kit = c.Kit
 	local ashore = c.ashore
+	local Npcs = c.L.Npcs
 	W.T = T
 
-	-- (the keeper of the light is all right as long as his light is)
+	-- (who has to have been saved to be there, by any of these: the keeper is all right as long as his light is)
 	local function lives(id: string): boolean
-		if id == "hollis" then
-			return A.saved.hollis == true or A.saved.light == true
-		elseif id == "min" or id == "maud" or id == "birk" then
-			return A.saved[id] == true
+		local need = T.needs[id]
+		if not need then
+			return true
 		end
-		return true
+		for _, k in need do
+			if A.saved[k] == true then
+				return true
+			end
+		end
+		return false
+	end
+	local function kept(k: any): boolean
+		return if T.needs[k.id] then lives(k.id) else A.saved[k.id] == true
+	end
+	-- (what somebody says changes with whom they have, or miss)
+	local function word(id: string, q: any): string
+		local other = T.with_[id]
+		return if q[3] and other and not A.saved[other] and not (T.needs[other] and lives(other)) then q[3] else q[2]
 	end
 	W.lives = lives
 	local function spot(q: any): Vector3
@@ -66,7 +81,12 @@ function Last.install(c: any, A: any, h: any): any
 				A.stand(id, at, run.at(q.look[1], q.look[2], 0), at.Y)
 			end
 		end
-		-- the radio from the Tern, on the step beside the captain
+		-- (Cloud comes up the stair behind her, if he was led in: his place is each screen's own, client/JejuWorld)
+		local pony = T.pony and A.saved.cloud and run.root:FindFirstChild("Pony")
+		if pony then
+			pony.CFrame = CFrame.lookAt(spot(T.pony) + V(0, 2, 0), run.at(T.hall.oh.look[1], T.hall.oh.look[2], 2))
+		end
+		-- the boat's radio, on the step beside them
 		local at = CFrame.new(spot(T.radio)) * CFrame.Angles(0, -math.pi / 2, 0)
 		local set = Instance.new("Model")
 		set.Name = "HallRadio"
@@ -107,6 +127,99 @@ function Last.install(c: any, A: any, h: any): any
 	function DO.lamps(q: any, fight: any)
 		run.root:SetAttribute("Lanterns", true)
 		fight.edge = q.edge
+	end
+	-- the divers of Jeju, each with a bucket of the sea: what was made of fire goes out
+	function DO.steam(_q: any, fight: any, now: number)
+		local w = A.who.oh
+		local from = (w and w.at or spot(T.hall.oh.at)) + V(0, 4, 0)
+		local ats = {}
+		for _, m in W.doomed or {} do
+			local root = m.model and m.model.PrimaryPart
+			if root and m.hum.Health > 0 then
+				table.insert(ats, h.v3(root.Position))
+			end
+		end
+		-- (four of them have come up the stair behind her; when it is done they go down again for more)
+		W.divers = {}
+		local throws = {}
+		for i, x in { -9, -4.5, 4.5, 9 } do
+			local at = spot({ (T.hall.oh.at[1] + T.hall.ko.at[1]) / 2 + x * 1.5, T.hall.oh.at[2] + 7 + math.abs(x) * 0.3 })
+			local ok, one = pcall(Npcs.responder, "civilian", at, fight.hall)
+			if ok and one then
+				pcall(function()
+					one.model:SetAttribute("Doing", "cheer")
+					Npcs.plant(one, fight.hall, at.Y)
+					one.model.PrimaryPart.Anchored = true
+				end)
+				table.insert(W.divers, one)
+			end
+			throws[i] = h.v3(at + V(0, 4, 0))
+		end
+		task.delay(24, function()
+			for _, one in W.divers or {} do
+				pcall(Npcs.removeResponder, one)
+			end
+			W.divers = nil
+		end)
+		h.everyone({ fx = "isle", help = { id = "steam", from = h.v3(from), hands = throws, at = ats, fly = 0.9 } })
+		W.boomAt = now + 0.95
+	end
+	-- the people who were led out of the ash, along the edge of the crater, each with a lamp
+	function DO.rim(q: any, fight: any)
+		fight.edge = q.edge
+		W.rim = {}
+		local mid = Vector3.new(fight.hall.X - run.origin.X, 0, fight.hall.Z - run.origin.Z)
+		local n = math.clamp(A.count[q.id] or 1, 1, q.most)
+		for i = 1, n do
+			-- (the first place on the rim, on their side of it, where the ground is high and level)
+			local a = -math.pi * 0.5 + (i - (n + 1) / 2) * 0.62 + (if i % 2 == 0 then 0.12 else 0)
+			for r = 96, 190, 4 do
+				local x, z = mid.X + math.cos(a) * r, mid.Z + math.sin(a) * r
+				local y = run.land.floor(x, z)
+				if y > run.land.floor(mid.X, mid.Z) + 34 and math.abs(run.land.floor(x + math.cos(a) * 3, z + math.sin(a) * 3) - y) < 1 then
+					local at = V(run.origin.X + x, run.origin.Y + y, run.origin.Z + z)
+					local ok, one = pcall(Npcs.responder, "civilian", at, fight.hall)
+					if ok and one then
+						pcall(function()
+							one.model:SetAttribute("Lost", true) -- (their lamp: client/JejuWorld)
+							one.model:SetAttribute("Doing", "cheer")
+							Npcs.plant(one, fight.hall, at.Y)
+							one.model.PrimaryPart.Anchored = true
+						end)
+						table.insert(W.rim, one)
+					end
+					break
+				end
+			end
+		end
+		run.root:SetAttribute("Rim", true)
+		h.everyone({ fx = "isle", help = { id = "rim" } })
+	end
+	-- a nurse with six boxes: once, everybody who stands there
+	function DO.heal(q: any, _fight: any)
+		local who = {}
+		for _, p in ashore() do
+			local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+			if hum and hum.Health > 0 then
+				hum.Health = math.min(hum.MaxHealth, hum.Health + hum.MaxHealth * q.share)
+				table.insert(who, p.UserId)
+			end
+		end
+		h.everyone({ fx = "isle", help = { id = "heal", who = who } })
+	end
+	-- the sixth grandfather gets up from his place, takes hold of him from behind, and doesn't let go
+	function DO.hold(q: any, fight: any)
+		local m = fight.m
+		A.sixth.grip(m.model, q.walk, q.seconds, function()
+			if W.state ~= "fight" or m.hum.Health <= 0 then
+				return
+			end
+			local t = os.clock()
+			m.busyUntil = math.max(m.busyUntil or 0, t + q.seconds)
+			m.exposedUntil, m.exposeMult = t + q.seconds, q.open
+			fight.castAt = math.max(fight.castAt or 0, t + q.seconds + 0.6)
+			h.everyone({ fx = "isle", help = { id = "hold", model = m.model, seconds = q.seconds } })
+		end)
 	end
 	-- the great light of the cape, straight down into her eyes
 	function DO.light(q: any, fight: any, now: number)
@@ -152,7 +265,7 @@ function Last.install(c: any, A: any, h: any): any
 		h.everyone({ fx = "isle", help = { id = "crack", model = m.model, seconds = q.seconds, from = A.who.maud and h.v3(A.who.maud.at + V(0, 4, 0)) or nil } })
 	end
 	local function free(q: any, fight: any, now: number): boolean
-		if q.kind == "light" or q.kind == "crack" then
+		if q.kind == "light" or q.kind == "crack" or q.kind == "hold" then
 			-- (when she is about to do something herself it waits, and never beside another opening)
 			return not fight.split and not fight.mark and now >= (fight.m.busyUntil or 0) and now >= (fight.m.exposedUntil or 0)
 		elseif q.kind == "bell" then
@@ -167,8 +280,9 @@ function Last.install(c: any, A: any, h: any): any
 		if not W.since then
 			W.since = now
 			W.f = fight
-			-- (Birk's crew is off the reef: her guard still comes to the call, and stands there)
-			if A.saved.birk then
+			-- (somebody has something for them: a guard still comes to the call, and stands there)
+			local first = T.helps[1]
+			if A.saved[first.id] and (first.kind == "charges" or first.kind == "steam") then
 				local g = ops.groups.queen
 				local had = #g.list
 				c.ring(g, { def.elite, def.deep[1] }, T.guards, 22, 42)
@@ -189,7 +303,7 @@ function Last.install(c: any, A: any, h: any): any
 			for _, q in T.helps do
 				anyone = anyone or A.saved[q.id] == true
 			end
-			A.speak("ros", if anyone then T.with else T.alone, nil, 4.4)
+			A.speak(T.voice, if anyone then T.with else T.alone, nil, 4.4)
 		end
 		if W.boomAt and now >= W.boomAt then
 			W.boomAt = nil
@@ -213,7 +327,7 @@ function Last.install(c: any, A: any, h: any): any
 				table.insert(W.helps, q.id)
 				A.speak(q.who, q.line, nil, 4.6)
 				DO[q.kind](q, fight, now)
-				W.now, W.nowUntil, W.next = q, now + math.max(4.5, q.seconds or 0), now + 5
+				W.now, W.nowUntil, W.next = q, now + math.max(4.5, (q.walk or 0) + (q.seconds or 0)), now + math.max(5, (q.walk or 0) + (q.seconds or 0))
 				break
 			end
 		end
@@ -231,7 +345,7 @@ function Last.install(c: any, A: any, h: any): any
 	local function tally(): (number, { string })
 		local n, missing = 0, {}
 		for _, k in A.story.keep do
-			local ok = if k.id == "hollis" then lives("hollis") else A.saved[k.id] == true
+			local ok = kept(k)
 			if k.of then
 				n += if ok then math.min(k.of, A.count[k.id] or 0) else 0
 			elseif k.people then
@@ -257,14 +371,13 @@ function Last.install(c: any, A: any, h: any): any
 		end
 		W.stands = {}
 		for id, q in T.pier do
-			if not won and id ~= "ros" then
+			if not won and id ~= T.stays then
 				A.leave(id)
 			elseif lives(id) then
 				local at = run.at(q[1][1], q[1][2], 0, 5)
-				local w = A.stand(id, at, run.at(60, 780, 0), 5 + run.origin.Y)
+				local w = A.stand(id, at, run.at(T.face[1], T.face[2], 0), 5 + run.origin.Y)
 				if w then
-					local other = if id == "ros" then lives("birk") elseif id == "tilda" then lives("hollis") elseif id == "maud" then lives("min") else true
-					A.talkTo(id, { if other or not q[3] then q[2] else q[3] })
+					A.talkTo(id, { word(id, q) })
 					w.thing.keep = true -- (a word with them, now that it is over: IslandOps, use)
 					pcall(function()
 						w.thing.prompt.Enabled = true
@@ -286,6 +399,9 @@ function Last.install(c: any, A: any, h: any): any
 	end
 	-- her glass is off the mountain for good
 	local function bare()
+		if not T.glass then
+			return
+		end
 		local peak = run.root and run.root:FindFirstChild("Peak")
 		for _, d in peak and peak:GetDescendants() or {} do
 			if d:IsA("BasePart") and (string.find(d.Name, "Glass", 1, true) or d.Name == "CrownLight") and d.Position.Y - run.origin.Y > T.glass then
@@ -305,34 +421,34 @@ function Last.install(c: any, A: any, h: any): any
 		if ops.nobody or outcome ~= "won" and outcome ~= "lost" then
 			return nil, nil
 		end
-		if not lives("hollis") then
-			A.gone.hollis = true
-		end
 		-- (what nobody went to by now is gone: they pulled back without it)
 		for _, k in A.story.keep do
-			if not k.of and not A.saved[k.id] and k.id ~= "hollis" then
+			if not k.of and not k.loss and not kept(k) then
 				A.gone[k.id] = true
 			end
 		end
 		local n, missing = tally()
 		W.n, W.missing = n, missing
 		local won = outcome == "won"
-		-- what a life keeps of it, and the tin that comes a year later (once in a life: Events/Tale_Salt)
+		-- what a life keeps of it, and what is brought to the door a year later (once in a life: Events/Tale_Salt, Tale_Tangerine)
 		for p, s in ops.ev.scores or {} do
 			local life = p.Parent and s.pts >= R.data.LOOT.minPoints and c.lifeOf(p)
 			if life and life.alive and life.flags then
-				life.flags.isle_sw = true
-				life.flags.isle_sw_won = won or life.flags.isle_sw_won or nil
+				local F = T.flag
+				life.flags[F] = true
+				life.flags[F .. "_won"] = won or life.flags[F .. "_won"] or nil
 				for _, k in A.story.keep do
-					life.flags["isle_sw_" .. k.id] = (if k.id == "hollis" then lives("hollis") else A.saved[k.id] == true) or nil
+					life.flags[F .. "_" .. k.id] = kept(k) or nil
 				end
-				life.flags.isle_sw_both = A.saved.birk == true and A.saved.min == true or nil
-				local had = life.history and life.history.tl_salt_1
+				for flag, two in T.both do
+					life.flags[flag] = A.saved[two[1]] == true and A.saved[two[2]] == true or nil
+				end
+				local had = life.history and life.history[T.tale]
 				for _, q in life.scheduled or {} do
-					had = had or q.event == "tl_salt_1"
+					had = had or q.event == T.tale
 				end
 				if not had and life.scheduled then
-					table.insert(life.scheduled, { event = "tl_salt_1", age = life.age + 1 })
+					table.insert(life.scheduled, { event = T.tale, age = life.age + 1 })
 				end
 			end
 		end
@@ -346,7 +462,7 @@ function Last.install(c: any, A: any, h: any): any
 			-- (the pier is a long way from the hall: it is asked for now, while they still see her fall)
 			for _, p in ashore() do
 				task.spawn(pcall, function()
-					p:RequestStreamAroundAsync(run.at(60, 836, 8, 5), from + 2)
+					p:RequestStreamAroundAsync(run.at(T.stream[1], T.stream[2], 8, 5), from + 2)
 				end)
 			end
 			task.delay(from, function()
@@ -360,7 +476,20 @@ function Last.install(c: any, A: any, h: any): any
 					end
 				end
 				table.sort(who)
-				A.film(id, { sub = string.format(A.story.films[id].sub, n), who = who, n = n, more = (A.count.pier or 0) + (A.count.street or 0) + (A.count.water or 0), light = A.saved.light == true, bell = A.saved.bell == true })
+				local more: any = { sub = string.format(A.story.films[id].sub, n), who = who, n = n, more = 0 }
+				for _, k in T.count do
+					more.more += A.count[k] or 0
+				end
+				for key, k in T.ends do
+					more[key] = A.saved[k] == true
+				end
+				if T.light then
+					A.light(T.light[id])
+				end
+				if won and T.snow then
+					run.root:SetAttribute("Snow", true) -- (each screen lays it: client/JejuFilm, JejuWorld)
+				end
+				A.film(id, more)
 				task.delay(1, function()
 					if not W.cleared then
 						pcall(pier, won)
@@ -376,7 +505,10 @@ function Last.install(c: any, A: any, h: any): any
 				end
 			end)
 		end
-		local line = string.format("%d people came home on the boats.", n)
+		if won then
+			A.pay(4, (wait or 0) + 1.5) -- (what this act leaves with you: theirs now, said when the film is over)
+		end
+		local line = string.format(T.home, n)
 		if #missing > 0 then
 			line ..= string.format(" Still missing: %s.", join(missing))
 		end
@@ -385,11 +517,10 @@ function Last.install(c: any, A: any, h: any): any
 	-- for the ferry harbour in the city (IslandHarbor.after): who they are, what they look like, what they say
 	function W.home(): { any }
 		local out = {}
-		for _, id in { "ros", "birk", "maud", "min", "tilda", "hollis", "corin" } do
+		for _, id in T.order do
 			local d, q = A.story.cast[id], T.pier[id]
 			if lives(id) and d and q then
-				local other = if id == "ros" then lives("birk") elseif id == "tilda" then lives("hollis") elseif id == "maud" then lives("min") else true
-				table.insert(out, { id = id, name = d.name, look = d.look, small = d.small, line = if other or not q[3] then q[2] else q[3] })
+				table.insert(out, { id = id, name = d.name, look = d.look, small = d.small, line = word(id, q) })
 			end
 		end
 		return out
@@ -406,7 +537,15 @@ function Last.install(c: any, A: any, h: any): any
 			c.drop(W.called)
 			W.called = nil
 		end
+		for _, one in W.rim or {} do
+			pcall(Npcs.removeResponder, one)
+		end
+		for _, one in W.divers or {} do
+			pcall(Npcs.removeResponder, one)
+		end
+		W.rim, W.divers = nil, nil
 		pcall(function()
+			run.root:SetAttribute("Rim", nil)
 			run.root:SetAttribute("Lanterns", nil)
 		end)
 	end

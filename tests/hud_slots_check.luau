@@ -92,6 +92,18 @@ local function body()
 		if L.alertsTop < R.bar.y + R.bar.h or L.alertsTop < low then
 			table.insert(bad, "alerts start over the pieces at the top")
 		end
+		-- (a phone: a message is as wide as the screen, 76 high)
+		if W < HudSlots.COMPACT_UNDER and H >= 800 then
+			local note = { x = 8, y = L.alertsTop, w = W - 16, h = 76 }
+			for _, k in names do
+				if HudSlots.overlap(note, L[k]) then
+					table.insert(bad, "a message covers " .. k)
+				end
+			end
+			if HudSlots.overlap(note, R.tracker) or HudSlots.overlap(note, R.movesTop) then
+				table.insert(bad, "a message covers the Gate's card or a button")
+			end
+		end
 		-- (a small phone keeps the line; its pills have no room)
 		local want = if W >= HudSlots.COMPACT_UNDER or H >= 800 then 3 else 1
 		check(#bad == 0 and #names >= want, string.format("%s (%dx%d): %d pieces, each in its own slot, clear of the fight HUD", name, W, H, #names), table.concat(bad, "; "))
@@ -172,7 +184,8 @@ local function body()
 		HudSlots.step()
 		wait(0.1)
 		local function box(p: any)
-			return { x = p.AbsolutePosition.X, y = p.AbsolutePosition.Y, w = p.AbsoluteSize.X, h = p.AbsoluteSize.Y }
+			local x, y, w, tall = Harness.pixels(p) -- (from the very top: where the slots count from)
+			return { x = x, y = y, w = w, h = tall }
 		end
 		local list = { up = box(up), crystals = box(cr), job = box(job), war = box(war) }
 		local bad = {}
