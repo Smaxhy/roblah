@@ -24,7 +24,7 @@
 		X.struck(r, m, amount) -> amount       a blow is about to land on them
 		X.busy(r, now) -> bool                 both hands full: no step and no blow of their own
 		X.drop(r)                              nothing of theirs left running
-		Moves.EVERY, APART, YOURS, RATE, WANT, HAND, POSE
+		Moves.EVERY, APART, YOURS, RATE, WANT, CALLS, HAND, POSE
 ]]
 local Moves = {}
 Moves.EVERY = { 8, 12 } -- seconds between two of one Hunter's
@@ -92,6 +92,10 @@ Moves.WANT = {
 	dash = { far = true }, leap = { far = true }, blink = { far = true }, taunt = { near = true, held = 0.4 }, field = { crowd = 0.3 }, rain = { crowd = 0.3 },
 	ward = { near = true, held = 0.7 }, dome = { held = 0.7, low = 0.5 }, renew = { low = 0.9, any = true }, motes = { low = 0.9, any = true }, haste = { any = true }, aura = { big = 0.3, any = true },
 } :: { [string]: any }
+
+-- those who call others call them first, and again when they are gone: the rest of their moves come between
+-- (a Beastcaller's bull and bear were always worth more, and one in three never called its pack in a fight)
+Moves.CALLS = { pack = 2, squire = 2, march = 2 } :: { [string]: number }
 
 -- how long until the key goes down again, by what it says then (never: it does it by itself)
 Moves.HAND = {
@@ -637,6 +641,9 @@ function Moves.install(L: any): any
 		if w.flee then
 			s += if o.pressed then w.flee else -0.9
 		end
+		if r.summoner and o.now >= (r.callAt or 0) then
+			s += Moves.CALLS[ab.play or ""] or 0
+		end
 		if r.lastSlot == ab.slot then
 			s -= 0.8
 		end
@@ -840,6 +847,9 @@ function Moves.install(L: any): any
 		r.lastSlot = best.slot
 		r.slotAt[best.slot] = now + (Moves.COOL[best.slot] or 12)
 		r.moveAt = now + Moves.EVERY[1] + rnd() * (Moves.EVERY[2] - Moves.EVERY[1])
+		if Moves.CALLS[best.play or ""] then
+			r.callAt = now + 14
+		end
 		;(o.st or streets).castAt = now
 		go(r, best, o, b * each, if o.class == "healer" then { each = 0.03 } else nil)
 		return true
