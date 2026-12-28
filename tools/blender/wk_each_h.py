@@ -68,6 +68,15 @@ def _(d):  # the big one and the bigger one: a dome, a rim, a black knob, one de
     XL(d, "dark", [(0.2, 0.05), (0.27, 0.05), (0.3, 0.13), (0.37, 0.13), (0.4, 0.06)], 9, (0, y, 0), tone=0.5)
     XL(d, "glow", [(0.1, 0.045), (0.16, 0.045)], 7, (0, y + 0.3, 0.12))
     d.add("trim", hoop(r * 0.78, 0.03, 0.02, 18, axis="x").move(x=0.105, y=y))
+    # (and an ear on either side, to carry it to the table by: nothing else in the rack has ears)
+    for a in (52, -128):
+        s, c = math.sin(math.radians(a)), math.cos(math.radians(a))
+        P = []
+        for i in range(7):
+            t = math.radians(-90 + 30 * i)
+            u, v = r - 0.03 + 0.27 * math.cos(t), 0.27 * math.sin(t)
+            P.append((0.01, y + u * c - v * s, u * s + v * c))
+        d.add("dark", tube(P, 0.055, 6))
     RIMGRIP(d, y - r * 0.92, 0.12)
     points(d, y - 0.55 * r, y + r, -0.7 * r)
 

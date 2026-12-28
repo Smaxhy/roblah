@@ -502,8 +502,13 @@ return function(ON: any, EL: any, SOUND: any, K: any)
 				end)
 			end
 		end
-		X.line(P, c - UP * 2, c + UP * 2, 2.9, 2.9, life - 0.1, { t0 = 0.12, linger = true, color = LAMP, color1 = LAMP, tr = 0.35, bright = 1.8 })
-		X.line(P, c, c, 0.1, 0.1, 0.1, {})
+		-- (its panes, lit from inside)
+		for i = 1, 4 do
+			for _, k in { -1, 1 } do
+				local p = c + side * (i - 2.5) * 0.8 + UP * k * 1.08
+				X.line(P, p - UP * 0.96, p + UP * 0.96, 0.7, 0.7, life - 0.24, { t0 = 0.1 + i * 0.02, linger = true, color = LAMP, color1 = LAMP, tr = 0.12, bright = 3 })
+			end
+		end
 		for i = 1, 3 do
 			X.line(P, c + side * (i - 2) * 1.1, onFloor(P, c + way * 5 + side * (i - 2) * 2.4), 0.8, 1.5, life - 0.4, { t0 = 0.24, linger = true, color = LAMP, tr = 0.66, bright = 1.4 })
 		end
@@ -667,8 +672,10 @@ return function(ON: any, EL: any, SOUND: any, K: any)
 		for lap = 0, floor(life / 0.8) - 1 do
 			X.later(lap * 0.8 + 0.1, function()
 				local n = few(P, 6, 12)
+				local side = sideOf(P.dir)
 				for i = 1, n do
-					local w = ring(i, n, lap * 0.13)
+					local a = i / n * pi * 2 + lap * 0.13
+					local w = side * cos(a) + UP * sin(a)
 					X.line(P, sun + w * 1.9, sun + w * (if i % 2 == 0 then 4.4 else 3.2), 0.6, 0.04, 0.85, { grow = true, linger = true, color = SUN, color1 = P.hot, bright = 4 })
 				end
 				-- (its light on the floor: twelve marks, and one long hand that goes nowhere)
@@ -703,13 +710,20 @@ return function(ON: any, EL: any, SOUND: any, K: any)
 		local life = tonumber(d.left) or 2
 		local r = 2.6 + (tonumber(d.size) or 3) * 0.6
 		local g = onFloor(P, at, 0.12)
-		face(P, g, r, life)
-		X.line(P, g, g + ring(1.9, 12) * r * 0.72, 0.5, 0.1, life, { grow = true, linger = true, color = P.hot, bright = 4 })
-		X.line(P, g, g + ring(10, 12) * r * 0.5, 0.7, 0.16, life, { grow = true, linger = true, color = P.hot, bright = 4 })
+		-- (it stands as bright to the end as it began)
+		local laps = math.max(1, floor(life / 0.5))
+		for lap = 0, laps - 1 do
+			X.later(lap * 0.5, function()
+				local s = life / laps + 0.12
+				face(P, g, r, s)
+				X.line(P, g, g + ring(1.9, 12) * r * 0.72, 0.55, 0.1, s, { grow = lap == 0, linger = true, color = P.hot, bright = 4 })
+				X.line(P, g, g + ring(10, 12) * r * 0.5, 0.8, 0.16, s, { grow = lap == 0, linger = true, color = P.hot, bright = 4 })
+			end)
+		end
 		-- (the grains that were falling, hung where they were)
 		for i = 1, few(P, 5, 12) do
 			local p = at + ring(i, 12, 0.3) * (1.2 + (i * 5 % 7) * 0.32) + UP * ((i * 3 % 8) * 0.5 - 1)
-			X.part(P, Enum.PartType.Ball, { Name = "Grain", Size = V(0.2, 0.2, 0.2), CFrame = F(p), Color = P.hot, Material = PLASTIC }, life, function(q, u)
+			X.part(P, Enum.PartType.Ball, { Name = "Grain", Size = V(0.3, 0.3, 0.3), CFrame = F(p), Color = P.hot, Material = PLASTIC }, life, function(q, u)
 				q.CFrame = F(p - UP * 2.4 * math.max(0, u - 0.94) / 0.06)
 			end)
 		end

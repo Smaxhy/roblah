@@ -302,7 +302,8 @@ function City.bind(ctx: any): any
 	city.person = person
 
 	-- ── what goes on the shelf ──────────────────────────────────────────────
-	-- the weapons and wearables a shelf may have, by class and grade (never a one-of-a-kind thing)
+	-- the weapons and wearables a shelf may have, by class and grade (never a one-of-a-kind thing, nor a weapon
+	-- only one kind of Gate has: that one you go and get)
 	local pools: any = nil
 	local function poolsOf(): any
 		if pools then
@@ -310,7 +311,7 @@ function City.bind(ctx: any): any
 		end
 		local w, a, fine = {}, {}, {}
 		for _, d in Weapons.list do
-			if not d.unique then
+			if Weapons.sold(d) then
 				local key = d.class .. d.grade
 				w[key] = w[key] or {}
 				table.insert(w[key], d.id)
@@ -1148,6 +1149,7 @@ function City.bind(ctx: any): any
 	end
 
 	-- (for Buyers.luau and Tales.luau: the same dice, the same people, the same book)
+	city.pools = poolsOf
 	city.core = { roll = roll, between = between, whole = whole, pick = pick, num = num, lifeOf = lifeOf, canSell = canSell, standing = standing, weaponOf = weaponOf, wearOf = wearOf }
 	return city
 end

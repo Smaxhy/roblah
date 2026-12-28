@@ -819,12 +819,13 @@ local function overHead(ch: any, player: any, t: number)
 		st.look, st.lookAt = lookOf({ player = player.UserId }, "moonfall", head.Position), t + 2
 	end
 	local P = st.look
+	local pale, blue = Color3.fromRGB(224, 234, 255), Color3.fromRGB(150, 184, 255) -- art: the moon and the stars
 	local side, up = head.CFrame.RightVector, UP
 	if moon > 0 then
 		-- (its lit edge first; then the dark side draws back until it is a ring all round)
 		local c = head.Position + up * 3.1
 		local k = math.clamp(moon / 8, 0, 1)
-		local r = 1.05
+		local r = 1.25
 		local n = if P.low then 4 else 7
 		for i = 1, n do
 			local a, b = math.rad(-90 + (i - 1) / n * 180), math.rad(-90 + i / n * 180)
@@ -834,20 +835,20 @@ local function overHead(ch: any, player: any, t: number)
 			local function shade(x: number): Vector3
 				return c + side * math.cos(x) * r * (0.72 - 1.72 * k) + up * math.sin(x) * r * 0.98
 			end
-			X.line(P, rim(a), rim(b), 0.2, 0.2, LAP, { linger = true, color = P.hot, bright = 4 })
-			X.line(P, shade(a), shade(b), 0.1, 0.1, LAP, { linger = true, color = P.hue, bright = 3 })
+			X.line(P, rim(a), rim(b), 0.2, 0.2, LAP, { linger = true, color = pale, bright = 4 })
+			X.line(P, shade(a), shade(b), 0.1, 0.1, LAP, { linger = true, color = blue, bright = 3 })
 			local m = (a + b) / 2
-			X.line(P, rim(m), shade(m), 0.3, 0.3, LAP, { linger = true, color = P.hot, tr = 0.45, bright = 2 })
+			X.line(P, rim(m), shade(m), 0.42, 0.42, LAP, { linger = true, color = pale, tr = 0.45, bright = 2 })
 		end
 	else
 		local from
 		for i = 1, math.min(7, stars) do
-			local p = head.Position + up * 3.1 + side * PLOUGH[i].X + up * PLOUGH[i].Y
-			local big = 0.26 + 0.05 * math.sin(t * 5 + i * 2)
-			X.line(P, p - up * big, p + up * big, 0.13, 0.13, LAP, { linger = true, color = P.hot, bright = 5 })
-			X.line(P, p - side * big, p + side * big, 0.13, 0.13, LAP, { linger = true, color = P.hot, bright = 5 })
+			local p = head.Position + up * 3.5 + side * PLOUGH[i].X * 1.6 + up * PLOUGH[i].Y * 1.6
+			local big = 0.42 + 0.08 * math.sin(t * 5 + i * 2)
+			X.line(P, p - up * big, p + up * big, 0.2, 0.2, LAP, { linger = true, color = pale, bright = 5 })
+			X.line(P, p - side * big, p + side * big, 0.2, 0.2, LAP, { linger = true, color = pale, bright = 5 })
 			if from then
-				X.line(P, from, p, 0.05, 0.05, LAP, { linger = true, color = P.hue, tr = 0.2, bright = 2 })
+				X.line(P, from, p, 0.08, 0.08, LAP, { linger = true, color = blue, tr = 0.2, bright = 2 })
 			end
 			from = p
 		end

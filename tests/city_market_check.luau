@@ -80,6 +80,7 @@ local Engine = Loader.require(shared.Engine)
 local pack = Loader.pack(shared)
 local sim = Engine.Sim.new(pack)
 local Weapons = Loader.require(shared.Hunter.Weapons)
+local WeaponsGate = Loader.require(shared.Hunter.WeaponsGate)
 local Forge = Loader.require(shared.Hunter.Forge)
 local Wearables = Loader.require(shared.Hunter.Wearables)
 local server = Loader.preload(Loader.node("src/server", "Server", nil))
@@ -220,7 +221,7 @@ do
 				end
 				if r.kind == "weapon" then
 					local base = Weapons.parse(r.gear)
-					if Weapons.byId[base].unique then
+					if Weapons.byId[base].unique or Weapons.byId[base].place then
 						quest += 1
 					end
 					if r.class == class then
@@ -255,7 +256,27 @@ do
 	check(near / geared > 0.75, string.format("three in four are near what they can use (%.0f%%)", near / geared * 100))
 	check(dreams > 20, "and a few dreams above it", dreams)
 	check(auctions > fixed * 0.2 and fixed > auctions, string.format("some auctions, more fixed prices (%d, %d)", auctions, fixed))
-	check(quest == 0, "nothing that is only earned: no quest's piece, no one-of-a-kind", quest)
+	check(quest == 0, "nothing that is only earned: no quest's piece, no one-of-a-kind, no weapon only one kind of Gate has", quest)
+	do
+		-- (the whole of what they may ever have, not only today's)
+		local kept, new = {}, {}
+		for _, ids in city.pools().w do
+			for _, id in ids do
+				if Weapons.keptBy(id) then
+					table.insert(kept, id)
+				end
+				new[id] = true
+			end
+		end
+		local missing = {}
+		for _, w in WeaponsGate.LIST do
+			if not w.place and not new[w.id] then
+				table.insert(missing, w.id)
+			end
+		end
+		check(#kept == 0, "no weapon that one kind of Gate keeps is ever sold", table.concat(kept, " "))
+		check(#missing == 0, "every other Gate weapon turns up now and then", table.concat(missing, " "))
+	end
 	local n = 0
 	for _ in sellers do
 		n += 1
