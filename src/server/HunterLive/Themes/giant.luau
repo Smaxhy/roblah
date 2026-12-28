@@ -57,7 +57,10 @@ return function(K)
 			for k = 1, math.floor(room.W / 26) do
 				b:flat(room, -room.W / 2 + k * 26, room.D / 2, 0.6, room.D - 2, dark(room.S.floor[1], 0.3), M.Wood)
 			end
-			b:disc(room:at(room.W * 0.2, 0, room.D * 0.4), 16, rgb(220, 180, 80), M.Foil, 0)
+			local coin = room:at(room.W * 0.2, 0, room.D * 0.4)
+			for k, across in { 16, 13.6, 7 } do
+				b:deco(V3(0.1, across, across), CFrame.new(coin + V3(0, 0.05 + k * 0.016, 0)) * CFrame.Angles(0, 0, math.rad(90)), if k == 2 then rgb(150, 120, 62) else rgb(188, 152, 74), M.Foil, { shape = K.CYL, name = "FloorMark" })
+			end
 			-- the underside of a giant table overhead in some rooms
 			if room.index % 2 == 1 then
 				b:deco(V3(room.W * 0.7, 4, room.D * 0.5), room:cf(0, room.H - 4, room.D / 2), dark(WOOD, 0.15), M.WoodPlanks, { name = "TableTop", role = "plank_deck" })

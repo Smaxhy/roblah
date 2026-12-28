@@ -110,7 +110,7 @@ local function hunter(env: any, lead: any, parent: any): any
 	if not (One and Looks) then
 		return nil
 	end
-	local o = One.opts({ r6 = lead.look, rank = lead.rank, class = lead.class, gear = lead.gear })
+	local o = if type(lead.worn) == "table" then table.clone(lead.worn) else One.opts({ rank = lead.rank, class = lead.class })
 	o.name = lead.name
 	if type(lead.look) == "table" then
 		o.look = Looks.clean(table.clone(lead.look))
@@ -240,13 +240,18 @@ function Duel.film(P: any, S: any, d: any, api: any): boolean
 	end
 	local ends = if L then Duel.LONG else 5
 	local rise = if L then T.rise else 2.3
+	local broke = false -- (your own function made a mistake: said once, and left alone for the rest of the scene)
 	local function shotOf(name: string, seconds: number, t: number)
 		local f = env.hooks.on and env.hooks.on.sceneShot
 		if type(f) == "function" then
 			P:at(t, function()
+				if broke then
+					return
+				end
 				local ok, why = pcall(f, name, seconds, { lead = L and L.model, monarch = M.model })
 				if not ok then
-					warn("[Invasion] your own on.sceneShot: " .. tostring(why))
+					broke = true
+					warn("[Invasion] your function on.sceneShot in Hooks.luau broke: " .. tostring(why))
 				end
 			end)
 		end
@@ -303,14 +308,14 @@ function Duel.film(P: any, S: any, d: any, api: any): boolean
 				w = -w
 			end
 			local out, up, s = 7 + 13 * kit.noise(i, 101), 15 + 20 * kit.noise(i, 102), (0.5 + 1.1 * kit.noise(i, 103)) * big
-			local c = kit.piece({ name = "Chunk", size = V(s, s * 0.6, s * 1.3), cf = F(p), color = Color3.fromRGB(86, 88, 94), material = Enum.Material.Concrete, corner = i % 3 == 0, parent = S.folder }) -- art: broken street
+			local c = kit.slab({ s = s * 1.15, color = Color3.fromRGB(82, 84, 90), detail = if K.low then 3 else 2, parent = S.folder }) -- art: broken street
 			local born: number? = nil
 			K.every(function(t: number)
 				born = born or t
 				local g = t - (born :: number)
 				if g < 1.8 then
 					local y = math.max(0.2, 0.6 + up * g - 32 * g * g)
-					c.CFrame = F(p + w * (2 + out * math.min(g, 1.1)) + UP * y) * A(g * 7 + i, g * 5, i)
+					c.set(F(p + w * (2 + out * math.min(g, 1.1)) + UP * y) * A(g * 7 + i, g * 5, i))
 				end
 			end)
 		end
@@ -690,13 +695,13 @@ function Duel.film(P: any, S: any, d: any, api: any): boolean
 					s *= 0.42
 					r = 4.5 + 2 * kit.noise(i, 71)
 				end
-				local p = kit.piece({ name = "Slab", size = V(s * 1.5, s * 0.6, s * 1.2), cf = F(g3), color = Color3.fromRGB(92, 94, 100), material = Enum.Material.Concrete, corner = i % 4 == 0, parent = S.folder }) -- art: broken street
+				local p = kit.slab({ s = s * 1.25, color = Color3.fromRGB(80, 82, 88), detail = if K.low then 3 else 1, parent = S.folder }) -- art: broken street
 				slabs[i] = { p = p, cf = CFrame.lookAt(g3 + w * r, g3 + w * (r + 4)), t = 0.02 * i }
 			end
 			K.over(T.lock, T.lock + 0.5, function(k)
 				for i, s in slabs do
 					local e = 1 - (1 - clamp01(k * 1.5 - s.t)) ^ 3
-					s.p.CFrame = s.cf * F(0, -1.6 + 2 * e, 0) * A(rad(-34 * e), kit.noise(i, 73) * 6, 0)
+					s.p.set(s.cf * F(0, -1.6 + 2 * e, 0) * A(rad(-34 * e), kit.noise(i, 73) * 6, 0))
 				end
 			end)
 		end)
@@ -873,11 +878,13 @@ function Duel.film(P: any, S: any, d: any, api: any): boolean
 			local way = V(math.cos(a), 0.35 + 0.6 * kit.noise(i, 91), math.sin(a)) * (26 + 26 * kit.noise(i, 92))
 			local s = 2 + 3.4 * kit.noise(i, 93)
 			local from = mEnd + UP * tall * (0.3 + 0.5 * kit.noise(i, 94))
-			local p = kit.piece({ name = "Shell", size = V(s * 0.8, s * 1.6, s * 0.35), cf = F(from), color = lord.deep:Lerp(lord.color, if i % 2 == 0 then 0.6 else 0.2), material = if lord.id == "isaura" then Enum.Material.Glass else Enum.Material.Metal, corner = i % 3 == 0, parent = S.folder })
+			local p = kit.slab({ s = s * 1.3, bare = true, rim = lord.glow, color = lord.deep:Lerp(lord.color, if i % 2 == 0 then 0.6 else 0.2), material = if lord.id == "isaura" then Enum.Material.Glass else Enum.Material.Metal, detail = if K.low then 3 else 1, parent = S.folder })
 			K.over(rise, rise + 1.7, function(k)
 				local g = k * 1.7
-				p.CFrame = F(from + way * g - UP * 24 * g * g) * A(g * (4 + i % 3), i + g * 5, 0)
-				p.Transparency = math.max(0, k * 2 - 1)
+				p.set(F(from + way * g - UP * 24 * g * g) * A(g * (4 + i % 3), i + g * 5, 0))
+				if k > 0.5 then
+					p.fade(k * 2 - 1)
+				end
 			end)
 		end
 	end)
@@ -930,7 +937,7 @@ function Duel.new(env: any): any
 			kit.fx("shake", 1)
 			kit.sound("secondForm", "boss.roar", nil, 1, 0.65)
 			if env.Hud then
-				env.Hud:title("SECOND FORM", string.upper(lord.second.name), lord.second.line, 2.6, lord.glow)
+				env.Hud:title("SECOND FORM", string.upper(lord.second.name), lord.second.line, 2.5, lord.glow)
 			end
 		end)
 		kit.later(math.max(0, s.startsAt + T.rise + 1.6 - env.now()), function()

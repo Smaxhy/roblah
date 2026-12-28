@@ -44,6 +44,7 @@ All new files are in folders of their own. The parts that exist are used as they
 | `Monarch.luau` | The boss. Both forms, its attacks (each marked on the floor first), its Health for who is there (`Scaling.OPEN`). |
 | `Scene.luau` | Runs the shared scene: freezes both sides, sends the start time, puts everybody back. |
 | `Spoils.luau` | Rewards and drops by class. |
+| `Gifts.luau` | The power each Monarch leaves in its weapons: one lid on all the damage it adds. |
 
 **Shared: `src/shared/Hunter/Invasion/`**
 
@@ -62,9 +63,11 @@ All new files are in folders of their own. The parts that exist are used as they
 | `init.luau` | Listens to the state and starts or clears the parts below. |
 | `SkyTear.luau` | The cracked, glitching sky and the letters in it. |
 | `Hud.luau` | One band across the top: countdown, enemies left, the wide Health bar. Under it: what the Monarch does and the way out of it. |
-| `Plate.luau` | The results plate, once, after its fall. |
+| `Plate.luau` | The results plate, once, after its fall. Something of the Monarch's own lies behind a shut band that opens on it. |
 | `Body.luau`, `Poses.luau` | The Monarch's body as you see it: how it falls, stands, winds up and strikes. |
 | `Blows.luau` | What its attacks look like: bells, glass, seeds, water. |
+| `Broken.luau` | What breaks and grows: slabs of street, spikes of ice, blades of grass, glass. Made of wedges and shards, never of plain blocks. |
+| `Gifts.luau` | What the gifts of its weapons look like, for you and for whoever fights beside you. |
 | `Kit.luau` | Small tools the others share. |
 | `Song.luau` | Which music fits: the street fight under the waves, silence before it lands, the biggest track under the second form (`client/MusicWatch` asks). |
 | `Impact.luau` | What a blow on the Monarch feels like (`HitFeel`): a short freeze, sparks along the blow, shake by damage. |
@@ -110,19 +113,39 @@ Players never send damage. The server counts it, as it does today.
 
 ## Own animations, sounds and pictures
 
-`Hooks.luau` is a list with one line for each moment. An empty line uses the game's own.
+`src/shared/Hunter/Invasion/Hooks.luau` is the one file for it: a list with one line for each moment. Every line is `nil`, and an empty line uses the game's own. Put yours behind the `=` and it is used everywhere, for everybody. Nothing else has to change.
+
+| Group | Names to fill in | What goes in |
+|---|---|---|
+| `sky` | `crack` the tear, `glitch` the flicker over it, `letters` the great words | a picture's id |
+| `sounds` | `warning`, `tear` (looped), `gate`, `drop`, `arrival`, `hit`, `bigHit`, `fall`; in the scene `walk`, `vanish`, `clash`, `secondForm`; music (looped) `music1`, `music2` | a sound's id |
+| `anims` | the star of the scene: `walkIn`, `blitz`, `clash1`, `clash2`, `clash3`, `thrown`, `roar` | an animation's id, made for an R6 body |
+| `particles` | `aura1`, `aura2` round the Monarch, `playerAura`, `impact` your blow, `clash`, `landing`, `smoke` over a ruin | the name of something in `ReplicatedStorage > InvasionFx` |
+| `on` | `state`, `sceneShot`, `hit` | a function of yours |
+
+One example of each. The ids and names here are stand-ins: put your own there.
 
 ```lua
-return {
-	sky      = { crack = nil, glitch = nil, letters = nil },            -- pictures for the sky
-	sounds   = { warning = nil, tear = nil, arrival = nil, clash = nil, secondForm = nil, fall = nil },
-	anims    = { walkIn = nil, blitz = nil, clash1 = nil, clash2 = nil, clash3 = nil, roar = nil },  -- R6 ids
-	particles = { aura1 = nil, aura2 = nil, impact = nil, smoke = nil }, -- names in ReplicatedStorage.InvasionFx
-	on = { state = nil, sceneShot = nil, hit = nil },                    -- functions called at that moment
+sky = { crack = "rbxassetid://YOUR_PICTURE_ID" }
+
+sounds = { music2 = "rbxassetid://YOUR_SOUND_ID" }
+
+anims = { clash3 = "rbxassetid://YOUR_ANIMATION_ID" }
+
+-- in Studio: a Folder "InvasionFx" in ReplicatedStorage, with a ParticleEmitter named "MyAura" in it
+particles = { aura2 = "MyAura" }
+
+on = {
+	-- called at every change: on the server and on every screen
+	state = function(name, info)
+		if name == "stage2" then
+			print("the second form is out")
+		end
+	end,
 }
 ```
 
-A wrong id never breaks the event: it is checked once when the server starts, and the game's own is used instead.
+What you upload has to be allowed for this game (your own, or the group's that owns it), or Roblox won't play it. A wrong id never breaks the event: every screen asks for all of them as the warning starts, says once in the output which one didn't come, and uses the game's own. `tests/invasion_hooks_check` fills in every line, once right and once wrong, and plays the whole event with it.
 
 ## Rewards
 
@@ -131,7 +154,9 @@ A wrong id never breaks the event: it is checked once when the server starts, an
 - One roll each for the Monarch's own things, always for the class you play, never one you have. Chances are low (1 in 8 for the first, 1 in 12 for the next two, 1 in 40 for the rest), because the owner asked for rare drops.
 - 24 armor sets (each Monarch, each class; five pieces with an aura, S-grade) and 24 weapons. In numbers a set is the same as the best one its class already has, so no limit moves. Every id starts with the Monarch's name.
 - Three moves for each Monarch, taken from its own attacks. They are yours while you hold one of its weapons or wear four pieces of one of its sets. The first needs C-rank, the second B, the third A.
-- What you got is shown on the results plate, and only there.
+- One power for each Monarch (`Regalia.GIFT`), in all six of its weapons, in the way of each class: Corrow's Third Toll, Isaura's The Drop Above, Marrowen's What You Sow, Saverne's High Tide. Three ranks, by how far the weapon's first stat has come. It is worth 8 to 19 % of what a Hunter's own blows do, and `Regalia.LID` holds it there, whatever the crowd (`tests/regal_gifts_check`).
+- What you got is shown on the results plate, and only there. Something of the Monarch's own gets a moment: a band stays shut while the numbers run up, a line of light opens in it, and there it is, turning.
+- The collection book has the 24 weapons with the legendary arms, and the 24 sets in a part of their own, "What the Monarchs Left": found with the first piece, and it says how many of the five there are.
 
 ## Cleanup
 
@@ -166,7 +191,9 @@ A test plays the whole event ten times in a row and compares the city before and
 
 Dec 28: it is all built, and it comes by itself, at half past every hour.
 
-- Parts 1 to 5 are finished and tested. How long it takes when it is played out offline: for one Hunter about 8 minutes, for fifteen about 7. A whole hour on the clock runs clean: it starts at its minute, ends, leaves nothing, and the next one comes an hour later with the next Monarch.
+- All six parts are built and tested offline. How long it takes when it is played out: for one Hunter about 8 minutes, for fifteen about 7. A whole hour on the clock runs clean: it starts at its minute, ends, leaves nothing, and the next one comes an hour later with the next Monarch.
 - It is hard, as the owner wants it: three Hunters of its rank went down twice between them. Every attack has a way out.
-- Part 6 is mostly there: light, tears, rain, glass, waves, ruins and sounds, fewer pieces on weak devices, and nothing that needs a picture of our own to be seen. Still to do: somebody has to see it in Roblox itself, with real players, on a real phone.
+- For a crowd the Gates let go of a handful at once (`Config.handful`), so a street of fifteen fills up and nobody waits for something to hit.
+- A boss is an argument everywhere: the stage, the scene, the bar and the sky take a row of `Lords.LIST` (name, colours, look, attacks, second form, its lines), and not one of these four names. Another boss for the same stage is a new row there, with its attacks in `Monarch.luau` and `Blows.luau` and its joints in `Poses.luau`. Three small tables are by name, for the looks: the light (`SkyTear`), how its weapon meets yours (`Duel`), ice or grass in what breaks (`Blows`, `Body`).
+- Still to do: somebody has to see it in Roblox itself, with real players, on a real phone.
 - Ideas for later: a crown and a cloak for whoever wears a whole set.

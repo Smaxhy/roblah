@@ -238,34 +238,45 @@ local function part(model: Instance, name: string, size: Vector3, cf: CFrame, co
 	return p
 end
 
--- a crystal: a cluster of long six-sided shards (each a pair of crossed prisms with a point)
-local function crystal(model: Model, color: Color3, grade: number)
-	local deep = color:Lerp(Color3.new(0, 0, 0), 0.35)
-	local light = color:Lerp(Color3.new(1, 1, 1), 0.45)
-	local shards = {
-		{ 0, 0, 0, 0, 2.6, 0.62 },
-		{ -0.55, -0.35, 0.15, 24, 1.7, 0.42 },
-		{ 0.5, -0.4, -0.1, -28, 1.5, 0.4 },
-		{ 0.15, -0.55, 0.45, -8, 1.1, 0.3 },
-	}
-	-- (a higher grade grows a fuller cluster)
-	local n = math.clamp(1 + math.ceil(grade / 2), 2, 4)
-	for i = 1, n do
-		local s = shards[i]
-		local base = CFrame.new(s[1], s[2], s[3]) * CFrame.Angles(0, math.rad(i * 37), math.rad(s[4]))
-		local len, w = s[5], s[6]
-		for k = 0, 2 do
-			local turn = CFrame.Angles(0, math.rad(k * 60), 0)
-			part(model, "Shard", Vector3.new(w, len, w * 0.58), base * turn * CFrame.new(0, len / 2, 0), if k == 0 then color else deep:Lerp(color, 0.5), Enum.Material.Glass)
-		end
-		-- the point: four wedges meeting at the tip
-		for k = 0, 3 do
-			local turn = CFrame.Angles(0, math.rad(k * 90), 0)
-			part(model, "Point", Vector3.new(w, w * 0.9, w / 2), base * CFrame.new(0, len + w * 0.45, 0) * turn * CFrame.new(0, 0, w / 4), light, Enum.Material.Neon, "wedge")
-		end
+-- a crystal: the same stone that lies on the ground where a monster of that rank fell (Hunter/ChestLooks); its
+-- meshes take a moment to be made, so the plain shapes stand in and are changed for them where they are
+local gems: { any } = {}
+local gemLooks: any = nil
+local function looks(): any
+	if gemLooks == nil then
+		gemLooks = require((game:GetService("ReplicatedStorage") :: any):WaitForChild("LifeSim").Hunter.ChestLooks) :: any
+		gemLooks.onReady(function(id: string)
+			for i = #gems, 1, -1 do
+				local w = gems[i]
+				if w.h.dead or w.vp.Parent == nil then
+					table.remove(gems, i)
+				elseif w.id == id then
+					table.remove(gems, i)
+					w.swap()
+				end
+			end
+		end)
 	end
-	-- the rock it grew out of
-	part(model, "Rock", Vector3.new(1.6, 0.4, 1.3), CFrame.new(0, -0.45, 0.05) * CFrame.Angles(0, math.rad(20), 0), Color3.fromRGB(58, 60, 72), Enum.Material.Slate)
+	return gemLooks
+end
+local function crystal(model: Model, color: Color3, grade: number): string?
+	local L = looks()
+	local id = L.crystal(grade)
+	local o = { gem = color }
+	local made = L.pieces(id)
+	for _, e in made or L.solids(id, o) do
+		local p = if made then e.part:Clone() else e.part
+		if made then
+			p.Color = L.slotColor(e, o) or p.Color
+		end
+		p.CFrame = e.cf
+		p.Parent = model
+	end
+	if made then
+		return nil
+	end
+	L.arm(id)
+	return id -- (its meshes are still to come)
 end
 
 -- a core: a glowing orb in a cage of rings
@@ -670,19 +681,24 @@ function ItemPreview.gem(parent: Instance?, kind: string, grade: number?, opts: 
 	vp.Ambient = Color3.fromRGB(130, 136, 160):Lerp(color, 0.3)
 	local model = Instance.new("Model")
 	model.Name = "Item"
+	local later: string? = nil
 	if kind == "core" then
 		core(model, color, g)
 	elseif kind == "crystal" then
-		crystal(model, color, g)
+		later = crystal(model, color, g)
 	else
 		jewel(model, color)
 	end
-	local parts = {}
-	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") then
-			table.insert(parts, d)
+	local function partsIn(m: Model): { BasePart }
+		local parts = {}
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") then
+				table.insert(parts, d)
+			end
 		end
+		return parts
 	end
+	local parts = partsIn(model)
 	local h = frameUp(f, vp, model, parts, opts, 0, 1.1)
 	-- (a gem stands upright: turn it around the world's up, not its own long way)
 	h.axis = Vector3.new(0, 1, 0)
@@ -690,6 +706,15 @@ function ItemPreview.gem(parent: Instance?, kind: string, grade: number?, opts: 
 	h.perp = (h.perp - h.axis * h.perp:Dot(h.axis)).Unit
 	h.side = h.axis:Cross(h.perp).Unit
 	place(h)
+	if later then
+		table.insert(gems, { h = h, vp = vp, id = later, swap = function()
+			local m = Instance.new("Model")
+			m.Name = "Item"
+			crystal(m, color, g)
+			model:Destroy()
+			m.Parent = vp
+		end })
+	end
 	return h
 end
 
@@ -847,6 +872,29 @@ local function clonePiece(accId: string): Model?
 	return nil
 end
 
+-- what you wear, by itself: a fresh Model, or nil where the rig can't draw it (client/ChestShow holds the
+-- same one up over the chest it came out of)
+function ItemPreview.worn(id: string): Model?
+	local M = wearHunter()
+	local w = M and M.Wearables.find(id)
+	local acc = if M and not w then M.Accessories.find(M.Accessories.GEAR_LOOK[id] or id) else nil
+	local suit = if M and not w and not acc then M.GarbSets.WORN_ARMOR[id] else nil
+	local accId = nil
+	pcall(function()
+		local shoe = shoeOf(w)
+		accId = if shoe then "shoes:" .. shoe elseif acc then acc.id elseif suit then "armor:" .. id else w and M.Wearables.visualOf(w)
+	end)
+	local model = accId and clonePiece(accId)
+	if model and w and w.slot == "feet" and type(w.color) == "table" then
+		for _, p in partsOf(model) do
+			if string.match(p.Name, "_trim$") then
+				p.Color = Color3.fromRGB(w.color[1], w.color[2], w.color[3])
+			end
+		end
+	end
+	return model or nil
+end
+
 -- a little round stand under what's on it, its rim in the rarity's colour
 local function stand(model: Model, parts: { BasePart }, color: Color3): { BasePart }
 	local lo = Vector3.new(math.huge, math.huge, math.huge)
@@ -904,19 +952,7 @@ function ItemPreview.wearable(parent: Instance?, id: string, opts: any?): any
 	local f, vp = holder(parent, opts, color, tagText)
 	vp.LightColor = Color3.fromRGB(255, 250, 240):Lerp(color, 0.15)
 	vp.Ambient = Color3.fromRGB(140, 146, 168):Lerp(color, 0.2)
-	local accId = nil
-	pcall(function()
-		local shoe = shoeOf(w)
-		accId = if shoe then "shoes:" .. shoe elseif acc then acc.id elseif suit then "armor:" .. id else w and M.Wearables.visualOf(w)
-	end)
-	local model = accId and clonePiece(accId)
-	if model and w and w.slot == "feet" and type(w.color) == "table" then
-		for _, p in partsOf(model) do
-			if string.match(p.Name, "_trim$") then
-				p.Color = Color3.fromRGB(w.color[1], w.color[2], w.color[3])
-			end
-		end
-	end
+	local model = ItemPreview.worn(id)
 	if not model then
 		-- (no piece to show: the slot's mark, large, in the rarity's colour; the empty view hidden)
 		vp.Visible = false

@@ -71,6 +71,9 @@ local function start(gui: any, fxRoot: any, call: any, toast: any, sound: any)
 	env.kit = safely("Kit", function()
 		return (require(script:WaitForChild("Kit")) :: any).new(env)
 	end)
+	if env.kit then
+		safely("Hooks", env.kit.ask)
+	end
 	for _, name in PARTS do
 		local mod = script:FindFirstChild(name)
 		if mod then
@@ -137,6 +140,11 @@ end
 
 function Invasion.state(): any
 	return now
+end
+
+-- one of its parts (tests look at them)
+function Invasion.part(name: string): any
+	return env and env[name]
 end
 
 -- the music that fits it (client/MusicWatch asks); nil: whatever the city plays

@@ -99,6 +99,7 @@ function IslandHarbor.install(L: any, tools: any, R: any): any
 		local sg = Instance.new("SurfaceGui")
 		sg.Name = "CrossingTimes"
 		sg.Face, sg.CanvasSize, sg.LightInfluence = face, Vector2.new(1100, 450), 0
+		sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 		sg.Parent = board
 		local bg = Instance.new("Frame")
 		bg.Size, bg.BackgroundColor3, bg.BorderSizePixel = UDim2.fromScale(1, 1), C(12, 18, 30), 0

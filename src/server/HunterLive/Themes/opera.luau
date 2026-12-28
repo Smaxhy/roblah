@@ -71,10 +71,7 @@ return function(K)
 					b:deco(V3(9, 12, 1.4), base * CFrame.new(0, 6, -1), VELVET, M.Fabric, { name = "Drape", role = false })
 				end
 			end)
-			b:flat(room, 0, room.D / 2, 13, room.D - 8, rgb(122, 48, 46), M.Fabric)
-			for side = -1, 1, 2 do
-				b:flat(room, side * 7, room.D / 2, 0.8, room.D - 8, GOLD, M.Metal)
-			end
+			b:runner(room, 13, room.D - 8, rgb(122, 48, 46), GOLD, M.Metal)
 			-- programmes, dropped
 			for _ = 1, 8 do
 				b:flat(room, r(-room.W / 2 + 8, room.W / 2 - 8), r(10, room.D - 10), 1.6, 2.2, IVORY, M.SmoothPlastic, 0, r(0, 3))

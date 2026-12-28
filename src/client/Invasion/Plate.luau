@@ -2,10 +2,12 @@
 	WHAT YOU DID, AND WHAT YOU GOT (the Monarch Invasion, client): one plate, once, when the Monarch has
 	fallen or left and you have seen it. Your place and your damage big, the five who did the most, and under
 	them everything that is yours now, counting up. One button; it goes by itself after a while.
+	SOMETHING OF THE MONARCH'S OWN is rare, so it gets a moment of its own: a band stays shut while the numbers run
+	up, a line of light opens in it, and there it is, turning, with its name. The plate waits longer for it.
 	Whoever only watched sees how it ended and who did it, without rows of zeros.
 
 		result = { won, outcome, lord, rank, line, place, of, dealt, best, helped, share, top = { { name, dealt, me } },
-		           money, xp, shards, items = { { name, text, color } }, seconds }
+		           money, xp, shards, items = { { id, name, text, color, own? } }, seconds }
 ]]
 local RunService = game:GetService("RunService")
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
@@ -14,6 +16,7 @@ local U, O = UDim2.new, UDim2.fromOffset
 local Plate = {}
 Plate.WAIT = { won = 6.6, lost = 5.4 } -- (its fall is worth seeing first: client/Invasion/Body)
 Plate.STAYS = 16
+Plate.SHUT = 1.7 -- (seconds before the band opens on something of the Monarch's own)
 Plate.up = false
 
 function Plate.new(env: any): any
@@ -63,6 +66,60 @@ function Plate.new(env: any): any
 		end
 	end
 
+	-- one of the Monarch's own things: shut, a line of light, and open. step(age): the plate's own clock
+	local function treasure(f: any, item: any, color: Color3, lord: any, at: any, size: any): any
+		local h = size.Y.Offset
+		local row = new("Frame", { Name = "Treasure", BackgroundColor3 = C.panelLo:Lerp(BLACK, 0.35), BorderSizePixel = 0, ClipsDescendants = true, Position = at, Size = size, Parent = f }, { UiKit.corner(6) })
+		local edge = new("UIStroke", { Color = color, Thickness = 1.5, Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = row })
+		-- what is behind it: its light, the thing itself, its name
+		local inside = new("Frame", { Name = "Inside", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, Parent = row })
+		new("Frame", { Name = "Light", BackgroundColor3 = color, BackgroundTransparency = 0.35, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Parent = inside }, {
+			new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.45, 0.72), NumberSequenceKeypoint.new(1, 0.9) }) }),
+		})
+		local px = h - 8
+		local stage = new("Frame", { Name = "Stage", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = O(px / 2 + 6, h / 2), Size = O(px, px), ZIndex = 2, Parent = inside })
+		pcall(function()
+			(require(ui:WaitForChild("ItemPreview")) :: any).item(stage, item.id, { size = UDim2.fromScale(1, 1), frame = false, tag = false, zIndex = 3, speed = 1.1 })
+		end)
+		local x = px + 20
+		-- (a long name on an upright phone: three smaller lines, never one that is cut off)
+		local long = size.X.Offset < 400 and #tostring(item.name or "") > 22
+		word({ Name = "From", Position = O(x, 12), Size = U(1, -x - 12, 0, 18), TextSize = TY.label, TextColor3 = lord.glow, Text = "LEFT BY " .. string.upper(lord.name), ZIndex = 3, Parent = inside })
+		word({ Name = "Name", Position = O(x, 30), Size = U(1, -x - 12, 0, 50), FontFace = FN.display, TextSize = if long then TY.body else TY.title, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Center, Text = tostring(item.name or ""), ZIndex = 3, Parent = inside })
+		word({ Name = "What", Position = O(x, 82), Size = U(1, -x - 12, 0, h - 90), FontFace = FN.uiMedium, TextSize = TY.label, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Text = tostring(item.text or ""), ZIndex = 3, Parent = inside })
+		-- and in front of it
+		local slit = new("Frame", { Name = "Slit", BackgroundColor3 = WHITE, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = O(0, 2), ZIndex = 5, Parent = row }, {
+			new("UIGradient", { Color = ColorSequence.new(lord.glow, color), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) }) }),
+		})
+		local wait_ = word({ Name = "Waits", Position = U(0, 0, 0.5, 8), Size = U(1, 0, 0, 24), TextSize = TY.body, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, Text = "Something is lying where it fell...", ZIndex = 5, Parent = row })
+		local t: any = {}
+		function t.step(age: number)
+			local left = Plate.SHUT - age
+			if left > 0 then
+				-- (the line grows, thin, until there is no holding it)
+				local k = math.clamp(age / Plate.SHUT, 0, 1)
+				slit.Size = U(0.1 + 0.9 * k * k, 0, 0, 2 + math.floor(3 * k * (1 + 0.5 * math.sin(age * 30))))
+				edge.Transparency = 0.6 - 0.5 * k
+				return
+			end
+			if not t.open then
+				t.open = true
+				inside.Visible, wait_.Visible = true, false
+				edge.Transparency, edge.Thickness = 0, 2.5
+				env.kit.sound(nil, "holy.swell", nil, 0.9, 1.1)
+			end
+			local k = math.clamp(-left / 0.4, 0, 1)
+			slit.Size = U(1, 0, k ^ 0.4, 5)
+			slit.BackgroundTransparency = k
+			slit.Visible = k < 1
+			-- (the thing comes out of the light a little too big, and settles)
+			local e = 1 - (1 - math.clamp(-left / 0.35, 0, 1)) ^ 3
+			local s = px * (1 + 0.35 * (1 - e))
+			stage.Size = O(s, s)
+		end
+		return t
+	end
+
 	local function open(r: any)
 		close()
 		local cam = workspace.CurrentCamera
@@ -75,11 +132,19 @@ function Plate.new(env: any): any
 		local W = if wide then 620 else math.min(v.X - 20, 420)
 		local top = r.top or {}
 		local rowsH = #top * 26
-		local headH = 92
+		-- (its last words take two lines on an upright phone)
+		local two = not wide and #tostring(r.line or "") > 40
+		local headH = if two then 108 else 92
 		local bodyH = if wide then math.max(if took then 136 else 0, rowsH + 24) else (if took then 104 else 0) + rowsH + 30
 		-- (on an upright phone what an item is takes two lines)
 		local itemH = if wide then 44 else 60
-		local paidH = (if paid then 58 else 0) + #items * (itemH + 6)
+		-- (something of the Monarch's own stands there as itself, not as a line)
+		local ownH = if wide then 132 else 146
+		local own = 0
+		for _, item in items do
+			own += if item.own then 1 else 0
+		end
+		local paidH = (if paid then 58 else 0) + (#items - own) * (itemH + 6) + own * (ownH + 6)
 		local H = headH + bodyH + paidH + 74
 		local gui = new("ScreenGui", { Name = "MonarchPlate", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 40, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = env.gui and env.gui.Parent })
 		local f = new("Frame", { Name = "Plate", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.06, BorderSizePixel = 0, Position = UDim2.fromScale(0.5, 0.52), Size = O(W, H), Parent = gui }, {
@@ -97,7 +162,7 @@ function Plate.new(env: any): any
 		})
 		word({ Name = "Kicker", Position = O(22, 10), Size = U(1, -44, 0, 18), TextSize = TY.label, TextColor3 = lord.glow, Text = "MONARCH INVASION", ZIndex = 2, Parent = f })
 		word({ Name = "Title", Position = O(22, 26), Size = U(1, -44, 0, 36), FontFace = FN.display, TextSize = if wide then TY.hero else TY.big, Text = string.upper(lord.name) .. (if r.won then " HAS FALLEN" else " HAS LEFT"), ZIndex = 2, Parent = f })
-		word({ Name = "Line", Position = O(22, 62), Size = U(1, -44, 0, 20), FontFace = FN.uiMedium, TextSize = TY.body, TextColor3 = C.sub, Text = tostring(r.line or ""), ZIndex = 2, Parent = f })
+		word({ Name = "Line", Position = O(22, 62), Size = U(1, -44, 0, if two then 36 else 20), FontFace = FN.uiMedium, TextSize = TY.body, TextWrapped = two, TextYAlignment = if two then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center, TextColor3 = C.sub, Text = tostring(r.line or ""), ZIndex = 2, Parent = f })
 
 		local y = headH
 		local left = if wide then 250 else W - 44
@@ -169,8 +234,14 @@ function Plate.new(env: any): any
 			y += 58
 		end
 		-- something of its own: the best of all
+		local shut: { any } = {}
 		for _, item in items do
 			local color = if typeof(item.color) == "Color3" then item.color elseif type(item.color) == "table" then Color3.fromRGB(item.color[1], item.color[2], item.color[3]) else T.gold
+			if item.own then
+				table.insert(shut, treasure(f, item, color, lord, O(22, y), O(W - 44, ownH)))
+				y += ownH + 6
+				continue
+			end
 			local row = new("Frame", { Name = "Item", BackgroundColor3 = color, BackgroundTransparency = 0.82, BorderSizePixel = 0, Position = O(22, y), Size = O(W - 44, itemH), Parent = f }, { UiKit.corner(5), new("UIStroke", { Color = color, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
 			word({ Name = "Name", Position = O(12, 3), Size = U(1, -24, 0, 21), FontFace = FN.display, TextSize = TY.head, TextColor3 = color, Text = tostring(item.name or ""), Parent = row })
 			word({ Name = "What", Position = O(12, 23), Size = U(1, -24, 0, itemH - 27), TextSize = TY.label, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Top, Text = tostring(item.text or ""), Parent = row })
@@ -187,6 +258,9 @@ function Plate.new(env: any): any
 		local bar = new("Frame", { Name = "Time", BackgroundColor3 = lord.color, BackgroundTransparency = 0.3, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = U(0, 12, 1, -4), Size = U(1, -24, 0, 2), Parent = f })
 
 		Plate.up = true
+		if env.Hud and env.Hud.away then
+			env.Hud.away()
+		end
 		local c: any = { gui = gui }
 		card = c
 		local age = 0
@@ -204,8 +278,12 @@ function Plate.new(env: any): any
 				end
 				c.done = n >= 1
 			end
-			bar.Size = U(math.clamp(1 - age / Plate.STAYS, 0, 1), -24, 0, 2)
-			if age >= Plate.STAYS then
+			for _, s in shut do
+				s.step(age)
+			end
+			local stays = Plate.STAYS + (if #shut > 0 then 8 else 0)
+			bar.Size = U(math.clamp(1 - age / stays, 0, 1), -24, 0, 2)
+			if age >= stays then
 				close()
 			end
 		end)

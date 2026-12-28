@@ -259,7 +259,12 @@ section("moves", function()
 			h.reset()
 		end
 	end
-	check(moves > 5, "the moves are cast", moves)
+	-- (most moves are a play of their own by now: those are drawn in tests/play_fx_check and further down)
+	local own = 0
+	for _, ab in A.list do
+		own += if ab.play then 1 else 0
+	end
+	check(own > 1000 and (moves > 0 or own >= #A.list - 60), "the moves are cast: " .. own .. " are plays of their own, " .. moves .. " are not", #A.list)
 	check(next(dark) == nil, "every move draws light", say(dark))
 end)
 

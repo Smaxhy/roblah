@@ -893,6 +893,10 @@ pressed. `play.soft = true`: the card reads well too, and is only played when no
 years. Keep the words short: a line said 190 characters, an answer 64, a spot's name 30, two to four
 answers at a time (the validator says so). It's drawn by `client/UI/PlayedCard.luau`.
 
+Older important cards that are played now and then live in `Games/BitLeveling/Played.luau`: the way to
+play each, by its id, and (`Played.more`) the choices only somebody who plays it can find. What a choice
+brings stays in the card's own file. `tests/played_old_check.luau` walks every one of them.
+
 **A tale** is a story of three to six such cards: `Events/Tale_*.luau`, written with `TaleKit`, and a
 row in `Tales.LIST` that says which part of a life it can begin in. It needs somebody who comes back,
 two real endings at the least, and something that comes of it years later. `tests/tales_check` plays

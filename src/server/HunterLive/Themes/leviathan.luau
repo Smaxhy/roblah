@@ -54,7 +54,7 @@ return function(K)
 				end
 			end)
 			for _ = 1, 4 do
-				b:disc(room:at(r(-room.W / 3, room.W / 3), 0, r(24, room.D - 24)), r(14, 26), rgb(70, 170, 160), M.Glass, 0.3)
+				b:pool(room:at(r(-room.W / 3, room.W / 3), 0, r(24, room.D - 24)), r(14, 26), rgb(70, 150, 144), M.Glass, 0.25)
 			end
 		end,
 		hang = function(b: any, room: any, at: Vector3): BasePart

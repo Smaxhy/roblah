@@ -35,7 +35,7 @@ local PLACES = { { "cavern", "crypt" }, { "cavern", "crypt" }, { "forge", "ruin"
 local function solids(model: any): { any }
 	local out = {}
 	for _, p in model:GetDescendants() do
-		if p:IsA("BasePart") and p.CanCollide and (p.Name == "Wall" or p.Name == "Floor" or p.Name == "Hatch" or p.Name == "Door" or p.Name == "LateDoor") then
+		if p:IsA("BasePart") and p.CanCollide and (p.Name == "Wall" or p.Name == "Floor" or p.Name == "Hatch" or p.Name == "Stair" or p.Name == "Door" or p.Name == "LateDoor") then
 			table.insert(out, p)
 		end
 	end
@@ -57,6 +57,11 @@ local function walk(list: { any }, a: any, b: any): string?
 			end
 			if (p.Name == "Floor" or p.Name == "Hatch") and hits(p, at - V3(0, 0.6, 0), 0.1) then
 				under = true
+			end
+			-- (out of a hall and up or down to the next: the stair starts at the door, and its floor isn't level)
+			if p.Name == "Stair" then
+				local l = p.CFrame:PointToObjectSpace(at)
+				under = under or (math.abs(l.X) < p.Size.X / 2 and math.abs(l.Z) < p.Size.Z / 2 and math.abs(l.Y) < p.Size.Y / 2 + 1)
 			end
 		end
 		if not under then

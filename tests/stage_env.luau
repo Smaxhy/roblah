@@ -57,6 +57,13 @@ roblox.implementMethod("Model", "PivotTo", function(self, cf)
 		end
 	end
 end)
+-- (a part has them too, when nobody moved its pivot)
+roblox.implementMethod("BasePart", "GetPivot", function(self)
+	return self.CFrame
+end)
+roblox.implementMethod("BasePart", "PivotTo", function(self, cf)
+	self.CFrame = cf
+end)
 -- the sun and the moon (Roblox works them out from ClockTime and GeographicLatitude: the sun
 -- rises in the east, +X, stands south, +Z, at noon in the north, and sets in the west)
 local function sunDirection(clock: number, latitude: number): any
@@ -703,7 +710,10 @@ pcall(function()
 			w:SetAttribute("_rel", CF.new(r.Position * k) * r.Rotation)
 		end
 	end
-	roblox.implementMethod("Model", "ScaleTo", function(self, k)
+	roblox.implementMethod("Model", "ScaleTo", function(self, to)
+		-- (Roblox's is absolute: asked twice for half its size it is still half, not a quarter)
+		local k = to / (self:GetAttribute("StageScale") or 1)
+		self:SetAttribute("StageScale", to)
 		local pivot = self.PrimaryPart and self.PrimaryPart.CFrame.Position or roblox.Vector3.zero
 		for _, d in self:GetDescendants() do
 			if d:IsA("BasePart") then

@@ -840,8 +840,15 @@ What happens at a Gate:
 
 - the portal opens (blue; there is no colour per rank in canon) and people react, each by temperament: most flee, some freeze, some help others, some shelter in doorways, some stand and film;
 - police arrive and tape it off, with light bars and a siren; the Association's van arrives and measures it (the reading goes up on the news screen);
-- a raid team walks in. It's cleared and the Gate closes, or it turns **red** and seals (the street goes red around it), or it **breaks**: monsters of its rank come out and chase whoever is nearest, civilians are knocked down (no gore: they fade and are carried off), and the Association sends Hunters to contain it;
+- a raid team walks in. It's cleared and the Gate closes, or it turns **red** and seals (the street goes red around it), or it **breaks**: monsters of its rank come out and chase whoever is nearest, civilians are knocked down (no gore: you can help them up; if nobody does they fade and are carried off), and the Association sends Hunters to contain it;
 - monsters drop **mana crystals** you can collect and sell.
+- **Whoever goes down falls limp and can be helped up** (`server/HunterLive/Downed`, `client/Ragdoll`,
+  `client/DownRings`): a ring with the seconds over them, and a button to hold beside them (a blow breaks it
+  off). Players: 40 s in a Gate, 30 s in the street, on an island or in an event, 3 s when nobody is near who could
+  come, and GIVE UP skips the wait. NPC Hunters 30 s, the street's own people 25 s. Nobody comes: what always
+  happened happens (a life, the clinic, the medics, the paramedics). Helping somebody up in the street counts
+  among the lives you saved, once in ten minutes for each of them. Tests: `ragdoll_check`, `revive_check`,
+  `revive_city_check`.
 - **Shops pull their shutters down** near a Gate that's been found (110 studs; 200 for a break) and
   roll them up when it closes (`Map.closeShops`/`openShops`, at most 14 a Gate, one part each).
 - Some people stay **calm** and walk away, and some **guide** others to a shelter, waving the

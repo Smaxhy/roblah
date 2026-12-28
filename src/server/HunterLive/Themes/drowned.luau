@@ -17,7 +17,12 @@ return function(K)
 				b:deco(V3(r(20, 34), h, r(20, 34)), CFrame.new(mid.X + side * (size.X / 2 - r(20, 50)), rooms[1].floorY + h / 2 - 6, mid.Z + (k - 2) * size.Z * 0.3) * CFrame.Angles(0, 0, side * r(0.02, 0.08)), rgb(70, 84, 84), M.Concrete, { name = "Tower" })
 			end
 		end
-		b:deco(V3(size.X, 1, size.Z), CFrame.new(mid.X, rooms[1].floorY - 3, mid.Z), WATER, M.Glass, { transparency = 0.2, name = "Flood" })
+		-- (under the lowest of its rooms: over one a flight down it stood in the hall)
+		local low = rooms[1].floorY
+		for _, room in rooms do
+			low = math.min(low, room.floorY)
+		end
+		b:deco(V3(size.X, 1, size.Z), CFrame.new(mid.X, low - 3, mid.Z), WATER, M.Glass, { transparency = 0.2, name = "Flood" })
 	end
 	return {
 		names = { halls = { "The Flooded Street", "The Bell Square", "The Drowned Market", "The Leaning Row" }, boss = "The Harbour Gate", ["break"] = "The Broken Quay" },

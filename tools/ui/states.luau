@@ -201,7 +201,7 @@ function States.play(h, id: string, age: number, presses: { string }?, before: (
 	h.clearPending()
 	h.closeSheets()
 	life = h.serverLife()
-	life.queue, life.age = {}, age
+	life.queue, life.age, life.playedAt = {}, age, nil -- (nothing was played for years)
 	if before then
 		before(life)
 	end
@@ -1900,6 +1900,24 @@ local STATES = {
 			States.spot(h, "The wall")
 			h.wait(1.6)
 			h.quiet(20)
+		end,
+	},
+	{
+		name = "play-look-flat",
+		note = "An older card that is played now (Games/BitLeveling/Played.luau): the first flat of your own, nothing looked at yet.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "fam_moving_out", 23)
+		end,
+	},
+	{
+		name = "play-talk-baby",
+		note = "The same for a talk: your mother, and somebody new in the house.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "fam_new_sibling", 7)
 		end,
 	},
 	{

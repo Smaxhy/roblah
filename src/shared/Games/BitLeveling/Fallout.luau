@@ -1628,6 +1628,11 @@ function F.install(pack: any): any
 		end
 		return { alive = st and st.alive or 0, lost = st and st.lost or 0, hurt = st and st.hurt or 0, streets = streets, last = last, empty = if #last == 0 then (if (life.age or 0) < F.ADULT then D.EMPTY.kid else D.EMPTY.grown) else nil }
 	end
+	-- somebody helped up in the street (server/HunterLive/Downed) is one of the lives you saved
+	function api.helped(life: any)
+		local st = F.state(life)
+		st.alive = (tonumber(st.alive) or 0) + 1
+	end
 	-- one line in the summary of the whole life
 	function api.ending(life: any): string?
 		local st = type(life.fo) == "table" and life.fo or nil

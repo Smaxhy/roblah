@@ -211,6 +211,7 @@ function Art.step(model)
 	end
 	if found and found:GetAttribute("Grove") then family="forest" end
     if found and found:GetAttribute("Hollow") then family="court" id="crypt" end
+    if found and found:GetAttribute("Ride") then family=nil end -- (a hall that goes somewhere: its walls go by)
     if found==current then return end
 	Art.clear()
 	if not found or not family then return end

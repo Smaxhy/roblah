@@ -14,6 +14,7 @@
 
 		Regalia.sets(base)                 the twenty-four sets, as Hunter/BodyGear writes them
 		Regalia.WEAPONS, BUFFS, PASSIVE    as Hunter/WeaponsMore and Hunter/WeaponTraits write them
+		Regalia.gifts()                    each Monarch's own passive, one for each class: rows of WeaponTraits.LIST
 		Regalia.MOVES                      as Hunter/Abilities_Weapons writes them
 		Regalia.holds(gear)                { [monarch] = true }: whose moves this gear opens
 		Regalia.roll(rand, lord, class, have) -> { kind = "armor" | "weapon", id }: something of this
@@ -138,42 +139,111 @@ local PAINT = {
 	marrowen = { rgb(196, 70, 74), rgb(66, 42, 44), rgb(228, 196, 160), rgb(255, 110, 112) },
 	saverne = { rgb(92, 158, 152), rgb(34, 62, 80), BRONZE, rgb(120, 236, 220) },
 }
--- class, id, name, family, the family's own sizes, its buff { name, kind, numbers? } (Hunter/WeaponBuffs), its
--- passive (Hunter/WeaponTraits), and what is written on it
+-- class, id, name, family, the family's own sizes, its buff { name, kind, numbers? } (Hunter/WeaponBuffs), and
+-- what is written on it. Its passive is its Monarch's: GIFTS below
 local ARMS = {
 	corrow = {
-		{ "fighter", "bells_tongue", "The Bell's Tongue", "greatsword", { len = 4.9, width = 0.9 }, { "One More Toll", "finisher" }, "secondbell", "It hung in the middle of the last bell. Swing it and something far away answers." },
-		{ "mage", "toll_and_answer", "Toll and Answer", "twinorbs", {}, { "The Answer", "nova", { every = 3 } }, "threefold", "Two bells with no mouths. One asks, the other one knows." },
-		{ "assassin", "bellringers_rope", "The Bellringer's Rope", "chainblade", {}, { "Pulled Rope", "echo", { chance = 0.3 } }, "redthread", "It used to ring the bell. The knot at the end is a blade now." },
-		{ "ranger", "two_rims", "Two Rims", "chakram", {}, { "Rolling Rim", "chain", { arcs = 3 } }, "moons", "The rim broke in two clean rings. They come back when they are done." },
-		{ "tanker", "the_striker", "The Striker", "mace", {}, { "Ring the Wall", "ward" }, "gather", "Whatever it hits, that is the bell now." },
-		{ "healer", "quiet_bell", "The Quiet Bell", "bell", {}, { "Soft Hour", "lifesteal" }, "overflow", "The only piece of the last bell that never rang for the end of anything." },
+		{ "fighter", "bells_tongue", "The Bell's Tongue", "greatsword", { len = 4.9, width = 0.9 }, { "One More Toll", "finisher" }, "It hung in the middle of the last bell. Swing it and something far away answers." },
+		{ "mage", "toll_and_answer", "Toll and Answer", "twinorbs", {}, { "The Answer", "nova", { every = 3 } }, "Two bells with no mouths. One asks, the other one knows." },
+		{ "assassin", "bellringers_rope", "The Bellringer's Rope", "chainblade", {}, { "Pulled Rope", "echo", { chance = 0.3 } }, "It used to ring the bell. The knot at the end is a blade now." },
+		{ "ranger", "two_rims", "Two Rims", "chakram", {}, { "Rolling Rim", "chain", { arcs = 3 } }, "The rim broke in two clean rings. They come back when they are done." },
+		{ "tanker", "the_striker", "The Striker", "mace", {}, { "Ring the Wall", "ward" }, "Whatever it hits, that is the bell now." },
+		{ "healer", "quiet_bell", "The Quiet Bell", "bell", {}, { "Soft Hour", "lifesteal" }, "The only piece of the last bell that never rang for the end of anything." },
 	},
 	isaura = {
-		{ "fighter", "long_rain", "Long Rain", "spear", { len = 6.4 }, { "Through the Drop", "mark" }, "rime", "One line of rain that forgot to stop being glass." },
-		{ "mage", "face_in_the_glass", "The Face in the Glass", "prism", {}, { "Looking Back", "crit" }, "afterimage", "Hold it to the light. Somebody holds it back." },
-		{ "assassin", "two_drops", "Two Drops", "daggers", { len = 1.4 }, { "The Second Drop", "echo", { chance = 0.3 } }, "afterimage", "They fell side by side and landed in your hands." },
-		{ "ranger", "first_drop", "First Drop", "longbow", { len = 5.3 }, { "Clear Sky", "precision" }, "rime", "The first one is always the one you hear." },
-		{ "tanker", "window_and_rain", "The Window and the Rain", "shieldspear", {}, { "Behind the Glass", "ward" }, "turnshell", "One keeps the weather out. The other one is the weather." },
-		{ "healer", "dry_under_glass", "Dry Under Glass", "parasol", {}, { "Out of the Rain", "ward" }, "overflow", "There is room under it for one more. There always is." },
+		{ "fighter", "long_rain", "Long Rain", "spear", { len = 6.4 }, { "Through the Drop", "mark" }, "One line of rain that forgot to stop being glass." },
+		{ "mage", "face_in_the_glass", "The Face in the Glass", "prism", {}, { "Looking Back", "crit" }, "Hold it to the light. Somebody holds it back." },
+		{ "assassin", "two_drops", "Two Drops", "daggers", { len = 1.4 }, { "The Second Drop", "echo", { chance = 0.3 } }, "They fell side by side and landed in your hands." },
+		{ "ranger", "first_drop", "First Drop", "longbow", { len = 5.3 }, { "Clear Sky", "precision" }, "The first one is always the one you hear." },
+		{ "tanker", "window_and_rain", "The Window and the Rain", "shieldspear", {}, { "Behind the Glass", "ward" }, "One keeps the weather out. The other one is the weather." },
+		{ "healer", "dry_under_glass", "Dry Under Glass", "parasol", {}, { "Out of the Rain", "ward" }, "There is room under it for one more. There always is." },
 	},
 	marrowen = {
-		{ "fighter", "the_last_row", "The Last Row", "scythe", { len = 6 }, { "Clean Cut", "execute", { below = 0.2 } }, "harvest", "It leans to the left. So does everything it passes." },
-		{ "mage", "reapers_almanac", "The Reaper's Almanac", "tome", {}, { "Sowing Day", "nova", { every = 3 } }, "kindle", "It says when to plant and when to cut. It has a page for today." },
-		{ "assassin", "left_then_right", "Left, Then Right", "sickles", {}, { "Then Right", "haste" }, "rampage", "In that order. She was very strict about it." },
-		{ "ranger", "planting_stakes", "Planting Stakes", "javelin", { len = 5 }, { "It Takes Root", "mark" }, "pyre", "Throw one. Something red comes up where it lands." },
-		{ "tanker", "scarecrows_arm", "The Scarecrow's Arm", "glaive", {}, { "Nothing Gets By", "ward" }, "ledger", "It stood in the field all night, every night, and never complained." },
-		{ "healer", "one_white_flower", "The One White Flower", "lotus", {}, { "Late Bloom", "lifesteal" }, "banner", "It grew in the red field. Marrowen always walked around it." },
+		{ "fighter", "the_last_row", "The Last Row", "scythe", { len = 6 }, { "Clean Cut", "execute", { below = 0.2 } }, "It leans to the left. So does everything it passes." },
+		{ "mage", "reapers_almanac", "The Reaper's Almanac", "tome", {}, { "Sowing Day", "nova", { every = 3 } }, "It says when to plant and when to cut. It has a page for today." },
+		{ "assassin", "left_then_right", "Left, Then Right", "sickles", {}, { "Then Right", "haste" }, "In that order. She was very strict about it." },
+		{ "ranger", "planting_stakes", "Planting Stakes", "javelin", { len = 5 }, { "It Takes Root", "mark" }, "Throw one. Something red comes up where it lands." },
+		{ "tanker", "scarecrows_arm", "The Scarecrow's Arm", "glaive", {}, { "Nothing Gets By", "ward" }, "It stood in the field all night, every night, and never complained." },
+		{ "healer", "one_white_flower", "The One White Flower", "lotus", {}, { "Late Bloom", "lifesteal" }, "It grew in the red field. Marrowen always walked around it." },
 	},
 	saverne = {
-		{ "fighter", "low_water", "Low Water", "trident", { len = 6 }, { "Undertow", "finisher" }, "gather", "It was at the bottom so long that the bottom misses it." },
-		{ "mage", "sea_above", "The Sea Above", "staff", { len = 5.6 }, { "Rising Water", "mana" }, "manaedge", "Lift it and look up. Now you know what the fish see." },
-		{ "assassin", "anchor_hooks", "Anchor Hooks", "hookswords", {}, { "Snagged", "haste" }, "blindside", "Two small anchors, filed very sharp by somebody with time." },
-		{ "ranger", "harbor_harpoon", "The Harbor Harpoon", "arbalest", {}, { "On the Line", "precision" }, "armslength", "For things that are too big to pull in, and too close to leave." },
-		{ "tanker", "small_anchor", "The Small Anchor", "flail", {}, { "Hold Fast", "ward" }, "lastlight", "He carried the big one. This one is for people." },
-		{ "healer", "breath_of_air", "A Breath of Air", "vessel", {}, { "Breathe Out", "lifesteal" }, "shepherd", "The last air from a sunken bell. It never quite runs out." },
+		{ "fighter", "low_water", "Low Water", "trident", { len = 6 }, { "Undertow", "finisher" }, "It was at the bottom so long that the bottom misses it." },
+		{ "mage", "sea_above", "The Sea Above", "staff", { len = 5.6 }, { "Rising Water", "mana" }, "Lift it and look up. Now you know what the fish see." },
+		{ "assassin", "anchor_hooks", "Anchor Hooks", "hookswords", {}, { "Snagged", "haste" }, "Two small anchors, filed very sharp by somebody with time." },
+		{ "ranger", "harbor_harpoon", "The Harbor Harpoon", "arbalest", {}, { "On the Line", "precision" }, "For things that are too big to pull in, and too close to leave." },
+		{ "tanker", "small_anchor", "The Small Anchor", "flail", {}, { "Hold Fast", "ward" }, "He carried the big one. This one is for people." },
+		{ "healer", "breath_of_air", "A Breath of Air", "vessel", {}, { "Breathe Out", "lifesteal" }, "The last air from a sunken bell. It never quite runs out." },
 	},
 }
+
+-- ════════════════════════════ GIFTS ════════════════════════════
+-- What each Monarch leaves in its weapons: one passive for each of the four, the same in all six of its weapons
+-- to look at, and for each class in its own way (rows of Hunter/WeaponTraits, so: three ranks, `v` the number at
+-- each, %s where it goes; carried out by server/HunterLive/Invasion/Gifts, drawn by client/Invasion/Gifts).
+--   corrow    a bell hangs over you. Three swings and it rings                        need: how many
+--   isaura    a drop of glass grows over the foe you strike. At six it comes down     need, last: how long it hangs
+--   marrowen  a red seed in the street. A breath later the grass is up                wait, radius, cd: between two
+--   saverne   the water rises round your feet. At ten it is high tide                 need, last: how long it stays
+-- What strikes in them is a share of one plain blow, under the same ceiling as any blow.
+Regalia.GIFT = {
+	corrow = { name = "Third Toll", need = 3, cd = 0.35, class = {
+		fighter = { v = { 1, 1.3, 1.65 }, pct = true, radius = 14, text = "String enders and moves that land swing a bell over you. The third rings it: %s of a blow to everything within 14 studs." },
+		mage = { v = { 0.9, 1.15, 1.5 }, pct = true, radius = 12, text = "String enders and moves that land swing a bell over you. The third rings it over your foe: %s of a blow to all within 12 studs of it." },
+		assassin = { v = { 1.1, 1.4, 1.75 }, pct = true, text = "String enders and moves that land swing a bell over you. The third rings it right over your foe: %s of a blow to it alone." },
+		ranger = { v = { 0.8, 1.05, 1.35 }, pct = true, reach = 26, text = "String enders and moves that land swing a bell over you. The third rings through your foe and on through two more: %s of a blow each." },
+		tanker = { v = { 0.08, 0.105, 0.135 }, pct = true, radius = 13, last = 6, text = "String enders and moves that land swing a bell over you. The third throws back what is near, and you get a barrier of %s of your Health." },
+		healer = { v = { 0.045, 0.06, 0.075 }, pct = true, radius = 25, cd = 0.8, text = "Heals, string enders and moves that land swing a bell over you. The third rings softly: %s of their Health for everyone within 25 studs." },
+	} },
+	isaura = { name = "The Drop Above", need = 6, last = 7, class = {
+		fighter = { v = { 0.9, 1.2, 1.5 }, pct = true, text = "Every blow grows a drop of glass over that foe. The sixth brings it down, for %s of a blow." },
+		mage = { v = { 0.75, 0.95, 1.25 }, pct = true, radius = 9, text = "Blows grow a drop of glass over a foe, moves twice as fast. At six it comes down: %s of a blow to all within 9 studs." },
+		assassin = { v = { 0.65, 0.85, 1.05 }, pct = true, dash = 2, text = "Blows grow a drop of glass over a foe, twice as fast for two seconds after a dash. At six it comes down, for %s of a blow." },
+		ranger = { v = { 0.45, 0.6, 0.75 }, pct = true, from = 22, text = "Blows grow a drop of glass over a foe, twice as fast from 22 studs away. At six it comes down, for %s of a blow." },
+		tanker = { v = { 0.9, 1.2, 1.5 }, pct = true, slow = 2.5, text = "Your blows grow a drop of glass over a foe, and so do its blows on you. At six it comes down, for %s of a blow, and slows it." },
+		healer = { v = { 0.05, 0.065, 0.085 }, pct = true, radius = 25, hit = 0.6, text = "Blows and heals grow a drop of glass over a foe. At six it comes down hard, and the most hurt Hunter near you gets %s of their Health." },
+	} },
+	marrowen = { name = "What You Sow", wait = 1, radius = 7, cd = 2.2, class = {
+		fighter = { v = { 1, 1.3, 1.65 }, pct = true, text = "String enders sow a red seed under the foe. A second later the grass is up: %s of a blow to everything within 7 studs." },
+		mage = { v = { 0.7, 0.9, 1.15 }, pct = true, text = "Moves that land sow a red seed under the foe. A second later the grass is up: %s of a blow to everything within 7 studs." },
+		assassin = { v = { 1.1, 1.45, 1.85 }, pct = true, text = "A dash sows a red seed where you were. A second later the grass is up: %s of a blow to everything within 7 studs." },
+		ranger = { v = { 0.7, 0.9, 1.15 }, pct = true, text = "Crits sow a red seed under the foe. A second later the grass is up: %s of a blow to everything within 7 studs." },
+		tanker = { v = { 0.6, 0.8, 1 }, pct = true, slow = 1.5, text = "Whoever strikes you stands on a red seed. A second later the grass is up: %s of a blow to all within 7 studs, and it holds them." },
+		healer = { v = { 0.7, 0.9, 1.15 }, pct = true, share = 0.02, text = "A heal sows a white flower at their feet. A second later it opens: %s of a blow to foes within 7 studs, and a little Health for friends." },
+	} },
+	saverne = { name = "High Tide", need = 10, last = 5, class = {
+		fighter = { v = { 0.22, 0.28, 0.36 }, pct = true, text = "Blows that land raise the water round you. At ten it is high tide for five seconds: you hit %s harder." },
+		mage = { v = { 0.04, 0.05, 0.065 }, pct = true, text = "Blows that land raise the water round you. At ten it is high tide for five seconds: every move gives back %s of your MP." },
+		assassin = { v = { 0.1, 0.13, 0.16 }, pct = true, text = "Blows that land raise the water round you. At ten it is high tide for five seconds: every blow counts as from behind and lands %s harder." },
+		ranger = { v = { 0.25, 0.32, 0.4 }, pct = true, reach = 20, cd = 0.35, text = "Blows that land raise the water round you. At ten it is high tide for five seconds: each blow sends a wave over your foe and the next one, for %s of a blow." },
+		tanker = { v = { 0.2, 0.26, 0.33 }, pct = true, text = "Blows that land, and blows you take, raise the water round you. At ten it is high tide for five seconds: you take %s less." },
+		healer = { v = { 0.22, 0.28, 0.36 }, pct = true, text = "Blows and heals raise the water round you. At ten it is high tide for five seconds: your heals do %s more." },
+	} },
+}
+-- THE LID on all of them: from these gifts one foe takes at most `second` of a blow each second, and at most
+-- `most` at one time. (A Hunter's own blows are about 2.6 a second: tests/regal_gifts_check)
+Regalia.LID = { second = 0.6, most = 3 }
+function Regalia.giftId(lord: string, class: string): string
+	return "gift_" .. lord .. "_" .. class
+end
+-- the twenty-four of them, as Hunter/WeaponTraits writes them
+function Regalia.gifts(): { any }
+	local out = {}
+	for _, f in Regalia.FROM do
+		local g = Regalia.GIFT[f.id]
+		for _, class in Regalia.CLASSES do
+			local row = table.clone(g.class[class])
+			for k, v in g do
+				if k ~= "class" and row[k] == nil then
+					row[k] = v
+				end
+			end
+			row.id, row.regal, row.class, row.element = Regalia.giftId(f.id, class), f.id, class, f.element
+			table.insert(out, row)
+		end
+	end
+	return out
+end
+
 Regalia.WEAPONS = {} :: { any }
 Regalia.BUFFS = {} :: { [string]: any }
 Regalia.PASSIVE = {} :: { [string]: string }
@@ -183,9 +253,9 @@ for _, f in Regalia.FROM do
 	Regalia.ARM[f.id] = {}
 	for _, a in ARMS[f.id] do
 		local id = f.id .. "_" .. a[2]
-		table.insert(Regalia.WEAPONS, { id = id, name = a[3], family = a[4], grade = 6, element = f.cold or f.element, c = PAINT[f.id], p = a[5], desc = a[8], unique = true, lord = f.id })
+		table.insert(Regalia.WEAPONS, { id = id, name = a[3], family = a[4], grade = 6, element = f.cold or f.element, c = PAINT[f.id], p = a[5], desc = a[7], unique = true, lord = f.id })
 		Regalia.BUFFS[id] = a[6]
-		Regalia.PASSIVE[id] = a[7]
+		Regalia.PASSIVE[id] = Regalia.giftId(f.id, a[1])
 		Regalia.LORD_OF[id] = f.id
 		Regalia.ARM[f.id][a[1]] = id
 	end

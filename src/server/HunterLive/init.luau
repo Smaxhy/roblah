@@ -90,14 +90,6 @@ local RANK_DMG = { 14, 26, 50, 95, 170, 380 }
 local CRYSTAL_PAY = { 1, 2, 4, 9, 20, 60 } -- million won a crystal, by the monster's rank
 
 -- (constants of install's, out here because one function can hold only 200 locals)
-local CRYSTAL_LOOK = {
-	{ size = 0.8, color = Color3.fromRGB(196, 214, 230) }, -- E: pale
-	{ size = 0.95, color = Color3.fromRGB(120, 220, 150) }, -- D: green
-	{ size = 1.1, color = Color3.fromRGB(110, 180, 255) }, -- C: blue
-	{ size = 1.25, color = Color3.fromRGB(170, 120, 255) }, -- B: violet
-	{ size = 1.45, color = Color3.fromRGB(255, 190, 80) }, -- A: gold
-	{ size = 1.7, color = Color3.fromRGB(255, 96, 96) }, -- S: red
-}
 -- a compass word for a way across the city (north is -Z)
 local COMPASS = { "east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east" }
 -- (admins, Studio) A GOOD CHEST at your feet: a chest of a grade, only you can open it, with
@@ -387,44 +379,24 @@ function HunterLive.install(S)
 		local whole = rank
 		rank = Drops.grade(rank, math.random(), from)
 		local r = math.clamp(math.floor(tonumber(rank) or 1), 1, 6)
-		local look = CRYSTAL_LOOK[r]
-		local c = Instance.new("Part")
-		c.Name = "ManaCrystal"
-		c.Anchored = true
-		c.CanCollide = false
-		local k = look.size -- (a better one is bigger)
-		c.Size = Vector3.new(0.8, 1.4, 0.8) * k
-		c.Material = if enchanted then Enum.Material.Neon else Enum.Material.Glass
-        c.Color = if enchanted then Color3.fromRGB(255,192,87) else look.color
-        if enchanted then
-         local spark=Instance.new("Sparkles")
-         spark.SparkleColor=c.Color
-         spark.Parent=c
-        end
-		c.CFrame = CFrame.new(Vector3.new(pos.X, y + 1.4, pos.Z)) * CFrame.Angles(0, math.rad(45), math.rad(20))
-        c.Transparency=.85
-        for i=-1,1 do
-            local cf=c.CFrame*CFrame.new(i*.38*k,-math.abs(i)*.27*k,0)*CFrame.Angles(0,0,-i*.45)
-            for side=-1,1,2 do
-                local facet=Instance.new("WedgePart")
-                facet.Name="Prism"
-                facet.CastShadow=false
-                facet.Size=Vector3.new(.45,if i==0 then 1.65 else 1.08,.42)*k
-                facet.CFrame=cf*CFrame.new(0,0,side*.21*k)*CFrame.Angles(0,if side==1 then math.pi else 0,0)
-                facet.Anchored=true facet.CanCollide=false facet.CanQuery=false facet.CanTouch=false
-                facet.Material=if i==0 then Enum.Material.Neon else Enum.Material.SmoothPlastic
-                facet.Color=c.Color:Lerp(Color3.new(1,1,1),if side==1 then .23 else 0)
-                facet.Parent=c
-            end
-        end
+		-- (how both look, and how they lie there: HunterLive/ChestStand and Hunter/ChestLooks)
+		local Stand = require(script.ChestStand) :: any
+		local c = Stand.crystal(r, Vector3.new(pos.X, y, pos.Z), enchanted, nil) :: BasePart
+		if enchanted then
+			local spark = Instance.new("Sparkles")
+			spark.SparkleColor = c.Color
+			spark.Parent = c
+		end
 		c:SetAttribute("Rank", rank)
 		c:SetAttribute("Expires", os.clock() + 90)
 		c:SetAttribute("Dungeon", dungeonId) -- (group)
-		local glow = Instance.new("PointLight")
-		glow.Color = look.color
-		glow.Range = 6 + r * 1.5
-		glow.Brightness = 0.8 + r * 0.15
-		if enchanted or r>=5 then glow.Parent=c else glow:Destroy() end
+		if enchanted or r >= 5 then
+			local glow = Instance.new("PointLight")
+			glow.Color = c.Color
+			glow.Range = 6 + r * 1.5
+			glow.Brightness = 0.8 + r * 0.15
+			glow.Parent = c
+		end
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "Collect"
 		prompt.ObjectText = HW.rankLetter(math.clamp(rank,1,6)).." • Mana crystal"
@@ -434,35 +406,17 @@ function HunterLive.install(S)
 		prompt.Parent = c
 		c.Parent = crystals
         if forceCase or math.random() < Drops.cache(whole, from) then
-			local box = Instance.new("Part")
-			box.Name = "WeaponCache"
-			box.Anchored = true
-			box.CanCollide = false
-			box.Size = Vector3.new(1.6, 1, 1)
-			box.Material = Enum.Material.Metal
-			box.Color = Color3.fromRGB(70, 60, 50)
-			box.CFrame = CFrame.new(Vector3.new(pos.X + 2, y + 1.2, pos.Z))
-            box.Color=Color3.fromRGB(21,32,55)
-            local function trim(size,x,y,z,glow)
-                local t=Instance.new("Part")
-                t.Size=size t.CFrame=box.CFrame*CFrame.new(x,y,z)
-                t.Anchored=true t.CanCollide=false t.CanTouch=false t.CanQuery=false
-                t.Material=if glow then Enum.Material.Neon else Enum.Material.Metal
-                t.Color=if glow then Color3.fromRGB(255,182,65) else Color3.fromRGB(161,117,63)
-                t.Parent=box
-            end
-            trim(Vector3.new(1.69,.13,1.08),0,.41,0,false)
-            for _,x in {-.57,.57} do trim(Vector3.new(.14,1.04,1.12),x,0,0,false) end
-            trim(Vector3.new(1.63,.045,1.03),0,.2,0,true)
-            trim(Vector3.new(.27,.29,.12),0,.12,-.55,true)
+			local box = Stand.case(math.clamp(math.floor(tonumber(whole) or 1), 1, 6), Vector3.new(pos.X + 2.6, y, pos.Z), nil) :: BasePart
 			box:SetAttribute("Rank", whole)
 			box:SetAttribute("Weapon", true)
 			box:SetAttribute("Expires", os.clock() + 120)
 			box:SetAttribute("Dungeon", dungeonId) -- (group)
-			local glow = Instance.new("PointLight")
-			glow.Color = Color3.fromRGB(255, 210, 120)
-			glow.Range = 10
-			glow.Parent = box
+			if whole >= 5 then
+				local glow = Instance.new("PointLight")
+				glow.Color = box.Color
+				glow.Range = 10
+				glow.Parent = box
+			end
 			local pp = Instance.new("ProximityPrompt")
 			pp.ActionText = "Open"
             pp.KeyboardKeyCode=Enum.KeyCode.F
@@ -1379,6 +1333,7 @@ function HunterLive.install(S)
 				if who then
 					pcall(GA.sign, r, who.m, who.def)
 				end
+				r.falls = { name = who and who.name or "the raid Hunter" }
 				table.insert(inc.responders, r)
 				table.insert(inc.raiders, r)
 				r.hum:MoveTo(inc.pos)
@@ -1472,6 +1427,7 @@ function HunterLive.install(S)
 					pcall(GA.sign, r, who.m, who.def)
 				end
 				r.fighter = true
+				r.falls = { name = who and who.name or "the " .. class } -- (knocked down first, and can be helped up: Allies, Downed)
 				-- (the Association sends Hunters of the break's own rank, a tank and a healer first,
 				-- each with its class's real moves: server/HunterLive/Allies, NpcHunters)
 				r.rank = inc.rank
@@ -1718,6 +1674,7 @@ function HunterLive.install(S)
 			crown = if Up and Up.wear then Up.wear.worn(session) else nil })
 		return look, o, wornAttr
 	end
+	PW.figureOf = figureOf -- (the star of the Monarch Invasion's scene, for a screen without their body)
 	-- (how many dodges in a row this body has: the build's, a level's)
 	function PW.dodgesOf(session: any, bl: any): number
 		return math.max(1, 2 + math.floor(bl.dodge or 0) + (if PW.perk(session, "dodge") then 1 else 0))
@@ -1800,8 +1757,54 @@ function HunterLive.install(S)
 		end
 		return true
 	end
+	-- (lying in the street: nothing else takes them away from there, and nothing they press makes them whole)
+	function PW.isDown(player: any): boolean
+		local o = PW.downed and PW.downed.out[player]
+		return o ~= nil and o.model == player.Character
+	end
+	-- DOWN OUT HERE (HunterLive/Downed): on their feet again where they lie, a third of their Health
+	function PW.lies(player: Player, session: any, life: any, model: any, rest: (boolean?) -> (), more: any): boolean
+		local Downed = PW.downed
+		return Downed.outside({
+			player = player, name = life.first or player.DisplayName, model = model, parent = Workspace:FindFirstChild("BitLevelingLive") or Workspace, total = more.total,
+			noGive = more.noGive, cost = more.cost or (if sim:livesOf(life).left > 1 then "you lose one of your lives" else "this life ends"),
+			hope = function(): boolean
+				return PW.someoneNear(player, model:GetPivot().Position)
+			end,
+			can = function(helper: any): boolean
+				return walking[helper] ~= nil and PW.outHere(helper)
+			end,
+			up = function(where: CFrame, share: number): boolean
+				if player.Character ~= model or not walking[player] or life ~= lifeOf(session) or not life.alive then
+					return false
+				end
+				local ch = PW.spawn(player, session, where)
+				local h = ch and ch:FindFirstChildOfClass("Humanoid")
+				local w = walking[player]
+				if not h or not w then
+					return false
+				end
+				h.Health = h.MaxHealth * share
+				local up = (require(hunter:WaitForChild("Limp")) :: any).RISE
+				w.invulnUntil, w.stunUntil = os.clock() + up + 2, os.clock() + up
+				return true
+			end,
+			rest = function()
+				rest(false)
+			end,
+			gone = function()
+				rest(true)
+			end,
+			thanks = function(helper: any)
+				if helper then
+					PW.helpedUp(helper, player, nil, true)
+				end
+			end,
+		})
+	end
 	local function spawnCharacter(player: Player, session: any, at: CFrame?)
 		if not session.openingFinished then return nil end
+		if PW.isDown(player) then return nil end -- (they lie there: only a hand, or the end of the time, brings a new body)
 		local old = player.Character
 		local life = lifeOf(session)
         if life and life.alive and life.flags.licensed and not life.flags.classKitIssued then
@@ -1832,6 +1835,10 @@ function HunterLive.install(S)
 		local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 		-- (what bumps into the world is an upright box: a roll no longer turns the torso through the floor)
 		require(hunter:WaitForChild("Steady")).body(model)
+		PW.downed = PW.downed or require(script:WaitForChild("Downed")) -- (whoever goes down goes limp, and can be helped up)
+		PW.downed.event = event
+		PW.downed.onHelped = PW.helpedUp
+		PW.downed.ready(hum)
 		PW.sync(session)
 		hum.MaxHealth = PW.health(session) -- (rank, Vitality, stars, what's worn, the upgrade: Hunter/Scaling)
         local ratio=math.clamp((life.stats[sim.vital] or sim:maxHealthOf(life))/math.max(1,sim:maxHealthOf(life)),.01,1)
@@ -1887,6 +1894,7 @@ function HunterLive.install(S)
             model:PivotTo(if back then back else CFrame.lookAt(p,p+Vector3.xAxis))
         end
         if life ~= lifeOf(session) or not player.Parent then model:Destroy() return nil end
+        PW.downed.born(player, model) -- (helped up: they get up from where they lay)
         model.Parent = Workspace
         player.Character = model
         if old and old~=model then old:Destroy() end
@@ -1901,28 +1909,41 @@ function HunterLive.install(S)
         end
 		hum.Died:Connect(function()
             if player.Character~=model or not walking[player] or life~=lifeOf(session) or not life.alive then return end
+            PW.downed.lay(model, player.UserId)
 			if D and D.onDown(player) then
 				return
 			end
 			-- (the sparring hall says how its own duels end)
             if Ar and Ar.onDown(player) then return end
 			if player.Character ~= model or not walking[player] or life ~= lifeOf(session) or not life.alive then return end
+            local hurt = lastHurt[player]
+            lastHurt[player] = nil
+            local byBlow = hurt ~= nil and os.clock() - hurt.t <= FELL_WINDOW -- (looked at now: they may lie there for a while)
+            local isle = S.HunterLive.arcs and S.HunterLive.arcs.islandAt and S.HunterLive.arcs.islandAt(model:GetPivot().Position)
+            -- (in a Monarch Invasion the medics bring you back, a few seconds later, at the edge of the fight)
+            local sky, wait = false, nil
+            if not isle and S.HunterLive.monarch then
+                sky, wait = S.HunterLive.monarch.down(player,model,function(spot) if walking[player] and player.Parent and player.Character==model then PW.downed.settle(player,"time") spawnCharacter(player,session,spot) end end)
+            end
+            -- WHAT IT COSTS when nobody helps them up. left: their connection went while they lay there, so only
+            -- what is written down (they would get out of it by leaving)
+            local function rest(left: boolean?)
+			if not left and (player.Character ~= model or not walking[player]) or life ~= lifeOf(session) or not life.alive then return end
+            if sky then return end -- (the Invasion's own clock has them)
             -- (on an arc island the medics bring you back: it is never the end of a life)
-            if S.HunterLive.arcs and S.HunterLive.arcs.islandAt and S.HunterLive.arcs.islandAt(model:GetPivot().Position) then
+            if isle then
+                if left then return end
                 local home=Map.harbour and CFrame.new(Map.harbour.pos+Vector3.new(0,4,12)) or nil
                 spawnCharacter(player,session,home)
                 S.pushTo(player,{toast="You went down on the island. The medics brought you back to the city."})
                 return
             end
-            -- (in a Monarch Invasion they do the same, a few seconds later, at the edge of the fight)
-            if S.HunterLive.monarch and S.HunterLive.monarch.down(player,model,function(spot) if walking[player] and player.Parent and player.Character==model then spawnCharacter(player,session,spot) end end) then return end
             local report = sim.newReport()
-            local hurt = lastHurt[player]
-            lastHurt[player] = nil
             -- (no blow did it: a reset, a fall out of the world. Not a death, but not free: you black
             -- out and wake at a clinic, and pay its bill. KNOCKED OUT says so: client/UI/FellScreen)
-            if not (hurt and os.clock() - hurt.t <= FELL_WINDOW) and HW and HW.knockedOut then
+            if not byBlow and HW and HW.knockedOut then
                 local okKo, bill, line = pcall(HW.knockedOut, sim, life, report)
+                if left then return end
                 if okKo then
                     S.pushTo(player, S.lifeResponse(session, report))
                 else
@@ -1943,6 +1964,7 @@ function HunterLive.install(S)
             end
             if life.alive then sim:kill(life,report,"Fell in the city at age "..tostring(life.age)) end
             if Prog then pcall(Prog.down,player) end
+            if left then return end
             if life.alive then
                 -- (another life to spend: Easy. Back on the street, whole)
                 spawnCharacter(player,session,nil)
@@ -1965,6 +1987,13 @@ function HunterLive.install(S)
             task.delay(2,function()
                 if player.Character == model then player.Character=nil model:Destroy() end
             end)
+            end
+            -- THEY LIE DOWN FIRST: anybody near can help them up, and nobody lies about for nobody (HunterLive/Downed)
+            if not PW.lies(player, session, life, model, rest, {
+                total = wait, noGive = sky, cost = if sky then "the medics carry you to the edge of the fight" elseif isle then "the medics take you back to the city" elseif not byBlow then "you wake up at the clinic" else nil,
+            }) then
+                rest()
+            end
 		end)
 		-- (the stars' Health and pace, the life's titles, the record to the client)
 		if Prog then
@@ -2131,6 +2160,9 @@ function HunterLive.install(S)
 	end
 
 	local function stopWalking(player: Player)
+		if PW.downed then
+			PW.downed.settle(player, "gone") -- (nobody gets out of it by going home: HunterLive/Downed)
+		end
 		if HomesApi then
 			pcall(HomesApi.forget, player)
 		end
@@ -2168,6 +2200,66 @@ function HunterLive.install(S)
 			end
 		end
 		return false
+	end
+
+	-- (somebody who walks the city itself: not in a Gate, a duel or their own four walls)
+	PW.spawn = spawnCharacter
+	function PW.outHere(player: any): boolean
+		local ch = player.Character
+		local h = ch and ch:FindFirstChildOfClass("Humanoid")
+		return h ~= nil and h.Health > 0 and not (D and D.of(player)) and not (Ar and Ar.of(player)) and not ch:GetAttribute("AtHome")
+	end
+	-- is anybody near who could come to them: another player, or an NPC Hunter on their feet
+	function PW.someoneNear(player: any, at: Vector3): boolean
+		for p in walking do
+			if p ~= player and PW.outHere(p) and (p.Character:GetPivot().Position - at).Magnitude <= 220 then
+				return true
+			end
+		end
+		for _, r in Npcs.responders do
+			local root = r.model and r.model.Parent and r.model.PrimaryPart
+			if root and AlliesMod and r.kind == "hunter" and r.fighter and not r.dungeon and not r.knocked and r.hum.Health > 0 and (root.CFrame.Position - at).Magnitude <= 85 then
+				return true
+			end
+		end
+		return false
+	end
+	-- SOMEBODY HELPED UP OUT HERE counts among the lives you saved (Fallout, the Hunter's own counts, XP): each of
+	-- them once in ten minutes, however often they go down. whom: a civilian, an NPC Hunter or a player
+	function PW.helpedUp(helper: any, whom: any, _name: string?, aPlayer: boolean?)
+		local session, w = S.sessions[helper], walking[helper]
+		local life = session and lifeOf(session)
+		if not session or not life or not w then
+			return
+		end
+		if not aPlayer and whom.model then
+			local Talk = require(script.NpcTalk) :: any
+			if not whom.hum or whom.state then -- (a civilian: an NPC Hunter has said it already, Allies)
+				event:FireClient(helper, { fx = "revived", by = helper.UserId, name = whom.name or "A passer-by" })
+				Talk.bubble(whom.model, string.format(if math.random() < 0.5 then "Thank you, %s!" else "You saved me, %s. Thank you.", tostring(life.first or helper.DisplayName)))
+			else
+				event:FireClient(helper, { fx = "revived", by = helper.UserId, name = _name })
+			end
+		end
+		session.helpedUp = session.helpedUp or setmetatable({}, { __mode = "k" })
+		local now = os.clock()
+		if now - (session.helpedUp[whom] or -1e9) < 600 then
+			return
+		end
+		session.helpedUp[whom] = now
+		if Prog then
+			Prog.help(helper, session)
+		end
+		local okS, st = pcall(HW.state, life)
+		if okS and type(st) == "table" and type(st.counts) == "table" then
+			st.counts.saved = (st.counts.saved or 0) + 1
+		end
+		if sim.pack.fallout and sim.pack.fallout.helped then
+			pcall(sim.pack.fallout.helped, life)
+		end
+		if sim.pack.ways then
+			pcall(sim.pack.ways.deed, life, "helped")
+		end
 	end
 
 	-- A LIFE THAT ENDED OUT HERE (the city, or a Gate walked into): the life is already over
@@ -2493,6 +2585,7 @@ function HunterLive.install(S)
             combat(victim)
             lastHurt[victim] = { t = now, rank = m and tonumber(m.rank) or nil, name = m and m.model and m.model.Name or nil }
         end
+        if PW.downed then PW.downed.struck(h.Parent, m and m.model and m.model.PrimaryPart and m.model.PrimaryPart.CFrame.Position, amount / math.max(1, h.MaxHealth)) end
         h:TakeDamage(amount)
 		if D then
 			D.took(victim, amount)
@@ -3193,6 +3286,7 @@ function HunterLive.install(S)
 				return mod.reviveNear(pos, radius, share)
 			end
 			Npcs.hurtAlly = mod.hurt
+			Npcs.loses = mod.lose
 			Npcs.jointAlly = mod.joint
 			Npcs.dressAlly = mod.dress
 			-- (NPC Hunters on both sides, made from their real movesets: server/HunterLive/NpcHunters)
@@ -3260,6 +3354,12 @@ function HunterLive.install(S)
 			if inst and D.downedNear and D.reviveBy then
 				for _, x in D.downedNear(inst, at, radius) do
 					if D.reviveBy(x.player, player.Name, 0.5, player) then
+						n += 1
+					end
+				end
+			elseif not inst and PW.outHere(player) then
+				for _, x in PW.downed.near(at, radius) do
+					if x.player ~= player and PW.downed.helped(x.player, player.DisplayName, player, 0.5) then
 						n += 1
 					end
 				end
@@ -3339,6 +3439,7 @@ function HunterLive.install(S)
 			return if ok and st and st.stats then tonumber(st.stats[key]) or 0 else 0
 		end
 		PW.gear = require(script.GateGear).install(H, PW.traits)
+		;(require(script.Invasion.Gifts) :: any).install(H, PW.traits) -- (what the four Monarchs left in their weapons)
 		-- (what each Monarch alone can do, from the first class upgrade on)
 		PW.reigns = require(script.Reigns).install(PW, H, {
 			hurt = hurt, sessions = S.sessions, lifeOf = lifeOf,
@@ -4482,18 +4583,8 @@ function HunterLive.install(S)
 				end
 				-- (a move that lifts the fallen: Hunters down in a Gate get up, and the party's)
 				if ab.revive then
-					local revived = 0
-					local inst = D and D.of and D.of(player)
-					if inst and D.downedNear and D.reviveBy then
-						for _, x in D.downedNear(inst, pos, ab.radius or 30) do
-							if D.reviveBy(x.player, player.Name, 0.5, player) then
-								revived += 1
-							end
-						end
-					end
-					if Npcs.reviveAllies then
-						revived += Npcs.reviveAllies(pos, ab.radius or 30, 0.5)
-					end
+					local raise = PW.playHelpers and PW.playHelpers.raise -- (in a Gate and out of it: whoever is down near by)
+					local revived = if raise then raise(player, pos, ab.radius or 30) else 0
 					msg.revived = if revived > 0 then revived else nil
 				end
 				msg.healed = if kind == "heal" then spots else nil
@@ -5273,6 +5364,13 @@ function HunterLive.install(S)
 			end
 			return
 		end
+		if action == "giveUp" then
+			-- (down, and they won't wait for a hand)
+			if not PW.downed.settle(player, "giveUp") and D and D.giveUp then
+				D.giveUp(player)
+			end
+			return
+		end
 		if action == "leaveDungeon" then
 			if D then
 				D.leave(player)
@@ -5973,6 +6071,7 @@ function HunterLive.install(S)
 			end
 			keep, rank, mult = k == true, r2 or rank, m2 or 1
 		end
+		local case = isWeapon and (require(script.ChestStand) :: any).card(c) or nil
 		if not keep then
 			c:Destroy()
 		end
@@ -5989,7 +6088,7 @@ function HunterLive.install(S)
 			end
 			sim:applyResult(life, { loot = { rank = rank, chance = 1 }, log = "You pried open a weapon cache the monster had been carrying." }, report)
 			local res = S.lifeResponse(session, report)
-			S.opened.tell(player, life, had, { title = "WEAPON BOX", what = "box", rank = rank, report = report, shards = shine })
+			S.opened.tell(player, life, had, { title = "WEAPON BOX", what = "box", rank = rank, report = report, shards = shine, case = case })
 			if inside then
 				D.haulNews(inside, player, true)
 			end
@@ -6289,7 +6388,7 @@ function HunterLive.install(S)
         local uid = type(payload)=="table" and tonumber(payload.uid)
         local other = uid and Players:GetPlayerByUserId(uid)
         local life = lifeOf(session)
-        if (walking[player] and walking[player].dungeon) or not other or other==player or not life or not life.alive or life.age<12 or not life.flags.licensed or rankOf(session)<1 or life.pending or life.battle or life.battleWith or life.run or life.duel then return {ok=false,error="Finish your event and select an available friend."} end
+        if (walking[player] and walking[player].dungeon) or PW.isDown(player) or not other or other==player or not life or not life.alive or life.age<12 or not life.flags.licensed or rankOf(session)<1 or life.pending or life.battle or life.battleWith or life.run or life.duel then return {ok=false,error="Finish your event and select an available friend."} end
         local ok,friend = pcall(function() return (S.HunterLive.friends and S.HunterLive.friends.may(player,other)) or player:IsFriendsWithAsync(uid) end) -- (or of your party)
         local target = other.Character
         if not ok or not friend or not walking[other] or walking[other].dungeon or not target or target:GetAttribute("Dungeon") or target:GetAttribute("Arena") then return {ok=false,error="Your Roblox friend needs to be walking in this server."} end
@@ -6404,6 +6503,9 @@ function HunterLive.install(S)
 		end
 		if inc.responded[player.UserId] then
 			return { ok = false, error = "You already answered this one." }
+		end
+		if PW.isDown(player) then
+			return { ok = false, error = "You are down. Somebody has to help you up first." }
 		end
 		local ch = player.Character
 		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -6681,34 +6783,9 @@ function HunterLive.install(S)
 		local at = root.Position + flat * 6
 		local hit = Workspace:Raycast(at + Vector3.new(0, 4, 0), Vector3.new(0, -20, 0))
 		local floorY = if hit then hit.Position.Y else root.Position.Y - 3
-		local model = Instance.new("Model")
-		model.Name = "TestChest"
-		local function piece(name: string, size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material): Part
-			local p = Instance.new("Part")
-			p.Name = name
-			p.Anchored = true
-			p.Size = size
-			p.CFrame = cf
-			p.Color = color
-			p.Material = mat
-			p.TopSurface = Enum.SurfaceType.Smooth
-			p.BottomSurface = Enum.SurfaceType.Smooth
-			p.Parent = model
-			return p
-		end
-		local base = CFrame.new(at.X, floorY, at.Z) * CFrame.Angles(0, math.atan2(flat.X, flat.Z), 0)
-		local col = CHEST_COLORS[g]
-		local body = piece("Body", Vector3.new(4, 2.2, 2.6), base * CFrame.new(0, 1.1, 0), Color3.fromRGB(96, 66, 44), Enum.Material.Wood)
-		piece("Lid", Vector3.new(4.1, 0.9, 2.7), base * CFrame.new(0, 2.65, 0), Color3.fromRGB(86, 58, 38), Enum.Material.Wood)
-		for _, x in { -1.4, 1.4 } do
-			piece("Band", Vector3.new(0.3, 3.2, 2.8), base * CFrame.new(x, 1.6, 0), col, Enum.Material.Metal).CanCollide = false
-		end
-		local light = Instance.new("PointLight")
-		light.Color = col
-		light.Range = 12
-		light.Brightness = 1.2
-		light.Parent = body
-		model.PrimaryPart = body
+		-- (its front to you: HunterLive/ChestStand)
+		local base = CFrame.new(at.X, floorY, at.Z) * CFrame.Angles(0, math.atan2(-flat.X, -flat.Z), 0)
+		local model, body = (require(script:WaitForChild("ChestStand")) :: any).plain(g, base, world)
 		local pp = Instance.new("ProximityPrompt")
 		pp.ActionText = "Open"
 		pp.ObjectText = HW.rankLetter(g) .. "-rank chest"
@@ -6717,7 +6794,6 @@ function HunterLive.install(S)
 		pp.RequiresLineOfSight = false
 		pp.KeyboardKeyCode = Enum.KeyCode.J
 		pp.Parent = body
-		model.Parent = world
 		local opened = false
 		pp.Triggered:Connect(function(who: Player)
 			if who ~= player or opened then
@@ -6731,9 +6807,14 @@ function HunterLive.install(S)
 			opened = true
 			local report, had = sim.newReport(), S.opened.have(life)
 			sim:applyResult(life, HW.chestResult(g), report)
-			S.opened.tell(player, life, had, { title = "CHEST OPENED", rank = g, report = report })
+			S.opened.tell(player, life, had, { title = "CHEST OPENED", rank = g, report = report, chest = model:GetAttribute("ChestId") })
 			S.pushTo(player, S.lifeResponse(session, report))
-			model:Destroy()
+			-- (it opens on your screen, stands there empty a while, and goes)
+			pp.Enabled = false
+			model:SetAttribute("OpenedBy", "," .. player.UserId .. ",")
+			task.delay(8, function()
+				model:Destroy()
+			end)
 		end)
 		task.delay(120, function()
 			if model.Parent then
@@ -6779,7 +6860,7 @@ function HunterLive.install(S)
 	-- going into a Gate: the life's raid becomes a dungeon the player is standing in. False when
 	-- there is nothing to walk into (then the raid plays out the old way: Engine/Battle).
 	local function enterDungeon(player: Player, session: any): boolean
-		if not D then
+		if not D or PW.isDown(player) then
 			return false
 		end
 		local ok, res = pcall(D.enter, player, session)
@@ -6851,6 +6932,8 @@ function HunterLive.install(S)
 			return "Not in a Gate. Clear it or walk out first."
 		elseif Ar and Ar.of(player) then
 			return "Not in the middle of a duel."
+		elseif PW.isDown(player) then
+			return "You are down. Somebody has to help you up first."
 		elseif hurt and os.clock() - hurt.t < Travel.REST then
 			return "Not in the middle of a fight. Get clear first."
 		end
@@ -7040,6 +7123,9 @@ function HunterLive.install(S)
 	-- (whichever hears it first, this or the save's own: a Gate is left while the save is still open)
 	S.leaving = S.leaving or {}
 	table.insert(S.leaving, function(player: Player)
+		if PW.downed then
+			PW.downed.settle(player, "gone")
+		end
 		if D then
 			D.left(player)
 		end
@@ -7164,6 +7250,9 @@ function HunterLive.install(S)
 		end
 		if PW.gear then
 			guarded("gate gear", PW.gear.step, now)
+		end
+		if PW.downed then
+			guarded("helping up", PW.downed.step, now)
 		end
 		if accNpc >= 0.25 then
 			accNpc = 0

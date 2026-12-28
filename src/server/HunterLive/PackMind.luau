@@ -131,7 +131,7 @@ local function rootOf(m: any): any
 	return m.model and m.model.PrimaryPart
 end
 local function up(m: any): boolean
-	return m.model ~= nil and m.model.Parent ~= nil and m.hum.Health > 0
+	return m.model ~= nil and m.model.Parent ~= nil and m.model.PrimaryPart ~= nil and m.hum.Health > 0 -- (a body without its middle is out of it)
 end
 local function act(m: any, id: string?)
 	if m.formation and m.formation.plain then

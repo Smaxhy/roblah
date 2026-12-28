@@ -75,6 +75,7 @@ Allies.ULT_EVERY = 24 -- seconds between an ally's ultimates
 Allies.KNOCK_FOR = 30 -- a knocked-down party member dies if nobody helps it up in this time
 Allies.REVIVE_TIME = { healer = 1.8, other = 3.2 }
 Allies.REVIVE_SHARE = 0.4
+Allies.HOLD = 2.4 -- (seconds a player holds the button to help one of them up)
 -- (the second pass, the owner: "NPC teammates and NPC Hunters stronger and smarter") every NPC
 -- Hunter is this much tougher and hits this much harder than the first pass made them; its
 -- ultimate comes back sooner (ULT_EVERY above was 24)
@@ -95,6 +96,7 @@ Allies.TOGETHER = { 1, 0.8, 0.62, 0.52 }
 local CLASSES = { "fighter", "tanker", "assassin", "ranger", "mage", "healer" }
 
 function Allies.install(L: any): any
+	local Downed: any = require(script.Parent:WaitForChild("Downed"))
 	local Npcs = L.Npcs
 	local fx = L.fx
 	local RANK_DMG = L.RANK_DMG
@@ -486,6 +488,15 @@ function Allies.install(L: any): any
 				end
 			end
 		end
+		-- (out in the street: a player who lies there)
+		if not r.dungeon then
+			for _, x in Downed.near(pos, 90) do
+				local d = (x.at - pos).Magnitude
+				if d < bd then
+					best, bd = { kind = "player", player = x.player, at = x.at }, d
+				end
+			end
+		end
 		for _, o in Npcs.responders do
 			local orr = rootOf(o)
 			if o ~= r and o.knocked and o.dungeon == r.dungeon and orr and o.model.Parent then
@@ -504,20 +515,59 @@ function Allies.install(L: any): any
 		o.knocked = nil
 		o.hum.PlatformStand = false
 		o.hum.Health = math.max(o.hum.Health, o.hum.MaxHealth * (share_ or Allies.REVIVE_SHARE))
+		Downed.drop(o)
 		if o.model then
-			o.model:SetAttribute("Down", nil)
+			Downed.raise(o.model)
 		end
 		local p = rootOf(o)
 		if p then
-			pcall(fx, "allyUp", { at = v3t(p.Position), name = o.ally and o.ally.name })
+			pcall(fx, "allyUp", { at = v3t(p.Position), name = (o.ally and o.ally.name) or (o.falls and o.falls.name) })
 		end
 		return true
 	end
+	-- (a player can help them up too: the ring over them, and a button to hold)
+	local function offer(o: any)
+		local p = rootOf(o)
+		if not p then
+			return
+		end
+		Downed.offer({
+			key = o, model = o.model, name = (o.ally or o.falls).name, dungeon = o.dungeon, parent = (o.dungeon and workspace:FindFirstChild("Dungeons")) or o.model.Parent,
+			at = p.CFrame.Position - Vector3.new(0, 2.8, 0), total = Allies.KNOCK_FOR, hold = Allies.HOLD,
+			late = function()
+				-- (nobody came in time)
+				if o.knocked and o.hum.Health > 0 then
+					o.hum.Health = 0
+				end
+			end,
+			can = function(helper: any): boolean
+				local Dg = D and D()
+				if not o.dungeon then
+					return o.knocked ~= nil and alive(o) and not (Dg and Dg.of(helper))
+				end
+				local inst = Dg and Dg.of(helper)
+				return inst ~= nil and inst.id == o.dungeon and not inst.done and inst.players[helper] == "in" and o.knocked ~= nil and alive(o)
+			end,
+			done = function(helper: any)
+				if standUp(o) then
+					local Dg = D and D()
+					talk.thanks(o, helper.DisplayName)
+					if not o.dungeon then
+						if Downed.onHelped then
+							pcall(Downed.onHelped, helper, o, (o.ally or o.falls).name)
+						end
+					elseif Dg and Dg.helpedAlly then
+						pcall(Dg.helpedAlly, o, helper)
+					end
+				end
+			end,
+		})
+	end
 	local function doRevive(r: any, t: any)
-		local name = (r.ally and r.ally.name) or (r.model and r.model.Name) or "A Hunter"
+		local name = (r.ally and r.ally.name) or (r.falls and r.falls.name) or (r.model and r.model.Name) or "A Hunter"
 		if t.kind == "player" then
 			local Dg = D and D()
-			if Dg and Dg.reviveBy then
+			if not Downed.helped(t.player, name, nil, Allies.REVIVE_SHARE) and Dg and Dg.reviveBy then
 				pcall(Dg.reviveBy, t.player, name, Allies.REVIVE_SHARE)
 			end
 		elseif t.ally then
@@ -557,9 +607,13 @@ function Allies.install(L: any): any
 			own.drop(r)
 			if r.knocked and now - r.knocked > Allies.KNOCK_FOR and r.hum.Health > 0 then
 				-- (nobody came in time)
+				Downed.drop(r)
 				r.hum.Health = 0
 			end
 			return
+		end
+		if Downed.rising(r.model) then
+			return -- (getting up)
 		end
 		local root = rootOf(r)
 		if not root then
@@ -607,6 +661,7 @@ function Allies.install(L: any): any
 					r.model:SetAttribute("DoingAt", workspace:GetServerTimeNow())
 					r.model:SetAttribute("Doing", "help")
 					r.doing, r.doingUntil = "help", now + need + 0.4
+					Downed.helps(down.player or down.ally, (r.ally and r.ally.name) or (r.falls and r.falls.name) or r.model.Name, need)
 					pcall(fx, "allyRevive", { at = v3t(pos), to = v3t(down.at), time = need })
 				elseif now - r.reviving.at >= need then
 					r.reviving = nil
@@ -938,23 +993,32 @@ function Allies.install(L: any): any
 	-- a blow on an NPC Hunter: its guard, its class's share; a raid's party member is knocked
 	-- down instead of killed (and dies only if nobody helps it up in time)
 	function Allies.hurt(r: any, amount: number, by: any?): number
-		if not alive(r) or r.knocked or amount <= 0 then
+		if not alive(r) or r.knocked or amount <= 0 or Downed.rising(r.model) then
 			return 0
 		end
 		amount = own.struck(r, by, amount) -- (a counter, a shell, a plate of its own)
 		local cls = Allies.CLASS[classOf(r)]
 		local g = if (r.guardUntil or 0) > os.clock() then (r.guardMult or 1) else 1
 		local took = amount * (r.takes or cls.takes or 0.5) * g
-		if r.ally and r.hum.Health - took <= 1 then
+		local from = by and by.model and rootOf(by)
+		return Allies.lose(r, took, from and from.CFrame.Position)
+	end
+	-- so much Health gone, whatever took it (the colossus and the Monarch strike a whole street at once): who has a
+	-- name is knocked down by the last of it
+	function Allies.lose(r: any, took: number, from: Vector3?): number
+		if not alive(r) or r.knocked or took <= 0 or Downed.rising(r.model) then
+			return 0
+		end
+		if (r.ally or r.falls) and r.hum.Health - took <= 1 then
 			r.hum.Health = 1
 			r.knocked = os.clock()
 			r.hum.PlatformStand = true
-			if r.model then
-				r.model:SetAttribute("Down", true)
-			end
+			Downed.struck(r.model, from, took / math.max(1, r.hum.MaxHealth))
+			Downed.lay(r.model)
+			offer(r)
 			local p = rootOf(r)
 			if p then
-				pcall(fx, "allyKnocked", { at = v3t(p.Position), name = r.ally.name })
+				pcall(fx, "allyKnocked", { at = v3t(p.Position), name = (r.ally or r.falls).name })
 			end
 			return took
 		end

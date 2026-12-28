@@ -806,6 +806,36 @@ do
 	jr.c.dt = { cavern = true }
 	Col.fold(pack, lg, life, { some_fate = 1 })
 	check(b.arms.jr_licence_blade and b.gates.frost and (not by.dungeons or b.dungeons.cavern), "a life's arms, Gate kinds and dungeon types fold into the book")
+	-- the Monarchs' sets: 24, found with the first piece, and how many of the five (kept in the hand, the bag or put away)
+	local Regalia = Loader.require(root.Hunter.Invasion.Regalia)
+	local ids = Regalia.PIECES.corrow.fighter
+	local function row(): any
+		for _, sec in Col.view(pack, lg).sections do
+			if sec.id == "regalia" then
+				for _, e in sec.entries do
+					if e.id == Regalia.setId("corrow", "fighter") then
+						return e, sec
+					end
+				end
+			end
+		end
+		return nil
+	end
+	local e0, sec0 = row()
+	check(sec0 and sec0.total == 24 and sec0.have == 0 and not e0.have, "the Monarchs' sets are in it: " .. (sec0 and sec0.total or 0) .. ", none found")
+	life.stash = { ids[2] }
+	life.gear = life.gear or {}
+	life.gear.arms = ids[1]
+	Col.fold(pack, lg, life, {})
+	local e1 = row()
+	life.stash, life.gear.arms = {}, nil
+	Col.fold(pack, lg, life, {})
+	local e2 = row()
+	life.stash = table.clone(ids)
+	Col.fold(pack, lg, life, {})
+	local e3, sec3 = row()
+	check(e1.have and e1.sub == "2 of 5 pieces" and e2.sub == e1.sub and e3.sub == "All five pieces" and sec3.have == 1, string.format("%s: %s, still so without them, then %s", e1.name, e1.sub, string.lower(e3.sub)))
+	life.stash = {}
 end
 
 -- ══ 8. PACING ════════════════════════════════════════════════════════════════════════════

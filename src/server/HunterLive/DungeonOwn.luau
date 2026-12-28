@@ -25,13 +25,35 @@
 	  beat     a lit ring: be in it when it strikes, and it strikes out from you
 	  wheel    a wheel of fortune: run into it, and it lands on something. Most of it is good
 	  still    every so often everything in the hall stops but you
+	  hands, bounce, tide, swing    the four big ones: server/HunterLive/DungeonOwnMore
 ]]
 local V3, rgb, M = Vector3.new, Color3.fromRGB, Enum.Material
 local BALL, CYL = Enum.PartType.Ball, Enum.PartType.Cylinder
 
+local More = require(script.Parent.DungeonOwnMore)
+
 local Own = {}
-Own.HOW = { "rails", "shake", "light", "pods", "maw", "gust", "echo", "risen", "called", "beat", "wheel", "still" }
-Own.BOSS = { shake = true, light = true, beat = true, still = true } -- (those that are good in a boss's room too)
+Own.HOW = { "rails", "shake", "light", "pods", "maw", "gust", "echo", "risen", "called", "beat", "wheel", "still", "hands", "bounce", "tide", "swing" }
+Own.WIDE = { hands = true, swing = true } -- (these want the hall with the widest open floor)
+-- how wide that is: the biggest circle with nothing standing in it (layout.obstacles), about its middle third
+function Own.open(L: any): number
+	local best = 0
+	if L.islands or L.chasms then
+		return best
+	end
+	for i = -3, 3 do
+		for j = -3, 3 do
+			local x, z = L.center.X + i * L.size.X / 14, L.center.Z + j * L.size.Y / 14
+			local least = math.min(L.size.X / 2 - math.abs(x - L.center.X), L.size.Y / 2 - math.abs(z - L.center.Z))
+			for _, o in L.obstacles or {} do
+				least = math.min(least, math.sqrt((o.x - x) ^ 2 + (o.z - z) ^ 2) - o.r)
+			end
+			best = math.max(best, least)
+		end
+	end
+	return best
+end
+Own.BOSS = { shake = true, light = true, beat = true, still = true, hands = true, bounce = true, swing = true } -- (those that are good in a boss's room too)
 Own.TUNE = {
 	rails = { uses = 4, rest = 6.5, warn = 1.4, width = 15, across = 0.9, share = 0.36, big = 0.11, dmg = 1 },
 	shake = { n = 4, fall = 0.7, reach = 14, share = 0.4, big = 0.13, boss = 0.035 },
@@ -42,9 +64,16 @@ Own.TUNE = {
 	echo = { share = 0.35, big = 0.2, reach = 45 },
 	risen = { every = 2, most = 2, stay = 11, bite = 0.13, big = 0.05 },
 	called = { clock = 10, gap = 1.6, mend = 0.1, pays = 4 },
-	beat = { every = 4.6, radius = 8, reach = 24, share = 0.2, big = 0.07, boss = 0.02, mana = 6, most = 14 },
+	beat = { first = 2.8, every = 4.2, radius = 8, reach = 24, share = 0.2, big = 0.07, boss = 0.02, mana = 6, most = 14 },
 	wheel = { spins = 3, turn = 1.6, rest = 4, stop = 3.2, reach = 24, share = 0.42, big = 0.13, mend = 0.35, mana = 8, coins = 3 },
-	still = { every = 9, hold = 2.6, boss = 1.1, most = 7 },
+	still = { every = 8, hold = 2.6, boss = 1.1, most = 7 },
+	-- (the four big ones never finish anybody by themselves: this much of one's Health between them, and the rest is yours)
+	cap = 0.7,
+	-- (time for a whole round of the long hand and of the short one, and the other way; of: how long the short one is)
+	hands = { long = 7, short = 10, of = 0.62, width = 5, share = 0.3, big = 0.1, boss = 0.02, again = 2.6, stun = 0.7 },
+	bounce = { n = 5, near = 5.4, rest = 2.2, up = 88, most = 1.7, reach = 15, share = 0.36, big = 0.12, boss = 0.03, stun = 0.9, mana = 6 },
+	tide = { n = 5, first = 1.2, warn = 1.6, cross = 1.9, stay = 1.4, rest = 3.6, most_ = 8, share = 0.34, big = 0.11, stun = 1.5, wet = 0.05, mend = 0.05, mana = 7 },
+	swing = { time = 3.8, low = 3, head = 8, half = 7, width = 13, share = 0.36, big = 0.12, boss = 0.03, again = 1.5, stun = 0.8 },
 }
 
 local OF: any = {
@@ -57,75 +86,53 @@ local OF: any = {
 		body = { { V3(10, 7, 6), 5, rgb(168, 104, 66), M.Leather }, { V3(8, 5, 5), 4, rgb(86, 120, 150), M.Leather, off = 12 }, { V3(8, 9, 6), 6, rgb(190, 160, 96), M.Leather, off = -12 } } },
 	pantry = { "rails", "A cheese, rolling", "One wedge holds that whole cheese up there. Kick it out.", "kick the wedge out", call = "Kick the wedge",
 		body = { { V3(7, 15, 15), 7.5, rgb(246, 200, 96), M.SmoothPlastic, cyl = true, roll = true }, { V3(7.2, 6, 6), 7.5, rgb(255, 226, 150), M.SmoothPlastic, cyl = true, roll = true } } },
-	toybox = { "rails", "The big marble", "There's a marble as big as a bus up there, and a string to pull.", "pull the string", call = "Pull the string",
-		body = { { V3(14, 14, 14), 7, rgb(96, 170, 255), M.Glass, ball = true }, { V3(8, 8, 8), 7, rgb(255, 120, 150), M.Neon, ball = true } } },
-	fort = { "rails", "Their own ram", "They built that ram for somebody's gate. Cut it loose in here.", "cut the ram loose", call = "Cut the rope",
-		body = { { V3(26, 5, 5), 5, rgb(110, 80, 54), M.Wood, cyl = true }, { V3(4, 6.4, 6.4), 5, rgb(90, 90, 98), M.Metal, cyl = true, off = 14 }, { V3(16, 1.4, 9), 2, rgb(84, 62, 46), M.WoodPlanks } } },
 	kingsroad = { "rails", "The king's carriage", "Lift the rope, and a dead king's carriage goes by. It stops for nobody.", "lift the rope", call = "Lift the rope",
 		body = { { V3(16, 9, 9), 7, rgb(60, 44, 78), M.SmoothPlastic }, { V3(16.4, 1, 9.4), 11.6, rgb(240, 200, 104), M.Metal }, { V3(10, 7, 3), 5, rgb(170, 220, 255), M.Neon, off = 15, clear = 0.35 } } },
-	giant = { "rails", "Somebody's ball", "Giants play too. Kick the block out and mind your toes.", "kick the block out", call = "Kick the block",
-		body = { { V3(15, 15, 15), 7.5, rgb(150, 126, 108), M.Leather, ball = true }, { V3(3, 15.4, 15.4), 7.5, rgb(96, 74, 62), M.Leather, cyl = true, roll = true } } },
 	quarry = { "rails", "A block on rollers", "A whole cut block, on rollers, with one chain on it. Break the chain.", "break the chain", call = "Break the chain",
 		body = { { V3(16, 11, 13), 7, rgb(170, 160, 146), M.Limestone }, { V3(17, 1.4, 12), 1.2, rgb(110, 80, 54), M.Wood } } },
 	warcamp = { "rails", "The war wagon", "Their war wagon is loaded and it's pointed at them. Let the brake off.", "let the brake off", call = "Let the brake off",
 		body = { { V3(18, 7, 10), 6, rgb(116, 54, 44), M.WoodPlanks }, { V3(3, 3, 12), 5, rgb(150, 150, 158), M.Metal, off = 10 }, { V3(1, 9, 5), 13, rgb(190, 60, 50), M.Fabric } } },
 
-	observatory = { "rails", "A planet goes by", "There's a crank. It moves the planets, and one of them is on this floor.", "turn the crank", call = "Turn the crank",
-		body = { { V3(14, 14, 14), 7.4, rgb(110, 170, 220), M.SmoothPlastic, ball = true }, { V3(1, 24, 24), 7.4, rgb(220, 172, 88), M.Metal, cyl = true, clear = 0.2 }, { V3(4, 4, 4), 12, rgb(255, 238, 190), M.Neon, ball = true, off = -13 } } },
 
 	-- ── shake: { post = {height, thick, color, mat}, load = {n, size, color, mat} } ──
 	orchard = { "shake", "Ripe ones", "The trees are full. Run into a trunk and get out from under it. Well, they won't.", "run into a tree", post = { 15, 2.6, rgb(116, 82, 56), M.Wood }, load = { 7, 4.4, rgb(230, 70, 60), M.SmoothPlastic, crown = rgb(120, 178, 76) } },
 	cavern = { "shake", "Loose crystal", "Those columns hum. Knock one, and what's growing above it lets go.", "knock a humming column", post = { 14, 3, rgb(126, 116, 124), M.Slate }, load = { 6, 4, rgb(120, 214, 255), M.Neon, sharp = true } },
 	bamboo = { "shake", "Bent canes", "Canes bent over and tied down. Run into the knot.", "run into the knots", post = { 11, 1.6, rgb(150, 178, 90), M.Wood }, load = { 7, 3.4, rgb(176, 204, 110), M.Wood, sharp = true } },
 	library = { "shake", "Overdue", "Shelves stacked by somebody who never meant to come back. Lean on one.", "lean on a stack", post = { 13, 4, rgb(74, 54, 46), M.WoodPlanks }, load = { 8, 3.2, rgb(226, 120, 60), M.Fabric, flat = true } },
-	ruin = { "shake", "Holding up the sea", "Those pillars are cracked right through, and there's a lake on top of them.", "break a cracked pillar", post = { 15, 3.4, rgb(110, 138, 136), M.Limestone }, load = { 6, 4.6, rgb(80, 200, 190), M.Glass } },
 	jungle = { "shake", "Old jars", "Clay jars hung in the vines a thousand years ago. The vines are tired.", "tug on a vine", post = { 14, 1.4, rgb(82, 122, 60), M.Grass }, load = { 5, 4.6, rgb(190, 112, 70), M.Brick } },
 	upturned = { "shake", "The street above", "There's a street over your head, and it's held on by lamp posts.", "knock a lamp post", post = { 16, 1.4, rgb(80, 86, 96), M.Metal }, load = { 6, 5, rgb(150, 150, 156), M.Concrete, sharp = true } },
 	crevasse = { "shake", "Icicles", "Icicles as long as a bus, and the ice they hang from sings when you hit it.", "hit the singing ice", post = { 13, 3, rgb(180, 220, 244), M.Glacier }, load = { 7, 4, rgb(200, 238, 255), M.Ice, sharp = true } },
 	ice = { "shake", "Icicles", "The roof is all icicles. Those pillars go right up into it.", "run into a frozen pillar", post = { 13, 3, rgb(196, 226, 246), M.Ice }, load = { 7, 4, rgb(214, 242, 255), M.Ice, sharp = true } },
-	bastion = { "shake", "Hot brass", "Brass ladles on chains, still full. Knock one over.", "knock a ladle over", post = { 14, 1.8, rgb(150, 104, 54), M.Metal }, load = { 6, 4.2, rgb(255, 140, 50), M.Neon } },
 
 	-- ── light: { size, color } ──
 	grove = { "light", "The lantern moths", "Moths with lamps in them. They like you. Touch one.", "touch the lantern moths", rgb(255, 214, 120), 2.2 },
 	sanctum = { "light", "Moonlight, loose", "Bits of moonlight that came off the trees. Walk into one.", "walk into the moonlight", rgb(190, 214, 255), 2.6 },
-	lilypond = { "light", "Pond lights", "The lights over the water are warm. Go and stand in one.", "catch a pond light", rgb(255, 190, 220), 2.4 },
-	coral = { "light", "Drifting pearls", "Pearls with air in them, floating past. Take one.", "take a drifting pearl", rgb(170, 255, 236), 2.6 },
 	papergarden = { "light", "Paper cranes", "Somebody folded a wish into every one of them. Catch a crane.", "catch a paper crane", rgb(255, 252, 236), 2.2, M.SmoothPlastic },
 	bog = { "light", "Honest wisps", "Everybody says not to follow the lights in a bog. These ones mean well.", "follow a wisp", rgb(150, 255, 150), 2.2 },
 
 	-- ── pods: { color, mat, size } ──
-	mushroom = { "pods", "Puffballs", "Puffballs, ready to go. Run through them before what's inside does it for you.", "run through the puffballs", rgb(236, 196, 160), M.SmoothPlastic, 4.4, rgb(190, 130, 220) },
 	nest = { "pods", "Egg sacs", "Egg sacs, and they're moving. Run through them. Yes, really.", "burst the egg sacs", rgb(226, 222, 206), M.Fabric, 4, rgb(150, 255, 90) },
 	hive = { "pods", "Sealed cells", "Those cells are nearly done. Break them while they're still wax.", "break the wax cells", rgb(240, 180, 70), M.SmoothPlastic, 4.2, rgb(255, 214, 80) },
 	roost = { "pods", "Somebody's eggs", "Wyvern eggs, warm ones. You don't want to be here when they aren't eggs.", "break the wyvern eggs", rgb(196, 172, 140), M.Slate, 4.8, rgb(255, 150, 90) },
-	slime = { "pods", "The little ones", "The floor is full of blobs making up their minds. Stamp on them.", "stamp on the blobs", rgb(120, 240, 150), M.Glass, 3.8, rgb(120, 255, 160) },
 	thornmaze = { "pods", "Rosebuds", "Buds as big as you, about to open. Something is curled up in each one.", "break the buds open", rgb(210, 50, 80), M.Fabric, 4, rgb(255, 110, 140) },
 
 	-- ── maw: teeth { color, mat } ──
 	burrows = { "maw", "It hears you", "Something is under the sand. It goes for wherever there's the most of you.", "keep them in a crowd, and stay out of it", rgb(236, 214, 170), M.Limestone },
 	den = { "maw", "The old one", "They dug their den on top of something older. It snaps at crowds.", "keep them in a crowd, and stay out of it", rgb(236, 226, 204), M.Limestone },
 	saltflat = { "maw", "Under the mirror", "There's a second you in the salt, looking up. It's hungry for company.", "keep them in a crowd, and stay out of it", rgb(236, 244, 250), M.Salt },
-	glasssea = { "maw", "It comes up", "The sea has never moved. It moves now, under wherever most of you stand.", "keep them in a crowd, and stay out of it", rgb(40, 56, 84), M.Glass },
-	leviathan = { "maw", "Its other teeth", "You're inside it. It has teeth in here too, and it chews where it's fullest.", "keep them in a crowd, and stay out of it", rgb(240, 226, 206), M.Limestone },
-	drowned = { "maw", "The one in the drains", "Something lives in the drains and pulls at whatever stands thickest.", "keep them in a crowd, and stay out of it", rgb(70, 130, 120), M.Slate },
 	tomb = { "maw", "The hungry floor", "The floor of this tomb opens where most of the weight is. They built it that way.", "keep them in a crowd, and stay out of it", rgb(214, 178, 110), M.Sandstone },
 	lair = { "maw", "Breath from below", "There's a second dragon, under the floor. It breathes on crowds.", "keep them in a crowd, and stay out of it", rgb(255, 120, 50), M.Neon },
-	caldera = { "maw", "Thin crust", "The crust is thin, and it goes where the weight is.", "keep them in a crowd, and stay out of it", rgb(255, 110, 40), M.Neon },
-	lavatube = { "maw", "Thin crust", "This floor is a lid. It lifts where most of you are standing.", "keep them in a crowd, and stay out of it", rgb(255, 130, 60), M.Neon },
 
 	-- ── gust: { color } ──
-	skyisle = { "gust", "The big wind", "The wind up here has moods. Every one of them ends in a heap.", "hit the heap when the wind drops them", rgb(220, 240, 255) },
 	stormpeak = { "gust", "The eye of it", "The storm picks them up and puts them down in one place. Be there.", "hit the heap when the storm drops them", rgb(200, 190, 255) },
 	ridge = { "gust", "Off the shoulder", "The mountain shrugs, and everything that isn't holding on slides together.", "hit the heap when they slide together", rgb(230, 236, 244) },
 	rift = { "gust", "It closes a little", "The hole in the world pulls. They all end up on top of each other.", "hit the heap when it lets go", rgb(180, 90, 255) },
 	dyingstar = { "gust", "Too heavy", "The star breathes in, and nothing in here can stand apart.", "hit the heap when it breathes out", rgb(255, 190, 110) },
 	snowfield = { "gust", "Whiteout", "The snow comes in sideways and sweeps them all into one drift.", "hit the drift they end up in", rgb(236, 246, 255) },
 
-	wreck = { "gust", "She rolls", "The ship still rolls. Whatever isn't nailed down slides, and none of them are.", "hit the heap when she rolls", rgb(150, 236, 220) },
 
 	-- ── echo: { color } ──
 	mirror = { "echo", "And the one beside it", "In here, what you do to one of them happens to its neighbour too.", "every blow lands twice in here", rgb(220, 230, 255), M.Glass },
-	cathedral = { "echo", "Split light", "The crystal splits everything in two. Blows as well.", "every blow lands twice in here", rgb(200, 170, 255), M.Glass },
 	glasswood = { "echo", "It carries", "Hit one, and the glass carries it to the next.", "every blow lands twice in here", rgb(180, 240, 220), M.Glass },
 	obsidian = { "echo", "Two edges", "Black glass cuts both ways. Every blow in here has a second edge.", "every blow lands twice in here", rgb(150, 110, 190), M.Glass },
 	choir = { "echo", "They repeat it", "The faces on the wall say everything twice. So do you, in here.", "every blow lands twice in here", rgb(244, 230, 190), M.Marble },
@@ -140,24 +147,44 @@ local OF: any = {
 	colosseum = { "called", "What the crowd wants", "The stands are full after all. They're shouting for one of them.", "drop the one they're shouting for", "The crowd wants this one", rgb(255, 200, 90) },
 	market = { "called", "Today's special", "Someone behind the stalls is shouting prices. For them. By name.", "drop the one with the price on it", "Today's special", rgb(255, 214, 90) },
 
-	opera = { "called", "The spotlight", "The spotlight has picked somebody. The boxes pay well when it's a good exit.", "drop the one in the spotlight", "In the spotlight", rgb(255, 236, 170) },
 
 	-- ── wheel, still: { color } ──
 	funfair = { "wheel", "The wheel of fortune", "Three free spins. Run into it. Everyone's a winner, it says, nearly.", "spin the wheel", rgb(255, 206, 90) },
 	nightschool = { "still", "The bell", "When the bell goes, nobody in here may move. Nobody said that about you.", "they freeze when the bell rings", rgb(255, 240, 190) },
-	hourglass = { "still", "The sand stops", "Now and then the sand stops, and everything stops with it. Except you.", "they freeze when the sand stops", rgb(255, 214, 132) },
 
 	-- ── beat: { color } ──
-	clockwork = { "beat", "The striking hour", "The great gear strikes. Stand in the light when it does.", "stand in the light when it strikes", rgb(255, 196, 96) },
-	forge = { "beat", "The great hammer", "The hammer still falls. Be on the anvil's light when it does.", "stand in the light when it strikes", rgb(255, 140, 60) },
 	throne = { "beat", "The old order", "The tower still gives orders. Stand where the light is and they're yours.", "stand in the light when it strikes", rgb(190, 110, 255) },
-	citadel = { "beat", "Cold bells", "The bells under the ice still ring. Stand in the light when they do.", "stand in the light when it strikes", rgb(170, 220, 255) },
-	celestial = { "beat", "Noon", "It's always about to be noon here. Stand in the light when it is.", "stand in the light when it strikes", rgb(255, 236, 170) },
 	eclipse = { "beat", "What's left of the sun", "The sun is out, but not quite. Stand in the last of it.", "stand in the light when it strikes", rgb(255, 170, 80) },
-	starfall = { "beat", "Warm stone", "The star that fell here has a heartbeat. Stand on it.", "stand in the light when it beats", rgb(160, 200, 255) },
 	firstgate = { "beat", "The first one", "Every Gate there ever was breathes in time with this one. Stand in it.", "stand in the light when it breathes", rgb(120, 220, 255) },
 	worldspine = { "beat", "A pulse", "The spine still has a pulse. Stand on it when it comes past.", "stand in the light when it beats", rgb(255, 130, 130) },
 	roots = { "beat", "Sap rising", "The tree's heart beats once in a while. Stand where it shows.", "stand in the light when it beats", rgb(160, 255, 130) },
+
+	-- ── the four big ones (server/HunterLive/DungeonOwnMore): { colour, look or stone, material, role } ──
+	forge = { "swing", "The great hammer", "The hammer broke its stops years ago and has been going ever since. Get them under it.", "get them in the hammer's way", rgb(255, 140, 60), "hammer" },
+	citadel = { "swing", "A loose bell", "One of the great bells came off its beam. It still swings. Get them in its way.", "get them in the bell's way", rgb(170, 220, 255), "bell" },
+	fort = { "swing", "The gate log", "A log on two chains, made to stop a crowd at a gate. They're the crowd now.", "get them in the log's way", rgb(255, 190, 110), "log" },
+	opera = { "swing", "The chandelier", "It has been about to fall for a hundred years. Until then it swings.", "get them in the chandelier's way", rgb(255, 226, 150), "chandelier" },
+	cathedral = { "swing", "The hanging shard", "The biggest crystal in here hangs on a thread, and it sings as it goes by.", "get them in the shard's way", rgb(200, 170, 255), "shard" },
+	wreck = { "swing", "Her anchor", "The ship still rolls, and her anchor is loose in the hold. It goes where she goes.", "get them in the anchor's way", rgb(150, 236, 220), "anchor" },
+	bastion = { "swing", "The full ladle", "A ladle of hot brass going to and fro on its chain. Nobody put the lid on.", "get them in the ladle's way", rgb(255, 150, 60), "ladle" },
+	giant = { "swing", "Somebody's swing", "A giant's child left a stone on a rope, and it's still going.", "get them in the stone's way", rgb(226, 200, 160), "stone" },
+	clockwork = { "hands", "The hands", "You're standing on a clock, and it's right. What the hands pass over, they strike.", "get them in the way of the hands", rgb(255, 196, 96), "brass" },
+	hourglass = { "hands", "The long shadow", "This floor is a sundial. Its shadow goes round, and takes what it crosses.", "get them in the shadow's way", rgb(255, 214, 132), "sand" },
+	celestial = { "hands", "Sun hand, moon hand", "The sun has a hand on this floor and the moon has another. They go round.", "get them in the way of the hands", rgb(255, 236, 170), "sun" },
+	observatory = { "hands", "The orrery", "Two arms of brass with planets on the ends, going round. Planets are heavy.", "get them in the planets' way", rgb(150, 200, 255), "planet" },
+	mushroom = { "bounce", "Bouncy caps", "Those flat caps are springy. Run onto one, and come down on somebody.", "bounce on the caps, land on them", rgb(224, 92, 84), M.SmoothPlastic, rgb(255, 232, 206), "mushroom_cap" },
+	slime = { "bounce", "The wobbly bits", "Some of this floor is more of a trampoline. Run onto it, and land on them.", "bounce, and land on them", rgb(110, 226, 140), M.Glass, rgb(200, 255, 190) },
+	toybox = { "bounce", "Toy drums", "Toy drums as wide as a room. Jump on one, and come down on somebody.", "bounce on the drums, land on them", rgb(232, 84, 84), M.SmoothPlastic, rgb(255, 224, 120) },
+	caldera = { "bounce", "Steam vents", "The mountain blows off steam through the floor. Stand on it and you go too.", "ride a vent up, land on them", rgb(74, 60, 60), M.Basalt, rgb(255, 130, 60) },
+	lavatube = { "bounce", "Hot air", "Hot air comes up through the crust. It'll carry you up. Down is up to you.", "ride a vent up, land on them", rgb(66, 54, 56), M.Basalt, rgb(255, 150, 70) },
+	skyisle = { "bounce", "Updrafts", "The wind comes up through the floor here. It throws you, and you land hard.", "ride the wind up, land on them", rgb(214, 226, 240), M.Marble, rgb(150, 220, 255) },
+	starfall = { "bounce", "Light as anything", "The star took the weight out of bits of this floor. Step there and see.", "step on the light floor, land on them", rgb(60, 66, 110), M.Slate, rgb(170, 200, 255) },
+	drowned = { "tide", "The drains back up", "The drains fill all at once. Get on a lit stone when the water comes. They won't.", "water coming: get on a lit stone", rgb(70, 150, 140), rgb(120, 132, 128) },
+	ruin = { "tide", "The lake comes in", "There's a lake on the other side of that wall, and it visits. Get on a lit stone.", "water coming: get on a lit stone", rgb(70, 176, 170), rgb(136, 150, 140), M.Limestone },
+	coral = { "tide", "The tide", "The sea was here first, and it comes back to look. Get on a lit stone.", "water coming: get on a lit stone", rgb(80, 190, 214), rgb(236, 150, 140), M.Limestone },
+	lilypond = { "tide", "The pond gets up", "Every so often the pond stands up and has a look. Get on a lit stone.", "water coming: get on a lit stone", rgb(110, 190, 220), rgb(120, 180, 96), M.Grass },
+	leviathan = { "tide", "It swallows", "You're inside it, and it swallows. Get on a lit stone when it does.", "it swallows: get on a lit stone", rgb(190, 110, 120), rgb(236, 220, 200), M.Limestone },
+	glasssea = { "tide", "The sea remembers", "This sea has never moved. It moves now. Get on a lit stone.", "water coming: get on a lit stone", rgb(90, 130, 190), rgb(150, 164, 190) },
 }
 Own.OF = {}
 for place, e in OF do
@@ -462,7 +489,7 @@ function Own.install(K: any): any
 	-- ── MAW ──
 	G.maw = {
 		wake = function(_inst: any, _room: any, turn: any, now: number)
-			turn.next, turn.hits = now + 3.5, 0
+			turn.next, turn.hits = now + 2, 0
 		end,
 		step = function(inst: any, room: any, turn: any, now: number)
 			local b = turn.blow
@@ -512,7 +539,7 @@ function Own.install(K: any): any
 	-- ── GUST ──
 	G.gust = {
 		wake = function(_inst: any, _room: any, turn: any, now: number)
-			turn.next, turn.heaps = now + 4, 0
+			turn.next, turn.heaps = now + 2.2, 0
 		end,
 		step = function(inst: any, room: any, turn: any, now: number)
 			local b = turn.blow
@@ -714,8 +741,9 @@ function Own.install(K: any): any
 			turn.rim = part(inst, turn, "Beat", V3(0.16, r * 2, r * 2), CFrame.new(turn.list[1] + V3(0, 0.12, 0)) * lie, turn.own.a, M.Neon, CYL, 0.78)
 			turn.heart = part(inst, turn, "Beat", V3(0.2, 1, 1), CFrame.new(turn.list[1] + V3(0, 0.18, 0)) * lie, turn.own.a, M.Neon, CYL, 0.4)
 			lamp(turn.rim, turn.own.a, 26, 1.6)
-			turn.at = now + T.beat.every
-			K.tween(turn.heart, { Size = V3(0.2, r * 2, r * 2) }, T.beat.every)
+			-- (the first one soon: a hall at E is over in ten seconds)
+			turn.at = now + T.beat.first
+			K.tween(turn.heart, { Size = V3(0.2, r * 2, r * 2) }, T.beat.first)
 		end,
 		step = function(inst: any, room: any, turn: any, now: number)
 			if turn.over or now < turn.at then
@@ -834,7 +862,7 @@ function Own.install(K: any): any
 	-- ── STILL ──
 	G.still = {
 		wake = function(_inst: any, _room: any, turn: any, now: number)
-			turn.next, turn.times = now + 5, 0
+			turn.next, turn.times = now + 2.6, 0
 		end,
 		step = function(inst: any, room: any, turn: any, now: number)
 			if turn.till then
@@ -867,6 +895,9 @@ function Own.install(K: any): any
 			end
 		end,
 	}
+	for how, g in More(K, T) do
+		G[how] = g
+	end
 	return G
 end
 

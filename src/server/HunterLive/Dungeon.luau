@@ -228,6 +228,9 @@ Dungeon.Ready = require(script.Parent:WaitForChild("GateReady")) :: any
 Dungeon.First = require(script.Parent:WaitForChild("DungeonFirst")) :: any
 -- (the one thing a layout is remembered by: a flood, a lift, a star through the roof)
 Dungeon.Show = require(script.Parent:WaitForChild("DungeonShow")) :: any
+Dungeon.Coins = require(script.Parent:WaitForChild("DungeonCoins")) :: any
+Dungeon.Last = require(script.Parent:WaitForChild("DungeonLast")) :: any
+Dungeon.Ride = require(script.Parent:WaitForChild("DungeonRide")) :: any
 local function twist(inst: any, key: string, base: number): number
 	local v = base
 	for _, t in inst.twists or {} do
@@ -380,6 +383,8 @@ function Dungeon.install(L: any)
 	local G: any = {}
 	-- (down, with the others fighting on: this long for a hand up, or the life ends)
 	local BLEED_OUT = 40
+	local Downed: any = require(script.Parent:WaitForChild("Downed"))
+	local Limp: any = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Limp"))
 	-- (being carried: Engine/Carry's rules)
 	local Carry = Engine.Carry or require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Engine"):WaitForChild("Carry"))
 
@@ -742,6 +747,9 @@ function Dungeon.install(L: any)
 			elseif room.event == "gauntlet" and room.runAt then
 				timer = math.max(0, math.floor(room.runAt - os.clock()))
 				objective = string.format("Run! Reach the far end before it sweeps (%ds)", timer)
+			elseif room.event == "ride" and D.ride and room.ride then
+				local line, left = D.ride.line(room, os.clock())
+				objective, timer = line or objective, left
 			elseif room.event == "rest" then
 				objective = "Catch your breath"
 			elseif room.event == "vault" then
@@ -772,7 +780,7 @@ function Dungeon.install(L: any)
 		elseif inst.state == "enter" then
 			objective = "Get ready! Enemies arrive in "..math.max(0,math.ceil((inst.entryReadyAt or os.clock())-os.clock())).."s"
 		elseif inst.state == "cleared" then
-			objective = if inst.at < #inst.rooms then (D.groupLine(inst, room) or "The way is open: go on") else "Cleared"
+			objective = if inst.at < #inst.rooms then (D.groupLine(inst, room) or D.forkLine(room) or "The way is open: go on") else "Cleared"
 		elseif inst.state == "boss" then
 			objective = "Bring down " .. (inst.boss and inst.boss.name or "the boss")
 		elseif inst.state == "won" then
@@ -823,7 +831,7 @@ function Dungeon.install(L: any)
 					local a = r.ally
 					if a then
 						list = list or {}
-						table.insert(list, { name = a.name, rank = a.rank, class = a.class, hp = if a.down then 0 else math.max(0, math.floor(r.hpNow or 0)), maxHp = math.floor(r.maxNow or 1), down = a.down == true or nil, npc = true })
+						table.insert(list, { name = a.name, rank = a.rank, class = a.class, hp = if a.down then 0 else math.max(0, math.floor(r.hpNow or 0)), maxHp = math.floor(r.maxNow or 1), down = a.down == true or (r.knocked ~= nil and not inst.done) or nil, npc = true })
 					end
 				end
 				return list
@@ -1128,6 +1136,7 @@ function Dungeon.install(L: any)
 		m.leash = { center = room.layout.center, size = room.layout.size }
 		m.obstacles = room.layout.obstacles
 		m.ledge = room.layout.ledge
+		m.pits = room.layout.pits
 		m.guard = guardHit
 		m.wave = (o and o.wave) or 1
         if inst.raid and o and o.wave and o.wave>0 and not o.summoned then
@@ -1819,6 +1828,8 @@ function Dungeon.install(L: any)
 				room.waves = { math.max(2, math.floor(n * 0.35 + 0.5)) }
 			elseif ev == "vault" or ev == "rest" or ev == "quiet" or ev == "rules" then
 				room.waves = {}
+			elseif ev == "ride" and D.ride then
+				room.waves = D.ride.waves(n) -- (they come aboard one lot after the other)
 			else
 				-- Reinforce ordinary raids without changing story counts or trials.
                 if not story and not inst.trial and n>0 then
@@ -1847,6 +1858,12 @@ function Dungeon.install(L: any)
 		if inst.maiden then
 			room.waves = Dungeon.First.waves(room, players) or room.waves -- (the first Gate of a life)
 		end
+		if room.layout.fork and room.layout.fork.calm then
+			-- (a fork's easy way: as its board says)
+			for i, w in room.waves or {} do
+				room.waves[i] = math.max(2, math.floor(w * Builder.Forks.FEWER + 0.5))
+			end
+		end
 		if room.fewer and room.waves and room.waves[1] then
 			room.waves[1] = math.max(2, math.floor(room.waves[1] * room.fewer + 0.5)) -- (DungeonSecrets: the drawing)
 		end
@@ -1868,6 +1885,15 @@ function Dungeon.install(L: any)
 		end
 		if room.turn and D.turns then
 			D.turns.wake(inst, room, os.clock())
+		end
+		if D.coins then
+			pcall(D.coins.wake, inst, room)
+		end
+		if D.last then
+			local okL, errL = pcall(D.last.wake, inst, room, os.clock())
+			if not okL then
+				warn("[Dungeon] what hangs over the hall: " .. tostring(errL))
+			end
 		end
 	end
 	G.fill = fill
@@ -1904,7 +1930,7 @@ function Dungeon.install(L: any)
 		end
 		-- (a drop that is meant is said the first time a life meets one)
 		do
-			local id = if room.layout.islands then "islands" elseif inst.layoutKind == "shaft" and index == 1 then "shaft" else nil
+			local id = if room.layout.islands then "islands" elseif room.layout.pits then "pits" elseif inst.layoutKind == "shaft" and index == 1 then "shaft" else nil
 			for player in if id then inst.lifeRefs or {} else {} do
 				D.once(inst, player, id, Dungeon.Fall.LINES[id])
 			end
@@ -3179,7 +3205,7 @@ function Dungeon.install(L: any)
 			return room.trapAt
 		end
 		room.trapAt = {}
-		if room.kind == "boss" or inst.kind == "break" or room.event == "rest" or room.event == "corridor" or room.event == "gauntlet" or room.event == "quiet" or room.event == "rules" then
+		if room.kind == "boss" or inst.kind == "break" or room.event == "rest" or room.event == "corridor" or room.event == "gauntlet" or room.event == "ride" or room.event == "quiet" or room.event == "rules" then
 			return room.trapAt
 		end
 		local spawns = room.layout.spawns or {}
@@ -3822,6 +3848,8 @@ function Dungeon.install(L: any)
 			fxTo(inst, "story", { who = "", line = "The run is armed. Get to the far end before it sweeps clean!", tone = "danger" })
 		elseif ev == "hazard" then
 			room.nextHazard = now + 3
+		elseif ev == "ride" and D.ride then
+			D.ride.start(inst, room, now)
 		elseif ev == "collapse" then
 			-- the way on is open from the start: the time it gives you is the room's length
 			local d = room.layout.size.Y
@@ -3901,6 +3929,11 @@ function Dungeon.install(L: any)
 			DD.rulesStep(inst, room, now)
 			return
 		elseif ev == "quiet" then
+			return
+		elseif ev == "ride" then
+			if D.ride then
+				D.ride.step(inst, room, now)
+			end
 			return
 		end
 		local layout = room.layout
@@ -4067,42 +4100,10 @@ function Dungeon.install(L: any)
 		return ok and news or nil
 	end
 	local Drops = require(ReplicatedStorage:WaitForChild("LifeSim").Hunter.Drops) :: any
+	local ChestStand = require(script.Parent:WaitForChild("ChestStand")) :: any
 	local function spawnChest(inst: any, at: Vector3, floorY: number, big: boolean, rare: string?)
-		local model = Instance.new("Model")
-		model.Name = if big then "BossChest" else "Chest"
-		local s = if big then 1.6 else 1
-		local base = Vector3.new(at.X, floorY, at.Z)
-		local function part(name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material): BasePart
-			local p = Instance.new("Part")
-			p.Name = name
-			p.Anchored = true
-			p.Size = size * s
-			p.CFrame = cf
-			p.Color = color
-			p.Material = material
-			p.TopSurface = Enum.SurfaceType.Smooth
-			p.BottomSurface = Enum.SurfaceType.Smooth
-			p.Parent = model
-			return p
-		end
-		-- (the Hollow Cache: black stone banded in silver, a cold light in it)
-		local wood = if rare then Color3.fromRGB(26, 28, 36) else Color3.fromRGB(110, 70, 42)
-		local metal = if rare then Color3.fromRGB(190, 200, 220) elseif big then Color3.fromRGB(214, 172, 70) else Color3.fromRGB(120, 124, 132)
-		local body = part("Body", Vector3.new(4, 2.2, 2.6), CFrame.new(base + Vector3.new(0, 1.1 * s, 0)), wood, Enum.Material.Wood)
-		model.PrimaryPart = body
-		local lid = part("Lid", Vector3.new(4.1, 0.9, 2.7), CFrame.new(base + Vector3.new(0, 2.65 * s, 0)), wood:Lerp(Color3.new(0, 0, 0), 0.1), Enum.Material.Wood)
-		for _, x in { -1.4, 0, 1.4 } do
-			part("Band", Vector3.new(0.3, 3.2, 2.8), CFrame.new(base + Vector3.new(x * s, 1.6 * s, 0)), metal, Enum.Material.Metal).CanCollide = false
-		end
-		part("Lock", Vector3.new(0.6, 0.7, 0.3), CFrame.new(base + Vector3.new(0, 2.1 * s, 1.4 * s)), metal, Enum.Material.Metal).CanCollide = false
-		local glow = part("Glow", Vector3.new(3.6, 0.2, 2.2), CFrame.new(base + Vector3.new(0, 2.25 * s, 0)), if rare then Color3.fromRGB(120, 220, 255) elseif big then Color3.fromRGB(255, 210, 120) else Color3.fromRGB(140, 200, 255), Enum.Material.Neon)
-		glow.CanCollide = false
-		glow.Transparency = 0.35
-		local light = Instance.new("PointLight")
-		light.Color = glow.Color
-		light.Range = if big then 16 else 10
-		light.Brightness = 1.4
-		light.Parent = glow
+		-- (how it looks and which way it stands: HunterLive/ChestStand; it opens on each player's own screen: client/ChestShow)
+		local model, body = ChestStand.chest(inst, at, floorY, big, rare, folder)
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "Open"
 		prompt.ObjectText = if rare == "enchanted" then ENCHANTED.reward.name elseif rare == "red" then tostring(RED.reward.name) elseif rare then tostring((DOUBLE.reward or {}).name or "A rare cache") elseif big then "The boss's hoard" else "A chest"
@@ -4111,8 +4112,7 @@ function Dungeon.install(L: any)
 		prompt.RequiresLineOfSight = false
 		prompt.Parent = body
 		model:SetAttribute("Chest", if rare then rare elseif big then "boss" else "room")
-		model.Parent = folder
-		local chest = { model = model, opened = {}, big = big, body = body, lid = lid, scale = s, inst = inst, rare = rare }
+		local chest = { model = model, opened = {}, big = big, body = body, inst = inst, rare = rare }
 		inst.chests = inst.chests or {}
 		table.insert(inst.chests, chest)
 		prompt.Triggered:Connect(function(player: Player)
@@ -4152,7 +4152,7 @@ function Dungeon.install(L: any)
 	function D.openChest(chest: any, player: Player): boolean
 		local inst = chest.inst
 		local big = chest.big
-		if byPlayer[player] ~= inst or chest.opened[player] then
+		if byPlayer[player] ~= inst or chest.opened[player] or chest.locked then
 			return false
 		end
         if inst.players[player]~="in" then return false end
@@ -4244,7 +4244,9 @@ function Dungeon.install(L: any)
 		S.opened.tell(player, life, had, {
 			title = if chest.rare then string.upper(prompt and prompt.ObjectText or "A rare cache") elseif big then "THE BOSS'S HOARD" else "CHEST OPENED",
 			what = if big or chest.rare then "hoard" else "chest", rank = if result.loot then result.loot.rank else lootRank, report = report, potions = if gotPotion then 1 else 0,
+			chest = ChestStand.id(chest.model), -- (which one: it opens on their screen, and then says it)
 		})
+		ChestStand.opened(chest.model, player)
 		D.haulNews(inst, player, true)
         -- (alone in here: an opened chest has nothing more to ask)
         if not G.isGroup(inst) and prompt then prompt.Enabled=false end
@@ -4256,21 +4258,10 @@ function Dungeon.install(L: any)
 			-- PERSONAL LOOT: everyone opens each chest for themselves. What you found is told to
 			-- you alone; the chest stays shut for the others, its prompt gone only for you.
 			L.event:FireClient(player, { fx = "loot", what = "chest", big = big or nil, at = { p.X, p.Y, p.Z }, pay = pay, weapon = result.loot ~= nil or nil, potion = gotPotion or nil, carried = inst.carried and inst.carried[player] ~= nil or nil })
-			pcall(function()
-				chest.model:SetAttribute("OpenedBy", (chest.model:GetAttribute("OpenedBy") or ",") .. tostring(player.UserId) .. ",")
-			end)
 			tell(inst)
 			return true
 		end
 		fxTo(inst, "chest", { player = player.UserId, big = big or nil, at = { p.X, p.Y, p.Z }, pay = pay, weapon = result.loot ~= nil or nil, potion = gotPotion or nil })
-		-- (the lid swings back for whoever looks)
-		if not chest.lidOpen then
-			chest.lidOpen = true
-			local sc = chest.scale
-			pcall(function()
-				chest.lid.CFrame = chest.lid.CFrame * CFrame.new(0, 0.6 * sc, -1.2 * sc) * CFrame.Angles(math.rad(-70), 0, 0)
-			end)
-		end
 		tell(inst)
 		return true
 	end
@@ -4806,6 +4797,12 @@ function Dungeon.install(L: any)
 			pcall(Npcs.removeResponder, r)
 		end
 		inst.extras = {}
+		if D.last then
+			pcall(D.last.stop, inst)
+		end
+		if D.coins then
+			pcall(D.coins.stop, inst)
+		end
 		for _, c in inst.chests or {} do
 			pcall(function()
 				c.model:Destroy()
@@ -4950,7 +4947,9 @@ function Dungeon.install(L: any)
 		-- (a Hunter's first: short, a plain line, the same goal every time: DungeonFirst)
 		local maiden = raid and not (b.practice or D.forceGoal or D.forceLayout) and Dungeon.First.is(HW, life, rank, kind)
 		if raid and Builder and type(Builder.plan) == "function" then
-			local ok, planned = pcall(Builder.plan, { first = if maiden then Dungeon.First.HALLS else nil, layout = if maiden then Dungeon.First.LAYOUT else nil, rank = rank, kind = kind, seed = spec.seed, stages = stages, theme = spec.theme, mode = if danger then "crisis" else "normal" })
+			local ok, planned = pcall(Builder.plan, { first = if maiden then Dungeon.First.HALLS else nil, layout = if maiden then Dungeon.First.LAYOUT else D.forceLayout, rank = rank, kind = kind, seed = spec.seed, stages = stages, theme = spec.theme, mode = if danger then "crisis" else "normal",
+				-- (a practice Gate has neither: they are as they always were)
+				ride = if b.practice then false else D.forceRide, drop = if b.practice then false else Builder.Drops.may(HW.state(life).counts, D.forceDrop), steps = if b.practice then false else nil })
 			if ok and type(planned) == "table" and #planned >= #stages then
 				stages = planned
 				spec.stages = stages
@@ -5086,6 +5085,12 @@ function Dungeon.install(L: any)
 		end
 		if raid and kind ~= "red" and kind ~= "double" and not (b.practice or inst.practice) then
 			pcall(D.secrets.place, inst)
+			if D.coins and not maiden then
+				local okC, errC = pcall(D.coins.place, inst)
+				if not okC then
+					warn("[Dungeon] the lucky coins: " .. tostring(errC))
+				end
+			end
 		end
 		-- WHAT ELSE HAPPENS IN THERE (server/HunterLive/DungeonTurns): the halls the goal left alone
 		-- each get something of their own, never one of the last few this Hunter had
@@ -5855,6 +5860,9 @@ function Dungeon.install(L: any)
 	-- what a player did to a monster, and what was done to them (for the summary)
 	function D.dealt(player: Player, amount: number, killed: boolean, m: any?)
 		local inst = byPlayer[player]
+		if m then
+			m.lastBy = player
+		end
 		if inst and m and m.caught and not m.caughtTold then
 			m.caughtTold = true
 			D.once(inst, player, "caught", D.PACK.caught)
@@ -5983,6 +5991,13 @@ function Dungeon.install(L: any)
 		end
 		return if done == 0 then "Pick any way in" else string.format("Pick the next: %d of %d done", done, need)
 	end
+	-- (two doors, and what is behind each: DungeonForks)
+	function D.forkLine(room: any): string?
+		if not room or not room.alt or room.chose or not room.layout.fork or not room.alt.fork then
+			return nil
+		end
+		return Builder.Forks.line(room.layout.fork, room.alt.fork)
+	end
 	local function chooseNext(inst: any, room: any): any
 		local g = room and room.state == "wait" and groupOf(inst, room)
 		if not g then
@@ -6106,6 +6121,49 @@ function Dungeon.install(L: any)
 	end
 	-- FALLING (server/HunterLive/DungeonFall): whoever is under the floor, in any Gate, is put back
 	-- where they last stood: Hunters, whoever walks with them, monsters and bosses
+	-- KNOCKED OVER THE EDGE (DungeonDrops): an ordinary foe is gone, and what it had lies where it stood; a strong
+	-- one hauls itself out again, hurt. One that only walked in is put back like anybody
+	function D.overEdge(inst: any, m: any, to: Vector3)
+		local thrown = os.clock() - (m.overAt or -99) < 4
+		local strong = m.elite or m.mid or m.boss or m.turned
+		local by, near = nil, 90
+		for _, player in standing(inst) do
+			local root = rootOfPlayer(player)
+			local d = root and (root.Position - to).Magnitude or 999
+			if d < near then
+				by, near = player, d
+			end
+		end
+		if m.lastBy and inst.players[m.lastBy] == "in" then
+			by = m.lastBy
+		end
+		-- (what is two ranks and more above whoever threw it is no ordinary foe to them: a new Hunter with a heavy
+		-- hammer doesn't clear an A-rank hall into a hole)
+		local life = by and lifeOfPlayer(by)
+		local hw = S.Engine and S.Engine.HunterWorld
+		if life and hw and not strong then
+			local ok, rank = pcall(hw.playerRank, sim, life)
+			strong = ok and inst.rank - (rank or 1) >= Builder.Drops.OVER
+		end
+		if not thrown and not (m.elite or m.mid or m.boss or m.turned) or strong and os.clock() - (m.climbedAt or -99) < Builder.Drops.AGAIN then
+			return -- (it only walked in, or it has only just climbed out: put back, and that is all)
+		end
+		if strong then
+			m.climbedAt = os.clock()
+			D.edgeHurt(m, m.hum.MaxHealth * (if m.boss or m.mid then 0.03 else Builder.Drops.CLIMB), by, true)
+			fxTo(inst, "drop", { what = "climb", at = v3t(to) })
+			return
+		end
+		inst.dropped = (inst.dropped or 0) + 1
+		fxTo(inst, "drop", { what = "gone", at = v3t(to) })
+		D.edgeHurt(m, m.hum.MaxHealth * 3, by, true)
+		if m.hum.Health > 0 then
+			m.hum.Health = 0
+		end
+	end
+	if Builder and Npcs.MonsterAI then
+		Builder.Drops.guide(Npcs.MonsterAI, Npcs.aiCtx)
+	end
 	D.fall = Dungeon.Fall.install({
 		standing = standing,
 		bodies = function(inst: any): { any }
@@ -6115,7 +6173,9 @@ function Dungeon.install(L: any)
 					if hpOf(m) > 0 then
 						table.insert(out, { model = m.model, home = m.home, gone = function()
 							m.gone = true
-						end })
+						end, over = if m.pits then function(to: Vector3)
+							D.overEdge(inst, m, to)
+						end else nil })
 					end
 				end
 				for _, w in room.task or {} do
@@ -6454,6 +6514,9 @@ function Dungeon.install(L: any)
 			if room.turn and D.turns then
 				D.turns.step(inst, room, now, dt)
 			end
+			if room.last and D.last then
+				D.last.step(inst, room, now)
+			end
 			stepAffixes(inst, room, now, dt)
 		end
 		local waveLeft = 0
@@ -6722,6 +6785,7 @@ function Dungeon.install(L: any)
 			return D.classTrial.step(inst, room, now, dt, left)
 		end
 		local waiting = (room.task ~= nil and D.goals ~= nil and D.goals.holds(room)) or room.dropping or (room.endUntil ~= nil and now < room.endUntil) or (room.restUntil ~= nil and now < room.restUntil) or (room.event == "quiet" and not room.pushed) or (room.event == "rules" and not room.solved) or (room.wave or 1) < #(room.waves or {}) or (room.event == "gauntlet" and inst.raid and room.runAt ~= nil and not room.runDone)
+		waiting = waiting or (room.event == "ride" and D.ride ~= nil and D.ride.holds(room))
 		return left == 0 and not waiting
 	end
 
@@ -7117,9 +7181,7 @@ function Dungeon.install(L: any)
 		local mk = inst.marks and inst.marks[player]
 		if mk then
 			inst.marks[player] = nil
-			pcall(function()
-				mk:Destroy()
-			end)
+			Downed.drop(player)
 		end
 	end
 	function G.onDown(inst: any, player: any)
@@ -7132,40 +7194,17 @@ function Dungeon.install(L: any)
 		local room = inst.rooms[inst.at]
 		local at = here or (room and room.layout.center) or inst.layout.entry.Position
 		G.unmark(inst, player)
-		local p = Instance.new("Part")
-		p.Name = "HelpUp"
-		p.Anchored = true
-		p.CanCollide = false
-		p.Size = Vector3.new(5, 0.3, 5)
-		p.CFrame = CFrame.new(at.X, (if inst.forest then inst.forest.onGround(at).Y elseif room then room.layout.floorY else at.Y - 3) + 0.2, at.Z)
-		p.Material = Enum.Material.Neon
-		p.Color = Color3.fromRGB(120, 230, 170)
-		p.Transparency = 0.45
-		p.CastShadow = false
-		p:SetAttribute("Downed", player.UserId)
-		p:SetAttribute("Dungeon", inst.id)
-		local pp = Instance.new("ProximityPrompt")
-		pp.ActionText = "Help up"
-		pp.ObjectText = nameOf(player)
-		pp.HoldDuration = REVIVE_HOLD
-		pp.MaxActivationDistance = 10
-		pp.RequiresLineOfSight = false
-		pp.Parent = p
-		p.Parent = folder -- (beside the chests: the clients look for it there)
-		pp.Triggered:Connect(function(helper: Player)
-			D.revive(helper, player)
-		end)
-		-- (whoever is down sees that somebody is at it: "Kai is helping you up")
-		pcall(function()
-			pp.PromptButtonHoldBegan:Connect(function(helper: Player)
-				if byPlayer[helper] == inst and inst.players[helper] == "in" then
-					L.event:FireClient(player, { fx = "helping", by = nameOf(helper), hold = REVIVE_HOLD })
-				end
-			end)
-			pp.PromptButtonHoldEnded:Connect(function()
-				L.event:FireClient(player, { fx = "helping" })
-			end)
-		end)
+		local floorY = if inst.forest then inst.forest.onGround(at).Y elseif Downed.whereOf(player) then at.Y - 3 elseif room then room.layout.floorY else at.Y - 3
+		local p = Downed.offer({
+			key = player, player = player, who = player.UserId, name = nameOf(player), dungeon = inst.id, parent = folder, -- (beside the chests: the clients look for it there)
+			at = Vector3.new(at.X, floorY + 0.2, at.Z), total = BLEED_OUT, hold = REVIVE_HOLD,
+			can = function(helper: any): boolean
+				return byPlayer[helper] == inst and inst.players[helper] == "in" and not inst.done
+			end,
+			done = function(helper: any)
+				D.revive(helper, player)
+			end,
+		})
 		inst.marks = inst.marks or {}
 		inst.marks[player] = p
 		fxTo(inst, "down", { player = player.UserId, name = nameOf(player), at = v3t(at) })
@@ -7183,6 +7222,13 @@ function Dungeon.install(L: any)
 			end
 			G.bleedOut(inst, player)
 		end)
+	end
+	-- (they won't wait for a hand: what the end of the time brings, now)
+	function D.giveUp(player: any)
+		local inst = byPlayer[player]
+		if inst and not inst.done and inst.players[player] == "down" and inst.downAt and inst.downAt[player] then
+			G.bleedOut(inst, player)
+		end
 	end
 	function G.bleedOut(inst: any, player: any)
 		G.unmark(inst, player)
@@ -7295,6 +7341,33 @@ function Dungeon.install(L: any)
 		local at = (mk and mk.Position) or inst.layout.entry.Position
 		return standUp(inst, downed, at, byName, helper, share)
 	end
+	-- ONE OF THE PARTY'S NPC HUNTERS, helped up by a player (server/HunterLive/Allies has them on their feet
+	-- already): they say thank you by name, and it counts for who you are and for the two of you, once a Gate for
+	-- each of them, however often they fall
+	function D.helpedAlly(r: any, helper: Player)
+		local inst = byPlayer[helper]
+		local life = lifeOfPlayer(helper)
+		local name = (r.ally and r.ally.name) or "Your ally"
+		if not inst or not life then
+			return
+		end
+		L.event:FireClient(helper, { fx = "revived", by = helper.UserId, name = name })
+		sayToOthers(inst, helper, string.format("%s helped %s back up.", nameOf(helper), name), "party")
+		r.helpedBy = r.helpedBy or {}
+		if not r.helpedBy[helper] then
+			r.helpedBy[helper] = true
+			G.note(inst, helper, { revives = 1 })
+			deed(helper, "helped")
+			local bonds = sim.pack.bonds
+			if bonds and r.ally and r.ally.rel and (r.relLife or r.hostLife) == life then
+				local _, rel = bonds.beside(life, r.ally.rel)
+				if rel then
+					rel.bond = math.min(100, (tonumber(rel.bond) or 50) + 2)
+				end
+			end
+		end
+		tell(inst)
+	end
 	D.instanceOf = function(id: any): any
 		return instances[id]
 	end
@@ -7308,7 +7381,12 @@ function Dungeon.install(L: any)
 			return false
 		end
 		inst.players[downed] = "reviving"
-		local ch = L.spawnCharacter(downed, session, CFrame.new(at + Vector3.new(0, 3, 0)))
+		-- (they get up from where and how they lie: server/HunterLive/Downed)
+		local lies = Downed.whereOf(downed)
+		if lies then
+			Downed.again(downed)
+		end
+		local ch = L.spawnCharacter(downed, session, lies or CFrame.new(at + Vector3.new(0, 3, 0)))
 		if not ch then
 			inst.players[downed] = "down"
 			return false
@@ -7322,7 +7400,10 @@ function Dungeon.install(L: any)
 		if w then
 			w.dungeon = inst.id
 			-- (a breath to find their feet)
-			w.invulnUntil = os.clock() + 2
+			w.invulnUntil = os.clock() + (if lies then Limp.RISE else 0) + 2
+			if lies then
+				w.stunUntil = math.max(w.stunUntil or 0, os.clock() + Limp.RISE)
+			end
 		end
 		ch:SetAttribute("Dungeon", inst.id)
 		ch:SetAttribute("Potions", (w and w.potions) or 0)
@@ -7974,13 +8055,20 @@ function Dungeon.install(L: any)
 				end
 			end
 			rewardCrystals(inst, at, 2, floorY)
-		elseif room.event ~= "rest" and room.event ~= "collapse" and room.event ~= "quiet" and room.event ~= "rules" then
-			-- sometimes a hall leaves a chest (about as many in a long Gate as in a short one)
-			if ((inst.id * 11 + room.index * 17) % 100) < (inst.chestOdds or 40) then
+		elseif room.event ~= "rest" and room.event ~= "collapse" and room.event ~= "quiet" and room.event ~= "rules" and room.event ~= "ride" then
+			-- sometimes a hall leaves a chest (about as many in a long Gate as in a short one); mostly it has been
+			-- hanging over the hall all along (room.prized: server/HunterLive/DungeonLast)
+			if room.prized == nil and ((inst.id * 11 + room.index * 17) % 100) < (inst.chestOdds or 40) then
 				pcall(spawnChest, inst, at + Vector3.new(0, 0, 6), floorY, false)
 			end
 		end
 		freeCaptive(inst, room)
+		if D.last then
+			local okL, errL = pcall(D.last.cleared, inst, room)
+			if not okL then
+				warn("[Dungeon] the last hall: " .. tostring(errL))
+			end
+		end
 		inst.state = "cleared"
 		if room.door then
 			local dp = room.door.Position
@@ -8198,6 +8286,10 @@ function Dungeon.install(L: any)
 			rock = function(inst: any, at: Vector3, radius: number, after: number)
 				dropRock(inst, at, radius, after)
 			end,
+			-- (a share of a Hunter's Health, as a blow: never the last of it)
+			knock = function(_inst: any, player: Player, share: number)
+				pcall(L.strikePlayer, nil, player, D.atMost(player, math.huge, share))
+			end,
 			send = function(inst: any, fx: string, d: any)
 				fxTo(inst, fx, d)
 			end,
@@ -8227,7 +8319,14 @@ function Dungeon.install(L: any)
 			end,
 		}
 		D.goals = DungeonGoals.install(hands)
+		D.edgeHurt = hands.hurt
 		D.turns = Dungeon.Turns.install(hands)
+		D.last = Dungeon.Last.install(setmetatable({
+			outdoors = function(inst: any, room: any?): boolean
+				return Builder ~= nil and Builder.describe((room and room.layout.place) or inst.theme).outdoors == true
+			end,
+		}, { __index = hands }))
+		D.coins = Dungeon.Coins.install(hands)
 		D.show = Dungeon.Show.install(setmetatable({
 			outdoors = function(inst: any, room: any?): boolean
 				return Builder ~= nil and Builder.describe((room and room.layout.place) or inst.theme).outdoors == true
@@ -8235,6 +8334,39 @@ function Dungeon.install(L: any)
 			-- (a share of a Hunter's Health, as a blow: it can be slipped or blocked, and never takes the last of it)
 			knock = function(_inst: any, player: Player, share: number)
 				pcall(L.strikePlayer, nil, player, D.atMost(player, math.huge, share))
+			end,
+		}, { __index = hands }))
+		-- (a hall that goes somewhere: server/HunterLive/DungeonRide)
+		D.ride = Dungeon.Ride.install(setmetatable({
+			knock = function(_inst: any, player: Player, share: number)
+				pcall(L.strikePlayer, nil, player, D.atMost(player, math.huge, share))
+			end,
+			seal = sealBehind,
+			aboard = function(_inst: any, player: Player, at: Vector3)
+				local root = rootOfPlayer(player)
+				if root then
+					root.CFrame = CFrame.new(at)
+				end
+			end,
+			-- (and the party's own: where(at) says where one should be, or nil)
+			friends = function(inst: any, where: (Vector3) -> Vector3?)
+				for _, r in inst.allies or {} do
+					local root = if r.ally and not r.ally.down and r.model then r.model.PrimaryPart else nil
+					local to = root and where(root.CFrame.Position)
+					if to then
+						r.model:PivotTo(CFrame.new(to))
+					end
+				end
+			end,
+			-- (another lot of them at once, one with something about it)
+			more = function(inst: any, room: any, n: number)
+				local had = #(room.monsters or {})
+				startWave(inst, room, #room.waves, n)
+				local list = AFFIXES[inst.rank]
+				local m = room.monsters[had + 1]
+				if m and list and #list > 0 then
+					makeElite(inst, m, list[(inst.id % #list) + 1])
+				end
 			end,
 		}, { __index = hands }))
 	end
@@ -8313,6 +8445,13 @@ function Dungeon.install(L: any)
 				if not ok then
 					warn("[Dungeon] the loose stone: " .. tostring(err))
 					inst.secret = nil
+				end
+			end
+			if inst.coins then
+				local okC, errC = pcall(D.coins.step, inst, now)
+				if not okC then
+					warn("[Dungeon] the lucky coins: " .. tostring(errC))
+					inst.coins = nil
 				end
 			end
 			if inst.powers then

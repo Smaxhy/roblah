@@ -13,6 +13,17 @@ local Lines = {}
 
 Lines.NATURES = { "brave", "careful", "cheerful", "proud", "dry", "quiet" }
 
+-- somebody helped them up: {who} is their name
+Lines.thanks = {
+	any = { "Thank you, {who}.", "{who}! Thank you.", "I owe you one, {who}.", "I'm up. Thanks, {who}." },
+	brave = { "Thanks, {who}. Now let me at it." },
+	careful = { "Thank you, {who}. Stay close, please." },
+	cheerful = { "{who}, you're the best!" },
+	proud = { "I'll tell people about this, {who}." },
+	dry = { "Good timing, {who}." },
+	quiet = { "Thanks, {who}." },
+}
+
 -- ══ THE ONES WHO COME INTO A GATE WITH YOU ══
 Lines.gate = {
 	-- just inside

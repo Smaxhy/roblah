@@ -327,6 +327,7 @@ local function curtain(d: any)
 	local long = math.clamp(tonumber(d.curtain) or 1.6, 0.6, 4)
 	local gui = Instance.new("ScreenGui")
 	gui.Name, gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = "IslandCurtain", true, false, 58
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	local black = Instance.new("Frame")
 	black.Name, black.Size, black.BorderSizePixel, black.BackgroundTransparency = "Black", UDim2.fromScale(1, 1), 0, 1
 	black.BackgroundColor3 = C.bottom or Color3.new(0, 0, 0)

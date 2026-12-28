@@ -357,7 +357,7 @@ local function operation(kind: string, count: number, arc: string, seed: number,
 			saved.medicine, saved.grey, saved.boram = R2() < 0.6, R2() < 0.8, R2() < 0.75
 			saved.cloud, saved.sixth = saved.boram and R2() < 0.5, walks
 			if walks then
-				asleep = -0.05 -- (what the grandfather who gave his heart had taken off the drake)
+				asleep = -sixth.back -- (what a heart given away does for the drake)
 			end
 			if saved.cloud and not pack(crew, tale.grey.pony.pack + math.floor(tale.grey.pony.per * count + 0.5), false) then
 				log.t = t
@@ -393,6 +393,7 @@ local function operation(kind: string, count: number, arc: string, seed: number,
 	local nextDance, nextMark, nextSwing, marks = t + 9, t + 16, t + 3, 0
 	local adds, addHp = 0, mob.hp * N.pack
 	local split, exposed, frenzy = nil, 0, 0
+	local openBy = 1.35
 	local blind, times = 0, { t }
 	local stop = math.min(56 * 60, t + 16 * 60)
 	while f > 0 do
@@ -424,7 +425,7 @@ local function operation(kind: string, count: number, arc: string, seed: number,
 			if t >= split then
 				split = nil
 				if n >= 3 and R() < hands.hold * math.min(1, n / 7) then
-					exposed = t + 6
+					exposed, openBy = t + 6, 1.35
 				else
 					frenzy = t + N.frenzy.time -- (wild: its blows, its marks and how soon the next comes)
 					nextDance = math.min(nextDance, t + 3)
@@ -445,6 +446,7 @@ local function operation(kind: string, count: number, arc: string, seed: number,
 				elseif h.kind == "crack" or h.kind == "hold" then
 					blind = t + h.seconds
 					exposed = math.max(exposed, t + h.seconds)
+					openBy = h.open or 1.35 -- (how open: the data's to say, IslandLast gives it to exposeMult)
 				elseif h.kind == "bell" then
 					adds = math.max(0, adds - math.min(h.most, adds * h.share))
 				end
@@ -455,7 +457,7 @@ local function operation(kind: string, count: number, arc: string, seed: number,
 			nextDance, nextSwing = math.max(nextDance, blind + 0.6), math.max(nextSwing, blind + 0.4)
 			nextMark = math.max(nextMark, blind + 0.6)
 		end
-		f -= hit * take * (if t < exposed then 1.35 else 1) / most
+		f -= hit * take * (if t < exposed then openBy else 1) / most
 		local wild = f < 0.45
 		local furious = t < frenzy
 		local share = N.dance[if wild then 2 else 1] * dmgUp * (if furious then N.frenzy.dmg else 1)
@@ -542,7 +544,7 @@ local function rate(kind: string, count: number, only: string?, acts: boolean?):
 	return won / all, string.format("%2d %s: won %3.0f%% (the lord met at %.0f min, down in %.1f), %.1f falls, %.1f tasks lost; ended at: %s; the lord had %.0f%% left", count, kind, won / all * 100, lordAt / all, if won > 0 then mins / won / 60 else 0, falls / all, lost / all, table.concat(where, ", "), share / math.max(1, all - won) * 100)
 end
 -- (to try numbers: lune run tests/island_hard_check hp=1.1,bite=3 hp=1.2,bite=3)
--- (only the story's part: lune run tests/island_hard_check story)
+-- (only the story's part: lune run tests/island_hard_check story [saltwind | jeju])
 local tries = require("@lune/process").args
 local ONLY = tries[1] == "story"
 if #tries > 0 and not ONLY then
@@ -587,7 +589,7 @@ end
 -- THE STORY LEAVES IT AS HARD AS IT WAS: who comes to help is worth what the crew's choices cost it
 RUNS12 = 600
 for _, arc in Data.ORDER do
-	if STORY[arc] then
+	if STORY[arc] and (not ONLY or tries[2] == nil or tries[2] == arc) then
 		local w0, a = rate("prepared", 12, arc)
 		local w1, b = rate("prepared", 12, arc, true)
 		local v0 = rate("typical", 12, arc)

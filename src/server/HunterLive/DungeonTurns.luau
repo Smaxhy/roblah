@@ -172,6 +172,17 @@ function Turns.assign(inst: any, seed: number, recent: { string }?, force: strin
 	local own = n > 0 and (n > 1 or rng:NextNumber() < Turns.TUNE.own) or how ~= nil
 	local ids = Turns.choose({ rank = inst.rank, seed = seed, recent = recent, n = n })
 	local at = if own and #ids > 0 then rng:NextInteger(1, #ids) else 0
+	-- (the big ones want room: a clock with a wall through it is no clock. The hall with the widest open floor has it)
+	if at > 0 and Own.WIDE[(Own.of(inst, can[1]) or {}).how or ""] then
+		local most = -1
+		for k = 1, #ids do
+			local room = can[math.floor((k - 0.5) * #can / #ids) + 1]
+			local r = Own.open(room.layout)
+			if r > most + 4 then
+				at, most = k, r
+			end
+		end
+	end
 	inst.turns = {}
 	local others = {}
 	for k, id in ids do
@@ -862,12 +873,10 @@ function Turns.install(X: any): any
 				return
 			end
 			turn.at = at
-			local wood, gold = rgb(108, 72, 44), rgb(236, 190, 84)
-			part(inst, turn, "OddChest", V3(5, 2.4, 3.2), CFrame.new(at + V3(0, 1.2, 0)), wood, M.WoodPlanks)
-			turn.lid = part(inst, turn, "OddChest", V3(5.2, 1.4, 3.4), CFrame.new(at + V3(0, 3.1, 0)), wood, M.WoodPlanks)
-			part(inst, turn, "OddChest", V3(1, 1.2, 0.4), CFrame.new(at + V3(0, 2.4, 1.7)), gold, M.Metal)
-			local eye = part(inst, turn, "OddChest", V3(4.4, 0.25, 3), CFrame.new(at + V3(0, 2.42, 0)), rgb(255, 90, 60), M.Neon)
-			lamp(eye, rgb(255, 120, 80), 10, 0.8)
+			-- (a chest like any other of this rank, but its lid stirs: client/ChestShow)
+			turn.box = (require(script.Parent:WaitForChild("ChestStand")) :: any).trap(inst, at, room.layout.floorY or at.Y)
+			turn.things = turn.things or {}
+			table.insert(turn.things, turn.box)
 		end,
 		step = function(inst: any, room: any, turn: any, now: number)
 			if turn.over then
@@ -883,8 +892,6 @@ function Turns.install(X: any): any
 				end
 				return
 			end
-			-- (it breathes: whoever looks can tell)
-			glide(turn.lid, CFrame.new(turn.at + V3(0, 3.1 + math.max(0, math.sin(now * 1.9)) * 0.35, 0)), 0.25)
 			local _, d = nearest(people(inst), turn.at)
 			if d < T.mimic.near then
 				local kinds = X.pack(inst, room, 1, 91)
@@ -1111,7 +1118,7 @@ function Turns.install(X: any): any
 	local O = Own.install({
 		X = X, flat = flat, people = people, nearest = nearest, alive = alive, plain = plain, posOf = posOf, part = part, lamp = lamp, label = label,
 		named = named, unname = unname, boom = boom, blast = blast, hush = hush, spots = spots, inside = inside, middle = middle, glide = glide, tween = tween,
-		ally = ally, fightsFor = fightsFor,
+		ally = ally, fightsFor = fightsFor, bite = bite,
 	})
 	G.own = {
 		wake = function(inst: any, room: any, turn: any, now: number)

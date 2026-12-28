@@ -116,27 +116,17 @@ function Blows.new(env: any): any
 	local function shake(at: Vector3, much: number, reach: number)
 		kit.fx("shakeAt", at, much, reach)
 	end
-	-- splinters standing up out of the ground and going again: grass, glass, water frozen for a breath
+	-- what the ground gives up for each of them: ice for Isaura, red grass with earth at its foot for Marrowen
+	-- (client/Invasion/Broken: it comes up all at once, stands a moment, and falls to pieces)
 	local function spikes(at: Vector3, r: number, n: number, o: any)
-		local h = hold(at, "Spikes")
-		local list = {}
-		for i = 1, if kit.low() then math.ceil(n / 2) else n do
-			local a = i * 2.399 + (o.turn or 0)
-			local out = V(math.cos(a), 0, math.sin(a))
-			local d = r * math.sqrt((i - 0.5) / n)
-			local tall = o.tall * (0.65 + 0.6 * math.random())
-			local lean = CFrame.lookAt(at + out * d, at + out * (d + 1)) * A(rad(-(o.lean or 14) * (0.5 + math.random())), math.random() * 0.6 - 0.3, 0)
-			local p = kit.piece({ name = "Spike", corner = true, size = V(o.wide * 0.5, tall, o.wide), cf = lean, color = if i % 3 == 0 then o.color2 or o.color else o.color, material = o.material, alpha = o.alpha or 0, parent = h })
-			list[i] = { part = p, cf = lean, tall = tall, wait = d / math.max(1, r) * 0.08 }
-		end
-		play(h, o.long or 0.95, function(_, age)
-			for _, s in list do
-				local t = age - s.wait
-				local up = if t < 0 then 0 elseif t < 0.1 then (t / 0.1) else 1 - math.clamp((t - (o.stay or 0.5)) / 0.35, 0, 1)
-				s.part.CFrame = s.cf * F(0, s.tall * (up - 0.55), 0)
-				s.part.Transparency = if up <= 0 then 1 else o.alpha or 0
-			end
-		end, "spikes")
+		local L = lord()
+		local ice = L.id == "isaura"
+		kit.spikes(at, r, n, {
+			tall = o.tall, wide = o.wide * (if ice then 1.25 else 1.5), lean = o.lean, stay = o.stay, turn = o.turn,
+			color = if ice then L.color else L.color:Lerp(L.deep, 0.3), color2 = if ice then L.color:Lerp(WHITE, 0.45) else L.color, deep = L.deep,
+			material = if ice then Enum.Material.Glass else Enum.Material.SmoothPlastic, alpha = if ice then 0.08 else 0,
+			flat = not ice, soil = not ice, foot = if ice then nil else Color3.fromRGB(74, 52, 44), -- art: earth
+		})
 	end
 
 	-- ════════════════════════════ ON ITS WAY ════════════════════════════
@@ -195,17 +185,13 @@ function Blows.new(env: any): any
 		local tall = 17 + 7 * math.random()
 		local turn = math.random() * 6
 		local glass = L.glow:Lerp(L.color, 0.5)
-		local parts = {}
-		for i = 1, 2 do
-			parts[i] = kit.piece({ name = "Glass", size = V(1, tall, 1.7), cf = h.CFrame, color = if i == 1 then glass else L.color, material = Enum.Material.Glass, alpha = 0.08, parent = h })
-		end
+		local spear = kit.crystal({ tall = tall, wide = 2.6, color = glass, deep = L.deep, material = Enum.Material.Glass, alpha = 0.06, lone = true })
 		kit.beam(h, V(0, 0, 0), V(0, 34, 0), { color = L.glow, alpha = { { 0, 0.2 }, { 1, 1 } }, w0 = 1.6, w1 = 0, bright = 3 })
 		local function lay(y: number, lean: number)
 			local cf = F(at + V(0, y, 0)) * A(0, turn, 0) * A(rad(lean), 0, 0)
 			h.CFrame = cf
-			-- (a wedge points up; upside down, two of them back to back are a blade that points down)
-			parts[1].CFrame = cf * F(0, tall / 2, 0.85) * A(math.pi, 0, 0)
-			parts[2].CFrame = cf * F(0, tall / 2, -0.85) * A(math.pi, math.pi, 0)
+			-- (a crystal points up: this one comes point first)
+			spear.set(cf * F(0, tall, 0) * A(math.pi, 0, 0))
 		end
 		lay(180, 0)
 		until_(h, row.lands, 0.34, function(k)
@@ -222,6 +208,7 @@ function Blows.new(env: any): any
 					say("frost.shatter", at, 0.35, 1.3)
 					done(h)
 				end
+				spear.crumble({ floor = at.Y })
 			end)
 		end, "shard")
 	end
@@ -238,7 +225,7 @@ function Blows.new(env: any): any
 			done(h)
 			say("plant.snap", at, 0.8, 0.8)
 			say("fire.burst", at, 0.4, 0.9)
-			spikes(at, row.radius * 0.86, 11, { tall = 13, wide = 1.7, color = L.color:Lerp(L.deep, 0.25), color2 = L.glow, lean = 20, stay = 0.45, long = 0.95 })
+			spikes(at, row.radius * 0.86, 11, { tall = 13, wide = 1.7, lean = 20, stay = 0.45 })
 			wave(at, 2, row.radius, L.color, 5, 0.34)
 			shake(at, 0.2, 60)
 		end, "seed")
@@ -452,9 +439,9 @@ function Blows.new(env: any): any
 			local p = at + V(math.cos(a), 0, math.sin(a)) * (22 + i * 9)
 			kit.later(0.03 * i, function()
 				if L.id == "isaura" then
-					spikes(p, 6, 5, { tall = 16, wide = 2.4, color = L.color, color2 = L.glow, material = Enum.Material.Glass, alpha = 0.12, lean = 18, stay = 0.7, long = 1.2 })
+					spikes(p, 6, 5, { tall = 16, wide = 2.4, lean = 18, stay = 0.7 })
 				elseif L.id == "marrowen" then
-					spikes(p, 8, 7, { tall = 15, wide = 1.8, color = L.color:Lerp(L.deep, 0.3), color2 = L.glow, lean = 24, stay = 0.7, long = 1.2 })
+					spikes(p, 8, 7, { tall = 15, wide = 1.8, lean = 24, stay = 0.7 })
 				else
 					pillar(p, 5, 60, L.color, 0.7)
 				end
@@ -503,7 +490,7 @@ function Blows.new(env: any): any
 			local dir = env.v3(d.dir)
 			for i = 1, 4 do
 				local out = CFrame.Angles(0, rad((i - 2.5) * 40), 0):VectorToWorldSpace(dir)
-				spikes(at + out * d.radius * 0.6, 8, 5, { tall = 6, wide = 1.4, color = L.color:Lerp(L.deep, 0.3), color2 = L.glow, lean = 40, stay = 0.2, long = 0.6 })
+				spikes(at + out * d.radius * 0.6, 8, 5, { tall = 6, wide = 1.4, lean = 40, stay = 0.2 })
 			end
 		end
 	end
@@ -540,7 +527,7 @@ function Blows.new(env: any): any
 		shake(at, 0.75, 200)
 		for i = 1, if kit.low() then 4 else 10 do
 			local a = i * 0.63
-			spikes(at + V(math.cos(a), 0, math.sin(a)) * (d.radius * (0.45 + 0.4 * (i % 2))), 7, 4, { tall = 7, wide = 1.5, color = L.color:Lerp(L.deep, 0.3), color2 = L.glow, lean = 46, stay = 0.15, long = 0.6 })
+			spikes(at + V(math.cos(a), 0, math.sin(a)) * (d.radius * (0.45 + 0.4 * (i % 2))), 7, 4, { tall = 7, wide = 1.5, lean = 46, stay = 0.15 })
 		end
 	end
 	function LAND.whirl(d: any, at: Vector3, L: any)
@@ -578,7 +565,7 @@ function Blows.new(env: any): any
 		for i = 1, if kit.low() then 4 else 9 do
 			local p = at + dir * (d.length * i / 9.5)
 			kit.later(i * 0.016, function()
-				spikes(p, d.width * 0.45, 3, { tall = 9 + i, wide = 2.2, color = L.color, color2 = L.glow, material = Enum.Material.Glass, alpha = 0.1, lean = 22, stay = 0.5, long = 0.95, turn = i })
+				spikes(p, d.width * 0.45, 3, { tall = 9 + i, wide = 2.2, lean = 22, stay = 0.5, turn = i })
 			end)
 		end
 		shake(at + dir * 30, 0.4, 110)
@@ -587,25 +574,46 @@ function Blows.new(env: any): any
 	-- bright or tall: you have to see the squares between them, and the Monarch behind them
 	function LAND.panes(d: any, at: Vector3, L: any)
 		local dir = along(d, at, L.color, L, { long = 0.4, soft = 0.72, thin = 0.16 })
-		local h = hold(at, "Panes")
+		local h = hold(at + V(0, 0.18, 0), "Panes")
 		local n = math.clamp(math.ceil(d.length / 9), 4, if kit.low() then 5 else 11)
 		local side = V(-dir.Z, 0, dir.X)
+		-- (frost on the stones all along its foot, as long as it stands)
+		local frost = kit.beam(h, V(0, 0, 0), dir * d.length, { name = "Foot", color = L.color:Lerp(WHITE, 0.5), tex = TEX.glow, face = false, w = 7, alpha = 1, glow = 0.7, bright = 1 })
 		local list = {}
 		for i = 1, n do
 			local tall = 5 + 5 * math.random() + (if i % 3 == 0 then 4 else 0)
 			local p = at + dir * (d.length * (i - 0.5) / n) + side * (math.random() * 2 - 1)
-			-- (a splinter: flat, broad at the foot, a point at the top; every other one the other way round)
-			local cf = CFrame.lookAt(p, p + dir * (if i % 2 == 0 then 1 else -1)) * A(rad(-6 - 14 * math.random()), rad(math.random(-14, 14)), rad(math.random(-10, 10)))
-			local part = kit.piece({ name = "Pane", corner = true, size = V(0.7, tall, 2.6 + 2 * math.random()), cf = cf, color = if i % 3 == 0 then L.glow else L.color:Lerp(L.deep, 0.25 * (i % 2)), material = Enum.Material.Glass, alpha = 0.3, parent = h })
-			list[i] = { part = part, cf = cf, tall = tall, wait = i * 0.014 }
+			-- (broad along the hedge, thin across it, each leaning its own way)
+			local cf = CFrame.lookAt(p, p + side * (if i % 2 == 0 then 1 else -1)) * A(rad(math.random(-14, 14)), rad(math.random(-16, 16)), rad(math.random(-16, 16)))
+			local b = kit.crystal({ tall = tall, wide = 3.4 + 1.8 * math.random(), flat = true, lone = i % 2 == 0, color = if i % 3 == 0 then L.color:Lerp(WHITE, 0.4) else L.color:Lerp(L.deep, 0.22 * (i % 2)), deep = L.deep, material = Enum.Material.Glass, alpha = 0.18 })
+			b.see(false)
+			list[i] = { b = b, cf = cf, tall = tall, wait = i * 0.014, ends = 0.42 + 0.02 * i + 0.08 * math.random() }
 		end
-		play(h, 0.95, function(_, age)
+		local left = n
+		kit.run(function(age)
 			for _, s in list do
 				local t = age - s.wait
-				local up = if t < 0 then 0 elseif t < 0.09 then t / 0.09 else 1 - math.clamp((t - 0.42) / 0.3, 0, 1) ^ 2
-				s.part.CFrame = s.cf * F(0, s.tall * (up - 0.52), 0)
-				s.part.Transparency = if up <= 0 then 1 else 0.3
+				if s.done or t < 0 then
+					continue
+				elseif t < 0.1 then
+					s.b.see(true)
+					s.b.set(s.cf * F(0, -s.tall * (1 - t / 0.1) ^ 2, 0))
+				elseif not s.up then
+					s.up = true
+					s.b.set(s.cf)
+				elseif t > s.ends then
+					s.done = true
+					left -= 1
+					s.b.crumble({ floor = at.Y, push = 0.7 })
+				end
 			end
+			if live[h] then
+				frost.Transparency = NumberSequence.new(0.3 + 0.7 * (if age < 0.1 then 1 - age / 0.1 else math.clamp((age - 0.5) / 0.6, 0, 1)))
+				if age > 1.2 then
+					done(h)
+				end
+			end
+			return left <= 0
 		end, "panes")
 		say("frost.shatter", at + dir * d.length / 2, 0.9, 0.7)
 		say("glassbreak.wav", at + dir * d.length / 2, 0.5, 0.7)
@@ -626,7 +634,7 @@ function Blows.new(env: any): any
 		say("weapon.heavy.swing", at + dir * d.length / 2, 0.9, 0.8)
 		say("plant.snap", at + dir * d.length / 2, 0.6, 0.9)
 		for i = 1, if kit.low() then 3 else 6 do
-			spikes(at + dir * (d.length * i / 6.5), d.width * 0.4, 4, { tall = 9, wide = 1.6, color = L.color:Lerp(L.deep, 0.3), color2 = L.glow, lean = 26, stay = 0.3, long = 0.7, turn = i })
+			spikes(at + dir * (d.length * i / 6.5), d.width * 0.4, 4, { tall = 9, wide = 1.6, lean = 26, stay = 0.3, turn = i })
 		end
 		shake(at + dir * d.length / 2, 0.3, 110)
 	end
@@ -752,6 +760,7 @@ function Blows.new(env: any): any
 	-- the scene begins, or it is over: whatever was on its way isn't any more
 	function it.off(_self: any)
 		domes = nil
+		kit.clearBroken()
 		table.clear(anchors)
 		for h in live do
 			live[h] = nil

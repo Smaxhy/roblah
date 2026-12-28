@@ -59,10 +59,7 @@ return function(K)
 				end
 			end)
 			-- the road: a strip of worn red with a gold edge, and gold trodden flat into it
-			b:flat(room, 0, room.D / 2, 18, room.D - 6, CLOTH, M.Fabric)
-			for side = -1, 1, 2 do
-				b:flat(room, side * 9.6, room.D / 2, 0.8, room.D - 6, GOLD, M.Metal)
-			end
+			b:runner(room, 18, room.D - 6, CLOTH, GOLD, M.Metal)
 			for _ = 1, 3 do
 				b:disc(room:at(r(-room.W * 0.3, room.W * 0.3), 0, r(20, room.D - 20)), 2.6, GOLD, M.Metal, 0)
 			end

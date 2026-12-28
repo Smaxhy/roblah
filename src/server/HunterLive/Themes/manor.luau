@@ -64,10 +64,7 @@ return function(K)
 				end
 			end)
 			-- the carpet, worn; dust on everything
-			b:flat(room, 0, room.D / 2, 16, room.D - 4, CARPET, M.Fabric)
-			for side = -1, 1, 2 do
-				b:flat(room, side * 8.4, room.D / 2, 0.8, room.D - 4, rgb(190, 150, 70), M.Fabric)
-			end
+			b:runner(room, 16, room.D - 4, CARPET, rgb(156, 130, 86))
 			b:deco(V3(room.W, room.H, room.D), room:cf(0, room.H / 2, room.D / 2), rgb(200, 230, 220), M.SmoothPlastic, { transparency = 0.96, name = "Chill" })
 		end,
 		hang = function(b: any, room: any, at: Vector3): BasePart

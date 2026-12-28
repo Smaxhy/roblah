@@ -4,8 +4,9 @@
 		lune run tools/bench/invasion_view -- <outdir> rec.json <seconds...>
 	Seconds are the record's own. After each frame its words and bars too (<name>.gui.json).
 	FROM=46: hurry to that second first   FILM=1: the seconds count from the scene's start (client/Invasion/Duel)
-	DEVICE=phone|tall|pc   LOW=1: a weak device   EYE=over: from the side, from far   BACK=n: studs behind you
+	DEVICE=phone|tall|pc   LOW=1: a weak device   EYE=over: from the side, from far   EYE=ruin: at the first building that falls   BACK=n: studs behind you
 	ONLY=a,b: these parts of client/Invasion only   HIT=1: you strike it, now and then
+	WEAPON=<base>: what you (and so the star of the scene) hold   OWN=<gear id>: the plate has it for you
 ]]
 local process = require("@lune/process")
 local fs = require("@lune/fs")
@@ -43,6 +44,18 @@ world.Parent = env.workspace
 local Map = Loader.require(server.HunterLive.Map)
 local city = Map.build(world)
 local at = V(rec.at[1], rec.at[2], rec.at[3])
+-- (Lune keeps a Position that was written apart from the CFrame: half of the houses stood at the middle of the
+-- world and were thrown away below, so no picture showed a house near the fight)
+for _, d in city:GetDescendants() do
+	if d:IsA("BasePart") and d.CFrame.Position.Magnitude < 1e-3 then
+		local ok, p = pcall(function()
+			return d.Position
+		end)
+		if ok and p and p.Magnitude > 1e-3 then
+			d.CFrame = CF.new(p) * d.CFrame.Rotation
+		end
+	end
+end
 -- (what is near it, and big things a little further: the rest would only take time)
 for _, b in Map.buildings do
 	if (V(b.center.X, 0, b.center.Z) - V(at.X, 0, at.Z)).Magnitude > 620 then
@@ -140,7 +153,7 @@ local function ray(from: any, along: any): number?
 	end
 	return best and best * along.Magnitude
 end
-local me = Actors.person(world, { name = "Tester", preset = "commander", weapon = { base = "moonlit_katana", stars = 4 }, rank = 3, class = "fighter" })
+local me = Actors.person(world, { name = "Tester", preset = "commander", weapon = { base = process.env.WEAPON or "moonlit_katana", stars = 4 }, rank = 3, class = "fighter" })
 table.insert(cast, me)
 local FAR = tonumber(process.env.FAR) or 44
 local out = V(math.sin(-0.3), 0, math.cos(-0.3))
@@ -184,6 +197,27 @@ do
 	end
 	local turn = math.rad(tonumber(process.env.DIR) or faces or best)
 	out = V(math.sin(turn), 0, math.cos(turn))
+	-- (does every building of the record stand in this city?)
+	for _, q in rec.said do
+		local r = q.d.monarch and q.d.monarch.ruin
+		if r then
+			local near, far = nil, math.huge
+			for _, b in Map.buildings do
+				local d = (V(b.center.X, 0, b.center.Z) - V(r.at[1], 0, r.at[3])).Magnitude
+				if d < far then
+					near, far = b, d
+				end
+			end
+			local seen, all = 0, 0
+			for _, d in near.model:GetDescendants() do
+				if d:IsA("BasePart") then
+					all += 1
+					seen += if d.Transparency < 0.95 then 1 else 0
+				end
+			end
+			print(string.format("falls at %.1f: %s, %.0f studs off, %d of %d parts to be seen, in the world: %s, center %s", r.falls - rec.t0, tostring(near.model.Name), far, seen, all, tostring(near.model.Parent and near.model.Parent.Name), tostring(near.center)))
+		end
+	end
 	print("seen from", math.deg(turn), "in the way", least, "of", #tall)
 end
 local stand = at + out * FAR
@@ -259,6 +293,18 @@ local function eye(t: number)
 		cam.CFrame = Stage.CF.lookAt(at + side * 210 + out * 150 + V(0, 90, 0), at + V(0, 60, 0))
 		return
 	end
+	if process.env.EYE == "ruin" then
+		-- (the first building that falls, from the middle of the place)
+		for _, q in rec.said do
+			local ruin = q.d.monarch and q.d.monarch.ruin
+			if ruin then
+				local b = V(ruin.at[1], rec.floor, ruin.at[3])
+				local to = V(at.X - b.X, 0, at.Z - b.Z).Unit
+				cam.CFrame = Stage.CF.lookAt(b + to * (tonumber(process.env.FAR) or 58) + V(0, 8, 0), b + V(0, 9, 0))
+				return
+			end
+		end
+	end
 	if #wear > 0 then
 		local mid = V(stand.X, rec.floor, stand.Z)
 		cam.CFrame = Stage.CF.lookAt(mid + out * 19 + V(0, 5, 0), mid + V(0, 3.4, 0))
@@ -278,6 +324,18 @@ local FROM = tonumber(process.env.FROM) or 0
 local Cine = env.load("Cinematics")
 for _, r in rec.said do
 	local q = type(r.d) == "table" and r.d.monarch
+	if type(q) == "table" and q.result and process.env.OWN then
+		-- (one of the Monarch's own: server/HunterLive/Invasion/Spoils)
+		local Regalia = Loader.require(env.shared.Hunter.Invasion.Regalia)
+		local lord = q.result.lord
+		local name = process.env.OWN
+		for _, w in Regalia.WEAPONS do
+			name = if process.env.OWN == env.hunter("Weapons").gearId(w.id, 3, false) then w.name else name
+		end
+		local piece = env.hunter("Wearables").find(process.env.OWN)
+		name = if piece then piece.name else name
+		q.result.items = { { id = process.env.OWN, own = true, name = name, color = Regalia.byId[lord].color, text = string.format("Its power is %s. Hold it, and its three moves are yours.", Regalia.GIFT[lord].name) } }
+	end
 	if type(q) == "table" and q.scene then
 		-- (the star of the record is whoever stands here)
 		if q.scene.lead then
@@ -345,10 +403,12 @@ local function told(t: number)
 				end
 			end
 			if m.ruin and type(m.ruin.model) == "table" then
-				m.ruin.model, m.ruin.far = nil, nil
+				m.ruin.model, m.ruin.far, m.ruin.hung = nil, nil, nil
 				for _, q in Map.buildings do
 					if (q.center - V(m.ruin.at[1], m.ruin.at[2], m.ruin.at[3])).Magnitude < 1 then
-						m.ruin.model = q.model
+						m.ruin.model, m.ruin.far, m.ruin.hung = q.model, q.far, Map.hangersOf(q)
+						local mass = q.model:FindFirstChild("Mass")
+						m.ruin.brick = mass ~= nil and mass.Material == roblox.Enum.Material.Brick
 					end
 				end
 			end
@@ -373,8 +433,10 @@ local function told(t: number)
 						ruin:SetAttribute(name, v)
 					end
 					ruin.Parent = holder
-					if model then
-						model.Parent = nil
+					for _, q in { model or false, r.far or false, unpack(r.hung or {}) } do
+						if q then
+							q.Parent = nil
+						end
 					end
 				end })
 			end
@@ -422,6 +484,13 @@ for _, m in moments do
 				a:step(dt)
 			end
 		end
+		-- (nothing is measured here: a picture of a thing on the plate counts as on the screen, so it turns)
+		local plate = process.env.OWN and screen.Parent:FindFirstChild("MonarchPlate", true)
+		for _, d in if plate then plate:GetDescendants() else {} do
+			if d:IsA("GuiObject") and d.Name ~= "Item" then
+				d.AbsoluteSize = roblox.Vector2.new(100, 100)
+			end
+		end
 		env.step(dt)
 		local took = os.clock() - s0
 		if took > slow then
@@ -449,6 +518,43 @@ for _, m in moments do
 		print("mood", why)
 	end
 	local name = string.format("%03d_%05.1f", n, m)
+	if process.env.OVERHEAD then
+		-- (what hangs over the lens)
+		local eye0 = cam.CFrame.Position
+		for _, d in env.workspace:GetDescendants() do
+			if d:IsA("BasePart") and d.Transparency < 0.95 and d.Size.Magnitude > 4 then
+				local p = cam.CFrame:PointToObjectSpace(d.CFrame.Position)
+				if p.Z < 0 and p.Y > 8 and -p.Z < 70 and math.abs(p.X) < 45 and d.CFrame.Position.Y - eye0.Y > 8 then
+					print("OVERHEAD", name, d.Parent.Name .. "/" .. d.Name, d.ClassName, d.Size, p)
+				end
+			end
+		end
+	end
+	if process.env.NEARBY then
+		-- (what is there where the first building stood)
+		for _, q in rec.said do
+			local ruin = q.d.monarch and q.d.monarch.ruin
+			if ruin then
+				local names = {}
+				for _, d in env.workspace:GetDescendants() do
+					if d:IsA("BasePart") and d.Transparency < 0.95 then
+						local p = d.CFrame.Position
+						if math.abs(p.X - ruin.at[1]) < ruin.w / 2 + 3 and math.abs(p.Z - ruin.at[3]) < ruin.d / 2 + 3 then
+							local k = tostring(d.Parent.Name) .. "/" .. d.Name
+							names[k] = (names[k] or 0) + 1
+						end
+					end
+				end
+				local out = {}
+				for k, c in names do
+					table.insert(out, k .. " " .. c)
+				end
+				table.sort(out)
+				print("NEARBY", name, table.concat(out, ", "))
+				break
+			end
+		end
+	end
 	local vp = cam.ViewportSize
 	local h = 360
 	local f = Dump.write(env, string.format("%s/%s.json", OUT, name), { w = math.floor(h * vp.X / vp.Y), h = h })

@@ -111,7 +111,7 @@ end
 
 -- which halls: spread over the Gate, never a fork's (two sides), a mid-boss's or a room with rules
 -- of its own; a plain hall before one with an event in it (which then loses its event)
-local KEEP = { rest = true, vault = true, quiet = true, rules = true, gauntlet = true }
+local KEEP = { rest = true, vault = true, quiet = true, rules = true, gauntlet = true, ride = true }
 local LAST = { rescue = 2, collapse = 2, corridor = 3 } -- (taken only when there is nothing plainer)
 function Goals.assign(inst: any, id: string): any
 	local def = Goals.DEFS[id]
@@ -1508,6 +1508,7 @@ function Goals.install(X: any): any
 			r.hum.WalkSpeed = 15
 			g.scout = { r = r, name = SCOUTS[inst.id % #SCOUTS + 1], t = 0 }
 			r.model.Name = g.scout.name
+			r.falls = { name = g.scout.name } -- (knocked down, not killed: server/HunterLive/Allies hurt)
 			g.scout.words = label(r.model.PrimaryPart, g.scout.name, rgb(150, 240, 170), 4)
 			X.say(inst, "My leg's bad, but I can walk. Get me as far as the last door?", "party", g.scout.name)
 		end,
@@ -1891,8 +1892,12 @@ function Goals.install(X: any): any
 			s.words.Text = if s.t > 0 then string.format("Helping %d%%", math.min(99, s.t / T.liftFor * 100)) else string.format("Down %ds", math.max(0, s.left))
 			if s.t >= T.liftFor then
 				r.knocked = nil
+				r.hum.PlatformStand = false
 				r.hum.Health = r.hum.MaxHealth * 0.5
 				r.hum.WalkSpeed = 15
+				local Downed: any = require(script.Parent:WaitForChild("Downed"))
+				Downed.drop(r)
+				Downed.raise(r.model)
 				pcall(function()
 					r.model:SetAttribute("Knocked", nil)
 				end)
@@ -1905,7 +1910,10 @@ function Goals.install(X: any): any
 			end
 			return
 		end
-		s.down = nil
+		s.down, s.t = nil, 0 -- (up by a held button too: server/HunterLive/Downed)
+		if s.words.Text ~= s.name then
+			s.words.Text = s.name
+		end
 		if g.done >= g.of then
 			X.say(inst, "This is far enough. Thank you. Go and finish it.", "party", s.name)
 			gone(nil)

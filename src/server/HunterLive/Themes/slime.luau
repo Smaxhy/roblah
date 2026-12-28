@@ -42,7 +42,7 @@ return function(K)
 			end
 			-- wobbling pools, and the glossy sheen over the whole floor
 			for _ = 1, 4 do
-				b:disc(room:at(r(-room.W / 3, room.W / 3), 0, r(18, room.D - 18)), r(14, 26), GOO[math.floor(r(1, 3.99))], M.Glass, 0.35)
+				b:pool(room:at(r(-room.W / 3, room.W / 3), 0, r(18, room.D - 18)), r(14, 24), GOO[math.floor(r(1, 3.99))], M.Glass, 0.3)
 			end
 			b:deco(V3(room.W, 0.1, room.D), room:cf(0, 0.3, room.D / 2), glow, M.Neon, { transparency = 0.94, name = "Sheen" })
 			-- bubbles rising from the pools along the walls

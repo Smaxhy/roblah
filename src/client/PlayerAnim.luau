@@ -1642,6 +1642,33 @@ local function cueNow(t: any, dt: number)
 	waitForWord(t, dt)
 	cue(t)
 end
+local Limp_: any = nil
+local function limp(model: Model, t: any, dt: number): boolean
+	if not (t.limp or model:GetAttribute("Down") or model:GetAttribute("RiseAt") or model:GetAttribute("Doing") == "help") then
+		return false
+	end
+	Limp_ = Limp_ or require(script.Parent:WaitForChild("Ragdoll")) :: any
+	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then
+		return false
+	end
+	local ok, on = pcall(Limp_.hold, model, root, t.motors, t.base, dt)
+	if not ok then
+		PlayerAnim.health.errors += 1
+		PlayerAnim.health.last = tostring(on)
+		on = false
+	end
+	if on then
+		t.swing, t.windup, t.dodge = nil, nil, nil -- (nobody finishes a blow lying down)
+	elseif t.limp then
+		-- (on their feet: every joint as it was built, and the next pose goes on from there)
+		for name, m in t.motors do
+			m.C0 = t.base[name]
+		end
+	end
+	t.limp = on or nil
+	return on == true
+end
 function PlayerAnim.step(dt: number)
 	lookAgain(dt)
 	clock += dt
@@ -1649,6 +1676,10 @@ function PlayerAnim.step(dt: number)
 	for model, t in tracked do
 		if not model.Parent then
 			tracked[model] = nil
+			continue
+		end
+		-- (down, getting up again, or on one knee beside somebody: the whole body is client/Ragdoll's)
+		if limp(model, t, dt) then
 			continue
 		end
 		if t.holdUntil and clock < t.holdUntil then

@@ -2051,7 +2051,7 @@ do
 			check(D ~= nil and S.HunterLive.enterDungeon ~= nil, "the live server has dungeons")
 			-- (an ordinary Gate, hall after hall, fought through; what a Gate can ask for:
 			-- tests/gate_goals_check; its other layouts: tests/dungeon_types_check)
-			D.forceGoal, D.forceLayout = "clear", "linear"
+			D.forceGoal, D.forceLayout, D.forceDrop, D.forceRide = "clear", "linear", false, false
 			local function step(n: number)
 				for _ = 1, n do
 					fakeNow += 0.25
@@ -2604,11 +2604,21 @@ do
 			for _, m in room5.monsters do
 				pool0 += D.hpOf(m)
 			end
-			for _, r in allies do
-				r.model:PivotTo(roblox.CFrame.new(room5.monsters[1].model.PrimaryPart.Position + roblox.Vector3.new(3, 0, 0)))
-			end
-			for _ = 1, 12 do
+			for _ = 1, 24 do
 				stand5()
+				-- (nobody walks in here: each is put by the one it has picked, or by the first one standing)
+				for _, r in allies do
+					local to = r.holdOf
+					if not to or D.hpOf(to) <= 0 or not to.model.PrimaryPart then
+						to = nil
+						for _, m in room5.monsters do
+							to = to or (D.hpOf(m) > 0 and m.model.PrimaryPart and m) or nil
+						end
+					end
+					if to then
+						r.model:PivotTo(roblox.CFrame.new(to.model.PrimaryPart.Position + roblox.Vector3.new(3, 0, 0)))
+					end
+				end
 				step(1)
 			end
 			local pool1 = 0
@@ -3404,6 +3414,13 @@ do
 				me.money = 60
 				local nKo = #serverLog.one
 				local hooked = died(serverPlayer)
+				-- (they lie there first, till nobody has come: server/HunterLive/Downed)
+				local function nobodyComes()
+					fakeNow += 31
+					heartbeat(0.25)
+				end
+				check(me.alive and serverPlayer.Character == first and first:GetAttribute("Down") == true, "whoever falls in the street lies there first")
+				nobodyComes()
 				local koMsg = nil
 				for k = nKo + 1, #serverLog.one do
 					local d = serverLog.one[k]
@@ -3421,6 +3438,7 @@ do
 				local hum = serverPlayer.Character:FindFirstChildOfClass("Humanoid")
 				local took = strike({ rank = 3, def = { dmg = 10 } }, serverPlayer, hum.MaxHealth * 3)
 				died(serverPlayer)
+				nobodyComes()
 				local fellMsg = nil
 				for k = nOne + 1, #serverLog.one do
 					local d = serverLog.one[k]

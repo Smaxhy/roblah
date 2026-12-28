@@ -42,6 +42,11 @@ function Lib.setup(): (any, any)
 	}
 	local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
 	local client = Loader.preload(Loader.node("src/client", "Client", nil))
+	-- (modules look their neighbours up in the game too: client/Ragdoll, client/Actors)
+	local function get(_: any, name: string): any
+		return if name == "LifeSim" then shared else nil
+	end
+	(list :: any).ReplicatedStorage = { FindFirstChild = get, WaitForChild = get }
 	Lib.R6Rig = Loader.require(shared.Hunter.R6Rig)
 	Lib.Anim = Loader.require(client.PlayerAnim)
 	Lib.Strings = Loader.require(shared.Hunter.ComboStrings)
@@ -51,12 +56,8 @@ function Lib.setup(): (any, any)
 	Lib.Street = Loader.require(client.StreetMotion)
 	Lib.Poses = Loader.require(client.NpcPoses)
 	Lib.Anim.useStrings(Lib.Strings)
-	-- (client/Actors, the people of the films: they look their modules up in the game)
+	-- (client/Actors, the people of the films)
 	function Lib.actors(): any
-		local function get(_: any, name: string): any
-			return if name == "LifeSim" then shared else nil
-		end
-		(list :: any).ReplicatedStorage = { FindFirstChild = get, WaitForChild = get }
 		return Loader.require(client.Actors)
 	end
 	return shared, client

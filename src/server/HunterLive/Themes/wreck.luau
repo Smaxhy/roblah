@@ -81,7 +81,7 @@ return function(K)
 			end)
 			-- water that came in with her
 			for _ = 1, 3 do
-				b:flat(room, r(-room.W / 3, room.W / 3), r(20, room.D - 20), r(10, 18), r(8, 14), rgb(30, 128, 122), M.Glass, 0.35, r(0, 3))
+				b:pool(room:at(r(-room.W / 3, room.W / 3), 0, r(20, room.D - 20)), r(12, 20), rgb(44, 116, 112), M.Glass, 0.3)
 			end
 		end,
 		hang = function(b: any, room: any, at: Vector3): BasePart

@@ -59,10 +59,7 @@ return function(K)
 				b:shaft(at, room.H, 1.6, pale(STONE, 0.4), 0)
 				b:disc(at, r(8, 12), pale(STONE, 0.15), M.Sand, 0)
 			end
-			b:flat(room, 0, room.D / 2, 12, room.D - 4, BLUE, M.SmoothPlastic)
-			for side = -1, 1, 2 do
-				b:flat(room, side * 6.6, room.D / 2, 1, room.D - 4, GOLD, M.Metal)
-			end
+			b:runner(room, 12, room.D - 4, BLUE, GOLD, M.Metal)
 		end,
 		hang = function(b: any, room: any, at: Vector3): BasePart
 			-- a bronze lamp on chains, blue fire in it
