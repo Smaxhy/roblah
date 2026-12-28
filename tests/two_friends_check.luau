@@ -463,8 +463,28 @@ Rig.run(h, function()
 			end
 			return g.done and g.state == "won"
 		end
+		-- (the results come once the boss's chest is open and what was in it is read: nothing lies over it before)
+		local function openHoard(): boolean
+			local t = 0
+			D.takeHoard(me)
+			while t < 30 and not h.gui.Parent:FindFirstChild("Summary", true) do
+				h.wait(0.2)
+				t += 0.2
+				local pop = h.gui.Parent:FindFirstChild("ChestPop", true)
+				local ok = t > 3 and pop and pop:FindFirstChild("Ok", true)
+				if ok then
+					ok.Activated:Fire()
+				end
+			end
+			h.wait(1)
+			return h.gui.Parent:FindFirstChild("Summary", true) ~= nil
+		end
 		check(win(inst), "the Gate is won", inst.state)
 		h.wait(5)
+		look("15a-the-chest-first")
+		check(not onScreen("Together: ") and D.hoardsLeft(inst, me) > 0, "nothing lies over the boss's chest", D.hoardsLeft(inst, me))
+		local before = S.sessions[me].profile.Data.life.money
+		check(openHoard(), "she opens it, reads what was in it, and the results come")
 		look("15-results")
 		told(me, "MINA")
 		told(kai, "KAI")
@@ -482,7 +502,7 @@ Rig.run(h, function()
 		h.wait(0.4)
 		check(onScreen("SAYS THANKS") and onScreen("THANKED"), "and his thanks stand by his name")
 		-- (he opens the boss's hoard with her results up: his row says what was in it)
-		local purse = { [me] = S.sessions[me].profile.Data.life.money, [kai] = S.sessions[kai].profile.Data.life.money }
+		local purse = { [me] = before, [kai] = S.sessions[kai].profile.Data.life.money }
 		D.takeHoard(kai)
 		h.wait(1.2)
 		D.tell(inst)
@@ -493,7 +513,7 @@ Rig.run(h, function()
 
 		print("9. again, with one press each")
 		mark = #h.pushes
-		-- (the boss's hoard, as the plate comes up over it: she hasn't opened hers)
+		-- (the boss's hoard: how many of its chests are there, and how many somebody has opened)
 		local function hoards(g: any, p: any): (number, number)
 			local n, opened = 0, 0
 			for _, c in g.chests or {} do
@@ -504,7 +524,7 @@ Rig.run(h, function()
 		end
 		local chests = inst.chests
 		local _, all = hoards(inst, me)
-		check(all > 0 and hoards(inst, me) == 0 and hoards(inst, kai) == all, "the boss's hoard is still shut for her", all)
+		check(all > 0 and hoards(inst, me) == all and hoards(inst, kai) == all, "both have opened the boss's hoard", all)
 		check(press("NEXT GATE WITH KAI"), "Mina presses it")
 		h.wait(0.6)
 		look("16-ready")
@@ -542,9 +562,17 @@ Rig.run(h, function()
 		h.wait(1)
 		check(win(second), "the second Gate is won too", second.state)
 		h.wait(5)
+		check(openHoard(), "she reads her results")
 		mark = #h.pushes
+		chests = second.chests
+		local his, all2 = hoards(second, kai)
+		check(all2 > 0 and his == 0, "his chest is still shut", his)
 		D.goOn(kai)
 		h.wait(3)
+		local was = second.chests
+		second.chests = chests
+		check(hoards(second, kai) == all2, "and what was in it comes with him", hoards(second, kai) .. " of " .. all2)
+		second.chests = was
 		look("18-kai-has-gone-on")
 		told(me, "MINA")
 		local third = D.of(kai)
@@ -578,6 +606,7 @@ Rig.run(h, function()
 		look("19b-up-again")
 		told(me, "MINA")
 		h.wait(5)
+		check(openHoard(), "the third one's results")
 		mark = #h.pushes
 		for _, p in { me, kai } do
 			local c = third.clears and third.clears[p]
