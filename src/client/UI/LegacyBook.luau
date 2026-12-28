@@ -39,10 +39,10 @@ local RECORD_SEAL: { [string]: any } = {
 	storied_house = { icon = "act.house" }, cartographer = { icon = "act.map" }, half_book = { icon = "act.book" }, heirloom = { icon = "act.key" }, civilian_hero = { icon = "act.heal" },
 }
 local SECTION_ICON = {
-	arms = "faction.blade", families = "act.dumbbell", wearables = "slot.neck", relics = "act.star", gates = "act.gate", dungeons = "act.key", bosses = "misc.skull",
+	arms = "faction.blade", keeps = "misc.fight", families = "act.dumbbell", wearables = "slot.neck", relics = "act.star", gates = "act.gate", dungeons = "act.key", bosses = "misc.skull",
 	fates = "act.book", titles = "act.medal", crises = "act.shield", lives = "act.leaf",
 }
-local PICTURED = { arms = true, wearables = true }
+local PICTURED = { arms = true, keeps = true, wearables = true }
 local FEW = 8 -- (what isn't found yet: so many at a time)
 
 local function hex(c: Color3): string
@@ -379,7 +379,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				end
 				HunterUi.entry({
 					parent = grid, name = "Entry_" .. tostring(e.id), order = if e.have then i else 1000 + i, on = e.have == true, size = UDim2.fromScale(1, 1),
-					seal = { item = if PICTURED[s.id] and e.have and not e.pending then (if s.id == "arms" then "w_" .. e.id .. "_1" else e.id) else nil, icon = if e.have then SECTION_ICON[s.id] else "misc.lock", color = GOLD },
+					seal = { item = if PICTURED[s.id] and e.have and not e.pending then (if s.id == "arms" or s.id == "keeps" then "w_" .. e.id .. "_1" else e.id) else nil, icon = if e.have then SECTION_ICON[s.id] else "misc.lock", color = GOLD },
 					title = if e.have then e.name else "Not found yet", sub = if e.have and e.pending then "Found. Its page is still being written." elseif e.have then (e.sub or "Found") else (e.sub or "Somewhere in a life"),
 				})
 			end

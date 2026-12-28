@@ -10,6 +10,11 @@ return function(folder: any, skip: ((any) -> boolean)?): { any }
 			local L, low = math.max(s.X, s.Y, s.Z), math.min(s.X, s.Y, s.Z)
 			local mid = s.X + s.Y + s.Z - L - low
 			local shape = d.Shape.Name
+			-- (client/CombatFx's Round: the engine's own sphere on a plain part. It is drawn round, everywhere)
+			local m = d:FindFirstChildOfClass("SpecialMesh")
+			if m and m.MeshType.Name == "Sphere" then
+				shape = "Ball"
+			end
 			local text = string.format("%s %s %s %.1fx%.1fx%.1f", d.Name, d.Material.Name, shape, L, mid, low)
 			if d.Material.Name == "Neon" and ((shape ~= "Ball" and L > 0.5) or (shape == "Ball" and L > 1.7)) then
 				table.insert(out, { kind = "lit", text = text })

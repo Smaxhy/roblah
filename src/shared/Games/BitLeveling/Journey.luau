@@ -191,6 +191,8 @@ local function scanArms(life: any, jr: any)
 			seen[base] = true
 			uniques += 1
 			c.uniq[base] = true
+		elseif w and w.place then
+			c.uniq[base] = true -- (what one kind of place keeps: the book's page, not one of the legendary arms)
 		end
 	end
 	look(life.gear and life.gear.weapon)
