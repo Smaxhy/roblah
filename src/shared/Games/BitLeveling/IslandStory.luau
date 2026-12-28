@@ -234,12 +234,14 @@ Story.ARC = {
 			away = { seconds = 8, kicker = "THE END", title = "THE LAST BOAT", sub = "%d people are on it" },
 		},
 
-		-- ── WHAT EACH ACT LEAVES YOU WITH ── one piece you can see on yourself, the first time (the fourth is
-		-- the island's own: IslandArcs, wear)
+		-- ── WHAT EACH ACT LEAVES YOU WITH ── one piece you can see on yourself, the first time (a win has
+		-- the island's own as well: IslandArcs, wear)
 		pay = {
 			{ wear = "wr_tern_whistle", say = "Captain Ros hung a whistle on a cord round your neck." },
 			{ wear = "wr_keeper_lantern", say = "The keeper's lantern is yours to carry now." },
 			{ wear = "wr_glass_feather", say = "A splinter of the great wing fell at your feet. You put it behind your ear." },
+			-- (won: said on the pier, after the film. client/SmallFriend)
+			{ wear = "wr_little_tern", say = "Captain Ros put a small blue ring on your finger. Somebody white flew after it. Look up." },
 		},
 
 		-- ── WHAT CAN BE SAVED ── in the order the end tells them. of: how many there are; people: how many they
@@ -385,7 +387,7 @@ Story.ARC = {
 			way = { { 0, 18, 490 }, { -64, 34, 390 }, { 60, 50, 300 }, { -80, 76, 226 }, { 96, 112, 166 }, { -92, 150, 104 }, { 88, 188, 46 }, { -66, 218, 2 }, { 0, 234, -56 }, { 0, 234, -110 } },
 			seat = { -66, 380 }, look = { -20, 440 },
 			first = 9, every = 21, warn = 3, speed = 88, ahead = 130, -- (the fire: seconds; how fast it runs; how far above the first of you it starts)
-			half = 7.5, wide = 26, hurt = 0.11, bathe = 2.8, open = 1.3, -- (how broad it is; what it takes; what lives in fire stands still so long, and takes this much more)
+			half = 7.5, wide = 26, hurt = 0.12, bathe = 2.8, open = 1.3, back = 0.08, -- (how broad it is; what it takes; back: a heart given makes the drake so much stronger, more than its grandfather took from him; what lives in fire stands still so long, and takes this much more)
 			wakes = 3.4, pace = 7.5, near = 48, foe = 17, short = 30, circle = 17, top = 62, wait = 45,
 			ko = { at = { -54, 390 }, look = { -30, 430 },
 				open = "This is him. The sixth. I started him when my son was born, and I stopped when... I stopped.",
@@ -433,8 +435,8 @@ Story.ARC = {
 				{ id = "grey", part = 1, after = 26, who = "radio", kind = "rim", edge = 46, most = 5, line = "It's us! From the ash! You held our hands. Look up! We've brought all the lamps!", hud = "The people you led home hold the rim with their lamps. It falls in less far." },
 				{ id = "light", part = 2, after = 5, who = "radio", kind = "light", seconds = 3, line = "Hello? I've got the big lamp out on the cape. I'm going to shine it at him. Is that allowed?", hud = "He can't see! Hit him now." },
 				{ id = "medicine", part = 2, after = 26, who = "yuna", kind = "heal", share = 0.2, line = "Stand still, all of you! I did not carry six boxes up here to take them home again!", hud = "Nurse Yuna's medicine. You can breathe again." },
-				{ id = "cloud", part = 3, after = 6, who = "boram", kind = "bell", share = 0.34, most = 6, line = "Shake, Cloud! Shake! ...They like his bell! Everybody likes his bell!", hud = "Cloud's bell leads some of them away." },
-				{ id = "sixth", part = 4, after = 16, who = "ko", kind = "hold", walk = 2.6, seconds = 5, open = 1.2, line = "He's getting up. I didn't ask him to. Did you ask him? ...HE'S GOT HIM!", hud = "The sixth grandfather holds him! Hit him now." },
+				{ id = "cloud", part = 3, after = 6, who = "boram", kind = "bell", share = 0.25, most = 6, line = "Shake, Cloud! Shake! ...They like his bell! Everybody likes his bell!", hud = "Cloud's bell leads some of them away." },
+				{ id = "sixth", part = 4, after = 16, who = "ko", kind = "hold", walk = 2.6, seconds = 4.5, open = 1.2, line = "He's getting up. I didn't ask him to. Did you ask him? ...HE'S GOT HIM!", hud = "The sixth grandfather holds him! Hit him now." },
 			},
 			guards = 4,
 			wait = { won = 5.2, lost = 2.4 },

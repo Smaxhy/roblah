@@ -1717,7 +1717,7 @@ The islands are **not** places to travel to. They exist only while their arc run
 - **Mod menu**: "Island arc: Saltwind / Jeju", "next part", "end it" (`E.start("saltwind" | "jeju" |
   "islandNext" | "islandEnd")`). In "New": each island from any of its four acts (or act four with everybody saved), and each of its
   five films (`AdminTools/Latest`, `isle`; `tests/island_menu_check [jeju]`): the tester is taken there, what comes before is over.
-  "The little stone grandfather" puts the Pebble Ring on (`friend`).
+  "Somebody small walks with you" puts the Pebble Ring or the Tern's Ring on (`friend`).
 - **Pictures**: `tools/blender/island_shots.luau`, then `world_shots.py` with `SHOT_KIT=0`.
 - The missing ferry's trail, the channel 30 radio and the Night Crossing moved to the Ferry Harbour, so no
   personal story needs a closed island. The rogue at Bell Reef is now at the cape light, once in each Jeju arc.
@@ -1749,7 +1749,8 @@ function of it does nothing. Each act has its own thing to do, a choice, one fil
   harbour in the city fills with them (`IslandHarbor.after`).
 - **What a life keeps**: `isle_sw`, `isle_sw_won`, `isle_sw_<who>` for whoever took part, and a card a year later (`Events/Tale_Salt`:
   the captain at the door with a tin of salt; twelve years on, Min grown up, or the class awake and not a day older).
-  Each act's piece to wear is won once (`pay`): the Tern's whistle, the keeper's lantern, a glass feather; the mantle for a win.
+  Each act's piece to wear is won once (`pay`): the Tern's whistle, the keeper's lantern, a glass feather; for a win the mantle, and the
+  **Tern's Ring**: a small white tern flies along over your shoulder and sits down on it when you stand (`client/SmallFriend.luau`).
 - **A film** goes to everyone on the island together (`A.film`): at most eight seconds (`FILM_MOST`), nobody can be hurt, nothing of the swarm
   moves, and no clock of the operation runs (`A.hush`). `client/SaltwindFilm.luau` stages it beside where you stand, nobody real is moved, and
   `Cinematics` gives camera, controls, screen and light back whatever happens. A device that hasn't got the place yet sees its

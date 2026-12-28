@@ -2,8 +2,10 @@
 	WHO WALKS BEHIND YOU (BitLeveling, client). Some things you wear bring somebody small with them: put on the
 	Pebble Ring from Jeju and a small stone grandfather gets up and waddles after you. Everybody sees him. Take the
 	ring off (or press Hide it in the gear page) and he is gone. He is only there to look at: nothing touches him, nothing
-	hits him, he gives nothing the ring doesn't.
+	hits him, he gives nothing the ring doesn't. The Tern's Ring from Saltwind brings a small white tern: she flies along
+	over your shoulder, sits down on it when you stand, and circles over you when you draw.
 
+	THE STONE GRANDFATHER
 	  you walk      he comes along behind you, from one edge of his foot to the other; you run, he hops
 	  you stop      he stops beside you, looks where you look, looks up at you, and round
 	  you draw      he puts his hands up too
@@ -14,7 +16,7 @@
 	hidden), so it needs no message of its own. The nearest few only, and yours before all others.
 
 		SmallFriend.start()
-		SmallFriend.list() -> { [body] = friend }     (tests)
+		SmallFriend.list() -> { [body] = friend }, and who comes with a second ring     (tests)
 		SmallFriend.KIND                              what is worn -> who comes
 ]]
 
@@ -23,7 +25,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local SmallFriend = {}
-SmallFriend.KIND = { wr_little_grandfather = "stone" }
+SmallFriend.KIND = { wr_little_grandfather = "stone", wr_little_tern = "tern" }
 SmallFriend.MOST, SmallFriend.MOST_LOW = 6, 2 -- (at once, on one screen)
 SmallFriend.NEAR, SmallFriend.NEAR_LOW = 120, 70 -- (studs from the camera)
 SmallFriend.TALL = 2.4
@@ -34,6 +36,7 @@ local FAR = F(0, -900, 0)
 local FLAT = V(1, 0, 1)
 
 local friends: { [any]: any } = {}
+local second: { [any]: any } = {} -- (two such rings on: who comes with the other one)
 local folder: any = nil
 local started = false
 local lookAt_, clock = 0, 0
@@ -48,23 +51,25 @@ local function low(): boolean
 	local G = client("Graphics")
 	return G ~= nil and G.applied == "low"
 end
-function SmallFriend.list(): any
-	return friends
+function SmallFriend.list(): (any, any)
+	return friends, second
 end
 
--- who comes with what this body wears
-local function kindOf(ch: any): string?
+-- who comes with what this body wears: one, or two
+local function kindsOf(ch: any): { string }
+	local list = {}
 	local worn = ch and ch:GetAttribute("Wearables")
 	if type(worn) ~= "string" or worn == "" then
-		return nil
+		return list
 	end
 	for one in string.gmatch(worn, "[^,]+") do
 		local id, hidden = string.match(one, "=([%w_]+)(~?)")
-		if id and hidden == "" and SmallFriend.KIND[id] then
-			return SmallFriend.KIND[id]
+		local kind = id and hidden == "" and SmallFriend.KIND[id]
+		if kind and not table.find(list, kind) then
+			table.insert(list, kind)
 		end
 	end
-	return nil
+	return list
 end
 
 local function kit(): any
@@ -84,9 +89,9 @@ local function kit(): any
 	end }
 end
 
-local function leave(ch: any)
-	local f = friends[ch]
-	friends[ch] = nil
+local function leave(ch: any, from: any)
+	local f = from[ch]
+	from[ch] = nil
 	for _, q in f and f.me.parts or {} do
 		q.p:Destroy()
 	end
@@ -117,15 +122,65 @@ local function dust(at: Vector3)
 	end)
 end
 
-local function come(ch: any, root: any): any
+-- THE TERN: white, a black cap, a red beak, a tail like a pair of scissors. place(cf, o): cf looks along -Z; o.fold 0..1
+-- (wings on her back), o.beat -1..1 (where a wingbeat is), o.turn (her head), o.t
+local function bird(K: any): any
+	local rgb = Color3.fromRGB
+	local WHITE_, GREY, CAP, RED = rgb(248, 249, 250), rgb(176, 188, 204), rgb(34, 36, 46), rgb(226, 74, 48) -- art: a tern
+	local me: any = { parts = {} }
+	local function add(size: Vector3, color: Color3, egg: boolean?): any
+		local p = if egg then K.egg(size, FAR, color) else K.part(size, FAR, color)
+		table.insert(me.parts, { p = p })
+		return p
+	end
+	local body, breast = add(V(0.5, 0.46, 1.15), WHITE_, true), add(V(0.42, 0.42, 0.6), WHITE_, true)
+	local head, cap, beak = add(V(0.4, 0.38, 0.44), WHITE_, true), add(V(0.38, 0.22, 0.44), CAP, true), add(V(0.07, 0.07, 0.3), RED)
+	local eyes, tail, legs, wings = {}, {}, {}, {}
+	for s = -1, 1, 2 do
+		eyes[s] = add(V(0.06, 0.08, 0.08), rgb(255, 255, 255), true) -- art: a glint in her eye
+		tail[s] = add(V(0.13, 0.05, 0.75), GREY)
+		legs[s] = add(V(0.06, 0.26, 0.06), RED)
+		wings[s] = { a = add(V(0.95, 0.07, 0.5), GREY, true), b = add(V(1, 0.06, 0.34), GREY:Lerp(CAP, 0.18), true) }
+	end
+	function me.place(cf: CFrame, o: any)
+		local fold, beat, turn = o.fold or 0, o.beat or 0, o.turn or 0
+		body.CFrame = cf * A(0.18 * fold, 0, 0)
+		breast.CFrame = cf * F(0, 0.03, -0.3)
+		local neck = cf * F(0, 0.2 + 0.1 * fold, -0.56) * A(0, turn, 0)
+		head.CFrame = neck
+		cap.CFrame = neck * F(0, 0.1, 0.03)
+		beak.CFrame = neck * F(0, -0.02, -0.34)
+		for s = -1, 1, 2 do
+			eyes[s].CFrame = neck * F(s * 0.17, 0.04, -0.12)
+			tail[s].CFrame = cf * F(s * 0.07, 0, 0.8) * A(0.05, s * 0.2 * (1 - 0.7 * fold), 0)
+			legs[s].CFrame = if fold > 0.5 then cf * F(s * 0.12, -0.32, 0) else cf * F(s * 0.1, -0.16, 0.42) * A(1.4, 0, 0)
+			local w = wings[s]
+			-- (open: out to the side and beating; folded: back along her body, tips crossed over the tail)
+			local up = 0.1 + 0.6 * beat
+			local open_ = cf * F(s * 0.2, 0.1, -0.12) * A(0, 0, s * up)
+			local shut = cf * F(s * 0.23, 0.08, -0.1) * A(0.1, s * -1.42, 0)
+			local root = open_:Lerp(shut, fold)
+			w.a.CFrame = root * F(s * 0.45, 0, 0)
+			w.b.CFrame = root * F(s * 0.85, 0, 0.03) * A(0, -s * 0.3 * (1 - fold), s * (0.15 - 0.55 * beat) * (1 - fold)) * F(s * 0.42, 0, 0)
+		end
+	end
+	return me
+end
+
+local function come(ch: any, root: any, kind: string, into: any): any
+	if kind == "tern" then
+		local f = { kind = kind, me = bird(kit()), at = (root.CFrame * F(9, 9, 9)).Position, face = root.CFrame.Rotation, still = 0, perch = 0, wing = 0, seed = (string.len(ch.Name) * 1.7) % 7, rose = clock }
+		into[ch] = f
+		return f
+	end
 	local JF = client("JejuFilm")
 	if not JF then
 		return nil
 	end
 	local at = (root.CFrame * F(-2.8, -3, 2.6)).Position
-	local f = { me = JF.sixth(kit(), SmallFriend.TALL, true), at = at, floor = at.Y, y = at.Y, face = root.CFrame.Rotation, step = 0, pace = 0, hold = 0, hop = 0, bow = 0, look = 0,
+	local f = { kind = kind, me = JF.sixth(kit(), SmallFriend.TALL, true), at = at, floor = at.Y, y = at.Y, face = root.CFrame.Rotation, step = 0, pace = 0, hold = 0, hop = 0, bow = 0, look = 0,
 		rose = clock, still = 0, seed = (string.len(ch.Name) * 1.7 + (string.byte(ch.Name) or 0)) % 7 }
-	friends[ch] = f
+	into[ch] = f
 	f.y = ground(f, ch, root, at)
 	dust(V(at.X, f.y, at.Z))
 	return f
@@ -139,7 +194,7 @@ local function yaw(from: Vector3, to: Vector3): CFrame?
 	return F(0, 0, 0) * A(0, math.atan2(-flat.X, -flat.Z), 0)
 end
 
-local function move(ch: any, f: any, root: any, hum: any, dt: number)
+local function move(ch: any, f: any, root: any, dt: number)
 	local body = root.CFrame
 	local here = body.Position
 	local side = body:VectorToWorldSpace(V(-1, 0, 0)) * FLAT
@@ -183,7 +238,7 @@ local function move(ch: any, f: any, root: any, hum: any, dt: number)
 		-- (another one like him, close by, both standing: a bow, once)
 		if f.still > 1.2 and clock > (f.bowedAt or -99) + 24 then
 			for other, o in friends do
-				if other ~= ch and o.still > 1.2 and clock > (o.bowedAt or -99) + 24 and (o.at - f.at).Magnitude < 15 then
+				if other ~= ch and o.kind == "stone" and o.still > 1.2 and clock > (o.bowedAt or -99) + 24 and (o.at - f.at).Magnitude < 15 then
 					f.bowedAt, o.bowedAt, f.to, o.to = clock, clock, o, f
 					break
 				end
@@ -220,10 +275,52 @@ local function move(ch: any, f: any, root: any, hum: any, dt: number)
 	f.shown = true
 end
 
+local function fly(ch: any, f: any, root: any, dt: number)
+	local body = root.CFrame
+	local here = body.Position
+	local was = f.was or here
+	f.was = here
+	f.fast = (f.fast or 0) + (((here - was) * FLAT).Magnitude / math.max(dt, 1 / 240) - (f.fast or 0)) * (1 - math.exp(-dt * 6))
+	local drawn = ch:GetAttribute("WeaponFamily") ~= nil and ch:GetAttribute("Sheathed") ~= true
+	f.still = if f.fast > 1.5 or drawn then 0 else f.still + dt
+	local seat = body * F(1.42, 1.5, 0.05)
+	local t = clock + f.seed
+	local goal
+	if f.still > 2.2 then
+		goal = seat.Position -- (she comes down on your shoulder)
+	elseif drawn then
+		goal = here + V(math.cos(t * 1.7) * 3.6, 4.6 + 0.4 * sin(t * 2.3), math.sin(t * 1.7) * 3.6)
+	else
+		goal = (body * F(2 + 0.4 * sin(t * 0.9), 2.7 + 0.35 * sin(t * 1.6), 1 + 0.5 * sin(t * 0.7))).Position
+	end
+	if (goal - f.at).Magnitude > 60 then
+		f.at = goal + V(0, 5, 0) -- (a lift, a Gate, a boat)
+	end
+	local before = f.at
+	f.at = f.at:Lerp(goal, 1 - math.exp(-dt * (if f.still > 2.2 then 3.2 else 5)))
+	local sits = f.still > 2.2 and (goal - f.at).Magnitude < 0.5
+	f.perch += ((if sits then 1 else 0) - f.perch) * (1 - math.exp(-dt * 7))
+	local v = (f.at - before) / math.max(dt, 1 / 240)
+	local want: CFrame = body.Rotation
+	if not sits and (v * FLAT).Magnitude > 2.5 then
+		want = (yaw(before, f.at) or want) * A(math.clamp(v.Y * 0.05, -0.5, 0.5), 0, 0)
+	elseif sits then
+		want = want * A(0, 0.35 * sin(t * 0.5), 0)
+	end
+	f.face = f.face:Lerp(want, 1 - math.exp(-dt * 7))
+	-- (beating when she climbs or hurries, gliding now and then)
+	local works = v.Y > 1.5 or f.fast > 18 or (t * 0.35) % 1 < 0.6 or f.still > 2.2
+	f.wing += ((if works then sin(t * 15) else 0.2) - f.wing) * (1 - math.exp(-dt * 26))
+	local p = f.at:Lerp(seat.Position, if sits then f.perch else 0)
+	local look = if sits then (if (t * 0.23) % 1 < 0.5 then 0.9 * sin(t * 1.3) else 0) else 0
+	f.me.place(F(p) * f.face, { fold = f.perch, beat = f.wing, turn = look, t = clock })
+	f.shown = true
+end
+
 local function away(f: any)
 	if f.shown then
 		f.shown = false
-		f.me.place(FAR, { t = 0 })
+		f.me.place(FAR, { t = 0 }) -- (each kind of friend knows how to be nowhere)
 	end
 end
 
@@ -242,27 +339,34 @@ function SmallFriend.step(dt: number)
 		for _, p in Players:GetPlayers() do
 			local ch = p.Character
 			local root = ch and ch:FindFirstChild("HumanoidRootPart")
-			if root and ch.Parent and kindOf(ch) then
-				local d = (root.CFrame.Position - eye).Magnitude
-				if p == Players.LocalPlayer or d < near then
-					table.insert(list, { ch = ch, root = root, d = if p == Players.LocalPlayer then -1 else d })
+			local kinds = if root and ch.Parent then kindsOf(ch) else {}
+			local d = if #kinds > 0 then (root.CFrame.Position - eye).Magnitude else 0
+			for i, kind in kinds do
+				if i <= 2 and (p == Players.LocalPlayer or d < near) then
+					table.insert(list, { ch = ch, root = root, kind = kind, d = (if p == Players.LocalPlayer then -2 else d) + (i - 1) * 0.5, into = if i == 1 then friends else second })
 				end
 			end
 		end
 		table.sort(list, function(a, b)
 			return a.d < b.d
 		end)
-		local keep = {}
+		local keep: { [any]: any } = { [friends] = {}, [second] = {} }
 		for i = 1, math.min(#list, if few then SmallFriend.MOST_LOW else SmallFriend.MOST) do
 			local q = list[i]
-			keep[q.ch] = true
-			if not friends[q.ch] then
-				come(q.ch, q.root)
+			local into = q.into
+			keep[into][q.ch] = true
+			if into[q.ch] and into[q.ch].kind ~= q.kind then
+				leave(q.ch, into) -- (another ring)
+			end
+			if not into[q.ch] then
+				come(q.ch, q.root, q.kind, into)
 			end
 		end
-		for ch in friends do
-			if not keep[ch] then
-				leave(ch)
+		for from, them in keep do
+			for ch in from do
+				if not them[ch] then
+					leave(ch, from)
+				end
 			end
 		end
 	end
@@ -271,16 +375,18 @@ function SmallFriend.step(dt: number)
 	end
 	local C = client("Cinematics")
 	local film = C ~= nil and C.showing ~= nil and C.showing()
-	for ch, f in friends do
-		local root = ch.Parent and ch:FindFirstChild("HumanoidRootPart")
-		local hum = root and ch:FindFirstChildOfClass("Humanoid")
-		if not root or not hum then
-			leave(ch)
-		elseif film or hum.SeatPart or hum.Health <= 0 or ch:GetAttribute("Riding") or ch:GetAttribute("Mounted") then
-			away(f)
-			f.was, f.rose = nil, clock
-		else
-			move(ch, f, root, hum, dt)
+	for _, from in { friends, second } do
+		for ch, f in from do
+			local root = ch.Parent and ch:FindFirstChild("HumanoidRootPart")
+			local hum = root and ch:FindFirstChildOfClass("Humanoid")
+			if not root or not hum then
+				leave(ch, from)
+			elseif film or hum.SeatPart or hum.Health <= 0 or ch:GetAttribute("Riding") or ch:GetAttribute("Mounted") then
+				away(f)
+				f.was, f.rose = nil, clock
+			else
+				(if f.kind == "tern" then fly else move)(ch, f, root, dt)
+			end
 		end
 	end
 end
@@ -302,8 +408,10 @@ function SmallFriend.start()
 		if not ok then
 			broke += 1
 			warn("[SmallFriend] " .. tostring(why))
-			for ch in friends do
-				pcall(leave, ch)
+			for _, from in { friends, second } do
+				for ch in from do
+					pcall(leave, ch, from)
+				end
 			end
 		end
 	end)

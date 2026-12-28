@@ -197,7 +197,7 @@ function Sixth.install(c: any, A: any, h: any): any
 		if w then
 			w.lit = false
 			A.gone.ward = true
-			A.bonus.hp = (A.bonus.hp or 0) - (w.goal.def.hp or 0)
+			A.bonus.hp = (A.bonus.hp or 0) - (T.back or w.goal.def.hp or 0)
 			W.gave = w.goal.def.name
 			pcall(function()
 				for _, p in run.root["Grandfather" .. w.goal.def.spot[2]]:GetChildren() do
