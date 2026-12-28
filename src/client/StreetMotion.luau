@@ -4,6 +4,7 @@
 local A=CFrame.Angles
 local Poses=require(script.Parent:WaitForChild("NpcPoses"))
 local Arms=require(script.Parent:WaitForChild("NpcArms"))
+local Limp=nil
 local B={}
 local I=CFrame.identity or CFrame.new()
 local said={}
@@ -90,6 +91,13 @@ return function(model,eye,dt,t)
     local strafe=stride*r.side*.67
     stride*=r.forward
     local lift=.19*k*math.cos(r.phase)
+    -- (down, or getting up again: client/Ragdoll has the body)
+    if (down or r.limp or model:GetAttribute("RiseAt")) then
+        Limp=Limp or require(script.Parent:WaitForChild("Ragdoll"))
+        local ok,on=pcall(Limp.hold,model,root,r,nil,dt)
+        r.limp=ok and on or nil
+        if r.limp then return end
+    end
     if down then
         set(r,"Right Hip",A(1,0,.1)) set(r,"Left Hip",A(-.61,0,-.2))
         set(r,"Right Shoulder",A(.51,0,.26)) set(r,"Left Shoulder",A(.64,0,-.23))

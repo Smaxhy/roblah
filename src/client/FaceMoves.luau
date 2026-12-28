@@ -157,7 +157,7 @@ function FaceMoves.step(now: number)
 				f.held, f.till = "wince", now + 0.32
 			end
 			f.health = hp
-			f.down = hp ~= nil and hp <= 0
+			f.down = hp ~= nil and hp <= 0 or model:GetAttribute("Down") == true
 		end
 		if f.held and now >= f.till then f.held = nil end
 		local what = if f.down then "down" else f.held
