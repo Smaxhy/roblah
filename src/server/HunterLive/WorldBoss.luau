@@ -269,7 +269,7 @@ function WorldBoss.kind(E: any, L: any): any
 				for _, r in Npcs.responders do
 					local rr = r.model.PrimaryPart
 					if rr and r.kind == "hunter" and r.hum.Health > 0 and inside(shape, ground, o, rr.Position) then
-						r.hum:TakeDamage(r.hum.MaxHealth * share)
+						if Npcs.loses then Npcs.loses(r, r.hum.MaxHealth * share, ground) else r.hum:TakeDamage(r.hum.MaxHealth * share) end
 					end
 				end
 				if hit then

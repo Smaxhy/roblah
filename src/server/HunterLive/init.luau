@@ -1379,6 +1379,7 @@ function HunterLive.install(S)
 				if who then
 					pcall(GA.sign, r, who.m, who.def)
 				end
+				r.falls = { name = who and who.name or "the raid Hunter" }
 				table.insert(inc.responders, r)
 				table.insert(inc.raiders, r)
 				r.hum:MoveTo(inc.pos)
@@ -1472,6 +1473,7 @@ function HunterLive.install(S)
 					pcall(GA.sign, r, who.m, who.def)
 				end
 				r.fighter = true
+				r.falls = { name = who and who.name or "the " .. class } -- (knocked down first, and can be helped up: Allies, Downed)
 				-- (the Association sends Hunters of the break's own rank, a tank and a healer first,
 				-- each with its class's real moves: server/HunterLive/Allies, NpcHunters)
 				r.rank = inc.rank
@@ -3329,6 +3331,7 @@ function HunterLive.install(S)
 				return mod.reviveNear(pos, radius, share)
 			end
 			Npcs.hurtAlly = mod.hurt
+			Npcs.loses = mod.lose
 			Npcs.jointAlly = mod.joint
 			Npcs.dressAlly = mod.dress
 			-- (NPC Hunters on both sides, made from their real movesets: server/HunterLive/NpcHunters)

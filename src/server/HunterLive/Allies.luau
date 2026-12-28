@@ -521,7 +521,7 @@ function Allies.install(L: any): any
 		end
 		local p = rootOf(o)
 		if p then
-			pcall(fx, "allyUp", { at = v3t(p.Position), name = o.ally and o.ally.name })
+			pcall(fx, "allyUp", { at = v3t(p.Position), name = (o.ally and o.ally.name) or (o.falls and o.falls.name) })
 		end
 		return true
 	end
@@ -564,7 +564,7 @@ function Allies.install(L: any): any
 		})
 	end
 	local function doRevive(r: any, t: any)
-		local name = (r.ally and r.ally.name) or (r.model and r.model.Name) or "A Hunter"
+		local name = (r.ally and r.ally.name) or (r.falls and r.falls.name) or (r.model and r.model.Name) or "A Hunter"
 		if t.kind == "player" then
 			local Dg = D and D()
 			if not Downed.helped(t.player, name, nil, Allies.REVIVE_SHARE) and Dg and Dg.reviveBy then
@@ -661,7 +661,7 @@ function Allies.install(L: any): any
 					r.model:SetAttribute("DoingAt", workspace:GetServerTimeNow())
 					r.model:SetAttribute("Doing", "help")
 					r.doing, r.doingUntil = "help", now + need + 0.4
-					Downed.helps(down.player or down.ally, (r.ally and r.ally.name) or r.model.Name, need)
+					Downed.helps(down.player or down.ally, (r.ally and r.ally.name) or (r.falls and r.falls.name) or r.model.Name, need)
 					pcall(fx, "allyRevive", { at = v3t(pos), to = v3t(down.at), time = need })
 				elseif now - r.reviving.at >= need then
 					r.reviving = nil
@@ -1000,12 +1000,20 @@ function Allies.install(L: any): any
 		local cls = Allies.CLASS[classOf(r)]
 		local g = if (r.guardUntil or 0) > os.clock() then (r.guardMult or 1) else 1
 		local took = amount * (r.takes or cls.takes or 0.5) * g
+		local from = by and by.model and rootOf(by)
+		return Allies.lose(r, took, from and from.CFrame.Position)
+	end
+	-- so much Health gone, whatever took it (the colossus and the Monarch strike a whole street at once): who has a
+	-- name is knocked down by the last of it
+	function Allies.lose(r: any, took: number, from: Vector3?): number
+		if not alive(r) or r.knocked or took <= 0 or Downed.rising(r.model) then
+			return 0
+		end
 		if (r.ally or r.falls) and r.hum.Health - took <= 1 then
 			r.hum.Health = 1
 			r.knocked = os.clock()
 			r.hum.PlatformStand = true
-			local from = by and by.model and rootOf(by)
-			Downed.struck(r.model, from and from.CFrame.Position, took / math.max(1, r.hum.MaxHealth))
+			Downed.struck(r.model, from, took / math.max(1, r.hum.MaxHealth))
 			Downed.lay(r.model)
 			offer(r)
 			local p = rootOf(r)

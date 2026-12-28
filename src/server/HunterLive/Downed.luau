@@ -136,6 +136,10 @@ function Downed.lay(model: any, who: number?): CFrame?
 	if model:GetAttribute("Down") then
 		return root.CFrame
 	end
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	if hum then
+		Downed.ready(hum)
+	end
 	local from = root.CFrame.Position
 	local hit = hits[model]
 	hits[model] = nil
