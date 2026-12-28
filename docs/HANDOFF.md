@@ -1291,6 +1291,29 @@ you alone, losing never ends the life), the city's breaks are told to you by nam
 into a Gate with you: your own party comes, and Hunters of your own guild. A crew walking together is told
 so. Group Gates were already one server state with everyone's own drops (`Dungeon.claimDrop`).
 
+**Two friends, one evening** (for the owner: [`FRIENDS.md`](FRIENDS.md)). `tests/two_friends_check pc|phone [DIR]`
+plays it with the real client, title to three Gates in a row; with DIR it draws each moment and writes down every word
+they got. Where each part lives:
+- **Finding each other**: `server/HunterLive/WithFriends` (`F.way`, `F.near`, `frGo`, `frJoin`), the title's "Kai is
+  here", the section Here now in `client/UI/FriendsPlay`. A card a person waits for has `asks = true` in
+  `client/Notices`: it goes before news.
+- **A Gate goes on without its leader**: `server/HunterLive/GatePass`. The next one standing leads (`inst.host`), and
+  whoever is out is settled at once and once (`inst.settled`). A Gate's end leaves settled ones alone.
+  `tests/gate_leader_check`.
+- **GO BACK TO**: `server/HunterLive/GateSeats`. The ticket (`life.gateSeat`) is used once: for going back in, or for
+  the XP of the halls that were cleared. `Data.lastWith` is the friend they were with last. Both have a cleaning
+  function (`GateSeats.clean`, `WithFriends.clean`). `tests/gate_back_check`.
+- **Down**: the team rows of a Gate's view carry `at` and `left` for whoever is down (`client/FriendMarks` downs draws
+  the red mark); fx `helping` tells the fallen that somebody holds the prompt. Down as the boss falls: up again beside
+  the others, by `G.upAtEnd` (not in a class trial).
+- **Going again**: `server/HunterLive/NextGate` (`Next.view` is what the results' first button says, `Next.go` a press
+  on it or on the light). Nobody is moved without a press of their own; the boss's hoard is opened for whoever hadn't,
+  whichever way they leave a won Gate (`Dungeon.takeHoard`).
+- **What the other found, and thanks**: fx `mateGot` (one line at the side, `client/UI/Pickups` mate, for named things
+  only), `best` in a results row (`G.bestOf`), SAY THANKS (`D.thank`, once a Gate).
+- **Three Gates in one evening**: `WithFriends` `F.evening`, asked once per person and won Gate by `ClearHaul.won`; kept
+  as `Data.evening` (cleaned in `WithFriends.clean`), its numbers in `shared/Hunter/ClearGrade` `TOGETHER`.
+
 **16 players a server**: `Players.MaxPlayers` can't be set while the game runs. It is set in
 `games/BitLeveling.project.json` (`Players.$properties.MaxPlayers = 16`, checked by
 `project_check`), and `server/init.luau` onPlayerAdded turns away a 17th ("City full (16)").
@@ -2190,8 +2213,8 @@ What each branch still holds that isn't in the game. `docs/HANDOFF.md` on the br
   `scaling_check`, `abilities_check casts`.
 - **claude/wip-r-life**: 22 moves of the fighters, tanks and assassins that were twins of another one (Timberfall is a
   tree you fell, the Moving Fortress a castle that walks).
-- **claude/wip-r-friends**: the second part of playing with friends (three Gates in one evening pay extra, SAY THANKS,
-  a friend's best find, results full height on a phone).
+- **claude/wip-r-friends**: both parts of playing with friends are done and in the game (section 11, "Two friends, one
+  evening").
 - **claude/wip-r-saltwind**: Jeju, the way Saltwind was made (section 17): an entry in `IslandStory.ARC.jeju`, and what its
   acts do that Saltwind's don't.
 - **claude/wip-r-packs**: a break in the street fought as a pack, measured first (no more than a tenth harder).
