@@ -1,0 +1,127 @@
+{
+"caretakers_broom": {
+"tris": 962,
+"parts": 5,
+"boxes": 10
+},
+"bowl_of_small_light": {
+"tris": 708,
+"parts": 6,
+"boxes": 8
+},
+"umbrella_broken": {
+"tris": 580,
+"parts": 4,
+"boxes": 11
+},
+"rake_hands": {
+"tris": 648,
+"parts": 8,
+"boxes": 14
+},
+"door_slightly_used": {
+"tris": 857,
+"parts": 10,
+"boxes": 14
+},
+"giants_rolling_pin": {
+"tris": 768,
+"parts": 5,
+"boxes": 9
+},
+"forked_slingshot": {
+"tris": 626,
+"parts": 6,
+"boxes": 10
+},
+"good_kettle": {
+"tris": 720,
+"parts": 5,
+"boxes": 8
+},
+"goose_herds_crook": {
+"tris": 522,
+"parts": 6,
+"boxes": 9
+},
+"fence_post": {
+"tris": 768,
+"parts": 5,
+"boxes": 7
+},
+"gleaners_cradle": {
+"tris": 558,
+"parts": 5,
+"boxes": 7
+},
+"street_lid": {
+"tris": 1866,
+"parts": 8,
+"boxes": 11
+},
+"bent_street_sign": {
+"tris": 660,
+"parts": 6,
+"boxes": 12
+},
+"fairground_sparkler": {
+"tris": 1392,
+"parts": 5,
+"boxes": 7
+},
+"padlock_flail": {
+"tris": 1142,
+"parts": 8,
+"boxes": 10
+},
+"antler_axe": {
+"tris": 1132,
+"parts": 7,
+"boxes": 14
+},
+"skiff_anchor": {
+"tris": 1784,
+"parts": 8,
+"boxes": 14
+},
+"nave_candlestick": {
+"tris": 1538,
+"parts": 6,
+"boxes": 12
+},
+"wardrobe_shears": {
+"tris": 1432,
+"parts": 12,
+"boxes": 14
+},
+"field_guide": {
+"tris": 960,
+"parts": 14,
+"boxes": 14
+},
+"toadstool_parasol": {
+"tris": 2034,
+"parts": 7,
+"boxes": 14
+},
+"mainspring_bow": {
+"tris": 3068,
+"parts": 17,
+"boxes": 14
+},
+"lantern_on_a_chain": {
+"tris": 3176,
+"parts": 11,
+"boxes": 14
+},
+"bell_jelly_lamp": {
+"tris": 2244,
+"parts": 9,
+"boxes": 12
+},
+"first_key": {
+"tris": 3224,
+"parts": 8,
+"boxes": 14
+}
+}

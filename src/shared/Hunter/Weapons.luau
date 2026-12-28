@@ -671,6 +671,20 @@ for _, w in MoreWeapons.LIST do
 	table.insert(Weapons.list, w)
 	table.insert(Weapons.MORE, w.id)
 end
+-- the Gate arms (Hunter/WeaponsGate: data only), many of them kept by one kind of place (`place`)
+local GateWeapons = require(script.Parent:WaitForChild("WeaponsGate")) :: any
+Weapons.PLACE = {} -- [theme] = { the weapons only that kind of place has }
+for _, w in GateWeapons.LIST do
+	table.insert(Weapons.list, w)
+	if GateWeapons.BUFFS[w.id] then
+		w.named = true
+		table.insert(Weapons.MORE, w.id)
+	end
+	for _, theme in w.place or {} do
+		Weapons.PLACE[theme] = Weapons.PLACE[theme] or {}
+		table.insert(Weapons.PLACE[theme], w)
+	end
+end
 
 Weapons.byId = {}
 for _, w in Weapons.list do
@@ -923,6 +937,9 @@ Weapons.NAMED_BUFFS = {
 	jr_vicemaster_warfan = { "Closing Argument", "crit" },
 }
 for id, nb in MoreWeapons.BUFFS do
+	Weapons.NAMED_BUFFS[id] = nb
+end
+for id, nb in GateWeapons.BUFFS do
 	Weapons.NAMED_BUFFS[id] = nb
 end
 for id, nb in Weapons.NAMED_BUFFS do

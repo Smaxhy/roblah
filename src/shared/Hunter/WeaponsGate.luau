@@ -1,0 +1,77 @@
+--[[
+	THE GATE ARMS (BitLeveling, ORIGINAL items): data only, read by Hunter/Weapons.luau. Each has a drawing of
+	its own (tools/blender/wk_each_g.py, the second weapon pack), and no two are alike.
+
+	WHERE THEY COME FROM
+		place = { theme, ... }   only that kind of place has it: the boss's hoard there, when it holds a
+		                         weapon at all (Weapons.roll, Weapons.ODDS.place). No shelf, no other Gate and
+		                         no smith has it; other Hunters may sell theirs at the Auction House.
+		where = "..."            that kind of place, in words (the card says it)
+		neither                  an ordinary weapon: Gates of its grade, the shelf, the Forge
+
+	WHAT THEY DO: from C-grade up most have a passive you can see (Hunter/WeaponTraits, TRAITS here; carried
+	out by server/HunterLive/GateTraits; drawn by client/GearFx). SHIFT: the parts that move with it.
+]]
+
+local function rgb(r: number, g: number, b: number): { number }
+	return { r, g, b }
+end
+local DARK, GOLD, SILVER, NAVY, LEATHER, WOOD, BRASS, IRON = rgb(34, 30, 30), rgb(255, 210, 90), rgb(222, 226, 236), rgb(30, 44, 90), rgb(110, 74, 48), rgb(150, 108, 68), rgb(206, 164, 92), rgb(120, 124, 134)
+local FIRE, FROST, BOLT, VOID, HOLY, WIND, EARTH, VENOM = rgb(255, 120, 50), rgb(170, 230, 255), rgb(255, 236, 100), rgb(150, 80, 230), rgb(255, 244, 200), rgb(150, 255, 205), rgb(214, 160, 80), rgb(130, 230, 90)
+local MANA = rgb(90, 180, 255)
+
+local G = {}
+
+G.LIST = {
+	-- ── E: what people had in the house when the first Gate opened ──
+	{ id = "caretakers_broom", name = "The Caretaker's Broom", family = "staff", grade = 1, element = "none", price = 3, c = { rgb(222, 186, 108), WOOD, rgb(150, 60, 60), MANA }, p = {}, desc = "It has swept the same hall for thirty years. The dust has started to listen." },
+	{ id = "bowl_of_small_light", name = "Bowl of Small Light", family = "orb", grade = 1, element = "none", price = 3, c = { rgb(196, 226, 240), LEATHER, BRASS, rgb(110, 200, 255) }, p = {}, desc = "A goldfish bowl. The fish has never been wrong about a Gate." },
+	{ id = "umbrella_broken", name = "Umbrella, Broken", family = "rapier", grade = 1, element = "wind", price = 2, c = { SILVER, rgb(120, 70, 40), IRON, rgb(70, 90, 160) }, p = {}, desc = "The wind won, that day. The spike is still good." },
+	{ id = "rake_hands", name = "Rake Hands", family = "claws", grade = 1, element = "earth", price = 2, c = { rgb(170, 90, 60), WOOD, IRON, EARTH }, p = {}, desc = "One garden rake, sawn in half, and a lot of string." },
+	{ id = "door_slightly_used", name = "Door, Slightly Used", family = "towershield", grade = 1, element = "none", price = 3, c = { rgb(74, 110, 150), rgb(92, 134, 176), BRASS, rgb(255, 230, 150) }, p = {}, desc = "Number seven. Nobody has got past it yet." },
+	{ id = "giants_rolling_pin", name = "The Giant's Rolling Pin", family = "warclub", grade = 1, element = "earth", place = { "pantry", "giant" }, where = "a giant's house", c = { rgb(214, 170, 116), rgb(150, 96, 60), rgb(180, 60, 50), rgb(255, 250, 238) }, p = {}, desc = "It has flattened harder things than you." },
+	{ id = "forked_slingshot", name = "Forked Slingshot", family = "sling", grade = 1, element = "none", price = 2, c = { WOOD, rgb(130, 90, 56), rgb(190, 60, 50), rgb(190, 220, 255) }, p = {}, desc = "Banned from every school in the district, for good reasons." },
+	{ id = "good_kettle", name = "The Good Kettle", family = "vessel", grade = 1, element = "holy", price = 3, c = { rgb(210, 116, 74), WOOD, BRASS, rgb(255, 250, 236) }, p = {}, desc = "Whatever is wrong, it helps to put this on first." },
+	{ id = "goose_herds_crook", name = "The Goose-Herd's Crook", family = "rod", grade = 1, element = "wind", price = 3, c = { rgb(230, 190, 100), rgb(170, 128, 84), BRASS, rgb(120, 190, 255) }, p = {}, desc = "Geese are harder than most E-rank monsters. Ask anyone who has kept them." },
+	{ id = "fence_post", name = "Two Pickets and a Rail", family = "greatsword", grade = 1, element = "earth", price = 3, c = { rgb(232, 228, 216), rgb(150, 116, 80), IRON, EARTH }, p = { len = 4.4 }, desc = "The rest of the fence is still standing. This part wanted to travel." },
+	{ id = "gleaners_cradle", name = "The Gleaner's Cradle", family = "scythe", grade = 1, element = "earth", price = 3, c = { rgb(196, 204, 210), rgb(176, 134, 86), IRON, rgb(230, 90, 70) }, p = {}, desc = "It cuts, and it catches what it cuts. Old farms knew what they were doing." },
+	-- ── D ──
+	{ id = "street_lid", name = "Street Lid", family = "roundshield", grade = 2, element = "earth", place = { "subway", "street" }, where = "a Gate under the streets", c = { rgb(96, 100, 110), LEATHER, rgb(128, 132, 142), rgb(120, 220, 255) }, p = {}, desc = "It kept the city's worst smell in for fifty years. You'll be fine behind it." },
+	{ id = "bent_street_sign", name = "One Way", family = "boomerang", grade = 2, element = "none", price = 7, c = { rgb(40, 96, 190), DARK, rgb(240, 244, 250), rgb(236, 244, 255) }, p = {}, desc = "It says ONE WAY. It comes back anyway." },
+	{ id = "fairground_sparkler", name = "The Last Sparkler", family = "wand", grade = 2, element = "fire", place = { "funfair", "toybox" }, where = "a Gate full of toys", c = { rgb(240, 90, 90), rgb(240, 236, 226), rgb(250, 220, 90), rgb(255, 216, 120) }, p = {}, desc = "Somebody lit it on the last night of the fair. It hasn't been told the fair is over." },
+	{ id = "padlock_flail", name = "The Padlock", family = "flail", grade = 2, element = "none", price = 8, c = { rgb(210, 160, 80), LEATHER, rgb(150, 154, 164), rgb(255, 210, 120) }, p = {}, desc = "The key was never found. It turned out not to need one." },
+	-- ── C ──
+	{ id = "antler_axe", name = "Autumn's Shed Crown", family = "axe", grade = 3, element = "wind", place = { "grove", "orchard", "jungle", "thornmaze" }, where = "a forest Gate", c = { rgb(196, 206, 204), rgb(92, 66, 46), rgb(222, 202, 166), rgb(150, 240, 170) }, p = {}, desc = "Something drops these every autumn. Something comes back to count them." },
+	{ id = "skiff_anchor", name = "The Skiff's Anchor", family = "chainblade", grade = 3, element = "frost", place = { "wreck", "drowned", "leviathan" }, where = "a drowned Gate", c = { rgb(118, 134, 150), rgb(96, 70, 50), rgb(170, 130, 90), rgb(120, 230, 240) }, p = {}, desc = "The boat went down. The anchor thought that was cheating." },
+	{ id = "nave_candlestick", name = "Three Small Flames", family = "scepter", grade = 3, element = "holy", place = { "cathedral", "choir", "sanctum" }, where = "a Gate somebody used to pray in", c = { rgb(214, 172, 92), rgb(80, 50, 44), GOLD, rgb(255, 214, 120) }, p = {}, desc = "Nobody remembers lighting it. Everybody remembers it lit." },
+	-- ── B ──
+	{ id = "wardrobe_shears", name = "The Wardrobe Shears", family = "hookswords", grade = 4, element = "void", place = { "opera", "mirror", "papergarden" }, where = "a Gate with a stage in it", c = { rgb(206, 212, 226), rgb(70, 30, 44), GOLD, rgb(226, 90, 130) }, p = {}, desc = "Shut, they are two good swords. Open, they are the end of the argument." },
+	{ id = "field_guide", name = "Field Guide to What Lives Below", family = "codex", grade = 4, element = "earth", c = { rgb(112, 84, 56), LEATHER, BRASS, rgb(180, 230, 255) }, p = {}, desc = "Eleven Hunters have written in it. The last page always says \"continued\"." },
+	{ id = "toadstool_parasol", name = "The Toadstool Parasol", family = "parasol", grade = 4, element = "venom", place = { "mushroom", "bog", "roots" }, where = "a Gate where things grow in the dark", c = { rgb(222, 66, 58), rgb(200, 180, 150), GOLD, rgb(190, 255, 170) }, p = {}, desc = "It was picked an hour ago and it is still growing." },
+	{ id = "mainspring_bow", name = "The Mainspring", family = "compound", grade = 4, element = "lightning", place = { "clockwork", "observatory", "hourglass" }, where = "a Gate that runs like a clock", c = { rgb(200, 150, 78), rgb(84, 56, 42), rgb(236, 206, 130), rgb(120, 220, 255) }, p = {}, desc = "Wound once, by somebody who isn't here any more. It has nine hundred years left." },
+	-- ── A ──
+	{ id = "lantern_on_a_chain", name = "The Grave-Keeper's Light", family = "kusarigama", grade = 5, element = "holy", place = { "graveyard", "crypt", "tomb", "lichtower", "kingsroad" }, where = "a Gate of the dead", c = { rgb(98, 104, 122), rgb(66, 48, 44), rgb(160, 140, 104), rgb(170, 255, 214) }, p = {}, desc = "He never let it go out. They never followed him home." },
+	{ id = "bell_jelly_lamp", name = "The Bell That Swims", family = "thurible", grade = 5, element = "frost", place = { "coral", "lilypond", "glasssea" }, where = "a Gate full of clear water", c = { rgb(206, 226, 244), rgb(50, 66, 110), rgb(240, 170, 220), rgb(150, 210, 255) }, p = {}, desc = "It drifts beside you as if there were still a sea there." },
+	-- ── S ──
+	{ id = "first_key", name = "The First Key", family = "javelin", grade = 6, element = "void", place = { "firstgate", "rift", "worldspine" }, where = "the oldest Gates", c = { rgb(226, 214, 188), rgb(52, 42, 74), GOLD, rgb(140, 190, 255) }, p = {}, desc = "Every Gate is a copy of the first one. So is every lock." },
+}
+
+-- [weapon id] = { the buff's name, its kind, its own numbers? }  (Hunter/WeaponBuffs)
+G.BUFFS = {
+	antler_axe = { "Autumn Charge", "nova" },
+	skiff_anchor = { "Undertow", "chain" },
+	nave_candlestick = { "Candle Hour", "lifesteal" },
+	wardrobe_shears = { "Loose Thread", "echo", { chance = 0.25 } },
+	field_guide = { "Weak Spot, Page 40", "mark" },
+	toadstool_parasol = { "Under the Cap", "ward" },
+	mainspring_bow = { "Tick", "haste" },
+	lantern_on_a_chain = { "Last Rounds", "mark" },
+	bell_jelly_lamp = { "Slow Tide", "lifesteal" },
+	first_key = { "Every Lock", "precision" },
+}
+
+for _, w in G.LIST do
+	w.gate = true
+end
+
+return G
