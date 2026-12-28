@@ -526,15 +526,19 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 	}
 
 	-- ══ weather ══════════════════════════════════════════════════════════════
-	-- a cloud: soft lumps of it (one body each, so it is there whatever the smoke does), and smoke about them
+	-- a cloud: lumps of smoke and nothing else, so no edge of it is ever hard. (There was a solid body in each: a
+	-- cloud of balls.) lit: how far it shines by itself, a white one
 	local function puffs(I: any, n: number, size: number, color: Color3, life: number, o: any): { BasePart }
 		local parts = {}
 		for i = 1, n do
 			local wide = (o.wide or size) * (0.8 + (i * 0.37) % 0.4)
 			local c = if i % 3 == 0 then color:Lerp(I.pal.core, o.tint or 0.3) else color:Lerp(BLACK, (i % 2) * 0.12)
-			local p = T.solid({ Name = "Cloud", Gem = "boulder", Size = V(wide, (o.flat or size * 0.5) * (0.8 + (i * 0.61) % 0.4), wide * 0.9), CFrame = F(I.at), Color = c, Material = o.mat or (if o.dark then Enum.Material.Slate else Enum.Material.SmoothPlastic), Transparency = o.tr or 0 }, life)
-			X.fog(K.lookOf(I), p, c, size, { thick = o.thick or 0.75, rate = o.rate or 7 })
-			p.Transparency = o.tr or 0 -- (fog hides what it hangs on: this one is the cloud's own body)
+			local p = K.part({ Name = "Cloud", Size = V(wide, (o.flat or size * 0.5) * (0.8 + (i * 0.61) % 0.4), wide * 0.9), CFrame = F(I.at), Color = c, Transparency = 1 }, life)
+			X.fog(K.lookOf(I), p, c, max(size, wide), { thick = o.thick or 0.75, rate = (o.rate or 7) * 1.5 })
+			local smoke = p:FindFirstChild("Fog") :: any
+			if smoke and o.lit then
+				smoke.LightEmission, smoke.LightInfluence = o.lit, 0
+			end
 			parts[i] = p
 		end
 		return parts
@@ -547,7 +551,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local high = 18
 			local dark = I.pal.dark:Lerp(Color3.fromRGB(44, 46, 60), 0.6) -- art: a storm cloud is nearly black
 			local n = K.Q(16)
-			local parts = puffs(I, n, 9, dark, left, { thick = 0.9, tint = 0.12, wide = r * 0.46, flat = r * 0.34, rate = 6, dark = true })
+			local parts = puffs(I, n, 9, dark, left, { thick = 0.9, tint = 0.12, wide = r * 0.46, flat = r * 0.34, rate = 6 })
 			local seat, lean = {}, {}
 			for i = 1, n do
 				local far = math.sqrt((i - 0.5) / n)
@@ -636,7 +640,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				local h = T.held(d, key)
 				if not h then
 					local from = if i == 1 then at else I.targets[1] or at
-					local parts = puffs(I, 5, 5, green, 7, { thick = 0.72, tint = 0.5, wide = 2.8, flat = 2.2, rate = 6, tr = 0.5 })
+					local parts = puffs(I, 5, 5, green, 7, { thick = 0.72, tint = 0.5, wide = 2.8, flat = 2.2, rate = 6 })
 					local eyes = {}
 					for j = 1, 4 do
 						local p = T.made(I, V(0.6, 1.2, 0.6), F(from), 7, "fang")

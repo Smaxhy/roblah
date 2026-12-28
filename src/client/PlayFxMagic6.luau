@@ -332,7 +332,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			end
 			-- (what it is made of: the dust of the street, thick at its foot)
 			local grey = P.deep:Lerp(P.hue, 0.45)
-			local body = M.puffs(I, K.Q(11), 7, grey, left + 0.4, { thick = 0.8, rate = 7, tint = 0.3, tr = 0.55 })
+			local body = M.puffs(I, K.Q(11), 7, grey, left + 0.4, { thick = 0.8, rate = 7, tint = 0.3 })
 			join(parts, body)
 			local rocks = {}
 			for i = 1, 7 do
@@ -1228,7 +1228,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local dark = P.deep:Lerp(Color3.fromRGB(40, 42, 54), 0.9) -- art: a sky about to break
 			local pale = dark:Lerp(Color3.fromRGB(126, 132, 156), 0.42) -- art: the edge of a storm cloud
 			local n = K.Q(24)
-			local parts = M.puffs(I, n, 9, dark, left, { thick = 0.9, tint = 0.08, wide = r * 0.4, flat = r * 0.2, rate = 5, dark = true })
+			local parts = M.puffs(I, n, 9, dark, left, { thick = 0.9, tint = 0.08, wide = r * 0.4, flat = r * 0.2, rate = 5 })
 			local seat, skin = {}, {}
 			for i = 1, n do
 				local far = math.sqrt((i - 0.5) / n)

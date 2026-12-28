@@ -51,7 +51,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 	end
 
 	-- ══ flood: the water rises ═══════════════════════════════════════════════
-	local DEEP, RISE = 2.7, 1.3 -- (how high it stands, and how soon: to your waist, and over the head of none)
+	local DEEP, RISE = 0.4, 1.3 -- (how high it stands, and how soon: over your feet, one low sheet and never a wall)
 	function R.flood(c, ab, _form)
 		local at = c.smartAim(ab.range, ab.radius * 0.5)
 		local held: { [any]: any } = {}
@@ -112,7 +112,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			end
 			age += 0.1
 			ticks += 1
-			local h = DEEP * 0.8 * math.min(1, age / RISE)
+			local h = (DEEP + 0.6) * math.min(1, age / RISE)
 			local list = H.monstersIn(at, ab.radius)
 			for _, m in list do
 				local mp = H.monsterPos(m)

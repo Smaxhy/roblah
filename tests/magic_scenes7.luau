@@ -11,7 +11,7 @@ return function(add: (any) -> (), _between: ({ number }, { number }, number) -> 
 		end,
 		what = "let it rise, then the plug",
 		want = function(r)
-			return { { r.top[1] > 1.5, "they float", r.top[1] }, { r.share[1] > 0.95 and r.share[1] < 1.35, "risen it is worth all of it" }, { r.share[4] > 0.9, "for all of them" }, { math.abs(r.up[1]) < 1, "and they are down again", r.up[1] } }
+			return { { r.top[1] > 1, "they float", r.top[1] }, { r.share[1] > 0.95 and r.share[1] < 1.35, "risen it is worth all of it" }, { r.share[4] > 0.9, "for all of them" }, { math.abs(r.up[1]) < 1, "and they are down again", r.up[1] } }
 		end,
 		shots = { 1.2, 4.05, 4.5 }, words = { "The water rises. They float and can't walk.", "Press: it runs down one hole where you aim.", "And what went down comes up again." },
 		eye = { 32, 19, 10 }, look = { 0, 3, -24 },

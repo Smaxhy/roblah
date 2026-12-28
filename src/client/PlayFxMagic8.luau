@@ -198,7 +198,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 		white = function(d, I)
 			local P = K.lookOf(I)
 			local g, R, left = floorOf(I, I.at), I.radius, d.left or 5
-			local parts = puffs(I, K.Q(15), 9, WHITE:Lerp(P.hue, 0.16), left, { thick = 0.85, tint = 0.1, wide = 8, flat = 3.4, rate = 6, mat = Enum.Material.Glacier })
+			local parts = puffs(I, K.Q(15), 9, WHITE:Lerp(P.hue, 0.06), left, { thick = 0.85, tint = 0.1, wide = 8, flat = 3.4, rate = 9, lit = 0.35 })
 			local n = #parts
 			-- (light runs about in it, never twice the same way)
 			local veins = {}
