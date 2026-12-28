@@ -18,6 +18,9 @@ The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Sec
 - DONE: Gates stand farther apart; they come a little more often; nobody random walks in with you, only your party or guild.
 - DONE: What you got is shown after every Gate and every chest.
 - DONE: Weapon boxes and high crystals are rarer.
+- DONE: One way out of a cleared Gate (the next Gate is a second key at the same light). The results wait until the boss's chest is open, and an X closes them.
+- NOW: Whoever goes down goes limp, and can be helped up while a timer runs: players and NPCs, in Gates and in the city.
+- NOW: Far better looking chests, weapon boxes and crystals.
 
 ### Fighting, skills and effects
 - DONE: Ultimates are far bigger and look it. DONE: hold the light attack without opening a menu; combos; no stuck combo hint.
@@ -53,6 +56,11 @@ The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Sec
 ### Playing together
 - DONE: Friends get a server of their own; the party plays on its highest difficulty; NPC guilds, your own guild with a logo and a name. DONE: "A Gate together?": from the title to the first monsters with a friend in a few presses.
 - DONE: Three Gates in one evening with a friend pay extra crystals; SAY THANKS; you read what your friend found; the win is yours too if you were down when the boss died.
+
+### After all of the above (the owner, Dec 28: "Do that agtee eveeythinf")
+- LATER: A better early and mid game: something new at every step from E to B rank.
+- LATER: More and harder endgame bosses.
+- LATER: Endgame arcs with scenes, the Monarchs against what counts the levels. A first draft lies in ENDGAME_ARCS.md.
 
 ### Scenes
 - DONE: The opening, boss scenes with made places, camera and animation. TEST.

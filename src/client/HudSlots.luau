@@ -314,7 +314,10 @@ function HudSlots.step()
 	local card: any = nil
 	if gate and gate:IsA("GuiObject") then
 		local p, s = gate.AbsolutePosition, gate.AbsoluteSize
-		card = { x = p.X, y = p.Y + insetOf(gate), w = s.X, h = if gate.Visible then s.Y else 0 }
+		-- (up, and not laid out yet: its height is 0 for a moment. As tall as it mostly is, or the small pieces would jump
+		-- onto it)
+		local tall = if s.Y > 20 then s.Y else 150
+		card = { x = p.X, y = p.Y + insetOf(gate), w = s.X, h = if gate.Visible then tall else 0 }
 	end
 	local touch = false
 	pcall(function()
