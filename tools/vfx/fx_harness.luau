@@ -825,9 +825,28 @@ function H.new(opts: any?)
 		debris = left
 	end
 	h.step = O.step or (1 / 60)
+	-- (smoke, fog and flames that run by themselves throw their particles at their own Rate. h.flows = true:
+	-- a picture has those too, not only what was told to Emit)
+	h.flows = false
+	local dice = 11 -- (dice of its own: an instance is another key every time it is asked for, so nothing can be owed to it)
+	local function flow(dt: number)
+		for _, d in h.workspace:GetDescendants() do
+			if d:IsA("ParticleEmitter") and d.Enabled and d.Rate > 0 then
+				dice = (dice * 16807) % 2147483647
+				local n = math.floor(d.Rate * dt + dice / 2147483647)
+				if n > 0 then
+					pcall(burstOf, d, n)
+				end
+			end
+		end
+	end
 	function h.advance(t: number)
 		while now < t - 1e-9 do
-			stepOnce(math.min(h.step, t - now))
+			local dt = math.min(h.step, t - now)
+			stepOnce(dt)
+			if h.flows and h.capture then
+				flow(dt)
+			end
 		end
 	end
 	function h.now(): number

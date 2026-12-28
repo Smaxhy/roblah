@@ -23,27 +23,53 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 	local function handOf(I: any): any
 		return K.lookOf(I)
 	end
-	-- A SHEET that covers the floor and hides it: water, ice, venom. Rounds of one colour, one over the edge
-	-- of another, so it has no straight side, and solid all through (one you see through is a pane lying there).
-	-- lay(g, k, thick): there, so far open, so deep
-	local function sheet(I: any, n: number, r: number, color: Color3, life: number, deep: number): ({ BasePart }, (Vector3, number, number?) -> ())
+	-- A SHEET that covers the floor: water, ice, snow, venom. It has no wall anywhere: three steps, each wider,
+	-- lower and paler than the one inside it, so it ends the way water ends on a beach, and every step's edge
+	-- wanders (small rounds of its own colour over a large one). Solid all through: one you see through is a
+	-- pane lying there. lay(g, k, thick): there, so far open, so deep in the middle
+	local STEPS = { { 1, 0.2, 0.42 }, { 0.84, 0.6, 0.2 }, { 0.66, 1, 0 } } -- (how wide, how high, how pale)
+	local function sheet(I: any, n: number, r: number, color: Color3, life: number, deep: number, pale: Color3?): ({ BasePart }, (Vector3, number, number?) -> ())
 		local parts, seat = {}, {}
-		for i = 1, n do
-			local far = if i == 1 then 0 elseif i <= 4 then r * 0.42 else r * (0.7 + (i * 0.29) % 0.1)
-			local s = 2 * (if i == 1 then r * 0.7 elseif i <= 4 then r * 0.5 else r * (0.22 + (i * 0.37) % 0.1))
-			local a = if i <= 4 then i * 2.1 else (i - 5) / max(1, n - 4) * 2 * pi + 0.4
-			parts[i] = T.solid({ Name = "Sheet", Shape = Enum.PartType.Cylinder, Size = V(0.2, s, s), CFrame = F(FAR), Color = color:Lerp(WHITE, (i % 3) * 0.05), Material = Enum.Material.Glacier }, life)
-			seat[i] = { round(a) * far, s, (i % 5) * 0.03 }
+		for j, step in STEPS do
+			if n > 6 or j ~= 2 then
+				local m = max(3, floor(n * (1.15 - j * 0.2)))
+				local c = color:Lerp(pale or WHITE, step[3])
+				for i = 0, m do
+					local small = min(0.3, 1.9 / m) * (0.75 + (i * 0.37) % 0.5)
+					local far = if i == 0 then 0 else r * step[1] * (0.97 - small * 0.8)
+					local s = 2 * r * step[1] * (if i == 0 then 0.94 else small)
+					table.insert(parts, T.solid({ Name = "Sheet", Shape = Enum.PartType.Cylinder, Size = V(0.1, s, s), CFrame = F(FAR), Color = c, Material = Enum.Material.Glacier }, life))
+					table.insert(seat, { round(i / max(1, m) * 2 * pi + j * 1.3) * far, s, step[2] })
+				end
+			end
 		end
 		return parts, function(g: Vector3, k: number, thick: number?)
-			local h = thick or deep
 			for i, q in seat do
 				local p, s = parts[i], q[2] * max(0.02, k)
-				p.Size = V(max(0.05, h + q[3]), s, s)
-				p.CFrame = F(g + q[1] * k + UP * ((h + q[3]) / 2)) * A(0, 0, pi / 2)
+				local h = max(0.05, (thick or deep) * q[3])
+				p.Size = V(h, s, s)
+				p.CFrame = F(g + q[1] * k + UP * (h / 2)) * A(0, 0, pi / 2)
 			end
 		end
 	end
+	-- THE FOAM on a sheet's edge: soft strokes end over end all round it, one row that lies on the edge and
+	-- breathes, one that runs in over it and is gone. lay(g, wide, y, t): so wide, so high, the clock
+	local function foamOf(I: any, n: number, color: Color3, life: number, w: number): ({ BasePart }, (Vector3, number, number, number) -> ())
+		local parts = {}
+		for i = 1, 2 * n do
+			parts[i] = T.bar(FAR, FAR + UP, if i <= n then w else w * 0.5, color, life, NEON, if i <= n then 0.15 else 0.3)
+		end
+		return parts, function(g: Vector3, wide: number, y: number, t: number)
+			for i = 1, 2 * n do
+				local on = i <= n
+				local a = i / n * 2 * pi + (if on then t * 0.05 else 0.6 - t * 0.09)
+				local half = pi / n * (if on then 1.5 else 0.8)
+				local far = wide * (if on then 0.98 + 0.03 * sin(t * 1.9 + i * 2.3) else 0.95 - 0.2 * ((t * 0.45 + (i * 0.618) % 1) % 1))
+				T.layBar(parts[i], g + round(a - half) * far + UP * y, g + round(a + half) * far * (1 + 0.03 * sin(i * 5)) + UP * y)
+			end
+		end
+	end
+	M.sheet, M.foamOf = sheet, foamOf
 	-- where the caster's feet are
 	local function footOf(I: any): Vector3
 		return I.ground(I.caster())
@@ -55,24 +81,24 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local P = handOf(I)
 			local g, R, left = floorOf(I, I.at), I.radius, d.left or 5.5
 			local deep, soon = d.width or 2.7, d.time or 1.3
-			-- (deep water, as high as your waist; swells run round on it, white where they break; at its edge it rolls
-			-- out over the floor)
-			local bed, layBed = sheet(I, K.Q(13), R, P.deep:Lerp(P.hue, 0.5), left, deep)
+			-- (one low sheet of water over all of the floor, no more than wet stone at its edge and over your feet in its middle;
+			-- swells run round on it with the light on them, and foam lies on its edge and comes and goes)
+			local bed, layBed = sheet(I, K.Q(15), R, P.deep:Lerp(P.hue, 0.55), left, deep, P.hot:Lerp(WHITE, 0.4))
 			local rows = 5
 			local m = K.Q(9)
 			local tops = {}
 			for i = 1, rows * m do
 				tops[i] = T.bar(FAR, FAR + UP, 0.5 - (i % 3) * 0.1, if i % 3 == 0 then WHITE:Lerp(P.hot, 0.4) else P.hue, left, NEON, 0.12)
 			end
-			local n = K.Q(28)
-			local surf = {}
-			for i = 1, n do
-				surf[i] = T.made(I, V(1.5, 4, 1.2), F(FAR), left, "double")
-			end
+			local surf, laySurf = foamOf(I, K.Q(22), WHITE:Lerp(P.hot, 0.2), left, 1.9)
 			local parts = {}
 			join(parts, bed)
 			join(parts, tops)
 			join(parts, surf)
+			-- (spray hangs over the edge, low)
+			for i = 1, K.Q(8) do
+				X.fog(P, K.part({ Name = "Spray", Size = V(R * 0.5, 0.6, R * 0.5), CFrame = F(g + round(i / 8 * 2 * pi) * R * 0.95 + UP * 0.5), Transparency = 1, Color = WHITE }, left * 0.8), WHITE:Lerp(P.hot, 0.25), 3.4, { thick = 0.4, rate = 6 })
+			end
 			local h
 			h = T.stand(d, "lake", parts, left, function(s, _dt, t)
 				local k = if s.gone then clamp((t - s.gone) / s.over, 0, 1) else 0
@@ -81,25 +107,17 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				local come = out(min(1, t / soon))
 				local wide = R * (0.3 + 0.7 * come) * (1 - 0.86 * e)
 				local h_ = deep * come * (1 - e * 0.8)
-				layBed(mid, wide / R, h_ + sin(t * 2.4) * 0.12)
+				layBed(mid, wide / R, h_ + sin(t * 2.4) * 0.05)
 				local spin = t * 0.3 + e * 7
 				for i = 1, rows * m do
 					local row = (i - 1) % rows
 					local far = wide * (0.16 + row * 0.19)
 					local a = floor((i - 1) / rows) / m * 2 * pi + row * 0.7 + spin * (1.7 - row * 0.25)
 					local L = (0.6 + 0.35 * sin(i * 3)) * min(1.2, 6.5 / max(3, far))
-					local y = h_ + 0.34 + sin(t * 3 + i * 1.9) * 0.16
+					local y = h_ * (if row < 3 then 1 else 0.62) + 0.2 + sin(t * 3 + i * 1.9) * 0.08
 					T.layBar(tops[i], mid + round(a) * far + UP * y, mid + round(a + L) * (far + 0.7) + UP * y)
 				end
-				for i = 1, n do
-					-- (each piece of the rim runs out, breaks and comes again)
-					local a = i / n * 2 * pi + spin * 0.3
-					local q = (t * 0.8 + (i * 0.618) % 1) % 1
-					local way = round(a)
-					local size = sin(q * pi)
-					surf[i].Size = V(1.5, max(0.4, wide * 0.3 * (0.4 + 0.6 * size)), 0.5 + 0.9 * size)
-					surf[i].CFrame = look(mid + way * wide * (0.96 + q * 0.12) + UP * (h_ * (0.9 - q * 0.7)), V(-way.Z, 0, way.X)) * LAY
-				end
+				laySurf(mid, wide * 1.02, h_ * 0.3 + 0.22, t)
 			end)
 			h.over = 0.7
 			X.wave(P, g, I.dir, R, R * 0.9, { speed = 60 })
@@ -118,7 +136,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			-- (the hole, and the long arms of water that run down it)
 			local parts, lay = pool(I, 5, I.radius * 0.24, BLACK, time + 0.4)
 			T.stand(d, "hole", parts, time + 0.3, function(_s, _dt, t)
-				lay(hole + UP * (2.75 * (1 - min(1, t / time) ^ 2) + 0.05), out(min(1, t / 0.3)))
+				lay(hole + UP * (1.1 * (1 - min(1, t / time) ^ 2) + 0.05), out(min(1, t / 0.3)))
 			end)
 			for i = 1, K.Q(12) do
 				local a = i / 12 * 2 * pi
@@ -177,24 +195,19 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local g, R, left = floorOf(I, I.at), I.radius, d.left or 5.5
 			local parts = {}
 			-- (the ground goes white: snow lies there, and drifts creep over it with the wind)
-			local ground, layGround = sheet(I, K.Q(11), R, SNOW:Lerp(ICE, 0.3), left, 0.3)
+			local ground, layGround = sheet(I, K.Q(13), R, SNOW:Lerp(ICE, 0.12), left, 0.5)
 			join(parts, ground)
 			local n = K.Q(14)
 			local drifts = {}
 			for i = 1, n do
 				local s = 3 + (i * 0.61) % 2.6
-				drifts[i] = T.solid({ Name = "Drift", Gem = "boulder", Size = V(s * 1.6, s * 0.34, s * 0.9), CFrame = F(FAR), Color = SNOW, Material = Enum.Material.Glacier }, left)
+				drifts[i] = T.solid({ Name = "Drift", Shape = Enum.PartType.Cylinder, Size = V(0.7, s, s), CFrame = F(FAR), Color = SNOW, Material = Enum.Material.Glacier }, left)
 			end
 			join(parts, drifts)
 			-- (and veils of it blow across, low and long)
-			local veils = {}
-			for i = 1, K.Q(10) do
-				local p = K.part({ Name = "Veil", Size = V(6, 3, 6), CFrame = F(FAR), Transparency = 1, Color = SNOW }, left + 1)
-				X.fog(P, p, SNOW, 9, { thick = 0.6, rate = 12 })
-				veils[i] = p
-			end
+			local veils = puffs(I, K.Q(10), 9, SNOW, left, { thick = 0.6, tint = 0.05, wide = 6, flat = 3, rate = 8, lit = 0.35 })
 			-- (low clouds of it roll along with the wind, white all through)
-			local rolls = puffs(I, K.Q(7), 5, SNOW, left, { thick = 0.8, tint = 0.05, wide = 5, flat = 3, rate = 8, tr = 1 })
+			local rolls = puffs(I, K.Q(7), 5, SNOW, left, { thick = 0.8, tint = 0.05, wide = 5, flat = 3, rate = 8, lit = 0.35 })
 			join(parts, veils)
 			join(parts, rolls)
 			local h
@@ -208,7 +221,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 					local across = ((i * 0.618) % 1 * 2 - 1) * R * 0.86
 					local reach = sqrt(max(1, R * R * 0.86 - across * across))
 					local q = (i * 0.37 + t * 0.06) % 1
-					drifts[i].CFrame = look(g + side * across + dir * (q * 2 - 1) * reach + UP * (0.3 - 1.4 * (1 - come * sin(q * pi))), side)
+					drifts[i].CFrame = F(g + side * across + dir * (q * 2 - 1) * reach + UP * (0.26 - 0.8 * (1 - come * sin(q * pi)))) * A(0, 0, pi / 2)
 				end
 				for i, p in veils do
 					local across = ((i * 0.41) % 1 * 2 - 1) * R * 0.8
@@ -262,7 +275,9 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local dir = K.flat(I.dir)
 			local side = V(-dir.Z, 0, dir.X)
 			-- (one wall of it, from one side of the field to the other)
-			X.wave(P, g - dir * R, dir, R * 2.3, R * 1.7, { speed = R * 2.2 / time })
+			for j = 0, 4 do
+				X.dust(P, g + dir * R * (j * 0.45 - 0.9), R * 0.8, { n = 5, t0 = j * time * 0.18 })
+			end
 			for i = 1, K.Q(20) do
 				local across = ((i * 0.618) % 1 * 2 - 1) * R
 				local reach = sqrt(max(1, R * R - across * across))
@@ -312,12 +327,9 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			for i = 1, K.Q(10) do
 				add(round(i / 10 * 2 * pi + 0.2), clamp(r * 0.75, 9, 13), 6 - (i % 3) * 1.5, 3.2, 0.22, (i % 3) * 0.24 - 0.1)
 			end
-			-- (snow lies where it is flat: under your feet, and on its shoulders)
+			-- (snow blows off the top, under your feet, and off its shoulders)
 			local caps = #parts
-			for i = 1, 5 do
-				local s = if i == 1 then 5.4 else 3
-				table.insert(parts, T.solid({ Name = "Cap", Gem = "boulder", Size = V(s, s * 0.34, s), CFrame = F(FAR), Color = SNOW, Material = Enum.Material.Glacier }, left))
-			end
+			join(parts, puffs(I, 5, 3.4, SNOW, left, { thick = 0.85, tint = 0.05, wide = 3.4, flat = 1.6, rate = 9, lit = 0.35 }))
 			T.stand(d, "peak", parts, left, function(s, dt, t)
 				local k = min(1, t / 0.26)
 				local come = 1 - (1 - k) ^ 3
@@ -357,12 +369,10 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local parts, seat = {}, {}
 			for i = 1, n do
 				local s = 1.3 + (i * 0.61) % 1.7
-				parts[i] = if i % 3 == 0
-					then facet(I, V(1.05, s * 1.7, 1.05), F(FAR), time + 1.8, "double", ICE:Lerp(WHITE, 0.2))
-					else T.solid({ Name = "Snow", Gem = "boulder", Size = V(s * 1.35, s, s * 1.2), CFrame = F(FAR), Color = SNOW:Lerp(ICE, (i % 2) * 0.25), Material = Enum.Material.Glacier }, time + 1.8)
+				parts[i] = facet(I, V(0.9 + (i % 3) * 0.25, s * 1.6, 1.05), F(FAR), time + 1.8, "double", ICE:Lerp(WHITE, 0.15 + (i % 3) * 0.3))
 				seat[i] = { ((i * 0.618) % 1 * 2 - 1) * w * 0.8, (i * 0.37) % 0.34, 0.72 + (i * 0.23) % 0.28 }
 			end
-			local haze = puffs(I, K.Q(6), 6, SNOW, time + 0.7, { thick = 0.9, tint = 0.1, wide = 5, flat = 3.4, rate = 14, tr = 1 })
+			local haze = puffs(I, K.Q(8), 6, SNOW, time + 0.7, { thick = 0.95, tint = 0.05, wide = 5, flat = 3.4, rate = 20, lit = 0.35 })
 			join(parts, haze)
 			local function down(k: number, across: number): Vector3
 				-- (a third of the way it is still on the peak's side)
@@ -802,7 +812,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local r, left = I.radius, d.left or 5.6
 			local dark = P.deep:Lerp(Color3.fromRGB(44, 46, 60), 0.88) -- art: a thundercloud from below
 			local n = K.Q(15)
-			local parts = puffs(I, n, 8, dark, left, { thick = 0.9, tint = 0.1, wide = r * 0.5, flat = r * 0.22, rate = 5, dark = true })
+			local parts = puffs(I, n, 8, dark, left, { thick = 0.9, tint = 0.1, wide = r * 0.5, flat = r * 0.22, rate = 5 })
 			local seat = {}
 			for i = 1, n do
 				local far = sqrt((i - 0.5) / n)
@@ -913,7 +923,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local g, R, left = floorOf(I, I.at), I.radius, d.left or 5.5
 			local dark = P.deep:Lerp(P.hue, 0.22)
 			local n = K.Q(16)
-			local parts = puffs(I, n, 8, dark, left, { thick = 0.85, tint = 0.16, wide = min(9, R * 0.36), flat = 2.6, rate = 5, dark = true })
+			local parts = puffs(I, n, 8, dark, left, { thick = 0.85, tint = 0.16, wide = min(9, R * 0.36), flat = 2.6, rate = 5 })
 			T.stand(d, "cloud", parts, left, function(_s, _dt, t)
 				local come = out(min(1, t / 0.6))
 				for i, p in parts do
@@ -945,7 +955,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				T.drop(d.n, "pool" .. tostring(k), 0.12)
 			end
 			local left = 5
-			local parts, lay = sheet(I, 5, r, P.deep:Lerp(P.hue, 0.42), left, 0.3)
+			local parts, lay = sheet(I, 5, r, P.deep:Lerp(P.hue, 0.42), left, 0.3, P.hue)
 			local n = clamp(floor(r * 2.4), 7, 20)
 			local edge, put = rim(n, 0.3, P.hue, left, 0.05)
 			join(parts, edge)
