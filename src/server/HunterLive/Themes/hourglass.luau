@@ -75,7 +75,7 @@ return function(K)
 				b:flat(room, 0, room.D / 2, 0.8, math.min(room.W, room.D) * 0.8, BRASS, M.Metal, 0.1, a)
 			end
 			for _ = 1, 4 do
-				b:flat(room, r(-room.W / 3, room.W / 3), r(16, room.D - 16), r(9, 18), r(6, 11), SAND, M.Sand, 0, r(0, 3))
+				b:pool(room:at(r(-room.W / 3, room.W / 3), 0, r(16, room.D - 16)), r(9, 16), SAND, M.Sand, 0, SAND:Lerp(room.S.floor[1], 0.6))
 			end
 		end,
 		hang = function(b: any, room: any, at: Vector3): BasePart

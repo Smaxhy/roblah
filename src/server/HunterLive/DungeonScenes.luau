@@ -158,7 +158,7 @@ local function track(c: any, color: Color3, mat: Enum.Material, wide: number, n:
 			local len = math.sqrt(dx * dx + dz * dz)
 			table.insert(out, { x = (x + px) / 2, z = (z + pz) / 2, yaw = yaw, len = len })
 			if not (o and o.bare) then
-				c.flat((x + px) / 2 + c.r(-1.5, 1.5), (z + pz) / 2, wide * c.r(0.8, 1.16), len + wide * 0.22, yaw + c.r(-0.1, 0.1), color:Lerp(c.S.floor[1], c.r(0.2, 0.4)), mat)
+				c.flat((x + px) / 2 + c.r(-1.5, 1.5), (z + pz) / 2, wide * c.r(0.9, 1.08), len + wide * 0.22, yaw + c.r(-0.05, 0.05), color:Lerp(c.S.floor[1], c.r(0.45, 0.6)), mat) -- (a trodden way, not pale slabs laid across each other)
 			end
 		end
 		px, pz = x, z

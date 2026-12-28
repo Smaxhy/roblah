@@ -625,6 +625,13 @@ local function driver()
 				wait(0.25)
 			end
 			local broke, left, n, most = "", "", 0, 0
+			-- (another hall of this Gate may have one of its own standing already: only what this hall's adds is looked at)
+			local stood = {}
+			for _, x in inst.layout.model:GetDescendants() do
+				if x:GetAttribute("Turn") == "own" then
+					stood[x] = true
+				end
+			end
 			for place, e in Turns.Own.OF do
 				n += 1
 				room.turn = { id = "own", own = e }
@@ -649,7 +656,7 @@ local function driver()
 				end
 				D.turns.cleared(inst, room)
 				for _, x in inst.layout.model:GetDescendants() do
-					if x:GetAttribute("Turn") == "own" then
+					if x:GetAttribute("Turn") == "own" and not stood[x] then
 						left ..= " " .. place
 						break
 					end
@@ -666,7 +673,7 @@ local function driver()
 	if only == nil or only == "boss" then
 		print("4. what a run is made of")
 		local runs, chosen, dull, thin = {}, 0, 0, 0
-		for k = 1, 5 do
+		for k = 1, 10 do -- (ten Gates: of five, one in ten had one thing each by plain luck)
 			local inst = open(3, "lamps")
 			if inst then
 				local free = 0
@@ -684,8 +691,8 @@ local function driver()
 				wait(0.3)
 			end
 		end
-		print("        five C-rank Gates: " .. table.concat(runs, " | "))
-		check(chosen >= 6 and thin == 0 and dull == 0, "every plain hall has something going on in it", dull .. " without, " .. thin .. " Gates with none")
+		print("        ten C-rank Gates: " .. table.concat(runs, " | "))
+		check(chosen >= 12 and thin == 0 and dull == 0, "every plain hall has something going on in it", dull .. " without, " .. thin .. " Gates with none")
 		-- how the boss is found
 		local moods, same = {}, 0
 		local last = nil

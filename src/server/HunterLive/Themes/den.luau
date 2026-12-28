@@ -35,7 +35,7 @@ return function(K)
 			b:sides(room, 26, function(base, i)
 				local at = base * CFrame.new(r(-4, 4), 0, -r(5, 6.5))
 				if (i + room.index) % 2 == 0 then
-					b:deco(V3(r(9, 12), 0.4, r(6, 8)), at * CFrame.new(0, 0.12, 0) * CFrame.Angles(0, r(-0.3, 0.3), 0), STRAW, M.Fabric, { name = "Straw", role = "stick_bundle" })
+					b:deco(V3(r(9, 12), 0.4, r(6, 8)), at * CFrame.new(0, 0.12, 0) * CFrame.Angles(0, r(-0.3, 0.3), 0), STRAW:Lerp(rgb(120, 104, 76), 0.4), M.Fabric, { name = "Straw", role = "stick_bundle" })
 				else
 					b:deco(V3(2.6, 2.6, 2.6), at * CFrame.new(0, 1, 0), BONE, M.SmoothPlastic, { shape = BALL, name = "Skull" })
 					b:deco(V3(5, 1.6, 3), at * CFrame.new(2.4, 0.6, 0.6) * CFrame.Angles(0, r(0, 3), 0), dark(BONE, 0.1), M.SmoothPlastic, { name = "Bones", role = "bone_pile" })

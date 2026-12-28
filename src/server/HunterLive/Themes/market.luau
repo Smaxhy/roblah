@@ -34,10 +34,13 @@ return function(K)
 		pieces = { pillar = "log", cover = "crate" },
 		dress = function(b: any, room: any)
 			local r = b.rand
+			room.rugSpots = {} -- (before a stall is where a rug lies: DungeonBuilder.layRugs)
 			-- stalls down both walls, sacks and barrels between
 			b:sides(room, 21, function(base, i)
 				if (i + room.index) % 3 ~= 0 then
 					stall(b, base, i + room.index)
+					local at = room:cf(0, 0, 0):PointToObjectSpace((base * CFrame.new(0, 0, -14)).Position)
+					table.insert(room.rugSpots, { at.X, -at.Z })
 				else
 					for k = 0, 1 do
 						b:post((base * CFrame.new(-3 + k * 4.4, 0, -3.2)).Position, 4.2, 3.2, rgb(96, 66, 40), M.Wood, { name = "Barrel" })
@@ -51,10 +54,6 @@ return function(K)
 					b:box(base * CFrame.new(0, 5, 0), 3.4, 3.4, 3.4, rgb(104, 76, 48), M.WoodPlanks, 2.4, r(-0.5, 0.5))
 				end
 			end)
-			-- rugs down the trodden road
-			for k = 1, math.floor(room.D / 30) do
-				b:flat(room, r(-3, 3), k * 30 - 10, r(12, 16), r(9, 12), CLOTH[(k % #CLOTH) + 1], M.Fabric, 0, r(-0.2, 0.2))
-			end
 			-- strings of lanterns across the cave, high up
 			for k = 1, math.max(2, math.floor(room.D / 40)) do
 				local z = room.D * (k - 0.5) / math.max(2, math.floor(room.D / 40))

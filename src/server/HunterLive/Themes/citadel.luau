@@ -57,7 +57,7 @@ return function(K)
 				b:brazier(base, rgb(120, 200, 255), 4, 6)
 			end)
 			-- the floor: polished ice, a runner of blue, frost glyphs worn faint
-			b:flat(room, 0, room.D / 2, 12, room.D - 4, BANNER, M.Fabric)
+			b:runner(room, 12, room.D - 4, BANNER, rgb(150, 164, 180))
 			for _ = 1, 3 do
 				b:disc(room:at(r(-room.W / 3, room.W / 3), 0, r(18, room.D - 18)), r(10, 16), ICE, M.Neon, 0.75)
 			end

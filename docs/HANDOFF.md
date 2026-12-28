@@ -2024,6 +2024,12 @@ toadstool, a ribcage, a chief's tent...), and since 28 December every other kind
 drawing, with a short pen (`p.s` solid, `p.d` to look at, `p.l` a light): how big it is is measured from it. See them all,
 two places to a picture: `lune run tools/blender/world_shots.luau -- out.json stands forge,toybox`.
 
+**Cloth and pools on the floors** (`DungeonBuilder`: `Builder:rug`, `:runner`, `:pool`, `layRugs`): no bare sheet of one
+color. A rug has a hem, a worn field and a pattern (at most five in a hall, none half under another, before a stall, before
+what stands out on the floor, or on the way to the next door); a runner has its hem and bands across it; a pool has a shore.
+A market hall has one of its stands (a well, a stall, a cart) in its middle (`Stands.MIDDLE`). Hazard marks and seals keep
+their own plain color: they are read, not looked at. Test: `tests/dungeon_cloth_check`.
+
 **A hall that goes somewhere** (`HunterLive/DungeonRide.luau`, `client/DungeonRide.luau`, 28 December): in some Gates one
 hall is a ride. You step on, press nothing, and it leaves: a mine cart, a train, a barge, a sled, a wagon, a slag cart, a
 raft of rock, a belt (`Ride.KIND` says which place has which). Half way there is a fork, and whoever stands to the left or

@@ -49,7 +49,7 @@ return function(K)
 				end
 			end)
 			-- ash heaped in the aisles, embers in it, a carpet burned through
-			b:flat(room, 0, room.D / 2, 14, room.D - 4, rgb(90, 40, 40), M.Fabric)
+			b:runner(room, 14, room.D - 4, rgb(116, 58, 50))
 			for _ = 1, 3 do
 				local at = room:at(r(-room.W / 3, room.W / 3), 0, r(14, room.D - 14))
 				b:disc(at, r(10, 18), ASH, M.Sand, 0)

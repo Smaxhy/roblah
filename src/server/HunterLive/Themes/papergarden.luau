@@ -60,7 +60,9 @@ return function(K)
 				tree(b, (base * CFrame.new(0, 0, -6)).Position, r(16, 20), i)
 			end)
 			-- a sheet of writing for a path, and cranes on strings
-			b:flat(room, 0, room.D / 2, 14, room.D - 8, rgb(246, 238, 220), M.SmoothPlastic)
+			b:sheet(room, 0, room.D / 2, 15.6, room.D - 8, 0.05, INK, M.SmoothPlastic)
+			b:sheet(room, 0, room.D / 2, 14, room.D - 8, 0.058, rgb(214, 204, 180), M.SmoothPlastic)
+			room.runner = true
 			for k = 1, math.floor(room.D / 22) do
 				b:flat(room, r(-3, 3), k * 20, r(1, 7), 1, INK, M.SmoothPlastic, 0, r(-0.6, 0.6))
 			end

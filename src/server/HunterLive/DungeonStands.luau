@@ -21,6 +21,7 @@ local UP = A(0, 0, math.rad(90)) -- (a cylinder stood on its end)
 local LANE, BAND = 15, 10 -- (the way through; what stands along a wall)
 
 Stands.SIZE = { 1.1, 1.7, 118 } -- (least, most, and the hall, by its shorter side, in which one is as big as it is written)
+Stands.MIDDLE = { market = true } -- (the first of these stands as near its hall's middle as the way through leaves it: you walk round it)
 Stands.PARTS = 56 -- the most one room's take
 Stands.APART = 40 -- from one to the next
 
@@ -447,7 +448,7 @@ function Stands.build(b: any, room: any, mark: any): number
 			end
 		end
 		for _, q in own do
-			if (V3(q.x, 0, q.z) - V3(x, 0, z)).Magnitude < Stands.APART then
+			if (V3(q.x, 0, q.z) - V3(x, 0, z)).Magnitude < (if q.middle then 27 else Stands.APART) then
 				return false
 			end
 		end
@@ -457,22 +458,25 @@ function Stands.build(b: any, room: any, mark: any): number
 	local most = if boss then 2 elseif W * D > 50000 then 4 elseif W * D > 24000 then 3 else 2
 	local first = math.floor(math.abs(room.zNear) / 7 + (room.index or 1)) % #list
 	local side = if r(0, 1) < 0.5 then -1 else 1
+	if Stands.MIDDLE[b.theme] and r(0, 1) < 0.45 then
+		first = 0
+	end
 	local lane = if boss then 24 else LANE
 	local along: { number } = if boss then { 0.44, 0.3, 0.54, 0.38, 0.5, 0.34, 0.26 } else { 0.36, 0.64, 0.5, 0.25, 0.75, 0.43, 0.57, 0.3, 0.7, 0.2, 0.8, 0.395, 0.605, 0.465, 0.535 }
 	-- a place for one of them: where it stands, its turn and how big; as big as the hall asks first, smaller where that won't fit
-	local function place(kind: any): (number?, number?, number?, number?)
+	local function place(kind: any, middle: boolean?): (number?, number?, number?, number?)
 		local k = math.min(size0, (room.H - 5) / kind[4])
 		if kind[1] * k > W * 0.1 + 3 and not boss then
 			k = math.max(1, (W * 0.1 + 3) / kind[1])
 		end
-		for _, try in { { k, 14 }, { k, 10 }, { math.min(k, 1.25), 9 }, { math.min(k, 1), 8 } } do
+		for _, try in { { k, 14 }, { k, 10 }, { math.min(k, 1.25), 9 }, { math.min(k, 1), 8 }, if middle then { math.min(k, 0.84), 6 } else nil } do
 			for _, turn in { 0.35, math.pi / 2, -0.35 } do
 				local hx = (math.abs(math.cos(turn)) * kind[1] + math.abs(math.sin(turn)) * kind[2]) * try[1]
 				local hz = (math.abs(math.sin(turn)) * kind[1] + math.abs(math.cos(turn)) * kind[2]) * try[1]
 				-- (well out on the floor first; then nearer the wall; then along it)
-				for _, f in along do
+				for _, f in if middle then { 0.5, 0.54, 0.46, 0.58, 0.42, 0.62, 0.38, 0.66, 0.34, 0.7, 0.3 } else along do
 					for _, sx in { side, -side } do
-						for _, reach in { 0.2, 0.26, 0.32, 0.38 } do
+						for _, reach in if middle then { 0, 0.2 } else { 0.2, 0.26, 0.32, 0.38 } do
 							local x = sx * math.clamp(W * reach, lane + hx, math.max(lane + hx, W / 2 - BAND - 1 - hx))
 							if clear(x, D * f, hx, hz, try[2]) then
 								return x, D * f, turn, try[1]
@@ -489,18 +493,19 @@ function Stands.build(b: any, room: any, mark: any): number
 		if #own >= most then
 			break
 		end
+		local middle = Stands.MIDDLE[b.theme] == true and #own == 0
 		local which = (first + n) % #list + 1
 		local kind = list[which]
 		if b.count - start + kind[3] > Stands.PARTS then
 			continue
 		end
-		local x, z, turn, k = place(kind)
+		local x, z, turn, k = place(kind, middle)
 		if x and z and turn and k then
-			table.insert(own, { x = x, z = z })
+			table.insert(own, { x = x, z = z, middle = middle })
 			-- (what it hangs over: nobody drops in under it, DungeonBuilder's spawnsFor)
 			local co, si = math.abs(math.cos(turn)), math.abs(math.sin(turn))
 			room.shades = room.shades or {}
-			table.insert(room.shades, { x = x, z = z, hx = (co * kind[1] + si * kind[2]) * k + 1.5, hz = (si * kind[1] + co * kind[2]) * k + 1.5 })
+			table.insert(room.shades, { stand = true, x = x, z = z, hx = (co * kind[1] + si * kind[2]) * k + 1.5, hz = (si * kind[1] + co * kind[2]) * k + 1.5 })
 			local sx = if x < 0 then -1 else 1
 			c.k = k
 			c.base = room:cf(x, 0, z) * A(0, turn * sx + (if math.abs(turn) < 1 then 0 else r(-0.08, 0.08)), 0)

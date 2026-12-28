@@ -64,7 +64,7 @@ return function(K)
 				-- shallow pools with pads in them, a lily on every other one
 				for k = 1, 6 do
 					local at = room:at((if k % 2 == 0 then 1 else -1) * r(room.W * 0.2, room.W * 0.36), 0, room.D * (k - 0.5) / 6)
-					b:disc(at, r(26, 36), WATER, M.SmoothPlastic, 0)
+					b:pool(at, r(26, 36), WATER, M.SmoothPlastic, 0, rgb(84, 92, 62))
 					b:disc(at + V3(r(-5, 5), 0.12, r(-5, 5)), r(9, 13), PAD, M.Grass, 0)
 					b:disc(at + V3(r(-9, 9), 0.14, r(-9, 9)), r(5, 8), PAD:Lerp(REED, 0.4), M.Grass, 0)
 					b:disc(at + V3(r(-6, 6), 0.2, r(-6, 6)), r(3, 4.4), PINK, M.SmoothPlastic, 0)

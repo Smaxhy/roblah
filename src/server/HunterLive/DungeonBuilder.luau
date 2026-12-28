@@ -355,6 +355,79 @@ function Builder:flatAt(at: Vector3, across: number, color: Color3, material: En
 	self:deco(V3(0.1, across, across), CFrame.new(at + V3(0, 0.055, 0)) * CFrame.Angles(0, 0, math.rad(90)), color, material, { shape = CYL, name = "FloorMark", role = false })
 end
 
+-- ── CLOTH ON THE FLOOR, AND WHAT STANDS ON IT WET ── never one bare sheet of color: a rug has a hem and a
+-- pattern, a runner its hem and bands, a pool its shore. The colors are worn ones.
+Builder.WORN = { Color3.fromRGB(126, 66, 52), Color3.fromRGB(86, 96, 62), Color3.fromRGB(142, 112, 70), Color3.fromRGB(82, 92, 110) }
+Builder.HEM = Color3.fromRGB(168, 148, 116)
+Builder.RUGS = 5 -- the most in one hall
+-- (what years of boots make of a color: some of its strength gone, a little dust in it)
+function Builder:worn(color: Color3): Color3
+	local y = color.R * 0.2126 + color.G * 0.7152 + color.B * 0.0722
+	return color:Lerp(Color3.new(y, y, y), 0.3):Lerp(Color3.fromRGB(132, 116, 96), 0.25)
+end
+-- (at its own height, not the next one's turn: a stripe is never under its rug)
+function Builder:sheet(room: any, x: number, z: number, sx: number, sz: number, y: number, color: Color3, material: Enum.Material?, yaw: number?): BasePart
+	return self:deco(V3(sx, 0.1, sz), room:cf(x, y, z) * CFrame.Angles(0, yaw or 0, 0), color, material or M.Fabric, { name = "FloorMark" })
+end
+-- a rug; false where it would lie half under another, over a hole or against a wall
+function Builder:rug(room: any, x: number, z: number, w: number, l: number, color: Color3, yaw: number?): boolean
+	local turn = yaw or 0
+	local reach = math.sqrt(w * w + l * l) / 2 + 1
+	local laid = room.rugs or {}
+	room.rugs = laid
+	if #laid >= Builder.RUGS or math.abs(x) + reach > room.W / 2 - 3 or z - reach < 4 or z + reach > room.D - 4 or (room.pits and Drops.over(room.pits, x, z, reach + 3)) then
+		return false
+	end
+	for _, q in laid do
+		if math.sqrt((q.x - x) ^ 2 + (q.z - z) ^ 2) < q.reach + reach then
+			return false
+		end
+	end
+	table.insert(laid, { x = x, z = z, reach = reach, at = room:at(x, 0, z) })
+	local at = room:cf(x, 0, z) * CFrame.Angles(0, turn, 0)
+	local hem, light = Builder.HEM, color:Lerp(Builder.HEM, 0.45)
+	local function lay(dz: number, sx: number, sz: number, y: number, c: Color3, more: number?)
+		self:deco(V3(sx, 0.1, sz), at * CFrame.new(0, y, dz) * CFrame.Angles(0, more or 0, 0), c, M.Fabric, { name = "FloorMark" })
+	end
+	lay(0, w, l, 0.14, hem)
+	lay(0, w - 1.3, l - 1.3, 0.154, color)
+	if #laid % 2 == 1 then
+		-- (a diamond in the middle, a stripe at each end)
+		local s = math.min(w, l) * 0.42
+		lay(0, s, s, 0.168, light, math.rad(45))
+		lay(l * 0.36, w - 1.3, 0.7, 0.168, hem)
+		lay(-l * 0.36, w - 1.3, 0.7, 0.168, hem)
+	else
+		-- (three broad stripes)
+		for k = -1, 1 do
+			lay(k * l * 0.28, w - 1.3, l * 0.1, 0.168, if k == 0 then hem else light)
+		end
+	end
+	return true
+end
+-- the long one down the middle of a hall: its hem both sides, bands across it
+function Builder:runner(room: any, w: number, l: number, color: Color3, hem: Color3?, hemMaterial: Enum.Material?)
+	local cloth = self:worn(color)
+	local edge = hem or Builder.HEM
+	self:sheet(room, 0, room.D / 2, w + 1.6, l, 0.06, edge, hemMaterial)
+	self:sheet(room, 0, room.D / 2, w, l, 0.074, cloth)
+	local n = math.clamp(math.floor(l / 46), 2, 6)
+	for k = 1, n do
+		self:sheet(room, 0, room.D / 2 + ((k - 0.5) / n - 0.5) * l, w, 1.1, 0.088, cloth:Lerp(edge, 0.6))
+	end
+	room.runner = true
+end
+-- a pool lying on the floor: a wet shore, and what stands in it
+function Builder:pool(at: Vector3, across: number, color: Color3, material: Enum.Material?, transparency: number?, shore: Color3?)
+	local base = self.dressing or color
+	local function round(size: number, y: number, c: Color3, m: Enum.Material, t: number?)
+		self:deco(V3(0.1, size, size), CFrame.new(at + V3(0, y, 0)) * CFrame.Angles(0, 0, math.rad(90)), c, m, { shape = CYL, transparency = t, name = "FloorMark" })
+	end
+	round(across, 0.06, shore or color:Lerp(base, 0.6):Lerp(rgb(0, 0, 0), 0.25), M.Slate)
+	round(across * 0.84, 0.076, color:Lerp(base, 0.3), material or M.Glass, transparency)
+	round(across * 0.46, 0.092, color:Lerp(base, 0.12), material or M.Glass, transparency)
+end
+
 function Builder:light(holder: BasePart, color: Color3, range: number, brightness: number?): PointLight
 	local l = Instance.new("PointLight")
 	l.Color = color
@@ -885,6 +958,10 @@ local function spawnsFor(room: any, rand: any): { Vector3 }
 			if clear and room.islands and not room:onIsland(lx, lz, 5) then
 				clear = false
 			end
+			-- (never at the edge of a hole, let alone over it)
+			if clear and Drops.over(room.pits, lx, lz, 7) then
+				clear = false
+			end
 			if clear and room.midSpot and (p - room.midSpot).Magnitude < 12 then
 				clear = false
 			end
@@ -1318,7 +1395,7 @@ THEMES.crypt = {
 		b:flat(room, 0, room.D / 2, 14, room.D - 4, rgb(62, 64, 74), M.Slate)
 		if room.kind == "boss" then
 			-- (to the tomb: a long dark red cloth, the one warm thing in the stone)
-			b:flat(room, 0, room.D / 2, 9, room.D - 14, rgb(86, 28, 32), M.Fabric)
+			b:runner(room, 9, room.D - 14, rgb(106, 44, 42), rgb(150, 128, 92))
 		end
 		b:ends(room, 22, function(base)
 			b:glow((base * CFrame.new(0, 10, -1)).Position, 1, candle, 28, 1.3, nil, "candle")
@@ -1755,10 +1832,7 @@ THEMES.throne = {
 			b:brazier(base * CFrame.new(7, 0, 0), room.S.light, 5, 6)
 		end)
 		-- the carpet, edged with gold
-		b:flat(room, 0, room.D / 2, 15, room.D - 2, cloth, M.Fabric)
-		for side = -1, 1, 2 do
-			b:flat(room, side * 8, room.D / 2, 0.8, room.D - 2, gold, M.Metal)
-		end
+		b:runner(room, 15, room.D - 2, cloth, gold, M.Metal)
 		local _ = r
 	end,
 	hang = function(b: any, room: any, at: Vector3): BasePart
@@ -4220,6 +4294,46 @@ local SCATTER_COLORS = {
 }
 
 DungeonBuilder.DETAIL, DungeonBuilder.SCATTER_COLORS = DETAIL, SCATTER_COLORS
+-- where a rug lies: on the way to the next door, before what stands out on the floor, before a stall
+function DungeonBuilder.layRugs(b: any, room: any, n: number, r: (number, number) -> number)
+	local W, D = room.W, room.D
+	local spots = {}
+	local function spot(x: number, z: number, along: boolean?)
+		table.insert(spots, { x, z, along == true })
+	end
+	if room.kind == "halls" and not room.runner then
+		spot(0, D * 0.22)
+		local to = room.exitTo
+		local gap = to and to.side ~= "far" and room.gaps and room.gaps[to.side] and room.gaps[to.side][1]
+		if gap then
+			spot((if to.side == "left" then -1 else 1) * (W / 2 - 22), gap, true)
+		else
+			spot(0, D * 0.8)
+		end
+	end
+	for _, q in room.shades or {} do
+		if room.kind == "halls" and q.stand then
+			spot(q.x - (if q.x < 0 then -1 else 1) * (q.hx + 1), q.z)
+		end
+	end
+	local stalls = room.rugSpots or {}
+	for k = 1, #stalls do -- (spread over the hall, not the first five of one wall)
+		local q = stalls[(k * 7 + (room.index or 1)) % #stalls + 1]
+		spot(q[1], q[2])
+	end
+	for k = 0, 3 do
+		spot((if k % 2 == 0 then -1 else 1) * W * 0.32, D * (0.3 + k * 0.14))
+	end
+	local laid = 0
+	for _, q in spots do
+		if laid >= n then
+			break
+		end
+		if b:rug(room, q[1], q[2], r(7, 9), r(10, 13), Builder.WORN[(laid + (room.index or 1)) % #Builder.WORN + 1], r(-0.1, 0.1) + (if q[3] then math.pi / 2 else 0)) then
+			laid += 1
+		end
+	end
+end
 local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> number, seed: number)
 	local d = S.detail or DETAIL[b.theme]
 	if not d or room.kind == "break" then
@@ -4454,15 +4568,7 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 			end
 		end
 	elseif kind == "rugs" then
-		local list = { rgb(150, 50, 40), rgb(50, 70, 130), rgb(170, 120, 40), rgb(60, 110, 70) }
-		for k = 1, fit(4, 2, 0.45) do
-			do
-				local x, z, yaw = rx(), rz(), r(-0.3, 0.3)
-				local w, l = r(10, 16), r(14, 22)
-				b:flat(room, x, z, w + 1.6, l + 1.6, trimColor, M.Fabric, 0, yaw)
-				b:flat(room, x, z, w, l, list[k], M.Fabric, 0, yaw)
-			end
-		end
+		DungeonBuilder.layRugs(b, room, fit(Builder.RUGS, 5, 0.6), r)
 	elseif kind == "straw" then
 		do
 			for _ = 1, fit(14, 1, 0.45) do
@@ -6300,6 +6406,7 @@ function DungeonBuilder.build(spec: any): any
 		for _, d in doorParts do
 			table.insert(doors, d.part)
 		end
+		room.rugs = room.rugs or {}
 		local entry = {
 			index = i,
 			kind = room.kind,
@@ -6325,6 +6432,7 @@ function DungeonBuilder.build(spec: any): any
 			highSpawns = high,
 			hazards = extra.hazards,
 			ride = room.ride, wide = room.wide, fork = room.fork, pits = Drops.world(room), fires = room.fires,
+			rugs = room.rugs, -- (laid last of all, when it is known what the budget has left)
 			-- (a boss's room: what wakes in its floor, and the pillars that can come down)
 			sleeping = room.sleeping,
 			standing = room.standing,

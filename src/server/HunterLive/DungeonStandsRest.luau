@@ -169,6 +169,26 @@ DRAW.slime = {
 	end,
 }
 DRAW.market = {
+	-- the well the market grew round: a tiled roof on two posts, the bucket half way up
+	function(p)
+		local STONE, TILE = rgb(134, 122, 106), rgb(142, 72, 52)
+		p.sc("WellStep", M.Cobblestone, rgb(112, 102, 90), 0, 0.4, 0, 12.4, 0.8)
+		p.sc("WellRing", M.Cobblestone, STONE, 0, 2.3, 0, 8.4, 3.8)
+		p.dc("WellKerb", M.Slate, rgb(164, 152, 134), 0, 4.3, 0, 9, 0.6)
+		p.dc("WellWater", M.Glass, rgb(66, 140, 156), 0, 4.55, 0, 6.6, 0.3)
+		for s = -1, 1, 2 do
+			p.d("WellPost", M.Wood, WOOD, s * 4.1, 7.4, 0, 0.9, 11.4, 0.9)
+			p.d("WellRoof", M.Brick, TILE, 0, 13.2, s * 2.2, 11.6, 0.6, 5.6, s * 0.62)
+		end
+		p.d("WellRidge", M.Wood, WOOD, 0, 14.7, 0, 12.2, 0.8, 0.8)
+		p.d("WellBeam", M.Wood, PLANK, 0, 9.6, 0, 9.6, 0.9, 0.9)
+		p.d("WellCrank", M.Metal, rgb(120, 120, 126), 5.2, 9, 0, 0.5, 2, 0.5)
+		p.d("WellRope", M.Fabric, rgb(196, 170, 120), 0.4, 7.9, 0, 0.3, 2.8, 0.3)
+		p.dc("Bucket", M.WoodPlanks, PLANK, 0.4, 5.9, 0, 2, 2)
+		p.s("Sack", M.Fabric, rgb(170, 150, 110), -4.9, 1.7, 3.8, 2.8, 2.4, 2.4, 0, 0.5, 0.1)
+		p.db("Pot", M.Sandstone, rgb(178, 92, 52), 4.9, 2, -3.4, 2.6)
+		p.l(-4.1, 6.6, -1.4, 1.4, FIRE, 34)
+	end,
 	-- a stall under its awning, the wares still out, the lamp still lit
 	function(p)
 		p.s("Counter", M.WoodPlanks, PLANK, 0, 1.8, 0, 13, 3.6, 4)
