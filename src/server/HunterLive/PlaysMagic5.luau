@@ -706,6 +706,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 	function R.kneel(c, ab, _form)
 		local down: { any } = {}
 		local over, since = false, 0
+		local most = if c.slot == "G" then 6 else 3 -- (an ultimate brings twice as many to their knees)
 		c.say("raise", { at = c.root.Position, dir = c.look, left = ab.duration + 0.5, range = ab.range })
 		local function kneels(m: any)
 			if small(m) then
@@ -764,7 +765,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 						table.insert(hit, m)
 					end
 				end
-				c.all(hit, 0.72 + 0.08 * math.max(0, #down - 1), at)
+				c.all(hit, 0.72 + 0.08 * math.clamp(#down - 1, 0, 3), at)
 				for _, m in hit do
 					if small(m) then
 						H.stun(m, 0.5)
@@ -784,7 +785,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 					kneels(m)
 				end
 			end
-			if since >= (if #down >= 3 or not any then 0.4 else 1.15) then
+			if since >= (if #down >= most or not any then 0.4 else 1.15) then
 				falls()
 				return false
 			end
@@ -806,7 +807,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 					falls()
 					return false
 				end
-				return #down < 3
+				return #down < most
 			end)
 		end
 	end

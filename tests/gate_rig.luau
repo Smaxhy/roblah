@@ -192,10 +192,21 @@ return function(t: any): any
 	end
 	-- (everybody home: the ones still in it walk out, and it is gone)
 	local function home(inst: any, players: { any })
+		local shut = {}
+		for _, chest in inst.chests or {} do
+			for _, w in players do
+				if chest.big and inst.state == "won" and D.of(w.p) == inst and not chest.opened[w.p] then
+					shut[w] = w.life.money
+				end
+			end
+		end
 		for _, w in players do
 			if D.of(w.p) then
 				D.leave(w.p)
 			end
+		end
+		for w, was in shut do
+			check(w.life.money > was, w.name .. " goes home with the boss's hoard, though they walked past it")
 		end
 		t.wait(0.5)
 		check(D.instances[inst.id] == nil, "the last one out closes the Gate")

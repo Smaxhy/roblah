@@ -478,7 +478,7 @@ for _, x in { { "sc_beastcaller_call_bear", "lift", 1, "bear" }, { "sc_beastcall
 	-- (and those who do as they are told: Hunter/PlaysHosts. The fifth: when one of them strikes)
 	{ "sc_beastcaller_knight_call", "come", 1, "knight", "strike" }, { "mo_bloom_spring_guardian", "come", 1, "treant", "swat" }, { "sc_beastcaller_great_stag", "come", 1, "stag", "rear" },
 	{ "sc_beastcaller_wild_court", "come", 4, "wolf", "bear" }, { "mo_host_vanguard_riders", "ride", 5, "rider", "" }, { "sc_beastcaller_the_host_marches", "form", 8, "knight", "push" },
-	{ "mo_host_marching_host", "rank", 4, "knight", "" }, { "mo_mountain_stone_host", "ride", 5, "golem", "" }, { "shield_wall", "form", 8, "iron", "push" },
+	{ "mo_host_marching_host", "rank", 4, "knight", "" }, { "sc_beastcaller_host_horn", "rank", 4, "knight", "" }, { "sc_beastcaller_pack_circle", "run", 2, "cub" }, { "mo_mountain_stone_host", "ride", 5, "golem", "" }, { "shield_wall", "form", 8, "iron", "push" },
 	{ "mon_tarnak_iron_legion", "rank", 4, "iron", "" }, { "tq_assault_captains_charge", "ride", 5, "rider", "" }, { "sc_phantom_walker_shade", "come", 1, "knight", "strike" } } do
 	local ab = A.byId[x[1]]
 	h.reset()

@@ -283,7 +283,8 @@ function HunterLive.start(opts: any?)
 		HunterLive.friendMarks.start({
 			event = Event, call = call, toast = toast,
 			walking = function() return HunterLive.walking == true end,
-			busy = function() return Cinematics.active() == true end,
+			-- (nor behind a Gate's results)
+			busy = function() return Cinematics.active() == true or (HunterLive.hud ~= nil and HunterLive.hud.summaryFrame ~= nil) end,
 			gate = function() local ch = player.Character return ch ~= nil and ch:GetAttribute("Dungeon") ~= nil end,
 			-- (the results are up, and their NEXT GATE says JOIN KAI already: no card over it)
 			plate = function() local h = HunterLive.hud return h ~= nil and h.nextGate ~= nil and h.s.summary ~= nil end,
@@ -1896,6 +1897,8 @@ function HunterLive.start(opts: any?)
 			toggleLock()
 		elseif action == "leave" then
 			Event:FireServer("leaveDungeon")
+		elseif action == "thank" then
+			Event:FireServer("thank")
 		elseif action == "next" then
 			-- (NEXT GATE on the results: server/HunterLive/Dungeon goOn)
 			Event:FireServer("nextGate", { stay = data and data.stay or nil, join = data and data.join or nil })
@@ -3109,6 +3112,10 @@ function HunterLive.start(opts: any?)
 			sound("city.crystal", v3(d.at), 0.7, if d.what == "chest" then 0.9 else 1.1)
 		end
 	end
+	-- a friend beside you found something good: { name, item = { id, name, rank } }
+	function COMBAT_FX.mateGot(d: any)
+		hud:mateGot(d)
+	end
 	-- you're carried through this Gate: { line, gap, share }
 	function COMBAT_FX.carried(d: any)
 		Notices.fight({ rank = 1, title = "YOU'RE BEING CARRIED", sub = string.format("You keep %d%% of what it pays. Stay close to your party.", tonumber(d.share) or 0), color = K.gold, hold = 3 })
@@ -3134,7 +3141,7 @@ function HunterLive.start(opts: any?)
 	end
 	function COMBAT_FX.revived(d: any)
 		if mine(d) then
-			Notices.fight({ rank = 3, title = "BACK ON YOUR FEET", sub = string.format("%s helped you up.", tostring(d.byName or "A teammate")), color = K.heal, hold = 2 })
+			Notices.fight({ rank = 3, title = "BACK ON YOUR FEET", sub = if d.over then "The boss is down. The win is yours too." else string.format("%s helped you up.", tostring(d.byName or "A teammate")), color = K.heal, hold = 2 })
 		elseif d.by == player.UserId then
 			Notices.fight({ rank = 1, title = "HELPED UP", sub = tostring(d.name or "Your teammate") .. " is back on their feet.", color = K.heal, hold = 1.6 })
 		end

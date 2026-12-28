@@ -126,7 +126,7 @@ return {
 		mo_dawn_lances_of_day = "locks darts",
 		-- the schools anyone may learn
 		astral_barrage = "locks stars",
-		radiant_judgement = "guided pillar",
+		radiant_judgement = "sun noon mends",
 		verdant_touch = "halves seed",
 		toxic_bloom = "halves seed",
 		thousand_stings = "locks darts",

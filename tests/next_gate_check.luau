@@ -31,8 +31,10 @@ Rig.run("next_gate_check", { hunters = if PARTY then { { "Hana", 501, 3, "fighte
 			local c = room.layout.center
 			local out = room.layout.exitCF
 			if room.task and room.task.id == "sleepers" and out then
-				crossed += if room.state == "active" and room.task.k ~= lastK then 1 else 0
-				lastK = room.task.k
+				if room.state == "active" and room.task.k ~= lastK then -- (counted as it begins: a hall may wait a moment first)
+					crossed += 1
+					lastK = room.task.k
+				end
 				-- (in by the door, then past them to the far one)
 				t.put(p, if room.state == "active" then out.Position + out.LookVector * 8 + V3.new(0, 3, 0) else (room.layout.near or c):Lerp(c, 0.3) + V3.new(0, 3, 0))
 			else
