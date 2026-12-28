@@ -237,8 +237,8 @@ local function hardest(class: string): any
 	end
 	return known[name]
 end
--- a Healer's whole casts with their lights: an A-rank who never rose with everything there is on the foe, and one
--- with SS+ on the same dummy as everybody else's
+-- a Healer's whole casts with their lights: an A-rank who never rose with everything there is on the foe; one with
+-- SS+, an S-rank with SS+ and a Monarch (SSS+) on the same dummy as everybody else's
 local function overflow(): any
 	local name = "overflow/healer"
 	if not known[name] then
@@ -252,7 +252,11 @@ local function overflow(): any
 		end
 		rig.dress({ class = "healer", rank = 5, kind = "best", up = 2 })
 		local risen, which = rig.overflow(true)
-		known[name] = { top = top, what = what, threw = threw, lights = lights, at = at, risen = risen, which = which }
+		rig.dress({ class = "healer", rank = 6, kind = "best", up = 2 })
+		local _, _, _, _, s = rig.overflow(true)
+		rig.dress({ class = "healer", rank = 6, kind = "best", up = 3 })
+		local _, _, _, _, crown = rig.overflow(true)
+		known[name] = { top = top, what = what, threw = threw, lights = lights, at = at, risen = risen, which = which, s = s, crown = crown }
 	end
 	return known[name]
 end
@@ -347,6 +351,12 @@ check(topBlowA < 40000, string.format("and its biggest plain blow, a crit, is %d
 -- (Dec 26: the awakened forms were made stronger on purpose, SSS+ most of all; an A-rank stays under 100,000)
 check(topS >= 250000 and topS < 520000, string.format("a perfect S-rank, risen all the way, lands %d", topS), topS)
 check(topS > topA * 1.4, string.format("a perfect S-rank goes well past it (%d)", topS), topS)
+do
+	-- (the lights of an S-rank's cast have a lid; a Monarch's have none, and must not get one by the way)
+	local o = overflow()
+	check(o.s.top > o.risen and o.s.top < 520000, string.format("the most an S-rank Healer with SS+ lands with a cast and its lights is %d (%s)", o.s.top, o.s.what), o.s.top)
+	check(o.crown.top > 520000, string.format("and a Monarch's lights have no lid: %d (%s)", o.crown.top, o.crown.what), o.crown.top)
+end
 do
 	local order, gap = true, true
 	local worst, spread, upLeast = 99, 0, 99
