@@ -294,15 +294,14 @@ def _(p):
 @x_("stage_ruff")
 def _(p):
     """a player's ruff: one long ribbon folded into a hundred loops round the neck"""
-    n = 24
-    for lap, (r0, r1, y, f) in enumerate(((0.44, 1.16, 1.13, 1.0), (0.44, 1.02, 1.26, 0.94))):
-        def fn(u, v, r0=r0, r1=r1, y=y, lap=lap):
-            a = 2 * math.pi * u
-            r = lerp(r0, r1, v)
-            wig = 0.10 * v * math.sin(n * a + lap * 2)
-            return V(r * math.sin(a), y + wig - 0.03 * v, -r * 0.82 * math.cos(a))
-        p.add(grid(fn, n * 3, 1, t=0.022, wrap=True), "white", flat=f)
-        p.add(tube([fn(i / (n * 3), 1.0) for i in range(n * 3)], 0.016, 3, closed=True), "gold")
+    n = 19  # (deep folds, a hand high: you should see every one from across the street)
+
+    def fn(u, v):
+        a = 2 * math.pi * u
+        r = lerp(0.46, 1.08, v)
+        return V(r * math.sin(a), 1.22 - 0.05 * v + 0.165 * v ** 0.7 * math.sin(n * a), -r * 0.84 * math.cos(a) - 0.02)
+    p.add(grid(fn, n * 6, 2, t=0.03, wrap=True), "white", flat=1.0)
+    p.add(tube([fn(i / (n * 6), 1.0) for i in range(n * 6)], 0.013, 3, closed=True), "gold")
     p.add(tube(ring_path(0.46, 0.38, 1.18, 20), 0.05, 5, closed=True), "red")
     for s in (-1, 1):
         p.add(sheet(ccw([(0, 0), (s * 0.18, 0.09), (s * 0.18, -0.09)]), FRONT(-0.98, 0, 1.0), t=0.03, b=0.01), "red")

@@ -164,6 +164,7 @@ return {
 	["x_snow_globe.silver"] = 51,
 	["x_snow_globe.snow"] = 51,
 	["x_snow_globe.wood"] = 51,
+	["x_stage_ruff.gold"] = 51,
 	["x_stage_ruff.red"] = 51,
 	["x_stage_ruff.white"] = 51,
 	["x_stamp_cuff.gold"] = 51,
