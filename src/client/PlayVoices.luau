@@ -398,6 +398,43 @@ Voices.VOICES = {
 	pools = {
 		clouds = { { "ab.nova", 0.4, 0.6 }, { "@charge", 0.4 } }, drop = { { "ab.whoosh", 0.16, 1.4 } }, pool = { { "@impact", 0.22, 1.2 } }, boil = { { "ab.charge", 0.6, 0.8 } }, burst = { { "@explosion", 1 }, { "ab.boom", 0.6, 1.1, 0.03 } },
 	},
+	mountain = {
+		hang = { { "earth.rumble", 0.9, 0.7 }, { "@charge", 0.4 } }, fall = { { "ab.whoosh.big", 1, 0.5 } }, land = { { "ab.boom", 1, 0.6 }, { "@explosion", 0.8 }, { "ab.debris", 0.9, 0.8, 0.06 } },
+		split = { { "ab.crack", 1, 0.7 } }, burst = { { "ab.boom", 1, 0.8 }, { "ab.debris", 1, 0.9, 0.04 } },
+	},
+	whitesky = {
+		white = { { "ab.nova", 0.6, 1.2 }, { "@charge", 0.4 } }, strike = { { "@impact", 0.7 } }, blind = { { "ab.charge", 0.8, 1.2 } }, down = { { "@explosion", 1 }, { "ab.boom", 1, 0.9, 0.02 } },
+	},
+	constellation = {
+		night = { { "arcane.morph", 0.6, 0.6 } }, star = { { "arcane.shimmer", 0.7, 1.2 }, { "ab.proc.mark.set", 0.4 } }, figure = { { "arcane.shimmer", 0.8, 0.8 }, { "ab.charge", 0.5, 1.2 } }, falls = { { "@explosion", 1 }, { "ab.boom", 0.8, 1, 0.03 } },
+	},
+	leafpage = {
+		page = { { "arcane.morph", 0.7, 1.1 }, { "ab.whoosh.big", 0.4, 0.6 } }, land = { { "@nova", 0.7 }, { "ab.whoosh.big", 0.5, 0.8 } }, turn = { { "ab.whoosh.big", 0.9, 0.9 } }, flung = { { "@explosion", 0.9 }, { "ab.boom", 0.5, 1.1, 0.03 } },
+	},
+	twinsuns = {
+		rise = { { "earth.rumble", 0.6, 1.1 }, { "@charge", 0.6 } }, meet = { { "@explosion", 1 }, { "ab.boom", 1, 0.7, 0.02 } },
+	},
+	bellows = {
+		stand = { { "ab.whoosh.big", 0.5, 0.6 } }, blow = { { "ab.whoosh.big", 0.8, 0.8 }, { "@beam", 0.6 } }, burn = { { "@impact", 0.5 } },
+	},
+	horizon = {
+		shot = { { "ab.release.heavy", 0.9 }, { "ab.whoosh.big", 0.6, 1.4 } }, line = { { "ab.charge", 0.7, 0.8 } }, back = { { "ab.whoosh.big", 1, 0.5 }, { "ab.boom", 0.9, 0.8, 0.1 } }, through = { { "#hit", 0.6 } },
+	},
+	skycrack = {
+		shot = { { "ab.release.heavy", 0.7 }, { "frost.shatter", 0.6, 0.7, 0.24 } }, bolt = { { "@impact", 0.9 } }, breaks = { { "ab.crack", 1, 0.6 } }, shards = { { "frost.shatter", 1, 0.6 }, { "@explosion", 0.9 }, { "ab.boom", 0.7, 0.9, 0.12 } },
+	},
+	ninth = {
+		eight = { { "arcane.morph", 0.6, 1.3 }, { "@charge", 0.4 } }, spear = { { "ab.whoosh", 0.4, 1.4 }, { "#hit", 0.4, nil, 0.12 } }, call = { { "ab.charge", 0.9, 0.7 } }, ninth = { { "ab.release.heavy", 0.8 }, { "@explosion", 1, nil, 0.1 }, { "ab.boom", 1, 0.8, 0.12 } },
+	},
+	icecrown = {
+		crown = { { "@nova", 0.8 }, { "frost.shatter", 0.4, 0.8, 0.06 } }, close = { { "earth.scrape", 0.8, 0.8 }, { "frost.shatter", 0.5, 1 } }, ring = { { "ab.crack", 0.8, 1 } }, burst = { { "frost.shatter", 1, 0.7 }, { "@explosion", 0.8 }, { "ab.boom", 0.6, 1, 0.03 } },
+	},
+	gusts = {
+		gale = { { "wind.burst", 0.6, 1.2 } }, gust = { { "wind.burst", 1, 0.8 }, { "ab.whoosh.big", 0.6 } }, bump = { { "#hit", 0.6, 0.8 } }, still = { { "ab.whoosh", 0.3, 0.7 } },
+	},
+	spearline = {
+		throw = { { "ab.release.heavy", 0.7 }, { "ab.whoosh.big", 0.5, 1.2 } }, stand = { { "@impact", 0.9 }, { "ab.boom", 0.4, 1.2 } }, line = { { "ab.proc.chain", 0.2 } }, back = { { "ab.whoosh.big", 0.9, 1.1 }, { "@beam", 0.6 } }, caught = { { "@explosion", 0.7 } },
+	},
 	turnover = {
 		stand = { { "earth.rumble", 0.45 }, { "chain.clink", LIGHT, 1.4 } }, sand = { { "earth.scrape", 0.25, 1.4 } }, turn = { { "ab.whoosh.big", 0.6, 0.8 } }, burst = { { "@impact", 0.9, 0.8 }, { "ab.debris", 0.6, 1, 0.03 } }, gone = { { "earth.scrape", LIGHT, 0.8 } },
 	},
@@ -405,7 +442,7 @@ Voices.VOICES = {
 
 -- the beats where it lands: heard there, and as heavy as the move is
 Voices.LANDS = {
-	fall = true, burst = true, land = true, cash = true, crash = true, slam = true, smash = true, meet = true, close = true, gulp = true, shatter = true, last = true, great = true, blast = true, both = true, snap = true, burn = true, off = true,
+	fall = true, burst = true, land = true, cash = true, crash = true, slam = true, smash = true, meet = true, close = true, gulp = true, shatter = true, last = true, great = true, land = true, down = true, falls = true, flung = true, shards = true, ninth = true, back = true, blast = true, both = true, snap = true, burn = true, off = true,
 }
 
 function Voices.of(play: any, ev: any, form: any?): ({ any }?, boolean)

@@ -299,7 +299,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			if over or n <= 0 then
 				return false
 			end
-			slide(T.facing(c), 0.26)
+			slide(T.facing(c), 0.78 / ab.count)
 			n -= 1
 			c.show({ pips = n, of = ab.count })
 			if n <= 0 then
@@ -313,7 +313,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			if not over and n > 0 then
 				local m = T.nearest(me, r)
 				local mp = m and H.monsterPos(m)
-				slide(if mp then flat(mp - me) else T.facing(c), 0.12 * n)
+				slide(if mp then flat(mp - me) else T.facing(c), 0.36 * n / ab.count)
 				n = 0
 			end
 			c.after(0.3, breaks)

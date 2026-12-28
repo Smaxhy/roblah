@@ -3048,6 +3048,46 @@ BEAT["rink.break"] = BEAT["encore.slam"]
 BEAT["liverod.great"] = BEAT["encore.slam"]
 BEAT["pools.clouds"] = BEAT["arcway.arch"]
 BEAT["pools.burst"] = BEAT["encore.slam"]
+-- (client/PlayFxMagic8's: a mountain, a white sky, stars you set, a page, two suns, a crown of ice)
+BEAT["mountain.hang"] = BEAT["arcway.arch"]
+BEAT["mountain.land"] = BEAT["encore.slam"]
+BEAT["mountain.burst"] = function(I, _d, R)
+	again(I, feet(I, I.at), R, 1)
+end
+BEAT["whitesky.white"] = BEAT["arcway.arch"]
+BEAT["whitesky.down"] = BEAT["encore.slam"]
+BEAT["constellation.night"] = BEAT["arcway.arch"]
+BEAT["constellation.falls"] = BEAT["encore.slam"]
+BEAT["leafpage.page"] = BEAT["arcway.arch"]
+BEAT["leafpage.flung"] = BEAT["encore.slam"]
+BEAT["twinsuns.meet"] = BEAT["encore.slam"]
+BEAT["bellows.blow"] = function(I, d, _R, W)
+	if d.k == d.of then
+		I.beaten = true
+		due(I)
+		lane(I, feet(I, I.at), flat(I.dir), tonumber(d.range) or 40, W, { quick = true })
+	end
+end
+BEAT["horizon.back"] = BEAT["prism.white"]
+BEAT["skycrack.shards"] = BEAT["encore.slam"]
+BEAT["ninth.ninth"] = function(I, _d, R)
+	I.beaten = true
+	burst(I, feet(I, I.to), R * 1.4, {})
+end
+BEAT["icecrown.crown"] = BEAT["arcway.arch"]
+BEAT["icecrown.burst"] = BEAT["encore.slam"]
+BEAT["gusts.gust"] = function(I, d, R)
+	if d.k == d.of then
+		I.beaten = true
+		burst(I, feet(I, I.at), R, {})
+	elseif due(I, 0.45) then
+		again(I, feet(I, I.at), R * 0.8, 0.5)
+	end
+end
+BEAT["spearline.stand"] = function(I, _d, R)
+	due(I)
+	again(I, feet(I, I.at), R * 2, 0.8)
+end
 BEAT["orbits.stars"] = BEAT["stormeye.ring"]
 BEAT["orbits.line"] = function(I, d, _R, W)
 	due(I)

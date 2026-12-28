@@ -230,7 +230,8 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 		return level(p, a + ab * k)
 	end
 	function R.constellation(c, ab, _form)
-		local first = c.smartAim(ab.range, ab.radius * 0.4)
+		-- (right where you aim: whoever draws wants the corner there, not on the nearest foe)
+		local first = M.aimNow(c, ab.range)
 		local stars: { Vector3 } = {}
 		local over, mine = false, 0
 		c.msg.steer = ab.duration
@@ -276,10 +277,10 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 							near = math.min(near, besideLine(mp, p, ring[i % #ring + 1]))
 						end
 						if inside(mp, ring) then
-							c.hit(m, 0.62 + 0.06 * mine, mid + V(0, 20, 0))
+							c.hit(m, 0.68 + 0.28 * mine / (ab.count - 1), mid + V(0, 20, 0))
 							table.insert(hit, m)
 						elseif near < 4 then
-							c.hit(m, 0.5 + 0.03 * mine, mid + V(0, 20, 0))
+							c.hit(m, 0.55 + 0.16 * mine / (ab.count - 1), mid + V(0, 20, 0))
 							table.insert(hit, m)
 						end
 					end
@@ -463,6 +464,8 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 	-- ══ bellows ══════════════════════════════════════════════════════════════
 	function R.bellows(c, ab, _form)
 		local n, nextAt, over = 0, 0, false
+		-- (however many blasts there are, together they come to as much)
+		local whole = 1.15 / (0.14 * ab.count + 0.015 * ab.count * (ab.count + 1))
 		c.msg.steer = ab.duration
 		c.say("stand", { at = c.root.Position, dir = c.look, left = ab.duration + 0.5 })
 		local function pump(good: boolean)
@@ -479,7 +482,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			c.show({ pips = ab.count - n, of = ab.count })
 			c.after(0.1, function()
 				local list = H.along(me, way, len, w)
-				c.all(list, (0.14 + 0.03 * k) * (if good then 1 else 0.75), me, k > 1 and k < ab.count)
+				c.all(list, (0.14 + 0.03 * k) * whole * (if good then 1 else 0.75), me, k > 1 and k < ab.count)
 				for i, m in list do
 					if i <= MOST and small(m) then
 						H.push(m, me, { knock = if k == ab.count then 46 else 16 })
@@ -584,7 +587,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			c.say("shot", { at = c.root.Position, to = p, dir = c.look, radius = ab.radius, k = k, of = ab.count, left = ab.duration + 1.4 })
 			c.after(0.3, function()
 				local list = H.monstersIn(p, ab.radius * 0.6)
-				c.all(list, 0.16, p + V(0, 20, 0), true)
+				c.all(list, 0.45 / ab.count, p + V(0, 20, 0), true)
 				c.say("bolt", { at = p, radius = ab.radius * 0.6, k = k, targets = T.spotsOf(list) })
 				if k >= ab.count then
 					over = true
@@ -657,7 +660,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 					end
 				end
 				for _, m in list do
-					c.hit(m, 0.32 + 0.05 * (stuck[m] or 0), at + V(0, 20, 0))
+					c.hit(m, 0.32 + 0.4 * (stuck[m] or 0) / ab.count, at + V(0, 20, 0))
 				end
 				flung(list, at)
 				c.say("ninth", { at = c.root.Position, to = at, radius = ab.radius, targets = T.spotsOf(list) })
@@ -680,7 +683,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 					c.after(0.14, function()
 						if m.hum.Health > 0 then
 							stuck[m] = (stuck[m] or 0) + 1
-							c.hit(m, 0.05, c.root.Position, true)
+							c.hit(m, 0.4 / ab.count, c.root.Position, true)
 						end
 					end)
 				end
@@ -727,7 +730,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			n += 1
 			busy = clock() + 0.45
 			local was = r
-			r = ab.radius * (if n == 1 then 0.7 else 0.44)
+			r = ab.radius * (1 - 0.56 * n / ab.count)
 			c.say("close", { at = at, radius = r, width = was, k = n, time = 0.2 })
 			c.show({ pips = ab.count - n, of = ab.count })
 			c.after(0.2, function()
@@ -758,8 +761,8 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 				c.all(list, bite, at, true)
 			end
 			-- (left alone it closes by itself, late, and not so hard)
-			if left < ab.duration * (0.62 - n * 0.27) and n < ab.count then
-				closes(0.16)
+			if left < ab.duration * (0.62 - n * 0.54 / ab.count) and n < ab.count then
+				closes(0.32 / ab.count)
 			end
 			return true
 		end, function(ok: boolean)
@@ -773,7 +776,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			elseif clock() < busy then
 				return true
 			elseif n < ab.count then
-				closes(0.24)
+				closes(0.48 / ab.count)
 				return true
 			end
 			bursts()
@@ -785,6 +788,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 	function R.gusts(c, ab, _form)
 		local at = c.smartAim(ab.range, ab.radius * 0.5)
 		local them: { [any]: boolean } = {}
+		local hurt: { [any]: number } = {} -- (how often one has been thrown into something)
 		local n, nextAt = 0, 0
 		c.msg.steer = ab.duration
 		c.say("gale", { at = at, dir = c.look, radius = ab.radius, left = ab.duration + 0.6 })
@@ -820,17 +824,21 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			c.after(0.12, function()
 				for i, m in list do
 					if m.hum.Health > 0 and H.monsterPos(m) then
-						c.hit(m, (if last then 0.4 else 0.19) * k, at - way * 6)
+						c.hit(m, (if last then 0.4 else 0.57 / math.max(1, ab.count - 1)) * k, at - way * 6)
 						if i <= MOST then
 							local wall = thrown(c, m, way, if last then 17 else 11, if last then 6 else 2.5, 0.42, function(o: any, where: Vector3)
-								c.hit(o, 0.05, where, true)
-								c.say("bump", { at = where })
+								if (hurt[o] or 0) < 3 then
+									hurt[o] = (hurt[o] or 0) + 1
+									c.hit(o, 0.05, where, true)
+									c.say("bump", { at = where })
+								end
 							end)
 							if wall then
 								c.after(0.4, function()
 									local mp = H.monsterPos(m)
-									if mp and m.hum.Health > 0 then
-										c.hit(m, 0.09, mp - way * 3, true)
+									if mp and m.hum.Health > 0 and (hurt[m] or 0) < 3 then
+										hurt[m] = (hurt[m] or 0) + 1
+										c.hit(m, 0.07, mp - way * 3, true)
 										H.stun(m, 0.8)
 										c.say("bump", { at = mp })
 									end

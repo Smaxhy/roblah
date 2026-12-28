@@ -64,7 +64,7 @@ PLAYS.horizon = {
 }
 -- ══ the sky cracks ══
 PLAYS.skycrack = {
-	name = "The sky cracks", like = "volley", dmg = 1.05, timing = "again", ask = "three into the sky",
+	name = "The sky cracks", like = "rain", dmg = 1.05, timing = "again", ask = "three into the sky",
 	def = {},
 	forms = {
 		shards = { def = { range = 42, radius = 9, count = 3, duration = 4 }, words = "You shoot at the sky, and it cracks. Lightning falls through the crack where you aim. The third shot breaks the sky, and its pieces come down on all of them." },

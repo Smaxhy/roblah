@@ -121,7 +121,7 @@ local PACK: any = {
 	} :: { [string]: string },
 }
 -- the rest of the pack, a file for every few plays
-for _, name in { "PlaysMagic2", "PlaysMagic3", "PlaysMagic4", "PlaysMagic5", "PlaysMagic6", "PlaysMagic7" } do
+for _, name in { "PlaysMagic2", "PlaysMagic3", "PlaysMagic4", "PlaysMagic5", "PlaysMagic6", "PlaysMagic7", "PlaysMagic8" } do
 	local more = require(script.Parent:WaitForChild(name)) :: any
 	for _, part in { "plays", "short", "carry", "moves" } do
 		for key, v in more[part] or {} do
