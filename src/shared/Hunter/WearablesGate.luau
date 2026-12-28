@@ -36,6 +36,8 @@ More.ACTS = {
 	peck = { name = "Peck", v = 0.4, every = 6, who = "x_tin_bird", el = "wind", text = "Every six seconds in a fight it flies out and pecks what you're striking: %s of a blow" },
 	snail = { name = "No Hurry", v = 0.15, every = 1, text = "Stand still in a fight and it goes for a walk round you. Its trail slows enemies by %s" },
 	hop = { name = "Hop", v = 0.35, every = 7, who = "x_frog", el = "water", text = "Every seven seconds in a fight it hops onto what you're striking and back: %s of a blow" },
+	swoop = { name = "Swoop", v = 0.65, every = 6, who = "x_owl", el = "wind", text = "Every six seconds in a fight it swoops on what you're striking: %s of a blow" },
+	dart = { name = "Hot Feet", v = 0.8, every = 6, who = "x_ember_newt", el = "fire", text = "Every six seconds in a fight it darts across what you're striking, burning: %s of a blow" },
 }
 function More.actText(id: any): string?
 	local a = More.ACTS[id]
@@ -175,6 +177,20 @@ More.PIECES = {
 	{ "night_nurse_lamp", "The Night Nurse's Lamp", "back", 3, "rare", "healer", { "mp", "hp", "regen" }, "It hangs over you on its pole, and everyone knows where to come.", "drop", "x_lamp_pole", { "manor", "nightschool", "sanctum" } },
 	{ "ear_trumpets", "Two Ear Trumpets", "ear", 3, "uncommon", "ranger", { "agi", "crit" }, "You heard that. You heard the one before it as well.", "drop", "x_ear_trumpets", { "opera", "choir", "cavern" } },
 	{ "curtain_cape", "The Curtain, Rail and All", "cape", 3, "uncommon", "assassin", { "agi", "critDmg" }, "You were hiding behind it. Then you had to leave quickly.", "drop", "x_curtain_cape", { "opera", "manor" } },
+	{ "spare_arms", "Two Spare Arms", "back", 3, "rare", "fighter", { "str", "hp" }, "From the tailor's dummy. One of them never stops waving.", "drop", "x_spare_arms", { "mirror", "market", "luggage" } },
+	{ "night_owl", "The Owl That Stayed Up", "back", 4, "epic", "ranger", { "agi", "crit", "critDmg" }, "It has turned its head right round to see who you brought.", "drop", "x_owl", { "library", "roost", "grove" }, "swoop" },
+	{ "the_rook", "The Rook", "head", 4, "rare", "tanker", { "vit", "guard", "hp" }, "It only moves in straight lines. That has always been enough.", "drop", "x_rook_helm", { "bastion", "citadel", "library" } },
+	{ "hare_feet", "The Moon Hare's Feet", "feet", 4, "rare", "ranger", { "agi", "crit" }, "Big, soft and gone. He has another pair.", "drop", "x_hare_feet", { "burrows", "snowfield", "ridge" } },
+	{ "fountain_drops", "Two Drops of the Fountain", "ear", 4, "rare", "healer", { "mp", "mana", "regen" }, "They have been about to fall for three hundred years.", "drop", "x_fountain_drops", { "sanctum", "glasswood", "lilypond" } },
+	{ "north_ring", "The Ring That Points Home", "ring", 4, "rare", "ranger", { "agi", "lck", "crit" }, "North is that way. So is dinner.", "drop", "x_ring_compass", { "wreck", "ridge", "kingsroad" } },
+	{ "ember_newt", "The Newt From the Hearth", "back", 5, "epic", "mage", { "int", "critDmg", "mana" }, "It lived in the fire until you came. Now it lives in your collar.", "drop", "x_ember_newt", { "caldera", "lavatube", "manor" }, "dart" },
+	{ "swan_collar", "The Swan Asleep", "cape", 5, "epic", "healer", { "mp", "hp", "regen" }, "Her neck round yours, her wings down your back. Don't wake her.", "drop", "x_swan", { "lilypond", "sanctum", "opera" } },
+	{ "clock_hands", "The Hands of the Clock", "wrists", 5, "epic", "assassin", { "agi", "crit", "critDmg" }, "The short one is for the hour. The long one is for them.", "drop", "x_clock_wrist", { "clockwork", "hourglass" } },
+	{ "dragonfly_wings", "Four Wings of a Dragonfly", "back", 5, "epic", "ranger", { "agi", "crit", "hp" }, "You can read through them, and the news is that you're leaving.", "drop", "x_dragonfly", { "lilypond", "bog", "glasswood" } },
+	{ "door_on_your_back", "The Door on Your Back", "back", 6, "legendary", "tanker", { "vit", "guard", "hp" }, "Oak, brass, one light behind it. It's only locked from the other side.", "drop", "x_door", { "manor", "citadel", "upturned" } },
+	{ "fallen_stones", "Two Fallen Stones", "hands", 6, "legendary", "fighter", { "str", "critDmg", "hp" }, "They fell for a million years and landed on your hands.", "drop", "x_star_stones", { "starfall", "obsidian", "dyingstar" } },
+	{ "open_lily", "The Lily That Wouldn't Close", "wrists", 6, "legendary", "healer", { "mp", "mana", "regen" }, "It opened the first time you saved somebody. It has been open since.", "drop", "x_lily_wrist", { "sanctum", "lilypond", "celestial" } },
+	{ "hawks_hood", "The Hawk's Own Hood", "head", 6, "legendary", "ranger", { "agi", "crit", "critDmg" }, "From up there everything holds still.", "drop", "x_hawk_hood", { "roost", "skyisle", "worldspine" } },
 }
 
 local STRAW, INK, GOLD, STEEL, COPPER, HIDE, BONE = "#dcb878", "#2a2b34", "gold~m", "steel~m", "#c8794a~m", "#8a5f3d", "#ece3cf"
@@ -255,6 +271,20 @@ More.LOOKS = {
 	x_lamp_pole = { spot = "pack", color = { 226, 190, 110 }, glow = { 255, 214, 120 }, paint = { wood = "#8a5f3d", iron = "#4b505c~m", glow = "#ffd777~g", glass = "#fff2cf~c", leather = HIDE, cloth = "#f2ede0", red = "#c9403a" } },
 	x_ear_trumpets = { spot = "ear", color = { 214, 164, 84 }, paint = { brass = "#dba84e~m", dark = "#6a4a26" } },
 	x_curtain_cape = { spot = "back", color = { 170, 40, 60 }, paint = { cloth = "#ad2f45", fold = "#8a2238", brass = "#dcb05c~m", gold = "#f0cf7c" } },
+	x_spare_arms = { spot = "pack", color = { 226, 190, 150 }, paint = { wood = "#e6c49a", joint = "#a8743f", steel = STEEL, leather = HIDE } },
+	x_owl = { spot = "shoulder", color = { 150, 110, 76 }, paint = { main = "#9a7350", wing = "#6f5038", face = "#ecdcc0", eye = "#ffb938", dark = INK } },
+	x_rook_helm = { spot = "head", cap = "helm", color = { 236, 226, 204 }, paint = { main = "#ece0c6", dark = "#5a4a3c", gold = GOLD } },
+	x_hare_feet = { spot = "ankle", shoes = "boots", color = { 236, 230, 224 }, paint = { fur = "#f0eae2", main = "#e4dcd2", pad = "#f0a8a8", cord = "#7a86c8" } },
+	x_fountain_drops = { spot = "ear", color = { 130, 200, 240 }, glow = { 170, 230, 255 }, paint = { silver = "silver~m", drop = "#8fd4f7~g", white = "#f3f8fc" } },
+	x_ring_compass = { spot = "hand", color = { 214, 164, 84 }, paint = { brass = "#dba84e~m", white = "paper", red = "#d8403c", dark = INK } },
+	x_ember_newt = { spot = "shoulder", color = { 220, 90, 50 }, glow = { 255, 150, 60 }, paint = { main = "#d8512e", dark = "#3a2224", glow = "#ffa23c~g" } },
+	x_swan = { spot = "back", color = { 246, 246, 250 }, paint = { white = "#f7f8fc", shade = "#dfe5f0", beak = "#f09a3c", dark = INK } },
+	x_clock_wrist = { spot = "wrist", side = "R", color = { 214, 180, 90 }, paint = { gold = GOLD, white = "paper", dark = INK, steel = STEEL, leather = "#5a2f3c" } },
+	x_dragonfly = { spot = "pack", color = { 90, 200, 200 }, glow = { 150, 240, 230 }, paint = { main = "#2f8f9a~m", wing = "#c6f2ee~c", vein = "#3aa3a6", glow = "#8ff5e4~g" } },
+	x_door = { spot = "pack", color = { 120, 76, 50 }, glow = { 255, 220, 130 }, paint = { wood = "#8f5836", panel = "#74452a", frame = "#e6dcc6", brass = "#dcb05c~m", glow = "#ffe08c~g", leather = HIDE } },
+	x_star_stones = { spot = "gloves", color = { 90, 80, 96 }, glow = { 255, 150, 90 }, paint = { stone = "#6b6272", dark = "#453e4e", glow = "#ff9c54~g" } },
+	x_lily_wrist = { spot = "wrist", side = "L", color = { 250, 236, 246 }, glow = { 255, 226, 150 }, paint = { petal = "#fbeef6", inner = "#f3b8d2", glow = "#ffe08c~g", leaf = "#6aa86a" } },
+	x_hawk_hood = { spot = "head", cap = "helm", color = { 150, 104, 66 }, paint = { main = "#9c6c44", dark = "#5a3c28", white = "#f0e6d2", beak = "#e8b040", eye = "#ffcf3c" } },
 }
 
 return More
