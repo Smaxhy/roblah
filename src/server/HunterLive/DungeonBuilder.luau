@@ -519,7 +519,7 @@ function Builder:crystals(at: Vector3, size: number, color: Color3, range: numbe
 		local w = size * (if k == 1 then 0.28 else 0.2)
 		local cf = CFrame.new(at) * CFrame.Angles(if down then math.pi else 0, k * 2.1 + r(0, 0.6), 0) * CFrame.Angles(if k == 1 then r(-0.12, 0.12) else r(0.35, 0.6), 0, 0) * CFrame.new(0, h / 2 - 0.4, 0)
 		local fn = if solid and k == 1 then self.solid else self.deco
-		local p = fn(self, V3(w, h, w), cf, pale(color, r(0, 0.3)), M.Neon, { transparency = 0.06, name = "Crystal" })
+		local p = fn(self, V3(w, h, w), cf, pale(color, r(0, 0.3)), M.Neon, { transparency = 0.32, name = "Crystal" })
 		if k == 1 and range then
 			self.glows = (self.glows or 0) + 1
 			if self.glows <= LIGHTS_PER_ROOM then
@@ -1001,14 +1001,14 @@ THEMES.cavern = {
 		local top = room.floorY + room.H
 		b:deco(V3(8, top - at.Y - 6, 8), CFrame.new(at.X, (top + at.Y + 6) / 2, at.Z) * CFrame.Angles(0, b.rand(0, 1.5), 0), rgb(34, 32, 42), M.Slate, { name = "RoofRock" })
 		b:deco(V3(1.6, 5, 1.6), CFrame.new(at + V3(1.6, 4.4, 0.8)) * CFrame.Angles(0.5, 0, 0.3), pale(room.S.light, 0.3), M.Neon, { name = "RoofCrystal" })
-		return b:deco(V3(2.4, 8, 2.4), CFrame.new(at + V3(0, 3, 0)) * CFrame.Angles(b.rand(-0.15, 0.15), 0.6, b.rand(-0.15, 0.15)), pale(room.S.light, 0.15), M.Neon, { name = "RoofCrystal" })
+		return b:deco(V3(2.4, 8, 2.4), CFrame.new(at + V3(0, 3, 0)) * CFrame.Angles(b.rand(-0.15, 0.15), 0.6, b.rand(-0.15, 0.15)), pale(room.S.light, 0.15), M.Neon, { transparency = 0.32, name = "RoofCrystal" })
 	end,
 	boss = function(b: any, room: any)
 		-- the heart of it: a fan of great crystals against the far wall
 		local r = b.rand
 		for k = -3, 3 do
 			local h = (room.H - 6) * (1 - math.abs(k) * 0.17) + r(-2, 2)
-			b:solid(V3(3.6, h, 3.6), room:cf(k * 4.6, 0, room.D - 4.5) * CFrame.Angles(0, 0.78, 0) * CFrame.Angles(0, 0, -k * 0.07) * CFrame.new(0, h / 2 - 1, 0), room.S.light:Lerp(if k % 2 == 0 then WHITE else b.accent, 0.25), M.Neon, { transparency = 0.1, name = "GreatCrystal" })
+			b:solid(V3(3.6, h, 3.6), room:cf(k * 4.6, 0, room.D - 4.5) * CFrame.Angles(0, 0.78, 0) * CFrame.Angles(0, 0, -k * 0.07) * CFrame.new(0, h / 2 - 1, 0), room.S.light:Lerp(if k % 2 == 0 then WHITE else b.accent, 0.25), M.Neon, { transparency = 0.32, name = "GreatCrystal" })
 		end
 		local heart = b:deco(V3(1, 1, 1), room:cf(0, 12, room.D - 12), WHITE, M.SmoothPlastic, { transparency = 1, name = "HeartLight" })
 		b:light(heart, room.S.light, 56, 2.2)
