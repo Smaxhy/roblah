@@ -1,14 +1,16 @@
 --[[
 	SALTWIND FROM THE MOD MENU (server/AdminTools: Latest `isle`, two rows of the page "New"): whoever tests alone
 	is at any of its four acts, and at any of its five films, with one press each.
-		lune run tests/island_menu_check
+		lune run tests/island_menu_check [jeju]     (jeju: only part 5)
 	  1. from act to act, forward: the same island goes on. Each press ends where that act begins, with the
 	     tester standing there
 	  2. each film is shown to them, in its own place in the story
 	  3. an act that is over already: the island starts again
 	  4. a press nobody waits for (they leave, it is called off): nothing goes on by itself, nothing is left
+	  5. Jeju by its own row: from act to act, and its films
 ]]
 local Rig = require("./work_rig")
+local ONLY = require("@lune/process").args[1]
 
 Rig.run("island_menu_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun", 502, 2, "healer" } }, maxSeconds = 20000 }, function(t)
 	local check, S = t.check, t.S
@@ -69,11 +71,14 @@ Rig.run("island_menu_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		end
 		check(rows.newIsle and #rows.newIsle.chips == 4 and rows.newIsle.g == "new", "four acts in the page New")
 		check(rows.newIsleFilm and #rows.newIsleFilm.chips == 5, "and five films")
+		check(rows.newJeju and rows.newJeju.p.arc == "jeju" and #rows.newJeju.chips >= 5, "and Jeju's row")
 	end
 
+	local r: any = nil
+	if ONLY ~= "jeju" then
 	print("2. from act to act")
 	local m0 = t.mark()
-	local r = press(hana, { act = 1 })
+	r = press(hana, { act = 1 })
 	check(r.ok, "act one: " .. tostring(r.toast or r.error))
 	check(until_(function()
 		return ashore(hana)
@@ -136,5 +141,33 @@ Rig.run("island_menu_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	check(press(jun, { act = 9 }).ok ~= nil, "a number it doesn't know is the nearest one")
 	R.stop()
 	t.wait(4)
+	end
+
+	print("5. Jeju")
+	do
+		local m2 = t.mark()
+		r = press(hana, { arc = "jeju", act = 1 })
+		check(r.ok and string.find(r.toast, "Mandarin", 1, true) ~= nil, "act one: " .. tostring(r.toast or r.error))
+		check(until_(function()
+			return ashore(hana)
+		end, 150) and R.run.arc == "jeju" and stage() == 0 and R.run.ops.acts.riding(), "aboard the Mandarin", stage())
+		check(until_(function()
+			safe()
+			return films(m2).crossing
+		end, 150), "and the mountain opens by itself")
+		check(press(hana, { arc = "saltwind", act = 1 }).ok ~= true, "not two islands at once")
+		local run = R.run
+		for act, want in { [2] = 1, [3] = 3, [4] = 4 } do
+			t.wait(2)
+			r = press(hana, { arc = "jeju", act = act })
+			check(r.ok and until_(function()
+				safe()
+				return stage() == want
+			end, 90) and R.run == run, "act " .. act .. ": the same island goes on", stage())
+		end
+		R.stop()
+		t.wait(6)
+		check(R.run == nil and #t.named("Island_jeju") == 0, "called off: nothing is left")
+	end
 	check(#t.h.errors == 0, "no errors", t.h.errors[1])
 end)
