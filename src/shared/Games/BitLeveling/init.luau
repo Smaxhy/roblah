@@ -79,6 +79,8 @@ require(script:WaitForChild("Matters")).install(pack)
 -- that start with somebody in the walked city (StreetTales.luau)
 require(script:WaitForChild("Tales")).install(pack)
 require(script:WaitForChild("StreetTales")).install(pack)
+-- (old cards that matter, played now and then instead of read: Played.luau)
+require(script:WaitForChild("Played")).install(pack)
 -- (the estate) the Hunter Association's standing and rules, mana crystals as crafting
 -- materials and scrolls, and very expensive assets that do something (Estate.luau,
 -- Association.luau, Crafting.luau, Assets.luau)

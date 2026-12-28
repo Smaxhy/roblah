@@ -201,7 +201,7 @@ function States.play(h, id: string, age: number, presses: { string }?, before: (
 	h.clearPending()
 	h.closeSheets()
 	life = h.serverLife()
-	life.queue, life.age = {}, age
+	life.queue, life.age, life.playedAt = {}, age, nil -- (nothing was played for years)
 	if before then
 		before(life)
 	end
@@ -1008,7 +1008,7 @@ end
 local GROUP_CLEAR = {
 	grade = "A", parts = { time = 1, hits = 0.7, falls = 1 }, par = 700, seconds = 611, streak = 3, record = true, bonus = { grade = 5, streak = 2, together = 27 },
 	evening = { n = 3, of = 3, pay = true },
-	haul = { money = 9, crystals = 2, items = { "w_crystal_longsword_1" }, xpFrom = 5200, xpTo = 5370, list = { { id = "w_crystal_longsword_1", kind = "weapon", name = "Crystal Longsword", rank = 3, n = 1 } } },
+	haul = { money = 9, crystals = 2, items = { "w_crystal_longsword_1" }, xpFrom = 5200, xpTo = 5370, list = { { id = "w_crystal_longsword_1", kind = "weapon", name = "Crystal Longsword", rank = 3, n = 1 }, { id = "w_antler_axe_1", kind = "weapon", name = "Autumn's Shed Crown", rank = 3, n = 1 } } },
 }
 -- (the powers a Gate gave, for its results plate: five is the most an A-rank Gate gives)
 local GATE_POWERS = { have = { { id = "orbs", level = 2 }, { id = "charge", level = 1 }, { id = "notyet", level = 1 }, { id = "pyre", level = 1 }, { id = "freeze", level = 1 } } }
@@ -1903,6 +1903,24 @@ local STATES = {
 		end,
 	},
 	{
+		name = "play-look-flat",
+		note = "An older card that is played now (Games/BitLeveling/Played.luau): the first flat of your own, nothing looked at yet.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "fam_moving_out", 23)
+		end,
+	},
+	{
+		name = "play-talk-baby",
+		note = "The same for a talk: your mother, and somebody new in the house.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "fam_new_sibling", 7)
+		end,
+	},
+	{
 		name = "play-look-bus",
 		note = "A card you look round on the bus: THE LAST STOP's first (Events/Tale_Bus), its bell, its sign, two things looked at.",
 		pack = "BitLeveling",
@@ -2690,7 +2708,8 @@ local STATES = {
 			local boxes = {}
 			for name, piece in (L and L.found) or {} do
 				if piece.Visible and piece.AbsolutePosition.X > -1000 then
-					boxes[name] = { x = piece.AbsolutePosition.X, y = piece.AbsolutePosition.Y, w = piece.AbsoluteSize.X, h = piece.AbsoluteSize.Y }
+					local x, y, w, tall = h.pixels(piece)
+					boxes[name] = { x = x, y = y, w = w, h = tall }
 				end
 			end
 			local names = {}
@@ -3152,6 +3171,26 @@ local STATES = {
 			h.ui("ChestPop").show({
 				title = "THE BOSS'S HOARD", what = "hoard", rank = 3, money = 240, crystals = 6, shards = 0, potions = 1, n = 1,
 				list = { { kind = "item", id = "w_frostwall_3", name = "Frostwall Pavise", rank = 3, stars = 3, n = 1, line = "C-rank shield.", better = true } },
+			})
+			h.wait(1.4)
+		end,
+	},
+	{
+		name = "moment-loot-place",
+		note = "Settled: a weapon only this kind of place has, out of its boss's hoard, and the card says so.",
+		pack = "BitLeveling",
+		after = function(h)
+			local o = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if o then
+				o:Destroy()
+			end
+		end,
+		run = function(h)
+			h.closeSheets()
+			h.ui("Alerts").clear()
+			h.ui("ChestPop").show({
+				title = "THE BOSS'S HOARD", what = "hoard", rank = 5, money = 2400, crystals = 9, shards = 0, potions = 1, n = 1,
+				list = { { kind = "item", id = "w_drawbridge_1", name = "Drawbridge", rank = 6, stars = 1, n = 1, line = "S-rank halberd, only this kind of place has it. Power 9 120, 2 480 more than yours.", better = true } },
 			})
 			h.wait(1.4)
 		end,
@@ -5185,6 +5224,17 @@ local STATES = {
 		pack = "BitLeveling",
 		run = function(h)
 			h.assert(h.press("Open_arms"), "no OPEN on the arms section")
+			h.wait(0.4)
+		end,
+	},
+	{
+		name = "legacy-keeps",
+		note = "The Legacy book, WHAT PLACES KEEP: weapons only one kind of Gate has, found and not yet found, and where to look.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("BackToBook"), "no way back to the sections")
+			h.wait(0.3)
+			h.assert(h.press("Open_keeps"), "no OPEN on what places keep")
 			h.wait(0.4)
 		end,
 	},

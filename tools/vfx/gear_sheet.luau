@@ -61,6 +61,15 @@ local SAY: { [string]: any } = {
 	warm = { at = ME, radius = 24, arm = "nave_candlestick" },
 	ring = { at = ME, radius = 9, left = 6, arm = "toadstool_parasol", t = { 0.2, 0.5, 1, 3, 5.7 } },
 }
+for how, say in require("./gear_say")(V, ME, FOE) do
+	SAY[how] = say
+end
+local function plain(v: any): any
+	return if typeof(v) == "Vector3" then P(v) else v
+end
+-- (what stays over a head: the attribute the server sets)
+local OVER = { flames = { "GearFlames", 3 }, moon = { "GearMoon", 6 }, stars = { "GearStars", 5 } }
+SAY.moon = { arm = "thin_moon" }
 local list = {}
 if #want == 0 then
 	for how in SAY do
@@ -68,6 +77,7 @@ if #want == 0 then
 	end
 	table.sort(list)
 	table.insert(list, "flames")
+	table.insert(list, "stars")
 else
 	list = want
 end
@@ -92,13 +102,20 @@ for _, how in list do
 	end
 	local d: any = { fx = "gear", how = how, player = 1, floor = 0 }
 	for k, v in say do
-		if k == "arm" or k == "wear" or k == "t" then
+		if k == "arm" or k == "wear" or k == "t" or k == "copies" then
 			continue
 		end
-		d[k] = if typeof(v) == "Vector3" then P(v) else v
+		d[k] = plain(v)
+		if k == "ends" then
+			d[k] = {}
+			for i, e in v do
+				d[k][i] = P(e)
+			end
+		end
 	end
-	if how == "flames" then
-		h.casterModel:SetAttribute("GearFlames", 3)
+	local over = OVER[how]
+	if over then
+		h.casterModel:SetAttribute(over[1], over[2])
 	else
 		GearFx.play(d)
 	end
@@ -107,7 +124,7 @@ for _, how in list do
 		while clock < t do
 			clock = math.min(t, clock + 1 / 30)
 			h.advance(clock)
-			if how == "flames" then
+			if over then
 				GearFx.step(clock + 1)
 			end
 		end

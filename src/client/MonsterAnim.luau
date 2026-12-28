@@ -2130,6 +2130,109 @@ DRAW.packhornbroke = function(d)
 	end)
 	packSound("metal.clang", at, { volume = 0.6, pitch = 1.2 })
 end
+-- WHAT SEVERAL OF THEM DO TOGETHER (server/HunterLive/PackWays2). All who shoot draw at once; a line shoulder to
+-- shoulder beats its weapons; and two carry a line between them at your ankles
+local function packWord(at: Vector3, word: string, c: Color3)
+	pcall(function()
+		(require(script.Parent:FindFirstChild("CombatWorld") :: any) :: any).word(at, word, c)
+	end)
+end
+DRAW.packdraw = function(d)
+	local at = v3(d.at)
+	packSound("bow.draw", at, { volume = 0.9, pitch = 0.9 })
+	packSound("bow.release", at, { volume = 0.8, pitch = 0.9, delay = d.t or 1 })
+end
+DRAW.packrank = function(d)
+	local at, life = v3(d.at), d.t or 0.95
+	for k = 0, 2 do
+		packSound("blunt.hit", at, { volume = 0.55 + k * 0.12, pitch = 0.62, delay = k * life / 3.2 })
+	end
+	local F = cfx()
+	if F then
+		pcall(F.groundRing, ground(at) + Vector3.new(0, 0.1, 0), Color3.fromRGB(190, 175, 150), 11, { dust = true }) -- art: dust
+	end
+end
+local lines: { [string]: any } = {}
+DRAW.packline = function(d)
+	local a, b, way = v3(d.from), v3(d.to), flatWay(v3(d.way))
+	local c = col(d.c, Color3.fromRGB(150, 215, 255))
+	local set, wait_, run, speed = d.set or 1.15, d.wait or 0.35, d.run or 2, d.speed or 14
+	local life = set + wait_ + run
+	local across = b - a
+	local long = math.max(4, across.Magnitude)
+	local q = { off = false }
+	lines[tostring(d.id)] = q
+	local web = d.kind == "web"
+	local rod = fxPart(Vector3.new(long, if web then 0.16 else 0.24, if web then 0.16 else 0.24), CFrame.new(ground((a + b) / 2)), c, Enum.Material.Neon, Enum.PartType.Cylinder, 1)
+	local said, flash = false, 0
+	local mid0 = (a + b) / 2
+	effect(life + 0.05, { rod }, function(u, ps)
+		local t = u * (life + 0.05)
+		local p = ps[1]
+		if q.off then
+			if p then
+				p.Transparency = 1
+			end
+			return
+		end
+		local gone = math.clamp(t - set - wait_, 0, run) * speed
+		-- (where the two of them really are, along their way)
+		pcall(function()
+			local ra, rb = d.a and d.a.PrimaryPart, d.b and d.b.PrimaryPart
+			if ra and rb and ra.Parent and rb.Parent then
+				local here = (ra.CFrame.Position + rb.CFrame.Position) / 2 - mid0
+				gone = gone * 0.35 + math.clamp(here:Dot(way), -3, run * speed + 3) * 0.65
+			end
+		end)
+		local at = ground(mid0) + way * gone + Vector3.new(0, 1.05 + (if web then 0 else 0.1 * math.sin(t * 40)), 0)
+		if p then
+			p.CFrame = CFrame.lookAt(at, at + way) -- (a cylinder lies along its X)
+			p.Transparency = if t < set * 0.8 then 1 else 0.05
+		end
+		if t >= set * 0.8 and not said then
+			said = true
+			packWord(at + Vector3.new(0, 3.2, 0), "JUMP!", c)
+			packSound(if web then "bow.draw" else "chain.rattle", at, { volume = 0.7, pitch = 1.2 })
+		end
+		if said and t > flash then
+			flash = t + 0.22
+			local F = cfx()
+			if F and not web then
+				pcall(F.bolt, at - across.Unit * long / 2, at + across.Unit * long / 2, { color = c, width = 0.2, life = 0.2, jitter = 0.02, glow = false })
+			end
+			if F then
+				local s = (math.random() - 0.5) * long
+				pcall(F.puff, if web then "dust" else "sparks", CFrame.new(at + across.Unit * s - Vector3.new(0, 0.8, 0)), 3, c, 0.5)
+			end
+		end
+	end, function()
+		if lines[tostring(d.id)] == q then
+			lines[tostring(d.id)] = nil
+		end
+	end)
+end
+DRAW.packlineoff = function(d)
+	local q = lines[tostring(d.id)]
+	if q then
+		q.off = true
+	end
+	if d.why == "cut" then
+		local at, F = v3(d.at), cfx()
+		local c = col(d.c, Color3.fromRGB(150, 215, 255))
+		if F then
+			pcall(F.puff, "shards", CFrame.new(at), 10, c, 1)
+		end
+		packWord(at + Vector3.new(0, 3.5, 0), "SNAP!", c)
+		packSound("frost.crackle", at, { volume = 0.7, pitch = 1.3 })
+	end
+end
+DRAW.packjumped = function(d)
+	local at, F = v3(d.at), cfx()
+	if F then
+		pcall(F.groundRing, ground(at) + Vector3.new(0, 0.1, 0), Color3.fromRGB(200, 230, 255), 5, { dust = true }) -- art: air under your feet
+	end
+	packSound("air.flick", at, { volume = 0.7, pitch = 1.1 })
+end
 -- a war cry or a howl: a ring off the caster, and a glow on everyone it reaches
 DRAW.buff = function(d)
 	local at, r = v3(d.at), d.r or 30

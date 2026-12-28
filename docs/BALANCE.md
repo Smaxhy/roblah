@@ -521,7 +521,7 @@ Nothing is taken away. Gear, stars, enchants, mastery and upgrades stay. Numbers
 
 ## How moves play
 
-A move has a **shape** (a cone, a dash, a rain) and, for most of them, a **play**: what it asks of the hand. The first plays are in `src/shared/Hunter/MovePlay.luau`, the rest in parts beside it (`PlaysBlades`, `PlaysMagic` to `PlaysMagic7`, `PlaysSongs`, `PlaysBloom` and so on, all of them below); `src/shared/Hunter/MovePlays.luau` and each part's own `moves` say which move has which (`split_ground = "called lines held"`: the play, its form, what it also does to a foe). The server does them in `src/server/HunterLive/Plays.luau`, the client draws them in `src/client/PlayFx.luau`.
+A move has a **shape** (a cone, a dash, a rain) and, for most of them, a **play**: what it asks of the hand. The first plays are in `src/shared/Hunter/MovePlay.luau`, the rest in parts beside it (`PlaysBlades`, `PlaysMagic` to `PlaysMagic8`, `PlaysSongs`, `PlaysBloom` and so on, all of them below); `src/shared/Hunter/MovePlays.luau` and each part's own `moves` say which move has which (`split_ground = "called lines held"`: the play, its form, what it also does to a foe). The server does them in `src/server/HunterLive/Plays.luau`, the client draws them in `src/client/PlayFx.luau`.
 
 - A play shares out the move's own damage. Played well it comes to about 1.0 to 1.3 of it, played badly to less; it has no multiplier of its own and goes through the same groups and ceiling as everything else. A move that also heals or guards does half.
 - **The same-play measure** (`MovePlay.apart`): the behaviour, then its form, its timing, what it asks, what it does to a foe, what it does for you. Two moves of one behaviour that differ in fewer than two of the rest play alike.
@@ -604,7 +604,7 @@ At most 12 moves have one form over the whole game (some older ones have more), 
 <!-- plays: lune run tools/bench/plays_table.luau -->
 ### Every play
 
-196 plays, 461 forms in use, 2056 moves, 0 of them plain. A form's own words are in its file (`Hunter/<part>.luau`: `words`); the server does it in `server/HunterLive/<part>.luau` (`MovePlay`: `Plays.luau`), the client draws it in `client/PlayFx…`.
+208 plays, 473 forms in use, 2056 moves, 0 of them plain. A form's own words are in its file (`Hunter/<part>.luau`: `words`); the server does it in `server/HunterLive/<part>.luau` (`MovePlay`: `Plays.luau`), the client draws it in `client/PlayFx…`.
 
 **`MovePlay`**
 
@@ -615,7 +615,7 @@ At most 12 moves have one form over the whole game (some older ones have more), 
 | boomerang | Out and back | straight 9, twin 10, wide 11 |
 | bounce | Bouncing | foes 12, ground 8, home 8 |
 | brand | Mark and cash in | doom 12, spreads 12, stacks 9 |
-| called | Called strikes | bolts 10, lines 12, stones 12 |
+| called | Called strikes | bolts 8, lines 12, stones 11 |
 | charge | Hold to charge | cut 5, quake 12, shot 12 |
 | decoy | Decoy | burst 6, dummy 5 |
 | drain | Drain | all 9, leash 7 |
@@ -634,7 +634,7 @@ At most 12 moves have one form over the whole game (some older ones have more), 
 | lend | Send it | friend 7, spot 12 |
 | link | Shared wounds | web 11 |
 | lives | Blows that miss | answer 12, plates 12 |
-| lob | Lobbed | cluster 12, high 11, skip 7 |
+| lob | Lobbed | cluster 12, high 9, skip 7 |
 | loose | Circle, then loose | one 12, out 12, rain 9 |
 | pack | Command them | blast 4, guard 11, hunt 9 |
 | plant | Plant, then set off | deep 12, fan 12, ground 9 |
@@ -677,16 +677,16 @@ At most 12 moves have one form over the whole game (some older ones have more), 
 | reign_winter_crown | One long winter | winter 1 |
 | ride | Ride it | bull 9, wave 11 |
 | riposte | Counter | cut 8, store 10, vanish 7 |
-| roller | Rolls on | boulder 11, tide 11, wheel 11 |
+| roller | Rolls on | boulder 11, tide 11, wheel 10 |
 | seize | Grab | shield 8, slam 12, throw 9 |
 | shatter | Wall you can break | front 11, march 10, ring 11 |
 | shell | Shell | burst 10, mend 14 |
 | skyfall | Up, and down | dive 11, volley 12 |
-| split | Splitting | behind 9, burst 11, fork 12 |
+| split | Splitting | behind 9, burst 10, fork 12 |
 | stance | Stance | blast 8, echo 11, leech 6, wave 11 |
-| string | Three presses | cuts 7, steps 8, thrusts 11 |
+| string | Three presses | cuts 7, steps 8, thrusts 9 |
 | swap | Swap places | double 10, foe 11 |
-| sweep | Turns with you | beam 10, breath 10, wheel 8 |
+| sweep | Turns with you | beam 9, breath 9, wheel 7 |
 | tether | Tether | drag 12, leash 9, pair 10 |
 | trail | Leaves a trail | fire 10, seeds 11 |
 | trap | Trap | foot 12, row 10, snare 9 |
@@ -860,6 +860,23 @@ At most 12 moves have one form over the whole game (some older ones have more), 
 | rink | On thin ice | skate 1 |
 | runes | One sets off the next | chain 1 |
 | whiteout | A storm that freezes | drift 1 |
+
+**`PlaysMagic8`**
+
+| Play | What it is | Its forms, and how many moves have each |
+|---|---|---|
+| bellows | Pump the bellows | pump 1 |
+| constellation | Drawn from star to star | draw 1 |
+| gusts | You lead the wind | turn 1 |
+| horizon | Once round the world | crosses 1 |
+| icecrown | A crown that closes | closes 1 |
+| leafpage | A page as big as a house | falls 1 |
+| mountain | A mountain | falls 1 |
+| ninth | Eight, and the ninth | spear 1 |
+| skycrack | The sky cracks | shards 1 |
+| spearline | Between you and the spear | between 1 |
+| twinsuns | Two suns | meet 1 |
+| whitesky | Whoever moves is struck | movers 1 |
 
 **`PlaysSongs`**
 

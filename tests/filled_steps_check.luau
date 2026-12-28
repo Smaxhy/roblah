@@ -57,7 +57,8 @@ local function words(root: any): { any }
 end
 local W, H = h.device.width, h.device.height
 local function outside(o: any): string?
-	local p, s = o.AbsolutePosition, o.AbsoluteSize
+	local px, py = h.pixels(o)
+	local p, s = h.roblox.Vector2.new(px, py), o.AbsoluteSize
 	return if p.X < -2 or p.Y < -2 or p.X + s.X > W + 2 or p.Y + s.Y > H + 2 then string.format("%s at %d,%d is %d x %d on %d x %d", o.Name, p.X, p.Y, s.X, s.Y, W, H) else nil
 end
 

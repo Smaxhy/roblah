@@ -979,6 +979,16 @@ function Weapons.classOf(base: string?): string?
 	local w = base and Weapons.byId[base]
 	return if w then w.class else nil
 end
+-- the kind of place that keeps a weapon to itself, in words ("a giant's house"), or nil
+function Weapons.keptBy(id: string?): string?
+	local base = id and Weapons.parse(id)
+	local w = base and Weapons.byId[base]
+	return if w and w.place then w.where else nil
+end
+-- (nobody in the city has one to sell: one of a kind, or kept by one kind of place)
+function Weapons.sold(w: any): boolean
+	return not w.unique and not w.place
+end
 -- an element's colour (Color3), or its deep/light shade
 function Weapons.elementColor(element: string?, shade: string?): Color3
 	local e = Weapons.ELEMENTS[element or "none"] or Weapons.ELEMENTS.none

@@ -59,7 +59,8 @@ do
 			table.insert(bad, id .. " has no passive " .. trait)
 			continue
 		end
-		if had[trait] then
+		-- (the two banks of the bridge are one weapon in two hands: they share it)
+		if had[trait] and trait ~= "span" then
 			table.insert(bad, trait .. " twice")
 		end
 		had[trait] = id
@@ -441,6 +442,324 @@ arm("first_key", function(v, from)
 	end
 	return n == 2 and near(lost(m), unit() * v * 2) and saw(from, "door") ~= nil, string.format("%d of eight, %.0f of %.0f", n, lost(m), unit() * v * 2)
 end)
+-- (the second lot: server/HunterLive/GateGearMore. An ender of a string, light and heavy, is what most of them wait for)
+local END, HEAVY = { last = true }, { last = true, heavy = true }
+local function of(x: number, want: number): string
+	return string.format("%.0f of %.0f", x, want)
+end
+-- (they shuffle about: put back in line before the blow that counts)
+local function put(m: any, x: number, d: number)
+	m.model:PivotTo(CF.new(3000 + x, m.model:GetPivot().Position.Y, 3000 - d))
+end
+local function pace(m: any): number
+	m.hum.WalkSpeed = m.def.speed
+	return m.hum.WalkSpeed
+end
+arm("rainline", function(v, from)
+	local m = foe(6)
+	blow(m, END)
+	clock(1.2)
+	local none = lost(m)
+	blow(m, HEAVY)
+	clock(1.2)
+	-- (it stands at the first line of rain; the last one is nine studs on)
+	return none == 0 and lost(m) >= unit() * v * 0.96 and lost(m) <= unit() * v * 3.1 and saw(from, "rain") ~= nil, of(lost(m), unit() * v)
+end)
+arm("school_slate", function(v, from)
+	local m = foe(6)
+	for _ = 1, 4 do
+		blow(m)
+	end
+	clock(0.4)
+	local none, four = lost(m), has("GearGrow")
+	blow(m)
+	clock(0.4)
+	local five = lost(m)
+	clock(0.6)
+	return none == 0 and four == 4 and near(five, unit() * v) and has("GearGrow") == 0 and saw(from, "tally").n == 1, of(five, unit() * v)
+end)
+arm("fishbone_longbow", function(v, from)
+	local m, b, side = foe(14), foe(20, true, 0), foe(14, true, 14)
+	blow(m)
+	blow(m)
+	clock(0.5)
+	local none = lost(m)
+	put(m, 0, 14)
+	put(b, 0, 20)
+	blow(m)
+	clock(0.5)
+	return none == 0 and near(lost(m), unit() * v) and near(lost(b), unit() * v) and lost(side) == 0 and saw(from, "shoal") ~= nil, of(lost(b), unit() * v)
+end)
+arm("anvil_maul", function(v, from)
+	local m, b = foe(6), foe(9, true, 4)
+	blow(m, END)
+	local none = lost(m)
+	for _ = 1, 4 do
+		X.struck(player, rig.life, m, 10)
+		clock(0.7)
+	end
+	blow(m, END)
+	local one = lost(b)
+	blow(m, END)
+	return none == 0 and near(one, unit() * v * 3) and lost(b) == one and saw(from, "heat").n == 1 and saw(from, "ringout").n == 3, of(one, unit() * v * 3)
+end)
+arm("moth_daggers", function(v, from)
+	local m = foe(5)
+	blow(m)
+	clock(0.5)
+	local none = lost(m)
+	X.dashed(player, rig.life)
+	clock(0.2)
+	local open = has("GearOpen")
+	blow(m)
+	clock(0.5)
+	local one = lost(m)
+	clock(4)
+	blow(m)
+	clock(0.5)
+	return none == 0 and open == 1 and near(one, unit() * v) and lost(m) == one and has("GearOpen") == 0 and saw(from, "moth") ~= nil, of(one, unit() * v)
+end)
+arm("stag_katars", function(v, from)
+	local m = foe(5)
+	local free, open = pace(m), has("GearOpen")
+	blow(m, END)
+	local held, shut, one = m.hum.WalkSpeed, has("GearOpen"), lost(m)
+	blow(m, END)
+	local again = lost(m)
+	clock(4.2)
+	return open == 1 and shut == 0 and held < free * 0.1 and near(one, unit() * v) and again == one and has("GearOpen") == 1 and m.hum.WalkSpeed > free * 0.5 and saw(from, "pinch") ~= nil, of(one, unit() * v)
+end)
+arm("kaleidoscope", function(v, from)
+	local m, far = foe(8), foe(60, true, 0)
+	local list = {}
+	for i = 1, 6 do
+		list[i] = foe(10 + i, true, -6 + i * 2)
+	end
+	blow(m, END)
+	clock(0.5)
+	local none = lost(list[1])
+	blow(m, HEAVY)
+	clock(0.5)
+	local n = 0
+	for _, x in list do
+		n += if near(lost(x), unit() * v) then 1 else 0
+	end
+	return none == 0 and n == 5 and lost(far) == 0 and #saw(from, "facets").ends == 5, n .. " foes"
+end)
+arm("paperknife", function(v, from)
+	local a, b = foe(5), foe(9, true, 6)
+	blow(a, END)
+	blow(b, END)
+	clock(0.5)
+	local none = lost(a) + lost(b)
+	blow(a, END)
+	clock(0.5)
+	return none == 0 and near(lost(a), unit() * v * 2) and near(lost(b), unit() * v) and saw(from, "ink").n == 1 and saw(from, "fullstop") ~= nil, of(lost(b), unit() * v)
+end)
+arm("portcullis", function(v, from)
+	local m = foe(5)
+	local free = pace(m)
+	local half = X.struck(player, rig.life, m, 100)
+	local held, one = m.hum.WalkSpeed, lost(m)
+	local all = X.struck(player, rig.life, m, 100)
+	clock(7.2)
+	local later_ = X.struck(player, rig.life, m, 100)
+	return half == 50 and all == 100 and later_ == 50 and held < free * 0.1 and near(one, unit() * v) and saw(from, "gatefall") ~= nil, string.format("%s, %s, %s", tostring(half), tostring(all), tostring(later_))
+end)
+arm("boiler_fists", function(v, from)
+	local m = foe(6)
+	blow(m, HEAVY)
+	local none = lost(m)
+	for _ = 1, 7 do
+		blow(m)
+	end
+	clock(0.2)
+	local full = has("GearGrow")
+	blow(m, HEAVY)
+	clock(0.2)
+	local one = lost(m)
+	blow(m)
+	blow(m, HEAVY)
+	return none == 0 and full == 5 and near(one, unit() * v) and near(lost(m) - one, unit() * v / 5) and saw(from, "steam").n == 5, of(one, unit() * v)
+end)
+arm("late_bloomer", function(v, from)
+	local m = foe(6)
+	for _ = 1, 5 do
+		heal(0.01)
+		clock(0.6)
+	end
+	local five, none = has("GearGrow"), lost(m)
+	heal(0.01)
+	clock(0.2)
+	return five == 5 and none == 0 and near(lost(m), unit() * v) and has("GearGrow") == 0 and saw(from, "bloom") ~= nil, of(lost(m), unit() * v)
+end)
+arm("leaf_axes", function(v, from)
+	local m, b = foe(14), foe(7, true, 0)
+	for _ = 1, 3 do
+		blow(m)
+	end
+	clock(0.6)
+	local none = lost(b)
+	blow(m)
+	clock(0.6)
+	return none == 0 and near(lost(b), unit() * v) and saw(from, "fall") ~= nil, of(lost(b), unit() * v)
+end)
+arm("night_shutters", function(v, from)
+	local m = foe(5)
+	local free = pace(m)
+	X.dashed(player, rig.life)
+	player.Character:PivotTo(CF.new(3000, 4, 3020))
+	clock(0.5)
+	local none = lost(m)
+	clock(0.5)
+	return none == 0 and near(lost(m), unit() * v) and m.hum.WalkSpeed < free * 0.8 and saw(from, "shutter") ~= nil and #saw(from, "hands").ends == 1, of(lost(m), unit() * v)
+end)
+arm("thin_moon", function(v, from)
+	local m, b = foe(6), foe(10, true, 4)
+	for _ = 1, 4 do
+		blow(m)
+	end
+	blow(m, END)
+	clock(0.6)
+	local none, part = lost(m), has("GearMoon")
+	for _ = 1, 3 do
+		blow(m)
+	end
+	clock(0.2)
+	local full = has("GearMoon")
+	blow(m, END)
+	clock(0.6)
+	return none == 0 and part == 5 and full == 8 and near(lost(b), unit() * v) and has("GearMoon") == 0 and saw(from, "moonfall") ~= nil, of(lost(b), unit() * v)
+end)
+do
+	-- (nobody else is in this place: a friend is stood on the other bank, first without the other half, then with it)
+	local npcs, players = H.npcAlliesIn, H.playersIn
+	local there = CF.new(3000, 4, 2982)
+	arm("near_bank", function(v, from)
+		local m, side = foe(9, true, 0), foe(9, true, 12)
+		blow(m)
+		clock(1.1)
+		local alone = lost(m)
+		H.npcAlliesIn = function()
+			return { { root = { CFrame = there, Position = there.Position } } }
+		end
+		clock(2)
+		H.npcAlliesIn = npcs
+		-- (half of it twice a second, as nobody holds the far bank)
+		return alone == 0 and near(lost(m), unit() * v * 0.5 * 4, unit() * v * 0.6) and lost(side) == 0 and saw(from, "span") ~= nil, of(lost(m), unit() * v * 2)
+	end)
+	arm("far_bank", function(v, from)
+		local m = foe(9, true, 0)
+		blow(m)
+		clock(1.1)
+		H.npcAlliesIn = function()
+			return { { root = { CFrame = there, Position = there.Position } } }
+		end
+		clock(2)
+		H.npcAlliesIn = npcs
+		return near(lost(m), unit() * v * 0.5 * 4, unit() * v * 0.6) and saw(from, "span") ~= nil, of(lost(m), unit() * v * 2)
+	end)
+	H.npcAlliesIn, H.playersIn = npcs, players
+end
+arm("organ_harp", function(v, from)
+	local m = foe(6)
+	blow(m)
+	local none = lost(m)
+	heal(0.01)
+	for _ = 1, 5 do
+		blow(m)
+		clock(0.3)
+	end
+	return none == 0 and near(lost(m), unit() * v * 3) and saw(from, "hymn") ~= nil and saw(from, "chord").n == 1, of(lost(m), unit() * v * 3)
+end)
+arm("waiting_noon", function(v, from)
+	local m, far = foe(6), foe(30, true, 0)
+	clock(1)
+	local none = lost(m)
+	blow(m)
+	clock(4)
+	local one = lost(m)
+	blow(m)
+	clock(4)
+	return none == 0 and near(one, unit() * v, unit() * v * 0.2) and lost(m) == one and lost(far) == 0 and saw(from, "noon") ~= nil, of(one, unit() * v)
+end)
+arm("stopped_hour", function(v, from)
+	local m = foe(5)
+	local free = pace(m)
+	blow(m, HEAVY)
+	local held = m.hum.WalkSpeed
+	blow(m, { amount = unit() * 2 })
+	clock(1)
+	local none = lost(m)
+	clock(1.4)
+	local one = lost(m)
+	blow(m, HEAVY)
+	blow(m, { amount = unit() * 1000 })
+	clock(2.4)
+	local soon = lost(m)
+	clock(7)
+	blow(m, HEAVY)
+	blow(m, { amount = unit() * 1000 })
+	clock(2.4)
+	-- (two blows' worth of it, and never more than three however much was done)
+	return none == 0 and held < free * 0.1 and near(one, unit() * math.max(0.4, 2 * v)) and soon == one and near(lost(m) - one, unit() * 3) and saw(from, "stop") ~= nil and saw(from, "ticktock") ~= nil, string.format("%.0f, then %.0f of %.0f", one, lost(m) - one, unit() * 3)
+end)
+arm("tide_and_moon", function(v, from)
+	local m, b = foe(6), foe(12, true, 3)
+	blow(m, END)
+	clock(0.3)
+	local pulled, none = lost(b), lost(m)
+	blow(m, HEAVY)
+	clock(0.4)
+	return none == 0 and near(pulled, unit() * v * 0.4) and near(lost(m), unit() * v) and saw(from, "moonpull") ~= nil and saw(from, "wave") ~= nil, of(lost(m), unit() * v)
+end)
+do
+	local record, bosses = H.record, 0
+	H.record = function(p: any, what: string, ...: any): any
+		if what == "bosses" then
+			return bosses
+		end
+		return if record then record(p, what, ...) else 0
+	end
+	arm("tally_cleaver", function(v, from)
+		local m = foe(5)
+		clock(2.1)
+		blow(m, HEAVY)
+		clock(1.1)
+		local none = lost(m)
+		bosses = 40
+		clock(2.1)
+		local four = has("GearGrow")
+		blow(m, HEAVY)
+		clock(1)
+		return none == 0 and four == 4 and near(lost(m), unit() * v * 4) and saw(from, "notch").n == 4 and saw(from, "notches").n == 4, of(lost(m), unit() * v * 4)
+	end)
+	H.record = record
+end
+arm("drawbridge", function(v, from)
+	local m, b, side = foe(6), foe(20, true, 0), foe(12, true, 14)
+	local free = pace(b)
+	put(m, 0, 6)
+	put(b, 0, 20)
+	blow(m, HEAVY)
+	clock(0.4)
+	local open, held = has("GearOpen"), b.hum.WalkSpeed
+	blow(m, END)
+	clock(0.2)
+	return open == 1 and has("GearOpen") == 0 and near(lost(b), unit() * v) and held < free * 0.1 and lost(side) == 0 and saw(from, "bridge") ~= nil, of(lost(b), unit() * v)
+end)
+arm("grafted_branch", function(v, from)
+	for _ = 1, 8 do
+		heal(0.01)
+		clock(0.8)
+	end
+	local six = has("GearGrow")
+	H.walking[player].dungeon = "another"
+	clock(0.4)
+	local none = has("GearGrow")
+	H.walking[player].dungeon = nil
+	return six == 6 and none == 0 and saw(from, "leaf") ~= nil, tostring(six) .. " sprays, " .. tostring(none) .. " in the next Gate"
+end)
 do
 	local left = {}
 	for id in Arms.TRAIT_OF do
@@ -523,6 +842,82 @@ local DO: { [string]: (number, number) -> (any, string?) } = {
 		clock(0.6)
 		return none == 0 and near(lost(b), unit() * v) and saw(from, "post") ~= nil, string.format("%.0f of %.0f", lost(b), unit() * v)
 	end,
+	diver = function(v, from)
+		local m = foe(6)
+		local hum = player.Character:FindFirstChildOfClass("Humanoid")
+		hum.Health = hum.MaxHealth
+		local whole = X.struck(player, rig.life, m, 10)
+		hum.Health = hum.MaxHealth * 0.3
+		local four = X.struck(player, rig.life, m, 10)
+		local again = X.struck(player, rig.life, m, 10)
+		clock(4.4)
+		local one = lost(m)
+		local out = X.struck(player, rig.life, m, 10)
+		hum.Health = hum.MaxHealth
+		return whole == 10 and near(four, 4) and near(again, 4) and out == 10 and near(one, unit() * v) and saw(from, "bubble") ~= nil and saw(from, "pop") ~= nil, string.format("%s, %s, %.0f of %.0f", tostring(whole), tostring(four), one, unit() * v)
+	end,
+	garden = function(_v, from)
+		local m = foe(5)
+		local free = m.def.speed
+		m.hum.WalkSpeed = free
+		local hum = player.Character:FindFirstChildOfClass("Humanoid")
+		hum.Health = hum.MaxHealth * 0.4
+		clock(3)
+		local own = hum.Health / hum.MaxHealth - 0.4 -- (what mends by itself)
+		hum.Health = hum.MaxHealth * 0.4
+		m.hum.WalkSpeed = free
+		heal(0.01)
+		local low = hum.Health
+		clock(3)
+		local up, slow = (hum.Health - low) / hum.MaxHealth - own, m.hum.WalkSpeed
+		clock(5)
+		hum.Health = hum.MaxHealth
+		return up > 0.02 and up < 0.08 and slow < free * 0.85 and saw(from, "garden") ~= nil, string.format("%.1f%% in three seconds, %.1f of %.1f", up * 100, slow, free)
+	end,
+	puppet = function(v, from)
+		local m = foe(5)
+		blow(m)
+		X.dashed(player, rig.life)
+		player.Character:PivotTo(CF.new(3000, 4, 3030))
+		clock(1)
+		local none = lost(m)
+		clock(0.6)
+		return none == 0 and near(lost(m), unit() * v) and saw(from, "puppet") ~= nil, string.format("%.0f of %.0f", lost(m), unit() * v)
+	end,
+	forge = function(v, from)
+		local m, b = foe(5), foe(8, true, 4)
+		for _ = 1, 9 do
+			blow(m)
+		end
+		clock(0.3)
+		local none = lost(b)
+		blow(m)
+		clock(0.3)
+		return none == 0 and near(lost(b), unit() * v) and saw(from, "sparks") ~= nil and saw(from, "heat") ~= nil, string.format("%.0f of %.0f", lost(b), unit() * v)
+	end,
+	winter = function(v, from)
+		local m = foe(5)
+		m.hum.WalkSpeed = m.def.speed
+		for _ = 1, 7 do
+			blow(m)
+		end
+		local none, free = lost(m), m.hum.WalkSpeed
+		blow(m)
+		local held = m.hum.WalkSpeed
+		return none == 0 and near(lost(m), unit() * v) and held < free * 0.1 and saw(from, "freeze") ~= nil, string.format("%.0f of %.0f, %.2f of %.1f", lost(m), unit() * v, held, free)
+	end,
+	stars = function(v, from)
+		local m = foe(5)
+		for _ = 1, 6 do
+			blow(m, { crit = true })
+		end
+		blow(m)
+		clock(1.2)
+		local none, six = lost(m), has("GearStars")
+		blow(m, { crit = true })
+		clock(1.4)
+		return none == 0 and six == 6 and near(lost(m), unit() * v * 7) and has("GearStars") == 0 and saw(from, "starfall") ~= nil, string.format("%.0f of %.0f", lost(m), unit() * v * 7)
+	end,
 	storm = function(v, from)
 		local m = foe(8)
 		clock(3)
@@ -585,14 +980,15 @@ for _, p in Clothes.PIECES do
 	end
 end
 do
-	local src = env.fs and "" or require("@lune/fs").readFile("src/client/GearFx.luau")
+	local read = require("@lune/fs").readFile
+	local src = if env.fs then "" else read("src/client/GearFx.luau") .. read("src/client/GearFxMore.luau")
 	local missing = {}
 	for how in drawn do
-		if not string.find(src, "\nON." .. how .. " = ", 1, true) then
+		if not string.find(src, "\n%s*ON%." .. how .. " = ") then
 			table.insert(missing, how)
 		end
 	end
-	check(#missing == 0, "whatever they do is drawn (client/GearFx)", table.concat(missing, ", "))
+	check(#missing == 0, "whatever they do is drawn (client/GearFx, GearFxMore)", table.concat(missing, ", "))
 end
 
 print("4. how much it is")

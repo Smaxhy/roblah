@@ -473,11 +473,16 @@ def draw_part(cv, cam, pt):
         if not c:
             return None
         rad = r / c[2] * cam.focal
-        poly = [(c[0] + math.cos(a) * rad, c[1] + math.sin(a) * rad) for a in np.linspace(0, 2 * math.pi, 24)]
+        poly = [(c[0] + math.cos(a) * rad, c[1] + math.sin(a) * rad) for a in np.linspace(0, 2 * math.pi, 40)]
         depth = c[2]
+        if pt["mat"] not in ("Neon", "ForceField", "Glass", "Ice"):
+            # (lit from above and to the side: rounds one in another, the brightest up where the light comes from)
+            lx, ly = float(LIGHT @ cam.r), float(LIGHT @ cam.u)
+            more = lit_by(pos, np.array([0.0, 1.0, 0.0]))
+            pt["_faces"] = [([(c[0] + (lx * (1 - k) * 0.7 + math.cos(a) * k) * rad, c[1] + (-ly * (1 - k) * 0.7 + math.sin(a) * k) * rad) for a in np.linspace(0, 2 * math.pi, 32)], 1.1 - 0.5 * k, more) for k in (1, 0.88, 0.75, 0.6, 0.45, 0.3, 0.16)]
     else:
         if shape == "Cylinder":
-            local = [(sx / 2 * s, math.cos(a) * sy / 2, math.sin(a) * sz / 2) for s in (-1, 1) for a in np.linspace(0, 2 * math.pi, 16)]
+            local = [(sx / 2 * s, math.cos(a) * sy / 2, math.sin(a) * sz / 2) for s in (-1, 1) for a in np.linspace(0, 2 * math.pi, 40)]
         elif shape in SOLID:
             local = [(sx / 2 * a, sy / 2 * b, sz / 2 * c) for a, b, c in SOLID[shape][0]]
         else:
@@ -491,6 +496,18 @@ def draw_part(cv, cam, pt):
             return None
         depth = float(np.mean([p[2] for p in pts]))
         poly = hull([(p[0], p[1]) for p in pts])
+        if shape == "Cylinder" and len(pts) == len(local) and pt["mat"] not in ("Neon", "ForceField", "Glass", "Ice"):
+            # (its wall, and the round end turned to us, lit from above as every other solid: a pale sheet on the
+            # floor is as bright as the floor it lies on)
+            n = len(pts) // 2
+            # (a thin sheet is all top: which wall hides behind which, painting far to near can't tell)
+            faces = [(poly, 0.62 if sx > 0.4 else 0.62 + 0.5 * abs(float((rot @ np.array([1.0, 0.0, 0.0])) @ LIGHT)), lit_by(pos, np.array([0.0, 1.0, 0.0])))]
+            for k, s in ((0, -1), (1, 1)):
+                nrm = rot @ np.array([s, 0.0, 0.0])
+                end = pos + nrm * sx / 2
+                if nrm @ (cam.eye - end) > 0:
+                    faces.append(([(q[0], q[1]) for q in pts[k * n : (k + 1) * n]], 0.62 + 0.5 * max(0.0, float(nrm @ LIGHT)), lit_by(end, nrm)))
+            pt["_faces"] = faces
         if shape in SOLID and len(pts) == len(SOLID[shape][0]) and pt["mat"] != "Neon":
             # (its faces one by one, each lit from above and to the side, so a body reads as a body)
             world = [pos + rot @ np.array(l) for l in local]

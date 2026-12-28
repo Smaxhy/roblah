@@ -36,6 +36,9 @@ local SAY: { [string]: any } = {
 	sting = { from = ME, to = FOE, on = 1, arm = "bell_jelly_lamp" }, flame = { from = ME, to = FOE, n = 1, arm = "nave_candlestick" },
 	warm = { at = ME, radius = 24, arm = "nave_candlestick" }, ring = { at = ME, radius = 9, left = 6, arm = "toadstool_parasol", copies = true },
 }
+for how, say in require("../tools/vfx/gear_say")(V, ME, FOE) do
+	SAY[how] = say
+end
 local MODES = { strong = { "a strong device", "high", false }, weak = { "a weak one", "low", false }, plain = { "without our pictures and meshes", "high", true } }
 local mode = MODES[process.env.GEAR_MODE or ""]
 if not mode then
@@ -107,10 +110,16 @@ do
 		local before = h.live()
 		local d: any = { fx = "gear", how = how, player = 1, floor = 0 }
 		for k, v in say do
-			if k == "arm" or k == "wear" or k == "copies" then
+			if k == "arm" or k == "wear" or k == "copies" or k == "t" then
 				continue
 			end
 			d[k] = if typeof(v) == "Vector3" then P(v) else v
+			if k == "ends" then
+				d[k] = {}
+				for i, e in v do
+					d[k][i] = P(e)
+				end
+			end
 		end
 		local drawn = Pieces.made
 		local me = h.unwrap(h.casterModel)
