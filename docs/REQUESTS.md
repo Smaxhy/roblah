@@ -12,14 +12,14 @@ The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Sec
 
 ### Dungeons and Gates
 - DONE: The music no longer stops in a Gate: it runs from the door to the hoard. TEST.
-- NOW: Dungeons even better: something to do in each kind of place that exists only there, real choices on the way, shapes instead of boxes, rewards along the way.
+- DONE: Dungeons even better: something to do in each kind of place that exists only there; halls that ride somewhere; a chest that hangs over the hall until it is won; three lucky coins; forks that show what is behind each door; about one Gate in four has holes you can see, knock monsters into, and climb out of. Real rugs, wells and stands instead of boxes and flat sheets.
 - DONE: Monsters fight as packs with a leader you can see, in halls and in the street; one at your back comes round before it strikes. DONE: five attacks that several do together (a volley, a chain, a rank of shields, a breath, a hop).
 - DONE: More variety from E-rank up, no gaps you can fall through unseen, a Red Gate that is a forest you can't leave, a pick of three powers in a Gate.
 - DONE: Gates stand farther apart; they come a little more often; nobody random walks in with you, only your party or guild.
 - DONE: What you got is shown after every Gate and every chest.
 - DONE: Weapon boxes and high crystals are rarer.
 - DONE: One way out of a cleared Gate (the next Gate is a second key at the same light). The results wait until the boss's chest is open, and an X closes them.
-- NOW: Whoever goes down goes limp, and can be helped up while a timer runs: players and NPCs, in Gates and in the city.
+- DONE: Whoever goes down goes limp, and can be helped up while a ring counts down: players, NPC Hunters and people in the street; in Gates, in the city, on the islands and in the Monarch Invasion. NPC Hunters help you up too. TEST.
 - NOW: Far better looking chests, weapon boxes and crystals.
 
 ### Fighting, skills and effects
@@ -28,7 +28,7 @@ The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Sec
 - DONE: No effect is a plain block; effects show on every floor. TEST with mesh building switched on and off.
 - DONE: Mana matters; classes lean on what they are for; healers and tanks are worth playing.
 - DONE: Stats are felt, bosses have a fixed strength by rank, an A-rank can take a B-rank boss alone. DONE: bosses don't heal, and are hit where they stand.
-- DONE: An NPC Beastcaller in your party always calls its beasts.
+- DONE: An NPC Beastcaller in your party always calls its beasts. DONE: Hunters who come with you do a fifth to a third of your damage at every rank (at C, A and S it had sunk to a tenth as your own moves grew).
 - DONE: No single blow of an A-rank over 100,000.
 
 ### Monarchs and ranks
@@ -49,7 +49,7 @@ The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Sec
 - DONE: New music in one style, new sounds for hits, steps, windows and places. TEST: nobody has listened to all of it yet.
 
 ### Gear and houses
-- DONE: 46 more weapons and 32 more things to wear (three sets), with models and passives of their own; some lie only in one kind of place. DONE: 18 more B, A and S weapons, six more sets of clothes, and a page of what each kind of place keeps. NOW: 28 single pieces to wear.
+- DONE: 46 more weapons and 32 more things to wear (three sets), with models and passives of their own; some lie only in one kind of place. DONE: 18 more B, A and S weapons, six more sets of clothes, and a page of what each kind of place keeps. DONE: 28 single pieces to wear, from a bucket for a helmet to a front door on your back; 24 Monarch weapons with models of their own.
 - DONE: Gear shows on your body the moment you put it on; EQUIP is wherever you get something. DONE: every weapon is held right, and the ones on the Forge's walls have their textures.
 - DONE: NPCs sell and bid at the auction house. DONE: player houses, and how the Forge looks and enchants.
 
