@@ -558,34 +558,37 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 	}
 
 	-- ══ twinsuns ═════════════════════════════════════════════════════════════
-	-- a sun on the ground: a round face of bands of light, red at its foot and white at its top, turned to whoever
-	-- looks (a ball has the same face from everywhere), and tongues of fire close round it that run with its rolling
+	-- a sun on the ground: a molten ball, bands of light that run down the face it turns to whoever looks, and tongues of fire close round it that run with its rolling
 	local function sunOf(I: any, r: number, life: number): ({ BasePart }, (Vector3, number, number) -> ())
 		local P = K.lookOf(I)
 		local parts = {}
-		local m, n = 14, 30
+		local m, n = 9, 30
+		-- (bands of fire that run down over its face as it rolls)
 		for i = 1, m do
-			parts[i] = T.bar(FAR, FAR + UP, 1, P.hue:Lerp(P.hot, ((i - 1) / (m - 1)) ^ 0.7), life, NEON, 0)
+			parts[i] = T.bar(FAR, FAR + UP, 1, if i % 3 == 0 then WHITE:Lerp(P.hot, 0.5) else P.hot, life, NEON, 0)
 		end
 		for i = 1, n do
 			parts[m + i] = T.made(I, V(1.6, 4, 1.2), F(FAR), life, "petal")
 		end
 		local ring, putRing = hoopOf(18, 0.3, P.hot, life, 0)
 		join(parts, ring)
-		local heart = orb(I, r * 1.6, life, P.hue)
+		-- (its body: a molten stone, solid all through)
+		local heart = T.solid({ Name = "Sun", Shape = Enum.PartType.Ball, Size = V(1, 1, 1) * r * 2, CFrame = F(FAR), Color = P.hue:Lerp(P.hot, 0.35), Material = Enum.Material.Glacier }, life)
 		table.insert(parts, heart)
-		K.light(parts[5], P.hue, 40, 3)
+		K.light(heart, P.hue, 40, 3)
 		return parts, function(at: Vector3, roll: number, big: number)
 			local cam = (game:GetService("Workspace") :: any).CurrentCamera
 			local eye = if cam then cam.CFrame.Position else I.caster() + UP * 10
 			local cf = look(at, eye - at)
 			local R = r * big
 			for i = 1, m do
-				local y = ((i - 0.5) / m * 2 - 1) * R
-				local c = sqrt(max(0.01, R * R - y * y)) * 1.06
-				local w = 2 * R / m * 1.5
+				local lat = ((i / m + roll * 0.12) % 1 - 0.5) * 2.5
+				local y, near = sin(lat) * R, cos(lat) * R
+				local turn = sin(i * 2.4 + roll) * 0.35
+				local half = 0.5 + (i * 0.37) % 0.3
+				local w = R * 0.24 * max(0.15, cos(lat))
 				parts[i].Size = V(w, w, 1)
-				T.layBar(parts[i], (cf * F(-c, y, 0)).Position, (cf * F(c, y, 0)).Position)
+				T.layBar(parts[i], (cf * F(sin(turn - half) * near, y, -cos(turn - half) * near * 1.02)).Position, (cf * F(sin(turn + half) * near, y, -cos(turn + half) * near * 1.02)).Position)
 			end
 			for i = 1, n do
 				local L = R * (0.42 + 0.16 * sin(roll * 4 + i * 1.9) + (i * 7 % 5) * 0.09)
@@ -593,8 +596,8 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 				p.Size = V(0.8 + L * 0.24, L, 0.8)
 				p.CFrame = cf * A(0, 0, i / n * 2 * pi + roll) * F(0, R * 0.94 + L * 0.36, 0.6)
 			end
-			heart.Size = V(1, 1, 1) * R * 1.6
-			heart.CFrame = cf * F(0, 0, R * 0.3)
+			heart.Size = V(1, 1, 1) * R * 1.96
+			heart.CFrame = F(at) * A(0, 0, roll)
 			putRing(cf, R * 1.04, -roll)
 		end
 	end
