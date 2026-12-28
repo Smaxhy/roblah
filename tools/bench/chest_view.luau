@@ -151,7 +151,14 @@ end)
 me = Actors.person(env.workspace, { name = "Tester", preset = "commander", weapon = { base = "moonlit_katana", stars = 4 }, rank = 3, class = "fighter" })
 local player = env.services.Players.LocalPlayer
 player.Character = me.model
+-- (offline an instance is a new value each time it is asked for: found once, by hand)
+local find, found = Show.look, false
+Show.look = function() end
 local function run(seconds: number)
+	if not found then
+		found = true
+		find()
+	end
 	local n = math.max(1, math.floor(seconds * 60 + 0.5))
 	for _ = 1, n do
 		Show.step(1 / 60)
@@ -215,7 +222,7 @@ else
 	local front, side = o:VectorToWorldSpace(V(0, 0, 1)), o:VectorToWorldSpace(V(1, 0, 0))
 	me:place(Stage.CF.lookAt(at + front * 7.5 - side * 2.2, at))
 	local big = if id == "boss" then 1.35 else 1
-	look(at + (front * 13 + side * 4.4 + V(0, 7.2, 0)) * big, at + V(0, 2.2, 0) * big)
+	look(at + (front * 11.5 + side * 5 + V(0, 6.6, 0)) * big, at + V(0, 2.7, 0) * big)
 	cam.FieldOfView = 58
 	run(0.4)
 	frame("shut")
@@ -225,6 +232,7 @@ else
 	print("taken", Show.take(card, function()
 		said = true
 	end))
+	print("the thing", Show.at(at) and Show.at(at).show and Show.at(at).show.prize)
 	local breath = Show.BREATH[grade]
 	local t = 0
 	for i, q in { { 0.42, "light" }, { 0.62, "lid" }, { 0.95, "coins" }, { 1.22, "rises" }, { Show.FLY + 0.1, "yours" } } do

@@ -18,6 +18,7 @@
 	its breath first. You can walk and fight on the whole time: nothing is taken from your hands. It stays open
 	and empty after.
 
+	WHERE IT IS goes with its unseen Body: the server may lift a chest and let it down again.
 	WHAT A CHEST IS MADE OF HERE. Near you its Blender meshes are laid over the plain shapes (which are only
 	unseen, never moved away for good); where a place builds no meshes the plain shapes open the same way, on
 	the same hinge. A closed one catches the light now and then. A chest that BREATHES is not a chest.
@@ -210,29 +211,28 @@ local function adopt(model: Instance)
 		-- (more of it came down, or it was put down again)
 		unlay(c)
 	else
-		c = { model = model, id = id, d = d, k = 0, open = false, seen = clock, next = clock + 1 + math.random() * 3 }
+		c = { model = model, id = id, d = d, k = 0, open = false, next = clock + 1 + math.random() * 3 }
 		all[model] = c
 	end
 	c.at = at
 	c.lid, c.loot = d.of.lid, d.of.loot
 	c.last, c.plain = {}, {}
 	c.dirty = false
+	c.body = model:FindFirstChild("Body")
+	c.stood = c.body.CFrame
 	for _, p in model:GetChildren() do
 		local j = p:IsA("BasePart") and d.of[p.Name]
-		if j then
-			-- (the server never moves these: where they stand is where they belong. One this client has moved
-			-- already remembers its own place)
-			local home = p:GetAttribute("Home")
-			if typeof(home) ~= "CFrame" then
-				home = at:ToObjectSpace(p.CFrame)
-				p:SetAttribute("Home", home)
-			end
+		-- (where it belongs is the design's to say, never where it was found: a chest may be on its way down from
+		-- the roof when you first see it)
+		local home = j and Looks.home(id, p:GetAttribute("N"))
+		if home then
 			table.insert(c.plain, { part = p, joint = j, cf = home })
 		end
 	end
 	if not c.watch then
 		c.watch = { model.ChildAdded:Connect(function(x: Instance)
-			if x:IsA("BasePart") then
+			-- (its own parts only: what else hangs on it, a halo or a chain, is somebody else's)
+			if x:IsA("BasePart") and (d.of[x.Name] or x.Name == "Body") then
 				c.dirty = true
 			end
 		end) }
@@ -254,6 +254,22 @@ local function forget(model: Instance)
 	end
 end
 Show.forget = forget
+-- THE SERVER MAY MOVE A CHEST (one that hangs under a roof and is let down: HunterLive/DungeonLast): its unseen
+-- Body says where it is, which nobody here ever moves. What is seen of it goes along, every step of the way
+local function follow(c: any)
+	local b = c.body
+	local now = b and b.CFrame
+	if not now or now == c.stood then
+		return
+	end
+	c.stood = now
+	local at = Looks.origin(c.model)
+	if at then
+		c.at = at
+		c.last = {}
+		pose(c, c.k)
+	end
+end
 
 -- ── the show ─────────────────────────────────────────────────────────────────
 -- how good what is in it is, 1 to 6
@@ -278,7 +294,7 @@ local function thing(first: any): (Model?, number)
 		return nil, 1
 	end
 	local m: Model? = nil
-	local ok = pcall(function()
+	local ok, why = pcall(function()
 		if Items.weaponId(first.id) then
 			local Racks = sibling("WeaponRacks")
 			local W = Racks and Racks.stand()
@@ -292,6 +308,9 @@ local function thing(first: any): (Model?, number)
 			end
 		end
 	end)
+	if not ok then
+		warn("[ChestShow] what was in it: " .. tostring(why))
+	end
 	if not ok or not m then
 		return nil, 1
 	end
@@ -309,7 +328,15 @@ local function thing(first: any): (Model?, number)
 		(m :: Model):Destroy()
 		return nil, 1
 	end
-	(m :: any).WorldPivot = CFrame.new((lo + hi) / 2)
+	-- (held by its middle)
+	local middle = Instance.new("Part")
+	middle.Name = "Middle"
+	middle.Size = V3(0.1, 0.1, 0.1)
+	middle.Transparency = 1
+	middle.Anchored, middle.CanCollide, middle.CanTouch, middle.CanQuery, middle.CastShadow = true, false, false, false, false
+	middle.CFrame = CFrame.new((lo + hi) / 2)
+	middle.Parent = m;
+	(m :: Model).PrimaryPart = middle
 	local size = hi - lo
 	return m, math.min(3.6 / math.max(size.X, size.Y, size.Z, 0.1), 1.6)
 end
@@ -350,7 +377,7 @@ local function shine(s: any, a: number)
 		return
 	end
 	s.shone = v
-	local q = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1 - 0.62 * v), NumberSequenceKeypoint.new(0.45, 1 - 0.26 * v), NumberSequenceKeypoint.new(1, 1) })
+	local q = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1 - 0.85 * v), NumberSequenceKeypoint.new(0.4, 1 - 0.5 * v), NumberSequenceKeypoint.new(1, 1) })
 	for _, b in s.sheets or {} do
 		b.Transparency = q
 	end
@@ -666,6 +693,7 @@ function Show.look()
 		if c.dirty and not c.show then
 			adopt(model)
 		end
+		follow(c)
 		local far = if e then (e - c.at.Position).Magnitude else 0
 		c.near = far < Show.MOVE
 		if far < Show.NEAR then
@@ -699,6 +727,9 @@ function Show.step(dt: number)
 		Show.look()
 	end
 	for _, c in all do
+		if c.laid or c.near or c.show then
+			follow(c)
+		end
 		if c.show then
 			local ok, err = pcall(play, c, dt)
 			if not ok then

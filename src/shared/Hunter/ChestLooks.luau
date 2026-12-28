@@ -12,7 +12,9 @@
 		                                        +Z): an unseen solid body and the plain shapes, each named after
 		                                        the joint it hangs on. o: { name, trim, gem, parent }
 		Looks.solids(id, o) -> { { part, joint, cf } }    the plain shapes by themselves (o.joint: only these)
-		Looks.origin(model) -> CFrame           where the design's own middle on the floor is, in the world
+		Looks.origin(model) -> CFrame           where the design's own middle on the floor is, in the world (it goes with
+		                                        the Body: the server may lift a chest and let it down)
+		Looks.home(id, n) -> CFrame             where a plain shape belongs in it (its attribute N)
 		Looks.pose(d, k, spin?) -> { CFrame | false }     each joint at `k` of the way open; false: it's gone
 		Looks.arm(id)   Looks.pieces(id)        (client) make its meshes; the made ones, or nil: not (yet)
 		Looks.onReady(fn)                       fn(id) when a design's meshes are done
@@ -175,7 +177,7 @@ function Looks.solids(id: string, o: any?): { any }
 	local d = Looks.design(id)
 	local Solids = sibling("Solids")
 	local out = {}
-	for _, s in listOf(id) do
+	for n, s in listOf(id) do
 		local joint = d.joints[s.group + 1]
 		if (opts.joint and joint.name ~= opts.joint) or (not opts.joint and joint.name == "loot") then
 			continue
@@ -193,9 +195,15 @@ function Looks.solids(id: string, o: any?): { any }
 		p.CastShadow = ink.kind ~= "glow" and a + b + e - math.min(a, b, e) >= 2 * Looks.SHADOW
 		p.Anchored = true
 		p.CFrame = s.cframe
-		table.insert(out, { part = p, joint = s.group + 1, cf = s.cframe })
+		table.insert(out, { part = p, joint = s.group + 1, cf = s.cframe, n = n })
 	end
 	return out
+end
+
+-- where the n-th plain shape of a design belongs, shut (in the design's own space)
+function Looks.home(id: string, n: any): CFrame?
+	local s = listOf(id)[n]
+	return s and s.cframe
 end
 
 -- ── standing in the world (the server) ───────────────────────────────────────
@@ -241,6 +249,7 @@ function Looks.stand(id: string, at: CFrame, o: any?): (Model, BasePart)
 	end
 	for _, s in Looks.solids(id, opts) do
 		s.part.CFrame = at * s.cf
+		s.part:SetAttribute("N", s.n) -- (which of the design's it is: Looks.home)
 		s.part.Parent = model
 	end
 	model.Parent = opts.parent

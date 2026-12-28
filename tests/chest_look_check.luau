@@ -390,6 +390,59 @@ local function driver()
 	end
 	check(gold == 0, "nothing inside shows while it is shut", gold)
 
+	-- THE SERVER LIFTS ONE UNDER THE ROOF AND LETS IT DOWN (HunterLive/DungeonLast): what is seen goes with it
+	for _, q in { { room4, made[1].model, "its meshes" }, { list[made[3].model], made[3].model, "the plain one" } } do
+		local c, m, what = q[1], q[2], q[3]
+		local set = {}
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") and p.Name ~= "Mesh" then
+				table.insert(set, { p = p, home = p.CFrame })
+			end
+		end
+		-- (how far any of it is from where the unseen body says it belongs)
+		local function off(): number
+			local at = m.PrimaryPart.CFrame * CF.new(0, -c.d.body.Y / 2 - c.d.lift, 0)
+			local P = Looks.pose(c.d, 0, if next(c.d.spins) then 0 else nil)
+			local far = 0
+			for _, e in c.laid or c.plain do
+				if not c.d.spins[e.joint] and e.joint ~= c.loot then
+					far = math.max(far, ((at * P[e.joint] * e.cf).Position - e.part.CFrame.Position).Magnitude)
+				end
+			end
+			return far
+		end
+		local function lift(y: number)
+			for _, x in set do
+				-- (as they arrive: the body, and what this client moves itself)
+				if x.p == m.PrimaryPart or not c.laid then
+					x.p.CFrame = x.home + V.new(0, y, 0)
+				end
+			end
+		end
+		lift(24)
+		local halo = h.wrap(roblox.Instance.new("Part"))
+		halo.Name, halo.Parent = "PrizeHalo", m
+		Show.step(1 / 60)
+		local worst, box = off(), c.box
+		local high = c.at.Position.Y
+		for k = 1, 30 do
+			lift(24 * (1 - (k / 30) ^ 2))
+			Show.step(1 / 60)
+			worst = math.max(worst, off())
+			if k == 10 then
+				halo:Destroy()
+			end
+		end
+		lift(0)
+		Show.step(1 / 60)
+		for _ = 1, 30 do
+			Show.step(1 / 60)
+		end
+		check(worst < 0.01 and math.abs(high - l.floorY - 24) < 0.01, "hung under the roof and let down, " .. what .. " go with the body every step", string.format("%.3f off, seen %.1f up", worst, high - l.floorY))
+		check(off() < 0.001 and math.abs(c.at.Position.Y - l.floorY) < 0.001, "and stand on the floor at the end: " .. what, off())
+		check(c.box == box and not c.dirty, "somebody else's halo on it is left alone, and nothing is laid anew: " .. what)
+	end
+
 	-- Hana opens the boss's chest
 	local function root(p: any): any
 		return p.Character and p.Character:FindFirstChild("HumanoidRootPart")
