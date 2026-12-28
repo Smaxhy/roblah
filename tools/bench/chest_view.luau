@@ -4,6 +4,8 @@
 		<venv>/bin/python tools/front/film.py <outdir> <out.png> --across 3
 	row: every design side by side on the floor of a hall     boss: the boss's hall, from the way in, up to it, open
 	open: one opening in six frames                           plain: the same where the place builds no meshes
+	drops: weapon boxes and crystals of every rank, and the vein     case: a box comes down, stands up, opens (RANK)
+	break: a crystal, a vein, taken
 	THEME=crypt   RANK=4   PRIZE=w_moonlit_katana_4   PLAIN=1: no meshes   GRADE=5: how good what is in it is
 ]]
 local process = require("@lune/process")
@@ -23,6 +25,10 @@ end
 local OUT, WHAT = args[1], args[2] or "row"
 local THEME, RANK = process.env.THEME or "crypt", tonumber(process.env.RANK) or 4
 local PLAIN = process.env.PLAIN ~= nil or WHAT == "plain"
+local clock = 0
+pcall(roblox.implementMethod, "Workspace", "GetServerTimeNow", function()
+	return clock
+end)
 fs.writeDir(OUT)
 Dump.meshes = OUT .. "/mesh"
 local env = Stage.new({ device = "pc", loud = true })
@@ -132,6 +138,19 @@ for _, id in list do
 	end
 end
 give("shard1")
+if WHAT == "drops" or WHAT == "case" or WHAT == "break" then
+	for i = 1, 6 do
+		give(Looks.crystal(i))
+		give(Looks.case(i))
+	end
+	give("vein")
+end
+local liveFolder = roblox.Instance.new("Folder")
+liveFolder.Name = "BitLevelingLive"
+liveFolder.Parent = env.workspace
+local fell = roblox.Instance.new("Folder")
+fell.Name = "Crystals"
+fell.Parent = liveFolder
 local function put(id: string, at: any, floorY: number): any
 	local rank = tonumber(string.match(id, "^room(%d)$"))
 	local i = table.clone(inst)
@@ -151,6 +170,11 @@ end)
 me = Actors.person(env.workspace, { name = "Tester", preset = "commander", weapon = { base = "moonlit_katana", stars = 4 }, rank = 3, class = "fighter" })
 local player = env.services.Players.LocalPlayer
 player.Character = me.model
+if not env.services.Players.GetPlayers then
+	env.services.Players.GetPlayers = function()
+		return { player }
+	end
+end
 -- (offline an instance is a new value each time it is asked for: found once, by hand)
 local find, found = Show.look, false
 Show.look = function() end
@@ -161,9 +185,20 @@ local function run(seconds: number)
 	end
 	local n = math.max(1, math.floor(seconds * 60 + 0.5))
 	for _ = 1, n do
+		clock += 1 / 60
 		Show.step(1 / 60)
 		me:step(1 / 60)
 		env.step(1 / 60)
+	end
+end
+
+-- (taken: the one of that name goes)
+local function gone(name: string)
+	for model in table.clone(Show.all()) do
+		if model.Name == name then
+			Show.forget(model)
+			model:Destroy()
+		end
 	end
 end
 
@@ -197,6 +232,79 @@ if WHAT == "row" or WHAT == "plain" and not args[3] then
 		look(V(r.center.X + 6, r.floorY + 11, z - row * 12 + 34), V(r.center.X, r.floorY + 1.6, z - row * 12))
 		run(0.1)
 		frame("row" .. row + 1)
+	end
+elseif WHAT == "drops" then
+	local r = boss or layout.rooms[1]
+	local z = r.center.Z
+	me:place(CF.new(r.center.X - 21, r.floorY, z))
+	for i = 1, 6 do
+		local x = r.center.X + (i - 3.5) * 6
+		local box = Stand.case(i, V(x, r.floorY, z), fell)
+		box.CFrame = CF.new(box.CFrame.Position)
+		box:SetAttribute("Born", -100)
+		Stand.crystal(i, V(x, r.floorY, z + 8), false, fell):SetAttribute("Born", -100)
+	end
+	Stand.crystal(5, V(r.center.X + 21, r.floorY, z + 8), true, fell):SetAttribute("Born", -100)
+	Stand.vein(CF.new(r.center.X + 22, r.floorY, z), liveFolder)
+	cam.FieldOfView = 40
+	look(V(r.center.X + 3, r.floorY + 10, z + 42), V(r.center.X + 1, r.floorY + 1.6, z + 2))
+	run(0.5)
+	frame("all")
+	look(V(r.center.X - 9, r.floorY + 6, z + 24), V(r.center.X - 9, r.floorY + 1.8, z + 2))
+	run(0.1)
+	frame("low")
+	look(V(r.center.X + 11, r.floorY + 6, z + 26), V(r.center.X + 11, r.floorY + 1.8, z + 2))
+	run(0.1)
+	frame("high")
+elseif WHAT == "case" then
+	local r = boss or layout.rooms[1]
+	local at = V(r.center.X, r.floorY, r.center.Z)
+	me:place(Stage.CF.lookAt(at + V(-2.6, 0, 7), at))
+	look(at + V(5, 6, 12), at + V(0, 2.4, 0))
+	cam.FieldOfView = 52
+	local c = Stand.case(RANK, at, fell)
+	local cry = Stand.crystal(RANK, at + V(-4.6, 0, 1), false, fell)
+	local now = env.workspace:GetServerTimeNow()
+	c:SetAttribute("Born", now)
+	cry:SetAttribute("Born", now)
+	local t = 0
+	for _, q in { { 0.24, "falls" }, { 0.55, "lies" }, { 0.8, "gets_up" }, { 1.6, "stands" } } do
+		run(q[1] - t)
+		t = q[1]
+		frame(q[2])
+	end
+	local grade = tonumber(process.env.GRADE) or RANK
+	local card = { case = Stand.card(c), rank = RANK, money = 4000, crystals = 3, list = { { kind = "item", id = process.env.PRIZE or "w_moonlit_katana_3", name = "Moonlit Katana", rank = grade } } }
+	gone("WeaponCache")
+	print("taken", Show.take(card, function()
+		print("said")
+	end))
+	t = 0
+	for _, q in { { 0.5, "light" }, { 0.75, "lid" }, { 1.0, "coins" }, { 1.25, "out" }, { Show.FLY + 0.12, "yours" }, { 2.6, "after" } } do
+		local to = Show.BREATH[grade] + q[1]
+		run(to - t)
+		t = to
+		frame(q[2])
+	end
+elseif WHAT == "break" then
+	local r = boss or layout.rooms[1]
+	local at = V(r.center.X, r.floorY, r.center.Z)
+	me:place(Stage.CF.lookAt(at + V(-3, 0, 5), at))
+	look(at + V(5, 6, 13), at + V(1, 1.6, 0))
+	cam.FieldOfView = 52
+	Stand.crystal(RANK, at, false, fell):SetAttribute("Born", -100)
+	Stand.vein(CF.new(at + V(5, 0, -1)), liveFolder)
+	run(0.4)
+	frame("whole")
+	gone("ManaCrystal")
+	gone("CrystalVein")
+	local Shards = env.load("Shards")
+	for _, q in { 0.08, 0.18, 0.4 } do
+		for _ = 1, math.floor(q * 60) do
+			Shards.step(1 / 60)
+		end
+		run(1 / 60)
+		frame("broken")
 	end
 elseif WHAT == "boss" then
 	local r = boss

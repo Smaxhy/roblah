@@ -525,7 +525,7 @@ end
 -- wait for it. If it can't be drawn, a plain card says the same.
 -- A chest that stands there opens first, on your screen, and then it's said (Notices.show: client/ChestShow).
 function Notices.opened(card: any)
-	if card.chest and not card.seen and Notices.show then
+	if (card.chest or card.case) and not card.seen and Notices.show then
 		card.seen = true
 		local fine, took = pcall(Notices.show, card, function()
 			Notices.opened(card)

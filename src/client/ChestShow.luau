@@ -1,6 +1,6 @@
 --!optimize 2
 --[[
-	CHESTS AS EACH PLAYER SEES THEM, AND THE MOMENT ONE OPENS (BitLeveling, client). The server stands a chest
+	CHESTS, WEAPON BOXES AND CRYSTALS AS EACH PLAYER SEES THEM, AND THE MOMENT ONE OPENS (BitLeveling, client). The server stands a chest
 	up in plain shapes (Hunter/ChestLooks.stand) and decides who opened it and what was in it
 	(HunterLive/Dungeon.openChest). Everything you SEE of it is here, on your own screen only: with four of you
 	in a Gate the chest is shut for the others until they open it themselves.
@@ -17,6 +17,12 @@
 	to you; the thing itself rises, turns once, and flies to you. The better it is, the longer the chest holds
 	its breath first. You can walk and fight on the whole time: nothing is taken from your hands. It stays open
 	and empty after.
+
+	WHAT FALLS (Hunter/ChestLooks.drop: one unseen part with the plain shapes in it). A mana crystal leaps out of
+	what fell, comes down and turns slowly over the floor; it breaks into splinters when it is taken. A weapon
+	box comes down flat on its back, stands up on end, and opens like the case it is: the server has taken the
+	box away by then, so the one you see open is your own (card.case: HunterLive/ChestStand.card). A vein breaks
+	when it is mined.
 
 	WHERE IT IS goes with its unseen Body: the server may lift a chest and let it down again.
 	WHAT A CHEST IS MADE OF HERE. Near you its Blender meshes are laid over the plain shapes (which are only
@@ -40,10 +46,14 @@ Show.TIME = 1.15 -- seconds from the lock to the lid lying back
 Show.BREATH = { 0, 0, 0.12, 0.3, 0.55, 0.85 } -- before that: longer for the better
 Show.RISE, Show.TURN, Show.FLY = 0.5, 0.85, 1.42 -- when the thing comes up, stands turning, and leaves
 Show.HOME = 0.26 -- seconds it flies
+Show.FALL, Show.LIE, Show.UP = 0.42, 0.2, 0.36 -- a weapon box: comes down, lies there, stands up
+Show.LEAP = 0.62 -- a crystal: out of what fell and down
+Show.EMPTY = 4 -- seconds an empty weapon box stands there
+Show.TURN_NEAR = 60 -- studs: closer than this a crystal turns
 
 local V3 = Vector3.new
 local IDENT = CFrame.identity
-local GOLD = Color3.fromRGB(255, 206, 96)
+local GOLD = Color3.fromRGB(255, 206, 96) -- art: what coins are made of, wherever they come out
 local WHITE = Color3.new(1, 1, 1)
 
 local ctx: any = {}
@@ -133,7 +143,7 @@ local function pose(c: any, k: number, tilt: number?)
 	local P = Looks.pose(c.d, k, if c.near and next(c.d.spins) then clock else nil)
 	if tilt and c.lid and P[c.lid] then
 		local at = c.d.joints[c.lid].at
-		P[c.lid] = P[c.lid] * CFrame.new(at) * CFrame.Angles(-tilt, 0, 0) * CFrame.new(-at)
+		P[c.lid] = P[c.lid] * CFrame.new(at) * (if c.case then CFrame.Angles(0, -tilt, 0) else CFrame.Angles(-tilt, 0, 0)) * CFrame.new(-at)
 	end
 	c.k = k
 	for i in c.d.joints do
@@ -214,11 +224,21 @@ local function adopt(model: Instance)
 		c = { model = model, id = id, d = d, k = 0, open = false, next = clock + 1 + math.random() * 3 }
 		all[model] = c
 	end
-	c.at = at
+	c.at, c.base = at, at
 	c.lid, c.loot = d.of.lid, d.of.loot
 	c.last, c.plain = {}, {}
 	c.dirty = false
-	c.body = model:FindFirstChild("Body")
+	c.drop = model:IsA("BasePart")
+	c.gem = model:GetAttribute("LookGem")
+	c.case = d.raw.case ~= nil
+	c.stone = c.drop and d.of.stone ~= nil and not d.raw.case and id ~= "vein"
+	if c.drop and not c.born then
+		-- (how long ago it fell: only a new one is seen to land)
+		local b = tonumber(model:GetAttribute("Born"))
+		c.born = clock - (if b then math.clamp(Workspace:GetServerTimeNow() - b, 0, 1e4) else 1e4)
+		c.phase = math.random() * 6
+	end
+	c.body = if c.drop then model else model:FindFirstChild("Body")
 	c.stood = c.body.CFrame
 	for _, p in model:GetChildren() do
 		local j = p:IsA("BasePart") and d.of[p.Name]
@@ -248,6 +268,9 @@ local function forget(model: Instance)
 	for _, w in c.watch or {} do
 		w:Disconnect()
 	end
+	if c.drop and not c.taken and not c.case then
+		Show.broke(c)
+	end
 	unlay(c)
 	if c.show then
 		Show.finish(c)
@@ -265,9 +288,112 @@ local function follow(c: any)
 	c.stood = now
 	local at = Looks.origin(c.model)
 	if at then
-		c.at = at
+		c.at, c.base = at, at
 		c.last = {}
 		pose(c, c.k)
+	end
+end
+
+-- ── what fell ────────────────────────────────────────────────────────────────
+-- where it is seen now, next to where it lies
+local function smooth(u: number): number
+	u = math.clamp(u, 0, 1)
+	return u * u * (3 - 2 * u)
+end
+local function drift(c: any): CFrame?
+	local age = clock - c.born
+	if c.stone then
+		local far = c.far or 0
+		if far > Show.TURN_NEAR and age > Show.LEAP then
+			return nil
+		end
+		local u = math.clamp(age / Show.LEAP, 0, 1)
+		local high = if u < 0.7 then 2.7 * math.sin(u / 0.7 * math.pi) else 0.5 * math.sin((u - 0.7) / 0.3 * math.pi)
+		return CFrame.new(0, 0.32 + high + 0.1 * math.sin(clock * 1.7 + c.phase) * u, 0) * CFrame.Angles(0, clock * 0.8 + c.phase - (1 - u) * (1 - u) * 9, 0)
+	elseif c.case then
+		local lie = Show.FALL + Show.LIE
+		if age > lie + Show.UP + 0.2 then
+			return if c.up then nil else IDENT
+		end
+		local back = c.d.body.Z / 2
+		local up = smooth((age - lie) / Show.UP)
+		-- (it comes up past the upright a little, and settles)
+		local lean = (1 - up) * math.pi / 2 - math.sin(math.clamp((age - lie - Show.UP * 0.7) / 0.35, 0, 1) * math.pi) * 0.05
+		local high = 4.4 * math.max(0, 1 - (age / Show.FALL) ^ 2)
+		return CFrame.new(0, high, 0) * CFrame.new(0, 0, -back) * CFrame.Angles(-lean, 0, 0) * CFrame.new(0, 0, back)
+	end
+	return nil
+end
+local function float(c: any)
+	local off = drift(c)
+	if not off then
+		return
+	end
+	local age = clock - c.born
+	c.at = c.base * off
+	c.last = {}
+	pose(c, c.k)
+	if c.case then
+		local foot = c.base.Position
+		if age >= Show.FALL and not c.hit then
+			c.hit = true
+			if age < Show.FALL + 0.3 then
+				sound("metal.clang", foot, 0.4, 0.8)
+				local F = fx()
+				if F then
+					F.puff("dust", foot + V3(0, 0.3, 0), 7, WHITE, 1)
+				end
+			end
+		end
+		if age > Show.FALL + Show.LIE + Show.UP + 0.2 then
+			c.up = true
+		end
+	end
+end
+-- a crystal or a vein is gone: somebody stood there and took it, so it breaks (left lying too long, or cleared
+-- away with the place, it is only gone)
+function Show.broke(c: any)
+	local at = c.at.Position
+	local near = false
+	for _, p in Players:GetPlayers() do
+		local ch = p.Character
+		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root and (root.CFrame.Position - at).Magnitude < 16 then
+			near = true
+		end
+	end
+	local e = eye()
+	if not near or not e or (e - at).Magnitude > 90 then
+		return
+	end
+	local color = c.gem or WHITE
+	local S = sibling("Shards")
+	if S then
+		S.burst(at + V3(0, c.d.body.Y * 0.45, 0), color, if c.stone then 5 + 2 * (tonumber(string.sub(c.id, 4)) or 1) else 16, if c.stone then 0.8 + c.d.body.Y * 0.12 else 1.5, c.base.Position.Y)
+	end
+	if not c.stone then
+		sound("frost.shatter", at, 0.5, 0.9)
+	end
+end
+-- in a group a drop stays for the others when you have had yours: not on your screen
+local function had(c: any): boolean
+	local by = c.model:GetAttribute("TakenBy")
+	local me = Show.me()
+	return me ~= nil and type(by) == "string" and string.find(by, idOf(me.UserId), 1, true) ~= nil
+end
+local function takeAway(c: any)
+	if not c.case then
+		Show.broke(c)
+	end
+	c.taken = true
+	unlay(c)
+	for _, e in c.plain do
+		e.part.LocalTransparencyModifier = 1
+	end
+	for _, x in c.model:GetChildren() do
+		if x:IsA("Light") or x:IsA("Sparkles") then
+			x.Enabled = false
+		end
 	end
 end
 
@@ -344,13 +470,15 @@ end
 local function light(c: any, s: any)
 	-- light out of the gap: three soft sheets that fan up as the lid goes, brightest first
 	local mouth = c.d.marks.mouth or V3(0, 1.6, 0)
-	local w = c.d.body.X
+	local w = if c.case then c.d.body.Y * 0.62 else c.d.body.X
 	local p = Instance.new("Part")
 	p.Name = "ChestLight"
 	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
 	p.Transparency = 1
 	p.Size = V3(0.2, 0.2, 0.2)
-	p.CFrame = c.at * CFrame.new(mouth)
+	-- (a case opens to its front, and its light falls out along the whole of it)
+	s.face = if c.case then CFrame.fromMatrix(mouth, V3(0, 1, 0), V3(0, 0, 1), V3(1, 0, 0)) else CFrame.new(mouth)
+	p.CFrame = c.at * s.face
 	s.sheets = {}
 	for i, lean in { -0.42, 0, 0.42 } do
 		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
@@ -417,7 +545,7 @@ local function leap(c: any, s: any)
 	s.bits = {}
 	local r = Random.new()
 	for i = 1, n do
-		local side = V3(r:NextNumber(-1, 1) * c.d.body.X * 0.62, 0, r:NextNumber(-0.25, 1) * 2.6)
+		local side = V3(r:NextNumber(-1, 1) * c.d.body.X * 0.62, 0, if c.case then r:NextNumber(0.5, 1) * 3 else r:NextNumber(-0.25, 1) * 2.6)
 		table.insert(s.bits, {
 			list = bit(s, i % 3 == 0 and (s.card.crystals or 0) + (s.card.shards or 0) > 0 or i % 5 == 0),
 			at = s.mouth + c.at:VectorToWorldSpace(V3(side.X * 0.3, 0.1, 0)), by = c.at:VectorToWorldSpace(side), up = r:NextNumber(2.2, 4.2),
@@ -461,6 +589,12 @@ function Show.finish(c: any)
 	end
 end
 
+local function settle(s: any, c: any)
+	s.mouth = (c.at * CFrame.new(c.d.marks.mouth or V3(0, 1.6, 0))).Position
+	if s.lamp then
+		s.lamp.CFrame = c.at * s.face
+	end
+end
 local function begin(c: any, card: any, done: any)
 	local first = Opened.first(card) or {}
 	local grade = gradeOf(first, card)
@@ -495,7 +629,44 @@ local function begin(c: any, card: any, done: any)
 	return s
 end
 
+-- A WEAPON BOX is gone from the world the moment you open it (it was yours, or yours too): the one that opens
+-- is made here, where it stood, and turns its front to you while its latches spring
+local function box(card: any, done: () -> ()): boolean
+	local case = card.case
+	if type(case) ~= "table" or not Looks.has(case.id) or typeof(case.at) ~= "CFrame" then
+		return false
+	end
+	local me = body()
+	if reduced() or not me or (me.CFrame.Position - case.at.Position).Magnitude > Show.OPEN then
+		return false
+	end
+	local model, solid = Looks.stand(case.id, case.at, { name = "OpenCase", gem = case.gem, parent = holder() })
+	solid.CanCollide, solid.CanQuery, solid.CanTouch = false, false, false
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") then
+			p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+		end
+	end
+	adopt(model)
+	local c = all[model]
+	if not c then
+		model:Destroy()
+		return false
+	end
+	c.own, c.near, c.up = true, true, true
+	lay(c)
+	local s = begin(c, card, done)
+	local to = me.CFrame.Position - case.at.Position
+	local now = case.at.LookVector * -1 -- (its front)
+	local turn = math.atan2(to.X, to.Z) - math.atan2(now.X, now.Z)
+	s.turn = (turn + math.pi) % (2 * math.pi) - math.pi
+	return true
+end
+
 function Show.take(card: any, done: () -> ()): boolean
+	if card and card.case then
+		return box(card, done)
+	end
 	local want = card and card.chest
 	if want == nil then
 		return false
@@ -556,6 +727,13 @@ local function play(c: any, dt: number)
 		Show.finish(c)
 		return
 	end
+	if s.turn and not s.turned then
+		local u = math.clamp(s.t / 0.3, 0, 1)
+		c.at = c.base * CFrame.Angles(0, s.turn * smooth(u), 0)
+		c.last = {}
+		settle(s, c)
+		s.turned = u >= 1
+	end
 	local t = s.t - s.breath
 	local k = math.clamp(t / Show.TIME, 0, 1)
 	if t < 0 then
@@ -574,7 +752,7 @@ local function play(c: any, dt: number)
 		end
 	end
 	if beat(s, "lid", Show.TIME * 0.24, t) then
-		sound(if string.sub(c.id, 1, 4) == "room" then "plant.creak" else "earth.scrape", s.mouth, 0.4, 0.95)
+		sound(if string.sub(c.id, 1, 4) == "room" or c.id == "case1" or c.id == "case2" then "plant.creak" else "earth.scrape", s.mouth, 0.4, if c.case then 1.25 else 0.95)
 		sound(if s.grade >= 5 then "holy.rise" elseif s.grade >= 3 then "arcane.rise" else "heal.sparkle", s.mouth, 0.3 + 0.06 * s.grade, 1)
 	end
 	if beat(s, "burst", Show.TIME * 0.5, t) then
@@ -631,7 +809,8 @@ local function play(c: any, dt: number)
 			local up = math.clamp((t - Show.RISE) / 0.42, 0, 1)
 			up = 1 - (1 - up) ^ 3
 			local high = 1.9 + s.scale * 0.6
-			local at = s.mouth + V3(0, -0.5 + (high + 0.5) * up, 0) + c.at:VectorToWorldSpace(V3(0, 0, 0.7 * up))
+			-- (out of a chest it comes up; out of a case it comes forward, off its velvet)
+			local at = if c.case then s.mouth + V3(0, 0.5 * up, 0) + c.at:VectorToWorldSpace(V3(0, 0, 2.1 * up)) else s.mouth + V3(0, -0.5 + (high + 0.5) * up, 0) + c.at:VectorToWorldSpace(V3(0, 0, 0.7 * up))
 			local turn = math.clamp((t - Show.RISE) / (Show.FLY - Show.RISE), 0, 1)
 			turn = (turn - math.sin(turn * math.pi * 2) / (math.pi * 2) * 0.6) * math.pi * 2
 			local size = s.scale * (0.35 + 0.65 * up)
@@ -671,6 +850,10 @@ local function roots(): { Instance }
 		local r = Workspace:FindFirstChild(name)
 		if r then
 			table.insert(out, r)
+			local fell = r:FindFirstChild("Crystals")
+			if fell then
+				table.insert(out, fell)
+			end
 		end
 	end
 	return out
@@ -694,7 +877,14 @@ function Show.look()
 			adopt(model)
 		end
 		follow(c)
+		if c.drop and not c.taken and had(c) then
+			takeAway(c)
+		end
+		if c.taken then
+			continue
+		end
 		local far = if e then (e - c.at.Position).Magnitude else 0
+		c.far = far
 		c.near = far < Show.MOVE
 		if far < Show.NEAR then
 			if not c.laid and not c.show then
@@ -708,7 +898,7 @@ function Show.look()
 			pose(c, c.k)
 		end
 		-- (opened by you, and nothing came to be shown of it: it stands open)
-		if not c.open and not c.show and mine(c) then
+		if not c.drop and not c.open and not c.show and mine(c) then
 			c.mineAt = c.mineAt or clock
 			if clock - c.mineAt > 1.5 then
 				c.open = true
@@ -726,9 +916,33 @@ function Show.step(dt: number)
 		lookAt = clock + 0.3
 		Show.look()
 	end
-	for _, c in all do
+	for model, c in all do
+		if model.Parent == nil then
+			forget(model) -- (taken this very moment: a crystal breaks now, not at the next look)
+			continue
+		elseif c.taken then
+			continue
+		end
 		if c.laid or c.near or c.show then
 			follow(c)
+		end
+		if c.own and c.open and not c.show then
+			-- (an empty box stands a while, and sinks away)
+			c.gone = (c.gone or 0) + dt
+			local u = (c.gone - Show.EMPTY) / 0.7
+			if u >= 1 then
+				forget(model)
+				model:Destroy()
+				continue
+			elseif u > 0 then
+				c.at = c.at * CFrame.new(0, -c.d.hi.Y * 1.1 * dt / 0.7, 0)
+				c.last = {}
+				pose(c, 1)
+			end
+			continue
+		end
+		if c.drop and c.near and not c.show then
+			float(c)
 		end
 		if c.show then
 			local ok, err = pcall(play, c, dt)

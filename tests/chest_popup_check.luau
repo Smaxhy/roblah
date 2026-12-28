@@ -162,6 +162,14 @@ local function main()
 			check(false, what .. ": it opens", err)
 			return ""
 		end
+		-- (a chest or a weapon box that stands there opens first, on your screen, and then it's said:
+		-- client/ChestShow. It holds its breath longer for the better: up to 2.6 seconds)
+		for _ = 1, if ok and not o.rare then 64 else 0 do
+			if screen() then
+				break
+			end
+			h.wait(0.05)
+		end
 		local at0 = words()
 		h.wait(0.15)
 		local soon = words()
@@ -464,6 +472,9 @@ local function main()
 	check(screen() ~= nil, "and stays longer than a fight's")
 	h.wait(3)
 	check(screen() == nil, "then goes by itself")
+	h.waitFor(function()
+		return not Pop.danger()
+	end, 20, "somebody goes on speaking")
 	give(card({ crystals = 4, money = 12 }))
 	screen().Activated:Fire()
 	h.wait(0.1)

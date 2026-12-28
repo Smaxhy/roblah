@@ -3827,11 +3827,15 @@ local function lod(count: number): number
 end
 CombatFx.lod = lod
 
--- (v-flash) crystal shards: little diamonds of light bursting out of a point, hanging, rising
--- and gone (a monster's death, a mana crystal breaking). Pooled parts.
+-- (v-flash) crystal shards: splinters bursting out of a point, falling, hopping once and gone (a monster's
+-- death, a mana crystal breaking): client/Shards. Where that can't be had: little diamonds of light, pooled.
 function CombatFx.crystals(pos: Vector3, color: Color3, count: number, k: number?)
 	local kk = k or 1
 	if share(pos) <= 0 then
+		return
+	end
+	local Sh = sibling("Shards")
+	if Sh and pcall(Sh.burst, pos, color, lod(count), kk) then
 		return
 	end
 	local pale = WHITE:Lerp(color, 0.5)

@@ -7,11 +7,16 @@
 		Stand.plain(rank, at, parent) -> model, body                        one by itself (the mod menu's)
 		Stand.trap(inst, at, floorY) -> model       what breathes: the room chest of that rank to the last
 		                                            nail, but its lid stirs (HunterLive/DungeonTurns)
+		Stand.crystal(rank, at, special, parent) -> root      a mana crystal that fell ("special": out of something great)
+		Stand.case(rank, at, parent) -> root                  a weapon box, on end, its lid to whoever is nearest
+		Stand.card(root) -> table                   what a weapon box's card carries, so it can open where it stood
+		Stand.vein(at, parent) -> root              what a miner works (HunterLive/Missions)
 		Stand.opened(model, player)                 the mark each player's own screen goes by (OpenedBy)
 		Stand.id(model) -> number                   its ChestId: a chest's card carries it (server/Opened)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+local Players = game:GetService("Players")
 
 local Looks = require((ReplicatedStorage :: any):WaitForChild("LifeSim").Hunter.ChestLooks) :: any
 
@@ -104,6 +109,49 @@ function Stand.trap(inst: any, at: Vector3, floorY: number): Model
 	model:SetAttribute("Breathes", true)
 	model.Parent = Workspace:FindFirstChild("Dungeons") or (inst.layout and inst.layout.model)
 	return model
+end
+
+-- ── what falls, and what grows ───────────────────────────────────────────────
+local SPECIAL = Color3.fromRGB(255, 192, 87) -- art: a great monster's crystal is gold, whatever its rank
+local function yaw(from: Vector3): number
+	local best, far = nil, 90
+	for _, p in Players:GetPlayers() do
+		local ch = p.Character
+		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root then
+			local to = root.CFrame.Position - from
+			local d = Vector3.new(to.X, 0, to.Z).Magnitude
+			if d < far and d > 1 then
+				best, far = to, d
+			end
+		end
+	end
+	return if best then math.atan2(best.X, best.Z) else 0
+end
+local function born(root: BasePart)
+	-- (when it fell: each screen lets it land)
+	root:SetAttribute("Born", Workspace:GetServerTimeNow())
+end
+function Stand.crystal(rank: number, at: Vector3, special: boolean, parent: Instance?): BasePart
+	local color = if special then SPECIAL else Looks.rankColor(rank)
+	local root = Looks.drop(Looks.crystal(rank), CFrame.new(at), { name = "ManaCrystal", gem = color, parent = parent })
+	root.Color = color
+	born(root)
+	return root
+end
+function Stand.case(rank: number, at: Vector3, parent: Instance?): BasePart
+	count += 1
+	local root = Looks.drop(Looks.case(rank), CFrame.new(at) * CFrame.Angles(0, yaw(at), 0), { name = "WeaponCache", gem = Looks.rankColor(rank), parent = parent })
+	root.Color = Looks.rankColor(rank)
+	root:SetAttribute("ChestId", count)
+	born(root)
+	return root
+end
+function Stand.card(root: BasePart): any
+	return { id = root:GetAttribute(Looks.TAG), n = root:GetAttribute("ChestId"), at = Looks.origin(root), gem = root:GetAttribute("LookGem") }
+end
+function Stand.vein(at: CFrame, parent: Instance?): BasePart
+	return Looks.drop("vein", at, { name = "CrystalVein", gem = Looks.rankColor(3), parent = parent })
 end
 
 function Stand.opened(model: Instance, player: Player)

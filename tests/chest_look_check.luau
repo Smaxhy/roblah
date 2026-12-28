@@ -10,6 +10,9 @@
 	  5. what you see: its meshes laid over it; it opens for you and stays shut for the others; the pop-up waits for
 	     it; a second press gives nothing; it stands open and empty after; too far off it's said at once
 	  6. gone with the Gate: nothing left behind, not a coin
+	  7. weapon boxes and crystals: a model and plain shapes for every rank, no two boxes alike in outline, their
+	     lid on its hinge; the server drops them as ever (name, rank, prompt); they land and stand up; the box
+	     opens for you where it stood and is gone after; a crystal breaks into splinters that go away
 ]]
 local process = require("@lune/process")
 process.env.LIFESIM_PACK = "BitLeveling"
@@ -42,6 +45,7 @@ end
 local Looks = h.require(h.sharedRoot.Hunter.ChestLooks)
 local Codec = h.require(h.sharedRoot.Hunter.KitCodec)
 local Stand = h.require(h.serverRoot.HunterLive.ChestStand)
+local CASES, CRYSTALS = Looks.CASE, Looks.CRYSTAL
 local CHESTS = { "room1", "room2", "room3", "room4", "room5", "room6", "boss", "enchanted", "hollow", "red" }
 
 -- a design's meshes: { joint, points, tris }, in the design's space
@@ -158,8 +162,8 @@ local function same(a: any, b: any): number
 	end
 	return both / math.max(1, any_)
 end
-local function part2()
-	print("2. told apart by outline")
+local function part2(CHESTS: { string }, most: number)
+	print("told apart by outline")
 	local q = math.rad(35)
 	local views = {
 		{ "front", V.new(1, 0, 0), V.new(0, 1, 0) }, { "side", V.new(0, 0, 1), V.new(0, 1, 0) },
@@ -189,16 +193,16 @@ local function part2()
 			if least > worst then
 				worst, who = least, a .. " and " .. b
 			end
-			if least > 0.82 then
+			if least > most then
 				check(false, a .. " and " .. b .. " have different outlines", string.format("%.0f%% the same", least * 100))
 			end
 		end
 	end
-	check(worst <= 0.82, string.format("no two alike: the closest are %s, %.0f%% the same", who, worst * 100))
+	check(worst <= most, string.format("no two alike: the closest are %s, %.0f%% the same", who, worst * 100))
 end
 
-local function part3()
-	print("3. the lid turns on its hinge")
+local function part3(CHESTS: { string })
+	print("the lid turns on its hinge")
 	for _, id in CHESTS do
 		local d = Looks.design(id)
 		local lid = d.of.lid
@@ -258,8 +262,39 @@ end
 local fault: string? = "it never ended"
 local function driver()
 	part1()
-	part2()
-	part3()
+	print("2.")
+	part2(CHESTS, 0.82)
+	print("3.")
+	part3(CHESTS)
+	print("7a. weapon boxes and crystals: every rank its own")
+	for _, id in { CASES, CRYSTALS, { "vein", "shard1" } } do
+		for _, one in id do
+			local d = Looks.has(one) and Looks.design(one)
+			if not d then
+				check(false, one .. " has a model")
+				continue
+			end
+			shapes[one] = shape(one)
+			local tris = 0
+			for _, m in shapes[one] do
+				tris += m.nt
+			end
+			local plain, lo, hi = Looks.solids(one, {}), V.new(1e9, 1e9, 1e9), V.new(-1e9, -1e9, -1e9)
+			for _, e in plain do
+				local half = e.part.Size / 2
+				for k = 0, 7 do
+					local p = e.cf * V.new(if k % 2 == 0 then half.X else -half.X, if k % 4 < 2 then half.Y else -half.Y, if k < 4 then half.Z else -half.Z)
+					lo, hi = lo:Min(p), hi:Max(p)
+				end
+			end
+			local near = ((hi - lo) - (d.hi - d.lo)).Magnitude < 1.2
+			local case = d.raw.case ~= nil
+			check(tris > 30 and tris < (if case then 3000 else 700) and #d.meshes <= 12 and #plain >= 4 and #plain <= (if case then 56 else 32) and near, string.format("%-6s %4d triangles in %2d meshes, %2d plain shapes as big as it", one, tris, #d.meshes, #plain), tostring(hi - lo) .. " against " .. tostring(d.hi - d.lo))
+		end
+	end
+	part2(CASES, 0.88)
+	part2(CRYSTALS, 0.8)
+	part3(CASES)
 	print("4. the server stands them up")
 	h.require(h.serverRoot).start()
 	local D = S and S.HunterLive and S.HunterLive.dungeons
@@ -583,6 +618,155 @@ local function driver()
 	wait(0.1)
 	check(done1 == 1, "walk off in the middle of it and it is said at once", done1)
 
+	do
+	print("7b. the server lets them fall, and what you see of it")
+	local C = S.HunterLive.crystals
+	for _, x in C.folder:GetChildren() do
+		x:Destroy()
+	end
+	local Shards = h.require(h.clientRoot.Shards)
+	local at = V.new(0, 0, 0)
+	local ch = me.Character
+	check(ch ~= nil and root(me) ~= nil, "somebody is there to pick them up")
+	if not root(me) then
+		return
+	end
+	at = root(me).CFrame.Position + V.new(0, -3, -12) -- (a crystal is picked up by walking within 7 studs of it)
+	W.CurrentCamera.CFrame = CF.new(at + V.new(0, 8, 14))
+	local function fallen(name: string): any
+		for _, x in C.folder:GetChildren() do
+			if x.Name == name then
+				return x
+			end
+		end
+		return nil
+	end
+	for _, id in { "case5", "cry6" } do
+		local list = {}
+		for _, m in Looks.design(id).meshes do
+			local p = roblox.Instance.new("Part")
+			p.Name = "Mesh"
+			p.Size, p.Color, p.Anchored = m.size, m.colour, true
+			table.insert(list, { part = h.wrap(p), joint = m.joint, cf = CF.new(m.at), slot = m.slot, colour = m.colour })
+		end
+		Looks.give(id, list)
+	end
+	for rank = 1, 6 do
+		C.drop(at, rank, at.Y, nil, nil, true)
+		local stone, case = fallen("ManaCrystal"), fallen("WeaponCache")
+		local p1, p2 = stone and stone:FindFirstChildOfClass("ProximityPrompt"), case and case:FindFirstChildOfClass("ProximityPrompt")
+		local cr = stone and stone:GetAttribute("Rank")
+		check(stone and p1 and p1.ActionText == "Collect" and stone:GetAttribute("Look") == "cry" .. cr and stone.Transparency == 1 and #stone:GetChildren() > 7, "rank " .. rank .. ": a crystal of its own rank's shape", stone and stone:GetAttribute("Look"))
+		check(case and p2 and p2.ActionText == "Open" and p2.MaxActivationDistance == 8 and case:GetAttribute("Look") == "case" .. rank and case:GetAttribute("Weapon") == true and not case.CanCollide, "and a weapon box of its rank's", case and case:GetAttribute("Look"))
+		local lights = 0
+		for _, x in case and case:GetDescendants() or {} do
+			lights += if x:IsA("Light") then 1 else 0
+		end
+		check(lights == (if rank >= 5 then 1 else 0), "a light only on the best", lights)
+		for _, x in C.folder:GetChildren() do
+			x:Destroy()
+		end
+	end
+	Show.look()
+	C.drop(at, 5, at.Y, nil, nil, true)
+	local case, stone = fallen("WeaponCache"), fallen("ManaCrystal")
+	Show.look()
+	local c, s = Show.all()[case], Show.all()[stone]
+	check(c and s and c.laid ~= nil, "this client has them both")
+	if not (c and s) then
+		return
+	end
+	local floor = Looks.origin(case)
+	Show.step(1 / 60)
+	local high, flat = c.at.Position.Y - floor.Position.Y, c.at:VectorToWorldSpace(V.new(0, 1, 0)).Y
+	check(high > 2 and flat < 0.2, "the box comes down flat on its back", string.format("%.1f up, %.2f", high, flat))
+	for _ = 1, 90 do
+		Show.step(1 / 60)
+		wait(1 / 60)
+	end
+	check((c.at.Position - floor.Position).Magnitude < 0.01 and c.at:VectorToWorldSpace(V.new(0, 1, 0)).Y > 0.999, "and stands up on its end where it lies", tostring(c.at))
+	local before = s.at
+	Show.step(0.2)
+	check(s.at ~= before and math.abs(s.at.Position.Y - floor.Position.Y - 0.32) < 0.2, "the crystal hangs over the floor and turns")
+	-- you open it
+	Notices.pop = function() end
+	local life7 = S.sessions[me].profile.Data.life
+	local bag = #(life7.stash or {})
+	local cards = {}
+	local tell = S.pushTo
+	S.pushTo = function(p: any, r: any)
+		if r and r.opened then
+			table.insert(cards, r.opened)
+		end
+		return tell(p, r)
+	end
+	root(me).CFrame = CF.new(at + V.new(5.6, 3, 6))
+	C.pickUp(me, case)
+	C.pickUp(me, case)
+	S.pushTo = tell
+	check(#cards == 1 and #(life7.stash or {}) == bag + 1 and cards[1].case ~= nil and cards[1].case.id == "case5", "one weapon in the bag, and a second press gives nothing", #cards)
+	local said = 0
+	cards[1].seen = nil
+	Show.look()
+	local took = Show.take(cards[1], function()
+		said += 1
+	end)
+	check(took == true, "the box opens where it stood")
+	local mine7 = nil
+	for m, x in Show.all() do
+		if x.own then
+			mine7 = x
+		end
+	end
+	check(mine7 ~= nil and (mine7.at.Position - floor.Position).Magnitude < 0.05, "it is your own now, on your screen only")
+	local toward, open7 = 0, 0
+	for i = 1, 240 do
+		Show.step(1 / 60)
+		wait(1 / 60)
+		if mine7 and i == 60 then
+			local to = root(me).CFrame.Position - mine7.at.Position
+			toward = mine7.at:VectorToWorldSpace(V.new(0, 0, 1)):Dot(V.new(to.X, 0, to.Z).Unit)
+		end
+		open7 = math.max(open7, mine7 and mine7.k or 0)
+	end
+	check(toward > 0.99, "its front turned to you", toward)
+	check(open7 == 1 and said == 1, "it opens to the end, and then it is said", said)
+	for _ = 1, 330 do
+		Show.step(1 / 60)
+		wait(1 / 60)
+	end
+	local rest = 0
+	for _, x in Show.all() do
+		rest += if x.own then 1 else 0
+	end
+	check(rest == 0 and #W:FindFirstChild("ChestShow"):GetChildren() == 0, "the empty box sinks away, and nothing of it is left", rest)
+	-- you take the crystal: it breaks
+	root(me).CFrame = CF.new(at + V.new(0, 3, 3))
+	C.pickUp(me, stone)
+	Show.look()
+	check(Show.all()[stone] == nil and Shards.count() >= 5, "a crystal that is taken breaks into splinters", Shards.count())
+	local most7 = Shards.count()
+	for _ = 1, 100 do
+		Shards.step(1 / 60)
+	end
+	check(Shards.count() == 0 and most7 <= Shards.MAX, "and the splinters go", Shards.count())
+	-- a Gate's drop you had, that waits for the others
+	C.drop(at, 2, at.Y)
+	local kept = fallen("ManaCrystal")
+	Show.look()
+	kept:SetAttribute("TakenBy", "," .. me.UserId .. ",")
+	Show.look()
+	local seen7 = 0
+	for _, x in kept:GetDescendants() do
+		if x:IsA("BasePart") and hide(x) < 1 then
+			seen7 += 1
+		end
+	end
+	check(seen7 == 0, "one you have had is off your screen while it waits for the others", seen7)
+	kept:Destroy()
+	Show.look()
+	end
+
 	print("6. gone with the Gate")
 	Notices.pop = pop
 	D.leave(hana.p)
@@ -603,6 +787,7 @@ local function driver()
 	check(mine == 0, "and this client keeps nothing of them", mine)
 	local box = W:FindFirstChild("ChestShow")
 	check(box == nil or #box:GetChildren() == 0, "nor a coin", box and #box:GetChildren())
+
 end
 
 Harness.run(function()

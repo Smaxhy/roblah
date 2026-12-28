@@ -90,14 +90,6 @@ local RANK_DMG = { 14, 26, 50, 95, 170, 380 }
 local CRYSTAL_PAY = { 1, 2, 4, 9, 20, 60 } -- million won a crystal, by the monster's rank
 
 -- (constants of install's, out here because one function can hold only 200 locals)
-local CRYSTAL_LOOK = {
-	{ size = 0.8, color = Color3.fromRGB(196, 214, 230) }, -- E: pale
-	{ size = 0.95, color = Color3.fromRGB(120, 220, 150) }, -- D: green
-	{ size = 1.1, color = Color3.fromRGB(110, 180, 255) }, -- C: blue
-	{ size = 1.25, color = Color3.fromRGB(170, 120, 255) }, -- B: violet
-	{ size = 1.45, color = Color3.fromRGB(255, 190, 80) }, -- A: gold
-	{ size = 1.7, color = Color3.fromRGB(255, 96, 96) }, -- S: red
-}
 -- a compass word for a way across the city (north is -Z)
 local COMPASS = { "east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east" }
 -- (admins, Studio) A GOOD CHEST at your feet: a chest of a grade, only you can open it, with
@@ -387,44 +379,24 @@ function HunterLive.install(S)
 		local whole = rank
 		rank = Drops.grade(rank, math.random(), from)
 		local r = math.clamp(math.floor(tonumber(rank) or 1), 1, 6)
-		local look = CRYSTAL_LOOK[r]
-		local c = Instance.new("Part")
-		c.Name = "ManaCrystal"
-		c.Anchored = true
-		c.CanCollide = false
-		local k = look.size -- (a better one is bigger)
-		c.Size = Vector3.new(0.8, 1.4, 0.8) * k
-		c.Material = if enchanted then Enum.Material.Neon else Enum.Material.Glass
-        c.Color = if enchanted then Color3.fromRGB(255,192,87) else look.color
-        if enchanted then
-         local spark=Instance.new("Sparkles")
-         spark.SparkleColor=c.Color
-         spark.Parent=c
-        end
-		c.CFrame = CFrame.new(Vector3.new(pos.X, y + 1.4, pos.Z)) * CFrame.Angles(0, math.rad(45), math.rad(20))
-        c.Transparency=.85
-        for i=-1,1 do
-            local cf=c.CFrame*CFrame.new(i*.38*k,-math.abs(i)*.27*k,0)*CFrame.Angles(0,0,-i*.45)
-            for side=-1,1,2 do
-                local facet=Instance.new("WedgePart")
-                facet.Name="Prism"
-                facet.CastShadow=false
-                facet.Size=Vector3.new(.45,if i==0 then 1.65 else 1.08,.42)*k
-                facet.CFrame=cf*CFrame.new(0,0,side*.21*k)*CFrame.Angles(0,if side==1 then math.pi else 0,0)
-                facet.Anchored=true facet.CanCollide=false facet.CanQuery=false facet.CanTouch=false
-                facet.Material=if i==0 then Enum.Material.Neon else Enum.Material.SmoothPlastic
-                facet.Color=c.Color:Lerp(Color3.new(1,1,1),if side==1 then .23 else 0)
-                facet.Parent=c
-            end
-        end
+		-- (how both look, and how they lie there: HunterLive/ChestStand and Hunter/ChestLooks)
+		local Stand = require(script.ChestStand) :: any
+		local c = Stand.crystal(r, Vector3.new(pos.X, y, pos.Z), enchanted, nil) :: BasePart
+		if enchanted then
+			local spark = Instance.new("Sparkles")
+			spark.SparkleColor = c.Color
+			spark.Parent = c
+		end
 		c:SetAttribute("Rank", rank)
 		c:SetAttribute("Expires", os.clock() + 90)
 		c:SetAttribute("Dungeon", dungeonId) -- (group)
-		local glow = Instance.new("PointLight")
-		glow.Color = look.color
-		glow.Range = 6 + r * 1.5
-		glow.Brightness = 0.8 + r * 0.15
-		if enchanted or r>=5 then glow.Parent=c else glow:Destroy() end
+		if enchanted or r >= 5 then
+			local glow = Instance.new("PointLight")
+			glow.Color = c.Color
+			glow.Range = 6 + r * 1.5
+			glow.Brightness = 0.8 + r * 0.15
+			glow.Parent = c
+		end
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "Collect"
 		prompt.ObjectText = HW.rankLetter(math.clamp(rank,1,6)).." • Mana crystal"
@@ -434,35 +406,17 @@ function HunterLive.install(S)
 		prompt.Parent = c
 		c.Parent = crystals
         if forceCase or math.random() < Drops.cache(whole, from) then
-			local box = Instance.new("Part")
-			box.Name = "WeaponCache"
-			box.Anchored = true
-			box.CanCollide = false
-			box.Size = Vector3.new(1.6, 1, 1)
-			box.Material = Enum.Material.Metal
-			box.Color = Color3.fromRGB(70, 60, 50)
-			box.CFrame = CFrame.new(Vector3.new(pos.X + 2, y + 1.2, pos.Z))
-            box.Color=Color3.fromRGB(21,32,55)
-            local function trim(size,x,y,z,glow)
-                local t=Instance.new("Part")
-                t.Size=size t.CFrame=box.CFrame*CFrame.new(x,y,z)
-                t.Anchored=true t.CanCollide=false t.CanTouch=false t.CanQuery=false
-                t.Material=if glow then Enum.Material.Neon else Enum.Material.Metal
-                t.Color=if glow then Color3.fromRGB(255,182,65) else Color3.fromRGB(161,117,63)
-                t.Parent=box
-            end
-            trim(Vector3.new(1.69,.13,1.08),0,.41,0,false)
-            for _,x in {-.57,.57} do trim(Vector3.new(.14,1.04,1.12),x,0,0,false) end
-            trim(Vector3.new(1.63,.045,1.03),0,.2,0,true)
-            trim(Vector3.new(.27,.29,.12),0,.12,-.55,true)
+			local box = Stand.case(math.clamp(math.floor(tonumber(whole) or 1), 1, 6), Vector3.new(pos.X + 2.6, y, pos.Z), nil) :: BasePart
 			box:SetAttribute("Rank", whole)
 			box:SetAttribute("Weapon", true)
 			box:SetAttribute("Expires", os.clock() + 120)
 			box:SetAttribute("Dungeon", dungeonId) -- (group)
-			local glow = Instance.new("PointLight")
-			glow.Color = Color3.fromRGB(255, 210, 120)
-			glow.Range = 10
-			glow.Parent = box
+			if whole >= 5 then
+				local glow = Instance.new("PointLight")
+				glow.Color = box.Color
+				glow.Range = 10
+				glow.Parent = box
+			end
 			local pp = Instance.new("ProximityPrompt")
 			pp.ActionText = "Open"
             pp.KeyboardKeyCode=Enum.KeyCode.F
@@ -5973,6 +5927,7 @@ function HunterLive.install(S)
 			end
 			keep, rank, mult = k == true, r2 or rank, m2 or 1
 		end
+		local case = isWeapon and (require(script.ChestStand) :: any).card(c) or nil
 		if not keep then
 			c:Destroy()
 		end
@@ -5989,7 +5944,7 @@ function HunterLive.install(S)
 			end
 			sim:applyResult(life, { loot = { rank = rank, chance = 1 }, log = "You pried open a weapon cache the monster had been carrying." }, report)
 			local res = S.lifeResponse(session, report)
-			S.opened.tell(player, life, had, { title = "WEAPON BOX", what = "box", rank = rank, report = report, shards = shine })
+			S.opened.tell(player, life, had, { title = "WEAPON BOX", what = "box", rank = rank, report = report, shards = shine, case = case })
 			if inside then
 				D.haulNews(inside, player, true)
 			end

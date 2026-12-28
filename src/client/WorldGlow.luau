@@ -10,8 +10,10 @@
 	  curtain   a door of light, a waterfall, a fall of fire: columns of light side by side with a
 	            slow run through them (KIND's `run`: down for water, up for fire and seals)
 	  worn      a line, a strip, a patch, a disc: client/FxShipped.wear
-	  gem       a crystal you fight or stand before: a cut stone with a point at both ends
-	  cut       the small crystals on the walls: one pointed piece each (they are hundreds)
+	  gem       a crystal you fight or stand before: a cut stone with a point at both ends, clear, with a dark
+	            heart and a light in it (Hunter/ChestLooks "gem1"; points of plain glass till it is made)
+	  cut       the small crystals on the walls: one pointed piece each (they are hundreds); where the world
+	            kit draws them, the big ones are glass you look into, at a dark heart
 	  bulb      a lamp: a round light with a hot middle, or a small flame for a candle
 
 	Looked up by the part's name, so a plain wall or a lamp is never touched. A name with a number after
@@ -292,8 +294,93 @@ function MAKE.curtain(p: any, k: any): boolean
 	hide(p)
 	return true
 end
+-- our own stone, fitted to a part (its long way up): { shell, heart, spark } or only its heart
+local Looks: any = nil
+pcall(function()
+	Looks = require((game:GetService("ReplicatedStorage") :: any):WaitForChild("LifeSim").Hunter.ChestLooks)
+end)
+local STONE = "gem1"
+local waits: { [any]: () -> () } = setmetatable({}, { __mode = "k" }) :: any
+local function stoneIn(p: any, only: string?): boolean
+	local made = Looks and Looks.pieces(STONE)
+	if not made then
+		return false
+	end
+	local d = Looks.design(STONE)
+	local whole, middle = d.hi - d.lo, (d.hi + d.lo) / 2
+	local bits = {}
+	for _, e in made do
+		if not only or e.slot == only then
+			local c = e.part:Clone()
+			c.Name = "Facet"
+			c.CastShadow = false
+			table.insert(bits, { part = c, e = e, size = e.part.Size, clear = e.part.Transparency })
+		end
+	end
+	local function fit()
+		local s = p.Size
+		local long = if s.X > s.Y and s.X > s.Z then CFrame.Angles(0, 0, -math.pi / 2) elseif s.Z > s.Y then CFrame.Angles(math.pi / 2, 0, 0) else CFrame.identity
+		local h = math.max(s.X, s.Y, s.Z)
+		local w = (s.X + s.Y + s.Z - h) / 2 * (if only then 0.8 else 1.15)
+		local k = V(w / whole.X, h / whole.Y, w / whole.Z)
+		for _, b in bits do
+			b.part.Size = b.size * k
+			b.part.CFrame = p.CFrame * long * CFrame.new((b.e.cf.Position - middle) * k)
+		end
+	end
+	local function look()
+		local o = { gem = Shipped.hue(p) }
+		for _, b in bits do
+			b.part.Color = Looks.slotColor(b.e, o) or o.gem
+			b.part.Transparency = if p.Transparency >= 0.9 then 1 else b.clear
+		end
+	end
+	fit()
+	look()
+	on(p, "Size", fit)
+	on(p, "CFrame", fit)
+	on(p, "Color", look)
+	on(p, "Transparency", look)
+	for _, b in bits do
+		b.part.Parent = p
+	end
+	return true
+end
+-- (now, or when it is made)
+local function stoneSoon(p: any, only: string?, first: (() -> ())?)
+	if stoneIn(p, only) then
+		return
+	end
+	if first then
+		first()
+	end
+	if not Looks then
+		return
+	end
+	waits[p] = function()
+		if p.Parent then
+			for _, c in p:GetChildren() do
+				if c.Name == "Facet" then
+					c:Destroy()
+				end
+			end
+			stoneIn(p, only)
+		end
+	end
+	Looks.arm(STONE)
+end
+if Looks then
+	Looks.onReady(function(id: string)
+		if id == STONE then
+			for _, f in waits do
+				pcall(f)
+			end
+			table.clear(waits)
+		end
+	end)
+end
 -- (four corner wedges back to back make a point: four up, four down)
-function MAKE.gem(p: any, _k: any): boolean
+local function points(p: any)
 	local bits: { any } = {}
 	for half = 1, 2 do
 		for i = 1, 4 do
@@ -334,6 +421,11 @@ function MAKE.gem(p: any, _k: any): boolean
 	for _, bit in bits do
 		bit[1].Parent = p
 	end
+end
+function MAKE.gem(p: any, _k: any): boolean
+	stoneSoon(p, nil, function()
+		points(p)
+	end)
 	-- (and its light, a soft one round it)
 	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
 	local tall = math.max(p.Size.X, p.Size.Y, p.Size.Z)
@@ -366,6 +458,12 @@ function MAKE.cut(p: any, _k: any): boolean
 	end
 	p.Shape = Enum.PartType.CornerWedge
 	p.Material = Enum.Material.Glass
+	local s = p.Size
+	if p:GetAttribute("WorldRole") == "crystal_shard" and math.min(s.X, s.Y, s.Z) >= 1.5 and not low() then
+		-- (you look into it: its mesh takes both from this part, client/KitDresser)
+		p.Transparency = math.max(p.Transparency, 0.36)
+		stoneSoon(p, "heart")
+	end
 	return true
 end
 -- (a lamp is a round light with a hot middle, a candle a small flame; it stays Neon under it, for the

@@ -11,6 +11,10 @@
 		Looks.stand(id, at, o) -> model, body   (server) it stands at `at` (a CFrame on the floor, its front to
 		                                        +Z): an unseen solid body and the plain shapes, each named after
 		                                        the joint it hangs on. o: { name, trim, gem, parent }
+		Looks.drop(id, at, o) -> root           (server) the same for what lies about to be picked up: one unseen part
+		                                        with the plain shapes in it (o: name, gem, trim, parent)
+		Looks.crystal(rank) -> id   Looks.case(rank) -> id      a mana crystal, a weapon box ("cry1".."cry6",
+		                                        "case1".."case6"); "vein": what a miner works
 		Looks.solids(id, o) -> { { part, joint, cf } }    the plain shapes by themselves (o.joint: only these)
 		Looks.origin(model) -> CFrame           where the design's own middle on the floor is, in the world (it goes with
 		                                        the Body: the server may lift a chest and let it down)
@@ -31,6 +35,8 @@ local rad = math.rad
 Looks.ROOM = { "room1", "room2", "room3", "room4", "room5", "room6" }
 Looks.RARE = { "enchanted", "hollow", "red" }
 Looks.TAG = "Look" -- (the attribute a model carries: which design it is)
+Looks.CRYSTAL = { "cry1", "cry2", "cry3", "cry4", "cry5", "cry6" }
+Looks.CASE = { "case1", "case2", "case3", "case4", "case5", "case6" }
 -- a rank's own colour, as its crystals and its light have it
 Looks.RANK = {
 	Color3.fromRGB(190, 208, 226), Color3.fromRGB(110, 220, 150), Color3.fromRGB(104, 176, 255),
@@ -38,6 +44,13 @@ Looks.RANK = {
 }
 function Looks.rankColor(rank: any): Color3
 	return Looks.RANK[math.clamp(math.floor(tonumber(rank) or 1), 1, 6)]
+end
+
+function Looks.crystal(rank: any): string
+	return Looks.CRYSTAL[math.clamp(math.floor(tonumber(rank) or 1), 1, 6)]
+end
+function Looks.case(rank: any): string
+	return Looks.CASE[math.clamp(math.floor(tonumber(rank) or 1), 1, 6)]
 end
 
 local function sibling(name: string): any
@@ -145,9 +158,23 @@ function Looks.pose(d: any, k: number, spin: number?): { any }
 end
 
 -- ── the plain shapes ─────────────────────────────────────────────────────────
--- what a slot is painted with: the theme's trim, the rank's stone
+-- what a slot is painted with: the theme's trim, the rank's stone, the dark in its middle and the light in it
+-- (a stone's meshes are painted light and dark round its colour: a little lighter to begin with)
+local DEEP = Color3.fromRGB(8, 10, 34) -- art: what a crystal's heart goes dark toward
+local function slotOf(slot: string, o: any): Color3?
+	if slot == "trim" then
+		return o.trim
+	elseif slot == "gem" then
+		return o.gem
+	elseif slot == "heart" then
+		return o.gem and o.gem:Lerp(DEEP, 0.56)
+	elseif slot == "spark" then
+		return o.gem and o.gem:Lerp(Color3.new(1, 1, 1), 0.62)
+	end
+	return nil
+end
 local function inkOf(ink: any, o: any): Color3
-	return if ink.slot == "trim" and o.trim then o.trim elseif ink.slot == "gem" and o.gem then o.gem else ink.colour
+	return slotOf(ink.slot, o) or ink.colour
 end
 local lists: { [string]: any } = {}
 local function listOf(id: string): { any }
@@ -208,7 +235,7 @@ end
 
 -- ── standing in the world (the server) ───────────────────────────────────────
 function Looks.origin(model: Instance): CFrame?
-	local body = model:FindFirstChild("Body")
+	local body = if model:IsA("BasePart") then model else model:FindFirstChild("Body")
 	local d = Looks.design(model:GetAttribute(Looks.TAG) :: any)
 	if not (body and body:IsA("BasePart") and d) then
 		return nil
@@ -254,6 +281,29 @@ function Looks.stand(id: string, at: CFrame, o: any?): (Model, BasePart)
 	end
 	model.Parent = opts.parent
 	return model, body
+end
+
+function Looks.drop(id: string, at: CFrame, o: any?): BasePart
+	local opts = o or {}
+	local d = Looks.design(id)
+	local root = Instance.new("Part")
+	root.Name = opts.name or "Drop"
+	root.Anchored, root.CanCollide, root.CanTouch, root.CastShadow = true, false, false, false
+	root.Transparency = 1
+	root.Size = d.body
+	root.CFrame = at * CFrame.new(0, d.lift + d.body.Y / 2, 0)
+	root:SetAttribute(Looks.TAG, id)
+	root:SetAttribute("LookGem", opts.gem)
+	root:SetAttribute("LookTrim", opts.trim)
+	for _, s in Looks.solids(id, opts) do
+		local p = s.part
+		p.CFrame = at * s.cf
+		p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
+		p:SetAttribute("N", s.n)
+		p.Parent = root
+	end
+	root.Parent = opts.parent
+	return root
 end
 
 -- ── the meshes (each client makes its own) ───────────────────────────────────
@@ -378,7 +428,7 @@ function Looks.give(id: string, pieces: any)
 end
 function Looks.slotColor(piece: any, o: any): Color3?
 	-- (a slot's mesh is painted light and dark only: its colour is the part's own)
-	return if piece.slot == "trim" then o.trim elseif piece.slot == "gem" then o.gem else nil
+	return slotOf(piece.slot, o)
 end
 Looks.isClient = RunService:IsClient()
 
