@@ -4953,7 +4953,7 @@ function Dungeon.install(L: any)
 		if raid and Builder and type(Builder.plan) == "function" then
 			local ok, planned = pcall(Builder.plan, { first = if maiden then Dungeon.First.HALLS else nil, layout = if maiden then Dungeon.First.LAYOUT else D.forceLayout, rank = rank, kind = kind, seed = spec.seed, stages = stages, theme = spec.theme, mode = if danger then "crisis" else "normal",
 				-- (a practice Gate has neither: they are as they always were)
-				ride = if b.practice then false else D.forceRide, drop = if b.practice then false else D.forceDrop, steps = if b.practice then false else nil })
+				ride = if b.practice then false else D.forceRide, drop = if b.practice then false else Builder.Drops.may(HW.state(life).counts, D.forceDrop), steps = if b.practice then false else nil })
 			if ok and type(planned) == "table" and #planned >= #stages then
 				stages = planned
 				spec.stages = stages

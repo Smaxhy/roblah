@@ -1945,7 +1945,8 @@ each screen. It arrives whoever leaves, falls or loses the connection. Tests: `D
 **Two doors that tell the truth** (`HunterLive/DungeonForks.luau`): where a Gate forks, each door has its sign (short and
 hard with the better chest, long and calm), and what is behind it is what it says. `tests/dungeon_fork_check`.
 
-**Holes in the floor, and stairs** (`HunterLive/DungeonDrops.luau`): some halls have one or two great holes with a lit rim and
+**Holes in the floor, and stairs** (`HunterLive/DungeonDrops.luau`): one raid Gate in four has holes, never at E-rank, never
+in a life's first ten Gates (`Drops.may`, `Drops.CHANCE`; they are to stay something special). Such a hall has one or two great holes with a lit rim and
 a kerb. Whatever you knock over the edge is gone and counts as yours (XP, the day's kills, one less to go). A strong one, or
 one two ranks above you, climbs out a sixth of its Health the worse, at most once in six seconds. A Hunter who falls stands
 where they last stood; nobody sees the end of a life for it. The middle stays clear. `Drops.guide` wraps `MonsterAI.steer`

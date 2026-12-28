@@ -9,6 +9,7 @@
 	And they are good for something: an ordinary foe that is knocked over the edge is gone (Thrown lets it go
 	over), with everything it would have left you lying at the edge. An elite climbs out again, hurt.
 
+		Drops.may(counts, forced) -> boolean?     for this life: false never, true always, nil left to chance
 		Drops.choose(plan, info, rank, rand)      which halls of a plan have it (stage.drop = its kind)
 		Drops.fit(room)                           room.pits = { { x0, x1, z0, z1 } }, before it is dressed
 		Drops.floor(x0, x1, z0, z1, pits)         the slabs a floor is laid in round them
@@ -20,7 +21,9 @@
 local V3, rgb, M = Vector3.new, Color3.fromRGB, Enum.Material
 local Drops = {}
 Drops.KINDS = { "twins", "turns", "side" }
-Drops.CHANCE = 0.75 -- (of a Gate having one: two of its halls at A and S)
+Drops.CHANCE = 0.4 -- (of a Gate laid out so that it could have one: one raid Gate in four. Two of its halls at A and S)
+Drops.LEAST = 2 -- (never at E-rank)
+Drops.YOUNG = 10 -- (nor in a life that hasn't cleared this many Gates)
 Drops.LAYOUTS = { linear = true, branch = true, descent = true, gauntlet = true, loop = true, field = true, hub = true }
 Drops.SHAPES = { hall = true, gallery = true, cavern = true, long = true, court = true, pillars = true, alcoves = true, ledge = true }
 Drops.EVENTS = { surge = true, ambush = true, rescue = true, hazard = true }
@@ -32,12 +35,20 @@ Drops.OVER = 2 -- (a foe this many ranks above whoever threw it is a strong one 
 Drops.AGAIN = 6 -- (seconds before falling in costs the same strong one anything again)
 Drops.LINE = "The floor ends here. Knock them over the edge!"
 
+-- counts: HW.state(life).counts (raids: the Gates this life has cleared); forced: the mod menu's or a test's
+function Drops.may(counts: any, forced: boolean?): boolean?
+	if forced ~= nil then
+		return forced
+	end
+	return if (type(counts) == "table" and tonumber(counts.raids) or 0) < Drops.YOUNG then false else nil
+end
+
 function Drops.choose(out: { any }, layout: string, info: any, rank: number, rand: any): number
 	if not Drops.LAYOUTS[layout] or info.first or not (info.kind == nil or info.kind == "raid") then
 		return 0
 	end
 	local always = info.drop == true
-	if not always and (info.drop == false or rand() > Drops.CHANCE) then
+	if not always and (info.drop == false or rank < Drops.LEAST or rand() > Drops.CHANCE) then
 		return 0
 	end
 	local list = {}

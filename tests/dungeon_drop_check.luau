@@ -226,6 +226,27 @@ if WHAT == "live" then
 		t.check(FellScreen == 0, "and nobody is shown the end of a life for it", FellScreen)
 		t.check(R.toEnd(inst, { mina }) and inst.state == "won", "and on to the end of the Gate, up the last stair", inst.state)
 		R.home(inst, { mina })
+		-- (every Gate that may have one does, for the moment: her tenth still has none, her eleventh has)
+		local DropsHere = t.h.require(t.h.serverRoot.HunterLive.DungeonDrops)
+		local was = DropsHere.CHANCE
+		D.forceDrop, DropsHere.CHANCE = nil, 1
+		for _, c in { { 9, false, "her tenth Gate has no hole in it" }, { 10, true, "her eleventh may" } } do
+			local gw = t.HW.state(R.begin(mina))
+			gw.counts = gw.counts or {}
+			gw.counts.raids = c[1]
+			t.walk(mina)
+			local gate = R.enter(mina, {})
+			local n = 0
+			for _, r in if gate then gate.rooms else {} do
+				n += if r.layout.pits then 1 else 0
+			end
+			t.check(gate ~= nil and (n > 0) == c[2], c[3], n)
+			if gate then
+				D.abandon(gate) -- (left half way, it would keep her seat a while)
+				t.wait(0.5)
+			end
+		end
+		DropsHere.CHANCE = was
 	end)
 	return
 end
@@ -428,10 +449,12 @@ check(#bad == 0, string.format("%d halls with a drop, as they should be (the mos
 check(with >= asked * 0.8, string.format("asked for one, %d of %d Gates have it", with, asked))
 check(stairs > 40 and up > 20, string.format("%d stairs between two halls (%d on the level), %d of them up to the boss's door", stairs, level, up))
 -- (left to chance)
-local some, none = 0, 0
-for seed = 1, 200 do
-	for _, theme in { "cavern", "mine" } do
-		local stages = DB.plan({ theme = theme, kind = "raid", rank = 1, seed = seed * 7, layout = "linear", stages = { { kind = "halls" }, { kind = "boss", boss = "minotaur" } } })
+-- (one raid Gate in four from D-rank up, laid out as they fall; none at E-rank, and none in a life's first ten)
+local some, none, of, low = 0, 0, 0, 0
+for k, place in DB.Types.list do
+	for seed = 1, if place.breakOnly then 0 else 40 do
+		local rank = (place.ranks or { 1 })[1 + seed % #(place.ranks or { 1 })]
+		local stages = DB.plan({ theme = place.id, kind = "raid", rank = rank, seed = seed * 7 + k * 211, stages = { { kind = "halls" }, { kind = "boss", boss = "minotaur" } } })
 		local n = 0
 		for _, st in stages do
 			n += if st.drop then 1 else 0
@@ -439,11 +462,18 @@ for seed = 1, 200 do
 				n += 100
 			end
 		end
+		if rank == 1 then
+			low += n
+			continue
+		end
+		of += 1
 		some += if n > 0 then 1 else 0
 		none += if n > 2 then 1 else 0
 	end
 end
-check(some > 180 and some < 360 and none == 0, string.format("left to chance, %d Gates in a hundred have one", some / 4))
+check(some > of * 0.2 and some < of * 0.3 and none == 0, string.format("left to chance, %.0f of %d Gates in a hundred have one", some / of * 100, of))
+check(low == 0, "and none at E-rank", low)
+check(Drops.may({ raids = 9 }) == false and Drops.may(nil) == false and Drops.may({ raids = 10 }) == nil and Drops.may({ raids = 2 }, true) == true and Drops.may({ raids = 40 }, false) == false, "none in the first ten Gates of a life")
 for _, c in { { first = 2 }, { kind = "red" }, { kind = "double" }, { kind = "break" } } do
 	local info = { theme = "cavern", kind = c.kind or "raid", first = c.first, rank = 1, seed = 5, layout = "linear", drop = true, stages = { { kind = "halls" }, { kind = "boss", boss = "minotaur" } } }
 	local ok, stages = pcall(DB.plan, info)
