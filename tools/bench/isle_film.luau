@@ -50,7 +50,7 @@ local B = Land.builder(root, origin)
 I.build(B, function() end)
 -- (what is always there for whoever is on the island: IslandArcs. The rest only where you stand)
 local ALWAYS = { Land = true, Cliffs = true, Sea = true, Offing = true, Horizon = true, Reef = true, Peak = true, Crater = true, Tide = true, Banks = true }
-local NEAR = if ISLE == "jeju" then { crossing = {}, grey = { Village = true, Harbour = true, Grandfathers = true, Grandfather1 = true, Shore = true, Orchard = true } } else { crossing = {}, tide = { Harbour = true, Drowned = true, Town = true, Coast = true, Shore = true }, wings = { HiveFace = true, GlassGate = true, Glasswood = true, Crown = true }, home = { Harbour = true, Town = true, Shore = true, Coast = true }, away = { Harbour = true, Town = true, Shore = true, Coast = true } }
+local NEAR = if ISLE == "jeju" then { crossing = {}, grey = { Paths = true, Village = true, Harbour = true, Grandfathers = true, Grandfather1 = true, Shore = true, Orchard = true }, stair = { Paths = true, Village = true, Grandfathers = true, Grandfather1 = true, Stair = true, Slopes = true } } else { crossing = {}, tide = { Harbour = true, Drowned = true, Town = true, Coast = true, Shore = true }, wings = { HiveFace = true, GlassGate = true, Glasswood = true, Crown = true }, home = { Harbour = true, Town = true, Shore = true, Coast = true }, away = { Harbour = true, Town = true, Shore = true, Coast = true } }
 for _, m in root:GetChildren() do
 	if not (ALWAYS[m.Name] or NEAR[FILM][m.Name]) then
 		m:Destroy()
@@ -76,7 +76,7 @@ showKit(root)
 local Actors, Cine = env.load("Actors"), env.load("Cinematics")
 if process.env.LOW then
 	pcall(function()
-		env.load("Graphics").quality = "low"
+		env.load("Graphics").applied = "low"
 	end)
 end
 local cast, extras = {}, {}
@@ -86,7 +86,7 @@ local function person(o: any, at: any): any
 	table.insert(cast, a)
 	return a
 end
-local where = { grey = CF.new(10, 10, 640), crossing = keel * CF.new(0, ride.deck, -4), tide = CF.new(60, 5, 700), wings = CF.new(138, 60, -60), home = CF.new(60, 5, 812), away = CF.new(60, 5, 812) }
+local where = { stair = CF.new(-56, 34, 396), grey = CF.new(10, 10, 640), crossing = keel * CF.new(0, ride.deck, -4), tide = CF.new(60, 5, 700), wings = CF.new(138, 60, -60), home = CF.new(60, 5, 812), away = CF.new(60, 5, 812) }
 local me = person({ name = "Tester", preset = "commander", weapon = { base = "moonlit_katana", stars = 4 }, rank = 6, class = "assassin" }, where[FILM])
 local players = { env.services.Players.LocalPlayer }
 local function body(a: any): any

@@ -364,6 +364,37 @@ Story.ARC = {
 				none = "The ash lifts. Nobody else came in. There are little lamps out there, on the ground.",
 			},
 		},
+		-- ── ACT THREE: THE SIXTH GRANDFATHER ── the mountain splits at dusk (film) and fire runs down its stair.
+		-- At the foot stands one more stone grandfather, half carved: Mason Ko's. He never had a heart. Give him one of
+		-- the others', and he walks up before you, and holds the fire back with both hands
+		sixth = {
+			name = "The Sixth Grandfather",
+			-- the stair, from the village up to the rim (server/HunterLive/Jeju, paths)
+			way = { { 0, 18, 490 }, { -64, 34, 390 }, { 60, 50, 300 }, { -80, 76, 226 }, { 96, 112, 166 }, { -92, 150, 104 }, { 88, 188, 46 }, { -66, 218, 2 }, { 0, 234, -56 }, { 0, 234, -110 } },
+			seat = { -66, 380 }, look = { -20, 440 },
+			first = 9, every = 21, warn = 3, speed = 88, ahead = 130, -- (the fire: seconds; how fast it runs; how far above the first of you it starts)
+			half = 7.5, wide = 26, hurt = 0.11, bathe = 2.8, open = 1.3, -- (how broad it is; what it takes; what lives in fire stands still so long, and takes this much more)
+			wakes = 3.4, pace = 7.5, near = 48, foe = 17, short = 30, circle = 17, top = 62, wait = 45,
+			ko = { at = { -54, 390 }, look = { -30, 430 },
+				open = "This is him. The sixth. I started him when my son was born, and I stopped when... I stopped.",
+				none = "This is him. The sixth. All he needs is a heart, and there isn't one awake to ask." },
+			choice = {
+				seconds = 26, near = 80,
+				ask = "Mason Ko's sixth grandfather has no heart. Give him one of the others'?",
+				-- (the first is what a draw means)
+				{ id = "wake", mark = "Give him a heart", board = "GIVE HIM A HEART\nHe walks before you and holds the fire. One grandfather goes dark.", at = { -46, 398 }, look = { -22, 440 }, color = { 255, 196, 104 }, verb = "Give him a heart",
+					said = "%s gives him his. ...Look. Look! He has his mouth open. I never finished his mouth." },
+				{ id = "sleep", mark = "Let him sleep", board = "LET HIM SLEEP\nThe others stay awake. Keep to the edge of the stair.", at = { -76, 404 }, look = { -40, 444 }, color = { 129, 200, 255 }, verb = "Let him sleep",
+					said = "No. You're right. The others have only just woken up. ...Keep to the edge, all of you." },
+				own = "Then he has mine. The small one, that I kept. ...Look. Look! He opens his eyes.",
+				none = "They've gone up already? Then he sleeps. Keep to the edge! The edge!",
+			},
+			say = "FIRE ON THE STAIR! Get behind him, or to the edge.", edge = "FIRE ON THE STAIR! Get to the edge.", good = "Good. Stay behind him.",
+			walks = "Go up with the sixth grandfather. He holds the fire. Magma hearts left: %d.",
+			held = "He can't get past. Clear his way. Magma hearts left: %d.",
+			alone = "He waits for you. He only walks where somebody walks with him. Hearts left: %d.",
+			last = "The way is clear. He's nearly at the top.",
+		},
 		camp = {
 			people = { who = { { "pil", { 22, 582 }, { 0, 620 }, "I stayed with my trees until the last one had a wet blanket on. They're only trees. I know." } }, more = { { 28, 588 }, { 26, 576 } } },
 		},
@@ -371,10 +402,12 @@ Story.ARC = {
 		films = {
 			crossing = { seconds = 8, kicker = "ACT ONE", title = "JEJU", sub = "Ash on the water" },
 			grey = { seconds = 8, kicker = "ACT TWO", title = "THE GREY", sub = "The mountain breathes out" },
+			stair = { seconds = 8, kicker = "ACT THREE", title = "THE SIXTH", sub = "Fire on the crater stair" },
 		},
 		pay = {
 			{ wear = "wr_deep_pearl_cord", say = "Granny Oh hung a pearl round your neck. She found it when she was nine." },
 			{ wear = "wr_tangerine_sprig", say = "Uncle Pil's pickers tucked a tangerine leaf behind your ear. It means: one of us." },
+			{ wear = "wr_stone_cuff", say = "Mason Ko closed a cuff of black stone round your wrist. He cut it while you were up there." },
 		},
 		keep = {
 			{ id = "people", goal = "people", name = "the divers and the pickers", people = 9 },
@@ -383,10 +416,33 @@ Story.ARC = {
 			{ id = "grey", name = "out of the ash", of = 5 },
 			{ id = "boram", name = "Boram", people = 1 },
 			{ id = "cloud", name = "Cloud the pony" },
+			{ id = "sixth", name = "the sixth grandfather" },
+			{ id = "ward", name = "one grandfather's heart" },
 			{ id = "medicine", name = "the medicine" },
 			{ id = "quay", name = "from the quay", of = 4 },
 		},
 	},
 }
+
+-- along a way of points { x, y, z }, `s` studs from its start (flat): how long it is, the place, and which way it goes
+function Story.along(way: any, s: number): (number, Vector3, Vector3)
+	local gone, at, dir = 0, Vector3.new(way[1][1], way[1][2], way[1][3]), Vector3.new(0, 0, -1)
+	local found = false
+	for i = 1, #way - 1 do
+		local a, b = way[i], way[i + 1]
+		local flat = Vector3.new(b[1] - a[1], 0, b[3] - a[3])
+		local long = flat.Magnitude
+		if not found and (s < gone + long or i == #way - 1) then
+			found = true
+			local k = math.clamp((s - gone) / math.max(1, long), 0, 1)
+			-- (flat on the pad at each bend, a slope between: server/HunterLive/IslandLand lays it so)
+			local pad = math.min(10, long * 0.3)
+			local up = math.clamp((k * long - pad) / math.max(1, long - pad * 2), 0, 1)
+			at, dir = Vector3.new(a[1] + flat.X * k, a[2] + (b[2] - a[2]) * up, a[3] + flat.Z * k), flat.Unit
+		end
+		gone += long
+	end
+	return gone, at, dir
+end
 
 return Story
