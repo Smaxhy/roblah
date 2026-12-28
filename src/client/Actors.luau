@@ -9,7 +9,8 @@
 
 		local a = Actors.person(parent, { name, preset?, look?, weapon?, rank?, class?, civilian?, scale?, accessories? })
 		local m = Actors.monster(parent, "dire_wolf")      m:hold({ Jaw = CFrame, ... }, rate?)
-		                                  (o: { id = one of its bodies, scale = how many times its size })
+		                                  (o: { id = one of its bodies, scale = how many times its size,
+		                                  dress = function(model) a look laid over it before it is dressed })
 		a:place(groundCFrame)             stand there, facing its -Z
 		a:pose(pose, rate?)               ease to a pose (Actors.POSES, PlayerAnim.stancePose(...), a function(t))
 		a:snap(pose)                      the same, at once
@@ -269,6 +270,10 @@ function Actors.monster(parent: Instance, kind: string, o: any?): any
 		end)
 		self.scale = if scaled then o.scale else 1
 		model:SetAttribute("ActorScale", self.scale)
+	end
+	-- (a boss's own look, Hunter/BossLooks: before it is dressed and its joints are read)
+	if o and o.dress then
+		pcall(o.dress, model)
 	end
 	-- (its root's height over its feet, before the Humanoid that knows it goes)
 	local low = math.huge

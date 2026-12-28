@@ -40,6 +40,13 @@ local LIVE_KINDS = {
 	{ id = "jeju", name = "Island arc: Jeju" },
 	{ id = "islandNext", name = "Island arc: next part" },
 	{ id = "islandEnd", name = "Island arc: end it" },
+	{ id = "monarch", name = "Monarch invasion" },
+	{ id = "monarchNext", name = "Monarch invasion: next part" },
+	{ id = "monarchEnd", name = "Monarch invasion: end it" },
+	{ id = "corrow", name = "Monarch invasion: Corrow" },
+	{ id = "isaura", name = "Monarch invasion: Isaura" },
+	{ id = "marrowen", name = "Monarch invasion: Marrowen" },
+	{ id = "saverne", name = "Monarch invasion: Saverne" },
     {id="invasion",name="Old Crowns"},
     {id="bigHunt",name="Big Hunt"},
 	{ id = "break", name = "Dungeon Break" },
@@ -635,6 +642,9 @@ function Admin.install(S)
 		end
 		if ev == nil and inc == nil then
 			return if a.kind == "worldBoss" then "A world boss is already out (or nobody is walking the city)." elseif a.kind == "islandNext" or a.kind == "islandEnd" then "No island arc is running." elseif a.kind == "saltwind" or a.kind == "jeju" then "An island already has its arc. End that one first." else "It couldn't start right now."
+		end
+		if type(ev) == "table" and ev.said then
+			return nil, ev.said -- (the Monarch invasion says itself what it did)
 		end
 		if a.kind == "islandNext" or a.kind == "islandEnd" then
 			return nil, tostring(ev.title)

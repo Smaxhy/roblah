@@ -2214,6 +2214,14 @@ life as `life.fo`. Numbers: docs/BALANCE.md, "What your choices do".
 
 - **In the life**: a Gate's card says how many live there, who of yours is near and whether somebody else would go. A no is
   decided afterwards: another team goes (and may pay for it), or it breaks: people with names, the News, the district.
+- **Everybody's days** (`Fallout.days`, `FalloutData.DAYS`, `Events/Fallout_Days.luau`): cards that need no deed of yours.
+  In a year a Gate broke in your streets a child's class has eleven children in it, there's a curfew, the exam is in a
+  shelter; while the city is uneasy or in chaos there's one egg each and a street watch, neighbours move away, and
+  somebody of yours packs two suitcases. Who you see off at the station is out of reach of every Gate here until it's
+  over (`life.fo.away`, `Fallout.yours`), and comes home then. After chaos comes the first quiet night.
+- **What you said**: an answer can leave a mood on the deed (`D.AFTER`), and later cards ask for it: `after` (you had
+  promised, and then let another one go), `kept` (you promised, and have kept it for years), `mood = "hid"` (they find the
+  letter in the drawer).
 - **In the walked city**: `server/HunterLive/CityOrder.luau` keeps how every part of the city is (calm, uneasy, chaos,
   given up) and dresses the streets. A live Gate's own card (`client/UI/EnterGate.luau`) has the same three lines
   and **LEAVE IT** beside GO IN. `O.leave` rolls by the odds the card told; when nobody goes, the engine's plan for that
@@ -2221,5 +2229,5 @@ life as `life.fo`. Numbers: docs/BALANCE.md, "What your choices do".
   one they let go there. They can still come back: standing in the street counts as coming (`O.over`). Closing the
   card is no answer and costs nothing. A Gate that comes with a story, or one far too strong, has no LEAVE IT.
 - **Try it**: mod menu, page New, "A Gate to leave to others" (nobody else goes to that one).
-- **Tests**: `tests/fallout_check` (the life), `tests/streets_check` (the city, 5b is LEAVE IT). Picture:
+- **Tests**: `tests/fallout_check` (the life; 13 is everybody's days, 14 what you said), `tests/streets_check` (the city, 5b is LEAVE IT). Picture:
   `lune run tools/ui/screens -- --pack BitLeveling --only --states enter-gate --device phone --out DIR`.
