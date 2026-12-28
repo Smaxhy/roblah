@@ -392,6 +392,35 @@ if JEJU and (not only or only == "world") then
 	check(me.root.AssemblyLinearVelocity.X > 20, "whoever is in its way is thrown aside", me.root.AssemblyLinearVelocity.X)
 	env.run(6)
 	check(World.running().river == nil, "and nothing of it is left on the stair")
+	-- the drake's fight: each who helps, once
+	six:SetAttribute("State", "grips")
+	stand(CF.new(0, 237, -110))
+	local HALL_ = root:GetAttribute("Origin") or roblox.Vector3.new(0, 0, 0)
+	local drake = roblox.Instance.new("Model")
+	local body = roblox.Instance.new("Part")
+	body.Anchored, body.Size, body.CFrame, body.Parent = true, V(12, 14, 20), CF.new(HALL_ + V(0, 244, -150)), drake
+	drake.PrimaryPart = body
+	drake.Name, drake.Parent = "Drake", root
+	local base = #World.running().folder:GetChildren()
+	local function arr(v: any): any
+		return { v.X, v.Y, v.Z }
+	end
+	for _, q in { { id = "steam", fly = 0.9, hands = { arr(HALL_ + V(-9, 238, -62)), arr(HALL_ + V(9, 238, -62)) }, at = { arr(HALL_ + V(-20, 237, -130)), arr(HALL_ + V(20, 237, -130)), arr(HALL_ + V(4, 237, -120)) } },
+		{ id = "rim" }, { id = "light", model = drake, seconds = 3 }, { id = "heal", who = { player.UserId } }, { id = "bell", who = { drake } }, { id = "hold", model = drake, seconds = 6 } } do
+		Ride.fx({ fx = "isle", help = q })
+		env.run(0.4)
+		local n = #(World.running().helps or {})
+		local more = #World.running().folder:GetChildren() - base
+		env.run(1.3)
+		local shown = 0
+		for _, p in World.running().folder:GetDescendants() do
+			shown += if p:IsA("Beam") and p.Enabled and p.Transparency.Keypoints[1].Value < 0.95 then 1 else 0
+		end
+		check(n == 1 and (more > 0 or q.id == "bell") and (shown > 0 or q.id == "bell"), q.id .. ": you see it", string.format("%d pieces, %d lit", more, shown))
+		env.run(7)
+		check(#World.running().helps == 0 and #World.running().folder:GetChildren() == base, "and nothing of it stays", #World.running().folder:GetChildren() - base)
+	end
+	drake:Destroy()
 	six:Destroy()
 	env.run(0.5)
 	check(World.running().sixth == nil, "gone with the operation")

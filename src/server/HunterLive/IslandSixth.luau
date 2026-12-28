@@ -498,6 +498,74 @@ function Sixth.install(c: any, A: any, h: any): any
 		end
 	end
 
+	-- the drake's fight (IslandLast): he walks up behind that one, takes hold of it, and lets go after `seconds`.
+	-- held(): the moment he has it
+	function W.grip(model: any, walk_: number, seconds: number, held: () -> ())
+		if W.state ~= "over" or not (W.part and W.part.Parent) or W.gripping then
+			return
+		end
+		W.gripping = true
+		local home = W.part.CFrame
+		local function behind(): Vector3?
+			local body = model.Parent and model.PrimaryPart
+			if not body then
+				return nil
+			end
+			local p, look = body.CFrame.Position, body.CFrame.LookVector
+			local flat = V(look.X, 0, look.Z)
+			local at = p - (if flat.Magnitude > 0.1 then flat.Unit else V(0, 0, 1)) * (body.Size.Z * 0.5 + 5)
+			return V(at.X, home.Position.Y, at.Z)
+		end
+		-- (as stone walks: not fast, but he doesn't stop for anything)
+		local function go(to: () -> Vector3?, long: number)
+			local from, t0 = W.part.CFrame.Position, os.clock()
+			put("walks")
+			while W.part and W.part.Parent and R.run == run and not W.cleared do
+				local k = math.min(1, (os.clock() - t0) / long)
+				local at = to()
+				if not at then
+					return
+				end
+				local p = from:Lerp(at, k)
+				if (at - p).Magnitude > 0.5 then
+					stands(p, at)
+				end
+				if k >= 1 then
+					return
+				end
+				task.wait(0.2)
+			end
+		end
+		task.spawn(function()
+			go(behind, walk_)
+			local body = model.Parent and model.PrimaryPart
+			if body and W.part and W.part.Parent and R.run == run and not W.cleared then
+				stands(W.part.CFrame.Position, body.CFrame.Position)
+				put("grips")
+				held()
+				-- (whatever that one does: he doesn't let go)
+				local till = os.clock() + seconds
+				while os.clock() < till and W.part and W.part.Parent and not W.cleared do
+					local at = behind()
+					if not at then
+						break
+					elseif (at - W.part.CFrame.Position).Magnitude > 1.5 then
+						stands(at, model.PrimaryPart.CFrame.Position)
+					end
+					task.wait(0.2)
+				end
+			end
+			go(function()
+				return home.Position
+			end, walk_ * 1.4)
+			if W.part and W.part.Parent then
+				W.part.CFrame = home
+				put("stands")
+			end
+			W.gripping = nil
+		end)
+	end
+
 	function W.view(player: any, v: any): boolean
 		local root = Kit.rootOf(player)
 		if not root or not W.part then
@@ -547,7 +615,7 @@ function Sixth.install(c: any, A: any, h: any): any
 
 	function W.clear()
 		rest()
-		W.state = "over"
+		W.state, W.cleared = "over", true
 		for _, k in { "model", "part" } do
 			if W[k] then
 				h.kill(W[k])

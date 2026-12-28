@@ -117,6 +117,7 @@ local function band(K: any, color: Color3): (Vector3?, Vector3?, number?, number
 		host.CFrame = CFrame.lookAt((p0 + p1) / 2, p1)
 	end
 end
+Film.band = band
 
 -- ash: flat grey flakes that come down slowly and drift past, wherever you are in it (at() may move: the camera)
 local function ash(K: any, at: () -> Vector3, box: Vector3, n: number, few: number)
