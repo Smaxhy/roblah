@@ -356,14 +356,22 @@ function Body.new(env: any): any
 				local a = i * 2.399
 				local out = V(math.cos(a), 0, math.sin(a))
 				local far, high, s = 16 + 46 * math.random(), 14 + 26 * math.random(), 2 + 4 * math.random()
-				local p = kit.piece({ name = "Slab", size = V(s * 1.4, s * 0.5, s * 1.1), cf = F(at), color = Color3.fromRGB(92, 94, 100), material = Enum.Material.Concrete, corner = i % 3 == 0 }) -- art: broken street
+				local p = kit.slab({ s = s * 1.25, color = Color3.fromRGB(78, 80, 86) }) -- art: broken street
 				local spin = A(math.random() * 6, math.random() * 6, 0)
 				local long = 1.1 + high / 34
+				local lies = false
 				kit.run(function(age)
 					local k = math.clamp(age / long, 0, 1)
-					p.CFrame = F(at + out * (8 + far * k) + V(0, high * 4 * k * (1 - k), 0)) * spin * A(age * 4, age * 3, 0)
-					if age > long + 1.6 then
-						p:Destroy()
+					if not lies then
+						local spot = at + out * (8 + far * k)
+						-- (as it comes down it falls flat, on whatever side is nearest)
+						p.set(F(spot + V(0, high * 4 * k * (1 - k) + s * 0.16, 0)) * spin * A(k * long * 4, k * long * 3, 0))
+						if k >= 1 then
+							lies = true
+							kit.fx("dust", spot, s * 0.4, 3)
+						end
+					elseif age > long + 1.2 + 0.05 * i then
+						p.crumble({ floor = at.Y, push = 0.4 })
 						return true
 					end
 					return nil

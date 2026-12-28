@@ -106,7 +106,7 @@ function Ruin.install(I: any): any
 				local wait = Ruin.SINKS + (picked - 1) * 0.45
 				local mass = b.model:FindFirstChild("Mass")
 				local c = if mass then mass.Color else Color3.new(0.5, 0.5, 0.5)
-				I.tell({ ruin = { model = b.model, far = b.far, at = Kit.v3t(b.center), w = b.w, d = b.d, h = b.h, color = { c.R, c.G, c.B }, from = Kit.v3t(at), t0 = I.serverNow() + wait - Ruin.SINKS, falls = I.serverNow() + wait } })
+				I.tell({ ruin = { model = b.model, far = b.far, hung = Map.hangersOf(b), brick = mass ~= nil and mass.Material == Enum.Material.Brick, at = Kit.v3t(b.center), w = b.w, d = b.d, h = b.h, color = { c.R, c.G, c.B }, from = Kit.v3t(at), t0 = I.serverNow() + wait - Ruin.SINKS, falls = I.serverNow() + wait } })
 				-- (the people at its door run)
 				for _, c2 in L.Npcs.civilians do
 					local r = c2.model.PrimaryPart

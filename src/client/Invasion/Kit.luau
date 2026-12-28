@@ -12,6 +12,7 @@
 		kit.curtain(hold, a, b, o)           a wall of light along a line
 		kit.piece(o) -> Part                 a splinter, a slab, a shard: a wedge, never a box
 		kit.round(o) -> Part                 a round one: a drum, a ball
+		kit.crystal, kit.slab, kit.spikes    ice, grass, torn pieces of street and wall: Broken.luau
 		kit.run(f)                           f(age, dt) every frame until it returns true
 		kit.later(t, f)                      in t seconds, unless it is over by then
 		kit.tween(thing, t, props, style?, dir?)
@@ -442,6 +443,7 @@ function Kit.new(env: any): any
 	end
 
 	function kit.clear(_self: any)
+		kit.clearBroken()
 		kit.gone = true
 		table.clear(moving)
 		for _, stop in loops do
@@ -453,7 +455,8 @@ function Kit.new(env: any): any
 			folder = nil
 		end
 	end
-	_ = V
+	local broken: any = require(script.Parent:WaitForChild("Broken"))
+	broken.add(kit)
 	return kit
 end
 

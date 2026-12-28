@@ -390,10 +390,12 @@ local function told(t: number)
 				end
 			end
 			if m.ruin and type(m.ruin.model) == "table" then
-				m.ruin.model, m.ruin.far = nil, nil
+				m.ruin.model, m.ruin.far, m.ruin.hung = nil, nil, nil
 				for _, q in Map.buildings do
 					if (q.center - V(m.ruin.at[1], m.ruin.at[2], m.ruin.at[3])).Magnitude < 1 then
-						m.ruin.model = q.model
+						m.ruin.model, m.ruin.far, m.ruin.hung = q.model, q.far, Map.hangersOf(q)
+						local mass = q.model:FindFirstChild("Mass")
+						m.ruin.brick = mass ~= nil and mass.Material == roblox.Enum.Material.Brick
 					end
 				end
 			end
@@ -418,8 +420,10 @@ local function told(t: number)
 						ruin:SetAttribute(name, v)
 					end
 					ruin.Parent = holder
-					if model then
-						model.Parent = nil
+					for _, q in { model or false, r.far or false, unpack(r.hung or {}) } do
+						if q then
+							q.Parent = nil
+						end
 					end
 				end })
 			end
@@ -494,6 +498,31 @@ for _, m in moments do
 		print("mood", why)
 	end
 	local name = string.format("%03d_%05.1f", n, m)
+	if process.env.NEARBY then
+		-- (what is there where the first building stood)
+		for _, q in rec.said do
+			local ruin = q.d.monarch and q.d.monarch.ruin
+			if ruin then
+				local names = {}
+				for _, d in env.workspace:GetDescendants() do
+					if d:IsA("BasePart") and d.Transparency < 0.95 then
+						local p = d.CFrame.Position
+						if math.abs(p.X - ruin.at[1]) < ruin.w / 2 + 3 and math.abs(p.Z - ruin.at[3]) < ruin.d / 2 + 3 then
+							local k = tostring(d.Parent.Name) .. "/" .. d.Name
+							names[k] = (names[k] or 0) + 1
+						end
+					end
+				end
+				local out = {}
+				for k, c in names do
+					table.insert(out, k .. " " .. c)
+				end
+				table.sort(out)
+				print("NEARBY", name, table.concat(out, ", "))
+				break
+			end
+		end
+	end
 	local vp = cam.ViewportSize
 	local h = 360
 	local f = Dump.write(env, string.format("%s/%s.json", OUT, name), { w = math.floor(h * vp.X / vp.Y), h = h })
