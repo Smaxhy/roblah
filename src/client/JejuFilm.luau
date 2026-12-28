@@ -18,7 +18,7 @@
 local Film = {}
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local UP = V(0, 1, 0)
-local rad, sin, cos, pi, max, min = math.rad, math.sin, math.cos, math.pi, math.max, math.min
+local rad, sin, cos, pi, max, min, abs = math.rad, math.sin, math.cos, math.pi, math.max, math.min, math.abs
 local rgb = Color3.fromRGB
 local M = Enum.Material
 local WHITE = Color3.new(1, 1, 1)
@@ -27,8 +27,100 @@ local clamp01, smooth, lerp, hash, v3 = X.clamp01, X.smooth, X.lerp, X.hash, X.v
 local HOT, EMBER, ASH, SMOKE = rgb(255, 126, 44), rgb(255, 176, 84), rgb(196, 190, 186), rgb(74, 66, 68) -- art: what comes out of the mountain
 local NIGHTSEA, FOAM = rgb(52, 78, 98), rgb(206, 214, 216) -- art: the sea before the sun, with ash on it
 
+-- SMOKE WITHOUT AN EDGE: Roblox's own smoke picture on a Beam that always lies across your view, as wide as it
+-- is long, so it can be far bigger than a particle (those stop at ten studs) and goes where it is told to.
+-- set(at, size, thick 0..1, turn, colour?): it thins out by itself as it comes up to the lens, so none of it ever
+-- stands before your eye as a shape. `pic`: another of the game's pictures ("glow", "fire", "core"), which is light then
+local function puff(K: any, color: Color3, ahead: number?, pic: string?): (Vector3, number, number, number, Color3?) -> ()
+	local host = K.part(V(0.2, 0.2, 0.2), F(0, -900, 0), color, M.SmoothPlastic, 1)
+	host.Name = "Puff"
+	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+	a.Parent, b.Parent = host, host
+	local beam = Instance.new("Beam")
+	beam.Attachment0, beam.Attachment1 = a, b
+	beam.FaceCamera, beam.Segments = true, 1
+	local Shipped = X.client("FxShipped")
+	beam.Texture = Shipped.shown(Shipped.TEX[pic or "smoke"])
+	beam.TextureMode, beam.TextureSpeed = Enum.TextureMode.Stretch, 0
+	beam.LightEmission, beam.LightInfluence, beam.Brightness = if pic then 1 else 0, 0, if pic then 1.8 else 1
+	beam.Color = ColorSequence.new(color)
+	beam.Transparency, beam.Enabled = NumberSequence.new(1), false
+	beam.ZOffset = ahead or 0
+	beam.Parent = host
+	local was, wide = -1, -1
+	local cam = game:GetService("Workspace").CurrentCamera
+	return function(at: Vector3, size: number, thick: number, turn: number, tone: Color3?)
+		local eye = cam.CFrame
+		local off = at - eye.Position
+		local far = off.Magnitude
+		local k = thick * clamp01((far - 6) / (12 + size * 0.35))
+		if k < 0.015 or off:Dot(eye.LookVector) < -size * 0.5 then
+			beam.Enabled = false
+			return
+		end
+		beam.Enabled = true
+		if abs(k - was) > 0.012 then
+			was = k
+			beam.Transparency = NumberSequence.new(1 - k)
+		end
+		if abs(size - wide) > 0.02 * size then
+			wide = size
+			beam.Width0, beam.Width1 = size, size
+			a.CFrame, b.CFrame = F(-size / 2, 0, 0), F(size / 2, 0, 0)
+		end
+		if tone then
+			beam.Color = ColorSequence.new(tone)
+		end
+		host.CFrame = F(at) * eye.Rotation * A(0, 0, turn)
+	end
+end
+Film.puff = puff
+-- a soft light drawn out from one point to another (a stretch of fire on a stair). set(from, to, wide, strong 0..1, colour?)
+local function band(K: any, color: Color3): (Vector3?, Vector3?, number?, number?, Color3?) -> ()
+	local host = K.part(V(0.2, 0.2, 0.2), F(0, -900, 0), color, M.SmoothPlastic, 1)
+	host.Name = "Band"
+	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+	a.Parent, b.Parent = host, host
+	local beam = Instance.new("Beam")
+	beam.Attachment0, beam.Attachment1 = a, b
+	beam.FaceCamera, beam.Segments = true, 1
+	local Shipped = X.client("FxShipped")
+	beam.Texture = Shipped.shown(Shipped.TEX.glow)
+	beam.TextureMode, beam.TextureSpeed = Enum.TextureMode.Stretch, 0
+	beam.LightEmission, beam.LightInfluence, beam.Brightness, beam.ZOffset = 1, 0, 2, 1.5
+	beam.Color = ColorSequence.new(color)
+	beam.Transparency, beam.Enabled = NumberSequence.new(1), false
+	beam.Parent = host
+	local was, long, wide_ = -1, -1, -1
+	return function(p0: Vector3?, p1: Vector3?, wide: number?, k: number?, tone: Color3?)
+		if not p0 or not p1 or not k or k < 0.015 then
+			beam.Enabled = false
+			return
+		end
+		beam.Enabled = true
+		if abs(k - was) > 0.012 then
+			was = k
+			beam.Transparency = NumberSequence.new(1 - min(1, k))
+		end
+		local L = (p1 - p0).Magnitude
+		if abs(L - long) > 0.05 then
+			long = L
+			a.CFrame, b.CFrame = F(0, 0, L / 2) * A(0, pi / 2, 0), F(0, 0, -L / 2) * A(0, pi / 2, 0)
+		end
+		if wide and abs(wide - wide_) > 0.05 then
+			wide_ = wide
+			beam.Width0, beam.Width1 = wide, wide
+		end
+		if tone then
+			beam.Color = ColorSequence.new(tone)
+		end
+		host.CFrame = CFrame.lookAt((p0 + p1) / 2, p1)
+	end
+end
+
 -- ash: flat grey flakes that come down slowly and drift past, wherever you are in it (at() may move: the camera)
 local function ash(K: any, at: () -> Vector3, box: Vector3, n: number, few: number)
+	local lens = game:GetService("Workspace").CurrentCamera
 	for i = 1, K.many(n, few) do
 		local s = 0.16 + 0.26 * hash(i, 301)
 		local q = K.egg(V(s * 1.5, s * 0.3, s), F(at() - UP * 300), if i % 9 == 0 then EMBER else ASH:Lerp(WHITE, 0.4 * hash(i, 302)))
@@ -43,7 +135,9 @@ local function ash(K: any, at: () -> Vector3, box: Vector3, n: number, few: numb
 			local x = (x0 + t * 3.5 + 1.4 * sin(t * 1.6 + i) - c.X) % box.X
 			local y = (y0 - t * fall - c.Y) % box.Y
 			local z = (z0 + t * 15 - c.Z) % box.Z
-			q.CFrame = F(c + V(x, y, z)) * A(t * 1.7 + i, i, t * 1.1)
+			-- (one right before the lens would be a stone: those stay away)
+			local p = c + V(x, y, z)
+			q.CFrame = if (p - lens.CFrame.Position).Magnitude < 900 / max(20, lens.FieldOfView) then F(p - UP * 300) else F(p) * A(t * 1.7 + i, i, t * 1.1)
 		end)
 	end
 end
@@ -57,13 +151,15 @@ local function stone(K: any, from: Vector3, to: Vector3, t0: number, fly: number
 	for i = 1, 3 do
 		crust[i] = K.egg(V(1.9, 1.5, 1.7) * big, far, rgb(52, 42, 42), M.Slate) -- art: cooled rock
 	end
-	local tail = {}
-	for i = 1, 3 do
-		tail[i] = X.lit(K, V(2.3 - i * 0.5, 2.1 - i * 0.45, 7 * i) * big, far, if i == 1 then EMBER else HOT, 1)
+	-- (its fire: a white heart drawn out behind it, a wider red one round that, flames that come off it)
+	local heart, coat = band(K, rgb(255, 222, 150)), band(K, HOT) -- art: the hottest of it
+	local head = puff(K, EMBER, 2, "glow")
+	local tongues, puffs = {}, {}
+	for i = 1, K.many(7, 3) do
+		tongues[i] = puff(K, HOT:Lerp(EMBER, hash(i, 310)), 1, "fire")
 	end
-	local puffs = {}
-	for i = 1, K.many(9, 4) do
-		puffs[i] = K.egg(V(1, 1, 1), far, SMOKE:Lerp(ASH, 0.3 * hash(i, 311)), M.SmoothPlastic, 1)
+	for i = 1, K.many(12, 5) do
+		puffs[i] = puff(K, SMOKE:Lerp(ASH, 0.3 * hash(i, 311)))
 	end
 	local way = (to - from).Unit
 	K.over(t0, t0 + fly, function(k)
@@ -76,20 +172,22 @@ local function stone(K: any, from: Vector3, to: Vector3, t0: number, fly: number
 			c.Transparency = if k >= 1 then 1 else 0
 		end
 		core.Transparency = if k >= 1 then 1 else 0
-		for i, q in tail do
-			local len = q.Size.Z
-			q.CFrame = CFrame.lookAt(p - way * len * 0.46, p)
-			q.Transparency = if k >= 1 then 1 else 0.2 + 0.24 * i
+		local on = if k >= 1 then 0 else 1
+		local flick = 0.9 + 0.1 * sin(k * 90)
+		heart(p + way * 1.2 * big, p - way * 11 * big, 3.6 * big, on * flick)
+		coat(p + way * 2.4 * big, p - way * 26 * big, 7.5 * big, on * 0.75 * flick)
+		head(p, 9 * big * flick, on * 0.8, 0)
+		for i, set in tongues do
+			local u = (k * 5 + hash(i, 313)) % 1
+			set(p - way * (1 + 15 * u) * big + V((hash(i, 314) - 0.5) * 2, 1.2 * u, 0) * big, (5.4 - 2.6 * u) * big, on * 0.8 * (1 - u), i + k * 20)
 		end
 	end)
-	for i, q in puffs do
+	for i, set in puffs do
 		local at = i / (#puffs + 1)
 		local s = (1.6 + 2 * hash(i, 312)) * big
 		K.over(t0 + fly * at, t0 + fly * at + 1.1, function(k)
 			local e = at * (0.72 + 0.28 * at)
-			q.CFrame = F(from:Lerp(to, e) + V(1.5 * k, 2.2 * k, 0) * big)
-			q.Size = V(s, s, s) * (0.5 + 1.1 * k)
-			q.Transparency = min(1, 0.35 + 0.65 * k)
+			set(from:Lerp(to, e) + V(1.5 * k, 2.2 * k, 0) * big, s * (1.3 + 2.2 * k), 0.62 * (1 - k) * min(1, k * 8), i + k)
 		end)
 	end
 end
@@ -137,36 +235,46 @@ Film.splash = splash
 
 -- THE SMOKE OVER THE MOUNTAIN: it stands over the crater all day and leans with the wind; its foot is lit from
 -- below. burst: when the mountain opens (then new smoke comes up through the old, with fire in it)
+local PALE_SMOKE, REDFOOT = rgb(150, 138, 136), rgb(232, 104, 52) -- art: smoke with the day on it, and with the fire under it
 local function plume(K: any, C: Vector3, burst: number?)
-	local n = K.many(34, 16)
+	-- (dark folds behind, the pale round of each billow before them: the same smoke, lit from the west)
+	local n = K.many(40, 17)
+	local list = {}
 	for i = 1, n do
 		local u = (i - 0.5) / n
-		local s = 62 + 190 * u ^ 0.8 + 40 * hash(i, 331)
-		local lit = clamp01(1 - u * 3.6)
-		local q = K.egg(V(s * 1.15, s * 0.86, s), F(C), SMOKE:Lerp(rgb(122, 108, 106), 0.55 * hash(i, 332)):Lerp(rgb(226, 96, 48), 0.62 * lit), M.SmoothPlastic, 0) -- art: smoke, red at its foot
-		local side, seed = (hash(i, 333) - 0.5) * (70 + 150 * u), hash(i, 334) * 6
-		K.every(function(t: number)
-			local breath = 1 + 0.05 * sin(t * 0.9 + seed)
-			q.CFrame = F(C + V(430 * u ^ 1.5 + side * 0.7, 20 + 520 * u + 8 * sin(t * 0.7 + seed), side * 0.5)) * A(0, seed + t * 0.12, 0.2 * sin(seed))
-			q.Size = V(s * 1.15, s * 0.86, s) * breath
-		end)
+		local s = (90 + 210 * u ^ 0.8 + 50 * hash(i, 331)) * (if K.low then 1.35 else 1)
+		local lit = clamp01(1 - u * 3.2)
+		local side, seed = (hash(i, 333) - 0.5) * (60 + 170 * u), hash(i, 334) * 6
+		local dark = SMOKE:Lerp(PALE_SMOKE, 0.16 + 0.2 * hash(i, 332)):Lerp(REDFOOT, 0.5 * lit)
+		local pale = SMOKE:Lerp(PALE_SMOKE, 0.6 + 0.4 * hash(i, 335)):Lerp(REDFOOT, 0.72 * lit)
+		list[i] = { u = u, s = s, side = side, seed = seed, back = puff(K, dark), front = puff(K, pale) }
 	end
+	K.every(function(t: number)
+		for _, q in list do
+			local u, seed = q.u, q.seed
+			local breath = 1 + 0.05 * sin(t * 0.9 + seed)
+			local at = C + V(430 * u ^ 1.5 + q.side * 0.7, 20 + 520 * u + 8 * sin(t * 0.7 + seed), q.side * 0.5)
+			q.back(at, q.s * breath, 0.92 - 0.35 * u, seed + t * 0.1)
+			q.front(at + V(-0.16, 0.14, 0.1) * q.s, q.s * 0.66 * breath, 0.7 - 0.4 * u, seed * 2 - t * 0.14)
+		end
+	end)
 	if not burst then
 		return
 	end
+	-- (the heart of it is fire: that is light, and may be as bright as it likes; round it, it turns to smoke)
 	for i = 1, K.many(30, 14) do
 		local a, u = i * 2.399, hash(i, 341)
-		local q = K.egg(V(1, 1, 1), F(C - UP * 600), HOT, M.SmoothPlastic, 1)
-		local tall, out, s = 120 + 330 * hash(i, 342) ^ 0.8, 24 + 130 * u, 46 + 92 * hash(i, 343)
-		K.over(burst + 0.22 * hash(i, 344), burst + 3.4, function(k)
+		local tall, out, s = 120 + 330 * hash(i, 342) ^ 0.8, 24 + 130 * u, 70 + 120 * hash(i, 343)
+		local set = puff(K, HOT)
+		local t0 = burst + 0.22 * hash(i, 344)
+		K.every(function(t: number)
+			local k = clamp01((t - t0) / 3.2)
+			if k <= 0 then
+				return
+			end
 			local e = 1 - (1 - k) ^ 3
-			q.CFrame = F(C + V(cos(a) * out * e + 60 * k, tall * e, sin(a) * out * e * 0.7)) * A(0, a, 0)
-			local w = s * (0.25 + 1.15 * e)
-			q.Size = V(w, w * 0.9, w)
-			local heat = clamp01(1 - k * 3.4)
-			q.Color = rgb(96, 78, 76):Lerp(HOT, heat) -- art: fire that turns to smoke
-			q.Material = if heat > 0.35 then M.Neon else M.SmoothPlastic
-			q.Transparency = if k <= 0 then 1 else 0
+			local heat = clamp01(1 - k * 2.6)
+			set(C + V(cos(a) * out * e + 60 * k, tall * e, sin(a) * out * e * 0.7), s * (0.3 + 1.25 * e), 0.95 - 0.3 * k, a + t * 0.3, rgb(104, 86, 84):Lerp(EMBER, heat ^ 1.4):Lerp(HOT, 0.5 * heat)) -- art: fire that turns to smoke
 		end)
 	end
 end
@@ -182,12 +290,15 @@ local function streams(K: any, api: any, origin: Vector3, from: number, faint: n
 	for w, list in ways do
 		for i = 1, #list - 1 do
 			local a, b = ground(list[i]), ground(list[i + 1])
-			local len = (b - a).Magnitude
-			local q = X.lit(K, V(15 - 2 * i, 7, len * 1.35), CFrame.lookAt((a + b) / 2, b), HOT:Lerp(EMBER, 0.3 * hash(i, 351 + w)), 1)
+			local over = (b - a) * 0.22
+			local glow, heart = band(K, rgb(255, 92, 36)), band(K, HOT:Lerp(EMBER, 0.6)) -- art: what runs down it
+			a, b = a - over + UP * 3, b + over + UP * 3
 			local t0 = from + (i - 1) * 0.42 + w * 0.12
 			K.every(function(t: number)
 				local k = clamp01((t - t0) / 0.5)
-				q.Transparency = if i == 1 then lerp(faint, 0, k) else 1 - k
+				local on = (if i == 1 then lerp(1 - faint, 1, k) else k) * (0.92 + 0.08 * sin(t * 3 + i + w))
+				glow(a, b, 44 - 5 * i, on)
+				heart(a, b, 17 - 2 * i, on)
 			end)
 		end
 	end
@@ -351,33 +462,41 @@ function Film.crossing(P: any, S: any, d: any, api: any): boolean
 	local BLAST = 4.35
 	plume(K, C, BLAST)
 	streams(K, api, origin, BLAST + 0.15, 0.35)
-	local mouth = X.lit(K, V(190, 30, 120), F(C + UP * 22), rgb(255, 92, 36), 0.35) -- art: the glow in its mouth
+	local mouth = {}
+	for i = 1, 3 do
+		mouth[i] = puff(K, if i == 2 then EMBER else rgb(255, 92, 36), 0, "glow") -- art: the glow in its mouth
+	end
 	K.every(function(t: number)
 		local k = clamp01((t - 3.5) / 0.9)
-		mouth.Transparency = lerp(0.5, 0.05, k) + 0.06 * sin(t * 7)
-		mouth.Size = V(190, 30 + 34 * k, 120)
+		for i, set in mouth do
+			set(C + V((i - 2) * 62, 26 + 16 * k, 20), (if i == 2 then 130 else 170) * (1 + 0.5 * k), (0.42 + 0.5 * k) * (0.93 + 0.07 * sin(t * 7 + i)), 0)
+		end
 	end)
 	-- (the village: a few houses on fire, and the lamps on the quay)
 	for i, q in { { -58, 20, 612, 9 }, { 70, 22, 566, 11 }, { -40, 24, 520, 8 } } do
 		local at = origin + V(q[1], q[2], q[3])
-		local fire = X.lit(K, V(q[4], q[4] * 1.3, q[4]), F(at), HOT, 0.1)
-		K.every(function(t: number)
-			fire.Size = V(q[4], q[4] * (1.2 + 0.25 * sin(t * 9 + i * 2)), q[4])
-		end)
-		for k = 1, K.many(4, 2) do
-			local s = 6 + 5 * k
-			local puff = K.egg(V(s, s * 0.8, s), F(at), SMOKE:Lerp(rgb(214, 104, 60), 0.5 / k)) -- art: smoke over a fire
+		for k = 1, K.many(3, 2) do
+			local flame = puff(K, if k == 1 then EMBER else HOT, 1, if k == 1 then "glow" else "fire")
 			K.every(function(t: number)
-				puff.CFrame = F(at + V(5 * k + 2 * sin(t + k), 7 + 10 * k + 2 * sin(t * 1.3 + k), 0))
+				flame(at + V(2 * sin(t * 5 + k * 2), k * 2.4 - 3, 0), q[4] * (2.3 - 0.4 * k) * (1 + 0.12 * sin(t * 9 + i * 2 + k)), 0.85, t * (k - 2))
+			end)
+		end
+		for k = 1, K.many(5, 2) do
+			local set = puff(K, SMOKE:Lerp(rgb(214, 104, 60), 0.5 / k)) -- art: smoke over a fire
+			K.every(function(t: number)
+				set(at + V(5 * k + 2 * sin(t + k), 7 + 9 * k + 2 * sin(t * 1.3 + k), 0), 14 + 8 * k, 0.8 - 0.1 * k, k + t * 0.2)
 			end)
 		end
 	end
 	for i = 0, 5 do
-		X.lit(K, V(1.6, 1.6, 1.6), F(origin + V(if i % 2 == 0 then -9 else 9, 14, 690 + i * 22)), rgb(255, 214, 140)) -- art: lamps on the quay
+		local lamp = puff(K, rgb(255, 214, 140), 1, "glow") -- art: lamps on the quay
+		K.every(function()
+			lamp(origin + V(if i % 2 == 0 then -9 else 9, 14, 690 + i * 22), 7, 0.8, 0)
+		end)
 	end
 	-- the stones it throws: up out of the fire, over, and down toward the sea
 	for i = 1, K.many(26, 12) do
-		local q = X.lit(K, V(7, 7, 15) * (0.7 + 0.8 * hash(i, 361)), F(C - UP * 700), if i % 3 == 0 then EMBER else HOT, 1)
+		local q, wide = band(K, if i % 3 == 0 then EMBER else HOT), 12 + 12 * hash(i, 361)
 		local a = (hash(i, 362) - 0.5) * 2.5 + pi / 2
 		local far, tall = 260 + 620 * hash(i, 363), 190 + 260 * hash(i, 364)
 		local t0 = BLAST + 0.06 + 0.5 * hash(i, 365)
@@ -386,8 +505,7 @@ function Film.crossing(P: any, S: any, d: any, api: any): boolean
 				return C + V(cos(a) * far * u, 30 + tall * 4 * u * (1 - u) - 250 * u * u, sin(a) * far * u)
 			end
 			local p, p2 = at(k), at(k + 0.01)
-			q.CFrame = CFrame.lookAt(p, p2)
-			q.Transparency = if k <= 0 or k >= 1 then 1 else 0
+			q(p, p - (p2 - p).Unit * wide * 4.6, wide, if k <= 0 or k >= 1 then 0 else 1)
 		end)
 	end
 	-- and for as long as you can say it, wings in the smoke
@@ -676,43 +794,92 @@ end
 -- the ash as it hangs in the air round your eye (client/JejuWorld)
 Film.ash = ash
 
--- a wall of it that comes down the mountain and rolls over everything: billows on billows, dark below, and what
--- runs ahead of it on the ground. front(t): how far south its foot has come (z)
-local GREY = rgb(132, 124, 122) -- art: the ash cloud
+-- a wall of it that comes down the mountain and rolls over everything. front(t): how far south its foot has come (z).
+-- Deep in it, big dark folds that let nothing through; over them the billows that boil up out of its face, pale where
+-- the sky still gets at them; along its top and its foot only veils, so it has no edge against the sky or a wall
+local GREY, SKYLIT = rgb(128, 121, 120), rgb(176, 170, 168) -- art: the ash cloud, and where the sky still gets at it
 local function wall(K: any, origin: Vector3, half: number, front: (number) -> number, floor: number, until_: number)
-	for i = 1, K.many(170, 64) do
-		local row = i % 5
-		local s = (11 + 15 * hash(i, 402)) * (1 + 0.3 * row)
-		local x = (hash(i, 401) - 0.5) * 2 * half
-		local back = 9 * row + 14 * hash(i, 403)
-		local tall = row * 17 + 13 * hash(i, 404)
-		-- (dark where it folds, pale where the sky still gets at it)
-		local q = K.egg(V(s, s * 0.9, s), F(origin - UP * 700), SMOKE:Lerp(GREY, 0.35 + 0.65 * hash(i, 405)):Lerp(WHITE, 0.07 * row))
-		q.CastShadow = false
-		local seed, turn = hash(i, 406) * 6, 1.6 + 1.4 * hash(i, 407)
+	local list = {}
+	local function add(q: any)
+		table.insert(list, q)
+	end
+	local big = if K.low then 1.5 else 1
+	for i = 1, K.many(33, 12) do
+		local row = i % 3
+		local s = (74 + 34 * hash(i, 401)) * big
+		add({ s = s, x = ((i - 0.5) / K.many(33, 12) - 0.5) * 2 * half, y = s * 0.24 + row * 21, back = 26 + 13 * row, thick = 0.96, still = true, seed = hash(i, 402) * 6,
+			set = puff(K, SMOKE:Lerp(GREY, 0.3 + 0.2 * row + 0.2 * hash(i, 403)), 6) })
+	end
+	for i = 1, K.many(40, 12) do
+		local s = (30 + 36 * hash(i, 404)) * big
+		local h = hash(i, 405)
+		local q = { s = s, x = (hash(i, 406) - 0.5) * 2 * half, y = s * 0.2 + 60 * h, back = 4 + 15 * h, thick = 0.66, seed = hash(i, 407) * 6, pace = 0.4 + 0.3 * hash(i, 408),
+			set = puff(K, SMOKE:Lerp(GREY, 0.6):Lerp(SKYLIT, clamp01(0.1 + 0.62 * h + 0.3 * hash(i, 409))), 6) }
+		-- (its own shadow under it: that is what makes it round)
+		if not K.low then
+			local under = table.clone(q)
+			under.set, under.y, under.x, under.s, under.back = puff(K, SMOKE:Lerp(GREY, 0.16), 4), q.y - s * 0.22, q.x + s * 0.16, s * 1.12, q.back + 3
+			add(under)
+		end
+		add(q)
+	end
+	for i = 1, K.many(16, 6) do
+		local s = (66 + 34 * hash(i, 410)) * big
+		add({ s = s, x = ((i - 0.5) / K.many(16, 6) - 0.5) * 2.1 * half, y = 74 + 22 * hash(i, 411), back = 34, thick = 0.4, still = true, seed = hash(i, 412) * 6,
+			set = puff(K, GREY:Lerp(SKYLIT, 0.5 + 0.4 * hash(i, 413)), 4) })
+	end
+	-- (what runs ahead of it, low over the ground, and thins out)
+	for i = 1, K.many(26, 9) do
+		local s = (15 + 13 * hash(i, 414)) * big
+		add({ s = s, x = (hash(i, 415) - 0.5) * 1.5 * half, y = s * 0.24, back = 0, ahead = 26, thick = 0.5, seed = hash(i, 416) * 6, pace = 0.8 + 0.4 * hash(i, 417),
+			set = puff(K, GREY:Lerp(SKYLIT, 0.7 * hash(i, 418)), 5) })
+	end
+	local gone = false
+	K.every(function(t: number)
+		if gone then
+			return
+		end
+		gone = t > until_
+		local z0 = front(t)
+		for _, q in list do
+			if gone then
+				q.set(origin, 1, 0, 0)
+			else
+				local bow = 16 * (q.x / half) ^ 2
+				local x, y, z, s, k = q.x, q.y, z0 - q.back - bow, q.s, q.thick
+				if q.still then
+					x += 4 * sin(t * 0.8 + q.seed)
+					s *= 1 + 0.05 * sin(t * 1.3 + q.seed)
+				else
+					-- (each one boils up, opens, and is rolled under by the next)
+					local u = (t * q.pace + q.seed) % 1
+					k *= sin(u * pi) ^ 0.7
+					s *= 0.6 + 0.7 * u
+					y += 14 * (u - 0.4)
+					z += if q.ahead then q.ahead * u else 11 * sin(u * pi * 0.8)
+				end
+				q.set(origin + V(x, floor + y, z), s, k, q.seed + t * (if q.still then 0.08 else 0.5) * (if q.seed > 3 then 1 else -1))
+			end
+		end
+	end)
+end
+-- the last of it before it has you: dark, and grains that fly past your face
+local function grains(K: any, from: number, to: number)
+	local lens = game:GetService("Workspace").CurrentCamera
+	for i = 1, K.many(150, 44) do
+		local s = 0.035 + 0.06 * hash(i, 431)
+		local q = K.egg(V(s, s, s * 9), F(0, -900, 0), if i % 6 == 0 then EMBER else ASH:Lerp(WHITE, 0.5 * hash(i, 432)), M.SmoothPlastic, 0.1)
+		if i % 6 == 0 then
+			q.Material = M.Neon
+		end
+		local x, y, pace, u0 = (hash(i, 433) - 0.5) * 22, (hash(i, 434) - 0.5) * 13, 1.5 + 1.2 * hash(i, 435), hash(i, 436)
 		K.every(function(t: number)
-			if t > until_ then
-				q.CFrame = F(origin - UP * 700)
+			if t < from + 0.25 * u0 or t > to then
+				q.CFrame = F(0, -900, 0)
 				return
 			end
-			-- (each billow boils up out of the face of it and is rolled under by the next)
-			local u = (t * 0.55 * turn / 2 + hash(i, 408)) % 1
-			local z = front(t) - back + 9 * sin(u * pi) - 16 * (x / half) ^ 2
-			q.CFrame = F(origin + V(x + 3 * sin(t * 1.4 + seed), floor + tall + 9 * (u - 0.4), z)) * A(t * turn, seed, 0)
-			local k = 0.55 + 0.6 * sin(u * pi)
-			q.Size = V(s, s * 0.9, s) * k
-		end)
-	end
-	-- (and real smoke before it, so nothing of it has an edge)
-	local Pieces = X.client("FxPieces")
-	for i = 1, K.many(26, 10) do
-		local host = K.part(V(12, 12, 12), F(origin - UP * 700), GREY, M.SmoothPlastic, 1)
-		host.Name = "Soft"
-		pcall(function()
-			Pieces.fog({ low = K.low }, host, GREY:Lerp(WHITE, 0.1 * hash(i, 415)), 10, { thick = 0.85, rate = 11, rise = 2 })
-		end)
-		K.every(function(t: number)
-			host.CFrame = F(origin + V((i / 26 - 0.5) * half * 1.5, floor + 4 + 26 * hash(i, 416), if t > until_ then -900 else front(t) + 3))
+			local u = (t * pace + u0) % 1
+			q.CFrame = lens.CFrame * F(x * (1.4 - 0.5 * u), y * (1.4 - 0.5 * u) + 0.4 * sin(t * 9 + i), -46 + 44 * u) * A(0.1 * sin(i), 0.12 * sin(i * 2), 0)
 		end)
 	end
 end
@@ -764,24 +931,14 @@ function Film.grey(P: any, S: any, d: any, api: any): boolean
 		return 520 + 62 * clamp01((t - CUT1) / (CUT2 - CUT1)) ^ 1.2
 	end
 	wall(K, origin, 230, front, FLOOR + 4, CUT2)
-	-- (what runs ahead of it, low over the ground)
-	for i = 1, K.many(26, 10) do
-		local s = 5 + 7 * hash(i, 411)
-		local q = K.egg(V(s, s * 0.55, s), F(origin - UP * 700), GREY:Lerp(WHITE, 0.12 * hash(i, 412)), M.SmoothPlastic, 0.1)
-		K.every(function(t: number)
-			local k = (t * 0.9 + hash(i, 413)) % 1
-			q.CFrame = F(if t > CUT2 then origin - UP * 700 else at((hash(i, 414) - 0.5) * 150, 1 + 3 * k, front(t) + 4 + 16 * k)) * A(t * 3 + i, 0, 0)
-			q.Size = V(s, s * 0.55, s) * (1 - 0.5 * k)
-			q.Transparency = 0.1 + 0.9 * k
-		end)
-	end
+	grains(K, CUT2 - 0.85, CUT2)
 	-- lamps of the village: each goes out as it gets there
 	for i, q in { { -52, 636, 9 }, { 66, 622, 9 }, { 92, 548, 10 }, { -90, 552, 10 }, { 48, 527, 10 }, { -46, 515, 10 }, { -15, 618, 12 }, { 16, 584, 12 } } do
-		local glow = X.lit(K, V(2.2, 2.2, 2.2), F(at(q[1], q[3], q[2])), rgb(255, 206, 128)) -- art: a lit window
+		local glow = puff(K, rgb(255, 206, 128), 3, "glow") -- art: a lit window
 		local l = if i % 2 == 0 and not K.low then K.light(at(q[1], q[3], q[2] + 4), rgb(255, 196, 112), 1.5, 30) else nil -- art: its light
 		K.every(function(t: number)
 			local out = front(t) > q[2] + 6
-			glow.Transparency = if out then 1 else 0.05
+			glow(at(q[1], q[3], q[2]), 9, if out then 0 else 0.55, 0)
 			if l then
 				l.Brightness = if out then 0 else 1.4 + 0.1 * sin(t * 13 + i)
 			end
@@ -871,7 +1028,7 @@ function Film.grey(P: any, S: any, d: any, api: any): boolean
 		-- (it dims what is behind it before it is here)
 		clear = table.clone(clear)
 		clear.air = table.clone(clear.air)
-		clear.air.density, clear.air.haze, clear.air.color = 0.5, 3, rgb(158, 156, 160) -- art: the air before it
+		clear.air.density, clear.air.haze, clear.air.color = 0.4, 2, rgb(186, 194, 204) -- art: the air before it
 	end
 	local set = K.mood(clear)
 	-- (it thickens as it comes: from the street on nothing has an edge any more)
@@ -1012,7 +1169,9 @@ function Film.grey(P: any, S: any, d: any, api: any): boolean
 	end)
 	P.grade = function(t: number)
 		local k = if t < CUT1 then 0.3 * clamp01((t - 1.2) / 1.4) elseif t < CUT2 then 0.3 + 0.5 * clamp01((t - CUT1) / 1.6) else 0.6
-		return { sat = -0.4 * k, con = 0.05, bri = if t > CUT2 - 0.12 and t < CUT2 then 0.05 else 0, tint = rgb(255, 250, 244):Lerp(rgb(236, 226, 220), k) } -- art: the colour goes out of it
+		-- (and at the end of the street the light goes)
+		local dark = if t < CUT2 then clamp01((t - CUT2 + 0.62) / 0.58) ^ 1.4 else clamp01(1 - (t - CUT2) / 0.3)
+		return { sat = -0.4 * k, con = 0.05, bri = -0.1 * dark, tint = rgb(255, 250, 244):Lerp(rgb(236, 226, 220), k):Lerp(rgb(66, 58, 58), 0.94 * dark) } -- art: the colour goes out of it
 	end
 	P.handBack = { keep = true }
 	return true
@@ -1136,30 +1295,30 @@ end
 -- says false once nothing of it is left. Also client/JejuWorld's, in the game
 function Film.river(K: any, at: (number) -> CFrame, o: any): (number) -> boolean
 	local far = F(0, -900, 0)
-	local gap = o.gap or 7
+	local gap, wide0 = o.gap or 7, o.wide or 11
 	local list = {}
-	local n = max(1, math.ceil((o.from - o.to) / gap))
-	for i = 0, n do
+	for i = 0, max(1, math.ceil((o.from - o.to) / gap)) do
 		local s = o.from - i * gap
 		if s >= o.to - 1 then
-			local cf = at(s) * F((hash(i, 501) - 0.5) * 3, 0.3, 0) * A(0, (hash(i, 502) - 0.5) * 0.5, 0)
-			local q = X.lit(K, V(1, 1, 1), far, EMBER, 1)
-			table.insert(list, { p = q, cf = cf, s = s, w = (o.wide or 11) * (0.8 + 0.4 * hash(i, 503)), i = i })
+			local lift = V(0, 1.1, 0)
+			local a, b = at(min(o.from, s + gap * 1.15)).Position + lift, at(max(0, s - gap * 1.15)).Position + lift
+			table.insert(list, { s = s, a = a, b = b, w = wide0 * (1.5 + 0.5 * hash(i, 503)), glow = band(K, EMBER), heart = if K.low then nil else band(K, HOT), i = i })
 		end
 	end
+	-- its front: fire that stands up out of it and is torn back, in the game's own flames
 	local head = {}
-	for i = 1, if K.low then 8 else 22 do
-		head[i] = { p = X.lit(K, V(1, 1, 1), far, HOT:Lerp(EMBER, 0.6 * hash(i, 514))), x = (hash(i, 511) - 0.5) * (o.wide or 11), s = 1.8 + 1.9 * hash(i, 512), u = hash(i, 513), dark = i % 4 == 0 }
-		if head[i].dark then
-			head[i].p.Material, head[i].p.Color = M.Slate, rgb(62, 46, 44) -- art: crust that rides on it
-		end
+	for i = 1, if K.low then 5 else 14 do
+		head[i] = { set = puff(K, HOT:Lerp(EMBER, 0.7 * hash(i, 514)), 1, if i % 3 == 0 then "core" else "fire"), x = (hash(i, 511) - 0.5) * wide0, s = 6 + 5 * hash(i, 512), u = hash(i, 513) }
 	end
-	-- (real flames over its front, and the smoke behind)
+	local smoke = {}
+	for i = 1, if K.low then 2 else 6 do
+		smoke[i] = { set = puff(K, SMOKE:Lerp(ASH, 0.15 * hash(i, 516)), 0), u = hash(i, 517), x = (hash(i, 518) - 0.5) * wide0 }
+	end
 	local host = K.egg(V(1, 1, 1), far, HOT, M.SmoothPlastic, 1)
 	host.Name = "FireHead"
 	local flames = {}
 	pcall(function()
-		for i, w in { { "fire_main", HOT, EMBER, 9, 90, 0.7, 1 }, { "smoke_main", rgb(74, 62, 62), rgb(48, 44, 48), 10, 26, 1.8, 0 } } do -- art: flame, then smoke
+		for i, w in { { "fire_main", HOT, EMBER, 8, 70, 0.7, 1 }, { "fire_sparks_main", EMBER, HOT, 3, 24, 1, 1 } } do
 			local e = Instance.new("ParticleEmitter")
 			e.Texture, e.Color = "rbxasset://textures/particles/" .. w[1] .. ".dds", ColorSequence.new(w[2], w[3])
 			e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, w[4] * 0.5), NumberSequenceKeypoint.new(0.4, w[4]), NumberSequenceKeypoint.new(1, w[4] * 0.3) })
@@ -1174,8 +1333,9 @@ function Film.river(K: any, at: (number) -> CFrame, o: any): (number) -> boolean
 	local over = o.t0 + (o.from - o.to) / o.speed
 	return function(t: number): boolean
 		local front = o.from - max(0, t - o.t0) * o.speed
-		local runs = t >= o.t0 and t <= over + (if o.stops then 1.1 else 0.1)
-		host.Size = V((o.wide or 11) * 0.8, 1, 5)
+		local stood = if o.stops then 1.1 else 0.1
+		local runs = t >= o.t0 and t <= over + stood
+		host.Size = V(wide0 * 0.8, 1, 5)
 		host.CFrame = if runs then at(max(front, o.to)) * F(0, 1, 0) else far
 		for _, e in flames do
 			e.Enabled = runs
@@ -1185,41 +1345,30 @@ function Film.river(K: any, at: (number) -> CFrame, o: any): (number) -> boolean
 			if since < 0 then
 				-- (embers in the steps: they run ahead of it)
 				local warn = if (o.warn or 0) > 0 then clamp01((t - (o.t0 - o.warn)) / 0.5) else 0
-				local beat = 0.5 + 0.5 * sin(t * 7 + q.s * 0.12)
-				q.p.Transparency = 1 - warn * (0.25 + 0.5 * beat)
-				q.p.Color = EMBER
-				q.p.Size = V(q.w * 0.42, 0.16, gap * 0.8)
-				q.p.CFrame = q.cf
+				q.glow(q.a, q.b, q.w * 0.62, warn * (0.22 + 0.4 * (0.5 + 0.5 * sin(t * 7 + q.s * 0.12)) ^ 2), HOT)
+				if q.heart then
+					q.heart()
+				end
 			else
-				-- (it runs over them, sinks, goes dark, and is gone)
+				-- (it runs over them, sinks, goes red, and is gone)
 				local k = clamp01(since / 3.2)
-				local tall = 1.7 * max(0, 1 - since * 1.6) + 0.35
-				q.p.Color = if k < 0.3 then HOT:Lerp(EMBER, k / 0.3) else EMBER:Lerp(rgb(66, 40, 36), clamp01((k - 0.3) / 0.4)) -- art: it cools
-				q.p.Material = if k < 0.62 then M.Neon else M.Slate
-				q.p.Transparency = if k > 0.7 then (k - 0.7) / 0.3 else 0
-				q.p.Size = V(q.w * (1 + 0.12 * k), tall, gap * 1.7)
-				q.p.CFrame = q.cf * F(0, tall * 0.2, 0)
-			end
-		end
-		for _, q in head do
-			if not runs then
-				q.p.CFrame = far
-			else
-				local u = (q.u + t * 1.9) % 1
-				local s = max(front, o.to) + 8 * u
-				local rise = 4 * u * (1 - u) * (if t > over then 7 else 1.6)
-				local side = if t > over then q.x * (1 + 2.4 * u) else q.x
-				local big = 1.25 - 0.8 * u
-				if q.dark then
-					q.p.CFrame = at(s) * F(side, 0.8 + rise, 0) * A(t * 9 + q.u * 6, 0, t * 5)
-					q.p.Size = V(q.s, q.s * 0.8, q.s) * big
-				else
-					-- (a tongue of it: long, pointed up and back the way it came)
-					local tall = q.s * (2.1 + 0.7 * sin(t * 17 + q.u * 9))
-					q.p.CFrame = at(s) * F(side, 0.5 + rise, 0) * A(-0.55 - 0.5 * u, 0, 0.35 * sin(t * 11 + q.u * 7)) * F(0, tall * 0.32 * big, 0)
-					q.p.Size = V(q.s * 0.62, tall, q.s * 0.62) * big
+				local live = 0.9 + 0.1 * sin(t * 15 + q.i * 2)
+				q.glow(q.a, q.b, q.w, (1 - k) ^ 0.8 * live, HOT:Lerp(rgb(190, 46, 26), clamp01(k * 1.6))) -- art: it cools
+				if q.heart then
+					q.heart(q.a, q.b, q.w * 0.55, clamp01(1 - k * 1.9) * live, rgb(255, 214, 128):Lerp(EMBER, clamp01(k * 2.4))) -- art: the heat in its middle
 				end
 			end
+		end
+		for i, q in head do
+			local u = (q.u + t * 2.1) % 1
+			local s = max(front, o.to) + 7 * u
+			local rise = if t > over then 13 * u else 5.5 * u
+			local side = if t > over then q.x * (1 + 1.6 * u) else q.x
+			q.set((at(s) * F(side, 1.6 + rise, 0)).Position, q.s * (0.75 + 0.5 * u), if runs then sin(u * pi) ^ 0.6 * 0.85 else 0, i + t * (if i % 2 == 0 then 2 else -2))
+		end
+		for i, q in smoke do
+			local u = (q.u + t * 0.8) % 1
+			q.set((at(max(front, o.to) + 10 + 16 * u) * F(q.x, 5 + 12 * u, 0)).Position, 12 + 12 * u, if runs then sin(u * pi) * 0.5 else 0, i + t * 0.5)
 		end
 		return t < over + 3.4
 	end
@@ -1260,7 +1409,7 @@ function Film.stair(P: any, S: any, d: any, api: any): boolean
 		return false
 	end
 	-- (one hand flat on the stone, as you'd touch somebody who is asleep)
-	ko:snap({ root = { 5, 10, 0 }, neck = { -4, -8, 0 }, ra = { 98, -8, 0 }, la = { 16, 8, 0 }, rl = { -8, 5 }, ll = { 14, 5 } })
+	ko:snap({ root = { 5, 10, 0 }, neck = { -4, -8, 0 }, la = { 98, 8, 0 }, ra = { 14, -8, 0 }, rl = { -8, 5 }, ll = { 14, 5 } })
 	ko:mood("sad")
 	me:pose("brace")
 	me:mood("resolute")
@@ -1346,9 +1495,9 @@ function Film.stair(P: any, S: any, d: any, api: any): boolean
 	end)
 	-- 3. a hand on a stone cheek
 	local face = (ground * F(0, 13.6, -4)).Position
-	P:shot(CUT3 - CUT2, api.MOVES.dolly((ground * F(-6.8, 4.3, -5.3)).Position, (ground * F(-8.2, 3, -8.4)).Position, (ground * F(-2.5, 4.4, -6.2)).Position, (ground * F(-1.6, 7.4, -4.4)).Position), { ease = "inOut", fov = { 36, 58 }, roll = { 0, -3 }, collide = false })
+	P:shot(CUT3 - CUT2, api.MOVES.dolly((ground * F(-7.4, 4.5, -2.9)).Position, (ground * F(-6.5, 3.7, -3.1)).Position, (ground * F(-2.5, 4.5, -6.3)).Position, (ground * F(-1.9, 5.5, -5.7)).Position), { ease = "inOut", fov = { 38, 50 }, roll = { 1.5, -2 }, collide = false })
 	P:at(CUT2 + 0.7, function()
-		ko:pose({ root = { -3, 8, 0 }, neck = { -26, -4, 0 }, ra = { 112, -8, 0 }, la = { 12, 10, 0 }, rl = { -6, 5 }, ll = { 12, 5 } }, 4)
+		ko:pose({ root = { -3, 8, 0 }, neck = { -17, -4, 0 }, la = { 116, 8, 0 }, ra = { 10, -10, 0 }, rl = { -6, 5 }, ll = { 12, 5 } }, 4)
 		ko:mood("resolute")
 		ko:look(face)
 	end)
