@@ -348,6 +348,8 @@ if part == nil or part == "1" then
 		local d0, first, ring, up_, moved = Pack.count.dizzy, #R.hits, nil, nil, 0
 		watch(inst, room, 9, function(now: number)
 			for _, m in list do
+				-- (they dig from afar only; how soon one may begin is chance, and some days all three were at my feet first)
+				m.nextSpecial = if m.nextSpecial and not ring then 0 else m.nextSpecial
 				if m.model:GetAttribute("Burrowed") then
 					local q = lastDrawn("tele_ring", now - 0.2)
 					if q and flat(at(q.d.at) - posOf(m)).Magnitude < 6 and not ring then
