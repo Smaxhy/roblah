@@ -13,7 +13,7 @@ The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Sec
 ### Dungeons and Gates
 - DONE: The music no longer stops in a Gate: it runs from the door to the hoard. TEST.
 - NOW: Dungeons even better: something to do in each kind of place that exists only there, real choices on the way, shapes instead of boxes, rewards along the way.
-- DONE: Monsters fight as packs with a leader you can see, in halls and in the street; one at your back comes round before it strikes. NOW: five attacks that several do together.
+- DONE: Monsters fight as packs with a leader you can see, in halls and in the street; one at your back comes round before it strikes. DONE: five attacks that several do together (a volley, a chain, a rank of shields, a breath, a hop).
 - DONE: More variety from E-rank up, no gaps you can fall through unseen, a Red Gate that is a forest you can't leave, a pick of three powers in a Gate.
 - DONE: Gates stand farther apart; they come a little more often; nobody random walks in with you, only your party or guild.
 - DONE: What you got is shown after every Gate and every chest.
@@ -24,7 +24,7 @@ The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Sec
 
 ### Fighting, skills and effects
 - DONE: Ultimates are far bigger and look it. DONE: hold the light attack without opening a menu; combos; no stuck combo hint.
-- DONE: Moves have over a hundred ways of their own (it was 40). DONE: healers, the Beastcaller, and 83 more spells and shots; eight old ultimates are great spells now. NOW: twelve more ultimates.
+- DONE: Moves have over a hundred ways of their own (it was 40). DONE: healers, the Beastcaller, and 83 more spells and shots; eight old ultimates are great spells now. DONE: twelve more ultimates that each play their own way.
 - DONE: No effect is a plain block; effects show on every floor. TEST with mesh building switched on and off.
 - DONE: Mana matters; classes lean on what they are for; healers and tanks are worth playing.
 - DONE: Stats are felt, bosses have a fixed strength by rank, an A-rank can take a B-rank boss alone. DONE: bosses don't heal, and are hit where they stand.
@@ -41,7 +41,7 @@ The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Sec
 - DONE: Choices have consequences (a Gate you leave can cost lives, and people remember). DONE: family matters. DONE: stories you play, and cards that glow when they are special.
 - DONE: You can go on with a life you already have. DONE: from the city back to your life, and into the city again.
 - DONE: Easy, Medium, Hard and Extreme, with their lives, loot and what they open.
-- NOW: Bigger arcs: Saltwind has four acts; Jeju's first three acts are in (the ferry in the ash; lost people led in by the hand; the stone giant on the burning stair), the last one is being made. NEXT: a third arc.
+- NOW: Bigger arcs: Saltwind has four acts; Jeju has four too (the ferry in the ash; lost people led in by the hand; the stone giant on the burning stair; the drake, with two endings on film). NEXT: a third arc.
 
 ### Screens and sound
 - DONE: The interface is blue, with a little more color on the life screens. DONE: nothing moves on hover, no empty window, no painted city behind the screens.
@@ -49,7 +49,7 @@ The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Sec
 - DONE: New music in one style, new sounds for hits, steps, windows and places. TEST: nobody has listened to all of it yet.
 
 ### Gear and houses
-- DONE: 46 more weapons and 32 more things to wear (three sets), with models and passives of their own; some lie only in one kind of place. NOW: 18 more B, A and S weapons, six more sets.
+- DONE: 46 more weapons and 32 more things to wear (three sets), with models and passives of their own; some lie only in one kind of place. DONE: 18 more B, A and S weapons, six more sets of clothes, and a page of what each kind of place keeps. NOW: 28 single pieces to wear.
 - DONE: Gear shows on your body the moment you put it on; EQUIP is wherever you get something. DONE: every weapon is held right, and the ones on the Forge's walls have their textures.
 - DONE: NPCs sell and bid at the auction house. DONE: player houses, and how the Forge looks and enchants.
 
