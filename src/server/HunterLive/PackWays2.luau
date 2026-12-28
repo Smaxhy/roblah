@@ -388,15 +388,17 @@ return function(Pack: any, K: any)
 				end
 			end
 			local function step()
-				local t = math.min(ctx.now - go, over - go)
 				for _, q in runs do
 					local o = q.o
 					if not lost(o, now, ctx.now) then
+						-- (whoever stood on the piece of its lane that it has run since the last beat)
 						local here = rootOf(o).CFrame.Position
-						for _, v in ctx.targets(here, RANK.half + 5) do
+						local was, is = q.at or 0, -flat(here - q.from):Dot(away)
+						q.at = is
+						for _, v in ctx.targets(q.from - away * (was + is) / 2, math.abs(is - was) / 2 + RANK.half + 6) do
 							local rel = flat(v.pos - q.from)
 							local along = -rel:Dot(away)
-							if not hit[v.victim] and math.abs(rel:Dot(side)) < RANK.half + 0.4 and along > (t - 0.3) * RANK.speed - 4 and along < t * RANK.speed + 5 then
+							if not hit[v.victim] and math.abs(rel:Dot(side)) < RANK.half + 0.4 and along > was - 2 and along < is + 4 then
 								hit[v.victim] = true
 								strikeOnce(o, v, RANK.mult, ctx, "rank")
 							end
