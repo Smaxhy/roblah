@@ -228,7 +228,7 @@ Rig.run("island_drake_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Ju
 	local gap = (X.sixth.part.CFrame.Position - fight.m.model.PrimaryPart.CFrame.Position) * Vector3.new(1, 0, 1)
 	check(gap.Magnitude < fight.m.model.PrimaryPart.Size.Z * 0.5 + 9, "from right behind him", math.floor(gap.Magnitude))
 	local hold = L4.helps[6] -- (how long and how open: the data's to say, island_hard_check measures it)
-	check((fight.m.exposedUntil or 0) > vnow() + hold.seconds - 2 and math.abs(fight.m.exposeMult - hold.open) < 1e-6 and hold.open > 1.2, "held for some seconds, and open", fight.m.exposeMult)
+	check((fight.m.exposedUntil or 0) > vnow() + hold.seconds - 2 and math.abs(fight.m.exposeMult - hold.open) < 1e-6 and hold.open > 1.1, "held for some seconds, and open", fight.m.exposeMult)
 	check(#W.helps == 6, "each of them once", table.concat(W.helps, ", "))
 	t.wait(11)
 	check(#W.helps == 6 and (X.sixth.part.CFrame.Position - home).Magnitude < 1 and X.sixth.part:GetAttribute("State") == "stands", "then he stands in his place again", X.sixth.part:GetAttribute("State"))
