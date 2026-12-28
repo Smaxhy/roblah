@@ -380,6 +380,8 @@ function Dungeon.install(L: any)
 	local G: any = {}
 	-- (down, with the others fighting on: this long for a hand up, or the life ends)
 	local BLEED_OUT = 40
+	local Downed: any = require(script.Parent:WaitForChild("Downed"))
+	local Limp: any = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Limp"))
 	-- (being carried: Engine/Carry's rules)
 	local Carry = Engine.Carry or require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Engine"):WaitForChild("Carry"))
 
@@ -823,7 +825,7 @@ function Dungeon.install(L: any)
 					local a = r.ally
 					if a then
 						list = list or {}
-						table.insert(list, { name = a.name, rank = a.rank, class = a.class, hp = if a.down then 0 else math.max(0, math.floor(r.hpNow or 0)), maxHp = math.floor(r.maxNow or 1), down = a.down == true or nil, npc = true })
+						table.insert(list, { name = a.name, rank = a.rank, class = a.class, hp = if a.down then 0 else math.max(0, math.floor(r.hpNow or 0)), maxHp = math.floor(r.maxNow or 1), down = a.down == true or (r.knocked ~= nil and not inst.done) or nil, npc = true })
 					end
 				end
 				return list
@@ -7105,9 +7107,7 @@ function Dungeon.install(L: any)
 		local mk = inst.marks and inst.marks[player]
 		if mk then
 			inst.marks[player] = nil
-			pcall(function()
-				mk:Destroy()
-			end)
+			Downed.drop(player)
 		end
 	end
 	function G.onDown(inst: any, player: any)
@@ -7120,40 +7120,17 @@ function Dungeon.install(L: any)
 		local room = inst.rooms[inst.at]
 		local at = here or (room and room.layout.center) or inst.layout.entry.Position
 		G.unmark(inst, player)
-		local p = Instance.new("Part")
-		p.Name = "HelpUp"
-		p.Anchored = true
-		p.CanCollide = false
-		p.Size = Vector3.new(5, 0.3, 5)
-		p.CFrame = CFrame.new(at.X, (if inst.forest then inst.forest.onGround(at).Y elseif room then room.layout.floorY else at.Y - 3) + 0.2, at.Z)
-		p.Material = Enum.Material.Neon
-		p.Color = Color3.fromRGB(120, 230, 170)
-		p.Transparency = 0.45
-		p.CastShadow = false
-		p:SetAttribute("Downed", player.UserId)
-		p:SetAttribute("Dungeon", inst.id)
-		local pp = Instance.new("ProximityPrompt")
-		pp.ActionText = "Help up"
-		pp.ObjectText = nameOf(player)
-		pp.HoldDuration = REVIVE_HOLD
-		pp.MaxActivationDistance = 10
-		pp.RequiresLineOfSight = false
-		pp.Parent = p
-		p.Parent = folder -- (beside the chests: the clients look for it there)
-		pp.Triggered:Connect(function(helper: Player)
-			D.revive(helper, player)
-		end)
-		-- (whoever is down sees that somebody is at it: "Kai is helping you up")
-		pcall(function()
-			pp.PromptButtonHoldBegan:Connect(function(helper: Player)
-				if byPlayer[helper] == inst and inst.players[helper] == "in" then
-					L.event:FireClient(player, { fx = "helping", by = nameOf(helper), hold = REVIVE_HOLD })
-				end
-			end)
-			pp.PromptButtonHoldEnded:Connect(function()
-				L.event:FireClient(player, { fx = "helping" })
-			end)
-		end)
+		local floorY = if inst.forest then inst.forest.onGround(at).Y elseif Downed.whereOf(player) then at.Y - 3 elseif room then room.layout.floorY else at.Y - 3
+		local p = Downed.offer({
+			key = player, player = player, who = player.UserId, name = nameOf(player), dungeon = inst.id, parent = folder, -- (beside the chests: the clients look for it there)
+			at = Vector3.new(at.X, floorY + 0.2, at.Z), total = BLEED_OUT, hold = REVIVE_HOLD,
+			can = function(helper: any): boolean
+				return byPlayer[helper] == inst and inst.players[helper] == "in" and not inst.done
+			end,
+			done = function(helper: any)
+				D.revive(helper, player)
+			end,
+		})
 		inst.marks = inst.marks or {}
 		inst.marks[player] = p
 		fxTo(inst, "down", { player = player.UserId, name = nameOf(player), at = v3t(at) })
@@ -7283,6 +7260,33 @@ function Dungeon.install(L: any)
 		local at = (mk and mk.Position) or inst.layout.entry.Position
 		return standUp(inst, downed, at, byName, helper, share)
 	end
+	-- ONE OF THE PARTY'S NPC HUNTERS, helped up by a player (server/HunterLive/Allies has them on their feet
+	-- already): they say thank you by name, and it counts for who you are and for the two of you, once a Gate for
+	-- each of them, however often they fall
+	function D.helpedAlly(r: any, helper: Player)
+		local inst = byPlayer[helper]
+		local life = lifeOfPlayer(helper)
+		local name = (r.ally and r.ally.name) or "Your ally"
+		if not inst or not life then
+			return
+		end
+		L.event:FireClient(helper, { fx = "revived", by = helper.UserId, name = name })
+		sayToOthers(inst, helper, string.format("%s helped %s back up.", nameOf(helper), name), "party")
+		r.helpedBy = r.helpedBy or {}
+		if not r.helpedBy[helper] then
+			r.helpedBy[helper] = true
+			G.note(inst, helper, { revives = 1 })
+			deed(helper, "helped")
+			local bonds = sim.pack.bonds
+			if bonds and r.ally and r.ally.rel and (r.relLife or r.hostLife) == life then
+				local _, rel = bonds.beside(life, r.ally.rel)
+				if rel then
+					rel.bond = math.min(100, (tonumber(rel.bond) or 50) + 2)
+				end
+			end
+		end
+		tell(inst)
+	end
 	D.instanceOf = function(id: any): any
 		return instances[id]
 	end
@@ -7296,7 +7300,12 @@ function Dungeon.install(L: any)
 			return false
 		end
 		inst.players[downed] = "reviving"
-		local ch = L.spawnCharacter(downed, session, CFrame.new(at + Vector3.new(0, 3, 0)))
+		-- (they get up from where and how they lie: server/HunterLive/Downed)
+		local lies = Downed.whereOf(downed)
+		if lies then
+			Downed.again(downed)
+		end
+		local ch = L.spawnCharacter(downed, session, lies or CFrame.new(at + Vector3.new(0, 3, 0)))
 		if not ch then
 			inst.players[downed] = "down"
 			return false
@@ -7310,7 +7319,10 @@ function Dungeon.install(L: any)
 		if w then
 			w.dungeon = inst.id
 			-- (a breath to find their feet)
-			w.invulnUntil = os.clock() + 2
+			w.invulnUntil = os.clock() + (if lies then Limp.RISE else 0) + 2
+			if lies then
+				w.stunUntil = math.max(w.stunUntil or 0, os.clock() + Limp.RISE)
+			end
 		end
 		ch:SetAttribute("Dungeon", inst.id)
 		ch:SetAttribute("Potions", (w and w.potions) or 0)

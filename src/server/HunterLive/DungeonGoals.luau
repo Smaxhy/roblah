@@ -1891,8 +1891,12 @@ function Goals.install(X: any): any
 			s.words.Text = if s.t > 0 then string.format("Helping %d%%", math.min(99, s.t / T.liftFor * 100)) else string.format("Down %ds", math.max(0, s.left))
 			if s.t >= T.liftFor then
 				r.knocked = nil
+				r.hum.PlatformStand = false
 				r.hum.Health = r.hum.MaxHealth * 0.5
 				r.hum.WalkSpeed = 15
+				local Downed: any = require(script.Parent:WaitForChild("Downed"))
+				Downed.drop(r)
+				Downed.raise(r.model)
 				pcall(function()
 					r.model:SetAttribute("Knocked", nil)
 				end)
@@ -1905,7 +1909,10 @@ function Goals.install(X: any): any
 			end
 			return
 		end
-		s.down = nil
+		s.down, s.t = nil, 0 -- (up by a held button too: server/HunterLive/Downed)
+		if s.words.Text ~= s.name then
+			s.words.Text = s.name
+		end
 		if g.done >= g.of then
 			X.say(inst, "This is far enough. Thank you. Go and finish it.", "party", s.name)
 			gone(nil)

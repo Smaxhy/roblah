@@ -151,6 +151,22 @@ function Talk.install(C: any): any
 		return true
 	end
 
+	-- a player held out a hand: they say so, by name, whatever else is going on
+	function T.thanks(r: any, name: string): boolean
+		local now = os.clock()
+		local line = Talk.pick(Lines.thanks, { "any", r.class or "fighter", natureOf(r) }, now)
+		if not line then
+			return false
+		end
+		line = string.gsub(line, "{who}", tostring(name))
+		r.thanksAt = now
+		if not Talk.bubble(r.model, line) then
+			return false
+		end
+		Talk.note(line, r, "thanks", now)
+		return true
+	end
+
 	local function someone(st: any, class: string?, at: Vector3?, reach: number?): any
 		local best, bs = nil, math.huge
 		for _, r in st.inst.allies or {} do
@@ -195,7 +211,9 @@ function Talk.install(C: any): any
 				T.gate(st, r, "down", now, true)
 			elseif not r.knocked and t[r] then
 				t[r] = nil
-				T.gate(st, r, "up", now, true)
+				if now - (r.thanksAt or -99) > 5 then
+					T.gate(st, r, "up", now, true)
+				end
 			end
 		end
 		local room = inst.rooms and inst.rooms[inst.at]

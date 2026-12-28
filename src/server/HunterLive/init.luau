@@ -1832,6 +1832,9 @@ function HunterLive.install(S)
 		local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 		-- (what bumps into the world is an upright box: a roll no longer turns the torso through the floor)
 		require(hunter:WaitForChild("Steady")).body(model)
+		PW.downed = PW.downed or require(script:WaitForChild("Downed")) -- (whoever goes down goes limp, and can be helped up)
+		PW.downed.event = event
+		PW.downed.ready(hum)
 		PW.sync(session)
 		hum.MaxHealth = PW.health(session) -- (rank, Vitality, stars, what's worn, the upgrade: Hunter/Scaling)
         local ratio=math.clamp((life.stats[sim.vital] or sim:maxHealthOf(life))/math.max(1,sim:maxHealthOf(life)),.01,1)
@@ -1887,6 +1890,7 @@ function HunterLive.install(S)
             model:PivotTo(if back then back else CFrame.lookAt(p,p+Vector3.xAxis))
         end
         if life ~= lifeOf(session) or not player.Parent then model:Destroy() return nil end
+        PW.downed.born(player, model) -- (helped up: they get up from where they lay)
         model.Parent = Workspace
         player.Character = model
         if old and old~=model then old:Destroy() end
@@ -1901,6 +1905,7 @@ function HunterLive.install(S)
         end
 		hum.Died:Connect(function()
             if player.Character~=model or not walking[player] or life~=lifeOf(session) or not life.alive then return end
+            PW.downed.lay(model, player.UserId)
 			if D and D.onDown(player) then
 				return
 			end
@@ -2493,6 +2498,7 @@ function HunterLive.install(S)
             combat(victim)
             lastHurt[victim] = { t = now, rank = m and tonumber(m.rank) or nil, name = m and m.model and m.model.Name or nil }
         end
+        if PW.downed then PW.downed.struck(h.Parent, m and m.model and m.model.PrimaryPart and m.model.PrimaryPart.CFrame.Position, amount / math.max(1, h.MaxHealth)) end
         h:TakeDamage(amount)
 		if D then
 			D.took(victim, amount)
@@ -7156,6 +7162,9 @@ function HunterLive.install(S)
 		end
 		if PW.gear then
 			guarded("gate gear", PW.gear.step, now)
+		end
+		if PW.downed then
+			guarded("helping up", PW.downed.step, now)
 		end
 		if accNpc >= 0.25 then
 			accNpc = 0

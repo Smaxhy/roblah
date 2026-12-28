@@ -1644,7 +1644,7 @@ local function cueNow(t: any, dt: number)
 end
 local Limp_: any = nil
 local function limp(model: Model, t: any, dt: number): boolean
-	if not (model:GetAttribute("Down") or t.limp or model:GetAttribute("RiseAt")) then
+	if not (t.limp or model:GetAttribute("Down") or model:GetAttribute("RiseAt") or model:GetAttribute("Doing") == "help") then
 		return false
 	end
 	Limp_ = Limp_ or require(script.Parent:WaitForChild("Ragdoll")) :: any
@@ -1678,7 +1678,7 @@ function PlayerAnim.step(dt: number)
 			tracked[model] = nil
 			continue
 		end
-		-- (down, or getting up again: the whole body is client/Ragdoll's)
+		-- (down, getting up again, or on one knee beside somebody: the whole body is client/Ragdoll's)
 		if limp(model, t, dt) then
 			continue
 		end

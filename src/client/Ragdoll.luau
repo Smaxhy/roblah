@@ -52,36 +52,6 @@ function Ragdoll.count(): number
 	return n
 end
 
--- ── what is solid under and beside them ──
-local params: any = nil
-local function ray(from: Vector3, way: Vector3): (Vector3?, Vector3?)
-	if not params then
-		params = RaycastParams.new()
-		params.FilterType = Enum.RaycastFilterType.Exclude
-		pcall(function()
-			params.RespectCanCollide = true
-		end)
-	end
-	for _ = 1, 4 do
-		local hit = Workspace:Raycast(from, way, params)
-		if not hit then
-			return nil, nil
-		end
-		-- (somebody's body is no floor and no wall)
-		local m = hit.Instance:FindFirstAncestorOfClass("Model")
-		if not (m and m:FindFirstChildOfClass("Humanoid")) then
-			return hit.Position, hit.Normal
-		end
-		if not pcall(function()
-			params:AddToFilter(m)
-		end) then
-			return nil, nil
-		end
-	end
-	return nil, nil
-end
-Ragdoll.ray = ray
-
 local function eye(): Vector3?
 	local cam = Workspace.CurrentCamera
 	return cam and cam.CFrame.Position
@@ -189,7 +159,7 @@ local function begin(model: Model, root: BasePart, joints: any): any
 		local cf = root.CFrame
 		local world = Limp.to(h.pose, cf.Rotation + from)
 		h.body = Limp.new(world, {
-			push = if typeof(push) == "Vector3" then push else Vector3.zero, goal = cf.Position, ray = ray, floor = cf.Position.Y - Limp.HIGH,
+			push = if typeof(push) == "Vector3" then push else Vector3.zero, goal = cf.Position, ray = Limp.ray, floor = cf.Position.Y - Limp.HIGH,
 		})
 	else
 		h.sink = if age > 1.2 then 0 else Ragdoll.SINK
@@ -229,8 +199,35 @@ local function lying(h: any, root: BasePart, dt: number): any
 	return h.pose
 end
 
+-- WHOEVER HELPS THEM UP kneels beside them (a player: an NPC Hunter has its own pose for it, client/NpcPoses)
+local knees: { [Model]: any } = setmetatable({}, { __mode = "k" }) :: any
+local function kneel(model: Model, root: BasePart, joints: any, base: any?, dt: number): boolean
+	local g = knees[model]
+	local v = root.AssemblyLinearVelocity
+	local on = model:GetAttribute("Doing") == "help" and Vector3.new(v.X, 0, v.Z).Magnitude < 3 and math.abs(v.Y) < 4
+	if not g then
+		if not on then
+			return false
+		end
+		g = { from = now(root, joints), k = 0, t = 0 }
+		knees[model] = g
+	end
+	g.t += dt
+	g.k = math.clamp(g.k + (if on then dt / 0.28 else -dt / 0.2), 0, 1)
+	if g.k <= 0 then
+		knees[model] = nil
+		return false
+	end
+	write(nil, joints, base, Limp.lift(Limp.between(g.from, Limp.help(g.t), smooth(g.k)), -Limp.HIGH))
+	return true
+end
+
 function Ragdoll.hold(model: Model, root: BasePart, joints: any, base: any?, dt: number): boolean
 	local h = has[model]
+	if base and not h and (knees[model] or model:GetAttribute("Doing")) and not model:GetAttribute("Down") then
+		return kneel(model, root, joints, base, dt)
+	end
+	knees[model] = nil
 	local down = model:GetAttribute("Down") == true
 	local rise = model:GetAttribute("RiseAt")
 	if not down and not h and not rise then

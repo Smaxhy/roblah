@@ -1,6 +1,6 @@
 --!nocheck
 --[[
-	A BODY THAT GOES LIMP, AND GETS UP AGAIN (BitLeveling). Only sums, nothing of the engine: the six pieces
+	A BODY THAT GOES LIMP, AND GETS UP AGAIN (BitLeveling). Only sums: the six pieces
 	of an R6 body as weights that hang together, thrown by what felled it, down on the floor and still.
 
 	Why not the engine's own: a Humanoid's Ragdoll and FallingDown states are switched off for good
@@ -18,10 +18,12 @@
 		Limp.rise(from, t) -> pose         getting up: t 0 (as it lies) to 1 (standing). All as seen from the root
 		Limp.lift(pose, floor)             nothing of it under the floor
 		Limp.RISE                          how long that takes
+		Limp.help(t) -> pose               on one knee, helping somebody up
+		Limp.ray(from, way) -> hit?, normal?   what is solid that way (the only thing here that asks the engine)
 ]]
 local Limp = {}
 local V3, CF, A = Vector3.new, CFrame.new, CFrame.Angles
-local clamp, min, max, sqrt, sin, cos, pi = math.clamp, math.min, math.max, math.sqrt, math.sin, math.cos, math.pi
+local clamp, min, max, sin, cos, pi = math.clamp, math.min, math.max, math.sin, math.cos, math.pi
 
 Limp.PARTS = { "Torso", "Head", "R", "L", "RL", "LL" }
 Limp.SIZE = { Torso = V3(2, 2, 1), Head = V3(1.2, 1.2, 1.2), R = V3(1, 2, 1), L = V3(1, 2, 1), RL = V3(1, 2, 1), LL = V3(1, 2, 1) }
@@ -409,6 +411,43 @@ function Limp.rise(from: any, t: number): any
 	return Limp.lift(pose, -Limp.HIGH)
 end
 
+-- ON ONE KNEE BESIDE THEM, both hands out: whoever helps somebody up. t: seconds
+local HELP = { torso = CF(0, -0.95, 0.1) * A(-0.42, 0, 0), RL = A(1.42, 0, 0.05), LL = A(-0.5, 0, -0.05), Head = A(-0.2, 0, 0) }
+function Limp.help(t: number): any
+	local k = sin(t * 5.2) * 0.12
+	return Limp.lift(built(HELP.torso, { R = A(1.35 + k, 0, -0.12), L = A(1.35 - k, 0, 0.12), RL = HELP.RL, LL = HELP.LL, Head = HELP.Head }), -Limp.HIGH)
+end
+Limp.between = between
+
+-- what is solid that way, past everybody's body: -> where, its normal (both sides use the same)
+local params: any = nil
+function Limp.ray(from: Vector3, way: Vector3): (Vector3?, Vector3?)
+	if not params then
+		params = RaycastParams.new()
+		pcall(function()
+			params.FilterType = Enum.RaycastFilterType.Exclude
+			params.RespectCanCollide = true
+		end)
+	end
+	for _ = 1, 5 do
+		local hit = workspace:Raycast(from, way, params)
+		if not hit then
+			return nil, nil
+		end
+		local m = hit.Instance and hit.Instance:FindFirstAncestorOfClass("Model")
+		if not (m and m:FindFirstChildOfClass("Humanoid")) then
+			return hit.Position, hit.Normal
+		end
+		local ok = pcall(function()
+			params:AddToFilter(m)
+		end)
+		if not ok then
+			return nil, nil
+		end
+	end
+	return nil, nil
+end
+
 -- everything of a pose moved: into the world, or back beside its root
 function Limp.to(pose: any, by: CFrame): any
 	local out = {}
@@ -418,5 +457,4 @@ function Limp.to(pose: any, by: CFrame): any
 	return out
 end
 
-local _ = sqrt
 return Limp
