@@ -37,7 +37,7 @@ do
 			local moved = {}
 			local ms = Lib.base(rig)
 			local stand: any = { PrimaryPart = nil }
-			local function fake(j) return setmetatable({}, { __index = function(_, k) if k == "C0" then return j.C0 end return moved[j.Name] end, __newindex = function(_, k, v) if k == "Transform" then moved[j.Name] = v end end }) end
+			local function fake(j) return setmetatable({}, { __index = function(_, k) if k == "C0" or k == "C1" then return j[k] end return moved[j.Name] end, __newindex = function(_, k, v) if k == "Transform" then moved[j.Name] = v end end }) end
 			local joints = {}
 			for name, j in ms do joints[name] = fake(j) end
 			local root: any = { Position = V3.zero, CFrame = roblox.CFrame.new(), AssemblyLinearVelocity = V3.zero, Parent = true, FindFirstChild = function(_, k) return joints[k] end }

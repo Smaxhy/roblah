@@ -234,6 +234,11 @@ local function paint()
 		end
 		m.head = head
 		ownName(m, hum, head ~= nil and not hidden)
+		-- (near enough for the ring over them: that says it, client/DownRings)
+		if down and require(script.Parent:WaitForChild("DownRings")).shows(id) then
+			m.gui.Enabled = false
+			continue
+		end
 		m.gui.Enabled = not hidden
 		if not hidden and root then
 			local d = (m.at - root.CFrame.Position).Magnitude

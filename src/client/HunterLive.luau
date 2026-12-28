@@ -1455,7 +1455,7 @@ function HunterLive.start(opts: any?)
 		HunterLive.powers:step(dt, {
 			-- (somebody is down: they matter more than the cards, which wait as one small row)
 			fight = ch ~= nil and ((tonumber(ch:GetAttribute("CombatUntil")) or 0) > Workspace:GetServerTimeNow() or HunterLive.helpNeeded == true),
-			show = HunterLive.walking == true and hud.visible ~= false and hud.s.summary == nil and not Cinematics.showing() and not (hud.s.dungeon and hud.s.dungeon.down),
+			show = HunterLive.walking == true and hud.visible ~= false and hud.s.summary == nil and hud.s.lying == nil and not Cinematics.showing() and not (hud.s.dungeon and hud.s.dungeon.down),
 			count = function(id: string): number?
 				return ch and tonumber(ch:GetAttribute("Pow_" .. id))
 			end,
@@ -1473,7 +1473,10 @@ function HunterLive.start(opts: any?)
 	-- a second (the plate: UI/CombatHud setHelp). Where you lie is the Gate's word: your own body is no guide
 	local helping: any = nil -- { name, at, hold }: the prompt over you is being held
 	local downLook = 0
+	HunterLive.rings = require(script.Parent:WaitForChild("DownRings")) :: any
+	pcall(HunterLive.rings.start)
 	function HunterLive.stepDown(dt: number)
+		HunterLive.rings.step(dt)
 		downLook += dt
 		if downLook < 0.12 then
 			return
@@ -1486,7 +1489,22 @@ function HunterLive.start(opts: any?)
 			me = if t.me then t else me
 			need = need or (t.state == "down" and not t.me and t.at ~= nil)
 		end
-		HunterLive.helpNeeded = need
+		HunterLive.helpNeeded = need or HunterLive.rings.needed()
+		if hud.s.lying then
+			local hold = if helping then math.clamp((os.clock() - helping.at) / helping.hold, 0, 1) else nil
+			-- (whoever of the others is nearest: they can see your ring from there)
+			local mine = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			for _, p in if hold or not mine or not hud.s.lying.hope then {} else Players:GetPlayers() do
+				local root = p ~= player and p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				local h = root and p.Character:FindFirstChildOfClass("Humanoid")
+				local d = if h and h.Health > 0 then (root.CFrame.Position - (mine :: BasePart).CFrame.Position).Magnitude else 1e6
+				if d < far and d < 220 then
+					best, far = p.DisplayName, d
+				end
+			end
+			hud:setHelp(if hold then { name = helping.name, hold = hold } elseif best then { name = best, far = far } else nil)
+			return
+		end
 		if not dungeon or dungeon.down ~= true then
 			helping = nil
 			hud:setHelp(nil)
@@ -1905,6 +1923,8 @@ function HunterLive.start(opts: any?)
 			Event:FireServer("leaveDungeon")
 		elseif action == "thank" then
 			Event:FireServer("thank")
+		elseif action == "giveUp" then
+			Event:FireServer("giveUp") -- (down, and you won't wait: server/HunterLive/Downed settle)
 		elseif action == "next" then
 			-- (NEXT GATE on the results: server/HunterLive/Dungeon goOn)
 			Event:FireServer("nextGate", { stay = data and data.stay or nil, join = data and data.join or nil })
@@ -3169,6 +3189,16 @@ function HunterLive.start(opts: any?)
 			sound("bell.hit", nil, 0.9, 0.8)
 		end
 	end
+	-- (down out in the city, on an island, in an event: { left, total, hope, cost }; nothing: up, or it is over)
+	function COMBAT_FX.lying(d: any)
+		helping = nil
+		hud:setLying(if d.left then d else nil)
+	end
+	-- (a blow while you helped somebody up: the button lets go, and you hold it again)
+	function COMBAT_FX.helpBroken(_d: any)
+		HunterLive.rings.broken()
+		hud:tell("A blow broke it off. Hold it again.", "danger")
+	end
 	function COMBAT_FX.helping(d: any)
 		HunterLive.onHelping(d)
 	end
@@ -4017,7 +4047,7 @@ function HunterLive.start(opts: any?)
 								local oh = och:FindFirstChildOfClass("Humanoid")
 								local t = team[other.UserId]
 								party = party or {}
-								table.insert(party, { name = other.DisplayName, rank = och:GetAttribute("Rank"), class = och:GetAttribute("Class"), hp = if oh then oh.Health else 0, maxHp = if oh then oh.MaxHealth else 1, down = oh == nil or oh.Health <= 0 or (t ~= nil and t.state == "down"), carried = och:GetAttribute("Carried") or (t and t.carried) or nil })
+								table.insert(party, { name = other.DisplayName, rank = och:GetAttribute("Rank"), class = och:GetAttribute("Class"), hp = if oh then oh.Health else 0, maxHp = if oh then oh.MaxHealth else 1, down = oh == nil or oh.Health <= 0 or (t ~= nil and t.state == "down"), left = HunterLive.rings.left(other.UserId), carried = och:GetAttribute("Carried") or (t and t.carried) or nil })
 							end
 						end
 					end
@@ -4027,6 +4057,7 @@ function HunterLive.start(opts: any?)
 					if dungeon and type(dungeon.party) == "table" then
 						for _, a in dungeon.party do
 							party = party or {}
+							a.left = if a.down then HunterLive.rings.left(a.name) else nil -- (how long you have to help them up)
 							table.insert(party, a)
 						end
 					end

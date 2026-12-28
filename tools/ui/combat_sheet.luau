@@ -63,7 +63,7 @@ local REAL = setmetatable({}, { __mode = "k" })
 local function unwrap(v)
 	return REAL[v] or v
 end
-local EVENTS = { Activated = true, MouseEnter = true, MouseLeave = true, MouseButton1Click = true, MouseButton1Down = true, MouseButton1Up = true, Changed = true, ChildAdded = true, ChildRemoved = true, InputBegan = true, InputEnded = true }
+local EVENTS = { Activated = true, MouseEnter = true, MouseLeave = true, MouseButton1Click = true, MouseButton1Down = true, MouseButton1Up = true, Changed = true, ChildAdded = true, ChildRemoved = true, InputBegan = true, InputEnded = true, SelectionGained = true, SelectionLost = true }
 local function newSignal()
 	return { Connect = function()
 		return { Disconnect = function() end, Connected = true }

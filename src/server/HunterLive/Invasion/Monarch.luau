@@ -586,7 +586,7 @@ function Monarch.install(I: any): any
 				for _, r in Npcs.responders do
 					local rr = r.model.PrimaryPart
 					if rr and r.kind == "hunter" and r.hum.Health > 0 and inside(shape, ground, o, rr.Position) and not M.sheltered(ev, rr.Position) then
-						r.hum:TakeDamage(r.hum.MaxHealth * share * 0.5)
+						if Npcs.loses then Npcs.loses(r, r.hum.MaxHealth * share * 0.5, ground) else r.hum:TakeDamage(r.hum.MaxHealth * share * 0.5) end
 					end
 				end
 				set(ev, "Attacking", (ev.model:GetAttribute("Attacking") or 0) + 1)

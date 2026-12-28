@@ -3,6 +3,7 @@
 	tools/front/film.py:
 		lune run tools/front/npcs -- <outdir> acts <id,id,...> [seconds...]     a row, each doing one
 		lune run tools/front/npcs -- <outdir> once <id> [class]                 one of them, moment by moment
+		lune run tools/front/npcs -- <outdir> down [class] [front|back|side]    goes down and is helped up, moment by moment
 		lune run tools/front/npcs -- <outdir> casts <id:class,...> [shares...]  a row, each in the middle of one
 		lune run tools/front/npcs -- <outdir> play <file.json>                  what tests/npc_rig wrote down
 		                                                                       (tests/npc_film): where everybody
@@ -31,6 +32,9 @@ for _, f in fs.readDir(OUT) do
 end
 Dump.meshes = OUT .. "/mesh"
 local env = Stage.new({ device = "laptop", loud = true })
+Loader.globals.RaycastParams = Loader.globals.RaycastParams or { new = function()
+	return { AddToFilter = function() end }
+end }
 Dump.kit(env)
 pcall(roblox.implementMethod, "Workspace", "GetServerTimeNow", function()
 	return env.now
@@ -172,6 +176,55 @@ elseif WHAT == "once" then
 			t += 1 / 60
 		end
 		shoot(string.format("%s %.2f", id, m))
+	end
+elseif WHAT == "down" then
+	-- SOMEBODY GOES DOWN AND IS HELPED UP (client/Ragdoll): thrown by a blow, another one kneels, and they get up
+	slab(V(120, 1, 60), V(0, -0.5, 0), C3(112, 108, 104), "Slate")
+	slab(V(120, 30, 2), V(0, 15, 12), C3(150, 142, 150), "Brick")
+	pcall(roblox.implementMethod, "Workspace", "Raycast", function(_, from, way)
+		if way.Y < -1 and from.Y > 0 and from.Y + way.Y <= 0 then
+			return { Position = V(from.X, 0, from.Z), Normal = V(0, 1, 0), Instance = place }
+		end
+		return nil
+	end)
+	local class, how = args[3] or "fighter", args[4] or "front"
+	local turn = CF.Angles(0, math.pi * 0.62, 0)
+	local p = person({ name = "Rho", class = class, k = 2, rank = 3, at = CF.new(-2.4, 3, 0) * turn })
+	local q = person({ name = "Mina", class = "healer", k = 3, rank = 3, at = CF.new(6.4, 3, 1.2) * CF.Angles(0, math.pi * 0.5, 0) })
+	cam.CFrame = CF.lookAt(V(1.6, 5.4, -12), V(1.6, 1.7, 0))
+	local t = 0
+	local function to(m: number)
+		while t < m - 1e-6 do
+			step(1 / 60)
+			t += 1 / 60
+		end
+	end
+	to(0.5)
+	shoot("standing")
+	local WAY = { front = V(1, 0, 0.1), back = V(1, 0, 0), side = V(0.5, 0, 0.8) }
+	if how == "back" then
+		p.root.CFrame = CF.new(p.root.CFrame.Position) * CF.Angles(0, -math.pi * 0.42, 0)
+	end
+	p.model:SetAttribute("DownFrom", p.root.CFrame.Position)
+	p.model:SetAttribute("DownPush", WAY[how] * 20 + V(0, 7, 0))
+	p.model:SetAttribute("DownAt", env.now)
+	p.root.CFrame = p.root.CFrame + WAY[how] * 4
+	p.model:SetAttribute("Down", true)
+	for _, m in { 0.62, 0.78, 0.95, 1.2, 2.2 } do
+		to(m)
+		shoot(string.format("%.2f s after", m - 0.5))
+	end
+	q.root.CFrame = CF.new(p.root.CFrame.Position + V(2.6, 0, 0.6)) * CF.Angles(0, math.pi * 0.5, 0)
+	q.model:SetAttribute("Doing", "help")
+	q.model:SetAttribute("DoingAt", env.now)
+	to(3.4)
+	shoot("somebody helps")
+	p.model:SetAttribute("RiseAt", env.now)
+	p.model:SetAttribute("Down", nil)
+	q.model:SetAttribute("Doing", nil)
+	for _, m in { 3.7, 3.95, 4.2, 4.45, 5 } do
+		to(m)
+		shoot(string.format("up, %.2f s", m - 3.4))
 	end
 elseif WHAT == "casts" then
 	slab(V(120, 1, 60), V(0, -0.5, 0), C3(112, 108, 104), "Slate")
