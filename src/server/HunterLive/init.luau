@@ -6673,34 +6673,9 @@ function HunterLive.install(S)
 		local at = root.Position + flat * 6
 		local hit = Workspace:Raycast(at + Vector3.new(0, 4, 0), Vector3.new(0, -20, 0))
 		local floorY = if hit then hit.Position.Y else root.Position.Y - 3
-		local model = Instance.new("Model")
-		model.Name = "TestChest"
-		local function piece(name: string, size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material): Part
-			local p = Instance.new("Part")
-			p.Name = name
-			p.Anchored = true
-			p.Size = size
-			p.CFrame = cf
-			p.Color = color
-			p.Material = mat
-			p.TopSurface = Enum.SurfaceType.Smooth
-			p.BottomSurface = Enum.SurfaceType.Smooth
-			p.Parent = model
-			return p
-		end
-		local base = CFrame.new(at.X, floorY, at.Z) * CFrame.Angles(0, math.atan2(flat.X, flat.Z), 0)
-		local col = CHEST_COLORS[g]
-		local body = piece("Body", Vector3.new(4, 2.2, 2.6), base * CFrame.new(0, 1.1, 0), Color3.fromRGB(96, 66, 44), Enum.Material.Wood)
-		piece("Lid", Vector3.new(4.1, 0.9, 2.7), base * CFrame.new(0, 2.65, 0), Color3.fromRGB(86, 58, 38), Enum.Material.Wood)
-		for _, x in { -1.4, 1.4 } do
-			piece("Band", Vector3.new(0.3, 3.2, 2.8), base * CFrame.new(x, 1.6, 0), col, Enum.Material.Metal).CanCollide = false
-		end
-		local light = Instance.new("PointLight")
-		light.Color = col
-		light.Range = 12
-		light.Brightness = 1.2
-		light.Parent = body
-		model.PrimaryPart = body
+		-- (its front to you: HunterLive/ChestStand)
+		local base = CFrame.new(at.X, floorY, at.Z) * CFrame.Angles(0, math.atan2(-flat.X, -flat.Z), 0)
+		local model, body = (require(script:WaitForChild("ChestStand")) :: any).plain(g, base, world)
 		local pp = Instance.new("ProximityPrompt")
 		pp.ActionText = "Open"
 		pp.ObjectText = HW.rankLetter(g) .. "-rank chest"
@@ -6709,7 +6684,6 @@ function HunterLive.install(S)
 		pp.RequiresLineOfSight = false
 		pp.KeyboardKeyCode = Enum.KeyCode.J
 		pp.Parent = body
-		model.Parent = world
 		local opened = false
 		pp.Triggered:Connect(function(who: Player)
 			if who ~= player or opened then
@@ -6723,9 +6697,14 @@ function HunterLive.install(S)
 			opened = true
 			local report, had = sim.newReport(), S.opened.have(life)
 			sim:applyResult(life, HW.chestResult(g), report)
-			S.opened.tell(player, life, had, { title = "CHEST OPENED", rank = g, report = report })
+			S.opened.tell(player, life, had, { title = "CHEST OPENED", rank = g, report = report, chest = model:GetAttribute("ChestId") })
 			S.pushTo(player, S.lifeResponse(session, report))
-			model:Destroy()
+			-- (it opens on your screen, stands there empty a while, and goes)
+			pp.Enabled = false
+			model:SetAttribute("OpenedBy", "," .. player.UserId .. ",")
+			task.delay(8, function()
+				model:Destroy()
+			end)
 		end)
 		task.delay(120, function()
 			if model.Parent then

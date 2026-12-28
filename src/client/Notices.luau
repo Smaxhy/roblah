@@ -523,7 +523,17 @@ end
 -- after opening chests"): card = shared/Hunter/Opened.card's. Everything you open comes here; it's on the
 -- news page as well. Notices.pop draws it (UI/ChestPop), and joins one that's still up; the other cards
 -- wait for it. If it can't be drawn, a plain card says the same.
+-- A chest that stands there opens first, on your screen, and then it's said (Notices.show: client/ChestShow).
 function Notices.opened(card: any)
+	if card.chest and not card.seen and Notices.show then
+		card.seen = true
+		local fine, took = pcall(Notices.show, card, function()
+			Notices.opened(card)
+		end)
+		if fine and took then
+			return
+		end
+	end
 	local words = {}
 	for _, it in card.list or {} do
 		table.insert(words, tostring(it.name) .. (if (it.n or 1) > 1 then " x" .. it.n else "") .. (if it.sold then " (sold)" else ""))

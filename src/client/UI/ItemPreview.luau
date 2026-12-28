@@ -847,6 +847,29 @@ local function clonePiece(accId: string): Model?
 	return nil
 end
 
+-- what you wear, by itself: a fresh Model, or nil where the rig can't draw it (client/ChestShow holds the
+-- same one up over the chest it came out of)
+function ItemPreview.worn(id: string): Model?
+	local M = wearHunter()
+	local w = M and M.Wearables.find(id)
+	local acc = if M and not w then M.Accessories.find(M.Accessories.GEAR_LOOK[id] or id) else nil
+	local suit = if M and not w and not acc then M.GarbSets.WORN_ARMOR[id] else nil
+	local accId = nil
+	pcall(function()
+		local shoe = shoeOf(w)
+		accId = if shoe then "shoes:" .. shoe elseif acc then acc.id elseif suit then "armor:" .. id else w and M.Wearables.visualOf(w)
+	end)
+	local model = accId and clonePiece(accId)
+	if model and w and w.slot == "feet" and type(w.color) == "table" then
+		for _, p in partsOf(model) do
+			if string.match(p.Name, "_trim$") then
+				p.Color = Color3.fromRGB(w.color[1], w.color[2], w.color[3])
+			end
+		end
+	end
+	return model or nil
+end
+
 -- a little round stand under what's on it, its rim in the rarity's colour
 local function stand(model: Model, parts: { BasePart }, color: Color3): { BasePart }
 	local lo = Vector3.new(math.huge, math.huge, math.huge)
@@ -904,19 +927,7 @@ function ItemPreview.wearable(parent: Instance?, id: string, opts: any?): any
 	local f, vp = holder(parent, opts, color, tagText)
 	vp.LightColor = Color3.fromRGB(255, 250, 240):Lerp(color, 0.15)
 	vp.Ambient = Color3.fromRGB(140, 146, 168):Lerp(color, 0.2)
-	local accId = nil
-	pcall(function()
-		local shoe = shoeOf(w)
-		accId = if shoe then "shoes:" .. shoe elseif acc then acc.id elseif suit then "armor:" .. id else w and M.Wearables.visualOf(w)
-	end)
-	local model = accId and clonePiece(accId)
-	if model and w and w.slot == "feet" and type(w.color) == "table" then
-		for _, p in partsOf(model) do
-			if string.match(p.Name, "_trim$") then
-				p.Color = Color3.fromRGB(w.color[1], w.color[2], w.color[3])
-			end
-		end
-	end
+	local model = ItemPreview.worn(id)
 	if not model then
 		-- (no piece to show: the slot's mark, large, in the rarity's colour; the empty view hidden)
 		vp.Visible = false

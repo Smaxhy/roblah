@@ -3630,7 +3630,9 @@ function ON.elite(d)
 end
 function ON.chest(d)
 	local at = v3t(d.at)
-	if at then
+	-- (yours opens on its own hinge: client/ChestShow)
+	local Show = sibling("ChestShow")
+	if at and not (d.player == ctx.me and Show and Show.at(at)) then
 		CombatFx.chest(at, d.big == true, d.weapon == true, d.potion == true, d.player ~= nil and d.player == ctx.me)
 	end
 end

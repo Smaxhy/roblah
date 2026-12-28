@@ -862,12 +862,10 @@ function Turns.install(X: any): any
 				return
 			end
 			turn.at = at
-			local wood, gold = rgb(108, 72, 44), rgb(236, 190, 84)
-			part(inst, turn, "OddChest", V3(5, 2.4, 3.2), CFrame.new(at + V3(0, 1.2, 0)), wood, M.WoodPlanks)
-			turn.lid = part(inst, turn, "OddChest", V3(5.2, 1.4, 3.4), CFrame.new(at + V3(0, 3.1, 0)), wood, M.WoodPlanks)
-			part(inst, turn, "OddChest", V3(1, 1.2, 0.4), CFrame.new(at + V3(0, 2.4, 1.7)), gold, M.Metal)
-			local eye = part(inst, turn, "OddChest", V3(4.4, 0.25, 3), CFrame.new(at + V3(0, 2.42, 0)), rgb(255, 90, 60), M.Neon)
-			lamp(eye, rgb(255, 120, 80), 10, 0.8)
+			-- (a chest like any other of this rank, but its lid stirs: client/ChestShow)
+			turn.box = (require(script.Parent:WaitForChild("ChestStand")) :: any).trap(inst, at, room.layout.floorY or at.Y)
+			turn.things = turn.things or {}
+			table.insert(turn.things, turn.box)
 		end,
 		step = function(inst: any, room: any, turn: any, now: number)
 			if turn.over then
@@ -883,8 +881,6 @@ function Turns.install(X: any): any
 				end
 				return
 			end
-			-- (it breathes: whoever looks can tell)
-			glide(turn.lid, CFrame.new(turn.at + V3(0, 3.1 + math.max(0, math.sin(now * 1.9)) * 0.35, 0)), 0.25)
 			local _, d = nearest(people(inst), turn.at)
 			if d < T.mimic.near then
 				local kinds = X.pack(inst, room, 1, 91)
