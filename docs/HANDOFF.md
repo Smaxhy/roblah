@@ -2261,7 +2261,10 @@ What each branch still holds that isn't in the game. `docs/HANDOFF.md` on the br
 - **claude/wip-r-invasion**: what the Monarch Invasion still misses. A first version is in the game and starts from the
   mod menu (City); the branch holds the last three Monarchs, the class armor and weapons, and the clock that starts it
   every hour (`Config.auto` in `src/shared/Hunter/Invasion/Config.luau`, off until a play-through with sixteen is good).
-- **claude/wip-r-dungeons**, **claude/wip-r-gear**: better dungeons, and more weapons and accessories, slice by slice.
+- **claude/wip-r-dungeons**: halls that carry you, pits, forks that say what is behind each door. Nothing merged yet.
+- **claude/wip-r-gear**: the first 46 weapons and 32 things to wear are in the game (`shared/Hunter/WeaponsGate`,
+  `WearablesGate`, `server/HunterLive/GateGear`, `client/GearFx`, `tests/gate_gear_check`); 18 more weapons and six
+  sets are on the branch.
 
 ## 30. What your choices do (Gates you skip or leave)
 
