@@ -152,7 +152,7 @@ def _(d):  # two bells with no mouths, each closed over its own sound: a tall on
         R_ = [(0.2, 0.52), (0.02, 0.56), (-0.14, 0.62)] if k == 0 else [(0.12, 0.6), (-0.02, 0.66), (-0.14, 0.72)]
         for i in range(3):
             d.add("blade", turned(R_, 120 * i + 4, 120 * i + 74, 6, 0.035, (0.0, 0.13, 0.04, 0.2, 0.02, 0.09, -0.02), 1.0, 0.7), limb, q, wear=0.01)
-    d.point("Core", (0, 0, 0)).point("Tip", (0, 0.4, 0))
+    d.point("Core", (0, 0, 0)).point("Tip", (0, 0.4, 0)).point("Focus@L", (0, 0, 0), "L")
 
 
 @w("corrow_bellringers_rope", "chainblade", 5)
@@ -197,7 +197,7 @@ def _(d):  # the rope a bell was rung by: its striped woollen grip, then knots, 
 @w("corrow_two_rims", "chakram", 5)
 def _(d):  # the bell's lip broke in two clean rings: one for the hand, one that turns inside it and never touches
     cast(d)
-    y, r = 1.08, 0.7
+    y, r = 0.64, 0.7
     ring = lambda r0, r1, a0, a1, n: A(y, 0, r1, a0, a1, n) + A(y, 0, r0, a1, a0, n)
     # (the outer one: open at the top, where its two ends pass each other)
     o = A(y, 0, r, 12, 345, 26) + [(y + r * 1.34, -0.02)] + A(y, 0, r * 0.76, 352, 20, 22)
