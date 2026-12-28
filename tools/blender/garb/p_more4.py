@@ -81,7 +81,10 @@ def _(p):
         q = [(-u, v) for u, v in L] + L[::-1]
         p.add(sheet(ccw([a for i, a in enumerate(q) if i == 0 or abs(a[0] - q[i - 1][0]) + abs(a[1] - q[i - 1][1]) > 1e-4]), S, t=0.08 + 0.01 * (k % 2), b=0.014), "wood" if k % 2 else "dark", flat=0.97)
     p.add(hoop((0, c[1], -D - 0.07), R + 0.015, (0, 0, 1), 0.055, 26, 5), "iron", flat=0.96)
-    p.add(line([(0.23 * math.sin(a), c[1] + 0.23 * math.cos(a)) for a in np.radians([0, 144, 288, 72, 216])], S, w=0.022, t=0.012, off=0.088, closed=True), "brand")
+    # (this side up: an arrow over a line)
+    p.add(line([(0, c[1] - 0.10), (0, c[1] + 0.12)], S, w=0.045, t=0.014, off=0.088), "brand")
+    p.add(sheet(ccw([(-0.15, c[1] + 0.04), (0, c[1] + 0.23), (0.15, c[1] + 0.04)]), S, t=0.014, b=0.004, off=0.088), "brand")
+    p.add(line([(-0.15, c[1] - 0.17), (0.15, c[1] - 0.17)], S, w=0.026, t=0.014, off=0.088), "brand")
     p.add(hoop((0, c[1], -D - 0.125), 0.30, (0, 0, 1), 0.016, 20, 3), "brand")
     for a in (45, 135, 225, 315):
         p.add(ball(((R + 0.015) * math.sin(math.radians(a)), c[1] + (R + 0.015) * math.cos(math.radians(a)), -D - 0.13), 0.042, n=6, m=4), "iron")
