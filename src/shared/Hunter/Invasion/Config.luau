@@ -52,7 +52,7 @@ Config.level = { above = 0.3, below = 0.35 }
 -- minute, whether you are one or fifteen (tests/invasion_play_check -- 3 corrow waves).
 Config.waves = {
 	{ down = 2, bosses = { 1, 0.2 }, pack = { 5, 1 }, scale = 2.1, toughness = { 70, 80, 8 }, body = { 8.4, 7.6, 8 } },
-	{ down = 1, bosses = { 1, 0.3 }, pack = { 5, 1 }, scale = 2.4, toughness = { 25, 23, 9.5 }, body = { 4, 3.1, 9.5 } },
+	{ down = 1, bosses = { 1, 0.3 }, pack = { 5, 1 }, scale = 2.4, toughness = { 29, 23, 9.5 }, body = { 4.8, 3.1, 9.5 } },
 	{ down = 0, bosses = { 2, 0.25 }, pack = { 6, 1.1 }, scale = 2.7, toughness = { 9, 11.5, 4 }, body = { 2, 1.6, 4 } },
 }
 Config.most = { bosses = 6, pack = 20 } -- of one wave, whatever the crowd
