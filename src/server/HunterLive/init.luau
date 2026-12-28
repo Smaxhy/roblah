@@ -1800,12 +1800,17 @@ function HunterLive.install(S)
 		end
 		return true
 	end
+	-- (lying in the street: nothing else takes them away from there, and nothing they press makes them whole)
+	function PW.isDown(player: any): boolean
+		local o = PW.downed and PW.downed.out[player]
+		return o ~= nil and o.model == player.Character
+	end
 	-- DOWN OUT HERE (HunterLive/Downed): on their feet again where they lie, a third of their Health
 	function PW.lies(player: Player, session: any, life: any, model: any, rest: (boolean?) -> (), more: any): boolean
 		local Downed = PW.downed
 		return Downed.outside({
 			player = player, name = life.first or player.DisplayName, model = model, parent = Workspace:FindFirstChild("BitLevelingLive") or Workspace, total = more.total,
-			cost = more.cost or (if sim:livesOf(life).left > 1 then "you lose one of your lives" else "this life ends"),
+			noGive = more.noGive, cost = more.cost or (if sim:livesOf(life).left > 1 then "you lose one of your lives" else "this life ends"),
 			hope = function(): boolean
 				return PW.someoneNear(player, model:GetPivot().Position)
 			end,
@@ -1842,6 +1847,7 @@ function HunterLive.install(S)
 	end
 	local function spawnCharacter(player: Player, session: any, at: CFrame?)
 		if not session.openingFinished then return nil end
+		if PW.isDown(player) then return nil end -- (they lie there: only a hand, or the end of the time, brings a new body)
 		local old = player.Character
 		local life = lifeOf(session)
         if life and life.alive and life.flags.licensed and not life.flags.classKitIssued then
@@ -1960,7 +1966,7 @@ function HunterLive.install(S)
             -- (in a Monarch Invasion the medics bring you back, a few seconds later, at the edge of the fight)
             local sky, wait = false, nil
             if not isle and S.HunterLive.monarch then
-                sky, wait = S.HunterLive.monarch.down(player,model,function(spot) if walking[player] and player.Parent and player.Character==model then spawnCharacter(player,session,spot) end end)
+                sky, wait = S.HunterLive.monarch.down(player,model,function(spot) PW.downed.settle(player,"time") if walking[player] and player.Parent and player.Character==model then spawnCharacter(player,session,spot) end end)
             end
             -- WHAT IT COSTS when nobody helps them up. left: their connection went while they lay there, so only
             -- what is written down (they would get out of it by leaving)
@@ -2027,7 +2033,7 @@ function HunterLive.install(S)
             end
             -- THEY LIE DOWN FIRST: anybody near can help them up, and nobody lies about for nobody (HunterLive/Downed)
             if not PW.lies(player, session, life, model, rest, {
-                total = wait, cost = if sky then "the medics carry you to the edge of the fight" elseif isle then "the medics take you back to the city" elseif not byBlow then "you wake up at the clinic" else nil,
+                total = wait, noGive = sky, cost = if sky then "the medics carry you to the edge of the fight" elseif isle then "the medics take you back to the city" elseif not byBlow then "you wake up at the clinic" else nil,
             }) then
                 rest()
             end
@@ -6421,7 +6427,7 @@ function HunterLive.install(S)
         local uid = type(payload)=="table" and tonumber(payload.uid)
         local other = uid and Players:GetPlayerByUserId(uid)
         local life = lifeOf(session)
-        if (walking[player] and walking[player].dungeon) or not other or other==player or not life or not life.alive or life.age<12 or not life.flags.licensed or rankOf(session)<1 or life.pending or life.battle or life.battleWith or life.run or life.duel then return {ok=false,error="Finish your event and select an available friend."} end
+        if (walking[player] and walking[player].dungeon) or PW.isDown(player) or not other or other==player or not life or not life.alive or life.age<12 or not life.flags.licensed or rankOf(session)<1 or life.pending or life.battle or life.battleWith or life.run or life.duel then return {ok=false,error="Finish your event and select an available friend."} end
         local ok,friend = pcall(function() return (S.HunterLive.friends and S.HunterLive.friends.may(player,other)) or player:IsFriendsWithAsync(uid) end) -- (or of your party)
         local target = other.Character
         if not ok or not friend or not walking[other] or walking[other].dungeon or not target or target:GetAttribute("Dungeon") or target:GetAttribute("Arena") then return {ok=false,error="Your Roblox friend needs to be walking in this server."} end
@@ -6536,6 +6542,9 @@ function HunterLive.install(S)
 		end
 		if inc.responded[player.UserId] then
 			return { ok = false, error = "You already answered this one." }
+		end
+		if PW.isDown(player) then
+			return { ok = false, error = "You are down. Somebody has to help you up first." }
 		end
 		local ch = player.Character
 		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -6911,7 +6920,7 @@ function HunterLive.install(S)
 	-- going into a Gate: the life's raid becomes a dungeon the player is standing in. False when
 	-- there is nothing to walk into (then the raid plays out the old way: Engine/Battle).
 	local function enterDungeon(player: Player, session: any): boolean
-		if not D then
+		if not D or PW.isDown(player) then
 			return false
 		end
 		local ok, res = pcall(D.enter, player, session)
@@ -6983,6 +6992,8 @@ function HunterLive.install(S)
 			return "Not in a Gate. Clear it or walk out first."
 		elseif Ar and Ar.of(player) then
 			return "Not in the middle of a duel."
+		elseif PW.isDown(player) then
+			return "You are down. Somebody has to help you up first."
 		elseif hurt and os.clock() - hurt.t < Travel.REST then
 			return "Not in the middle of a fight. Get clear first."
 		end

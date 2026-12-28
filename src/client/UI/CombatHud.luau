@@ -2813,7 +2813,7 @@ function CombatHud:paintDown()
 		self.downTrack.Visible = true
 		self.downAt = { clock = self.clock, left = tonumber(lying.left) or 0, total = math.max(1, tonumber(lying.total) or 1) }
 		self.downHope, self.downCost = lying.hope == true, tostring(lying.cost or "this life ends")
-		self.downGive.Visible = lying.hope == true
+		self.downGive.Visible = lying.hope == true and lying.noGive ~= true
 		self.downShort = if string.find(self.downCost, "medics", 1, true) then "Call the medics" elseif string.find(self.downCost, "clinic", 1, true) then "To the clinic" elseif string.find(self.downCost, "one of", 1, true) then "It costs a life" else "This life ends"
 		self:sayHelp()
 	elseif on then

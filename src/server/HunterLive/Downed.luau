@@ -20,7 +20,7 @@
 
 	OUT OF A GATE (the street, an island, an event) a player lies down first too, and what happened before happens
 	when nobody comes in time:
-		Downed.outside(o)     o: { player, name, model, parent, cost, total?, hope() -> bool (is anybody near who could
+		Downed.outside(o)     o: { noGive? (no button to skip it: an event's own clock has them), player, name, model, parent, cost, total?, hope() -> bool (is anybody near who could
 		                      come), up(where: CFrame, share) -> bool, rest() (nobody came), gone() (they left: only
 		                      the books) }
 		Downed.helped(player, byName, helper?, share?) -> bool     somebody did
@@ -448,7 +448,7 @@ function Downed.outside(o: any): boolean
 			end,
 		})
 	end
-	send(player, { fx = "lying", left = total, total = total, hope = hope or nil, cost = o.cost })
+	send(player, { fx = "lying", left = total, total = total, hope = hope or nil, cost = o.cost, noGive = o.noGive or nil })
 	return true
 end
 function Downed.helped(player: any, byName: string?, helper: any?, share: number?): boolean

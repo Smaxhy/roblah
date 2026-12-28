@@ -194,10 +194,7 @@ local function lying(h: any, root: BasePart, dt: number): any
 	if k >= 1 then
 		h.pose = h.flat
 	else
-		local out = {}
-		for name, cf in h.pose do
-			out[name] = cf:Lerp(h.flat[name], k)
-		end
+		local out = Limp.between(h.pose, h.flat, k) -- (the limbs stay in their sockets on the way down)
 		Limp.lift(out, -Limp.HIGH)
 		lay(h, out, k)
 		return out
