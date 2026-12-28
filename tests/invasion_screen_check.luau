@@ -414,6 +414,14 @@ local function places(name: string, W: number, H: number, device: string)
 					env.step(1 / 15)
 				end
 				local sky = Invasion.part("SkyTear"):measure()
+				for _ = 1, 20 do
+					-- (in a glitch everything jumps out of its place for a tenth of a second: it is meant to)
+					if not (sky and sky.glitching) then
+						break
+					end
+					env.step(1 / 30)
+					sky = Invasion.part("SkyTear"):measure()
+				end
 				local plate = Hud.plate(W, H)
 				local where = string.format("%s, %s, from %d", lord, part, far)
 				if not sky or not next(sky.words) then

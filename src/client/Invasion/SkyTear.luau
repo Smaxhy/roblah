@@ -431,7 +431,7 @@ function Sky.new(env: any): any
 				words[name] = { r.box.Position.Y.Offset / CH, (r.box.Position.Y.Offset + r.h) / CH }
 			end
 		end
-		return { sign = S.sign.CFrame, size = S.sign.Size, teeth = teeth, words = words }
+		return { sign = S.sign.CFrame, size = S.sign.Size, teeth = teeth, words = words, glitching = S.glitching == true }
 	end
 
 	-- ════════════════════════════ THE GATES ════════════════════════════
