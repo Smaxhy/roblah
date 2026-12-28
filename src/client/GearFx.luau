@@ -3,7 +3,8 @@
 	The server says { fx = "gear", how, player, at | from, to, ... }; each `how` is one of ON below.
 
 		GearFx.play(d)        one of them
-		GearFx.step(now)      what stays with a Hunter: the flames over a head (their character's GearFlames)
+		GearFx.step(now)      what stays with a Hunter: the flames, the moon, the stars over a head (their
+		                      character's GearFlames, GearMoon, GearStars)
 		GearFx.HOW            every name there is (tests/gate_gear_fx_check reads it)
 
 	What a thing does is done by the thing itself: the tin bird that flies out is the one on the shoulder, the
@@ -22,6 +23,7 @@ local function load(): boolean
 	if not X then
 		X = require(script.Parent:WaitForChild("FxPieces"))
 		Fx = require(script.Parent:WaitForChild("CombatFx"))
+		GearFx.bind(X, Fx)
 	end
 	return X ~= nil and Fx ~= nil
 end
@@ -760,6 +762,11 @@ local function voice(how: string, at: Vector3, mine: boolean)
 	end
 end
 
+-- (the second lot of them: client/GearFxMore)
+local More: any = { v3 = v3, bodyOf = bodyOf, flat = flat, ring = ring, ease = ease, act = act, lend = lend, held = heldPieces, worn = wornPieces, paperBird = paperBird }
+require(script.Parent:WaitForChild("GearFxMore"))(ON, EL, SOUND, More)
+
+GearFx.bind = More.bind
 GearFx.HOW = {}
 for how in ON do
 	table.insert(GearFx.HOW, how)
@@ -790,10 +797,69 @@ end
 -- ── the flames over a head ──
 local round: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
 local LAP = 0.36
+-- a moon that fills (their GearMoon, 0 to 8), and the stars of the coat found so far (GearStars, 0 to 7)
+local PLOUGH = { V(-1.9, 0.1, 0), V(-1.25, 0.35, 0), V(-0.7, 0.1, 0), V(0, -0.05, 0), V(0.2, -0.75, 0), V(1.2, -0.66, 0), V(1.25, 0, 0) }
+local over: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
+local function overHead(ch: any, player: any, t: number)
+	local moon, stars = tonumber(ch:GetAttribute("GearMoon")) or 0, tonumber(ch:GetAttribute("GearStars")) or 0
+	if moon <= 0 and stars <= 0 then
+		return
+	end
+	local st = over[ch] or {}
+	if t < (st.at or 0) then
+		return
+	end
+	local head = ch:FindFirstChild("Head")
+	if not head or not load() then
+		return
+	end
+	over[ch] = st
+	st.at = t + LAP - 0.05
+	if not st.look or t > (st.lookAt or 0) then
+		st.look, st.lookAt = lookOf({ player = player.UserId }, "moonfall", head.Position), t + 2
+	end
+	local P = st.look
+	local side, up = head.CFrame.RightVector, UP
+	if moon > 0 then
+		-- (its lit edge first; then the dark side draws back until it is a ring all round)
+		local c = head.Position + up * 3.1
+		local k = math.clamp(moon / 8, 0, 1)
+		local r = 1.05
+		local n = if P.low then 4 else 7
+		for i = 1, n do
+			local a, b = math.rad(-90 + (i - 1) / n * 180), math.rad(-90 + i / n * 180)
+			local function rim(x: number): Vector3
+				return c + side * math.cos(x) * r + up * math.sin(x) * r
+			end
+			local function shade(x: number): Vector3
+				return c + side * math.cos(x) * r * (0.72 - 1.72 * k) + up * math.sin(x) * r * 0.98
+			end
+			X.line(P, rim(a), rim(b), 0.2, 0.2, LAP, { linger = true, color = P.hot, bright = 4 })
+			X.line(P, shade(a), shade(b), 0.1, 0.1, LAP, { linger = true, color = P.hue, bright = 3 })
+			local m = (a + b) / 2
+			X.line(P, rim(m), shade(m), 0.3, 0.3, LAP, { linger = true, color = P.hot, tr = 0.45, bright = 2 })
+		end
+	else
+		local from
+		for i = 1, math.min(7, stars) do
+			local p = head.Position + up * 3.1 + side * PLOUGH[i].X + up * PLOUGH[i].Y
+			local big = 0.26 + 0.05 * math.sin(t * 5 + i * 2)
+			X.line(P, p - up * big, p + up * big, 0.13, 0.13, LAP, { linger = true, color = P.hot, bright = 5 })
+			X.line(P, p - side * big, p + side * big, 0.13, 0.13, LAP, { linger = true, color = P.hot, bright = 5 })
+			if from then
+				X.line(P, from, p, 0.05, 0.05, LAP, { linger = true, color = P.hue, tr = 0.2, bright = 2 })
+			end
+			from = p
+		end
+	end
+end
 function GearFx.step(now: number?)
 	local t = now or os.clock()
 	for _, player in Players:GetPlayers() do
 		local ch = player.Character
+		if ch then
+			overHead(ch, player, t)
+		end
 		local n = ch and tonumber(ch:GetAttribute("GearFlames")) or 0
 		if n <= 0 then
 			continue
