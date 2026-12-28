@@ -40,6 +40,7 @@
 		Pack.pace(lanes) -> number             how much sooner those whose turn it is strike again
 		Pack.slot(lanes, land) -> boolean      nothing else lands just then
 		Pack.behind(tgt, root) -> boolean      it stands where you don't look
+		Pack.show(m, tgt, pos, away, now) -> Vector3?   and where it goes before it strikes: round to your side
 		Pack.got(m, tgt, now, ctx)             a blow of its landed      Pack.shot(m, pos, away, now, ctx)   it shot
 		Pack.inside(m, p) -> Vector3           the same place, but never in the hall's walls
 	MonsterAI asks all of it through MonsterAI.ask: whatever fails in here switches it off for that hall, and
@@ -60,6 +61,7 @@ Pack.NOTICE = { min = 0.35, max = 1.5, near = 14, far = 90 } -- seconds, and stu
 Pack.ASLEEP = { near = 9, takes = 0.9, up = { 0.45, 0.95 }, late = 0.4 }
 Pack.TURN = { 3.2, 5.2 } -- how long a turn is, when others wait
 Pack.SHAKEN = { 1.9, 3 }
+Pack.BACK = 1.2 -- seconds: so long one at your back tries to come round before it strikes
 Pack.BOLT = 1 / 6
 Pack.LATEST = 12 -- seconds: by then a hall is awake, whoever was seen
 -- (awake, they come at a run: what their sleep cost is made good, and it looks like what it is)
@@ -74,7 +76,7 @@ Pack.OPEN = { caught = 2, shaken = 1.3, lost = 1.1 }
 -- come straighter, or you would be walking from one to the next; measured, a second of five at rank E)
 Pack.RING = { out = 2.4, flank = 1.3, sweep = 12 }
 Pack.STREET = { out = 0.8, flank = 0.6, sweep = 6 }
-Pack.count = { roused = 0, feints = 0, swaps = 0, shaken = 0, bolts = 0, behind = 0, crowned = 0, signs = 0, caught = 0, first = 0, rounds = 0 }
+Pack.count = { roused = 0, feints = 0, swaps = 0, shaken = 0, bolts = 0, behind = 0, crowned = 0, signs = 0, caught = 0, first = 0, rounds = 0, shows = 0 }
 
 -- ONE HABIT FOR EVERY FAMILY.
 --   stalk   goes round you while you look at it, and comes when you turn your back
@@ -775,6 +777,9 @@ function Pack.waits(m: any, kind: string?, target: any, lanes: any, dist: number
 	end
 	if T.pick[m] then
 		T.pick[m] = nil
+		if T.k >= T.most then
+			return true -- (one you struck in this very beat was quicker: never one more at once)
+		end
 		T.on[m] = now + Pack.TURN[1] + ctx.rand() * (Pack.TURN[2] - Pack.TURN[1])
 		T.k += 1
 		m.feintTill = nil
@@ -815,6 +820,24 @@ function Pack.behind(tgt: any, root: any): boolean
 	end
 	local off = flat(root.CFrame.Position - hrp.CFrame.Position)
 	return off.Magnitude > 0.5 and hrp.CFrame.LookVector:Dot(off.Unit) < -0.25
+end
+-- its arm is ready and it stands at your back: with others about you it comes round to where you see it first, for a
+-- second or so (then it strikes, drawn back long enough to hear). A blow nobody could see coming is no fight
+function Pack.show(m: any, tgt: any, pos: Vector3, away: Vector3, now: number): Vector3?
+	if (m.formation.left or 0) < 2 or not Pack.behind(tgt, rootOf(m)) then
+		return nil
+	end
+	if now - (m.backT or -99) > 5 then
+		m.backT = now
+		Pack.count.shows += 1
+	end
+	if now - m.backT > Pack.BACK then
+		return nil
+	end
+	local look = tgt.victim.Character.HumanoidRootPart.CFrame.LookVector
+	local side = Vector3.new(-look.Z, 0, look.X)
+	side = side.Unit * (if side:Dot(away) >= 0 then 1 else -1)
+	return pos + (side + Vector3.new(look.X, 0, look.Z) * 0.2).Unit * m.def.reach * 0.8
 end
 function Pack.circle(m: any, tgt: any, pos: Vector3, away: Vector3, dist: number, lanes: any, now: number, ctx: any): Vector3
 	local root = rootOf(m)

@@ -1677,11 +1677,12 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
         if (m.escapeUntil or 0)>now then goal=here+Vector3.new(-away.Z,0,away.X)*10*m.escapeSign-away*2 end
     end
     if m.footing and dist < root.Size.Z / 2 + 1.5 then goal = root.CFrame.Position end -- (you stand at its body already: it doesn't walk onto you)
-    go(goal)
+	local round = if pack and group and kind == "player" and now > m.cool and dist < def.reach + 2 then MonsterAI.ask(pack, "show", m, tgt, pos, away, now) else nil
+    go(round or goal)
 	if pack and group and m.cool - now > 0.55 then
 		MonsterAI.ask(pack, "tease", m, group, dist, now, ctx)
 	end
-    if dist < def.reach and now > m.cool then
+    if dist < def.reach and now > m.cool and not round then
         if group then
             if group.nextSwing>now or (reserve and dist>def.reach*.55) then return end
             if pack and MonsterAI.ask(pack,"slot",group,now+windOf(m))==false then return end -- (one lands at a time)

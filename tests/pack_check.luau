@@ -220,7 +220,8 @@ for round = 1, 2 do
 				m.hum.Health = m.hum.MaxHealth
 			end
 		end
-		local lay = crystals()
+		-- (counted as it falls: one that lies near enough to you is picked up by itself, a moment later)
+		local lay, stones = crystals(), 0
 		L.hum.Health = 0
 		local shaken, heavy, blows, ran = 0, 0, 0, 0
 		local swings = {}
@@ -231,6 +232,12 @@ for round = 1, 2 do
 		R.walk(inst, { seconds = 1, dt = 0.125, keep = 0.5, keepTo = 1, hold = function()
 			return "still"
 		end, onStep = function()
+			for p in crystals() do
+				if not lay[p] then
+					lay[p] = true
+					stones += 1
+				end
+			end
 			for _, m in room.monsters do
 				if m.shakenUntil and not m._shook then
 					m._shook = true
@@ -248,10 +255,6 @@ for round = 1, 2 do
 		check(heavy == shaken, "and they take more while they shake", heavy)
 		check(blows == 0, "nobody who has lost heart strikes " .. round, blows)
 		check(g.fell and g.first == true, "it fell first " .. round, tostring(g.first))
-		local stones = 0
-		for p in crystals() do
-			stones += if lay[p] then 0 else 1
-		end
 		check(stones >= 1, "and left its crystal " .. round, stones)
 		check(shown(function(d)
 			return d.what == "packfell"

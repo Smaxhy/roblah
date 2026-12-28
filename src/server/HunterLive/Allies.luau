@@ -868,7 +868,7 @@ function Allies.install(L: any): any
 		end
 		-- 6. a move of its own, every 8 to 12 seconds (AllyMoves): what its skill always dealt, by the
 		-- plays its class really has
-		if own.cast(r, moves, o) then
+		if now >= (r.showsTill or 0) and own.cast(r, moves, o) then -- (one that is just showing you something finishes that)
 			if class == "tanker" then
 				for _, m in monstersNear(r, pos, 26) do
 					provoked[m] = { responder = r, untilT = now + 4.5 }

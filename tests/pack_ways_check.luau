@@ -905,12 +905,12 @@ if part == nil or part == "4" then
 		clear(list)
 	end
 	do
-		-- (its mind fails: they fight on without it)
+		-- (its mind fails: they fight on without it. Goblins: whom the city sends is chance, and archers never ask for a turn)
 		local real = Pack.waits
 		Pack.waits = function()
 			error("a fault, on purpose")
 		end
-		local fake, list = street(5, { rank = 2 })
+		local fake, list = street({ { "goblin", 5 } }, { rank = 2 })
 		local first = #R.hits
 		watch(fake, fake.rooms[1], 12, nil)
 		check(list[1].formation.plain == true, "a fault in its mind switches it off for that wave")
