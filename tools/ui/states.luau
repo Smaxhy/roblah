@@ -201,7 +201,7 @@ function States.play(h, id: string, age: number, presses: { string }?, before: (
 	h.clearPending()
 	h.closeSheets()
 	life = h.serverLife()
-	life.queue, life.age = {}, age
+	life.queue, life.age, life.playedAt = {}, age, nil -- (nothing was played for years)
 	if before then
 		before(life)
 	end

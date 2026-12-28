@@ -17,11 +17,11 @@ Played.list = {
 		kind = "talk", who = { rel = "mother" }, start = "a",
 		nodes = {
 			a = { say = "Well? Come and look. You can come closer than that. It doesn't bite. It hasn't got anything to bite with.", mood = "tired", replies = {
-				{ "'Is it always that colour?'", to = "colour", warm = 1 },
+				{ "'Is it always that color?'", to = "colour", warm = 1 },
 				{ "'What does it do?'", to = "does" },
 				{ "'When is it going back?'", to = "back" },
 			} },
-			colour = { say = "You were that colour. You were louder, too. Sit down on the bed, right back. Now put your arms like this.", mood = "smile", replies = {
+			colour = { say = "You were that color. You were louder, too. Sit down on the bed, right back. Now put your arms like this.", mood = "smile", replies = {
 				{ "Put your arms like that", ends = 1 },
 				{ "'I'll drop it.'", to = "drop", warm = 1 },
 			} },
@@ -176,6 +176,9 @@ Played.more = {
 	ls_last = { { label = "You told them about the long night", like = 2, result = {} } },
 } :: { [string]: { any } }
 
+-- where it happens, when the card itself never said and got a street: all of these are indoors
+Played.home = { fam_new_sibling = true, fam_moving_out = true, fam_parents_retire = true, cn_first_gates = true }
+
 function Played.install(pack: any)
 	local left = {}
 	for id in Played.list do
@@ -185,6 +188,7 @@ function Played.install(pack: any)
 		local play = Played.list[e.id]
 		if play then
 			left[e.id] = nil
+			e.art = if Played.home[e.id] then "home" else e.art
 			if e.play == nil and e.dialogue == nil then
 				play.soft = true
 				e.play = play
