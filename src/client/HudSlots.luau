@@ -163,6 +163,15 @@ function HudSlots.layout(W: number, H: number, o: any?): { [string]: any }
 		local r = { x = W - 8 - total, y = y, w = total, h = tall }
 		if not HudSlots.overlap(r, R.moves) and not HudSlots.overlap(r, R.movesTop) and not HudSlots.overlap(r, R.hits) then
 			row(r.x, y)
+			y += tall + G
+		end
+	end
+	-- (a phone: a message is as wide as the screen. Under the card, the line and the pills when there's room for it over
+	-- the touch buttons, so it covers none of them. The count of your blows stands there only while you fight)
+	if compact and y > out.alertsTop then
+		local r = { x = 8, y = y, w = W - 16, h = 76 }
+		if not HudSlots.overlap(r, R.moves) and not HudSlots.overlap(r, R.movesTop) and not (opts.fight and HudSlots.overlap(r, R.hits)) then
+			out.alertsTop = y
 		end
 	end
 	return out
@@ -258,6 +267,14 @@ local function find(pg: Instance, spec: any): GuiObject?
 	end
 	return nil
 end
+-- (Roblox counts AbsolutePosition from under its own top bar, whatever the layer: this many pixels further up is
+-- the screen's very top, where the slots count from)
+local function bar(): number
+	local ok, top = pcall(function()
+		return game:GetService("GuiService"):GetGuiInset().Y
+	end)
+	return if ok and type(top) == "number" then top else 0
+end
 -- (a ScreenGui that keeps Roblox's top bar inset draws its children that much lower)
 local function insetOf(piece: GuiObject): number
 	local g = piece:FindFirstAncestorOfClass("ScreenGui")
@@ -317,14 +334,14 @@ function HudSlots.step()
 		-- (up, and not laid out yet: its height is 0 for a moment. As tall as it mostly is, or the small pieces would jump
 		-- onto it)
 		local tall = if s.Y > 20 then s.Y else 150
-		card = { x = p.X, y = p.Y + insetOf(gate), w = s.X, h = if gate.Visible then tall else 0 }
+		card = { x = p.X, y = p.Y + bar(), w = s.X, h = if gate.Visible then tall else 0 }
 	end
 	local touch = false
 	pcall(function()
 		local UIS = game:GetService("UserInputService")
 		touch = UIS.TouchEnabled and not UIS.KeyboardEnabled
 	end)
-	local L = HudSlots.layout(vp.X, vp.Y, { inGate = inGate, has = has, size = size, touch = touch, fresh = fresh, card = card })
+	local L = HudSlots.layout(vp.X, vp.Y, { inGate = inGate, has = has, size = size, touch = touch, fresh = fresh, card = card, fight = ((ch and ch:GetAttribute("CombatUntil")) or 0) > workspace:GetServerTimeNow() })
 	for name, piece in found do
 		local r = L[name]
 		if r then

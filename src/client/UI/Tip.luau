@@ -85,7 +85,7 @@ function Tip.show(target: GuiObject, title: any, body: any)
 		Kit.text({ Text = Format.escape(text), FontFace = F.serif, TextSize = 13, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 101, Parent = frame })
 	end
 	-- under the target, kept on screen; above it when there's no room below
-	local pos, size = target.AbsolutePosition, target.AbsoluteSize
+	local pos, size = target.AbsolutePosition - gui.AbsolutePosition, target.AbsoluteSize
 	local screen = gui.AbsoluteSize
 	local x = math.clamp(pos.X, 6, math.max(6, screen.X - width - 6))
 	local below = pos.Y + size.Y + 6

@@ -337,7 +337,8 @@ local ok0, err0 = pcall(Rig.run, h, function()
 		if f and f:IsA("GuiObject") then
 			w = h.wrap(f)
 		end
-		local p, s = w.AbsolutePosition, w.AbsoluteSize
+		local px, py = h.pixels(w)
+		local p, s = h.roblox.Vector2.new(px, py), w.AbsoluteSize
 		if s.X < 40 or s.Y < 40 then
 			return string.format("%s has no size (%d x %d)", w.Name, s.X, s.Y)
 		elseif p.X < -2 or p.Y < -2 or p.X + s.X > h.device.width + 2 or p.Y + s.Y > h.device.height + 2 then

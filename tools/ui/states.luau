@@ -2690,7 +2690,8 @@ local STATES = {
 			local boxes = {}
 			for name, piece in (L and L.found) or {} do
 				if piece.Visible and piece.AbsolutePosition.X > -1000 then
-					boxes[name] = { x = piece.AbsolutePosition.X, y = piece.AbsolutePosition.Y, w = piece.AbsoluteSize.X, h = piece.AbsoluteSize.Y }
+					local x, y, w, tall = h.pixels(piece)
+					boxes[name] = { x = x, y = y, w = w, h = tall }
 				end
 			end
 			local names = {}
