@@ -112,6 +112,7 @@ return function(Pack: any)
 		local r = rootOf(m)
 		if r and Pack.ctx then
 			local s = m.def.size or 1
+			Pack.ctx.move(m, r.CFrame.Position) -- (it stands where it is: whatever it was running to waits)
 			Pack.tools.fx(Pack.ctx, { what = "packweak", at = v3(r.CFrame.Position + Vector3.new(0, r.Size.Y * 0.5 + s * 1.1, 0)), t = seconds, size = s })
 		end
 	end

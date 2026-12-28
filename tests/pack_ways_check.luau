@@ -1148,6 +1148,19 @@ if part == nil or part == "5" then
 	end)
 	check(q.t0 and q.hits == 0 and q.looks.flat and q.open >= 1, "a hop: out of its ring, and it lies flat", q.hits .. " hits, open " .. q.open)
 
+	-- (a pillar by the wall: round it on the side where there is room, not into the gap where it hung for seven seconds)
+	do
+		local squeezed = 0
+		for _, off in { -26, 26 } do
+			for _, lean in { -2, -0.5, 0.5, 2 } do
+				local m = { def = { size = 2 }, obstacles = { { x = off, z = 0, r = 4 } }, leash = { center = V3.zero, size = { X = 68, Y = 376 } } }
+				local p = AI.steer(m, V3.new(off + lean, 0, -20), V3.new(off + lean, 0, 20))
+				squeezed += if math.abs(p.X) > 34 - 4 then 1 else 0
+			end
+		end
+		check(squeezed == 0, "nobody squeezes in between a pillar and the wall", squeezed)
+	end
+
 	-- (the client can draw all of it: a pose for every look, a picture for every sign)
 	local fs2 = require("@lune/fs")
 	local moves, anim = "\n" .. fs2.readFile("src/client/PackMoves.luau"), "\n" .. fs2.readFile("src/client/MonsterAnim.luau")

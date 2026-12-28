@@ -1273,7 +1273,19 @@ function MonsterAI.steer(m: any, from: Vector3, goal: Vector3): Vector3
 				local rel = Vector3.new(best.x - from.X, 0, best.z - from.Z)
 				local side = Vector3.new(-dir.Z, 0, dir.X)
 				local s = if rel:Dot(side) > 0 then -1 else 1
-				local past = Vector3.new(best.x, goal.Y, best.z) + side * s * (best.r + pad + 2.5) + dir * 2
+				local mid = Vector3.new(best.x, goal.Y, best.z) + dir * 2
+				local past = mid + side * s * (best.r + pad + 2.5)
+				-- (no room for it between that and the hall's wall: round the other side)
+				local H = m.leash
+				if H and H.size and not m.boss then
+					local function inside(p: Vector3): boolean
+						return math.abs(p.X - H.center.X) < H.size.X / 2 - pad and math.abs(p.Z - H.center.Z) < H.size.Y / 2 - pad
+					end
+					local other = mid - side * s * (best.r + pad + 2.5)
+					if not inside(past) and inside(other) then
+						return other
+					end
+				end
 				return past
 			end
 		end
