@@ -193,6 +193,79 @@ More.PIECES = {
 	{ "hawks_hood", "The Hawk's Own Hood", "head", 6, "legendary", "ranger", { "agi", "crit", "critDmg" }, "From up there everything holds still.", "drop", "x_hawk_hood", { "roost", "skyisle", "worldspine" } },
 }
 
+-- BODY GEAR (Hunter/BodyGear, whose rows and numbers these are): four pieces a set, a model each, for the classes
+-- its own sets left out at a grade
+More.BODY = {
+	{ "first_lesson", "The First Lesson", "Stronger skills, for somebody still learning them.", 2, "uncommon", "mage", { "int", "mp" }, "skill", { 74, 116, 110 }, { 240, 244, 236 }, "Sit down. Open at page one. Try not to set it on fire.", { "nightschool", "library", "clockwork" }, nil, {
+		{ "shoulders", "Two Piles of Schoolbooks", "x_school_pads", "skill", "The apple is for the teacher. The teacher is late." },
+		{ "arms", "The Ruler That Folds", "x_school_band", "mana", "It measures anything, as long as it's shorter than an arm." },
+		{ "chest", "The Sum That Is Right", "x_school_rig", "skill", "Somebody drew a ring round it. You've never rubbed it out." },
+		{ "legs", "Three Sharp Pencils", "x_school_leg", "regen", "In case the first two are wrong." },
+	} },
+	{ "parade_that_didnt_stop", "The Parade That Didn't Stop", "Hits harder, in time with the drum.", 2, "uncommon", "fighter", { "str", "agi" }, "dmg", { 196, 54, 48 }, { 255, 206, 96 }, "It turned left at the Gate and nobody told the band.", { "funfair", "toybox", "colosseum" }, nil, {
+		{ "shoulders", "Two Small Drums", "x_band_pads", "dmg", "They answer each other when you run." },
+		{ "arms", "One Cymbal", "x_band_cymbal", "hp", "The other one is still out there." },
+		{ "chest", "The Big Drum", "x_band_drum", "dmg", "You don't have to hit it. They will." },
+		{ "legs", "The Bugle", "x_band_horn", "speed", "It knows two tunes: hurry, and lunch." },
+	} },
+	{ "slow_and_certain", "Slow and Certain", "More Health and less damage taken.", 3, "rare", "tanker", { "vit", "mp" }, "hp", { 122, 138, 70 }, { 240, 220, 150 }, "It won once. It's still walking home from that.", { "lilypond", "grove", "saltflat" }, nil, {
+		{ "shoulders", "Two Tortoises", "x_tortoise_pads", "guard", "The left one is asleep. So is the right one." },
+		{ "arms", "Twelve Plates and Some Grass", "x_tortoise_band", "hp", "He eats the grass when he thinks you're busy." },
+		{ "chest", "The Under Side", "x_tortoise_rig", "hp", "Nobody has ever got to it. There isn't a scratch." },
+		{ "legs", "A Leg That Has Time", "x_tortoise_leg", "guard", "One step. Then, after some thought, another one." },
+	} },
+	{ "coopers_barrel", "The Cooper's Barrel", "Less damage taken, for whoever stands in front.", 2, "uncommon", "tanker", { "vit", "str" }, "guard", { 168, 112, 62 }, { 255, 186, 84 }, "A cask rolled down the cellar stairs. One of you had to stop it.", { "pantry", "wreck", "warcamp" }, nil, {
+		{ "shoulders", "Two Halves of a Cask", "x_cooper_pads", "guard", "Oak, iron and a cork. They still smell of apples." },
+		{ "arms", "A Cask With No Ends", "x_cooper_band", "hp", "The smallest barrel ever made. He was told it was useless." },
+		{ "chest", "The Lid", "x_cooper_rig", "guard", "His mark is burned in the middle. It means: this side up." },
+		{ "legs", "The Keg That Drips", "x_cooper_keg", "hp", "One drop a minute. You stopped hearing it on the second day." },
+	} },
+	{ "early_bakery", "The Early Bakery", "Stronger heals and a little more Health.", 3, "rare", "healer", { "mp", "vit" }, "heal", { 206, 142, 72 }, { 255, 222, 160 }, "Open from four in the morning, in any weather, behind any wall.", { "pantry", "giant", "manor" }, nil, {
+		{ "shoulders", "Two Round Loaves", "x_loaf_pads", "hp", "Warm on the shoulders. Don't let the party see the left one." },
+		{ "arms", "The Plait", "x_plait_band", "heal", "Three strands: one for you, one for them, one for luck." },
+		{ "chest", "The Baker's Bib", "x_baker_rig", "heal", "A pin for the dough, a pretzel for bravery." },
+		{ "legs", "Flour, One Sack", "x_flour_sack", "regen", "A pinch in the air shows you who's standing there." },
+	} },
+	{ "magpies_share", "The Magpie's Share", "Surer crits and light fingers.", 3, "rare", "assassin", { "agi", "lck" }, "crit", { 34, 38, 52 }, { 110, 180, 255 }, "None of it was stolen. All of it was lying about, shining.", { "roost", "grove", "market" }, { execute = 0.03 }, {
+		{ "shoulders", "The Magpie's Wings", "x_magpie_pads", "crit", "One for sorrow. You're wearing two." },
+		{ "arms", "Rings Nobody Missed", "x_magpie_band", "fortune", "And one key that somebody did." },
+		{ "chest", "All That Shone", "x_magpie_rig", "critMult", "A watch, a spoon, a bell, an earring. It chimes when you hide." },
+		{ "legs", "A Nest With No Eggs", "x_magpie_nest", "speed", "Three things in it. None of them will hatch." },
+	} },
+	{ "bulls_yoke", "The Bull's Yoke", "More damage with a weapon in your hand.", 4, "rare", "fighter", { "str", "vit" }, "dmg", { 104, 60, 42 }, { 255, 196, 86 }, "He pulled the plough for a year. Then he pulled the barn.", { "colosseum", "warcamp", "burrows" }, { execute = 0.04 }, {
+		{ "shoulders", "A Horn on Either Side", "x_bull_pads", "dmg", "Doors are the first thing you'll have to learn again." },
+		{ "arms", "The Ring Nobody Led Him By", "x_bull_band", "critMult", "Three people tried. It's in very good condition." },
+		{ "chest", "The Yoke and the Bell", "x_bull_yoke", "dmg", "The bell is so they know where you are. It never helped them." },
+		{ "legs", "Split Hoofs", "x_bull_hoof", "hp", "One stamp, and the floor thinks about it." },
+	} },
+	{ "octopus_that_stayed", "The Octopus That Stayed", "Stronger skills that come back a little sooner.", 4, "rare", "mage", { "int", "mp" }, "skill", { 178, 74, 104 }, { 128, 104, 255 }, "Eight arms, three hearts, and it chose your shoulder.", { "drowned", "library", "wreck" }, { cool = 0.006 }, {
+		{ "shoulders", "One on Each Shoulder", "x_octopus_pads", "skill", "The left one gives advice. The right one gives better advice." },
+		{ "arms", "A Long Arm Round Yours", "x_octopus_band", "mana", "It turned the page before you'd finished. It was right to." },
+		{ "chest", "The Ink Bottle", "x_octopus_rig", "skill", "It's bigger inside. Somebody waves." },
+		{ "legs", "The Shell It Moved Out Of", "x_octopus_shell", "regen", "Hold it to your ear: somebody is still unpacking." },
+	} },
+	{ "desert_in_flower", "Desert in Flower", "Surer crits from far away.", 4, "rare", "ranger", { "agi", "str" }, "crit", { 92, 142, 84 }, { 255, 120, 160 }, "It rains there once in nine years. You were there.", { "hourglass", "saltflat", "sunkencity" }, { execute = 0.04 }, {
+		{ "shoulders", "A Cactus on Each Shoulder", "x_cactus_pads", "crit", "Nobody claps you on the back any more. It's peaceful." },
+		{ "arms", "The Thorn That Flowered", "x_cactus_band", "dmg", "It had every reason not to." },
+		{ "chest", "The Long Walk's Gourd", "x_cactus_rig", "crit", "Half full. You've decided." },
+		{ "legs", "One Small Cactus", "x_cactus_pot", "speed", "He's called Neighbor. He likes to see where you're going." },
+	} },
+	{ "lanterns_on_the_water", "Lanterns on the Water", "The strongest heals of the A-rank sets, and MP to keep going.", 5, "epic", "healer", { "mp", "int" }, "heal", { 244, 170, 190 }, { 255, 206, 120 }, "One for everybody who came home. There are a great many.", { "lilypond", "drowned", "sanctum" }, nil, {
+		{ "shoulders", "Two Lit Lotuses", "x_lantern_pads", "heal", "They stay upright, whatever you do underneath." },
+		{ "arms", "The Ribbon From the Pier", "x_lantern_band", "regen", "Wet since the day it was tied. The bell is for fog." },
+		{ "chest", "A Paper Boat, Lit", "x_lantern_rig", "heal", "It has crossed bigger water than this." },
+		{ "legs", "The Lantern You Kept", "x_lantern_leg", "hp", "You were meant to let go of it." },
+		{ "aura", "The Ones That Followed", "x_lantern_aura", "regen", "Seven of them turned round and came after you." },
+	} },
+	{ "seven_years", "Seven Years", "The surest crits of the A-rank sets.", 5, "epic", "assassin", { "agi", "lck" }, "crit", { 150, 170, 200 }, { 214, 240, 255 }, "A broken mirror is seven years of bad luck. It doesn't say whose.", { "mirror", "manor", "rift" }, { execute = 0.06 }, {
+		{ "shoulders", "Two Corners of the Frame", "x_mirror_pads", "crit", "Seen from the side there are four of you, and none of them blink." },
+		{ "arms", "Fourteen Small Reflections", "x_mirror_band", "critMult", "The ninth one waves a little late." },
+		{ "chest", "The Looking-Glass", "x_mirror_rig", "crit", "One piece is missing. It will be on their mind." },
+		{ "legs", "Three Long Splinters", "x_mirror_leg", "haste", "Wrapped at one end. That's your end." },
+		{ "aura", "One Piece a Year", "x_mirror_aura", "critMult", "They hang where the mirror was, and wait it out." },
+	} },
+}
+
 local STRAW, INK, GOLD, STEEL, COPPER, HIDE, BONE = "#dcb878", "#2a2b34", "gold~m", "steel~m", "#c8794a~m", "#8a5f3d", "#ece3cf"
 More.LOOKS = {
 	x_bee_hat = { spot = "head", cap = "lid", color = { 220, 184, 120 }, glow = { 255, 200, 80 }, paint = { straw = STRAW, band = "#7a4b2c", net = "#f4f0e2~c", honey = "#f5b73a", dark = INK } },
@@ -285,6 +358,53 @@ More.LOOKS = {
 	x_star_stones = { spot = "gloves", color = { 90, 80, 96 }, glow = { 255, 150, 90 }, paint = { stone = "#6b6272", dark = "#453e4e", glow = "#ff9c54~g" } },
 	x_lily_wrist = { spot = "wrist", side = "L", color = { 250, 236, 246 }, glow = { 255, 226, 150 }, paint = { petal = "#fbeef6", inner = "#f3b8d2", glow = "#ffe08c~g", leaf = "#6aa86a" } },
 	x_hawk_hood = { spot = "head", cap = "helm", color = { 150, 104, 66 }, paint = { main = "#9c6c44", dark = "#5a3c28", white = "#f0e6d2", beak = "#e8b040", eye = "#ffcf3c" } },
+	-- (body gear)
+	x_cooper_pads = { spot = "pads", color = { 168, 112, 62 }, paint = { wood = "#b67a45", dark = "#955f35", iron = "#5c6470~m", cork = "#d9b384" } },
+	x_cooper_band = { spot = "band", side = "L", color = { 168, 112, 62 }, paint = { wood = "#b67a45", dark = "#955f35", iron = "#5c6470~m" } },
+	x_cooper_rig = { spot = "rig", color = { 168, 112, 62 }, paint = { wood = "#b67a45", dark = "#955f35", iron = "#5c6470~m", brand = "#4a2a1a", leather = HIDE } },
+	x_cooper_keg = { spot = "thigh", side = "R", color = { 168, 112, 62 }, glow = { 255, 186, 84 }, paint = { wood = "#b67a45", iron = "#5c6470~m", brass = "#dba84e~m", leather = HIDE, glow = "#ffba54~g" } },
+	x_loaf_pads = { spot = "pads", color = { 206, 142, 72 }, paint = { crust = "#c98643", crumb = "#f3dcab", dark = "#8a5227", flour = "#fbf6ea" } },
+	x_plait_band = { spot = "band", side = "L", color = { 206, 142, 72 }, paint = { crust = "#c98643", gloss = "#e0a45a", flour = "#fbf0d8" } },
+	x_baker_rig = { spot = "rig", color = { 246, 240, 228 }, paint = { cloth = "#f8f3e8", red = "#cf4a3c", wood = "#b27a48", gloss = "#c57f3a" } },
+	x_flour_sack = { spot = "thigh", side = "R", color = { 236, 224, 200 }, paint = { cloth = "#eadfc6", red = "#cf4a3c", wood = "#b27a48", flour = "#fbf6ea", leather = HIDE } },
+	x_magpie_pads = { spot = "pads", color = { 34, 38, 52 }, glow = { 110, 180, 255 }, paint = { black = "#23273a", white = "#f2f5fb", sheen = "#2d6fb8~m", gold = GOLD, gem = "#e2475c~g" } },
+	x_magpie_band = { spot = "band", side = "L", color = { 34, 38, 52 }, paint = { black = "#23273a", gold = GOLD, silver = STEEL, gem = "#e2475c~g", blue = "#5fb4ff~g" } },
+	x_magpie_rig = { spot = "rig", color = { 34, 38, 52 }, paint = { black = "#23273a", gold = GOLD, silver = STEEL, white = "paper", blue = "#5fb4ff~g" } },
+	x_magpie_nest = { spot = "thigh", side = "R", color = { 138, 100, 64 }, paint = { black = "#23273a", twig = "#8a6440", straw = STRAW, gold = GOLD, silver = STEEL, blue = "#5fb4ff~g" } },
+	x_bull_pads = { spot = "pads", color = { 104, 60, 42 }, paint = { horn = "#eadfc4", gold = GOLD, fur = "#5c3726", leather = "#7d4a30", dark = "#b59a78" } },
+	x_bull_band = { spot = "band", side = "L", color = { 181, 48, 43 }, paint = { red = "#b5302b", gold = GOLD } },
+	x_bull_yoke = { spot = "rig", color = { 140, 96, 58 }, paint = { wood = "#9b6b40", iron = "#5c6470~m", gold = "#dba84e~m", red = "#b5302b", leather = "#6d3f2a" } },
+	x_bull_hoof = { spot = "thigh", color = { 104, 60, 42 }, paint = { horn_dark = "#3b3038", horn = "#b59a78", fur = "#5c3726", gold = GOLD, leather = "#7d4a30" } },
+	x_octopus_pads = { spot = "pads", color = { 178, 74, 104 }, paint = { main = "#bf5472", under = "#f4cbbd", eye = "#f6c84a", dark = INK } },
+	x_octopus_band = { spot = "band", side = "L", color = { 178, 74, 104 }, paint = { main = "#bf5472", under = "#f4cbbd" } },
+	x_octopus_rig = { spot = "rig", color = { 90, 70, 160 }, glow = { 128, 104, 255 }, paint = { glass = "#cfe6f4~c", ink = "#6a4cff~g", brass = "#dba84e~m", main = "#bf5472", under = "#f4cbbd", eye = "#f6c84a", dark = INK, leather = HIDE } },
+	x_octopus_shell = { spot = "thigh", side = "R", color = { 236, 206, 170 }, paint = { shell = "#f0d9bd", stripe = "#c9744f", under = "#fbeee2", pearl = "#f6f4ff~m", leather = HIDE } },
+	x_cactus_pads = { spot = "pads", color = { 92, 142, 84 }, paint = { green = "#5f9a58", young = "#8cbf62", spine = "#f3e6c0", bloom = "#ff6f9c", inner = "#ffc2d2", gold = "#ffd45e", leather = "#9a6a42" } },
+	x_cactus_band = { spot = "band", side = "L", color = { 92, 142, 84 }, paint = { green = "#5f9a58", twig = "#8f6a3e", spine = "#f3e6c0", bloom = "#ff6f9c", gold = "#ffd45e" } },
+	x_cactus_rig = { spot = "rig", color = { 206, 150, 88 }, paint = { weave = "#c98a4e", sand = "#f0dcae", red = "#c4503c", gourd = "#d9a24e", twig = "#8f6a3e", leather = "#7d4f30", spine = "#f3e6c0", bloom = "#ff6f9c" } },
+	x_cactus_pot = { spot = "thigh", side = "R", color = { 92, 142, 84 }, paint = { pot = "#c4683f", sand = "#f0dcae", green = "#5f9a58", young = "#8cbf62", spine = "#f3e6c0", bloom = "#ff6f9c", gold = "#ffd45e", leather = "#9a6a42" } },
+	x_lantern_pads = { spot = "pads", color = { 244, 170, 190 }, glow = { 255, 206, 120 }, paint = { petal = "#fbe3ea", tip = "#f39ab8", glow = "#ffcf78~g", leaf = "#3f8468", vein = "#7fbf94" } },
+	x_lantern_band = { spot = "band", side = "L", color = { 74, 134, 168 }, glow = { 255, 206, 120 }, paint = { ribbon = "#4a86a8", gold = GOLD, glow = "#ffcf78~g" } },
+	x_lantern_rig = { spot = "rig", color = { 74, 134, 168 }, glow = { 255, 206, 120 }, paint = { ribbon = "#4a86a8", wave = "#a8dcec", paper = "#fdf8ee", fold = "#dfd6c4", glow = "#ffcf78~g" } },
+	x_lantern_leg = { spot = "thigh", side = "R", color = { 255, 206, 120 }, glow = { 255, 206, 120 }, paint = { ribbon = "#4a86a8", gold = GOLD, glowpaper = "#ffd99a~g" } },
+	x_lantern_aura = { spot = "aura", color = { 244, 170, 190 }, glow = { 255, 206, 120 }, paint = { petal = "#fbe3ea", tip = "#f39ab8", glow = "#ffcf78~g" } },
+	x_mirror_pads = { spot = "pads", color = { 150, 170, 200 }, paint = { frame = "#b9a26a~m", mirror = "#e6f2fb~m", cloth = "#2c3048" } },
+	x_mirror_band = { spot = "band", side = "L", color = { 150, 170, 200 }, paint = { frame = "#b9a26a~m", mirror = "#e6f2fb~m", sky = "#9dc4ea~m" } },
+	x_mirror_rig = { spot = "rig", color = { 150, 170, 200 }, paint = { frame = "#b9a26a~m", mirror = "#e6f2fb~m", sky = "#9dc4ea~m", back = "#4a3a34", cloth = "#2c3048" } },
+	x_mirror_leg = { spot = "thigh", side = "R", color = { 150, 170, 200 }, paint = { frame = "#b9a26a~m", mirror = "#e6f2fb~m", sky = "#9dc4ea~m", cloth = "#2c3048", wrap = "#6a4a7c" } },
+	x_mirror_aura = { spot = "aura", color = { 190, 214, 240 }, glow = { 214, 240, 255 }, paint = { frame = "#e9dcae~m", mirror = "#e6f2fb~m", sky = "#9dc4ea~m", glow = "#d6f0ff~g" } },
+	x_school_pads = { spot = "pads", color = { 74, 116, 110 }, paint = { red = "#b8483e", blue = "#3f6ea6", green = "#4f8a5c", paper = "#f6efdc", apple = "#e2453c", strap = "#6d4630" } },
+	x_school_band = { spot = "band", side = "L", color = { 232, 190, 96 }, paint = { ruler = "#eec067", ink = INK, brass = "#dba84e~m" } },
+	x_school_rig = { spot = "rig", color = { 74, 116, 110 }, paint = { slate = "#34504a", wood = "#c08a52", chalk = "#fbfaf2", strap = "#6d4630" } },
+	x_school_leg = { spot = "thigh", side = "R", color = { 63, 110, 166 }, paint = { blue = "#3f6ea6", brass = "#dba84e~m", ruler = "#eec067", red = "#b8483e", green = "#4f8a5c", wood = "#e8c79a", ink = INK, strap = "#6d4630" } },
+	x_band_pads = { spot = "pads", color = { 196, 54, 48 }, paint = { red = "#c43630", navy = "#26335e", skin = "#f8f1e0", brass = "#e6b95c~m", gold = "#f3cf6e", cord = "#fbf6ea", wood = "#c08a52" } },
+	x_band_cymbal = { spot = "band", side = "L", color = { 230, 185, 92 }, paint = { brass = "#e6b95c~m", gold = "#b98a3a~m", navy = "#26335e", red = "#c43630" } },
+	x_band_drum = { spot = "rig", color = { 38, 51, 94 }, paint = { navy = "#26335e", skin = "#f8f1e0", brass = "#e6b95c~m", gold = "#f3cf6e", cord = "#fbf6ea", red = "#c43630", white = "#fbf6ea" } },
+	x_band_horn = { spot = "thigh", side = "R", color = { 230, 185, 92 }, paint = { brass = "#e6b95c~m", gold = "#f3cf6e~m", navy = "#26335e", red = "#c43630", dark = "#6a4a26" } },
+	x_tortoise_pads = { spot = "pads", color = { 122, 138, 70 }, paint = { shell = "#8a7a3e", shell2 = "#6f6a34", seam = "#d8c27a", belly = "#ecd99a", skin = "#8fae62", eye = "#f8f4e6", dark = INK } },
+	x_tortoise_band = { spot = "band", side = "L", color = { 122, 138, 70 }, paint = { shell = "#8a7a3e", shell2 = "#6f6a34", seam = "#d8c27a", grass = "#7fb04e" } },
+	x_tortoise_rig = { spot = "rig", color = { 236, 217, 154 }, paint = { belly = "#ecd99a", belly2 = "#dcc078", seam = "#8a7a3e", leather = HIDE } },
+	x_tortoise_leg = { spot = "thigh", color = { 143, 174, 98 }, paint = { skin = "#8fae62", skin2 = "#79984f", belly = "#ecd99a", grass = "#7fb04e" } },
 }
 
 return More

@@ -519,7 +519,7 @@ end
 for _, p in BodyGear.list do
 	add({
 		id = p.id, name = p.name, slot = p.slot, grade = p.grade, rarity = p.rarity, class = p.class, mix = p.two, desc = p.desc, color = p.color,
-		set = p.set, body = true, give = BodyGear.give(p.slot, p.grade, p.two, p.line), look = "acc_" .. string.sub(p.id, 4),
+		set = p.set, body = true, give = BodyGear.give(p.slot, p.grade, p.two, p.line), look = p.look,
 		source = if p.only then "quest" else "body", from = p.only, shop = p.rarity ~= "legendary" and not p.only,
 	})
 	table.insert(setById[p.set].pieces, p.id)

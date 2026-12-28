@@ -352,7 +352,7 @@ for _, a in list do
 end
 -- (body gear isn't in the list: it's drawn when it's equipped, never picked in the creator)
 for _, p in BodyGear.list do
-	local id = "acc_" .. string.sub(p.id, 4)
+	local id = p.look
 	byId[id] = { id = id, name = p.name, class = p.class, grade = ({ "E", "D", "C", "B", "A", "S" })[p.grade], slot = p.spot, spot = p.spot, kind = p.model, color = p.color, glow = p.glow, mix = {}, desc = p.desc, body = true }
 end
 

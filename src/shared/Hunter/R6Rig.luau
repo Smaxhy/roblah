@@ -1132,6 +1132,8 @@ local function accessoryOn(ctx: any, a: any, n: number)
 		local chest = a.spot == "neck" or a.spot == "chest"
 		local out = if chest then math.min(0, (ctx.chestZ or -0.62) + 0.60) else 0
 		local wide = if a.spot == "head" and not a.cap then Outfit.bandWide(ctx) else 1
+		-- (a chest rig is strapped out over a suit of armour, as Hunter/BodyGear's own are)
+		local far = if a.spot == "rig" then math.max(0.62, -(ctx.chestZ or -0.62) + 0.02) / 0.62 else 1
 		for _, name in a.pieces do
 			local d = Garb.info(name)
 			if not d then
@@ -1143,7 +1145,7 @@ local function accessoryOn(ctx: any, a: any, n: number)
 					continue
 				end
 				Garb.put(ctx, parts[limb], name, paints, { shift = if chest then Vector3.new(0, 0, out) else nil, fit = if d.limb == "head" then "stiff" else nil,
-					scale = if wide > 1 then Vector3.new(wide, 1, wide) else nil })
+					scale = if wide > 1 then Vector3.new(wide, 1, wide) elseif far > 1 then Vector3.new(1.03, 1, far) else nil })
 			end
 		end
 		return
