@@ -13,6 +13,8 @@
 		         each says why it came ({foWhy})
 		STREETS  a city is calm, uneasy or in chaos (api.order): prices, curfew, school; it calms down
 		         by itself, and faster when you clear Gates
+		DAYS     what that does to everybody's days, at any age from five (fo_d_..., api.days): a class
+		         with eleven children in it, a curfew, somebody of yours who goes away till it's over
 
 	FAIR: nothing here is ever about a Gate more than one rank over yours, one you never answered, a
 	life under sixteen, or a player who sleeps or is away. Who went in within two years is let off
@@ -238,9 +240,14 @@ function F.install(pack: any): any
 	-- who moved away), then friends, a mentor, and people you know well
 	function api.yours(life: any, district: string): { any }
 		local list, seen = {}, {}
+		-- (who took the six o'clock train is out of reach till it's over: api.days)
+		local away = type(life.fo) == "table" and life.fo.away or nil
+		if type(away) == "table" and away.id ~= nil then
+			seen[away.id] = true
+		end
 		local fam = pack.family
 		for _, rel in if fam then fam.there(life, district) else {} do
-			if not rel.fell and rel.userId == nil then
+			if not rel.fell and rel.userId == nil and not seen[rel.id] then
 				table.insert(list, rel)
 			end
 			seen[rel.id] = true
@@ -1262,6 +1269,25 @@ function F.install(pack: any): any
 				return false
 			end
 		end
+		-- (you had said something before, and then you let this one go; or you said it then, and have kept it)
+		if m.after or m.kept then
+			local since, ok = th.said or th.age, m.kept ~= nil
+			if m.kept and life.age - since < m.kept then
+				return false
+			end
+			for _, x in state(life).list do
+				if x == th then
+					continue
+				elseif m.after then
+					ok = ok or (x.mood == m.after and x.n < th.n and (x.said or x.age) <= th.age)
+				elseif x.age >= since and (x.k == "let" or x.k == "left" or x.k == "ran" or x.k == "others") then
+					return false
+				end
+			end
+			if not ok then
+				return false
+			end
+		end
 		if m.kid ~= nil and ((th.who and th.who.kid) == true) ~= m.kid or m.mood ~= nil and th.mood ~= m.mood or m.pal and not th.pal then
 			return false
 		end
@@ -1308,6 +1334,69 @@ function F.install(pack: any): any
 		return true
 	end
 
+	-- WHAT IT DOES TO EVERYBODY'S DAYS (D.DAYS): it needs no deed of yours. A Gate broke in your streets this
+	-- year (broke), or the city is uneasy or in chaos, or it's quiet at last. One every other year at
+	-- most, each once in a life, and not in a year when a deed of yours comes back
+	function api.days(life: any, broke: boolean): boolean
+		local st = state(life)
+		local lv, s = api.order(life)
+		if lv == 2 then
+			st.loud = { d = life.district, why = s and s.why or nil }
+		end
+		if life.age - (st.day or -9) < 2 or waiting(life) then
+			return false
+		end
+		local quiet = lv == 0 and type(st.loud) == "table" and st.loud.d == life.district
+		local d = dice(life, "days" .. tostring(life.age))
+		local rows, w, who = {}, {}, nil
+		for _, m in D.DAYS do
+			local now = if quiet then m.quiet == true elseif m.quiet then false else (m.level ~= nil and lv >= m.level) or (m.broke == true and (broke or lv > 0))
+			if not now or life.age < m.min or life.age > m.max or not byId[m.id] or (life.history and life.history[m.id]) or (life.stale and life.stale[m.id]) then
+				continue
+			end
+			if m.near then
+				-- (family who live here, and could take a train)
+				local list = {}
+				for _, rel in api.yours(life, life.district) do
+					if D.LEAVES[rel.kind] then
+						table.insert(list, rel)
+					end
+				end
+				who = if #list > 0 then Rng.pick(d, list) else nil
+				if who == nil then
+					continue
+				end
+			end
+			table.insert(rows, m)
+			table.insert(w, m.w or 1)
+		end
+		local i = Rng.weighted(d, w)
+		if not i or not Rng.chance(d, if quiet then 1 else 0.6) then
+			return false
+		end
+		local m = rows[i]
+		st.day = life.age
+		st.next = { id = m.id, quiet = quiet or nil, near = m.near and who.id or nil, why = if quiet then st.loud.why elseif s and s.why then s.why else st.lastBreak }
+		if quiet then
+			st.loud = nil
+		end
+		table.insert(life.scheduled, { event = m.id, age = life.age })
+		return true
+	end
+	-- and somebody who went away comes home when it's over
+	local function home(sim: any, life: any, report: any)
+		local st = state(life)
+		if type(st.away) ~= "table" or (api.order(life) > 0 and life.age < (st.away.till or 0)) then
+			return
+		end
+		local rel = relOf(life, st.away.id)
+		st.away = nil
+		if rel and rel.alive then
+			rel.bond = math.clamp((rel.bond or 50) + 6, 0, 100)
+			say(sim, life, report, fill(D.HOME, { W = capital(api.called(life, rel)), f = api.callName(life, rel) }), "good")
+		end
+	end
+
 	function api.year(sim: any, life: any, report: any)
 		if not life.alive or life.flags.world_rewritten then
 			return
@@ -1333,7 +1422,10 @@ function F.install(pack: any): any
 		if api.order(life) == 2 then
 			sim:changeSanity(life, -2, nil)
 		end
-		api.later(sim, life)
+		home(sim, life, report)
+		if not api.later(sim, life) then
+			api.days(life, world > 0)
+		end
 		api.ask(sim, life)
 	end
 
@@ -1374,7 +1466,12 @@ function F.install(pack: any): any
 			local st = state(life)
 			st.now = st.by[event.id]
 			st.by[event.id] = nil
-			if string.sub(event.id, 1, 7) ~= "fo_now_" then
+			st.card = event.id
+			local day = string.sub(event.id, 1, 5) == "fo_d_"
+			-- (a card about the days: what api.days found, or how the streets are now)
+			local _, s = api.order(life)
+			st.today = if not day then nil elseif type(st.next) == "table" and st.next.id == event.id then st.next else { id = event.id, why = s and s.why or st.lastBreak }
+			if not day and string.sub(event.id, 1, 7) ~= "fo_now_" then
 				st.at = life.age -- (two years apart from when you read it, not from when it was dealt)
 			end
 		end
@@ -1400,6 +1497,14 @@ function F.install(pack: any): any
 			local rel = fx.near and th.near and relOf(life, th.near.id) or fx.pal and th.pal and relOf(life, th.pal)
 			if rel and rel.alive then
 				rel.bond = math.clamp((rel.bond or 50) + (fx.near or fx.pal), 0, 100)
+			end
+		end
+		-- (a card about the days, and somebody of yours in it: closer, further, or on the six o'clock train)
+		local kin = th == nil and type(st.today) == "table" and st.today.near and relOf(life, st.today.near) or nil
+		if kin and kin.alive then
+			kin.bond = math.clamp((kin.bond or 50) + (fx.near or 0), 0, 100)
+			if fx.away then
+				st.away = { id = kin.id, till = life.age + fx.away }
 			end
 		end
 		if fx.calm then
@@ -1430,6 +1535,10 @@ function F.install(pack: any): any
 		end
 		return "Because you let " .. (if short then "that Gate" else at) .. " go" .. when .. (if th.k == "others" and th.who then ", and " .. th.who.f .. " went." else ".")
 	end
+	-- and why a day is like that
+	function api.since(today: any): string
+		return if today.why then fill(if today.quiet then D.SINCE.quiet else D.SINCE.now, { gate = F.gateName(today.why) }) else D.SINCE.many
+	end
 	function api.fillTokens(_sim: any, life: any, ctx: any)
 		-- (a Gate card from before this: it says nothing where it knows nothing)
 		ctx.gStake = ctx.gStake or ""
@@ -1439,11 +1548,17 @@ function F.install(pack: any): any
 		local who = (th and th.who) or { f = "Somebody", l = "", w = "lived there" }
 		local near = th and th.near
 		local ago = if th then life.age - th.age else 0
+		local today = if th == nil and type(life.fo) == "table" and type(life.fo.today) == "table" then life.fo.today else nil
+		local kin = today and today.near and relOf(life, today.near) or nil
+		if kin then
+			near = { who = api.called(life, kin), name = api.callName(life, kin) }
+		end
+		local own = th and D.WHY[life.fo.card]
 		local t: any = {
 			foPlace = th and (th.opened or th.place) or "the end of the street", foGate = F.gateName(th and th.place or "the end of the street"), foAgo = Memory.ago(ago), foWho = if who.l ~= "" then who.f .. " " .. who.l else who.f, foF = who.f, foWhat = who.w,
 			foToll = if th then api.toll(th) else "Nobody was hurt.", foNth = nth(th and th.day or 6), foDay = num(th and th.day or 6), foHurt = num(th and th.hurt or 1), foDead = num(th and th.dead or 1),
 			foNear = near and near.who or "somebody you know", foNearF = near and near.name or "somebody you know", foTeam = th and th.team or "another team",
-			foWhy = if th then api.why(life, th) else "", foWhyS = if th then api.why(life, th, true) else "", foCity = def.name or "The city", foCall = "", foYears = num(math.max(1, th and th.opened and ago <= 1 and th.shut or ago)),
+			foWhy = if own then fill(own, { ago = Memory.ago(life.age - (th.said or th.age)) }) elseif th then api.why(life, th) elseif today then api.since(today) else "", foWhyS = if th then api.why(life, th, true) else "", foCity = def.name or "The city", foCall = "", foYears = num(math.max(1, th and th.opened and ago <= 1 and th.shut or ago)),
 			foMany = more(math.max(1, type(life.fo) == "table" and type(life.fo.given) == "table" and life.fo.given.left or 1)),
 		}
 		t.foPlaceC, t.foGateC, t.foDeadC, t.foNearC, t.foTeamC = capital(t.foPlace), capital(t.foGate), capital(t.foDead), capital(t.foNear), capital(t.foTeam)

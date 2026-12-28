@@ -124,6 +124,7 @@ local KINDS = {
 	gateOpen = { prio = 3, city = true },
 	eventStart = { prio = 3, city = true },
 	islandFilm = { prio = 7 }, -- (an act of an island's story: client/SaltwindFilm)
+	monarchDuel = { prio = 11, fight = true, urgent = true }, -- (the Monarch Invasion's scene, everybody at once: client/Invasion/Duel)
 	crowning = { prio = 6 },
 	rankUp = { prio = 2, own = true },
 	classUp = { prio = 2, own = true },
@@ -245,7 +246,7 @@ function Cinematics.mode(): string
 	return if m == "off" or m == "short" then m else "full"
 end
 -- the longest any of them may hold the screen (seconds): a Gate's way in, a boss, the rest
-Cinematics.MAX = { gateEnter = 2.4, bossIntro = 7, midBoss = 4.2, bossPhase = 3, lastBlow = 3.8, doorCloses = 3, gateCleared = 3, gateFailed = 3, crownRise = 4.7, worldBoss = 3.6, islandFilm = 8, other = 5 }
+Cinematics.MAX = { gateEnter = 2.4, bossIntro = 7, midBoss = 4.2, bossPhase = 3, lastBlow = 3.8, doorCloses = 3, gateCleared = 3, gateFailed = 3, crownRise = 4.7, worldBoss = 3.6, islandFilm = 8, monarchDuel = 10.4, other = 5 }
 -- the "Cutscene length" and "Camera shake" choices (client/UI/Settings) live on Kit for the
 -- session; a saved one (if the server keeps them) fills them in the first time
 function Cinematics.syncPrefs()
@@ -275,7 +276,7 @@ end
 -- the same boss again, the second Gate you walk into, the tenth one you clear: shorter, or its
 -- words alone. (The kinds that are never the same twice, a rank or a class, are always whole.)
 local ONE_OF_A_KIND = { bossIntro = true, midBoss = true, worldBoss = true, crownRise = true }
-local ALWAYS_WHOLE = { bossPhase = true, lastBlow = true, rankUp = true, classUp = true, crowning = true, duel = true }
+local ALWAYS_WHOLE = { bossPhase = true, lastBlow = true, rankUp = true, classUp = true, crowning = true, duel = true, monarchDuel = true }
 local met: { [string]: boolean } = {}
 local function metKey(d: any): string
 	local kind = tostring(d.kind)
@@ -1252,7 +1253,7 @@ local function listen()
 	end
 	pcall(function()
 		skipConn = UserInputService.InputBegan:Connect(function(input, gp)
-			if cur and cur.t >= GRACE and isSkip(input, gp == true) then
+			if cur and cur.t >= (cur.plan.grace or GRACE) and isSkip(input, gp == true) then
 				-- (a card-only one leaves you playing: only Enter, or a pad's B or Start, puts it away)
 				if cur.plan.screenOnly then
 					local kc = input.KeyCode
@@ -3368,6 +3369,19 @@ DIRECT.islandFilm = function(d, S, P)
 	P:at(0, function()
 		card(table.clone(spec))
 	end)
+end
+
+-- THE MONARCH INVASION, at half its Health (client/Invasion/Duel plays it at the same moment for everybody)
+DIRECT.monarchDuel = function(d, S, P)
+	local spec = { style = "slam", rank = rankOf(d.rank or 5), color = rankColor(rankOf(d.rank or 5), false), kicker = d.kicker, title = d.title, sub = d.sub, hold = 2 }
+	P.cardSpec = spec
+	P.grace = 1.5 -- (whoever is still striking as it starts doesn't leave it by that)
+	if not acted("film", d, S, P, spec, "Invasion/Duel") then
+		P:screen(2)
+		P:at(0, function()
+			card(table.clone(spec))
+		end)
+	end
 end
 
 -- ANYTHING ELSE: fly to it, a title card

@@ -893,6 +893,7 @@ function HunterLive.start(opts: any?)
             require(script.Parent.CrownFront).on(gui,fxRoot,call,toast,sound,d.siege)
             return
         end
+        if require(script.Parent.Invasion).take(gui,fxRoot,call,toast,sound,d) then return end -- (the Monarch Invasion)
         if type(d)=="table" and d.crossing then
             require(script.Parent.FerryLights)(gui,fxRoot,d.crossing,sound,toast)
             return
@@ -3680,7 +3681,7 @@ function HunterLive.start(opts: any?)
 	end
 	function HunterLive.changeWalking(on: boolean)
         if not on and gui:FindFirstChild("IslandHunt") then gui.IslandHunt:Destroy() end
-        if not on then require(script.Parent.WarDesk).clear() require(script.Parent.CrownFront).clear() require(script.Parent.CityStories).close() end
+        if not on then require(script.Parent.WarDesk).clear() require(script.Parent.CrownFront).clear() require(script.Parent.CityStories).close() require(script.Parent.Invasion).clear() end
 		if on == HunterLive.walking and not on then
 			return
 		end

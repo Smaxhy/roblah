@@ -76,7 +76,7 @@ Moves.WANT = {
 	lull = { near = true, crowd = 0.3 }, peal = { near = true, crowd = 0.3 }, ["street/ring"] = { low = 0.4, crowd = 0.2 }, ["street/rounds"] = { low = 0.7, any = true },
 	["squire/knight"] = { big = 0.3 }, ["squire/warden"] = { held = 0.5, low = 0.3 }, ["squire/stag"] = { far = true, crowd = 0.25 }, ["squire/court"] = { big = 0.3, crowd = 0.2, moves = true }, march = { crowd = 0.3 }, ["march/riders"] = { far = true, crowd = 0.25, moves = true },
 	["lantern/stand"] = { low = 0.7, any = true }, ["sun/noon"] = { crowd = 0.3 }, sun = { low = 0.7, any = true }, grace = { low = 0.9, any = true }, rebirth = { low = 0.9, any = true }, orchard = { low = 0.8, any = true },
-	["dome/rain"] = { held = 0.6, low = 0.4, moves = true }, signature = { near = true, crowd = 0.3 },
+	["dome/rain"] = { held = 0.6, low = 0.4, moves = true }, signature = { near = true, crowd = 0.3 }, timber = { near = true, crowd = 0.25 }, ["dome/fortress"] = { near = true, held = 0.5, crowd = 0.3, moves = true },
 	-- (Hunter/PlaysMagic3, 5 and 6. `moves`: it carries them off, lifts, sinks or throws them)
 	["current/lash"] = { crowd = 0.25, moves = true }, ["current/road"] = { far = true, crowd = 0.1, moves = true },
 	upturn = { crowd = 0.25, moves = true }, ["upturn/all"] = { near = true, crowd = 0.3, moves = true },
