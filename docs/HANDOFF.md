@@ -1249,12 +1249,18 @@ own rules.
   once (their eyes glow; two a hall at most), half a hall down and in under half of the halls one blows a horn for two
   more (a hit stops it), ogres pant after a blow that missed. Everything is seen before it lands, everything has a weak moment (`openUntil`: 1.3 times, stars about
   its head). A fault in a way only switches the ways off (`formation.wayless`).
-- Struck from behind, one starts and looks round. Thrown ones knock over the next (`Thrown`).
+- **Five that several do together** (`server/HunterLive/PackWays2.luau`): all who shoot draw at once, a row of rings
+  across you, and then all of them reload (struck while it draws, one's ring is empty); two carry a line at your ankles
+  over you (jump it, or strike one and it snaps); orcs, centaurs and mantises stand shoulder to shoulder and charge, a lane each;
+  drakes, basilisks and naga breathe from one side to the other (go round behind them); slimes and plants come hop, hop,
+  HOP. Each is the pack's ONE blow: while it goes on (`formation.bigTill`) nobody else of them strikes.
+- Struck from behind, one starts and looks round. Thrown ones knock over the next (`Thrown`). One that is at your back
+  comes round to your side before it strikes (`Pack.show`, 1.2 s at most).
 - **In the street too**: those who come out of a break together are one pack (`Npcs.spawnPack`, each wave of
   `Events`, the Red Gate's leaks: `Npcs.streetPack(the one before)`, `MonsterAI.street`): awake at once, turns
   (shared with the wave before), a leader, their ways, a house instead of the hall's wall. No sleep, no horn, eyes no
-  better than before, and whoever is nearest is still their target (`formation.street`). They come at a run, and
-  where one of a hall would run away one of the street stands and shakes. What a monster or a boss
+  better than before, and whoever is nearest is still their target (`formation.street`). They come at a run and straight
+  at you (no places all round you as in a hall: that made breaks longer), and where one of a hall would run away one of the street stands and shakes. What a monster or a boss
   calls up joins its pack and its hall (`Npcs.spawnSummon`), and a world boss's helpers are guards: turns, no leader.
 - Your party knows a pack (`AllyMind.pack`, `NpcTalk`): those who shoot or are quick take the one that hangs back,
   the leader and whoever plays dead are left to you, one of them points at the leader. A Tanker calls the biggest one
@@ -1265,7 +1271,8 @@ own rules.
 - Measured (`lune run tests/pack_lab halls [ranks] [team] [Gates]`, with and without it): halls take 2 to 19 % less time
   than before at every rank, and cost no more Health. Whoever changes a number here runs that again: at most 5 % longer,
   no harder, nobody idle for more than three seconds. Tests: `tests/pack_check` (every rank, faults, the leader, the
-  sleepers), `tests/pack_ways_check [1|2|3|4]` (each way staged; the party; the street and what is called up),
+  sleepers), `tests/pack_ways_check [1|2|3|4|5]` (each way staged; the party; the street and what is called up; the five
+  together). Pictures: `lune run tools/vfx/flash_sheet.luau packs`, poses `tools/front/pack acts kind:act,…`. Also
   `tests/npc_sense_check gate`.
 
 **Guild wars** (`Games/BitLeveling/GuildWars.luau` rules, `server/HunterLive/GuildWars.luau` live,

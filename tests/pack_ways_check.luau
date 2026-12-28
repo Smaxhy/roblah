@@ -952,6 +952,7 @@ check(AI.dulled == nil, "its mind never failed", AI.dulled)
 if part == nil or part == "5" then
 	local W2 = Pack.WAYS2
 	check(W2 ~= nil, "the pack has the five that it does together")
+	local LOOKS: { [string]: boolean } = {} -- (every pose that was asked for)
 	local OPENS = { reload = true, dizzy = true, spent = true, tumble = true, flat = true }
 	-- one of them, staged: what = its clock; mark = what is drawn first; f(now, q, list) once a beat, q.t0 = since when
 	local function play(rank: number, who: { any }, what: string, count: string, mark: string, o: any, f: any?): any
@@ -984,6 +985,7 @@ if part == nil or part == "5" then
 					local a = m.model.Parent and m.model:GetAttribute("PackAct")
 					if a then
 						q.looks[a] = true
+						LOOKS[a] = true
 					end
 					if (m.openUntil or 0) > now and OPENS[a or ""] and not m._opened then
 						m._opened = true
@@ -1138,6 +1140,23 @@ if part == nil or part == "5" then
 		return if now - z.t0 > 1.2 then z.home + V3.new(11, 0, 0) else nil
 	end)
 	check(q.t0 and q.hits == 0 and q.looks.flat and q.open >= 1, "a hop: out of its ring, and it lies flat", q.hits .. " hits, open " .. q.open)
+
+	-- (the client can draw all of it: a pose for every look, a picture for every sign)
+	local fs2 = require("@lune/fs")
+	local moves, anim = "\n" .. fs2.readFile("src/client/PackMoves.luau"), "\n" .. fs2.readFile("src/client/MonsterAnim.luau")
+	local bare = {}
+	for l in LOOKS do
+		if l ~= "walk" and not string.find(moves, "\nACT." .. l .. " = {", 1, true) then
+			table.insert(bare, l)
+		end
+	end
+	for _, d in drawn do
+		local w = tostring(d.d.what)
+		if string.sub(w, 1, 4) == "pack" and not string.find(anim, "\nDRAW." .. w .. " = ", 1, true) and not table.find(bare, w) then
+			table.insert(bare, w)
+		end
+	end
+	check(#bare == 0, "every look has its pose, every sign its picture", table.concat(bare, ", "))
 
 	-- (one of them fails: only the ways go off, and nobody keeps its pace or its place)
 	local inst, room, list = stage(3, RANKS, { far = 16, spread = 0.5 })
