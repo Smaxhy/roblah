@@ -457,6 +457,22 @@ do
 	-- the longest mesh on that arm that isn't the other arm's mirrored, nor lies on the arm itself (a painted
 	-- line, a bracer): what it holds; and how much of its length plain blocks lie along that aren't
 	-- the arm itself and touch it (the plain version: all a weak device draws, and what shows far off)
+	-- (what a player sees there is Roblox's own shapes fitted to the model, Hunter/MonsterSolids; the server's
+	-- blocks are seen by nobody. A design without such a list has only those)
+	local MonsterSolids = Loader.require(shared.Hunter.MonsterSolids)
+	local function shown(d: any): { any }
+		local list, set = MonsterSolids.list(d.id, "weak")
+		if not list then
+			return d.blocks
+		end
+		local joints, out = {}, {}
+		for k, j in d.joints do joints[j.name] = k end
+		for _, q in list do
+			local g = set.groups[q.group + 1]
+			table.insert(out, { joint = joints[g.joint], phase = g.phase, cf = q.cframe, size = q.size })
+		end
+		return out
+	end
 	local function held(d: any, side: string): (number, number)
 		local mine, theirs = arm(d, side), arm(d, if side == "R" then "L" else "R")
 		local both, best, long = {}, nil, 0
@@ -486,7 +502,7 @@ do
 			end
 			return false
 		end
-		for _, b in d.blocks do
+		for _, b in shown(d) do
 			if mine[b.joint] and (b.phase == 0 or b.phase >= 8) then
 				local r, u, l, off = b.cf.RightVector :: any, b.cf.UpVector :: any, b.cf.LookVector :: any, (b.cf.Position - best.at) :: any
 				local touches, inside, half = true, true, 0
