@@ -741,7 +741,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 				charge(nil)
 			end
 		end)
-		c.again(ab.duration - 0.1, "CHARGE", function(aim)
+		c.again(ab.duration - 0.1, "ALL CHARGE", function(aim)
 			charge(aim)
 			return false
 		end)
