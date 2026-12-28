@@ -52,6 +52,8 @@ end
 -- ══ A HALL WITH WHOM I WANT IN IT ══ who = { { kind, how many }, ... }; the Hunter stands at `where` (off its middle)
 local function stage(rank: number, who: { any }, o: any?): (any, any, { any })
 	o = o or {}
+	-- (a whole floor: a hole between them and you, or a hall that rides, is tests/dungeon_drop_check's and _ride_check's)
+	D.forceDrop, D.forceRide = false, false
 	D.salt = 500 + rank * 7 + (o.salt or 0)
 	math.randomseed(D.salt)
 	local inst = R.enter({ rank = rank, class = "fighter", kind = "gate", team = o.team })
