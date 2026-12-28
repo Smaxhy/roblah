@@ -371,10 +371,10 @@ Voices.VOICES = {
 		wall = { { "wind.burst", 1, 0.6 }, { "ab.whoosh.big", 0.8, 0.7 } }, sweep = { { "ab.whoosh", 0.4 } }, ["break"] = { { "ab.boom", 1 }, { "wind.burst", 0.8, 0.8, 0.02 } },
 	},
 	flood = {
-		rise = { { "ab.whoosh.big", 0.8, 0.6 }, { "@charge", 0.5 } }, drain = { { "ab.whoosh.big", 0.9, 0.5 }, { "void.suck", 0.5, 1.2 } }, gulp = { { "@explosion", 1 }, { "ab.boom", 0.8, 0.9, 0.03 } },
+		rise = { { "ab.whoosh.big", 0.8, 0.6 }, { "@charge", 0.5 } }, drain = { { "ab.whoosh.big", 0.9, 0.6 }, { "void.suck", 0.5, 1.2 } }, gulp = { { "@explosion", 1 }, { "ab.boom", 0.8, 0.9, 0.03 } },
 	},
 	whiteout = {
-		blow = { { "wind.burst", 0.9, 0.8 }, { "@charge", 0.4 } }, ice = { { "frost.shatter", 0.45, 1.3 } }, gust = { { "wind.burst", 1, 0.6 }, { "ab.whoosh.big", 0.6 } }, shatter = { { "frost.shatter", 1, 0.8 }, { "@explosion", 0.7 } },
+		blow = { { "wind.burst", 0.9, 0.8 }, { "@charge", 0.4 } }, ice = { { "frost.shatter", 0.45, 1.3 } }, wind = { { "ab.whoosh", 0.12, 0.8 } }, gust = { { "wind.burst", 1, 0.6 }, { "ab.whoosh.big", 0.6 } }, shatter = { { "frost.shatter", 1, 0.8 }, { "@explosion", 0.7 } },
 	},
 	icepeak = {
 		peak = { { "earth.rumble", 0.9 }, { "@nova", 0.8 }, { "frost.shatter", 0.4, 0.8, 0.1 } }, slide = { { "ab.debris", 0.9, 0.8 }, { "ab.whoosh.big", 0.6, 0.7 } }, crack = { { "ab.crack", 0.9, 0.8 } },
