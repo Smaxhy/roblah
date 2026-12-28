@@ -1148,20 +1148,43 @@ function Film.river(K: any, at: (number) -> CFrame, o: any): (number) -> boolean
 		end
 	end
 	local head = {}
-	for i = 1, if K.low then 6 else 12 do
-		head[i] = { p = X.lit(K, V(1, 1, 1), far, HOT), x = (hash(i, 511) - 0.5) * (o.wide or 11), s = 2.6 + 3 * hash(i, 512), u = hash(i, 513), dark = i % 4 == 0 }
+	for i = 1, if K.low then 8 else 22 do
+		head[i] = { p = X.lit(K, V(1, 1, 1), far, HOT:Lerp(EMBER, 0.6 * hash(i, 514))), x = (hash(i, 511) - 0.5) * (o.wide or 11), s = 1.8 + 1.9 * hash(i, 512), u = hash(i, 513), dark = i % 4 == 0 }
 		if head[i].dark then
 			head[i].p.Material, head[i].p.Color = M.Slate, rgb(62, 46, 44) -- art: crust that rides on it
 		end
 	end
+	-- (real flames over its front, and the smoke behind)
+	local host = K.egg(V(1, 1, 1), far, HOT, M.SmoothPlastic, 1)
+	host.Name = "FireHead"
+	local flames = {}
+	pcall(function()
+		for i, w in { { "fire_main", HOT, EMBER, 9, 90, 0.7, 1 }, { "smoke_main", rgb(74, 62, 62), rgb(48, 44, 48), 10, 26, 1.8, 0 } } do -- art: flame, then smoke
+			local e = Instance.new("ParticleEmitter")
+			e.Texture, e.Color = "rbxasset://textures/particles/" .. w[1] .. ".dds", ColorSequence.new(w[2], w[3])
+			e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, w[4] * 0.5), NumberSequenceKeypoint.new(0.4, w[4]), NumberSequenceKeypoint.new(1, w[4] * 0.3) })
+			e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.2, 0.15), NumberSequenceKeypoint.new(1, 1) })
+			e.Rate, e.Lifetime, e.Speed = if K.low then w[5] / 3 else w[5], NumberRange.new(w[6] * 0.6, w[6]), NumberRange.new(6, 15)
+			e.EmissionDirection, e.SpreadAngle, e.LightEmission = Enum.NormalId.Top, Vector2.new(24, 24), w[7]
+			e.Rotation, e.RotSpeed, e.Enabled = NumberRange.new(0, 360), NumberRange.new(-80, 80), false
+			e.Parent = host
+			flames[i] = e
+		end
+	end)
 	local over = o.t0 + (o.from - o.to) / o.speed
 	return function(t: number): boolean
 		local front = o.from - max(0, t - o.t0) * o.speed
+		local runs = t >= o.t0 and t <= over + (if o.stops then 1.1 else 0.1)
+		host.Size = V((o.wide or 11) * 0.8, 1, 5)
+		host.CFrame = if runs then at(max(front, o.to)) * F(0, 1, 0) else far
+		for _, e in flames do
+			e.Enabled = runs
+		end
 		for _, q in list do
 			local since = t - (o.t0 + (o.from - q.s) / o.speed)
 			if since < 0 then
 				-- (embers in the steps: they run ahead of it)
-				local warn = clamp01((t - (o.t0 - (o.warn or 0))) / 0.5)
+				local warn = if (o.warn or 0) > 0 then clamp01((t - (o.t0 - o.warn)) / 0.5) else 0
 				local beat = 0.5 + 0.5 * sin(t * 7 + q.s * 0.12)
 				q.p.Transparency = 1 - warn * (0.25 + 0.5 * beat)
 				q.p.Color = EMBER
@@ -1179,15 +1202,23 @@ function Film.river(K: any, at: (number) -> CFrame, o: any): (number) -> boolean
 			end
 		end
 		for _, q in head do
-			if t < o.t0 or t > over + (if o.stops then 1.1 else 0.1) then
+			if not runs then
 				q.p.CFrame = far
 			else
 				local u = (q.u + t * 1.9) % 1
 				local s = max(front, o.to) + 8 * u
-				local rise = 4 * u * (1 - u) * (if t > over then 7 else 3.4)
+				local rise = 4 * u * (1 - u) * (if t > over then 7 else 1.6)
 				local side = if t > over then q.x * (1 + 2.4 * u) else q.x
-				q.p.CFrame = at(s) * F(side, 0.8 + rise, 0) * A(t * 9 + q.u * 6, 0, t * 5)
-				q.p.Size = V(q.s, q.s * 0.8, q.s) * (1.2 - 0.6 * u)
+				local big = 1.25 - 0.8 * u
+				if q.dark then
+					q.p.CFrame = at(s) * F(side, 0.8 + rise, 0) * A(t * 9 + q.u * 6, 0, t * 5)
+					q.p.Size = V(q.s, q.s * 0.8, q.s) * big
+				else
+					-- (a tongue of it: long, pointed up and back the way it came)
+					local tall = q.s * (2.1 + 0.7 * sin(t * 17 + q.u * 9))
+					q.p.CFrame = at(s) * F(side, 0.5 + rise, 0) * A(-0.55 - 0.5 * u, 0, 0.35 * sin(t * 11 + q.u * 7)) * F(0, tall * 0.32 * big, 0)
+					q.p.Size = V(q.s * 0.62, tall, q.s * 0.62) * big
+				end
 			end
 		end
 		return t < over + 3.4
@@ -1245,16 +1276,25 @@ function Film.stair(P: any, S: any, d: any, api: any): boolean
 			table.insert(crew, a)
 		end
 	end
+	-- (two of the village have come up to see him: nobody has asked them to)
+	for i, q in { { "yuna", -10.4, -7.6, 128, "huddle" }, { "pil", -12.6, -4.4, 112, "wonder" } } do
+		local a = K.cast_(T, q[1], ground * F(q[2], 0, q[3]) * A(0, rad(q[4] + 90), 0))
+		if a then
+			a:pose(q[5])
+			a:mood(if i == 1 then "afraid" else "surprised")
+			a:look((ground * F(0, 14, -4)).Position)
+		end
+	end
 	-- (his tools; the lamp he works by)
 	local wood = rgb(134, 98, 66) -- art: a mason's box
 	K.part(V(2.4, 1.1, 1.5), ground * F(-6.6, 0.55, -6) * A(0, 0.4, 0), wood, M.Wood)
 	K.part(V(0.3, 0.3, 2.2), ground * F(-6.4, 1.25, -6) * A(0.1, 0.9, 0), DARK, M.Metal)
 	X.lampFor(K, (ground * F(-7.4, 0, -4.4)).Position)
 	-- the mountain: a split at the rim, and what runs out of it, down every bend of the stair
-	local run1 = Film.river(K, at, { from = total - 70, to = 150, t0 = 0.2, warn = 0, speed = 500, wide = 18, gap = if K.low then 22 else 12 })
-	local run2 = Film.river(K, at, { from = 330, to = 190, t0 = CUT1 - 0.15, warn = 0.2, speed = 78, wide = 12, gap = 6 })
+	local run1 = Film.river(K, at, { from = total - 70, to = 150, t0 = 0.2, warn = 0, speed = 500, wide = 18, gap = if K.low then 28 else 12 })
+	local run2 = Film.river(K, at, { from = 330, to = 190, t0 = CUT1 - 0.15, warn = 0, speed = 78, wide = 12, gap = if K.low then 11 else 6 })
 	K.every(function(t: number)
-		run1(t)
+		run1(if t < CUT1 then t else 1e6) -- (gone with the shot it is in)
 		run2(t)
 	end)
 	local C = origin + V(0, 250, -90)

@@ -165,6 +165,12 @@ Rig.run("island_menu_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 				safe()
 				return stage() == want
 			end, 90) and R.run == run, "act " .. act .. ": the same island goes on", stage())
+			if act == 3 then
+				check(until_(function()
+					safe()
+					return films(m2).stair
+				end, 30), "and the mountain splits")
+			end
 		end
 		R.stop()
 		t.wait(6)
