@@ -234,7 +234,8 @@ return function(Pack: any, K: any)
 		local id = tostring(m.id or "") .. ":" .. g.chainN .. ":" .. math.floor(now * 10)
 		T.fx(ctx, { what = "packline", at = v3((a + b) / 2), id = id, a = m.model, b = mate.model, from = v3(a), to = v3(b), way = v3(-away), set = CHAIN.set, wait = CHAIN.wait, run = run / CHAIN.speed, speed = CHAIN.speed, c = TINT[family], kind = LINE[family] or "spark" })
 		local function snap(why: string)
-			T.fx(ctx, { what = "packlineoff", at = v3((rootOf(m) or rootOf(mate)).CFrame.Position), id = id, why = why, c = TINT[family] })
+			local r = rootOf(m) or rootOf(mate) -- (neither: both are gone, and so is the hall perhaps)
+			T.fx(ctx, { what = "packlineoff", at = v3(if r then r.CFrame.Position else (a + b) / 2), id = id, why = why, c = TINT[family] })
 		end
 		local hit: { [any]: boolean } = {}
 		local stand: { [any]: number }, air: { [any]: number } = {}, {}
