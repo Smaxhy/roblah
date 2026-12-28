@@ -356,8 +356,8 @@ def _(d):  # one line of rain, and the four that were falling beside it
 @w("isaura_face_in_the_glass", "prism", 5)
 def _(d):  # a pane out of the rain with somebody asleep in it. The somebody is never you
     rain(d)
-    d.col("night", (54, 78, 140), "SmoothPlastic", 0.16).col("skin", (238, 246, 255))
-    d.soft.add("skin")
+    d.col("night", (96, 142, 216), "SmoothPlastic", 0.1).col("skin", (238, 246, 255))
+    d.soft |= {"skin", "night"}
     p = FL(d, "Core", (0, 0.1, 0), sway=(4, 0, 7), bob=0.05, period=4.2)
     F_ = lambda o, t=0.05, b=0.03, rim=0.02, holes=(): FP(o if area2(o) > 0 else o[::-1], t, b, rim, holes).rot("y", 90)
     # (the pane: a drop seen from its flat side, its tail up)
@@ -372,7 +372,7 @@ def _(d):  # a pane out of the rain with somebody asleep in it. The somebody is 
         d.add("clear", both(FP(ST([(y0 - 0.18, -0.34), (y0 + 0.14, 0.12)], [w_, w_ * 0.8]), 0.012, 0.01, 0.01).rot("y", 90).move(z=0.055)), pivot=p, tone=0.9)
     # (a sleeping face: eyes shut, almost smiling, one drop on its cheek)
     face = [(-0.36 + 0.31 * math.cos(b) + 0.27, 0.24 * math.sin(b) * (1.0 - 0.18 * (math.cos(b) < 0) * -math.cos(b))) for b in [TAU * i / 18 for i in range(18)]]
-    d.add("skin", both(relief(face if area2(face) > 0 else face[::-1], [(-0.09, 0.0, 0.07)], [], rim=0.0, two=False).rot("y", -90).move(z=0.05)), pivot=p)
+    d.add("skin", both(relief(face if area2(face) > 0 else face[::-1], [(-0.09, 0.0, 0.07)], [], rim=0.0, two=False).rot("y", -90).paint(lambda c, n, t: (1.0, 1.0, 1.0) if c[1] > -0.16 else (0.93, 0.95, 1.0)).move(z=0.05)), pivot=p)
     eye = lambda s, z: [(s * (0.11 + 0.055 * math.cos(b)), -0.045 - 0.035 * math.sin(b), z) for b in [math.pi * i / 6 for i in range(7)]]
     for s in (1, -1):
         for sd in (1, -1):
