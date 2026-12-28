@@ -123,5 +123,110 @@
 "tris": 3224,
 "parts": 8,
 "boxes": 14
+},
+"fair_mallet": {
+"tris": 696,
+"parts": 6,
+"boxes": 14
+},
+"flagpole_lance": {
+"tris": 592,
+"parts": 6,
+"boxes": 10
+},
+"pot_lids": {
+"tris": 1014,
+"parts": 6,
+"boxes": 7
+},
+"skipping_rope": {
+"tris": 678,
+"parts": 6,
+"boxes": 9
+},
+"chalk_glove": {
+"tris": 1976,
+"parts": 20,
+"boxes": 14
+},
+"wing_mirror": {
+"tris": 456,
+"parts": 6,
+"boxes": 5
+},
+"harbor_cutlass": {
+"tris": 968,
+"parts": 8,
+"boxes": 14
+},
+"icicle_dagger": {
+"tris": 894,
+"parts": 5,
+"boxes": 12
+},
+"chainring_stars": {
+"tris": 2064,
+"parts": 5,
+"boxes": 6
+},
+"heron_quill": {
+"tris": 1136,
+"parts": 5,
+"boxes": 14
+},
+"kite_bow": {
+"tris": 824,
+"parts": 12,
+"boxes": 14
+},
+"three_small_slimes": {
+"tris": 1346,
+"parts": 14,
+"boxes": 14
+},
+"suitcase_buckler": {
+"tris": 1972,
+"parts": 13,
+"boxes": 14
+},
+"snow_shovel": {
+"tris": 760,
+"parts": 7,
+"boxes": 13
+},
+"acorn_beads": {
+"tris": 1644,
+"parts": 6,
+"boxes": 8
+},
+"ceiling_lamp": {
+"tris": 1264,
+"parts": 7,
+"boxes": 14
+},
+"rainline": {
+"tris": 1856,
+"parts": 7,
+"boxes": 9
+},
+"school_slate": {
+"tris": 876,
+"parts": 11,
+"boxes": 14
+},
+"fishbone_longbow": {
+"tris": 2592,
+"parts": 9,
+"boxes": 10
+},
+"anvil_maul": {
+"tris": 1252,
+"parts": 7,
+"boxes": 11
+},
+"moth_daggers": {
+"tris": 1344,
+"parts": 13,
+"boxes": 14
 }
 }

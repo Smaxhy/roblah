@@ -1128,7 +1128,7 @@ function Weapons.gearList(): { any }
 					unique = not (w.price and st.stars == 1 and not shiny),
 					minAge = 12, -- (a licence at twelve: what a Hunter wins or buys, a Hunter can hold)
 					rarity = if shiny then (if st.stars >= 3 then "unreal" else "legendary") else st.rarity,
-					desc = w.desc .. " (" .. Weapons.GRADES[w.grade] .. "-grade " .. (if w.element ~= "none" then string.lower(Weapons.ELEMENTS[w.element].name) .. " " else "") .. string.lower(fam.name) .. ")",
+					desc = w.desc .. (if w.where then " It only turns up in " .. w.where .. "." else "") .. " (" .. Weapons.GRADES[w.grade] .. "-grade " .. (if w.element ~= "none" then string.lower(Weapons.ELEMENTS[w.element].name) .. " " else "") .. string.lower(fam.name) .. ")",
 					clash = clash,
 					fight = if next(fight) then fight else nil,
 					look = { kind = fam.kind, color = w.c[1] },

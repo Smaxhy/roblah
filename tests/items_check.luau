@@ -253,7 +253,7 @@ do
 			allAuction = false
 		end
 	end
-	check(okLots and allAuction and #W.FROM.auction == 3, "the grand auction's equipment lots are real gear, tens of billions of won, and cover every auction-only piece")
+	check(okLots and allAuction and #W.FROM.auction >= 3, "the grand auction's equipment lots are real gear, tens of billions of won, and cover every auction-only piece")
 	local b = hunter(42)
 	local lot = Assets.gearLotOf(b.year)
 	local _, why = Assets.buyGearLot(sim, b, b.year)

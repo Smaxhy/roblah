@@ -95,6 +95,17 @@ print("        by slot:   " .. line(bySlot, W.KINDS))
 print("        by grade:  " .. line(byGrade, W.GRADES))
 print("        by rarity: " .. line(byRarity, W.RARITIES))
 -- sets
+do
+	-- (two sets once shared an id: wearing one gave the other's bonus)
+	local seen, twice = {}, {}
+	for _, s in W.sets do
+		if seen[s.id] then
+			table.insert(twice, s.id)
+		end
+		seen[s.id] = true
+	end
+	check(#twice == 0, "every set has an id of its own", table.concat(twice, ", "))
+end
 check(#W.sets >= 12 and #W.sets <= 50, "12 to 50 sets (ten more came with capes and boots, twenty with body gear) (" .. #W.sets .. ")")
 local badSets = {}
 local setPieces = 0
