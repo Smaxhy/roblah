@@ -194,7 +194,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				veils[i] = p
 			end
 			-- (low clouds of it roll along with the wind, white all through)
-			local rolls = puffs(I, K.Q(7), 5, SNOW, left, { thick = 0.8, tint = 0.05, wide = 5, flat = 3, rate = 8, tr = 0.3 })
+			local rolls = puffs(I, K.Q(7), 5, SNOW, left, { thick = 0.8, tint = 0.05, wide = 5, flat = 3, rate = 8, mat = Enum.Material.Glacier })
 			join(parts, veils)
 			join(parts, rolls)
 			local h
@@ -262,7 +262,9 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local dir = K.flat(I.dir)
 			local side = V(-dir.Z, 0, dir.X)
 			-- (one wall of it, from one side of the field to the other)
-			X.wave(P, g - dir * R, dir, R * 2.3, R * 1.7, { speed = R * 2.2 / time })
+			for j = 0, 4 do
+				X.dust(P, g + dir * R * (j * 0.45 - 0.9), R * 0.8, { n = 5, t0 = j * time * 0.18 })
+			end
 			for i = 1, K.Q(20) do
 				local across = ((i * 0.618) % 1 * 2 - 1) * R
 				local reach = sqrt(max(1, R * R - across * across))
@@ -362,7 +364,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 					else T.solid({ Name = "Snow", Gem = "boulder", Size = V(s * 1.35, s, s * 1.2), CFrame = F(FAR), Color = SNOW:Lerp(ICE, (i % 2) * 0.25), Material = Enum.Material.Glacier }, time + 1.8)
 				seat[i] = { ((i * 0.618) % 1 * 2 - 1) * w * 0.8, (i * 0.37) % 0.34, 0.72 + (i * 0.23) % 0.28 }
 			end
-			local haze = puffs(I, K.Q(6), 6, SNOW, time + 0.7, { thick = 0.9, tint = 0.1, wide = 5, flat = 3.4, rate = 14, tr = 0.3 })
+			local haze = puffs(I, K.Q(6), 6, SNOW, time + 0.7, { thick = 0.9, tint = 0.1, wide = 5, flat = 3.4, rate = 14, mat = Enum.Material.Glacier })
 			join(parts, haze)
 			local function down(k: number, across: number): Vector3
 				-- (a third of the way it is still on the peak's side)

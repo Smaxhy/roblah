@@ -532,7 +532,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		for i = 1, n do
 			local wide = (o.wide or size) * (0.8 + (i * 0.37) % 0.4)
 			local c = if i % 3 == 0 then color:Lerp(I.pal.core, o.tint or 0.3) else color:Lerp(BLACK, (i % 2) * 0.12)
-			local p = T.solid({ Name = "Cloud", Gem = "boulder", Size = V(wide, (o.flat or size * 0.5) * (0.8 + (i * 0.61) % 0.4), wide * 0.9), CFrame = F(I.at), Color = c, Material = if o.dark then Enum.Material.Slate else Enum.Material.SmoothPlastic, Transparency = o.tr or 0 }, life)
+			local p = T.solid({ Name = "Cloud", Gem = "boulder", Size = V(wide, (o.flat or size * 0.5) * (0.8 + (i * 0.61) % 0.4), wide * 0.9), CFrame = F(I.at), Color = c, Material = o.mat or (if o.dark then Enum.Material.Slate else Enum.Material.SmoothPlastic), Transparency = o.tr or 0 }, life)
 			X.fog(K.lookOf(I), p, c, size, { thick = o.thick or 0.75, rate = o.rate or 7 })
 			p.Transparency = o.tr or 0 -- (fog hides what it hangs on: this one is the cloud's own body)
 			parts[i] = p

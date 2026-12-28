@@ -141,7 +141,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 				if mp and (n[m] or 0) < 5 and clock() >= (cool[m] or 0) then
 					n[m] = (n[m] or 0) + 1
 					cool[m] = clock() + 0.42
-					quiet(c, c.hit, m, 0.13, mp + V(0, 20, 0), n[m] > 1)
+					quiet(c, c.hit, m, 0.11, mp + V(0, 20, 0), n[m] > 1)
 					table.insert(spots, { mp.X, mp.Y, mp.Z })
 				end
 			end
@@ -158,7 +158,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			c.say("blind", { at = at, radius = ab.radius, time = 0.34 })
 			c.after(0.34, function()
 				local list = H.monstersIn(at, ab.radius)
-				c.all(list, 0.46, at + V(0, 20, 0))
+				c.all(list, 0.45, at + V(0, 20, 0))
 				for _, m in list do
 					if small(m) then
 						H.stun(m, 1)

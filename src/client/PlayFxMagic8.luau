@@ -198,7 +198,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 		white = function(d, I)
 			local P = K.lookOf(I)
 			local g, R, left = floorOf(I, I.at), I.radius, d.left or 5
-			local parts = puffs(I, K.Q(15), 9, WHITE:Lerp(P.hue, 0.16), left, { thick = 0.85, tint = 0.1, wide = 8, flat = 3.4, rate = 6, tr = 0.25 })
+			local parts = puffs(I, K.Q(15), 9, WHITE:Lerp(P.hue, 0.16), left, { thick = 0.85, tint = 0.1, wide = 8, flat = 3.4, rate = 6, mat = Enum.Material.Glacier })
 			local n = #parts
 			-- (light runs about in it, never twice the same way)
 			local veins = {}
@@ -563,7 +563,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 	local function sunOf(I: any, r: number, life: number): ({ BasePart }, (Vector3, number, number) -> ())
 		local P = K.lookOf(I)
 		local parts = {}
-		local m, n = 9, 24
+		local m, n = 14, 30
 		for i = 1, m do
 			parts[i] = T.bar(FAR, FAR + UP, 1, P.hue:Lerp(P.hot, ((i - 1) / (m - 1)) ^ 0.7), life, NEON, 0)
 		end
@@ -572,6 +572,8 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 		end
 		local ring, putRing = hoopOf(18, 0.3, P.hot, life, 0)
 		join(parts, ring)
+		local heart = orb(I, r * 1.6, life, P.hue)
+		table.insert(parts, heart)
 		K.light(parts[5], P.hue, 40, 3)
 		return parts, function(at: Vector3, roll: number, big: number)
 			local cam = (game:GetService("Workspace") :: any).CurrentCamera
@@ -581,16 +583,18 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 			for i = 1, m do
 				local y = ((i - 0.5) / m * 2 - 1) * R
 				local c = sqrt(max(0.01, R * R - y * y)) * 1.06
-				local w = 2 * R / m * 1.3
+				local w = 2 * R / m * 1.5
 				parts[i].Size = V(w, w, 1)
 				T.layBar(parts[i], (cf * F(-c, y, 0)).Position, (cf * F(c, y, 0)).Position)
 			end
 			for i = 1, n do
 				local L = R * (0.42 + 0.16 * sin(roll * 4 + i * 1.9) + (i * 7 % 5) * 0.09)
 				local p = parts[m + i]
-				p.Size = V(0.9 + L * 0.34, L, 0.8)
+				p.Size = V(0.8 + L * 0.24, L, 0.8)
 				p.CFrame = cf * A(0, 0, i / n * 2 * pi + roll) * F(0, R * 0.94 + L * 0.36, 0.6)
 			end
+			heart.Size = V(1, 1, 1) * R * 1.6
+			heart.CFrame = cf * F(0, 0, R * 0.3)
 			putRing(cf, R * 1.04, -roll)
 		end
 	end
@@ -1230,7 +1234,10 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 					X.line(P, tip - dir * R * 0.42 + side * q * R * 0.6 + UP * 0.3, tip + dir * R * 0.3 + UP * 0.3, 0.4, 1.3, 0.36, { t0 = 0.05 + j * 0.06, grow = true, fold = true, color = P.hue, color1 = P.hot })
 				end
 			end
-			X.wave(P, g - dir * R, dir, far * 1.5, R * 1.3, { speed = far * 1.5 / time })
+			-- (it tears no stone out of the street: dust runs before it, and leaves)
+			for j = 0, 3 do
+				X.dust(P, g + dir * R * (j * 0.5 - 0.7), R * 0.7, { n = 5, t0 = j * time * 0.22 })
+			end
 			X.air("leaf", g + UP * 3, R, K.Q(if last then 24 else 12), P.hue)
 			if last then
 				X.blow(P, g + dir * R * 0.6 + UP, 4, { R = R })
