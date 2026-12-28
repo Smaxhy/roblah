@@ -298,14 +298,23 @@ end
 -- and so do their ceilings: with the best gear there is and every die a crit, an A-rank who never rose landed
 -- 100,568 with one cast of Thousand Knives. RANKED_MOST is the lid of that sum too; nobody but such a Hunter
 -- comes near it. had: what this cast has landed on each foe so far (a table of the cast's own) -> what lands
-function Scaling.whole(had: { [any]: number }, who: any, amount: number, rank: number, up: number?): number
+-- A Healer's cast throws lights as well (Hunter/ClassWays, Overflow: what a heal gives past full Health), and
+-- they are the cast's too: Pulse of Light came to 268,000 on one foe with them. light: this is one of those. It
+-- takes a part of what is left at most, so the move's own hits keep their room and the last light still counts
+Scaling.LIGHT_PART = 0.2
+function Scaling.whole(had: { [any]: number }, who: any, amount: number, rank: number, up: number?, light: boolean?): number
 	if rank > 5 or (up or 0) > 0 then
 		return amount
 	end
 	local was = had[who] or 0
-	local got = math.min(amount, math.max(1, Scaling.RANKED_MOST - was))
+	local left = Scaling.RANKED_MOST - was
+	local got = math.min(amount, math.max(1, if light then left * Scaling.LIGHT_PART else left))
 	had[who] = was + got
 	return got
+end
+-- is there anything left for a light to add? (none: it still flies, and says no number)
+function Scaling.lightLeft(had: { [any]: number }, who: any, rank: number, up: number?): boolean
+	return rank > 5 or (up or 0) > 0 or (Scaling.RANKED_MOST - (had[who] or 0)) * Scaling.LIGHT_PART >= 1
 end
 
 -- ── MOVES THAT KEEP WORKING (fields, storms, constructs, whole hosts) ──

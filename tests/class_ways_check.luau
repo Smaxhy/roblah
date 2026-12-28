@@ -401,6 +401,44 @@ step1("healer", 1, function()
 	local g = gain(function() heal(0.06) end)
 	return marks == v.marks and lost(m) - was > unit() * v.burst * v.marks * 0.7 and g > v.burstMp * 2 and m.model:GetAttribute("DawnMarks") == 0, "string ends leave marks, a heal bursts them for damage and MP"
 end)
+-- (a cast's lights are the cast's: past its lid on that foe, Scaling.whole, they fly and add nothing)
+for _, rank in { 5, 6 } do
+	step1("healer", rank, function()
+		local m = foe(10)
+		local most = L.require(shared.Hunter.Scaling).RANKED_MOST
+		-- what one heal throws: how many lights flew, how many numbers were said, what it cost the foe
+		local function thrown(cast: any?): (number, number, number)
+			clock(3)
+			hum().Health = hum().MaxHealth
+			local at, was = #env.serverLog.all + 1, lost(m)
+			H.nextOf = cast
+			H.as(player, H.healPlayer, me(), 0.15)
+			clock(0.4)
+			local flew, said = 0, 0
+			for i = at, #env.serverLog.all do
+				local e = env.serverLog.all[i]
+				if e.fx == "dmg" and e.kind == "monster" then
+					said += 1
+				elseif e.fx == "proc" and e.kind == "chain" then
+					flew += 1
+				end
+			end
+			return flew, said, lost(m) - was
+		end
+		local f0, s0, free = thrown(nil)
+		local open, tight, full = {}, { [m] = most - 1000 }, { [m] = most }
+		local f1, s1, first = thrown(open)
+		local f2, s2, near_ = thrown(tight)
+		local f3, s3, none = thrown(full)
+		local f4, _, after = thrown(nil)
+		local flies = f0 > 0 and f1 > 0 and f2 > 0 and f3 > 0 and f4 > 0 and s0 > 0 and s1 > 0 and s2 > 0
+		local text = string.format("%d alone, %d in a cast, %d with 1,000 left, %d with none (%d flew, %d numbers), %d by another heal after", free, first, near_, none, f3, s3, after)
+		if rank == 6 then
+			return flies and near(near_, free, free * 0.3) and near(none, free, free * 0.3) and s3 > 0, "an S-rank's lights have no lid: " .. text
+		end
+		return flies and near(first, free, free * 0.3) and (open[m] or 0) > 0 and near(near_, 200, 3) and none == 0 and s3 == 0 and near(after, free, free * 0.3), "a cast's lights count into its lid, and past it they fly without a number: " .. text
+	end)
+end
 step1("healer", 2, function()
 	local v = C.of.healer.v
 	hum().Health = hum().MaxHealth * 0.2

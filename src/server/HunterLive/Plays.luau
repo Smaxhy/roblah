@@ -165,9 +165,12 @@ function Plays.install(H: any): any
 			end
 			H.fx("play", m)
 		end
+		-- (as the one who cast it, and as this cast: what it heals is this cast's own. HunterLive/init, as)
 		local function as(fn: any, ...)
+			H.nextOf = c.landed
 			return H.as(c.player, fn, ...)
 		end
+		c.as = as
 		-- later, if they're still standing
 		function c.after(t: number, fn: any)
 			task.delay(t, function()
@@ -2638,6 +2641,7 @@ function Plays.install(H: any): any
 			elseif now > e.untilT or not e.c.fine() then
 				table.remove(list, i)
 			else
+				H.nextOf = e.c.landed
 				local ok, keep = pcall(H.as, player, e.fn, ...)
 				if not ok then
 					warn("[Plays] " .. tostring(e.id) .. " (" .. what .. "): " .. tostring(keep))
@@ -2702,7 +2706,7 @@ function Plays.install(H: any): any
 		if c.ab.heal and not c.ab.mercy then
 			local list = if c.ab.allies then H.playersIn(c.root.Position, 22) else { { player = c.player, hum = c.h, root = c.root } }
 			for _, p in list do
-				H.healPlayer(p, c.ab.heal)
+				c.as(H.healPlayer, p, c.ab.heal)
 			end
 			-- (and the party's own Hunters, who bleed like anybody)
 			if c.ab.allies then
@@ -2712,7 +2716,10 @@ function Plays.install(H: any): any
 			end
 		end
 		-- (one that breaks says so once and leaves the Hunter free to act)
+		local was = H.healOf
+		H.healOf = c.landed
 		local ok, err = pcall(fn, c, c.ab, c.ab.form)
+		H.healOf = was
 		if not ok then
 			warn("[Plays] " .. tostring(c.ab.id) .. " (" .. tostring(c.ab.play) .. " " .. tostring(c.ab.form) .. "): " .. tostring(err))
 		end
@@ -2738,6 +2745,7 @@ function Plays.install(H: any): any
 		end
 		e.nextAt = now + 0.12
 		w[slot] = nil
+		H.nextOf = e.c.landed
 		local keep = H.as(player, e.fn, aim)
 		if keep and w[slot] == nil and now < e.untilT then
 			w[slot] = e
@@ -2755,6 +2763,7 @@ function Plays.install(H: any): any
 		end
 		w[slot] = nil
 		if e.c.fine() then
+			H.nextOf = e.c.landed
 			H.as(player, e.fn, aim)
 		end
 		return true
@@ -2779,7 +2788,10 @@ function Plays.install(H: any): any
 			if now > b.untilT or not b.c.fine() then
 				table.remove(list, i)
 			else
+				local was = H.healOf
+				H.healOf = b.c.landed
 				local ok, keep = pcall(b.fn, m, amount, basic)
+				H.healOf = was
 				if not ok then
 					warn("[Plays] " .. tostring(b.id) .. ": " .. tostring(keep))
 				end
@@ -2801,7 +2813,10 @@ function Plays.install(H: any): any
 			if now > g.untilT or not g.c.fine() then
 				table.remove(list, i)
 			elseif amount > 0 then
+				local was = H.healOf
+				H.healOf = g.c.landed
 				local ok, x = pcall(g.fn, m, amount)
+				H.healOf = was
 				if ok and type(x) == "number" then
 					amount = math.clamp(x, 0, amount)
 				elseif not ok then
