@@ -74,7 +74,7 @@ CalledBodies.MOVES = {
 	mo_bloom_spring_guardian = "treant", mo_host_marching_host = "host",
 	sc_beastcaller_call_hound = "hound", sc_beastcaller_call_wolf = "wolf", sc_beastcaller_call_bear = "bear", sc_beastcaller_great_stag = "stag",
 	sc_beastcaller_knight_call = "knight", sc_beastcaller_host_horn = "knight", sc_beastcaller_legion_banner = "knight", sc_beastcaller_legion_charge = "rider",
-	sc_beastcaller_pack_circle = "cub", sc_beastcaller_beast_banner = "wolf", sc_beastcaller_war_pack = "wolf", sc_wildheart_great_herd = "herd",
+	sc_beastcaller_pack_circle = "cub", sc_beastcaller_beast_banner = "wolf", sc_beastcaller_banner_of_hosts = "host", sc_beastcaller_war_pack = "wolf", sc_wildheart_great_herd = "herd",
 	sc_beastcaller_hawk_flight = "hawk", sc_beastcaller_whistle_hawk = "hawk", sc_beastcaller_the_host_marches = "host", sc_beastcaller_wild_court = "court",
 	sc_iron_breaker_forged_skin = "iron", sc_bulwark_hold_the_line = "iron", sc_lifebinder_living_grove = "treant", sc_rimeblade_snow_coat = "snow_bear",
 	sc_sentinel_living_stone = "golem", sc_sentinel_stone_court = "golem", sc_wildheart_spirit_pack = "wolf", sc_wildheart_stampede = "herd",

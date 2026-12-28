@@ -9,6 +9,7 @@
 		march    riders: foes driven into one heap, them with it
 		         column: eight before them, a wall that walks
 		         waves:  five ranks out of a gate, each where they aim as it leaves
+		         banner: every blow of theirs brings a knight to it, and then all of them charge
 
 	Nobody called is a creature of the place: nothing can strike them, and they are gone with the play.
 ]]
@@ -648,6 +649,100 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 				return true
 			end
 			salute(rank(aim, ab.count - sent))
+			return false
+		end)
+	end
+
+	-- the banner: a host that gathers while they fight, and is let go once
+	function MARCH.banner(c: any, ab: any)
+		local look = c.look
+		local at = c.root.Position + look * 5
+		local n, t, nextAt, over = 0, 0, 0, false
+		local first = H.monstersIn(at, ab.radius * 0.6)
+		c.all(first, 0.16, at)
+		toss(first, at)
+		c.say("plant", { at = at, dir = look, left = ab.duration + 2.6, radius = ab.radius, k = ab.count, targets = T.spotsOf(first) })
+		local function join()
+			if over or n >= ab.count then
+				return
+			end
+			n += 1
+			nextAt = t + 1.8
+			c.say("arrive", { at = at, dir = look, k = n })
+			c.show({ pips = n, of = ab.count })
+		end
+		join()
+		local soon = 0
+		c.onBlow(ab.duration, function(_m: any, _amount: number, _basic: boolean)
+			if not c.mine and t >= soon then
+				soon = t + 0.35
+				join()
+			end
+			return not over
+		end)
+		-- (half of what a banner that only stands there would give: this one also fights)
+		local might = { dmg = 1 + ((ab.buff and ab.buff.dmg or 1.2) - 1) * 0.5 }
+		local function charge(aim: any?)
+			if over then
+				return
+			end
+			over = true
+			c.stopWaiting()
+			local to = aimed(c, aim, ab.range)
+			local way = to - at
+			local dir = if way.Magnitude > 4 then flat(way) else T.facing(c)
+			local len = math.max(20, H.clearDistance(at, dir, math.min(ab.range, level(to, at) + 12)))
+			local time = len / 50
+			local b = at + dir * len
+			c.say("charge", { at = at, to = b, dir = dir, width = ab.width, time = time, k = n })
+			local share = 0.3 + 0.07 * n
+			local met, s = {}, 0
+			c.run(time + 0.05, 0.1, function()
+				s += 0.1
+				for _, m in H.along(at, dir, len * math.min(1, s / time), ab.width) do
+					if not met[m] then
+						met[m] = true
+						c.hit(m, share, at)
+						shove(m, at, 60)
+					end
+				end
+				return true
+			end, function()
+				local list = H.monstersIn(b, ab.radius)
+				c.all(list, 0.03 * n, b)
+				toss(list, b)
+				c.say("heap", { at = b, radius = ab.radius * (0.5 + 0.0625 * n), k = 2, targets = T.spotsOf(list) })
+				c.after(1, function()
+					c.say("gone", { at = b })
+				end)
+			end)
+		end
+		c.run(ab.duration, 0.25, function(_left: number, e: any)
+			if over then
+				return false
+			end
+			t += 0.25
+			e.k = (e.k or 0) + 1
+			if t >= nextAt then
+				join() -- (they come without a blow too, only slower)
+			end
+			if e.k % 4 == 1 then
+				for _, f in friends(c, at, ab.radius, true) do
+					if f.p then
+						H.addBuff(f.p.player, might, 1.4)
+					else
+						H.buffNpc(f.n, might, 1.4)
+					end
+				end
+			end
+			return true
+		end, function(ok: boolean)
+			if ok and not over then
+				charge(nil)
+			end
+		end)
+		c.again(ab.duration - 0.1, "CHARGE", function(aim)
+			charge(aim)
 			return false
 		end)
 	end
