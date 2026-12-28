@@ -75,8 +75,9 @@ local function wornPieces(ch: any, look: string): any
 	return { list = list, frame = turn + mid / n }
 end
 -- what is on the weapon between two heights along it, out from the hand
-local function heldPieces(ch: any, from: number, to: number, only: ((Vector3, any) -> boolean)?): any
-	local grip = ch and (ch:FindFirstChild("WeaponKitGrip", true) or ch:FindFirstChild("WeaponKitBlade", true))
+-- (pivot: only what hangs from it, upright as it hangs)
+local function heldPieces(ch: any, from: number, to: number, pivot: string?): any
+	local grip = ch and if pivot then ch:FindFirstChild(pivot, true) else (ch:FindFirstChild("WeaponKitGrip", true) or ch:FindFirstChild("WeaponKitBlade", true))
 	if not grip then
 		return nil
 	end
@@ -85,7 +86,7 @@ local function heldPieces(ch: any, from: number, to: number, only: ((Vector3, an
 	for _, d in ch:GetDescendants() do
 		if d:IsA("BasePart") and d.Transparency < 0.95 and (string.sub(d.Name, 1, 9) == "WeaponKit" or string.sub(d.Name, 1, 11) == "WeaponBlock") then
 			local rel = frame:PointToObjectSpace(d.CFrame.Position)
-			if rel.Y >= from and rel.Y <= to and rel.Magnitude < 9 and d.Size.Y < 3.4 and (not only or only(rel, d)) then
+			if rel.Y >= from and rel.Y <= to and rel.Magnitude < (if pivot then 2.2 else 9) and d.Size.Y < 3.4 then
 				table.insert(list, d)
 			end
 		end
@@ -205,7 +206,7 @@ local function lend(ch: any, look: string, seconds: number)
 	end)
 end
 -- a folded paper bird along f(t): two wings that beat, and a body between them
-local PAPER, INK = Color3.fromRGB(244, 240, 226), Color3.fromRGB(196, 206, 226)
+local PAPER, INK = Color3.fromRGB(216, 208, 190), Color3.fromRGB(150, 164, 196)
 local function paperBird(P: any, f: (number) -> Vector3, life: number, size: number)
 	for _, k in { -1, 1 } do
 		X.part(P, Enum.PartType.Wedge, { Name = "PaperWing", Size = V(0.06, 0.9, 1.1) * size, CFrame = F(f(0)), Color = if k == 1 then PAPER else INK, Material = Enum.Material.SmoothPlastic }, life, function(p, u)
@@ -394,10 +395,7 @@ ON.light = function(d, P, at)
 	local key = tostring(d.player) .. ":" .. tostring(d.id)
 	local life = tonumber(d.left) or 10
 	local g = V(at.X, P.floor + 2.1, at.Z)
-	local lamp = ch and ch:FindFirstChild("WeaponPivotLamp", true)
-	local from = heldPieces(ch, -9, 9, function(_, p)
-		return lamp ~= nil and (p.CFrame.Position - lamp.CFrame.Position).Magnitude < 1.1
-	end)
+	local from = heldPieces(ch, -9, 9, "WeaponPivotWeight")
 	local rec: any = { on = true, at = g }
 	lights[key] = rec
 	rec.c = act(from, life, function(t)
@@ -688,6 +686,10 @@ ON.warm = function(d, P, at)
 	local r = tonumber(d.radius) or 24
 	X.ring(P, at, r * 0.7, { up = false })
 	X.ring(P, at, r * 0.4, { t0 = 0.08 })
+	for i = 1, if P.low then 4 else 9 do
+		local w = ring(i, 9, 0.2)
+		X.line(P, V(at.X, P.floor, at.Z) + w * 2, V(at.X, P.floor, at.Z) + w * r * 0.5 + UP * 1.2, 0.6, 0.04, 0.6, { t0 = i * 0.02, grow = true, bend = ring(i + 2, 9) * 2, color = P.hue, color1 = P.hot, tr = 0.1, bright = 3 })
+	end
 	X.petals(P, at + UP, 5, if P.low then 5 else 12, { rise = 4, life = 1.1 })
 end
 -- a ring of mushrooms
