@@ -228,6 +228,7 @@ Dungeon.Ready = require(script.Parent:WaitForChild("GateReady")) :: any
 Dungeon.First = require(script.Parent:WaitForChild("DungeonFirst")) :: any
 -- (the one thing a layout is remembered by: a flood, a lift, a star through the roof)
 Dungeon.Show = require(script.Parent:WaitForChild("DungeonShow")) :: any
+Dungeon.Last = require(script.Parent:WaitForChild("DungeonLast")) :: any
 Dungeon.Ride = require(script.Parent:WaitForChild("DungeonRide")) :: any
 local function twist(inst: any, key: string, base: number): number
 	local v = base
@@ -1881,6 +1882,12 @@ function Dungeon.install(L: any)
 		end
 		if room.turn and D.turns then
 			D.turns.wake(inst, room, os.clock())
+		end
+		if D.last then
+			local okL, errL = pcall(D.last.wake, inst, room, os.clock())
+			if not okL then
+				warn("[Dungeon] what hangs over the hall: " .. tostring(errL))
+			end
 		end
 	end
 	G.fill = fill
@@ -4130,7 +4137,7 @@ function Dungeon.install(L: any)
 	function D.openChest(chest: any, player: Player): boolean
 		local inst = chest.inst
 		local big = chest.big
-		if byPlayer[player] ~= inst or chest.opened[player] then
+		if byPlayer[player] ~= inst or chest.opened[player] or chest.locked then
 			return false
 		end
         if inst.players[player]~="in" then return false end
@@ -4790,6 +4797,9 @@ function Dungeon.install(L: any)
 			pcall(Npcs.removeResponder, r)
 		end
 		inst.extras = {}
+		if D.last then
+			pcall(D.last.stop, inst)
+		end
 		for _, c in inst.chests or {} do
 			pcall(function()
 				c.model:Destroy()
@@ -6490,6 +6500,9 @@ function Dungeon.install(L: any)
 			if room.turn and D.turns then
 				D.turns.step(inst, room, now, dt)
 			end
+			if room.last and D.last then
+				D.last.step(inst, room, now)
+			end
 			stepAffixes(inst, room, now, dt)
 		end
 		local waveLeft = 0
@@ -7946,12 +7959,19 @@ function Dungeon.install(L: any)
 			end
 			rewardCrystals(inst, at, 2, floorY)
 		elseif room.event ~= "rest" and room.event ~= "collapse" and room.event ~= "quiet" and room.event ~= "rules" and room.event ~= "ride" then
-			-- sometimes a hall leaves a chest (about as many in a long Gate as in a short one)
-			if ((inst.id * 11 + room.index * 17) % 100) < (inst.chestOdds or 40) then
+			-- sometimes a hall leaves a chest (about as many in a long Gate as in a short one); mostly it has been
+			-- hanging over the hall all along (room.prized: server/HunterLive/DungeonLast)
+			if room.prized == nil and ((inst.id * 11 + room.index * 17) % 100) < (inst.chestOdds or 40) then
 				pcall(spawnChest, inst, at + Vector3.new(0, 0, 6), floorY, false)
 			end
 		end
 		freeCaptive(inst, room)
+		if D.last then
+			local okL, errL = pcall(D.last.cleared, inst, room)
+			if not okL then
+				warn("[Dungeon] the last hall: " .. tostring(errL))
+			end
+		end
 		inst.state = "cleared"
 		if room.door then
 			local dp = room.door.Position
@@ -8204,6 +8224,11 @@ function Dungeon.install(L: any)
 		D.goals = DungeonGoals.install(hands)
 		D.edgeHurt = hands.hurt
 		D.turns = Dungeon.Turns.install(hands)
+		D.last = Dungeon.Last.install(setmetatable({
+			outdoors = function(inst: any, room: any?): boolean
+				return Builder ~= nil and Builder.describe((room and room.layout.place) or inst.theme).outdoors == true
+			end,
+		}, { __index = hands }))
 		D.show = Dungeon.Show.install(setmetatable({
 			outdoors = function(inst: any, room: any?): boolean
 				return Builder ~= nil and Builder.describe((room and room.layout.place) or inst.theme).outdoors == true

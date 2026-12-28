@@ -63,7 +63,7 @@ if WHAT == "live" then
 					break
 				end
 				local s = room.ride
-				if s and s.phase == "go" and meanwhile and os.clock() - s.t0 > 1 then
+				if s and s.phase == "go" and meanwhile and t.h.now() - s.t0 > 1 then
 					all = meanwhile(inst, all)
 					meanwhile = nil
 				end

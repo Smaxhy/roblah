@@ -1,5 +1,6 @@
 --[[
-	THE BIG THINGS ONLY ONE PLACE DOES, as they look and sound (server/HunterLive/DungeonOwnMore).
+	THE BIG THINGS ONLY ONE PLACE DOES, as they look and sound (server/HunterLive/DungeonOwnMore), and what
+	you see before you have it (server/HunterLive/DungeonLast): "prize", "knock", "way".
 
 	The server says where in its round a thing is, and says it again every few seconds; here it is moved every
 	frame by the same sum, so what strikes is what you see strike. Nothing here can be touched.
@@ -9,6 +10,9 @@
 		                             "tide"   { at, size, stones, warn, cross, stay, color }
 		                             "hop"    { at, player, up, color }
 		                             "over"   that hall's is done with
+		                             "prize"  { at, up, fall }: the chest over the hall comes down
+		                             "knock"  { at, look, n }: something hits the boss's door from inside
+		                             "way"    { list, wait, gap }: the fires up to that door, a pair at a time
 ]]
 local Players = game:GetService("Players")
 local CombatFx: any = require(script.Parent:WaitForChild("CombatFx") :: ModuleScript)
@@ -310,6 +314,66 @@ function CUE.hop(d: any, _H: any)
 			root.AssemblyLinearVelocity = V3(v.X, d.up, v.Z)
 		end
 	end
+end
+-- ── what you see before you have it ──
+-- art: gold, and the red heat behind a boss's door
+local GOLD, HEAT = rgb(255, 206, 110), rgb(255, 96, 58)
+function CUE.prize(d: any, _H: any)
+	local at = T.v3(d.at)
+	T.sound("chain.rattle", at + V3(0, d.up, 0), 1.2, 1.2)
+	local done = false
+	T.run("prize" .. tostring(d.at[3]), nil, function(t: number)
+		if t < d.fall then
+			return false
+		end
+		if not done then
+			done = true
+			T.shake(at, 0.5, 70)
+			T.sound("metal.clang", at, 1, 0.8)
+			T.sound("bell.chime", at, 1.1, 1.2)
+			pcall(CombatFx.dust, at + V3(0, 0.6, 0), 3, 14)
+			pcall(CombatFx.groundRing, at + V3(0, 0.3, 0), GOLD, 12, { dust = true })
+			pcall(CombatFx.sparks, at + V3(0, 3, 0), GOLD, 26)
+			pcall(CombatFx.debris, at + V3(0, 3, 0), 10, GOLD, 8, 0.9)
+		end
+		return true
+	end)
+end
+function CUE.knock(d: any, _H: any)
+	local at, look = T.v3(d.at), T.v3(d.look)
+	local face = at + V3(0, 8, 0) - look * 2.5
+	T.sound("gate.whomp", at, 1.3, 0.62)
+	T.sound("boss.boom", at, 0.7, 0.8)
+	T.shake(at, 0.55, 190)
+	pcall(CombatFx.flash, face, HEAT, 3.4)
+	pcall(CombatFx.sparks, face, HEAT, 14)
+	pcall(CombatFx.dust, at + V3(0, 1, 0) - look * 3, 4, 18)
+	pcall(CombatFx.debris, at + V3(0, 15, 0) - look * 3, 6, rgb(120, 112, 106), 9, 0.9)
+	if d.n % 3 == 0 then
+		T.sound("boss.growl", at, 1, 0.7)
+	end
+end
+function CUE.way(d: any, _H: any)
+	local n, lit = math.floor(#d.list / 2), 0
+	local last = T.v3(d.list[#d.list])
+	T.run("way" .. tostring(d.at[3]), nil, function(t: number)
+		while lit < n and t >= d.wait + lit * d.gap do
+			for s = 1, 2 do
+				local at = T.v3(d.list[lit * 2 + s])
+				pcall(CombatFx.flash, at, GOLD, 2.2)
+				pcall(CombatFx.sparks, at, GOLD, 8)
+			end
+			T.sound("fire.whoosh", T.v3(d.list[lit * 2 + 1]), 1.1, 0.85 + lit * 0.14)
+			lit += 1
+		end
+		if t < d.wait + n * d.gap + 0.35 then
+			return false
+		end
+		-- (and whatever is up there has seen them lit)
+		T.sound("boss.growl", last, 1.5, 0.6)
+		T.shake(last, 0.4, 160)
+		return true
+	end)
 end
 function CUE.over(d: any)
 	local g = T.going[keyOf(d)]

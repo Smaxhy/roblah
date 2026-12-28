@@ -161,6 +161,7 @@ local Scenes: any = require(script.Parent:WaitForChild("DungeonScenes") :: Modul
 local Spaces: any = require(script.Parent:WaitForChild("DungeonSpaces") :: ModuleScript)
 local Shift: any = require(script.Parent:WaitForChild("DungeonShift") :: ModuleScript)
 local Stands: any = require(script.Parent:WaitForChild("DungeonStands") :: ModuleScript)
+DungeonBuilder.Last = require(script.Parent:WaitForChild("DungeonLast") :: ModuleScript) :: any
 DungeonBuilder.Forks = require(script.Parent:WaitForChild("DungeonForks") :: ModuleScript) :: any
 local Drops: any = require(script.Parent:WaitForChild("DungeonDrops") :: ModuleScript) :: any -- (a floor that ends in places)
 DungeonBuilder.Drops = Drops
@@ -5997,6 +5998,9 @@ function DungeonBuilder.build(spec: any): any
 				local z0 = room.zNear - room.D - WT
 				-- (a Double Dungeon's stair down is the Hollow's already)
 				stair(b, if room.stoneDoor then (nxt.S or S) else S, room.cx, z0, nxt.zNear + WT, room.floorY, nxt.floorY)
+				if nxt.kind == "boss" and not room.stoneDoor then
+					room.fires = DungeonBuilder.Last.fires(b, room.cx, z0, nxt.zNear + WT, room.floorY, nxt.floorY, PW)
+				end
 			end
 			if room.climbAfter then
 				spiral(b, S, room, room.climbAfter.rise, room.climbAfter.s, room.climbAfter.ex)
@@ -6320,7 +6324,7 @@ function DungeonBuilder.build(spec: any): any
 			ledge = ledge,
 			highSpawns = high,
 			hazards = extra.hazards,
-			ride = room.ride, wide = room.wide, fork = room.fork, pits = Drops.world(room),
+			ride = room.ride, wide = room.wide, fork = room.fork, pits = Drops.world(room), fires = room.fires,
 			-- (a boss's room: what wakes in its floor, and the pillars that can come down)
 			sleeping = room.sleeping,
 			standing = room.standing,

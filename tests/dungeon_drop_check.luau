@@ -77,7 +77,7 @@ if WHAT == "live" then
 				local list = t.h.require(t.h.serverRoot.HunterLive.DungeonFall).ground(inst)
 				return t.h.require(t.h.serverRoot.HunterLive.DungeonFall).under(list, p) ~= nil
 			end,
-			now = os.clock,
+			now = t.h.now,
 		}
 		local m = small()
 		t.check(m ~= nil, "there is an ordinary one of them")
@@ -124,7 +124,7 @@ if WHAT == "live" then
 			local hp, dropped = far.hum.Health, inst.dropped or 0
 			local lost = {}
 			for k = 1, 3 do
-				far.overAt, far.lastBy = os.clock(), mina.p
+				far.overAt, far.lastBy = t.h.now(), mina.p
 				far.model:PivotTo(t.CFrame.new(hole))
 				t.wait(1)
 				lost[k] = (hp - far.hum.Health) / far.hum.MaxHealth
@@ -198,7 +198,7 @@ if WHAT == "live" then
 			t.check(w.hum.Health > 0 and w.hum.Health >= hp * 0.99 and p.Y > L.floorY - 2, "one that only walked in is put back", p)
 			-- a strong one
 			w.elite = w.elite or { id = "test" }
-			w.overAt = os.clock()
+			w.overAt = t.h.now()
 			local hp2 = w.hum.Health
 			w.model:PivotTo(t.CFrame.new(V3.new((pit.x0 + pit.x1) / 2, L.floorY - 12, (pit.z0 + pit.z1) / 2)))
 			t.wait(1)

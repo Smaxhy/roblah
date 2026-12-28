@@ -85,6 +85,17 @@ function Drops.fit(room: any)
 		local x0 = Drops.LANE
 		local x1 = math.min(W / 2 - Drops.WALK, x0 + (w or 48))
 		z0, z1 = math.max(z0, if room.index == 1 then 64 else 40), math.min(z1, D - 40)
+		-- (a way in or out that isn't in the middle of its wall: nobody has to walk round a hole to get to it)
+		for key, zEnd in { near = 0, far = D } do
+			for _, off in g[key] or {} do
+				for k = 1, 24 do
+					local x, z = off * k / 24, D / 2 + (zEnd - D / 2) * k / 24
+					if x * side > x0 - 12 and x * side < x1 + 12 and z > z0 - 12 and z < z1 + 12 then
+						return
+					end
+				end
+			end
+		end
 		if x1 - x0 >= 18 and z1 - z0 >= 22 then
 			table.insert(out, { x0 = math.min(side * x0, side * x1), x1 = math.max(side * x0, side * x1), z0 = z0, z1 = z1 })
 		end
