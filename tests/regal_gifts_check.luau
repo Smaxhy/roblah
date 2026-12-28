@@ -127,6 +127,10 @@ local function dress(lord: string, class: string, stats: number?): (any, any, nu
 	local id = Regalia.ARM[lord][class]
 	local w = Weapons.byId[id]
 	rig.dress({ class = class, rank = math.max(5, w.grade), kind = "typical", stats = stats or 0.75, weapon = Weapons.gearId(id, 2, false, nil) })
+	-- (vitality isn't a number of its own in a fight: it is read from the life's Health, and from the points put
+	-- into it. So a shield, whose first letter it is, gets there with points)
+	rig.life.trained = rig.life.trained or {}
+	rig.life.trained.vitality = if w.family == "shieldspear" then math.floor(560 * ((stats or 0.75) - 0.35)) else nil
 	player.Character:PivotTo(CF.new(3000, 4, 3000))
 	for _ = 1, 3 do
 		env.tick(0.5)

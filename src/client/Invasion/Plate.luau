@@ -82,8 +82,10 @@ function Plate.new(env: any): any
 			(require(ui:WaitForChild("ItemPreview")) :: any).item(stage, item.id, { size = UDim2.fromScale(1, 1), frame = false, tag = false, zIndex = 3, speed = 1.1 })
 		end)
 		local x = px + 20
-		word({ Name = "From", Position = O(x, 12), Size = U(1, -x - 12, 0, 18), TextSize = TY.label, TextColor3 = lord.glow, Text = string.upper(lord.name) .. " LEFT THIS BEHIND", ZIndex = 3, Parent = inside })
-		word({ Name = "Name", Position = O(x, 30), Size = U(1, -x - 12, 0, 50), FontFace = FN.display, TextSize = TY.title, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Center, Text = tostring(item.name or ""), ZIndex = 3, Parent = inside })
+		-- (a long name on an upright phone: three smaller lines, never one that is cut off)
+		local long = size.X.Offset < 400 and #tostring(item.name or "") > 22
+		word({ Name = "From", Position = O(x, 12), Size = U(1, -x - 12, 0, 18), TextSize = TY.label, TextColor3 = lord.glow, Text = "LEFT BY " .. string.upper(lord.name), ZIndex = 3, Parent = inside })
+		word({ Name = "Name", Position = O(x, 30), Size = U(1, -x - 12, 0, 50), FontFace = FN.display, TextSize = if long then TY.body else TY.title, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Center, Text = tostring(item.name or ""), ZIndex = 3, Parent = inside })
 		word({ Name = "What", Position = O(x, 82), Size = U(1, -x - 12, 0, h - 90), FontFace = FN.uiMedium, TextSize = TY.label, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Text = tostring(item.text or ""), ZIndex = 3, Parent = inside })
 		-- and in front of it
 		local slit = new("Frame", { Name = "Slit", BackgroundColor3 = WHITE, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = O(0, 2), ZIndex = 5, Parent = row }, {

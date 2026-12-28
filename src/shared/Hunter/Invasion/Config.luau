@@ -51,8 +51,8 @@ Config.level = { above = 0.3, below = 0.35 }
 -- many more count (a big crowd gets more of them instead); body: the same for the pack. A wave is about half a
 -- minute, whether you are one or fifteen (tests/invasion_play_check -- 3 corrow waves).
 Config.waves = {
-	{ down = 2, bosses = { 1, 0.2 }, pack = { 5, 1 }, scale = 2.1, toughness = { 70, 80, 4.6 }, body = { 8.4, 7.6, 4.6 } },
-	{ down = 1, bosses = { 1, 0.3 }, pack = { 5, 1 }, scale = 2.4, toughness = { 25, 23, 4.8 }, body = { 4, 3.1, 4.8 } },
+	{ down = 2, bosses = { 1, 0.2 }, pack = { 5, 1 }, scale = 2.1, toughness = { 70, 80, 6 }, body = { 8.4, 7.6, 6 } },
+	{ down = 1, bosses = { 1, 0.3 }, pack = { 5, 1 }, scale = 2.4, toughness = { 25, 23, 7 }, body = { 4, 3.1, 7 } },
 	{ down = 0, bosses = { 2, 0.25 }, pack = { 6, 1.1 }, scale = 2.7, toughness = { 9, 11.5, 4 }, body = { 2, 1.6, 4 } },
 }
 Config.most = { bosses = 6, pack = 20 } -- of one wave, whatever the crowd

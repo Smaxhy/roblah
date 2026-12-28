@@ -230,7 +230,8 @@ function Sky.new(env: any): any
 		local own = kit.id("sky", "crack", function()
 			-- (it doesn't come: the game's own dark is there again)
 			if S == mineS and mineS.own then
-				mineS.own.Enabled = false
+				mineS.own:Destroy()
+				mineS.own = nil
 				for _, p in mineS.hole do
 					p.Transparency = 0
 				end

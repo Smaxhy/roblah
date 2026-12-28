@@ -332,6 +332,8 @@ for _, r in rec.said do
 		for _, w in Regalia.WEAPONS do
 			name = if process.env.OWN == env.hunter("Weapons").gearId(w.id, 3, false) then w.name else name
 		end
+		local piece = env.hunter("Wearables").find(process.env.OWN)
+		name = if piece then piece.name else name
 		q.result.items = { { id = process.env.OWN, own = true, name = name, color = Regalia.byId[lord].color, text = string.format("Its power is %s. Hold it, and its three moves are yours.", Regalia.GIFT[lord].name) } }
 	end
 	if type(q) == "table" and q.scene then
