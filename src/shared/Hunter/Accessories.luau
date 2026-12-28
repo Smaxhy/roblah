@@ -95,6 +95,12 @@ for _, spot in BodyGear.SPOT do
 	table.insert(Accessories.BODY_SLOTS, { id = spot, name = spot, max = 1, spots = { spot }, body = true })
 	Accessories.SPOTS[spot] = { slot = spot, cap = 1, body = true }
 end
+-- (Hunter/WearablesGate: what's carried on the back, over a cape too, and what goes round the ankles)
+local GateWear = require(script.Parent:WaitForChild("WearablesGate") :: any) :: any
+for _, spot in { "pack", "ankle" } do
+	table.insert(Accessories.BODY_SLOTS, { id = spot, name = spot, max = 1, spots = { spot }, body = true })
+	Accessories.SPOTS[spot] = { slot = spot, cap = 1, body = true }
+end
 local SLOT_BY_ID = {}
 for _, slots in { Accessories.SLOTS, Accessories.BODY_SLOTS } do
 	for _, s in slots do
@@ -348,6 +354,13 @@ end
 for _, p in BodyGear.list do
 	local id = "acc_" .. string.sub(p.id, 4)
 	byId[id] = { id = id, name = p.name, class = p.class, grade = ({ "E", "D", "C", "B", "A", "S" })[p.grade], slot = p.spot, spot = p.spot, kind = p.model, color = p.color, glow = p.glow, mix = {}, desc = p.desc, body = true }
+end
+
+-- (and what the Gates give, Hunter/WearablesGate: each its own model in its own colours. Worn, never picked)
+for name, l in GateWear.LOOKS do
+	local id = "acc_" .. name
+	local where = Accessories.SPOTS[l.spot]
+	byId[id] = { id = id, name = name, class = "any", grade = "E", slot = where.slot, spot = l.spot, kind = name, color = l.color, glow = l.glow, mix = {}, desc = "", pieces = l.pieces or { name }, paint = l.paint, cap = l.cap, side = l.side, shoes = l.shoes }
 end
 
 -- the pack's older charms (Games/BitLeveling/Gear) have no piece of their own here: what each is worn as

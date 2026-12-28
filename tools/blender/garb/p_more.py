@@ -326,8 +326,8 @@ def _(p):
 @x_("paper_crown", "head")
 def _(p):
     """yesterday's paper, folded into a crown"""
-    S = lambda u, v, off=0.0: V((0.72 + off - 0.03 * v) * math.sin(u / 0.72), v, -(0.72 + off - 0.03 * v) * math.cos(u / 0.72))
-    H = math.pi * 0.72
+    S = lambda u, v, off=0.0: V((0.80 + off - 0.03 * v) * math.sin(u / 0.80), v, -(0.80 + off - 0.03 * v) * math.cos(u / 0.80))
+    H = math.pi * 0.80
     n = 7
     q = [(-H, 0.16), (H, 0.16)]
     top = []
