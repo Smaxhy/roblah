@@ -2857,6 +2857,15 @@ function HunterLive.start(opts: any?)
 			end
 		end
 	end
+	-- (a hall that goes somewhere: client/DungeonRide)
+	function COMBAT_FX.ride(d: any)
+		if d.at and near(d.at, 420) then
+			local ok, DungeonRide = pcall(require, script.Parent:WaitForChild("DungeonRide"))
+			if ok then
+				DungeonRide.play(d, { root = fxRoot })
+			end
+		end
+	end
 	function COMBAT_FX.turn(d: any)
 		if not d.at or not near(d.at, 220) then
 			return

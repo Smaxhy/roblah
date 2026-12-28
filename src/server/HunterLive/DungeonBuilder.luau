@@ -129,12 +129,12 @@ local SHAPES = {
 	hall = { 96, 104 }, long = { 86, 118 }, gallery = { 62, 168 }, cavern = { 136, 96 }, pillars = { 104, 116 },
 	ledge = { 108, 112 }, alcoves = { 104, 122 }, corridor = { 0, 150 }, vault = { 72, 76 }, rest = { 72, 74 },
 	gauntlet = { 0, 232 }, cell = { 62, 66 }, islands = { 108, 126 }, wing = { 58, 112 }, storey = { 100, 112 },
-	court = { 78, 84 }, hub = { 92, 96 },
+	court = { 78, 84 }, hub = { 92, 96 }, ride = { 56, 130 },
 }
 DungeonBuilder.GROUNDS = { "corners", "ring", "files", "high", "wall" } -- (planTerrain: what stands in a court, a maze's room, a tower's floor)
 DungeonBuilder.SHAPES = { "hall", "gallery", "cavern", "pillars", "ledge", "alcoves", "corridor", "vault", "rest" }
 -- (and the layouts' own shapes, which only a laid-out plan asks for)
-DungeonBuilder.LAYOUT_SHAPES = { "gauntlet", "cell", "islands", "wing", "storey", "court", "hub" }
+DungeonBuilder.LAYOUT_SHAPES = { "ride", "gauntlet", "cell", "islands", "wing", "storey", "court", "hub" }
 
 -- the pack's own table of bosses (their rooms, how tall they stand); a pack without one still builds
 local BossScenes: any = nil
@@ -161,6 +161,7 @@ local Scenes: any = require(script.Parent:WaitForChild("DungeonScenes") :: Modul
 local Spaces: any = require(script.Parent:WaitForChild("DungeonSpaces") :: ModuleScript)
 local Shift: any = require(script.Parent:WaitForChild("DungeonShift") :: ModuleScript)
 local Stands: any = require(script.Parent:WaitForChild("DungeonStands") :: ModuleScript)
+local Ride: any = require(script.Parent:WaitForChild("DungeonRide") :: ModuleScript)
 local cutting: any = nil -- [style] = true (the place being built, when its halls are cut into spaces)
 
 local RANK_LIGHT ={ rgb(170, 180, 205), rgb(96, 214, 136), rgb(92, 164, 255), rgb(172, 116, 255), rgb(255, 152, 64), rgb(255, 84, 72) }
@@ -691,12 +692,13 @@ local function archTrim(b: any, room: any, S: any, z: number, depth: number)
 end
 
 local function shell(b: any, room: any, S: any, nextRoom: any?)
-	local W, D, H = room.W, room.D, room.H
+	-- (a ride's walls stand off its deck: it has a tunnel to go along)
+	local W, D, H = room.wide or room.W, room.D, room.H
 	if not room.noFloor then
 		local floor = b:solid(V3(W + WT * 2, 4, D + T), room:cf(0, -2, D / 2), S.floor[1], S.floor[2], { name = "Floor" })
 		floor:SetAttribute("Floor", true)
 	end
-	if S.sideWalls then
+	if S.sideWalls and not room.wide then
 		S.sideWalls(b, room)
 	else
 		for side = -1, 1, 2 do
@@ -708,7 +710,7 @@ local function shell(b: any, room: any, S: any, nextRoom: any?)
 	end
 	if nextRoom then
 		-- the wall between this room and the next, with the way through its middle
-		local span = math.max(W, nextRoom.W) + WT * 2
+		local span = math.max(W, nextRoom.wide or nextRoom.W) + WT * 2
 		local top = math.max(H, nextRoom.H)
 		local piece = (span - OW) / 2
 		for side = -1, 1, 2 do
@@ -2227,6 +2229,9 @@ end
 -- what a room's shape puts in it, decided before it is dressed (so the dressing along a wall
 -- knows to stand on a ledge, or to leave room for a pier): room.plan
 local function planTerrain(room: any, rand: any)
+	if room.wide then
+		return -- (a ride: DungeonRide.build puts what stands on it)
+	end
 	local W, D = room.W, room.D
 	local plan = { pillars = {}, covers = {} }
 	room.plan = plan
@@ -2957,7 +2962,7 @@ DungeonBuilder.EVENTS = { "hazard", "corridor", "ambush", "collapse", "surge", "
 -- (the rooms that have a name of their own, whatever the place)
 local EVENT_NAMES = { corridor = "The Gauntlet", vault = "The Hoard", rest = "The Still Room", collapse = "The Breaking Hall", surge = "The Wellspring", gauntlet = "The Run", quiet = "The Quiet Hall", rules = "The Room of Three Rules" }
 -- (and what only a laid-out plan brings: a run against the clock)
-DungeonBuilder.LAYOUT_EVENTS = { "gauntlet" }
+DungeonBuilder.LAYOUT_EVENTS = { "gauntlet", "ride" }
 -- shape: "circle" (marked spots), "line" (marked cracks), "drop" (wherever you stand: it falls)
 DungeonBuilder.HAZARDS = {
 	forge = { id = "lava", name = "Lava cracks", shape = "line", status = "burn", color = rgb(255, 110, 30) },
@@ -3383,6 +3388,8 @@ function DungeonBuilder.plan(info: any): { any }
 			st.layout = kind
 		end
 	end
+	-- (and one hall of it goes somewhere: server/HunterLive/DungeonRide)
+	Ride.choose(out, kind, info, rank, stream((tonumber(info.seed) or 1) * 43 + rank * 19 + 11))
 	return out
 end
 
@@ -4760,6 +4767,8 @@ local function roomSize(kind: string, rank: number, rand: any, i: number, tall: 
 	elseif s == "gauntlet" then
 		w = 46 + rank * 3 + math.floor(rand(0, 4))
 		d = math.floor(base[2] * k + rand(0, 12))
+	elseif s == "ride" then
+		w, d = Ride.size(rank, rand)
 	elseif s == "storey" then
 		-- (every floor of a tower the same, whatever it holds)
 		w = math.floor(base[1] * k)
@@ -4775,7 +4784,7 @@ local function roomSize(kind: string, rank: number, rand: any, i: number, tall: 
 	local h = 34 + rank * 3 + math.floor(rand(0, 6))
 	if s == "cavern" or s == "pillars" or s == "islands" then
 		h += 6
-	elseif s == "corridor" or s == "vault" or s == "rest" or s == "gauntlet" or s == "cell" then
+	elseif s == "corridor" or s == "vault" or s == "rest" or s == "gauntlet" or s == "cell" or s == "ride" then
 		h -= 4
 	end
 	if s=="cavern" then w=math.min(378,math.floor(w*1.14)) d=math.floor(d*.91) h+=12
@@ -4837,7 +4846,7 @@ end
 
 -- one wall of a room with its ways through, and a frame round each
 local function wallWithGaps(b: any, room: any, S: any, side: string, gaps: { number })
-	local W, D, H = room.W, room.D, room.H
+	local W, D, H = room.wide or room.W, room.D, room.H
 	local across = side == "near" or side == "far"
 	local lo, hi = if across then -W / 2 - WT else 0, if across then W / 2 + WT else D
 	local cuts = table.clone(gaps)
@@ -4889,8 +4898,8 @@ local function around(W: number, D: number, hole: any): { any }
 	return { { x0, x1, z0, c0 }, { x0, x1, c1, z1 }, { x0, a0, c0, c1 }, { a1, x1, c0, c1 } }
 end
 local function shellOpen(b: any, room: any, S: any)
-	local W, D, H = room.W, room.D, room.H
-	if not room.islands then
+	local W, D, H = room.wide or room.W, room.D, room.H
+	if not room.islands and not room.wide then
 		for _, r in around(W, D, room.hole) do
 			local floor = b:solid(V3(r[2] - r[1], 4, r[4] - r[3]), room:cf((r[1] + r[2]) / 2, -2, (r[3] + r[4]) / 2), S.floor[1], S.floor[2], { name = "Floor" })
 			floor:SetAttribute("Floor", true)
@@ -5205,7 +5214,7 @@ local function mkRoom(i: number, st: any, kind: string, W: number, D: number, H:
 	elseif kind == "halls" and st.mid then
 		room.midSpot = room:at(0, 0, D * 0.62)
 	end
-	return room
+	return Ride.fit(room, st)
 end
 -- a way through between two rooms: a gap in each one's wall, the door in the first's
 local function link(a: any, sideA: string, offA: number, bRoom: any, sideB: string, offB: number, withDoor: boolean?)
@@ -5541,6 +5550,7 @@ function DungeonBuilder.build(spec: any): any
 			if room.shape == "islands" then
 				planIslands(room, rand)
 			end
+			Ride.fit(room, st)
 			ownStyle(room)
 			planTerrain(room, rand)
 			rooms[i] = room
@@ -5881,7 +5891,7 @@ function DungeonBuilder.build(spec: any): any
 			end
 		else
 			local nextRoom = if arenaRoom then nil else rooms[i + 1]
-			if room.islands then
+			if room.islands or room.wide then
 				room.noFloor = true
 			end
 			shell(b, room, S, nextRoom)
@@ -5895,12 +5905,20 @@ function DungeonBuilder.build(spec: any): any
 				buildIslands(b, room, S)
 			end
 		end
-		overhead(b, room, S)
+		local ride = room.wide ~= nil
+		if ride then
+			-- (its lamps are its own: nothing hangs still over a deck that is under way)
+			local bare = table.clone(S)
+			bare.hang = nil
+			overhead(b, room, bare)
+		else
+			overhead(b, room, S)
+		end
 		buildTerrain(b, room)
         b.dressing = walkable(S.floor[1])
 		local dressed = #b.into:GetChildren()
-        if room.grove then DungeonBuilder.grove(b,room) else S.dress(b, room) end
-		if not room.grove and not room.islands then
+        if room.grove then DungeonBuilder.grove(b,room) elseif ride then Ride.build(b, room, S, mark) else S.dress(b, room) end
+		if not room.grove and not room.islands and not ride then
 			GROW.tidy(b, room, dressed)
 		end
         b.dressing = nil
@@ -5969,7 +5987,7 @@ function DungeonBuilder.build(spec: any): any
 				local d = S.detail or DungeonBuilder.DETAIL[b.theme] or {}
 				Landmarks.ground(b, room, S, d.floor, d.scatter, DungeonBuilder.SCATTER_COLORS)
 			end
-		elseif room.kind == "halls" then
+		elseif room.kind == "halls" and not ride then
 			-- (the places met most have a scene of their own: server/HunterLive/DungeonScenes)
 			if not Scenes.hall(b, room, S, spare, Landmarks.held, room.outline and DungeonBuilder.outlineBusy) then
 				Landmarks.hall(b, room, S, spare)
@@ -6012,6 +6030,9 @@ function DungeonBuilder.build(spec: any): any
 			name = names.boss or "The Boss Room"
 		elseif room.kind == "break" then
 			name = names["break"] or "The Street"
+		elseif ride then
+			name = Ride.LOOK[room.ride].name
+			holder:SetAttribute("Ride", room.ride) -- (client/ChamberArt keeps its walls and corners off it)
 		elseif room.event and EVENT_NAMES[room.event] then
 			name = EVENT_NAMES[room.event]
 		else
@@ -6176,6 +6197,7 @@ function DungeonBuilder.build(spec: any): any
 			ledge = ledge,
 			highSpawns = high,
 			hazards = extra.hazards,
+			ride = room.ride, wide = room.wide,
 			-- (a boss's room: what wakes in its floor, and the pillars that can come down)
 			sleeping = room.sleeping,
 			standing = room.standing,
@@ -6308,9 +6330,11 @@ function DungeonBuilder.build(spec: any): any
 			b.into = det.holder
 			b.theme = det.room.place or id
 			local start = b.count
-			floorDetail(b, det.room, det.room.S or S, cap, function(): number
-				return det.own + b.count - start
-			end, det.seed)
+			if not det.room.wide then
+				floorDetail(b, det.room, det.room.S or S, cap, function(): number
+					return det.own + b.count - start
+				end, det.seed)
+			end
 			carry = allow - (b.count - start)
 			if det.room.hole then
 				-- (nothing lies across the hatch: it would hang over the hole once that is open)

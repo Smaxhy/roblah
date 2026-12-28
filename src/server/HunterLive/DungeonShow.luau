@@ -55,7 +55,7 @@ Show.DRY = { forge = true, saltflat = true, snowfield = true, ice = true, lavatu
 -- (nothing in there leaves bones)
 Show.BONELESS = { toybox = true, slime = true, forge = true, pantry = true }
 -- (halls whose floor, or whose clock, is already what they're about)
-local NOT_IN = { corridor = true, collapse = true, gauntlet = true, vault = true, rest = true, quiet = true, rules = true }
+local NOT_IN = { corridor = true, collapse = true, gauntlet = true, vault = true, rest = true, quiet = true, rules = true, ride = true }
 
 function Show.idFor(layout: string, theme: string, outdoors: boolean): string?
 	local id = Show.OF[layout]

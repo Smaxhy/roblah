@@ -228,6 +228,7 @@ Dungeon.Ready = require(script.Parent:WaitForChild("GateReady")) :: any
 Dungeon.First = require(script.Parent:WaitForChild("DungeonFirst")) :: any
 -- (the one thing a layout is remembered by: a flood, a lift, a star through the roof)
 Dungeon.Show = require(script.Parent:WaitForChild("DungeonShow")) :: any
+Dungeon.Ride = require(script.Parent:WaitForChild("DungeonRide")) :: any
 local function twist(inst: any, key: string, base: number): number
 	local v = base
 	for _, t in inst.twists or {} do
@@ -742,6 +743,9 @@ function Dungeon.install(L: any)
 			elseif room.event == "gauntlet" and room.runAt then
 				timer = math.max(0, math.floor(room.runAt - os.clock()))
 				objective = string.format("Run! Reach the far end before it sweeps (%ds)", timer)
+			elseif room.event == "ride" and D.ride and room.ride then
+				local line, left = D.ride.line(room, os.clock())
+				objective, timer = line or objective, left
 			elseif room.event == "rest" then
 				objective = "Catch your breath"
 			elseif room.event == "vault" then
@@ -1819,6 +1823,8 @@ function Dungeon.install(L: any)
 				room.waves = { math.max(2, math.floor(n * 0.35 + 0.5)) }
 			elseif ev == "vault" or ev == "rest" or ev == "quiet" or ev == "rules" then
 				room.waves = {}
+			elseif ev == "ride" and D.ride then
+				room.waves = D.ride.waves(n) -- (they come aboard one lot after the other)
 			else
 				-- Reinforce ordinary raids without changing story counts or trials.
                 if not story and not inst.trial and n>0 then
@@ -3173,7 +3179,7 @@ function Dungeon.install(L: any)
 			return room.trapAt
 		end
 		room.trapAt = {}
-		if room.kind == "boss" or inst.kind == "break" or room.event == "rest" or room.event == "corridor" or room.event == "gauntlet" or room.event == "quiet" or room.event == "rules" then
+		if room.kind == "boss" or inst.kind == "break" or room.event == "rest" or room.event == "corridor" or room.event == "gauntlet" or room.event == "ride" or room.event == "quiet" or room.event == "rules" then
 			return room.trapAt
 		end
 		local spawns = room.layout.spawns or {}
@@ -3816,6 +3822,8 @@ function Dungeon.install(L: any)
 			fxTo(inst, "story", { who = "", line = "The run is armed. Get to the far end before it sweeps clean!", tone = "danger" })
 		elseif ev == "hazard" then
 			room.nextHazard = now + 3
+		elseif ev == "ride" and D.ride then
+			D.ride.start(inst, room, now)
 		elseif ev == "collapse" then
 			-- the way on is open from the start: the time it gives you is the room's length
 			local d = room.layout.size.Y
@@ -3895,6 +3903,11 @@ function Dungeon.install(L: any)
 			DD.rulesStep(inst, room, now)
 			return
 		elseif ev == "quiet" then
+			return
+		elseif ev == "ride" then
+			if D.ride then
+				D.ride.step(inst, room, now)
+			end
 			return
 		end
 		local layout = room.layout
@@ -4914,7 +4927,7 @@ function Dungeon.install(L: any)
 		-- (a Hunter's first: short, a plain line, the same goal every time: DungeonFirst)
 		local maiden = raid and not (b.practice or D.forceGoal or D.forceLayout) and Dungeon.First.is(HW, life, rank, kind)
 		if raid and Builder and type(Builder.plan) == "function" then
-			local ok, planned = pcall(Builder.plan, { first = if maiden then Dungeon.First.HALLS else nil, layout = if maiden then Dungeon.First.LAYOUT else nil, rank = rank, kind = kind, seed = spec.seed, stages = stages, theme = spec.theme, mode = if danger then "crisis" else "normal" })
+			local ok, planned = pcall(Builder.plan, { first = if maiden then Dungeon.First.HALLS else nil, layout = if maiden then Dungeon.First.LAYOUT else nil, rank = rank, kind = kind, seed = spec.seed, stages = stages, theme = spec.theme, mode = if danger then "crisis" else "normal", ride = D.forceRide })
 			if ok and type(planned) == "table" and #planned >= #stages then
 				stages = planned
 				spec.stages = stages
@@ -6681,6 +6694,7 @@ function Dungeon.install(L: any)
 			return D.classTrial.step(inst, room, now, dt, left)
 		end
 		local waiting = (room.task ~= nil and D.goals ~= nil and D.goals.holds(room)) or room.dropping or (room.endUntil ~= nil and now < room.endUntil) or (room.restUntil ~= nil and now < room.restUntil) or (room.event == "quiet" and not room.pushed) or (room.event == "rules" and not room.solved) or (room.wave or 1) < #(room.waves or {}) or (room.event == "gauntlet" and inst.raid and room.runAt ~= nil and not room.runDone)
+		waiting = waiting or (room.event == "ride" and D.ride ~= nil and D.ride.holds(room))
 		return left == 0 and not waiting
 	end
 
@@ -7867,7 +7881,7 @@ function Dungeon.install(L: any)
 				end
 			end
 			rewardCrystals(inst, at, 2, floorY)
-		elseif room.event ~= "rest" and room.event ~= "collapse" and room.event ~= "quiet" and room.event ~= "rules" then
+		elseif room.event ~= "rest" and room.event ~= "collapse" and room.event ~= "quiet" and room.event ~= "rules" and room.event ~= "ride" then
 			-- sometimes a hall leaves a chest (about as many in a long Gate as in a short one)
 			if ((inst.id * 11 + room.index * 17) % 100) < (inst.chestOdds or 40) then
 				pcall(spawnChest, inst, at + Vector3.new(0, 0, 6), floorY, false)
@@ -8128,6 +8142,39 @@ function Dungeon.install(L: any)
 			-- (a share of a Hunter's Health, as a blow: it can be slipped or blocked, and never takes the last of it)
 			knock = function(_inst: any, player: Player, share: number)
 				pcall(L.strikePlayer, nil, player, D.atMost(player, math.huge, share))
+			end,
+		}, { __index = hands }))
+		-- (a hall that goes somewhere: server/HunterLive/DungeonRide)
+		D.ride = Dungeon.Ride.install(setmetatable({
+			knock = function(_inst: any, player: Player, share: number)
+				pcall(L.strikePlayer, nil, player, D.atMost(player, math.huge, share))
+			end,
+			seal = sealBehind,
+			aboard = function(_inst: any, player: Player, at: Vector3)
+				local root = rootOfPlayer(player)
+				if root then
+					root.CFrame = CFrame.new(at)
+				end
+			end,
+			-- (and the party's own: where(at) says where one should be, or nil)
+			friends = function(inst: any, where: (Vector3) -> Vector3?)
+				for _, r in inst.allies or {} do
+					local root = if r.ally and not r.ally.down and r.model then r.model.PrimaryPart else nil
+					local to = root and where(root.CFrame.Position)
+					if to then
+						r.model:PivotTo(CFrame.new(to))
+					end
+				end
+			end,
+			-- (another lot of them at once, one with something about it)
+			more = function(inst: any, room: any, n: number)
+				local had = #(room.monsters or {})
+				startWave(inst, room, #room.waves, n)
+				local list = AFFIXES[inst.rank]
+				local m = room.monsters[had + 1]
+				if m and list and #list > 0 then
+					makeElite(inst, m, list[(inst.id % #list) + 1])
+				end
 			end,
 		}, { __index = hands }))
 	end

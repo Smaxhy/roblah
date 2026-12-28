@@ -5,6 +5,7 @@
 
 		lune run tools/blender/world_shots.luau -- <out.json> city|dungeons|<theme,theme>  [rank]
 		lune run tools/blender/world_shots.luau -- <out.json> shows [weights,stone,...|all] [rank]
+		lune run tools/blender/world_shots.luau -- <out.json> rides [cart,barge,...|all] [rank]
 	then
 		<venv>/bin/python tools/blender/world_shots.py <out.json> <folder> [shot,shot|all] [mood,mood]
 
@@ -630,7 +631,7 @@ elseif what == "homesout" then
 		end
 		print(id, table.concat(n, " / "))
 	end
-elseif what == "shows" then
+elseif what == "shows" or what == "rides" then
 	-- what each of the six layouts met most is remembered by (HunterLive/DungeonShow and client/DungeonShow),
 	-- caught in the middle of it. args[3]: which ones; args[4]: a rank
 	local function nothing() end
@@ -681,14 +682,23 @@ elseif what == "shows" then
 	local SIX = {
 		{ "weights", "branch", "manor" }, { "stone", "maze", "tomb" }, { "keeper", "hub", "crypt" }, { "star", "field", "cavern" }, { "lift", "descent", "mine" }, { "flood", "linear", "cavern" },
 	}
+	local RideView = nil
+	if what == "rides" then
+		-- (the halls that go somewhere: HunterLive/DungeonRide and client/DungeonRide, one of each)
+		RideView = Loader.require(client.DungeonRide)
+		SIX = {
+			{ "cart", "linear", "mine" }, { "train", "linear", "subway" }, { "barge", "linear", "ruin" }, { "sled", "linear", "ice" },
+			{ "wagon", "linear", "fort" }, { "slag", "descent", "forge" }, { "raft", "islands", "skyisle" }, { "belt", "linear", "toybox" },
+		}
+	end
 	for k, row in SIX do
 		local id, kind, theme = row[1], row[2], row[3]
 		if args[3] and args[3] ~= "all" and not string.find("," .. args[3] .. ",", "," .. id .. ",", 1, true) then
 			continue
 		end
-		local rank = tonumber(args[4]) or 2
+		local rank = tonumber(args[4]) or if RideView then math.max(2, DB.Types.byId[theme].ranks[1]) else 2
 		local world = I.new("Model")
-		local stages = DB.plan({ theme = theme, kind = "raid", rank = rank, seed = 7 + k, layout = kind, stages = { { kind = "halls" }, { kind = "boss", boss = "minotaur" } } })
+		local stages = DB.plan({ theme = theme, kind = "raid", rank = rank, seed = 7 + k, layout = kind, ride = RideView ~= nil, stages = { { kind = "halls" }, { kind = "boss", boss = "minotaur" } } })
 		local layout = DB.build({ theme = theme, rank = rank, seed = 7 + k, origin = V3.new(0, 0, 0), parent = world, stages = stages })
 		local inst: any = { id = 1, theme = theme, layout = layout, rooms = {}, rank = rank }
 		for i, e in layout.rooms do
@@ -718,8 +728,14 @@ elseif what == "shows" then
 			knock = nothing,
 		}
 		local S = Show.install(X)
-		local why = S.place(inst, id)
+		local why = if RideView then nil else S.place(inst, id)
 		local s = inst.show
+		if RideView then
+			for _, r in inst.rooms do
+				s = if r.event == "ride" then { room = r } else s
+			end
+			why = "no ride in it"
+		end
 		if not s then
 			print(id, theme, "nothing:", why)
 			continue
@@ -760,7 +776,34 @@ elseif what == "shows" then
 		end
 		local shots = {}
 		local L = (s.room or inst.rooms[2]).layout
-		if id == "weights" then
+		if RideView then
+			-- (four moments of it: under way, the log, the fork, the treasure track)
+			local c = V3.new(L.center.X, L.floorY, L.center.Z)
+			local D = L.size.Y
+			eye.CFrame = CF.new(c + V3.new(0, 12, D * 0.4))
+			local function cue(w: string, d: any)
+				d.what, d.id, d.room, d.kind, d.wide = w, 1, 1, L.ride, L.wide
+				d.at, d.size = { c.X, c.Y, c.Z }, { L.size.X, L.height, D }
+				RideView.play(d, { root = world })
+			end
+			local moment = args[5] or "log"
+			cue("go", { since = 5 })
+			play(3)
+			if moment == "log" then
+				cue("log", { wait = 1, secs = 2.3 })
+				play(1.75)
+			elseif moment == "fork" then
+				cue("fork", { secs = 7 })
+				play(0.6)
+			elseif moment == "gold" or moment == "quick" then
+				cue("took", { side = if moment == "gold" then -1 else 1 })
+				play(1.4)
+			end
+			hunter(c + V3.new(-5, 0, D * 0.24), c - V3.new(5, 0, D), 1)
+			hunter(c + V3.new(9, 0, D * 0.16), c - V3.new(-9, 0, D), 2)
+			table.insert(shots, shot(id .. "_" .. moment, c + V3.new(3, 13, D * 0.24 + 24), c + V3.new(-2, 3, -D * 0.12), 78))
+			table.insert(shots, shot(id .. "_side", c + V3.new(-L.size.X * 0.34, 11, D * 0.32), c + V3.new(L.size.X * 0.7, -2, -D * 0.18), 78))
+		elseif id == "weights" then
 			s.room.state = "cleared"
 			folk = { { at = s.spots[1] + V3.new(0, 3, 0) } }
 			tick(9)
@@ -833,7 +876,7 @@ elseif what == "shows" then
 		local tint = layout.model:GetAttribute("RoomTint")
 		table.insert(places, { id = "show_" .. id, kind = "dungeon", tint = tint and rgb(tint), parts = parts, lights = lights, signs = signs, shots = shots, rank = rank,
 			moods = if Moods then { inside = plain(Moods.dungeon(theme, tint)) } else {} })
-		print(id, theme, #parts .. " parts", "running: " .. table.concat(View.running(), ","))
+		print(id, theme, #parts .. " parts", "in the hall: " .. #L.holder:GetDescendants(), "running: " .. table.concat(View.running(), ","))
 		View.stop()
 		world:Destroy()
 	end
