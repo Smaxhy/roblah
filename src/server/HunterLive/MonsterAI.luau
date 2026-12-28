@@ -181,9 +181,23 @@ function MonsterAI.open(m: any, now: number, own: boolean): number
 	local g = m.formation
 	return if g and not g.plain and not m.boss and not m.mid then MonsterAI.ask(g, "open", m, now, own) or 1 else 1
 end
--- (one of a hall's ordinary ones, with a mind and a way of its own: server/HunterLive/PackWays)
+-- (one of a hall's ordinary ones, with a mind and a way of its own: server/HunterLive/PackWays. Before its first
+-- beat it isn't one of them yet: `unaware` is nil till PackMind.meet)
 local function packOf(m: any): any
-	return if m.formation and not m.formation.plain and not m.boss and not m.mid and not m.npcHunter then m.formation else nil
+	return if m.unaware ~= nil and m.formation and not m.formation.plain and not m.boss and not m.mid and not m.npcHunter then m.formation else nil
+end
+-- those who come out into the street together are a pack too: awake from the first moment, their eyes no better
+-- than they were, turns, a leader and their family's way to fight. No horn: a break has waves of its own.
+-- before: the pack that came out before them (they share its turns: never more on one Hunter for being two packs);
+-- guards: they stand by a boss, and follow nobody else
+function MonsterAI.street(now: number, before: any?, guards: boolean?): any
+	local g: any = setmetatable({ street = true, awake = now, born = now, parts = true, leaderT = if guards then math.huge else now + 0.6, hornDone = "street" }, { __mode = "k" })
+	for target, lanes in before and not before.plain and before or {} do
+		if type(lanes) == "table" and lanes.nextSwing then
+			g[target] = lanes
+		end
+	end
+	return g
 end
 -- a Hunter's own blow meets a raised shield: half (from the front), "down" (a heavy one: it is knocked aside), or nil
 function MonsterAI.wall(m: any, from: Vector3, heavy: boolean, now: number): any
@@ -191,7 +205,9 @@ function MonsterAI.wall(m: any, from: Vector3, heavy: boolean, now: number): any
 end
 -- (the same strike, when it has landed: from behind, and it looks round at whoever it was)
 function MonsterAI.round(m: any, from: Vector3, now: number)
-	if packOf(m) then
+	if m.unaware == nil then
+		m.disturbed = true -- (struck in the moment it came: it won't lie down to sleep now)
+	elseif packOf(m) then
 		MonsterAI.ask(m.formation, "round", m, from, now)
 	end
 end
@@ -1485,7 +1501,8 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
         m.occluded=if blocked then target else nil
         if blocked then
             m.lane=nil
-            local to=waypoint or ctx.navigation.rally(m,root.CFrame.Position,now)
+            -- (in the street, out of sight: it looks about where it came out, it doesn't stand there)
+            local to=waypoint or (pack and pack.street and MonsterAI.ask(pack,"prowl",m,now,ctx)) or ctx.navigation.rally(m,root.CFrame.Position,now)
             local round=unheld(m,root.CFrame.Position,to,now)
             if round or routed then ctx.move(m,round or to)
             else go(to) end
@@ -1549,6 +1566,9 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 	local lane,group,reserve,angle
     if m.formation and not m.boss and (kind=="player" or kind=="responder") and dist<math.max(65,(def.range or 0)+10) then
         lane,group,reserve,angle=approach(m,target,away,now,KEEP_AWAY[beh])
+        -- (in the street they come at you as they always did, not to a place each all round you: you would have to turn
+        -- and walk to every one of them)
+        if m.formation.street then lane,reserve,angle,m.lane=nil,nil,nil,nil end
     end
 	-- (whose turn it is: three to five are on you, by the rank. Whoever waits goes round you, feints, and
 	-- gives its place up)
@@ -1660,11 +1680,12 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
         if (m.escapeUntil or 0)>now then goal=here+Vector3.new(-away.Z,0,away.X)*10*m.escapeSign-away*2 end
     end
     if m.footing and dist < root.Size.Z / 2 + 1.5 then goal = root.CFrame.Position end -- (you stand at its body already: it doesn't walk onto you)
-    go(goal)
+	local round = if pack and group and kind == "player" and now > m.cool and dist < def.reach + 2 then MonsterAI.ask(pack, "show", m, tgt, pos, away, now) else nil
+    go(round or goal)
 	if pack and group and m.cool - now > 0.55 then
 		MonsterAI.ask(pack, "tease", m, group, dist, now, ctx)
 	end
-    if dist < def.reach and now > m.cool then
+    if dist < def.reach and now > m.cool and not round then
         if group then
             if group.nextSwing>now or (reserve and dist>def.reach*.55) then return end
             if pack and MonsterAI.ask(pack,"slot",group,now+windOf(m))==false then return end -- (one lands at a time)

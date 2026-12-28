@@ -149,6 +149,8 @@ Voices.VOICES = {
 		fan = { { "flier.flap", 0.8 }, { "ab.shield", 0.5 } }, feather = { { "thrown.whoosh", 0.6, 1.3 } }, fly = { { "wind.big", 0.9 }, { "@explosion", 0.7 } },
 		open = { { "flier.flap", 0.9, 0.7 }, { "ab.shield", 0.5 } }, catch = { { "ab.proc.mark", 0.4 }, { "wood.smack", LIGHT } }, spin = { { "wind.suck", 0.8 } }, scatter = { { "wind.big", 0.9 }, { "@explosion", 0.7 } },
 		round = { { "water.bubble", 0.7 }, { "ab.shield", 0.4, 1.2 } }, shut = { { "water.bubble", 0.7, 0.8 }, { "chain.clink", 0.3 } }, dent = { { "shield.hit", 0.5, 1.3 } }, pop = { { "water.splash", 0.7 }, { "@impact", 0.5 } },
+		fort = { { "earth.rumble", 0.7 }, { "metal.clang", 0.5, 0.7, 0.2 } }, block = { { "shield.hit", 0.7 } }, push = { { "earth.scrape", LIGHT } },
+		walls = { { "ab.whoosh.big", 0.7 } }, fell = { { "earth.burst", 0.8 }, { "@explosion", 0.8 } },
 		rise = { { "ab.shield", 0.6 }, { "plant.rustle", LIGHT, 0.8 } }, bump = { { "shield.hit", 0.5 } }, burst = { { "@nova", 0.65 }, { "holy.chime", 0.4 } },
 	},
 	mercy = {
@@ -174,6 +176,7 @@ Voices.VOICES = {
 		hawk = { { "flier.flap", 0.6 }, { "ab.whoosh", 0.5, 1.3 } }, dive = { { "#hit", 0.9 } }, charge = { { "beast.growl", 0.9 }, { "ab.whoosh.big", 0.7 } }, meet = { { "#boom", 1 } },
 	},
 	march = {
+		plant = { { "ab.whoosh.big", 0.8, 0.7 }, { "earth.quake", 0.8, 1, 0.2 }, { "gate.swoosh", 0.4, 0.8, 0.1 } }, arrive = { { "metal.clang", 0.45, 1.1 }, { "ab.release", 0.35 } },
 		ride = { { "ab.whoosh.big", 0.7, 0.8 }, { "earth.rumble", 0.5 } }, join = { { "ab.dash", 0.5 } }, heap = { { "metal.clang", 0.6 }, { "#boom", 0.7 } },
 		form = { { "metal.clang", 0.5, 0.8 }, { "ab.release.heavy", 0.5 } }, push = { { "#hit", 0.35 } }, charge = { { "ab.whoosh.big", 0.8 }, { "earth.rumble", 0.6 } },
 		gate = { { "gate.down", 0.8, 0.8 }, { "arcane.morph", 0.5 } }, rank = { { "gate.swoosh", 0.6 }, { "metal.clang", 0.35, 0.9 } }, salute = { { "#boom", 1 }, { "blade.draw", 0.7 } },
@@ -206,6 +209,11 @@ Voices.VOICES = {
 		off = { { "ab.dash", 0.5, 1.1 }, { "wind.burst", 0.3 } }, wind = { { "air.flick", 0.4, 1.2 } }, gust = { { "wind.burst", 0.8 }, { "#hit", 0.6 } }, burst = { { "ab.dash", 0.8 }, { "ab.whoosh", 0.4 } },
 	},
 	-- what stands before others (Hunter/PlaysWard)
+	-- a tree they fell, a fortress that walks (Hunter/PlaysTimber)
+	timber = {
+		tree = { { "plant.creak", 0.9, 0.7 }, { "earth.rumble", 0.6 } }, chop = { { "wood.smack", 1 }, { "plant.snap", 0.4, 1.1, 0.04 } },
+		fall = { { "plant.creak", 1, 0.62 }, { "wind.suck", 0.5, 1, 0.2 } }, crash = { { "plant.splinter", 1 }, { "earth.quake", 0.7 }, { "@explosion", 0.8 } },
+	},
 	signature = {
 		three = { { "@charge", 0.8 }, { "arcane.shimmer", 0.6 } }, shape = { { "ab.dash", 0.6 }, { "#hit", 0.7, 1, 0.24 } }, gather = { { "void.suck", 0.8 } }, all = { { "#boom", 1 }, { "@explosion", 1 } },
 	},

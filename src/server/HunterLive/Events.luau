@@ -988,9 +988,13 @@ function Events.install(L: any): any
 			return
 		end
 		ev.wave += 1
+		-- (each wave a pack of its own, with a leader if there are enough of them; the turns they take are shared)
+		local pack = Npcs.streetPack(ev.pack or inc.monsters[1] and inc.monsters[1].formation)
+		ev.pack = pack
 		for k = 1, n do
 			local at = ev.spawnAt[(k - 1) % #ev.spawnAt + 1]
 			local m = Npcs.holdLine(Npcs.spawnMonster(ev.rank, at, inc.id, ev.firstKind))
+			m.formation = pack
 			m.eventId = ev.id
 			m.model:SetAttribute("LiveEvent", ev.id)
 			table.insert(inc.monsters, m)
@@ -1734,9 +1738,12 @@ function Events.install(L: any): any
 			if now >= ev.nextLeak and #cityPlayers() > 0 then
 				ev.nextLeak = now + RD.leakEvery
 				local n = math.min(math.clamp(1 + #cityPlayers(), 2, 4), RD.cap - alive(ev.monsters))
+				local pack = Npcs.streetPack(ev.pack)
+				ev.pack = pack
 				for k = 1, n do
 					local a = k / math.max(1, n) * math.pi * 2
 					local m = Npcs.holdLine(Npcs.spawnMonster(ev.rank, inc.pos + Vector3.new(math.cos(a) * 8, 0, math.sin(a) * 8), inc.id))
+					m.formation = pack
 					trackMonster(ev, m)
 				end
 				if n > 0 then
@@ -1845,9 +1852,11 @@ function Events.install(L: any): any
 					if i == ev.ambushAt and not ev.ambushed then
 						-- (something was waiting there)
 						ev.ambushed = true
+						local pack = Npcs.streetPack()
 						for k = 1, 2 do
 							local a = k * math.pi
 							local m = Npcs.spawnMonster(crowdRank(city), ev.points[i] + Vector3.new(math.cos(a) * 10, 0, math.sin(a) * 10), ownIncident())
+							m.formation = pack
 							trackMonster(ev, m)
 						end
 						send(p, { toast = string.format("Checkpoint %d of %d: something was waiting at %s!", i, n, ev.labels[i]) })

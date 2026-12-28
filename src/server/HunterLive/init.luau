@@ -5260,6 +5260,12 @@ function HunterLive.install(S)
 			end
 			return
 		end
+		if action == "thank" then
+			if D and D.thank then
+				D.thank(player)
+			end
+			return
+		end
 		if action == "nextGate" then
 			-- (NEXT GATE on the results plate; stay: not after all; join: it said JOIN MINA)
 			if D and D.goOn then

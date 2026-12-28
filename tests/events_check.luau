@@ -582,6 +582,13 @@ if on(1) then
 	end) == 0, "and that goes only to a Hunter near it")
 	local first = incMonsters(inc.id)
 	check(first >= 2, string.format("monsters pour out into the street (%d)", first))
+	-- (a pack: they take turns, and follow one of them. server/HunterLive/PackMind)
+	local pack1 = inc.monsters[1] and inc.monsters[1].formation
+	local one = pack1 ~= nil and pack1.street == true
+	for _, m in inc.monsters do
+		one = one and m.formation == pack1
+	end
+	check(one, "those who come out together are one pack")
 	killAll(inc.monsters) -- (before they reach anyone: the test leads a civilian out next)
 	-- the HUD: every second, to each Hunter in the city
 	local hud = sentTo(A, n0, function(d)
@@ -623,6 +630,7 @@ if on(1) then
 			rising = false
 		end
 	end
+	check(ev.pack ~= nil and ev.pack ~= pack1 and ev.pack.street == true, "and every wave is one of its own")
 	check(ev.waves >= 3 and ev.wave == ev.waves and waves[1] < ev.waves and rising, string.format("the waves come one after another (%s of %d)", table.concat(waves, ","), ev.waves))
 	local keeper = ev.keeper
 	check(keeper ~= nil and keeper.boss == true and keeper.model:GetAttribute("Boss") == true and keeper.hum.MaxHealth > Monsters.DEFS[keeper.kind].hp * 3, "then the break's keeper comes out: a boss, far tougher than its kind")

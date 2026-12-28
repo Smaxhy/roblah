@@ -174,6 +174,20 @@ return function(Pack: any)
 				end
 			end
 		end
+		local eyes = not L and Pack.ctx and Pack.ctx.navigation
+		if eyes and not eyes.visible(from, from + dir * (len + half)) then
+			-- (in the street a house, a wall or a parked car ends its run: how far off is it)
+			local a, b = 0, len + half
+			for _ = 1, 5 do
+				local mid = (a + b) / 2
+				if eyes.visible(from, from + dir * mid) then
+					a = mid
+				else
+					b = mid
+				end
+			end
+			len, wall = math.max(3, a - half), true
+		end
 		for _, o in m.obstacles or {} do
 			local rel = Vector3.new(o.x - from.X, 0, o.z - from.Z)
 			local t = rel:Dot(dir)
@@ -510,6 +524,10 @@ return function(Pack: any)
 					end
 				end
 			end
+			return nil
+		end
+		if g.boss then
+			g.hornDone = "a boss's" -- (it has calls of its own)
 			return nil
 		end
 		-- (half of them are down, and two or more are left)

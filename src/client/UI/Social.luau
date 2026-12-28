@@ -251,9 +251,12 @@ end
 local Emblem = require(script.Parent.Emblem)
 local Spring = require(script.Parent.Spring)
 
-local ICON_BY_TIER = { Lunacy = "cur.lunacy", Passes = "misc.star", Looks = "tab.you", Boosts = "tab.light", ["Family names"] = "misc.coin_heads" }
+local ICON_BY_TIER = { Lunacy = "cur.lunacy", Passes = "misc.star", Looks = "tab.you", Boosts = "tab.light", ["Family names"] = "misc.coin_heads", Health = "stat.fortitude", Training = "act.dumbbell", Forge = "cur.lunacy", People = "act.house" }
+-- (a shelf of small things: each kind in a colour of its own)
+local TINT_BY_TIER = { Health = "red", Training = "orange", Forge = "blue", People = "green" }
 local ICON_BY_KEY = {
 	boost_heal = "stat.fortitude", boost_ahn = "cur.ahn", boost_mastery = "misc.fight", light_6 = "cur.light", light_25 = "cur.light",
+	gift_camp = "act.run", gift_core = "cur.light", gift_team = "tab.crew",
 	pass_trait = "thread.life", pass_points = "stat.justice", pass_bloodline = "faction.bloodfiend", pass_vip = "misc.star",
 }
 
@@ -305,7 +308,7 @@ end
 function Social.store(ctx, layer: Instance)
 	local sheet = Sheets.open(layer, "Store", nil, { wide = true, center = true })
 	local content = sheet.content
-	local looks = true
+	local looks = not Theme.isHunter()
 	local aisle = nil -- (the open aisle; Featured first when the store sells Lunacy)
 	local lastStore, lastNote = nil, nil
 	local function fill(store, note, looksOnly)
@@ -338,7 +341,8 @@ function Social.store(ctx, layer: Instance)
 			Parent = content,
 		}, { Kit.corner(8), Kit.padding(14, 16, 14, 16), Kit.list(10) })
 		-- (the window already says Store: here, what it is in one line)
-		Kit.text({ Text = (if Theme.isHunter() then premium .. ", boosts" else "Lunacy, passes") .. " and looks for every life you live. Odds are shown before anything random.", FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = 3, Parent = hero })
+		local first = if Theme.isHunter() and not looks then Format.escape(note or "Crystals come from playing.") else "Lunacy, passes and looks for every life you live. Odds are shown before anything random."
+		Kit.text({ Text = first, FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = 3, Parent = hero })
 		-- the wallet
 		local walletRow = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36), LayoutOrder = 2, ZIndex = 3, Parent = hero }, {
 			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }),
@@ -439,7 +443,7 @@ function Social.store(ctx, layer: Instance)
 		end
 
 		-- the promise, up front
-		local promise = new("Frame", { Name = "Promise", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = -1, ZIndex = 2, Parent = content }, { Kit.padding(2, 2, 2, 2) })
+		local promise = new("Frame", { Name = "Promise", Visible = looks or not Theme.isHunter(), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = -1, ZIndex = 2, Parent = content }, { Kit.padding(2, 2, 2, 2) })
 		Kit.text({
 			Text = if looks then Format.color("Looks only. ", C.text) .. Format.escape(note or "Nothing here changes your odds, your money or your score.") else Format.color("How it works. ", C.text) .. Format.escape(note or ""),
 			FontFace = F.uiMedium,
@@ -471,10 +475,18 @@ function Social.store(ctx, layer: Instance)
 			return order
 		end
 
+		-- (nothing but small things for Crystals: low cards, all in one block)
+		local plainShelf = Theme.isHunter()
+		for _, item in store do
+			if item.currency ~= "lunacy" or item.random or (tryOnAppearance(ctx, item)) then
+				plainShelf = false
+			end
+		end
+
 		-- one item as a card
 		local function itemCard(parent: Instance, item, big: boolean?)
 			local inLunacy = item.currency == "lunacy"
-			local accent = if item.kind == "pass" then GOLD elseif inLunacy then LUNACY else C.accentHi
+			local accent = if item.kind == "pass" then GOLD elseif plainShelf then Theme.tint[TINT_BY_TIER[item.tier or ""] or "blue"] or LUNACY elseif inLunacy then LUNACY else C.accentHi
 			local card = new("Frame", {
 				Name = "StoreItem",
 				BackgroundColor3 = C.panelHi,
@@ -573,7 +585,8 @@ function Social.store(ctx, layer: Instance)
 		local function grid(name: string)
 			-- (two across on a wide screen; on a phone one under the other, each as tall as its words)
 			return new("Frame", { Name = name, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content }, {
-				if wide then new("UIGridLayout", { CellSize = UDim2.new(0.5, -6, 0, 200), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }) else Kit.list(8),
+				-- (a card with a figure or a line of odds on it is a tall one; an icon, two lines and a button aren't)
+				if wide then new("UIGridLayout", { CellSize = UDim2.new(0.5, -6, 0, if plainShelf then 118 else 200), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }) else Kit.list(8),
 			})
 		end
 		local function heading(text: string, icon: string)
@@ -624,6 +637,14 @@ function Social.store(ctx, layer: Instance)
 				for _, item in passes do
 					itemCard(g, item)
 				end
+			end
+			return
+		end
+		-- (a few small things: all of them in one block, not a heading and a hole for each)
+		if plainShelf and aisle == "Everything" then
+			local g = grid("Grid_All")
+			for _, item in store do
+				itemCard(g, item)
 			end
 			return
 		end

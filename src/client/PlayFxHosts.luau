@@ -9,11 +9,13 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 	local X: any = require(script.Parent:WaitForChild("FxPieces"))
 	local Ult: any = require(script.Parent:WaitForChild("UltFx"))
 	local BEAT, HOW = Ult.BEAT, Ult.HOW
+	local Kit: any = require(script.Parent:WaitForChild("PlayFxBladesKit"))
+	local G: any = Kit.join(K, T)
 	local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 	local UP = V(0, 1, 0)
 	local NEON = Enum.Material.Neon
 	local pi, sin, min, max, clamp, rnd, floor = math.pi, math.sin, math.min, math.max, math.clamp, math.random, math.floor
-	local round, tap, stood, self_ = M.round, M.tap, M.stood, M.self_
+	local round, out, tap, stood, self_ = M.round, M.out, M.tap, M.stood, M.self_
 	local allMended, thing, deep, burst, over = M.allMended, M.thing, M.deep, M.burst, M.over
 	local BARK = Color3.fromRGB(104, 74, 50) -- art: wood
 
@@ -60,11 +62,11 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		self.put(CFrame.lookAt(self.at, self.at + self.dir) * F(0, 0.8 * sin(self.hop * pi), 0) * A(-0.5 * sin(self.hop * pi), 0, 0), 1)
 	end
 
-	-- some of them. list: { at, dir?, kind, scale? }; think(h, t): four times a second, where each is to go
+	-- some of them. list: { at, dir?, kind, scale?, n?, of? (the nth of so many, who come one by one) }; think(h, t): four times a second, where each is to go
 	local function crew(d: any, I: any, key: string, list: { any }, left: number, think: any?): any
 		local bodies, real, shades, parts = {}, {}, {}, {}
 		for i, x in list do
-			local b = T.called(d, I, x.at, left, i, if x.scale then 1 else #list, x.kind, x.dir or I.dir, x.scale)
+			local b = T.called(d, I, x.at, left, x.n or i, if x.scale then 1 else (x.of or #list), x.kind, x.dir or I.dir, x.scale)
 			if b then
 				table.insert(real, b)
 			else
@@ -537,7 +539,112 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 	end
 
 	-- ══ march ═════════════════════════════════════════════════════════════════
+	-- (whose host it is: stone for a mountain, shield bearers for a wall of shields. client/CalledBodies knows)
+	local function kin(d: any, usual: string): string
+		local own = T.beastOf(d)
+		return if own and own ~= "host" then own else usual
+	end
+	-- a banner as tall as a house: its pole and bar, and cloth in bands that hang from one another (4 long)
+	function Kit.SHAPES.standard()
+		local up = A(0, 0, pi / 2)
+		return {
+			{ "tube", V(4, 0.1, 0.1), F(0, 2, 0) * up, 3 },
+			{ "tube", V(1.9, 0.08, 0.08), F(0, 3.72, -0.1), 3 },
+			{ "ball", V(0.2, 0.2, 0.2), F(-0.95, 3.72, -0.1), 4 },
+			{ "ball", V(0.2, 0.2, 0.2), F(0.95, 3.72, -0.1), 4 },
+			{ "wedge", V(0.1, 0.42, 0.13), CFrame.lookAt(V(0, 4.2, 0.065), V(0, 4.2, 1), V(0, 1, 0)), 4 },
+			{ "wedge", V(0.1, 0.42, 0.13), CFrame.lookAt(V(0, 4.2, -0.065), V(0, 4.2, -1), V(0, 1, 0)), 4 },
+		}
+	end
+	-- (a band: its upper edge at the origin; the last one is cut to two points)
+	function Kit.SHAPES.band()
+		return { { "block", V(1.6, 0.46, 0.05), F(0, -0.22, 0), 1 }, { "block", V(0.2, 0.46, 0.07), F(-0.6, -0.22, 0), 4 }, { "block", V(0.2, 0.46, 0.07), F(0.6, -0.22, 0), 4 } }
+	end
+	function Kit.SHAPES.bandEnd()
+		local function point(x: number, way: number): CFrame
+			return CFrame.lookAt(V(x, -0.3, 0), V(x + way, -0.3, 0), V(0, -1, 0))
+		end
+		return { { "wedge", V(0.05, 0.6, 0.8), point(-0.4, 1), 1 }, { "wedge", V(0.05, 0.6, 0.8), point(0.4, -1), 1 } }
+	end
+	-- its sign, seen from both sides: two blades of light crossed on a disc
+	function Kit.SHAPES.sign()
+		local out_: { any } = { { "tube", V(0.1, 0.94, 0.94), A(0, pi / 2, 0), 4 }, { "tube", V(0.14, 0.72, 0.72), A(0, pi / 2, 0), 2 } }
+		for _, z in { -0.09, 0.09 } do
+			table.insert(out_, { "glow", V(-0.25, -0.25, z), V(0.25, 0.25, z), 0.1 })
+			table.insert(out_, { "glow", V(0.25, -0.25, z), V(-0.25, 0.25, z), 0.1 })
+		end
+		return out_
+	end
+	-- where the nth of them waits: by turns left and right of the pole, the later ones further out
+	local function seat(at: Vector3, dir: Vector3, k: number): Vector3
+		local row = (k - 1) // 2
+		return at + sideOf(dir) * ((if k % 2 == 1 then 1 else -1) * (5.5 + row * 5.4)) - dir * (1.5 + row * 1.6)
+	end
 	ON.march = {
+		plant = function(d, I)
+			local P = K.lookOf(I)
+			local left, R = d.left or 14, I.radius
+			local g = I.ground(I.at)
+			local tall = 25
+			local k = tall / 4
+			local pole = G.make(I, "standard", left)
+			local skin = { P.hue:Lerp(P.deep, 0.35), P.deep, P.deep, P.hot:Lerp(P.hue, 0.3), "Fabric" }
+			local bands = {}
+			for i = 1, 6 do
+				bands[i] = G.make(I, if i == 6 then "bandEnd" else "band", left, { skin = skin })
+			end
+			local sign = G.make(I, "sign", left, { skin = { skin[1], P.deep, P.deep, skin[4], "Metal" }, hot = true })
+			local parts = G.parts(pole, sign, table.unpack(bands))
+			local face = CFrame.lookAt(V(0, 0, 0), I.dir)
+			local h = T.stand(d, "banner", parts, left, function(s, dt, t)
+				-- (it comes down out of the sky and stands)
+				local fall = 1 - out(clamp(t / 0.24, 0, 1))
+				s.jolt = max(0, s.jolt - dt * 2.4)
+				local base = F(g + UP * (34 * fall)) * face * A(0, 0, 0.05 * sin(t * 26) * s.jolt)
+				G.set(pole, base, tall)
+				local cf = base * F(0, 3.7 * k, -0.16 * k)
+				local grown = clamp((t - 0.2) / 0.35, 0.02, 1)
+				for i, b in bands do
+					-- (each hangs from the one above it, and the wind goes down it)
+					cf *= A((0.09 + 0.05 * i) * sin(t * 2.6 - i * 0.9) + 0.12 * s.jolt, 0, 0)
+					G.set(b, cf, tall)
+					if i == 3 then
+						G.set(sign, cf * F(0, -0.1 * k, 0), tall * grown)
+					end
+					cf *= F(0, -0.44 * k * grown, 0)
+				end
+			end)
+			h.jolt = 1
+			X.later(0.22, function()
+				X.ring(P, g, R)
+				X.dust(P, g, 9, { n = 9 })
+				T.land(I, I.at, min(R, 16), 0.9)
+				K.landSound(I, I.at, 0.8)
+			end)
+			-- (this far it reaches: whoever stands in here hits harder)
+			T.stand(d, "reach", T.edge(I, I.at, R, left), left)
+			for i, at in I.targets do
+				if i <= 4 then
+					tap(I, at, 2.4)
+				end
+			end
+		end,
+		arrive = function(d, I)
+			local h = T.held(d, "banner")
+			local P = K.lookOf(I)
+			local k = d.k or 1
+			local at = seat(I.at, I.dir, k)
+			local left = if h then max(1, h.untilT - os.clock()) else 12
+			if h then
+				h.jolt = 0.6
+			end
+			crew(d, I, "come" .. k, { { at = at, dir = I.dir, kind = kin(d, ({ "knight", "wolf", "knight", "bear" })[(k - 1) % 4 + 1]), n = k, of = 8 } }, left)
+			local g = I.ground(at)
+			K.pillar(g, 1.5, 15, I.pal.core, 0.45)
+			X.ring(P, g, 4.5)
+			X.line(P, I.ground(I.at) + UP * 23, g + UP * 3, 0.7, 0.16, 0.4, { grow = true, fold = true, bend = UP * 5, color = P.hot, color1 = P.hue })
+			K.sound("cast", at, 0.3, 0.8 + 0.06 * k)
+		end,
 		-- (five of them come up behind you and go by on both sides)
 		ride = function(d, I)
 			local time, wait = d.time or 1, d.left or 0.25
@@ -549,7 +656,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local n = if X.low then 3 else 5
 			local list = {}
 			for i = 1, n do
-				list[i] = { at = I.at - I.dir * 8 + OFF[i], kind = "rider" }
+				list[i] = { at = I.at - I.dir * 8 + OFF[i], kind = kin(d, "rider") }
 			end
 			local path = lane(I.at, I.dir, len, time, wait)
 			crew(d, I, "who", list, time + wait + 1.1, function(s, t)
@@ -615,7 +722,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			end
 			local list = {}
 			for i = 1, n do
-				list[i] = { at = place(i, I.dir), kind = ({ "knight", "bear", "wolf", "knight" })[(i - 1) % 4 + 1] }
+				list[i] = { at = place(i, I.dir), kind = kin(d, ({ "knight", "bear", "wolf", "knight" })[(i - 1) % 4 + 1]) }
 				X.later(0.04 * i, function()
 					K.pillar(I.ground(list[i].at), 1.3, 12, I.pal.core, 0.4)
 				end)
@@ -652,6 +759,36 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local h = T.held(d, "who")
 			local time = d.time or 1
 			local len = (I.to - I.at).Magnitude
+			if d.form == "banner" then
+				local flag = T.held(d, "banner")
+				if flag then
+					flag.jolt = 1.5
+				end
+				local w = d.width or 18
+				for k = 1, d.k or 8 do
+					local one = T.held(d, "come" .. k)
+					if one then
+						local t0 = one.t
+						local from = seat(I.at, I.dir, k)
+						local x = (if k % 2 == 1 then 1 else -1) * (((k - 1) // 2 + 0.5) / 4) * w * 0.95
+						one.think = function(s, t)
+							local u = clamp((t - t0 + 0.25) / time, 0, 1)
+							for _, b in s.crew do
+								if t - t0 < time then
+									local on = I.at + sideOf(I.dir) * x + I.dir * (len * u - 1.4 * ((k - 1) // 2))
+									b:go(from:Lerp(on, min(1, u * 2.5)), I.dir)
+								elseif not s.met then
+									b:strike(I.to)
+									s.met = true
+								end
+							end
+						end
+						one.untilT = os.clock() + time + 1.3
+					end
+				end
+				trail(K.lookOf(I), I.ground(I.at), I.ground(I.to), w * 0.75, time)
+				return
+			end
 			trail(K.lookOf(I), I.ground(I.at), I.ground(I.to), (d.width or 16) * 0.7, time)
 			if h and h.place then
 				local t0 = h.t
@@ -717,7 +854,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			for i = 1, many do
 				local x = (i - 0.5) / many * 2 - 1
 				OFF[i] = side * x * w * 0.92 - I.dir * (3 * math.abs(x))
-				list[i] = { at = I.at + side * x * min(w, 12) * 0.8, kind = if (d.of or 1) > 1 and i % 3 == 0 then "rider" else "knight" }
+				list[i] = { at = I.at + side * x * min(w, 12) * 0.8, kind = kin(d, if (d.of or 1) > 1 and i % 3 == 0 then "rider" else "knight") }
 			end
 			local path = lane(I.at, I.dir, len, time, 0)
 			crew(d, I, "rank" .. tostring(d.k or 1), list, time + 1.2, function(s, t)
@@ -759,11 +896,14 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			T.land(I, I.at, I.radius, 1 + 0.3 * (d.k or 1))
 		end,
 	}
-	BODY.march = { ride = self_(2.6, 0.7), form = self_(3, 0.9), gate = self_(3, 1), charge = M.hand(0.9), join = self_(2.4, 0.6) }
+	BODY.march = { plant = self_(3, 1), ride = self_(2.6, 0.7), form = self_(3, 0.9), gate = self_(3, 1), charge = M.hand(0.9), join = self_(2.4, 0.6) }
 	BEAT["march.form"] = function(I, _d, _R, W)
 		if I.slot == "G" then
 			HOW.wait(I, HOW.feet(I, I.at), W * 1.2, 1.4)
 		end
+	end
+	BEAT["march.plant"] = function(I, _d, R)
+		HOW.wait(I, HOW.feet(I, I.at), min(R, 30), 1.2)
 	end
 	BEAT["march.gate"] = function(I, _d, _R, _W, left)
 		HOW.gate(I, HOW.feet(I, I.at), 16)

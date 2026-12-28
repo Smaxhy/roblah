@@ -24,7 +24,7 @@
 		X.struck(r, m, amount) -> amount       a blow is about to land on them
 		X.busy(r, now) -> bool                 both hands full: no step and no blow of their own
 		X.drop(r)                              nothing of theirs left running
-		Moves.EVERY, APART, YOURS, RATE, WANT, HAND, POSE
+		Moves.EVERY, APART, YOURS, RATE, WANT, CALLS, HAND, POSE
 ]]
 local Moves = {}
 Moves.EVERY = { 8, 12 } -- seconds between two of one Hunter's
@@ -74,9 +74,9 @@ Moves.WANT = {
 	windrun = { low = 0.4, any = true }, lifeline = { low = 0.8, any = true }, pace = { low = 0.6, any = true }, ["mercy/seal"] = { big = 0.3, low = 0.4 }, ["mercy/flash"] = { held = 0.4 }, rewind = { held = 0.5 }, harvest = { near = true, crowd = 0.3 },
 	bed = { low = 0.8, any = true }, grove = { low = 0.7, any = true }, season = { near = true, crowd = 0.3 }, bud = { crowd = 0.25 }, forest = { low = 0.5, crowd = 0.25 }, gale = { near = true, crowd = 0.3, moves = true }, second = { low = 1, any = true }, chalice = { low = 0.7, any = true },
 	lull = { near = true, crowd = 0.3 }, peal = { near = true, crowd = 0.3 }, ["street/ring"] = { low = 0.4, crowd = 0.2 }, ["street/rounds"] = { low = 0.7, any = true },
-	["squire/knight"] = { big = 0.3 }, ["squire/warden"] = { held = 0.5, low = 0.3 }, ["squire/stag"] = { far = true, crowd = 0.25 }, ["squire/court"] = { big = 0.3, crowd = 0.2, moves = true }, march = { crowd = 0.3 }, ["march/riders"] = { far = true, crowd = 0.25, moves = true },
+	["squire/knight"] = { big = 0.3 }, ["squire/warden"] = { held = 0.5, low = 0.3 }, ["squire/stag"] = { far = true, crowd = 0.25 }, ["squire/court"] = { big = 0.3, crowd = 0.2, moves = true }, march = { crowd = 0.3 }, ["march/banner"] = { big = 0.3, crowd = 0.3, moves = true }, ["march/riders"] = { far = true, crowd = 0.25, moves = true },
 	["lantern/stand"] = { low = 0.7, any = true }, ["sun/noon"] = { crowd = 0.3 }, sun = { low = 0.7, any = true }, grace = { low = 0.9, any = true }, rebirth = { low = 0.9, any = true }, orchard = { low = 0.8, any = true },
-	["dome/rain"] = { held = 0.6, low = 0.4, moves = true }, signature = { near = true, crowd = 0.3 },
+	["dome/rain"] = { held = 0.6, low = 0.4, moves = true }, signature = { near = true, crowd = 0.3 }, timber = { near = true, crowd = 0.25 }, ["dome/fortress"] = { near = true, held = 0.5, crowd = 0.3, moves = true },
 	-- (Hunter/PlaysMagic3, 5 and 6. `moves`: it carries them off, lifts, sinks or throws them)
 	["current/lash"] = { crowd = 0.25, moves = true }, ["current/road"] = { far = true, crowd = 0.1, moves = true },
 	upturn = { crowd = 0.25, moves = true }, ["upturn/all"] = { near = true, crowd = 0.3, moves = true },
@@ -93,6 +93,10 @@ Moves.WANT = {
 	ward = { near = true, held = 0.7 }, dome = { held = 0.7, low = 0.5 }, renew = { low = 0.9, any = true }, motes = { low = 0.9, any = true }, haste = { any = true }, aura = { big = 0.3, any = true },
 } :: { [string]: any }
 
+-- those who call others call them first, and again when they are gone: the rest of their moves come between
+-- (a Beastcaller's bull and bear were always worth more, and one in three never called its pack in a fight)
+Moves.CALLS = { pack = 2, squire = 2, march = 2 } :: { [string]: number }
+
 -- how long until the key goes down again, by what it says then (never: it does it by itself)
 Moves.HAND = {
 	["SET OFF"] = { 0.9, 1.7 }, ["SEND IT"] = { 0.18, 0.34 }, ["CASH IN"] = { 3, 4.6 }, ["BREAK IT"] = { 0.9, 1.5 }, LOOSE = { 1.2, 2.2 },
@@ -103,7 +107,7 @@ Moves.HAND = {
 	["TURN IT"] = { 1.5, 2.3 }, DROP = { 0.85, 1.1 }, ["STEP IN"] = { 1, 1.8 }, ["OPEN IT"] = { 1.8, 3 }, THROW = { 1.3, 2.3 }, HEAVIER = { 0.5, 0.8 }, FIRE = { 0.9, 1.7 },
 	["LET IT FALL"] = { 2.6, 3.4 }, BREAK = { 1.4, 2.3 }, SHATTER = { 1.4, 2.3 }, ["BLOW IT OUT"] = { 2.4, 3.6 }, ["DRAG THEM"] = { 0.8, 1.3 }, ["PULL BACK"] = { 0.8, 1.3 },
 	["SEND IT ON"] = { 1, 1.8 }, POINT = { 0.5, 0.8 }, ["NEXT PAGE"] = { 0.5, 0.9 }, ["HURL THEM"] = { 2.4, 3.4 }, ["LET GO"] = { 2.4, 3.2 }, NOW = { 0.75, 0.95 },
-	["LINE UP"] = { 1.6, 2 }, ["ROOF DOWN"] = { 0.4, 0.9 }, NOON = false,
+	["ALL CHARGE"] = { 5.5, 7.5 }, ["LINE UP"] = { 1.6, 2 }, ["ROOF DOWN"] = { 0.4, 0.9 }, NOON = false,
 } :: { [string]: any }
 
 -- what the body does with it (client/NpcPoses), as it goes off and at the beats that follow
@@ -637,6 +641,9 @@ function Moves.install(L: any): any
 		if w.flee then
 			s += if o.pressed then w.flee else -0.9
 		end
+		if r.summoner and o.now >= (r.callAt or 0) then
+			s += Moves.CALLS[ab.play or ""] or 0
+		end
 		if r.lastSlot == ab.slot then
 			s -= 0.8
 		end
@@ -840,6 +847,9 @@ function Moves.install(L: any): any
 		r.lastSlot = best.slot
 		r.slotAt[best.slot] = now + (Moves.COOL[best.slot] or 12)
 		r.moveAt = now + Moves.EVERY[1] + rnd() * (Moves.EVERY[2] - Moves.EVERY[1])
+		if Moves.CALLS[best.play or ""] then
+			r.callAt = now + 14
+		end
 		;(o.st or streets).castAt = now
 		go(r, best, o, b * each, if o.class == "healer" then { each = 0.03 } else nil)
 		return true

@@ -208,10 +208,13 @@ function WorldBoss.kind(E: any, L: any): any
 		end
 		local kind = addKind(ev)
 		local here = bossPos(ev)
+		-- (they stand by it as one pack: turns, and their family's way. It is their leader, they get no other)
+		ev.guards = ev.guards or Npcs.streetPack(nil, true)
 		for k = 1, n do
 			local a = (k / n) * math.pi * 2 + rng:NextNumber() * 0.5
 			local at = Vector3.new(here.X + math.cos(a) * 28, ev.floorY, here.Z + math.sin(a) * 28)
 			local m = Npcs.spawnMonster(ev.addRank, at, ev.incident, kind, true)
+			m.formation = ev.guards
 			E.trackMonster(ev, m)
 		end
 	end

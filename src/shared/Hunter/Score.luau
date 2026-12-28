@@ -26,6 +26,8 @@
 		        "sting"  once, over nothing else: a win, a loss, a rank
 		level   how loud beside the rest
 		rest    { least, most } seconds of only the world's own sound between two tracks
+		through true: a Gate or an island. The music never stops there: one track runs into the next,
+		        and the walk comes back while the fight's track is still fading
 		group   beds of one group don't change under you before Config.music.hold is over
 		order   true: play them in this order, not by chance
 		own     the owner's own upload that wins if its number is set on client/Music
@@ -151,7 +153,7 @@ Score.TRACKS = {
 	sorrowEnd = { id = 9046024212, name = "Unshakable Sorrow - Sting 2", by = "Mpath", len = 23, from = 0, gain = 1.05, why = "The piano and the horn once more: a great loss" },
 } :: { [string]: any }
 
-local LIFE, WALK, CITY = { 25, 60 }, { 14, 34 }, { 45, 110 }
+local LIFE, WALK, CITY = { 25, 60 }, { 0, 0 }, { 45, 110 }
 
 Score.CUES = {
 	title = { kind = "bed", level = 1, rest = { 2, 4 }, order = true, own = "Threshold", tracks = { "destiny", "reach" }, say = "the title" },
@@ -173,17 +175,17 @@ Score.CUES = {
 	forge = { kind = "bed", level = 0.75, rest = { 8, 20 }, tracks = { "bronze", "flame" }, say = "the forge" },
 	guild = { kind = "bed", level = 0.75, rest = { 10, 25 }, tracks = { "ourOwn", "family" }, say = "your guild" },
 
-	walkRuins = { kind = "bed", level = 0.75, rest = WALK, own = "AfterRain", tracks = { "fourRuins", "ancientTemple" }, say = "a Gate of old stone" },
-	walkIce = { kind = "bed", level = 0.75, rest = WALK, own = "AfterRain", tracks = { "eternalIce" }, back = "walkSky", say = "a Gate of ice" },
-	walkFire = { kind = "bed", level = 0.75, rest = WALK, own = "AfterRain", tracks = { "simmering", "ancientTemple" }, say = "a Gate of fire" },
-	walkForest = { kind = "bed", level = 0.75, rest = WALK, own = "AfterRain", tracks = { "forestLight", "oaks" }, say = "a Gate that grows" },
-	walkDeep = { kind = "bed", level = 0.75, rest = WALK, own = "AfterRain", tracks = { "abyss", "deepest" }, say = "a Gate deep down" },
-	walkSky = { kind = "bed", level = 0.75, rest = WALK, own = "AfterRain", tracks = { "adAstra", "seaOfStars" }, say = "a Gate in the sky" },
-	walkMachine = { kind = "bed", level = 0.75, rest = WALK, own = "AfterRain", tracks = { "paradox", "deepest" }, say = "a Gate of machines" },
-	walkDead = { kind = "bed", level = 0.75, rest = WALK, own = "AfterRain", tracks = { "adMortem", "ancientTemple" }, say = "a Gate of the dead" },
-	uneasy = { kind = "bed", level = 0.75, rest = WALK, tracks = { "veiled", "unsettling", "increasing" }, say = "a Gate, close to its boss" },
-	redWalk = { kind = "bed", level = 0.8, rest = { 6, 14 }, tracks = { "foreverWalk" }, back = "uneasy", say = "inside a Red Gate" },
-	doubleWalk = { kind = "bed", level = 0.8, rest = { 6, 14 }, tracks = { "adMortem" }, back = "uneasy", say = "inside a Double Dungeon" },
+	walkRuins = { kind = "bed", through = true, level = 0.75, rest = WALK, own = "AfterRain", tracks = { "fourRuins", "ancientTemple" }, say = "a Gate of old stone" },
+	walkIce = { kind = "bed", through = true, level = 0.75, rest = WALK, own = "AfterRain", tracks = { "eternalIce" }, back = "walkSky", say = "a Gate of ice" },
+	walkFire = { kind = "bed", through = true, level = 0.75, rest = WALK, own = "AfterRain", tracks = { "simmering", "ancientTemple" }, say = "a Gate of fire" },
+	walkForest = { kind = "bed", through = true, level = 0.75, rest = WALK, own = "AfterRain", tracks = { "forestLight", "oaks" }, say = "a Gate that grows" },
+	walkDeep = { kind = "bed", through = true, level = 0.75, rest = WALK, own = "AfterRain", tracks = { "abyss", "deepest" }, say = "a Gate deep down" },
+	walkSky = { kind = "bed", through = true, level = 0.75, rest = WALK, own = "AfterRain", tracks = { "adAstra", "seaOfStars" }, say = "a Gate in the sky" },
+	walkMachine = { kind = "bed", through = true, level = 0.75, rest = WALK, own = "AfterRain", tracks = { "paradox", "deepest" }, say = "a Gate of machines" },
+	walkDead = { kind = "bed", through = true, level = 0.75, rest = WALK, own = "AfterRain", tracks = { "adMortem", "ancientTemple" }, say = "a Gate of the dead" },
+	uneasy = { kind = "bed", through = true, level = 0.75, rest = WALK, tracks = { "veiled", "unsettling", "increasing" }, say = "a Gate, close to its boss" },
+	redWalk = { kind = "bed", through = true, level = 0.8, rest = WALK, tracks = { "foreverWalk" }, back = "uneasy", say = "inside a Red Gate" },
+	doubleWalk = { kind = "bed", through = true, level = 0.8, rest = WALK, tracks = { "adMortem" }, back = "uneasy", say = "inside a Double Dungeon" },
 
 	fight = { kind = "fight", level = 0.95, own = "Breach", tracks = { "combatReady", "hunting", "lunar", "escape" }, say = "a fight, ranks E to C" },
 	fightHigh = { kind = "fight", level = 1, own = "Breach", tracks = { "artifact", "aboutToBeLost", "hades", "lastStanding", "formation" }, back = "fight", say = "a fight, rank B and up" },
@@ -195,7 +197,7 @@ Score.CUES = {
 	war = { kind = "fight", level = 0.95, own = "Breach", tracks = { "fightAsOne" }, back = "fightHigh", say = "a guild war or a battle for the city" },
 	duel = { kind = "fight", level = 0.95, own = "Breach", tracks = { "fearless", "perilous" }, back = "fight", say = "a duel" },
 	islandFight = { kind = "fight", level = 0.95, own = "Breach", tracks = { "chevalry", "lostMountains" }, back = "fight", say = "a fight on an island" },
-	island = { kind = "bed", level = 0.75, rest = { 20, 50 }, tracks = { "splendor", "celestialWaters" }, say = "an island" },
+	island = { kind = "bed", through = true, level = 0.75, rest = WALK, tracks = { "splendor", "celestialWaters" }, say = "an island" },
 
 	bossLow = { kind = "fight", boss = true, level = 1.05, own = "LastLight", tracks = { "monoliths" }, back = "bossMid", say = "a boss, rank E or D" },
 	bossMid = { kind = "fight", boss = true, level = 1.05, own = "LastLight", tracks = { "overlord", "critical" }, back = "bossHigh", say = "a boss, rank C or B" },

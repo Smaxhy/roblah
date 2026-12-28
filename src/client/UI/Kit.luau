@@ -1337,10 +1337,17 @@ local PARTS_Z = 40
 
 function Kit.section(parent: Instance?, text: string, order: number?, note: string?, part: string?): Frame
 	local z = if parent and parent:IsA("GuiObject") then parent.ZIndex + 1 else 1
-	local holder = new("Frame", { Name = "Section", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = order or 0, ZIndex = z, Parent = parent })
-	Kit.caps({ Name = "Label", Text = text, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 2, 1, -2), Size = UDim2.new(0.7, 0, 0, 16), TextSize = 12, FontFace = F.display, TextColor3 = C.sub:Lerp(Theme.part(part) or C.sub, 0.6), ZIndex = z, Parent = holder })
+	-- (a heading and a note that don't fit on one line, on a phone: the note goes under it. 7.6 and 6.4 are
+	-- what a letter of each takes at size 12)
+	local two = note ~= nil and #text * 7.6 + #note * 6.4 + 12 > Kit.sizeOf(parent).X
+	local holder = new("Frame", { Name = "Section", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if two then 42 else 26), LayoutOrder = order or 0, ZIndex = z, Parent = parent })
+	Kit.caps({ Name = "Label", Text = text, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 2, 1, if two then -18 else -2), Size = UDim2.new(0.7, 0, 0, 16), TextSize = 12, FontFace = F.display, TextColor3 = C.sub:Lerp(Theme.part(part) or C.sub, 0.6), ZIndex = z, Parent = holder })
 	if note then
 		new("TextLabel", { Name = "Note", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -2, 1, -2), Size = UDim2.new(0.5, 0, 0, 16), Text = note, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = z, Parent = holder })
+		if two then
+			local n = holder:FindFirstChild("Note") :: TextLabel
+			n.AnchorPoint, n.Position, n.Size, n.TextXAlignment = Vector2.new(0, 1), UDim2.new(0, 2, 1, -2), UDim2.new(1, -4, 0, 16), Enum.TextXAlignment.Left
+		end
 	end
 	return holder
 end
