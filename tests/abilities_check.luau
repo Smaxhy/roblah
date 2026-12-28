@@ -2633,11 +2633,19 @@ do
 					if taunted > 0 then
 						break
 					end
-					for _, m in room5.monsters do
-						if D.hpOf(m) > 0 then
-							tank.model:PivotTo(roblox.CFrame.new(m.model.PrimaryPart.Position + roblox.Vector3.new(2, 0, 0)))
-							break
+					-- (nobody walks in here: put it by the one it has picked, or by the first one standing)
+					local to = tank.holdOf
+					if not to or D.hpOf(to) <= 0 then
+						to = nil
+						for _, m in room5.monsters do
+							if D.hpOf(m) > 0 then
+								to = m
+								break
+							end
 						end
+					end
+					if to then
+						tank.model:PivotTo(roblox.CFrame.new(to.model.PrimaryPart.Position + roblox.Vector3.new(2, 0, 0)))
 					end
 					stand5()
 					step(1)

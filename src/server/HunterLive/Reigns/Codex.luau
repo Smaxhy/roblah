@@ -282,7 +282,8 @@ return function(T: any): any
 		out(st, table.clone(st.stars), "gone")
 		c.say("write", { at = at, radius = ab.radius, time = ab.delay })
 		c.after(ab.delay, function()
-			c.all(H.monstersIn(at, ab.radius), 0.85 + 0.03 * had, at)
+			-- (with all six stars up it's 0.97 of the move: 520,000 at the very top, and no more)
+			c.all(H.monstersIn(at, ab.radius), 0.8 + 0.028 * had, at)
 			c.say("page", { at = at, radius = ab.radius })
 			for i = 1, 3 do
 				local a = i / 3 * math.pi * 2
