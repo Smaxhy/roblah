@@ -18,6 +18,8 @@
 		Next.view(player, inst) -> { rank, word, lead?, me?, yes, others, gone? }     what that button says
 		Next.out(player, inc?)  -> boolean    out of a cleared Gate, whole, with the boss's hoard
 		Next.ride(player)       -> { ok, toast | error }     the taxi's
+		Next.rode[player]       the Gate it took them to last
+		Next.card(player, inc)  that Gate's card, as if they had walked up to it
 		Next.road(player)       out of a cleared Gate: how far the next rank is
 		Next.here(player)       -> what is in front of them, once they are put down by one
 		Next.pull(player)       -> "LEVEL 5: YOUR POWER SLOT (R) OPENS", or the streak's pay
@@ -330,6 +332,10 @@ function NextGate.install(X: any): any
 		return "No Gate is open for you right now. One will be soon."
 	end
 
+	Next.rode = setmetatable({}, { __mode = "k" }) :: any
+	function Next.card(player: any, inc: any)
+		X.enter(player, inc)
+	end
 	-- the taxi to a Gate: near its mouth
 	function Next.ride(player: any): any
 		local ch = player.Character
@@ -347,6 +353,7 @@ function NextGate.install(X: any): any
 		end
 		ch:PivotTo(cf)
 		root.AssemblyLinearVelocity = Vector3.zero
+		Next.rode[player] = inc
 		return { ok = true, toast = "The taxi drops you at the Gate. " .. Next.word(inc) .. "." }
 	end
 	return Next
