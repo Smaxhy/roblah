@@ -5,14 +5,16 @@
 	  the helps    whoever was saved does something in her fight, each once, where you can see it: Birk's charges
 	               take her guard, the class lets lamps down through the crater and the glass stops where their
 	               light falls, the cape light blinds her, the school's bell calls some of her drones away, and
-	               Miss Maud cracks her glass. Nobody saved: nobody comes. They are worth about what the crew's
+	               Miss Maud cracks her glass. (Jeju: seawater on his guard, lamps along the rim, the cape light, a
+	               nurse with six boxes, a pony's bell, and a stone giant who takes hold of him.)
+	               Nobody saved: nobody comes. They are worth about what the crew's
 	               choices cost it (tests/island_hard_check, ACTS)
 	  the voices   the captain stands by the way in with the radio from the Tern: who can't be here speaks from it
 	  the end      a film on the pier, told by who lived (won: the glass comes down off the mountain at dawn; lost:
 	               the last boat leaves by night, and the captain stays with her lamp). The crew stands there too when
 	               it is over, among them, each of them with a word. The news says it in a sentence, the ferry
 	               harbour in the city fills with them, and everybody who had a part in it is brought a tin a year
-	               later (Events/Tale_Salt; flags isle_sw, isle_sw_<who>)
+	               later (Events/Tale_Salt, Tale_Tangerine; flags isle_sw, isle_sw_<who>, isle_jj...)
 
 		IslandLast.install(ctx, A, help) -> W
 		W.begin()                         the crew goes down into the hall

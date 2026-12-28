@@ -1697,23 +1697,24 @@ The islands are **not** places to travel to. They exist only while their arc run
   minute (`spots.front`, `R.lead`). A monster held up by a ledge leaps it (`ops.climb`).
 - **The play**: `IslandOps.luau` runs both from data. Saltwind (a story in four acts, below): hold the landing, eight tasks
   in any order (five open the Glass Gate), down through the nest, the queen. Jeju: put out the village's fires, carry
-  heartstones to the stone grandfathers while ash falls on the open ground, climb the stair, Haeryun. Each
+  heartstones to the stone grandfathers while ash falls on the open ground, climb the stair, Haeryun (its story: below). Each
   finished task changes the finale (`effect` in the data).
 - **Loot**: Glasswing shards and Heartstone chips (`Crafting.PARTS`), six arms no Gate drops
   (`WeaponsMore.ISLAND`), a mantle for a first win, the titles Queensbane and First Light. Paid once for each
   arc on each record (`profile.Data.islandPaid`).
 - **Mod menu**: "Island arc: Saltwind / Jeju", "next part", "end it" (`E.start("saltwind" | "jeju" |
-  "islandNext" | "islandEnd")`). In "New": Saltwind from any of its four acts, and each of its five films
-  (`AdminTools/Latest`, `isle`; `tests/island_menu_check`): the tester is taken there, what comes before is over.
+  "islandNext" | "islandEnd")`). In "New": each island from any of its four acts (or act four with everybody saved), and each of its
+  five films (`AdminTools/Latest`, `isle`; `tests/island_menu_check [jeju]`): the tester is taken there, what comes before is over.
+  "The little stone grandfather" puts the Pebble Ring on (`friend`).
 - **Pictures**: `tools/blender/island_shots.luau`, then `world_shots.py` with `SHOT_KIT=0`.
 - The missing ferry's trail, the channel 30 radio and the Night Crossing moved to the Ferry Harbour, so no
   personal story needs a closed island. The rogue at Bell Reef is now at the cape light, once in each Jeju arc.
 
-### Saltwind is a story in four acts (27 December)
+### Each island is a story in four acts (27 and 28 December)
 
 An island with an entry in `Games/BitLeveling/IslandStory.luau` (who, what is at stake, every word, every spot) is
-played as a story by `HunterLive/IslandActs.luau`, beside the operation and its hardness. Jeju has none yet: there
-every function of it does nothing. Each act has its own thing to do, a choice, one film and something to wear.
+played as a story by `HunterLive/IslandActs.luau`, beside the operation and its hardness. An island without one: every
+function of it does nothing. Each act has its own thing to do, a choice, one film and something to wear. SALTWIND:
 
 - **1 The crossing** (IslandActs). Whoever takes the boat stands on the Tern's deck for 80 seconds (`ride`): Captain Ros,
   Miss Maud, Tilda, Doctor Corin, Min on the radio; four people in the water to throw a ring to; the film; two boards at
@@ -1748,6 +1749,30 @@ every function of it does nothing. Each act has its own thing to do, a choice, o
 - **Tests**: `island_acts_check` (act one), `island_tide_check`, `island_wings_check`, `island_last_check` (four, and the end), `saltwind_film_check [film]`,
   `island_menu_check`. **Pictures**: `lune run tools/bench/isle_film -- <outdir> crossing|tide|wings|home|away [seconds]`, then
   `tools/front/film.py`; for the end WHO=ros,birk and MORE=n say who lived.
+
+JEJU has the same four parts with its own middle (an island's `story` says which: `tide` and `wings`, or `grey` and `sixth`):
+
+- **1 The crossing** (IslandActs, `ride`): the ferry Mandarin before sunrise, with Captain Baek, Mason Ko and Nurse Yuna. The mountain throws glowing
+  stones after her (`fires`): put them out, or the nurse's boxes burn, and in one of them sits Boram, eleven, who wants her pony back. Granny Oh,
+  74, swims out and climbs over the rail. Two boards at the bow. THE QUAY: people wait on it, and more of the swarm. THE CAVE: quiet, and a heart lies in
+  it, but the village burns on.
+- **2 The grey** (IslandGrey). At two tasks done, or after seven minutes, the mountain breathes out and a wall of ash rolls over the village. For two and a half minutes
+  nobody sees further than their own lamp. Five people stand lost in it, each with a little light: take a hand, two at most, walk slowly (they
+  follow your lamp), and lead them to a shelter. Boram holds Cloud by his rope: take her alone, quickly, or both, slowly, and his bell is heard.
+- **3 The sixth** (IslandSixth). Fire runs down the stair to the crater every 20 seconds, told before. At its foot stands a sixth
+  stone grandfather who never had a heart. GIVE HIM ONE (a woken one gives his: his circle goes dark, the drake gets back what he took) and he walks up
+  before you, and stops the fire with his hands; or LET HIM SLEEP and go up the edges by yourselves.
+- **4 The drake** (IslandLast). The divers throw seawater on his guard, the people you led home hold their lamps along the rim (it falls in less far), the
+  cape light blinds him, Nurse Yuna gives everybody Health once, Cloud's bell leads some of them off, and the sixth puts both arms round him.
+  Won: snow on the mountain, everybody waves on the quay, and the giant sits on the crater's edge with snow on his hat. Lost: the last ferry by night.
+- **What it leaves with you**: the pearl, the picker's leaf, the cuff, and for a win the **Pebble Ring**: a small stone grandfather walks behind whoever wears it
+  (`client/SmallFriend.luau`, reads the body's `Wearables`; `KIND` says what is worn and who comes; `tests/small_friend_check`). A card a year later
+  (`Events/Tale_Tangerine`: Granny Oh on your stairs with fifty tangerines).
+- **On your own screen**: `client/JejuFilm.luau` (its films, and the pieces they share: `ash`, `river`, `sixth`, `puff`, `band`, `whiten`), `client/JejuWorld.luau` (the ash, the lamps, the
+  giant, the fire, the snow: from attributes on the island's model), `client/JejuHelps.luau`. Smoke and fire are Beams with a soft edge (`puff`, `band`), never neon balls.
+- **Tests**: `island_jeju_check`, `island_grey_check`, `island_sixth_check [crew]`, `island_drake_check`, `ISLE=jeju lune run tests/saltwind_film_check [film | world]`.
+  **Pictures**: `ISLE=jeju lune run tools/bench/isle_film -- <outdir> crossing|grey|stair|home|away [seconds]`. The test server's own host counts as
+  one of the 16 a server holds, so a test can bring 15 more.
 
 ### How often the city speaks (24 December)
 
@@ -2241,8 +2266,6 @@ What each branch still holds that isn't in the game. `docs/HANDOFF.md` on the br
   `scaling_check`, `abilities_check casts`.
 - **claude/wip-r-life**: all its moves are in (healers, songs, the Beastcaller's hosts). Last: an NPC healer measured in a
   C and an A Gate.
-- **claude/wip-r-saltwind**: Jeju, the way Saltwind was made (section 17). Act one is in the game (`IslandStory.ARC.jeju`,
-  `client/JejuFilm.luau`, `tests/island_jeju_check`); act two, THE GREY, is on the branch.
 - **claude/wip-r-packs**: five attacks that several of a pack do together, measured first (no more than a tenth harder).
   Packs in halls and in the street are in the game.
 - **claude/wip-r-invasion**: what the Monarch Invasion still misses. A first version is in the game and starts from the

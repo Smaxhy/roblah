@@ -1399,8 +1399,11 @@ function Film.river(K: any, at: (number) -> CFrame, o: any): (number) -> boolean
 			local u = (q.u + t * 2.1) % 1
 			local s = max(front, o.to) + 7 * u
 			local rise = if t > over then 9 * u else 3.5 * u
-			local side = if t > over then q.x * (1 + 1.6 * u) else q.x
-			q.set((at(s) * F(side, 1.6 + rise, 0)).Position, q.s * (0.75 + 0.3 * u), if runs then sin(u * pi) ^ 0.6 * 0.6 else 0, i + t * (if i % 2 == 0 then 2 else -2))
+			local side = if t > over then q.x * (1 + 0.6 * u) else q.x
+			local p = (at(s) * F(side, 1.6 + rise, 0)).Position
+			-- (close to the lens one of them by itself is a disc in the sky: it thins out)
+			local near = clamp01(((p - lens.CFrame.Position).Magnitude - 16) / 26)
+			q.set(p, q.s * (0.75 + 0.3 * u), if runs then sin(u * pi) ^ 0.6 * 0.6 * near else 0, i + t * (if i % 2 == 0 then 2 else -2))
 		end
 		for i, q in tongue do
 			if runs then

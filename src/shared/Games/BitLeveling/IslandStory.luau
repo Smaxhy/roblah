@@ -3,11 +3,15 @@
 	is IslandArcs' (its stages, tasks and numbers); this says who it is about, what they stand to lose and
 	what is said. server/HunterLive/IslandActs tells it, client/SaltwindFilm films it.
 
-	Four acts, one film in each (never more than eight seconds):
+	Four acts, one film in each (never more than eight seconds). Saltwind, and Jeju:
 	  1 THE CROSSING   the boat: who is on it, people in the water, where to land; and the landing
+	                   (Jeju: the ferry under falling stones, and a girl in a crate)
 	  2 THE TIDE       the eight tasks. What is done first is saved, what is left goes
+	                   (THE GREY: people lost in the ash, and one of two hands for each)
 	  3 THE WINGS      dusk, the way down, and somebody from the boat in the glass
+	                   (THE SIXTH: fire on the stair, and a stone man without a heart)
 	  4 THE QUEEN      whoever was saved does something in her fight; the end is told by who lived
+	                   (THE DRAKE: the same; snow, or the last ferry)
 
 	  cast    the people with a name. look: fields of Hunter/Looks. Each is this game's own
 	  ride    the boat: how long, who stands where (studs from her keel: +x right, -z ahead), what they say
