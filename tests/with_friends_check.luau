@@ -138,7 +138,7 @@ Rig.run("with_friends_check", { cfg = listen, hunters = { { "Mina", 501, 4, "fig
 	local d = (t.rootPos(kai.p) - t.rootPos(mina.p)).Magnitude
 	check(r and r.ok and d < 20, string.format("Kai says yes and stands by her (%.0f studs)", d), r and r.error)
 	local offer = lines(kai, "gateOffer", m)
-	check(#offer == 1 and offer[1].gateOffer.n == "Mina" and offer[1].gateOffer.goal == 3 and not r.toast, "and one card asks him about a Gate together, instead of a second line", r and r.toast)
+	check(#offer == 1 and offer[1].gateOffer.n == "Mina" and offer[1].gateOffer.goal == 3 and not r.toast and r.asked == true, "and one card asks him about a Gate together, instead of a second line", r and r.toast)
 	check(#lines(mina, "gateOffer", m) == 0, "she reads only that he is here")
 	r = kai.call("frAnswer", { uid = 501, yes = true })
 	check(r and r.ok == false, "one call, one answer")

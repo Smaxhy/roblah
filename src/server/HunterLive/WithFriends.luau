@@ -419,8 +419,12 @@ function WithFriends.install(L: any): any
 			end
 		end
 		local res = S.handlers.meetFriend(p, session, { uid = q.UserId })
-		if type(res) == "table" and res.ok and not res.toast and not F.offer(p, session, q) then
-			res.toast = "You're with " .. nameOf(q) .. "."
+		if type(res) == "table" and res.ok and not res.toast then
+			if F.offer(p, session, q) then
+				res.asked = true -- (the card says who they are with)
+			else
+				res.toast = "You're with " .. nameOf(q) .. "."
+			end
 		end
 		return res
 	end
