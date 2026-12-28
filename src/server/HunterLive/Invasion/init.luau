@@ -654,7 +654,7 @@ function Invasion.install(L: any): any
 		return { ok = true }
 	end
 	if S.handlers then
-		S.handlers.hwMonarch = function(player: any, _session: any, a: any): any
+		S.handlers.hwInvasion = function(player: any, _session: any, a: any): any -- (a name of its own: "hwMonarch" is the class ladder's, HunterLive/CrownPaths)
 			if type(a) ~= "table" then
 				return { ok = false }
 			end
