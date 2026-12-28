@@ -126,6 +126,23 @@ do
 			end
 		end
 	end
+	-- (and what a whole cast lands on one foe has a lid of its own, up to an A-rank who never rose)
+	local sums = {}
+	for r = 4, 6 do
+		for _, up in { 0, 2 } do
+			local had, sum, other = {}, 0, 0
+			for _ = 1, 13 do -- (a move whose shares come to 1.3, every one of them as high as it can go)
+				sum += Scaling.whole(had, "one", Scaling.landed(1e12, r, up, Scaling.weightOf("G", r) * 0.1), r, up)
+			end
+			other = Scaling.whole(had, "another", 5000, r, up)
+			table.insert(sums, string.format("%d+%d %d", r, up, sum))
+			local under = sum < 100000
+			if other ~= 5000 or (r <= 5 and up == 0) ~= under and r > 4 then
+				table.insert(sums, "wrong")
+			end
+		end
+	end
+	check(not table.find(sums, "wrong"), "a whole cast of an A-rank stays under 100,000 on one foe, however lucky; an upgrade and an S-rank go past it", table.concat(sums, ", "))
 	check(fields > 200 and #off == 0, string.format("a move's hits together have one move's ceiling, in one blow or in many (%d with a play, %d of them fields)", plays, fields), off[1])
 	local text = require("@lune/fs").readFile("src/server/HunterLive/init.luau")
 	check(string.find(text, "Scaling.hitWeight(ab, slot, moveRank, share)", 1, true) and not string.find(text, "WEIGHT_TICK", 1, true) and not string.find(text, "Scaling.weightOf", 1, true), "and the server goes by that and nothing else")

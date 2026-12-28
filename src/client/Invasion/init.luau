@@ -11,6 +11,7 @@
 		Duel       the scene everybody sees at once
 		RuinView   the towers as they come down, their dust and smoke, and as they come back
 		Plate      what you did and what you got, at the end
+		Song       which music fits (client/MusicWatch asks: Invasion.cue)
 
 		Invasion.take(gui, fxRoot, call, toast, sound, message) -> boolean     every message (client/HunterLive)
 		Invasion.clear()                                          everything down, now
@@ -21,7 +22,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Invasion = {}
-local PARTS = { "SkyTear", "Hud", "Body", "Blows", "Impact", "RuinView", "Duel", "Plate" }
+local PARTS = { "SkyTear", "Hud", "Body", "Blows", "Impact", "RuinView", "Duel", "Plate", "Song" }
 local parts: { any } = {}
 local now: any = nil -- what is on: the last whole state
 local env: any = nil
@@ -136,6 +137,11 @@ end
 
 function Invasion.state(): any
 	return now
+end
+
+-- the music that fits it (client/MusicWatch asks); nil: whatever the city plays
+function Invasion.cue(): string?
+	return if env and env.Song then env.Song.cue() else nil
 end
 
 -- why: "over", when the server said so (the plate with what you got stays until you have read it)

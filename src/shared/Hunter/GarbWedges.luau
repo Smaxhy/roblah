@@ -46,6 +46,12 @@ local function rowOf(shape: string, rest: (() -> ())?): any
 	if pack == nil then
 		local ok, p = pcall(function() return (require :: any)(home) end)
 		pack = if ok and type(p) == "table" then p else {}
+		-- (and the second pack's: tools/avatar/garb_wedges.py more)
+		local ok2, more = pcall(function() return (require :: any)((home :: Instance):FindFirstChild("More")) end)
+		if ok2 and type(more) == "table" then
+			pack = table.clone(pack)
+			for name, page in more do pack[name] = page end
+		end
 	end
 	local n = pack[shape]
 	if not n then return nil end
@@ -57,6 +63,33 @@ local function rowOf(shape: string, rest: (() -> ())?): any
 	return pages[n][shape]
 end
 GarbWedges.row = rowOf
+-- a plate is a whole board: where the thing it stands for (a wing, a coat's tail) runs out to a point, the
+-- board's corner went past it. What sticks out of the part's box is cut off at that end -> its three corners
+local EDGE = 0.53 -- (of the part's box, from its middle: a hair more than the real shape)
+local function trimmed(a: Vector3, x: Vector3, y: Vector3): (Vector3, Vector3, Vector3)
+	for _, axis in { V3(1, 0, 0), V3(0, 1, 0), V3(0, 0, 1) } do
+		for way = -1, 1, 2 do
+			local n = axis * way
+			local far = math.max(a:Dot(n), x:Dot(n), y:Dot(n), (x + y - a):Dot(n)) - EDGE
+			if far > 1e-3 then
+				local u, v = x - a, y - a
+				local du, dv = u:Dot(n), v:Dot(n)
+				-- (along the side that runs further that way: the least is lost)
+				local long = math.abs(du) >= math.abs(dv)
+				local d, side = if long then du else dv, if long then u else v
+				local cut = side * math.min(0.45, far / math.max(math.abs(d), 1e-3))
+				if d > 0 then
+					if long then x -= cut else y -= cut end
+				else
+					a += cut
+					if long then y += cut else x += cut end
+				end
+			end
+		end
+	end
+	return a, x, y
+end
+
 local meshes: { [string]: any } = {}
 -- a way's triangles and plates -> { pos (in the part's unit box), tri, shade, plates = { { corner, corner,
 -- corner, thick, shade } } }
@@ -76,7 +109,10 @@ local function meshOf(text: string): any
 			m.pos[i + 1] = at(i)
 			m.shade[i + 1] = u(b, o + i) / 255
 		end
-		for i = 0, np - 1 do m.plates[i + 1] = { at(nv + i * 3), at(nv + i * 3 + 1), at(nv + i * 3 + 2), 0, u(b, o + nv + i) / 255 } end
+		for i = 0, np - 1 do
+			local c1, c2, c3 = trimmed(at(nv + i * 3), at(nv + i * 3 + 1), at(nv + i * 3 + 2))
+			m.plates[i + 1] = { c1, c2, c3, 0, u(b, o + nv + i) / 255 }
+		end
 		o += nv + np
 		for i = 0, nt * 3 - 1 do m.tri[i + 1] = u(b, o + i) + 1 end
 		o += nt * 3

@@ -71,7 +71,7 @@ More.SETS = {
 			{ "cape", "Skyhunter's Feather Cloak", { "agi", "crit", "lck" }, "Every feather was found, never taken.", nil, "acc_feather_cloak" },
 			{ "feet", "Skyhunter's Trail Boots", { "agi", "hp" }, "Soft soles for moss and rooftops." },
 		}),
-	regalia("dawnmender", "Dawnmender's Raiment", "healer", { 240, 220, 170 }, "White and gold. People stop running when they see it.",
+	regalia("dawnmender_raiment", "Dawnmender's Raiment", "healer", { 240, 220, 170 }, "White and gold. People stop running when they see it.",
 		{ wear = { willpower = 6 } }, { mana = 30, maxHealth = 20 }, { manaRegen = 0.2, toughness = 0.95 }, {
 			{ "head", "Dawnmender's Circlet", { "mp", "mana" }, "A thin gold band, warm to the touch." },
 			{ "hands", "Dawnmender's Mending Gloves", { "mp", "regen" }, "White. They somehow stay white." },

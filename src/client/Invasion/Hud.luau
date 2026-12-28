@@ -64,6 +64,8 @@ function Hud.new(env: any): any
 		end
 		local W, H = size()
 		local wide = W >= 700
+		-- (a phone lying on its side: wide but low, the thumbs' buttons fill its lower right)
+		local low = wide and H < 480
 		G = { W = W, H = H, wide = wide }
 		G.gui = new("ScreenGui", { Name = "MonarchHud", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 6, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = if env.gui then env.gui.Parent else nil })
 		local lord = now and now.lordRow or env.lords.LIST[1]
@@ -72,7 +74,12 @@ function Hud.new(env: any): any
 			new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.6, 0.5), NumberSequenceKeypoint.new(1, 1) }) }),
 		})
 		G.band = band
-		local left = if wide then 128 else 116 -- (Roblox's own buttons stand left of it)
+		-- (Roblox's own buttons stand left of it: how far they reach, Roblox says; never less than they do today)
+		local left = if wide then 128 else 116
+		pcall(function()
+			left = math.max(left, math.min(W * 0.45, game:GetService("GuiService").TopbarInset.Min.X + 12))
+		end)
+		G.left, G.inset, G.rise = left, if wide then 0 else 14, if low then 26 else 32
 		G.name = shadow(word({ Name = "Name", Position = O(left, 6), Size = U(1, -left - 120, 0, 34), TextSize = if wide then TY.big else TY.title, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3, Parent = band }))
 		G.who = shadow(word({ Name = "Title", Position = O(left, 12), Size = U(0.4, 0, 0, 24), FontFace = FN.displayMed, TextSize = TY.head, TextColor3 = lord.color, TextTruncate = Enum.TextTruncate.AtEnd, Visible = wide, ZIndex = 3, Parent = band }))
 		G.value = shadow(word({ Name = "Value", AnchorPoint = Vector2.new(1, 0), Position = U(1, -14, 0, 6), Size = O(200, 34), TextSize = if wide then TY.big else TY.title, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3, Parent = band }))
@@ -110,16 +117,24 @@ function Hud.new(env: any): any
 		G.cueLine = new("Frame", { Name = "Left", AnchorPoint = Vector2.new(0.5, 1), BackgroundColor3 = lord.color, BorderSizePixel = 0, Position = U(0.5, 0, 1, 0), Size = U(0.6, 0, 0, 3), Parent = G.cue })
 
 		-- THE LARGE WORDS
-		G.big = new("Frame", { Name = "Words", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = BLACK, BackgroundTransparency = 0.45, BorderSizePixel = 0, Position = UDim2.fromScale(0.5, if wide then 0.67 else 0.6), Size = U(1, 0, 0, if wide then 150 else 132), Visible = false, Parent = G.gui }, {
+		G.big = new("Frame", { Name = "Words", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = BLACK, BackgroundTransparency = 0.45, BorderSizePixel = 0, Position = UDim2.fromScale(0.5, if low then 0.53 elseif wide then 0.67 else 0.47), Size = U(1, 0, 0, if low then 96 elseif wide then 150 else 132), Visible = false, Parent = G.gui }, {
 			new("UIGradient", { Name = "Fade", Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.15), NumberSequenceKeypoint.new(0.7, 0.15), NumberSequenceKeypoint.new(1, 1) }) }),
 		})
 		G.kicker = shadow(word({ Name = "Kicker", Position = O(0, 8), Size = U(1, 0, 0, 24), FontFace = FN.displayMed, TextSize = TY.head, TextColor3 = lord.color, TextXAlignment = Enum.TextXAlignment.Center, Parent = G.big }))
 		G.ghosts = {}
 		for i = 1, 2 do
-			G.ghosts[i] = word({ Name = "Ghost" .. i, Position = O(0, 32), Size = U(1, 0, 0, if wide then 78 else 56), TextSize = if wide then TY.giant else TY.stage, TextColor3 = if i == 1 then lord.color else T.blood, TextTransparency = 0.45, TextXAlignment = Enum.TextXAlignment.Center, Visible = false, Parent = G.big })
+			G.ghosts[i] = word({ Name = "Ghost" .. i, Position = O(0, 32), Size = U(1, 0, 0, if low then 40 elseif wide then 78 else 56), TextSize = if low then TY.hero elseif wide then TY.giant else TY.stage, TextColor3 = if i == 1 then lord.color else T.blood, TextTransparency = 0.45, TextXAlignment = Enum.TextXAlignment.Center, Visible = false, Parent = G.big })
 		end
-		G.title = shadow(word({ Name = "Title", Position = O(0, 32), Size = U(1, 0, 0, if wide then 78 else 56), TextSize = if wide then TY.giant else TY.stage, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3, Parent = G.big }))
-		G.line = shadow(word({ Name = "Line", Position = U(0.04, 0, 0, if wide then 110 else 90), Size = U(0.92, 0, 0, if wide then 32 else 38), FontFace = FN.uiMedium, TextSize = if wide then TY.title else TY.body, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center, Parent = G.big }))
+		G.title = shadow(word({ Name = "Title", Position = O(0, 32), Size = U(1, 0, 0, if low then 40 elseif wide then 78 else 56), TextSize = if low then TY.hero elseif wide then TY.giant else TY.stage, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3, Parent = G.big }))
+		-- (as large as fits: an upright phone is narrow)
+		for _, l in { G.title, G.ghosts[1], G.ghosts[2] } do
+			new("UITextSizeConstraint", { MaxTextSize = l.TextSize, MinTextSize = 18, Parent = l })
+			l.TextScaled = true
+			if not wide then
+				l.Size = U(1, -28, 0, 56)
+			end
+		end
+		G.line = shadow(word({ Name = "Line", Position = U(0.04, 0, 0, if low then 68 elseif wide then 110 else 90), Size = U(0.92, 0, 0, if low then 22 elseif wide then 32 else 38), FontFace = FN.uiMedium, TextSize = if wide and not low then TY.title else TY.body, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center, Parent = G.big }))
 
 		-- GO THERE, for whoever is far away
 		G.join = UiKit.button({ text = "GO THERE", size = O(178, 42), style = "primary", onClick = function()
@@ -128,7 +143,7 @@ function Hud.new(env: any): any
 			end
 			G.asking = true
 			task.spawn(function()
-				local ok, r = pcall(env.call, "hwMonarch", { mode = "join" })
+				local ok, r = pcall(env.call, "hwInvasion", { mode = "join" })
 				G.asking = false
 				if ok and type(r) == "table" and r.ok == false and r.error then
 					env.toast(tostring(r.error), C.crimsonHi)
@@ -155,14 +170,15 @@ function Hud.new(env: any): any
 		G.half.UIStroke.Color, G.half.Heart.BackgroundColor3 = lord.glow, lord.glow
 		G.cueName.TextColor3, G.cueLine.BackgroundColor3, G.kicker.TextColor3, G.who.TextColor3 = lord.glow, lord.color, lord.color, lord.color
 	end
-	-- the bar's colour: the Monarch's own; the second form burns
+	-- the bar's color: the Monarch's own; the second form burns
 	local function paint(a: Color3, b: Color3)
 		G.fill.Paint.Color = ColorSequence.new(a, b)
 	end
 
 	-- the name, and its title right beside it when there is room
-	local function name(words: string, title: string?)
-		G.name.Text = words
+	-- (short: what an upright phone says instead)
+	local function name(words: string, title: string?, short: string?)
+		G.name.Text = if short and not G.wide then short else words
 		if G.wide and title and title ~= "" then
 			G.who.Text = title
 			G.who.Visible = true
@@ -179,13 +195,12 @@ function Hud.new(env: any): any
 		pcall(function()
 			w = G.name.TextBounds.X
 		end)
-		if w <= 8 then
-			w = #G.name.Text * G.name.TextSize * 0.6
-		end
+		-- (before the letters are there it is guessed; never less than the letters can be)
+		w = math.max(w, #G.name.Text * G.name.TextSize * 0.6)
 		if G.beside ~= w then
 			G.beside = w
-			G.who.Position = O(128 + w + 20, 12)
-			G.who.Size = U(1, -(128 + w + 20 + 150), 0, 24)
+			G.who.Position = O(G.left + w + 20, 12)
+			G.who.Size = U(1, -(G.left + w + 20 + 150), 0, 24)
 		end
 	end
 
@@ -213,9 +228,9 @@ function Hud.new(env: any): any
 		local out = t < 0.34 or (t > long - 0.3) or (t % 1.9 < 0.07)
 		for i, g in G.ghosts do
 			g.Visible = out and k > 0
-			g.Position = O((if i == 1 then 1 else -1) * math.random(5, 16), 32 + math.random(-4, 4))
+			g.Position = O(G.inset + (if i == 1 then 1 else -1) * math.random(5, 16), G.rise + math.random(-4, 4))
 		end
-		G.title.Position = O(if out then math.random(-5, 5) else 0, 32 + math.floor((1 - math.clamp(t / 0.16, 0, 1)) * -26))
+		G.title.Position = O(G.inset + (if out then math.random(-5, 5) else 0), G.rise + math.floor((1 - math.clamp(t / 0.16, 0, 1)) * -26))
 		for _, l in { G.title, G.kicker, G.line } do
 			l.TextTransparency = 1 - k
 			l.TextStrokeTransparency = 1 - 0.55 * k
@@ -240,14 +255,22 @@ function Hud.new(env: any): any
 		local fresh = not late
 		if d.name == "warning" then
 			-- (who, where and how long: up here all the time. Its title stands in the sky)
-			name(L .. " IS COMING", if d.label then "OVER " .. string.upper(d.label) else T2)
+			name(L .. " IS COMING", if d.label then "OVER " .. string.upper(d.label) else T2, L)
 			paint(lord.color:Lerp(BLACK, 0.25), lord.color)
 			if fresh then
-				it:title("MONARCH INVASION", "THE SKY IS BREAKING", lord.says.warning, 6.5)
+				-- (what this is called stands in the sky over it: not said twice)
+				it:title(nil, "THE SKY IS BREAKING", lord.says.warning, 6.5)
 			end
 		elseif d.name == "waves" then
 			G.wave = nil
 			it:on_left(d.left or 0, d)
+			if d.mixed and fresh then
+				-- (a street of mixed ranks, said once: somebody on their first day is needed too)
+				local t = env.now()
+				cue = { t0 = t, strike = t + 6, born = os.clock(), good = true }
+				G.cueName.Text, G.cueTip.Text = "EVERY BLOW COUNTS", "Here even a new Hunter hits hard. Everybody in!"
+				G.cueName.TextColor3, G.cueLine.BackgroundColor3 = T.blue, T.blue
+			end
 		elseif d.name == "hush" then
 			name("LOOK UP", nil)
 			G.value.Text = ""
@@ -271,7 +294,7 @@ function Hud.new(env: any): any
 			end
 		elseif d.name == "ending" then
 			cue = nil
-			name(if d.outcome == "won" then L .. " HAS FALLEN" else L .. " LEAVES", nil)
+			name(if d.outcome == "won" then L .. " HAS FALLEN" else L .. " LEAVES", nil, if d.outcome == "won" then L .. " FELL" else nil)
 			G.value.Text = ""
 			G.target = 0
 			hp = nil
@@ -349,6 +372,10 @@ function Hud.new(env: any): any
 		G.cueName.Text, G.cueTip.Text = "OUT OF BREATH", "Your turn: everything you do hits a third harder."
 		G.cueName.TextColor3, G.cueLine.BackgroundColor3 = T.blue, T.blue
 		kit.sound(nil, "ab.ui.ready", nil, 0.7, 1)
+	end
+	-- you went down: who has you, and for how long
+	function it.on_down(_self: any, d: any)
+		it:title(nil, "YOU WENT DOWN", string.format("The medics have you. Back in the fight in %d seconds.", math.ceil(d.seconds or 4)), d.seconds or 4, T.blood:Lerp(WHITE, 0.3))
 	end
 	function it.on_safe(_self: any, s: any)
 		shelters = { at = s.at, untilT = env.now() + s.seconds, r = s.radius }

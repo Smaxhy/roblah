@@ -112,6 +112,14 @@ L.help = { legs = true, f = function(P, t)
 	P.L = arm(-1, 1.12 + 0.12 * k, 0.24)
 	P.H = head(-0.2, 0.1 * sin(t * 1.7))
 end }
+-- (mending somebody who stands before them: both palms out, slowly round each other)
+L.mend = { f = function(P, t)
+	local a = t * 2.1
+	P.R = arm(1, 1.42 + 0.14 * sin(a), 0.2 + 0.1 * math.cos(a))
+	P.L = arm(-1, 1.42 - 0.14 * sin(a), 0.2 + 0.1 * math.cos(a))
+	P.T = body(0, 0.1 + 0.03 * sin(t * 1.4))
+	P.H = head(-0.1, 0.08 * sin(t * 1.1))
+end }
 L.sit = { legs = true, f = function(P, t, s)
 	P.T = body(-1.5, -0.12 + 0.015 * sin(t * 1.7))
 	P.RL, P.LL = leg(1, 1.46, 0.14), leg(-1, 1.42, 0.2)
@@ -637,7 +645,7 @@ local function seed(model: any): number
 	return h / 9973
 end
 local scratch: any = {}
-local EYES = { drink = true, wipe = true, check = true, help = true, hide = true, stretch = true, press = true }
+local EYES = { drink = true, wipe = true, check = true, help = true, mend = true, hide = true, stretch = true, press = true }
 
 -- `now`: the server's clock, as DoingAt and ActionAt are written
 function Poses.over(r: any, model: any, B: any, dt: number, now: number, speed: number)

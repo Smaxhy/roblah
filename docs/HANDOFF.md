@@ -188,6 +188,10 @@ lune run tests/compile_check                     # every .luau parses
 lune run tests/project_check                     # every shared module is in every project file
 lune run tools/checkgame BitLeveling --quick     # validate, lint, a few headless lives
 python3 tests/safety_scan.py src/shared/Games/BitLeveling   # must be 0 hits
+lune run tests/theme_check                                   # every colour, size and corner comes from UI/Theme
+python3 tests/kit_names_check.py                             # every model asked for by name is there
+python3 tests/wait_paths_check.py                            # no WaitForChild waits for something that never comes
+python3 tests/handler_names_check.py                         # no request and no mod menu row is made twice
 ```
 
 Then the checks for what you touched. The full list, with what each covers, is under **Testing**
@@ -2261,17 +2265,31 @@ A card can be played instead of read (`Engine/Scenes.luau`, `Engine/Hands.luau`;
 
 What each branch still holds that isn't in the game. `docs/HANDOFF.md` on the branch itself is newer than this list.
 
-- **claude/wip-r-magic**: 83 plain moves that all used the same few shapes get one of their own (a spell throws splinters
-  of what it is made of), and the ultimate Orrery is made stronger. Before it goes in: the whole `move_play_check`,
-  `scaling_check`, `abilities_check casts`.
-- **claude/wip-r-life**: all its moves are in (healers, songs, the Beastcaller's hosts). Last: an NPC healer measured in a
-  C and an A Gate.
+- **claude/wip-r-magic**: done and in the game since the evening of 27 December. All 47 plain attacking spells and
+  shots have a play of their own (`PlaysMagic3`, `PlaysMagic5`, `PlaysMagic6`), and 83 more moves left the crowded
+  forms for these: no form has more than twelve moves but `shell mend`, a healing one. `PlaysMagic7` is the great
+  spells of the schools (Deluge floods, Blizzard is a storm you turn, Glacial Reign a peak you stand on): the next
+  ultimates on small forms are listed by their count in the table of plays. Played scenes are in
+  `tests/magic_scenes3` and `7`; `AS=id,id lune run tests/magic_play_check beats FILE` plays a form's scene as any other move
+  that has it, for `tools/vfx/play_sheet`, and `PLAY_AS=id,id lune run tests/plain_fx_check base wide` looks for plain
+  blocks in it. What a spell throws (an arrow, a knife, an axe, a javelin, a splinter of its
+  element) is `flier` in `client/PlayFxMagic3`. A weapon's technique that plays in a way of its own is called what it
+  does (`Abilities_Techniques.NAMED`). All plays in one table: docs/BALANCE.md, written by
+  `tools/bench/plays_table.luau`.
+- **claude/wip-r-life**: finished and all in (healers, songs, the Beastcaller's hosts, and an NPC healer who looks after the
+  party between the halls: `tests/npc_healer_check`).
+- **claude/wip-r-saltwind**: finished and all in: Saltwind and Jeju, each a story in four acts (section 17).
 - **claude/wip-r-packs**: five attacks that several of a pack do together, measured first (no more than a tenth harder).
   Packs in halls and in the street are in the game.
-- **claude/wip-r-invasion**: what the Monarch Invasion still misses. A first version is in the game and starts from the
-  mod menu (City); the branch holds the last three Monarchs, the class armor and weapons, and the clock that starts it
-  every hour (`Config.auto` in `src/shared/Hunter/Invasion/Config.luau`, off until a play-through with sixteen is good).
-- **claude/wip-r-dungeons**, **claude/wip-r-gear**: better dungeons, and more weapons and accessories, slice by slice.
+- **claude/wip-r-invasion**: the Monarch Invasion is in the game and starts by itself at half past every hour
+  (`Config.auto` in `src/shared/Hunter/Invasion/Config.luau`) or from the mod menu (City). The branch holds what is still
+  to come: walls and spikes that aren't slabs, weak devices, the scene with the player's own gear, a file for your own
+  animations, sky, particles and sounds. Its 24 weapons (`Invasion/Regalia.luau`) use their family's model until
+  claude/wip-r-gear has made theirs (`tests/weapon_kit_check` says so).
+- **claude/wip-r-dungeons**: halls that carry you, pits, forks that say what is behind each door. Nothing merged yet.
+- **claude/wip-r-gear**: the first 46 weapons and 32 things to wear are in the game (`shared/Hunter/WeaponsGate`,
+  `WearablesGate`, `server/HunterLive/GateGear`, `client/GearFx`, `tests/gate_gear_check`); 18 more weapons and six
+  sets are on the branch.
 
 ## 30. What your choices do (Gates you skip or leave)
 

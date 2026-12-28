@@ -29,7 +29,7 @@ function Waves.install(I: any): any
 		if ev.gates then
 			return
 		end
-		local crowd = math.max(1, #E.cityPlayers())
+		local crowd = math.max(1, #E.around())
 		local n = math.clamp(4 + math.floor(crowd / 4), 4, 7)
 		ev.gates = {}
 		local turn = rng:NextNumber(0, math.pi * 2)
@@ -62,8 +62,13 @@ function Waves.install(I: any): any
 	-- what one wave is made of, for the Hunters who are there now
 	local function fill(ev: any, i: number)
 		local row = Config.waves[i]
-		local n = math.max(1, #E.near(ev.home, Config.reach))
 		local rank = Config.waveRank(ev.crowd or ev.rank, i)
+		-- how many Hunters it is for: each counts for what they are worth beside the crowd's own rank (Config.level)
+		local n = 0
+		for _, p in E.near(ev.home, Config.reach) do
+			n += I.worth(ev, math.max(1, E.rankOfPlayer(p)))
+		end
+		n = math.max(1, n)
 		local family = ev.lord.waves[i] or ev.lord.waves[1]
 		local kinds = Kit.kindsOf(Monsters, family, rank)
 		local leader = Kit.leader(Monsters, family, rank) or kinds[1]
@@ -74,9 +79,9 @@ function Waves.install(I: any): any
 		local gate = rng:NextInteger(1, #ev.gates)
 		for b = 1, bosses do
 			local g = (gate + (b - 1) * math.max(1, math.floor(#ev.gates / bosses)) - 1) % #ev.gates + 1
-			table.insert(ev.queue, { kind = leader, rank = rank, boss = true, gate = g, tough = (row.toughness[1] + row.toughness[2] * (n - 1)) / bosses ^ 0.7, scale = row.scale })
+			table.insert(ev.queue, { kind = leader, rank = rank, boss = true, gate = g, tough = Config.tough(row.toughness, n) / bosses ^ 0.7, scale = row.scale })
 			for k = 1, math.floor(pack / bosses) + (if b <= pack % bosses then 1 else 0) do
-				table.insert(ev.queue, { kind = kinds[rng:NextInteger(1, #kinds)], rank = rank, gate = (g + k % 2 - 1) % #ev.gates + 1 })
+				table.insert(ev.queue, { kind = kinds[rng:NextInteger(1, #kinds)], rank = rank, gate = (g + k % 2 - 1) % #ev.gates + 1, body = Config.tough(row.body, n) })
 			end
 		end
 		ev.wave, ev.waveRank = i, rank
@@ -107,6 +112,11 @@ function Waves.install(I: any): any
 			return nil
 		end
 		toRank(m, item.rank)
+		if item.body then
+			m.hum.MaxHealth *= item.body
+			m.hum.Health = m.hum.MaxHealth
+		end
+		I.level(ev, m)
 		m.home = ev.home
 		m.invader = true
 		m.waveBoss = item.boss

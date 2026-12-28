@@ -95,7 +95,50 @@ function Invasion.install(L: any): any
 	local Lords = require(shared:WaitForChild("Lords")) :: any
 	local Hooks = require(shared:WaitForChild("Hooks")) :: any
 	local Kit = require(script.Parent:WaitForChild("WorkKit")) :: any
-	local E, S, Map, Npcs = L.events, L.S, L.Map, L.Npcs
+	local E0, S, Map, Npcs = L.events, L.S, L.Map, L.Npcs
+	-- WHO IS IN IT: whoever walks the city's own streets, and nobody else. Somebody in a Gate, in a duel, out on an
+	-- island, in a hall or a room, in their life or on the title is never pulled into any of it: no bar, no
+	-- letters, no scene, no music. (Every file of the invasion asks this E, which is the events' own with that one rule more.)
+	local E = {}
+	function E.inCity(p: any): boolean
+		if not E0.inCity(p) or (E0.away and E0.away(p)) then
+			return false
+		end
+		local root = E0.rootOf(p)
+		local at = root and root.Position
+		local half = (Map.HALF or 1e5) + 40
+		return at ~= nil and math.abs(at.X) < half and math.abs(at.Z) < half and at.Y > -60
+	end
+	function E.cityPlayers(): { any }
+		local out = {}
+		for _, p in E0.cityPlayers() do
+			if E.inCity(p) then
+				table.insert(out, p)
+			end
+		end
+		return out
+	end
+	function E.near(at: Vector3, reach: number): { any }
+		local out = {}
+		for _, p in E0.near(at, reach) do
+			if E.inCity(p) then
+				table.insert(out, p)
+			end
+		end
+		return out
+	end
+	-- WHOSE CITY IT IS: everybody walking it, at home in their room too (they only have to step outside). By them it
+	-- comes at all, and by them it is measured. Never somebody in a Gate or out on an island
+	function E.around(): { any }
+		local out = {}
+		for _, p in E0.cityPlayers() do
+			if not (E0.away and E0.away(p)) then
+				table.insert(out, p)
+			end
+		end
+		return out
+	end
+	setmetatable(E, { __index = E0, __newindex = E0 })
 	local rng = Random.new(os.time() % 100000 + 4177)
 	local cityCfg = (S.Config and S.Config.hunterLive) or {}
 	local over = type(cityCfg.monarch) == "table" and cityCfg.monarch or {}
@@ -118,6 +161,41 @@ function Invasion.install(L: any): any
 		if not ok and not hookBroke[name] then
 			hookBroke[name] = true
 			warn("[Invasion] your function on." .. name .. " in Hooks.luau broke: " .. tostring(err))
+		end
+	end
+
+	-- EVERY BLOW COUNTS (Config.level): how many of the crowd's own rank a Hunter of this rank is worth in this
+	-- invasion; and what their blows are multiplied by, so that they are
+	local Scaling = require(shared.Parent:WaitForChild("Scaling")) :: any
+	local function might(rank: number): number
+		local r = math.clamp(math.floor(rank), 1, 6)
+		return Scaling.typicalUnit(r) * Scaling.OPEN.rate[r]
+	end
+	function I.worth(ev: any, rank: number): number
+		local k = might(rank) / might(ev.crowd or ev.rank)
+		return k ^ (if k > 1 then Config.level.above else Config.level.below)
+	end
+	function I.times(ev: any, rank: number): number
+		return I.worth(ev, rank) * might(ev.crowd or ev.rank) / might(rank)
+	end
+	-- (put in front of whatever guard a monster of it has already: every blow in the game asks there)
+	function I.level(ev: any, m: any)
+		local before = m.guard
+		m.guard = function(mm: any, amount: number, crit: boolean?, life: any): (number, boolean?)
+			if life then
+				ev.levels = ev.levels or {}
+				local k = ev.levels[life]
+				if not k then
+					local ok, r = pcall(L.HW.playerRank, L.sim, life)
+					k = I.times(ev, if ok and type(r) == "number" then math.max(1, r) else 1)
+					ev.levels[life] = k
+				end
+				amount *= k
+			end
+			if before then
+				return before(mm, amount, crit, life)
+			end
+			return amount, nil
 		end
 	end
 
@@ -243,6 +321,13 @@ function Invasion.install(L: any): any
 		end
 		if ev.phase == "waves" then
 			d.left, d.of, d.wave, d.waves = ev.left, ev.of, ev.wave, #Config.waves
+			-- (more than one rank in this street? The bar says once that every blow counts)
+			local rank = nil
+			for _, p in E.near(ev.home, Config.reach) do
+				local r = E.rankOfPlayer(p)
+				d.mixed = d.mixed or (rank ~= nil and rank ~= r) or nil
+				rank = r
+			end
 		end
 		if ev.hum then
 			d.hp, d.max = math.max(0, math.floor(ev.hum.Health)), math.floor(ev.hum.MaxHealth)
@@ -469,8 +554,32 @@ function Invasion.install(L: any): any
 		folder.Parent = L.world or workspace
 		ev.folder = ev.bag:add(folder)
 		-- THE ONE WARNING (the city's own voice: once, only to whom it fits, never over a fight)
-		ev.startText = string.format("%s The sky is breaking open over %s. In one minute %s, %s, comes down.", lord.says.warning, place.label, lord.name, lord.title)
+		ev.startText = string.format("The sky is breaking open over %s. In one minute %s, %s, comes down.", place.label, lord.name, lord.title)
 		ev.tone = "danger"
+		-- Whoever is indoors or out on an island gets one small line, by the city's own rules: never in a Gate or a
+		-- fight, never twice. At home it comes in any case: they only have to open the door. In your life it is a
+		-- line of the news, on the title nothing
+		pcall(function()
+			local home, others = {}, {}
+			for p in L.walking or {} do
+				if not E.inCity(p) then
+					table.insert(others, p)
+				end
+			end
+			for _, p in E.around() do
+				home[p] = not E.inCity(p) or nil
+			end
+			local voice = S.HunterLive and S.HunterLive.voice
+			if #others > 0 and voice then
+				local line = { key = "monarch", title = "Monarch Invasion", text = string.format("%s comes down at %s in one minute. Go out into the street to be there.", lord.name, place.label), tone = "info", big = true, players = others }
+				local told = voice.tell(line)
+				for p in home do
+					if not told[p] then
+						voice.inside({ p }, line.text, line.tone, line.title, line.key)
+					end
+				end
+			end
+		end)
 		I.go(ev, opts.phase or "warning")
 	end
 
@@ -516,6 +625,15 @@ function Invasion.install(L: any): any
 		end
 	end
 
+	-- A HEAL counts too: a Healer who never strikes a blow is as much a part of it as anybody (HunterLive/init,
+	-- healPlayer; share: what the other one really got back of their Health)
+	function I.healed(healer: any, other: any, share: number)
+		local ev = I.ev
+		if ev and ev.state == "running" and other and other.player and other.player ~= healer and share > 0 and other.root and Kit.flat(other.root.Position, ev.home) <= Config.reach then
+			ev.tally:healed(healer, share)
+		end
+	end
+
 	-- what the events' own small card says (client/LiveEvents)
 	function K.view(ev: any, player: any, v: any)
 		v.left = math.max(0, math.floor(ev.phaseEnds - os.clock()))
@@ -548,7 +666,7 @@ function Invasion.install(L: any): any
 	-- ════════════════════════════ STARTING, JUMPING, STOPPING ════════════════════════════
 	-- how strong it is: by the Hunters who walk the city (three or more: one rank above them)
 	function I.rankFor(): number
-		local list = E.cityPlayers()
+		local list = E.around()
 		return math.clamp(E.crowdRank(list) + (if #list >= Config.monarch.above then 1 else 0), 1, 6)
 	end
 	function I.start(opts: any?): any
@@ -556,7 +674,7 @@ function Invasion.install(L: any): any
 			return nil
 		end
 		local o = opts or {}
-		local ev = E.begin("monarch", { rank = o.rank or I.rankFor(), at = Vector3.zero, crowd = E.crowdRank() }, o)
+		local ev = E.begin("monarch", { rank = o.rank or I.rankFor(), at = Vector3.zero, crowd = E.crowdRank(E.around()) }, o)
 		return ev
 	end
 	-- (the mod menu and the plugin start any event through E.start: ours are asked for here. The menu shows
@@ -619,6 +737,33 @@ function Invasion.install(L: any): any
 		return true
 	end
 
+	-- WHOEVER GOES DOWN IN IT: the medics carry them out, and a few seconds later they stand at the edge of the
+	-- fight again, whole. It is a hard fight that comes to everybody's own street, so it is never the end of a
+	-- life. Each fall takes a little longer than the one before (Config.down).
+	-- back(where): the game puts them there. True when this is ours to see to (server/HunterLive/init, Died)
+	function I.down(player: any, model: any, back: (CFrame) -> ()): boolean
+		local ev = I.ev
+		local okA, at = pcall(function()
+			return model:GetPivot().Position
+		end)
+		if not ev or ev.state ~= "running" or not okA or Kit.flat(at, ev.home) > Config.reach then
+			return false
+		end
+		ev.falls = ev.falls or {}
+		local n = (ev.falls[player] or 0) + 1
+		ev.falls[player] = n
+		local wait = math.min(Config.down.most, Config.down.first + Config.down.more * (n - 1))
+		I.tell({ down = { seconds = wait, n = n } }, { player })
+		task.delay(wait, function()
+			local out = Vector3.new(at.X - ev.home.X, 0, at.Z - ev.home.Z)
+			local a = if out.Magnitude > 1 then math.atan2(out.Z, out.X) else rng:NextNumber(0, math.pi * 2)
+			local okS, spot = pcall(Map.standSpot, ev.home, Config.down.edge, a, 4)
+			local p = (if okS and typeof(spot) == "Vector3" then spot else ev.home) + Vector3.new(0, 4, 0)
+			back(CFrame.lookAt(p, Vector3.new(ev.home.X, p.Y, ev.home.Z)))
+		end)
+		return true
+	end
+
 	-- COME ALONG: one press on the warning brings a Hunter to the edge of it. Never out of a Gate or a fight
 	local lastJoin = setmetatable({}, { __mode = "k" }) :: any
 	function I.join(player: any): any
@@ -627,7 +772,7 @@ function Invasion.install(L: any): any
 			return { ok = false, error = "The invasion is over." }
 		end
 		if not E.inCity(player) then
-			return { ok = false, error = "Walk the city first. Then press this." }
+			return { ok = false, error = "Go out into the street first. Then press this." }
 		end
 		local why = L.busy and L.busy(player)
 		if why then
@@ -654,7 +799,7 @@ function Invasion.install(L: any): any
 		return { ok = true }
 	end
 	if S.handlers then
-		S.handlers.hwMonarch = function(player: any, _session: any, a: any): any
+		S.handlers.hwInvasion = function(player: any, _session: any, a: any): any
 			if type(a) ~= "table" then
 				return { ok = false }
 			end
@@ -669,8 +814,9 @@ function Invasion.install(L: any): any
 	end
 
 	-- ════════════════════════════ THE HOURLY CLOCK ════════════════════════════
+	-- (Roblox's own world clock: seconds since 1970, the same on every server)
 	function I.now(): number
-		return os.time() + I.shift
+		return serverNow() + I.shift
 	end
 	I.dueAt = Config.nextAt(I.now())
 	function I.nextIn(): number
@@ -719,7 +865,7 @@ function Invasion.install(L: any): any
 			I.dueAt = Config.nextAt(t)
 			return
 		end
-		if #E.cityPlayers() == 0 or I.taken(now) then
+		if #E.around() == 0 or I.taken(now) then
 			return
 		end
 		local at = I.dueAt

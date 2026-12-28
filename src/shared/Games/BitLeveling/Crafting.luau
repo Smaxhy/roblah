@@ -648,7 +648,7 @@ function C.weaponFor(life: any, g: number): string?
 	local best = nil
 	for _, w in Weapons.list do
 		local fam = Weapons.FAMILIES[w.family]
-		if w.grade == g and not w.unique and (not cls or (fam and fam.class == cls)) then
+		if w.grade == g and not w.unique and not w.place and (not cls or (fam and fam.class == cls)) then
 			if not best or w.id < best then
 				best = w.id
 			end

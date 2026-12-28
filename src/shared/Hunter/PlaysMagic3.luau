@@ -10,7 +10,7 @@ PLAYS.current = {
 	def = { tick = 0.2 },
 	forms = {
 		lash = { ask = "stream turn", def = { range = 40, width = 4.6, duration = 3.2 }, words = "A stream carries them off, and you run fast in it. Press: it turns and brings them all back to you." },
-		road = { like = "haste", timing = "lasts", ask = "stream friend", def = { range = 44, width = 5, duration = 7, allies = true }, words = "A road of wind for seven seconds. You and your friends race along it; foes on it are swept to its end." },
+		road = { like = "haste", timing = "lasts", ask = "stream friend", def = { range = 44, width = 5, duration = 7, allies = true }, words = "A fast road for seven seconds. You and your friends race along it; foes on it are swept to its end." },
 	},
 }
 -- ══ up they go: what matters is the moment they come down ══
@@ -61,7 +61,7 @@ PLAYS.pitfall = {
 	name = "The floor gives way", like = "eruption", dmg = 1.15, timing = "again", ask = "sink",
 	def = { duration = 4 },
 	forms = {
-		mire = { ask = "sink set", def = { range = 42, radius = 8 }, words = "The floor turns to mud and they sink. Press: it sets like stone, then breaks. The deeper they are, the harder." },
+		mire = { ask = "sink set", def = { range = 42, radius = 8 }, words = "The floor goes soft as mud and they sink. Press: it sets like stone, then breaks. The deeper they are, the harder." },
 		well = { ask = "sink flip", def = { range = 42, radius = 8 }, words = "Everything there is far too heavy to move. Press to turn it over: they fall up, then down." },
 		crack = { like = "nova", ask = "knock open", def = { radius = 14, duration = 1.7 }, words = "Stamp: cracks run to all near you and knock them down. Press while they lie there: the ground opens under them." },
 	},
@@ -82,8 +82,8 @@ PLAYS.overhead = {
 	forms = {
 		weight = { ask = "hang stack", def = { range = 42, radius = 5, duration = 3 }, words = "A weight falls on one foe. Press again, and again: each is heavier, and the third flattens it." },
 		stone = { like = "projectile", ask = "hang cover", def = { range = 60, radius = 7, width = 4.5, duration = 3 }, words = "A great stone turns before you and stops what comes from there. Press to fire it where you aim." },
-		arrow = { ask = "hang blow", def = { range = 55, radius = 8, duration = 5 }, words = "Your arrow stays up in the sky. The next foe you hit calls it down; or press, where you aim. Later is harder." },
-		rock = { ask = "hang grow", def = { range = 60, radius = 13, duration = 3.8 }, words = "A burning rock hangs in the sky and grows for three seconds. Aim, and press to let it fall." },
+		arrow = { ask = "hang blow", def = { range = 55, radius = 8, duration = 5 }, words = "It stays up in the sky. The next foe you hit calls it down; or press, and it falls where you aim. Later is harder." },
+		rock = { ask = "hang grow", def = { range = 60, radius = 13, duration = 3.8 }, words = "It hangs in the sky and grows for three seconds. Aim, and press to let it fall. The bigger, the harder." },
 	},
 }
 -- ══ shut in ══
@@ -103,7 +103,7 @@ PLAYS.stormeye = {
 	forms = {
 		calm = { like = "field", ask = "eye calm", def = { radius = 14, duration = 5, mercy = true, heals = true, healMul = 0.8, hot = true }, words = "A ring of light round you: friends inside mend and are washed clean, foes at its edge burn and are thrown out." },
 		fire = { timing = "again", ask = "eye fire", def = { radius = 13, duration = 4 }, words = "Fire turns round you, wider and wider; where you stand it is calm. Press to blow it all out at once." },
-		arrows = { ask = "eye walk", def = { radius = 14, duration = 6 }, words = "Arrows rain all round you for six seconds, never where you stand. Walk, and the storm walks with you." },
+		arrows = { ask = "eye walk", def = { radius = 14, duration = 6 }, words = "They rain down all round you for six seconds, never where you stand. Walk, and the storm walks with you." },
 	},
 }
 
@@ -111,7 +111,7 @@ return {
 	plays = PLAYS,
 	short = {
 		["current.lash"] = "A stream carries them off. Press: it brings them back.",
-		["current.road"] = "A road of wind: friends race on it, foes are swept off.",
+		["current.road"] = "A fast road: friends race on it, foes are swept off.",
 		["upturn.drop"] = "They float up. Press as the ring shuts: down, far harder.",
 		["upturn.all"] = "All near you floats up. Press: the higher, the harder.",
 		["upturn.wind"] = "Thrown up high. Press as the ring shuts: strike them down.",
@@ -120,7 +120,7 @@ return {
 		["weather.thunder"] = "A black cloud. Strike under it: lightning strikes there too.",
 		["weather.fog"] = "A cloud sticks to one foe. Whoever comes near catches it.",
 		["scissor.chord"] = "Two blades close. Where they meet, it cuts twice.",
-		["pitfall.mire"] = "Mud: they sink. Press: it sets, then breaks. Deeper is harder.",
+		["pitfall.mire"] = "They sink in. Press: it sets, then breaks. Deeper is harder.",
 		["pitfall.well"] = "Far too heavy to move. Press: they fall up, then down.",
 		["pitfall.crack"] = "Cracks knock down all near. Press: the ground opens under them.",
 		["catcher.hand"] = "All near fly off. Shots stop at your hand: throw them.",
@@ -128,13 +128,13 @@ return {
 		["overhead.weight"] = "Three weights on one foe, a press each. The third flattens.",
 		["overhead.stone"] = "A great stone covers you. Press to fire it.",
 		["overhead.arrow"] = "It stays in the sky. Your next hit calls it down.",
-		["overhead.rock"] = "A burning rock grows in the sky. Press to let it fall.",
+		["overhead.rock"] = "It grows up in the sky. Press to let it fall.",
 		["cell.ice"] = "Ice closes in on them. Press once it is shut: it shatters.",
 		["cell.water"] = "A ball of water carries them where you aim. Press: it bursts.",
 		["cell.crystal"] = "Crystal round one foe. Hit it: it keeps all, then bursts.",
 		["stormeye.calm"] = "Friends in the ring mend. Foes at its edge burn.",
 		["stormeye.fire"] = "Fire all round you, never on you. Press to blow it out.",
-		["stormeye.arrows"] = "Arrows rain all round you and walk with you.",
+		["stormeye.arrows"] = "They rain down all round you, and walk with you.",
 	} :: { [string]: string },
 	carry = { phase = true } :: { [string]: boolean },
 	moves = {

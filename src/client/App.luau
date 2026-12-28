@@ -4021,10 +4021,26 @@ end
 	end
 
 	function actions.setSetting(key: string, value: any)
+		-- (it works the moment it is pressed, whatever the server says and however long it takes; the keys are the
+		-- one thing the server cleans first)
+		if key ~= "controls" and state.meta then
+			state.meta.settings = state.meta.settings or {}
+			state.meta.settings[key] = value
+			applySettings(state.meta.settings)
+		end
+		local turn = (state.settingTurn or 0) + 1
+		state.settingTurn = turn
 		local res = call("setSetting", { key = key, value = value })
 		if res and res.meta then
-			state.meta = res.meta
-			applySettings(state.meta.settings)
+			-- (only the newest press's answer: an older one would turn it back for a moment)
+			if turn == state.settingTurn then
+				state.meta = res.meta
+				applySettings(state.meta.settings)
+			end
+		elseif not res and os.clock() > (state.unsaved or 0) then
+			-- (said once in a while: a slider asks many times)
+			state.unsaved = os.clock() + 12
+			toast("Not saved. It works until you leave.", "warning")
 		end
 	end
 

@@ -218,6 +218,9 @@ function SkillFilter.fits(ab: any, ctx: any): (boolean, string?)
 	if ab.art ~= nil and IS_ART[ab.art] and not SkillFilter.artFitsFamily(ab.art, ctx.family) then
 		return false, "Needs another weapon in hand"
 	end
+	if ab.regalia ~= nil and not (ctx.has and ctx.has("@reg_" .. ab.regalia)) then
+		return false, "Hold what that Monarch left behind" -- (Hunter/Invasion/Regalia)
+	end
 	if ab.school ~= nil and not SkillFilter.schoolFits(ab.school, class, ab.tier) then
 		return false, "Not a school your class casts"
 	end
