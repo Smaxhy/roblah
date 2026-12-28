@@ -95,4 +95,4 @@ Order: harder rank A and S bosses first (they are for everybody who gets there),
 
 ## How far it is
 
-Nothing of the arc is built yet (Dec 28).
+Nothing of it is built. The owner on Dec 28: "Do that agtee eveeythinf just start planning after everything". So this is a first draft. It waits until every other open task is finished, and is gone over again then.
