@@ -90,9 +90,8 @@ function Rig.new()
 			tri[kind .. ":" .. e[1]] = e[6]
 		end
 	end
-	local Arms = Loader.require(shared.Hunter.WeaponPack)
-	do
-		local n = 0
+	for _, Arms in { Loader.require(shared.Hunter.WeaponPack), Loader.require(shared.Hunter.WeaponPack.More) } do
+		local n = Arms.from or 0
 		for row in string.gmatch(Arms.meshes, "[^;]+") do
 			n += 1
 			tri["arm:w" .. n] = tonumber(string.split(row, ",")[4]) or 0

@@ -1120,6 +1120,34 @@ local function accessoryOn(ctx: any, a: any, n: number)
 		return -- (a piece of the look: drawn with it)
 	end
 	local parts, pad = ctx.parts, ctx.pad
+	if a.pieces then
+		-- (a Gate's own things, Hunter/WearablesGate: every colour is the piece's own)
+		if not ctx.garb then
+			return
+		end
+		local paints: any = {}
+		for slot, t in a.paint do
+			paints[slot] = Garb.paint(ctx, t)
+		end
+		local chest = a.spot == "neck" or a.spot == "chest"
+		local out = if chest then math.min(0, (ctx.chestZ or -0.62) + 0.60) else 0
+		local wide = if a.spot == "head" and not a.cap then Outfit.bandWide(ctx) else 1
+		for _, name in a.pieces do
+			local d = Garb.info(name)
+			if not d then
+				continue
+			end
+			local on = if d.limb == "torso" then { "Torso" } elseif d.limb == "head" then { "Head" } else { "Right " .. (if d.limb == "arm" then "Arm" else "Leg"), "Left " .. (if d.limb == "arm" then "Arm" else "Leg") }
+			for i, limb in on do
+				if #on == 2 and (a.side == "L" and i == 1 or a.side == "R" and i == 2 or a.spot == "hand" and i == (if n > 1 then 1 else 2)) then
+					continue
+				end
+				Garb.put(ctx, parts[limb], name, paints, { shift = if chest then Vector3.new(0, 0, out) else nil, fit = if d.limb == "head" then "stiff" else nil,
+					scale = if wide > 1 then Vector3.new(wide, 1, wide) else nil })
+			end
+		end
+		return
+	end
 	local c = c3(a.color)
 	local glow = if a.glow then c3(a.glow) else nil
 	-- the modelled piece (Hunter/GarbSets.jewel), in its own colour, out on whatever is under it
@@ -1348,17 +1376,17 @@ R6Rig.headScale = headScale
 
 -- the haircut a look shows: its block style and its sculpted cut (what's worn on the head decides:
 -- a helm or a hood has the close crop under it, a hat with a brim the cut made to show under one)
-local function cutOf(look: any, hairDef: any, hw: any): (string, string)
+local function cutOf(look: any, hairDef: any, hw: any, cap: string?): (string, string)
 	local style, kit = hairDef.fallback or "messy", hairDef.kit or "hair_messy"
-	if hw and hw.hidesHair then
+	if hw and hw.hidesHair or cap == "helm" then
 		return "buzz", "hair_buzz"
 	end
-	return style, GarbSets.hatCut(look.headwear, look.extra, kit, (Garb.info(kit) or {}).long) or kit
+	return style, GarbSets.hatCut(if cap == "lid" then "bandana" else look.headwear, look.extra, kit, (Garb.info(kit) or {}).long) or kit
 end
 
 -- ── the character ─────────────────────────────────────────────────────────
 -- (where a Monarch's outfit has a piece of its own: a charm worn there stays off under it)
-local CROWN_HAS = { pads = true, head = true, shoulder = true, back = true, rig = true, chest = true, band = true, waist = true }
+local CROWN_HAS = { pack = true, pads = true, head = true, shoulder = true, back = true, rig = true, chest = true, band = true, waist = true }
 
 function R6Rig.build(rawLook: any, opts: any?): Model
 	opts = opts or {}
@@ -1386,12 +1414,21 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 			end
 		end
 	end
+	-- (a hat of its own, Hunter/WearablesGate: in the place of the look's)
+	local cap: string? = nil
+	for _, acc in worn do
+		if acc.cap then
+			cap = acc.cap
+			look = table.clone(look)
+			look.headwear = "none"
+		end
+	end
 	-- a Monarch's outfit (opts.crown: Hunter/CrownSets) goes over all of it, whole: the clothes, the
 	-- armour and boots of the Gear page and whatever is worn on the head, the shoulders or the back
 	local crown = if opts.civilian then nil else Looks.crownSet(opts.crown)
 	if crown then
 		look = Looks.crowned(look, crown.id)
-		padded = false
+		padded, cap = false, nil
 		local keep = {}
 		for _, acc in worn do
 			if not (acc.wear or CROWN_HAS[acc.spot]) then
@@ -1401,6 +1438,9 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 		worn = keep
 	end
 	local pair = if crown then nil else GarbSets.WORN_BOOTS[opts.bootsGear or ""]
+	for _, acc in worn do
+		pair = if crown then nil else pair or acc.shoes
+	end
 	if pair then
 		look = table.clone(look)
 		look.shoes = pair
@@ -1528,7 +1568,7 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 	do
 		-- (a halo floats over the hair, however high it stands)
 		local hairDef = Looks.find("HAIR", look.hair) or Looks.HAIR[1]
-		local _, kit = cutOf(look, hairDef, hwDef)
+		local _, kit = cutOf(look, hairDef, hwDef, cap)
 		-- (the cut's own measures: how high it stands, and how far out over the ears)
 		local cut, box = Garb.info(kit), Garb.row(kit .. ".main")
 		ctx.cut = kit
@@ -1577,7 +1617,7 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 	ctx.hairStyle, ctx.hairColor = hairDef.fallback or "crop", c3(dye)
     -- Use the same authored mesh roles in creator, portraits and live rigs.
     if hairDef.id~=0 then
-        local style, kit = cutOf(look, hairDef, hw)
+        local style, kit = cutOf(look, hairDef, hw, cap)
         sculptedHair(ctx, look, style, c3(dye), kit)
     end
     model:SetAttribute("R6Look",true)

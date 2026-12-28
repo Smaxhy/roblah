@@ -29,6 +29,9 @@ ROOT = pk.ROOT
 DEST = os.path.join(ROOT, "src", "shared", "Hunter", "WeaponPack")
 OUT = pk.OUT
 MODULE_BYTES = 190_000
+# THE SECOND PACK (weapons_kit.py pack more): the weapons of wk_each_g.py, in files of their own beside
+# the first, so the two never touch each other's: More.luau, MoreDesigns.luau, WeaponsMore01.luau..
+MORE_FROM = 5000  # (its meshes are named w5001 and on)
 
 
 def flat_mesh(g):
@@ -302,8 +305,8 @@ def col_text(c):
     return c if isinstance(c, str) else "%02x%02x%02x" % tuple(int(x) for x in c)
 
 
-def main(designs):
-    """designs: {id: fn -> Design}"""
+def main(designs, more=False):
+    """designs: {id: fn -> Design}; more: into the second pack"""
     from wk_marks import set_marks
 
     listed = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "out", "weapon_list.json")))
@@ -311,6 +314,8 @@ def main(designs):
     marks = {}
     os.makedirs(DEST, exist_ok=True)
     meshes, order, by_hash = {}, [], {}
+    base, tag, top_name, idx = (MORE_FROM, "WeaponsMore", "MoreDesigns", "More") if more else (0, "Weapons", "Designs", "init")
+    ours = lambda f: f.endswith(".luau") and (f.startswith("More") or f.startswith("WeaponsMore")) == more
     lines, stats, pics = [], {}, {}
     for id, fn in designs.items():
         d = fn().finish()
@@ -332,7 +337,7 @@ def main(designs):
                 raw, V, T, pal2, C = encode(v, t, pal, cols, size)
                 h = hashlib.md5(raw).hexdigest()
                 if h not in by_hash:
-                    name = "w%d" % (len(order) + 1)
+                    name = "w%d" % (base + len(order) + 1)
                     packed = pk.deflate(raw)
                     meshes[name] = {"text": pk.text85(packed), "bytes": len(packed), "raw": len(raw), "nv": len(V), "nt": len(T), "group": grp}
                     pics[name] = {"v": np.round(V, 5).reshape(-1).tolist(), "t": T.reshape(-1).tolist(), "pal": pal2, "c": C}
@@ -365,20 +370,20 @@ def main(designs):
         lines.append('\t%s = "%s",' % (id, "|".join([" ".join(info), ";".join(rows), ";".join(boxes), ";".join(pts), ";".join(pvs)])))
         stats[id] = {"tris": sum(meshes[r.split(" ")[0]]["nt"] for r in rows), "parts": len(rows), "boxes": len(boxes)}
     for f in os.listdir(DEST):
-        if f.endswith(".luau"):
+        if ours(f):
             os.remove(os.path.join(DEST, f))
     mods, chunk, size, first = [], [], 0, []
 
     def flush():
         nonlocal chunk, size
         if chunk:
-            mod = "Weapons%02d" % (len(mods) + 1)
+            mod = "%s%02d" % (tag, len(mods) + 1)
             body = [HEAD % ("THE WEAPONS' MESHES, PACKED", "\tHunter/KitCodec unpacks them; Hunter/KitFromData builds a weapon's when it is seen.\n"), "return {"]
             for n in chunk:
                 body.append("\t%s = [[%s]]," % (n, meshes[n]["text"]))
             open(os.path.join(DEST, mod + ".luau"), "w").write("\n".join(body) + "\n}\n")
             mods.append(mod)
-            first.append(int(chunk[0][1:]))
+            first.append(int(chunk[0][1:]) - base)
             chunk, size = [], 0
 
     for n in order:
@@ -389,8 +394,8 @@ def main(designs):
     flush()
     rows = ["%d,%d,%d,%d" % (meshes[n]["bytes"], meshes[n]["raw"], meshes[n]["nv"], meshes[n]["nt"]) for n in order]
     text = "\n".join("\t\t.. " * (i > 0) + '"%s;"' % ";".join(rows[i:i + 60]) for i in range(0, len(rows), 60)) if rows else '""'
-    open(os.path.join(DEST, "init.luau"), "w").write(HEAD % ("THE WEAPONS INSIDE THE PLACE: the index", "\tMesh w1, w2...: its packed bytes, unpacked bytes, vertices, triangles (Hunter/KitCodec.arms reads\n\tthem); modules: { name, the first mesh in it }. Designs.luau beside this is what each weapon is\n\tmade of (Hunter/WeaponKit builds it).\n")
-           + "return {\n\tformat = 2,\n\tmodules = { %s },\n\tmeshes = %s,\n}\n" % (", ".join('{ "%s", %d }' % m for m in zip(mods, first)), text))
+    open(os.path.join(DEST, idx + ".luau"), "w").write(HEAD % ("THE WEAPONS INSIDE THE PLACE: the index" + (" of the second pack (its meshes are named w%d and on)" % (base + 1) if more else ""), "\tMesh w1, w2...: its packed bytes, unpacked bytes, vertices, triangles (Hunter/KitCodec.arms reads\n\tthem); modules: { name, the first mesh in it }. Designs.luau beside this is what each weapon is\n\tmade of (Hunter/WeaponKit builds it).\n")
+           + "return {\n\tformat = 2,\n%s\tmodules = { %s },\n\tmeshes = %s,\n}\n" % ("\tfrom = %d,\n" % base if more else "", ", ".join('{ "%s", %d }' % m for m in zip(mods, first)), text))
     top = HEAD % ("WHAT EACH WEAPON IS MADE OF", """	Hunter/WeaponKit reads a line when its weapon is first built. In design space (thousandths of a
 	stud): the grip's middle is 0, +Y the tip, X the thin way, -Z the edge. Its parts, between bars:
 	what it is (hold, tip, tail...); its pieces (mesh, arm, middle, size, colour or colour slot,
@@ -399,10 +404,10 @@ def main(designs):
 	start from (name, arm, place); the pivots of what floats (name, arm, place, spin, sway, rest,
 	level, bob, period).
 """)
-    open(os.path.join(DEST, "Designs.luau"), "w").write(top + "return {\n" + "\n".join(lines) + "\n}\n")
-    with gzip.open(os.path.join(OUT, "weapon_mesh.json.gz"), "wt", compresslevel=9) as f:
+    open(os.path.join(DEST, top_name + ".luau"), "w").write(top + "return {\n" + "\n".join(lines) + "\n}\n")
+    with gzip.open(os.path.join(OUT, "weapon_mesh_more.json.gz" if more else "weapon_mesh.json.gz"), "wt", compresslevel=9) as f:
         json.dump(pics, f, separators=(",", ":"))
-    tot = sum(os.path.getsize(os.path.join(DEST, f)) for f in os.listdir(DEST))
+    tot = sum(os.path.getsize(os.path.join(DEST, f)) for f in os.listdir(DEST) if ours(f))
     print("%d designs, %d meshes, %d triangles, %.0f KB of Luau in %s" % (len(stats), len(order), sum(m["nt"] for m in meshes.values()), tot / 1e3, os.path.relpath(DEST, ROOT)))
     by = {}
     for m in meshes.values():
@@ -413,7 +418,7 @@ def main(designs):
     print("  " + ", ".join("%s %d/%dk/%dKB" % (k, a, b // 1000, c // 1000) for k, (a, b, c) in sorted(by.items(), key=lambda e: -e[1][2])))
     for id, s in list(stats.items())[:12]:
         print("  %-16s %5d triangles, %2d MeshParts, %2d plain parts" % (id, s["tris"], s["parts"], s["boxes"]))
-    json.dump(stats, open(os.path.join(OUT, "weapon_pack.json"), "w"), indent=0)
+    json.dump(stats, open(os.path.join(OUT, "weapon_pack_more.json" if more else "weapon_pack.json"), "w"), indent=0)
     print("  marks put right on %d designs%s" % (len(marks), "" if os.environ.get("WK_MARKS") else " (WK_MARKS=<file.json> lists them)"))
     if os.environ.get("WK_MARKS"):
         json.dump(marks, open(os.environ["WK_MARKS"], "w"), indent=0)

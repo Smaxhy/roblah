@@ -754,8 +754,8 @@ local function tierOf(stars: number, shiny: boolean?): string
 	return (if shiny then "s" else "") .. tostring(stars)
 end
 local function shelfKey(w: any, stars: number, shiny: boolean?): string?
-	if w.unique then
-		return nil
+	if w.unique or w.place then
+		return nil -- (one of a kind, or kept by one kind of place)
 	end
 	local tier = tierOf(stars, shiny)
 	if not table.find(if w.grade >= 4 then Forge.SHELF_TIERS.high else Forge.SHELF_TIERS.low, tier) then

@@ -203,9 +203,10 @@ def hairs():
     return out
 
 
-def add(data, box_of):
+def add(data, box_of, more=False):
     """-> { "piece.slot" or "hair_x": [level 1, level 2] }, each (text, packed, raw, nv, nt) or None"""
-    old = pickle.load(open(CACHE, "rb")) if os.path.exists(CACHE) else {}
+    cache = CACHE.replace("garb_lod", "garb_more_lod") if more else CACHE
+    old = pickle.load(open(cache, "rb")) if os.path.exists(cache) else {}
     keep, out = {}, {}
 
     def do(key, P, C, T, rules, mid, size, waist=False):
@@ -217,7 +218,7 @@ def add(data, box_of):
     for name, d in data.items():
         for slot, (P, N, C, T) in d["slots"].items():
             do(name + "." + slot, P, C, T, EYES if re.match(r"f[ebmk]_", name) else FACE if d["limb"] == "head" and FACE_PIECE.search(name + "." + slot) else WHOLE if WHOLE_PIECE.search(name) else LEAVES if LEAVES_PIECE.search(name + "." + slot) else LEVELS, *box_of(P), waist=d["limb"] == "torso" and d["fit"] != "stiff")
-    for name, (v, c, t) in hairs().items():
+    for name, (v, c, t) in ({} if more else hairs()).items():
         do(name, v, c, t, HAIR, np.zeros(3), np.ones(3))
-    pickle.dump(keep, open(CACHE, "wb"))
+    pickle.dump(keep, open(cache, "wb"))
     return out
