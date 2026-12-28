@@ -4,8 +4,10 @@
 
 		JejuFilm.crossing(P, S, d, api)     act one: the orange ferry in the falling ash; the mountain opens, and
 		                                    throws its stones after her; and somebody is in one of the boxes
+		JejuFilm.grey(P, S, d, api)         act two: the mountain breathes out over the village, and a bed is empty
 		JejuFilm.around(K, keel)            the sea and the ash round the ferry while the ride is played
 		JejuFilm.stone(K, from, at, t0, s)  a glowing stone that comes down there
+		JejuFilm.pony(K)                    Cloud
 	Each film writes the plan for client/Cinematics and returns true; false when it can't be staged here (then
 	the act's name alone is shown). Never more than eight seconds, and everything in it goes with it.
 ]]
@@ -579,6 +581,339 @@ function Film.crossing(P: any, S: any, d: any, api: any): boolean
 		return { sat = -0.12 + 0.2 * fire, con = 0.08, bri = flash, tint = rgb(238, 236, 240):Lerp(rgb(255, 226, 204), fire) } -- art: grey, then the fire in it
 	end
 	P.handBack = { face = keel + V(0, DECK, -200) }
+	return true
+end
+
+-- ── ACT TWO: THE GREY ─────────────────────────────────────────────────────────────────
+-- A PONY, as he is on Jeju: small, round, grey as a cloud, a halter of orange rope. Built of the same soft
+-- pieces as the film's birds. place(cf, step, pace, t): cf is the ground under him, he looks along -Z; step runs on
+-- as he walks, pace 0 (stands) to 1; t is the clock (his ears, his tail). Also client/JejuWorld's, in the game
+local COAT, MANE, HOOF, ROPE = rgb(172, 176, 188), rgb(238, 238, 242), rgb(62, 58, 62), rgb(232, 128, 52) -- art: the pony, and his rope
+function Film.pony(K: any): any
+	local far = F(0, -900, 0)
+	local set: { any } = {}
+	local function add(group: string, size: Vector3, off: CFrame, color: Color3): any
+		local q = { p = K.egg(size, far, color, M.SmoothPlastic), off = off, group = group }
+		table.insert(set, q)
+		return q
+	end
+	add("body", V(2.5, 2.5, 4.7), F(0, 3.05, 0), COAT)
+	add("body", V(2.3, 2.6, 2.4), F(0, 3.15, -1.5), COAT)
+	add("body", V(2.65, 2.65, 2.7), F(0, 3.15, 1.35), COAT)
+	add("body", V(1.7, 1.3, 2.9), F(0, 2.35, 0.1), COAT:Lerp(WHITE, 0.3)) -- (his belly, paler)
+	for i = 1, 5 do -- (dapples)
+		add("body", V(0.5, 0.42, 0.5), F(if i % 2 == 0 then 1.2 else -1.2, 3.3 + 0.24 * (i % 3), 0.2 + i * 0.42), COAT:Lerp(WHITE, 0.45))
+	end
+	add("neck", V(1.35, 3.1, 1.75), F(0, 1.1, -0.25), COAT)
+	for i = 0, 4 do
+		add("neck", V(0.55, 1.1, 0.95), F(0.12 * (i % 2), 2.55 - i * 0.56, 0.62 - 0.03 * i) * A(0.35, 0, 0.1 * (i % 2)), MANE)
+	end
+	add("head", V(1.25, 1.35, 1.7), F(0, 0, -0.35), COAT)
+	add("head", V(1, 0.98, 1.5), F(0, -0.2, -1.35), COAT)
+	add("head", V(0.92, 0.82, 0.72), F(0, -0.26, -1.9), rgb(128, 122, 132)) -- art: his soft nose
+	add("head", V(0.5, 0.95, 0.8), F(0, 0.55, -0.55) * A(-0.7, 0, 0), MANE)
+	for s = -1, 1, 2 do
+		add("head", V(0.2, 0.34, 0.34), F(s * 0.58, 0.14, -0.72), rgb(24, 20, 26)) -- art: an eye
+		add("head", V(0.09, 0.12, 0.12), F(s * 0.66, 0.2, -0.78), WHITE)
+		add("head", V(0.16, 0.2, 0.16), F(s * 0.28, -0.2, -2.18), rgb(74, 66, 78)) -- art: a nostril
+		add("head", V(0.24, 1.35, 0.22), F(s * 0.55, -0.02, -1.0) * A(0.15, 0, 0), ROPE)
+	end
+	add("head", V(1.16, 1.12, 0.22), F(0, -0.2, -1.42), ROPE)
+	for s = -1, 1, 2 do
+		add(if s == 1 then "earR" else "earL", V(0.36, 0.86, 0.26), F(0, 0.38, 0), COAT)
+		add(if s == 1 then "earR" else "earL", V(0.2, 0.56, 0.14), F(0, 0.36, -0.1), rgb(206, 168, 172)) -- art: inside his ear
+	end
+	for i = 0, 2 do
+		add("tail", V(0.62 - 0.08 * i, 1.3, 0.62 - 0.08 * i), F(0, -0.35 - 0.8 * i, 0.32 + 0.14 * i) * A(-0.3 + 0.12 * i, 0, 0), MANE)
+	end
+	local legs = { { -0.72, -1.5, 0 }, { 0.72, -1.5, pi }, { -0.76, 1.55, pi }, { 0.76, 1.55, 0 } }
+	for i in legs do
+		add("up" .. i, V(0.95, 1.9, 1.1), F(0, -0.6, 0), COAT)
+		add("low" .. i, V(0.62, 1.55, 0.66), F(0, -0.6, 0), COAT:Lerp(HOOF, 0.25))
+		add("low" .. i, V(0.78, 0.5, 0.86), F(0, -1.3, -0.04), HOOF)
+	end
+	local me: any = { parts = set, head = far }
+	function me.place(ground: CFrame, step: number, pace: number, t: number, shy: number?)
+		local fear = shy or 0
+		local base = ground * F(0, 0.12 * math.abs(sin(step)) * pace, 0) * A(0.02 * sin(step * 2) * pace, 0, 0.03 * sin(step) * pace)
+		local at: { [string]: CFrame } = { body = base }
+		local neck = base * F(0, 3.65, -2.05) * A(rad(-34 + 16 * fear) + 0.06 * sin(step * 2) * pace + 0.03 * sin(t * 1.3), 0.1 * sin(t * 0.7) * (1 - pace), 0)
+		at.neck = neck
+		-- (the head hangs level, and nods as he walks)
+		local head = neck * F(0, 2.5, -0.3) * A(rad(20 - 14 * fear) + 0.1 * sin(step * 2 + 0.6) * pace + 0.05 * sin(t * 0.9), 0.14 * sin(t * 0.5 + 1), 0.04 * sin(t * 0.8))
+		at.head = head
+		me.head = head
+		for s = -1, 1, 2 do
+			at[if s == 1 then "earR" else "earL"] = head * F(s * 0.42, 0.5, 0.12) * A(rad(-8) + fear * 0.7 + 0.18 * max(0, sin(t * 2.1 + s)) ^ 6, 0, s * -0.22)
+		end
+		at.tail = base * F(0, 3.7, 2.5) * A(0.1, 0, 0.16 * sin(t * 1.9) + 0.1 * sin(step) * pace)
+		for i, q in legs do
+			local swing = sin(step + q[3]) * 0.52 * pace
+			local bend = max(0, cos(step + q[3])) * 0.75 * pace
+			local up = base * F(q[1], 2.35, q[2]) * A(swing, 0, 0)
+			at["up" .. i] = up
+			at["low" .. i] = up * F(0, -1.15, 0) * A((if i <= 2 then -bend else bend) * 0.8, 0, 0)
+		end
+		for _, q in set do
+			q.p.CFrame = at[q.group] * q.off
+		end
+	end
+	return me
+end
+-- the ash as it hangs in the air round your eye (client/JejuWorld)
+Film.ash = ash
+
+-- a wall of it that comes down the mountain and rolls over everything: billows on billows, dark below, and what
+-- runs ahead of it on the ground. front(t): how far south its foot has come (z)
+local GREY = rgb(132, 124, 122) -- art: the ash cloud
+local function wall(K: any, origin: Vector3, half: number, front: (number) -> number, floor: number)
+	for i = 1, K.many(74, 34) do
+		local u, row = hash(i, 401), i % 4
+		local s = (20 + 24 * hash(i, 402)) * (1 + 0.42 * row)
+		local x = (u - 0.5) * 2 * half
+		local back = 10 * row + 16 * hash(i, 403)
+		local tall = row * 21 + 10 * hash(i, 404)
+		local q = K.egg(V(s, s * 0.86, s), F(origin - UP * 700), GREY:Lerp(SMOKE, 0.5 - 0.14 * row + 0.2 * hash(i, 405)):Lerp(WHITE, 0.05 * row))
+		local seed = hash(i, 406) * 6
+		K.every(function(t: number)
+			local z = front(t) - back - 14 * (x / half) ^ 2
+			local roll = t * (1.5 + hash(i, 407))
+			q.CFrame = F(origin + V(x + 3 * sin(t * 1.4 + seed), floor + tall + 5 * sin(t * 2.1 + seed), z + 3 * cos(t * 1.7 + seed))) * A(roll, seed, 0)
+			local k = 1 + 0.12 * sin(t * 2.6 + seed)
+			q.Size = V(s, s * 0.86, s) * k
+		end)
+	end
+end
+
+Film.GREY = 7.9
+function Film.grey(P: any, S: any, d: any, api: any): boolean
+	local K = X.stage(P, S, api, EMBER)
+	local Story = X.shared("Games", "BitLeveling", "IslandStory")
+	local T = Story and Story.ARC.jeju
+	local origin = v3(d.origin)
+	local village = X.island("jeju", "Village")
+	if not (K and T and origin and village and #village:GetDescendants() > 60) then
+		return false
+	end
+	local FLOOR = 10 -- (the village's ground, from the island's middle)
+	K.look(origin + V(0, FLOOR, 590), origin.Y + FLOOR)
+	local others = X.hideReal(K, S, origin + V(0, FLOOR, 590), 170)
+	local function at(x: number, y: number, z: number): Vector3
+		return origin + V(x, FLOOR + y, z)
+	end
+	local function ground(x: number, z: number, most: number?): number
+		local top = origin + V(x, most or 60, z)
+		local ok, deep = pcall(api.probe, top, UP * -1, 80)
+		return if ok and deep < 79 then top.Y - deep else origin.Y + FLOOR
+	end
+
+	-- the cloud: down off the mountain, over the harbour's grandfather, down the steps, and past you
+	local CUT1, CUT2, CUT3 = 2.75, 4.5, 6
+	local function front(t: number): number
+		if t < CUT1 then
+			return 330 + 190 * (t / CUT1) ^ 1.25
+		end
+		return 520 + 96 * clamp01((t - CUT1) / (CUT2 - CUT1)) ^ 1.1
+	end
+	wall(K, origin, 230, front, FLOOR + 4)
+	-- (what runs ahead of it, low over the ground)
+	for i = 1, K.many(26, 10) do
+		local s = 5 + 7 * hash(i, 411)
+		local q = K.egg(V(s, s * 0.55, s), F(origin - UP * 700), GREY:Lerp(WHITE, 0.12 * hash(i, 412)), M.SmoothPlastic, 0.1)
+		K.every(function(t: number)
+			local k = (t * 0.9 + hash(i, 413)) % 1
+			q.CFrame = F(at((hash(i, 414) - 0.5) * 150, 1 + 3 * k, front(t) + 4 + 22 * k)) * A(t * 3 + i, 0, 0)
+			q.Transparency = 0.1 + 0.9 * k
+		end)
+	end
+	-- lamps of the village: each goes out as it gets there
+	for i, q in { { -52, 636, 9 }, { 66, 622, 9 }, { 92, 548, 10 }, { -90, 552, 10 }, { 48, 527, 10 }, { -46, 515, 10 }, { -15, 618, 12 }, { 16, 584, 12 } } do
+		local glow = X.lit(K, V(2.2, 2.2, 2.2), F(at(q[1], q[3], q[2])), rgb(255, 206, 128)) -- art: a lit window
+		local l = if i % 2 == 0 and not K.low then K.light(at(q[1], q[3], q[2] + 4), rgb(255, 196, 112), 1.5, 30) else nil -- art: its light
+		K.every(function(t: number)
+			local out = front(t) > q[2] + 6
+			glow.Transparency = if out then 1 else 0.05
+			if l then
+				l.Brightness = if out then 0 else 1.4 + 0.1 * sin(t * 13 + i)
+			end
+		end)
+	end
+	local lens = game:GetService("Workspace").CurrentCamera
+	ash(K, function()
+		local c = lens.CFrame
+		return c.Position + c.LookVector * 20
+	end, V(48, 36, 48), 150, 44)
+
+	-- who runs from it, down the village's street
+	local runners = {}
+	local function runs(a: any, x: number, z: number, to: number, mood: string)
+		if not a then
+			return nil
+		end
+		a:place(F(V(at(x, 0, z).X, ground(x, z), at(x, 0, z).Z)) * A(0, pi, 0))
+		a:mood(mood)
+		table.insert(runners, { a = a, x = x, z = z, to = to })
+		return a
+	end
+	local me = runs(K.double(S.char, F(origin)), -1.5, 560, 603, "resolute")
+	local ko = runs(K.cast_(T, "ko", F(origin)), 4.6, 556, 600, "afraid")
+	local pil = runs(X.stranger(K, S, "picker1", F(origin)), -6.6, 554, 597, "afraid")
+	if not K.low then
+		runs(X.stranger(K, S, "picker2", F(origin), 0.8), 1.8, 565, 612, "afraid")
+	end
+	for i, ch in others do
+		if i > (if K.low then 1 else 2) then
+			break
+		end
+		runs(K.double(ch, F(origin)), if i == 1 then 9 else -11, 551, 594, "resolute")
+	end
+	if not (me and ko) then
+		return false
+	end
+	-- the nurse, by a bed that should have somebody in it; and the girl, out there
+	local bedAt = F(V(at(44, 0, 0).X, ground(44, 604), origin.Z + 604))
+	local yuna = K.cast_(T, "yuna", bedAt * F(-2.5, 0, 0.3) * A(0, rad(-72), 0))
+	local WAY = V(424, 0, 560) -- (somewhere on the orchard road; in the ash one place is like another)
+	local gy = ground(WAY.X, WAY.Z, 90)
+	local spot = F(V(origin.X + WAY.X, gy, origin.Z + WAY.Z))
+	local girl = K.cast_(T, "boram", spot * F(-2, 0, -1.4) * A(0, rad(28), 0))
+	if girl then
+		girl:snap("huddle")
+		girl:mood("afraid")
+	end
+	local pony = Film.pony(K)
+	K.every(function(t: number)
+		local k = clamp01((t - CUT3 - 1.1) / 0.3)
+		pony.place(spot * F(1.6, 0, 0.6) * A(0, rad(24), 0), 0, 0, t, 0.35 + 0.65 * k)
+	end)
+
+	local Moods = X.shared("Hunter", "WorldMoods")
+	local clear, thick = Moods and Moods.outdoor("jeju", 13, "clear", nil), Moods and Moods.outdoor("jeju", 14, "clear", "grey")
+	local set = K.mood(clear)
+	P:at(CUT2 - 0.02, function()
+		if set and thick then
+			set(thick)
+		end
+	end)
+
+	-- 1. over the harbour: the mountain is gone. What took it comes down the steps
+	P:shot(CUT1, api.MOVES.dolly(at(34, 31, 716), at(18, 17, 690), at(-6, 24, 470), at(-2, 15, 520)), { ease = "inOut", fov = { 48, 56 }, roll = { -1.5, 1 }, collide = false })
+	P:at(0.05, function()
+		api.sound("earth.rumble", at(0, 20, 480), { volume = 1, range = 500, pitch = 0.7 })
+	end)
+	P:at(0.9, function()
+		api.card(P.words)
+		api.sound("cine.gong", at(0, 10, 640), { volume = 0.55, pitch = 0.65 })
+	end)
+	P:at(2.2, function()
+		api.sound("cine.whomp", at(0, 10, 600), { volume = 0.8, pitch = 0.6 })
+		api.call("CombatFx", "shake", 0.4)
+	end)
+
+	-- 2. in the street: they run for it, and it is faster
+	for _, r in runners do
+		r.a.wasAt = nil
+	end
+	P:at(CUT1 - 0.03, function()
+		for _, r in runners do
+			local x, z = r.x, r.to
+			r.a:walk(V(at(x, 0, 0).X, ground(x, z), origin.Z + z), CUT2 - CUT1 + 0.1, { run = true, ease = "linear" })
+		end
+		api.sound("amb.wind", at(0, 6, 590), { volume = 1, pitch = 0.6 })
+	end)
+	local b1, b2 = at(5.5, 2.6, 583), at(3, 3.4, 625)
+	P:shot(CUT2 - CUT1, function(k: number)
+		local eye = b1:Lerp(b2, k) + V(0.12 * sin(k * 31), 0.16 * sin(k * 43), 0)
+		return eye, at(-0.6, 4.4, lerp(560, 604, k)) + V(0, 0.8 * (1 - k), 0)
+	end, { ease = "linear", fov = { 62, 58 }, roll = { 3, -3 }, collide = false })
+	P:at(CUT2 - 0.35, function()
+		api.call("CombatFx", "shake", 0.7)
+	end)
+
+	-- 3. a bed, a lamp, a piece of paper
+	local wood, cloth = rgb(142, 108, 76), rgb(222, 226, 224) -- art: a relief bed
+	for sx = -1, 1, 2 do
+		K.part(V(0.35, 0.35, 7), bedAt * F(sx * 1.6, 1.7, 0), wood, M.Wood)
+		for sz = -1, 1, 2 do
+			K.part(V(0.35, 1.8, 0.35), bedAt * F(sx * 1.6, 0.9, sz * 3.2), wood, M.Wood)
+		end
+	end
+	K.part(V(3.1, 0.5, 6.7), bedAt * F(0, 1.95, 0), cloth, M.Fabric)
+	K.egg(V(2.6, 0.9, 1.5), bedAt * F(0, 2.45, -2.4), WHITE, M.Fabric)
+	K.egg(V(3.5, 1.1, 3.2), bedAt * F(0.4, 2.2, 1.7) * A(0, 0.3, 0.1), rgb(92, 128, 150), M.Fabric) -- art: a blanket thrown back
+	X.lampFor(K, (bedAt * F(3.4, 0, -2.2)).Position)
+	local note = K.part(V(1.5, 0.04, 1.1), bedAt * F(0.1, 2.93, -2.2) * A(0.12, 0.3, 0), rgb(250, 244, 226), M.SmoothPlastic) -- art: a page out of a school book
+	do
+		local g = Instance.new("SurfaceGui")
+		g.Face, g.CanvasSize, g.LightInfluence = Enum.NormalId.Top, Vector2.new(300, 220), 1
+		local l = Instance.new("TextLabel")
+		l.Size, l.BackgroundTransparency, l.Text, l.TextScaled, l.TextColor3 = UDim2.fromScale(0.9, 0.86), 1, "Gone to get\nCloud. Sorry.\nBoram", true, rgb(58, 62, 96) -- art: a pencil
+		l.Position = UDim2.fromScale(0.05, 0.07)
+		pcall(function()
+			l.FontFace = (require((script.Parent :: any).UI.Theme) :: any).fonts.uiMedium
+		end)
+		l.Parent = g
+		g.Parent = note
+	end
+	if yuna then
+		yuna:snap("bend")
+		yuna:mood("afraid")
+		P:at(CUT2 + 0.75, function()
+			yuna:pose("back", 8)
+			yuna:look(at(300, 6, 560))
+		end)
+	end
+	local bed = bedAt.Position
+	P:shot(CUT3 - CUT2, api.MOVES.dolly(bed + V(1.6, 5.4, 1.2), bed + V(3.6, 6, 4.4), bed + V(0, 2.9, -2.2), bed + V(-1.6, 4.3, -1)), { ease = "inOut", fov = { 36, 48 }, roll = { -2, 0 }, collide = false })
+	P:at(CUT2 + 0.12, function()
+		api.sound("cine.shimmer", bed, { volume = 0.35, pitch = 0.7 })
+	end)
+
+	-- 4. two of them, one small lamp, and it isn't the only light
+	local lamp = X.lit(K, V(0.7, 0.95, 0.7), spot * F(-2.7, 1.2, -2.3), rgb(255, 206, 124)) -- art: a child's lantern
+	K.egg(V(0.9, 0.24, 0.9), spot * F(-2.7, 0.62, -2.3), HOOF, M.Metal)
+	K.egg(V(0.8, 0.3, 0.8), spot * F(-2.7, 1.8, -2.3), HOOF, M.Metal)
+	local near = K.light((spot * F(-2.4, 3, -3.6)).Position, rgb(255, 190, 110), 0, 22) -- art: its light on them
+	K.every(function(t: number)
+		if near then
+			near.Brightness = if t > CUT3 then 1.5 + 0.2 * sin(t * 13) else 0
+		end
+		lamp.Transparency = 0.05 + 0.08 * sin(t * 17)
+	end)
+	-- (its breath, and two eyes that open; then two more)
+	for i, q in { { 7.5, 4.6, 24, 0 }, { -9, 5.4, 30, 0.45 } } do
+		if not (K.low and i == 2) then
+			for s = -1, 1, 2 do
+				local eye = X.lit(K, V(0.95, 0.5, 0.5), spot * F(q[1] + s * 0.95, q[2], q[3]) * A(0, 0, s * 0.35), rgb(255, 142, 52), 1) -- art: something that burns inside
+				K.every(function(t: number)
+					local k = clamp01((t - CUT3 - 0.95 - q[4]) / 0.16)
+					eye.Transparency = 1 - k
+					eye.Size = V(0.95, 0.06 + 0.5 * k, 0.5) * 1.3
+				end)
+			end
+			local dark = K.egg(V(6, 7, 6), spot * F(q[1], q[2] - 1.4, q[3] + 2.4), rgb(58, 50, 50), M.SmoothPlastic, 1) -- art: what they belong to
+			K.over(CUT3 + 0.7 + q[4], CUT3 + 1.3 + q[4], function(k)
+				dark.Transparency = 1 - 0.7 * k
+			end)
+		end
+	end
+	local g1, g2 = spot * F(-5.4, 2.6, -12.6), spot * F(-3.6, 3.1, -8.6)
+	P:shot(Film.GREY - CUT3, api.MOVES.dolly(g1.Position, g2.Position, (spot * F(0.2, 3.5, 0)).Position, (spot * F(0.5, 3.7, 0)).Position), { ease = "out", fov = { 44, 40 }, roll = { 1, -1.5 }, collide = false })
+	P:at(CUT3 + 0.2, function()
+		api.sound("amb.wind", spot.Position, { volume = 0.7, pitch = 0.5 })
+	end)
+	P:at(CUT3 + 1, function()
+		api.sound("dragon.growl", (spot * F(7, 3, 22)).Position, { volume = 0.7, pitch = 0.9 })
+		if girl then
+			girl:pose("back", 10)
+			girl:mood("surprised")
+		end
+	end)
+	P.grade = function(t: number)
+		local k = if t < CUT1 then 0.3 * clamp01((t - 1.2) / 1.4) elseif t < CUT2 then 0.3 + 0.5 * clamp01((t - CUT1) / 1.6) else 0.6
+		return { sat = -0.4 * k, con = 0.05, bri = if t > CUT2 - 0.12 and t < CUT2 then 0.05 else 0, tint = rgb(255, 250, 244):Lerp(rgb(236, 226, 220), k) } -- art: the colour goes out of it
+	end
+	P.handBack = { keep = true }
 	return true
 end
 

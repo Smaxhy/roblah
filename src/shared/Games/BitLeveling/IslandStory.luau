@@ -326,8 +326,43 @@ Story.ARC = {
 			yuna = { at = { 14, 604 }, look = { 0, 640 }, say = { "Beds are up. Wet cloths are in the bucket. Take one.", "Any order you like. But when the mountain breathes in, get to a roof or a grandfather." },
 				lost = { "Half my boxes burned on that deck. Please don't get hurt. I mean it.", "Any order you like. But when the mountain breathes in, get to a roof or a grandfather." } },
 			ko = { at = { -16, 606 }, look = { 0, 640 }, say = { "Five hearts, five grandfathers. Any heart fits any of them. They aren't proud.", "The harbour one is right up those steps. He's the kindest. Start with him." } },
-			boram = { at = { -9, 578 }, look = { 0, 620 }, say = { "Cloud's up on the pasture, in the north. He comes if you've got tangerines.", "You said I could stay. ...You didn't say I couldn't." } },
+			boram = { at = { -9, 578 }, look = { 0, 620 }, say = { "Cloud's up on the pasture, in the north. He comes if you've got tangerines.", "You said I could stay. ...You didn't say I couldn't." }, back = { "I left another note. It only says: back soon. That's not a lie if you come back.", "Next time I'll ask first. If you're not busy." } },
 			baek = { at = { 6, 762, y = 5 }, look = { 0, 700 }, say = { "Engine's running. Mother's gone back in the water. She says it's cleaner.", "I'm not leaving without every last one of her divers." } },
+		},
+
+		-- ── ACT TWO: THE GREY ── at the height of the tasks the mountain breathes out over everything (film). For two
+		-- and a half minutes nobody sees further than their own lamp. Five people stand still out there; and a girl
+		-- who has gone up for her pony. Take a hand, walk (don't run) to the village or to a grandfather who is awake
+		grey = {
+			tasks = 2, after = 7 * 60, -- (when two tasks are done, or after seven minutes)
+			seconds = 150, wide = 90, close = 44, hands = 2, hold = 0.4,
+			wake = 2, swarm = { "ashen_lycan", "magma_slime" },
+			verb = "Take their hand", object = "Somebody lost",
+			ask = "Find who is lost in the ash, and lead them to a shelter", lead = "Lead them to a shelter. Don't run: they follow your lamp.",
+			open = "Nobody sees a thing out there. Follow the little lights, take a hand, and walk slowly.",
+			full = "You've only got two hands.", behind = "You were too quick: they've lost your light.",
+			wait = { "Hello? I can't see you any more!", "Wait! Please wait for me!", "Where did you go?" },
+			thanks = { "Is that the village? I walked past it twice.", "Your hand's all sweaty. I don't mind.", "I'd stopped shouting. I thought nobody was out here." },
+			lost = {
+				{ -170, 650, "I was only going to fetch the washing in." },
+				{ -300, 480, "Are you real? I waved at a tree for ten minutes." },
+				{ 120, 400, "I can't find my brother. He can't find me either, then.", small = true, safe = "He's here! He was here the whole time!" },
+				{ 300, 430, "I kept the lamp on. You said to keep the lamp on." },
+				{ 170, 640, "The sea's that way. Or that way. I stopped, in case." },
+			},
+			girl = { 424, 516, "" },
+			-- (the choice. both: he is heard, and he walks slowly)
+			pony = {
+				name = "Cloud", close = 26, pack = 3, per = 0.5, home = { -16, 586, 0.6 },
+				verb = { girl = "Take only Boram", both = "Lead them both" },
+				said = { girl = "No! He's scared! He's just scared! ...Cloud, stay. Stay there. Please.", both = "He'll come if you go slowly. He doesn't like bags. Have you got a bag?" },
+				safe = { girl = "He'll be all right. Ponies know the way. ...They do, don't they?", both = "Did you see? He wasn't scared at all. I was scared. He wasn't." },
+			},
+			shut = {
+				all = "The ash lifts. All %d of %d are in. Somebody is laughing in the village.",
+				some = "The ash lifts. %d of %d found the way in. Somebody's lamp is still out there, on the ground.",
+				none = "The ash lifts. Nobody else came in. There are little lamps out there, on the ground.",
+			},
 		},
 		camp = {
 			people = { who = { { "pil", { 22, 582 }, { 0, 620 }, "I stayed with my trees until the last one had a wet blanket on. They're only trees. I know." } }, more = { { 28, 588 }, { 26, 576 } } },
@@ -335,14 +370,19 @@ Story.ARC = {
 
 		films = {
 			crossing = { seconds = 8, kicker = "ACT ONE", title = "JEJU", sub = "Ash on the water" },
+			grey = { seconds = 8, kicker = "ACT TWO", title = "THE GREY", sub = "The mountain breathes out" },
 		},
 		pay = {
 			{ wear = "wr_deep_pearl_cord", say = "Granny Oh hung a pearl round your neck. She found it when she was nine." },
+			{ wear = "wr_tangerine_sprig", say = "Uncle Pil's pickers tucked a tangerine leaf behind your ear. It means: one of us." },
 		},
 		keep = {
 			{ id = "people", goal = "people", name = "the divers and the pickers", people = 9 },
 			{ id = "sun", name = "Auntie Sun", people = 1 },
 			{ id = "light", goal = "light", name = "the cape light" },
+			{ id = "grey", name = "out of the ash", of = 5 },
+			{ id = "boram", name = "Boram", people = 1 },
+			{ id = "cloud", name = "Cloud the pony" },
 			{ id = "medicine", name = "the medicine" },
 			{ id = "quay", name = "from the quay", of = 4 },
 		},
