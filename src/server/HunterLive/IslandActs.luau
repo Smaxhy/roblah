@@ -354,7 +354,7 @@ function Acts.install(c: any): any
 		-- (what the fires are about: white boxes with a cross on them. Whoever is in one of them pushes its lid up)
 		boat.boxes = {}
 		for k, q in ride.boxes or {} do
-			local stands = CFrame.new(here(q[1], q[2], 0)) * CFrame.Angles(0, q[4], 0)
+			local stands = boat.hull * CFrame.new(q[1], ride.deck, q[2]) * CFrame.Angles(0, q[4], 0)
 			local m, lid = Boat.box(model, stands, q[3])
 			boat.boxes[k] = { model = m, lid = lid, at = stands.Position, who = q.who, size = q[3] }
 		end
@@ -842,6 +842,10 @@ function Acts.install(c: any): any
 			})
 			table.insert(A.things, one.thing)
 			table.insert(A.folk, one)
+		end
+		if q.heart then
+			-- (what somebody here has already carried out into the open)
+			ops.stoneMoved(q.heart.name, run.at(q.heart.at[1], q.heart.at[2], 0, ground))
 		end
 		if A.landed ~= FIRST then
 			-- (they saw her turn: nobody is there when the crew comes by)

@@ -643,6 +643,18 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		return s
 	end
 	ops.stones = {}
+	-- (the story has brought one of them somewhere else: IslandActs)
+	function ops.stoneMoved(name: string, pos: Vector3): boolean
+		for i, s in ops.stones do
+			if string.find(s.name, name, 1, true) then
+				spend(s.thing)
+				table.remove(ops.stones, i)
+				stoneAt(pos, s.name)
+				return true
+			end
+		end
+		return false
+	end
 	function ops.setDown(player: any, used: boolean?)
 		local c = ops.carry[player]
 		if not c then

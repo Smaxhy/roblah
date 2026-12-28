@@ -308,7 +308,7 @@ Story.ARC = {
 				{ id = "quay", name = "THE QUAY", board = "THE QUAY\nPeople wait at the end of it. So does the swarm.", at = { -6.5, -18.5 }, color = { 255, 166, 84 }, verb = "Land at the quay",
 					said = { "baek", "The quay. Right through the middle. Heads down!" }, line = "People wait at the end of the quay. The swarm saw the boat too." },
 				{ id = "cave", name = "THE CAVE", board = "THE CAVE\nQuiet, and a heart lies in it. The village burns on.", at = { 6.5, -18.5 }, color = { 104, 206, 214 }, verb = "Land at the cave",
-					said = { "oh", "My cave, then. Wipe your feet." }, line = "It's quiet here. Take the heartstone with you: the village is still burning." },
+					said = { "oh", "My cave, then. Wipe your feet." }, line = "It's quiet here. Take the heartstone along: the harbour's grandfather needs one." },
 				none = { "baek", "Nobody? The quay, then. I can hear them shouting from here." },
 			},
 		},
@@ -319,7 +319,7 @@ Story.ARC = {
 			quay = { told = "The crew landed at the quay.", extra = { 5, -5 }, wait = 16, object = "Someone waiting", ask = "Help the people on the quay aboard", cheer = "You came! We kept the lamp on for you. Sorry about the ash in it.",
 				folk = { { -5, 784 }, { 6, 780, small = true }, { -4, 772 }, { 5, 768, small = true } }, boat = { 7, 796 } },
 			cave = { told = "The crew landed at the divers' cave.", spot = { -488, 634, y = 2 }, look = { -610, 566 }, wait = 75, near = 230, object = "Auntie Sun", ask = "Help Auntie Sun aboard", cheer = "Mind the third step. That's the one that got me.",
-				cast = "sun", folk = { { -474, 626 } }, boat = { -470, 650 }, y = 2, blaze = { { 58, 612 } } },
+				cast = "sun", folk = { { -474, 626 } }, boat = { -470, 650 }, y = 2, blaze = { { 58, 612 } }, heart = { name = "the divers' cave", at = { -480, 618 } } },
 			left = { 4, 778 },
 		},
 		places = {
