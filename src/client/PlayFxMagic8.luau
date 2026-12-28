@@ -716,13 +716,27 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 			local hot = k / of
 			local last = k >= of
 			local time = 0.2 + L / 200
-			-- (sheets of flame that race out along the floor and fan as they go, hotter each time)
-			local n = K.Q(12 + k * 3)
-			for i = 1, n do
-				local x = ((i * 0.618) % 1 * 2 - 1)
-				local from = g + side * x * 2.4 + UP * (1.2 + (i % 4) * 1.1) - dir * 1.5
-				local to = g + dir * L * (0.55 + (i * 0.37) % 0.45) + side * x * w * 1.2 + UP * (0.8 + (i % 5) * 1.7)
-				X.line(P, from, to, 0.4, 1.5 + hot * 1.4, time + 0.16, { t0 = (i % 5) * 0.03, grow = true, fold = true, bend = UP * ((i % 4) * 1.2 - 0.8) + side * x * 3, color = if last then WHITE else P.hot, color1 = if last then P.hot else if i % 2 == 0 then P.hue else P.hue:Lerp(P.deep, 0.35), bright = 2 })
+			-- (fire pours out of both of them and fans as it goes, hotter each time)
+			local Q = table.clone(P)
+			Q.hot, Q.hue = P.hue:Lerp(P.hot, 0.2 + hot * 0.8), P.deep:Lerp(P.hue, 0.4 + hot * 0.6)
+			for s = -1, 1, 2 do
+				X.breath(Q, g + side * s * 1.8 + UP * 3 + dir * 2, (dir * L + side * s * w * 0.6 - UP * 2.4).Unit, L * (0.5 + hot * 0.2))
+			end
+			-- (long tongues of it lean out along the way and are gone)
+			for i = 1, K.Q(14 + k * 2) do
+				local x = (i * 0.618) % 1 * 2 - 1
+				local a = (i * 0.37) % 0.4
+				local tall = 4.6 + hot * 3 + (i % 4) * 0.9
+				local lean = (dir + side * x * 0.35) * 2.4
+				local p = T.made(I, V(tall * 0.3, tall, 1), stood(g + side * x * 1.6 + UP * 1.4, tall, lean, i), time + 0.4, "petal")
+				p.Color = if i % 3 == 0 then Q.hot else Q.hue
+				K.tween(p, time, { CFrame = stood(g + dir * L * (0.42 + a) + side * x * w * 0.8 + UP * (0.5 + i % 3), tall * 1.2, lean, i) }, Enum.EasingStyle.Quad, nil, (i % 5) * 0.03)
+				K.tween(p, 0.2, { Size = V(0.2, tall * 0.7, 0.2) }, nil, nil, time + 0.06)
+			end
+			-- (and a few streaks show how fast)
+			for i = 1, K.Q(5) do
+				local x = (i * 0.618) % 1 * 2 - 1
+				X.line(Q, g + side * x * 2 + UP * (1.2 + i % 3), g + dir * L * (0.7 + (i % 3) * 0.13) + side * x * w + UP * (1 + i % 4), 0.2, 0.5, time + 0.1, { t0 = (i % 5) * 0.04, grow = true, fold = true, color = Q.hot, color1 = Q.hue, bright = 2 })
 			end
 			for i = 1, K.Q(5 + k) do
 				-- (and tongues that stand up where it went)

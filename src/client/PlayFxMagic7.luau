@@ -205,14 +205,9 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			end
 			join(parts, drifts)
 			-- (and veils of it blow across, low and long)
-			local veils = {}
-			for i = 1, K.Q(10) do
-				local p = K.part({ Name = "Veil", Size = V(6, 3, 6), CFrame = F(FAR), Transparency = 1, Color = SNOW }, left + 1)
-				X.fog(P, p, SNOW, 9, { thick = 0.6, rate = 12 })
-				veils[i] = p
-			end
+			local veils = puffs(I, K.Q(10), 9, SNOW, left, { thick = 0.6, tint = 0.05, wide = 6, flat = 3, rate = 8, lit = 0.35 })
 			-- (low clouds of it roll along with the wind, white all through)
-			local rolls = puffs(I, K.Q(7), 5, SNOW, left, { thick = 0.8, tint = 0.05, wide = 5, flat = 3, rate = 8 })
+			local rolls = puffs(I, K.Q(7), 5, SNOW, left, { thick = 0.8, tint = 0.05, wide = 5, flat = 3, rate = 8, lit = 0.35 })
 			join(parts, veils)
 			join(parts, rolls)
 			local h
@@ -332,12 +327,9 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			for i = 1, K.Q(10) do
 				add(round(i / 10 * 2 * pi + 0.2), clamp(r * 0.75, 9, 13), 6 - (i % 3) * 1.5, 3.2, 0.22, (i % 3) * 0.24 - 0.1)
 			end
-			-- (snow lies where it is flat: under your feet, and on its shoulders)
+			-- (snow blows off the top, under your feet, and off its shoulders)
 			local caps = #parts
-			for i = 1, 5 do
-				local s = if i == 1 then 5.4 else 3
-				table.insert(parts, T.solid({ Name = "Cap", Gem = "boulder", Size = V(s, s * 0.34, s), CFrame = F(FAR), Color = SNOW, Material = Enum.Material.Glacier }, left))
-			end
+			join(parts, puffs(I, 5, 3.4, SNOW, left, { thick = 0.85, tint = 0.05, wide = 3.4, flat = 1.6, rate = 9, lit = 0.35 }))
 			T.stand(d, "peak", parts, left, function(s, dt, t)
 				local k = min(1, t / 0.26)
 				local come = 1 - (1 - k) ^ 3
@@ -377,12 +369,10 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local parts, seat = {}, {}
 			for i = 1, n do
 				local s = 1.3 + (i * 0.61) % 1.7
-				parts[i] = if i % 3 == 0
-					then facet(I, V(1.05, s * 1.7, 1.05), F(FAR), time + 1.8, "double", ICE:Lerp(WHITE, 0.2))
-					else T.solid({ Name = "Snow", Gem = "boulder", Size = V(s * 1.35, s, s * 1.2), CFrame = F(FAR), Color = SNOW:Lerp(ICE, (i % 2) * 0.25), Material = Enum.Material.Glacier }, time + 1.8)
+				parts[i] = facet(I, V(0.9 + (i % 3) * 0.25, s * 1.6, 1.05), F(FAR), time + 1.8, "double", ICE:Lerp(WHITE, 0.15 + (i % 3) * 0.3))
 				seat[i] = { ((i * 0.618) % 1 * 2 - 1) * w * 0.8, (i * 0.37) % 0.34, 0.72 + (i * 0.23) % 0.28 }
 			end
-			local haze = puffs(I, K.Q(6), 6, SNOW, time + 0.7, { thick = 0.9, tint = 0.1, wide = 5, flat = 3.4, rate = 14 })
+			local haze = puffs(I, K.Q(8), 6, SNOW, time + 0.7, { thick = 0.95, tint = 0.05, wide = 5, flat = 3.4, rate = 20, lit = 0.35 })
 			join(parts, haze)
 			local function down(k: number, across: number): Vector3
 				-- (a third of the way it is still on the peak's side)
