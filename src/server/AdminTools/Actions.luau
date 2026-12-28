@@ -61,6 +61,7 @@ Actions.WALK = {
 	{ id = "play", n = "A story you play", s = "Talk, look around, hold on, choose in time.", run = "newPlay:tl_lights_1" },
 	{ id = "someone", n = "Somebody with a story", s = "In the city: a blue \"!\" near you. Walk up and talk.", run = "newStreet" },
 	{ id = "chaos", n = "A district in chaos", s = "Smoke, wrecks, patrols, hardly anybody out.", run = "newStreets/1" },
+	{ id = "isle", n = "Saltwind from the boat", s = "Talk on deck, vote, land. An island with a story.", run = "newIsle/1" },
 	{ id = "keep", n = "A power to keep", s = "In the city: three to pick from.", run = "newPower" },
 	{ id = "people", n = "Your people", s = "Family, friends, rivals.", open = "openLife" },
 	{ id = "todo", n = "Things to do", s = "The activities of a year.", open = "openActivities" },
@@ -121,6 +122,13 @@ function Actions.build(cat: any, env: any): any
 		add({ id = "newGlow", g = "new", n = "Cards that glow", s = "The moments that matter: family, loss, a turning point.", w = "special story card glow family new", list = "glowing", each = "Glowing card: %s", me = true, p = { op = "event", force = true }, shut = true })
 		add({ id = "newStreets", g = "new", n = "The streets around you", s = "What missed Gates do to them.", w = "chaos skipped gate smoke patrol consequences new", me = true, p = { op = "streets" }, shut = true, city = true, chips = {
 			{ "Chaos", { how = "chaos" }, "The streets here: chaos" }, { "Uneasy", { how = "uneasy" }, "The streets here: uneasy" }, { "Calm", { how = "calm" }, "The streets here: calm" },
+		} })
+		add({ id = "newLeave", g = "new", n = "A Gate to leave to others", s = "LEAVE IT on its card, and nobody else goes.", w = "skip gate choice consequences break new", me = true, p = { op = "leave" }, shut = true, city = true })
+		add({ id = "newIsle", g = "new", n = "Saltwind, a story in four acts", s = "From the act you pick. About half a minute until you're there.", w = "island arc act crossing tide wings queen boat story new", me = true, p = { op = "isle" }, shut = true, city = true, chips = {
+			{ "1 The boat", { act = 1 }, "Saltwind, act one: the crossing" }, { "2 The tide", { act = 2 }, "Saltwind, act two: the landing" }, { "3 The wings", { act = 3 }, "Saltwind, act three: the way down" }, { "4 The queen", { act = 4 }, "Saltwind, act four: the queen" },
+		} })
+		add({ id = "newIsleFilm", g = "new", n = "Saltwind's films", s = "On the island itself, when its moment comes.", w = "island cutscene cinematic scene film new", me = true, p = { op = "isle" }, shut = true, city = true, chips = {
+			{ "Crossing", { film = "crossing" }, "Saltwind film: out of the haze" }, { "Tide", { film = "tide" }, "Saltwind film: under the bay" }, { "Wings", { film = "wings" }, "Saltwind film: over the crater" }, { "Won", { film = "home" }, "Saltwind film: the pier at dawn" }, { "Lost", { film = "away" }, "Saltwind film: the last boat" },
 		} })
 		add({ id = "newPower", g = "new", n = "A power to keep", s = "Lifts you to the next Hunter Level that gives one.", w = "keep power level pick new", me = true, p = { op = "power" }, shut = true, city = true })
 		add({ id = "newDaily", g = "new", n = "Day seven of the daily reward", s = "Leave and come back to see it.", w = "daily reward streak outfit new", me = true, p = { op = "dailySeven" } })
@@ -266,6 +274,8 @@ function Actions.build(cat: any, env: any): any
 		add({ id = "weather", g = "city", n = "Weather", w = "rain fog clear sky", p = { op = "weather" }, city = true, chips = { { "Clear", { kind = "clear" }, "Weather: clear" }, { "Rain", { kind = "rain" }, "Weather: rain" }, { "Fog", { kind = "fog" }, "Weather: fog" } } })
 		add({ id = "stopAll", g = "city", n = "End what is on", w = "stop event gate island", p = { op = "eventsEnd" }, city = true, chips = { { "City events", {}, "End every city event" }, { "Open Gates", { op = "gatesClose" }, "Close every Gate in the city" }, { "Island", { op = "liveEvent", kind = "islandEnd" }, "End the island arc" } } })
 		add({ id = "island", g = "city", n = "Open an island now", s = "The boats sail within half a minute.", w = "saltwind jeju arc ferry raid", p = { op = "liveEvent" }, shut = true, city = true, chips = { { "Saltwind", { kind = "saltwind" }, "Open Saltwind Island now" }, { "Jeju", { kind = "jeju" }, "Open Jeju now" }, { "Next part", { kind = "islandNext" }, "Island: next part" } } })
+		add({ id = "monarch", g = "city", n = "Monarch invasion", s = "The hourly one, now. Everyone in the city is in it.", w = "event boss hourly sky gates world cutscene", p = { op = "liveEvent" }, k = { "rank" }, shut = true, city = true, chips = { { "Start", { kind = "monarch" }, "Start the Monarch invasion" }, { "Next part", { kind = "monarchNext" }, "Monarch invasion: next part" }, { "End it", { kind = "monarchEnd" }, "End the Monarch invasion" } } })
+		add({ id = "monarchWho", g = "city", n = "Which Monarch comes", s = "Starts it with this one.", w = "invasion corrow isaura marrowen saverne", p = { op = "liveEvent" }, k = { "rank" }, shut = true, city = true, chips = { { "Corrow", { kind = "corrow" }, "Monarch invasion: Corrow" }, { "Isaura", { kind = "isaura" }, "Monarch invasion: Isaura" }, { "Marrowen", { kind = "marrowen" }, "Monarch invasion: Marrowen" }, { "Saverne", { kind = "saverne" }, "Monarch invasion: Saverne" } } })
 		add({ id = "live", g = "city", n = "Start a city event", s = "For everyone walking the city.", w = "event island arc break boss", list = "live", each = "Event: %s", key = "kind", p = { op = "liveEvent" }, k = { "rank" }, shut = true, city = true })
 		add({ id = "bossOut", g = "city", n = "World boss", p = { op = "dispatch" }, k = { "rank" }, shut = true, city = true, chips = {
 			{ "Vigil", { id = "vigil" }, "World boss: Vigil" }, { "Arcflash", { id = "arcflash" }, "World boss: Arcflash" }, { "Vesper", { id = "vesper" }, "World boss: Vesper" },

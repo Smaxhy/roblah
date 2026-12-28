@@ -289,9 +289,10 @@ function IslandArcs.install(L: any, tools: any): any
 		return { ok = true, moved = true, toast = "The harbour: carry the wounded to the ambulance and the stores to the boats." }
 	end
 	-- to another part of the island they are on (the relief runner; the player's own press)
-	function R.lead(player: any, pos: Vector3, look: Vector3?): boolean
+	-- (after: also when it is over; the story brings the crew to the pier for its end)
+	function R.lead(player: any, pos: Vector3, look: Vector3?, after: boolean?): boolean
 		local root, run = Kit.rootOf(player), R.run
-		if not root or not run or run.over or R.on(root.Position) ~= run.arc or R.on(pos) ~= run.arc then
+		if not root or not run or run.over and not after or R.on(root.Position) ~= run.arc or R.on(pos) ~= run.arc then
 			return false
 		end
 		local ok = place(player, pos, look)
@@ -555,13 +556,13 @@ function IslandArcs.install(L: any, tools: any): any
 			run.closeAt = math.min(run.closeAt, run.t0 + clock.open + clock.grace + clock.after)
 		end
 		run.closeAt = math.max(run.closeAt, run.overAt + 30)
-		light(run.arc, if outcome == "won" then "dawn" else nil)
+		light(run.arc, if outcome == "won" then "dawn" elseif outcome == "lost" then "away" else nil)
 		R.last[run.arc] = { outcome = outcome, at = R.now() }
 		if R.duty then
 			R.duty.close(run, outcome)
 		end
 		if harbor then
-			harbor.after(run.arc, outcome)
+			harbor.after(run.arc, outcome, run.ops and run.ops.acts and run.ops.acts.home())
 		end
 	end
 	local function close(run: any)

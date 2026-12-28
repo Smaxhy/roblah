@@ -663,6 +663,12 @@ function Progress.install(L: any): any
 		return math.max(1, math.floor(max * math.max(0.25, 1 + B.mana) + 0.5)), regen * math.max(0.25, 1 + B.regen)
 	end
 
+	-- the stars' own share of the pace (init.luau PW.pace)
+	function P.pace(session: any): number
+		local B, _, plain = bonusesOf(session)
+		return if plain then 1 else math.clamp(1 + B.speed, 0.5, 1.5)
+	end
+
 	-- a body's Health and pace, with the stars' (spawn: at once; after a change: keeping the share)
 	body = function(player: Player, session: any, fresh: boolean)
 		local ch = player.Character

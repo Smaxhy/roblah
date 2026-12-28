@@ -537,6 +537,11 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 	end
 
 	-- ══ march ═════════════════════════════════════════════════════════════════
+	-- (whose host it is: stone for a mountain, shield bearers for a wall of shields. client/CalledBodies knows)
+	local function kin(d: any, usual: string): string
+		local own = T.beastOf(d)
+		return if own and own ~= "host" then own else usual
+	end
 	ON.march = {
 		-- (five of them come up behind you and go by on both sides)
 		ride = function(d, I)
@@ -549,7 +554,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local n = if X.low then 3 else 5
 			local list = {}
 			for i = 1, n do
-				list[i] = { at = I.at - I.dir * 8 + OFF[i], kind = "rider" }
+				list[i] = { at = I.at - I.dir * 8 + OFF[i], kind = kin(d, "rider") }
 			end
 			local path = lane(I.at, I.dir, len, time, wait)
 			crew(d, I, "who", list, time + wait + 1.1, function(s, t)
@@ -615,7 +620,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			end
 			local list = {}
 			for i = 1, n do
-				list[i] = { at = place(i, I.dir), kind = ({ "knight", "bear", "wolf", "knight" })[(i - 1) % 4 + 1] }
+				list[i] = { at = place(i, I.dir), kind = kin(d, ({ "knight", "bear", "wolf", "knight" })[(i - 1) % 4 + 1]) }
 				X.later(0.04 * i, function()
 					K.pillar(I.ground(list[i].at), 1.3, 12, I.pal.core, 0.4)
 				end)
@@ -717,7 +722,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			for i = 1, many do
 				local x = (i - 0.5) / many * 2 - 1
 				OFF[i] = side * x * w * 0.92 - I.dir * (3 * math.abs(x))
-				list[i] = { at = I.at + side * x * min(w, 12) * 0.8, kind = if (d.of or 1) > 1 and i % 3 == 0 then "rider" else "knight" }
+				list[i] = { at = I.at + side * x * min(w, 12) * 0.8, kind = kin(d, if (d.of or 1) > 1 and i % 3 == 0 then "rider" else "knight") }
 			end
 			local path = lane(I.at, I.dir, len, time, 0)
 			crew(d, I, "rank" .. tostring(d.k or 1), list, time + 1.2, function(s, t)

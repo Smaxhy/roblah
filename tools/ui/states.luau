@@ -5794,13 +5794,14 @@ local STATES = {
 			end
 			h.ui("EnterGate").open(overlay(h), {
 				alone = true,
-				gate = { rank = 3, danger = "Moderate", place = "Harbor Yards, Pier 4", fee = "2 million won", keep = "20 million won", holder = { id = def.id, name = def.name, short = def.short, color = def.color, logo = P.logo(def) } },
+				gate = { rank = 3, danger = "Moderate", place = "Harbor Yards, Pier 4", stake = { line = "About 2,300 people live here.", near = "Your sister works two streets away.", skip = "Somebody else might go. They might not.", leave = true }, fee = "2 million won", keep = "20 million won", holder = { id = def.id, name = def.name, short = def.short, color = def.color, logo = P.logo(def) } },
 				bring = { max = 2, guild = "Ironvale", now = { list[2].key }, list = list },
 			}, function()
 				return { ok = true }
 			end, function() end, "Someone to come home to: blows hurt you a little less.\nYou've eaten at home: blows hurt you 4% less, healing does 5% more.\nOnce, Mum's voice gets you up again.\nThe Dented Flask: mana comes back 4% faster.")
 			h.wait(0.6)
 			h.assert(h.has("GoIn") and h.has("Bring_nobody") and h.has("Holder"), "the way in, the holder or the names aren't there")
+			h.assert(h.has("Stake") and h.has("LeaveIt"), "who lives there, or leaving it to others, isn't there")
 		end,
 	},
 	{

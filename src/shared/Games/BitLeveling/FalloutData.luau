@@ -66,6 +66,33 @@ D.NEAR = {
 	home = "{W} lives {w}.",
 	hunter = "{W} lives {w}, and won't wait for a team.",
 }
+-- ── a Gate in the walked city that you left to others ──
+-- its card says who lives there and how likely it is that somebody else goes (Fallout.liveStake); what
+-- you hear when it's over (Fallout.liveLeft). {Gate}, {toll} (who died), {who} and {Team} (who went instead)
+D.LIVE = {
+	titles = { others = "SOMEBODY ELSE WENT", broke = "THE GATE YOU LEFT", now = "THE GATE YOU LEFT BROKE", call = "{W} IS CALLING", back = "YOU CAME BACK" },
+	shut = {
+		"{Team} shut {Gate}. One of them was {who}, who had the night off.",
+		"{Gate} is shut. {who} saw your name crossed out on the list, and signed under it.",
+		"{Gate} is shut, and nobody in the street was hurt. {who} went in instead of you.",
+	},
+	hurt = "{Gate} is shut. {who} went instead of you, and is in hospital.",
+	died = "{Gate} is shut. {who} went instead of you, and didn't come out.",
+	never = "{Team} went into {Gate} instead of you. Nobody has come out.",
+	broke = "{Gate} broke. {toll}",
+	now = "It's out in the street. You can still go.",
+	call = "'It's humming,' says {f}. 'I can feel it in the floor. Is anybody coming?'",
+	back = "You left it, and then you came after all. {n} alive because of that.",
+	-- (what became of the one you know near it)
+	near = {
+		hurt = "{W} is in hospital, and says it's nothing.",
+		shaken = "{W} saw it, and is fine. Go home tonight.",
+		alone = "{W} stood at the tape with half a shield until it was over.",
+		missed = "{W} had missed the bus. That's the only reason.",
+	},
+	inside = "A team is already on its way in.",
+	press = { "You left it to others.", "You left it to others. The list is getting short." },
+}
 D.FARWORD = { "two streets away", "across the road", "round the corner", "one stop down the line", "behind the next block" }
 
 -- ── people ──
@@ -239,7 +266,8 @@ D.NOW = {
 
 -- ── what an answer does besides what its card says ──
 -- calm: how much quieter the city gets. mood: how you answered, for the cards that come later.
--- near, pal: closer to (or further from) the one it's about. over: this deed won't come back again
+-- near, pal: closer to (or further from) the one it's about. over: this deed won't come back again.
+-- away: that many years at most in a quieter place, where no Gate here can reach them (Fallout.yours)
 D.AFTER = {
 	fo_now_names = { { calm = 8, mood = "helped" }, { calm = 3, mood = "paid" }, { mood = "away" } },
 	fo_now_phones = { { mood = "helped" }, { calm = 4, mood = "helped" }, { mood = "away" } },
@@ -257,12 +285,20 @@ D.AFTER = {
 	fo_now_gym = { { near = 10, mood = "helped" }, { near = 7, mood = "helped" }, { near = -4, mood = "away" } },
 	fo_now_rang = { { near = 3, mood = "told" }, { mood = "hid" }, { near = 5, calm = 10, mood = "helped" } },
 	fo_now_alone = { { near = 8, mood = "told" }, { near = 5, calm = 3, mood = "helped" }, { near = -14, mood = "away" } },
-	fo_l_wall = { { calm = 5, mood = "helped" }, { calm = 5, mood = "told" }, { mood = "away" } },
+	fo_l_wall = { { calm = 5, mood = "helped" }, { calm = 5, mood = "promised" }, { mood = "away" } },
 	fo_l_mother = { { mood = "told", over = true }, { mood = "told", over = true }, { mood = "liedtoher" } },
 	fo_l_reporter = { { calm = 12, over = true }, { over = true }, { over = true } },
 	fo_l_let = { { calm = 14, over = true }, { calm = 6 }, {} },
 	fo_l_drill = { { calm = 12, alive = 5 }, { calm = 8, alive = 5 }, {} },
-	fo_l_file = { { calm = 10, streak = 0 }, {}, {} },
+	fo_l_file = { { calm = 10, streak = 0, mood = "first" }, {}, {} },
+	fo_l_next = { { over = true }, { calm = 5, over = true }, { over = true } },
+	fo_l_kept = { { calm = 6, over = true }, { over = true }, { over = true } },
+	fo_l_rang = { { calm = 4, mood = "first" }, {}, {} },
+	fo_l_battery = { { near = 8, mood = "told" }, { near = -6 }, { near = -12 } },
+	fo_l_shoulder = { {}, {}, { calm = 3, over = true } },
+	fo_d_watch = { { calm = 8 }, { calm = 8 }, {} },
+	fo_d_eggs = { { calm = 4 }, {}, {} },
+	fo_d_cases = { { near = -4, away = 4 }, { near = 9 }, { near = 5 } },
 	fo_l_near = { { near = 9 }, { near = 5 } },
 	fo_g_up = { { mood = "key" }, { mood = "helped" }, { mood = "away" } },
 	fo_g_key = { { over = true }, {}, {} },
@@ -291,7 +327,9 @@ D.STREET = {
 
 -- ── years later ──
 -- k: what you did (let, left, ran, there, came, others, called). from, to: years after. dead: at
--- least so many died; none: nobody did. near: about somebody you know. w: how much it wants to come
+-- least so many died; none: nobody did. near: about somebody you know. w: how much it wants to come.
+-- after: you had said something before (that mood), and then you let this one go. kept: you said it
+-- then, and haven't let one go for that many years
 local LET = { "let", "left", "ran" }
 local ANY = { "let", "left", "ran", "there" }
 D.LATER = {
@@ -305,6 +343,11 @@ D.LATER = {
 	{ id = "fo_l_drill", k = LET, from = 4, to = 16, dead = 1, w = 1.2 },
 	{ id = "fo_l_file", k = LET, from = 1, to = 10, licensed = true, lets = 3, w = 1.4 },
 	{ id = "fo_l_near", k = ANY, from = 2, to = 12, near = "hurt", w = 2 },
+	{ id = "fo_l_next", k = LET, from = 1, to = 3, dead = 1, after = "promised", w = 6 },
+	{ id = "fo_l_kept", k = ANY, from = 6, to = 40, mood = "promised", kept = 5, w = 4 },
+	{ id = "fo_l_rang", k = LET, from = 1, to = 3, after = "first", licensed = true, w = 5 },
+	{ id = "fo_l_battery", k = LET, from = 1, to = 9, mood = "hid", near = "hurt", w = 5 },
+	{ id = "fo_l_shoulder", k = "left", from = 1, to = 12, licensed = true, w = 1.6 },
 	{ id = "fo_g_key", k = LET, from = 2, to = 14, given = true, mood = "key", w = 6 },
 	{ id = "fo_g_upstairs", k = LET, from = 2, to = 14, given = true, w = 4 },
 	{ id = "fo_l_coat", k = LET, from = 2, to = 15, gone = true, w = 3 },
@@ -326,5 +369,31 @@ D.LATER = {
 	{ id = "fo_o_captain", k = "others", from = 4, to = 20, whole = true },
 	{ id = "fo_o_pal", k = "others", from = 1, to = 6, pal = true, w = 2 },
 }
+-- (why it came, in its own words: {ago} is when you said it)
+D.WHY = { fo_l_kept = "Because you promised her there wouldn't be a next time, {ago}." }
+
+-- ── what it does to everybody's days ──
+-- broke: in a year a Gate broke in your own streets. level: while the city is uneasy (1) or in chaos
+-- (2). quiet: the night it's over, after chaos. min, max: your age. near: about somebody of yours.
+-- At most one every other year, each once in a life (Fallout.days)
+D.DAYS = {
+	{ id = "fo_d_bag", broke = true, min = 5, max = 10 },
+	{ id = "fo_d_desks", broke = true, min = 6, max = 11 },
+	{ id = "fo_d_curfew", broke = true, min = 12, max = 17 },
+	{ id = "fo_d_exam", broke = true, min = 14, max = 17 },
+	{ id = "fo_d_eggs", level = 1, min = 18, max = 80 },
+	{ id = "fo_d_watch", level = 1, min = 18, max = 75 },
+	{ id = "fo_d_lift", level = 2, min = 18, max = 90 },
+	{ id = "fo_d_cases", level = 1, min = 18, max = 70, near = true, w = 1.6 },
+	{ id = "fo_d_quiet", quiet = true, min = 8, max = 99, w = 3 },
+}
+D.SINCE = {
+	now = "It's been like this since {gate} broke.",
+	quiet = "It's the first quiet month since {gate} broke.",
+	many = "Too many Gates have broken here.",
+}
+-- (who goes away till it's over, and comes home)
+D.LEAVES = { mother = true, father = true, grandparent = true, partner = true }
+D.HOME = "{W} came home on the evening train, with both suitcases. 'Well?' said {f}. 'Is it over?' It was."
 
 return D
