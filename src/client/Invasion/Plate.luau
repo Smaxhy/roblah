@@ -5,7 +5,7 @@
 	Whoever only watched sees how it ended and who did it, without rows of zeros.
 
 		result = { won, outcome, lord, rank, line, place, of, dealt, best, helped, share, top = { { name, dealt, me } },
-		           money, xp, shards, items = { { name, text, tier, icon } }, chest, seconds }
+		           money, xp, shards, items = { { name, text, color } }, seconds }
 ]]
 local RunService = game:GetService("RunService")
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
@@ -77,7 +77,9 @@ function Plate.new(env: any): any
 		local rowsH = #top * 26
 		local headH = 92
 		local bodyH = if wide then math.max(if took then 136 else 0, rowsH + 24) else (if took then 104 else 0) + rowsH + 30
-		local paidH = (if paid then 58 else 0) + #items * 50
+		-- (on an upright phone what an item is takes two lines)
+		local itemH = if wide then 44 else 60
+		local paidH = (if paid then 58 else 0) + #items * (itemH + 6)
 		local H = headH + bodyH + paidH + 74
 		local gui = new("ScreenGui", { Name = "MonarchPlate", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 40, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = env.gui and env.gui.Parent })
 		local f = new("Frame", { Name = "Plate", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.06, BorderSizePixel = 0, Position = UDim2.fromScale(0.5, 0.52), Size = O(W, H), Parent = gui }, {
@@ -157,6 +159,10 @@ function Plate.new(env: any): any
 			for i, c in cells do
 				local cell = new("Frame", { Name = c[1], BackgroundColor3 = c[3], BackgroundTransparency = 0.86, BorderSizePixel = 0, Position = O(22 + (i - 1) * (w + 8), y), Size = O(w, 50), Parent = f }, { UiKit.corner(5) })
 				local n = word({ Name = "Value", Position = O(0, 5), Size = U(1, 0, 0, 24), FontFace = FN.display, TextSize = TY.title, TextColor3 = c[3], TextXAlignment = Enum.TextXAlignment.Center, Text = c[4](0), Parent = cell })
+				-- (a rich Hunter's money is a long word: it gets smaller, never cut)
+				n.Size, n.Position = U(1, -10, 0, 24), O(5, 5)
+				new("UITextSizeConstraint", { MaxTextSize = TY.title, MinTextSize = 9, Parent = n })
+				n.TextScaled = true
 				word({ Name = "What", Position = O(0, 28), Size = U(1, 0, 0, 16), TextSize = TY.small, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, Text = c[1], Parent = cell })
 				table.insert(counters, { label = n, to = c[2], say = c[4] })
 			end
@@ -164,11 +170,11 @@ function Plate.new(env: any): any
 		end
 		-- something of its own: the best of all
 		for _, item in items do
-			local color = item.color and Color3.new(item.color[1], item.color[2], item.color[3]) or T.gold
-			local row = new("Frame", { Name = "Item", BackgroundColor3 = color, BackgroundTransparency = 0.82, BorderSizePixel = 0, Position = O(22, y), Size = O(W - 44, 44), Parent = f }, { UiKit.corner(5), new("UIStroke", { Color = color, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
+			local color = if typeof(item.color) == "Color3" then item.color elseif type(item.color) == "table" then Color3.fromRGB(item.color[1], item.color[2], item.color[3]) else T.gold
+			local row = new("Frame", { Name = "Item", BackgroundColor3 = color, BackgroundTransparency = 0.82, BorderSizePixel = 0, Position = O(22, y), Size = O(W - 44, itemH), Parent = f }, { UiKit.corner(5), new("UIStroke", { Color = color, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
 			word({ Name = "Name", Position = O(12, 3), Size = U(1, -24, 0, 21), FontFace = FN.display, TextSize = TY.head, TextColor3 = color, Text = tostring(item.name or ""), Parent = row })
-			word({ Name = "What", Position = O(12, 23), Size = U(1, -24, 0, 17), TextSize = TY.label, Text = tostring(item.text or ""), Parent = row })
-			y += 50
+			word({ Name = "What", Position = O(12, 23), Size = U(1, -24, 0, itemH - 27), TextSize = TY.label, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Top, Text = tostring(item.text or ""), Parent = row })
+			y += itemH + 6
 		end
 		if not paid then
 			word({ Name = "None", Position = O(22, H - 58), Size = O(W - 200, 44), TextWrapped = true, TextTruncate = Enum.TextTruncate.None, FontFace = FN.uiMedium, TextColor3 = C.sub, Text = "Fight it next time: whoever helps gets paid.", Parent = f })

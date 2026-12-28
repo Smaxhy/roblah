@@ -383,10 +383,24 @@ function Monarch.install(I: any): any
 		end
 		ev.fitted = true
 		local dz = E.danger and E.danger()
+		-- (WorkKit counts each Hunter as at most one of the Monarch's own rank. Here each is worth what
+		-- Config.level says: the difference is told to it as so many more, or fewer)
+		local Scaling = require(I.shared.Parent:WaitForChild("Scaling")) :: any
+		local top = Scaling.typicalUnit(ev.rank)
+		local crowd = Scaling.typicalUnit(ev.crowd or ev.rank) / top
 		Kit.fit(L, ev.proxy, {
+			extra = function(): number
+				local n = 0
+				for _, p in E.near(ev.home, Config.reach) do
+					local r = math.clamp(math.max(1, E.rankOfPlayer(p)), 1, 6)
+					n += I.worth(ev, r) * crowd - math.min(1, Scaling.typicalUnit(r) / top)
+				end
+				return n
+			end,
 			rank = ev.rank, near = E.near(ev.home, Config.reach), floor = CFG.least, part = CFG.part,
 			times = (dz and tonumber(dz.bossHp)) or 1,
 		})
+		I.level(ev, ev.proxy)
 	end
 
 	function M.share(ev: any): number
@@ -545,7 +559,12 @@ function Monarch.install(I: any): any
 						hits[p] = true
 						local ease = if ev.proxy.open then ev.proxy.open.ease else 1
 						local weak = if (ev.proxy.weakUntil or 0) > os.clock() then (ev.proxy.weakMult or 1) else 1
+						local t0 = os.clock()
 						local took = L.strikePlayer(ev.proxy, p, h.MaxHealth * share * CFG.blows[math.max(1, ev.stage)] * ease * weak)
+						local w = L.walking and L.walking[p]
+						if w and (w.turnedAt or 0) >= t0 then
+							ev.tally:guarded(p) -- (they stood there with their guard up, and it broke on it)
+						end
 						if took > 0 then
 							struck = true
 							A.struck[p] = true

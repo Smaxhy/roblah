@@ -709,6 +709,10 @@ function HunterLive.install(S)
 				set["@taught_" .. id] = true
 			end
 		end
+		-- (what a fallen Monarch left behind, held or worn: "@reg_<id>" opens its three moves)
+		for lord in (require(hunter:WaitForChild("Invasion"):WaitForChild("Regalia")) :: any).holds(life and life.gear) do
+			set["@reg_" .. lord] = true
+		end
 		-- (the subclass charted, and the class upgrades held: "@sub_<id>", "@up<tier>")
 		if Up then
 			Up.traits(set, session, life)
@@ -731,7 +735,7 @@ function HunterLive.install(S)
 		if ab.class == class or set["@taught_" .. ab.id] or (ab.ascendant and ab.subclass and set["@crown_"..ab.subclass]) then
 			return true
 		end
-		if ab.class ~= "any" or (ab.classes and not table.find(ab.classes, class)) then
+		if ab.class ~= "any" or (ab.classes and not table.find(ab.classes, class)) or (ab.regalia and not set["@reg_" .. ab.regalia]) then
 			return false
 		end
 		if ab.unlock == nil or set[ab.unlock] then
@@ -1910,6 +1914,8 @@ function HunterLive.install(S)
                 S.pushTo(player,{toast="You went down on the island. The medics brought you back to the city."})
                 return
             end
+            -- (in a Monarch Invasion they do the same, a few seconds later, at the edge of the fight)
+            if S.HunterLive.monarch and S.HunterLive.monarch.down(player,model,function(spot) if walking[player] and player.Parent and player.Character==model then spawnCharacter(player,session,spot) end end) then return end
             local report = sim.newReport()
             local hurt = lastHurt[player]
             lastHurt[player] = nil
@@ -3120,6 +3126,7 @@ function HunterLive.install(S)
 		p.hum.Health = math.min(p.hum.MaxHealth, p.hum.Health + p.hum.MaxHealth * share)
 		if life then
 			PW.traits.healed(healer, life, p, math.max(0, over) + lost)
+			if S.HunterLive.monarch then S.HunterLive.monarch.healed(healer, p, share - math.max(0, over)) end
 		end
 	end
 	-- (the party) the NPC Hunters fighting beside the players (a raid's party in a Gate, the
