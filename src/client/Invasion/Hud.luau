@@ -264,6 +264,13 @@ function Hud.new(env: any): any
 		elseif d.name == "waves" then
 			G.wave = nil
 			it:on_left(d.left or 0, d)
+			if d.mixed and fresh then
+				-- (a street of mixed ranks, said once: somebody on their first day is needed too)
+				local t = env.now()
+				cue = { t0 = t, strike = t + 6, born = os.clock(), good = true }
+				G.cueName.Text, G.cueTip.Text = "EVERY BLOW COUNTS", "Here even a new Hunter hits hard. Everybody in!"
+				G.cueName.TextColor3, G.cueLine.BackgroundColor3 = T.blue, T.blue
+			end
 		elseif d.name == "hush" then
 			name("LOOK UP", nil)
 			G.value.Text = ""

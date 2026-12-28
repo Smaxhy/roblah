@@ -321,6 +321,13 @@ function Invasion.install(L: any): any
 		end
 		if ev.phase == "waves" then
 			d.left, d.of, d.wave, d.waves = ev.left, ev.of, ev.wave, #Config.waves
+			-- (more than one rank in this street? The bar says once that every blow counts)
+			local rank = nil
+			for _, p in E.near(ev.home, Config.reach) do
+				local r = E.rankOfPlayer(p)
+				d.mixed = d.mixed or (rank ~= nil and rank ~= r) or nil
+				rank = r
+			end
 		end
 		if ev.hum then
 			d.hp, d.max = math.max(0, math.floor(ev.hum.Health)), math.floor(ev.hum.MaxHealth)
