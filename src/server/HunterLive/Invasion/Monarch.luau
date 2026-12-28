@@ -383,10 +383,24 @@ function Monarch.install(I: any): any
 		end
 		ev.fitted = true
 		local dz = E.danger and E.danger()
+		-- (WorkKit counts each Hunter as at most one of the Monarch's own rank. Here each is worth what
+		-- Config.level says: the difference is told to it as so many more, or fewer)
+		local Scaling = require(I.shared.Parent:WaitForChild("Scaling")) :: any
+		local top = Scaling.typicalUnit(ev.rank)
+		local crowd = Scaling.typicalUnit(ev.crowd or ev.rank) / top
 		Kit.fit(L, ev.proxy, {
+			extra = function(): number
+				local n = 0
+				for _, p in E.near(ev.home, Config.reach) do
+					local r = math.clamp(math.max(1, E.rankOfPlayer(p)), 1, 6)
+					n += I.worth(ev, r) * crowd - math.min(1, Scaling.typicalUnit(r) / top)
+				end
+				return n
+			end,
 			rank = ev.rank, near = E.near(ev.home, Config.reach), floor = CFG.least, part = CFG.part,
 			times = (dz and tonumber(dz.bossHp)) or 1,
 		})
+		I.level(ev, ev.proxy)
 	end
 
 	function M.share(ev: any): number

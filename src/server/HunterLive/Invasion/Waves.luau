@@ -23,14 +23,13 @@ function Waves.install(I: any): any
 	local L, E, Kit, Config, rng = I.L, I.E, I.Kit, I.cfg, I.rng
 	local Npcs, Map = L.Npcs, L.Map
 	local Monsters = Npcs.Monsters
-	local Scaling = require(I.shared.Parent:WaitForChild("Scaling")) :: any
 	local W: any = {}
 
 	function W.plan(ev: any)
 		if ev.gates then
 			return
 		end
-		local crowd = math.max(1, #E.cityPlayers())
+		local crowd = math.max(1, #E.around())
 		local n = math.clamp(4 + math.floor(crowd / 4), 4, 7)
 		ev.gates = {}
 		local turn = rng:NextNumber(0, math.pi * 2)
@@ -64,11 +63,10 @@ function Waves.install(I: any): any
 	local function fill(ev: any, i: number)
 		local row = Config.waves[i]
 		local rank = Config.waveRank(ev.crowd or ev.rank, i)
-		-- how many Hunters it is for: each counts by how strong they are beside the crowd's own rank (somebody on
-		-- their first day in a C-rank street is not a whole C-rank), so a mixed street gets waves it can win
-		local n, usual = 0, Scaling.typicalUnit(ev.crowd or ev.rank)
+		-- how many Hunters it is for: each counts for what they are worth beside the crowd's own rank (Config.level)
+		local n = 0
 		for _, p in E.near(ev.home, Config.reach) do
-			n += math.min(1, Scaling.typicalUnit(math.max(1, E.rankOfPlayer(p))) / usual)
+			n += I.worth(ev, math.max(1, E.rankOfPlayer(p)))
 		end
 		n = math.max(1, n)
 		local family = ev.lord.waves[i] or ev.lord.waves[1]
@@ -118,6 +116,7 @@ function Waves.install(I: any): any
 			m.hum.MaxHealth *= item.body
 			m.hum.Health = m.hum.MaxHealth
 		end
+		I.level(ev, m)
 		m.home = ev.home
 		m.invader = true
 		m.waveBoss = item.boss

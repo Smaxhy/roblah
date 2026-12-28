@@ -22,7 +22,7 @@ function Tally.new(I: any, ev: any): any
 	local Scaling = require(I.shared.Parent:WaitForChild("Scaling")) :: any
 	return setmetatable({ I = I, ev = ev, rows = {}, total = 0, second = function(player: any): number
 		local r = math.clamp(math.max(1, I.E.rankOfPlayer(player)), 1, 6)
-		return Scaling.typicalUnit(r) * Scaling.OPEN.rate[r] -- (what one of that rank does to a boss in a second)
+		return Scaling.typicalUnit(r) * Scaling.OPEN.rate[r] * I.times(ev, r) -- (what one of that rank does to it in a second)
 	end }, Tally)
 end
 

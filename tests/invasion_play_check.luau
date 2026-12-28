@@ -383,7 +383,7 @@ Rig.run("invasion_play_check", { hunters = hunters, maxSeconds = 40000 }, functi
 					local blow = b.power * TICK
 					local function strike(x: any, amount: number)
 						if x.guard then
-							amount = x.guard(x, amount)
+							amount = x.guard(x, amount, false, b.w.life)
 						end
 						if x.exposedUntil and (x.exposeMult or 1) > 1 and ev.proxy == x and x.exposedUntil > T then
 							amount *= x.exposeMult

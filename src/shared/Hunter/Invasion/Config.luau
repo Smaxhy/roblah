@@ -37,6 +37,13 @@ Config.reach = 520 -- who is within this gets the fight's marks, sparks and shak
 Config.gateHeight = 118 -- how high the sky Gates hang
 Config.gateRing = 74 -- how far out from the middle
 
+-- ── EVERY BLOW COUNTS, whatever your rank ──
+-- A street is never of one rank: an S-rank hits as hard as dozens of C-ranks, and somebody on their first day
+-- hardly at all. Here the ranks are drawn together: what you are worth beside the crowd's own rank, to the power
+-- of `above` (stronger than the crowd) or `below` (weaker). In a C-rank street an S-rank is worth three of them
+-- (not thirty-eight), an E-rank nearly half of one (not a tenth). Alone, or among your own rank, nothing changes.
+Config.level = { above = 0.3, below = 0.35 }
+
 -- ── WHAT DROPS OUT OF THE GATES ──
 -- down: how many ranks under the crowd's own rank (a C-rank city gets E, then D, then C). bosses and
 -- pack: how many for one Hunter, and how many more for each one after that. scale: how big the bosses

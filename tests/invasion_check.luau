@@ -3,7 +3,8 @@
 		lune run tests/invasion_check
 	  1. the clock: the same minute on every server, each Monarch in turn, nothing big shortly before it
 	  2. one of them from start to end: every state, what each player is told, somebody who comes late,
-	     somebody who leaves and comes back
+	     somebody who leaves and comes back; and whoever is in a Gate, out on an island, at home or in their
+	     life is not pulled into any of it
 	  3. the mod menu: start one, the next part, end it, a named Monarch
 	  4. ten in a row, ended in ten different places: the city afterwards is the city before
 ]]
@@ -28,7 +29,7 @@ do
 	end)
 end
 
-Rig.run("invasion_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 502, 3, "healer" }, { "Ari", 503, 2, "mage" } }, maxSeconds = 20000 }, function(t)
+Rig.run("invasion_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 502, 3, "healer" }, { "Ari", 503, 2, "mage" }, { "Gil", 504, 6, "ranger" }, { "Isa", 505, 6, "mage" }, { "Homer", 506, 3, "tanker" }, { "Lea", 507, 6, "healer" } }, maxSeconds = 20000 }, function(t)
 	local check, S = t.check, t.S
 	local hana, jun, ari = t.who[1], t.who[2], t.who[3]
 	local I = S.HunterLive.monarch
@@ -63,6 +64,20 @@ Rig.run("invasion_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 
 	for _, w in { hana, jun, ari } do
 		t.walk(w)
 	end
+	-- FOUR WHO ARE SOMEWHERE ELSE: Gil in a Gate, Isa out on an island, Homer at home in his room, Lea in her life
+	-- (not walking). An S-rank in a Gate or at sea doesn't make it harder for the street either
+	local gil, isa, homer, lea = t.who[4], t.who[5], t.who[6], t.who[7]
+	for _, w in { gil, isa, homer } do
+		t.walk(w)
+	end
+	local dungeonOf, awayOf = I.L.dungeons.of, E.away
+	I.L.dungeons.of = function(p: any)
+		return if p == gil.p then { players = {}, ended = {}, fake = true } else dungeonOf(p)
+	end
+	E.away = function(p: any): boolean
+		return p == isa.p or (awayOf ~= nil and awayOf(p))
+	end
+	local roomAt = t.rootPos(homer.p)
 	-- (Ari goes home again: she is the one who comes late)
 	ari.call("hwWalk", { on = false })
 	t.wait(1)
@@ -158,6 +173,9 @@ Rig.run("invasion_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 
 		end
 		return out
 	end
+	-- (Hana and Jun are out in the street; a walk begins at home)
+	t.put(hana.p, t.Vector3.new(0, 5, 0))
+	t.put(jun.p, t.Vector3.new(20, 5, 0))
 	t.wait(2)
 	local before, stood = census(), buildings()
 	-- (its request has a name of its own: "hwMonarch" is the class ladder's, server/HunterLive/CrownPaths)
@@ -176,7 +194,7 @@ Rig.run("invasion_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 
 	if not ev then
 		return
 	end
-	check(ev.rank == 3, "two Hunters in the city: it has their rank", ev.rank)
+	check(ev.crowd == 3 and ev.rank == 4, "three C-ranks whose city it is: one rank above them, and the S-ranks elsewhere don't count", ev.rank)
 	t.put(hana.p, ev.home + t.Vector3.new(30, 4, 0))
 	t.put(jun.p, ev.home + t.Vector3.new(-30, 4, 10))
 	check(I.start({}) == nil, "never two at once")
@@ -186,6 +204,9 @@ Rig.run("invasion_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 
 	-- somebody comes late
 	local m1 = t.mark()
 	t.walk(ari)
+	t.wait(1)
+	check(#states(ari.p, m1) == 0, "a walk begins at home: nothing of it is in her room")
+	t.put(ari.p, ev.home + t.Vector3.new(60, 4, 60))
 	t.wait(1)
 	local late = states(ari.p, m1)
 	check(late[1] == "waves" and #late == 1, "somebody who walks in late is told at once where it stands", table.concat(late, ","))
@@ -279,6 +300,29 @@ Rig.run("invasion_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 
 		offs += if d.monarch.off then 1 else 0
 	end
 	check(offs == 1, "and the screens are told that it is over, once", offs)
+	do
+		local function heard(p: any): (number, number, string?)
+			local all, lines, text = 0, 0, nil
+			all = #t.fxTo(p, "monarch", m0)
+			for _, d in t.fxTo(p, "notice", m0) do
+				if d.notice.key == "monarch" then
+					lines += 1
+					text = d.notice.text
+				end
+			end
+			return all, lines, text
+		end
+		for _, row in { { gil, "in a Gate", 0 }, { isa, "out on an island", 1 }, { homer, "at home in his room", 1 }, { lea, "in her life", 0 } } do
+			local w = row[1]
+			local all, lines, text = heard(w.p)
+			check(all == 0 and lines <= row[3], w.name .. " " .. row[2] .. ": no bar, no letters, no scene, no plate; at most one small line", all .. " messages, " .. lines .. " lines: " .. tostring(text))
+		end
+		local _, lines = heard(homer.p)
+		check(lines == 1, "and whoever is at home is told that one line", lines)
+		local still = t.rootPos(homer.p)
+		check(roomAt and still and (still - roomAt).Magnitude < 30, "nobody was moved", still)
+		check(hana.life.alive and homer.life.alive and lea.life.alive, "and every life goes on")
+	end
 	t.wait(3)
 	check(diff(before, census()) == nil, "nothing is left of it in the world", diff(before, census()))
 	check(buildings() == stood and I.last.left == 0, "every building stands again", buildings() - stood)
