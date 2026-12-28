@@ -708,7 +708,10 @@ function Scenes.check(where: string, e: any, it: any)
 		end
 		for i, c in e.choices do
 			if not used[i] then
-				it.err(where .. ".choices[" .. i .. "]", "no talk ends there")
+				-- (read like any other card, a choice may ask for something; the talk then has one of its own)
+				if not (play.soft and c.requires) then
+					it.err(where .. ".choices[" .. i .. "]", "no talk ends there")
+				end
 			elseif c.requires then
 				it.err(where .. ".choices[" .. i .. "]", "where a talk ends can't have `requires`")
 			end

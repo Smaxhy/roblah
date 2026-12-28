@@ -1903,6 +1903,24 @@ local STATES = {
 		end,
 	},
 	{
+		name = "play-look-flat",
+		note = "An older card that is played now (Games/BitLeveling/Played.luau): the first flat of your own, nothing looked at yet.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "fam_moving_out", 23)
+		end,
+	},
+	{
+		name = "play-talk-baby",
+		note = "The same for a talk: your mother, and somebody new in the house.",
+		pack = "BitLeveling",
+		after = States.playOff,
+		run = function(h)
+			States.play(h, "fam_new_sibling", 7)
+		end,
+	},
+	{
 		name = "play-look-bus",
 		note = "A card you look round on the bus: THE LAST STOP's first (Events/Tale_Bus), its bell, its sign, two things looked at.",
 		pack = "BitLeveling",
