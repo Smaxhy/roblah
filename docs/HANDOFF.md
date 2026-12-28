@@ -1267,7 +1267,8 @@ own rules.
   across you, and then all of them reload (struck while it draws, one's ring is empty); two carry a line at your ankles
   over you (jump it, or strike one and it snaps); orcs, centaurs and mantises stand shoulder to shoulder and charge, a lane each;
   drakes, basilisks and naga breathe from one side to the other (go round behind them); slimes and plants come hop, hop,
-  HOP. Each is the pack's ONE blow: while it goes on (`formation.bigTill`) nobody else of them strikes.
+  HOP. Each is the pack's ONE blow: while it goes on (`formation.bigTill`) nobody else of them strikes, it is seen
+  0.8 s before it lands or longer, and the first time it catches you or you get out of it you are told what to do.
 - Struck from behind, one starts and looks round. Thrown ones knock over the next (`Thrown`). One that is at your back
   comes round to your side before it strikes (`Pack.show`, 1.2 s at most).
 - **In the street too**: those who come out of a break together are one pack (`Npcs.spawnPack`, each wave of
@@ -1282,8 +1283,8 @@ own rules.
   moves (`AllyMoves`' `fits`).
 - The client draws it over any body: `client/PackMoves.luau` (attributes `PackAct`, `PackAt`, `PackLead`, `Guarding`)
   and `MonsterAnim`'s DRAW.pack*.
-- Measured (`lune run tests/pack_lab halls [ranks] [team] [Gates]`, with and without it): halls take 2 to 19 % less time
-  than before at every rank, and cost no more Health. Whoever changes a number here runs that again: at most 5 % longer,
+- Measured (`lune run tests/pack_lab halls [ranks] [team] [Gates]`, with and without it): halls take 0 to 18 % less time
+  than without it at every rank, and the Health they cost is 28 % less to 5 % more. Whoever changes a number here runs that again: at most 5 % longer,
   no harder, nobody idle for more than three seconds. Tests: `tests/pack_check` (every rank, faults, the leader, the
   sleepers), `tests/pack_ways_check [1|2|3|4|5]` (each way staged; the party; the street and what is called up; the five
   together). Pictures: `lune run tools/vfx/flash_sheet.luau packs`, poses `tools/front/pack acts kind:act,…`. Also
