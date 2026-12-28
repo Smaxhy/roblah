@@ -611,6 +611,30 @@ function Mind.install(C: any): any
 		return true
 	end
 
+	-- ── a healer, when the fight is over: beside whoever is worst off, hands out, till they're well again ──
+	function M.tend(st: any, r: any, pos: Vector3, at: Vector3, self_: boolean, now: number): boolean
+		if not st.still then
+			return false
+		end
+		r.rest = nil
+		if not self_ and flat(at - pos).Magnitude > 7 then
+			M.go(r, at + unit(pos - at) * 4.5, 18, now)
+			return true
+		end
+		if not self_ and M.face(r, pos, at, now) then
+			return true
+		end
+		if r.doing ~= "mend" then
+			M.stop(r)
+			r.hum:MoveTo(pos)
+			r.doing = "mend"
+			r.model:SetAttribute("DoingAt", workspace:GetServerTimeNow())
+			r.model:SetAttribute("Doing", "mend")
+		end
+		r.doingUntil = now + 1
+		return true
+	end
+
 	-- ── standing about ──
 	function M.stop(r: any)
 		if r.doing then
