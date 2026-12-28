@@ -318,5 +318,125 @@
 "tris": 4604,
 "parts": 21,
 "boxes": 14
+},
+"corrow_bells_tongue": {
+"tris": 4188,
+"parts": 10,
+"boxes": 13
+},
+"corrow_toll_and_answer": {
+"tris": 3500,
+"parts": 8,
+"boxes": 7
+},
+"corrow_bellringers_rope": {
+"tris": 3170,
+"parts": 11,
+"boxes": 14
+},
+"corrow_two_rims": {
+"tris": 2376,
+"parts": 9,
+"boxes": 14
+},
+"corrow_the_striker": {
+"tris": 2910,
+"parts": 10,
+"boxes": 14
+},
+"corrow_quiet_bell": {
+"tris": 2728,
+"parts": 8,
+"boxes": 13
+},
+"isaura_long_rain": {
+"tris": 2550,
+"parts": 11,
+"boxes": 14
+},
+"isaura_face_in_the_glass": {
+"tris": 2006,
+"parts": 8,
+"boxes": 14
+},
+"isaura_two_drops": {
+"tris": 1524,
+"parts": 10,
+"boxes": 14
+},
+"isaura_first_drop": {
+"tris": 2742,
+"parts": 12,
+"boxes": 14
+},
+"isaura_window_and_rain": {
+"tris": 2956,
+"parts": 14,
+"boxes": 14
+},
+"isaura_dry_under_glass": {
+"tris": 3050,
+"parts": 9,
+"boxes": 14
+},
+"marrowen_the_last_row": {
+"tris": 6540,
+"parts": 18,
+"boxes": 14
+},
+"marrowen_reapers_almanac": {
+"tris": 6862,
+"parts": 15,
+"boxes": 14
+},
+"marrowen_left_then_right": {
+"tris": 3392,
+"parts": 20,
+"boxes": 14
+},
+"marrowen_planting_stakes": {
+"tris": 3426,
+"parts": 8,
+"boxes": 14
+},
+"marrowen_scarecrows_arm": {
+"tris": 2756,
+"parts": 14,
+"boxes": 14
+},
+"marrowen_one_white_flower": {
+"tris": 5920,
+"parts": 14,
+"boxes": 14
+},
+"saverne_low_water": {
+"tris": 3658,
+"parts": 13,
+"boxes": 14
+},
+"saverne_sea_above": {
+"tris": 3776,
+"parts": 16,
+"boxes": 14
+},
+"saverne_anchor_hooks": {
+"tris": 3156,
+"parts": 10,
+"boxes": 14
+},
+"saverne_harbor_harpoon": {
+"tris": 2944,
+"parts": 14,
+"boxes": 14
+},
+"saverne_small_anchor": {
+"tris": 2810,
+"parts": 11,
+"boxes": 14
+},
+"saverne_breath_of_air": {
+"tris": 2992,
+"parts": 10,
+"boxes": 14
 }
 }
