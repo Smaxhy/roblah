@@ -7,9 +7,13 @@
 		                   eye, flakes come down, and everybody who is out in it carries a little lamp
 		"Pony"             a part of the island: where Cloud is. What he looks like is made here, and he walks
 		Lost = true        on one of the people in Workspace.LiveNPCs: their lamp, that blinks
+		"Sixth"            a part of the island: where the sixth grandfather stands, and State = "sleeps" | "wakes" | "walks"
+		                   | "waits" | "holds" | "stands" (server/HunterLive/IslandSixth). He is made here, and walks here
 	and for the moment:
 		JejuWorld.fx(d)    d.hand = { model, by }    somebody has taken their hand (by = nil: let go). Between the
 		                   two hang small lights, gold, and red when they are about to lose you
+		d.fire = { from, to, warn, speed, stops }    fire comes down the crater stair, told `warn` seconds before
+		d.burnt = { x, z }                           it has thrown you aside
 	It starts with the first message, costs nothing off the island, and stops when the island is gone.
 	All of it is this client's own, and nothing of it can be touched.
 ]]
@@ -273,6 +277,203 @@ local function stepPony(t: number, dt: number, grey: boolean)
 	end
 end
 
+-- ── the sixth grandfather, and the fire on the stair ──
+local function kit(): any
+	return { egg = egg, low = low(), part = function(size: Vector3, cf: CFrame, color: Color3, material: any?, clear: number?): BasePart
+		local p = piece(size, color, material, clear)
+		p.CFrame = cf
+		return p
+	end }
+end
+local function shake(k: number, at: Vector3)
+	local cam = Workspace.CurrentCamera
+	local d = if cam then (cam.CFrame.Position - at).Magnitude else 999
+	if d < 90 then
+		pcall(function()
+			client("CombatFx").shake(k * (1 - d / 90))
+		end)
+	end
+end
+local function sfx(name: string, at: Vector3, o: any)
+	pcall(function()
+		client("WorldSfx").play(name, at, o)
+	end)
+end
+local function stepSixth(t: number, dt: number)
+	local spot = g.root:FindFirstChild("Sixth")
+	local eye = Workspace.CurrentCamera and Workspace.CurrentCamera.CFrame.Position
+	if not spot or not eye or (spot.CFrame.Position - eye).Magnitude > 700 then
+		if g.sixth then
+			for _, q in g.sixth.me.parts do
+				q.p:Destroy()
+			end
+			g.sixth = nil
+		end
+		return
+	end
+	local q = g.sixth
+	if not q then
+		local JF = client("JejuFilm")
+		if not JF then
+			return
+		end
+		local state = spot:GetAttribute("State")
+		q = { me = JF.sixth(kit(), 20), at = spot.CFrame * F(0, 0, 0), step = 0, pace = 0, hold = 0, awake = if state == "sleeps" then 0 else 1, wake = 1 }
+		g.sixth = q
+	end
+	-- (a film has its own of him)
+	local C = client("Cinematics")
+	if C and C.showing and C.showing() then
+		q.me.place(F(0, -900, 0), { t = t })
+		return
+	end
+	local state = spot:GetAttribute("State")
+	if state ~= q.state then
+		if state == "wakes" and q.state then
+			q.wokeAt = t
+			sfx("earth.rumble", spot.CFrame.Position, { volume = 1, pitch = 0.9 })
+			sfx("cine.gong", spot.CFrame.Position, { volume = 0.6, pitch = 0.6 })
+			pcall(function()
+				local Pieces = client("FxPieces")
+				local at = spot.CFrame.Position
+				local P = Pieces.look({ at = at, dir = V(0, 0, -1), hue = GOLD, tier = 4, floor = at.Y })
+				Pieces.dust(P, at, 12, { n = 14 })
+				Pieces.ring(P, at + V(0, 0.3, 0), 17)
+			end)
+		end
+		q.state = state
+	end
+	local to = spot.CFrame
+	local was = q.at
+	local way = to.Position - was.Position
+	if way.Magnitude > 60 then
+		was, way = to, Vector3.zero
+	end
+	local now = was.Position + way * (1 - math.exp(-dt * 4))
+	q.at = F(now) * was.Rotation:Lerp(to.Rotation, 1 - math.exp(-dt * 1.8))
+	local walks = state == "walks" and way.Magnitude > 0.3
+	q.pace += ((if walks then 1 else 0) - q.pace) * (1 - math.exp(-dt * 3))
+	q.hold += ((if state == "holds" then 1 else 0) - q.hold) * (1 - math.exp(-dt * 7))
+	q.awake += ((if state == "sleeps" then 0 else 1) - q.awake) * (1 - math.exp(-dt * 1.6))
+	q.step += dt * 3.3 * q.pace
+	-- (each time he comes down on an edge of his foot, the stair feels it)
+	local beat = math.floor(q.step / math.pi)
+	if beat ~= q.beat then
+		q.beat = beat
+		if q.pace > 0.4 then
+			sfx("giant.step", now, { volume = 0.8, pitch = 0.8 })
+			shake(0.12, now)
+			pcall(function()
+				local Pieces = client("FxPieces")
+				local P = Pieces.look({ at = now, dir = V(0, 0, -1), hue = ASH, tier = 2, floor = now.Y })
+				Pieces.dust(P, now, 6, { n = 5 })
+			end)
+		end
+	end
+	q.me.place(q.at, { t = t, step = q.step, pace = q.pace, hold = q.hold, awake = q.awake, wake = if q.wokeAt then (t - q.wokeAt) / 2.6 else 1 })
+	-- (how far he shelters: a ring of small lights on the steps)
+	q.ring = q.ring or (function()
+		local list = {}
+		for i = 1, if low() then 10 else 18 do
+			local p = egg(V(0.7, 0.18, 0.7), F(0, -900, 0), GOLD, Enum.Material.Neon)
+			p.Name = "SixthRing"
+			list[i] = p
+			table.insert(q.me.parts, { p = p, group = "none" })
+		end
+		return list
+	end)()
+	for i, p in q.ring do
+		local a = i / #q.ring * math.pi * 2 + t * 0.12
+		p.CFrame = if q.awake > 0.5 then F(now + V(math.cos(a) * 17, 0.5, math.sin(a) * 17)) else F(0, -900, 0)
+		p.Transparency = 0.25 + 0.35 * math.abs(sin(t * 1.4 + i))
+	end
+end
+local function fire(d: any)
+	local JF = client("JejuFilm")
+	local ok, Story = pcall(function()
+		return require(game:GetService("ReplicatedStorage"):FindFirstChild("LifeSim").Games.BitLeveling.IslandStory) :: any
+	end)
+	if not (JF and ok) then
+		return
+	end
+	local way = Story.ARC.jeju.sixth.way
+	local function at(s: number): CFrame
+		local _, p, dir = Story.along(way, s)
+		local q = g.origin + p
+		return CFrame.lookAt(q, q + dir)
+	end
+	local t = os.clock() - g.t0
+	local before = #g.folder:GetChildren()
+	local run = JF.river(kit(), at, { from = d.from, to = d.to, t0 = t + d.warn, warn = d.warn, speed = d.speed, stops = d.stops, wide = 13, gap = if low() then 12 else 7 })
+	local parts = g.folder:GetChildren()
+	local own = {}
+	for i = before + 1, #parts do
+		table.insert(own, parts[i])
+	end
+	if g.river then
+		for _, p in g.river.own do
+			p:Destroy()
+		end
+	end
+	g.river = { run = run, own = own, at = at, d = d, t0 = t + d.warn, over = t + d.warn + (d.from - d.to) / d.speed }
+	local cam = Workspace.CurrentCamera
+	sfx("earth.rumble", (at((d.from + d.to) / 2)).Position, { volume = 1, range = 500, pitch = 1 })
+	if cam then
+		shake(0.25, cam.CFrame.Position)
+	end
+end
+local function stepRiver(t: number)
+	local q = g.river
+	if not q then
+		return
+	end
+	local alive = q.run(t)
+	if not q.roar and t > q.t0 then
+		q.roar = true
+		sfx("fire.whoosh", q.at(math.max(q.d.to, q.d.from - 60)).Position, { volume = 1, range = 400, pitch = 0.6 })
+	end
+	if q.d.stops and not q.hit and t >= q.over then
+		-- (it breaks on his hands)
+		q.hit = true
+		local at = if g.sixth and g.sixth.me.palms then g.sixth.me.palms else q.at(q.d.to).Position + V(0, 8, 0)
+		sfx("fire.explode", at, { volume = 0.9, pitch = 0.8 })
+		shake(0.5, at)
+		pcall(function()
+			local Pieces = client("FxPieces")
+			local P = Pieces.look({ at = at, dir = V(0, 0, -1), hue = rgb(255, 150, 70), tier = 5, floor = at.Y - 10 }) -- art: fire
+			Pieces.sparks(P, at, 9, { n = 34, spread = 95 })
+			Pieces.ring(P, at, 12, { up = true })
+			Pieces.dust(P, at - V(0, 9, 0), 10, { n = 10 })
+		end)
+	end
+	if not alive then
+		for _, p in q.own do
+			p:Destroy()
+		end
+		g.river = nil
+	end
+end
+local function burnt(d: any)
+	local r = rootOf(Players.LocalPlayer)
+	if not r then
+		return
+	end
+	local side = V(tonumber(d.x) or 0, 0, tonumber(d.z) or 0)
+	pcall(function()
+		r.AssemblyLinearVelocity = side * 34 + V(0, 30, 0)
+	end)
+	sfx("fire.sizzle", r.CFrame.Position, { volume = 1 })
+	pcall(function()
+		client("CombatFx").shake(0.6)
+	end)
+	pcall(function()
+		local Pieces = client("FxPieces")
+		local at = r.CFrame.Position
+		local P = Pieces.look({ at = at, dir = side, hue = rgb(255, 150, 70), tier = 3, floor = at.Y - 3 }) -- art: fire
+		Pieces.sparks(P, at, 5, { n = 18, spread = 80 })
+	end)
+end
+
 -- ── hand in hand ──
 local function stepHands(t: number)
 	for i = #g.hands, 1, -1 do
@@ -345,7 +546,9 @@ local function step(dt: number)
 	stepHands(t)
 	if g.here then
 		stepPony(t, dt, grey)
+		stepSixth(t, dt)
 	end
+	stepRiver(t)
 end
 function World.start()
 	if g then
@@ -374,6 +577,12 @@ function World.fx(d: any)
 	World.start()
 	if not g then
 		return
+	end
+	if type(d.fire) == "table" then
+		fire(d.fire)
+	end
+	if type(d.burnt) == "table" then
+		burnt(d.burnt)
 	end
 	if d.hand and typeof(d.hand.model) == "Instance" then
 		for _, h in g.hands do

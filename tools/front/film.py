@@ -118,7 +118,7 @@ def figures(f):
 
 def light_cards(f, eye, right, up):
     rnd = random.Random(7)
-    Q, c, m = [], [], []
+    Q, c, m, far = [], [], [], []
     for e in f["emitters"]:
         R, pos = WS.matrix(e["cf"])
         d = np.array(e["dir"])
@@ -140,12 +140,18 @@ def light_cards(f, eye, right, up):
             side = np.cross(pb - pa, eye - (pa + pb) / 2)
             side = side / max(1e-6, np.linalg.norm(side)) / 2
             fade = b.get("fade") or [b["alpha"]] * 8
+            smoke = b.get("light", 1) < .5  # (it covers what is behind it: a puff of smoke, not a light)
+            if smoke and b.get("z"):
+                to = eye - (pa + pb) / 2
+                to = to / max(1e-6, np.linalg.norm(to)) * b["z"]
+                pa, pb = pa + to, pb + to
             for k in range(8):  # (in eight pieces: it has its own width and fade along it)
                 a, z = pa + (pb - pa) * k / 8, pa + (pb - pa) * (k + 1) / 8
                 w0, w1 = [b["w0"] + (b["w1"] - b["w0"]) * x / 8 for x in (k, k + 1)]
                 Q.append([a - side * w0, a + side * w0, z + side * w1, z - side * w1])
                 c.append([*WS.lin(np.array(b["color"]) / 255), fade[k]])
-                m.append(16 + k)
+                m.append((32 if smoke else 16) + k)
+                far.append((len(Q) - 1, float(np.linalg.norm((pa + pb) / 2 - eye))))  # (a beam is one thing: its pieces stay together)
             continue
         p = [pa, pa + Ra[:, 0] * b["c0"], pb - Rb[:, 0] * b["c1"], pb]
         pts = [(1 - t) ** 3 * p[0] + 3 * (1 - t) ** 2 * t * p[1] + 3 * (1 - t) * t * t * p[2] + t ** 3 * p[3] for t in np.linspace(0, 1, 9)]
@@ -157,7 +163,10 @@ def light_cards(f, eye, right, up):
             Q.append([a - side * w0, a + side * w0, z + side * w1, z - side * w1])
             c.append([*WS.lin(np.array(b["color"]) / 255), b["along"][k] if "along" in b else b["alpha"]])
             m.append(2)
-    return Q, c, m
+    # (the far ones first: smoke covers what is behind it)
+    far = dict(far)
+    order = sorted(range(len(Q)), key=lambda i: -(far[i] if i in far else float(np.linalg.norm(np.mean(Q[i], 0) - eye)))) if any(k >= 32 for k in m) else range(len(Q))
+    return [Q[i] for i in order], [c[i] for i in order], [m[i] for i in order]
 
 
 def draw(path, w, h):

@@ -1830,7 +1830,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 				end
 				if best then
 					ev.at = best.at
-				else
+				elseif not A.below(now) then -- (the sixth grandfather may still be on his way up: IslandSixth)
 					advance()
 					return
 				end
