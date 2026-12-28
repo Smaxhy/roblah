@@ -503,6 +503,9 @@ function Last.install(c: any, A: any, h: any): any
 				end
 			end)
 		end
+		if won then
+			A.pay(4, (wait or 0) + 1.5) -- (what this act leaves with you: theirs now, said when the film is over)
+		end
 		local line = string.format(T.home, n)
 		if #missing > 0 then
 			line ..= string.format(" Still missing: %s.", join(missing))

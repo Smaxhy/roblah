@@ -1936,7 +1936,7 @@ function hooks.visuals(sim: any, life: any): ({ string }, string)
 		local id = life.gear and life.gear[s.id]
 		local w = Wearables.find(id)
 		if w then
-			table.insert(pairs_, s.id .. "=" .. w.id)
+			table.insert(pairs_, s.id .. "=" .. w.id .. (if hooks.hidden(life, s.id) then "~" else "")) -- ("~": worn, but not shown)
 			if not hooks.hidden(life, s.id) then
 				local a = Accessories.find(Wearables.visualOf(w))
 				local cap = a and Accessories.SPOTS[a.spot] and Accessories.SPOTS[a.spot].cap or 1

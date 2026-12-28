@@ -13,7 +13,7 @@
 		JejuFilm.around(K, keel)            the sea and the ash round the ferry while the ride is played
 		JejuFilm.stone(K, from, at, t0, s)  a glowing stone that comes down there
 		JejuFilm.pony(K)                    Cloud
-		JejuFilm.sixth(K, h)                the sixth grandfather, who walks and holds
+		JejuFilm.sixth(K, h, few?)               the sixth grandfather, who walks and holds
 		JejuFilm.river(K, at, o)            fire down a stair
 	Each film writes the plan for client/Cinematics and returns true; false when it can't be staged here (then
 	the act's name alone is shown). Never more than eight seconds, and everything in it goes with it.
@@ -1205,9 +1205,11 @@ end
 -- from one edge of his foot to the other), pace 0..1, hold 0..1 (both hands up before him), awake 0..1, t
 local BASALT, PALE, DARK = rgb(98, 100, 108), rgb(150, 152, 160), rgb(58, 60, 68) -- art: black stone, fresh cuts, its shadows
 local GLOW = rgb(255, 196, 104) -- art: what wakes in him
-function Film.sixth(K: any, h: number): any
+function Film.sixth(K: any, h: number, few: boolean?): any
 	local far = F(0, -900, 0)
 	local me: any = { parts = {}, eyes = {}, h = h }
+	-- (few: a small one of him, client/SmallFriend. Fresh cut, so lighter, and nothing of him unfinished)
+	local BASALT, DARK = if few then rgb(134, 136, 144) else BASALT, if few then rgb(84, 86, 96) else DARK -- art: stone just cut
 	local function add(size: Vector3, off: CFrame, color: Color3, o: any?): any
 		o = o or {}
 		local q
@@ -1249,9 +1251,12 @@ function Film.sixth(K: any, h: number): any
 	end
 	-- the side of him that was never finished: raw rock, and the pale lines where a chisel stopped
 	for i, q in { { 0.2, 0.2, 0.06, 0.2, 0.26, 0.3 }, { 0.22, 0.42, 0.04, 0.17, 0.2, 0.26 }, { 0.19, 0.08, -0.04, 0.22, 0.18, 0.28 }, { 0.2, 0.62, 0.08, 0.14, 0.2, 0.2 }, { 0.17, 0.9, 0.05, 0.26, 0.14, 0.3 }, { 0.1, 0.99, 0.08, 0.2, 0.1, 0.2 } } do
+		if few then
+			break
+		end
 		add(V(q[4], q[5], q[6]), F(q[1], q[2], q[3]) * A(0.3 * i, 0.7 * i, 0.4 - 0.2 * i), BASALT:Lerp(DARK, 0.15 * (i % 3)), { mat = M.Rock })
 	end
-	for i = 0, 5 do
+	for i = 0, if few then -1 else 5 do
 		add(V(0.012, 0.11, 0.012), F(0.05 + 0.028 * i, 0.44 - 0.022 * i, -0.205 + 0.012 * i) * A(0, 0, 0.5), PALE, { mat = M.SmoothPlastic })
 	end
 	-- (two arms, each of two pieces and a broad hand)
@@ -1262,7 +1267,7 @@ function Film.sixth(K: any, h: number): any
 			low = add(V(0.1, 0.1, 0.26), far, BASALT:Lerp(DARK, 0.12), { group = "none" }),
 			hand = add(V(0.17, 0.2, 0.07), far, BASALT:Lerp(WHITE, 0.08), { group = "none" }),
 		}
-		for f = 0, 3 do
+		for f = 0, if few then -1 else 3 do
 			arms[s]["f" .. f] = add(V(0.036, 0.13, 0.05), far, BASALT:Lerp(WHITE, 0.08), { group = "none" })
 		end
 	end
@@ -1298,7 +1303,7 @@ function Film.sixth(K: any, h: number): any
 			local open = (base.Rotation + ha) * A(-0.12, 0, s * -0.1)
 			local palm = flat:Lerp(open, hold):Lerp((base.Rotation + ha) * A(0, s * -0.5, s * 1.35), hug)
 			a.hand.CFrame = palm
-			for f = 0, 3 do
+			for f = 0, if few then -1 else 3 do
 				a["f" .. f].CFrame = palm * F((f - 1.5) * 0.043 * h, 0.15 * h - (if f % 3 == 0 then 0.015 * h else 0), 0)
 			end
 			a.at = ha

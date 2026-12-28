@@ -136,6 +136,7 @@ function Actions.build(cat: any, env: any): any
 		add({ id = "newJejuFilm", g = "new", n = "Jeju's films", s = "On the island itself, when its moment comes.", w = "island cutscene cinematic scene film jeju snow new", me = true, p = { op = "isle", arc = "jeju" }, shut = true, city = true, chips = {
 			{ "Crossing", { film = "crossing" }, "Jeju film: the mountain opens" }, { "Grey", { film = "grey" }, "Jeju film: the mountain breathes out" }, { "Stair", { film = "stair" }, "Jeju film: fire on the stair" }, { "Won", { film = "home", all = true }, "Jeju film: snow on the quay" }, { "Lost", { film = "away" }, "Jeju film: the last ferry" },
 		} })
+		add({ id = "newFriend", g = "new", n = "The little stone grandfather", s = "The Pebble Ring from Jeju: he walks behind you.", w = "ring jeju pet follow companion stone small friend new", me = true, p = { op = "friend" }, shut = true })
 		add({ id = "newPower", g = "new", n = "A power to keep", s = "Lifts you to the next Hunter Level that gives one.", w = "keep power level pick new", me = true, p = { op = "power" }, shut = true, city = true })
 		add({ id = "newDaily", g = "new", n = "Day seven of the daily reward", s = "Leave and come back to see it.", w = "daily reward streak outfit new", me = true, p = { op = "dailySeven" } })
 	end

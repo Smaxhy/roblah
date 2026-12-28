@@ -1057,7 +1057,8 @@ function Acts.install(c: any): any
 	end
 
 	-- something to see on yourself for each act (once for a record, like the island's mantle: IslandOps, pay)
-	function A.pay(act: number)
+	-- (after: said that many seconds later; it is theirs at once)
+	function A.pay(act: number, after: number?)
 		local g = T.pay and T.pay[act]
 		if not g or not (L.sim.pack.gear and L.sim.pack.gear[g.wear]) then
 			return
@@ -1074,7 +1075,17 @@ function Acts.install(c: any): any
 					end)
 					if ok and got then
 						data.islandWear[key] = true
-						Kit.grant(L, p, { log = g.say }, g.say)
+						local say = if g.needs and not A.saved[g.needs] then g.other else g.say
+						if after then
+							Kit.grant(L, p, { log = say }, nil)
+							task.delay(after, function()
+								if p.Parent then
+									Kit.grant(L, p, {}, say)
+								end
+							end)
+						else
+							Kit.grant(L, p, { log = say }, say)
+						end
 					end
 				end
 			end

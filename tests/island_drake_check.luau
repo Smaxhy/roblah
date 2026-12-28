@@ -7,6 +7,7 @@
 	  2. nobody saved: nobody comes; time runs out: the last ferry, who is missing, and Granny Oh who stays
 	  3. called off while the giant has him; everybody gone when it ends: nothing is left
 ]]
+local RING = "wr_little_grandfather"
 local Rig = require("./work_rig")
 local Loader = require("./loader")
 
@@ -226,7 +227,8 @@ Rig.run("island_drake_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Ju
 	t.wait(0.5)
 	local gap = (X.sixth.part.CFrame.Position - fight.m.model.PrimaryPart.CFrame.Position) * Vector3.new(1, 0, 1)
 	check(gap.Magnitude < fight.m.model.PrimaryPart.Size.Z * 0.5 + 9, "from right behind him", math.floor(gap.Magnitude))
-	check((fight.m.exposedUntil or 0) > vnow() + 4 and math.abs(fight.m.exposeMult - 1.35) < 1e-6, "held for six seconds, and open", fight.m.exposeMult)
+	local hold = L4.helps[6] -- (how long and how open: the data's to say, island_hard_check measures it)
+	check((fight.m.exposedUntil or 0) > vnow() + hold.seconds - 2 and math.abs(fight.m.exposeMult - hold.open) < 1e-6 and hold.open > 1.2, "held for some seconds, and open", fight.m.exposeMult)
 	check(#W.helps == 6, "each of them once", table.concat(W.helps, ", "))
 	t.wait(11)
 	check(#W.helps == 6 and (X.sixth.part.CFrame.Position - home).Magnitude < 1 and X.sixth.part:GetAttribute("State") == "stands", "then he stands in his place again", X.sixth.part:GetAttribute("State"))
@@ -265,6 +267,9 @@ Rig.run("island_drake_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Ju
 		n += if q.event == "tl_tangerine_1" then 1 else 0
 	end
 	check(n == 1, "and a year later somebody is at the door", n)
+	t.wait(3)
+	check(t.said(hana.p, m1, "Look behind you."), "and she is told, when the film is over")
+	check(((hana.life.gear or {}).ring == RING or (hana.life.gear or {}).ring2 == RING) and string.find(hana.p.Character:GetAttribute("Wearables") or "", RING .. "$") ~= nil or string.find(hana.p.Character:GetAttribute("Wearables") or "", RING .. ",", 1, true) ~= nil, "the pebble ring is on her hand: he walks behind her", hana.p.Character:GetAttribute("Wearables"))
 	check(t.said(hana.p, m1, "18 people came home on the ferries.") and not t.said(hana.p, m1, "Still missing"), "the news says it")
 	R.stop()
 	t.wait(5)

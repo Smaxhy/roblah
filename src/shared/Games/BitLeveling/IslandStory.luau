@@ -428,9 +428,9 @@ Story.ARC = {
 				{ id = "people", part = 1, after = 6, who = "oh", kind = "steam", line = "You look warm, young man. ...DIVERS! BUCKETS!", hud = "The divers' seawater put out his guard." },
 				{ id = "grey", part = 1, after = 26, who = "radio", kind = "rim", edge = 46, most = 5, line = "It's us! From the ash! You held our hands. Look up! We've brought all the lamps!", hud = "The people you led home hold the rim with their lamps. It falls in less far." },
 				{ id = "light", part = 2, after = 5, who = "radio", kind = "light", seconds = 3, line = "Hello? I've got the big lamp out on the cape. I'm going to shine it at him. Is that allowed?", hud = "He can't see! Hit him now." },
-				{ id = "medicine", part = 2, after = 26, who = "yuna", kind = "heal", share = 0.3, line = "Stand still, all of you! I did not carry six boxes up here to take them home again!", hud = "Nurse Yuna's medicine. You can breathe again." },
+				{ id = "medicine", part = 2, after = 26, who = "yuna", kind = "heal", share = 0.25, line = "Stand still, all of you! I did not carry six boxes up here to take them home again!", hud = "Nurse Yuna's medicine. You can breathe again." },
 				{ id = "cloud", part = 3, after = 6, who = "boram", kind = "bell", share = 0.34, most = 6, line = "Shake, Cloud! Shake! ...They like his bell! Everybody likes his bell!", hud = "Cloud's bell leads some of them away." },
-				{ id = "sixth", part = 4, after = 16, who = "ko", kind = "hold", walk = 2.6, seconds = 6, open = 1.35, line = "He's getting up. I didn't ask him to. Did you ask him? ...HE'S GOT HIM!", hud = "The sixth grandfather holds him! Hit him now." },
+				{ id = "sixth", part = 4, after = 16, who = "ko", kind = "hold", walk = 2.6, seconds = 5, open = 1.25, line = "He's getting up. I didn't ask him to. Did you ask him? ...HE'S GOT HIM!", hud = "The sixth grandfather holds him! Hit him now." },
 			},
 			guards = 4,
 			wait = { won = 5.2, lost = 2.4 },
@@ -460,6 +460,8 @@ Story.ARC = {
 			{ wear = "wr_deep_pearl_cord", say = "Granny Oh hung a pearl round your neck. She found it when she was nine." },
 			{ wear = "wr_tangerine_sprig", say = "Uncle Pil's pickers tucked a tangerine leaf behind your ear. It means: one of us." },
 			{ wear = "wr_stone_cuff", say = "Mason Ko closed a cuff of black stone round your wrist. He cut it while you were up there." },
+			-- (won: said on the quay, after the film. client/SmallFriend)
+			{ wear = "wr_little_grandfather", needs = "sixth", say = "The sixth grandfather put a warm pebble in your hand. Look behind you.", other = "Mason Ko cut you a pebble from the stone that slept. It's warm. Look behind you." },
 		},
 		keep = {
 			{ id = "people", goal = "people", name = "the divers and the pickers", people = 9 },

@@ -139,6 +139,38 @@ function Latest.new(env: any): any
 		return nil, (district.name or "This part of the city") .. (if to == 0 then " is calm again." elseif to >= 90 then " is in chaos. Look around you." else " is uneasy.")
 	end
 
+	-- what walks behind you (client/SmallFriend): on your hand at once
+	L.tests.friend = true
+	function ops.friend(who: any): (string?, string?)
+		local life, id, wear = who.data.life, "wr_little_grandfather", sim.pack.wearables
+		if not life or not life.alive or not wear or not (sim.pack.gear and sim.pack.gear[id]) then
+			return "Start a life first."
+		end
+		local function on(): boolean
+			for _, one in life.gear or {} do
+				if one == id then
+					return true
+				end
+			end
+			return false
+		end
+		local why = nil
+		if not on() then
+			if not table.find(life.wardrobe or {}, id) then
+				sim:giveGear(life, id, {})
+			end
+			if not on() then
+				local ok, words = wear.equip(sim, life, id)
+				why = if ok then nil else words
+			end
+		end
+		env.pushLife(who.target, who.session, nil, nil)
+		if why then
+			return why
+		end
+		return nil, "Put on. Walk a few steps and look behind you."
+	end
+
 	-- (its card's LEAVE IT: the city would roll whether somebody else goes, here nobody does)
 	function ops.leave(who: any): (string?, string?)
 		local HL, root = live(who)
