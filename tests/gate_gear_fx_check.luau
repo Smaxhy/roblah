@@ -27,7 +27,9 @@ local ME, FOE = V(0, 3, 6), V(0, 3, -4)
 -- (what the server sends: server/HunterLive/GatePowers)
 local SAY: { [string]: any } = {
 	bees = { from = ME, to = FOE }, post = { from = FOE, to = V(7, 3, 0) }, storm = { from = V(0, 12, 6), to = FOE, wear = "x_rain_cloud" },
-	peck = { from = ME, to = FOE, wear = "x_tin_bird" }, snail = { at = ME, radius = 8, wear = "x_snail" },
+	peck = { from = ME, to = FOE, wear = "x_tin_bird" },
+	hop = { from = ME, to = FOE, wear = "x_frog" }, swoop = { from = ME, to = FOE, wear = "x_owl" }, dart = { from = ME, to = FOE, wear = "x_ember_newt" },
+	snail = { at = ME, radius = 8, wear = "x_snail" },
 	wind = { at = ME, n = 3, arm = "mainspring_bow" }, bolts = { from = ME, to = FOE, n = 2, arm = "mainspring_bow" },
 	light = { at = FOE, id = 1, left = 10, arm = "lantern_on_a_chain", copies = true }, lightTaken = { at = FOE, id = 1, arm = "lantern_on_a_chain" },
 	rush = { from = ME, to = V(0, 3, -14), arm = "antler_axe", copies = true }, door = { from = ME, at = FOE, size = 3, arm = "first_key", copies = true },

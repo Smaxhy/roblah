@@ -955,7 +955,8 @@ for _, p in Clothes.PIECES do
 		end
 	end
 	dress(math.max(4, w.grade), { w.id })
-	if id == "peck" then
+	if Clothes.ACTS[id].who then
+		-- (the companions that go and do it: each with its own drawing)
 		act(id, function(v, from)
 			local m = foe(8)
 			blow(m)
@@ -963,7 +964,7 @@ for _, p in Clothes.PIECES do
 			local one = lost(m)
 			blow(m)
 			clock(1)
-			return near(one, unit() * v) and saw(from, "peck") ~= nil, string.format("%.0f of %.0f", one, unit() * v)
+			return near(one, unit() * v) and saw(from, id) ~= nil, string.format("%.0f of %.0f", one, unit() * v)
 		end, { w.id })
 	elseif id == "snail" then
 		act(id, function(_v, from)

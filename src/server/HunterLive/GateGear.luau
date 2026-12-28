@@ -237,15 +237,19 @@ function GateGear.install(H: any, X: any): any
 						c.at.storm = now + 0.5
 					end
 				end
-				if ready(c, "peck", now) then
-					local m, p = target(c, at, 34)
-					if m and p then
-						draw("peck", player, { from = at + V(0, 2, 0), to = p })
-						later(player, 0.42, function()
-							strike(life, m, ACTS.peck.v, "wind")
-						end)
-					else
-						c.at.peck = now + 0.5
+				-- (the small companions that go and do it themselves: ACTS' `who`)
+				for id in c.acts do
+					local a = ACTS[id]
+					if a and a.who and ready(c, id, now) then
+						local m, p = target(c, at, 34)
+						if m and p then
+							draw(id, player, { from = at + V(0, 2, 0), to = p })
+							later(player, 0.42, function()
+								strike(life, m, a.v, a.el)
+							end)
+						else
+							c.at[id] = now + 0.5
+						end
 					end
 				end
 				if c.acts.snail and c.still >= 3 and ready(c, "snail", now) then

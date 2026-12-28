@@ -93,8 +93,10 @@ function Dump.kit(env: any)
 	end
 	if not armNames then
 		armNames = {}
-		for name in serde.decode("json", serde.decompress("gzip", fs.readFile("tools/blender/out/weapon_mesh.json.gz"))) do
-			table.insert(armNames, name)
+		for _, pack in { "weapon_mesh", "weapon_mesh_more" } do
+			for name in serde.decode("json", serde.decompress("gzip", fs.readFile("tools/blender/out/" .. pack .. ".json.gz"))) do
+				table.insert(armNames :: any, name)
+			end
 		end
 	end
 	local arms = I.new("Folder")

@@ -28,7 +28,7 @@ local function load(): boolean
 	return X ~= nil and Fx ~= nil
 end
 local EL: { [string]: string } = {
-	bees = "earth", post = "wind", storm = "lightning", peck = "holy", snail = "life", wind = "lightning", bolts = "lightning",
+	bees = "earth", post = "wind", storm = "lightning", peck = "holy", hop = "water", swoop = "wind", dart = "fire", snail = "life", wind = "lightning", bolts = "lightning",
 	light = "holy", lightTaken = "holy", rush = "life", door = "void", anchor = "water", snip = "sound", page = "holy",
 	sting = "lightning", flame = "fire", warm = "holy", ring = "venom", jelly = "water",
 }
@@ -341,6 +341,158 @@ ON.peck = function(d, P, from)
 	X.later(0.42, function()
 		X.core(P, to, 1.1, { rays = 0.7 })
 		X.sparks(P, to, 2.4, { n = 9 })
+	end)
+end
+-- the frog: two long hops there, lands on it with a slap of water, two hops home
+ON.hop = function(d, P, from)
+	local ch, root = bodyOf(d.player)
+	local to = v3(d.to)
+	local mine = wornPieces(ch, "x_frog")
+	local home = if mine then mine.frame.Position else from
+	local way = flat(to - home)
+	local g = V(home.X, P.floor + 0.35, home.Z)
+	local mid = g:Lerp(V(to.X, g.Y, to.Z), 0.5)
+	local life = 1.15
+	local function leap(a: Vector3, b: Vector3, k: number, high: number): Vector3
+		return a:Lerp(b, k) + UP * math.sin(k * math.pi) * high
+	end
+	local function f(t: number): Vector3
+		if t < 0.2 then
+			return leap(home, mid, t / 0.2, 1.2)
+		elseif t < 0.42 then
+			return leap(mid, to + UP * 0.8, (t - 0.2) / 0.22, 2.6)
+		elseif t < 0.8 then
+			return leap(to + UP * 0.8, mid, (t - 0.42) / 0.38, 2.2)
+		end
+		local back = if root and root.Parent then root.Position + V(-1.1, 1.7, 0) else home
+		return leap(mid, back, math.min(1, (t - 0.8) / 0.35), 1.4)
+	end
+	local c = act(mine, life, function(t)
+		-- (long while it flies, flat when it lands; it turns round for the way home)
+		local near = math.min(math.abs(t - 0.2), math.abs(t - 0.42), math.abs(t - 0.8))
+		return CFrame.lookAt(f(t), f(t) + (if t < 0.42 then way else -way)) * A(if near > 0.07 then 0.35 else -0.1, 0, 0), 1.5 + 0.3 * math.min(1, near / 0.1)
+	end)
+	if c then
+		lend(ch, "x_frog", life)
+	end
+	X.tail(P, f, 0.42, { w = 0.5, lag = 0.12, color = P.hot, color1 = P.hue, bright = 2.6 })
+	for _, w in { { 0.2, mid }, { 0.8, mid } } do
+		X.later(w[1], function()
+			X.sparks(P, w[2], 1.3, { n = 5 })
+		end)
+	end
+	X.later(0.42, function()
+		local at = V(to.X, P.floor + 0.1, to.Z)
+		-- (a crown of water stands up round it)
+		local n = if P.low then 6 else 11
+		for i = 1, n do
+			local w = ring(i, n)
+			X.line(P, at + w * 0.9, at + w * 2.3 + UP * (1.7 + (i % 3) * 0.5), 0.42, 0.05, 0.42, { grow = true, bend = UP * 0.7, color = P.hot, color1 = P.hue, bright = 2.4 })
+		end
+		X.core(P, to, 1, { rays = 0.4 })
+	end)
+end
+-- the owl: up without a sound, round once over its head, and straight down
+ON.swoop = function(d, P, from)
+	local ch, root = bodyOf(d.player)
+	local to = v3(d.to)
+	local mine = wornPieces(ch, "x_owl")
+	local home = if mine then mine.frame.Position else from
+	local way = flat(to - home)
+	local top = to - way * 5 + UP * 8
+	local life = 1.25
+	local function f(t: number): Vector3
+		if t < 0.24 then
+			return home:Lerp(top, ease(t / 0.24)) + UP * math.sin(t / 0.24 * math.pi) * 1.2
+		elseif t < 0.42 then
+			local k = (t - 0.24) / 0.18
+			return top:Lerp(to, k * k)
+		end
+		local k = ease((t - 0.42) / (life - 0.42))
+		local back = if root and root.Parent then root.Position + V(1.1, 1.9, 0) else home
+		local side = V(-way.Z, 0, way.X)
+		return to:Lerp(back, k) + (UP * 4.5 + side * 5) * math.sin(k * math.pi)
+	end
+	local function face(t: number): CFrame
+		local at, was = f(t), f(math.max(0, t - 0.03))
+		local go = if (at - was).Magnitude > 1e-3 then (at - was).Unit else way
+		return CFrame.lookAt(at, at + go, if math.abs(go.Y) > 0.97 then way else UP)
+	end
+	local c = act(mine, life, function(t)
+		return face(t) * A(0, 0, math.sin(t * 9) * 0.2), 1.3 + 0.7 * math.sin(math.min(1, t / 0.5) * math.pi / 2) * (1 - t / life * 0.6)
+	end)
+	if c then
+		lend(ch, "x_owl", life)
+	end
+	-- (its open wings: three long feathers to a side, folded flat for the dive)
+	for _, s in { -1, 1 } do
+		for i = 1, if P.low then 2 else 3 do
+			X.part(P, Enum.PartType.Wedge, { Name = "OwlWing", Size = V(0.07, 0.62, 2.1 - i * 0.3), CFrame = F(home), Color = if i == 2 then Color3.fromRGB(236, 220, 192) else Color3.fromRGB(111, 80, 56), Material = Enum.Material.SmoothPlastic }, life, function(p, u)
+				local t = u * life
+				local dive = if t > 0.26 and t < 0.44 then 1 else 0
+				local beat = math.sin(t * 22) * 0.55 * (1 - dive)
+				p.CFrame = face(t) * A(0, 0, -s * beat) * F(s * (0.75 + i * 0.18), 0.15, 0.1 + i * 0.3) * A(0, s * (math.pi / 2 + 0.25 * i + dive * 0.9), 0) * A(0, 0, math.pi / 2)
+			end)
+		end
+	end
+	X.tail(P, f, 0.44, { w = 0.6, lag = 0.14, color = P.hot, color1 = P.hue, bright = 3 })
+	X.later(0.42, function()
+		-- (three claw lines, and the air it brought down with it)
+		local side = V(-way.Z, 0, way.X)
+		for i = -1, 1 do
+			local o = side * i * 0.55
+			X.line(P, to + o + UP * 1.5 - way * 0.5, to + o * 1.5 - UP * 1.2 + way * 0.4, 0.3, 0.05, 0.34, { grow = true, bend = way * 0.5, color = P.hot, color1 = P.hue, bright = 4 })
+		end
+		X.core(P, to, 1.2, { rays = 0.6 })
+		X.seal(P, V(to.X, P.floor, to.Z), 2.6, 0.4)
+	end)
+end
+-- the newt: down your leg, along the floor in a wriggle that burns, up over it and back
+ON.dart = function(d, P, from)
+	local ch, root = bodyOf(d.player)
+	local to = v3(d.to)
+	local mine = wornPieces(ch, "x_ember_newt")
+	local home = if mine then mine.frame.Position else from
+	local way = flat(to - home)
+	local side = V(-way.Z, 0, way.X)
+	local g = V(home.X, P.floor + 0.22, home.Z) + way * 0.8
+	local foot = V(to.X, P.floor + 0.22, to.Z)
+	local far = foot + way * 2.4
+	local life = 1.2
+	local function f(t: number): Vector3
+		if t < 0.1 then
+			return home:Lerp(g, t / 0.1)
+		elseif t < 0.36 then
+			local k = (t - 0.1) / 0.26
+			return g:Lerp(foot, k) + side * math.sin(k * math.pi * 4) * 0.9 * (1 - k * 0.6)
+		elseif t < 0.52 then
+			local k = (t - 0.36) / 0.16
+			return foot:Lerp(far, k) + UP * math.sin(k * math.pi) * (to.Y - P.floor + 1.6)
+		end
+		local k = ease((t - 0.52) / (life - 0.52))
+		local back = if root and root.Parent then root.Position + V(0, 1.6, 0.5) else home
+		return far:Lerp(back, k) + side * math.sin(k * math.pi) * 4 + UP * (math.sin(k * math.pi) * 0.4)
+	end
+	local c = act(mine, life, function(t)
+		local at, q = f(t), f(math.min(life, t + 0.03))
+		local go = if (q - at).Magnitude > 1e-3 then (q - at).Unit else way
+		-- (it lies along its way: the piece itself runs from shoulder to shoulder)
+		return CFrame.lookAt(at, at + go, if math.abs(go.Y) > 0.97 then way else UP) * A(0, math.pi / 2 + math.sin(t * 40) * 0.25, 0), 1.35
+	end)
+	if c then
+		lend(ch, "x_ember_newt", life)
+	end
+	X.tail(P, f, life, { w = 0.5, lag = 0.16, color = P.hot, color1 = P.hue, bright = 4 })
+	-- (where it ran, the floor burns a moment)
+	local n = if P.low then 6 else 12
+	for i = 1, n do
+		local t = 0.1 + 0.26 * i / n
+		local at = f(t)
+		X.line(P, at, at + UP * (0.9 + (i % 3) * 0.35), 0.5, 0.04, 0.7, { t0 = t, grow = true, bend = side * (if i % 2 == 0 then 0.3 else -0.3), color = P.hot, color1 = P.hue, bright = 3.4 })
+	end
+	X.later(0.42, function()
+		X.core(P, to, 1.2, { rays = 0.5 })
+		X.sparks(P, to, 2.8, { n = 12 })
 	end)
 end
 -- the snail takes its walk
@@ -731,6 +883,9 @@ local SOUND: { [string]: { any } } = {
 	post = { { "ab.whoosh", 0.32, 1.35 }, { "blade.hit", 0.3, 1.4, 0.45 } },
 	storm = { { "ab.proc.chain", 0.45, 0.95, 0.2 } },
 	peck = { { "ab.whoosh", 0.28, 1.45 }, { "thrust.hit", 0.35, 1.5, 0.42 } },
+	hop = { { "ab.whoosh", 0.2, 1.7 }, { "heal.sparkle", 0.3, 1.5, 0.42 } },
+	swoop = { { "ab.whoosh", 0.3, 0.85 }, { "blade.hit", 0.38, 1.1, 0.42 } },
+	dart = { { "fire.whoosh", 0.28, 1.35 }, { "thrust.hit", 0.35, 1.35, 0.42 } },
 	snail = { { "heal.sparkle", 0.22, 0.8 } },
 	wind = { { "bell.chime", 0.16, 1.8 } },
 	bolts = { { "ab.whoosh", 0.3, 1.25 }, { "thrust.hit", 0.35, 1.15, 0.12 } },
