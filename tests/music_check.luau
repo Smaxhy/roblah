@@ -12,7 +12,9 @@
 	  7. special Gates, a trial, a duel, a Break, a world boss, a siege, an island, a street fight
 	  8. dead ids, a slow phone, everything dead, the owner's own uploads
 	  9. the slider, the off switch, dips and talk
-	 10. at every moment of all that: one track (two only while one fades into the next), never too loud
+	 10. a Gate is never silent: whole runs of it, a long walk, the hoard, down and back in, blows that
+     fall ten a second, tracks that won't load
+ 11. at every moment of all that: one track (two only while one fades into the next), never too loud
 ]]
 
 local process = require("@lune/process")
@@ -150,6 +152,7 @@ end }
 
 local where = "start"
 local overlap = 0
+local hole, deepest, holeAt = 0, 0, "" -- how long nothing could be heard, at the longest
 local function run(seconds)
 	local target = now + seconds
 	while now < target - 1e-6 do
@@ -186,6 +189,10 @@ local function run(seconds)
 			worst, worstAt = n, where
 		end
 		loudest = math.max(loudest, sum)
+		hole = if sum * (if group then group.Volume else 1) < 0.03 then hole + DT else 0
+		if hole > deepest then
+			deepest, holeAt = hole, where
+		end
 		overlap = if n > 1 then overlap + DT else 0
 		if overlap > longest then
 			longest, both = overlap, where
@@ -483,9 +490,7 @@ g.room = { index = 1, count = 5 }
 run(5)
 check(key() == track, "the last one falls: it lingers")
 run(9)
-check(key() == nil, "then it eases out, and there is quiet", key())
-run(12)
-check(done().cue == "walkIce" and key() ~= nil, "and the walk comes back")
+check(done().cue == "walkIce" and key() == "eternalIce", "then it eases out, and the walk comes in under it", key())
 monster(30, { Elite = "swift" })
 run(3)
 check(inCue("elite"), "an elite has its own", key())
@@ -526,7 +531,7 @@ check(inCue("win"), "it falls: a proper ending", key())
 run(4)
 check(inCue("win"), "that is heard out")
 run(20)
-check(key() == nil, "then quiet, while you pick up what it left", key())
+check(done().cue == "walkIce" and key() ~= nil, "then the walk again, while you pick up what it left", key())
 dungeon = false
 run(20)
 check(done().cue == "cityDay" and done().sting == nil, "home", done().cue)
@@ -740,7 +745,139 @@ check(math.abs(group.Volume - 0.5) < 0.02, "half as loud while somebody speaks",
 run(6)
 check(math.abs(group.Volume - 1) < 0.02, "and back", group.Volume)
 
-print("\n10. all of it")
+print("\n10. a Gate is never silent")
+-- the longest hole while `fn` runs
+local function holes(name, fn)
+	where, hole, deepest = name, 0, 0
+	fn()
+	return deepest
+end
+local function freshGate(o)
+	kill()
+	dungeon = false
+	run(140)
+	return theGate(o)
+end
+for _, o in { { rank = 1, theme = "ruin" }, { rank = 3, theme = "ice" }, { rank = 5, theme = "clockwork" }, { rank = 4, kind = "red" }, { rank = 4, kind = "double", theme = "crypt" }, { rank = 6, theme = "coral", mark = "S+" } } do
+	local gg = freshGate(o)
+	local most = holes("a whole run", function()
+		gg.state = "fight"
+		for hall = 1, 6 do
+			gg.room = { index = hall, count = 7, waves = 2, wave = 1, left = 5 }
+			run(25)
+			monster(30, if hall == 4 then { Elite = "swift" } else nil)
+			run(20)
+			kill()
+			gg.room.wave = 2
+			run(4)
+			monster(30)
+			run(25)
+			kill()
+			gg.room.left = 0
+		end
+		run(20)
+		Watch.on({ fx = "cine", kind = "bossIntro" })
+		gg.state, gg.room = "boss", { index = 7, count = 7, kind = "boss" }
+		gg.boss = { name = "X", hp = 100, maxHp = 100, phase = 1, phases = 2 }
+		run(150)
+		gg.boss.phase, gg.boss.hp = 2, 40
+		run(120)
+		gg.boss, gg.state = nil, "cleared"
+		run(1)
+		gg.state = "won"
+		-- (the hoard, and a look around before you go)
+		run(200)
+	end)
+	check(most <= 1.5, string.format("rank %d%s: ten minutes from the door to the hoard, %.1f s of silence at most", o.rank, if o.kind then ", " .. o.kind else "", most), most)
+end
+do
+	local gg = freshGate({ theme = "forge" })
+	local names = {}
+	local most = holes("a long walk", function()
+		for _ = 1, 160 do
+			run(5)
+			names[key() or "?"] = true
+		end
+	end)
+	local n = 0
+	for _ in names do
+		n += 1
+	end
+	check(most <= 1.5 and n >= 2, string.format("thirteen minutes of nothing but walking: %d tracks, %.1f s of silence at most", n, most), most)
+	most = holes("down and back in", function()
+		gg.state = "fight"
+		monster(20)
+		run(10)
+		kill()
+		gg.state = "lost"
+		run(15)
+		gg.state = "fight"
+		run(15)
+		monster(20)
+		run(6)
+	end)
+	check(inCue("fight") and most <= 2.5, string.format("you go down and come back into the same Gate: its fights have their music again (%.1f s)", most), tostring(key()) .. " " .. most)
+	-- ten blows a second, each of them heavy
+	local low, spells, longestLow, n2 = 0, 0, 0, 0
+	for i = 1, 600 do
+		if i % 2 == 0 then
+			Music.duck(if i % 10 == 0 then 0.75 else 0.45, if i % 10 == 0 then 1.8 else 0.8)
+		end
+		run(0.1)
+		n2 += 1
+		low += group.Volume
+		spells = if group.Volume < 0.7 then spells + 0.1 else 0
+		longestLow = math.max(longestLow, spells)
+	end
+	check(low / n2 > 0.72 and longestLow < 2.5, string.format("a storm of heavy blows for a minute: the music stands at %d%% on the whole, never low for more than %.1f s", low / n2 * 100, longestLow), low / n2)
+	run(5)
+	check(group.Volume > 0.98, "and is whole again after it", group.Volume)
+	kill()
+end
+do
+	-- every walk's own tracks are gone from the store; then everything but what this device has played
+	local function gone(k, refuse)
+		local id = "rbxassetid://" .. Score.TRACKS[k].id
+		dead[id], store[id] = true, nil
+		refusedIds[id] = refuse or nil
+	end
+	local gg = freshGate({ theme = "ice" })
+	for name, c in Score.CUES do
+		if c.through then
+			for _, k in c.tracks do
+				gone(k, true)
+			end
+		end
+	end
+	kill()
+	dungeon = false
+	run(60)
+	local most = holes("no walk loads", function()
+		gg = theGate({ theme = "ice" })
+		run(60)
+		gg.state = "fight"
+		monster(20)
+		run(20)
+		kill()
+		run(60)
+	end)
+	check(most <= 8, string.format("no Gate's own track loads: something else plays (%.1f s of silence at most)", most), most)
+	for k in Score.TRACKS do
+		if k ~= key() then
+			gone(k, false)
+		end
+	end
+	most = holes("nothing new loads", function()
+		run(400)
+	end)
+	check(most <= 12, string.format("the line is gone and only one track is there: it plays again and again (%.1f s of silence at most)", most), most)
+	dead, refusedIds, store = {}, {}, {}
+	kill()
+	dungeon = false
+	run(200)
+end
+
+print("\n11. all of it")
 check(worst <= 2, "never more than two at once", worst .. " in " .. worstAt)
 check(longest <= 4, string.format("two only while one goes over into the next (%.1f s at most)", longest), both)
 check(loudest < 0.42, string.format("never too loud (%.2f at most)", loudest))

@@ -59,12 +59,23 @@ Rig.run("red_forest_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ari"
 		H.rare.forceBought = true
 		H.rare.bought(inc, w.p, w.life)
 		t.wait(1.5)
+		-- (the city puts three C-rank Gates in a hundred up for auction as they open, and then nobody goes in before
+		-- the hammer falls. This one is theirs already, as after a won auction: GateAccess closeLive)
+		inc.auction = nil
 		t.put(w.p, inc.pos + Vector3.new(6, 3, 6))
+		local mark = #t.h.pushes
 		w.call("hwRespond", { id = inc.id })
 		t.wait(0.6)
 		local r = w.call("raidChoice", { mode = "solo" })
 		if not (r and r.ok) then
 			print("    (no way in: " .. tostring(r and r.error) .. ")")
+			for i = mark + 1, #t.h.pushes do
+				local e = t.h.pushes[i]
+				if e.player == w.p and type(e.payload) == "table" and (e.payload.toast or e.payload.error) then
+					print("      told: " .. tostring(e.payload.toast or e.payload.error))
+				end
+			end
+			print("      Health", w.p.Character and w.p.Character:FindFirstChildOfClass("Humanoid").Health, "pending", w.life.pending, "queue", table.concat(w.life.queue or {}, " "), "in", D.of(w.p) ~= nil)
 		end
 		return D.of(w.p)
 	end

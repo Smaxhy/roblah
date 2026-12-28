@@ -4,6 +4,60 @@
 > The earlier notes below may describe another branch or older controls.
 
 
+Updated Dec 28. Key: **DONE** = in the game (the newest zip, or the next one) · **NOW** = being built · **NEXT** = queued · **TEST** = done and tested offline, but only a play test in Roblox can confirm it.
+
+The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Section 0 is that list; the sections after it are older (Dec 15) and kept for the record.
+
+## 0. Asked for from 18 to 28 December
+
+### Dungeons and Gates
+- DONE: The music no longer stops in a Gate: it runs from the door to the hoard. TEST.
+- NOW: Dungeons even better: something to do in each kind of place that exists only there, real choices on the way, shapes instead of boxes, rewards along the way.
+- NOW: Monsters come as packs with a leader and ten ways to fight.
+- DONE: More variety from E-rank up, no gaps you can fall through unseen, a Red Gate that is a forest you can't leave, a pick of three powers in a Gate.
+- DONE: Gates stand farther apart; they come a little more often; nobody random walks in with you, only your party or guild.
+- DONE: What you got is shown after every Gate and every chest.
+- DONE: Weapon boxes and high crystals are rarer.
+
+### Fighting, skills and effects
+- DONE: Ultimates are far bigger and look it. DONE: hold the light attack without opening a menu; combos; no stuck combo hint.
+- DONE: Moves have over a hundred ways of their own (it was 40). NOW: the last plain spells, and the healers' last ten.
+- DONE: No effect is a plain block; effects show on every floor. TEST with mesh building switched on and off.
+- DONE: Mana matters; classes lean on what they are for; healers and tanks are worth playing.
+- DONE: Stats are felt, bosses have a fixed strength by rank, an A-rank can take a B-rank boss alone. DONE: bosses don't heal, and are hit where they stand.
+- DONE: An NPC Beastcaller in your party always calls its beasts.
+- DONE: No single blow of an A-rank over 100,000.
+
+### Monarchs and ranks
+- DONE: Three Monarchs for each class, with moves, forms, auras and outfits that go on. The owner (Dec 28): "extremely strong yhats good": they stay as they are.
+- NOW: The Monarch Invasion: a first version starts from the mod menu (City). To come: the class armor and weapons, a play-through with sixteen, and then the clock that starts it every hour.
+- DONE: Rank scenes and class trials. DONE: nothing of a Hunter before 12, and you wake up as the class you picked.
+
+### Life
+- DONE: Choices have consequences (a Gate you leave can cost lives, and people remember). DONE: family matters. DONE: stories you play, and cards that glow when they are special.
+- DONE: You can go on with a life you already have. DONE: from the city back to your life, and into the city again.
+- DONE: Easy, Medium, Hard and Extreme, with their lives, loot and what they open.
+- NOW: Bigger arcs: Saltwind has four acts; Jeju is being made the same way. NEXT: a third arc.
+
+### Screens and sound
+- DONE: The interface is blue, with a little more color on the life screens. DONE: nothing moves on hover, no empty window, no painted city behind the screens.
+- DONE: The store sells seven things for Crystals (it had one).
+- DONE: New music in one style, new sounds for hits, steps, windows and places. TEST: nobody has listened to all of it yet.
+
+### Gear and houses
+- NOW: Even more weapons and accessories, with models of their own.
+- DONE: Gear shows on your body the moment you put it on; EQUIP is wherever you get something. DONE: every weapon is held right, and the ones on the Forge's walls have their textures.
+- DONE: NPCs sell and bid at the auction house. DONE: player houses, and how the Forge looks and enchants.
+
+### Playing together
+- DONE: Friends get a server of their own; the party plays on its highest difficulty; NPC guilds, your own guild with a logo and a name.
+- NOW: The second part: what an evening together pays, saying thanks, a friend's best find.
+
+### Scenes
+- DONE: The opening, boss scenes with made places, camera and animation. TEST.
+
+## The older list (Dec 15)
+
 Updated Dec 15. Key: **DONE** = in the game (latest zip) · **NOW** = a helper is building it · **NEXT** = queued, in order · **TEST** = done, but only a Studio play test can confirm it.
 
 ## 1. World and lore

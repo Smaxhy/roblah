@@ -24,10 +24,16 @@
 		F.backTo(player, session) -> { id, name, line, gate? }?      what their title's first button says
 		F.way(player, other) -> words, go?     where that friend is, and whether one press (frGo) takes you there
 		F.near(player) -> { name }             the friends a press takes you to: the title's WITH FRIENDS says so
-		WithFriends.clean(data)            as a save is opened: Data.lastWith = { id, name, t }
+		F.goal(player) -> string                       the evening's goal in one sentence, while it is to be had
+		F.evening(player, inst) -> { n, of, pay }?     a Gate won with a friend beside them: the how manieth of this
+		                                   evening's three, and whether it pays (ClearHaul won, once a Gate)
+		WithFriends.clean(data)            as a save is opened: Data.lastWith = { id, name, t }, and
+		                                   Data.evening = { n, t, paid } (so many Gates, the last one, the last pay)
 ]]
 
 local Players = game:GetService("Players")
+
+local Grade = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("ClearGrade")) :: any
 
 local WithFriends = {}
 
@@ -48,8 +54,17 @@ WithFriends.TUNE = {
 	last = 1800, -- seconds the friend they were with last is somebody to go back to
 	farAgain = 20, -- seconds between two looks for that friend on other servers, while the title asks
 }
--- the friend they were with last, as a save is opened: that, or nothing
+-- the friend they were with last, and the evening's Gates, as a save is opened: those, or nothing
 function WithFriends.clean(data: any)
+	local e = data.evening
+	if e ~= nil then
+		local function when(v: any): number?
+			v = tonumber(v)
+			return if v and v == v and v >= 0 and v <= os.time() + 60 then math.floor(v) else nil
+		end
+		local n, t = type(e) == "table" and tonumber(e.n) or nil, type(e) == "table" and when(e.t) or nil
+		data.evening = if n and n == n and t then { n = math.clamp(math.floor(n), 0, Grade.TOGETHER.gates - 1), t = t, paid = when(e.paid) } else nil
+	end
 	local w = data.lastWith
 	if w == nil then
 		return
@@ -127,7 +142,11 @@ function WithFriends.install(L: any): any
 
 	-- ── who is a friend (Roblox is asked once for each two, in the background) ──
 	local known: { [string]: { yes: boolean?, at: number, busy: boolean? } } = {}
+	-- (Studio's own test players, numbered -1 and -2, are nobody's friends on Roblox: there they are each other's)
 	local function friends(a: any, b: any): boolean
+		if a.UserId < 0 and b.UserId < 0 then
+			return true
+		end
 		local lo, hi = math.min(a.UserId, b.UserId), math.max(a.UserId, b.UserId)
 		local k = lo .. "/" .. hi
 		local r = known[k]
@@ -167,7 +186,39 @@ function WithFriends.install(L: any): any
 		return out
 	end
 
+	-- ── three Gates in one evening ──
+	-- (the goal, in one sentence, as friends come together; had already: what else a party is good to know)
+	function F.goal(p: any): string
+		local session = S.sessions[p]
+		local e = session and session.profile and session.profile.Data and session.profile.Data.evening
+		local paid = type(e) == "table" and tonumber(e.paid) or nil
+		return if paid and os.time() - paid < Grade.TOGETHER.again then " In a Gate everyone gets their own drops."
+			else string.format(" Win %d Gates together tonight for extra crystals.", Grade.TOGETHER.gates)
+	end
+	function F.evening(p: any, inst: any): any
+		local session = S.sessions[p]
+		local data = session and session.profile and session.profile.Data
+		local with = false
+		for q, st in inst.players do
+			with = with or (q ~= p and st ~= "fled" and q.Parent ~= nil and F.may(p, q))
+		end
+		if not data or not with then
+			return nil
+		end
+		local T3, now = Grade.TOGETHER, os.time()
+		local e = if type(data.evening) == "table" then data.evening else {}
+		local paid = tonumber(e.paid)
+		if paid and now - paid < T3.again then
+			return nil -- (this evening's is had)
+		end
+		local n = (if now - (tonumber(e.t) or 0) < T3.gap then tonumber(e.n) or 0 else 0) + 1
+		local pay = n >= T3.gates
+		data.evening = { n = if pay then 0 else n, t = now, paid = if pay then now else paid }
+		return { n = n, of = T3.gates, pay = pay or nil }
+	end
+
 	-- ── one party at once ──
+	F.toldOf = setmetatable({}, { __mode = "k" }) :: any -- (who has read that they are one party with a friend)
 	local function say(p: any, text: string)
 		S.pushTo(p, { notice = { key = "friendparty", level = "say", tone = "good", icon = "tab.crew", text = text } })
 	end
@@ -196,8 +247,10 @@ function WithFriends.install(L: any): any
 				end
 				C.gather(if crew then crew.leader else q.UserId, { q.UserId, p.UserId }, p.UserId)
 				if crewOf(p) then
-					say(p, "You and " .. nameOf(q) .. " are one party.")
-					say(q, nameOf(p) .. " is in your party.")
+					-- (and what the evening is for. server/Together has such a line for a party made by asking)
+					say(p, "You and " .. nameOf(q) .. " are one party." .. F.goal(p))
+					say(q, nameOf(p) .. " is in your party." .. F.goal(q))
+					F.toldOf[p], F.toldOf[q] = true, true
 					break
 				end
 			end

@@ -9,7 +9,7 @@
 		card:finish()      everything as it ends
 		card.done          it has all been shown
 	clear: server/HunterLive/ClearHaul.view: { grade, parts, par, seconds, streak, record, first,
-	       bonus = { grade, streak, first }, haul = { money, crystals, items = { gearId }, xpFrom, xpTo,
+	       bonus = { grade, streak, first, together }, haul = { money, crystals, items = { gearId }, xpFrom, xpTo,
 	       list = { { id?, kind, name, rank?, n, better?, wear? } } } }. No grade (you left, or lost it): the
 	       haul alone. A thing that beats what you have on (better) has EQUIP on it (UI/PutOn).
 	o: most = things shown by name (6), tall = the list scrolls inside this height
@@ -132,6 +132,9 @@ function HaulCard.new(parent: Instance, clear: any, o: any): any
 	end
 	if (clear.streak or 0) >= 2 then
 		table.insert(words, string.format("%d in a row%s", clear.streak, if b.streak then " +" .. b.streak else ""))
+	end
+	if b.together then
+		table.insert(words, string.format("Third together +%d", b.together))
 	end
 	if #words > 0 then
 		local line = text({ Name = "Bonus", Text = table.concat(words, "  ·  "), Size = UDim2.new(1, 0, 0, 16), TextColor3 = T.teal, TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 3, ZIndex = z, Parent = root })

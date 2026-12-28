@@ -15,6 +15,7 @@
 		"origin:id"                              unlock an origin
 		"boost:heal" / "boost:ahn:N" / "boost:mastery:N"      a boost for the current life
 		                                         (or the next one, if no life is going)
+		"gift:id"                                one of the pack's own (pack.store.GIFTS), the same way
 	`consumable = true` items can be bought again and again (rolls, Light, boosts).
 	`lunacy = N` (instead of a Robux id) prices an item in Lunacy: it's bought in game with
 	storeSpend, no Roblox prompt. Lunacy itself is sold for Robux (grants "lunacy:N").
@@ -99,6 +100,17 @@ function Store.install(S)
 			return false
 		end
 		local sim = S.sim
+		local own = string.match(boost, "^gift:([%w_]+)$")
+		if own then
+			local gift = packStore and packStore.GIFTS and packStore.GIFTS[own]
+			if not gift then
+				return true -- (no longer sold: drop it)
+			elseif gift.fits and gift.fits(sim, life) then
+				return false -- (this life can't use it: it waits)
+			end
+			gift.give(sim, life, report)
+			return true
+		end
 		local kind, amount = string.match(boost, "^([%w_]+):?(%d*)$")
 		amount = tonumber(amount) or 0
 		local result
@@ -165,12 +177,13 @@ function Store.install(S)
 			elseif kind == "origin" and rest then
 				data.unlocked = data.unlocked or {}
 				data.unlocked[rest] = true
-			elseif kind == "boost" and rest then
-				if applyBoost(data, rest, report) then
+			elseif (kind == "boost" or kind == "gift") and rest then
+				local what = if kind == "gift" then key else rest
+				if applyBoost(data, what, report) then
 					boosted = true
 				else
 					data.pendingBoosts = data.pendingBoosts or {}
-					table.insert(data.pendingBoosts, rest)
+					table.insert(data.pendingBoosts, what)
 				end
 			elseif kind then
 				data.cosmetics[key] = true
@@ -184,6 +197,22 @@ function Store.install(S)
 		return data.owned ~= nil and data.owned[key] == true
 	end
 
+	-- why the life that is going can't use this one yet (a gift of the pack's own), or nil
+	local function notFor(data, item): string?
+		local life = data.life
+		if not (life and life.alive) or not (packStore and packStore.GIFTS) then
+			return nil
+		end
+		for _, key in item.grants or {} do
+			local gift = packStore.GIFTS[string.match(key, "^gift:([%w_]+)$") or ""]
+			local why = gift and gift.fits and gift.fits(S.sim, life)
+			if why then
+				return why
+			end
+		end
+		return nil
+	end
+
 	-- the catalog as the client shows it
 	local function catalog(player: Player?, session)
 		local data = session.profile.Data
@@ -193,7 +222,7 @@ function Store.install(S)
 		for _, item in items do
 			local inLunacy = type(item.lunacy) == "number"
 			local ready = inLunacy or (item.id or 0) > 0
-			local reason = nil
+			local reason = notFor(data, item)
 			if item.random then
 				if restricted == nil then
 					restricted = randomRestricted(player, session)
@@ -258,6 +287,10 @@ function Store.install(S)
 		end
 		if not item.consumable and Store.owns(data, item.key) then
 			return { ok = false, error = "You already have that." }
+		end
+		local why = notFor(data, item)
+		if why then
+			return { ok = false, error = why }
 		end
 		if (data.lunacy or 0) < item.lunacy then
 			return { ok = false, error = string.format("You need %d %s (you have %d).", item.lunacy, S.Content.meta.premiumName or "Lunacy", data.lunacy or 0) }
