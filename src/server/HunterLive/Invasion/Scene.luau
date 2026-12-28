@@ -27,14 +27,20 @@ function Scene.install(I: any): any
 		local life = session and L.lifeOf(session)
 		local ch = player.Character
 		local r = life and life.r6
-		local gear = life and type(life.gear) == "table" and { weapon = life.gear.weapon, armor = life.gear.armor, feet = life.gear.feet } or nil
+		-- (everything on them, as the game's one recipe for a Hunter's body has it: Hunter/OneLook)
+		local PW = S.HunterLive and S.HunterLive.power
+		local fine, worn = nil, nil
+		if PW and PW.figureOf and session then
+			fine, r, worn = pcall(PW.figureOf, session)
+			r, worn = if fine then r else life and life.r6, if fine then worn else nil
+		end
 		return {
 			uid = player.UserId, name = player.DisplayName or player.Name,
 			class = ch and ch:GetAttribute("Class") or "fighter", path = ch and (ch:GetAttribute("CrownPath") or ch:GetAttribute("Subclass")) or nil,
 			rank = math.max(1, L.rankOf(session) or 1),
 			young = (life and tonumber(life.age) or 20) < 15 or nil,
-			-- (how they look, for a screen that is too far away to have their body)
-			look = if type(r) == "table" then r else nil, gear = gear,
+			-- (how they look and all they have on, for a screen that is too far away to have their body)
+			look = if type(r) == "table" then r else nil, worn = if type(worn) == "table" then worn else nil,
 			dealt = math.floor((ev.tally.rows[player] or { stage1 = 0 }).stage1),
 		}
 	end

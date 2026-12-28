@@ -690,6 +690,10 @@ function HunterLive.start(opts: any?)
 			-- (what the Gate arms and the Gate clothes do: client/GearFx)
 			(require(script.Parent.GearFx) :: any).play(d)
 			return
+		elseif kind == "gift" then
+			-- (what the four Monarchs left in their weapons)
+			(require(script.Parent.Invasion.Gifts) :: any).play(d, sound, fxRoot)
+			return
 		end
 		if kind == "ability" then
 			SkillFx.play(d)

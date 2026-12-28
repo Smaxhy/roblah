@@ -80,10 +80,10 @@ function Spoils.install(I: any): any
 			end
 			life.stash = life.stash or {}
 			table.insert(life.stash, id)
-			table.insert(pay.items, 1, { id = id, name = gear[id].name, text = string.format("%s left it behind. Hold it, and its three moves are yours.", ev.lord.name), color = f.color })
+			table.insert(pay.items, 1, { id = id, own = true, name = gear[id].name, text = string.format("Its power is %s. Hold it, and its three moves are yours.", Regalia.GIFT[ev.lord.id].name), color = f.color })
 		elseif gear[got.id] and sim:giveGear(life, got.id, {}) then
 			local text = if own < 5 then "Yours from A-rank on. Four pieces lend you its moves." else "Four pieces of it lend you its own three moves."
-			table.insert(pay.items, 1, { id = got.id, name = gear[got.id].name, text = text, color = f.color })
+			table.insert(pay.items, 1, { id = got.id, own = true, name = gear[got.id].name, text = text, color = f.color })
 		end
 		pay.own = got
 	end

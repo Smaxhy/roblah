@@ -57,6 +57,13 @@ roblox.implementMethod("Model", "PivotTo", function(self, cf)
 		end
 	end
 end)
+-- (a part has them too, when nobody moved its pivot)
+roblox.implementMethod("BasePart", "GetPivot", function(self)
+	return self.CFrame
+end)
+roblox.implementMethod("BasePart", "PivotTo", function(self, cf)
+	self.CFrame = cf
+end)
 -- the sun and the moon (Roblox works them out from ClockTime and GeographicLatitude: the sun
 -- rises in the east, +X, stands south, +Z, at noon in the north, and sets in the west)
 local function sunDirection(clock: number, latitude: number): any

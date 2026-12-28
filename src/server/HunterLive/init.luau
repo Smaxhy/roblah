@@ -1674,6 +1674,7 @@ function HunterLive.install(S)
 			crown = if Up and Up.wear then Up.wear.worn(session) else nil })
 		return look, o, wornAttr
 	end
+	PW.figureOf = figureOf -- (the star of the Monarch Invasion's scene, for a screen without their body)
 	-- (how many dodges in a row this body has: the build's, a level's)
 	function PW.dodgesOf(session: any, bl: any): number
 		return math.max(1, 2 + math.floor(bl.dodge or 0) + (if PW.perk(session, "dodge") then 1 else 0))
@@ -3438,6 +3439,7 @@ function HunterLive.install(S)
 			return if ok and st and st.stats then tonumber(st.stats[key]) or 0 else 0
 		end
 		PW.gear = require(script.GateGear).install(H, PW.traits)
+		;(require(script.Invasion.Gifts) :: any).install(H, PW.traits) -- (what the four Monarchs left in their weapons)
 		-- (what each Monarch alone can do, from the first class upgrade on)
 		PW.reigns = require(script.Reigns).install(PW, H, {
 			hurt = hurt, sessions = S.sessions, lifeOf = lifeOf,

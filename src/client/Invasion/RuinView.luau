@@ -6,7 +6,8 @@
 	thickest the ruin stands there. Then smoke, for as long as it lies there, also for whoever comes later. At
 	the end light runs up where its walls were, and it stands again as if nothing had happened.
 
-		ruin = { model, far, at, w, d, h, color, from, t0, falls }     it falls
+		ruin = { model, far, hung, brick, at, w, d, h, color, from, t0, falls }     it falls
+		                    (far: its plain shape for people a long way off; hung: signs and lamps on its walls)
 		back = { at, w, d, h }                                         it is whole again
 	Your own smoke: Hunter/Invasion/Hooks.particles.smoke.
 ]]
@@ -37,6 +38,13 @@ function RuinView.new(env: any): any
 		return h
 	end
 
+	local function straight(moves: { any })
+		for _, m in moves do
+			if m.thing.Parent then
+				pcall(m.thing.PivotTo, m.thing, m.first)
+			end
+		end
+	end
 	function it.on_ruin(_self: any, d: any)
 		local at, from = env.v3(d.at), env.v3(d.from)
 		local far = kit.far(at)
@@ -47,16 +55,22 @@ function RuinView.new(env: any): any
 		local wide = math.max(d.w, d.d)
 		local away = V(at.X - from.X, 0, at.Z - from.Z)
 		away = if away.Magnitude > 1 then away.Unit else V(1, 0, 0)
-		local model = d.model
-		local first = nil
-		if model and model.Parent and not kit.low() and far < 480 then
-			pcall(function()
-				first = model:GetPivot()
-			end)
+		local brick = d.brick == true
+		-- everything that is this building leans and sinks as one: the house, what hangs on it, and the plain
+		-- shape inside it that stands there for people far away (left standing, it was a grey box in the dust)
+		local moves: { any } = {}
+		if not kit.low() and far < 480 then
+			for _, thing in { d.model or false, d.far or false, unpack(d.hung or {}) } do
+				if typeof(thing) == "Instance" and thing.Parent then
+					local ok, first = pcall(thing.GetPivot, thing)
+					if ok then
+						table.insert(moves, { thing = thing, first = first })
+					end
+				end
+			end
 		end
 		local long = math.max(0.2, d.falls - d.t0)
-		local row = { model = model, first = first }
-		table.insert(leaning, row)
+		table.insert(leaning, moves)
 		local feet = nil
 		-- (it tips over the edge away from the blow, and goes down into the ground as it does)
 		local edge = F(at + away * wide * 0.3)
@@ -72,11 +86,16 @@ function RuinView.new(env: any): any
 				kit.sound(nil, "boss.debris", at, 0.8, 0.8)
 				kit.fx("shakeAt", at, 0.5, 260)
 			end
-			if first and model.Parent and t >= d.t0 then
+			if moves[1] and t >= d.t0 then
 				local lean = math.rad(11) * k ^ 1.6
 				local jitter = V(math.random() - 0.5, 0, math.random() - 0.5) * 0.7 * (1 - k * 0.4)
 				local down = V(0, -d.h * 0.62 * k ^ 2.2, 0)
-				model:PivotTo(F(jitter + down) * edge * CFrame.fromAxisAngle(axis, lean) * edge:Inverse() * first)
+				local go = F(jitter + down) * edge * CFrame.fromAxisAngle(axis, lean) * edge:Inverse()
+				for _, m in moves do
+					if m.thing.Parent then
+						m.thing:PivotTo(go * m.first)
+					end
+				end
 			end
 			if t < d.falls then
 				return nil
@@ -86,24 +105,28 @@ function RuinView.new(env: any): any
 			kit.sound(nil, "boss.avalanche", at, 1, 0.8)
 			kit.sound(nil, "boss.boom", at, 0.6, 0.8)
 			kit.fx("shakeAt", at, 0.75, 280)
-			for i = 1, if kit.low() then 4 else 11 do
+			for i = 1, if kit.low() then 4 else 9 do
 				local a = i * 2.399
 				local out = (V(math.cos(a), 0, math.sin(a)) + away * 0.6).Unit
 				local s = 2.4 + 5 * math.random()
-				local p = kit.piece({ name = "Fallen", size = V(s * 1.3, s * 0.6, s), cf = F(at), color = color:Lerp(Color3.new(0, 0, 0), 0.3 * math.random()), material = Enum.Material.Concrete, corner = i % 3 == 0 })
+				local p = kit.slab({ s = s, color = color, wall = true, material = if brick then Enum.Material.Brick else nil })
 				local r0, r1 = wide * 0.35, wide * (0.75 + 0.6 * math.random())
 				local top = d.h * (0.2 + 0.4 * math.random())
 				local spin = A(math.random() * 6, math.random() * 6, 0)
 				local fly = 0.9 + 0.5 * math.random()
+				local down = false
 				kit.run(function(age)
 					local q = math.clamp(age / fly, 0, 1)
-					p.CFrame = F(at + out * (r0 + (r1 - r0) * q) + V(0, top * (1 - q * q) + 0.6, 0)) * spin * A(q * 7, q * 5, 0)
-					if q >= 1 and not p:GetAttribute("Down") then
-						p:SetAttribute("Down", true)
-						kit.fx("dust", p.CFrame.Position, 1.4, 3)
-					end
-					if age > fly + 3 then
-						p:Destroy()
+					if not down then
+						-- (then it lies there, and goes under with the dust)
+						local spot = at + out * (r0 + (r1 - r0) * q)
+						p.set(F(spot + V(0, top * (1 - q * q) + s * 0.18, 0)) * spin * A(q * 7, q * 5, 0))
+						if q >= 1 then
+							down = true
+							kit.fx("dust", spot, 1.4, 3)
+						end
+					elseif age > fly + 2.4 then
+						p.crumble({ floor = at.Y, push = 0.4 })
 						return true
 					end
 					return nil
@@ -115,10 +138,8 @@ function RuinView.new(env: any): any
 			end
 			-- (somebody ran in, and the server left it standing: it stands straight again)
 			kit.later(1.1, function()
-				if first and model.Parent then
-					pcall(model.PivotTo, model, first)
-				end
-				local i = table.find(leaning, row)
+				straight(moves)
+				local i = table.find(leaning, moves)
 				if i then
 					table.remove(leaning, i)
 				end
@@ -223,10 +244,8 @@ function RuinView.new(env: any): any
 	end
 	function it.clear(_self: any)
 		-- (a tower that was still leaning when it was all called off stands straight again)
-		for _, row in leaning do
-			if row.first and row.model and row.model.Parent then
-				pcall(row.model.PivotTo, row.model, row.first)
-			end
+		for _, moves in leaning do
+			straight(moves)
 		end
 		table.clear(leaning)
 		table.clear(seen)

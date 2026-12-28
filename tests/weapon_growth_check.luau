@@ -481,8 +481,8 @@ function TRY.mercy()
 	return lost(m) > 0, "a heal struck the nearest foe"
 end
 for _, tr in Traits.LIST do
-	if tr.gate then
-		continue -- (each of those is tried in tests/gate_gear_check)
+	if tr.gate or tr.regal then
+		continue -- (each of those is tried in tests/gate_gear_check, the Monarchs' in tests/regal_gifts_check)
 	end
 	local w = hero(tr.id)
 	home()

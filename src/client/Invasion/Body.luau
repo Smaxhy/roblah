@@ -356,14 +356,22 @@ function Body.new(env: any): any
 				local a = i * 2.399
 				local out = V(math.cos(a), 0, math.sin(a))
 				local far, high, s = 16 + 46 * math.random(), 14 + 26 * math.random(), 2 + 4 * math.random()
-				local p = kit.piece({ name = "Slab", size = V(s * 1.4, s * 0.5, s * 1.1), cf = F(at), color = Color3.fromRGB(92, 94, 100), material = Enum.Material.Concrete, corner = i % 3 == 0 }) -- art: broken street
+				local p = kit.slab({ s = s * 1.25, color = Color3.fromRGB(78, 80, 86) }) -- art: broken street
 				local spin = A(math.random() * 6, math.random() * 6, 0)
 				local long = 1.1 + high / 34
+				local lies = false
 				kit.run(function(age)
 					local k = math.clamp(age / long, 0, 1)
-					p.CFrame = F(at + out * (8 + far * k) + V(0, high * 4 * k * (1 - k), 0)) * spin * A(age * 4, age * 3, 0)
-					if age > long + 1.6 then
-						p:Destroy()
+					if not lies then
+						local spot = at + out * (8 + far * k)
+						-- (as it comes down it falls flat, on whatever side is nearest)
+						p.set(F(spot + V(0, high * 4 * k * (1 - k) + s * 0.16, 0)) * spin * A(k * long * 4, k * long * 3, 0))
+						if k >= 1 then
+							lies = true
+							kit.fx("dust", spot, s * 0.4, 3)
+						end
+					elseif age > long + 1.2 + 0.05 * i then
+						p.crumble({ floor = at.Y, push = 0.4 })
 						return true
 					end
 					return nil
@@ -376,7 +384,7 @@ function Body.new(env: any): any
 			kit.sound(nil, "boss.roar", at + V(0, 30, 0), 1, 0.75)
 			kit.fx("shakeAt", at, 0.5, 300)
 			if env.Hud then
-				env.Hud:title(string.upper(L.title), string.upper(L.name), "\u{201C}" .. L.says.arrival .. "\u{201D}", 3.4, L.glow)
+				env.Hud:title(string.upper(L.title), string.upper(L.name), "\u{201C}" .. L.says.arrival .. "\u{201D}", 2.5, L.glow)
 			end
 		end)
 		kit.later(2.9, function()
@@ -601,7 +609,56 @@ function Body.new(env: any): any
 		_ = was
 		_ = late
 	end
+	-- WHAT IS RIGHT BEFORE THE LENS IS SEEN THROUGH: his cloak as you stand between his feet, a leg, a blade of
+	-- the red grass. (A scene has a lens of its own, and is left alone)
+	local LENS, THIN = 6, 0.78
+	local through: { [any]: boolean } = {}
+	local lensAt = 0
+	local function clearLens(all: boolean?)
+		for p in through do
+			through[p] = nil
+			pcall(function()
+				if p.LocalTransparencyModifier == THIN then
+					p.LocalTransparencyModifier = 0
+				end
+			end)
+		end
+		kit.lens(if all then nil else kit.eye(), LENS, THIN)
+	end
+	local function lens()
+		local t = os.clock()
+		if t < lensAt then
+			return
+		end
+		lensAt = t + 0.1
+		local s = env.state()
+		if s and s.name == "scene" then
+			clearLens(true)
+			return
+		end
+		clearLens()
+		local m = it:body()
+		local root = rootOf(m)
+		local eye = kit.eye()
+		if not root or (root.CFrame.Position - eye).Magnitude > 60 then
+			return
+		end
+		pcall(function()
+			for _, p in m:GetDescendants() do
+				if p:IsA("BasePart") and p.Transparency < 1 and p.LocalTransparencyModifier < 0.5 then
+					local q, half = p.CFrame:PointToObjectSpace(eye), p.Size / 2
+					local off = V(math.max(0, math.abs(q.X) - half.X), math.max(0, math.abs(q.Y) - half.Y), math.max(0, math.abs(q.Z) - half.Z))
+					if off.Magnitude < LENS then
+						p.LocalTransparencyModifier = THIN
+						through[p] = true
+					end
+				end
+			end
+		end)
+	end
+
 	function it.step(_self: any, dt: number)
+		lens()
 		if held then
 			held.t += dt
 			local k = smooth(held.t / math.max(0.01, held.long))
@@ -662,6 +719,7 @@ function Body.new(env: any): any
 			frame = nil
 		end
 		let()
+		clearLens(true)
 		it.undress()
 		fall, act, held, model = nil, nil, nil, nil
 	end

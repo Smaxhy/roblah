@@ -74,6 +74,11 @@ for _, t in Gate.TRAITS do
 	t.gate = true
 	table.insert(T.LIST, t)
 end
+-- (and what the Monarchs leave in theirs, one for each of the four: Hunter/Invasion/Regalia)
+local Regalia = require(script.Parent:WaitForChild("Invasion"):WaitForChild("Regalia")) :: any
+for _, t in Regalia.gifts() do
+	table.insert(T.LIST, t)
+end
 T.byId = {}
 for _, t in T.LIST do
 	T.byId[t.id] = t
@@ -140,7 +145,7 @@ for id, trait in Gate.TRAIT_OF do
 	T.WEAPON[id] = trait
 end
 -- (a fallen Monarch's: Hunter/Invasion/Regalia)
-for id, passive in (require(script.Parent:WaitForChild("Invasion"):WaitForChild("Regalia")) :: any).PASSIVE do
+for id, passive in Regalia.PASSIVE do
 	T.WEAPON[id] = passive
 end
 

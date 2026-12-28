@@ -13,8 +13,8 @@
 	  on                    a function of your own, called at that moment. It never stops the event: if it
 	                        breaks, the game says so once in the output and goes on
 
-	A wrong id never breaks anything: the event checks them once when the server starts, and plays the
-	game's own in its place. The shots of the scene and their times: docs/MONARCH_INVASION.md, "The scene".
+	A wrong id never breaks anything: every screen asks for all of them as the warning starts, a minute before
+	they are needed, says once in the output which one didn't come, and plays the game's own in its place. The shots of the scene and their times: docs/MONARCH_INVASION.md, "The scene".
 ]]
 
 return {

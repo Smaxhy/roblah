@@ -48,8 +48,14 @@ function Song.new(env: any): any
 			own.stop(1.5)
 			own = nil
 		end
-		if name and not own and kit.id("sounds", name) then
-			own = { name = name, stop = kit.hum(name, nil, nil, 0.55) }
+		local row: any = { name = name }
+		if name and not own and kit.id("sounds", name, function()
+			if own == row then
+				own = nil -- (it doesn't come: the game's own track for this form)
+			end
+		end) then
+			own = row
+			row.stop = kit.hum(name, nil, nil, 0.55)
 		end
 	end
 

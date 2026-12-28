@@ -610,6 +610,9 @@ function Invasion.install(L: any): any
 		local hum = ev.hum
 		if hum and (ev.phase == "stage1" or ev.phase == "stage2" or ev.phase == "ending") then
 			local hp = math.max(0, math.floor(hum.Health))
+			if ev.phase == "ending" and ev.outcome == "won" then
+				hp = 0 -- (it has fallen: whatever its body says as it goes)
+			end
 			if (hp ~= ev.sentHp or hum.MaxHealth ~= ev.sentMax) and now - (ev.hpAt or 0) >= 0.2 then
 				ev.sentHp, ev.sentMax, ev.hpAt = hp, hum.MaxHealth, now
 				I.tell({ hp = hp, max = math.floor(hum.MaxHealth), stage = ev.stage })
