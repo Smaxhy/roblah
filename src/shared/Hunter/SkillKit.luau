@@ -278,8 +278,17 @@ end
 function SkillKit.earlier(moves: { any }): { [string]: string }
 	MovePlay = MovePlay or require(script.Parent:WaitForChild("MovePlay"))
 	local order = table.clone(moves)
+	-- (of two as strong as each other a path's own move stays, never the weapon's: Thousand Arrows is what a
+	-- Marksman is there for)
 	table.sort(order, function(a, b)
-		return if a.tier ~= b.tier then a.tier > b.tier else (a.order or 0) > (b.order or 0)
+		if a.tier ~= b.tier then
+			return a.tier > b.tier
+		end
+		local x, y = a.subclass ~= nil, b.subclass ~= nil
+		if x ~= y then
+			return x
+		end
+		return (a.order or 0) > (b.order or 0)
 	end)
 	local out: { [string]: string } = {}
 	-- (by key and behaviour, so only those that could be alike are held together)

@@ -25,6 +25,7 @@ PLAYS.march = {
 		riders = { like = "wave", timing = "again", ask = "ride", def = { range = 25, width = 5.5, radius = 6, duration = 1.7 }, words = "Five riders drive everything ahead of them into one heap, and ride it down. Press: you ride with them." },
 		column = { ask = "walk behind", def = { duration = 9, range = 36, width = 7, radius = 9 }, words = "Eight walk in front of you and push foes back. Behind them you are safer. Press: they charge." },
 		waves = { ask = "send ranks", def = { duration = 8, range = 40, width = 5, radius = 20, count = 5 }, words = "A gate opens behind you. Rank after rank marches where you aim, and strikes harder for every foe that falls. Press: the rest go all at once." },
+		banner = { timing = "again", ask = "gather them", def = { duration = 12, range = 36, width = 6.5, radius = 14, count = 8, buffs = "dmg" }, words = "You plant a banner as tall as a house. Every blow you land brings one more knight to it, up to eight, and whoever stands by it hits harder. Press: all of them charge where you aim." },
 	},
 }
 
@@ -37,6 +38,7 @@ return {
 		["squire.court"] = "Four beasts, a press each: gather, stomp, dive, charge.",
 		["march.riders"] = "Riders drive foes into one heap. Press to ride along.",
 		["march.column"] = "Eight walk before you and shield you. Press: they charge.",
+		["march.banner"] = "Each blow brings a knight to your banner. Press: all charge.",
 		["march.waves"] = "Rank after rank marches where you aim. Press: all at once.",
 	} :: { [string]: string },
 	carry = { ["squire"] = true } :: { [string]: boolean },

@@ -369,8 +369,13 @@ function Watch.gate(R: any, o: any): any
 						end
 						if big then
 							A.tankBig += dt
-							if (big.target or big._after) == r or (big.mind and big.mind.target == r) then
-								A.tankHas += dt
+							-- (of several as big as the biggest any one will do: which of them stood first in the list
+							-- was chance, and counted against a Tanker who had its twin)
+							for _, m in foes do
+								if m.unaware ~= true and m.hum.MaxHealth >= bh * 0.98 and flat(R.at(m) - host).Magnitude < 45 and ((m.target or m._after) == r or (m.mind and m.mind.target == r)) then
+									A.tankHas += dt
+									break
+								end
 							end
 						end
 					end

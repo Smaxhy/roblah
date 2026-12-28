@@ -10,7 +10,7 @@ return function(gui,make,call,C,player,toast,mode)
  if mode=="friends" then
     require(script.Parent.UI:WaitForChild("FriendsPlay")).open(gui,call,{name="TravelDesk",mode=mode,toast=toast,meet=function(uid,close)
         local res=call("frGo",{uid=uid})
-        if res and res.ok then close() toast(res.toast or "You're with them.",C.good)
+        if res and res.ok then close() if not res.asked then toast(res.toast or "You're with them.",C.good) end
         elseif res and res.error then toast(res.error) end
     end})
     return

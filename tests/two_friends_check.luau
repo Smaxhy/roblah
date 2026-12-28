@@ -263,6 +263,7 @@ Rig.run(h, function()
 		told(kai, "KAI")
 		local a, b = at(me), at(kai)
 		check(went and a and b and (a - b).Magnitude < 40, "one press on his name, and she stands by him", a and b and (a - b).Magnitude or "she isn't in the city")
+		check(onScreen("You're with Kai") and onScreen("TO A GATE"), "and she is asked at once whether they want a Gate")
 		if not (at(me)) then
 			h.closeSheets()
 			h.press("Tile_CONTINUE")
@@ -311,6 +312,7 @@ Rig.run(h, function()
 		end, 15)
 		diary("JOIN came after " .. tostring(took))
 		check(took ~= nil and took < 2, "Mina has the line about it within two seconds", took)
+		check(not onScreen("TO A GATE"), "one question at a time: his Gate takes the other's place")
 		look("5-kai-at-a-gate")
 		told(me, "MINA")
 		told(kai, "KAI")
@@ -409,22 +411,36 @@ Rig.run(h, function()
 
 		print("7. what they find")
 		mark = #h.pushes
-		local chest = D.spawnChest(inst, room.layout.center + Vector3.new(6, 0, 0), room.layout.floorY, false)
+		-- (an enchanted one: there is a weapon in it for sure)
+		local chest = D.spawnChest(inst, room.layout.center + Vector3.new(6, 0, 0), room.layout.floorY, false, "enchanted")
 		D.openChest(chest, kai)
 		h.wait(0.8)
+		local mateGot = nil
+		for i = mark + 1, #h.pushes do
+			local e = h.pushes[i]
+			if e.player == me and type(e.payload) == "table" and e.payload.fx == "mateGot" then
+				mateGot = e.payload
+			end
+		end
+		check(mateGot and mateGot.item and mateGot.item.name and onScreen("Kai: " .. mateGot.item.name), "she sees at once what he found: " .. tostring(mateGot and mateGot.item and mateGot.item.name))
 		look("14-kai-opens-a-chest")
 		told(me, "MINA")
 		told(kai, "KAI")
 
 		print("8. to the end")
 		mark = #h.pushes
-		-- (every monster falls to one of the two, until the Gate is won)
-		local function win(g: any)
+		-- (every monster falls to one of the two, until the Gate is won. atBoss: something that happens in the boss's
+		-- hall while the boss is still up)
+		local function win(g: any, atBoss: (() -> ())?)
 			for _ = 1, 700 do
 				if g.done then
 					break
 				end
 				local now = g.rooms[g.at]
+				if atBoss and g.at >= #g.rooms and #(now.monsters or {}) > 0 then
+					atBoss()
+					atBoss = nil
+				end
 				for i, p in { me, kai } do
 					local hm = hum(p)
 					if D.of(p) == g and hm then
@@ -454,10 +470,30 @@ Rig.run(h, function()
 		told(kai, "KAI")
 		check(onScreen("Together: ") and onScreen(" monsters in "), "what the two of them did, together")
 		check(onScreen("NEXT GATE WITH KAI"), "the first button: NEXT GATE WITH KAI")
+		check(onScreen("1 of 3 Gates together tonight"), "and the evening's goal: 1 of 3 Gates together")
+		local best = D.group.bestOf(inst, kai)
+		check(best and onScreen(best.name), "Kai's best find by its name: " .. tostring(best and best.name))
+		-- (a small thank-you, both ways)
+		check(press("SAY THANKS"), "she says thanks")
+		h.wait(0.4)
+		check(onScreen("THANKED") and inst.thanks ~= nil and inst.thanks[me] == true, "once, and the server has it")
+		D.thank(kai)
+		D.thank(kai)
+		h.wait(0.4)
+		check(onScreen("SAYS THANKS") and onScreen("THANKED"), "and his thanks stand by his name")
+		-- (he opens the boss's hoard with her results up: his row says what was in it)
+		local purse = { [me] = S.sessions[me].profile.Data.life.money, [kai] = S.sessions[kai].profile.Data.life.money }
+		D.takeHoard(kai)
+		h.wait(1.2)
+		D.tell(inst)
+		h.wait(0.3)
+		best = D.group.bestOf(inst, kai)
+		check(best and onScreen(best.name), "his best find is said anew when he opens the hoard: " .. tostring(best and best.name))
+		look("15b-thanks")
 
 		print("9. again, with one press each")
 		mark = #h.pushes
-		-- (the boss's hoard, as the plate comes up over it: neither of them has opened theirs)
+		-- (the boss's hoard, as the plate comes up over it: she hasn't opened hers)
 		local function hoards(g: any, p: any): (number, number)
 			local n, opened = 0, 0
 			for _, c in g.chests or {} do
@@ -468,7 +504,7 @@ Rig.run(h, function()
 		end
 		local chests = inst.chests
 		local _, all = hoards(inst, me)
-		check(all > 0 and hoards(inst, me) == 0 and hoards(inst, kai) == 0, "the boss's hoard is still shut", all)
+		check(all > 0 and hoards(inst, me) == 0 and hoards(inst, kai) == all, "the boss's hoard is still shut for her", all)
 		check(press("NEXT GATE WITH KAI"), "Mina presses it")
 		h.wait(0.6)
 		look("16-ready")
@@ -486,7 +522,6 @@ Rig.run(h, function()
 		end
 		check(yes and yes[1] == "Mina", "Kai's button says that Mina comes with him", yes and table.concat(yes, ", "))
 		mark = #h.pushes
-		local purse = { [me] = S.sessions[me].profile.Data.life.money, [kai] = S.sessions[kai].profile.Data.life.money }
 		D.goOn(kai)
 		h.wait(3)
 		h.settle()
@@ -514,6 +549,7 @@ Rig.run(h, function()
 		told(me, "MINA")
 		local third = D.of(kai)
 		check(third and third ~= second and D.of(me) == second, "he is in the third; she is still reading")
+		check(onScreen("2 of 3 Gates together tonight. One more"), "2 of 3 together")
 		check(onScreen("JOIN KAI") and onScreen("Kai is in the next Gate"), "her button says JOIN KAI")
 		check(not onScreen("Kai is in a Gate"), "and no card says it again")
 		check(press("JOIN KAI"), "she presses it")
@@ -528,12 +564,36 @@ Rig.run(h, function()
 		end
 
 		print("11. home, and what next")
-		check(win(third), "the third Gate is won", third.state)
+		-- (Mina is on the floor as the boss falls, and nobody can help her up in a Gate that is over)
+		mark = #h.pushes
+		check(win(third, function()
+			hum(me).Health = 0
+			D.onDown(me)
+			h.wait(1)
+			check(third.players[me] == "down" and onScreen("You're down"), "Mina is down, with the boss still up", third.players[me])
+		end), "the third Gate is won", third.state)
+		h.wait(0.6)
+		check(third.players[me] == "in" and hum(me) and hum(me).Health > 0, "she is up again, beside Kai", third.players[me])
+		check(not onScreen("You're down"), "nothing on her screen says she is down")
+		look("19b-up-again")
+		told(me, "MINA")
 		h.wait(5)
 		mark = #h.pushes
+		for _, p in { me, kai } do
+			local c = third.clears and third.clears[p]
+			local e = S.sessions[p].profile.Data.evening
+			check(c and (c.bonus.together or 0) > 0 and e and e.n == 0 and e.paid ~= nil, "three together: " .. p.Name .. " has the evening's crystals", c and c.bonus.together)
+		end
+		check(onScreen("3 Gates together tonight: +"), "and reads it")
+		look("20-three-together")
 		D.leave(kai)
 		h.wait(0.6)
-		look("20-kai-has-left")
+		look("20b-kai-has-left")
+		local left = false
+		for _, w in words() do
+			left = left or w == "LEFT"
+		end
+		check(not left, "he was there to the end: his row doesn't say LEFT")
 		check(onScreen("NEXT GATE") and not onScreen("WITH KAI"), "Kai has gone home: the button is her own now")
 		told(me, "MINA")
 		D.leave(me)

@@ -3030,6 +3030,24 @@ end
 BEAT["overcast.dark"] = BEAT["arcway.arch"]
 BEAT["overcast.drop"] = BEAT["encore.slam"]
 BEAT["windwall.break"] = BEAT["encore.slam"]
+-- (client/PlayFxMagic7's: a lake, a storm of snow, a peak of ice, a chain of runes, three circles)
+BEAT["flood.rise"] = BEAT["arcway.arch"]
+BEAT["flood.gulp"] = BEAT["encore.slam"]
+BEAT["whiteout.blow"] = BEAT["arcway.arch"]
+BEAT["whiteout.shatter"] = BEAT["encore.slam"]
+BEAT["icepeak.peak"] = function(I, _d, R)
+	due(I)
+	again(I, feet(I, I.at), R, 1)
+end
+BEAT["icepeak.break"] = BEAT["encore.slam"]
+BEAT["runes.open"] = BEAT["arcway.arch"]
+BEAT["runes.last"] = BEAT["encore.slam"]
+BEAT["circles.fire"] = BEAT["prism.white"]
+BEAT["rink.freeze"] = BEAT["arcway.arch"]
+BEAT["rink.break"] = BEAT["encore.slam"]
+BEAT["liverod.great"] = BEAT["encore.slam"]
+BEAT["pools.clouds"] = BEAT["arcway.arch"]
+BEAT["pools.burst"] = BEAT["encore.slam"]
 BEAT["orbits.stars"] = BEAT["stormeye.ring"]
 BEAT["orbits.line"] = function(I, d, _R, W)
 	due(I)

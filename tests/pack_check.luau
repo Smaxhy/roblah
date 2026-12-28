@@ -32,7 +32,10 @@ for name in string.gmatch("\n" .. require("@lune/fs").readFile("src/client/PackM
 	ACTS[name] = 1
 end
 local BEFORE = { sleep = true, heap = true, sit = true, eat = true, scrap = true, guard = true, still = true, walk = true }
-local LEFT = { "PackAct", "PackAt", "Eyes", "Feint" }
+local LEFT = { "PackAct", "PackAt", "Eyes", "Feint", "Guarding" }
+local function leftOn(m: any, k: string): boolean
+	return m.model:GetAttribute(k) ~= nil and not (k == "Guarding" and (m.elite or m.boss or m.mid)) -- (theirs is another shield: HunterLive's strings)
+end
 
 -- how often a line was said to somebody, and what went to everybody
 local function said(word: string): number
@@ -121,7 +124,7 @@ for _, word in ranks do
 						buried[m] = false
 						F.dead += 1
 						for _, k in LEFT do
-							if m.model:GetAttribute(k) ~= nil then
+							if leftOn(m, k) then
 								F.left += 1
 								F.leftWhat = k .. " on " .. tostring(m.kind)
 							end
@@ -190,6 +193,8 @@ for round = 1, 2 do
 	local told0, heard0 = said("leader is down"), shown(function(d)
 		return d.what == "packfell"
 	end)
+	-- (once in a life, whenever it happens: on the way to this hall the walker may have struck one asleep already)
+	local caught0 = said("counts double")
 	local inst, room = hallOf(2, 300 + round * 17, 60)
 	check(room ~= nil, "a hall with a leader " .. round)
 	if room then
@@ -215,7 +220,8 @@ for round = 1, 2 do
 				m.hum.Health = m.hum.MaxHealth
 			end
 		end
-		local lay = crystals()
+		-- (counted as it falls: one that lies near enough to you is picked up by itself, a moment later)
+		local lay, stones = crystals(), 0
 		L.hum.Health = 0
 		local shaken, heavy, blows, ran = 0, 0, 0, 0
 		local swings = {}
@@ -226,6 +232,12 @@ for round = 1, 2 do
 		R.walk(inst, { seconds = 1, dt = 0.125, keep = 0.5, keepTo = 1, hold = function()
 			return "still"
 		end, onStep = function()
+			for p in crystals() do
+				if not lay[p] then
+					lay[p] = true
+					stones += 1
+				end
+			end
 			for _, m in room.monsters do
 				if m.shakenUntil and not m._shook then
 					m._shook = true
@@ -243,10 +255,6 @@ for round = 1, 2 do
 		check(heavy == shaken, "and they take more while they shake", heavy)
 		check(blows == 0, "nobody who has lost heart strikes " .. round, blows)
 		check(g.fell and g.first == true, "it fell first " .. round, tostring(g.first))
-		local stones = 0
-		for p in crystals() do
-			stones += if lay[p] then 0 else 1
-		end
 		check(stones >= 1, "and left its crystal " .. round, stones)
 		check(shown(function(d)
 			return d.what == "packfell"
@@ -271,7 +279,6 @@ for round = 1, 2 do
 			-- (at any moment of the monsters' own beat, four a second: a blow drawn back at one that sleeps counts
 			-- double, also when it stirs just before it lands)
 			local hrp = R.player.Character.HumanoidRootPart
-			local was2 = said("counts double")
 			local double, landed = 0, 0
 			one.hum.MaxHealth, one.hum.Health = 1e6, 1e6
 			for k, late in { 0, 0.07, 0.14, 0.21 } do
@@ -299,7 +306,7 @@ for round = 1, 2 do
 			end
 			check(landed == 4, "(the blows land) " .. round, landed)
 			check(double == landed and double > 0, "a blow on one that sleeps says that it counted double " .. round, double .. " of " .. landed)
-			check(said("counts double") == was2 + 1, "and that is told " .. round, said("counts double") - was2)
+			check(said("counts double") == caught0 + 1, "and that is told, once in this life " .. round, said("counts double") - caught0)
 		end
 	end
 	D.leave(R.player)
@@ -317,6 +324,40 @@ do
 	check(AI.open({ hum = m.hum }, 0, true) == 1, "nor anything without a pack")
 end
 
+-- (struck before its first beat, a quarter of a second after it came: it isn't one of them yet. It was given the
+-- start of one, kept it when the hall's mind went, and lay down to sleep with your blow in its side)
+do
+	D.salt = 915
+	local inst = R.enter({ rank = 2, class = "fighter", kind = "gate" })
+	local room = nil
+	R.walk(inst, { seconds = 40, dt = 0.125, keep = 0.5, keepTo = 1, onStep = function(_: number, _: number, r: any)
+		if r.state == "active" and r.formation and r.formation.list then
+			room = r
+			return "stop"
+		end
+		return nil
+	end })
+	check(room ~= nil, "(a hall to strike one in)")
+	if room then
+		local L, g = room.layout, room.formation
+		for _, m in room.monsters do
+			m.hum.Health = 0
+		end
+		local m = D.spawnInto(inst, room, V3.new(L.center.X, L.floorY, L.center.Z), "goblin", { wave = 1 })
+		g.awake, g.born = nil, env.now()
+		m.hum.Health -= 1
+		local cf = m.model.PrimaryPart.CFrame
+		AI.round(m, cf.Position - cf.LookVector * 4, env.now())
+		check(m.model:GetAttribute("PackAct") == nil, "one struck the moment it comes isn't one of the pack yet", m.model:GetAttribute("PackAct"))
+		R.player.Character.HumanoidRootPart.CFrame = R.CF.new(L.center.X + 60, L.floorY + 3, L.center.Z)
+		R.tick(0.3)
+		R.tick(0.3)
+		check(m.unaware == false, "and it doesn't go to sleep on it", tostring(m.unaware))
+	end
+	D.leave(R.player)
+	R.tick(0.2)
+end
+
 -- ══ 4 · A FAULT IN ITS MIND: the hall fights on as it did before there was one ══
 for _, fault in { "waits", "tick", "before", "sign" } do
 	local real = Pack[fault]
@@ -327,15 +368,25 @@ for _, fault in { "waits", "tick", "before", "sign" } do
 	local first = #R.hits
 	D.salt = 911
 	local inst = R.enter({ rank = 2, class = "fighter", kind = "gate" })
-	local cleared, left, begun = false, 0, 0
+	local cleared, left, begun, what = false, 0, 0, ""
+	local stood = 0
 	R.walk(inst, {
 		seconds = 75, dt = 0.125, keep = 0.35, keepTo = 0.95,
-		onStep = function(_: number, _: number, room: any)
+		-- (the Hunter lets them come and stands there till one of them strikes: put down on the way, a hall of weak
+		-- ones struck nobody one time in six, and that says nothing about them)
+		hold = function(inst_: any, room: any)
+			return if room.state == "active" and D.insideRoom(room.layout, R.player.Character.HumanoidRootPart.CFrame.Position) and #R.hits == first and begun == 0 and stood < 30 then "still" else nil
+		end,
+		onStep = function(_: number, dt: number, room: any)
+			stood += if room.state == "active" then dt else 0
 			for _, m in room.monsters or {} do
 				begun = math.max(begun, m.blows or 0)
 				if room.formation and room.formation.plain and m.hum.Health > 0 then
 					for _, k in LEFT do
-						left += if m.model:GetAttribute(k) ~= nil then 1 else 0
+						if leftOn(m, k) then
+							left += 1
+							what = string.format("%s: %s = %s", m.kind, k, tostring(m.model:GetAttribute(k)))
+						end
 					end
 				end
 			end
@@ -347,7 +398,7 @@ for _, fault in { "waits", "tick", "before", "sign" } do
 	check((AI.dulled or 0) >= 1 or fault == "sign", "a fault in `" .. fault .. "` is noticed", AI.dulled)
 	check(cleared, "a fault in `" .. fault .. "`: the hall is fought, and cleared")
 	check(#R.hits > first or begun > 0, "a fault in `" .. fault .. "`: they still strike", #R.hits - first)
-	check(left == 0, "a fault in `" .. fault .. "`: nothing of the pack is left on them", left)
+	check(left == 0, "a fault in `" .. fault .. "`: nothing of the pack is left on them", if left == 0 then left else left .. " " .. what)
 	D.leave(R.player)
 	R.tick(0.2)
 end
@@ -357,24 +408,46 @@ AI.dulled = nil
 do
 	D.salt = 77
 	local inst = R.enter({ rank = 3, class = "fighter", kind = "gate" })
-	local B = { asleep = 0, crown = 0, t = 0 }
+	local B = { asleep = 0, crown = 0, t = 0, helpers = {}, n = 0, own = 0, turn = 0, over = 0, called = false }
 	R.walk(inst, {
-		seconds = 150, dt = 0.125, keep = 0.5, keepTo = 1, boss = true,
+		seconds = 170, dt = 0.125, keep = 0.5, keepTo = 1, boss = true,
 		onStep = function(_: number, dt: number, room: any)
 			if room.kind == "boss" and room.state == "active" and inst.boss then
 				B.t += dt
+				local g = room.formation
 				for _, m in room.monsters do
 					B.asleep += if m.unaware == true then 1 else 0
-					B.crown += if m.boss and m.model:GetAttribute("PackLead") then 1 else 0
+					B.crown += if m.model:GetAttribute("PackLead") then 1 else 0
+					if not m.boss and D.hpOf(m) > 0 and not B.helpers[m] then
+						B.helpers[m] = true
+						B.n += 1
+						B.own += if m.formation == g then 1 else 0
+					end
 				end
-				return if B.t > 6 then "stop" else nil
+				-- (a new phase: its helpers come)
+				if B.t > 4 and not B.called then
+					B.called = true
+					inst.boss.m.hum.Health = inst.boss.m.hum.MaxHealth * 0.6
+				end
+				local T = g and g[R.player] and g[R.player].turns
+				if T then
+					local k = 0
+					for o in T.on do
+						k += 1
+						B.turn += if B.helpers[o] then 1 else 0
+					end
+					B.over = math.max(B.over, k - math.max(table.unpack(AI.Pack.ON)))
+				end
+				return if B.t > 6 and B.turn > 0 or B.t > 24 then "stop" else nil
 			end
 			return nil
 		end,
 	})
 	check(B.t > 3, "a boss's hall", B.t)
 	check(B.asleep == 0, "nobody sleeps beside a boss", B.asleep)
-	check(B.crown == 0, "a boss needs no crown", B.crown)
+	check(B.crown == 0, "and nobody there needs a crown", B.crown)
+	check(B.n > 0 and B.own == B.n, "those who come to its side are one pack", B.own .. " of " .. B.n)
+	check(B.turn > 0 and B.over <= 0, "and strike in turns, so that you can read the boss", B.turn)
 	D.leave(R.player)
 end
 local _ = V3, S, flat

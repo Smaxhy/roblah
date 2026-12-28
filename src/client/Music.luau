@@ -34,6 +34,7 @@ Music.LOAD_WAIT = 5 -- seconds a track may take before another of the same mood 
 Music.STING_WAIT = 2.5 -- (a win's fanfare that comes later than this is left out)
 Music.REMEMBER = 6 -- the last few tracks, not picked again while there is another
 Music.RESUME = 240 -- a place you left this long ago or less goes on where its track was
+Music.SILENT = 5 -- in a Gate or a fight it is never quiet for longer than this, whatever went wrong
 
 local Score: any = nil
 local cfg: any = {}
@@ -63,6 +64,9 @@ local refused: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any --
 local openingSince: number? = nil
 local talkUntil = 0
 local groupTween: any = nil
+local dipLevel, dipTill = 1, 0 -- how low a heavy blow has put it, and until when the next one may not
+local silentAt: number? = nil -- nothing sounds where something should, since then
+local good: { [string]: string } = {} -- tracks that have played on this device -> what for
 
 -- ── the table ───────────────────────────────────────────────────────────────
 local function score(): any
@@ -90,6 +94,10 @@ end
 local function isFight(name: string?): boolean
 	local def = defOf(name)
 	return def ~= nil and def.kind == "fight"
+end
+-- (a place or a moment that is never without music)
+local function through(def: any): boolean
+	return def ~= nil and (def.through == true or def.kind == "fight")
 end
 -- (the owner's upload for this cue, if its number is set)
 local function trackOf(key: string): any
@@ -328,6 +336,10 @@ local function begin(p: any, t: any)
 	bad[t.key] = nil
 	chosen[p.cue] = nil
 	heard(t.key)
+	local what = defOf(p.cue)
+	if what then
+		good[t.key] = what.kind
+	end
 	-- (both: Play starts from the last second a script has set)
 	pcall(function()
 		t.sound.TimePosition = t.from
@@ -416,7 +428,11 @@ local function change(to: string?)
 		key, from = back.key, back.pos
 	end
 	if def.kind == "bed" then
-		if wasFight then
+		if through(def) then
+			-- (a Gate: the walk comes in under the fight's last seconds)
+			ask(to :: string, { key = key, from = from, out = if wasFight then 3.5 else cfg.fade or 2.5, into = if wasFight then 3 else cfg.fade or 2.5 })
+			return
+		elseif wasFight then
 			-- room to breathe after a fight
 			forget()
 			hush(3.5)
@@ -440,7 +456,10 @@ local function ended()
 		hush(1)
 		return
 	end
-	if def.kind == "bed" then
+	if def.kind == "bed" and through(def) then
+		left[cue :: string] = nil
+		ask(cue :: string, { out = 2, into = 2 })
+	elseif def.kind == "bed" then
 		left[cue :: string] = nil
 		hush(0.4)
 		restUntil = os.clock() + between(def.rest)
@@ -455,7 +474,8 @@ local function endSting()
 	local to = wanted()
 	local def = defOf(to)
 	if def and def.kind == "bed" then
-		local after = restUntil
+		-- (in a Gate the walk follows on the last note of a win: there is still a hoard to pick up)
+		local after = if through(def) then 0 else restUntil
 		cue = to
 		hush(2)
 		restUntil = math.max(after, os.clock())
@@ -486,9 +506,62 @@ local function bus(to: number, seconds: number)
 	end)
 end
 local function dips()
-	if talkUntil > 0 and os.clock() >= talkUntil then
+	local now = os.clock()
+	if talkUntil > 0 and now >= talkUntil then
 		talkUntil = 0
 		bus(1, 0.8)
+	elseif talkUntil == 0 and now > dipTill + 0.5 and group.Volume < 0.99 then
+		-- (nobody speaks and no blow holds it down: it is never left low)
+		bus(1, 0.4)
+		dipTill = now
+	end
+end
+
+-- a Gate or a fight with nothing to hear: whatever the reason was, something plays again. First what
+-- fits; if that won't come, a track that has played on this device before
+local function neverSilent(now: number)
+	local def = defOf(cue)
+	if not through(def) or sting or (voice and playing(voice)) then
+		silentAt = nil
+		return
+	end
+	silentAt = silentAt or now
+	if now - (silentAt :: number) < Music.SILENT then
+		return
+	end
+	silentAt = now
+	restUntil = 0
+	local key: string? = nil
+	local function free(k: string): boolean
+		return good[k] ~= nil and trackOf(k) ~= nil and not (pending and pending.asked[k])
+	end
+	-- (the one heard last is the surest to be there still; then the others, its own kind first)
+	for i = #recent, 1, -1 do
+		if free(recent[i]) then
+			key = recent[i]
+			break
+		end
+	end
+	if not key then
+		for k, kind in good do
+			if free(k) and (key == nil or kind == def.kind) then
+				key = k
+			end
+		end
+	end
+	if pending then
+		if key then
+			try(pending, key)
+		else
+			-- (nothing has ever loaded: everything may be asked for again)
+			table.clear(bad)
+			forget()
+		end
+	elseif key then
+		bad[key] = nil
+		ask(cue :: string, { key = key, out = 0.3, into = 0.5 })
+	else
+		table.clear(bad)
 	end
 end
 
@@ -515,6 +588,7 @@ function Music.step()
 	if moment and now >= moment.over then
 		moment = nil
 	end
+	neverSilent(now)
 	-- (a life's mood holds a while before it may change)
 	if nextMood and (now - moodAt >= (cfg.hold or 90) or not voice) then
 		mood, nextMood, moodAt = nextMood, nil, now
@@ -562,6 +636,7 @@ function Music.step()
 		elseif sting.begun and (now >= sting.over or (voice and now - voice.at > 1 and not playing(voice))) then
 			local def = defOf(sting.cue)
 			restUntil = now + (def and def.after or 8)
+			-- (its last note is over: what follows doesn't wait)
 			endSting()
 		else
 			return
@@ -580,17 +655,19 @@ function Music.step()
 		if now >= restUntil then
 			local back = left[want :: string]
 			local resume = back and now - back.at < Music.RESUME and usable(back.key)
-			ask(want :: string, { key = if resume then back.key else nil, from = if resume then back.pos else nil, out = 0.5, into = if isFight(want) then 0.35 else 3 })
+			local soon = through(defOf(want)) and not isFight(want)
+			ask(want :: string, { key = if resume then back.key else nil, from = if resume then back.pos else nil, out = 0.5, into = if isFight(want) then 0.35 elseif soon then 1.5 else 3 })
 			left[want :: string] = nil
 		end
 		return
 	end
 	-- the end of a track (a fight's next one comes in over its last seconds)
 	local at, whole = position(voice), lengthOf(voice)
-	local tail = if isFight(want) then 2.5 else 0.3
+	local runsOn = through(defOf(want))
+	local tail = if runsOn then 2.5 else 0.3
 	if at >= whole - tail or (now - voice.at > 1.5 and not playing(voice)) then
 		ended()
-	elseif isFight(want) and at >= whole - 20 and not chosen[want :: string] then
+	elseif runsOn and at >= whole - 20 and not chosen[want :: string] then
 		Music.prepare(want)
 	end
 end
@@ -740,17 +817,26 @@ function Music.state(): any
 	return { cue = cue, key = voice and voice.key, pos = voice and position(voice), pending = pending ~= nil, resting = voice == nil and restUntil > os.clock(), sting = sting and sting.cue, scene = scene, mood = mood }
 end
 
--- a heavy blow, a boss's new phase: the music dips under it and comes back over `seconds`
+-- a heavy blow, a boss's new phase: the music dips under it and comes back over `seconds`. Blows that
+-- fall one on another are one dip, and after it the music is itself again for as long as the dip was:
+-- somebody who strikes ten times a second still hears it
 local duckToken = 0
 function Music.duck(amount: number, seconds: number)
 	local g = group
 	if not g then
 		return
 	end
+	local now = os.clock()
+	local full = if talkUntil > now then 0.5 else 1
+	local to = math.clamp(full * (1 - amount), 0.35, 1)
+	if now < dipTill and to > dipLevel - 0.15 then
+		return
+	end
 	duckToken += 1
 	local mine = duckToken
-	local full = if talkUntil > os.clock() then 0.5 else 1
-	bus(math.clamp(full * (1 - amount), 0.2, 1), 0)
+	-- (a deeper one may cut in, but the time to come back is still counted from the first)
+	dipLevel, dipTill = to, math.max(dipTill, now + seconds + math.clamp(seconds, 0.4, 2))
+	bus(to, 0)
 	task.delay(math.max(0.08, seconds * 0.35), function()
 		if mine ~= duckToken or not g.Parent then
 			return

@@ -957,9 +957,9 @@ local GROUP_TEAM = {
 	{ name = "Bae Tae-oh", userId = 9004, rank = 1, class = "mage", hp = 140, maxHp = 210, state = "in", carried = 3 },
 }
 local GROUP_RESULTS = {
-	{ name = "Han Jae-won", userId = 9001, rank = 4, kills = 17, dealt = 21840, taken = 2610, money = 24, chests = 3, crystals = 2, weapons = 1, potions = 1, xp = 374, downs = 0, revives = 1, state = "in", bonus = { money = 8, carried = 1, xp = 34 } },
-	{ name = "Seo Ye-rin", userId = 9002, rank = 4, kills = 8, dealt = 9120, taken = 840, money = 19, chests = 3, crystals = 1, weapons = 0, potions = 2, xp = 374, downs = 0, revives = 2, state = "in", bonus = { money = 8, carried = 1, xp = 34 } },
-	{ name = "Seo-yun Han", userId = 9003, rank = 3, kills = 14, dealt = 18760, taken = 1420, money = 9, chests = 3, crystals = 2, weapons = 0, potions = 1, xp = 170, downs = 1, revives = 0, state = "in", carried = 50, me = true },
+	{ name = "Han Jae-won", userId = 9001, rank = 4, kills = 17, dealt = 21840, taken = 2610, money = 24, chests = 3, crystals = 2, weapons = 1, potions = 1, xp = 374, downs = 0, revives = 1, state = "in", best = { name = "Enchanted Storm Cleaver", rank = 5 }, bonus = { money = 8, carried = 1, xp = 34 } },
+	{ name = "Seo Ye-rin", userId = 9002, rank = 4, kills = 8, dealt = 9120, taken = 840, money = 19, chests = 3, crystals = 1, weapons = 0, potions = 2, xp = 374, downs = 0, revives = 2, state = "in", thanks = true, bonus = { money = 8, carried = 1, xp = 34 } },
+	{ name = "Seo-yun Han", userId = 9003, rank = 3, kills = 14, dealt = 18760, taken = 1420, money = 9, chests = 3, crystals = 2, weapons = 0, potions = 1, xp = 170, downs = 1, revives = 0, state = "in", best = { name = "Crystal Longsword", rank = 3 }, carried = 50, me = true },
 	{ name = "Bae Tae-oh", userId = 9004, rank = 1, kills = 4, dealt = 2310, taken = 340, money = 1, chests = 2, crystals = 0, weapons = 0, potions = 0, xp = 85, downs = 0, revives = 0, state = "fled", carried = 25 },
 }
 -- the HUD a few frames on (the live client steps it; the rig doesn't)
@@ -971,7 +971,8 @@ end
 -- the group view on the HUD: the tracker (carried, the fork), the team, the party list
 -- (what a party's clear pays you, over the list of its Hunters: the tallest the results plate gets)
 local GROUP_CLEAR = {
-	grade = "A", parts = { time = 1, hits = 0.7, falls = 1 }, par = 700, seconds = 611, streak = 3, record = true, bonus = { grade = 5, streak = 2 },
+	grade = "A", parts = { time = 1, hits = 0.7, falls = 1 }, par = 700, seconds = 611, streak = 3, record = true, bonus = { grade = 5, streak = 2, together = 27 },
+	evening = { n = 3, of = 3, pay = true },
 	haul = { money = 9, crystals = 2, items = { "w_crystal_longsword_1" }, xpFrom = 5200, xpTo = 5370, list = { { id = "w_crystal_longsword_1", kind = "weapon", name = "Crystal Longsword", rank = 3, n = 1 } } },
 }
 -- (the powers a Gate gave, for its results plate: five is the most an A-rank Gate gives)
@@ -2626,6 +2627,41 @@ local STATES = {
 		end,
 	},
 	{
+		name = "combat-next",
+		note = "GATE CLEARED, alone: NEXT GATE is the first button, with its rank and its danger; the two others under or beside it.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "won")
+			hud:powers(GATE_POWERS)
+			local d = table.clone(hud.s.summary or hud.s.dungeon)
+			d.clear = table.clone(GROUP_CLEAR)
+			d.clear.evening, d.clear.bonus = nil, { grade = 5, streak = 2 }
+			d.next = { rank = "B", word = "High", yes = {}, others = {} }
+			hud:summary(d)
+			stepHud(hud, 400)
+			h.assert(h.findText("NEXT GATE") ~= nil and h.has("Continue") and h.has("MyLife"), "the three ways on")
+		end,
+	},
+	{
+		name = "combat-group-next",
+		note = "GATE CLEARED together: the third Gate of the evening and what it pays, SAY THANKS, what each found by its name, and NEXT GATE WITH the one who leads.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "raid")
+			hud:powers(GATE_POWERS)
+			local two = { table.clone(GROUP_RESULTS[2]), table.clone(GROUP_RESULTS[3]) }
+			two[1].bonus, two[2].carried = nil, nil
+			hud.s.found = { items = {}, words = { "Your weapon gets its second star, free." } }
+			groupDungeon(hud, { state = "won", carried = false, fork = false, results = two, clear = GROUP_CLEAR, summary = { kills = 22, seconds = 611, dealt = 27880, taken = 2260 }, next = { rank = "B", word = "High", lead = "Seo Ye-rin", yes = {}, others = { "Seo Ye-rin" } }, room = { index = 4, count = 4, kind = "boss", name = "The boss room", left = 0, total = 1 } })
+			stepHud(hud, 400)
+			h.assert(h.findText("NEXT GATE WITH SEO YE-RIN") ~= nil and h.has("Thanks") and h.findText("SAYS THANKS") ~= nil, "the party's plate says who goes along, and thanks")
+			-- (nothing of the fight shows behind a phone's results)
+			h.assert(hud.wide or hud.h < 520 or (not h.visible(h.find("Vitals")) and not h.visible(hud.tracker)), "the health bar and the Gate's corner are out of the way")
+		end,
+	},
+	{
 		name = "combat-lost",
 		note = "Fallen inside a Gate: the end of the raid.",
 		pack = "BitLeveling",
@@ -2782,7 +2818,7 @@ local STATES = {
 	},
 	{
 		name = "combat-group-six",
-		note = "Six Hunters out of a Gate (the most a party takes), two with display names as long as Roblox allows: every row's tags (YOU, CARRIED, PULLED OUT, DOWN, LEFT) stay clear of the numbers, and the six fit.",
+		note = "Six Hunters out of a Gate (the most a party takes), two with display names as long as Roblox allows: every row's tags (YOU, CARRIED, PULLED OUT, DOWN, LOST CONNECTION) stay clear of the numbers, and the six fit.",
 		pack = "BitLeveling",
 		after = States.combatOff,
 		run = function(h)
@@ -2792,7 +2828,7 @@ local STATES = {
 				table.insert(six, table.clone(r))
 			end
 			six[3].state = "fled" -- (you: carried, and out before the end)
-			six[4].state = "gone" -- (Bae Tae-oh: carried, and left the game)
+			six[4].state = "away" -- (Bae Tae-oh: carried, and lost the connection: the longest tag there is)
 			table.insert(six, { name = "MoonlitWanderer_2026", userId = 9005, rank = 5, kills = 21, dealt = 30410, taken = 3120, money = 31, chests = 4, crystals = 3, weapons = 1, potions = 0, xp = 420, downs = 0, revives = 2, state = "in", bonus = { money = 8, carried = 1, xp = 34 } })
 			table.insert(six, { name = "Quietstep_Archivist", userId = 9006, rank = 2, kills = 2, dealt = 1180, taken = 960, money = 0, chests = 1, crystals = 0, weapons = 0, potions = 3, xp = 40, downs = 2, revives = 0, state = "down", carried = 25 })
 			hud:powers(GATE_POWERS)

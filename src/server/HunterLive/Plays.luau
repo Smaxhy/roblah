@@ -2704,6 +2704,12 @@ function Plays.install(H: any): any
 			for _, p in list do
 				H.healPlayer(p, c.ab.heal)
 			end
+			-- (and the party's own Hunters, who bleed like anybody)
+			if c.ab.allies then
+				for _, r in H.npcAlliesIn(c.root.Position, 22) do
+					H.healNpc(r, c.ab.heal)
+				end
+			end
 		end
 		-- (one that breaks says so once and leaves the Hunter free to act)
 		local ok, err = pcall(fn, c, c.ab, c.ab.form)
