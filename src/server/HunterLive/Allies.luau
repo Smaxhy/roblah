@@ -766,14 +766,22 @@ function Allies.install(L: any): any
 		local reach = cls.reach + (target.def.size or 1) * 2
 		-- a Tanker takes the biggest one, and takes it back when it looks away
 		if class == "tanker" and r.holdOf ~= target then
-			r.holdOf, r.holdAt = target, math.min(r.holdAt or 0, now + 0.8) -- (the last one fell: the next is taken soon)
+			r.holdOf, r.holdAt = target, math.min(r.holdAt or 0, now + 0.4) -- (the last one fell: the next is taken soon)
 		end
-		if class == "tanker" and dist < 26 and now >= (r.holdAt or 0) and mind.heldBy(target, now) ~= r then
+		-- (it shouts across half a hall: the big one comes to it, instead of having you first)
+		if class == "tanker" and dist < 36 and now >= (r.holdAt or 0) and mind.heldBy(target, now) ~= r then
 			local pv = provoked[target]
 			if not (pv and pv.player and pv.untilT > now) then
 				r.holdAt = now + 4
 				provoked[target] = { responder = r, untilT = now + 5.5 }
 				r.holds = (r.holds or 0) + 1
+				-- (the next biggest hears it too, unless it is at you already: when the first falls that one is on the
+				-- Tanker, and not on its way to you)
+				local two = st and mind.biggest(st, r, target)
+				local pv2 = two and provoked[two]
+				if two and (two.model.PrimaryPart.Position - pos).Magnitude < 36 and not (pv2 and pv2.untilT > now) then
+					provoked[two] = { responder = r, untilT = now + 4.5 }
+				end
 				mind.pose(r, "taunt")
 			end
 		end
@@ -860,7 +868,7 @@ function Allies.install(L: any): any
 		end
 		-- 6. a move of its own, every 8 to 12 seconds (AllyMoves): what its skill always dealt, by the
 		-- plays its class really has
-		if own.cast(r, moves, o) then
+		if now >= (r.showsTill or 0) and own.cast(r, moves, o) then -- (one that is just showing you something finishes that)
 			if class == "tanker" then
 				for _, m in monstersNear(r, pos, 26) do
 					provoked[m] = { responder = r, untilT = now + 4.5 }

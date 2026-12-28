@@ -611,6 +611,7 @@ that losses hit harder.
 ### Milestones
 `always = true` on an event (with `once = true`) means it fires whenever it's eligible, on top of
 the random roll. Use it for the world's turning points.
+`rests = true` beside it: a small card, left out of the lives right after one that had it (`life.stale`).
 
 ### Game modes (`pack.modes` in `init.luau`)
 `{ id, name, tagline, desc, color, era, unlock = { record, pass, light }, start = { age, form,
