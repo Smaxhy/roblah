@@ -51,7 +51,7 @@ The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Sec
 
 ### Playing together
 - DONE: Friends get a server of their own; the party plays on its highest difficulty; NPC guilds, your own guild with a logo and a name.
-- NOW: The second part: what an evening together pays, saying thanks, a friend's best find.
+- DONE: Three Gates in one evening with a friend pay extra crystals; SAY THANKS; you read what your friend found; the win is yours too if you were down when the boss died.
 
 ### Scenes
 - DONE: The opening, boss scenes with made places, camera and animation. TEST.

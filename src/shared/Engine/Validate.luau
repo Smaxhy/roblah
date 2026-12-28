@@ -17,7 +17,7 @@ local Validate = {}
 --   family  a day your family will talk of    loss    someone, or something, is gone
 --   wonder  rare and good, once in a life     crown   a rank, a class, a Monarch: power
 local SPECIAL = { story = 1, turn = 1, family = 1, loss = 1, wonder = 1, crown = 1 }
-local EVENT_KEYS = { id = 1, title = 1, text = 1, weight = 1, once = 1, cooldown = 1, tags = 1, when = 1, result = 1, choices = 1, source = 1, codex = 1, always = 1, dialogue = 1, art = 1, story = 1, lucky = 1, unlucky = 1, draws = 1, thread = 1, cutscene = 1, social = 1, terms = 1, episode = 1, step = 1, theme = 1, special = 1, rare = 1, scene = 1, focus = 1, dread = 1, partyCard = 1,
+local EVENT_KEYS = { id = 1, title = 1, text = 1, weight = 1, once = 1, cooldown = 1, tags = 1, when = 1, result = 1, choices = 1, source = 1, codex = 1, always = 1, rests = 1, dialogue = 1, art = 1, story = 1, lucky = 1, unlucky = 1, draws = 1, thread = 1, cutscene = 1, social = 1, terms = 1, episode = 1, step = 1, theme = 1, special = 1, rare = 1, scene = 1, focus = 1, dread = 1, partyCard = 1,
 	-- a card you play instead of read (Engine/Scenes); street: it can come up while you walk the city
 	play = 1, street = 1,
 	-- (pack.variety) `group`: one of several ways to tell one moment, once a life; `takesSlot`: a
@@ -367,6 +367,9 @@ function Validate.run(pack)
 		end
 		if e.always and not e.once then
 			err(tostring(e.id), "always = true needs once = true, or it fires every year")
+		end
+		if e.rests and not e.always then
+			err(tostring(e.id), "rests = true only means something beside always = true")
 		end
 	end
 

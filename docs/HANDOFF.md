@@ -2204,7 +2204,7 @@ A card can be played instead of read (`Engine/Scenes.luau`, `Engine/Hands.luau`;
 - Checks: `tests/scenes_check`, `tests/tales_check [lives] [seed]`, `tests/street_tale_check`,
   `tests/played_card_check pc|phone`, `tests/special_card_check`, `tests/special_lives_check [lives]`.
 
-## 29. Half done, kept on branches of their own (27 December, night)
+## 29. Half done, kept on branches of their own (28 December)
 
 What each branch still holds that isn't in the game. `docs/HANDOFF.md` on the branch itself is newer than this list.
 
@@ -2213,12 +2213,13 @@ What each branch still holds that isn't in the game. `docs/HANDOFF.md` on the br
   `scaling_check`, `abilities_check casts`.
 - **claude/wip-r-life**: 22 moves of the fighters, tanks and assassins that were twins of another one (Timberfall is a
   tree you fell, the Moving Fortress a castle that walks).
-- **claude/wip-r-friends**: both parts of playing with friends are done and in the game (section 11, "Two friends, one
-  evening").
 - **claude/wip-r-saltwind**: Jeju, the way Saltwind was made (section 17): an entry in `IslandStory.ARC.jeju`, and what its
   acts do that Saltwind's don't.
 - **claude/wip-r-packs**: a break in the street fought as a pack, measured first (no more than a tenth harder).
-- **claude/wip-r-invasion**: the hourly Monarch Invasion, from `docs/MONARCH_INVASION.md`.
+- **claude/wip-r-invasion**: what the Monarch Invasion still misses. A first version is in the game and starts from the
+  mod menu (City); the branch holds the last three Monarchs, the class armor and weapons, and the clock that starts it
+  every hour (`Config.auto` in `src/shared/Hunter/Invasion/Config.luau`, off until a play-through with sixteen is good).
+- **claude/wip-r-dungeons**, **claude/wip-r-gear**: better dungeons, and more weapons and accessories, slice by slice.
 
 ## 30. What your choices do (Gates you skip or leave)
 
