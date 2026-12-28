@@ -51,7 +51,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 	end
 
 	-- ══ flood: the water rises ═══════════════════════════════════════════════
-	local DEEP, RISE = 5.6, 1.3 -- (how high it stands, and how soon)
+	local DEEP, RISE = 2.7, 1.3 -- (how high it stands, and how soon: to your waist, and over the head of none)
 	function R.flood(c, ab, _form)
 		local at = c.smartAim(ab.range, ab.radius * 0.5)
 		local held: { [any]: any } = {}
@@ -112,7 +112,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			end
 			age += 0.1
 			ticks += 1
-			local h = DEEP * 0.72 * math.min(1, age / RISE)
+			local h = DEEP * 0.8 * math.min(1, age / RISE)
 			local list = H.monstersIn(at, ab.radius)
 			for _, m in list do
 				local mp = H.monsterPos(m)
@@ -651,7 +651,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 		local list: { any } = {}
 		local id, ticks, over = 0, 0, false
 		local widest = ab.radius * 0.62
-		local bite = 0.5 / (ab.duration / 0.4)
+		local bite = 0.62 / (ab.duration / 0.4)
 		c.say("clouds", { at = at, dir = c.look, radius = ab.radius, left = ab.duration + 0.5 })
 		-- (the biggest pool a foe stands in, and how big it is, 0 to 1)
 		local function under(m: any): number?
@@ -699,24 +699,25 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			end
 			over = true
 			c.stopWaiting()
-			local spots = {}
+			local spots, sizes = {}, {}
 			for i, p in list do
 				if i <= 10 then
-					table.insert(spots, { p.at.X, p.at.Y, p.at.Z, p.r })
+					table.insert(spots, { p.at.X, p.at.Y, p.at.Z })
+					table.insert(sizes, math.floor(p.r * 10) / 10)
 				end
 			end
-			c.say("boil", { at = at, radius = ab.radius, time = 0.36, pools = spots })
+			c.say("boil", { at = at, radius = ab.radius, time = 0.36, pools = spots, sizes = sizes })
 			c.after(0.36, function()
 				local hit = {}
 				for _, m in H.monstersIn(at, ab.radius * 1.3) do
 					local big = under(m)
 					if big then
-						c.hit(m, 0.36 + 0.22 * math.min(1, big), at)
+						c.hit(m, 0.4 + 0.3 * math.min(1, big), at)
 						table.insert(hit, m)
 					end
 				end
 				flung(hit, at)
-				c.say("burst", { at = at, radius = ab.radius, pools = spots, targets = T.spotsOf(hit) })
+				c.say("burst", { at = at, radius = ab.radius, pools = spots, sizes = sizes, targets = T.spotsOf(hit) })
 			end)
 		end
 		c.run(ab.duration, 0.1, function(left: number)

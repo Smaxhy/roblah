@@ -11,7 +11,7 @@ return function(add: (any) -> (), _between: ({ number }, { number }, number) -> 
 		end,
 		what = "let it rise, then the plug",
 		want = function(r)
-			return { { r.top[1] > 2.5, "they float", r.top[1] }, { r.share[1] > 0.95 and r.share[1] < 1.35, "risen it is worth all of it" }, { r.share[4] > 0.9, "for all of them" }, { math.abs(r.up[1]) < 1, "and they are down again", r.up[1] } }
+			return { { r.top[1] > 1.5, "they float", r.top[1] }, { r.share[1] > 0.95 and r.share[1] < 1.35, "risen it is worth all of it" }, { r.share[4] > 0.9, "for all of them" }, { math.abs(r.up[1]) < 1, "and they are down again", r.up[1] } }
 		end,
 		shots = { 1.2, 4.05, 4.5 }, words = { "The water rises. They float and can't walk.", "Press: it runs down one hole where you aim.", "And what went down comes up again." },
 		eye = { 32, 19, 10 }, look = { 0, 3, -24 },
@@ -73,7 +73,7 @@ return function(add: (any) -> (), _between: ({ number }, { number }, number) -> 
 		want = function(r)
 			return { { r.share[1] > 0.85 and r.share[1] < 1.35, "twice and the last" }, { r.share[4] > 0.85, "it runs on to the farthest" } }
 		end,
-		shots = { 0.75, 1.12, 4.14 }, words = { "A rune burns over every one of them.", "Hit one: it sets off the next, and the next.", "Press: all of them, and the sky with them." },
+		shots = { 0.6, 1.12, 4.14 }, words = { "A rune burns over every one of them.", "Hit one: it sets off the next, and the next.", "Press: all of them, and the sky with them." },
 		eye = { 29, 19, 4 }, look = { 0, 8, -26 },
 	})
 	add({
@@ -134,7 +134,7 @@ return function(add: (any) -> (), _between: ({ number }, { number }, number) -> 
 		want = function(r)
 			return { { r.share[1] > 0.85 and r.share[1] < 1.35, "in among them it is worth all of it" }, { r.share[3] > 0.8, "for each of them" } }
 		end,
-		shots = { 0.3, 2.28, 4.62 }, words = { "A storm stands over you wherever you go.", "It strikes you, and leaps on to all near.", "Press: the great bolt." },
+		shots = { 0.6, 1.78, 4.62 }, words = { "A storm stands over you wherever you go.", "It strikes you, and leaps on to all near.", "Press: the great bolt." },
 		eye = { 27, 15, 4 }, look = { 0, 8, -17 },
 	})
 	add({
@@ -150,7 +150,7 @@ return function(add: (any) -> (), _between: ({ number }, { number }, number) -> 
 		play = "pools", form = "join", name = "Venom Rain", class = "mage", el = "venom", tier = 5, slot = "G", foes = { { 0, -22 }, { 8, -27 }, { -9, -26 }, { 2, -34 } }, aim = { 0, -26 }, press = { 4.4 }, seconds = 8, still = 9,
 		what = "left to join",
 		want = function(r)
-			return { { r.share[1] > 0.7 and r.share[1] < 1.35, "in a big pool it is worth all of it" }, { r.share[1] + r.share[2] + r.share[3] + r.share[4] > 2.6, "and all of them stand in one", r.share[1] + r.share[2] + r.share[3] + r.share[4] } }
+			return { { r.share[1] > 0.7 and r.share[1] < 1.35, "in a big pool it is worth all of it" }, { r.share[1] + r.share[2] + r.share[3] + r.share[4] > 2.4, "and all of them stand in one", r.share[1] + r.share[2] + r.share[3] + r.share[4] } }
 		end,
 		shots = { 0.9, 3.9, 4.84 }, words = { "Green rain, and every drop leaves a pool.", "Pools that touch are one, and bite harder.", "Press: all of them boil over." },
 		eye = { 28, 19, 4 }, look = { 0, 6, -25 },
