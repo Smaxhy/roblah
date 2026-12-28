@@ -71,7 +71,7 @@ CalledBodies.MOVES = {
 	mon_sillad_ice_sentinel = "frost_knight", mon_sillad_frozen_court = "frost_knight",
 	mon_querehsha_living_hive = "hive", mon_querehsha_queen_of_insects = "hive", mon_querehsha_hive_mind = "ant", mon_querehsha_stinging_cloud = "wasp",
 	mon_legia_stone_titan = "titan", mon_tarnak_horde_call = "warrior", mon_tarnak_endless_horde = "warrior",
-	mo_bloom_spring_guardian = "treant", mo_host_marching_host = "host",
+	mo_bloom_spring_guardian = "treant", mo_host_marching_host = "host", mo_host_vanguard_riders = "rider",
 	sc_beastcaller_call_hound = "hound", sc_beastcaller_call_wolf = "wolf", sc_beastcaller_call_bear = "bear", sc_beastcaller_great_stag = "stag",
 	sc_beastcaller_knight_call = "knight", sc_beastcaller_host_horn = "knight", sc_beastcaller_legion_banner = "knight", sc_beastcaller_legion_charge = "rider",
 	sc_beastcaller_pack_circle = "cub", sc_beastcaller_beast_banner = "wolf", sc_beastcaller_banner_of_hosts = "host", sc_beastcaller_war_pack = "wolf", sc_wildheart_great_herd = "herd",

@@ -52,11 +52,17 @@ local Kit = Loader.require(h.shared.Hunter.MonsterKit)
 local SkillFx, A = h.SkillFx, h.Abilities
 
 -- ── 1. every move that calls ──
-local without, moves = {}, {}
+-- (moves: those of a pack, played one by one below. A host or somebody at your side calls too, by a play of
+-- its own: they count, and need a body as much)
+local without, moves, callers = {}, {}, 0
 for id, ab in A.byId do
 	local old = ab.kind == "construct" and not ab.play and (ab.shape == "construct" or ab.shape == "legion")
-	if old or ab.play == "pack" then
-		table.insert(moves, id)
+	local pack = old or ab.play == "pack"
+	if pack or ab.play == "squire" or ab.play == "march" then
+		callers += 1
+		if pack then
+			table.insert(moves, id)
+		end
 		local kind = Called.kindOf(id, ab.construct and ab.construct.style, ab.form)
 		if not kind or not (Called.KINDS[kind] or Called.MIXED[kind]) then
 			table.insert(without, id)
@@ -64,7 +70,7 @@ for id, ab in A.byId do
 	end
 end
 table.sort(moves)
-check(#moves > 25 and #without == 0, string.format("each of %d moves that call something has a body for it", #moves), without)
+check(callers > 25 and #without == 0, string.format("each of %d moves that call something has a body for it", callers), without)
 local wrong = {}
 for id, kind in { sc_beastcaller_call_bear = "bear", sc_beastcaller_great_stag = "stag", sc_beastcaller_knight_call = "knight", sc_beastcaller_call_hound = "hound", sc_beastcaller_call_wolf = "wolf",
 	mo_bloom_spring_guardian = "treant", mon_legia_stone_titan = "titan", mon_querehsha_stinging_cloud = "wasp", hawk_storm = "hawk", sc_beastcaller_hawk_flight = "hawk", grove_guardian = "treant" } do
