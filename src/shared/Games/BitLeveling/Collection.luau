@@ -77,7 +77,7 @@ function Collection.sections(pack: any): { any }
 	for _, w in (if Weapons then Weapons.list else {}) do
 		if w.place then
 			local fam = Weapons.FAMILIES[w.family]
-			table.insert(keeps, { id = w.id, name = w.name, grade = w.grade, sub = string.format("%s %s, only in %s", Weapons.GRADES[w.grade], (fam and fam.name) or w.family, w.where) })
+			table.insert(keeps, { id = w.id, name = w.name, grade = w.grade, sub = string.format("%s · %s", Weapons.GRADES[w.grade], w.where) })
 		end
 	end
 	table.sort(keeps, function(a, b)
