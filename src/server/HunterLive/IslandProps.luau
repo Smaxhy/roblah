@@ -191,15 +191,33 @@ function Props.azalea(B: any, at: Vector3, w: number, bloom: Color3, n: number?)
 		end
 	end
 end
+-- (flat ground, r round it: a model with a broad foot stands on nothing where the land steps down)
+function Props.level(B: any, at: Vector3, r: number): (boolean, number)
+	local land = B.land
+	if not land then
+		return true, at.Y
+	end
+	local low, high = math.huge, -math.huge
+	for k = 0, 7 do
+		local y = land.floor(at.X + math.cos(k * math.pi / 4) * r, at.Z + math.sin(k * math.pi / 4) * r)
+		low, high = math.min(low, y), math.max(high, y)
+	end
+	return high - low < 0.5, low
+end
 -- a tuft of grass: blades that run to a point, each leaning its own way (n of them), and a flower on it
 function Props.tuft(B: any, at: Vector3, w: number, tint: Color3, bloom: Color3?, n: number?)
 	local t = hash(at.X, at.Z) * 6
-	if B.close(at, 3) and hash(at.X, at.Z, 7) < 0.4 and Land.has("grass_tuft") then
+	if B.close(at, 3) and hash(at.X, at.Z, 7) < 0.4 and Land.has("grass_tuft") and Props.level(B, at, w) then
 		B.put("Tuft", at + V(0, w * 0.6, 0), V(w * 1.3, w * 1.3, w * 1.3), tint, M.Grass, false, A(0, t, 0), { wedge = true, role = "grass_tuft" })
 		if bloom then
 			B.put("Bloom", at + V(0, w * 1.05, 0), V(w * 0.36, w * 0.22, w * 0.36), bloom, M.SmoothPlastic, false, A(0.1, t + 0.6, 0.1))
 		end
 		return
+	end
+	-- (at a step in the ground it grows from the foot of it)
+	local even, low = Props.level(B, at, w * 0.4)
+	if not even and at.Y - low < 2.6 then
+		at = V(at.X, math.min(at.Y, low + 0.2), at.Z)
 	end
 	for k = 0, (n or 2) - 1 do
 		local a = t + k * pi * 2 / (n or 2) + (hash(k, at.X) - 0.5) * 0.7

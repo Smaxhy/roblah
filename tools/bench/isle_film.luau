@@ -148,6 +148,10 @@ if #args > 2 then
 	end
 end
 table.sort(moments)
+if FILM == "grey" then
+	local q = T.grey.girl
+	data.girl = { q[1], I.land().floor(q[1], q[2]), q[2] } -- (the server says how high she stands)
+end
 print("plays", Cine.play(data))
 local cur = Cine.current()
 assert(cur, "nothing plays")

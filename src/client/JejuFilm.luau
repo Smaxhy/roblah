@@ -589,70 +589,80 @@ end
 -- pieces as the film's birds. place(cf, step, pace, t): cf is the ground under him, he looks along -Z; step runs on
 -- as he walks, pace 0 (stands) to 1; t is the clock (his ears, his tail). Also client/JejuWorld's, in the game
 local COAT, MANE, HOOF, ROPE = rgb(172, 176, 188), rgb(238, 238, 242), rgb(62, 58, 62), rgb(232, 128, 52) -- art: the pony, and his rope
-function Film.pony(K: any): any
+function Film.pony(K: any, scale: number?): any
 	local far = F(0, -900, 0)
+	local S0 = scale or 0.86
 	local set: { any } = {}
+	local function s_(x: number, y: number, z: number): CFrame
+		return F(x * S0, y * S0, z * S0)
+	end
 	local function add(group: string, size: Vector3, off: CFrame, color: Color3): any
-		local q = { p = K.egg(size, far, color, M.SmoothPlastic), off = off, group = group }
+		local q = { p = K.egg(size * S0, far, color, M.SmoothPlastic), off = (off - off.Position) + off.Position * S0, group = group }
 		table.insert(set, q)
 		return q
 	end
-	add("body", V(2.5, 2.5, 4.7), F(0, 3.05, 0), COAT)
-	add("body", V(2.3, 2.6, 2.4), F(0, 3.15, -1.5), COAT)
-	add("body", V(2.65, 2.65, 2.7), F(0, 3.15, 1.35), COAT)
-	add("body", V(1.7, 1.3, 2.9), F(0, 2.35, 0.1), COAT:Lerp(WHITE, 0.3)) -- (his belly, paler)
-	for i = 1, 5 do -- (dapples)
-		add("body", V(0.5, 0.42, 0.5), F(if i % 2 == 0 then 1.2 else -1.2, 3.3 + 0.24 * (i % 3), 0.2 + i * 0.42), COAT:Lerp(WHITE, 0.45))
+	add("body", V(2.35, 2.3, 4.6), F(0, 3.35, 0), COAT)
+	add("body", V(2.05, 2.5, 2.2), F(0, 3.45, -1.5), COAT)
+	add("body", V(2.45, 2.45, 2.5), F(0, 3.5, 1.4), COAT)
+	add("body", V(1.7, 1.3, 2.9), F(0, 2.72, 0.1), COAT:Lerp(WHITE, 0.3)) -- (his belly, paler)
+	for i = 1, 6 do -- (dapples)
+		add("body", V(0.42, 0.42, 0.5), F(if i % 2 == 0 then 1.1 else -1.1, 3.5 + 0.26 * (i % 3), 0.2 + i * 0.34), COAT:Lerp(WHITE, 0.45))
 	end
-	add("neck", V(1.35, 3.1, 1.75), F(0, 1.1, -0.25), COAT)
-	for i = 0, 4 do
-		add("neck", V(0.55, 1.1, 0.95), F(0.12 * (i % 2), 2.55 - i * 0.56, 0.62 - 0.03 * i) * A(0.35, 0, 0.1 * (i % 2)), MANE)
+	add("neck", V(1.25, 2.7, 1.9), F(0, 0.95, -0.1), COAT)
+	add("neck", V(1.1, 1.9, 1.4), F(0, 1.75, -0.2), COAT)
+	for i = 0, 5 do
+		add("neck", V(0.5, 1.25, 1), F(0.16 * (i % 2) - 0.08, 2.5 - i * 0.5, 0.78 - 0.02 * i) * A(0.35, 0, 0.12 * (i % 2)), MANE)
 	end
-	add("head", V(1.25, 1.35, 1.7), F(0, 0, -0.35), COAT)
-	add("head", V(1, 0.98, 1.5), F(0, -0.2, -1.35), COAT)
-	add("head", V(0.92, 0.82, 0.72), F(0, -0.26, -1.9), rgb(128, 122, 132)) -- art: his soft nose
-	add("head", V(0.5, 0.95, 0.8), F(0, 0.55, -0.55) * A(-0.7, 0, 0), MANE)
+	-- (the mane falls to one side)
+	for i = 0, 3 do
+		add("neck", V(0.35, 1.5, 0.75), F(0.62, 1.95 - i * 0.5, 0.4) * A(0.2, 0, 0.18), MANE)
+	end
+	add("head", V(1.3, 1.5, 1.7), F(0, 0, -0.3), COAT)
+	add("head", V(1.05, 1.1, 1.9), F(0, -0.22, -1.15), COAT)
+	add("head", V(1, 0.92, 0.85), F(0, -0.34, -1.95), rgb(128, 122, 132)) -- art: his soft nose
+	add("head", V(0.62, 1.2, 0.5), F(0.06, 0.38, -0.98) * A(-0.95, 0, 0.1), MANE)
+	add("head", V(0.5, 1, 0.5), F(-0.18, 0.5, -0.8) * A(-0.8, 0, -0.2), MANE)
 	for s = -1, 1, 2 do
-		add("head", V(0.2, 0.34, 0.34), F(s * 0.58, 0.14, -0.72), rgb(24, 20, 26)) -- art: an eye
-		add("head", V(0.09, 0.12, 0.12), F(s * 0.66, 0.2, -0.78), WHITE)
-		add("head", V(0.16, 0.2, 0.16), F(s * 0.28, -0.2, -2.18), rgb(74, 66, 78)) -- art: a nostril
-		add("head", V(0.24, 1.35, 0.22), F(s * 0.55, -0.02, -1.0) * A(0.15, 0, 0), ROPE)
+		add("head", V(0.24, 0.42, 0.42), F(s * 0.59, 0.12, -0.78), rgb(24, 20, 26)) -- art: an eye
+		add("head", V(0.1, 0.15, 0.15), F(s * 0.69, 0.2, -0.86), WHITE)
+		add("head", V(0.16, 0.2, 0.16), F(s * 0.27, -0.24, -2.33), rgb(74, 66, 78)) -- art: a nostril
+		add("head", V(0.14, 0.18, 1.5), F(s * 0.56, 0.02, -0.75) * A(-0.16, 0, 0), ROPE)
 	end
-	add("head", V(1.16, 1.12, 0.22), F(0, -0.2, -1.42), ROPE)
+	add("head", V(1.16, 1.2, 0.2), F(0, -0.24, -1.4), ROPE)
 	for s = -1, 1, 2 do
-		add(if s == 1 then "earR" else "earL", V(0.36, 0.86, 0.26), F(0, 0.38, 0), COAT)
-		add(if s == 1 then "earR" else "earL", V(0.2, 0.56, 0.14), F(0, 0.36, -0.1), rgb(206, 168, 172)) -- art: inside his ear
+		add(if s == 1 then "earR" else "earL", V(0.42, 1.05, 0.28), F(0, 0.42, 0), COAT)
+		add(if s == 1 then "earR" else "earL", V(0.24, 0.7, 0.14), F(0, 0.4, -0.11), rgb(206, 168, 172)) -- art: inside his ear
 	end
 	for i = 0, 2 do
-		add("tail", V(0.62 - 0.08 * i, 1.3, 0.62 - 0.08 * i), F(0, -0.35 - 0.8 * i, 0.32 + 0.14 * i) * A(-0.3 + 0.12 * i, 0, 0), MANE)
+		add("tail", V(0.62 - 0.08 * i, 1.4, 0.62 - 0.08 * i), F(0, -0.35 - 0.85 * i, 0.32 + 0.14 * i) * A(-0.3 + 0.12 * i, 0, 0), MANE)
 	end
-	local legs = { { -0.72, -1.5, 0 }, { 0.72, -1.5, pi }, { -0.76, 1.55, pi }, { 0.76, 1.55, 0 } }
+	local legs = { { -0.62, -1.55, 0 }, { 0.62, -1.55, pi }, { -0.68, 1.6, pi }, { 0.68, 1.6, 0 } }
 	for i in legs do
-		add("up" .. i, V(0.95, 1.9, 1.1), F(0, -0.6, 0), COAT)
-		add("low" .. i, V(0.62, 1.55, 0.66), F(0, -0.6, 0), COAT:Lerp(HOOF, 0.25))
-		add("low" .. i, V(0.78, 0.5, 0.86), F(0, -1.3, -0.04), HOOF)
+		add("up" .. i, V(0.86, 1.9, 1.05), F(0, -0.55, 0), COAT)
+		add("low" .. i, V(0.44, 1.5, 0.5), F(0, -0.55, 0), COAT:Lerp(HOOF, 0.35))
+		add("low" .. i, V(0.6, 0.5, 0.66), F(0, -1.28, -0.04), HOOF)
 	end
 	local me: any = { parts = set, head = far }
 	function me.place(ground: CFrame, step: number, pace: number, t: number, shy: number?)
 		local fear = shy or 0
 		local base = ground * F(0, 0.12 * math.abs(sin(step)) * pace, 0) * A(0.02 * sin(step * 2) * pace, 0, 0.03 * sin(step) * pace)
 		local at: { [string]: CFrame } = { body = base }
-		local neck = base * F(0, 3.65, -2.05) * A(rad(-34 + 16 * fear) + 0.06 * sin(step * 2) * pace + 0.03 * sin(t * 1.3), 0.1 * sin(t * 0.7) * (1 - pace), 0)
+		local neck = base * s_(0, 3.9, -2) * A(rad(-46 + 18 * fear) + 0.06 * sin(step * 2) * pace + 0.03 * sin(t * 1.3), 0.1 * sin(t * 0.7) * (1 - pace), 0)
 		at.neck = neck
 		-- (the head hangs level, and nods as he walks)
-		local head = neck * F(0, 2.5, -0.3) * A(rad(20 - 14 * fear) + 0.1 * sin(step * 2 + 0.6) * pace + 0.05 * sin(t * 0.9), 0.14 * sin(t * 0.5 + 1), 0.04 * sin(t * 0.8))
+		local head = neck * s_(0, 2.35, -0.25) * A(rad(22 - 10 * fear) + 0.1 * sin(step * 2 + 0.6) * pace + 0.05 * sin(t * 0.9), 0.14 * sin(t * 0.5 + 1), 0.04 * sin(t * 0.8))
 		at.head = head
 		me.head = head
 		for s = -1, 1, 2 do
-			at[if s == 1 then "earR" else "earL"] = head * F(s * 0.42, 0.5, 0.12) * A(rad(-8) + fear * 0.7 + 0.18 * max(0, sin(t * 2.1 + s)) ^ 6, 0, s * -0.22)
+			at[if s == 1 then "earR" else "earL"] = head * s_(s * 0.4, 0.58, -0.1) * A(rad(-4) + fear * 0.5 + 0.18 * max(0, sin(t * 2.1 + s)) ^ 6, 0, s * -0.2)
 		end
-		at.tail = base * F(0, 3.7, 2.5) * A(0.1, 0, 0.16 * sin(t * 1.9) + 0.1 * sin(step) * pace)
+		at.tail = base * s_(0, 4.1, 2.5) * A(0.1, 0, 0.16 * sin(t * 1.9) + 0.1 * sin(step) * pace)
 		for i, q in legs do
 			local swing = sin(step + q[3]) * 0.52 * pace
 			local bend = max(0, cos(step + q[3])) * 0.75 * pace
-			local up = base * F(q[1], 2.35, q[2]) * A(swing, 0, 0)
+			local up = base * s_(q[1], 2.6, q[2]) * A(swing, 0, 0)
 			at["up" .. i] = up
-			at["low" .. i] = up * F(0, -1.15, 0) * A((if i <= 2 then -bend else bend) * 0.8, 0, 0)
+			at["low" .. i] = up * s_(0, -1.08, 0) * A((if i <= 2 then -bend else bend) * 0.8, 0, 0)
 		end
 		for _, q in set do
 			q.p.CFrame = at[q.group] * q.off
@@ -666,21 +676,56 @@ Film.ash = ash
 -- a wall of it that comes down the mountain and rolls over everything: billows on billows, dark below, and what
 -- runs ahead of it on the ground. front(t): how far south its foot has come (z)
 local GREY = rgb(132, 124, 122) -- art: the ash cloud
-local function wall(K: any, origin: Vector3, half: number, front: (number) -> number, floor: number)
-	for i = 1, K.many(74, 34) do
-		local u, row = hash(i, 401), i % 4
-		local s = (20 + 24 * hash(i, 402)) * (1 + 0.42 * row)
-		local x = (u - 0.5) * 2 * half
-		local back = 10 * row + 16 * hash(i, 403)
-		local tall = row * 21 + 10 * hash(i, 404)
-		local q = K.egg(V(s, s * 0.86, s), F(origin - UP * 700), GREY:Lerp(SMOKE, 0.5 - 0.14 * row + 0.2 * hash(i, 405)):Lerp(WHITE, 0.05 * row))
-		local seed = hash(i, 406) * 6
+local function wall(K: any, origin: Vector3, half: number, front: (number) -> number, floor: number, until_: number)
+	for i = 1, K.many(170, 64) do
+		local row = i % 5
+		local s = (11 + 15 * hash(i, 402)) * (1 + 0.3 * row)
+		local x = (hash(i, 401) - 0.5) * 2 * half
+		local back = 9 * row + 14 * hash(i, 403)
+		local tall = row * 17 + 13 * hash(i, 404)
+		-- (dark where it folds, pale where the sky still gets at it)
+		local q = K.egg(V(s, s * 0.9, s), F(origin - UP * 700), SMOKE:Lerp(GREY, 0.35 + 0.65 * hash(i, 405)):Lerp(WHITE, 0.07 * row))
+		q.CastShadow = false
+		local seed, turn = hash(i, 406) * 6, 1.6 + 1.4 * hash(i, 407)
 		K.every(function(t: number)
-			local z = front(t) - back - 14 * (x / half) ^ 2
-			local roll = t * (1.5 + hash(i, 407))
-			q.CFrame = F(origin + V(x + 3 * sin(t * 1.4 + seed), floor + tall + 5 * sin(t * 2.1 + seed), z + 3 * cos(t * 1.7 + seed))) * A(roll, seed, 0)
-			local k = 1 + 0.12 * sin(t * 2.6 + seed)
-			q.Size = V(s, s * 0.86, s) * k
+			if t > until_ then
+				q.CFrame = F(origin - UP * 700)
+				return
+			end
+			-- (each billow boils up out of the face of it and is rolled under by the next)
+			local u = (t * 0.55 * turn / 2 + hash(i, 408)) % 1
+			local z = front(t) - back + 9 * sin(u * pi) - 16 * (x / half) ^ 2
+			q.CFrame = F(origin + V(x + 3 * sin(t * 1.4 + seed), floor + tall + 9 * (u - 0.4), z)) * A(t * turn, seed, 0)
+			local k = 0.55 + 0.6 * sin(u * pi)
+			q.Size = V(s, s * 0.9, s) * k
+		end)
+	end
+	-- (and real smoke before it, so nothing of it has an edge)
+	local Pieces = X.client("FxPieces")
+	for i = 1, K.many(26, 10) do
+		local host = K.part(V(12, 12, 12), F(origin - UP * 700), GREY, M.SmoothPlastic, 1)
+		host.Name = "Soft"
+		pcall(function()
+			Pieces.fog({ low = K.low }, host, GREY:Lerp(WHITE, 0.1 * hash(i, 415)), 10, { thick = 0.85, rate = 11, rise = 2 })
+		end)
+		K.every(function(t: number)
+			host.CFrame = F(origin + V((i / 26 - 0.5) * half * 1.5, floor + 4 + 26 * hash(i, 416), if t > until_ then -900 else front(t) + 3))
+		end)
+	end
+end
+-- what hangs in the air once it is there: soft smoke that drifts past your eye
+local function murk(K: any, at: () -> CFrame, from: number)
+	local Pieces = X.client("FxPieces")
+	for i = 1, K.many(8, 3) do
+		local host = K.part(V(16, 9, 16), F(0, -900, 0), GREY, M.SmoothPlastic, 1)
+		host.Name = "Soft"
+		pcall(function()
+			Pieces.fog({ low = K.low }, host, GREY, 10, { thick = 0.34, rate = 7 })
+		end)
+		K.every(function(t: number)
+			if t >= from then
+				host.CFrame = at() * F((hash(i, 421) - 0.5) * 44, (hash(i, 422) - 0.4) * 12, -16 - 26 * hash(i, 423))
+			end
 		end)
 	end
 end
@@ -713,16 +758,17 @@ function Film.grey(P: any, S: any, d: any, api: any): boolean
 		if t < CUT1 then
 			return 330 + 190 * (t / CUT1) ^ 1.25
 		end
-		return 520 + 96 * clamp01((t - CUT1) / (CUT2 - CUT1)) ^ 1.1
+		return 520 + 62 * clamp01((t - CUT1) / (CUT2 - CUT1)) ^ 1.2
 	end
-	wall(K, origin, 230, front, FLOOR + 4)
+	wall(K, origin, 230, front, FLOOR + 4, CUT2)
 	-- (what runs ahead of it, low over the ground)
 	for i = 1, K.many(26, 10) do
 		local s = 5 + 7 * hash(i, 411)
 		local q = K.egg(V(s, s * 0.55, s), F(origin - UP * 700), GREY:Lerp(WHITE, 0.12 * hash(i, 412)), M.SmoothPlastic, 0.1)
 		K.every(function(t: number)
 			local k = (t * 0.9 + hash(i, 413)) % 1
-			q.CFrame = F(at((hash(i, 414) - 0.5) * 150, 1 + 3 * k, front(t) + 4 + 22 * k)) * A(t * 3 + i, 0, 0)
+			q.CFrame = F(if t > CUT2 then origin - UP * 700 else at((hash(i, 414) - 0.5) * 150, 1 + 3 * k, front(t) + 4 + 16 * k)) * A(t * 3 + i, 0, 0)
+			q.Size = V(s, s * 0.55, s) * (1 - 0.5 * k)
 			q.Transparency = 0.1 + 0.9 * k
 		end)
 	end
@@ -743,6 +789,9 @@ function Film.grey(P: any, S: any, d: any, api: any): boolean
 		local c = lens.CFrame
 		return c.Position + c.LookVector * 20
 	end, V(48, 36, 48), 150, 44)
+	murk(K, function()
+		return lens.CFrame
+	end, CUT1)
 
 	-- who runs from it, down the village's street
 	local runners = {}
@@ -755,17 +804,17 @@ function Film.grey(P: any, S: any, d: any, api: any): boolean
 		table.insert(runners, { a = a, x = x, z = z, to = to })
 		return a
 	end
-	local me = runs(K.double(S.char, F(origin)), -1.5, 560, 603, "resolute")
-	local ko = runs(K.cast_(T, "ko", F(origin)), 4.6, 556, 600, "afraid")
-	local pil = runs(X.stranger(K, S, "picker1", F(origin)), -6.6, 554, 597, "afraid")
+	local me = runs(K.double(S.char, F(origin)), -1.5, 572, 603, "resolute")
+	local ko = runs(K.cast_(T, "ko", F(origin)), 4.6, 568, 599, "afraid")
+	local pil = runs(X.stranger(K, S, "picker1", F(origin)), -6.6, 566, 596, "afraid")
 	if not K.low then
-		runs(X.stranger(K, S, "picker2", F(origin), 0.8), 1.8, 565, 612, "afraid")
+		runs(X.stranger(K, S, "picker2", F(origin), 0.8), 1.9, 577, 611, "afraid")
 	end
 	for i, ch in others do
 		if i > (if K.low then 1 else 2) then
 			break
 		end
-		runs(K.double(ch, F(origin)), if i == 1 then 9 else -11, 551, 594, "resolute")
+		runs(K.double(ch, F(origin)), if i == 1 then 9 else -11, 563, 592, "resolute")
 	end
 	if not (me and ko) then
 		return false
@@ -773,28 +822,74 @@ function Film.grey(P: any, S: any, d: any, api: any): boolean
 	-- the nurse, by a bed that should have somebody in it; and the girl, out there
 	local bedAt = F(V(at(44, 0, 0).X, ground(44, 604), origin.Z + 604))
 	local yuna = K.cast_(T, "yuna", bedAt * F(-2.5, 0, 0.3) * A(0, rad(-72), 0))
-	local WAY = V(424, 0, 560) -- (somewhere on the orchard road; in the ash one place is like another)
-	local gy = ground(WAY.X, WAY.Z, 90)
-	local spot = F(V(origin.X + WAY.X, gy, origin.Z + WAY.Z))
+	local q0 = T.grey.girl
+	local WAY = V(q0[1], 0, q0[2]) -- (where the crew finds her afterwards)
+	local told = v3(d.girl)
+	local gy = if told then told.Y else ground(WAY.X, WAY.Z, 34)
+	-- (they look where nothing stands in the lens's way)
+	local mid, best, face = V(origin.X + WAY.X, gy, origin.Z + WAY.Z), 0, 0
+	for i = 0, 15 do
+		local a = i / 16 * pi * 2
+		local open = 40
+		for _, off in { -0.42, -0.2, 0.1 } do
+			local ok, deep = pcall(api.probe, mid + UP * 3.4, (F() * A(0, a - off, 0)).LookVector, 40)
+			open = min(open, if ok then deep else 0)
+		end
+		if open > best + 1 then
+			best, face = open, a
+		end
+	end
+	local spot = F(mid) * A(0, face, 0)
 	local girl = K.cast_(T, "boram", spot * F(-2, 0, -1.4) * A(0, rad(28), 0))
 	if girl then
 		girl:snap("huddle")
 		girl:mood("afraid")
 	end
 	local pony = Film.pony(K)
+	local rope = {}
+	for i = 1, 2 do
+		rope[i] = K.part(V(0.1, 0.1, 1), F(0, -900, 0), ROPE, M.Fabric)
+	end
 	K.every(function(t: number)
 		local k = clamp01((t - CUT3 - 1.1) / 0.3)
-		pony.place(spot * F(1.6, 0, 0.6) * A(0, rad(24), 0), 0, 0, t, 0.35 + 0.65 * k)
+		pony.place(spot * F(1.5, 0, 1.2) * A(0, rad(34 - 20 * k), 0), 0, 0, t, 0.25 + 0.75 * k)
+		-- (his rope, from the halter to her hands)
+		local a, b = (pony.head * F(-0.4, -0.7, -1.1)).Position, (spot * F(-1.5, 2.3, -2.2)).Position
+		local mid = (a + b) / 2 - UP * 0.5
+		for i, q in { { a, mid }, { mid, b } } do
+			rope[i].Size = V(0.1, 0.1, (q[2] - q[1]).Magnitude + 0.05)
+			rope[i].CFrame = CFrame.lookAt((q[1] + q[2]) / 2, q[2])
+		end
 	end)
 
 	local Moods = X.shared("Hunter", "WorldMoods")
 	local clear, thick = Moods and Moods.outdoor("jeju", 13, "clear", nil), Moods and Moods.outdoor("jeju", 14, "clear", "grey")
+	if clear then
+		-- (it dims what is behind it before it is here)
+		clear = table.clone(clear)
+		clear.air = table.clone(clear.air)
+		clear.air.density, clear.air.haze, clear.air.color = 0.5, 3, rgb(158, 156, 160) -- art: the air before it
+	end
 	local set = K.mood(clear)
-	P:at(CUT2 - 0.02, function()
+	-- (it thickens as it comes: from the street on nothing has an edge any more)
+	local function air(density: number): any
+		local m = table.clone(thick)
+		m.air = table.clone(thick.air)
+		m.air.density, m.air.haze = density, 10
+		return m
+	end
+	P:at(CUT1 - 0.02, function()
 		if set and thick then
-			set(thick)
+			set(air(0.8))
 		end
 	end)
+	for i = 0, 5 do
+		P:at(CUT2 - 0.62 + 0.12 * i, function()
+			if set and thick then
+				set(air(0.84 + 0.032 * i))
+			end
+		end)
+	end
 
 	-- 1. over the harbour: the mountain is gone. What took it comes down the steps
 	P:shot(CUT1, api.MOVES.dolly(at(34, 31, 716), at(18, 17, 690), at(-6, 24, 470), at(-2, 15, 520)), { ease = "inOut", fov = { 48, 56 }, roll = { -1.5, 1 }, collide = false })
@@ -817,14 +912,14 @@ function Film.grey(P: any, S: any, d: any, api: any): boolean
 	P:at(CUT1 - 0.03, function()
 		for _, r in runners do
 			local x, z = r.x, r.to
-			r.a:walk(V(at(x, 0, 0).X, ground(x, z), origin.Z + z), CUT2 - CUT1 + 0.1, { run = true, ease = "linear" })
+			r.a:walk(V(at(x, 0, 0).X, ground(x, z), origin.Z + z), CUT2 - CUT1 + 0.1, { run = true, ease = "linear", over = { root = { 20, 0, 0 }, neck = { -12, 0, 0 } } })
 		end
 		api.sound("amb.wind", at(0, 6, 590), { volume = 1, pitch = 0.6 })
 	end)
-	local b1, b2 = at(5.5, 2.6, 583), at(3, 3.4, 625)
+	local b1, b2 = at(4.4, 2.6, 590), at(2.6, 3.2, 622)
 	P:shot(CUT2 - CUT1, function(k: number)
 		local eye = b1:Lerp(b2, k) + V(0.12 * sin(k * 31), 0.16 * sin(k * 43), 0)
-		return eye, at(-0.6, 4.4, lerp(560, 604, k)) + V(0, 0.8 * (1 - k), 0)
+		return eye, at(-0.4, 5, lerp(566, 600, k)) + V(0, 1.6 * k, 0)
 	end, { ease = "linear", fov = { 62, 58 }, roll = { 3, -3 }, collide = false })
 	P:at(CUT2 - 0.35, function()
 		api.call("CombatFx", "shake", 0.7)
@@ -891,14 +986,17 @@ function Film.grey(P: any, S: any, d: any, api: any): boolean
 					eye.Size = V(0.95, 0.06 + 0.5 * k, 0.5) * 1.3
 				end)
 			end
-			local dark = K.egg(V(6, 7, 6), spot * F(q[1], q[2] - 1.4, q[3] + 2.4), rgb(58, 50, 50), M.SmoothPlastic, 1) -- art: what they belong to
-			K.over(CUT3 + 0.7 + q[4], CUT3 + 1.3 + q[4], function(k)
-				dark.Transparency = 1 - 0.7 * k
-			end)
+			-- (what they belong to: shoulders, a head held low between them, two ears)
+			for _, w in { { V(7.5, 6.4, 7), V(0, -0.6, 4.6), 0 }, { V(3.8, 3.6, 4), V(0, 0, 1.6), 0 }, { V(0.9, 2.4, 0.9), V(-1.25, 1.9, 1.7), 0.35 }, { V(0.9, 2.4, 0.9), V(1.25, 1.9, 1.7), -0.35 }, { V(1.5, 5, 1.6), V(-2.2, -4, 3.4), 0 }, { V(1.5, 5, 1.6), V(2.2, -4, 3.4), 0 } } do
+				local dark = K.egg(w[1], spot * F(V(q[1], q[2], q[3]) + w[2]) * A(0, 0, w[3]), rgb(66, 58, 58), M.SmoothPlastic, 1) -- art: a shape in the ash
+				K.over(CUT3 + 0.75 + q[4], CUT3 + 1.35 + q[4], function(k)
+					dark.Transparency = 1 - 0.62 * k
+				end)
+			end
 		end
 	end
-	local g1, g2 = spot * F(-5.4, 2.6, -12.6), spot * F(-3.6, 3.1, -8.6)
-	P:shot(Film.GREY - CUT3, api.MOVES.dolly(g1.Position, g2.Position, (spot * F(0.2, 3.5, 0)).Position, (spot * F(0.5, 3.7, 0)).Position), { ease = "out", fov = { 44, 40 }, roll = { 1, -1.5 }, collide = false })
+	local g1, g2 = spot * F(-6.4, 4.4, -14.6), spot * F(-4.2, 4.3, -11)
+	P:shot(Film.GREY - CUT3, api.MOVES.dolly(g1.Position, g2.Position, (spot * F(0.3, 3.9, 0)).Position, (spot * F(0.9, 4, 0)).Position), { ease = "out", fov = { 42, 40 }, roll = { 1, -1.5 }, collide = false })
 	P:at(CUT3 + 0.2, function()
 		api.sound("amb.wind", spot.Position, { volume = 0.7, pitch = 0.5 })
 	end)

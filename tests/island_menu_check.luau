@@ -157,7 +157,8 @@ Rig.run("island_menu_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		end, 150), "and the mountain opens by itself")
 		check(press(hana, { arc = "saltwind", act = 1 }).ok ~= true, "not two islands at once")
 		local run = R.run
-		for act, want in { [2] = 1, [3] = 3, [4] = 4 } do
+		for _, q in { { 2, 1 }, { 3, 3 }, { 4, 4 } } do
+			local act, want = q[1], q[2]
 			t.wait(2)
 			r = press(hana, { arc = "jeju", act = act })
 			check(r.ok and until_(function()

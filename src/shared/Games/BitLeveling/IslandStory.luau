@@ -335,7 +335,7 @@ Story.ARC = {
 		-- who has gone up for her pony. Take a hand, walk (don't run) to the village or to a grandfather who is awake
 		grey = {
 			tasks = 2, after = 7 * 60, -- (when two tasks are done, or after seven minutes)
-			seconds = 150, wide = 90, close = 44, hands = 2, hold = 0.4,
+			seconds = 150, wide = 90, close = 44, pace = 30, hands = 2, hold = 0.4,
 			wake = 2, swarm = { "ashen_lycan", "magma_slime" },
 			verb = "Take their hand", object = "Somebody lost",
 			ask = "Find who is lost in the ash, and lead them to a shelter", lead = "Lead them to a shelter. Don't run: they follow your lamp.",
@@ -353,7 +353,7 @@ Story.ARC = {
 			girl = { 424, 516, "" },
 			-- (the choice. both: he is heard, and he walks slowly)
 			pony = {
-				name = "Cloud", close = 26, pack = 3, per = 0.5, home = { -16, 586, 0.6 },
+				name = "Cloud", close = 30, pace = 17, pack = 3, per = 0.5, home = { -16, 586, 0.6 },
 				verb = { girl = "Take only Boram", both = "Lead them both" },
 				said = { girl = "No! He's scared! He's just scared! ...Cloud, stay. Stay there. Please.", both = "He'll come if you go slowly. He doesn't like bags. Have you got a bag?" },
 				safe = { girl = "He'll be all right. Ponies know the way. ...They do, don't they?", both = "Did you see? He wasn't scared at all. I was scared. He wasn't." },

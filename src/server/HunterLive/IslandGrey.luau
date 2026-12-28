@@ -251,14 +251,19 @@ function Grey.install(c: any, A: any, h: any): any
 				if spot then
 					local d = Kit.flat(pos, spot)
 					if d > 2.5 then
-						f.r.hum.WalkSpeed = math.clamp(d * 2.2, 12, 30)
+						f.r.hum.WalkSpeed = math.clamp(d * 2.4, 12, if f.both then T.pony.pace else T.pace)
 						f.r.hum:MoveTo(spot)
-						-- (a ledge: they climb it where you did)
+						f.to = spot
+						-- (a ledge: over it with a jump, where you went; and if that fails too, up it they go)
 						if f.was and Kit.flat(f.was, pos) < 0.7 then
 							f.held = (f.held or 0) + (now - (f.wasAt or now))
-							if f.held > 0.7 then
+							if f.held > 1.4 then
 								f.held = 0
 								f.r.model:PivotTo(CFrame.new(spot + V(0, 3, 0)) * f.r.model:GetPivot().Rotation)
+							elseif f.held > 0.4 then
+								local up = math.sqrt(2 * 196.2 * (math.clamp(spot.Y + 3 - pos.Y, 0, 18) + 4))
+								f.r.hum.Jump = true
+								mine.AssemblyLinearVelocity = V(spot.X - pos.X, 0, spot.Z - pos.Z) / (up / 196.2 * 1.5) + V(0, up, 0)
 							end
 						else
 							f.held = 0
@@ -395,18 +400,30 @@ function Grey.install(c: any, A: any, h: any): any
 			pcall(function()
 				run.root:SetAttribute("Grey", true)
 			end)
-			A.film("grey", { camp = h.v3(run.camp) })
+			local q = T.girl
+			A.film("grey", { camp = h.v3(run.camp), girl = h.v3(run.at(q[1], q[2], 0)) })
 			W.untilT = math.max(run.hushUntil or now, now) + T.seconds
 			for _, f in W.lost do
 				wait(f, f.at)
 			end
+			-- (four times a second: whoever has your hand is never far behind it)
+			task.spawn(function()
+				while R.run == run and not run.over and W.state == "out" do
+					task.wait(0.25)
+					if W.state == "out" and not A.filming() then
+						local ok, err = pcall(comes, os.clock())
+						if not ok then
+							warn("[IslandGrey] " .. tostring(err))
+						end
+					end
+				end
+			end)
 			task.delay(math.max(0, (run.hushUntil or now) - now) + 0.2, function()
 				if R.run == run and not run.over and W.state == "out" then
 					h.note(T.open)
 				end
 			end)
 		elseif W.state == "out" then
-			comes(now)
 			-- (nobody can hear a mountain that has no breath left: the ash that hurts comes after)
 			if ops.ash.next then
 				ops.ash.next = math.max(ops.ash.next, now + 45)
@@ -416,7 +433,7 @@ function Grey.install(c: any, A: any, h: any): any
 				finish()
 				W.clear()
 				if ops.stage == 2 then
-					A.light("village")
+					A.light(nil)
 				end
 				local n, all = W.saved, #T.lost
 				h.note(string.format(if n >= all and girl then T.shut.all elseif n > 0 or girl then T.shut.some else T.shut.none, n + (if girl then 1 else 0), all + 1))
