@@ -160,6 +160,12 @@ Rig.run("invasion_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 
 	end
 	t.wait(2)
 	local before, stood = census(), buildings()
+	-- (its request has a name of its own: "hwMonarch" is the class ladder's, server/HunterLive/CrownPaths)
+	do
+		local ask, crown = hana.call("hwInvasion", {}), hana.call("hwMonarch", { path = "original" })
+		check(type(ask) == "table" and ask.ok == true and type(ask.lord) == "string", "a page can ask when the next one comes, and who", ask and ask.lord)
+		check(type(crown) == "table" and crown.lord == nil and crown.minute == nil, "and Switch Monarch still belongs to the class ladder", crown and crown.error)
+	end
 	print("2. from start to end")
 	-- (this once, whoever helps finds something of the Monarch's own)
 	local rare = Config.spoils.own

@@ -44,9 +44,9 @@ Config.gateRing = 74 -- how far out from the middle
 -- many more count (a big crowd gets more of them instead); body: the same for the pack. A wave is about half a
 -- minute, whether you are one or fifteen (tests/invasion_play_check -- 3 corrow waves).
 Config.waves = {
-	{ down = 2, bosses = { 1, 0.2 }, pack = { 4, 0.9 }, scale = 2.1, toughness = { 46, 50, 3 }, body = { 8, 6, 3 } },
+	{ down = 2, bosses = { 1, 0.2 }, pack = { 4, 0.9 }, scale = 2.1, toughness = { 50, 64, 3 }, body = { 8, 6, 3 } },
 	{ down = 1, bosses = { 1, 0.3 }, pack = { 5, 1 }, scale = 2.4, toughness = { 21, 22, 3 }, body = { 4, 2.8, 3 } },
-	{ down = 0, bosses = { 2, 0.25 }, pack = { 6, 1.1 }, scale = 2.7, toughness = { 8, 9, 3 }, body = { 1.8, 1.2, 3 } },
+	{ down = 0, bosses = { 2, 0.25 }, pack = { 6, 1.1 }, scale = 2.7, toughness = { 9, 11.5, 3 }, body = { 2, 1.6, 3 } },
 }
 Config.most = { bosses = 6, pack = 20 } -- of one wave, whatever the crowd
 Config.alive = 16 -- this many out at once; the rest wait up in the Gates, so a laptop keeps up
