@@ -15,9 +15,29 @@ session on it. It is kept up to date after every merge, so whatever is on the br
 
 ---
 
-## 0. State of the game (Dec 16)
+## 0. State of the game (Dec 28)
 
-A short map of what exists now. The sections below go deeper.
+A short map of what exists now. The sections below go deeper. What the owner asked for and where each thing stands:
+`docs/REQUESTS.md`, section 0. What is half done: section 29.
+
+**Since Dec 17**
+
+| System | What it is | Where | Check |
+|---|---|---|---|
+| Ways a move plays | over a hundred kinds of behaviour, each with its forms, its own look and its own sounds; no two moves of a kit alike | `Hunter/MovePlay.luau`, `MovePlays.luau`, `Plays*.luau`, `server/HunterLive/Plays*.luau`, `client/PlayFx*.luau`, `PlayVoices.luau` | `move_play_check`, `play_fx_check` |
+| Monarchs | three for each class, with moves, forms, auras and outfits | `Hunter/Reigns*.luau`, `server/HunterLive/Reigns/` | `monarch_check`, `monarch_outfit_check` |
+| Monarch Invasion | a world event: warning, torn sky, waves, a towering Monarch, the ten seconds. For now from the mod menu (City) | `Hunter/Invasion/`, `server/HunterLive/Invasion/`, `client/Invasion/`, `docs/MONARCH_INVASION.md` | `invasion_check` |
+| Choices | a Gate you skip or leave has its price in the street and in your life (section 30) | `Games/BitLeveling/Fallout*.luau` | `fallout_check` |
+| Family, stories you play, rare cards | sections 19 and 28 | `Family.luau`, `Tales.luau`, `LifeStory.luau`, `client/UI/HunterScenes.luau` | `life_loops_check`, `tales_check`, `variety_check` |
+| Auction with the city | NPCs sell and bid (section 26) | `server/HunterLive/` (section 26 names the files) | `auction_check` |
+| Rank and class | nothing of a Hunter before 12; you wake up as the class you picked (section 27) | `Engine/HunterWorld.luau`, `client/UI/QuickStart.luau` | `before_twelve_check` |
+| Gear on the body | what you put on shows at once, in the city and in a Gate; EQUIP wherever you get something | `server/HunterLive/init.luau` (`refreshGear`), `client/UI/PutOn.luau` | `gear_on_body_check`, `put_on_check` |
+| Drawn without meshes | where a place may not build meshes, people, monsters, weapons and the city stand in Roblox's own shapes, fitted to the real ones | `Hunter/SolidKit.luau`, `GarbWedges.luau`, `MonsterKit.luau`, `client/FxShipped.luau` | `solid_kit_check`, `garb_wedges_check`, `monster_solids_check`, `plain_fx_check` |
+| Friends | a server of their own, one party, the next Gate by one press, three Gates in an evening (`docs/FRIENDS.md`) | `server/HunterLive/WithFriends.luau`, `NextGate.luau`, `Together.luau` | `two_friends_check`, `with_friends_check` |
+| Music | one style, never silent in a Gate, a mood for each kind of moment (`docs/MUSIC.md`) | `Hunter/Score.luau`, `client/Music.luau`, `MusicWatch.luau` | `music_check` |
+| Store | seven things for Crystals, no Robux needed | `Games/BitLeveling/Store.luau`, `server/Store.luau`, `client/UI/Social.luau` | `store_check` |
+
+**What was there before**
 
 | System | What it is | Where | Check |
 |---|---|---|---|
@@ -467,18 +487,12 @@ gaps isn't saveable (`tests/run` "sparse array"); old saves are moved over when 
 
 ## 6. Work in progress when this page was written
 
-Each of these runs in its own git worktree under `.claude/worktrees/` and only reaches the
-branch once it's reviewed, merged and checked. **If the session ends before a stream merges, that
-stream's work is lost** (the worktrees live only in the cloud container). A new session can start
-it again from the brief below.
-
-| Stream | Status | Brief (enough to restart it) |
-|---|---|---|
-| (none) | | Every stream is merged: the simpler screens, hats and hair, text fixes, ability sounds, the VFX boost and the Blender kit with no token. |
+See section 29: every half-done part has a branch of its own on GitHub (`claude/wip-...`), saved every few minutes while
+it is worked on.
 
 ---
 
-## 7. What still needs doing
+## 7. What still needs doing (the Studio steps are current; the rest is from mid December)
 
 In order of what matters most for a real launch.
 
