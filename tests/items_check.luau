@@ -139,7 +139,9 @@ do
 			n += 1
 			local def = pack.gear[w.id]
 			local s = W.stats(w)
-			if not def or next(s) == nil or W.worth(w.id) < 1 or #W.effect(w) < 5 or W.score(w) < 1 then
+			-- (what a fallen Monarch leaves is body gear, in numbers of its own: tests/body_gear_check counts those)
+			local lords = w.from == "monarch"
+			if not def or next(s) == nil or W.worth(w.id) < 1 or #W.effect(w) < 5 or (W.score(w) < 1 and not lords) then
 				table.insert(bad, w.id)
 			end
 			if w.synergy and not W.Builds.byId[w.synergy] then
@@ -279,7 +281,8 @@ do
 		if not (buff and buff.name and buff.text and #buff.text > 5) then
 			table.insert(bad, id .. ": buff")
 		end
-		if (w.unique and not w.arc) or not pack.gear[Weapons.gearId(id, 1, false)] or not pack.gear[Weapons.gearId(id, 3, true)] then
+		-- (one of a kind and yet real gear: what an arc or a fallen Monarch leaves)
+		if (w.unique and not w.arc and not w.lord) or not pack.gear[Weapons.gearId(id, 1, false)] or not pack.gear[Weapons.gearId(id, 3, true)] then
 			table.insert(bad, id .. ": gear")
 		end
 	end
