@@ -1968,7 +1968,7 @@ function HunterLive.install(S)
             -- (in a Monarch Invasion the medics bring you back, a few seconds later, at the edge of the fight)
             local sky, wait = false, nil
             if not isle and S.HunterLive.monarch then
-                sky, wait = S.HunterLive.monarch.down(player,model,function(spot) PW.downed.settle(player,"time") if walking[player] and player.Parent and player.Character==model then spawnCharacter(player,session,spot) end end)
+                sky, wait = S.HunterLive.monarch.down(player,model,function(spot) if walking[player] and player.Parent and player.Character==model then PW.downed.settle(player,"time") spawnCharacter(player,session,spot) end end)
             end
             -- WHAT IT COSTS when nobody helps them up. left: their connection went while they lay there, so only
             -- what is written down (they would get out of it by leaving)
