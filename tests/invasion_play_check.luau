@@ -3,6 +3,7 @@
 	server (fifteen: the stand-in server lets no more in at one time), on the live server, from the first warning to the plate.
 		lune run tests/invasion_play_check                both
 		lune run tests/invasion_play_check -- 15 saverne  only this many, against this Monarch
+		lune run tests/invasion_play_check -- 3 corrow waves   only its waves: how long each is for this many
 		lune run tests/invasion_play_check -- 3 clock     A WHOLE HOUR: nobody starts it, the clock does, at its minute,
 		                                                  with the Monarch whose hour it is; it is played out, the rest of
 		                                                  the hour is quiet, and the next one comes an hour after the first
@@ -208,17 +209,28 @@ Rig.run("invasion_play_check", { hunters = hunters, maxSeconds = 40000 }, functi
 		end
 		local long: { [string]: number } = {}
 		local waves: { number } = {}
+		local met: { [any]: boolean }, work: { number } = {}, {} -- (how many seconds of one Hunter's blows each wave is)
 		local topParts, topFoes, tall = 0, 0, 0
 		local t0 = now()
 		local lastCount = 0
 		local least = {}
 		while I.ev == ev and now() - t0 < 1400 do
 			local phase, wave = ev.phase, ev.wave
+			if args[3] == "waves" and phase == "hush" then
+				I.stop("over")
+				break
+			end
 			t.wait(TICK)
 			local T = now()
 			long[phase] = (long[phase] or 0) + TICK
 			if phase == "waves" and wave then
 				waves[wave] = (waves[wave] or 0) + TICK
+				for _, m in ev.out or {} do
+					if not met[m] then
+						met[m] = true
+						work[wave] = (work[wave] or 0) + m.hum.MaxHealth / (unit * rate)
+					end
+				end
 			end
 			if T - lastCount > 2 then
 				lastCount = T
@@ -363,6 +375,12 @@ Rig.run("invasion_play_check", { hunters = hunters, maxSeconds = 40000 }, functi
 			end
 		end
 		local whole = now() - t0
+		if args[3] == "waves" then
+			print(string.format("        waves of %s s (%.0f, %.0f and %.0f seconds of one Hunter's blows), at most %d monsters and %d parts at once", table.concat(waves, " + "), work[1] or 0, work[2] or 0, work[3] or 0, topFoes, topParts))
+			check(math.min(waves[1], waves[2], waves[3]) >= 22 and long.waves <= 220, "every wave is a fight of its own, and none drags on")
+			E.send = send0
+			continue
+		end
 		local function p(k: string): string
 			return string.format("%s %d", k, math.floor((long[k] or 0) + 0.5))
 		end

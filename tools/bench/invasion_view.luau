@@ -505,7 +505,7 @@ for _, m in moments do
 	fs.writeFile(string.format("%s/%s.json", OUT, name), serde.encode("json", f, false))
 	Dump.gui(env, string.format("%s/%s.gui.json", OUT, name), name)
 	local st = parts.state()
-	print(name, st and st.name, "parts", #f.parts, "beams", #beams, "bits", #f.emitters, "lights", #f.lights, "letters", #letters)
+	print(name, st and st.name, "parts", #f.parts, "beams", #beams, "bits", #f.emitters, "lights", #f.lights, "letters", #letters, "music", parts.cue())
 end
 print(string.format("slowest step %.1f ms at %.1f", slow * 1000, slowAt))
 for k, e in env.errors or {} do

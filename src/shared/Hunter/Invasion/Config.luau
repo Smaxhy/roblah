@@ -40,13 +40,13 @@ Config.gateRing = 74 -- how far out from the middle
 -- ── WHAT DROPS OUT OF THE GATES ──
 -- down: how many ranks under the crowd's own rank (a C-rank city gets E, then D, then C). bosses and
 -- pack: how many for one Hunter, and how many more for each one after that. scale: how big the bosses
--- are. toughness: their Health, times an ordinary one of their kind, for one Hunter (and for each more);
--- body: the same for the pack. A wave is about half a minute for one Hunter who is quick, three quarters for
--- a full server (tests/invasion_play_check).
+-- are. toughness: their Health, times an ordinary one of their kind, for one Hunter, for each more, and how
+-- many more count (a big crowd gets more of them instead); body: the same for the pack. A wave is about half a
+-- minute, whether you are one or fifteen (tests/invasion_play_check -- 3 corrow waves).
 Config.waves = {
-	{ down = 2, bosses = { 1, 0.2 }, pack = { 4, 0.9 }, scale = 2.1, toughness = { 15, 2.4 }, body = { 3, 0.35 } },
-	{ down = 1, bosses = { 1, 0.3 }, pack = { 5, 1 }, scale = 2.4, toughness = { 12, 2.7 }, body = { 2.5, 0.35 } },
-	{ down = 0, bosses = { 2, 0.25 }, pack = { 6, 1.1 }, scale = 2.7, toughness = { 8, 2.8 }, body = { 1.8, 0.35 } },
+	{ down = 2, bosses = { 1, 0.2 }, pack = { 4, 0.9 }, scale = 2.1, toughness = { 46, 50, 3 }, body = { 8, 6, 3 } },
+	{ down = 1, bosses = { 1, 0.3 }, pack = { 5, 1 }, scale = 2.4, toughness = { 21, 22, 3 }, body = { 4, 2.8, 3 } },
+	{ down = 0, bosses = { 2, 0.25 }, pack = { 6, 1.1 }, scale = 2.7, toughness = { 8, 9, 3 }, body = { 1.8, 1.2, 3 } },
 }
 Config.most = { bosses = 6, pack = 20 } -- of one wave, whatever the crowd
 Config.alive = 16 -- this many out at once; the rest wait up in the Gates, so a laptop keeps up
@@ -110,6 +110,11 @@ Config.spoils = {
 	pick = { { minStars = 3, shiny = 4 }, { minStars = 2, shiny = 2 }, { minStars = 2, shiny = 1 } },
 	alone = 1 / 3,
 }
+
+-- how tough something is for n Hunters: { for one, for each more, how many more count }
+function Config.tough(row: { number }, n: number): number
+	return row[1] + row[2] * math.clamp(n - 1, 0, row[3] or 99)
+end
 
 -- how many of something for n Hunters: { for one, more for each one after }
 function Config.count(row: { number }, n: number, most: number?): number

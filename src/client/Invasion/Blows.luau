@@ -147,12 +147,13 @@ function Blows.new(env: any): any
 		local h = hold(at + V(0, 95, 0), "Bell")
 		local gold, dark = L.color:Lerp(L.deep, 0.22), L.color:Lerp(L.deep, 0.62)
 		local parts = {}
-		for i, s in { { 5.6, 1.1, 0.6, dark }, { 4.7, 3.6, 2.9, gold }, { 3.7, 3.4, 6.3, gold }, { 2.7, 2.2, 9, gold }, { 1.5, 0.9, 10.5, dark } } do
-			if kit.low() and i > 3 then
-				break
-			end
+		-- (half as wide, tall, how high it stands; a round shoulder on top of them, and what it hung from)
+		local rings: { any } = if kit.low() then { { 5.5, 1.1, 0.6, dark }, { 4.4, 4.6, 3.3, gold } } else { { 5.6, 1.1, 0.6, dark }, { 4.9, 2.4, 2.2, gold }, { 4.35, 0.6, 3.6, dark }, { 4.2, 2.6, 5, gold }, { 1.1, 1.8, 10.4, dark } }
+		for i, s in rings do
 			parts[i] = { part = kit.round({ name = "BellRing", size = V(s[2], s[1] * 2, s[1] * 2), cf = h.CFrame, color = s[4], material = Enum.Material.Metal, shine = 0.14, parent = h }), up = s[3] }
 		end
+		local r = if kit.low() then 4.4 else 4.2
+		table.insert(parts, { part = kit.round({ name = "Shoulder", ball = true, size = Vector3.one * r * 2, cf = h.CFrame, color = gold, material = Enum.Material.Metal, shine = 0.14, parent = h }), up = if kit.low() then 5.6 else 6.1 })
 		table.insert(parts, { part = kit.round({ name = "Clapper", ball = true, size = Vector3.one * 2.4, cf = h.CFrame, color = L.glow, material = Enum.Material.Neon, parent = h }), up = -0.4 })
 		local tail = kit.beam(h, V(0, 8, 0), V(0, 44, 0), { color = L.color, tex = TEX.glow, alpha = { { 0, 0.3 }, { 1, 1 } }, w0 = 9, w1 = 3 })
 		local function lay(cf: CFrame)

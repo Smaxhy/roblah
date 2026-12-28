@@ -248,6 +248,12 @@ local function eventCue(now: number): string?
 end
 
 local function outside(look: any, now: number): string
+	-- (the Monarch Invasion says itself what fits it: client/Invasion/Song)
+	local inv = script.Parent:FindFirstChild("Invasion")
+	local own = inv and (require(inv) :: any).cue()
+	if own then
+		return own
+	end
 	local name = eventCue(now)
 	if name then
 		return name
