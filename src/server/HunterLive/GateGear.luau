@@ -20,6 +20,7 @@ function GateGear.install(H: any, X: any): any
 	local Hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
 	local Wear = require(Hunter:WaitForChild("Wearables")) :: any
 	local ACTS = (require(Hunter:WaitForChild("WearablesGate")) :: any).ACTS
+	local More = require(script.Parent:WaitForChild("GateGearMore")) :: any
 	local G: any = {}
 	local base: any = table.clone(X)
 	local V = Vector3.new
@@ -135,6 +136,59 @@ function GateGear.install(H: any, X: any): any
 		return m, m and H.monsterPos(m)
 	end
 
+	-- ── the rest of them, each a small table of its own (server/HunterLive/GateGearMore) ──
+	local ARMS, CLOTHES = More.install({
+		H = H, ACTS = ACTS, draw = draw, mark = mark, say = say, alive = alive, strike = strike, near = near, later = later, rootOf = rootOf, ready = ready, place = placeOf,
+		size = function(m: any): number
+			return math.clamp(m.def and tonumber(m.def.size) or 3, 2, 9)
+		end,
+		trait = function(player: any): any
+			local life = H.lifeOf(player)
+			return life and (mine(player, life))
+		end,
+	})
+	G.ARMS, G.CLOTHES = ARMS, CLOTHES
+	local function what(player: any, life: any, c: any, now: number, t: any, v: number, st: any): any
+		local root = rootOf(player)
+		return { player = player, life = life, now = now, t = t, v = v, st = st, c = c, root = root, at = if root then root.Position else Vector3.zero }
+	end
+	-- something happened: the weapon hears of it, then whatever set is whole
+	local function tell(name: string, player: any, life: any, ...: any)
+		local c = clothes(player)
+		local t, v, st = mine(player, life)
+		local arm = t and ARMS[t.id]
+		local e = nil
+		if arm and arm[name] and not st.busy then
+			e = what(player, life, c, os.clock(), t, v, st)
+			arm[name](e, ...)
+		end
+		for id in c.acts do
+			local a = CLOTHES[id]
+			if a and a[name] then
+				e = e or what(player, life, c, os.clock(), t, v, st)
+				a[name](e, ...)
+			end
+		end
+	end
+	-- (a blow on them: each may take something off it)
+	local function soften(player: any, life: any, m: any, mp: Vector3, amount: number): number
+		local c = clothes(player)
+		local t, v, st = mine(player, life)
+		local e = what(player, life, c, os.clock(), t, v, st)
+		local arm = t and ARMS[t.id]
+		if arm and arm.struck then
+			amount = arm.struck(e, m, mp, amount) or amount
+		end
+		for id in c.acts do
+			local a = CLOTHES[id]
+			if a and a.struck then
+				amount = a.struck(e, m, mp, amount) or amount
+			end
+		end
+		return amount
+	end
+	local SHOWN = { "GearOpen", "GearGrow", "GearWind", "GearFlames", "GearMoon" }
+
 	-- ── the clock ──
 	function G.step(now: number)
 		if now < (G.nextAt or 0) then
@@ -161,6 +215,10 @@ function GateGear.install(H: any, X: any): any
 					if had[id] == nil and ACTS[id] and ACTS[id].every then
 						c.at[id] = now + math.min(2, ACTS[id].every)
 					end
+				end
+				if had.stars and not c.acts.stars then
+					c.stars = 0
+					mark(player, "GearStars", nil)
 				end
 			end
 			local went = if c.was then (V(at.X, 0, at.Z) - V(c.was.X, 0, c.was.Z)).Magnitude else 9
@@ -204,16 +262,29 @@ function GateGear.install(H: any, X: any): any
 			end
 			-- the weapon in hand
 			local t, v, st = mine(player, life)
+			if c.shown and (not t or c.shown ~= st.id) then
+				c.shown = nil
+				for _, name in SHOWN do
+					mark(player, name, nil)
+				end
+			end
+			for id in c.acts do
+				local a = CLOTHES[id]
+				if a and a.tick then
+					a.tick(what(player, life, c, now, t, v, st))
+				end
+			end
 			if not t then
-				if c.shown then
-					c.shown = nil
-					for _, name in { "GearOpen", "GearGrow", "GearWind", "GearFlames" } do
-						mark(player, name, nil)
-					end
+				continue
+			end
+			c.shown = st.id
+			local arm = ARMS[t.id]
+			if arm then
+				if arm.tick then
+					arm.tick(what(player, life, c, now, t, v, st))
 				end
 				continue
 			end
-			c.shown = true
 			if t.id == "wound" then
 				if c.still == 0 then
 					st.windAt = now
@@ -359,6 +430,10 @@ function GateGear.install(H: any, X: any): any
 				end
 			end
 		end
+		if mp then
+			More.landed(player, m, o, mp, now)
+			tell("landed", player, life, m, o, mp)
+		end
 		local t, v, st = mine(player, life)
 		if not t or not mp then
 			return
@@ -427,6 +502,10 @@ function GateGear.install(H: any, X: any): any
 		if not m.rival then
 			local c = clothes(player)
 			c.foe, c.fight = m, os.clock()
+			local mp = H.monsterPos(m)
+			if mp then
+				tell("moved", player, life, m, o or {}, mp)
+			end
 		end
 	end
 	function X.dashed(player: any, life: any)
@@ -435,6 +514,7 @@ function GateGear.install(H: any, X: any): any
 		if t and (t.id == "stagrush" or t.id == "gravelight") then
 			st.dashUntil = os.clock() + (t.last and t.id == "stagrush" and t.last or 1)
 		end
+		tell("dashed", player, life)
 	end
 	function X.killed(player: any, life: any, m: any)
 		base.killed(player, life, m)
@@ -502,19 +582,23 @@ function GateGear.install(H: any, X: any): any
 				H.slow(m, 0.6, 1.5)
 			end
 		end
-		return out
+		return soften(player, life, m, mp, out)
 	end
 
 	-- ── healing ──
 	function X.healed(healer: any, life: any, p: any, over: number)
 		base.healed(healer, life, p, over)
 		local t, v, st = mine(healer, life)
-		if not t or st.busy then
+		if st and st.busy then
 			return
 		end
 		local now = os.clock()
 		local root = p.root or (p.player and rootOf(p.player)) or rootOf(healer)
 		if not root then
+			return
+		end
+		tell("healed", healer, life, p, root.CFrame.Position)
+		if not t then
 			return
 		end
 		if t.id == "candles" and (st.cd or 0) <= now then
@@ -575,7 +659,7 @@ function GateGear.install(H: any, X: any): any
 	end
 	function X.clear(player: any)
 		base.clear(player)
-		worn[player], jellies[player] = nil, nil
+		worn[player], jellies[player], More.hymns[player] = nil, nil, nil
 	end
 	return G
 end
