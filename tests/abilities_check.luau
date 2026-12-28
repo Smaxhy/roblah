@@ -3404,6 +3404,13 @@ do
 				me.money = 60
 				local nKo = #serverLog.one
 				local hooked = died(serverPlayer)
+				-- (they lie there first, till nobody has come: server/HunterLive/Downed)
+				local function nobodyComes()
+					fakeNow += 31
+					heartbeat(0.25)
+				end
+				check(me.alive and serverPlayer.Character == first and first:GetAttribute("Down") == true, "whoever falls in the street lies there first")
+				nobodyComes()
 				local koMsg = nil
 				for k = nKo + 1, #serverLog.one do
 					local d = serverLog.one[k]
@@ -3421,6 +3428,7 @@ do
 				local hum = serverPlayer.Character:FindFirstChildOfClass("Humanoid")
 				local took = strike({ rank = 3, def = { dmg = 10 } }, serverPlayer, hum.MaxHealth * 3)
 				died(serverPlayer)
+				nobodyComes()
 				local fellMsg = nil
 				for k = nOne + 1, #serverLog.one do
 					local d = serverLog.one[k]

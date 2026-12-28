@@ -406,7 +406,7 @@ end
 function Limp.flat(s: number?): any
 	local k = s or 0
 	return built(CF(0, -Limp.HIGH + 0.5, 0) * A(pi / 2, 0, 0), {
-		R = A(0.1, 0, 0.7 + 0.5 * k), L = A(0.05, 0, -0.4 - 0.4 * k), RL = A(0.12, 0, 0.12), LL = A(0.02, 0, -0.3 + 0.1 * k), Head = A(0, 0.5 - k, 0),
+		R = A(0.1, 0, 0.3 + 0.25 * k), L = A(0.05, 0, -0.55 + 0.25 * k), RL = A(0.12, 0, 0.12), LL = A(0.02, 0, -0.3 + 0.1 * k), Head = A(0, 0.5 - k, 0),
 	})
 end
 

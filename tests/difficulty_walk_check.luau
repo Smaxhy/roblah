@@ -150,6 +150,8 @@ Rig.run(h, function()
 	print("3. Easy, the second fall")
 	Sim.SPARE_FOR = -1
 	fall()
+	check(lifeNow().alive and me.Character:GetAttribute("Down") == true, "you lie there first")
+	h.wait(3) -- (nobody is near who could come: three seconds, server/HunterLive/Downed ALONE)
 	check(not lifeNow().alive, "the life is over")
 	finished = true
 end, nil, 1500)
