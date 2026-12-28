@@ -229,23 +229,33 @@ if WHAT == "live" then
 		-- (every Gate that may have one does, for the moment: her tenth still has none, her eleventh has)
 		local DropsHere = t.h.require(t.h.serverRoot.HunterLive.DungeonDrops)
 		local was = DropsHere.CHANCE
-		D.forceDrop, DropsHere.CHANCE = nil, 1
+		-- (halls in a row: a maze or a climb has no hall for one. And three Gates each, not one: some have a floor
+		-- that is all taken up)
+		local laid = D.forceLayout
+		D.forceDrop, D.forceLayout, DropsHere.CHANCE = nil, "linear", 1
 		for _, c in { { 9, false, "her tenth Gate has no hole in it" }, { 10, true, "her eleventh may" } } do
-			local gw = t.HW.state(R.begin(mina))
-			gw.counts = gw.counts or {}
-			gw.counts.raids = c[1]
-			t.walk(mina)
-			local gate = R.enter(mina, {})
-			local n = 0
-			for _, r in if gate then gate.rooms else {} do
-				n += if r.layout.pits then 1 else 0
+			local n, went = 0, 0
+			for _ = 1, 3 do
+				local gw = t.HW.state(R.begin(mina))
+				gw.counts = gw.counts or {}
+				gw.counts.raids = c[1]
+				t.walk(mina)
+				local gate = R.enter(mina, {})
+				for _, r in if gate then gate.rooms else {} do
+					n += if r.layout.pits then 1 else 0
+				end
+				if gate then
+					went += 1
+					D.abandon(gate) -- (left half way, it would keep her seat a while)
+					t.wait(0.5)
+				end
+				if n > 0 then
+					break
+				end
 			end
-			t.check(gate ~= nil and (n > 0) == c[2], c[3], n)
-			if gate then
-				D.abandon(gate) -- (left half way, it would keep her seat a while)
-				t.wait(0.5)
-			end
+			t.check(went > 0 and (n > 0) == c[2], c[3], n .. " holes in " .. went .. " Gates")
 		end
+		D.forceLayout = laid
 		DropsHere.CHANCE = was
 	end)
 	return
