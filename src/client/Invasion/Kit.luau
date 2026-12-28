@@ -341,7 +341,9 @@ function Kit.new(env: any): any
 	-- ── what you plugged in (Hunter/Invasion/Hooks) ──
 	-- (asked for once: one that doesn't come is said once, and the game's own is used)
 	local asked: { [string]: boolean } = {}
-	function kit.id(group: string, name: string?): string?
+	local late: { [string]: { any } } = {}
+	-- lost: called if it turns out only later that it doesn't come: put the game's own there after all
+	function kit.id(group: string, name: string?, lost: (() -> ())?): string?
 		local t = name and env.hooks[group]
 		local id = t and t[name]
 		if type(id) == "number" then
@@ -357,13 +359,29 @@ function Kit.new(env: any): any
 					ContentProvider:PreloadAsync({ id } :: any, function(_, status)
 						if status == Enum.AssetFetchStatus.Failure then
 							asked[id] = false
+							for _, f in late[id] or {} do
+								pcall(f)
+							end
+							late[id] = nil
 							warn(string.format("[Invasion] Hooks.%s.%s (%s) didn't load: the game's own is used", group, tostring(name), id))
 						end
 					end)
 				end)
 			end)
 		end
+		if asked[id] and lost then
+			late[id] = late[id] or {}
+			table.insert(late[id], lost)
+		end
 		return if asked[id] then id else nil
+	end
+	-- all of them, as the warning starts: a minute later, when they are needed, it is known which of them come
+	function kit.ask()
+		for _, group in { "sky", "sounds", "anims" } do
+			for name in env.hooks[group] or {} do
+				kit.id(group, name)
+			end
+		end
 	end
 	function kit.own(name: string, hold: any): boolean
 		local want = env.hooks.particles and env.hooks.particles[name]
@@ -399,8 +417,23 @@ function Kit.new(env: any): any
 		end
 	end
 	function kit.hum(key: string?, cue: string?, at: Vector3?, vol: number?, pitch: number?): (number?) -> ()
-		local mine = kit.id("sounds", key)
-		local row: any = nil
+		local row: any, over = nil, false
+		local function ours()
+			local W = sibling("WorldSfx")
+			if cue and W and W.loop then
+				local ok, h = pcall(W.loop, cue, at, { volume = vol or 1, pitch = pitch or 1, fadeIn = 1.5 })
+				row = if ok then h else nil
+			end
+		end
+		local mine = kit.id("sounds", key, function()
+			if not over then
+				if row then
+					row:stop(0)
+				end
+				row = nil
+				ours()
+			end
+		end)
 		if mine then
 			local s = Instance.new("Sound")
 			s.Name, s.SoundId, s.Looped, s.Volume = "Own", mine, true, vol or 0.6
@@ -416,14 +449,11 @@ function Kit.new(env: any): any
 					s:Destroy()
 				end
 			end }
-		elseif cue then
-			local W = sibling("WorldSfx")
-			if W and W.loop then
-				local ok, h = pcall(W.loop, cue, at, { volume = vol or 1, pitch = pitch or 1, fadeIn = 1.5 })
-				row = if ok then h else nil
-			end
+		else
+			ours()
 		end
 		local function stop(t: number?)
+			over = true
 			if row then
 				local r = row
 				row = nil

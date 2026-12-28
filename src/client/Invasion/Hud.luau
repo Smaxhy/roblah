@@ -353,7 +353,7 @@ function Hud.new(env: any): any
 		G.target = left / math.max(1, now.of)
 	end
 	function it.on_hp(_self: any, v: number, d: any)
-		if not G then
+		if not G or (now and now.name == "ending") then
 			return
 		end
 		local max = math.max(1, d.max or (hp and hp.max) or 1)

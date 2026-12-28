@@ -240,13 +240,18 @@ function Duel.film(P: any, S: any, d: any, api: any): boolean
 	end
 	local ends = if L then Duel.LONG else 5
 	local rise = if L then T.rise else 2.3
+	local broke = false -- (your own function made a mistake: said once, and left alone for the rest of the scene)
 	local function shotOf(name: string, seconds: number, t: number)
 		local f = env.hooks.on and env.hooks.on.sceneShot
 		if type(f) == "function" then
 			P:at(t, function()
+				if broke then
+					return
+				end
 				local ok, why = pcall(f, name, seconds, { lead = L and L.model, monarch = M.model })
 				if not ok then
-					warn("[Invasion] your own on.sceneShot: " .. tostring(why))
+					broke = true
+					warn("[Invasion] your function on.sceneShot in Hooks.luau broke: " .. tostring(why))
 				end
 			end)
 		end

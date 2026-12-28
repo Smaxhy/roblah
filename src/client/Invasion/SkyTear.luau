@@ -226,7 +226,16 @@ function Sky.new(env: any): any
 			end
 			table.insert(S.cracks, { i = node, up = up, pts = pts, lines = lines, w = 2.4 + 1.6 * kit.noise(i, 50) })
 		end
-		local own = kit.id("sky", "crack")
+		local mineS = S
+		local own = kit.id("sky", "crack", function()
+			-- (it doesn't come: the game's own dark is there again)
+			if S == mineS and mineS.own then
+				mineS.own.Enabled = false
+				for _, p in mineS.hole do
+					p.Transparency = 0
+				end
+			end
+		end)
 		if own then
 			-- (your own picture of it, across the whole gash)
 			S.own = kit.beam(S.hold, V(-Sky.LONG / 2, 0, 0), V(Sky.LONG / 2, 0, 0), { name = "Own", color = WHITE, tex = own, w = 170, z = 8, glow = 0.6 })
@@ -236,8 +245,13 @@ function Sky.new(env: any): any
 		end
 		-- slices of the sky that show for an instant
 		S.slices = {}
+		local flicker = kit.id("sky", "glitch", function()
+			for _, b in mineS.slices do
+				b.Texture = ""
+			end
+		end)
 		for i = 1, if low then 3 else 7 do
-			S.slices[i] = kit.beam(S.hold, Vector3.zero, Vector3.zero, { name = "Slice", color = if i % 2 == 0 then lord.color else WHITE, alpha = 0.25, w = 2, tex = kit.id("sky", "glitch") })
+			S.slices[i] = kit.beam(S.hold, Vector3.zero, Vector3.zero, { name = "Slice", color = if i % 2 == 0 then lord.color else WHITE, alpha = 0.25, w = 2, tex = flicker })
 			S.slices[i].Enabled = false
 		end
 		-- pieces of it that hang in the air round it
@@ -294,7 +308,14 @@ function Sky.new(env: any): any
 		g.Parent = S.sign
 		local lord = S.lord
 		S.gui, S.rows = g, {}
-		local own = kit.id("sky", "letters")
+		local mineS = S
+		local own = kit.id("sky", "letters", function()
+			if S == mineS and mineS.pic then
+				mineS.pic:Destroy()
+				mineS.pic = nil
+				mineS.rows.Main.box.Visible, mineS.rows.Who.box.Visible = true, true
+			end
+		end)
 		if own then
 			local pic = Instance.new("ImageLabel")
 			pic.Image, pic.BackgroundTransparency = own, 1

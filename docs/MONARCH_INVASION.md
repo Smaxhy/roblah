@@ -110,19 +110,39 @@ Players never send damage. The server counts it, as it does today.
 
 ## Own animations, sounds and pictures
 
-`Hooks.luau` is a list with one line for each moment. An empty line uses the game's own.
+`src/shared/Hunter/Invasion/Hooks.luau` is the one file for it: a list with one line for each moment. Every line is `nil`, and an empty line uses the game's own. Put yours behind the `=` and it is used everywhere, for everybody. Nothing else has to change.
+
+| Group | Names to fill in | What goes in |
+|---|---|---|
+| `sky` | `crack` the tear, `glitch` the flicker over it, `letters` the great words | a picture's id |
+| `sounds` | `warning`, `tear` (looped), `gate`, `drop`, `arrival`, `hit`, `bigHit`, `fall`; in the scene `walk`, `vanish`, `clash`, `secondForm`; music (looped) `music1`, `music2` | a sound's id |
+| `anims` | the star of the scene: `walkIn`, `blitz`, `clash1`, `clash2`, `clash3`, `thrown`, `roar` | an animation's id, made for an R6 body |
+| `particles` | `aura1`, `aura2` round the Monarch, `playerAura`, `impact` your blow, `clash`, `landing`, `smoke` over a ruin | the name of something in `ReplicatedStorage > InvasionFx` |
+| `on` | `state`, `sceneShot`, `hit` | a function of yours |
+
+One example of each. The ids and names here are stand-ins: put your own there.
 
 ```lua
-return {
-	sky      = { crack = nil, glitch = nil, letters = nil },            -- pictures for the sky
-	sounds   = { warning = nil, tear = nil, arrival = nil, clash = nil, secondForm = nil, fall = nil },
-	anims    = { walkIn = nil, blitz = nil, clash1 = nil, clash2 = nil, clash3 = nil, roar = nil },  -- R6 ids
-	particles = { aura1 = nil, aura2 = nil, impact = nil, smoke = nil }, -- names in ReplicatedStorage.InvasionFx
-	on = { state = nil, sceneShot = nil, hit = nil },                    -- functions called at that moment
+sky = { crack = "rbxassetid://YOUR_PICTURE_ID" }
+
+sounds = { music2 = "rbxassetid://YOUR_SOUND_ID" }
+
+anims = { clash3 = "rbxassetid://YOUR_ANIMATION_ID" }
+
+-- in Studio: a Folder "InvasionFx" in ReplicatedStorage, with a ParticleEmitter named "MyAura" in it
+particles = { aura2 = "MyAura" }
+
+on = {
+	-- called at every change: on the server and on every screen
+	state = function(name, info)
+		if name == "stage2" then
+			print("the second form is out")
+		end
+	end,
 }
 ```
 
-A wrong id never breaks the event: it is checked once when the server starts, and the game's own is used instead.
+What you upload has to be allowed for this game (your own, or the group's that owns it), or Roblox won't play it. A wrong id never breaks the event: every screen asks for all of them as the warning starts, says once in the output which one didn't come, and uses the game's own. `tests/invasion_hooks_check` fills in every line, once right and once wrong, and plays the whole event with it.
 
 ## Rewards
 

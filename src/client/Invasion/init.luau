@@ -71,6 +71,9 @@ local function start(gui: any, fxRoot: any, call: any, toast: any, sound: any)
 	env.kit = safely("Kit", function()
 		return (require(script:WaitForChild("Kit")) :: any).new(env)
 	end)
+	if env.kit then
+		safely("Hooks", env.kit.ask)
+	end
 	for _, name in PARTS do
 		local mod = script:FindFirstChild(name)
 		if mod then

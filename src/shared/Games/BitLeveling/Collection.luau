@@ -6,6 +6,9 @@
 	SECTIONS (Collection.sections):
 		arms       the legendary arms (Hunter/Weapons: every one-of-a-kind weapon)
 		families   weapon families held (Hunter/Weapons.FAMILIES: ninety)
+		regalia    the sets the four Monarchs of the hourly invasion leave behind (Hunter/Invasion/
+		           Regalia): found with its first piece, and it says how many of the five there are.
+		           (Their weapons are one of a kind: they stand with the legendary arms)
 		wearables  the Journal's wearables (JourneyQuests.WEARABLES; a pending one counts, and
 		           says it's pending until the wearables catalog has it)
 		relics     the relics (JourneyQuests.RELICS)
@@ -25,6 +28,18 @@ local Journey = require(script.Parent:WaitForChild("Journey"))
 local Root = script.Parent.Parent.Parent
 local hunterFolder = Root:FindFirstChild("Hunter")
 local Weapons = if hunterFolder and hunterFolder:FindFirstChild("Weapons") then require(hunterFolder:FindFirstChild("Weapons") :: any) else nil
+
+local invasion = hunterFolder and hunterFolder:FindFirstChild("Invasion")
+local Regalia = if invasion and invasion:FindFirstChild("Regalia") then require(invasion:FindFirstChild("Regalia") :: any) else nil
+-- piece -> { the set it is of, which of its five (as a bit) }
+local PIECE: { [string]: { any } } = {}
+for lord, classes in (Regalia and Regalia.PIECES or {}) :: any do
+	for class, ids in classes do
+		for i, id in ids do
+			PIECE[id] = { Regalia.setId(lord, class), 2 ^ (i - 1) }
+		end
+	end
+end
 
 local Collection = {}
 
@@ -79,6 +94,18 @@ function Collection.sections(pack: any): { any }
 		end
 	end
 	table.insert(out, { id = "families", name = "Weapon Families", entries = fams })
+	if Regalia then
+		local sets = {}
+		for _, f in Regalia.FROM do
+			for _, class in Regalia.CLASSES do
+				table.insert(sets, {
+					id = Regalia.setId(f.id, class), name = Regalia.WEAR[class][1] .. " of " .. f.of, sub = string.format("%s leaves it, for a %s", f.name, class),
+					pic = Regalia.PIECES[f.id][class][1], of = 5,
+				})
+			end
+		end
+		table.insert(out, { id = "regalia", name = "What the Monarchs Left", entries = sets })
+	end
 	local wear = {}
 	local wids = {}
 	for id in D.WEARABLES do
@@ -155,6 +182,7 @@ Collection.MILESTONES = { 25, 50, 75, 100 }
 Collection.REWARDS = {
 	arms = { { renown = 10 }, { renown = 25, perk = "perk_hunter_blood" }, { renown = 40, wearable = "jr_house_banner" }, { renown = 80, title = "Keeper of Legends" } },
 	families = { { renown = 5 }, { renown = 10, perk = "perk_early_drills" }, { renown = 20 }, { renown = 40, title = "Master of Arms" } },
+	regalia = { { renown = 15 }, { renown = 30 }, { renown = 50 }, { renown = 100, title = "Heir to Four Crowns" } },
 	wearables = { { renown = 5 }, { renown = 10 }, { renown = 15, perk = "perk_known_name" }, { renown = 30, title = "Best Dressed in the Guild Quarter" } },
 	relics = { { renown = 10 }, { renown = 20, perk = "perk_steady_hands" }, { renown = 30 }, { renown = 60, title = "Relic Keeper" } },
 	gates = { { renown = 5 }, { renown = 10, perk = "perk_lucky_star" }, { renown = 20 }, { renown = 40, title = "Gate Cartographer" } },
@@ -170,7 +198,7 @@ Collection.REWARDS = {
 function Collection.book(lg: any): any
 	lg.book = lg.book or {}
 	local b = lg.book
-	for _, k in { "arms", "families", "wearables", "relics", "gates", "dungeons", "bosses", "fates", "titles", "crises", "lives" } do
+	for _, k in { "arms", "families", "regalia", "wearables", "relics", "gates", "dungeons", "bosses", "fates", "titles", "crises", "lives" } do
 		b[k] = b[k] or {}
 	end
 	return b
@@ -263,6 +291,15 @@ function Collection.fold(pack: any, lg: any, life: any, fates: any?)
 			end
 		end
 	end
+	-- every piece a Monarch left them, worn, put away or in the bag (a set's five as one small number)
+	for _, bag in { life and life.gear or {}, life and life.stash or {}, life and life.wardrobe or {} } do
+		for _, id in bag do
+			local p = PIECE[id]
+			if p then
+				b.regalia[p[1]] = bit32.bor(tonumber(b.regalia[p[1]]) or 0, p[2])
+			end
+		end
+	end
 	for id in fates or {} do
 		b.fates[id] = true
 	end
@@ -278,11 +315,19 @@ function Collection.view(pack: any, lg: any): any
 		local have = 0
 		local entries = {}
 		for _, e in s.entries do
-			local got = b[s.id] and b[s.id][e.id] == true
+			local mark = b[s.id] and b[s.id][e.id]
+			local got = mark == true or (e.of ~= nil and (tonumber(mark) or 0) > 0)
 			if got then
 				have += 1
 			end
-			local row = { id = e.id, name = e.name, sub = e.sub, have = got }
+			local row = { id = e.id, name = e.name, sub = e.sub, have = got, pic = e.pic }
+			if got and e.of then
+				local n = 0
+				for i = 0, e.of - 1 do
+					n += bit32.extract(mark, i)
+				end
+				row.sub = if n >= e.of then "All five pieces" else string.format("%d of %d pieces", n, e.of)
+			end
 			if s.id == "wearables" and got then
 				local _, pending = Journey.wearable(e.id)
 				row.pending = pending

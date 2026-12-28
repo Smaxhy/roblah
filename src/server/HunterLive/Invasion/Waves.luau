@@ -202,14 +202,23 @@ function Waves.install(I: any): any
 		end
 		local out = alive(ev)
 		-- (nobody is there: the Gates wait for somebody to come)
-		if #ev.queue > 0 and out < Config.alive and now >= ev.nextDrop and #E.near(ev.home, Config.reach) > 0 then
-			local item = table.remove(ev.queue, 1)
-			local m = drop(ev, item, now)
-			if m then
-				table.insert(ev.out, m)
-				out += 1
+		local folk = if #ev.queue > 0 and now >= ev.nextDrop then #E.near(ev.home, Config.reach) else 0
+		if folk > 0 and out < Config.alive then
+			-- (a crowd gets a handful at once, or it has struck each down before the next is there)
+			local boss = false
+			for _ = 1, 1 + math.floor(folk / Config.handful) do
+				if #ev.queue == 0 or out >= Config.alive then
+					break
+				end
+				local item = table.remove(ev.queue, 1)
+				boss = boss or item.boss
+				local m = drop(ev, item, now)
+				if m then
+					table.insert(ev.out, m)
+					out += 1
+				end
 			end
-			ev.nextDrop = now + (if item.boss then 0.9 else 0.3)
+			ev.nextDrop = now + (if boss then 0.9 else 0.3)
 			ev.waveAt = now
 		end
 		ev.left = #ev.queue + out

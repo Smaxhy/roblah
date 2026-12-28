@@ -6,6 +6,7 @@
 	FROM=46: hurry to that second first   FILM=1: the seconds count from the scene's start (client/Invasion/Duel)
 	DEVICE=phone|tall|pc   LOW=1: a weak device   EYE=over: from the side, from far   EYE=ruin: at the first building that falls   BACK=n: studs behind you
 	ONLY=a,b: these parts of client/Invasion only   HIT=1: you strike it, now and then
+	WEAPON=<base>: what you (and so the star of the scene) hold   OWN=<gear id>: the plate has it for you
 ]]
 local process = require("@lune/process")
 local fs = require("@lune/fs")
@@ -152,7 +153,7 @@ local function ray(from: any, along: any): number?
 	end
 	return best and best * along.Magnitude
 end
-local me = Actors.person(world, { name = "Tester", preset = "commander", weapon = { base = "moonlit_katana", stars = 4 }, rank = 3, class = "fighter" })
+local me = Actors.person(world, { name = "Tester", preset = "commander", weapon = { base = process.env.WEAPON or "moonlit_katana", stars = 4 }, rank = 3, class = "fighter" })
 table.insert(cast, me)
 local FAR = tonumber(process.env.FAR) or 44
 local out = V(math.sin(-0.3), 0, math.cos(-0.3))
@@ -323,6 +324,16 @@ local FROM = tonumber(process.env.FROM) or 0
 local Cine = env.load("Cinematics")
 for _, r in rec.said do
 	local q = type(r.d) == "table" and r.d.monarch
+	if type(q) == "table" and q.result and process.env.OWN then
+		-- (one of the Monarch's own: server/HunterLive/Invasion/Spoils)
+		local Regalia = Loader.require(env.shared.Hunter.Invasion.Regalia)
+		local lord = q.result.lord
+		local name = process.env.OWN
+		for _, w in Regalia.WEAPONS do
+			name = if process.env.OWN == env.hunter("Weapons").gearId(w.id, 3, false) then w.name else name
+		end
+		q.result.items = { { id = process.env.OWN, own = true, name = name, color = Regalia.byId[lord].color, text = string.format("Its power is %s. Hold it, and its three moves are yours.", Regalia.GIFT[lord].name) } }
+	end
 	if type(q) == "table" and q.scene then
 		-- (the star of the record is whoever stands here)
 		if q.scene.lead then
@@ -469,6 +480,13 @@ for _, m in moments do
 		for _, a in cast do
 			if a.model.Parent then
 				a:step(dt)
+			end
+		end
+		-- (nothing is measured here: a picture of a thing on the plate counts as on the screen, so it turns)
+		local plate = process.env.OWN and screen.Parent:FindFirstChild("MonarchPlate", true)
+		for _, d in if plate then plate:GetDescendants() else {} do
+			if d:IsA("GuiObject") and d.Name ~= "Item" then
+				d.AbsoluteSize = roblox.Vector2.new(100, 100)
 			end
 		end
 		env.step(dt)
