@@ -894,7 +894,7 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 		want = function(r)
 			return { { r.friend > 5, "everyone near is healed", r.friend }, { r.share[1] > 0.4 and r.share[1] < 1.35, "and foes hear it", r.share[1] } }
 		end,
-		shots = { 0.6, 1.2, 1.5 }, words = { "Every step you take rings.", "It heals your team and hurts foes.", "Every fourth step: all of them again." },
+		shots = { 0.6, 1.4, 1.95 }, words = { "Every step you take rings.", "It heals your team and hurts foes.", "Every fourth step: all of them again." },
 		eye = { 46, 30, 16 }, look = { 0, 3, -14 },
 	})
 	add({
