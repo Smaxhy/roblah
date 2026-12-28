@@ -451,8 +451,12 @@ end
 
 local function screenRect(gui)
 	local ignore = readOr(gui, "IgnoreGuiInset", false)
-	local inset = if ignore then 0 else device.inset
-	return 0, inset, device.width, device.height - inset
+	-- (as in Roblox: a place on the screen is counted from under Roblox's own top bar, so a layer that covers the bar
+	-- starts ABOVE nought. Pixels from the very top are Harness.pixels)
+	if ignore then
+		return 0, -device.inset, device.width, device.height
+	end
+	return 0, 0, device.width, device.height - device.inset
 end
 
 local function uiScaleOf(real): number
@@ -1723,6 +1727,12 @@ local function step()
 end
 
 -- as a real place does it: events deferred, sizes known a frame late (tests/as_roblox_check)
+-- where a thing is in pixels from the screen's very top left: what a picture shows, and what a finger touches
+function Harness.pixels(gui: any): (number, number, number, number)
+	local p, s = gui.AbsolutePosition, gui.AbsoluteSize
+	return p.X, p.Y + device.inset, s.X, s.Y
+end
+
 function Harness.asRoblox(on: boolean)
 	deferredSignals, lateLayout = on, on
 end

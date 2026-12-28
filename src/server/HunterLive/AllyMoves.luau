@@ -89,6 +89,9 @@ Moves.WANT = {
 	arcway = { crowd = 0.35 }, sunrise = { crowd = 0.3 }, flights = { crowd = 0.3 }, overcast = { crowd = 0.35 }, windwall = { crowd = 0.3, moves = true },
 	flood = { crowd = 0.35, moves = true }, whiteout = { crowd = 0.35, moves = true }, icepeak = { near = true, crowd = 0.3, moves = true }, runes = { crowd = 0.35, moves = true },
 	circles = { crowd = 0.25, moves = true }, rink = { near = true, crowd = 0.3, moves = true }, liverod = { near = true, crowd = 0.3 }, pools = { crowd = 0.35, moves = true },
+	mountain = { crowd = 0.35, moves = true }, whitesky = { crowd = 0.35 }, constellation = { crowd = 0.35, moves = true }, leafpage = { crowd = 0.35, moves = true }, twinsuns = { crowd = 0.3, moves = true },
+	bellows = { near = true, crowd = 0.25, moves = true }, horizon = { crowd = 0.25, moves = true }, skycrack = { crowd = 0.35, moves = true }, ninth = { crowd = 0.25, big = 0.4, moves = true }, icecrown = { near = true, crowd = 0.3, moves = true },
+	gusts = { crowd = 0.35, moves = true }, spearline = { crowd = 0.25, moves = true },
 	-- (moves without a play: by their shape)
 	nova = { near = true, crowd = 0.3 }, shockwave = { near = true, crowd = 0.3 }, slash = { near = true }, cone = { near = true, crowd = 0.2 }, orbit = { near = true, crowd = 0.2 },
 	dash = { far = true }, leap = { far = true }, blink = { far = true }, taunt = { near = true, held = 0.4 }, field = { crowd = 0.3 }, rain = { crowd = 0.3 },
@@ -127,6 +130,8 @@ Moves.POSE = {
 	weakspot = "aim", circler = "throw", taps = "plant", kneel = "raise", turnover = "raise", encore = "raise", prism = "push", cyclone = "raise", swallow = "raise", toll = "raise",
 	orbits = "spin", arcway = "raise", sunrise = "raise", flights = "aim", overcast = "raise", windwall = "push",
 	flood = "raise", whiteout = "push", icepeak = "slam", runes = "raise", circles = "raise", rink = "slam", liverod = "raise", pools = "raise",
+	mountain = "raise", whitesky = "raise", constellation = "aim", leafpage = "raise", twinsuns = "raise", bellows = "push", horizon = "aim", skycrack = "aim", ninth = "raise", icecrown = "slam",
+	gusts = "push", spearline = "throw",
 	dash = "thrust", leap = "leap", blink = "spin", nova = "slam", shockwave = "slam", slash = "spin", cone = "push", taunt = "taunt", ward = "brace", dome = "raise",
 } :: { [string]: any }
 Moves.BEAT = {

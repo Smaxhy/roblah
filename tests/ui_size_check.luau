@@ -106,7 +106,8 @@ local function parked(d: any): boolean
 	while p do
 		if p:IsA("GuiObject") then
 			local w = h.wrap(p)
-			local pos, size = w.AbsolutePosition, w.AbsoluteSize
+			local px, py = h.pixels(w)
+			local pos, size = h.roblox.Vector2.new(px, py), w.AbsoluteSize
 			if size.X > 1 and size.Y > 1 and (pos.X + size.X <= 0 or pos.X >= W or pos.Y + size.Y <= 0 or pos.Y >= H) then
 				return true
 			end
@@ -116,8 +117,8 @@ local function parked(d: any): boolean
 	return false
 end
 local function rect(d: any): (number, number, number, number)
-	local pos, size = d.AbsolutePosition, d.AbsoluteSize
-	return pos.X, pos.Y, pos.X + size.X, pos.Y + size.Y
+	local x, y, w, tall = h.pixels(d)
+	return x, y, x + w, y + tall
 end
 
 local function textOnScreen(state: string)

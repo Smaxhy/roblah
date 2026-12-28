@@ -72,6 +72,7 @@ end
 -- what comes to a life from outside its years, and what it may have done to be sent it
 local SENT: { [string]: { { string } } } = {
 	salt = { { "isle_sw" }, { "isle_sw", "isle_sw_birk" }, { "isle_sw", "isle_sw_min" }, { "isle_sw", "isle_sw_birk", "isle_sw_min", "isle_sw_both" } },
+	tangerine = { { "isle_jj" }, { "isle_jj", "isle_jj_sixth" }, { "isle_jj", "isle_jj_boram" }, { "isle_jj", "isle_jj_boram", "isle_jj_cloud", "isle_jj_both", "isle_jj_sixth" } },
 }
 
 local SHAPES: { [string]: string } = {}

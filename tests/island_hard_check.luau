@@ -222,6 +222,15 @@ local function operation(kind: string, count: number, arc: string, seed: number,
 			else
 				big -= hit * 0.7
 			end
+			-- (Jeju's stair: the fire comes down its middle; whoever isn't at the edge by then is burnt)
+			if gust and gust.burn and t >= gust.next then
+				gust.next = t + gust.every
+				for _, u in here do
+					if R2() < hands.mark * gust.careless then
+						hurt(u, u.full * gust.burn)
+					end
+				end
+			end
 			local alive = math.max(0, math.ceil(pool / each)) + (if big > 0 then 2 else 0) + (if warden > 0 then 1 else 0)
 			if #here > 0 then
 				for _ = 1, alive do
@@ -319,6 +328,14 @@ local function operation(kind: string, count: number, arc: string, seed: number,
 	rest(crew)
 	t += 60
 	gust = tale and tale.wings
+	-- (Jeju: the vote at the foot of the stair. Awake he walks before them and holds the fire, and one of the
+	-- others gives his heart for it; asleep, everybody keeps to the edge)
+	local sixth = tale and tale.sixth
+	local walks = sixth and R2() < 0.5
+	if sixth then
+		local half = sixth.half * 2 / sixth.wide -- (as many of them stand in its way)
+		gust = { every = sixth.every, cling = sixth.bathe * half, open = sixth.open, blow = if walks then 0.6 else 2.2, burn = if walks then nil else sixth.hurt, careless = 1.3, next = t + sixth.first }
+	end
 	for _ = 1, 3 do
 		if not pack(crew, 14 + count, false) then
 			log.t = t
@@ -335,7 +352,18 @@ local function operation(kind: string, count: number, arc: string, seed: number,
 			end
 		end
 		local W = tale.wings
-		if R2() < 0.5 then
+		if sixth then
+			-- (acts one and two: her boxes, whoever they led out of the ash, the girl, and her pony if they dared)
+			saved.medicine, saved.grey, saved.boram = R2() < 0.6, R2() < 0.8, R2() < 0.75
+			saved.cloud, saved.sixth = saved.boram and R2() < 0.5, walks
+			if walks then
+				asleep = -0.05 -- (what the grandfather who gave his heart had taken off the drake)
+			end
+			if saved.cloud and not pack(crew, tale.grey.pony.pack + math.floor(tale.grey.pony.per * count + 0.5), false) then
+				log.t = t
+				return false, log
+			end
+		elseif R2() < 0.5 then
 			saved.maud = true
 			if not pack(crew, W.pack + math.floor(W.per * count + 0.5), false) then
 				log.t = t
@@ -405,18 +433,22 @@ local function operation(kind: string, count: number, arc: string, seed: number,
 		end
 		for i = #helps, 1, -1 do
 			local h = helps[i]
-			if times[h.part] and t >= times[h.part] + (if h.part == 1 then 7 else 0) + h.after and not (split and (h.kind == "light" or h.kind == "crack")) then
+			if times[h.part] and t >= times[h.part] + (if h.part == 1 then 7 else 0) + h.after + (h.walk or 0) and not (split and (h.kind == "light" or h.kind == "crack" or h.kind == "hold")) then
 				table.remove(helps, i)
 				log.helped = (log.helped or 0) + 1
 				if h.kind == "light" then
 					blind = t + h.seconds
-				elseif h.kind == "crack" then
+				elseif h.kind == "heal" then
+					for _, u in here do
+						u.hp = math.min(1, u.hp + h.share)
+					end
+				elseif h.kind == "crack" or h.kind == "hold" then
 					blind = t + h.seconds
 					exposed = math.max(exposed, t + h.seconds)
 				elseif h.kind == "bell" then
 					adds = math.max(0, adds - math.min(h.most, adds * h.share))
 				end
-				-- (the charges are for a guard of their own, and the lamps are for room to stand: IslandLast)
+				-- (charges and buckets are for a guard of their own, and the lamps are for room to stand: IslandLast)
 			end
 		end
 		if t < blind then
@@ -510,8 +542,10 @@ local function rate(kind: string, count: number, only: string?, acts: boolean?):
 	return won / all, string.format("%2d %s: won %3.0f%% (the lord met at %.0f min, down in %.1f), %.1f falls, %.1f tasks lost; ended at: %s; the lord had %.0f%% left", count, kind, won / all * 100, lordAt / all, if won > 0 then mins / won / 60 else 0, falls / all, lost / all, table.concat(where, ", "), share / math.max(1, all - won) * 100)
 end
 -- (to try numbers: lune run tests/island_hard_check hp=1.1,bite=3 hp=1.2,bite=3)
+-- (only the story's part: lune run tests/island_hard_check story)
 local tries = require("@lune/process").args
-if #tries > 0 then
+local ONLY = tries[1] == "story"
+if #tries > 0 and not ONLY then
 	for _, set in tries do
 		for k, v in string.gmatch(set, "([%w_]+)=([%d%.]+)") do
 			if k == "dance1" or k == "dance2" then
@@ -529,6 +563,7 @@ if #tries > 0 then
 end
 print("whole operations, " .. RUNS * 2 .. " each (" .. RUNS12 * 2 .. " for twelve), fixed seeds")
 local out: any = { typical = {}, prepared = {} }
+if not ONLY then
 for _, kind in { "typical", "prepared" } do
 	for _, n in { 4, 6, 7, 8, 10, 12, 16 } do
 		local w, line = rate(kind, n)
@@ -548,6 +583,7 @@ do
 	check(w >= 0.18 and w <= 0.38, string.format("and with somebody on Extreme there, about three in ten (%.0f%%)", w * 100))
 end
 check(out.typical[16] <= 0.35, string.format("and a crowd doesn't walk over it (sixteen: %.0f%%)", out.typical[16] * 100))
+end
 -- THE STORY LEAVES IT AS HARD AS IT WAS: who comes to help is worth what the crew's choices cost it
 RUNS12 = 600
 for _, arc in Data.ORDER do

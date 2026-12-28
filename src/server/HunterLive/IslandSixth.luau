@@ -98,6 +98,11 @@ function Sixth.install(c: any, A: any, h: any): any
 		end
 		return best
 	end
+	-- (round him it is safe, like round the others)
+	local function circle()
+		W.ward = { at = W.part.CFrame.Position, r = T.circle, lit = true, sixth = true, goal = { def = { name = T.name } } }
+		table.insert(ops.wards, W.ward)
+	end
 	local function build()
 		local model = Instance.new("Model")
 		model.Name = "SixthPlace"
@@ -212,8 +217,7 @@ function Sixth.install(c: any, A: any, h: any): any
 			c.points(p, 2)
 		end
 		W.state, W.at, W.wakesTo = "walks", select(1, where(W.part.CFrame.Position)), now + T.wakes
-		W.ward = { at = W.part.CFrame.Position, r = T.circle, lit = true, sixth = true, goal = { def = { name = T.name } } }
-		table.insert(ops.wards, W.ward)
+		circle()
 		put("wakes")
 	end
 
@@ -483,8 +487,10 @@ function Sixth.install(c: any, A: any, h: any): any
 		end
 	end
 	function W.over()
-		if W.state == "over" or W.state == "in" then
+		if W.state == "over" or W.state == "in" and not A.saved.sixth then
 			return
+		elseif W.state == "in" then
+			build() -- (nobody has seen the stair: the mod menu, IslandActs.saveAll)
 		end
 		rest()
 		if W.state == "walks" then
@@ -494,8 +500,88 @@ function Sixth.install(c: any, A: any, h: any): any
 		end
 		W.state, W.fire = "over", nil
 		if A.saved.sixth then
+			-- (at the top of the stair, wherever he had got to: he looks down at the one in the crater)
+			if W.part and W.part.Parent then
+				local at = stair(total - T.top)
+				stands(at, run.at(0, -150, 0))
+				W.part:SetAttribute("Tall", 30) -- (up here he stands as tall as he can)
+				if not W.ward then
+					circle()
+				end
+			end
 			put("stands")
 		end
+	end
+
+	-- the drake's fight (IslandLast): he walks up behind that one, takes hold of it, and lets go after `seconds`.
+	-- held(): the moment he has it
+	function W.grip(model: any, walk_: number, seconds: number, held: () -> ())
+		if W.state ~= "over" or not (W.part and W.part.Parent) or W.gripping then
+			return
+		end
+		W.gripping = true
+		local home = W.part.CFrame
+		local function behind(): Vector3?
+			local body = model.Parent and model.PrimaryPart
+			if not body then
+				return nil
+			end
+			local p, look = body.CFrame.Position, body.CFrame.LookVector
+			local flat = V(look.X, 0, look.Z)
+			local at = p - (if flat.Magnitude > 0.1 then flat.Unit else V(0, 0, 1)) * (body.Size.Z * 0.5 + 4.5)
+			return V(at.X, home.Position.Y, at.Z)
+		end
+		-- (as stone walks: not fast, but he doesn't stop for anything)
+		local function go(to: () -> Vector3?, long: number)
+			if not (W.part and W.part.Parent) or W.cleared then
+				return -- (called off while he had him)
+			end
+			local from, t0 = W.part.CFrame.Position, os.clock()
+			put("walks")
+			while W.part and W.part.Parent and R.run == run and not W.cleared do
+				local k = math.min(1, (os.clock() - t0) / long)
+				local at = to()
+				if not at then
+					return
+				end
+				local p = from:Lerp(at, k)
+				if (at - p).Magnitude > 0.5 then
+					stands(p, at)
+				end
+				if k >= 1 then
+					return
+				end
+				task.wait(0.2)
+			end
+		end
+		task.spawn(function()
+			go(behind, walk_)
+			local body = model.Parent and model.PrimaryPart
+			if body and W.part and W.part.Parent and R.run == run and not W.cleared then
+				stands(W.part.CFrame.Position, body.CFrame.Position)
+				put("grips")
+				held()
+				-- (whatever that one does: he doesn't let go)
+				local till = os.clock() + seconds
+				while os.clock() < till and W.part and W.part.Parent and not W.cleared do
+					local at = behind()
+					if not at then
+						break
+					elseif (at - W.part.CFrame.Position).Magnitude > 1.5 then
+						stands(at, model.PrimaryPart.CFrame.Position)
+					end
+					task.wait(0.2)
+				end
+			end
+			go(function()
+				return home.Position
+			end, walk_ * 1.4)
+			if W.part and W.part.Parent then
+				W.part.CFrame = home
+				put("stands")
+			end
+			W.gripping = nil
+		end)
 	end
 
 	function W.view(player: any, v: any): boolean
@@ -547,7 +633,7 @@ function Sixth.install(c: any, A: any, h: any): any
 
 	function W.clear()
 		rest()
-		W.state = "over"
+		W.state, W.cleared = "over", true
 		for _, k in { "model", "part" } do
 			if W[k] then
 				h.kill(W[k])
