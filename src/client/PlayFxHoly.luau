@@ -670,12 +670,13 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local left = d.left or 10
 			X.ring(P, I.ground(I.at), min(I.radius, 60))
 			local spots: { Vector3 } = I.targets
+			local small = clamp(I.radius / 46, 0.55, 1) -- (a garden round you, or a wood that hides a street)
 			for i, at in spots do
 				local g = I.ground(at)
-				local parts, put = M.tree(I, 13 + (i % 3) * 2, left)
+				local parts, put = M.tree(I, (13 + (i % 3) * 2) * small, left)
 				-- (its fruit hangs low enough to reach, on the side toward the middle)
 				local way = K.flat(I.at - at)
-				local hang = g + way * 3.4 + UP * 5.2
+				local hang = g + way * 3.4 * small + UP * 5.2 * (small * 0.6 + 0.4)
 				local green = T.solid({ Name = "Fruit", Shape = BALL, Size = V(1, 1, 1), CFrame = F(hang), Color = UNRIPE, Material = Enum.Material.Grass }, left)
 				local fruit = T.solid({ Name = "Fruit", Shape = BALL, Size = V(2.4, 2.4, 2.4), CFrame = F(hang), Color = GOLD, Material = NEON, Pal = { core = GOLD, glow = GOLD:Lerp(P.hot, 0.35), dark = GOLD:Lerp(UNRIPE, 0.5) } }, left)
 				table.insert(parts, green)
@@ -704,7 +705,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 					fruit.Size = V(r, r, r)
 					fruit.CFrame = F(if s.gold then at else at - UP * 90)
 					leaf.CFrame = F(hang + UP * (r * 0.5 + 0.5)) * A(0.5, t, 0.4)
-					ringPut(if s.gold then g + way * 3.4 else V(0, -80, 0), 2.6, t)
+					ringPut(if s.gold then g + way * 3.4 * small else V(0, -80, 0), 2.6, t)
 				end)
 				h.r, h.sway, h.hang = 0.05, 0, hang
 				X.later(0.05 * i, function()
