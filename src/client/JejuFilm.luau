@@ -5,9 +5,12 @@
 		JejuFilm.crossing(P, S, d, api)     act one: the orange ferry in the falling ash; the mountain opens, and
 		                                    throws its stones after her; and somebody is in one of the boxes
 		JejuFilm.grey(P, S, d, api)         act two: the mountain breathes out over the village, and a bed is empty
+		JejuFilm.stair(P, S, d, api)        act three: fire runs down the mountain; at its foot a stone man without a heart
 		JejuFilm.around(K, keel)            the sea and the ash round the ferry while the ride is played
 		JejuFilm.stone(K, from, at, t0, s)  a glowing stone that comes down there
 		JejuFilm.pony(K)                    Cloud
+		JejuFilm.sixth(K, h)                the sixth grandfather, who walks and holds
+		JejuFilm.river(K, at, o)            fire down a stair
 	Each film writes the plan for client/Cinematics and returns true; false when it can't be staged here (then
 	the act's name alone is shown). Never more than eight seconds, and everything in it goes with it.
 ]]
@@ -1010,6 +1013,325 @@ function Film.grey(P: any, S: any, d: any, api: any): boolean
 	P.grade = function(t: number)
 		local k = if t < CUT1 then 0.3 * clamp01((t - 1.2) / 1.4) elseif t < CUT2 then 0.3 + 0.5 * clamp01((t - CUT1) / 1.6) else 0.6
 		return { sat = -0.4 * k, con = 0.05, bri = if t > CUT2 - 0.12 and t < CUT2 then 0.05 else 0, tint = rgb(255, 250, 244):Lerp(rgb(236, 226, 220), k) } -- art: the colour goes out of it
+	end
+	P.handBack = { keep = true }
+	return true
+end
+
+-- ── ACT THREE: THE SIXTH GRANDFATHER ──────────────────────────────────────────────────
+-- HE HIMSELF: a stone grandfather, half carved: one side of him is finished, the other is still the rock he was cut
+-- from. `h`: how tall. place(ground, o): the ground under him, he looks along -Z. o: step (runs on as he walks: he goes
+-- from one edge of his foot to the other), pace 0..1, hold 0..1 (both hands up before him), awake 0..1, t
+local BASALT, PALE, DARK = rgb(98, 100, 108), rgb(150, 152, 160), rgb(58, 60, 68) -- art: black stone, fresh cuts, its shadows
+local GLOW = rgb(255, 196, 104) -- art: what wakes in him
+function Film.sixth(K: any, h: number): any
+	local far = F(0, -900, 0)
+	local me: any = { parts = {}, eyes = {}, h = h }
+	local function add(size: Vector3, off: CFrame, color: Color3, o: any?): any
+		o = o or {}
+		local q
+		if o.egg then
+			q = K.egg(size * h, far, color, o.mat or M.Slate)
+		else
+			q = K.part(size * h, far, color, o.mat or M.Slate)
+			if o.drum then
+				q.Shape = Enum.PartType.Cylinder
+			end
+		end
+		q.CastShadow = size.X * h > 4
+		local one = { p = q, off = (off - off.Position) + off.Position * h, group = o.group or "body" }
+		table.insert(me.parts, one)
+		return q
+	end
+	local UPRIGHT = A(0, 0, pi / 2)
+	-- the body: a column that narrows upward, rounded at the front
+	add(V(0.42, 0.56, 0.32), F(0, 0.28, 0), BASALT)
+	add(V(0.44, 0.6, 0.4), F(0, 0.3, 0), BASALT, { egg = true })
+	add(V(0.5, 0.13, 0.36), F(0, 0.5, 0), BASALT:Lerp(DARK, 0.3))
+	add(V(0.47, 0.08, 0.4), F(0, 0.04, 0), DARK)
+	-- the head, the round hat
+	add(V(0.35, 0.32, 0.3), F(0, 0.7, 0), BASALT:Lerp(WHITE, 0.05))
+	add(V(0.38, 0.36, 0.36), F(0, 0.7, -0.01), BASALT:Lerp(WHITE, 0.05), { egg = true })
+	add(V(0.05, 0.54, 0.54), F(0, 0.87, 0) * UPRIGHT, DARK, { drum = true, mat = M.Basalt })
+	add(V(0.1, 0.36, 0.36), F(0, 0.93, 0) * UPRIGHT, DARK, { drum = true, mat = M.Basalt })
+	add(V(0.06, 0.27, 0.27), F(0, 1, 0) * UPRIGHT, DARK, { drum = true, mat = M.Basalt })
+	-- the face: a long nose, wide nostrils, big round eyes under heavy lids
+	add(V(0.085, 0.17, 0.09), F(0, 0.675, -0.185), BASALT:Lerp(WHITE, 0.14))
+	add(V(0.14, 0.06, 0.1), F(0, 0.615, -0.19), BASALT:Lerp(WHITE, 0.14), { egg = true })
+	add(V(0.2, 0.03, 0.03), F(0.01, 0.555, -0.17), DARK)
+	for s = -1, 1, 2 do
+		add(V(0.16, 0.14, 0.05), F(s * 0.1, 0.735, -0.158), DARK, { egg = true })
+		local eye = add(V(0.115, 0.1, 0.07), F(s * 0.1, 0.735, -0.172), rgb(150, 152, 156), { egg = true }) -- art: a stone eye, asleep
+		table.insert(me.eyes, eye)
+		add(V(0.17, 0.035, 0.07), F(s * 0.1, 0.8, -0.17) * A(0, 0, s * -0.12), BASALT:Lerp(DARK, 0.4))
+		add(V(0.06, 0.15, 0.1), F(s * 0.19, 0.7, 0.01), BASALT:Lerp(DARK, 0.2), { egg = true })
+	end
+	-- the side of him that was never finished: raw rock, and the pale lines where a chisel stopped
+	for i, q in { { 0.2, 0.2, 0.06, 0.2, 0.26, 0.3 }, { 0.22, 0.42, 0.04, 0.17, 0.2, 0.26 }, { 0.19, 0.08, -0.04, 0.22, 0.18, 0.28 }, { 0.2, 0.62, 0.08, 0.14, 0.2, 0.2 }, { 0.17, 0.9, 0.05, 0.26, 0.14, 0.3 }, { 0.1, 0.99, 0.08, 0.2, 0.1, 0.2 } } do
+		add(V(q[4], q[5], q[6]), F(q[1], q[2], q[3]) * A(0.3 * i, 0.7 * i, 0.4 - 0.2 * i), BASALT:Lerp(DARK, 0.15 * (i % 3)), { mat = M.Rock })
+	end
+	for i = 0, 5 do
+		add(V(0.012, 0.11, 0.012), F(0.05 + 0.028 * i, 0.44 - 0.022 * i, -0.205 + 0.012 * i) * A(0, 0, 0.5), PALE, { mat = M.SmoothPlastic })
+	end
+	-- (two arms, each of two pieces and a broad hand)
+	local arms = {}
+	for s = -1, 1, 2 do
+		arms[s] = {
+			up = add(V(0.11, 0.11, 0.26), far, BASALT:Lerp(DARK, 0.25), { group = "none" }),
+			low = add(V(0.1, 0.1, 0.26), far, BASALT:Lerp(DARK, 0.12), { group = "none" }),
+			hand = add(V(0.17, 0.2, 0.07), far, BASALT:Lerp(WHITE, 0.08), { group = "none" }),
+		}
+		for f = 0, 3 do
+			arms[s]["f" .. f] = add(V(0.036, 0.13, 0.05), far, BASALT:Lerp(WHITE, 0.08), { group = "none" })
+		end
+	end
+	-- (moss on him: he stood out here for a long time)
+	for i, q in { { -0.14, 0.9, -0.16, 0.12 }, { -0.2, 0.56, 0.06, 0.12 }, { 0.12, 0.58, 0.14, 0.14 }, { -0.08, 1.03, 0.03, 0.12 } } do
+		add(V(q[4], 0.03, q[4] * 0.9), F(q[1], q[2], q[3]), rgb(92, 116, 66), { egg = true, mat = M.Grass }) -- art: moss
+	end
+	function me.place(ground: CFrame, o: any)
+		local pace, hold, step, t = o.pace or 0, o.hold or 0, o.step or 0, o.t or 0
+		-- (from edge to edge: the foot he turns on stays, the other comes round)
+		local yaw, roll = 0.2 * sin(step) * pace, 0.075 * cos(step) * pace
+		local shake = (1 - clamp01(o.wake or 1)) * 0.02 * sin(t * 47)
+		local base = ground * F(0, 0.02 * h * math.abs(cos(step)) * pace, 0) * A(-0.1 * hold - 0.02 * pace, yaw, roll + shake)
+		me.base = base
+		for _, q in me.parts do
+			if q.group == "body" then
+				q.p.CFrame = base * q.off
+			end
+		end
+		for s, a in arms do
+			local sh = base * (V(s * 0.245, 0.51, 0.01) * h)
+			local el = base * (V(s * 0.285, 0.34, -0.05):Lerp(V(s * 0.31, 0.5, -0.2), hold) * h)
+			local ha = base * (V(s * 0.09, if s == 1 then 0.27 else 0.36, -0.235):Lerp(V(s * 0.2, 0.6, -0.44), hold) * h)
+			local function between(p: BasePart, from: Vector3, to: Vector3)
+				p.Size = V(p.Size.X, p.Size.Y, (to - from).Magnitude + 0.06 * h)
+				p.CFrame = CFrame.lookAt((from + to) / 2, to, base.UpVector)
+			end
+			between(a.up, sh, el)
+			between(a.low, el, ha)
+			-- (at rest they lie flat on his belly; up, their palms are to the fire)
+			local flat = (base.Rotation + ha) * A(0, 0, s * 1.35)
+			local open = (base.Rotation + ha) * A(-0.12, 0, s * -0.1)
+			local palm = flat:Lerp(open, hold)
+			a.hand.CFrame = palm
+			for f = 0, 3 do
+				a["f" .. f].CFrame = palm * F((f - 1.5) * 0.043 * h, 0.15 * h - (if f % 3 == 0 then 0.015 * h else 0), 0)
+			end
+			a.at = ha
+		end
+		me.palms = (arms[-1].at + arms[1].at) / 2
+		local awake = o.awake or 0
+		for _, e in me.eyes do
+			e.Color = rgb(150, 152, 156):Lerp(GLOW, awake) -- art: a stone eye, opening
+			e.Material = if awake > 0.5 then M.Neon else M.Slate
+		end
+	end
+	return me
+end
+
+-- FIRE DOWN THE STAIR. at(s): the place on the stair s studs up it (looking up it). It comes from `from` down to `to`,
+-- `speed` studs a second, from t0 on. For `warn` seconds before it, embers show where it will run. Returns step(t), which
+-- says false once nothing of it is left. Also client/JejuWorld's, in the game
+function Film.river(K: any, at: (number) -> CFrame, o: any): (number) -> boolean
+	local far = F(0, -900, 0)
+	local gap = o.gap or 7
+	local list = {}
+	local n = max(1, math.ceil((o.from - o.to) / gap))
+	for i = 0, n do
+		local s = o.from - i * gap
+		if s >= o.to - 1 then
+			local cf = at(s) * F((hash(i, 501) - 0.5) * 3, 0.3, 0) * A(0, (hash(i, 502) - 0.5) * 0.5, 0)
+			local q = X.lit(K, V(1, 1, 1), far, EMBER, 1)
+			table.insert(list, { p = q, cf = cf, s = s, w = (o.wide or 11) * (0.8 + 0.4 * hash(i, 503)), i = i })
+		end
+	end
+	local head = {}
+	for i = 1, if K.low then 6 else 12 do
+		head[i] = { p = X.lit(K, V(1, 1, 1), far, HOT), x = (hash(i, 511) - 0.5) * (o.wide or 11), s = 2.6 + 3 * hash(i, 512), u = hash(i, 513), dark = i % 4 == 0 }
+		if head[i].dark then
+			head[i].p.Material, head[i].p.Color = M.Slate, rgb(62, 46, 44) -- art: crust that rides on it
+		end
+	end
+	local over = o.t0 + (o.from - o.to) / o.speed
+	return function(t: number): boolean
+		local front = o.from - max(0, t - o.t0) * o.speed
+		for _, q in list do
+			local since = t - (o.t0 + (o.from - q.s) / o.speed)
+			if since < 0 then
+				-- (embers in the steps: they run ahead of it)
+				local warn = clamp01((t - (o.t0 - (o.warn or 0))) / 0.5)
+				local beat = 0.5 + 0.5 * sin(t * 7 + q.s * 0.12)
+				q.p.Transparency = 1 - warn * (0.25 + 0.5 * beat)
+				q.p.Color = EMBER
+				q.p.Size = V(q.w * 0.42, 0.16, gap * 0.8)
+				q.p.CFrame = q.cf
+			else
+				-- (it runs over them, sinks, goes dark, and is gone)
+				local k = clamp01(since / 3.2)
+				local tall = 1.7 * max(0, 1 - since * 1.6) + 0.35
+				q.p.Color = if k < 0.3 then HOT:Lerp(EMBER, k / 0.3) else EMBER:Lerp(rgb(66, 40, 36), clamp01((k - 0.3) / 0.4)) -- art: it cools
+				q.p.Material = if k < 0.62 then M.Neon else M.Slate
+				q.p.Transparency = if k > 0.7 then (k - 0.7) / 0.3 else 0
+				q.p.Size = V(q.w * (1 + 0.12 * k), tall, gap * 1.7)
+				q.p.CFrame = q.cf * F(0, tall * 0.2, 0)
+			end
+		end
+		for _, q in head do
+			if t < o.t0 or t > over + (if o.stops then 1.1 else 0.1) then
+				q.p.CFrame = far
+			else
+				local u = (q.u + t * 1.9) % 1
+				local s = max(front, o.to) + 8 * u
+				local rise = 4 * u * (1 - u) * (if t > over then 7 else 3.4)
+				local side = if t > over then q.x * (1 + 2.4 * u) else q.x
+				q.p.CFrame = at(s) * F(side, 0.8 + rise, 0) * A(t * 9 + q.u * 6, 0, t * 5)
+				q.p.Size = V(q.s, q.s * 0.8, q.s) * (1.2 - 0.6 * u)
+			end
+		end
+		return t < over + 3.4
+	end
+end
+
+Film.STAIR = 7.9
+function Film.stair(P: any, S: any, d: any, api: any): boolean
+	local K = X.stage(P, S, api, EMBER)
+	local Story = X.shared("Games", "BitLeveling", "IslandStory")
+	local T = Story and Story.ARC.jeju
+	local origin = v3(d.origin)
+	local crater = X.island("jeju", "Crater")
+	if not (K and T and T.sixth and origin and crater and #crater:GetDescendants() > 40) then
+		return false
+	end
+	local Q = T.sixth
+	local seat = v3(d.seat) or origin + V(Q.seat[1], 34, Q.seat[2])
+	K.look(seat, seat.Y)
+	local others = X.hideReal(K, S, seat, 150)
+	local total = (Story.along(Q.way, math.huge))
+	local function at(s: number): CFrame
+		local _, p, dir = Story.along(Q.way, s)
+		local q = origin + p
+		return CFrame.lookAt(q, q + dir)
+	end
+	local CUT1, CUT2, CUT3 = 2.5, 4.3, 6.1
+
+	-- he, as Mason Ko left him; on the other side of the stair's foot the crew comes up
+	local look = origin + V(Q.look[1], 0, Q.look[2])
+	local ground = CFrame.lookAt(seat, V(look.X, seat.Y, look.Z))
+	local him = Film.sixth(K, 20)
+	K.every(function(t: number)
+		him.place(ground, { t = t, wake = 1, awake = 0 })
+	end)
+	local ko = K.cast_(T, "ko", ground * F(-2.6, 0, -6.6) * A(0, rad(174), 0))
+	local me = K.double(S.char, ground * F(3.5, 0, -13) * A(0, rad(176), 0))
+	if not (ko and me) then
+		return false
+	end
+	-- (one hand flat on the stone, as you'd touch somebody who is asleep)
+	ko:snap({ root = { 5, 10, 0 }, neck = { -4, -8, 0 }, ra = { 98, -8, 0 }, la = { 16, 8, 0 }, rl = { -8, 5 }, ll = { 14, 5 } })
+	ko:mood("sad")
+	me:pose("brace")
+	me:mood("resolute")
+	local crew = { me }
+	for i, ch in others do
+		if i > (if K.low then 1 else 3) then
+			break
+		end
+		local a = K.double(ch, ground * F(({ 8.5, -1.8, 13 })[i], 0, ({ -15, -17, -11 })[i]) * A(0, rad(170 + 6 * i), 0))
+		if a then
+			a:pose(if i == 2 then "ease" else "brace")
+			a:mood("resolute")
+			table.insert(crew, a)
+		end
+	end
+	-- (his tools; the lamp he works by)
+	local wood = rgb(134, 98, 66) -- art: a mason's box
+	K.part(V(2.4, 1.1, 1.5), ground * F(-6.6, 0.55, -6) * A(0, 0.4, 0), wood, M.Wood)
+	K.part(V(0.3, 0.3, 2.2), ground * F(-6.4, 1.25, -6) * A(0.1, 0.9, 0), DARK, M.Metal)
+	X.lampFor(K, (ground * F(-7.4, 0, -4.4)).Position)
+	-- the mountain: a split at the rim, and what runs out of it, down every bend of the stair
+	local run1 = Film.river(K, at, { from = total - 70, to = 150, t0 = 0.2, warn = 0, speed = 500, wide = 18, gap = if K.low then 22 else 12 })
+	local run2 = Film.river(K, at, { from = 330, to = 190, t0 = CUT1 - 0.15, warn = 0.2, speed = 78, wide = 12, gap = 6 })
+	K.every(function(t: number)
+		run1(t)
+		run2(t)
+	end)
+	local C = origin + V(0, 250, -90)
+	plume(K, C, 0.15)
+	local glow = K.light(C, EMBER, 0, 60)
+	if glow then
+		K.every(function(t: number)
+			glow.Brightness = 2 + sin(t * 9)
+		end)
+	end
+	-- (something with wings goes over, once, dark on red)
+	local lens = game:GetService("Workspace").CurrentCamera
+	ash(K, function()
+		local c = lens.CFrame
+		return c.Position + c.LookVector * 20
+	end, V(44, 34, 44), 80, 26)
+
+	local Moods = X.shared("Hunter", "WorldMoods")
+	K.mood(Moods and Moods.outdoor("jeju", 18, "clear", "stair"))
+
+	-- (what the fire throws on him from the stair)
+	local warm = K.light((ground * F(9, 9, -13)).Position, EMBER, 0, 46)
+	if warm then
+		K.every(function(t: number)
+			warm.Brightness = if t > CUT2 then 2.2 + 0.5 * sin(t * 11) + 0.3 * sin(t * 23) else 0
+		end)
+	end
+	-- 1. the whole mountain, and the fire finding its way down
+	P:shot(CUT1, api.MOVES.dolly(origin + V(96, 352, 236), origin + V(4, 214, 496), origin + V(0, 226, -30), origin + V(-26, 52, 338)), { ease = "inOut", fov = { 58, 50 }, roll = { 4, -2 }, collide = false })
+	P:at(0.2, function()
+		api.sound("cine.whomp", origin + V(0, 120, 200), { volume = 0.9, pitch = 0.6 })
+		api.sound("earth.rumble", origin + V(0, 100, 260), { volume = 1, range = 600, pitch = 0.75 })
+	end)
+	P:at(0.9, function()
+		api.card(P.words)
+		api.sound("cine.gong", seat, { volume = 0.5, pitch = 0.7 })
+	end)
+	-- 2. low on the steps: it comes round the bend at you
+	local b0, b1 = at(206), at(172)
+	local e1, e2 = (b0 * F(4.6, 2.4, 0)).Position, (b1 * F(5.6, 3.6, 0)).Position
+	P:shot(CUT2 - CUT1, function(k: number)
+		local front = max(196, 330 - 78 * (k * (CUT2 - CUT1) + 0.15))
+		local eye = e1:Lerp(e2, k) + V(0.14 * sin(k * 37), 0.12 * sin(k * 49), 0)
+		return eye, (at(front + 6) * F(-1, 3, 0)).Position
+	end, { ease = "linear", fov = { 58, 64 }, roll = { -3, 3 }, collide = false })
+	P:at(CUT2 - 0.5, function()
+		api.call("CombatFx", "shake", 0.6)
+		api.sound("fire.whoosh", e2, { volume = 0.9, pitch = 0.7 })
+	end)
+	-- 3. a hand on a stone cheek
+	local face = (ground * F(0, 13.6, -4)).Position
+	P:shot(CUT3 - CUT2, api.MOVES.dolly((ground * F(-6.8, 4.3, -5.3)).Position, (ground * F(-8.2, 3, -8.4)).Position, (ground * F(-2.5, 4.4, -6.2)).Position, (ground * F(-1.6, 7.4, -4.4)).Position), { ease = "inOut", fov = { 36, 58 }, roll = { 0, -3 }, collide = false })
+	P:at(CUT2 + 0.7, function()
+		ko:pose({ root = { -3, 8, 0 }, neck = { -26, -4, 0 }, ra = { 112, -8, 0 }, la = { 12, 10, 0 }, rl = { -6, 5 }, ll = { 12, 5 } }, 4)
+		ko:mood("resolute")
+		ko:look(face)
+	end)
+	-- 4. he is twice as tall as a house, and he has no heart
+	P:shot(Film.STAIR - CUT3, api.MOVES.dolly((ground * F(9.5, 2.2, -24)).Position, (ground * F(5.5, 3, -21)).Position, (ground * F(0.5, 6, -4)).Position, (ground * F(-0.3, 11.4, -2)).Position), { ease = "out", fov = { 60, 54 }, roll = { -2, 1 }, collide = false })
+	P:at(CUT3 + 0.05, function()
+		api.sound("cine.whomp", seat, { volume = 0.55, pitch = 0.5 })
+		for _, a in crew do
+			a:look(face)
+		end
+	end)
+	-- (grit runs off the brim of his hat, as if something had moved)
+	for i = 1, K.many(26, 10) do
+		local q = K.egg(V(0.3, 0.3, 0.3) * (0.6 + hash(i, 521)), F(0, -900, 0), PALE, M.Slate)
+		local x, z = (hash(i, 522) - 0.5) * 10, -4.4 - 1.4 * hash(i, 523)
+		K.over(CUT3 + 0.5 + 0.5 * hash(i, 524), CUT3 + 1.7 + 0.5 * hash(i, 524), function(k)
+			q.CFrame = ground * F(x, 17.4 - 17 * k * k, z) * A(k * 9, i, 0)
+			q.Transparency = if k <= 0 or k >= 1 then 1 else 0
+		end)
+	end
+	P.grade = function(t: number)
+		local k = clamp01(t / 0.5)
+		return { sat = 0.04, con = 0.08 * k, bri = if t > CUT2 - 0.1 and t < CUT2 then 0.12 else 0, tint = WHITE:Lerp(rgb(255, 236, 220), k) } -- art: firelight on everything
 	end
 	P.handBack = { keep = true }
 	return true

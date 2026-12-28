@@ -133,6 +133,7 @@ More.PIECES = {
 	{ "glass_feather", "Glass Feather", "ear", 5, "epic", "any", { "agi", "crit" }, "A splinter of a wing that opened over Saltwind, worn behind the ear.", nil, "arc", "acc_hawk_feather" },
 	{ "deep_pearl_cord", "Granny Oh's Pearl", "neck", 4, "rare", "any", { "vit", "rFire" }, "Brought up from nineteen metres on one breath. Jeju's divers don't sell the first one.", nil, "arc", "acc_deep_pearl" },
 	{ "tangerine_sprig", "Picker's Leaf", "ear", 5, "epic", "any", { "vit", "lck", "rFire" }, "From the oldest tree on Jeju. The pickers wear one, so they can find each other in the ash.", nil, "arc", "acc_windleaf" },
+	{ "stone_cuff", "Mason Ko's Cuff", "wrists", 5, "epic", "any", { "str", "vit", "rFire" }, "Black stone from the crater stair, cut to fit your wrist in one evening. It is always a little warm.", nil, "arc", "acc_titan_grip" },
 	{ "mandarin_cloak", "Mandarin Dawn Cloak", "cape", 6, "legendary", "any", { "vit", "hp", "rFire" }, "Dyed with tangerine peel by the women of a Jeju village, for the ones who climbed.", nil, "arc", "acc_dawn_cape" },
 	-- ── boots ──
 	{ "rookie_trail_boots", "Rookie's Trail Boots", "feet", 1, "common", "any", { "agi", "vit" }, "Already scuffed when you got them.", nil, "drop" },
