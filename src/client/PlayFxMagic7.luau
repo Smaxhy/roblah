@@ -221,7 +221,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 					local across = ((i * 0.618) % 1 * 2 - 1) * R * 0.86
 					local reach = sqrt(max(1, R * R * 0.86 - across * across))
 					local q = (i * 0.37 + t * 0.06) % 1
-					drifts[i].CFrame = F(g + side * across + dir * (q * 2 - 1) * reach + UP * (0.35 - 0.8 * (1 - come * sin(q * pi)))) * A(0, 0, pi / 2)
+					drifts[i].CFrame = F(g + side * across + dir * (q * 2 - 1) * reach + UP * (0.26 - 0.8 * (1 - come * sin(q * pi)))) * A(0, 0, pi / 2)
 				end
 				for i, p in veils do
 					local across = ((i * 0.41) % 1 * 2 - 1) * R * 0.8
