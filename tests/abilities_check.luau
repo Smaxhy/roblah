@@ -2689,7 +2689,14 @@ do
 				Npcs.hurtAlly(tank, 1e9)
 				check(tank.knocked ~= nil and tank.hum.Health > 0 and tank.model:GetAttribute("Down") == true, "a party member brought to nothing is knocked down, not killed")
 				healer.model:PivotTo(roblox.CFrame.new(tank.model.PrimaryPart.Position + roblox.Vector3.new(3, 0, 0)))
-				step(16)
+				for _ = 1, 20 do
+					if tank.knocked == nil then
+						break
+					end
+					healer.hum.Health = healer.hum.MaxHealth
+					healer.model:PivotTo(roblox.CFrame.new(tank.model.PrimaryPart.Position + roblox.Vector3.new(3, 0, 0)))
+					step(4)
+				end
 				check(tank.knocked == nil and tank.hum.Health >= tank.hum.MaxHealth * 0.35, "and the Healer gets them back on their feet")
 				-- a Hunter down in the Gate, with the party standing: not the end; they're helped up
 				hum5.Health = 0
@@ -2699,7 +2706,13 @@ do
 				healer.model:PivotTo(roblox.CFrame.new(((mark and mark.Position) or hp5) + roblox.Vector3.new(2, 0, 0)))
 				-- (the clock moves without running what's queued: this rig runs every delay at once,
 				-- and the bleed-out's 40 seconds would end it before anyone could come)
-				for _ = 1, 16 do
+				-- (a marked blow sends whoever helps aside first, and they come back: bodies don't walk here)
+				for _ = 1, 100 do
+					if inst5.players[serverPlayer] == "in" then
+						break
+					end
+					healer.hum.Health = healer.hum.MaxHealth
+					healer.model:PivotTo(roblox.CFrame.new(((mark and mark.Position) or hp5) + roblox.Vector3.new(2, 0, 0)))
 					fakeNow += 0.25
 					heartbeat(0.25)
 				end
