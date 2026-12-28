@@ -369,6 +369,34 @@ Voices.VOICES = {
 	windwall = {
 		wall = { { "wind.burst", 1, 0.6 }, { "ab.whoosh.big", 0.8, 0.7 } }, sweep = { { "ab.whoosh", 0.4 } }, ["break"] = { { "ab.boom", 1 }, { "wind.burst", 0.8, 0.8, 0.02 } },
 	},
+	flood = {
+		rise = { { "ab.whoosh.big", 0.8, 0.6 }, { "@charge", 0.5 } }, drain = { { "ab.whoosh.big", 0.9, 0.5 }, { "void.suck", 0.5, 1.2 } }, gulp = { { "@explosion", 1 }, { "ab.boom", 0.8, 0.9, 0.03 } },
+	},
+	whiteout = {
+		blow = { { "wind.burst", 0.9, 0.8 }, { "@charge", 0.4 } }, ice = { { "frost.shatter", 0.45, 1.3 } }, gust = { { "wind.burst", 1, 0.6 }, { "ab.whoosh.big", 0.6 } }, shatter = { { "frost.shatter", 1, 0.8 }, { "@explosion", 0.7 } },
+	},
+	icepeak = {
+		peak = { { "earth.rumble", 0.9 }, { "@nova", 0.8 }, { "frost.shatter", 0.4, 0.8, 0.1 } }, slide = { { "ab.debris", 0.9, 0.8 }, { "ab.whoosh.big", 0.6, 0.7 } }, crack = { { "ab.crack", 0.9, 0.8 } },
+		["break"] = { { "frost.shatter", 1, 0.7 }, { "ab.boom", 1, 0.8, 0.02 }, { "ab.debris", 0.6, 1, 0.08 } },
+	},
+	runes = {
+		open = { { "arcane.morph", 0.8, 0.7 }, { "@charge", 0.4 } }, write = { { "ab.proc.mark.set", 0.6 } }, rune = { { "@impact", 0.7 }, { "ab.proc.chain", 0.5 } }, last = { { "@explosion", 1 }, { "ab.boom", 1, 0.8, 0.03 } },
+	},
+	circles = {
+		open = { { "arcane.morph", 0.8 }, { "arcane.shimmer", 0.6, 0.8, 0.2 } }, echo = { { "@beam", 0.4, 1.3 } }, copy = { { "ab.proc.echo", 0.8 }, { "arcane.shimmer", 0.5, 1.2 } }, aim = { { "ab.charge", 0.8, 0.8 } },
+		fire = { { "@beam", 1, 0.8 }, { "ab.release.heavy", 0.9 }, { "ab.boom", 0.8, 0.9, 0.05 } },
+	},
+	rink = {
+		freeze = { { "@nova", 0.7 }, { "frost.shatter", 0.4, 1.2, 0.05 } }, knock = { { "earth.scrape", 0.4, 1.6 }, { "#hit", 0.4 } }, bump = { { "#hit", 0.6, 0.9 } }, crack = { { "ab.crack", 0.8, 1.1 } },
+		["break"] = { { "frost.shatter", 1, 0.8 }, { "@explosion", 0.6 }, { "ab.debris", 0.5, 1, 0.05 } },
+	},
+	liverod = {
+		storm = { { "ab.nova", 0.6, 0.6 }, { "earth.rumble", 0.6, 0.7 } }, strike = { { "@impact", 0.8 }, { "ab.proc.chain", 0.4 } }, call = { { "ab.charge", 0.8, 0.7 } },
+		great = { { "@explosion", 1 }, { "ab.boom", 1, 0.8, 0.02 }, { "ab.debris", 0.5, 1, 0.08 } },
+	},
+	pools = {
+		clouds = { { "ab.nova", 0.4, 0.6 }, { "@charge", 0.4 } }, drop = { { "ab.whoosh", 0.16, 1.4 } }, pool = { { "@impact", 0.22, 1.2 } }, boil = { { "ab.charge", 0.6, 0.8 } }, burst = { { "@explosion", 1 }, { "ab.boom", 0.6, 1.1, 0.03 } },
+	},
 	turnover = {
 		stand = { { "earth.rumble", 0.45 }, { "chain.clink", LIGHT, 1.4 } }, sand = { { "earth.scrape", 0.25, 1.4 } }, turn = { { "ab.whoosh.big", 0.6, 0.8 } }, burst = { { "@impact", 0.9, 0.8 }, { "ab.debris", 0.6, 1, 0.03 } }, gone = { { "earth.scrape", LIGHT, 0.8 } },
 	},
@@ -376,7 +404,7 @@ Voices.VOICES = {
 
 -- the beats where it lands: heard there, and as heavy as the move is
 Voices.LANDS = {
-	fall = true, burst = true, land = true, cash = true, crash = true, slam = true, smash = true, meet = true, close = true, blast = true, both = true, snap = true, burn = true, off = true,
+	fall = true, burst = true, land = true, cash = true, crash = true, slam = true, smash = true, meet = true, close = true, gulp = true, shatter = true, last = true, great = true, blast = true, both = true, snap = true, burn = true, off = true,
 }
 
 function Voices.of(play: any, ev: any, form: any?): ({ any }?, boolean)
