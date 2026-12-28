@@ -294,20 +294,20 @@ def _(p):
 @x_("stage_ruff")
 def _(p):
     """a player's ruff: one long ribbon folded into a hundred loops round the neck"""
-    n = 30
-    for lap, (r0, r1, y, f) in enumerate(((0.44, 0.92, 1.12, 1.0), (0.44, 0.82, 1.24, 0.94))):
+    n = 24
+    for lap, (r0, r1, y, f) in enumerate(((0.44, 1.16, 1.13, 1.0), (0.44, 1.02, 1.26, 0.94))):
         def fn(u, v, r0=r0, r1=r1, y=y, lap=lap):
             a = 2 * math.pi * u
             r = lerp(r0, r1, v)
-            wig = 0.075 * v * math.sin(n * a + lap * 2)
-            return V(r * math.sin(a), y + wig - 0.05 * v, -r * 0.80 * math.cos(a))
+            wig = 0.10 * v * math.sin(n * a + lap * 2)
+            return V(r * math.sin(a), y + wig - 0.03 * v, -r * 0.82 * math.cos(a))
         p.add(grid(fn, n * 4, 2, t=0.022, wrap=True), "white", flat=f)
         p.add(tube([fn(i / (n * 4), 1.0) for i in range(n * 4)], 0.014, 3, closed=True), "gold")
     p.add(tube(ring_path(0.46, 0.38, 1.18, 20), 0.05, 5, closed=True), "red")
     for s in (-1, 1):
-        p.add(sheet(ccw([(0, 0), (s * 0.18, 0.09), (s * 0.18, -0.09)]), FRONT(-0.80, 0, 1.02), t=0.03, b=0.01), "red")
-        p.add(tube(curve([(s * 0.02, 1.0, -0.80), (s * 0.08, 0.84, -0.74), (s * 0.12, 0.66, -0.66)], 2), 0.026, 4), "red")
-    p.add(ball((0, 1.02, -0.83), 0.05, n=6, m=4), "gold")
+        p.add(sheet(ccw([(0, 0), (s * 0.18, 0.09), (s * 0.18, -0.09)]), FRONT(-0.98, 0, 1.0), t=0.03, b=0.01), "red")
+        p.add(tube(curve([(s * 0.02, 0.98, -0.98), (s * 0.08, 0.82, -0.86), (s * 0.12, 0.62, -0.68)], 2), 0.026, 4), "red")
+    p.add(ball((0, 1.0, -1.01), 0.055, n=6, m=4), "gold")
 
 
 @x_("curl_shoes", "leg")

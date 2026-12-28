@@ -900,8 +900,8 @@ def _(d):  # one living branch and a twig from everybody it ever helped, each ti
         TB(d, "wood", C((y, z), ((y + y2) / 2 - 0.02, (z + z2) / 2 + 0.05), (y2, z2), n=1), [0.055, 0.045, 0.02], 5)
     cols = ((214, 74, 70), (70, 130, 214), (240, 190, 70), (130, 90, 190), (90, 180, 120), (240, 140, 60))
     for i, (y, z) in enumerate(((top - 0.02, 0.0), (top + 0.24, 0.05), (top + 0.52, 0.06), (top + 0.76, 0.0), (top + 1.1, -0.2), (top + 1.3, -0.5))):
-        g = "knot%d" % i
-        d.col(g, cols[i])
+        g = "knot%d" % (i % 3)  # (three colours of thread: each is a piece of its own to build)
+        d.col(g, cols[i % 3])
         d.soft.add(g)
         for k in range(2):
             d.add(g, hoop(0.112 - 0.008 * i, 0.05, 0.03, 7).move(0, y + 0.06 * k, z))
@@ -915,7 +915,7 @@ def _(d):  # one living branch and a twig from everybody it ever helped, each ti
         for k in range(6):
             d.add("leaf", FP(lf, 0.014, 0.014, 0.008).rot("z", -48).rot("y", 60 * k + 20 * i).move(0, y - 0.04, z), pivot=p, tone=0.84 + 0.16 * (k % 2))
         d.add("bloom", round__(FP([(0.0, 0.0), (0.07, 0.05), (0.14, 0.0), (0.07, -0.05)][::-1], 0.012, 0.01, 0.008).rot("z", -30), 5).move(0, y + 0.1, z), pivot=p)
-        d.add("glow", ico(0.05, 0).move(0, y + 0.12, z), pivot=p)
+        d.add("bloom", ico(0.05, 0).move(0, y + 0.12, z), pivot=p, tone=0.9)
     q = FL(d, "Lamp", (0, top + 0.86, -0.96), sway=(10, 0, 8), period=2.4, level=(0, -1, 0))
     TB(d, "trim", [(top + 0.86, -0.96), (top + 0.66, -0.96)], 0.014, 3, pivot=q)
     d.add("glow", lathe([(-0.2, 0.02), (-0.12, 0.13), (0.02, 0.15), (0.12, 0.07), (0.16, 0.03)], 8).move(0, top + 0.52, -0.96), pivot=q)
