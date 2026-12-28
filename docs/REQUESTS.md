@@ -13,7 +13,7 @@ The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Sec
 ### Dungeons and Gates
 - DONE: The music no longer stops in a Gate: it runs from the door to the hoard. TEST.
 - NOW: Dungeons even better: something to do in each kind of place that exists only there, real choices on the way, shapes instead of boxes, rewards along the way.
-- NOW: Monsters come as packs with a leader and ten ways to fight.
+- DONE: Monsters fight as packs with a leader you can see, in halls and in the street; one at your back comes round before it strikes. NOW: five attacks that several do together.
 - DONE: More variety from E-rank up, no gaps you can fall through unseen, a Red Gate that is a forest you can't leave, a pick of three powers in a Gate.
 - DONE: Gates stand farther apart; they come a little more often; nobody random walks in with you, only your party or guild.
 - DONE: What you got is shown after every Gate and every chest.
@@ -37,7 +37,7 @@ The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Sec
 - DONE: Choices have consequences (a Gate you leave can cost lives, and people remember). DONE: family matters. DONE: stories you play, and cards that glow when they are special.
 - DONE: You can go on with a life you already have. DONE: from the city back to your life, and into the city again.
 - DONE: Easy, Medium, Hard and Extreme, with their lives, loot and what they open.
-- NOW: Bigger arcs: Saltwind has four acts; Jeju is being made the same way. NEXT: a third arc.
+- NOW: Bigger arcs: Saltwind has four acts; Jeju's first act (the ferry in the ash) is in, its second is being made. NEXT: a third arc.
 
 ### Screens and sound
 - DONE: The interface is blue, with a little more color on the life screens. DONE: nothing moves on hover, no empty window, no painted city behind the screens.

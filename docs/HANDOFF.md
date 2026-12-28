@@ -2234,11 +2234,12 @@ What each branch still holds that isn't in the game. `docs/HANDOFF.md` on the br
 - **claude/wip-r-magic**: 83 plain moves that all used the same few shapes get one of their own (a spell throws splinters
   of what it is made of), and the ultimate Orrery is made stronger. Before it goes in: the whole `move_play_check`,
   `scaling_check`, `abilities_check casts`.
-- **claude/wip-r-life**: 22 moves of the fighters, tanks and assassins that were twins of another one (Timberfall is a
-  tree you fell, the Moving Fortress a castle that walks).
-- **claude/wip-r-saltwind**: Jeju, the way Saltwind was made (section 17): an entry in `IslandStory.ARC.jeju`, and what its
-  acts do that Saltwind's don't.
-- **claude/wip-r-packs**: a break in the street fought as a pack, measured first (no more than a tenth harder).
+- **claude/wip-r-life**: all its moves are in (healers, songs, the Beastcaller's hosts). Last: an NPC healer measured in a
+  C and an A Gate.
+- **claude/wip-r-saltwind**: Jeju, the way Saltwind was made (section 17). Act one is in the game (`IslandStory.ARC.jeju`,
+  `client/JejuFilm.luau`, `tests/island_jeju_check`); act two, THE GREY, is on the branch.
+- **claude/wip-r-packs**: five attacks that several of a pack do together, measured first (no more than a tenth harder).
+  Packs in halls and in the street are in the game.
 - **claude/wip-r-invasion**: what the Monarch Invasion still misses. A first version is in the game and starts from the
   mod menu (City); the branch holds the last three Monarchs, the class armor and weapons, and the clock that starts it
   every hour (`Config.auto` in `src/shared/Hunter/Invasion/Config.luau`, off until a play-through with sixteen is good).
