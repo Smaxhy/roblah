@@ -1,21 +1,25 @@
 # The Monarch Invasion: plan
 
-The hourly event the owner asked for on Dec 25. This is the plan it is built from. It is not in the game yet.
+The hourly event the owner asked for on Dec 25. This is the plan it was built from, brought up to date as it was built. How far it is: at the end.
 
 ## What a player sees
 
 | Time | What happens |
 |---|---|
-| 0:00 | The sky cracks. One warning, big letters across the sky, a countdown of 60 seconds, a beam over the place. |
-| 1:00 | Four to seven Gates open in the sky. Waves drop out of them: an E boss with its pack, then D, then C. A counter says how many are left. |
-| about 5:00 | The last one falls. Everything goes quiet for four seconds. |
-| about 5:05 | The Monarch comes down. The street breaks under it, buildings near it become ruins, its Health bar runs across the top of the screen. Stage 1. |
+| 0:00 | The sky cracks over a wide crossing with houses round it. One warning, big letters across the sky, a countdown of 60 seconds, a beam over the place. |
+| 1:00 | Four to seven Gates open in the sky. Three waves drop out of them, two ranks under the crowd's own, then one, then its own (a C-rank city gets E, D, C): big bosses, each with a pack. A counter says how many are left. |
+| about 3:00 | The last one falls. Everything goes quiet for four seconds. |
+| right after | The Monarch comes down. The street breaks under it, buildings near it become ruins, its Health bar runs across the top of the screen. Stage 1. |
 | at 50% Health | Everybody sees the same 10-second scene: the Monarch against the player who did the most damage in stage 1. |
 | after it | Everybody stands where they stood. The Monarch has its second form, faster and with new attacks. Stage 2. |
 | the end | It falls. A results plate shows your damage, your place and what you got. The sky heals, the buildings come back. |
 
 - It comes once an hour on every server, at the same minute everywhere, so friends can plan for it. A server with nobody in the city skips it.
-- Players inside a Gate, in their life or in the ring are never pulled out. They get one line and can join when they are done.
+- Only whoever is out in the streets is in it. Nobody is pulled out of anything: at home or on an island you get one small line, in your life it is a line of the news, in a Gate or a duel you hear nothing. Step into the street and you are in the right part of it at once.
+- Every blow counts, whatever your rank (`Config.level`). An S-rank hits as hard as 38 C-ranks, an E-rank as a tenth of one. In an invasion the ranks are drawn together: in a C-rank street an S-rank is worth three C-ranks and an E-rank nearly half of one. So a street of mixed ranks has a real fight, and somebody on their first day matters in it. Alone, or among your own rank, nothing changes. Its attacks take a share of your own Health, so they are no worse for a new Hunter than for anybody.
+- Whoever goes down in it is carried out by the medics and stands at the edge of the fight again, whole, 4 seconds later (7, 10, at most 13 the next times). It is never the end of a life: it comes to everybody's own street, and it is hard on purpose.
+- The Monarch has the crowd's own rank for one or two Hunters, one rank above it from three on.
+- How long it takes (`tests/invasion_play_check`, quick Hunters who miss nothing): about 7 minutes for one Hunter, about the same for a full server. A real crowd needs longer.
 - Admins can start it, jump to any part and stop it from the mod menu.
 
 ## States
@@ -33,7 +37,7 @@ All new files are in folders of their own. The parts that exist are used as they
 
 | File | Does |
 |---|---|
-| `init.luau` | The event manager. States, the hourly clock, joining late, admin commands. Registers with `Events.luau` as the kind `invasion`, so no other big event starts on top of it. |
+| `init.luau` | The event manager. States, the hourly clock, joining late, admin commands. Registers with `Events.luau` as the kind `monarch` (`invasion` is the Old Crowns'), so no other big event starts on top of it. |
 | `Waves.luau` | The sky Gates and what drops out of them (`Npcs.spawnMonster`, `MonsterAI`). Counts what is left. Stragglers walk to the fight, so nobody hunts for the last one. |
 | `Tally.luau` | Damage per player and stage, healing and guarding as well. Picks the scene's lead, works out shares. |
 | `Ruin.luau` | Swaps buildings for ruins and puts them back (`Map.collapseNear` with a list of its own), cracks and craters in the street. Never a shop, a station or a building with somebody in it. |
@@ -48,7 +52,8 @@ All new files are in folders of their own. The parts that exist are used as they
 | `Config.luau` | Every number: times, waves, Health, chances. |
 | `Hooks.luau` | The one file for own animations, sounds, particles and sky pictures. |
 | `Lords.luau` | The Monarchs that can come: name, look, colours, attacks, second form. |
-| `Regalia.luau` | Their armour sets and weapons for each class, and those items' moves. |
+| `Regalia.luau` | Their armor sets and weapons for each class, and those items' moves. |
+| `RuinKit.luau` | What a building's ruin is made of: broken walls in its own color, torn edges, floors, beams. |
 
 **Client: `src/client/Invasion/`**
 
@@ -56,7 +61,12 @@ All new files are in folders of their own. The parts that exist are used as they
 |---|---|
 | `init.luau` | Listens to the state and starts or clears the parts below. |
 | `SkyTear.luau` | The cracked, glitching sky and the letters in it. |
-| `Hud.luau` | Countdown, enemies left, the wide Health bar, the results plate. |
+| `Hud.luau` | One band across the top: countdown, enemies left, the wide Health bar. Under it: what the Monarch does and the way out of it. |
+| `Plate.luau` | The results plate, once, after its fall. |
+| `Body.luau`, `Poses.luau` | The Monarch's body as you see it: how it falls, stands, winds up and strikes. |
+| `Blows.luau` | What its attacks look like: bells, glass, seeds, water. |
+| `Kit.luau` | Small tools the others share. |
+| `Song.luau` | Which music fits: the street fight under the waves, silence before it lands, the biggest track under the second form (`client/MusicWatch` asks). |
 | `Impact.luau` | What a blow on the Monarch feels like (`HitFeel`): a short freeze, sparks along the blow, shake by damage. |
 | `Duel.luau` | The scene (`Cinematics`, `BossSet`). |
 | `RuinView.luau` | Smoke, dust and falling pieces, fewer on weak devices. |
@@ -67,11 +77,16 @@ All of it on the remote that exists (`Remotes.HunterLive`), under one key:
 
 | Message | When |
 |---|---|
-| `invasion = { state, began, ends, lord, at }` | every change of state, and to anyone who joins |
-| `invasion = { left, wave, waves }` | the counter, at most twice a second |
-| `invasion = { hp, max, stage }` | the bar, at most five times a second |
-| `invasion = { scene = { startsAt, lead, look } }` | two seconds before the scene, so every screen starts on the same moment |
-| `invasion = { result = {...} }` | the end, to each player their own |
+| `monarch = { state = { id, name, lord, rank, at, floor, began, ends, ... } }` | every change of state, and to anyone who joins (`late`) |
+| `{ left, of, wave }` | the counter, at most twice a second |
+| `{ hp, max, stage }` | the bar, at most five times a second |
+| `{ drop }`, `{ arrive }`, `{ attack }`, `{ soon }`, `{ land }`, `{ safe }`, `{ tired }`, `{ thrown }` | something falls, winds up, lands |
+| `{ ruin }`, `{ back }` | a building breaks, and is whole again |
+| `{ blow = { n, share } }` | to whoever struck it: how heavy that was |
+| `{ down = { seconds } }` | to whoever went down |
+| `{ scene = { startsAt, lead, ... } }` | before the scene, so every screen starts on the same moment |
+| `{ result = {...} }` | the end, to each player their own |
+| `{ off = true }` | it is over: everything of it goes |
 
 Players never send damage. The server counts it, as it does today.
 
@@ -111,17 +126,18 @@ A wrong id never breaks the event: it is checked once when the server starts, an
 
 ## Rewards
 
-- Everybody who did at least 1% of the fight, or healed or guarded as much: money, XP and shards.
-- Top half: a chest. Top three: a better one. One roll each for the Monarch's own things.
-- The Monarch's armour and weapons are always for the class you play. Chances are low (about 1 in 12 for a top-three player, 1 in 60 for the rest), because the owner asked for rare drops. Hard and Extreme raise them as they do everywhere.
-- Each weapon has two moves of its own, each full set has one more and an aura. No single blow passes the game's limits.
-- What you got is shown on the results plate and in the pop-up that chests use.
+- Everybody who took part: money, XP and shards, by their effort for their OWN rank. Ten seconds of your own blows is enough to count; healing others and turning the Monarch's blows on your guard count too.
+- The first three have first pick of an ordinary weapon (alone or with one other: one time in three).
+- One roll each for the Monarch's own things, always for the class you play, never one you have. Chances are low (1 in 8 for the first, 1 in 12 for the next two, 1 in 40 for the rest), because the owner asked for rare drops.
+- 24 armor sets (each Monarch, each class; five pieces with an aura, S-grade) and 24 weapons. In numbers a set is the same as the best one its class already has, so no limit moves. Every id starts with the Monarch's name.
+- Three moves for each Monarch, taken from its own attacks. They are yours while you hold one of its weapons or wear four pieces of one of its sets. The first needs C-rank, the second B, the third A.
+- What you got is shown on the results plate, and only there.
 
 ## Cleanup
 
 One list per event. Everything made for it goes on the list when it is made: parts, connections, sounds, the sky, camera changes, HUD, the list of swapped buildings. `cleanup` walks the list backwards and checks that it is empty. It also runs when the server closes, when the event is stopped by an admin, and when a part of it fails.
 
-A test plays the whole event ten times in a row and compares the city before and after: same parts, same buildings, same light, no connections left.
+A test plays the whole event ten times in a row and compares the city before and after: same parts, same buildings, same light, no connections left. Another does the same for a player's screen, three in a row: world, screen, light, camera, music and memory.
 
 ## Order of building
 
@@ -138,3 +154,19 @@ A test plays the whole event ten times in a row and compares the city before and
 - One warning, no repeated alerts.
 - No effect shows as a plain block.
 - Sixteen players on a server at most, and it must run on a laptop.
+
+## Looking at it without Roblox
+
+- `lune run tools/bench/invasion_record -- out.json corrow 3` writes down what the server tells one screen.
+- `lune run tools/bench/invasion_view -- folder out.json 10 32 60` draws those seconds.
+- `tests/invasion_check` runs it ten times and compares the city; `tests/invasion_play_check` plays it with one Hunter, with a full server, with a street of mixed ranks (`-- 15 corrow street`) and for a whole hour on the clock (`-- 3 clock`).
+- `tests/invasion_screen_check` plays a player's screen, on a computer and on a weak phone.
+
+## How far it is
+
+Dec 28: it is all built, and it comes by itself, at half past every hour.
+
+- Parts 1 to 5 are finished and tested. How long it takes when it is played out offline: for one Hunter about 8 minutes, for fifteen about 7. A whole hour on the clock runs clean: it starts at its minute, ends, leaves nothing, and the next one comes an hour later with the next Monarch.
+- It is hard, as the owner wants it: three Hunters of its rank went down twice between them. Every attack has a way out.
+- Part 6 is mostly there: light, tears, rain, glass, waves, ruins and sounds, fewer pieces on weak devices, and nothing that needs a picture of our own to be seen. Still to do: somebody has to see it in Roblox itself, with real players, on a real phone.
+- Ideas for later: a crown and a cloak for whoever wears a whole set.

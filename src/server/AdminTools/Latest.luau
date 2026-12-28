@@ -168,7 +168,7 @@ function Latest.new(env: any): any
 
 	-- (the stage of the operation an act begins with; 0: on the boat. And the act each film belongs to)
 	local STAGE = { 0, 1, 3, 4 }
-	local FILM = { crossing = 1, tide = 2, grey = 2, wings = 3, home = 4, away = 4 }
+	local FILM = { crossing = 1, tide = 2, grey = 2, wings = 3, stair = 3, home = 4, away = 4 }
 	-- (which island: Saltwind if nothing is said; and the ferry each has)
 	local ISLE = { saltwind = "Tern", jeju = "Mandarin" }
 	L.tests.isle = true

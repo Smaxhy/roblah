@@ -7,9 +7,8 @@
 local Config = {}
 
 -- ── WHEN IT COMES ──
--- it comes by itself, once an hour. OFF until all of it is built (docs/MONARCH_INVASION.md, "How far it is"):
--- until then only the mod menu starts one
-Config.auto = false
+-- it comes by itself, once an hour. false: only the mod menu starts one
+Config.auto = true
 Config.minute = 30 -- at this minute of every hour, on the world's clock (UTC): the same moment on every server
 Config.late = 240 -- something else big is still going on? It waits this long for it, then skips the hour
 Config.hush = 540 -- and nothing else that is big starts by itself this long before it
@@ -38,17 +37,26 @@ Config.reach = 520 -- who is within this gets the fight's marks, sparks and shak
 Config.gateHeight = 118 -- how high the sky Gates hang
 Config.gateRing = 74 -- how far out from the middle
 
+-- ── EVERY BLOW COUNTS, whatever your rank ──
+-- A street is never of one rank: an S-rank hits as hard as dozens of C-ranks, and somebody on their first day
+-- hardly at all. Here the ranks are drawn together: what you are worth beside the crowd's own rank, to the power
+-- of `above` (stronger than the crowd) or `below` (weaker). In a C-rank street an S-rank is worth three of them
+-- (not thirty-eight), an E-rank nearly half of one (not a tenth). Alone, or among your own rank, nothing changes.
+Config.level = { above = 0.3, below = 0.35 }
+
 -- ── WHAT DROPS OUT OF THE GATES ──
 -- down: how many ranks under the crowd's own rank (a C-rank city gets E, then D, then C). bosses and
 -- pack: how many for one Hunter, and how many more for each one after that. scale: how big the bosses
--- are. toughness: their Health, times an ordinary one of their kind, for one Hunter (and for each more).
+-- are. toughness: their Health, times an ordinary one of their kind, for one Hunter, for each more, and how
+-- many more count (a big crowd gets more of them instead); body: the same for the pack. A wave is about half a
+-- minute, whether you are one or fifteen (tests/invasion_play_check -- 3 corrow waves).
 Config.waves = {
-	{ down = 2, bosses = { 1, 0.2 }, pack = { 3, 0.75 }, scale = 2.1, toughness = { 3.2, 1.1 } },
-	{ down = 1, bosses = { 1, 0.3 }, pack = { 4, 0.85 }, scale = 2.4, toughness = { 3.6, 1.3 } },
-	{ down = 0, bosses = { 2, 0.25 }, pack = { 4, 0.9 }, scale = 2.7, toughness = { 3.8, 1.4 } },
+	{ down = 2, bosses = { 1, 0.2 }, pack = { 4, 0.9 }, scale = 2.1, toughness = { 60, 61, 3 }, body = { 8, 6, 3 } },
+	{ down = 1, bosses = { 1, 0.3 }, pack = { 5, 1 }, scale = 2.4, toughness = { 25, 21, 3 }, body = { 4, 2.8, 3 } },
+	{ down = 0, bosses = { 2, 0.25 }, pack = { 6, 1.1 }, scale = 2.7, toughness = { 9, 11.5, 3 }, body = { 2, 1.6, 3 } },
 }
-Config.most = { bosses = 5, pack = 15 } -- of one wave, whatever the crowd
-Config.alive = 14 -- this many out at once; the rest wait up in the Gates, so a laptop keeps up
+Config.most = { bosses = 6, pack = 20 } -- of one wave, whatever the crowd
+Config.alive = 16 -- this many out at once; the rest wait up in the Gates, so a laptop keeps up
 Config.fall = 1.15 -- how long one falls
 Config.between = 5 -- between two waves
 Config.straggler = 22 -- the last three of a wave: after this they come to you, so nobody hunts for them
@@ -72,6 +80,11 @@ Config.monarch = {
 	near = 22, -- it walks to somebody further off than this
 }
 
+-- ── WHOEVER GOES DOWN ──
+-- the medics have you for `first` seconds, for `more` longer each time after that, never over `most`; then you
+-- stand at the edge again, so far from the middle. It is never the end of a life
+Config.down = { first = 4, more = 3, most = 13, edge = 92 }
+
 -- ── WHAT A BLOW ON IT FEELS LIKE (client/Invasion/Impact) ──
 Config.feel = {
 	stop = { 0.03, 0.09 }, -- the tiny freeze: a light blow, a huge one (seconds)
@@ -92,12 +105,26 @@ Config.ruins = {
 
 -- ── WHAT YOU GET ──
 Config.spoils = {
-	share = 0.01, -- at least this much of the fight (dealt, healed or guarded) counts as taking part
+	-- you took part from this many seconds of your own rank's blows on (healing somebody all the way up is worth
+	-- `heal` seconds, a blow of the Monarch's turned on your guard `guard`). It is counted by your OWN rank: a
+	-- new Hunter beside an S-rank is paid for a full fight too (server/HunterLive/Invasion/Tally)
+	effort = 10, heal = 14, guard = 3,
 	money = 4.5, xp = { 520, 730, 1040, 1460, 2080, 3000 }, shards = 16,
 	lost = 0.3, -- of all that, when the Monarch leaves by itself
-	-- one roll each for something of the Monarch's own: a place in the top three, everybody else
-	own = { top = 1 / 12, rest = 1 / 60 },
+	-- when it is won: the chance of something of the Monarch's own (Hunter/Invasion/Regalia), by place; everybody
+	-- after the last number has that one too. These are rare on purpose: they should be talked about when somebody
+	-- has one. stars: of a weapon found this way
+	own = { 1 / 8, 1 / 12, 1 / 12, 1 / 40 },
+	stars = 3,
+	-- and first pick of an ordinary weapon for the best three. alone (or two of you): one time in three
+	pick = { { minStars = 3, shiny = 4 }, { minStars = 2, shiny = 2 }, { minStars = 2, shiny = 1 } },
+	alone = 1 / 3,
 }
+
+-- how tough something is for n Hunters: { for one, for each more, how many more count }
+function Config.tough(row: { number }, n: number): number
+	return row[1] + row[2] * math.clamp(n - 1, 0, row[3] or 99)
+end
 
 -- how many of something for n Hunters: { for one, more for each one after }
 function Config.count(row: { number }, n: number, most: number?): number

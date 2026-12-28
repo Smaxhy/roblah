@@ -4,23 +4,32 @@
 
 		T = Tally.new(I, ev)
 		T:dealt(player, amount, onMonarch)     a blow: on the Monarch, or on what came before it
-		T:helped(player, amount)               healed somebody, or took a blow for them
+		T:healed(player, share)                gave somebody else this share of their Health back
+		T:guarded(player)                      turned a blow of the Monarch's on a guard
+		   (both are worth so many seconds of that Hunter's own blows: Config.spoils.heal and .guard)
 		T:lead() -> player?                    the most damage to the Monarch in its first form: the
 		                                       star of the scene (nobody hit it? whoever did the most before)
 		T:top(n, me) -> rows                   { { name, dealt, me? } }, the most first
-		T:ranking() -> list                    { { player, dealt, stage1, helped, share, place } }, the most first
+		T:ranking() -> list                    { { player, dealt, stage1, helped, share, effort, place } }, the most first
+	TWO MEASURES. The place is by what a Hunter did to it, whoever they are. What they are PAID by is their
+	effort: how many seconds of a typical Hunter OF THEIR OWN RANK's blows that was. So somebody on their first
+	day beside an S-rank gets a full part for a full fight, and it is never "you did too little to count".
 ]]
 local Tally = {}
 Tally.__index = Tally
 
 function Tally.new(I: any, ev: any): any
-	return setmetatable({ I = I, ev = ev, rows = {}, total = 0 }, Tally)
+	local Scaling = require(I.shared.Parent:WaitForChild("Scaling")) :: any
+	return setmetatable({ I = I, ev = ev, rows = {}, total = 0, second = function(player: any): number
+		local r = math.clamp(math.max(1, I.E.rankOfPlayer(player)), 1, 6)
+		return Scaling.typicalUnit(r) * Scaling.OPEN.rate[r] * I.times(ev, r) -- (what one of that rank does to it in a second)
+	end }, Tally)
 end
 
 function Tally:row(player: any): any
 	local r = self.rows[player]
 	if not r then
-		r = { player = player, uid = player.UserId, name = player.DisplayName or player.Name, dealt = 0, waves = 0, stage1 = 0, stage2 = 0, helped = 0, hits = 0, best = 0 }
+		r = { player = player, uid = player.UserId, name = player.DisplayName or player.Name, dealt = 0, waves = 0, stage1 = 0, stage2 = 0, helped = 0, hits = 0, best = 0, effort = 0, second = self.second(player) }
 		self.rows[player] = r
 	end
 	return r
@@ -33,6 +42,7 @@ function Tally:dealt(player: any, amount: number, onMonarch: boolean?)
 	local r = self:row(player)
 	r.dealt += amount
 	r.hits += 1
+	r.effort += amount / r.second
 	self.total += amount
 	if not onMonarch then
 		r.waves += amount
@@ -43,12 +53,19 @@ function Tally:dealt(player: any, amount: number, onMonarch: boolean?)
 	self.at = os.clock()
 end
 
-function Tally:helped(player: any, amount: number)
-	if amount > 0 then
+local function helped(self: any, player: any, seconds: number)
+	if seconds > 0 then
 		local r = self:row(player)
-		r.helped += amount
-		self.total += amount
+		r.helped += seconds * r.second
+		r.effort += seconds
+		self.total += seconds * r.second
 	end
+end
+function Tally:healed(player: any, share: number)
+	helped(self, player, math.clamp(share, 0, 1) * self.I.cfg.spoils.heal)
+end
+function Tally:guarded(player: any)
+	helped(self, player, self.I.cfg.spoils.guard)
 end
 
 local function here(I: any, p: any): boolean
@@ -83,7 +100,7 @@ function Tally:ranking(): { any }
 	local list = {}
 	for p, r in self.rows do
 		if r.dealt + r.helped > 0 then
-			table.insert(list, { player = p, uid = r.uid, name = r.name, dealt = r.dealt, stage1 = r.stage1, helped = r.helped, best = r.best, hits = r.hits, share = (r.dealt + r.helped) / math.max(1, self.total) })
+			table.insert(list, { player = p, uid = r.uid, name = r.name, dealt = r.dealt, stage1 = r.stage1, helped = r.helped, best = r.best, hits = r.hits, effort = r.effort, share = (r.dealt + r.helped) / math.max(1, self.total) })
 		end
 	end
 	table.sort(list, function(a, b)

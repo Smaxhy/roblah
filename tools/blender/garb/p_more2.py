@@ -301,8 +301,8 @@ def _(p):
             r = lerp(r0, r1, v)
             wig = 0.10 * v * math.sin(n * a + lap * 2)
             return V(r * math.sin(a), y + wig - 0.03 * v, -r * 0.82 * math.cos(a))
-        p.add(grid(fn, n * 4, 2, t=0.022, wrap=True), "white", flat=f)
-        p.add(tube([fn(i / (n * 4), 1.0) for i in range(n * 4)], 0.014, 3, closed=True), "gold")
+        p.add(grid(fn, n * 3, 1, t=0.022, wrap=True), "white", flat=f)
+        p.add(tube([fn(i / (n * 3), 1.0) for i in range(n * 3)], 0.016, 3, closed=True), "gold")
     p.add(tube(ring_path(0.46, 0.38, 1.18, 20), 0.05, 5, closed=True), "red")
     for s in (-1, 1):
         p.add(sheet(ccw([(0, 0), (s * 0.18, 0.09), (s * 0.18, -0.09)]), FRONT(-0.98, 0, 1.0), t=0.03, b=0.01), "red")

@@ -69,6 +69,8 @@ Allies.CLASS = {
 -- a heal: a share of the friend's maximum Health, by the healer's rank
 -- (it keeps a careful Hunter going and doesn't stand in for care: docs/BALANCE.md)
 Allies.HEAL = { 0.06, 0.06, 0.065, 0.07, 0.075, 0.08 }
+-- (the fight is over: nothing pulls at them, so the next heal comes this much of its wait sooner)
+Allies.CALM = 0.55
 Allies.ULT_EVERY = 24 -- seconds between an ally's ultimates
 Allies.KNOCK_FOR = 30 -- a knocked-down party member dies if nobody helps it up in this time
 Allies.REVIVE_TIME = { healer = 1.8, other = 3.2 }
@@ -666,18 +668,23 @@ function Allies.install(L: any): any
 			end
 		end
 		-- 3. a healer heals first (somebody under half can't wait for it: it comes two seconds sooner, and
-		-- the next one that much later)
-		if class == "healer" and (now >= r.skillAt or (weak and weakShare < 0.5 and now >= r.skillAt - 2)) then
-			local early = math.max(0, r.skillAt - now)
+		-- the next one that much later. Between two halls there is time: they mend one after another)
+		local room = st and st.inst.rooms and st.inst.rooms[st.inst.at]
+		local calm = class == "healer" and (if room then room.state ~= "active" else now - (r.foeAt or -99) > 3)
+		if class == "healer" and (now >= r.skillAt or (weak and weakShare < 0.5 and now >= r.skillAt - 2) or (calm and now >= r.skillAt - (r.skillGap or 0) * Allies.CALM)) then
+			local early = if calm then 0 else math.max(0, r.skillAt - now)
+			-- (one heal for all reaches only this far: whoever needs it most must be among them)
+			local wide = weak ~= nil and (weakShare >= 0.5 or (weak.root.Position - pos).Magnitude <= 28)
 			local hurtN = 0
 			for _, f in near do
-				if share(f) < 0.8 then
+				if share(f) < 0.8 and (f.root.Position - pos).Magnitude <= 28 then
 					hurtN += 1
 				end
 			end
 			local amount = Allies.HEAL[math.clamp(r.rank or 1, 1, 6)]
-			if hurtN >= 2 then
-				r.skillAt = now + cls.skillCd * 1.6 + early
+			if hurtN >= 2 and wide then
+				r.skillGap = cls.skillCd * 1.6
+				r.skillAt = now + r.skillGap + early
 				local spots = {}
 				for _, f in friends(r, pos, 28) do
 					if f.kind == "player" then
@@ -697,7 +704,8 @@ function Allies.install(L: any): any
 				mind.pose(r, "raise")
 				return
 			elseif weak and weakShare < 0.85 then
-				r.skillAt = now + cls.skillCd + early
+				r.skillGap = cls.skillCd
+				r.skillAt = now + r.skillGap + early
 				if weak.kind == "player" then
 					healPlayer({ hum = weak.hum }, amount)
 				else
@@ -714,6 +722,20 @@ function Allies.install(L: any): any
 				return
 			end
 		end
+		-- (nobody near is badly hurt, but somebody further off is: to them. The heals follow by themselves)
+		if class == "healer" and st and weakShare >= 0.5 then
+			local far, farShare = nil, 0.5
+			for _, f in friends(r, pos, 90) do
+				local s = share(f)
+				if s < farShare then
+					far, farShare = f, s
+				end
+			end
+			if far and mind.see(pos, far.root.Position) then
+				mind.go(r, far.root.Position + flat(pos - far.root.Position) * 12, 30, now)
+				return
+			end
+		end
 		-- 4. a target
 		local scan = if r.dungeon then 70 else 160
 		local target = pickTarget(r, pos, scan, weak, now, st)
@@ -726,8 +748,11 @@ function Allies.install(L: any): any
 			mind.eyes(r, nil)
 			-- nothing to fight: with whoever leads, and what people do when they wait
 			if st then
-				local room = st.inst.rooms and st.inst.rooms[st.inst.at]
-				if room and room.state ~= "active" and mind.wayOn(st, r, pos, now) then
+				local tends = class == "healer" and weak ~= nil and weakShare < 0.85
+				if room and room.state ~= "active" and not tends and mind.wayOn(st, r, pos, now) then
+					return
+				end
+				if tends and mind.tend(st, r, pos, weak.root.Position, weak.hum == r.hum, now) then
 					return
 				end
 				if mind.follow(st, r, pos, now) then
@@ -742,7 +767,7 @@ function Allies.install(L: any): any
 			end
 			return
 		end
-		r.rest = nil
+		r.rest, r.foeAt = nil, now
 		mind.stop(r)
 		local tp = (target.model.PrimaryPart :: BasePart).Position
 		r.used = true

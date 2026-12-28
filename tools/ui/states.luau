@@ -928,6 +928,41 @@ function States.powers(h, hud, view: any, fight: boolean, counts: any?)
 	h.powerPick = pick
 	return pick
 end
+-- (the Monarch Invasion on the walking HUD; more: what its state carries)
+function States.monarch(h, name, more)
+	combat(h, "city")
+	local Invasion = h.require(h.clientRoot.Invasion)
+	Invasion.clear()
+	local folder = h.wrap(h.roblox.Instance.new("Folder"))
+	folder.Name = "MonarchFx"
+	-- (in the game the screens stand beside the walking HUD's, in the player's own folder)
+	local beside = h.wrap(h.roblox.Instance.new("ScreenGui"))
+	beside.Name, beside.Parent = "MonarchBeside", h.gui
+	h.monarchGui = beside
+	h.fxFolder = folder
+	local t = h.now()
+	local d = { id = 1, name = name, lord = "corrow", rank = 4, at = { 0, 0, -60 }, floor = 0, began = t - 19, ends = t + 60, opened = t - 19, label = "Harbor Street" }
+	for k, v in more do
+		d[k] = v
+	end
+	if more.ends then
+		d.ends = t + more.ends
+	end
+	Invasion.on(beside, folder, h.call, function() end, function() end, { state = d })
+	return Invasion
+end
+function States.monarchOff(h)
+	pcall(function()
+		h.require(h.clientRoot.Invasion).clear()
+	end)
+	for _, key in { "fxFolder", "monarchGui" } do
+		if h[key] then
+			h[key]:Destroy()
+			h[key] = nil
+		end
+	end
+	States.combatOff(h)
+end
 function States.combatOff(h)
 	local over = h.realPlayerGui:FindFirstChild("UiShotOverlay")
 	if over then
@@ -2483,6 +2518,65 @@ local STATES = {
 				},
 			} })
 			h.wait(0.6)
+		end,
+	},
+	-- THE MONARCH INVASION over the walking HUD (client/Invasion): the warning, a wave, the fight with an attack
+	-- on its way, what you got
+	{
+		name = "monarch-warning",
+		note = "The Monarch Invasion's warning: one band across the top (who, where, how long), the large words once.",
+		pack = "BitLeveling",
+		after = function(h)
+			States.monarchOff(h)
+		end,
+		run = function(h)
+			States.monarch(h, "warning", { ends = 41 })
+			h.wait(1.2)
+		end,
+	},
+	{
+		name = "monarch-waves",
+		note = "The invasion's waves: which one, and how many are left. The band stands clear of Roblox's own buttons.",
+		pack = "BitLeveling",
+		after = function(h)
+			States.monarchOff(h)
+		end,
+		run = function(h)
+			States.monarch(h, "waves", { wave = 2, waves = 3, left = 9, of = 16 })
+			h.wait(1.2)
+		end,
+	},
+	{
+		name = "monarch-fight",
+		note = "The Monarch's Health from edge to edge, and what it is doing now with the way out of it.",
+		pack = "BitLeveling",
+		after = function(h)
+			States.monarchOff(h)
+		end,
+		run = function(h)
+			local I = States.monarch(h, "stage1", { hp = 78000, max = 100000 })
+			h.wait(1)
+			local t = h.now()
+			I.on(h.monarchGui, h.fxFolder, h.call, function() end, function() end, { attack = { key = "toll", name = "THREE TOLLS", tip = "Step into each ring after it has burst.", t0 = t, long = 3, strikes = { 1.3, 2.1, 2.9 }, dir = { 0, 0, -1 }, there = { 0, 0, 0 } } })
+			h.wait(0.5)
+		end,
+	},
+	{
+		name = "monarch-plate",
+		note = "What you did and what you got, once, after its fall: with first pick and something of the Monarch's own.",
+		pack = "BitLeveling",
+		after = function(h)
+			States.monarchOff(h)
+		end,
+		run = function(h)
+			local I = States.monarch(h, "ending", { outcome = "won" })
+			I.on(h.monarchGui, h.fxFolder, h.call, function() end, function() end, { result = {
+				won = true, outcome = "won", lord = "corrow", rank = 4, line = "The last bell is silent.", place = 2, of = 14, dealt = 48210, best = 2140, helped = 0, share = 0.11,
+				top = { { name = "Seo-yun Cho", dealt = 61240 }, { name = "Hana Mori", dealt = 48210, me = true }, { name = "Park Min-ji", dealt = 39020 }, { name = "Lee Jun", dealt = 21300 }, { name = "Han So-ra", dealt = 18450 } },
+				money = 184, xp = 1240, shards = 22, seconds = 431,
+				items = { { id = "x", name = "Spiked Pads of the Last Bell", text = "Four pieces of it lend you its own three moves.", color = { 222, 168, 72 } }, { id = "y", name = "Stormcutter \226\152\133\226\152\133\226\152\133", text = "First pick, #2.", color = { 180, 110, 255 } } },
+			} })
+			h.wait(9)
 		end,
 	},
 	{

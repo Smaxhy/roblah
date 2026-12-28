@@ -106,7 +106,9 @@ do
 	end
 	check(#twice == 0, "every set has an id of its own", table.concat(twice, ", "))
 end
-check(#W.sets >= 12 and #W.sets <= 50, "12 to 50 sets (ten more came with capes and boots, twenty with body gear) (" .. #W.sets .. ")")
+-- (what the four Monarchs leave behind is counted apart: one for each class, in no chest and no shop. Hunter/Invasion/Regalia)
+local ofLords = #Loader.require(shared.Hunter.Invasion.Regalia).sets(Loader.require(shared.Hunter.BodyGear).SETS)
+check(#W.sets - ofLords >= 12 and #W.sets - ofLords <= 50 and ofLords == 24, "12 to 50 sets (ten more came with capes and boots, twenty with body gear) (" .. #W.sets - ofLords .. "), and " .. ofLords .. " of fallen Monarchs")
 local badSets = {}
 local setPieces = 0
 for _, s in W.sets do

@@ -83,7 +83,7 @@ local function launch()
 end
 launch()
 
-local where = { grey = CF.new(10, 10, 640), crossing = keel * CF.new(0, ride.deck, -4), tide = CF.new(-151, 6, 633) * CF.Angles(0, 1.6, 0), wings = CF.new(138, 61, -120), home = CF.new(60, 5, 846), away = CF.new(60, 5, 846) }
+local where = { stair = CF.new(-56, 34, 396), grey = CF.new(10, 10, 640), crossing = keel * CF.new(0, ride.deck, -4), tide = CF.new(-151, 6, 633) * CF.Angles(0, 1.6, 0), wings = CF.new(138, 61, -120), home = CF.new(60, 5, 846), away = CF.new(60, 5, 846) }
 local me: any, hum: any = nil, nil
 local hidden, controls = false, true
 local function person(name: string, at: any): any
@@ -198,7 +198,7 @@ local NEAR: { [string]: any } = { tide = { Tide = true, Drowned = true, Town = t
 NEAR.few = { Harbour = true, Peak = true, Land = true }
 NEAR.helps = { Nest = true }
 if JEJU then
-	NEAR = { crossing = { Crater = true }, grey = { Village = true, Harbour = true }, world = { Harbour = true } }
+	NEAR = { crossing = { Crater = true }, grey = { Village = true, Harbour = true }, stair = { Crater = true, Paths = true }, world = { Harbour = true } }
 end
 if not only or NEAR[only] then
 	local B = Land.builder(root, V(0, 0, 0))
@@ -355,6 +355,46 @@ if JEJU and (not only or only == "world") then
 	env.run(0.5)
 	check(named("Rope") == 0, "and he is gone with the operation", named("Rope"))
 	folk:Destroy()
+	-- the sixth grandfather, and fire on the stair
+	local six = roblox.Instance.new("Part")
+	six.Name, six.Anchored, six.Transparency, six.Size, six.CFrame = "Sixth", true, 1, V(8, 1, 8), CF.new(-66, 34, 380)
+	six:SetAttribute("State", "sleeps")
+	six.Parent = root
+	stand(CF.new(-56, 34, 396))
+	env.run(1)
+	local q = World.running().sixth
+	check(q ~= nil and q.awake < 0.05 and q.pace < 0.05, "he sleeps at the foot of the stair", q and q.awake)
+	six:SetAttribute("State", "wakes")
+	env.run(3)
+	check(q.awake > 0.9, "his eyes open", q.awake)
+	six:SetAttribute("State", "walks")
+	local base0 = q.me.base.Position
+	local lean = 0
+	for k = 1, 16 do
+		six.CFrame = CF.new(-66 + k * 1.5, 34 + k * 0.2, 380 - k * 1.1)
+		for _ = 1, 8 do
+			env.step(1 / 30)
+			lean = math.max(lean, math.abs(q.me.base.UpVector.X) + math.abs(q.me.base.UpVector.Z))
+		end
+	end
+	check((q.me.base.Position - base0).Magnitude > 20 and lean > 0.04, "he walks, from one edge of his foot to the other", lean)
+	Ride.fx({ fx = "isle", fire = { from = 330, to = 150, warn = 2, speed = 88, stops = true } })
+	env.run(1)
+	local river = World.running().river
+	check(river ~= nil and #river.own > 20, "embers show where it will run", river and #river.own)
+	six:SetAttribute("State", "holds")
+	env.run(2.6)
+	check(q.hold > 0.9 and q.me.palms.Y > 44, "both hands up", q.hold)
+	env.run(0.8)
+	check(river.hit == true, "it breaks on them")
+	me.root.AssemblyLinearVelocity = V(0, 0, 0)
+	Ride.fx({ fx = "isle", burnt = { x = 1, z = 0 } })
+	check(me.root.AssemblyLinearVelocity.X > 20, "whoever is in its way is thrown aside", me.root.AssemblyLinearVelocity.X)
+	env.run(6)
+	check(World.running().river == nil, "and nothing of it is left on the stair")
+	six:Destroy()
+	env.run(0.5)
+	check(World.running().sixth == nil, "gone with the operation")
 	World.stop()
 	env.run(1)
 	check(parts(env.workspace) <= before + 1 and #env.warnings == 0, "nothing left", env.warnings[1] or parts(env.workspace) - before)

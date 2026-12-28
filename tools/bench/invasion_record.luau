@@ -33,6 +33,7 @@ do
 		end
 	end)
 end
+local whole: any = nil
 local hunters = {}
 for i = 1, N do
 	table.insert(hunters, { "Hunter" .. i, 500 + i, 3, ({ "fighter", "mage", "healer", "ranger", "tank", "assassin" })[(i - 1) % 6 + 1] })
@@ -187,6 +188,11 @@ Rig.run("invasion_record", { hunters = hunters, maxSeconds = 20000 }, function(t
 	for _, a in log.attacks do
 		print(string.format("  %.1f  %s (%d)", a.t, a.key, a.stage))
 	end
-	fs.writeFile(OUT, serde.encode("json", log, false))
-	print("said", #log.said, "body", #log.body, "wave", #log.wave)
+	whole = log
 end)
+-- (written out here: a file is written by Lune's own clock, not by the harness's)
+if whole then
+	fs.writeFile(OUT, serde.encode("json", whole, false))
+	print("said", #whole.said, "body", #whole.body, "wave", #whole.wave)
+end
+process.exit(0)

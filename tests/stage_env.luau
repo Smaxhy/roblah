@@ -114,6 +114,9 @@ local function Signal()
 		end
 	end
 	function s:Wait() end
+	function s:Count(): number
+		return #list
+	end
 	return s
 end
 
@@ -167,6 +170,10 @@ end
 
 local function newEnv()
 	local env: any = { now = 0, delayed = {}, binds = {}, errors = {}, tweens = {} }
+	-- (a check of what is left in memory: Roblox lets go of a destroyed button's own events, this list doesn't)
+	function env.forgetButtons()
+		table.clear(handlers)
+	end
 	local function schedule(at, fn, ...)
 		table.insert(env.delayed, { at = at, fn = fn, args = table.pack(...) })
 	end
