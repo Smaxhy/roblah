@@ -169,8 +169,8 @@ function Drops.build(b: any, room: any, S: any)
 			deco(V3(0.8, deep, d), room:cf(cx + s * (w / 2 - 0.4), -deep / 2 - 0.3, cz), low, mat, "PitWall")
 			deco(V3(w, deep, 0.8), room:cf(cx, -deep / 2 - 0.3, cz + s * (d / 2 - 0.4)), low, mat, "PitWall")
 			-- the edge: a kerb of pale stone, and a line of light along it
-			deco(V3(1.8, 0.3, d + 3.6), room:cf(cx + s * (w / 2 + 0.9), 0.12, cz), edge, M.Slate, "PitKerb")
-			deco(V3(w, 0.3, 1.8), room:cf(cx, 0.12, cz + s * (d / 2 + 0.9)), edge, M.Slate, "PitKerb")
+			deco(V3(1.8, 0.3, d + 3.6), room:cf(cx + s * (w / 2 + 0.9), 0.12, cz), edge, M.Slate, "PitKerb"):SetAttribute("Rim", true)
+			deco(V3(w, 0.3, 1.8), room:cf(cx, 0.12, cz + s * (d / 2 + 0.9)), edge, M.Slate, "PitKerb"):SetAttribute("Rim", true)
 			deco(V3(0.55, 0.5, d + 1), room:cf(cx + s * (w / 2 + 0.2), 0.16, cz), light, M.Neon, "PitLine")
 			deco(V3(w + 1, 0.5, 0.55), room:cf(cx, 0.16, cz + s * (d / 2 + 0.2)), light, M.Neon, "PitLine")
 			for k = -1, 1, 2 do

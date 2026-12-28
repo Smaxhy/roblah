@@ -8156,6 +8156,10 @@ function Dungeon.install(L: any)
 			rock = function(inst: any, at: Vector3, radius: number, after: number)
 				dropRock(inst, at, radius, after)
 			end,
+			-- (a share of a Hunter's Health, as a blow: never the last of it)
+			knock = function(_inst: any, player: Player, share: number)
+				pcall(L.strikePlayer, nil, player, D.atMost(player, math.huge, share))
+			end,
 			send = function(inst: any, fx: string, d: any)
 				fxTo(inst, fx, d)
 			end,

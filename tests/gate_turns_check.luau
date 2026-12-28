@@ -481,6 +481,34 @@ local function driver()
 			put(t.list[(t.k - 1) % #t.list + 1] + Vector3.new(2, 3, 0))
 			seen.ok = t.with >= 2
 		end,
+		hands = function(_room, t)
+			seen.ok = t.hits >= 2 -- (they pass over everything in their round: nobody has to do anything)
+		end,
+		bounce = function(room, t)
+			local pad = nil
+			for _, q in t.list do
+				pad = if not pad and clock() >= q.ready then q else pad
+			end
+			if pad then
+				put(pad.at + Vector3.new(1, 3, 0))
+				bring(room, { model = p.Character }, 2)
+			end
+			seen.ok = t.hops >= 2 and t.hits >= 1
+		end,
+		tide = function(_room, t)
+			put(t.list[1].at + Vector3.new(1, 3, 0))
+			seen.ok = t.hits >= 1 and t.dry >= 1
+		end,
+		swing = function(room, t)
+			local n = 0
+			for _, m in room.monsters do
+				if n < 2 and D.hpOf(m) > 0 and m.model.PrimaryPart then
+					n += 1
+					m.model:PivotTo(CFrame.new(t.at + Vector3.new(n * 4 - 6, 3, n - 1)))
+				end
+			end
+			seen.ok = t.hits >= 1
+		end,
 	}
 
 	local function walk(id: string, rank: number, use: any?)

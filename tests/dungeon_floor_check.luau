@@ -8,7 +8,8 @@
 	every door open (and, in a shaft, first with its hatches shut, then with them open). Every stud
 	of ground it can step onto must have something solid under it: a stud with nothing (or only the
 	unseen catch under a chasm) is a HOLE, unless a chasm is meant to be there and says so
-	(room.chasms / a part with the Chasm attribute: its rim is then checked for being plain to see).
+	(room.chasms, or a pit: room.pits, server/HunterLive/DungeonDrops. Its rim is then checked for being
+	plain to see: the last ground before it has a part with the Rim attribute in it or on it).
 	Also: a room nobody could walk to is a fail (the walker found no way in), so is a foe, a chest or the
 	way out standing where nobody gets to, and so is a floor that
 	isn't anchored or can't be stood on.
@@ -200,6 +201,18 @@ local function walk(layout: any, plan: any, open: boolean, tag: string): { strin
 	local cols = columns(layout.model, open)
 	TIMES[2] += os.clock() - c0
 	local out, seen = {}, {}
+	-- (a rim that only lies on the floor: which studs it covers)
+	local rims = {}
+	for _, d in layout.model:GetDescendants() do
+		if d:IsA("BasePart") and not d.CanCollide and d:GetAttribute("Rim") == true then
+			local p, h = d.CFrame.Position, d.Size / 2
+			for ix = math.ceil(p.X - h.X - 0.501), math.floor(p.X + h.X - 0.499) do
+				for iz = math.ceil(p.Z - h.Z - 0.501), math.floor(p.Z + h.Z - 0.499) do
+					rims[ix * KEY + iz] = true
+				end
+			end
+		end
+	end
 	local e = layout.entry.Position
 	local queue = { { math.floor(e.X), math.floor(e.Z), e.Y } }
 	local y0 = stand(cols(queue[1][1], queue[1][2]), e.Y)
@@ -283,15 +296,19 @@ local function walk(layout: any, plan: any, open: boolean, tag: string): { strin
 					holeSeen[k] = true
 					local meant = false
 					for _, room in layout.rooms do
-						for _, h in room.chasms or {} do
-							if math.abs(y - room.floorY) < 12 and nx + 0.5 >= h.x0 - 1 and nx + 0.5 <= h.x1 + 1 and nz + 0.5 >= h.z0 - 1 and nz + 0.5 <= h.z1 + 1 then
-								meant = true
+						for _, L in { room, room.alt or room } do
+							for _, list in { L.chasms or {}, L.pits or {} } do
+								for _, h in list do
+									if math.abs(y - L.floorY) < 12 and nx + 0.5 >= h.x0 - 1 and nx + 0.5 <= h.x1 + 1 and nz + 0.5 >= h.z0 - 1 and nz + 0.5 <= h.z1 + 1 then
+										meant = true
+									end
+								end
 							end
 						end
 					end
 					if meant then
 						-- (a drop that is meant is seen: the last ground before it is its pale rim, or a railed bridge)
-						local seenRim, last = false, nil
+						local seenRim, last = rims[x * KEY + z] == true, nil
 						for _, o in cols(x, z) or {} do
 							last = o[3]
 							seenRim = seenRim or last:GetAttribute("Rim") == true or last:GetAttribute("Bridge") == true

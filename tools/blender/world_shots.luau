@@ -6,6 +6,7 @@
 		lune run tools/blender/world_shots.luau -- <out.json> city|dungeons|<theme,theme>  [rank]
 		lune run tools/blender/world_shots.luau -- <out.json> shows [weights,stone,...|all] [rank]
 		lune run tools/blender/world_shots.luau -- <out.json> rides [cart,barge,...|all] [rank]
+		lune run tools/blender/world_shots.luau -- <out.json> own <place,place> [rank]      (its own big thing: HunterLive/DungeonOwnMore)
 	then
 		<venv>/bin/python tools/blender/world_shots.py <out.json> <folder> [shot,shot|all] [mood,mood]
 
@@ -631,7 +632,7 @@ elseif what == "homesout" then
 		end
 		print(id, table.concat(n, " / "))
 	end
-elseif what == "shows" or what == "rides" then
+elseif what == "shows" or what == "rides" or what == "own" then
 	-- what each of the six layouts met most is remembered by (HunterLive/DungeonShow and client/DungeonShow),
 	-- caught in the middle of it. args[3]: which ones; args[4]: a rank
 	local function nothing() end
@@ -691,12 +692,20 @@ elseif what == "shows" or what == "rides" then
 			{ "wagon", "linear", "fort" }, { "slag", "descent", "forge" }, { "raft", "islands", "skyisle" }, { "belt", "linear", "toybox" },
 		}
 	end
+	local OwnView, OwnG = nil, nil
+	if what == "own" then
+		OwnView = Loader.require(client.DungeonOwnFx)
+		SIX = {}
+		for _, place in string.split(args[3], ",") do
+			table.insert(SIX, { place, "linear", place })
+		end
+	end
 	for k, row in SIX do
 		local id, kind, theme = row[1], row[2], row[3]
 		if args[3] and args[3] ~= "all" and not string.find("," .. args[3] .. ",", "," .. id .. ",", 1, true) then
 			continue
 		end
-		local rank = tonumber(args[4]) or if RideView then math.max(2, DB.Types.byId[theme].ranks[1]) else 2
+		local rank = tonumber(args[4]) or if RideView or OwnView then math.max(2, DB.Types.byId[theme].ranks[1]) else 2
 		local world = I.new("Model")
 		local stages = DB.plan({ theme = theme, kind = "raid", rank = rank, seed = 7 + k, layout = kind, ride = RideView ~= nil, stages = { { kind = "halls" }, { kind = "boss", boss = "minotaur" } } })
 		local layout = DB.build({ theme = theme, rank = rank, seed = 7 + k, origin = V3.new(0, 0, 0), parent = world, stages = stages })
@@ -714,7 +723,7 @@ elseif what == "shows" or what == "rides" then
 				return p.at
 			end,
 			hp = function()
-				return 0
+				return if OwnView then 1 else 0
 			end,
 			send = function(_i: any, _fx: string, d: any)
 				table.insert(cues, d)
@@ -728,13 +737,23 @@ elseif what == "shows" or what == "rides" then
 			knock = nothing,
 		}
 		local S = Show.install(X)
-		local why = if RideView then nil else S.place(inst, id)
+		local why = if RideView or OwnView then nil else S.place(inst, id)
+		if OwnView then
+			local Turns = Loader.require(server.HunterLive.DungeonTurns)
+			OwnG = Turns.install(X).G.own
+		end
 		local s = inst.show
 		if RideView then
 			for _, r in inst.rooms do
 				s = if r.event == "ride" then { room = r } else s
 			end
 			why = "no ride in it"
+		elseif OwnView then
+			for _, r in inst.rooms do
+				if r.kind == "halls" and r.event ~= "ride" and #r.layout.spawns > 8 and not (s and s.room.event == nil and r.event) then
+					s = { room = r }
+				end
+			end
 		end
 		if not s then
 			print(id, theme, "nothing:", why)
@@ -803,6 +822,31 @@ elseif what == "shows" or what == "rides" then
 			hunter(c + V3.new(9, 0, D * 0.16), c - V3.new(-9, 0, D), 2)
 			table.insert(shots, shot(id .. "_" .. moment, c + V3.new(3, 13, D * 0.24 + 24), c + V3.new(-2, 3, -D * 0.12), 78))
 			table.insert(shots, shot(id .. "_side", c + V3.new(-L.size.X * 0.34, 11, D * 0.32), c + V3.new(L.size.X * 0.7, -2, -D * 0.18), 78))
+		elseif OwnView then
+			local e = Loader.require(server.HunterLive.DungeonOwn).OF[theme]
+			local room = s.room
+			room.monsters, room.turn = {}, { id = "own", own = e }
+			local c = V3.new(L.center.X, L.floorY, L.center.Z)
+			folk = { { at = c + V3.new(0, 3, L.size.Y * 0.3) } }
+			OwnG.wake(inst, room, room.turn, 100)
+			for t = 1, 12 do
+				room.monsters = if e.how == "tide" then { { boss = true, hum = { Health = 1, MaxHealth = 1 }, model = { PrimaryPart = { Position = c, CFrame = CF.new(c) } }, def = {}, leaveBe = true } } else {}
+				OwnG.step(inst, room, room.turn, 100 + t * 0.25, 0.25)
+			end
+			for _, d in cues do
+				if d.what ~= "tide" or not s.tide then
+					s.tide = s.tide or d.what == "tide"
+					OwnView.play(d, { root = world })
+				end
+			end
+			for _ = 1, math.floor((if e.how == "tide" then 2.9 elseif e.how == "swing" then 1.42 else 1.4) * 30) do
+				if frame then
+					frame(1 / 30)
+				end
+			end
+			hunter(c + V3.new(-7, 0, math.min(L.size.Y * 0.3, 40)), c, 1)
+			hunter(c + V3.new(14, 0, math.min(L.size.Y * 0.2, 28)), c, 2)
+			table.insert(shots, shot("a", c + V3.new(4, 14, math.min(L.size.Y * 0.44, 62)), c + V3.new(0, 8, 0), 80))
 		elseif id == "weights" then
 			s.room.state = "cleared"
 			folk = { { at = s.spots[1] + V3.new(0, 3, 0) } }

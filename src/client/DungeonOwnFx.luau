@@ -1,0 +1,297 @@
+--[[
+	THE BIG THINGS ONLY ONE PLACE DOES, as they look and sound (server/HunterLive/DungeonOwnMore).
+
+	The server says where in its round a thing is, and says it again every few seconds; here it is moved every
+	frame by the same sum, so what strikes is what you see strike. Nothing here can be touched.
+
+		OwnFx.play(d, H)    d.what = "hands"  { at, long, short, turns = { long's, short's }, age, look, color }
+		                             "swing"  { at, high, wide, low, time, age, look, color }
+		                             "tide"   { at, size, warn, stay, color }
+		                             "hop"    { at, player, up, color }
+		                             "over"   that hall's is done with
+]]
+local Players = game:GetService("Players")
+local CombatFx: any = require(script.Parent:WaitForChild("CombatFx") :: ModuleScript)
+local Show: any = require(script.Parent:WaitForChild("DungeonShow") :: ModuleScript)
+local T: any = Show.tools
+local V3, rgb, M = Vector3.new, Color3.fromRGB, Enum.Material
+local BALL, CYL = Enum.PartType.Ball, Enum.PartType.Cylinder
+
+local OwnFx = {}
+OwnFx.QUIET = 8 -- (this long without a word, and it's over)
+local CUE: { [string]: (any, any) -> () } = {}
+local function keyOf(d: any): string
+	return "own" .. tostring(d.id or 0) .. ":" .. tostring(d.room or 0)
+end
+local function hue(d: any): Color3
+	local c = d.color or { 255, 220, 150 }
+	return rgb(c[1], c[2], c[3])
+end
+-- (told again: it goes on, and if this screen's own clock has slipped it is put right)
+local function again(key: string, d: any): boolean
+	local g = T.going[key]
+	if g and g.what == d.what then
+		g.heard = g.t
+		if math.abs((g.from + g.t) - d.age) > 0.35 then
+			g.from = d.age - g.t
+		end
+		return true
+	end
+	return false
+end
+
+-- ── the two hands ──
+-- art: brass, a shadow on sand, sun and moon, planets on rods
+local HANDS: any = {
+	brass = { arm = { rgb(196, 152, 78), M.Metal }, tip = "gear" },
+	sand = { arm = { rgb(92, 66, 48), M.SmoothPlastic }, tip = false },
+	sun = { arm = { rgb(238, 206, 130), M.Foil }, tip = "ball", balls = { rgb(255, 216, 110), rgb(206, 220, 255) } },
+	planet = { arm = { rgb(176, 140, 78), M.Metal }, tip = "ball", balls = { rgb(104, 156, 214), rgb(214, 140, 96) } },
+}
+function CUE.hands(d: any, H: any)
+	local key = keyOf(d)
+	if again(key, d) then
+		return
+	end
+	local L = HANDS[d.look] or HANDS.brass
+	local at, color = T.v3(d.at), hue(d)
+	local f = T.folder(H, "hands")
+	local hub = T.part(f, "ClockHub", V3(5, 6, 6), CFrame.new(at + V3(0, 2.5, 0)) * CFrame.Angles(0, 0, math.pi / 2), L.arm[1], L.arm[2], 0, CYL)
+	T.light(hub, color, 30, 1.4)
+	local hands = {}
+	for h = 1, 2 do
+		local long = d.long * (if h == 1 then 1 else d.short)
+		local y = if h == 1 then 3.6 else 2.4
+		local set = {}
+		local function add(name: string, size: Vector3, off: CFrame, c: Color3, m: Enum.Material, clear: number?, shape: Enum.PartType?): any
+			local p = T.part(f, name, size, CFrame.new(at), c, m, clear, shape)
+			table.insert(set, { p = p, off = CFrame.new(0, y, 0) * off })
+			return p
+		end
+		add("ClockHand", V3(2.6, 0.9, long - 4), CFrame.new(0, 0, -(long - 4) / 2), L.arm[1], L.arm[2])
+		add("ClockHand", V3(0.8, 0.5, long - 8), CFrame.new(0, 0.6, -(long - 6) / 2), color, M.Neon)
+		-- (its point, and the light it throws on the floor: how wide it is, said plainly)
+		add("ClockPoint", V3(0.9, 7, 7), CFrame.new(0, 0, -(long - 7)) * CFrame.Angles(0, 0, math.pi / 2) * CFrame.Angles(math.pi / 4, 0, 0), L.arm[1], L.arm[2])
+		add("ClockGlow", V3(5, 0.1, long - 2), CFrame.new(0, 0.14 - y, -(long - 2) / 2), color, M.Neon, 0.55)
+		if L.tip == "ball" then
+			local s = if h == 1 then 8 else 6
+			local b = add("ClockBall", V3(s, s, s), CFrame.new(0, 0.6, -(long - 2)), L.balls[h], M.SmoothPlastic, 0, BALL)
+			T.light(b, L.balls[h], 24, 1.3)
+		elseif L.tip == "gear" then
+			T.dress(add("ClockGear", V3(1.4, 8, 8), CFrame.new(0, 0.9, -long * 0.5) * CFrame.Angles(0, 0, math.pi / 2), L.arm[1], L.arm[2]), "gear")
+		end
+		hands[h] = { set = set, speed = math.pi * 2 / (if h == 1 then d.turns[1] else -d.turns[2]) }
+	end
+	local hum = T.loop("amb.gears", at + V3(0, 5, 0), 1.1, 1.1)
+	T.sound("gate.whomp", at, 1, 0.8)
+	T.run(key, f, function(t: number)
+		local g = T.going[key]
+		if g and t - g.heard > OwnFx.QUIET or g and g.ending then
+			return true
+		end
+		local age = (if g then g.from else d.age) + t
+		for _, h in hands do
+			local turn = CFrame.new(at) * CFrame.Angles(0, age * h.speed, 0)
+			for _, s in h.set do
+				s.p.CFrame = turn * s.off
+			end
+		end
+		return false
+	end, function()
+		T.hush(hum, 0.6)
+	end)
+	local g = T.going[key]
+	g.what, g.from, g.heard = "hands", d.age, 0
+end
+
+-- ── what swings ──
+-- art: what hangs on the chain. build(add): add(name, size, offset from where the chain ends, color, material, clear?, shape?)
+local SWING: any = {
+	hammer = function(add: any, c: Color3)
+		add("SwingHead", V3(15, 9, 9), CFrame.new(0, 0, 0), rgb(74, 70, 78), M.Metal)
+		for s = -1, 1, 2 do
+			add("SwingFace", V3(1.4, 9.8, 9.8), CFrame.new(s * 7.6, 0, 0), rgb(110, 104, 112), M.DiamondPlate)
+			add("SwingHot", V3(0.5, 7, 7), CFrame.new(s * 8.4, 0, 0), c, M.Neon)
+		end
+	end,
+	bell = function(add: any, c: Color3)
+		T.dress(add("SwingBell", V3(12, 13, 12), CFrame.new(0, 0, 0), rgb(126, 150, 172), M.Metal), "bell_great")
+		add("SwingBand", V3(1.2, 12.6, 12.6), CFrame.new(0, -5.2, 0) * CFrame.Angles(0, 0, math.pi / 2), c, M.Neon, 0.1, CYL)
+		add("SwingClapper", V3(3.4, 3.4, 3.4), CFrame.new(0, -7, 0), rgb(84, 92, 104), M.Metal, 0, BALL)
+	end,
+	log = function(add: any, c: Color3)
+		add("SwingLog", V3(19, 7, 7), CFrame.new(0, 0, 0), rgb(116, 84, 56), M.Wood, 0, CYL)
+		for s = -1, 1, 2 do
+			add("SwingCap", V3(2.4, 7.8, 7.8), CFrame.new(s * 8.8, 0, 0), rgb(88, 88, 96), M.Metal, 0, CYL)
+			add("SwingRope", V3(1, 7.8, 7.8), CFrame.new(s * 4, 0, 0), c, M.Fabric, 0, CYL)
+		end
+	end,
+	chandelier = function(add: any, c: Color3)
+		T.dress(add("SwingLamp", V3(14, 9, 14), CFrame.new(0, 0, 0), rgb(214, 172, 92), M.Metal), "chandelier")
+		for k = 1, 8 do
+			local a = k / 8 * math.pi * 2
+			add("SwingCandle", V3(0.9, 2.2, 0.9), CFrame.new(math.cos(a) * 6.4, 2.2, math.sin(a) * 6.4), c, M.Neon)
+		end
+	end,
+	shard = function(add: any, c: Color3)
+		T.dress(add("SwingShard", V3(8, 17, 8), CFrame.new(0, 0, 0) * CFrame.Angles(math.pi, 0, 0), c, M.Glass, 0.1), "crystal_shard")
+		T.dress(add("SwingShard", V3(4, 9, 4), CFrame.new(4, 2.4, 1) * CFrame.Angles(math.pi, 0, 0.5), c:Lerp(rgb(255, 255, 255), 0.4), M.Neon, 0.15), "crystal_shard")
+	end,
+	anchor = function(add: any, c: Color3)
+		add("SwingShank", V3(2, 14, 2), CFrame.new(0, 1, 0), rgb(86, 96, 100), M.CorrodedMetal)
+		add("SwingStock", V3(1.6, 1.6, 10), CFrame.new(0, 6, 0), rgb(116, 84, 56), M.Wood)
+		for s = -1, 1, 2 do
+			add("SwingArm", V3(8.4, 2, 2), CFrame.new(s * 3.6, -4.6, 0) * CFrame.Angles(0, 0, s * 0.62), rgb(86, 96, 100), M.CorrodedMetal)
+			add("SwingFluke", V3(1.4, 5, 5), CFrame.new(s * 7, -1.4, 0) * CFrame.Angles(0, 0, -s * 0.5), rgb(104, 116, 120), M.CorrodedMetal)
+			add("SwingWeed", V3(0.5, 4, 1.4), CFrame.new(s * 5, -5.6, 0), c, M.Neon, 0.2)
+		end
+	end,
+	ladle = function(add: any, c: Color3)
+		add("SwingPot", V3(9, 11, 11), CFrame.new(0, 0, 0) * CFrame.Angles(0, 0, math.pi / 2), rgb(120, 86, 48), M.Metal, 0, CYL)
+		add("SwingLip", V3(1, 12, 12), CFrame.new(0, 4.4, 0) * CFrame.Angles(0, 0, math.pi / 2), rgb(172, 126, 68), M.Metal, 0, CYL)
+		add("SwingBrass", V3(0.5, 10, 10), CFrame.new(0, 5, 0) * CFrame.Angles(0, 0, math.pi / 2), c, M.Neon, 0, CYL)
+		add("SwingDrip", V3(0.8, 5, 0.8), CFrame.new(5.6, 1.6, 0), c, M.Neon)
+	end,
+	stone = function(add: any, c: Color3)
+		T.dress(add("SwingStone", V3(13, 12, 12), CFrame.new(0, 0, 0), rgb(132, 122, 116), M.Slate), "rock_mass")
+		add("SwingRope", V3(1.4, 13.4, 13.4), CFrame.new(0, 0, 0) * CFrame.Angles(0, math.pi / 2, 0), c, M.Fabric, 0, CYL)
+	end,
+}
+function CUE.swing(d: any, H: any)
+	local key = keyOf(d)
+	if again(key, d) then
+		return
+	end
+	local at, color = T.v3(d.at), hue(d)
+	local f = T.folder(H, "swing")
+	local pivot = at + V3(0, d.high, 0)
+	local rope = d.high - d.low - 6
+	local reach = math.asin(math.clamp(d.wide / (rope + 6), 0.1, 0.96))
+	local set = {}
+	local function add(name: string, size: Vector3, off: CFrame, c: Color3, m: Enum.Material, clear: number?, shape: Enum.PartType?): any
+		local p = T.part(f, name, size, CFrame.new(at), c, m, clear, shape)
+		table.insert(set, { p = p, off = CFrame.new(0, -rope - 6, 0) * off })
+		return p
+	end
+	local make = SWING[d.look] or SWING.stone
+	make(add, color)
+	T.light(set[1].p, color, 34, 1.6)
+	local n = math.clamp(math.floor(rope / 4), 5, 11)
+	for k = 1, n do
+		local p = T.part(f, "SwingLink", V3(if k % 2 == 0 then 1.7 else 0.7, rope / n + 0.6, if k % 2 == 0 then 0.7 else 1.7), CFrame.new(at), rgb(112, 108, 112), M.Metal)
+		table.insert(set, { p = p, off = CFrame.new(0, -(k - 0.5) / n * rope, 0) })
+	end
+	T.part(f, "SwingBeam", V3(4, 3, 20), CFrame.new(pivot + V3(0, 1, 0)), rgb(84, 72, 66), M.Wood)
+	-- (its shadow under it: where it is, seen from anywhere in the hall)
+	local shade = T.part(f, "SwingShade", V3(0.1, 12, 12), CFrame.new(at), color, M.Neon, 0.6, CYL)
+	T.sound("chain.rattle", pivot, 1.2, 0.6)
+	local side = 0
+	T.run(key, f, function(t: number)
+		local g = T.going[key]
+		if g and t - g.heard > OwnFx.QUIET or g and g.ending then
+			return true
+		end
+		local w = ((if g then g.from else d.age) + t) / d.time * math.pi * 2
+		local a = math.sin(w) * reach
+		local hang = CFrame.new(pivot) * CFrame.Angles(0, 0, a)
+		for _, s in set do
+			s.p.CFrame = hang * s.off
+		end
+		local x = math.sin(a) * (rope + 6)
+		shade.CFrame = CFrame.new(at + V3(x, 0.16, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+		-- (through the bottom of it: the rush of air)
+		local s = if a > 0 then 1 else -1
+		if s ~= side then
+			side = s
+			T.sound("wind.big", at + V3(0, 5, 0), 0.9, 1.3)
+			T.sound("chain.rattle", pivot, 0.7, 0.75)
+			T.shake(at, 0.22, 45)
+		end
+		return false
+	end)
+	local g = T.going[key]
+	g.what, g.from, g.heard = "swing", d.age, 0
+end
+
+-- ── the tide ──
+function CUE.tide(d: any, H: any)
+	local key = keyOf(d)
+	local at, color = T.v3(d.at), hue(d)
+	local W, D = d.size[1] - 1.5, d.size[2] - 1.5
+	local f = T.folder(H, "tide")
+	local sheet = T.part(f, "TideWater", V3(W, 0.6, D), CFrame.new(at - V3(0, 3, 0)), color, M.Glass, 0.32)
+	sheet.Reflectance = 0.08
+	local foam, n = {}, 9
+	for k = 1, n do
+		table.insert(foam, { p = T.part(f, "TideFoam", V3(W * (0.2 + (k % 3) * 0.1), 0.16, 1.4), CFrame.new(at - V3(0, 3, 0)), rgb(238, 248, 252), M.SmoothPlastic, 0.25), x = ((k * 37) % 100 / 100 - 0.5) * W * 0.62, z = (k - 0.5) / n * D - D / 2, k = k })
+	end
+	-- (it comes over the floor from the far wall first: a bright line that runs ahead of it)
+	local front = T.part(f, "TideFront", V3(W, 1.6, 2.2), CFrame.new(at), rgb(238, 248, 252), M.SmoothPlastic, 0.1)
+	local rush = T.loop("water.flow", at + V3(0, 3, 0), 1.4, 0.9)
+	T.sound("wind.suck", at, 1, 0.7)
+	local came = false
+	T.run(key, f, function(t: number)
+		local g = T.going[key]
+		if g and g.ending then
+			return true
+		end
+		local k = math.clamp(t / d.warn, 0, 1)
+		local down = math.clamp((t - d.warn - d.stay) / 1.4, 0, 1)
+		local y = if down > 0 then 2.6 - 6 * down * down else -0.2 + (if k > 0.75 then 2.8 * (k - 0.75) * 4 else 0)
+		-- (while it runs in, it is only as long as it has come)
+		local long = math.max(1, D * math.clamp(k / 0.85, 0, 1))
+		sheet.Size = V3(W, 0.6, long)
+		sheet.CFrame = CFrame.new(at + V3(0, y + math.sin(t * 2.2) * 0.18, -D / 2 + long / 2))
+		front.CFrame = CFrame.new(at + V3(0, y + 0.6, -D / 2 + long))
+		front.Transparency = if k >= 0.85 then math.clamp(0.1 + (k - 0.85) * 6, 0.1, 1) else 0.1
+		for _, s in foam do
+			local z = (s.z + D / 2 + t * (7 + s.k % 4)) % D - D / 2
+			s.p.CFrame = CFrame.new(at + V3(s.x + math.sin(t * 1.4 + s.k) * 2, y + 0.4, z))
+			s.p.Transparency = if z + D / 2 > long then 1 else 0.25 + 0.75 * down
+		end
+		if k >= 1 and not came then
+			came = true
+			T.sound("boss.crash", at, 1, 0.9)
+			T.shake(at, 0.7, 160)
+			pcall(CombatFx.groundRing, at, rgb(238, 248, 252), math.min(W, D) * 0.4, {})
+		end
+		return down >= 1
+	end, function()
+		T.hush(rush, 0.8)
+	end)
+	T.going[key].what = "tide"
+end
+
+-- ── up you go ──
+function CUE.hop(d: any, _H: any)
+	local at = T.v3(d.at)
+	pcall(CombatFx.groundRing, at + V3(0, 0.6, 0), hue(d), 8, { dust = true })
+	T.sound("move.whoosh", at, 1.1, 1.3)
+	T.sound("ab.nova", at, 0.5, 1.7)
+	local me = Players.LocalPlayer
+	if me and me.UserId == d.player and me.Character then
+		local root = me.Character:FindFirstChild("HumanoidRootPart")
+		local hum = me.Character:FindFirstChildOfClass("Humanoid")
+		if root and hum and hum.Health > 0 then
+			pcall(function()
+				hum:ChangeState(Enum.HumanoidStateType.Freefall)
+			end)
+			local v = root.AssemblyLinearVelocity
+			root.AssemblyLinearVelocity = V3(v.X, d.up, v.Z)
+		end
+	end
+end
+function CUE.over(d: any)
+	local g = T.going[keyOf(d)]
+	if g and g.what ~= "tide" then
+		g.ending = true
+	end
+end
+function OwnFx.play(d: any, H: any)
+	local fn = CUE[d.what or ""]
+	if fn and d.at then
+		fn(d, H)
+	end
+end
+OwnFx.CUE, OwnFx.SWING, OwnFx.HANDS = CUE, SWING, HANDS
+return OwnFx

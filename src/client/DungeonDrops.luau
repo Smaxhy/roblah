@@ -30,7 +30,7 @@ local function rise(H: any, at: Vector3, color: Color3, count: number, high: num
 			s.p.CFrame = CFrame.new(at + V3(s.dir.X * k, s.dir.Y * (1 - (1 - k) ^ 2), s.dir.Z * k))
 			s.p.Transparency = 0.1 + 0.9 * k * k
 		end
-		return t < 1.05
+		return t > 1.05
 	end)
 end
 function CUE.gone(d: any, H: any)

@@ -2866,6 +2866,15 @@ function HunterLive.start(opts: any?)
 			end
 		end
 	end
+	-- (the big things only one kind of place does: client/DungeonOwnFx)
+	function COMBAT_FX.own(d: any)
+		if d.at and near(d.at, 420) then
+			local ok, OwnFx = pcall(require, script.Parent:WaitForChild("DungeonOwnFx"))
+			if ok then
+				OwnFx.play(d, { root = fxRoot })
+			end
+		end
+	end
 	-- (a hall that goes somewhere: client/DungeonRide)
 	function COMBAT_FX.ride(d: any)
 		if d.at and near(d.at, 420) then
