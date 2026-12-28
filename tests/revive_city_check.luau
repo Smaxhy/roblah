@@ -61,6 +61,11 @@ Rig.run("revive_city_check", { maxSeconds = 3000, civilians = 3, hunters = { { "
 		end
 		return last
 	end
+	local event = h.sharedRoot.Remotes.HunterLive
+	local function press(w: any, what: string)
+		local s = h.signalsOf[event] and h.signalsOf[event].OnServerEvent
+		if s then s:Fire(w.p, what) end
+	end
 	local function saved(w: any): number
 		return HW.state(w.life).counts.saved or 0
 	end
@@ -171,7 +176,7 @@ Rig.run("revive_city_check", { maxSeconds = 3000, civilians = 3, hunters = { { "
 	since = t.mark()
 	falls(jun)
 	check(Downed.marks[jun.p] ~= nil and jun.life.alive, "Jun is down, Mina is near")
-	h.serverLog.onServer(jun.p, "giveUp")
+	press(jun, "giveUp")
 	t.wait(0.2)
 	check(jun.life.alive == false and Downed.marks[jun.p] == nil, "GIVE UP: he doesn't have to lie there")
 
@@ -205,7 +210,7 @@ Rig.run("revive_city_check", { maxSeconds = 3000, civilians = 3, hunters = { { "
 	falls(noa, false)
 	said = lying(noa, since)
 	check(noa.life.alive and said and string.find(said.cost, "clinic", 1, true) ~= nil, "she lies there first, and it would be the clinic", said and said.cost)
-	h.serverLog.onServer(noa.p, "giveUp")
+	press(noa, "giveUp")
 	t.wait(0.2)
 	local kind = nil
 	for _, d in t.pushesTo(noa.p, since) do
