@@ -107,7 +107,7 @@ local GIFTS: { [string]: any } = {
 }
 
 return {
-	note = "Everything here is paid with Crystals you earn by playing: 10 a day, and more for every life and record. Your Hunter rank is never for sale.",
+	note = "Crystals come from playing: 10 a day, and more for every life and record. Your rank is never for sale.",
 	items = {
 		{ key = "boost_heal", lunacy = 50, tier = "Health", consumable = true, name = "Healer's Visit", desc = "+40 Vitality, and every treatable injury gone.", grants = { "boost:heal" } },
 		{ key = "gift_camp", lunacy = 45, tier = "Health", consumable = true, name = "Mountain Camp", desc = "At least +12 to your full Health, for this whole life.", grants = { "gift:camp" } },
