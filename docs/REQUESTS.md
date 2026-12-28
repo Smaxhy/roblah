@@ -21,7 +21,7 @@ The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Sec
 
 ### Fighting, skills and effects
 - DONE: Ultimates are far bigger and look it. DONE: hold the light attack without opening a menu; combos; no stuck combo hint.
-- DONE: Moves have over a hundred ways of their own (it was 40). NOW: the last plain spells, and the healers' last ten.
+- DONE: Moves have over a hundred ways of their own (it was 40). DONE: healers and the Beastcaller. NOW: the last plain spells.
 - DONE: No effect is a plain block; effects show on every floor. TEST with mesh building switched on and off.
 - DONE: Mana matters; classes lean on what they are for; healers and tanks are worth playing.
 - DONE: Stats are felt, bosses have a fixed strength by rank, an A-rank can take a B-rank boss alone. DONE: bosses don't heal, and are hit where they stand.
