@@ -88,10 +88,13 @@ function Drops.fit(room: any)
 		-- (a way in or out that isn't in the middle of its wall: nobody has to walk round a hole to get to it)
 		for key, zEnd in { near = 0, far = D } do
 			for _, off in g[key] or {} do
-				for k = 1, 24 do
-					local x, z = off * k / 24, D / 2 + (zEnd - D / 2) * k / 24
-					if x * side > x0 - 12 and x * side < x1 + 12 and z > z0 - 12 and z < z1 + 12 then
-						return
+				if off * side > x0 - 12 then
+					-- (it ends short of where the straight way there comes over to its side)
+					local t = math.max(0, x0 - 12) / (off * side)
+					if key == "far" then
+						z1 = math.min(z1, D / 2 + (zEnd - D / 2) * t - 10)
+					else
+						z0 = math.max(z0, D / 2 + (zEnd - D / 2) * t + 10)
 					end
 				end
 			end

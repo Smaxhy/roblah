@@ -1908,7 +1908,7 @@ halls than `Turns.TUNE.least`, and if there is still none the goal gives up its 
 
 **What only this place does** (`HunterLive/DungeonOwn.luau`): every one of the 67 kinds of place has one thing no
 other has, with its own name, line and look, in one hall of nearly every run (with two or more
-free halls always, with one in seven of ten). Twelve ways of working under them (`Own.HOW`): something on rails you call,
+free halls always, with one in seven of ten). Sixteen ways of working under them (`Own.HOW`): something on rails you call,
 a shake that drops things, a light that mends you, pods, a mouth under the floor, a gust, a blow the walls give
 back, the fallen who get up for you, one picked out in the light, a beat in the floor, a wheel of three spins, a
 bell that holds everyone but you. Each one wounds what is in the hall by a share of its Health, so it helps the
@@ -1930,7 +1930,38 @@ list of pieces in `KIND`; `tests/dungeon_build_check <theme>` says when one is i
 each of the 13 layouts from the way in to the way out, opens every chest, and leaves through the light;
 `tests/dungeon_floor_check` says when a foe, a chest or the way out stands where nobody can walk.
 The twelve commonest kinds have theirs in `HunterLive/DungeonStandsCommon.luau` (crystals as tall as a house, a great
-toadstool, a ribcage, a chief's tent...).
+toadstool, a ribcage, a chief's tent...), and since 28 December every other kind has two or three as well:
+`DungeonStandsRest` (E to C: a blade half made on the anvil, a stall with its wares out, a clam with its pearl) and
+`DungeonStandsHigh` (B and up: a giant's boot, a door that stands alone, a king's stone head). There a piece is only its
+drawing, with a short pen (`p.s` solid, `p.d` to look at, `p.l` a light): how big it is is measured from it. See them all,
+two places to a picture: `lune run tools/blender/world_shots.luau -- out.json stands forge,toybox`.
+
+**A hall that goes somewhere** (`HunterLive/DungeonRide.luau`, `client/DungeonRide.luau`, 28 December): in some Gates one
+hall is a ride. You step on, press nothing, and it leaves: a mine cart, a train, a barge, a sled, a wagon, a slag cart, a
+raft of rock, a belt (`Ride.KIND` says which place has which). Half way there is a fork, and whoever stands to the left or
+the right chooses the way; low beams are jumped, foes board from both sides. The hall itself never moves, the walls do, on
+each screen. It arrives whoever leaves, falls or loses the connection. Tests: `D.forceRide`, `tests/dungeon_ride_check`.
+
+**Two doors that tell the truth** (`HunterLive/DungeonForks.luau`): where a Gate forks, each door has its sign (short and
+hard with the better chest, long and calm), and what is behind it is what it says. `tests/dungeon_fork_check`.
+
+**Holes in the floor, and stairs** (`HunterLive/DungeonDrops.luau`): some halls have one or two great holes with a lit rim and
+a kerb. Whatever you knock over the edge is gone and counts as yours (XP, the day's kills, one less to go). A strong one, or
+one two ranks above you, climbs out a sixth of its Health the worse, at most once in six seconds. A Hunter who falls stands
+where they last stood; nobody sees the end of a life for it. The middle stays clear. `Drops.guide` wraps `MonsterAI.steer`
+from outside, so foes and the party's own walk round a hole (their circles don't do for something long). Halls in a row
+lie on different heights now, with a wide stair between. Neither rides nor holes in a first Gate, a Red Gate, a Double
+Dungeon, a break or a practice Gate. Tests: `D.forceDrop`, `tests/dungeon_drop_check`.
+
+**The big ones among what only a place does** (`HunterLive/DungeonOwnMore.luau`, `client/DungeonOwnFx.luau`): a clock whose
+hands sweep the hall, a tide that runs its length past lit stones, bouncy things that throw you, and what swings on a
+chain. They hit foes and Hunters alike, and take seven tenths of a foe's Health at the most (`TUNE.cap`): the rest is
+yours. The clock and the swing get the hall with the widest open floor (`Own.open`).
+
+**What you see before you have it** (`HunterLive/DungeonLast.luau`): a hall that will leave a chest has it hanging over the
+middle from the start, shut; the last foe down and it comes down with a bang. As many as before, and the last hall before
+a boss always has one. In that hall something hits the boss's door from the other side, faster as the hall empties, and
+they all look round at it; when it is quiet a row of old fires lights up to that door. `tests/dungeon_last_check`.
 
 **No two halls alike** (`DungeonBuilder.GROUNDS`, in planTerrain): a court, a maze's room and a tower's floor are half of
 all halls from E to B, and each kind was the same room every time (60 in 100 halls at E had the shape of the one before).

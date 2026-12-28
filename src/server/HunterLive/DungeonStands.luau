@@ -310,6 +310,8 @@ do
 end
 pcall(function() -- (the commonest places, E to B: a file of their own)
 	(require(script.Parent:WaitForChild("DungeonStandsCommon")) :: any)(KIND)
+	local Rest = (require(script.Parent:WaitForChild("DungeonStandsRest")) :: any)(KIND);
+	(require(script.Parent:WaitForChild("DungeonStandsHigh")) :: any)(KIND, Rest)
 end)
 Stands.KIND = KIND
 
@@ -388,6 +390,12 @@ function Stands.build(b: any, room: any, mark: any): number
 		local high = room.plan and room.plan.ledge
 		if high and x * high.side + hx > W / 2 - (high.inset or 0) - high.depth - (high.run or 0) - 10 and z + hz > high.z0 - 8 and z - hz < high.z1 + 8 then
 			return false
+		end
+		-- (a hole in the floor, and room to walk along its edge)
+		for _, q in room.pits or {} do
+			if x + hx > q.x0 - 11 and x - hx < q.x1 + 11 and z + hz > q.z0 - 11 and z - hz < q.z1 + 11 then
+				return false
+			end
 		end
 		local at = room:at(x, 0, z)
 		for spot, far in { [room.midSpot or false] = 34, [room.bossSpot or false] = 40 } :: any do

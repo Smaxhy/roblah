@@ -432,6 +432,51 @@ elseif what == "pieces" then
 	table.insert(places, { id = "pieces", kind = "city", parts = parts, lights = lights, signs = signs, moods = if Moods then { day = plain(Moods.outdoor("city", 13, "clear")) } else {}, shots = {
 		shot("left", V3.new(-20, 8, 20), V3.new(-19, 3.5, 0), 74), shot("right", V3.new(18, 8, 20), V3.new(18, 3.5, 0), 74), shot("trouble", V3.new(0, 10, 38), V3.new(0, 1.5, 15), 62),
 	} })
+elseif what == "stands" then
+	-- what stands out on the halls' floors (HunterLive/DungeonStands), piece by piece, a Hunter's height beside them.
+	-- args[3]: "cavern,forge"; two places to a picture
+	local Stands = Loader.require(server.HunterLive.DungeonStands)
+	local list = string.split(args[3], ",")
+	for n = 1, #list, 2 do
+		local root = I.new("Folder")
+		local x, ids = 0, {}
+		for q = n, math.min(n + 1, #list) do
+			table.insert(ids, list[q])
+			for _, kind in Stands.KIND[list[q]] do
+				local function put(solid: boolean)
+					return function(size, cf, color, mat, name, shape, shadow, _long, clear)
+						local p = I.new("Part")
+						if shape then
+							p.Shape = shape
+						end
+						p.Name, p.Anchored, p.CanCollide, p.CastShadow = name, true, solid, shadow == true
+						p.Size, p.CFrame, p.Color, p.Material, p.Transparency = size, cf, color, mat or roblox.Enum.Material.SmoothPlastic, clear or 0
+						p.Parent = root
+					end
+				end
+				local c = { solid = put(true), deco = put(false), lamp = function(cf, size, color, range)
+					put(false)(V3.new(size, size, size), cf, color, roblox.Enum.Material.Neon, "Glow", roblox.Enum.PartType.Ball)
+					local l = I.new("PointLight")
+					l.Color, l.Range, l.Brightness = color, range or 32, 1.6
+					l.Parent = root:GetChildren()[#root:GetChildren()]
+				end }
+				kind[5](c, CF.new(x + kind[1], 0, 0))
+				print(list[q], string.format("half %d by %d, %d parts, %d tall", kind[1], kind[2], kind[3], kind[4]))
+				x += kind[1] * 2 + 5
+			end
+		end
+		local man = I.new("Part")
+		man.Size, man.CFrame, man.Color = V3.new(2, 5, 1), CF.new(-2, 2.5, -4), roblox.Color3.fromRGB(90, 130, 200)
+		man.Parent = root
+		local floor = I.new("Part")
+		floor.Size, floor.CFrame, floor.Color = V3.new(x + 60, 1, 90), CF.new(x / 2, -0.5, 0), roblox.Color3.fromRGB(84, 80, 88)
+		floor.Parent = root
+		local parts, lights, signs = dump(root)
+		local mid = V3.new((x - 5) / 2, 5, 0)
+		table.insert(places, { id = table.concat(ids, "_"), kind = "city", parts = parts, lights = lights, signs = signs, moods = if Moods then { day = plain(Moods.outdoor("city", 13, "clear")) } else {}, shots = {
+			shot("a", mid + V3.new(-4, 9, -(x * 0.62 + 6)), mid, 58),
+		} })
+	end
 elseif what == "smithy" then
 	-- the forge by tier, and the enchanting circle with stones in its sockets (Hunter/ForgePlace)
 	local FP = Loader.require(shared.Hunter.ForgePlace)
