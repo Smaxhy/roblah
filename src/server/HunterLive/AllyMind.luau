@@ -865,18 +865,22 @@ function Mind.install(C: any): any
 	end
 	M.heldBy = heldBy
 	-- (what the Tanker goes for: a boss, else the toughest near the lead)
-	function M.biggest(st: any, r: any): any
+	-- (but: the biggest after this one, of those who aren't right at you)
+	function M.biggest(st: any, r: any, but: any?): any
 		local best, bs = nil, 0
 		for _, q in roster(r.dungeon) do
 			local m = q.m
-			if m.hum.Health > 0 and not m.unaware and flat(q.p - st.at).Magnitude < 44 and math.abs(q.p.Y - st.at.Y) < 14 then
+			local off = flat(q.p - st.at).Magnitude
+			if m.hum.Health > 0 and not m.unaware and off < 44 and math.abs(q.p.Y - st.at.Y) < 14 and (but == nil or m ~= but and off > 11) then
 				local s = m.hum.MaxHealth * (if m.boss then 100 elseif m.mid then 20 elseif m.elite then 4 else 1) * (if m == r.big then 1.3 else 1)
 				if s > bs then
 					best, bs = m, s
 				end
 			end
 		end
-		r.big = best
+		if but == nil then
+			r.big = best
+		end
 		return best
 	end
 	-- one of a hall's pack: how much further off than it is this one counts, for one of your party
