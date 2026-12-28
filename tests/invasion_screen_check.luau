@@ -38,13 +38,21 @@ local function memory(): number
 	return least / 1024
 end
 
+-- (the world's clock: Lune takes it once, so whoever plays now is asked)
+local worldClock = function(): number
+	return 0
+end
+pcall(roblox.implementMethod, "Workspace", "GetServerTimeNow", function()
+	return worldClock()
+end)
+
 local function play(name: string, o: any)
 	print(name)
 	local env = Stage.new({ device = o.device, loud = true })
 	local shift = 0
-	pcall(roblox.implementMethod, "Workspace", "GetServerTimeNow", function()
+	worldClock = function()
 		return env.now + shift
-	end)
+	end
 	env.load("UI", "Theme").apply({ style = "hunter" })
 	if o.low then
 		pcall(function()
@@ -150,7 +158,7 @@ local function play(name: string, o: any)
 		return out
 	end
 	-- (the game's own, made once by the first fight or scene and kept for good: they lie there and do nothing)
-	local KEPT = { "Workspace/CombatFx", "Lighting/CinematicsBlur", "Lighting/CinematicsFocus", "Lighting/CinematicsGrade", "Lighting/CombatFxImpact", "PlayerGui/ActorsWings", "PlayerGui/CombatFxFlash", "PlayerGui/HunterCinematics" }
+	local KEPT = { "Workspace/CombatFx", "Lighting/CinematicsBlur", "Lighting/CinematicsFocus", "Lighting/CinematicsGrade", "Lighting/CombatFxImpact", "Lighting/FxBloom", "Lighting/FxFocus", "Lighting/FxPunch", "Lighting/FxRays", "PlayerGui/ActorsWings", "PlayerGui/CombatFxFlash", "PlayerGui/HunterCinematics" }
 	local function kept(k: string): boolean
 		for _, name in KEPT do
 			if string.sub(k, 1, #name) == name then
@@ -166,6 +174,8 @@ local function play(name: string, o: any)
 			end) and d.Enabled
 			if on and d:IsA("BlurEffect") and d.Size > 0.01 then
 				return d.Name .. " still blurs"
+			elseif on and (d:IsA("SunRaysEffect") or d:IsA("DepthOfFieldEffect")) and string.sub(d.Name, 1, 2) == "Fx" then
+				return d.Name .. " is still on"
 			elseif on and d:IsA("ColorCorrectionEffect") and (math.abs(d.Brightness) > 0.01 or math.abs(d.Contrast) > 0.01 or math.abs(d.Saturation) > 0.01) then
 				return d.Name .. " still colors the picture"
 			end
@@ -262,16 +272,33 @@ local function play(name: string, o: any)
 			if t - looked > 1.5 then
 				looked = t
 				local parts, beams, emitters, lights = 0, 0, 0, 0
+				local of: { [string]: number } = {} -- (what they are, for whoever looks for the most of them)
 				for _, d in env.workspace:GetDescendants() do
 					if d:IsA("BasePart") then
 						parts += 1
 					elseif d:IsA("Beam") then
 						beams += if d.Enabled then 1 else 0
+						local k = tostring(d.Parent and d.Parent.Name)
+						of[k] = (of[k] or 0) + (if d.Enabled then 1 else 0)
 					elseif d:IsA("ParticleEmitter") then
 						emitters += if d.Enabled then 1 else 0
 					elseif d:IsA("Light") then
 						lights += 1
 					end
+				end
+				if beams > top.beams then
+					local list = {}
+					for k, n in of do
+						table.insert(list, { k, n })
+					end
+					table.sort(list, function(a, b)
+						return a[2] > b[2]
+					end)
+					local said = {}
+					for k = 1, math.min(6, #list) do
+						table.insert(said, list[k][2] .. " " .. list[k][1])
+					end
+					top.when = string.format("at %.0f s (%s): %s", t, tostring((Invasion.state() or {}).name), table.concat(said, ", "))
 				end
 				top.parts, top.beams, top.emitters, top.lights = math.max(top.parts, parts - base), math.max(top.beams, beams), math.max(top.emitters, emitters), math.max(top.lights, lights)
 				for _, d in env.playerGui:GetDescendants() do
@@ -296,6 +323,11 @@ local function play(name: string, o: any)
 		end
 		local after = census()
 		check(atRest() == nil, round .. ": no blur and no color is left over the picture", atRest())
+		-- (the first fight starts the game's own few loops, the camera's and the effects', and they stay: no more after that)
+		if round == 1 then
+			before["steps every frame"] = after["steps every frame"]
+			check(after["steps every frame"] <= 5, "only the game's own few loops go on", after["steps every frame"])
+		end
 		check(diff(before, after) == nil, round .. ": the world, the screen, the light, the camera and the music are as before", diff(before, after))
 		env.forgetButtons()
 		table.insert(held, memory())
@@ -311,6 +343,7 @@ local function play(name: string, o: any)
 	end
 	check(#bad == 0, "and nothing complained", bad[1])
 	print(string.format("        at its worst moment on this screen: %d parts more than the street without it (the Monarch's own body among them), %d beams, %d particle makers, %d lights", top.parts, top.beams, top.emitters, top.lights))
+	print("        the most beams " .. tostring(top.when))
 	check(top.parts <= o.parts, "no more parts than it can carry", top.parts)
 end
 
