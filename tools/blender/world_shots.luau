@@ -993,8 +993,8 @@ else
 		local boss = BOSS[theme]
 		local rank = askedRank or (boss and BossScenes.bosses[boss] and BossScenes.bosses[boss].rank) or rankOf[theme] or 3
 		local street = theme == "street"
-		local stages = if street then { { kind = "break" } } else DB.plan({ theme = theme, kind = "raid", rank = rank, seed = 7, layout = process.env.SHOT_LAYOUT, drop = process.env.SHOT_DROP ~= nil or nil, ride = if process.env.SHOT_DROP then false else nil, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss", boss = boss } } })
-		local layout = DB.build({ theme = theme, rank = rank, seed = 7, origin = V3.new(0, 0, 0), parent = world, stages = stages })
+		local stages = if street then { { kind = "break" } } else DB.plan({ theme = theme, kind = "raid", rank = rank, seed = tonumber(process.env.SHOT_SEED) or 7, layout = process.env.SHOT_LAYOUT, drop = process.env.SHOT_DROP ~= nil or nil, ride = if process.env.SHOT_DROP then false else nil, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss", boss = boss } } })
+		local layout = DB.build({ theme = theme, rank = rank, seed = tonumber(process.env.SHOT_SEED) or 7, origin = V3.new(0, 0, 0), parent = world, stages = stages })
 		local shots = {}
 		for i, room in layout.rooms do
 			local w, d = room.size.X, room.size.Y

@@ -685,6 +685,9 @@ local function driver()
 				dull += free
 				runs[k] = table.concat(inst.turns or {}, "+")
 				chosen += #(inst.turns or {})
+				for _, room in inst.rooms do -- (a hall that is a ride has the whole of itself going on)
+					chosen += if room.event == "ride" then 1 else 0
+				end
 				thin += if #(inst.turns or {}) == 0 then 1 else 0
 				D.abandon(inst)
 				session.profile.Data.life.battle = nil
@@ -752,8 +755,10 @@ local function driver()
 					local low = b.m.hum.Health
 					hp0 = math.max(hp0, came or 0)
 					kill(last.monsters, b.m) -- (its guards stand in the way of a keg, as they should)
+					local went = ""
 					for _, keg in last.turn.kegs or {} do
 						local at = b.m.model.PrimaryPart.Position
+						local from = (Vector3.new(at.X - keg.at.X, 0, at.Z - keg.at.Z)).Magnitude
 						local way = (Vector3.new(at.X - keg.at.X, 0, at.Z - keg.at.Z)).Unit
 						for _ = 1, 8 do
 							heal()
@@ -768,13 +773,15 @@ local function driver()
 							wait(0.1)
 							low = math.min(low, b.m.hum.Health)
 						end
+						at = b.m.model.PrimaryPart.Position
+						went ..= string.format("; %.0f from it, rolled %.0f, %.0f short", from, keg.went or 0, (Vector3.new(at.X - keg.at.X, 0, at.Z - keg.at.Z)).Magnitude)
 					end
 					local lost = (hp0 - low) / b.m.hum.MaxHealth
 					local hit = 0
 					for _, keg in last.turn.kegs or {} do
 						hit += if keg.gone then 1 else 0
 					end
-					check(lost >= 0.03 and lost <= 0.16, string.format("kegs rolled at a boss (%d burst): %.1f%% of it", hit, lost * 100), string.format("kegs %d, shield %s, inert %.1f, boss at %.0f%%", #(last.turn.kegs or {}), tostring(b.m.gameShield or b.m.shieldHp), (b.m.inertUntil or 0) - clock(), b.m.hum.Health / b.m.hum.MaxHealth * 100))
+					check(lost >= 0.03 and lost <= 0.16, string.format("kegs rolled at a boss (%d burst): %.1f%% of it", hit, lost * 100), string.format("kegs %d, shield %s, inert %.1f, boss at %.0f%%", #(last.turn.kegs or {}), tostring(b.m.gameShield or b.m.shieldHp), (b.m.inertUntil or 0) - clock(), b.m.hum.Health / b.m.hum.MaxHealth * 100) .. went)
 					-- one keg, square on: a clear bite and seen to be; and never the last of it
 					kill(last.monsters, b.m)
 					last.turn = { id = "kegs", boss = true }
