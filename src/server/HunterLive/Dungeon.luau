@@ -4576,8 +4576,6 @@ function Dungeon.install(L: any)
 				n += 1
 			end
 			alone = n <= 1 and not (b.allies and #b.allies > 0)
-			-- (who was alive going into the end: a life that ends here goes out through YOU DIED)
-			local aliveBefore: { [Player]: boolean } = {}
 			-- where everyone stood: their Health goes back to their life, as a share of what it holds
 			for player, st in inst.players do
 				local life = lifeOfPlayer(player)
@@ -4616,7 +4614,7 @@ function Dungeon.install(L: any)
 			end
 			local reports = Battle.finish(sim, hostLife, lives, outcome, inst.reports)
 			-- (pack.ways: through it with nobody beside you)
-			if outcome == "won" and #lives == 1 and #(inst.allies or {}) == 0 and sim.pack.ways then
+			if outcome == "won" and n == 1 and #(inst.allies or {}) == 0 and sim.pack.ways then
 				pcall(sim.pack.ways.deed, hostLife, "alone")
 			end
 			local gone = {}
@@ -4636,8 +4634,9 @@ function Dungeon.install(L: any)
 					end
 					res.battleDone = life.battleDone or { outcome = outcome }
 					res.dungeonDone = { outcome = outcome }
-					if aliveBefore[player] and not life.alive and L.fell then
-						-- (the life ended in here: YOU DIED first, then the life's own end)
+					if not life.alive and L.fell then
+						-- (whoever is still on this list came in alive, and who bled out before this has left it:
+						-- the life ended in here. YOU DIED first, then the life's own end)
 						table.insert(gone, player)
 						L.fell(player, session, nil, "dungeon", res)
 					else
