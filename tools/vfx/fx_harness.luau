@@ -630,6 +630,7 @@ function H.new(opts: any?)
 			return {}
 		end },
 	}
+	Loader.globals.workspace = Loader.globals.game:GetService("Workspace") -- (Roblox's own short name for it)
 	local client = Loader.preload(Loader.node(ROOT .. "src/client", "Client", nil))
 	h.client, h.shared = client, shared
 	local function optional(name: string): any

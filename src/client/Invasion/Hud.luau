@@ -222,11 +222,11 @@ function Hud.new(env: any): any
 			w = G.name.TextBounds.X
 		end)
 		-- (before the letters are there it is guessed; never less than the letters can be)
-		w = math.max(w, #G.name.Text * G.name.TextSize * 0.6)
+		w = math.max(w, #G.name.Text * G.name.TextSize * 0.68)
 		if G.beside ~= w then
 			G.beside = w
 			G.who.Position = O(G.left + w + 20, 12)
-			G.who.Size = U(1, -(G.left + w + 20 + 150), 0, 24)
+			G.who.Size = U(1, -(G.left + w + 20 + (if G.W < 1000 then 92 else 150)), 0, 24)
 		end
 	end
 

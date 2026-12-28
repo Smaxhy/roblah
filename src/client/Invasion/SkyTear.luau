@@ -742,6 +742,13 @@ function Sky.new(env: any): any
 			end
 			S.shaft.Width0, S.shaft.Width1 = 46 * k, 84 * k
 			S.line.Width0, S.line.Width1 = 2.4 * k, 5 * k
+			-- (the bright line comes out from under the letters: it never cuts through them)
+			local top, sign = S.hold.CFrame.Position.Y, S.sign
+			local under = math.clamp((top - (sign.CFrame.Position.Y - sign.Size.Y / 2)) / math.max(1, top - S.floor), 0.02, 0.8)
+			if math.abs(under - (S.under or -1)) > 0.02 then
+				S.under = under
+				S.line.Transparency = kit.fade({ { 0, 1 }, { under, 1 }, { under + 0.12, 0.25 }, { 1, 0.7 } })
+			end
 		end
 		if S.motes then
 			S.motes.Enabled = S.open > 0.2

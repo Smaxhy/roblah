@@ -110,7 +110,7 @@ local function hunter(env: any, lead: any, parent: any): any
 	if not (One and Looks) then
 		return nil
 	end
-	local o = One.opts({ r6 = lead.look, rank = lead.rank, class = lead.class, gear = lead.gear })
+	local o = if type(lead.worn) == "table" then table.clone(lead.worn) else One.opts({ rank = lead.rank, class = lead.class })
 	o.name = lead.name
 	if type(lead.look) == "table" then
 		o.look = Looks.clean(table.clone(lead.look))
