@@ -6202,7 +6202,7 @@ function Dungeon.install(L: any)
 		end
 	end
 	if Builder and Npcs.MonsterAI then
-		Builder.Drops.guide(Npcs.MonsterAI)
+		Builder.Drops.guide(Npcs.MonsterAI, Npcs.aiCtx)
 	end
 	D.fall = Dungeon.Fall.install({
 		standing = standing,

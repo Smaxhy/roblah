@@ -16,6 +16,8 @@
 		Drops.build(b, room, S, dark)             what they look like
 		Drops.sweep(room, parts) -> n             nothing that lies on a floor lies over one of them
 		Drops.round(pits, from, goal, size?)      where to walk next, round them; Drops.guide(MonsterAI): everybody does
+		Drops.stop(pits, from, to)                a straight run, ended short of the first one in its way
+		Drops.mayRun(pits, way, from, at)         may a pack begin that attack of its own there (PackWays run straight)
 		Drops.over(pits, x, z, by?) -> pit?       is this point over one (pits in the world's own x and z)
 ]]
 local V3, rgb, M = Vector3.new, Color3.fromRGB, Enum.Material
@@ -354,11 +356,89 @@ function Drops.round(pits: { any }, from: Vector3, goal: Vector3, size: number?)
 end
 -- everybody who walks by MonsterAI.steer (foes, and the party's own: AllyMind) goes round them, and then round
 -- whatever stands in the hall, a hole's own circles left out
-function Drops.guide(AI: any)
+function Drops.stop(pits: { any }, from: Vector3, to: Vector3): Vector3
+	local E = Drops.EDGE
+	local at = beside(pits, from, E)
+	if at ~= from then
+		return at
+	end
+	for _, p in pits do
+		-- (halving it: a run is forty studs at the most, and only in a hall like this)
+		if crosses(p, from, to, E - 0.05) then
+			local a, b = 0, 1
+			for _ = 1, 7 do
+				local mid = (a + b) / 2
+				if crosses(p, from, from + (to - from) * mid, E - 0.05) then
+					b = mid
+				else
+					a = mid
+				end
+			end
+			to = from + (to - from) * a
+		end
+	end
+	return to
+end
+-- what several of a pack do together runs in straight lines (server/HunterLive/PackWays2): the line between two of them and
+-- the row that charges need room before and behind you, a hopper the way to you, a volley the ground its rings lie on
+Drops.RUN = { chain = { 15, 14, 11 }, rank = { 15, 15, 11 }, volley = { 1, 1, 10 }, hop = { 0, 0, 0 }, swarm = { 0, 0, 0 } }
+function Drops.mayRun(pits: { any }, way: string?, from: Vector3, at: Vector3): boolean
+	local R = way and Drops.RUN[way]
+	if not R then
+		return true
+	end
+	local away = V3(from.X - at.X, 0, from.Z - at.Z)
+	away = if away.Magnitude > 0.5 then away.Unit else V3(0, 0, 1)
+	local side = V3(-away.Z, 0, away.X)
+	for _, p in pits do
+		if crosses(p, from, at, 1.5) then
+			return false
+		end
+		for k = -2, 2 do
+			local off = side * (R[3] * k / 2)
+			if R[3] > 0 and crosses(p, at + away * R[1] + off, at - away * R[2] + off, 1.5) then
+				return false
+			end
+		end
+	end
+	return true
+end
+function Drops.guide(AI: any, ctx: any?)
 	if AI.roundPits then
 		return
 	end
 	AI.roundPits = true
+	-- (nobody who runs in a straight line runs over the edge of one)
+	if ctx and ctx.move then
+		local move = ctx.move
+		ctx.move = function(m: any, to: Vector3)
+			local r = m.pits and m.model and m.model.PrimaryPart
+			move(m, if r then Drops.stop(m.pits, r.CFrame.Position, to) else to)
+		end
+	end
+	local Pack = AI.Pack
+	if Pack and Pack.way then
+		local way = Pack.way
+		Pack.way = function(m: any, kind: any, target: any, pos: Vector3, dist: number, now: number, c: any): any
+			local r = m.pits and m.model.PrimaryPart
+			if not r then
+				return way(m, kind, target, pos, dist, now, c)
+			end
+			-- (too far off for it, and no archer sees you: that is all a pack has to know)
+			local pits = m.pits
+			local v = m.pitView
+			if not v or v.c ~= c then
+				local nav = c.navigation
+				v = { c = c, ctx = setmetatable({
+					navigation = setmetatable({ visible = function(a: Vector3, b: Vector3): boolean
+						return Drops.mayRun(pits, "volley", a, b) and (nav == nil or nav.visible(a, b))
+					end }, { __index = nav }),
+				}, { __index = c }) }
+				m.pitView = v
+			end
+			return way(m, kind, target, pos, if Drops.mayRun(pits, Pack.wayOf(m), r.CFrame.Position, pos) then dist else math.huge, now, v.ctx)
+		end
+	end
 	local steer = AI.steer
 	local solids = setmetatable({}, { __mode = "k" }) :: any
 	AI.steer = function(m: any, from: Vector3, goal: Vector3): Vector3

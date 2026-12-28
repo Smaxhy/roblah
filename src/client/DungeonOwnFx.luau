@@ -382,7 +382,7 @@ end
 -- a lucky coin: the server's own, kept turning; it isn't there any more when somebody has it
 function CUE.coin(d: any, _H: any)
 	local at = T.v3(d.at)
-	local model, set, look = nil :: Model?, {}, 0
+	local model, set, look, ring = nil :: Model?, {}, 0, 3
 	T.run("coin" .. math.floor(at.X) .. ":" .. math.floor(at.Z), nil, function(t: number)
 		if not model then
 			if t > 120 then
@@ -409,6 +409,11 @@ function CUE.coin(d: any, _H: any)
 		end
 		if not model.Parent then
 			return true
+		end
+		-- (one that lies behind something is heard: a small chime from where it is)
+		if t > ring then
+			ring = t + 6
+			T.sound("bell.chime", at, 0.35, 1.5)
 		end
 		local cf = CFrame.new(at + V3(0, math.sin(t * 1.7) * 0.4, 0)) * CFrame.Angles(0, t * 1.9, 0)
 		for _, p in set do

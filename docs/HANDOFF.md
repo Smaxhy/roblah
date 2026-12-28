@@ -2037,10 +2037,10 @@ hard with the better chest, long and calm), and what is behind it is what it say
 in a life's first ten Gates (`Drops.may`, `Drops.CHANCE`; they are to stay something special). Such a hall has one or two great holes with a lit rim and
 a kerb. Whatever you knock over the edge is gone and counts as yours (XP, the day's kills, one less to go). A strong one, or
 one two ranks above you, climbs out a sixth of its Health the worse, at most once in six seconds. A Hunter who falls stands
-where they last stood; nobody sees the end of a life for it. The middle stays clear. `Drops.guide` wraps `MonsterAI.steer`
-from outside, so foes and the party's own walk round a hole (their circles don't do for something long). Halls in a row
+where they last stood; nobody sees the end of a life for it. The middle stays clear. `Drops.guide` wraps `MonsterAI.steer`, `Pack.way` and `Npcs.aiCtx.move`
+from outside, so foes and the party's own walk round a hole (their circles don't do for something long), and a pack begins none of its straight runs over one (`Drops.mayRun`). Halls in a row
 lie on different heights now, with a wide stair between. Neither rides nor holes in a first Gate, a Red Gate, a Double
-Dungeon, a break or a practice Gate. Tests: `D.forceDrop`, `tests/dungeon_drop_check`.
+Dungeon, a break or a practice Gate. Tests: `D.forceDrop`, `tests/dungeon_drop_check`, `tests/dungeon_drop_pack_check`.
 
 **The big ones among what only a place does** (`HunterLive/DungeonOwnMore.luau`, `client/DungeonOwnFx.luau`): a clock whose
 hands sweep the hall, a tide that runs its length past lit stones, bouncy things that throw you, and what swings on a
@@ -2051,7 +2051,7 @@ yours. The clock and the swing get the hall with the widest open floor (`Own.ope
 three halls have a coin as big as a shield, up on the high ground or behind one of the stands, never within ten studs of
 the middle line. Walk into it: everybody in the Gate is mended a little and it rings, each higher than the last
 (`client/DungeonOwnFx`: "coin" turns it, "got" rings). All of them bring a chest down where the last one was. A line at
-the first and at the last, "2 / 3" over the spot in between. `tests/dungeon_coins_check` looks at where they lie in every
+the first and at the last, "2 / 3" over the spot in between. A small chime comes from each while it is there. `tests/dungeon_coins_check` looks at where they lie in every
 kind of place, and plays it.
 
 **What you see before you have it** (`HunterLive/DungeonLast.luau`): a hall that will leave a chest has it hanging over the
