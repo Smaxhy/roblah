@@ -1306,6 +1306,11 @@ they got. Where each part lives:
 - **Down**: the team rows of a Gate's view carry `at` and `left` for whoever is down (`client/FriendMarks` downs draws
   the red mark); fx `helping` tells the fallen that somebody holds the prompt. Down as the boss falls: up again beside
   the others, by `G.upAtEnd` (not in a class trial).
+- **From WITH FRIENDS to the first blow**: beside a friend in the street, `F.offer` sends one card (`gateOffer`, instead
+  of "You're with Kai."), and `frGate` is the taxi (`hwTravel` to "gate") with that Gate's card open (`Next.card`), so
+  the friend's JOIN line goes out by itself. Measured on the test server: 15 s and 4 presses until the first monsters
+  stand there (9 s of it are the Gate's own opening). Before, nothing on the screen said what to do in the street (25 s
+  watched), and the way was MAP, its taxi, a few steps and the Gate's prompt.
 - **Going again**: `server/HunterLive/NextGate` (`Next.view` is what the results' first button says, `Next.go` a press
   on it or on the light). Nobody is moved without a press of their own; the boss's hoard is opened for whoever hadn't,
   whichever way they leave a won Gate (`Dungeon.takeHoard`).
