@@ -1,0 +1,240 @@
+--[[
+	CHESTS, WEAPON CASES AND CRYSTALS AS A PLAYER SEES THEM, inside a real Gate's hall, for tools/front/film.py:
+		lune run tools/bench/chest_view -- <outdir> row|boss|open|plain [design,design]
+		<venv>/bin/python tools/front/film.py <outdir> <out.png> --across 3
+	row: every design side by side on the floor of a hall     boss: the boss's hall, from the way in, up to it, open
+	open: one opening in six frames                           plain: the same where the place builds no meshes
+	THEME=crypt   RANK=4   PRIZE=w_moonlit_katana_4   PLAIN=1: no meshes   GRADE=5: how good what is in it is
+]]
+local process = require("@lune/process")
+local fs = require("@lune/fs")
+local serde = require("@lune/serde")
+local roblox = require("@lune/roblox") :: any
+local Stage = require("../../tests/stage_env")
+local Dump = require("../../tests/stage_dump")
+local Loader = require("../../tests/loader")
+local V, CF = roblox.Vector3.new, roblox.CFrame
+local args = {}
+for _, a in process.args do
+	if a ~= "--" then
+		table.insert(args, a)
+	end
+end
+local OUT, WHAT = args[1], args[2] or "row"
+local THEME, RANK = process.env.THEME or "crypt", tonumber(process.env.RANK) or 4
+local PLAIN = process.env.PLAIN ~= nil or WHAT == "plain"
+fs.writeDir(OUT)
+Dump.meshes = OUT .. "/mesh"
+local env = Stage.new({ device = "pc", loud = true })
+Dump.kit(env)
+env.load("UI", "Theme").apply({ style = "hunter" })
+local server = Loader.preload(Loader.node("src/server", "Server", nil))
+local Hunter = env.shared.Hunter
+local Looks = Loader.require(Hunter.ChestLooks)
+local Codec = Loader.require(Hunter.KitCodec)
+local Moods = Loader.require(Hunter.WorldMoods)
+local Stand = Loader.require(server.HunterLive.ChestStand)
+local DB = Loader.require(server.HunterLive.DungeonBuilder)
+
+-- ── the meshes, as files for the drawer ──
+local function r4(x: number): number
+	return math.floor(x * 1e4 + 0.5) / 1e4
+end
+local wrote: { [string]: string } = {}
+local function file(name: string): string
+	if not wrote[name] then
+		local m = Looks.mesh(name)
+		local v, c, t = {}, {}, {}
+		for k = 0, m.nv - 1 do
+			local x, y, z = Codec.position(m, k)
+			table.insert(v, r4(x))
+			table.insert(v, r4(y))
+			table.insert(v, r4(z))
+		end
+		for k = 0, m.nt - 1 do
+			local col = m.colours[buffer.readu8(m.which, k) + 1] or { 200, 200, 200 }
+			for q = 1, 3 do
+				table.insert(c, col[q])
+				table.insert(t, buffer.readu32(m.tri, k * 12 + (q - 1) * 4))
+			end
+		end
+		fs.writeDir(Dump.meshes)
+		wrote[name] = Dump.meshes .. "/" .. name .. ".json"
+		fs.writeFile(wrote[name], serde.encode("json", { v = v, t = t, c = c }))
+	end
+	return wrote[name]
+end
+local function give(id: string)
+	if PLAIN or Looks.pieces(id) then
+		return
+	end
+	local list = {}
+	for _, m in Looks.design(id).meshes do
+		local p = roblox.Instance.new("Part")
+		p.Name = "Mesh"
+		p.Size, p.Color, p.Material, p.Transparency = m.size, m.colour, Looks.MATERIAL[m.kind], m.clear
+		p.Anchored = true
+		p:SetAttribute("ShotMesh", file(m.mesh))
+		table.insert(list, { part = p, joint = m.joint, cf = CF.new(m.at), slot = m.slot, colour = m.colour })
+	end
+	Looks.give(id, list)
+end
+
+-- ── the hall ──
+local gates = roblox.Instance.new("Folder")
+gates.Name = "Dungeons"
+gates.Parent = env.workspace
+local stages = DB.plan({ theme = THEME, kind = "raid", rank = RANK, seed = 7, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss" } } })
+local layout = DB.build({ theme = THEME, rank = RANK, seed = 7, origin = V(0, 0, 0), parent = env.workspace, stages = stages })
+local rooms = {}
+for i, l in layout.rooms do
+	table.insert(rooms, { index = i, layout = l })
+end
+local inst = { rank = RANK, rooms = rooms, layout = layout }
+local tint = layout.model:GetAttribute("RoomTint")
+do
+	local L, m = env.lighting, Moods.dungeon(THEME, tint)
+	L.ClockTime, L.Brightness, L.Ambient, L.OutdoorAmbient, L.ExposureCompensation = m.clock, m.brightness, m.ambient, m.outdoor, m.exposure
+	for _, c in L:GetChildren() do
+		c:Destroy()
+	end
+	local air = roblox.Instance.new("Atmosphere")
+	air.Color, air.Density, air.Haze = m.air.color, m.air.density, m.air.haze
+	air.Parent = L
+	local g = roblox.Instance.new("ColorCorrectionEffect")
+	g.TintColor, g.Brightness, g.Contrast, g.Saturation = m.grade.tint, m.grade.brightness, m.grade.contrast, m.grade.saturation
+	g.Parent = L
+	for _, d in layout.model:GetDescendants() do
+		if d:IsA("Light") then
+			d.Brightness = math.min(d.Brightness * m.lamp, m.lampMost)
+			d.Range = math.min(d.Range * 0.95, m.lampRange)
+		end
+	end
+end
+local cam = env.camera
+cam.FieldOfView = 70
+local function look(from: any, to: any)
+	cam.CFrame = Stage.CF.lookAt(from, to)
+end
+local count = 0
+local me: any = nil
+local function frame(name: string)
+	count += 1
+	env.settle({ me })
+	Dump.write(env, string.format("%s/%02d_%s.json", OUT, count, name))
+end
+
+local CHESTS = { "room1", "room2", "room3", "room4", "room5", "room6", "boss", "enchanted", "hollow", "red" }
+local list = if args[3] then string.split(args[3], ",") else CHESTS
+for _, id in list do
+	if Looks.has(id) then
+		give(id)
+	end
+end
+give("shard1")
+local function put(id: string, at: any, floorY: number): any
+	local rank = tonumber(string.match(id, "^room(%d)$"))
+	local i = table.clone(inst)
+	i.rank = rank or RANK
+	return Stand.chest(i, at, floorY, id == "boss", if table.find(Looks.RARE, id) then id else nil, gates)
+end
+
+local Show = env.load("ChestShow")
+local Actors = env.load("Actors")
+local CombatFx = env.load("CombatFx")
+local fxRoot = roblox.Instance.new("Folder")
+fxRoot.Name = "Fx"
+fxRoot.Parent = env.workspace
+pcall(function()
+	CombatFx.init({ root = fxRoot, me = 1 })
+end)
+me = Actors.person(env.workspace, { name = "Tester", preset = "commander", weapon = { base = "moonlit_katana", stars = 4 }, rank = 3, class = "fighter" })
+local player = env.services.Players.LocalPlayer
+player.Character = me.model
+local function run(seconds: number)
+	local n = math.max(1, math.floor(seconds * 60 + 0.5))
+	for _ = 1, n do
+		Show.step(1 / 60)
+		me:step(1 / 60)
+		env.step(1 / 60)
+	end
+end
+
+local boss = nil
+for _, r in layout.rooms do
+	if r.bossSpot then
+		boss = r
+	end
+end
+if WHAT == "row" or WHAT == "plain" and not args[3] then
+	-- (a hall with room for all of them)
+	local r = boss or layout.rooms[1]
+	local n = #list
+	local wide = 9.5
+	local z = r.center.Z
+	me:place(CF.new(r.center.X, r.floorY, z + 14))
+	for i, id in list do
+		local row = if n > 5 then (i - 1) // 5 else 0
+		local k = (i - 1) % 5
+		local x = r.center.X + (k - (math.min(n, 5) - 1) / 2) * wide
+		local m = put(id, V(x, r.floorY, z - row * 12), r.floorY)
+		-- (all of them square to the lens)
+		m:PivotTo(CF.new(m.PrimaryPart.CFrame.Position))
+	end
+	me:place(CF.new(r.center.X - wide * 2.7, r.floorY, z + 1))
+	look(V(r.center.X, r.floorY + 10, z + 27), V(r.center.X, r.floorY + 1.5, z - 6))
+	run(0.4)
+	frame("row")
+	cam.FieldOfView = 40
+	for row = 0, if n > 5 then 1 else 0 do
+		look(V(r.center.X + 6, r.floorY + 11, z - row * 12 + 34), V(r.center.X, r.floorY + 1.6, z - row * 12))
+		run(0.1)
+		frame("row" .. row + 1)
+	end
+elseif WHAT == "boss" then
+	local r = boss
+	local near = r.near or V(r.center.X, r.floorY, r.center.Z + r.size.Y / 2)
+	local at = V(r.center.X, r.floorY, r.center.Z)
+	local m = put(list[1] == "room1" and "boss" or list[1], at, r.floorY)
+	local way = (V(near.X, 0, near.Z) - V(at.X, 0, at.Z)).Unit
+	for i, d in { 62, 30, 9 } do
+		local p = at + way * d
+		me:place(Stage.CF.lookAt(p, at))
+		local side = V(-way.Z, 0, way.X)
+		look(p + way * 12 + side * 3 + V(0, 7.5, 0), at + V(0, 2.5, 0))
+		run(0.4)
+		frame("boss_" .. d)
+	end
+	local _ = m
+else
+	local r = boss or layout.rooms[1]
+	local id = if #list == 1 then list[1] else "room4"
+	local at = V(r.center.X, r.floorY, r.center.Z)
+	local m = put(id, at, r.floorY)
+	local o = m.PrimaryPart.CFrame
+	local front, side = o:VectorToWorldSpace(V(0, 0, 1)), o:VectorToWorldSpace(V(1, 0, 0))
+	me:place(Stage.CF.lookAt(at + front * 7.5 - side * 2.2, at))
+	local big = if id == "boss" then 1.35 else 1
+	look(at + (front * 13 + side * 4.4 + V(0, 7.2, 0)) * big, at + V(0, 2.2, 0) * big)
+	cam.FieldOfView = 58
+	run(0.4)
+	frame("shut")
+	local grade = tonumber(process.env.GRADE) or 5
+	local card = { chest = m:GetAttribute("ChestId"), rank = grade, money = 4000, crystals = 3, list = { { kind = "item", id = process.env.PRIZE or "w_moonlit_katana_3", name = "Moonlit Katana", rank = grade } } }
+	local said = false
+	print("taken", Show.take(card, function()
+		said = true
+	end))
+	local breath = Show.BREATH[grade]
+	local t = 0
+	for i, q in { { 0.42, "light" }, { 0.62, "lid" }, { 0.95, "coins" }, { 1.22, "rises" }, { Show.FLY + 0.1, "yours" } } do
+		local to = breath + q[1]
+		run(to - t)
+		t = to
+		frame(q[2])
+	end
+	run(1)
+	print("said", said)
+	frame("after")
+end
+print("frames", count)

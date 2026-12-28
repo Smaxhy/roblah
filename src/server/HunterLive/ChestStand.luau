@@ -68,8 +68,8 @@ function Stand.chest(inst: any, at: Vector3, floorY: number, big: boolean, rare:
 	if not rare then
 		o.gem = Looks.rankColor(rank)
 	end
-	if room then
-		o.trim = Stand.trim(inst, id)
+	if room and rank <= 4 then
+		o.trim = Stand.trim(inst, id) -- (iron and steel take the place's light; gold stays gold)
 	end
 	local model, body = put(id, CFrame.new(at.X, floorY, at.Z) * facing(inst, at), o)
 	if not room then
@@ -87,7 +87,7 @@ function Stand.trim(inst: any, id: string): Color3?
 	end
 	for _, ink in Looks.design(id).inks do
 		if ink.slot == "trim" then
-			return ink.colour:Lerp(tint, 0.22)
+			return ink.colour:Lerp(tint, 0.16)
 		end
 	end
 	return nil
@@ -100,7 +100,7 @@ end
 function Stand.trap(inst: any, at: Vector3, floorY: number): Model
 	local rank = math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)
 	local id = Looks.kind(false, nil, rank)
-	local model = put(id, CFrame.new(at.X, floorY, at.Z) * facing(inst, at), { name = "OddChest", gem = Looks.rankColor(rank), trim = Stand.trim(inst, id) })
+	local model = put(id, CFrame.new(at.X, floorY, at.Z) * facing(inst, at), { name = "OddChest", gem = Looks.rankColor(rank), trim = if rank <= 4 then Stand.trim(inst, id) else nil })
 	model:SetAttribute("Breathes", true)
 	model.Parent = Workspace:FindFirstChild("Dungeons") or (inst.layout and inst.layout.model)
 	return model

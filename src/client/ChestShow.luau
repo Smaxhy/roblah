@@ -327,8 +327,8 @@ local function light(c: any, s: any)
 	s.sheets = {}
 	for i, lean in { -0.42, 0, 0.42 } do
 		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-		a.Position = V3(lean * w * 0.5, -0.15, 0.1)
-		b.Position = V3(lean * w * 1.15, 2.7 + (if i == 2 then 0.9 else 0), 0.7)
+		a.CFrame = CFrame.new(lean * w * 0.5, -0.15, 0.1)
+		b.CFrame = CFrame.new(lean * w * 1.15, 2.7 + (if i == 2 then 0.9 else 0), 0.7)
 		a.Parent, b.Parent = p, p
 		local beam = Instance.new("Beam")
 		beam.Attachment0, beam.Attachment1 = a, b
@@ -476,7 +476,7 @@ function Show.take(card: any, done: () -> ()): boolean
 	for model, c in all do
 		if model:GetAttribute("ChestId") == want and not c.show and not c.open then
 			local me = body()
-			if reduced() or not me or (me.Position - c.at.Position).Magnitude > Show.OPEN then
+			if reduced() or not me or (me.CFrame.Position - c.at.Position).Magnitude > Show.OPEN then
 				-- (too far off to see, or you asked for no such things: it stands open at once)
 				c.open = true
 				pose(c, 1)
@@ -516,7 +516,7 @@ local function beat(s: any, name: string, at: number, now: number): boolean
 end
 local function home(s: any): Vector3
 	local me = body()
-	return if me then me.Position + V3(0, 0.4, 0) else s.mouth
+	return if me then me.CFrame.Position + V3(0, 0.4, 0) else s.mouth
 end
 
 local function play(c: any, dt: number)
@@ -525,7 +525,7 @@ local function play(c: any, dt: number)
 	local F = fx()
 	local me = body()
 	-- (you left, or the Gate closed: it is said at once)
-	if c.model.Parent == nil or not me or (me.Position - c.at.Position).Magnitude > Show.OPEN * 1.6 then
+	if c.model.Parent == nil or not me or (me.CFrame.Position - c.at.Position).Magnitude > Show.OPEN * 1.6 then
 		Show.finish(c)
 		return
 	end

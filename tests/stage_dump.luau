@@ -215,7 +215,13 @@ function Dump.frame(env: any): any
 		end,
 	})
 	for _, d in ws:GetDescendants() do
-		if d:IsA("BasePart") then
+		if d:IsA("BasePart") and d:GetAttribute("ShotMesh") then
+			-- (a mesh this client made itself, a chest's or a crystal's: its file, tools/bench/chest_view)
+			if tr(d) < 0.97 then
+				local lit = d.Material.Name == "Neon" or d:GetAttribute("ShotOwn") == true
+				table.insert(out.rigs, { n = d.Name, mesh = d:GetAttribute("ShotMesh"), cf = cf12(d.CFrame), s = { r4(d.Size.X), r4(d.Size.Y), r4(d.Size.Z) }, c = { r4(d.Color.R), r4(d.Color.G), r4(d.Color.B) }, m = d.Material.Name, t = r4(tr(d)), r = 0, own = if lit then 1 else 0 })
+			end
+		elseif d:IsA("BasePart") then
 			local rig = rigOf(d, ws)
 			if rig then
 				if not hides[rig] then
