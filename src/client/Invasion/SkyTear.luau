@@ -720,19 +720,7 @@ function Sky.new(env: any): any
 		end
 		S.signUp += (S.signTo - S.signUp) * math.min(1, dt * 2)
 		S.up += ((if S.words then Sky.UP_WORDS else Sky.UP) - S.up) * math.min(1, dt * 1.2)
-		-- how wide it stands: it breathes, and never moves evenly
-		local before = S.open
-		S.open += (S.want - S.open) * math.min(1, dt * (if S.shutting then 1.1 elseif S.want > S.open then 1.6 else 0.9))
-		local breathe = S.open * (1 + math.sin(now * 1.7) * 0.03)
-		if S.redraw or math.abs(S.open - before) > 1e-4 or now >= (S.shapeAt or 0) then
-			S.shapeAt = now + (if kit.low() then 0.12 else 0.05)
-			S.redraw = false
-			local keep = S.open
-			S.open = breathe
-			shape()
-			S.open = keep
-		end
-		-- glitches
+		-- glitches (before it is drawn: when one ends, the crack and the letters are back in the same frame)
 		if S.glitching and now >= (S.glitchEnds or 0) then
 			glitch(false)
 			local f = FLICKER[S.name] or FLICKER.waves
@@ -745,6 +733,18 @@ function Sky.new(env: any): any
 				zap(S.mouth, a, S.lord.glow, 2.6, 0.3)
 				kit.sound(nil, "volt.crack", nil, 0.28, 0.7)
 			end
+		end
+		-- how wide it stands: it breathes, and never moves evenly
+		local before = S.open
+		S.open += (S.want - S.open) * math.min(1, dt * (if S.shutting then 1.1 elseif S.want > S.open then 1.6 else 0.9))
+		local breathe = S.open * (1 + math.sin(now * 1.7) * 0.03)
+		if S.redraw or math.abs(S.open - before) > 1e-4 or now >= (S.shapeAt or 0) then
+			S.shapeAt = now + (if kit.low() then 0.12 else 0.05)
+			S.redraw = false
+			local keep = S.open
+			S.open = breathe
+			shape()
+			S.open = keep
 		end
 		place()
 		carry()
