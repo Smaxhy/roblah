@@ -76,7 +76,7 @@ function Waves.install(I: any): any
 			local g = (gate + (b - 1) * math.max(1, math.floor(#ev.gates / bosses)) - 1) % #ev.gates + 1
 			table.insert(ev.queue, { kind = leader, rank = rank, boss = true, gate = g, tough = (row.toughness[1] + row.toughness[2] * (n - 1)) / bosses ^ 0.7, scale = row.scale })
 			for k = 1, math.floor(pack / bosses) + (if b <= pack % bosses then 1 else 0) do
-				table.insert(ev.queue, { kind = kinds[rng:NextInteger(1, #kinds)], rank = rank, gate = (g + k % 2 - 1) % #ev.gates + 1 })
+				table.insert(ev.queue, { kind = kinds[rng:NextInteger(1, #kinds)], rank = rank, gate = (g + k % 2 - 1) % #ev.gates + 1, body = row.body[1] + row.body[2] * (n - 1) })
 			end
 		end
 		ev.wave, ev.waveRank = i, rank
@@ -107,6 +107,10 @@ function Waves.install(I: any): any
 			return nil
 		end
 		toRank(m, item.rank)
+		if item.body then
+			m.hum.MaxHealth *= item.body
+			m.hum.Health = m.hum.MaxHealth
+		end
 		m.home = ev.home
 		m.invader = true
 		m.waveBoss = item.boss

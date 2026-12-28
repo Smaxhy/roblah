@@ -130,6 +130,11 @@ T.WEAPON = {
 	jr_lamplight_vessel = "mercy",
 }
 
+-- (a fallen Monarch's: Hunter/Invasion/Regalia)
+for id, passive in (require(script.Parent:WaitForChild("Invasion"):WaitForChild("Regalia")) :: any).PASSIVE do
+	T.WEAPON[id] = passive
+end
+
 function T.of(base: any): any?
 	local id = type(base) == "string" and T.WEAPON[base] or nil
 	return id and T.byId[id] or nil

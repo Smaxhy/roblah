@@ -41,14 +41,16 @@ Config.gateRing = 74 -- how far out from the middle
 -- ── WHAT DROPS OUT OF THE GATES ──
 -- down: how many ranks under the crowd's own rank (a C-rank city gets E, then D, then C). bosses and
 -- pack: how many for one Hunter, and how many more for each one after that. scale: how big the bosses
--- are. toughness: their Health, times an ordinary one of their kind, for one Hunter (and for each more).
+-- are. toughness: their Health, times an ordinary one of their kind, for one Hunter (and for each more);
+-- body: the same for the pack. A wave is about half a minute for one Hunter who is quick, three quarters for
+-- a full server (tests/invasion_play_check).
 Config.waves = {
-	{ down = 2, bosses = { 1, 0.2 }, pack = { 3, 0.75 }, scale = 2.1, toughness = { 3.2, 1.1 } },
-	{ down = 1, bosses = { 1, 0.3 }, pack = { 4, 0.85 }, scale = 2.4, toughness = { 3.6, 1.3 } },
-	{ down = 0, bosses = { 2, 0.25 }, pack = { 4, 0.9 }, scale = 2.7, toughness = { 3.8, 1.4 } },
+	{ down = 2, bosses = { 1, 0.2 }, pack = { 4, 0.9 }, scale = 2.1, toughness = { 5.5, 2.2 }, body = { 1.3, 0.3 } },
+	{ down = 1, bosses = { 1, 0.3 }, pack = { 5, 1 }, scale = 2.4, toughness = { 6, 2.5 }, body = { 1.3, 0.3 } },
+	{ down = 0, bosses = { 2, 0.25 }, pack = { 6, 1.1 }, scale = 2.7, toughness = { 6.5, 2.7 }, body = { 1.3, 0.3 } },
 }
-Config.most = { bosses = 5, pack = 15 } -- of one wave, whatever the crowd
-Config.alive = 14 -- this many out at once; the rest wait up in the Gates, so a laptop keeps up
+Config.most = { bosses = 6, pack = 20 } -- of one wave, whatever the crowd
+Config.alive = 16 -- this many out at once; the rest wait up in the Gates, so a laptop keeps up
 Config.fall = 1.15 -- how long one falls
 Config.between = 5 -- between two waves
 Config.straggler = 22 -- the last three of a wave: after this they come to you, so nobody hunts for them
@@ -100,8 +102,14 @@ Config.spoils = {
 	share = 0.01, -- at least this much of the fight (dealt, healed or guarded) counts as taking part
 	money = 4.5, xp = { 520, 730, 1040, 1460, 2080, 3000 }, shards = 16,
 	lost = 0.3, -- of all that, when the Monarch leaves by itself
-	-- one roll each for something of the Monarch's own: a place in the top three, everybody else
-	own = { top = 1 / 12, rest = 1 / 60 },
+	-- when it is won: the chance of something of the Monarch's own (Hunter/Invasion/Regalia), by place; everybody
+	-- after the last number has that one too. These are rare on purpose: they should be talked about when somebody
+	-- has one. stars: of a weapon found this way
+	own = { 1 / 8, 1 / 12, 1 / 12, 1 / 40 },
+	stars = 3,
+	-- and first pick of an ordinary weapon for the best three. alone (or two of you): one time in three
+	pick = { { minStars = 3, shiny = 4 }, { minStars = 2, shiny = 2 }, { minStars = 2, shiny = 1 } },
+	alone = 1 / 3,
 }
 
 -- how many of something for n Hunters: { for one, more for each one after }

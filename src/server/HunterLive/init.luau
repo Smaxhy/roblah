@@ -709,6 +709,10 @@ function HunterLive.install(S)
 				set["@taught_" .. id] = true
 			end
 		end
+		-- (what a fallen Monarch left behind, held or worn: "@reg_<id>" opens its three moves)
+		for lord in (require(hunter:WaitForChild("Invasion"):WaitForChild("Regalia")) :: any).holds(life and life.gear) do
+			set["@reg_" .. lord] = true
+		end
 		-- (the subclass charted, and the class upgrades held: "@sub_<id>", "@up<tier>")
 		if Up then
 			Up.traits(set, session, life)
@@ -731,7 +735,7 @@ function HunterLive.install(S)
 		if ab.class == class or set["@taught_" .. ab.id] or (ab.ascendant and ab.subclass and set["@crown_"..ab.subclass]) then
 			return true
 		end
-		if ab.class ~= "any" or (ab.classes and not table.find(ab.classes, class)) then
+		if ab.class ~= "any" or (ab.classes and not table.find(ab.classes, class)) or (ab.regalia and not set["@reg_" .. ab.regalia]) then
 			return false
 		end
 		if ab.unlock == nil or set[ab.unlock] then

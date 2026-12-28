@@ -5,7 +5,7 @@
 	Whoever only watched sees how it ended and who did it, without rows of zeros.
 
 		result = { won, outcome, lord, rank, line, place, of, dealt, best, helped, share, top = { { name, dealt, me } },
-		           money, xp, shards, items = { { name, text, tier, icon } }, chest, seconds }
+		           money, xp, shards, items = { { name, text, color } }, seconds }
 ]]
 local RunService = game:GetService("RunService")
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)

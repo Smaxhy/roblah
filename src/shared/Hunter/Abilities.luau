@@ -985,6 +985,10 @@ function Abilities.usable(ab: any, class: string?, has: any, rank: number?, fami
 	if ab.family ~= nil and ab.family ~= family then
 		return false
 	end
+	-- (a fallen Monarch's own, Hunter/Invasion/Regalia: while what it left behind is held or worn)
+	if ab.regalia ~= nil and not hasOf(has)("@reg_" .. ab.regalia) then
+		return false
+	end
 	-- (only what fits this Hunter: no other class's weapon arts, no art without a weapon it is
 	-- made for in hand, no spell school the class doesn't cast: Hunter/SkillFilter)
 	if not SkillFilter.fits(ab, Abilities.viewer(class, has, family, ab)) then
@@ -1033,6 +1037,9 @@ function Abilities.lockReason(ab: any, class: string?, has: any, rank: number?, 
 	end
 	if ab.art ~= nil and not SkillFilter.artFitsFamily(ab.art, family) then
 		return "Needs another weapon in hand"
+	end
+	if ab.regalia ~= nil and not hasOf(has)("@reg_" .. ab.regalia) then
+		return "Hold what that Monarch left behind"
 	end
 	if ab.wlevel ~= nil and not weaponLevelOk(ab, has) then
 		return "Weapon level " .. tostring(ab.wlevel)
@@ -1190,7 +1197,7 @@ function Abilities.problems(): { string }
 		if ab.unlock ~= nil and not ab.inForm and (type(ab.unlock) ~= "string" or string.sub(ab.unlock, 1, 3) ~= "sk_") then
 			table.insert(out, where .. ": unlock must be a skill id (sk_...)")
 		end
-		if ab.class == "any" and ab.unlock == nil and ab.classes == nil and ab.family == nil then
+		if ab.class == "any" and ab.unlock == nil and ab.classes == nil and ab.family == nil and ab.regalia == nil then
 			table.insert(out, where .. ": a move open to any class needs a skill, a list of classes or a weapon family")
 		end
 		if ab.family ~= nil and (type(ab.family) ~= "string" or type(ab.familyName) ~= "string") then

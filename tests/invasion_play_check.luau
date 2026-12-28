@@ -1,8 +1,8 @@
 --[[
-	THE MONARCH INVASION, PLAYED OUT (server/HunterLive/Invasion): once by one Hunter alone, once by sixteen, on
-	the live server, from the first warning to the plate.
+	THE MONARCH INVASION, PLAYED OUT (server/HunterLive/Invasion): once by one Hunter alone, once by a full
+	server (fifteen: the stand-in server lets no more in at one time), on the live server, from the first warning to the plate.
 		lune run tests/invasion_play_check                both
-		lune run tests/invasion_play_check -- 16 saverne  only this many, against this Monarch
+		lune run tests/invasion_play_check -- 15 saverne  only this many, against this Monarch
 	  - it ends, won, and says how long each part took
 	  - every attack can be walked out of, by a Hunter who sees its mark and moves at a Hunter's pace
 	  - whoever goes down is back in the fight a few seconds later, and it was not the end of a life
@@ -38,7 +38,7 @@ for _, a in process.args do
 		table.insert(args, a)
 	end
 end
-local RUNS = if tonumber(args[1]) then { { tonumber(args[1]) :: number, args[2] or "corrow" } } else { { 1, "corrow" }, { 16, "isaura" } }
+local RUNS = if tonumber(args[1]) then { { tonumber(args[1]) :: number, args[2] or "corrow" } } else { { 1, "corrow" }, { 15, "isaura" } }
 local most = 1
 for _, r in RUNS do
 	most = math.max(most, r[1])
@@ -336,13 +336,19 @@ Rig.run("invasion_play_check", { hunters = hunters, maxSeconds = 40000 }, functi
 		end
 		print(string.format("        %s: %d s in all: %s (%d + %d + %d), %s, %s, %s, %s, %s, %s", tostring(ev.outcome), math.floor(whole + 0.5), p("warning"), waves[1] or 0, waves[2] or 0, waves[3] or 0, p("waves"), p("hush"), p("arrival"), p("stage1"), p("scene"), p("stage2") .. ", " .. p("ending")))
 		check(I.ev == nil and ev.outcome == "won", "it ends, won", ev.outcome)
+		check(#waves == 3 and math.min(waves[1], waves[2], waves[3]) >= 22 and (long.waves or 0) <= 220, "every wave is a fight of its own, and none drags on", table.concat(waves, " "))
 		check(whole < 900 and (long.stage1 or 0) + (long.stage2 or 0) >= 60, "its fight is no wall, and no walk-over: seconds", (long.stage1 or 0) + (long.stage2 or 0))
 		local falls, dead = 0, 0
 		for i, b in bots do
 			falls += b.falls
 			dead += if lives[i].alive == false then 1 else 0
 		end
-		print(string.format("        %d falls in all, %.1f a Hunter", falls, falls / n))
+		local low, sum = 1, 0
+		for _, b in bots do
+			low = math.min(low, least[b] or 1)
+			sum += (least[b] or 1) / n
+		end
+		print(string.format("        %d falls in all, %.1f a Hunter; the least Health anybody had was %d%%, on average %d%%", falls, falls / n, math.floor(low * 100), math.floor(sum * 100)))
 		check(dead == 0, "no life ended in it", dead)
 		check(falls / n <= 4, "nobody spends it on the ground", falls / n)
 		local names = {}
@@ -356,6 +362,7 @@ Rig.run("invasion_play_check", { hunters = hunters, maxSeconds = 40000 }, functi
 		end
 		print(string.format("        at most %d monsters and %d parts of it in the world at once", topFoes, topParts))
 		check(topFoes <= Config.alive and topParts < 2200, "no more than a laptop can carry", topParts)
+		check(topFoes >= (if n >= 10 then 10 else 4), "and enough to feel like an invasion", topFoes)
 		local told = 0
 		for _, b in bots do
 			local r = plate[b.w.p]

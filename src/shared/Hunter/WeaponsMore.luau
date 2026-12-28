@@ -106,4 +106,13 @@ More.BUFFS = {
 	redline_bow = { "Past the Mark", "precision" },
 }
 
+-- what a fallen Monarch leaves behind: one for each of the four and each class (Hunter/Invasion/Regalia)
+local Regalia = require(script.Parent:WaitForChild("Invasion"):WaitForChild("Regalia")) :: any
+for _, w in Regalia.WEAPONS do
+	table.insert(More.LIST, w)
+end
+for id, b in Regalia.BUFFS do
+	More.BUFFS[id] = b
+end
+
 return More

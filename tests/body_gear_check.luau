@@ -115,7 +115,9 @@ do
 		for _, s in BG.SLOTS do
 			by[s.id] = {}
 			for _, p in BG.list do
-				if p.slot == s.id and (p.grade == g or p.grade == g - 1) then table.insert(by[s.id], p) end
+				-- (a fallen Monarch's pieces have another set's numbers, see below: a mix of the two is a mix
+				-- of that one, only with less of its set, so trying each of them again would show nothing)
+				if p.slot == s.id and not p.twin and (p.grade == g or p.grade == g - 1) then table.insert(by[s.id], p) end
 			end
 		end
 		local function go(i: number, list: { any })
@@ -141,6 +143,33 @@ do
 		go(1, {})
 	end
 	check(#bad == 0, string.format("no mix of pieces passes a limit (%d tried, sets counted)", tried), table.concat(bad, "\n        "))
+	-- the sets that take their numbers from another one (Hunter/Invasion/Regalia): the same, piece by piece and
+	-- as a set, so nothing above can change with them
+	local function flat(b: any): string
+		local out = {}
+		for k, v in b do
+			table.insert(out, k .. "=" .. (if type(v) == "table" then flat(v) else string.format("%.5f", v)))
+		end
+		table.sort(out)
+		return "{" .. table.concat(out, ",") .. "}"
+	end
+	local twins, other = 0, {}
+	for _, s in BG.SETS do
+		if s.twin then
+			twins += 1
+			if flat(setOf[s[1]]) ~= flat(setOf[s.twin]) then table.insert(other, s[2]) end
+			for _, p in BG.list do
+				if p.set == s[1] then
+					local as = nil
+					for _, q in BG.list do
+						if q.set == s.twin and q.slot == p.slot then as = q end
+					end
+					if not as or as.grade ~= p.grade or flat(BG.give(p.slot, p.grade, p.two, p.line)) ~= flat(BG.give(as.slot, as.grade, as.two, as.line)) then table.insert(other, p.name) end
+				end
+			end
+		end
+	end
+	check(twins == 24 and #other == 0, twins .. " sets of fallen Monarchs, each with the numbers of the best set of its class", table.concat(other, ", "))
 	local allowed = { wear = true, live = true, mana = true, manaRegen = true, toughness = true, resistLive = true }
 	local LIVE = { dmg = true, skill = true, crit = true, critMult = true, hp = true, heal = true, haste = true, cool = true, speed = true, fortune = true, reflect = true, execute = true, dodge = true }
 	local odd = {}
