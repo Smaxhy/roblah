@@ -8,10 +8,12 @@
 
 	Under it, in the middle: what it is doing now and what you do about it (THREE TOLLS: Step into each ring
 	after it has burst), with a line that runs out as the blow comes; or that it is out of breath and this is
-	your turn. Once, large: the warning, the name of whoever has landed. And for whoever is far away: GO THERE.
+	your turn. Low in the picture, under what there is to see, and only for something new: the first sign of it, the
+	name of whoever has landed and what it says. And for whoever is far away: GO THERE.
 	The plate at the end is client/Invasion/Plate.
 
-		it:title(kicker, words, line, seconds, color?)     the large words (Duel uses them too)
+		it:title(kicker, words, line, seconds, color?)     the low plate (Duel uses it too); words "": only the line
+		Hud.plate(W, H) -> { x, y, w, h }                  where that plate stands on a screen of this size
 		it:veil(on)                                        everything of it away (a scene plays)
 ]]
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
@@ -22,6 +24,20 @@ local Hud = {}
 local function clock(s: number): string
 	local t = math.max(0, math.ceil(s))
 	return string.format("%d:%02d", math.floor(t / 60), t % 60)
+end
+
+-- THE LOW PLATE: in the lower fifth, over your moves on a computer, over the thumb's buttons on a phone held
+-- upright, left of them on one lying down. Never in the middle: there the city falls
+function Hud.plate(W: number, H: number): any
+	if W < 700 then
+		return { x = 0, y = H - 335 - 76, w = W, h = 76, kind = "tall" }
+	elseif H < 480 then
+		-- (the thumb's buttons reach 365 in from the right: client/UI/CombatHud.TOUCH)
+		local w = math.min(420, W - 370 - 60)
+		return { x = 60 + (W - 370 - 60 - w) / 2, y = H - 14 - 72, w = w, h = 72, kind = "low" }
+	end
+	local w = math.min(W, 1100)
+	return { x = (W - w) / 2, y = H - 150 - 92, w = w, h = 92, kind = "wide" }
 end
 
 function Hud.new(env: any): any
@@ -79,7 +95,7 @@ function Hud.new(env: any): any
 		pcall(function()
 			left = math.max(left, math.min(W * 0.45, game:GetService("GuiService").TopbarInset.Min.X + 12))
 		end)
-		G.left, G.inset, G.rise = left, if wide then 0 else 14, if low then 26 else 32
+		G.left, G.inset = left, if wide then 0 else 14
 		G.name = shadow(word({ Name = "Name", Position = O(left, 6), Size = U(1, -left - 120, 0, 34), TextSize = if wide then TY.big else TY.title, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3, Parent = band }))
 		G.who = shadow(word({ Name = "Title", Position = O(left, 12), Size = U(0.4, 0, 0, 24), FontFace = FN.displayMed, TextSize = TY.head, TextColor3 = lord.color, TextTruncate = Enum.TextTruncate.AtEnd, Visible = wide, ZIndex = 3, Parent = band }))
 		G.value = shadow(word({ Name = "Value", AnchorPoint = Vector2.new(1, 0), Position = U(1, -14, 0, 6), Size = O(200, 34), TextSize = if wide then TY.big else TY.title, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3, Parent = band }))
@@ -116,25 +132,35 @@ function Hud.new(env: any): any
 		G.cueTip = shadow(word({ Name = "Tip", Position = O(0, 29), Size = U(1, 0, 0, 20), FontFace = FN.uiBold, TextSize = TY.body, TextXAlignment = Enum.TextXAlignment.Center, Parent = G.cue }))
 		G.cueLine = new("Frame", { Name = "Left", AnchorPoint = Vector2.new(0.5, 1), BackgroundColor3 = lord.color, BorderSizePixel = 0, Position = U(0.5, 0, 1, 0), Size = U(0.6, 0, 0, 3), Parent = G.cue })
 
-		-- THE LARGE WORDS
-		G.big = new("Frame", { Name = "Words", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = BLACK, BackgroundTransparency = 0.45, BorderSizePixel = 0, Position = UDim2.fromScale(0.5, if low then 0.53 elseif wide then 0.67 else 0.47), Size = U(1, 0, 0, if low then 96 elseif wide then 150 else 132), Visible = false, Parent = G.gui }, {
+		-- THE LOW PLATE
+		local at = Hud.plate(W, H)
+		local size1 = if at.kind == "wide" then TY.stage else TY.hero
+		G.plate = at
+		G.big = new("Frame", { Name = "Words", BackgroundColor3 = BLACK, BackgroundTransparency = 0.45, BorderSizePixel = 0, Position = O(at.x, at.y), Size = O(at.w, at.h), Visible = false, Parent = G.gui }, {
 			new("UIGradient", { Name = "Fade", Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.15), NumberSequenceKeypoint.new(0.7, 0.15), NumberSequenceKeypoint.new(1, 1) }) }),
 		})
-		G.kicker = shadow(word({ Name = "Kicker", Position = O(0, 8), Size = U(1, 0, 0, 24), FontFace = FN.displayMed, TextSize = TY.head, TextColor3 = lord.color, TextXAlignment = Enum.TextXAlignment.Center, Parent = G.big }))
+		-- (kicker, name, line: one under the other. The name is as large as fits: an upright phone is narrow)
+		G.rise = 17
+		local tall1 = if at.kind == "wide" then 46 elseif at.kind == "low" then 32 else 28
+		G.kicker = shadow(word({ Name = "Kicker", Position = O(0, 1), Size = U(1, 0, 0, 18), FontFace = FN.displayMed, TextSize = TY.body, TextColor3 = lord.color, TextXAlignment = Enum.TextXAlignment.Center, Parent = G.big }))
 		G.ghosts = {}
 		for i = 1, 2 do
-			G.ghosts[i] = word({ Name = "Ghost" .. i, Position = O(0, 32), Size = U(1, 0, 0, if low then 40 elseif wide then 78 else 56), TextSize = if low then TY.hero elseif wide then TY.giant else TY.stage, TextColor3 = if i == 1 then lord.color else T.blood, TextTransparency = 0.45, TextXAlignment = Enum.TextXAlignment.Center, Visible = false, Parent = G.big })
+			G.ghosts[i] = word({ Name = "Ghost" .. i, Position = O(G.inset, G.rise), Size = U(1, -2 * G.inset, 0, tall1), TextSize = size1, TextColor3 = if i == 1 then lord.color else T.blood, TextTransparency = 0.45, TextXAlignment = Enum.TextXAlignment.Center, Visible = false, Parent = G.big })
 		end
-		G.title = shadow(word({ Name = "Title", Position = O(0, 32), Size = U(1, 0, 0, if low then 40 elseif wide then 78 else 56), TextSize = if low then TY.hero elseif wide then TY.giant else TY.stage, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3, Parent = G.big }))
-		-- (as large as fits: an upright phone is narrow)
+		G.title = shadow(word({ Name = "Title", Position = O(G.inset, G.rise), Size = U(1, -2 * G.inset, 0, tall1), TextSize = size1, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3, Parent = G.big }))
 		for _, l in { G.title, G.ghosts[1], G.ghosts[2] } do
 			new("UITextSizeConstraint", { MaxTextSize = l.TextSize, MinTextSize = 18, Parent = l })
 			l.TextScaled = true
-			if not wide then
-				l.Size = U(1, -28, 0, 56)
-			end
 		end
-		G.line = shadow(word({ Name = "Line", Position = U(0.04, 0, 0, if low then 68 elseif wide then 110 else 90), Size = U(0.92, 0, 0, if low then 22 elseif wide then 32 else 38), FontFace = FN.uiMedium, TextSize = if wide and not low then TY.title else TY.body, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center, Parent = G.big }))
+		G.line = shadow(word({ Name = "Line", FontFace = FN.uiMedium, TextSize = if at.kind == "wide" then TY.head else TY.body, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center, Parent = G.big }))
+		-- (under the name; alone, in the middle of a lower plate)
+		G.fit = function(alone: boolean)
+			local h = if alone then 44 else at.h
+			G.big.Position, G.big.Size = O(at.x, at.y + at.h - h), O(at.w, h)
+			local top = if alone then 2 else G.rise + tall1
+			G.line.Position, G.line.Size = U(0.04, 0, 0, top), U(0.92, 0, 0, h - top - 2)
+		end
+		G.fit(false)
 
 		-- GO THERE, for whoever is far away
 		G.join = UiKit.button({ text = "GO THERE", size = O(178, 42), style = "primary", onClick = function()
@@ -205,8 +231,8 @@ function Hud.new(env: any): any
 	end
 
 	-- ════════════════════════════ LARGE WORDS ════════════════════════════
-	-- once, low in the picture (over it hangs the sky, and whoever fell out of it): they come in out of
-	-- joint, settle, and go
+	-- once, low in the picture (over it hangs the sky, and whoever fell out of it, and what falls because of
+	-- it): they come in out of joint, settle, and go
 	function it.title(_self: any, kicker: string?, words: string, line: string?, seconds: number, color: Color3?)
 		build()
 		G.kicker.Text, G.title.Text, G.line.Text = kicker or "", words, line or ""
@@ -214,7 +240,8 @@ function Hud.new(env: any): any
 		for _, g in G.ghosts do
 			g.Text = words
 		end
-		big = { t = 0, long = seconds }
+		G.fit(words == "")
+		big = { t = 0, long = seconds, alone = words == "" }
 		G.big.Visible = true
 	end
 	local function words(dt: number)
@@ -227,7 +254,7 @@ function Hud.new(env: any): any
 		G.big.BackgroundTransparency = 1 - 0.55 * k
 		local out = t < 0.34 or (t > long - 0.3) or (t % 1.9 < 0.07)
 		for i, g in G.ghosts do
-			g.Visible = out and k > 0
+			g.Visible = out and k > 0 and not big.alone
 			g.Position = O(G.inset + (if i == 1 then 1 else -1) * math.random(5, 16), G.rise + math.random(-4, 4))
 		end
 		G.title.Position = O(G.inset + (if out then math.random(-5, 5) else 0), G.rise + math.floor((1 - math.clamp(t / 0.16, 0, 1)) * -26))
@@ -258,8 +285,9 @@ function Hud.new(env: any): any
 			name(L .. " IS COMING", if d.label then "OVER " .. string.upper(d.label) else T2, L)
 			paint(lord.color:Lerp(BLACK, 0.25), lord.color)
 			if fresh then
-				-- (what this is called stands in the sky over it: not said twice)
-				it:title(nil, "THE SKY IS BREAKING", lord.says.warning, 6.5)
+				-- (who, where and when are up here, what it is called stands in the sky: the plate has only what
+				-- neither of them says, the first sign of it)
+				it:title(nil, "", lord.says.warning, 4.5)
 			end
 		elseif d.name == "waves" then
 			G.wave = nil

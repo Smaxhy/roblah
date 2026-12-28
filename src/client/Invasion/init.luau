@@ -139,6 +139,11 @@ function Invasion.state(): any
 	return now
 end
 
+-- one of its parts (tests look at them)
+function Invasion.part(name: string): any
+	return env and env[name]
+end
+
 -- the music that fits it (client/MusicWatch asks); nil: whatever the city plays
 function Invasion.cue(): string?
 	return if env and env.Song then env.Song.cue() else nil

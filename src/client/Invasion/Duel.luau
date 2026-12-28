@@ -932,7 +932,7 @@ function Duel.new(env: any): any
 			kit.fx("shake", 1)
 			kit.sound("secondForm", "boss.roar", nil, 1, 0.65)
 			if env.Hud then
-				env.Hud:title("SECOND FORM", string.upper(lord.second.name), lord.second.line, 2.6, lord.glow)
+				env.Hud:title("SECOND FORM", string.upper(lord.second.name), lord.second.line, 2.5, lord.glow)
 			end
 		end)
 		kit.later(math.max(0, s.startsAt + T.rise + 1.6 - env.now()), function()

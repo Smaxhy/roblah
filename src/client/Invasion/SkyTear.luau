@@ -7,7 +7,8 @@
 	screen without looking up far, and drifts round as you walk, like the moon does. Now and then it glitches:
 	a slice of it jumps aside, its colours come apart, and so do the letters.
 	THE LETTERS stand in the sky as a sign half a screen wide: MONARCH INVASION and the time left; then
-	the wave and how many are left; then nothing, while it fights; at the end how it went.
+	the wave and how many are left; then nothing, while it fights; at the end how it went. They have a piece of
+	sky of their own, under the lowest tooth of the crack, and nothing stands in front of them.
 	THE GATES are the game's own (client/GateVfx) in the colours of whoever is coming.
 
 		it:mouth() -> Vector3       where the crack is, for you (the Monarch falls out of it: Body)
@@ -21,7 +22,10 @@ local Sky = {}
 Sky.BEYOND = 330 -- how far behind the place it hangs
 Sky.UP = 262 -- how high
 Sky.LONG, Sky.WIDE = 560, 34 -- (how far its edges stand from its middle, at the widest)
-Sky.LETTERS_UP = 140
+Sky.UP_WORDS = 284 -- (a little higher while there are letters under it)
+Sky.GAP = 9 -- between the crack's lowest tooth and the letters
+Sky.LOW = 26 -- no letter is lower than this over the street
+Sky.PART = 0.56 -- how much of the screen's width the letters may have (upright phones: nearly all of it)
 
 -- what the crack stands open at in each part
 local OPEN = { warning = 0.5, waves = 0.8, hush = 0.55, arrival = 1.35, stage1 = 0.8, scene = 0.9, stage2 = 1.15, ending = 0.9 }
@@ -66,13 +70,13 @@ function Sky.new(env: any): any
 	local function place()
 		-- (its own right is along it; it looks back at you)
 		local at = S.at + S.dir * Sky.BEYOND
-		S.mouth = V(at.X, S.floor + Sky.UP, at.Z)
+		S.mouth = V(at.X, S.floor + S.up, at.Z)
 		local yaw = math.atan2(S.dir.X, S.dir.Z)
 		local j = S.jolt or Vector3.zero
 		S.hold.CFrame = F(S.mouth + j) * A(0, yaw, 0)
 		S.box.CFrame = S.hold.CFrame
 		local sign = S.at + S.dir * (Sky.BEYOND - 30)
-		S.sign.CFrame = F(sign.X, S.floor + Sky.LETTERS_UP, sign.Z) * A(0, yaw, 0) * A(math.rad(-9), 0, 0)
+		S.sign.CFrame = F(sign.X, S.floor + S.signUp, sign.Z) * A(0, yaw, 0) * A(math.rad(-9), 0, 0)
 	end
 	-- a triangle, out of two wedges: three points in, two sizes and places out
 	local function tri(a: Vector3, b: Vector3, c: Vector3): (Vector3, CFrame, Vector3, CFrame)
@@ -125,13 +129,30 @@ function Sky.new(env: any): any
 			local e = (if c.up then top else low)[c.i]
 			local at_ = e
 			for j, l in c.lines do
-				local to = e + c.pts[j] * math.min(1.2, k)
+				local to = e + c.pts[j] * math.min(1.2, k) * (if S.words and not c.up then 0.4 else 1)
 				l.Attachment0.Position, l.Attachment1.Position = at_ + V(0, 0, 2), to + V(0, 0, 2)
 				l.Width0, l.Width1 = c.w * (1 - (j - 1) / #c.lines) * math.min(1, k * 1.4), c.w * (1 - j / #c.lines) * math.min(1, k * 1.4)
 				at_ = to
 			end
 		end
 		S.moved = true
+	end
+	-- how far under its middle its lowest point is when it stands k open (the letters start under that)
+	local function deep(k: number): number
+		local least = 0
+		local low = {}
+		for i, q in S.nodes do
+			low[i] = q.c * (0.45 + 0.55 * math.min(1.2, k)) - q.v * k
+			least = math.min(least, low[i])
+		end
+		for _, c in S.cracks do
+			if not c.up then
+				for _, p in c.pts do
+					least = math.min(least, low[c.i] + p.Y * math.min(1.2, k) * 0.4)
+				end
+			end
+		end
+		return -least
 	end
 	-- the dark goes where the rest of it goes (many pieces, moved at once)
 	local function carry()
@@ -155,6 +176,7 @@ function Sky.new(env: any): any
 		local low = kit.low()
 		S = { id = d.id, lord = lord, at = env.v3(d.at), floor = d.floor or d.at[2], lines = {}, shards = {}, open = 0, want = 0, glitchAt = 0, dir = nil, born = env.now() }
 		S.dir = away()
+		S.up, S.signUp = Sky.UP_WORDS, 110
 		S.hold, S.box, S.sign = kit.hold(S.at, "Crack"), kit.hold(S.at, "Fall"), kit.hold(S.at, "Letters")
 		S.box.Size = V(Sky.LONG * 0.7, 8, 26)
 		local n = if low then 7 else 13
@@ -260,7 +282,8 @@ function Sky.new(env: any): any
 		g.Name = "MonarchLetters"
 		g.Face = Enum.NormalId.Front
 		g.LightInfluence = 0
-		g.AlwaysOnTop = false
+		-- (no roof, no beam and no smoke stands in front of them: words that are cut in half say nothing)
+		g.AlwaysOnTop = true
 		g.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
 		g.CanvasSize = Vector2.new(CW, CH)
 		g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -357,24 +380,58 @@ function Sky.new(env: any): any
 			end
 		end
 	end
-	-- half a screen wide on a computer, whole on a phone held upright
-	local function fit()
+	-- under the crack, half a screen wide on a computer, nearly all of it on a phone held upright, and never
+	-- so large that they come down to the street. at_once: no gliding there
+	local function fit(at_once: boolean?)
 		local cam = workspace.CurrentCamera
-		local wide = 330
+		local ratio, half = 16 / 9, 1.2
 		if cam then
 			local v = cam.ViewportSize
-			local far = Sky.BEYOND + 60
-			local root = kit.me()
-			if root then
-				far = (V(S.sign.CFrame.Position.X, 0, S.sign.CFrame.Position.Z) - V(root.CFrame.Position.X, 0, root.CFrame.Position.Z)).Magnitude
-			end
-			local half = math.tan(math.rad(math.clamp(cam.FieldOfView, 40, 90)) / 2) * math.max(0.3, v.X / math.max(1, v.Y))
-			wide = math.clamp(far * half * 2 * 0.7, 120, 700)
+			ratio = v.X / math.max(1, v.Y)
+			half = math.tan(math.rad(math.clamp(cam.FieldOfView, 40, 90)) / 2) * math.max(0.3, ratio)
+		end
+		local root = kit.me()
+		local from = if root then root.CFrame.Position else kit.eye()
+		local sign = S.at + S.dir * (Sky.BEYOND - 30)
+		local far = math.max(60, V(sign.X - from.X, 0, sign.Z - from.Z).Magnitude)
+		-- (it stands 30 nearer than the crack: from your eye that is a little lower)
+		local eye = 9
+		local top = Sky.UP_WORDS - deep(math.max(S.want, OPEN[S.name] or 0) * 1.05) - Sky.GAP
+		top = eye + (top - eye) * far / (far + 30)
+		local wide = far * half * 2 * (if ratio < 1 then 0.92 else Sky.PART)
+		wide = math.clamp(math.min(wide, (top - Sky.LOW) * CW / CH), 100, 700)
+		S.signTo, S.signWant = top - wide * CH / CW / 2, wide
+		if at_once then
+			S.signUp = S.signTo
 		end
 		if math.abs((S.signW or 0) - wide) > 6 then
 			S.signW = wide
 			S.sign.Size = V(wide, wide * CH / CW, 0.2)
 		end
+	end
+	-- where it all is, for the test that lays them over each other (tests/invasion_screen_check)
+	function it.measure(_self: any): any
+		if not S then
+			return nil
+		end
+		local teeth = {}
+		for _, edge in { S.top, S.low } do
+			for _, p in edge do
+				table.insert(teeth, S.hold.CFrame * p)
+			end
+		end
+		for _, c in S.cracks do
+			for _, l in c.lines do
+				table.insert(teeth, S.hold.CFrame * l.Attachment1.Position)
+			end
+		end
+		local words = {}
+		for name, r in S.rows do
+			if r.text ~= "" then
+				words[name] = { r.box.Position.Y.Offset / CH, (r.box.Position.Y.Offset + r.h) / CH }
+			end
+		end
+		return { sign = S.sign.CFrame, size = S.sign.Size, teeth = teeth, words = words }
 	end
 
 	-- ════════════════════════════ THE GATES ════════════════════════════
@@ -513,6 +570,11 @@ function Sky.new(env: any): any
 		end
 		S.name, S.ends = d.name, d.ends
 		S.want = OPEN[d.name] or 0.8
+		S.words = d.name == "warning" or d.name == "waves" or d.name == "hush" or d.name == "ending"
+		S.redraw = true
+		if S.fitAt then
+			S.fitAt = 0
+		end
 		local L = string.upper(S.lord.name .. ", " .. S.lord.title)
 		if d.name == "warning" then
 			say("Who", L)
@@ -532,7 +594,14 @@ function Sky.new(env: any): any
 			if d.name == "hush" then
 				say("Main", "LOOK UP")
 			elseif d.name == "ending" then
-				say("Main", if d.outcome == "won" then "MONARCH DEFEATED" else "IT WILL BE BACK")
+				-- (not over its fall: when its light has gone up, and the sky is empty)
+				local s = S
+				say("Main", "")
+				kit.later(if late then 0 elseif d.outcome == "won" then 4.2 else 1.5, function()
+					if S == s then
+						say("Main", if d.outcome == "won" then "MONARCH DEFEATED" else "IT WILL BE BACK")
+					end
+				end)
 				S.want = 0
 				S.shutting = true
 			else
@@ -624,9 +693,11 @@ function Sky.new(env: any): any
 		S.dir = V(S.dir.X, 0, S.dir.Z)
 		S.dir = if S.dir.Magnitude > 1e-3 then S.dir.Unit else want
 		if not S.fitAt or now >= S.fitAt then
+			fit(S.fitAt == nil)
 			S.fitAt = now + 0.5
-			fit()
 		end
+		S.signUp += (S.signTo - S.signUp) * math.min(1, dt * 2)
+		S.up += ((if S.words then Sky.UP_WORDS else Sky.UP) - S.up) * math.min(1, dt * 1.2)
 		-- how wide it stands: it breathes, and never moves evenly
 		local before = S.open
 		S.open += (S.want - S.open) * math.min(1, dt * (if S.shutting then 1.1 elseif S.want > S.open then 1.6 else 0.9))

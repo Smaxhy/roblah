@@ -77,6 +77,9 @@ function Broken.add(kit: any)
 			end
 		end
 		local shown = true
+		function b.shown(): boolean
+			return shown and not dead
+		end
 		function b.see(on: boolean)
 			if on ~= shown and not dead then
 				shown = on
@@ -295,6 +298,21 @@ function Broken.add(kit: any)
 			end
 			return nil
 		end, "spikes")
+	end
+	-- what stands right before your lens is seen through (eye nil: nothing is any more)
+	function kit.lens(eye: Vector3?, near: number, thin: number)
+		for b in up do
+			local close = false
+			if eye and not b.over then
+				local q = b.cf:PointToObjectSpace(eye)
+				local r = b.wide * 0.5
+				close = V(math.max(0, math.abs(q.X) - r), math.max(0, -q.Y, q.Y - b.tall), math.max(0, math.abs(q.Z) - r)).Magnitude < near
+			end
+			if close ~= (b.close == true) and b.shown() then
+				b.close = close
+				b.fade(if close then thin else 0)
+			end
+		end
 	end
 	-- (for tests, and the eye on the budget)
 	function kit.broken(): number

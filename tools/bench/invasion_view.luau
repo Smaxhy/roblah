@@ -498,6 +498,18 @@ for _, m in moments do
 		print("mood", why)
 	end
 	local name = string.format("%03d_%05.1f", n, m)
+	if process.env.OVERHEAD then
+		-- (what hangs over the lens)
+		local eye0 = cam.CFrame.Position
+		for _, d in env.workspace:GetDescendants() do
+			if d:IsA("BasePart") and d.Transparency < 0.95 and d.Size.Magnitude > 4 then
+				local p = cam.CFrame:PointToObjectSpace(d.CFrame.Position)
+				if p.Z < 0 and p.Y > 8 and -p.Z < 70 and math.abs(p.X) < 45 and d.CFrame.Position.Y - eye0.Y > 8 then
+					print("OVERHEAD", name, d.Parent.Name .. "/" .. d.Name, d.ClassName, d.Size, p)
+				end
+			end
+		end
+	end
 	if process.env.NEARBY then
 		-- (what is there where the first building stood)
 		for _, q in rec.said do

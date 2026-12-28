@@ -1,7 +1,9 @@
 --[[
 	THE MONARCH INVASION ON A PLAYER'S SCREEN (client/Invasion), six in a row, from the first warning to the plate:
 		lune run tests/invasion_screen_check             a computer, and a weak phone
-		lune run tests/invasion_screen_check -- phone    only the weak phone
+		lune run tests/invasion_screen_check -- phone    only the weak phone (pc: only the computer)
+		lune run tests/invasion_screen_check -- words    only where the words stand, on four screens
+	  - the crack, the letters under it and the low plate never lie over each other
 	  - while it is on: the words, the wide bar, the scene and its music are there, and nothing of it breaks
 	  - after it: the world, the screen, the light, the camera and the music are what they were before it
 	  - after six in a row the memory is what it was after the third
@@ -361,10 +363,133 @@ local function play(name: string, o: any)
 	check(top.parts <= o.parts, "no more parts than it can carry", top.parts)
 end
 
-if only ~= "phone" then
+-- THE WORDS: the sky's letters, the crack over them and the low plate each have a place of their own, for all
+-- four of them, on every screen, from near and from far, looking down and looking up
+local function places(name: string, W: number, H: number, device: string)
+	local env = Stage.new({ device = device, loud = true })
+	worldClock = function()
+		return env.now
+	end
+	local cam = env.camera
+	cam.ViewportSize = roblox.Vector2.new(W, H)
+	cam.FieldOfView = 70
+	env.load("UI", "Theme").apply({ style = "hunter" })
+	local player = env.services.Players.LocalPlayer
+	local body = roblox.Instance.new("Model")
+	local root = roblox.Instance.new("Part")
+	root.Name, root.Size = "HumanoidRootPart", V(2, 2, 1)
+	root.Parent = body
+	body.Parent = env.workspace
+	player.Character = body
+	local screen = roblox.Instance.new("ScreenGui")
+	screen.Name = "Main"
+	screen.Parent = env.playerGui
+	local fxRoot = roblox.Instance.new("Folder")
+	fxRoot.Parent = env.workspace
+	local Invasion = env.load("Invasion")
+	local Hud = env.load("Invasion", "Hud")
+	local said: { string } = {}
+	local small = math.huge
+	local function wrong(what: string)
+		if #said < 6 then
+			table.insert(said, what)
+		end
+	end
+	local function on(p: any): (number, number, boolean)
+		local q = cam.CFrame:PointToObjectSpace(p)
+		local f = H / 2 / math.tan(math.rad(35))
+		return W / 2 + q.X / -q.Z * f, H / 2 - q.Y / -q.Z * f, q.Z < -1
+	end
+	for i, lord in { "corrow", "isaura", "marrowen", "saverne" } do
+		for _, far in { 46, 150 } do
+			root.CFrame = CF.lookAt(V(far, 3, 0), V(0, 3, 0))
+			root.Position = root.CFrame.Position
+			local began = env.now
+			for _, part in { "warning", "waves", "ending" } do
+				cam.CFrame = CF.lookAt(V(far + 13, 9, 0), V(0, 20, 0))
+				Invasion.on(screen, fxRoot, function()
+					return { ok = true }
+				end, function() end, function() end, { state = { id = i * 10 + far, lord = lord, name = part, at = { 0, 0, 0 }, floor = 0, began = env.now, ends = env.now + 14, opened = began, rank = 4, label = "the 2nd Ave and 4th St crossing in Hillside", wave = 1, waves = 3, left = 12, of = 12, outcome = "won" } })
+				for _ = 1, 75 do
+					env.step(1 / 15)
+				end
+				local sky = Invasion.part("SkyTear"):measure()
+				local plate = Hud.plate(W, H)
+				local where = string.format("%s, %s, from %d", lord, part, far)
+				if not sky or not next(sky.words) then
+					wrong(where .. ": no letters in the sky")
+					continue
+				end
+				for _, pitch in { -8, 4, 14 } do
+					cam.CFrame = CF.new(far + 13, 9, 0) * CF.Angles(0, math.rad(90), 0) * CF.Angles(math.rad(pitch), 0, 0)
+					local w, h = sky.size.X, sky.size.Y
+					local topY, lowY, left, right = math.huge, -math.huge, math.huge, -math.huge
+					for row, y in sky.words do
+						for _, k in y do
+							for _, x in { -0.5, 0.5 } do
+								local sx, sy = on(sky.sign * V(x * w * 0.94, h * (0.5 - k), 0))
+								topY, lowY, left, right = math.min(topY, sy), math.max(lowY, sy), math.min(left, sx), math.max(right, sx)
+							end
+						end
+						if row == "Who" then
+							-- (its letters are 48 of the 330 the sign is high)
+							local _, a = on(sky.sign * V(0, 0, 0))
+							local _, b = on(sky.sign * V(0, h * 48 / 330, 0))
+							small = math.min(small, a - b)
+						end
+					end
+					-- (the crack right over the letters: its lowest point there)
+					local tear = -math.huge
+					for _, p in sky.teeth do
+						local sx, sy = on(p)
+						if sx > left and sx < right then
+							tear = math.max(tear, sy)
+						end
+					end
+					if tear > topY - 1 then
+						wrong(string.format("%s, %d degrees: the crack comes down to %.0f, the letters begin at %.0f", where, pitch, tear, topY))
+					end
+					if lowY > plate.y then
+						wrong(string.format("%s, %d degrees: the letters come down to %.0f, the plate begins at %.0f", where, pitch, lowY, plate.y))
+					end
+					if left < 0 or right > W then
+						wrong(string.format("%s: the letters go off the screen (%.0f to %.0f of %d)", where, left, right, W))
+					end
+				end
+			end
+			Invasion.clear("over")
+			for _ = 1, 10 do
+				env.step(1 / 10)
+			end
+		end
+	end
+	check(#said == 0, name .. ": the crack, the letters and the plate each have their own place, for all four", table.concat(said, "; "))
+	check(small >= 9, string.format("%s: the smallest letters in the sky are %.0f high", name, small))
+	-- the plate stands clear of the fight's own things
+	local slots = env.load("HudSlots").reserved(W, H, false, device ~= "pc")
+	local plate = Hud.plate(W, H)
+	for _, k in { "self", "party", "bar", "moves", "movesTop" } do
+		local r = slots[k]
+		if r and not (device ~= "pc" and H < 480 and k == "moves") then
+			local over = plate.x < r.x + r.w and r.x < plate.x + plate.w and plate.y < r.y + r.h and r.y < plate.y + plate.h
+			check(not over, name .. ": the plate is clear of " .. k)
+		end
+	end
+	check(plate.y > H * 0.45 and plate.y + plate.h <= H, name .. ": the plate is low in the picture", plate.y)
+end
+if only == nil or only == "words" then
+	places("1920 x 1080", 1920, 1080, "pc")
+	places("a small laptop", 1366, 768, "pc")
+	places("a phone lying down", 844, 390, "phone")
+	places("a phone held upright", 390, 844, "phone")
+end
+
+if only == nil or only == "pc" then
 	play("A COMPUTER", { device = "pc", parts = 1500 })
 end
-play("A WEAK PHONE", { device = "phone", low = true, parts = 900 })
+if only == nil or only == "phone" then
+	play("A WEAK PHONE", { device = "phone", low = true, parts = 900 })
+end
 print(if failures == 0 then "invasion_screen_check: all ok" else string.format("invasion_screen_check: %d FAILED", failures))
 if failures > 0 then
 	process.exit(1)
