@@ -4627,7 +4627,8 @@ function HunterLive.install(S)
 				end
 				-- (a move that lifts the fallen: Hunters down in a Gate get up, and the party's)
 				if ab.revive then
-					local revived = H.raise(player, pos, ab.radius or 30)
+					local raise = PW.playHelpers and PW.playHelpers.raise -- (in a Gate and out of it: whoever is down near by)
+					local revived = if raise then raise(player, pos, ab.radius or 30) else 0
 					msg.revived = if revived > 0 then revived else nil
 				end
 				msg.healed = if kind == "heal" then spots else nil

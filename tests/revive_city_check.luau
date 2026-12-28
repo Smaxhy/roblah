@@ -242,6 +242,48 @@ Rig.run("revive_city_check", { maxSeconds = 3000, civilians = 3, hunters = { { "
 	check(seen and hum(noa).Health > 0 and noa.life.alive, "he kneels beside her, and she is up")
 	t.wait(2)
 
+	print("7b. a move that lifts the fallen, cast with its key")
+	local Abilities = h.require(h.sharedRoot.Hunter.Abilities)
+	local event_ = h.signalsOf[event].OnServerEvent
+	-- (as it is played, and without a play of its own: the server's plain way of a heal)
+	local id = nil
+	for key, ab in Abilities.byId do
+		if ab.revive and ab.kind == "heal" and (id == nil or key < id) then
+			id = key
+		end
+	end
+	check(id ~= nil, "there is such a move", id)
+	local ab = Abilities.byId[id]
+	local play = ab.play
+	for _, way in { "plain", "played" } do
+		ab.play = if way == "plain" then nil else play
+		gather(mina, noa)
+		t.wait(0.5)
+		r.model.PrimaryPart.CFrame = t.CFrame.new(t.rootPos(mina.p) + V3(0, 0, 8))
+		Allies.lose(r, 1e9, at)
+		falls(noa)
+		t.wait(0.3)
+		check(r.knocked ~= nil and Downed.marks[noa.p] ~= nil, way .. ": Noa and Baek are down")
+		mina.session.taste = { id = id, more = 1, untilT = os.clock() + 60 }
+		local errors = #h.errors
+		event_:Fire(mina.p, "skill", { slot = "G" })
+		for i = 1, 40 do
+			t.wait(0.25)
+			if hum(noa).Health > 0 and r.knocked == nil then
+				break
+			end
+			if way == "played" and i % 12 == 0 then
+				event_:Fire(mina.p, "skill", { slot = "G" }) -- (its key again, where the play waits for one)
+			end
+		end
+		check(hum(noa).Health > 0 and noa.life.alive, way .. ": " .. ab.name .. " gets Noa up")
+		check(r.knocked == nil and r.hum.Health > 1, way .. ": and Baek")
+		check(#h.errors == errors, way .. ": and nothing breaks", h.errors[#h.errors])
+		mina.session.taste = nil
+		t.wait((ab.cooldown or 60) + 5) -- (till its key is ready again)
+	end
+	ab.play = play
+
 	print("8. a Hunter who holds the break goes down")
 	gather(mina, noa)
 	Allies.hurt(r, 1e9)

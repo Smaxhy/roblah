@@ -1492,7 +1492,17 @@ function HunterLive.start(opts: any?)
 		HunterLive.helpNeeded = need or HunterLive.rings.needed()
 		if hud.s.lying then
 			local hold = if helping then math.clamp((os.clock() - helping.at) / helping.hold, 0, 1) else nil
-			hud:setHelp(if hold then { name = helping.name, hold = hold } else nil)
+			-- (whoever of the others is nearest: they can see your ring from there)
+			local mine = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			for _, p in if hold or not mine or not hud.s.lying.hope then {} else Players:GetPlayers() do
+				local root = p ~= player and p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				local h = root and p.Character:FindFirstChildOfClass("Humanoid")
+				local d = if h and h.Health > 0 then (root.CFrame.Position - (mine :: BasePart).CFrame.Position).Magnitude else 1e6
+				if d < far and d < 220 then
+					best, far = p.DisplayName, d
+				end
+			end
+			hud:setHelp(if hold then { name = helping.name, hold = hold } elseif best then { name = best, far = far } else nil)
 			return
 		end
 		if not dungeon or dungeon.down ~= true then
