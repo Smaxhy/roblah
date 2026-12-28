@@ -1455,7 +1455,7 @@ function HunterLive.start(opts: any?)
 		HunterLive.powers:step(dt, {
 			-- (somebody is down: they matter more than the cards, which wait as one small row)
 			fight = ch ~= nil and ((tonumber(ch:GetAttribute("CombatUntil")) or 0) > Workspace:GetServerTimeNow() or HunterLive.helpNeeded == true),
-			show = HunterLive.walking == true and hud.visible ~= false and hud.s.summary == nil and not Cinematics.showing() and not (hud.s.dungeon and hud.s.dungeon.down),
+			show = HunterLive.walking == true and hud.visible ~= false and hud.s.summary == nil and hud.s.lying == nil and not Cinematics.showing() and not (hud.s.dungeon and hud.s.dungeon.down),
 			count = function(id: string): number?
 				return ch and tonumber(ch:GetAttribute("Pow_" .. id))
 			end,
@@ -1490,6 +1490,11 @@ function HunterLive.start(opts: any?)
 			need = need or (t.state == "down" and not t.me and t.at ~= nil)
 		end
 		HunterLive.helpNeeded = need or HunterLive.rings.needed()
+		if hud.s.lying then
+			local hold = if helping then math.clamp((os.clock() - helping.at) / helping.hold, 0, 1) else nil
+			hud:setHelp(if hold then { name = helping.name, hold = hold } else nil)
+			return
+		end
 		if not dungeon or dungeon.down ~= true then
 			helping = nil
 			hud:setHelp(nil)
@@ -1908,6 +1913,8 @@ function HunterLive.start(opts: any?)
 			Event:FireServer("leaveDungeon")
 		elseif action == "thank" then
 			Event:FireServer("thank")
+		elseif action == "giveUp" then
+			Event:FireServer("giveUp") -- (down, and you won't wait: server/HunterLive/Downed settle)
 		elseif action == "next" then
 			-- (NEXT GATE on the results: server/HunterLive/Dungeon goOn)
 			Event:FireServer("nextGate", { stay = data and data.stay or nil, join = data and data.join or nil })
@@ -3144,6 +3151,11 @@ function HunterLive.start(opts: any?)
 		if not mine(d) then
 			sound("bell.hit", nil, 0.9, 0.8)
 		end
+	end
+	-- (down out in the city, on an island, in an event: { left, total, hope, cost }; nothing: up, or it is over)
+	function COMBAT_FX.lying(d: any)
+		helping = nil
+		hud:setLying(if d.left then d else nil)
 	end
 	-- (a blow while you helped somebody up: the button lets go, and you hold it again)
 	function COMBAT_FX.helpBroken(_d: any)

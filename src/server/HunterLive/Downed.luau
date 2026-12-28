@@ -16,6 +16,16 @@
 		Downed.drop(key)                        no more help for this one (up, gone, over)
 		Downed.helps(key, name, seconds)        an NPC Hunter kneels beside them: its ring fills too
 		Downed.step(now)                        a blow on whoever helps breaks it off
+		Downed.clear(model)                     up at once, without getting up (carried off by paramedics)
+
+	OUT OF A GATE (the street, an island, an event) a player lies down first too, and what happened before happens
+	when nobody comes in time:
+		Downed.outside(o)     o: { player, name, model, parent, cost, total?, hope() -> bool (is anybody near who could
+		                      come), up(where: CFrame, share) -> bool, rest() (nobody came), gone() (they left: only
+		                      the books) }
+		Downed.helped(player, byName, helper?, share?) -> bool     somebody did
+		Downed.settle(player, how)                "time", "giveUp" (the button on their plate) or "gone"
+		Downed.near(pos, radius) -> { { player, at } }     for the NPC Hunters
 
 	A body that lies is anchored, touches nothing and has no Health to lose: it can't be hit, pushed or dropped off
 	a ledge. Nobody's Humanoid is ever put in a Ragdoll or FallingDown state (Hunter/Steady).
@@ -28,12 +38,18 @@ local Downed = {}
 Downed.THROW = { 1.6, 6 } -- studs, by how much of their Health the blow took
 Downed.REACH = 13 -- studs: how near whoever helps has to be
 Downed.TAG = "DownMark"
+Downed.OUT = 30 -- seconds out of a Gate
+Downed.ALONE = 3 -- and when nobody is near who could come
+Downed.HOLD = 3
+Downed.SHARE = 0.35 -- of their Health
 Downed.event = nil :: any -- (the RemoteEvent to the clients: HunterLive sets it)
 
 local V3 = Vector3.new
 local hits: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
 local marks: { [any]: any } = {} -- [a player, or an NPC's record] = its mark
-local due: { [any]: any } = {} -- [player] = where their next body gets up
+local due: { [any]: any } = {} -- [player] = their next body gets up from where this one lies
+local out: { [any]: any } = {} -- [player] = who lies somewhere that is no Gate
+Downed.out = out
 Downed.marks = marks
 
 local function clock(): number
@@ -178,6 +194,18 @@ function Downed.raise(model: any): boolean
 	stand(model)
 	return true
 end
+function Downed.clear(model: any)
+	if model:GetAttribute("Down") == nil and model:GetAttribute("RiseAt") == nil then
+		return
+	end
+	solid(model, true)
+	model:SetAttribute("RiseAt", nil)
+	model:SetAttribute("Down", nil)
+	local root = rootOf(model)
+	if root then
+		root.Anchored = false
+	end
+end
 function Downed.rising(model: any): boolean
 	return model ~= nil and model:GetAttribute("RiseAt") ~= nil
 end
@@ -264,6 +292,7 @@ function Downed.offer(o: any): any
 	p:SetAttribute("Dungeon", o.dungeon)
 	p:SetAttribute("Who", o.name)
 	p:SetAttribute("Total", o.total)
+	p:SetAttribute("Folk", o.folk) -- (one of many in the street: its ring is seen from nearer by)
 	p:SetAttribute("Until", clock() + (o.left or o.total))
 	local pp = Instance.new("ProximityPrompt")
 	pp.ActionText = "Help up"
@@ -275,7 +304,7 @@ function Downed.offer(o: any): any
 	pcall(function()
 		p:AddTag(Downed.TAG)
 	end)
-	local m = { key = o.key, part = p, prompt = pp, name = o.name, player = o.player, model = o.model, hold = o.hold, helpers = {}, can = o.can, done = o.done }
+	local m = { key = o.key, part = p, prompt = pp, name = o.name, player = o.player, model = o.model, hold = o.hold, helpers = {}, can = o.can, done = o.done, late = o.late, untilT = os.clock() + (o.left or o.total) }
 	marks[o.key] = m
 	p.Parent = o.parent
 	local function may(helper: any): boolean
@@ -354,6 +383,11 @@ function Downed.step(now: number)
 			Downed.drop(key)
 			continue
 		end
+		if m.late and now >= m.untilT then
+			Downed.drop(key)
+			m.late()
+			continue
+		end
 		for helper, rec in m.helpers do
 			local hum, ch = humOf(helper)
 			local root = rootOf(ch)
@@ -370,6 +404,106 @@ function Downed.step(now: number)
 			show(m)
 		end
 	end
+	for player, o in out do
+		if player.Character ~= o.model or not player.Parent then
+			-- (something else put them on their feet, or took them away)
+			out[player] = nil
+			Downed.drop(player)
+			send(player, { fx = "lying" })
+		elseif now >= o.untilT then
+			Downed.settle(player, "time")
+		elseif marks[player] and now >= o.lookAt then
+			o.lookAt = now + 1
+			-- (whoever could have come is gone: no waiting around for nobody)
+			if not marks[player].npc and next(marks[player].helpers) == nil and not o.hope() then
+				o.untilT = math.min(o.untilT, now + Downed.ALONE)
+				Downed.drop(player)
+				send(player, { fx = "lying", left = o.untilT - now, total = Downed.ALONE, cost = o.cost })
+			end
+		end
+	end
+end
+
+-- ── out of a Gate ──
+function Downed.outside(o: any): boolean
+	local player = o.player
+	local where = Downed.whereOf(player)
+	if not where or out[player] then
+		return false
+	end
+	local now = os.clock()
+	local hope = o.hope() == true
+	local total = if hope then o.total or Downed.OUT else (if o.total then math.min(o.total, Downed.ALONE) else Downed.ALONE)
+	o.untilT, o.lookAt = now + total, now + 1
+	out[player] = o
+	if hope then
+		Downed.offer({
+			key = player, player = player, who = player.UserId, name = o.name, parent = o.parent,
+			at = where.Position - V3(0, 2.8, 0), total = total, hold = Downed.HOLD,
+			can = function(helper: any): boolean
+				return out[player] == o and (o.can == nil or o.can(helper) == true)
+			end,
+			done = function(helper: any)
+				Downed.helped(player, helper.DisplayName, helper)
+			end,
+		})
+	end
+	send(player, { fx = "lying", left = total, total = total, hope = hope or nil, cost = o.cost })
+	return true
+end
+function Downed.helped(player: any, byName: string?, helper: any?, share: number?): boolean
+	local o = out[player]
+	local where = Downed.whereOf(player)
+	if not o or not where then
+		return false
+	end
+	out[player] = nil
+	Downed.again(player)
+	local ok, up = pcall(o.up, where, math.max(Downed.SHARE, share or 0))
+	if not ok or not up then
+		due[player] = nil
+		if not ok then
+			warn("[Downed] getting up: " .. tostring(up))
+		end
+		if player.Character == o.model then
+			out[player] = o -- (as it was: still time)
+		end
+		return false
+	end
+	Downed.drop(player)
+	send(player, { fx = "lying" })
+	send(player, { fx = "revived", player = player.UserId, byName = byName })
+	if helper then
+		send(helper, { fx = "revived", by = helper.UserId, name = o.name })
+	end
+	if o.thanks then
+		pcall(o.thanks, helper, byName)
+	end
+	return true
+end
+function Downed.settle(player: any, how: string): boolean
+	local o = out[player]
+	if not o then
+		return false
+	end
+	out[player] = nil
+	Downed.drop(player)
+	send(player, { fx = "lying" })
+	local ok, err = pcall(if how == "gone" then o.gone else o.rest)
+	if not ok then
+		warn("[Downed] nobody came: " .. tostring(err))
+	end
+	return true
+end
+function Downed.near(pos: Vector3, radius: number): { any }
+	local list = {}
+	for player in out do
+		local m = marks[player]
+		if m and (m.part.CFrame.Position - pos).Magnitude <= radius then
+			table.insert(list, { player = player, at = m.part.CFrame.Position })
+		end
+	end
+	return list
 end
 
 return Downed

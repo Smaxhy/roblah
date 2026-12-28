@@ -803,6 +803,11 @@ local function awake(at: Vector3, people: { Vector3 }): boolean
 end
 
 -- whatever it was is over: they put the phone away and walk on
+local Downed_: any = nil
+local function downed(): any
+	Downed_ = Downed_ or require(script.Parent:WaitForChild("Downed"))
+	return Downed_
+end
 function Npcs.settleDown(c: any)
 	c.state = "walk"
 	c.thenAs, c.ranTill, c.way = nil, nil, nil
@@ -854,7 +859,13 @@ function Npcs.stepCivilians(waypoints: { Vector3 })
 		end
 		if c.state == "down" then
 			-- knocked down in a break: carried off by paramedics (they come back later)
+			if now > c.until_ - 2 and not c.faded then
+				Npcs.fade(c) -- (nobody helped them up: the paramedics are there)
+			end
 			if now > c.until_ then
+				downed().drop(c)
+				downed().clear(c.model)
+				c.faded = nil
 				c.hum.Health = c.hum.MaxHealth
 				c.state = "walk"
 				-- (no PivotTo offline: the tests' models are moved part by part)
@@ -1054,12 +1065,42 @@ function Npcs.stepCivilians(waypoints: { Vector3 })
 	end
 end
 
--- a civilian knocked down by a monster (no gore: they fall, fade, and paramedics take them)
+-- a civilian knocked down by a monster (no gore: they fall limp, and anybody can help them up for a while:
+-- server/HunterLive/Downed. Nobody does: they fade, and paramedics take them)
+Npcs.CIVIL_FOR = 25
 function Npcs.knockDown(c: any)
+	if c.state == "down" or downed().rising(c.model) then
+		return
+	end
 	c.state = "down"
 	c.hum.PlatformStand = true
-	c.until_ = os.clock() + 25
+	c.until_ = os.clock() + Npcs.CIVIL_FOR
 	animate(c.model, "idle")
+	local D = downed()
+	local lies = D.lay(c.model)
+	if lies then
+		D.offer({
+			key = c, model = c.model, name = c.name or "Passer-by", folk = true, parent = c.model.Parent,
+			at = lies.Position - Vector3.new(0, 2.8, 0), total = Npcs.CIVIL_FOR, hold = 2,
+			can = function(): boolean
+				return c.state == "down" and not c.faded
+			end,
+			done = function(helper: any)
+				D.drop(c)
+				D.raise(c.model)
+				c.hum.PlatformStand = false
+				-- (up, a word of thanks, and on their way)
+				c.state, c.until_ = "helped", os.clock() + 3.2
+				c.model:SetAttribute("Doing", nil)
+				if D.onHelped then
+					pcall(D.onHelped, helper, c, nil)
+				end
+			end,
+		})
+	end
+end
+function Npcs.fade(c: any)
+	c.faded = true
 	for _, p in c.model:GetDescendants() do
 		if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" then
 			if p:GetAttribute("BaseT") == nil then

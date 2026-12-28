@@ -2763,14 +2763,35 @@ function CombatHud:buildDown()
 	self.downLine = label({ Name = "Line", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 4, ZIndex = 13, Parent = f })
 	self.downFill = new("Frame", { Name = "Fill", BackgroundColor3 = K.danger, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 14, Parent = track }, { Kit.round() })
 	self.downTrack = track
+	-- (nobody has to lie there and wait. It costs a life: so it takes two presses)
+	local b
+	b = Kit.button({ name = "GiveUp", text = "Give up", textSize = 12, size = UDim2.fromOffset(if self.wide then 220 else 200, if self.touch then 36 else 28), zIndex = 14, parent = f, onClick = function()
+		if not self.downSure then
+			self.downSure = self.clock
+			b.Text = string.upper("Sure? " .. (self.downShort or "This life ends"))
+			return
+		end
+		if self.clock - self.downSure < 0.35 then
+			return -- (one press that bounced)
+		end
+		self:act("giveUp")
+	end })
+	b.LayoutOrder = 5
+	self.downGive = b
 	self.downPlate = f
+end
+-- down out in the city: { left, total, hope, cost } from the server (HunterLive/Downed outside); nil: not any more
+function CombatHud:setLying(d: any)
+	self.s.lying = d
+	self:paintDown()
 end
 function CombatHud:paintDown()
 	if not self.downPlate then
 		return
 	end
 	local d = self.s.dungeon
-	local on = d ~= nil and d.down == true and d.state ~= "won" and d.state ~= "lost" and d.state ~= "fled"
+	local lying = self.s.lying
+	local on = lying ~= nil or (d ~= nil and d.down == true and d.state ~= "won" and d.state ~= "lost" and d.state ~= "fled")
 	-- (the plate lies over the fight's small line: an answer to a press goes on as a card)
 	local said = self.s.note
 	if on and not self.downPlate.Visible and said and said.plain and self.onUnseen then
@@ -2783,9 +2804,19 @@ function CombatHud:paintDown()
 	end
 	self.downPlate.Visible = on
 	if not on then
-		self.downAt = nil
+		self.downAt, self.downSure = nil, nil
 	end
-	if on then
+	if on and not self.downSure then
+		self.downGive.Text = "GIVE UP"
+	end
+	if lying then
+		self.downTrack.Visible = true
+		self.downAt = { clock = self.clock, left = tonumber(lying.left) or 0, total = math.max(1, tonumber(lying.total) or 1) }
+		self.downHope, self.downCost = lying.hope == true, tostring(lying.cost or "this life ends")
+		self.downGive.Visible = lying.hope == true
+		self.downShort = if string.find(self.downCost, "medics", 1, true) then "Call the medics" elseif string.find(self.downCost, "clinic", 1, true) then "To the clinic" elseif string.find(self.downCost, "one of", 1, true) then "It costs a life" else "This life ends"
+		self:sayHelp()
+	elseif on then
 		local left = tonumber(d.downLeft)
 		self.downTrack.Visible = left ~= nil
 		if left then
@@ -2798,6 +2829,8 @@ function CombatHud:paintDown()
 			end
 		end
 		self.downHope = standing > 0 or d.npcHelp == true
+		self.downGive.Visible = self.downHope and left ~= nil
+		self.downShort = if d.safe then "You are pulled out" elseif (tonumber(game.Players.LocalPlayer:GetAttribute("LivesLeft")) or 1) > 1 then "It costs a life" else "This life ends"
 		self.downCost = if d.safe then "you are pulled out, alive" elseif (tonumber(game.Players.LocalPlayer:GetAttribute("LivesLeft")) or 1) > 1 then "you lose one of your lives" else "this life ends"
 		self:sayHelp()
 	end
@@ -2822,7 +2855,8 @@ function CombatHud:sayHelp()
 	self.downWho.TextColor3 = if h and h.hold then K.heal else C.text
 	self.downFill.BackgroundColor3 = if h and h.hold then K.heal else K.danger
 	local left = if self.downAt then math.max(0, math.ceil(self.downAt.left - (self.clock - self.downAt.clock))) else nil
-	self.downLine.Text = if not self.downHope then "Nobody is left standing to help you up."
+	self.downLine.Text = if not self.downHope and self.s.lying then string.format("Nobody is near enough to help you: %s.", self.downCost)
+		elseif not self.downHope then "Nobody is left standing to help you up."
 		elseif left then string.format("Up again within %d seconds, or %s.", left, self.downCost or "this life ends")
 		else string.format("A teammate can help you up. If nobody does in time, %s.", self.downCost or "this life ends")
 end

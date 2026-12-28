@@ -488,6 +488,15 @@ function Allies.install(L: any): any
 				end
 			end
 		end
+		-- (out in the street: a player who lies there)
+		if not r.dungeon then
+			for _, x in Downed.near(pos, 90) do
+				local d = (x.at - pos).Magnitude
+				if d < bd then
+					best, bd = { kind = "player", player = x.player, at = x.at }, d
+				end
+			end
+		end
 		for _, o in Npcs.responders do
 			local orr = rootOf(o)
 			if o ~= r and o.knocked and o.dungeon == r.dungeon and orr and o.model.Parent then
@@ -523,10 +532,19 @@ function Allies.install(L: any): any
 			return
 		end
 		Downed.offer({
-			key = o, model = o.model, name = (o.ally or o.falls).name, dungeon = o.dungeon, parent = workspace:FindFirstChild("Dungeons") or o.model.Parent,
+			key = o, model = o.model, name = (o.ally or o.falls).name, dungeon = o.dungeon, parent = (o.dungeon and workspace:FindFirstChild("Dungeons")) or o.model.Parent,
 			at = p.CFrame.Position - Vector3.new(0, 2.8, 0), total = Allies.KNOCK_FOR, hold = Allies.HOLD,
+			late = function()
+				-- (nobody came in time)
+				if o.knocked and o.hum.Health > 0 then
+					o.hum.Health = 0
+				end
+			end,
 			can = function(helper: any): boolean
 				local Dg = D and D()
+				if not o.dungeon then
+					return o.knocked ~= nil and alive(o) and not (Dg and Dg.of(helper))
+				end
 				local inst = Dg and Dg.of(helper)
 				return inst ~= nil and inst.id == o.dungeon and not inst.done and inst.players[helper] == "in" and o.knocked ~= nil and alive(o)
 			end,
@@ -534,7 +552,11 @@ function Allies.install(L: any): any
 				if standUp(o) then
 					local Dg = D and D()
 					talk.thanks(o, helper.DisplayName)
-					if Dg and Dg.helpedAlly then
+					if not o.dungeon then
+						if Downed.onHelped then
+							pcall(Downed.onHelped, helper, o, (o.ally or o.falls).name)
+						end
+					elseif Dg and Dg.helpedAlly then
 						pcall(Dg.helpedAlly, o, helper)
 					end
 				end
@@ -545,7 +567,7 @@ function Allies.install(L: any): any
 		local name = (r.ally and r.ally.name) or (r.model and r.model.Name) or "A Hunter"
 		if t.kind == "player" then
 			local Dg = D and D()
-			if Dg and Dg.reviveBy then
+			if not Downed.helped(t.player, name, nil, Allies.REVIVE_SHARE) and Dg and Dg.reviveBy then
 				pcall(Dg.reviveBy, t.player, name, Allies.REVIVE_SHARE)
 			end
 		elseif t.ally then

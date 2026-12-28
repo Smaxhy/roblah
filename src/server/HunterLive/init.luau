@@ -1800,6 +1800,46 @@ function HunterLive.install(S)
 		end
 		return true
 	end
+	-- DOWN OUT HERE (HunterLive/Downed): on their feet again where they lie, a third of their Health
+	function PW.lies(player: Player, session: any, life: any, model: any, rest: (boolean?) -> (), more: any): boolean
+		local Downed = PW.downed
+		return Downed.outside({
+			player = player, name = life.first or player.DisplayName, model = model, parent = Workspace:FindFirstChild("BitLevelingLive") or Workspace, total = more.total,
+			cost = more.cost or (if sim:livesOf(life).left > 1 then "you lose one of your lives" else "this life ends"),
+			hope = function(): boolean
+				return PW.someoneNear(player, model:GetPivot().Position)
+			end,
+			can = function(helper: any): boolean
+				return walking[helper] ~= nil and PW.outHere(helper)
+			end,
+			up = function(where: CFrame, share: number): boolean
+				if player.Character ~= model or not walking[player] or life ~= lifeOf(session) or not life.alive then
+					return false
+				end
+				local ch = PW.spawn(player, session, where)
+				local h = ch and ch:FindFirstChildOfClass("Humanoid")
+				local w = walking[player]
+				if not h or not w then
+					return false
+				end
+				h.Health = h.MaxHealth * share
+				local up = (require(hunter:WaitForChild("Limp")) :: any).RISE
+				w.invulnUntil, w.stunUntil = os.clock() + up + 2, os.clock() + up
+				return true
+			end,
+			rest = function()
+				rest(false)
+			end,
+			gone = function()
+				rest(true)
+			end,
+			thanks = function(helper: any)
+				if helper then
+					PW.helpedUp(helper, player, nil, true)
+				end
+			end,
+		})
+	end
 	local function spawnCharacter(player: Player, session: any, at: CFrame?)
 		if not session.openingFinished then return nil end
 		local old = player.Character
@@ -1834,6 +1874,7 @@ function HunterLive.install(S)
 		require(hunter:WaitForChild("Steady")).body(model)
 		PW.downed = PW.downed or require(script:WaitForChild("Downed")) -- (whoever goes down goes limp, and can be helped up)
 		PW.downed.event = event
+		PW.downed.onHelped = PW.helpedUp
 		PW.downed.ready(hum)
 		PW.sync(session)
 		hum.MaxHealth = PW.health(session) -- (rank, Vitality, stars, what's worn, the upgrade: Hunter/Scaling)
@@ -1912,22 +1953,34 @@ function HunterLive.install(S)
 			-- (the sparring hall says how its own duels end)
             if Ar and Ar.onDown(player) then return end
 			if player.Character ~= model or not walking[player] or life ~= lifeOf(session) or not life.alive then return end
+            local hurt = lastHurt[player]
+            lastHurt[player] = nil
+            local byBlow = hurt ~= nil and os.clock() - hurt.t <= FELL_WINDOW -- (looked at now: they may lie there for a while)
+            local isle = S.HunterLive.arcs and S.HunterLive.arcs.islandAt and S.HunterLive.arcs.islandAt(model:GetPivot().Position)
+            -- (in a Monarch Invasion the medics bring you back, a few seconds later, at the edge of the fight)
+            local sky, wait = false, nil
+            if not isle and S.HunterLive.monarch then
+                sky, wait = S.HunterLive.monarch.down(player,model,function(spot) if walking[player] and player.Parent and player.Character==model then spawnCharacter(player,session,spot) end end)
+            end
+            -- WHAT IT COSTS when nobody helps them up. left: their connection went while they lay there, so only
+            -- what is written down (they would get out of it by leaving)
+            local function rest(left: boolean?)
+			if not left and (player.Character ~= model or not walking[player]) or life ~= lifeOf(session) or not life.alive then return end
+            if sky then return end -- (the Invasion's own clock has them)
             -- (on an arc island the medics bring you back: it is never the end of a life)
-            if S.HunterLive.arcs and S.HunterLive.arcs.islandAt and S.HunterLive.arcs.islandAt(model:GetPivot().Position) then
+            if isle then
+                if left then return end
                 local home=Map.harbour and CFrame.new(Map.harbour.pos+Vector3.new(0,4,12)) or nil
                 spawnCharacter(player,session,home)
                 S.pushTo(player,{toast="You went down on the island. The medics brought you back to the city."})
                 return
             end
-            -- (in a Monarch Invasion they do the same, a few seconds later, at the edge of the fight)
-            if S.HunterLive.monarch and S.HunterLive.monarch.down(player,model,function(spot) if walking[player] and player.Parent and player.Character==model then spawnCharacter(player,session,spot) end end) then return end
             local report = sim.newReport()
-            local hurt = lastHurt[player]
-            lastHurt[player] = nil
             -- (no blow did it: a reset, a fall out of the world. Not a death, but not free: you black
             -- out and wake at a clinic, and pay its bill. KNOCKED OUT says so: client/UI/FellScreen)
-            if not (hurt and os.clock() - hurt.t <= FELL_WINDOW) and HW and HW.knockedOut then
+            if not byBlow and HW and HW.knockedOut then
                 local okKo, bill, line = pcall(HW.knockedOut, sim, life, report)
+                if left then return end
                 if okKo then
                     S.pushTo(player, S.lifeResponse(session, report))
                 else
@@ -1948,6 +2001,7 @@ function HunterLive.install(S)
             end
             if life.alive then sim:kill(life,report,"Fell in the city at age "..tostring(life.age)) end
             if Prog then pcall(Prog.down,player) end
+            if left then return end
             if life.alive then
                 -- (another life to spend: Easy. Back on the street, whole)
                 spawnCharacter(player,session,nil)
@@ -1970,6 +2024,13 @@ function HunterLive.install(S)
             task.delay(2,function()
                 if player.Character == model then player.Character=nil model:Destroy() end
             end)
+            end
+            -- THEY LIE DOWN FIRST: anybody near can help them up, and nobody lies about for nobody (HunterLive/Downed)
+            if not PW.lies(player, session, life, model, rest, {
+                total = wait, cost = if sky then "the medics carry you to the edge of the fight" elseif isle then "the medics take you back to the city" elseif not byBlow then "you wake up at the clinic" else nil,
+            }) then
+                rest()
+            end
 		end)
 		-- (the stars' Health and pace, the life's titles, the record to the client)
 		if Prog then
@@ -2136,6 +2197,9 @@ function HunterLive.install(S)
 	end
 
 	local function stopWalking(player: Player)
+		if PW.downed then
+			PW.downed.settle(player, "gone") -- (nobody gets out of it by going home: HunterLive/Downed)
+		end
 		if HomesApi then
 			pcall(HomesApi.forget, player)
 		end
@@ -2173,6 +2237,66 @@ function HunterLive.install(S)
 			end
 		end
 		return false
+	end
+
+	-- (somebody who walks the city itself: not in a Gate, a duel or their own four walls)
+	PW.spawn = spawnCharacter
+	function PW.outHere(player: any): boolean
+		local ch = player.Character
+		local h = ch and ch:FindFirstChildOfClass("Humanoid")
+		return h ~= nil and h.Health > 0 and not (D and D.of(player)) and not (Ar and Ar.of(player)) and not ch:GetAttribute("AtHome")
+	end
+	-- is anybody near who could come to them: another player, or an NPC Hunter on their feet
+	function PW.someoneNear(player: any, at: Vector3): boolean
+		for p in walking do
+			if p ~= player and PW.outHere(p) and (p.Character:GetPivot().Position - at).Magnitude <= 220 then
+				return true
+			end
+		end
+		for _, r in Npcs.responders do
+			local root = r.model and r.model.Parent and r.model.PrimaryPart
+			if root and AlliesMod and r.kind == "hunter" and r.fighter and not r.dungeon and not r.knocked and r.hum.Health > 0 and (root.CFrame.Position - at).Magnitude <= 85 then
+				return true
+			end
+		end
+		return false
+	end
+	-- SOMEBODY HELPED UP OUT HERE counts among the lives you saved (Fallout, the Hunter's own counts, XP): each of
+	-- them once in ten minutes, however often they go down. whom: a civilian, an NPC Hunter or a player
+	function PW.helpedUp(helper: any, whom: any, _name: string?, aPlayer: boolean?)
+		local session, w = S.sessions[helper], walking[helper]
+		local life = session and lifeOf(session)
+		if not session or not life or not w then
+			return
+		end
+		if not aPlayer and whom.model then
+			local Talk = require(script.NpcTalk) :: any
+			if not whom.hum or whom.state then -- (a civilian: an NPC Hunter has said it already, Allies)
+				event:FireClient(helper, { fx = "revived", by = helper.UserId, name = whom.name or "A passer-by" })
+				Talk.bubble(whom.model, string.format(if math.random() < 0.5 then "Thank you, %s!" else "You saved me, %s. Thank you.", tostring(life.first or helper.DisplayName)))
+			else
+				event:FireClient(helper, { fx = "revived", by = helper.UserId, name = _name })
+			end
+		end
+		session.helpedUp = session.helpedUp or setmetatable({}, { __mode = "k" })
+		local now = os.clock()
+		if now - (session.helpedUp[whom] or -1e9) < 600 then
+			return
+		end
+		session.helpedUp[whom] = now
+		if Prog then
+			Prog.help(helper, session)
+		end
+		local okS, st = pcall(HW.state, life)
+		if okS and type(st) == "table" and type(st.counts) == "table" then
+			st.counts.saved = (st.counts.saved or 0) + 1
+		end
+		if sim.pack.fallout and sim.pack.fallout.helped then
+			pcall(sim.pack.fallout.helped, life)
+		end
+		if sim.pack.ways then
+			pcall(sim.pack.ways.deed, life, "helped")
+		end
 	end
 
 	-- A LIFE THAT ENDED OUT HERE (the city, or a Gate walked into): the life is already over
@@ -3266,6 +3390,12 @@ function HunterLive.install(S)
 			if inst and D.downedNear and D.reviveBy then
 				for _, x in D.downedNear(inst, at, radius) do
 					if D.reviveBy(x.player, player.Name, 0.5, player) then
+						n += 1
+					end
+				end
+			elseif not inst and PW.outHere(player) then
+				for _, x in PW.downed.near(at, radius) do
+					if x.player ~= player and PW.downed.helped(x.player, player.DisplayName, player, 0.5) then
 						n += 1
 					end
 				end
@@ -4488,18 +4618,7 @@ function HunterLive.install(S)
 				end
 				-- (a move that lifts the fallen: Hunters down in a Gate get up, and the party's)
 				if ab.revive then
-					local revived = 0
-					local inst = D and D.of and D.of(player)
-					if inst and D.downedNear and D.reviveBy then
-						for _, x in D.downedNear(inst, pos, ab.radius or 30) do
-							if D.reviveBy(x.player, player.Name, 0.5, player) then
-								revived += 1
-							end
-						end
-					end
-					if Npcs.reviveAllies then
-						revived += Npcs.reviveAllies(pos, ab.radius or 30, 0.5)
-					end
+					local revived = H.raise(player, pos, ab.radius or 30)
 					msg.revived = if revived > 0 then revived else nil
 				end
 				msg.healed = if kind == "heal" then spots else nil
@@ -5276,6 +5395,13 @@ function HunterLive.install(S)
 			-- (a boss's entrance: over when most of the party asks)
 			if D and D.skipIntro and w.dungeon then
 				D.skipIntro(player, type(data) == "table" and data.encounter or nil)
+			end
+			return
+		end
+		if action == "giveUp" then
+			-- (down, and they won't wait for a hand)
+			if not PW.downed.settle(player, "giveUp") and D and D.giveUp then
+				D.giveUp(player)
 			end
 			return
 		end
@@ -7046,6 +7172,9 @@ function HunterLive.install(S)
 	-- (whichever hears it first, this or the save's own: a Gate is left while the save is still open)
 	S.leaving = S.leaving or {}
 	table.insert(S.leaving, function(player: Player)
+		if PW.downed then
+			PW.downed.settle(player, "gone")
+		end
 		if D then
 			D.left(player)
 		end

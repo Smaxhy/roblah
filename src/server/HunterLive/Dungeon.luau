@@ -7161,6 +7161,13 @@ function Dungeon.install(L: any)
 			G.bleedOut(inst, player)
 		end)
 	end
+	-- (they won't wait for a hand: what the end of the time brings, now)
+	function D.giveUp(player: any)
+		local inst = byPlayer[player]
+		if inst and not inst.done and inst.players[player] == "down" and inst.downAt and inst.downAt[player] then
+			G.bleedOut(inst, player)
+		end
+	end
 	function G.bleedOut(inst: any, player: any)
 		G.unmark(inst, player)
 		inst.downAt[player] = nil

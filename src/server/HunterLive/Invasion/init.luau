@@ -741,7 +741,7 @@ function Invasion.install(L: any): any
 	-- fight again, whole. It is a hard fight that comes to everybody's own street, so it is never the end of a
 	-- life. Each fall takes a little longer than the one before (Config.down).
 	-- back(where): the game puts them there. True when this is ours to see to (server/HunterLive/init, Died)
-	function I.down(player: any, model: any, back: (CFrame) -> ()): boolean
+	function I.down(player: any, model: any, back: (CFrame) -> ()): (boolean, number?)
 		local ev = I.ev
 		local okA, at = pcall(function()
 			return model:GetPivot().Position
@@ -761,7 +761,7 @@ function Invasion.install(L: any): any
 			local p = (if okS and typeof(spot) == "Vector3" then spot else ev.home) + Vector3.new(0, 4, 0)
 			back(CFrame.lookAt(p, Vector3.new(ev.home.X, p.Y, ev.home.Z)))
 		end)
-		return true
+		return true, wait
 	end
 
 	-- COME ALONG: one press on the warning brings a Hunter to the edge of it. Never out of a Gate or a fight
