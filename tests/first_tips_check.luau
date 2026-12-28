@@ -81,6 +81,11 @@ Rig.run(h, function()
 		local r, rz = ring.AbsolutePosition, ring.AbsoluteSize
 		local top = p.AnchorPoint.Y == 0
 		check(rz.X > 8 and (if top then a.Y >= r.Y + rz.Y else a.Y + z.Y <= r.Y + 60), "  beside what it points at, not over it", string.format("%d %d / %d %d", a.Y, z.Y, r.Y, rz.Y))
+		local you = h.find("Vitals")
+		if you and h.visible(you) then
+			local v, vz = you.AbsolutePosition, you.AbsoluteSize
+			check(a.X >= v.X + vz.X or v.X >= a.X + z.X or a.Y >= v.Y + vz.Y or v.Y >= a.Y + z.Y, "  and your health stays in sight", string.format("%d %d %d %d / %d %d %d %d", a.X, a.Y, z.X, z.Y, v.X, v.Y, vz.X, vz.Y))
+		end
 	end
 
 	print("your life")
@@ -169,6 +174,12 @@ Rig.run(h, function()
 	end
 	check(#HowTo.CARDS == 6 and #long == 0, "HOW TO PLAY: six short cards", table.concat(long, ", "))
 	h.clearPending()
+	-- (home out of a Gate: WHAT YOU GOT lies over your life till it is read)
+	local Layers = h.ui("Layers")
+	local top = Layers.top()
+	check(top and top.name == "GateCard", "what the Gate gave is on the screen first", top and top.name)
+	Layers.back()
+	h.wait(0.5)
 	h.actions.openHowTo()
 	h.wait(0.6)
 	check(h.has("Card6") and h.has("FullGuide"), "it opens, with the way to the full guide")

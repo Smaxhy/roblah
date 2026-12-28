@@ -8,7 +8,8 @@
 	               is for everybody who is in there with you, friend or not (downs)
 	  the map      a gold dot for each, and a row: GO THERE, CALL HERE, or JOIN while they are in a Gate
 	               whose boss's door is still shut (client/HunterLive's map; UI/Together's "Players here")
-	  the lines    a friend calls you over; a friend stands at a Gate, or has gone in. One small card
+	  the lines    you have just come to a friend in the street: a Gate together, by taxi? A friend calls
+	               you over; a friend stands at a Gate, or has gone in. One small card
 	               each through client/Notices, with its answer on it; never the same one twice
 
 		FriendMarks.start({ event, call, toast, walking = () -> boolean, busy = (() -> boolean)? })
@@ -395,6 +396,7 @@ local function card(key: string, title: string, text: string, yes: string, onYes
 		actions = { { text = yes, onClick = onYes }, { text = "Not now", onClick = onNo } },
 	})
 end
+local offering: string? = nil -- the key of "a Gate together?", while it may be up
 function FriendMarks.told(d: any)
 	if type(d) ~= "table" then
 		return
@@ -425,8 +427,19 @@ function FriendMarks.told(d: any)
 		end, function()
 			ask("frAnswer", c.u, { yes = false })
 		end)
+	elseif type(d.gateOffer) == "table" then
+		-- (beside a friend, and nothing to do yet: one card instead of "You're with Kai.")
+		local o = d.gateOffer
+		offering = "friendoffer|" .. tostring(o.u)
+		card(offering, "You're with " .. tostring(o.n), if o.goal then string.format("A Gate together? Win %d tonight for extra crystals.", tonumber(o.goal) or 3) else "A Gate together? The taxi takes you there.", "TO A GATE", function()
+			ask("frGate", o.u)
+		end)
 	elseif type(d.gateMate) == "table" then
 		local g = d.gateMate
+		if offering then
+			Notices.finish(offering) -- (they have found one: that is the question now)
+			offering = nil
+		end
 		if g.inside and ctx.plate and ctx.plate() then
 			return
 		end

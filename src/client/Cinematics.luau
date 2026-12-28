@@ -3356,12 +3356,12 @@ DIRECT.duel = function(d, S, P)
 	P.cardSpec = { style = "versus" }
 end
 
--- AN ACT OF AN ISLAND'S STORY BEGINS (server/HunterLive/IslandActs): client/SaltwindFilm films it.
+-- AN ACT OF AN ISLAND'S STORY BEGINS (server/HunterLive/IslandActs): client/SaltwindFilm or JejuFilm films it.
 -- Where it can't be staged (no body yet, Short, nothing loaded): its name on the screen, nobody waits
 DIRECT.islandFilm = function(d, S, P)
 	local spec = { style = "banner", rank = rankOf(d.rank or 6), color = rankColor(rankOf(d.rank or 6), false), kicker = d.kicker, title = d.title, sub = d.sub, hold = 1.7 }
 	P.cardSpec = spec
-	if acted(d.film, d, S, P, spec, "SaltwindFilm") then
+	if acted(d.film, d, S, P, spec, if d.story == "jeju" then "JejuFilm" else "SaltwindFilm") then
 		P.staging = d.film
 		return
 	end

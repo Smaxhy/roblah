@@ -51,6 +51,7 @@ with 2 players): there the two count as friends. Only leaving and coming back ne
 | What happens | What you see |
 |---|---|
 | A friend is on your server | The title says **Kai is here** under WITH FRIENDS. Press it, then **GO**: you stand next to them, or in their Gate. On one server friends are one party by themselves, with a gold name over each. |
+| You have just come to a friend in the street | One card: "You're with Kai. A Gate together?" Press **TO A GATE**: the taxi takes you there and the Gate's card is open, and Kai gets his line with JOIN. From WITH FRIENDS to both of you inside: 4 presses. The card comes once for each friend, then not again for ten minutes. |
 | One of you walks up to a Gate | The other gets one line with **JOIN**, and goes in with them. |
 | One of you finds a good thing in a Gate | One small line at the side for the others: "Kai: Galley Cleaver". |
 | A friend falls | A red mark for everybody in there: **HELP KAI**, with the seconds left. Hold the prompt where they fell. They see how far away you are, and that you are helping. Still down when the boss dies? They get up next to you, and the win is theirs too. |
