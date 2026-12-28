@@ -3,6 +3,7 @@ THE WEAPON KIT (BitLeveling): every weapon's 3D model, made in Blender (headless
 RaidKit sheets W1-W6, and packed inside the place (Hunter/WeaponPack: nothing is uploaded).
 
     <venv>/bin/python tools/blender/weapons_kit.py pack             build every design and pack it
+    <venv>/bin/python tools/blender/weapons_kit.py pack more        only the second pack (wk_each_g.py)
     <venv>/bin/python tools/blender/weapons_kit.py look kiln sunder pictures while modelling (out/wk_look.png)
 
 The tools it models with are tools/blender/wk_core.py (design space, reliefs, plates, lofts), its
@@ -1132,7 +1133,8 @@ def everything():
 
     out = dict(NAMED)
     own = every()
-    out.update(own)
+    # (the second pack's are packed by themselves: pack more)
+    out.update({k: v for k, v in own.items() if k not in MORE})
     tier = (1, 2, 3, 4, 4, 5)
     # (a family's own body only where a weapon hasn't its own yet)
     for fam, t in sorted({(x["family"], tier[x["grade"] - 1]) for x in weapon_list() if not x.get("kit") and x["id"] not in own}):
@@ -1185,6 +1187,9 @@ def weapon_list():
     return json.load(open(f))
 
 
+MORE = set()  # the ids of the second pack
+
+
 def every():
     """each weapon's own maker (wk_each_*.py)"""
     import importlib
@@ -1195,6 +1200,11 @@ def every():
     for k in "sabcdefm":
         if os.path.exists(os.path.join(here, "wk_each_%s.py" % k)):
             importlib.import_module("wk_each_%s" % k)
+    was = set(wk_each.EACH)
+    for k in "ghi":
+        if os.path.exists(os.path.join(here, "wk_each_%s.py" % k)):
+            importlib.import_module("wk_each_%s" % k)
+    MORE.update(set(wk_each.EACH) - was)
     return wk_each.EACH
 
 
@@ -1271,7 +1281,11 @@ if __name__ == "__main__":
     elif a and a[0] == "pack":
         import wk_pack
 
-        wk_pack.main(everything())
+        if a[1:2] == ["more"]:
+            own = every()
+            wk_pack.main({k: own[k] for k in own if k in MORE}, more=True)
+        else:
+            wk_pack.main(everything())
     elif a and a[0] == "tiers":
         tiers(a[1:], os.environ.get("WK_OUT", os.path.join(OUT, "wk_tiers.png")), int(os.environ.get("WK_PX", "300")))
     elif a and a[0] == "each":

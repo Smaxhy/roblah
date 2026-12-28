@@ -1,5 +1,5 @@
 --[[
-	AN ISLAND'S FILMS AS PICTURES (client/SaltwindFilm), on the real island as a client holds it from there:
+	AN ISLAND'S FILMS AS PICTURES (client/SaltwindFilm; ISLE=jeju: client/JejuFilm), on the real island as a client holds it from there:
 		lune run tools/bench/isle_film -- <outdir> crossing [seconds...]
 		GARB_PKL=... <venv with bpy>/bin/python tools/front/film.py <outdir> <out.png> --across 3 --kit 400
 	With no moments named: twelve, evenly. LOW=1: on a weak device. FRIENDS=n: that many players with you.
@@ -32,24 +32,25 @@ end)
 env.load("UI", "Theme").apply({ style = "hunter" })
 local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local Land = Loader.require(server.HunterLive.IslandLand)
-local I = Loader.require(server.HunterLive.SaltwindIsland)
+local ISLE = process.env.ISLE or "saltwind"
+local I = Loader.require(server.HunterLive[if ISLE == "jeju" then "Jeju" else "SaltwindIsland"])
 local Story = Loader.require(env.shared.Games.BitLeveling.IslandStory)
 Loader.require(env.shared.Games.BitLeveling.IslandArcs).light(Loader.require(env.shared.Hunter.WorldMoods)) -- (each act's own light)
-local T, F = Story.ARC.saltwind, Story.ARC.saltwind.films[FILM]
+local T, F = Story.ARC[ISLE], Story.ARC[ISLE].films[FILM]
 assert(F, "no such film")
 
 local world = roblox.Instance.new("Folder")
 world.Name = "World"
 world.Parent = env.workspace
 local root = roblox.Instance.new("Model")
-root.Name = "Island_saltwind"
+root.Name = "Island_" .. ISLE
 root.Parent = world
 local origin = V(0, 0, 0)
 local B = Land.builder(root, origin)
 I.build(B, function() end)
 -- (what is always there for whoever is on the island: IslandArcs. The rest only where you stand)
 local ALWAYS = { Land = true, Cliffs = true, Sea = true, Offing = true, Horizon = true, Reef = true, Peak = true, Crater = true, Tide = true, Banks = true }
-local NEAR = { crossing = {}, tide = { Harbour = true, Drowned = true, Town = true, Coast = true, Shore = true }, wings = { HiveFace = true, GlassGate = true, Glasswood = true, Crown = true }, home = { Harbour = true, Town = true, Shore = true, Coast = true }, away = { Harbour = true, Town = true, Shore = true, Coast = true } }
+local NEAR = if ISLE == "jeju" then { crossing = {}, grey = { Paths = true, Village = true, Harbour = true, Grandfathers = true, Grandfather1 = true, Shore = true, Orchard = true }, stair = { Paths = true, Village = true, Grandfathers = true, Grandfather1 = true, Stair = true, Slopes = true }, home = { Harbour = true, Shore = true, Village = true, Grandfather1 = true, Paths = true, Green = true, Coast = true }, away = { Harbour = true, Shore = true, Village = true, Coast = true, Grandfather1 = true, Grandfather2 = true, Grandfather5 = true, Cape = true } } else { crossing = {}, tide = { Harbour = true, Drowned = true, Town = true, Coast = true, Shore = true }, wings = { HiveFace = true, GlassGate = true, Glasswood = true, Crown = true }, home = { Harbour = true, Town = true, Shore = true, Coast = true }, away = { Harbour = true, Town = true, Shore = true, Coast = true } }
 for _, m in root:GetChildren() do
 	if not (ALWAYS[m.Name] or NEAR[FILM][m.Name]) then
 		m:Destroy()
@@ -66,13 +67,16 @@ end
 local ride = T.ride
 local keel = CF.new(ride.at[1], ride.at[2], ride.at[3])
 B.group("RideBoat")
-Loader.require(env.shared.Hunter.IslandBoat).build(B, keel, { hull = roblox.Color3.fromRGB(58, 104, 150), trim = roblox.Color3.fromRGB(240, 238, 230), name = ride.boat, deck = ride.deck })
+Loader.require(env.shared.Hunter.IslandBoat).build(B, keel, { hull = roblox.Color3.fromRGB(table.unpack(ride.hull or { 58, 104, 150 })), trim = roblox.Color3.fromRGB(table.unpack(ride.trim or { 240, 238, 230 })), name = ride.boat, deck = ride.deck })
+for _, q in ride.boxes or {} do
+	Loader.require(env.shared.Hunter.IslandBoat).box(root:FindFirstChild("RideBoat"), keel * CF.new(q[1], ride.deck, q[2]) * CF.Angles(0, q[4], 0), q[3])
+end
 showKit(root)
 
 local Actors, Cine = env.load("Actors"), env.load("Cinematics")
 if process.env.LOW then
 	pcall(function()
-		env.load("Graphics").quality = "low"
+		env.load("Graphics").applied = "low"
 	end)
 end
 local cast, extras = {}, {}
@@ -82,7 +86,7 @@ local function person(o: any, at: any): any
 	table.insert(cast, a)
 	return a
 end
-local where = { crossing = keel * CF.new(0, ride.deck, -4), tide = CF.new(60, 5, 700), wings = CF.new(138, 60, -60), home = CF.new(60, 5, 812), away = CF.new(60, 5, 812) }
+local where = { stair = CF.new(-56, 34, 396), grey = CF.new(10, 10, 640), crossing = keel * CF.new(0, ride.deck, -4), tide = CF.new(60, 5, 700), wings = CF.new(138, 60, -60), home = if ISLE == "jeju" then CF.new(0, 8, 768) else CF.new(60, 5, 812), away = if ISLE == "jeju" then CF.new(0, 8, 768) else CF.new(60, 5, 812) }
 local me = person({ name = "Tester", preset = "commander", weapon = { base = "moonlit_katana", stars = 4 }, rank = 6, class = "assassin" }, where[FILM])
 local players = { env.services.Players.LocalPlayer }
 local function body(a: any): any
@@ -127,11 +131,12 @@ Cine.configure({
 		return { cutscenes = "full" }
 	end,
 })
-local data = { kind = "islandFilm", film = FILM, story = "saltwind", title = F.title, sub = F.sub, kicker = F.kicker, rank = 6, hold = F.seconds, origin = { 0, 0, 0 }, boat = { keel.X, keel.Y, keel.Z }, bench = true }
+local data = { kind = "islandFilm", film = FILM, story = ISLE, title = F.title, sub = F.sub, kicker = F.kicker, rank = 6, hold = F.seconds, origin = { 0, 0, 0 }, boat = { keel.X, keel.Y, keel.Z }, bench = true }
 -- (the end: WHO=ros,birk,min lived; MORE=n others)
 if FILM == "home" or FILM == "away" then
-	data.who, data.more, data.light, data.bell = string.split(process.env.WHO or "ros,birk,min,maud,tilda,hollis,corin", ","), tonumber(process.env.MORE or "6"), true, true
-	data.sub = string.format(F.sub, 51)
+	data.who, data.more, data.light, data.bell = string.split(process.env.WHO or (if ISLE == "jeju" then "baek,boram,ko,oh,pil,sun,yuna" else "ros,birk,min,maud,tilda,hollis,corin"), ","), tonumber(process.env.MORE or "6"), true, true
+	data.sub = string.format(F.sub, if ISLE == "jeju" then 18 else 51)
+	data.sixth, data.cloud = process.env.SIXTH ~= "0", process.env.CLOUD ~= "0"
 end
 local moments = {}
 for k = 0, 11 do
@@ -144,6 +149,10 @@ if #args > 2 then
 	end
 end
 table.sort(moments)
+if FILM == "grey" then
+	local q = T.grey.girl
+	data.girl = { q[1], I.land().floor(q[1], q[2]), q[2] } -- (the server says how high she stands)
+end
 print("plays", Cine.play(data))
 local cur = Cine.current()
 assert(cur, "nothing plays")

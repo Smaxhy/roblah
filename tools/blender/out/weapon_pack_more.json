@@ -1,0 +1,322 @@
+{
+"caretakers_broom": {
+"tris": 962,
+"parts": 5,
+"boxes": 10
+},
+"bowl_of_small_light": {
+"tris": 708,
+"parts": 6,
+"boxes": 8
+},
+"umbrella_broken": {
+"tris": 580,
+"parts": 4,
+"boxes": 11
+},
+"rake_hands": {
+"tris": 648,
+"parts": 8,
+"boxes": 14
+},
+"door_slightly_used": {
+"tris": 857,
+"parts": 10,
+"boxes": 14
+},
+"giants_rolling_pin": {
+"tris": 768,
+"parts": 5,
+"boxes": 9
+},
+"forked_slingshot": {
+"tris": 626,
+"parts": 6,
+"boxes": 10
+},
+"good_kettle": {
+"tris": 720,
+"parts": 5,
+"boxes": 8
+},
+"goose_herds_crook": {
+"tris": 522,
+"parts": 6,
+"boxes": 9
+},
+"fence_post": {
+"tris": 768,
+"parts": 5,
+"boxes": 7
+},
+"gleaners_cradle": {
+"tris": 558,
+"parts": 5,
+"boxes": 7
+},
+"street_lid": {
+"tris": 1866,
+"parts": 8,
+"boxes": 11
+},
+"bent_street_sign": {
+"tris": 660,
+"parts": 6,
+"boxes": 12
+},
+"fairground_sparkler": {
+"tris": 1392,
+"parts": 5,
+"boxes": 7
+},
+"padlock_flail": {
+"tris": 1142,
+"parts": 8,
+"boxes": 10
+},
+"antler_axe": {
+"tris": 1132,
+"parts": 7,
+"boxes": 14
+},
+"skiff_anchor": {
+"tris": 1784,
+"parts": 8,
+"boxes": 14
+},
+"nave_candlestick": {
+"tris": 1538,
+"parts": 6,
+"boxes": 12
+},
+"wardrobe_shears": {
+"tris": 1432,
+"parts": 12,
+"boxes": 14
+},
+"field_guide": {
+"tris": 960,
+"parts": 14,
+"boxes": 14
+},
+"toadstool_parasol": {
+"tris": 2034,
+"parts": 7,
+"boxes": 14
+},
+"mainspring_bow": {
+"tris": 3068,
+"parts": 17,
+"boxes": 14
+},
+"lantern_on_a_chain": {
+"tris": 3176,
+"parts": 11,
+"boxes": 14
+},
+"bell_jelly_lamp": {
+"tris": 2244,
+"parts": 9,
+"boxes": 12
+},
+"first_key": {
+"tris": 3224,
+"parts": 8,
+"boxes": 14
+},
+"fair_mallet": {
+"tris": 696,
+"parts": 6,
+"boxes": 14
+},
+"flagpole_lance": {
+"tris": 592,
+"parts": 6,
+"boxes": 10
+},
+"pot_lids": {
+"tris": 1174,
+"parts": 6,
+"boxes": 9
+},
+"skipping_rope": {
+"tris": 678,
+"parts": 6,
+"boxes": 9
+},
+"chalk_glove": {
+"tris": 1976,
+"parts": 20,
+"boxes": 14
+},
+"wing_mirror": {
+"tris": 456,
+"parts": 6,
+"boxes": 5
+},
+"harbor_cutlass": {
+"tris": 968,
+"parts": 8,
+"boxes": 14
+},
+"icicle_dagger": {
+"tris": 894,
+"parts": 5,
+"boxes": 12
+},
+"chainring_stars": {
+"tris": 2064,
+"parts": 5,
+"boxes": 6
+},
+"heron_quill": {
+"tris": 1136,
+"parts": 5,
+"boxes": 14
+},
+"kite_bow": {
+"tris": 824,
+"parts": 12,
+"boxes": 14
+},
+"three_small_slimes": {
+"tris": 1346,
+"parts": 14,
+"boxes": 14
+},
+"suitcase_buckler": {
+"tris": 1972,
+"parts": 13,
+"boxes": 14
+},
+"snow_shovel": {
+"tris": 760,
+"parts": 7,
+"boxes": 13
+},
+"acorn_beads": {
+"tris": 1644,
+"parts": 6,
+"boxes": 8
+},
+"ceiling_lamp": {
+"tris": 1264,
+"parts": 7,
+"boxes": 14
+},
+"rainline": {
+"tris": 1856,
+"parts": 7,
+"boxes": 9
+},
+"school_slate": {
+"tris": 876,
+"parts": 11,
+"boxes": 14
+},
+"fishbone_longbow": {
+"tris": 2592,
+"parts": 9,
+"boxes": 10
+},
+"anvil_maul": {
+"tris": 1252,
+"parts": 7,
+"boxes": 11
+},
+"moth_daggers": {
+"tris": 1344,
+"parts": 13,
+"boxes": 14
+},
+"stag_katars": {
+"tris": 2104,
+"parts": 22,
+"boxes": 14
+},
+"kaleidoscope": {
+"tris": 1664,
+"parts": 11,
+"boxes": 14
+},
+"paperknife": {
+"tris": 1396,
+"parts": 10,
+"boxes": 14
+},
+"portcullis": {
+"tris": 3380,
+"parts": 14,
+"boxes": 14
+},
+"boiler_fists": {
+"tris": 5336,
+"parts": 26,
+"boxes": 14
+},
+"late_bloomer": {
+"tris": 1670,
+"parts": 11,
+"boxes": 14
+},
+"leaf_axes": {
+"tris": 888,
+"parts": 7,
+"boxes": 11
+},
+"night_shutters": {
+"tris": 2756,
+"parts": 14,
+"boxes": 14
+},
+"thin_moon": {
+"tris": 1436,
+"parts": 7,
+"boxes": 14
+},
+"near_bank": {
+"tris": 2413,
+"parts": 16,
+"boxes": 14
+},
+"far_bank": {
+"tris": 2112,
+"parts": 12,
+"boxes": 14
+},
+"organ_harp": {
+"tris": 1812,
+"parts": 5,
+"boxes": 13
+},
+"waiting_noon": {
+"tris": 2680,
+"parts": 7,
+"boxes": 14
+},
+"stopped_hour": {
+"tris": 1502,
+"parts": 6,
+"boxes": 11
+},
+"tide_and_moon": {
+"tris": 1796,
+"parts": 5,
+"boxes": 8
+},
+"tally_cleaver": {
+"tris": 1492,
+"parts": 15,
+"boxes": 14
+},
+"drawbridge": {
+"tris": 2752,
+"parts": 12,
+"boxes": 14
+},
+"grafted_branch": {
+"tris": 4604,
+"parts": 21,
+"boxes": 14
+}
+}

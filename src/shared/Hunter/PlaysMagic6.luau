@@ -47,7 +47,7 @@ PLAYS.toll = {
 }
 -- ══ stars round you ══
 PLAYS.orbits = {
-	name = "Stars round you", like = "orbit", dmg = 1.05, timing = "again", ask = "line them up",
+	name = "Stars round you", like = "orbit", dmg = 1.1, timing = "again", ask = "line them up",
 	def = {},
 	forms = {
 		orrery = { def = { range = 44, radius = 7, width = 2, duration = 6 }, words = "Three stars circle you, near, further and far, and burn what they touch. Each time they stand in one line they fire where you look. Press: they line up now." },
@@ -74,7 +74,7 @@ PLAYS.flights = {
 	name = "As many as you can loose", like = "rain", dmg = 1.05, timing = "again", ask = "press fast",
 	def = {},
 	forms = {
-		arrows = { def = { range = 44, radius = 8.5, duration = 2.6 }, words = "Shoot into the sky, as fast as you can: each press sends up another flight, eight at most. Then all of them come down, one after another." },
+		arrows = { def = { range = 44, radius = 8.5, duration = 2.6 }, words = "Up into the sky with them, as fast as you can: each press sends up another flight, eight at most. Then all of them come down, one after another." },
 	},
 }
 -- ══ a sky you load ══
@@ -90,7 +90,7 @@ PLAYS.windwall = {
 	name = "A wall of wind", like = "wave", dmg = 1.05, timing = "again", ask = "run with it",
 	def = {},
 	forms = {
-		front = { def = { range = 36, radius = 6, width = 12 }, words = "A wall of wind comes from behind you and sweeps all of them before it. Run with it: you are fast. Press, or let it run out: it breaks, and they fall." },
+		front = { def = { range = 36, radius = 6, width = 12 }, words = "A great wave comes from behind you and sweeps all of them before it. Run with it: you are fast. Press, or let it run out: it breaks, and they fall." },
 	},
 }
 
@@ -105,9 +105,9 @@ return {
 		["orbits.orrery"] = "Stars circle you. In one line they fire. Press: now.",
 		["arcway.vault"] = "Eight leaps. Press: the roof of lightning comes down.",
 		["sunrise.dawn"] = "The sun sets them alight. Press late: all of them burst.",
-		["flights.arrows"] = "Press fast: every press is one more flight of arrows.",
+		["flights.arrows"] = "Press fast: every press sends up one more flight.",
 		["overcast.skies"] = "Your blows load the sky. Press: all its bolts fall.",
-		["windwall.front"] = "A wall of wind sweeps them off. Press: it breaks.",
+		["windwall.front"] = "A great wave sweeps them off. Press: it breaks.",
 	},
 	carry = {},
 	-- which moves are which

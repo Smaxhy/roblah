@@ -46,9 +46,16 @@ local function armOf(name: string, level: string): { [number]: { any } }?
 	if have ~= nil then
 		return have or nil
 	end
-	arms = arms or require(script.Parent:WaitForChild("WeaponSolids"))
-	local file = arms[name]
 	local home = script.Parent:FindFirstChild("WeaponSolids")
+	if arms == nil then
+		arms = table.clone(require(script.Parent:WaitForChild("WeaponSolids")))
+		-- (the second pack's, in an index of their own)
+		local more = home and home:FindFirstChild("More")
+		for id, page in if more then (require :: any)(more) else {} do
+			arms[id] = page
+		end
+	end
+	local file = arms[name]
 	local page = file and home and home:FindFirstChild(string.format("Arms%02d", file))
 	local list = page and solids().of((require :: any)(page), name)
 	local out: any = false

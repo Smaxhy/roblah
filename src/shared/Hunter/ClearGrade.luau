@@ -7,6 +7,8 @@
 		ClearGrade.BONUS[letter]          share of the clear's crystals on top (S half again)
 		ClearGrade.streak(n)              share for clearing n in a row without a fall
 		ClearGrade.FIRST                  the first Gate of a rank in a life: its crystals times this, again
+		ClearGrade.TOGETHER               so many Gates in one evening with a friend beside you: the last of them
+		                                  pays this share on top, once an evening (server/HunterLive/WithFriends)
 ]]
 local ClearGrade = {}
 
@@ -15,6 +17,7 @@ ClearGrade.NEED = { S = 0.86, A = 0.68, B = 0.5, C = 0.3, D = 0 }
 ClearGrade.BONUS = { S = 0.5, A = 0.3, B = 0.15, C = 0.05, D = 0 }
 ClearGrade.FIRST = 2
 ClearGrade.STREAK = { each = 0.05, most = 0.5 }
+ClearGrade.TOGETHER = { gates = 3, share = 1, gap = 3 * 3600, again = 16 * 3600 }
 -- a fair time: a hall's fight and walk, and the boss's (tests/scaling_check: 2 to 4 minutes)
 ClearGrade.HALL, ClearGrade.BOSS = 70, 190
 

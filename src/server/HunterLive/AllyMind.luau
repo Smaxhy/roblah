@@ -611,6 +611,30 @@ function Mind.install(C: any): any
 		return true
 	end
 
+	-- ── a healer, when the fight is over: beside whoever is worst off, hands out, till they're well again ──
+	function M.tend(st: any, r: any, pos: Vector3, at: Vector3, self_: boolean, now: number): boolean
+		if not st.still then
+			return false
+		end
+		r.rest = nil
+		if not self_ and flat(at - pos).Magnitude > 7 then
+			M.go(r, at + unit(pos - at) * 4.5, 18, now)
+			return true
+		end
+		if not self_ and M.face(r, pos, at, now) then
+			return true
+		end
+		if r.doing ~= "mend" then
+			M.stop(r)
+			r.hum:MoveTo(pos)
+			r.doing = "mend"
+			r.model:SetAttribute("DoingAt", workspace:GetServerTimeNow())
+			r.model:SetAttribute("Doing", "mend")
+		end
+		r.doingUntil = now + 1
+		return true
+	end
+
 	-- ── standing about ──
 	function M.stop(r: any)
 		if r.doing then
@@ -865,18 +889,22 @@ function Mind.install(C: any): any
 	end
 	M.heldBy = heldBy
 	-- (what the Tanker goes for: a boss, else the toughest near the lead)
-	function M.biggest(st: any, r: any): any
+	-- (but: the biggest after this one, of those who aren't right at you)
+	function M.biggest(st: any, r: any, but: any?): any
 		local best, bs = nil, 0
 		for _, q in roster(r.dungeon) do
 			local m = q.m
-			if m.hum.Health > 0 and not m.unaware and flat(q.p - st.at).Magnitude < 44 and math.abs(q.p.Y - st.at.Y) < 14 then
+			local off = flat(q.p - st.at).Magnitude
+			if m.hum.Health > 0 and not m.unaware and off < 44 and math.abs(q.p.Y - st.at.Y) < 14 and (but == nil or m ~= but and off > 11) then
 				local s = m.hum.MaxHealth * (if m.boss then 100 elseif m.mid then 20 elseif m.elite then 4 else 1) * (if m == r.big then 1.3 else 1)
 				if s > bs then
 					best, bs = m, s
 				end
 			end
 		end
-		r.big = best
+		if but == nil then
+			r.big = best
+		end
 		return best
 	end
 	-- one of a hall's pack: how much further off than it is this one counts, for one of your party

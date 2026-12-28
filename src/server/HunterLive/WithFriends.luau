@@ -8,6 +8,9 @@
 	                 over a friend, their dot on the map). Only to friends: nobody else's screen has it
 	  CALL HERE      asks a friend to come to you; their yes brings them (frCall, frAnswer)
 	  GO THERE       to them, or in beside them if they are in a Gate (frGo)
+	  TO A GATE      a press has brought you beside a friend in the street: one card asks whether the two of
+	                 you want a Gate. The taxi takes you there, its card opens, and your friend has their
+	                 JOIN line (frGate). Once in a while for each friend, never while they are at a Gate
 	  JOIN           you step up to a Gate and each friend gets one line. Pressed while you stand there:
 	                 they are put next to you and go in with you. Pressed after: they come in beside you,
 	                 as long as the boss's door is shut (frJoin; server/HunterLive/GateAccess says atGate)
@@ -24,10 +27,16 @@
 		F.backTo(player, session) -> { id, name, line, gate? }?      what their title's first button says
 		F.way(player, other) -> words, go?     where that friend is, and whether one press (frGo) takes you there
 		F.near(player) -> { name }             the friends a press takes you to: the title's WITH FRIENDS says so
-		WithFriends.clean(data)            as a save is opened: Data.lastWith = { id, name, t }
+		F.goal(player) -> string                       the evening's goal in one sentence, while it is to be had
+		F.evening(player, inst) -> { n, of, pay }?     a Gate won with a friend beside them: the how manieth of this
+		                                   evening's three, and whether it pays (ClearHaul won, once a Gate)
+		WithFriends.clean(data)            as a save is opened: Data.lastWith = { id, name, t }, and
+		                                   Data.evening = { n, t, paid } (so many Gates, the last one, the last pay)
 ]]
 
 local Players = game:GetService("Players")
+
+local Grade = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("ClearGrade")) :: any
 
 local WithFriends = {}
 
@@ -46,10 +55,20 @@ WithFriends.TUNE = {
 	most = 8,
 	with = 120, -- studs: this near each other, they are playing together
 	last = 1800, -- seconds the friend they were with last is somebody to go back to
+	offer = 600, -- seconds before "a Gate together?" is asked again beside the same friend
 	farAgain = 20, -- seconds between two looks for that friend on other servers, while the title asks
 }
--- the friend they were with last, as a save is opened: that, or nothing
+-- the friend they were with last, and the evening's Gates, as a save is opened: those, or nothing
 function WithFriends.clean(data: any)
+	local e = data.evening
+	if e ~= nil then
+		local function when(v: any): number?
+			v = tonumber(v)
+			return if v and v == v and v >= 0 and v <= os.time() + 60 then math.floor(v) else nil
+		end
+		local n, t = type(e) == "table" and tonumber(e.n) or nil, type(e) == "table" and when(e.t) or nil
+		data.evening = if n and n == n and t then { n = math.clamp(math.floor(n), 0, Grade.TOGETHER.gates - 1), t = t, paid = when(e.paid) } else nil
+	end
 	local w = data.lastWith
 	if w == nil then
 		return
@@ -127,7 +146,11 @@ function WithFriends.install(L: any): any
 
 	-- ── who is a friend (Roblox is asked once for each two, in the background) ──
 	local known: { [string]: { yes: boolean?, at: number, busy: boolean? } } = {}
+	-- (Studio's own test players, numbered -1 and -2, are nobody's friends on Roblox: there they are each other's)
 	local function friends(a: any, b: any): boolean
+		if a.UserId < 0 and b.UserId < 0 then
+			return true
+		end
 		local lo, hi = math.min(a.UserId, b.UserId), math.max(a.UserId, b.UserId)
 		local k = lo .. "/" .. hi
 		local r = known[k]
@@ -167,7 +190,42 @@ function WithFriends.install(L: any): any
 		return out
 	end
 
+	-- ── three Gates in one evening ──
+	-- (the goal, in one sentence, as friends come together; had already: what else a party is good to know)
+	local function had(p: any): boolean
+		local session = S.sessions[p]
+		local e = session and session.profile and session.profile.Data and session.profile.Data.evening
+		local paid = type(e) == "table" and tonumber(e.paid) or nil
+		return paid ~= nil and os.time() - paid < Grade.TOGETHER.again
+	end
+	function F.goal(p: any): string
+		return if had(p) then " In a Gate everyone gets their own drops."
+			else string.format(" Win %d Gates together tonight for extra crystals.", Grade.TOGETHER.gates)
+	end
+	function F.evening(p: any, inst: any): any
+		local session = S.sessions[p]
+		local data = session and session.profile and session.profile.Data
+		local with = false
+		for q, st in inst.players do
+			with = with or (q ~= p and st ~= "fled" and q.Parent ~= nil and F.may(p, q))
+		end
+		if not data or not with then
+			return nil
+		end
+		local T3, now = Grade.TOGETHER, os.time()
+		local e = if type(data.evening) == "table" then data.evening else {}
+		local paid = tonumber(e.paid)
+		if paid and now - paid < T3.again then
+			return nil -- (this evening's is had)
+		end
+		local n = (if now - (tonumber(e.t) or 0) < T3.gap then tonumber(e.n) or 0 else 0) + 1
+		local pay = n >= T3.gates
+		data.evening = { n = if pay then 0 else n, t = now, paid = if pay then now else paid }
+		return { n = n, of = T3.gates, pay = pay or nil }
+	end
+
 	-- ── one party at once ──
+	F.toldOf = setmetatable({}, { __mode = "k" }) :: any -- (who has read that they are one party with a friend)
 	local function say(p: any, text: string)
 		S.pushTo(p, { notice = { key = "friendparty", level = "say", tone = "good", icon = "tab.crew", text = text } })
 	end
@@ -196,8 +254,10 @@ function WithFriends.install(L: any): any
 				end
 				C.gather(if crew then crew.leader else q.UserId, { q.UserId, p.UserId }, p.UserId)
 				if crewOf(p) then
-					say(p, "You and " .. nameOf(q) .. " are one party.")
-					say(q, nameOf(p) .. " is in your party.")
+					-- (and what the evening is for. server/Together has such a line for a party made by asking)
+					say(p, "You and " .. nameOf(q) .. " are one party." .. F.goal(p))
+					say(q, nameOf(p) .. " is in your party." .. F.goal(q))
+					F.toldOf[p], F.toldOf[q] = true, true
 					break
 				end
 			end
@@ -360,18 +420,15 @@ function WithFriends.install(L: any): any
 		end
 		local res = S.handlers.meetFriend(p, session, { uid = q.UserId })
 		if type(res) == "table" and res.ok and not res.toast then
-			res.toast = "You're with " .. nameOf(q) .. "."
+			if F.offer(p, session, q) then
+				res.asked = true -- (the card says who they are with)
+			else
+				res.toast = "You're with " .. nameOf(q) .. "."
+			end
 		end
 		return res
 	end
 
-	-- ── calling a friend over ──
-	local calls: { [any]: { [any]: number } } = setmetatable({}, { __mode = "k" }) :: any -- [who is called][by whom] = when
-	local refused: { [any]: { [any]: number } } = setmetatable({}, { __mode = "k" }) :: any
-	local function mark(t: any, a: any, b: any, v: number?)
-		t[a] = t[a] or setmetatable({}, { __mode = "k" })
-		t[a][b] = v
-	end
 	local function mate(p: any, uid: any): (any, any)
 		local q = here(uid)
 		if not q or q == p then
@@ -380,6 +437,61 @@ function WithFriends.install(L: any): any
 			return nil, no("You can only do that with a friend.")
 		end
 		return q, nil
+	end
+
+	-- ── beside a friend, and now? ──
+	-- (two friends stood in the street, no Gate open near them, and nothing said what to do: tests watched 25 seconds
+	-- of it. The taxi goes to one, and opens one when there is none)
+	local offered: { [any]: { [number]: number } } = setmetatable({}, { __mode = "k" }) :: any
+	local function hunts(p: any): boolean
+		local life = lifeOf(p)
+		return not not (life and life.alive and life.flags.licensed and life.age >= 12)
+	end
+	-- the card goes to the one who came, instead of "You're with Kai." -> was it sent?
+	function F.offer(p: any, session: any, q: any): boolean
+		local now, mine = os.clock(), offered[p] or {}
+		if now - (mine[q.UserId] or -math.huge) < T.offer or not L.walking[p] or not hunts(p) or not hunts(q) or tied(p, session) or not F.free(q) or F.waits(q) then
+			return false
+		end
+		mine[q.UserId] = now
+		offered[p] = mine
+		event:FireClient(p, { gateOffer = { u = q.UserId, n = nameOf(q), goal = if had(p) then nil else Grade.TOGETHER.gates } })
+		return true
+	end
+	function S.handlers.frGate(p, session, payload)
+		local q, bad = mate(p, type(payload) == "table" and payload.uid)
+		if bad then
+			return bad
+		end
+		local N = L.gates and L.gates.next
+		local why = if not hunts(p) then "You need your Hunter licence first." else tied(p, session)
+		if why then
+			return no(why)
+		elseif inGate(p) then
+			return no("You're in a Gate.")
+		elseif not N or not S.handlers.hwTravel then
+			return no("No Gate is open for you right now.")
+		elseif F.waits(q) or instOf(q) then
+			return S.handlers.frJoin(p, session, payload) -- (they have found one meanwhile: that one)
+		end
+		stepOut(p)
+		N.rode[p] = nil
+		local res = S.handlers.hwTravel(p, session, { to = "gate" })
+		local inc = N.rode[p]
+		if type(res) ~= "table" or not res.ok or not inc then
+			return res or no("The taxi didn't come. Try again.")
+		end
+		-- (its card is what there is to read there: the taxi's own words would lie over it)
+		N.card(p, inc)
+		return { ok = true }
+	end
+
+	-- ── calling a friend over ──
+	local calls: { [any]: { [any]: number } } = setmetatable({}, { __mode = "k" }) :: any -- [who is called][by whom] = when
+	local refused: { [any]: { [any]: number } } = setmetatable({}, { __mode = "k" }) :: any
+	local function mark(t: any, a: any, b: any, v: number?)
+		t[a] = t[a] or setmetatable({}, { __mode = "k" })
+		t[a][b] = v
 	end
 	function S.handlers.frCall(p, _session, payload)
 		local q, bad = mate(p, type(payload) == "table" and payload.uid)
@@ -447,6 +559,12 @@ function WithFriends.install(L: any): any
 	local function free(p: any): boolean
 		local session = S.sessions[p]
 		return session ~= nil and tied(p, session) == nil and not inGate(p) and not dueling(p)
+	end
+	F.free = free
+	-- do they stand at a Gate, waiting for whoever comes along?
+	function F.waits(p: any): boolean
+		local d = doors[p]
+		return d ~= nil and os.clock() - d.at <= T.door
 	end
 	local function line(to: any, by: any, rank: any, inside: boolean)
 		local r = math.clamp(math.floor(tonumber(rank) or 1), 1, 6)

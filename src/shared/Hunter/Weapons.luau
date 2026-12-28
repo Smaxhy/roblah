@@ -51,7 +51,8 @@ Weapons.STARS = {
 Weapons.STAT_NAMES = { strength = "Strength", agility = "Agility", intelligence = "Intelligence", vitality = "Vitality", willpower = "Mana", charisma = "Charisma", luck = "Luck" }
 Weapons.SHINY = { mult = 1.45, heads = 6, rarity = "legendary" }
 -- what comes out of a Gate: the stars (weights), and the chance it's shiny
-Weapons.ODDS = { stars = { 81, 16, 3 }, shiny = 1 / 95 }
+-- (place: that it is one of the weapons only that kind of place has, where there is one near its rank)
+Weapons.ODDS = { stars = { 81, 16, 3 }, shiny = 1 / 95, place = 0.35 }
 
 -- canon's six Hunter classes (the class a family leans to)
 Weapons.CLASSES = { "fighter", "mage", "assassin", "tanker", "ranger", "healer" }
@@ -671,6 +672,20 @@ for _, w in MoreWeapons.LIST do
 	table.insert(Weapons.list, w)
 	table.insert(Weapons.MORE, w.id)
 end
+-- the Gate arms (Hunter/WeaponsGate: data only), many of them kept by one kind of place (`place`)
+local GateWeapons = require(script.Parent:WaitForChild("WeaponsGate")) :: any
+Weapons.PLACE = {} -- [theme] = { the weapons only that kind of place has }
+for _, w in GateWeapons.LIST do
+	table.insert(Weapons.list, w)
+	if GateWeapons.BUFFS[w.id] then
+		w.named = true
+		table.insert(Weapons.MORE, w.id)
+	end
+	for _, theme in w.place or {} do
+		Weapons.PLACE[theme] = Weapons.PLACE[theme] or {}
+		table.insert(Weapons.PLACE[theme], w)
+	end
+end
 
 Weapons.byId = {}
 for _, w in Weapons.list do
@@ -925,6 +940,9 @@ Weapons.NAMED_BUFFS = {
 for id, nb in MoreWeapons.BUFFS do
 	Weapons.NAMED_BUFFS[id] = nb
 end
+for id, nb in GateWeapons.BUFFS do
+	Weapons.NAMED_BUFFS[id] = nb
+end
 for id, nb in Weapons.NAMED_BUFFS do
 	local w = Weapons.byId[id]
 	if w then
@@ -960,6 +978,16 @@ end
 function Weapons.classOf(base: string?): string?
 	local w = base and Weapons.byId[base]
 	return if w then w.class else nil
+end
+-- the kind of place that keeps a weapon to itself, in words ("a giant's house"), or nil
+function Weapons.keptBy(id: string?): string?
+	local base = id and Weapons.parse(id)
+	local w = base and Weapons.byId[base]
+	return if w and w.place then w.where else nil
+end
+-- (nobody in the city has one to sell: one of a kind, or kept by one kind of place)
+function Weapons.sold(w: any): boolean
+	return not w.unique and not w.place
 end
 -- an element's colour (Color3), or its deep/light shade
 function Weapons.elementColor(element: string?, shade: string?): Color3
@@ -1110,7 +1138,7 @@ function Weapons.gearList(): { any }
 					unique = not (w.price and st.stars == 1 and not shiny),
 					minAge = 12, -- (a licence at twelve: what a Hunter wins or buys, a Hunter can hold)
 					rarity = if shiny then (if st.stars >= 3 then "unreal" else "legendary") else st.rarity,
-					desc = w.desc .. " (" .. Weapons.GRADES[w.grade] .. "-grade " .. (if w.element ~= "none" then string.lower(Weapons.ELEMENTS[w.element].name) .. " " else "") .. string.lower(fam.name) .. ")",
+					desc = w.desc .. (if w.where then " It only turns up in " .. w.where .. "." else "") .. " (" .. Weapons.GRADES[w.grade] .. "-grade " .. (if w.element ~= "none" then string.lower(Weapons.ELEMENTS[w.element].name) .. " " else "") .. string.lower(fam.name) .. ")",
 					clash = clash,
 					fight = if next(fight) then fight else nil,
 					look = { kind = fam.kind, color = w.c[1] },
@@ -1193,16 +1221,27 @@ function Weapons.gearList(): { any }
 end
 
 -- a drop: which weapon (by Gate rank, weighted to grades near it) at what rarity.
--- rng(n) -> 1..n, roll() -> [0, 1). opts: { minStars, shinyBoost }
+-- rng(n) -> 1..n, roll() -> [0, 1). opts: { minStars, shinyBoost, luck, theme }
+-- (theme: the kind of place it lay in. Where a kind of place has weapons of its own, Weapons.PLACE, it
+-- may be one of those; nowhere else has them)
 function Weapons.roll(rank: number, rng: (number) -> number, roll: () -> number, opts: any?): (string, number, boolean)
 	opts = opts or {}
 	local pool, weights = {}, {}
 	for _, w in Weapons.list do
 		local gap = math.abs(w.grade - rank)
-		if gap <= 1 and not w.unique then
+		if gap <= 1 and not w.unique and not w.place then
 			table.insert(pool, w.id)
 			table.insert(weights, if gap == 0 then 3 else 1)
 		end
+	end
+	local own = {}
+	for _, w in Weapons.PLACE[opts.theme or ""] or {} do
+		if math.abs(w.grade - rank) <= 1 then
+			table.insert(own, w.id)
+		end
+	end
+	if #own > 0 and roll() < Weapons.ODDS.place then
+		pool, weights = own, table.create(#own, 1)
 	end
 	local total = 0
 	for _, wt in weights do

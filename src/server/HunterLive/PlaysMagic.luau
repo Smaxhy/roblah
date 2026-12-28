@@ -898,4 +898,6 @@ return function(R: { [string]: (any, any, string) -> () }, T: any)
 	;(require(script.Parent:WaitForChild("PlaysMagic4")) :: any)(R, T, M)
 	;(require(script.Parent:WaitForChild("PlaysMagic5")) :: any)(R, T, M)
 	;(require(script.Parent:WaitForChild("PlaysMagic6")) :: any)(R, T, M)
+	;(require(script.Parent:WaitForChild("PlaysMagic7")) :: any)(R, T, M)
+	;(require(script.Parent:WaitForChild("PlaysMagic8")) :: any)(R, T, M)
 end

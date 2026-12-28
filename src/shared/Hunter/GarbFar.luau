@@ -33,6 +33,16 @@ local function pack(): any
 			return (require :: any)(script.Parent:FindFirstChild("GarbPack"))
 		end)
 		index = if ok and type(idx) == "table" then idx else {}
+		-- (and the second pack's: tools/blender/garb/make.py --more)
+		local ok2, more = pcall(function()
+			return (require :: any)((script.Parent:FindFirstChild("GarbPack") :: any):FindFirstChild("More"))
+		end)
+		if ok2 and type(more) == "table" and index.far then
+			index = { pieces = index.pieces, far = table.clone(index.far) }
+			for name, row in more.far do
+				index.far[name] = row
+			end
+		end
 	end
 	return index
 end

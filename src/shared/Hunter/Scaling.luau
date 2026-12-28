@@ -294,6 +294,19 @@ function Scaling.landed(amount: number, rank: number, up: number?, weight: numbe
 	local most = soft(amount, knee, knee)
 	return if rank <= 5 then math.min(most, Scaling.RANKED_MOST) else most
 end
+-- ALL OF ONE CAST ON ONE FOE. The shares of a move's hits come to a little over one when everything goes right,
+-- and so do their ceilings: with the best gear there is and every die a crit, an A-rank who never rose landed
+-- 100,568 with one cast of Thousand Knives. RANKED_MOST is the lid of that sum too; nobody but such a Hunter
+-- comes near it. had: what this cast has landed on each foe so far (a table of the cast's own) -> what lands
+function Scaling.whole(had: { [any]: number }, who: any, amount: number, rank: number, up: number?): number
+	if rank > 5 or (up or 0) > 0 then
+		return amount
+	end
+	local was = had[who] or 0
+	local got = math.min(amount, math.max(1, Scaling.RANKED_MOST - was))
+	had[who] = was + got
+	return got
+end
 
 -- ── MOVES THAT KEEP WORKING (fields, storms, constructs, whole hosts) ──
 -- one hit of such a move (ab: as this Hunter casts it; base: Hunter/Abilities' own). What all of

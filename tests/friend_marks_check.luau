@@ -20,7 +20,10 @@ for _, device in { "pc", "phone" } do
 	local env = Stage.new({ device = device })
 	env.load("UI", "Theme").apply({ style = "hunter" })
 	local Notices = env.load("Notices")
-	local sent = {}
+	local sent, finished = {}, {}
+	Notices.finish = function(key)
+		table.insert(finished, key)
+	end
 	Notices.send = function(n)
 		table.insert(sent, n)
 	end
@@ -159,6 +162,14 @@ for _, device in { "pc", "phone" } do
 		end
 	end
 	check(long <= 64, "few words, and they wait while you fight", long)
+	-- beside a friend, and now?
+	fire({ gateOffer = { u = 2, n = "Kai", goal = 3 } })
+	local o = sent[4]
+	check(o and o.title == "YOU'RE WITH KAI" and o.actions[1].text == "TO A GATE" and #o.text <= 64, "beside a friend in the street: a Gate together?", o and o.text)
+	o.actions[1].onClick()
+	check(calls[#calls][1] == "frGate" and calls[#calls][2] == 2, "one press, and the server's taxi takes them")
+	fire({ gateMate = { u = 2, n = "Kai", r = "C" } })
+	check(finished[#finished] == o.key, "he has found one himself: his line takes its place", finished[#finished])
 	-- gone
 	fire({ mates = {} })
 	env.run(0.3, 30)

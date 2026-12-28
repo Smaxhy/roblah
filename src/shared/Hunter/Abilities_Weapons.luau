@@ -447,6 +447,11 @@ arts("parasol", "wind", {
 	{ "canopy", "Shade Canopy", "T", 2, "dome", "Open it wide; everyone under it is safe.", { element = "holy" } },
 })
 
+-- ══ A FALLEN MONARCH'S OWN: for any class, while what it left behind is held or worn (Hunter/Invasion/Regalia) ══
+for _, set in (require(script.Parent:WaitForChild("Invasion"):WaitForChild("Regalia")) :: any).MOVES do
+	table.insert(sets, set)
+end
+
 return {
 	groups = { { id = "weapon", name = "Weapon Arts", kind = "weapon" } },
 	sets = sets,

@@ -92,6 +92,7 @@ local function finish(id: any, sting: string)
 	end
 	S.done[id] = true
 	S.boss, S.fight = nil, nil
+	-- (whatever fight was on is over: the piece at its end is not cut short by it)
 	Music.scene(Music.QUIET)
 	Music.sting(sting)
 end
@@ -115,15 +116,20 @@ end
 local function inGate(g: any, look: any, now: number): string
 	local Sc = Score()
 	local state = g.state
-	if state == "won" or state == "cleared" then
-		gateWon(g)
-		return Music.QUIET
-	elseif state == "lost" then
-		finish(g.id, "lose")
-		return Music.QUIET
-	elseif state == "fled" or S.done[g.id] then
-		return Music.QUIET
+	-- (its end has its own piece; then the walk again, for as long as you are still in there: the
+	-- hoard to pick up, the way out)
+	local over = state == "won" or state == "cleared" or state == "lost" or state == "fled"
+	if over then
+		if state == "lost" then
+			finish(g.id, "lose")
+		elseif state ~= "fled" then
+			gateWon(g)
+		end
+		S.boss, S.fight = nil, nil
+		return if g.kind == "duel" then Music.QUIET else Sc.walk(g.theme, g.kind, nil)
 	end
+	-- (carried out and back in: the same Gate goes on, and so does its music)
+	S.done[g.id] = nil
 	if S.gate ~= g.id then
 		S.gate, S.boss, S.fight = g.id, nil, nil
 	end
@@ -242,6 +248,12 @@ local function eventCue(now: number): string?
 end
 
 local function outside(look: any, now: number): string
+	-- (the Monarch Invasion says itself what fits it: client/Invasion/Song)
+	local inv = script.Parent:FindFirstChild("Invasion")
+	local own = inv and (require(inv) :: any).cue()
+	if own then
+		return own
+	end
 	local name = eventCue(now)
 	if name then
 		return name

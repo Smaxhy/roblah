@@ -442,7 +442,7 @@ Rig.run(h, function()
 			h.wait(3)
 			-- (the way out, as a player takes it; the results come with the end)
 			local btn = h.find("MyLife")
-			check(btn ~= nil and h.visible(btn) and btn.Text == "BACK TO MY LIFE" and h.find("Continue") ~= nil and h.find("Continue").Text == "STAY IN THE CITY", how .. ": the results say BACK TO MY LIFE beside STAY IN THE CITY", btn and btn.Text)
+			check(btn ~= nil and h.visible(btn) and btn.Text == "BACK TO MY LIFE" and h.find("Continue") ~= nil and h.find("Continue").Text == (if how == "won" then "LEAVE THE GATE" else "STAY IN THE CITY"), how .. ": the results say BACK TO MY LIFE beside the other way on", btn and btn.Text)
 			local t = 0
 			home("a Gate " .. how, function()
 				h.press("MyLife")

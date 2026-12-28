@@ -526,16 +526,29 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local k = d.k or 1
 			local c = if k % 4 == 1 then P.hue elseif k % 4 == 2 then P.hue:Lerp(P.accent, 0.5) else P.accent
 			local across = V(-I.dir.Z, 0, I.dir.X)
-			local wide = 6.6 - 0.8 * (k % 4)
+			local big = if I.slot == "G" then 2.4 else 1 -- (as wide as the street, with a row of pipes at each end)
+			local wide = (6.6 - 0.8 * (k % 4)) * big
 			local cf = CFrame.lookAt(g + UP * 0.32, g + UP * 0.32 + I.dir)
-			local plate = T.solid({ Name = "Key", Size = V(wide, 0.5, 1.5), CFrame = cf * F(0, 0.7, 0), Color = c:Lerp(WHITE, 0.15), Material = Enum.Material.Metal }, d.left or 8)
+			local plate = T.solid({ Name = "Key", Size = V(wide, 0.5, 1.5 * (big * 0.6 + 0.4)), CFrame = cf * F(0, 0.7, 0), Color = c:Lerp(WHITE, 0.15), Material = Enum.Material.Metal }, d.left or 8)
 			K.tween(plate, 0.16, { CFrame = cf }, Enum.EasingStyle.Back)
 			local parts = { plate }
 			-- (lit along both edges, a stud at each end)
 			for s = -1, 1, 2 do
-				local off = I.dir * s * 0.8
+				local off = I.dir * s * 0.8 * (big * 0.6 + 0.4)
 				table.insert(parts, T.bar(g + off - across * wide / 2 + UP * 0.4, g + off + across * wide / 2 + UP * 0.4, 0.14, c, d.left or 8, NEON))
 				table.insert(parts, T.solid({ Name = "Pin", Shape = Enum.PartType.Ball, Size = V(0.42, 0.42, 0.42), CFrame = F(g + across * s * (wide / 2 - 0.5) + UP * 0.55), Color = P.hot, Material = NEON }, d.left or 8))
+			end
+			if big > 1 then
+				for s = -1, 1, 2 do
+					for j = 1, if low() then 1 else 3 do
+						local foot = g + across * s * (wide / 2 + j * 1.5)
+						local tall = 4 + j * 2.6 + (k % 4) * 1.4
+						local pipe = T.bar(foot, foot + UP * 0.2, 0.8 - j * 0.1, if j == 2 then P.hot else c, d.left or 8, NEON, 0.1)
+						table.insert(parts, pipe)
+						local full = pipe.Size
+						K.tween(pipe, 0.22 + j * 0.05, { Size = V(full.X, full.Y, tall), CFrame = CFrame.lookAt(foot + UP * tall / 2, foot + UP * tall, I.dir) }, Enum.EasingStyle.Back, nil, 0.04 * j)
+					end
+				end
 			end
 			local h = T.stand(d, "key" .. (k % 4), parts, d.left or 8)
 			h.cf = cf
@@ -563,7 +576,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 						h.untilT = os.clock() + 0.3
 					end
 					X.ring(P, g, I.radius * 0.45)
-					toss(d, I, g, I.radius * 0.35, if low() then 1 else 3, 1)
+					toss(d, I, g, I.radius * 0.35, if low() then 1 elseif I.slot == "G" then 5 else 3, 1)
 				end)
 			end
 			allMended(I, 0.7)

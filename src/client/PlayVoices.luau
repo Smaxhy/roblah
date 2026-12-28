@@ -176,6 +176,7 @@ Voices.VOICES = {
 		hawk = { { "flier.flap", 0.6 }, { "ab.whoosh", 0.5, 1.3 } }, dive = { { "#hit", 0.9 } }, charge = { { "beast.growl", 0.9 }, { "ab.whoosh.big", 0.7 } }, meet = { { "#boom", 1 } },
 	},
 	march = {
+		plant = { { "ab.whoosh.big", 0.8, 0.7 }, { "earth.quake", 0.8, 1, 0.2 }, { "gate.swoosh", 0.4, 0.8, 0.1 } }, arrive = { { "metal.clang", 0.45, 1.1 }, { "ab.release", 0.35 } },
 		ride = { { "ab.whoosh.big", 0.7, 0.8 }, { "earth.rumble", 0.5 } }, join = { { "ab.dash", 0.5 } }, heap = { { "metal.clang", 0.6 }, { "#boom", 0.7 } },
 		form = { { "metal.clang", 0.5, 0.8 }, { "ab.release.heavy", 0.5 } }, push = { { "#hit", 0.35 } }, charge = { { "ab.whoosh.big", 0.8 }, { "earth.rumble", 0.6 } },
 		gate = { { "gate.down", 0.8, 0.8 }, { "arcane.morph", 0.5 } }, rank = { { "gate.swoosh", 0.6 }, { "metal.clang", 0.35, 0.9 } }, salute = { { "#boom", 1 }, { "blade.draw", 0.7 } },
@@ -369,6 +370,71 @@ Voices.VOICES = {
 	windwall = {
 		wall = { { "wind.burst", 1, 0.6 }, { "ab.whoosh.big", 0.8, 0.7 } }, sweep = { { "ab.whoosh", 0.4 } }, ["break"] = { { "ab.boom", 1 }, { "wind.burst", 0.8, 0.8, 0.02 } },
 	},
+	flood = {
+		rise = { { "ab.whoosh.big", 0.8, 0.6 }, { "@charge", 0.5 } }, drain = { { "ab.whoosh.big", 0.9, 0.6 }, { "void.suck", 0.5, 1.2 } }, gulp = { { "@explosion", 1 }, { "ab.boom", 0.8, 0.9, 0.03 } },
+	},
+	whiteout = {
+		blow = { { "wind.burst", 0.9, 0.8 }, { "@charge", 0.4 } }, ice = { { "frost.shatter", 0.45, 1.3 } }, wind = { { "ab.whoosh", 0.12, 0.8 } }, gust = { { "wind.burst", 1, 0.6 }, { "ab.whoosh.big", 0.6 } }, shatter = { { "frost.shatter", 1, 0.8 }, { "@explosion", 0.7 } },
+	},
+	icepeak = {
+		peak = { { "earth.rumble", 0.9 }, { "@nova", 0.8 }, { "frost.shatter", 0.4, 0.8, 0.1 } }, slide = { { "ab.debris", 0.9, 0.8 }, { "ab.whoosh.big", 0.6, 0.7 } }, crack = { { "ab.crack", 0.9, 0.8 } },
+		["break"] = { { "frost.shatter", 1, 0.7 }, { "ab.boom", 1, 0.8, 0.02 }, { "ab.debris", 0.6, 1, 0.08 } },
+	},
+	runes = {
+		open = { { "arcane.morph", 0.8, 0.7 }, { "@charge", 0.4 } }, write = { { "ab.proc.mark.set", 0.6 } }, rune = { { "@impact", 0.7 }, { "ab.proc.chain", 0.5 } }, last = { { "@explosion", 1 }, { "ab.boom", 1, 0.8, 0.03 } },
+	},
+	circles = {
+		open = { { "arcane.morph", 0.8 }, { "arcane.shimmer", 0.6, 0.8, 0.2 } }, echo = { { "@beam", 0.4, 1.3 } }, copy = { { "ab.proc.echo", 0.8 }, { "arcane.shimmer", 0.5, 1.2 } }, aim = { { "ab.charge", 0.8, 0.8 } },
+		fire = { { "@beam", 1, 0.8 }, { "ab.release.heavy", 0.9 }, { "ab.boom", 0.8, 0.9, 0.05 } },
+	},
+	rink = {
+		freeze = { { "@nova", 0.7 }, { "frost.shatter", 0.4, 1.2, 0.05 } }, knock = { { "earth.scrape", 0.4, 1.6 }, { "#hit", 0.4 } }, bump = { { "#hit", 0.6, 0.9 } }, crack = { { "ab.crack", 0.8, 1.1 } },
+		["break"] = { { "frost.shatter", 1, 0.8 }, { "@explosion", 0.6 }, { "ab.debris", 0.5, 1, 0.05 } },
+	},
+	liverod = {
+		storm = { { "ab.nova", 0.6, 0.6 }, { "earth.rumble", 0.6, 0.7 } }, strike = { { "@impact", 0.8 }, { "ab.proc.chain", 0.4 } }, call = { { "ab.charge", 0.8, 0.7 } },
+		great = { { "@explosion", 1 }, { "ab.boom", 1, 0.8, 0.02 }, { "ab.debris", 0.5, 1, 0.08 } },
+	},
+	pools = {
+		clouds = { { "ab.nova", 0.4, 0.6 }, { "@charge", 0.4 } }, drop = { { "ab.whoosh", 0.16, 1.4 } }, pool = { { "@impact", 0.22, 1.2 } }, boil = { { "ab.charge", 0.6, 0.8 } }, burst = { { "@explosion", 1 }, { "ab.boom", 0.6, 1.1, 0.03 } },
+	},
+	mountain = {
+		hang = { { "earth.rumble", 0.9, 0.7 }, { "@charge", 0.4 } }, over = { { "ab.whoosh", 0.1, 0.6 } }, fall = { { "ab.whoosh.big", 1, 0.6 } }, land = { { "ab.boom", 1, 0.6 }, { "@explosion", 0.8 }, { "ab.debris", 0.9, 0.8, 0.06 } },
+		split = { { "ab.crack", 1, 0.7 } }, burst = { { "ab.boom", 1, 0.8 }, { "ab.debris", 1, 0.9, 0.04 } },
+	},
+	whitesky = {
+		white = { { "ab.nova", 0.6, 1.2 }, { "@charge", 0.4 } }, strike = { { "@impact", 0.7 } }, blind = { { "ab.charge", 0.8, 1.2 } }, down = { { "@explosion", 1 }, { "ab.boom", 1, 0.9, 0.02 } },
+	},
+	constellation = {
+		night = { { "arcane.morph", 0.6, 0.6 } }, star = { { "arcane.shimmer", 0.7, 1.2 }, { "ab.proc.mark.set", 0.4 } }, figure = { { "arcane.shimmer", 0.8, 0.8 }, { "ab.charge", 0.5, 1.2 } }, falls = { { "@explosion", 1 }, { "ab.boom", 0.8, 1, 0.03 } },
+	},
+	leafpage = {
+		page = { { "arcane.morph", 0.7, 1.1 }, { "ab.whoosh.big", 0.4, 0.6 } }, drift = { { "ab.whoosh", 0.08, 1.2 } }, land = { { "@nova", 0.7 }, { "ab.whoosh.big", 0.5, 0.8 } }, turn = { { "ab.whoosh.big", 0.9, 0.9 } }, flung = { { "@explosion", 0.9 }, { "ab.boom", 0.5, 1.1, 0.03 } },
+	},
+	twinsuns = {
+		rise = { { "earth.rumble", 0.6, 1.1 }, { "@charge", 0.6 } }, meet = { { "@explosion", 1 }, { "ab.boom", 1, 0.7, 0.02 } },
+	},
+	bellows = {
+		stand = { { "ab.whoosh.big", 0.5, 0.6 } }, blow = { { "ab.whoosh.big", 0.8, 0.8 }, { "@beam", 0.6 } }, burn = { { "@impact", 0.5 } },
+	},
+	horizon = {
+		shot = { { "ab.release.heavy", 0.9 }, { "ab.whoosh.big", 0.6, 1.4 } }, line = { { "ab.charge", 0.7, 0.8 } }, back = { { "ab.whoosh.big", 1, 0.6 }, { "ab.boom", 0.9, 0.8, 0.1 } }, through = { { "#hit", 0.6 } },
+	},
+	skycrack = {
+		shot = { { "ab.release.heavy", 0.7 }, { "frost.shatter", 0.6, 0.7, 0.24 } }, bolt = { { "@impact", 0.9 } }, breaks = { { "ab.crack", 1, 0.6 } }, shards = { { "frost.shatter", 1, 0.6 }, { "@explosion", 0.9 }, { "ab.boom", 0.7, 0.9, 0.12 } },
+	},
+	ninth = {
+		eight = { { "arcane.morph", 0.6, 1.3 }, { "@charge", 0.4 } }, spear = { { "ab.whoosh", 0.4, 1.4 }, { "#hit", 0.4, nil, 0.12 } }, call = { { "ab.charge", 0.9, 0.7 } }, ninth = { { "ab.release.heavy", 0.8 }, { "@explosion", 1, nil, 0.1 }, { "ab.boom", 1, 0.8, 0.12 } },
+	},
+	icecrown = {
+		crown = { { "@nova", 0.8 }, { "frost.shatter", 0.4, 0.8, 0.06 } }, close = { { "earth.scrape", 0.8, 0.8 }, { "frost.shatter", 0.5, 1 } }, ring = { { "ab.crack", 0.8, 1 } }, burst = { { "frost.shatter", 1, 0.7 }, { "@explosion", 0.8 }, { "ab.boom", 0.6, 1, 0.03 } },
+	},
+	gusts = {
+		gale = { { "wind.burst", 0.6, 1.2 } }, gust = { { "wind.burst", 1, 0.8 }, { "ab.whoosh.big", 0.6 } }, bump = { { "#hit", 0.6, 0.8 } }, still = { { "ab.whoosh", 0.3, 0.7 } },
+	},
+	spearline = {
+		throw = { { "ab.release.heavy", 0.7 }, { "ab.whoosh.big", 0.5, 1.2 } }, stand = { { "@impact", 0.9 }, { "ab.boom", 0.4, 1.2 } }, line = { { "ab.proc.chain", 0.2 } }, back = { { "ab.whoosh.big", 0.9, 1.1 }, { "@beam", 0.6 } }, caught = { { "@explosion", 0.7 } },
+	},
 	turnover = {
 		stand = { { "earth.rumble", 0.45 }, { "chain.clink", LIGHT, 1.4 } }, sand = { { "earth.scrape", 0.25, 1.4 } }, turn = { { "ab.whoosh.big", 0.6, 0.8 } }, burst = { { "@impact", 0.9, 0.8 }, { "ab.debris", 0.6, 1, 0.03 } }, gone = { { "earth.scrape", LIGHT, 0.8 } },
 	},
@@ -376,7 +442,7 @@ Voices.VOICES = {
 
 -- the beats where it lands: heard there, and as heavy as the move is
 Voices.LANDS = {
-	fall = true, burst = true, land = true, cash = true, crash = true, slam = true, smash = true, meet = true, close = true, blast = true, both = true, snap = true, burn = true, off = true,
+	fall = true, burst = true, land = true, cash = true, crash = true, slam = true, smash = true, meet = true, close = true, gulp = true, shatter = true, last = true, great = true, land = true, down = true, falls = true, flung = true, shards = true, ninth = true, back = true, blast = true, both = true, snap = true, burn = true, off = true,
 }
 
 function Voices.of(play: any, ev: any, form: any?): ({ any }?, boolean)

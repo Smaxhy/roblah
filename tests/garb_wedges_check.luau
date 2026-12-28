@@ -30,10 +30,10 @@ local LORDS = if shared.Hunter:FindFirstChild("Invasion") then { "corrow", "isau
 for i, lord in LORDS do
 	for k, class in { "fighter", "mage", "tanker", "assassin", "ranger", "healer" } do
 		if (i + k) % 3 ~= 0 then continue end
-		local base = "reg_" .. lord .. "_" .. class
+		-- (what a fallen Monarch leaves behind: Hunter/Invasion/Regalia, the ids Hunter/Accessories knows it by)
+		local base = "acc_" .. lord .. "_" .. class .. "_"
 		local look = Looks.forPerson("lord" .. i .. k, nil, { class = class, rank = 6 })
-		table.insert(people, { name = lord .. "'s " .. class, look = look, opts = { class = class, npc = true, weapon = false, crown = base .. "6",
-			accessories = { "acc_" .. base .. "_shoulders_crowned", "acc_" .. base .. "_arms_crowned", "acc_" .. base .. "_chest_crowned", "acc_" .. base .. "_legs_crowned" } } })
+		table.insert(people, { name = lord .. "'s " .. class, look = look, opts = { class = class, npc = true, weapon = false, accessories = { base .. "shoulders", base .. "arms", base .. "chest", base .. "legs" } } })
 	end
 end
 for i, class in { "fighter", "mage", "tanker", "assassin", "ranger", "healer" } do

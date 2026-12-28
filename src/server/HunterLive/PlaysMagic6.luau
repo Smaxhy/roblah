@@ -472,7 +472,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			since = 0
 			local len = H.clearDistance(me, way, ab.range)
 			local list = H.along(me, way, len, ab.width)
-			c.all(list, 0.13 + 0.15 * full, me)
+			c.all(list, 0.17 + 0.19 * full, me) -- (a line's share is also its share of the move's ceiling: Scaling.hitWeight)
 			c.say("line", { at = me, dir = way, range = len, width = ab.width, k = shots, of = full, targets = T.spotsOf(list) })
 			if shots >= 3 then
 				over = true
@@ -496,7 +496,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 					if clock() - (last_[m] or 0) > 0.6 and (took[m] or 0) < 6 then
 						last_[m] = clock()
 						took[m] = (took[m] or 0) + 1
-						c.hit(m, 0.05, p, true)
+						c.hit(m, 0.04, p, true)
 						c.say("brush", { at = H.monsterPos(m) or p, k = i })
 					end
 				end

@@ -454,16 +454,18 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 
 	-- ══ crossing: where they meet ════════════════════════════════════════════
 	ON.crossing = {
-		-- a fork of sound stands behind them, and a line on the floor half way: that is where to have them
+		-- a fork of sound stands behind them (for a spell of anything else, the second ball of light), and a line on
+		-- the floor half way: that is where to have them
 		note = function(d, I)
 			local P = K.lookOf(I)
 			local left = d.left or 3
 			local g = I.ground(I.to)
 			local parts = {}
+			local sound = I.def == nil or I.def.element == "sound"
 			for i = 1, 2 do
-				parts[i] = T.made(I, V(0.9, 7, 0.9), F(g - UP * 20), left, "double")
+				parts[i] = T.made(I, if sound then V(0.9, 7, 0.9) else V(0.7, 2.8, 0.7), F(g - UP * 20), left, "double")
 			end
-			parts[3] = T.made(I, V(1, 3.4, 1), F(g - UP * 20), left, "double")
+			parts[3] = if sound then T.made(I, V(1, 3.4, 1), F(g - UP * 20), left, "double") else T.solid({ Name = "Heart", Shape = Enum.PartType.Ball, Pal = I.pal, Size = V(2.8, 2.8, 2.8), CFrame = F(g - UP * 20), Color = P.hue, Material = NEON }, left)
 			for i = 1, 3 do
 				parts[i].Color = P.hue
 			end
@@ -485,9 +487,9 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				local base = g + UP * (3 * come - 3)
 				for k = 0, 1 do
 					local x = side * (k * 2 - 1) * (0.95 + shake)
-					s.parts[k + 1].CFrame = F(base + x + UP * 5.6)
+					s.parts[k + 1].CFrame = if sound then F(base + x + UP * 5.6) else F(base + UP * 5.4 + round(t * 3.4 + k * pi) * (2.5 + s.ring)) * A(0.5, -t * 3.4 - k * pi, 0)
 				end
-				s.parts[3].CFrame = F(base + UP * 1.4)
+				s.parts[3].CFrame = if sound then F(base + UP * 1.4) else F(base + UP * (5.4 + sin(t * 3) * 0.3))
 				putHum(look(base + UP * 5.4, way), 1.9 + s.ring * 1.2 + sin(t * 9) * 0.1, t * 2)
 				-- (where the two meet: a broken line across, half way; it moves as you do)
 				local mid = I.ground((me + g) / 2)
@@ -611,12 +613,43 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		end
 	end
 	M.handOf = handOf
+	-- (only the Hand of Command has such a hand. A gust or a clap of thunder is a wall of it, bowed the way it goes,
+	-- a smaller one before it; a crossbow sends one great bolt)
+	local function pusherOf(I: any, s: number, life: number): ({ BasePart }, (CFrame, number) -> ())
+		if I.def == nil or I.def.group == "hand_of_command" then
+			return handOf(I, s, life)
+		elseif M.flies(I) == "arrow" then
+			local bolt, put = M.dart(I, s * 1.35, life)
+			local bars, ring_ = hoopOf(12, 0.3, I.pal.glow, life, 0)
+			local list = table.clone(bolt) -- (`put` lays out every piece of its own table)
+			join(list, bars)
+			return list, function(cf: CFrame, open_: number)
+				put(cf * A(-pi / 2, 0, 0))
+				ring_(cf * F(0, 0, -1.6 * s), (1.1 + 0.9 * open_) * s, open_ * 6)
+			end
+		end
+		local parts, spots = {}, {}
+		for row, r in { { 7, 2.5, 3.1, 0 }, { 5, 1.7, 2.2, 1.1 } } do -- (how many, how wide, how tall, how far before the other)
+			for i = 1, r[1] do
+				local q = (i - (r[1] + 1) / 2) / (r[1] - 1) * 2
+				table.insert(parts, T.made(I, V(1.15, r[3] * (1.12 - math.abs(q) * 0.3), 0.6) * s, F(I.at - UP * 40), life, "petal"))
+				table.insert(spots, { sin(q * 1.15) * r[2], (1 - cos(q * 1.15)) * r[2] * 0.9 - r[4], q * 1.15, row })
+			end
+		end
+		return parts, function(cf: CFrame, open_: number)
+			local wide = 0.62 + 0.38 * open_
+			for i, p in parts do
+				local at = spots[i]
+				p.CFrame = cf * F(at[1] * s * wide, -0.5 * s, at[2] * s) * A(0, -at[3], 0) * A(-0.42, 0, 0)
+			end
+		end
+	end
 	ON.shove = {
 		push = function(d, I)
 			local P = K.lookOf(I)
 			local g, far = I.ground(I.at), d.range or 17
 			local way = K.flat(I.dir)
-			local parts, put = handOf(I, 1.75, 0.9)
+			local parts, put = pusherOf(I, 1.75, 0.9)
 			local from = I.at + UP * 2.6
 			T.stand(d, "palm", parts, 0.62, function(s, _dt, t)
 				local u = out(min(1, t / 0.4))
@@ -659,7 +692,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local time = d.time or 0.36
 			local way = K.flat(I.dir)
 			local a, b = I.at + way * 19 + UP * 3, I.to + UP * 3.4
-			local parts, put = handOf(I, 1.75, time + 0.4)
+			local parts, put = pusherOf(I, 1.75, time + 0.4)
 			T.stand(d, "fist", parts, time + 0.2, function(s, _dt, t)
 				local u = min(1, t / time)
 				-- (its palm to you, and it shuts on the way)
@@ -817,13 +850,39 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		end
 	end
 	M.ringOf = ringOf
+	-- (who throws axes sends an axe, turning over and over; a spell is a ball of its own light in a ring of splinters)
+	local function sentOf(I: any, s: number, life: number): ({ BasePart }, (CFrame, number) -> ())
+		local kind = M.flier(I)
+		if kind == "axe" then
+			local list, put = M.dart(I, s * 0.95, life)
+			return list, function(cf: CFrame, spin: number)
+				put(cf * A(0, pi / 2, spin * 0.5))
+			end
+		elseif kind ~= "shard" and kind ~= "star" then
+			return ringOf(I, s, life)
+		end
+		local parts = { T.solid({ Name = "Heart", Shape = Enum.PartType.Ball, Pal = I.pal, Size = V(1.5, 1.5, 1.5) * s, CFrame = F(I.at - UP * 40), Color = I.pal.core, Material = Enum.Material.Neon }, life) }
+		for i = 1, 6 do
+			parts[i + 1] = T.made(I, V(0.55, 1.6, 0.5) * s, F(I.at - UP * 40), life, "double")
+		end
+		local bars, put = hoopOf(10, 0.2 * s, I.pal.glow, life, 0)
+		join(parts, bars)
+		return parts, function(cf: CFrame, spin: number)
+			parts[1].CFrame = cf
+			for i = 1, 6 do
+				local a = i / 6 * 2 * pi + spin * 0.35
+				parts[i + 1].CFrame = cf * F(cos(a) * 1.6 * s, sin(a) * 1.6 * s, 0) * A(0, 0, a - pi / 2)
+			end
+			put(cf, 1.15 * s, -spin * 0.35)
+		end
+	end
 	ON.circler = {
 		go = function(d, I)
 			local P = K.lookOf(I)
 			local time = max(0.06, d.time or 0.3)
 			local h = T.held(d, "ring")
 			if not h then
-				local parts, put = ringOf(I, 1.5, 9)
+				local parts, put = sentOf(I, 1.5, 9)
 				h = T.stand(d, "ring", parts, 9, function(s, dt, t)
 					local spin = -t * 30
 					if s.own and s.since >= s.time then
@@ -1102,7 +1161,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		crash = function(d, I)
 			local P = K.lookOf(I)
 			local g, r, k = floorOf(I, I.at), I.radius, d.k or 1
-			for j = 1, 3 do
+			for j = 1, 6 do
 				T.drop(d.n, "crown" .. j, 0.12)
 			end
 			T.land(I, I.at, r, 0.7 + k * 0.1)

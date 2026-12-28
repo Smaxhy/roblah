@@ -18,6 +18,8 @@
 		Next.view(player, inst) -> { rank, word, lead?, me?, yes, others, gone? }     what that button says
 		Next.out(player, inc?)  -> boolean    out of a cleared Gate, whole, with the boss's hoard
 		Next.ride(player)       -> { ok, toast | error }     the taxi's
+		Next.rode[player]       the Gate it took them to last
+		Next.card(player, inc)  that Gate's card, as if they had walked up to it
 		Next.road(player)       out of a cleared Gate: how far the next rank is
 		Next.here(player)       -> what is in front of them, once they are put down by one
 		Next.pull(player)       -> "LEVEL 5: YOUR POWER SLOT (R) OPENS", or the streak's pay
@@ -161,8 +163,11 @@ function NextGate.install(X: any): any
 		end
 		session.gateSpot = if inc then Next.mouth(inc) else session.gateSpot
 		session.goesOn = true
-		D.leave(player)
-		session.goesOn = nil
+		local left, why = pcall(D.leave, player)
+		session.goesOn = nil -- (whatever happened: the next Gate they walk out of has its card again)
+		if not left then
+			error(why, 0)
+		end
 		local ch = player.Character
 		local h = ch and ch:FindFirstChildOfClass("Humanoid")
 		if h then
@@ -199,7 +204,9 @@ function NextGate.install(X: any): any
 		table.sort(yes)
 		table.sort(others)
 		local lead, gone = leadOf(inst, player), ahead(inst)
+		local okP, pull = pcall(Next.pull, player)
 		return {
+			pull = if okP then pull else nil, -- (what one more brings: the next level's gift, or the streak's pay)
 			rank = LETTERS[math.clamp(inc.readRank or 1, 1, 6)], word = X.danger(inc),
 			lead = if lead ~= player then nameOf(lead) else nil, me = onward[player] or nil,
 			yes = yes, others = others, gone = if gone then nameOf(gone) else nil,
@@ -246,7 +253,12 @@ function NextGate.install(X: any): any
 			if not inst.onward[player] then
 				inst.onward[player] = true
 				D.tell(inst)
-				D.tellOne(lead, { fx = "story", ends = true, who = "", line = nameOf(player) .. " is ready for the next Gate.", tone = "party" })
+				-- (said once a Gate, however often they change their mind; the leader's button has it as it stands)
+				inst.saidReady = inst.saidReady or {}
+				if not inst.saidReady[player] then
+					inst.saidReady[player] = true
+					D.tellOne(lead, { fx = "story", ends = true, who = "", line = nameOf(player) .. " is ready for the next Gate.", tone = "party" })
+				end
 			end
 			return false, string.format("You're in. %s leads: you go when they press it.", nameOf(lead)), true
 		end
@@ -322,6 +334,10 @@ function NextGate.install(X: any): any
 		return "No Gate is open for you right now. One will be soon."
 	end
 
+	Next.rode = setmetatable({}, { __mode = "k" }) :: any
+	function Next.card(player: any, inc: any)
+		X.enter(player, inc)
+	end
 	-- the taxi to a Gate: near its mouth
 	function Next.ride(player: any): any
 		local ch = player.Character
@@ -339,6 +355,7 @@ function NextGate.install(X: any): any
 		end
 		ch:PivotTo(cf)
 		root.AssemblyLinearVelocity = Vector3.zero
+		Next.rode[player] = inc
 		return { ok = true, toast = "The taxi drops you at the Gate. " .. Next.word(inc) .. "." }
 	end
 	return Next

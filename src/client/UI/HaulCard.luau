@@ -9,7 +9,7 @@
 		card:finish()      everything as it ends
 		card.done          it has all been shown
 	clear: server/HunterLive/ClearHaul.view: { grade, parts, par, seconds, streak, record, first,
-	       bonus = { grade, streak, first }, haul = { money, crystals, items = { gearId }, xpFrom, xpTo,
+	       bonus = { grade, streak, first, together }, haul = { money, crystals, items = { gearId }, xpFrom, xpTo,
 	       list = { { id?, kind, name, rank?, n, better?, wear? } } } }. No grade (you left, or lost it): the
 	       haul alone. A thing that beats what you have on (better) has EQUIP on it (UI/PutOn).
 	o: most = things shown by name (6), tall = the list scrolls inside this height
@@ -35,6 +35,18 @@ local function levelOf(xp: number): (number, number, number)
 		Progression = require((game:GetService("ReplicatedStorage") :: any):WaitForChild("LifeSim").Hunter.Progression)
 	end
 	return Progression.levelOf(xp)
+end
+-- (a weapon only this kind of place has: it says so, you can't get it anywhere else)
+local Weapons: any = nil
+local function kept(id: any): boolean
+	if type(id) ~= "string" or string.sub(id, 1, 2) ~= "w_" then
+		return false
+	end
+	if not Weapons then
+		Weapons = require((game:GetService("ReplicatedStorage") :: any):WaitForChild("LifeSim").Hunter.Weapons)
+	end
+	local ok, where = pcall(Weapons.keptBy, id)
+	return ok and where ~= nil
 end
 local function clock(s: number): string
 	return string.format("%d:%02d", math.floor(s / 60), math.floor(s) % 60)
@@ -133,6 +145,9 @@ function HaulCard.new(parent: Instance, clear: any, o: any): any
 	if (clear.streak or 0) >= 2 then
 		table.insert(words, string.format("%d in a row%s", clear.streak, if b.streak then " +" .. b.streak else ""))
 	end
+	if b.together then
+		table.insert(words, string.format("Third together +%d", b.together))
+	end
 	if #words > 0 then
 		local line = text({ Name = "Bonus", Text = table.concat(words, "  ·  "), Size = UDim2.new(1, 0, 0, 16), TextColor3 = T.teal, TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 3, ZIndex = z, Parent = root })
 		beat(1.35, 0.3, function(k)
@@ -206,9 +221,13 @@ function HaulCard.new(parent: Instance, clear: any, o: any): any
 				local name = tostring(it.name) .. (if (tonumber(it.n) or 1) > 1 then "  x" .. it.n else "")
 				-- (how much better: the second half of what the server says of it, Hunter/Opened.judge)
 				local why = if put then string.match(tostring(it.line or ""), "%.%s+(.+)$") else nil
+				local own = kept(it.id)
+				if own then
+					why = "Only this place has it" .. (if why then ".  " .. why else "")
+				end
 				local label = text({ Name = "Name", Text = name, Position = UDim2.fromOffset(high + 3, 1), Size = UDim2.new(1, if put then -high - 90 else -high - 8, if why then 0.5 else 1, if why then 1 else -2), TextColor3 = col:Lerp(T.white, 0.25), TextSize = if #name > 22 and not put then 12 else 13, TextWrapped = not why, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = slot })
+				local line = why and text({ Name = "Line", Text = why, Position = UDim2.new(0, high + 3, 0.5, 0), Size = UDim2.new(1, if put then -high - 90 else -high - 8, 0.5, -2), TextColor3 = if own then T.gold else T.green, FontFace = F.uiMedium, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = slot })
 				if put then
-					local line = why and text({ Name = "Line", Text = why, Position = UDim2.new(0, high + 3, 0.5, 0), Size = UDim2.new(1, -high - 90, 0.5, -2), TextColor3 = T.green, FontFace = F.uiMedium, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = slot })
 					local b = PutOn.button({
 						it = { id = it.id, wear = it.wear }, size = UDim2.fromOffset(80, high - 8), position = UDim2.new(1, -4, 0.5, 0), anchor = Vector2.new(1, 0.5), textSize = 14, zIndex = z + 7,
 						after = function(on: boolean)

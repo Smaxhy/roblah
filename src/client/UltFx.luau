@@ -471,7 +471,9 @@ local function stain(S: any, at: Vector3, R: number, color: Color3, tr: number, 
 	local seat = F(mid + UP * 0.03) * A(0, 0, pi / 2)
 	local thin = max(tr, 0.42)
 	local dark = max(color.R, color.G, color.B) < 0.3
-	if dark then
+	local pic = X.sprites and X.sprites("scorch", "plane")
+	if dark and not pic then
+		-- (only where the burnt patches further down can't be shown: a round has an edge like a plate)
 		solid(S, { name = "UltFloor", shape = CYL, size = V(0.05, r * 0.4, r * 0.4), cf = seat, color = color, tr = 1, t0 = t0, life = life, f = function(p, k, t)
 			local g = out3(t / 0.22) * r * 2
 			p.Size = V(0.05, g, g)
@@ -490,14 +492,16 @@ local function stain(S: any, at: Vector3, R: number, color: Color3, tr: number, 
 		end, w = clamp(R * 0.3, 1.6, 9), n = 4, least = 2, soft = true, span = 1.12, t0 = t0, life = life, a = { { 0, 0 }, { 0.08, 1 - thin }, { 0.6, (1 - thin) * 0.75 }, { 1, 0 } }, c0 = color, le = 0, b = 1 })
 	end
 	S.arc = arc
-	local pic = X.sprites and X.sprites("scorch", "plane")
 	if not pic then
 		return
 	end
 	for i = 1, num(S, 9, 2) do
 		local a = i * 2.4 + S.num
-		pic.plane("scorch", { own = S.P.me, at = at + S.way(a) * R * (0.3 + 0.62 * sqrt(S.r())) + UP * 0.05, normal = UP, delay = t0 + i * 0.02, life = life, dark = true, rot = S.r() * 360, color = color,
-			size = { { 0, 2 }, { 0.1, clamp(R * (0.4 + S.r() * 0.35), 3, 10) }, { 1, 10 } }, alpha = { { 0, 0 }, { 0.08, 0.75 }, { 0.65, 0.6 }, { 1, 0 } } })
+		-- (the first of a dark one lies right in the middle, as large as they come)
+		local mine = dark and i == 1
+		local far = 0.3 + 0.62 * sqrt(S.r())
+		pic.plane("scorch", { own = S.P.me, at = (if mine then mid else at + S.way(a) * R * far) + UP * 0.05, normal = UP, delay = t0 + i * 0.02, life = life, dark = true, rot = S.r() * 360, color = color,
+			size = { { 0, 2 }, { 0.1, clamp(R * (if mine then 1 else 0.4 + S.r() * 0.35), 3, 10) }, { 1, 10 } }, alpha = { { 0, 0 }, { 0.08, 0.75 }, { 0.65, 0.6 }, { 1, 0 } } })
 	end
 end
 -- cracks running out: dark, wide where they begin, with the element's light cooling in them
@@ -3030,6 +3034,64 @@ end
 BEAT["overcast.dark"] = BEAT["arcway.arch"]
 BEAT["overcast.drop"] = BEAT["encore.slam"]
 BEAT["windwall.break"] = BEAT["encore.slam"]
+-- (client/PlayFxMagic7's: a lake, a storm of snow, a peak of ice, a chain of runes, three circles)
+BEAT["flood.rise"] = BEAT["arcway.arch"]
+BEAT["flood.gulp"] = BEAT["encore.slam"]
+BEAT["whiteout.blow"] = BEAT["arcway.arch"]
+BEAT["whiteout.shatter"] = BEAT["encore.slam"]
+BEAT["icepeak.peak"] = function(I, _d, R)
+	due(I)
+	again(I, feet(I, I.at), R, 1)
+end
+BEAT["icepeak.break"] = BEAT["encore.slam"]
+BEAT["runes.open"] = BEAT["arcway.arch"]
+BEAT["runes.last"] = BEAT["encore.slam"]
+BEAT["circles.fire"] = BEAT["prism.white"]
+BEAT["rink.freeze"] = BEAT["arcway.arch"]
+BEAT["rink.break"] = BEAT["encore.slam"]
+BEAT["liverod.great"] = BEAT["encore.slam"]
+BEAT["pools.clouds"] = BEAT["arcway.arch"]
+BEAT["pools.burst"] = BEAT["encore.slam"]
+-- (client/PlayFxMagic8's: a mountain, a white sky, stars you set, a page, two suns, a crown of ice)
+BEAT["mountain.hang"] = BEAT["arcway.arch"]
+BEAT["mountain.land"] = BEAT["encore.slam"]
+BEAT["mountain.burst"] = function(I, _d, R)
+	again(I, feet(I, I.at), R, 1)
+end
+BEAT["whitesky.white"] = BEAT["arcway.arch"]
+BEAT["whitesky.down"] = BEAT["encore.slam"]
+BEAT["constellation.night"] = BEAT["arcway.arch"]
+BEAT["constellation.falls"] = BEAT["encore.slam"]
+BEAT["leafpage.page"] = BEAT["arcway.arch"]
+BEAT["leafpage.flung"] = BEAT["encore.slam"]
+BEAT["twinsuns.meet"] = BEAT["encore.slam"]
+BEAT["bellows.blow"] = function(I, d, _R, W)
+	if d.k == d.of then
+		I.beaten = true
+		due(I)
+		lane(I, feet(I, I.at), flat(I.dir), tonumber(d.range) or 40, W, { quick = true })
+	end
+end
+BEAT["horizon.back"] = BEAT["prism.white"]
+BEAT["skycrack.shards"] = BEAT["encore.slam"]
+BEAT["ninth.ninth"] = function(I, _d, R)
+	I.beaten = true
+	burst(I, feet(I, I.to), R * 1.4, {})
+end
+BEAT["icecrown.crown"] = BEAT["arcway.arch"]
+BEAT["icecrown.burst"] = BEAT["encore.slam"]
+BEAT["gusts.gust"] = function(I, d, R)
+	if d.k == d.of then
+		I.beaten = true
+		burst(I, feet(I, I.at), R, {})
+	elseif due(I, 0.45) then
+		again(I, feet(I, I.at), R * 0.8, 0.5)
+	end
+end
+BEAT["spearline.stand"] = function(I, _d, R)
+	due(I)
+	again(I, feet(I, I.at), R * 2, 0.8)
+end
 BEAT["orbits.stars"] = BEAT["stormeye.ring"]
 BEAT["orbits.line"] = function(I, d, _R, W)
 	due(I)

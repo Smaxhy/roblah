@@ -31,8 +31,10 @@ Rig.run("next_gate_check", { hunters = if PARTY then { { "Hana", 501, 3, "fighte
 			local c = room.layout.center
 			local out = room.layout.exitCF
 			if room.task and room.task.id == "sleepers" and out then
-				crossed += if room.state == "active" and room.task.k ~= lastK then 1 else 0
-				lastK = room.task.k
+				if room.state == "active" and room.task.k ~= lastK then -- (counted as it begins: a hall may wait a moment first)
+					crossed += 1
+					lastK = room.task.k
+				end
 				-- (in by the door, then past them to the far one)
 				t.put(p, if room.state == "active" then out.Position + out.LookVector * 8 + V3.new(0, 3, 0) else (room.layout.near or c):Lerp(c, 0.3) + V3.new(0, 3, 0))
 			else
@@ -126,28 +128,28 @@ Rig.run("next_gate_check", { hunters = if PARTY then { { "Hana", 501, 3, "fighte
 	local a = clear()
 	local ended = t.h.now()
 	check(a.state == "won", "the Gate is cleared", a.state)
+	-- (ONE way out: the owner saw two exits at the end of a Gate. The next Gate is a second answer at the same light)
 	local nxt = light("NextGate")
-	check(nxt ~= nil, "a cleared Gate has a light to the next Gate")
+	check(nxt ~= nil, "a cleared Gate has a way straight into the next Gate")
+	check(#t.named("ExitGate") == 1 and nxt ~= nil and nxt.ClassName == "ProximityPrompt" and nxt.Parent == light("ExitGate"), "at its one and only EXIT, not a second light", #t.named("ExitGate") .. ", " .. tostring(nxt and nxt.ClassName))
+	check(#t.named("WayOut") == 0 and #a.lights == 1, "and the door they came in by is gone", #t.named("WayOut") .. ", " .. #a.lights)
 	if nxt then
 		local want = a.nextGate
-		local words = nil
-		for _, d in nxt:GetDescendants() do
-			words = if d:IsA("TextLabel") then (words or "") .. d.Text .. "\n" else words
-		end
+		local words = nxt.ActionText .. "\n" .. nxt.ObjectText
 		local pull = G.next.pull(p)
-		check(words and string.find(words, "RANK", 1, true) and pull and string.find(words, pull, 1, true), "it says what it is, and what one more brings: " .. tostring(pull), words)
+		check(string.find(words, "Next Gate", 1, true) and string.find(words, "RANK", 1, true) and nxt.KeyboardKeyCode ~= a.exitPrompt.KeyboardKeyCode, "it says what it is, on a key of its own", words)
+		local view = G.next.view(p, a)
+		check(view and pull and view.pull == pull, "and the results say what one more brings: " .. tostring(pull), view and view.pull)
 		check(G.next.streak({ clears = { streak = 1 } }) == "2 IN A ROW: +5% CRYSTALS" and G.next.streak(nil) == nil, "a second in a row pays more, and says so")
 		check(want and want ~= inc and want.readRank <= 3 and want.readRank >= 2, "of about their own rank, and not this one again", want and (tostring(want.readRank) .. " " .. tostring(want == inc)))
 		check(want and (want.kind or "gate") == "gate", "and an ordinary one")
-		check(light("ExitGate") ~= nil, "and it still has its EXIT")
-		check(flat(nxt.CFrame.Position, light("ExitGate") and light("ExitGate").CFrame.Position or nxt.CFrame.Position) > 14, "clear of the EXIT light", tostring(nxt.CFrame.Position) .. " / " .. tostring(light("ExitGate") and light("ExitGate").CFrame.Position))
 		p.Character:FindFirstChildOfClass("Humanoid").Health = 5
 		hana.life.pending, hana.life.queue = nil, {}
 		since = t.mark()
-		-- (on foot: a Hunter's body parts have touch off, so the lights go by where they stand)
-		walkInto(nxt)
+		a.nextPrompt.Triggered:Fire(p)
+		wait(1.8)
 		local b = D.of(p)
-		check(b and b ~= a, "walking into it takes them straight into the next Gate")
+		check(b and b ~= a, "one press takes them straight into the next Gate")
 		check(not hana.life.battle or b, "with its own fight")
 		local hum = p.Character:FindFirstChildOfClass("Humanoid")
 		check(hum.Health >= hum.MaxHealth * 0.9, "whole again")

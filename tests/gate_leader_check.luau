@@ -13,6 +13,7 @@
 	  5. two people                        the same three ways, and the last one out closes the Gate
 	  6. a friend who doesn't lead         the same three ways: nothing changes hands
 	  7. one leader after another          the last of three brings it home
+	  8. down as the boss falls            up again beside the others, with the same pay and the boss's hoard
 	  In every case: nobody is left in a fight that is over (their life, their save, the server's list), and
 	  nobody is paid twice.
 	Exit code 1 on any failure.
@@ -281,5 +282,25 @@ Rig.run("gate_leader_check", { maxSeconds = 20000, hunters = { { "Mina", 501, 3,
 			check(toEnd(two, { mina, kai, jun }) and two.state == "won", "and clear it", two.state)
 			home(two, { mina, kai, jun })
 		end
+	end)()
+
+	print("8. down as the boss falls")
+	;(function()
+		local inst, before = start(mina, { kai, jun })
+		if not inst then
+			return
+		end
+		check(toHall(inst, #inst.rooms, { mina, kai, jun }), "all three stand in the boss's hall")
+		local m = t.mark()
+		fall(kai)
+		check(inst.players[kai.p] == "down" and not inst.done, "Kai is down, the boss is not")
+		check(toEnd(inst, { mina, jun }), "Mina and Jun finish it")
+		local ch = kai.p.Character
+		local body = ch and ch:FindFirstChildOfClass("Humanoid")
+		check(D.of(kai.p) == inst and inst.players[kai.p] == "in" and body and body.Health >= body.MaxHealth * 0.3, "Kai is on his feet beside them", tostring(inst.players[kai.p]) .. ", " .. tostring(body and body.Health))
+		local plate = paid(inst, { mina, kai, jun }, before, nil)
+		check(row(plate, kai).state == "in", "and nobody's results call him down", row(plate, kai).state)
+		check(lines(jun, m, "back up") == 0 and lines(mina, m, "back up") == 0, "no line says that somebody helped him")
+		home(inst, { mina, kai, jun })
 	end)()
 end)

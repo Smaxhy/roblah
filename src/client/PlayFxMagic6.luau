@@ -39,59 +39,93 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 	-- ══ encore: the great book ═══════════════════════════════════════════════
 	-- tall: how high its pages are. put(cf, wide, turn): cf its spine (it is read from where cf looks);
 	-- wide 1 lies open, 0 is shut; turn 0..1: a page on its way over, from right to left
+	local PAPER = Color3.fromRGB(242, 232, 208) -- art: the paper of an old book
 	local function bookOf(I: any, tall: number, life: number): ({ BasePart }, (CFrame, number, number?) -> (), any)
 		local P = K.lookOf(I)
 		local w = tall * 0.7
-		local boards = 4
-		local skin = P.deep:Lerp(BLACK, 0.15)
-		local parts, book = {}, {}
-		for i = 1, boards * 2 do
-			local p = solid("Cover", if i % 2 == 0 then "slabA" else "slabB", V(w * 1.12, tall / boards * 1.36, tall / boards * 0.52), skin:Lerp(P.hue, (i % 2) * 0.12), life)
-			book[i] = p
-			table.insert(parts, p)
+		local n = math.ceil(w / 1.5) -- (a page is so many strips of paper side by side, each leaning a little further over: it curves)
+		local strip = w / n
+		local skin = P.deep:Lerp(BLACK, 0.2)
+		local parts, paper, board, stud = {}, {}, {}, {}
+		for i = 1, n * 2 do
+			local far = ((i - 1) % n) / (n - 1)
+			paper[i] = solid("Paper", nil, V(strip * 1.06, tall, 0.5), PAPER:Lerp(P.deep, 0.24 * (1 - far) ^ 3), life, Enum.Material.Marble)
+			table.insert(parts, paper[i])
 		end
-		local spine = solid("Spine", "double", V(2.2, tall * 1.3, 2.2), skin:Lerp(BLACK, 0.3), life)
+		-- (the cover stands out all round behind them, with a stud on every corner)
+		for i = 1, 6 do
+			board[i] = solid("Cover", nil, if i % 3 == 0 then V(1.5, tall * 1.16, 0.9) else V(w * 1.08, 1.5, 0.9), skin:Lerp(P.hue, (i % 3) * 0.05), life, Enum.Material.Wood)
+			table.insert(parts, board[i])
+		end
+		for i = 1, 4 do
+			stud[i] = solid("Stud", "double", V(1.5, 2.6, 1.2), P.accent, life, Enum.Material.Metal)
+			table.insert(parts, stud[i])
+		end
+		local spine = solid("Spine", nil, V(1.5, tall * 1.18, 1.5), skin:Lerp(BLACK, 0.3), life, Enum.Material.Wood)
 		table.insert(parts, spine)
-		-- (a page: its edge, and what is written on it)
-		local function page(n: number, ink: Color3): any
+		-- (what is written on a page, and the light on its edge)
+		local function page(rows: number, edges: number, ink: Color3): any
 			local pg = { edge = {}, rows = {} }
-			for i = 1, 3 do
+			for i = 1, edges do
 				pg.edge[i] = T.bar(FAR, FAR + UP, 0.34, P.hot, life, NEON, 0)
 				table.insert(parts, pg.edge[i])
 			end
-			for i = 1, n do
+			for i = 1, rows do
 				pg.rows[i] = T.bar(FAR, FAR + UP, 0.42, ink, life, NEON, 0.05)
 				table.insert(parts, pg.rows[i])
 			end
 			return pg
 		end
-		local left, right, over = page(6, P.hue), page(6, P.hue), page(4, P.accent)
-		local function lay(pg: any, cf: CFrame, a: number, seed: number, show: boolean)
-			-- (a: 0 to the right of the spine, pi to the left; over the reader on the way)
-			local function at(r: number, y: number): Vector3
-				return if show then (cf * A(0, a, 0) * F(r, y, 0) * F(0, 0, if a > pi / 2 then 1 else -1)).Position else FAR + V(r, y, 0)
-			end
-			local h = tall * 0.47
-			T.layBar(pg.edge[1], at(0.4, h), at(w * 0.94, h))
-			T.layBar(pg.edge[2], at(w * 0.94, h), at(w * 0.94, -h))
-			T.layBar(pg.edge[3], at(w * 0.94, -h), at(0.4, -h))
-			for i, p in pg.rows do
-				local y = h * (0.92 - i * 1.7 / #pg.rows)
-				T.layBar(p, at(w * 0.14, y), at(w * (0.55 + ((i * 7 + seed) % 5) * 0.07), y))
-			end
-		end
+		local left, right, over = page(6, 1, P.hue), page(6, 1, P.hue), page(4, 3, P.accent)
+		local h = tall * 0.47
 		return parts, function(cf: CFrame, wide: number, turn: number?)
 			local b = 0.16 + (1 - wide) * (pi / 2 - 0.2)
-			for i = 1, boards * 2 do
-				local s = if i <= boards then 0 else 1
-				-- (boards one over another, behind what is written)
-				local y = (((i - 1) % boards + 0.5) / boards - 0.5) * tall
-				book[i].CFrame = cf * A(0, if s == 0 then b else pi - b, 0) * F(w * 0.52, y, if s == 0 then 1 else -1)
+			for s = 0, 1 do
+				local sign = if s == 0 then 1 else -1
+				local base = cf * F(sign * 0.5, 0, 0)
+				-- (up out of the fold towards who reads it, over, and down to the edge)
+				local x, z = 0, 0
+				local bow: { { number } } = {}
+				for i = 1, n do
+					local a = b + (0.6 - 1.2 * (i - 1) / (n - 1)) * wide
+					local dx, dz = cos(a) * strip, -sin(a) * strip
+					paper[s * n + i].CFrame = base * F(sign * (x + dx / 2), 0, z + dz / 2) * A(0, sign * a, 0)
+					bow[i] = { x + dx / 2, z + dz / 2 }
+					x += dx
+					z += dz
+				end
+				local function on(k: number, y: number, off: number): Vector3
+					local q = bow[clamp(math.floor(k * n + 0.5), 1, n)]
+					return (base * F(sign * q[1], y, q[2] - off)).Position
+				end
+				local pg = if s == 0 then right else left
+				T.layBar(pg.edge[1], (base * F(sign * x, h, z - 0.4)).Position, (base * F(sign * x, -h, z - 0.4)).Position)
+				for i, p in pg.rows do
+					local y = h * (0.92 - i * 1.7 / #pg.rows)
+					local k = if (i * 7 + s * 2) % 3 == 0 then 0.62 else 0.86
+					T.layBar(p, on(0.24, y, 0.75), on(k, y, 0.75))
+				end
+				local lid = base * A(0, sign * b, 0) * F(0, 0, 0.7)
+				board[s * 3 + 1].CFrame = lid * F(sign * w * 0.54, tall * 0.55, 0)
+				board[s * 3 + 2].CFrame = lid * F(sign * w * 0.54, -tall * 0.55, 0)
+				board[s * 3 + 3].CFrame = lid * F(sign * w * 1.04, 0, 0)
+				stud[s * 2 + 1].CFrame = lid * F(sign * w * 1.04, tall * 0.55, -0.4) * A(0, 0, sign * -0.8)
+				stud[s * 2 + 2].CFrame = lid * F(sign * w * 1.04, -tall * 0.55, -0.4) * A(0, 0, sign * 0.8)
 			end
-			spine.CFrame = cf
-			lay(right, cf, b, 1, true)
-			lay(left, cf, pi - b, 3, true)
-			lay(over, cf, b + (pi - 2 * b) * (turn or 0), 2, turn ~= nil and turn > 0 and turn < 1)
+			spine.CFrame = cf * F(0, 0, 0.9)
+			-- (the page on its way over is light, no paper)
+			local show = turn ~= nil and turn > 0 and turn < 1
+			local a = b + (pi - 2 * b) * (turn or 0)
+			local function at(r: number, y: number): Vector3
+				return if show then (cf * A(0, a, 0) * F(r, y, if a > pi / 2 then 1 else -1)).Position else FAR + V(r, y, 0)
+			end
+			T.layBar(over.edge[1], at(0.4, h), at(w * 0.94, h))
+			T.layBar(over.edge[2], at(w * 0.94, h), at(w * 0.94, -h))
+			T.layBar(over.edge[3], at(w * 0.94, -h), at(0.4, -h))
+			for i, p in over.rows do
+				local y = h * (0.92 - i * 1.7 / #over.rows)
+				T.layBar(p, at(w * 0.14, y), at(w * (0.55 + ((i * 7 + 2) % 5) * 0.07), y))
+			end
 		end, { left = left, right = right, wide = w }
 	end
 	ON.encore = {
@@ -295,7 +329,16 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			T.drop(d.n, "prism", 0.12)
 			X.dim(P, 0.35, 0.3)
 			X.beam(P, a, b, 5 + 3 * k, { hold = 0.25 })
-			-- (and the seven of them, one after another, out of it)
+			-- (the seven of them wind round it, and when it is gone a rainbow stands over where it went)
+			local side = V(-dir.Z, 0, dir.X)
+			for i = 1, 7 do
+				local q = i / 7 * 2 * pi
+				local out_ = side * cos(q) + UP * sin(q)
+				X.line(P, a + out_ * 0.6, b + out_ * 1.2, 0.5, 1.3 + k * 0.7, 0.5, { t0 = i * 0.012, grow = true, bend = (side * cos(q + 1.4) + UP * sin(q + 1.4)) * (5 + 4 * k), color = BAND[i], color1 = BAND[i]:Lerp(WHITE, 0.3), bright = 2 })
+				local wide, mid = 17 - i * 1.1 + 3 * k, I.ground(a + dir * L * 0.42)
+				X.line(P, mid - side * wide, mid + side * wide, 0.98, 0.98, 1.6, { t0 = 0.5 + i * 0.03, grow = true, bend = UP * wide * 1.15, color = BAND[i], color1 = BAND[i], bright = 1.6 })
+			end
+			-- (and a ring of each of them, one after another, out of it)
 			for i = 1, 7 do
 				local at = a + dir * (i / 7.5 * L)
 				X.later(i * 0.03, function()
@@ -332,7 +375,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			end
 			-- (what it is made of: the dust of the street, thick at its foot)
 			local grey = P.deep:Lerp(P.hue, 0.45)
-			local body = M.puffs(I, K.Q(11), 7, grey, left + 0.4, { thick = 0.8, rate = 7, tint = 0.3, tr = 0.55 })
+			local body = M.puffs(I, K.Q(11), 7, grey, left + 0.4, { thick = 0.8, rate = 7, tint = 0.3 })
 			join(parts, body)
 			local rocks = {}
 			for i = 1, 7 do
@@ -1081,18 +1124,34 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local P = K.lookOf(I)
 			local left = d.left or 3
 			local g, R = I.ground(I.to), I.radius
-			-- (a bow of light as tall as you are twice, bent back over you)
-			local parts = {}
-			for i = 1, 8 do
+			-- (a bow of light as tall as you are twice, bent back over you; who throws knives or axes has eight of
+			-- them standing open over the shoulders)
+			local parts, puts = {}, {}
+			local thrown = M.flies(I) == "knife"
+			for i = 1, if thrown then 8 else 0 do
+				local list, put_ = M.dart(I, 0.85, left + 0.3)
+				puts[i] = put_
+				for _, p in list do
+					table.insert(parts, p)
+				end
+			end
+			for i = 1, if thrown then 0 else 8 do
 				parts[i] = T.bar(FAR, FAR + UP, 0.5 - math.abs(i - 4.5) * 0.06, P.hue, left + 0.3, NEON, 0)
 			end
-			for i = 9, 10 do
+			for i = 9, if thrown then 0 else 10 do
 				parts[i] = T.bar(FAR, FAR + UP, 0.16, P.hot, left + 0.3, NEON, 0)
 			end
 			local h
 			h = T.stand(d, "bow", parts, left, function(s, dt, t)
 				s.kick = max(0, s.kick - dt * 5)
 				local come = out(min(1, t / 0.25))
+				if thrown then
+					local back = stance(I) * F(0, 1.4, 1.1)
+					for i, put_ in puts do
+						put_(back * A(0.3, 0, (i - 4.5) * 0.4 * come) * F(0, 3.2 + s.kick * 1.8 + sin(t * 3 + i) * 0.12, 0))
+					end
+					return
+				end
 				local cf = stance(I) * F(0, 1.6, -1.4) * A(1.05, 0, 0)
 				local function on(q: number): Vector3
 					local a = q * 1.15
@@ -1147,7 +1206,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			for i = 1, 6 do
 				local b = (cf * F((i - 3.5) * 2.6 + (rnd() - 0.5) * 2, 40 + rnd() * 8, -14 - rnd() * 8)).Position
 				X.line(P, a, b, 0.7, 0.12, 0.34, { t0 = i * 0.012, grow = true, fold = true, color = P.hot, color1 = P.hue, bright = 2 })
-				X.missile(P, a, b, 0.3 + i * 0.012, "arrow", { size = 1.5 })
+				X.missile(P, a, b, 0.3 + i * 0.012, M.flies(I), { size = 1.5 })
 			end
 			X.ring(P, I.ground(I.at), 3.4)
 			X.sparks(P, a, 3, { n = 5, dir = UP })
@@ -1212,7 +1271,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local dark = P.deep:Lerp(Color3.fromRGB(40, 42, 54), 0.9) -- art: a sky about to break
 			local pale = dark:Lerp(Color3.fromRGB(126, 132, 156), 0.42) -- art: the edge of a storm cloud
 			local n = K.Q(24)
-			local parts = M.puffs(I, n, 9, dark, left, { thick = 0.9, tint = 0.08, wide = r * 0.4, flat = r * 0.2, rate = 5, dark = true })
+			local parts = M.puffs(I, n, 9, dark, left, { thick = 0.9, tint = 0.08, wide = r * 0.4, flat = r * 0.2, rate = 5 })
 			local seat, skin = {}, {}
 			for i = 1, n do
 				local far = math.sqrt((i - 0.5) / n)

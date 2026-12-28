@@ -35,7 +35,7 @@ h.onError = h.onWarn
 local PlayFx = h.optional("PlayFx")
 local WEAPON = { mage = "mana_staff", healer = "willow_rod", ranger = "hunting_bow", assassin = "twin_stilettos", tanker = "stonebreaker", fighter = "crystal_longsword" }
 local out = { scenes = {}, bursts = {}, texmap = {}, layout = { cols = 3, w = 440, h = 310, words = true } }
-h.capture = true
+h.capture, h.flows = true, true
 local function P(v)
 	return { v.X, v.Y, v.Z }
 end

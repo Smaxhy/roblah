@@ -782,7 +782,7 @@ function Dungeon.install(L: any)
 		elseif inst.state == "boss" then
 			objective = "Bring down " .. (inst.boss and inst.boss.name or "the boss")
 		elseif inst.state == "won" then
-			objective = "The Gate is cleared. Take what's here. EXIT takes you out" .. (if inst.nextGate then ", NEXT GATE straight on." else ".")
+			objective = if player and D.hoardsLeft(inst, player) > 0 then "Open the boss's chest" else "Step into the EXIT light"
 		elseif inst.state == "lost" then
 			objective = "The raid is lost."
 		end
@@ -3031,6 +3031,12 @@ function Dungeon.install(L: any)
 		feign = "Some only play dead: their eyes still glow. Hit them where they lie.",
 		swarm = "The swarm missed you and lies in a heap. Hit them all at once!",
 		horn = "One of them blows a horn for help. Hit it to stop it!",
+		-- (HunterLive/PackWays2: what several of them do together)
+		volley = "All of them draw at once: step between the rings. Then they reload, and that is your moment!",
+		chain = "Two of them carry a line between them. Jump over it, or hit one of the two and it snaps.",
+		rank = "Shoulder to shoulder they charge: step out of their lanes, and hit them from behind!",
+		breath = "Its breath sweeps from one side to the other. Get behind it, and hit it when it coughs.",
+		hop = "Hop, hop, HOP: step out of its ring and it lies flat. Then hit it!",
 	}
 	function D.once(inst: any, player: Player, id: string, line: string)
 		local life = inst.lifeRefs and inst.lifeRefs[player]
@@ -4073,10 +4079,19 @@ function Dungeon.install(L: any)
 			return nil
 		end
 		local w = L.walking[player]
-		local ok, news = pcall(if said then L.haul.said else L.haul.tick, inst, player, w and w.potions)
+		local ok, news, list = pcall(if said then L.haul.said else L.haul.tick, inst, player, w and w.potions)
 		if ok and news then
 			news.fx = "got"
 			L.event:FireClient(player, news)
+			-- (with friends: the best thing of it, by its name, on the others' side too. Never money or stones)
+			local top = G.isGroup(inst) and list and list[1]
+			if top and top.kind == "item" then
+				for _, p in standing(inst) do
+					if p ~= player then
+						L.event:FireClient(p, { fx = "mateGot", name = G.nameOf(player), item = { kind = "item", id = top.id, name = top.name, rank = top.rank } })
+					end
+				end
+			end
 		elseif not ok then
 			warn("[Dungeon] the haul: " .. tostring(news))
 		end
@@ -4137,6 +4152,33 @@ function Dungeon.install(L: any)
 		return chest
 	end
 	D.spawnChest = spawnChest
+	-- where a boss's chests stand: a row across the way you came in, the first in the middle, 11 studs apart, none in a
+	-- wall and none in the way out
+	function D.hoardSpots(room: any, at: Vector3, n: number): { Vector3 }
+		local layout = room.layout
+		local c = layout.center
+		local near = layout.near or (c + Vector3.new(0, 0, layout.size.Y / 2))
+		local way = Vector3.new(near.X - c.X, 0, near.Z - c.Z)
+		way = if way.Magnitude > 1 then way.Unit else Vector3.new(0, 0, 1)
+		local side = Vector3.new(-way.Z, 0, way.X)
+		local halfX, halfZ = layout.size.X / 2 - 5, layout.size.Y / 2 - 5
+		local exit = c:Lerp(Vector3.new(near.X, c.Y, near.Z), 0.45)
+		local function good(p: Vector3): boolean
+			return math.abs(p.X - c.X) <= halfX and math.abs(p.Z - c.Z) <= halfZ and Vector3.new(p.X - exit.X, 0, p.Z - exit.Z).Magnitude >= 10
+		end
+		local out = { at }
+		for _, off in { side * 11, side * -11, side * 22, side * -22, way * -11, way * 11 } do
+			if #out >= n then
+				break
+			elseif good(at + off) then
+				table.insert(out, at + off)
+			end
+		end
+		while #out < n do -- (no room at all: they still all come)
+			table.insert(out, at + side * (4 * #out))
+		end
+		return table.move(out, 1, n, 1, {})
+	end
 	-- a Hunter opens a chest (each once): money, sometimes a weapon, sometimes a potion
 	function D.openChest(chest: any, player: Player): boolean
 		local inst = chest.inst
@@ -4200,6 +4242,10 @@ function Dungeon.install(L: any)
 			-- (a boss's hoard weapon is two stars or more)
 			result.loot = { rank = lootRank, chance = 1, minStars = if big then 2 else nil }
 			result.log ..= " And a weapon."
+		end
+		if result.loot then
+			-- (what only this kind of place keeps: Weapons.PLACE, and the things to wear of the same places)
+			result.loot.theme = inst.theme
 		end
 		local paid, whyNot = pcall(function()
 			sim:applyResult(life, result, report)
@@ -4337,22 +4383,33 @@ function Dungeon.install(L: any)
 		inst.exitPrompt = prompt
 		local led = inst.host and S.sessions[inst.host]
 		inst.outSpot = led and led.gateSpot or nil
-		local onward = D.nextLight(inst, last, ring, pad)
+		D.nextOffer(inst, ring)
+		-- (one way out, not two: the door they came in by goes)
+		if inst.portal then
+			inst.portal:Destroy()
+			inst.portal = nil
+		end
 		if D.memory then
 			local okM, err = pcall(D.memory.waits, inst, at, floorY)
 			if not okM then
 				warn("[MemoryGates] " .. tostring(err))
 			end
 		end
-		fxTo(inst, "story", { who = "", line = if onward then "The Gate is cleared. EXIT takes you out, NEXT GATE takes you straight on." else "The Gate is cleared. Walk into the EXIT light, or press EXIT, to leave.", tone = "party" })
+		-- (what to do now, one line: the chest if there is one, or the light. The plate comes after the chest)
+		local hoard = false
+		for _, chest in inst.chests or {} do
+			hoard = hoard or chest.big == true
+		end
+		fxTo(inst, "story", { who = "", line = if hoard then "The Gate is cleared. The boss's chest is yours. EXIT takes you out." else "The Gate is cleared. EXIT takes you out.", tone = "good" })
 	end
 	D.exitGate = exitGate
 
 	-- (a Red Gate is a forest of its own: server/HunterLive/RedForest, set up at the end of install)
 	local Red: any = nil
-	-- NEXT GATE (server/HunterLive/NextGate): a second light, in the middle of the room, straight
-	-- into the next Gate open to whoever led the raid. Not from a story's, a trial's or a street's.
-	function D.nextLight(inst: any, last: any, ring: BasePart, pad: BasePart): boolean
+	-- NEXT GATE (server/HunterLive/NextGate): a second answer at the one way out, straight into the next Gate open to
+	-- whoever led the raid. Not from a story's, a trial's or a street's. (It had a light of its own once, the same ring
+	-- as the EXIT in another blue: the owner saw two exits)
+	function D.nextOffer(inst: any, ring: BasePart): boolean
 		local Next = S.HunterLive and S.HunterLive.gates and S.HunterLive.gates.next
 		-- (whoever led it, or whoever is still in there)
 		local host = if inst.host and byPlayer[inst.host] == inst then inst.host else G.lead(inst)
@@ -4371,56 +4428,16 @@ function Dungeon.install(L: any)
 		if not ok or not inc then
 			return false
 		end
-		local mid, floorY = last.layout.center, last.layout.floorY or (last.layout.center.Y - 1)
-		-- (an open spot near the middle, clear of the way out and of the boss's hoard)
-		local c, far = nil, math.huge
-		local hoard = last.layout.bossSpot or mid
-		for _, s in { mid, table.unpack(last.layout.spawns or {}) } do
-			local function off(p: Vector3): number
-				return Vector3.new(s.X - p.X, 0, s.Z - p.Z).Magnitude
-			end
-			if off(ring.CFrame.Position) >= 18 and off(hoard) >= 15 and off(mid) < far then
-				c, far = s, off(mid)
-			end
-		end
-		if not c then
-			return false
-		end
 		inst.nextGate = inc
-		local color = Color3.fromRGB(110, 170, 255)
-		local ring2, pad2 = ring:Clone(), pad:Clone()
-		ring2.Name, pad2.Name = "NextGate", "NextPad"
-		ring2.CFrame = ring.CFrame + Vector3.new(c.X - ring.CFrame.X, 0, c.Z - ring.CFrame.Z)
-		pad2.CFrame = pad.CFrame + Vector3.new(c.X - pad.CFrame.X, 0, c.Z - pad.CFrame.Z)
-		ring2.Color, pad2.Color = color, color
-		local light = ring2:FindFirstChildOfClass("PointLight")
-		if light then
-			light.Color = color
-		end
-		local sign = ring2:FindFirstChildOfClass("BillboardGui")
-		local label = sign and sign:FindFirstChildOfClass("TextLabel")
-		if sign and label then
-			-- (and what one more brings, on a line of its own: the next level's gift, or the streak's pay)
-			local okP, pull = pcall(Next.pull, host)
-			sign.Size = UDim2.fromOffset(300, 82)
-			label.Size = UDim2.new(1, 0, 0, 56)
-			label.Text = "NEXT GATE\n" .. Next.word(inc)
-			if okP and pull then
-				local more = label:Clone()
-				more.Name = "Pull"
-				more.Position = UDim2.fromOffset(0, 58)
-				more.Size = UDim2.new(1, 0, 0, 24)
-				more.TextColor3 = Color3.fromRGB(255, 214, 120)
-				more.Text = pull
-				more.Parent = sign
-			end
-		end
-		local prompt = ring2:FindFirstChildOfClass("ProximityPrompt")
-		if prompt then
-			prompt.ActionText, prompt.ObjectText = "Go straight in", "Next Gate  ·  " .. Next.word(inc)
-		end
-		local spot = { at = Vector3.new(c.X, floorY, c.Z), off = {} }
-		table.insert(inst.lights, spot)
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "NextGate"
+		prompt.ActionText, prompt.ObjectText = "Go straight in", "Next Gate  ·  " .. Next.word(inc)
+		prompt.KeyboardKeyCode, prompt.GamepadKeyCode = Enum.KeyCode.J, Enum.KeyCode.DPadRight
+		prompt.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
+		prompt.UIOffset = Vector2.new(0, -78)
+		prompt.HoldDuration = 0
+		prompt.MaxActivationDistance = 16
+		prompt.RequiresLineOfSight = false
 		local going: { [Player]: boolean } = {}
 		-- (plate: pressed on the results, where the answer is read too)
 		local function on(player: Player?, plate: any, join: boolean?)
@@ -4441,13 +4458,11 @@ function Dungeon.install(L: any)
 				end
 			end)
 		end
-		spot.go, inst.goOn = on, on
-		if prompt then
-			prompt.Triggered:Connect(function(player: Player)
-				on(player)
-			end)
-		end
-		ring2.Parent, pad2.Parent = ring.Parent, pad.Parent
+		inst.goOn = on
+		prompt.Triggered:Connect(function(player: Player)
+			on(player)
+		end)
+		prompt.Parent = ring
 		inst.nextPrompt = prompt
 		return true
 	end
@@ -4464,8 +4479,19 @@ function Dungeon.install(L: any)
 			inst.goOn(player, true, join)
 		end
 	end
-	-- on to the next one: a boss's hoard they haven't opened is opened for them. Nobody loses theirs because
-	-- somebody else pressed first
+	-- on to the next one, home by the plate's button, out by the exit, the Gate closing, a lost connection: a boss's
+	-- hoard they haven't opened is opened for them. Nobody loses theirs because somebody else pressed first, or
+	-- because the results lay over it
+	-- (the boss's chests this Hunter hasn't opened yet: the results wait for them, client/UI/CombatHud stepEnding)
+	function D.hoardsLeft(inst: any, player: Player): number
+		local n = 0
+		if inst.state == "won" and inst.players[player] == "in" then
+			for _, chest in inst.chests or {} do
+				n += if chest.big and not chest.opened[player] and chest.model.Parent then 1 else 0
+			end
+		end
+		return n
+	end
 	function D.takeHoard(player: Player)
 		local inst = byPlayer[player]
 		if not inst or not inst.done or inst.state ~= "won" then
@@ -4538,6 +4564,7 @@ function Dungeon.install(L: any)
 		end
 		inst.done = true
 		inst.state = outcome
+		inst.ended = table.clone(inst.players) -- (who was there to the end, and how: going home after it is no leaving)
 		if D.seats then
 			D.seats.over(inst, outcome) -- (whoever lost the connection in here: how it ended, and their halls)
 		end
@@ -4592,8 +4619,6 @@ function Dungeon.install(L: any)
 				n += 1
 			end
 			alone = n <= 1 and not (b.allies and #b.allies > 0)
-			-- (who was alive going into the end: a life that ends here goes out through YOU DIED)
-			local aliveBefore: { [Player]: boolean } = {}
 			-- where everyone stood: their Health goes back to their life, as a share of what it holds
 			for player, st in inst.players do
 				local life = lifeOfPlayer(player)
@@ -4632,7 +4657,7 @@ function Dungeon.install(L: any)
 			end
 			local reports = Battle.finish(sim, hostLife, lives, outcome, inst.reports)
 			-- (pack.ways: through it with nobody beside you)
-			if outcome == "won" and #lives == 1 and #(inst.allies or {}) == 0 and sim.pack.ways then
+			if outcome == "won" and n == 1 and #(inst.allies or {}) == 0 and sim.pack.ways then
 				pcall(sim.pack.ways.deed, hostLife, "alone")
 			end
 			local gone = {}
@@ -4652,8 +4677,9 @@ function Dungeon.install(L: any)
 					end
 					res.battleDone = life.battleDone or { outcome = outcome }
 					res.dungeonDone = { outcome = outcome }
-					if aliveBefore[player] and not life.alive and L.fell then
-						-- (the life ended in here: YOU DIED first, then the life's own end)
+					if not life.alive and L.fell then
+						-- (whoever is still on this list came in alive, and who bled out before this has left it:
+						-- the life ended in here. YOU DIED first, then the life's own end)
 						table.insert(gone, player)
 						L.fell(player, session, nil, "dungeon", res)
 					else
@@ -4691,6 +4717,9 @@ function Dungeon.install(L: any)
 		end
 		if S.fightOver and inst.host then
 			S.fightOver(inst.host.UserId) -- (all of them can be asked along again: server/Battles)
+		end
+		if outcome == "won" and not inst.storyDef then
+			G.upAtEnd(inst)
 		end
 		G.clearMarks(inst)
 		-- the end as the camera sees it (the cinematics client): the boss room, cleared or lost
@@ -4774,6 +4803,13 @@ function Dungeon.install(L: any)
 	end
 
 	local function destroy(inst: any)
+		if inst.done then
+			for player in table.clone(inst.players) do
+				if byPlayer[player] == inst then
+					D.takeHoard(player)
+				end
+			end
+		end
 		instances[inst.id] = nil
 		for _, room in inst.rooms do
 			for _, m in room.monsters or {} do
@@ -5577,6 +5613,7 @@ function Dungeon.install(L: any)
 			-- still standing in a Gate that is over: they leave it for the next one
 			was = wasWalking[player]
 			-- (straight on to the next one: the card for this one waits for them outside)
+			D.takeHoard(player)
 			local card = gotCard(old, player)
 			if card then
 				L.event:FireClient(player, card)
@@ -5620,6 +5657,7 @@ function Dungeon.install(L: any)
 		end
 		if inst.done then
 			-- (the Gate is cleared, or lost: just going home)
+			D.takeHoard(player)
 			inst.players[player] = nil
 			putOutside(player)
 			if not D.anyoneIn(inst) then
@@ -5929,6 +5967,9 @@ function Dungeon.install(L: any)
 
 	function D.left(player: Player)
 		local inst = byPlayer[player]
+		if inst and inst.done then
+			D.takeHoard(player)
+		end
 		-- (the connection is gone, and somebody else is still up in there: they go on)
 		if inst and not inst.done and not inst.forest and G.isGroup(inst) and G.dropped(inst, player) then
 			byPlayer[player] = nil
@@ -6870,6 +6911,7 @@ function Dungeon.install(L: any)
 		end)
 		return if ok2 and type(n2) == "string" then n2 else "A Hunter"
 	end
+	G.nameOf = nameOf
 	local function rootPos(player: any): Vector3?
 		local ch = player and player.Character
 		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -6924,6 +6966,35 @@ function Dungeon.install(L: any)
 			end
 		end
 	end
+	-- the best thing they found in there. Asked for every Hunter by every Hunter: looked up once a second
+	function G.bestOf(inst: any, p: any): any
+		inst.bests = inst.bests or {}
+		local b = inst.bests[p]
+		if L.haul and byPlayer[p] == inst and (not b or os.clock() - b.at > 1) then
+			local ok, haul = pcall(L.haul.now, inst, p)
+			local top = ok and haul and haul.list and haul.list[1]
+			b = { at = os.clock(), v = if top and top.kind == "item" then { name = top.name, rank = top.rank } else b and b.v }
+			inst.bests[p] = b
+		end
+		return b and b.v
+	end
+	-- SAY THANKS on the results: once a Gate, to everybody who was in it
+	function D.thank(player: Player)
+		local inst = byPlayer[player]
+		inst = if inst and inst.done and G.isGroup(inst) then inst else nil
+		if not inst or (inst.thanks and inst.thanks[player]) then
+			return
+		end
+		inst.thanks = inst.thanks or {}
+		inst.thanks[player] = true
+		for _, p in inst.recOrder or {} do
+			if p ~= player and p.Parent and inst.ended and inst.ended[p] then
+				-- (the results say it by the name; without them, one line)
+				L.event:FireClient(p, { fx = "story", ends = true, who = "", line = nameOf(player) .. " says thanks.", tone = "party" })
+			end
+		end
+		tell(inst)
+	end
 	function G.results(inst: any, viewer: any): { any }
 		local list = {}
 		for _, p in inst.recOrder or {} do
@@ -6934,7 +7005,9 @@ function Dungeon.install(L: any)
 				kills = r.kills, dealt = math.floor(r.dealt), taken = math.floor(r.taken),
 				money = r.money, chests = r.chests, crystals = r.crystals, weapons = r.weapons, potions = r.potions,
 				xp = r.xp, downs = r.downs, revives = r.revives,
-				state = inst.players[p] or (if D.seats and D.seats.away(inst, p) then "away" elseif r.fell then "fell" else "gone"),
+				state = inst.players[p] or (inst.ended and inst.ended[p]) or (if D.seats and D.seats.away(inst, p) then "away" elseif r.fell then "fell" else "gone"),
+				best = G.bestOf(inst, p), -- (their best find, by its name)
+				thanks = (inst.thanks and inst.thanks[p] and p ~= viewer) or nil,
 				-- (carried: the share of the pay they keep, in %)
 				carried = if c then math.floor(c.share * 100 + 0.5) else nil,
 				bonus = r.bonus,
@@ -7270,7 +7343,7 @@ function Dungeon.install(L: any)
 		inst.players[player] = "fled"
 	end
 	-- a teammate gets them back on their feet (where they fell, a share of their Health)
-	local standUp: (inst: any, downed: Player, at: Vector3, byName: string, helper: Player?, share: number?) -> boolean
+	local standUp: (inst: any, downed: Player, at: Vector3, byName: string?, helper: Player?, share: number?) -> boolean
 	function D.revive(helper: Player, downed: Player): boolean
 		local inst = byPlayer[downed]
 		if not inst or inst.done or helper == downed or byPlayer[helper] ~= inst then
@@ -7329,7 +7402,7 @@ function Dungeon.install(L: any)
 	D.instanceOf = function(id: any): any
 		return instances[id]
 	end
-	standUp = function(inst: any, downed: Player, at: Vector3, byName: string, helper: Player?, share: number?): boolean
+	standUp = function(inst: any, downed: Player, at: Vector3, byName: string?, helper: Player?, share: number?): boolean
 		local session = S.sessions[downed]
 		if not session then
 			return false
@@ -7343,6 +7416,9 @@ function Dungeon.install(L: any)
 		if not ch then
 			inst.players[downed] = "down"
 			return false
+		end
+		if byPlayer[downed] ~= inst then
+			return false -- (out of it while their body was being made)
 		end
 		G.unmark(inst, downed)
 		inst.players[downed] = "in"
@@ -7363,15 +7439,34 @@ function Dungeon.install(L: any)
 			G.note(inst, helper, { revives = 1 })
 			deed(helper, "helped")
 		end
-		fxTo(inst, "revived", { player = downed.UserId, by = if helper then helper.UserId else nil, name = nameOf(downed), byName = byName, at = v3t(at) })
+		fxTo(inst, "revived", { player = downed.UserId, by = if helper then helper.UserId else nil, name = nameOf(downed), byName = byName, over = (byName == nil) or nil, at = v3t(at) })
 		-- (the two of them have it as "Kai helped you up" and "Kai is back on their feet")
 		for p in inst.players do
-			if p ~= downed and p ~= helper and p.Parent and byPlayer[p] == inst then
+			if byName and p ~= downed and p ~= helper and p.Parent and byPlayer[p] == inst then
 				L.event:FireClient(p, { fx = "story", who = "", line = string.format("%s helped %s back up.", byName, nameOf(downed)), tone = "party" })
 			end
 		end
 		tell(inst)
 		return true
+	end
+
+	-- THE BOSS IS DEAD, and somebody still lies on the floor: they get up beside the others. The win is theirs too,
+	-- and nobody could help them any more (a Gate that is over has no prompts)
+	function G.upAtEnd(inst: any)
+		for player, st in table.clone(inst.players) do
+			if st == "down" and player.Parent and byPlayer[player] == inst then
+				local mk = inst.marks and inst.marks[player]
+				local at = (mk and mk.Position) or rootPos(player) or inst.layout.entry.Position
+				task.spawn(function()
+					local ok, up = pcall(standUp, inst, player, at)
+					if ok and up and inst.ended then
+						inst.ended[player] = "in"
+					elseif not ok then
+						warn("[Dungeon] getting up at the end: " .. tostring(up))
+					end
+				end)
+			end
+		end
 	end
 
 	-- LEAVING ALONE: the others are told; the one who left gets their own results
@@ -7691,6 +7786,10 @@ function Dungeon.install(L: any)
 			out.npcHelp = alliesUp(inst) > 0 or nil
 		end
 		out.loan = inst.done and inst.loans and inst.loans[player] or nil
+		if inst.done then
+			local left = D.hoardsLeft(inst, player)
+			out.hoard = if left > 0 then left else nil
+		end
 		if inst.done and inst.nextGate then
 			local okN, nx = pcall(S.HunterLive.gates.next.view, player, inst) -- (NEXT GATE on the results)
 			out.next = if okN then nx else nil
@@ -7754,6 +7853,7 @@ function Dungeon.install(L: any)
 		end
 		if inst.done then
 			out.results = G.results(inst, player)
+			out.thanked = (inst.thanks and inst.thanks[player]) or nil
 		end
 	end
 
@@ -7925,12 +8025,29 @@ function Dungeon.install(L: any)
 		if room.kind == "boss" or inst.at >= #inst.rooms then
 			local endBoss = inst.boss
 			rewardCrystals(inst, room.layout.bossSpot or at, math.floor((3 + inst.rank) * (if inst.kind == "red" then RED.crystals else 1)), floorY)
-			-- (an enchanted boss, a raid boss, the Double Dungeon's last floor: the long game counts
-			-- them; an enchanted boss leaves its own hoard, rarer)
+			-- WHAT THE BOSS LEAVES, side by side where it stood, before the win is told (the results wait for them): its
+			-- hoard in the middle, and beside it an enchanted boss's own, rarer; Bigger Game's second; a Double Dungeon's
+			-- Hollow Cache; a Red Gate's Red Hoard. Each Hunter's own to open
+			local hoards: { any } = { false }
+			if endBoss and not endBoss.mid and endBoss.enchanted then
+				table.insert(hoards, "enchanted")
+			end
+			if inst.kind == "double" then
+				table.insert(hoards, "hollow")
+			end
+			if inst.kind == "red" then
+				table.insert(hoards, "red")
+			end
+			if inst.powers and L.powers.has(inst, "game") then
+				table.insert(hoards, false)
+			end
+			for i, spot in D.hoardSpots(room, room.layout.bossSpot or at, #hoards) do
+				pcall(spawnChest, inst, spot, floorY, true, hoards[i] or nil)
+			end
+			-- (an enchanted boss, a raid boss, the Double Dungeon's last floor: the long game counts them)
 			if endBoss and not endBoss.mid then
 				if endBoss.enchanted then
 					countAll(inst, "enchanted")
-					pcall(spawnChest, inst, (room.layout.bossSpot or at) + Vector3.new(12, 0, 0), floorY, true, "enchanted")
 				end
 				if endBoss.raidBoss then
 					countAll(inst, "raidBosses")
@@ -7940,17 +8057,7 @@ function Dungeon.install(L: any)
 				countAll(inst, "doubleBosses")
 			end
 			finish(inst, "won")
-			pcall(spawnChest, inst, room.layout.bossSpot or at, floorY, true)
-			if inst.powers and L.powers.has(inst, "game") then
-				pcall(spawnChest, inst, (room.layout.bossSpot or at) + Vector3.new(-12, 0, 0), floorY, true) -- (Bigger Game: its second)
-			end
-			-- (a Double Dungeon walked out of: the Hollow Cache, each Hunter's own to open)
-			if inst.kind == "double" then
-				pcall(spawnChest, inst, (room.layout.bossSpot or at) + Vector3.new(0, 0, 12), floorY, true, "hollow")
-			end
-			-- (a Red Gate lived through: the Red Hoard, each Hunter's own to open)
 			if inst.kind == "red" then
-				pcall(spawnChest, inst, (room.layout.bossSpot or at) + Vector3.new(0, 0, 12), floorY, true, "red")
 				countAll(inst, "redGates")
 			end
 			return

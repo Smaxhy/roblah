@@ -75,6 +75,13 @@ Rig.run("gate_back_check", { maxSeconds = 20000, hunters = { { "Mina", 501, 3, "
 		check(h.saved.Player_501.life.gateSeat ~= nil, "her place is written on her life")
 		check(R.toHall(inst, 3, { kai, jun }), "they are in hall 3 by the time she is back")
 		R.again(mina)
+		-- (a crystal of the hall before may lie right where she comes in: picked up, it is loot of the fight and no
+		-- pay for the way back, so none lies there now)
+		for _, c in require("./loader").globals.workspace:GetDescendants() do
+			if c.Name == "ManaCrystal" then
+				c:Destroy()
+			end
+		end
 		local b = title(mina)
 		check(b and b.gate == true and b.name == "Kai" and string.find(b.line, "hall 3 of " .. #inst.rooms, 1, true) ~= nil, "her title says GO BACK TO KAI, and where they are", b and (b.name .. ": " .. b.line))
 		local m = t.mark()
@@ -310,6 +317,9 @@ Rig.run("gate_back_check", { maxSeconds = 20000, hunters = { { "Mina", 501, 3, "
 
 	print("9. a friend out in the city")
 	;(function()
+		-- (Jun came out of that Gate too and stood about in the street: a friend of hers as well, and with him nearer to
+		-- her than Kai her button said GO BACK TO JUN, rightly. He goes home first)
+		jun.call("hwWalk", { on = false })
 		for _, w in { mina, kai } do
 			R.begin(w)
 			t.walk(w)
@@ -328,7 +338,8 @@ Rig.run("gate_back_check", { maxSeconds = 20000, hunters = { { "Mina", 501, 3, "
 		h.removePlayer(kai.p)
 		h.removePlayer(mina.p)
 		R.again(mina)
-		check(title(mina) == nil, "he has gone home: no button")
+		b = title(mina)
+		check(b == nil, "he has gone home: no button", b and string.format("%s | gate %s | %s", tostring(b.name), tostring(b.gate), tostring(b.line)))
 		local _ = HW
 	end)()
 

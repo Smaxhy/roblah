@@ -928,6 +928,41 @@ function States.powers(h, hud, view: any, fight: boolean, counts: any?)
 	h.powerPick = pick
 	return pick
 end
+-- (the Monarch Invasion on the walking HUD; more: what its state carries)
+function States.monarch(h, name, more)
+	combat(h, "city")
+	local Invasion = h.require(h.clientRoot.Invasion)
+	Invasion.clear()
+	local folder = h.wrap(h.roblox.Instance.new("Folder"))
+	folder.Name = "MonarchFx"
+	-- (in the game the screens stand beside the walking HUD's, in the player's own folder)
+	local beside = h.wrap(h.roblox.Instance.new("ScreenGui"))
+	beside.Name, beside.Parent = "MonarchBeside", h.gui
+	h.monarchGui = beside
+	h.fxFolder = folder
+	local t = h.now()
+	local d = { id = 1, name = name, lord = "corrow", rank = 4, at = { 0, 0, -60 }, floor = 0, began = t - 19, ends = t + 60, opened = t - 19, label = "Harbor Street" }
+	for k, v in more do
+		d[k] = v
+	end
+	if more.ends then
+		d.ends = t + more.ends
+	end
+	Invasion.on(beside, folder, h.call, function() end, function() end, { state = d })
+	return Invasion
+end
+function States.monarchOff(h)
+	pcall(function()
+		h.require(h.clientRoot.Invasion).clear()
+	end)
+	for _, key in { "fxFolder", "monarchGui" } do
+		if h[key] then
+			h[key]:Destroy()
+			h[key] = nil
+		end
+	end
+	States.combatOff(h)
+end
 function States.combatOff(h)
 	local over = h.realPlayerGui:FindFirstChild("UiShotOverlay")
 	if over then
@@ -957,9 +992,9 @@ local GROUP_TEAM = {
 	{ name = "Bae Tae-oh", userId = 9004, rank = 1, class = "mage", hp = 140, maxHp = 210, state = "in", carried = 3 },
 }
 local GROUP_RESULTS = {
-	{ name = "Han Jae-won", userId = 9001, rank = 4, kills = 17, dealt = 21840, taken = 2610, money = 24, chests = 3, crystals = 2, weapons = 1, potions = 1, xp = 374, downs = 0, revives = 1, state = "in", bonus = { money = 8, carried = 1, xp = 34 } },
-	{ name = "Seo Ye-rin", userId = 9002, rank = 4, kills = 8, dealt = 9120, taken = 840, money = 19, chests = 3, crystals = 1, weapons = 0, potions = 2, xp = 374, downs = 0, revives = 2, state = "in", bonus = { money = 8, carried = 1, xp = 34 } },
-	{ name = "Seo-yun Han", userId = 9003, rank = 3, kills = 14, dealt = 18760, taken = 1420, money = 9, chests = 3, crystals = 2, weapons = 0, potions = 1, xp = 170, downs = 1, revives = 0, state = "in", carried = 50, me = true },
+	{ name = "Han Jae-won", userId = 9001, rank = 4, kills = 17, dealt = 21840, taken = 2610, money = 24, chests = 3, crystals = 2, weapons = 1, potions = 1, xp = 374, downs = 0, revives = 1, state = "in", best = { name = "Enchanted Storm Cleaver", rank = 5 }, bonus = { money = 8, carried = 1, xp = 34 } },
+	{ name = "Seo Ye-rin", userId = 9002, rank = 4, kills = 8, dealt = 9120, taken = 840, money = 19, chests = 3, crystals = 1, weapons = 0, potions = 2, xp = 374, downs = 0, revives = 2, state = "in", thanks = true, bonus = { money = 8, carried = 1, xp = 34 } },
+	{ name = "Seo-yun Han", userId = 9003, rank = 3, kills = 14, dealt = 18760, taken = 1420, money = 9, chests = 3, crystals = 2, weapons = 0, potions = 1, xp = 170, downs = 1, revives = 0, state = "in", best = { name = "Crystal Longsword", rank = 3 }, carried = 50, me = true },
 	{ name = "Bae Tae-oh", userId = 9004, rank = 1, kills = 4, dealt = 2310, taken = 340, money = 1, chests = 2, crystals = 0, weapons = 0, potions = 0, xp = 85, downs = 0, revives = 0, state = "fled", carried = 25 },
 }
 -- the HUD a few frames on (the live client steps it; the rig doesn't)
@@ -971,8 +1006,9 @@ end
 -- the group view on the HUD: the tracker (carried, the fork), the team, the party list
 -- (what a party's clear pays you, over the list of its Hunters: the tallest the results plate gets)
 local GROUP_CLEAR = {
-	grade = "A", parts = { time = 1, hits = 0.7, falls = 1 }, par = 700, seconds = 611, streak = 3, record = true, bonus = { grade = 5, streak = 2 },
-	haul = { money = 9, crystals = 2, items = { "w_crystal_longsword_1" }, xpFrom = 5200, xpTo = 5370, list = { { id = "w_crystal_longsword_1", kind = "weapon", name = "Crystal Longsword", rank = 3, n = 1 } } },
+	grade = "A", parts = { time = 1, hits = 0.7, falls = 1 }, par = 700, seconds = 611, streak = 3, record = true, bonus = { grade = 5, streak = 2, together = 27 },
+	evening = { n = 3, of = 3, pay = true },
+	haul = { money = 9, crystals = 2, items = { "w_crystal_longsword_1" }, xpFrom = 5200, xpTo = 5370, list = { { id = "w_crystal_longsword_1", kind = "weapon", name = "Crystal Longsword", rank = 3, n = 1 }, { id = "w_antler_axe_1", kind = "weapon", name = "Autumn's Shed Crown", rank = 3, n = 1 } } },
 }
 -- (the powers a Gate gave, for its results plate: five is the most an A-rank Gate gives)
 local GATE_POWERS = { have = { { id = "orbs", level = 2 }, { id = "charge", level = 1 }, { id = "notyet", level = 1 }, { id = "pyre", level = 1 }, { id = "freeze", level = 1 } } }
@@ -2484,6 +2520,65 @@ local STATES = {
 			h.wait(0.6)
 		end,
 	},
+	-- THE MONARCH INVASION over the walking HUD (client/Invasion): the warning, a wave, the fight with an attack
+	-- on its way, what you got
+	{
+		name = "monarch-warning",
+		note = "The Monarch Invasion's warning: one band across the top (who, where, how long), the large words once.",
+		pack = "BitLeveling",
+		after = function(h)
+			States.monarchOff(h)
+		end,
+		run = function(h)
+			States.monarch(h, "warning", { ends = 41 })
+			h.wait(1.2)
+		end,
+	},
+	{
+		name = "monarch-waves",
+		note = "The invasion's waves: which one, and how many are left. The band stands clear of Roblox's own buttons.",
+		pack = "BitLeveling",
+		after = function(h)
+			States.monarchOff(h)
+		end,
+		run = function(h)
+			States.monarch(h, "waves", { wave = 2, waves = 3, left = 9, of = 16 })
+			h.wait(1.2)
+		end,
+	},
+	{
+		name = "monarch-fight",
+		note = "The Monarch's Health from edge to edge, and what it is doing now with the way out of it.",
+		pack = "BitLeveling",
+		after = function(h)
+			States.monarchOff(h)
+		end,
+		run = function(h)
+			local I = States.monarch(h, "stage1", { hp = 78000, max = 100000 })
+			h.wait(1)
+			local t = h.now()
+			I.on(h.monarchGui, h.fxFolder, h.call, function() end, function() end, { attack = { key = "toll", name = "THREE TOLLS", tip = "Step into each ring after it has burst.", t0 = t, long = 3, strikes = { 1.3, 2.1, 2.9 }, dir = { 0, 0, -1 }, there = { 0, 0, 0 } } })
+			h.wait(0.5)
+		end,
+	},
+	{
+		name = "monarch-plate",
+		note = "What you did and what you got, once, after its fall: with first pick and something of the Monarch's own.",
+		pack = "BitLeveling",
+		after = function(h)
+			States.monarchOff(h)
+		end,
+		run = function(h)
+			local I = States.monarch(h, "ending", { outcome = "won" })
+			I.on(h.monarchGui, h.fxFolder, h.call, function() end, function() end, { result = {
+				won = true, outcome = "won", lord = "corrow", rank = 4, line = "The last bell is silent.", place = 2, of = 14, dealt = 48210, best = 2140, helped = 0, share = 0.11,
+				top = { { name = "Seo-yun Cho", dealt = 61240 }, { name = "Hana Mori", dealt = 48210, me = true }, { name = "Park Min-ji", dealt = 39020 }, { name = "Lee Jun", dealt = 21300 }, { name = "Han So-ra", dealt = 18450 } },
+				money = 184, xp = 1240, shards = 22, seconds = 431,
+				items = { { id = "x", name = "Spiked Pads of the Last Bell", text = "Four pieces of it lend you its own three moves.", color = { 222, 168, 72 } }, { id = "y", name = "Stormcutter \226\152\133\226\152\133\226\152\133", text = "First pick, #2.", color = { 180, 110, 255 } } },
+			} })
+			h.wait(9)
+		end,
+	},
 	{
 		name = "combat-chips",
 		note = "Every small piece of the walking HUD at once, each in its own slot (client/HudSlots): UPGRADE and CRYSTALS in one row under the target's bar, the guild war's score under them, the job tracker on the left, one city event card (+1 more) on the right; two alerts and the rest waiting.",
@@ -2595,7 +2690,8 @@ local STATES = {
 			local boxes = {}
 			for name, piece in (L and L.found) or {} do
 				if piece.Visible and piece.AbsolutePosition.X > -1000 then
-					boxes[name] = { x = piece.AbsolutePosition.X, y = piece.AbsolutePosition.Y, w = piece.AbsoluteSize.X, h = piece.AbsoluteSize.Y }
+					local x, y, w, tall = h.pixels(piece)
+					boxes[name] = { x = x, y = y, w = w, h = tall }
 				end
 			end
 			local names = {}
@@ -2623,6 +2719,41 @@ local STATES = {
 			if hud.s.summary then
 				hud:summary(hud.s.summary)
 			end
+		end,
+	},
+	{
+		name = "combat-next",
+		note = "GATE CLEARED, alone: NEXT GATE is the first button, with its rank and its danger; the two others under or beside it.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "won")
+			hud:powers(GATE_POWERS)
+			local d = table.clone(hud.s.summary or hud.s.dungeon)
+			d.clear = table.clone(GROUP_CLEAR)
+			d.clear.evening, d.clear.bonus = nil, { grade = 5, streak = 2 }
+			d.next = { rank = "B", word = "High", yes = {}, others = {} }
+			hud:summary(d)
+			stepHud(hud, 400)
+			h.assert(h.findText("NEXT GATE") ~= nil and h.has("Continue") and h.has("MyLife"), "the three ways on")
+		end,
+	},
+	{
+		name = "combat-group-next",
+		note = "GATE CLEARED together: the third Gate of the evening and what it pays, SAY THANKS, what each found by its name, and NEXT GATE WITH the one who leads.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "raid")
+			hud:powers(GATE_POWERS)
+			local two = { table.clone(GROUP_RESULTS[2]), table.clone(GROUP_RESULTS[3]) }
+			two[1].bonus, two[2].carried = nil, nil
+			hud.s.found = { items = {}, words = { "Your weapon gets its second star, free." } }
+			groupDungeon(hud, { state = "won", carried = false, fork = false, results = two, clear = GROUP_CLEAR, summary = { kills = 22, seconds = 611, dealt = 27880, taken = 2260 }, next = { rank = "B", word = "High", lead = "Seo Ye-rin", yes = {}, others = { "Seo Ye-rin" } }, room = { index = 4, count = 4, kind = "boss", name = "The boss room", left = 0, total = 1 } })
+			stepHud(hud, 400)
+			h.assert(h.findText("NEXT GATE WITH SEO YE-RIN") ~= nil and h.has("Thanks") and h.findText("SAYS THANKS") ~= nil, "the party's plate says who goes along, and thanks")
+			-- (nothing of the fight shows behind a phone's results)
+			h.assert(hud.wide or hud.h < 520 or (not h.visible(h.find("Vitals")) and not h.visible(hud.tracker)), "the health bar and the Gate's corner are out of the way")
 		end,
 	},
 	{
@@ -2782,7 +2913,7 @@ local STATES = {
 	},
 	{
 		name = "combat-group-six",
-		note = "Six Hunters out of a Gate (the most a party takes), two with display names as long as Roblox allows: every row's tags (YOU, CARRIED, PULLED OUT, DOWN, LEFT) stay clear of the numbers, and the six fit.",
+		note = "Six Hunters out of a Gate (the most a party takes), two with display names as long as Roblox allows: every row's tags (YOU, CARRIED, PULLED OUT, DOWN, LOST CONNECTION) stay clear of the numbers, and the six fit.",
 		pack = "BitLeveling",
 		after = States.combatOff,
 		run = function(h)
@@ -2792,7 +2923,7 @@ local STATES = {
 				table.insert(six, table.clone(r))
 			end
 			six[3].state = "fled" -- (you: carried, and out before the end)
-			six[4].state = "gone" -- (Bae Tae-oh: carried, and left the game)
+			six[4].state = "away" -- (Bae Tae-oh: carried, and lost the connection: the longest tag there is)
 			table.insert(six, { name = "MoonlitWanderer_2026", userId = 9005, rank = 5, kills = 21, dealt = 30410, taken = 3120, money = 31, chests = 4, crystals = 3, weapons = 1, potions = 0, xp = 420, downs = 0, revives = 2, state = "in", bonus = { money = 8, carried = 1, xp = 34 } })
 			table.insert(six, { name = "Quietstep_Archivist", userId = 9006, rank = 2, kills = 2, dealt = 1180, taken = 960, money = 0, chests = 1, crystals = 0, weapons = 0, potions = 3, xp = 40, downs = 2, revives = 0, state = "down", carried = 25 })
 			hud:powers(GATE_POWERS)
@@ -3022,6 +3153,26 @@ local STATES = {
 			h.ui("ChestPop").show({
 				title = "THE BOSS'S HOARD", what = "hoard", rank = 3, money = 240, crystals = 6, shards = 0, potions = 1, n = 1,
 				list = { { kind = "item", id = "w_frostwall_3", name = "Frostwall Pavise", rank = 3, stars = 3, n = 1, line = "C-rank shield.", better = true } },
+			})
+			h.wait(1.4)
+		end,
+	},
+	{
+		name = "moment-loot-place",
+		note = "Settled: a weapon only this kind of place has, out of its boss's hoard, and the card says so.",
+		pack = "BitLeveling",
+		after = function(h)
+			local o = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if o then
+				o:Destroy()
+			end
+		end,
+		run = function(h)
+			h.closeSheets()
+			h.ui("Alerts").clear()
+			h.ui("ChestPop").show({
+				title = "THE BOSS'S HOARD", what = "hoard", rank = 5, money = 2400, crystals = 9, shards = 0, potions = 1, n = 1,
+				list = { { kind = "item", id = "w_drawbridge_1", name = "Drawbridge", rank = 6, stars = 1, n = 1, line = "S-rank halberd, only this kind of place has it. Power 9 120, 2 480 more than yours.", better = true } },
 			})
 			h.wait(1.4)
 		end,
@@ -5055,6 +5206,17 @@ local STATES = {
 		pack = "BitLeveling",
 		run = function(h)
 			h.assert(h.press("Open_arms"), "no OPEN on the arms section")
+			h.wait(0.4)
+		end,
+	},
+	{
+		name = "legacy-keeps",
+		note = "The Legacy book, WHAT PLACES KEEP: weapons only one kind of Gate has, found and not yet found, and where to look.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("BackToBook"), "no way back to the sections")
+			h.wait(0.3)
+			h.assert(h.press("Open_keeps"), "no OPEN on what places keep")
 			h.wait(0.4)
 		end,
 	},

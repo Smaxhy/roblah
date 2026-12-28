@@ -1,6 +1,6 @@
 # The music (BitLeveling)
 
-A quiet piano or one voice that grows into huge drums, strings, a choir, guitars and synth: that is the sound of the whole game. It is soft when you walk, silent when there is nothing to say, and it opens up when you fight.
+A quiet piano or one voice that grows into huge drums, strings, a choir, guitars and synth: that is the sound of the whole game. It is soft when you walk a Gate, leaves the city and the life room between two tracks, and opens up when you fight.
 
 **Nobody has listened to these tracks yet.** Roblox gives the sound itself only to a signed-in Studio or player, so none could be played or measured while this was built. Every track was picked from the library's own words: its description, tags, album, length, and its other versions. The loudness of each is set by its kind (a trailer piece is turned down, a soft bed is turned up), not by measuring. So the ear's work is still to do: see [What to listen for](#what-to-listen-for).
 
@@ -27,15 +27,16 @@ Open the Creator Store in Studio (Toolbox, Audio, Music), paste the number in th
 
 ## What it does
 
-- **Walking a Gate** is quiet: a track by the kind of place (stone, ice, fire, woods, deep, sky, machines, the dead), then 14 to 34 seconds of nothing but the Gate. In its second half, near the boss, it gets uneasy.
-- **A fight** starts with the first enemy that is awake and near you, at the second its track is already strong. The next wave finds the same track still going. It eases out 9 seconds after the last enemy, and there are 5 to 9 seconds of quiet before the walk goes on where it was. If you fight again within 40 seconds, the same fight's track goes on too.
+- **Walking a Gate** is soft, never silent: a track by the kind of place (stone, ice, fire, woods, deep, sky, machines, the dead), one running into the next. In its second half, near the boss, it gets uneasy.
+- **A fight** starts with the first enemy that is awake and near you, at the second its track is already strong. The next wave finds the same track still going. It eases out 9 seconds after the last enemy, and the walk comes in under it.
 - **An elite or a Gate's guardian** lifts the fight to a heavier track, until that fight is over.
 - **A boss** cuts in on its entrance, by its rank. In its last phase the track jumps to its biggest part. If that part has been played already, a stronger track takes over. A boss with one phase does this at 35% Health.
-- **The end** is a short piece with a real last note (a win, a great win, a duel, a loss), then quiet while you pick things up.
+- **The end** is a short piece with a real last note (a win, a great win, a duel, a loss), then the walk again while you pick up the hoard.
 - **The city** plays one track, then 45 to 110 seconds of only its own sound. Day, night and the waterside have their own, and so do the forge, the Association's desk, your guild and the islands.
 - **No track twice in a row**, and none of the last six while there is another. A Gate or fight with only one track of its own borrows from the next cue the second time.
 - **When a track doesn't load:** what was playing goes on. If the store refuses it, the next one of the same kind is asked for at once; if it is only slow, after 5 seconds a second track is asked for too, after 10 a third, and whichever is there first plays. If a cue has nothing left it borrows from its neighbour, then from everyday life, a high fight or a win. A track that failed isn't asked for again for 3 minutes. A win's fanfare that is more than 2.5 seconds late is left out.
-- **Loudness.** Each track has a gain and each place a level; the player's slider and the off switch are over all of it. Off means nothing plays and nothing loads. A heavy blow dips the music, and while somebody speaks in a story Gate it is half as loud.
+- **Loudness.** Each track has a gain and each place a level; the player's slider and the off switch are over all of it. Off means nothing plays and nothing loads. A heavy blow dips the music (blows that fall one on another are one dip, and then it is whole again for as long), and while somebody speaks in a story Gate it is half as loud.
+- **It never stops in a Gate, on an island or in a fight** (the cues marked `through`, and every fight). If nothing sounds there for 5 seconds, whatever the reason, a track that has already played on that device starts. `tests/music_check` part 10 walks whole Gates and measures the silence.
 - **Settings** shows the name and artist of what is playing. Nothing about it is shown anywhere else.
 
 ## Your own tracks

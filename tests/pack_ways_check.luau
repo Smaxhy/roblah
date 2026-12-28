@@ -1,10 +1,12 @@
 --!nocheck
 --[[
 	EVERY FAMILY FIGHTS ITS OWN WAY (server/HunterLive/PackWays), staged in real halls on the live server:
-		lune run tests/pack_ways_check [part, 1, 2 or 3; all] (ALL=1: every line)
+		lune run tests/pack_ways_check [part, 1 to 5; all] (ALL=1: every line)
 	Each way does what it says, shows it before it lands, and has its weak moment; a fault in one of them
 	switches only the ways off; nothing of it is left on the dead; and from E to B there are at least eight.
 	(part 3) The Hunters in your party know a pack: they take the one that hangs back, and leave you its leader.
+	(part 4) What comes out into the street is a pack too, and so is what a boss or one of theirs calls up.
+	(part 5) What several of them do together: a volley, a chain, a rank, a breath, a hop.
 ]]
 local process = require("@lune/process")
 local Rig = require("./npc_rig")
@@ -346,6 +348,8 @@ if part == nil or part == "1" then
 		local d0, first, ring, up_, moved = Pack.count.dizzy, #R.hits, nil, nil, 0
 		watch(inst, room, 9, function(now: number)
 			for _, m in list do
+				-- (they dig from afar only; how soon one may begin is chance, and some days all three were at my feet first)
+				m.nextSpecial = if m.nextSpecial and not ring then 0 else m.nextSpecial
 				if m.model:GetAttribute("Burrowed") then
 					local q = lastDrawn("tele_ring", now - 0.2)
 					if q and flat(at(q.d.at) - posOf(m)).Magnitude < 6 and not ring then
@@ -731,6 +735,466 @@ if part == nil or part == "3" then
 		check(said <= halls, "a word about it at most once a Gate", said .. " in " .. halls)
 	end
 end
+if part == nil or part == "4" then
+	-- ══ IN THE STREET ══ (a break: no hall, no sleep, no horn; houses instead of walls)
+	local player = R.rig.player
+	R.player = player
+	local serial = 0
+	-- who = { { kind, how many }, ... } or how many of whatever comes out; o: { from, spread, far, rank, house, own }
+	local function street(who: any, o: any?): (any, { any }, any)
+		o = o or {}
+		serial += 1
+		local rank = o.rank or 2
+		math.randomseed(4100 + serial * 13)
+		R.rig.dress({ class = "fighter", rank = rank, kind = "typical" })
+		local at_ = V3.new(3000, 0, 3000 + serial * 500)
+		local hrp = player.Character.HumanoidRootPart
+		local hum = player.Character:FindFirstChildOfClass("Humanoid")
+		hrp.CFrame = R.CF.new(at_ + V3.new(0, 3, 0))
+		hum.Health = hum.MaxHealth
+		R.clearSolids()
+		R.groundAt = function()
+			return 0
+		end
+		if o.house then
+			local make = env.Loader.globals.Instance.new
+			local model = make("Model")
+			local wall = make("Part")
+			wall.Name, wall.Size, wall.Anchored, wall.CanCollide = "House", V3.new(o.house.size[1], 30, o.house.size[2]), true, true
+			wall.CFrame = R.CF.new(at_ + V3.new(o.house.at[1], 15, o.house.at[2]))
+			wall.Parent = model
+			model.Parent = env.Loader.globals.workspace
+			R.solid(model)
+		end
+		R.tick(0.05)
+		local id = 990000 + serial
+		local list = nil
+		if type(who) == "number" then
+			list = Npcs.spawnPack(rank, at_ + V3.new(0, 0, -30), id, who)
+		else
+			list = {}
+			local pack = Npcs.streetPack()
+			for _, q in who do
+				for _ = 1, q[2] do
+					local m = Npcs.spawnMonster(rank, at_ + V3.new(0, 0, -30), id, q[1], true)
+					m.formation = pack
+					table.insert(list, m)
+				end
+			end
+		end
+		for i, m in list do
+			local a = (o.from or -math.pi / 2) + (i - (#list + 1) / 2) * (o.spread or 0.35)
+			local y = m.model.PrimaryPart.CFrame.Position.Y
+			m.model:PivotTo(R.CF.new(V3.new(at_.X + math.cos(a) * (o.far or 26), y, at_.Z + math.sin(a) * (o.far or 26))))
+			Npcs.holdLine(m)
+		end
+		local layout = { floorY = 0, center = at_, near = at_, size = env.roblox.Vector2.new(400, 400) }
+		return { done = false, at = 1, rooms = { { kind = "hall", state = "active", monsters = list, layout = layout } } }, list, at_
+	end
+	local function clear(list: { any })
+		for _, m in list do
+			Npcs.removeMonster(m)
+		end
+		R.tick(0.2)
+	end
+	local IDLE = { sleep = true, eat = true, scrap = true, guard = true, heap = true, sit = true, still = true }
+	do
+		-- (what the city puts out when a Gate breaks)
+		local led, slept, over, horns = 0, 0, 0, Pack.count.horns
+		for rank = 1, 4 do
+			local fake, list = street(6, { rank = rank })
+			local g = list[1].formation
+			local one = g ~= nil and g.street == true and not g.plain
+			for _, m in list do
+				one = one and m.formation == g
+			end
+			check(one, "rank " .. rank .. ": those who come out together are one pack")
+			local lead = nil
+			watch(fake, fake.rooms[1], 14, function(now: number)
+				for _, m in list do
+					slept += if m.unaware or IDLE[m.model:GetAttribute("PackAct") or ""] then 1 else 0
+					lead = lead or (m.model:GetAttribute("PackLead") and m)
+					if m.hum.Health > 0 and now % 3 < 0.13 then
+						m.hum.Health = math.max(1, m.hum.Health - m.hum.MaxHealth * 0.1)
+					end
+				end
+				local T = g[player] and g[player].turns
+				if T then
+					local k = 0
+					for _ in T.on do
+						k += 1
+					end
+					-- (a pack has some a rank above or below: how many at once goes by whoever asks)
+					local most = 0
+					for _, m in list do
+						most = math.max(most, Pack.ON[math.clamp(m.rank or rank, 1, 6)])
+					end
+					over = math.max(over, k - most)
+				end
+				return nil
+			end)
+			led += if lead then 1 else 0
+			-- (half of them down: no horn)
+			for i = 1, 3 do
+				list[i].hum.Health = 0
+			end
+			watch(fake, fake.rooms[1], 4, nil)
+			local left = 0
+			for i = 1, 3 do
+				for _, k in { "PackAct", "Eyes", "Feint", "Guarding" } do
+					left += if list[i].model.Parent and list[i].model:GetAttribute(k) ~= nil then 1 else 0
+				end
+			end
+			check(left == 0, "rank " .. rank .. ": nothing of it is left on the dead", left)
+			clear(list)
+		end
+		check(led == 4, "each with one to follow", led .. " of 4")
+		check(slept == 0, "nobody sleeps, eats or stands guard in the street", slept)
+		check(over <= 0, "they take turns", over)
+		check(Pack.count.horns == horns, "and nobody blows for help: a break has waves of its own")
+	end
+	do
+		-- (two waves at once share their turns)
+		local fake, list = street({ { "goblin", 4 } }, { rank = 1 })
+		watch(fake, fake.rooms[1], 4, nil)
+		local old = list[1].formation
+		local new = Npcs.streetPack(old)
+		check(old[player] ~= nil and new[player] == old[player], "the next wave takes its turns with those who are still there")
+		check(new ~= old and new.leader == nil and new.list == nil, "and is a pack of its own")
+		check(next(Npcs.streetPack({ plain = true, [player] = { nextSwing = 0 } })[player] or {}) == nil, "(nothing is taken over from one without a mind)")
+		clear(list)
+	end
+	do
+		-- (a boar and a house: the house stands ten studs behind the Hunter)
+		local fake, list, at_ = street({ { "razorback", 2 } }, { house = { at = { 0, 18 }, size = { 60, 8 } }, far = 24, spread = 0.4 })
+		local faceZ = at_.Z + 14
+		for _, m in list do
+			m.cds.charge = 0
+		end
+		local ran, stuck, dodged, inside = {}, 0, 0, -math.huge
+		watch(fake, fake.rooms[1], 16, function(now: number)
+			for _, m in list do
+				inside = math.max(inside, posOf(m).Z - faceZ)
+				if m.model:GetAttribute("Charging") == "charge" and not ran[m] then
+					ran[m] = now
+				elseif ran[m] and ran[m] > 0 and now - ran[m] > 0.55 then
+					ran[m] = -1
+					dodged += 1
+					return at_ + V3.new(if dodged % 2 == 1 then 20 else -20, 0, 0)
+				end
+				stuck += if m.model:GetAttribute("PackAct") == "stuck" then 1 else 0
+			end
+			return if stuck > 3 then "stop" else nil
+		end)
+		check(dodged > 0 and stuck > 0, "a boar that misses you runs into the house behind you and sticks there", dodged .. " runs")
+		check(inside < 0, "and never through its wall", string.format("%.1f studs", inside))
+		clear(list)
+	end
+	do
+		-- (behind a house: nobody pushes at the wall, and nobody stands there like a post)
+		local fake, list, at_ = street({ { "goblin", 4 } }, { rank = 1, house = { at = { 0, -30 }, size = { 160, 6 } }, far = 60, spread = 0.12 })
+		local stood, worst, wall = {}, 0, 0
+		watch(fake, fake.rooms[1], 12, function(now: number)
+			for _, m in list do
+				local moving = (m._moved or 0) > 0.02 or m.model:GetAttribute("PackAct") ~= nil or (m.busyUntil or 0) > now
+				stood[m] = if moving then 0 else (stood[m] or 0) + 0.125
+				worst = math.max(worst, stood[m])
+				wall += if m._wall then 1 else 0
+			end
+			return nil
+		end)
+		check(worst < 4, "out of your sight they look about, and don't stand there", string.format("%.1f s", worst))
+		local _ = at_
+		clear(list)
+	end
+	do
+		-- (its mind fails: they fight on without it. Goblins: whom the city sends is chance, and archers never ask for a turn)
+		local real = Pack.waits
+		Pack.waits = function()
+			error("a fault, on purpose")
+		end
+		local fake, list = street({ { "goblin", 5 } }, { rank = 2 })
+		local first = #R.hits
+		watch(fake, fake.rooms[1], 12, nil)
+		check(list[1].formation.plain == true, "a fault in its mind switches it off for that wave")
+		check(#R.hits > first, "and they fight on without it", #R.hits - first)
+		Pack.waits, AI.dulled = real, nil
+		clear(list)
+	end
+	do
+		-- (called up: one of those who called it)
+		local inst, room, list = stage(3, { { "orc", 3 } }, { far = 24 })
+		local s = Npcs.spawnSummon("goblin", posOf(list[1]) + V3.new(4, 0, 0), list[1])
+		check(s ~= nil and s.formation == room.formation and s.leash == list[1].leash and s.obstacles == list[1].obstacles, "what one of them calls up fights as one of them, in their hall")
+		watch(inst, room, 4, nil)
+		check(s.lead == nil and not s.unaware and table.find(room.formation.list, s) ~= nil, "it takes its turn, and leads nobody")
+		room.formation.plain = true
+		local t = Npcs.spawnSummon("goblin", posOf(list[1]) + V3.new(4, 0, 0), list[1])
+		check(t ~= nil and t.formation == nil, "(where they fight without a mind it does too)")
+		leave()
+		-- (by a boss in the street: guards, who follow nobody else)
+		local fake, guards = street({ { "goblin", 5 } }, { rank = 1 })
+		local pack = Npcs.streetPack(nil, true)
+		for _, m in guards do
+			m.formation = pack
+		end
+		local crowns = 0
+		watch(fake, fake.rooms[1], 5, function()
+			for _, m in guards do
+				crowns += if m.model:GetAttribute("PackLead") then 1 else 0
+			end
+			return nil
+		end)
+		check(crowns == 0 and pack[player] ~= nil and pack[player].turns ~= nil, "a boss's guards take turns, and none of them wears the mark of a leader")
+		clear(guards)
+	end
+end
 check(AI.dulled == nil, "its mind never failed", AI.dulled)
+-- ══ 5 · WHAT SEVERAL OF THEM DO TOGETHER (server/HunterLive/PackWays2) ══
+if part == nil or part == "5" then
+	local W2 = Pack.WAYS2
+	check(W2 ~= nil, "the pack has the five that it does together")
+	local LOOKS: { [string]: boolean } = {} -- (every pose that was asked for)
+	local OPENS = { reload = true, dizzy = true, spent = true, tumble = true, flat = true }
+	-- one of them, staged: what = its clock; mark = what is drawn first; f(now, q, list) once a beat, q.t0 = since when
+	local function play(rank: number, who: { any }, what: string, count: string, mark: string, o: any, f: any?): any
+		local inst, room, list = stage(rank, who, o)
+		local g = room.formation
+		g.clocks = { volley = 1e9, chain = 1e9, rank = 1e9, breath = 1e9, hop = 1e9 }
+		g.clocks[what] = env.now() + 0.6
+		g.swarm = { at = 1e9 }
+		local c0 = Pack.count[count]
+		local tellIt = g.tell
+		local told: { [string]: boolean } = {}
+		g.tell = function(id: string)
+			told[id] = true
+			return tellIt(id)
+		end
+		local q = { what = what, told = told, hits = 0, others = 0, open = 0, inst = inst, room = room, list = list, g = g, first = #R.hits, looks = {} }
+		local hrp = R.player.Character.HumanoidRootPart
+		local hum = R.player.Character:FindFirstChildOfClass("Humanoid")
+		local floor = room.layout.floorY + 3
+		q.home = flat(hrp.CFrame.Position)
+		watch(inst, room, o.seconds or 9, function(now: number)
+			hum.Health = hum.MaxHealth
+			for _, m in list do
+				m.throwT, m.nextSpecial = 1e9, 1e9
+			end
+			if not q.t0 and Pack.count[count] > c0 then
+				q.t0 = now
+				q.till = math.max(g.bigTill or 0, now + 3.2)
+				g.clocks[what] = 1e9
+				q.began = #R.hits
+			end
+			if q.t0 then
+				local seen = lastDrawn(mark, q.t0 - 0.3)
+				q.seen = q.seen or seen and seen.t
+				for _, m in list do
+					local a = m.model.Parent and m.model:GetAttribute("PackAct")
+					if a then
+						q.looks[a] = true
+						LOOKS[a] = true
+					end
+					if (m.openUntil or 0) > now and OPENS[a or ""] and not m._opened then
+						m._opened = true
+						q.open += 1
+					end
+				end
+				if now > (q.till or 0) + 0.3 then
+					return "stop"
+				end
+			end
+			local to = f and q.t0 and f(now, q, list)
+			if to then
+				hrp.CFrame = R.CF.new(to.X, floor + (to.Y or 0), to.Z)
+			end
+			return nil
+		end)
+		for i = (q.began or q.first) + 1, #R.hits do
+			local h = R.hits[i]
+			if h.kind == "player" then
+				if h.with == what then
+					q.hits += 1
+					q.hitAt = q.hitAt or h.t
+				elseif h.t > q.t0 + 1 and h.t < (q.till or 0) - 1.6 then -- (what was in the air already may still come down)
+					q.others += 1
+				end
+			end
+		end
+		leave()
+		return q
+	end
+	local function said(q: any, name: string, looks: { string })
+		check(q.t0 ~= nil, name .. ": they do it")
+		if not q.t0 then
+			return false
+		end
+		for _, l in looks do
+			check(q.looks[l], name .. ": they look it, " .. l)
+		end
+		check(q.seen and q.seen <= q.t0 + 1.3, name .. ": it is shown", q.seen and q.seen - q.t0)
+		check(type(D.PACK[q.what]) == "string" and q.told[q.what], name .. ": and whoever it catches is told what to do")
+		return true
+	end
+
+	-- (every archer at once)
+	local ARCH = { { "orc_archer", 4 } }
+	local q = play(3, ARCH, "volley", "volleys", "tele_ring", { far = 28, spread = 0.25 })
+	if said(q, "a volley", { "draw", "reload" }) then
+		check(q.hits == 1, "a volley: who stands there gets one arrow of it, not four", q.hits)
+		check(q.hitAt and q.hitAt - q.seen >= 1.2, "a volley: a second and more to step aside", q.hitAt and q.hitAt - q.seen)
+		check(q.others == 0, "a volley: nothing else of them lands meanwhile", q.others)
+		check(q.open >= 3, "a volley: and then all of them reload", q.open)
+	end
+	q = play(3, ARCH, "volley", "volleys", "tele_ring", { far = 28, spread = 0.25 }, function(_, z)
+		return z.home + V3.new(8, 0, 0)
+	end)
+	check(q.t0 and q.hits == 0, "a volley: a few steps, and none of it finds you", q.hits)
+	local e0 = Pack.count.emptied
+	q = play(3, ARCH, "volley", "volleys", "tele_ring", { far = 28, spread = 0.25 }, function(now, z, list)
+		if now - z.t0 > 0.4 and not z.done then
+			z.done = true
+			for _, m in list do
+				m.interruptAt = now
+			end
+		end
+		return nil
+	end)
+	check(q.t0 and q.hits == 0 and Pack.count.emptied - e0 >= 3, "a volley: struck while they draw, their rings are empty", Pack.count.emptied - e0)
+
+	-- (the line between two)
+	local PAIR = { { "spider", 2 }, { "goblin", 1 } }
+	q = play(2, PAIR, "chain", "chains", "packline", { far = 18, spread = 0.6 })
+	if said(q, "a chain", { "hold" }) then
+		check(q.hits == 1, "a chain: who stands there is caught by it once", q.hits)
+		check(q.hitAt and q.hitAt - q.seen >= 1.5, "a chain: seen long before it is there", q.hitAt and q.hitAt - q.seen)
+		check(q.others == 0, "a chain: nothing else of them lands meanwhile", q.others)
+	end
+	local j0 = Pack.count.jumped
+	q = play(2, PAIR, "chain", "chains", "packline", { far = 18, spread = 0.6 }, function(_, z, list)
+		-- (up as it comes)
+		local mid = (posOf(list[1]) + posOf(list[2])) / 2
+		local near = flat(mid - z.home).Magnitude < 4.5 and (list[1].busyUntil or 0) > z.t0 + 1.4
+		return z.home + V3.new(0, if near then 3.5 else 0, 0)
+	end)
+	check(q.t0 and q.hits == 0 and Pack.count.jumped > j0, "a chain: jumped over, it does nothing", q.hits .. " hits, jumped " .. Pack.count.jumped - j0)
+	check(q.open >= 2, "a chain: and the two of them are dizzy", q.open)
+	local s0 = Pack.count.snapped
+	q = play(2, PAIR, "chain", "chains", "packline", { far = 18, spread = 0.6 }, function(now, z, list)
+		if now - z.t0 > 0.8 and not z.done then
+			z.done = true
+			list[1].interruptAt = now
+		end
+		return nil
+	end)
+	check(q.t0 and q.hits == 0 and Pack.count.snapped == s0 + 1, "a chain: one of the two struck, and it snaps", Pack.count.snapped - s0)
+	check(q.open >= 2 and lastDrawn("packlineoff", q.t0) ~= nil, "a chain: both of them sit down, and the line is gone", q.open)
+
+	-- (shoulder to shoulder)
+	local RANKS = { { "orc", 3 } }
+	q = play(3, RANKS, "rank", "ranks", "tele_line", { far = 16, spread = 0.5 })
+	if said(q, "a rank", { "beat" }) then
+		check(q.hits == 1, "a rank: one blow, whoever of them it is", q.hits)
+		check(q.hitAt and q.hitAt - q.seen >= 0.9, "a rank: their lanes are lit a second before", q.hitAt and q.hitAt - q.seen)
+		check(q.others == 0, "a rank: nothing else of them lands meanwhile", q.others)
+	end
+	local k0 = Pack.count.skids
+	q = play(3, RANKS, "rank", "ranks", "tele_line", { far = 16, spread = 0.5 }, function(now, z, list)
+		if not z.side and now - z.t0 > 1.0 then
+			local d = flat(posOf(list[2]) - z.home).Unit
+			z.side = z.home + V3.new(-d.Z, 0, d.X) * 13
+		end
+		return z.side
+	end)
+	check(q.t0 and q.hits == 0 and Pack.count.skids == k0 + 1, "a rank: out of their way, they run past", q.hits)
+	check(q.open == 3, "a rank: and stand there with their backs to you", q.open)
+	q = play(3, RANKS, "rank", "ranks", "tele_line", { far = 16, spread = 0.5 }, function(now, z, list)
+		if now - z.t0 > 1.1 and not z.done then
+			z.done = true
+			-- (the one whose lane I stand in)
+			local best, bd = nil, 99
+			for _, m in list do
+				local d = flat(posOf(m) - z.home).Magnitude
+				if d < bd then
+					best, bd = m, d
+				end
+			end
+			best.interruptAt = now
+		end
+		return nil
+	end)
+	check(q.t0 and q.hits == 0, "a rank: the one in front of you struck down, and there is a gap", q.hits)
+
+	-- (a breath that sweeps)
+	for _, kind in { { 4, "fire_drake" }, { 5, "basilisk" } } do
+		q = play(kind[1], { { kind[2], 1 } }, "breath", "breaths", "tele_cone", { far = 12, seconds = 12 })
+		if said(q, kind[2], { "inhale" }) then
+			check(q.hits == 1, kind[2] .. ": who stands there gets it once, not three times", q.hits)
+			check(q.hitAt and q.hitAt - q.seen >= 0.8, kind[2] .. ": seen before it comes", q.hitAt and q.hitAt - q.seen)
+		end
+		q = play(kind[1], { { kind[2], 1 } }, "breath", "breaths", "tele_cone", { far = 12, seconds = 12 }, function(_, z, list)
+			z.back = z.back or posOf(list[1]) - list[1].model.PrimaryPart.CFrame.LookVector * 7
+			return z.back
+		end)
+		check(q.t0 and q.hits == 0 and q.open == 1, kind[2] .. ": behind it nothing finds you, and it coughs", q.hits .. " hits, open " .. q.open)
+	end
+
+	-- (hop, hop, HOP)
+	q = play(1, { { "slime", 2 } }, "hop", "hops", "tele_ring", { far = 18 })
+	if said(q, "a hop", { "hop" }) then
+		check(q.hits == 1, "a hop: who stands there is under it", q.hits)
+		check(q.hitAt and q.hitAt - q.seen >= 0.8, "a hop: its ring is there before it", q.hitAt and q.hitAt - q.seen)
+	end
+	q = play(1, { { "slime", 2 } }, "hop", "hops", "tele_ring", { far = 18 }, function(now, z)
+		return if now - z.t0 > 1.2 then z.home + V3.new(11, 0, 0) else nil
+	end)
+	check(q.t0 and q.hits == 0 and q.looks.flat and q.open >= 1, "a hop: out of its ring, and it lies flat", q.hits .. " hits, open " .. q.open)
+
+	-- (a pillar by the wall: round it on the side where there is room, not into the gap where it hung for seven seconds)
+	do
+		local squeezed = 0
+		for _, off in { -26, 26 } do
+			for _, lean in { -2, -0.5, 0.5, 2 } do
+				local m = { def = { size = 2 }, obstacles = { { x = off, z = 0, r = 4 } }, leash = { center = V3.zero, size = { X = 68, Y = 376 } } }
+				local p = AI.steer(m, V3.new(off + lean, 0, -20), V3.new(off + lean, 0, 20))
+				squeezed += if math.abs(p.X) > 34 - 4 then 1 else 0
+			end
+		end
+		check(squeezed == 0, "nobody squeezes in between a pillar and the wall", squeezed)
+	end
+
+	-- (the client can draw all of it: a pose for every look, a picture for every sign)
+	local fs2 = require("@lune/fs")
+	local moves, anim = "\n" .. fs2.readFile("src/client/PackMoves.luau"), "\n" .. fs2.readFile("src/client/MonsterAnim.luau")
+	local bare = {}
+	for l in LOOKS do
+		if l ~= "walk" and not string.find(moves, "\nACT." .. l .. " = {", 1, true) then
+			table.insert(bare, l)
+		end
+	end
+	for _, d in drawn do
+		local w = tostring(d.d.what)
+		if string.sub(w, 1, 4) == "pack" and not string.find(anim, "\nDRAW." .. w .. " = ", 1, true) and not table.find(bare, w) then
+			table.insert(bare, w)
+		end
+	end
+	check(#bare == 0, "every look has its pose, every sign its picture", table.concat(bare, ", "))
+
+	-- (one of them fails: only the ways go off, and nobody keeps its pace or its place)
+	local inst, room, list = stage(3, RANKS, { far = 16, spread = 0.5 })
+	local g = room.formation
+	g.clocks = { rank = env.now() + 0.5 }
+	local real = Pack.together
+	Pack.together = function()
+		error("a fault, on purpose")
+	end
+	local before = #R.hits
+	watch(inst, room, 7, nil)
+	Pack.together = real
+	check(g.wayless == true and not g.plain, "a fault in one of them switches the ways off, not the pack")
+	check(#R.hits > before, "and they fight on", #R.hits - before)
+	leave()
+end
+
 print(string.format("pack_ways_check: %d checks, %s", n, if fails == 0 then "all right" else fails .. " FAILED"))
 process.exit(if fails == 0 then 0 else 1)

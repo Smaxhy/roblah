@@ -10,8 +10,8 @@ PLAYS.tread = {
 	name = "At a run", like = "haste", dmg = 1.1, timing = "again", ask = "run",
 	def = {},
 	forms = {
-		boom = { like = "shockwave", ask = "run up", def = { radius = 14, duration = 4 }, words = "You run faster and faster, and sound piles up in front of you. Press: it breaks, the louder the faster you were, and everything flies off." },
-		lances = { like = "storm", timing = "lasts", ask = "run sides", def = { range = 22, width = 2.4, duration = 3.6 }, words = "Run, and lances of wind fly out on both sides of you, two at every few steps, at whoever is there. Stand still and they go where you look." },
+		boom = { like = "shockwave", ask = "run up", def = { radius = 14, duration = 4 }, words = "You run faster and faster, and the air piles up in front of you. Press: it breaks, the louder the faster you were, and everything flies off." },
+		lances = { like = "storm", timing = "lasts", ask = "run sides", def = { range = 22, width = 2.4, duration = 3.6 }, words = "Run, and lances fly out on both sides of you, two at every few steps, at whoever is there. Stand still and they go where you look." },
 	},
 }
 -- ══ tied together ══
@@ -35,7 +35,7 @@ PLAYS.crossing = {
 	name = "Where they cross", like = "wave", dmg = 1.1, timing = "lasts", ask = "stand opposite",
 	def = {},
 	forms = {
-		notes = { def = { range = 36, radius = 17, duration = 2.6 }, words = "A second note stands behind your foe. Three times rings go out from it and from you; where they meet it grinds. Keep the foe between the two." },
+		notes = { def = { range = 36, radius = 17, duration = 2.6 }, words = "A second one stands behind your foe. Three times rings go out from it and from you; where they meet it grinds. Keep the foe between the two." },
 	},
 }
 -- ══ pushed off, and called back ══
@@ -59,7 +59,7 @@ PLAYS.circler = {
 	name = "Round and round", like = "orbit", dmg = 1.1, timing = "again", ask = "send on",
 	def = {},
 	forms = {
-		ring = { def = { range = 40, radius = 22, duration = 2.6 }, words = "The ring circles the foe it hits, cutting all the while. Press: it goes on to the next. At the end it comes back to you." },
+		ring = { def = { range = 40, radius = 22, duration = 2.6 }, words = "It circles the foe it hits, cutting all the while. Press: it goes on to the next. At the end it comes back to you." },
 	},
 }
 -- ══ tap, tap, and all of them ══
@@ -67,7 +67,7 @@ PLAYS.taps = {
 	name = "Tap, tap, all of them", like = "smite", dmg = 1.0, timing = "press", ask = "third tap",
 	def = {},
 	forms = {
-		rod = { def = { range = 34, radius = 5, duration = 7 }, words = "Tap the ground: light falls on one foe and stays over it. Tap again: on the next one. The third tap lights all of them once more." },
+		rod = { def = { range = 34, radius = 5, duration = 7 }, words = "Tap: light falls on one foe and stays over it. Tap again: on the next one. The third tap lights all of them once more." },
 	},
 }
 -- ══ on your knees ══
@@ -75,7 +75,7 @@ PLAYS.kneel = {
 	name = "On your knees", like = "curse", dmg = 1.1, timing = "again", ask = "point three",
 	def = {},
 	forms = {
-		decree = { def = { range = 36, radius = 6, duration = 3 }, words = "Point at a foe: it kneels. Press and point at the next, and one more. Then the great sceptre comes down on all who kneel." },
+		decree = { def = { range = 36, radius = 6, duration = 3 }, words = "Point at a foe: it kneels. Press and point at the next, and one more. Then a great staff of light comes down on all who kneel." },
 	},
 }
 -- ══ a glass of sand ══
@@ -91,15 +91,15 @@ return {
 	plays = PLAYS,
 	short = {
 		["tread.boom"] = "Run: you go faster and faster. Press: it breaks.",
-		["tread.lances"] = "Run: lances of wind fly out on both sides.",
+		["tread.lances"] = "Run: lances fly out on both sides of you.",
 		["bundle.cord"] = "Ties them together one by one. Press: drags them to you.",
 		["kindle.ball"] = "Sets alight. Hit one that burns: it blows up.",
 		["crossing.notes"] = "Rings from you and from behind them. Where they meet it grinds.",
 		["shove.push"] = "All before you fly back. Press: back they come, in a heap.",
 		["weakspot.eye"] = "All slow down. Hit the lit one: it hurts far more.",
-		["circler.ring"] = "The ring circles one foe. Press: on to the next.",
+		["circler.ring"] = "It circles one foe, cutting. Press: on to the next.",
 		["taps.rod"] = "Lights one foe. The third tap lights all of them.",
-		["kneel.decree"] = "Point: a foe kneels. Up to three. Then the sceptre falls.",
+		["kneel.decree"] = "Point: a foe kneels. Up to three. Then the staff falls.",
 		["turnover.glass"] = "Sand buries them. Press late: it all falls at once.",
 	},
 	carry = {},

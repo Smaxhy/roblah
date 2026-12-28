@@ -181,12 +181,43 @@ Rig.run(h, function()
 		end
 		return nil
 	end
+	-- THE BOSS'S CHEST FIRST: nothing lies over it, and the plate comes once it's open and read
+	local function hoard(inst: any): number?
+		h.wait(5)
+		if h.gui.Parent:FindFirstChild("Summary", true) then
+			return nil
+		end
+		for _, c in table.clone(inst.chests or {}) do
+			if c.big and not c.opened[me] then
+				D.openChest(c, me)
+			end
+		end
+		local t = 0
+		while t < 30 and not plate() do
+			h.wait(0.1)
+			t += 0.1
+			local pop = h.gui.Parent:FindFirstChild("ChestPop", true)
+			local ok = t > 3 and pop and pop:FindFirstChild("Ok", true)
+			if ok then
+				ok.Activated:Fire() -- (read)
+			end
+		end
+		return if plate() then t else nil
+	end
 	local Forge = h.require(h.sharedRoot.Hunter.Forge)
 	local l = lifeNow()
 	local c0, m0 = Forge.mats(l).crystals or 0, l.money
 	local inst = play(1)
 	check(inst and inst.done and inst.state == "won", "the Gate is cleared", inst and inst.state)
 	h.wait(1)
+	local shut = 0
+	for _, c in inst and inst.chests or {} do
+		shut += if c.big and not c.opened[me] then 1 else 0
+	end
+	check(shut == 1 and D.hoardsLeft(inst, me) == 1, "the boss leaves its chest", shut)
+	local after = inst and hoard(inst)
+	check(after ~= nil and after >= 1, "nothing lies over the boss's chest; the plate comes once it's open", after)
+	check(D.hoardsLeft(inst, me) == 0, "and it's yours")
 	local clear = inst and inst.clears and inst.clears[me]
 	check(clear and clear.haul, "the server graded it and wrote down the haul")
 	if clear and clear.haul then
@@ -307,6 +338,7 @@ Rig.run(h, function()
 	end)
 	clear = inst and inst.clears and inst.clears[me]
 	check(clear and clear.streak == 2 and not clear.first, "a second one is two in a row, and no first-time pay twice", clear and clear.streak)
+	hoard(inst)
 	h.wait(7)
 	local puts = {}
 	for _, d in plate() and plate():GetDescendants() or {} do
@@ -324,8 +356,13 @@ Rig.run(h, function()
 	end
 	h.admin({ op = "rank", rank = 1 })
 	h.clearPending()
+	-- (the boss's hoard too, with the plate up. Left shut it comes along on the way out, and the card has more to say)
+	D.takeHoard(me)
+	h.wait(1.5)
 	local sum = pg:FindFirstChild("Summary", true)
-	check(sum ~= nil and press(sum, "Continue"), "the plate read, and closed")
+	-- (the X closes it and nothing else: you're still in there; the button is the way out)
+	check(sum ~= nil and sum:FindFirstChild("Continue", true).Text == "LEAVE THE GATE" and press(sum, "Close"), "the plate read, and closed by its X")
+	check(pg:FindFirstChild("Summary", true) == nil and D.of(me) == inst, "still in the Gate, with nothing in the way")
 	D.leave(me)
 	h.wait(5)
 	check(card() == nil, "with nothing more since, nothing is said twice", words(card()))
@@ -422,6 +459,7 @@ Rig.run(h, function()
 	h.wait(1)
 
 	print("7. the plate and the scene")
+	m0 = l.money
 	inst = enter(1)
 	h.wait(2)
 	-- (the rig has no camera to film with: the scene is said to be on, for as long as one lasts)
@@ -439,9 +477,12 @@ Rig.run(h, function()
 	local pay = g and g:FindFirstChild("Pay", true)
 	check(host ~= nil and host.Enabled and g.Visible and pay ~= nil and pay.CRYSTALS.Value.Text == "+0", "then the plate, on a screen that is on, from its first number", pay and pay.CRYSTALS.Value.Text)
 	h.wait(5)
-	-- walking into the light that leads out, no key: the same card
-	press(g, "Continue")
+	-- walking into the light that leads out, no key: the same card, with the hoard they walked past
+	press(g, "Close")
 	Forge.gain(l, 9)
+	local end7 = inst.rooms[#inst.rooms].layout
+	D.spawnChest(inst, end7.center, end7.floorY, true)
+	m1 = l.money
 	h.wait(1)
 	local light = inst.lights and inst.lights[1]
 	if light then
@@ -451,6 +492,8 @@ Rig.run(h, function()
 	end
 	c = up(true, 12)
 	check(light ~= nil and D.of(me) == nil and c ~= nil and string.find(words(c), "Cleared", 1, true) ~= nil and crystals(c) == "+" .. inst.clears[me].haul.crystals, "out by walking into the light, with more since the plate was read", (light and "" or "no light ") .. words(c))
+	local earned = c and c:FindFirstChild("EARNED", true)
+	check(l.money > m1 and earned ~= nil and earned.Value.Text == "+" .. Money.moneyShort(l.money - m0), "and what was in the boss's hoard, though they left it shut", (l.money - m1) .. ", " .. tostring(earned and earned.Value.Text))
 	press(card(), "Ok")
 	h.wait(1)
 
@@ -461,11 +504,10 @@ Rig.run(h, function()
 	S.HunterLive.spawn({ rank = 1 })
 	D.finish(inst, "won")
 	h.wait(2)
-	light = inst.lights and inst.lights[2]
+	-- (the second answer at the way out: "Go straight in")
+	light = inst.nextPrompt
 	if light then
-		me.Character:PivotTo(CF.new(light.at + V3.new(14, 3, 0)))
-		h.wait(0.8)
-		me.Character:PivotTo(CF.new(light.at + V3.new(0, 3, 0)))
+		light.Triggered:Fire(me)
 	end
 	local first = inst
 	for _ = 1, 40 do

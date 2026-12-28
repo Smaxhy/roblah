@@ -427,14 +427,17 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 	dome.wave = function(_d, I)
 		local P = K.lookOf(I)
 		local g = I.ground(I.at)
-		for i = 1, K.Q(10) do
-			local way = round(i / 10 * 2 * pi)
-			X.wave(P, g + way * 3, way, I.radius * 0.95, 5, { speed = 70, h = 4.5, n = 6 })
-		end
+		local big = I.slot == "G"
+		-- (all the rain at once: water stands up round you and runs out to the edge)
+		M.crown(I, g, I.radius * 0.6, if big then 15 else 7, K.Q(if big then 12 else 8), "double")
+		X.later(0.08, function()
+			M.crown(I, g, I.radius * 1.05, if big then 12 else 5.5, K.Q(if big then 20 else 14), "double")
+		end)
 		for j = 0, 2 do
 			X.ring(P, g + UP * (0.2 + j * 0.5), I.radius * (1 - 0.22 * j), { t0 = 0.07 * j })
 		end
-		T.land(I, I.at, I.radius, 1.3)
+		X.air("drop", g + UP * 3, I.radius * 0.8, K.Q(22), I.pal.glow)
+		T.land(I, I.at, I.radius, if big then 1.3 else 0.3)
 	end
 	BODY.dome.rain, BODY.dome.turn = self_(2.4, 0.6), hand(1.4)
 

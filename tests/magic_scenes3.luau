@@ -417,7 +417,7 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 
 	-- ══ shove ══
 	add({
-		play = "shove", form = "push", name = "Push", class = "mage", el = "void", tier = 3, slot = "E", foes = { { 0, -9 }, { 5, -11 }, { -5, -10 }, { 1, -15 } }, aim = { 0, -20 }, press = { 1.2 }, seconds = 5,
+		play = "shove", form = "push", whose = "hand_of_command_push", name = "Push", class = "mage", el = "void", tier = 3, slot = "E", foes = { { 0, -9 }, { 5, -11 }, { -5, -10 }, { 1, -15 } }, aim = { 0, -20 }, press = { 1.2 }, seconds = 5,
 		what = "off, and back again",
 		want = function(r)
 			local far = 0
@@ -430,7 +430,7 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 		eye = { 18, 11, 7 }, look = { 0, 2, -12 },
 	})
 	add({
-		play = "shove", form = "push", name = "Push", class = "mage", el = "void", tier = 3, slot = "E", foes = { { 0, -9 }, { 5, -11 } }, aim = { 0, -20 }, seconds = 5,
+		play = "shove", form = "push", whose = "hand_of_command_push", name = "Push", class = "mage", el = "void", tier = 3, slot = "E", foes = { { 0, -9 }, { 5, -11 } }, aim = { 0, -20 }, seconds = 5,
 		what = "only pushed",
 		want = function(r)
 			return { { r.at[1].Z - 3000 < -20, "they lie far off", r.at[1].Z - 3000 }, { r.share[1] > 0.4, "and it did half" } }
@@ -529,7 +529,7 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 		want = function(r)
 			return { { r.share[1] > 1 and r.share[1] < 1.35, "held, it is worth all of it" }, { r.share[2] > 0.05 and r.share[2] < 0.6, "at the side they are only brushed" } }
 		end,
-		shots = { 0.5, 2, 2.76 }, words = { "Seven beams, wide as a fan.", "Hold: they close on one point.", "Let go: all seven are one white flash." },
+		shots = { 0.5, 2, 3.6 }, words = { "Seven beams, wide as a fan.", "Hold: they close on one point.", "Let go: one white flash, and a rainbow stands where it went." },
 		eye = { 22, 21, 14 }, look = { 0, 1, -18 },
 	})
 	add({

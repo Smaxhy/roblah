@@ -36,7 +36,7 @@ local function comb(B: any, at: Vector3, turn: number, n: number, lit: boolean?)
 		for k = 0, math.ceil(n * 0.5) - 1 do
 			local row, col = math.floor(k / 3), k % 3
 			local glow = lit and k % 4 == 1
-			B.put("Comb", cf:PointToWorldSpace(V((col - 1) * 8 + (row % 2) * 4, 4.2 + row * 7, 0)), V(6 + hash(k, at.X) * 3.6, 9, 7.9), if glow then RESIN else WAX:Lerp(Color3.new(0, 0, 0), hash(k, at.Z) * 0.22), if glow then M.Neon else M.SmoothPlastic, k < 6, A(0, turn + pi / 2, 0), { role = "hive_cell" })
+			B.put("Comb", cf:PointToWorldSpace(V((col - 1) * 8 + (row % 2) * 4, 3 + row * 7, 0)), V(6 + hash(k, at.X) * 3.6, 9, 7.9), if glow then RESIN else WAX:Lerp(Color3.new(0, 0, 0), hash(k, at.Z) * 0.22), if glow then M.Neon else M.SmoothPlastic, k < 6, A(0, turn + pi / 2, 0), { role = "hive_cell" })
 		end
 		return
 	end

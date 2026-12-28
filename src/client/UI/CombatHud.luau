@@ -853,7 +853,29 @@ function CombatHud:stepEnding(dt: number)
 	end
 	e.t += dt
 	if self.scene() and e.t < 8 then
+		e.seen = true
 		return
+	end
+	-- THE BOSS'S CHEST FIRST: the results lay over it the moment the boss fell, and the owner couldn't get at it. They
+	-- come once it is open and what was in it has been read; or outside, on the card there
+	if e.d.state == "won" and (tonumber(e.d.hoard) or 0) > 0 then
+		if not e.waits then
+			e.waits = true
+			if not e.seen then
+				self:moment({ title = "GATE CLEARED", sub = "Open the boss's chest.", color = K.heal, hold = 2.2 })
+			end
+		end
+		e.after = 0
+		return
+	elseif e.waits then
+		e.after += dt
+		local reading = false
+		pcall(function()
+			reading = (require(script.Parent:WaitForChild("ChestPop")) :: any).up() == true
+		end)
+		if e.after < 1.4 or (reading and e.after < 20) then
+			return
+		end
 	end
 	self.ending = nil
 	-- (you walked out of it: the card outside has all of it, client/UI/GateCard)
@@ -866,8 +888,15 @@ function CombatHud:got(d: any)
 	self.s.got = d.total
 	self.trackKey = nil
 	self:paintTracker()
-	if not self.summaryFrame and not self.ending then
+	if not self.summaryFrame and (not self.ending or self.ending.waits) then
 		self.picks:add(d)
+	end
+end
+
+-- what a friend beside you just found (one thing, the best of it): the same small line, with their name
+function CombatHud:mateGot(d: any)
+	if not self.summaryFrame and (not self.ending or self.ending.waits) then
+		self.picks:mate(d)
 	end
 end
 
@@ -902,17 +931,26 @@ function CombatHud:setDungeon(d: any, silent: boolean?)
 	if self.ending and self.ending.d.id == d.id then
 		self.ending.d = d
 	elseif self.s.summary and self.s.summary.id == d.id and before and before.state == d.state then
-		local was, now = haulOf(self.s.summary), haulOf(d)
+		local up = self.s.summary
+		local was, now = haulOf(up), haulOf(d)
 		if was and now and Gains.key(was) ~= Gains.key(now) then
+			d.thanked = d.thanked or up.thanked
 			self:showEnd(d)
-		elseif self.nextGate then
-			-- (who is ready, who has gone on: the button says it)
-			local n, old = self.nextGate, self.s.summary.next
-			self.s.summary.next = d.next
-			if d.next and old and ((d.next.me and not old.me) or d.next.gone ~= old.gone) then
-				n.wait, n.why = nil, nil
+		else
+			-- (a friend opened their hoard, or said thanks: their row says it, and the page stays where it is)
+			if type(d.results) == "table" and GroupResults.key(d.results) ~= GroupResults.key(up.results) then
+				up.results = d.results
+				pcall(self.paintRows, self)
 			end
-			self:paintNext()
+			if self.nextGate then
+				-- (who is ready, who has gone on: the button says it)
+				local n, old = self.nextGate, up.next
+				up.next = d.next
+				if d.next and old and ((d.next.me and not old.me) or d.next.gone ~= old.gone) then
+					n.wait, n.why = nil, nil
+				end
+				self:paintNext()
+			end
 		end
 	end
 	if d.potions ~= nil then
@@ -965,7 +1003,7 @@ function CombatHud:paintTracker()
 		key = table.concat({ "n", tostring(n and n.title), tostring(n and n.kind), tostring(n and n.rank), tostring(n and n.red), tostring(n and n.danger), tostring(n and n.canRespond), tostring(n and n.far), tostring(n and n.text), tostring(self.s.identity.class) }, "|")
 	end
 	if self.summaryFrame then
-		key ..= "|results"
+		key ..= if self.covered then "|covered" else "|results"
 	end
 	if key == self.trackKey then
 		return
@@ -1144,6 +1182,9 @@ function CombatHud:paintTracker()
 	local keys = CombatHud.BINDS[self.input] or {}
 	local function bind(text: string, key: string?): string
 		return if key and key ~= "" and not self.touch then string.format("%s [%s]", text, key) else text
+	end
+	if self.covered then
+		self.tracker.Visible = false -- (a phone's results lie here)
 	end
 	self.respondBtn.Text = "RESPOND"
 	self.helpBtn.Text = bind("HELP", keys.help)
@@ -2387,17 +2428,20 @@ function CombatHud:summary(d: any)
 	-- (NEXT GATE: straight on, with whoever comes along. server/HunterLive/NextGate view)
 	local nx = d.kind ~= "duel" and not d.early and type(d.next) == "table"
 	local w = math.min(if (group and self.wide) or (nx and low) then 640 else 420, self.w - 2 * self.m)
-	-- (a phone's group results are tall: from the top, clear of the thumb controls)
-	local top = group and not self.wide
+	-- (a phone's group results are tall: from the top, and the health bar and the Gate's corner step aside for
+	-- them: nothing there is worth reading any more)
+	local top = group and not self.wide and not low
+	self.covered = top
+	self.vitals.Visible = not top
 	local rows = nx and w < 560 -- (narrow: it has a row of its own over the other two)
 	-- (never past the edge of the screen: six Hunters and what you found are taller than a phone. What
 	-- doesn't fit is scrolled, and the two ways on stay in sight under it)
 	local HEAD, FOOT = if low then 66 else 84, if rows then 122 elseif nx then 74 else 68
-	local most = math.floor(if top then self.h - 72 - 20 elseif low then self.h - 16 else self.h * 0.84 - 16)
+	local most = math.floor(if top then self.h - 8 - 16 elseif low then self.h - 16 else self.h * 0.84 - 16)
 	local whole = plate({
 		Name = "Summary",
 		AnchorPoint = Vector2.new(0.5, if top then 0 else 0.5),
-		Position = if top then UDim2.new(0.5, 0, 0, 72) else UDim2.fromScale(0.5, if low then 0.5 else 0.42),
+		Position = if top then UDim2.new(0.5, 0, 0, 8) else UDim2.fromScale(0.5, if low then 0.5 else 0.42),
 		Size = UDim2.fromOffset(w, most),
 		ZIndex = 20,
 		Parent = self.root,
@@ -2441,10 +2485,14 @@ function CombatHud:summary(d: any)
 		end
 		line = string.format("Together: %d monster%s in %s.", kills, if kills == 1 then "" else "s", seconds(tonumber(sum.seconds) or 0)) .. (if d.state == "won" then "" else " " .. line)
 	end
-	label({ Name = "Line", Text = line, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextWrapped = true, LayoutOrder = 3, ZIndex = 21, Parent = f })
+	local said = f
 	if group then
-		-- (what YOU earned comes first, the others under it)
-		GroupResults.new(f, d.results, { wide = self.wide, z = 21, order = if type(haulOf(d)) == "table" then 5 else 4 })
+		said = self:partyLine(f, d)
+	end
+	label({ Name = "Line", Text = line, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextWrapped = true, LayoutOrder = if group then 1 else 3, ZIndex = 21, Parent = said })
+	if group then
+		-- (what YOU earned comes first, with what it opened for you: paintFound. The others under it)
+		self:paintRows(f)
 	elseif type(sum) == "table" and not d.clear then
 		local grid = new("Frame", { Name = "Numbers", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 52), LayoutOrder = 4, ZIndex = 21, Parent = f }, {
 			new("UIGridLayout", { CellSize = UDim2.new(0.25, -6, 1, 0), CellPadding = UDim2.fromOffset(8, 0), SortOrder = Enum.SortOrder.LayoutOrder }),
@@ -2474,14 +2522,16 @@ function CombatHud:summary(d: any)
 	-- (a loan: what the bank took of this raid's pay, and what is left of it)
 	if type(d.loan) == "table" and (tonumber(d.loan.n) or 0) > 0 then
 		local left = tonumber(d.loan.left) or 0
-		label({ Name = "Loan", Text = string.format("Your loan: the bank took a tenth of the pay, %s. %s", Format.money(d.loan.n), if left > 0 then string.format("%s left to pay.", Format.money(left)) else "It's paid off."), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiBold, TextSize = 13, TextColor3 = K.gold, TextWrapped = true, LayoutOrder = 6, ZIndex = 21, Parent = f })
+		label({ Name = "Loan", Text = string.format("Your loan: the bank took a tenth of the pay, %s. %s", Format.money(d.loan.n), if left > 0 then string.format("%s left to pay.", Format.money(left)) else "It's paid off."), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiBold, TextSize = 13, TextColor3 = K.gold, TextWrapped = true, LayoutOrder = 7, ZIndex = 21, Parent = f })
 	end
 	-- (the powers this Gate gave you, each its mark and its name)
 	if d.kind ~= "duel" and self.gatePowers then
-		self:powersLine(f, self.gatePowers, 7)
+		self:powersLine(f, self.gatePowers, 8)
 	end
 	local two = d.kind ~= "duel" and not d.early
-	local go = Kit.button({ name = "Continue", style = if nx then "secondary" else "primary", cut = 10, text = if two then "Stay in the city" else "Continue", textSize = if two then 14 else 17, size = UDim2.fromScale(1, 1), zIndex = 21, parent = foot })
+	-- (still in there: the button takes you out, and the X only closes this. It said "Stay in the city" inside a Gate)
+	local inside = two and d.state == "won" and self.s.dungeon ~= nil and self.s.dungeon.id == d.id
+	local go = Kit.button({ name = "Continue", style = if nx then "secondary" else "primary", cut = 10, text = if inside then "Leave the Gate" elseif two then "Stay in the city" else "Continue", textSize = if two then 14 else 17, size = UDim2.fromScale(1, 1), zIndex = 21, parent = foot })
 	-- (read, and closed by hand: with nothing more since, the card outside has nothing to add)
 	local function read()
 		local now = self.s.dungeon
@@ -2495,9 +2545,11 @@ function CombatHud:summary(d: any)
 			self:act("next", { stay = true })
 		end
 		read()
-		self:act("continue")
+		self:act(if inside then "leave" else "continue")
 	end
 	go.Activated:Connect(stay)
+	-- (closed, and nothing else: whoever said yes to the next Gate still goes along. Escape and B do the same)
+	Kit.closeButton(whole, read, 24)
 	-- (and the same way home as the corner's MY LIFE)
 	if two then
 		local life = Kit.button({ name = "MyLife", text = "Back to my life", textSize = 14, cut = 10, size = UDim2.new(0.5, -4, 1, 0), position = UDim2.fromScale(1, 0), anchor = Vector2.new(1, 0), zIndex = 21, parent = foot, onClick = function()
@@ -2522,8 +2574,56 @@ function CombatHud:summary(d: any)
 	self.summaryFrame, self.summaryPage = whole, f
 	self:paintNext()
 	pcall(self.paintTracker, self)
-	Layers.open(whole, { kind = "results", close = stay })
+	Layers.open(whole, { kind = "results", close = read })
 	self:paintFound()
+end
+-- every Hunter's row on the results, as they stand now
+function CombatHud:paintRows(page: any?)
+	local f, d = page or self.summaryPage, self.s.summary
+	if not f or not d then
+		return
+	end
+	local old = f:FindFirstChild("GroupResults")
+	if old then
+		old:Destroy()
+	end
+	GroupResults.new(f, d.results, { wide = self.wide, z = 21, order = 6 })
+end
+-- WHAT THE PARTY DID, over the Hunters: the words on the left (yours to fill), the evening's three Gates under them
+-- (server/HunterLive/WithFriends evening), and SAY THANKS on the right: one press, once, to all of them
+function CombatHud:partyLine(f: any, d: any): any
+	local ask = false
+	for _, r in d.results do
+		ask = ask or (not r.me and (r.state == "in" or r.state == "down"))
+	end
+	ask = ask and d.state == "won" and not d.early
+	local box = new("Frame", { Name = "Party", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if ask then 32 else 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 3, ZIndex = 21, Parent = f })
+	local left = new("Frame", { Name = "Said", BackgroundTransparency = 1, Size = UDim2.new(1, if ask then -120 else 0, 0, if ask then 32 else 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 21, Parent = box }, { Kit.list(2, nil, nil, Enum.VerticalAlignment.Center) })
+	local e = type(d.clear) == "table" and d.clear.evening
+	if type(e) == "table" then
+		local more = type(d.clear.bonus) == "table" and tonumber(d.clear.bonus.together) or 0
+		label({
+			Name = "Evening",
+			Text = if e.pay then string.format("%d Gates together tonight: +%d crystals on top.", e.n, more)
+				elseif e.n == e.of - 1 then string.format("%d of %d Gates together tonight. One more pays extra crystals.", e.n, e.of)
+				else string.format("%d of %d Gates together tonight. The %s pays extra crystals.", e.n, e.of, if e.of == 3 then "third" else "last"),
+			Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiMedium, TextSize = 13, TextColor3 = K.gold, TextWrapped = true, LayoutOrder = 2, ZIndex = 21, Parent = left,
+		})
+	end
+	if ask then
+		local b, enable = nil :: any, nil :: any
+		b, enable = Kit.button({ name = "Thanks", text = if d.thanked then "Thanked" else "Say thanks", textSize = 12, size = UDim2.fromOffset(108, 32), position = UDim2.fromScale(1, 0), anchor = Vector2.new(1, 0), zIndex = 21, parent = box, onClick = function()
+			if not self.s.summary or self.s.summary.thanked then
+				return
+			end
+			self.s.summary.thanked = true
+			b.Text = "THANKED"
+			enable(false)
+			self:act("thank")
+		end })
+		enable(not d.thanked)
+	end
+	return left
 end
 -- NEXT GATE, the plate's first button: one press and you're in it, beside whoever said yes. Two lines: what a
 -- press does, and who comes along. It says GOING IN until the Gate opens (or why not).
@@ -2572,7 +2672,7 @@ function CombatHud:paintNext()
 	elseif #others > 0 then
 		what, who = "NEXT GATE", string.format("%s  ·  %s can follow you", rank, names(others))
 	else
-		what, who = "NEXT GATE", string.format("%s  ·  %s danger", rank, tostring(x.word or "Low"))
+		what, who = "NEXT GATE", string.format("%s  ·  %s", rank, if type(x.pull) == "string" then x.pull else tostring(x.word or "Low") .. " danger")
 	end
 	if n.wait then
 		what, who = "GOING IN", rank
@@ -2632,6 +2732,8 @@ function CombatHud:closeSummary()
 		self.summaryFrame:Destroy()
 		self.summaryFrame = nil
 	end
+	self.covered = false
+	self.vitals.Visible = true
 	pcall(self.paintTracker, self)
 	self:paintTouch()
 end
@@ -2770,7 +2872,7 @@ function CombatHud:paintFound()
 	if old then
 		old:Destroy()
 	end
-	local box = new("Frame", { Name = "Found", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = if self.haul then 6 else 5, ZIndex = 21, Parent = f }, { Kit.list(6) })
+	local box = new("Frame", { Name = "Found", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 5, ZIndex = 21, Parent = f }, { Kit.list(6) })
 	label({ Name = "Head", Visible = self.haul == nil, Text = "You found", Size = UDim2.new(1, 0, 0, 16), FontFace = F.uiBold, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = 21, Parent = box })
 	-- (the best of it as pictures, four at most)
 	if #s.items > 0 then

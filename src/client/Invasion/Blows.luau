@@ -85,14 +85,16 @@ function Blows.new(env: any): any
 
 	-- ── the pieces of a landing ──
 	-- a wall of light running out over the street
-	local function wave(at: Vector3, r0: number, r1: number, color: Color3, tall: number, long: number, name: string?)
+	-- (clear: how much you see through it from the start, 0.25 when nobody says)
+	local function wave(at: Vector3, r0: number, r1: number, color: Color3, tall: number, long: number, name: string?, clear: number?)
 		local h = hold(at + V(0, 0.2, 0), name or "Wave")
 		local wall = kit.ring(h, { color = color, wall = tall, n = if r1 > 60 then 14 else 9 })
 		local foot = kit.ring(h, { color = WHITE:Lerp(color, 0.35), w = 1.2, n = if r1 > 60 then 14 else 9, bright = 3 })
 		play(h, long, function(k)
 			local e = 1 - (1 - k) ^ 2.2
 			local r = r0 + (r1 - r0) * e
-			wall.set(r, 0.25 + 0.75 * k ^ 1.6, tall * (1 - 0.72 * k))
+			local from = clear or 0.25
+			wall.set(r, from + (1 - from) * k ^ 1.6, tall * (1 - 0.72 * k))
 			foot.set(r, k ^ 2, nil, 0.6 + 2.2 * (1 - k))
 		end, "wave")
 	end
@@ -124,7 +126,7 @@ function Blows.new(env: any): any
 			local d = r * math.sqrt((i - 0.5) / n)
 			local tall = o.tall * (0.65 + 0.6 * math.random())
 			local lean = CFrame.lookAt(at + out * d, at + out * (d + 1)) * A(rad(-(o.lean or 14) * (0.5 + math.random())), math.random() * 0.6 - 0.3, 0)
-			local p = kit.piece({ name = "Spike", size = V(o.wide * 0.35, tall, o.wide), cf = lean, color = if i % 3 == 0 then o.color2 or o.color else o.color, material = o.material, alpha = o.alpha or 0, parent = h })
+			local p = kit.piece({ name = "Spike", corner = true, size = V(o.wide * 0.5, tall, o.wide), cf = lean, color = if i % 3 == 0 then o.color2 or o.color else o.color, material = o.material, alpha = o.alpha or 0, parent = h })
 			list[i] = { part = p, cf = lean, tall = tall, wait = d / math.max(1, r) * 0.08 }
 		end
 		play(h, o.long or 0.95, function(_, age)
@@ -145,12 +147,13 @@ function Blows.new(env: any): any
 		local h = hold(at + V(0, 95, 0), "Bell")
 		local gold, dark = L.color:Lerp(L.deep, 0.22), L.color:Lerp(L.deep, 0.62)
 		local parts = {}
-		for i, s in { { 5.6, 1.1, 0.6, dark }, { 4.7, 3.6, 2.9, gold }, { 3.7, 3.4, 6.3, gold }, { 2.7, 2.2, 9, gold }, { 1.5, 0.9, 10.5, dark } } do
-			if kit.low() and i > 3 then
-				break
-			end
+		-- (half as wide, tall, how high it stands; a round shoulder on top of them, and what it hung from)
+		local rings: { any } = if kit.low() then { { 5.5, 1.1, 0.6, dark }, { 4.4, 4.6, 3.3, gold } } else { { 5.6, 1.1, 0.6, dark }, { 4.9, 2.4, 2.2, gold }, { 4.35, 0.6, 3.6, dark }, { 4.2, 2.6, 5, gold }, { 1.1, 1.8, 10.4, dark } }
+		for i, s in rings do
 			parts[i] = { part = kit.round({ name = "BellRing", size = V(s[2], s[1] * 2, s[1] * 2), cf = h.CFrame, color = s[4], material = Enum.Material.Metal, shine = 0.14, parent = h }), up = s[3] }
 		end
+		local r = if kit.low() then 4.4 else 4.2
+		table.insert(parts, { part = kit.round({ name = "Shoulder", ball = true, size = Vector3.one * r * 2, cf = h.CFrame, color = gold, material = Enum.Material.Metal, shine = 0.14, parent = h }), up = if kit.low() then 5.6 else 6.1 })
 		table.insert(parts, { part = kit.round({ name = "Clapper", ball = true, size = Vector3.one * 2.4, cf = h.CFrame, color = L.glow, material = Enum.Material.Neon, parent = h }), up = -0.4 })
 		local tail = kit.beam(h, V(0, 8, 0), V(0, 44, 0), { color = L.color, tex = TEX.glow, alpha = { { 0, 0.3 }, { 1, 1 } }, w0 = 9, w1 = 3 })
 		local function lay(cf: CFrame)
@@ -320,27 +323,72 @@ function Blows.new(env: any): any
 	end
 
 	-- one row of the wave: it stands up, breaks, and is gone as the next one stands
+	-- a wave: it swells out of the street along its line, breaks and runs flat
 	function SOON.wave(row: any, at: Vector3, L: any)
 		local h = hold(at + V(0, 0.2, 0), "Tide")
 		local dir = env.v3(row.dir)
 		local to = dir * row.length
-		local water = kit.curtain(h, Vector3.zero, to, { color = L.color:Lerp(L.deep, 0.25), glow = 0.35, bright = 1.4 })
-		local foam = kit.curtain(h, V(0, 0, 0), to, { color = L.glow, bright = 2 })
+		local side = V(-dir.Z, 0, dir.X)
+		-- one long back of water: two slopes in the middle, and at each end two corners that run out to a point
+		local water = {}
+		local UP = Vector3.yAxis
+		local mid, long, last = at + to / 2, row.length * 0.64, row.length * 0.18
+		local front, behind = L.color:Lerp(L.deep, 0.12), L.color:Lerp(L.deep, 0.45)
+		local function body(corner: boolean, size: Vector3, cf: CFrame, color: Color3, off: number)
+			local p = kit.piece({ name = "Water", corner = corner, size = V(size.X, 1, size.Z), cf = cf, color = color, material = Enum.Material.Glass, alpha = 1, parent = h })
+			table.insert(water, { part = p, cf = cf, x = size.X, z = size.Z, tall = size.Y, off = off, clear = 0.22 })
+		end
+		for way = -1, 1, 2 do
+			local out = side * way
+			local deep = if way == 1 then 8 else 4.5
+			local color = if way == 1 then front else behind
+			body(false, V(long, 9, deep), CFrame.lookAt(mid, mid + out) + out * (deep / 2), color, 0)
+			for _, along2 in { dir, -dir } do
+				local foot = mid + along2 * (long / 2 + last / 2) + out * (deep / 2)
+				-- (a corner is full at its +X, -Z: turned so that it falls outward and to the end)
+				if (-along2):Cross(UP):Dot(out) > 0 then
+					body(true, V(last, 9, deep), CFrame.fromMatrix(foot, -along2, UP, out), color, 0)
+				else
+					body(true, V(deep, 9, last), CFrame.fromMatrix(foot, -out, UP, along2), color, 0)
+				end
+			end
+		end
+		-- and what flies off its top
+		local n = if kit.low() then 3 else 8
+		for i = 1, n do
+			local p = mid + dir * (long * ((i - 0.5) / n - 0.5)) + side * 0.6
+			local cf = CFrame.lookAt(p, p + side) * A(0, rad(math.random(-30, 30)), 0) * F(0, 5.4, 0) * A(rad(-34 - 16 * math.random()), 0, 0)
+			local color = L.glow:Lerp(L.color, 0.25 * math.random())
+			local part = kit.piece({ name = "Spray", corner = true, size = V(1.6 + 1.4 * math.random(), 1, 1), cf = cf, color = color, material = Enum.Material.Glass, alpha = 1, parent = h })
+			table.insert(water, { part = part, cf = cf, x = part.Size.X, z = 1.1, tall = 4.5 + 3.5 * math.random(), off = 0.25 + i % 3 * 0.05, clear = 0.15 })
+		end
+		local foam = kit.beam(h, V(0, 0.3, 0), to + V(0, 0.3, 0), { color = L.glow, tex = TEX.glow, w = 5, alpha = 0.55, bright = 1.4 })
 		local spray = if kit.low() then nil else kit.emit(h, { tex = TEX.smoke, color = L.glow, size = { { 0, 2 }, { 1, 6 } }, alpha = { { 0, 0.5 }, { 1, 1 } }, life = { 0.4, 0.8 }, speed = { 8, 20 }, spread = 40, glow = 0.4 })
-		water.set(0.02, 1)
-		foam.set(0.02, 1)
+		local function stand(high: (any) -> number, gone: number)
+			for _, w in water do
+				local tall = math.max(0.1, w.tall * high(w))
+				w.part.Size = V(w.x, tall, w.z)
+				w.part.CFrame = w.cf * F(0, tall / 2 - 0.2, 0)
+				w.part.Transparency = if tall < 0.2 then 1 else w.clear + (1 - w.clear) * gone
+			end
+		end
 		until_(h, row.lands, 0.42, function(k)
-			water.set(13 * k * k, 0.12)
-			foam.set(3 * k, 0.55)
+			stand(function(w)
+				return math.clamp(k * 1.3 - w.off, 0, 1) ^ 2
+			end, 0)
+			foam.Width0, foam.Width1 = 3 + 6 * k, 3 + 6 * k
 		end, function()
 			say("water.burst", at + to * 0.5, 0.8, 0.8)
 			shake(at + to * 0.5, 0.16, 46)
 			if spray then
 				kit.burst(spray, 8)
 			end
-			play(h, 0.45, function(k)
-				water.set(13 * (1 - k) ^ 1.5, 0.12 + 0.88 * k)
-				foam.set(3 + 9 * k, 0.4 + 0.6 * k)
+			play(h, 0.5, function(k)
+				stand(function(w)
+					return math.clamp(1.15 - k * 1.15 - w.off * k, 0, 1) ^ 1.4
+				end, 0.6 * k)
+				foam.Width0, foam.Width1 = 9 + 14 * k, 9 + 14 * k
+				foam.Transparency = NumberSequence.new(0.45 + 0.55 * k)
 			end, "tide breaks")
 		end, "tide")
 	end
@@ -391,11 +439,12 @@ function Blows.new(env: any): any
 	function it.everything(at: Vector3, L: any)
 		say("boss.boom", at, 1, 0.7)
 		say("ab.boom.big", at, 1, 0.8)
-		wave(at, 8, 134, L.color, 46, 0.9)
-		wave(at, 4, 120, L.glow, 24, 1.25)
-		pillar(at, 16, 190, L.glow, 0.9)
+		-- (it goes through everybody: it must be huge, and you must still see where you stand)
+		wave(at, 8, 134, L.color, 34, 0.9, nil, 0.62)
+		wave(at, 4, 120, L.glow, 10, 1.25, nil, 0.4)
+		pillar(at, 13, 190, L.glow, 0.9)
 		kit.fx("impactFrame", "white")
-		kit.fx("screenFlash", L.glow, 0.6, 0.5)
+		kit.fx("screenFlash", L.color, 0.3, 0.3)
 		shake(at, 1.1, 420)
 		kit.fx("punch", -7)
 		for i = 1, if kit.low() then 5 else 11 do
@@ -468,7 +517,7 @@ function Blows.new(env: any): any
 		shake(at, 0.5, 140)
 	end
 	function LAND.pulse(d: any, at: Vector3, L: any)
-		wave(at, d.inner, d.radius, L.color, 20, 0.7)
+		wave(at, d.inner, d.radius, L.color, 20, 0.7, nil, 0.4)
 		wave(at, d.inner, d.radius * 0.8, L.glow, 9, 0.9)
 		say("cine.gong", at, 1, 0.6)
 		say("boss.boom", at, 0.8, 0.9)
@@ -509,13 +558,13 @@ function Blows.new(env: any): any
 		local h = hold(at + V(0, o.up or 0.4, 0), "Line")
 		local to = dir * d.length
 		local soft = kit.beam(h, Vector3.zero, to, { color = color, tex = o.tex, w = d.width * 1.5, alpha = o.soft or 0.35, bright = 2 })
-		local core = kit.beam(h, Vector3.zero, to, { color = L.glow, w = d.width * 0.4, alpha = { { 0, 0.6 }, { 0.2, 0 }, { 1, 0.1 } }, bright = 3.6 })
+		local core = kit.beam(h, Vector3.zero, to, { color = L.glow, w = d.width * (o.thin or 0.4), alpha = { { 0, 0.6 }, { 0.2, 0 }, { 1, 0.1 } }, bright = 3.6 })
 		local wall = if o.wall then kit.curtain(h, V(0, -(o.up or 0.4), 0), to - V(0, o.up or 0.4, 0), { color = color, glow = o.glow, bright = 1.6 }) else nil
 		local long = o.long or 0.4
 		play(h, long, function(k)
 			local thin = (1 - k) ^ 1.6
 			soft.Width0, soft.Width1 = d.width * 1.5 * thin, d.width * 1.5 * thin
-			core.Width0, core.Width1 = d.width * 0.4 * thin, d.width * 0.4 * thin
+			core.Width0, core.Width1 = d.width * (o.thin or 0.4) * thin, d.width * (o.thin or 0.4) * thin
 			if wall then
 				wall.set(o.wall * (if k < 0.2 then k / 0.2 else 1), 0.1 + 0.9 * math.max(0, (k - 0.35) / 0.65))
 			end
@@ -534,14 +583,36 @@ function Blows.new(env: any): any
 		end
 		shake(at + dir * 30, 0.4, 110)
 	end
+	-- a hedge of broken glass stands up along the line, and sinks again. Ten of them stand at once, so none is
+	-- bright or tall: you have to see the squares between them, and the Monarch behind them
 	function LAND.panes(d: any, at: Vector3, L: any)
-		local dir = along(d, at, L.color, L, { wall = 22, long = 0.85, glow = 0.5 })
+		local dir = along(d, at, L.color, L, { long = 0.4, soft = 0.72, thin = 0.16 })
+		local h = hold(at, "Panes")
+		local n = math.clamp(math.ceil(d.length / 9), 4, if kit.low() then 5 else 11)
+		local side = V(-dir.Z, 0, dir.X)
+		local list = {}
+		for i = 1, n do
+			local tall = 5 + 5 * math.random() + (if i % 3 == 0 then 4 else 0)
+			local p = at + dir * (d.length * (i - 0.5) / n) + side * (math.random() * 2 - 1)
+			-- (a splinter: flat, broad at the foot, a point at the top; every other one the other way round)
+			local cf = CFrame.lookAt(p, p + dir * (if i % 2 == 0 then 1 else -1)) * A(rad(-6 - 14 * math.random()), rad(math.random(-14, 14)), rad(math.random(-10, 10)))
+			local part = kit.piece({ name = "Pane", corner = true, size = V(0.7, tall, 2.6 + 2 * math.random()), cf = cf, color = if i % 3 == 0 then L.glow else L.color:Lerp(L.deep, 0.25 * (i % 2)), material = Enum.Material.Glass, alpha = 0.3, parent = h })
+			list[i] = { part = part, cf = cf, tall = tall, wait = i * 0.014 }
+		end
+		play(h, 0.95, function(_, age)
+			for _, s in list do
+				local t = age - s.wait
+				local up = if t < 0 then 0 elseif t < 0.09 then t / 0.09 else 1 - math.clamp((t - 0.42) / 0.3, 0, 1) ^ 2
+				s.part.CFrame = s.cf * F(0, s.tall * (up - 0.52), 0)
+				s.part.Transparency = if up <= 0 then 1 else 0.3
+			end
+		end, "panes")
 		say("frost.shatter", at + dir * d.length / 2, 0.9, 0.7)
 		say("glassbreak.wav", at + dir * d.length / 2, 0.5, 0.7)
 		shake(at + dir * d.length / 2, 0.22, 90)
 		if not kit.low() then
-			for i = 1, 3 do
-				kit.fx("shards", at + dir * (d.length * (i / 4)) + V(0, 6, 0), 4, L.glow, 6)
+			for i = 1, 2 do
+				kit.fx("shards", at + dir * (d.length * (i / 3)) + V(0, 6, 0), 4, L.glow, 6)
 			end
 		end
 	end

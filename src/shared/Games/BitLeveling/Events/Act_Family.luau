@@ -66,7 +66,7 @@ return {
 	{ id = "fam_gran_meet", title = "Grandparent Moves Nearby", text = "A taxi stops two streets away and your grandparent gets out with one suitcase, a rice cooker and a bag of sweets with your name on it. 'I'm not here to be looked after,' they tell your parents. 'I'm here to keep an eye on this one.' They point at you.", weight = 1, always = true, once = true,
 		when = { minAge = 3, maxAge = 10, noRelation = "grandparent", notFlags = { "origin_gran", "vx_nogran" }, chance = 0.3 },
 		result = { charisma = 1, addRelation = { kind = "grandparent", bond = 60, age = { 56, 66 } }, log = "Sundays are theirs now: sweets in the left pocket, questions about school in the right. You've learned to answer the questions first." } },
-	{ id = "fam_first_gate", title = "The First Gate Story", text = "{grandparent} tells you where they were the day the first Gate opened.", weight = 1, always = true, once = true,
+	{ id = "fam_first_gate", title = "The First Gate Story", text = "{grandparent} tells you where they were the day the first Gate opened.", weight = 1, always = true, rests = true, once = true,
 		when = { hasRelation = "grandparent", minAge = 8, maxAge = 20, minYear = 2, chance = 0.3 },
 		choices = {
 			{ label = "Listen to every word", result = { [MP] = 1, codex = { "lx_history_first_year" }, relationBond = { kind = "grandparent", amount = 6 }, log = "{grandparent} was buying fish when the sky split. They still remember the silence." } },

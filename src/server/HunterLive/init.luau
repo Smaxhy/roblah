@@ -709,6 +709,10 @@ function HunterLive.install(S)
 				set["@taught_" .. id] = true
 			end
 		end
+		-- (what a fallen Monarch left behind, held or worn: "@reg_<id>" opens its three moves)
+		for lord in (require(hunter:WaitForChild("Invasion"):WaitForChild("Regalia")) :: any).holds(life and life.gear) do
+			set["@reg_" .. lord] = true
+		end
 		-- (the subclass charted, and the class upgrades held: "@sub_<id>", "@up<tier>")
 		if Up then
 			Up.traits(set, session, life)
@@ -731,7 +735,7 @@ function HunterLive.install(S)
 		if ab.class == class or set["@taught_" .. ab.id] or (ab.ascendant and ab.subclass and set["@crown_"..ab.subclass]) then
 			return true
 		end
-		if ab.class ~= "any" or (ab.classes and not table.find(ab.classes, class)) then
+		if ab.class ~= "any" or (ab.classes and not table.find(ab.classes, class)) or (ab.regalia and not set["@reg_" .. ab.regalia]) then
 			return false
 		end
 		if ab.unlock == nil or set[ab.unlock] then
@@ -1910,6 +1914,8 @@ function HunterLive.install(S)
                 S.pushTo(player,{toast="You went down on the island. The medics brought you back to the city."})
                 return
             end
+            -- (in a Monarch Invasion they do the same, a few seconds later, at the edge of the fight)
+            if S.HunterLive.monarch and S.HunterLive.monarch.down(player,model,function(spot) if walking[player] and player.Parent and player.Character==model then spawnCharacter(player,session,spot) end end) then return end
             local report = sim.newReport()
             local hurt = lastHurt[player]
             lastHurt[player] = nil
@@ -2852,6 +2858,11 @@ function HunterLive.install(S)
 					cr, cu = PW.ceiling(life)
 				end
 				amount = Scaling.landed(amount, cr, cu, weight)
+				local had = PW.castOf -- (a move's hit: what the whole cast has landed on each so far. Read once: it is this blow's)
+				if had then
+					PW.castOf = nil
+					amount = Scaling.whole(had, m, amount, cr, cu)
+				end
 			end
 			amount *= open
 		end
@@ -3115,6 +3126,7 @@ function HunterLive.install(S)
 		p.hum.Health = math.min(p.hum.MaxHealth, p.hum.Health + p.hum.MaxHealth * share)
 		if life then
 			PW.traits.healed(healer, life, p, math.max(0, over) + lost)
+			if S.HunterLive.monarch then S.HunterLive.monarch.healed(healer, p, share - math.max(0, over)) end
 		end
 	end
 	-- (the party) the NPC Hunters fighting beside the players (a raid's party in a Gate, the
@@ -3317,6 +3329,16 @@ function HunterLive.install(S)
 			end,
 			kept = PW.keep.kept,
 		})
+		-- (the arms and the clothes that come out of the Gates themselves: in front of all of it)
+		-- (what the Hunter's record counts: a cleaver that keeps a tally reads it)
+		H.record = function(player: Player, key: string): number
+			local session = S.sessions[player]
+			local ok, st = pcall(function()
+				return if session and Prog and Prog.stateOf then Prog.stateOf(session) else nil
+			end)
+			return if ok and st and st.stats then tonumber(st.stats[key]) or 0 else 0
+		end
+		PW.gear = require(script.GateGear).install(H, PW.traits)
 		-- (what each Monarch alone can do, from the first class upgrade on)
 		PW.reigns = require(script.Reigns).install(PW, H, {
 			hurt = hurt, sessions = S.sessions, lifeOf = lifeOf,
@@ -3955,7 +3977,10 @@ function HunterLive.install(S)
 				-- (a move can land true, as a blow can: by the same chance, for a little less. The hits of a
 				-- field that keeps working don't: there are too many of them)
 				local crit = ab.kind ~= "zone" and amount > 0 and not m.rival and math.random() < moveCrit.crit
+				paid.landed = paid.landed or {}
+				PW.castOf = paid.landed
 				local hit = hurt(m, amount * (if crit then 1 + (moveCrit.critMult - 1) * 0.6 else 1), life, crit or nil, nil, ab.element, edge, nil, Scaling.hitWeight(ab, slot, moveRank, share))
+				PW.castOf = nil
 				if hit and not m.rival and amount>0 then
 					PW.traits.moved(player, life, m, { ab = ab, pos = pos, amount = amount })
 					if kitHit.job == "build" and not built then
@@ -5251,6 +5276,12 @@ function HunterLive.install(S)
 		if action == "leaveDungeon" then
 			if D then
 				D.leave(player)
+			end
+			return
+		end
+		if action == "thank" then
+			if D and D.thank then
+				D.thank(player)
 			end
 			return
 		end
@@ -7130,6 +7161,9 @@ function HunterLive.install(S)
 		end
 		if PW.keep then
 			guarded("kept powers", PW.keep.step, now)
+		end
+		if PW.gear then
+			guarded("gate gear", PW.gear.step, now)
 		end
 		if accNpc >= 0.25 then
 			accNpc = 0

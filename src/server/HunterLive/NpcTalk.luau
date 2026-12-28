@@ -253,6 +253,8 @@ function Talk.install(C: any): any
 						end
 						if C.pose then
 							C.pose(r, "point")
+							r.cool = math.max(r.cool or 0, now + 0.6) -- (its next blow waits: or nobody would see it point)
+							r.showsTill = now + 0.6
 						end
 						return
 					end

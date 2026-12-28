@@ -15,9 +15,29 @@ session on it. It is kept up to date after every merge, so whatever is on the br
 
 ---
 
-## 0. State of the game (Dec 16)
+## 0. State of the game (Dec 28)
 
-A short map of what exists now. The sections below go deeper.
+A short map of what exists now. The sections below go deeper. What the owner asked for and where each thing stands:
+`docs/REQUESTS.md`, section 0. What is half done: section 29.
+
+**Since Dec 17**
+
+| System | What it is | Where | Check |
+|---|---|---|---|
+| Ways a move plays | over a hundred kinds of behaviour, each with its forms, its own look and its own sounds; no two moves of a kit alike | `Hunter/MovePlay.luau`, `MovePlays.luau`, `Plays*.luau`, `server/HunterLive/Plays*.luau`, `client/PlayFx*.luau`, `PlayVoices.luau` | `move_play_check`, `play_fx_check` |
+| Monarchs | three for each class, with moves, forms, auras and outfits | `Hunter/Reigns*.luau`, `server/HunterLive/Reigns/` | `monarch_check`, `monarch_outfit_check` |
+| Monarch Invasion | a world event: warning, torn sky, waves, a towering Monarch, the ten seconds. For now from the mod menu (City) | `Hunter/Invasion/`, `server/HunterLive/Invasion/`, `client/Invasion/`, `docs/MONARCH_INVASION.md` | `invasion_check` |
+| Choices | a Gate you skip or leave has its price in the street and in your life (section 30) | `Games/BitLeveling/Fallout*.luau` | `fallout_check` |
+| Family, stories you play, rare cards | sections 19 and 28 | `Family.luau`, `Tales.luau`, `LifeStory.luau`, `client/UI/HunterScenes.luau` | `life_loops_check`, `tales_check`, `variety_check` |
+| Auction with the city | NPCs sell and bid (section 26) | `server/HunterLive/` (section 26 names the files) | `auction_check` |
+| Rank and class | nothing of a Hunter before 12; you wake up as the class you picked (section 27) | `Engine/HunterWorld.luau`, `client/UI/QuickStart.luau` | `before_twelve_check` |
+| Gear on the body | what you put on shows at once, in the city and in a Gate; EQUIP wherever you get something | `server/HunterLive/init.luau` (`refreshGear`), `client/UI/PutOn.luau` | `gear_on_body_check`, `put_on_check` |
+| Drawn without meshes | where a place may not build meshes, people, monsters, weapons and the city stand in Roblox's own shapes, fitted to the real ones | `Hunter/SolidKit.luau`, `GarbWedges.luau`, `MonsterKit.luau`, `client/FxShipped.luau` | `solid_kit_check`, `garb_wedges_check`, `monster_solids_check`, `plain_fx_check` |
+| Friends | a server of their own, one party, the next Gate by one press, three Gates in an evening (`docs/FRIENDS.md`) | `server/HunterLive/WithFriends.luau`, `NextGate.luau`, `Together.luau` | `two_friends_check`, `with_friends_check` |
+| Music | one style, never silent in a Gate, a mood for each kind of moment (`docs/MUSIC.md`) | `Hunter/Score.luau`, `client/Music.luau`, `MusicWatch.luau` | `music_check` |
+| Store | seven things for Crystals, no Robux needed | `Games/BitLeveling/Store.luau`, `server/Store.luau`, `client/UI/Social.luau` | `store_check` |
+
+**What was there before**
 
 | System | What it is | Where | Check |
 |---|---|---|---|
@@ -168,6 +188,10 @@ lune run tests/compile_check                     # every .luau parses
 lune run tests/project_check                     # every shared module is in every project file
 lune run tools/checkgame BitLeveling --quick     # validate, lint, a few headless lives
 python3 tests/safety_scan.py src/shared/Games/BitLeveling   # must be 0 hits
+lune run tests/theme_check                                   # every colour, size and corner comes from UI/Theme
+python3 tests/kit_names_check.py                             # every model asked for by name is there
+python3 tests/wait_paths_check.py                            # no WaitForChild waits for something that never comes
+python3 tests/handler_names_check.py                         # no request and no mod menu row is made twice
 ```
 
 Then the checks for what you touched. The full list, with what each covers, is under **Testing**
@@ -467,18 +491,12 @@ gaps isn't saveable (`tests/run` "sparse array"); old saves are moved over when 
 
 ## 6. Work in progress when this page was written
 
-Each of these runs in its own git worktree under `.claude/worktrees/` and only reaches the
-branch once it's reviewed, merged and checked. **If the session ends before a stream merges, that
-stream's work is lost** (the worktrees live only in the cloud container). A new session can start
-it again from the brief below.
-
-| Stream | Status | Brief (enough to restart it) |
-|---|---|---|
-| (none) | | Every stream is merged: the simpler screens, hats and hair, text fixes, ability sounds, the VFX boost and the Blender kit with no token. |
+See section 29: every half-done part has a branch of its own on GitHub (`claude/wip-...`), saved every few minutes while
+it is worked on.
 
 ---
 
-## 7. What still needs doing
+## 7. What still needs doing (the Studio steps are current; the rest is from mid December)
 
 In order of what matters most for a real launch.
 
@@ -1231,11 +1249,11 @@ Dungeon's own; the existing fight tests clear the same bosses.
 
 **A hall's monsters are a pack** (`server/HunterLive/PackMind.luau`, its head says all of it; asked by `MonsterAI`
 and `Npcs.stepMonsters` through `MonsterAI.ask`, each time in a pcall: a fault switches it off for that hall
-(`formation.plain`) and they fight as before). Bosses, mid-bosses, world bosses, islands, the street and practice
-keep their own rules.
+(`formation.plain`) and they fight as before). Bosses, mid-bosses, islands, class trials and practice keep their
+own rules.
 - Before: asleep, in a heap, sitting, eating, quarrelling, on guard or walking a round. Whoever notices you starts,
   shouts, and the rest wake one after the other. The first blow on one that sleeps or eats counts double
-  (`Pack.open`, told once in a life by `D.PACK.caught`).
+  (`Pack.open`, told once in a life by `D.PACK.caught`), also when it stirs just as the blow lands (`ASLEEP.late`).
 - In the fight: three or four strike at once by rank (`Pack.ON`), one landing per half second on one Hunter
   (`Pack.slot`: anything new takes a slot, it never adds a blow), the others wait their turn on two sides of you
   and come when one of them is hit. A family's habit when it waits: `HABIT`.
@@ -1246,18 +1264,35 @@ keep their own rules.
   wall, wolves bite and are out again, goblins who wait throw stones, a shield stands before its archers (half from
   the front, a heavy blow knocks it aside, and it goes up when you draw one back), burrowers come up dizzy, dark elves
   step through a ring, rats and wasps come down all together and lie in a heap when you step out, the dead play dead
-  once (their eyes glow), half a hall down and one blows a horn for two more (a hit stops it), ogres pant after a blow
-  that missed. Everything is seen before it lands, everything has a weak moment (`openUntil`: 1.3 times, stars about
+  once (their eyes glow; two a hall at most), half a hall down and in under half of the halls one blows a horn for two
+  more (a hit stops it), ogres pant after a blow that missed. Everything is seen before it lands, everything has a weak moment (`openUntil`: 1.3 times, stars about
   its head). A fault in a way only switches the ways off (`formation.wayless`).
-- Struck from behind, one starts and looks round. Thrown ones knock over the next (`Thrown`).
+- **Five that several do together** (`server/HunterLive/PackWays2.luau`): all who shoot draw at once, a row of rings
+  across you, and then all of them reload (struck while it draws, one's ring is empty); two carry a line at your ankles
+  over you (jump it, or strike one and it snaps); orcs, centaurs and mantises stand shoulder to shoulder and charge, a lane each;
+  drakes, basilisks and naga breathe from one side to the other (go round behind them); slimes and plants come hop, hop,
+  HOP. Each is the pack's ONE blow: while it goes on (`formation.bigTill`) nobody else of them strikes, it is seen
+  0.8 s before it lands or longer, and the first time it catches you or you get out of it you are told what to do.
+- Struck from behind, one starts and looks round. Thrown ones knock over the next (`Thrown`). One that is at your back
+  comes round to your side before it strikes (`Pack.show`, 1.2 s at most).
+- **In the street too**: those who come out of a break together are one pack (`Npcs.spawnPack`, each wave of
+  `Events`, the Red Gate's leaks: `Npcs.streetPack(the one before)`, `MonsterAI.street`): awake at once, turns
+  (shared with the wave before), a leader, their ways, a house instead of the hall's wall. No sleep, no horn, eyes no
+  better than before, and whoever is nearest is still their target (`formation.street`). They come at a run and straight
+  at you (no places all round you as in a hall: that made breaks longer), and where one of a hall would run away one of the street stands and shakes. What a monster or a boss
+  calls up joins its pack and its hall (`Npcs.spawnSummon`), and a world boss's helpers are guards: turns, no leader.
 - Your party knows a pack (`AllyMind.pack`, `NpcTalk`): those who shoot or are quick take the one that hangs back,
-  the leader and whoever plays dead are left to you, one of them points at the leader.
+  the leader and whoever plays dead are left to you, one of them points at the leader. A Tanker calls the biggest one
+  from 36 studs away and the next biggest with it (not one that is at you); a Beastcaller's pack goes before its other
+  moves (`AllyMoves`' `fits`).
 - The client draws it over any body: `client/PackMoves.luau` (attributes `PackAct`, `PackAt`, `PackLead`, `Guarding`)
   and `MonsterAnim`'s DRAW.pack*.
-- Measured (`lune run tests/pack_lab halls [ranks] [team] [Gates]`, with and without it): halls take 2 to 19 % less time
-  than before at every rank, and cost no more Health. Whoever changes a number here runs that again: at most 5 % longer,
+- Measured (`lune run tests/pack_lab halls [ranks] [team] [Gates]`, with and without it): halls take 0 to 18 % less time
+  than without it at every rank, and the Health they cost is 28 % less to 5 % more. Whoever changes a number here runs that again: at most 5 % longer,
   no harder, nobody idle for more than three seconds. Tests: `tests/pack_check` (every rank, faults, the leader, the
-  sleepers), `tests/pack_ways_check [1|2|3]` (each way staged; the party), `tests/npc_sense_check gate`.
+  sleepers), `tests/pack_ways_check [1|2|3|4|5]` (each way staged; the party; the street and what is called up; the five
+  together). Pictures: `lune run tools/vfx/flash_sheet.luau packs`, poses `tools/front/pack acts kind:act,…`. Also
+  `tests/npc_sense_check gate`.
 
 **Guild wars** (`Games/BitLeveling/GuildWars.luau` rules, `server/HunterLive/GuildWars.luau` live,
 `client/UI/GuildWar.luau` screen and HUD, opened from Home / Guild / Guild war): a player
@@ -1290,6 +1325,34 @@ name, the class that troubles yours) and challenges you now and then (fought in 
 you alone, losing never ends the life), the city's breaks are told to you by name. Nobody is sent
 into a Gate with you: your own party comes, and Hunters of your own guild. A crew walking together is told
 so. Group Gates were already one server state with everyone's own drops (`Dungeon.claimDrop`).
+
+**Two friends, one evening** (for the owner: [`FRIENDS.md`](FRIENDS.md)). `tests/two_friends_check pc|phone [DIR]`
+plays it with the real client, title to three Gates in a row; with DIR it draws each moment and writes down every word
+they got. Where each part lives:
+- **Finding each other**: `server/HunterLive/WithFriends` (`F.way`, `F.near`, `frGo`, `frJoin`), the title's "Kai is
+  here", the section Here now in `client/UI/FriendsPlay`. A card a person waits for has `asks = true` in
+  `client/Notices`: it goes before news.
+- **A Gate goes on without its leader**: `server/HunterLive/GatePass`. The next one standing leads (`inst.host`), and
+  whoever is out is settled at once and once (`inst.settled`). A Gate's end leaves settled ones alone.
+  `tests/gate_leader_check`.
+- **GO BACK TO**: `server/HunterLive/GateSeats`. The ticket (`life.gateSeat`) is used once: for going back in, or for
+  the XP of the halls that were cleared. `Data.lastWith` is the friend they were with last. Both have a cleaning
+  function (`GateSeats.clean`, `WithFriends.clean`). `tests/gate_back_check`.
+- **Down**: the team rows of a Gate's view carry `at` and `left` for whoever is down (`client/FriendMarks` downs draws
+  the red mark); fx `helping` tells the fallen that somebody holds the prompt. Down as the boss falls: up again beside
+  the others, by `G.upAtEnd` (not in a class trial).
+- **From WITH FRIENDS to the first blow**: beside a friend in the street, `F.offer` sends one card (`gateOffer`, instead
+  of "You're with Kai."), and `frGate` is the taxi (`hwTravel` to "gate") with that Gate's card open (`Next.card`), so
+  the friend's JOIN line goes out by itself. Measured on the test server: 15 s and 4 presses until the first monsters
+  stand there (9 s of it are the Gate's own opening). Before, nothing on the screen said what to do in the street (25 s
+  watched), and the way was MAP, its taxi, a few steps and the Gate's prompt.
+- **Going again**: `server/HunterLive/NextGate` (`Next.view` is what the results' first button says, `Next.go` a press
+  on it or on the light). Nobody is moved without a press of their own; the boss's hoard is opened for whoever hadn't,
+  whichever way they leave a won Gate (`Dungeon.takeHoard`).
+- **What the other found, and thanks**: fx `mateGot` (one line at the side, `client/UI/Pickups` mate, for named things
+  only), `best` in a results row (`G.bestOf`), SAY THANKS (`D.thank`, once a Gate).
+- **Three Gates in one evening**: `WithFriends` `F.evening`, asked once per person and won Gate by `ClearHaul.won`; kept
+  as `Data.evening` (cleaned in `WithFriends.clean`), its numbers in `shared/Hunter/ClearGrade` `TOGETHER`.
 
 **16 players a server**: `Players.MaxPlayers` can't be set while the game runs. It is set in
 `games/BitLeveling.project.json` (`Players.$properties.MaxPlayers = 16`, checked by
@@ -1646,23 +1709,24 @@ The islands are **not** places to travel to. They exist only while their arc run
   minute (`spots.front`, `R.lead`). A monster held up by a ledge leaps it (`ops.climb`).
 - **The play**: `IslandOps.luau` runs both from data. Saltwind (a story in four acts, below): hold the landing, eight tasks
   in any order (five open the Glass Gate), down through the nest, the queen. Jeju: put out the village's fires, carry
-  heartstones to the stone grandfathers while ash falls on the open ground, climb the stair, Haeryun. Each
+  heartstones to the stone grandfathers while ash falls on the open ground, climb the stair, Haeryun (its story: below). Each
   finished task changes the finale (`effect` in the data).
 - **Loot**: Glasswing shards and Heartstone chips (`Crafting.PARTS`), six arms no Gate drops
   (`WeaponsMore.ISLAND`), a mantle for a first win, the titles Queensbane and First Light. Paid once for each
   arc on each record (`profile.Data.islandPaid`).
 - **Mod menu**: "Island arc: Saltwind / Jeju", "next part", "end it" (`E.start("saltwind" | "jeju" |
-  "islandNext" | "islandEnd")`). In "New": Saltwind from any of its four acts, and each of its five films
-  (`AdminTools/Latest`, `isle`; `tests/island_menu_check`): the tester is taken there, what comes before is over.
+  "islandNext" | "islandEnd")`). In "New": each island from any of its four acts (or act four with everybody saved), and each of its
+  five films (`AdminTools/Latest`, `isle`; `tests/island_menu_check [jeju]`): the tester is taken there, what comes before is over.
+  "The little stone grandfather" puts the Pebble Ring on (`friend`).
 - **Pictures**: `tools/blender/island_shots.luau`, then `world_shots.py` with `SHOT_KIT=0`.
 - The missing ferry's trail, the channel 30 radio and the Night Crossing moved to the Ferry Harbour, so no
   personal story needs a closed island. The rogue at Bell Reef is now at the cape light, once in each Jeju arc.
 
-### Saltwind is a story in four acts (27 December)
+### Each island is a story in four acts (27 and 28 December)
 
 An island with an entry in `Games/BitLeveling/IslandStory.luau` (who, what is at stake, every word, every spot) is
-played as a story by `HunterLive/IslandActs.luau`, beside the operation and its hardness. Jeju has none yet: there
-every function of it does nothing. Each act has its own thing to do, a choice, one film and something to wear.
+played as a story by `HunterLive/IslandActs.luau`, beside the operation and its hardness. An island without one: every
+function of it does nothing. Each act has its own thing to do, a choice, one film and something to wear. SALTWIND:
 
 - **1 The crossing** (IslandActs). Whoever takes the boat stands on the Tern's deck for 80 seconds (`ride`): Captain Ros,
   Miss Maud, Tilda, Doctor Corin, Min on the radio; four people in the water to throw a ring to; the film; two boards at
@@ -1697,6 +1761,30 @@ every function of it does nothing. Each act has its own thing to do, a choice, o
 - **Tests**: `island_acts_check` (act one), `island_tide_check`, `island_wings_check`, `island_last_check` (four, and the end), `saltwind_film_check [film]`,
   `island_menu_check`. **Pictures**: `lune run tools/bench/isle_film -- <outdir> crossing|tide|wings|home|away [seconds]`, then
   `tools/front/film.py`; for the end WHO=ros,birk and MORE=n say who lived.
+
+JEJU has the same four parts with its own middle (an island's `story` says which: `tide` and `wings`, or `grey` and `sixth`):
+
+- **1 The crossing** (IslandActs, `ride`): the ferry Mandarin before sunrise, with Captain Baek, Mason Ko and Nurse Yuna. The mountain throws glowing
+  stones after her (`fires`): put them out, or the nurse's boxes burn, and in one of them sits Boram, eleven, who wants her pony back. Granny Oh,
+  74, swims out and climbs over the rail. Two boards at the bow. THE QUAY: people wait on it, and more of the swarm. THE CAVE: quiet, and a heart lies in
+  it, but the village burns on.
+- **2 The grey** (IslandGrey). At two tasks done, or after seven minutes, the mountain breathes out and a wall of ash rolls over the village. For two and a half minutes
+  nobody sees further than their own lamp. Five people stand lost in it, each with a little light: take a hand, two at most, walk slowly (they
+  follow your lamp), and lead them to a shelter. Boram holds Cloud by his rope: take her alone, quickly, or both, slowly, and his bell is heard.
+- **3 The sixth** (IslandSixth). Fire runs down the stair to the crater every 20 seconds, told before. At its foot stands a sixth
+  stone grandfather who never had a heart. GIVE HIM ONE (a woken one gives his: his circle goes dark, the drake gets back what he took) and he walks up
+  before you, and stops the fire with his hands; or LET HIM SLEEP and go up the edges by yourselves.
+- **4 The drake** (IslandLast). The divers throw seawater on his guard, the people you led home hold their lamps along the rim (it falls in less far), the
+  cape light blinds him, Nurse Yuna gives everybody Health once, Cloud's bell leads some of them off, and the sixth puts both arms round him.
+  Won: snow on the mountain, everybody waves on the quay, and the giant sits on the crater's edge with snow on his hat. Lost: the last ferry by night.
+- **What it leaves with you**: the pearl, the picker's leaf, the cuff, and for a win the **Pebble Ring**: a small stone grandfather walks behind whoever wears it
+  (`client/SmallFriend.luau`, reads the body's `Wearables`; `KIND` says what is worn and who comes; `tests/small_friend_check`). A card a year later
+  (`Events/Tale_Tangerine`: Granny Oh on your stairs with fifty tangerines).
+- **On your own screen**: `client/JejuFilm.luau` (its films, and the pieces they share: `ash`, `river`, `sixth`, `puff`, `band`, `whiten`), `client/JejuWorld.luau` (the ash, the lamps, the
+  giant, the fire, the snow: from attributes on the island's model), `client/JejuHelps.luau`. Smoke and fire are Beams with a soft edge (`puff`, `band`), never neon balls.
+- **Tests**: `island_jeju_check`, `island_grey_check`, `island_sixth_check [crew]`, `island_drake_check`, `ISLE=jeju lune run tests/saltwind_film_check [film | world]`.
+  **Pictures**: `ISLE=jeju lune run tools/bench/isle_film -- <outdir> crossing|grey|stair|home|away [seconds]`. The test server's own host counts as
+  one of the 16 a server holds, so a test can bring 15 more.
 
 ### How often the city speaks (24 December)
 
@@ -2220,21 +2308,35 @@ A card can be played instead of read (`Engine/Scenes.luau`, `Engine/Hands.luau`;
 - Checks: `tests/scenes_check`, `tests/tales_check [lives] [seed]`, `tests/street_tale_check`,
   `tests/played_card_check pc|phone`, `tests/special_card_check`, `tests/special_lives_check [lives]`.
 
-## 29. Half done, kept on branches of their own (27 December, night)
+## 29. Half done, kept on branches of their own (28 December)
 
 What each branch still holds that isn't in the game. `docs/HANDOFF.md` on the branch itself is newer than this list.
 
-- **claude/wip-r-magic**: 83 plain moves that all used the same few shapes get one of their own (a spell throws splinters
-  of what it is made of), and the ultimate Orrery is made stronger. Before it goes in: the whole `move_play_check`,
-  `scaling_check`, `abilities_check casts`.
-- **claude/wip-r-life**: 22 moves of the fighters, tanks and assassins that were twins of another one (Timberfall is a
-  tree you fell, the Moving Fortress a castle that walks).
-- **claude/wip-r-friends**: the second part of playing with friends (three Gates in one evening pay extra, SAY THANKS,
-  a friend's best find, results full height on a phone).
-- **claude/wip-r-saltwind**: Jeju, the way Saltwind was made (section 17): an entry in `IslandStory.ARC.jeju`, and what its
-  acts do that Saltwind's don't.
-- **claude/wip-r-packs**: a break in the street fought as a pack, measured first (no more than a tenth harder).
-- **claude/wip-r-invasion**: the hourly Monarch Invasion, from `docs/MONARCH_INVASION.md`.
+- **claude/wip-r-magic**: done and in the game since the evening of 27 December. All 47 plain attacking spells and
+  shots have a play of their own (`PlaysMagic3`, `PlaysMagic5`, `PlaysMagic6`), and 83 more moves left the crowded
+  forms for these: no form has more than twelve moves but `shell mend`, a healing one. `PlaysMagic7` is the great
+  spells of the schools (Deluge floods, Blizzard is a storm you turn, Glacial Reign a peak you stand on): the next
+  ultimates on small forms are listed by their count in the table of plays. Played scenes are in
+  `tests/magic_scenes3` and `7`; `AS=id,id lune run tests/magic_play_check beats FILE` plays a form's scene as any other move
+  that has it, for `tools/vfx/play_sheet`, and `PLAY_AS=id,id lune run tests/plain_fx_check base wide` looks for plain
+  blocks in it. What a spell throws (an arrow, a knife, an axe, a javelin, a splinter of its
+  element) is `flier` in `client/PlayFxMagic3`. A weapon's technique that plays in a way of its own is called what it
+  does (`Abilities_Techniques.NAMED`). All plays in one table: docs/BALANCE.md, written by
+  `tools/bench/plays_table.luau`.
+- **claude/wip-r-life**: finished and all in (healers, songs, the Beastcaller's hosts, and an NPC healer who looks after the
+  party between the halls: `tests/npc_healer_check`).
+- **claude/wip-r-saltwind**: finished and all in: Saltwind and Jeju, each a story in four acts (section 17).
+- **claude/wip-r-packs**: five attacks that several of a pack do together, measured first (no more than a tenth harder).
+  Packs in halls and in the street are in the game.
+- **claude/wip-r-invasion**: the Monarch Invasion is in the game and starts by itself at half past every hour
+  (`Config.auto` in `src/shared/Hunter/Invasion/Config.luau`) or from the mod menu (City). The branch holds what is still
+  to come: walls and spikes that aren't slabs, weak devices, the scene with the player's own gear, a file for your own
+  animations, sky, particles and sounds. Its 24 weapons (`Invasion/Regalia.luau`) use their family's model until
+  claude/wip-r-gear has made theirs (`tests/weapon_kit_check` says so).
+- **claude/wip-r-dungeons**: halls that carry you, pits, forks that say what is behind each door. Nothing merged yet.
+- **claude/wip-r-gear**: the first 46 weapons and 32 things to wear are in the game (`shared/Hunter/WeaponsGate`,
+  `WearablesGate`, `server/HunterLive/GateGear`, `client/GearFx`, `tests/gate_gear_check`); 18 more weapons and six
+  sets are on the branch.
 
 ## 30. What your choices do (Gates you skip or leave)
 

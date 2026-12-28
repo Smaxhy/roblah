@@ -4,6 +4,69 @@
 > The earlier notes below may describe another branch or older controls.
 
 
+Updated Dec 28. Key: **DONE** = in the game (the newest zip, or the next one) · **NOW** = being built · **NEXT** = queued · **TEST** = done and tested offline, but only a play test in Roblox can confirm it.
+
+The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Section 0 is that list; the sections after it are older (Dec 15) and kept for the record.
+
+## 0. Asked for from 18 to 28 December
+
+### Dungeons and Gates
+- DONE: The music no longer stops in a Gate: it runs from the door to the hoard. TEST.
+- NOW: Dungeons even better: something to do in each kind of place that exists only there, real choices on the way, shapes instead of boxes, rewards along the way.
+- DONE: Monsters fight as packs with a leader you can see, in halls and in the street; one at your back comes round before it strikes. DONE: five attacks that several do together (a volley, a chain, a rank of shields, a breath, a hop).
+- DONE: More variety from E-rank up, no gaps you can fall through unseen, a Red Gate that is a forest you can't leave, a pick of three powers in a Gate.
+- DONE: Gates stand farther apart; they come a little more often; nobody random walks in with you, only your party or guild.
+- DONE: What you got is shown after every Gate and every chest.
+- DONE: Weapon boxes and high crystals are rarer.
+- DONE: One way out of a cleared Gate (the next Gate is a second key at the same light). The results wait until the boss's chest is open, and an X closes them.
+- NOW: Whoever goes down goes limp, and can be helped up while a timer runs: players and NPCs, in Gates and in the city.
+- NOW: Far better looking chests, weapon boxes and crystals.
+
+### Fighting, skills and effects
+- DONE: Ultimates are far bigger and look it. DONE: hold the light attack without opening a menu; combos; no stuck combo hint.
+- DONE: Moves have over a hundred ways of their own (it was 40). DONE: healers, the Beastcaller, and 83 more spells and shots; eight old ultimates are great spells now. DONE: twelve more ultimates that each play their own way.
+- DONE: No effect is a plain block; effects show on every floor. TEST with mesh building switched on and off.
+- DONE: Mana matters; classes lean on what they are for; healers and tanks are worth playing.
+- DONE: Stats are felt, bosses have a fixed strength by rank, an A-rank can take a B-rank boss alone. DONE: bosses don't heal, and are hit where they stand.
+- DONE: An NPC Beastcaller in your party always calls its beasts.
+- DONE: No single blow of an A-rank over 100,000.
+
+### Monarchs and ranks
+- DONE: Three Monarchs for each class, with moves, forms, auras and outfits that go on. The owner (Dec 28): "extremely strong yhats good": they stay as they are.
+- DONE: The Monarch Invasion: at half past every hour, or from the mod menu (City): warning, Gates in the sky, waves, the Monarch, the ten seconds with whoever did the most, its second form, 24 sets of armor and 24 weapons with moves of their own.  TEST in Studio.
+- NOW: The invasion's weapons get models of their own (they use their family's shape so far), and a place for your own animations, sky, particles and sounds.
+- DONE: Rank scenes and class trials. DONE: nothing of a Hunter before 12, and you wake up as the class you picked.
+
+### Life
+- DONE: Choices have consequences (a Gate you leave can cost lives, and people remember). DONE: family matters. DONE: stories you play, and cards that glow when they are special.
+- DONE: You can go on with a life you already have. DONE: from the city back to your life, and into the city again.
+- DONE: Easy, Medium, Hard and Extreme, with their lives, loot and what they open.
+- NOW: Bigger arcs: Saltwind has four acts; Jeju has four too (the ferry in the ash; lost people led in by the hand; the stone giant on the burning stair; the drake, with two endings on film). NEXT: a third arc.
+
+### Screens and sound
+- DONE: The interface is blue, with a little more color on the life screens. DONE: nothing moves on hover, no empty window, no painted city behind the screens.
+- DONE: The store sells seven things for Crystals (it had one).
+- DONE: New music in one style, new sounds for hits, steps, windows and places. TEST: nobody has listened to all of it yet.
+
+### Gear and houses
+- DONE: 46 more weapons and 32 more things to wear (three sets), with models and passives of their own; some lie only in one kind of place. DONE: 18 more B, A and S weapons, six more sets of clothes, and a page of what each kind of place keeps. NOW: 28 single pieces to wear.
+- DONE: Gear shows on your body the moment you put it on; EQUIP is wherever you get something. DONE: every weapon is held right, and the ones on the Forge's walls have their textures.
+- DONE: NPCs sell and bid at the auction house. DONE: player houses, and how the Forge looks and enchants.
+
+### Playing together
+- DONE: Friends get a server of their own; the party plays on its highest difficulty; NPC guilds, your own guild with a logo and a name. DONE: "A Gate together?": from the title to the first monsters with a friend in a few presses.
+- DONE: Three Gates in one evening with a friend pay extra crystals; SAY THANKS; you read what your friend found; the win is yours too if you were down when the boss died.
+
+### After all of the above (the owner, Dec 28: "Do that agtee eveeythinf")
+- LATER: A better early and mid game: something new at every step from E to B rank.
+- LATER: More and harder endgame bosses.
+- LATER: Endgame arcs with scenes, the Monarchs against what counts the levels. A first draft lies in ENDGAME_ARCS.md.
+
+### Scenes
+- DONE: The opening, boss scenes with made places, camera and animation. TEST.
+
+## The older list (Dec 15)
+
 Updated Dec 15. Key: **DONE** = in the game (latest zip) · **NOW** = a helper is building it · **NEXT** = queued, in order · **TEST** = done, but only a Studio play test can confirm it.
 
 ## 1. World and lore
