@@ -597,7 +597,7 @@ At most 12 moves have one form over the whole game (some older ones have more), 
 <!-- plays: lune run tools/bench/plays_table.luau -->
 ### Every play
 
-187 plays, 450 forms in use, 2056 moves, 0 of them plain. A form's own words are in its file (`Hunter/<part>.luau`: `words`); the server does it in `server/HunterLive/<part>.luau` (`MovePlay`: `Plays.luau`), the client draws it in `client/PlayFx…`.
+188 plays, 452 forms in use, 2056 moves, 0 of them plain. A form's own words are in its file (`Hunter/<part>.luau`: `words`); the server does it in `server/HunterLive/<part>.luau` (`MovePlay`: `Plays.luau`), the client draws it in `client/PlayFx…`.
 
 **`MovePlay`**
 
@@ -609,10 +609,10 @@ At most 12 moves have one form over the whole game (some older ones have more), 
 | bounce | Bouncing | foes 12, ground 8, home 8 |
 | brand | Mark and cash in | doom 12, spreads 12, stacks 9 |
 | called | Called strikes | bolts 12, lines 12, stones 12 |
-| charge | Hold to charge | cut 4, quake 12, shot 12 |
+| charge | Hold to charge | cut 5, quake 12, shot 12 |
 | decoy | Decoy | burst 6, dummy 6 |
 | drain | Drain | all 10, leash 7 |
-| echo | Delayed copies | chorus 8, mirror 10, shade 12 |
+| echo | Delayed copies | chorus 8, mirror 10, shade 11 |
 | facing | Changes with your step | blade 11, shot 12 |
 | fence | Fence | posts 11, triangle 12 |
 | flow | Goes again | behind 9, three 9 |
@@ -625,7 +625,7 @@ At most 12 moves have one form over the whole game (some older ones have more), 
 | hush | Held breath | still 12 |
 | inout | In, then out | self 10, spot 10 |
 | lend | Send it | friend 7, spot 12 |
-| link | Shared wounds | web 12 |
+| link | Shared wounds | web 11 |
 | lives | Blows that miss | answer 12, plates 12 |
 | lob | Lobbed | cluster 12, high 11, skip 7 |
 | loose | Circle, then loose | one 12, out 12, rain 9 |
@@ -668,7 +668,7 @@ At most 12 moves have one form over the whole game (some older ones have more), 
 | reign_wilds_crown | The rampage | rampage 1 |
 | reign_winter | Held winter | coffin 1, mantle 1, reaper 1, road 1, whiteout 1 |
 | reign_winter_crown | One long winter | winter 1 |
-| ride | Ride it | bull 9, wave 12 |
+| ride | Ride it | bull 9, wave 11 |
 | riposte | Counter | cut 8, store 10, vanish 7 |
 | roller | Rolls on | boulder 11, tide 12, wheel 11 |
 | seize | Grab | shield 8, slam 12, throw 9 |
@@ -692,36 +692,36 @@ At most 12 moves have one form over the whole game (some older ones have more), 
 | Play | What it is | Its forms, and how many moves have each |
 |---|---|---|
 | arsenal | Four weapons | four 6, last 5 |
-| boost | A leg up | up 8 |
-| bowl | Knocked flying | one 6, row 6 |
+| boost | A leg up | up 7 |
+| bowl | Knocked flying | one 6, row 5 |
 | callback | Called back | fan 7, one 8, ring 11 |
-| carry | Carried off | drop 11, gather 11, ram 12 |
-| catch | Thrown and caught | axe 9, spear 9 |
+| carry | Carried off | drop 11, gather 10, ram 10 |
+| catch | Thrown and caught | axe 8, spear 8 |
 | copycat | What they did to you | blow 8 |
 | dance | To the beat | blows 12, steps 7 |
-| dodger | From where you dodged | cut 10, double 5, spark 8 |
+| dodger | From where you dodged | cut 10, double 4, spark 8 |
 | finish | The weakest first | fall 6, reap 6 |
-| giant | What stands behind them | fist 10, leap 8 |
-| grown | Grown huge | blade 10, shield 10 |
+| giant | What stands behind them | fist 10, leap 7 |
+| grown | Grown huge | blade 10, shield 9 |
 | heat | Hotter each time | jabs 9, stomps 9 |
-| juggle | Kept in the air | blade 5, kick 3, rise 7 |
-| kickable | Struck by your own blows | bell 8, crystal 3, slab 11 |
+| juggle | Kept in the air | blade 5, kick 3, rise 8 |
+| kickable | Struck by your own blows | bell 8, crystal 3, slab 10 |
 | maypole | Whirled round | post 5, you 10 |
 | opening | An opening | back 7, sides 11 |
 | pincer | From both sides | pincer 7 |
 | pins | Nailed down | pins 12 |
 | relay | There and back | pass 7 |
 | ringed | Shut in | crowd 8, duel 6 |
-| seesaw | See-saw | self 8, slab 9 |
+| seesaw | See-saw | self 8, slab 8 |
 | sheathe | Unseen cuts | around 7, one 7, path 11 |
 | slide | Low slide | rise 11, trip 11 |
-| spring | Wound spring | blows 10, hurt 8 |
+| spring | Wound spring | blows 10, hurt 7 |
 | standoff | Who moves first | draw 7, many 8 |
-| stowaway | In its shadow | shadow 8, smoke 6 |
+| stowaway | In its shadow | shadow 8, smoke 4 |
 | stride | Every step | bloom 8, frost 6, stomp 10 |
 | thread | Wire | loop 7, wire 8 |
-| vault | Over its head | across 9, off 11, over 6 |
-| windup | Wound by walking | run 11, turn 9 |
+| vault | Over its head | across 9, off 10, over 6 |
+| windup | Wound by walking | run 10, turn 9 |
 
 **`PlaysBloom`**
 
@@ -750,14 +750,14 @@ At most 12 moves have one form over the whole game (some older ones have more), 
 | lantern | Lanterns | road 1, stand 1 |
 | orchard | An orchard | grove 1 |
 | rebirth | A seed of light | seed 1 |
-| sun | The sun | dawn 1, hymn 1, noon 1 |
+| sun | The sun | dawn 2, hymn 1, noon 1 |
 
 **`PlaysHosts`**
 
 | Play | What it is | Its forms, and how many moves have each |
 |---|---|---|
-| march | They march | column 1, riders 1, waves 1 |
-| squire | At your side | court 1, knight 1, stag 1, warden 1 |
+| march | They march | column 2, riders 3, waves 2 |
+| squire | At your side | court 1, knight 2, stag 1, warden 1 |
 
 **`PlaysMagic`**
 
@@ -765,8 +765,8 @@ At most 12 moves have one form over the whole game (some older ones have more), 
 |---|---|---|
 | bond | Tied to a friend | fetch 0, give 2, share 1, step 1 |
 | garden | It grows | coals 1, frost 3, light 3, vines 1 |
-| guided | Steer it | bird 3, comet 2, pillar 3, swarm 1 |
-| locks | Mark them | darts 5, hands 1, stars 2, stitch 2 |
+| guided | Steer it | bird 3, comet 3, pillar 3, swarm 1 |
+| locks | Mark them | darts 5, hands 1, stars 2, stitch 3 |
 | longshot | From far off | far 2, lane 4, still 2 |
 | paint | Draw it | burst 2, rain 2, river 2, wall 2 |
 
@@ -778,7 +778,7 @@ At most 12 moves have one form over the whole game (some older ones have more), 
 | glide | In the air | kite 3, wings 3 |
 | halves | Two halves | seed 3, sunmoon 2, tide 3 |
 | poles | Between two | fold 1, iron 3, silk 1, storm 1 |
-| prelude | Before the next | free 1, twice 1, wide 1 |
+| prelude | Before the next | free 2, twice 1, wide 1 |
 | triad | Three over you | elements 1, songs 1 |
 
 **`PlaysMagic3`**
@@ -788,25 +788,25 @@ At most 12 moves have one form over the whole game (some older ones have more), 
 | burnin | Burn through | stare 4 |
 | catcher | Caught, and thrown back | gust 2, hand 1 |
 | cell | Shut in | crystal 3, ice 1, water 1 |
-| current | A stream | lash 2, road 3 |
-| overhead | It hangs there | arrow 7, rock 3, stone 3, weight 5 |
-| phase | Out of the world | walk 2 |
-| pitfall | The floor gives way | crack 2, mire 2, well 2 |
+| current | A stream | lash 3, road 3 |
+| overhead | It hangs there | arrow 7, rock 3, stone 3, weight 6 |
+| phase | Out of the world | walk 3 |
+| pitfall | The floor gives way | crack 3, mire 2, well 2 |
 | scissor | They close | chord 5 |
 | stormeye | The calm in the middle | arrows 7, calm 8, fire 2 |
-| upturn | Up, then down | all 1, drop 1, wind 2 |
-| weather | A cloud | fog 2, thunder 2 |
+| upturn | Up, then down | all 2, drop 1, wind 2 |
+| weather | A cloud | fog 3, thunder 2 |
 
 **`PlaysMagic4`**
 
 | Play | What it is | Its forms, and how many moves have each |
 |---|---|---|
-| dome | A dome | bubble 1, feathers 1, keepout 1, parasol 1, rain 1 |
+| dome | A dome | bubble 1, feathers 1, fortress 1, keepout 1, parasol 1, rain 1 |
 | harvest | Gather the light | burst 1 |
 | lifeline | Hold the line | chain 1 |
 | mercy | Mercy | flash 1, seal 1 |
 | pace | In time with it | breath 1, forge 1, round 1, walk 1 |
-| poise | Stand still for it | calm 1, dare 1, front 1, skin 1, wrap 1 |
+| poise | Stand still for it | calm 1, dare 2, front 2, skin 1, wrap 1 |
 | rewind | As it was | wounds 1 |
 | windrun | Run past them | pass 1 |
 
@@ -836,7 +836,7 @@ At most 12 moves have one form over the whole game (some older ones have more), 
 | orbits | Stars round you | orrery 2 |
 | overcast | A sky you load | skies 1 |
 | prism | Seven colours | fan 2 |
-| sunrise | The sun comes up | dawn 2 |
+| sunrise | The sun comes up | dawn 1 |
 | swallow | It swallows, and gives back | point 1 |
 | toll | A bell that tolls | bell 1 |
 | windwall | A wall of wind | front 4 |
@@ -849,6 +849,12 @@ At most 12 moves have one form over the whole game (some older ones have more), 
 | note | One note | answer 1, carry 1, glass 1, ride 1 |
 | peal | The great bell | hymn 1 |
 | street | Where you walk | ring 1, rounds 1 |
+
+**`PlaysTimber`**
+
+| Play | What it is | Its forms, and how many moves have each |
+|---|---|---|
+| timber | Timber | fall 1 |
 
 **`PlaysWard`**
 
