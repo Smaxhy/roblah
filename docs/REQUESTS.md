@@ -172,6 +172,9 @@ Updated Dec 15. Key: **DONE** = in the game (latest zip) · **NOW** = a helper i
 - DONE (Dec 29): `docs/BIG_LANDS.md`: how ultra-big islands and areas would be made, step by step (not begun).
 - DONE (Dec 29): Tails on every mount and every monster that has one: they lag, stream out and whip.
 - DONE (Dec 29): Flight: no more pull on Saltwind and Jeju, the map loads ahead of you, and a real flying pose.
+- DONE (Dec 29): ChatGPT's Night Carnival is in the game: its long story (about one life in four), its halls with twelve monsters of its own, Tollbelly, Votive, the Last Guest, six weapons and four things to wear. Mod menu > New starts all of it. TEST.
+- DONE (Dec 29): The Z modes: every class and all 18 Monarchs have a suit and an aura of their own. TEST.
+- DONE (Dec 29): Only Mages fly, everybody else has a mount. No weapon sits inside an arm (crossbows too). TEST.
 - DONE: The mod menu rebuilt for this game (Dec 24), and a page "New" that starts the newest things.
 
 ## 7. Characters, models, look
