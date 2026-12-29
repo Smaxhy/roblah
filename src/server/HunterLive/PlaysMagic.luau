@@ -71,7 +71,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any)
 		if share <= 0 or not well(f) then
 			return
 		elseif f.p then
-			H.as(c.player, H.healPlayer, f.p, share)
+			c.as(H.healPlayer, f.p, share)
 		else
 			H.healNpc(f.n, share)
 		end

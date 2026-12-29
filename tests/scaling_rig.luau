@@ -561,6 +561,88 @@ function Rig.new(opts: any?): any
 		clear()
 		return top, what, tried, by
 	end
+	-- WHOLE CASTS OF A HEALER WHO ISN'T HURT: every heal of theirs is past full Health, so each tick of it throws
+	-- a light as well (Hunter/ClassWays, Overflow). Every R and G they can use once, on one foe that is exposed,
+	-- broken and slowed, with the strongest buff there is.
+	-- calm: nothing of that, the same dummy the other casts are measured on (rig.measure).
+	-- -> the most one cast landed in all, which, how many moves threw lights, what each landed, threw and would have
+	-- landed without a light, and the most of those whose lights added anything
+	function rig.overflow(calm: boolean?): (number, string, number, { [string]: { number } }, { top: number, what: string })
+		local Scaling = L.require(shared.Hunter.Scaling)
+		local whole, own = Scaling.whole, 0
+		Scaling.whole = function(had: any, who: any, amount: number, r: number, u: number?, light: boolean?, share: number?): number
+			own += if light then 0 else amount
+			return whole(had, who, amount, r, u, light, share)
+		end
+		local lit = { top = 0, what = "" }
+		local H = env.S.HunterLive.power.playHelpers
+		local PW = env.S.HunterLive.power
+		local ch = player.Character
+		local hum = ch:FindFirstChildOfClass("Humanoid")
+		local send = env.serverLog.onServer
+		local lent = 1
+		for _, ab in Abilities.list do
+			lent = math.max(lent, ab.buff and ab.buff.dmg or 1)
+		end
+		local top, what, threw, by = 0, "", 0, {}
+		for _, ab in Abilities.list do
+			if (ab.slot == "R" or ab.slot == "G") and (ab.mult or 0) > 0 and (ab.class == rig.o.class or ab.class == "any") then
+				local r = S.handlers.hwSkillBar(player, session, { slot = ab.slot, id = ab.id })
+				if r and r.ok and ch:GetAttribute("AbilityId" .. ab.slot) == ab.id then
+					-- (what the last one left mending is over: its lights are its own)
+					for _ = 1, 12 do
+						env.tick(1)
+					end
+					for k in H.cools[player] or {} do
+						H.cools[player][k] = 0
+					end
+					local mana = H.mana(player)
+					mana.cur = mana.max
+					ch:PivotTo(env.roblox.CFrame.new(3000, 4, 3000))
+					local m = rig.dummy(rig.o.rank, 7)
+					if not calm then
+						H.addBuff(player, { dmg = lent }, 30)
+						PW.focus(player, 9)
+						m.boss = true
+						local late = os.clock() + 1e6
+						m.exposedUntil, m.exposeMult, m.breakUntil, m.weakUntil, m.slowUntil = late, 1.5, late, late, late
+					end
+					own = 0
+					local at, lights = #env.serverLog.all + 1, tonumber(ch:GetAttribute("WayCount")) or 0
+					local aim = { 3000, 4, m.model.PrimaryPart.Position.Z }
+					send(player, "skill", { slot = ab.slot, aim = aim })
+					local asked = 0
+					for k = 1, 110 do
+						hum.Health = hum.MaxHealth
+						env.tick(0.1)
+						if k >= 6 and k % 5 == 0 and asked < 4 and PW.plays.waiting(player, ab.slot) then
+							asked += 1
+							send(player, "skill", { slot = ab.slot, aim = aim })
+						end
+					end
+					local sum = 0
+					for i = at, #env.serverLog.all do
+						local e = env.serverLog.all[i]
+						if e.fx == "dmg" and e.kind == "monster" then
+							sum += e.amount
+						end
+					end
+					lights = (tonumber(ch:GetAttribute("WayCount")) or 0) - lights
+					threw += if lights >= 5 then 1 else 0
+					by[ab.id] = { sum, lights, own }
+					if sum > own * 1.002 and sum > lit.top then
+						lit.top, lit.what = sum, ab.name .. " (" .. ab.slot .. ")"
+					end
+					if sum > top then
+						top, what = sum, ab.name .. " (" .. ab.slot .. ")"
+					end
+				end
+			end
+		end
+		clear()
+		Scaling.whole = whole
+		return top, what, threw, by, lit
+	end
 	return rig
 end
 return Rig

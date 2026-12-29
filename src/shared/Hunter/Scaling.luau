@@ -298,14 +298,57 @@ end
 -- and so do their ceilings: with the best gear there is and every die a crit, an A-rank who never rose landed
 -- 100,568 with one cast of Thousand Knives. RANKED_MOST is the lid of that sum too; nobody but such a Hunter
 -- comes near it. had: what this cast has landed on each foe so far (a table of the cast's own) -> what lands
-function Scaling.whole(had: { [any]: number }, who: any, amount: number, rank: number, up: number?): number
-	if rank > 5 or (up or 0) > 0 then
+-- A Healer's cast throws lights as well (Hunter/ClassWays, Overflow: what a heal gives past full Health), and
+-- they are the cast's too: Pulse of Light came to 268,000 on one foe with them, 1,000,000 at an S-rank's.
+-- light: this is one of those. It takes a part of what is left at most, and what the move's own hits still have
+-- to land is not left: they keep their room. share: how much of the whole move this hit of its own is.
+-- Above an A-rank who never rose only the lights have a lid (LIGHT_MOST), and they give way to the move's own
+-- hits. A Monarch (SSS+, HunterLive/AfterCrown) has none at all: they are meant to be as strong as they are
+Scaling.LIGHT_PART = 0.2
+Scaling.LIGHT_MOST = { risen = 320000, s = 510000 }
+local function castLid(rank: number, up: number): number
+	if rank <= 5 and up <= 0 then
+		return Scaling.RANKED_MOST
+	elseif up >= 3 then
+		return math.huge
+	end
+	return if rank > 5 then Scaling.LIGHT_MOST.s else Scaling.LIGHT_MOST.risen
+end
+-- what a light may still take of a foe's room under the lid
+local function lightRoom(had: { [any]: any }, who: any, lid: number): number
+	local due = had.due and had.due[who]
+	local still = if due and due[2] > 0 then due[1] / due[2] * math.max(0, 1 - due[2]) else 0
+	return (lid - (had[who] or 0) - still) * Scaling.LIGHT_PART
+end
+function Scaling.whole(had: { [any]: any }, who: any, amount: number, rank: number, up: number?, light: boolean?, share: number?): number
+	local lid = castLid(rank, up or 0)
+	if lid == math.huge then
 		return amount
 	end
 	local was = had[who] or 0
-	local got = math.min(amount, math.max(1, Scaling.RANKED_MOST - was))
+	had.due, had.lights = had.due or {}, had.lights or {}
+	local lent = had.lights[who] or 0
+	local got = amount
+	if light then
+		got = math.min(amount, math.max(1, lightRoom(had, who, lid)))
+		had.lights[who] = lent + got
+	else
+		if lid == Scaling.RANKED_MOST then
+			got = math.min(amount, math.max(1, lid - was))
+		elseif lent > 0 then
+			got = math.max(1, amount - math.clamp(was + amount - lid, 0, lent))
+			had.lights[who] = lent - (amount - got)
+		end
+		local due = had.due[who] or { 0, 0 }
+		had.due[who] = { due[1] + amount, due[2] + (share or 1) }
+	end
 	had[who] = was + got
 	return got
+end
+-- is there anything left for a light to add? (none: it still flies, and says no number)
+function Scaling.lightLeft(had: { [any]: any }, who: any, rank: number, up: number?): boolean
+	local lid = castLid(rank, up or 0)
+	return lid == math.huge or lightRoom(had, who, lid) >= 1
 end
 
 -- ── MOVES THAT KEEP WORKING (fields, storms, constructs, whole hosts) ──

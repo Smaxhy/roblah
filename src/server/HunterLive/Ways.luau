@@ -196,11 +196,17 @@ function Ways.install(H: any, X: any): any
 			end
 		end
 	end
-	-- the light: `blows` of it on whatever is nearest
-	local function light(player: any, life: any, v: any, step: number, st: any, at: Vector3, blows: number)
+	-- the light: `blows` of it on whatever is nearest. cast: what the cast whose heal threw it has landed so far
+	-- (Scaling.whole): it counts into that one's lid, and past the lid it flies all the same and says no number
+	local function light(player: any, life: any, v: any, step: number, st: any, at: Vector3, blows: number, cast: any?)
 		local list = near(at, v.range, if step >= 4 then v.chain else 1)
 		for i, m in list do
-			strike(life, m, blows * (if i == 1 then 1 else 0.6), "holy")
+			local share = blows * (if i == 1 then 1 else 0.6)
+			if not cast then
+				strike(life, m, share, "holy")
+			elseif m.hum and m.hum.Health > 0 and not m.rival then
+				H.lightOf(cast, m, H.unit(life) * 1.3 * share, life, "holy")
+			end
 			H.procFx("chain", "holy", 5, player, at, H.monsterPos(m) or at)
 		end
 		return #list > 0
@@ -546,6 +552,7 @@ function Ways.install(H: any, X: any): any
 		return n, less
 	end
 	function X.healed(healer: any, life: any, p: any, over: number)
+		local cast = H.healedOf -- (a cast's own heal: its light is that cast's. Read before anything else heals)
 		base.healed(healer, life, p, over)
 		local class, v, step, st = of(healer, life)
 		if class ~= "healer" then
@@ -558,7 +565,14 @@ function Ways.install(H: any, X: any): any
 		end
 		if over > 0.004 then
 			-- (held for a moment, so a heal on five of them is one strike, not five)
-			st.over = math.min(if (st.ultUntil or 0) > now then v.mostUlt else v.most, (st.over or 0) + over * v.perShare)
+			local add = over * v.perShare
+			st.over = math.min(if (st.ultUntil or 0) > now then v.mostUlt else v.most, (st.over or 0) + add)
+			-- (what one light is made of may come from two hands, a cast's and a weapon's: it is whose the most is)
+			if cast then
+				st.byCast, st.cast = (if st.cast == cast then st.byCast or 0 else 0) + add, cast
+			else
+				st.byElse = (st.byElse or 0) + add
+			end
 			if not st.waiting then
 				st.waiting = true
 				task.delay(0.12, function()
@@ -567,9 +581,10 @@ function Ways.install(H: any, X: any): any
 					if blows < v.least then
 						return -- (kept: a weapon's small heals add up to a strike)
 					end
-					st.over = 0
+					local whose = if (st.byCast or 0) >= (st.byElse or 0) then st.cast else nil
+					st.over, st.cast, st.byCast, st.byElse = 0, nil, nil, nil
 					local from = rootOf(healer)
-					if from and light(healer, life, v, step, st, from.Position, blows) then
+					if from and light(healer, life, v, step, st, from.Position, blows, whose) then
 						show(healer, st, 0, v.marks, true)
 					end
 				end)

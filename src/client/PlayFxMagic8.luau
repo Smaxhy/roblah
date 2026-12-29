@@ -776,7 +776,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 			X.line(P, from, from + dir * L, 1.1, 0.4, 0.5, { grow = true, linger = true, color = P.hot, color1 = P.hue })
 			X.wave(P, I.ground(I.at) + dir * 2, dir, min(40, L), d.width or 4, { speed = 200 })
 			local g = footOf(I)
-			local left = (d.left or 3.4) - 1.2
+			local left = max(0.6, (d.left or 3.4) - 1.2)
 			local star = orb(I, 3, left + 0.4)
 			local far = 58
 			T.stand(d, "star", { star }, left + 0.3, function(_s, _dt, t)

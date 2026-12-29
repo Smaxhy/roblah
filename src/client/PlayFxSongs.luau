@@ -529,14 +529,16 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local big = if I.slot == "G" then 2.4 else 1 -- (as wide as the street, with a row of pipes at each end)
 			local wide = (6.6 - 0.8 * (k % 4)) * big
 			local cf = CFrame.lookAt(g + UP * 0.32, g + UP * 0.32 + I.dir)
-			local plate = T.solid({ Name = "Key", Size = V(wide, 0.5, 1.5 * (big * 0.6 + 0.4)), CFrame = cf * F(0, 0.7, 0), Color = c:Lerp(WHITE, 0.15), Material = Enum.Material.Metal }, d.left or 8)
+			-- (a chime bar: a round tube of metal that lies across the street)
+			local thick = 1.1 * (big * 0.6 + 0.4)
+			local plate = T.solid({ Name = "Key", Shape = Enum.PartType.Cylinder, Size = V(wide, thick, thick), CFrame = cf * F(0, 0.7, 0), Color = c:Lerp(WHITE, 0.15), Material = Enum.Material.Metal }, d.left or 8)
 			K.tween(plate, 0.16, { CFrame = cf }, Enum.EasingStyle.Back)
 			local parts = { plate }
 			-- (lit along both edges, a stud at each end)
 			for s = -1, 1, 2 do
 				local off = I.dir * s * 0.8 * (big * 0.6 + 0.4)
 				table.insert(parts, T.bar(g + off - across * wide / 2 + UP * 0.4, g + off + across * wide / 2 + UP * 0.4, 0.14, c, d.left or 8, NEON))
-				table.insert(parts, T.solid({ Name = "Pin", Shape = Enum.PartType.Ball, Size = V(0.42, 0.42, 0.42), CFrame = F(g + across * s * (wide / 2 - 0.5) + UP * 0.55), Color = P.hot, Material = NEON }, d.left or 8))
+				table.insert(parts, T.solid({ Name = "Pin", Shape = Enum.PartType.Ball, Size = V(0.62, 0.62, 0.62) * thick, CFrame = F(g + across * s * wide / 2 + UP * 0.34), Color = P.hot, Material = NEON }, d.left or 8))
 			end
 			if big > 1 then
 				for s = -1, 1, 2 do

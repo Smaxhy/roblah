@@ -2954,7 +2954,7 @@ function HunterLive.install(S)
 				local had = PW.castOf -- (a move's hit: what the whole cast has landed on each so far. Read once: it is this blow's)
 				if had then
 					PW.castOf = nil
-					amount = Scaling.whole(had, m, amount, cr, cu)
+					amount = Scaling.whole(had, m, amount, cr, cu, PW.castLight, PW.castShare)
 				end
 			end
 			amount *= open
@@ -3162,11 +3162,14 @@ function HunterLive.install(S)
 		tell = function(player: Player, msg: any)
 			event:FireClient(player, msg)
 		end,
+		-- (cast: what this cast has landed so far, when it is a move's own doing. Whatever it heals from here on
+		-- is that cast's, and so is the light of it: healPlayer, Ways)
 		as = function(player: Player, fn: any, ...: any): any
-			local was = casterNow
-			casterNow = player
+			local HP = PW.playHelpers
+			local was, of = casterNow, HP.healOf
+			casterNow, HP.healOf, HP.nextOf = player, HP.nextOf, nil
 			local ok, out = pcall(fn, ...)
-			casterNow = was
+			casterNow, HP.healOf = was, of
 			if not ok then
 				warn("[Plays] " .. tostring(out))
 				return nil
@@ -3201,7 +3204,22 @@ function HunterLive.install(S)
 		m.burning = e
 		table.insert(active, e)
 	end
+	-- a Healer's light, thrown by what a cast healed too much: a blow like any other, but the cast's own lid holds it
+	-- (Scaling.whole). false: there is nothing left under it
+	function PW.playHelpers.lightOf(cast: any, m: any, amount: number, life: any, element: string?): boolean
+		if not Scaling.lightLeft(cast, m, PW.ceiling(life)) then
+			return false
+		end
+		PW.castOf, PW.castLight = cast, true
+		local hit = hurt(m, amount, life, false, true, element)
+		PW.castOf, PW.castLight = nil, nil
+		return hit
+	end
 	local function healPlayer(p: any, share: number)
+		-- (whose cast this is, if it is one: told to the Ways, and to nothing that heals on hearing of it)
+		local HP = PW.playHelpers
+		local cast, told = HP.healOf, HP.healedOf
+		HP.healOf = nil
 		local lost = 0
 		-- (whoever is casting is healing them: their weapon's passive hears of it)
 		local healer = casterNow
@@ -3218,9 +3236,20 @@ function HunterLive.install(S)
 		local over = p.hum.Health / math.max(1, p.hum.MaxHealth) + share - 1
 		p.hum.Health = math.min(p.hum.MaxHealth, p.hum.Health + p.hum.MaxHealth * share)
 		if life then
+			HP.healedOf = cast
 			PW.traits.healed(healer, life, p, math.max(0, over) + lost)
+			HP.healedOf = told
 			if S.HunterLive.monarch then S.HunterLive.monarch.healed(healer, p, share - math.max(0, over)) end
 		end
+		HP.healOf = cast
+	end
+	-- a heal a move gives by itself (no play of Hunter/MovePlays runs it). paid: the cast's own table
+	function PW.healBy(paid: any, p: any, share: number)
+		local HP = PW.playHelpers
+		local was = HP.healOf
+		HP.healOf = paid.landed
+		healPlayer(p, share)
+		HP.healOf = was
 	end
 	-- (the party) the NPC Hunters fighting beside the players (a raid's party in a Gate, the
 	-- Association's relief in the street): a player's heal, guard or aura reaches them too
@@ -4029,7 +4058,7 @@ function HunterLive.install(S)
 			local payoff=0
 			-- (the move's job: Hunter/SkillKit. A spend move takes all the Focus there is; a build one
 			-- gives a point when it lands; what it paid off is kept for its encore)
-			local kitHit, paid = Abilities.SkillKit.hitOf(ab), {}
+			local kitHit, paid = Abilities.SkillKit.hitOf(ab), { landed = {} }
 			local spent, built = 0, false
 			if kitHit.job == "spend" and (ab.mult or 0) > 0 then
 				local points = PW.focus(player)
@@ -4078,12 +4107,18 @@ function HunterLive.install(S)
 				-- (a move can land true, as a blow can: by the same chance, for a little less. The hits of a
 				-- field that keeps working don't: there are too many of them)
 				local crit = ab.kind ~= "zone" and amount > 0 and not m.rival and math.random() < moveCrit.crit
-				paid.landed = paid.landed or {}
-				PW.castOf = paid.landed
+				PW.castOf, PW.castShare = paid.landed, share
+				-- (what a passive or a weapon gives back for the blow is its own heal, not this cast's)
+				local HP = PW.playHelpers
+				local healOf = HP.healOf
+				HP.healOf = nil
 				local hit = hurt(m, amount * (if crit then 1 + (moveCrit.critMult - 1) * 0.6 else 1), life, crit or nil, nil, ab.element, edge, nil, Scaling.hitWeight(ab, slot, moveRank, share))
-				PW.castOf = nil
+				PW.castOf, PW.castShare = nil, nil
 				if hit and not m.rival and amount>0 then
 					PW.traits.moved(player, life, m, { ab = ab, pos = pos, amount = amount })
+				end
+				HP.healOf = healOf
+				if hit and not m.rival and amount>0 then
 					if kitHit.job == "build" and not built then
 						built = true
 						PW.focus(player, 1)
@@ -4221,7 +4256,7 @@ function HunterLive.install(S)
 
 			if ab.play and PW.plays and PW.plays.run({
 				player = player, ch = ch, h = h, root = root, life = life, ab = ab, slot = slot, class = class, pos = pos, look = look, aim = aim, link = link,
-				floorY = msg.floor, dmg = dmg, base = base, msg = msg, apply = apply, smartAim = smartAim, focus = paid.focus or PW.focus(player),
+				floorY = msg.floor, dmg = dmg, base = base, msg = msg, apply = apply, smartAim = smartAim, focus = paid.focus or PW.focus(player), landed = paid.landed,
 				fine = function(): boolean
 					return walking[player] == castWalk and castWalk.dungeon == castRoom and player.Character == ch and h.Health > 0 and (Ar and Ar.of(player)) == castDuel
 				end,
@@ -4266,14 +4301,14 @@ function HunterLive.install(S)
                             if ab.id=="lantern_fleet" and p.hum.Health/p.hum.MaxHealth<ratio then
 								weakest,ratio=p,p.hum.Health/p.hum.MaxHealth
 							end
-							healPlayer(p, ab.heal)
+							PW.healBy(paid, p, ab.heal)
 							table.insert(healed, v3t(p.root.Position))
 						end
 						for _, r in npcAlliesIn(center, ab.radius or 10) do
 							healNpc(r, ab.heal)
 							table.insert(healed, v3t(r.model.PrimaryPart.Position))
 						end
-						if weakest then healPlayer(weakest,.16) end
+						if weakest then PW.healBy(paid, weakest,.16) end
 						msg.healed = healed
 					end
 					if ab.element == "holy" then
@@ -4499,7 +4534,7 @@ function HunterLive.install(S)
 					if ab.heal or ab.guard then
 						for _, p in playersIn(c, ab.radius) do
 							if ab.heal then
-								healPlayer(p, ab.heal)
+								PW.healBy(paid, p, ab.heal)
 							end
 							if ab.guard then
 								addGuard(p.player, ab.guard, ab.tick + 0.4)
@@ -4562,7 +4597,7 @@ function HunterLive.install(S)
 				local spots = {}
 				for _, p in list do
 					if ab.heal and not (kind == "heal" and ab.duration and not ab.guard) then
-						healPlayer(p, ab.heal)
+						PW.healBy(paid, p, ab.heal)
 					end
 					if ab.guard then
 						addGuard(p.player, ab.guard, ab.duration or 4)
@@ -4616,7 +4651,7 @@ function HunterLive.install(S)
 								local r2 = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 								local at2 = if r2 then r2.Position else pos
 								for _, p in playersIn(at2, ab.radius) do
-									healPlayer(p, ab.heal)
+									PW.healBy(paid, p, ab.heal)
 								end
 								for _, r in npcAlliesIn(at2, ab.radius) do
 									healNpc(r, ab.heal)
@@ -4741,7 +4776,7 @@ function HunterLive.install(S)
 						end
 						if ab.heal then
 							for _, p in playersIn(self.pos, ab.radius or 16) do
-								healPlayer(p, ab.heal)
+								PW.healBy(paid, p, ab.heal)
 							end
 							for _, r in npcAlliesIn(self.pos, ab.radius or 16) do
 								healNpc(r, ab.heal)
