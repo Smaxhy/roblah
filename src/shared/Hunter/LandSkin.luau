@@ -26,9 +26,9 @@
 ]]
 local LandSkin = {}
 LandSkin.TILE = 8
-LandSkin.chunks = { Crag = true, CragTurf = true }
+LandSkin.chunks = { Crag = true, CragTurf = true, CragCap = true } -- (a cap of snow lies like one of turf)
 -- (what it is read from)
-LandSkin.GROUND = { Ground = true, Rock = true, Crag = true, CragTurf = true }
+LandSkin.GROUND = { Ground = true, Rock = true, Crag = true, CragTurf = true, CragCap = true }
 
 -- what a wild part is: a tier of a pine, a clump of leaves, a trunk, a rock, a bundle of basalt, a cap of turf
 local WILD: { [string]: string } = {
@@ -36,6 +36,8 @@ local WILD: { [string]: string } = {
 	Bank = "s", Beach = "s", -- (the slopes up a step of the land: only told of, so that no rock is drawn through them)
 	Thatch = "h", RoofRope = "x", ThatchTop = "x", -- (a thatched roof, round and tied down; "x": part of it, only hidden)
 	Foam = "w",
+	Bloom = "f", Fruit = "o", -- (a clump of azaleas in flower; a tangerine)
+	RimTooth = "c", RimSnow = "x", -- (the broken teeth round a crater, with their snow)
 	Boulder = "r", SeaStack = "r", ReefRock = "r", ArchFoot = "r", ArchTop = "r", FarRock = "r",
 }
 LandSkin.WILD = WILD
@@ -43,7 +45,7 @@ function LandSkin.hides(name: string): boolean
 	local k = WILD[name]
 	return k ~= nil and k ~= "s"
 end
-local LOOK = { p = "LeafyGrass", l = "LeafyGrass", t = "Wood", b = "Basalt", g = "Grass", r = "Slate", h = "Fabric", w = "SmoothPlastic" }
+local LOOK = { p = "LeafyGrass", l = "LeafyGrass", t = "Wood", b = "Basalt", g = "Grass", r = "Slate", h = "Fabric", w = "SmoothPlastic", f = "SmoothPlastic", o = "SmoothPlastic", c = "Basalt" }
 LandSkin.HIGH = 72 -- (above this the far skin runs over the ledges)
 
 local V, C3 = Vector3.new, Color3.new
@@ -193,7 +195,7 @@ function LandSkin.read(parts: { any }, origin: Vector3, cell: number, shore: num
 			local T = LandSkin.TILE * cell
 			local k = key(floor(at.X / T), floor(at.Z / T))
 			land.chunk[k] = land.chunk[k] or {}
-			table.insert(land.chunk[k], { cf = CFrame.new(-origin) * p.CFrame, size = p.Size, color = p.Color, mat = p.Material.Name, turf = name == "CragTurf" })
+			table.insert(land.chunk[k], { cf = CFrame.new(-origin) * p.CFrame, size = p.Size, color = p.Color, mat = p.Material.Name, turf = name ~= "Crag" })
 		end
 	end
 	return land
@@ -712,6 +714,41 @@ function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (
 					end
 				end
 				last = ring
+			end
+		elseif g.kind == "f" then
+			-- (a cushion of buds; near by, open flowers on it: five petals and a pale heart each)
+			lump(b, cf, h * 0.96, g.color:Lerp(BLACK, 0.16), seed, 0.5, 0.72)
+			for q = 1, if fine then 6 else 0 do
+				local a = q * 2.4 + seed
+				local out_ = if q == 1 then 0 else 0.34 + 0.3 * hash(q, seed, 3)
+				local n = V(math.cos(a) * out_, 1, math.sin(a) * out_).Unit
+				local at = V(n.X * h.X * 1.02, n.Y * h.Y * (1.12 - out_ * 0.3), n.Z * h.Z * 1.02)
+				local r = min(h.X, h.Z) * (0.36 + 0.14 * hash(q, seed, 5))
+				local side = n:Cross(V(0.3, 0.1, 0.9)).Unit
+				local ahead = n:Cross(side)
+				local tint = g.color:Lerp(WHITE, 0.12 + 0.3 * hash(q, seed, 6))
+				local heart = add(b, cf:PointToWorldSpace(at), tint:Lerp(C3(1, 0.94, 0.72), 0.7))
+				for e = 1, 5 do
+					local function on(turn: number, far: number, lift: number): number
+						local t = e / 5 * 2 * math.pi + turn
+						return add(b, cf:PointToWorldSpace(at + (side * math.cos(t) + ahead * math.sin(t)) * r * far + n * r * lift), tint)
+					end
+					local l, tip, w = on(-0.5, 0.62, 0.2), on(0, 1, 0.3), on(0.5, 0.62, 0.2)
+					tri(b, heart, l, tip)
+					tri(b, heart, tip, w)
+				end
+			end
+		elseif g.kind == "o" then
+			if fine then
+				turned(b, cf, 7, { { -h.Y * 0.92, h.X * 0.45 }, { -h.Y * 0.3, h.X * 1.02 }, { h.Y * 0.4, h.X * 0.96 }, { h.Y * 0.95, 0 } }, g.color, seed, 0, 0)
+			end
+		elseif g.kind == "c" then
+			-- (three splinters, the middle one the tallest, each with a little snow on its point)
+			for q, e in { { 0, 1, 1.15 }, { -0.8, 0.62, 0.85 }, { 0.75, 0.74, 0.8 } } do
+				local tall = h.Y * (e[2] + (hash(q, seed) - 0.5) * 0.16)
+				local at = cf * CFrame.new(h.X * e[1], tall - h.Y, h.Z * (hash(seed, q) - 0.5) * 0.7) * CFrame.Angles((hash(q, seed, 4) - 0.5) * 0.22, 0, -e[1] * 0.16)
+				lump(b, at, V(h.X * 1.05 * e[3], tall, h.Z * 1.2 * e[3]), g.color:Lerp(BLACK, 0.06 * q), seed + q, 0.3, 0.42)
+				lump(buf("Snow"), at * CFrame.new(0, tall * 0.96, 0), V(h.X * 0.33 * e[3], tall * 0.07, h.Z * 0.38 * e[3]), C3(0.94, 0.96, 0.98), seed + 9 + q, 0.4, 0.6)
 			end
 		elseif g.kind == "g" then
 			lump(b, cf, V(h.X * 0.9, h.Y * 1.5, h.Z * 0.9), g.color, seed, 0.16, 0.9)

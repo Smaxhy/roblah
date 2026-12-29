@@ -118,7 +118,7 @@ def ball_mesh(n=12, m=8):
     return np.array(v), np.array(t)
 
 
-WILD = {"Foam", "Thatch", "ThatchTop", "RoofRope", "Pine", "Crown", "Bush", "Trunk", "Basalt", "Turf", "Boulder", "SeaStack", "ReefRock", "ArchFoot", "ArchTop", "FarRock"}  # Hunter/LandSkin.WILD
+WILD = {"Foam", "Bloom", "Fruit", "RimTooth", "RimSnow", "Thatch", "ThatchTop", "RoofRope", "Pine", "Crown", "Bush", "Trunk", "Basalt", "Turf", "Boulder", "SeaStack", "ReefRock", "ArchFoot", "ArchTop", "FarRock"}  # Hunter/LandSkin.WILD
 SKIN_HIGH = float(os.environ.get("SKIN_HIGH", "150"))
 SKIN_NEAR = float(os.environ.get("SKIN_NEAR", "420"))
 SHAPES = {"Block": box_mesh(), "Wedge": wedge_mesh(), "CornerWedge": corner_mesh(), "Cylinder": cyl_mesh(), "Ball": ball_mesh()}
@@ -560,7 +560,7 @@ def main():
                     b.c.append(np.concatenate([lin(np.array(m["col"], dtype=float).reshape(-1, 3) / 255), np.ones((len(v), 1))], axis=1))
                     b.n += len(v)
             if skins:
-                hidden = set(hidden) | {i for i, p in enumerate(parts) if p[0] in ("Crag", "CragTurf") or (p[0] in WILD and not p[8])}
+                hidden = set(hidden) | {i for i, p in enumerate(parts) if p[0] in ("Crag", "CragTurf", "CragCap") or (p[0] in WILD and not p[8])}
                 hidden |= {i for i, p in enumerate(parts) if p[0] in WILD and max(abs(p[2][0] - at[0]), abs(p[2][2] - at[2])) > SKIN_NEAR + 230}
             # (streamed out: what the client doesn't have at all; the great landmarks stay)
             reach = 1e9 if far or place["kind"] != "city" else 900

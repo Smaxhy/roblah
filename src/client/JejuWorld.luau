@@ -566,6 +566,9 @@ function World.stop()
 		end)
 	end
 	pcall(function()
+		client("Waterfalls").clear()
+	end)
+	pcall(function()
 		was.folder:Destroy()
 	end)
 end
@@ -601,6 +604,7 @@ local function step(dt: number)
 		stepSixth(t, dt)
 	end
 	stepRiver(t)
+	client("Waterfalls").step(g.root, g.folder, t, low())
 	if g.helps then
 		client("JejuHelps").step(g)
 	end
