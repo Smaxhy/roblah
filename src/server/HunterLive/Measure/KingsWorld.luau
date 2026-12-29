@@ -16,19 +16,19 @@ return function(K, id: string)
 	local WORLD = ({
 		corrow = {
 			title = "The Silent Belfry", halls = { "The White Square", "The Hanging Street", "Under The Last Bell" }, boss = "Where The Bells Were",
-			life = rgb(206, 156, 74), second = rgb(112, 92, 74), floor = { rgb(177, 173, 163), M.Slate }, wall = { rgb(191, 187, 177), M.Limestone },
+			life = rgb(206, 156, 74), second = rgb(112, 92, 74), floor = { rgb(142, 138, 130), M.Slate }, wall = { rgb(168, 165, 156), M.Limestone },
 		},
 		isaura = {
 			title = "The Still Rain", halls = { "The White Terrace", "The Hanging Garden", "The Last Window" }, boss = "Where The Rain Was",
-			life = rgb(110, 184, 232), second = rgb(178, 142, 220), floor = { rgb(179, 182, 186), M.Marble }, wall = { rgb(189, 192, 194), M.Marble },
+			life = rgb(110, 184, 232), second = rgb(178, 142, 220), floor = { rgb(143, 146, 149), M.Marble }, wall = { rgb(166, 169, 171), M.Marble },
 		},
 		marrowen = {
 			title = "The Mown Field", halls = { "The White Acre", "The Hanging Row", "The Last Swath" }, boss = "Where The Field Was",
-			life = rgb(188, 48, 54), second = rgb(214, 162, 82), floor = { rgb(182, 177, 165), M.Limestone }, wall = { rgb(194, 189, 177), M.Plaster },
+			life = rgb(188, 48, 54), second = rgb(214, 162, 82), floor = { rgb(146, 142, 132), M.Limestone }, wall = { rgb(171, 166, 156), M.Plaster },
 		},
 		saverne = {
 			title = "The Drained Sea", halls = { "The White Shore", "The Hanging Fleet", "The Lowest Tide" }, boss = "Where The Sea Was",
-			life = rgb(78, 172, 158), second = rgb(224, 128, 108), floor = { rgb(174, 180, 178), M.Sandstone }, wall = { rgb(186, 191, 189), M.Limestone },
+			life = rgb(78, 172, 158), second = rgb(224, 128, 108), floor = { rgb(139, 144, 142), M.Sandstone }, wall = { rgb(164, 168, 166), M.Limestone },
 		},
 	} :: any)[id]
 
@@ -101,7 +101,7 @@ return function(K, id: string)
 		trim = { BRASS, M.Metal },
 		bands = { { 2.4, 1.6, WHITE, M.Marble }, { -4, 0.8, BRASS, M.Metal } },
 		light = LIGHT,
-		bright = 1.15, bossBright = 1.9, -- (white shows itself: it is easily too much)
+		bright = 1.15, bossBright = 1.2, -- (white shows itself: it is easily too much)
 		door = "slab", doorColor = BONE, doorMaterial = M.Marble,
 		arch = "arch_stone",
 		hazard = { id = "ruled", name = "A white line", shape = "line", status = "stun", color = rgb(255, 250, 238) },
@@ -216,7 +216,7 @@ return function(K, id: string)
 			-- (four round lamps low along the walls: no corner of a white room is dark)
 			for s = -1, 1, 2 do
 				for z = 0.22, 0.7, 0.44 do
-					b:light(b:deco(V3(2.6, 2.6, 2.6), room:cf(s * (room.W / 2 - 13), 15, D * z), LIGHT, M.Neon, { shape = BALL, name = "WallGlobe", role = "glow_bloom", transparency = 0.1 }), LIGHT, 64, 2.4)
+					b:light(b:deco(V3(2.6, 2.6, 2.6), room:cf(s * (room.W / 2 - 13), 15, D * z), LIGHT, M.Neon, { shape = BALL, name = "WallGlobe", role = "glow_bloom", transparency = 0.1 }), LIGHT, 64, 2)
 				end
 			end
 			for s = -1, 1, 2 do
