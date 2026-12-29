@@ -101,9 +101,9 @@ local function city(K: any, put: any, round: any, roof: any)
 	end
 	local moon = put(V(26, 26, 26), 190, 46, 74, rgb(236, 232, 214), M.Neon, nil, 0.1)
 	moon.Shape = Enum.PartType.Ball
-	K.light(roof(-9, 8, 6), rgb(255, 200, 140), 1.6, 26)
-	K.light(roof(20, 6, 12), rgb(190, 206, 255), 1.5, 40)
-	K.light(roof(4, 12, 9), rgb(176, 192, 240), 0.9, 30)
+	K.light(roof(-8, 8, 7), rgb(255, 200, 140), 2.6, 34)
+	K.light(roof(24, 7, 13), rgb(196, 210, 255), 3, 46)
+	K.light(roof(5, 11, 11), rgb(190, 204, 250), 2.4, 40)
 end
 function KingScenes.roof(P: any, S: any, d: any, api: any): boolean
 	local Scenes, Look, Actors = client("GateScenes"), client("MeasureLook"), client("Actors")
@@ -122,7 +122,7 @@ function KingScenes.roof(P: any, S: any, d: any, api: any): boolean
 	local okL, BossLooks = pcall(function()
 		return require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("BossLooks"))
 	end)
-	local king = Actors.monster(S.folder, "demon_noble", { scale = 1, dress = function(m: any)
+	local king = Actors.monster(S.folder, "demon_noble", { scale = 0.68, dress = function(m: any)
 		if okL then
 			BossLooks.apply(m, "inv_" .. d.king, { rank = 6 })
 		end
@@ -177,7 +177,7 @@ function KingScenes.roof(P: any, S: any, d: any, api: any): boolean
 		a:look(roof(13, 0, 6))
 	end)
 	-- 2. from out over the street: its face, and you small behind it. It turns round
-	P:shot(2.0, api.MOVES.dolly(roof(22.5, 3.6, 4.2), roof(21, 4.4, 6.4), edge + UP * 6, edge + UP * 7), { ease = "smooth", fov = { 50, 42 }, roll = { -3, 0 }, collide = false })
+	P:shot(2.0, api.MOVES.dolly(roof(28, 5, 6), roof(25.5, 5.6, 8.6), edge + UP * 6.4 + side * 1.5, edge + UP * 7.6 + side), { ease = "smooth", fov = { 54, 46 }, roll = { -3, 0 }, collide = false })
 	P:at(3.7, function()
 		api.sound("arcane.shimmer", edge, { rank = 1, volume = 0.25 })
 		king:face(you, 3.4)
@@ -186,7 +186,7 @@ function KingScenes.roof(P: any, S: any, d: any, api: any): boolean
 	P:shot(1.2, api.MOVES.dolly(you + way * 6.4 + side * 2.6 + UP * 4.1, you + way * 5.2 + side * 2 + UP * 4.6, you + UP * 4.3, you + UP * 4.5), { ease = "out", fov = { 44, 36 }, collide = false })
 	-- 4. over your shoulder: a hand, open, with nothing in it
 	local eye = you - way * 5.6 + side * 3.4 + UP * 5.2
-	P:shot(1.7, api.MOVES.dolly(eye, eye + way * 2 - side * 0.7, edge + UP * 5.4, edge + UP * 6), { ease = "smooth", fov = { 50, 42 }, roll = { 2, 0 }, collide = false })
+	P:shot(1.7, api.MOVES.dolly(eye, eye + way * 2 - side * 0.7, edge + UP * 5.6, edge + UP * 6.6), { ease = "smooth", fov = { 52, 46 }, roll = { 2, 0 }, collide = false })
 	P:at(6.0, function()
 		king:hold({ ArmR = rx(64) * rz(12), Head = rx(-8) }, 5)
 		api.sound("void.whisper", edge, { rank = 1, volume = 0.3 })
@@ -518,10 +518,10 @@ function KingScenes.falls(D: any)
 		local hue = KingScenes.COLOR[id] or KingScenes.COLOR.marrowen
 		-- the line goes first: up, like a whip. Then it leans, and there is nothing to hold it
 		C:pose(t, t + 0.12, { Torso = rx(8), Head = rx(16), ArmR = rz(58), ArmL = rz(-58) }, "out")
-		C:pose(t + 0.12, t + 0.6, { Torso = rz(10), Head = rz(14) * rx(-10), ArmR = rz(24), ArmL = rz(-8) }, "smooth")
-		C:pose(t + 0.6, t + 1.15, { Torso = rz(20), Head = rz(22) * rx(-16), ArmR = rz(8), ArmL = rz(-60) }, "in")
-		C:move(t + 0.3, t + 1.15, C:feet(V(H * 0.06, -H * 0.05, 0), rz(-34)), "in")
-		C:burn(t + 0.95, t + 1.5)
+		C:pose(t + 0.12, t + 0.4, { Torso = rz(10), Head = rz(14) * rx(-10), ArmR = rz(24), ArmL = rz(-8) }, "smooth")
+		C:pose(t + 0.4, t + 0.8, { Torso = rz(20), Head = rz(22) * rx(-16), ArmR = rz(8), ArmL = rz(-60) }, "in")
+		C:move(t + 0.25, t + 0.8, C:feet(V(H * 0.06, -H * 0.05, 0), rz(-34)), "in")
+		C:burn(t + 0.6, t + 1.05)
 		rope(ink, t + 1.2, function(s)
 			local k = clamp01((s - t - 0.02) / 0.3)
 			local top = C.foot + UP * H * 0.98
@@ -531,7 +531,7 @@ function KingScenes.falls(D: any)
 			C:sound("metal.clang", C:p(0, 0, 1))
 			C:sound("wind.gust", C:p(0, 0, 0.8))
 		end)
-		C:at(t + 1.12, function()
+		C:at(t + 0.78, function()
 			C:sound("heavy.hit", C.foot)
 			C:shake(0.7)
 			C:fx("ground", C.foot, H * 0.5)
@@ -548,20 +548,20 @@ function KingScenes.falls(D: any)
 			p.Color, p.Material, p.Transparency = hue[1]:Lerp(hue[2], (k % 3) / 2.4), M.Slate, 1
 			p.Size = V(0.1, 0.2, 0.2)
 			p.Parent = C.S.folder
-			table.insert(pools, { p = p, at = C.foot + (C.side * cos(k * 2.4) + C.front * sin(k * 2.4)) * (H * 0.05 * k) + UP * (0.12 + k * 0.03), r = H * (0.34 - k * 0.045), t = k * 0.12 })
+			table.insert(pools, { p = p, at = C.foot + (C.side * cos(k * 2.4) + C.front * sin(k * 2.4)) * (H * 0.05 * k) + UP * (0.12 + k * 0.03), r = H * (0.34 - k * 0.045), t = k * 0.06 })
 			table.insert(C.P.cleanup, function()
 				p:Destroy()
 			end)
 		end
-		local T2 = t + 1.45
+		local T2 = t + 0.92
 		also(C, function(now: number, dt: number)
 			ink.step(dt)
 			local q = now - T2
 			if q > 0 then
-				local k = 1 - (1 - clamp01(q / 0.7)) ^ 3
+				local k = 1 - (1 - clamp01(q / 0.45)) ^ 3
 				piece.put(F(C.foot + UP * (H * 0.03 + H * 0.2 * k + sin(q * 2) * H * 0.006)) * CFrame.lookAt(V(0, 0, 0), C.front) * A(rad(-8), q * 1.1 - 0.7, rad(9)), 1 - clamp01(q / 0.18))
 				for _, w in pools do
-					local g = 1 - (1 - clamp01((q - w.t) / 1.1)) ^ 2
+					local g = 1 - (1 - clamp01((q - w.t) / 0.7)) ^ 2
 					if g > 0 then
 						w.p.Size = V(0.1, w.r * 2 * g, w.r * 2 * g)
 						w.p.CFrame = F(w.at) * STAND
