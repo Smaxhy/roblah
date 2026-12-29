@@ -91,11 +91,35 @@ def model(i):
     return m
 
 
+def lines(m, rows, first, gs):
+    """THE WEIGHER's pans hang on three lines each, too thin for the fit (it leaves crumbs of them): whole rods,
+    among the first shapes there are"""
+    J = {m.order[j]: k for k, (j, r, p) in enumerate(gs) if r == 0 and p == 0}
+    pan = next(k for k, q in enumerate(rows) if q["group"] == J["PanR"] and q["z"][1] > 2)
+    dish = rows[pan]
+    crumb = lambda q: q["group"] in (J["PanR"], J["PanL"]) and max(q["z"]) < 1.2 and q["c"][1] > dish["c"][1] + 0.6  # noqa: E731
+    top = np.array([dish["c"][0], 7.4, dish["c"][2]])
+    rods = []
+    for a in (0, 120, 240):
+        p = dish["c"] + np.array([np.sin(np.radians(a)) * 1.4, 0.1, -np.cos(np.radians(a)) * 1.4])
+        x = (top - p) / np.linalg.norm(top - p)
+        z = np.cross(x, [0, 0, 1.0])
+        z = z / np.linalg.norm(z)
+        rods.append(dict(dish, shape="Cylinder", c=(top + p) / 2, R=np.stack([x, np.cross(z, x), z], 1), z=np.array([np.linalg.norm(top - p), 0.15, 0.15]), slot="brass2", tone=1.0, hoop=0, keep=True))
+    first -= sum(crumb(q) for q in rows[:first])
+    return [z for k, q in enumerate(rows) for z in ([q] + rods if k == pan else [] if crumb(q) else [q])], first + 3
+
+
+OWN = {"measure_weigher": lines}
+
+
 def solids(i, m=None):
     """{ rows, first (how many rows come first), groups }"""
     m = m or model(i)
     MR.MOST, MR.LAID = NEAR, FIRST
     rows, first, gs = MR.standin(m, MR.size_of(i, mk.KINDS))
+    if i in OWN:
+        rows, first = OWN[i](m, rows, first, gs)
     rows = [dict(q, rgb=tuple(int(round(max(0, min(255, x)))) for x in m.slots[q["slot"]])) for q in rows]
     return {"rows": rows, "first": first, "groups": [(m.order[j], r, p) for j, r, p in gs]}
 

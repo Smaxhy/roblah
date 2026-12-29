@@ -462,6 +462,12 @@ Rig.run("measure_act1_check", { maxSeconds = 60000, hunters = { { "Kai", 711, 6,
 			return g.counted
 		end)
 		check(g.counted and boss.m.model:GetAttribute("PansOff") == true, "the last tenth: his pans come off", boss.phase)
+		strike(boss.m, boss.maxHp, w.life)
+		check(D.hpOf(boss.m) > 0, "nothing brings him down before his count is seen", D.hpOf(boss.m))
+		local learns = boss.rules -- (server/HunterLive/BossRules)
+		if learns then
+			check(learns.learns == true and learns.last == nil and learns.own == nil, "he learns, as they all do; the rest is his own")
+		end
 		-- (the count, walked: the other half each time)
 		local C = TUNE.count
 		h = hum(w)
