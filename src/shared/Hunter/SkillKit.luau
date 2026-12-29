@@ -100,6 +100,17 @@ function SkillKit.fit(ab: any, class: string?): number
 	return n
 end
 
+-- YOUR PATH FIRST: whoever chose a subclass finds its own moves on the bar, not their class's (a class's own
+-- move takes the key only where it is more than a tier above). LEAD: the few a path is about.
+SkillKit.PATH = 2
+SkillKit.LEAD = {
+	-- (a Gravecaller's bar works with whom they raised: Hunter/PlaysGrave)
+	sc_gravecaller_point_the_way = 5, sc_gravecaller_open_graves = 7, sc_gravecaller_nobody_stays_down = 1,
+} :: { [string]: number }
+function SkillKit.path(ab: any): number
+	return if ab.subclass then SkillKit.PATH + (SkillKit.LEAD[ab.id] or 0) else 0
+end
+
 -- ── focus ──
 SkillKit.FOCUS = { most = 4, more = 5, each = 0.08, holds = 12 }
 function SkillKit.focusMost(full: boolean?): number

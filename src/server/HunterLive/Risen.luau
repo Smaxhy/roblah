@@ -930,6 +930,23 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		end
 		H.as(r.owner, L.hurt, m, r.def.dmg, life, nil, true, "grave", nil, nil)
 		U.dealt = (U.dealt or 0) + r.def.dmg
+		-- (it swings as wide as it did when it was alive: whoever stands by the one it struck gets part of it)
+		local here = H.monsterPos(m)
+		if here and r.sweptAt ~= clock.now then
+			r.sweptAt = clock.now
+			local left = if r.e.g then Graves.SWEEP.great else Graves.SWEEP.most
+			for _, o in st.foes or {} do
+				local p = o ~= m and o.hum.Health > 0 and not o.removed and H.monsterPos(o)
+				if p and (p - here).Magnitude < Graves.SWEEP.near + r.size * 1.5 then
+					H.as(r.owner, L.hurt, o, r.def.dmg * Graves.SWEEP.part, life, nil, true, "grave", nil, nil)
+					U.dealt += r.def.dmg * Graves.SWEEP.part
+					left -= 1
+					if left <= 0 then
+						break
+					end
+				end
+			end
+		end
 		if m.hum.Health <= 0 then
 			if r.e.id then
 				r.e.kills = (r.e.kills or 0) + (if m.boss then 10 elseif m.elite or m.mid then 4 else 1)
@@ -1140,6 +1157,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			remove(st, great)
 		end
 		local foes = foesOf(st, root)
+		st.foes = foes
 		if #foes > 0 then
 			st.foeAt = now
 		end

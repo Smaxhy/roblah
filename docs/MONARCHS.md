@@ -17,7 +17,9 @@ game's own, and every card, skill and move says "(non-canon)" where it is shown.
   Yogumunt. The player is never Jinwoo and never has the System.
 - Nothing says who killed any Monarch or how: a memory always stops before its end.
 - A Monarch's kind are followers bound in mana from the Gates, and a vessel's constructs are
-  mana given a shape. Nothing raises the dead.
+  mana given a shape. None of these five raises the dead. (One path of the game's own does, by the
+  owner's word: the Mage's Gravecaller and the Monarch of the Restless Grave. See docs/HANDOFF.md,
+  "What you beat fights for you". It borrows no name, title or line from anybody.)
 
 ## Getting there
 

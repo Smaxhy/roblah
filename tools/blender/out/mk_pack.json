@@ -4018,5 +4018,11 @@
 "meshes": 24,
 "blocks": 30,
 "joints": 14
+},
+"form_grave": {
+"tris": 8822,
+"meshes": 31,
+"blocks": 33,
+"joints": 12
 }
 }

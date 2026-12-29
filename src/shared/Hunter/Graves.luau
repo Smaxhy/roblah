@@ -1,6 +1,6 @@
 --[[
 	WHAT YOU BEAT GETS UP AND FIGHTS FOR YOU (BitLeveling, ORIGINAL): the rules of the Gravecaller's dead.
-	Pure data and small functions; server/HunterLive/Risen does it, client/RisenFx draws it.
+	Pure data and small functions; server/HunterLive/Risen does it, client/Raised and client/RaisedLook show it.
 
 	A monster that falls near a Gravecaller leaves its ECHO where it fell, for WAIT seconds. Raise it (its
 	key is in Hunter/Controls: "raise") and that very monster stands up again: its body, its way of
@@ -33,7 +33,9 @@ Graves.BODIES = 48 -- bodies on a whole server, everybody's together (each Grave
 Graves.LEAST = 4 -- (and never fewer than this)
 Graves.TALL = 3.4 -- size x scale: a boss that filled its hall comes along no taller than this
 -- one of them beside its Hunter: blows a second and Health, as parts of theirs
-Graves.DPS = { 0.075, 0.2, 0.25 } -- an ordinary one, a guardian, a boss (parts of a Hunter's own blow, each second)
+Graves.DPS = { 0.45, 1.2, 1.5 } -- an ordinary one, a guardian, a boss (parts of a Hunter's own blow, each second)
+-- (their swings are wide: this many more foes round the one struck, each for this part of it)
+Graves.SWEEP = { most = 2, great = 4, near = 7, part = 0.6 }
 Graves.HP = { 0.55, 1.3, 1.6 }
 Graves.ELITE = 1.35
 Graves.TAKES = 0.5 -- of a blow gets through old bones

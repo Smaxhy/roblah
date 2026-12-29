@@ -1068,10 +1068,13 @@ local function better(a: any, b: any?, class: string): boolean
 	if not b then
 		return true
 	end
-	local x = a.tier * 2 + Abilities.SkillKit.fit(a, class)
-	local y = b.tier * 2 + Abilities.SkillKit.fit(b, class)
+	local x = a.tier * 2 + Abilities.SkillKit.fit(a, class) + Abilities.SkillKit.path(a)
+	local y = b.tier * 2 + Abilities.SkillKit.fit(b, class) + Abilities.SkillKit.path(b)
 	if x ~= y then
 		return x > y
+	end
+	if (a.subclass ~= nil) ~= (b.subclass ~= nil) then
+		return a.subclass ~= nil
 	end
 	local aOwn, bOwn = a.class == class, b.class == class
 	if aOwn ~= bOwn then

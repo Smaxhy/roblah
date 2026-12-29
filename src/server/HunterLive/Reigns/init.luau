@@ -131,6 +131,9 @@ function Reigns.install(PW: any, H: any, L: any): any
 			local off = Vector3.new(p.X - pos.X, 0, p.Z - pos.Z)
 			if off.Magnitude > 3 then
 				far, look = math.min(range, off.Magnitude), off.Unit
+			else
+				-- (pointed at one's own feet, or at a foe one stands in: here, not a street away)
+				far = off.Magnitude
 			end
 		end
 		-- (it leaves you by them, not a street away from the fight and not inside one: through everyone in
