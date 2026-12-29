@@ -381,6 +381,41 @@ if only ~= "presets" then
 			yes({ op = "streets", how = "calm" }, "and calm down")
 			check(where ~= nil and Order.areas[where].level == 0 and L.fo.streets[L.district] == nil, "both of them", where)
 			check(call({ op = "streets", how = "on fire" }).ok == false, "a word it doesn't know is refused")
+			-- (down and helped up: somebody near, then you; and healed is back on your feet)
+			local folk = nil
+			for _, c in HL.npcs.civilians do
+				local at = c.model and c.model.Parent and c.model:FindFirstChild("HumanoidRootPart")
+				if at and c.hum and c.hum.Health > 0 then
+					folk = at
+					break
+				end
+			end
+			check(folk ~= nil, "people walk the streets", #HL.npcs.civilians)
+			if folk then
+				player.Character.HumanoidRootPart.CFrame = folk.CFrame * require("@lune/roblox").CFrame.new(0, 0, 4)
+				yes({ op = "down", who = "near" }, "somebody near goes down")
+				local lies = 0
+				for _, c in HL.npcs.civilians do
+					lies += if c.state == "down" and c.model:GetAttribute("Down") then 1 else 0
+				end
+				for _, r in HL.npcs.responders do
+					lies += if r.knocked then 1 else 0
+				end
+				check(lies == 1, "one of them, and limp", lies)
+			end
+			local mine = player.Character:FindFirstChildOfClass("Humanoid")
+			yes({ op = "down" }, "you go down")
+			local died = h.signalsOf[mine] and h.signalsOf[mine].Died -- (Roblox says it by itself)
+			if died then
+				died:Fire()
+			end
+			h.wait(1)
+			check(player.Character:GetAttribute("Down") == true, "you lie there and the clock runs")
+			check(call({ op = "down" }).ok == false, "twice isn't possible")
+			yes({ op = "heal" }, "healed")
+			h.wait(3)
+			local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+			check(hum ~= nil and hum.Health > 0 and not player.Character:GetAttribute("Down"), "and back on your feet")
 			local had = #S.HunterLive.incidents
 			yes({ op = "leave" }, "a Gate opens that nobody else goes to")
 			check(#S.HunterLive.incidents == had + 1 and S.HunterLive.incidents[had + 1].nobody == true, "and it's marked so")

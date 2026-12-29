@@ -11,6 +11,7 @@
 	dailySeven   day seven of the daily reward, the next time they join         (server/init dailyCheck)
 	isle     Saltwind Island as a story, from any of its four acts, or one of its films at once: the island
 	         opens, you are taken there, and what comes before that act is over (HunterLive/IslandActs)
+	down     you go down, or whoever stands nearest does: the clock, the ring, and being helped up (HunterLive/Downed)
 	The stories you play and the glowing cards are ordinary cards: `catalog` lists them, and the menu
 	starts them with the op every card is started with (event).
 ]]
@@ -137,6 +138,52 @@ function Latest.new(env: any): any
 			env.pushLife(who.target, who.session, nil, nil)
 		end
 		return nil, (district.name or "This part of the city") .. (if to == 0 then " is calm again." elseif to >= 90 then " is in chaos. Look around you." else " is uneasy.")
+	end
+
+	-- going down and being helped up (HunterLive/Downed): you, or the nearest of the city's people or Hunters.
+	-- Yours costs what it costs without the menu too: "Put my life back" is there for that
+	L.tests.down = true
+	function ops.down(who: any, a: any): (string?, string?)
+		local HL, root = live(who)
+		local Npcs = HL and HL.npcs
+		if not HL or not Npcs then
+			return OUT
+		end
+		if a.who ~= "near" then
+			local hum = who.target.Character:FindFirstChildOfClass("Humanoid")
+			if not hum or hum.Health <= 0 or who.target.Character:GetAttribute("Down") then
+				return "Already down."
+			end
+			hum.Health = 0
+			return nil, "Down. Somebody near can help you up while the clock runs."
+		end
+		local D = HL.dungeons
+		local inst = D and D.of(who.target)
+		local best, bd, folk = nil, 60, false
+		local function look(list: { any }, ofFolk: boolean)
+			for _, o in list do
+				local rr = o.model and o.model.Parent and (o.model.PrimaryPart or o.model:FindFirstChild("HumanoidRootPart"))
+				if rr and o.hum and o.hum.Health > 0 and not o.knocked and o.state ~= "down" and o.dungeon == (inst and inst.id) and (ofFolk or o.ally or o.falls) then
+					local d = (rr.CFrame.Position - root.CFrame.Position).Magnitude
+					if d < bd then
+						best, bd, folk = o, d, ofFolk
+					end
+				end
+			end
+		end
+		look(Npcs.responders, false)
+		if not inst then
+			look(Npcs.civilians, true)
+		end
+		if not best then
+			return "Nobody within 60 studs. Go where people are."
+		end
+		if folk then
+			Npcs.knockDown(best)
+		else
+			Npcs.hurtAlly(best, 1e9)
+		end
+		return nil, "Somebody near you is down. Walk up and hold the button."
 	end
 
 	-- what walks behind you (client/SmallFriend): on your hand at once

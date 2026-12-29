@@ -136,6 +136,9 @@ function Actions.build(cat: any, env: any): any
 		add({ id = "newJejuFilm", g = "new", n = "Jeju's films", s = "On the island itself, when its moment comes.", w = "island cutscene cinematic scene film jeju snow new", me = true, p = { op = "isle", arc = "jeju" }, shut = true, city = true, chips = {
 			{ "Crossing", { film = "crossing" }, "Jeju film: the mountain opens" }, { "Grey", { film = "grey" }, "Jeju film: the mountain breathes out" }, { "Stair", { film = "stair" }, "Jeju film: fire on the stair" }, { "Won", { film = "home", all = true }, "Jeju film: snow on the quay" }, { "Lost", { film = "away" }, "Jeju film: the last ferry" },
 		} })
+		add({ id = "newDown", g = "new", n = "Down, and helped up", s = "The clock runs until somebody comes. Kneel beside others and hold the button.", w = "ragdoll limp revive knocked fall help up new", me = true, p = { op = "down" }, shut = true, city = true, chips = {
+			{ "Me", { who = "me" }, "You go down" }, { "Somebody near", { who = "near" }, "Somebody near you goes down" },
+		} })
 		add({ id = "newFriend", g = "new", n = "Somebody small walks with you", s = "What a win on an island gives: a ring, and who comes with it. An S-rank's.", w = "ring jeju saltwind pet follow companion stone grandfather tern bird small friend new", me = true, p = { op = "friend" }, shut = true, chips = {
 			{ "Stone grandfather", { who = "stone" }, "The Pebble Ring from Jeju" }, { "Tern", { who = "tern" }, "The Tern's Ring from Saltwind" },
 		} })

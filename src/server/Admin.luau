@@ -938,6 +938,16 @@ function Admin.install(S)
 				return report, nil, "Revived in the Gate, at full Health."
 			end
 		end
+		-- (and down in the street or on an island: lifted from where they lie, HunterLive/Downed)
+		if who and who.player and HL then
+			local okD, up = pcall(function()
+				return (require(script.Parent:WaitForChild("HunterLive"):WaitForChild("Downed")) :: any).helped(who.player, "A medic", nil, 1)
+			end)
+			if okD and up == true then
+				sim:push(life, report, { kind = "system", tone = "good", text = "You're back on your feet." })
+				return report, nil, "Back on your feet, at full Health."
+			end
+		end
 		local ch = who and who.player and who.player.Character
 		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 		if hum then

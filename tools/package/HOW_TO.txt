@@ -3,9 +3,11 @@ BITLEVELING: HOW TO PLAY-TEST THIS FILE
 
 WHAT IS IN HERE
   BitLeveling.rbxlx         the whole game. Open this one.
-  BitLevelingStudio.rbxmx   the BitLeveling plugin for Roblox Studio (only for step 3)
+
+  A second file, ending in _studio.zip, is only for step 3 and for developers:
+  BitLevelingStudio.rbxmx   the BitLeveling plugin for Roblox Studio
   BitLevelingKit.rbxmx      the game without a place, for putting it into a place of your own
-  studio_bridge             for developers, you can ignore it
+  studio_bridge             you can ignore it
 
 STEP 1: OPEN IT
   Open BitLeveling.rbxlx in Roblox Studio, then press Play.
@@ -21,7 +23,8 @@ STEP 2: SWITCH THE 3D MODELS ON (once for each place)
   is made of simpler shapes.
 
 STEP 3: IF YOU CAN'T TURN THE SWITCH ON
-  1. In Studio: Plugins tab > Plugins Folder. Copy BitLevelingStudio.rbxmx into that folder,
+  1. In Studio: Plugins tab > Plugins Folder. Copy BitLevelingStudio.rbxmx (from the file that ends
+     in _studio.zip) into that folder,
      then close Studio and open it again.
   2. Open BitLeveling.rbxlx, click the BitLeveling button on the Plugins tab, and press
      PUT THE 3D MODELS IN. It uploads the models to your own Roblox account and works
@@ -42,7 +45,15 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
         Cards that glow               family, loss, a turning point
         The streets around you        Chaos, Uneasy or Calm: what missed Gates do to a district
         A power to keep               three to pick from, in the city
+        Down, and helped up           you go limp and the clock runs; or somebody near does: kneel, hold the button
+        Saltwind, Jeju                two island stories in four acts each, from the act you pick, and their films
+        Somebody small walks with you a stone grandfather, or a tern on your shoulder
         Day seven of the daily reward
+     More of what is new, on other pages:
+        City > Monarch invasion       the hourly event, now; "Which Monarch comes" picks one
+        Gates > Put a chest here      room chest, boss chest, hollow cache: look at how they open
+        Gates > Go straight inside    its option "In the halls" picks what waits there: a hall that rides, a floor
+                                      with holes, lucky coins and more
   5. Mod menu > Checks > "Walk me through" takes you to every part of the game, one after the
      other. Mark each one OK or Broken. "Copy report" then gives you a text to send.
   "Put my life back" in the mod menu undoes everything a test did to your life.
