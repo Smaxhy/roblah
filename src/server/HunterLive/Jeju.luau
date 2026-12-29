@@ -252,7 +252,7 @@ local function thatch(B: any, at: Vector3, turn: number, w: number, d: number, k
 	local R = A(0, turn, 0)
 	B.put("StoneHouse", f(0, 4.6, 0), V(w, 10, d), BASALT:Lerp(C(130, 128, 126), 0.25 + hash(at.X, at.Z) * 0.2), M.Slate, true, R, { shadow = true })
 	B.put("Thatch", f(0, 10.6, 0), V(w + 6, 3.4, d + 6), C(196, 164, 98), M.Fabric, true, R, { shadow = true })
-	B.put("Thatch", f(0, 13, 0), V(w + 1, 2.4, d - 1), C(210, 180, 112), M.Fabric, true, R)
+	B.put("ThatchTop", f(0, 13, 0), V(w + 1, 2.4, d - 1), C(210, 180, 112), M.Fabric, true, R)
 	for s = -1, 1 do
 		B.put("RoofRope", f(s * w * 0.32, 12.5, 0), V(0.7, 4.4, d + 6.4), C(120, 96, 62), M.Fabric, false, R)
 	end

@@ -34,6 +34,8 @@ LandSkin.GROUND = { Ground = true, Rock = true, Crag = true, CragTurf = true }
 local WILD: { [string]: string } = {
 	Pine = "p", Crown = "l", Bush = "l", Trunk = "t", Basalt = "b", Turf = "g",
 	Bank = "s", Beach = "s", -- (the slopes up a step of the land: only told of, so that no rock is drawn through them)
+	Thatch = "h", RoofRope = "x", ThatchTop = "x", -- (a thatched roof, round and tied down; "x": part of it, only hidden)
+	Foam = "w",
 	Boulder = "r", SeaStack = "r", ReefRock = "r", ArchFoot = "r", ArchTop = "r", FarRock = "r",
 }
 LandSkin.WILD = WILD
@@ -41,7 +43,7 @@ function LandSkin.hides(name: string): boolean
 	local k = WILD[name]
 	return k ~= nil and k ~= "s"
 end
-local LOOK = { p = "LeafyGrass", l = "LeafyGrass", t = "Wood", b = "Basalt", g = "Grass", r = "Slate" }
+local LOOK = { p = "LeafyGrass", l = "LeafyGrass", t = "Wood", b = "Basalt", g = "Grass", r = "Slate", h = "Fabric", w = "SmoothPlastic" }
 LandSkin.HIGH = 72 -- (above this the far skin runs over the ledges)
 
 local V, C3 = Vector3.new, Color3.new
@@ -78,7 +80,7 @@ function LandSkin.pack(root: any, origin: Vector3): string
 	local out = {}
 	for _, p in root:GetDescendants() do
 		local kind = WILD[p.Name]
-		if kind and p:IsA("BasePart") and p.Transparency < 0.5 then
+		if kind and kind ~= "x" and p:IsA("BasePart") and (p.Transparency < 0.5 or kind == "w") then
 			local at = p.CFrame.Position - origin
 			local cf, size = p.CFrame, p.Size
 			local up, right = cf.UpVector, cf.RightVector
@@ -268,12 +270,12 @@ function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (
 		return if c and c.y then c.y else SEA_FLOOR
 	end
 	-- which way is out at a corner of the grid, at this height (the four cells round it: earth or air)
-	local function outward(gi: number, gj: number, y: number): (number, number)
+	local function outward(gi: number, gj: number, y: number): (number, number, number)
 		local a, b = topOf(gi - 1, gj - 1) > y, topOf(gi, gj - 1) > y
 		local c, d = topOf(gi - 1, gj) > y, topOf(gi, gj) > y
 		local x = (if a then 1 else 0) + (if c then 1 else 0) - (if b then 1 else 0) - (if d then 1 else 0)
 		local z = (if a then 1 else 0) + (if b then 1 else 0) - (if c then 1 else 0) - (if d then 1 else 0)
-		return math.sign(x), math.sign(z)
+		return math.sign(x), math.sign(z), (if a then 1 else 0) + (if b then 1 else 0) + (if c then 1 else 0) + (if d then 1 else 0)
 	end
 	-- how far the rock stands out there
 	local function rough(x: number, y: number, z: number, basalt: boolean): number
@@ -328,7 +330,7 @@ function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (
 		end
 		-- its foot, where the low ground begins
 		local rock = buf(c.side or "Slate")
-		for _, e in { { 1, 0, 3, 1 }, { -1, 0, 0, 2 }, { 0, 1, 2, 3 }, { 0, -1, 1, 0 } } do
+		for _, e in { { 1, 0, 1, 3 }, { -1, 0, 2, 0 }, { 0, 1, 3, 2 }, { 0, -1, 0, 1 } } do
 			local other = topOf(i + e[1], j + e[2])
 			if other <= HIGH then
 				local p, q = at[e[3]], at[e[4]]
@@ -406,15 +408,43 @@ function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (
 				-- along the edge, so that the rock's outside is the triangles' front
 				local ax, az = if d[1] ~= 0 then x0 + (if d[1] > 0 then cell else 0) else x0, if d[2] ~= 0 then z0 + (if d[2] > 0 then cell else 0) else z0
 				local ux, uz = if d[1] ~= 0 then 0 else 1, if d[1] ~= 0 then 1 else 0
-				local flip = (d[1] > 0) or (d[2] < 0)
+				local flip = (d[1] < 0) or (d[2] > 0)
 				local gi, gj = i + (if d[1] > 0 then 1 else 0), j + (if d[2] > 0 then 1 else 0)
-				local function outAt(q: number, h: number): (number, number)
+				local function outAt(q: number, h: number): (number, number, number)
 					if q == 0 then
 						return outward(gi, gj, h)
 					elseif q == cols then
 						return outward(gi + ux, gj + uz, h)
 					end
-					return d[1], d[2]
+					return d[1], d[2], 2
+				end
+				-- FROM AFAR A STEP IS A SLOPE: its foot runs out, far in an inner corner and hardly at all round an
+				-- outer one, so a coast or a hillside laid in squares runs in slants
+				if not fine then
+					local tall, sea = y - low, other == SEA_FLOOR
+					local soft = grassy and tall < 11 and not sea
+					local run = if sea then 13 else min(13, tall * 0.9)
+					local b0 = buf(if soft then c.mat else (c.side or "Slate"))
+					local tint = if soft then c.top:Lerp(BLACK, 0.16) else (c.rock or c.top:Lerp(C3(0.36, 0.36, 0.38), 0.8))
+					local rim, foot = {}, {}
+					for q = 0, cols do
+						local x, z = ax + ux * q * cell / cols, az + uz * q * cell / cols
+						local ox, oz, n = outAt(q, low + 1)
+						local far = run * (if n == 1 then 0.35 elseif n == 3 then 1.35 else 0.95) * (0.8 + 0.4 * hash(floor(x / 6.8 + 0.5), floor(z / 6.8 + 0.5), 13))
+						rim[q] = add(b0, V(x + ox * 0.5, y + 0.15, z + oz * 0.5), if soft then tone(x, z) else tint:Lerp(c.top, 0.3))
+						foot[q] = add(b0, V(x + ox * far, low - (if sea then 0.6 else 0.3), z + oz * far), tint:Lerp(BLACK, hash(floor(x / 9), floor(z / 9), 2) * 0.16))
+					end
+					for q = 1, cols do
+						local p1, p2, p3, p4 = rim[q - 1], rim[q], foot[q - 1], foot[q]
+						if flip then
+							p1, p2, p3, p4 = p2, p1, p4, p3
+						end
+						tri(b0, p1, p2, p4)
+						tri(b0, p1, p4, p3)
+					end
+					if y - low < 24 then
+						continue
+					end
 				end
 				-- heights: where the turf ends, then every ledge's height below it (so faces meet), and between them
 				local ys = { y - 1.3 }
@@ -642,6 +672,47 @@ function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (
 				local foot = V(math.cos(a) * r, 0, math.sin(a) * r)
 				turned(b, cf * CFrame.new(foot), 6, { { -h.Y, if fine then wide else wide * 1.3 }, { tall, if fine then wide else wide * 1.3 } }, g.color:Lerp(BLACK, hash(k, seed, 8) * 0.16), seed + k, 0, 0.14)
 			end
+		elseif g.kind == "w" then
+			-- (foam round a rock in the sea: a torn ring)
+			local ring = {}
+			local sides = if fine then 14 else 9
+			for q = 1, sides do
+				local a = q / sides * 2 * math.pi
+				local c, s = math.cos(a), math.sin(a)
+				local o = 1 + 0.34 * hash(q, seed)
+				local n = 0.72 + 0.14 * hash(q, seed, 2)
+				ring[q] = { add(b, cf:PointToWorldSpace(V(c * h.X * n, h.Y + 0.1, s * h.Z * n)), g.color), add(b, cf:PointToWorldSpace(V(c * h.X * o, h.Y, s * h.Z * o)), g.color:Lerp(C3(0.5, 0.8, 0.86), 0.25)) }
+			end
+			for q = 1, sides do
+				local a, d = ring[q], ring[q % sides + 1]
+				tri(b, a[1], d[1], d[2])
+				tri(b, a[1], d[2], a[2])
+			end
+		elseif g.kind == "h" then
+			-- (deep eaves, a round back, and the ropes over it)
+			local last
+			for r, e in { { -h.Y, 0.95 }, { -h.Y * 0.3, 1.04 }, { h.Y * 0.95, 0.93 }, { h.Y + 1.7, 0.66 }, { h.Y + 2.9, 0.3 }, { h.Y + 3.2, 0 } } do
+				local ring = {}
+				local sides = if e[2] == 0 then 1 elseif fine then 18 else 10
+				for q = 1, sides do
+					local a = q / sides * 2 * math.pi
+					local c, s = math.cos(a), math.sin(a)
+					-- (a rounded oblong)
+					local k = 1 / math.max((abs(c) ^ 3.4 + abs(s) ^ 3.4) ^ (1 / 3.4), 0.01)
+					local sag = if r <= 3 then (hash(q, seed) - 0.5) * 0.5 else 0
+					ring[q] = add(b, cf:PointToWorldSpace(V(c * k * h.X * e[2], e[1] + sag, s * k * h.Z * e[2])), g.color:Lerp(BLACK, if r == 1 then 0.42 elseif q % 3 == 0 then 0.24 else hash(q, r, seed) * 0.1):Lerp(WHITE, if r > 3 then 0.08 else 0))
+				end
+				for q = 1, if last then #last else 0 do
+					local q2 = q % #last + 1
+					if #ring == 1 then
+						tri(b, last[q], ring[1], last[q2])
+					else
+						tri(b, last[q], ring[q], ring[q2])
+						tri(b, last[q], ring[q2], last[q2])
+					end
+				end
+				last = ring
+			end
 		elseif g.kind == "g" then
 			lump(b, cf, V(h.X * 0.9, h.Y * 1.5, h.Z * 0.9), g.color, seed, 0.16, 0.9)
 		else
@@ -657,7 +728,7 @@ function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (
 	-- (from afar nobody sees what it is made of, and one mesh is one thing to draw)
 	if not fine and next(out) then
 		local all = { pos = {}, col = {}, tri = {} }
-		for _, mat in { "Grass", "LeafyGrass", "Slate", "Basalt", "Rock", "Wood", "Sand", "Sandstone", "Ground", "Limestone", "Salt", "Snow" } do
+		for _, mat in { "Grass", "LeafyGrass", "Fabric", "Slate", "Basalt", "Rock", "Wood", "Sand", "Sandstone", "Ground", "Limestone", "Salt", "Snow", "SmoothPlastic" } do
 			local b = out[mat]
 			if b then
 				out[mat] = nil

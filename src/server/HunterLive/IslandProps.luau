@@ -59,7 +59,7 @@ function Props.pine(B: any, at: Vector3, h: number, tint: Color3)
 	trunk(B, near, at + V(0, h * 0.17, 0), h * 0.09, h * 0.4, C(96, 72, 52))
 	for k = 1, 3 do
 		local w = h * (0.54 - k * 0.125)
-		B.put("Pine", at + V(0, h * (0.24 + k * 0.215), 0), V(w, h * (if near then 0.33 else 0.28), w), tint:Lerp(C(150, 190, 120), (k - 1) * 0.09), M.LeafyGrass, false, A(0, t + k * 0.7, 0), kit(near, "pine_tier", { shadow = k == 1 }))
+		B.put("Pine", at + V(0, h * (0.24 + k * 0.215), 0), V(w, h * (if near then 0.33 else 0.28), w), tint:Lerp(C(150, 190, 120), (k - 1) * 0.09), M.LeafyGrass, false, A(0, t + k * 0.7, 0), { shadow = k == 1 }) -- (its real shape: Hunter/LandSkin)
 	end
 end
 -- a broad crown of two turned blocks on a leaning trunk
@@ -273,14 +273,14 @@ function Props.stack(B: any, at: Vector3, w: number, h: number, rock: Color3, to
 	if top then
 		B.put("Turf", at + V(w * 0.05, h * 0.95, -w * 0.04), V(w * 0.8, 2.4, w * 0.76), top, M.Grass, true, A(0.03, t + 0.5, 0))
 	end
-	B.put("Surf", at + V(0, -0.35, 0), V(w * 1.5, 0.5, w * 1.35), C(222, 242, 244), M.SmoothPlastic, false, A(0, t, 0), { clear = 0.42 })
+	B.put("Foam", at + V(0, -0.35, 0), V(w * 1.5, 0.5, w * 1.35), C(222, 242, 244), M.SmoothPlastic, false, A(0, t, 0), { clear = 0.42 })
 end
 -- two stacks and a lintel: a natural arch
 function Props.arch(B: any, at: Vector3, span: number, h: number, turn: number, rock: Color3, top: Color3?)
 	local f = frame(at, turn)
 	for s = -1, 1, 2 do
 		B.put("ArchFoot", f(V(s * span / 2, h * 0.4 - 5, 0)), V(span * 0.36, h * 0.86 + 10, span * 0.42), rock:Lerp(BLACK, if s == 1 then 0.08 else 0), M.Slate, true, A(0, turn + s * 0.14, s * 0.07), { shadow = true })
-		B.put("Surf", f(V(s * span / 2, -0.35, 0)), V(span * 0.62, 0.5, span * 0.68), C(222, 242, 244), M.SmoothPlastic, false, A(0, turn, 0), { clear = 0.42 })
+		B.put("Foam", f(V(s * span / 2, -0.35, 0)), V(span * 0.62, 0.5, span * 0.68), C(222, 242, 244), M.SmoothPlastic, false, A(0, turn, 0), { clear = 0.42 })
 	end
 	B.put("ArchTop", f(V(0, h * 0.92, 0)), V(span * 1.44, h * 0.26, span * 0.46), rock:Lerp(WHITE, 0.05), M.Slate, true, A(0, turn, 0.03), { shadow = true })
 	if top then
@@ -1015,7 +1015,7 @@ function Props.sea(B: any, land: any, o: any)
 		else
 			B.put("ReefRock", V(x, h / 2 - 4, z), V(w * 1.2, h + 8, w * 0.7), tone, M.Slate, true, A(0.05, -a + 1.4 + hash(k, 4) * 0.5, 0.06))
 			if k % 2 == 0 then
-				B.put("Surf", V(x, -0.35, z), V(w * 1.7, 0.5, w * 1.2), C(222, 242, 244), M.SmoothPlastic, false, A(0, -a + 1.4, 0), { clear = 0.45 })
+				B.put("Foam", V(x, -0.35, z), V(w * 1.7, 0.5, w * 1.2), C(222, 242, 244), M.SmoothPlastic, false, A(0, -a + 1.4, 0), { clear = 0.45 })
 			end
 		end
 	end

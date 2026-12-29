@@ -258,6 +258,9 @@ function Skin.stop()
 	G.folder:Destroy()
 	g = nil
 end
+function Skin.watch(root: any, came: (any) -> (), went: (any) -> ()): { any }
+	return { root.DescendantAdded:Connect(came), root.DescendantRemoving:Connect(went) }
+end
 -- root: the island's model; every part of its ground must be here (SkinCount says in how many of its groups, SkinParts on each how many)
 function Skin.dress(root: any): boolean
 	local lib = require(((ReplicatedStorage:WaitForChild("LifeSim") :: any):WaitForChild("Hunter") :: any):WaitForChild("LandSkin")) :: any
@@ -306,7 +309,7 @@ function Skin.dress(root: any): boolean
 		G.by[ij[1] .. "," .. ij[2]] = t
 	end
 	local function tileOf(p: any): any
-		local d = p.Position - origin
+		local d = p.CFrame.Position - origin
 		return G.by[math.floor(d.X / G.half / 2) .. "," .. math.floor(d.Z / G.half / 2)]
 	end
 	local function take(p: any)
@@ -330,12 +333,11 @@ function Skin.dress(root: any): boolean
 		end
 	end
 	-- (trees and rocks come and go with streaming; the ground is always there)
-	table.insert(G.cons, root.DescendantAdded:Connect(function(p: any)
+	G.cons = Skin.watch(root, function(p: any)
 		if lib.hides(p.Name) and p:IsA("BasePart") then
 			take(p)
 		end
-	end))
-	table.insert(G.cons, root.DescendantRemoving:Connect(function(p: any)
+	end, function(p: any)
 		if lib.hides(p.Name) and p:IsA("BasePart") then
 			local t = tileOf(p)
 			local at = t and table.find(t.wild, p)
@@ -343,7 +345,7 @@ function Skin.dress(root: any): boolean
 				table.remove(t.wild, at)
 			end
 		end
-	end))
+	end)
 	return true
 end
 
