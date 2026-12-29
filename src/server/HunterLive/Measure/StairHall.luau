@@ -80,7 +80,7 @@ return function(K)
 		trim = { BRASS, M.Metal },
 		bands = { { 1.4, 1.2, WORN, M.Marble } },
 		light = LIGHT,
-		bright = 1.8, bossBright = 2.95,
+		bright = 1.8, bossBright = 3.15,
 		door = "slab", doorColor = STONE, doorMaterial = M.Marble,
 		arch = "arch_stone",
 		hazard = { id = "ruled", name = "A crossed-out step", shape = "line", status = "stun", color = rgb(236, 240, 255) },
