@@ -3850,7 +3850,7 @@ end
 
 -- (a story's own places: no Gate of the city opens onto one, so they aren't in DungeonBuilder.themes)
 DungeonBuilder.storyThemes = {} :: { [string]: boolean }
-for id, file in { examhall = "ExamHall", ledgerhall = "LedgerHall", kw_corrow = "KingsWorld", kw_isaura = "KingsWorld", kw_marrowen = "KingsWorld", kw_saverne = "KingsWorld" } do
+for id, file in { examhall = "ExamHall", ledgerhall = "LedgerHall", stairhall = "StairHall", kw_corrow = "KingsWorld", kw_isaura = "KingsWorld", kw_marrowen = "KingsWorld", kw_saverne = "KingsWorld" } do
 	local ok, made = pcall(function()
 		return (require(script.Parent:WaitForChild("Measure"):WaitForChild(file) :: any) :: any)(K, string.gsub(id, "^kw_", ""))
 	end)

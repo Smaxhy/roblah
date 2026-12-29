@@ -46,4 +46,47 @@ return {
 		},
 		barks = { start = { "*a string hums*" }, hurt = { "*brass rings on stone*" }, phase = { "*every line on the floor moves over*" } },
 	},
+	-- (act 4, The Climb)
+	measure_long = {
+		name = "Long and Short", title = "One rule, broken in two", enemy = "gate_s", rank = 6, own = "twins",
+		hp = 3400, coins = 5, base = 84, coinPower = 14, temper = "cunning",
+		cause = "Caught between Long and Short",
+		moves = {
+			{ id = "whole", name = "One Again", text = "stand together, and strike as one straight through the room", power = 60, weight = 10, heavy = true },
+			{ id = "lanes", name = "From Here To There", text = "reaches right across the room", power = 36, weight = 6, target = "all", status = "tremor" },
+		},
+		phases = {
+			{ at = 0.5, line = "They pass one another in the middle of the room. The small one has the long arm now.", base = 8, power = 8 },
+			{ at = 0.1, line = "They stand back to back, and begin to call it out.", base = 10, power = 10 },
+		},
+		barks = { start = { "*two halves of one ruler turn to face you*" }, hurt = { "*both of them flinch*" }, phase = { "*they trade*" } },
+	},
+	measure_crown = {
+		name = "The Empty Crown", title = "There's nobody in it, and it looks like you", enemy = "gate_s", rank = 6, own = "crown",
+		hp = 3450, coins = 5, base = 86, coinPower = 14, temper = "cunning",
+		cause = "Outlived by an Empty Crown",
+		moves = {
+			{ id = "mine", name = "Yours", text = "does what you do when you mean it", power = 62, weight = 10, heavy = true },
+			{ id = "edict", name = "Edict", text = "cuts half the room away with the back of a hand", power = 36, weight = 6, target = "all", status = "tremor" },
+		},
+		phases = {
+			{ at = 0.5, line = "It turns to look at the lamp, and it blows it out.", base = 8, power = 8 },
+			{ at = 0.1, line = "It takes the crown off its own head, and there is nothing under it.", base = 10, power = 10 },
+		},
+		barks = { start = { "*it stands the way you stand*" }, hurt = { "*it rings, like something hollow*" }, phase = { "*the light goes*" } },
+	},
+	measure_gatewright = {
+		name = "The Gatewright", title = "It built every Gate you ever walked into", enemy = "gate_s", rank = 6, own = "gatewright",
+		hp = 3500, coins = 5, base = 88, coinPower = 14, temper = "cunning",
+		cause = "Built over by the Gatewright",
+		moves = {
+			{ id = "through", name = "Through And Through", text = "strikes into one Gate, and out of all of them", power = 62, weight = 10, heavy = true },
+			{ id = "keystone", name = "Keystone", text = "pulls the stones out of the ceiling", power = 36, weight = 6, target = "all", status = "tremor" },
+		},
+		phases = {
+			{ at = 0.5, line = "It rolls its sleeves up. It has only been measuring until now.", base = 8, power = 8 },
+			{ at = 0.1, line = "This room was never finished.", base = 10, power = 10 },
+		},
+		barks = { start = { "*it puts the hammer down, and picks up a bigger one*" }, hurt = { "*stone chips*" }, phase = { "*three Gates open at once*" } },
+	},
 }

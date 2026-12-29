@@ -2542,6 +2542,13 @@ function HunterLive.install(S)
             amount = math.min(amount, math.ceil(h.MaxHealth * (bite or Scaling.oneBlow(m.rank, m.ease))))
             if h.Health >= h.MaxHealth * 0.97 then w.fullAt = now end
         end
+		-- (a floor turned over: what hits you there comes off its bar, server/HunterLive/Measure/Rules)
+		if m and m.turned and amount > 0 then
+			amount = m.turned(victim, amount)
+			if amount <= 0 then
+				return 0
+			end
+		end
 		-- (a counter, a shell, a plate: server/HunterLive/Plays)
 		if PW.plays and m and amount > 0 then
 			amount = PW.plays.struck(victim, m, amount)
