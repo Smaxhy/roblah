@@ -778,7 +778,7 @@ local function beat(name, who, over, prepare, fallen)
 end
 if not next(only) or only.phase then
 	local Phases = env.load("BossPhases")
-	for _, q in { { "shed", "orc_warlord" }, { "horns", "cave_bear_king" }, { "blaze", "frost_jarl" }, { "blade", "hollow_king" }, { "dark", "bat_matriarch" }, { "trade", "measure_long" }, { "snuff", "measure_crown" }, { "gates", "measure_gatewright" } } do
+	for _, q in { { "shed", "orc_warlord" }, { "horns", "cave_bear_king" }, { "blaze", "frost_jarl" }, { "blade", "hollow_king" }, { "dark", "bat_matriarch" }, { "trade", "measure_long" }, { "snuff", "measure_crown" }, { "gates", "measure_gatewright" }, { "takes", "measure_end" }, { "tips", "measure_end" }, { "cant", "measure_end" } } do
 		local who = if Scenes.bosses[q[2]] then q[2] else "hollow_king"
 		beat("change " .. q[1] .. " (" .. who .. ")", who, { kind = "bossPhase", way = q[1], phase = 2, of = 3, hold = Ent.PHASE, line = "It changes." })
 	end

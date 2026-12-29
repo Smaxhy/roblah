@@ -22,7 +22,8 @@
 	C:actor(actor)                                somebody who is in the scene too (client/Actors): stepped here
 	C:lens(at, dist, up, yaws)                    where a lens stands so nothing is between it and `at`
 	C:frame(seconds, a, b, o)                     a shot that fills the picture, whatever its size (what, yaw, up, fill)
-	C:burn(t0, t1)                                it goes out as light, all of it at once
+	C:burn(t0, t1[, {tone, most}])                it goes out as light, all of it at once (most: how much of it
+	                                              the light may cover before the last blink, 0.55 when left out)
 	C:finish(t, o)                                its face as it roars, its name over the whole of it, and
 	                                              the camera goes back to you, without a cut
 
@@ -1220,9 +1221,10 @@ end
 
 -- IT GOES OUT AS LIGHT: its own colour comes up through it (a Highlight), white at the last, and then all
 -- of it goes at once, in a burst. (It used to go piece by piece, and its boots stood there without it)
-function Stage:burn(t0: number, t1: number)
+function Stage:burn(t0: number, t1: number, o: any?)
 	local H = self.H
-	local tone = (self.info.glow or self.hue) :: Color3
+	local tone = ((o and o.tone) or self.info.glow or self.hue) :: Color3
+	local most = (o and o.most) or 0.55
 	local white = Color3.new(1, 1, 1)
 	local gone = t1 - 0.12
 	local prev = self.each
@@ -1251,7 +1253,7 @@ function Stage:burn(t0: number, t1: number)
 		if h then
 			-- (it glows in its own colour, its own shape still in it; all white only for the last blink)
 			local last = math.clamp((t - gone + 0.09) / 0.09, 0, 1)
-			h.FillTransparency = 1 - 0.55 * k * k - 0.45 * last
+			h.FillTransparency = 1 - most * k * k - (if o then 0.35 else 0.45) * last
 			h.OutlineTransparency = 1 - math.min(1, k * 2)
 			h.FillColor = tone:Lerp(white, 0.25 * k + 0.6 * last)
 			if t >= t1 then

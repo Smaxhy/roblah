@@ -840,7 +840,7 @@ local FALL_OF: { [string]: string } = {
 	grave_knight = "stand", demon_knight = "stand", hollow_king = "stand", warlord = "stand", skeleton = "shatter",
 	elder_treant = "root", treant = "root", forest_elf_druid = "root", spore_shambler = "root",
 	measure_weigher = "numbers", measure_auditor = "pages", measure_plumb = "point",
-	measure_long = "shatter", measure_short = "shatter", measure_crown = "stand", measure_gatewright = "unbuilt",
+	measure_long = "shatter", measure_short = "shatter", measure_crown = "stand", measure_gatewright = "unbuilt", measure_end = "uncounted",
 }
 do
 	local measure = client("MeasureScenes")
@@ -858,6 +858,10 @@ do
 	local climb = client("ClimbScenes") -- (act 4's)
 	if climb then
 		climb.falls(D)
+	end
+	local last = client("EndScenes") -- (act 5's)
+	if last then
+		last.falls(D)
 	end
 end
 function LastBlow.fallOf(kind: string?): string
@@ -1063,7 +1067,10 @@ function LastBlow.film(C: any, d: any)
 	local out = near + dir * 2.4
 	local lens = out + dir * 8.5 - best * 3 + UP * 2.1
 	C:shot(1.6, lens, lens + dir * 1.4, out + UP * 3.2, out + UP * 3.6, { ease = "out", fov = { 50, 47 } })
-	do
+	if K.after then
+		-- (a fall with a picture of its own for this: it moves this shot itself)
+		K.after(C.P.shots[#C.P.shots], { near = near, dir = dir, side = best, foot = foot, heart = heart, T = T })
+	else
 		local shot = C.P.shots[#C.P.shots]
 		local t0 = shot.t0
 		local seen: Vector3?, high = nil, 6
