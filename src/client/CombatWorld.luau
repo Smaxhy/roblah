@@ -331,17 +331,21 @@ CombatWorld.short = short
 local function rung(at: Vector3): (number, number)
 	local now = os.clock()
 	local n = 0
+	-- (a number is as tall on the screen from far as from near, so its steps grow with the way to it: a tall
+	-- boss is fought from thirty studs and more, and there they all lay on one spot)
+	local cam = game:GetService("Workspace").CurrentCamera
+	local far = if cam then math.clamp((cam.CFrame.Position - at).Magnitude, 10, 90) else 18
 	for i = #ladder, 1, -1 do
 		if now - ladder[i].t > 0.5 then
 			table.remove(ladder, i)
-		elseif (ladder[i].at - at).Magnitude < 5 then
+		elseif (ladder[i].at - at).Magnitude < math.max(5, far * 0.14) then
 			n += 1
 		end
 	end
 	table.insert(ladder, { t = now, at = at })
-	n %= 5
+	n %= 6
 	local side = if n % 2 == 0 then 1 else -1
-	return side * (1.5 + (n // 2) * 0.35), n * 0.62
+	return side * (math.max(1.5, far * 0.07) + (n // 2) * 0.35), (n // 2 + (n % 2) * 0.5) * math.max(1.1, far * 0.058)
 end
 CombatWorld.nameless = false
 local UNCOUNTED = Color3.fromRGB(176, 180, 190)
