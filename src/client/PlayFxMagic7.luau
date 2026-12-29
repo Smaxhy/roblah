@@ -849,7 +849,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				s.next -= dt
 				if s.next <= 0 then
 					-- (it never leaves you alone: small ones run over you and up)
-					s.next = 0.09
+					s.next = math.max(s.next + 0.09, 0)
 					local mid = I.caster()
 					local a = round(rnd() * 6.3)
 					X.bolt(P, mid + a * 1.2 - UP * 2.4, mid + a * (2 + rnd() * 1.6) + UP * (1 + rnd() * 3), { w = 0.3, life = 0.14 })

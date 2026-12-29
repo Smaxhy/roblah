@@ -33,7 +33,7 @@ local function check(ok: any, name: string, extra: any?)
 	failed += if ok then 0 else 1
 end
 local tier = if low then "low" else "high"
-local h = H.new({ tier = tier, step = 1 / 30, noImages = true })
+local h = H.new({ tier = tier, step = 1 / 30, noImages = true, random = true })
 local C = require("../tools/vfx/cast_move").new(h, file)
 local Watch, Shipped, Pieces, MonsterAnim = h.optional("FxWatch"), h.optional("FxShipped"), h.optional("FxPieces"), h.optional("MonsterAnim")
 h.camera.CFrame = h.lookAt(V(0, 10, 20), V(0, 4.5, 6))
@@ -135,6 +135,8 @@ local function cast(ab: any, full: boolean): (number, number)
 			crowd()
 			h.advance(h.now() + 1 / 30)
 		end
+	else
+		h.advance(h.now() + 20 / 30) -- (the same time gone by: what stands for a while is watched as long)
 	end
 	m.run(1, if full then crowd else nil)
 	local no = 0

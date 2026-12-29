@@ -560,7 +560,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				-- (light goes in, from all round, bent)
 				s.next -= dt
 				if s.next <= 0 and shut == 0 and t < left - 0.6 then
-					s.next = 0.075
+					s.next = math.max(s.next + 0.075, 0)
 					local a0, r0 = rnd() * 6.3, R * (0.55 + rnd() * 0.45)
 					local low = rnd() * 3
 					local time = 0.55 + rnd() * 0.2
@@ -1448,7 +1448,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				end
 				s.next -= dt
 				if s.next <= 0 then
-					s.next = 0.06
+					s.next = math.max(s.next + 0.06, 0)
 					local x = rnd() * 2 - 1
 					local at = front(t, x) + UP * (0.3 + rnd() * 1.6)
 					X.line(P, at, at - dir * (9 + rnd() * 9), 0.7, 0.08, 0.34, { fold = true, color = P.hot, color1 = P.hue, bright = 1.6 })
