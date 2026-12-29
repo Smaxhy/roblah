@@ -136,6 +136,13 @@ function Core.new(kit: any, o: any): any
 			return 1
 		end
 		local k = if look then past1(cf, half, mid, look, 2.4, 4.2) else 1
+		-- (and nothing that stands as high as the camera comes right up against it: half the screen was one gray wall)
+		local at = cf * mid
+		if k > 0.03 and at.Y + math.abs(cf.RightVector.Y) * half.X + math.abs(cf.UpVector.Y) * half.Y + math.abs(cf.LookVector.Y) * half.Z > eye.Y - 1 then
+			local l = cf:PointToObjectSpace(eye) - mid
+			local e = V(clamp(l.X, -half.X, half.X), clamp(l.Y, -half.Y, half.Y), clamp(l.Z, -half.Z, half.Z))
+			k = min(k, clamp(((l - e).Magnitude - 3.5) / 5.5, 0, 1))
+		end
 		if prey and k > 0.03 then
 			-- (what strikes the foe may be seen on them: only the way there is kept free)
 			local far = (cf.Position - eye).Magnitude / max(1, (prey - eye).Magnitude)
