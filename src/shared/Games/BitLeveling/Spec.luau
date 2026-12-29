@@ -190,7 +190,7 @@ local spec = {
 				places = { street = 4, plaza = 2, station = 3, parking = 2, construction = 1, park = 1, riverside = 1 },
 				placeNames = {
 					street = { "Teheran-ro", "the crossing outside Gangnam Station", "Seolleung-ro", "a side street off Apgujeong-ro" },
-					plaza = { "the plaza in front of COEX", "a shopping-centre forecourt in Samseong" },
+					plaza = { "the plaza in front of COEX", "a shopping-center forecourt in Samseong" },
 					station = { "Gangnam Station's underground mall", "Seolleung Station", "Samseong Station's exit 5" },
 					parking = { "a parking garage under an office tower", "a hotel car park in Yeoksam" },
 					construction = { "a tower site in Samseong" },
@@ -335,7 +335,7 @@ local spec = {
 				places = { street = 3, plaza = 2, residential = 3, industrial = 2, park = 1 },
 				placeNames = {
 					street = { "a hutong lane near Gulou", "Wangfujing's shopping street" },
-					plaza = { "a square outside a shopping centre in Chaoyang" },
+					plaza = { "a square outside a shopping center in Chaoyang" },
 					residential = { "a high-rise estate in Haidian" },
 					industrial = { "a factory zone in Daxing" },
 					park = { "a lake in Chaoyang Park" },
@@ -447,8 +447,8 @@ local spec = {
 				},
 			},
 			{
-				id = "houston", name = "Houston", city = "Houston", country = "usa", short = "Highways, heat and the space centre.", newsTone = "proud",
-				desc = "A sprawling Texas city of highways, oil towers and the space centre. Gates open in parking lots the size of towns.",
+				id = "houston", name = "Houston", city = "Houston", country = "usa", short = "Highways, heat and the space center.", newsTone = "proud",
+				desc = "A sprawling Texas city of highways, oil towers and the space center. Gates open in parking lots the size of towns.",
 				wealth = 1.15, danger = 1.05, cost = 20, charterCost = 600, charterShare = 0.3, population = 1, birthWeight = 0.1, hunters = 1, gates = 1.05,
 				places = { parking = 3, industrial = 3, street = 2, residential = 2, coast = 1 },
 				placeNames = {
@@ -586,8 +586,8 @@ local spec = {
 				},
 			},
 			{
-				id = "hamburg", name = "Hamburg", city = "Hamburg", country = "germany", short = "A harbour of canals and bridges.", newsTone = "proud",
-				desc = "A great harbour city of canals and bridges. More bridges than Venice, the locals like to tell you.",
+				id = "hamburg", name = "Hamburg", city = "Hamburg", country = "germany", short = "A harbor of canals and bridges.", newsTone = "proud",
+				desc = "A great harbor city of canals and bridges. More bridges than Venice, the locals like to tell you.",
 				wealth = 1.25, danger = 1, cost = 24, charterCost = 700, charterShare = 0.32, population = 0.9, birthWeight = 0.1, hunters = 0.85, gates = 1,
 				places = { coast = 2, industrial = 3, riverside = 2, street = 2 },
 				placeNames = {
@@ -604,7 +604,7 @@ local spec = {
 				places = { street = 3, plaza = 2, station = 3, residential = 2, park = 1 },
 				placeNames = {
 					street = { "Tverskaya Street", "the old Arbat" },
-					plaza = { "the square outside the Bolshoi Theatre" },
+					plaza = { "the square outside the Bolshoi Theater" },
 					station = { "Komsomolskaya metro station", "a deep platform on the ring line" },
 					residential = { "a tower block in the south of the city" },
 					park = { "Gorky Park" },
@@ -641,7 +641,7 @@ local spec = {
 				places = { street = 3, residential = 3, industrial = 2, station = 2, park = 1 },
 				placeNames = {
 					street = { "Avenida Paulista", "the market streets of Liberdade" },
-					residential = { "a tower estate in Moema", "a neighbourhood on the city's edge" },
+					residential = { "a tower estate in Moema", "a neighborhood on the city's edge" },
 					industrial = { "the factories of the ABC suburbs" },
 					station = { "Luz Station" },
 					park = { "Ibirapuera Park" },
@@ -655,7 +655,7 @@ local spec = {
 				placeNames = {
 					coast = { "Copacabana beach", "the bay at Botafogo" },
 					mountain = { "the forest trails of Tijuca" },
-					residential = { "a hillside neighbourhood above the beach" },
+					residential = { "a hillside neighborhood above the beach" },
 					street = { "a samba street in Lapa" },
 				},
 			},
@@ -720,7 +720,7 @@ local spec = {
 		hunter_c = { name = "C-rank Hunter", desc = "Guilds call you by name. You lead low-rank raids and fill out the ranks of big ones.", hunterRank = 3, wage = 3.2, capBonus = { all = 95 }, clash = { base = 6, coinPower = 1 }, headsFloor = 14, color = { 110, 170, 255 } },
 		hunter_b = { name = "B-rank Hunter", desc = "A real asset. A guild builds strike teams around Hunters like you.", hunterRank = 4, wage = 6.5, capBonus = { all = 150 }, clash = { base = 10, coinPower = 2 }, headsFloor = 16, color = { 190, 120, 255 } },
 		hunter_a = { name = "A-rank Hunter", desc = "One of a few hundred in the country. Guild officer, raid leader, someone the Association phones first.", hunterRank = 5, wage = 15, capBonus = { all = 230 }, clash = { base = 15, coinPower = 3 }, headsFloor = 18, color = { 255, 170, 70 } },
-		hunter_s = { name = "S-rank Hunter", desc = "A national asset. Korea, in canon, recognised ten in the story's whole history. Guilds bid in billions; the news follows you home.", hunterRank = 6, wage = 60, capBonus = { all = 380 }, clash = { base = 24, coinPower = 5, coins = 1 }, headsFloor = 22, color = { 255, 90, 90 },
+		hunter_s = { name = "S-rank Hunter", desc = "A national asset. Korea, in canon, recognized ten in the story's whole history. Guilds bid in billions; the news follows you home.", hunterRank = 6, wage = 60, capBonus = { all = 380 }, clash = { base = 24, coinPower = 5, coins = 1 }, headsFloor = 22, color = { 255, 90, 90 },
 			-- (the LIMIT BREAK: an S-rank's stats can go past the normal cap, up to this; Engine/Body)
 			limitBreak = 999 },
 	},
@@ -1379,10 +1379,10 @@ local spec = {
 				},
 				short = true, -- (HunterWorld.tokens: one thing said about a Gate, not three)
 				warnings = {
-					civilian = { "You have no rank and no licence. The tape is there for you.", "You're not a Hunter. Nobody expects more of you than to get clear." },
+					civilian = { "You have no rank and no license. The tape is there for you.", "You're not a Hunter. Nobody expects more of you than to get clear." },
 					below = { "Well under your rank. This should be routine.", "Beneath you, on paper. Most Hunters who die, die on paper." },
-					even = { "It's your rank: a fair fight.", "It matches your licence. This is the work you're for." },
-					above = { "One rank above yours. You'd be the weakest one there.", "One rank above your licence. Stay near the healers." },
+					even = { "It's your rank: a fair fight.", "It matches your license. This is the work you're for." },
+					above = { "One rank above yours. You'd be the weakest one there.", "One rank above your license. Stay near the healers." },
 					deadly = { "Two ranks or more above yours. Hunters your rank don't come back from this.", "Far beyond your rank. Everything you know says run." },
 				},
 				city = {
@@ -1442,11 +1442,11 @@ local spec = {
 						guild = {
 							"your guild bought {gARank} Gate at {gPlace}. Your name is on the strike list.",
 							"the guild master outbid {gGuild} for a Gate in {gPlace}: {gRank}. Briefing at seven.",
-							"the licence came overnight: {gARank} Gate at {gPlace}. You're on the strike team.",
+							"the license came overnight: {gARank} Gate at {gPlace}. You're on the strike team.",
 						},
 						own = {
 							"{gARank} Gate at {gPlace} is going for {gFee} million won. {gGuild} is circling it. Your people look at you.",
-							"a Gate in {gPlace}, {gRank}: {gFee} million won for the licence, until noon. Your money, your signature.",
+							"a Gate in {gPlace}, {gRank}: {gFee} million won for the license, until noon. Your money, your signature.",
 							"your vice-master puts a printout on the desk: {gPlace}, {gRank}, {gFee} million. 'We can clear it.'",
 						},
 					},
@@ -1467,7 +1467,7 @@ local spec = {
 				},
 				red = {
 					scenes = {
-						"The raid went into {gPlace}'s Gate on an ordinary morning. Twenty minutes in, someone looked back and the entrance was gone, and the sky had turned the colour of a wound.",
+						"The raid went into {gPlace}'s Gate on an ordinary morning. Twenty minutes in, someone looked back and the entrance was gone, and the sky had turned the color of a wound.",
 						"Snow. There wasn't supposed to be snow. Behind the raid party the Gate had gone red and closed.",
 					},
 					crowd = {
@@ -1482,7 +1482,7 @@ local spec = {
 					},
 					crowd = {
 						"Someone wants to go through: undiscovered rooms mean crystals nobody has claimed. Someone else wants to call the Association. Everyone is whispering.",
-						"Nobody has heard of this happening outside rumours. The air through the door is cold and very still.",
+						"Nobody has heard of this happening outside rumors. The air through the door is cold and very still.",
 					},
 				},
 			},

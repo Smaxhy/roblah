@@ -416,7 +416,7 @@ if part(4, "the last call") then
 		table.insert(words, w)
 	end
 	table.sort(words)
-	check(home > 100 and away == 0 and called.Mum and called.Dad, home .. " times somebody of the family is near a break in their city; nobody who moved away is: " .. table.concat(words, ", ", 1, math.min(6, #words)))
+	check(home > 100 and away == 0 and called.Mom and called.Dad, home .. " times somebody of the family is near a break in their city; nobody who moved away is: " .. table.concat(words, ", ", 1, math.min(6, #words)))
 	-- never two losses in one year
 	local second = 0
 	for i = 1, 60 do
@@ -490,7 +490,7 @@ if part(5, "fair") then
 			end
 		end
 	end
-	check(#bad == 0, "no licence, under sixteen, or far too strong: walking away is only walking away", bad[1])
+	check(#bad == 0, "no license, under sixteen, or far too strong: walking away is only walking away", bad[1])
 	-- the roster asks: every licensed Hunter, in any job, every few years; nobody else
 	local asked = {}
 	for _, how in { "office", "none", "kid", "old" } do
@@ -518,7 +518,7 @@ if part(5, "fair") then
 		end
 		asked[how] = { n = n, years = years, off = off }
 	end
-	check(asked.office.n >= 50 and asked.office.n <= 90 and asked.office.off == 0 and asked.none.n == 0 and asked.kid.n == 0 and asked.old.n == 0, string.format("the roster asks a licensed Hunter with any job about a Gate once in %.1f years; nobody without a licence, no child, nobody over %d", asked.office.years / math.max(1, asked.office.n), D.ASK.last))
+	check(asked.office.n >= 50 and asked.office.n <= 90 and asked.office.off == 0 and asked.none.n == 0 and asked.kid.n == 0 and asked.old.n == 0, string.format("the roster asks a licensed Hunter with any job about a Gate once in %.1f years; nobody without a license, no child, nobody over %d", asked.office.years / math.max(1, asked.office.n), D.ASK.last))
 	-- one never answered (offline, asleep): it isn't there at all
 	local life = grown(1300)
 	life.gd = life.gd

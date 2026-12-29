@@ -195,7 +195,7 @@ local STEPS = {
 	},
 	{
 		name = "creator-hair",
-		note = "The creator: the Hair tab (styles and colour swatches).",
+		note = "The creator: the Hair tab (styles and color swatches).",
 		run = function(h)
 			h.assert(h.press("Tab_hair"), "no Hair tab in the creator")
 			h.quiet()
@@ -410,7 +410,7 @@ local STEPS = {
 	},
 	{
 		name = "v18-office-name",
-		note = "Your own Office (v0.18): it asks for its name the first time, with a motto and the sign's colour.",
+		note = "Your own Office (v0.18): it asks for its name the first time, with a motto and the sign's color.",
 		run = function(h)
 			h.closeSheets()
 			h.ensureLife()
@@ -421,7 +421,7 @@ local STEPS = {
 			h.assert(h.has("SignForm") and h.has("OfficeNameBox"), "the Office didn't ask for its name")
 			h.type("OfficeNameBox", "Bluebell")
 			h.type("OfficeMottoBox", "We come when called")
-			h.assert(h.press("SignColor_jade"), "no colour swatches for the sign")
+			h.assert(h.press("SignColor_jade"), "no color swatches for the sign")
 			h.wait(0.3)
 		end,
 	},

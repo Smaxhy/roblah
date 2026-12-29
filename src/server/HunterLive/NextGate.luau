@@ -351,7 +351,7 @@ function NextGate.install(X: any): any
 			player:RequestStreamAroundAsync(cf.Position, 3)
 		end)
 		if player.Character ~= ch or not X.walking[player] or X.walking[player].dungeon then
-			return { ok = false, error = "Trip cancelled." }
+			return { ok = false, error = "Trip canceled." }
 		end
 		ch:PivotTo(cf)
 		root.AssemblyLinearVelocity = Vector3.zero

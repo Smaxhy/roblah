@@ -113,11 +113,11 @@ for _, w in Weapons.list do
 		grid[w.class][w.grade] += 1
 	end
 	if type(w.c) ~= "table" or #w.c ~= 4 then
-		problem(w.id .. " needs four colours")
+		problem(w.id .. " needs four colors")
 	else
 		for _, col in w.c do
 			if #col ~= 3 or col[1] < 0 or col[1] > 255 or col[2] < 0 or col[2] > 255 or col[3] < 0 or col[3] > 255 then
-				problem(w.id .. " has a bad colour")
+				problem(w.id .. " has a bad color")
 			end
 		end
 	end
@@ -156,7 +156,7 @@ for id, fam in Weapons.FAMILIES do
 		problem("family " .. id .. " needs a swing style, a class and a place in FAMILY_ORDER")
 	end
 end
-check(#problems == 0, "every weapon has a unique id and name, a family, grade, element, class and colours; no canon names", table.concat(problems, "; "))
+check(#problems == 0, "every weapon has a unique id and name, a family, grade, element, class and colors; no canon names", table.concat(problems, "; "))
 local elementLine = {}
 for _, e in Weapons.ELEMENT_LIST do
 	table.insert(elementLine, e .. " " .. (perElement[e] or 0))

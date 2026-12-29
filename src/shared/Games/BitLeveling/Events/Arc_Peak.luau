@@ -70,7 +70,7 @@ add(A.arc({
 				{ "Carry it alone a while longer", { strength = 1, money = 4, sanity = -3, setFlags = { "@carried" }, next = { "6", 2 }, log = "A while longer. The phone agreed. The young A-rank signed with another district, and did well there." } },
 			} },
 		{ key = "6", title = "The Notebook, Full", art = "gate_site",
-			text = "The kid from the tape is twenty now, with a licence of his own. He holds out the notebook: full, to the last page. He has written down {weightKid}. 'What do I do with it?'",
+			text = "The kid from the tape is twenty now, with a license of his own. He holds out the notebook: full, to the last page. He has written down {weightKid}. 'What do I do with it?'",
 			choices = {
 				{ "'Start a new one. I'll share the list.'", req = { flags = { "@shared" } }, { sanity = 6, ending = "shared", log = "Three names on the list now. The phone rings a third as often. You eat the cake at birthdays, and ask for seconds." } },
 				{ "'Keep it. It's yours to carry.'", { sanity = 3, charisma = 1, ending = "kid", log = "He kept it in his kit bag, for luck. He started a second one the same day. Page one is his own first clear." } },
@@ -99,7 +99,7 @@ add(A.arc({
 	},
 	beats = {
 		{ key = "1", title = "The Signature", art = "assoc_plaza",
-			text = "A rookie called Pil needs a licensed Hunter to sign for a second chance. The first licence was lost at fifteen, for selling Gate scrap. Pil chose you from the list. 'You looked tired. So, experienced.'",
+			text = "A rookie called Pil needs a licensed Hunter to sign for a second chance. The first license was lost at fifteen, for selling Gate scrap. Pil chose you from the list. 'You looked tired. So, experienced.'",
 			choices = {
 				{ "Sign", { charisma = 1, setFlags = { "@signed" }, next = { "2", 1 }, log = "Pil read your signature three times, as though it might be a trick. Then Pil folded the form very small and kept a hand on it." } },
 				{ "'Carry for a month. Then I'll sign.'", { willpower = 1, setFlags = { "@month" }, next = { "2", 1 }, log = "Thirty days of crates. Pil dropped one, on the first day, and none after. You signed on day thirty, at the tape." } },
@@ -111,7 +111,7 @@ add(A.arc({
 				{ "Dock the pay. Eat the breakfast.", { money = 1, setFlags = { "@docked" }, next = { "3", 1 }, log = "Fair is fair, you said. Pil nodded. It was a good breakfast. You noticed Pil hadn't kept any of it back." } },
 			} },
 		{ key = "3", title = "The Missing Crystal", art = "guild_office",
-			text = "A mana crystal is missing from the team's haul. Nobody says a name. Everybody looks at Pil. Pil looks at the floor. Your signature is on Pil's licence, and everyone here knows it.",
+			text = "A mana crystal is missing from the team's haul. Nobody says a name. Everybody looks at Pil. Pil looks at the floor. Your signature is on Pil's license, and everyone here knows it.",
 			choices = {
 				{ "'Pockets out. All of us. Me first.'", { willpower = 1, setFlags = { "@pockets" }, next = { "4", 1 }, log = "You turned yours out first: keys, a mint, a receipt. Then the rest. Nothing. Pil's pockets held a bus pass and your old alarm clock." } },
 				{ "Take Pil aside, later", { intelligence = 1, setFlags = { "@aside" }, next = { "4", 1 }, log = "'No,' said Pil. Just the one word. You wanted to believe it more than you did believe it, and Pil could tell." } },
@@ -121,7 +121,7 @@ add(A.arc({
 			choices = {
 				{ "Say sorry, in front of the team", { charisma = 1, sanity = 2, setFlags = { "@sorry" }, next = { "5", 1 }, log = "You said it loudly, at the bus stop, with the team behind you. The bus came. Pil let it go. Then let the next one go too." } },
 				{ "'Unpack. You're on shield tomorrow.'", { willpower = 1, setFlags = { "@gruff" }, next = { "5", 1 }, log = "Pil looked at you for a long moment. 'That's your sorry, is it?' 'Yes.' 'It's rubbish,' said Pil, and unpacked." } },
-				{ "Let the bus come", req = { flags = { "@aside" } }, { sanity = -4, ending = "gone", log = "You stood there with the right words in your mouth, and the bus came, and Pil got on it. The licence came back by post." } },
+				{ "Let the bus come", req = { flags = { "@aside" } }, { sanity = -4, ending = "gone", log = "You stood there with the right words in your mouth, and the bus came, and Pil got on it. The license came back by post." } },
 			} },
 		{ key = "5", title = "Pil's Gate", art = "gate",
 			text = "A C-rank Gate. Your lead is down. Pil, in the second rank, has the only clear line to the boss. Pil doesn't move. Pil looks back at you, the way you once looked back at somebody, for the word.",
@@ -228,11 +228,11 @@ add(A.arc({
 		{ key = "3", title = "Half-Time", art = "school",
 			text = "Half-time against the best team in the league. Six-nil down. Their coach is laughing with the parents. Eleven Pigeons are looking at their boots. One of them is, again, eating grass.",
 			choices = {
-				{ "'Second half: get me one goal.'", { willpower = 1, setFlags = { "@onegoal" }, next = { "4", 1 }, log = "They got it in the last minute, off somebody's knee. 11-1. The Pigeons did a lap of honour. The other team just watched." } },
+				{ "'Second half: get me one goal.'", { willpower = 1, setFlags = { "@onegoal" }, next = { "4", 1 }, log = "They got it in the last minute, off somebody's knee. 11-1. The Pigeons did a lap of honor. The other team just watched." } },
 				{ "Swap all their positions, for fun", { luck = 1, sanity = 2, setFlags = { "@swap" }, next = { "4", 1 }, log = "Dal went up front and scored with his face. Yuna went in goal and saved everything, crossly. It finished 6-3." } },
 			} },
 		{ key = "4", title = "The Nephew", art = "school",
-			text = "A dad offers you his nephew for the cup game: 'ten', by the form. The boy is fourteen if he's a day, and has the start of a moustache. The Pigeons have never won a cup game. Not one.",
+			text = "A dad offers you his nephew for the cup game: 'ten', by the form. The boy is fourteen if he's a day, and has the start of a mustache. The Pigeons have never won a cup game. Not one.",
 			choices = {
 				{ "Send the nephew home", { willpower = 1, sanity = 2, setFlags = { "@fair" }, next = { "5", 1 }, log = "The Pigeons lost 5-2, as themselves. Yuna passed twice. The nephew watched from the fence, and clapped. Good lad." } },
 				{ "Play him for ten minutes", { luck = 1, sanity = -3, setFlags = { "@ringer" }, next = { "5", 1 }, log = "He scored four. The Pigeons won, and didn't cheer. 'That wasn't us,' said the smallest. You gave the cup back on Monday." } },
@@ -261,7 +261,7 @@ add(A.arc({
 		pupilFix = { { "@together", "the radio you mended together" }, { "@alone", "the radio Rin took apart alone" }, "that old radio" },
 	},
 	endings = {
-		pupil = { "Rin tells people about an old neighbour who answered every 'why'. Rin answers them too, now.", fate = "fate_pupil" },
+		pupil = { "Rin tells people about an old neighbor who answered every 'why'. Rin answers them too, now.", fate = "fate_pupil" },
 		wall = { "There's a low wall outside {first}'s old door. Children still sit on it, and kick it, and ask things." },
 	},
 	beats = {
@@ -284,7 +284,7 @@ add(A.arc({
 				{ "Teach Rin what you really know", { charisma = 1, setFlags = { "@trade" }, next = { "4", 1 }, log = "Everything your working life had taught you, a bit at a time. Rin's marks stayed bad. Rin's questions got very good." } },
 			} },
 		{ key = "4", title = "The Talk", art = "school",
-			text = "{pupilTale}. Now the school has asked you to give a talk. Two hundred children. Rin has gone grey with fright, and is studying the floor of your kitchen.",
+			text = "{pupilTale}. Now the school has asked you to give a talk. Two hundred children. Rin has gone gray with fright, and is studying the floor of your kitchen.",
 			choices = {
 				{ "Give the talk as yourself", { willpower = 1, sanity = 2, setFlags = { "@honest" }, next = { "5", 2 }, log = "The plain version. Somewhere in the middle the hall went quiet, the good kind. Rin sat up straighter, row by row." } },
 				{ "Play along, just this once", { charisma = 1, luck = 1, setFlags = { "@played" }, next = { "5", 2 }, log = "You did the chase, with actions. Two hundred children cheered. Rin whispered 'thank you'. You both knew it was a loan." } },
@@ -298,7 +298,7 @@ add(A.arc({
 		{ key = "6", title = "The Wall", art = "street",
 			text = "Rin is eighteen, and off to a job in another city in the morning. Rin sits on your wall one last time, with {pupilFix} in a bag. The kicking stops. 'What did you used to be?'",
 			choices = {
-				{ "'Somebody's neighbour. Best job I had.'", { sanity = 7, ending = "pupil", log = "Rin nodded for a while. 'Why?' said Rin, and grinned, and didn't wait for an answer. Rin rings on Sundays." } },
+				{ "'Somebody's neighbor. Best job I had.'", { sanity = 7, ending = "pupil", log = "Rin nodded for a while. 'Why?' said Rin, and grinned, and didn't wait for an answer. Rin rings on Sundays." } },
 				{ "'Ask me when you're back.'", { sanity = 5, charisma = 1, ending = "wall", log = "Rin came back at New Year, and asked. By then there was a new kid on the wall. Rin sat down next to them." } },
 			} },
 	},
@@ -342,7 +342,7 @@ add(A.arc({
 			choices = {
 				{ "Post it", { willpower = 1, setFlags = { "@posted" }, next = { "4", 1 }, log = "You let go of it at the box before you could think. It made the small sound letters make. No taking it back." } },
 				{ "Take it round by hand", clash = chk("charisma", 2, 5, 3, "Hwan, and thirty years"),
-					win = { charisma = 1, sanity = 3, setFlags = { "@mended" }, next = { "4", 1 }, log = "Hwan opened the door, looked at you, and said: 'I've still got your ladder.' You both laughed until a neighbour came out." },
+					win = { charisma = 1, sanity = 3, setFlags = { "@mended" }, next = { "4", 1 }, log = "Hwan opened the door, looked at you, and said: 'I've still got your ladder.' You both laughed until a neighbor came out." },
 					lose = { sanity = -1, setFlags = { "@posted" }, next = { "4", 1 }, log = "Hwan took the letter through a gap in the door, and shut it. But Hwan took it. You heard it being opened as you left." } },
 				{ "Put it in the drawer", { sanity = -2, setFlags = { "@drawer" }, next = { "4", 1 }, log = "It's in the drawer with the stamp on. A stamp doesn't go off. That's what you tell yourself." } },
 			} },

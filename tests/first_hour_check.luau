@@ -86,7 +86,7 @@ local function play(i: number): any
 	end
 	local rank = HW.playerRank(sim, life)
 	out.at.licence, out.rank = t, rank
-	new("rank", LETTER[math.max(rank, 1)] .. "-rank and the licence")
+	new("rank", LETTER[math.max(rank, 1)] .. "-rank and the license")
 	-- the way in: ENTER CITY, the way to a Gate, GO IN
 	t += 12
 	new("place", "the city")
@@ -158,7 +158,7 @@ for i = 1, LIVES do
 	fight += o.at.fight
 	d += o.at.D or 3600
 	c += o.at.C or 3600
-	print(string.format("life %d: licence %.1f min, first Gate %.1f min, D %s, C %s; after an hour: level %d, %s-rank, %d Gates", i, o.at.licence / 60, o.at.fight / 60, if o.at.D then string.format("%.0f min (%d Gates)", o.at.D / 60, o.at.Dgates) else "never", if o.at.C then string.format("%.0f min (%d Gates)", o.at.C / 60, o.at.Cgates) else "never", o.level, LETTER[o.endRank], o.gates))
+	print(string.format("life %d: license %.1f min, first Gate %.1f min, D %s, C %s; after an hour: level %d, %s-rank, %d Gates", i, o.at.licence / 60, o.at.fight / 60, if o.at.D then string.format("%.0f min (%d Gates)", o.at.D / 60, o.at.Dgates) else "never", if o.at.C then string.format("%.0f min (%d Gates)", o.at.C / 60, o.at.Cgates) else "never", o.level, LETTER[o.endRank], o.gates))
 	if i == 1 then
 		for five = 0, 11 do
 			local list = {}
@@ -185,7 +185,7 @@ for i = 1, LIVES do
 	end
 	o.gap = math.max(gap, 3600 - last)
 	worst = math.max(worst, o.gap)
-	print(string.format("  the longest stretch with nothing new: %.1f min; %d presses and %d cards to the licence", o.gap / 60, o.presses, o.cards))
+	print(string.format("  the longest stretch with nothing new: %.1f min; %d presses and %d cards to the license", o.gap / 60, o.presses, o.cards))
 end
 -- the first ten levels, and where a new life stands: what this check is for
 for l = 2, 10 do
@@ -200,7 +200,7 @@ for l, g in Miles.GEAR do
 		check(g.star or (d and d.grade <= most and (not g.class or d.class == class)), "level " .. l .. "'s gift is a real piece, of a grade for its level: " .. class, id)
 	end
 end
-print(string.format("mean: licence %.1f min, first Gate %.1f min, D %.0f min, C %.0f min", licence / n / 60, fight / n / 60, d / n / 60, c / n / 60))
+print(string.format("mean: license %.1f min, first Gate %.1f min, D %.0f min, C %.0f min", licence / n / 60, fight / n / 60, d / n / 60, c / n / 60))
 check(fight / n <= 8 * 60, "the first Gate inside eight minutes, childhood played and read")
 check(d / n <= 16 * 60 and c / n > d / n + 10 * 60 and c / n <= 40 * 60, "D-rank by a quarter of an hour, C a real step later")
 check(worst <= 7.5 * 60, string.format("never more than %.1f minutes with nothing new", worst / 60))

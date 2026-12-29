@@ -184,9 +184,9 @@ function A.moveLine(class: string?): string
 end
 -- in words, one line a stat (the Gate half, and the life half beside it)
 A.LINES = {
-	strength = { "Harder blows. Heavies stun longer and throw things further.", "Labour, training and hard jobs." },
+	strength = { "Harder blows. Heavies stun longer and throw things further.", "Labor, training and hard jobs." },
 	agility = { "Quicker blows, legs and dodges, and more crits.", "Sports, driving, getting out in time." },
-	intelligence = { "Stronger, wider moves, and more MP from every hit.", "School, licences, desk work, plans." },
+	intelligence = { "Stronger, wider moves, and more MP from every hit.", "School, licenses, desk work, plans." },
 	vitality = { "More Health, less taken, on your feet again sooner.", "Long years, illness, bad falls." },
 	willpower = { "A deeper MP bar that fills faster. Healing does more.", "Nerve, faith, keeping your head." },
 	luck = { "Crits land harder, and crystals sell for more.", "Chances, finds, near misses." },

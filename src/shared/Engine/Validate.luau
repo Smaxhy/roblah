@@ -1925,7 +1925,7 @@ function Validate.run(pack)
 				if type(cat) ~= "table" or type(cat.options) ~= "table" or #cat.options == 0 then
 					err(where, "needs a list of options")
 				elseif type(colors) ~= "table" or type(colors.options) ~= "table" or #colors.options == 0 then
-					err(where .. "Color", "a piece needs its colours")
+					err(where .. "Color", "a piece needs its colors")
 				else
 					local seen = {}
 					for i, o in cat.options do
@@ -1938,7 +1938,7 @@ function Validate.run(pack)
 							if not WEARS[feature] then
 								err(w, "Avatar doesn't draw '" .. tostring(feature) .. "'")
 							elseif type(v) ~= "number" and not isColor(v) then
-								err(w, tostring(feature) .. " must be a shade (a number) or a colour { r, g, b }")
+								err(w, tostring(feature) .. " must be a shade (a number) or a color { r, g, b }")
 							end
 						end
 					end

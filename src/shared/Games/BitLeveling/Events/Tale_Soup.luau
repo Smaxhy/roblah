@@ -27,7 +27,7 @@ return {
 		},
 		choices = {
 			{ label = "Go to bed. He'll be back.", result = { sanity = -2, luck = 1, log = "You lay awake and listened for a tortoise. It turns out that they don't make any noise at all.", trigger = "tl_soup_3" } },
-			{ label = "Follow the lettuce", found = "trail", result = { vitality = 1, log = "Out of the door, over the step, along the path. You were in your pyjamas. It didn't take long to catch up.", trigger = "tl_soup_2" } },
+			{ label = "Follow the lettuce", found = "trail", result = { vitality = 1, log = "Out of the door, over the step, along the path. You were in your pajamas. It didn't take long to catch up.", trigger = "tl_soup_2" } },
 			{ label = "Dry the stone, and find a pen", found = "bucket", result = { intelligence = 1, sanity = -1, log = "You put the stone in the tank to see. From across the room, in the dark, with your eyes half shut, it was him.", trigger = "tl_soup_3" } },
 		},
 	}),
@@ -39,7 +39,7 @@ return {
 		choices = {
 			{ label = "Pick him up and take him home", result = { willpower = 1, sanity = 1, log = "His legs went on walking the whole way back, in the air. You gave him the other half of the strawberry. He looked at it, and then he looked at the door.", setFlags = { "tl_soup_kept" }, trigger = "tl_soup_4" } },
 			{ label = "Walk down to the river with him", result = { charisma = 1, sanity = 3, log = "It took two hours. You didn't talk much. At the bottom he walked straight in, up to his chin, and shut his eyes. You've never seen anybody look so pleased. Then you remembered Monday.", setFlags = { "tl_soup_free" }, trigger = "tl_soup_3" } },
-			{ label = "Ask him nicely to come back", result = { charisma = 1, luck = -1, log = "You made some very good points. He stopped at the kerb and thought about them. Then he went on. You carried him home in your pyjama top, and he bit a button off it.", setFlags = { "tl_soup_kept" }, trigger = "tl_soup_4" } },
+			{ label = "Ask him nicely to come back", result = { charisma = 1, luck = -1, log = "You made some very good points. He stopped at the curb and thought about them. Then he went on. You carried him home in your pyjama top, and he bit a button off it.", setFlags = { "tl_soup_kept" }, trigger = "tl_soup_4" } },
 			{ label = "You just stood there", result = { sanity = -1, luck = 1, log = "You stood and watched him go the whole length of the street. You could have caught him at any time. You could have caught him, had a sandwich, and caught him again.", setFlags = { "tl_soup_free" }, trigger = "tl_soup_3" } },
 		},
 	}),

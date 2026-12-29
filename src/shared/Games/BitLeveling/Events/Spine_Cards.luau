@@ -96,13 +96,13 @@ add(A.spine({
 	},
 	press = {
 		hunter = { title = "The Inquiry", art = "assoc_plaza",
-			text = "A teammate's bad call got a porter hurt. The Association asks what you saw. The whole truth ends her licence. She has saved your life twice. Once, you {spTest}.",
+			text = "A teammate's bad call got a porter hurt. The Association asks what you saw. The whole truth ends her license. She has saved your life twice. Once, you {spTest}.",
 			choices = {
-				{ "'I didn't see it clearly.'", { sanity = -3, charisma = 1, log = "She kept her licence. She also took the porter's hospital bill, and never made that call again." }, as = "told an inquiry you saw nothing, for a friend", lean = "a" },
+				{ "'I didn't see it clearly.'", { sanity = -3, charisma = 1, log = "She kept her license. She also took the porter's hospital bill, and never made that call again." }, as = "told an inquiry you saw nothing, for a friend", lean = "a" },
 				{ "Tell it kindly, but tell it", { intelligence = 1, sanity = -2, log = "A year's suspension. She didn't speak to you for most of it. Then she rang, and said thanks." }, as = "told an inquiry what your friend did", lean = "b" },
 			} },
 		civ = { title = "The List", art = "office",
-			text = "Your boss lets you see the layoff list early, as a favour. Your friend of ten years is third from the top. Warn them and you lose the boss's trust. Once, you {spTest}.",
+			text = "Your boss lets you see the layoff list early, as a favor. Your friend of ten years is third from the top. Warn them and you lose the boss's trust. Once, you {spTest}.",
 			choices = {
 				{ "Ring your friend tonight", { money = -3, charisma = 2, log = "They had a new job before the list came out. Your promotion went to someone quieter." }, as = "warned a friend about the layoff list", lean = "a" },
 				{ "Keep the secret", { money = 3, sanity = -3, log = "You wrote them the best reference of your life. It didn't feel like enough. It helped anyway." }, as = "kept the layoff list a secret", lean = "b" },
@@ -187,7 +187,7 @@ add(A.spine({
 			text = "Your first raid report. You tripped, and the team covered for you. The leader has written 'flawless' so everyone gets the bonus. Long ago you {spAsk}.",
 			choices = {
 				{ "Write in what happened", { intelligence = 1, money = -2, log = "No bonus. The healer read your line twice and said, 'Good. Now we can fix it.'" }, as = "wrote your own mistake into the raid report", lean = "a" },
-				{ "Sign it as it is", { money = 3, sanity = -2, log = "Everyone got paid. You practised that step two hundred times, alone, at night." }, as = "signed a raid report that left out your mistake", lean = "b" },
+				{ "Sign it as it is", { money = 3, sanity = -2, log = "Everyone got paid. You practiced that step two hundred times, alone, at night." }, as = "signed a raid report that left out your mistake", lean = "b" },
 			} },
 		civ = { title = "The Reference", art = "street",
 			text = "A friend needs you to tell their new boss they're always on time. They have never once been on time. Long ago you {spAsk}.",
@@ -294,18 +294,18 @@ add(A.spine({
 		civ = { title = "Saturdays", art = "street",
 			text = "You promised old Mr. Ha next door you'd carry his shopping every Saturday. Now there's a paid Saturday job going. Long ago you {spAsk}.",
 			choices = {
-				{ "Keep Saturdays for Mr. Ha", { sanity = 2, charisma = 1, log = "He paid you in boiled sweets and stories about trains. You'd have done it for the trains." }, as = "kept your Saturdays for an old neighbour's shopping", lean = "a" },
-				{ "Take the job, find him help", { money = 3, log = "You found a kid on the third floor to do it. Mr. Ha said the kid was 'fine'. He meant 'not you'." }, as = "took a Saturday job and found the neighbour other help", lean = "b" },
+				{ "Keep Saturdays for Mr. Ha", { sanity = 2, charisma = 1, log = "He paid you in boiled sweets and stories about trains. You'd have done it for the trains." }, as = "kept your Saturdays for an old neighbor's shopping", lean = "a" },
+				{ "Take the job, find him help", { money = 3, log = "You found a kid on the third floor to do it. Mr. Ha said the kid was 'fine'. He meant 'not you'." }, as = "took a Saturday job and found the neighbor other help", lean = "b" },
 			} },
 	},
 	press = {
-		hunter = { title = "The Favour Owed", art = "gate",
+		hunter = { title = "The Favor Owed", art = "gate",
 			text = "Years ago a Hunter took a blow meant for you, and you swore to come if ever called. The call comes tonight. Your big trial raid is tomorrow. Once, you {spTest}.",
 			choices = {
 				{ "Go tonight", { charisma = 2, money = -4, log = "You missed the trial. You held a door in a cellar until dawn. 'Knew you'd come,' was all they said." }, as = "missed your trial raid to answer an old promise", lean = "a" },
 				{ "Send help, keep your date", { strength = 1, sanity = -3, log = "You sent the best two people you knew. They were enough. You passed the trial and felt half of it." }, as = "sent others to keep a promise for you", lean = "b" },
 			} },
-		civ = { title = "The Favour Owed", art = "street",
+		civ = { title = "The Favor Owed", art = "street",
 			text = "When you had nothing, a friend lent you rent and said, 'One day, help me move.' The day is this weekend, across the country. So is your big chance. Once, you {spTest}.",
 			choices = {
 				{ "Carry the boxes", { strength = 1, charisma = 1, money = -2, log = "Six flights, no lift, one piano. The big chance went to someone else. The friend is still your friend." }, as = "missed your big chance to help a friend move", lean = "a" },

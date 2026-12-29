@@ -1084,7 +1084,7 @@ function HunterLive.start(opts: any?)
     if old then old:Destroy() end
     local w=GuiKit.window({parent=gui,name="CityLine",title="City Line",sub="You are at "..tostring(d.transit),size=Vector2.new(440,520),zIndex=91})
     local frame=w.body
-    local descriptions={Saltwind="Relief boat, only while its arc runs",Jeju="Relief boat, only while its arc runs",Busan="Harbour wheel and suspension bridge",Tokyo="Festival lanterns and elevated rail",["New York"]="Brick avenues and rooftop run",Singapore="Sky gardens and solar plaza",Reykjavik="Basalt spires and aurora",Dubai="Sun market and golden arcade",Taipei="Orchid garden and reflecting pool"}
+    local descriptions={Saltwind="Relief boat, only while its arc runs",Jeju="Relief boat, only while its arc runs",Busan="Harbor wheel and suspension bridge",Tokyo="Festival lanterns and elevated rail",["New York"]="Brick avenues and rooftop run",Singapore="Sky gardens and solar plaza",Reykjavik="Basalt spires and aurora",Dubai="Sun market and golden arcade",Taipei="Orchid garden and reflecting pool"}
     for i,name in {"Saltwind","Jeju","Busan","Tokyo","New York","Singapore","Reykjavik","Dubai","Taipei","Association","Market","Residence","Park","Plaza"} do
      if name==d.transit then continue end
      if i==1 then GuiKit.section(frame,"By sea",0) elseif i==3 then GuiKit.section(frame,"By rail",3) elseif i==10 then GuiKit.section(frame,"In Seoul",10) end
@@ -4528,9 +4528,9 @@ function HunterLive.start(opts: any?)
      {"Forge","Find the forge","Look for the little workshop by the road."}
     } else {
      {"Plaza","Take a first walk","Tap here. Follow the arrow until it says Arrived."},
-     {"Ferry","The Ferry Harbour","The board shows when the next island opens. Relief boats leave from here."},
-     {"Radio","Tune to channel 30","The radio between the lanterns at the Ferry Harbour. Open the journal beside it to listen.",if res.places.Radio and (res.places.Radio-player.Character:GetPivot().Position).Magnitude<=12 then "listen" else nil},
-     {"Crossing","Night crossing  •  1–6","The receiver on the harbour deck. A player who finished Saltwind can start the bell game."},
+     {"Ferry","The Ferry Harbor","The board shows when the next island opens. Relief boats leave from here."},
+     {"Radio","Tune to channel 30","The radio between the lanterns at the Ferry Harbor. Open the journal beside it to listen.",if res.places.Radio and (res.places.Radio-player.Character:GetPivot().Position).Magnitude<=12 then "listen" else nil},
+     {"Crossing","Night crossing  •  1–6","The receiver on the harbor deck. A player who finished Saltwind can start the bell game."},
      {"Forge","Find the forge","Head to the workshop to see what you can make."},
      {"Association","Learn about Hunters","Gates lead to monster fights. Start with E rank when you are ready."},
      {"Market","Explore Market Street","Visit the lanterns and find the stalls."}

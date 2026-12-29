@@ -55,9 +55,9 @@ return {
 		coinPower = 3,
 		foe = "Something that wants to be looked at",
 		steps = {
-			"The paint is the kind the Ring's Docents favour. Whoever is doing this studied under one, or wants you to think so.",
+			"The paint is the kind the Ring's Docents favor. Whoever is doing this studied under one, or wants you to think so.",
 			"The people behind the doors are fine. They're just painting too, inside, and they won't stop to eat.",
-			"The painter signs each door in the bottom corner, very small. It's the same name every time, and it's a name from an old exhibition catalogue.",
+			"The painter signs each door in the bottom corner, very small. It's the same name every time, and it's a name from an old exhibition catalog.",
 		},
 		finale = "case_doors_finale",
 	},
@@ -89,7 +89,7 @@ return {
 		foe = "Rich people who never answer questions",
 		steps = {
 			"The auction's invitations are hand-delivered by someone who never says a word. You learn which courier Office hires them.",
-			"A catalogue changes hands at a Nest tea house. Lot nine is a person's contract, and you know the name on it.",
+			"A catalog changes hands at a Nest tea house. Lot nine is a person's contract, and you know the name on it.",
 			"The auction moves every year. This year's hall belongs to a family that owes the Middle a great deal.",
 			"You get a seat at the auction. All it cost you was a name you'd rather not have given.",
 		},

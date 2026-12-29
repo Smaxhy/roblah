@@ -723,7 +723,7 @@ function Audit.run(opts: any?): any
 	end
 	for n in made.kitScript do
 		if not packed.kit[n] and not made.kit[n] then
-			table.insert(gaps.madeNotPacked.kit, n .. " (in kit.py, not yet modelled)")
+			table.insert(gaps.madeNotPacked.kit, n .. " (in kit.py, not yet modeled)")
 		end
 	end
 	for n in made.worldMeshes do

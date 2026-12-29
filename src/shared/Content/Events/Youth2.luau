@@ -181,7 +181,7 @@ return {
 	{
 		id = "teen2_old_teacher",
 		title = "Mistress Sallow's Night School",
-		text = "An unsigned note in your coat pocket leads you down to a net loft on the third Terrace, where someone is teaching dock children their letters by the light of one lamp. It is Mistress Sallow, thinner and greyer, with chalk to her elbows. She puts the chalk down when she sees you. \"I wondered which one of you would come.\"",
+		text = "An unsigned note in your coat pocket leads you down to a net loft on the third Terrace, where someone is teaching dock children their letters by the light of one lamp. It is Mistress Sallow, thinner and grayer, with chalk to her elbows. She puts the chalk down when she sees you. \"I wondered which one of you would come.\"",
 		weight = 0,
 		once = true,
 		tags = { "youth", "study", "mentor", "thread_sallow" },
@@ -346,7 +346,7 @@ return {
 			},
 			{
 				label = "Raise a bird of your own",
-				result = { temperance = { 2, 3 }, sanity = 2, log = "You raised a grey squab of your own and taught it to fly home from the tram terminus. It came back every time, which was more than most people did." },
+				result = { temperance = { 2, 3 }, sanity = 2, log = "You raised a gray squab of your own and taught it to fly home from the tram terminus. It came back every time, which was more than most people did." },
 			},
 			{
 				label = "Sell the birds to a fancier",

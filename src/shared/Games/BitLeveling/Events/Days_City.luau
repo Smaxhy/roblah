@@ -222,12 +222,12 @@ return K.worlds({
 		choices = {
 			{ label = "Take the job", result = { strength = 2, money = 1, setFlags = { "dc_forge_friend" }, log = "Your arms got strong and your eyebrows got singed. Ok-ja says you've got a feel for the heat." } },
 			{ label = "Ask her to teach you", clash = chk("intelligence", 2, 5, 2, "a craft with no shortcuts"),
-				win = { intelligence = 2, setFlags = { "dc_forge_friend" }, log = "She showed you how to read a blade's temper by its colour. You'll never unsee it." },
+				win = { intelligence = 2, setFlags = { "dc_forge_friend" }, log = "She showed you how to read a blade's temper by its color. You'll never unsee it." },
 				lose = { strength = 1, log = "You burned the first three tries. She said that was normal. She lied, kindly." } },
 		},
 	},
 	{
-		id = "dc_forge_favour", title = "Ok-ja's Favour", weight = 3, once = true, tags = { "hunter", "work" },
+		id = "dc_forge_favour", title = "Ok-ja's Favor", weight = 3, once = true, tags = { "hunter", "work" },
 		when = { form = HUNTERS, minAge = 18, flags = { "dc_forge_friend" } },
 		text = "Ok-ja from the forge calls. A customer left a cursed-looking sword and never came back. She wants a Hunter to test it before she melts it down.",
 		choices = {

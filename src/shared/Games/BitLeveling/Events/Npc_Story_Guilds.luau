@@ -108,7 +108,7 @@ add(K.story("npc_boram_joo", {
 		key = "2", title = "The Notice",
 		text = "A notice on every door of the lane: the buildings have been sold to a property company, and the rents will triple in the spring. The company's address is a Gangnam tower with Ironvale's logo on the lobby glass. <N> holds the notice like a bad report card.",
 		choices = {
-			{ label = "Organise the lane", clash = chk("charisma", 2, 7, 3, "Thirty tired shopkeepers"),
+			{ label = "Organize the lane", clash = chk("charisma", 2, 7, 3, "Thirty tired shopkeepers"),
 				win = { close = true, charisma = 2, setFlags = { "@coop" }, next = { "3", 1 }, log = "Every shop on the lane signed. They'd buy their own buildings together, as a cooperative, if they could raise the money. It was a big if." },
 				lose = { next = { "3", 1 }, log = "Half the lane signed. The other half had already started packing." } },
 			{ label = "Find out what the buyer really wants", clash = chk("intelligence", 2, 7, 3, "A shell company's paperwork"),
@@ -124,7 +124,7 @@ add(K.story("npc_boram_joo", {
 			{ label = "Tell her she already is one", clash = chk("charisma", 2, 6, 3, "<N>'s doubt"),
 				win = { close = true, setFlags = { "@master" }, next = { "4", 1 }, log = "'Who answers the door when the sirens go?' you asked. 'You do.' She cried, and then she went and moved her desk into the front." },
 				lose = { setFlags = { "@master" }, next = { "4", 1 }, log = "She took it, because somebody had to. She doesn't believe she's good at it. She is." } },
-			{ label = "Ask Grandma Bong to stay as adviser", result = { close = true, setFlags = { "@master" }, next = { "4", 1 }, log = "Grandma Bong agreed to 'sit in the corner and criticise'. She does it every day. The guild has never run better." } },
+			{ label = "Ask Grandma Bong to stay as adviser", result = { close = true, setFlags = { "@master" }, next = { "4", 1 }, log = "Grandma Bong agreed to 'sit in the corner and criticize'. She does it every day. The guild has never run better." } },
 		},
 	},
 	{
@@ -157,8 +157,8 @@ add(K.story("npc_boram_joo", {
 -- ── Hyukjae Ong: the container ───────────────────────────────────────────────
 add(K.story("npc_hyukjae_ong", {
 	{
-		key = "1", title = "A Small Favour",
-		text = "<N> buys you lunch at the harbour and slides a form across the table: a container inspection report, already filled in, that needs a second Hunter's signature as witness. 'It's nothing,' he says. 'The inspector's ill. It saves everyone a day.' There's an envelope under the form.",
+		key = "1", title = "A Small Favor",
+		text = "<N> buys you lunch at the harbor and slides a form across the table: a container inspection report, already filled in, that needs a second Hunter's signature as witness. 'It's nothing,' he says. 'The inspector's ill. It saves everyone a day.' There's an envelope under the form.",
 		choices = {
 			{ label = "Sign it", result = { money = { 4, 8 }, setFlags = { "@signed" }, next = "2", log = "You signed. The envelope was thicker than you expected. That should have told you something." } },
 			{ label = "Read the report first", clash = chk("intelligence", 2, 6, 3, "A very tidy form"),
@@ -169,7 +169,7 @@ add(K.story("npc_hyukjae_ong", {
 	},
 	{
 		key = "2", title = "The Manifest",
-		text = "<N:npc_jangmi_ka> catches you at the harbour, nervous. She's been reporting containers with crystals that aren't on any manifest. Her reports go to Saltgrass's vice-master. Nothing ever happens. 'I'm not saying he's in on it,' she says. 'I'm saying he's the one who reads them.'",
+		text = "<N:npc_jangmi_ka> catches you at the harbor, nervous. She's been reporting containers with crystals that aren't on any manifest. Her reports go to Saltgrass's vice-master. Nothing ever happens. 'I'm not saying he's in on it,' she says. 'I'm saying he's the one who reads them.'",
 		choices = {
 			{ label = "Help her keep copies", result = { setFlags = { "@copies" }, intelligence = 1, next = { "3", 1 }, log = "You photographed every report she'd written. Forty-one containers. You put the copies somewhere he'd never think to look." } },
 			{ label = "Confront <N>", clash = chk("charisma", 2, 8, 3, "A man three moves ahead"),
@@ -231,7 +231,7 @@ add(K.story("npc_jaehwan_pyo", {
 	{
 		key = "2", title = "Mainland Gates", twin = false,
 		when = { maxYear = 11 },
-		text = "<N> has been working Busan's coast Gates with the Harbour Crane Guild. He's good: he knows how the sea moves around a Gate the way mainland Hunters don't. <N:npc_kiho_dong> has offered him a permanent place. He keeps not saying yes.",
+		text = "<N> has been working Busan's coast Gates with the Harbor Crane Guild. He's good: he knows how the sea moves around a Gate the way mainland Hunters don't. <N:npc_kiho_dong> has offered him a permanent place. He keeps not saying yes.",
 		choices = {
 			{ label = "Tell him to take it", clash = chk("charisma", 2, 6, 3, "An island heart"),
 				win = { close = true, setFlags = { "@crane" }, next = { "3", 2 }, log = "He took it, 'until the island'. Kiho said, 'Until the island,' and they shook on it." },
@@ -302,7 +302,7 @@ add(K.story("npc_haeri_jegal", {
 		},
 	},
 }, { after = {
-	text = "An accountant in the next seat on the train is building a spreadsheet of baseball statistics, with colour-coding, at eleven at night, perfectly happy. She sees you looking and turns the screen so you can see it better.",
+	text = "An accountant in the next seat on the train is building a spreadsheet of baseball statistics, with color-coding, at eleven at night, perfectly happy. She sees you looking and turns the screen so you can see it better.",
 	hello = "Ask who's top",
 	helloLog = "She told you, and why the official rankings had it wrong, and you missed your stop and didn't mind at all.",
 } }))
@@ -325,7 +325,7 @@ add(K.story("npc_kenta_morioka", {
 		choices = {
 			{ label = "Fight beside him", hint = "A C-rank Gate.", requires = { form = HUNTERS }, clash = mon(3, 0.8, "A C-rank, in two languages"),
 				win = { close = true, strength = 2, charisma = 1, next = { "3", 1 }, log = "You worked out a set of hand signals in the second chamber. By the boss room, the two halves were one team. The Association wrote it up as a model." },
-				lose = { vitality = hurt(3, 0.5), next = { "3", 1 }, log = "A misheard order put you in the wrong place. <N> got you out, apologising the whole way in two languages." } },
+				lose = { vitality = hurt(3, 0.5), next = { "3", 1 }, log = "A misheard order put you in the wrong place. <N> got you out, apologizing the whole way in two languages." } },
 			{ label = "Translate the briefing for them", clash = chk("intelligence", 2, 6, 3, "Two raid plans and one map"),
 				win = { close = true, intelligence = 2, next = { "3", 1 }, log = "You and <N:npc_ana_lima> turned two plans into one. Nobody said 'fall back' at the wrong time. Everyone came home." },
 				lose = { next = { "3", 1 }, log = "The plan was mostly clear. The parts that weren't sorted themselves out, loudly." } },

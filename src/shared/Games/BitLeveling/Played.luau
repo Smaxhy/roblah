@@ -17,11 +17,11 @@ Played.list = {
 		kind = "talk", who = { rel = "mother" }, start = "a",
 		nodes = {
 			a = { say = "Well? Come and look. You can come closer than that. It doesn't bite. It hasn't got anything to bite with.", mood = "tired", replies = {
-				{ "'Is it always that colour?'", to = "colour", warm = 1 },
+				{ "'Is it always that color?'", to = "colour", warm = 1 },
 				{ "'What does it do?'", to = "does" },
 				{ "'When is it going back?'", to = "back" },
 			} },
-			colour = { say = "You were that colour. You were louder, too. Sit down on the bed, right back. Now put your arms like this.", mood = "smile", replies = {
+			colour = { say = "You were that color. You were louder, too. Sit down on the bed, right back. Now put your arms like this.", mood = "smile", replies = {
 				{ "Put your arms like that", ends = 1 },
 				{ "'I'll drop it.'", to = "drop", warm = 1 },
 			} },

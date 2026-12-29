@@ -193,7 +193,7 @@ if inst then
 	end
 end
 check(gd.favour == fav + 6 and life.money > money, "your guild likes you more, and you were paid", gd.favour - fav)
-local line = told(n1, "favour with Crimson Kite")
+local line = told(n1, "favor with Crimson Kite")
 check(line ~= nil and string.find(line, "Member", 1, true) ~= nil, "told so, and what it's good for", line)
 hall()
 local first, second = talk(who[2].name), talk(who[3].name)
@@ -260,7 +260,7 @@ end
 fav, money = gd.favour, life.money
 local w1, o1 = fight(16)
 check(o1 and o1.won and o1.share == nil and o1.money > 0 and life.money == money + o1.money, "a war won pays what the challenge said", o1 and o1.line)
-check(o1 and o1.favour == 6 and gd.favour == fav + 6, "with favour, and the screen says so", gd.favour - fav)
+check(o1 and o1.favour == 6 and gd.favour == fav + 6, "with favor, and the screen says so", gd.favour - fav)
 hall()
 first = talk(who[2].name)
 check(w1 and string.find(first, w1.b.guild.short, 1, true) ~= nil or string.find(first, "fight", 1, true) ~= nil, "and the hall knows", first)

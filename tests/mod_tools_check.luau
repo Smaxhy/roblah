@@ -335,7 +335,7 @@ if only ~= "presets" then
 			yes({ op = "spot", id = "hq_entrance" }, "to a place")
 			check((root.Position - p0).Magnitude > 20, "moved there", (root.Position - p0).Magnitude)
 			check(call({ op = "spot", id = "Vault" }).ok == false and call({ op = "goTo" }).ok == false and call({ op = "bring" }).ok == false, "no place like that; going to yourself: refused")
-			yes({ op = "harbour" }, "the harbour")
+			yes({ op = "harbour" }, "the harbor")
 			yes({ op = "liveEvent", kind = "break" }, "a city event starts")
 			h.wait(2)
 			call({ op = "eventsEnd" })

@@ -98,7 +98,7 @@ local OWN = {
 		"Two more years of notes, and every entry ends the same: 'walked the line.' A Healer's notes are mostly names and what was wrong with them. After every fight you check the party one by one, yourself last. Lately the light has been going with you.",
 		"Let the light walk the line with you", "You stopped sending it and let it follow. It went down the party the way you do, one by one, staying a moment with each, and it didn't stop when you did. The Tanker said it felt like being tucked in. He asked you not to repeat that.",
 		"willpower", "A long raid with no time to stop", "Keep it going through a whole raid",
-		"Six hours, eleven rooms, and the light never stopped walking the line. Nobody in the party noticed until the exit, when they realised nobody was limping. You were so tired you fell asleep on the collection truck. They let you.",
+		"Six hours, eleven rooms, and the light never stopped walking the line. Nobody in the party noticed until the exit, when they realized nobody was limping. You were so tired you fell asleep on the collection truck. They let you.",
 		"It held for three rooms, then went out like a lamp with no oil, and you finished the raid with nothing left for anybody. Everyone got home. It needs more of you than you had that day.",
 	},
 }
@@ -155,9 +155,9 @@ add({
 		choices = {
 			learn("hold_the_corner", "Watch it until you remember", nil, { willpower = 1, intelligence = 1, log = "She played it eleven times. On the twelfth your hands moved along with the figure's, and you felt it: a line, drawn across the road, that you had simply decided nothing would cross. She stopped the tape. 'There it is,' she said. She wrote it up under your name." }),
 			learnClash("hold_the_corner", "Try it again, there in the room", "Mana, against a thing you did without knowing how.", chk("willpower", 2, 5, 3, "A thing you did without knowing how"),
-				teach("hold_the_corner", { willpower = 2, log = "You put both hands out, the way the figure had, and thought about the people who'd been behind you that day. A line of mana went down across the reviewer's carpet and her chair rolled back half a metre by itself. 'Please warn me next time,' she said. She was smiling." }),
+				teach("hold_the_corner", { willpower = 2, log = "You put both hands out, the way the figure had, and thought about the people who'd been behind you that day. A line of mana went down across the reviewer's carpet and her chair rolled back half a meter by itself. 'Please warn me next time,' she said. She was smiling." }),
 				{ sanity = -2, log = "Nothing came. You stood in a small office with your hands out, feeling foolish, while the figure on the screen did it without effort. 'It was real,' the reviewer said. 'It'll come back.' She gave you a copy of the tape." }),
-			{ label = "Ask her to turn it off", result = { sanity = 1, log = "She turned it off straight away and apologised. Not everyone wants to see it. She kept the file open, all the same." } },
+			{ label = "Ask her to turn it off", result = { sanity = 1, log = "She turned it off straight away and apologized. Not everyone wants to see it. She kept the file open, all the same." } },
 		},
 	},
 	{
@@ -165,7 +165,7 @@ add({
 		when = { minAge = 18, form = T.from(3), flags = { "licensed", "hw_was_break", "hw_saved" }, noTrait = T.id("breakwater") },
 		text = "Someone you saved at the break has found you to say thank you, and you still don't know how you did it. The air came out of the Gate like a wave, and everyone around you went down, but you didn't. You pushed, with something. The people behind you got up and ran, and got away.",
 		choices = {
-			learn("breakwater", "Find out what you pushed with", nil, { willpower = 2, log = "She told you what it had looked like from behind: the wave coming, and breaking on you like the sea on a harbour wall. With that picture in your head you found it in a week. It needs somebody behind you. You've tested it. It only works when there's somebody behind you." }),
+			learn("breakwater", "Find out what you pushed with", nil, { willpower = 2, log = "She told you what it had looked like from behind: the wave coming, and breaking on you like the sea on a harbor wall. With that picture in your head you found it in a week. It needs somebody behind you. You've tested it. It only works when there's somebody behind you." }),
 			learnClash("breakwater", "Try it on the range's pressure wall", "Mana, against a wall built to knock Hunters down.", chk("willpower", 3, 6, 3, "A wall built to knock Hunters down"),
 				teach("breakwater", { willpower = 2, vitality = 3, log = "The range's pressure wall is built to knock a C-rank flat. You put the woman's face in your mind, and pushed, and the wall's own blast went back into its housing and tripped every breaker in the building. They've asked you to give notice next time." }),
 				{ vitality = -4, sanity = -1, log = "It knocked you flat, the way it's built to. There was nobody behind you, and you think that may be the whole of the reason. The range has billed you for the mat." }),
@@ -177,7 +177,7 @@ add({
 		when = { minAge = 18, form = T.from(2), flags = { "licensed", "hw_saved" }, noTrait = T.id("carry_out") },
 		text = "You carried someone who couldn't walk a long way to the tape at an incident, and somehow nothing hit either of you. You know exactly how heavy a person is now. The paramedic who took them said, 'You were glowing a bit.' You've been thinking about that.",
 		choices = {
-			learn("carry_out", "Practise with a sandbag till it glows", nil, { strength = 1, vitality = 2, log = "Eighty kilos of sand, a car park, and a neighbour's child throwing tennis balls at you for pocket money. In the second week the balls started going wide by themselves. You paid her double. She says you're her best customer." }),
+			learn("carry_out", "Practice with a sandbag till it glows", nil, { strength = 1, vitality = 2, log = "Eighty kilos of sand, a car park, and a neighbor's child throwing tennis balls at you for pocket money. In the second week the balls started going wide by themselves. You paid her double. She says you're her best customer." }),
 			learnClash("carry_out", "Volunteer for the carry-out drill", "Strength, against a full kit, a casualty and four flights of stairs.", chk("strength", 2, 5, 3, "A casualty, a kit bag and four flights of stairs"),
 				teach("carry_out", { strength = 2, charisma = 1, log = "Four flights down with a volunteer over your shoulder, while the instructors threw foam blocks. None landed. At the bottom the volunteer said, 'Was that warm, or was that me?' The crew chief asked if you'd ever thought about changing careers." }),
 				{ vitality = -3, log = "You made three flights. The volunteer was very understanding about the fourth. It's harder when nobody's really in danger, you've found. You're not sure what to do with that." }),
@@ -199,19 +199,19 @@ add({
 	{
 		id = "tq_surv_calm", title = "No Way Out", weight = 7, cooldown = 4,
 		when = { minAge = 18, form = T.from(3), flags = { "licensed", "hw_was_red" }, noTrait = T.id("sealed_calm") },
-		text = "The Association counsellor asks the worst part of the Red Gate, and your answer surprises her. The first hour, looking for a way out. Once you knew there wasn't one, something in you went completely quiet. 'That's unusual,' she says, putting her pen down. 'Has it come back since?'",
+		text = "The Association counselor asks the worst part of the Red Gate, and your answer surprises her. The first hour, looking for a way out. Once you knew there wasn't one, something in you went completely quiet. 'That's unusual,' she says, putting her pen down. 'Has it come back since?'",
 		choices = {
 			learn("sealed_calm", "Tell her yes, and learn to call it", nil, { willpower = 2, sanity = 2, log = "It took a winter of her office and a breathing exercise that felt like nothing at all. Now you can shut a door inside yourself and stand behind it, and blows land on the door. Wounds close a little, in there. She has written a paper. You're 'Hunter R'." }),
 			learnClash("sealed_calm", "Find it again at the Gate's old site", "Mana, against the place the Gate stood.", chk("willpower", 3, 6, 3, "The place the Red Gate stood"),
 				teach("sealed_calm", { willpower = 3, sanity = 3, log = "A car park now, with new tarmac. You stood on bay 14, which is where the frame was, and shut your eyes, and the quiet came up through your shoes. A man asked if you were all right. You told him the truth: never better." }),
-				{ sanity = -4, log = "It wasn't quiet that came. It was the first hour. You left. The counsellor has you twice a week now, and says the quiet's still in there, under it." }),
+				{ sanity = -4, log = "It wasn't quiet that came. It was the first hour. You left. The counselor has you twice a week now, and says the quiet's still in there, under it." }),
 			{ label = "Tell her you'd rather not look at it", result = { sanity = 1, log = "'That's allowed,' she said, and picked up her pen. You talked about your sleep. You sleep fine. That, apparently, is also unusual." } },
 		},
 	},
 	{
 		id = "tq_surv_hour", title = "The Red Hour", weight = 6, cooldown = 4,
 		when = { minAge = 18, form = T.from(4), flags = { "licensed", "hw_was_red" }, trait = T.id("sealed_calm"), noTrait = T.id("red_hour") },
-		text = "There's an hour from the Red Gate you don't tell the counsellor about: when the thing across the chamber stood up, and you fought like something cornered. You were stronger then than you've ever been. You've been afraid of it ever since. Lately you've wondered if it's afraid of you.",
+		text = "There's an hour from the Red Gate you don't tell the counselor about: when the thing across the chamber stood up, and you fought like something cornered. You were stronger then than you've ever been. You've been afraid of it ever since. Lately you've wondered if it's afraid of you.",
 		choices = {
 			learn("red_hour", "Call it up alone, in an empty hall", nil, { strength = 2, willpower = 1, log = "It came when you called it. It came like heat. For seven seconds everything you hit broke, and then you sent it away, and it went. That was what you'd needed to find out: that it goes. You sat on the floor of the hall and laughed until the caretaker came." }),
 			learnClash("red_hour", "Call it up in a real raid", "Mana, against the hour itself.", chk("willpower", 3, 7, 3, "The hour itself"),
@@ -238,7 +238,7 @@ add({
 		text = "You never told the Association one thing about the second dungeon. Something in there folded the room toward itself for an instant, then let go, and you saw how. For a year you've been drawing it in the steam on the bathroom mirror.",
 		tags = { "strange" },
 		choices = {
-			learn("hollow_echo", "Try it once, where nothing can be hurt", nil, { intelligence = 2, sanity = -2, log = "A quarry, at night. The air folded toward a point in front of you, and a ton of loose stone slid a metre inward, and then it let go. Your ears rang for an hour. It's yours now. You've decided nobody needs to know where it came from, and you've stopped drawing on the mirror." }),
+			learn("hollow_echo", "Try it once, where nothing can be hurt", nil, { intelligence = 2, sanity = -2, log = "A quarry, at night. The air folded toward a point in front of you, and a ton of loose stone slid a meter inward, and then it let go. Your ears rang for an hour. It's yours now. You've decided nobody needs to know where it came from, and you've stopped drawing on the mirror." }),
 			learnClash("hollow_echo", "Try it in the Association's lab", "Intelligence, against a thing nobody has words for.", chk("intelligence", 3, 7, 3, "A thing nobody has words for"),
 				teach("hollow_echo", { intelligence = 3, money = { 10, 30 }, log = "Four researchers, a sealed room and nine instruments. It folded; it let go; three instruments gave readings their makers say are impossible. They paid you, and they named it, and the name is nothing like what it was. You prefer yours." }),
 				{ sanity = -4, log = "In a bright lab, with people watching, you couldn't make yourself do it. Your hands shook. The researchers were kind, and wrote 'subject declined'. You've gone back to the mirror." }),
@@ -252,9 +252,9 @@ add({
 	{
 		id = "tq_beast_wolf", title = "The One That Circled", weight = 5, cooldown = 6, tags = { "danger" },
 		when = { minAge = 18, flags = { "licensed", "hw_was_raid" }, noTrait = T.id("wolfs_circle") },
-		text = "An old grey dire wolf has been circling you for minutes, never coming straight at anyone, patient as weather. The rest of the pack in this pine-wood dungeon does what packs do. You realise you're watching a technique.",
+		text = "An old gray dire wolf has been circling you for minutes, never coming straight at anyone, patient as weather. The rest of the pack in this pine-wood dungeon does what packs do. You realize you're watching a technique.",
 		choices = {
-			{ label = "Fight it, and watch how it moves", clash = T.monster(1, 1, "An old grey dire wolf"),
+			{ label = "Fight it, and watch how it moves", clash = T.monster(1, 1, "An old gray dire wolf"),
 				win = teach("wolfs_circle", { agility = 1, money = { 1, 3 }, log = "It never came straight. You stopped going straight at it, and that was when it was over. You've used its circle ever since. You went back for a look afterwards; it had gone down facing you, which you thought was right." }),
 				lose = { vitality = T.hurt(1, 0.8), sanity = -1, cause = "Killed by a dire wolf in a low-rank raid", log = "It came from where you weren't looking, because that's what the circling was for. Your party drove it off. You learned what it does. You'd have liked to learn how." } },
 			learnClash("wolfs_circle", "Let the Tanker hold the pack; watch", "Intelligence, against an old wolf's patience.", chk("intelligence", 2, 4, 3, "An old wolf's patience"),
@@ -280,9 +280,9 @@ add({
 	{
 		id = "tq_beast_harpy", title = "The Ledge", weight = 5, cooldown = 6, tags = { "danger" },
 		when = { minAge = 18, form = T.from(2), flags = { "licensed", "hw_was_raid" }, noTrait = T.id("harpys_dive") },
-		text = "An old grey-winged harpy just dived out of the sky and knocked your party's shield clean off the ledge. This Gate above a reservoir opens onto harpy cliffs. Most harpies wheel and screech, but the old ones climb to a dot, fold, and drop on one spot with all their weight.",
+		text = "An old gray-winged harpy just dived out of the sky and knocked your party's shield clean off the ledge. This Gate above a reservoir opens onto harpy cliffs. Most harpies wheel and screech, but the old ones climb to a dot, fold, and drop on one spot with all their weight.",
 		choices = {
-			{ label = "Meet the next one coming down", clash = T.monster(2, 1, "A grey-winged harpy in a dive"),
+			{ label = "Meet the next one coming down", clash = T.monster(2, 1, "A gray-winged harpy in a dive"),
 				win = teach("harpys_dive", { agility = 1, strength = 1, money = { 2, 5 }, log = "You stepped aside at the last half-second and it hit the ledge where you'd been, hard enough to crack it. Before it could rise you'd seen the whole of the trick: it doesn't fall, it throws itself. Up, then down, with everything. Yours cracks pavement." }),
 				lose = { vitality = T.hurt(2, 0.8), sanity = -1, cause = "Killed by harpies on a cliff raid", log = "It was faster coming down than anything has a right to be. You kept your footing on the ledge, barely. The party got the shield back. Nobody volunteered to go and get the harpy." } },
 			learnClash("harpys_dive", "Get under an overhang and time the dives", "Agility, against the long second before one lands.", chk("agility", 2, 5, 3, "The long second before one lands"),
@@ -312,7 +312,7 @@ add({
 				win = teach("mantis_draw", { agility = 2, money = { 4, 10 }, log = "You saw it on the fourth cut, because you'd stopped watching the arm and watched the shoulder. There's no swing because it doesn't wind up: the blade leaves from wherever it is. You tried it that night with a practice sword. The sword was in one place. Then it was in another." }),
 				lose = { vitality = T.hurt(3, 0.8), sanity = -2, cause = "Killed by a blade mantis", log = "You didn't see it. Nobody sees it. Your armor did its job, mostly, and the party did the rest. You'll know to watch the shoulder, if there's a next time." } },
 			learnClash("mantis_draw", "Study the shield afterwards", "Intelligence, against a single clean line.", chk("intelligence", 2, 6, 3, "A single clean line"),
-				teach("mantis_draw", { intelligence = 2, log = "The line through the shield was flat. No arc. A swing leaves a curve, and this was as straight as a ruled margin. So the blade never travelled, it was only sent. It took you a month with a practice sword to send one. You kept the piece of shield." }),
+				teach("mantis_draw", { intelligence = 2, log = "The line through the shield was flat. No arc. A swing leaves a curve, and this was as straight as a ruled margin. So the blade never traveled, it was only sent. It took you a month with a practice sword to send one. You kept the piece of shield." }),
 				{ log = "A clean cut through a shield. You turned it over for an evening and it told you nothing but that the thing was sharp. The Tanker would like his shield back." }),
 			{ label = "Have the Mage burn the grass", result = { money = { 3, 8 }, log = "Fire isn't interested in how fast anything is. The raid was cleared from the edge of the field. The Tanker has ordered a new shield." } },
 		},
@@ -338,7 +338,7 @@ add({
 		choices = {
 			{ label = "Look again, for exactly one second", clash = chk("willpower", 3, 7, 3, "A basilisk's eyes"),
 				win = teach("basilisks_stare", { willpower = 3, log = "One second. You felt it land on you, the weight and the slowness, and you felt how it was made, the way you feel the shape of a key in a lock. Then you looked at the floor. That night you gave the moment-before to a houseplant. It didn't turn to stone. It did stop growing for a week." }),
-				lose = { vitality = -8, sanity = -3, cause = "Turned to stone in a basilisk's den", log = "One second was half a second too many. The party's Healer got you back before it set. Your left hand was grey to the wrist for a month, and it still aches in the cold." } },
+				lose = { vitality = -8, sanity = -3, cause = "Turned to stone in a basilisk's den", log = "One second was half a second too many. The party's Healer got you back before it set. Your left hand was gray to the wrist for a month, and it still aches in the cold." } },
 			learnClash("basilisks_stare", "Study what it did to you, afterwards", "Intelligence, against three seconds you won't forget.", chk("intelligence", 3, 6, 3, "Three seconds you won't forget"),
 				teach("basilisks_stare", { intelligence = 2, willpower = 1, log = "You wrote down everything you'd felt in those three seconds, in order, and then worked backwards to what would do that. It's not the eyes. It's attention, with weight in it. You've learned to look at something that way. Things you look at that way don't move well." }),
 				{ sanity = -1, log = "You wrote down what you'd felt and it read like a bad dream, which is no use to anyone. The den was cleared. The statues have been taken somewhere to be looked after." }),
@@ -348,13 +348,13 @@ add({
 	{
 		id = "tq_beast_drake", title = "Low and Wide", weight = 5, cooldown = 6, tags = { "danger" },
 		when = { minAge = 20, form = T.from(4), flags = { "licensed", "hw_was_raid" }, noTrait = T.id("drakes_breath") },
-		text = "The marsh drake in this B-rank Gate breathes flat along the mud, not upward like other dragon-kin. Its breath is a hand's height off the ground and as wide as the clearing, and the reeds for forty metres are ash. It isn't fire in its lungs. You can feel that from here. It's mana, shaped.",
+		text = "The marsh drake in this B-rank Gate breathes flat along the mud, not upward like other dragon-kin. Its breath is a hand's height off the ground and as wide as the clearing, and the reeds for forty meters are ash. It isn't fire in its lungs. You can feel that from here. It's mana, shaped.",
 		choices = {
 			{ label = "Get close enough to see how it shapes it", clash = T.monster(4, 1, "A marsh drake with its jaw on the mud"),
-				win = teach("drakes_breath", { intelligence = 1, strength = 1, money = { 8, 20 }, log = "You went in over the top of the breath, which nobody does, and from a metre away you saw its throat: it doesn't blow, it pours, and lets the ground spread it. You've a scorched boot and a new way to throw fire. Yours goes low and wide, and it clears a street." }),
+				win = teach("drakes_breath", { intelligence = 1, strength = 1, money = { 8, 20 }, log = "You went in over the top of the breath, which nobody does, and from a meter away you saw its throat: it doesn't blow, it pours, and lets the ground spread it. You've a scorched boot and a new way to throw fire. Yours goes low and wide, and it clears a street." }),
 				lose = { vitality = T.hurt(4, 0.8), sanity = -2, cause = "Killed by a marsh drake", log = "You went in over the breath, and it lifted its head. Your Healer has opinions about how close you got. So do your eyebrows." } },
-			learnClash("drakes_breath", "Read it from the ash afterwards", "Intelligence, against forty metres of burnt reeds.", chk("intelligence", 3, 6, 3, "Forty metres of burnt reeds"),
-				teach("drakes_breath", { intelligence = 2, log = "The ash told it: an even burn, edge to edge, no hot centre. So it isn't thrown from a point, it's laid down like a carpet. You practised with a watering can before you tried it with mana. The neighbours think you've taken up gardening." }),
+			learnClash("drakes_breath", "Read it from the ash afterwards", "Intelligence, against forty meters of burnt reeds.", chk("intelligence", 3, 6, 3, "Forty meters of burnt reeds"),
+				teach("drakes_breath", { intelligence = 2, log = "The ash told it: an even burn, edge to edge, no hot center. So it isn't thrown from a point, it's laid down like a carpet. You practiced with a watering can before you tried it with mana. The neighbors think you've taken up gardening." }),
 				{ log = "Ash is ash. You walked the burn twice and learned that reeds burn. The drake had been dealt with by then, from a sensible distance." }),
 			{ label = "Stay back and let the Mage out-range it", result = { money = { 6, 16 }, log = "The Mage's reach is longer than the drake's. It was over in ten minutes, from the far side of the marsh. You still don't know how it did that." } },
 		},
@@ -370,7 +370,7 @@ add({
 			learnClash("lycans_second_wind", "Hold the line and watch it, to the end", "Mana, against the longest minute of the raid.", chk("willpower", 3, 8, 4, "The longest minute of the raid"),
 				teach("lycans_second_wind", { willpower = 3, log = "You held, and you watched. It wasn't rage. It was arithmetic: nothing left to save for. At the very end it looked straight at you, and you had the absurd thought that it knew it was being studied, and didn't mind." }),
 				{ sanity = -3, vitality = -5, log = "You held for most of it. Not all. What you saw in the part you saw, you can't quite put together. You dream about snow." }),
-			{ label = "Fall back and let it burn itself out", result = { money = { 20, 50 }, log = "The raid leader called everybody back thirty metres, and the white lycan spent its last minute on empty snow. Sensible. It looked, you thought, disappointed." } },
+			{ label = "Fall back and let it burn itself out", result = { money = { 20, 50 }, log = "The raid leader called everybody back thirty meters, and the white lycan spent its last minute on empty snow. Sensible. It looked, you thought, disappointed." } },
 		},
 	},
 })

@@ -2716,7 +2716,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		heading("WEARABLES").Name = "WearHeading"
 		local wears = s.accessories or {}
 		if #wears == 0 then
-			note("Pieces you could sell go here. Gates drop them, and the Jeweller sells a few each year.")
+			note("Pieces you could sell go here. Gates drop them, and the Jeweler sells a few each year.")
 		end
 		for i, v in wears do
 			card(nextOrder(), v, function(side)

@@ -101,7 +101,7 @@ D.CARDS = {
 	lsr_wound_1 = { { "h1" }, { "w1" }, { "h-1" } },
 	lsr_wound_2 = {
 		{ "h1", person("rival", "{lsRival} turns up when it matters.", "you gave {lsRival}'s father the bed") },
-		{ "w1", place("district", "Your street", "Prices are kinder here, and people talk to you first.", "you gave your neighbour the bed") },
+		{ "w1", place("district", "Your street", "Prices are kinder here, and people talk to you first.", "you gave your neighbor the bed") },
 		{ "h1" },
 		{ "h2", person("rival", "{lsRival} turns up when it matters.", "you gave up your own bed") },
 	},

@@ -107,6 +107,6 @@ end
 print(string.format("BEFORE the NEW LIFE creator listed %d options in %d fields; the rank sets, armor, back pieces, auras, marks and accessories were only in the HUNTER CREATOR, all of them at once", inCreator, #creatorFields))
 if okU and Unlocks then
 	local r = Unlocks.audit()
-	print(string.format("AFTER  starter (free): %d; by rank: %d; by age: %d; by a career: %d; by a quest or an achievement: %d; for Mana: %d; colours and the face's shapes free: %d", r.starter, r.rank, r.age, r.career, r.feat, r.mana, r.free))
+	print(string.format("AFTER  starter (free): %d; by rank: %d; by age: %d; by a career: %d; by a quest or an achievement: %d; for Mana: %d; colors and the face's shapes free: %d", r.starter, r.rank, r.age, r.career, r.feat, r.mana, r.free))
 	print(string.format("AFTER  every creator option reachable: %d of %d; rank sets reachable: %d of %d", r.reachable, r.total, r.sets, sets))
 end

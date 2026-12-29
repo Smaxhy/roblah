@@ -130,7 +130,7 @@ for _, id in Monsters.ORDER do
 	local d = Monsters.DEFS[id]
 	local ok, err = pcall(function()
 		assert(GAITS[d.gait], "unknown gait " .. tostring(d.gait))
-		assert(BEH[d.beh], "unknown behaviour " .. tostring(d.beh))
+		assert(BEH[d.beh], "unknown behavior " .. tostring(d.beh))
 		assert(ATK[d.atk], "unknown attack style " .. tostring(d.atk))
 		assert(ROLES[d.role], "unknown role " .. tostring(d.role))
 		assert(Bestiary.FAMILIES[d.family], "family " .. d.family .. " has no bestiary entry")
@@ -177,7 +177,7 @@ for _, id in Monsters.ORDER do
 		table.insert(noEntry, id)
 	end
 end
-check(#bad == 0, string.format("all %d kinds build, with joints, numbers and known gait, behaviour, role and attack style", total) .. (if #bad > 0 then ": " .. list(bad, 5) else ""))
+check(#bad == 0, string.format("all %d kinds build, with joints, numbers and known gait, behavior, role and attack style", total) .. (if #bad > 0 then ": " .. list(bad, 5) else ""))
 check(#floorBad == 0, "every kind is built standing on the ground" .. (if #floorBad > 0 then ": " .. list(floorBad) else ""))
 check(#noEntry == 0, "every kind has a bestiary entry (text, habitat, weakness, rank, canon or original)" .. (if #noEntry > 0 then ": " .. list(noEntry) else ""))
 local famBad, canonN, origN = {}, 0, 0
@@ -341,7 +341,7 @@ for _, b in Monsters.BEHAVIOURS do
 		table.insert(behMissing, b)
 	end
 end
-check(#behMissing == 0, "all ten behaviours are used and known to MonsterAI" .. (if #behMissing > 0 then ": " .. list(behMissing) else ""))
+check(#behMissing == 0, "all ten behaviors are used and known to MonsterAI" .. (if #behMissing > 0 then ": " .. list(behMissing) else ""))
 
 -- ── 5. packs ──
 print("== a Gate's pack")

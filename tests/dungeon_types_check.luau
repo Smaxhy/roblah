@@ -205,10 +205,10 @@ do
 	end
 	for _, id in DB.themes do
 		if not Types.byId[id] then
-			table.insert(missing, id .. " (not in the catalogue)")
+			table.insert(missing, id .. " (not in the catalog)")
 		end
 	end
-	check(#missing == 0, "every kind in the catalogue is built by the builder, and every place the builder has is catalogued", list(missing))
+	check(#missing == 0, "every kind in the catalog is built by the builder, and every place the builder has is cataloged", list(missing))
 	for _, t in kinds do
 		local id = t.id
 		local function no(what: string)
@@ -269,7 +269,7 @@ do
 		end
 		local look = Types.gateLook(id)
 		if not (look and typeof(look.swirl) == "Color3" and typeof(look.rim) == "Color3" and type(look.hint) == "string") then
-			no("its Gate's colours")
+			no("its Gate's colors")
 		end
 		for _, l in t.layouts or {} do
 			if not Types.LAYOUTS[l] then
@@ -296,7 +296,7 @@ do
 		end
 		check(#off == 0, "the bosses' models are as tall as BossScenes.HEIGHT says (put these there)", list(off, 40))
 	end
-	check(#bad == 0, string.format("each of the %d has its own name, lore, ranks, room names, hazard, monsters at every rank, a boss of its own at every rank (in Bosses and BossScenes, as tall as it says), a mid-boss, a codex page, its Gate's colours and layouts it knows", #kinds), list(bad, 10))
+	check(#bad == 0, string.format("each of the %d has its own name, lore, ranks, room names, hazard, monsters at every rank, a boss of its own at every rank (in Bosses and BossScenes, as tall as it says), a mid-boss, a codex page, its Gate's colors and layouts it knows", #kinds), list(bad, 10))
 	-- (the Gate's rim: every hint is one the client draws)
 	local src = fs.readFile("src/client/GateVfx.luau")
 	local hints, unknownHint, swirls = {}, {}, {}

@@ -35,8 +35,8 @@ return {
 			{ label = "Thank them and take both", result = { money = { 3, 6 }, strength = 1, log = "Two good jobs in one week. The clerk was right about both." } },
 			{ label = "Ask them to give one to a new Hunter", result = { charisma = 2, log = "A nervous E-rank got the second job. They found you later to say thanks." } },
 		}),
-	card("wk_field_licence", "work_grade_1", "The Field Licence",
-		"Your new card came in the post: FIELD LICENCE, under your name. Escort crews and mining teams can ask for you now.",
+	card("wk_field_licence", "work_grade_1", "The Field License",
+		"Your new card came in the post: FIELD LICENSE, under your name. Escort crews and mining teams can ask for you now.",
 		{
 			{ label = "Show your family", result = { charisma = 1, log = "Your family passed the card round the table twice." } },
 			{ label = "Go straight back to work", result = { strength = 1, intelligence = 1, log = "You were at the board before it opened the next morning." } },

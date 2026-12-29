@@ -62,7 +62,7 @@ local list = {
 	{ "intro_rooftop", "Intro line 3: rooftops before dawn, someone wakes up with power.", { build(), { "cinematic", true }, { "shot", "rooftop", true }, { "wait", 8 } } },
 	{ "intro_association", "Intro line 4: the Hunter Association's tower from its plaza.", { build(), { "cinematic", true }, { "shot", "association", true }, { "wait", 8 } } },
 	{ "intro_dawn", "Intro line 5: you're about to be born (the city at dawn from the hill).", { build(), { "cinematic", true }, { "shot", "dawn", true }, { "wait", 8 } } },
-	{ "guilds", "The guild towers, crowned in their colours, their crests lit.", { build(), { "shot", "guilds", true }, { "wait", 8 } } },
+	{ "guilds", "The guild towers, crowned in their colors, their crests lit.", { build(), { "shot", "guilds", true }, { "wait", 8 } } },
 	{ "bridge", "Along the cable-stayed bridge: the traffic's lights streaming to downtown.", { build(), { "shot", "bridge", true }, { "wait", 8 } } },
 	{ "aerial", "High over the city, turning slowly.", { build(), { "shot", "aerial", true }, { "wait", 8 } } },
 	-- ── a life ──

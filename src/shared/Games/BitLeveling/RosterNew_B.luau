@@ -47,7 +47,7 @@ return {
 			"During the drills I am the one who doesn't understand the announcement. The children lead me out by the hand.",
 		},
 		say = {
-			{ "Hello, hello! I mean, hello! In Korean!", "My favourite! Don't tell the others." }, { "Yes! What did I agree to?", "With all my heart. Where?" },
+			{ "Hello, hello! I mean, hello! In Korean!", "My favorite! Don't tell the others." }, { "Yes! What did I agree to?", "With all my heart. Where?" },
 			{ "No, no. I have... the thing. With papers.", "I am a busy onion. No, a busy person." }, { "What is the word for THAT?", "Children, do not learn this word!" },
 			{ "Ay! That I can say in three languages.", "It is fine. I am dramatic." }, { "Goodbye! See you... the day after today!", "Study! Or don't. Sing!" },
 			{ "Coffee! Real coffee! I could cry.", "For me? I have no words. In any language." },
@@ -66,7 +66,7 @@ return {
 		say = {
 			{ "My friend! Have you seen the new locks?", "For you, a special price. Don't ask what it was before." }, { "I'll come. I've a product to test.", "Why not? Bring the receipt." },
 			{ "Stock-take. Very sad. No.", "And leave the till? Ha!" }, { "This is NOT covered by the guarantee!", "Buy a lock, I said! Did anyone listen?" },
-			{ "I'll invoice someone for that.", "Ow. Gate-proof, my foot." }, { "Tell your neighbours!", "No refunds! Come again!" },
+			{ "I'll invoice someone for that.", "Ow. Gate-proof, my foot." }, { "Tell your neighbors!", "No refunds! Come again!" },
 			{ "For free? There's a catch. ...There's no catch?", "Coffee. You've a head for business." },
 		} },
 	{ "onyu_gyeong", "Onyu", "Gyeong", -27, role = "the night clerk at a convenience store on a crossing where Gates keep opening", home = "seoul_gangnam",
@@ -132,7 +132,7 @@ return {
 			{ "A lens cloth! You know me.", "Coffee. You're a source and a saint." },
 		} },
 	{ "gijun_bing", "Gijun", "Bing", -47, role = "the tired editor of a district paper, who has spiked more Gate stories than he has printed", home = "daegu",
-		is = { "honest", "cold" }, likes = { "coffee", "old films", "a story with two sources" }, dislikes = { "rumours", "exclamation marks" },
+		is = { "honest", "cold" }, likes = { "coffee", "old films", "a story with two sources" }, dislikes = { "rumors", "exclamation marks" },
 		want = "to print one thing he's afraid to", flaw = "has mistaken caution for wisdom for twenty years", look = "office", hard = 5,
 		story = {
 			"Twenty years at this desk. I've a drawer of stories I didn't run. It's a deep drawer.",
@@ -153,7 +153,7 @@ return {
 			"At home they think I exaggerate. 'Doors in the sky, Paloma?' I send photographs. They say they're very good fakes.",
 			"So I stopped writing about the Gates. I write about the people who sweep up after them. Those, they believe.",
 			"I've a handler from the ministry. A nice man. I lose him at the market every Thursday. He lets me.",
-			"My mother reads every piece out loud to the neighbours. She adds bits. In her version I have a sword.",
+			"My mother reads every piece out loud to the neighbors. She adds bits. In her version I have a sword.",
 		},
 		say = {
 			{ "You! Good. Tell me something true.", "Have you eaten? I know a stall." }, { "Yes. I'll write it as I see it.", "Let's go. I've lost my handler already." },
@@ -257,18 +257,18 @@ return {
 		} },
 
 	-- ── the Association's people ──
-	{ "yeji_seonu", "Yeji", "Seonu", -29, role = "a licence clerk who knows four hundred Hunters' birthdays by heart", home = "seoul_gangnam",
-		is = { "cheerful", "loyal" }, likes = { "cake", "letters", "a renewal handed in on time" }, dislikes = { "expired licences", "cards that come back in the post" },
+	{ "yeji_seonu", "Yeji", "Seonu", -29, role = "a license clerk who knows four hundred Hunters' birthdays by heart", home = "seoul_gangnam",
+		is = { "cheerful", "loyal" }, likes = { "cake", "letters", "a renewal handed in on time" }, dislikes = { "expired licenses", "cards that come back in the post" },
 		want = "every Hunter on her list to renew next year", flaw = "takes each returned card as her own failure", look = "assoc_officer", hard = 4,
 		story = {
 			"Counter four. Renewals. Four hundred Hunters on my list, and I know every birthday. I send a card. It isn't in the rules.",
 			"A card costs me three hundred won. A B-rank cried at my counter once, over a card. Nobody else had sent him one.",
-			"When a licence doesn't get renewed, sometimes they've retired. Sometimes not. The card comes back. I've a drawer for those.",
+			"When a license doesn't get renewed, sometimes they've retired. Sometimes not. The card comes back. I've a drawer for those.",
 			"My supervisor says I get too close. I say somebody ought to know when their birthday is.",
 		},
 		say = {
 			{ "It's you! Your birthday's the ninth. I've not forgotten.", "Next! Oh, hello! Renewal?" }, { "Yes! Let me close the counter.", "I'll come. I'll bring cake." },
-			{ "It's renewal week. I can't.", "I've forty cards to write." }, { "Be careful! Your licence runs out in March!", "I didn't write you a card for THIS!" },
+			{ "It's renewal week. I can't.", "I've forty cards to write." }, { "Be careful! Your license runs out in March!", "I didn't write you a card for THIS!" },
 			{ "It's fine. I'll file an injury form.", "Ow. That's form 12-B." }, { "Renew on time!", "See you on your birthday." },
 			{ "Cake! We'll have it at the counter.", "A card? For me? Nobody sends ME one." },
 		} },
@@ -371,11 +371,11 @@ return {
 			"Port to smelter, smelter to port. Ore that glows a bit in the dark. I don't ask. I drive.",
 			"I've a daughter in Tashkent who's nine. I ring her from the cab every night. She tells me what the cat did.",
 			"The firm's lorry is called Number Fourteen. Mine'll be called Zarina. Two more years of this.",
-			"A break shut the coast road once. I had forty tonnes on, and nowhere to turn. I backed up for two kilometres.",
+			"A break shut the coast road once. I had forty tons on, and nowhere to turn. I backed up for two kilometers.",
 		},
 		say = {
 			{ "Friend! Climb up. Tea?", "Hello, hello. Mind the step." }, { "I'll drive. You do the map.", "Yes. If I'm back by the night run." },
-			{ "I've a load due.", "No. The port doesn't wait." }, { "Not my load! Anything but my load!", "Forty tonnes says move!" },
+			{ "I've a load due.", "No. The port doesn't wait." }, { "Not my load! Anything but my load!", "Forty tons says move!" },
 			{ "The lorry's all right. So I'm all right.", "Eh. Roads are worse." }, { "Straight road to you.", "Ring your family." },
 			{ "Tea! Strong. Like home.", "Music for the cab. Zarina will like it." },
 		} },

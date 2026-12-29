@@ -230,10 +230,10 @@ end
 local SETS = {
 	-- ── the starters ──
 	{ id = "recruit", name = "Association Recruit", theme = "starter", class = "any", grade = 1, rarity = "common", color = { 40, 60, 110 },
-		desc = "What the Association hands a new licence-holder, in a paper bag.",
+		desc = "What the Association hands a new license-holder, in a paper bag.",
 		tiers = { [2] = { wear = { vitality = 2, strength = 2 } }, [3] = { toughness = 0.96, maxHealth = 8 } },
 		pieces = {
-			{ "wrists", "Recruit's Wristband", { "vit", "str" }, "Elastic, blue, stamped with a licence number." },
+			{ "wrists", "Recruit's Wristband", { "vit", "str" }, "Elastic, blue, stamped with a license number." },
 			{ "waist", "Recruit's Utility Belt", { "str", "hp" }, "Six pouches. You'll fill four of them with snacks." },
 			{ "ring", "Recruit's Steel Band", { "vit", "agi" }, "Plain steel. Every rookie in your intake has the same one." },
 		} },
@@ -254,7 +254,7 @@ local SETS = {
 			{ "wrists", "Ironbound Vambraces", { "str", "guard" }, "They've turned aside more claws than they've counted." },
 			{ "hands", "Ironbound Gauntlets", { "str", "crit" }, "Heavy enough to punch through a shield.", "berserker" },
 			{ "waist", "Ironbound War Belt", { "vit", "str" }, "Thick leather, iron plates, a sword frog worn smooth." },
-			{ "back", "Ironbound Half-Cloak", { "hp", "str" }, "Grey wool over one shoulder, an iron clasp at the throat." },
+			{ "back", "Ironbound Half-Cloak", { "hp", "str" }, "Gray wool over one shoulder, an iron clasp at the throat." },
 		} },
 	{ id = "starlit", name = "Starlit Scholar", theme = "class", class = "mage", grade = 4, rarity = "rare", color = { 90, 110, 220 },
 		desc = "A Mage's study habits, worn: star-charts stitched into everything.",
@@ -291,7 +291,7 @@ local SETS = {
 			{ "head", "Wildwind Feathered Band", { "agi", "int" }, "A hawk feather tucked behind the ear, held by a band.", "hawkeye" },
 			{ "ear", "Wildwind Whistle Earring", { "agi", "lck" }, "A bone whistle. Rangers call each other with it." },
 			{ "waist", "Wildwind Quiver Belt", { "agi", "crit" }, "Arrows at the hip, snare wire in the buckle.", "tactician" },
-			{ "back", "Wildwind Cloak", { "agi", "hp" }, "Green-grey, the colour of every forest." },
+			{ "back", "Wildwind Cloak", { "agi", "hp" }, "Green-gray, the color of every forest." },
 		} },
 	{ id = "dawnmender", name = "Dawnmender", theme = "class", class = "healer", grade = 3, rarity = "rare", color = { 240, 220, 150 },
 		desc = "Soft gold and white: what a Healer wears so the wounded can find them.",
@@ -336,7 +336,7 @@ local SETS = {
 			{ "head", "Stormcrown Circlet", { "rLightning", "int" }, "Three silver spikes that hum before a storm." },
 			{ "ear", "Stormcrown Earring", { "rLightning", "agi" }, "A drop of glass with a spark trapped inside." },
 			{ "ring", "Stormcrown Ring", { "crit", "rLightning" }, "Copper and silver wound together. It tingles." },
-			{ "back", "Stormcrown Cape", { "agi", "rLightning" }, "Charcoal cloth with a lining the colour of lightning." },
+			{ "back", "Stormcrown Cape", { "agi", "rLightning" }, "Charcoal cloth with a lining the color of lightning." },
 		} },
 	{ id = "cryptwarden", name = "Cryptwarden", theme = "dungeon", themes = { "crypt", "mine", "cavern", "graveyard", "tomb", "lichtower", "manor", "mirror", "rift" }, class = "any", grade = 5, rarity = "epic", color = { 130, 90, 200 },
 		desc = "Taken from the bone vaults, where the dark leans on you.",
@@ -345,7 +345,7 @@ local SETS = {
 			{ "face", "Cryptwarden Mask", { "rVoid", "mp" }, "Pale bone, smooth as a river stone." },
 			{ "neck", "Cryptwarden Chain", { "rVoid", "vit" }, "Black iron links, each one inscribed." },
 			{ "hands", "Cryptwarden Gloves", { "guard", "rVoid" }, "Old leather that holds the warmth of your hands." },
-			{ "waist", "Cryptwarden Sash", { "mp", "rVoid" }, "Grey silk embroidered with warding script." },
+			{ "waist", "Cryptwarden Sash", { "mp", "rVoid" }, "Gray silk embroidered with warding script." },
 		} },
 	-- ── the bosses (a boss room's drops) ──
 	{ id = "ogre_chief", name = "Ogre Chieftain's Trophies", theme = "boss", boss = 4, class = "any", grade = 4, rarity = "epic", color = { 160, 120, 80 },
@@ -363,14 +363,14 @@ local SETS = {
 			{ "head", "Warchief's Horn Circlet", { "str", "crit" }, "Two short horns, filed smooth." },
 			{ "wrists", "Warchief's Bracers", { "str", "agi" }, "Bronze, dented, unbroken." },
 			{ "hands", "Warchief's Grips", { "crit", "str" }, "The fingers still curl around an axe that isn't there.", "duelist" },
-			{ "waist", "Warchief's Harness Belt", { "hp", "vit" }, "Leather straps with a bronze ring at the centre." },
+			{ "waist", "Warchief's Harness Belt", { "hp", "vit" }, "Leather straps with a bronze ring at the center." },
 			{ "back", "Warchief's Hide Mantle", { "agi", "hp" }, "Thick brown hide that smells faintly of the maze." },
 		} },
 	{ id = "hollow_lich", name = "Hollow Lich's Regalia", theme = "boss", boss = 6, class = "any", grade = 6, rarity = "legendary", color = { 120, 220, 200 },
 		desc = "The regalia of an S-rank lich. The mana in it is old, cold and obedient.",
 		tiers = { [2] = { wear = { intelligence = 10, willpower = 10 } }, [3] = { mana = 50, manaRegen = 0.2, resistLive = { void = 0.2 } }, [5] = { clash = { intelligence = { base = 3, coinPower = 1 } }, live = { skill = 0.18, cool = 0.08 } } },
 		pieces = {
-			{ "head", "Lich's Hollow Crown", { "int", "mana" }, "A circlet of grey bone with an empty socket at the centre.", "arcanist" },
+			{ "head", "Lich's Hollow Crown", { "int", "mana" }, "A circlet of gray bone with an empty socket at the center.", "arcanist" },
 			{ "face", "Lich's Mourning Veil", { "mp", "rVoid" }, "Thin as smoke. You see further through it." },
 			{ "neck", "Lich's Phylactery Shard", { "mana", "int" }, "A sliver of the thing it kept its mana in.", "wellspring" },
 			{ "ring", "Lich's Bone Signet", { "int", "critDmg" }, "Cold enough to frost the glass you hold." },
@@ -426,10 +426,10 @@ local RARITY_STEP = { head = 0, face = 0, neck = 1, ear = 0, wrists = -1, hands 
 -- ── the named pieces: quest rewards and rare finds, each cut for an archetype ──
 -- { id, name, slot kind, grade, rarity, class, mix, desc, synergy, source }
 local NAMED = {
-	{ "assoc_lanyard", "Association Field Lanyard", "neck", 1, "uncommon", "any", { "vit", "cha" }, "Your first licence, clipped to a lanyard you'll never throw away.", nil, "quest" },
+	{ "assoc_lanyard", "Association Field Lanyard", "neck", 1, "uncommon", "any", { "vit", "cha" }, "Your first license, clipped to a lanyard you'll never throw away.", nil, "quest" },
 	{ "rescue_armband", "Rescue Team Armband", "wrists", 2, "uncommon", "healer", { "mp", "vit" }, "An orange armband from the evacuation teams. People run toward it.", "mender", "quest" },
-	{ "branch_signet", "Branch Chief's Signet", "ring", 3, "rare", "any", { "cha", "int" }, "A branch chief's own ring, given for a favour nobody writes down.", nil, "quest" },
-	{ "guildhall_earring", "Guildhall Ribbon Earring", "ear", 3, "rare", "any", { "cha", "lck" }, "A guild's colours on a silver hoop: you're one of them now.", nil, "quest" },
+	{ "branch_signet", "Branch Chief's Signet", "ring", 3, "rare", "any", { "cha", "int" }, "A branch chief's own ring, given for a favor nobody writes down.", nil, "quest" },
+	{ "guildhall_earring", "Guildhall Ribbon Earring", "ear", 3, "rare", "any", { "cha", "lck" }, "A guild's colors on a silver hoop: you're one of them now.", nil, "quest" },
 	{ "mentor_gloves", "Mentor's Old Gloves", "hands", 3, "rare", "fighter", { "agi", "crit" }, "Worn thin at the knuckles by someone who taught you everything.", "duelist", "quest" },
 	{ "survivor_mask", "Survivor's Mask", "face", 4, "rare", "tanker", { "vit", "hp" }, "The mask you wore through the worst day. You kept it.", "stalwart", "quest" },
 	{ "veteran_cloak", "Veteran's Raid Cloak", "back", 4, "epic", "fighter", { "str", "hp" }, "Every Gate it went into is stitched along the hem.", "vanguard", "quest" },
@@ -457,11 +457,11 @@ local JOURNAL = {
 	{ "jr_warden_belt", "Warden's Belt", "waist", 2, "rare", "any", { "vit", "cha", "hp" }, "Hi-vis webbing with a torch, a whistle and a first-aid pouch. The evacuation wardens' only uniform." },
 	{ "jr_elders_shawl", "Elder's Shawl", "back", 2, "epic", "any", { "vit", "regen", "cha" }, "Knitted by three generations. Each one added a row." },
 	{ "jr_journal_satchel", "Journal Satchel", "waist", 2, "epic", "any", { "int", "lck" }, "A worn satchel with your Journal in it, every page full." },
-	{ "jr_house_banner", "House Banner Cape", "back", 2, "epic", "any", { "cha", "str", "vit" }, "Your house's colours, worn on a raid. Your grandparents would be insufferable about it." },
+	{ "jr_house_banner", "House Banner Cape", "back", 2, "epic", "any", { "cha", "str", "vit" }, "Your house's colors, worn on a raid. Your grandparents would be insufferable about it." },
 	{ "jr_press_scarf", "Press-Night Scarf", "neck", 3, "rare", "any", { "cha", "lck" }, "What you wore the night the evening news ran your name. It still smells of camera flash." },
 	{ "jr_fighter_crest", "Fighter's Crest", "head", 5, "rare", "fighter", { "str", "cha" }, "A plain headband with a steel plate. Fighters who reach the top wear it to train.", "warlord" },
 	{ "jr_mage_circlet", "Mage's Circlet", "head", 5, "rare", "mage", { "int", "mana" }, "A thin silver circlet set with a cold blue crystal.", "starcaller" },
-	{ "jr_assassin_hood", "Ghost-Step Hood", "head", 5, "rare", "assassin", { "agi", "crit" }, "Grey, light, and quieter than it has any right to be.", "nightblade" },
+	{ "jr_assassin_hood", "Ghost-Step Hood", "head", 5, "rare", "assassin", { "agi", "crit" }, "Gray, light, and quieter than it has any right to be.", "nightblade" },
 	{ "jr_tanker_bracers", "Door-Holder Bracers", "wrists", 5, "rare", "tanker", { "vit", "guard" }, "Two heavy bracers, scuffed flat on the outside. Tankers say they're for leaning on doors.", "aegis" },
 	{ "jr_ranger_quiver", "Long-Shot Quiver", "back", 5, "rare", "ranger", { "agi", "critDmg" }, "A quiver with a tally carved down its side.", "tactician" },
 	{ "jr_healer_sash", "Mender's Sash", "waist", 5, "rare", "healer", { "mp", "regen" }, "White with one green stripe for every hundred people patched up.", "beacon" },
@@ -1683,7 +1683,7 @@ end
 
 function hooks.buy(sim: any, life: any, id: string): (boolean, string?)
 	if not table.find(hooks.stock(sim, life), id) then
-		return false, "The Jeweller doesn't have that this year."
+		return false, "The Jeweler doesn't have that this year."
 	end
 	if life.age < 12 then
 		return false, "Age 12+"
@@ -1755,7 +1755,7 @@ function hooks.act(sim: any, life: any, what: string, payload: any): (any, strin
 		if not ok then
 			return nil, res
 		end
-		text, tone = string.format("The Jeweller wrapped up the %s for %s.", w.name, cash(res)), "good"
+		text, tone = string.format("The Jeweler wrapped up the %s for %s.", w.name, cash(res)), "good"
 	elseif what == "sell" then
 		if not w then
 			return nil, "Unknown item."
@@ -1764,7 +1764,7 @@ function hooks.act(sim: any, life: any, what: string, payload: any): (any, strin
 		if not pay then
 			return nil, why
 		end
-		text = string.format("The Jeweller bought the %s for %s.", w.name, cash(pay))
+		text = string.format("The Jeweler bought the %s for %s.", w.name, cash(pay))
 	elseif what == "best" then
 		local n = hooks.wearBest(sim, life)
 		if n == 0 then

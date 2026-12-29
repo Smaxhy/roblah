@@ -71,7 +71,7 @@ return {
 		text = "For three days the Association's investigators ask about the 'dungeon anomaly', and you answer everything but one thing. At the bottom, in the dark, something cold seemed to notice you, the way a person notices a moth. Then it let you go. Maybe it was the fear.",
 		when = { flags = { "sgho_on" } },
 		choices = {
-			{ label = "Tell the investigators about it", result = { sanity = 3, setFlags = { "sgho_told" }, schedule = { event = "sg_hol_03", inYears = 1 }, log = "They wrote 'post-traumatic perception' on the form and gave you a counsellor's number. That helped more than you expected." } },
+			{ label = "Tell the investigators about it", result = { sanity = 3, setFlags = { "sgho_told" }, schedule = { event = "sg_hol_03", inYears = 1 }, log = "They wrote 'post-traumatic perception' on the form and gave you a counselor's number. That helped more than you expected." } },
 			{ label = "Keep it to yourself", result = { sanity = -3, setFlags = { "sgho_secret" }, schedule = { event = "sg_hol_03", inYears = 1 }, log = "You told them about the hall, and the dark, and the people who didn't come back. You didn't tell them that part." } },
 		},
 	}),

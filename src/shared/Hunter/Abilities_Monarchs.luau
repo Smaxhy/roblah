@@ -175,11 +175,11 @@ reign("bulwark", {
 	{ "bastion_edge", "Edge of the Bastion", "Q", "slash", "A sweep of the great shield's edge.", { knock = 40, power = 1.3 } },
 	{ "last_wall_charge", "Charge of the Last Wall", "E", "dash", "Charge with a wall of light in front of you.", { range = 44, width = 12, guards = true, duration = 3 } },
 	{ "halo_wall", "Halo Wall", "R", "wall", "A ring of gold light around the whole front.", { duration = 12, power = 1.2 } },
-	{ "chains_of_light", "Gold Chains of Judgement", "R", "bind", "Chains of gold light spiral up and hold it fast.", { stun = 2.6, expose = true, duration = 8 } },
+	{ "chains_of_light", "Gold Chains of Judgment", "R", "bind", "Chains of gold light spiral up and hold it fast.", { stun = 2.6, expose = true, duration = 8 } },
 	{ "last_bastion", "The Last Bastion", "T", "dome", "A gold dome over everyone you can see.", { radius = 40, duration = 12, guardMul = 1.3 } },
 	{ "shield_host", "Host of Shields", "E", "legion", "Four sentinels of light stand guard beside you.", { army = 4, construct = { style = "sentinel", speed = 16, reach = 8 } } },
 	{ "bastion_city", "A Bastion Over the City", "G", "cataclysm", "A gold shield as wide as the district comes down. Friends heal under it. Monsters break.", { heals = true, healMul = 0.6, power = 1 } },
-	{ "judgement_wall", "Judgement of the Wall", "G", "shockwave", "Slam the shield down. Light floods the block.", { radius = 36, stun = 1.5, power = 1.3 } },
+	{ "judgement_wall", "Judgment of the Wall", "G", "shockwave", "Slam the shield down. Light floods the block.", { radius = 36, stun = 1.5, power = 1.3 } },
 })
 reign("tidewall", {
 	{ "undertow_strike", "Undertow Strike", "Q", "cone", "A heavy rush of water that drags them close.", { pull = true, power = 1.3 } },

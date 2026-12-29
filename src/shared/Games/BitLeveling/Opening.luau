@@ -122,7 +122,7 @@ function Opening.midGoal(life: any, cleared: number, sim: any): any
 	end
 	local e = W.EXAMS[grade + 1]
 	if e and grade < 2 and done > 0 and rep >= e.rep then
-		return { id = "licence" .. (grade + 1), text = "Take the " .. e.name .. " exam", why = e.line .. " It's at the Association: Jobs, then Licences.", reward = e.name }
+		return { id = "licence" .. (grade + 1), text = "Take the " .. e.name .. " exam", why = e.line .. " It's at the Association: Jobs, then Licenses.", reward = e.name }
 	end
 	if not work.sponsor and (W.repTier(rep)) >= 2 then
 		return { id = "sponsor", text = "Choose a sponsor", why = "People know your name. A sponsor pays on every job, and has a perk. Association, Jobs." }
@@ -575,9 +575,9 @@ function Opening.install(pack: any): any
 		if gates and not f.licensed and not (f.rd_licence_offered and age >= 20) then
 			local form = sim.pack.forms and sim.pack.forms[life.form or ""]
 			if ((form and form.hunterRank) or 0) < 1 then
-				return goal("licence", "Answer your Rank Day card", "Your rank is on it, and your Hunter licence comes with it.")
+				return goal("licence", "Answer your Rank Day card", "Your rank is on it, and your Hunter license comes with it.")
 			end
-			local g = goal("licence", "Get my Hunter licence", "Tap here. No exam, no fee. It opens the city, Gates, guilds and pay.")
+			local g = goal("licence", "Get my Hunter license", "Tap here. No exam, no fee. It opens the city, Gates, guilds and pay.")
 			g.action = "getLicence" -- (client/UI/NextGoal: the strip itself is the button)
 			return g
 		end

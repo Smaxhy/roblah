@@ -346,7 +346,7 @@ do
 		local line = {}
 		for _, slot in A.SLOTS do
 			local t = sums[slot]
-			table.insert(line, string.format("%s %.0f, %.0f to choose from, %.0f behaviours", slot, t.all / paths, t.left / paths, t.ways / paths))
+			table.insert(line, string.format("%s %.0f, %.0f to choose from, %.0f behaviors", slot, t.all / paths, t.left / paths, t.ways / paths))
 		end
 		print("        " .. class .. ": " .. table.concat(line, "; "))
 		check(#bad == 0, class .. ": no two alike (" .. paths .. " paths)", #bad .. ": " .. table.concat(bad, "; ", 1, math.min(6, #bad)))

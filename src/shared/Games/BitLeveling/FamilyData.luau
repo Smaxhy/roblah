@@ -52,7 +52,7 @@ D.UNDER = {
 	"{n} counted. You said 'five minutes' four hundred times this year.",
 	"{n} keeps your side of the table clear. There's a lot on the other side.",
 	"You and {n} learned one card game this year. {n} says you haven't.",
-	"The neighbours asked if you and {n} could laugh a bit more quietly.",
+	"The neighbors asked if you and {n} could laugh a bit more quietly.",
 }
 D.UNDER_COLD = {
 	"You and {n} barely speak at home any more.",
@@ -67,7 +67,7 @@ D.MEMORY = {
 	father = { "You slept on his chest all one winter. He didn't move.", "Your first word was 'no'. He was very proud.", "You held his thumb for the whole of a train ride." },
 	grandparent = { "You fell asleep on their coat, and they stood in the cold.", "You ate a whole jar of their plums and blamed the cat.", "You called them by the dog's name for a year." },
 	sibling = { "You broke their kite. It was an accident. It was.", "You took the blame for the window.", "You told them the moon was following them. They still check." },
-	partner = { "You ate the last dumpling and blamed the draught.", "You carried their boxes up five floors, the wrong five." },
+	partner = { "You ate the last dumpling and blamed the draft.", "You carried their boxes up five floors, the wrong five." },
 	child = { "You let go of the bike too early, and they didn't fall.", "You did all the voices. They remember all the voices." },
 	guardian = { "You turned up with one bag and asked where to put it.", "You ate three bowls and said you weren't hungry." },
 	parent = { "You asked if you could call them by their name. You still do.", "You fixed their radio. It only gets one station now." },
@@ -101,7 +101,7 @@ D.RAISED = RAISED
 D.WISHES = {
 	{ k = "school", text = "You, finishing school", ok = function(life, r) return life.age >= 7 and life.age <= 16 and RAISED[r.kind] end, met = function(life) return life.age >= 18 end, say = "{fy} framed your last school report. The frame cost more than the bag you carried it in." },
 	{ k = "quiet", text = "One whole year with no Gate in it", ok = function(life) return life.age >= 20 and life.flags.licensed == true end, met = function(life, _, f) return f.raids == 0 end, say = { "A whole year, and not one Gate. {fy} didn't say anything. {fy} baked.", "Not one Gate all year. {fy} has started sleeping with the window open.", "A year with no Gate in it. {fy} has put the radio back in the kitchen, and it plays music now." } },
-	{ k = "letter", text = "A better letter on your licence", ok = function(life) return life.flags.licensed == true and rankOf(life) >= 1 and rankOf(life) <= 4 end, met = function(life, r) return rankOf(life) > (r.fy.wN or 9) end, mark = rankOf, say = "{fy} got a better letter to talk about, and has been talking about it since Monday." },
+	{ k = "letter", text = "A better letter on your license", ok = function(life) return life.flags.licensed == true and rankOf(life) >= 1 and rankOf(life) <= 4 end, met = function(life, r) return rankOf(life) > (r.fy.wN or 9) end, mark = rankOf, say = "{fy} got a better letter to talk about, and has been talking about it since Monday." },
 	{ k = "door", text = "A front door that's yours", ok = function(life) return life.age >= 19 and not life.home and (life.flags.homeTier or 0) <= 0 end, met = function(life) return life.home ~= nil or (life.flags.homeTier or 0) >= 1 end, say = "{fy} came to see your front door. {fy} opened it and shut it eleven times." },
 	{ k = "debt", text = "You, owing nobody anything", ok = function(life) return life.loops ~= nil and (life.loops.debt or 0) > 0 end, met = function(life) return life.loops ~= nil and (life.loops.debt or 0) <= 0 end, say = "You owe nobody anything. {fy} slept till ten." },
 	{ k = "table", text = "Everybody at one table, once", ok = function(life) return living(life) >= 3 and life.age >= 14 end, met = function(life) return life.loops ~= nil and life.loops.bar.home >= 85 and living(life) >= 3 end, say = "One table, everybody at it, nobody shouting. {fy} went out to the hall for a minute, about the coats." },
@@ -150,7 +150,7 @@ D.KEEPS = {
 	thimble = { name = "The Thimble", gate = "crit", n = 0.03, does = "3% more of your blows land where it hurts", story = "'It's not about pushing hard,' they said. 'It's about where.'" },
 	gloves = { name = "The Work Glove", gate = "dmg", n = 0.03, does = "You hit 3% harder in Gates", story = "The left one. Nobody ever found the other. It fits you now. It never used to." },
 	-- (only ever from a life before this one: Family.inherit, life.fam.left)
-	licence = { name = "The Old Licence", life = "training", n = 0.04, does = "You learn 4% more from training", story = "The corner's been chewed. Somebody was very small, and very interested." },
+	licence = { name = "The Old License", life = "training", n = 0.04, does = "You learn 4% more from training", story = "The corner's been chewed. Somebody was very small, and very interested." },
 	song = { name = "The Music Box", gate = "skill", n = 0.03, does = "Your moves hit 3% harder", story = "It plays half of one song. You know the rest, and where to breathe." },
 }
 D.KEEP_ORDER = { "flask", "watch", "tin", "apron", "whistle", "notebook", "key", "thimble", "gloves", "song" }

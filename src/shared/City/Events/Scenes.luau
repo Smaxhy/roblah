@@ -57,7 +57,7 @@ return {
 			{
 				label = "Work out what's wrong",
 				clash = check("intelligence", "A machine with one loose part"),
-				win = { intelligence = 2, bond = { 7, 11 }, log = "It was the small spring. You found it. {rel} told the neighbours." },
+				win = { intelligence = 2, bond = { 7, 11 }, log = "It was the small spring. You found it. {rel} told the neighbors." },
 				lose = { intelligence = 1, bond = { 3, 6 }, log = "You took it apart very well. {rel} put it back." },
 			},
 			{ label = "Hold the lamp steady", result = { mind = 1, bond = { 5, 8 }, log = "An hour without moving. {rel} said that's most of any job." } },
@@ -151,7 +151,7 @@ return {
 			{
 				label = "Go and talk to them",
 				clash = check("charisma", "Rats who want an apology"),
-				win = { charisma = 1, bond = { 9, 13 }, log = "You apologised so well they forgot what for. {rel} is still not sure how." },
+				win = { charisma = 1, bond = { 9, 13 }, log = "You apologized so well they forgot what for. {rel} is still not sure how." },
 				lose = { money = { -12, -6 }, bond = { 4, 7 }, log = "The apology cost extra. You paid it." },
 			},
 			{

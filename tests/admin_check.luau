@@ -284,7 +284,7 @@ do
 	unpend()
 	life.form = "hunter_b"
 	res = admin({ op = "licenceDay" })
-	check(res.ok and life.pending == "rd_licence" and not life.flags.licensed, "Licence Day: the letter is up", tostring(res.error) .. " " .. tostring(life.pending))
+	check(res.ok and life.pending == "rd_licence" and not life.flags.licensed, "License Day: the letter is up", tostring(res.error) .. " " .. tostring(life.pending))
 	unpend()
 	life.flags.licensed = true
 

@@ -422,7 +422,7 @@ do
 	end
 	check(#none == 0, lives .. " lives had their stories", first(none))
 	check(#crowd == 0, "never crowded into one year", first(crowd))
-	check(#fights == 0, "nobody without a licence is sent in to fight", first(fights))
+	check(#fights == 0, "nobody without a license is sent in to fight", first(fights))
 	check(#ms.DATA < 12 or #again == 0, "none of the last three lives' stories comes again", first(again))
 end
 

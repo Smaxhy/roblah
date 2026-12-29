@@ -2188,7 +2188,7 @@ end
 local function buildRailCities()
     table.clear(Map.routes)
     railCity("Taipei",V(3600,0,-3600),Color3.fromRGB(189,147,250),"Orchid atrium and reflecting garden","garden")
-    railCity("Busan",V(3600,0,0),Color3.fromRGB(66,196,192),"Harbour walk and suspension bridge","port")
+    railCity("Busan",V(3600,0,0),Color3.fromRGB(66,196,192),"Harbor walk and suspension bridge","port")
     railCity("Tokyo",V(-3600,0,0),Color3.fromRGB(244,111,135),"Lantern street and elevated rail","rail")
     railCity("New York",V(0,0,3600),Color3.fromRGB(235,168,75),"Brick towers and rooftop runs","brick")
     railCity("Singapore",V(0,0,-3600),Color3.fromRGB(54,232,224),"Solar plaza and sky bridges","future")

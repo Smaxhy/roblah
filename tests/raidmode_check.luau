@@ -123,13 +123,13 @@ do
 			end
 		end
 	end
-	check(#missing == 0, "every rank has a roster raid, a guild raid and a licence card" .. (if #missing > 0 then ": " .. table.concat(missing, ", ") else ""))
+	check(#missing == 0, "every rank has a roster raid, a guild raid and a license card" .. (if #missing > 0 then ": " .. table.concat(missing, ", ") else ""))
 	local cfg = HW.config(pack)
 	local free = hunter(11, 3, 0.4, "freelance_hunter")
 	local guild = hunter(12, 3, 0.4, "guild_hunter")
 	local own = hunter(13, 3, 0.4, nil)
 	own.flags.sgg_own = true
-	check(cfg.affiliation(sim, free) == "roster" and cfg.affiliation(sim, guild) == "guild" and cfg.affiliation(sim, own) == "own", "a freelancer signs the roster, a guild's Hunter is on its strike list, a guild master buys licences")
+	check(cfg.affiliation(sim, free) == "roster" and cfg.affiliation(sim, guild) == "guild" and cfg.affiliation(sim, own) == "own", "a freelancer signs the roster, a guild's Hunter is on its strike list, a guild master buys licenses")
 	-- the world's own year gives each the right card
 	local got = { roster = 0, guild = 0, own = 0, wrong = 0 }
 	for i, life in { free, guild, own } do
@@ -148,12 +148,12 @@ do
 			end
 		end
 	end
-	check(got.roster > 0 and got.guild > 0 and got.own > 0 and got.wrong == 0, string.format("over sixty years each, the world calls them by their own card (%d roster, %d guild, %d licence, %d wrong)", got.roster, got.guild, got.own, got.wrong))
+	check(got.roster > 0 and got.guild > 0 and got.own > 0 and got.wrong == 0, string.format("over sixty years each, the world calls them by their own card (%d roster, %d guild, %d license, %d wrong)", got.roster, got.guild, got.own, got.wrong))
 	local life = hunter(14, 3, 0.4, nil)
 	life.flags.sgg_own = true
 	local id = card(life, "hw_raid_", 3, "_own")
 	local v = sim:view(life)
-	check(life.pending == id and v.pending and string.find(v.pending.text, "million", 1, true) ~= nil and not string.find(v.pending.text, "{", 1, true), "a licence card says what the licence costs")
+	check(life.pending == id and v.pending and string.find(v.pending.text, "million", 1, true) ~= nil and not string.find(v.pending.text, "{", 1, true), "a license card says what the license costs")
 end
 
 -- 2. nobody picks a way of fighting
@@ -398,7 +398,7 @@ do
 			end
 		end
 	end
-	check(offered == 3 and #wrongly == 0, "the roster desk, the guild's strike list and the licence desk are each open to their own Hunters only" .. (if #wrongly > 0 then ": " .. table.concat(wrongly, "; ") else ""))
+	check(offered == 3 and #wrongly == 0, "the roster desk, the guild's strike list and the license desk are each open to their own Hunters only" .. (if #wrongly > 0 then ": " .. table.concat(wrongly, "; ") else ""))
 	local up, right, strange, upRank, total = 0, 0, 0, 0, 0
 	for i, k in kinds do
 		for seed = 1, 30 do
@@ -446,4 +446,4 @@ if failures > 0 then
 	print(string.format("\n%d check(s) failed.", failures))
 	process.exit(1)
 end
-print("\nRaids hold: a licence, a roster or a call; you go in; it plays out; you push on or pull out.")
+print("\nRaids hold: a license, a roster or a call; you go in; it plays out; you push on or pull out.")

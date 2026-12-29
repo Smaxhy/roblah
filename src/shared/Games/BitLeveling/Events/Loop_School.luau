@@ -38,7 +38,7 @@ return {
 		{ "Learn the king's lines as well", "On the night he forgot the second one. The horse told him. Nobody minded. They thought it was that sort of a play.", { intelligence = 2, work = 2, home = -2 } },
 		{ "Wave the tail at everyone from home", "They'd come to see you, and they couldn't. Then the tail went round and round and round, and they knew.", { home = 4, work = -3 } },
 	}),
-	c("lls_read", { 6, 8 }, "The Yellow Books", "school", "The class reads by colour. Red is easy. Yellow is hard. Your friend is on red. The teacher says you can move up to yellow, at the other table, by the window.", {
+	c("lls_read", { 6, 8 }, "The Yellow Books", "school", "The class reads by color. Red is easy. Yellow is hard. Your friend is on red. The teacher says you can move up to yellow, at the other table, by the window.", {
 		{ "Move to the yellow table", "The books had whole chapters. The window looked straight at the red table, where they were laughing about something.", { work = 7, intelligence = 1, relationBond = { kind = "friend", amount = -6 } } },
 		{ "Stay with your friend", "You read every red book twice, in funny voices. The teacher sighed, and let you.", { work = -3, charisma = 1 } },
 		{ "Ask to take yellow books home", "One a week, in a plastic bag. You read them under the blanket with a torch and yawned at everybody.", { work = 4, vitality = -1 } },
@@ -58,7 +58,7 @@ return {
 		{ "Hum along", "You got moved to the back. Together. The back row had never been so good.", { work = -4, charisma = 2 } },
 		{ "Ask what the song is", "It was what his gran sang. She'd lost the words. You found them in the library, and wrote them out for her.", { intelligence = 1, home = 2, time = -1 } },
 	}),
-	c("lls_copy", { 9, 13 }, "Can I See Yours?", "school", "Ten minutes before the bell, {llPal} hasn't done the maths. {llPal} was up all night with a sick cat. That's true, you heard it through the phone.", {
+	c("lls_copy", { 9, 13 }, "Can I See Yours?", "school", "Ten minutes before the bell, {llPal} hasn't done the math. {llPal} was up all night with a sick cat. That's true, you heard it through the phone.", {
 		{ "Let {llPal} copy", "You both got nine out of ten, with the same one wrong. The teacher noticed the same one.", { work = -3, relationBond = { kind = "friend", amount = 8 } } },
 		{ "Explain it, fast", "You got through half of it. It turns out you only really know a thing when you've said it out loud to someone panicking.", { work = 3, relationBond = { kind = "friend", amount = 3 }, time = -1 } },
 		{ "Say no", "You were right. It didn't feel like being right usually feels. The cat got better on its own.", { work = 4, relationBond = { kind = "friend", amount = -8 } } },
@@ -76,7 +76,7 @@ return {
 	c("lls_job", { 13, 16 }, "Saturday Shop", "market", "The corner shop needs somebody on Saturdays. It's stacking, sweeping, and being told where the beans go. It's your own money. It's also the only morning you ever have.", {
 		{ "Take it", "You know where the beans go. You know who buys one egg. You bought your own shoes that winter, and walked differently in them.", { money = 2, work = -4, charisma = 1 } },
 		{ "Use the mornings to catch up", "It was very quiet in the library on Saturdays. The librarian started keeping the chair by the heater for you.", { work = 7 } },
-		{ "Sleep", "You'd forgotten what it was like. You grew two centimetres by April.", { body = 6, vitality = 2 } },
+		{ "Sleep", "You'd forgotten what it was like. You grew two centimeters by April.", { body = 6, vitality = 2 } },
 	}),
 	c("lls_cheat", { 13, 17 }, "The Photograph", "school", "Somebody has a picture of Friday's paper. It's going round the back rows for nothing. 'It isn't stealing,' they say. 'It was just lying there.'", {
 		{ "Look at it", "You got ninety-four. You'd have got sixty. For weeks you waited for somebody to say so, and nobody did, and that was worse.", { work = 6, home = -3, willpower = -1 } },
@@ -108,7 +108,7 @@ return {
 	}),
 	-- (its answer goes in at 18: life.loops.marks is written when it's dealt)
 	c("lls_results", { 18, 19 }, "The Envelope", "home", "It's thin. You were told thick was good. Your name is {llMarks}. {llKin} is pretending to clean a window that was clean already. 'Well?' says the window.", {
-		{ "Go to university", "You got a room with a sink in it and a neighbour who sings. {llKin} waved until the train was a dot.", { means = -2, home = -5, setFlags = { "ll_student" }, schedule = { event = "lls_uni", inYears = 1 } }, { min = { intelligence = 35 } }, "Three years. It opens the desks." },
+		{ "Go to university", "You got a room with a sink in it and a neighbor who sings. {llKin} waved until the train was a dot.", { means = -2, home = -5, setFlags = { "ll_student" }, schedule = { event = "lls_uni", inYears = 1 } }, { min = { intelligence = 35 } }, "Three years. It opens the desks." },
 		{ "Get to work", "You had a pay slip by the end of the month. You kept the first one. It's still in a book somewhere.", { money = 6, work = 3, setFlags = { "ll_worker" } } },
 		{ "Take the year to look around", "You did eleven things. You were bad at eight. {llKin} wrote the other three on the fridge.", { luck = 3, charisma = 1, home = 3 } },
 	}, { prio = 50 }),

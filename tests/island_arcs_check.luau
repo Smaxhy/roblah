@@ -150,7 +150,7 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		{ "the travel desk", hana.call("hwWorldTravel", { to = "saltwind" }) }, { "the travel desk (Jeju)", hana.call("hwWorldTravel", { to = "jeju" }) },
 		{ "the taxi", hana.call("hwTravel", { to = "jeju" }) }, { "the taxi (Saltwind)", hana.call("hwTravel", { to = "saltwind" }) },
 		{ "the call's own button", hana.call("hwArcJoin", { arc = "jeju" }) }, { "the city line", hana.call("hwTrain", { to = "Jeju" }) }, { "the city line (Saltwind)", hana.call("hwTrain", { to = "Saltwind" }) },
-		{ "the harbour's gangway", R.harbor.use(hana.p) },
+		{ "the harbor's gangway", R.harbor.use(hana.p) },
 	}
 	local leaks = {}
 	for _, r in routes do
@@ -164,7 +164,7 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	for _, s in hana.call("hwTravel", { list = true }).stops do
 		taxi[s.id] = s
 	end
-	check(taxi.jeju and taxi.jeju.closed and taxi.saltwind and taxi.saltwind.closed and taxi.ferry ~= nil, "the taxi's list shows both closed, and goes to the Ferry Harbour")
+	check(taxi.jeju and taxi.jeju.closed and taxi.saltwind and taxi.saltwind.closed and taxi.ferry ~= nil, "the taxi's list shows both closed, and goes to the Ferry Harbor")
 	check(Map.stops.Jeju == nil and Map.stops.Saltwind == nil, "no station stands there")
 	-- flight, or any other way out there: brought back
 	local site = R.can and Vector3.new(-4300, 40, 4900)
@@ -205,7 +205,7 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	goTo(t0 - C.signs + 60)
 	t.wait(3)
 	check(string.find(desk(), "SALTWIND ISLAND", 1, true) and  string.find(desk(), "LEAVE IN 59 MINUTES", 1, true), "an hour before: every travel desk in the city counts it down: " .. string.gsub(desk(), "\n", " / "))
-	check(#t.named("ReliefStores") == 1, "and the stores begin to pile up at the harbour")
+	check(#t.named("ReliefStores") == 1, "and the stores begin to pile up at the harbor")
 	goTo(t0 - 45 * 60 + 2)
 	t.wait(3)
 	check(string.find(desk(), "LEAVE IN 45 MINUTES", 1, true) ~= nil and #t.named("ReliefStores") == 1, "and it goes down by the minute", desk())
@@ -215,7 +215,7 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	local m1 = t.mark()
 	goTo(t0 - C.build + 5)
 	t.wait(3)
-	check(R.run and R.run.arc == first and #t.named("ReliefForce") == 1, "half an hour before: the harbour fills")
+	check(R.run and R.run.arc == first and #t.named("ReliefForce") == 1, "half an hour before: the harbor fills")
 	check(t.said(ari.p, m1, "relief force sails for Saltwind in half an hour"), "the news says so to everyone")
 	local folder = t.h.dm:GetService("ReplicatedStorage"):FindFirstChild("BitLevelingCity")
 	check(folder == nil or folder:GetAttribute("IslandPhase") == "build", "the clients have the countdown's numbers")
@@ -269,12 +269,12 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	local r2 = jun.call("hwTravel", { to = "saltwind" })
 	check(r2.ok and T.where(jun.p) == "Saltwind Island", "Jun takes the same boat from the taxi", r2.error)
 
-	check(#t.fxTo(bo.p, "arcCall", m2) == 1 and t.fxTo(bo.p, "arcCall", m2)[1].arcCall.join == "harbour", "a D-rank is asked to the harbour instead")
+	check(#t.fxTo(bo.p, "arcCall", m2) == 1 and t.fxTo(bo.p, "arcCall", m2)[1].arcCall.join == "harbour", "a D-rank is asked to the harbor instead")
 	local rb = bo.call("hwArcJoin", { arc = "saltwind" })
 	check(rb.ok == false and string.find(rb.error, "S-rank", 1, true) ~= nil and not A.onIsland(t.rootPos(bo.p)), "and can't sail: " .. tostring(rb.error))
 	do
 		local duty = R.duty
-		check(bo.call("hwArcJoin", { arc = "harbour" }).ok and #t.named("Duty_wounded") == 1, "he goes to the harbour, by his own press")
+		check(bo.call("hwArcJoin", { arc = "harbour" }).ok and #t.named("Duty_wounded") == 1, "he goes to the harbor, by his own press")
 		local function go(name: string): boolean
 			local th = duty.things[name]
 			t.put(bo.p, th.at + Vector3.new(2, 2, 0))
@@ -639,7 +639,7 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	for _, mk in A.marks do
 		stone = stone or mk.kind == "saltwind"
 	end
-	check(stone and chest ~= nil, "a stone stands at the harbour for it")
+	check(stone and chest ~= nil, "a stone stands at the harbor for it")
 	-- one leaves by the boat, two stay to the end
 	R.home(jun.p)
 	check(not A.onIsland(t.rootPos(jun.p)), "Jun sails back when he likes")
@@ -884,7 +884,7 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 			check(Best.record("saltwind", { score = res.score - 5, words = "less" }, 3) == false and hana.session.profile.Data.islandBest.saltwind >= res.score, "a worse one doesn't replace it, and Hana's own best is on her record")
 			t.wait(12)
 			local board = R.harbor.rows[1].list.saltwind.when.Text
-			check(R.run ~= nil or string.find(board, "Best so far", 1, true) ~= nil, "the harbour's board says what there is to beat", board)
+			check(R.run ~= nil or string.find(board, "Best so far", 1, true) ~= nil, "the harbor's board says what there is to beat", board)
 		end
 	end
 	E.start("islandEnd")

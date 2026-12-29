@@ -1019,7 +1019,7 @@ pack.origins = {
 		flags = { "fixer_blood", "knows_fixers" },
 		household = {
 			business = "office",
-			owns = { "the {office} Office: a two-room Fixer Office in the Backstreets, with a licence on the wall and a sign older than your parents", "the {office} Office: two rooms above a cobbler's, a long coat on the hook, and contracts pinned to the door" },
+			owns = { "the {office} Office: a two-room Fixer Office in the Backstreets, with a license on the wall and a sign older than your parents", "the {office} Office: two rooms above a cobbler's, a long coat on the hook, and contracts pinned to the door" },
 			jobs = {
 				mother = { { "Fixer, Grade 7", "runs the {office} Office and takes the contracts nobody else will" }, { "Fixer, Grade 6", "is the {office} Office's best Fixer, and on most nights its only one" } },
 				father = { { "Fixer, Grade 8", "keeps the {office} Office's books, and a blade behind the door" }, { "retired Fixer", "was a Fixer until his knee went; now he answers the {office} Office's door" } },
@@ -1106,7 +1106,7 @@ pack.origins = {
 		household = {
 			owns = { "nothing on paper: a shed on the District 19 border, and your parents' real names, which they don't use" },
 			jobs = {
-				mother = { { "day labourer", "picked rice for the Court before she ran; now she takes any work that pays in cash" } },
+				mother = { { "day laborer", "picked rice for the Court before she ran; now she takes any work that pays in cash" } },
 				father = { { "porter", "carries loads for anyone who doesn't ask for papers" } },
 			},
 		},
@@ -1222,7 +1222,7 @@ end
 
 -- names for the family business ("the Lantern Office", "Lantern Noodles")
 pack.officeNames = {
-	"Lantern", "Brass Hinge", "Seven Locks", "Low Lamp", "Grey Heron", "Kettle", "Long Coat", "Iron Kite",
+	"Lantern", "Brass Hinge", "Seven Locks", "Low Lamp", "Gray Heron", "Kettle", "Long Coat", "Iron Kite",
 	"Ninth Hour", "Saltwork", "Crow's Bell", "Half Moon", "Copper Gate", "Red Thread", "Stone Step", "Night Owl",
 	"Wren", "Cinder", "Old Pier", "Tall Window",
 }
@@ -1877,7 +1877,7 @@ end
 -- AN OFFICE OF YOUR OWN (Engine/Renown.luau): its size is its rank. It pays by the year.
 pack.offices = {
 	sizes = {
-		{ name = "a one-person Office", desc = "One licence on the wall, one desk, one Fixer: you.", income = 90, renown = 2 },
+		{ name = "a one-person Office", desc = "One license on the wall, one desk, one Fixer: you.", income = 90, renown = 2 },
 		{ name = "a small Office", desc = "Three Fixers and a back room. Clients come back.", income = 220, renown = 3 },
 		{ name = "a known Office", desc = "Eight Fixers, two floors, and a name that gets you past a checkpoint.", income = 480, renown = 5 },
 		{ name = "a big Office", desc = "Twenty Fixers and a waiting list. Syndicates negotiate instead of threatening.", income = 950, renown = 8 },
@@ -1911,10 +1911,10 @@ pack.offices = {
 		[9] = { wage = 60, earn = 110 },
 	},
 	buildings = {
-		{ id = "room", name = "a rented room", desc = "One room over a noodle shop, the licence on the wall.", price = 0, crew = 2, income = 1.0 },
+		{ id = "room", name = "a rented room", desc = "One room over a noodle shop, the license on the wall.", price = 0, crew = 2, income = 1.0 },
 		{ id = "storefront", name = "a storefront", desc = "A street door with your name on the glass, a waiting bench and a back room.", price = 12000, crew = 5, income = 1.25 },
 		{ id = "floor", name = "a whole floor", desc = "A floor of an old block: desks, a briefing room, space to grow into.", price = 45000, crew = 10, income = 1.5, minSize = 2 },
-		{ id = "block", name = "a building of your own", desc = "Five storeys with your sign on the roof. Clients wait in the lobby now.", price = 160000, crew = 20, income = 1.9, minSize = 3 },
+		{ id = "block", name = "a building of your own", desc = "Five floors with your sign on the roof. Clients wait in the lobby now.", price = 160000, crew = 20, income = 1.9, minSize = 3 },
 		{ id = "tower", name = "a tower by the Nest", desc = "Glass and steel at the edge of the Nest, a guard at the door and a view of every District.", price = 600000, crew = 40, income = 2.5, minSize = 4, minRenown = 5 },
 	},
 	rooms = {
@@ -2413,7 +2413,7 @@ pack.endings = {
 -- what happened to someone you lost, when "died" is the wrong word (killRelation = { kind, fate })
 pack.relationFates = {
 	book = { short = "a book in the Library", line = "Your {label}, {first}, is a book in the Library now." },
-	erased = { short = "erased", line = "Your {label}, {first}, was erased. The neighbours have stopped saying the name." },
+	erased = { short = "erased", line = "Your {label}, {first}, was erased. The neighbors have stopped saying the name." },
 	swept = { short = "taken by the Night", line = "Your {label}, {first}, was out after 3:13. Nobody came home." },
 }
 

@@ -1350,7 +1350,7 @@ function Red.install(C: any): any
 			end
 			flagLives("won", both)
 			cue("dawn", pos)
-			say(if both then "Both of them are dead. The red goes out of the sky, and the forest is only a forest." else "The horns stop. You lived. In the east the sky turns grey, and there is a Gate in it.", "party")
+			say(if both then "Both of them are dead. The red goes out of the sky, and the forest is only a forest." else "The horns stop. You lived. In the east the sky turns gray, and there is a Gate in it.", "party")
 			pcall(C.spawnChest, inst, onGround(pos + V(10, 0, -6)), onGround(pos + V(10, 0, -6)).Y, true, if both then "red" else nil)
 			C.rewardCrystals(inst, pos, if both then 6 else 3, onGround(pos).Y)
 			C.finish(inst, "won")

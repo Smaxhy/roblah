@@ -137,7 +137,7 @@ return {
 				label = "Fight it at the tax office",
 				hint = "Mental Strength check: a full day in the queue, and the right forms.",
 				clash = { stat = "mind", foe = "The tax office", coins = 2, base = 4, coinPower = 3 },
-				win = { mind = 2, sanity = 2, log = "You spent a whole day in the queue and found the clerk who could explain that nothing taxed at any rate is still nothing. She cancelled the notice. She also said, very quietly, that you were the first person to ask that year." },
+				win = { mind = 2, sanity = 2, log = "You spent a whole day in the queue and found the clerk who could explain that nothing taxed at any rate is still nothing. She canceled the notice. She also said, very quietly, that you were the first person to ask that year." },
 				lose = { money = { -80, -40 }, sanity = -3, log = "You spent a whole day in the queue and came out owing a fee for the appeal, and a smaller tax on nothing. You framed the notice. It was the only thing your great-aunt ever left you." },
 			},
 			{

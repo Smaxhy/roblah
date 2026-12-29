@@ -166,7 +166,7 @@ return {
 		},
 		beats = {
 			enter = {
-				{ who = "{ally}", line = "This was the harbour market. The water came up in an hour.", tone = "party" },
+				{ who = "{ally}", line = "This was the harbor market. The water came up in an hour.", tone = "party" },
 				{ who = "{you}", line = "Then it goes back down when she does." },
 			},
 			room = {
@@ -288,7 +288,7 @@ return {
 			cleared = { [1] = { { who = "{ally2}", line = "Crater's up ahead. The ground's shaking.", tone = "party" } } },
 			boss = { { who = "{boss}", line = "*a roar like a mountain falling*", tone = "boss" } },
 			phase = { [2] = { { who = "{ally}", line = "It's cracking open! Stay out of the glow!", tone = "party" } } },
-			won = { { who = "{ally}", line = "It's cooling. It's going grey. We did it!", tone = "party" } },
+			won = { { who = "{ally}", line = "It's cooling. It's going gray. We did it!", tone = "party" } },
 			lost = { { who = "{ally}", line = "Back down the road! Go!", tone = "party" } },
 			fled = { { who = "{ally2}", line = "Off the mountain! The local teams are holding the town.", tone = "party" } },
 		},

@@ -269,7 +269,7 @@ add(K.story("npc_yuri_bang", {
 	},
 	{
 		key = "5k", title = "Bigger Than Ever",
-		text = "<N>'s face is on a billboard in Gangnam, forty metres high. Gold Thread renewed her for three years. She doesn't answer your messages any more, or she answers them with stickers. Sometimes, late, she sends one line: 'Do you still have the true version?'",
+		text = "<N>'s face is on a billboard in Gangnam, forty meters high. Gold Thread renewed her for three years. She doesn't answer your messages any more, or she answers them with stickers. Sometimes, late, she sends one line: 'Do you still have the true version?'",
 		choices = {
 			{ label = "Tell her you'd watch it", result = { close = true, sanity = 2, log = "She sent a file, then deleted it from her end. You still have it. So does she." } },
 			{ label = "Let it go", result = { cold = true, log = "You stopped answering the stickers. She stopped sending them." } },
@@ -398,7 +398,7 @@ add(K.story("npc_taemin_jang", {
 	{
 		key = "4", title = "Stunt Work",
 		text = "<N> has hung up the greatsword, or says he has. He teaches safety at a film studio now: how to fall off a building, how to take a hit for the camera. He calls it 'the most dangerous job I've ever had', which means he loves it.",
-		result = { sanity = 5, close = true, log = "He sent you a clip of himself falling off a three-storey set onto a crash mat, perfectly. Under it he'd written: 'Still standing. Thanks.'" },
+		result = { sanity = 5, close = true, log = "He sent you a clip of himself falling off a three-story set onto a crash mat, perfectly. Under it he'd written: 'Still standing. Thanks.'" },
 	},
 }, { after = {
 	text = "A film crew is shooting in the street, and the stuntman falls off a second-floor balcony onto a mat as if it's nothing, three times, perfectly. Between takes he eats something very spicy and complains about the safety briefing.",
@@ -426,7 +426,7 @@ add(K.story("npc_dahye_kwon", {
 			{ label = "Tell her to tell Kanghyun first", clash = chk("charisma", 2, 8, 3, "Six years of hiding"),
 				win = { close = true, setFlags = { "@told" }, next = { "3", 1 }, log = "She told him that night. He listened to all of it and then said, 'I know. I've always known. I hired you anyway.' She cried in front of someone for the first time in years." },
 				lose = { next = { "3", 1 }, log = "She couldn't. 'Not him,' she said. 'Anyone but him.'" } },
-			{ label = "Go to the car park with her", result = { close = true, next = { "3", 1 }, log = "You stood beside her while three people she used to work for explained the job. You memorised their faces. So did she, again." } },
+			{ label = "Go to the car park with her", result = { close = true, next = { "3", 1 }, log = "You stood beside her while three people she used to work for explained the job. You memorized their faces. So did she, again." } },
 		},
 	},
 	{
@@ -459,7 +459,7 @@ add(K.story("npc_yeonwoo_han", {
 		choices = {
 			{ label = "Go and get them", result = { close = true, charisma = 1, setFlags = { "@trusted" }, next = "2", log = "Minkyu wanted to know if you were a Hunter. Seojun drew you a dragon on a napkin. <N> got home at seven and hugged all three of you at once." } },
 			{ label = "You can't, but you find someone who can", clash = chk("charisma", 2, 5, 3, "A Tuesday afternoon"),
-				win = { next = "2", log = "You called a neighbour, who called the school, who kept them in the library with biscuits. <N> was grateful. She didn't ask you again." },
+				win = { next = "2", log = "You called a neighbor, who called the school, who kept them in the library with biscuits. <N> was grateful. She didn't ask you again." },
 				lose = { cold = true, next = "2", log = "They waited at the gate for an hour with a teacher. <N> didn't say anything. She didn't have to." } },
 		},
 	},

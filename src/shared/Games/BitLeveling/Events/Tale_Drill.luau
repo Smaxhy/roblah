@@ -57,7 +57,7 @@ return {
 		play = { kind = "hands", how = "hold", stat = "strength", level = 2, seconds = 9, skin = "door", line = "Push when it pushes. Rest when it doesn't.", button = "Hold", ends = { good = 1, fair = 2, poor = 3 } },
 		choices = {
 			{ label = "The door held", result = { strength = 2, sanity = -1, log = "It pushed nine times. You counted. The tenth time it was a Hunter, on her way in. 'You can let go now,' she said. You couldn't, for a bit.", page = "You held a door shut until the Hunters came.", setFlags = { "tl_drill_held" } } },
-			{ label = "It held, just about", result = { strength = 1, sanity = -3, log = "A long grey arm came round the edge, and felt about on the wall like somebody looking for the light. You held on. The Hunters came down the stairs four at a time.", page = "You held a door nearly shut until the Hunters came.", setFlags = { "tl_drill_held" } } },
+			{ label = "It held, just about", result = { strength = 1, sanity = -3, log = "A long gray arm came round the edge, and felt about on the wall like somebody looking for the light. You held on. The Hunters came down the stairs four at a time.", page = "You held a door nearly shut until the Hunters came.", setFlags = { "tl_drill_held" } } },
 			{ label = "The door gave way", result = { willpower = 2, vitality = -3, log = "The door won. You went down half a flight with it on top of you, which turned out to be the best place to be. 'Who's under the door?' said a Hunter. You put your good hand up.", page = "You held a door as long as you could. Then you were under it.", setFlags = { "tl_drill_arm" } } },
 		},
 	}),
@@ -92,11 +92,11 @@ return {
 	T.card({
 		id = "tl_drill_tak", art = "park",
 		title = "The Height of Lamp Hill",
-		text = "Mr. Tak has a stick now, and a flask, and a bench at the bottom of Lamp Hill. 'Two hundred and sixty-two metres,' he says, before you've even sat down. 'I've taught it for thirty years. I've never been up it.'",
+		text = "Mr. Tak has a stick now, and a flask, and a bench at the bottom of Lamp Hill. 'Two hundred and sixty-two meters,' he says, before you've even sat down. 'I've taught it for thirty years. I've never been up it.'",
 		choices = {
-			{ label = "Carry him up", result = { strength = 2, vitality = -2, sanity = 3, log = "It took two hours and nine rests. He told you about the rock the whole way, and it was interesting, which annoyed you both. At the top he didn't say anything at all. Then he said, 'Two hundred and sixty-three.'", page = "You carried Mr. Tak to the top of Lamp Hill. It's a metre higher than the books say.", setFlags = { "tl_drill_top", "tl_k_flask" } } },
+			{ label = "Carry him up", result = { strength = 2, vitality = -2, sanity = 3, log = "It took two hours and nine rests. He told you about the rock the whole way, and it was interesting, which annoyed you both. At the top he didn't say anything at all. Then he said, 'Two hundred and sixty-three.'", page = "You carried Mr. Tak to the top of Lamp Hill. It's a meter higher than the books say.", setFlags = { "tl_drill_top", "tl_k_flask" } } },
 			{ label = "Ring him from the top", result = { willpower = 1, sanity = 2, log = "You went up by yourself and told him what you could see. He knew every roof. 'Left a bit,' he said. 'That's the school. Is there a light on?' There was. You stayed on the phone till it went dark.", page = "You climbed Lamp Hill for Mr. Tak, and told him what was there.", setFlags = { "tl_drill_top" } } },
-			{ label = "'It's only a hill, sir.'", result = { willpower = 1, charisma = -1, sanity = -2, log = "'Yes,' said Mr. Tak. 'I suppose it is.' He screwed the lid back on his flask, very carefully. It's still two hundred and sixty-two metres. You looked it up, and you didn't know why.", page = "You told Mr. Tak that it was only a hill." } },
+			{ label = "'It's only a hill, sir.'", result = { willpower = 1, charisma = -1, sanity = -2, log = "'Yes,' said Mr. Tak. 'I suppose it is.' He screwed the lid back on his flask, very carefully. It's still two hundred and sixty-two meters. You looked it up, and you didn't know why.", page = "You told Mr. Tak that it was only a hill." } },
 		},
 	}),
 	T.card({

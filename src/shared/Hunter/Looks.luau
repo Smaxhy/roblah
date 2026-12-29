@@ -49,7 +49,7 @@ Looks.PALETTE = {
 	-- (metals that read as metal: silver plate looked white under the sun)
 	{ id = "gunmetal", name = "Gunmetal", color = { 66, 70, 80 } },
 	{ id = "steel", name = "Steel", color = { 124, 130, 142 } },
-	{ id = "ash", name = "Ash Grey", color = { 150, 152, 158 } },
+	{ id = "ash", name = "Ash Gray", color = { 150, 152, 158 } },
 	{ id = "silver", name = "Silver", color = { 196, 200, 208 } },
 	{ id = "white", name = "White", color = { 236, 236, 232 } },
 	{ id = "ivory", name = "Ivory", color = { 240, 230, 206 } },
@@ -105,7 +105,7 @@ Looks.HAIR_DYES = {
 	{ id = "honey", name = "Honey", color = { 178, 118, 58 } },
 	{ id = "ginger", name = "Ginger", color = { 206, 98, 40 } },
 	{ id = "platinum", name = "Platinum", color = { 236, 228, 206 } },
-	{ id = "smoke", name = "Smoke Grey", color = { 108, 112, 124 } },
+	{ id = "smoke", name = "Smoke Gray", color = { 108, 112, 124 } },
 	{ id = "wine", name = "Burgundy", color = { 104, 24, 48 } },
 	{ id = "rose", name = "Rose", color = { 214, 86, 122 } },
 	{ id = "lilac", name = "Lilac", color = { 184, 160, 222 } },
@@ -117,7 +117,7 @@ Looks.HAIR_DYES = {
 }
 -- a second colour, and where it goes (Hunter/Garb.tintAt)
 Looks.HAIR_TINTS = {
-	{ id = "none", name = "One colour" },
+	{ id = "none", name = "One color" },
 	{ id = "tips", name = "Dyed tips" },
 	{ id = "fade", name = "Fading to the ends" },
 	{ id = "streaks", name = "Streaks" },
@@ -414,9 +414,9 @@ Looks.BEARD = {
 	{ id = "none", name = "Clean shaven" },
 	{ id = "full", name = "Full Beard" },
 	{ id = "boxed", name = "Short Boxed Beard" },
-	{ id = "moustache", name = "Moustache" },
+	{ id = "moustache", name = "Mustache" },
 	{ id = "goatee", name = "Goatee" },
-	{ id = "chops", name = "Moustache and Chops" },
+	{ id = "chops", name = "Mustache and Chops" },
 }
 Looks.EYES = {
 	{ id = "brown", name = "Brown", color = { 132, 80, 46 } },
@@ -436,7 +436,7 @@ Looks.EYES = {
 	{ id = "pink", name = "Pink", color = { 250, 150, 190 } },
 	{ id = "crimson", name = "Crimson", color = { 212, 44, 56 } },
 	{ id = "ember", name = "Ember", color = { 240, 104, 40 } },
-	{ id = "grey", name = "Grey", color = { 146, 154, 168 } },
+	{ id = "grey", name = "Gray", color = { 146, 154, 168 } },
 	{ id = "silver", name = "Silver", color = { 208, 216, 230 } },
 }
 -- the other eye's: the same, or a colour of its own
@@ -481,7 +481,7 @@ Looks.TOPS = {
 	{ id = "hoodie", name = "Hoodie", group = "Everyday", civ = true, cls = "assassin", sleeves = "long", hood = true, pocket = true, strings = true },
 	{ id = "sleeveless_hoodie", name = "Sleeveless Hoodie", group = "Everyday", civ = true, sleeves = "none", hood = true, pocket = true },
 	{ id = "tracksuit", name = "Tracksuit Jacket", group = "Everyday", civ = true, sleeves = "long", stripes = true, zips = true, collar = "mandarin" },
-	{ id = "windbreaker", name = "Colour-Block Windbreaker", group = "Everyday", civ = true, sleeves = "long", colorblock = true, zips = true, collar = "mandarin" },
+	{ id = "windbreaker", name = "Color-Block Windbreaker", group = "Everyday", civ = true, sleeves = "long", colorblock = true, zips = true, collar = "mandarin" },
 	{ id = "varsity", name = "Varsity Jacket", group = "Everyday", civ = true, sleeves = "long", sleeveTrim = true, collar = "rib", rib = true, buttons = "single", letter = true },
 	{ id = "puffer", name = "Puffer Jacket", group = "Everyday", civ = true, sleeves = "puffy", bulk = true, bands = true, collar = "mandarin", zips = true },
 	{ id = "cardigan", name = "Cardigan", group = "Everyday", civ = true, sleeves = "long", open = true, shirt = "white", buttons = "edge" },
@@ -518,7 +518,7 @@ Looks.TOPS = {
 	{ id = "archmage", name = "Archmage Robe", group = "Robes", cls = "mage", sleeves = "layered", robe = "long", collar = "high", belt = "sash", runes = true, mantle = true },
 	{ id = "priest", name = "Priest's Vestments", group = "Robes", cls = "healer", sleeves = "bell", robe = "long", stole = true, emblem = "sun", collar = "mandarin" },
 	{ id = "monk", name = "Monk's Robe", group = "Robes", cls = "healer,fighter", sleeves = "wide", wrap = true, robe = "long", belt = "rope", kesa = true },
-	{ id = "travel_robe", name = "Hooded Travelling Robe", group = "Robes", cls = "mage,ranger", sleeves = "long", robe = "long", hood = true, cloak = true, belt = "pouches" },
+	{ id = "travel_robe", name = "Hooded Traveling Robe", group = "Robes", cls = "mage,ranger", sleeves = "long", robe = "long", hood = true, cloak = true, belt = "pouches" },
 	{ id = "sorcerer", name = "Sorcerer's Coat", group = "Robes", cls = "mage", sleeves = "long", cuffs = "rune", open = true, shirt = "col", collar = "flare", tails = "ankle", runes = true },
 	{ id = "ritual", name = "Ritual Robe", group = "Robes", cls = "mage,healer", sleeves = "bell", robe = "long", tabard = true, hood = true, belt = "sash", runes = "column" },
 	{ id = "summoner", name = "Summoner's Robe", group = "Robes", cls = "mage", sleeves = "layered", robe = "long", collar = "high", emblem = "circle", belt = "rope", runes = "small" },
@@ -924,7 +924,7 @@ Looks.BACK = {
 -- mana around the body: particles and a light (the rank's colour, or one you pick)
 Looks.AURA = {
 	{ id = "none", name = "No aura" },
-	{ id = "rank", name = "My Rank's Colour" },
+	{ id = "rank", name = "My Rank's Color" },
 	{ id = "mana", name = "Mana Blue", color = { 90, 170, 255 } },
 	{ id = "crimson", name = "Crimson", color = { 255, 60, 70 } },
 	{ id = "violet", name = "Violet", color = { 170, 100, 255 } },
@@ -984,7 +984,7 @@ Looks.PRESETS = {
 	{ id = "fighter_a", acc = { "acc_titan_grip", "acc_blood_ruby_ring" }, cat = "fighter", rank = "A", name = "Blademaster", desc = "Fur collar, riveted brigandine, a scarf that's been through fire.", look = { top = "fur_coat", topColor = "charcoal", trim = "gold", bottom = "breeches", bottomColor = "black", shoes = "greaves", gloves = "leather", armor = "brigandine", armorColor = "crimson", back = "long_scarf", backColor = "crimson", weapon = "plain_katana", aura = "rank" } },
 	{ id = "fighter_s", acc = { "acc_dragonheart", "acc_warlord_brooch" }, cat = "fighter", rank = "S", name = "Red Gate Warlord", desc = "Dragon scale, a crimson cape and eyes that don't blink.", look = { top = "raid_coat", topColor = "black", trim = "gold", bottom = "plate_legs", bottomColor = "black", shoes = "greaves", gloves = "gauntlets", armor = "dragon_scale", armorColor = "crimson", back = "long_cape", backColor = "crimson", headwear = "crown", weapon = "crystal_longsword", aura = "crimson", eyeGlow = "red" } },
 	-- MAGE
-	{ id = "mage_e", acc = { "acc_apprentice_ring", "acc_chalk_pouch" }, cat = "mage", rank = "E", name = "Apprentice", desc = "A travelling robe, a wand and a case of notes.", look = { top = "travel_robe", topColor = "brown", trim = "khaki", bottom = "slacks", bottomColor = "brown", shoes = "boots", armor = "none", back = "scrolls", backColor = "brown", weapon = "apprentice_wand" } },
+	{ id = "mage_e", acc = { "acc_apprentice_ring", "acc_chalk_pouch" }, cat = "mage", rank = "E", name = "Apprentice", desc = "A traveling robe, a wand and a case of notes.", look = { top = "travel_robe", topColor = "brown", trim = "khaki", bottom = "slacks", bottomColor = "brown", shoes = "boots", armor = "none", back = "scrolls", backColor = "brown", weapon = "apprentice_wand" } },
 	{ id = "mage", acc = { "acc_quartz_earring" }, cat = "mage", rank = "D", name = "Mage", desc = "The robe, the hat, the staff, and mana in the eyes.", look = { top = "robe", topColor = "navy", trim = "gold", bottom = "slacks", bottomColor = "navy", shoes = "curled", armor = "none", headwear = "mage_hat", back = "scrolls", backColor = "brown", eyeGlow = "blue", aura = "mana", weapon = "mana_staff" } },
 	{ id = "mage_c", acc = { "acc_floating_shard", "acc_ink_bracelet" }, cat = "mage", rank = "C", name = "Battle-Mage", desc = "Plated mantle, rune bracers, a split robe for running.", look = { top = "battle_robe", topColor = "navy", trim = "mana", bottom = "leather_pants", bottomColor = "black", shoes = "knee_boots", gloves = "mage", armor = "mage_bracers", armorColor = "slate", back = "grimoire", backColor = "brown", weapon = "focus_orb", eyeGlow = "blue" } },
 	{ id = "mage_a", acc = { "acc_twin_orbs", "acc_archmage_seal", "acc_frostglass_pendant" }, cat = "mage", rank = "A", name = "Archmage", desc = "Layered sleeves, embroidered runes, a circle that turns behind you.", look = { top = "archmage", topColor = "shadow", trim = "gold", bottom = "long_robe", bottomColor = "violet", shoes = "curled", armor = "none", headwear = "circlet", back = "rune_ring", backColor = "violet", weapon = "mana_staff", aura = "violet", eyeGlow = "violet" } },
@@ -1023,8 +1023,8 @@ Looks.PRESETS = {
 	{ id = "assoc_research", cat = "association", name = "Association Researcher", desc = "Lab coat, round glasses, a crystal sample in the case.", look = { top = "medic", topColor = "white", trim = "mana", bottom = "slacks", bottomColor = "charcoal", shoes = "loafers", gloves = "medical", armor = "none", extra = "round_glasses", back = "scrolls", backColor = "slate" } },
 	{ id = "collector", cat = "association", name = "Collection Crew", desc = "Hard hat, work clothes, a crate of crystals.", look = { top = "tactical", topColor = "orange", trim = "silver", bottom = "cargo", bottomColor = "charcoal", shoes = "boots", armor = "vest", armorColor = "orange", headwear = "hardhat", back = "crystal_crate", backColor = "slate", gloves = "work" } },
 	-- GUILD
-	{ id = "guild_recruit", acc = { "acc_licence_pin" }, cat = "guild", rank = "E", name = "Guild Recruit", desc = "Fresh guild colours and a raid pack.", look = { top = "guild", topColor = "navy", trim = "gold", bottom = "tactical_pants", bottomColor = "charcoal", shoes = "boots", gloves = "gloves", armor = "none", back = "pack", backColor = "navy", weapon = "shortsword" } },
-	{ id = "striker", acc = { "acc_champion_belt" }, cat = "guild", rank = "B", name = "Guild Striker", desc = "Guild colours, plate, a cape that's seen a few Gates.", look = { top = "guild_fighter", topColor = "crimson", trim = "gold", bottom = "armored", bottomColor = "black", shoes = "sabatons", armor = "plate", armorColor = "slate", back = "cape", backColor = "crimson", aura = "rank", weapon = "assoc_longsword" } },
+	{ id = "guild_recruit", acc = { "acc_licence_pin" }, cat = "guild", rank = "E", name = "Guild Recruit", desc = "Fresh guild colors and a raid pack.", look = { top = "guild", topColor = "navy", trim = "gold", bottom = "tactical_pants", bottomColor = "charcoal", shoes = "boots", gloves = "gloves", armor = "none", back = "pack", backColor = "navy", weapon = "shortsword" } },
+	{ id = "striker", acc = { "acc_champion_belt" }, cat = "guild", rank = "B", name = "Guild Striker", desc = "Guild colors, plate, a cape that's seen a few Gates.", look = { top = "guild_fighter", topColor = "crimson", trim = "gold", bottom = "armored", bottomColor = "black", shoes = "sabatons", armor = "plate", armorColor = "slate", back = "cape", backColor = "crimson", aura = "rank", weapon = "assoc_longsword" } },
 	{ id = "guild_arcanist", acc = { "acc_sigil_circlet", "acc_star_chart" }, cat = "guild", rank = "B", name = "Guild Arcanist", desc = "The Arcanist cut, a grimoire on a chain.", look = { top = "guild_mage", topColor = "royal", trim = "gold", bottom = "robe_skirt", bottomColor = "navy", shoes = "curled", gloves = "mage", armor = "none", headwear = "hairpin", back = "grimoire", backColor = "brown", weapon = "focus_orb", eyeGlow = "blue" } },
 	{ id = "commander", acc = { "acc_valour_medal", "acc_guild_signet" }, cat = "guild", rank = "S", name = "Raid Commander", desc = "The long cape, a circlet, an S-rank's bearing.", look = { top = "raid_coat", topColor = "white", trim = "gold", bottom = "slacks", bottomColor = "white", shoes = "knee_boots", gloves = "silk", armor = "pauldrons", armorColor = "gold", back = "long_cape", backColor = "navy", headwear = "circlet", aura = "gold" } },
 	{ id = "guild_master", acc = { "acc_gold_chain", "acc_guild_signet" }, cat = "guild", rank = "S", name = "Guild Master", desc = "The officer's coat, the guild's banner. Everyone follows.", look = { top = "raid_coat", topColor = "garnet", trim = "gold", bottom = "breeches", bottomColor = "black", shoes = "knee_boots", gloves = "leather", armor = "single_pauldron", armorColor = "gold", back = "banner", backColor = "garnet", extra = "monocle", aura = "rank" } },
@@ -1044,7 +1044,7 @@ Looks.PRESETS = {
 	{ id = "gate_breaker", acc = { "acc_gatebreaker_mantle", "acc_blood_ruby_ring" }, cat = "iconic", rank = "S", name = "Gate Breaker", desc = "Black fur coat, a greatsword on the back, red eyes. The break stops here.", look = { top = "fur_coat", topColor = "black", trim = "crimson", bottom = "leather_pants", bottomColor = "black", shoes = "boots", gloves = "leather", armor = "spiked", armorColor = "charcoal", back = "greatsword", backColor = "black", weapon = "none", eyeGlow = "red", aura = "crimson", marks = "scar_eye" } },
 	{ id = "frost_empress", acc = { "acc_frostglass_pendant", "acc_twin_orbs" }, cat = "iconic", rank = "S", name = "Frost Empress", desc = "White archmage robes, a crown of ice-light, winter in the air.", look = { top = "archmage", topColor = "white", trim = "sky", bottom = "long_robe", bottomColor = "sky", shoes = "curled", armor = "none", headwear = "spectral_crown", back = "mana_wings", backColor = "sky", weapon = "focus_orb", aura = "frost", eyeGlow = "white" } },
 	{ id = "crimson_duelist", acc = { "acc_warlord_brooch", "acc_blood_ruby_ring" }, cat = "iconic", rank = "A", name = "Crimson Duelist", desc = "A sorcerer's cut in burgundy and gold, a half cape, a rapier.", look = { top = "sorcerer", topColor = "garnet", trim = "gold", bottom = "leather_pants", bottomColor = "black", shoes = "knee_boots", gloves = "silk", armor = "breastplate", armorColor = "gold", back = "half_cape", backColor = "crimson", weapon = "duelist_rapier", extra = "earrings" } },
-	{ id = "ashen_wanderer", acc = { "acc_red_tassel", "acc_lucky_coin" }, cat = "iconic", rank = "B", name = "Ashen Wanderer", desc = "Grey travelling robe, a straw hat, a katana nobody's seen drawn.", look = { top = "travel_robe", topColor = "ash", trim = "charcoal", bottom = "baji", bottomColor = "charcoal", shoes = "sandals", gloves = "wraps", armor = "none", headwear = "sedge_hat", back = "sheath", backColor = "charcoal", weapon = "plain_katana" } },
+	{ id = "ashen_wanderer", acc = { "acc_red_tassel", "acc_lucky_coin" }, cat = "iconic", rank = "B", name = "Ashen Wanderer", desc = "Gray traveling robe, a straw hat, a katana nobody's seen drawn.", look = { top = "travel_robe", topColor = "ash", trim = "charcoal", bottom = "baji", bottomColor = "charcoal", shoes = "sandals", gloves = "wraps", armor = "none", headwear = "sedge_hat", back = "sheath", backColor = "charcoal", weapon = "plain_katana" } },
 	{ id = "summoner_queen", acc = { "acc_ninth_circle", "acc_archmage_seal" }, cat = "iconic", rank = "S", name = "Summoner of the Deep", desc = "Plum summoner's robes, demon horns, a circle of runes.", look = { top = "summoner", topColor = "plum", trim = "lavender", bottom = "long_robe", bottomColor = "shadow", shoes = "curled", gloves = "long", armor = "none", headwear = "horns", back = "rune_ring", backColor = "lavender", weapon = "focus_orb", aura = "void", eyeGlow = "violet" } },
 }
 --[[ THE GEAR TIERS: every class from E-rank to S-rank, a whole set per rank. E is a rookie's
@@ -1067,7 +1067,7 @@ Looks.GEAR_SETS = {
 	set("fighter", "A", "Blademaster", "Warplate with runes burning in it, rune gauntlets, a plumed helm, a cape with a glowing hem.", { top = "war_coat", topColor = "black", trim = "gold", bottom = "breeches", bottomColor = "black", shoes = "war_boots", gloves = "rune_gauntlets", armorColor = "steel", headwear = "champion_helm", back = "rune_cape", backColor = "crimson", weapon = "plain_katana" }),
 	set("fighter", "S", "Warlord of the Red Gate", "Crimson plate with a burning core, winged pauldrons, a horned crown and a great layered cape.", { top = "raid_coat", topColor = "black", trim = "gold", bottom = "breeches", bottomColor = "black", shoes = "war_boots", gloves = "rune_gauntlets", armorColor = "crimson", headwear = "war_crown", back = "war_cape", backColor = "crimson", weapon = "crystal_longsword" }),
 	-- MAGE: robes that lengthen, mantles, circlets, and finally a crown of stars
-	set("mage", "E", "Apprentice", "A travelling robe, a book on the belt and a case of notes.", { top = "travel_robe", topColor = "brown", trim = "khaki", bottom = "slacks", bottomColor = "brown", shoes = "boots", armorColor = "brown", back = "scrolls", backColor = "brown", weapon = "apprentice_wand" }),
+	set("mage", "E", "Apprentice", "A traveling robe, a book on the belt and a case of notes.", { top = "travel_robe", topColor = "brown", trim = "khaki", bottom = "slacks", bottomColor = "brown", shoes = "boots", armorColor = "brown", back = "scrolls", backColor = "brown", weapon = "apprentice_wand" }),
 	set("mage", "D", "Initiate", "Bell sleeves, rune cuffs and a proper pointed hat.", { top = "robe", topColor = "navy", trim = "gold", bottom = "slacks", bottomColor = "navy", shoes = "curled", armorColor = "gold", headwear = "pointed_hat", back = "scrolls", backColor = "brown", weapon = "spark_wand" }),
 	set("mage", "C", "Battle-Mage", "A split robe, a plated mantle, rune bracers and a grimoire on a chain.", { top = "battle_robe", topColor = "navy", trim = "mana", bottom = "leather_pants", bottomColor = "black", shoes = "knee_boots", gloves = "mage", armorColor = "slate", headwear = "circlet", back = "grimoire", backColor = "brown", weapon = "focus_orb" }),
 	set("mage", "B", "Arcanist", "The Arcanist's cut, a robe to the floor, an ornate circlet, a cape hemmed in runes.", { top = "guild_mage", topColor = "royal", trim = "gold", bottom = "long_robe", bottomColor = "navy", shoes = "curled", gloves = "mage", armorColor = "gold", headwear = "ornate_circlet", back = "rune_cape", backColor = "royal", weapon = "field_spellbook" }),
@@ -1270,7 +1270,7 @@ local MORE_LINES = {
 				{ top = "tactical", topColor = "olive", trim = "khaki", bottom = "cargo", bottomColor = "olive", shoes = "boots", gloves = "fingerless", armorColor = "charcoal", headwear = "goggles", extra = "gaiter", weapon = "hand_crossbow" } },
 			{ "C", "Sharpshooter", "A trench coat, a carrier, a pack and a repeater.", { chest = "carrier", shoulders = "leather", one = true, holster = true, elbows = true, knees = true, belt = "pouches" },
 				{ top = "trench", topColor = "olive", trim = "khaki", bottom = "cargo", bottomColor = "charcoal", shoes = "boots", gloves = "fingerless", armorColor = "charcoal", headwear = "goggles", back = "pack", backColor = "olive", weapon = "repeater" } },
-			{ "B", "Storm Sniper", "A long grey coat, a visor, layered leather at one shoulder.", { chest = "carrier", shoulders = "layered", one = true, holster = true, elbows = true, greaves = "leather", belt = "pouches", trim = "metal" },
+			{ "B", "Storm Sniper", "A long gray coat, a visor, layered leather at one shoulder.", { chest = "carrier", shoulders = "layered", one = true, holster = true, elbows = true, greaves = "leather", belt = "pouches", trim = "metal" },
 				{ top = "duster", topColor = "charcoal", trim = "teal", bottom = "cargo", bottomColor = "black", shoes = "knee_boots", gloves = "fingerless", armorColor = "gunmetal", extra = "visor", back = "pack", backColor = "charcoal", weapon = "repeater" } },
 			{ "A", "Hawk Eye", "A peaked hood, a visor, a teal core and a big bow.", { chest = "carrier", shoulders = "layered", gorget = true, holster = true, elbows = true, greaves = "leather", bracers = "rune", belt = "pouches", trim = "metal", runes = 3, core = true },
 				{ top = "duster", topColor = "charcoal", trim = "teal", bottom = "cargo", bottomColor = "black", shoes = "knee_boots", gloves = "leather", armorColor = "gunmetal", headwear = "peaked_hood", extra = "visor", back = "quiver", backColor = "charcoal", weapon = "range_compound" } },

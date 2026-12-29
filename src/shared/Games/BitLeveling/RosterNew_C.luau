@@ -84,7 +84,7 @@ return {
 		say = {
 			{ "Oh. Hi. I was just... aiming.", "Hello. Don't stand there. Wind." }, { "I'll come. I might not shoot.", "Yes. If I can stand at the back." },
 			{ "I'm not ready. Sorry.", "Too windy today." }, { "Wait. Wait. Wait... no. Wait.", "I've got it. I think. Hold on." },
-			{ "I should've shot. I know.", "Ow. I'm all right." }, { "Bye. I'll... practise.", "Next time I'll shoot. Probably." },
+			{ "I should've shot. I know.", "Ow. I'm all right." }, { "Bye. I'll... practice.", "Next time I'll shoot. Probably." },
 			{ "A comic. I'll read it properly. Slowly.", "Arrows. New ones. Now I've no excuse." },
 		} },
 	{ "seungjae_ok", "Seungjae", "Ok", -39, rank = "A", class = "mage", guild = "the Nine Wells Guild",
@@ -119,7 +119,7 @@ return {
 			{ "Doesn't count. I'm still ahead.", "Ow. Don't you dare go easy on me." }, { "See you. I'll be ahead.", "Don't slack. I'd know." },
 			{ "Fire noodles. Is this a challenge? It's a challenge.", "Hm. Now I owe you one. Plus one." },
 		} },
-	{ "gangto_seok", "Gangto", "Seok", -35, rank = "B", class = "tanker", guild = "the Harbour Crane Guild",
+	{ "gangto_seok", "Gangto", "Seok", -35, rank = "B", class = "tanker", guild = "the Harbor Crane Guild",
 		role = "a B-rank tanker, once a docker, who has carried eleven people out of Gates on his back", home = "busan",
 		is = { "loyal", "brave" }, likes = { "fishing", "home cooking", "a job done" }, dislikes = { "speeches", "medals" },
 		want = "never to carry a twelfth", flaw = "takes the hit so often that he's wearing out", look = "tank", hard = 4, minRank = "C", pay = 12,
@@ -157,7 +157,7 @@ return {
 		want = "an empty shelter, because they've all gone home", flaw = "trusts dogs sooner than people", look = "ranger", hard = 3, minRank = "D",
 		story = {
 			"When the sirens go, people run. Some don't untie the dog. After a break I go back in for those.",
-			"Thirty-one kennels behind a tyre shop. I raid to pay for the food. It's a lot of food.",
+			"Thirty-one kennels behind a tire shop. I raid to pay for the food. It's a lot of food.",
 			"Dogs know when a Gate's coming. Mine go quiet an hour before. I've told the Association. They sent a form.",
 			"I've homed two hundred. I remember all the names. I'm not as good with people's.",
 		},
@@ -217,7 +217,7 @@ return {
 		} },
 
 	-- ── from abroad ──
-	{ "ilya_morozov", "Ilya", "Morozov", -32, rank = "B", class = "ranger", guild = "the Harbour Crane Guild",
+	{ "ilya_morozov", "Ilya", "Morozov", -32, rank = "B", class = "ranger", guild = "the Harbor Crane Guild",
 		role = "a B-rank ranger from Vladivostok, a ship's navigator before, who reads a Gate like a sea chart", home = "busan", abroad = "vladivostok",
 		is = { "cautious", "proud" }, likes = { "maps", "tea", "the sea" }, dislikes = { "guesswork", "warm winters" },
 		want = "a full chart of one Gate before he retires", flaw = "won't move till the map's finished", look = "ranger", hard = 4, minRank = "C", pay = 12,
@@ -277,7 +277,7 @@ return {
 		},
 		say = {
 			{ "Hold this thermometer. Hello.", "Good. You're on time. Most aren't." }, { "Yes. I need the readings.", "I'll come. Stand where I mark." },
-			{ "I'm halfway through a test.", "No. The numbers aren't in." }, { "Fourteen metres! Mark it! FIRE!", "That's outside the range. Interesting. RUN." },
+			{ "I'm halfway through a test.", "No. The numbers aren't in." }, { "Fourteen meters! Mark it! FIRE!", "That's outside the range. Interesting. RUN." },
 			{ "Note the time. And the burn.", "Ow. That's a data point." }, { "Write things down.", "Send me your readings." },
 			{ "A puzzle with no picture on the box. Perfect.", "Tea. Strong. That's worth a notebook." },
 		} },
@@ -315,11 +315,11 @@ return {
 		} },
 	{ "souta_iwai", "Souta", "Iwai", -24, rank = "D", class = "assassin", guild = "the Kawasemi Guild",
 		role = "a D-rank assassin who draws a manga about his own guild, under another name", home = "tokyo",
-		is = { "cautious", "scheming" }, likes = { "comics", "drawing", "coffee" }, dislikes = { "deadlines", "being recognised" },
+		is = { "cautious", "scheming" }, likes = { "comics", "drawing", "coffee" }, dislikes = { "deadlines", "being recognized" },
 		want = "volume ten, without the guild finding out who draws it", flaw = "puts real people in it, hardly changed", look = "assassin", hard = 3, pay = 5,
 		story = {
 			"By day, D-rank. By night, 'Kingfisher Squad', eight volumes, two million copies. Nobody in the guild knows.",
-			"The stern vice-leader in it is our vice-leader. I changed his hair. He reads it. He says the vice-leader's his favourite.",
+			"The stern vice-leader in it is our vice-leader. I changed his hair. He reads it. He says the vice-leader's his favorite.",
 			"I raid for the research. I'd be a bad assassin anyway. I keep stopping to remember how a thing looked.",
 			"If they find out, I'm finished. If they don't, I have to keep going into Gates. I can't decide which is worse.",
 		},
@@ -337,7 +337,7 @@ return {
 			"Ten years on a children's ward. Then the brigade. The patients are bigger. They're not braver.",
 			"Everyone gets a sticker. A-ranks too. Especially A-ranks. One wears his on his helmet.",
 			"An officer wanted treating first, for a cut finger. I gave him his sticker and sent him to the back.",
-			"I've never shouted. On a ward you don't. In a Gate, I'm told, sometimes you ought to. I'm practising. Quietly.",
+			"I've never shouted. On a ward you don't. In a Gate, I'm told, sometimes you ought to. I'm practicing. Quietly.",
 		},
 		say = {
 			{ "Hello. Sit down. Were you brave today?", "There you are. Let me look at you." }, { "Yes. I'll bring the stickers.", "I'll come. Gently, please." },
@@ -412,11 +412,11 @@ return {
 	{ "tariq_aziz", "Tariq", "Aziz", -26, rank = "D", class = "healer",
 		role = "a D-rank healer from Karachi who drives a cab at night, and heals his fares without telling them", home = "new_york", abroad = "karachi",
 		is = { "kind", "cautious" }, likes = { "music", "tea", "a quiet fare" }, dislikes = { "surge pricing", "back-seat drivers" },
-		want = "to get his healer's licence without losing the cab", flaw = "hides the one thing he's good at", look = "streetwear", hard = 2,
+		want = "to get his healer's license without losing the cab", flaw = "hides the one thing he's good at", look = "streetwear", hard = 2,
 		story = {
 			"Unlicensed healing's a fine. Five thousand dollars. So I don't heal. I just drive, and people get out feeling better.",
 			"A headache here. A bad knee there. They think it's the music. I play good music. It helps the story.",
-			"The licence exam's in English, and it's four hundred pages. I study at red lights.",
+			"The license exam's in English, and it's four hundred pages. I study at red lights.",
 			"My mother thinks I'm a doctor. I'm a taxi with a secret. It's nearly the same.",
 		},
 		say = {

@@ -323,7 +323,7 @@ do
 	check(model:FindFirstChild("Shadow") == nil and arm.Color ~= own and arm.Color.R < 0.1 and arm.Transparency == 0, "in a crowd: its body is painted as dark, never its plain blocks")
 	model.Parent = nil
 	task.wait(0.2)
-	check(arm.Color == own, "and has its own colours back after")
+	check(arm.Color == own, "and has its own colors back after")
 	-- (its data never comes: asked for again while one is there, and no more once they are gone)
 	local before, service = Loader.asked, Loader.globals.game
 	Loader.asked = "lost"

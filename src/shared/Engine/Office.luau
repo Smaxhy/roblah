@@ -87,7 +87,7 @@ function Office.eligible(sim: any, life: any, rel: any): (boolean, string?)
 		return false, "Already on your roster."
 	end
 	if (rel.age or 0) < (c.hireAge or 18) then
-		return false, "Too young to carry a licence."
+		return false, "Too young to carry a license."
 	end
 	local kindDef = sim.pack.relationKinds and sim.pack.relationKinds[rel.kind]
 	if rel.kind == "rival" or (kindDef and kindDef.rival) then
@@ -336,7 +336,7 @@ function Office.rename(sim: any, life: any, name: string?, motto: string?, color
 			end
 		end
 		if not found then
-			return fail("That colour isn't one the sign-painters have.")
+			return fail("That color isn't one the sign-painters have.")
 		end
 	end
 	if n ~= nil then

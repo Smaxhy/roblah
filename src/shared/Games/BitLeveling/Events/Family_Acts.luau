@@ -41,9 +41,9 @@ return {
 				{ "'I'm going anyway.'", ends = 2 },
 			} },
 		} },
-	}, "home", "Only Till You're Thirty", "The bathroom door's locked. {fy} is on the inside, and so is your licence. You can hear the tap running. {fy} always runs the tap when there's something you're not supposed to hear.", {
-		{ "You stayed by the door", "The tap went off. After an hour the licence came out underneath, very slowly, with a plaster stuck on the back of it. The plaster's still there.", { bond = 9, sanity = 2, mem = "You sat outside the bathroom till it got dark." } },
-		{ "You got yourself another one", "They do charge for those. The door was open when you got back. Nobody said anything till Sunday, and then it was about potatoes.", { bond = -8, willpower = 3, name = 1, mem = "You went and got another licence." } },
+	}, "home", "Only Till You're Thirty", "The bathroom door's locked. {fy} is on the inside, and so is your license. You can hear the tap running. {fy} always runs the tap when there's something you're not supposed to hear.", {
+		{ "You stayed by the door", "The tap went off. After an hour the license came out underneath, very slowly, with a plaster stuck on the back of it. The plaster's still there.", { bond = 9, sanity = 2, mem = "You sat outside the bathroom till it got dark." } },
+		{ "You got yourself another one", "They do charge for those. The door was open when you got back. Nobody said anything till Sunday, and then it was about potatoes.", { bond = -8, willpower = 3, name = 1, mem = "You went and got another license." } },
 		{ "You put it in writing", "You wrote it on the back of a receipt, and pushed it under: only the ones you can win. A pen came back out, so that you could sign it.", { vow = true, bond = 6, mem = "You signed a promise on the back of a receipt." } },
 	}),
 	-- a brother or sister wants to come along
@@ -83,7 +83,7 @@ return {
 	-- somebody of fifty-eight
 	card("fy_jam_jars", { kinds = { "mother", "father" }, their = { 45, 66 }, age = { 16, 60 }, hunts = false, w = 4, special = "turn", want = function(life, _, api)
 		return api.gates(life)
-	end }, "hunter_office", "That Explains The Jam Jars", "{fy} put a hand on the machine at the licence office, to do up a shoe, and it rang. It rang like a till. They've done it again, twice. {fy} is {fyTheir}, and an E. {fy} looks at both hands. 'Well,' says {fy}. 'That explains the jam jars.'", {
+	end }, "hunter_office", "That Explains The Jam Jars", "{fy} put a hand on the machine at the license office, to do up a shoe, and it rang. It rang like a till. They've done it again, twice. {fy} is {fyTheir}, and an E. {fy} looks at both hands. 'Well,' says {fy}. 'That explains the jam jars.'", {
 		{ "'You're going nowhere near one.'", "'No, no,' said {fy}. That afternoon {fyHe} carried the washing machine up four floors by {fyHim}self, humming.", { wakes = 1, bond = 2, home = 3, mem = "You said no Gates. The washing machine went up by itself." } },
 		{ "Queue with {fyHim} for the card", "The clerk asked for next of kin, and you both said each other. The photograph is terrible. It's in {fyHis} wallet, in front of the one of you.", { wakes = 1, bond = 10, mem = "You stood in the queue together, and both said each other." } },
 		{ "'Show me how you open them.'", "You'd always thought it was the wrists. It's what you do with your breath, just before. You've opened worse things than jars that way since.", { wakes = 1, strength = 3, bond = 5, mem = "You asked how to open a jam jar, properly." } },

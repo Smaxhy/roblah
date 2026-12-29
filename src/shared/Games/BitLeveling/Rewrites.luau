@@ -36,7 +36,7 @@ Rewrites.cards = {
 		},
 	},
 	base_stranger_help = {
-		text = "An old man is sitting on the kerb outside the station with his shopping all over the road. Tangerines are rolling under a bus. People step round him without slowing, eyes on their phones. He's trying to stand, and it isn't working.",
+		text = "An old man is sitting on the curb outside the station with his shopping all over the road. Tangerines are rolling under a bus. People step round him without slowing, eyes on their phones. He's trying to stand, and it isn't working.",
 		choices = {
 			{ log = "You picked up every tangerine, got him home and paid for the clinic. He wrote your name on the back of his hand, so he wouldn't forget it." },
 			{ log = "You walked on like everyone else. You looked back once. A tangerine had rolled as far as your shoe." },

@@ -2,7 +2,7 @@
 local Surge = {}
 local names = {
     fighter="Fault Line", mage="Falling Star", assassin="Second Shadow",
-    tanker="Harbour Wall", healer="First Light", ranger="Winter Flight",
+    tanker="Harbor Wall", healer="First Light", ranger="Winter Flight",
 }
 function Surge.step(w, class, slot, now, landed)
     local s=w.surge

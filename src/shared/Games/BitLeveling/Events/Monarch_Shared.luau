@@ -49,14 +49,14 @@ return {
 		choices = {
 			{ label = "Laugh it off", clash = { stat = "charisma", foe = "A queue of staring people", coins = 2, base = 8, coinPower = 4 }, win = { charisma = 2, sanity = 2, log = "(non-canon) 'Hunters,' you said, and shrugged, and the queue laughed with you. The teller asked for an autograph." }, lose = { sanity = -3, setFlags = { "mr_filmed" }, log = "(non-canon) Nobody laughed. Somebody filmed it." } },
 			{ label = "Leave, quickly", result = { sanity = -2, log = "(non-canon) You left without your money and walked for an hour until your hands were your own again." } },
-			{ label = "Pay for the glass and apologise", result = { money = -5, charisma = 1, sanity = 2, log = "(non-canon) You paid for the glass and apologised to everyone in the queue, one at a time. It helped more than you expected." } },
+			{ label = "Pay for the glass and apologize", result = { money = -5, charisma = 1, sanity = 2, log = "(non-canon) You paid for the glass and apologized to everyone in the queue, one at a time. It helped more than you expected." } },
 		},
 	}),
 	card({
 		id = "mr_sh_child",
 		year = 1,
 		title = "The Kid Who Waves",
-		text = "There's a kid in your building, about eight, who waves at you every morning (non-canon). Today, waiting for the lift with her father, she asks you straight out: 'Are you a monster? Mum says you might be. I don't think so.'",
+		text = "There's a kid in your building, about eight, who waves at you every morning (non-canon). Today, waiting for the lift with her father, she asks you straight out: 'Are you a monster? Mom says you might be. I don't think so.'",
 		tags = { "home" },
 		choices = {
 			{ label = "Show her something small and beautiful", result = { sanity = 6, charisma = 1, log = "(non-canon) You made her something small out of mana, a snowflake or a pebble of light or a beetle with glass wings, and it lasted all day. Her father didn't know what to say. She did: 'Told you.'" } },
@@ -85,14 +85,14 @@ return {
 		choices = {
 			{ label = "Own it, publicly", result = { charisma = 3, sanity = -2, setFlags = { "mr_known", "mr_public" }, log = "(non-canon) You gave one interview: yes, it was you; no, you won't explain; yes, the Gates near you are safe. The theories got wilder. The Gates stayed safe." } },
 			{ label = "Deny everything", result = { sanity = -3, setFlags = { "mr_hidden" }, log = "(non-canon) A clever edit, you said. Most people believed you. The ones who didn't started watching." } },
-			{ label = "Ask the Association to quietly bury it", clash = { stat = "charisma", foe = "A bureaucracy with opinions", coins = 3, base = 14, coinPower = 5 }, win = { sanity = 2, setFlags = { "mr_trusted" }, log = "(non-canon) The video vanished in a week. The Association asked for one favour in return. You owed them." }, lose = { sanity = -3, setFlags = { "mr_known" }, log = "(non-canon) They didn't bury it. They opened a file instead." } },
+			{ label = "Ask the Association to quietly bury it", clash = { stat = "charisma", foe = "A bureaucracy with opinions", coins = 3, base = 14, coinPower = 5 }, win = { sanity = 2, setFlags = { "mr_trusted" }, log = "(non-canon) The video vanished in a week. The Association asked for one favor in return. You owed them." }, lose = { sanity = -3, setFlags = { "mr_known" }, log = "(non-canon) They didn't bury it. They opened a file instead." } },
 		},
 	}),
 	card({
 		id = "mr_sh_begs",
 		year = 2,
 		title = "A Guild Begs",
-		text = "A guild master you barely know is at your door at midnight (non-canon), shaking: her strike team is trapped in an S-rank Gate that's closing, and every S-rank she's called has said no. She's heard rumours about you. She's past caring what they mean.",
+		text = "A guild master you barely know is at your door at midnight (non-canon), shaking: her strike team is trapped in an S-rank Gate that's closing, and every S-rank she's called has said no. She's heard rumors about you. She's past caring what they mean.",
 		tags = { "danger", "strange" },
 		choices = {
 			{ label = "Go in after them", hint = "(non-canon) An S-rank Gate, alone.", clash = { stat = "strength", foe = "An S-rank Gate, closing", enemy = "gate_s", coins = 4, base = 44, coinPower = 11, fight = true, fixed = true }, win = { charisma = 4, sanity = 4, money = { 100, 400 }, setFlags = { "mr_trusted", "mr_guardian" }, log = "(non-canon) You walked out with eleven Hunters behind you, a minute before it closed. The guild master didn't ask what you'd done in there. She just held on to your sleeve." }, lose = { vitality = { -240, -100 }, sanity = -6, cause = KILLED, log = "(non-canon) You got eight of them out. The Gate closed on the other three, and on part of you." } },
@@ -104,12 +104,12 @@ return {
 		id = "mr_sh_scholars",
 		year = 3,
 		title = "The Researchers",
-		text = "A university's Gate research institute has worked out that something about you is very unusual (non-canon). They'd like to study you: nothing invasive, they promise, just readings, and a lot of questions. They've brought a contract and a very large cheque.",
+		text = "A university's Gate research institute has worked out that something about you is very unusual (non-canon). They'd like to study you: nothing invasive, they promise, just readings, and a lot of questions. They've brought a contract and a very large check.",
 		tags = { "strange" },
 		choices = {
 			{ label = "Let them study you", result = { intelligence = 4, sanity = -4, money = { 40, 120 }, setFlags = { "mr_studied" }, log = "(non-canon) A year of readings and questions. They learned a great deal and understood very little. So did you." } },
 			{ label = "Only on your terms", clash = { stat = "charisma", foe = "An institute that wants everything", coins = 3, base = 12, coinPower = 5 }, win = { intelligence = 2, money = { 60, 160 }, sanity = 2, setFlags = { "mr_studied" }, log = "(non-canon) One day a month, your questions first, and the readings stay sealed. They agreed. Their findings helped three cities forecast breaks." }, lose = { sanity = -3, log = "(non-canon) They didn't like your terms. They left, and published a paper about you anyway, with your name taken out." } },
-			{ label = "Send them away", result = { sanity = 1, log = "(non-canon) You sent them away. They left the cheque on your table, in case you changed your mind." } },
+			{ label = "Send them away", result = { sanity = 1, log = "(non-canon) You sent them away. They left the check on your table, in case you changed your mind." } },
 		},
 	}),
 	card({
@@ -232,7 +232,7 @@ return {
 		id = "mr_sh_drawn",
 		year = 6,
 		title = "Gates That Open for You",
-		text = "Gates have started opening near wherever you live (non-canon): small ones, mostly, one or two a month, as if the power in you were pulling them through. The neighbours have noticed. So has the Association.",
+		text = "Gates have started opening near wherever you live (non-canon): small ones, mostly, one or two a month, as if the power in you were pulling them through. The neighbors have noticed. So has the Association.",
 		tags = { "danger" },
 		choices = {
 			{ label = "Guard the street yourself, every night", clash = { stat = "vitality", foe = "Gates that come to you", enemy = "gate_a", coins = 4, base = 32, coinPower = 9, fight = true, fixed = true }, win = { charisma = 2, sanity = 2, setFlags = { "mr_guardian" }, log = "(non-canon) Every Gate that opened near you closed before dawn. The street started leaving its lights on for you." }, lose = { vitality = { -160, -60 }, sanity = -4, setFlags = { "mr_guardian" }, cause = KILLED, log = "(non-canon) One of them broke before you got there. You closed it, at a cost." } },
@@ -264,7 +264,7 @@ return {
 		id = "mr_sh_mirror",
 		year = 10,
 		title = "The Mirror",
-		text = "You don't recognise the face in the bathroom mirror this morning (non-canon). It takes you a full minute. It's still your face, mostly. The eyes are the Monarch's.",
+		text = "You don't recognize the face in the bathroom mirror this morning (non-canon). It takes you a full minute. It's still your face, mostly. The eyes are the Monarch's.",
 		tags = { "strange" },
 		choices = {
 			{ label = "Look until you find yourself", clash = { stat = "willpower", foe = "A stranger in the mirror", coins = 3, base = 24, coinPower = 7, fixed = true }, win = { willpower = 3, sanity = 6, log = "(non-canon) You looked until the face was yours again: the scar, the crooked tooth, the frown line. You laughed at yourself. It was your laugh." }, lose = { sanity = -6, setFlags = { "mr_hold_2" }, log = "(non-canon) You looked until it didn't matter whose face it was. You went to work." } },

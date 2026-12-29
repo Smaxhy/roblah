@@ -46,7 +46,7 @@ for name, L in want do
 		elseif g.tone and math.abs(g.tone - w.tone) > 0.006 then
 			bad = `{i}: tone {g.tone}, not {w.tone}`
 		elseif w.tone == 1 and (math.abs(g.colour.R * 255 - w.rgb[1]) > 6 or math.abs(g.colour.B * 255 - w.rgb[3]) > 6) then
-			bad = `{i}: another colour`
+			bad = `{i}: another color`
 		end
 	end
 	check(#got == #L and not bad, `{name}: {#L} solids come out as they went in`, bad)

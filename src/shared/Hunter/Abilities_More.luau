@@ -345,8 +345,8 @@ arts("twinorbs", "mana", {
 	{ "orbit_pair", "Orbiting Pair", "G", 4, "orbit", "Both orbs circle you, firing.", { radius = 10, duration = 5 } },
 })
 arts("prism", "holy", {
-	{ "split_light", "Split Light", "E", 2, "barrage", "Light splits into seven colours of beam.", { count = 7 } },
-	{ "spectrum", "Spectrum", "G", 5, "barrage", "A wide fan of coloured beams.", { count = 16 } },
+	{ "split_light", "Split Light", "E", 2, "barrage", "Light splits into seven colors of beam.", { count = 7 } },
+	{ "spectrum", "Spectrum", "G", 5, "barrage", "A wide fan of colored beams.", { count = 16 } },
 })
 arts("hourglass", "earth", {
 	{ "sand_slip", "Sand Slip", "E", 2, "blink", "Slip through the sand and come out over there.", { radius = 5, power = 0.6 } },
@@ -380,7 +380,7 @@ arts("bell", "sound", {
 })
 arts("rod", "holy", {
 	{ "rod_ray", "Rod Ray", "E", 2, "needle", "A thin ray of light from the rod.", {} },
-	{ "judgement_rod", "Rod of Judgement", "G", 4, "pillar", "A pillar of light on the monster you point at.", { radius = 9 } },
+	{ "judgement_rod", "Rod of Judgment", "G", 4, "pillar", "A pillar of light on the monster you point at.", { radius = 9 } },
 })
 arts("scepter", "holy", {
 	{ "royal_decree", "Royal Decree", "E", 2, "curse", "Point. The monster bows.", { weaken = true } },

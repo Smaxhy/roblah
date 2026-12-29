@@ -903,7 +903,7 @@ settle(3)
 newLife(71, "Ann")
 local since = #A.pushes
 World.dsDown = true
-far.S.World.war({ id = 2, owner = pia, name = "Quiet Harbour", logo = { shape = "shield" } }, 180, "won", 1)
+far.S.World.war({ id = 2, owner = pia, name = "Quiet Harbor", logo = { shape = "shield" } }, 180, "won", 1)
 far.Leaderboards.submit("best", 43, 940, { name = "Pia", life = "Pia Han", age = 91 })
 far.best.record("saltwind", { score = 60, words = "3 of 4 tasks held" }, 2)
 settle(6)
@@ -914,13 +914,13 @@ check(far.Outbox.waiting() == 0, "the stores are back: all three are sent", far.
 A.S.World.war({ id = 1, owner = ann }, 120, "lost", 1)
 whereIs(44).srv.S.World.war({ id = 3, owner = whereIs(44).p, name = "Badword Boys", logo = { shape = "rude" } }, 90, "draw", 2)
 settle(5)
-far.S.World.war({ id = 2, owner = pia, name = "Quiet Harbour", logo = { shape = "shield" } }, 180, "won", 1)
-far.S.World.war({ id = 2, owner = pia, name = "Quiet Harbour", logo = { shape = "shield" } }, 40, "lost", 3)
+far.S.World.war({ id = 2, owner = pia, name = "Quiet Harbor", logo = { shape = "shield" } }, 180, "won", 1)
+far.S.World.war({ id = 2, owner = pia, name = "Quiet Harbor", logo = { shape = "shield" } }, 40, "lost", 3)
 settle(5)
 task_.spawn(A.S.World.readBoard)
 settle(5)
 local rows = A.S.World.board().rows
-check(#rows == 3 and rows[1].name == "Quiet Harbour" and rows[1].points == 220 and rows[1].wins == 1 and rows[1].losses == 1, "a public server's board: Pia's guild first, each war counted once", rows[1] and (rows[1].name .. " " .. rows[1].points))
+check(#rows == 3 and rows[1].name == "Quiet Harbor" and rows[1].points == 220 and rows[1].wins == 1 and rows[1].losses == 1, "a public server's board: Pia's guild first, each war counted once", rows[1] and (rows[1].name .. " " .. rows[1].points))
 check(rows[1].logo ~= nil and rows[2].name == "Jade" and rows[2].points == 120, "its logo is one we know; a guild with no name of its own is its crest's")
 check(rows[3].name == "Dawn" and rows[3].logo == nil, "a name the filter refuses and an unknown logo aren't shown", rows[3].name)
 local lb = nil :: any
@@ -934,12 +934,12 @@ now += 700 -- (ten minutes later)
 A.best.of("saltwind")
 settle(3)
 check(A.best.of("saltwind") and A.best.of("saltwind").score == 60, "the island's record is known on the other server", A.best.words("saltwind"))
-far.S.World.news("GUILD WAR OVER: Quiet Harbour beat Ember.", "news")
+far.S.World.news("GUILD WAR OVER: Quiet Harbor beat Ember.", "news")
 far.S.World.deed({ act = "saved", name = "Pia Han", at = BASE + math.floor(now) })
 settle(60)
 local heard = 0
 for _, n in told(A, 71, "news", since) do
-	heard += if n.text == "GUILD WAR OVER: Quiet Harbour beat Ember." then 1 else 0
+	heard += if n.text == "GUILD WAR OVER: Quiet Harbor beat Ember." then 1 else 0
 end
 check(heard == 1 and #A.S.deeds == 1 and A.S.deeds[1].name == "Pia Han", "the news and the deed reach a public server, once", heard .. ", " .. #A.S.deeds)
 World.msgDown = true

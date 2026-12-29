@@ -39,21 +39,21 @@ return {
 				hint = "Classes with the Nest's children, paid for.",
 				result = { setFlags = { "enrolled", "prodigy_scholar" }, intelligence = { 2, 3 }, charisma = 1, log = "You wore the uniform on the first day and felt like a costume. By the end of the year it fit." },
 			},
-			{ label = "Stay where you are", result = { sanity = 2, money = 30, log = "Your family needed you close. The academy sent a second letter, kinder than the first, and a small cheque for your trouble." } },
+			{ label = "Stay where you are", result = { sanity = 2, money = 30, log = "Your family needed you close. The academy sent a second letter, kinder than the first, and a small check for your trouble." } },
 		},
 	},
 	-- on time: an Office wants you the day you turn eighteen
 	{
 		id = "tal_scout_office",
 		title = "The Office Across the Street",
-		text = "A Fixer from the Office across the street has been watching you since your gift woke. Today she knocks, polite as a Thumb Capo. \"Nobody signs anyone young,\" she says. \"But the day you're eighteen, there's a licence with your name on it, and you won't start at the bottom.\"",
+		text = "A Fixer from the Office across the street has been watching you since your gift woke. Today she knocks, polite as a Thumb Capo. \"Nobody signs anyone young,\" she says. \"But the day you're eighteen, there's a license with your name on it, and you won't start at the bottom.\"",
 		weight = 0,
 		tags = { "fixers" },
 		when = { maxAge = 17 },
 		choices = {
 			{
 				label = "Shake on it",
-				hint = "At 18: a Fixer's licence, starting at Grade 8.",
+				hint = "At 18: a Fixer's license, starting at Grade 8.",
 				result = { setFlags = { "prodigy_office_offer" }, schedule = { event = "tal_office_due", inYears = 1 }, log = "She shook your hand like an adult's and wrote your birthday in a small black book." },
 			},
 			{ label = "Say you'll think about it", result = { sanity = 1, log = "\"Think,\" she said. \"Thinking is good. The offer keeps a while.\"" } },
@@ -61,8 +61,8 @@ return {
 	},
 	{
 		id = "tal_office_due",
-		title = "A Licence With Your Name",
-		text = "The Fixer from across the street kept her word. There's a licence on the Office counter with your name already typed in, and a coat that almost fits.",
+		title = "A License With Your Name",
+		text = "The Fixer from across the street kept her word. There's a license on the Office counter with your name already typed in, and a coat that almost fits.",
 		weight = 0,
 		tags = { "fixers" },
 		when = { minAge = 18, flags = { "prodigy_office_offer" }, notFlags = { "licensed_fixer" } },
@@ -70,17 +70,17 @@ return {
 			{
 				label = "Sign as a Grade 8",
 				hint = "Skip Grade 9 entirely.",
-				result = { career = "fixer", careerRank = 2, renown = 8, clearFlags = { "prodigy_office_offer" }, log = "You signed. The other Grade 9s looked at your licence and then at you, and said nothing. Hana's clerk raised an eyebrow, once." },
+				result = { career = "fixer", careerRank = 2, renown = 8, clearFlags = { "prodigy_office_offer" }, log = "You signed. The other Grade 9s looked at your license and then at you, and said nothing. Hana's clerk raised an eyebrow, once." },
 			},
-			{ label = "Not yet", result = { schedule = { event = "tal_office_due", inYears = 2 }, log = "\"Two years,\" she said, and put the licence back in the drawer." } },
-			{ label = "Not ever", result = { clearFlags = { "prodigy_office_offer" }, sanity = 2, log = "She tore up the licence in front of you, not unkindly. \"Most people never get the choice,\" she said." } },
+			{ label = "Not yet", result = { schedule = { event = "tal_office_due", inYears = 2 }, log = "\"Two years,\" she said, and put the license back in the drawer." } },
+			{ label = "Not ever", result = { clearFlags = { "prodigy_office_offer" }, sanity = 2, log = "She tore up the license in front of you, not unkindly. \"Most people never get the choice,\" she said." } },
 		},
 	},
 	-- late: Hana notices a late bloomer
 	{
 		id = "tal_scout_hana",
 		title = "Hana's Clerk Takes a Note",
-		text = "A Hana Association clerk in a pressed grey coat stops you in the street with a clipboard. \"Late bloomers are rare,\" she says, \"and Hana likes to know where the rare things are.\" She writes your name down in very small, very neat letters.",
+		text = "A Hana Association clerk in a pressed gray coat stops you in the street with a clipboard. \"Late bloomers are rare,\" she says, \"and Hana likes to know where the rare things are.\" She writes your name down in very small, very neat letters.",
 		weight = 0,
 		tags = { "fixers" },
 		choices = {
@@ -102,7 +102,7 @@ return {
 			{
 				label = "Sit the exam",
 				clash = { stat = "mind", foe = "Hana's licensing exam", coins = 3, base = 8, coinPower = 3 },
-				win = { career = "fixer", careerRank = 2, renown = 12, log = "You finished early. The proctor checked your paper twice, then stamped your licence Grade 8, which almost never happens." },
+				win = { career = "fixer", careerRank = 2, renown = 12, log = "You finished early. The proctor checked your paper twice, then stamped your license Grade 8, which almost never happens." },
 				lose = { career = "fixer", careerRank = 1, log = "You passed, just. Grade 9, like everyone else. The note at the bottom of your results said: \"Next time.\"" },
 			},
 			{ label = "Not this year", result = { schedule = { event = "tal_hana_exam", inYears = 2 }, log = "You kept the letter. Hana will write again. Hana always writes again." } },

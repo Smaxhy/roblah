@@ -35,7 +35,7 @@ local BUILT_NAME = {
 	UltOrb = "a black sun: two hoops of light turn round it, and what it draws in runs to it",
 	Throne = "a throne: steps, seat, cushion, pointed back, arms and posts of shaped pieces (client/BossProps)", Book = "an open book: boards, spine, a stack of leaves, brass corners (client/BossProps)",
 	Snow = "a drift of snow and the clods that fall off it",
-	Forged = "a great blade, shield, hammer, bell or plough put together of tubes, wedges and boards (client/PlayFxBladesKit)",
+	Forged = "a great blade, shield, hammer, bell or plow put together of tubes, wedges and boards (client/PlayFxBladesKit)",
 }
 local function built(by: string, name: string): boolean
 	if BUILT_NAME[name] then

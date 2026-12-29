@@ -7,7 +7,7 @@
 
 local T = require(script.Parent.Parent:WaitForChild("TaleKit"))
 
-local BAEK = T.who("Mr. Baek", "Maths", 54, { figure = "masculine", hair = 13477818, hairDye = "silver", beard = "moustache", extra = "round_glasses", skin = "warm", eyes = "dark", build = "slim", top = "cardigan", topColor = "brown", bottom = "slacks", headwear = "none", marks = "none" })
+local BAEK = T.who("Mr. Baek", "Math", 54, { figure = "masculine", hair = 13477818, hairDye = "silver", beard = "moustache", extra = "round_glasses", skin = "warm", eyes = "dark", build = "slim", top = "cardigan", topColor = "brown", bottom = "slacks", headwear = "none", marks = "none" })
 local SORI = { figure = "feminine", hair = "k_bun_low", hairDye = "dark_brown", skin = "light", eyes = "brown", eyeShape = "round", build = "slim", bottom = "slacks", headwear = "none", extra = "none", marks = "none" }
 
 return {
@@ -110,7 +110,7 @@ return {
 		play = {
 			kind = "talk", who = T.who("Sori Han", "Fishmonger", 26, SORI, { top = "apron", topColor = "navy", headwear = "bandana" }), start = "a",
 			nodes = {
-				a = { say = "I've been waiting nine years to be angry with you. I practised it. In front of a mirror. With a cod.", mood = "stern", replies = {
+				a = { say = "I've been waiting nine years to be angry with you. I practiced it. In front of a mirror. With a cod.", mood = "stern", replies = {
 					{ "'Go on, then. I've got time.'", to = "b", warm = 1 },
 					{ "'I said what I thought was right.'", to = "c" },
 					{ "'...Nice shop.'", to = "b" },

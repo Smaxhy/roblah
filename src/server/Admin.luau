@@ -653,7 +653,7 @@ function Admin.install(S)
 		if a.kind == "islandNext" or a.kind == "islandEnd" then
 			return nil, tostring(ev.title)
 		elseif a.kind == "saltwind" or a.kind == "jeju" then
-			return nil, name .. ": the island is being built. The boats board in a few seconds; take one from the call, the taxi or the ferry harbour."
+			return nil, name .. ": the island is being built. The boats board in a few seconds; take one from the call, the taxi or the ferry harbor."
 		end
 		return nil, name .. " started" .. (if rank then " (" .. S.Engine.HunterWorld.rankLetter(rank) .. "-rank)." else ".")
 	end
@@ -1505,7 +1505,7 @@ function Admin.install(S)
 				return nil, "Rank them first."
 			end
 			if life.age < 12 then
-				return nil, "The licence comes at 12. Set their age first."
+				return nil, "The license comes at 12. Set their age first."
 			end
 			clearBusy(life)
 			life.flags.rank_day = true

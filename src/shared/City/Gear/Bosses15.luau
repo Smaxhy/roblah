@@ -39,7 +39,7 @@ return {
 	},
 	b15_amadeo_palette = {
 		name = "Amadeo's Palette", slot = "charm", rarity = "epic", unique = true, keep = true,
-		desc = "A Docent's palette, every colour crusted on it, one of them not paint. He said the best pieces are always unfinished, and meant you.",
+		desc = "A Docent's palette, every color crusted on it, one of them not paint. He said the best pieces are always unfinished, and meant you.",
 		effect = "+2 base in Charisma clashes, +1 coin in Speed clashes. Your cuts don't close (Bleed).",
 		clash = { charisma = { base = 2 }, speed = { coins = 1 } }, ability = { id = "bleed", potency = 2 },
 		look = { kind = "token", color = { 200, 120, 160 } },
@@ -67,7 +67,7 @@ return {
 	},
 	b15_hostess_ribbon = {
 		name = "The Hostess's Ribbon", slot = "charm", rarity = "epic", unique = true, keep = true,
-		desc = "Left on the chandelier hook when the party ended. It's the colour of the last dance, and it never comes untied.",
+		desc = "Left on the chandelier hook when the party ended. It's the color of the last dance, and it never comes untied.",
 		effect = "+2 base in Charisma clashes, +1 Luck. +2 Sanity a year.",
 		clash = { charisma = { base = 2 } }, luck = 1, yearly = { sanity = 2 },
 		look = { kind = "token", color = { 230, 120, 150 } },

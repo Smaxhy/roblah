@@ -101,7 +101,7 @@ P.PLACES = {
 			plan("books", "Early mornings", "Less goes wrong at your other places: you plan ahead.", { calmAll = 0.6 }),
 		},
 		calls = {
-			call("Your neighbour, Mrs. Baek", "Her lift is broken again, and she has six bags.", { "Carry them up", "good" }, { "Call a repairman for her", "rep" }),
+			call("Your neighbor, Mrs. Baek", "Her lift is broken again, and she has six bags.", { "Carry them up", "good" }, { "Call a repairman for her", "rep" }),
 			call("A young Hunter from downstairs", "He has his first Gate tomorrow and can't sleep.", { "Tell him about yours", "rep" }, { "Lend him a whetstone", "good" }),
 			call("Your old teacher", "He was passing by. He wasn't, really.", { "Make him tea", "good" }, { "Show him your trophies", "rep" }),
 		},
@@ -175,7 +175,7 @@ P.PLACES = {
 		},
 		calls = {
 			call("A porter with a crushed hand", "He says he can pay on Friday.", { "Treat him now", "good" }, { "Send the bill to his guild", "pay" }),
-			call("A Healer without a job", "Good hands, no licence yet.", { "Let her learn here", "rep" }, { "Pay her to stay a week", "good" }),
+			call("A Healer without a job", "Good hands, no license yet.", { "Let her learn here", "rep" }, { "Pay her to stay a week", "good" }),
 			call("A guild master", "He wants a private room, and nobody to know.", { "Take his money", "pay" }, { "Ask for crystals", "crystals" }),
 		},
 		trouble = { "The cold room failed", "The lights went out" }, fix = "Get it running",
@@ -188,7 +188,7 @@ P.PLACES = {
 			plan("relief", "Store relief goods", "+4 reputation a year.", { rep = 4 }),
 		},
 		calls = {
-			call("A ship's captain", "One crate, one night, no questions.", { "Ask one question, then store it", "pay" }, { "Call the harbour office", "rep" }),
+			call("A ship's captain", "One crate, one night, no questions.", { "Ask one question, then store it", "pay" }, { "Call the harbor office", "rep" }),
 			call("A family after a Gate break", "They need somewhere to put what they saved.", { "Give them a corner", "good" }, { "Give them a week for free", "rep" }),
 			call("A scrap dealer", "He'll swap ore for your empty shelves.", { "Swap", "crystals" }, { "Sell him the shelves", "pay" }),
 		},
@@ -237,7 +237,7 @@ P.PLACES = {
 		trouble = { "The seal is flickering", "Something small got out" }, fix = "Deal with it",
 	},
 	island = {
-		doing = "The boat house of your island: a wall, a hall, a harbour.", use = "rest", staff = { "Captain Odell Finn", "Gardener Sun", "Watchman Ivo" }, steps = { "Cast off", "Tie up" },
+		doing = "The boat house of your island: a wall, a hall, a harbor.", use = "rest", staff = { "Captain Odell Finn", "Gardener Sun", "Watchman Ivo" }, steps = { "Cast off", "Tie up" },
 		plans = {
 			plan("quiet", "Nobody lands", "Much less goes wrong anywhere.", { calmAll = 0.6 }),
 			plan("guests", "Summer guests", "+8 reputation a year.", { rep = 8 }),
@@ -303,7 +303,7 @@ P.PLACES = {
 		},
 		calls = {
 			call("A new Hunter", "It's his first crystal. He won't let go of it.", { "Tell him to keep it", "good" }, { "Pay him well for it", "rep" }),
-			call("A jeweller", "Blue ones. All of them.", { "Sell her the lot", "pay" }, { "Swap for better ones", "crystals" }),
+			call("A jeweler", "Blue ones. All of them.", { "Sell her the lot", "pay" }, { "Swap for better ones", "crystals" }),
 			call("A man in a long coat", "These fell off a truck, he says.", { "Call the Association", "rep" }, { "Send him away", "good" }),
 		},
 		trouble = { "The scales are off", "A buyer didn't pay" }, fix = "Set it right",
@@ -377,7 +377,7 @@ P.ROOMS = {
 -- minutes of the head start a night in your own bed gives. rep: reputation a year
 P.FINISH = {
 	{ name = "Lived in", price = 30, bond = 1, rest = 1, gives = "Pictures, lamps on little tables, vases and carpets in every bare room." },
-	{ name = "Well kept", price = 400, bond = 2, rest = 2, gives = "Panelled walls, mouldings, shelves and wall lamps." },
+	{ name = "Well kept", price = 400, bond = 2, rest = 2, gives = "Paneled walls, moldings, shelves and wall lamps." },
 	{ name = "Splendid", price = 6000, bond = 3, rest = 3, rep = 5, gives = "Beams and chandeliers, statues, and long banners with your guild's logo." },
 }
 P.HOME_ADDRESS = {}
@@ -729,7 +729,7 @@ function P.lookOf(life: any): string?
 end
 function P.setLook(life: any, look: any, known: any): (string?, string?)
 	if type(look) ~= "string" or not known[look] then
-		return nil, "Pick one of the colours."
+		return nil, "Pick one of the colors."
 	end
 	Assets.state(life).look = if look == "own" then nil else look
 	return known[look].name .. ".", nil
@@ -975,7 +975,7 @@ P.PARTY = { [0] = 1, 2, 5, 12, 40, 150, 500 }
 P.PARTY_BOND, P.PARTY_SECONDS = 4, 180
 function P.partyWhy(life: any): string?
 	if P.record(life, "home").partied == life.age then
-		return "One party a year. The neighbours are still asleep."
+		return "One party a year. The neighbors are still asleep."
 	end
 	local cost = P.PARTY[P.home(life).tier] or 1
 	return if (life.money or 0) < cost then "A party costs " .. cash(cost) .. "." else nil
@@ -994,7 +994,7 @@ function P.party(life: any): (string?, string?)
 			n += 1
 		end
 	end
-	return if n > 0 then string.format("Everybody came, and stayed too long. You are closer to %d %s.", n, if n == 1 then "person" else "people") else "A few neighbours come by. Somebody brings a cake.", nil
+	return if n > 0 then string.format("Everybody came, and stayed too long. You are closer to %d %s.", n, if n == 1 then "person" else "people") else "A few neighbors come by. Somebody brings a cake.", nil
 end
 -- what your home could be next: the room to add, and the next house, for the UPGRADE board
 function P.nextHome(life: any): any

@@ -344,7 +344,7 @@ local function fakeAssets(o)
 		-- (painted meshes, the weapons: a colour a face, each a Color3 and an alpha)
 		em.colours, em.faceColour = 0, 0
 		function em:AddColor(c, alpha)
-			assert(typeof(c) == "Color3" and type(alpha) == "number", "a colour is a Color3 and an alpha")
+			assert(typeof(c) == "Color3" and type(alpha) == "number", "a color is a Color3 and an alpha")
 			em.colours += 1
 			em.pendingKind = "colour"
 			return em.colours
@@ -1445,7 +1445,7 @@ do
 	KitDresser.changed(torso, "Color")
 	torso.Material = roblox.Enum.Material.Neon
 	KitDresser.changed(torso, "Material")
-	check(fade and mesh.Transparency == 0 and mesh.Color == torso.Color and mesh.Material == roblox.Enum.Material.Neon, "its mesh follows the server's fade, a flash back, a re-colour, a material")
+	check(fade and mesh.Transparency == 0 and mesh.Color == torso.Color and mesh.Material == roblox.Enum.Material.Neon, "its mesh follows the server's fade, a flash back, a re-color, a material")
 	torso.Size = V3.new(2.2, 2.2, 1.1)
 	KitDresser.changed(torso, "Size")
 	check(mesh.Size == torso.Size, "and a resize")

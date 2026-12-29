@@ -287,7 +287,7 @@ return {
 	{
 		id = "lc_ego_offer_justitia",
 		title = "E.G.O: Justitia",
-		text = "Judgement Bird's E.G.O has been extracted, and the file says it was the most righteous Agent in the company who did it. On paper, that's you. Binah holds out a long blade wrapped tight in old bandages. \"Don't take them off,\" she says. \"It doesn't want you to see. And it will be weighing you, every day you carry it.\"",
+		text = "Judgment Bird's E.G.O has been extracted, and the file says it was the most righteous Agent in the company who did it. On paper, that's you. Binah holds out a long blade wrapped tight in old bandages. \"Don't take them off,\" she says. \"It doesn't want you to see. And it will be weighing you, every day you carry it.\"",
 		weight = 0,
 		codex = "lc_lore_ego_gear",
 		when = { career = "lcorp_agent", world = { era = "wings" }, notFlags = { "lc_ego_justitia" } },

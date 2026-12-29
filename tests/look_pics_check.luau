@@ -203,7 +203,7 @@ do
 	LookPics.changed()
 	check(LookPics.stats().pictures == 0, "another hair colour: they're taken again")
 	for _ = 1, 40 do LookPics.step() end
-	check(LookPics.stats().pictures == 12, "in the new colour")
+	check(LookPics.stats().pictures == 12, "in the new color")
 	page:ClearAllChildren()
 	LookPics.step()
 	check(LookPics.stats().slots == 0, "the list gone: nothing left")
@@ -310,7 +310,7 @@ do
 	local bad = all(arms, { mark = true, model = true })
 	check(#bad == 0, #arms .. " kinds of weapon: a mark until its meshes are laid, never its plain blocks", bad)
 	bad = all(wears, { mark = true, model = true })
-	check(#bad == 0, #wears .. " armours, boots and other things you wear: the same", bad)
+	check(#bad == 0, #wears .. " armors, boots and other things you wear: the same", bad)
 	local function lay(h)
 		for _, p in h.viewport:GetDescendants() do
 			if p:IsA("BasePart") then

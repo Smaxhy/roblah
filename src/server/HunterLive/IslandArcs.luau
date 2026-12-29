@@ -80,7 +80,7 @@ function IslandArcs.install(L: any, tools: any): any
 		if okD then
 			R.duty = d
 		else
-			warn("[IslandArcs] the harbour's work: " .. tostring(d))
+			warn("[IslandArcs] the harbor's work: " .. tostring(d))
 		end
 	end
 
@@ -179,7 +179,7 @@ function IslandArcs.install(L: any, tools: any): any
 			elseif run.over then
 				return false, def.name .. " is being cleared: the boats only bring people back now. " .. R.whenLine(id)
 			end
-			return false, string.format("The boats for %s board in %s, from the ferry harbour, any travel desk or the taxi.", def.name, Data.leftWords(math.max(0, run.t0 - R.now())))
+			return false, string.format("The boats for %s board in %s, from the ferry harbor, any travel desk or the taxi.", def.name, Data.leftWords(math.max(0, run.t0 - R.now())))
 		end
 		if R.day and R.day.open(id) then
 			return true, nil
@@ -248,7 +248,7 @@ function IslandArcs.install(L: any, tools: any): any
 		if not may then
 			return { ok = false, error = need, duty = true }
 		elseif run.out[player.UserId] then
-			return { ok = false, error = "You went down out there, and the medics won't send you again. The harbour still needs hands: every load helps the crew.", duty = true }
+			return { ok = false, error = "You went down out there, and the medics won't send you again. The harbor still needs hands: every load helps the crew.", duty = true }
 		end
 		local root = Kit.rootOf(player)
 		if root and R.on(root.Position) == id then
@@ -286,7 +286,7 @@ function IslandArcs.install(L: any, tools: any): any
 		if not L.walking[player] then
 			return { ok = false, error = "Walk out into the city first." }
 		elseif not R.run or not harbor then
-			return { ok = false, error = "The harbour is quiet today." }
+			return { ok = false, error = "The harbor is quiet today." }
 		end
 		local root = Kit.rootOf(player)
 		local busy = L.busy and L.busy(player)
@@ -377,7 +377,7 @@ function IslandArcs.install(L: any, tools: any): any
 			Kit.notice(L, player, { key = "island:fell", level = "fight", title = "YOU WENT DOWN", text = if left > 0 then string.format("The medics brought you round. You can fall %d more time%s.", left, if left == 1 then "" else "s") else "The medics brought you round. Fall again and you're out of it.", tone = "danger" })
 		else
 			run.out[player.UserId] = true
-			R.home(player, if run.over then nil else "You went down, and this time the medics took you home. The crew fights on without you. The harbour still needs hands.")
+			R.home(player, if run.over then nil else "You went down, and this time the medics took you home. The crew fights on without you. The harbor still needs hands.")
 		end
 		return true
 	end
@@ -584,10 +584,10 @@ function IslandArcs.install(L: any, tools: any): any
 				voice.took(player)
 			end
 			if not R.sails(player) then
-				tell(player, { arcCall = { arc = run.arc, title = string.upper(def.name), line = def.news.call, how = Data.NEEDS .. " The crew comes back from more falls for every six loads, and you're paid for it.", join = "harbour", yes = "GO TO THE HARBOUR", no = "NOT NOW" } })
+				tell(player, { arcCall = { arc = run.arc, title = string.upper(def.name), line = def.news.call, how = Data.NEEDS .. " The crew comes back from more falls for every six loads, and you're paid for it.", join = "harbour", yes = "GO TO THE HARBOR", no = "NOT NOW" } })
 				continue
 			end
-			tell(player, { arcCall = { arc = run.arc, title = string.upper(def.name), line = def.news.call, how = def.how .. (if R.best.words(run.arc) then " " .. R.best.words(run.arc) .. "." else "") .. (if S.FriendServers and S.FriendServers.own then " It takes about eight Hunters: with fewer, go to a public server first (Friends)." else "") .. " Nobody is taken there: say yes here, or take the boat later from the ferry harbour, a travel desk or the taxi.", join = run.arc, yes = "TAKE THE BOAT", no = "NOT NOW" } })
+			tell(player, { arcCall = { arc = run.arc, title = string.upper(def.name), line = def.news.call, how = def.how .. (if R.best.words(run.arc) then " " .. R.best.words(run.arc) .. "." else "") .. (if S.FriendServers and S.FriendServers.own then " It takes about eight Hunters: with fewer, go to a public server first (Friends)." else "") .. " Nobody is taken there: say yes here, or take the boat later from the ferry harbor, a travel desk or the taxi.", join = run.arc, yes = "TAKE THE BOAT", no = "NOT NOW" } })
 		end
 	end
 	-- the operation is over (IslandOps says so): the quiet, then the boats home
@@ -753,7 +753,7 @@ function IslandArcs.install(L: any, tools: any): any
 				local plain = d:GetAttribute("Plain") or t.Text
 				d:SetAttribute("Plain", plain)
 				if arc then
-					t.Text = string.upper(Data.ARC[arc].name) .. "\n" .. (if t0 then "THE BOATS LEAVE IN " .. string.upper(Data.leftWords(math.ceil(math.max(1, t0 - R.now()) / 60) * 60)) else "THE BOATS ARE AT THE HARBOUR") .. "\nS-RANK RELIEF FORCE"
+					t.Text = string.upper(Data.ARC[arc].name) .. "\n" .. (if t0 then "THE BOATS LEAVE IN " .. string.upper(Data.leftWords(math.ceil(math.max(1, t0 - R.now()) / 60) * 60)) else "THE BOATS ARE AT THE HARBOR") .. "\nS-RANK RELIEF FORCE"
 					t.TextColor3 = Color3.fromRGB(255, 206, 120)
 				else
 					t.Text = plain

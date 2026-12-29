@@ -191,7 +191,7 @@ return function(K)
 	end
 	return {
 		story = true, noShift = true, -- (no blocks that come up out of the floor: its floors have rules of their own)
-		title = "The Exam Centre, Folded",
+		title = "The Exam Center, Folded",
 		names = { halls = { "The Waiting Hall", "The Balance", "The Ruled Floor" }, boss = "The Weighing Room", ["break"] = "The Broken Window" },
 		floor = { STONE, M.Marble },
 		wall = { WALL, M.Plaster },

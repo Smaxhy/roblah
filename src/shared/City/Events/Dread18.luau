@@ -71,7 +71,7 @@ return {
 				label = "Knock, and talk",
 				hint = "Charisma check. A contract can be bought back.",
 				clash = { stat = "charisma", foe = "Someone who wants you dead", coins = 4, base = 10, coinPower = 4 },
-				win = { charisma = 3, money = { 1500, 3500 }, sanity = 4, log = "It came down to an old grudge and a wrong name. The client cancelled the contract, paid a cancellation fee to the Shi, and paid you one for the trouble." },
+				win = { charisma = 3, money = { 1500, 3500 }, sanity = 4, log = "It came down to an old grudge and a wrong name. The client canceled the contract, paid a cancellation fee to the Shi, and paid you one for the trouble." },
 				lose = { health = { -16, -6 }, sanity = -6, log = "They listened politely, and then the guards walked you down the stairs the fast way." },
 			},
 			{ label = "Leave a message on the door and go", result = { sanity = -4, renown = 4, log = "You left a knife in the door at eye height. The contract was withdrawn the next day. You never learned what they thought you'd do." } },
@@ -92,7 +92,7 @@ return {
 		codex = "fn_lore_thumb_ranks",
 		choices = {
 			{
-				label = "Bow properly, and apologise",
+				label = "Bow properly, and apologize",
 				hint = "Charisma check. The Thumb punishes a single wrong word.",
 				clash = { stat = "charisma", foe = "A Soldato's idea of manners", coins = 4, base = 9, coinPower = 4 },
 				win = { sanity = -5, rep = { thumb = 2 }, log = "You bowed until your back hurt and called him Signore. He let you go with a lecture on the proper angle." },
@@ -163,21 +163,21 @@ return {
 				label = "Fight him in the doorway",
 				clash = { stat = "strength", foe = "An Index Proselyte with a Prescript", enemy = "index_proselyte", coins = 4, base = 12, coinPower = 5, fight = true, status = { id = "bleed", potency = 2 } },
 				win = { strength = 4, money = { 1800, 4500 }, renown = 14, rep = { index = -6 }, log = "He fought like someone who had never once been allowed to doubt. You won anyway. The Index sends another eventually; it always does. Not this year." },
-				lose = { health = { -30, -17 }, log = "The Prescript was carried out exactly as written.", cause = "Killed by the Index to fulfil a Prescript" },
+				lose = { health = { -30, -17 }, log = "The Prescript was carried out exactly as written.", cause = "Killed by the Index to fulfill a Prescript" },
 			},
 			{
 				label = "Ask to read the slip",
 				hint = "Intelligence check. Prescripts are exact. Exact things have loopholes.",
 				clash = { stat = "intelligence", foe = "The wording of a Prescript", coins = 4, base = 11, coinPower = 4 },
 				win = { intelligence = 4, sanity = 3, log = "It named the tenant of this flat, as of a date last month. You'd moved in on the third. The Proselyte read it again, bowed, and went away to think." },
-				lose = { health = { -20, -9 }, sanity = -6, log = "The wording was perfectly clear, and so was he.", cause = "Killed by the Index to fulfil a Prescript" },
+				lose = { health = { -20, -9 }, sanity = -6, log = "The wording was perfectly clear, and so was he.", cause = "Killed by the Index to fulfill a Prescript" },
 			},
 			{
 				label = "Out the window",
 				hint = "Speed check.",
 				clash = { stat = "speed", foe = "A Proselyte who doesn't get tired", coins = 4, base = 12, coinPower = 5 },
 				win = { speed = 3, sanity = -6, log = "You ran for two Districts. When you stopped he was gone: a Prescript has a deadline, and yours had passed." },
-				lose = { health = { -25, -12 }, log = "He caught you on the fourth roof.", cause = "Killed by the Index to fulfil a Prescript" },
+				lose = { health = { -25, -12 }, log = "He caught you on the fourth roof.", cause = "Killed by the Index to fulfill a Prescript" },
 			},
 		},
 	},
@@ -276,7 +276,7 @@ return {
 	{
 		id = "dr18_cinq_glove",
 		title = "The Glove",
-		text = "A woman in a wide hat and a cape steps out of a crowd and drops a white glove at your feet. \"On behalf of my client, whom you wronged,\" says the Cinq Association duellist. \"Noon, the square. Or forfeit, and everyone will know.\"",
+		text = "A woman in a wide hat and a cape steps out of a crowd and drops a white glove at your feet. \"On behalf of my client, whom you wronged,\" says the Cinq Association duelist. \"Noon, the square. Or forfeit, and everyone will know.\"",
 		weight = 2,
 		dread = true,
 		cooldown = 16,
@@ -288,9 +288,9 @@ return {
 			{
 				label = "Pick up the glove",
 				hint = "A contract duel. The purse goes to the winner.",
-				clash = { stat = "strength", foe = "A Cinq Association duellist", enemy = "cinq_duelist", coins = 4, base = 12, coinPower = 5, fight = true, status = { id = "poise", potency = 3 } },
-				win = { strength = 5, speed = 2, money = { 3500, 8000 }, renown = 22, log = "Noon, the square, a ring of strangers. She bowed when it was over, handed you the purse, and told her client it was a matter of honour now settled." },
-				lose = { health = { -32, -18 }, renown = -4, log = "It was a very honourable death, everyone agreed.", cause = "Fell in a Cinq contract duel" },
+				clash = { stat = "strength", foe = "A Cinq Association duelist", enemy = "cinq_duelist", coins = 4, base = 12, coinPower = 5, fight = true, status = { id = "poise", potency = 3 } },
+				win = { strength = 5, speed = 2, money = { 3500, 8000 }, renown = 22, log = "Noon, the square, a ring of strangers. She bowed when it was over, handed you the purse, and told her client it was a matter of honor now settled." },
+				lose = { health = { -32, -18 }, renown = -4, log = "It was a very honorable death, everyone agreed.", cause = "Fell in a Cinq contract duel" },
 			},
 			{
 				label = "Hire a stand-in",
@@ -337,7 +337,7 @@ return {
 	{
 		id = "dr18_block_distorts",
 		title = "The Block Distorts",
-		text = "Your neighbour on the third floor has been crying for a week. Tonight it stops. The lights go, and then the stairwell is somewhere else: too long, too warm, full of something that used to be a person and is calling everyone by her name.",
+		text = "Your neighbor on the third floor has been crying for a week. Tonight it stops. The lights go, and then the stairwell is somewhere else: too long, too warm, full of something that used to be a person and is calling everyone by her name.",
 		weight = 2,
 		dread = true,
 		cooldown = 18,
@@ -349,7 +349,7 @@ return {
 			{
 				label = "Go up and end it",
 				hint = "A Distortion. It can't be talked to.",
-				clash = { stat = "strength", foe = "Your neighbour, Distorted", enemy = "distortion", coins = 4, base = 13, coinPower = 6, fight = true, status = { id = "sinking", potency = 3 } },
+				clash = { stat = "strength", foe = "Your neighbor, Distorted", enemy = "distortion", coins = 4, base = 13, coinPower = 6, fight = true, status = { id = "sinking", potency = 3 } },
 				win = { strength = 5, mind = 3, sanity = -8, renown = 18, money = { 1500, 4000 }, log = "It ended on the landing. In the morning the Association that came to look paid you a finder's fee, and asked a lot of questions you didn't have answers to." },
 				lose = { health = { -32, -18 }, sanity = -10, log = "The stairs went on and on.", cause = "Killed by a Distortion in their own building" },
 			},
@@ -398,7 +398,7 @@ return {
 	{
 		id = "dr18_prototype_loose",
 		title = "A Prototype Gets Loose",
-		text = "The Workshop at the end of your street has been building something for a Wing. Tonight it walks out through the wall on its own: three metres of scrap and pistons, very confused, and very, very strong.",
+		text = "The Workshop at the end of your street has been building something for a Wing. Tonight it walks out through the wall on its own: three meters of scrap and pistons, very confused, and very, very strong.",
 		weight = 2,
 		dread = true,
 		cooldown = 16,

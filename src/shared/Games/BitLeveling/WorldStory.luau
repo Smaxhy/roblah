@@ -66,10 +66,10 @@ WS.NEWS = {
 	{ "ws_isle_beach", "national", "Hunters took the beach on Saltwind Island. The first families came home on the relief boats.", "good" },
 	{ "ws_isle_boats", "national", "The relief boats got two thousand people off Saltwind Island. The Hunters who held the boats are heroes in every port.", "good" },
 	{ "ws_isle_won", "national", "The Glasswing Queen is down. The hive is clear, but the final ferry has yet to return.", "good" },
-	{ "ws_isle_saved", "national", "The hive was evacuated. Harbour control is tracking two identical ferries.", "good" },
+	{ "ws_isle_saved", "national", "The hive was evacuated. Harbor control is tracking two identical ferries.", "good" },
 	{ "ws_crown_on", "world", "Three crowns of light hang in the sky: over the sea, over the mountains, over the forest. A voice in every Gate says the Old Crowns are coming.", "strange" },
 	{ "ws_crown_herald_down", "national", "The Old Crowns' herald fell in its camp in the park. {name} was one of the Hunters who brought it down.", "good" },
-	{ "ws_crown_beat_tide", "world", "The Drowned Queen has fallen. The sea is going back down the streets of the harbour cities.", "good" },
+	{ "ws_crown_beat_tide", "world", "The Drowned Queen has fallen. The sea is going back down the streets of the harbor cities.", "good" },
 	{ "ws_crown_beat_stone", "world", "The Stone King has fallen. The mountain roads are open again.", "good" },
 	{ "ws_crown_beat_thorn", "world", "The Thorn Mother has fallen. The forests are letting the towns go.", "good" },
 	{ "ws_crown_shelter", "local", "A shelter in {district} held all through the war of the Old Crowns. The people inside say someone never slept, all week.", "good" },
@@ -91,7 +91,7 @@ WS.NEWS = {
 	{ "ws_smiler_caught", "national", "The Hunter called the Smiling One has been caught. Three families finally know what happened in his Gates.", "good" },
 	{ "ws_smiler_reported", "national", "The Association has arrested a Hunter called Ryu Hyeon. Three of his partners never came out of his Gates.", "good" },
 	{ "ws_needle_caught", "world", "The hired killer called the Glass Needle has been caught, on a rooftop, by the Hunter she was paid to kill.", "good" },
-	{ "ws_rogue_stopped", "national", "The rogue Hunter called the Grey Wind has been caught. {name} faced them and lived.", "good" },
+	{ "ws_rogue_stopped", "national", "The rogue Hunter called the Gray Wind has been caught. {name} faced them and lived.", "good" },
 	{ "ws_rogue_on", "national", "A rogue Hunter is hunting other Hunters. Three high-rank Hunters are missing. The Association says: travel in pairs.", "danger" },
 	{ "ws_scandal_out", "local", "A guild's fake rank papers are all over the news. Somebody talked.", "strange" },
 	{ "ws_case_closed", "local", "The case of the missing porters is closed. A crooked broker is in jail.", "good" },
@@ -106,7 +106,7 @@ WS.EPILOGUE = {
 	{ "ws_crown_slayer", "You brought down one of the Old Crowns from beyond the Gates." },
 	{ "ws_crown_herald_down", "You were at the camp the day the Old Crowns' herald fell." },
 	{ "ws_crown_shelter", "You kept a shelter safe all through the war of the Old Crowns." },
-	{ "ws_rogue_stopped", "You faced the Grey Wind and lived to tell it." },
+	{ "ws_rogue_stopped", "You faced the Gray Wind and lived to tell it." },
 	{ "ws_gw_won", "You stood for your guild when it went to war, and it held." },
 	{ "ws_cat_break_held", "You held a street when the Gate broke, so others could run." },
 	{ "ws_smiler_caught", "You stopped the Smiling One in a boss room, and three families got their answer." },
@@ -119,7 +119,7 @@ WS.RELICS = {
     ws_echo={name="Minute hand",desc="It runs backwards whenever your phone rings.",effect={stats={agility=6,luck=4},fight={base=1}}},
 	ws_glass_crown = { name = "The Glass Crown", desc = "A circlet of wasp glass from the hive on Saltwind Island. It hums when Gates are near.", effect = { stats = { agility = 6, willpower = 6 }, toughness = 0.96 } },
 	ws_crown_shard = { name = "A Shard of an Old Crown", desc = "A piece of a crown that came through a Gate on someone's head. It is always a little warm.", effect = { stats = { strength = 8, vitality = 14, charisma = 4 }, fight = { base = 1 } } },
-	ws_far_medal = { name = "The Far Medal", desc = "A medal from a country you helped, on a ribbon in their colours. People abroad stand up when they see it.", effect = { stats = { charisma = 6, luck = 3 } } },
+	ws_far_medal = { name = "The Far Medal", desc = "A medal from a country you helped, on a ribbon in their colors. People abroad stand up when they see it.", effect = { stats = { charisma = 6, luck = 3 } } },
 	ws_heirloom = { name = "The Family Heirloom", desc = "Something of theirs that came to you. You keep it close.", effect = { stats = { willpower = 4, luck = 2 } } },
 }
 
@@ -403,7 +403,7 @@ function WS.install(pack: any): any
             else "The exchange is dead. Copies of the fourth Crown’s voice are still ringing in the city bells."
         ctx.firstSignal=if f.ot_t_locket then "Your locket hums the opening notes of the distress call."
             elseif f.ot_t_letter then "The call sign matches the return address on your childhood letter."
-            elseif f.ot_t_licence then "The operator reads the number on your family’s old licence."
+            elseif f.ot_t_licence then "The operator reads the number on your family’s old license."
             elseif f.ot_t_mark then "The little door on your hand glows every time the child speaks."
             elseif f.ot_t_compass then "Your compass swings towards the island lighthouse."
             else "The radio hasn’t had a battery in years."
@@ -411,7 +411,7 @@ function WS.install(pack: any): any
             elseif f.ending1 then "Mina has parked her bus across the entrance to shield the people inside."
             elseif f.hc_ujin_first then "Ujin braces the door with the same shield he dropped on your first raid."
             else "The shelter warden locks the door behind you."
-        ctx.network=if f.ws_isle_sealed then "A child from Saltwind recognises the sound. ‘That’s the thing that copied our ferry.’"
+        ctx.network=if f.ws_isle_sealed then "A child from Saltwind recognizes the sound. ‘That’s the thing that copied our ferry.’"
             elseif f.ws_isle_end then "It’s the same voice you heard on the raft when the pier went under."
             elseif f.ending2 then "Nari hears the same breath before every word. ‘Somebody’s playing a recording.’"
             else "Every phone in the room plays the same breath, down to the tiny cough at the end."
@@ -757,7 +757,7 @@ function WS.install(pack: any): any
 	function api.epilogue(sim: any, life: any): { string }
 		local out = {}
 		local flags = life.flags or {}
-		if flags.ws_rollcall then table.insert(out,"There is a book of names beside the harbour bell. The last page holds a child’s muddy footprint.") end
+		if flags.ws_rollcall then table.insert(out,"There is a book of names beside the harbor bell. The last page holds a child’s muddy footprint.") end
         if flags.ending1 then table.insert(out,flags.ending1) end
         if flags.ending2 then table.insert(out,flags.ending2) end
         if flags.channelChoice then table.insert(out,if flags.channelChoice=="shelter" then "The shelter crew still counted the footsteps on the way out." else "Every new recruit knew when to strike a Crown. Even the youngest wrote it on their hand.") end

@@ -24,7 +24,7 @@ return {
 	-- a brother or sister wakes up different
 	card("fy_washing", { kinds = { "sibling" }, their = { 13, 26 }, age = { 10, 40 }, hunts = false, two = true, w = 6, special = "family", want = function(life, _, api) return api.gates(life) end }, "home", "The Washing Machine", "Two in the morning. Something is thumping. {fy} is sitting on the washing machine in the dark. It's shaking. It isn't plugged in. There's about a hand of air between it and the floor. 'I can't make it stop,' says {fy}.", {
 		{ "Climb up next to {fy}", "Two was too heavy for it. It came down with a bang. You sat up there till it got light, talking about socks. It has never washed better.", { wakes = true, bond = 12, mem = "You climbed up on the washing machine." } },
-		{ "Wake everybody up", "They all stood round it in their pyjamas. {fy2} brought towels. Nobody knows why. On Monday you all went for the licence, all of you, in one queue.", { wakes = true, all = 4, home = 4, mem = "You woke everybody up, thank goodness." } },
+		{ "Wake everybody up", "They all stood round it in their pajamas. {fy2} brought towels. Nobody knows why. On Monday you all went for the license, all of you, in one queue.", { wakes = true, all = 4, home = 4, mem = "You woke everybody up, thank goodness." } },
 		{ "'I'll help you hide it.'", "It's been spoons since then, mostly. They lean when {fy} walks past. You've both got very good at coughing.", { trouble = 3, bond = 9, mem = "You kept the thing about the spoons to yourself." }, nil, "nobody will know. Nobody will help, either" },
 	}),
 	-- somebody opens a shop
@@ -49,7 +49,7 @@ return {
 	card("fy_sea", { kinds = OLD, age = { 16, 70 }, two = true, w = 15, special = "family", want = function(life, r) return r.fy.w == "sea" and (life.career ~= nil or life.flags.licensed == true) end }, "bus", "Three Hours On The Train", "{fy} has never seen the sea. It's three hours by train. {fy} has packed for nine days: a lamp, an iron, four boiled eggs. 'You can't be too careful.' The train's at ten. Your phone buzzes. It's work. It says NOW.", {
 		{ "Phone off. Get on the train", "{fy} stood in it up to the ankles, holding the lamp. 'It's bigger than they said.' {fy} said so again on the way home, and at Easter.", { wish = true, bond = 10, work = -6, sanity = 4, mem = "You took them to the sea. They took the lamp." } },
 		{ "'Next week. I promise.'", "{fy} unpacked the iron first. 'It isn't going anywhere,' {fy} said, about the sea. The eggs stood on the side for a while.", { bond = -9, work = 6, means = 1, mem = "You said next week, about the sea." } },
-		{ "Give {fy2} your ticket", "You got a photograph. Two people, one lamp, a lot of grey. Your name's on the back with theirs, as if you'd been there.", { wish = true, other = 7, bond = 2, mem = "You gave your ticket away, so they could go." } },
+		{ "Give {fy2} your ticket", "You got a photograph. Two people, one lamp, a lot of gray. Your name's on the back with theirs, as if you'd been there.", { wish = true, other = 7, bond = 2, mem = "You gave your ticket away, so they could go." } },
 	}),
 	-- something you brought home
 	card("fy_claw", { kinds = { "child", "sibling" }, their = { 5, 12 }, age = { 14, 60 }, flags = { "licensed" }, w = 7 }, "home", "The Smell In The Small Room", "There's a smell in {fy}'s room. It isn't socks. You follow it to a shoebox under the bed. Inside, on cotton wool, is a claw as long as your hand. It must have come home on your coat. It has a name. The name is Kevin.", {

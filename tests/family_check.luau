@@ -377,7 +377,7 @@ do
 		end
 	end
 	check(cram and cram.cost > 0 and sim:activityCost(kid, cram) == 0, "a close parent pays for lessons")
-	check(fam.paid(kid, cram) == "Mum pays", "and it says so where the price would stand", fam.paid(kid, cram))
+	check(fam.paid(kid, cram) == "Mom pays", "and it says so where the price would stand", fam.paid(kid, cram))
 	mum.bond = 30
 	check(sim:activityCost(kid, cram) == cram.cost, "a cold one doesn't")
 	mum.bond = 80
@@ -389,8 +389,8 @@ do
 	hunter(kid)
 	local rep = report()
 	fam.afterChoice(sim, kid, { id = "x" }, { result = {} }, rep)
-	check(kid.gear.armor == "gw_raid_vest", "your first gear comes with the licence, from them", lines(rep))
-	check(string.find(lines(rep), "Mum had it under the bed", 1, true) ~= nil, "and they say so", lines(rep))
+	check(kid.gear.armor == "gw_raid_vest", "your first gear comes with the license, from them", lines(rep))
+	check(string.find(lines(rep), "Mom had it under the bed", 1, true) ~= nil, "and they say so", lines(rep))
 	local cold = grown(9101, 12)
 	person(cold, "mother", 30, 40)
 	cold.gear = {}
@@ -407,7 +407,7 @@ do
 	check(fam.mood(close) == "close" and fam.rest(close) == 0.5, "a close home: Health and Mana come back half again as fast")
 	pack.carry.enter(close, 3, 3)
 	local t = pack.carry.turn(close)
-	check(t and t.heal >= 0.45 and t.mana >= 0.25 and string.find(t.line, "Mum:", 1, true), "once a Gate, her voice gets you up", t and t.line)
+	check(t and t.heal >= 0.45 and t.mana >= 0.25 and string.find(t.line, "Mom:", 1, true), "once a Gate, her voice gets you up", t and t.line)
 	check(pack.carry.turn(close) == nil, "once, and not twice")
 	ma.bond = 70
 	pack.carry.leave(close)
@@ -448,7 +448,7 @@ do
 	ma.bond = 95
 	close.fam.fed = true
 	local _, lent = pack.lifeLoops.edgeOf(close)
-	check(lent and string.find(lent, "Mum's voice", 1, true) and string.find(lent, "eaten at home", 1, true), "the Gate's own card says what comes in with you", lent)
+	check(lent and string.find(lent, "Mom's voice", 1, true) and string.find(lent, "eaten at home", 1, true), "the Gate's own card says what comes in with you", lent)
 	local _, hard = pack.lifeLoops.edgeOf(far)
 	check(hard and string.find(hard, "6% harder", 1, true) ~= nil, "and what being alone gives", hard)
 	local g = pack.bonds.gate(close)
@@ -485,7 +485,7 @@ do
 	life.scheduled = {}
 	life.pending = ev.id
 	local text = sim:render(life, ev.text)
-	check(string.find(text, "Mum", 1, true) and not string.find(text, "{", 1, true), "it's about her", text)
+	check(string.find(text, "Mom", 1, true) and not string.find(text, "{", 1, true), "it's about her", text)
 	local pay = nil
 	for i, c in ev.choices do
 		if c.result.fam and c.result.fam.sign == "time" then
@@ -658,7 +658,7 @@ do
 	for i, home in { closeHome, coldHome } do
 		local tag = if i == 1 then "close" else "cold"
 		local life: any = day(home, 9300 + i)
-		got[tag .. " licence"] = after(life, function(l) hunter(l) end)
+		got[tag .. " license"] = after(life, function(l) hunter(l) end)
 		life.scheduled, life.history = {}, {}
 		got[tag .. " gate"] = after(life, function(l) gate(l, true) end)
 		life.scheduled = {}
@@ -856,10 +856,10 @@ do
 	local mum = person(life, "mother", 80, 60)
 	fam.join(life)
 	v = fam.view(sim, life)
-	check(#v.people == 1 and v.people[1].call == "Mum" and v.people[1].id == mum.id and #v.people[1].does >= 1, "and what each of them does for you")
+	check(#v.people == 1 and v.people[1].call == "Mom" and v.people[1].id == mum.id and #v.people[1].does >= 1, "and what each of them does for you")
 	life.fam.cards.fy_enough, life.fam.now, life.pending = mum.id, "fy_enough", "fy_enough"
 	local card = sim:view(life).pending
-	check(card and card.with and card.with.name == "Mum" and card.with.appearance ~= nil and card.thread.label == "Mum", "a card about her reaches the screen with her on it")
+	check(card and card.with and card.with.name == "Mom" and card.with.appearance ~= nil and card.thread.label == "Mom", "a card about her reaches the screen with her on it")
 	life.pending = nil
 	-- they go grey, on every screen, and stay who they are
 	local Looks = require("./loader").require(ctx.root.Hunter.Looks)
@@ -1021,7 +1021,7 @@ do
 	end
 	local first = mum.bond
 	local t = sit(mum)
-	check(t.who == "Mum, " .. mum.first and #t.text > 20 and mum.bond == first + 3 and string.find(t.text, "You're closer.", 1, true), "you sit down, and the first time in a year brings you closer", t.text)
+	check(t.who == "Mom, " .. mum.first and #t.text > 20 and mum.bond == first + 3 and string.find(t.text, "You're closer.", 1, true), "you sit down, and the first time in a year brings you closer", t.text)
 	gate("raided", false)
 	t = sit(mum)
 	check(t.why == "lost" and has(t, "tell") ~= nil and not string.find(t.text, "You're closer.", 1, true), "a Gate you lost: she's heard", t.text)
@@ -1103,7 +1103,7 @@ do
 	check(kinds.grandparent and kinds.grandparent.first == gran.first and kinds.grandparent.fy.h == gran.fy.h, "your parent's mother is your gran")
 	check(kinds.guardian and kinds.guardian.first == bro.first and kinds.guardian.fy.live == true and string.find(lines(rep), "one suitcase", 1, true) ~= nil, "too young to be alone: an uncle comes with one suitcase", lines(rep))
 	local g = pack.bonds.gate(heir)
-	check(#heir.fam.keep == 2 and (g.mana or 0) >= 0.04 and fam.sum(heir, "training") >= 0.04 and string.find(lines(rep), "The Dented Flask", 1, true) ~= nil, "what was left goes on, and so does the old licence", lines(rep))
+	check(#heir.fam.keep == 2 and (g.mana or 0) >= 0.04 and fam.sum(heir, "training") >= 0.04 and string.find(lines(rep), "The Dented Flask", 1, true) ~= nil, "what was left goes on, and so does the old license", lines(rep))
 	check(heir.loops.bar.name > pack.lifeLoops.join(sim, grown(9799, 12)).bar.name + 5, "people know the name", heir.loops.bar.name)
 	local v = fam.view(sim, heir)
 	check(v.before and v.before.name == "Hana Doe" and #v.before.text > 20 and #v.keep == 2, "the page knows who came before you", v.before and v.before.text)
@@ -1119,7 +1119,7 @@ do
 				heir.pending = x.event
 				local ev = sim.eventsById[x.event]
 				local text = sim:render(heir, ev.text)
-				check(string.find(text, "Hana", 1, true) and string.find(text, "an A on the licence", 1, true) and not string.find(text, "{", 1, true), "it's told about you, and it's about you", text)
+				check(string.find(text, "Hana", 1, true) and string.find(text, "an A on the license", 1, true) and not string.find(text, "{", 1, true), "it's told about you, and it's about you", text)
 			end
 		end
 		if told then
@@ -1238,7 +1238,7 @@ do
 		local rep = report()
 		pack.worldStory.year(sim, home, rep)
 		for _, e in rep.entries do
-			if string.find(tostring(e.text), "Mum", 1, true) or string.find(tostring(e.text), mum.first, 1, true) then
+			if string.find(tostring(e.text), "Mom", 1, true) or string.find(tostring(e.text), mum.first, 1, true) then
 				table.insert(said, tostring(e.text))
 			end
 		end
@@ -1250,14 +1250,14 @@ do
 	mum.metAt, mum.bond, mum.bnTop = 0, 96, 1
 	local rep = report()
 	pack.bonds.check(sim, home, rep)
-	check(string.find(lines(rep), "You and Mum are bound for life", 1, true) ~= nil, "'You and Mum'", lines(rep))
+	check(string.find(lines(rep), "You and Mom are bound for life", 1, true) ~= nil, "'You and Mom'", lines(rep))
 	home.ls = home.ls or {}
 	home.ls.kin, home.ls.kinLine, home.ls.stand, home.ls.cast = mum.id, "band", nil, nil
 	local text = sim:render(home, sim.eventsById.lsk_band_3a.text)
-	check(string.find(text, "Your mum " .. mum.first .. "'s song", 1, true) ~= nil, "'Your mum " .. mum.first .. "'s song'", text)
+	check(string.find(text, "Your mom " .. mum.first .. "'s song", 1, true) ~= nil, "'Your mom " .. mum.first .. "'s song'", text)
 	local extra = {}
 	sim:relationDied(home, mum, extra)
-	check(string.find(extra[1].text, "Your mum " .. mum.first .. " died at", 1, true) == 1, "and not 'your sibling', like a form", extra[1].text)
+	check(string.find(extra[1].text, "Your mom " .. mum.first .. " died at", 1, true) == 1, "and not 'your sibling', like a form", extra[1].text)
 
 	-- nobody of sixty is met as a classmate
 	local old = grown(9705, 69)

@@ -24,7 +24,7 @@ local C = require(script.Parent:WaitForChild("Chapter_Kit"))
 local K = require(script.Parent:WaitForChild("Npc_Kit"))
 
 local NOT = { "world_rewritten" }
-local OMEN = "Your phone rings. The caller is you. ‘Look up. When the light over the sea goes out, run.’ Three crowns burn above Seoul. The harbour goes dark.\n\n{network} The Association is evacuating the coast."
+local OMEN = "Your phone rings. The caller is you. ‘Look up. When the light over the sea goes out, run.’ Three crowns burn above Seoul. The harbor goes dark.\n\n{network} The Association is evacuating the coast."
 
 local events = {
 	{
@@ -54,7 +54,7 @@ local events = {
 	{
 		id = "ws_crown_war_all", title = "The War of the Old Crowns{nc}", weight = 0, once = true, takesSlot = true,
 		tags = { "danger" }, art = "street",
-		text = "They come through on three fronts in one week. The sea comes up the harbour streets, the mountain towns start sinking, and the forests start walking into the suburbs. The Hunters are at the fronts. You're one of the millions in between, and the shelters are filling up.",
+		text = "They come through on three fronts in one week. The sea comes up the harbor streets, the mountain towns start sinking, and the forests start walking into the suburbs. The Hunters are at the fronts. You're one of the millions in between, and the shelters are filling up.",
 		when = { minAge = 8, flags = { "ws_crown_on" }, notFlags = NOT },
 		choices = {
 			{ label = "Keep the shelter going", clash = C.talk("charisma", 6, "a week of a crowded shelter"),
@@ -80,7 +80,7 @@ local events = {
 	{
 		id = "ws_crown_after", title = "After the Crowns{nc}", weight = 0, once = true, takesSlot = true,
 		tags = { "people" }, art = "street",
-		text = "The war of the Old Crowns is over. The last Crown went back through its Gate, and the lights in the sky went out. The harbour streets are drying, the mountain roads are open, the forests have let the towns go. On the day it ended, every window in the city has a candle in it.",
+		text = "The war of the Old Crowns is over. The last Crown went back through its Gate, and the lights in the sky went out. The harbor streets are drying, the mountain roads are open, the forests have let the towns go. On the day it ended, every window in the city has a candle in it.",
 		when = { flags = { "ws_crown_on" }, notFlags = NOT },
 		choices = {
 			{ label = "Light a candle", result = { willpower = 1, sanity = 4, log = "You put it in the window and watched the street light up one window at a time." } },
@@ -136,7 +136,7 @@ for r = 1, 6 do
 	table.insert(events, {
 		id = "ws_crown_war_" .. l, title = "The War of the Old Crowns{nc}", weight = 0, once = true, takesSlot = true,
 		tags = { "danger", "gate" }, art = "gate_street",
-		text = "Ismaer floods the harbour to refloat her lost fleet. Dolgrim digs for his buried city under the station. Ysolde tears up the suburbs, looking for the roots of her forest. Each Crown hears its people calling from the other side of a Gate. Choose where to hold the line.",
+		text = "Ismaer floods the harbor to refloat her lost fleet. Dolgrim digs for his buried city under the station. Ysolde tears up the suburbs, looking for the roots of her forest. Each Crown hears its people calling from the other side of a Gate. Choose where to hold the line.",
 		when = when,
 		choices = choices,
 	})

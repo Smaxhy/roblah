@@ -45,7 +45,7 @@ TALK.c_g = { say = "It could be a bird. I haven't told her that, and nor will yo
 	{ "(It's a small brass bell.)", ends = 3 },
 	{ "'What does she want me to do with it?'", ends = 3, warm = 1 },
 } }
-TALK.b_n = { say = "There are fifty, and there's room for fifty-one. That's Boram's place. The grey's still up there on the pasture, one patch of it, no bigger than a school. It won't blow away.", mood = "sad", replies = {
+TALK.b_n = { say = "There are fifty, and there's room for fifty-one. That's Boram's place. The gray's still up there on the pasture, one patch of it, no bigger than a school. It won't blow away.", mood = "sad", replies = {
 	{ "'Has anybody been in?'", to = "c_n", warm = 1 },
 	{ "(Say nothing. Hold her hand.)", to = "c_n", warm = 1 },
 } }
@@ -90,7 +90,7 @@ return {
 		play = { kind = "hands", how = "beat", stat = "charisma", level = 1, seconds = 8, skin = "child", line = "Ring it into the telephone, the way he walks.", button = "Ring", ends = { good = 1, fair = 2, poor = 3 } },
 		choices = {
 			{ label = "A second bell answered", result = { sanity = 6, charisma = 1, log = "They're a pair, you see. You rang, and he rang, and every time it was a little nearer. Then you heard somebody of twenty-one tell a pony that he was LATE, and that he was in so much trouble.", page = "You rang a bell down the telephone at five in the morning, and on Jeju another one came home." } },
-			{ label = "The hooves went on again", result = { sanity = 5, willpower = 1, log = "It wasn't quite the way he walks. But he's a polite pony, and he came to see who was ringing it so badly. You heard the gate. You heard nothing, for quite a while. 'He's eating my scarf,' said Boram.", page = "Ten years late, a small grey pony walked home on Jeju. You heard him come in, down the telephone." } },
+			{ label = "The hooves went on again", result = { sanity = 5, willpower = 1, log = "It wasn't quite the way he walks. But he's a polite pony, and he came to see who was ringing it so badly. You heard the gate. You heard nothing, for quite a while. 'He's eating my scarf,' said Boram.", page = "Ten years late, a small gray pony walked home on Jeju. You heard him come in, down the telephone." } },
 			{ label = "You dropped the bell", result = { sanity = 4, intelligence = 1, log = "It went off like a tray of spoons. There was a silence, and then a very fast clip-clop: he'd never heard anything so interesting. 'You NEVER thought it was a bird,' said Boram. She'd put out three thousand, six hundred and fifty-two tangerines.", page = "Boram put out a tangerine every night for ten years. It was never a bird." } },
 		},
 	}),
@@ -98,9 +98,9 @@ return {
 		id = "tl_tangerine_4", art = "night", special = "turn",
 		when = { flags = { "isle_jj" }, notFlags = { "isle_jj_boram" } },
 		title = "Ponies Know the Way",
-		text = "It's Granny Oh, on the telephone. She's eighty-eight, and she's shouting. 'It's lifting! The grey! Come and LOOK at it!' You can't, of course. You're four hundred miles away. So she tells you. There's grass. There's a gate. There's a bell. 'Oh,' says Granny Oh, in quite a different voice. 'Oh, there you are.'",
+		text = "It's Granny Oh, on the telephone. She's eighty-eight, and she's shouting. 'It's lifting! The gray! Come and LOOK at it!' You can't, of course. You're four hundred miles away. So she tells you. There's grass. There's a gate. There's a bell. 'Oh,' says Granny Oh, in quite a different voice. 'Oh, there you are.'",
 		choices = {
-			{ label = "'Let me talk to her!'", result = { sanity = 6, charisma = 1, log = "'Hello?' said a small voice. 'We only went round twice. It was foggy. Am I in trouble?' She's still eleven. She'd saved you half a tangerine, from that day, and it was still good.", page = "Boram and Cloud came out of the grey after ten years. They'd only been round twice, she said." } },
+			{ label = "'Let me talk to her!'", result = { sanity = 6, charisma = 1, log = "'Hello?' said a small voice. 'We only went round twice. It was foggy. Am I in trouble?' She's still eleven. She'd saved you half a tangerine, from that day, and it was still good.", page = "Boram and Cloud came out of the gray after ten years. They'd only been round twice, she said." } },
 			{ label = "Take her the tree", result = { sanity = 6, vitality = 1, log = "You carried it onto the ferry in its pot, and everybody looked. It's as tall as you are now. Boram read her name on it for a long time. 'I've never had a tree,' she said. Behind her, very quietly, Cloud ate a branch.", page = "You carried a tangerine tree to Jeju in its pot, and gave it to the girl whose name was on it." } },
 			{ label = "Sit down on the stairs", result = { sanity = 5, willpower = 1, log = "You sat on the stairs, in the place where Granny Oh had sat. You could hear them all, down the telephone, forgetting that you were there. Somebody was crying, and somebody was cross, and somebody was eating. It was wonderful.", page = "You sat on your stairs and listened to an island being happy. They forgot to hang up. You didn't mind." } },
 		},

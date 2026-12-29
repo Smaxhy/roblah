@@ -37,7 +37,7 @@ return {
 			{ label = "Frame it", result = { willpower = 2, log = "The Chairwoman's letter hangs by your door. You see it every time you leave for a Gate." } },
 		}),
 	card("as_inspection", "assoc_tier_2", "Papers, Please",
-		"Inspector Bae Do-gyun is waiting at the cordon with a notebook. \"Licence. Permit. Slowly.\" He is checking every Hunter at this Gate, and he is not in a hurry.",
+		"Inspector Bae Do-gyun is waiting at the cordon with a notebook. \"License. Permit. Slowly.\" He is checking every Hunter at this Gate, and he is not in a hurry.",
 		{
 			{ label = "Hand them over and wait", result = { willpower = 1, setFlags = { "assoc_helped" }, log = "Inspector Bae read every line twice, nodded once, and wrote your name in the good column." } },
 			{ label = "Help him check the others", result = { charisma = 2, setFlags = { "assoc_helped" }, log = "You held the clipboard for Inspector Bae for an hour. He said \"hm\" in a way that sounded pleased." } },
@@ -63,7 +63,7 @@ return {
 			{ label = "Thank the clerks who keep the board", result = { charisma = 2, log = "You brought the clerks lunch. They told you which names are about to move." } },
 		}),
 	card("as_branch_dinner", "assoc_tier_5", "The Branch Head's Table",
-		"Honoured Members are asked to the branch head's table once a year. The talk is about Gates, budgets, and which city needs Hunters most. Halfway through, the branch head turns to you. \"And what would you change?\"",
+		"Honored Members are asked to the branch head's table once a year. The talk is about Gates, budgets, and which city needs Hunters most. Halfway through, the branch head turns to you. \"And what would you change?\"",
 		{
 			{ label = "\"Pay the collection teams more.\"", result = { charisma = 3, setFlags = { "assoc_helped" }, log = "It was quiet for a second. Then the branch head wrote it down. The collection teams got a raise that spring." } },
 			{ label = "\"More practice Gates for new Hunters.\"", result = { intelligence = 2, strength = 1, setFlags = { "assoc_helped" }, log = "Two more practice Gates opened that year. New Hunters use them every day." } },
@@ -72,16 +72,16 @@ return {
 		"The fine comes in a brown envelope, with a note from Inspector Bae Do-gyun. \"Rules are how people come home. Pay at the desk. Don't make me write to you again.\"",
 		{
 			{ label = "Pay it and say sorry", result = { willpower = 1, log = "You said sorry at the desk. The clerk said most people don't." } },
-			{ label = "Keep the note as a reminder", result = { intelligence = 1, log = "The Inspector's note went in your wallet, behind your licence." } },
+			{ label = "Keep the note as a reminder", result = { intelligence = 1, log = "The Inspector's note went in your wallet, behind your license." } },
 		}),
-	card("as_suspended", "assoc_suspended", "The Licence in the Drawer",
-		"Three strikes. Your licence is in a drawer at the Association for a year: no missions, no exams, no permits. Registrar Noh Mi-rae hands you the receipt. \"It will be here when you come back. Come back better.\"",
+	card("as_suspended", "assoc_suspended", "The License in the Drawer",
+		"Three strikes. Your license is in a drawer at the Association for a year: no missions, no exams, no permits. Registrar Noh Mi-rae hands you the receipt. \"It will be here when you come back. Come back better.\"",
 		{
 			{ label = "Train every day until then", result = { strength = 2, willpower = 2, log = "A year of training with no Gates. You counted the days, and you used them." } },
-			{ label = "Help at the shelters while you wait", result = { charisma = 3, setFlags = { "assoc_helped" }, log = "You carried boxes at the shelters all year. People there never asked about your licence." } },
+			{ label = "Help at the shelters while you wait", result = { charisma = 3, setFlags = { "assoc_helped" }, log = "You carried boxes at the shelters all year. People there never asked about your license." } },
 		}),
 	card("as_lapsed", "assoc_lapsed", "Out of Date",
-		"The clerk slides your licence back across the desk. \"This ran out. I can't put you on a job with it.\" The fee to renew it is on a little sign you have walked past a hundred times.",
+		"The clerk slides your license back across the desk. \"This ran out. I can't put you on a job with it.\" The fee to renew it is on a little sign you have walked past a hundred times.",
 		{
 			{ label = "Sort it out this week", result = { intelligence = 1, log = "You went to renew it. The queue was long, and worth it." } },
 			{ label = "Ask how you missed it", result = { charisma = 1, log = "The clerk showed you the date on the back of the card. It had always been there." } },
@@ -113,7 +113,7 @@ return {
 			{ label = "Stay home", result = { setFlags = { "assoc_refused" }, log = "You watched it on the news. So did the clerk who keeps the call list." } },
 		}),
 	card("as_call_storm", "assoc_call_3", "NATIONAL EMERGENCY: Gate Storm Warning",
-		"The Association's readers say a Gate storm is coming: a dozen Gates in one week. Chairwoman Seol Ha-won is on every screen. \"If you hold a licence, we need you. If you don't, we need you indoors.\"",
+		"The Association's readers say a Gate storm is coming: a dozen Gates in one week. Chairwoman Seol Ha-won is on every screen. \"If you hold a license, we need you. If you don't, we need you indoors.\"",
 		{
 			{ label = "Sign up for the whole week", hint = "Dangerous. Pays very well.", result = { vitality = { -14, -6 }, money = { 12, 26 }, strength = 1, intelligence = 1, setFlags = { "assoc_answered" }, log = "Seven days, nine Gates. You slept in the Association's hall between them, on a folding bed with your name taped to it." } },
 			{ label = "Take the night watch on the readers", result = { intelligence = 2, setFlags = { "assoc_helped" }, log = "You watched the needles all week and called three Gates before they opened." } },

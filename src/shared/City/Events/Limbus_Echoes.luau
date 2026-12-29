@@ -126,7 +126,7 @@ return {
 				label = "Apply to the LCD",
 				hint = "Join Limbus Company's Distortion department.",
 				requires = { minAge = 18, min = { mind = 35 } },
-				result = { career = "lim_lcd", sanity = 2, log = "You called the number. Two weeks later you had a grey coat, a notebook and a desk on Line Four. The poster's quote is pinned above it: \"I just listened.\"" },
+				result = { career = "lim_lcd", sanity = 2, log = "You called the number. Two weeks later you had a gray coat, a notebook and a desk on Line Four. The poster's quote is pinned above it: \"I just listened.\"" },
 			},
 			{
 				label = "Learn the early signs",

@@ -359,7 +359,7 @@ return {
 				hint = "Expeditions: The Lamp-Eaters' Roost",
 				onStart = { setFlags = { "q_wick_roost" } },
 				check = { when = { flags = { "done_lamp_eater_roost" } } },
-				doneLog = "Wick went up into the roost among a hundred others, grey and soft and humming, and didn't look back. Your child did, all the way home.",
+				doneLog = "Wick went up into the roost among a hundred others, gray and soft and humming, and didn't look back. Your child did, all the way home.",
 			},
 			{
 				text = "Wait for Lantern Night.",

@@ -42,8 +42,8 @@ function Prize.install(L: any): any
 	end
 
 	local TEXT = {
-		number = "One morning everybody in the street had a number over their head. Whatever counted them is still in the exam centre.",
-		centre = "The exam centre is empty, and the orb in it is awake. Warden Seo has the key. Three halls, and what is behind them. Alone or with your party.",
+		number = "One morning everybody in the street had a number over their head. Whatever counted them is still in the exam center.",
+		centre = "The exam center is empty, and the orb in it is awake. Warden Seo has the key. Three halls, and what is behind them. Alone or with your party.",
 	}
 	-- act 2, The Debt: once the Weigher is down it is the next thing on that button; his raid stays under it
 	local DEBT = {
@@ -82,7 +82,7 @@ function Prize.install(L: any): any
 			debt = if Arc.mayDebt(life, rankOf(session, life)) then debtView(life) else nil,
 			at = at, title = if at == "again" then "The Weigher" else "The Number Over Your Head", wins = wins,
 			text = TEXT[at] or string.format("It fell %s. It is back, with bigger weights. Every win puts a star on your Weigher's piece, up to %d. As often as you like, alone or with your party.", if wins <= 1 then "once" else wins .. " times", Arc.BEST),
-			button = if at == "again" then "FACE THE WEIGHER AGAIN" elseif at == "centre" then "GO TO THE EXAM CENTRE" else "GO AND LOOK",
+			button = if at == "again" then "FACE THE WEIGHER AGAIN" elseif at == "centre" then "GO TO THE EXAM CENTER" else "GO AND LOOK",
 		}
 	end
 
@@ -93,7 +93,7 @@ function Prize.install(L: any): any
 		end
 		local report, err = sim:forceEvent(life, card or Arc.CARD[Arc.at(life)])
 		if not report then
-			return { ok = false, error = err or "The exam centre is shut right now." }
+			return { ok = false, error = err or "The exam center is shut right now." }
 		end
 		if S.pushTo and S.lifeResponse then
 			pcall(function()

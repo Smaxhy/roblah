@@ -64,7 +64,7 @@ function FIND.gate(at)
 	elseif at == "life" then
 		local h = hw()
 		if h.canLicence then
-			return "Get my licence", act("getLicence")
+			return "Get my license", act("getLicence")
 		elseif h.licensed and h.rank then
 			return "Go to the city", act("walkCity")
 		end

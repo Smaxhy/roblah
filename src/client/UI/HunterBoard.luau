@@ -226,7 +226,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 			local danger = r.broke or r.kind == "red" or r.kind == "double"
 			local kindWord = if r.kind == "red" then "Red Gate" elseif r.kind == "double" then "Double Dungeon" else ((RANKS[r.rank] or "?") .. "-rank Gate")
 			-- (guilds) who held the licence: a guild, the auction's winner, or the Association's roster
-			local held = if r.ownerName then ("licensed to " .. tostring(r.ownerName)) elseif r.auction then "licence auctioned" elseif r.claimed then "Association roster" else nil
+			local held = if r.ownerName then ("licensed to " .. tostring(r.ownerName)) elseif r.auction then "license auctioned" elseif r.claimed then "Association roster" else nil
 			if held then
 				kindWord ..= " · " .. held
 			end
@@ -309,7 +309,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 				return 34
 			end, string.format("%s-rank reading at %s", RANKS[s.rank] or "?", s.label or "?"), C.text, string.upper(s.stage or "?") .. "  ·  " .. (s.headline or "")
 				-- (guilds) who holds its licence (server/HunterLive/GateAccess)
-				.. (if s.ownerName then "  ·  licensed to " .. tostring(s.ownerName) elseif s.auction then "  ·  licence at auction" else ""), if danger then TONES.danger else C.sub)
+				.. (if s.ownerName then "  ·  licensed to " .. tostring(s.ownerName) elseif s.auction then "  ·  license at auction" else ""), if danger then TONES.danger else C.sub)
 		end
 	end
 	-- every fate a life can end in: found ones in full, locked ones as a hint

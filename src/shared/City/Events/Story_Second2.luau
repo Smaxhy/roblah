@@ -53,7 +53,7 @@ return {
 		id = "sl2_ar_offer",
 		title = "The Second Offer",
 		art = "workshop",
-		text = "The workshop owner turns your wrist over like a jeweller. \"The left's better than the right now. You'll have noticed. I can make them match.\"",
+		text = "The workshop owner turns your wrist over like a jeweler. \"The left's better than the right now. You'll have noticed. I can make them match.\"",
 		choices = {
 			{ label = "Make them match", requires = { min = { money = 80 } }, result = { strength = 3, money = -80, sanity = -3, setFlags = { "sl2_ar_more" }, goal = "Two arms from a workshop. She has mentioned legs.", log = "You can open a stuck door with two fingers. You can't feel the handle." } },
 			{ label = "Ask where it stops", clash = chk("charisma", "A workshop owner's patter"), win = { intelligence = 1, mind = 1, goal = "\"It stops when you run out of money, or out of you.\" Decide which comes first.", log = "She shrugged. \"It stops when you run out of money, or out of you. I've seen both.\"" }, lose = { money = -15, goal = "You went in with a question and came out with a service plan.", log = "You came out with a service plan and no answer." } },
@@ -90,9 +90,9 @@ return {
 		art = "alley",
 		text = "Something in the drain on your street takes a crate of fish, then a bicycle. Hana's clerk grades the report without looking up: Canard. No Office gets out of bed for a Canard.",
 		choices = {
-			{ label = "Pool the street's money", clash = chk("charisma", "Forty neighbours"), win = { charisma = 1, setFlags = { "sl2_cn_fund" }, goal = "The street has a jar with 90 Ahn in it. A Grade 9 might come for that.", log = "A jar on the noodle counter, a list of names on the wall. Ninety Ahn by Friday." }, lose = { goal = "Nobody will pay for a rumour.", log = "\"It's a drain,\" they said. \"Drains make noises.\"" } },
+			{ label = "Pool the street's money", clash = chk("charisma", "Forty neighbors"), win = { charisma = 1, setFlags = { "sl2_cn_fund" }, goal = "The street has a jar with 90 Ahn in it. A Grade 9 might come for that.", log = "A jar on the noodle counter, a list of names on the wall. Ninety Ahn by Friday." }, lose = { goal = "Nobody will pay for a rumor.", log = "\"It's a drain,\" they said. \"Drains make noises.\"" } },
 			{ label = "Go and look", clash = chk("speed", "A drain at night"), win = { speed = 1, intelligence = 1, setFlags = { "sl2_cn_seen" }, goal = "You've seen it. It's bigger than a Canard.", log = "Wet, and longer than the drain should hold. It looked back at you." }, lose = { health = { -5, -2 }, sanity = -2, goal = "You went to look at the drain. You came back faster.", log = "You saw the grating lift. You were home before it dropped." } },
-			{ label = "Board the drain over", result = { strength = 1, goal = "You nailed boards over the drain. By morning something had stacked them.", log = "Six boards and a box of nails. In the morning they were stacked by the kerb, neatly." } },
+			{ label = "Board the drain over", result = { strength = 1, goal = "You nailed boards over the drain. By morning something had stacked them.", log = "Six boards and a box of nails. In the morning they were stacked by the curb, neatly." } },
 		},
 	}),
 	beat(CN, 1, {
@@ -154,11 +154,11 @@ return {
 	}),
 	beat(CF, 1, {
 		id = "sl2_cf_boxes",
-		title = "The Neighbour's Boxes",
+		title = "The Neighbor's Boxes",
 		art = "nest",
-		text = "The family across the hall is carrying boxes to the lift. Their door plate is already unscrewed. The father asks if you'd sign a paper saying he was a good neighbour.",
+		text = "The family across the hall is carrying boxes to the lift. Their door plate is already unscrewed. The father asks if you'd sign a paper saying he was a good neighbor.",
 		choices = {
-			{ label = "Sign it", result = { charisma = 1, sanity = 2, rep = { wings = -2 }, setFlags = { "sl2_cf_signed" }, goal = "You signed for a neighbour the Wing has finished with. That's on file now.", log = "He folded it into his coat like money. It won't help him. You both knew, and you signed." } },
+			{ label = "Sign it", result = { charisma = 1, sanity = 2, rep = { wings = -2 }, setFlags = { "sl2_cf_signed" }, goal = "You signed for a neighbor the Wing has finished with. That's on file now.", log = "He folded it into his coat like money. It won't help him. You both knew, and you signed." } },
 			{ label = "Carry boxes instead", result = { strength = 1, sanity = -1, goal = "You carried their boxes and didn't sign.", log = "Eleven boxes. At the lift he shook your hand and didn't ask again." } },
 			{ label = "Close your door", result = { mind = 1, sanity = -3, goal = "You closed your door. You can still hear the lift.", log = "You stood behind the door until the lift went down. It took four trips." } },
 		},
@@ -202,7 +202,7 @@ return {
 		id = "sl2_am_hands",
 		title = "The Stitcher's Hands",
 		art = "clinic",
-		text = "The stitcher who has sewn up half your street put both hands through a window, getting a neighbour out of a fire. One K Corp ampoule would mend them. It costs what she earns in four years.",
+		text = "The stitcher who has sewn up half your street put both hands through a window, getting a neighbor out of a fire. One K Corp ampoule would mend them. It costs what she earns in four years.",
 		choices = {
 			{ label = "Start a collection", clash = chk("charisma", "A street with nothing spare"), win = { charisma = 1, setFlags = { "sl2_am_fund" }, goal = "The street has 140 Ahn towards an ampoule. It costs 900.", log = "Everyone she ever stitched put in. That's most of the street. It came to 140." }, lose = { sanity = -1, goal = "An ampoule costs 900 Ahn. The street has kind words.", log = "Everyone was very sorry. Sorry doesn't cost anything." } },
 			{ label = "Ask what else there is", clash = chk("intelligence", "Backstreet medicine"), win = { intelligence = 1, setFlags = { "sl2_am_copy" }, goal = "There are copies: workshop-made, a tenth of the price. Nobody will say what's in them.", log = "A tenth of the price, from a stall by the market. The man who told you wouldn't use one himself." }, lose = { goal = "An ampoule costs 900 Ahn. If there's a cheap way, nobody will tell you.", log = "\"There's K Corp's, and there's hoping,\" the other stitcher said." } },
@@ -215,8 +215,8 @@ return {
 		art = "market",
 		text = "A stall sells ampoules with the K Corp mark printed slightly crooked. The seller swears by them. He would.",
 		choices = {
-			{ label = "Buy one", requires = { min = { money = 90 } }, clash = chk("luck", "A crooked label", true), win = { money = -90, charisma = 1, setFlags = { "sl2_am_better" }, goal = "The copy worked, more or less. She can hold a cup. Not a needle.", log = "Her left hand closes now. The right one shakes. \"Better than it was,\" she says, and means it." }, lose = { money = -90, sanity = -3, goal = "The copy was coloured water. You paid 90 Ahn for it.", log = "Coloured water. She thanked you anyway, which was the worst part." } },
-			{ label = "Have it tested first", clash = chk("intelligence", "A workshop chemist"), win = { intelligence = 1, money = -10, goal = "It's coloured water. You saved 90 Ahn and bought nothing.", log = "The chemist held it to the light and laughed. \"I can sell you that by the bucket.\"" }, lose = { money = -10, goal = "The chemist couldn't tell. Nor can you.", log = "\"Might be. Might not,\" said the chemist, and charged you for the opinion." } },
+			{ label = "Buy one", requires = { min = { money = 90 } }, clash = chk("luck", "A crooked label", true), win = { money = -90, charisma = 1, setFlags = { "sl2_am_better" }, goal = "The copy worked, more or less. She can hold a cup. Not a needle.", log = "Her left hand closes now. The right one shakes. \"Better than it was,\" she says, and means it." }, lose = { money = -90, sanity = -3, goal = "The copy was colored water. You paid 90 Ahn for it.", log = "Colored water. She thanked you anyway, which was the worst part." } },
+			{ label = "Have it tested first", clash = chk("intelligence", "A workshop chemist"), win = { intelligence = 1, money = -10, goal = "It's colored water. You saved 90 Ahn and bought nothing.", log = "The chemist held it to the light and laughed. \"I can sell you that by the bucket.\"" }, lose = { money = -10, goal = "The chemist couldn't tell. Nor can you.", log = "\"Might be. Might not,\" said the chemist, and charged you for the opinion." } },
 			{ label = "Walk on", result = { mind = 1, goal = "Real or nothing. 900 Ahn.", log = "He called a lower price after you. Then a lower one." } },
 		},
 	}),
@@ -249,7 +249,7 @@ return {
 		art = "clinic",
 		text = "The stitcher is pulling the clinic's shutter down for the night, slowly, with the heels of her hands. She says the street will want somebody, after her.",
 		choices = {
-			{ label = "Take up the needle", result = { intelligence = 2, charisma = 1, sanity = 3, storyEnd = "The Street's Stitcher: her hands gave out, and yours had learned", log = "She sits by the door and criticises. Your seams are nearly as small as hers were." } },
+			{ label = "Take up the needle", result = { intelligence = 2, charisma = 1, sanity = 3, storyEnd = "The Street's Stitcher: her hands gave out, and yours had learned", log = "She sits by the door and criticizes. Your seams are nearly as small as hers were." } },
 			{ label = "Keep the jar going", result = { charisma = 2, luck = 1, sanity = 2, storyEnd = "The Jar: a street that saves, ten Ahn at a time, for the next ampoule", log = "It's on the noodle counter, with a lid. It'll be years. It's the street's, and nobody has touched it." } },
 			{ label = "Fill in K Corp's form", result = { career = "kcorp", intelligence = 1, sanity = -3, storyEnd = "Staff Rate: you went to work for the people who set the price", log = "Staff rate is a third off. You bought hers in your second year. Question four still applies." } },
 		},

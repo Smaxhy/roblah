@@ -63,7 +63,7 @@ return {
 		choices = {
 			boss("Fight a Color", "color_umber",
 				{ stat = "strength", foe = "The Umber Lantern", enemy = "color_umber", fight = true, coins = 6, base = 23, coinPower = 11, fixed = true, boss = true },
-				{ limitBreak = { all = 30 }, renown = 200, strength = 8, speed = 8, setFlags = { "ex17_beat_a_color" }, announce = "{name} of {district} fought a Color to a standstill, and the Color tore up the contract.", log = "The Umber Lantern sat down on the kerb, set the lantern down, and tore the contract in half. \"I'll give them their money back,\" it said. \"I've never done that. You should be proud.\"" },
+				{ limitBreak = { all = 30 }, renown = 200, strength = 8, speed = 8, setFlags = { "ex17_beat_a_color" }, announce = "{name} of {district} fought a Color to a standstill, and the Color tore up the contract.", log = "The Umber Lantern sat down on the curb, set the lantern down, and tore the contract in half. \"I'll give them their money back,\" it said. \"I've never done that. You should be proud.\"" },
 				{ health = { -70, -40 }, log = "The Lantern stopped. \"That's enough,\" it said. \"The contract said 'stop them'. You're stopped.\" It left you in the street, alive, as a professional courtesy." }),
 			{ label = "Outbid the client", requires = { min = { money = 20000 } }, result = { money = -20000, log = "Colors take contracts. They also take better contracts. The Lantern counted the money twice, bowed, and went to have a long conversation with whoever hired it." } },
 			{ label = "Leave the District tonight", result = { sanity = -10, renown = -40, log = "You were four Districts away by dawn. The Lantern didn't follow. A Color doesn't chase; it waits. You'll never quite stop looking at walls." } },

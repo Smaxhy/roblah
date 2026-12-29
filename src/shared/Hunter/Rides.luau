@@ -38,7 +38,7 @@ Rides.BEASTS = { stag = "mount_stag", royal_stag = "mount_royal_stag" }
 -- each class's two: from Rides.FIRST, and from Rides.GREAT (or the SS+ upgrade)
 Rides.FIRST, Rides.GREAT, Rides.GREAT_TIER = 20, 250, 2
 Rides.CLASS = {
-	fighter = { { id = "sabre", name = "Sabre Cat" }, { id = "tiger", name = "Crested Tiger" } },
+	fighter = { { id = "sabre", name = "Saber Cat" }, { id = "tiger", name = "Crested Tiger" } },
 	assassin = { { id = "panther", name = "Dusk Panther" }, { id = "shade", name = "Shade Panther" } },
 	tanker = { { id = "bear", name = "Brown Bear" }, { id = "warbear", name = "Iron War Bear" } },
 	ranger = { { id = "wolf", name = "Timber Wolf" }, { id = "moonwolf", name = "Moon Wolf" } },
@@ -153,7 +153,7 @@ Rides.GREAT_SALE = 100
 Rides.STABLE = {
 	{ id = "stag", name = "Red Stag", price = 12, line = "Steady, quick, and never tired." },
 	{ id = "wolf", name = "Timber Wolf", price = 20, line = "It runs low and long." },
-	{ id = "sabre", name = "Sabre Cat", price = 24, line = "Heavy shoulders, long teeth." },
+	{ id = "sabre", name = "Saber Cat", price = 24, line = "Heavy shoulders, long teeth." },
 	{ id = "hart", name = "White Hart", price = 24, line = "Light on its feet." },
 	{ id = "panther", name = "Dusk Panther", price = 28, line = "You hear nothing but the wind." },
 	{ id = "bear", name = "Brown Bear", price = 32, line = "People step aside for it." },

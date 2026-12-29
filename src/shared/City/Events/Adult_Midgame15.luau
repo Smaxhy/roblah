@@ -28,7 +28,7 @@ return {
 		when = { minAge = 22, maxAge = 55, side = "nest" },
 		choices = {
 			{ label = "Make sure you're on the list", clash = { stat = "charisma", foe = "A supervisor with a list", coins = 3, base = 5, coinPower = 3 }, win = { charisma = 2, sanity = -2, log = "Your name went on the list. Someone else's came off. You know whose." }, lose = { money = -100, sanity = -6, log = "Not on the list. Six weeks to find something else, or lose the flat." } },
-			{ label = "Organise the floor", clash = { stat = "charisma", foe = "Three hundred frightened people", coins = 3, base = 6, coinPower = 3 }, win = { charisma = 3, rep = { wings = -4 }, log = "You got the whole floor transferred together, to a worse floor. Nobody lost their flat. The Wing remembers your name now." }, lose = { rep = { wings = -6 }, sanity = -4, log = "They broke it up by Friday. Your name went to the top of a different list." } },
+			{ label = "Organize the floor", clash = { stat = "charisma", foe = "Three hundred frightened people", coins = 3, base = 6, coinPower = 3 }, win = { charisma = 3, rep = { wings = -4 }, log = "You got the whole floor transferred together, to a worse floor. Nobody lost their flat. The Wing remembers your name now." }, lose = { rep = { wings = -6 }, sanity = -4, log = "They broke it up by Friday. Your name went to the top of a different list." } },
 			{ label = "Leave before they decide", result = { money = -60, mind = 2, log = "You walked out before the list went up. It was the only choice you'd get to make." } },
 		},
 	},
@@ -52,20 +52,20 @@ return {
 		when = { minAge = 18, maxAge = 60 },
 		choices = {
 			{ label = "Go in", clash = { stat = "strength", foe = "A burning Workshop", coins = 3, base = 6, coinPower = 3 }, win = { strength = 2, charisma = 2, sanity = 2, log = "Three smiths, one at a time, through the smoke. The last one wouldn't leave without her hammer. You carried both." }, lose = { health = { -28, -16 }, condition = "burns", cause = "Went into a burning Workshop", log = "You got one out. The roof came in on the second trip." } },
-			{ label = "Organise a bucket line", clash = { stat = "charisma", foe = "A street in a panic", coins = 3, base = 5, coinPower = 3 }, win = { charisma = 2, log = "Forty people, forty buckets. The fire never reached the next building." }, lose = { sanity = -4, log = "Too slow. Two buildings burned." } },
+			{ label = "Organize a bucket line", clash = { stat = "charisma", foe = "A street in a panic", coins = 3, base = 5, coinPower = 3 }, win = { charisma = 2, log = "Forty people, forty buckets. The fire never reached the next building." }, lose = { sanity = -4, log = "Too slow. Two buildings burned." } },
 			{ label = "Stay back", result = { sanity = -4, log = "You watched from across the road. Everyone did. Some of them still don't look at you." } },
 		},
 	},
 	{
 		id = "m15_rat_boss_friend",
 		title = "Someone You Went to School With",
-		text = "The new boss of the Rats on your street is someone you went to school with: the kid who shared their lunch with you every day for a year. They recognise you. They're smiling. They have twelve Rats behind them.",
+		text = "The new boss of the Rats on your street is someone you went to school with: the kid who shared their lunch with you every day for a year. They recognize you. They're smiling. They have twelve Rats behind them.",
 		weight = 5, cooldown = 15, once = true,
 		when = { minAge = 22, maxAge = 45, side = "backstreets" },
 		choices = {
 			{ label = "Ask them to leave the street alone", clash = { stat = "charisma", foe = "An old friend with new friends", coins = 3, base = 6, coinPower = 3 }, win = { charisma = 3, rep = { rats = 4 }, log = "\"For the lunches,\" they said. Your street is off-limits to the Rats. Every other street isn't." }, lose = { health = { -12, -6 }, sanity = -3, log = "\"That was a long time ago,\" they said. Their Rats explained how long." } },
 			{ label = "Join them", result = { money = 200, rep = { rats = 8 }, sanity = -6, log = "Good money, and a friend again. You don't sleep as well, but you sleep in a better bed." } },
-			{ label = "Challenge them", clash = { stat = "strength", foe = "The boss of the Rats", enemy = "rat_boss", fight = true, coins = 3, base = 7, coinPower = 3 }, win = { strength = 3, rep = { rats = -8 }, log = "One on one, in the alley behind the school. They yielded, and laughed, and cried a little, and left the street." }, lose = { health = { -26, -16 }, cause = "Challenged an old schoolfriend who ran the Rats", log = "They'd been practising, all these years." } },
+			{ label = "Challenge them", clash = { stat = "strength", foe = "The boss of the Rats", enemy = "rat_boss", fight = true, coins = 3, base = 7, coinPower = 3 }, win = { strength = 3, rep = { rats = -8 }, log = "One on one, in the alley behind the school. They yielded, and laughed, and cried a little, and left the street." }, lose = { health = { -26, -16 }, cause = "Challenged an old schoolfriend who ran the Rats", log = "They'd been practicing, all these years." } },
 		},
 	},
 	{
@@ -147,7 +147,7 @@ return {
 		weight = 5, cooldown = 10, tags = D,
 		when = { minAge = 18, maxAge = 60 },
 		choices = {
-			{ label = "Let her in", clash = { stat = "luck", foe = "Whoever's following her", coins = 3, base = 6, coinPower = 3 }, win = { luck = 1, rep = { fixers = 5 }, log = "They walked past your door twice and moved on. In the morning she left a card: a Grade 3's, with a note. Any favour, ever." }, lose = { health = { -24, -14 }, rep = { fixers = 3 }, cause = "Sheltered a Fixer on the run", log = "They didn't walk past." } },
+			{ label = "Let her in", clash = { stat = "luck", foe = "Whoever's following her", coins = 3, base = 6, coinPower = 3 }, win = { luck = 1, rep = { fixers = 5 }, log = "They walked past your door twice and moved on. In the morning she left a card: a Grade 3's, with a note. Any favor, ever." }, lose = { health = { -24, -14 }, rep = { fixers = 3 }, cause = "Sheltered a Fixer on the run", log = "They didn't walk past." } },
 			{ label = "Patch her up on the step", result = { intelligence = 1, health = { -4, -2 }, rep = { fixers = 2 }, log = "Bandages on the doorstep. She went on before they came. You heard them come. You'd closed the door." } },
 			{ label = "Keep the door shut", result = { sanity = -4, log = "She knocked for a while. Then she stopped. In the morning there was a coat on the step." } },
 		},

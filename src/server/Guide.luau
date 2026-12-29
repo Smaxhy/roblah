@@ -101,7 +101,7 @@ local function build(S)
 			text = "Drill your discipline to raise its mastery (up to "
 				.. tostring(Content.maxMastery or 5)
 				.. "). Every 2 points of mastery add 1 potency to your status."
-				.. (if Content.schools then " Outside the organisation that owns it, a discipline stops at mastery " .. tostring(Content.outsideMastery or 2) .. "." else ""),
+				.. (if Content.schools then " Outside the organization that owns it, a discipline stops at mastery " .. tostring(Content.outsideMastery or 2) .. "." else ""),
 		})
 	end
 	table.insert(fights, {
@@ -114,7 +114,7 @@ local function build(S)
 		"builds",
 		if Content.schools then "Disciplines" else "Builds",
 		if Content.schools
-			then "A discipline is a way of fighting, and each one belongs to the organisation that trains it. Join one and you're taught it. A veteran can show you the basics. Past the basics, it's only taught inside."
+			then "A discipline is a way of fighting, and each one belongs to the organization that trains it. Join one and you're taught it. A veteran can show you the basics. Past the basics, it's only taught inside."
 			else "Your fighting style decides which status you build in fights. A build type sets a style, two traits and your stat points in one tap."
 	)
 	for _, id in (Content.styles and Content.styles.order) or {} do

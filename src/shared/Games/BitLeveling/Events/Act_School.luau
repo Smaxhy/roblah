@@ -21,7 +21,7 @@ return {
 		choices = {
 			{ label = "Build a mana detector", clash = { stat = "intelligence", foe = "The judges", coins = 2, base = 4, coinPower = 2 },
 				win = { intelligence = 2, codex = { "lore_ranks" }, log = "Your detector beeped near the school's Gate shelter, and won first prize." },
-				lose = { intelligence = 1, log = "Your detector beeped at the fridge. Honourable mention." } },
+				lose = { intelligence = 1, log = "Your detector beeped at the fridge. Honorable mention." } },
 			{ label = "Make a classic volcano", result = { intelligence = 1, [MP] = 1, log = "It erupted perfectly, all over the judge's shoes." } },
 			{ label = "Team up with a friend", result = { intelligence = 1, charisma = 1, relationBond = { kind = "friend", amount = 3 }, log = "Your project was half science and half jokes, and everyone loved it." } },
 		} },
@@ -146,8 +146,8 @@ return {
 		} },
 	{ id = "acx_graduation", title = "Graduation Day", text = "Your final project is due. Then, the gown.", weight = 0,
 		choices = {
-			{ label = "Aim for top honours", clash = { stat = "intelligence", foe = "Your final project", coins = 2, base = 5, coinPower = 2 },
-				win = { intelligence = 3, charisma = 1, setFlags = { "ac_uni_grad" }, clearFlags = { "ac_uni" }, log = "You graduated with honours, and threw your cap highest." },
+			{ label = "Aim for top honors", clash = { stat = "intelligence", foe = "Your final project", coins = 2, base = 5, coinPower = 2 },
+				win = { intelligence = 3, charisma = 1, setFlags = { "ac_uni_grad" }, clearFlags = { "ac_uni" }, log = "You graduated with honors, and threw your cap highest." },
 				lose = { intelligence = 1, log = "Your project needs another year. Almost there." } },
 			{ label = "Just finish it", result = { intelligence = 1, setFlags = { "ac_uni_grad" }, clearFlags = { "ac_uni" }, log = "You handed it in, passed, and celebrated loudly." } },
 		} },

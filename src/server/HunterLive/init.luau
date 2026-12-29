@@ -6356,7 +6356,7 @@ function HunterLive.install(S)
      if (root.Position-stop.pos).Magnitude<=15 then
       w.trip=os.clock()
       if Workspace.StreamingEnabled then pcall(p.RequestStreamAroundAsync,p,to.pos,2) end
-      if walking[p]~=w or not eligible(p) or (root.Position-stop.pos).Magnitude>15 then return {ok=false,error="Trip cancelled."} end
+      if walking[p]~=w or not eligible(p) or (root.Position-stop.pos).Magnitude>15 then return {ok=false,error="Trip canceled."} end
       w.runStart=nil
       root.AssemblyLinearVelocity=Vector3.zero
       p.Character:PivotTo(CFrame.new(to.pos))

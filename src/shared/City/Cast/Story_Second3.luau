@@ -31,7 +31,7 @@ return {
 	{ id = "sl3_pt_champion", name = "The Ox", title = "Champion of the pit. Undefeated in four years", look = face("bronze", "shorn", "ash", "amber", "work_overalls", "none", "maul") },
 	-- The Hand-Me-Down
 	{ id = "sl3_hd_smith", name = "The old smith", title = "Made the blade. Remembers who carried it", look = face("bronze", "ponytail", "snow", "green", "workshop_apron", "headband") },
-	{ id = "sl3_hd_seeker", name = "The man in grey", title = "Has been looking for the blade for twenty years", look = face("pallid", "long", "ash", "grey", "night_coat", "half_mask", "blade") },
+	{ id = "sl3_hd_seeker", name = "The man in gray", title = "Has been looking for the blade for twenty years", look = face("pallid", "long", "ash", "grey", "night_coat", "half_mask", "blade") },
 	-- The Last Stop
 	{ id = "sl3_ls_driver", name = "The night driver", title = "Drives the bus after the last bus", look = face("pallid", "crop", "ink", "light_gold", "cleanup_jumpsuit", "fedora") },
 	{ id = "sl3_ls_rider", name = "The passenger at the back", title = "Has been riding for a long time", look = face("porcelain", "long", "lilac", "grey", "night_coat", "mask") },

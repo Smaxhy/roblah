@@ -32,7 +32,7 @@ return K.worlds({
 		codex = "lx_life_neighbours",
 		choices = {
 			{ label = "Go down and look", result = { charisma = 1, sanity = 1, log = "It was a satellite dish installer, very lost. You posted a photograph of him holding up his company card and a thumbs-up. The chat went quiet, then sent a hundred laughing faces." } },
-			{ label = "Post the Association's live map", result = { intelligence = 1, log = "No Gates within four kilometres. The chat calmed down. Someone asked you to be admin. You said no. You are now admin." } },
+			{ label = "Post the Association's live map", result = { intelligence = 1, log = "No Gates within four kilometers. The chat calmed down. Someone asked you to be admin. You said no. You are now admin." } },
 			{ label = "Mute it and sleep", result = { sanity = 2, log = "You woke up to two hundred messages, a blurry photograph of a satellite installer, and a poll about whether to buy the building a siren of its own." } },
 		},
 	},
@@ -92,7 +92,7 @@ return K.worlds({
 			{ label = "Appeal it", clash = chk("intelligence", 2, 5, 3, "An insurer's appeals department"),
 				win = { intelligence = 2, money = 1, log = "You found that the 'increased activity' figure was for a district two over from yours. They backed down in writing, and sent the same leaflet again." },
 				lose = { money = -2, sanity = -1, log = "The appeal took four months and changed nothing but your opinion of insurers." } },
-			{ label = "Cancel the policy", result = { money = 1, clearFlags = { "gate_insured" }, log = "You cancelled. It felt like taking off a seatbelt. You drove slightly more carefully for a year." } },
+			{ label = "Cancel the policy", result = { money = 1, clearFlags = { "gate_insured" }, log = "You canceled. It felt like taking off a seatbelt. You drove slightly more carefully for a year." } },
 		},
 	},
 	{
@@ -101,7 +101,7 @@ return K.worlds({
 		text = "Your bedroom window looks straight down at the corner where a Gate opened last year. It was cleared in an hour; nobody was hurt; the corner is just a corner now. But every night before you sleep you find yourself checking it, the way you check a locked door.",
 		choices = {
 			{ label = "Move the bed", result = { sanity = 3, log = "You moved the bed to the other wall. You still check the corner every night, but now you have to get up to do it, so mostly you don't." } },
-			{ label = "Keep checking", result = { willpower = 1, sanity = -1, log = "You kept checking. One night, years later, you realised you'd stopped. You couldn't remember when." } },
+			{ label = "Keep checking", result = { willpower = 1, sanity = -1, log = "You kept checking. One night, years later, you realized you'd stopped. You couldn't remember when." } },
 			{ label = "Put a plant on the windowsill", result = { sanity = 2, log = "You put a plant there, so that when you looked out you'd see something growing first. It's still alive. So, you'd like to say, are you." } },
 		},
 	},
@@ -118,7 +118,7 @@ return K.worlds({
 	{
 		id = "wl_hm_family_plan_adult", title = "The Household Plan", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 20, minYear = 2, notFlags = { "wl_family_plan" } },
-		text = "After the third siren in a month, your household finally sits down at the kitchen table and makes a plan: who calls whom, where you meet if the phones are down, what you grab, who goes for the neighbour on the fourth floor who can't manage the stairs.",
+		text = "After the third siren in a month, your household finally sits down at the kitchen table and makes a plan: who calls whom, where you meet if the phones are down, what you grab, who goes for the neighbor on the fourth floor who can't manage the stairs.",
 		codex = "lx_life_households",
 		choices = {
 			{ label = "Write it down and put it on the door", result = { intelligence = 1, sanity = 2, setFlags = { "wl_family_plan" }, log = "The meeting point was the bakery on the corner, because everyone knew it and nobody could get it wrong. The baker found out and gave you all a loaf." } },
@@ -128,7 +128,7 @@ return K.worlds({
 	{
 		id = "wl_hm_boots_upstairs", title = "Boots on the Stairs", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 12, minYear = 3 },
-		text = "The neighbour upstairs is a D-rank Hunter. You know because at four in the morning, two or three times a week, you hear armored boots on the stairs, very slowly, the steps of somebody too tired to lift their feet, and then a door, and then nothing.",
+		text = "The neighbor upstairs is a D-rank Hunter. You know because at four in the morning, two or three times a week, you hear armored boots on the stairs, very slowly, the steps of somebody too tired to lift their feet, and then a door, and then nothing.",
 		choices = {
 			{ label = "Leave soup outside their door", result = { charisma = 1, sanity = 2, log = "The flask was back on your doormat the next evening, washed, with a mana crystal chip inside it and a note: THANK YOU. IT WAS A BAD ONE." } },
 			{ label = "Say hello on the stairs one morning", result = { charisma = 1, log = "She was younger than you'd thought, and politer, and very embarrassed about the boots. 'I take them off at the door now,' she said. She didn't. You didn't mind." } },
@@ -211,7 +211,7 @@ return K.worlds({
 	{
 		id = "wl_hm_dog_hears", title = "The Dog Who Hears Gates", weight = 2, once = true, rare = true, tags = { "strange" },
 		when = { minAge = 8, minYear = 3 },
-		text = "Your neighbour's old dog, a deaf mongrel called Duri, has started barking at the north wall of the building three or four minutes before the Gate siren goes. Every time. The Association has sent someone to see. The someone is sitting on your stairs with a stopwatch and a bag of treats.",
+		text = "Your neighbor's old dog, a deaf mongrel called Duri, has started barking at the north wall of the building three or four minutes before the Gate siren goes. Every time. The Association has sent someone to see. The someone is sitting on your stairs with a stopwatch and a bag of treats.",
 		choices = {
 			{ label = "Help with the tests", result = { intelligence = 2, sanity = 2, setFlags = { "wl_dog_hears" }, log = "Eleven sirens, eleven barks, average warning three minutes and forty seconds. The technician wrote it all up and nobody ever explained it. Duri got a certificate. It's framed above his bed." } },
 			{ label = "Ask Duri's owner how long", result = { charisma = 1, setFlags = { "wl_dog_hears" }, log = "'Since the Gate in the courtyard,' she said. 'He sat on the spot for a week after. Then he started listening.'" } },
@@ -229,7 +229,7 @@ return K.worlds({
 		result = { sanity = -2, willpower = 1, log = {
 			"They'd been in a cinema with their phone off, watching a comedy. They came home laughing and found the whole family in the hall. Nobody let them forget it for a year.",
 			"Their battery had died on the bus. They walked in, saw your faces and said, 'Oh no,' and you all laughed for a long time, too long, the way people do.",
-			"They'd been helping an old man down the stairs at the station and forgotten. They apologised for a week. You told them never to apologise for that, and meant it, and still made them buy a spare battery.",
+			"They'd been helping an old man down the stairs at the station and forgotten. They apologized for a week. You told them never to apologize for that, and meant it, and still made them buy a spare battery.",
 		} },
 	},
 	{
@@ -268,7 +268,7 @@ return K.worlds({
 		id = "wl_hm_under_desk", title = "Under the Desk", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 5, maxAge = 11, minYear = 2 },
 		text = {
-			"In the middle of maths the real siren goes, not the drill one, and the whole class looks at the teacher, and the teacher smiles as if nothing is wrong at all and says, 'Under the desks, everyone. Let's count to a hundred in English.'",
+			"In the middle of math the real siren goes, not the drill one, and the whole class looks at the teacher, and the teacher smiles as if nothing is wrong at all and says, 'Under the desks, everyone. Let's count to a hundred in English.'",
 			"During the spelling test the real siren goes off, the long rising one, not the drill. Thirty pencils stop. The teacher puts down her book, smiles, and says in exactly her usual voice, 'Shelter, everyone. Bring your coats. Hands on the shoulder in front, and we'll count to a hundred in English on the way.'",
 		},
 		codex = "lx_life_school",
@@ -291,7 +291,7 @@ return K.worlds({
 	{
 		id = "wl_hm_names_known", title = "Names You Know", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 60, minYear = 10 },
-		text = "At the memorial wall for the anniversary, you start counting the names you know. A neighbour. A schoolfriend's son. The man who sold you a bicycle. A porter you used to see at the bus stop. You get to eleven before you have to sit down.",
+		text = "At the memorial wall for the anniversary, you start counting the names you know. A neighbor. A schoolfriend's son. The man who sold you a bicycle. A porter you used to see at the bus stop. You get to eleven before you have to sit down.",
 		codex = "lx_history_memorials",
 		choices = {
 			{ label = "Say each one out loud", result = { sanity = -1, willpower = 2, log = "You said all eleven. A young woman nearby, hearing you, said one of her own. Then someone else did. It went down the whole line of people, a name each." } },
@@ -321,7 +321,7 @@ return K.worlds({
 	{
 		id = "wl_hm_first_siren_house", title = "The Siren in a New House", weight = 2, once = true, tags = { "people" },
 		when = { minAge = 22, minYear = 3, flags = { "partnered" } },
-		text = "The first siren since you set up a household together. You realise, halfway to the door, that you never agreed which way the shelter is, or who brings what, or whether either of you knows where the torch is. You both stop in the hall and look at each other.",
+		text = "The first siren since you set up a household together. You realize, halfway to the door, that you never agreed which way the shelter is, or who brings what, or whether either of you knows where the torch is. You both stop in the hall and look at each other.",
 		codex = "lx_life_households",
 		choices = {
 			{ label = "Laugh, grab the torch, go", result = { sanity = 3, charisma = 1, log = "You found the torch in the freezer, which neither of you could explain. In the basement you drew up a plan on the back of a takeaway menu. It's still on the fridge." } },
@@ -329,9 +329,9 @@ return K.worlds({
 		},
 	},
 	{
-		id = "wl_hm_grandmother_hunter", title = "Grandmother's Licence", weight = 1, once = true, rare = true, tags = { "people", "strange" },
+		id = "wl_hm_grandmother_hunter", title = "Grandmother's License", weight = 1, once = true, rare = true, tags = { "people", "strange" },
 		when = { minAge = 10, maxAge = 30, minYear = 3, hasRelation = { "mother", "father" } },
-		text = "Your grandmother, seventy-three, retired schoolteacher, who has never in her life lifted anything heavier than a stack of marking, has awakened. E-rank. A Healer. She has a licence. She is unbearably pleased with herself and has made the whole family touch it.",
+		text = "Your grandmother, seventy-three, retired schoolteacher, who has never in her life lifted anything heavier than a stack of marking, has awakened. E-rank. A Healer. She has a license. She is unbearably pleased with herself and has made the whole family touch it.",
 		codex = "lx_hunter_late",
 		choices = {
 			{ label = "Ask her to heal something", result = { sanity = 4, charisma = 1, log = "She healed the paper cut on your thumb with enormous ceremony and a small green light, and then had a nap. She told everyone at church about it for the rest of her life." } },

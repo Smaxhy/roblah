@@ -56,7 +56,7 @@ function ArcCalendar.words(a: any, now: number): (string?, Color3?)
 		end
 		return string.format("%s\nRelief boats board in %s", def.name, clock(left)), color
 	elseif a.phase == "open" and not a.ashore and now - (a.t0 or now) < ArcCalendar.SHOW then
-		return def.name .. "\nBoats are leaving: Taxi, or the Ferry Harbour", color
+		return def.name .. "\nBoats are leaving: Taxi, or the Ferry Harbor", color
 	end
 	return nil, nil
 end

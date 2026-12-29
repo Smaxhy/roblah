@@ -98,7 +98,7 @@ function Mod.install(L: any): any
 		local at = hq()
 		local desk = Kit.board(L.world, {
 			name = "AssociationDesk", at = Map.boardSpots and Map.boardSpots.desk or at + Vector3.new(10, 3, 9), text = "ASSOCIATION\nDESK", color = Color3.fromRGB(255, 206, 110),
-			action = "Association desk", object = "Permits · exchange · licence · quests",
+			action = "Association desk", object = "Permits · exchange · license · quests",
 			onUse = function(player: any)
 				pcall(S.pushTo, player, { openAssoc = true, assoc = deskView(player) })
 			end,
@@ -173,7 +173,7 @@ function Mod.install(L: any): any
 				local carried = type(inst.carried) == "table" and inst.carried[p]
 				if plain and not carried and top < rank and rank > Association.allowedRank(sim, life) then
 					local amount, suspended = Association.fine(life, "unlicensed", rank, Association.branchOf(sim, life))
-					toast(p, string.format("FINED  •  %s. You walked into %s-rank Gate over your permit: %s to pay at the desk.%s", Association.PEOPLE.inspector.name, (if rank == 1 or rank >= 5 then "an " else "a ") .. LETTERS[rank], Kit.cash(S, amount), if suspended then " Three strikes: your licence is SUSPENDED for a year." else " That is a strike."), "warning")
+					toast(p, string.format("FINED  •  %s. You walked into %s-rank Gate over your permit: %s to pay at the desk.%s", Association.PEOPLE.inspector.name, (if rank == 1 or rank >= 5 then "an " else "a ") .. LETTERS[rank], Kit.cash(S, amount), if suspended then " Three strikes: your license is SUSPENDED for a year." else " That is a strike."), "warning")
 				end
 			end
 		end
@@ -299,7 +299,7 @@ function Mod.install(L: any): any
 				rank, key, wait = math.max(1, prank - 1), "practice", PRACTICE_COOL
 			else
 				if fx.gate <= 0 then
-					return { ok = false, error = "You don't hold a private Gate licence. Buy one in MY PLACES." }
+					return { ok = false, error = "You don't hold a private Gate license. Buy one in MY PLACES." }
 				end
 				rank, key, wait = math.clamp(math.floor(tonumber(type(payload) == "table" and payload.rank) or fx.gate), 1, fx.gate), "gate", GATE_COOL
 			end

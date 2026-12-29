@@ -48,7 +48,7 @@ return {
 				title = "The Lamp At Twelve", text = "The night before the vote, the ground opens under number 12. Everybody's out but one. Mr Pyo went back up for his mother's lamp, seventy years old, in the good shoes.",
 				go = "Go in after him", foes = { "abyss_serpent", "The Dark Under Twelve" },
 				win = { "You came out with Mr Pyo over one shoulder and the lamp under your arm. He'd held on to it the whole way. 'It doesn't even work,' he said.", { f = "saved" } },
-				lose = { "You got as far as the stairs and passed him out of a window to the baker. Number 12 came down behind you. He sat on the kerb holding a lamp with no glass in it.", { f = "saved12" } },
+				lose = { "You got as far as the stairs and passed him out of a window to the baker. Number 12 came down behind you. He sat on the curb holding a lamp with no glass in it.", { f = "saved12" } },
 				civ = { "Hold the ladder. The old one.", "He came down it one step at a time with the lamp in his teeth. You held that ladder. You've held it before. It held.", { way = "n1", f = "saved" } } },
 			{ id = "7", last = true, at = "market_gate", who = "host", open = "It's the vote. Come and stand with us.", art = "market",
 				title = "Forty-One Hands", text = "Everybody's in the button shop, on stools and on each other. There's one question on the board. 'Well,' says Oksun, 'you started this, holding my ladder. What do we do?'",
@@ -133,7 +133,7 @@ return {
 					{ "Ask who pays for all this", "'People who can,' she says. 'Sometimes with money.' There's a shelf of jars of kimchi, each with a name on. There are a lot of jars.", { way = "w1", f = "paid" } },
 				} },
 			{ id = "2", at = "tv_tower", who = "foe", open = "You smell of washing powder.", art = "street",
-				title = "Inspector Nam", text = "'I like that place,' says Inspector Nam. 'My cousin had his foot seen to there.' She turns a page. 'But if she makes one mistake, there's nobody to answer for it. That's what a licence is. It's someone to answer.' She's not wrong. That's the trouble with her.",
+				title = "Inspector Nam", text = "'I like that place,' says Inspector Nam. 'My cousin had his foot seen to there.' She turns a page. 'But if she makes one mistake, there's nobody to answer for it. That's what a license is. It's someone to answer.' She's not wrong. That's the trouble with her.",
 				choices = {
 					{ "Say you've never been there", "'Then why's there a sock on your shoulder?' says Inspector Nam. She lets you go. She keeps the sock.", { way = "w-1", f = "lied" } },
 					{ "'Give us till spring'", "'Till spring,' she says, and writes it down, and turns the book round for you to sign. It's your name on it now.", { way = "w1 n-1", f = "spring" }, "You'll have to answer for it." },

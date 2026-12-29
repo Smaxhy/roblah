@@ -97,7 +97,7 @@ return {
 	},
 	{
 		id = "lim_bough_d20",
-		title = "Gold in the Grey",
+		title = "Gold in the Gray",
 		text = "In District 20 color is a privilege, taxed by T Corp like everything else. So everyone notices the alley where the cobbles have started to glow gold. T Corp's Collection Staff can't decide who to bill for it. Children who play near it come home talking about a manor on a windy hill, and a dark-haired boy who isn't allowed in.",
 		weight = 12,
 		once = true,

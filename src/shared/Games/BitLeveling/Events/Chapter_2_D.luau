@@ -45,7 +45,7 @@ return C.join(
 				title = "The Silk Rooms",
 				art = "underpass",
 				tags = { "gate", "story" },
-				text = "The warehouse Gate opens on a forest of web: grey sheets of it from floor to roof, cocoons swinging on threads, and somewhere under it all a sound like knitting, very fast. The porters' chalk arrows lead in. Spiders, the reading says. The Association's timer says nine hours to the break.",
+				text = "The warehouse Gate opens on a forest of web: gray sheets of it from floor to roof, cocoons swinging on threads, and somewhere under it all a sound like knitting, very fast. The porters' chalk arrows lead in. Spiders, the reading says. The Association's timer says nine hours to the break.",
 				choices = {
 					C.goIn({
 						n = 3,
@@ -133,7 +133,7 @@ return C.join(
 				choices = {
 					{
 						label = "Sign with Kestrel",
-						hint = "A Guild Hunter's job: Kestrel buys the licences, and you go where it sends you. D-rank and up.",
+						hint = "A Guild Hunter's job: Kestrel buys the licenses, and you go where it sends you. D-rank and up.",
 						requires = { form = D_UP },
 						result = { career = "guild_hunter", setFlags = { "hc_kestrel" }, meet = { who = "hyeongjun", kind = "acquaintance", bond = 38 }, done = true, codex = { "lx_hc_kestrel" }, log = "You signed. Hyeongjun shook your hand once, hard, and went back to his paperwork. Areum grinned for the first time since the warehouse and wrote your name on a chair." },
 					},
@@ -204,7 +204,7 @@ return C.join(
 			{
 				key = "won",
 				title = "Still Walking",
-				text = "Behind the Bell-Warden's seat, cut deep into the wall: WREN 7. STILL WALKING. DON'T LET THEM CLOSE THE DOOR. Under it, newer, in a different hand: DAY 23. At the Gate's mouth Doyeon reads your photo of it, and sits down on the kerb very suddenly, as if a string was cut.",
+				text = "Behind the Bell-Warden's seat, cut deep into the wall: WREN 7. STILL WALKING. DON'T LET THEM CLOSE THE DOOR. Under it, newer, in a different hand: DAY 23. At the Gate's mouth Doyeon reads your photo of it, and sits down on the curb very suddenly, as if a string was cut.",
 				dialogue = { { who = "Doyeon", line = "I told them it was my wrist. It wasn't my wrist. I was afraid of that Gate, and I let them go in without me." } },
 				choices = {
 					{
@@ -217,7 +217,7 @@ return C.join(
 					},
 					{
 						label = "Sit with her until the Gate closes",
-						result = { sanity = 4, setFlags = { "hc_clue_wall", "close_" .. DOYEON }, done = true, codex = { "lx_hc_still_walking" }, log = "You sat on the kerb beside her until the Gate shut, an hour later. Neither of you said anything. It was exactly the right amount." },
+						result = { sanity = 4, setFlags = { "hc_clue_wall", "close_" .. DOYEON }, done = true, codex = { "lx_hc_still_walking" }, log = "You sat on the curb beside her until the Gate shut, an hour later. Neither of you said anything. It was exactly the right amount." },
 					},
 				},
 			},

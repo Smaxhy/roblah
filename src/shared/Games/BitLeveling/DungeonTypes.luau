@@ -314,7 +314,7 @@ local list = {
 		ranks = { 1, 2, 3 }, rarity = 1, places = { forest = 2.4, farmland = 2, mountain = 1.5 },
 		families = { "wolves", "boars", "bears", "great_cats", "rollbacks", "woolhorns" }, foes = "wolf packs, boars and the great cats",
 		layouts = { "hub", "maze", "branch" }, hazard = "Snares",
-		mid = { name = "Scar-Ear", title = "The pack's grey leader", monster = "wolf_alpha" },
+		mid = { name = "Scar-Ear", title = "The pack's gray leader", monster = "wolf_alpha" },
 		boss = {
 			name = "The Den Mother", title = "Every beast in the warren is hers", kind = "cave_bear", tall = 14, cause = "Mauled in a beast den",
 			moves = { mv("maul", "Maul", "rears up and rakes you with both forepaws", "bleed"), mv("howl", "Call the Den", "bellows, and the whole warren answers") },
@@ -352,7 +352,7 @@ local list = {
 	},
 	{
 		id = "bog", name = "The Mire", kind = "a bog of black water and dead wood",
-		lore = "Islands of moss in water the colour of tea, dead trees hung with grey beards, and little lights out over the water that move when you do. Between the islands, the mud has no bottom.",
+		lore = "Islands of moss in water the color of tea, dead trees hung with gray beards, and little lights out over the water that move when you do. Between the islands, the mud has no bottom.",
 		ranks = { 1, 2, 3 }, rarity = 0.9, places = { riverside = 2.2, farmland = 1.8, coast = 1.5 }, wild = true,
 		families = { "lizardfolk", "trolls", "slimes", "elementals", "shellbacks", "sporefolk", "hermits", "anglers", "glimmersnails" }, foes = "bog toads, lizardmen, moss trolls and snapping turtles",
 		layouts = { "islands", "branch", "field" }, hazard = "Sucking mud",
@@ -366,7 +366,7 @@ local list = {
 	},
 	{
 		id = "coral", name = "The Coral Grotto", kind = "a coral grotto under the sea, with air in it",
-		lore = "A sea cave with air in it somehow: coral in every colour, kelp standing up in the still water, bubbles rising from the floor. The roof is the sea.",
+		lore = "A sea cave with air in it somehow: coral in every color, kelp standing up in the still water, bubbles rising from the floor. The roof is the sea.",
 		ranks = { 1, 2, 3, 4 }, rarity = 0.9, places = { coast = 4, riverside = 2.2 }, wild = true,
 		families = { "aquatic", "naga", "shellbacks", "hermits", "anglers", "driftjellies", "glimmersnails", "skyrays" }, foes = "reef crabs, sea turtles, merfolk and the naga who rule them",
 		layouts = { "field", "branch", "islands" }, hazard = "Stinging coral",
@@ -454,7 +454,7 @@ local list = {
 		id = "jungle", name = "The Overgrown Ziggurat", kind = "a stepped pyramid swallowed by jungle",
 		lore = "A stepped temple under a green sky, vines thick as arms over carved stone, the jungle so loud you can't hear yourself. It goes up.",
 		ranks = { 3, 4 }, rarity = 0.9, places = { forest = 2.6, park = 1.5 }, wild = true, double = true,
-		families = { "lizardfolk", "great_cats", "basilisks", "plants", "wasps", "totems" }, foes = "lizardmen, sabre cats, cockatrices and hornets",
+		families = { "lizardfolk", "great_cats", "basilisks", "plants", "wasps", "totems" }, foes = "lizardmen, saber cats, cockatrices and hornets",
 		layouts = { "climb", "branch", "loop" }, hazard = "Snare vines",
 		mid = { name = "The Feathered Priest", title = "Keeper of the high steps", monster = "lizardman_shaman" },
 		boss = {
@@ -540,7 +540,7 @@ local list = {
 		ranks = { 3, 4, 5, 6 }, rarity = 0.8, places = { riverside = 3, coast = 3 }, double = true,
 		families = { "aquatic", "naga", "lizardfolk", "shellbacks", "hermits", "anglers", "driftjellies" }, foes = "merfolk harpooners, kraken spawn, naga and old tortoises",
 		layouts = { "islands", "branch", "loop" }, hazard = "Undertow",
-		mid = { name = "The Harbourmaster", title = "Who keeps the drowned docks", monster = "lizardman_crocguard" },
+		mid = { name = "The Harbormaster", title = "Who keeps the drowned docks", monster = "lizardman_crocguard" },
 		boss = {
 			name = "The Kraken Regent", title = "It rules the city from the water", kind = "kraken_spawn", tall = 17, cause = "Pulled under in a drowned city",
 			moves = { mv("tentacle", "Tentacle", "wraps a tentacle round you and squeezes", "sinking"), mv("flood", "Flood", "brings the water up over the rooftops") },
@@ -592,7 +592,7 @@ local list = {
 	},
 	{
 		id = "library", name = "The Ash Library", kind = "a library that burned and kept burning",
-		lore = "Shelves up to a roof you can't see, every book ash and still legible, pages drifting in the air like falling leaves, candles that burn grey. The librarians are still at their desks.",
+		lore = "Shelves up to a roof you can't see, every book ash and still legible, pages drifting in the air like falling leaves, candles that burn gray. The librarians are still at their desks.",
 		ranks = { 4, 5, 6 }, rarity = 0.7, places = { residential = 1.4, plaza = 1.5, station = 1.2 }, double = true,
 		families = { "undead", "constructs", "elementals", "marionettes", "orreries", "foldwings" }, foes = "skeleton mages, gargoyles and living books",
 		layouts = { "maze", "climb", "hub" }, hazard = "Burning pages",
@@ -634,7 +634,7 @@ local list = {
 	},
 	{
 		id = "cathedral", name = "The Crystal Cathedral", kind = "a cathedral grown out of crystal",
-		lore = "Pillars of clear crystal holding up a vault of it, windows of coloured crystal throwing light in every colour across the floor, and a hum that never stops.",
+		lore = "Pillars of clear crystal holding up a vault of it, windows of colored crystal throwing light in every color across the floor, and a hum that never stops.",
 		ranks = { 4, 5, 6 }, rarity = 0.7, places = { plaza = 1.6, mountain = 1.4, park = 1.2 }, double = true,
 		families = { "golems", "elementals", "constructs", "glassborn", "masques" }, foes = "crystal golems, mana wisps and gargoyles",
 		layouts = { "linear", "climb", "rush", "hub" }, hazard = "Prism beams",
@@ -642,7 +642,7 @@ local list = {
 		boss = {
 			name = "The Choir of Facets", title = "It sings the cathedral's hum", kind = "crystal_golem", tall = 18, cause = "Shattered in a crystal cathedral",
 			moves = { mv("beam", "Prism Beam", "focuses the cathedral's light into one beam", "burn"), mv("note", "The High Note", "sings one note, and the crystal answers", "tremor") },
-			phase = "Every window in the cathedral turns the same colour.", start = "*a hum, rising*", hurt = "*a chime like breaking glass*",
+			phase = "Every window in the cathedral turns the same color.", start = "*a hum, rising*", hurt = "*a chime like breaking glass*",
 		},
 		gate = { swirl = { 180, 120, 255 }, rim = { 150, 255, 255 }, hint = "shards" },
 	},
@@ -794,7 +794,7 @@ local list = {
 		ranks = { 6 }, rarity = 0.45, places = { plaza = 1.4, construction = 1.4 }, red = true, double = true,
 		families = { "elementals", "spiders", "dark_elves", "constructs", "anglers", "driftjellies" }, foes = "phase spiders, void-touched golems and things with no name",
 		layouts = { "islands", "rush" }, hazard = "Void tears",
-		mid = { name = "The Unravelled", title = "It used to be a Hunter's shadow", monster = "phase_spider" },
+		mid = { name = "The Unraveled", title = "It used to be a Hunter's shadow", monster = "phase_spider" },
 		boss = {
 			name = "The Hollow Between", title = "What lives in the gap between worlds", kind = "demon_noble", tall = 24, cause = "Lost in a void rift",
 			moves = { mv("tear", "Tear", "tears a hole in the air where you're standing", "sinking"), mv("fold", "Fold", "folds the rift, and everyone falls the wrong way", "tremor") },
@@ -811,7 +811,7 @@ local list = {
 		mid = { name = "The Herald", title = "It announces you, whether you like it or not", monster = "gargoyle" },
 		boss = {
 			name = "The Seraph Engine", title = "The palace's guardian, older than its gods", kind = "rune_sentinel", tall = 22, cause = "Judged in a celestial palace",
-			moves = { mv("lance", "Sunlance", "throws a lance of light", "burn"), mv("verdict", "Verdict", "passes judgement on everyone in the hall", "sinking") },
+			moves = { mv("lance", "Sunlance", "throws a lance of light", "burn"), mv("verdict", "Verdict", "passes judgment on everyone in the hall", "sinking") },
 			phase = "The Engine's wings unfold, ring by ring, and every ring is lit.", start = "*a chord, held*", hurt = "*a chime*",
 		},
 		gate = { swirl = { 255, 220, 130 }, rim = { 255, 255, 235 }, hint = "stars" },

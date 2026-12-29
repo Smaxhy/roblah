@@ -38,14 +38,14 @@ return {
 	},
 	{
 		id = "tm_centre",
-		title = "The Exam Centre Is Empty",
-		text = "The Hunter exam centre is locked, and there's a light on in it. Warden Seo has the key. 'Nobody's been read here since that morning,' she says. 'The orb won't. It just looks at the door.' You can see the hall from the street: rank cards all over the walls, and the orb at the far end, awake. All the cards are facing the window. All of them are facing you.",
+		title = "The Exam Center Is Empty",
+		text = "The Hunter exam center is locked, and there's a light on in it. Warden Seo has the key. 'Nobody's been read here since that morning,' she says. 'The orb won't. It just looks at the door.' You can see the hall from the street: rank cards all over the walls, and the orb at the far end, awake. All the cards are facing the window. All of them are facing you.",
 		art = "hall", weight = 0, special = "story", tags = { "gate" },
 		choices = {
 			go("measure_1", "Go in", "Three halls and what's behind the orb. Your party can come. Fall, and Warden Seo pulls you out.",
 				{ setFlags = { "tm_weighed" }, strength = { 1, 3 }, charisma = { 3, 6 }, log = "The Weigher put you in one pan and everything it knew in the other, and it came out wrong. It fell apart into numbers. The last one was a date." },
-				"The Weigher found your weight, and Warden Seo pulled you out. The light in the exam centre stayed on.",
-				"You walked back out of the exam centre. Every card on the wall turned to watch you go."),
+				"The Weigher found your weight, and Warden Seo pulled you out. The light in the exam center stayed on.",
+				"You walked back out of the exam center. Every card on the wall turned to watch you go."),
 			{ label = "Not today", hint = "The key's in your Hunter record whenever you want it.", result = { log = "You gave the key back. 'It isn't going anywhere,' said Warden Seo. 'I wish it were.'" } },
 		},
 	},
@@ -88,7 +88,7 @@ return {
 	{
 		id = "tm_again",
 		title = "It Wants To Weigh You Again",
-		text = "The light's on in the exam centre. Warden Seo is on the steps with the key and a flask of tea. 'Same halls,' she says. 'Same scales. It's brought more to put in them, that's all. Every time it's wrong about you it goes and gets a bigger weight.'",
+		text = "The light's on in the exam center. Warden Seo is on the steps with the key and a flask of tea. 'Same halls,' she says. 'Same scales. It's brought more to put in them, that's all. Every time it's wrong about you it goes and gets a bigger weight.'",
 		art = "hall", weight = 0, tags = { "gate" },
 		choices = {
 			go("measure_1r", "Go in", "The raid: harder than the first time. Win, and your Weigher's piece gets a star, up to five.",

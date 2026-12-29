@@ -56,12 +56,12 @@ return {
 		{ "'Let's fix it first.'", "It took till nine at night. By then nobody was asking.", { work = 3, home = -4, intelligence = 1 }, { min = { willpower = 35 } } },
 	}),
 	w("llw_extra", { age = { 17, 62 } }, "Could You Just", "office", "It's ten to six. {llBoss} puts one hand on your desk. 'Could you just,' says {llBoss}. {llKin} has cooked. You said six. You said it this morning, out loud.", {
-		{ "Stay", "You ate it at eleven, cold, standing up, with the fridge light on. It was your favourite.", { work = 7, home = -7 } },
+		{ "Stay", "You ate it at eleven, cold, standing up, with the fridge light on. It was your favorite.", { work = 7, home = -7 } },
 		{ "Go home", "You were four minutes late, and everybody clapped. The next morning the thing was still there, and so were you.", { home = 7, work = -5 } },
 		{ "'I could just do it at seven tomorrow.'", "You were in before the birds. {llBoss} looked at the clock, and at you, and got you a coffee.", { work = 3, home = 3, body = -6 } },
 	}),
 	w("llw_raise", { age = { 20, 58 }, high = 55 }, "What The New One Gets", "office", "The new one leaves a pay slip on the copier. You don't mean to look. They started in March. They get more than you do. They've just asked you where the stapler is.", {
-		{ "Ask for what they get", "You'd practised it in the shower. {llBoss} said 'I wondered when you'd come in.'", { raise = 0.12, work = -4 }, { min = { charisma = 45 } } },
+		{ "Ask for what they get", "You'd practiced it in the shower. {llBoss} said 'I wondered when you'd come in.'", { raise = 0.12, work = -4 }, { min = { charisma = 45 } } },
 		{ "Tell everyone what everyone gets", "There was a list on the wall by lunch. By June there was a new list, and it was fairer, and your name was mud upstairs.", { raise = 0.08, work = -12, name = 5, charisma = 2 } },
 		{ "Show them the stapler", "You showed them. You've thought about that stapler nearly every day since.", { work = 4, willpower = -1 } },
 	}),
@@ -98,11 +98,11 @@ return {
 	w("llw_top1", { top = true, age = { 28, 60 } }, "No More Doors", "office", "You're {llPost} now. There isn't a next one. You keep looking for it, the way your foot looks for a stair that isn't there.", {
 		{ "Make it bigger", "Twice the size in three years. You know everyone's name on the first two floors.", { raise = 0.2, home = -8, name = 6 } },
 		{ "Make it better", "Shorter days. A room with a sofa. Nobody leaves any more, except you, at five.", { home = 7, work = 5, means = -0.5 } },
-		{ "Find out what else there is", "You took up the piano. You're dreadful. It's marvellous, being dreadful at something again.", { luck = 2, body = 5, work = -5 } },
+		{ "Find out what else there is", "You took up the piano. You're dreadful. It's marvelous, being dreadful at something again.", { luck = 2, body = 5, work = -5 } },
 	}),
 	w("llw_top2", { top = true, age = { 34, 64 } }, "The Visitor", "office", "A big firm wants to buy the whole place. The man shakes your hand with both of his. You'd be rich. He says 'nothing will change' four times. You've started counting.", {
 		{ "Send him home", "You walked him to his car. The whole building was at the windows. Somebody had made a banner, just in case.", { work = 12, charisma = 2 } },
-		{ "Sell", "They changed the name first. Then the chairs. Then the people. The cheque had a lot of noughts on it.", { means = 6, act = "quit", name = -4, charisma = -2 } },
+		{ "Sell", "They changed the name first. Then the chairs. Then the people. The check had a lot of noughts on it.", { means = 6, act = "quit", name = -4, charisma = -2 } },
 		{ "Sell it to the people who work there", "It took two years and forty small loans. There's a photograph of all of you, holding one key.", { means = 1.5, name = 10, time = -1, page = "You sold the place to the people who worked in it." }, { min = { intelligence = 55 } } },
 	}),
 	w("llw_top3", { top = true, age = { 40, 66 } }, "Who's Next", "office", "Two of them could do your job. One is brilliant, and people hide when they hear the shoes. The other forgets things, and people bring in soup when they're ill. Both of them are pretending not to look at you.", {
@@ -140,7 +140,7 @@ return {
 	w("llw_shop_2", { job = { "shop" }, rank = { 2, 4 } }, "Open All Night", "night", "The big shop across the road has started opening all night. It's got forty kinds of sandwich and nobody in it. {llBoss} is looking at your opening hours, and at you.", {
 		{ "Open all night too", "Three in the morning is a different country. You know all of its people.", { work = 7, body = -9, raise = 0.1, charisma = 1 } },
 		{ "Shut on Sundays, and put a sign up", "GONE TO SEE MY FAMILY. People took photographs of it. They came on Monday to ask how it went.", { home = 8, charisma = 1, work = -2 } },
-		{ "Do one sandwich, very well", "It's got pickles in it. There's a queue. The big shop sent a man to buy one, and he sat on the kerb and ate it.", { luck = 1, raise = 0.08, time = -1 }, { min = { luck = 35 } } },
+		{ "Do one sandwich, very well", "It's got pickles in it. There's a queue. The big shop sent a man to buy one, and he sat on the curb and ate it.", { luck = 1, raise = 0.08, time = -1 }, { min = { luck = 35 } } },
 	}),
 	w("llw_office_1", { job = { "office" } }, "The Meeting About The Meeting", "office", "There's a meeting to plan the meeting. {llMate} is reading out a slide that says SYNERGY. Outside, on the ledge, a pigeon is carrying a very long stick through a very small gap.", {
 		{ "Say what everybody's thinking", "'Could this be a note?' There was a silence like a held door. Then {llBoss} said 'Yes.' There have been no meetings on Tuesdays since.", { work = 5, charisma = 1 }, { min = { charisma = 40 } } },
@@ -168,7 +168,7 @@ return {
 	}),
 	w("llw_medic_1", { job = { "paramedic" } }, "One Ambulance", "clinic", "There's two calls and one of you. A man on Mill Street who can't get his breath. A woman on Tower Street who's having a baby in a lift. It's eleven minutes to either. {llMate} has the keys in.", {
 		{ "Mill Street", "He got his breath. The lift opened by itself, and it was a girl. You sent flowers to an address you only knew by its lift.", { work = 4, willpower = 1 } },
-		{ "Tower Street", "It was a girl. She was furious. A neighbour had sat Mill Street upright and sung to him until the next crew came.", { charisma = 1, home = 2, luck = 1, work = 2 } },
+		{ "Tower Street", "It was a girl. She was furious. A neighbor had sat Mill Street upright and sung to him until the next crew came.", { charisma = 1, home = 2, luck = 1, work = 2 } },
 		{ "Talk one through it on the phone", "You drove to one, and delivered the other on speaker. {llMate} jumped two red lights, laughing and crying.", { intelligence = 2, work = 8, body = -6 }, { min = { intelligence = 50 } } },
 	}),
 	w("llw_medic_2", { job = { "paramedic", "police" } }, "After The Shift", "night", "You got everybody out tonight except one. {llMate} is sitting on the back step with two cups, and has been for some time. One's gone cold. That one's yours.", {
@@ -177,7 +177,7 @@ return {
 		{ "Go back in, there's another shift", "You got everybody out that night. It didn't work the way you'd hoped.", { work = 7, body = -10 } },
 	}),
 	w("llw_police_1", { job = { "police" } }, "Behind The Tape", "street", "An old man wants to go through your tape. His house is on the other side. So is a Gate, about the size of a wardrobe. 'I've left the gas on,' he says. He hasn't. It's her photograph.{nc}", {
-		{ "Hold the tape", "He sat down on the kerb. You stood by him all night. In the morning the house was there, and so was she.", { work = 5, willpower = 1 } },
+		{ "Hold the tape", "He sat down on the curb. You stood by him all night. In the morning the house was there, and so was she.", { work = 5, willpower = 1 } },
 		{ "Go and get it yourself", "Forty seconds. You've never run like it. She's got a very nice smile. You got a very long letter from {llBoss}.", { work = -7, agility = 1, remember = { k = "kind", what = "the old man behind the tape", where = "the wardrobe Gate" } } },
 		{ "Ask a Hunter going in", "A big silent C-rank came out four hours later with a boss's horn under one arm and a photo frame under the other.", { charisma = 1, luck = 1, work = 1 } },
 	}),
@@ -206,13 +206,13 @@ return {
 		{ "Do the tests that would make it 'safe'", "It took a year, and it turned out to be 'mostly'. He kept his side of it. You kept the ribbon.", { intelligence = 3, time = -1, home = -4, work = 4 } },
 		{ "Type 'safe'", "It's a really beautiful microscope. You don't like what's in it.", { means = 1.5, work = 6, trouble = 14 } },
 	}),
-	w("llw_desk_1", { job = { "assoc_staff" } }, "Number Four Hundred And Six", "hall", "The licence queue is four hundred long. Number four hundred and six is a grandmother. She came up as an E. She'd like to know, please, if there's an upper age.", {
+	w("llw_desk_1", { job = { "assoc_staff" } }, "Number Four Hundred And Six", "hall", "The license queue is four hundred long. Number four hundred and six is a grandmother. She came up as an E. She'd like to know, please, if there's an upper age.", {
 		{ "There isn't. Stamp it.", "She does the low Gates, on Mondays, with a stick. You've been sent a photo. She's standing on something.", { luck = 2, name = 3, work = -2 } },
 		{ "Ask what she wants it for", "'My grandson's going in. I'm not going to do anything. I'm only going to be there.' You found her a job on the gate. The other sort of gate.", { charisma = 2, work = 3 } },
 		{ "Find an upper age", "There's always something, in the small print. She thanked you for looking. That was the worst bit.", { work = 5, willpower = -1 } },
 	}),
 	w("llw_desk_2", { job = { "assoc_staff" }, rank = { 2, 5 } }, "Two Stamps", "office", "There's one Gate and two guilds. The big one has sent a hamper. It's got a ham in it. The small one has sent a girl of nineteen, in a borrowed coat, with all of the right forms.", {
-		{ "The girl", "They closed it in nine hours and cried in your corridor. The ham went back. It was a very good ham.", { work = -4, name = 5, remember = { k = "kind", what = "the girl in the borrowed coat", where = "the licence desk" } } },
+		{ "The girl", "They closed it in nine hours and cried in your corridor. The ham went back. It was a very good ham.", { work = -4, name = 5, remember = { k = "kind", what = "the girl in the borrowed coat", where = "the license desk" } } },
 		{ "The big guild", "It was closed by lunch, with no fuss at all. You had sandwiches for a week.", { work = 7, trouble = 5 } },
 		{ "Make them share it", "They hated every minute. There's a wedding next month.", { charisma = 2, time = -1, luck = 1 }, { min = { charisma = 48 } } },
 	}),
@@ -231,7 +231,7 @@ return {
 		{ "'Keep it that way.'", "There's a real postman's bag in that locker now. It's got the potions in it.", { willpower = 1, work = 3 } },
 		{ "Say nothing, and stand on their left", "It's the bad side. You've stood on it ever since. They've never asked.", { work = 5, body = -3, remember = { k = "kind", what = "the postman", where = "the locker room" } } },
 	}),
-	w("llw_agent_1", { job = { "assoc_surveillance" } }, "The Quiet One", "alley", "You've followed him for a month. He robbed a Gate team. He also takes his mum to the baths every Sunday and carries the towels. It's Sunday. He's seen you. He's holding up two fingers: two hours?", {
+	w("llw_agent_1", { job = { "assoc_surveillance" } }, "The Quiet One", "alley", "You've followed him for a month. He robbed a Gate team. He also takes his mom to the baths every Sunday and carries the towels. It's Sunday. He's seen you. He's holding up two fingers: two hours?", {
 		{ "Give him the two hours", "He walked out, dried his hands, and held them out. She thinks you're a friend from work.", { charisma = 2, work = 2, willpower = 1 } },
 		{ "Take him now", "It was all done properly. She waited at the baths until they shut.", { work = 7, willpower = -1 } },
 		{ "Sit with her while he runs", "She told you everything he'd ever done wrong. It was four pages. She'd been waiting for somebody to ask.", { intelligence = 2, name = 5, time = -1, work = 3 }, { min = { intelligence = 55 } } },

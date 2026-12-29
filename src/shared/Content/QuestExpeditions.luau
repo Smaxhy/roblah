@@ -344,7 +344,7 @@ return {
 			},
 			grove = {
 				title = "The Ringing Grove",
-				text = "In the middle of the garden the bells are louder, and the iron branches are crowded with lamp-eaters, soft and grey and blind, clinging like wet moths. They all turn toward your lamp at once. Beyond them, the seven strokes go on.",
+				text = "In the middle of the garden the bells are louder, and the iron branches are crowded with lamp-eaters, soft and gray and blind, clinging like wet moths. They all turn toward your lamp at once. Beyond them, the seven strokes go on.",
 				tone = "strange",
 				choices = {
 					{
@@ -354,14 +354,14 @@ return {
 						winNext = "bell",
 						loseNext = "bell",
 						win = { sanity = 2, log = "{champion} shaded the lamp and walked through them slowly, humming, and not one of them stirred." },
-						lose = { sanity = -4, log = "The lamp-eaters came off the branches in a soft grey cloud and smothered the lamp, and {crew} went the rest of the way in the dark, counting strokes." },
+						lose = { sanity = -4, log = "The lamp-eaters came off the branches in a soft gray cloud and smothered the lamp, and {crew} went the rest of the way in the dark, counting strokes." },
 					},
 					{ label = "Go round the long way", next = "bell", result = { fortitude = { -3, -1 }, sanity = -1, log = "{crew} went the long way round the grove, through cold water and fallen bells, while the lamp-eaters watched." } },
 				},
 			},
 			bell = {
 				title = "The Seventh Stroke",
-				text = "On the last iron tree hangs a small brass hand bell, the kind the Choir rings to end a long silence, ringing seven strokes in the current with nobody touching it. Its handle is wrapped in grey wool gone green. When you lift it from its hook, the whole garden falls silent.",
+				text = "On the last iron tree hangs a small brass hand bell, the kind the Choir rings to end a long silence, ringing seven strokes in the current with nobody touching it. Its handle is wrapped in gray wool gone green. When you lift it from its hook, the whole garden falls silent.",
 				choices = {
 					{ label = "Ring the seventh stroke yourself", result = { sanity = 4, log = "{crew} rang the seventh stroke. Far out across the Mere, very faintly, every bell in the garden rang it back, and then the water was still." } },
 					{ label = "Carry it home silent", result = { prudence = 2, log = "{crew} wrapped the little bell in a scarf and carried it home without a sound." } },
@@ -418,7 +418,7 @@ return {
 			},
 			roost = {
 				title = "The Roost",
-				text = "Under the end of the pier, hanging from every beam and cable, are lamp-eaters: hundreds of them, grey and soft as dust, folded up like sleeping bats and humming all together. A big old one at the edge of the roost unfolds and turns its feelers toward the basket.",
+				text = "Under the end of the pier, hanging from every beam and cable, are lamp-eaters: hundreds of them, gray and soft as dust, folded up like sleeping bats and humming all together. A big old one at the edge of the roost unfolds and turns its feelers toward the basket.",
 				tone = "strange",
 				choices = {
 					{ label = "Open the basket and let Wick go", result = { sanity = 3, log = "{crew} opened the basket. Wick climbed out, touched each of your hands with his feelers, and went up into the roost to hang beside the big old one." } },
@@ -443,7 +443,7 @@ return {
 		stages = {
 			stair = {
 				title = "The Spiral Stair",
-				text = "The spiral stair inside the gate tower climbs past the guardroom, where two company guards are arguing over a game of draughts, and on up into the ticking dark. The door at the top is locked. The clock-winder's spare key, everyone knows, lives under the third brass lamp.",
+				text = "The spiral stair inside the gate tower climbs past the guardroom, where two company guards are arguing over a game of checkers, and on up into the ticking dark. The door at the top is locked. The clock-winder's spare key, everyone knows, lives under the third brass lamp.",
 				choices = {
 					{
 						label = "Creep past the guardroom",

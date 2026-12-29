@@ -32,7 +32,7 @@ return {
 		{ "Lend the cook the money", { money = -15, charisma = 3, remember = { k = "kind", what = "the cook", where = "the shop" }, page = "You lent the cook the money for the shop.", log = "The cook paid back the last of it in four years, in coins, and has never let you pay for a meal since." }, "-15 million won", { min = { money = 15 } } },
 		{ "Take the shop on yourself", { money = 6, vitality = -4, willpower = 3, setFlags = { "lsk_shop_yours" }, page = "The shop with nine tables is yours.", log = "You open at five, before the other life starts. {lsKin} sits at table nine and tells customers you put in too much salt." } },
 	}, { flags = { "lsk_shop_kept" } }),
-	card("lsk_shop_3b", "street", "Table Nine, Again", "{lsKinB} has put the old table out on the pavement. Three neighbours are sitting at it. There's a pot of soup, and somebody has brought chairs. 'It's not a shop,' says {lsKin}. 'I'm only feeding people.'", {
+	card("lsk_shop_3b", "street", "Table Nine, Again", "{lsKinB} has put the old table out on the pavement. Three neighbors are sitting at it. There's a pot of soup, and somebody has brought chairs. 'It's not a shop,' says {lsKin}. 'I'm only feeding people.'", {
 		{ "Get a bigger pot", { charisma = 2, money = -2, person = { role = "kin", bond = 10 }, page = "The shop came back as one table on the pavement.", log = "By winter there were forty chairs, none of them the same. The police came to complain and stayed for a bowl." } },
 		{ "Sit down and be fed", { sanity = 5, person = { role = "kin", bond = 8 }, page = "You sat at table nine and let {lsKin} feed you.", log = "It still wobbles. You put your foot on the leg without thinking, the way you did when you were six." } },
 		{ "Tell them they need a permit", { intelligence = 1, person = { role = "kin", bond = -6 }, page = "You told {lsKin} they needed a permit.", log = "You were right. {lsKin} filled in the form, and wrote 'soup' under 'purpose', and didn't look up while they did it." } },
@@ -45,7 +45,7 @@ return {
 		{ "Eat the green thing", { vitality = 1, page = "You ate the green thing.", log = "Most of it. You drew a face with the rest and left it in the fridge with a note: 'He says thank you.'" } },
 	}),
 	card("lsk_nights_2", "home", "Six in the Morning", "{lsKinB} is asleep at the kitchen table with one shoe on. Under their elbow is a letter from the doctor: no more nights. The date on it is two months old. They haven't told you.", {
-		{ "Make them stop. You'll earn.", { money = -4, willpower = 2, setFlags = { "lsk_nights_stopped" }, person = { role = "kin", bond = 8 }, page = "You made {lsKin} stop working nights.", log = "You had the argument in whispers because of the neighbours. You won. They slept for eleven hours and woke up furious." }, "Money will be tight." },
+		{ "Make them stop. You'll earn.", { money = -4, willpower = 2, setFlags = { "lsk_nights_stopped" }, person = { role = "kin", bond = 8 }, page = "You made {lsKin} stop working nights.", log = "You had the argument in whispers because of the neighbors. You won. They slept for eleven hours and woke up furious." }, "Money will be tight." },
 		{ "Take every other night yourself", { vitality = -4, money = 3, setFlags = { "lsk_nights_stopped" }, person = { role = "kin", bond = 14 }, page = "You split the night shift with {lsKin}.", log = "You met each other in the corridor at three with two mops. It's one of the best memories you have." }, "Hard on you. Kind to them." },
 		{ "Pretend you never saw it", { sanity = -4, setFlags = { "lsk_nights_quiet" }, page = "You found {lsKin}'s letter, and said nothing.", log = "You slid the letter back and put the other shoe by the door. The note on the fridge that day said: 'All good here!'" } },
 	}),
@@ -84,7 +84,7 @@ return {
 
 	-- ── two of you ──
 	card("lsk_two_1", "home", "The Chalk Line", "You share a room with {lsKinA}. Today they've drawn a chalk line down the middle of it. Fair's fair. But the door is on their side.", {
-		{ "Pay the toll", { money = 0, charisma = 1, setFlags = { "lsk_two_toll" }, page = "You paid {lsKin} a toll to use the bedroom door.", log = "One sweet per trip. By Friday {lsKin} had stomach ache and a guilty conscience, and the toll was cancelled." } },
+		{ "Pay the toll", { money = 0, charisma = 1, setFlags = { "lsk_two_toll" }, page = "You paid {lsKin} a toll to use the bedroom door.", log = "One sweet per trip. By Friday {lsKin} had stomach ache and a guilty conscience, and the toll was canceled." } },
 		{ "Rub the line out at night", { agility = 1, page = "You moved {lsKin}'s chalk line, one night at a time.", log = "You moved it a hand's width every night for a week. They didn't notice till they woke up on your side." } },
 		{ "Draw a door on your side", { intelligence = 1, page = "You drew yourself a door.", log = "It had a handle and a letterbox. {lsKin} posted something through it: a drawing of the two of you, on the same side." } },
 	}),
@@ -107,12 +107,12 @@ return {
 	-- ── the grandmother ──
 	card("lsk_gran_1", "home", "The Queen in the Slipper", "{lsKinWhoC} cheats at cards, and she's very good at it. 'In this house,' says {lsKin}, dealing, 'you win by noticing.' You've noticed. There's a queen in her slipper.", {
 		{ "Point at the slipper", { intelligence = 1, setFlags = { "lsk_gran_point" }, page = "You caught your grandmother with a queen in her slipper.", log = "She took it out, bowed, and gave it to you. 'Now you're dangerous,' she said." } },
-		{ "Put a king in yours", { agility = 1, setFlags = { "lsk_gran_king" }, page = "You learned to cheat at cards from your grandmother.", log = "You both put them down at the same time. She laughed so hard that the neighbours knocked." } },
+		{ "Put a king in yours", { agility = 1, setFlags = { "lsk_gran_king" }, page = "You learned to cheat at cards from your grandmother.", log = "You both put them down at the same time. She laughed so hard that the neighbors knocked." } },
 		{ "Let her win", { charisma = 1, setFlags = { "lsk_gran_let" }, page = "You let your grandmother win at cards.", log = "'You saw,' she said, at bedtime. 'I saw you see.' She gave you the biggest piece of cake for a month." } },
 	}),
 	card("lsk_gran_2", "home", "The Wrong Name", "{lsKinB} calls you by somebody else's name, twice. Then she looks at you as if you had moved the furniture. On the back of her hand, in pen, she's written what day it is.", {
 		{ "Answer to the wrong name", { charisma = 2, sanity = -2, person = { role = "kin", bond = 8 }, setFlags = { "lsk_gran_home" }, page = "You answered to the wrong name, for {lsKin}.", log = "You were your own grandfather for an afternoon. You learned a lot about him. He owed her an umbrella." } },
-		{ "Label everything in the flat", { intelligence = 2, person = { role = "kin", bond = 6 }, setFlags = { "lsk_gran_home" }, page = "You labelled the whole flat for {lsKin}.", log = "CUPS. TEA. NOT THE TEA. She found the pen and labelled you: MINE." } },
+		{ "Label everything in the flat", { intelligence = 2, person = { role = "kin", bond = 6 }, setFlags = { "lsk_gran_home" }, page = "You labeled the whole flat for {lsKin}.", log = "CUPS. TEA. NOT THE TEA. She found the pen and labeled you: MINE." } },
 		{ "Find her a proper doctor", { money = -6, person = { role = "kin", bond = 4 }, setFlags = { "lsk_gran_care" }, page = "You found {lsKin} a good doctor.", log = "The doctor was honest, and slow, and drew it for you on paper. {lsKin} winked at him and stole his pen." }, "-6 million won", { min = { money = 6 } } },
 	}),
 	card("lsk_gran_3a", "home", "Her Deal", "{lsKinB} doesn't know what year it is, or whose flat this is. But tonight she picks up the cards and deals, very fast, and it's all there. And there is a queen in her slipper.", {
@@ -146,7 +146,7 @@ return {
 	-- the one it was about is gone before the end
 	card("lsk_gone", "home", "The Coat on the Hook", "{lsKinB}'s coat is still on the hook. You've walked past it for months. Tonight your hand is in the pocket before you've decided anything. There's a bus ticket, and a sweet, and a list: 'milk, stamps, ring {first}'.", {
 		{ "Keep the list", { willpower = 2, sanity = 2, page = "You found a list in {lsKin}'s coat: milk, stamps, ring you.", log = "You bought the milk. You bought the stamps. You couldn't do the last one, so you rang everybody else." } },
-		{ "Eat the sweet", { sanity = 3, page = "You found a sweet in {lsKin}'s coat pocket, and ate it.", log = "It was old and stuck to the paper and it was their favourite. You stood in the hall and finished it." } },
+		{ "Eat the sweet", { sanity = 3, page = "You found a sweet in {lsKin}'s coat pocket, and ate it.", log = "It was old and stuck to the paper and it was their favorite. You stood in the hall and finished it." } },
 		{ "Give the coat to someone cold", { charisma = 2, page = "You gave {lsKin}'s coat away.", log = "You saw it a week later, on a stranger, running for a bus. They caught it." } },
 	}),
 }

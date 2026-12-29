@@ -20,7 +20,7 @@ local DARK = { 46, 46, 54 }
 local PALETTE = {
 	{ id = "black", name = "Black", color = { 34, 34, 40 } },
 	{ id = "charcoal", name = "Charcoal", color = { 70, 72, 82 } },
-	{ id = "grey", name = "Grey", color = { 132, 134, 142 } },
+	{ id = "grey", name = "Gray", color = { 132, 134, 142 } },
 	{ id = "white", name = "White", color = { 232, 230, 224 } },
 	{ id = "navy", name = "Navy", color = { 38, 50, 90 } },
 	{ id = "blue", name = "Blue", color = { 64, 116, 200 } },
@@ -92,11 +92,11 @@ function Clothes.install(pack)
 		return
 	end
 	cos.top = { name = "Top", options = copy(Clothes.TOPS) }
-	cos.topColor = { name = "Top colour", options = copy(PALETTE) }
+	cos.topColor = { name = "Top color", options = copy(PALETTE) }
 	cos.bottoms = { name = "Bottoms", options = copy(Clothes.BOTTOMS) }
-	cos.bottomsColor = { name = "Bottoms colour", options = copy(PALETTE) }
+	cos.bottomsColor = { name = "Bottoms color", options = copy(PALETTE) }
 	cos.shoes = { name = "Shoes", options = copy(Clothes.SHOES) }
-	cos.shoesColor = { name = "Shoes colour", options = copy(PALETTE) }
+	cos.shoesColor = { name = "Shoes color", options = copy(PALETTE) }
 	-- (after the whole outfits in the order: a creator that shows every category shows these too)
 	if type(cos.order) == "table" and not table.find(cos.order, "top") then
 		local at = (table.find(cos.order, "outfit") or #cos.order) + 1

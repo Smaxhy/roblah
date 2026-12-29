@@ -201,7 +201,7 @@ local T = {
 	}, SPD),
 	tq_lineage_cut = tq({
 		name = "Blade Lineage: The One Cut", short = "Poise 2 · Pierce 2",
-		desc = "One cut, practised until it's the only one you need. Every heads builds Poise, and nothing they wear turns it.",
+		desc = "One cut, practiced until it's the only one you need. Every heads builds Poise, and nothing they wear turns it.",
 		stat = "speed", requires = { flags = { "tq_lineage_cut" } },
 		abilities = { { id = "poise", potency = 2 }, { id = "pierce", potency = 2 } },
 		color = { 236, 236, 236 },

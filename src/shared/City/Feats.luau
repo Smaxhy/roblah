@@ -30,7 +30,7 @@ return {
 
 	-- ── bronze ──
 	ft_eighteen = { name = "Made It to Eighteen", desc = "Grow up in the City. Not everyone does.", tier = "bronze", need = { age = 18 } },
-	ft_licence = { name = "A Licence on the Wall", desc = "Get a Fixer's licence from the Hana Association.", tier = "bronze", need = { flags = { "licensed_fixer" } } },
+	ft_licence = { name = "A License on the Wall", desc = "Get a Fixer's license from the Hana Association.", tier = "bronze", need = { flags = { "licensed_fixer" } } },
 	ft_street_name = { name = "Somebody on the Street", desc = "Reach the first renown grade.", tier = "bronze", need = { renown = 1 } },
 	ft_own_roof = { name = "A Roof of Your Own", desc = "Buy a home.", tier = "bronze", need = { home = true } },
 	ft_four_thousand = { name = "Four Thousand Ahn", desc = "Hold 4,000 Ahn at once.", tier = "bronze", need = { money = 4000 } },

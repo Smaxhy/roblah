@@ -484,7 +484,7 @@ end
 check(#missing == 0, "every swing style is some family's", table.concat(missing, ", "))
 check(maxFxParts <= 45, "a swing or a hit stays under 45 parts", maxFxParts)
 check(emitted > 0, "the bursts emit particles")
-check(WeaponFx.colorOf("fire") ~= WeaponFx.colorOf("frost") and WeaponFx.elementOf(R6Rig.build({}, {})) == "none", "element colours differ, and a rig with no weapon reads as none")
+check(WeaponFx.colorOf("fire") ~= WeaponFx.colorOf("frost") and WeaponFx.elementOf(R6Rig.build({}, {})) == "none", "element colors differ, and a rig with no weapon reads as none")
 
 if fails > 0 then
 	process.exit(1)

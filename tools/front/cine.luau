@@ -311,7 +311,7 @@ local data: any = ({
 	-- (WHO=te_all|te_few|te_alone: act 5)
 	measureStep = { kind = "measureStep", at = stand, hall = V(room.center.X, room.floorY or floor, room.center.Z), wide = room.size.X, deep = room.size.Y, high = room.height, title = "Nobody's Number", sub = "The last step", rank = 6, who = process.env.WHO or "te_all" },
 	measureClerk = { kind = "measureClerk", at = stand, hall = V(room.center.X, room.floorY or floor, room.center.Z), wide = room.size.X, deep = room.size.Y, high = room.height, title = "The Debt", sub = "It has you in writing", rank = 6, moves = { "Quickstep Cut", "Falling Star", "Night Garden", "Iron Breath", "The Long Dark" }, taken = "Night Garden" },
-	measureCentre = { kind = "measureCentre", at = stand, hall = V(room.center.X, room.floorY or floor, room.center.Z), wide = room.size.X, deep = room.size.Y, high = room.height, title = "The Exam Centre, Folded", sub = "It has been waiting to read you", rank = 6 },
+	measureCentre = { kind = "measureCentre", at = stand, hall = V(room.center.X, room.floorY or floor, room.center.Z), wide = room.size.X, deep = room.size.Y, high = room.height, title = "The Exam Center, Folded", sub = "It has been waiting to read you", rank = 6 },
 } :: any)[SCENE]
 if bossy then
 	local okS, score = pcall(function()

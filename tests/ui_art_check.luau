@@ -166,7 +166,7 @@ local function agree(label: string, man: any, list: any, root: string)
 		end
 		check(l.fallback == m.fallback, at .. ": fallback agrees")
 		-- nine-slice: inside the picture, whole pixels, a real centre
-		check(sliceOk(m.slice, w, h), string.format("%s: nine-slice centre %s fits its %dx%d picture", at, show(m.slice), w, h))
+		check(sliceOk(m.slice, w, h), string.format("%s: nine-slice center %s fits its %dx%d picture", at, show(m.slice), w, h))
 		check(m.sliceSet == nil or m.sliceSet == "auto" or m.sliceSet == "hand", at .. ": sliceSet is auto or hand")
 		-- the picture
 		if m.file ~= nil then
@@ -275,7 +275,7 @@ else
 			check(sameList(p.box, w.box), p.name .. ": cut from " .. show(w.box) .. ", got " .. show(p.box))
 			check(p.use == w.use, p.name .. ": guessed use " .. w.use .. ", got " .. tostring(p.use))
 			check(sameList(p.slice, w.slice), p.name .. ": nine-slice " .. show(w.slice) .. ", got " .. show(p.slice))
-			check(sliceOk(p.slice, p.size[1], p.size[2]), p.name .. ": its nine-slice centre fits")
+			check(sliceOk(p.slice, p.size[1], p.size[2]), p.name .. ": its nine-slice center fits")
 			local pw, ph = pngSize(ROOT .. "/sample/" .. p.name .. ".png")
 			check(pw == w.size[1] and ph == w.size[2], p.name .. ": its PNG is written at its size")
 		end
@@ -298,13 +298,13 @@ else
 	check(man().pieces.panel_prompt.id == 4242, "set NAME=ID writes the id")
 	check(string.find(fs.readFile(LUAU_T), "\n\t\tpanel_prompt = {\n\t\t\tid = 4242,", 1, true) ~= nil, "...and UiArt.luau has it")
 	ok, out = tool({ "slice", "panel_prompt", "12,12,84,52" })
-	check(ok, "slice NAME x0,y0,x1,y1 sets a centre by hand: " .. out)
+	check(ok, "slice NAME x0,y0,x1,y1 sets a center by hand: " .. out)
 	split(SHEET, "sample", NAMES)
 	local m2 = man().pieces.panel_prompt
 	check(m2.id == 4242, "the same pixels cut again keep their id")
-	check(sameList(m2.slice, { 12, 12, 84, 52 }) and m2.sliceSet == "hand", "a hand-set centre is kept when the sheet is cut again")
+	check(sameList(m2.slice, { 12, 12, 84, 52 }) and m2.sliceSet == "hand", "a hand-set center is kept when the sheet is cut again")
 	ok, out = tool({ "slice", "gem", "0,0,99,99" })
-	check(not ok, "a centre outside the picture is refused")
+	check(not ok, "a center outside the picture is refused")
 	check(man().pieces.gem.slice == nil, "...and nothing changes")
 
 	-- ids the Studio plugin wrote into UiArt.luau come back to the manifest
@@ -328,7 +328,7 @@ else
 	end
 	local m3 = man().pieces
 	check(m3.panel_prompt.id == 0 and m3.button_primary.id == 0, "pieces cut again with new pixels go back to id 0")
-	check(sameList(m3.panel_prompt.slice, { 12, 12, 84, 52 }), "...and keep a hand-set centre")
+	check(sameList(m3.panel_prompt.slice, { 12, 12, 84, 52 }), "...and keep a hand-set center")
 	ok, out = tool({ "slice", "panel_prompt", "auto" })
 	check(ok and sameList(man().pieces.panel_prompt.slice, { 17, 17, 79, 47 }) and man().pieces.panel_prompt.sliceSet == "auto", "slice NAME auto goes back to the worked-out centre: " .. out)
 
@@ -539,14 +539,14 @@ local function rigChecks()
 	local p, at, image = Art.piece("panel_tip")
 	check(p ~= nil and at == "panel_prompt" and image == "rbxassetid://101", "a piece with id 0 wears its published fallback: " .. tostring(at) .. " " .. tostring(image))
 	check(Art.piece("loop_a") == nil, "a loop of fallbacks ends in the drawn look")
-	check(Art.piece("bad_slice") == nil, "a nine-slice centre outside the picture is never drawn")
+	check(Art.piece("bad_slice") == nil, "a nine-slice center outside the picture is never drawn")
 	check(Art.piece("nope") == nil, "an unknown piece is the drawn look")
 	check(Art.piece("unpublished") == nil, "a piece with a PNG but no id isn't drawn in the game")
 	Art.preview = true
 	local _, _, pv = Art.piece("unpublished")
 	check(pv == "uiart://unpublished", "...only in the offline preview: " .. tostring(pv))
 	Art.preview = false
-	check(Art.valid(PUBLISHED.pieces.panel_prompt) and not Art.valid(PUBLISHED.pieces.bad_slice) and not Art.valid(PUBLISHED.pieces.panel_tip), "Art.valid checks the size and the nine-slice centre")
+	check(Art.valid(PUBLISHED.pieces.panel_prompt) and not Art.valid(PUBLISHED.pieces.bad_slice) and not Art.valid(PUBLISHED.pieces.panel_tip), "Art.valid checks the size and the nine-slice center")
 
 	-- 3) the flag on, pieces published: the prompt
 	local L = layer()
@@ -565,7 +565,7 @@ local function rigChecks()
 			check(art.Image == "rbxassetid://101", "...showing the published image: " .. art.Image)
 			check(art.ScaleType == Enum.ScaleType.Slice, "...as a nine-slice")
 			local sc = art.SliceCenter
-			check(sc.Min.X == 17 and sc.Min.Y == 17 and sc.Max.X == 79 and sc.Max.Y == 47, "...with the piece's centre")
+			check(sc.Min.X == 17 and sc.Min.Y == 17 and sc.Max.X == 79 and sc.Max.Y == 47, "...with the piece's center")
 			check(near(art.SliceScale, 0.941), "...and its sliceScale")
 			check(sameColor(art.ImageColor3, Color3.new(1, 1, 1)), "...untinted (the piece has no tint)")
 			check(art.ImageTransparency == 0, "...solid")

@@ -26,7 +26,7 @@ return T.cards({
 	{
 		id = "tq_crew_brace", title = "A Hundred Kilos", weight = 8, cooldown = 4,
 		when = { flags = { "licensed" }, career = "collection_crew", minRank = 2, noTrait = T.id("porters_brace") },
-		text = "The crew lead winces as you take a full crystal frame down a wet slope. 'You carry like you're apologising to it,' she says. 'Stand under it. Let it sit on your bones, not your back. And when something hits you while you're loaded, and one day it will, you don't fall. You brace.'",
+		text = "The crew lead winces as you take a full crystal frame down a wet slope. 'You carry like you're apologizing to it,' she says. 'Stand under it. Let it sit on your bones, not your back. And when something hits you while you're loaded, and one day it will, you don't fall. You brace.'",
 		choices = {
 			learn("porters_brace", "Carry the frame her way for a month", nil, { vitality = 3, log = "A month of walking like a table. Then a loose rock the size of a football came down a shaft and hit you square between the shoulders, frame and all, and you were still standing when the dust cleared. The crew lead didn't even look up. 'Told you,' she said." }),
 			learnClash("porters_brace", "Take the heaviest frame to prove it", "Vitality, against a hundred and ten kilos of crystal.", chk("vitality", 2, 4, 3, "A hundred and ten kilos of crystal"),
@@ -42,7 +42,7 @@ return T.cards({
 		tags = { "danger" },
 		choices = {
 			{ label = "Hit the floor where it will split", clash = T.monster(1, 0.8, "A straggler in a cleared dungeon"),
-				win = teach("miners_strike", { strength = 1, money = { 1, 3 }, log = "The pick went into the floor a metre in front of it and the floor did what seams do. The thing went down in a mess of broken stone, and the escort finished it. Your crew have told the story so often that the straggler is now the size of a bus." }),
+				win = teach("miners_strike", { strength = 1, money = { 1, 3 }, log = "The pick went into the floor a meter in front of it and the floor did what seams do. The thing went down in a mess of broken stone, and the escort finished it. Your crew have told the story so often that the straggler is now the size of a bus." }),
 				lose = { vitality = T.hurt(1, 0.8), sanity = -2, cause = "Killed by a straggler on a collection crew", log = "You read the rock right and the timing wrong. The escort got there. You spent a week on your back thinking about half a second." } },
 			{ label = "Save the crew, then study your hands", result = teach("miners_strike", { charisma = 1, intelligence = 1, log = "You got them out, all of them, and the escort dealt with it. That night in the yard you took a pick to a paving slab and found the thing your hands had been about to do. It works. You've checked, on a great many paving slabs." }) },
 			{ label = "Shout for the escort and run", result = { agility = 1, log = "Everybody ran, the escort came, nobody was hurt. It was the right call. You did keep looking at the floor, all the way out." } },
@@ -53,7 +53,7 @@ return T.cards({
 	{
 		id = "tq_guild_formation", title = "Where to Stand", weight = 8, cooldown = 4,
 		when = { minAge = 17, form = T.from(2), flags = { "licensed" }, career = { "guild_hunter", "elite_guild" }, minRank = 2, noTrait = T.id("guild_formation") },
-		text = "The guild's drill master hands you a bib in a hall where the formation is painted on the floor in four colours. The paint is worn to concrete along the lines people actually walk. The Association teaches you how to fight. A guild teaches you where to stand while you do it.",
+		text = "The guild's drill master hands you a bib in a hall where the formation is painted on the floor in four colors. The paint is worn to concrete along the lines people actually walk. The Association teaches you how to fight. A guild teaches you where to stand while you do it.",
 		choices = {
 			learn("guild_formation", "Walk the lines till you stop looking", nil, { charisma = 1, log = "Six weeks of drill. Then a raid where nobody said a word for the first ten minutes because nobody needed to: everyone was simply where they should be. You hit harder for it. Everybody did." }),
 			learnClash("guild_formation", "Call the drill yourself", "Charisma, against a hall of people who know it better than you.", chk("charisma", 2, 5, 3, "A drill hall that knows it better than you do"),
@@ -72,7 +72,7 @@ return T.cards({
 				win = teach("strike_team_breach", { strength = 1, money = { 3, 8 }, log = "Shoulder low, at a run. The thing behind the door was on the floor before the rest of the team was through the frame. The old point man, at the back, was grinning like a man watching his own youth go by." }),
 				lose = { vitality = T.hurt(3, 0.8), sanity = -2, cause = "Killed going first through a boss room's door", log = "It was waiting closer to the door than anyone had thought. The team pulled you back out by your harness. The old point man sat with you in the infirmary and told you about the door that did the same to him." } },
 			learn("strike_team_breach", "Drill it for a month first", nil, { agility = 1, log = "The guild has a practice door: a steel frame in the yard with a padded dummy behind it. You went through it four hundred times. On the real one, the next month, your body had done it before you'd thought about it." }),
-			{ label = "Swap your turn on the rota", result = { money = -1, log = "It cost you a favour and a dinner. Somebody else went through the door. They were fine. You've kept thinking about the door." } },
+			{ label = "Swap your turn on the rota", result = { money = -1, log = "It cost you a favor and a dinner. Somebody else went through the door. They were fine. You've kept thinking about the door." } },
 		},
 	},
 	{
@@ -92,7 +92,7 @@ return T.cards({
 	{
 		id = "tq_free_jack", title = "Every Party's Spare", weight = 8, cooldown = 4,
 		when = { minAge = 18, form = T.from(2), flags = { "licensed" }, career = "freelance_hunter", minRank = 3, noTrait = T.id("jack_of_all_raids") },
-		text = "Packing for your hundredth pick-up raid, you realise you've been doing something no party ever taught you. As a freelancer you've stood in for a sick Tanker, a late Ranger and a Mage who fell out with her party, and kept a little of each. Now you do a bit of all of them, at once.",
+		text = "Packing for your hundredth pick-up raid, you realize you've been doing something no party ever taught you. As a freelancer you've stood in for a sick Tanker, a late Ranger and a Mage who fell out with her party, and kept a little of each. Now you do a bit of all of them, at once.",
 		choices = {
 			learn("jack_of_all_raids", "Work out what it is you do", nil, { intelligence = 1, agility = 1, log = "A Tanker's shove, a Ranger's reach and a Mage's spread, thrown out in front of you in one go. It isn't elegant. A guild instructor who saw it asked which school it was from. 'All of them,' you said. 'Badly.' It works." }),
 			learnClash("jack_of_all_raids", "Try it in a real raid first", "Agility, against a pick-up raid with nobody in charge.", chk("agility", 2, 5, 3, "A pick-up raid with nobody in charge"),

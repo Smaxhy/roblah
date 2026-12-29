@@ -46,9 +46,9 @@ return K.worlds({
 	{
 		id = "da_licence_day", title = "A New Photo", weight = 5, once = true, tags = { "hunter", "self" },
 		when = { form = HUNTERS, flags = { "licensed" }, minAge = 16, maxAge = 30, minYear = 2 },
-		text = "The Association sends you a new licence in a plain brown envelope: a new photo, your rank, the same number. The number is yours for life. The card feels heavier than it should.",
+		text = "The Association sends you a new license in a plain brown envelope: a new photo, your rank, the same number. The number is yours for life. The card feels heavier than it should.",
 		choices = {
-			{ label = "Frame the envelope", result = { sanity = 3, log = "The licence goes in your wallet. The envelope goes on the wall." } },
+			{ label = "Frame the envelope", result = { sanity = 3, log = "The license goes in your wallet. The envelope goes on the wall." } },
 			{ label = "Call home first", result = { charisma = 1, sanity = 2, log = "Nobody picked up the first time. The second time, everybody did, all at once." } },
 			{ label = "Go straight to the board", result = { willpower = 2, money = 1, log = "You had a job by that same afternoon: a crystal count. Boring. Brilliant." } },
 		},
@@ -66,7 +66,7 @@ return K.worlds({
 	{
 		id = "da_licence_renewal", title = "Renewal Day", weight = 3, once = true, tags = { "hunter", "work" },
 		when = { form = HUNTERS, minAge = 26 },
-		text = "Licence renewal: a fitness test, an eye test, and a form asking you to list 'all monsters fought' in a box the size of a stamp.",
+		text = "License renewal: a fitness test, an eye test, and a form asking you to list 'all monsters fought' in a box the size of a stamp.",
 		choices = {
 			{ label = "Ace the fitness test", clash = chk("vitality", 2, 5, 2, "an examiner with a stopwatch"),
 				win = { vitality = 2, sanity = 1, log = "Best time in the room. The examiner wrote 'show-off' in the margin, smiling." },
@@ -111,7 +111,7 @@ return K.worlds({
 	{
 		id = "da_isle_glass_market", title = "Glass from the Island", weight = 3, once = true, tags = { "people", "story" },
 		when = { flags = { "ws_isle_end" }, minAge = 13, minYear = 3 },
-		text = "Islanders sell jewellery made from the swarm's broken wing-glass at a market stall: thin as paper, blue as the sea. The money goes to rebuilding.",
+		text = "Islanders sell jewelry made from the swarm's broken wing-glass at a market stall: thin as paper, blue as the sea. The money goes to rebuilding.",
 		choices = {
 			{ label = "Buy a pendant", requires = { min = { money = 1 } }, result = { money = -1, sanity = 3, luck = 1, log = "It catches the light like water. People ask about it all the time." } },
 			{ label = "Volunteer at the stall", result = { charisma = 2, log = "You sold forty pendants in a weekend and heard forty island stories." } },
@@ -120,10 +120,10 @@ return K.worlds({
 	{
 		id = "da_isle_hunter_memorial", title = "The Island's Memorial", weight = 3, once = true, tags = { "hunter", "story" },
 		when = { flags = { "ws_isle_landed" }, form = HUNTERS, minAge = 18 },
-		text = "A year after the landing, the islanders unveil a stone by the harbour with the relief force's names. Yours is on it. So are some who didn't come home.",
+		text = "A year after the landing, the islanders unveil a stone by the harbor with the relief force's names. Yours is on it. So are some who didn't come home.",
 		choices = {
-			{ label = "Say a few words", clash = chk("charisma", 2, 5, 2, "a harbour full of faces"),
-				win = { charisma = 2, sanity = 3, log = "You kept it short. You said their names. The whole harbour said them back." },
+			{ label = "Say a few words", clash = chk("charisma", 2, 5, 2, "a harbor full of faces"),
+				win = { charisma = 2, sanity = 3, log = "You kept it short. You said their names. The whole harbor said them back." },
 				lose = { sanity = 2, log = "You couldn't get the words out. An old woman held your hand until you could." } },
 			{ label = "Stand at the back", result = { sanity = 2, willpower = 1, log = "You stood with the others who'd been there. Nobody needed to talk." } },
 		},

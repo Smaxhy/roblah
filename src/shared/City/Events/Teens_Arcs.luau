@@ -64,7 +64,7 @@ return {
 				label = "Run the trial",
 				hint = "Strength check. They time it to the second.",
 				clash = { stat = "strength", foe = "A Devyat' trial route", coins = 2, base = 3, coinPower = 2, fixed = true },
-				win = { strength = 3, wage = { 60, 120 }, setFlags = { "tn_devyat_trial", "knows_fixers" }, log = "Forty seconds under. The Section Director signed something and said a trunk would be waiting once you had a licence." },
+				win = { strength = 3, wage = { 60, 120 }, setFlags = { "tn_devyat_trial", "knows_fixers" }, log = "Forty seconds under. The Section Director signed something and said a trunk would be waiting once you had a license." },
 				lose = { sanity = -5, setFlags = { "knows_fixers" }, log = "Nine seconds over. Kostya walked you home and said nine seconds was a very small number, which it isn't, to them." },
 			},
 			{ label = "Stay on the route with Kostya", result = { sanity = 3, wage = { 40, 80 }, log = "You tore the letter in half and gave him one half. You ran Lamp Street together until his knees went." } },
@@ -120,7 +120,7 @@ return {
 				hint = "Strength check. Hana's exam.",
 				requires = { career = "none" },
 				clash = { stat = "strength", foe = "Hana's licensing exam", coins = 2, base = 3, coinPower = 2, fixed = true },
-				win = { career = "fixer", sanity = 4, setFlags = { "tn_hinge_office", "knows_fixers" }, log = "Grade 9, Hinge Office. Ines pinned the licence to your collar herself, said it was crooked, and fixed it." },
+				win = { career = "fixer", sanity = 4, setFlags = { "tn_hinge_office", "knows_fixers" }, log = "Grade 9, Hinge Office. Ines pinned the license to your collar herself, said it was crooked, and fixed it." },
 				lose = { sanity = -5, setFlags = { "knows_fixers" }, log = "You failed the written part by two questions. Ines kept the form and said next season." },
 			},
 			{ label = "Ask to carry for her instead", result = { wage = { 40, 90 }, strength = 2, setFlags = { "tn_ines_porter", "knows_fixers" }, log = "\"Porter only,\" she said. You carried and waited and watched for a year." } },
@@ -234,7 +234,7 @@ return {
 		when = { flags = { "tn_dasha_failed" }, minAge = 18, maxAge = 22 },
 		choices = {
 			{
-				label = "Teach the maths night",
+				label = "Teach the math night",
 				hint = "Intelligence check.",
 				clash = { stat = "intelligence", foe = "Twelve tired kids and long division", coins = 2, base = 3, coinPower = 2, fixed = true },
 				win = { intelligence = 3, sanity = 4, setFlags = { "tn_laundry_teacher" }, log = "One of them got the seat. Dasha cried in the dryer aisle and blamed the steam." },

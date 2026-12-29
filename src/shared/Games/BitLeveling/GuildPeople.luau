@@ -71,7 +71,7 @@ local LINES = {
 	"Reads the Gate reports nobody else reads.",
 	"Won't take the last seat, the last bite or the last word.",
 	"Trains at dawn, when the hall is empty.",
-	"Learnt to fight from an older sister. Still loses to her.",
+	"Learned to fight from an older sister. Still loses to her.",
 	"Draws the monsters they meet. The drawings are good.",
 	"Says little. Is usually right.",
 }

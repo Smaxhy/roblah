@@ -461,7 +461,7 @@ Rig.run("measure_act5_check", { maxSeconds = 60000, hunters = { { "Kai", 741, 6,
 			return g.taken[kai.p]
 		end)
 		local w = S.HunterLive.walking and S.HunterLive.walking[kai.p]
-		check(T0 ~= nil, "a move goes grey", T0 and T0.slot)
+		check(T0 ~= nil, "a move goes gray", T0 and T0.slot)
 		if w then
 			check(w.measureHeld and w.measureHeld.slot == T0.slot and w.measureHeld.say ~= nil, "it can't be used, and it says why", w.measureHeld and w.measureHeld.say)
 		end

@@ -1541,7 +1541,7 @@ function HW.canLicence(sim: any, life: any): boolean
 end
 function HW.getLicence(sim: any, life: any, report: any): (boolean, string?)
 	if life.flags.licensed then
-		return false, "You already have your licence."
+		return false, "You already have your license."
 	elseif not HW.canLicence(sim, life) then
 		return false, HW.cityClosed(sim, life) or "There are no Gates in this world."
 	end
@@ -1565,7 +1565,7 @@ function HW.cityClosed(sim: any, life: any): string?
 	elseif HW.playerRank(sim, life) < 1 then
 		return if life.flags.aw_done then "Answer your Rank Day card first." else "Rank Day comes first. Press +1 YEAR."
 	elseif not life.flags.licensed then
-		return "Press GET MY LICENCE first. It's free."
+		return "Press GET MY LICENSE first. It's free."
 	end
 	return nil
 end

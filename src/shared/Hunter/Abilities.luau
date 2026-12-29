@@ -109,7 +109,7 @@ Abilities.KINDS = {
 	shield = "you (and allies) take less damage for a while",
 	taunt = "monsters near you must chase you; you brace",
 	construct = "a construct of mana (never a soul) that fights for a few seconds",
-	blink = "you vanish and reappear a few metres away",
+	blink = "you vanish and reappear a few meters away",
 }
 
 --[[ SHAPES: how a move is resolved (kind) and drawn (SkillFx draws each shape, in the
@@ -259,7 +259,7 @@ add({class="ranger",group="ranger"}, {
 	{"gull_wing","Gull Wing","G",5,"lance","Loose three piercing arrows in a fan. Each foe takes only one hit.",{element="wind",range=98,width=5,power=.83}},
 })
 add({class="tanker",group="tanker"}, {
-	{"harbour_oath","Harbour Oath","G",5,"dome","Shield nearby allies for six seconds. Provoke monsters near each ally.",{element="earth",radius=23,duration=6,guardMul=.84}},
+	{"harbour_oath","Harbor Oath","G",5,"dome","Shield nearby allies for six seconds. Provoke monsters near each ally.",{element="earth",radius=23,duration=6,guardMul=.84}},
 })
 add({class="healer",group="healer"}, {
 	{"lantern_fleet","Lantern Fleet","G",5,"nova","Heal the group and damage nearby monsters. The most injured ally gets an extra heal.",{element="holy",radius=22,heals=true,healMul=.4,power=.65}},
@@ -308,7 +308,7 @@ add({ class = "assassin", group = "assassin", sig = true }, {
 	{ "blade_flurry", "Blade Flurry", "Q", 1, "strike", "Six cuts on the nearest monster before it turns.", { element = "physical", range = 11, hits = 6 } },
 	{ "fan_of_knives", "Fan of Knives", "Q", 4, "volley", "Six throwing knives in one arc.", { element = "physical", unlock = "sk_fan_of_knives", range = 40, count = 6, arc = 0.5, speed = 160 } },
 	{ "shadow_step", "Shadow Step", "E", 1, "dash", "Close the distance in one step and land behind it.", { element = "void", center = "target", range = 34, width = 4, power = 1.3 } },
-	{ "smoke_bomb", "Smoke Bomb", "E", 1, "blink", "A grey cloud where you stood; everything in it stumbles.", { element = "physical", unlock = "sk_smoke_bomb", back = true, range = 18, radius = 12, slow = 0.4, slowFor = 3 } },
+	{ "smoke_bomb", "Smoke Bomb", "E", 1, "blink", "A gray cloud where you stood; everything in it stumbles.", { element = "physical", unlock = "sk_smoke_bomb", back = true, range = 18, radius = 12, slow = 0.4, slowFor = 3 } },
 	{ "venom_mist", "Venom Mist", "R", 3, "field", "A green mist that eats at whatever is inside it.", { element = "venom", unlock = "sk_venom_edge", center = "front", range = 10, radius = 12, duration = 4, slow = 0.7, slowFor = 1 } },
 	{ "crippling_strike", "Crippling Strike", "R", 3, "strike", "Two low cuts; it limps for a while.", { element = "physical", unlock = "sk_crippling_strike", range = 11, hits = 2, slow = 0.4, slowFor = 4 } },
 	{ "assassinate", "Assassinate", "R", 5, "dash", "Appear behind the nearest monster and find the place it can't defend.", { element = "void", unlock = "sk_assassinate", center = "target", range = 40, width = 3, power = 1.6 } },
@@ -352,7 +352,7 @@ add({ class = "healer", group = "healer", sig = true }, {
 	{ "resurgence", "Resurgence", "G", 6, "motes", "Light floods the street: everyone gets back up, every monster burns.", { element = "holy", unlock = "sk_resurgence", radius = 45, hit = 0.7 } },
 })
 add({ class = "any", group = "craft", sig = true }, {
-	{ "blink", "Blink", "E", 3, "blink", "Vanish and reappear a few metres ahead.", { element = "mana", unlock = "sk_blink", range = 26 } },
+	{ "blink", "Blink", "E", 3, "blink", "Vanish and reappear a few meters ahead.", { element = "mana", unlock = "sk_blink", range = 26 } },
 	{ "mana_armour", "Mana Armor", "T", 2, "ward", "Pull your mana tight over your skin.", { element = "mana", unlock = "sk_mana_armour", duration = 6 } },
 })
 -- the schools' first signature moves
@@ -476,7 +476,7 @@ add(school("water"), {
 	{ "water_bullet", "Water Bullet", "Q", 1, "projectile", "A bullet of water hard as steel.", {} },
 	{ "water_whip", "Water Whip", "Q", 2, "cone", "A whip of water that lashes everything in front.", { knock = 20 } },
 	{ "tidal_surge", "Tidal Surge", "R", 2, "shockwave", "A wave bursts out from you and sweeps monsters back.", { knock = 60 } },
-	{ "mist_step", "Mist Step", "E", 2, "blink", "Turn to mist and gather again a few metres on.", {} },
+	{ "mist_step", "Mist Step", "E", 2, "blink", "Turn to mist and gather again a few meters on.", {} },
 	{ "healing_rain", "Healing Rain", "T", 3, "renew", "Warm rain that closes wounds while it falls.", {} },
 	{ "water_prison", "Water Prison", "R", 3, "implode", "A sphere of water closes over a spot and holds what's inside.", { stun = 1, pull = false } },
 	{ "torrent", "Torrent", "Q", 4, "lance", "A torrent of water hard enough to cut stone.", { knock = 30 } },
@@ -491,12 +491,12 @@ add(school("holy"), {
 	{ "halo_ward", "Halo Ward", "T", 3, "dome", "A halo of light over everyone close.", {} },
 	{ "lance_of_dawn", "Lance of Dawn", "Q", 4, "lance", "A lance of morning light through a line of monsters.", {} },
 	{ "chains_of_light", "Chains of Light", "R", 4, "chain", "Chains of light leap from monster to monster and bind them.", { stun = 0.9 } },
-	{ "radiant_judgement", "Radiant Judgement", "G", 5, "pillar", "A pillar of light the size of a building.", { size = 1.7, heals = true, healMul = 0.6 } },
+	{ "radiant_judgement", "Radiant Judgment", "G", 5, "pillar", "A pillar of light the size of a building.", { size = 1.7, heals = true, healMul = 0.6 } },
 	{ "sanctum_of_dawn", "Sanctum of Dawn", "T", 6, "dome", "A dome of morning light over everyone near; little gets through.", { size = 1.4 } },
 })
 add(school("void"), {
 	{ "null_bolt", "Null Bolt", "Q", 1, "projectile", "A bead of nothing that bites where it lands.", {} },
-	{ "void_step", "Void Step", "E", 2, "blink", "Fall into nothing and come out a few metres on.", {} },
+	{ "void_step", "Void Step", "E", 2, "blink", "Fall into nothing and come out a few meters on.", {} },
 	{ "gravity_crush", "Gravity Crush", "R", 2, "implode", "Everything in one spot is suddenly crushed together.", {} },
 	{ "void_lance", "Void Lance", "Q", 3, "lance", "A line of nothing that erases what it passes through.", {} },
 	{ "event_horizon", "Event Horizon", "T", 4, "dome", "A shell where blows slow to nothing before they land.", {} },

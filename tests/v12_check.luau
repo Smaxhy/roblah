@@ -491,7 +491,7 @@ do
 	local life = survivor(9101, 12)
 	life.flags.knows_zwei = nil
 	life.flags.knows_fixers = nil
-	sim:learnFrom(life, { id = "test_zwei_card", text = "A Zwei Fixer in a grey coat walks a client home past your door." }, nil)
+	sim:learnFrom(life, { id = "test_zwei_card", text = "A Zwei Fixer in a gray coat walks a client home past your door." }, nil)
 	check(life.flags.knows_zwei == true, "a card naming Zwei teaches the Zwei Association")
 	check(life.flags.knows_fixers == true, "knowing Zwei, you know there are Fixers")
 	-- a headline alone doesn't (headlines capitalise everything)

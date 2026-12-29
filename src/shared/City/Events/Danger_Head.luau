@@ -200,7 +200,7 @@ return {
 				win = { money = 12, charisma = 2, log = "You won, and got twelve Ahn back for their trouble. The clerk looked at you as if you'd done something brave." },
 				lose = { money = { -300, -150 }, sanity = -6, condition = "dz_hunted", log = "You lost. The drone came back, and brought a friend." },
 			},
-			{ label = "Ignore it", result = { money = { -400, -200 }, sanity = -8, log = "Men in grey came to your door with a new figure and a very old rulebook." } },
+			{ label = "Ignore it", result = { money = { -400, -200 }, sanity = -8, log = "Men in gray came to your door with a new figure and a very old rulebook." } },
 		},
 	},
 }

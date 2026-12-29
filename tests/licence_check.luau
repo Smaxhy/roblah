@@ -61,14 +61,14 @@ do
 			end
 		end
 		if yes < 1 or not has((e.choices[1].result or {}).setFlags, "licensed") or no > 1 then
-			table.insert(bad, e.id .. ": the first answer gives the licence, and one at most doesn't")
+			table.insert(bad, e.id .. ": the first answer gives the license, and one at most doesn't")
 		end
-		local low = string.lower((string.gsub(string.gsub(words, "[Ee]xam centre", ""), "[Nn]o exam", "")))
+		local low = string.lower((string.gsub(string.gsub(words, "[Ee]xam center", ""), "[Nn]o exam", "")))
 		if string.find(low, "exam", 1, true) or string.find(low, "sixteen", 1, true) or string.find(low, "at 16", 1, true) then
 			table.insert(bad, e.id .. ": talks of an exam or of sixteen")
 		end
 	end
-	check(seen >= 15 and #bad == 0, string.format("%d cards: the first answer is the licence, no exam, no fee, no waiting year", seen), table.concat(bad, "; "))
+	check(seen >= 15 and #bad == 0, string.format("%d cards: the first answer is the license, no exam, no fee, no waiting year", seen), table.concat(bad, "; "))
 	local act = nil
 	for _, a in sim.pack.activities do
 		if a.id == "bl_register" then
@@ -187,10 +187,10 @@ do
 		table.insert(words, r[1] .. ":" .. r[2])
 	end
 	print("        read by the orb at (age:lives) " .. table.concat(words, " "))
-	check(ranked >= N * 0.9 and #unasked == 0, string.format("%d awakened: %d licensed in the card that read them, %d by GET MY LICENCE", ranked, inCard, byButton), table.concat(unasked, "; "))
+	check(ranked >= N * 0.9 and #unasked == 0, string.format("%d awakened: %d licensed in the card that read them, %d by GET MY LICENSE", ranked, inCard, byButton), table.concat(unasked, "; "))
 	check(byKind.yes + byKind.other + byKind.later >= ranked - 5 and byKind.later > N * 0.25, "every one of them ended up licensed (those few who died first aside)", string.format("%d + %d + %d of %d", byKind.yes, byKind.other, byKind.later, ranked))
 	check((ages[12] or 0) == ranked, "every one of them at twelve, whenever they were born", table.concat(words, " "))
-	check(#stuck == 0, "nobody is stuck: a licence, a button or a Rank Day card, every year from 12", #stuck .. ": " .. table.concat(stuck, "; ", 1, math.min(5, #stuck)))
+	check(#stuck == 0, "nobody is stuck: a license, a button or a Rank Day card, every year from 12", #stuck .. ": " .. table.concat(stuck, "; ", 1, math.min(5, #stuck)))
 	check(#early == 0, "and nobody has one before 12", table.concat(early, ", "))
 	check(#twice == 0, "who said Not now isn't asked again by a letter", table.concat(twice, ", "))
 end
@@ -209,7 +209,7 @@ do
 	life.form = "hunter_c"
 	HW.state(life)
 	life.flags.aw_done, life.flags.rank_day, life.flags.awakened, life.flags.unregistered = true, true, true, true
-	check(HW.canLicence(sim, life) and sim:view(life).hw.canLicence == true, "a save of 14 with a rank and no licence has the button at once")
+	check(HW.canLicence(sim, life) and sim:view(life).hw.canLicence == true, "a save of 14 with a rank and no license has the button at once")
 	local g = sim.pack.opening.nextGoal(sim, life, nil)
 	check(sim:view(life).nextGoal ~= nil and (life.flags.ot_open == nil or g.action == "getLicence"), "NEXT GOAL is that button", g and g.text)
 	HW.awakening(sim, life, sim.pack.hunterWorld)
@@ -219,7 +219,7 @@ do
 	check(not has(life.queue, "rd_licence"), "once")
 	table.insert(life.queue, "rd_licence")
 	check(HW.getLicence(sim, life, sim.newReport()) and not has(life.queue, "rd_licence"), "a press takes the waiting letter away")
-	check(HW.getLicence(sim, life, sim.newReport()) == false, "and there's only one licence")
+	check(HW.getLicence(sim, life, sim.newReport()) == false, "and there's only one license")
 	local lost = fresh(13)
 	lost.flags.aw_done, lost.flags.rank_day = true, true
 	lost.flags["hw_on_aw_rankday_D"] = true
@@ -232,7 +232,7 @@ do
 	local quiet = fresh(20)
 	quiet.form = "hunter_e"
 	quiet.flags.world_rewritten = true
-	check(not HW.canLicence(sim, quiet), "and a world without Gates has no licence to give")
+	check(not HW.canLicence(sim, quiet), "and a world without Gates has no license to give")
 end
 
 print(if failures == 0 then "licence_check: all ok" else string.format("licence_check: %d FAILED", failures))

@@ -168,7 +168,7 @@ return {
 		when = { flags = { "sgg_on" } },
 		choices = {
 			{ label = "Talk to them alone; give a second chance", result = { charisma = 1, sanity = -3, setFlags = { "sgg_forgave" }, schedule = { event = "sg_guild_06", inYears = 1 }, log = "They cried. They said Ironvale had bought up their family's debts. You believed them, mostly." } },
-			{ label = "Hand everything to the Association", result = { willpower = 2, setFlags = { "sgg_clean" }, schedule = { event = "sg_guild_06", inYears = 1 }, log = "The Surveillance Team took the phone and your statement. Ironvale's officer lost their licence. So did your founding member." } },
+			{ label = "Hand everything to the Association", result = { willpower = 2, setFlags = { "sgg_clean" }, schedule = { event = "sg_guild_06", inYears = 1 }, log = "The Surveillance Team took the phone and your statement. Ironvale's officer lost their license. So did your founding member." } },
 			{ label = "Bury it, to protect the guild's name", result = { sanity = -5, setFlags = { "sgg_buried" }, schedule = { event = "sg_guild_06", inYears = 1 }, log = "You moved them to a desk with no access to anything and told nobody why. The secret sat in the office like a smell." } },
 			{
 				label = "Buy out the investor who placed them",

@@ -20,7 +20,7 @@ return K.worlds({
 	{
 		id = "wl_ec_chip_glow", title = "The Bead in the Drawer", weight = 2, once = true, rare = true, tags = { "strange" },
 		when = { minAge = 20, minYear = 8, flags = { "wl_crystal_chip" } },
-		text = "Looking for a pen in the kitchen drawer, you find the grey bead from the vending machine outside the branch, the dead crystal chip you bought years ago. It glowed once, for a heartbeat, when you squeezed it. You haven't touched it since. It's glowing now, faintly, by itself.",
+		text = "Looking for a pen in the kitchen drawer, you find the gray bead from the vending machine outside the branch, the dead crystal chip you bought years ago. It glowed once, for a heartbeat, when you squeezed it. You haven't touched it since. It's glowing now, faintly, by itself.",
 		choices = {
 			{ label = "Hold it until it goes out", result = { sanity = 2, willpower = 1, log = "It glowed in your palm for about a minute, a soft steady blue, and went out. It never did it again. You've stopped trying to explain it, and started keeping it in your pocket." } },
 			{ label = "Take it to the branch to be read", result = { intelligence = 1, log = "The technician read it three times. 'Nothing,' she said. 'Dead as a stone.' Then she held it a while longer than she needed to, and gave it back very carefully." } },
@@ -29,17 +29,17 @@ return K.worlds({
 	{
 		id = "wl_ec_licence_thanks", title = "A Card in the Post", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 14, minYear = 5, flags = { "wl_returned_licence" } },
-		text = "A card arrives in an envelope addressed in very careful handwriting. Inside, a photograph of a small noodle shop with a scarred-eyebrowed woman in an apron standing proudly in the doorway. 'You found my licence once,' it says. 'I've retired. First bowl's free, forever. B-rank's honour.'",
+		text = "A card arrives in an envelope addressed in very careful handwriting. Inside, a photograph of a small noodle shop with a scarred-eyebrowed woman in an apron standing proudly in the doorway. 'You found my license once,' it says. 'I've retired. First bowl's free, forever. B-rank's honor.'",
 		codex = "lx_hunter_after",
 		choices = {
-			{ label = "Go for the free bowl", result = { sanity = 4, charisma = 1, log = "It was very good noodles. She made you eat two bowls and told you about the Gate she'd been in the day before she lost the licence, which was why she'd been so tired, which was why she'd dropped it. 'I'd have been lost without it,' she said. 'Funny. I'm glad I'm without it now.'" } },
+			{ label = "Go for the free bowl", result = { sanity = 4, charisma = 1, log = "It was very good noodles. She made you eat two bowls and told you about the Gate she'd been in the day before she lost the license, which was why she'd been so tired, which was why she'd dropped it. 'I'd have been lost without it,' she said. 'Funny. I'm glad I'm without it now.'" } },
 			{ label = "Put the photograph on the fridge", result = { sanity = 2, log = "You meant to go. Every time you open the fridge she's in the doorway, proud, retired, alive. That's most of what you wanted to know." } },
 		},
 	},
 	{
 		id = "wl_ec_cat_home", title = "The Cat Comes In from the Cold", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 10, minYear = 4, flags = { "wl_gate_cat" } },
-		text = "The first frost of the winter, and the grey cat who sat guard on the spot where the Gate opened isn't on the spot this morning. She's on your doorstep, with her tail round her feet, looking at your door as if she's been told this is where she lives now.",
+		text = "The first frost of the winter, and the gray cat who sat guard on the spot where the Gate opened isn't on the spot this morning. She's on your doorstep, with her tail round her feet, looking at your door as if she's been told this is where she lives now.",
 		codex = "lx_life_strays",
 		choices = {
 			{ label = "Let her in", result = { sanity = 5, charisma = 1, log = "She walked in, inspected every room, chose the warmest chair and has occupied it ever since. Every morning she goes to the window and looks down at the spot for a minute. Then she comes back to the chair." } },
@@ -59,7 +59,7 @@ return K.worlds({
 	{
 		id = "wl_ec_shelter_ready", title = "Everything Where It Should Be", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 22, minYear = 7, flags = { "wl_shelter_keeper" } },
-		text = "The siren goes at two in the morning, a real one: a break three streets over. The whole building comes down to the basement in pyjamas, and everything is exactly where it should be: water, tins, torches with fresh batteries, blankets, the spare glasses, and the box of crayons.",
+		text = "The siren goes at two in the morning, a real one: a break three streets over. The whole building comes down to the basement in pajamas, and everything is exactly where it should be: water, tins, torches with fresh batteries, blankets, the spare glasses, and the box of crayons.",
 		result = { sanity = 4, charisma = 2, log = "The children drew on the walls with the crayons until the all-clear. Somebody drew you, with a clipboard. You sent Mrs Byeon a photograph of it. She wrote back one word: GOOD." },
 	},
 	{
@@ -71,9 +71,9 @@ return K.worlds({
 	{
 		id = "wl_ec_chart_awake", title = "Four Hundred and Twelve Days", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 16, flags = { "wl_chart_kept", "awakened" }, hasRelation = "mother" },
-		text = "{mother} is waiting in the kitchen with the push-up chart from inside your childhood wardrobe door: four hundred and twelve days, every one ticked in pencil. She kept it, all this time. And now there's a licence in your wallet to go with it.",
+		text = "{mother} is waiting in the kitchen with the push-up chart from inside your childhood wardrobe door: four hundred and twelve days, every one ticked in pencil. She kept it, all this time. And now there's a license in your wallet to go with it.",
 		choices = {
-			{ label = "Put the licence on top of it", result = { sanity = 5, charisma = 1, log = "She looked at the two of them, the chart and the licence, for a long time. Then she framed them together. They hang in the hall, and every visitor has to hear about them." } },
+			{ label = "Put the license on top of it", result = { sanity = 5, charisma = 1, log = "She looked at the two of them, the chart and the license, for a long time. Then she framed them together. They hang in the hall, and every visitor has to hear about them." } },
 			{ label = "Ask why she kept it", result = { sanity = 4, log = "'Because you meant it,' she said. 'I wanted to remember that you meant it, whatever happened.'" } },
 		},
 	},
@@ -91,7 +91,7 @@ return K.worlds({
 	{
 		id = "wl_ec_safe_awake", title = "The Kid Who Changed the Channel", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 14, flags = { "dreams_safe", "awakened" } },
-		text = "You were the child who changed the channel whenever Hunters came on. The one who made the laminated evacuation plan. The one who was going to stay as far from the Gates as anybody can. And now there's a licence in your wallet with a rank on it.",
+		text = "You were the child who changed the channel whenever Hunters came on. The one who made the laminated evacuation plan. The one who was going to stay as far from the Gates as anybody can. And now there's a license in your wallet with a rank on it.",
 		codex = "lx_hunter_late",
 		choices = {
 			{ label = "That's why you'll be good at it", result = { willpower = 2, intelligence = 1, log = "You know where the exits are. You've always known where the exits are. It turns out that's most of the job." } },
@@ -101,7 +101,7 @@ return K.worlds({
 	{
 		id = "wl_ec_plan_war", title = "The Plan Held", weight = 6, once = true, era = "canon", tags = { "people" },
 		when = { minAge = 10, minYear = 12, maxYear = 12, flags = { "wl_family_plan", "monarch_war" } },
-		text = "The day the Gates open everywhere at once, the phones go down within the hour. Nobody can call anybody. And everyone in your household, without a word between you, does exactly what the plan on the fridge said years ago: the route, the meeting point, the neighbour on the fourth floor.",
+		text = "The day the Gates open everywhere at once, the phones go down within the hour. Nobody can call anybody. And everyone in your household, without a word between you, does exactly what the plan on the fridge said years ago: the route, the meeting point, the neighbor on the fourth floor.",
 		codex = "lx_life_households",
 		result = { sanity = 3, willpower = 2, log = "Everyone was at the meeting point by dark. Every single one. You've never been so grateful for a piece of paper in your life." },
 	},
@@ -124,7 +124,7 @@ return K.worlds({
 	{
 		id = "wl_ec_tally_200", title = "Page Two Hundred", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 24, minYear = 5, flags = { "wl_tally" }, form = HUNTERS },
-		text = "You write the date, the Gate, the rank and what you ate after, and realise you've just written number two hundred in the little black notebook the old E-rank gave you at the canteen. You turn back to page one. Fishcakes. Your handwriting was so much neater then.",
+		text = "You write the date, the Gate, the rank and what you ate after, and realize you've just written number two hundred in the little black notebook the old E-rank gave you at the canteen. You turn back to page one. Fishcakes. Your handwriting was so much neater then.",
 		codex = "lx_hunter_e_rank",
 		choices = {
 			{ label = "Find the old E-rank and tell him", clash = chk("luck", 1, 4, 2, "Years"),
@@ -177,7 +177,7 @@ return K.worlds({
 	{
 		id = "wl_ec_dream_sky", title = "The Sky Everyone Watches", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 18, minYear = 3, flags = { "wl_dream_sky" } },
-		text = "You wanted to go to space once. You coloured the whole top of the page black. Now the sky is the thing everyone in the world watches, all the time: for Gates, for tears, for anything that moves. Nobody looks up at it for the stars any more.",
+		text = "You wanted to go to space once. You colored the whole top of the page black. Now the sky is the thing everyone in the world watches, all the time: for Gates, for tears, for anything that moves. Nobody looks up at it for the stars any more.",
 		choices = {
 			{ label = "Go up a hill to look for the stars", result = { sanity = 4, willpower = 1, log = "You went up the hill with a flask and a blanket and looked at the stars for two hours, and didn't look for anything else, and it was the best thing you did all year." } },
 			{ label = "Join the Rooftop Watch", result = { intelligence = 1, charisma = 1, log = "The old men gave you binoculars and the night shift. You logged vans. Between vans, when nobody was looking, you looked at the stars." } },
@@ -186,11 +186,11 @@ return K.worlds({
 	{
 		id = "wl_ec_morning_star", title = "The Morning Star", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 16, minYear = 6, flags = { "wl_morning_star" } },
-		text = "The boxing gym on your old street has new owners and a new sign. The gym's own little team, the five regulars who awakened in the first year and taught the neighbourhood on Saturdays, is gone. At the memorial wall, on the second row, you find three of their names together.",
+		text = "The boxing gym on your old street has new owners and a new sign. The gym's own little team, the five regulars who awakened in the first year and taught the neighborhood on Saturdays, is gone. At the memorial wall, on the second row, you find three of their names together.",
 		codex = "lx_history_founding",
 		choices = {
 			{ label = "Find the two who are left", clash = chk("charisma", 1, 4, 2, "Years and silence"),
-				win = { sanity = 3, charisma = 1, log = "One of them, the one with the broken nose, runs a self-defence class at a community centre now. Saturdays. You went. He remembered your name." },
+				win = { sanity = 3, charisma = 1, log = "One of them, the one with the broken nose, runs a self-defense class at a community center now. Saturdays. You went. He remembered your name." },
 				lose = { sanity = -1, log = "You couldn't find them. You left a note at the gym for the new owners to pass on, if anyone ever asked. You don't know if anyone did." } },
 			{ label = "Leave a crystal under the three names", result = { sanity = 1, willpower = 1, log = "You left three, one for each, the cheap kind that glow for a night. You came back at midnight. They were still lit." } },
 		},
@@ -220,7 +220,7 @@ return K.worlds({
 	{
 		id = "wl_ec_reassessed", title = "The Clerk Who Re-Read You", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 18, flags = { "reawakened_public" } },
-		text = "At the branch, renewing your licence, you recognise the clerk at counter three: she's the one who took your reassessment reading, the day the device read a rank above the one you'd lived with for years. She recognises you too. She has never seen it happen before or since.",
+		text = "At the branch, renewing your license, you recognize the clerk at counter three: she's the one who took your reassessment reading, the day the device read a rank above the one you'd lived with for years. She recognizes you too. She has never seen it happen before or since.",
 		codex = "lx_hunter_e_rank",
 		choices = {
 			{ label = "Ask what she thought that day", result = { charisma = 1, sanity = 2, log = "'I thought the machine was broken,' she said. 'I read it three times. Then I thought: somebody's whole life just changed in front of me, at my counter, on a Tuesday.' She stamped your renewal very carefully." } },
@@ -230,7 +230,7 @@ return K.worlds({
 	{
 		id = "wl_ec_class_healer", title = "Just a Paper Cut", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 16, flags = { "class_healer" }, form = HUNTERS },
-		text = "Your neighbours know you're a Healer, and now they knock: a paper cut, a stubbed toe, a child's grazed knee, a grandmother's bad hip. It isn't what mana is for. It's exhausting. And the grandmother's hip really is bad.",
+		text = "Your neighbors know you're a Healer, and now they knock: a paper cut, a stubbed toe, a child's grazed knee, a grandmother's bad hip. It isn't what mana is for. It's exhausting. And the grandmother's hip really is bad.",
 		codex = "lx_hunter_healers",
 		choices = {
 			{ label = "Heal the grandmother's hip, only that", result = { charisma = 2, vitality = -1, sanity = 2, log = "She walked to the market on her own for the first time in two years. The paper cuts stopped knocking after that: the grandmother told everyone in the building you were saving yourself for things that mattered." } },
@@ -263,16 +263,16 @@ return K.worlds({
 	{
 		id = "wl_ec_class_ranger", title = "Counting Windows", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 16, flags = { "class_ranger" }, form = HUNTERS },
-		text = "On a day off, in a café, you realise you've counted every window in the building opposite, picked the three best sightlines in the street and worked out the range to the bus stop. A friend is telling you a story. You've missed all of it.",
-		result = { intelligence = 1, sanity = 1, log = "You apologised and asked them to start again, and listened properly, and only counted the windows twice." },
+		text = "On a day off, in a café, you realize you've counted every window in the building opposite, picked the three best sightlines in the street and worked out the range to the bus stop. A friend is telling you a story. You've missed all of it.",
+		result = { intelligence = 1, sanity = 1, log = "You apologized and asked them to start again, and listened properly, and only counted the windows twice." },
 	},
 	{
 		id = "wl_ec_class_fighter", title = "The Jar Lid", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 16, flags = { "class_fighter" }, form = HUNTERS },
-		text = "The whole floor of your building has found out you're a Fighter. Now every jar lid in a forty-metre radius comes to your door, along with a piano that needs moving, a car that's stuck in the snow, and an old man's wardrobe that hasn't been opened since before the Gates.",
+		text = "The whole floor of your building has found out you're a Fighter. Now every jar lid in a forty-meter radius comes to your door, along with a piano that needs moving, a car that's stuck in the snow, and an old man's wardrobe that hasn't been opened since before the Gates.",
 		choices = {
 			{ label = "Open the old man's wardrobe", result = { strength = 1, sanity = 3, log = "It was full of his late household's clothes, folded with lavender. He sat down on the bed and held a cardigan for a long time. You put the kettle on." } },
-			{ label = "Do the jar lids, all of them", result = { charisma = 2, log = "Forty-one jars. You've become the floor's jar person. It's an honour, of a kind, and you're paid in kimchi." } },
+			{ label = "Do the jar lids, all of them", result = { charisma = 2, log = "Forty-one jars. You've become the floor's jar person. It's an honor, of a kind, and you're paid in kimchi." } },
 		},
 	},
 	{
@@ -357,7 +357,7 @@ return K.worlds({
 	{
 		id = "wl_ec_geonwoo_squad", title = "The Squad's Coffee, Again", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 20, minYear = 6, flags = { "met_npc_geonwoo_ham" }, notFlags = { "gone_npc_geonwoo_ham" } },
-		text = "At a cordon on the other side of the city, years after you met him, <N:npc_geonwoo_ham> is handing out paper cups of coffee from the rapid-response squad's tent, in the same grey jacket. It's still the worst coffee you've ever had. He still remembers your name.",
+		text = "At a cordon on the other side of the city, years after you met him, <N:npc_geonwoo_ham> is handing out paper cups of coffee from the rapid-response squad's tent, in the same gray jacket. It's still the worst coffee you've ever had. He still remembers your name.",
 		codex = "lx_orgs_response",
 		choices = {
 			{ label = "Drink it with him again", result = { sanity = 3, willpower = 1, log = "He told you the squad's had three new recruits this year who came because someone told them it was where nobody asks what a Gate is worth. 'Word gets round,' he said, and refilled your cup without asking." } },

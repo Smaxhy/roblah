@@ -29,7 +29,7 @@ return {
 		once = true,
 		when = { minAge = 4, maxAge = 8, side = "backstreets" },
 		choices = {
-			{ label = "Ask why", result = { mind = 1, setFlags = { "knows_night" }, log = "\"The Sweepers,\" he said, and wouldn't say more. You practised locking the door until you could do it in the dark." } },
+			{ label = "Ask why", result = { mind = 1, setFlags = { "knows_night" }, log = "\"The Sweepers,\" he said, and wouldn't say more. You practiced locking the door until you could do it in the dark." } },
 			{ label = "Promise", result = { sanity = 2, setFlags = { "knows_night" }, log = "You promised. He made you promise again. He'd never looked at you like that before." } },
 			{ label = "Ask what happens if you don't", result = { mind = 2, sanity = -1, setFlags = { "knows_night" }, log = "He told you about a boy from his street, a long time ago. You never forgot it." } },
 		},
@@ -37,14 +37,14 @@ return {
 	{
 		id = "k15_lost_cat",
 		title = "The Cat on the Ledge",
-		text = "The neighbour's cat is on the ledge outside your window, three floors up, crying. The neighbour is at work. The cat looks at you like you're the only grown-up in the building.",
+		text = "The neighbor's cat is on the ledge outside your window, three floors up, crying. The neighbor is at work. The cat looks at you like you're the only grown-up in the building.",
 		weight = 7,
 		once = true,
 		when = { minAge = 5, maxAge = 11 },
 		choices = {
-			{ label = "Coax it in with fish", clash = { stat = "charisma", foe = "A cat with opinions", coins = 1, base = 2, coinPower = 2 }, win = { charisma = 1, sanity = 3, log = "A sardine and twenty minutes of sweet talk. The neighbour brought you a whole tin of sardines that evening." }, lose = { sanity = 1, log = "It ate the fish and stayed on the ledge. It came in by itself at dusk, unimpressed by everyone." } },
+			{ label = "Coax it in with fish", clash = { stat = "charisma", foe = "A cat with opinions", coins = 1, base = 2, coinPower = 2 }, win = { charisma = 1, sanity = 3, log = "A sardine and twenty minutes of sweet talk. The neighbor brought you a whole tin of sardines that evening." }, lose = { sanity = 1, log = "It ate the fish and stayed on the ledge. It came in by itself at dusk, unimpressed by everyone." } },
 			{ label = "Fetch a grown-up", result = { intelligence = 1, log = "The old man on four came with a broom and a lot of patience. The cat ignored both and came in anyway." } },
-			{ label = "Climb out to get it", clash = { stat = "speed", foe = "A three-storey ledge", coins = 1, base = 3, coinPower = 2 }, win = { speed = 2, luck = 1, log = "You got it, and got back in, and nobody ever found out. The cat follows you everywhere now." }, lose = { health = { -2, -1 }, sanity = -2, log = "Your mother caught you halfway out the window. You've never been grabbed so hard in your life." } },
+			{ label = "Climb out to get it", clash = { stat = "speed", foe = "A three-story ledge", coins = 1, base = 3, coinPower = 2 }, win = { speed = 2, luck = 1, log = "You got it, and got back in, and nobody ever found out. The cat follows you everywhere now." }, lose = { health = { -2, -1 }, sanity = -2, log = "Your mother caught you halfway out the window. You've never been grabbed so hard in your life." } },
 		},
 	},
 	{
@@ -162,7 +162,7 @@ return {
 		when = { minAge = 8, maxAge = 14 },
 		choices = {
 			{ label = "Ask how much it really is", result = { intelligence = 1, log = "More than your father makes in a year, the noodle man said. \"Overnight,\" he added. \"Only if you're rich overnight too.\"" } },
-			{ label = "Draw a moustache on the family", result = { charisma = 1, sanity = 2, log = "A big one on the father, a small one on the baby. The whole street laughed for a week." } },
+			{ label = "Draw a mustache on the family", result = { charisma = 1, sanity = 2, log = "A big one on the father, a small one on the baby. The whole street laughed for a week." } },
 			{ label = "Dream about it", result = { mind = 1, log = "If you had one you'd give it to your grandmother for her hip. You think about that a lot." } },
 		},
 	},

@@ -39,7 +39,7 @@ do
 			let += 1
 		end
 	end
-	check(not Logo.ok(nil) and let == 0, "anything else isn't one: an asset, a number, a missing part, one colour twice, something extra", let)
+	check(not Logo.ok(nil) and let == 0, "anything else isn't one: an asset, a number, a missing part, one color twice, something extra", let)
 	check(Logo.same(Logo.read(Logo.text(good)), good) and Logo.read("shield.bend.crown.gold") == nil and Logo.read("a.b.c.d.e") == nil, "written as text and read back it is the same")
 	local n, bad = 0, {}
 	for _, s in Logo.SHAPES do
@@ -74,7 +74,7 @@ do
 	local shade = function(c1: string, c2: string): any
 		return Logo.cloth({ shape = "shield", pattern = "plain", emblem = "star", c1 = c1, c2 = c2 })
 	end
-	check(shade("night", "crimson") == Logo.color({ shape = "shield", pattern = "plain", emblem = "star", c1 = "crimson", c2 = "night" }) and shade("gold", "crimson") ~= shade("night", "crimson"), "a guild on Night has its cloth in its second colour, everybody else in the first")
+	check(shade("night", "crimson") == Logo.color({ shape = "shield", pattern = "plain", emblem = "star", c1 = "crimson", c2 = "night" }) and shade("gold", "crimson") ~= shade("night", "crimson"), "a guild on Night has its cloth in its second color, everybody else in the first")
 	check(Logo.draw(nil, { shape = "evil" }):FindFirstChild("Shield") ~= nil, "something that isn't a logo draws a plain shield, never an error")
 end
 

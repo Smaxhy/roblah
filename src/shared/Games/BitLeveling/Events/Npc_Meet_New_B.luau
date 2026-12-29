@@ -34,7 +34,7 @@ add(M({ npc = "npc_irene_castell", kind = "friend", bond = 26, weight = 5, minNp
 	when = { minAge = 8 },
 	title = "A Warm Grandfather",
 	text = "At the bakery, a woman with a Spanish accent asks, loudly and with total confidence, for 'one warm grandfather, please'. The baker stares. The queue stares. She checks a small notebook. 'Bread! I wanted bread! The words are so close!' They are not close.",
-	yes = { label = "Help her order", log = "She teaches English; she's from Barcelona. She bought you a bun and practised on you all down the street. You learned a Spanish word. It may be rude.", gains = { charisma = 1, sanity = 1 } },
+	yes = { label = "Help her order", log = "She teaches English; she's from Barcelona. She bought you a bun and practiced on you all down the street. You learned a Spanish word. It may be rude.", gains = { charisma = 1, sanity = 1 } },
 	no = { label = "Try not to laugh", log = "You failed. She laughed hardest of all. 'Write it down,' she told the baker. 'I'll get it right on Thursday.'" },
 }))
 
@@ -111,7 +111,7 @@ add(M({ npc = "npc_imani_njoroge", kind = "acquaintance", bond = 24, weight = 5,
 	title = "Nine Crates",
 	text = "The morning after a break, a lorry stops in the car park and a doctor climbs down. 'Nine crates. Clinic in forty minutes. You. Can you carry?' She's from Nairobi; her aid group goes where the breaks have just been. She is already lifting crate one.",
 	yes = { label = "Carry crates", log = "Thirty-eight minutes. She saw sixty people by noon. 'Drink water,' she told you. 'More than that.' You've a blister, and you feel fine.", gains = { strength = 1, willpower = 1 } },
-	no = { label = "Say you'll get help", log = "You sent four neighbours. The clinic opened in forty-one minutes. She gave you a look about the one minute." },
+	no = { label = "Say you'll get help", log = "You sent four neighbors. The clinic opened in forty-one minutes. She gave you a look about the one minute." },
 }))
 
 -- ── smiths and makers ────────────────────────────────────────────────────────
@@ -127,7 +127,7 @@ add(M({ npc = "npc_sodam_pung", kind = "friend", bond = 26, weight = 6, minNpcAg
 	title = "Or Whatever You Think",
 	text = "A small tailor's, up two flights. Raid coats hang in the window; you've never seen neater stitching. The young tailor names a price, far too low, then goes red and adds, 'Or whatever you think.' The last customer thought half. The receipt's still on the counter.",
 	yes = { label = "Pay the full price, and a bit more", log = "She tried to hand it back twice. Later, inside the collar of what she made you, you found a tiny sewn flower. You said so. She nearly dropped her scissors.", gains = { sanity = 2 } },
-	no = { label = "Pay what she first said", log = "'Thank you,' she said, as though you'd done her a favour by paying at all." },
+	no = { label = "Pay what she first said", log = "'Thank you,' she said, as though you'd done her a favor by paying at all." },
 }))
 add(M({ npc = "npc_henrik_lund", kind = "acquaintance", bond = 22, weight = 5,
 	when = { minAge = 16, minYear = 3 },
@@ -191,7 +191,7 @@ add(M({ npc = "npc_malgeum_yu", kind = "friend", bond = 26, story = true, weight
 }))
 add(M({ npc = "npc_rustam_karimov", kind = "friend", bond = 26, weight = 5,
 	when = { minAge = 12, minYear = 1 },
-	title = "Forty Tonnes",
+	title = "Forty Tons",
 	text = "A lorry is parked by the port with its cab light on. The driver's on the phone, laughing. 'And then what did the cat do?' He sees you, and lifts a flask. 'My daughter. She's nine. Tashkent. Tea?' The load behind him glows, faintly, through the cover. He doesn't mention it.",
 	yes = { label = "Have the tea", log = "Strong, sweet, from a flask as old as you. He's saving for his own lorry. It'll be called Zarina. He showed you a drawing of it, by Zarina.", gains = { sanity = 2 } },
 	no = { label = "Ask about the glow", log = "'Ore. I don't ask. I drive.' He offered the tea again. You took it." },

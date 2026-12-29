@@ -76,7 +76,7 @@ return {
 		{ "Let it sit there", "It's a comfort, having it. You check on it, some nights, the way you'd check on a child.", { willpower = 1 } },
 		{ "Live like the number says", "There's a man who opens the door. You never got his name. You keep meaning to.", { habits = "big", name = 6, home = -4 } },
 	}),
-	c("llm_tax", { age = { 24, 65 }, job = { "any" } }, "A Mistake In Your Favour", "office", "Your pay slip is wrong. They've given you {llM1} too much. The woman who does the pay slips has a photograph of a baby on her desk, and hasn't slept since it was born.", {
+	c("llm_tax", { age = { 24, 65 }, job = { "any" } }, "A Mistake In Your Favor", "office", "Your pay slip is wrong. They've given you {llM1} too much. The woman who does the pay slips has a photograph of a baby on her desk, and hasn't slept since it was born.", {
 		{ "Tell her quietly", "She went white, and fixed it, and cried. There was a cake on your desk on Monday with a very uneven top.", { work = 6, remember = { k = "kind", what = "who does the pay slips", where = "work" } } },
 		{ "Wait and see", "It was May before they noticed. They took it back in one go. The desk with the photograph was empty by then.", { means = 0.5, work = -5 } },
 		{ "Tell everyone it's happening", "It wasn't just you. There was a meeting, and a man with charts. She got a week off, and a computer that adds up.", { name = 3, work = 1, time = -1 } },
@@ -84,7 +84,7 @@ return {
 	c("llm_class", { age = { 22, 50 }, rich = 1 }, "Room Nine, Wednesdays", "school", "The night school has a class on doing accounts. It's {llHalf}, and it's every Wednesday for two years. Everybody in the photograph on the leaflet looks tired, and pleased.", {
 		{ "Sign up", "You sat next to a butcher. He's got two shops now. You can read a contract like other people read a menu.", { means = -0.5, intelligence = 4, home = -4 } },
 		{ "Send {llPal} instead", "'You what?' said {llPal}. Then {llPal} went. You got two years of Wednesday phone calls about invoices, and you'd give a lot to have them back.", { means = -0.5, relationBond = { kind = "friend", amount = 14 } } },
-		{ "Keep your Wednesdays", "Wednesdays are for soup, and the programme with the boats.", { home = 4 } },
+		{ "Keep your Wednesdays", "Wednesdays are for soup, and the program with the boats.", { home = 4 } },
 	}),
 	c("llm_will", { age = { 55, 80 }, rich = 2 }, "Who Gets The Clock", "office", "The lawyer has a form with a lot of empty boxes. 'People leave it too late,' she says. 'And then there are three of them, in here, and one clock.'", {
 		{ "Give it away now, while you can see", "You had them all round, and handed things out like a very odd birthday. You got to watch their faces.", { means = -4, home = 15 } },

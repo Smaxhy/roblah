@@ -33,8 +33,8 @@ add(K.story("npc_gangmin_ki", {
 		choices = {
 			{ label = "Report him", result = { cold = true, setFlags = { "@reported" }, next = "2", log = "You reported him. A Surveillance car came the next day. He was gone. The street remembered your face." } },
 			{ label = "Buy some and keep quiet", result = { money = -1, close = true, next = "2", log = "He threw in an extra one. 'For your heater,' he said, and winked." } },
-			{ label = "Ask him why he won't get a licence", clash = chk("charisma", 2, 6, 3, "A rogue's pride"),
-				win = { close = true, setFlags = { "@asked" }, next = "2", log = "'Licence fees, guild contracts, and an Association that never posted a single Gate in Garibong until a break did,' he said. 'Why would I?' You didn't have an answer. He liked that you tried." },
+			{ label = "Ask him why he won't get a license", clash = chk("charisma", 2, 6, 3, "A rogue's pride"),
+				win = { close = true, setFlags = { "@asked" }, next = "2", log = "'License fees, guild contracts, and an Association that never posted a single Gate in Garibong until a break did,' he said. 'Why would I?' You didn't have an answer. He liked that you tried." },
 				lose = { next = "2", log = "'Because,' he said, and shut the boot." } },
 		},
 	},
@@ -53,7 +53,7 @@ add(K.story("npc_gangmin_ki", {
 	{
 		key = "3", title = "Monday Morning", tags = { "people", "story", "danger" },
 		when = { flags = { "@crew_went" } },
-		text = "Monday morning. The Gate in the school boiler room is unstable after a botched raid, and the first children are arriving at the gate. <N> is already there, standing between the boiler room door and the playground, a C-rank with no licence and nothing to gain.",
+		text = "Monday morning. The Gate in the school boiler room is unstable after a botched raid, and the first children are arriving at the gate. <N> is already there, standing between the boiler room door and the playground, a C-rank with no license and nothing to gain.",
 		choices = {
 			{ label = "Clear the school with him", clash = chk("charisma", 2, 6, 3, "Three hundred children arriving for school"),
 				win = { close = true, charisma = 2, setFlags = { "@hero" }, next = { "4", 1 }, log = "You turned every child round at the gate and walked them to the church hall. <N> held the boiler room door until the response team came. Nobody was hurt. A teacher took his photo." },
@@ -64,13 +64,13 @@ add(K.story("npc_gangmin_ki", {
 		},
 	},
 	{
-		key = "4", title = "The Licence",
-		text = "<N> is sitting in the Surveillance Team's interview room with his hands on the table. The teacher's photo was on the news. He can take a fine, two years' community raids and a licence, or he can walk out of the side door the agent has very deliberately left unlocked.",
+		key = "4", title = "The License",
+		text = "<N> is sitting in the Surveillance Team's interview room with his hands on the table. The teacher's photo was on the news. He can take a fine, two years' community raids and a license, or he can walk out of the side door the agent has very deliberately left unlocked.",
 		choices = {
 			{ label = "Tell him to sign", clash = chk("charisma", 2, 6, 3, "A man who's never signed anything"),
 				win = { close = true, sanity = 4, setFlags = { "@licensed" }, log = "He signed. Two years of public raids in Garibong, the first ever posted there. His sister came to the licensing ceremony and found out he doesn't work in a warehouse. She hit him with her bag. Then she cried.", codex = "lx_hunter_law" },
 				lose = { gone = true, log = "He looked at the unlocked door for a long time. Then he walked through it. The crystals still turn up on doorsteps in Garibong, in winter." } },
-			{ label = "Tell him it's his choice", result = { close = true, setFlags = { "@licensed" }, log = "He signed, because you hadn't told him to. 'Second licence,' he said, holding it up. 'First one, technically.'" } },
+			{ label = "Tell him it's his choice", result = { close = true, setFlags = { "@licensed" }, log = "He signed, because you hadn't told him to. 'Second license,' he said, holding it up. 'First one, technically.'" } },
 		},
 	},
 	{
@@ -78,7 +78,7 @@ add(K.story("npc_gangmin_ki", {
 		when = { flags = { "@reported_gate" } },
 		text = "A message from a number you don't know: 'Crew kicked me out. Worth it. School was fine. Am I an idiot?' It's <N>.",
 		choices = {
-			{ label = "Tell him to come and get a licence", clash = chk("charisma", 2, 6, 3, "A rogue with no crew"),
+			{ label = "Tell him to come and get a license", clash = chk("charisma", 2, 6, 3, "A rogue with no crew"),
 				win = { close = true, setFlags = { "@licensed" }, sanity = 3, log = "He did. The licensing clerk asked why now. He said, 'A boiler room.' She stamped it straight.", codex = "lx_hunter_law" },
 				lose = { close = true, log = "'Maybe,' he wrote. 'One day.' He still sends you a message every time a Gate opens near a school, just a location, so you can call it in." } },
 		},
@@ -118,7 +118,7 @@ add(K.story("npc_seri_pang", {
 			{ label = "Get her out the back", hint = "Hunters, C to B.", requires = { form = HUNTERS }, clash = mon(4, 0.6, "Four Hunters who want the ledger"),
 				win = { close = true, strength = 2, setFlags = { "@alive" }, next = { "4", 1 }, log = "You went through the loading bay and out over the containers. She held the ledger against her chest the whole way and swore at you lovingly." },
 				lose = { vitality = hurt(4, 0.4), setFlags = { "@alive" }, next = { "4", 1 }, log = "They caught you on the loading bay. The Surveillance Team caught them. She got away with the ledger, and came to see you in hospital, which she said was 'bad for business'." } },
-			{ label = "Tell the Surveillance Team her office", result = { setFlags = { "@alive" }, next = { "4", 1 }, log = "They reached her first. She was furious at you for exactly a day, and then she realised the other four were the ones from the ledger." } },
+			{ label = "Tell the Surveillance Team her office", result = { setFlags = { "@alive" }, next = { "4", 1 }, log = "They reached her first. She was furious at you for exactly a day, and then she realized the other four were the ones from the ledger." } },
 		},
 	},
 	{
@@ -126,7 +126,7 @@ add(K.story("npc_seri_pang", {
 		text = "<N> has the ledger, and two offers: immunity from the Association if she testifies about every guild in it, or a lot of money from one of those guilds if she burns it and leaves the country.",
 		choices = {
 			{ label = "Tell her to testify", clash = chk("charisma", 2, 7, 3, "A very large amount of money"),
-				win = { close = true, sanity = 5, setFlags = { "@testified" }, log = "She testified for nine days. Three guilds were fined, one lost its licence, and the collection point's prices came down a third. She got a job, later, auditing crystal sales for the Association. She thinks it's very funny.", codex = "lx_orgs_black_market" },
+				win = { close = true, sanity = 5, setFlags = { "@testified" }, log = "She testified for nine days. Three guilds were fined, one lost its license, and the collection point's prices came down a third. She got a job, later, auditing crystal sales for the Association. She thinks it's very funny.", codex = "lx_orgs_black_market" },
 				lose = { gone = true, money = { 2, 6 }, log = "She took the money. She sent you a postcard from somewhere warm, and a share of it, which you didn't ask for and couldn't give back." } },
 			{ label = "Tell her it's her choice", result = { gone = true, log = "She chose the money, and the warm place, and sent you a card every year. On the back of the last one: 'I kept a copy. Obviously.'" } },
 		},
@@ -276,7 +276,7 @@ add(K.story("npc_marisol_vega", {
 add(K.story("npc_tobias_greene", {
 	{
 		key = "1", title = "Mind the Gap",
-		text = "A Gate has opened in a subway tunnel under Midtown, two hundred metres from a crowded platform. <N> stands alone in the tunnel mouth, shield up, while staff clear the platform. 'Nothing gets to the platform,' he says, without turning. 'You help with the people.'",
+		text = "A Gate has opened in a subway tunnel under Midtown, two hundred meters from a crowded platform. <N> stands alone in the tunnel mouth, shield up, while staff clear the platform. 'Nothing gets to the platform,' he says, without turning. 'You help with the people.'",
 		choices = {
 			{ label = "Clear the platform", clash = chk("charisma", 2, 6, 3, "A rush-hour platform"),
 				win = { close = true, charisma = 2, next = "2", log = "You got four hundred people up the stairs in six minutes. Behind you, nothing got past <N>." },

@@ -406,7 +406,7 @@ for _, ui in { "ready", "noMana" } do
 end
 
 -- ── 2b. the beats of a move's own way (client/PlayVoices) ──
-print("\n2b. every beat of every behaviour is heard")
+print("\n2b. every beat of every behavior is heard")
 do
 	local Voices = Loader.require(client.PlayVoices)
 	local fs = require("@lune/fs")
@@ -452,7 +452,7 @@ do
 		end
 	end
 	table.sort(mute)
-	check(nPlays >= 60 and #mute == 0, string.format("%d behaviours, %d beats: none is silent", nPlays, nBeats), table.concat(mute, ", "))
+	check(nPlays >= 60 and #mute == 0, string.format("%d behaviors, %d beats: none is silent", nPlays, nBeats), table.concat(mute, ", "))
 	for play, set in Voices.VOICES do
 		for ev, layers in set do
 			for _, l in layers do

@@ -471,7 +471,7 @@ return {
 	{
 		id = "bs_o_bf_laid_off",
 		title = "Laid Off",
-		text = "{father} worked twelve years for a Workshop that made parts for a Wing contractor. This morning the contractor cancelled the order, and by noon the Workshop had let half its people go. He comes home in the middle of the afternoon, which he has never done, and sits on the step outside instead of coming in.",
+		text = "{father} worked twelve years for a Workshop that made parts for a Wing contractor. This morning the contractor canceled the order, and by noon the Workshop had let half its people go. He comes home in the middle of the afternoon, which he has never done, and sits on the step outside instead of coming in.",
 		weight = 14,
 		once = true,
 		when = { side = "backstreets", hasRelation = "father", notFlags = ORIGIN_FLAGS, minAge = 8, maxAge = 15 },

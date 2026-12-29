@@ -235,7 +235,7 @@ do
 			table.insert(wrong, string.format("life %d: Rank Day beat at %d, Rank Day at %d", i, at(1), rankAt))
 		end
 		if at(2) and (at(2) < 16 or at(2) < (at(1) or 0) + 2) then
-			table.insert(wrong, string.format("life %d: licence beat at %d", i, at(2)))
+			table.insert(wrong, string.format("life %d: license beat at %d", i, at(2)))
 		end
 		if at(3) and (at(3) < 21 or at(3) > 32) then
 			table.insert(wrong, string.format("life %d: twenties beat at %d", i, at(3)))
@@ -300,7 +300,7 @@ do
 	life.flags.rank_day, life.flags.aw_done = true, true
 	check(g().id == "licence" and g().action == nil and string.find(g().text, "card", 1, true), "13, and the orb's card unanswered: answer it", g().text)
 	life.form = "hunter_c"
-	check(g().id == "licence" and g().action == "getLicence", "ranked, no licence: NEXT GOAL is GET MY LICENCE, one tap", g().text)
+	check(g().id == "licence" and g().action == "getLicence", "ranked, no licence: NEXT GOAL is GET MY LICENSE, one tap", g().text)
 	life.flags.licensed = true
 	life.age = 17
 	check(g().id == "gate", "licensed: clear your first Gate", g().text)

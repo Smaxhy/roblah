@@ -26,8 +26,8 @@ local DOOR = {
 		{ name = "Shopkeeper", kind = "civilian", open = "Oh. It's you.", say = "'We're open,' they say. It isn't a welcome. It's just a fact." },
 	},
 	district = {
-		{ name = "Neighbour", kind = "civilian", open = "Hey! You with the coat!", say = "'You don't queue here,' they say. 'Not you.'" },
-		{ name = "Neighbour", kind = "civilian", open = "...", say = "They stop talking when you get near. Then one of them doesn't." },
+		{ name = "Neighbor", kind = "civilian", open = "Hey! You with the coat!", say = "'You don't queue here,' they say. 'Not you.'" },
+		{ name = "Neighbor", kind = "civilian", open = "...", say = "They stop talking when you get near. Then one of them doesn't." },
 	},
 	job = {
 		{ name = "Old hand", kind = "staff", open = "Are you looking for work?", say = "'You don't need to fill anything in,' they say. 'We asked about you already.'" },
@@ -51,7 +51,7 @@ local SAY = {
 		{ { far = true }, "'I nearly crossed the road,' says {who}. 'Then I thought, no. You cross it.' Neither of you does." },
 		{ { heart = 1 }, "'Someone at work told me a story about somebody kind,' says {who}. 'It took me ten minutes to notice it was you.'" },
 		{ { heart = -1 }, "'People ask me if you're really like that,' says {who}. 'I say: like what? And they go quiet.' {who} hands you half a bun. 'You're not, though. Are you?'" },
-		{ { nerve = 1 }, "'My mum's stopped asking how you are,' says {who}. 'She just looks at the news, and then at me.'" },
+		{ { nerve = 1 }, "'My mom's stopped asking how you are,' says {who}. 'She just looks at the news, and then at me.'" },
 		{ { nerve = -1 }, "'I've got a torch in every coat now,' says {who}. 'That's your fault.' They show you. It works." },
 		{ { word = 1 }, "'Tell me the truth,' says {who}, turning round. 'Does this coat look stupid?' It does. You say so. {who} hugs you." },
 		{ { word = -1 }, "'If anybody asks,' says {who}, 'I was with you on Tuesday.' You look at each other. 'Somebody did ask,' says {who}." },

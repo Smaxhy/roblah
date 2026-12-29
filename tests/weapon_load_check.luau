@@ -561,7 +561,7 @@ do
 			kinds += 1
 		end
 	end
-	check(kinds >= 120 and #none == 0, string.format("%d kinds of monster hold a modelled weapon, each hand that should", kinds), none)
+	check(kinds >= 120 and #none == 0, string.format("%d kinds of monster hold a modeled weapon, each hand that should", kinds), none)
 	none = {}
 	-- the bosses BossLooks gives something to hold: each has a model of its own, made with it. One whose
 	-- body has no arms carries nothing
@@ -593,7 +593,7 @@ do
 		end
 	end
 	check(#short == 0, string.format("in the plain version, far off or on Low, at least 60%% of it is still in the hand (%d of %d hands and bosses: less)", #short, looked), short)
-	check(bosses >= 89 and armless <= 7 and #none == 0, string.format("%d bosses hold what is theirs, modelled (%d more have no arms)", bosses, armless), none)
+	check(bosses >= 89 and armless <= 7 and #none == 0, string.format("%d bosses hold what is theirs, modeled (%d more have no arms)", bosses, armless), none)
 end
 print("8. the pictures in the shop, the bag and the forge")
 do

@@ -569,7 +569,7 @@ function Arcs.install(L: any): any
 			end
 			local loot = {}
 			if outcome == "won" then
-				loot = Kit.topLoot(L, ranked, IV.topLoot, ev.rank, "the defence of the city")
+				loot = Kit.topLoot(L, ranked, IV.topLoot, ev.rank, "the defense of the city")
 				for _, p in ranked do
 					local life = lifeOfPlayer(p)
 					if life then

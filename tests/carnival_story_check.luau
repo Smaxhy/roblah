@@ -371,7 +371,7 @@ end
 -- ── 2 ──
 print("2. the rules")
 check(#odd.hunter == 0, "nothing of a Hunter before twelve", first(odd.hunter))
-check(#odd.fight == 0, "a fight is only for a grown Hunter with a licence, and there are always two answers without one", first(odd.fight))
+check(#odd.fight == 0, "a fight is only for a grown Hunter with a license, and there are always two answers without one", first(odd.fight))
 check(#odd.bare == 0, "no bare word", first(odd.bare))
 check(#odd.long == 0, "short enough to read (the longest is " .. longest .. ")", first(odd.long))
 check(#odd.gone == 0, "the six are in the list from the day you meet them, and nothing else takes them", first(odd.gone))

@@ -89,7 +89,7 @@ if what == "lives" then
 			end
 		end
 	end
-	check(#bad == 0, string.format("%d childhoods, %d cards answered: no rank, no licence, no class, no fight before 12", lives, cards), table.concat(bad, " | "))
+	check(#bad == 0, string.format("%d childhoods, %d cards answered: no rank, no license, no class, no fight before 12", lives, cards), table.concat(bad, " | "))
 	check(dreams > 20, "the dream still comes, as a card", dreams)
 	local dream = sim.eventsById.kid_dream
 	local plain = dream ~= nil
@@ -284,7 +284,7 @@ local function play()
 		return n
 	end
 	check(took and life.battle == nil and D.of(me) == nil and HL.walking ~= true, "one press, and it's morning: no Gate, no fight")
-	check(hunterOf(HW, sim, life) == nil, "no rank, no class, no licence", hunterOf(HW, sim, life))
+	check(hunterOf(HW, sim, life) == nil, "no rank, no class, no license", hunterOf(HW, sim, life))
 	check(slotsOpen() == 0, "and no moves", slotsOpen())
 	check((life.stats.strength or 0) == strength + 1, "a point of strength is what's left of it", (life.stats.strength or 0) - strength)
 
@@ -333,7 +333,7 @@ local function play()
 	h.wait(1)
 	check(life.flags["class_" .. PICK] == true and HW.state(life).class == PICK, "and the class is the one picked in the creator", HW.state(life).class)
 	check(h.state.life.hunterClass == PICK, "on the screen too", h.state.life.hunterClass)
-	check(HW.playerRank(sim, life) >= 1 and life.flags.licensed == true, "with a rank and a licence", HW.playerRank(sim, life))
+	check(HW.playerRank(sim, life) >= 1 and life.flags.licensed == true, "with a rank and a license", HW.playerRank(sim, life))
 	h.clearPending()
 	h.wait(1)
 	-- (out into the city: what is on the keys there)

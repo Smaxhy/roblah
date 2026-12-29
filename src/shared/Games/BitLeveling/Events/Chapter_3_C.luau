@@ -22,7 +22,7 @@ return C.join(
 			{
 				key = "open",
 				title = "A Fort With a Map in It",
-				text = "A C-rank orc fort has opened on a ring-road verge, and the Kestrel Guild wants you on the raid, member or not. Hyeongjun Seonu overpaid for the licence. Kestrel can't field a full team, so the Association lent a spear: Taeri Dokgo, whose sponsor wants a fort for her highlight reel.",
+				text = "A C-rank orc fort has opened on a ring-road verge, and the Kestrel Guild wants you on the raid, member or not. Hyeongjun Seonu overpaid for the license. Kestrel can't field a full team, so the Association lent a spear: Taeri Dokgo, whose sponsor wants a fort for her highlight reel.",
 				dialogue = { { who = "Hyeongjun", line = "Areum thinks there's something of my sister's in that fort. I think she's wrong. I paid for it anyway." } },
 				choices = {
 					{
@@ -186,7 +186,7 @@ return C.join(
 						fled = { sanity = -4, next = "lost", log = "You pulled back through the trees with arrows following you. The strike team behind you finished it, and listened, because she talked." },
 					}),
 					{
-						label = "Call into the trees, as you practised",
+						label = "Call into the trees, as you practiced",
 						hint = "You learned the greeting. Elves talk to some people.",
 						requires = { flags = { "hc_06_talk" } },
 						clash = C.check("charisma", 3, 5, "An elf who has heard every lie"),
@@ -215,7 +215,7 @@ return C.join(
 				title = "The Elf Who Talked",
 				art = "underpass",
 				tags = { "gate", "danger", "story" },
-				text = "An elf in grey waits on the shrine steps. She tells you of seven polite walkers who followed a bell through her wood, to a hall with no other side. Then she stands. 'I am still the heart of this place,' she says, almost kindly, 'and your friends want their Gate closed.'",
+				text = "An elf in gray waits on the shrine steps. She tells you of seven polite walkers who followed a bell through her wood, to a hall with no other side. Then she stands. 'I am still the heart of this place,' she says, almost kindly, 'and your friends want their Gate closed.'",
 				choices = {
 					C.goIn({
 						n = 6,
@@ -245,7 +245,7 @@ return C.join(
 					},
 					{
 						label = "Ask her about the keeper",
-						result = { intelligence = 1, setFlags = { "hc_elf_keeper", "hc_clue_elf" }, done = true, codex = { "lx_hc_long_hall" }, log = "'A warden,' she said. 'It keeps a long hall, and in the hall everything the closing doors leave behind. Lunchboxes. Pickaxes. People. It catalogues them. It is very tidy.' She said tidy as if it were the worst word she knew." },
+						result = { intelligence = 1, setFlags = { "hc_elf_keeper", "hc_clue_elf" }, done = true, codex = { "lx_hc_long_hall" }, log = "'A warden,' she said. 'It keeps a long hall, and in the hall everything the closing doors leave behind. Lunchboxes. Pickaxes. People. It catalogs them. It is very tidy.' She said tidy as if it were the worst word she knew." },
 					},
 					{
 						label = "Thank her",
@@ -288,13 +288,13 @@ return C.join(
 	C.side({
 		n = 6,
 		key = "dinner",
-		title = "Your Favourite Food",
+		title = "Your Favorite Food",
 		when = { hasRelation = { "mother", "father" } },
-		text = "Your family has cooked all your favourite food, which means they want to talk. They've read about the Gate in the glasshouses, and about elves. Beside your plate is a newspaper photo of the strike team carrying someone out. They don't know it was you.",
+		text = "Your family has cooked all your favorite food, which means they want to talk. They've read about the Gate in the glasshouses, and about elves. Beside your plate is a newspaper photo of the strike team carrying someone out. They don't know it was you.",
 		choices = {
 			{ label = "Tell your mother about the Wren Team", requires = { hasRelation = "mother" }, result = { sanity = 4, charisma = 1, log = "Your mother listened all the way through and then said, 'Seven families have been waiting all this time.' She put more food on your plate, which is how she says be careful." } },
 			{ label = "Tell your father about the Wren Team", requires = { hasRelation = "father" }, result = { sanity = 4, willpower = 1, log = "Your father was quiet for a long time. Then he asked whether anyone was helping the families. You said a guild was. He said good, and meant it." } },
-			{ label = "Talk about anything else", result = { sanity = 2, log = "You talked about the neighbours, the price of cabbages and a cousin's new dog. It was the best evening you'd had in months." } },
+			{ label = "Talk about anything else", result = { sanity = 2, log = "You talked about the neighbors, the price of cabbages and a cousin's new dog. It was the best evening you'd had in months." } },
 		},
 	})
 )

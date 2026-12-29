@@ -115,7 +115,7 @@ return C.join(
 				choices = {
 					{
 						label = "Ask her what's wrong",
-						result = { intelligence = 1, setFlags = { "hc_wren_known", "hc_clue_pin" }, meet = { who = "ujin", kind = "friend", bond = 40, age = { 19, 24 } }, done = true, codex = { "lx_hc_probation", "lx_hc_wren_team" }, log = "'The Wren Team,' she said at last. 'Seven people. I was meant to be the eighth.' The Tanker who'd fought the chieftain, Ujin Seong, sat down on the kerb beside you both and didn't say anything, which was exactly right." },
+						result = { intelligence = 1, setFlags = { "hc_wren_known", "hc_clue_pin" }, meet = { who = "ujin", kind = "friend", bond = 40, age = { 19, 24 } }, done = true, codex = { "lx_hc_probation", "lx_hc_wren_team" }, log = "'The Wren Team,' she said at last. 'Seven people. I was meant to be the eighth.' The Tanker who'd fought the chieftain, Ujin Seong, sat down on the curb beside you both and didn't say anything, which was exactly right." },
 					},
 					{
 						label = "Give her a minute",
@@ -132,7 +132,7 @@ return C.join(
 		when = UJIN_HERE,
 		text = "Ujin Seong finds you outside the branch with a printout of the public raid board and three Gates circled in red pen. 'I'm a Tanker,' he says. 'Tankers need someone to stand in front of. I mean, behind. In front of me. You know what I mean.' He's gone a bit pink.",
 		choices = {
-			{ label = "Raid with him", hint = "A Tanker who turns up early with sandwiches.", result = { charisma = 1, strength = 1, setFlags = { "hc_ujin_pair", "close_" .. UJIN }, log = "You did all three Gates with him that month. He stood in front of everything and apologised to most of it." } },
+			{ label = "Raid with him", hint = "A Tanker who turns up early with sandwiches.", result = { charisma = 1, strength = 1, setFlags = { "hc_ujin_pair", "close_" .. UJIN }, log = "You did all three Gates with him that month. He stood in front of everything and apologized to most of it." } },
 			{ label = "Maybe later", result = { log = "'Later's good,' he said. 'Later's great.' He kept the printout, folded small, in his wallet." } },
 		},
 	}),
@@ -203,7 +203,7 @@ return C.join(
 					},
 					{
 						label = "Tell her it's nothing",
-						result = { setFlags = { "hc_rival_grudge", "hc_clue_marks" }, meet = { who = "taeri", kind = "rival", bond = 22, age = { 19, 23 } }, done = true, codex = { "lx_hc_marks" }, log = "'Fine,' she said, and looked at it for a long moment, memorising it. She walked out ahead of you as if the boss had been hers, and told the clerk it nearly was." },
+						result = { setFlags = { "hc_rival_grudge", "hc_clue_marks" }, meet = { who = "taeri", kind = "rival", bond = 22, age = { 19, 23 } }, done = true, codex = { "lx_hc_marks" }, log = "'Fine,' she said, and looked at it for a long moment, memorizing it. She walked out ahead of you as if the boss had been hers, and told the clerk it nearly was." },
 					},
 				},
 			},

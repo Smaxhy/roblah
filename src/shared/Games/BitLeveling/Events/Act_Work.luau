@@ -67,7 +67,7 @@ return {
 		choices = {
 			{ label = "File the raid reports", result = { intelligence = 1, money = 1, log = "You filed two hundred raid reports and knew every Gate in the city." } },
 			{ label = "Calm a shouting Hunter", clash = { stat = "charisma", foe = "An angry Hunter", coins = 2, base = 4, coinPower = 2 },
-				win = { charisma = 2, meet = { text = "a Hunter you calmed at the licence desk", hunter = true, rank = { 1, 3 }, age = { 20, 40 }, bond = 35 }, log = "The Hunter left calm, and came back with coffee." },
+				win = { charisma = 2, meet = { text = "a Hunter you calmed at the license desk", hunter = true, rank = { 1, 3 }, age = { 20, 40 }, bond = 35 }, log = "The Hunter left calm, and came back with coffee." },
 				lose = { charisma = 1, log = "The Hunter stormed off, and your manager said you did fine." } },
 			{ label = "Check the numbers twice", result = { intelligence = 1, setFlags = { "ac_clerk_noticed" }, log = "You spotted a mistake in the branch's Gate logs." } },
 		} },
@@ -98,7 +98,7 @@ return {
 	{ id = "acx_gintern_offer", title = "A Place in the Guild", text = "The officers will hear you out. Ask for a real job.", weight = 0,
 		choices = {
 			{ label = "Ask them straight", clash = { stat = "charisma", foe = "The officers", coins = 2, base = 4, coinPower = 2 },
-				win = { money = 2, setFlags = { "ac_gintern_done" }, clearFlags = { "ac_gintern" }, gear = "wr_guildhall_earring", log = "You got a real job, and the guild's colours on a silver hoop." },
+				win = { money = 2, setFlags = { "ac_gintern_done" }, clearFlags = { "ac_gintern" }, gear = "wr_guildhall_earring", log = "You got a real job, and the guild's colors on a silver hoop." },
 				lose = { charisma = 1, log = "'Not yet,' said the officers. 'Keep it up.'" } },
 			{ label = "Show them your logs", clash = { stat = "intelligence", foe = "The officers", coins = 2, base = 4, coinPower = 2 },
 				win = { money = 2, setFlags = { "ac_gintern_done" }, clearFlags = { "ac_gintern" }, gear = "wr_guildhall_earring", log = "Your logs said it for you. You're staff now." },

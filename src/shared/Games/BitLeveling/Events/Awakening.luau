@@ -31,7 +31,7 @@ for i, L in RANKS do
 		tags = { "awakening" },
 		choices = {
 			{
-				label = "Take my Hunter licence",
+				label = "Take my Hunter license",
 				hint = "Free. No exam. Gates and the city open to you.",
 				result = { form = FORMS[i], setFlags = { "licensed", "awakened" }, clearFlags = { "hw_on_aw_wake_" .. L }, sanity = 2, codex = { "lore_awakening", "lore_ranks", "lore_classes" }, log = "You were measured, photographed and licensed: a {gRank} Hunter, {gClass}, archetype {gArch}. The card is heavier than it looks." },
 			},
@@ -41,7 +41,7 @@ for i, L in RANKS do
 		table.insert(cards, {
 			id = "aw_reawaken_" .. L,
 			title = "A Second Awakening",
-			text = "It came back, the fever-that-isn't from years ago, and this time it didn't stop. When you could stand again you went straight to the Association. The old record said {gTrueRank}. The new measurement says {gRank}. The technician says reawakenings are so rare most of them are rumours.",
+			text = "It came back, the fever-that-isn't from years ago, and this time it didn't stop. When you could stand again you went straight to the Association. The old record said {gTrueRank}. The new measurement says {gRank}. The technician says reawakenings are so rare most of them are rumors.",
 			weight = 0,
 			when = { flags = { "hw_on_aw_reawaken_" .. L } },
 			tags = { "awakening", "strange" },

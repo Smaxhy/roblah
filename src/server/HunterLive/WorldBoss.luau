@@ -39,7 +39,7 @@ local WorldBoss = {}
 WorldBoss.ROSTER = {
     {id="vigil",kind="hollow_king",scale=2.3,name="Vigil",title="Monarch of the Empty Throne",status="chill",signature="eclipse",lines={"The crown darkens. Watch the outer ring.","A second ring closes around the throne."}},
     {id="arcflash",kind="storm_wyvern",scale=2.1,name="Arcflash",title="Monarch of Storms",status="stun",signature="fork",lines={"Two lightning fronts split the avenue.","The lightning forks again behind the first strike."}},
-    {id="vesper",kind="threehead_hound",scale=2.6,name="Vesper",title="the Furnace Hound",status="burn",signature="trident",lines={"Three jaws open. Stand between the flames.","The centre jaw spits a second flame."}},
+    {id="vesper",kind="threehead_hound",scale=2.6,name="Vesper",title="the Furnace Hound",status="burn",signature="trident",lines={"Three jaws open. Stand between the flames.","The center jaw spits a second flame."}},
 	{ id = "rimeheart", kind = "frost_giant", scale = 1.6, name = "Rimeheart", title = "the Frost Giant", status = "chill", lines = { "Frost spreads across the street from its feet.", "Its breath turns the air to falling ice." } },
 	{ id = "bastion", kind = "colossus", scale = 2, name = "Bastion", title = "the Rock Colossus", status = "stun", lines = { "The runes on its body burn brighter.", "It tears up the road to throw at you." } },
 	{ id = "oldcairn", kind = "stone_giant", scale = 1.8, name = "Old Cairn", title = "the Mountain That Walks", status = "stun", lines = { "Boulders break loose from its shoulders.", "The ground shakes with every step it takes." } },
@@ -55,7 +55,7 @@ WorldBoss.ROSTER = {
 	{ id = "stormcrown", kind = "storm_wyvern", scale = 3.2, name = "Stormcrown", title = "the Thunder Wyvern", status = "stun", raid = true, lines = { "Lightning crawls down its wings.", "The sky over the block goes black." } },
 	{ id = "winterjarl", kind = "frost_giant_jarl", scale = 1.7, name = "Winterjarl", title = "the Giant King of the North", status = "chill", raid = true, lines = { "Snow falls on the street in the middle of summer.", "Its axe splits the road in two." } },
 	{ id = "deepcoil", kind = "abyss_serpent", scale = 2.8, name = "Deepcoil", title = "the Serpent of the River", status = "poison", raid = true, lines = { "River water pours up out of the drains.", "It coils round a whole building." } },
-	{ id = "oldmarrow", kind = "bone_drake", scale = 2.6, name = "Old Marrow", title = "the Bone Drake", status = "weaken", lines = { "The wind howls through its empty ribs.", "Grey fire drips from its jaws." } },
+	{ id = "oldmarrow", kind = "bone_drake", scale = 2.6, name = "Old Marrow", title = "the Bone Drake", status = "weaken", lines = { "The wind howls through its empty ribs.", "Gray fire drips from its jaws." } },
 }
 -- a RAID world boss: what a blow bites by how many Hunters are fighting it (1, 2, 3, 4 or more)
 WorldBoss.RAID_TAKE = { 0.35, 0.55, 0.75, 1 }

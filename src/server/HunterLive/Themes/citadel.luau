@@ -42,7 +42,7 @@ return function(K)
 						b:deco(V3(5, 13, 0.4), off * CFrame.new(0, 14, -1.5), BANNER, M.Fabric, { name = "Banner", role = "banner_cloth" })
 						b:deco(V3(5.2, 1, 0.5), off * CFrame.new(0, 20.6, -1.6), pale(ICE, 0.4), M.Ice, { name = "Frost" })
 					else
-						b:solid(V3(3.4, 7, 2.4), off * CFrame.new(0, 3.5, -3), IRON:Lerp(ICE, 0.4), M.Metal, { name = "Armour", role = "statue_guardian" })
+						b:solid(V3(3.4, 7, 2.4), off * CFrame.new(0, 3.5, -3), IRON:Lerp(ICE, 0.4), M.Metal, { name = "Armor", role = "statue_guardian" })
 						b:deco(V3(2.2, 2.2, 2.2), off * CFrame.new(0, 7.8, -3), pale(IRON, 0.2), M.Metal, { shape = BALL, name = "Helm" })
 					end
 				end

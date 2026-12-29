@@ -68,7 +68,7 @@ return {
 	{
 		id = "case_open_auction",
 		title = "A Name on the List of Lots",
-		text = "Once a year, in a District nobody names, things that shouldn't exist are sold to people who shouldn't own them: the Quiet Auction. This year's catalogue is going round the Nest, and someone has slipped you a page of it. Lot nine is a person's contract. You know the name.",
+		text = "Once a year, in a District nobody names, things that shouldn't exist are sold to people who shouldn't own them: the Quiet Auction. This year's catalog is going round the Nest, and someone has slipped you a page of it. Lot nine is a person's contract. You know the name.",
 		weight = 2,
 		once = true,
 		rare = true,
@@ -108,12 +108,12 @@ return {
 	{
 		id = "case_doors_finale",
 		title = "The Painter",
-		text = "The painter is in the last house on the street, finishing the door from the inside: a woman in a smock covered in every color you've seen on the street this year, who signs her name in the corner of each door, very small. It's a name from an old Ring exhibition catalogue. The painter in the catalogue died twelve years ago.",
+		text = "The painter is in the last house on the street, finishing the door from the inside: a woman in a smock covered in every color you've seen on the street this year, who signs her name in the corner of each door, very small. It's a name from an old Ring exhibition catalog. The painter in the catalog died twelve years ago.",
 		weight = 0,
 		tags = { "case", "strange" },
 		choices = {
 			{ label = "Ask her to stop", clash = check("charisma", "An artist with one door left", 7), win = { caseClose = "case_painted_doors", sanity = 6, log = "She put down the brush. \"It's finished anyway,\" she said, and walked out of the house into the street, and was not there when you followed her. The people behind the painted doors came out the next morning, hungry and fine." }, lose = { sanity = -6, log = "She didn't hear you. She's still painting. You'll have to come back." } },
-			{ label = "Burn the catalogue", result = { caseClose = "case_painted_doors", mind = 2, sanity = -3, log = "You burned the catalogue page with her name on it in the street. The paint on every door blistered at once. In the morning the doors were plain, and the people behind them came out, and none of them remember a thing." } },
+			{ label = "Burn the catalog", result = { caseClose = "case_painted_doors", mind = 2, sanity = -3, log = "You burned the catalog page with her name on it in the street. The paint on every door blistered at once. In the morning the doors were plain, and the people behind them came out, and none of them remember a thing." } },
 			{ label = "Stop her by force", clash = { stat = "strength", foe = "A painter of the Ring", enemy = "ring_artist", fight = true, coins = 3, base = 7, coinPower = 4 }, win = { caseClose = "case_painted_doors", renown = 10, log = "When it was over, there was only a smock and a brush on the floor. The doors stayed painted. They're beautiful. People come from other Districts to see them." }, lose = { health = { -18, -8 }, sanity = -4, cause = "The Painted Doors", log = "She painted you, a little, on the way out. It took a month to wash off." } },
 		},
 	},

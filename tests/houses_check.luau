@@ -143,7 +143,7 @@ do
 		end
 	end
 	check(#dup == 0, "no two houses share their words, crest, perk name, seat, elder or keepsake" .. (if #dup > 0 then ": " .. some(dup, 12) else ""))
-	check(#badCrest == 0, "every crest is a known shape and charge in two different colours" .. (if #badCrest > 0 then ": " .. some(badCrest) else ""))
+	check(#badCrest == 0, "every crest is a known shape and charge in two different colors" .. (if #badCrest > 0 then ": " .. some(badCrest) else ""))
 	-- no sentence of history is used twice
 	local sentences, again = {}, {}
 	for _, h in Houses.list do

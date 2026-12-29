@@ -43,13 +43,13 @@ Actions.GROUPS = {
 -- menu, by its id) and what to look at there
 Actions.WALK = {
 	{ id = "street", n = "Walking the city", s = "Run, jump, dash. Do people and cars move?", run = "go:home" },
-	{ id = "taxi", n = "Hunter HQ", s = "The licence desk and the Gate board.", run = "go:hq" },
+	{ id = "taxi", n = "Hunter HQ", s = "The license desk and the Gate board.", run = "go:hq" },
 	{ id = "dummy", n = "Hitting a dummy", s = "Your blows, their sound and the numbers.", run = "dummy" },
 	{ id = "moves", n = "Your moves", s = "Press each move key. Does each look right?", run = "dummy" },
 	{ id = "gate", n = "A Gate in the street", s = "Walk in and look around.", run = "gateOpen" },
 	{ id = "boss", n = "A boss", s = "Its entrance, its attacks, its end.", run = "gateIn" },
 	{ id = "event", n = "A city event", s = "A Dungeon Break in the street.", run = "live:break" },
-	{ id = "harbour", n = "The ferry harbour", s = "Boats, and the island's clock.", run = "go:ferry" },
+	{ id = "harbour", n = "The ferry harbor", s = "Boats, and the island's clock.", run = "go:ferry" },
 	{ id = "forge", n = "The forge", s = "Make or improve a weapon.", open = "openForge" },
 	{ id = "gear", n = "Gear", s = "Put a weapon and armor on. Do they show?", open = "openGear" },
 	{ id = "wardrobe", n = "Wardrobe", s = "Faces, hair, clothes.", open = "openWardrobe" },
@@ -126,8 +126,8 @@ function Actions.build(cat: any, env: any): any
 			{ "Chaos", { how = "chaos" }, "The streets here: chaos" }, { "Uneasy", { how = "uneasy" }, "The streets here: uneasy" }, { "Calm", { how = "calm" }, "The streets here: calm" },
 		} })
 		add({ id = "newLeave", g = "new", n = "A Gate to leave to others", s = "LEAVE IT on its card, and nobody else goes.", w = "skip gate choice consequences break new", me = true, p = { op = "leave" }, shut = true, city = true })
-		add({ id = "newMeasure", g = "new", n = "The Number Over Your Head", s = "The Monarchs against the Measure, act one: an empty exam centre, and the Weigher.", w = "endgame arc act measure weigher boss scales exam number story raid new", me = true, p = { op = "measure" }, shut = true, city = true, chips = {
-			{ "The card", { to = "card" }, "The Measure, act one: the morning" }, { "The halls", { to = "halls" }, "The Measure, act one: the exam centre" }, { "The Weigher", { to = "boss" }, "The Measure, act one: the Weigher" }, { "The raid", { to = "raid" }, "The Measure, act one: the raid" },
+		add({ id = "newMeasure", g = "new", n = "The Number Over Your Head", s = "The Monarchs against the Measure, act one: an empty exam center, and the Weigher.", w = "endgame arc act measure weigher boss scales exam number story raid new", me = true, p = { op = "measure" }, shut = true, city = true, chips = {
+			{ "The card", { to = "card" }, "The Measure, act one: the morning" }, { "The halls", { to = "halls" }, "The Measure, act one: the exam center" }, { "The Weigher", { to = "boss" }, "The Measure, act one: the Weigher" }, { "The raid", { to = "raid" }, "The Measure, act one: the raid" },
 		} })
 		add({ id = "newDebt", g = "new", n = "The Debt", s = "The Monarchs against the Measure, act two: the Ledger Halls, and the Auditor.", w = "endgame arc act measure debt auditor clerk ledger book boss pen story raid new", me = true, p = { op = "measure", act = 2 }, shut = true, city = true, chips = {
 			{ "The card", { to = "card" }, "The Measure, act two: the morning" }, { "The halls", { to = "halls" }, "The Measure, act two: the Ledger Halls" }, { "The Auditor", { to = "boss" }, "The Measure, act two: the Auditor" }, { "The raid", { to = "raid" }, "The Measure, act two: the raid" },
@@ -155,8 +155,8 @@ function Actions.build(cat: any, env: any): any
 		add({ id = "newIsleFilm", g = "new", n = "Saltwind's films", s = "On the island itself, when its moment comes.", w = "island cutscene cinematic scene film new", me = true, p = { op = "isle" }, shut = true, city = true, chips = {
 			{ "Crossing", { film = "crossing" }, "Saltwind film: out of the haze" }, { "Tide", { film = "tide" }, "Saltwind film: under the bay" }, { "Wings", { film = "wings" }, "Saltwind film: over the crater" }, { "Won", { film = "home" }, "Saltwind film: the pier at dawn" }, { "Lost", { film = "away" }, "Saltwind film: the last boat" },
 		} })
-		add({ id = "newJeju", g = "new", n = "Jeju, the mountain wakes", s = "A story in four acts. From the act you pick, about half a minute until you're there.", w = "island arc act jeju ferry ash grey pony sixth grandfather stair fire boat drake story new", me = true, p = { op = "isle", arc = "jeju" }, shut = true, city = true, chips = {
-			{ "1 The ferry", { act = 1 }, "Jeju, act one: ash on the water" }, { "2 The grey", { film = "grey" }, "Jeju, act two: nobody sees a thing" }, { "3 The sixth", { act = 3 }, "Jeju, act three: a stone man without a heart" }, { "4 The drake", { act = 4 }, "Jeju, act four: the drake" }, { "4, all saved", { act = 4, all = true }, "Jeju, act four: everybody comes to help" },
+		add({ id = "newJeju", g = "new", n = "Jeju, the mountain wakes", s = "A story in four acts. From the act you pick, about half a minute until you're there.", w = "island arc act jeju ferry ash gray pony sixth grandfather stair fire boat drake story new", me = true, p = { op = "isle", arc = "jeju" }, shut = true, city = true, chips = {
+			{ "1 The ferry", { act = 1 }, "Jeju, act one: ash on the water" }, { "2 The gray", { film = "grey" }, "Jeju, act two: nobody sees a thing" }, { "3 The sixth", { act = 3 }, "Jeju, act three: a stone man without a heart" }, { "4 The drake", { act = 4 }, "Jeju, act four: the drake" }, { "4, all saved", { act = 4, all = true }, "Jeju, act four: everybody comes to help" },
 		} })
 		add({ id = "newJejuFilm", g = "new", n = "Jeju's films", s = "On the island itself, when its moment comes.", w = "island cutscene cinematic scene film jeju snow new", me = true, p = { op = "isle", arc = "jeju" }, shut = true, city = true, chips = {
 			{ "Crossing", { film = "crossing" }, "Jeju film: the mountain opens" }, { "Grey", { film = "grey" }, "Jeju film: the mountain breathes out" }, { "Stair", { film = "stair" }, "Jeju film: fire on the stair" }, { "Won", { film = "home", all = true }, "Jeju film: snow on the quay" }, { "Lost", { film = "away" }, "Jeju film: the last ferry" },
@@ -209,7 +209,7 @@ function Actions.build(cat: any, env: any): any
 		end
 		if has("subclasses") then
 			add({ id = "upgrade", g = "build", n = "Class upgrade", s = "Past rank S.", w = "s+ ss+ sss+ monarch tier ascend", me = true, p = { op = "upgrade" }, now = "tier", shut = false, chips = { { "None", { tier = 0 }, "Class upgrade: none" }, { "S+", { tier = 1 }, "Class upgrade: S+" }, { "SS+", { tier = 2 }, "Class upgrade: SS+" }, { "SSS+", { tier = 3 }, "Class upgrade: SSS+ (Monarch)" } } })
-			add({ id = "subclass", g = "build", n = "Subclass", s = "Its class comes with it.", w = "class path specialisation", list = "subclasses", each = "Subclass: %s", me = true, p = { op = "subclass" }, now = "sub" })
+			add({ id = "subclass", g = "build", n = "Subclass", s = "Its class comes with it.", w = "class path specialization", list = "subclasses", each = "Subclass: %s", me = true, p = { op = "subclass" }, now = "sub" })
 			add({ id = "monarch", g = "build", n = "Become a Monarch", s = "With every star, move and piece of gear.", w = "sss+ ruler crown preset", list = "monarchs", each = "Become the %s", me = true, p = { op = "monarch" }, now = "monarch" })
 		end
 		if has("worlds") then
@@ -314,7 +314,7 @@ function Actions.build(cat: any, env: any): any
 	if hunter then
 		add({ id = "go", g = "city", n = "Go to", s = "At once, no taxi.", w = "teleport taxi travel place", list = "stops", each = "Go to %s", key = "to", me = true, p = { op = "teleport" }, shut = true, city = true })
 		add({ id = "spot", g = "city", n = "More places", s = "Beside it, on the street.", w = "teleport", list = "spots", each = "Go to %s", me = true, p = { op = "spot" }, shut = true, city = true })
-		add({ id = "harbour", g = "city", n = "The ferry harbour's work", s = "When an island needs help. Else the ferry pier.", w = "island boat harbor teleport", me = true, p = { op = "harbour" }, shut = true, city = true })
+		add({ id = "harbour", g = "city", n = "The ferry harbor's work", s = "When an island needs help. Else the ferry pier.", w = "island boat harbor teleport", me = true, p = { op = "harbour" }, shut = true, city = true })
 		add({ id = "clock", g = "city", n = "Time of day", s = "For everyone.", w = "hour night day morning", p = { op = "clock" }, inp = { "hour", "Hour" }, city = true, chips = { { "Morning", { hour = 8 }, "Time: morning" }, { "Noon", { hour = 12 }, "Time: noon" }, { "Dusk", { hour = 18.5 }, "Time: dusk" }, { "Night", { hour = 23 }, "Time: night" } } })
 		add({ id = "weather", g = "city", n = "Weather", w = "rain fog clear sky", p = { op = "weather" }, city = true, chips = { { "Clear", { kind = "clear" }, "Weather: clear" }, { "Rain", { kind = "rain" }, "Weather: rain" }, { "Fog", { kind = "fog" }, "Weather: fog" } } })
 		add({ id = "stopAll", g = "city", n = "End what is on", w = "stop event gate island", p = { op = "eventsEnd" }, city = true, chips = { { "City events", {}, "End every city event" }, { "Open Gates", { op = "gatesClose" }, "Close every Gate in the city" }, { "Island", { op = "liveEvent", kind = "islandEnd" }, "End the island arc" } } })
@@ -350,7 +350,7 @@ function Actions.build(cat: any, env: any): any
 		end)
 		table.insert(rd, { "Leveler", { leveler = true }, "Rank Day: the Leveler" })
 		add({ id = "rankDay", g = "life", sec = "Stories", n = "Rank Day again", s = "What the orb will read.", me = true, p = { op = "rankDay" }, chips = rd, shut = true })
-		add({ id = "licence", g = "life", sec = "Stories", n = "Licence Day", s = "The Association's letter, now.", me = true, p = { op = "licenceDay" }, shut = true })
+		add({ id = "licence", g = "life", sec = "Stories", n = "License Day", s = "The Association's letter, now.", me = true, p = { op = "licenceDay" }, shut = true })
 	end
 	add({ id = "age", g = "life", sec = "The life", n = "Age", s = "Only the number: no years are lived.", w = "years old", me = true, p = { op = "stat", stat = "age" }, stat = "age", inp = { "value", "Age" } })
 	if has("homes") then

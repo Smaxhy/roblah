@@ -168,9 +168,9 @@ end
 -- Three grades on top of the Hunter licence. Each is a short live trial at the Association's
 -- yard: put down the exam monsters before the clock runs out.
 W.EXAMS = {
-	{ id = "field", name = "Field Licence", line = "Lets you take escort and mining jobs.", rep = 20, fee = 2, foes = 4, seconds = 90, unlocks = { "escort", "mining", "collection" } },
-	{ id = "senior", name = "Senior Licence", line = "Lets you take contracts and lead a hired Hunter.", rep = 90, fee = 8, foes = 6, seconds = 100, unlocks = { "contract", "hire" } },
-	{ id = "master", name = "Master Licence", line = "Top pay on every job, and first pick in a Big Hunt.", rep = 300, fee = 30, foes = 8, seconds = 110, unlocks = {} },
+	{ id = "field", name = "Field License", line = "Lets you take escort and mining jobs.", rep = 20, fee = 2, foes = 4, seconds = 90, unlocks = { "escort", "mining", "collection" } },
+	{ id = "senior", name = "Senior License", line = "Lets you take contracts and lead a hired Hunter.", rep = 90, fee = 8, foes = 6, seconds = 100, unlocks = { "contract", "hire" } },
+	{ id = "master", name = "Master License", line = "Top pay on every job, and first pick in a Big Hunt.", rep = 300, fee = 30, foes = 8, seconds = 110, unlocks = {} },
 }
 W.EXAM_BY_ID = {}
 for i, e in W.EXAMS do
@@ -276,7 +276,7 @@ end
 function W.canTake(work: any, m: any): (boolean, string?)
 	if (work.grade or 0) < (m.grade or 0) then
 		local e = W.EXAMS[m.grade]
-		return false, "Needs the " .. (e and e.name or "next licence") .. ". Take the exam at the board."
+		return false, "Needs the " .. (e and e.name or "next license") .. ". Take the exam at the board."
 	end
 	return true, nil
 end

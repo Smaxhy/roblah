@@ -20,7 +20,7 @@ return {
 			{ label = "Buy a policy", result = { money = -3, sanity = 2, setFlags = { "gate_insured" }, log = "You signed. You felt a bit silly and a bit safer, and put the policy in the drawer with the takeaway menus." } },
 			{ label = "Shut the door", result = { log = "He went next door. Through the wall you heard the same speech and, you supposed, the same photo. Next door signed." } },
 		} },
-	{ id = "ad_neighbor_hunter", title = "The Hunter Next Door", text = "The new neighbour is a Hunter: a quiet D-rank who comes home at odd hours smelling of caves, mud to the knee, with a sword wrapped in a bin bag so as not to scare the lift. Their light is on at four in the morning. You can smell instant noodles.", weight = 5, once = true, when = { minAge = 18, minYear = 2 },
+	{ id = "ad_neighbor_hunter", title = "The Hunter Next Door", text = "The new neighbor is a Hunter: a quiet D-rank who comes home at odd hours smelling of caves, mud to the knee, with a sword wrapped in a bin bag so as not to scare the lift. Their light is on at four in the morning. You can smell instant noodles.", weight = 5, once = true, when = { minAge = 18, minYear = 2 },
 		choices = {
 			{ label = "Bring them something to eat", result = { charisma = 1, addRelation = { kind = "acquaintance", bond = 40, age = { 22, 40 } }, log = "They ate it standing in the doorway and told you about a goblin that tried to steal their boots." } },
 			{ label = "Keep to yourself", result = { log = "You nodded at each other in the lift for years. Once, after a bad week on the news, you nearly knocked." } },
@@ -60,14 +60,14 @@ return {
 			{ label = "Volunteer", result = { strength = 1, charisma = 2, sanity = 2, log = "You hauled rubble for three Saturdays. An old man gave you a jar of kimchi you'll remember forever." } },
 			{ label = "Donate instead", result = { money = -1, sanity = 1, log = "You sent money. It bought a wheelbarrow. Somebody painted your name on it, spelled wrong." } },
 		} },
-	{ id = "ad_journalist", title = "A Journalist Calls", text = "A reporter is going door to door for a piece on 'life near the Gates'. She has a camera operator, a fluffy microphone and eleven seconds of airtime to fill. Your neighbour has already said something daft. She's smiling at you as if you might do better.", weight = 3, once = true, when = { minAge = 20, minYear = 3 },
+	{ id = "ad_journalist", title = "A Journalist Calls", text = "A reporter is going door to door for a piece on 'life near the Gates'. She has a camera operator, a fluffy microphone and eleven seconds of airtime to fill. Your neighbor has already said something daft. She's smiling at you as if you might do better.", weight = 3, once = true, when = { minAge = 20, minYear = 3 },
 		choices = {
 			{ label = "Talk to them", clash = { stat = "charisma", foe = "A camera", coins = 1, base = 5, coinPower = 2 }, win = { charisma = 2, log = "You were on the evening news for eleven seconds. Your mother recorded it." }, lose = { sanity = -2, log = "They used the clip where you stammered." } },
-			{ label = "Decline", result = { log = "You said no. Your neighbour was on the news instead, saying the daft thing. People stopped him in the street for a month." } },
+			{ label = "Decline", result = { log = "You said no. Your neighbor was on the news instead, saying the daft thing. People stopped him in the street for a month." } },
 		} },
 
 	-- ── the unawakened ──
-	{ id = "ad_civ_envy", title = "The Ones Who Woke Up", text = "A classmate who awakened as a C-rank has bought a car that costs more than your parents' flat. He parks it outside the reunion and is nice about it, which is worse. He was bottom in maths. You lent him your notes for three years.", weight = 5, cooldown = 6, when = { minAge = 20, maxAge = 45, minYear = 3, form = "human" },
+	{ id = "ad_civ_envy", title = "The Ones Who Woke Up", text = "A classmate who awakened as a C-rank has bought a car that costs more than your parents' flat. He parks it outside the reunion and is nice about it, which is worse. He was bottom in math. You lent him your notes for three years.", weight = 5, cooldown = 6, when = { minAge = 20, maxAge = 45, minYear = 3, form = "human" },
 		choices = {
 			{ label = "Be happy for them", result = { willpower = 1, sanity = -1, log = "You meant it, mostly. He gave you a lift home. He still can't do fractions." } },
 			{ label = "Work harder", result = { intelligence = 1, money = 1, sanity = -2, log = "You took the extra project. Nobody awakens from overtime, but it pays." } },
@@ -80,7 +80,7 @@ return {
 	{ id = "ad_civ_hero", title = "The Delivery Rider", text = "A delivery rider from your area is on the news. During a break he ferried people out on his scooter, one at a time: eleven trips, the last with a grandmother on the back holding her cat. He's no Hunter. Asked why he did it, he says: 'I knew the short cuts.'", weight = 3, once = true, when = { minAge = 16, minYear = 2 }, result = { willpower = 1, sanity = 2, log = "You don't have to awaken to be brave. You thought about him for a long time, and learned two short cuts of your own." } },
 
 	-- ── Hunters: work and society (canon structure, original people) ──
-	{ id = "hn_register_late", title = "The Licence", text = "Your licence has been in a drawer at the Association since the day they measured you. This week a neighbour saw you carry a fridge up four flights, on your own, humming.", weight = 8, once = true, when = { minAge = 14, form = HUNTERS, flags = { "unregistered" }, notFlags = { "licensed" } },
+	{ id = "hn_register_late", title = "The License", text = "Your license has been in a drawer at the Association since the day they measured you. This week a neighbor saw you carry a fridge up four flights, on your own, humming.", weight = 8, once = true, when = { minAge = 14, form = HUNTERS, flags = { "unregistered" }, notFlags = { "licensed" } },
 		choices = {
 			{ label = "Go and pick it up", result = { setFlags = { "licensed" }, clearFlags = { "unregistered" }, codex = { "lore_kha" }, log = "Two minutes at the desk. No exam, no fee. The clerk had kept it at the front of the drawer." } },
 			{ label = "Leave it in the drawer", result = { sanity = -2, log = "You started carrying things more slowly in public." } },
@@ -97,7 +97,7 @@ return {
 		} },
 	{ id = "hn_surveillance", title = "The Surveillance Team", text = "Two officers from the Association's Surveillance Team are waiting at your door. A Hunter in your raid party has been accused of attacking civilians, and they want to know what you saw.", weight = 4, once = true, when = { minAge = 19, form = HUNTERS, flags = { "licensed" } },
 		choices = {
-			{ label = "Tell them everything", result = { willpower = 2, charisma = 1, codex = { "lore_kha" }, log = "You gave a full statement. The Hunter lost their licence. Some of the party stopped calling you." } },
+			{ label = "Tell them everything", result = { willpower = 2, charisma = 1, codex = { "lore_kha" }, log = "You gave a full statement. The Hunter lost their license. Some of the party stopped calling you." } },
 			{ label = "Say you didn't see anything", result = { sanity = -3, log = "You said you didn't see anything. You did." } },
 		} },
 	{ id = "hn_crystal_auction", title = "The Auction", text = "Something you brought out of a Gate turns out to be worth a lot more than crystal: a weapon, an old one, humming. The auction house wants it.", weight = 3, cooldown = 6, lucky = true, when = { minAge = 18, form = HUNTERS },
@@ -105,12 +105,12 @@ return {
 			{ label = "Sell it at auction", result = { money = { 15, 60 }, log = "It went for more than you'd earned all year." } },
 			{ label = "Keep it", result = { gear = "w_moonlit_katana_2", log = "You kept it. It sits right in your hand, like it was made for it." } },
 		} },
-	{ id = "hn_rank_shame", title = "'Only an E-rank'", text = "At a raid briefing, a C-rank laughs when he sees your licence. 'They let anyone in now?'", weight = 5, cooldown = 4, when = { minAge = 18, form = "hunter_e" },
+	{ id = "hn_rank_shame", title = "'Only an E-rank'", text = "At a raid briefing, a C-rank laughs when he sees your license. 'They let anyone in now?'", weight = 5, cooldown = 4, when = { minAge = 18, form = "hunter_e" },
 		choices = {
 			{ label = "Let it go", result = { willpower = 2, sanity = -2, log = "You let it go. You did your job. He didn't remember your name." } },
 			{ label = "Say something", clash = { stat = "charisma", foe = "A C-rank's ego", coins = 2, base = 6, coinPower = 3 }, win = { charisma = 2, sanity = 2, log = "The whole room laughed, at him this time." }, lose = { sanity = -4, log = "He made sure everyone heard what he said next." } },
 		} },
-	{ id = "hn_fame", title = "Recognised", text = "Someone at a cafe recognises you from a raid clip. They want a photo.", weight = 5, cooldown = 3, when = { minAge = 18, form = HIGH },
+	{ id = "hn_fame", title = "Recognized", text = "Someone at a cafe recognizes you from a raid clip. They want a photo.", weight = 5, cooldown = 3, when = { minAge = 18, form = HIGH },
 		choices = {
 			{ label = "Smile for the photo", result = { charisma = 2, sanity = 1, log = "It had ten thousand likes by evening." } },
 			{ label = "Politely decline", result = { sanity = 1, log = "They took one anyway, from across the room." } },

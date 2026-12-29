@@ -27,7 +27,7 @@ return {
 		{ "Look at the other ten", "Number four says HER SISTER. Number nine says THE DOG. You know everybody in the building now, a bit, from the outside.", { intelligence = 2, charisma = 1 } },
 	}),
 	card("fy_half_year", { mood = { "alone", "cold" }, age = { 18, 50 }, notFlags = { "fy_went" }, w = 5, special = "turn", want = EMPTY }, "bus", "Nobody To Ask", "A woman in a long coat needs somebody for half a year, a long way off, starting tonight. 'You'll want to ask at home first,' she says. You think about it. The plant's plastic. The milk's nearly finished. 'No,' you say. 'I don't have to ask anybody.' It sounds different, out loud.", {
-		{ "Go. Tonight", "You learnt to mend a boat, and two songs, and how to sleep anywhere. When you got back there was one letter on the mat. It was for next door.", { strength = 3, willpower = 3, agility = 2, money = 4, time = -1, setFlags = { "fy_went" } }, nil, "half a year of your life" },
+		{ "Go. Tonight", "You learned to mend a boat, and two songs, and how to sleep anywhere. When you got back there was one letter on the mat. It was for next door.", { strength = 3, willpower = 3, agility = 2, money = 4, time = -1, setFlags = { "fy_went" } }, nil, "half a year of your life" },
 		{ "'Give me till tomorrow.'", "You spent the night working out who you'd have asked. There was a name, in the end. You rang it. It was four in the morning. It was picked up.", { sanity = 5, charisma = 2, home = 4 } },
 	}),
 	-- a home with eleven children in it

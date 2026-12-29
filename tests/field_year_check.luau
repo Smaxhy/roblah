@@ -36,5 +36,5 @@ Rig.run("field_year_check", { hunters = { { "Mina", 501, 1, "fighter" } } }, fun
 	data.hlProg.xp = 0
 	life.flags.licensed = nil
 	year()
-	check(xp() == 0, "nothing without a licence", xp())
+	check(xp() == 0, "nothing without a license", xp())
 end)

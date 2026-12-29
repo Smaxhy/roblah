@@ -37,7 +37,7 @@ return {
 		id = "act2_whittle",
 		category = "self",
 		name = "Whittle driftwood",
-		desc = "A short knife, a quiet stoop, and a lump of grey driftwood that wants to be a gull.",
+		desc = "A short knife, a quiet stoop, and a lump of gray driftwood that wants to be a gull.",
 		minAge = 10,
 		result = {
 			temperance = { 1, 2 },
@@ -49,7 +49,7 @@ return {
 		id = "act2_sketch_mere",
 		category = "self",
 		name = "Sketch the Mere",
-		desc = "A stub of charcoal, the back of an old ledger page, and the long grey line of the water.",
+		desc = "A stub of charcoal, the back of an old ledger page, and the long gray line of the water.",
 		minAge = 6,
 		result = {
 			prudence = { 1, 2 },
@@ -254,7 +254,7 @@ return {
 		minAge = 8,
 		cooldown = 3,
 		when = { noGear = { "still_stone", "little_bell", "lantern_token" } },
-		clash = { stat = "prudence", foe = "A mile of grey tideline", coins = 1, base = 2, coinPower = 2 },
+		clash = { stat = "prudence", foe = "A mile of gray tideline", coins = 1, base = 2, coinPower = 2 },
 		win = {
 			gear = "still_stone",
 			sanity = 1,

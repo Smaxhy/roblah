@@ -211,7 +211,7 @@ N.blurbs = {
 		{ "Most people know the drill by now.", e = "settled" },
 		{ "The guilds say they have never been busier.", e = "story" },
 		{ "{Assoc} will publish its report this week." },
-		{ "Hunter licence applications rose again this month." },
+		{ "Hunter license applications rose again this month." },
 		{ "The Gate's readings are posted on the Hunter app." },
 		{ "Korea's guild offices are watching closely.", k = "korea" },
 		{ "{Assoc} has asked for calm.", k = "japan" },

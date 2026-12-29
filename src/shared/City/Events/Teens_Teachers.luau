@@ -100,7 +100,7 @@ return {
 		id = "tt_seven_guide",
 		title = "A Local Guide",
 		art = "street",
-		text = "A man in a grey suit has been asking the same three questions on your corner all morning. Seven Association, by the badge. He needs someone who knows which doors on this street have a back way out.",
+		text = "A man in a gray suit has been asking the same three questions on your corner all morning. Seven Association, by the badge. He needs someone who knows which doors on this street have a back way out.",
 		weight = 8,
 		once = true,
 		when = { noStyle = true, minAge = 13, maxAge = 17 },

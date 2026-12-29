@@ -219,12 +219,12 @@ BodyGear.SETS = {
 		{ "legs", "Quiet Moon Thigh Blades", "thigh_knives", "haste", "Drawn before you decided to." },
 		{ "aura", "Quiet Moon Ring", "aura_orbit", "critMult", "It wanes when you hold your breath." },
 	} },
-	{ "white_harbour", "White Harbour Vestments", "The strongest heals, and MP to keep going.", 6, "legendary", "healer", { "mp", "vit" }, "heal", { 246, 246, 240 }, { 120, 226, 206 }, "Any storm, any hour, the lamp at the end of the pier is lit.", { "skyisle", "celestial", "drowned" }, { cool = 0.008 }, {
-		{ "shoulders", "White Harbour Wing Pads", "pad_leaf", "guard", "Gull feathers, given freely." },
-		{ "arms", "White Harbour Wing Band", "band_wing", "heal", "It points toward whoever needs you." },
-		{ "chest", "White Harbour Lamp Rig", "rig_cross", "heal", "The lamp has never gone out. You've checked." },
-		{ "legs", "White Harbour Tonics", "thigh_vials", "regen", "Sea salt, honey, and something that glows." },
-		{ "aura", "White Harbour Bloom", "aura_petals", "regen", "It opens when somebody stands back up." },
+	{ "white_harbour", "White Harbor Vestments", "The strongest heals, and MP to keep going.", 6, "legendary", "healer", { "mp", "vit" }, "heal", { 246, 246, 240 }, { 120, 226, 206 }, "Any storm, any hour, the lamp at the end of the pier is lit.", { "skyisle", "celestial", "drowned" }, { cool = 0.008 }, {
+		{ "shoulders", "White Harbor Wing Pads", "pad_leaf", "guard", "Gull feathers, given freely." },
+		{ "arms", "White Harbor Wing Band", "band_wing", "heal", "It points toward whoever needs you." },
+		{ "chest", "White Harbor Lamp Rig", "rig_cross", "heal", "The lamp has never gone out. You've checked." },
+		{ "legs", "White Harbor Tonics", "thigh_vials", "regen", "Sea salt, honey, and something that glows." },
+		{ "aura", "White Harbor Bloom", "aura_petals", "regen", "It opens when somebody stands back up." },
 	} },
 	{ "world_pillar", "World Pillar Plates", "The least damage taken of any set, and the most Health.", 6, "legendary", "tanker", { "vit", "str" }, "guard", { 74, 92, 88 }, { 255, 190, 84 }, "The old maps have four pillars. You're wearing part of the fifth.", { "citadel", "obsidian", "tomb" }, { reflect = 0.05 }, {
 		{ "shoulders", "World Pillar Capstones", "pad_round", "guard", "They weigh what a promise weighs." },

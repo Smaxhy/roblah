@@ -244,7 +244,7 @@ if journal and journal.D and journal.D.WEARABLES then
 			l.year = (l.year or 0) + y
 			for _, id in hooks.stock(sim, l) do
 				stockN += 1
-				leak(id, "the Jeweller's stock")
+				leak(id, "the Jeweler's stock")
 			end
 		end
 	end
@@ -252,7 +252,7 @@ if journal and journal.D and journal.D.WEARABLES then
 	for k in leaks do
 		table.insert(leakList, k)
 	end
-	check(#leakList == 0, string.format("none of them drops or is stocked (every pool, every set, 6000 rolls, %d pieces of the Jeweller's stock)", stockN), table.concat(leakList, ", "))
+	check(#leakList == 0, string.format("none of them drops or is stocked (every pool, every set, 6000 rolls, %d pieces of the Jeweler's stock)", stockN), table.concat(leakList, ", "))
 	-- claimed, it's a piece the life has (worn when its slot is free, else the wardrobe)
 	local life = sim:newLife({ seed = 7301, difficulty = "normal" })
 	journal.give(sim, life, { wearable = "jr_guild_pin" }, nil, nil, nil)
@@ -455,7 +455,7 @@ check(legend == 2, "A and S drop Legendaries, rarely: one find in ten at most, h
 -- ── 3. the economy ────────────────────────────────────────────────────────
 print("\n3. economy (million won)")
 local econ = W.economyTable()
-print("        grade  income/h  ★weapon   common  uncommon     rare      epic  legendary   Jeweller")
+print("        grade  income/h  ★weapon   common  uncommon     rare      epic  legendary   Jeweler")
 local econOk = true
 for i, row in econ do
 	print(string.format("        %-5s %9d %8d %8d %9d %8d %9d %10d   %d-%d", row.grade, row.income, row.weapon, row.common, row.uncommon, row.rare, row.epic, row.legendary, row.shopLow, row.shopTop))
@@ -468,9 +468,9 @@ for i, row in econ do
 	end
 end
 check(econOk, "worth climbs with grade; a Common is under a ★ weapon of its grade, a Legendary over it and under four hours of that rank's income")
-check(W.SHOP_MARKUP > 1 and W.SELL_BACK < 1 / W.SHOP_MARKUP, string.format("the Jeweller sells at x%.1f and buys at %d%%: nothing to gain by buying and selling", W.SHOP_MARKUP, W.SELL_BACK * 100))
+check(W.SHOP_MARKUP > 1 and W.SELL_BACK < 1 / W.SHOP_MARKUP, string.format("the Jeweler sells at x%.1f and buys at %d%%: nothing to gain by buying and selling", W.SHOP_MARKUP, W.SELL_BACK * 100))
 local mfee = Forge.ECONOMY.marketFee or 0.1
-print(string.format("        Auction House fee %d%%; a sold piece pays worth x(1 - fee); the Jeweller buys at %d%% of worth", mfee * 100, W.SELL_BACK * 100))
+print(string.format("        Auction House fee %d%%; a sold piece pays worth x(1 - fee); the Jeweler buys at %d%% of worth", mfee * 100, W.SELL_BACK * 100))
 
 -- ── 4. a life ─────────────────────────────────────────────────────────────
 print("\n4. a life")
@@ -511,7 +511,7 @@ for _, id in stock do
 		table.insert(stockBad, id)
 	end
 end
-check(#stock == W.SHOP_SIZE and #stockBad == 0, "the Jeweller has " .. #stock .. " pieces, none Legendary, a boss's or a quest's, none above a grade over yours", table.concat(stockBad, ", "))
+check(#stock == W.SHOP_SIZE and #stockBad == 0, "the Jeweler has " .. #stock .. " pieces, none Legendary, a boss's or a quest's, none above a grade over yours", table.concat(stockBad, ", "))
 check(table.concat(stock, ",") == table.concat(hooks.stock(sim, life), ","), "the stock is the same all year")
 before = life.money
 local price = sim:priceFor(life, W.price(stock[1]))
@@ -732,7 +732,7 @@ do
 end
 -- the view
 local v = sim:view(life)
-check(v.wearables ~= nil and #v.wearables.slots == 18 and v.wearables.odds ~= nil and #v.wearables.shop > 0, "the gear page's view: 18 slots, the odds, the Jeweller")
+check(v.wearables ~= nil and #v.wearables.slots == 18 and v.wearables.odds ~= nil and #v.wearables.shop > 0, "the gear page's view: 18 slots, the odds, the Jeweler")
 local leaked = 0
 for _, g in v.gear or {} do
 	if type(g) == "table" and W.isWearable(g.id) then

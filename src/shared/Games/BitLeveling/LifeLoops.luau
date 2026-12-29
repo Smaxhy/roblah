@@ -1150,7 +1150,7 @@ function LL.install(pack: any): any
 				kin = r
 			end
 		end
-		ctx.llKin = if kin == nil then "your neighbour" elseif kin.kind == "mother" or kin.kind == "father" then "your " .. kin.kind else kin.first
+		ctx.llKin = if kin == nil then "your neighbor" elseif kin.kind == "mother" or kin.kind == "father" then "your " .. kin.kind else kin.first
 		local pal = nil
 		for _, r in life.relations do
 			if r.alive and r.kind == "friend" and (pal == nil or (r.bond or 0) > (pal.bond or 0)) then
@@ -1301,7 +1301,7 @@ function LL.install(pack: any): any
 		money = { "%s never wasted a coin. There's a jar of them, still, on the shelf.", "The Full Jar" },
 		body = { "%s was running along the river the week before. People set their clocks by it.", "The Long Run" },
 		friends = { "They had to open the doors at the back. %s had that many friends.", "Standing Room Only" },
-		craft = { "%s was still practising at the end. It was getting quite good.", "One More Hour" },
+		craft = { "%s was still practicing at the end. It was getting quite good.", "One More Hour" },
 	}
 	-- what the turns of a life leave behind (Events/Loop_Turns: a flag, and what's said of it)
 	LL.TURNS = {
@@ -1322,7 +1322,7 @@ function LL.install(pack: any): any
 		{ "llt_boat", "They scattered flowers from a small green boat. It didn't sink." },
 		{ "llt_tower", "The lights on the tower went off, floor by floor." },
 		{ "llt_kettle", "There was a Wednesday, and the kettle was still warm." },
-		{ "llt_wall", "The lad from the tyre shop spoke. He said who'd held the wall." },
+		{ "llt_wall", "The lad from the tire shop spoke. He said who'd held the wall." },
 		{ "llt_took_it", "Somebody at the back cried harder than anyone, and wouldn't say why." },
 		{ "llt_signed", "There was a letter in the drawer, about an alarm. It had never been posted." },
 		{ "llt_came_home", "The clock in the kitchen was stopped at five. It's when %s always came in." },

@@ -204,7 +204,7 @@ I.ARC = {
 		material = "sea_glass", weapons = { "queens_lattice_bow", "glasswing_lancets", "last_ferry_bell" }, wear = "wr_glasswing_mantle", title1 = "queensbane",
 		news = {
 			week = "The coastguard has drawn a line round Saltwind. Pilots talk about lights under the glass on the mountain.",
-			build = "The Association is filling the ferry harbour. The relief force sails for Saltwind in half an hour.",
+			build = "The Association is filling the ferry harbor. The relief force sails for Saltwind in half an hour.",
 			raise = "Patrol boats have left for Saltwind. The first crews board in six minutes.",
 			call = "The relief boats are leaving for Saltwind Island. The Glasswing swarm holds it.",
 			island = "The landing at Saltwind held. Hunters are moving inland.",
@@ -240,7 +240,7 @@ I.ARC = {
 		-- a roof, a cave, the village or a waking grandfather's circle keeps it off
 		ash = { first = 150, every = 170, warn = 12, seconds = 16, share = 0.035, shelter = 40 },
 		goals = {
-			{ id = "statue1", kind = "socket", spot = { "statues", 1 }, name = "The Harbour Grandfather", task = "Bring him a heartstone.", effect = "Awake: a circle the ash can't enter. The drake is 5% weaker.", hp = 0.05 },
+			{ id = "statue1", kind = "socket", spot = { "statues", 1 }, name = "The Harbor Grandfather", task = "Bring him a heartstone.", effect = "Awake: a circle the ash can't enter. The drake is 5% weaker.", hp = 0.05 },
 			{ id = "statue2", kind = "socket", spot = { "statues", 2 }, name = "The Orchard Grandfather", task = "Bring him a heartstone.", effect = "Awake: a circle the ash can't enter. The drake is 5% weaker.", hp = 0.05 },
 			{ id = "statue3", kind = "socket", spot = { "statues", 3 }, name = "The Dawn Grandfather", task = "Bring him a heartstone.", effect = "Awake: a circle the ash can't enter. The drake is 5% weaker.", hp = 0.05 },
 			{ id = "statue4", kind = "socket", spot = { "statues", 4 }, name = "The Falls Grandfather", task = "Bring him a heartstone.", effect = "Awake: a circle the ash can't enter. The drake is 5% weaker.", hp = 0.05 },
@@ -252,7 +252,7 @@ I.ARC = {
 		material = "heartstone", weapons = { "cinder_drake_fang", "grandfathers_hand", "crater_heart_orb" }, wear = "wr_mandarin_cloak", title1 = "firstlight",
 		news = {
 			week = "Farmers on Jeju say the stone grandfathers are warm to the touch. The ferries have stopped.",
-			build = "The Association is filling the ferry harbour. A relief force sails for Jeju in half an hour.",
+			build = "The Association is filling the ferry harbor. A relief force sails for Jeju in half an hour.",
 			raise = "Patrol boats have left for Jeju. The first crews board in six minutes.",
 			call = "The relief boats are leaving for Jeju. The mountain is breathing ash.",
 			island = "The village on Jeju is safe. Hunters are carrying stones up to the grandfathers.",

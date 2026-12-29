@@ -49,10 +49,10 @@ return K.worlds({
 		},
 	},
 	{
-		id = "wl_hu_licence_photo", title = "The Licence Photograph", weight = 3, once = true, tags = { "people" },
+		id = "wl_hu_licence_photo", title = "The License Photograph", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 18, minYear = 2, form = HUNTERS, flags = LIC },
 		text = {
-			"Licence renewal. The branch photographer, who has taken eleven thousand Hunter photographs and liked none of them, makes you sit down three times. 'Not like that,' he says. 'You look like you're about to go into a Gate.' 'I am,' you say. 'Then look like you're coming out of one.'",
+			"License renewal. The branch photographer, who has taken eleven thousand Hunter photographs and liked none of them, makes you sit down three times. 'Not like that,' he says. 'You look like you're about to go into a Gate.' 'I am,' you say. 'Then look like you're coming out of one.'",
 			"Renewal day, and the branch's photographer, who has photographed more Hunters than anyone alive and liked none of the results, has made you take your helmet off, then your scarf, then your scowl. 'You look like a Gate's about to open behind me,' he says. 'It isn't. Relax your face. Think of dinner.'",
 		},
 		codex = "lx_orgs_licence",
@@ -64,7 +64,7 @@ return K.worlds({
 	{
 		id = "wl_hu_refresher", title = "Refresher Week", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 20, minYear = 4, form = HUNTERS, flags = LIC },
-		text = "Your licence renewal comes with a mandatory refresher week at the Association academy: Gate law, rope work, triage, and two days of drills in a decommissioned car park where the instructors play monsters in padded suits. Half the class are veterans who think it's beneath them.",
+		text = "Your license renewal comes with a mandatory refresher week at the Association academy: Gate law, rope work, triage, and two days of drills in a decommissioned car park where the instructors play monsters in padded suits. Half the class are veterans who think it's beneath them.",
 		codex = "lx_hunter_academy",
 		choices = {
 			{ label = "Take it seriously", result = { intelligence = 2, vitality = 1, log = "You re-learned the knot that holds a falling body, which you'd forgotten. Eight months later, in a collapsing cave, you used it. You never told the instructor. You should." } },
@@ -77,7 +77,7 @@ return K.worlds({
 	{
 		id = "wl_hu_autograph", title = "An Autograph", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 18, minYear = 3, form = HUNTERS, flags = LIC },
-		text = "Coming out of a convenience store, you're stopped by a girl of about nine and her mortified father. She's seen your licence on your lanyard. She has a notebook and a pen and a very determined face. 'Are you a real Hunter?' she says. 'Can you sign it as a Hunter?'",
+		text = "Coming out of a convenience store, you're stopped by a girl of about nine and her mortified father. She's seen your license on your lanyard. She has a notebook and a pen and a very determined face. 'Are you a real Hunter?' she says. 'Can you sign it as a Hunter?'",
 		codex = "lx_hunter_fame",
 		choices = {
 			{ label = "Sign it with your rank and class", result = { charisma = 2, sanity = 3, log = "You signed it with your rank and class and the date, like a raid log. She held it up to her father as if it were a crystal. You walked home very slightly taller." } },
@@ -134,14 +134,14 @@ return K.worlds({
 	{
 		id = "wl_hu_provoked", title = "The Man Who Wants a Fight", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 17, minYear = 2, form = HUNTERS },
-		text = "A man outside a restaurant spots your licence and starts shoving, shouting that Hunters think they're better than everyone. His friends are filming. Every Hunter knows the law: use mana on a civilian and it's assault with a weapon, whatever your fists did.",
+		text = "A man outside a restaurant spots your license and starts shoving, shouting that Hunters think they're better than everyone. His friends are filming. Every Hunter knows the law: use mana on a civilian and it's assault with a weapon, whatever your fists did.",
 		codex = "lx_hunter_law",
 		choices = {
 			{ label = "Walk away", clash = chk("willpower", 2, 5, 3, "Your temper"),
 				win = { willpower = 2, charisma = 1, log = "You walked away. He followed for a block, shouting, and then gave up. The video his friends posted made him look very foolish and you look very calm, which you were, on the outside." },
 				lose = { sanity = -2, log = "You walked away, shaking with anger, and kicked a bin round the corner, and dented it. A bin isn't a civilian. You checked." } },
 			{ label = "Hold him off without mana", clash = chk("agility", 2, 5, 3, "A man who wants to be hit"),
-				win = { agility = 1, log = "You kept your hands open and your feet moving until he tired himself out. He sat down on the kerb, out of breath. You bought him a bottle of water. You don't know why." },
+				win = { agility = 1, log = "You kept your hands open and your feet moving until he tired himself out. He sat down on the curb, out of breath. You bought him a bottle of water. You don't know why." },
 				lose = { vitality = -2, log = "He got one punch in. You didn't hit back. The police came. The video was evidence, and it was on your side." } },
 		},
 	},
@@ -159,7 +159,7 @@ return K.worlds({
 	{
 		id = "wl_hu_pitying_look", title = "The Look", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 17, minYear = 2, form = "hunter_e", flags = LIC },
-		text = "At a bank, the woman at the desk asks for ID, and you hand over your licence. She reads the rank. Her face does the thing that everybody's face does: a tiny, kind, pitying drop at the corners of the mouth. 'Oh,' she says. 'Well. Every rank matters!'",
+		text = "At a bank, the woman at the desk asks for ID, and you hand over your license. She reads the rank. Her face does the thing that everybody's face does: a tiny, kind, pitying drop at the corners of the mouth. 'Oh,' she says. 'Well. Every rank matters!'",
 		codex = "lx_hunter_e_rank",
 		choices = {
 			{ label = "Tell her how many Gates you've cleared", result = { willpower = 1, charisma = 1, log = "You told her. She stopped looking pitying and started looking impressed, and then frightened, and then she gave you a better rate on the account, for reasons that were never made clear." } },
@@ -173,7 +173,7 @@ return K.worlds({
 		text = "Your school reunion. You walk into the room and it goes quiet. Your old classmates know your rank from the news, and nobody quite knows how to talk to you: as the kid who sat at the back, or as the Hunter on the guild's poster. Somebody asks for a selfie before they've said hello.",
 		codex = "lx_hunter_fame",
 		choices = {
-			{ label = "Ask about everyone else's lives", result = { charisma = 2, sanity = 3, log = "You spent the whole night asking. A teacher, a baker, a bus driver, two parents of twins. By the end nobody was looking at your licence. It was the best night you'd had in a year." } },
+			{ label = "Ask about everyone else's lives", result = { charisma = 2, sanity = 3, log = "You spent the whole night asking. A teacher, a baker, a bus driver, two parents of twins. By the end nobody was looking at your license. It was the best night you'd had in a year." } },
 			{ label = "Tell the old stories", result = { charisma = 1, log = "You told the stories they wanted, the big raids, and they loved them. On the way home you wished you'd asked about the twins." } },
 			{ label = "Leave early", result = { sanity = -1, log = "You left after an hour. Your best friend from school texted, 'You looked lonely.' You were." } },
 		},
@@ -208,7 +208,7 @@ return K.worlds({
 		codex = "lx_hunter_academy",
 		choices = {
 			{ label = "Take her on", result = { charisma = 2, willpower = 1, sanity = 2, log = "She was terrible for a month and good by summer. By the end of the year she was correcting your knots. She sends you a message after every raid she comes back from, still, years later." } },
-			{ label = "Teach her one thing and send her on", result = { intelligence = 1, log = "You taught her the rope knot that holds a falling body, and told her to practise it a thousand times. She did. She told you so, years later, after a cave-in." } },
+			{ label = "Teach her one thing and send her on", result = { intelligence = 1, log = "You taught her the rope knot that holds a falling body, and told her to practice it a thousand times. She did. She told you so, years later, after a cave-in." } },
 			{ label = "Say no", result = { log = "She thanked you, very politely, and wrote a seventh name in her notebook." } },
 		},
 	},
@@ -238,7 +238,7 @@ return K.worlds({
 	{
 		id = "wl_hu_old_hunter", title = "The Old Hunter at the Branch", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 16, minYear = 6 },
-		text = "An old man in a coat with a faded guild patch sits on the bench outside the Association branch most mornings, telling first-year stories: paper licences, folding chairs, raids planned on the back of a menu. People mostly walk past. Today the bench is empty except for him.",
+		text = "An old man in a coat with a faded guild patch sits on the bench outside the Association branch most mornings, telling first-year stories: paper licenses, folding chairs, raids planned on the back of a menu. People mostly walk past. Today the bench is empty except for him.",
 		codex = "lx_history_founding",
 		choices = {
 			{ label = "Sit down and listen", result = { intelligence = 1, sanity = 2, log = "He told you about the gym that became a guild, and the friends in it, and the wall they're on now. He didn't cry. He just stopped, every so often, as if he'd come to a door." } },
@@ -281,9 +281,9 @@ return K.worlds({
 		},
 	},
 	{
-		id = "wl_hu_lost_licence", title = "Lost Licence", weight = 3, once = true, tags = { "people" },
+		id = "wl_hu_lost_licence", title = "Lost License", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 18, minYear = 2, form = HUNTERS, flags = LIC },
-		text = "Your licence went through the washing machine. It's now a soft white rectangle with a faint ghost of your face. The replacement counter at the branch wants a form, a fee, a photograph, and an explanation, in writing, of how it happened.",
+		text = "Your license went through the washing machine. It's now a soft white rectangle with a faint ghost of your face. The replacement counter at the branch wants a form, a fee, a photograph, and an explanation, in writing, of how it happened.",
 		codex = "lx_orgs_licence",
 		choices = {
 			{ label = "Write an honest explanation", result = { charisma = 1, sanity = 2, log = "'Washing machine, forty degrees, with a red sock,' you wrote. The clerk read it and laughed until she had to sit down. It's pinned up in the staff room, apparently, with eleven others." } },
@@ -293,7 +293,7 @@ return K.worlds({
 	{
 		id = "wl_hu_foreign_test", title = "The Test Again", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 18, minYear = 3, form = HUNTERS, flags = { "licensed" }, district = { "tokyo", "us_west", "new_york", "beijing", "mumbai" } },
-		text = "You've moved countries. Your rank and your licence are good here too. But the local branch asks every newcomer to sit its test on Gate law, with a written part and a practical, in a language you're still learning.",
+		text = "You've moved countries. Your rank and your license are good here too. But the local branch asks every newcomer to sit its test on Gate law, with a written part and a practical, in a language you're still learning.",
 		codex = "lx_orgs_international",
 		choices = {
 			{ label = "Study the law in the local language", clash = chk("intelligence", 2, 6, 3, "Gate law in a foreign language"),
@@ -332,12 +332,12 @@ return K.worlds({
 		},
 	},
 	{
-		id = "wl_hu_surveillance_badge", title = "The Grey Badge", weight = 3, once = true, tags = { "people" },
+		id = "wl_hu_surveillance_badge", title = "The Gray Badge", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 19, minYear = 4, form = HUNTERS, flags = LIC },
 		text = "A woman with a Surveillance Team badge sits down opposite you at the canteen. She isn't here for you, she says. She'd like to know whether you've ever seen a particular C-rank sell crystals at the back of the night market. She has a photograph. You have, in fact, seen him.",
 		codex = "lx_orgs_surveillance",
 		choices = {
-			{ label = "Tell her what you saw", result = { intelligence = 1, charisma = 1, log = "She wrote it down without comment and thanked you and paid for your soup. A month later the C-rank's licence was revoked. You hadn't liked him. You still felt strange about it." } },
+			{ label = "Tell her what you saw", result = { intelligence = 1, charisma = 1, log = "She wrote it down without comment and thanked you and paid for your soup. A month later the C-rank's license was revoked. You hadn't liked him. You still felt strange about it." } },
 			{ label = "Say you'd rather not say", result = { willpower = 1, log = "'That's allowed,' she said, and left you her card. You kept the card." } },
 		},
 	},

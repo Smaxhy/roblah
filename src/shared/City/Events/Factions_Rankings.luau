@@ -158,7 +158,7 @@ return {
 	{
 		id = "fc_rk_office_credit",
 		title = "Office Credit",
-		text = "Hana dropped your Office's credit a grade after one bad quarter. Clients are cancelling, and your Rep is sitting very quietly with the books.",
+		text = "Hana dropped your Office's credit a grade after one bad quarter. Clients are canceling, and your Rep is sitting very quietly with the books.",
 		weight = 10,
 		cooldown = 8,
 		tags = { "fixers", "fc_rank" },

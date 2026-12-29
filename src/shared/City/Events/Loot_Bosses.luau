@@ -221,7 +221,7 @@ return {
 				label = "Ask who paid",
 				hint = "Mental Strength check. Make her curious.",
 				clash = { stat = "mind", foe = "The Ivory Verdict's curiosity", coins = 3, base = 7, coinPower = 4 },
-				win = { book = "bl_book_verdict_notes", sanity = -2, codex = "bl_lore_verdict", log = "You talked her through your whole life. \"Nobody pays this much for someone this ordinary,\" she decided, tore up the contract, and left her duelling notebook as an apology." },
+				win = { book = "bl_book_verdict_notes", sanity = -2, codex = "bl_lore_verdict", log = "You talked her through your whole life. \"Nobody pays this much for someone this ordinary,\" she decided, tore up the contract, and left her dueling notebook as an apology." },
 				lose = { health = { -18, -10 }, cause = "Tested by the Ivory Verdict", log = "\"Let's see,\" she said, and tested you anyway." },
 			},
 			{

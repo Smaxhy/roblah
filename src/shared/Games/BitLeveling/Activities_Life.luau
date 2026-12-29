@@ -89,9 +89,9 @@ local DISTRICTS = {
 	{ "paris", "act.camera", "Riverside walk", "Bridges, book stalls and the big tower.", "You took the same photo of the tower nine times." },
 	{ "marseille", "act.wave", "Old Port boat trip", "Fishing boats and white cliffs.", "You rode a little boat out to the cliffs and back." },
 	{ "lyon", "act.coffee", "Food hall lunch", "Cheese, bread and sweet pink pastries.", "You ate a pink praline tart and wanted another." },
-	{ "berlin", "act.bike", "Wall art bike ride", "Bright paintings along an old wall.", "You rode past a kilometre of paintings and picked a favourite." },
+	{ "berlin", "act.bike", "Wall art bike ride", "Bright paintings along an old wall.", "You rode past a kilometer of paintings and picked a favorite." },
 	{ "munich", "act.leaf", "English Garden day", "A huge park with a river you can surf.", "You watched surfers ride a wave in the middle of a park." },
-	{ "hamburg", "act.wave", "Harbour ferry", "Ships, cranes and the river's wind.", "You rode the ferry and counted the giant ships." },
+	{ "hamburg", "act.wave", "Harbor ferry", "Ships, cranes and the river's wind.", "You rode the ferry and counted the giant ships." },
 	{ "moscow", "act.camera", "Metro station tour", "Stations like palaces, underground.", "You rode the metro just to see the next station." },
 	{ "st_petersburg", "act.map", "White nights walk", "The sun barely sets in summer.", "You walked by the canals at midnight, and it was still light." },
 	{ "vladivostok", "act.wave", "Bay bridge lookout", "Sea, ships and a giant bridge.", "You watched the ships pass under the bridge at sunset." },
@@ -134,7 +134,7 @@ add({ id = "ac_physio", category = "health", icon = "act.heal", name = "See a ph
 add({ id = "ac_morning_run", category = "health", icon = "act.run", name = "Morning runs", desc = "Laps of the park before the day starts.", minAge = 12, cooldown = 1,
 	result = { agility = { 1, 2 }, vitality = { 1, 3 }, log = { "You ran every morning, even in the rain.", "You beat your best lap by a whole minute." } } })
 add({ id = "ac_swim", category = "health", icon = "act.wave", name = "Swim laps", desc = "Chlorine and steady breathing.", minAge = 10, cooldown = 1,
-	result = { vitality = { 2, 3 }, agility = { 0, 1 }, log = "You swam a kilometre without stopping." } })
+	result = { vitality = { 2, 3 }, agility = { 0, 1 }, log = "You swam a kilometer without stopping." } })
 add({ id = "ac_yoga", category = "health", icon = "act.lotus", name = "Stretch and breathe class", desc = "Slow moves and deep breaths.", minAge = 14, cost = 1, cooldown = 1,
 	result = { [MP] = { 1, 2 }, agility = { 0, 1 }, log = "You touched your toes for the first time in years." } })
 add({ id = "ac_hike", category = "health", icon = "act.mountain", name = "Hike a mountain trail", desc = "Up early, up high, home tired.", minAge = 10, cooldown = 1,
@@ -142,10 +142,10 @@ add({ id = "ac_hike", category = "health", icon = "act.mountain", name = "Hike a
 add({ id = "ac_tai_chi", category = "health", icon = "act.lotus", name = "Tai chi in the park", desc = "Slow, steady moves with the morning group.", minAge = 45, cooldown = 1,
 	result = { [MP] = { 1, 2 }, vitality = { 1, 2 }, log = "The morning group nodded, and you were one of them." } })
 add({ id = "ac_seniors_walk", category = "health", icon = "act.walk", name = "Seniors' walking club", desc = "Brisk walks and very loud gossip.", minAge = 60, cooldown = 1,
-	result = { vitality = { 2, 4 }, charisma = { 0, 1 }, log = "You walked five kilometres and heard every story in the district." } })
+	result = { vitality = { 2, 4 }, charisma = { 0, 1 }, log = "You walked five kilometers and heard every story in the district." } })
 add({ id = "ac_5k", category = "health", icon = "act.medal", name = "Run a 5K race", desc = "Your first race with a number on.", minAge = 12, cooldown = 1, when = { notFlags = { "ac_5k" } }, result = { trigger = "acx_5k", log = "You entered a 5K." } })
-add({ id = "ac_half", category = "health", icon = "act.medal", name = "Run a half marathon", desc = "Twenty-one kilometres. Pace yourself.", minAge = 15, cooldown = 1, when = { flags = { "ac_5k" }, notFlags = { "ac_half" } }, result = { trigger = "acx_half", log = "You entered a half marathon." } })
-add({ id = "ac_marathon", category = "health", icon = "act.trophy", name = "Run a full marathon", desc = "Forty-two kilometres. The big one.", minAge = 18, cooldown = 1, when = { flags = { "ac_half" }, notFlags = { "ac_marathon" } }, result = { trigger = "acx_marathon", log = "You entered a marathon." } })
+add({ id = "ac_half", category = "health", icon = "act.medal", name = "Run a half marathon", desc = "Twenty-one kilometers. Pace yourself.", minAge = 15, cooldown = 1, when = { flags = { "ac_5k" }, notFlags = { "ac_half" } }, result = { trigger = "acx_half", log = "You entered a half marathon." } })
+add({ id = "ac_marathon", category = "health", icon = "act.trophy", name = "Run a full marathon", desc = "Forty-two kilometers. The big one.", minAge = 18, cooldown = 1, when = { flags = { "ac_half" }, notFlags = { "ac_marathon" } }, result = { trigger = "acx_marathon", log = "You entered a marathon." } })
 
 -- ── training, for anyone ──
 add({ id = "ac_gym", category = "training", icon = "act.dumbbell", name = "Join a gym", desc = "Weights, mirrors and loud music.", minAge = 16, cost = 1, cooldown = 1, when = { form = "human" },

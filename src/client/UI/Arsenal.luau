@@ -610,7 +610,7 @@ local function wearTile(parent: Instance, item: any?, slotName: string, order: n
 		end
 		Kit.text({ Text = Format.escape(effect), FontFace = F.uiMedium, TextSize = 12, TextColor3 = if dim then C.faint elseif item.synergyOn then C.accentHi else C.sub, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 3, ZIndex = 3, Parent = tile })
 	else
-		Kit.text({ Text = "Gates, chests, the Jeweller and quests.", FontFace = F.serifItalic, TextSize = 12, TextColor3 = C.faint, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, LayoutOrder = 2, ZIndex = 3, Parent = tile })
+		Kit.text({ Text = "Gates, chests, the Jeweler and quests.", FontFace = F.serifItalic, TextSize = 12, TextColor3 = C.faint, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, LayoutOrder = 2, ZIndex = 3, Parent = tile })
 	end
 	if note then
 		Kit.text({ Text = note, FontFace = F.displayMed, TextSize = 12, TextColor3 = noteColor or C.faint, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, LayoutOrder = 4, ZIndex = 3, Parent = tile })
@@ -711,7 +711,7 @@ function Arsenal.wearing(ctx, content: Instance, refresh, layer: Instance, nextO
 	end
 	-- (the empty places in one line, not a box each)
 	if #bare > 0 then
-		Kit.text({ Name = "Bare", Text = "Nothing on: " .. table.concat(bare, ", ") .. ". Gates, chests, the Jeweller and quests have them.", FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+		Kit.text({ Name = "Bare", Text = "Nothing on: " .. table.concat(bare, ", ") .. ". Gates, chests, the Jeweler and quests have them.", FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
 	end
 	-- the archetype's synergies
 	for _, syn in W.synergies or {} do
@@ -737,7 +737,7 @@ function Arsenal.wearing(ctx, content: Instance, refresh, layer: Instance, nextO
 	local wr = W.wardrobe or {}
 	heading(content, string.format("Wardrobe  ·  %d of %d", #wr, W.wardrobeMax or 60), nextOrder())
 	if #wr == 0 then
-		Kit.text({ Text = "What you find, buy or take off waits here. Wear it, or sell it to the Jeweller.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+		Kit.text({ Text = "What you find, buy or take off waits here. Wear it, or sell it to the Jeweler.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
 	else
 		local list = table.clone(wr)
 		-- best first: grade (the letters don't sort, so by number), then rarity, then name
@@ -769,7 +769,7 @@ function Arsenal.wearing(ctx, content: Instance, refresh, layer: Instance, nextO
 	-- the Jeweller, and where wearables come from
 	local jb = Kit.button({
 		name = "OpenJeweller",
-		text = "Visit the Jeweller",
+		text = "Visit the Jeweler",
 		style = "primary",
 		size = UDim2.new(1, 0, 0, 40),
 		order = nextOrder(),
@@ -786,7 +786,7 @@ end
 -- the Jeweller: ten pieces this year (best first), what they cost, and the odds
 function Arsenal.jeweller(ctx, layer: Instance, after)
 	local Sheets = require(script.Parent.Sheets) :: any
-	local sheet = Sheets.open(layer, "Jeweller", nil, { tall = true, wide = true })
+	local sheet = Sheets.open(layer, "Jeweler", nil, { tall = true, wide = true })
 	local function fill()
 		clear(sheet.content)
 		local life = ctx.state.life

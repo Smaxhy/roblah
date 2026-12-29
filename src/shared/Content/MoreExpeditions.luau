@@ -59,7 +59,7 @@ return {
 				choices = {
 					{ label = "Relight the lanterns one by one", hint = "Temperance clash.", clash = { stat = "temperance", foe = "Wet wicks and cold hands", coins = 2, base = 4, coinPower = 3 }, winNext = "mint", loseNext = "dark", win = { log = "{champion} trimmed and relit every lantern on the Row, and the drowned street glowed gold behind {crew}." }, lose = { sanity = -2, log = "The third lantern hissed out in {champion}'s hands. Up ahead, in the dark, something turned toward {crew}." } },
 					{ label = "Swim the Row in the dark", hint = "Needs nerve.", requires = { min = { prudence = 40 } }, next = "mint", result = { sanity = -3, log = "Counting doorways by touch, {crew} swam the whole Row without a light: once for left, twice for down, three times for still." } },
-					{ label = "Climb back up the rope", ["end"] = "retreat", result = { sanity = -2, log = "In the end, {crew} climbed back up into the grey morning. On the pier, the ropes kept twitching." } },
+					{ label = "Climb back up the rope", ["end"] = "retreat", result = { sanity = -2, log = "In the end, {crew} climbed back up into the gray morning. On the pier, the ropes kept twitching." } },
 				},
 			},
 			tramcut = {
@@ -86,7 +86,7 @@ return {
 				choices = {
 					{ label = "Rope all three together and bring them up", result = { sanity = 3, log = "Roped together, the three divers followed {crew} back up the Row, one lantern at a time." } },
 					{ label = "Carry the diver with the broken leg", hint = "Needs a strong back.", requires = { min = { fortitude = 50 } }, result = { fortitude = { -3, -1 }, justice = { 1, 2 }, setFlags = { "carried_a_lantern_home" }, log = "All the way up the Row, {crew} carried the diver with the broken leg, and the whole Guild pier went quiet to watch you come in." } },
-					{ label = "Fill a sack with Mint silver first", hint = "Fortitude clash. The ceiling is groaning.", clash = { stat = "fortitude", foe = "The settling ceiling", coins = 2, base = 5, coinPower = 3 }, winEnd = "success", loseEnd = "fail", win = { wage = { 40, 90 }, log = "{champion} hauled a sack of old Mint silver up behind the divers. The Guild pretended not to see." }, lose = { fortitude = { -8, -3 }, log = "The ceiling came down in a slow grey cloud. Everyone got out, but the Guild does not pay crews who stop to fill their pockets, and {crew} came home with nothing.", cause = "Caught under the Mint ceiling" } },
+					{ label = "Fill a sack with Mint silver first", hint = "Fortitude clash. The ceiling is groaning.", clash = { stat = "fortitude", foe = "The settling ceiling", coins = 2, base = 5, coinPower = 3 }, winEnd = "success", loseEnd = "fail", win = { wage = { 40, 90 }, log = "{champion} hauled a sack of old Mint silver up behind the divers. The Guild pretended not to see." }, lose = { fortitude = { -8, -3 }, log = "The ceiling came down in a slow gray cloud. Everyone got out, but the Guild does not pay crews who stop to fill their pockets, and {crew} came home with nothing.", cause = "Caught under the Mint ceiling" } },
 				},
 			},
 		},
@@ -684,7 +684,7 @@ return {
 			},
 			grazers = {
 				title = "The Grazers",
-				text = "In the channel between the wild islands, the slow shapes rise to the surface: fish as big as tram cars, grey and gentle, with eyes like old coins. The islanders call them grazers. They are eating the kelp one island at a time, and they don't seem to mind you at all.",
+				text = "In the channel between the wild islands, the slow shapes rise to the surface: fish as big as tram cars, gray and gentle, with eyes like old coins. The islanders call them grazers. They are eating the kelp one island at a time, and they don't seem to mind you at all.",
 				tone = "strange",
 				choices = {
 					{ label = "Lie on the kelp and watch them", next = "feast", result = { sanity = 6, log = "Stretched out on the warm kelp, {crew} watched the grazers drift past, close enough to hear them breathe." } },
@@ -702,7 +702,7 @@ return {
 			},
 			squall = {
 				title = "The Squall",
-				text = "The squall comes across the lagoon in a grey wall of rain. The islands heave, the kelp bridges snap one by one, and lantern rafts spin off into the dark. Somewhere behind the rain, Weedwater Halt is ringing the last call.",
+				text = "The squall comes across the lagoon in a gray wall of rain. The islands heave, the kelp bridges snap one by one, and lantern rafts spin off into the dark. Somewhere behind the rain, Weedwater Halt is ringing the last call.",
 				tone = "danger",
 				choices = {
 					{ label = "Run for the halt", hint = "Fortitude clash.", clash = { stat = "fortitude", foe = "The squall", coins = 2, base = 5, coinPower = 3 }, winEnd = "success", loseEnd = "fail", win = { log = "{champion} led the way across the heaving kelp, and {crew} dove through the car doors just before they sealed." }, lose = { fortitude = { -6, -2 }, sanity = -2, log = "The car left without {crew}. You spent the night under an upturned raft, soaked through, listening to the storm.", cause = "Lost in the Weedwater squall" } },

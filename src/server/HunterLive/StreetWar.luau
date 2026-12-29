@@ -10,7 +10,7 @@ local episodes={
      reveal="Run NORTH. Mira erased the last word to lead the crowd into the river. She is coming for the recording.",
      ending="Your brother was the dispatcher. His last call went to Hunter HQ. Someone there sold the evacuation route."},
     {name="The Badge Market",mark="hq_entrance",mode="hunt",enemy="ashen_lycan",escort="dragonkin_knight",class="assassin",leader="Chief Auditor Ryu",tone="thorn",
-     opening="The rescue team at HQ wears your guild colours. Their badges belong to dead Hunters. Stop the three couriers.",
+     opening="The rescue team at HQ wears your guild colors. Their badges belong to dead Hunters. Stop the three couriers.",
      reveal="Ryu bought the badges and copied your family's voices. He is burning the original dispatch tapes.",
      ending="One tape survives. Your brother is alive. He stayed behind to close a gate under the school."},
     {name="The Ninth Bell",mark="school",mode="seal",enemy="magma_golem",escort="inferno_elemental",class="fighter",leader="Seo, Keeper of the Bell",tone="tide",
@@ -325,7 +325,7 @@ end
             ev.nextTell=now+1
             ev.objective=objective(ev)
             ev.marks={ev.point}
-            local line=if now<ev.wake then "Rally in "..math.ceil(ev.wake-now).."s" elseif not ev.awake then "Rally to start the defence" else ev.objective
+            local line=if now<ev.wake then "Rally in "..math.ceil(ev.wake-now).."s" elseif not ev.awake then "Rally to start the defense" else ev.objective
             if ev.chief then line..=" • "..math.ceil(100*ev.chief.hum.Health/ev.chief.hum.MaxHealth).."%" end
             if ev.evac then line="Save a block! Stand here • "..math.ceil(3-ev.savedTime).."s" end
             broadcast(ev,{id=ev.id,chapter=ev.chapter,title=ev.title,line=line,sub=ev.sub,point=ev.evac or ev.point,rescue=ev.evac~=nil,

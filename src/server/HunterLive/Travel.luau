@@ -22,8 +22,8 @@ Travel.REST = 6 -- seconds out of the fight before a taxi stops for you
 Travel.STOPS = {
 	{ id = "gate", name = "The nearest Gate", line = "Straight to one you can go into, near your rank." },
 	{ id = "home", name = "Home", line = "The street in front of your home." },
-	{ id = "ferry", name = "Ferry Harbour", line = "The relief boats, the crossing times, the old radio.", mark = "ferry_harbor" },
-	{ id = "hq", name = "Hunter HQ", line = "The Association: licences, ranks and the Gate board.", mark = "hq_entrance" },
+	{ id = "ferry", name = "Ferry Harbor", line = "The relief boats, the crossing times, the old radio.", mark = "ferry_harbor" },
+	{ id = "hq", name = "Hunter HQ", line = "The Association: licenses, ranks and the Gate board.", mark = "hq_entrance" },
 	{ id = "plaza", name = "The Plaza", line = "The big square and the news screen.", mark = "plaza", snap = true },
 	{ id = "market", name = "Market Street", line = "Stalls, the weaponsmith's forge and the auction.", mark = "market_gate", snap = true },
 	{ id = "guild", name = "Guild Quarter", line = "Guild towers, crests and banners.", district = "guild" },
@@ -167,7 +167,7 @@ function Travel.install(L: any)
 		pcall(function()
 			player:RequestStreamAroundAsync(spot, 3)
 		end)
-		if player.Character~=ch or not walking[player] or (L.busy and L.busy(player)) then return {ok=false,error="Trip cancelled."} end
+		if player.Character~=ch or not walking[player] or (L.busy and L.busy(player)) then return {ok=false,error="Trip canceled."} end
         last[player] = os.clock()
         -- (on the pavement, facing the way you were facing; a home's stop faces the road)
 		local look = if stop.id == "home" and home then home.LookVector else root.CFrame.LookVector

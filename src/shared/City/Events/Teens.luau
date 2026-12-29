@@ -829,7 +829,7 @@ return {
 		id = "tn_h_train_tin",
 		title = "The Train Tin",
 		art = "home",
-		text = "There's a tin on the top shelf labelled TRAIN. Tonight it's open on the table, and your aunt is counting it again.",
+		text = "There's a tin on the top shelf labeled TRAIN. Tonight it's open on the table, and your aunt is counting it again.",
 		dialogue = {
 			{ who = "Aunt Vesna", line = "District 11 has drones on every corner. Nobody gets swept in District 11." },
 			{ who = "{mother}", line = "Is the roof leaking again, or is that the neighbors?" },

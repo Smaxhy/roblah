@@ -27,7 +27,7 @@ add(A.arc({
 		rivalNote = { { "@won", "'Kept running. Good. So would I.'" }, { "@stopped", "'Stopped for me. I still don't know why.'" }, "'Watch this one.'" },
 	},
 	endings = {
-		arms = { "Maru and {first} raced 400 metres once a year for the rest of their lives. Nobody else was allowed to win.", fate = "fate_rival_arms" },
+		arms = { "Maru and {first} raced 400 meters once a year for the rest of their lives. Nobody else was allowed to win.", fate = "fate_rival_arms" },
 		respect = { "Maru and {first} nodded to each other across rooms for forty years. Each knew the other's scores by heart." },
 		enemy = { "Maru never spoke to {first} again. Each kept the other's scores anyway.", fate = "fate_rival_enemy" },
 	},
@@ -36,10 +36,10 @@ add(A.arc({
 			text = "You got 95. The best mark you've ever had. Maru, one desk over, got 96, and slides the paper across so you can see it properly. Again.",
 			choices = {
 				{ "'Next time, it's mine.'", { intelligence = 1, willpower = 1, setFlags = { "@chase" }, next = { "2", 1 }, log = "Maru wrote 'next time' on a scrap of paper and pinned it inside the desk lid. You saw it there all year." } },
-				{ "Laugh, and shake Maru's hand", { charisma = 1, sanity = 2, setFlags = { "@laugh" }, next = { "2", 1 }, log = "Maru looked confused, then shook. 'You're supposed to be cross,' Maru said. 'I've been practising my face.'" } },
+				{ "Laugh, and shake Maru's hand", { charisma = 1, sanity = 2, setFlags = { "@laugh" }, next = { "2", 1 }, log = "Maru looked confused, then shook. 'You're supposed to be cross,' Maru said. 'I've been practicing my face.'" } },
 			} },
 		{ key = "2", title = "The Last Bend", art = "school",
-			text = "Sports day, the 400 metres. By the last bend there are two of you left: you, and of course Maru, one stride ahead. Then Maru's foot catches the line, and Maru goes down hard.",
+			text = "Sports day, the 400 meters. By the last bend there are two of you left: you, and of course Maru, one stride ahead. Then Maru's foot catches the line, and Maru goes down hard.",
 			choices = {
 				{ "Keep running. Win.", { agility = 1, setFlags = { "@won" }, next = { "3", 2 }, log = "First place. Your first win over Maru, ever. Maru limped in fourth and looked at you for a long moment, and nodded." } },
 				{ "Stop. Pull Maru up.", { charisma = 1, sanity = 2, setFlags = { "@stopped" }, next = { "3", 2 }, log = "You both came last. Maru's knee was green for a week. 'Why did you do that?' Maru said. You didn't have a good answer." } },
@@ -64,7 +64,7 @@ add(A.arc({
 				{ "Speak up for Maru", { charisma = -1, willpower = 2, setFlags = { "@stood" }, next = { "6a", 2 }, log = "It cost you a friend and a good reference. Maru found out it was you from a third person, a month late." } },
 				{ "Stay out of it", { money = 1, setFlags = { "@away" }, next = { "6b", 3 }, log = "Maru lost the job. You kept your friend. You were surprised how little you enjoyed it." } },
 			} },
-		{ key = "6a", title = "400 Metres", art = "school", when = { minAge = 22 },
+		{ key = "6a", title = "400 Meters", art = "school", when = { minAge = 22 },
 			text = "Maru is on your doorstep with two pairs of running shoes. 'Sports day. You {rivalRace}. We never did find out who was faster.' The old school track is five minutes away. It's raining.",
 			choices = {
 				{ "Race, flat out", clash = chk("agility", 2, 5, 3, "Maru, in the rain"),
@@ -92,12 +92,12 @@ add(A.arc({
 	},
 	endings = {
 		kid = { "{first} wrote one letter a month to Sol's family for fifty years. Most were about nothing. All of them were kept.", fate = "fate_letters" },
-		box = { "{first} and Sol read forty years of letters out loud on a harbour wall, and laughed at how young they'd been." },
+		box = { "{first} and Sol read forty years of letters out loud on a harbor wall, and laughed at how young they'd been." },
 		late = { "{first} and Sol lost years to one unopened letter, and were glad of the years they got back." },
 	},
 	beats = {
 		{ key = "1", title = "The Moving Van", art = "street",
-			text = "Sol, your best friend since you were six, is moving to a harbour town six hours away. The van is running. Sol holds out a book of stamps. 'One letter a month. Promise.'",
+			text = "Sol, your best friend since you were six, is moving to a harbor town six hours away. The van is running. Sol holds out a book of stamps. 'One letter a month. Promise.'",
 			choices = {
 				{ "'One a month. I promise.'", { willpower = 1, setFlags = { "@promised" }, next = { "2", 1 }, log = "You shook on it. Sol's little brother shook on it too, though nobody had asked him." } },
 				{ "'I'll write when there's news.'", { charisma = 1, setFlags = { "@loose" }, next = { "2", 1 }, log = "'There's always news,' Sol said, and gave you the stamps anyway. The van turned the corner." } },
@@ -127,10 +127,10 @@ add(A.arc({
 				{ "Draw Sol a new crab", { charisma = 1, setFlags = { "@newcrab" }, next = { "6", 9 }, log = "Yours had seven legs. Sol hung it by the till, next to a copy of the first one. Sol had kept a copy all along." } },
 			} },
 		{ key = "6", title = "A Child's Handwriting", art = "apartment", when = { minAge = 30 },
-			text = "A letter from the harbour in wobbly pencil. 'Sol says you write the best letters about nothing. Sol says you once sent {solNews}. Can I have one? I am seven.' It's from Sol's nephew.",
+			text = "A letter from the harbor in wobbly pencil. 'Sol says you write the best letters about nothing. Sol says you once sent {solNews}. Can I have one? I am seven.' It's from Sol's nephew.",
 			choices = {
 				{ "Write to the kid, every month", { sanity = 5, ending = "kid", log = "You started with the bus driver. He has a new hat. Some things you don't need to make up." } },
-				{ "Take the shoebox to the harbour", { sanity = 4, charisma = 1, ending = "box", log = "You and Sol read them out on the harbour wall till it got dark. The nephew fell asleep at 'MORE HAT'." } },
+				{ "Take the shoebox to the harbor", { sanity = 4, charisma = 1, ending = "box", log = "You and Sol read them out on the harbor wall till it got dark. The nephew fell asleep at 'MORE HAT'." } },
 				{ "Open the old letter, and go", req = { flags = { "@gap" } }, { sanity = 5, ending = "late", log = "'Are you cross with me?' it said. You carried it six hours and handed it over. Sol read it, and laughed, and cried." } },
 			} },
 	},
@@ -168,7 +168,7 @@ add(A.arc({
 				{ "'Keep it. Buy better armor.'", { willpower = 1, setFlags = { "@refused" }, next = { "4", 1 }, log = "Nari bought the armor. And then, the sneak, paid your fees anyway, straight to the office." } },
 			} },
 		{ key = "4", title = "The Hospital Chair", art = "clinic",
-			text = "A raid went wrong. Nari has a broken arm and is fine. Two of the team are not coming back. Nari won't talk to the guild's counsellor or to your aunt. There's a chair by the bed.",
+			text = "A raid went wrong. Nari has a broken arm and is fine. Two of the team are not coming back. Nari won't talk to the guild's counselor or to your aunt. There's a chair by the bed.",
 			choices = {
 				{ "Sit. Say nothing. Stay all night.", { sanity = -1, willpower = 1, setFlags = { "@stayed" }, next = { "5", 1 }, log = "Around four, Nari said, 'They had a dog.' You said, 'We'll go and see about the dog.' You did, too." } },
 				{ "'Tell me their names.'", { charisma = 1, setFlags = { "@names" }, next = { "5", 1 }, log = "Nari told you their names, and then everything else, until the tea trolley came round. You remember all of it." } },
@@ -192,7 +192,7 @@ add(A.arc({
 			choices = {
 				{ "'Keep the socks. Come home often.'", { sanity = 5, ending = "anchor", log = "Nari kept the socks. Nari came home every Sunday the Gates allowed, for thirty years." } },
 				{ "Tell Nari what you want for yourself", { sanity = 4, intelligence = 1, ending = "own", log = "Nari listened to all of it, and then said, 'So do that. I'll pack YOUR bag.' It was a terrible packing job." } },
-				{ "Shake hands at the door", req = { flags = { "@quiet" } }, { sanity = 1, ending = "apart", log = "You shook hands, like neighbours. The room was very tidy afterwards. You had always wanted it tidy." } },
+				{ "Shake hands at the door", req = { flags = { "@quiet" } }, { sanity = 1, ending = "apart", log = "You shook hands, like neighbors. The room was very tidy afterwards. You had always wanted it tidy." } },
 			} },
 	},
 	after = {
@@ -213,7 +213,7 @@ add(A.arc({
 	endings = {
 		rounds = { "{first} did Mr Eom's rounds for forty years: the bins, the bulbs, and walking the small ones to school.", fate = "fate_lost" },
 		wall = { "'ONE MORE' is painted on a car park wall behind {first}'s old building. Four people know what it means." },
-		cho = { "Dan drives a rescue van at Gate sites now. Dan says it's because of a caretaker, and a neighbour who told the truth." },
+		cho = { "Dan drives a rescue van at Gate sites now. Dan says it's because of a caretaker, and a neighbor who told the truth." },
 	},
 	beats = {
 		{ key = "1", title = "The Closed Gate", art = "street",

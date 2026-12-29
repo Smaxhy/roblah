@@ -169,7 +169,7 @@ local function titleView(h, life: boolean)
 		kinds += 1
 	end
 	check(view ~= nil and view.ImageTransparency == 0 and #parts > 40, "somebody stands before it (" .. #parts .. " pieces)")
-	check(if life then kinds > 4 else kinds == 2, if life then "your own Hunter, in their colours" else "nobody yet: one even dark shape, with a rim of light (" .. kinds .. " colours)")
+	check(if life then kinds > 4 else kinds == 2, if life then "your own Hunter, in their colors" else "nobody yet: one even dark shape, with a rim of light (" .. kinds .. " colors)")
 	local was = {}
 	for i, p in parts do
 		was[i] = p.CFrame.Position
@@ -239,7 +239,7 @@ EXPECT.hud = function(h)
 end
 EXPECT["hunter-hud"] = function(h)
 	if HUNTER then
-		check(#named(h, "RankBadge") > 0, "the HUD wears the licence's rank badge")
+		check(#named(h, "RankBadge") > 0, "the HUD wears the license's rank badge")
 	end
 end
 -- THE COMBAT HUD (client/UI/CombatHud.luau), fed by client/CombatDemo's scenes: what a Hunter
@@ -612,7 +612,7 @@ local function fightView(h, kind: string, wayOut: string)
 	end
 	check(h.has("Incoming"), "the foe's next move shows ahead (INCOMING)")
 	check(h.has("Hp"), "the foe's Health bar")
-	check(fv ~= nil and #textsIn(h.realOf[fv] or fv, "^YOU$") == 1, "you are labelled YOU")
+	check(fv ~= nil and #textsIn(h.realOf[fv] or fv, "^YOU$") == 1, "you are labeled YOU")
 	noOldWords(h, fv)
 	return fv
 end
@@ -621,7 +621,7 @@ EXPECT.battle = function(h)
 		local fv = fightView(h, "boss fight", "flee")
 		check(h.has("Act_order"), "with a party, ORDERS")
 		check(#withAttr(h, "Ally", true) >= 2, "the party stands in the fight (allies)")
-		check(#texts(h, "^ALLY$") >= 2, "and each ally is labelled ALLY")
+		check(#texts(h, "^ALLY$") >= 2, "and each ally is labeled ALLY")
 		check(#named(h, "PhaseMark") > 0, "the boss's phases are marked on its Health bar")
 		check(fv ~= nil and under(h.realOf[fv], "GateSlot") ~= nil, "the boss's Gate badge is by its name")
 		return
@@ -667,7 +667,7 @@ EXPECT["battle-orders"] = function(h)
 end
 local function timingBar(h)
 	check(h.has("Timing"), "the timing bar is up")
-	check(h.has("Zone") and h.has("Sweet") and h.has("Marker"), "a bright zone, a dead centre and a moving marker")
+	check(h.has("Zone") and h.has("Sweet") and h.has("Marker"), "a bright zone, a dead center and a moving marker")
 	check(h.has("TapArea"), "the whole bar is a tap target")
 end
 EXPECT["battle-timing"] = timingBar

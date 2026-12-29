@@ -41,7 +41,7 @@ add({ id = "ac_forge_orders", category = "work", icon = "act.hammer", name = "Ta
 add({ id = "ac_clerk_apply", category = "work", icon = "act.stamp", name = "Association internship", desc = "Every Gate needs paperwork. Start at the desk.", minAge = 18, maxAge = 35, cooldown = 1, when = { notFlags = { "ac_clerk", "ac_clerk_done" } }, result = { trigger = "acx_clerk_apply", log = "You applied at the Association branch." } })
 add({ id = "ac_clerk_work", category = "work", icon = "act.stamp", name = "Clerk shifts", desc = "Files, stamps and Hunters in a hurry.", minAge = 18, cooldown = 1, when = { flags = { "ac_clerk" }, notFlags = { "ac_clerk_done" } }, result = { trigger = "acx_clerk_work", log = "You worked the clerk's desk." } })
 add({ id = "ac_clerk_favour", category = "work", icon = "act.ring", name = "Fix the branch's mistake", desc = "A filing error only you have spotted.", minAge = 18, cooldown = 1, when = { flags = { "ac_clerk", "ac_clerk_noticed" }, notFlags = { "ac_clerk_done" } }, result = { trigger = "acx_clerk_favour", log = "You looked into a mistake in the logs." } })
-add({ id = "ac_clerk_desk", category = "work", icon = "act.stamp", name = "Run the licence desk", desc = "The branch trusts you with its busiest desk.", minAge = 18, cooldown = 1, when = { flags = { "ac_clerk_done" } },
+add({ id = "ac_clerk_desk", category = "work", icon = "act.stamp", name = "Run the license desk", desc = "The branch trusts you with its busiest desk.", minAge = 18, cooldown = 1, when = { flags = { "ac_clerk_done" } },
 	result = { money = { 2, 4 }, intelligence = { 0, 1 }, charisma = { 0, 1 }, log = "You licensed a nervous new E-rank and told them they'd be fine." } })
 
 -- ── a guild's intern ──

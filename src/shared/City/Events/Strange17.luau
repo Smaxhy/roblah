@@ -75,7 +75,7 @@ return {
 		cooldown = 20,
 		tags = { "strange" },
 		when = { minAge = 16 },
-		text = "A Nest greenhouse has been selling cuttings of a prize flower, and a cutting found its way to your street. It's taller than you now, and it smiles. The neighbourhood cats have gone missing one by one, then come back, very well fed and very nervous.",
+		text = "A Nest greenhouse has been selling cuttings of a prize flower, and a cutting found its way to your street. It's taller than you now, and it smiles. The neighborhood cats have gone missing one by one, then come back, very well fed and very nervous.",
 		choices = {
 			{ label = "Dig it up", clash = fight("strength", "The Smiling Bloom", "smiling_bloom", 3, 7, 3), win = { strength = 2, sanity = 3, renown = 5, log = "It didn't like being dug up. You didn't like digging. The roots went down further than the building does." }, lose = { health = { -12, -6 }, log = "It smiled wider and you found yourself on your back in the soil. You'll try again with a bigger shovel." } },
 			{ label = "Water it and see what happens", result = { luck = 2, sanity = -2, log = "It loved the water. It smiled at you every morning after that, and it never did anything to you. You're not sure that's better." } },

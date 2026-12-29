@@ -29,8 +29,8 @@ return C.join(
 						result = { charisma = 1, setFlags = { "hc_07_kestrel" }, next = "raid", log = "Areum handed out hand-warmers at the tape like it was a school trip. Hyeongjun wasn't there. He'd said he didn't want to see the sleeping bags." },
 					},
 					{
-						label = "Sign for it under your own licence",
-						result = { setFlags = { "hc_07_party" }, next = "raid", log = "You signed for the raid on your own licence. Areum met you at the tape anyway, with a bag of hand-warmers and a face that hadn't slept." },
+						label = "Sign for it under your own license",
+						result = { setFlags = { "hc_07_party" }, next = "raid", log = "You signed for the raid on your own license. Areum met you at the tape anyway, with a bag of hand-warmers and a face that hadn't slept." },
 					},
 					{
 						label = "Ask Ujin to sit this one out",
@@ -133,7 +133,7 @@ return C.join(
 		when = { flags = { "met_" .. UJIN }, notFlags = { "gone_" .. UJIN, "hc_07_ujin_out" } },
 		text = "Ujin is in hospital, his leg in a frame: the ice gave way under him in the second hall while he held the bears off the sleeping bags. He says he's fine. The Healers say six months before he can hold a shield again. He's already asked whether you'll wait for him.",
 		choices = {
-			{ label = "Visit him every week", result = { sanity = 2, setFlags = { "hc_ujin_waited", "close_" .. UJIN }, log = "You went every week. He beat you at chess every single time and pretended he hadn't been practising." } },
+			{ label = "Visit him every week", result = { sanity = 2, setFlags = { "hc_ujin_waited", "close_" .. UJIN }, log = "You went every week. He beat you at chess every single time and pretended he hadn't been practicing." } },
 			{
 				label = "Pay for the best Healer in the city",
 				hint = "40 million won.",

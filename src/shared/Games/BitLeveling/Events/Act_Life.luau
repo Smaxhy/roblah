@@ -57,7 +57,7 @@ return {
 			{ label = "Play your own song", clash = { stat = "charisma", foe = "Busy people", coins = 2, base = 3, coinPower = 2 },
 				win = { charisma = 1, money = { 0, 1 }, setFlags = { "ac_busk_fans" }, log = "A crowd stopped, and someone asked when you'd be back." },
 				lose = { charisma = 1, log = "A dog listened. Only the dog." } },
-			{ label = "Play crowd favourites", result = { money = 1, charisma = 1, log = "Everyone sang along to the chorus." } },
+			{ label = "Play crowd favorites", result = { money = 1, charisma = 1, log = "Everyone sang along to the chorus." } },
 			{ label = "Duet with another busker", result = { charisma = 1, meet = { text = "a busker who shared your corner" }, log = "You harmonised with a stranger, and now you're friends." } },
 		} },
 	{ id = "acx_gig", title = "Gig Night", text = "A small venue, forty people, and your name on a poster.", weight = 0,
@@ -97,21 +97,21 @@ return {
 	-- ── races ──
 	{ id = "acx_5k", title = "Race Day: 5K", text = "A paper number pinned to your shirt. Go.", weight = 0,
 		choices = {
-			{ label = "Start fast", clash = { stat = "agility", foe = "Five kilometres", coins = 2, base = 3, coinPower = 2 },
+			{ label = "Start fast", clash = { stat = "agility", foe = "Five kilometers", coins = 2, base = 3, coinPower = 2 },
 				win = { agility = 1, vitality = 2, setFlags = { "ac_5k" }, log = "You finished in the top twenty." },
 				lose = { vitality = 1, setFlags = { "ac_5k" }, log = "You started too fast and walked a bit, but you finished." } },
 			{ label = "Run with a friend", result = { charisma = 1, vitality = 1, setFlags = { "ac_5k" }, log = "You and a friend crossed the line holding hands up." } },
 		} },
-	{ id = "acx_half", title = "Race Day: Half Marathon", text = "Twenty-one kilometres. The hills come at the end.", weight = 0,
+	{ id = "acx_half", title = "Race Day: Half Marathon", text = "Twenty-one kilometers. The hills come at the end.", weight = 0,
 		choices = {
 			{ label = "Pace yourself", clash = { stat = MP, foe = "The long middle", coins = 2, base = 4, coinPower = 2 },
 				win = { vitality = 3, [MP] = 1, setFlags = { "ac_half" }, log = "Steady all the way, and a strong finish." },
-				lose = { vitality = 1, log = "You stopped at sixteen kilometres. Next year." } },
+				lose = { vitality = 1, log = "You stopped at sixteen kilometers. Next year." } },
 			{ label = "Attack the hills", clash = { stat = "agility", foe = "The hills", coins = 2, base = 4, coinPower = 2 },
 				win = { agility = 1, vitality = 2, setFlags = { "ac_half" }, log = "You passed fifty people on the last hill." },
 				lose = { vitality = 1, log = "The hills won this year." } },
 		} },
-	{ id = "acx_marathon", title = "Race Day: Marathon", text = "Forty-two kilometres. The whole city is cheering.", weight = 0,
+	{ id = "acx_marathon", title = "Race Day: Marathon", text = "Forty-two kilometers. The whole city is cheering.", weight = 0,
 		choices = {
 			{ label = "Steady all the way", hint = "Finish, and earn a perk.", clash = { stat = MP, foe = "The wall at 30K", coins = 2, base = 5, coinPower = 2 },
 				win = { vitality = 4, setFlags = { "ac_marathon" }, addTrait = "ac_perk_runner", log = "You crossed the line and cried, and so did your family." },
@@ -166,7 +166,7 @@ return {
 		} },
 	{ id = "acx_shop_regulars", title = "The Regulars", text = "The same faces every morning. Each one has a story.", weight = 0,
 		choices = {
-			{ label = "Learn every name", result = { charisma = 2, setFlags = { "ac_shop_known" }, meet = { text = "a regular at your shop", bond = 45 }, log = "You know every regular's name, and their favourite." } },
+			{ label = "Learn every name", result = { charisma = 2, setFlags = { "ac_shop_known" }, meet = { text = "a regular at your shop", bond = 45 }, log = "You know every regular's name, and their favorite." } },
 			{ label = "Start a little club", result = { charisma = 1, [MP] = 1, setFlags = { "ac_shop_known" }, log = "Your shop's Thursday club has twelve members and a waiting list." } },
 			{ label = "Keep to yourself", result = { [MP] = 1, log = "Quiet suits you. The regulars like it too." } },
 		} },

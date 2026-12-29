@@ -24,7 +24,7 @@ local LifeStrip = {}
 LifeStrip.ROW_H = 38 -- a phone's
 LifeStrip.WIDE_H = 48 -- the left panel's
 
-local PARENTS = { mother = "Mum", father = "Dad", parent = "Parent" }
+local PARENTS = { mother = "Mom", father = "Dad", parent = "Parent" }
 
 local function count(n: number, one: string, many: string): string
 	return if n == 1 then "1 " .. one else string.format("%d %s", n, many)

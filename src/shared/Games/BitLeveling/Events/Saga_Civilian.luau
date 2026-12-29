@@ -128,7 +128,7 @@ return {
 			{
 				label = "Publish it with the families' names",
 				requires = { flags = { "sgrep_families" } },
-				result = { charisma = 2, setFlags = { "sgrep_out" }, schedule = { event = "sg_rep_06", inYears = 1 }, log = "Nine names, nine photographs. Nobody could call it a rumour after that." },
+				result = { charisma = 2, setFlags = { "sgrep_out" }, schedule = { event = "sg_rep_06", inYears = 1 }, log = "Nine names, nine photographs. Nobody could call it a rumor after that." },
 			},
 			{ label = "Put it online yourself; let it spread", hint = "Slower. Nobody can kill a story that's everywhere.", result = { charisma = 1, sanity = -3, setFlags = { "sgrep_out" }, schedule = { event = "sg_rep_06", inYears = 2 }, log = "You posted all of it, documents and all, on a Tuesday night. By the weekend it was everywhere, and the guild's lawyers didn't know whom to sue." } },
 			{ label = "Sit on it", result = { sanity = -10, setFlags = { "sgrep_sold" }, log = "You told yourself you'd publish it when it was safer. It has never been safer." } },
@@ -167,7 +167,7 @@ return {
 				win = { charisma = 2, money = 5, setFlags = { "sgs_funded", "met_npc_dabin_wang" }, addRelation = { kind = "friend", name = "Dabin Wang", bond = 34, roster = "npc_dabin_wang" }, schedule = { event = "sg_shel_03", inYears = 1 }, log = "You brought forty signatures, the old man from the noodle shop, who shouted, and Dabin Wang, the night clerk from the convenience store by the branch, who brought the receipts for every crate of water she'd sold in the last panic and read the total out loud. They found a budget." },
 				lose = { sanity = -3, schedule = { event = "sg_shel_03", inYears = 1 }, log = "Nothing. You'd do it yourselves, then." },
 			},
-			{ label = "Do it yourselves", result = { money = -8, strength = 1, schedule = { event = "sg_shel_03", inYears = 1 }, log = "Your neighbours brought tools. Three more basements by winter." } },
+			{ label = "Do it yourselves", result = { money = -8, strength = 1, schedule = { event = "sg_shel_03", inYears = 1 }, log = "Your neighbors brought tools. Three more basements by winter." } },
 		},
 	}),
 	beat({
@@ -199,7 +199,7 @@ return {
 		choices = {
 			{ label = "Take the money", result = { money = 10, sanity = -1, setFlags = { "sgs_network" }, schedule = { event = "sg_shel_05", inYears = 1 }, log = "Twenty doors with a guild's logo on them. Twenty basements that weren't there before." } },
 			{
-				label = "Raise it from the neighbourhoods instead",
+				label = "Raise it from the neighborhoods instead",
 				clash = { stat = "charisma", foe = "A city that's tired of asking", coins = 2, base = 9, coinPower = 3 },
 				win = { charisma = 3, setFlags = { "sgs_network" }, schedule = { event = "sg_shel_05", inYears = 1 }, log = "Bake sales, street concerts and a lot of very small donations. Twenty-three shelters, nobody's logo on any of them." },
 				lose = { sanity = -3, setFlags = { "sgs_network" }, schedule = { event = "sg_shel_05", inYears = 1 }, log = "Eight shelters, not twenty. Eight more than before." },
@@ -243,7 +243,7 @@ return {
 				win = { willpower = 4, sanity = -6, setFlags = { "fate_civilian_hero" }, codex = { "lore_war" }, log = "For four days you sent people to doors that were open and away from streets that weren't. When it ended, the count from the shelters was the best in the city." },
 				lose = { vitality = { -40, -15 }, sanity = -10, setFlags = { "fate_civilian_hero" }, codex = { "lore_war" }, cause = "Killed in the war at the end of the world", log = "The first basement took a hit on the third day. The net kept running from the second one." },
 			},
-			{ label = "Hand over the net; stay with your block", result = { sanity = -8, charisma = 2, codex = { "lore_war" }, log = "You sat with your neighbours in the dark and told them, every hour, what the radio said. Every hour it was a little better." } },
+			{ label = "Hand over the net; stay with your block", result = { sanity = -8, charisma = 2, codex = { "lore_war" }, log = "You sat with your neighbors in the dark and told them, every hour, what the radio said. Every hour it was a little better." } },
 		},
 	},
 
@@ -251,7 +251,7 @@ return {
 	{
 		id = "sg_tyc_01",
 		title = "The Collection Point",
-		text = "Low-rank Hunters come out of Gates with a few crystals each and sell them to whoever's at the tape, for whatever they're offered. The power companies pay three times as much, if you have the paperwork. You have a van, a trading licence application and an idea.",
+		text = "Low-rank Hunters come out of Gates with a few crystals each and sell them to whoever's at the tape, for whatever they're offered. The power companies pay three times as much, if you have the paperwork. You have a van, a trading license application and an idea.",
 		weight = 3,
 		once = true,
 		when = { minAge = 20, maxAge = 50, minYear = 2, min = { intelligence = 35 }, notFlags = { "sg_civ_arc", "world_rewritten" } },
@@ -358,14 +358,14 @@ return {
 		once = true,
 		when = { minAge = 21, maxAge = 55, minYear = 3, min = { intelligence = 45 }, notFlags = { "sg_civ_arc", "world_rewritten" } },
 		choices = {
-			{ label = "Start building something", result = { setFlags = { "sg_civ_arc", "sgres_on" }, schedule = { event = "sg_res_02", inYears = 1 }, log = "You turned your spare room into a lab. The neighbours have opinions about the humming." } },
+			{ label = "Start building something", result = { setFlags = { "sg_civ_arc", "sgres_on" }, schedule = { event = "sg_res_02", inYears = 1 }, log = "You turned your spare room into a lab. The neighbors have opinions about the humming." } },
 			{ label = "Publish the idea; let others try", result = { intelligence = 1, log = "Your paper was cited twice. Nobody built anything." } },
 		},
 	},
 	beat({
 		id = "sg_res_02",
 		title = "The Prototype",
-		text = "The prototype is a box of crystal wafers and wire that hums when it's pointed at the sky. Most of the time it hums at nothing. Twice now, it has hummed hours before a Gate opened less than a kilometre away.",
+		text = "The prototype is a box of crystal wafers and wire that hums when it's pointed at the sky. Most of the time it hums at nothing. Twice now, it has hummed hours before a Gate opened less than a kilometer away.",
 		when = { flags = { "sgres_on" } },
 		choices = {
 			{
@@ -388,7 +388,7 @@ return {
 				label = "Hire a D-rank Hunter as an escort",
 				hint = "5 {currency}.",
 				requires = { min = { money = 5 } },
-				result = { money = -5, setFlags = { "sgres_proven" }, schedule = { event = "sg_res_04", inYears = 1 }, log = "It opened at 4:12 in the morning, eighty metres from your tripod. Your escort was very calm about it." },
+				result = { money = -5, setFlags = { "sgres_proven" }, schedule = { event = "sg_res_04", inYears = 1 }, log = "It opened at 4:12 in the morning, eighty meters from your tripod. Your escort was very calm about it." },
 			},
 			{
 				label = "Go alone",

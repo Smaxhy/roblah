@@ -338,7 +338,7 @@ return {
 	{
 		id = "side_gutters_thick_fog",
 		title = "Fog Thick as Wool",
-		text = "The fog comes up off the Mere so thick the trams have stopped and the lamplighters have given up. Down every lane, people are linking arms in long chains to find their way home, calling out street names as they pass each one. A chain shuffles past the doorway where you are sheltering, and an arm reaches out of the grey toward you.",
+		text = "The fog comes up off the Mere so thick the trams have stopped and the lamplighters have given up. Down every lane, people are linking arms in long chains to find their way home, calling out street names as they pass each one. A chain shuffles past the doorway where you are sheltering, and an arm reaches out of the gray toward you.",
 		cooldown = 4,
 		tags = { "side", "gutters", "fog" },
 		when = { side = "gutters", minAge = 8 },
@@ -355,7 +355,7 @@ return {
 				lose = {
 					fortitude = { -8, -3 },
 					sanity = -2,
-					log = "You missed a turn in the grey and stepped off a landing into nothing.",
+					log = "You missed a turn in the gray and stepped off a landing into nothing.",
 					cause = "Fell from the stairs in the fog",
 				},
 			},

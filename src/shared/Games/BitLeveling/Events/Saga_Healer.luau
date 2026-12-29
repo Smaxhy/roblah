@@ -92,7 +92,7 @@ return {
 				lose = { vitality = { -40, -18 }, sanity = -4, setFlags = { "sgh_front" }, schedule = { event = "sg_heal_05", inYears = 1 }, cause = "Died of Gate fever caught on the ward", log = "You caught it. You worked through it anyway, slower." },
 			},
 			{
-				label = "Organise the city's Healers into shifts",
+				label = "Organize the city's Healers into shifts",
 				clash = { stat = "charisma", foe = "Healers who charge by the hour", coins = 2, base = 8, coinPower = 3 },
 				win = { charisma = 3, setFlags = { "sgh_network" }, schedule = { event = "sg_heal_05", inYears = 1 }, log = "Sixty Healers, a shared rota, and a group chat that never sleeps." },
 				lose = { sanity = -3, setFlags = { "sgh_front" }, schedule = { event = "sg_heal_05", inYears = 1 }, log = "Half of them said yes. It was something." },
@@ -100,7 +100,7 @@ return {
 			{
 				label = "Find out what's causing it",
 				clash = { stat = "intelligence", foe = "An illness nobody understands", coins = 2, base = 9, coinPower = 4 },
-				win = { intelligence = 3, setFlags = { "sgh_lead" }, schedule = { event = "sg_heal_05", inYears = 1 }, log = "You marked every case on a map. Every one of them lived within a kilometre of an old crystal mine, abandoned after a break." },
+				win = { intelligence = 3, setFlags = { "sgh_lead" }, schedule = { event = "sg_heal_05", inYears = 1 }, log = "You marked every case on a map. Every one of them lived within a kilometer of an old crystal mine, abandoned after a break." },
 				lose = { sanity = -2, setFlags = { "sgh_front" }, schedule = { event = "sg_heal_05", inYears = 1 }, log = "No pattern you could see. You went back to the ward." },
 			},
 		},
@@ -139,7 +139,7 @@ return {
 		text = "There are wards like the old Healer's in six cities now, and every Healer on them took the same one-sentence oath. A medical school wants to name its new building after you. The old Healer, long retired, sends you a note: 'Told you. Sundays.'",
 		when = { flags = { "sgh_on" } },
 		choices = {
-			{ label = "Accept the honour", result = { charisma = 3, sanity = 6, setFlags = { "fate_healer_legend" }, log = "Your name went up on a building. You still work Sundays." } },
+			{ label = "Accept the honor", result = { charisma = 3, sanity = 6, setFlags = { "fate_healer_legend" }, log = "Your name went up on a building. You still work Sundays." } },
 			{ label = "Ask them to name it after her", result = { willpower = 3, sanity = 8, setFlags = { "fate_healer_legend" }, log = "They named it after her. She called you to complain about it, and then she cried." } },
 		},
 	}),

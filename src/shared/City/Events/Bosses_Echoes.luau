@@ -22,7 +22,7 @@ return {
 				win = { strength = 2, rep = { thumb = -8 }, log = "\"If {actor} can do it,\" you said. The Soldati found out you could too." },
 				lose = { health = { -20, -12 }, condition = "propellant_scar", cause = "Refused the Thumb in a nervous year", log = "Nervous Soldati shoot faster." },
 			},
-			{ label = "Keep your head down", result = { sanity = -2, money = -40, log = "You paid half and apologised for the other half. The Soldato wrote it down." } },
+			{ label = "Keep your head down", result = { sanity = -2, money = -40, log = "You paid half and apologized for the other half. The Soldato wrote it down." } },
 		},
 	},
 	{
@@ -115,12 +115,12 @@ return {
 	{
 		id = "b15_echo_hostess",
 		title = "The Party's Over",
-		text = "The guests from the Hostess's party in {actorDistrict} are home, thanks to {actor}: forty people who lost a month dancing. One of them is your neighbour, who keeps asking what the music was.",
+		text = "The guests from the Hostess's party in {actorDistrict} are home, thanks to {actor}: forty people who lost a month dancing. One of them is your neighbor, who keeps asking what the music was.",
 		weight = 6,
 		cooldown = 10,
 		when = { chronicle = "b15_act_hostess", minAge = 12, world = { era = { "library", "limbus" } } },
 		choices = {
-			{ label = "Sit with your neighbour", result = { charisma = 1, sanity = 1, log = "She hummed it for you. It was lovely. You were both quiet for a while afterwards." } },
+			{ label = "Sit with your neighbor", result = { charisma = 1, sanity = 1, log = "She hummed it for you. It was lovely. You were both quiet for a while afterwards." } },
 			{ label = "Ask what she saw", result = { mind = 2, sanity = -3, log = "\"Everyone was so happy,\" she said. \"That was the frightening part.\"" } },
 			{ label = "Throw out the invitation she kept", result = { mind = 1, sanity = 2, log = "She'd kept it in her coat pocket. You burned it in the stove. It burned green." } },
 		},

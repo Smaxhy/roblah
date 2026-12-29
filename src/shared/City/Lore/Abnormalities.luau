@@ -162,7 +162,7 @@ return {
 	{
 		id = "lc_abno_judgement_bird",
 		category = "abnormalities",
-		title = "Judgement Bird (O-02-62)",
+		title = "Judgment Bird (O-02-62)",
 		text = "Risk level: WAW. Best work: Insight, and even that is never easy. Never Repression.\n\nA long-necked bird with a bandage over its eyes and a pair of scales that weigh sins. It passes judgment on everyone it meets, and its scales always tip the same way.\n\nWork with it goes badly more often than not, even for veterans. Do it quickly and neatly and say nothing. Its E.G.O, Justitia, is a blade wrapped in bandages. The file says it was extracted by the most righteous person in the company.",
 	},
 	{
@@ -250,6 +250,6 @@ return {
 		category = "abnormalities",
 		title = "Apocalypse Bird (O-02-63)",
 		secret = true,
-		text = "Risk level: none. Nobody works with it.\n\nThree birds lived in a forest: a small one who punished, a long-necked one who judged, and a big one with a lantern who watched. They swore to protect the forest from a beast, and to do it they became one. With every eye, every scale and every beak together, they became the beast themselves.\n\nIf Punishing Bird, Judgement Bird and Big Bird ever breach on the same day, the old staff say, start walking to the exits before the sirens do. Its E.G.O is called Twilight.",
+		text = "Risk level: none. Nobody works with it.\n\nThree birds lived in a forest: a small one who punished, a long-necked one who judged, and a big one with a lantern who watched. They swore to protect the forest from a beast, and to do it they became one. With every eye, every scale and every beak together, they became the beast themselves.\n\nIf Punishing Bird, Judgment Bird and Big Bird ever breach on the same day, the old staff say, start walking to the exits before the sirens do. Its E.G.O is called Twilight.",
 	},
 }

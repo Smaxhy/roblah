@@ -18,7 +18,7 @@ local Soon: { [string]: { any } } = {
 	-- the Auction House
 	sell = {
 		{ title = "Weapons", line = "Shops sell plain ones. Gates drop the rest.", gear = SWORD },
-		{ title = "Things you wear", line = "Gates drop them. The Jeweller has a few.", gear = CAPE },
+		{ title = "Things you wear", line = "Gates drop them. The Jeweler has a few.", gear = CAPE },
 		{ title = "Mana crystals", line = "In every Gate you clear.", thing = CRYSTAL, tint = BLUE },
 		{ title = "Monster cores", line = "The boss of a Gate carries one.", thing = CORE },
 	},
@@ -102,8 +102,8 @@ local Soon: { [string]: { any } } = {
 	},
 	-- your life
 	goals = {
-		{ title = "Your licence", line = "At 12, after Rank Day.", icon = "tab.ranks" },
-		{ title = "A first Gate", line = "Walk the city with your licence.", icon = "act.gate" },
+		{ title = "Your license", line = "At 12, after Rank Day.", icon = "tab.ranks" },
+		{ title = "A first Gate", line = "Walk the city with your license.", icon = "act.gate" },
 		{ title = "A job, a home, a family", line = "They come as you grow up.", icon = "act.house" },
 	},
 	story = {

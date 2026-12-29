@@ -176,7 +176,7 @@ end
 --       hp(m), tell(inst), say(inst, line, tone, who?), fx(kind, data), mark(inst, shape, at, opts, after, dmg),
 --       dmg(inst), maxHp(inst), chest(inst, at, floorY, big), crystals(inst, at, n, floorY), elite(inst, m, affix, second?),
 --       affixes(inst), door(inst, room), Npcs, Monsters, steer(m, from, to), npc(inst, at, face, k), bossBody(inst) }
-local BEASTS = { "Old Scar", "Rattleback", "The Grey Widow", "Nettlejaw", "Longshadow", "Split-Horn", "The Quiet One", "Mother Thorn", "Cinderhide", "Bellringer" }
+local BEASTS = { "Old Scar", "Rattleback", "The Gray Widow", "Nettlejaw", "Longshadow", "Split-Horn", "The Quiet One", "Mother Thorn", "Cinderhide", "Bellringer" }
 local SCOUTS = { "Ines", "Tobin", "Marit", "Osei", "Yun", "Calder", "Noor", "Pavel" }
 local STONES = {
 	{ name = "Moon", color = rgb(150, 190, 255) }, { name = "Star", color = rgb(255, 224, 120) }, { name = "Sun", color = rgb(255, 140, 70) },

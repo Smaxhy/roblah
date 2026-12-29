@@ -331,7 +331,7 @@ local MONARCHS = {
 				desc = "The blight: mana that withers, slows and wears things down.",
 				skills = {
 					{ "plague_1", "Blight Touch", "Whatever you touch with this hand wilts a little, monsters most of all.", { fight = { base = 2 }, clash = { intelligence = { base = 1 } } } },
-					{ "plague_2", "Withering Mist", "A green-grey mist that leaves monsters slow and stupid.", { fight = { coinPower = 1 }, heads = 2 } },
+					{ "plague_2", "Withering Mist", "A green-gray mist that leaves monsters slow and stupid.", { fight = { coinPower = 1 }, heads = 2 } },
 					{ "plague_3", "Plague Bloom", "Pale flowers of blight open under their feet and keep opening.", { fight = { base = 2 }, clash = { intelligence = { coinPower = 1 } } } },
 					{ "plague_4", "Mark of Wilting", "A mark on a monster that makes every blow land deeper. People flinch from the mark on you.", { fight = { base = 2, coinPower = 1 }, clash = { charisma = { base = -1 } } } },
 					{ "plague_5", "Pestilence Field", "A whole street of blight that only touches what you want it to.", { fight = { coins = 1 }, yearly = { vitality = 8 } } },
@@ -340,7 +340,7 @@ local MONARCHS = {
 			},
 		},
 		practice = {
-			{ name = "Clear an insect nest alone", desc = "Walk into a nest Gate and let the swarm decide who belongs.", path = "swarm", clash = { stat = "agility", foe = "An A-rank nest", enemy = "foe_ants", coins = 4, base = 30, coinPower = 9, fight = true, fixed = true }, win = { agility = { 2, 4 }, money = { 20, 80 }, loot = { rank = 5, chance = 0.2 }, sanity = -1, log = "(non-canon) Half the nest fought you and half of it changed sides. You walked out with an escort." }, lose = { vitality = { -90, -40 }, sanity = -2, cause = "Killed alone in an insect nest, a Monarch's vessel (non-canon)", log = "(non-canon) The nest didn't recognise you. Not yet." } },
+			{ name = "Clear an insect nest alone", desc = "Walk into a nest Gate and let the swarm decide who belongs.", path = "swarm", clash = { stat = "agility", foe = "An A-rank nest", enemy = "foe_ants", coins = 4, base = 30, coinPower = 9, fight = true, fixed = true }, win = { agility = { 2, 4 }, money = { 20, 80 }, loot = { rank = 5, chance = 0.2 }, sanity = -1, log = "(non-canon) Half the nest fought you and half of it changed sides. You walked out with an escort." }, lose = { vitality = { -90, -40 }, sanity = -2, cause = "Killed alone in an insect nest, a Monarch's vessel (non-canon)", log = "(non-canon) The nest didn't recognize you. Not yet." } },
 			{ name = "Listen to the hive", desc = "An hour with your eyes shut, letting every small mind in the city report in.", path = "hive", result = { intelligence = { 2, 3 }, willpower = 1, sanity = -1, log = "(non-canon) A beetle under a bridge in the next district had seen something interesting. So had nine thousand others." } },
 			{ name = "Teach the blight to be careful", desc = "Wither weeds in an empty lot, one at a time, without touching the grass.", path = "plague", result = { intelligence = { 1, 3 }, willpower = { 1, 2 }, sanity = 1, log = "(non-canon) Three hundred weeds, and not one blade of grass. The blight is learning manners. So are you." } },
 		},
@@ -416,7 +416,7 @@ local MONARCHS = {
 				id = "iron", name = "Iron", stat = "vitality",
 				desc = "Iron skin, iron fists, an iron body.",
 				skills = {
-					{ "iron_1", "Iron Sovereign", "Your skin goes grey and hard when you need it to. Knives bend.", { toughness = 0.92, fight = { base = 1 } } },
+					{ "iron_1", "Iron Sovereign", "Your skin goes gray and hard when you need it to. Knives bend.", { toughness = 0.92, fight = { base = 1 } } },
 					{ "iron_2", "Iron Fist", "A punch with a ton of iron behind it.", { fight = { base = 2 }, stats = { strength = 8 } } },
 					{ "iron_3", "Iron Hide", "Claws skid off you. Teeth break on you. You stop flinching at either.", { toughness = 0.92, clash = { vitality = { base = 2 } } } },
 					{ "iron_4", "Forged Sinew", "Every muscle in you is wire rope now. You can feel it hum.", { fight = { base = 2, coinPower = 1 }, stats = { vitality = 40 } } },
@@ -452,7 +452,7 @@ local MONARCHS = {
 		practice = {
 			{ name = "Stand in a high orc war band's path", desc = "Let them come, all of them, and don't raise a hand until they're tired.", path = "iron", clash = { stat = "vitality", foe = "An A-rank war band", enemy = "foe_high_orcs", coins = 4, base = 30, coinPower = 9, fight = true, fixed = true }, win = { vitality = { 20, 40 }, money = { 20, 80 }, loot = { rank = 5, chance = 0.2 }, sanity = -1, log = "(non-canon) They broke their axes on you, then their spirits. Then their chief knelt, and you sent them back to their Gate." }, lose = { vitality = { -90, -40 }, sanity = -2, cause = "Killed standing in a war band's path, a Monarch's vessel (non-canon)", log = "(non-canon) The iron cracked before they tired. It was supposed to be the other way round." } },
 			{ name = "Drill the horde", desc = "Ranks, shields, marching: a hundred warriors of mana in a quarry at night.", path = "horde", result = { charisma = { 1, 2 }, willpower = { 1, 2 }, sanity = 1, log = "(non-canon) They marched in step for the first time. You were absurdly pleased." } },
-			{ name = "Let the city's worst hit you", desc = "A training hall, A-rank volunteers, and a sign that says HIT HARDER.", path = "unbreak", result = { vitality = { 15, 30 }, willpower = 1, sanity = -1, log = "(non-canon) Six A-ranks took turns. One of them broke a wrist on you and apologised. You apologised back." } },
+			{ name = "Let the city's worst hit you", desc = "A training hall, A-rank volunteers, and a sign that says HIT HARDER.", path = "unbreak", result = { vitality = { 15, 30 }, willpower = 1, sanity = -1, log = "(non-canon) Six A-ranks took turns. One of them broke a wrist on you and apologized. You apologized back." } },
 		},
 		still = { name = "Hold something fragile", desc = "A friend's newborn, a soap bubble, an egg: hold it without breaking it.", result = { charisma = 1, sanity = { 3, 6 }, log = "(non-canon) You held a soap bubble for a full minute without popping it. You laughed out loud. The iron, for a while, was quiet." } },
 	},

@@ -284,7 +284,7 @@ function HunterForge.install(S)
         local job=type(payload)=="table" and payload.job
         local message=""
         local response=step(player,session,function(life)
-            if life.battle or life.battleWith or life.duel or not life.flags.licensed then return nil,"Finish your raid and bring your licence." end
+            if life.battle or life.battleWith or life.duel or not life.flags.licensed then return nil,"Finish your raid and bring your license." end
             local mat=Forge.mats(life)
             if job=="frames" or job=="lenses" then
                 if (life.actionsLeft or 0)<1 then return nil,"No actions left this year." end

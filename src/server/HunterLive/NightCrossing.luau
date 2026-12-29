@@ -25,7 +25,7 @@ return function(L)
     end
     local dark=Color3.fromRGB(38,52,70)
     local pads={}
-    local entry=piece("Harbour receiver",-6,5.9,399,3,3.4,2,dark,Enum.Material.Metal,true)
+    local entry=piece("Harbor receiver",-6,5.9,399,3,3.4,2,dark,Enum.Material.Metal,true)
     piece("Receiver lamp",-6,7.8,399,2.7,.45,1.8,colors[2],Enum.Material.Neon)
     harbour.places.Crossing=entry.Position
     local function eligible(p)

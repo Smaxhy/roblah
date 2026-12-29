@@ -49,7 +49,7 @@ Bestiary.FAMILIES = {
 		habitat = "D to B Gates: war camps, black stone mazes, the forts of a dungeon's second sky.",
 		behaviour = "A war band: axe-armed warriors, archers on the flanks, a shaman throwing fire and patching wounds, berserkers who stop feeling pain, a warchief in front.",
 		weakness = "Discipline. Orcs charge; a held line and a Tanker's provoke break the charge before it lands.",
-		text = "Big, green-grey, tusked, and they fight as a band. A C-rank team that treats an orc war band like a goblin pack doesn't come home.",
+		text = "Big, green-gray, tusked, and they fight as a band. A C-rank team that treats an orc war band like a goblin pack doesn't come home.",
 	},
 	high_orcs = {
 		name = "High Orcs", canon = true,
@@ -105,7 +105,7 @@ Bestiary.FAMILIES = {
 		habitat = "C to S Gates: lightless caverns, spider-haunted temples.",
 		behaviour = "Assassins and sorcerers. Poisoners spit from the dark, stalkers and shadowdancers step out of shadows behind you, arbalests shoot, broodkeepers and the matriarch call spiders, sorceresses drain the life out of you, and an inquisitor's gaze holds you still.",
 		weakness = "Light. Flood the room and they lose half their tricks.",
-		text = "Dusky grey skin, white hair, violet eyes. They keep giant spiders the way people keep dogs.",
+		text = "Dusky gray skin, white hair, violet eyes. They keep giant spiders the way people keep dogs.",
 	},
 	dwarves = {
 		name = "Dwarves", canon = false,
@@ -136,7 +136,7 @@ Bestiary.FAMILIES = {
 		note = "Canon type: giant ants overran Jeju Island from an S-rank Gate in the story, a canon incident that stays its own. These smaller colonies, in other Gates, are this game's own; there is no Ant King or Queen among them (the Hive Matron boss is ORIGINAL).",
 		habitat = "D to A Gates: nests in red sand, tunnels under a dungeon's floor.",
 		behaviour = "A colony: workers tunnel and swarm, soldiers charge with mandibles, spitters shoot acid, winged ants dive, royal guards plate themselves.",
-		weakness = "Find the nest's centre. A colony without its guards falls back to protect it.",
+		weakness = "Find the nest's center. A colony without its guards falls back to protect it.",
 		text = "The size of dogs, then of cars, then bigger. Every Hunter in Korea knows what ants can do to an island. These colonies are smaller. Nobody relaxes.",
 	},
 	beetles = {
@@ -185,7 +185,7 @@ Bestiary.FAMILIES = {
 		habitat = "E to A Gates: forests, snowfields, the plains of a second sky.",
 		behaviour = "A pack: fast, flanking, leaping. The alpha's howl drives them; frost wolves breathe ice.",
 		weakness = "The alpha. Kill it and the pack hesitates.",
-		text = "Grey wolves, dire wolves, frost wolves: the same hunt, at different sizes.",
+		text = "Gray wolves, dire wolves, frost wolves: the same hunt, at different sizes.",
 	},
 	bears = {
 		name = "Bears", canon = true,
@@ -207,9 +207,9 @@ Bestiary.FAMILIES = {
 		name = "Great Cats", canon = false,
 		note = "ORIGINAL: this game's own.",
 		habitat = "E to A Gates: jungles, storm plains, dusk forests.",
-		behaviour = "Stalkers: a pounce from cover, a sabre bite, a thunder tiger's lightning.",
+		behaviour = "Stalkers: a pounce from cover, a saber bite, a thunder tiger's lightning.",
 		weakness = "They hunt alone. Stand together.",
-		text = "Black panthers you can't see at dusk, sabre cats, and tigers that crackle with storm.",
+		text = "Black panthers you can't see at dusk, saber cats, and tigers that crackle with storm.",
 	},
 	lycans = {
 		name = "Lycans", canon = false,
@@ -318,7 +318,7 @@ Bestiary.FAMILIES = {
 	measure = {
 		name = "The Measure's Tools", canon = false,
 		note = "ORIGINAL: this game's own.",
-		habitat = "The exam centre, folded. Nowhere else, yet.",
+		habitat = "The exam center, folded. Nowhere else, yet.",
 		behaviour = "Weights come down, Rods reach across the room, Clerks write down what you do.",
 		weakness = "They count. They can't guess.",
 		text = "Brass and white paint and nobody inside. Each of them is for one thing, like something out of a drawer.",
@@ -352,7 +352,7 @@ Bestiary.FAMILIES = {
 		note = "ORIGINAL: the sporefolk are this game's own: walking mushrooms of the deep, damp Gates.",
 		habitat = "E to A Gates: mushroom forests, root tunnels, caves that never dry out.",
 		behaviour = "A slow ring that closes in. Sporelings swarm, capguards hold shields, sporesages mend the ring, glowcaps throw light, bloatcaps burst into more of them, an elder leads.",
-		weakness = "Fire and fresh air. Their spore clouds thin out in a draught, and their caps burn.",
+		weakness = "Fire and fresh air. Their spore clouds thin out in a draft, and their caps burn.",
 		text = "Pale stalks, wide spotted caps, and a soft puff of spores with every step. Nobody has heard one speak. They hum.",
 	},
 	wasps = {
@@ -377,7 +377,7 @@ Bestiary.FAMILIES = {
 		habitat = "E to B Gates: toy rooms, clockwork foundries, subway tunnels, goblin markets.",
 		behaviour = "Pests that break things. Tinkers swarm with wrenches, saboteurs lob fire-pots and blink away, wreckers smash, a ringleader eggs them all on.",
 		weakness = "Bright light and loud noise: they scatter. Catch the ringleader and the rest lose interest.",
-		text = "Blue-grey, goggled, big-eared and giggling. A gremlin can take a lock apart in a second and a Hunter's patience in less.",
+		text = "Blue-gray, goggled, big-eared and giggling. A gremlin can take a lock apart in a second and a Hunter's patience in less.",
 	},
 }
 
@@ -425,7 +425,7 @@ Bestiary.KINDS = {
 	-- giants
 	giant_youngling = { text = "A young hill giant: only twice the height of a bus." },
 	hill_giant = { text = "Stomps, and throws boulders the size of cars." },
-	stone_giant = { text = "Grey as the mountain it came out of. It splits the ground." },
+	stone_giant = { text = "Gray as the mountain it came out of. It splits the ground." },
 	frost_giant = { text = "Ice-blue, white-bearded, with an axe of ice. The ground freezes where it stands." },
 	frost_giant_jarl = { text = "A crowned frost giant who breathes winter and leads others of its kind." },
 	-- ice elves
@@ -507,10 +507,10 @@ Bestiary.KINDS = {
 	ironhide_boar = { text = "A boar in natural plate." },
 	-- great cats
 	dusk_panther = { text = "Black, quiet, and it pounces." },
-	sabre_cat = { text = "Sabre teeth and stripes; pounce and cleave." },
+	sabre_cat = { text = "Saber teeth and stripes; pounce and cleave." },
 	thunder_tiger = { text = "Striped in storm, it pounces and calls lightning." },
 	-- lycans
-	ashen_lycan = { text = "A grey wolf-man that leaps and howls the pack in." },
+	ashen_lycan = { text = "A gray wolf-man that leaps and howls the pack in." },
 	lycan_packmaster = { text = "Scarred and bracered, it leads and frenzies." },
 	-- harpies
 	gloom_crow = { text = "A black crow the size of a dog, diving in flocks." },
@@ -550,7 +550,7 @@ Bestiary.KINDS = {
 	skeleton = { text = "A skeleton soldier with a rusted sword and shield." },
 	skeleton_archer = { text = "A skeleton with a bow." },
 	skeleton_mage = { text = "Hooded bones that throw shadow." },
-	ghoul = { text = "Grey, gaunt, fast, and it leaps. Ash-skinned, not rotting." },
+	ghoul = { text = "Gray, gaunt, fast, and it leaps. Ash-skinned, not rotting." },
 	wraith = { text = "A hooded shape with a scythe of light that drains." },
 	grave_knight = { canon = true, text = "An armored knight of a dead kingdom: a cleave, a charge, a guard. A canon type (undead-like knights), never a shadow soldier." },
 	lich = { text = "A crowned skull in a robe that raises grave knights, freezes and throws shadow." },
@@ -574,7 +574,7 @@ Bestiary.KINDS = {
 	ruin_smith = { text = "A stocky gremlin foreman with a hammer and a shield. It whistles, and Fuse Runners come.", canon = false },
 	reef_guard = { text = "A shellback with a ridged, spiked shell. It heals behind it, then charges tail first.", canon = false },
 	polar_husk = { text = "A golem of old ice with four crystals in its chest. The floor shakes when it walks.", canon = false },
-	ashcaller = { text = "A dark elf in ash-grey robes. It calls weavers down from the roof and drinks the life of whoever is closest.", canon = false },
+	ashcaller = { text = "A dark elf in ash-gray robes. It calls weavers down from the roof and drinks the life of whoever is closest.", canon = false },
 	prism_mother = { text = "The spider the glass nests are built round. She steps from web to web faster than the eye, and her brood steps with her.", canon = false },
 	furnace_train = { text = "A plated centipede that glows orange between its segments. It runs its tunnels like a train on rails, and nothing stops it.", canon = false },
 	winter_packlord = { text = "The wolf the Glass Hounds follow. Its howl brings the pack, and the pack never comes alone.", canon = false },
@@ -655,7 +655,7 @@ Bestiary.KINDS = {
 	trapdoor_spider = { text = "Waits under a lid of earth. The floor opens, and it's on you." },
 	ember_widow = { text = "Black, with a glowing orange mark. It sprays scalding venom and webs whatever runs." },
 	cave_huntsman = { text = "Legs as long as a car. It doesn't build webs: it runs you down and stings." },
-	storm_wolf = { text = "A blue-grey wolf with sparks in its fur. Lightning follows its pounce." },
+	storm_wolf = { text = "A blue-gray wolf with sparks in its fur. Lightning follows its pounce." },
 	moon_wolf = { text = "A silver-maned wolf that leads by howling. It steps out of the moonlight behind you." },
 	snowdrift_cub = { text = "A fluffy white cub. Its mother is never far away." },
 	rimeback_bear = { text = "Icicles and spines along its back. It breathes frost and charges through it." },
@@ -664,7 +664,7 @@ Bestiary.KINDS = {
 	bristle_piglet = { text = "A striped piglet with stiff bristles. Small, loud, and it charges anything." },
 	scrub_wildcat = { text = "A wildcat with a ruff, quick in the brush. It pounces at ankles." },
 	bamboo_lynx = { text = "Green-gold, ear-tufted, invisible in the bamboo until it pounces." },
-	cliff_shrike = { text = "A grey bird of prey with a fan tail. It dives and rakes with a hooked beak." },
+	cliff_shrike = { text = "A gray bird of prey with a fan tail. It dives and rakes with a hooked beak." },
 	harpy_matron = { text = "The eldest harpy, in a tall crown. Her shriek rallies the flock and shakes you." },
 	crag_wyvern = { text = "A brown, horned wyvern of the cliffs. It dives and sweeps the ledge with its tail." },
 	clay_golem = { text = "A one-eyed golem of red clay. Leave it alone a moment and its cracks close up." },
@@ -677,9 +677,9 @@ Bestiary.KINDS = {
 	brine_crab = { text = "A small crab crusted with barnacles. They come out of the water by the dozen." },
 	merfolk_harpooner = { text = "Throws barbed harpoons from the water's edge." },
 	orchid_mantis = { text = "A pink-and-white mantis that looks exactly like a flower, until it strikes." },
-	lycan_howler = { text = "A beaded, feathered lycan that howls grey wolves out of the dark." },
+	lycan_howler = { text = "A beaded, feathered lycan that howls gray wolves out of the dark." },
 	crag_basilisk = { text = "An armored, spined basilisk of the rocks. Its gaze stiffens you before it charges." },
-	dune_stalker = { text = "A sand-coloured scorpion with two stings. It waits under the dune for you to walk over it." },
+	dune_stalker = { text = "A sand-colored scorpion with two stings. It waits under the dune for you to walk over it." },
 	stag_beetle = { text = "A beetle with huge mandibles. It charges, then snaps them shut." },
 	tin_soldier = { text = "A toy soldier the size of a child, wound up and marching. It charges with its sword." },
 	clockwork_hound = { text = "A brass hound with a wind-up key in its back. It runs until it winds down, which is never." },

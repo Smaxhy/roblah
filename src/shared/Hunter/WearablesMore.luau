@@ -63,7 +63,7 @@ More.SETS = {
 			{ "cape", "Marshal's Storm Cape", { "hp", "vit", "guard" }, "Navy, lined with gold. It has never touched the ground.", nil, "acc_commander_cape" },
 			{ "feet", "Marshal's Sabatons", { "vit", "hp" }, "Planted. They don't slide." },
 		}),
-	regalia("skyhunter", "Skyhunter's Gear", "ranger", { 70, 110, 70 }, "Greens and greys that vanish against any tree line.",
+	regalia("skyhunter", "Skyhunter's Gear", "ranger", { 70, 110, 70 }, "Greens and grays that vanish against any tree line.",
 		{ wear = { agility = 4, luck = 3 } }, { heads = 4 }, { live = { dmg = 0.07, crit = 0.04 } }, {
 			{ "head", "Skyhunter's Feathered Cap", { "agi", "crit" }, "One long feather, for the wind." },
 			{ "hands", "Skyhunter's Draw Gloves", { "agi", "critDmg" }, "Three fingers on the string hand." },
@@ -95,7 +95,7 @@ More.SETS = {
 			{ "hands", "Crew Work Gloves", { "str", "vit" }, "Crystal edges don't cut through these." },
 			{ "feet", "Crew Steel-Toe Boots", { "vit", "hp" }, "Something heavy always falls. These don't mind." },
 		} },
-	{ id = "stormchaser", name = "Stormchaser's Travelling Set", theme = "more", class = "any", grade = 4, rarity = "rare", color = { 110, 120, 150 },
+	{ id = "stormchaser", name = "Stormchaser's Traveling Set", theme = "more", class = "any", grade = 4, rarity = "rare", color = { 110, 120, 150 },
 		desc = "For Hunters who follow Gate storms from city to city.",
 		tiers = { [2] = { wear = { agility = 4, luck = 2 } }, [3] = { toughness = 0.95, heads = 2 } },
 		pieces = {
@@ -117,21 +117,21 @@ More.SETS = {
 
 More.PIECES = {
 	-- ── capes ──
-	{ "rookie_rain_cape", "Rookie's Rain Cape", "cape", 1, "common", "any", { "vit", "hp" }, "Grey, waterproof, and a size too big.", nil, "drop", "acc_raid_cape" },
+	{ "rookie_rain_cape", "Rookie's Rain Cape", "cape", 1, "common", "any", { "vit", "hp" }, "Gray, waterproof, and a size too big.", nil, "drop", "acc_raid_cape" },
 	{ "courier_cape", "Courier's Short Cape", "cape", 2, "common", "any", { "agi", "vit" }, "Short enough to run in.", nil, "drop", "acc_raid_cape" },
 	{ "duelist_half_cape", "Duelist's Red Half-Cape", "cape", 3, "rare", "fighter", { "str", "crit" }, "Over one shoulder, out of the sword arm's way.", "duelist", "drop", "acc_duelist_half_cape" },
-	{ "field_officer_cape", "Field Officer's Cape", "cape", 3, "rare", "any", { "cha", "vit", "hp" }, "The Association's grey, with a silver clasp. Given, never sold.", nil, "assoc", "acc_raid_cape" },
+	{ "field_officer_cape", "Field Officer's Cape", "cape", 3, "rare", "any", { "cha", "vit", "hp" }, "The Association's gray, with a silver clasp. Given, never sold.", nil, "assoc", "acc_raid_cape" },
 	{ "wanderer_hood_cloak", "Wanderer's Hooded Cloak", "cape", 4, "rare", "any", { "hp", "lck" }, "A deep hood and a hem stained by four countries.", nil, "drop", "acc_wanderer_cloak" },
 	{ "observatory_starcloak", "Starcloak of the Observatory", "cape", 5, "epic", "mage", { "int", "mana", "critDmg" }, "Woven where the mages watch the sky Gates.", nil, "craft", "acc_starcloak" },
 	{ "quiet_hour_shroud", "Shroud of the Quiet Hour", "cape", 5, "epic", "assassin", { "agi", "crit", "lck" }, "It is hard to look straight at.", nil, "drop", "acc_shade_shroud" },
 	{ "warlord_crimson_cape", "Warlord's Crimson Cape", "cape", 6, "legendary", "fighter", { "str", "hp", "critDmg" }, "Three layers of red, each from a different war.", "berserker", "auction", "acc_warlord_cape" },
-	{ "honour_guard_cape", "Honour Guard's Cape", "cape", 6, "epic", "any", { "vit", "hp", "guard" }, "Worn by the Hunters who stand beside the Chairwoman.", nil, "assoc", "acc_commander_cape" },
+	{ "honour_guard_cape", "Honor Guard's Cape", "cape", 6, "epic", "any", { "vit", "hp", "guard" }, "Worn by the Hunters who stand beside the Chairwoman.", nil, "assoc", "acc_commander_cape" },
 	-- (the island arcs': Games/BitLeveling/IslandArcs; the look ids are the art side's to change)
 	{ "glasswing_mantle", "Glasswing Mantle", "cape", 6, "legendary", "any", { "agi", "crit", "hp" }, "Four panes of hive glass that fold like cloth. Worn by Hunters who were under Saltwind's mountain.", nil, "arc", "acc_feather_cloak" },
 	{ "tern_whistle", "Captain Ros's Whistle", "neck", 4, "rare", "any", { "vit", "hp" }, "On a cord. Blow it once, and the Tern turns round for you.", nil, "arc", "acc_cord_choker" },
 	{ "keeper_lantern", "The Keeper's Lantern", "waist", 5, "epic", "any", { "vit", "hp", "lck" }, "It hung in the lighthouse on Saltwind's cape for forty years. It still burns.", nil, "arc", "acc_wisp_lantern" },
 	{ "glass_feather", "Glass Feather", "ear", 5, "epic", "any", { "agi", "crit" }, "A splinter of a wing that opened over Saltwind, worn behind the ear.", nil, "arc", "acc_hawk_feather" },
-	{ "deep_pearl_cord", "Granny Oh's Pearl", "neck", 4, "rare", "any", { "vit", "rFire" }, "Brought up from nineteen metres on one breath. Jeju's divers don't sell the first one.", nil, "arc", "acc_deep_pearl" },
+	{ "deep_pearl_cord", "Granny Oh's Pearl", "neck", 4, "rare", "any", { "vit", "rFire" }, "Brought up from nineteen meters on one breath. Jeju's divers don't sell the first one.", nil, "arc", "acc_deep_pearl" },
 	{ "tangerine_sprig", "Picker's Leaf", "ear", 5, "epic", "any", { "vit", "lck", "rFire" }, "From the oldest tree on Jeju. The pickers wear one, so they can find each other in the ash.", nil, "arc", "acc_windleaf" },
 	{ "stone_cuff", "Mason Ko's Cuff", "wrists", 5, "epic", "any", { "str", "vit", "rFire" }, "Black stone from the crater stair, cut to fit your wrist in one evening. It is always a little warm.", nil, "arc", "acc_titan_grip" },
 	{ "little_tern", "Tern's Ring", "ring", 6, "legendary", "any", { "agi", "crit", "hp" }, "Blue enamel from the wheel of Captain Ros's boat. A small white tern goes where it goes, and sits on your shoulder.", nil, "arc", "acc_apprentice_ring" },
@@ -156,7 +156,7 @@ More.PIECES = {
 	{ "crystal_core_amulet", "Crystal-Core Amulet", "neck", 4, "rare", "any", { "mana", "int" }, "A whole B-grade crystal, humming on a chain.", nil, "craft" },
 	{ "long_night_amulet", "Amulet of the Long Night", "neck", 5, "epic", "any", { "hp", "guard" }, "Given out the morning after the power came back.", nil, "drop" },
 	{ "smith_tool_belt", "Smith's Tool Belt", "waist", 3, "rare", "any", { "str", "vit" }, "Tongs, a hammer and a rag, always in the same loops.", nil, "craft" },
-	{ "raid_captain_sash", "Raid Captain's Sash", "waist", 5, "epic", "any", { "cha", "str", "hp" }, "The colour tells a raid who to follow.", nil, "drop" },
+	{ "raid_captain_sash", "Raid Captain's Sash", "waist", 5, "epic", "any", { "cha", "str", "hp" }, "The color tells a raid who to follow.", nil, "drop" },
 	{ "forge_hand_gloves", "Forge-Hand Gloves", "hands", 2, "uncommon", "any", { "str", "rFire" }, "Thick leather, scorched black at the fingers.", nil, "craft" },
 	{ "gate_reader_gloves", "Gate-Reader's Gloves", "hands", 4, "rare", "any", { "int", "lck" }, "The Association's readers feel a Gate through these.", nil, "assoc" },
 	{ "crew_lamp_cap", "Collection Team Lamp Cap", "head", 1, "common", "any", { "vit", "lck" }, "A cap with a clip-on lamp.", nil, "drop" },

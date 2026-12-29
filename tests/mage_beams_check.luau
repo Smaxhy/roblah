@@ -110,9 +110,9 @@ do
 			seen[key] = el
 		end
 	end
-	check(#dup == 0, "the same weapon in two elements gives two different beams (colour, sheath, accent)", table.concat(dup, ", "))
+	check(#dup == 0, "the same weapon in two elements gives two different beams (color, sheath, accent)", table.concat(dup, ", "))
 	local a, b = MageBeams.spec("wand", 4, "fire"), MageBeams.spec("wand", 4, "fire", { enchant = { 120, 60, 255 } })
-	check(a.key ~= b.key and b.enchanted, "an enchant changes the beam's colour")
+	check(a.key ~= b.key and b.enchanted, "an enchant changes the beam's color")
 	local hv = MageBeams.spec("wand", 4, "fire", { heavy = true })
 	check(hv.width > a.width and hv.layers > a.layers, "a heavy cast is thicker with one more layer")
 end

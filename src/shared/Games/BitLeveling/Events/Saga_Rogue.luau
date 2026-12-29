@@ -56,7 +56,7 @@ return {
 	beat({
 		id = "sg_rogue_02",
 		title = "The Ravine",
-		text = "The Gate is in a ravine two hours from the nearest road: unreported, unmeasured. The crew is four Hunters with their licence numbers taped over. The leader, a B-rank who calls himself Moth, hands you a pick and a knife. 'In and out by dark.'",
+		text = "The Gate is in a ravine two hours from the nearest road: unreported, unmeasured. The crew is four Hunters with their license numbers taped over. The leader, a B-rank who calls himself Moth, hands you a pick and a knife. 'In and out by dark.'",
 		tags = { "danger" },
 		when = { flags = { "sgr_on" }, form = HUNTERS },
 		choices = {
@@ -73,7 +73,7 @@ return {
 	beat({
 		id = "sg_rogue_03",
 		title = "The Shipment",
-		text = "Moth wants you to drive a van of unsealed crystals through an Association checkpoint on the coast road. 'They never open the back for a Hunter,' he says. If they do, it's your licence, and your name on the charge.",
+		text = "Moth wants you to drive a van of unsealed crystals through an Association checkpoint on the coast road. 'They never open the back for a Hunter,' he says. If they do, it's your license, and your name on the charge.",
 		when = { flags = { "sgr_on" } },
 		choices = {
 			{
@@ -102,7 +102,7 @@ return {
 				label = "Carry the porter out",
 				hint = "Through a C-rank dungeon, without the crew.",
 				clash = { stat = "strength", foe = "The way out", enemy = "gate_c", coins = 3, base = 13, coinPower = 5, fight = true, fixed = true },
-				win = { willpower = 3, setFlags = { "sgr_conscience" }, schedule = { event = "sg_rogue_05", inYears = 1 }, log = "You carried them three kilometres to a road and called an ambulance from a farmhouse. Moth's crew had already driven off." },
+				win = { willpower = 3, setFlags = { "sgr_conscience" }, schedule = { event = "sg_rogue_05", inYears = 1 }, log = "You carried them three kilometers to a road and called an ambulance from a farmhouse. Moth's crew had already driven off." },
 				lose = { vitality = { -44, -20 }, setFlags = { "sgr_conscience" }, schedule = { event = "sg_rogue_05", inYears = 1 }, cause = "Killed carrying a porter out of an illegal Gate", log = "You got the porter out. It cost you, and it was worth it." },
 			},
 			{ label = "Leave them", result = { sanity = -12, setFlags = { "sgr_cold" }, schedule = { event = "sg_rogue_05", inYears = 1 }, log = "You walked out behind Moth and didn't look back. An Association team found the porter two days later, alive, and very willing to talk." } },
@@ -147,7 +147,7 @@ return {
 	beat({
 		id = "sg_rogue_06",
 		title = "The Verdict",
-		text = "The court hears all of it: the unreported Gates, the unsealed crystals, the van on the coast road. Your licence is revoked. The judge is deciding how long you'll spend in a mana-suppression facility, where Hunters serve their sentences.",
+		text = "The court hears all of it: the unreported Gates, the unsealed crystals, the van on the coast road. Your license is revoked. The judge is deciding how long you'll spend in a mana-suppression facility, where Hunters serve their sentences.",
 		when = { flags = { "sgr_on" } },
 		choices = {
 			{ label = "Accept it", result = { quitCareer = true, clearFlags = { "licensed" }, setFlags = { "fate_rogue_prison" }, sanity = -10, money = -20, schedule = { event = "sg_rogue_09", inYears = 6 }, log = "Six years. The door of your cell was the thickest thing you'd ever seen." } },
@@ -155,7 +155,7 @@ return {
 				label = "Ask the people you saved to speak up",
 				hint = "Only if there are some.",
 				requires = { flags = { "sgr_saved_town" } },
-				result = { quitCareer = true, clearFlags = { "licensed" }, setFlags = { "fate_rogue_redeemed" }, sanity = -2, schedule = { event = "sg_rogue_09r", inYears = 2 }, log = "Half the harbour town came on a bus and filled the gallery. Two years, suspended after one." },
+				result = { quitCareer = true, clearFlags = { "licensed" }, setFlags = { "fate_rogue_redeemed" }, sanity = -2, schedule = { event = "sg_rogue_09r", inYears = 2 }, log = "Half the harbor town came on a bus and filled the gallery. Two years, suspended after one." },
 			},
 			{
 				label = "Fight the charges",
@@ -182,24 +182,24 @@ return {
 	}),
 	beat({
 		id = "sg_rogue_08",
-		title = "The Harbour Road",
-		text = "You've been living under another name in a fishing town for two years. This morning a Gate opened on the harbour road. The nearest Association team is ninety minutes away. You're the only Hunter for fifty kilometres, and everyone knows the quiet stranger at the net shed is strong.",
+		title = "The Harbor Road",
+		text = "You've been living under another name in a fishing town for two years. This morning a Gate opened on the harbor road. The nearest Association team is ninety minutes away. You're the only Hunter for fifty kilometers, and everyone knows the quiet stranger at the net shed is strong.",
 		tags = { "danger" },
 		when = { flags = { "sgr_on" }, form = HUNTERS },
 		choices = {
 			{
 				label = "Clear it; wait for the Surveillance Team",
-				clash = { stat = "strength", foe = "A C-rank Gate on the harbour road", enemy = "gate_c", coins = 3, base = 13, coinPower = 5, fight = true, fixed = true },
-				win = { willpower = 3, sanity = 2, setFlags = { "sgr_saved_town" }, schedule = { event = "sg_rogue_06", inYears = 1 }, log = "You cleared it, then sat on the harbour wall until the agents came, and held out your wrists." },
-				lose = { vitality = { -44, -20 }, setFlags = { "sgr_saved_town" }, schedule = { event = "sg_rogue_06", inYears = 1 }, cause = "Killed defending a harbour town from a Gate", log = "You held it until the Association came. Then you held out your wrists." },
+				clash = { stat = "strength", foe = "A C-rank Gate on the harbor road", enemy = "gate_c", coins = 3, base = 13, coinPower = 5, fight = true, fixed = true },
+				win = { willpower = 3, sanity = 2, setFlags = { "sgr_saved_town" }, schedule = { event = "sg_rogue_06", inYears = 1 }, log = "You cleared it, then sat on the harbor wall until the agents came, and held out your wrists." },
+				lose = { vitality = { -44, -20 }, setFlags = { "sgr_saved_town" }, schedule = { event = "sg_rogue_06", inYears = 1 }, cause = "Killed defending a harbor town from a Gate", log = "You held it until the Association came. Then you held out your wrists." },
 			},
 			{
 				label = "Clear it, and disappear again",
-				clash = { stat = "strength", foe = "A C-rank Gate on the harbour road", enemy = "gate_c", coins = 3, base = 13, coinPower = 5, fight = true, fixed = true },
+				clash = { stat = "strength", foe = "A C-rank Gate on the harbor road", enemy = "gate_c", coins = 3, base = 13, coinPower = 5, fight = true, fixed = true },
 				win = { sanity = -4, schedule = { event = "sg_rogue_08b", inYears = 2 }, log = "You cleared it and were gone before anyone could thank you." },
-				lose = { vitality = { -44, -20 }, schedule = { event = "sg_rogue_08b", inYears = 2 }, cause = "Killed defending a harbour town from a Gate", log = "You cleared it, barely, and limped out of town that night." },
+				lose = { vitality = { -44, -20 }, schedule = { event = "sg_rogue_08b", inYears = 2 }, cause = "Killed defending a harbor town from a Gate", log = "You cleared it, barely, and limped out of town that night." },
 			},
-			{ label = "Stay hidden", result = { sanity = -10, schedule = { event = "sg_rogue_08b", inYears = 2 }, log = "You watched from the shed. The Association came at ninety-one minutes. Some of the houses on the harbour road were gone." } },
+			{ label = "Stay hidden", result = { sanity = -10, schedule = { event = "sg_rogue_08b", inYears = 2 }, log = "You watched from the shed. The Association came at ninety-one minutes. Some of the houses on the harbor road were gone." } },
 		},
 	}),
 	beat({
@@ -227,18 +227,18 @@ return {
 	beat({
 		id = "sg_rogue_09",
 		title = "Released",
-		text = "The facility's door opens onto a street you don't recognise. You have a bag, a bus pass and no licence. Before you reach the bus stop, a car pulls up. It's someone from Moth's old crew. 'There's always work,' she says.",
+		text = "The facility's door opens onto a street you don't recognize. You have a bag, a bus pass and no license. Before you reach the bus stop, a car pulls up. It's someone from Moth's old crew. 'There's always work,' she says.",
 		when = { flags = { "sgr_on", "fate_rogue_prison" } },
 		choices = {
 			{ label = "Get in", result = { money = { 10, 30 }, sanity = -6, setFlags = { "sgr_relapse" }, schedule = { event = "sg_rogue_08b", inYears = 2 }, log = "You got in. It was exactly like before, and worse." } },
 			{ label = "Walk to the bus stop", result = { sanity = 4, willpower = 2, setFlags = { "sgr_straight" }, career = "construction", log = "You took the bus. You got a job with a crew rebuilding a block a Gate had flattened. It was honest, it was hard, and it was enough." } },
-			{ label = "Ask how to earn a licence back", result = { willpower = 3, setFlags = { "sgr_straight" }, schedule = { event = "sg_rogue_09r", inYears = 3 }, log = "The clerk looked at your record for a long time. Then she gave you a form, and a list of conditions three pages long." } },
+			{ label = "Ask how to earn a license back", result = { willpower = 3, setFlags = { "sgr_straight" }, schedule = { event = "sg_rogue_09r", inYears = 3 }, log = "The clerk looked at your record for a long time. Then she gave you a form, and a list of conditions three pages long." } },
 		},
 	}),
 	beat({
 		id = "sg_rogue_09r",
-		title = "A Second Licence",
-		text = "The Association has reviewed your case: a probationary licence. Cordon duty, mining crews, every raid logged and checked for five years. The officer stamping it says, 'Most people we give these to come back in handcuffs. Don't.'",
+		title = "A Second License",
+		text = "The Association has reviewed your case: a probationary license. Cordon duty, mining crews, every raid logged and checked for five years. The officer stamping it says, 'Most people we give these to come back in handcuffs. Don't.'",
 		when = { flags = { "sgr_on" }, form = HUNTERS },
 		result = { setFlags = { "licensed", "fate_rogue_redeemed" }, sanity = 6, willpower = 2, career = "collection_crew", log = "You didn't. Years later you started teaching rookies a class nobody else at the Association could: where the line is, and what it costs to cross it." },
 	}),

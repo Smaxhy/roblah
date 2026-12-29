@@ -346,8 +346,8 @@ return {
 	},
 	{
 		id = "child_grey_watchers",
-		title = "The Grey Watchers",
-		text = "Down at the waterline a row of people in grey wool sit facing the Mere, perfectly still, while the fog moves around them. One of them, a woman with an unlit lantern in her lap, pats the wet stone beside her without turning her head.",
+		title = "The Gray Watchers",
+		text = "Down at the waterline a row of people in gray wool sit facing the Mere, perfectly still, while the fog moves around them. One of them, a woman with an unlit lantern in her lap, pats the wet stone beside her without turning her head.",
 		once = true,
 		tags = { "childhood", "choir" },
 		when = { minAge = 6, maxAge = 12, side = "gutters" },
@@ -358,11 +358,11 @@ return {
 			},
 			{
 				label = "Skip a pebble across the water",
-				result = { justice = 1, sanity = -2, log = "You skipped a pebble across the Mere, and every grey head turned to watch it sink." },
+				result = { justice = 1, sanity = -2, log = "You skipped a pebble across the Mere, and every gray head turned to watch it sink." },
 			},
 			{
 				label = "Run home and tell someone",
-				result = { sanity = 1, log = "You ran home and told everyone about the grey people. Nobody was surprised." },
+				result = { sanity = 1, log = "You ran home and told everyone about the gray people. Nobody was surprised." },
 			},
 		},
 	},

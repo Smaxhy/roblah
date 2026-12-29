@@ -444,7 +444,7 @@ return {
 	{
 		id = "fx_world_color",
 		title = "A Color Passes Through",
-		text = "Every Fixer in the District has gone quiet at once. Word is that a Color Fixer is passing through today, and nobody knows which one, or why. Office Reps are cancelling contracts. A Grade 2 you know is polishing his weapon with shaking hands. At the end of your street, a figure in a long coat stops to buy a bun.",
+		text = "Every Fixer in the District has gone quiet at once. Word is that a Color Fixer is passing through today, and nobody knows which one, or why. Office Reps are canceling contracts. A Grade 2 you know is polishing his weapon with shaking hands. At the end of your street, a figure in a long coat stops to buy a bun.",
 		weight = 0,
 		codex = "fx_lore_colors",
 		choices = {

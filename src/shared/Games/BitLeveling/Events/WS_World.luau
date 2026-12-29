@@ -105,7 +105,7 @@ local events = {
 			{ label = "Walk the dark streets on patrol", requires = { form = HUNTERS, flags = { "licensed" } }, clash = K.check("willpower", 3, 9, 4, "the dark"),
 				win = { willpower = 2, money = { 1, 5 }, log = "You found a little Gate in a car park by feel, and closed it before it grew." },
 				lose = { vitality = { -12, -5 }, log = "Something in the dark found you first.", cause = "Killed in the blackout" } },
-			{ label = "Light candles for the neighbours", result = { charisma = 2, log = "You went door to door with a box of candles. The old lady upstairs gave you tea." } },
+			{ label = "Light candles for the neighbors", result = { charisma = 2, log = "You went door to door with a box of candles. The old lady upstairs gave you tea." } },
 			{ label = "Sleep through it", result = { vitality = 2, log = "Best sleep in years." } },
 		},
 	},
@@ -158,12 +158,12 @@ local events = {
 		},
 	},
 	{
-		id = "ws_chr_rogue", title = "The Grey Wind, Faced", weight = 4, once = true, tags = { "people" }, art = "hunter_plaza",
-		text = "The news says a Hunter called {actor} faced the rogue Hunter people call the Grey Wind, and lived. The Association is finally saying the name out loud.",
+		id = "ws_chr_rogue", title = "The Gray Wind, Faced", weight = 4, once = true, tags = { "people" }, art = "hunter_plaza",
+		text = "The news says a Hunter called {actor} faced the rogue Hunter people call the Gray Wind, and lived. The Association is finally saying the name out loud.",
 		when = { chronicle = "ws_rogue_stopped", minAge = 10 },
 		choices = {
 			{ label = "Sleep a bit easier", result = { sanity = 3, log = "Everyone in the city slept a bit easier tonight." } },
-			{ label = "Ask who the Grey Wind was", result = { intelligence = 1, log = "Nobody really knows. That's the scary part." } },
+			{ label = "Ask who the Gray Wind was", result = { intelligence = 1, log = "Nobody really knows. That's the scary part." } },
 		},
 	},
 	{
@@ -257,7 +257,7 @@ local events = {
 	},
 	{
 		id = "ws_yr_twin_gates", title = "The Twin Gates", weight = 2, once = true, tags = { "strange", "gate" }, art = "gate_street",
-		text = "Two Gates opened at the same moment on opposite sides of the city, exactly the same size and colour. When one was closed, the other closed too. The readers can't explain it.",
+		text = "Two Gates opened at the same moment on opposite sides of the city, exactly the same size and color. When one was closed, the other closed too. The readers can't explain it.",
 		when = { minAge = 10, notFlags = GATES, minYear = 3 },
 		choices = {
 			{ label = "Ask a Hunter about it", result = { intelligence = 1, log = "\"Gates do weird things,\" they said. \"That's the whole job.\"" } },

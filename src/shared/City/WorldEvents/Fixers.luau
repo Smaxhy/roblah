@@ -11,7 +11,7 @@ return {
 	fx_we_color = {
 		name = "A Color in the District",
 		headline = "A COLOR FIXER HAS BEEN SEEN",
-		text = "Word spreads from Office to Office: one of Hana's Colors is passing through today. Contracts are being cancelled, Rats have vanished from the alleys, and every Fixer in the District is on their very best behavior.",
+		text = "Word spreads from Office to Office: one of Hana's Colors is passing through today. Contracts are being canceled, Rats have vanished from the alleys, and every Fixer in the District is on their very best behavior.",
 		minutes = 6,
 		weight = 2,
 		tone = "strange",

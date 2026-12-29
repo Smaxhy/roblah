@@ -142,7 +142,7 @@ function F.install(pack: any): any
 	-- what you call them
 	function api.call(life: any, r: any): string
 		if r.kind == "mother" then
-			return "Mum"
+			return "Mom"
 		elseif r.kind == "father" then
 			return "Dad"
 		elseif r.kind == "grandparent" then
@@ -380,7 +380,7 @@ function F.install(pack: any): any
 			add("lessons", payer, call(life, payer) .. " pays: school and training cost you nothing till you're 18.")
 		end
 		if payer and not f.seen.gear and life.age < 14 and F.PARENT[payer.kind] then
-			add("gear", payer, "Your first gear is under " .. call(life, payer) .. "'s bed, for the day you get your licence.")
+			add("gear", payer, "Your first gear is under " .. call(life, payer) .. "'s bed, for the day you get your license.")
 		end
 		local rest = api.rest(life)
 		if rest > 0 and life.age >= 12 then
@@ -1490,7 +1490,7 @@ function F.install(pack: any): any
 		if life.flags.up_monarch or life.flags.sgm_crowned then
 			did = "wore a crown, and took it off to do the dishes"
 		elseif rank >= 5 then
-			did = string.format("had %s on the licence, and used it as a bookmark", LETTER[rank])
+			did = string.format("had %s on the license, and used it as a bookmark", LETTER[rank])
 		elseif n >= 30 then
 			did = string.format("went into %d Gates, and complained about the stairs in every one", n)
 		elseif life.flags.licensed and n > 0 then
@@ -1505,7 +1505,7 @@ function F.install(pack: any): any
 		-- (the newest of what they were left goes on; a Hunter with nothing leaves the licence)
 		local last = f.keep[#f.keep]
 		return {
-			first = life.first, last = life.last, rank = rank, n = n, did = did, call = if type(life.look) == "table" and life.look.body == "feminine" then "Mum" else "Dad",
+			first = life.first, last = life.last, rank = rank, n = n, did = did, call = if type(life.look) == "table" and life.look.body == "feminine" then "Mom" else "Dad",
 			k = if last then last.k elseif rank >= 1 then "licence" else D.KEEP_ORDER[hash(tostring(life.id) .. ":left") % #D.KEEP_ORDER + 1],
 		}
 	end

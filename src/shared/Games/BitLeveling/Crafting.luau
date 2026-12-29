@@ -236,8 +236,8 @@ C.PARTS = {
 	paper = { name = "Scroll paper", line = "Frost crystals pressed flat." },
 	focus = { name = "Crystal focus", line = "A cut radiant crystal set on a monster core." },
 	-- (what the island arcs leave: only there, Games/BitLeveling/IslandArcs)
-	sea_glass = { name = "Glasswing shard", line = "Hive glass from under Saltwind's mountain. Only an island arc has it.", from = "They come home with whoever fights in Saltwind's arc. The Ferry Harbour's board says when." },
-	heartstone = { name = "Heartstone chip", line = "A warm chip of Jeju's mountain. Only an island arc has it.", from = "They come home with whoever fights in Jeju's arc. The Ferry Harbour's board says when." },
+	sea_glass = { name = "Glasswing shard", line = "Hive glass from under Saltwind's mountain. Only an island arc has it.", from = "They come home with whoever fights in Saltwind's arc. The Ferry Harbor's board says when." },
+	heartstone = { name = "Heartstone chip", line = "A warm chip of Jeju's mountain. Only an island arc has it.", from = "They come home with whoever fights in Jeju's arc. The Ferry Harbor's board says when." },
 	-- (the owner's workshop parts: Forge.blueprints use them)
 	frames = { name = "Frames", line = "Weapon frames, for the Forge's blueprints." },
 	lenses = { name = "Lenses", line = "Polished lenses, for the Forge's blueprints." },
@@ -277,7 +277,7 @@ C.SCROLLS = {
 	sc_mastery = { name = "Scroll of Weapon Mastery", kind = "weapon", use = "teach", teach = "sk_weapon_mastery", hunter = true, line = "Teaches Weapon Mastery (any Hunter with a class). Opens the top weapon arts." },
 	sc_escape = { name = "Escape Scroll", kind = "dungeon", use = "escape", line = "In a Gate: you are outside at once. Kept unread, it pulls you out of one raid that would end you." },
 	sc_map = { name = "Scroll of the Open Map", kind = "dungeon", use = "buff", buff = { id = "scb_map", pct = 0, gates = 1 }, map = true, line = "Shows the way: better odds on every check in your next Gate, and the Gate's halls are told to you." },
-	sc_smith = { name = "Scroll of the Travelling Smith", kind = "dungeon", use = "smith", line = "Calls a smith to you: use the Forge anywhere for a while, even inside a Gate." },
+	sc_smith = { name = "Scroll of the Traveling Smith", kind = "dungeon", use = "smith", line = "Calls a smith to you: use the Forge anywhere for a while, even inside a Gate." },
 	sc_hidden = { name = "Scroll of the Hidden Room", kind = "dungeon", use = "hidden", line = "Opens a hidden room: a weapon cache and extra crystals in your Gate (or your next one)." },
 }
 -- CONSUMABLES: made and used the same way as a scroll (kind "consumable")
@@ -484,7 +484,7 @@ function C.useScroll(sim: any, life: any, id: any, ctx: any?): (string?, string?
 	elseif def.use == "smith" then
 		est.smithUntil = os.time() + 300
 		est.smithAge = life.age
-		said = "A travelling smith answers the scroll. The Forge works wherever you are for a while."
+		said = "A traveling smith answers the scroll. The Forge works wherever you are for a while."
 	elseif def.use == "hidden" then
 		if live and live.inGate and live.hidden then
 			local ok = live.hidden()
@@ -519,7 +519,7 @@ local function R(id: string, cat: string, name: string, gives: any, needs: any, 
 	return r
 end
 C.CATS = { "part", "weapon", "armor", "charm", "scroll" }
-C.CAT_NAMES = { part = "PARTS", weapon = "WEAPONS", armor = "ARMOUR", charm = "ACCESSORIES", scroll = "SCROLLS" }
+C.CAT_NAMES = { part = "PARTS", weapon = "WEAPONS", armor = "ARMOR", charm = "ACCESSORIES", scroll = "SCROLLS" }
 C.RECIPES = {
 	-- (an ingot and a thread take one crystal of their own kind and one of any: with three of their own,
 	-- one kind in six held up every weapon and the rare grades never mattered, tests/craft_pace_check)
@@ -552,7 +552,7 @@ C.RECIPES = {
 	R("s_edge", "scroll", "Whetstone Scroll", { scroll = "sc_edge" }, { parts = { paper = 1, ink = 1 }, crystals = { { "ember", 2, 3 } } }, { bench = "any" }),
 	R("s_escape", "scroll", "Escape Scroll", { scroll = "sc_escape" }, { parts = { paper = 1, ink = 2 }, crystals = { { "storm", 2, 3 } } }, { bench = "any" }),
 	R("s_map", "scroll", "Scroll of the Open Map", { scroll = "sc_map" }, { parts = { paper = 1, ink = 1 }, crystals = { { "frost", 2, 3 } } }, { bench = "any" }),
-	R("s_smith", "scroll", "Scroll of the Travelling Smith", { scroll = "sc_smith" }, { parts = { paper = 1, ink = 2, ingot = 1 }, crystals = { { "stone", 3, 3 } }, money = 5 }, { bench = "any" }),
+	R("s_smith", "scroll", "Scroll of the Traveling Smith", { scroll = "sc_smith" }, { parts = { paper = 1, ink = 2, ingot = 1 }, crystals = { { "stone", 3, 3 } }, money = 5 }, { bench = "any" }),
 	R("s_hidden", "scroll", "Scroll of the Hidden Room", { scroll = "sc_hidden" }, { parts = { paper = 2, ink = 2 }, crystals = { { "shade", 3, 4 } }, money = 10 }, { bench = "assoc" }),
 	R("s_burst", "scroll", "Scroll of Ember Burst", { scroll = "sc_burst" }, { parts = { paper = 1, ink = 2 }, crystals = { { "ember", 3, 4 } }, money = 8 }, { bench = "assoc" }),
 	R("s_ward", "scroll", "Scroll of Warding", { scroll = "sc_ward" }, { parts = { paper = 2, ink = 3, focus = 1 }, crystals = { { "radiant", 4, 4 } }, money = 150 }, { bench = "assoc", lab = 1 }),

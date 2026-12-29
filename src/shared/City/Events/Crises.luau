@@ -24,7 +24,7 @@ return {
 				lose = { health = { -24, -12 }, sanity = -6, money = { -120, -40 }, cause = "Stood alone against a Syndicate crew", log = "They went through you to get to the doors. The street picked a side that night, and it wasn't yours." },
 			},
 			{
-				label = "Get your neighbours out through the back courts",
+				label = "Get your neighbors out through the back courts",
 				hint = "Speed check.",
 				clash = { stat = "speed", foe = "Streets full of armbands", coins = 3, base = 6, coinPower = 3 },
 				win = { speed = 3, charisma = 2, sanity = 3, setFlags = WON, log = "You took eleven families out over the back courts while the armbands knocked on empty doors. Nobody on your street forgets who knew the way." },
@@ -37,7 +37,7 @@ return {
 		id = "cr_collection",
 		title = "The Collection Year",
 		art = "syndicate",
-		text = "The Thumb has declared a Collection Year in {district}: every debt, every favour, every slight, collected at once. A Soldato with a ledger is on your stairs, very politely, with two more behind him.",
+		text = "The Thumb has declared a Collection Year in {district}: every debt, every favor, every slight, collected at once. A Soldato with a ledger is on your stairs, very politely, with two more behind him.",
 		weight = 0,
 		tags = { "danger" },
 		choices = {
@@ -76,7 +76,7 @@ return {
 			{
 				label = "Share your stove with the floor",
 				hint = "Charisma check. Twenty people, one stove.",
-				clash = { stat = "charisma", foe = "Twenty cold neighbours and one stove", coins = 3, base = 6, coinPower = 3 },
+				clash = { stat = "charisma", foe = "Twenty cold neighbors and one stove", coins = 3, base = 6, coinPower = 3 },
 				win = { charisma = 3, sanity = 5, setFlags = WON, log = "Twenty people slept around your stove all winter. Nobody on your floor died. People still bring you things, years later." },
 				lose = { health = { -10, -4 }, sanity = -3, log = "Twenty people, one stove, and arguments every night. Everyone lived. Nobody's speaking." },
 			},
@@ -127,8 +127,8 @@ return {
 				label = "Find the paperwork that saves the block",
 				hint = "Intelligence check. Wings run on forms.",
 				clash = { stat = "intelligence", foe = "The Wing's clearance orders", coins = 3, base = 7, coinPower = 3 },
-				win = { intelligence = 4, charisma = 2, setFlags = WON, log = "A zoning form from forty years ago, a stamp nobody had cancelled, and a clerk who couldn't argue with it. The sweep went round your block." },
-				lose = { money = { -120, -60 }, sanity = -4, log = "The form you found had been cancelled. You moved one street over, with what you could carry." },
+				win = { intelligence = 4, charisma = 2, setFlags = WON, log = "A zoning form from forty years ago, a stamp nobody had canceled, and a clerk who couldn't argue with it. The sweep went round your block." },
+				lose = { money = { -120, -60 }, sanity = -4, log = "The form you found had been canceled. You moved one street over, with what you could carry." },
 			},
 			{ label = "Move before they come", result = { money = { -180, -90 }, sanity = -3, log = "You moved one street over before the sweep, with what you could carry. It's smaller. It's yours." } },
 		},
@@ -137,7 +137,7 @@ return {
 		id = "cr_distortions",
 		title = "The Year of Distortions",
 		art = "distortion",
-		text = "It's been a bad year for minds in {district}. Three people on your street have turned into something already, and tonight the fourth is your neighbour from two floors down. You can hear it on the stairs.",
+		text = "It's been a bad year for minds in {district}. Three people on your street have turned into something already, and tonight the fourth is your neighbor from two floors down. You can hear it on the stairs.",
 		weight = 0,
 		tags = { "danger" },
 		when = { world = { era = { "library", "limbus" } } },
@@ -145,14 +145,14 @@ return {
 			{
 				label = "Meet it on the stairs",
 				hint = "A fight with a Distortion.",
-				clash = { stat = "strength", foe = "Your neighbour, Distorted", enemy = "distortion", fight = true, coins = 3, base = 7, coinPower = 3 },
+				clash = { stat = "strength", foe = "Your neighbor, Distorted", enemy = "distortion", fight = true, coins = 3, base = 7, coinPower = 3 },
 				win = { strength = 3, mind = 3, sanity = -2, setFlags = WON, log = "You held it on the landing until the Fixers came. The building lived. You'll remember what it said on the stairs." },
 				lose = { health = { -26, -12 }, sanity = -8, cause = "A Distortion on the stairs", log = "It went through you on its way to the street." },
 			},
 			{
 				label = "Talk to whoever is left inside it",
 				hint = "Mental Strength check. Some of them can still hear you.",
-				clash = { stat = "mind", foe = "What your neighbour is becoming", coins = 3, base = 7, coinPower = 3 },
+				clash = { stat = "mind", foe = "What your neighbor is becoming", coins = 3, base = 7, coinPower = 3 },
 				win = { mind = 4, sanity = 4, setFlags = { "cr_won_a_hard_year", "lim_talked_down" }, chronicle = "lim_talked_down", log = "You said their name until they heard it. They came back, most of the way. They sat on the stairs and cried, and so did you." },
 				lose = { sanity = -10, health = { -10, -4 }, log = "They didn't hear you. Something else did." },
 			},
@@ -188,7 +188,7 @@ return {
 		id = "cr_debts",
 		title = "Everything Comes Due",
 		art = "office",
-		text = "It's all coming due at once: the rent, a loan you'd half forgotten, a favour someone wants back. The man from the lending house is very sorry, and has brought two colleagues who aren't.",
+		text = "It's all coming due at once: the rent, a loan you'd half forgotten, a favor someone wants back. The man from the lending house is very sorry, and has brought two colleagues who aren't.",
 		weight = 0,
 		choices = {
 			{
@@ -231,7 +231,7 @@ return {
 				win = { intelligence = 4, money = { 200, 500 }, setFlags = WON, log = "You bought their debts, quietly, one at a time, and then you called them in. They left the District by the WARP with one bag." },
 				lose = { money = { -400, -200 }, sanity = -5, log = "They thought of it first. They usually did." },
 			},
-			{ label = "Apologise, after all these years", result = { charisma = 2, sanity = 4, log = "You apologised. They stopped smiling. After a long time they said it was too late, and then, at the corner, that it wasn't." } },
+			{ label = "Apologize, after all these years", result = { charisma = 2, sanity = 4, log = "You apologized. They stopped smiling. After a long time they said it was too late, and then, at the corner, that it wasn't." } },
 		},
 	},
 }

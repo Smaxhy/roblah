@@ -42,7 +42,7 @@ local series={
             "Brannoc gives you the stall key. ‘What do we do next Sunday?’",
             "Run a pay-it-forward kitchen","Put the kitchen on the last bus",
             "Now anyone can leave a paid ticket on the wall. Brannoc saves the first bowl of every Sunday for you.",
-            "Mina painted a soup bowl on the bus. After midnight the whole neighbourhood knows where to find a hot meal."
+            "Mina painted a soup bowl on the bus. After midnight the whole neighborhood knows where to find a hot meal."
         }
     },
     {
@@ -52,7 +52,7 @@ local series={
             "A girl is playing a piano with three working keys. A coin lands in the case. She flips it back. ‘Keep it. I need a second pair of hands.’",
             "Take the low notes","Ask to hear her song",
             "You missed the first note. She missed the next one on purpose. By the third you were both laughing.",
-            "She played a tune called Last Bus Home. For a second you could hear tyres crossing a wet bridge."
+            "She played a tune called Last Bus Home. For a second you could hear tires crossing a wet bridge."
         },
         {
             "Plaza","First rehearsal",
@@ -118,12 +118,12 @@ function Stories.install(S,sim,Map,lifeOf,eligible,Forge)
         local puzzle=scene.notes or scene.recipe
         if not a.answer then
             local text=scene[3]
-            if i==1 and n==3 and f.sundayMina then text="It’s the driver from Sunday dinner. She recognises you first. "..text end
+            if i==1 and n==3 and f.sundayMina then text="It’s the driver from Sunday dinner. She recognizes you first. "..text end
             if i==1 and n==1 and f.ot_t_licence then text="The name on his apron looks familiar. "..text end
             if i==1 and n==6 then
-                text=(if f.tableParty==1 then (if f.ending2 then "Nari played until the kitchen ran out of spoons to drum with. " else "Mina beat a rhythm on the stockpot. ") else "The families brought seven favourite dishes. ")..text
+                text=(if f.tableParty==1 then (if f.ending2 then "Nari played until the kitchen ran out of spoons to drum with. " else "Mina beat a rhythm on the stockpot. ") else "The families brought seven favorite dishes. ")..text
             elseif i==2 and n==6 then
-                text=(if f.callBrother==1 then "You recognise the handwriting on a folded napkin. " else "Nari’s phone lights up. ‘Look behind you.’ ")..text
+                text=(if f.callBrother==1 then "You recognize the handwriting on a folded napkin. " else "Nari’s phone lights up. ‘Look behind you.’ ")..text
             end
             local notes=nil
             if scene.notes and here then

@@ -29,7 +29,7 @@ end
 add(K.story("npc_gisoo_do", {
 	{
 		key = "1", title = "The Ringing Vein",
-		text = "Inside a cleared D-rank, lamps only, every phone dead. <N> puts your hand flat on the rock and taps it with his pick. 'Hear that? Dull.' He moves your hand a metre left and taps again, and the rock rings like a bell. 'Crystal,' he says. 'Twelve years, and it still makes me smile.'",
+		text = "Inside a cleared D-rank, lamps only, every phone dead. <N> puts your hand flat on the rock and taps it with his pick. 'Hear that? Dull.' He moves your hand a meter left and taps again, and the rock rings like a bell. 'Crystal,' he says. 'Twelve years, and it still makes me smile.'",
 		choices = {
 			{ label = "Learn to listen", clash = chk("willpower", 2, 5, 3, "A wall of rock that all sounds the same"),
 				win = { close = true, intelligence = 1, money = { 1, 3 }, next = "2", log = "By the end of the shift you found a vein yourself. He bought you a hotteok and told the whole crew." },
@@ -46,7 +46,7 @@ add(K.story("npc_gisoo_do", {
 				lose = { vitality = { -20, -8 }, condition = "broken_arm", next = { "3", 1 }, cause = "Killed in a cave-in inside a Gate", log = "A second fall caught your arm. <N> and the crew got them out anyway, with six minutes left." } },
 			{ label = "Keep the trapped crew calm", clash = chk("willpower", 2, 6, 3, "Four frightened miners in the dark"),
 				win = { close = true, willpower = 2, next = { "3", 1 }, log = "You talked to them the whole time, through a gap the size of a fist: their kids, the baseball, anything. They didn't panic. That's why they had air." },
-				lose = { next = { "3", 1 }, log = "One of them panicked and used a lot of air shouting. They all came out, grey and gasping." } },
+				lose = { next = { "3", 1 }, log = "One of them panicked and used a lot of air shouting. They all came out, gray and gasping." } },
 		},
 	},
 	{
@@ -142,7 +142,7 @@ add(K.story("npc_seongjin_gu", {
 	},
 	{
 		key = "2", title = "Cheap Ore",
-		text = "The forge's rent has doubled. A supplier has offered <N> Gate ore at half price, no paperwork. He can tell by the colour it never came out of a registered Gate. He's sitting in front of the crate when you arrive, not touching it.",
+		text = "The forge's rent has doubled. A supplier has offered <N> Gate ore at half price, no paperwork. He can tell by the color it never came out of a registered Gate. He's sitting in front of the crate when you arrive, not touching it.",
 		choices = {
 			{ label = "Tell him to send it back", clash = chk("charisma", 2, 6, 3, "A doubled rent"),
 				win = { close = true, setFlags = { "@clean" }, next = { "3", 1 }, log = "He sent it back. He took a second job grinding car parts. He's never been prouder of anything." },
@@ -212,7 +212,7 @@ add(K.story("npc_yongho_kang", {
 	},
 	{
 		key = "4", title = "Gangnam",
-		text = "<N> has the lease on a second restaurant, in Gangnam, with a licence on the wall and the Tuesday inspector's photo next to it. He wants you at the opening night, at the best table.",
+		text = "<N> has the lease on a second restaurant, in Gangnam, with a license on the wall and the Tuesday inspector's photo next to it. He wants you at the opening night, at the best table.",
 		choices = {
 			{ label = "Go", result = { close = true, sanity = 4, log = "The critic came. She ordered the boar. She wrote a column called 'I Was Wrong', and he framed it, and put it in the toilets." } },
 			{ label = "Save the first plate for the crew", result = { close = true, sanity = 5, charisma = 1, log = "The first plate on opening night went to the collection crew who'd caught the boar. They ate it in their work clothes at the best table. He cried in the kitchen." } },
@@ -249,7 +249,7 @@ add(K.story("npc_kwangmin_sim", {
 		text = "A Gate breaks on <N>'s street on a Tuesday night, a C-rank, and the response team is twelve minutes away. He's sixty, his knees are finished, and he's already halfway up the stairs with a real sword in his hand. 'Get the children out the back,' he says.",
 		choices = {
 			{ label = "Go up with him", hint = "A C-rank break.", requires = { form = HUNTERS }, clash = mon(3, 0.85, "A C-rank break on a residential street"),
-				win = { close = true, strength = 2, willpower = 2, setFlags = { "@lived" }, next = { "4", 1 }, log = "Twelve minutes. Back to back at the top of the stairs. When the response team arrived, the old man was sitting on the kerb, laughing, holding his knees." },
+				win = { close = true, strength = 2, willpower = 2, setFlags = { "@lived" }, next = { "4", 1 }, log = "Twelve minutes. Back to back at the top of the stairs. When the response team arrived, the old man was sitting on the curb, laughing, holding his knees." },
 				lose = { vitality = hurt(3, 0.6), setFlags = { "@lived" }, next = { "4", 1 }, log = "You went down at the top of the stairs. He stood over you, on those knees, until the team came. He'll never raid again. He doesn't mind." } },
 			{ label = "Get the children out the back", clash = chk("willpower", 2, 5, 3, "Twelve frightened students"),
 				win = { close = true, willpower = 2, next = { "4b", 1 }, log = "You counted them out through the back door: twelve, every one, to the church hall. Upstairs, the old man held the street." },
@@ -262,15 +262,15 @@ add(K.story("npc_kwangmin_sim", {
 		result = { close = true, sanity = 5, charisma = 2, log = "You showed them. He tapped your foot with his wooden sword, from the chair, exactly once. 'Better,' he said.", codex = "lx_hunter_after" },
 	},
 	{
-		key = "4b", title = "The Kerb",
-		text = "The response team found <N> sitting on the kerb when they arrived, the street held, his sword across his knees. He'd held it for nine minutes alone. He didn't get up after.",
+		key = "4b", title = "The Curb",
+		text = "The response team found <N> sitting on the curb when they arrived, the street held, his sword across his knees. He'd held it for nine minutes alone. He didn't get up after.",
 		choices = {
 			{ label = "Take over the Tuesday class", result = { gone = true, sanity = -2, willpower = 3, setFlags = { "@class" }, log = "Twelve students turned up the next Tuesday at the church hall. So did you. You tapped the first one's foot with his wooden sword. 'Stance,' you said." } },
 			{ label = "Carry him to the church hall", result = { gone = true, sanity = -4, log = "You carried him there, where the children were. They lined up without being told. Every one of them stood perfectly straight." } },
 		},
 	},
 }, { after = {
-	text = "An old retired policeman runs a free self-defence class in a church hall, mostly for teenagers, mostly about standing up straight. He taps your foot with a broom handle when you stop to watch from the door. 'You stand like you're waiting for a bus,' he says.",
+	text = "An old retired policeman runs a free self-defense class in a church hall, mostly for teenagers, mostly about standing up straight. He taps your foot with a broom handle when you stop to watch from the door. 'You stand like you're waiting for a bus,' he says.",
 	hello = "Fix your stance",
 	helloLog = "'Better,' he said, and went back to his class. You walked home taller.",
 } }))

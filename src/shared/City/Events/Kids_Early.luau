@@ -125,7 +125,7 @@ return {
 		id = "ke_t_redfoot",
 		title = "Redfoot",
 		art = "home",
-		text = "A grey pigeon with one red foot lands on your windowsill every morning and taps the glass with its beak, twice.",
+		text = "A gray pigeon with one red foot lands on your windowsill every morning and taps the glass with its beak, twice.",
 		weight = 10,
 		once = true,
 		when = { side = "backstreets", minAge = 1, maxAge = 3 },
@@ -240,7 +240,7 @@ return {
 				result = { money = -2, sanity = 2, log = "The lantern came off its string. {father} paid for it, and you carried it home like a prize." },
 			},
 			{ label = "Steer him by the ears", result = { intelligence = 1, sanity = 1, log = "He went left when you pulled left. It was the first time you'd been in charge of anything." } },
-			{ label = "Point at the long grey coat", result = { mind = 1, setFlags = { "ke_saw_coat" }, log = "You pointed at a woman in a long grey coat with something wrapped on her back. {father} turned the other way, quickly." } },
+			{ label = "Point at the long gray coat", result = { mind = 1, setFlags = { "ke_saw_coat" }, log = "You pointed at a woman in a long gray coat with something wrapped on her back. {father} turned the other way, quickly." } },
 		},
 	},
 	{
@@ -293,7 +293,7 @@ return {
 		choices = {
 			{ label = "Pull at a glove", result = { strength = 1, sanity = -1, log = "Under it was an ordinary hand, red from scrubbing. She put the glove back on and didn't speak for an hour." } },
 			{ label = "Hold her gloved finger", result = { sanity = 2, setFlags = { "ke_ottilie_fond" }, log = "You held her finger through your whole nap. When you woke she was sitting exactly as before, not moving a thing." } },
-			{ label = "Chew the glove", result = { mind = 1, log = "You chewed it until it was grey. She changed it for a clean one from a box of fifty, and wrote something down." } },
+			{ label = "Chew the glove", result = { mind = 1, log = "You chewed it until it was gray. She changed it for a clean one from a box of fifty, and wrote something down." } },
 		},
 	},
 	{

@@ -57,7 +57,7 @@ return {
 	},
 	{
 		id = "lc_work_judgement_bird",
-		title = "Work Order: Judgement Bird",
+		title = "Work Order: Judgment Bird",
 		text = "O-02-62 is a WAW: a long-necked bird with a bandage over its eyes, holding a pair of scales. As you step in, the scales tilt. They always tilt the same way. The file says that even the best work with it goes badly more often than not, and that one kind of work is worse than all the others.",
 		weight = 26,
 		cooldown = 5,
@@ -74,7 +74,7 @@ return {
 			{
 				label = "Insight: tidy the unit, quickly, silently",
 				hint = INSIGHT .. ". The safest work, and still a Mental Strength check.",
-				clash = { stat = "mind", foe = "Judgement Bird's verdict", coins = 2, base = 4, coinPower = 3 },
+				clash = { stat = "mind", foe = "Judgment Bird's verdict", coins = 2, base = 4, coinPower = 3 },
 				win = { mind = { 2, 3 }, paycheck = 0.22, setFlags = { "lc_pe_judgement" }, codex = "lc_abno_judgement_bird", schedule = { event = "lc_ego_offer_justitia", inYears = 1 }, log = "You worked fast and neat and said nothing at all, and when you finished the scales were very nearly level. The Extraction Team was impressed. So, you think, was the bird." },
 				lose = { health = { -6, -3 }, sanity = -3, codex = "lc_abno_judgement_bird", log = "You knocked a mop handle against the wall. One small sound. The scales tipped hard, and you got out with your ears ringing." },
 			},
@@ -88,7 +88,7 @@ return {
 			{
 				label = "Repression: take its scales away",
 				hint = REPRESSION,
-				result = { strength = 1, health = { -15, -8 }, sanity = { -6, -4 }, codex = "lc_abno_judgement_bird", log = "You reached for the scales. You don't remember the verdict, only the sentence. The Welfare Team spent a long time on you.", cause = "Judged by Judgement Bird" },
+				result = { strength = 1, health = { -15, -8 }, sanity = { -6, -4 }, codex = "lc_abno_judgement_bird", log = "You reached for the scales. You don't remember the verdict, only the sentence. The Welfare Team spent a long time on you.", cause = "Judged by Judgment Bird" },
 			},
 		},
 	},

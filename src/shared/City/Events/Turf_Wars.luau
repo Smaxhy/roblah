@@ -24,7 +24,7 @@ return {
 		when = { minAge = 18, side = "backstreets", notFlags = { "turf_in" } },
 		choices = {
 			{ label = "Step in, for yourself", hint = "Take blocks under your own name. Everyone is your enemy.", result = { turfJoin = "crew", renown = 2, setFlags = { "turf_own_crew" }, log = "You told all three of them the same thing: you'd be on your own side. The Syndicate runner laughed. The Soldato didn't." } },
-			{ label = "Step in under the Thumb's colours", hint = "Formal, ranked, and nobody touches the Thumb's people.", requires = { flags = { "knows_thumb" } }, result = { turfJoin = "thumb", rep = { thumb = 10, middle = -6 }, log = "The Soldato bowed very slightly and gave you a card with a Capo's name on it. \"Courtesy,\" he said, \"is everything.\"" } },
+			{ label = "Step in under the Thumb's colors", hint = "Formal, ranked, and nobody touches the Thumb's people.", requires = { flags = { "knows_thumb" } }, result = { turfJoin = "thumb", rep = { thumb = 10, middle = -6 }, log = "The Soldato bowed very slightly and gave you a card with a Capo's name on it. \"Courtesy,\" he said, \"is everything.\"" } },
 			{ label = "Step in with the Middle", hint = "The Middle's siblings stand by their own. And repay every slight.", requires = { flags = { "knows_middle" } }, result = { turfJoin = "middle", rep = { middle = 10, thumb = -6 }, log = "The Little Brother tied a yellow cord around your wrist. \"Now you're family,\" he said. \"Family settles family's debts.\"" } },
 			{ label = "Stay out of it", result = { sanity = 1, log = "You paid whoever came round, and kept your head down, and the war went on around you." } },
 		},
@@ -87,7 +87,7 @@ return {
 	{
 		id = "turf_call",
 		title = "Your Side Calls You In",
-		text = "The people whose colours you wear in the turf war are making a push tonight, and they want you at the front of it. If it works, the District's map changes by morning. If it doesn't, everyone who was at the front will be remembered for it.",
+		text = "The people whose colors you wear in the turf war are making a push tonight, and they want you at the front of it. If it works, the District's map changes by morning. If it doesn't, everyone who was at the front will be remembered for it.",
 		weight = 3,
 		cooldown = 3,
 		tags = { "crime", "danger", "turf" },

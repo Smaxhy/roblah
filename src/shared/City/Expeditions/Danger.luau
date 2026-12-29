@@ -191,21 +191,21 @@ return {
 		stages = {
 			gate = {
 				title = "The Last Wall",
-				text = "The City ends at a wall of old concrete with a Zwei post at the gap. Past it the land is flat and grey to the horizon. The Zwei guard looks at {crew}'s map and laughs, not unkindly.",
+				text = "The City ends at a wall of old concrete with a Zwei post at the gap. Past it the land is flat and gray to the horizon. The Zwei guard looks at {crew}'s map and laughs, not unkindly.",
 				choices = {
 					{ label = "Pay the toll", hint = "60 Ahn.", requires = { min = { money = 60 } }, result = { money = -60, log = "The guard took the toll and wrote {crewNames} in a ledger. \"So we know who to list,\" he said." }, next = "fields" },
 					{
 						label = "Climb the wall at night",
 						hint = "Health check.",
 						clash = { stat = "health", foe = "The City wall", coins = 3, base = 6, coinPower = 3, fixed = true },
-						win = { log = "{crew} went over the wall at midnight and dropped into the grey." },
+						win = { log = "{crew} went over the wall at midnight and dropped into the gray." },
 						lose = { health = { -18, -8 }, log = "{champion} came down badly on the far side.", cause = "Fell from the City wall" },
 						next = "fields",
 					},
 				},
 			},
 			fields = {
-				title = "The Grey Fields",
+				title = "The Gray Fields",
 				text = "Past the wall the ground is dead and the sky is the wrong color. Something big is pacing {crew} just beyond the lamplight, matching their speed exactly.",
 				tone = "danger",
 				choices = {
@@ -221,7 +221,7 @@ return {
 					{
 						label = "Turn and face it",
 						clash = { stat = "strength", foe = "An Outskirts monster", coins = 4, base = 8, coinPower = 4, fight = true, status = { id = "tremor", potency = 2 } },
-						win = { strength = 3, sanity = -2, log = "It came at the lamp and {champion} met it. It went back into the grey, limping, and didn't come again." },
+						win = { strength = 3, sanity = -2, log = "It came at the lamp and {champion} met it. It went back into the gray, limping, and didn't come again." },
 						lose = { health = { -26, -14 }, log = "It hit like a falling building, and then it was gone, and so was the lamp.", cause = "Killed by an Outskirts monster" },
 						next = "truck",
 					},
@@ -229,7 +229,7 @@ return {
 			},
 			ambush = {
 				title = "It Hates You",
-				text = "It comes out of the grey at a run, taller than a streetlamp, and there is nothing in the way it moves but hatred. {crew} have about four seconds.",
+				text = "It comes out of the gray at a run, taller than a streetlamp, and there is nothing in the way it moves but hatred. {crew} have about four seconds.",
 				tone = "danger",
 				choices = {
 					{
@@ -266,7 +266,7 @@ return {
 						label = "Turn off the radio",
 						hint = "Mental Strength check.",
 						clash = { stat = "mind", foe = "A voice you know", coins = 3, base = 7, coinPower = 3, fixed = true },
-						win = { sanity = 2, mind = 2, log = "{champion} switched it off. Out in the grey, something stopped walking." },
+						win = { sanity = 2, mind = 2, log = "{champion} switched it off. Out in the gray, something stopped walking." },
 						lose = { sanity = -15, condition = "dz_terror", log = "The radio was off. The voice kept going." },
 						next = "home",
 					},
@@ -290,7 +290,7 @@ return {
 					{
 						label = "Turn and hold it off",
 						clash = { stat = "strength", foe = "The thing that followed", coins = 4, base = 9, coinPower = 4, fight = true, status = { id = "tremor", potency = 3 } },
-						win = { strength = 4, setFlags = { "dz_unsurvivable" }, log = "{crew} fought it to a standstill under the grey sky, and it went back. Nobody has ever seen one go back." },
+						win = { strength = 4, setFlags = { "dz_unsurvivable" }, log = "{crew} fought it to a standstill under the gray sky, and it went back. Nobody has ever seen one go back." },
 						lose = { die = "Turned to fight in the Outskirts", log = "It didn't go back." },
 						winEnd = "success",
 						loseEnd = "fail",

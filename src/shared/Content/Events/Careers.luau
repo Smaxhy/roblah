@@ -83,7 +83,7 @@ return {
 	{
 		id = "job_recruit_choir",
 		title = "A Seat by the Water",
-		text = "At dusk the Choir of Still Water gathers on the old ferry steps, grey wool and unlit lanterns, facing the Mere. A Chorister makes room for you on the bottom step. \"Sit as long as you like,\" she says. \"The only rule is quiet.\"",
+		text = "At dusk the Choir of Still Water gathers on the old ferry steps, gray wool and unlit lanterns, facing the Mere. A Chorister makes room for you on the bottom step. \"Sit as long as you like,\" she says. \"The only rule is quiet.\"",
 		cooldown = 5,
 		tags = { "career", "recruit", "choir" },
 		when = { minAge = 12, career = "none" },

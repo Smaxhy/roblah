@@ -57,9 +57,9 @@ return K.worlds({
 		text = "The porters are picketing a big guild that's three months behind on their day rates. Thirty of them stand at the guild tower's door with flasks and placards: PAY THE PEOPLE WHO CARRY YOU. There's a news van, and the guild's raid team is trying to look as if it hasn't noticed.",
 		codex = "lx_hunter_porters",
 		choices = {
-			{ label = "Bring the picket line food", result = { charisma = 2, sanity = 2, money = -1, log = "You brought a crate of kimbap. A porter with a moustache like a broom made a speech about solidarity with his mouth full. The guild paid in nine days." } },
+			{ label = "Bring the picket line food", result = { charisma = 2, sanity = 2, money = -1, log = "You brought a crate of kimbap. A porter with a mustache like a broom made a speech about solidarity with his mouth full. The guild paid in nine days." } },
 			{ label = "Ask both sides what happened", result = { intelligence = 2, log = "The guild's spokesman said it was a cash-flow issue. The porters said it was the third cash-flow issue this year. You believed the porters, mostly because of the spreadsheet one of them had." } },
-			{ label = "Walk past", result = { log = "You walked past. The porter with the broom moustache wished you a good day anyway." } },
+			{ label = "Walk past", result = { log = "You walked past. The porter with the broom mustache wished you a good day anyway." } },
 		},
 	},
 	{
@@ -75,7 +75,7 @@ return K.worlds({
 	{
 		id = "wl_wk_foundation_dust", title = "The Foundation Pit", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 18, minYear = 5, career = "construction" },
-		text = "Digging the foundations for a new block, your crew hits a seam of sparkling grey dust: a Gate opened on this lot four years ago, and the raid's crystals left their dust in the soil. The site manager wants it kept quiet. The surveyor wants it reported. Everyone else wants to go home.",
+		text = "Digging the foundations for a new block, your crew hits a seam of sparkling gray dust: a Gate opened on this lot four years ago, and the raid's crystals left their dust in the soil. The site manager wants it kept quiet. The surveyor wants it reported. Everyone else wants to go home.",
 		codex = "lx_gates_scars",
 		choices = {
 			{ label = "Report it to the Association", result = { charisma = 1, intelligence = 1, log = "They sent a technician, who measured it, declared it harmless, took a sample and left. The site manager didn't speak to you for a week, then bought the whole crew lunch." } },
@@ -90,7 +90,7 @@ return K.worlds({
 		choices = {
 			{ label = "Ask around at the branch", clash = chk("luck", 1, 4, 2, "Five Thursdays"),
 				win = { sanity = 4, charisma = 1, log = "He'd broken his leg in a C-rank collapse and been in hospital a month. The next Thursday he was back on crutches, with the same order and a new joke about the crutches." },
-				lose = { sanity = -4, willpower = 1, log = "A clerk at the branch told you, gently, that his licence had been brought in to be cancelled. You put his order on the counter the next Thursday anyway, and gave it to the first porter who came in." } },
+				lose = { sanity = -4, willpower = 1, log = "A clerk at the branch told you, gently, that his license had been brought in to be canceled. You put his order on the counter the next Thursday anyway, and gave it to the first porter who came in." } },
 			{ label = "Keep his usual ready on Thursdays", result = { sanity = 1, log = "You kept it ready for two months. Then, one Thursday, he came in, thinner, with a stick, and saw it on the counter, and had to sit down for a minute." } },
 		},
 	},
@@ -106,10 +106,10 @@ return K.worlds({
 	{
 		id = "wl_wk_ambulance_wait", title = "The Waiting Ambulance", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 20, minYear = 2, career = "paramedic" },
-		text = "All night at a cordon, parked fifty metres from an A-rank Gate, with the engine running, the back doors open and every piece of kit you have laid out. The raid has been inside for seven hours. You and your partner have run out of things to say and started reading the kit labels aloud.",
+		text = "All night at a cordon, parked fifty meters from an A-rank Gate, with the engine running, the back doors open and every piece of kit you have laid out. The raid has been inside for seven hours. You and your partner have run out of things to say and started reading the kit labels aloud.",
 		choices = {
 			{ label = "Keep watch on the Gate", result = { willpower = 2, sanity = -1, log = "At five in the morning they came out, all of them, walking, and the raid leader looked at your ambulance and laughed with relief and waved you off. You drove back with the siren off and the windows down." } },
-			{ label = "Share the night's noodles with the crew", result = { charisma = 1, sanity = 3, log = "The fire crew and the police and the two of you ate cup noodles on the kerb at three in the morning. Nobody was hurt that night. It was one of the best nights of the job." } },
+			{ label = "Share the night's noodles with the crew", result = { charisma = 1, sanity = 3, log = "The fire crew and the police and the two of you ate cup noodles on the curb at three in the morning. Nobody was hurt that night. It was one of the best nights of the job." } },
 		},
 	},
 	{
@@ -140,18 +140,18 @@ return K.worlds({
 	{
 		id = "wl_wk_tonnage", title = "Tonnage", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 18, minYear = 2, career = "collection_crew" },
-		text = "Collection work is paid by the tonne. Tonight's break left something in the street that nobody on the crew has seen before: a long, armored, many-legged thing, still faintly warm, with a crystal in its forehead the size of a fist. The supervisor wants it cut up and loaded in an hour.",
+		text = "Collection work is paid by the ton. Tonight's break left something in the street that nobody on the crew has seen before: a long, armored, many-legged thing, still faintly warm, with a crystal in its forehead the size of a fist. The supervisor wants it cut up and loaded in an hour.",
 		codex = "lx_life_collection",
 		choices = {
 			{ label = "Sketch it before it's loaded", result = { intelligence = 2, log = "You drew it in your notebook, carefully, every plate and leg. A researcher from the university paid you for the sketch the next month. Collection crews see more monsters than anyone. Nobody ever asks them." } },
-			{ label = "Get it loaded and get paid", result = { money = { 1, 2 }, strength = 1, log = "Two tonnes, a bonus for the crystal, and a long hot shower. You slept until noon." } },
+			{ label = "Get it loaded and get paid", result = { money = { 1, 2 }, strength = 1, log = "Two tons, a bonus for the crystal, and a long hot shower. You slept until noon." } },
 			{ label = "Ask the old hands what it is", result = { charisma = 1, log = "Nobody knew. The oldest of them, a woman who'd been on the crews since the first year, said, 'Every year there's a new one. Every year.'" } },
 		},
 	},
 	{
 		id = "wl_wk_counter_six", title = "Counter Six", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 20, minYear = 3, career = { "assoc_staff", "assoc_surveillance" } },
-		text = "It's your turn on counter six, the one with no sign: the counter people come to when someone didn't come back. Your first visitor of the morning is a teenage boy in a school uniform, holding his father's licence in both hands.",
+		text = "It's your turn on counter six, the one with no sign: the counter people come to when someone didn't come back. Your first visitor of the morning is a teenage boy in a school uniform, holding his father's license in both hands.",
 		codex = "lx_orgs_branches",
 		choices = {
 			{ label = "Do the paperwork slowly and kindly", result = { charisma = 2, sanity = -3, log = "You did every form with him, explaining each one, and made him a cup of tea, and walked him to the door. At lunch you sat in the stairwell for a while. Everybody on counter six does, sometimes." } },
@@ -171,14 +171,14 @@ return K.worlds({
 	{
 		id = "wl_wk_rented_licence", title = "Weekend Porter", weight = 3, once = true, tags = { "people", "crime" },
 		when = { minAge = 19, maxAge = 45, minYear = 3, form = "human" },
-		text = "A man at the night market offers you weekend work as a porter on a D-rank raid. Good money, cash, no questions. You're not awakened, you say. That's fine, he says: he has a licence you can 'borrow'. You'd be carrying crates into a Gate on someone else's name, with no insurance at all.",
+		text = "A man at the night market offers you weekend work as a porter on a D-rank raid. Good money, cash, no questions. You're not awakened, you say. That's fine, he says: he has a license you can 'borrow'. You'd be carrying crates into a Gate on someone else's name, with no insurance at all.",
 		codex = "lx_orgs_black_market",
 		choices = {
 			{ label = "Refuse", result = { willpower = 1, log = "You said no. He shrugged and moved on to the next table. You saw his raid on the news three weeks later. The porters were fine. You were glad you hadn't been one." } },
 			{ label = "Do it, once", clash = chk("agility", 2, 5, 3, "A D-rank Gate, unawakened"),
 				win = { money = { 3, 5 }, sanity = -2, log = "You carried crates for nine hours in the dark and came out with cash and an ache in your back and a new respect for porters. You never did it again." },
 				lose = { vitality = { -16, -6 }, money = 1, sanity = -4, log = "A crate slipped on the cave stairs and so did you. Nobody from the raid stayed with you; they couldn't, on paper you weren't there. You got home on your own. You never told anyone." } },
-			{ label = "Report him to the Surveillance Team", result = { charisma = 1, intelligence = 1, log = "The Team took your statement. Six weeks later the man had gone from the market, and so had a lot of borrowed licences." } },
+			{ label = "Report him to the Surveillance Team", result = { charisma = 1, intelligence = 1, log = "The Team took your statement. Six weeks later the man had gone from the market, and so had a lot of borrowed licenses." } },
 		},
 	},
 	{
@@ -191,7 +191,7 @@ return K.worlds({
 		codex = "lx_life_energy",
 		result = { money = -1, sanity = -1, log = {
 			"You paid it, and put on a jumper, and felt like a very strange kind of citizen.",
-			"You paid. Your neighbour said she'd rather be cold than have a Gate in the street. Then the radiator clanked and she wasn't sure.",
+			"You paid. Your neighbor said she'd rather be cold than have a Gate in the street. Then the radiator clanked and she wasn't sure.",
 			"You paid it and grumbled about it and then felt bad about grumbling, which is the usual sequence.",
 		} },
 	},
@@ -236,7 +236,7 @@ return K.worlds({
 			{ label = "Do it yourself, properly", clash = chk("intelligence", 2, 5, 3, "Forty pages of form"),
 				win = { intelligence = 2, money = { 1, 3 }, log = "You found two allowances nobody had told you about, and a refund that paid for a new pair of boots." },
 				lose = { money = { -2, -1 }, sanity = -1, log = "You got schedule nine wrong and paid a small fine and a large amount of embarrassment." } },
-			{ label = "Pay an accountant who does Hunters", result = { money = -1, sanity = 2, log = "She had a whole wall of Hunter clients' licences, framed, as if they were diplomas. She did it in an afternoon and found you a refund." } },
+			{ label = "Pay an accountant who does Hunters", result = { money = -1, sanity = 2, log = "She had a whole wall of Hunter clients' licenses, framed, as if they were diplomas. She did it in an afternoon and found you a refund." } },
 		},
 	},
 	{
@@ -245,7 +245,7 @@ return K.worlds({
 		text = "A noodle brand wants your face on its packaging for a year: you, in armor, holding a bowl, under the words FUEL FOR THE GATES. The money is real. The photograph would be on every supermarket shelf in the country.",
 		codex = "lx_hunter_fame",
 		choices = {
-			{ label = "Take it", result = { money = { 4, 8 }, charisma = 2, sanity = -1, log = "You were on every shelf in the country for a year. Children recognised you in the street. A man at a petrol station asked you to sign a packet. You signed it." } },
+			{ label = "Take it", result = { money = { 4, 8 }, charisma = 2, sanity = -1, log = "You were on every shelf in the country for a year. Children recognized you in the street. A man at a petrol station asked you to sign a packet. You signed it." } },
 			{ label = "Take it, for the porters' fund", result = { money = { 1, 2 }, charisma = 3, log = "You gave half of it to the porters' association. The noodle brand made a second advert about that. You hated it. It raised a lot of money." } },
 			{ label = "Decline", result = { willpower = 1, log = "You declined. A rival took it. Every time you went to the supermarket for a year, there they were, holding a bowl, looking very slightly ashamed." } },
 		},

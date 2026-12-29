@@ -214,11 +214,11 @@ return {
 	{
 		id = "sl_iv_neighbour",
 		story = IV,
-		title = "A Neighbour's Book",
+		title = "A Neighbor's Book",
 		art = "market",
 		text = {
 			"Old Zofia's cart has a new book on it, bound in a brown you recognise: it's the color of the coat the man across the landing wore every day of your life. He signed his invitation in the spring. The first page is in his voice.",
-			"There's a book on the handcart with a neighbour's name stamped in the spine. Not written by him. Him. He went to the Library in his good coat four months ago, and now he's three hundred pages and costs forty Ahn.",
+			"There's a book on the handcart with a neighbor's name stamped in the spine. Not written by him. Him. He went to the Library in his good coat four months ago, and now he's three hundred pages and costs forty Ahn.",
 		},
 		always = true,
 		once = true,
@@ -291,7 +291,7 @@ return {
 		when = { minAge = 17, maxAge = 17, world = { era = "library" } },
 		choices = {
 			{ label = "Burn every one that comes, for good", result = { sanity = 6, mind = 3, storyEnd = "Unsigned: the invitations still come, and you've never opened another", log = "It's a habit now, like winding a clock. One a day, blue at the edges. The Library is very patient. So, it turns out, are you." } },
-			{ label = "Find her book and bring it home", requires = { flags = { "sl_iv_signed" } }, result = { money = { -60, -20 }, sanity = 4, intelligence = 2, storyEnd = "The Book of Her: you found your mother's book on a handcart and carried it home", log = "It took a year of handcarts. The spine is the grey of her good coat. You've read the first chapter, the part before you. You're saving the rest." } },
+			{ label = "Find her book and bring it home", requires = { flags = { "sl_iv_signed" } }, result = { money = { -60, -20 }, sanity = 4, intelligence = 2, storyEnd = "The Book of Her: you found your mother's book on a handcart and carried it home", log = "It took a year of handcarts. The spine is the gray of her good coat. You've read the first chapter, the part before you. You're saving the rest." } },
 			{ label = "Keep one envelope, in case", result = { mind = 2, sanity = -3, setFlags = { "lib_tempted" }, storyEnd = "In Case: there's one invitation in your drawer, unopened, with your name on it", log = "Just the one. Under the tea towels. You tell yourself it's a reminder. You've never been able to say of what." } },
 			{ label = "Sit with your mother, and say nothing about it", requires = { flags = { "sl_iv_out" }, hasRelation = "mother" }, result = { sanity = 8, relationBond = { kind = "mother", amount = 10 }, storyEnd = "Two Cups: your mother is still at the kitchen table, and you've never spoken of it", log = "Two cups. She makes them without asking. Whatever book she wanted, she's decided she'd rather have the tea." } },
 		},
@@ -349,7 +349,7 @@ return {
 		when = { minAge = 8, maxAge = 8, hasRelation = "sibling" },
 		choices = {
 			{ label = "Mend it yourself", result = { intelligence = 2, strength = 1, log = "Wire and a bent spoon. It pours crooked. Your sister says you'll be mending things your whole life at this rate, and she isn't joking." } },
-			{ label = "Sit up and catch them at it", clash = { stat = "mind", foe = "A long night and a quiet Family", coins = 1, base = 3, coinPower = 3 }, win = { mind = 2, speed = 1, goal = "You saw who breaks things. He's nine. He apologised.", log = "A boy of about nine, with a small hammer and a list. He apologised to the kettle. He apologised to you. \"It's only what's written,\" he said, and did it anyway." }, lose = { sanity = -3, log = "You fell asleep against the door. In the morning there was a blanket over you that wasn't yours, and the kettle was broken." } },
+			{ label = "Sit up and catch them at it", clash = { stat = "mind", foe = "A long night and a quiet Family", coins = 1, base = 3, coinPower = 3 }, win = { mind = 2, speed = 1, goal = "You saw who breaks things. He's nine. He apologized.", log = "A boy of about nine, with a small hammer and a list. He apologized to the kettle. He apologized to you. \"It's only what's written,\" he said, and did it anyway." }, lose = { sanity = -3, log = "You fell asleep against the door. In the morning there was a blanket over you that wasn't yours, and the kettle was broken." } },
 			{ label = "Ask {sibling} why she did it", result = { charisma = 2, relationBond = { kind = "sibling", amount = 8 }, goal = "He was taking your milk money. She was eleven.", log = "\"He was taking your milk money,\" she said. \"You were a baby. I was eleven. I'd do it again.\" So it's your page too, really, and it always was." } },
 		},
 	},
@@ -502,7 +502,7 @@ return {
 		art = "rooftop",
 		text = {
 			"The old woman on the roof shows you, once. She breathes out, and there's a thin burning circle behind her shoulder, the color of an old bruise. The air hums. Then she lets it go and has to sit down, though she was sitting already.",
-			"For the first time in nine years the old woman on the roof moves fast: one breath, and a ring of something like coal-light stands at her back. It lasts a count of three. She's grey in the face afterwards, and she says that's what it costs.",
+			"For the first time in nine years the old woman on the roof moves fast: one breath, and a ring of something like coal-light stands at her back. It lasts a count of three. She's gray in the face afterwards, and she says that's what it costs.",
 		},
 		dialogue = { { who = "sl_qh_teacher", line = { "That's Mang. One thing I want, held perfectly still, where I can lean on it. I have the one. I'm not strong enough for two.", "Every ring is nearly twice the weight of the last. The people with three don't smile much. Don't be in a hurry to be one of them." } } },
 		always = true,
@@ -536,7 +536,7 @@ return {
 				win = { mind = 3, sanity = 4, charisma = 2, addTrait = "lim_talks_them_down", goal = "You sat down in front of a breaking man, and he sat down too.", log = "You did the only thing you know how to do. You sat. After a while, because there was nothing else in the street that made sense, he sat too. The lamps straightened. She said she couldn't have done it better, and you could tell it cost her to say so." },
 				lose = { sanity = -8, health = { -8, -4 }, goal = "The Fixers came. She says you were right to try.", log = "You sat. He didn't. The street folded up around the two of you like a shoe box, and it took four Fixers to get you out of it." },
 			},
-			{ label = "Hold the door for the old woman", result = { speed = 1, mind = 2, sanity = -3, goal = "She talked him back. It took everything she had.", log = "She walked up to him as if he were a neighbour, which he was, and stood there being still at him until he remembered he was a person. Then she was sick in the gutter." } },
+			{ label = "Hold the door for the old woman", result = { speed = 1, mind = 2, sanity = -3, goal = "She talked him back. It took everything she had.", log = "She walked up to him as if he were a neighbor, which he was, and stood there being still at him until he remembered he was a person. Then she was sick in the gutter." } },
 			{ label = "Run for the Fixers", result = { speed = 2, sanity = -4, setFlags = { "knows_fixers" }, goal = "The Fixers dealt with it. Nobody says what that means.", log = "They were there in six minutes. The street was put right by evening. The cobbler's shop has been boarded up since, and nobody on the street says his name." } },
 		},
 	},

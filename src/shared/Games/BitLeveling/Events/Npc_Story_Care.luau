@@ -31,7 +31,7 @@ add(K.story("npc_hyein_noh", {
 		text = "A public raid's collection point. <N> has just healed a porter's crushed hand for free, and now she's sitting on a crate with her head between her knees. When she looks up, the light at the back of her eyes is fainter than it should be.",
 		choices = {
 			{ label = "Ask her if she's all right", clash = chk("charisma", 2, 6, 3, "<N>'s 'I'm fine'"),
-				win = { close = true, next = "2", log = "'Long week,' she said, and then, quietly, 'long year.' You sat with her until the colour came back." },
+				win = { close = true, next = "2", log = "'Long week,' she said, and then, quietly, 'long year.' You sat with her until the color came back." },
 				lose = { next = "2", log = "'I'm fine! Sit down, you're the one limping.' She was very convincing. You almost believed her." } },
 			{ label = "Put money in her clinic jar", requires = { min = { money = 2 } }, result = { money = -2, charisma = 1, next = "2", log = "You put in more than you meant to. She pretended not to see, which is how she says thank you." } },
 			{ label = "Let her rest", result = { next = "2", log = "You left her a bottle of water. It was gone when you looked back." } },
@@ -39,14 +39,14 @@ add(K.story("npc_hyein_noh", {
 	},
 	{
 		key = "2", title = "The Cup",
-		text = "<N> faints halfway through healing a miner on a D-rank raid. In the car, shaking, she tells you her mana is thinning every month, like a cup someone is drinking from. Healers call it hollowing. If the Association finds out, they'll pull her licence. 'Promise you won't tell,' she says.",
+		text = "<N> faints halfway through healing a miner on a D-rank raid. In the car, shaking, she tells you her mana is thinning every month, like a cup someone is drinking from. Healers call it hollowing. If the Association finds out, they'll pull her license. 'Promise you won't tell,' she says.",
 		tags = { "people", "story", "danger" },
 		choices = {
 			{ label = "Promise", result = { close = true, setFlags = { "@secret" }, next = { { "3s", 1 }, { "3s2", 1 } }, log = "You promised. She held your hand very tightly and said, 'Just a few more good years. That's all I want.'" } },
 			{ label = "Make her see someone who knows", clash = chk("charisma", 2, 8, 3, "A Healer who won't be healed"),
 				win = { close = true, setFlags = { "@treated" }, next = "3t", log = "You argued all the way back to Mapo. At the door she said, 'Fine. One doctor. One.'" },
 				lose = { setFlags = { "@secret" }, next = { { "3s", 1 }, { "3s2", 1 } }, log = "She refused, and then made you promise anyway. You did." } },
-			{ label = "Tell the Association", result = { cold = true, setFlags = { "@reported" }, next = "3r", log = "You told the branch. They suspended her licence the same week, pending a medical review. She found out it was you." } },
+			{ label = "Tell the Association", result = { cold = true, setFlags = { "@reported" }, next = "3r", log = "You told the branch. They suspended her license the same week, pending a medical review. She found out it was you." } },
 		},
 	},
 	{
@@ -91,12 +91,12 @@ add(K.story("npc_hyein_noh", {
 	},
 	{
 		key = "4s", title = "Read",
-		text = "The Association's medical review reads <N>'s mana: hollowed, badly. Her licence is suspended for two years. She's furious, then frightened, then, after a few weeks, something else. 'I think,' she says, 'you might have saved my life by being bad at carrying people.'",
+		text = "The Association's medical review reads <N>'s mana: hollowed, badly. Her license is suspended for two years. She's furious, then frightened, then, after a few weeks, something else. 'I think,' she says, 'you might have saved my life by being bad at carrying people.'",
 		result = { close = true, sanity = 4, log = "She rests. She complains about resting. She's alive to complain." },
 	},
 	{
 		key = "3r", title = "The Suspension",
-		text = "<N>'s licence is suspended pending review. The porters she worked with go into Gates without a Healer now. She won't answer your calls. A porter you don't know spits near your feet at the collection point.",
+		text = "<N>'s license is suspended pending review. The porters she worked with go into Gates without a Healer now. She won't answer your calls. A porter you don't know spits near your feet at the collection point.",
 		choices = {
 			{ label = "Keep trying to see her", clash = chk("charisma", 2, 8, 3, "<N>'s anger"),
 				win = { close = true, next = { "4r", 1 }, log = "She opened the door on the fifth visit. 'The review read hollowing,' she said. 'Bad. They said six months more and I'd have collapsed in a Gate.' She didn't say thank you. She let you in." },
@@ -134,7 +134,7 @@ add(K.story("npc_priya_nair", {
 		text = "The free ward is three months behind on rent. <N> spends most of her guild pay on it, and the Monsoon Guild's master has started 'not noticing' less. She shows you the ledger, a little embarrassed. 'Free is expensive,' she says.",
 		choices = {
 			{ label = "Donate", requires = { min = { money = 6 } }, result = { money = -6, close = true, next = { "3", 1 }, log = "She wrote your name in the front of the ledger. Not the amount. Just the name." } },
-			{ label = "Organise a fundraiser", clash = chk("charisma", 2, 7, 3, "A city that's tired of fundraisers"),
+			{ label = "Organize a fundraiser", clash = chk("charisma", 2, 7, 3, "A city that's tired of fundraisers"),
 				win = { charisma = 3, close = true, next = { "3", 1 }, log = "A cricket match between the Monsoon Guild and the local fire station, ticketed. The fire station won. The ward paid its rent for a year." },
 				lose = { next = { "3", 1 }, log = "Forty people came. It paid a month. It helped." } },
 			{ label = "Bring in <N:npc_kavya_reddy>", requires = { flags = { "met_npc_kavya_reddy" } }, hint = "The Association officer who fights for the poorest wards.", result = { intelligence = 1, setFlags = { "@kavya" }, next = { "3", 1 }, log = "<N:npc_kavya_reddy> read the ledger and said, 'This should be ours to pay.' She went away with a copy and a look." } },
@@ -247,7 +247,7 @@ add(K.story("npc_mikyung_cheong", {
 		choices = {
 			{ label = "Speak for the drills", clash = chk("charisma", 2, 7, 3, "Forty worried parents"),
 				win = { close = true, charisma = 2, next = { "3", 1 }, log = "You told them children aren't frightened by drills, they're frightened by not knowing what to do. The drills stayed. Two parents asked how they could help." },
-				lose = { next = { "3", 1 }, log = "The drills went to once a term. <N> started practising the cues in class instead, as a game." } },
+				lose = { next = { "3", 1 }, log = "The drills went to once a term. <N> started practicing the cues in class instead, as a game." } },
 			{ label = "Let her speak, and hand out her diagrams", result = { close = true, next = { "3", 1 }, log = "She was nervous for the first minute and brilliant for the other four. The diagrams helped. The drills stayed." } },
 		},
 	},

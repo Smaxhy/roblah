@@ -656,7 +656,7 @@ function Upgrades.install(L: any): any
 					local node = Progression.nodes[payload.star]
 					local life = lifeOf(session)
 					if node and node.subclass and not flagsOf(life).licensed then
-						return { ok = false, error = "A subclass is chosen after your Hunter licence." }
+						return { ok = false, error = "A subclass is chosen after your Hunter license." }
 					end
 				end
 				local res = old(player, session, payload)

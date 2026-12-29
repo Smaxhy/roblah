@@ -613,7 +613,7 @@ function CombatHud:paintIdentity()
 	self.nameLabel.Text = if class then class.name elseif rank >= 1 then "No class yet" else "Civilian"
 	self.nameLabel.TextColor3 = if class then class.color:Lerp(WHITE, 0.15) else C.text
 	local rankWords = if rank >= 1 then string.format("%s-RANK", RANKS[rank] or "?") else nil
-	self.subLabel.Text = if rankWords then rankWords .. " HUNTER" else "No licence. Get clear, or help someone."
+	self.subLabel.Text = if rankWords then rankWords .. " HUNTER" else "No license. Get clear, or help someone."
 	self.subLabel.Visible = rank < 1
 	self.hunter = rank >= 1
 	self.mp.track.Visible = id.class ~= nil

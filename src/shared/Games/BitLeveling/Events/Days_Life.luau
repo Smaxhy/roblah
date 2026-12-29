@@ -28,13 +28,13 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dl_flat_neighbours", title = "The Neighbours", weight = 5, once = true, tags = { "people" }, era = "any",
+		id = "dl_flat_neighbours", title = "The Neighbors", weight = 5, once = true, tags = { "people" }, era = "any",
 		when = { minAge = 20, flags = { "dl_own_flat" } },
 		text = "The man upstairs plays the trumpet at eleven at night. Badly. Every night.",
 		choices = {
 			{ label = "Knock and ask nicely", clash = chk("charisma", 2, 4, 2, "a man with a dream"),
 				win = { charisma = 1, sanity = 3, log = "His name was Mr. Gil. He moved practice to seven o'clock, and gave you a ticket to his first concert." },
-				lose = { sanity = -1, log = "He apologised and played a little quieter. A very little." } },
+				lose = { sanity = -1, log = "He apologized and played a little quieter. A very little." } },
 			{ label = "Buy earplugs", requires = { min = { money = 1 } }, result = { money = -1, sanity = 2, log = "Problem solved. Sort of. You could still feel the high notes." } },
 			{ label = "Learn to like it", result = { willpower = 2, log = "By spring you could hum along. He was getting better, too." } },
 		},
@@ -55,7 +55,7 @@ return K.worlds({
 		choices = {
 			{ label = "Fix it yourself", clash = chk("intelligence", 2, 4, 2, "an engine older than you"),
 				win = { intelligence = 2, log = "A bent wire. You fixed it with a hair tie. It ran better than ever." },
-				lose = { money = -1, log = "You pushed it two kilometres to a garage. The mechanic laughed, kindly." } },
+				lose = { money = -1, log = "You pushed it two kilometers to a garage. The mechanic laughed, kindly." } },
 			{ label = "Call a tow truck", requires = { min = { money = 1 } }, result = { money = -1, sanity = 1, log = "The tow driver had a dog in the cab. The dog liked you. Small mercies." } },
 		},
 	},
@@ -86,7 +86,7 @@ return K.worlds({
 	{
 		id = "dl_child_rank_day", title = "{child}'s Rank Day", weight = 6, once = true, tags = { "family", "people" },
 		when = { hasRelation = "child", minAge = 30, minYear = 3 },
-		text = "{child} is twelve and it's their Rank Day. You wait outside the exam centre with all the other parents, holding a bag of their favourite snacks.",
+		text = "{child} is twelve and it's their Rank Day. You wait outside the exam center with all the other parents, holding a bag of their favorite snacks.",
 		choices = {
 			{ label = "Tell them any rank is fine", result = { relationBond = { kind = "child", amount = 10 }, sanity = 3, log = "They came out and ran straight into your arms. Whatever the card said, you were proud. You told them so." } },
 			{ label = "Hope for a high rank", result = { relationBond = { kind = "child", amount = 2 }, willpower = 1, log = "You saw their face fall when they saw yours. You'll do better next time. There's no next Rank Day." } },
@@ -231,8 +231,8 @@ return K.worlds({
 		when = { minAge = 60 },
 		text = "The building's flat roof is empty and sunny. You have seeds, some old pots and a lot of time.",
 		choices = {
-			{ label = "Grow vegetables", result = { vitality = 2, sanity = 3, log = "Peppers, lettuce, one enormous pumpkin. You gave most of it away to the neighbours." } },
-			{ label = "Grow flowers", result = { sanity = 5, log = "By summer the roof was a riot of colour. People came up just to sit." } },
+			{ label = "Grow vegetables", result = { vitality = 2, sanity = 3, log = "Peppers, lettuce, one enormous pumpkin. You gave most of it away to the neighbors." } },
+			{ label = "Grow flowers", result = { sanity = 5, log = "By summer the roof was a riot of color. People came up just to sit." } },
 		},
 	},
 	{

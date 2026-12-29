@@ -442,7 +442,7 @@ return {
 				label = "Join the LCD",
 				hint = "Your current job ends.",
 				requires = { min = { mind = 30 } },
-				result = { career = "lim_lcd", sanity = 2, log = "You started on Line Four, the public hotline, in a grey coat that was slightly too big. Ezra came by on your first day with a coffee and a notebook. \"Write everything down,\" she said. \"Especially the boring parts.\"" },
+				result = { career = "lim_lcd", sanity = 2, log = "You started on Line Four, the public hotline, in a gray coat that was slightly too big. Ezra came by on your first day with a coffee and a notebook. \"Write everything down,\" she said. \"Especially the boring parts.\"" },
 			},
 			{
 				label = "Write back that you'll think about it",

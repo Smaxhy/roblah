@@ -17,7 +17,7 @@ for r = 1, 6 do
 	table.insert(cards, {
 		id = "bl_practice_" .. L,
 		title = "The Practice Gate",
-		text = "The Association keeps a " .. L .. "-rank Gate open behind its branch building, measured to the metre and guarded day and night. A proctor checks your licence, hands you a numbered band, and points at the door. Inside: a hall of the real thing, and a construct built to fight like a boss.",
+		text = "The Association keeps a " .. L .. "-rank Gate open behind its branch building, measured to the meter and guarded day and night. A proctor checks your license, hands you a numbered band, and points at the door. Inside: a hall of the real thing, and a construct built to fight like a boss.",
 		art = "hall",
 		weight = 0,
 		when = { form = "hunter_" .. lower },

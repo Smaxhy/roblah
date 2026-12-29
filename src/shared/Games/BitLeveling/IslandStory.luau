@@ -138,7 +138,7 @@ Story.ARC = {
 		-- what the camp and the island show of it: who stands there now, what burns, what rings
 		camp = {
 			min = { who = { { "min", { 40, 566 }, { 60, 600 }, "Thirty. I counted. Then I counted again." } }, more = { { 35, 561 }, { 37, 571 }, { 44, 574 } }, small = true },
-			birk = { who = { { "birk", { 78, 574 }, { 60, 600 }, "I wasn't sick once. ...Twice. Don't tell my mum." } }, more = { { 83, 570 } } },
+			birk = { who = { { "birk", { 78, 574 }, { 60, 600 }, "I wasn't sick once. ...Twice. Don't tell my mom." } }, more = { { 83, 570 } } },
 		},
 
 		-- ── ACT THREE: THE WINGS ── the gate breaks at dusk, and she opens her wings over the crater (film). From then
@@ -198,7 +198,7 @@ Story.ARC = {
 			-- part: of her fight; after: seconds into it; who says it ("radio": out of the set); hud: what the HUD
 			-- says while it lasts. guards: hers, that Birk's charges are for
 			helps = {
-				{ id = "birk", part = 1, after = 6, who = "birk", kind = "charges", line = "Mum, cover your ears! Fire in the hole!", hud = "Birk's charges took her guard." },
+				{ id = "birk", part = 1, after = 6, who = "birk", kind = "charges", line = "Mom, cover your ears! Fire in the hole!", hud = "Birk's charges took her guard." },
 				{ id = "min", part = 1, after = 26, who = "radio", kind = "lamps", edge = 46, line = "It's Min! We're up at the crater. All thirty of us. We brought the lamps!", hud = "Min's class lets the lamps down. The glass stops where their light falls." },
 				{ id = "light", part = 2, after = 5, who = "radio", kind = "light", seconds = 3, line = "Tilda here. I've got the big lamp by the handle. Look down, everybody!", hud = "She can't see! Hit her now." },
 				{ id = "bell", part = 3, after = 6, who = "radio", kind = "bell", share = 0.34, most = 6, line = "Can you hear it? It's the school bell. And nobody's ringing it.", hud = "The bell calls some of her drones away." },
@@ -215,7 +215,7 @@ Story.ARC = {
 			glass = 230,
 			pier = {
 				ros = { { 66, 846 }, "He was sick the whole way over. Look at him. Isn't he lovely?", "I'll wait a bit longer. There's always another boat." },
-				birk = { { 62, 848 }, "I'm fine, Mum. Mum. People are looking." },
+				birk = { { 62, 848 }, "I'm fine, Mom. Mom. People are looking." },
 				min = { { 57, 838 }, "I counted everybody. Then I counted twice. Thirty." },
 				maud = { { 54, 836 }, "Back before the bell. I did say.", "Back before the bell, I told them. I was. They weren't." },
 				tilda = { { 66, 830 }, "Grandpa? Your kettle. ...I know. I know you didn't miss it.", "The kettle's still warm. That's silly, isn't it?" },
@@ -313,7 +313,7 @@ Story.ARC = {
 				baek = { "My mother's dived off this island for fifty years. She tells the sea what to do. It listens.", "She's called the Mandarin. Because she's orange. No, I didn't pick it." },
 				ko = { "My grandfather put their noses back on, after the last time. You can still see the join.", "There's a sixth one. I never finished him. I don't talk about it." },
 				yuna = { "Medicine for forty people, in six boxes. And I've got two hands.", "A wet cloth over your mouth. That's half of medicine, really." },
-				boram = { "He's called Cloud. He's small and grey, and he's scared of thunder. And bags.", "I'm eleven. I left a note. It says sorry on both sides." },
+				boram = { "He's called Cloud. He's small and gray, and he's scared of thunder. And bags.", "I'm eleven. I left a note. It says sorry on both sides." },
 				oh = { "I can hold my breath for two minutes. It's so nice and quiet down there.", "Eat something. You look like string." },
 			},
 			choice = {
@@ -322,7 +322,7 @@ Story.ARC = {
 				{ id = "quay", name = "THE QUAY", board = "THE QUAY\nPeople wait at the end of it. So does the swarm.", at = { -6.5, -18.5 }, color = { 255, 166, 84 }, verb = "Land at the quay",
 					said = { "baek", "The quay. Right through the middle. Heads down!" }, line = "People wait at the end of the quay. The swarm saw the boat too." },
 				{ id = "cave", name = "THE CAVE", board = "THE CAVE\nQuiet, and a heart lies in it. The village burns on.", at = { 6.5, -18.5 }, color = { 104, 206, 214 }, verb = "Land at the cave",
-					said = { "oh", "My cave, then. Wipe your feet." }, line = "It's quiet here. Take the heartstone along: the harbour's grandfather needs one." },
+					said = { "oh", "My cave, then. Wipe your feet." }, line = "It's quiet here. Take the heartstone along: the harbor's grandfather needs one." },
 				none = { "baek", "Nobody? The quay, then. I can hear them shouting from here." },
 			},
 		},
@@ -339,7 +339,7 @@ Story.ARC = {
 		places = {
 			yuna = { at = { 14, 604 }, look = { 0, 640 }, say = { "Beds are up. Wet cloths are in the bucket. Take one.", "Any order you like. But when the mountain breathes in, get to a roof or a grandfather." },
 				lost = { "Half my boxes burned on that deck. Please don't get hurt. I mean it.", "Any order you like. But when the mountain breathes in, get to a roof or a grandfather." } },
-			ko = { at = { -16, 606 }, look = { 0, 640 }, say = { "Five hearts, five grandfathers. Any heart fits any of them. They aren't proud.", "The harbour one is right up those steps. He's the kindest. Start with him." } },
+			ko = { at = { -16, 606 }, look = { 0, 640 }, say = { "Five hearts, five grandfathers. Any heart fits any of them. They aren't proud.", "The harbor one is right up those steps. He's the kindest. Start with him." } },
 			boram = { at = { -9, 578 }, look = { 0, 620 }, say = { "Cloud's up on the pasture, in the north. He comes if you've got tangerines.", "You said I could stay. ...You didn't say I couldn't." }, back = { "I left another note. It only says: back soon. That's not a lie if you come back.", "Next time I'll ask first. If you're not busy." } },
 			baek = { at = { 6, 762, y = 5 }, look = { 0, 700 }, say = { "Engine's running. Mother's gone back in the water. She says it's cleaner.", "I'm not leaving without every last one of her divers." } },
 		},
@@ -457,7 +457,7 @@ Story.ARC = {
 
 		films = {
 			crossing = { seconds = 8, kicker = "ACT ONE", title = "JEJU", sub = "Ash on the water" },
-			grey = { seconds = 8, kicker = "ACT TWO", title = "THE GREY", sub = "The mountain breathes out" },
+			grey = { seconds = 8, kicker = "ACT TWO", title = "THE GRAY", sub = "The mountain breathes out" },
 			stair = { seconds = 8, kicker = "ACT THREE", title = "THE SIXTH", sub = "Fire on the crater stair" },
 			home = { seconds = 8, kicker = "THE END", title = "SNOW", sub = "%d people came home" },
 			away = { seconds = 8, kicker = "THE END", title = "THE LAST FERRY", sub = "%d people are on it" },

@@ -14,7 +14,7 @@ local PERKS = {
 	{ "ac_perk_broadcast", "Golden Voice", "Your school broadcast won the regional final. People know your voice.", { charisma = 4 } },
 	{ "ac_perk_president", "Former School President", "You ran a whole school's council. Meetings don't scare you.", { charisma = 2, intelligence = 2 } },
 	{ "ac_perk_smith", "Forge-Trained Hands", "You finished a Forge apprenticeship. You know a good edge by touch.", { strength = 2, intelligence = 2 } },
-	{ "ac_perk_runner", "Marathon Finisher", "You ran forty-two kilometres. Stairs are nothing now.", { vitality = 8, agility = 2 } },
+	{ "ac_perk_runner", "Marathon Finisher", "You ran forty-two kilometers. Stairs are nothing now.", { vitality = 8, agility = 2 } },
 	{ "ac_perk_rescue", "Rescue Certified", "You trained with the evacuation teams. You stay calm in a crowd.", { vitality = 4, willpower = 2 } },
 	{ "ac_perk_pet", "Pet Show Winner", "You and your pet won a ribbon. Patience is your secret.", { willpower = 2, luck = 1 } },
 	{ "ac_perk_teacher", "Academy Teacher", "You taught at the Hunter academy. Rookies still quote you.", { charisma = 2, willpower = 2 } },

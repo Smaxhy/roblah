@@ -229,7 +229,7 @@ do
 		local y = p.cframe.Position.Y
 		if y > 0.35 and p.colour ~= 1 or y < -0.35 and p.colour ~= 2 then wrong += 1 end
 	end
-	check(#got > 40 and wrong == 0, "a piece keeps the colour of its own triangles")
+	check(#got > 40 and wrong == 0, "a piece keeps the color of its own triangles")
 end
 
 -- ── what may not break it ─────────────────────────────────────────────────────

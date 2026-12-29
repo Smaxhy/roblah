@@ -237,7 +237,7 @@ return {
 		codex = "library_ranks",
 		choices = {
 			{ label = "Ask a Fixer how the ranks work", result = { intelligence = 2, setFlags = { "knows_fixers" }, log = "Canard, Urban Myth, Urban Legend, Urban Plague, Urban Nightmare, Star of the City. It's how Hana prices a threat, she said. The Library has gone up four of them in the time it takes to train an apprentice." } },
-			{ label = "Decide you'd never sign one", result = { mind = 2, sanity = 1, log = "It asks what you want most and promises you a book about it. You practised saying no to that in the mirror." } },
+			{ label = "Decide you'd never sign one", result = { mind = 2, sanity = 1, log = "It asks what you want most and promises you a book about it. You practiced saying no to that in the mirror." } },
 			{ label = "Wonder what book you'd ask for", result = { sanity = -2, setFlags = { "lib_tempted" }, log = "You knew the answer straight away. That was the part that bothered you." } },
 		},
 	},
@@ -516,7 +516,7 @@ return {
 		art = "rooftop",
 		text = {
 			"You've held your heart still for long enough that tonight, when you think of the thing you want most and don't flinch from it, something answers. A ring, behind your shoulder, like a coal seen through smoke.",
-			"It comes while you're breathing the way you've practised a thousand times. A thin burning circle at your back, the color of whatever you've been carrying longest. Mang. It hums with everything you resent.",
+			"It comes while you're breathing the way you've practiced a thousand times. A thin burning circle at your back, the color of whatever you've been carrying longest. Mang. It hums with everything you resent.",
 		},
 		weight = 0,
 		once = true,

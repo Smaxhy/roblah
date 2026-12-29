@@ -5687,7 +5687,7 @@ function Sim:ageUp(life: any, examOnly: boolean?)
   HunterWorld.awakening(self,life,HunterWorld.config(pack))
   -- (the opening) the thread's Rank Day beat comes with the rank card (Games/BitLeveling/Opening)
   if pack.opening and pack.opening.rankDay then pack.opening.rankDay(self,life,report) end
-  self:push(life,report,{kind="system",text="Your exam is ready. Collect your licence, then open Hunter Hub to enter the city."})
+  self:push(life,report,{kind="system",text="Your exam is ready. Collect your license, then open Hunter Hub to enter the city."})
   self:advance(life,report)
   return report
  end
@@ -5714,7 +5714,7 @@ function Sim:ageUp(life: any, examOnly: boolean?)
   if life.age==6 and self.eventsById.kid_dream and life.alive and not life.flags.vx_nodream then table.insert(life.queue,"kid_dream") end
   local card=if life.age==8 then (if pack.lifeStory==nil or life.flags.ls_station then "station_key" else nil) elseif life.age==13 then (if life.flags.station_map then "station_route" elseif life.flags.station_bell then "station_signal" else nil) else nil
   if card and self.eventsById[card] and life.alive then table.insert(life.queue,1,card) end
-  local tip=({[11]="Next birthday is Rank Day. The orb reads everyone.",[12]="You have your licence. Press ENTER CITY to find your first Gate.",[13]="E moves now open at level 3.",[14]="R moves now open at level 5.",[15]="T moves now open at level 8.",[16]="Ultimate moves now open at level 12. Check your rank and skills in Combat moves."})[life.age]
+  local tip=({[11]="Next birthday is Rank Day. The orb reads everyone.",[12]="You have your license. Press ENTER CITY to find your first Gate.",[13]="E moves now open at level 3.",[14]="R moves now open at level 5.",[15]="T moves now open at level 8.",[16]="Ultimate moves now open at level 12. Check your rank and skills in Combat moves."})[life.age]
   if life.age>=12 and not life.flags.licensed then tip=nil end
   if tip then self:push(life,report,{kind="system",text=tip}) end
 	end

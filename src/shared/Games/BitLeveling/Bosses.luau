@@ -130,7 +130,7 @@ local BOSSES = {
 		hp = 600, coins = 4, base = 25, coinPower = 8, temper = "quick",
 		cause = "Burned by a wyvern queen in a Red Gate",
 		moves = {
-			{ id = "talons", name = "Talons", text = "stoops out of the sky with talons like ploughs", power = 28, weight = 10, status = "bleed" },
+			{ id = "talons", name = "Talons", text = "stoops out of the sky with talons like plows", power = 28, weight = 10, status = "bleed" },
 			{ id = "sting", name = "Tail Sting", text = "whips a barbed tail across the party", power = 15, weight = 6, target = "all", status = "rupture" },
 		},
 		phases = { { at = 0.4, line = "She stops circling. Her throat lights up from the inside.", base = 6, power = 6, moves = { { id = "breath", name = "Firestorm", text = "breathes fire across the whole ridge", power = 22, weight = 8, target = "all", status = "burn" } } } },
@@ -493,7 +493,7 @@ local CHAPTER_BOSSES = {
 		cause = "Filed away by the Warden of the Long Hall",
 		moves = {
 			{ id = "keys", name = "Ten Thousand Keys", text = "throws a storm of keys that lock wherever they land", power = 44, weight = 10, heavy = true },
-			{ id = "file", name = "File Away", text = "reaches for everyone it hasn't catalogued yet", power = 25, weight = 6, target = "all", status = "sinking" },
+			{ id = "file", name = "File Away", text = "reaches for everyone it hasn't cataloged yet", power = 25, weight = 6, target = "all", status = "sinking" },
 		},
 		phases = {
 			{ at = 0.55, line = "The shelves of the Long Hall start to move, closing in like the pages of a book.", base = 6, power = 6 },

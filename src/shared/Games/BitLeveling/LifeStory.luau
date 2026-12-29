@@ -1844,7 +1844,7 @@ function LS.install(pack: any): any
 				end
 			end
 			if g.id == "gate" or g.id == "gates3" or g.id == "rankup" or (g.id == "guild" and life.flags.sgg_own)
-				or (LS.path(life) ~= "h" and string.find(g.text, "Licence", 1, true) ~= nil) then
+				or (LS.path(life) ~= "h" and string.find(g.text, "License", 1, true) ~= nil) then
 				local a = LS.ages(life)
 				local nxt = life.ls and a[(life.ls.ch or 0) + 1]
 				return { id = "between", text = "Live a little", why = if nxt then string.format("Your next chapter starts around age %d. See people, train, work.", nxt) else "You've earned it." }

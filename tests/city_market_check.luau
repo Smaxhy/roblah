@@ -454,7 +454,7 @@ do
 		if item.k == "w" then
 			table.insert(outlets, { "the workshop", Forge.sellValue(item.g) })
 		elseif item.k == "a" then
-			table.insert(outlets, { "the Jeweller", Wearables.sellValue(item.g) })
+			table.insert(outlets, { "the Jeweler", Wearables.sellValue(item.g) })
 		end
 		for _, o in outlets do
 			local cheapest = math.min(floor, shop or math.huge)

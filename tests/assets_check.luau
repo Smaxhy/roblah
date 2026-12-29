@@ -253,7 +253,7 @@ Rig.run("assets_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun", 50
 		-- a Gate of your own
 		l.estate = nil
 		r = hana.call("asGate", {})
-		check(r and r.ok == false and string.find(tostring(r.error), "licence", 1, true), "no private Gate without the licence", r and r.error)
+		check(r and r.ok == false and string.find(tostring(r.error), "license", 1, true), "no private Gate without the license", r and r.error)
 		own(l, "private_gate", 1)
 		local before = #S.HunterLive.incidents
 		r = hana.call("asGate", {})

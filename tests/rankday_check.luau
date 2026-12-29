@@ -241,7 +241,7 @@ do
 		for _, x in s.scheduled do
 			later[x.event] = x.age
 		end
-		check(later.rd_s_school ~= nil and later.rd_s_recognised ~= nil and later.rd_s_recognised > later.rd_s_school, "then the school, and years later the ceremony: recognised")
+		check(later.rd_s_school ~= nil and later.rd_s_recognised ~= nil and later.rd_s_recognised > later.rd_s_school, "then the school, and years later the ceremony: recognized")
 		local news = sim.eventsById.rd_s_news
 		check(string.find(news.text, "Reporters", 1, true) ~= nil and string.find(news.text, "guilds", 1, true) ~= nil and string.find(news.text, "family", 1, true) ~= nil, "the news has reporters, the guilds' offers and the family")
 		check(sim.eventsById.rd_s_school ~= nil and sim.eventsById.rd_s_recognised ~= nil, "the school's reaction and the wall are cards of their own")
@@ -399,7 +399,7 @@ do
 	end
 	-- the old second awakening: keeping the old licence keeps the old rank too
 	local old = sim.eventsById.aw_reawaken_B
-	check(old ~= nil and old.choices[2].result.form == nil, "the old second awakening's \"keep your old rank\" no longer changes the rank behind the licence")
+	check(old ~= nil and old.choices[2].result.form == nil, "the old second awakening's \"keep your old rank\" no longer changes the rank behind the license")
 	check(aw.reawaken == 0, "and no rank goes up by chance any more")
 end
 

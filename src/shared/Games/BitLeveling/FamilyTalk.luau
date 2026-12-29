@@ -24,7 +24,7 @@ T.SAY = {
 		any = { "{fy} has heard. You can tell, because {fy} is talking about the weather, and there isn't any." },
 	},
 	won = {
-		mother = { "The cutting's on the fridge already. It has your name in it, spelled wrong. She's put it right, in pen.", "'And was it dangerous?' says Mum. You say no. She writes something on the calendar. It says 'Yes'." },
+		mother = { "The cutting's on the fridge already. It has your name in it, spelled wrong. She's put it right, in pen.", "'And was it dangerous?' says Mom. You say no. She writes something on the calendar. It says 'Yes'." },
 		father = { "'Was it a big one?' says Dad. Quite big, you say. He goes out to the garage to tell somebody. There's nobody in the garage." },
 		grandparent = { "'And did you wear the scarf?' That's the first question. The Gate is the ninth." },
 		sibling = { "'I told them at work it was you,' says {fy}. 'They said who. So I've brought photographs. You're going to hate them.'" },
@@ -38,7 +38,7 @@ T.SAY = {
 		child = { "'Were you there?' says {fy}. 'They said on TV that nobody was there.' {fy} waits. {fy} is very good at waiting." },
 	},
 	rank = {
-		mother = { "'Say it again,' says Mum. 'Slower. I want to do it like that when I ring my sister.'" },
+		mother = { "'Say it again,' says Mom. 'Slower. I want to do it like that when I ring my sister.'" },
 		father = { "Dad has measured the wall for the certificate. There's no certificate. 'There should be,' says Dad." },
 		grandparent = { "{fy} has looked your new letter up in the big dictionary. 'It doesn't mention you,' says {fy}, very put out." },
 		sibling = { "'So do I have to salute now?' {fy} salutes. It's the wrong hand. It's been the wrong hand all week." },
@@ -79,7 +79,7 @@ T.BACK = {
 	eat = {
 		label = "Eat with {fy}", hint = "Your next Gate: blows hurt 4% less, healing does 5% more", fx = { fed = true, bond = 1 },
 		text = {
-			"You eat. {fy} watches you do it. It's {fy}'s favourite programme. You'll go in full.", "There was soup, and then there was the soup that was being kept for you. You'll go in full.",
+			"You eat. {fy} watches you do it. It's {fy}'s favorite program. You'll go in full.", "There was soup, and then there was the soup that was being kept for you. You'll go in full.",
 			"You say you're not hungry. There's a plate in front of you before you've finished saying it. You'll go in full.", "{fy} gives you the big piece, and says it's the small one. You'll go in full.",
 		},
 		child = { "{fy} has made toast. It has everything on it. Everything. You eat it. You'll go in full." },

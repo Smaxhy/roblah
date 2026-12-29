@@ -29,7 +29,7 @@ return {
 	{
 		id = "freelance_hunter", hunter = true,
 		name = "Freelance Hunter",
-		desc = "Your own licence, public raids posted by the Association, and parties assembled the night before. No guild to back you, no guild to answer to.",
+		desc = "Your own license, public raids posted by the Association, and parties assembled the night before. No guild to back you, no guild to answer to.",
 		ranks = { "Rookie", "Raider", "Veteran", "Raid Leader", "Party Captain" },
 		salary = { 16, 24, 34, 48, 66 },
 		minAge = 16,
@@ -129,7 +129,7 @@ return {
 		id = "construction",
 		name = "Construction",
 		desc = "Rebuilding after breaks is the steadiest work in the country.",
-		ranks = { "Labourer", "Skilled Hand", "Foreman", "Site Manager" },
+		ranks = { "Laborer", "Skilled Hand", "Foreman", "Site Manager" },
 		salary = { 26, 34, 44, 58 },
 		minAge = 17,
 		promoteStat = "strength", promoteAt = { 30, 50, 70 }, yearsPerRank = 3,

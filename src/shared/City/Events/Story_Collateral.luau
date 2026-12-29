@@ -51,7 +51,7 @@ return {
 		},
 		choices = {
 			{ label = "Say thank you for the ribbon", result = { intelligence = 1, sanity = 1, log = "You said thank you. He looked pleased and wrote \"polite\" in the black book." } },
-			{ label = "Bite his finger", result = { strength = 2, sanity = 1, setFlags = { "sl_col_bit" }, log = "You bit him. He looked at the tooth marks, then at you, and wrote \"spirited\". Your father went grey." } },
+			{ label = "Bite his finger", result = { strength = 2, sanity = 1, setFlags = { "sl_col_bit" }, log = "You bit him. He looked at the tooth marks, then at you, and wrote \"spirited\". Your father went gray." } },
 			{ label = "Hide under the table", result = { mind = 1, sanity = -1, log = "He inspected you under the table instead. It took longer. He didn't seem to mind." } },
 		},
 	},

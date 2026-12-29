@@ -235,7 +235,7 @@ do
 			table.insert(bad, g.id)
 		end
 	end
-	check(#bad == 0, "every guild has a master, officers (nobody S-rank), colours, a crest, a home, a specialty, a history and its words" .. (if #bad > 0 then " (" .. table.concat(bad, ", ") .. ")" else ""))
+	check(#bad == 0, "every guild has a master, officers (nobody S-rank), colors, a crest, a home, a specialty, a history and its words" .. (if #bad > 0 then " (" .. table.concat(bad, ", ") .. ")" else ""))
 	-- no canon guild, no canon person (the manhwa's names, from docs/BITLEVELING_CANON.md)
 	local CANON = {
 		"Hunters Guild", "White Tiger", "Fiend", "Reaper Guild", "Ahjin", "Yujin", "Fame Guild", "Knights Guild", "Scavenger", "Draw Sword",
@@ -462,7 +462,7 @@ do
 	local lic = gate(life, 5)
 	gd.licences[G.keyOf(lic)] = { year = life.year }
 	a = acc(lic)
-	check(a.ok and a.route == "licence", "your licence: in (licence)")
+	check(a.ok and a.route == "licence", "your licence: in (license)")
 	local con = gate(life, 4)
 	G.setOwner(con, Guilds.byId.azure_tide)
 	gd.contracts[G.keyOf(con)] = { guild = "azure_tide", guildName = "the Azure Tide Guild", short = "Azure Tide", fee = 20, year = life.year }
@@ -526,12 +526,12 @@ do
 	check(not r1.ok and r1.route == "guild" and string.find(r1.how, "strike list", 1, true) ~= nil, "a Recruit isn't on the strike list yet, and is told how to get on it")
 	recruit.career.rank = 2
 	G.state(recruit).favour = 45
-	check(G.access(sim, recruit, low).ok, "a Member the guild trusts (favour) is on it for a Gate their rank fits")
+	check(G.access(sim, recruit, low).ok, "a Member the guild trusts (favor) is on it for a Gate their rank fits")
 	local civ = hunter(3003, 0, nil, "seoul_gangnam")
 	refused(G.access(sim, civ, roster), "none", "licensed", "a civilian: never (only licensed Hunters)")
 	local unreg = hunter(3004, 3, nil, "seoul_gangnam")
 	unreg.flags.licensed = nil
-	refused(G.access(sim, unreg, roster), "none", "get my licence", "an unregistered Hunter: no, and how (one press)")
+	refused(G.access(sim, unreg, roster), "none", "get my license", "an unregistered Hunter: no, and how (one press)")
 	-- the card each route goes in by
 	local cards = {
 		{ mine, "guild", "^hw_raid_B_guild$" }, { roster, "roster", "^hw_raid_A$" }, { lic, "licence", "^hw_raid_A_lic$" },
@@ -731,7 +731,7 @@ do
 		check(rep ~= nil and l3.pending ~= nil and string.match(l3.pending, "^hw_raid_B_guild$") ~= nil, "acting on it puts your guild's raid card up (" .. tostring(l3.pending or err) .. ")")
 		local slot = l3.gw.byEvent[l3.pending or ""]
 		local text = slot and sim:render(l3, sim.eventsById[l3.pending].text, slot.tokens) or ""
-		check(string.find(text, "Held by the Skyforge Guild", 1, true) ~= nil, "the card says who holds the licence")
+		check(string.find(text, "Held by the Skyforge Guild", 1, true) ~= nil, "the card says who holds the license")
 		check(slot and slot.tokens.gGuild ~= "the Skyforge Guild", "and the guild it outbid isn't your own (" .. tostring(slot and slot.tokens.gGuild) .. ")")
 		answer(l3, true)
 		noA.inc.readRank, noA.inc.rank = 6, 6 -- (two ranks over them: a fee doesn't open that one)
@@ -827,20 +827,20 @@ do
 		G.wait(sim, life)
 	end
 	check(lotA.state == "closed" and lotA.winner == "player" and life.money == before - winBid, string.format("the winner pays their bid and no more (%d)", winBid))
-	check(gd.licences[lotA.key] ~= nil, "and holds the licence")
+	check(gd.licences[lotA.key] ~= nil, "and holds the license")
 	local la = nil
 	for _, a in gd.alerts do
 		if a.kind == "licence" then
 			la = a
 		end
 	end
-	check(la ~= nil and la.access and la.access.ok and la.access.route == "licence", "an alert says so, with access by the licence")
+	check(la ~= nil and la.access and la.access.ok and la.access.route == "licence", "an alert says so, with access by the license")
 	if la then
 		life.pending = nil
 		G.act(sim, life, la.id)
-		check(life.pending == "hw_raid_A_lic", "acting on it puts the licence's raid card up (" .. tostring(life.pending) .. ")")
+		check(life.pending == "hw_raid_A_lic", "acting on it puts the license's raid card up (" .. tostring(life.pending) .. ")")
 		answer(life, true)
-		check(gd.licences[lotA.key] == nil, "the licence is spent on the raid")
+		check(gd.licences[lotA.key] == nil, "the license is spent on the raid")
 	end
 	-- unsold: no bidders, no bids
 	local u = gate(life, 4, { auction = true })

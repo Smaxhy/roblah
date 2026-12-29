@@ -392,7 +392,7 @@ local function driver()
 				local a3, b3, c3 = lifeOf(host), lifeOf(ann), lifeOf(bo)
 				check(go.ok ~= false, "the host couldn't go ahead after the wait: " .. tostring(go.error))
 				check(a3.age == a2.age + 1 and b3.age == a3.age and c3.age == a3.age, string.format("going ahead should take everyone (%d, %d, %d from %d)", a3.age, b3.age, c3.age, a2.age))
-				table.insert(notes, string.format("ageing together: a card held the year for all three; then %d -> %d together; the host's go-ahead took everyone to %d", a0.age, a0.age + 1, a3.age))
+				table.insert(notes, string.format("aging together: a card held the year for all three; then %d -> %d together; the host's go-ahead took everyone to %d", a0.age, a0.age + 1, a3.age))
 			end
 		else
 			check(false, "couldn't hand Bo a card to test with: " .. tostring(handed.error))

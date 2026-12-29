@@ -229,7 +229,7 @@ MonsterKin.FAMILIES = {
 		note = "ORIGINAL: cinderfolk are this game's own: living coal from the fire Gates.",
 		habitat = "E to S Gates: forges, lava tubes, the walls of a living volcano.",
 		behaviour = "Hot and slow. Stokers swing pokers, hurlers throw burning coal, kindlers feed the others fire, and the big ones open a furnace in their chests.",
-		weakness = "Water and cold. A cinderfolk that cools goes grey and cracks.",
+		weakness = "Water and cold. A cinderfolk that cools goes gray and cracks.",
 		text = "Lumps of coal that walk, with fire for hair and cracks that glow. Where they stand, the floor goes black.",
 	},
 	hermits = {
@@ -259,7 +259,7 @@ MonsterKin.FAMILIES = {
 	marionettes = {
 		name = "Marionettes", canon = false,
 		note = "ORIGINAL: marionettes are this game's own: puppets moved by strings that hang from nothing.",
-		habitat = "E to S Gates: toy boxes, empty manors, old theatres and arenas.",
+		habitat = "E to S Gates: toy boxes, empty manors, old theaters and arenas.",
 		behaviour = "A show. Dolls dance in, soldiers march, archers shoot from the back, and a puppet keeper pulls more strings.",
 		weakness = "The strings. Cut them and the doll falls.",
 		text = "Wooden dolls with painted faces, hanging from glowing strings that go up into the dark. Nobody has found the hands that hold them.",

@@ -32,10 +32,10 @@ add(K.story("npc_haram_yang", {
 	{
 		key = "1", title = "The Red Light", always = true,
 		when = { minYear = 6 },
-		text = "<N> calls you from a kerb in Guro, voice shaking. He was waiting at a red light on his scooter when the pressure came, and now the handlebars are bent into a shape like a pretzel. 'I think,' he says, 'I think it happened. At twenty. Is that allowed?'",
+		text = "<N> calls you from a curb in Guro, voice shaking. He was waiting at a red light on his scooter when the pressure came, and now the handlebars are bent into a shape like a pretzel. 'I think,' he says, 'I think it happened. At twenty. Is that allowed?'",
 		choices = {
 			{ label = "Take him to the Association", result = { close = true, setFlags = { "@licensed" }, next = "2", log = "The device read D-rank, Fighter. The technician said, 'Late, but here,' which became the thing he says about himself." } },
-			{ label = "Tell him to sit on it for a week", result = { next = "2", log = "He lasted three days. Then he walked in on his own and came out with a licence and a stunned face." } },
+			{ label = "Tell him to sit on it for a week", result = { next = "2", log = "He lasted three days. Then he walked in on his own and came out with a license and a stunned face." } },
 		},
 	},
 	{
@@ -66,7 +66,7 @@ add(K.story("npc_haram_yang", {
 		choices = {
 			{ label = "Ride with him", clash = chk("agility", 2, 7, 3, "A break in a street of alleys"),
 				win = { close = true, agility = 2, charisma = 2, next = { "5", 1 }, log = "He knew where everyone would be. You got the old couple from number nine out the back while he led the break the other way, down an alley it couldn't fit through. Twenty-three people got out on a scooter route." },
-				lose = { vitality = { -14, -6 }, next = { "5", 1 }, log = "You came off the back of the scooter on a corner. He went back for you. The old couple got out with the neighbours. Everyone made it." } },
+				lose = { vitality = { -14, -6 }, next = { "5", 1 }, log = "You came off the back of the scooter on a corner. He went back for you. The old couple got out with the neighbors. Everyone made it." } },
 			{ label = "Call it in and guide the team", clash = chk("intelligence", 2, 6, 3, "A response team that doesn't know the street"),
 				win = { intelligence = 2, next = { "5", 1 }, log = "You gave them his alley map down the phone. They came in from exactly the right side. He held the end of the street until they did." },
 				lose = { next = { "5", 1 }, log = "They came in the long way round. He held the street anyway, on his own, longer than a D-rank should." } },
@@ -93,7 +93,7 @@ add(K.story("npc_seoyun_heo", {
 			{ label = "Help her scrub it, loudly", clash = chk("charisma", 2, 5, 3, "A classroom watching"),
 				win = { close = true, charisma = 2, next = "2", log = "You scrubbed it with her and said, to the whole room, that she was the only one of them who'd awakened at all. Nobody wrote anything on her desk again." },
 				lose = { close = true, next = "2", log = "It didn't stop them. It did mean she wasn't scrubbing on her own." } },
-			{ label = "Ask her what she can do", result = { close = true, next = "2", log = "She cupped her hands and made a small, warm light, the colour of a candle. 'That's it,' she said. 'That's all.' You said it was beautiful. It was." } },
+			{ label = "Ask her what she can do", result = { close = true, next = "2", log = "She cupped her hands and made a small, warm light, the color of a candle. 'That's it,' she said. 'That's all.' You said it was beautiful. It was." } },
 		},
 	},
 	{
@@ -122,7 +122,7 @@ add(K.story("npc_seoyun_heo", {
 		result = { sanity = 5, intelligence = 1, close = true, log = "It was yours. Next to it she'd written: 'For saying it was beautiful.'" },
 	},
 }, { after = {
-	text = "A chemistry student is giving a public talk at a library about why candles glow the colours they do. She's nervous and brilliant, and at the end she cups her hands around a flame as if she's holding something precious.",
+	text = "A chemistry student is giving a public talk at a library about why candles glow the colors they do. She's nervous and brilliant, and at the end she cups her hands around a flame as if she's holding something precious.",
 	hello = "Ask her a question afterwards",
 	helloLog = "She answered it so happily that you stayed for the next talk too. You walked home thinking about light.",
 } }))
@@ -199,7 +199,7 @@ add(K.story("npc_minji_ra", {
 	{
 		key = "3", title = "The Shelter", always = true, twin = false,
 		when = { minYear = 12, maxYear = 12, flags = { "monarch_war" } },
-		text = "Gates everywhere at once, and every school in the city is in the shelters. <N> is in the one under her school with her mother and two hundred other people. When you visit with blankets she's organising the little kids into teams, and the teams have names, and she is the captain of all of them.",
+		text = "Gates everywhere at once, and every school in the city is in the shelters. <N> is in the one under her school with her mother and two hundred other people. When you visit with blankets she's organizing the little kids into teams, and the teams have names, and she is the captain of all of them.",
 		choices = {
 			{ label = "Join a team", result = { close = true, sanity = 3, next = { "4", 5 }, log = "You were put on Team Dragon with three six-year-olds. You were not the captain. Everyone in that shelter came out when it was over, and every one of them was fine." } },
 			{ label = "Bring the shelter supplies", requires = { min = { money = 2 } }, result = { money = -2, close = true, charisma = 1, next = { "4", 5 }, log = "Rice, blankets and a box of trading cards. <N> gave every kid one card and kept none for herself." } },
@@ -219,7 +219,7 @@ add(K.story("npc_minji_ra", {
 	},
 }, { minAge = 6, after = {
 	minAge = 12,
-	text = "A girl in a fire-cadet uniform is practising rescue drills in a park, small and fierce, going first every time. When her instructor tells her to take a break she says, 'In a minute,' and goes first again.",
+	text = "A girl in a fire-cadet uniform is practicing rescue drills in a park, small and fierce, going first every time. When her instructor tells her to take a break she says, 'In a minute,' and goes first again.",
 	hello = "Tell her she's very good",
 	helloLog = "'I'm going to be the best,' she said, completely seriously. 'Somebody has to go first.' You believed her absolutely.",
 } }))

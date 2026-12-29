@@ -213,7 +213,7 @@ D.CALL = {
 }
 D.CAME_NEAR = {
 	nursery = "{W}'s nursery sent you a card. It's mostly handprints.",
-	school = "{W}'s school opened on Monday, as if nothing had happened. There was a maths test. {f} says that's your fault.",
+	school = "{W}'s school opened on Monday, as if nothing had happened. There was a math test. {f} says that's your fault.",
 	work = "{W} was late home, and cross about the buses. You didn't say anything. You put the kettle on.",
 	home = "{W} had slept through the whole of it, and wanted to know why there was a van outside.",
 	hunter = "{W} was at the tape with a torch and half a shield. 'I was just about to,' said {f}. You both knew.",
@@ -316,7 +316,7 @@ D.STREET = {
 	say = {
 		"'You won't know me,' says {foF}. 'I {foWhat}. I was up on the third floor.' {foF} shakes your hand, and doesn't let go of it till the lights change.",
 		"{foF} has a bag of oranges, and gives you all of them. 'I only came out for one,' says {foF}.",
-		"'I've practised this,' says {foF}. {foF} gets a bit of paper out, and looks at it, and can't read it just now. 'Well. Thank you. That's what it says.'",
+		"'I've practiced this,' says {foF}. {foF} gets a bit of paper out, and looks at it, and can't read it just now. 'Well. Thank you. That's what it says.'",
 		"'You lost your hat in there,' says {foF}. 'I went back for it.' It isn't your hat. It's a good hat, though. You put it on.",
 		"'Do you get tired of people saying thank you?' says {foF}. You say no. 'Thank you,' says {foF}. 'Thank you. Thank you. Thank you.'",
 		"{foF} doesn't say anything. {foF} points up at a window with a light on, and then at you, and then at the window. Then {foF} goes in to dinner.",

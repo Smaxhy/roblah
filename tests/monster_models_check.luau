@@ -493,7 +493,7 @@ do
 	check(#joints == 0, "no joint comes off its plain blocks, standing, walking, striking or enraged", joints)
 	check(#boxes == 0, "the box it is hit in is the body you see (no side off by more than a quarter)", boxes)
 	check(#worn == 0, "what it wears over its kind's model shows, and touches it", worn)
-	check(#touched == 0, string.format("a body that came finished stands exactly as it was made: nothing on it, no other colour (%d)", finished), touched)
+	check(#touched == 0, string.format("a body that came finished stands exactly as it was made: nothing on it, no other color (%d)", finished), touched)
 	-- (its colours: the boss's own over its blocks are over its painted meshes too)
 	local pale, toned = {}, 0
 	for _, r in list do
@@ -518,7 +518,7 @@ do
 			end
 		end
 	end
-	check(#pale == 0, string.format("its colours are on its meshes as on its blocks (%d looked at)", toned), pale)
+	check(#pale == 0, string.format("its colors are on its meshes as on its blocks (%d looked at)", toned), pale)
 	-- (each of these measured on one that is broken on purpose)
 	local missed = {}
 	local row, over

@@ -729,7 +729,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 		if id == "private_gate" then
 			buttons({ { name = "OpenGate", text = "Open my Gate", ok = view.walking == true, onClick = function()
 				act("asGate", {})
-			end }, { name = "Practice", text = "Open it to practise", ok = view.walking == true, onClick = function()
+			end }, { name = "Practice", text = "Open it to practice", ok = view.walking == true, onClick = function()
 				act("asGate", { practice = true })
 			end } })
 		elseif id == "guards" then

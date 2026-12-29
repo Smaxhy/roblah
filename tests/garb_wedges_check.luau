@@ -170,7 +170,7 @@ do
 			end
 		end
 	end
-	check(#none == 0 and whole == 0, string.format("all %d colours of the clothes and jewelry have a shape where no mesh may be built%s", all, if #none > 0 then ", but " .. table.concat(none, ", ", 1, math.min(#none, 12)) else ""))
+	check(#none == 0 and whole == 0, string.format("all %d colors of the clothes and jewelry have a shape where no mesh may be built%s", all, if #none > 0 then ", but " .. table.concat(none, ", ", 1, math.min(#none, 12)) else ""))
 end
 
 -- A STREET OF TWENTY: you, six near, thirteen further off

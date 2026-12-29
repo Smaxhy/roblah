@@ -145,7 +145,7 @@ do
 		end
 		for t = 0, m.nt - 1 do
 			if buffer.readu8(which, t) >= #colours then
-				table.insert(bad, name .. ": a colour out of range")
+				table.insert(bad, name .. ": a color out of range")
 				break
 			end
 		end

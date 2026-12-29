@@ -47,11 +47,11 @@ return {
 		id = "turf_leave",
 		category = "turf",
 		name = "Get out of the turf war",
-		desc = "Stop fighting for streets. You keep whatever you still hold, but nobody's colours protect you now.",
+		desc = "Stop fighting for streets. You keep whatever you still hold, but nobody's colors protect you now.",
 		minAge = 18,
 		cooldown = 1,
 		icon = "misc.walk",
 		when = { flags = { "turf_in" } },
-		result = { turfLeave = true, sanity = 3, log = "You took off the colours and went home. The war went on without you, which is what wars do." },
+		result = { turfLeave = true, sanity = 3, log = "You took off the colors and went home. The war went on without you, which is what wars do." },
 	},
 }

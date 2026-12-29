@@ -15,7 +15,7 @@ return {
 		id = "tl_line_1", art = "train", takesSlot = true,
 		when = { minAge = 22, maxAge = 34 },
 		title = "The Last Carriage",
-		text = "The train stops between two stations. The lights go brown. Then there's smoke, thin and grey, along the ceiling. Nobody's said anything yet. Everybody's looking very hard at their phones.",
+		text = "The train stops between two stations. The lights go brown. Then there's smoke, thin and gray, along the ceiling. Nobody's said anything yet. Everybody's looking very hard at their phones.",
 		play = {
 			kind = "look", most = 2, line = "Somebody ought to do something. You've got time to look at two things.",
 			spots = {
@@ -38,7 +38,7 @@ return {
 		play = { kind = "hands", how = "trace", stat = "intelligence", level = 2, seconds = 14, shape = "way", skin = "carry", line = "Follow the wall. Don't lose it.", ends = { good = 1, fair = 2, poor = 3 } },
 		choices = {
 			{ label = "Straight out", result = { intelligence = 1, sanity = 1, log = "You counted out loud, so they'd have something to hold on to. At a hundred and ninety-eight there was a door. 'It said two hundred,' said somebody behind you, crossly. That was how you knew they'd be all right.", trigger = "tl_line_3" } },
-			{ label = "The long way", result = { vitality = -1, willpower = 1, log = "You lost the wall, and found a pipe, and lost the pipe. For a while it was three hundred steps, and people had begun to cough. Then there was a draught on your face. It smelled of wet grass.", trigger = "tl_line_3" } },
+			{ label = "The long way", result = { vitality = -1, willpower = 1, log = "You lost the wall, and found a pipe, and lost the pipe. For a while it was three hundred steps, and people had begun to cough. Then there was a draft on your face. It smelled of wet grass.", trigger = "tl_line_3" } },
 			{ label = "In a circle", result = { vitality = -2, luck = 1, log = "Somebody took hold of the back of your coat. It was the last man in the line. You'd walked everybody round in a ring. 'This way,' said the girl of ten. 'I can hear outside.' So you followed her.", setFlags = { "tl_line_girl" }, trigger = "tl_line_3" } },
 		},
 	}),

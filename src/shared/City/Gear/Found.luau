@@ -114,7 +114,7 @@ return {
 	},
 	ep_lind_book = {
 		name = "Oskar Lind's Book", slot = "tool", rarity = "epic", unique = true, keep = true,
-		desc = "Grey cloth, no title, always a little warm. A Grade 5 Fixer's whole life is in it, and his sword arm is in you.",
+		desc = "Gray cloth, no title, always a little warm. A Grade 5 Fixer's whole life is in it, and his sword arm is in you.",
 		effect = "+2 base in Strength and Intelligence clashes. Strength can go 5 past its limit.",
 		clash = { strength = { base = 2 }, intelligence = { base = 2 } }, capBonus = { strength = 5 },
 		look = { kind = "book", color = { 140, 140, 136 } },

@@ -124,7 +124,7 @@ Rig.run(h, function()
 	end
 
 	-- ── 2. the HUNTER HUB: skip to 12, Rank Day, the licence ──
-	section("2. the hub: Skip to 12 -> Rank Day -> the licence")
+	section("2. the hub: Skip to 12 -> Rank Day -> the license")
 	step("Rank Day", function()
 		h.closeSheets()
 		h.clearPending()
@@ -160,15 +160,15 @@ Rig.run(h, function()
 			h.press("SkipDialogue")
 			h.wait(0.2)
 		end
-		check(h.choice("Take my") or #h.findAll("Choice") >= 3, "with the licence in it")
+		check(h.choice("Take my") or #h.findAll("Choice") >= 3, "with the license in it")
 		h.settle()
 		h.wait(0.6)
 		life = h.serverLife()
 		check(HW.playerRank(h.S.sim, life) >= 1 and life.age == 12, "Rank Day measured a rank", HW.playerRank(h.S.sim, life))
-		check(life.flags.licensed == true, "and the Hunter licence came with it, at 12, in the same press", life.age)
+		check(life.flags.licensed == true, "and the Hunter license came with it, at 12, in the same press", life.age)
 		check(life.gear and life.gear.weapon ~= nil, "with the class's weapon", life.gear and life.gear.weapon)
 	end)
-	step("GET MY LICENCE", function()
+	step("GET MY LICENSE", function()
 		for _ = 1, 40 do
 			if not h.has("ExamResult") then
 				break
@@ -187,7 +187,7 @@ Rig.run(h, function()
 			local w = walk and walk:FindFirstChild("Word", true)
 			return if w then w.Text else ""
 		end
-		check(cityWord() == "GET MY LICENCE", "no licence: the city button is GET MY LICENCE", cityWord())
+		check(cityWord() == "GET MY LICENSE", "no licence: the city button is GET MY LICENSE", cityWord())
 		check(h.press("WalkCity"), "one press")
 		h.wait(0.6)
 		life = h.serverLife()
@@ -205,7 +205,7 @@ Rig.run(h, function()
 		h.pushLife()
 		h.actions.openAssociation()
 		h.wait(0.8)
-		check(h.pressText("GET MY LICENCE"), "the Association's screen offers it too")
+		check(h.pressText("GET MY LICENSE"), "the Association's screen offers it too")
 		h.wait(0.6)
 		check(h.serverLife().flags.licensed == true, "and one press there is enough")
 		for _ = 1, 40 do
@@ -942,7 +942,7 @@ Rig.run(h, function()
 			h.wait(0.5)
 		end
 		check(h.has("EventCard"), "and the Rank Day card is on the screen")
-		check(h.choice("Take my") or #h.findAll("Choice") >= 3, "with the licence in it")
+		check(h.choice("Take my") or #h.findAll("Choice") >= 3, "with the license in it")
 		h.settle()
 		h.wait(0.8)
 		life = L()

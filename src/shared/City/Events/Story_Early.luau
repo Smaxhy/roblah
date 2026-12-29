@@ -186,7 +186,7 @@ return {
 		title = "The Pension",
 		art = "hall",
 		when = { hasRelation = "father", world = LCORP_AGE },
-		text = "The old Wing promised its soldiers a pension. The old Wing is gone. The clerk at the new one says, very reasonably, that L Corp can't honour a debt it never made.",
+		text = "The old Wing promised its soldiers a pension. The old Wing is gone. The clerk at the new one says, very reasonably, that L Corp can't honor a debt it never made.",
 		choices = {
 			{
 				label = "Argue it at the counter",

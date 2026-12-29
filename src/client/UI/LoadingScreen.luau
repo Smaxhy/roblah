@@ -33,7 +33,7 @@ local LoadingScreen = {}
 -- what a newcomer needs, in the order they need it; then what helps later
 LoadingScreen.TIPS = {
 	"Press +1 YEAR to live a year. Your choices shape what comes next.",
-	"At 12 you can get your Hunter licence. Then the city opens.",
+	"At 12 you can get your Hunter license. Then the city opens.",
 	"The city is where Gates, shops and other players are.",
 	"Gates go from E, the easiest, to S. Start with E.",
 	"MY LIFE takes you back from the city whenever you want.",

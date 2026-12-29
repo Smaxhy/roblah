@@ -350,7 +350,7 @@ return {
 		id = "ad_c_blade_sister",
 		title = "Her Brother's Blade",
 		art = "street",
-		text = "A Fixer in a grey coat stops you outside the noodle stall and asks about the Cinderbell blade before she says hello. She has its first owner's face, older.",
+		text = "A Fixer in a gray coat stops you outside the noodle stall and asks about the Cinderbell blade before she says hello. She has its first owner's face, older.",
 		weight = 0,
 		when = { flags = { "ad_blade_owned" } },
 		dialogue = {
@@ -418,7 +418,7 @@ return {
 		when = { minAge = 18, maxAge = 35, flags = { "knows_wings" } },
 		codex = "wg_lore_cleanup",
 		dialogue = {
-			{ who = "ad_fenwick", line = "Personal items in the grey bags. Paper goes in the burner. Policy, I'm afraid. Nobody reads it." },
+			{ who = "ad_fenwick", line = "Personal items in the gray bags. Paper goes in the burner. Policy, I'm afraid. Nobody reads it." },
 			{ who = "ad_fenwick", line = "A hundred and twenty a car. Gloves are on the rack." },
 		},
 		choices = {
@@ -443,7 +443,7 @@ return {
 		id = "ad_c_warp_letter",
 		title = "Fourteen Lines",
 		art = "street",
-		text = "The woman who opens the door on Pier Road is grey-haired. The letter you copied says Bettany is seven.",
+		text = "The woman who opens the door on Pier Road is gray-haired. The letter you copied says Bettany is seven.",
 		weight = 0,
 		when = { flags = { "ad_warp_letter" } },
 		dialogue = {
@@ -1661,7 +1661,7 @@ return {
 		id = "ad_c_seven_notes",
 		title = "Seven Reads People",
 		art = "diner",
-		text = "A Seven Association investigator in grey glasses has taken the booth across from yours every morning for a week. Today he slides over a notebook with your neighbor's name on it.",
+		text = "A Seven Association investigator in gray glasses has taken the booth across from yours every morning for a week. Today he slides over a notebook with your neighbor's name on it.",
 		weight = 8,
 		once = true,
 		when = { minAge = 35, maxAge = 55, flags = { "knows_fixers" } },
@@ -1690,7 +1690,7 @@ return {
 		id = "ad_c_devyat_parcel",
 		title = "Forty Minutes",
 		art = "street",
-		text = "A Devyat' courier sits down hard on your step, grey in the face. His trunk is humming, and a voice inside it is counting down: forty minutes to the drop, three streets over.",
+		text = "A Devyat' courier sits down hard on your step, gray in the face. His trunk is humming, and a voice inside it is counting down: forty minutes to the drop, three streets over.",
 		weight = 8,
 		once = true,
 		when = { minAge = 18, maxAge = 40, flags = { "knows_fixers" } },
@@ -1786,7 +1786,7 @@ return {
 		choices = {
 			{
 				label = "Call the number on the poster",
-				result = { money = 150, sanity = -6, setFlags = { "knows_limbus" }, log = "The LCD paid a reporting fee. Two people in grey coats took Magnus for observation at lunch. He waved from the van." },
+				result = { money = 150, sanity = -6, setFlags = { "knows_limbus" }, log = "The LCD paid a reporting fee. Two people in gray coats took Magnus for observation at lunch. He waved from the van." },
 			},
 			{
 				label = "Talk to him after the shift",

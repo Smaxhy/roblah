@@ -37,7 +37,7 @@ local Audit = {}
 
 -- ── the old games ───────────────────────────────────────────────────────────
 Audit.OLD = {
-	{ path = "src/client/BackdropCity.luau", module = "BackdropCity", what = "the City pack's skyline (its Districts, the Nests crowned in each Wing's colour, the Backstreets)" },
+	{ path = "src/client/BackdropCity.luau", module = "BackdropCity", what = "the City pack's skyline (its Districts, the Nests crowned in each Wing's color, the Backstreets)" },
 	{ path = "src/client/Backdrop.luau", module = "Backdrop", what = "Undermere's crater backdrop" },
 	{ path = "src/shared/City", module = "City", what = "the City pack (events, people, places, looks)" },
 	{ path = "src/shared/Content", module = "Content", what = "Undermere, the kit's first setting" },

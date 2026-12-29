@@ -44,7 +44,7 @@ return {
 		{ setFlags = { "tc_floor_1" }, willpower = { 1, 3 }, log = "You stood on the first landing of the sky with the Weigher in pieces round your feet. The city was a handful of lights down there. The stair went on." },
 		"The stair let you go, and Warden Seo caught you. The first landing is still up there.",
 		"You came down again backwards, a step at a time, holding on to the rail.",
-		{ label = "Look at it from down here tonight", hint = "It isn't going anywhere.", result = { log = "You sat on the kerb and counted the steps till you lost count. Half the city was sitting there too." } }),
+		{ label = "Look at it from down here tonight", hint = "It isn't going anywhere.", result = { log = "You sat on the curb and counted the steps till you lost count. Half the city was sitting there too." } }),
 	floor(2, "The Second Flight",
 		"The stair goes on. It's colder up here, and there are books on the steps, thousands of them, every one open at the last page. Somebody is reading out loud, quite far up, and only ever the last line.",
 		"Climb on", "The Auditor, risen: only the last blow of a string counts.",

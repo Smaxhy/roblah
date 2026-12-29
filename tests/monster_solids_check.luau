@@ -369,7 +369,7 @@ table.sort(worst, function(a, b)
 end)
 if TABLE then
 	for _, o in worst do
-		print(string.format("  %-24s near %3d, %5d tris, %2.0f%% %2.0f%%, box %2.0f%% | far %2d, %4d, %2.0f%% %2.0f%% | weak %5d, %2.0f%% %2.0f%% | colour %.2f", o.id, o.near.n, o.near.tris, o.near.front * 100, o.near.side * 100, o.near.big * 100,
+		print(string.format("  %-24s near %3d, %5d tris, %2.0f%% %2.0f%%, box %2.0f%% | far %2d, %4d, %2.0f%% %2.0f%% | weak %5d, %2.0f%% %2.0f%% | color %.2f", o.id, o.near.n, o.near.tris, o.near.front * 100, o.near.side * 100, o.near.big * 100,
 			o.far.n, o.far.tris, o.far.front * 100, o.far.side * 100, o.weak.tris, o.weak.front * 100, o.weak.side * 100, o.off or 0))
 	end
 end

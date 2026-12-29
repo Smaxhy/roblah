@@ -57,7 +57,7 @@ B.GIFT = {
 	hp = { gate = "hp", n = SMALL, says = "You go in fed: %d%% more Health", thing = "a soup pot" },
 	fortune = { gate = "fortune", n = SMALL, says = "You find %d%% more in Gates", thing = "a magnifying glass" },
 	price = { life = "price", n = SMALL, says = "Everything costs you %d%% less", thing = "a shop key" },
-	wage = { life = "wage", n = { 0.05, 0.1, 0.15, 0.2 }, says = "Your job pays %d%% more", thing = "a good grey coat" },
+	wage = { life = "wage", n = { 0.05, 0.1, 0.15, 0.2 }, says = "Your job pays %d%% more", thing = "a good gray coat" },
 	training = { life = "training", n = { 0.05, 0.1, 0.15, 0.2 }, says = "You learn %d%% more from training", thing = "a red pen" },
 }
 B.CLASS = { fighter = "dmg", tanker = "guard", mage = "mana", healer = "heal", assassin = "crit", ranger = "haste" }

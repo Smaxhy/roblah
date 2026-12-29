@@ -212,7 +212,7 @@ do
 		nHair += 1
 	end
 	check(kept == total and total > 100, string.format("over their preset: the preset's top and bottoms are kept (%d of %d)", kept, total), first(bad))
-	check(varied >= total * 0.3, string.format("their own colours: %d of %d wear their top in a colour of their own", varied, total))
+	check(varied >= total * 0.3, string.format("their own colours: %d of %d wear their top in a color of their own", varied, total))
 	check(nFace >= 8 and nHair >= 50, string.format("faces and haircuts spread wide (%d expressions, %d haircuts)", nFace, nHair))
 end
 
@@ -301,7 +301,7 @@ do
 		end
 	end
 	check(#clashes == 0, string.format("the roster (%d), the saga's cast (%d) and the guilds' masters and officers (%d): %d signatures, all different", byFrom.roster, byFrom.cast, byFrom.guild, named), first(clashes, 10))
-	check(coreClash <= 2, string.format("and even without the piece, at most two pairs share hair, colour, expression, top and colour (%d)", coreClash), first(corePairs, 10))
+	check(coreClash <= 2, string.format("and even without the piece, at most two pairs share hair, color, expression, top and color (%d)", coreClash), first(corePairs, 10))
 end
 -- the rivals (and anyone else) a life generates: real lives, real relations, Party.lookOf
 local sim = Engine.new(pack)
@@ -649,7 +649,7 @@ do
 	check(allCats and #badB == 0, string.format("the creator's Basic looks: %d (a few per class and civilians), from the pool, each building, and wearing one keeps who you are", #b1), first(badB))
 	check(same <= 2, string.format("the shelf's shuffle deals new ones (%d of %d the same)", same, #b1))
 	local old = Looks.clean({ topColor = "wine", backColor = "wine" })
-	check(old.topColor == "garnet" and old.backColor == "garnet", "an old save's colour by its old id still loads (the burgundy, now \"garnet\")")
+	check(old.topColor == "garnet" and old.backColor == "garnet", "an old save's color by its old id still loads (the burgundy, now \"garnet\")")
 end
 
 print(if failures == 0 then "\nEvery named person looks like themselves, and nobody else." else string.format("\n%d failure(s)", failures))

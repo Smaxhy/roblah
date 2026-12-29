@@ -33,7 +33,7 @@ end
 add(K.story("npc_misook_jo", {
 	{
 		key = "1", title = "A Stamp I Don't Remember",
-		text = "<N> has stamped the back of every licence she's issued with the date, her own habit, for years. This month three licences came back for renewal with her stamp on them, and she has no memory of any of them. She shows you, at the side of the counter, her hands not quite steady.",
+		text = "<N> has stamped the back of every license she's issued with the date, her own habit, for years. This month three licenses came back for renewal with her stamp on them, and she has no memory of any of them. She shows you, at the side of the counter, her hands not quite steady.",
 		choices = {
 			{ label = "Look at them properly", clash = chk("intelligence", 2, 6, 3, "Three very good forgeries"),
 				win = { close = true, intelligence = 1, setFlags = { "@fake" }, next = "2", log = "The stamp was right. The ink was wrong: a shade too blue. Someone has a copy of her stamp." },
@@ -43,24 +43,24 @@ add(K.story("npc_misook_jo", {
 	},
 	{
 		key = "2", title = "Late at the Branch",
-		text = "<N>'s supervisor has started working late, alone, on the nights after renewals. The licences that come back with her stamp are all for Hunters who were struck off the register for something. Someone is selling them their careers back.",
+		text = "<N>'s supervisor has started working late, alone, on the nights after renewals. The licenses that come back with her stamp are all for Hunters who were struck off the register for something. Someone is selling them their careers back.",
 		choices = {
 			{ label = "Watch the branch one night", clash = chk("agility", 2, 6, 3, "A dark office and a nervous supervisor"),
-				win = { close = true, setFlags = { "@caught" }, next = { "3", 1 }, log = "Eleven at night. The supervisor, a stack of blank licences, and a stamp with the date on it. You took one photograph and left before he looked up." },
-				lose = { next = { "3", 1 }, log = "You knocked a chair over in the corridor. He was gone by the time you reached the office. So were the licences." } },
+				win = { close = true, setFlags = { "@caught" }, next = { "3", 1 }, log = "Eleven at night. The supervisor, a stack of blank licenses, and a stamp with the date on it. You took one photograph and left before he looked up." },
+				lose = { next = { "3", 1 }, log = "You knocked a chair over in the corridor. He was gone by the time you reached the office. So were the licenses." } },
 			{ label = "Take it to the Surveillance Team", requires = { flags = { "met_npc_arin_yeon" } }, result = { close = true, setFlags = { "@caught" }, next = { "3", 1 }, log = "<N:npc_arin_yeon> listened to the whole thing without blinking. 'Give me a week,' she said. It took her four days." } },
 			{ label = "Tell her to report it herself", result = { next = { "3", 1 }, log = "She reported it. The report went to her supervisor." } },
 		},
 	},
 	{
 		key = "3", title = "The Hearing",
-		text = "The Association has opened an inquiry into forged licences at the Gangnam branch. The supervisor's lawyer has a theory: the clerk whose stamp is on every one of them did it herself. <N> has been asked to retire 'quietly, for everyone's sake'.",
+		text = "The Association has opened an inquiry into forged licenses at the Gangnam branch. The supervisor's lawyer has a theory: the clerk whose stamp is on every one of them did it herself. <N> has been asked to retire 'quietly, for everyone's sake'.",
 		choices = {
 			{ label = "Testify for her", requires = { flags = { "@caught" } }, clash = chk("willpower", 2, 6, 3, "An inquiry panel"),
-				win = { close = true, charisma = 2, setFlags = { "@cleared" }, next = { "4", 1 }, log = "You showed them the photograph. The supervisor resigned before lunch. Seventeen struck-off Hunters lost their forged licences by evening." },
+				win = { close = true, charisma = 2, setFlags = { "@cleared" }, next = { "4", 1 }, log = "You showed them the photograph. The supervisor resigned before lunch. Seventeen struck-off Hunters lost their forged licenses by evening." },
 				lose = { setFlags = { "@cleared" }, next = { "4", 1 }, log = "The panel took a week to believe you. It got there." } },
 			{ label = "Help her prove the ink", requires = { flags = { "@fake" } }, clash = chk("intelligence", 2, 7, 3, "A forensic report"),
-				win = { close = true, intelligence = 2, setFlags = { "@cleared" }, next = { "4", 1 }, log = "Her real stamp's ink came from one supplier. The forgeries didn't. The panel apologised to her, which nobody had seen a panel do." },
+				win = { close = true, intelligence = 2, setFlags = { "@cleared" }, next = { "4", 1 }, log = "Her real stamp's ink came from one supplier. The forgeries didn't. The panel apologized to her, which nobody had seen a panel do." },
 				lose = { next = { "4", 1 }, log = "The ink was inconclusive. She retired, 'quietly'. She is not quiet about it." } },
 			{ label = "Tell her to take the retirement", result = { cold = true, next = { "4", 1 }, log = "She took it. She didn't speak to you for a year." } },
 		},
@@ -69,7 +69,7 @@ add(K.story("npc_misook_jo", {
 		key = "4", title = "The Last Stamp",
 		text = "<N> has been offered the licensing department: every counter in the city. Or a retirement with a garden. She's chosen already, and she wants you there when she does the last thing she'll ever do at her old counter.",
 		choices = {
-			{ label = "Go", requires = { flags = { "@cleared" } }, result = { close = true, sanity = 5, log = "She took the department. At her old counter she stamped one last licence, a rookie's, straight, with the date. Then she handed you the stamp. 'Keep it,' she said. 'Nobody's ever copying it again.'", codex = "lx_orgs_licence" } },
+			{ label = "Go", requires = { flags = { "@cleared" } }, result = { close = true, sanity = 5, log = "She took the department. At her old counter she stamped one last license, a rookie's, straight, with the date. Then she handed you the stamp. 'Keep it,' she said. 'Nobody's ever copying it again.'", codex = "lx_orgs_licence" } },
 			{ label = "Go", requires = { notFlags = { "@cleared" } }, result = { sanity = 2, log = "She retired. She stamped a card for you, a birthday card, with the date, perfectly straight. 'There,' she said. 'Thirty thousand, two hundred and seven.'" } },
 		},
 	},
@@ -113,7 +113,7 @@ add(K.story("npc_byungchul_seol", {
 		key = "4", title = "The Review",
 		text = "<N>'s review. The guild has sent a lawyer. The Association has sent three directors. <N> has brought his log, all of it, in eleven binders, and is clearly prepared to read every page aloud.",
 		choices = {
-			{ label = "Present the proof", requires = { flags = { "@proof" } }, result = { close = true, sanity = 5, setFlags = { "@cleared" }, log = "Cleared, and the guild lost its raid licence for a year. <N> went back to his van the next morning at five. He calibrated for four hours that day, not three, 'to be sure'." } },
+			{ label = "Present the proof", requires = { flags = { "@proof" } }, result = { close = true, sanity = 5, setFlags = { "@cleared" }, log = "Cleared, and the guild lost its raid license for a year. <N> went back to his van the next morning at five. He calibrated for four hours that day, not three, 'to be sure'." } },
 			{ label = "Speak for his record", clash = chk("charisma", 2, 7, 3, "Three directors and a lawyer"),
 				win = { close = true, setFlags = { "@cleared" }, log = "Four thousand readings and one wrong one that he couldn't explain. The directors gave him the benefit of the doubt. He's never given himself the same." },
 				lose = { cold = true, log = "He was moved to the training desk. He teaches calibration now. His students are very, very thorough." } },
@@ -139,7 +139,7 @@ add(K.story("npc_arin_yeon", {
 	},
 	{
 		key = "2", title = "Crystals on a Doorstep",
-		text = "A porter's mother in your neighbourhood found a bag of mana crystals on her doorstep this morning, worth a year's rent. Her son died on a guild raid three years ago. There's a note: 'For Taejin. He should have come home.' And on the corner, a big man in a fisherman's cap is walking away.",
+		text = "A porter's mother in your neighborhood found a bag of mana crystals on her doorstep this morning, worth a year's rent. Her son died on a guild raid three years ago. There's a note: 'For Taejin. He should have come home.' And on the corner, a big man in a fisherman's cap is walking away.",
 		choices = {
 			{ label = "Follow him", requires = { notFlags = { "met_npc_bonggu_wi" } }, result = { setFlags = { "@met_wi", "met_npc_bonggu_wi" }, addRelation = { kind = "acquaintance", name = "Bonggu Wi", bond = 22, age = { 44, 54 }, roster = "npc_bonggu_wi" }, next = { "3", 1 }, log = "You caught him at the bus stop. He looked at you and said, 'You're the agent's friend.' Then: 'Ask her who sent the porters in.'" } },
 			{ label = "Catch him up: you know that cap", requires = { flags = { "met_npc_bonggu_wi" } }, result = { setFlags = { "@met_wi" }, next = { "3", 1 }, log = "He saw you coming and didn't run. 'Still the agent's friend?' he said. 'Then ask her who sent the porters in.'" } },
@@ -195,22 +195,22 @@ add(K.story("npc_hana_gi", {
 		},
 	},
 	{
-		key = "2", title = "The Shopping Centre",
-		text = "A shopping centre in the outer districts stands on three old Gate sites. By <N>'s map, it's the most likely place in the city for a new one. Her director has told her to 'get more data' for the fourth time. The centre has forty thousand visitors on a Saturday.",
+		key = "2", title = "The Shopping Center",
+		text = "A shopping center in the outer districts stands on three old Gate sites. By <N>'s map, it's the most likely place in the city for a new one. Her director has told her to 'get more data' for the fourth time. The center has forty thousand visitors on a Saturday.",
 		choices = {
-			{ label = "Help her plan the centre's evacuation", clash = chk("intelligence", 2, 7, 3, "A shopping centre's floor plans"),
-				win = { close = true, setFlags = { "@plan" }, next = { "3", 1 }, log = "Exits, staff roles, a drill. The centre's manager signed it to get rid of you. Then, being a careful man, he ran the drill." },
+			{ label = "Help her plan the center's evacuation", clash = chk("intelligence", 2, 7, 3, "A shopping center's floor plans"),
+				win = { close = true, setFlags = { "@plan" }, next = { "3", 1 }, log = "Exits, staff roles, a drill. The center's manager signed it to get rid of you. Then, being a careful man, he ran the drill." },
 				lose = { next = { "3", 1 }, log = "The manager said thank you and put it in a drawer." } },
-			{ label = "Take it to a reporter", requires = { flags = { "met_npc_jisoo_chae" } }, result = { setFlags = { "@plan", "@press" }, next = { "3", 1 }, log = "<N:npc_jisoo_chae> ran it on page four: 'Researcher warns of Gate risk at mall'. The centre's manager ran a drill the next week, furious and frightened." } },
+			{ label = "Take it to a reporter", requires = { flags = { "met_npc_jisoo_chae" } }, result = { setFlags = { "@plan", "@press" }, next = { "3", 1 }, log = "<N:npc_jisoo_chae> ran it on page four: 'Researcher warns of Gate risk at mall'. The center's manager ran a drill the next week, furious and frightened." } },
 			{ label = "Tell her to get the data", result = { next = { "3", 1 }, log = "She got more data. The data said the same thing, louder." } },
 		},
 	},
 	{
 		key = "3", title = "The Atrium", tags = { "people", "story", "danger" },
-		text = "Saturday afternoon. A C-rank Gate opens in the shopping centre's atrium, between the fountain and the escalators, exactly where <N>'s map said. Forty thousand people.",
+		text = "Saturday afternoon. A C-rank Gate opens in the shopping center's atrium, between the fountain and the escalators, exactly where <N>'s map said. Forty thousand people.",
 		choices = {
 			{ label = "Run the evacuation", requires = { flags = { "@plan" } }, result = { close = true, charisma = 2, setFlags = { "@safe" }, next = { "4", 1 }, log = "The staff knew their roles. The exits were open. Forty thousand people walked out in nineteen minutes and nobody was hurt. The Association measured the Gate to an empty building." } },
-			{ label = "Hold the atrium", hint = "A C-rank Gate.", requires = { form = HUNTERS }, clash = mon(3, 0.9, "A C-rank Gate in a shopping centre"),
+			{ label = "Hold the atrium", hint = "A C-rank Gate.", requires = { form = HUNTERS }, clash = mon(3, 0.9, "A C-rank Gate in a shopping center"),
 				win = { strength = 2, setFlags = { "@safe" }, next = { "4", 1 }, log = "You held the escalators until the response team came. The crowd got out, slowly, frightened, but out." },
 				lose = { vitality = hurt(3, 0.6), next = { "4", 1 }, log = "You were hurt holding the escalators. The crowd got out around you. The papers called it a near miss." } },
 			{ label = "Get as many out as you can", clash = chk("charisma", 2, 7, 3, "A crowd in a panic"),
@@ -256,8 +256,8 @@ add(K.story("npc_youngsik_ha", {
 		text = "The director who signed the card has heard someone is asking about the first year. He comes down to the archive himself, for the first time in a decade, and is very pleasant to <N>, and mentions that the archive's budget is under review.",
 		choices = {
 			{ label = "Stand with <N> while he answers", clash = chk("willpower", 2, 7, 3, "A director's pleasantness"),
-				win = { close = true, willpower = 2, next = { "4", 1 }, log = "<N> told him, mildly, that the archive keeps everything, including this conversation. The director left. The budget review was quietly cancelled." },
-				lose = { next = { "4", 1 }, log = "<N> agreed to everything the director said. After he left, <N> opened a new box file and labelled it, in pencil, 'Conversations'." } },
+				win = { close = true, willpower = 2, next = { "4", 1 }, log = "<N> told him, mildly, that the archive keeps everything, including this conversation. The director left. The budget review was quietly canceled." },
+				lose = { next = { "4", 1 }, log = "<N> agreed to everything the director said. After he left, <N> opened a new box file and labeled it, in pencil, 'Conversations'." } },
 			{ label = "Make a copy of everything", result = { setFlags = { "@copy" }, intelligence = 1, next = { "4", 1 }, log = "You made two copies, one for the archive and one for somewhere else. <N> pretended not to see." } },
 		},
 	},
@@ -273,12 +273,12 @@ add(K.story("npc_youngsik_ha", {
 		key = "5", title = "The Ha Room",
 		text = "The Association has named the archive's reading room after <N>. The first-year file is in it.",
 		choices = {
-			{ label = "Open it to the public", requires = { flags = { "@public" } }, result = { sanity = 5, charisma = 2, log = "The missing month, the order 'to avoid a panic', the six families. The papers ran it. The senior director retired. The Association apologised, which nobody alive had ever heard it do. The six families came to see the room.", codex = "lx_history_first_year" } },
+			{ label = "Open it to the public", requires = { flags = { "@public" } }, result = { sanity = 5, charisma = 2, log = "The missing month, the order 'to avoid a panic', the six families. The papers ran it. The senior director retired. The Association apologized, which nobody alive had ever heard it do. The six families came to see the room.", codex = "lx_history_first_year" } },
 			{ label = "Leave it on the shelf, indexed", result = { sanity = 3, log = "It's there, on the shelf, filed exactly where he would have filed it. Anyone who asks can read it. Not many ask yet. They will." } },
 		},
 	},
 }, { after = {
-	text = "An old librarian is reading aloud to a row of empty chairs in a university library after hours, practising for a children's session, the radio on low. When he sees you he doesn't stop; he just turns the book round so you can see the picture.",
+	text = "An old librarian is reading aloud to a row of empty chairs in a university library after hours, practicing for a children's session, the radio on low. When he sees you he doesn't stop; he just turns the book round so you can see the picture.",
 	hello = "Sit in one of the chairs",
 	helloLog = "He read you the whole story. It was about remembering things. You left with your eyes stinging and no idea why.",
 } }))

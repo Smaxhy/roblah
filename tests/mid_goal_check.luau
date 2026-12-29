@@ -22,7 +22,7 @@ Rig.run("mid_goal_check", { hunters = { { "Mina", 501, 3, "fighter" } } }, funct
 	check(g and g.id == "job", "then: there are jobs", g and g.text)
 	life.work = { rep = 8, grade = 0, done = 1, kinds = {} }
 	g = say(5)
-	check(g and g.id == "rep" and math.abs(g.progress - 8 / W.EXAMS[1].rep) < 0.01, "how far the better licence is", g and g.why)
+	check(g and g.id == "rep" and math.abs(g.progress - 8 / W.EXAMS[1].rep) < 0.01, "how far the better license is", g and g.why)
 	life.work.rep = 20
 	g = say(5)
 	check(g and g.id == "licence1", "its exam, once the reputation is there", g and g.why)
@@ -32,7 +32,7 @@ Rig.run("mid_goal_check", { hunters = { { "Mina", 501, 3, "fighter" } } }, funct
 	life.work.sponsor = "brightcup"
 	life.work.rep = 95
 	g = say(5)
-	check(g and g.id == "licence2", "the Senior Licence", g and g.why)
+	check(g and g.id == "licence2", "the Senior License", g and g.why)
 	life.work.grade = 2
 	check(say(5) == nil, "and then no more of it")
 	jr.arm = { title = "The Strike Team", text = "Clear 6 C-rank Gates" }

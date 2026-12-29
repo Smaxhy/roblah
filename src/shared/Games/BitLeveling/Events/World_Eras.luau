@@ -38,7 +38,7 @@ return K.worlds({
 			{ label = "A firefighter", result = { strength = 1, setFlags = { "wl_dream_fire" }, log = "You drew a red engine and a ladder taller than the building and yourself at the top of it, rescuing a cat. The teacher put it on the wall." } },
 			{ label = "A teacher", result = { charisma = 1, setFlags = { "wl_dream_teach" }, log = "You drew yourself in front of a class, pointing at a board. Your teacher was very touched and pretended not to be." } },
 			{ label = "A doctor", result = { intelligence = 1, setFlags = { "wl_dream_doctor" }, log = "You drew yourself in a white coat with an enormous stethoscope and a smiling patient. The patient was your grandmother." } },
-			{ label = "Someone who goes to space", result = { willpower = 1, setFlags = { "wl_dream_sky" }, log = "You drew a rocket going up through the clouds, and the sky above them dark and full of stars. You coloured the whole top of the page black." } },
+			{ label = "Someone who goes to space", result = { willpower = 1, setFlags = { "wl_dream_sky" }, log = "You drew a rocket going up through the clouds, and the sky above them dark and full of stars. You colored the whole top of the page black." } },
 		},
 	},
 	{
@@ -147,7 +147,7 @@ return K.worlds({
 	{
 		id = "wl_y1_gym_guild", era = "any", title = "The Gym That Became a Guild", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 12, minYear = 1, maxYear = 3 },
-		text = "The boxing gym on your street has a new sign over the door, hand-painted: THE MORNING STAR GUILD. The five regulars who awakened that year have founded it themselves. They're very proud. They're giving free self-defence lessons to the neighbourhood on Saturdays.",
+		text = "The boxing gym on your street has a new sign over the door, hand-painted: THE MORNING STAR GUILD. The five regulars who awakened that year have founded it themselves. They're very proud. They're giving free self-defense lessons to the neighborhood on Saturdays.",
 		codex = "lx_history_founding",
 		choices = {
 			{ label = "Go to the Saturday lessons", result = { strength = 1, agility = 1, sanity = 2, setFlags = { "wl_morning_star" }, log = "You went every Saturday. They were brilliant teachers and terrible businessmen. They knew everyone's name." } },
@@ -225,7 +225,7 @@ return K.worlds({
 	{
 		id = "wl_rw_neighbours_door", era = "rewritten", title = "Everyone Says Goodbye", weight = 3, once = true, tags = { "people", "rewritten" },
 		when = { minAge = 16 },
-		text = "You've noticed you do something nobody else in your building does: every time someone in your household leaves the flat, you say goodbye properly, out loud, all the way to the door. Your neighbour has noticed too. She asks you about it on the stairs.",
+		text = "You've noticed you do something nobody else in your building does: every time someone in your household leaves the flat, you say goodbye properly, out loud, all the way to the door. Your neighbor has noticed too. She asks you about it on the stairs.",
 		codex = "lx_life_households",
 		choices = {
 			{ label = "Say you just like to", result = { charisma = 1, sanity = 2, log = "She started doing it too. Then her son did. By the end of the year half the building was saying goodbye on the stairs like it mattered. It does." } },
@@ -236,7 +236,7 @@ return K.worlds({
 	{
 		id = "wl_kp_rebuild", era = "kept", title = "Rebuilding", weight = 5, once = true, tags = { "people" },
 		when = { minAge = 14, maxYear = 18 },
-		text = "After the war, the city is rebuilding, street by street. Volunteers are clearing rubble on weekends with wheelbarrows and gloves the city hands out at the town hall. Somebody has painted on a hoarding, in letters three metres high: WE'RE STILL HERE.",
+		text = "After the war, the city is rebuilding, street by street. Volunteers are clearing rubble on weekends with wheelbarrows and gloves the city hands out at the town hall. Somebody has painted on a hoarding, in letters three meters high: WE'RE STILL HERE.",
 		codex = "lx_history_kept",
 		choices = {
 			{ label = "Clear rubble every weekend", result = { strength = 2, charisma = 1, sanity = 3, log = "Every weekend for a year. Your street went back up, wall by wall. You put your hand on the new bricks of the bakery the day it reopened." } },
@@ -268,7 +268,7 @@ return K.worlds({
 		when = { minAge = 10, minYear = 16 },
 		text = "For the first year since the war, the Gates are back to what people still call normal: a few a month, measured, raided, closed. The news has stopped running the counter. Children walk to school alone again. Everybody is waiting for something worse, and it doesn't come.",
 		codex = "lx_history_kept",
-		result = { sanity = 5, log = "By the end of the year people had started complaining about ordinary things again: the bus, the rent, the neighbours' music. It was the best sign anybody could think of." },
+		result = { sanity = 5, log = "By the end of the year people had started complaining about ordinary things again: the bus, the rent, the neighbors' music. It was the best sign anybody could think of." },
 	},
 	{
 		id = "wl_kp_textbook", era = "kept", title = "History Class", weight = 3, once = true, tags = { "people" },
@@ -294,8 +294,8 @@ return K.worlds({
 	{
 		id = "wl_kp_children_play", era = "kept", title = "Children Who Never Saw It", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 25, minYear = 25 },
-		text = "In the park, children who were born after the war are playing a game you don't recognise. It isn't Hunters and Gates any more. It's something about rebuilding: one child is a wall and the others have to put her back together. They're laughing.",
+		text = "In the park, children who were born after the war are playing a game you don't recognize. It isn't Hunters and Gates any more. It's something about rebuilding: one child is a wall and the others have to put her back together. They're laughing.",
 		codex = "lx_history_kept",
-		result = { sanity = 4, log = "You watched them for a long time. Nobody was the Gate. You hadn't realised how long you'd been waiting for a game where nobody was the Gate." },
+		result = { sanity = 4, log = "You watched them for a long time. Nobody was the Gate. You hadn't realized how long you'd been waiting for a game where nobody was the Gate." },
 	},
 })

@@ -130,19 +130,19 @@ return {
 	},
 	bl_exp_doorkeeper = {
 		title = "One Door Too Many",
-		text = "The stairwell in your building has one more door on your landing than it had yesterday. It's painted the same colour as the others. It's unlocked.",
+		text = "The stairwell in your building has one more door on your landing than it had yesterday. It's painted the same color as the others. It's unlocked.",
 		go = "Open it",
 		tags = { "strange" },
 	},
 	bl_exp_stormgut = {
 		title = "Stormgut Season",
-		text = "The harbour bell is ringing the old warning: stormgut season. The big ones are running in the deep water, and every boat that can crew up is going out, because one good catch pays for a year.",
+		text = "The harbor bell is ringing the old warning: stormgut season. The big ones are running in the deep water, and every boat that can crew up is going out, because one good catch pays for a year.",
 		go = "Crew up on a boat",
 		tags = { "lake" },
 	},
 	bl_exp_inquisition = {
 		title = "The Hammers Are Out Tonight",
-		text = "N Corp's Nail and Hammer are going door to door tonight, looking for what they call impurity. Your neighbour has a prosthetic hand, and she's knocking on your door, very quietly.",
+		text = "N Corp's Nail and Hammer are going door to door tonight, looking for what they call impurity. Your neighbor has a prosthetic hand, and she's knocking on your door, very quietly.",
 		go = "Help her through the night",
 		tags = { "danger" },
 	},

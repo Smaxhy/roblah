@@ -236,7 +236,7 @@ do
 				faded = faded and math.abs(q.Transparency - 0.5) < 0.01
 			end
 		end
-		check(red and faded, "  a new colour and a fade reach every shape of it")
+		check(red and faded, "  a new color and a fade reach every shape of it")
 		piece.Transparency = 1
 		KitDresser.changed(piece, "Transparency")
 	end

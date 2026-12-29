@@ -13,11 +13,11 @@ function Tide.view(life,city,position,harbour)
 	elseif not f.tideFruit then
 		key=if home then "Parcels" else "Station"
 		title="2 / 3   A parcel for Iseul"
-		hint=if home then "Go to the Ferry Harbour's parcel shelf. Open TAXI → Story journal there." else "Go home to Seoul. The parcel is at the Ferry Harbour."
+		hint=if home then "Go to the Ferry Harbor's parcel shelf. Open TAXI → Story journal there." else "Go home to Seoul. The parcel is at the Ferry Harbor."
 	else
 		key=if home then "Beacon" else "Station"
 		title="3 / 3   The bell at sea"
-		hint=if home then "Find the ferry bell on the harbour deck. Open TAXI → Story journal under it." else "Go home to Seoul and look for the ferry bell."
+		hint=if home then "Find the ferry bell on the harbor deck. Open TAXI → Story journal under it." else "Go home to Seoul and look for the ferry bell."
 	end
 	local at=if city then city.places[key] else harbour and harbour[key]
 	local near=key~="Station" and at and (at-position).Magnitude<16 and math.abs(at.Y-position.Y)<7
@@ -25,7 +25,7 @@ function Tide.view(life,city,position,harbour)
 	if near then
 		if key=="Overlook" then hint="The clock stopped at three. Tap to open its tiny mail door."
 		elseif key=="Parcels" then hint="An orange parcel, and a paper boat tied to its string. Tap to read the note."
-		else hint="The first rope rings once. Which colour did Iseul write on the boat?" end
+		else hint="The first rope rings once. Which color did Iseul write on the boat?" end
 	end
 	return {key=key,title=title,hint=hint,near=near==true,rope=rope}
 end
@@ -34,7 +34,7 @@ function Tide.act(life,step,key,pattern)
 	local f=life.flags
 	if key=="Overlook" then
 		f.tideHour=true
-		return "A wet ferry ticket! Take it to the parcel shelf at the Ferry Harbour."
+		return "A wet ferry ticket! Take it to the parcel shelf at the Ferry Harbor."
 	elseif key=="Parcels" then
 		f.tideFruit=true
 		return "Iseul wrote, 'Pull "..step.rope.." once, then the other rope twice.' Find the ferry bell."

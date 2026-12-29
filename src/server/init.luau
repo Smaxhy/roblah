@@ -791,9 +791,9 @@ function Server.start()
             elseif life.age<12 then
                 title,why,nextStep="Before Rank Day","Gates are doors to worlds full of monsters. Hunters enter them to protect people.","Age up to 12. Your choices shape the Hunter you become."
             elseif not f.licensed then
-                title,why,nextStep="Your first licence","You need a licence to enter Gates.","Rank Day gives you a rank, and your licence with it. If you left it there, press GET MY LICENCE."
+                title,why,nextStep="Your first license","You need a license to enter Gates.","Rank Day gives you a rank, and your license with it. If you left it there, press GET MY LICENSE."
             elseif ws.crown and ws.crown.done then
-                title,why,nextStep="After the exchange","The Crowns have found another way into Seoul.","Take a public raid in More, or see the Ferry Harbour's board for the next island arc."
+                title,why,nextStep="After the exchange","The Crowns have found another way into Seoul.","Take a public raid in More, or see the Ferry Harbor's board for the next island arc."
             elseif ws.isle and ws.isle.done then
                 title,why,nextStep="The quiet after Saltwind","The rescue is over. The next threat will reach the mainland.","Upgrade equipment in the forge. Age up to continue."
             else
@@ -807,10 +807,10 @@ function Server.start()
                 why=if f.ws_isle_sealed then "The ferry made it home. Remember channel 30 when the phone rings." else "The pier was lost. Remember emergency channel 30."
             end
             if f.ws_isle_end and not f.world_rewritten and (not ws.crown or ws.crown.done) and not f[if f.ws_crown_end then "ws_last_message" else "ws_ferry_message"] then
-                nextStep="Go to the Ferry Harbour (Taxi). Follow the lanterns to the radio and open Taxi → Story journal."
+                nextStep="Go to the Ferry Harbor (Taxi). Follow the lanterns to the radio and open Taxi → Story journal."
             end
             if f.ws_isle_end and not f.crossingMedal and not f.world_rewritten and (f.ws_last_message or (f.ws_ferry_message and not ws.crown)) then
-                nextStep="Try Night Crossing at the Ferry Harbour. Play alone or bring up to five friends."
+                nextStep="Try Night Crossing at the Ferry Harbor. Play alone or bring up to five friends."
             end
             local rewards={}
             if f.ws_crown_end and f.invasion_won and not f.world_rewritten then
@@ -843,13 +843,13 @@ function Server.start()
                     elseif f.ot_t_letter then "Someone knew your birthday and mailed a letter from the coast without a stamp."
                     elseif f.ot_t_mark then "The mark on your hand used to fade whenever the nursery door closed."
                     elseif f.ot_t_compass then "Your compass always found the sea, even as a baby."
-                    elseif f.ot_t_licence then "A bell is scratched into the licence of someone your family lost." else nil
+                    elseif f.ot_t_licence then "A bell is scratched into the license of someone your family lost." else nil
                 if clue then page("The first clue",clue) end
             end
             if f.hc_by_the_book or f.hc_ujin_first or f.hc_noticed then page("The eighth voice","Seven rookies went to probation. A radio with no battery counted eight. It sounded just like you.") end
-            if f.ws_fam_hunter_line then page("Family history","Someone in your family held a Hunter’s licence in the first years of the Gates.") end
-            if f.ws_isle_on or f.ws_isle_end then page("Saltwind",if f.ws_isle_sealed then "Min and the other children made it back. Their number, thirty, is how you recognise a real voice." elseif f.ws_isle_end then "You lost the pier. A voice on the emergency radio told you to remember channel 30." else "Min called from the school roof. Thirty children need a way off the island.") end
-            if f.ws_crown_on or f.ws_crown_end then page("Three lost kingdoms",if f.ws_crown_end then "The Crowns heard their own people calling from Seoul. A fourth ruler copied those voices to lure their armies here." else "Crowns appeared over sea, mountain and forest. The voice on your phone knew when the harbour would go dark.") end
+            if f.ws_fam_hunter_line then page("Family history","Someone in your family held a Hunter’s license in the first years of the Gates.") end
+            if f.ws_isle_on or f.ws_isle_end then page("Saltwind",if f.ws_isle_sealed then "Min and the other children made it back. Their number, thirty, is how you recognize a real voice." elseif f.ws_isle_end then "You lost the pier. A voice on the emergency radio told you to remember channel 30." else "Min called from the school roof. Thirty children need a way off the island.") end
+            if f.ws_crown_on or f.ws_crown_end then page("Three lost kingdoms",if f.ws_crown_end then "The Crowns heard their own people calling from Seoul. A fourth ruler copied those voices to lure their armies here." else "Crowns appeared over sea, mountain and forest. The voice on your phone knew when the harbor would go dark.") end
             if f.ws_crown_end then page("The old exchange",if f.ws_crown_sealed then "You sent a warning into your own past. Copies of the Borrowed Voice survived inside the bells." else "The district went dark. The fourth Crown still had a way into the city.") end
             if f.invasion_won then page("The plaza","The Borrowed Voice fell in Seoul."..(if f.channelSaved then " The shelters counted "..f.channelSaved.." people from your rescue teams." else "")) end
             if f.ws_rollcall then page("The roll call","You gave a thousand lost families one last minute together. The herald finally found the boy who owned the shoes.") end

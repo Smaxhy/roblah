@@ -1824,11 +1824,11 @@ Progression.TITLES = {
 	{ id = "every_rank", name = "Rank and File", how = "Put down a monster of every rank, E to S.", need = { ranksSlain = 6 }, bonus = { dmg = 0.02, xp = 0.02 } },
 	{ id = "assists_50", name = "Good Company", how = "Help bring down 50 monsters somebody else finished.", need = { assists = 50 }, bonus = { xp = 0.03 } },
 	-- people
-	{ id = "help_1", name = "Good Neighbour", how = "Get a frozen bystander moving.", need = { helped = 1 }, bonus = { speed = 0.01 } },
+	{ id = "help_1", name = "Good Neighbor", how = "Get a frozen bystander moving.", need = { helped = 1 }, bonus = { speed = 0.01 } },
 	{ id = "help_25", name = "Steady Voice", how = "Get 25 frozen bystanders moving.", need = { helped = 25 }, bonus = { speed = 0.02 } },
 	{ id = "help_100", name = "Shepherd", how = "Get 100 frozen bystanders moving.", need = { helped = 100 }, bonus = { speed = 0.03, tough = 0.02 } },
 	{ id = "help_500", name = "Everybody Home", how = "Get 500 frozen bystanders moving.", need = { helped = 500 }, bonus = { speed = 0.04, tough = 0.03 }, points = 2 },
-	{ id = "civilian", name = "No Licence Needed", how = "Get ten bystanders moving as an unawakened civilian.", need = { civHelped = 10 }, bonus = { speed = 0.03, health = 0.03 } },
+	{ id = "civilian", name = "No License Needed", how = "Get ten bystanders moving as an unawakened civilian.", need = { civHelped = 10 }, bonus = { speed = 0.03, health = 0.03 } },
 	-- crystals
 	{ id = "crystals_10", name = "Crystal Picker", how = "Collect 10 mana crystals.", need = { crystals = 10 }, bonus = { crystal = 0.05 } },
 	{ id = "crystals_100", name = "Seam Finder", how = "Collect 100 mana crystals.", need = { crystals = 100 }, bonus = { crystal = 0.10 } },
@@ -1859,7 +1859,7 @@ Progression.TITLES = {
 	{ id = "sealed_10", name = "Stormbreaker", how = "Seal 10 Gates in Gate storms.", need = { sealed = 10 }, bonus = { cd = 0.02 } },
 	{ id = "patrol_10", name = "On the Beat", how = "Walk 10 of the Association's patrols to the end.", need = { patrols = 10 }, bonus = { speed = 0.02 } },
 	-- moves
-	{ id = "cast_100", name = "Practised", how = "Use moves 100 times in fights.", need = { casts = 100 }, bonus = { cd = 0.01 } },
+	{ id = "cast_100", name = "Practiced", how = "Use moves 100 times in fights.", need = { casts = 100 }, bonus = { cd = 0.01 } },
 	{ id = "cast_2000", name = "Fluent", how = "Use moves 2,000 times in fights.", need = { casts = 2000 }, bonus = { cd = 0.02 } },
 	{ id = "awaken_1", name = "Awakened Art", how = "Bring one move to mastery V.", need = { awakened = 1 }, bonus = { mastery = 0.05 } },
 	{ id = "awaken_5", name = "Five Forms", how = "Bring five moves to mastery V.", need = { awakened = 5 }, bonus = { mastery = 0.08 } },
@@ -1884,16 +1884,16 @@ Progression.TITLES = {
 	{ id = "tech_60", name = "Nothing Left to Learn", how = "Learn 60 different techniques, across your lives.", need = { techs = 60 }, bonus = { dmgTech = 0.12 }, points = 2 },
 	-- the life
 	{ id = "life_s", name = "One of the Few", how = "Walk the city in a life that awakened at S-rank.", need = { lifeRank = 6 }, bonus = { dmg = 0.02, mana = 0.02 } },
-	{ id = "life_low_vet", name = "The Long E", how = "Walk the city as an E-rank with ten years on the licence.", need = { lowVet = 1 }, bonus = { tough = 0.03, xp = 0.03 } },
+	{ id = "life_low_vet", name = "The Long E", how = "Walk the city as an E-rank with ten years on the license.", need = { lowVet = 1 }, bonus = { tough = 0.03, xp = 0.03 } },
 	{ id = "life_red", name = "Red Gate Survivor", how = "Walk the city in a life that came out of a Red Gate.", need = { lifeRed = 1 }, bonus = { tough = 0.03 } },
 	{ id = "life_double", name = "Twice Through", how = "Walk the city in a life that came out of a Double Dungeon.", need = { lifeDouble = 1 }, bonus = { tough = 0.02, dmg = 0.02 } },
 	{ id = "life_raids_10", name = "Raider", how = "Walk the city in a life with 10 raids behind it.", need = { lifeRaids = 10 }, bonus = { attack = 0.03 } },
 	{ id = "life_raids_40", name = "Raid Captain", how = "Walk the city in a life with 40 raids behind it.", need = { lifeRaids = 40 }, bonus = { attack = 0.05, dmg = 0.01 } },
 	{ id = "life_saved_5", name = "Lifesaver", how = "Walk the city in a life that has saved people at five incidents.", need = { lifeSaved = 5 }, bonus = { heal = 0.05, speed = 0.02 } },
-	{ id = "life_y20", name = "Twenty Years", how = "Walk the city in a life with twenty years on the licence.", need = { lifeY20 = 1 }, bonus = { tough = 0.02, cd = 0.02 } },
+	{ id = "life_y20", name = "Twenty Years", how = "Walk the city in a life with twenty years on the license.", need = { lifeY20 = 1 }, bonus = { tough = 0.02, cd = 0.02 } },
 	{ id = "life_old", name = "Still Here", how = "Walk the city as a Hunter of sixty or more.", need = { lifeAge = 60, lifeRank = 1 }, bonus = { tough = 0.03, heal = 0.03 } },
 	{ id = "life_mentors", name = "Three Teachers", how = "Walk the city in a life taught by all three retired Hunters.", need = { lifeMentors = 3 }, bonus = { dmgTech = 0.06, xp = 0.02 } },
-	{ id = "life_schools", name = "Well Travelled", how = "Walk the city in a life that trained at three schools abroad.", need = { lifeSchools = 3 }, bonus = { dmgTech = 0.06, speed = 0.02 } },
+	{ id = "life_schools", name = "Well Traveled", how = "Walk the city in a life that trained at three schools abroad.", need = { lifeSchools = 3 }, bonus = { dmgTech = 0.06, speed = 0.02 } },
 
 	-- ── the long road (the endgame: the user's "titles reworked, more titles, clear bonuses,
 	-- how to earn them shown") ──
@@ -1901,7 +1901,7 @@ Progression.TITLES = {
 	{ id = "level_150", name = "Past the Old Line", how = "Reach Hunter Level 150.", need = { level = 150 }, bonus = { mana = 0.03, dmg = 0.01 }, group = "level" },
 	{ id = "level_200", name = "Double Century", how = "Reach Hunter Level 200.", need = { level = 200 }, bonus = { dmg = 0.02, regen = 0.03 }, group = "level" },
 	{ id = "level_300", name = "Three Hundred Stamps", how = "Reach Hunter Level 300.", need = { level = 300 }, bonus = { dmg = 0.02, tough = 0.01 }, group = "level" },
-	{ id = "level_400", name = "Deep Licence", how = "Reach Hunter Level 400.", need = { level = 400 }, bonus = { health = 0.04, tough = 0.01 }, group = "level" },
+	{ id = "level_400", name = "Deep License", how = "Reach Hunter Level 400.", need = { level = 400 }, bonus = { health = 0.04, tough = 0.01 }, group = "level" },
 	{ id = "level_500", name = "Halfway to a Thousand", how = "Reach Hunter Level 500.", need = { level = 500 }, bonus = { dmg = 0.03, mana = 0.03 }, points = 2, group = "level" },
 	{ id = "level_600", name = "Six Hundred Strong", how = "Reach Hunter Level 600.", need = { level = 600 }, bonus = { cd = 0.02, dmg = 0.02 }, group = "level" },
 	{ id = "level_700", name = "Seventh Hundred", how = "Reach Hunter Level 700.", need = { level = 700 }, bonus = { tough = 0.03, health = 0.03 }, group = "level" },
@@ -1948,8 +1948,8 @@ Progression.TITLES = {
 	-- the open world's arcs, the Big Hunt and the stranger Gates (server/HunterLive/Arcs, Hunts, Dungeon)
 	{ id = "queensbane", name = "Queensbane", how = "Come first on Saltwind Island when the Glasswing Queen falls.", need = { queensbane = 1 }, bonus = { dmg = 0.04, crit = 0.01 }, points = 2, group = "bosses" },
 	{ id = "firstlight", name = "First Light", how = "Come first on Jeju when the Cinder Drake falls.", need = { firstlight = 1 }, bonus = { dmg = 0.04, tough = 0.01 }, points = 2, group = "bosses" },
-	{ id = "crownbreaker", name = "Crownbreaker", how = "Come first in the defence of the city when the Old Crowns are driven back.", need = { crownbreaker = 1 }, bonus = { dmg = 0.03, tough = 0.03 }, points = 2, group = "bosses" },
-	{ id = "uncounted", name = "Uncounted", how = "Bring down the Weigher in the folded exam centre.", need = { uncounted = 1 }, bonus = { dmg = 0.04, tough = 0.02 }, points = 2, group = "bosses" },
+	{ id = "crownbreaker", name = "Crownbreaker", how = "Come first in the defense of the city when the Old Crowns are driven back.", need = { crownbreaker = 1 }, bonus = { dmg = 0.03, tough = 0.03 }, points = 2, group = "bosses" },
+	{ id = "uncounted", name = "Uncounted", how = "Bring down the Weigher in the folded exam center.", need = { uncounted = 1 }, bonus = { dmg = 0.04, tough = 0.02 }, points = 2, group = "bosses" },
 	{ id = "nobodys_number", name = "Nobody's Number", how = "Bring down the Measure, behind the door with no handle.", need = { nobodysNumber = 1 }, bonus = { dmg = 0.05, tough = 0.04, mastery = 0.05 }, points = 3, group = "bosses" },
 	{ id = "known_above", name = "Known Above", how = "Be born after one of your lives sat down in the Measure's place.", need = { knownAbove = 1 }, bonus = { xp = 0.02 }, points = 1, group = "life" },
 	{ id = "first_up", name = "First Up", how = "Win all five floors of the stair in the sky.", need = { firstUp = 1 }, bonus = { dmg = 0.04, mastery = 0.04 }, points = 2, group = "bosses" },
@@ -1962,7 +1962,7 @@ Progression.TITLES = {
 	{ id = "assoc_2", name = "On the Books", how = "Reach Member standing with the Association.", need = { assocTier = 2 }, bonus = { xp = 0.01 }, group = "life" },
 	{ id = "assoc_3", name = "Trusted Hand", how = "Reach Trusted Member standing with the Association.", need = { assocTier = 3 }, bonus = { xp = 0.02 }, group = "life" },
 	{ id = "assoc_4", name = "Senior Hand", how = "Reach Senior Member standing with the Association.", need = { assocTier = 4 }, bonus = { xp = 0.02, crystal = 0.05 }, group = "life" },
-	{ id = "assoc_5", name = "Honoured Name", how = "Reach Honoured Member standing with the Association.", need = { assocTier = 5 }, bonus = { xp = 0.03, crystal = 0.08 }, group = "life" },
+	{ id = "assoc_5", name = "Honored Name", how = "Reach Honored Member standing with the Association.", need = { assocTier = 5 }, bonus = { xp = 0.03, crystal = 0.08 }, group = "life" },
 	{ id = "assoc_6", name = "Pillar", how = "Reach the top standing with the Association: Pillar of the Association.", need = { assocTier = 6 }, bonus = { xp = 0.04, crystal = 0.1, tough = 0.02 }, points = 2, group = "life" },
 	-- a guild war won (Games/BitLeveling/GuildWars)
 	{ id = "war_win_1", name = "War Banner", how = "Win a guild war.", need = { warWins = 1 }, bonus = { dmg = 0.02, tough = 0.02 }, group = "life" },

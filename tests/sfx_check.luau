@@ -786,7 +786,7 @@ do
 		end
 		local down, park, harborN = names(AmbientSfx.cityBeds("downtown", 13, false, "clear")), names(AmbientSfx.cityBeds("park", 13, false, "clear")), names(AmbientSfx.cityBeds("harbor", 23, true, "clear"))
 		local rainy, dawn = names(AmbientSfx.cityBeds("market", 13, false, "rain")), names(AmbientSfx.cityBeds("park", 6, false, "clear"))
-		check(down["amb.traffic.near"] and park["amb.birds"] and harborN["amb.harbor.night"] and not park["amb.traffic.near"], "Downtown has its traffic, the park its birds, the harbour its night")
+		check(down["amb.traffic.near"] and park["amb.birds"] and harborN["amb.harbor.night"] and not park["amb.traffic.near"], "Downtown has its traffic, the park its birds, the harbor its night")
 		check(rainy["amb.rain"] and (rainy["amb.crowd.busy"] or 0) < 0.5 and dawn["amb.birds.morning"], "rain falls on the market (its crowds thin), and dawn brings the morning birds")
 		local Types = Loader.require(shared.Games.BitLeveling.DungeonTypes)
 		local badT, sets = {}, {}

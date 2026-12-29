@@ -186,7 +186,7 @@ return function(mv: (string, string, string, string?) -> any): { any }
 		},
 		{
 			id = "opera", name = "The Empty House", kind = "an opera house on its opening night", like = "mirror",
-			lore = "Red velvet, gold boxes one above another, every lamp lit and every seat empty. The programme has your name in it, under a part you don't remember learning. The curtain goes up in five minutes.",
+			lore = "Red velvet, gold boxes one above another, every lamp lit and every seat empty. The program has your name in it, under a part you don't remember learning. The curtain goes up in five minutes.",
 			ranks = { 3, 4, 5 }, rarity = 0.85, places = { plaza = 2.6, residential = 1.4, station = 1.3 },
 			families = { "masques", "marionettes", "glassborn", "undead", "foldwings" }, foes = "masked singers, ballet dolls and a chorus that has forgotten how to stop",
 			layouts = { "hub", "branch", "linear" }, hazard = "Falling limelights",
@@ -206,7 +206,7 @@ return function(mv: (string, string, string, string?) -> any): { any }
 			layouts = { "climb", "hub", "loop" }, hazard = "Burning lenses",
 			mid = { name = "The Lens Grinder", title = "It has been making one lens since it was built", monster = "facet_knight" },
 			boss = {
-				name = "The Last Astronomer", title = "It counted every star, and one of them counted back", kind = "planet_wheel", tall = 17, hover = 2, cause = "Catalogued by an observatory",
+				name = "The Last Astronomer", title = "It counted every star, and one of them counted back", kind = "planet_wheel", tall = 17, hover = 2, cause = "Cataloged by an observatory",
 				moves = { mv("orbit", "Close Orbit", "sends its smallest worlds round you, faster and faster", "tremor"), mv("focus", "Bring into Focus", "turns the great lens on the floor, and the floor burns", "burn") },
 				phase = "The dome opens. Something on the other side of the sky leans in to look.", start = "Observation nine thousand and one. Subject is small.", hurt = "*brass, ringing*",
 			},
@@ -288,7 +288,7 @@ return function(mv: (string, string, string, string?) -> any): { any }
 		-- ══ ABOVE S: S+ ═══════════════════════════════════════════════════════════════════════
 		{
 			id = "worldspine", name = "The World's Spine", kind = "a road along the backbone of something bigger than a country", like = "ridge", plus = 1, shifts = "ribs",
-			lore = "A road of bone, each step a vertebra the size of a house, under a sky the colour of old blood. It goes on past the horizon. Whatever it was, a mountain range fell on it and lost.",
+			lore = "A road of bone, each step a vertebra the size of a house, under a sky the color of old blood. It goes on past the horizon. Whatever it was, a mountain range fell on it and lost.",
 			ranks = { 6 }, rarity = 1,
 			families = { "undead", "drakes", "giants", "hounds" }, foes = "bone drakes, frost giants and liches come to study it",
 			layouts = { "climb", "loop", "field" }, hazard = "Bone spurs",

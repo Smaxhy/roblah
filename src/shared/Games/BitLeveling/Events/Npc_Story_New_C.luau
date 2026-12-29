@@ -59,7 +59,7 @@ add(K.story("npc_ryeowon_seo", {
 		text = "Dawn. A big joint raid is coming out, and <N> is at the Gate's mouth, counting. The number's right. Everyone's out. She draws a breath to count again, the way she always does, and catches your eye.",
 		choices = {
 			{ label = "Show her your palm", requires = { flags = { "@pen" } }, result = { close = true, sanity = 3, log = "Lines in pen, like the first day: every one of them out. For once she didn't check it against her own. 'If you say so.' She went to get breakfast. She'd never left a Gate's mouth first before." } },
-			{ label = "Count with her, once, aloud", result = { close = true, sanity = 2, log = "You said the numbers together. All out. 'Again?' you said. She shook her head. 'Once is enough. I'm told.' She doesn't quite believe it. She's practising." } },
+			{ label = "Count with her, once, aloud", result = { close = true, sanity = 2, log = "You said the numbers together. All out. 'Again?' you said. She shook her head. 'Once is enough. I'm told.' She doesn't quite believe it. She's practicing." } },
 		} },
 }, { minAge = 15, after = {
 	text = "A woman is leading walkers up a hill path. At every bend she counts them aloud. 'One, two, three, four, five.' Nothing has ever taken anybody on this hill. She counts anyway. As you pass she counts you by mistake, and then looks at you twice.",
@@ -95,7 +95,7 @@ add(K.story("npc_muyeol_cheon", {
 			{ label = "Ask him: now what?", result = { close = true, sanity = 2, log = "'Now I rest.' He lasted nine days. Now he trains the guild's seventh, eighth and ninth, at six, for nothing. 'They're catching me up,' he says, delighted. 'It's dreadful.'" } },
 		} },
 }, { after = {
-	text = "A man stands in the rain outside a sports club, reading the squash ladder in the window. He's fourth. 'He practises at six,' he says, to you or the glass. 'So I practise at four.' It's all there is to climb in this world. He climbs it with his whole heart.",
+	text = "A man stands in the rain outside a sports club, reading the squash ladder in the window. He's fourth. 'He practices at six,' he says, to you or the glass. 'So I practice at four.' It's all there is to climb in this world. He climbs it with his whole heart.",
 	hello = "Ask what happens when he's first", helloLog = "'Then I rest,' said <N>. He heard himself, and laughed. 'No. I don't suppose I do.'",
 } }))
 
@@ -171,7 +171,7 @@ add(K.story("npc_seungjae_ok", {
 		text = "<N>'s class is on the laundry's flat roof. The washing lines are tunnels. Nine E-ranks and a porter are the raid party. 'I need a boss,' he says, and hands you a mop. 'Be as fair or as foul as you like. They'll meet both.'",
 		choices = {
 			{ label = "Play it mean: go for the healer", result = { close = true, strength = 1, setFlags = { "@mean" }, next = "2", log = "Three pupils forgot where to stand. 'Good! Better here than there!' They ran it nine times. By the ninth you couldn't get near the healer with a mop or anything else." } },
-			{ label = "Play it gentle", result = { next = "2", log = "Everyone stood in the right place and felt marvellous. He thanked you. Later you saw him on the roof by himself, running it again in his head, looking worried." } },
+			{ label = "Play it gentle", result = { next = "2", log = "Everyone stood in the right place and felt marvelous. He thanked you. Later you saw him on the roof by himself, running it again in his head, looking worried." } },
 		} },
 	{ key = "2", title = "One in Four",
 		text = "One of <N>'s pupils, an E-rank called Eun-bi, wants to try a C-rank Gate with a real team. The numbers say one in four. He's told her for a year that rank isn't everything. Now she believes him. 'Did I lie to her?' he asks you.",
@@ -238,17 +238,17 @@ add(K.story("npc_yeoreum_ha", {
 -- ── Jaemin Do: the blazer ─────────────────────────────────────────────────────
 add(K.story("npc_jaemin_do", {
 	{ key = "1", title = "The Envelope",
-		text = "<N>'s little sister does all his forms. She thinks he works in a warehouse. She's on your doorstep with an Association envelope she found: HUNTER LICENCE, DO JAEMIN. She holds it out. She doesn't ask anything. She waits.",
+		text = "<N>'s little sister does all his forms. She thinks he works in a warehouse. She's on your doorstep with an Association envelope she found: HUNTER LICENSE, DO JAEMIN. She holds it out. She doesn't ask anything. She waits.",
 		choices = {
 			{ label = "Tell her the truth, gently", result = { next = "2", log = "She listened with her arms folded. 'I knew. Warehouses don't give you THAT.' She meant the scar. 'I'll do his Gate forms too, then. He ticks the wrong boxes.'" } },
 			{ label = "Say it's his to tell", result = { close = true, next = "2", log = "She put it back exactly where she'd found it. He told her himself a month later, badly, over noodles. 'I KNOW. I've been waiting. You tick the wrong boxes.'" } },
 		} },
 	{ key = "2", title = "Fees by Friday", tags = { "people", "story", "danger" },
-		text = "School fees are due on Friday. <N> has signed for three wet Gates this week, at night. He's grey with it. 'You don't know of anything else going, do you? Anything. I'll carry.'",
+		text = "School fees are due on Friday. <N> has signed for three wet Gates this week, at night. He's gray with it. 'You don't know of anything else going, do you? Anything. I'll carry.'",
 		choices = {
 			{ label = "Take the worst one with him", hint = "A wet D-rank Gate, at night.", requires = { form = HUNTERS }, clash = mon(2, 0.9, "A wet D-rank Gate at night"),
 				win = { close = true, strength = 1, money = { 1, 3 }, next = "3", log = "Back to back, in water to the knee. He fights like someone with a bill to pay: no show, no waste. He took his share straight to the school office, still dripping." },
-				lose = { vitality = hurt(2, 0.6), next = "3", log = "It was worse than the sheet said. You dragged each other out, soaked. No pay for an unfinished Gate. He sat on the kerb with his head down. 'Friday,' he said." } },
+				lose = { vitality = hurt(2, 0.6), next = "3", log = "It was worse than the sheet said. You dragged each other out, soaked. No pay for an unfinished Gate. He sat on the curb with his head down. 'Friday,' he said." } },
 			{ label = "Lend him the money", result = { close = true, money = { -4, -2 }, setFlags = { "@lent" }, next = "3", log = "He wouldn't take it. Then he took it, and wrote it in a notebook with the date. He paid it back in eleven weeks, in coins. That Friday he slept fourteen hours." } },
 			{ label = "Go with him to ask the school for time", clash = chk("charisma", 2, 5, 3, "A school bursar"),
 				win = { charisma = 1, next = "3", log = "The bursar looked at his hands, at the Gate dust in the creases, and gave him till the end of term. 'My brother's a porter,' she said." },
@@ -293,7 +293,7 @@ add(K.story("npc_hyeri_gwak", {
 			{ label = "Do the visit, fairly", clash = chk("intelligence", 2, 5, 3, "A small flat and a nervous man"),
 				win = { close = true, intelligence = 1, next = "4", log = "A clean flat, a new bed, a photo of an old dog on the fridge. You wrote: YES. She read it three times, hunting for a no. Nineteen walked out on a lead and didn't look back. She did that for him." },
 				lose = { next = "4", log = "You wrote 'maybe'. She read it as 'no'. The man came every Saturday for two months to sit by nineteen's kennel. In the end the dog decided. Dogs are quicker than forms." } },
-			{ label = "Tell her she has to go herself", result = { next = "4", log = "She went, looking for a reason. She found a man on his kitchen floor, practising how to sit so a scared dog wouldn't mind. She came back without nineteen, with a tin of his biscuits." } },
+			{ label = "Tell her she has to go herself", result = { next = "4", log = "She went, looking for a reason. She found a man on his kitchen floor, practicing how to sit so a scared dog wouldn't mind. She came back without nineteen, with a tin of his biscuits." } },
 		} },
 	{ key = "4", title = "Half Empty",
 		text = "Sixteen dogs homed this year. <N> stands in the row of kennels with a hose, looking lost. 'I wanted an empty shelter. I never thought what I'd do in one.' Pinned to kennel nineteen is a photo: a scarred dog, asleep on a sofa.",
@@ -311,17 +311,17 @@ add(K.story("npc_goeun_byeon", {
 	{ key = "1", title = "Tuesday",
 		text = "The threat about Tuesday has come due. <N> is at the practice ground at dawn, in the pose, cloak and all. You arrive. She points at you. Then her arm droops. 'I planned the entrance,' she says. 'I didn't plan what the duel is OF.'",
 		choices = {
-			{ label = "Suggest a race up the rope", result = { close = true, strength = 1, setFlags = { "@duel" }, next = "2", log = "She went up like a cat and did the pose at the top. Then she looked down. 'I didn't plan the getting down.' You talked her down, knot by knot. 'This never happened. Rivals' honour.'" } },
+			{ label = "Suggest a race up the rope", result = { close = true, strength = 1, setFlags = { "@duel" }, next = "2", log = "She went up like a cat and did the pose at the top. Then she looked down. 'I didn't plan the getting down.' You talked her down, knot by knot. 'This never happened. Rivals' honor.'" } },
 			{ label = "Suggest breakfast", result = { close = true, next = "2", log = "'A truce! For strategic reasons!' She ate four buns and told you her whole plan to defeat you. It had a drawing. You're a lot taller in the drawing." } },
 		} },
 	{ key = "2", title = "No Notes",
 		text = "No notes for two weeks. You hear why: in a D-rank raid, <N> came face to face with something you can't pose at, and froze. Her letterbox is stuffed with her own unsent drafts. WE MEET AG. SO, MY RIV. None of them finished.",
 		choices = {
 			{ label = "Leave HER a note: WE MEET AGAIN", result = { close = true, next = "3", log = "Under her door, in capitals. By morning a reply was taped to yours: YOUR HANDWRITING IS VILLAINOUS. TUESDAY. She was at the practice ground, pale, doing the entrance till her knees stopped shaking." } },
-			{ label = "Knock, and ask if she's all right", result = { next = "3", log = "'Rivals don't ASK.' Then she opened the door. She'd been drawing the thing that scared her, over and over, in a silly hat. 'It helps.' You added a moustache." } },
+			{ label = "Knock, and ask if she's all right", result = { next = "3", log = "'Rivals don't ASK.' Then she opened the door. She'd been drawing the thing that scared her, over and over, in a silly hat. 'It helps.' You added a mustache." } },
 		} },
 	{ key = "3", title = "The Other Sort",
-		text = "Two big-name Hunters are on the noodle shop's television, in a real feud: lawyers, a guild split down the middle. <N> watches with her chopsticks in the air. 'Is THAT what it's meant to be? They'd let each other fall. I've a pose for catching you. I practised.'",
+		text = "Two big-name Hunters are on the noodle shop's television, in a real feud: lawyers, a guild split down the middle. <N> watches with her chopsticks in the air. 'Is THAT what it's meant to be? They'd let each other fall. I've a pose for catching you. I practiced.'",
 		choices = {
 			{ label = "Say hers is the better sort", result = { close = true, next = "4", log = "'There's SORTS?' She lit up like a lamp. 'Then I'm the best of my sort.' She showed you the catching pose. It was, in fact, a rather good catch." } },
 			{ label = "Say rivals are for pushing each other", result = { strength = 1, next = "4", log = "'PUSH! Yes!' She set you a training list as long as your arm, and did it all herself first, to check it was horrible enough. You both got better. Don't tell her that's friendship." } },
@@ -349,7 +349,7 @@ add(K.story("npc_seonho_guk", {
 		text = "The guild wants a new poster: <N>, shield up, and the words ALWAYS THERE. He's at the shoot, in full kit, under the lights, and he can't lift his arm. Nothing's wrong with the arm. The photographer's waiting. The press officer is tutting.",
 		choices = {
 			{ label = "Tell them he's done for today", clash = chk("willpower", 2, 6, 3, "A guild's press officer"),
-				win = { close = true, willpower = 1, next = "3", log = "You said the word he can't. 'No.' The press officer went purple. Outside, <N> said, 'How did you do that?' 'Two letters.' He practised it all the way home. Quietly." },
+				win = { close = true, willpower = 1, next = "3", log = "You said the word he can't. 'No.' The press officer went purple. Outside, <N> said, 'How did you do that?' 'Two letters.' He practiced it all the way home. Quietly." },
 				lose = { next = "3", log = "They talked over you. He lifted the arm. The poster's on every bus stop now: ALWAYS THERE. He can't look at it. He takes the long way to the shops." } },
 			{ label = "Stand where he can see you", result = { next = "3", log = "He got the arm up, looking at you and not the lens. It's an odd poster. He seems to be holding the shield over one particular person. People like it and can't say why." } },
 		} },
@@ -381,7 +381,7 @@ add(K.story("npc_amara_diallo", {
 			{ label = "Read it straight; it's serious", result = { next = "2", log = "She heard it all, hands never stopping. 'They've put a price on a wrist.' She was quieter that night. She still saw forty." } },
 		} },
 	{ key = "2", title = "The Third Letter",
-		text = "A third letter: a hearing. <N> could lose her licence to heal at all. Word's got round, and tonight's queue runs the length of the platform. At the front is an old man with a hand like a claw. Further down, a man in a good coat has a camera.",
+		text = "A third letter: a hearing. <N> could lose her license to heal at all. Word's got round, and tonight's queue runs the length of the platform. At the front is an old man with a hand like a claw. Further down, a man in a good coat has a camera.",
 		choices = {
 			{ label = "Help her move the clinic every night", clash = chk("intelligence", 2, 6, 3, "A guild's lawyers and a subway map"),
 				win = { intelligence = 1, next = "3", log = "A new platform each night, the word passed by porters and cleaners. The lawyers watched platform six for a week and caught a busker. She mended the old man's hand under a clock at the end of the line." },

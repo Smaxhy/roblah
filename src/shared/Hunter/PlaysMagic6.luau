@@ -15,7 +15,7 @@ PLAYS.encore = {
 }
 -- ══ seven colours ══
 PLAYS.prism = {
-	name = "Seven colours", like = "lance", dmg = 1.05, timing = "hold", ask = "narrow it",
+	name = "Seven colors", like = "lance", dmg = 1.05, timing = "hold", ask = "narrow it",
 	def = {},
 	forms = {
 		fan = { def = { range = 40, radius = 5, width = 3, hold = 2.6 }, words = "Seven beams, wide as a fan. Hold, and they close on the point you aim at, hotter and hotter. Let go: all seven are one white flash." },

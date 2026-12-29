@@ -200,7 +200,7 @@ local MORE = {
 	bl_kind_word = { name = "Say something kind", desc = "Tell {rel} you're glad they're around.", sort = 7.15, minAge = 6, cooldown = 1,
 		result = { bond = { 2, 5 }, charisma = { 0, 1 }, log = "{rel} went a bit pink and said, 'You too.'" } },
 	bl_photo = { name = "Take a photo together", desc = "One picture to keep.", kinds = CLOSE, sort = 7.16, minAge = 6, cooldown = 2,
-		result = { bond = { 3, 6 }, log = "The photo of you and {rel} came out blurry, and it's your favourite." } },
+		result = { bond = { 3, 6 }, log = "The photo of you and {rel} came out blurry, and it's your favorite." } },
 	bl_study = { name = "Study together", desc = "Two brains, one textbook.", kinds = PEERS, sort = 7.17, minAge = 10, relMinAge = 10, cooldown = 1, when = { maxAge = 26 },
 		result = { intelligence = { 1, 2 }, bond = { 3, 5 }, log = "You and {rel} quizzed each other until the answers stuck." } },
 	bl_challenge = { name = "Challenge them", desc = "A quiz-off. Loser buys snacks.", kinds = { "rival", "sibling", "friend" }, sort = 7.18, minAge = 10, relMinAge = 10, cooldown = 1,
@@ -235,7 +235,7 @@ end
 -- ── who a life meets (acquaintances: spec.people.met) ──────────────────────────
 -- (rank: 0 for someone who never awakened, a letter, a { low, high } range, or "near" yours)
 M.met = {
-	{ text = "a neighbour from two floors down" },
+	{ text = "a neighbor from two floors down" },
 	{ text = "the family across the landing's eldest", when = { minAge = 12 } },
 	{ text = "a kid from the next apartment", when = { maxAge = 15 } },
 	{ text = "someone from your class", when = { maxAge = 17 } },
@@ -260,7 +260,7 @@ M.met = {
 	{ text = "a Healer who patched you up after a raid", when = { minAge = 16, form = HUNTERS }, rank = "near", class = "healer" },
 	{ text = "a rookie who asked you about their first raid", when = { minAge = 18, form = HUNTERS }, rank = { 1, 2 }, age = { 18, 24 } },
 	{ text = "a retired Hunter who runs the gym on your street", when = { minAge = 16, minYear = 1 }, rank = { 2, 4 }, age = { 52, 66 }, work = "Retired Hunter, runs a gym" },
-	{ text = "an Association clerk who processes licences", when = { minAge = 16, form = HUNTERS }, rank = 0, work = "Association clerk" },
+	{ text = "an Association clerk who processes licenses", when = { minAge = 16, form = HUNTERS }, rank = 0, work = "Association clerk" },
 	{ text = "a crystal trader who works the tape at Gates", when = { minAge = 18, minYear = 1 }, rank = 0, work = "Crystal trader", traits = { "greedy" } },
 }
 
@@ -306,7 +306,7 @@ local LINES = {
 		loyal = { "I've got people relying on me already. I don't leave them.", "Ask me when I know you better. Then I'll never leave." },
 		proud = { "Follow you? You'd be following me.", "I don't take orders from someone I outrank." },
 		kind = { "I can't, I'm sorry. My family needs me in one piece.", "Please don't be upset. It's not you." },
-		reckless = { "Your raids sound boring. No offence.", "I want somewhere wilder than that." },
+		reckless = { "Your raids sound boring. No offense.", "I want somewhere wilder than that." },
 		cold = { "No.", "Not interested." },
 		cheerful = { "Oh no, I hate saying no! But no. Sorry!", "Maybe next year? I'm swamped!" },
 		ambitious = { "I've got bigger offers on the table. No hard feelings.", "When your name opens more doors than mine, call me." },
@@ -418,7 +418,7 @@ local BACKSTORY = {
 		A = { "A-rank. There are a few hundred of us in the country, and the Association phones us first. I don't sleep well.", "A-rank. People expect me to be fearless. I've just learned where to keep the fear." },
 		S = { "S-rank. Everyone wants something from you when you're S-rank. You're one of the few who doesn't.", "S-rank. The news follows me home. I've started using the back door of my own building." },
 	},
-	unawakened = { "I never awakened. I waited for years, and then one day I noticed I'd stopped waiting.", "No rank, no licence. I'm one of the people the cordons are for, and I'm all right with that.", "Everyone in my family awakened except me. You learn to make yourself useful in other ways." },
+	unawakened = { "I never awakened. I waited for years, and then one day I noticed I'd stopped waiting.", "No rank, no license. I'm one of the people the cordons are for, and I'm all right with that.", "Everyone in my family awakened except me. You learn to make yourself useful in other ways." },
 	want = {
 		brave = { "What I want is to be the one who walks into the room nobody else will. And walks out again." },
 		cautious = { "I want to be old. That's it. Old, on a bench, complaining about the weather." },
@@ -439,7 +439,7 @@ local BACKSTORY = {
 		cautious = { "I froze once, on my first raid. Someone else got hurt covering for me. That's why I count the exits." },
 		greedy = { "I send half of everything to my parents. They think I'm doing far better than I am." },
 		loyal = { "I left a party once, years ago. They went into a Gate without me and didn't come out. I don't leave any more." },
-		proud = { "I failed my first licence test. Twice. Nobody knows that. Now you do." },
+		proud = { "I failed my first license test. Twice. Nobody knows that. Now you do." },
 		kind = { "I couldn't help my brother when he needed it. Everyone I help since then, I'm helping him a little." },
 		reckless = { "My Healer says one more bad hit and that's it for me. I haven't told anyone else." },
 		cold = { "I used to be the loud one. Then I lost a party in a Gate, and the loud part didn't come out with me." },
@@ -495,7 +495,7 @@ local GIFTS = {
 	{ id = "g_salve", name = "a jar of Healer-made recovery salve", price = 6, words = { "first aid", "medicine", "healing" }, desc = "For the bruises nobody admits to." },
 	{ id = "g_camera", name = "a secondhand film camera", price = 8, words = { "photography", "photos", "cameras" }, desc = "It still has half a roll in it." },
 	{ id = "g_inn", name = "a weekend at a mountain inn", price = 12, words = { "the mountains", "mountains", "hiking", "quiet mornings", "hot springs" }, desc = "No signal. No Gates on record." },
-	{ id = "g_pendant", name = "a pendant cut from a mana crystal", price = 20, words = { "crystals", "jewellery", "pretty things" }, desc = "It glows faintly blue in the dark." },
+	{ id = "g_pendant", name = "a pendant cut from a mana crystal", price = 20, words = { "crystals", "jewelry", "pretty things" }, desc = "It glows faintly blue in the dark." },
 }
 
 -- what people like and can't stand, when the roster doesn't say (each person gets three and two)
@@ -543,7 +543,7 @@ local CAST = {
 		backstory = {
 			"I've built half the towers in the outer districts. You can't see my work. It's all inside the walls.",
 			"The night of the break I was carrying a woman down a stairwell when the ceiling came in. I don't remember the rest.",
-			"The doctor said I'd never walk right again. Then you came in at four in the morning, grey as paper, and I walked out on Tuesday.",
+			"The doctor said I'd never walk right again. Then you came in at four in the morning, gray as paper, and I walked out on Tuesday.",
 			"I go to the ward on Sundays now and fix whatever's broken. Doors, chairs, the lift. It's the only way I know how to say thank you.",
 		},
 		lines = {
@@ -561,14 +561,14 @@ local CAST = {
 		backstory = {
 			"I moved furniture before I awakened. Pianos, fridges, wardrobes up nine flights. Turns out that's good training for holding a shield.",
 			"D-rank. The big guilds never called back. You did.",
-			"My mum still thinks I work in a warehouse. I'll tell her when we're famous.",
+			"My mom still thinks I work in a warehouse. I'll tell her when we're famous.",
 			"The first time I held a line I was so scared I sang. Out loud. The whole raid heard. They still call me Choir.",
 			"I'd follow you into anything. I think you know that. I just wanted to say it.",
 		},
 		lines = {
 			greet = { "Boss! I brought kimbap. There's enough for everyone.", "Morning, boss. Shield's polished." },
 			accept = { "You don't even need to ask. Where's the shield?" },
-			refuse = { "Not this one, boss. My mum's in hospital this month." },
+			refuse = { "Not this one, boss. My mom's in hospital this month." },
 			battle = { "Shield's still up! Everyone behind me!" },
 			hurt = { "I'm okay! I'm okay. Is the shield okay?" },
 			farewell = { "You'll always have a Tanker. Just call." },
@@ -670,7 +670,7 @@ local CAST = {
 		backstory = {
 			"It was my second raid ever. A training raid. They said it would be boring.",
 			"When the light went red, I thought someone was playing a joke. Then it started snowing.",
-			"You kept a fire going and made us talk. You asked me about my favourite comic for an hour.",
+			"You kept a fire going and made us talk. You asked me about my favorite comic for an hour.",
 			"I still can't look at snow. My little sister threw a snowball at me last winter and I hid behind a car.",
 			"I'm going to be the kind of Hunter who keeps the rookies talking. Like you did.",
 		},
@@ -807,7 +807,7 @@ local CAST = {
 		dislikes = { "the Surveillance Team", "being lied to" },
 		backstory = {
 			"Moth's not my name. Names are for people who want to be found.",
-			"I had a licence once. B-rank, a real guild. They kept three-quarters of everything I brought out.",
+			"I had a license once. B-rank, a real guild. They kept three-quarters of everything I brought out.",
 			"The Association measures a Gate, sells the rights and takes its cut. I just skip the middle.",
 			"Everyone I work with thinks they're different from me. They're not. They're just newer.",
 			"You'll leave. They all leave. I don't hold it against anyone.",
@@ -829,7 +829,7 @@ local CAST = {
 			"I was nineteen and broke. A porter job with cash pay sounded like a dream.",
 			"I didn't know the Gate wasn't registered. I didn't know any of it.",
 			"When my leg went, I heard Moth say 'we leave them'. I'll never forget how calm he sounded.",
-			"You carried me three kilometres. I counted the steps to stay awake. Four thousand and something.",
+			"You carried me three kilometers. I counted the steps to stay awake. Four thousand and something.",
 			"I'm training to be a real Hunter now. Licensed. I want to be the one who carries people out.",
 		},
 		lines = {
@@ -873,7 +873,7 @@ local CAST = {
 			"Thank you for not telling me to find another life. Everyone else did.",
 		},
 		lines = {
-			greet = { "Teacher! Watch this, I've been practising the stance." },
+			greet = { "Teacher! Watch this, I've been practicing the stance." },
 			accept = { "Yes! I'll be the shield. I'll be the best shield." },
 			battle = { "Did you see me hold? Did you see?" },
 		},
@@ -905,7 +905,7 @@ local CAST = {
 		dislikes = { "traffic", "waiting" },
 		backstory = {
 			"I came here from Osaka to study and stayed for the delivery money. It's good money if you're fast and a little reckless.",
-			"I ran into your basement with something maybe ten metres behind my scooter.",
+			"I ran into your basement with something maybe ten meters behind my scooter.",
 			"I still had the order, by the way. Cold noodles. Delivered at six in the morning. Five stars.",
 			"My parents want me to come home. I keep saying next year.",
 			"I know every alley in this district. If you ever need a way out, I'm your way out.",
@@ -1027,7 +1027,7 @@ local CAST = {
 		dislikes = { "waiting", "hospitals" },
 		backstory = {
 			"I was training to be a firefighter when I awakened. The fire service said thank you and sent my application to the Association.",
-			"C-rank Tanker. My mum cried, my gran made soup, and my little cousin asked if I could lift a bus. I can't. Probably.",
+			"C-rank Tanker. My mom cried, my gran made soup, and my little cousin asked if I could lift a bus. I can't. Probably.",
 			"My cousin works the collection crews. Every time a raid goes badly on the news, I've called her before I finish the headline.",
 			"I'm scared of being the one who isn't there when it counts. That's all. That's the whole thing.",
 			"If you go somewhere nobody comes back from, I'm coming. I've decided. You can't undecide it for me.",
@@ -1077,7 +1077,7 @@ local CAST = {
 			"I was eighteen when my aunt's team went into a Gate and didn't come out. I wasn't allowed to go. I remember the kettle in the guild hall going cold.",
 			"I awakened at sixteen. B-rank, a wind Mage. My uncle made me promise never to raid with Kestrel.",
 			"I broke the promise at twenty. He made me vice-master at twenty-two. That's how arguments end in our family.",
-			"Kestrel is the smallest guild in the city that still buys licences. We buy the ones nobody wants, and we bring everyone home.",
+			"Kestrel is the smallest guild in the city that still buys licenses. We buy the ones nobody wants, and we bring everyone home.",
 			"I read my aunt's letter every night. Day nine. The halls keep changing. I know it by heart.",
 		},
 		lines = {
@@ -1100,7 +1100,7 @@ local CAST = {
 		backstory = {
 			"Our parents ran a bakery. There were three of us: our eldest brother, who was Areum's father, then me, then Jiwon. Jiwon climbed things. I caught her.",
 			"I founded Kestrel with her in the first year: a kettle, eight Hunters and a borrowed van.",
-			"The day her team went in, I was across the city at a licence auction. I bought a Gate for a team that never came out.",
+			"The day her team went in, I was across the city at a license auction. I bought a Gate for a team that never came out.",
 			"I kept the guild going because closing it would have meant writing down that she was gone.",
 			"I am not a brave man. I am a man who stands in front of things. Those are not the same.",
 		},
@@ -1206,7 +1206,7 @@ local PRESETS = {
 	byWords = {
 		{ words = { "surveillance" }, preset = "surveillance" },
 		{ words = { "measurement", "technician", "measured" }, preset = "assoc_field" },
-		{ words = { "clerk", "licences" }, preset = "assoc_agent" },
+		{ words = { "clerk", "licenses" }, preset = "assoc_agent" },
 		{ words = { "researcher", "lab" }, preset = "assoc_research" },
 		{ words = { "porter", "collection", "miner" }, preset = "collector" },
 		{ words = { "noodle", "chef", "cook", "cooked" }, preset = "chef" },

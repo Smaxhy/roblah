@@ -25,7 +25,7 @@ return function(K)
 		b:deco(V3(size.X, 1, size.Z), CFrame.new(mid.X, low - 3, mid.Z), WATER, M.Glass, { transparency = 0.2, name = "Flood" })
 	end
 	return {
-		names = { halls = { "The Flooded Street", "The Bell Square", "The Drowned Market", "The Leaning Row" }, boss = "The Harbour Gate", ["break"] = "The Broken Quay" },
+		names = { halls = { "The Flooded Street", "The Bell Square", "The Drowned Market", "The Leaning Row" }, boss = "The Harbor Gate", ["break"] = "The Broken Quay" },
 		floor = { rgb(36, 42, 38), M.Cobblestone },
 		wall = { rgb(48, 52, 50), M.Brick },
 		trim = { rgb(74, 80, 76), M.Concrete },

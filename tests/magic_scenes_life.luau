@@ -933,7 +933,7 @@ return function(add: (any) -> (), between: ({ number }, { number }, number) -> {
 		eye = { 46, 30, 16 }, look = { 0, 3, -14 },
 	})
 	add({
-		play = "sun", form = "noon", name = "Radiant Judgement", whose = "radiant_judgement", class = "healer", el = "holy", tier = 5, slot = "G", touch = "mends", foes = { { 0, -22 }, { 9, -26 }, { -8, -20 } }, aim = { 0, -22 }, press = { 3.2 }, seconds = 7,
+		play = "sun", form = "noon", name = "Radiant Judgment", whose = "radiant_judgement", class = "healer", el = "holy", tier = 5, slot = "G", touch = "mends", foes = { { 0, -22 }, { 9, -26 }, { -8, -20 } }, aim = { 0, -22 }, press = { 3.2 }, seconds = 7,
 		what = "a sun over all of them, and down it comes",
 		want = function(r)
 			return { { r.share[1] > 0.3 and r.share[1] < 1.35, "it burns, then falls", r.share[1] } }

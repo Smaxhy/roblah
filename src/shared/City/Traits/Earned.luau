@@ -30,7 +30,7 @@ return {
 	tr18_brawler = { name = "Brawler", desc = "Fifteen fights won. You know how they go now. +1 base in fights.", earn = { clashes = 15 }, fight = { base = 1 } },
 	tr18_veteran = { name = "Veteran", desc = "Sixty fights won. Your body moves before you tell it to. +1 coin in fights.", earn = { clashes = 60 }, fight = { coins = 1 } },
 	tr18_hundred_fights = { name = "A Hundred and Fifty Fights", desc = "People step aside when you walk into a room. +2 base and +1 potency in fights.", earn = { clashes = 150 }, fight = { base = 2, potency = 1 } },
-	tr18_grey_wolf = { name = "Grey Wolf", desc = "Old, and still fighting, and still winning. That's the dangerous kind. +2 base in fights, +3% heads chance.", earn = { age = 60, clashes = 40 }, fight = { base = 2 }, heads = 3 },
+	tr18_grey_wolf = { name = "Gray Wolf", desc = "Old, and still fighting, and still winning. That's the dangerous kind. +2 base in fights, +3% heads chance.", earn = { age = 60, clashes = 40 }, fight = { base = 2 }, heads = 3 },
 
 	-- ── standing ──
 	tr18_name_on_the_street = { name = "A Name on the Street", desc = "Shopkeepers know who you are. +1 base in Charisma checks.", earn = { renown = 2 }, clash = { charisma = { base = 1 } } },

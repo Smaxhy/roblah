@@ -123,8 +123,8 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 			local can = view.canLicence and getLicence
 			deals({ {
 				id = "Licence", icon = "misc.lock", tint = C.accent, ring = if can then C.accent else nil,
-				title = "You need a licence", line = if can then "It has your name on it. No exam, no fee." else "Yours comes on Rank Day, at 12. Until then you can look around.",
-				buttons = if can then { { "Get my licence", function()
+				title = "You need a license", line = if can then "It has your name on it. No exam, no fee." else "Yours comes on Rank Day, at 12. Until then you can look around.",
+				buttons = if can then { { "Get my license", function()
 					local res = (getLicence :: any)()
 					if res and res.ok ~= false then
 						local fresh = call("hqView", nil)
@@ -137,7 +137,7 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 		elseif view.away and (tab == "desk" or tab == "exchange" or tab == "quests") then
 			deals({ { id = "Away", icon = "act.map", tint = C.accent, title = "Come to the desk", line = "It is in the Association's hall. Your city map has a mark on it." } }, { cols = 1 })
 		elseif view.blocked then
-			deals({ { id = "Blocked", icon = "misc.lock", tint = C.crimson, title = if view.lapsed then "Your licence has run out" else "Your licence is on hold", line = view.blocked } }, { cols = 1 })
+			deals({ { id = "Blocked", icon = "misc.lock", tint = C.crimson, title = if view.lapsed then "Your license has run out" else "Your license is on hold", line = view.blocked } }, { cols = 1 })
 		end
 	end
 
@@ -166,9 +166,9 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 		}, if wide then 3 else 2)
 		section("Your record")
 		deals({
-			{ id = "Strikes", icon = "misc.cross", tint = if view.strikes > 0 then C.crimson else nil, title = plural(view.strikes, "strike"), line = string.format("At %d your licence is on hold for a year.", view.strikesMax) },
+			{ id = "Strikes", icon = "misc.cross", tint = if view.strikes > 0 then C.crimson else nil, title = plural(view.strikes, "strike"), line = string.format("At %d your license is on hold for a year.", view.strikesMax) },
 			{ id = "Owed", icon = "act.pen", tint = if view.owed > 0 then C.crimson else nil, title = if view.owed > 0 then "You owe " .. won(view.owed) else "No fines", line = if view.owed > 0 then "Pay at the Desk." else "Keep to your permit in a Gate." },
-			{ id = "Good", icon = "misc.year", title = if not view.licensed then "No licence yet" elseif view.blocked then "Licence on hold" else string.format("Licensed until %d", view.renewDue), line = if view.licensed then "It renews by itself if you can pay." else "Rank Day, at 12." },
+			{ id = "Good", icon = "misc.year", title = if not view.licensed then "No license yet" elseif view.blocked then "License on hold" else string.format("Licensed until %d", view.renewDue), line = if view.licensed then "It renews by itself if you can pay." else "Rank Day, at 12." },
 		}, { cols = if wide then 3 else 1 })
 		section("Medals")
 		local medals = {}
@@ -220,11 +220,11 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 			})
 		end
 		deals(permits, { least = 250 })
-		section("Licence, fines and slips")
+		section("License, fines and slips")
 		local renews = view.canRenew == true and view.licensed
 		local list = { {
 			id = "Renew", icon = "act.key", tint = if view.lapsed then C.crimson else T.blue,
-			title = if view.lapsed then "Your licence has run out" else "Your licence", line = if not view.licensed then "Rank Day, at 12." elseif view.lapsed then "Renew it to go into Gates again." else string.format("Good until you are %d. It renews by itself if you can pay.", view.renewDue),
+			title = if view.lapsed then "Your license has run out" else "Your license", line = if not view.licensed then "Rank Day, at 12." elseif view.lapsed then "Renew it to go into Gates again." else string.format("Good until you are %d. It renews by itself if you can pay.", view.renewDue),
 			facts = if view.licensed then { { won(view.renewFee), if renews and view.money < view.renewFee then C.crimsonHi else C.money } } else nil,
 			state = if live() and renews and view.money < view.renewFee then "Not enough money" else nil,
 			buttons = if renews and view.money >= view.renewFee then press({ { "Renew", function()
@@ -405,7 +405,7 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 			Kit.later(body, nextOrder(), JOBS_SOON)
 			return
 		end
-		Kit.segments({ parent = body, name = "JobParts", order = nextOrder(), zIndex = body.ZIndex + 1, items = { { "jobs", "Jobs" }, { "exams", "Licences" }, { "sponsors", "Sponsors" } }, at = part, onPick = function(id)
+		Kit.segments({ parent = body, name = "JobParts", order = nextOrder(), zIndex = body.ZIndex + 1, items = { { "jobs", "Jobs" }, { "exams", "Licenses" }, { "sponsors", "Sponsors" } }, at = part, onPick = function(id)
 			part = id
 			render()
 		end })
@@ -426,7 +426,7 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 			local ready, locked, lockNames = {}, {}, {}
 			for _, ms in board.missions or {} do
 				local look = JOB[ms.kind] or { "act.flag", T.blue }
-				local shut = if ms.locked then needs(ms.why, "Licence") or "next" else nil
+				local shut = if ms.locked then needs(ms.why, "License") or "next" else nil
 				local item = {
 					id = ms.id, title = ms.name, line = ms.line, tint = look[2], tag = { (LETTERS[ms.rank] or "E") .. "-rank", Theme.rankColor(ms.rank) }, dim = ms.done or shut ~= nil,
 					icon = look[1], thing = if look[1] == "crystal" then { kind = "crystal", grade = ms.rank } else nil,
@@ -452,11 +452,11 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 				deals(ready, cols)
 			end
 			for _, name in lockNames do
-				section(string.format("With a %s Licence", name))
+				section(string.format("With a %s License", name))
 				deals(locked[name], cols)
 			end
 		elseif part == "exams" then
-			section("Licences", string.format("Your reputation: %d, %s", board.rep or 0, string.lower(board.tier or "")))
+			section("Licenses", string.format("Your reputation: %d, %s", board.rep or 0, string.lower(board.tier or "")))
 			local list = {}
 			for _, e in board.exams or {} do
 				local short = (board.rep or 0) < e.rep
@@ -490,7 +490,7 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 				section("Hire a Hunter")
 				deals({ {
 					id = "Hire", icon = "tab.crew", tint = T.blue, dim = not board.hire.ok, title = "A Hunter of your rank", line = "Fights beside you for eight minutes.", facts = { { won(board.hire.cost), if view.money < board.hire.cost then C.crimsonHi else C.money } },
-					state = if board.hire.on then "With you now" elseif not board.hire.ok then "With a Senior Licence" else nil, stateColor = if board.hire.on then C.good else nil,
+					state = if board.hire.on then "With you now" elseif not board.hire.ok then "With a Senior License" else nil, stateColor = if board.hire.on then C.good else nil,
 					buttons = if board.hire.ok and not board.hire.on then { { "Hire", function()
 						work({ op = "hire" })
 					end, nil, name = "Hire" } } else nil,

@@ -59,7 +59,7 @@ return {
 		choices = {
 			{ label = "Pay what the card says", hint = "200 Ahn", requires = { min = { money = 200 } }, result = { money = -200, rep = { thumb = 10 }, log = "You left it at the tailor's that everyone knows isn't a tailor's. Nobody thanked you. The card was gone from your door by morning." } },
 			{
-				label = "Go and apologise in person, properly",
+				label = "Go and apologize in person, properly",
 				hint = "A Charisma check. Every bow is graded.",
 				clash = { stat = "charisma", foe = "A Capo's patience", coins = 2, base = 5, coinPower = 3 },
 				win = { charisma = 2, rep = { thumb = 18 }, log = "The right bow, the right title, eyes down until spoken to. The Capo let you stand there for an hour and then said the matter was closed." },
@@ -300,7 +300,7 @@ return {
 		id = "rep_ring_exhibit",
 		title = "An Invitation to an Exhibition",
 		art = "theater",
-		text = "A card on thick cream paper: the Ring requests your presence at an opening. You are listed in the programme. Not as a guest.",
+		text = "A card on thick cream paper: the Ring requests your presence at an opening. You are listed in the program. Not as a guest.",
 		weight = 0,
 		once = true,
 		when = { minAge = 18, maxRep = { ring = -40 } },
@@ -310,7 +310,7 @@ return {
 				label = "Go, and wreck the exhibition",
 				clash = { stat = "strength", foe = "A Docent of the Ring", coins = 3, base = 8, coinPower = 3, fight = true, enemy = "ring_artist" },
 				win = { strength = 3, rep = { ring = -15 }, chronicle = "wrecked_exhibit", log = "The critics called it the most honest piece of the season. The Ring was not amused, which the critics also noted." },
-				lose = { die = "Exhibited by the Ring", log = "You were the centrepiece. The reviews were excellent." },
+				lose = { die = "Exhibited by the Ring", log = "You were the centerpiece. The reviews were excellent." },
 			},
 		},
 	},
@@ -436,7 +436,7 @@ return {
 		cooldown = 4,
 		when = { minAge = 18, maxRep = { bloodfiends = -20 } },
 		choices = {
-			{ label = "Answer the note, with every courtesy", hint = "A Charisma check", clash = { stat = "charisma", foe = "A Family's etiquette", coins = 2, base = 6, coinPower = 3 }, win = { charisma = 2, rep = { bloodfiends = 20 }, log = "They value a well-turned apology above almost anything, having heard so many bad ones. The window stayed empty after that." }, lose = { health = { -14, -6 }, sanity = -6, rep = { bloodfiends = 4 }, log = "Your phrasing gave offence. It was explained to you, slowly." } },
+			{ label = "Answer the note, with every courtesy", hint = "A Charisma check", clash = { stat = "charisma", foe = "A Family's etiquette", coins = 2, base = 6, coinPower = 3 }, win = { charisma = 2, rep = { bloodfiends = 20 }, log = "They value a well-turned apology above almost anything, having heard so many bad ones. The window stayed empty after that." }, lose = { health = { -14, -6 }, sanity = -6, rep = { bloodfiends = 4 }, log = "Your phrasing gave offense. It was explained to you, slowly." } },
 			{ label = "Go out and face it", clash = { stat = "strength", foe = "A Bloodfiend of the Family", coins = 3, base = 8, coinPower = 3, fight = true, enemy = "bloodfiend", status = "bleed" }, win = { strength = 3, rep = { bloodfiends = -15 }, log = "It left the way mist leaves. They have a great deal of time, the note had said. You believe it." }, lose = { health = { -28, -16 }, sanity = -8, cause = "Taken by a Family", log = "It was very polite about it." } },
 			{ label = "Sleep somewhere with a lot of people", result = { sanity = -5, money = { -40, -15 }, log = "A crowded bunkhouse, a lit stairwell. They prefer not to be seen working." } },
 		},

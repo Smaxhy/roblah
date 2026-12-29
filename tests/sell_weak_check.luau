@@ -34,7 +34,7 @@ check(table.concat(ids, ",") == "weak1,weak2,rag" and pay == 25, "only what is w
 check(#l.stash == 11 and l.money == 100, "asking what is weak sells nothing")
 local rep = sim:sellWeak(l)
 check(rep ~= nil and l.money == 125, "the money is what the button said")
-check(table.concat(l.stash, ",") == "strong,same,shiny,ench+keen3,levelled,saved,keep,ring", "stronger, equal, shiny, enchanted, levelled, saved and kept ones stay, and a slot you wear nothing in")
+check(table.concat(l.stash, ",") == "strong,same,shiny,ench+keen3,levelled,saved,keep,ring", "stronger, equal, shiny, enchanted, leveled, saved and kept ones stay, and a slot you wear nothing in")
 local none, why = sim:sellWeak(l)
 check(none == nil and type(why) == "string" and l.money == 125, "a second press sells nothing more")
 local dead = life() dead.alive = false

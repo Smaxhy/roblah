@@ -529,7 +529,7 @@ local function guildLife(h)
 	gd.contracts[G.keyOf(c)] = { guild = "azure_tide", guildName = "the Azure Tide Guild", short = "Azure Tide", fee = 22, year = life.year }
 	local cacc = G.access(sim, life, c)
 	G.addAlert(life, { kind = "contract", title = "CONTRACT · Azure Tide · B-rank", text = "The Azure Tide Guild needs a B-rank Hunter for the Gate at " .. tostring(c.placeName) .. ", Seoul: 22 million won to go in, and a share of the crystals.", tone = "good", action = "raid", access = cacc, inc = G.compact(c), rank = 4, owner = "the Azure Tide Guild" })
-	G.addAlert(life, { kind = "guild", live = true, title = "GATE ALERT · C-rank · LIVE", text = "C-rank Gate at Market Street: licensed to Skyforge. Your guild holds the licence, and you're on the strike list.", tone = "good", action = "go", access = { ok = true, route = "guild", label = "Your guild's Gate", how = "Your guild holds the licence, and you're on the strike list." }, rank = 3 })
+	G.addAlert(life, { kind = "guild", live = true, title = "GATE ALERT · C-rank · LIVE", text = "C-rank Gate at Market Street: licensed to Skyforge. Your guild holds the license, and you're on the strike list.", tone = "good", action = "go", access = { ok = true, route = "guild", label = "Your guild's Gate", how = "Your guild holds the license, and you're on the strike list." }, rank = 3 })
 	G.addAlert(life, { kind = "challenge", live = true, war = "shot", guild = "ironvale", action = "war", tone = "danger", title = "IRONVALE WANTS A REMATCH", text = "War at their tower. Win: 40 million won and their Gates this season. No answer in 10 minutes, and the win is theirs." })
 	dropQueue()
 	-- the auction: a generous bid on the odd one (held), a fair one on the A-rank (the guilds answer)
@@ -608,7 +608,7 @@ local function guildView(h, id: string): (any, any)
 	mine.favour, mine.loyalty, mine.joined, mine.salary, mine.title, mine.strike, mine.gates = 52, 48, 24, 180, "Strike Team", true, { { rank = 4, place = "Harbor Yards", city = "Seoul", outcome = "cleared" } }
 	mine.people = { { id = 5, name = def.officers[1].name, rank = def.officers[1].rank, bond = 46 } }
 	mine.page = G.page and G.page(nil, life, id) or nil
-	mine.next = { title = "Squad Leader", place = 3, favour = 52, need = 60, ok = false, why = "8 more favour. Clear Gates with the guild, and stay with it." }
+	mine.next = { title = "Squad Leader", place = 3, favour = 52, need = 60, ok = false, why = "8 more favor. Clear Gates with the guild, and stay with it." }
 	local dir = {}
 	for _, g in G.LIST or h.require(h.sharedRoot.Games.BitLeveling.GuildList) do
 		local c = G.brief(g)
@@ -1454,7 +1454,7 @@ local STATES = {
 	},
 	{
 		name = "creator-clothes",
-		note = "The creator's clothes step: a top, bottoms and shoes, each with its colour row (BitLeveling).",
+		note = "The creator's clothes step: a top, bottoms and shoes, each with its color row (BitLeveling).",
 		pack = "BitLeveling",
 		run = function(h)
 			h.assert(h.press("Tab_clothes"), "no Clothes tab")
@@ -1488,7 +1488,7 @@ local STATES = {
 	},
 	{
 		name = "creator-family",
-		note = "The creator's FAMILY step (BitLeveling): the slot spins through Korea's names and lands on one, in its tier's colour.",
+		note = "The creator's FAMILY step (BitLeveling): the slot spins through Korea's names and lands on one, in its tier's color.",
 		pack = "BitLeveling",
 		run = function(h)
 			if not h.has("FamilySpin") then
@@ -2463,7 +2463,7 @@ local STATES = {
 			layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 			layer.Parent = h.gui
 			h.ui("LadderPanel").open(layer, { call = function() end, view = {
-				beast = { name = "Sabre Cat", great = false, first = "Sabre Cat", greatName = "Crested Tiger", level = 250 },
+				beast = { name = "Saber Cat", great = false, first = "Saber Cat", greatName = "Crested Tiger", level = 250 },
 				class = "fighter", title = "Blade Master", tier = 1, stored = 1, cap = 2, next = 2, nextMark = "SS+", total = 24, missing = 15, needLevel = 250, level = 118, licensed = true, why = "Learn every skill of your subclass first.",
 				capWhy = "An A-rank Hunter can take two. Rank up for the third.", sub = "blademaster", subName = "Blade Master", titles = { "Blade Master", "Sword Saint", "Monarch of the Edge" },
 				monarch = { title = "Monarch of the Edge", blurb = "One cut, and the room is in two." }, subs = { { id = "blademaster", name = "Blade Master", blurb = "One blade, perfect cuts. Fast slashes that reach far." } }, canFly = false, flyWhy = "Flight comes at Hunter Level 250, or with the SS+ upgrade.",
@@ -2489,7 +2489,7 @@ local STATES = {
 			layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 			layer.Parent = h.gui
 			h.ui("LadderPanel").open(layer, { call = function() end, view = {
-				beast = { name = "Sabre Cat", great = false, first = "Sabre Cat", greatName = "Crested Tiger", level = 250 },
+				beast = { name = "Saber Cat", great = false, first = "Saber Cat", greatName = "Crested Tiger", level = 250 },
 				class = "fighter", title = "Blade Master", tier = 1, stored = 1, cap = 2, next = 2, nextMark = "SS+", total = 24, missing = 15, needLevel = 250, level = 118, licensed = true, why = "Learn every skill of your subclass first.",
 				capWhy = "An A-rank Hunter can take two. Rank up for the third.", sub = "blademaster", subName = "Blade Master", titles = { "Blade Master", "Sword Saint", "Monarch of the Edge" },
 				monarch = { title = "Monarch of the Edge", blurb = "One cut, and the room is in two." }, subs = { { id = "blademaster", name = "Blade Master", blurb = "One blade, perfect cuts. Fast slashes that reach far." } }, canFly = false, flyWhy = "Flight comes at Hunter Level 250, or with the SS+ upgrade.",
@@ -3118,7 +3118,7 @@ local STATES = {
 	},
 	{
 		name = "progress-subclass",
-		note = "A Blade Master's own tree: three branches (attack, defence, movement) climbing to the S+, SS+ and SSS+ crowns, the gold line to the next keystone. Only this Hunter's trees are drawn.",
+		note = "A Blade Master's own tree: three branches (attack, defense, movement) climbing to the S+, SS+ and SSS+ crowns, the gold line to the next keystone. Only this Hunter's trees are drawn.",
 		pack = "BitLeveling",
 		after = States.progressOff,
 		run = function(h)
@@ -3129,12 +3129,12 @@ local STATES = {
 	},
 	{
 		name = "progress-find",
-		note = "The sky with a type picked (DEFENCE): what doesn't match is dimmed, and the card lists what's left to learn.",
+		note = "The sky with a type picked (DEFENSE): what doesn't match is dimmed, and the card lists what's left to learn.",
 		pack = "BitLeveling",
 		after = States.progressOff,
 		run = function(h)
 			progress(h, "sky", nil, nil, nil, nil, true)
-			h.assert(h.press("Type_defence"), "no DEFENCE chip on the card")
+			h.assert(h.press("Type_defence"), "no DEFENSE chip on the card")
 			h.wait(0.3)
 		end,
 	},
@@ -3186,7 +3186,7 @@ local STATES = {
 	},
 	{
 		name = "rankday-s",
-		note = "Rank Day: the orb's reveal for an S-rank (the letter slams in, in the rank's colour, over the lit ladder).",
+		note = "Rank Day: the orb's reveal for an S-rank (the letter slams in, in the rank's color, over the lit ladder).",
 		pack = "BitLeveling",
 		after = function(h)
 			local o = h.realPlayerGui:FindFirstChild("UiShotOverlay")
@@ -3273,7 +3273,7 @@ local STATES = {
 	},
 	{
 		name = "moment-class",
-		note = "Settled: an awakening, in the class's colour.",
+		note = "Settled: an awakening, in the class's color.",
 		pack = "BitLeveling",
 		after = function(h)
 			local o = h.realPlayerGui:FindFirstChild("UiShotOverlay")
@@ -3550,7 +3550,7 @@ local STATES = {
 	},
 	{
 		name = "battle-timing",
-		note = "The timing bar after ATTACK: tap while the marker is in the bright zone (Space on a PC), dead centre for a critical.",
+		note = "The timing bar after ATTACK: tap while the marker is in the bright zone (Space on a PC), dead center for a critical.",
 		pack = "BitLeveling",
 		run = function(h)
 			States.fresh(h)
@@ -3878,7 +3878,7 @@ local STATES = {
 	},
 	{
 		name = "family-card",
-		note = "One of the family's own cards on a big day (Events/Family_Big): the licence photo, and it glows.",
+		note = "One of the family's own cards on a big day (Events/Family_Big): the license photo, and it glows.",
 		pack = "BitLeveling",
 		after = States.kinOff,
 		run = function(h)
@@ -3887,7 +3887,7 @@ local STATES = {
 	},
 	{
 		name = "family-talk",
-		note = "A family card you play: talking through the bathroom door with whoever has locked your licence in.",
+		note = "A family card you play: talking through the bathroom door with whoever has locked your license in.",
 		pack = "BitLeveling",
 		after = States.kinOff,
 		run = function(h)
@@ -4020,7 +4020,7 @@ local STATES = {
 	},
 	{
 		name = "build-sets",
-		note = "(builds) The gear page further down: the wearable sets (tiers lit when on), the wardrobe, the Jeweller's door and the drop odds.",
+		note = "(builds) The gear page further down: the wearable sets (tiers lit when on), the wardrobe, the Jeweler's door and the drop odds.",
 		pack = "BitLeveling",
 		run = function(h)
 			h.assert(h.press("Part_sets"), "no SETS part on the gear page")
@@ -4029,7 +4029,7 @@ local STATES = {
 	},
 	{
 		name = "build-shops",
-		note = "(builds) The gear page's SHOPS: the shop, the Jeweller, the Forge, the Wardrobe, where pieces come from.",
+		note = "(builds) The gear page's SHOPS: the shop, the Jeweler, the Forge, the Wardrobe, where pieces come from.",
 		pack = "BitLeveling",
 		run = function(h)
 			h.assert(h.press("Part_shops"), "no SHOPS part on the gear page")
@@ -4041,9 +4041,9 @@ local STATES = {
 		note = "(builds) The Jeweller: this year's ten pieces, their prices, what each does, the odds.",
 		pack = "BitLeveling",
 		run = function(h)
-			h.assert(h.press("OpenJeweller"), "no Jeweller button")
+			h.assert(h.press("OpenJeweller"), "no Jeweler button")
 			h.wait(0.8)
-			h.assert(h.has("Stock"), "the Jeweller has no stock")
+			h.assert(h.has("Stock"), "the Jeweler has no stock")
 		end,
 		after = function(h)
 			h.closeSheets()
@@ -4350,7 +4350,7 @@ local STATES = {
 	},
 	{
 		name = "market-tale-family",
-		note = "Your mother or father sells something of the family's: a story in the family's colour; one answer pays and takes nothing home, and says its price.",
+		note = "Your mother or father sells something of the family's: a story in the family's color; one answer pays and takes nothing home, and says its price.",
 		pack = "BitLeveling",
 		run = function(h)
 			taleNow(h, "kin")
@@ -4566,7 +4566,7 @@ local STATES = {
 	},
 	{
 		name = "market-wearables",
-		note = "The Auction House, BROWSE by WEARABLES: other Hunters' rings, masks, mantles and torcs, each turning on a little stand in its rarity's colour, with its slot, grade and set.",
+		note = "The Auction House, BROWSE by WEARABLES: other Hunters' rings, masks, mantles and torcs, each turning on a little stand in its rarity's color, with its slot, grade and set.",
 		pack = "BitLeveling",
 		run = function(h)
 			h.auction.tab("browse")
@@ -4905,7 +4905,7 @@ local STATES = {
 	},
 	{
 		name = "association-desk",
-		note = "The Hunter Association, DESK: Gate permits by rank with their fees, the licence, fines, bounty slips to hand in.",
+		note = "The Hunter Association, DESK: Gate permits by rank with their fees, the license, fines, bounty slips to hand in.",
 		pack = "BitLeveling",
 		run = function(h)
 			h.assert(h.press("Tab_desk"), "no DESK tab")
@@ -4935,7 +4935,7 @@ local STATES = {
 	},
 	{
 		name = "association-jobs",
-		note = "The Hunter Association, JOBS: the missions board, a card for each job, what it pays, and the ones a later licence opens.",
+		note = "The Hunter Association, JOBS: the missions board, a card for each job, what it pays, and the ones a later license opens.",
 		pack = "BitLeveling",
 		run = function(h)
 			h.assert(h.press("Tab_jobs"), "no JOBS tab")
@@ -4948,7 +4948,7 @@ local STATES = {
 		note = "The Hunter Association, JOBS, Licences: the exams, how near your reputation is, and what each opens.",
 		pack = "BitLeveling",
 		run = function(h)
-			h.assert(h.press("Part_exams"), "no Licences part")
+			h.assert(h.press("Part_exams"), "no Licenses part")
 			h.wait(0.5)
 		end,
 	},
@@ -5089,11 +5089,11 @@ local STATES = {
 	},
 	{
 		name = "places-look",
-		note = "MY PLACES, home, BUILDING: the three steps of doing it up, and the colours of the whole house.",
+		note = "MY PLACES, home, BUILDING: the three steps of doing it up, and the colors of the whole house.",
 		pack = "BitLeveling",
 		run = function(h)
-			h.assert(h.has("AddFinish") and h.has("Look_night"), "no way to do the home up, or no colours")
-			h.assert(h.press("Look_dojo"), "a colour doesn't answer")
+			h.assert(h.has("AddFinish") and h.has("Look_night"), "no way to do the home up, or no colors")
+			h.assert(h.press("Look_dojo"), "a color doesn't answer")
 			h.wait(0.5)
 			local at = h.find("Finish_1")
 			local list = at.Parent
@@ -5434,7 +5434,7 @@ local STATES = {
 	},
 	{
 		name = "r6-creator-outfit",
-		note = "R6 LOOK, OUTFIT: clothes one piece at a time (top, colour, trim, bottoms, shoes, gloves); no presets and no whole outfits in one click.",
+		note = "R6 LOOK, OUTFIT: clothes one piece at a time (top, color, trim, bottoms, shoes, gloves); no presets and no whole outfits in one click.",
 		pack = "BitLeveling",
 		run = function(h)
 			local Creator = h.ui("R6Creator")
@@ -5774,7 +5774,7 @@ local STATES = {
 	},
 	{
 		name = "guild-sheet",
-		note = "MY GUILD: Skyforge's crest, your rank on its ladder, favour and loyalty, its Gates near you, its people, its story.",
+		note = "MY GUILD: Skyforge's crest, your rank on its ladder, favor and loyalty, its Gates near you, its people, its story.",
 		pack = "BitLeveling",
 		run = function(h)
 			h.ui("GuildUi").close()
@@ -5813,7 +5813,7 @@ local STATES = {
 	-- client/UI/Residences)
 	{
 		name = "guild-logos",
-		note = "Every emblem, shield, pattern and colour a guild's logo can be made of, and what a guild with no logo of its own is given, large and small.",
+		note = "Every emblem, shield, pattern and color a guild's logo can be made of, and what a guild with no logo of its own is given, large and small.",
 		pack = "BitLeveling",
 		run = function(h)
 			local L = h.require(h.sharedRoot.Hunter.GuildLogo)
@@ -5862,7 +5862,7 @@ local STATES = {
 	},
 	{
 		name = "guild-maker-colors",
-		note = "The guild maker's colours, with a name Roblox's filter turned away.",
+		note = "The guild maker's colors, with a name Roblox's filter turned away.",
 		pack = "BitLeveling",
 		run = function(h)
 			local gui = overlay(h)
@@ -5873,7 +5873,7 @@ local STATES = {
 			maker.part("colors")
 			h.wait(0.2)
 			h.press("Color_c1_gold")
-			h.assert(maker.logo().c1 == "gold", "the colour wasn't taken")
+			h.assert(maker.logo().c1 == "gold", "the color wasn't taken")
 			h.press("Make")
 			h.wait(0.4)
 			h.assert(h.has("GuildMaker") and h.findText("doesn't allow that name") ~= nil, "it doesn't say why the name was refused")
@@ -6077,7 +6077,7 @@ local STATES = {
 				bring = { max = 2, guild = "Ironvale", now = { list[2].key }, list = list },
 			}, function()
 				return { ok = true }
-			end, function() end, "Someone to come home to: blows hurt you a little less.\nYou've eaten at home: blows hurt you 4% less, healing does 5% more.\nOnce, Mum's voice gets you up again.\nThe Dented Flask: mana comes back 4% faster.")
+			end, function() end, "Someone to come home to: blows hurt you a little less.\nYou've eaten at home: blows hurt you 4% less, healing does 5% more.\nOnce, Mom's voice gets you up again.\nThe Dented Flask: mana comes back 4% faster.")
 			h.wait(0.6)
 			h.assert(h.has("GoIn") and h.has("Bring_nobody") and h.has("Holder"), "the way in, the holder or the names aren't there")
 			h.assert(h.has("Stake") and h.has("LeaveIt"), "who lives there, or leaving it to others, isn't there")
@@ -6227,7 +6227,7 @@ local STATES = {
 	},
 	{
 		name = "auction-live",
-		note = "The live auction (LIVE): the live city's licence on a clock, the same for everyone on the server, with your bid held.",
+		note = "The live auction (LIVE): the live city's license on a clock, the same for everyone on the server, with your bid held.",
 		pack = "BitLeveling",
 		run = function(h)
 			local S = h.S
@@ -6253,7 +6253,7 @@ local STATES = {
 	},
 	{
 		name = "gate-card-owner",
-		note = "A guild raid card from the Hunter app: your guild's Gate, with its licence line (Licensed to Skyforge. Raid in N days).",
+		note = "A guild raid card from the Hunter app: your guild's Gate, with its license line (Licensed to Skyforge. Raid in N days).",
 		pack = "BitLeveling",
 		run = function(h)
 			h.ui("AuctionBoard").close()
@@ -6275,7 +6275,7 @@ local STATES = {
 	},
 	{
 		name = "board-owner",
-		note = "Hunter News, INCIDENTS: each Gate near you with who held its licence (a guild, the auction, the Association roster).",
+		note = "Hunter News, INCIDENTS: each Gate near you with who held its license (a guild, the auction, the Association roster).",
 		pack = "BitLeveling",
 		run = function(h)
 			h.closeEvent()
@@ -6515,9 +6515,9 @@ local STATES = {
 			T.show(overlay(h), function()
 				return { ok = true, text = "You say you're not hungry. There's a plate in front of you before you've finished saying it. You'll go in full." }
 			end, function() end, {
-				key = "home:4:1", name = "Mum, Minseo", title = "At home",
+				key = "home:4:1", name = "Mom, Minseo", title = "At home",
 				text = "'Show me both hands.' You show her both hands. She counts the fingers anyway. 'It was in the paper,' she says. 'It didn't say your name. I rang everybody.' You're closer.",
-				choices = { { i = 1, label = "Eat with Mum", hint = "Your next Gate: blows hurt 4% less, healing does 5% more", go = true }, { i = 2, label = "Tell Mum how it really was", hint = "Closer, and it weighs less" }, { i = 3, label = "Just sit for a while" } },
+				choices = { { i = 1, label = "Eat with Mom", hint = "Your next Gate: blows hurt 4% less, healing does 5% more", go = true }, { i = 2, label = "Tell Mom how it really was", hint = "Closer, and it weighs less" }, { i = 3, label = "Just sit for a while" } },
 			})
 			h.wait(0.4)
 			h.assert(T.isOpen(), "nobody spoke")
@@ -6759,7 +6759,7 @@ local STATES = {
 	},
 	{
 		name = "menu-monarch",
-		note = "The same for a Monarch: the crown's name on the card, the Gate's light in their rank's colour.",
+		note = "The same for a Monarch: the crown's name on the card, the Gate's light in their rank's color.",
 		pack = "BitLeveling",
 		run = function(h)
 			titleOf(h, "monarch", nil)

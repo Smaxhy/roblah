@@ -56,11 +56,11 @@ local events = {
 	},
 	{
 		id = "ws_cat_inquiry", title = "The Break Inquiry{nc}", weight = 0, once = true, tags = { "people" }, art = "hunter_office",
-		text = "The inquiry into the Break in {district} wants to hear from people who were there. A clerk calls you. There are rumours the guild that had the Gate on its list sold its slot to a cheaper team, who never went in.",
+		text = "The inquiry into the Break in {district} wants to hear from people who were there. A clerk calls you. There are rumors the guild that had the Gate on its list sold its slot to a cheaper team, who never went in.",
 		when = { minAge = 14, notFlags = NOT },
 		choices = {
 			{ label = "Testify", clash = C.talk("charisma", 6, "the inquiry's lawyers"),
-				win = { charisma = 2, willpower = 2, setFlags = { "ws_inquiry_testified" }, log = "You told them what you saw. A month later, the guild lost its licence for the district's Gates." },
+				win = { charisma = 2, willpower = 2, setFlags = { "ws_inquiry_testified" }, log = "You told them what you saw. A month later, the guild lost its license for the district's Gates." },
 				lose = { sanity = -4, setFlags = { "ws_inquiry_testified" }, log = "The guild's lawyers made you sound confused. You weren't. The inquiry believed you anyway, in the end." } },
 			{ label = "Stay out of it", result = { log = "You didn't want trouble. The inquiry found nothing, and the guild got its slot back." } },
 		},
@@ -85,7 +85,7 @@ local events = {
 		when = { minAge = 6, minYear = 3, notFlags = NOT },
 		choices = {
 			{ label = "Ride it out indoors", result = { setFlags = { "ws_cat_storm" }, vitality = { -3, 0 }, log = "You lay on the floor with a wet cloth on your head and waited. It passed by morning." } },
-			{ label = "Check on the old neighbours", clash = C.talk("willpower", 5, "the storm"),
+			{ label = "Check on the old neighbors", clash = C.talk("willpower", 5, "the storm"),
 				win = { setFlags = { "ws_cat_storm" }, charisma = 2, willpower = 1, log = "Mrs Ha on the third floor had fainted. You got her to the clinic. She calls you her grandchild now." },
 				lose = { setFlags = { "ws_cat_storm" }, vitality = { -8, -2 }, log = "The storm got into your head too. You both made it, just.", cause = "Killed in a mana storm in {district}" } },
 			{ label = "Soak up the mana", requires = { form = K.HUNTERS }, result = { setFlags = { "ws_cat_storm" }, willpower = 3, sanity = -3, log = "You stood on the roof and let it run through you. Your Mana felt bigger for a week. You felt strange for longer." } },

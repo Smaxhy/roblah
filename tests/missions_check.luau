@@ -78,14 +78,14 @@ Rig.run("missions_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 
 	check(#t.named("MissionBoard") == 1, "the missions board stands at the Association")
 	local v = hana.call("hwWork", { op = "view" }).workBoard
 	check(v and #v.missions == #JOBS and #v.exams == 3 and #v.sponsors == #W.SPONSORS, "a Hunter sees the jobs, the three exams and the sponsors")
-	check(v.tier == "Unknown" and v.licence == "Hunter Licence" and #v.crystalHelp >= 3, "their standing, their licence, and what mana crystals are for")
+	check(v.tier == "Unknown" and v.licence == "Hunter License" and #v.crystalHelp >= 3, "their standing, their license, and what mana crystals are for")
 	local locked = 0
 	for _, m in v.missions do
 		if m.locked then
 			locked += 1
 		end
 	end
-	check(locked == 3, "jobs above their licence are shown locked, with why")
+	check(locked == 3, "jobs above their license are shown locked, with why")
 
 	print("3. a bounty")
 	local m0 = t.mark()
@@ -164,10 +164,10 @@ Rig.run("missions_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 
 	t.wait(1)
 	check(work.active == nil and not t.said(hana.p, m4, "Use Forge crystals at the Forge"), "the second finishes the job (and isn't explained again)")
 
-	print("6. the Field Licence exam")
+	print("6. the Field License exam")
 	work.took = {}
 	local re0 = hana.call("hwWork", { op = "take", id = "t_escort" })
-	check(re0 and re0.ok == false and string.find(tostring(re0.error), "Field Licence", 1, true), "an escort needs the Field Licence", re0 and re0.error)
+	check(re0 and re0.ok == false and string.find(tostring(re0.error), "Field License", 1, true), "an escort needs the Field License", re0 and re0.error)
 	work.rep = 0
 	local rx0 = hana.call("hwWork", { op = "exam", id = "field" })
 	check(rx0 and rx0.ok == false, "the exam needs reputation first", rx0 and rx0.error)
@@ -187,7 +187,7 @@ Rig.run("missions_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 
 	end
 	local m5 = t.mark()
 	t.wait(1.5)
-	check(work.grade == 1 and t.said(hana.p, m5, "EXAM PASSED") and hana.life.flags.work_grade_1, "all down in time: she holds the Field Licence")
+	check(work.grade == 1 and t.said(hana.p, m5, "EXAM PASSED") and hana.life.flags.work_grade_1, "all down in time: she holds the Field License")
 
 	print("7. an escort")
 	t.put(hana.p, Vector3.new(60, 3.2, 60))
@@ -257,7 +257,7 @@ Rig.run("missions_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 
 		m.hum.Health = 0
 	end
 	t.wait(1.5)
-	check(work.grade == 2, "(she passes the Senior Licence)")
+	check(work.grade == 2, "(she passes the Senior License)")
 	t.put(hana.p, Vector3.new(60, 3.2, 60))
 	local rgc = hana.call("hwWork", { op = "take", id = "t_guard" })
 	check(rgc and rgc.ok, "Hana takes the guard contract", rgc and rgc.error)
@@ -285,7 +285,7 @@ Rig.run("missions_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 
 	check(withSp > W.missionPay({ pay = 100, rep = 10 }, work), "and every job pays their share on top")
 	work.sponsor = "brightcup"
 	local rhj = jun.call("hwWork", { op = "hire" })
-	check(rhj and rhj.ok == false and string.find(tostring(rhj.error), "Senior Licence", 1, true), "hiring a Hunter needs the Senior Licence")
+	check(rhj and rhj.ok == false and string.find(tostring(rhj.error), "Senior License", 1, true), "hiring a Hunter needs the Senior License")
 	local money3 = hana.life.money
 	local rh = hana.call("hwWork", { op = "hire" })
 	check(rh and rh.ok and hana.life.money == money3 - W.HIRE.cost[3], "Hana hires one: " .. tostring(rh and (rh.toast or rh.error)))

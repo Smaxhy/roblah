@@ -1709,7 +1709,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			end
 			local wait = run.call or 40
 			local left = if ops.firstAt then math.max(0, ops.firstAt + wait - now) else nil
-			ev.sub = if left then string.format("The first wave is %d s out (%d ashore)", math.ceil(left), #here) else "The boats are waiting at the ferry harbour"
+			ev.sub = if left then string.format("The first wave is %d s out (%d ashore)", math.ceil(left), #here) else "The boats are waiting at the ferry harbor"
 			-- (an island with a story: the crossing itself is played, IslandActs)
 			local sails = A.sail(now)
 			if sails then
@@ -1889,7 +1889,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		if not v.onIsland then
 			v.canJoin = (R.can(run.arc))
 			v.at = nil
-			v.objective = if v.canJoin then "Boats leave from the ferry harbour, any travel desk or the taxi." else "The last boats have left."
+			v.objective = if v.canJoin then "Boats leave from the ferry harbor, any travel desk or the taxi." else "The last boats have left."
 			return
 		end
 		if ev.phase == "call" then
@@ -2100,7 +2100,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			ev = e
 			ev.title = def.title
 			ev.sub = "The relief boats are leaving"
-			ev.objective = "Say yes to the call, or take the boat from the ferry harbour."
+			ev.objective = "Say yes to the call, or take the boat from the ferry harbor."
 			ev.noStartCine = true
 			ev.phase = "call"
 			ev.ownInc = E.ownIncident()

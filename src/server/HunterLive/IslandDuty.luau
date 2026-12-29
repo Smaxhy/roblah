@@ -94,7 +94,7 @@ function Duty.install(L: any, tools: any, R: any, H: any): any
 			D.since = 0
 			D.sent = (D.sent or 0) + 1
 			run.supplied += 1
-			run.ops.say("The harbour sent more medics: the crew can lose one more of you and get them back.", "good")
+			run.ops.say("The harbor sent more medics: the crew can lose one more of you and get them back.", "good")
 			for _, other in D.hands do
 				if other.player.Parent then
 					Kit.notice(L, other.player, { key = "duty", level = "small", title = "IT GOT THERE", text = "Your loads gave the crew on " .. run.def.name .. " one more return.", tone = "good" })
@@ -271,8 +271,8 @@ function Duty.install(L: any, tools: any, R: any, H: any): any
 			local money = math.max(1, math.floor(Events.REWARD.money[own] * R2.money * CFG.money * share + 0.5))
 			E.give(p, session, {
 				xp = math.floor(R2.xp[own] * CFG.xp * share + 0.5), money = money, shards = 0, why = "event", stats = {},
-				log = string.format("You worked the harbour while the relief force was on %s: %d loads.", run.def.name, h.loads),
-				toast = string.format("HARBOUR DUTY  •  %d loads: %s%s.", h.loads, Kit.cash(S, money), if full then " and " .. run.ops.materialWords(CFG.material) else ""),
+				log = string.format("You worked the harbor while the relief force was on %s: %d loads.", run.def.name, h.loads),
+				toast = string.format("HARBOR DUTY  •  %d loads: %s%s.", h.loads, Kit.cash(S, money), if full then " and " .. run.ops.materialWords(CFG.material) else ""),
 			})
 		end
 	end

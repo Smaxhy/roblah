@@ -40,7 +40,7 @@ add(A.arc({
 			text = "Granny Oh turns her back for one second, and a whole tray of dumplings slides off the cart on to the pavement. A pigeon is already walking over, slowly, like a landlord.",
 			choices = {
 				{ "'I dropped the tray.'", { charisma = 1, setFlags = { "@honest" }, next = { "3", 3 }, log = "'First tray always belongs to the pavement,' she said. 'Second one belongs to me. Careful.'" } },
-				{ "Hide the tray behind the cart", { luck = 1, setFlags = { "@hid" }, next = { "3", 3 }, log = "The pigeon gave you away. Granny Oh made you apologise to it. Then to her." } },
+				{ "Hide the tray behind the cart", { luck = 1, setFlags = { "@hid" }, next = { "3", 3 }, log = "The pigeon gave you away. Granny Oh made you apologize to it. Then to her." } },
 			} },
 		{ key = "3", title = "The Man in the Good Coat", art = "market", when = { minAge = 11 },
 			text = "Granny Oh's hands are getting slow. A man in a good coat wants to buy her name and her recipe for his restaurants. She looks at you. 'You've got the newest eyes here. Well?'",
@@ -63,7 +63,7 @@ add(A.arc({
 				{ "Move to the market quietly", { money = 2, setFlags = { "@moved" }, next = { "6", 10 }, log = "The market had a roof and a tap. The bridge had been colder than you remembered." } },
 			} },
 		{ key = "5b", title = "The Smell of Ginger", art = "apartment", when = { minAge = 24 },
-			text = "You started {stallHow}, years ago. Tonight a neighbour's kid watches you cook with the dented ladle and says it's the best thing they have ever eaten. Then: 'How?'",
+			text = "You started {stallHow}, years ago. Tonight a neighbor's kid watches you cook with the dented ladle and says it's the best thing they have ever eaten. Then: 'How?'",
 			choices = {
 				{ "Teach the kid the secret", { charisma = 1, setFlags = { "@taught" }, next = { "6", 10 }, log = "Ginger, you said. And waiting until they're hungry. The kid wrote it on their hand." } },
 				{ "Cook for the whole street, yearly", { sanity = 3, setFlags = { "@feast" }, next = { "6", 10 }, log = "One Sunday a year, your stairwell smells of ginger from top to bottom. People plan around it." } },

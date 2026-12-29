@@ -233,20 +233,20 @@ return {
 	{
 		id = "quest_wick_offer",
 		title = "Something That Eats Light",
-		text = "{child} comes home from the mudflats with their coat buttoned up wrong and something warm moving inside it: a baby lamp-eater no bigger than a mitten, soft and grey and blind, its feathery feelers turning toward the stove. {child} has already named it Wick. Lamp-eaters snuff every lantern they find. This one is purring.",
+		text = "{child} comes home from the mudflats with their coat buttoned up wrong and something warm moving inside it: a baby lamp-eater no bigger than a mitten, soft and gray and blind, its feathery feelers turning toward the stove. {child} has already named it Wick. Lamp-eaters snuff every lantern they find. This one is purring.",
 		once = true,
 		weight = 14,
 		tags = { "quest", "family", "child", "strange" },
 		when = { hasRelation = "child", minAge = 24, maxAge = 50 },
 		choices = {
 			{ label = "Let {child} keep Wick, for now", result = { quest = "little_wick", log = "You found Wick an old teapot to sleep in, and {child} hugged you so hard you dropped the lid." } },
-			{ label = "Take it back to the mudflats", result = { relationBond = { kind = "child", amount = -4 }, log = "You walked {child} back down to the mudflats and let the little grey thing go. {child} didn't speak to you for a week." } },
+			{ label = "Take it back to the mudflats", result = { relationBond = { kind = "child", amount = -4 }, log = "You walked {child} back down to the mudflats and let the little gray thing go. {child} didn't speak to you for a week." } },
 		},
 	},
 	{
 		id = "quest_wick_visit",
 		title = "A Visitor on Lantern Night",
-		text = "On Lantern Night, as the paper lanterns drift out across the Mere, something as big as a dog climbs out of the water onto your stairs, grey and soft and blind. It walks straight to your lantern and snuffs it, very gently, the way you'd blow out a child's candle. Then it touches {child}'s hand with its feelers and goes back into the dark.",
+		text = "On Lantern Night, as the paper lanterns drift out across the Mere, something as big as a dog climbs out of the water onto your stairs, gray and soft and blind. It walks straight to your lantern and snuffs it, very gently, the way you'd blow out a child's candle. Then it touches {child}'s hand with its feelers and goes back into the dark.",
 		weight = 0,
 		tags = { "quest", "family", "child", "strange" },
 		when = { flags = { "q_wick_wait" }, notFlags = { "q_wick_done" }, hasRelation = "child" },

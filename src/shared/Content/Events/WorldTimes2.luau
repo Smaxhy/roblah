@@ -60,7 +60,7 @@ return {
 	{
 		id = "wt2_breach_jam_jar",
 		title = "Something in a Jam Jar",
-		text = "Your neighbor's boy, Iver, has caught something in the gutter and brought it to you in a jam jar. It is the size of a thumb, grey as dishwater, and it presses itself flat against the glass wherever you stand. The Institute is paying for anything that came out of its vaults. Iver wants to keep it.",
+		text = "Your neighbor's boy, Iver, has caught something in the gutter and brought it to you in a jam jar. It is the size of a thumb, gray as dishwater, and it presses itself flat against the glass wherever you stand. The Institute is paying for anything that came out of its vaults. Iver wants to keep it.",
 		once = true,
 		tags = { "breach", "strange" },
 		when = { worldEvent = "breach_tidewell", minAge = 10 },

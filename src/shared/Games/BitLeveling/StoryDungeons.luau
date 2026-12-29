@@ -135,7 +135,7 @@ return {
 		bossKind = "weaver_spider",
 		bossScale = 2.6,
 		rooms = {
-			{ name = "The Grey Sheets", kinds = { "spiderling", "spider" }, count = 8 },
+			{ name = "The Gray Sheets", kinds = { "spiderling", "spider" }, count = 8 },
 			{ name = "The Cocoon Gallery", kinds = { "spider", "weaver_spider" }, count = 6 },
 			{ name = "The Widow's Loom" },
 		},
@@ -507,7 +507,7 @@ return {
 		beats = {
 			enter = {
 				{ who = "Taeri", line = "Snow. Of course it's snow. The door's at the far end, {you}. Don't stop walking." },
-				{ who = "{ally}", line = "The sky's the wrong colour. Like a bruise. Like something hit it.", tone = "party" },
+				{ who = "{ally}", line = "The sky's the wrong color. Like a bruise. Like something hit it.", tone = "party" },
 			},
 			room = {
 				[1] = { { who = "{ally2}", line = "Hunters in the snow! White on white, I can't see them!", tone = "party" } },
@@ -548,7 +548,7 @@ return {
 		bossScale = 2.4,
 		rooms = {
 			{ name = "The Shelves", kinds = { "living_armor", "gargoyle" }, count = 8 },
-			{ name = "The Catalogue", kinds = { "rune_sentinel", "grave_knight" }, count = 5 },
+			{ name = "The Catalog", kinds = { "rune_sentinel", "grave_knight" }, count = 5 },
 			{ name = "The Cage of Keys" },
 		},
 		beats = {

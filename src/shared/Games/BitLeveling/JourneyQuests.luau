@@ -36,14 +36,14 @@ D.BANDS = { [0] = "Youth", "E-rank", "D-rank", "C-rank", "B-rank", "A-rank", "S-
 D.LETTER = { "E", "D", "C", "B", "A", "S" }
 D.ARCS = {
 	youth = { name = "Growing Up", kind = "main" },
-	licence = { name = "The Licence", kind = "main" },
+	licence = { name = "The License", kind = "main" },
 	trials = { name = "Gate Trials", kind = "main" },
 	second = { name = "The Second Measure", kind = "main" },
 	guild = { name = "Guild Ranks", kind = "main" },
 	fame = { name = "A Name of Your Own", kind = "main" },
 	crisis = { name = "National Crises", kind = "main" },
 	twilight = { name = "Twilight", kind = "main" },
-	civilian = { name = "Without a Licence", kind = "main" },
+	civilian = { name = "Without a License", kind = "main" },
 	class = { name = "Your Class", kind = "side" },
 	themes = { name = "Gate Lore", kind = "side" },
 	people = { name = "People", kind = "side" },
@@ -65,7 +65,7 @@ D.ARC_ORDER = { "youth", "licence", "trials", "second", "guild", "fame", "crisis
 
 -- ── RELICS: story items with an effect (each is a trait, "relic_<id>", merged in Spec) ─────
 D.RELICS = {
-	first_card = { name = "The First Licence Card", desc = "Your first licence, laminated and cracked from a hundred Gate checkpoints.", color = { 120, 180, 255 }, effect = { stats = { willpower = 2, charisma = 2 } } },
+	first_card = { name = "The First License Card", desc = "Your first license, laminated and cracked from a hundred Gate checkpoints.", color = { 120, 180, 255 }, effect = { stats = { willpower = 2, charisma = 2 } } },
 	full_vial = { name = "The Untouched Vial", desc = "A potion you carried through a whole Gate and never opened. You keep it as proof.", color = { 120, 230, 160 }, effect = { stats = { vitality = 6 }, toughness = 0.98 } },
 	cracked_core = { name = "A Cracked Boss Core", desc = "The core of your first D-rank boss, split clean through. It still hums when Gates are near.", color = { 255, 170, 80 }, effect = { stats = { strength = 3, agility = 2 } } },
 	trial_seal = { name = "The Trial Seal", desc = "A wax seal from the Association's C-rank examiners, pressed into a coin of crystal.", color = { 200, 160, 255 }, effect = { fight = { base = 1 }, stats = { intelligence = 2 } } },
@@ -79,13 +79,13 @@ D.RELICS = {
 	witness_diary = { name = "A Witness's Diary", desc = "Twenty years of Gates, written down by someone who never went in. The Archive asked for a copy.", color = { 220, 200, 160 }, effect = { stats = { intelligence = 4, willpower = 4 } } },
 	unbroken_whetstone = { name = "The Unbroken Whetstone", desc = "A fighter's whetstone, worn to a curve. Edges sharpened on it hold through a whole raid.", color = { 180, 180, 190 }, effect = { stats = { strength = 5 }, heads = 1 } },
 	quiet_lens = { name = "The Quiet Lens", desc = "A mage's reading glass ground from a crystal that never stops being cold.", color = { 160, 200, 255 }, effect = { stats = { intelligence = 6 }, heads = 1 } },
-	ghost_thread = { name = "Ghost Thread", desc = "Grey cord that swallows sound. Wrapped around a grip, it makes the hand forget to hesitate.", color = { 160, 160, 170 }, effect = { stats = { agility = 6 }, heads = 1 } },
+	ghost_thread = { name = "Ghost Thread", desc = "Gray cord that swallows sound. Wrapped around a grip, it makes the hand forget to hesitate.", color = { 160, 160, 170 }, effect = { stats = { agility = 6 }, heads = 1 } },
 	door_nail = { name = "The Door Nail", desc = "A nail from a shelter door that held all night. A tanker's keepsake, and a promise.", color = { 150, 130, 110 }, effect = { stats = { vitality = 14 }, toughness = 0.97 } },
 	far_feather = { name = "A Far-Flight Feather", desc = "Fletching from an arrow that crossed a whole boss hall. Rangers argue about the distance.", color = { 160, 230, 200 }, effect = { stats = { agility = 4, intelligence = 2 }, heads = 1 } },
 	warm_hands = { name = "Warm Hands Charm", desc = "A knitted charm a patient's child made for you. Healers say it works. It does.", color = { 255, 200, 200 }, effect = { stats = { willpower = 6 }, toughness = 0.98 } },
 	red_lantern = { name = "The Red Lantern", desc = "A lantern that glows red near a Gate that has closed behind its raiders. You have learned to read it.", color = { 230, 60, 70 }, effect = { stats = { luck = 4, willpower = 3 }, toughness = 0.98 } },
 	bridge_ice = { name = "Bridge Ice", desc = "A shard of the one bridge that didn't fall in the Seven-Bridge Freeze. It doesn't melt.", color = { 170, 230, 255 }, effect = { stats = { vitality = 10, willpower = 3 } } },
-	tide_shell = { name = "The Tidewall Shell", desc = "A shell from the flood Gate's high-water line. Hold it to your ear and the harbour is quiet.", color = { 120, 200, 220 }, effect = { stats = { willpower = 5, agility = 3 } } },
+	tide_shell = { name = "The Tidewall Shell", desc = "A shell from the flood Gate's high-water line. Hold it to your ear and the harbor is quiet.", color = { 120, 200, 220 }, effect = { stats = { willpower = 5, agility = 3 } } },
 	iron_carapace = { name = "Iron Carapace Plate", desc = "One plate from the Iron Tide, polished. It turned a blow meant for a stranger.", color = { 140, 140, 150 }, effect = { toughness = 0.96, stats = { vitality = 8 } } },
 	lamp_wick = { name = "The Last Wick", desc = "The wick of the last lamp still burning in the Lamplight Siege. It relights itself.", color = { 255, 220, 140 }, effect = { stats = { willpower = 6, charisma = 3 }, heads = 1 } },
 	glass_leaf = { name = "A Glass Leaf", desc = "A leaf from the Glasswood Bloom. It rings like a bell when danger is near.", color = { 170, 255, 210 }, effect = { stats = { agility = 4, luck = 4 }, heads = 1 } },
@@ -93,7 +93,7 @@ D.RELICS = {
 	keeper_quill = { name = "The Journal Keeper's Pen", desc = "The pen that filled the last page. Your house will want it.", color = { 230, 200, 140 }, effect = { stats = { intelligence = 3, willpower = 3, charisma = 3 } } },
 	breaker_chain = { name = "The Breaker's Chain", desc = "A length of chain from a Dungeon Break barricade. You held the line it was part of.", color = { 200, 100, 80 }, effect = { stats = { strength = 3, vitality = 8 } } },
 	strike_order = { name = "The First Strike Order", desc = "The paper order that sent your guild's strike team in first, with your name typed at the top.", color = { 230, 120, 90 }, effect = { stats = { strength = 3, willpower = 2 } } },
-	red_stone = { name = "A Red Gate Stone", desc = "A pebble from a Red Gate, where the sky was the wrong colour. It is still warm, years later.", color = { 235, 80, 80 }, effect = { stats = { willpower = 4 }, toughness = 0.98 } },
+	red_stone = { name = "A Red Gate Stone", desc = "A pebble from a Red Gate, where the sky was the wrong color. It is still warm, years later.", color = { 235, 80, 80 }, effect = { stats = { willpower = 4 }, toughness = 0.98 } },
 	armoury_key = { name = "The Armory Key", desc = "The key to the glass case that holds your house's legendary arms. It has never been lost, though it has been looked for.", color = { 200, 200, 220 }, effect = { stats = { strength = 2, agility = 2, luck = 2 } } },
 	atlas_page = { name = "A Page of the Deep Atlas", desc = "One page of a hand-drawn atlas of the places behind Gates. You drew half of it yourself.", color = { 120, 200, 170 }, effect = { stats = { intelligence = 4, luck = 2 } } },
 	nine_keys = { name = "The Ring of Nine Keys", desc = "One key for every kind of Gate you've closed. None of them open anything. All of them mean something.", color = { 210, 190, 120 }, effect = { stats = { luck = 5 }, heads = 1 } },
@@ -131,13 +131,13 @@ D.WEARABLES = {
 	jr_warden_belt = { name = "Warden's Belt", slot = "waist", desc = "Hi-vis webbing with a torch, a whistle and a first-aid pouch. The evacuation wardens' only uniform." },
 	jr_fighter_crest = { name = "Fighter's Crest", slot = "head", desc = "A plain headband with a steel plate. Fighters who reach the top wear it to train." },
 	jr_mage_circlet = { name = "Mage's Circlet", slot = "head", desc = "A thin silver circlet set with a cold blue crystal." },
-	jr_assassin_hood = { name = "Ghost-Step Hood", slot = "head", desc = "Grey, light, and quieter than it has any right to be." },
+	jr_assassin_hood = { name = "Ghost-Step Hood", slot = "head", desc = "Gray, light, and quieter than it has any right to be." },
 	jr_tanker_bracers = { name = "Door-Holder Bracers", slot = "wrists", desc = "Two heavy bracers, scuffed flat on the outside. Tankers say they're for leaning on doors." },
 	jr_ranger_quiver = { name = "Long-Shot Quiver", slot = "back", desc = "A quiver with a tally carved down its side." },
 	jr_healer_sash = { name = "Mender's Sash", slot = "waist", desc = "White with one green stripe for every hundred people patched up." },
 	jr_crisis_medal = { name = "Crisis Medal", slot = "neck", desc = "A medal on a plain ribbon, with a bar for every national crisis you answered." },
 	jr_crown_circlet = { name = "Circlet of the Hollow Court", slot = "head", desc = "A circlet with no gem. The gem is in a museum. The circlet is yours." },
-	jr_house_banner = { name = "House Banner Cape", slot = "back", desc = "Your house's colours, worn on a raid. Your grandparents would be insufferable about it." },
+	jr_house_banner = { name = "House Banner Cape", slot = "back", desc = "Your house's colors, worn on a raid. Your grandparents would be insufferable about it." },
 	jr_journal_satchel = { name = "Journal Satchel", slot = "waist", desc = "A worn satchel with your Journal in it, every page full." },
 }
 
@@ -155,7 +155,7 @@ D.PERKS = {
 	perk_lucky_star = { name = "Born Under a Lucky Star", desc = "The next life starts with +4 Luck.", start = { stats = { luck = 4 } } },
 	perk_crystal_trust = { name = "Crystal Trust", desc = "The next life starts with 60 mana crystals for the Forge.", start = { crystals = 60 } },
 	perk_archive_key = { name = "The Archive Key", desc = "The next life starts with the Journal's own Archive pages open.", start = { codex = { "lx_jr_journal", "lx_jr_trials", "lx_jr_legacy" } } },
-	perk_guild_letter = { name = "A Letter of Introduction", desc = "When the next life joins a guild, it starts with 15 more favour.", start = { flags = { "lg_guild_letter" } } },
+	perk_guild_letter = { name = "A Letter of Introduction", desc = "When the next life joins a guild, it starts with 15 more favor.", start = { flags = { "lg_guild_letter" } } },
 	perk_house_stories = { name = "House Stories", desc = "The next life grows up on the house's stories: +2 to every stat.", start = { stats = { strength = 2, agility = 2, intelligence = 2, willpower = 2, charisma = 2, luck = 2 } } },
 	perk_atlas = { name = "The House Atlas", desc = "The next life starts with the Deep Atlas's first pages and a page of it as a relic: +4 Intelligence, +2 Luck.", start = { relic = "atlas_page", codex = { "lx_jr_atlas" } } },
 	perk_steady_hands = { name = "Steady Hands", desc = "The next life starts with The Untouched Vial, a relic: +6 Vitality, and a little harder to hurt.", start = { relic = "full_vial" } },
@@ -221,9 +221,9 @@ Q({ id = "m_y_measure", kind = "main", arc = "youth", band = 0, title = "The Mea
 	reward = { money = 3, title = "Awakened" } })
 
 -- ══ THE LICENCE ═════════════════════════════════════════════════════════════════════════
-Q({ id = "m_l_licence", kind = "main", arc = "licence", band = 1, title = "Licence in Hand",
-	text = "The licence comes with your rank. If you left it at the desk, press GET MY LICENCE.",
-	goals = { G("licensed", nil, 1, "Hold a Hunter's licence") }, open = { awakened = true },
+Q({ id = "m_l_licence", kind = "main", arc = "licence", band = 1, title = "License in Hand",
+	text = "The license comes with your rank. If you left it at the desk, press GET MY LICENSE.",
+	goals = { G("licensed", nil, 1, "Hold a Hunter's license") }, open = { awakened = true },
 	reward = { money = 3, relic = "first_card", codex = { "lx_jr_licence" } } })
 Q({ id = "m_l_first", kind = "main", arc = "licence", band = 1, title = "Your First Gate",
 	text = "The first one is never the hardest. It's the one you remember.",
@@ -339,7 +339,7 @@ Q({ id = "m_r_friends", kind = "main", arc = "second", band = 3, title = "The On
 	goals = { G("friends", nil, 3, "Have three close friends") }, open = { reawakened = true, after = { "m_r_measured" } },
 	reward = { stats = { charisma = 4 }, houseRep = 5 } })
 Q({ id = "m_r_proof", kind = "main", arc = "second", band = 4, title = "Proof Beyond the First Measure",
-	text = "The rumours say it's a measuring error. Clear a Gate of your new rank without a single potion and let them say it again.",
+	text = "The rumors say it's a measuring error. Clear a Gate of your new rank without a single potion and let them say it again.",
 	goals = { G("cleanMine", nil, 1, "Clear a Gate of your new rank without a potion") }, open = { reawakened = true, after = { "m_r_weight" } },
 	reward = { relic = "second_dawn" } })
 Q({ id = "m_r_dawn", kind = "main", arc = "second", band = 5, title = "The Second Dawn",
@@ -362,18 +362,18 @@ Q({ id = "m_g_strike", kind = "main", arc = "guild", band = 3, title = "The Stri
 	reward = { stats = { strength = 2, agility = 2 }, favour = 10, relic = "strike_order" } })
 Q({ id = "m_g_favour", kind = "main", arc = "guild", band = 3, title = "In Good Standing",
 	text = "A guild remembers who turned up when it counted.",
-	goals = { G("favour", nil, 60, "Reach 60 favour with your guild") }, open = { after = { "m_g_find" } },
+	goals = { G("favour", nil, 60, "Reach 60 favor with your guild") }, open = { after = { "m_g_find" } },
 	reward = { relic = "guild_seal" } })
 Q({ id = "m_g_officer", kind = "main", arc = "guild", band = 4, title = "An Officer's Seat",
 	text = "Officers decide which Gates the guild bids on and who goes in. It's more paperwork than you'd think.",
 	goals = { G("grank", nil, 4, "Become an officer") }, open = { after = { "m_g_strike" } },
 	reward = { choice = {
 		{ label = "The Bannerfall Glaive (legendary arm)", reward = { weapon = { "jr_bannerfall_glaive", 2 } } },
-		{ label = "Guild funds and favour", reward = { money = 120, favour = 15 } },
+		{ label = "Guild funds and favor", reward = { money = 120, favour = 15 } },
 	}, title = "Guild Officer" } })
 Q({ id = "m_g_trust", kind = "main", arc = "guild", band = 4, title = "The Master's Trust",
 	text = "The guild master asks your opinion before the meeting, not during it.",
-	goals = { G("favour", nil, 90, "Reach 90 favour with your guild") }, open = { after = { "m_g_favour" } },
+	goals = { G("favour", nil, 90, "Reach 90 favor with your guild") }, open = { after = { "m_g_favour" } },
 	reward = { perk = "perk_guild_letter", houseRep = 10 } })
 Q({ id = "m_g_vice", kind = "main", arc = "guild", band = 5, title = "Vice Master",
 	text = "Second chair of a whole guild. The first chair is somebody else's to fill.",
@@ -384,13 +384,13 @@ Q({ id = "m_g_vice", kind = "main", arc = "guild", band = 5, title = "Vice Maste
 Q({ id = "m_f_local", kind = "main", arc = "fame", band = 2, title = "A Local Name",
 	text = "Save a few people and the corner shop starts giving you a discount.",
 	goals = { G("saved", nil, 3, "Save people at three incidents") }, open = { age = 16 },
-	reward = { title = "Neighbourhood Hunter", houseRep = 5 } })
+	reward = { title = "Neighborhood Hunter", houseRep = 5 } })
 Q({ id = "m_f_news", kind = "main", arc = "fame", band = 3, title = "On the Evening News",
 	text = "The same news you watched as a child, with your name in it.",
 	goals = { G("saved", nil, 8, "Save people at eight incidents"), G("rank", nil, 3, "Be C-rank or above") }, open = { after = { "m_f_local" }, rank = 2 },
 	reward = { wearable = "jr_press_scarf", houseRep = 10 } })
 Q({ id = "m_f_country", kind = "main", arc = "fame", band = 5, title = "A Name the Country Knows",
-	text = "Taxi drivers recognise you. Your mother has started a scrapbook. It's getting heavy.",
+	text = "Taxi drivers recognize you. Your mother has started a scrapbook. It's getting heavy.",
 	goals = { G("saved", nil, 18, "Save people at eighteen incidents"), G("clearsUp", 4, 10, "Clear ten Gates of B-rank or above") }, open = { after = { "m_f_news" }, rank = 4 },
 	reward = { weapon = { "jr_daybreak_scepter", 2 }, title = "Known Nationwide", houseRep = 25 } })
 Q({ id = "m_f_legend", kind = "main", arc = "fame", band = 6, title = "Living Legend",
@@ -407,10 +407,10 @@ local CRISES = {
 		text = "A Gate in the industrial port has broken, and what came out is a tide of iron-shelled beetles rolling inland. The line is being drawn at the ring road.",
 		reward = { relic = "iron_carapace", houseRep = 20, money = 180 }, bonus = { weapon = { "jr_irontide_rampart", 2 } } },
 	{ id = "tidewall", name = "The Tidewall Flood", rank = 5, minRank = 4, gateYear = 6, after = "irontide",
-		text = "A flood Gate is pouring seawater into a harbour town faster than it can drain, and something with wings is nesting above it. The town needs eleven hours to get out.",
+		text = "A flood Gate is pouring seawater into a harbor town faster than it can drain, and something with wings is nesting above it. The town needs eleven hours to get out.",
 		reward = { relic = "tide_shell", houseRep = 25, money = 220 }, bonus = { weapon = { "jr_tidewall_trident", 2 } } },
 	{ id = "lamplight", name = "The Lamplight Siege", rank = 6, minRank = 5, gateYear = 7, after = "tidewall",
-		text = "An S-rank Gate has opened over a city's power station, and every light within forty kilometres has gone out. The dead are walking in the dark. The national strike teams are on their way; the city needs people to hold until they arrive.",
+		text = "An S-rank Gate has opened over a city's power station, and every light within forty kilometers has gone out. The dead are walking in the dark. The national strike teams are on their way; the city needs people to hold until they arrive.",
 		reward = { relic = "lamp_wick", houseRep = 35, money = 900 }, bonus = { weapon = { "jr_lamplight_vessel", 3 } } },
 	{ id = "glasswood", name = "The Glasswood Bloom", rank = 6, minRank = 5, gateYear = 8, after = "lamplight",
 		text = "A forest Gate is spreading. Every tree it touches turns to glass, and something old and scaled is circling over the canopy. The Association has drawn a line on the map and asked who will stand on it.",
@@ -433,7 +433,7 @@ for _, c in CRISES do
 end
 
 -- ══ WITHOUT A LICENCE (a life that never awakens) ════════════════════════════════════════
-Q({ id = "m_c_life", kind = "main", arc = "civilian", band = 1, title = "A Life Without a Licence",
+Q({ id = "m_c_life", kind = "main", arc = "civilian", band = 1, title = "A Life Without a License",
 	text = "Most people never awaken. The Gates are still their world too. Make a life in it.",
 	goals = { G("age", nil, 27, "Turn 27 without awakening") }, open = { civilian = true, age = 26 },
 	reward = { stats = { willpower = 3 }, codex = { "lx_jr_civilian" } } })
@@ -442,7 +442,7 @@ Q({ id = "m_c_warden", kind = "main", arc = "civilian", band = 2, title = "Evacu
 	goals = { G("witnessed", nil, 8, "Be there for eight Gate incidents") }, open = { civilian = true, after = { "m_c_life" } },
 	reward = { wearable = "jr_warden_belt", stats = { charisma = 2 } } })
 Q({ id = "m_c_hero", kind = "main", arc = "civilian", band = 3, title = "Civilian Hero",
-	text = "No licence, no weapon, no Mana. Just you, going back in for someone.",
+	text = "No license, no weapon, no Mana. Just you, going back in for someone.",
 	goals = { G("saved", nil, 3, "Save people at three incidents") }, open = { civilian = true, after = { "m_c_life" } },
 	reward = { title = "Civilian Hero", houseRep = 10, weapon = { "jr_wardens_lamp", 1 } } })
 Q({ id = "m_c_trade", kind = "main", arc = "civilian", band = 2, title = "Gate-Side Trade",
@@ -466,7 +466,7 @@ Q({ id = "m_tw_teach", kind = "main", arc = "twilight", band = 7, title = "Teach
 Q({ id = "m_tw_hang", kind = "main", arc = "twilight", band = 7, title = "Hang Up the Blade",
 	text = "One last look at the weapon rack. The Association sends a plaque.",
 	goals = { G("age", nil, 58, "Turn 58"), G("clears", 0, 25, "Clear 25 Gates in all") }, open = { licensed = true, age = 50 },
-	reward = { title = "Retired with Honours", houseRep = 15 } })
+	reward = { title = "Retired with Honors", houseRep = 15 } })
 Q({ id = "m_tw_elder", kind = "main", arc = "twilight", band = 7, title = "Elder of the House",
 	text = "The family comes to you with its arguments now. You've learned to listen first.",
 	goals = { G("age", nil, 70, "Turn 70") }, open = { age = 60 },
@@ -480,7 +480,7 @@ Q({ id = "m_tw_winters", kind = "main", arc = "twilight", band = 7, title = "Nin
 	goals = { G("age", nil, 90, "Turn 90") }, open = { age = 80 },
 	reward = { wearable = "jr_elders_shawl", houseRep = 25 } })
 Q({ id = "m_tw_banner", kind = "main", arc = "twilight", band = 7, title = "Raise the House Banner",
-	text = "Your house's colours have been on raids, on the news and on a plaque. Have a banner made.",
+	text = "Your house's colors have been on raids, on the news and on a plaque. Have a banner made.",
 	goals = { G("houseRep", nil, 80, "Earn 80 house renown in this life") }, open = { age = 25 },
 	reward = { wearable = "jr_house_banner", perk = "perk_known_name" } })
 
@@ -551,7 +551,7 @@ for _, t in THEMES do
 		goals = { G("theme", id, 2, "Clear two Gates of this kind") }, open = { licensed = true },
 		reward = { mats = { crystals = 25 }, favourTheme = id } })
 	Q({ id = "s_th_" .. id .. "_2", kind = "side", arc = "themes", band = 4, title = name .. ": Specialist",
-		text = "Guilds that specialise in these Gates ask for you by name.",
+		text = "Guilds that specialize in these Gates ask for you by name.",
 		goals = { G("theme", id, 8, "Clear eight Gates of this kind") }, open = { after = { "s_th_" .. id .. "_1" } },
 		reward = { title = title, money = 25, favourTheme = id } })
 end
@@ -578,7 +578,7 @@ Q({ id = "s_pl_move", kind = "side", arc = "places", band = 1, title = "New Stre
 	text = "Live somewhere you weren't born.", goals = { G("districts", nil, 2, "Live in two districts") }, open = { age = 18 },
 	reward = { stats = { luck = 2 } } })
 Q({ id = "s_pl_four", kind = "side", arc = "places", band = 3, title = "Pins on the Map",
-	text = "Four districts, four sets of Gates, four favourite noodle places.", goals = { G("districts", nil, 4, "Live in four districts") }, open = { after = { "s_pl_move" } },
+	text = "Four districts, four sets of Gates, four favorite noodle places.", goals = { G("districts", nil, 4, "Live in four districts") }, open = { after = { "s_pl_move" } },
 	reward = { stats = { luck = 2, intelligence = 2 }, money = 5 } })
 Q({ id = "s_pl_abroad", kind = "side", arc = "places", band = 3, title = "Gates Abroad",
 	text = "Every country measures its Gates a little differently. Live in another one.", goals = { G("countries", nil, 2, "Live in two countries") }, open = { age = 18 },
@@ -598,7 +598,7 @@ Q({ id = "s_w_loot1", kind = "side", arc = "arms", band = 1, title = "Spoils", t
 Q({ id = "s_w_loot10", kind = "side", arc = "arms", band = 2, title = "A Rack of Blades", text = "The stash is getting crowded.",
 	goals = { G("loot", nil, 10, "Bring ten weapons out of Gates") }, open = { after = { "s_w_loot1" } }, reward = { money = 6, mats = { crystals = 30 } } })
 Q({ id = "s_w_loot40", kind = "side", arc = "arms", band = 4, title = "The Armory", text = "Forty weapons out of the Gates. Brokers call you first.",
-	goals = { G("loot", nil, 40, "Bring forty weapons out of Gates") }, open = { after = { "s_w_loot10" } }, reward = { money = 40, title = "Armourer" } })
+	goals = { G("loot", nil, 40, "Bring forty weapons out of Gates") }, open = { after = { "s_w_loot10" } }, reward = { money = 40, title = "Armorer" } })
 Q({ id = "s_w_shiny1", kind = "side", arc = "arms", band = 2, title = "It Shimmers", text = "About one weapon in sixty comes out with the mana soaked right into it.",
 	goals = { G("shiny", nil, 1, "Find a Shiny weapon") }, open = { licensed = true }, reward = { stats = { luck = 3 }, title = "Lucky Find" } })
 Q({ id = "s_w_shiny3", kind = "side", arc = "arms", band = 4, title = "Three Shimmers", text = "Lightning keeps striking. The brokers think you know something.",
@@ -627,7 +627,7 @@ Q({ id = "s_g_city1", kind = "side", arc = "gates", band = 1, title = "A Gate in
 	goals = { G("city", nil, 1, "Be there when a Gate opens in your city") }, open = { age = 10 }, reward = { stats = { willpower = 1 } } })
 Q({ id = "s_g_city6", kind = "side", arc = "gates", band = 3, title = "First on the Scene", text = "Six Gates in your own streets. The local station has your number.",
 	goals = { G("city", nil, 6, "Be there for six Gates in your city") }, open = { after = { "s_g_city1" } }, reward = { houseRep = 5, money = 5 } })
-Q({ id = "s_g_raids25", kind = "side", arc = "gates", band = 3, title = "Regular on the Roster", text = "The examiners stop checking your licence. They just wave.",
+Q({ id = "s_g_raids25", kind = "side", arc = "gates", band = 3, title = "Regular on the Roster", text = "The examiners stop checking your license. They just wave.",
 	goals = { G("raids", nil, 25, "Go on 25 raids") }, open = { after = { "m_l_roster" } }, reward = { money = 15, stats = { vitality = 6 } } })
 Q({ id = "s_g_raids60", kind = "side", arc = "gates", band = 5, title = "Sixty Gates Deep", text = "Sixty raids. You can tell what a Gate is from the smell of the air in front of it.",
 	goals = { G("raids", nil, 60, "Go on 60 raids") }, open = { after = { "s_g_raids25" } }, reward = { money = 60, title = "Old Hand" } })
@@ -666,7 +666,7 @@ for i, n in { 5, 20, 50, 100 } do
 end
 Q({ id = "s_b_kinds8", kind = "side", arc = "bosses", band = 3, title = "Know Your Enemy", text = "Eight different bosses. Every one fought a different way.",
 	goals = { G("bossKinds", nil, 8, "Beat eight different bosses") }, open = { licensed = true }, reward = { stats = { intelligence = 3 }, codex = { "lx_jr_bosses" } } })
-Q({ id = "s_b_kinds20", kind = "side", arc = "bosses", band = 5, title = "The Bestiary's Favourite", text = "Twenty kinds of boss. The Archive has started asking you to check its drawings.",
+Q({ id = "s_b_kinds20", kind = "side", arc = "bosses", band = 5, title = "The Bestiary's Favorite", text = "Twenty kinds of boss. The Archive has started asking you to check its drawings.",
 	goals = { G("bossKinds", nil, 20, "Beat twenty different bosses") }, open = { after = { "s_b_kinds8" } }, reward = { houseRep = 15, title = "Bestiary Hunter" } })
 
 -- ══ RIVALS AND AUCTIONS (the guilds' Gate-rights auctions) ═══════════════════════════════
@@ -760,14 +760,14 @@ local LIFE = {
 	{ "clerk", 1, "The Branch's Thanks", "Intern at the Association's desk and catch the mistake nobody else saw.", "ac_clerk_done", "Finish an Association internship", { age = 18 }, { stats = { intelligence = 2 }, title = "Desk Legend" } },
 	{ "intern", 1, "From Intern to Staff", "Intern at a guild, sit in on its briefings, and earn a real place.", "ac_gintern_done", "Finish a guild internship", { age = 18 }, { money = 2, title = "Guild Staffer" } },
 	{ "rescue", 1, "The Orange Armband", "Help run your street's break drills, then pass the evacuation team's course.", "ac_rescue", "Earn the evacuation team's armband", { age = 16 }, { stats = { vitality = 6 }, title = "Orange Armband" } },
-	{ "stall", 2, "Street Food Star", "Cook until the neighbours ask for more, then open a stall of your own.", "ac_stall", "Open your own food stall", { age = 16 }, { money = 2, title = "Street Cook" } },
+	{ "stall", 2, "Street Food Star", "Cook until the neighbors ask for more, then open a stall of your own.", "ac_stall", "Open your own food stall", { age = 16 }, { money = 2, title = "Street Cook" } },
 	{ "comic", 2, "In Print", "Post a webcomic until it has readers, then print it as a real book.", "ac_comic_book", "Print your comic as a book", { age = 14 }, { stats = { intelligence = 1, charisma = 1 }, title = "Published Artist" } },
 	{ "gig", 2, "On the Poster", "Learn guitar, busk until people stop to listen, then play a real gig.", "ac_gig_done", "Play a gig", { age = 16 }, { stats = { charisma = 2 }, title = "Headliner" } },
 	{ "stream", 2, "Twelve Hours Live", "Grow a stream from twelve viewers to a milestone stream.", "ac_stream_big", "Run a milestone stream", { age = 14 }, { money = 2, title = "Streamer" } },
-	{ "marathon", 2, "Forty-Two Kilometres", "Run a 5K, then a half marathon, then the full distance.", "ac_marathon", "Finish a marathon", { age = 14 }, { stats = { vitality = 8 }, title = "Marathoner" } },
+	{ "marathon", 2, "Forty-Two Kilometers", "Run a 5K, then a half marathon, then the full distance.", "ac_marathon", "Finish a marathon", { age = 14 }, { stats = { vitality = 8 }, title = "Marathoner" } },
 	{ "pet", 2, "Best in Show", "Bring a pet home, teach it a trick, and win a ribbon at a pet show.", "ac_pet_show", "Win a pet show ribbon", { age = 10 }, { stats = { luck = 1 }, title = "Best in Show" } },
 	{ "mentor", 2, "A Rookie of Your Own", "Take a new E-rank under your wing and see them through their first Gate.", "ac_mentor_done", "See your rookie through their first raid", { licensed = true }, { stats = { charisma = 2 }, title = "Rookie Whisperer" } },
-	{ "charity", 3, "The Gala's Circlet", "Raid for charity, then accept the shelters' thanks at their gala.", "ac_charity_done", "Be honoured at the charity gala", { licensed = true }, { stats = { charisma = 2 }, title = "Benefactor" } },
+	{ "charity", 3, "The Gala's Circlet", "Raid for charity, then accept the shelters' thanks at their gala.", "ac_charity_done", "Be honored at the charity gala", { licensed = true }, { stats = { charisma = 2 }, title = "Benefactor" } },
 	{ "endorse", 3, "Face of the Brand", "Give interviews, go on TV, and sign an endorsement.", "ac_endorse", "Sign an endorsement deal", { licensed = true }, { money = 5, title = "Brand Ambassador" } },
 	{ "instructor", 4, "Head of Field Training", "Teach at the Hunter academy, then lead its field training.", "ac_instructor", "Become the academy's head instructor", { licensed = true, rank = 3 }, { stats = { intelligence = 2 }, title = "Head Instructor" } },
 	{ "memoir", 7, "My Life, In Print", "Write your memoirs, then get them published.", "ac_memoir_out", "Publish your memoirs", { age = 50 }, { stats = { intelligence = 1, charisma = 1 }, title = "Memoirist" } },

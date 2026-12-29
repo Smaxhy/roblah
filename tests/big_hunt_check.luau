@@ -41,7 +41,7 @@ Rig.run("big_hunt_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun", 
 	check(rj and rj.ok and rj.hunt.mine == true and rj.hunt.signed == 1, "Hana signs up", rj and rj.error)
 	check(jun.call("hwHunt", { op = "join" }).ok and ari.call("hwHunt", { op = "join" }).ok, "Jun and Ari (E-rank) sign up too")
 	local rm = min.call("hwHunt", { op = "join" })
-	check(rm and rm.ok == false and string.find(tostring(rm.error), "licensed", 1, true), "someone with no licence can't", rm and rm.error)
+	check(rm and rm.ok == false and string.find(tostring(rm.error), "licensed", 1, true), "someone with no license can't", rm and rm.error)
 	local rl = jun.call("hwHunt", { op = "leave" })
 	check(rl and rl.ok and rl.hunt.signed == 2, "Jun takes his name off again")
 	jun.call("hwHunt", { op = "join" })

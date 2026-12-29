@@ -68,7 +68,7 @@ add(K.story("npc_haesol_gam", {
 -- ── Onyu Gyeong: let them in ──────────────────────────────────────────────────
 add(K.story("npc_onyu_gyeong", {
 	{ key = "1", title = "Stock-Take",
-		text = "<N> has an accounts exam on Friday and a stock-take tonight. The textbook's open on the crisps. At four a raid team comes in, six of them, dusty, wanting hot water and somewhere to sit that isn't a kerb.",
+		text = "<N> has an accounts exam on Friday and a stock-take tonight. The textbook's open on the crisps. At four a raid team comes in, six of them, dusty, wanting hot water and somewhere to sit that isn't a curb.",
 		choices = {
 			{ label = "Count the stock so <N> can study", result = { close = true, intelligence = 1, setFlags = { "@stock" }, next = "2", log = "Nine hundred items. The raid team helped, though nobody asked: an A-rank did the freezer. <N> passed, with a mark that made the boss blink." } },
 			{ label = "Quiz <N> between customers", result = { close = true, next = "2", log = "Debits on the left. You learned that. So did the raid team, who began answering before <N> could. <N> passed. So, probably, would the tanker." } },
@@ -214,7 +214,7 @@ add(K.story("npc_yeji_seonu", {
 			{ label = "Hold the queue for her a minute", result = { charisma = 1, next = "2", log = "Not one of them grumbled. A B-rank at the back said, 'She sent me a card when nobody else did. She can have ten minutes.'" } },
 		} },
 	{ key = "2", title = "Not in the Rules",
-		text = "A new supervisor has found the cards. 'Personal post, in work time, to four hundred licence-holders. It isn't in the rules.' He wants it stopped by Friday. <N> has gone very quiet and very neat. 'He's right. It isn't.'",
+		text = "A new supervisor has found the cards. 'Personal post, in work time, to four hundred license-holders. It isn't in the rules.' He wants it stopped by Friday. <N> has gone very quiet and very neat. 'He's right. It isn't.'",
 		choices = {
 			{ label = "Get the Hunters to speak up", clash = chk("charisma", 2, 6, 3, "Four hundred Hunters and a petition"),
 				win = { close = true, charisma = 2, next = "3", log = "Three hundred and twelve names by Thursday, and one A-rank who asked to see the supervisor himself. The cards are 'a pilot scheme' now. She gets a stamp budget." },
@@ -222,7 +222,7 @@ add(K.story("npc_yeji_seonu", {
 			{ label = "Offer to pay for the stamps", result = { money = -2, next = "3", log = "'It's not the money.' But she took it, and bought the nice stamps, the ones with birds. A supervisor can't stop a kitchen table." } },
 		} },
 	{ key = "3", title = "Ran Out in March",
-		text = "A Hunter on <N>'s list hasn't renewed. C-rank, a tanker, birthday the fourteenth. His licence ran out in March. No form. Nothing. She's rung twice. 'It's not my job,' she says. She's got her coat on.",
+		text = "A Hunter on <N>'s list hasn't renewed. C-rank, a tanker, birthday the fourteenth. His license ran out in March. No form. Nothing. She's rung twice. 'It's not my job,' she says. She's got her coat on.",
 		choices = {
 			{ label = "Go round with her", result = { close = true, setFlags = { "@visit" }, next = "4", log = "He opened the door in a dressing gown: thin, and three months into not leaving the flat. He'd lost his team. She'd brought the form, and a cake. She left the cake. The form could wait." } },
 			{ label = "Tell her to send someone official", result = { next = "4", log = "A welfare request. It took nine days. He was all right: shut in, and sad. 'Nine days. I could've walked it in twenty minutes.' She walks it herself now." } },
@@ -311,13 +311,13 @@ add(K.story("npc_malgeum_yu", {
 	{ key = "1", title = "Four Minutes",
 		text = "<N> can set up in four minutes: gas, broth, skewers, sign. She's timing you. 'Tape goes up, you've ten minutes before the news vans. First cart gets the reporters. Reporters eat like wolves.' A siren, three streets off. She throws you an apron.",
 		choices = {
-			{ label = "Push the cart", clash = chk("strength", 2, 5, 3, "A loaded cart and a kerb"),
-				win = { close = true, strength = 1, money = { 1, 2 }, next = "2", log = "Three streets in two minutes, broth and all. First cart at the tape. Sold out by nine. She paid you in coins and fish cakes. 'Not bad. You're slow on the kerbs.'" },
-				lose = { next = "2", log = "You hit a kerb. Half the broth went down a drain. She looked at the drain. She looked at you. 'That's coming out of your fish cakes.' It did." } },
+			{ label = "Push the cart", clash = chk("strength", 2, 5, 3, "A loaded cart and a curb"),
+				win = { close = true, strength = 1, money = { 1, 2 }, next = "2", log = "Three streets in two minutes, broth and all. First cart at the tape. Sold out by nine. She paid you in coins and fish cakes. 'Not bad. You're slow on the curbs.'" },
+				lose = { next = "2", log = "You hit a curb. Half the broth went down a drain. She looked at the drain. She looked at you. 'That's coming out of your fish cakes.' It did." } },
 			{ label = "Carry the gas; let her push", result = { next = "2", log = "Second cart there. 'Second's no good. Second sells rice cakes to pigeons.' But she fed you." } },
 		} },
 	{ key = "2", title = "The Queue's Better Here", tags = { "people", "story", "danger" },
-		text = "<N> has set up inside the tape. 'The queue's better here.' It is: a raid team, coming out starving. It's also forty metres from an open Gate. A guard is walking over. So is something small with too many teeth, from the other side, following the smell.",
+		text = "<N> has set up inside the tape. 'The queue's better here.' It is: a raid team, coming out starving. It's also forty meters from an open Gate. A guard is walking over. So is something small with too many teeth, from the other side, following the smell.",
 		choices = {
 			{ label = "Get her and the cart out", clash = chk("agility", 2, 6, 3, "A hot cart, a guard and a hungry thing"),
 				win = { close = true, agility = 1, setFlags = { "@out" }, next = "3", log = "You grabbed the handle and ran, cart, gas and all. The thing got one skewer, and then a hungry tanker got it. Behind the tape <N> was white. 'That was stupid. Don't tell the others.'" },
@@ -330,7 +330,7 @@ add(K.story("npc_malgeum_yu", {
 			{ label = "Say: pay them properly, or don't", clash = chk("charisma", 2, 6, 3, "<N> and a paper bag of sums"),
 				win = { close = true, charisma = 1, next = "4", log = "She argued for an hour. Then she did the sums again, with wages in. It still worked, only slower. Three carts, three kids, a fair cut. 'I'll be rich later. Fine.'" },
 				lose = { next = "4", log = "'Fish cakes ARE proper.' Two of the kids left in a month. The third stayed, because he liked her. She noticed which one stayed. She pays him now." } },
-			{ label = "Offer to run the second cart yourself", result = { money = { 2, 4 }, next = "4", log = "A season on the wet pitch by the east Gates. You learned what a queue's worth and what a kerb costs. She took sixty percent and called it generous." } },
+			{ label = "Offer to run the second cart yourself", result = { money = { 2, 4 }, next = "4", log = "A season on the wet pitch by the east Gates. You learned what a queue's worth and what a curb costs. She took sixty percent and called it generous." } },
 		} },
 	{ key = "4", title = "The Permit Man",
 		text = "The permit man is at <N>'s cart with his book. He's chased her for six years. Today he isn't writing. 'Council's new scheme. Licensed food at cordons. Behind the tape. One pitch a site. They asked who knew the trade.' He coughs. 'I said you.'",
@@ -356,7 +356,7 @@ add(K.story("npc_eunsol_tan", {
 		choices = {
 			{ label = "Ring it in; get the laundry cleared", clash = chk("charisma", 2, 6, 3, "A dispatcher who's never heard of an index"),
 				win = { close = true, charisma = 1, next = "3", log = "You said 'now' four times. The laundry was empty when it opened: nine staff on the pavement, holding irons. The dispatcher rang back to ask how you'd known. <N> hid behind the flask." },
-				lose = { next = "3", log = "The dispatcher took it for a prank. So <N>, who doesn't raise her voice in her own library, ran over the road and shouted the laundry empty. All nine. Then she sat on the kerb." } },
+				lose = { next = "3", log = "The dispatcher took it for a prank. So <N>, who doesn't raise her voice in her own library, ran over the road and shouted the laundry empty. All nine. Then she sat on the curb." } },
 			{ label = "Tell her to go in and warn them", result = { next = "3", log = "'Me?' But she went, carrier bag and all, and said 'Excuse me' three times before anyone heard. They all came out. 'I spoke up,' she said after, amazed. 'It worked.'" } },
 		} },
 	{ key = "3", title = "For Assessment",

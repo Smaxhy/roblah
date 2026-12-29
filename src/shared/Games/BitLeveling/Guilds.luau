@@ -459,7 +459,7 @@ function G.claim(sim: any, life: any, inc: any, district: any, far: boolean?)
 		if Rng.chance(gd, math.min(0.95, p)) then
 			inc.auction = true
 			setOwner(inc, nil)
-			inc.guild = "the licence auction's winner"
+			inc.guild = "the license auction's winner"
 			return
 		end
 	end
@@ -551,7 +551,7 @@ function G.ownerLine(inc: any): string
 	elseif inc.ownerName then
 		return string.format("Held by %s. Its team goes in in %d %s, if nobody has cleared it.", inc.ownerName, G.raidIn(inc), if G.raidIn(inc) == 1 then "day" else "days")
 	elseif inc.auction then
-		return "The licence is up for auction at the Association."
+		return "The license is up for auction at the Association."
 	end
 	return "Association roster (unclaimed)."
 end
@@ -581,13 +581,13 @@ function G.access(sim: any, life: any, inc: any): any
 		return { ok = false, route = "none", label = "Civilian", how = "Only licensed Hunters go into Gates. Keep clear of the cordon." }
 	end
 	if not life.flags.licensed then
-		return { ok = false, route = "none", label = "Unregistered", how = "Press GET MY LICENCE on your life screen first. It's free, and there's no exam." }
+		return { ok = false, route = "none", label = "Unregistered", how = "Press GET MY LICENSE on your life screen first. It's free, and there's no exam." }
 	end
 	if inc.broke or inc.breakOut then
 		return { ok = true, route = "emergency", label = "Emergency call", how = "It broke: the Association's emergency call goes to every Hunter in range." }
 	end
 	if gd.licences[key] or inc.owner == "own" or (inc.owner == "player" and inc.holder == life.id) then
-		return { ok = true, route = "licence", label = "Your licence", how = "You hold the licence: you lead the raid, and your team can come in with you." }
+		return { ok = true, route = "licence", label = "Your license", how = "You hold the licence: you lead the raid, and your team can come in with you." }
 	end
 	local c = gd.contracts[key]
 	if c then
@@ -599,12 +599,12 @@ function G.access(sim: any, life: any, inc: any): any
 	end
 	if inc.owner and inc.owner == gd.guild then
 		if G.onStrikeList(sim, life, inc) then
-			return { ok = true, route = "guild", label = "Your guild's Gate", how = "Your guild holds the licence, and you're on the strike list." }
+			return { ok = true, route = "guild", label = "Your guild's Gate", how = "Your guild holds the license, and you're on the strike list." }
 		end
 		if (inc.readRank or 1) <= prank then
-			return { ok = true, route = "guild", label = "Your guild's Gate", how = "Your guild holds the licence, and it reads no higher than your own: you go in at the back, with the reserves." }
+			return { ok = true, route = "guild", label = "Your guild's Gate", how = "Your guild holds the license, and it reads no higher than your own: you go in at the back, with the reserves." }
 		end
-		return { ok = false, route = "guild", label = "Your guild's Gate", how = "Your guild holds the licence, but it reads above your rank and you're not on the strike list: reach Strike Team, or earn the guild's favour (ask for a place on the strike list)." }
+		return { ok = false, route = "guild", label = "Your guild's Gate", how = "Your guild holds the license, but it reads above your rank and you're not on the strike list: reach Strike Team, or earn the guild's favor (ask for a place on the strike list)." }
 	end
 	if inc.auction and not inc.owner then
 		return { ok = false, route = "auction", label = "At auction", how = "The Association is auctioning the licence: bid for it on the auction board. The winner and their team go in." }
@@ -624,7 +624,7 @@ function G.access(sim: any, life: any, inc: any): any
 			local why = if tie == "friend" then " (less, for a friend of your guild)" elseif tie == "rival" then " (more, for a rival of your guild)" else ""
 			return { ok = true, route = "paid", fee = fee, tie = tie, label = "Held by " .. name, how = cap(string.format("%s holds this Gate. Its fee is %s%s, taken only if you clear it. You keep the rest, and everything you find.", tostring(inc.ownerName or name), cash(fee), why)) }
 		end
-		return { ok = false, route = "owned", label = "Held by " .. name, how = cap(string.format("%s holds this Gate, and it reads two or more ranks above your licence. Join %s, or win the next licence at auction.", tostring(inc.ownerName or name), tostring(name))) }
+		return { ok = false, route = "owned", label = "Held by " .. name, how = cap(string.format("%s holds this Gate, and it reads two or more ranks above your license. Join %s, or win the next license at auction.", tostring(inc.ownerName or name), tostring(name))) }
 	end
 	local r = inc.readRank or 1
 	if r > prank + 1 then
@@ -667,7 +667,7 @@ G.SETTINGS = {
 	{ id = "guild", name = "Your guild's Gates" },
 	{ id = "roster", name = "Roster Gates you can sign" },
 	{ id = "contract", name = "Guild contracts" },
-	{ id = "auction", name = "Licence auctions" },
+	{ id = "auction", name = "License auctions" },
 	{ id = "warn", name = "Red Gates and breaks" },
 	{ id = "other", name = "Other guilds' Gates" },
 	{ id = "war", name = "Rivals who want a war" },
@@ -705,8 +705,8 @@ local function gateAlert(kind: string, inc: any, acc: any): any
 		title = string.format("ROSTER · %s · %s", rw, inc.city or "?")
 		text = string.format("%s Gate on the Association roster near you, at %s: sign up.", rw, where(inc))
 	elseif kind == "licence" then
-		title = string.format("YOUR LICENCE · %s · %s", rw, inc.city or "?")
-		text = string.format("The licence for %s is yours. Lead the raid when you're ready.", where(inc))
+		title = string.format("YOUR LICENSE · %s · %s", rw, inc.city or "?")
+		text = string.format("The license for %s is yours. Lead the raid when you're ready.", where(inc))
 		tone = "good"
 	elseif kind == "red" then
 		title = "RED GATE WARNING · " .. tostring(inc.city or "?")
@@ -718,7 +718,7 @@ local function gateAlert(kind: string, inc: any, acc: any): any
 		tone = "danger"
 	elseif kind == "auction" then
 		title = string.format("AUCTION · %s · %s", rw, inc.city or "?")
-		text = string.format("The Association is auctioning the licence for the Gate at %s%s.", where(inc), if inc.odd then " (an unusual reading)" else "")
+		text = string.format("The Association is auctioning the license for the Gate at %s%s.", where(inc), if inc.odd then " (an unusual reading)" else "")
 		action = "bid"
 	elseif kind == "owned" then
 		title = string.format("GATE ALERT · %s · %s", rw, inc.city or "?")
@@ -1147,7 +1147,7 @@ end
 -- (every line is a rule of this file or of GuildPeople: what a place opens, never a promise)
 G.GIVES = {
 	{ "One of its people comes with you when you ask", "Its Gates: no fee once the team takes you" },
-	{ "Two of its people come when you ask", "With 40 favour, its Gates your rank can take" },
+	{ "Two of its people come when you ask", "With 40 favor, its Gates your rank can take" },
 	{ "Every Gate it holds, and no fee", "Its strikers come when you ask" },
 	{ "Its officers come when you ask", "Its vice master's chair is next" },
 	{ "Its master comes into a Gate with you" },
@@ -1174,7 +1174,7 @@ function G.rise(sim: any, life: any): any?
 	if gd.rose == life.year then
 		out.ok, out.why = false, "You rose this year already. Ask again next year."
 	elseif (gd.favour or 0) < need then
-		out.ok, out.why = false, string.format("%d more favour. Clear Gates with the guild, and stay with it.", need - (gd.favour or 0))
+		out.ok, out.why = false, string.format("%d more favor. Clear Gates with the guild, and stay with it.", need - (gd.favour or 0))
 	elseif chair and (gd.loyalty or 0) < G.CHAIR_LOYALTY then
 		out.ok, out.why = false, string.format("%d more loyalty. Every year with the guild counts.", G.CHAIR_LOYALTY - (gd.loyalty or 0))
 	elseif chair and life.age < G.CHAIR_AGE then
@@ -1234,7 +1234,7 @@ function G.favourLine(sim: any, life: any, n: number): string
 	if not def then
 		return ""
 	end
-	local up, line = G.rise(sim, life), string.format("%+d favour with %s.", n, def.short)
+	local up, line = G.rise(sim, life), string.format("%+d favor with %s.", n, def.short)
 	if up and up.ok then
 		line ..= string.format(" Ask its master: you can be %s.", up.title)
 	elseif up and up.favour < up.need then
@@ -1523,10 +1523,10 @@ function G.offerView(sim: any, life: any): any?
 		table.insert(perks, "A share of the bonus pool")
 		table.insert(perks, "A training camp every year")
 	elseif def.tier == "major" then
-		table.insert(perks, "A-rank licences and the strike teams for them")
+		table.insert(perks, "A-rank licenses and the strike teams for them")
 		table.insert(perks, "Sponsors, and the evening news")
 	else
-		table.insert(perks, "The biggest licences in the country")
+		table.insert(perks, "The biggest licenses in the country")
 		if (def.sRanks or 0) > 0 then
 			table.insert(perks, if def.sRanks == 1 then "An S-rank Hunter on its books" else string.format("%d S-rank Hunters on its books", def.sRanks))
 		end
@@ -1762,14 +1762,14 @@ local function settle(sim: any, life: any, lot: any, extra: any)
 		count(gd, "won")
 		local acc = G.access(sim, life, inc)
 		G.addAlert(life, {
-			kind = "licence", title = string.format("LICENCE WON · %s · %s", rw, tostring(lot.city)),
-			text = string.format("You won the licence for the Gate at %s for %s. Lead the raid when you're ready.", tostring(lot.place), cash(lot.paid)),
+			kind = "licence", title = string.format("LICENSE WON · %s · %s", rw, tostring(lot.city)),
+			text = string.format("You won the license for the Gate at %s for %s. Lead the raid when you're ready.", tostring(lot.place), cash(lot.paid)),
 			tone = "good", action = "raid", access = acc, inc = inc, rank = lot.rank, gateKind = inc.kind, owner = "you",
 		})
-		table.insert(extra, { kind = "system", tone = "good", text = string.format("AUCTION: you won the licence for the %s Gate at %s (%s).", rw, tostring(lot.place), cash(lot.paid)) })
-		sim:news(life, string.format("%s won a Gate licence at auction.", life.first))
+		table.insert(extra, { kind = "system", tone = "good", text = string.format("AUCTION: you won the license for the %s Gate at %s (%s).", rw, tostring(lot.place), cash(lot.paid)) })
+		sim:news(life, string.format("%s won a Gate license at auction.", life.first))
 		if life.gw then
-			table.insert(life.gw.news, { year = life.year, age = life.age, tag = "local", tone = "good", text = string.format("Auction: a %s Gate's licence at %s goes to %s %s for %s.", rw, tostring(lot.place), life.first, life.last, cash(lot.paid)) })
+			table.insert(life.gw.news, { year = life.year, age = life.age, tag = "local", tone = "good", text = string.format("Auction: a %s Gate's license at %s goes to %s %s for %s.", rw, tostring(lot.place), life.first, life.last, cash(lot.paid)) })
 		end
 	else
 		refund(life, lot, nil, extra)
@@ -1781,14 +1781,14 @@ local function settle(sim: any, life: any, lot: any, extra: any)
 			inc.guild = g.name
 			count(gd, "npc_won")
 			if (lot.mineEver or 0) > 0 then
-				G.addAlert(life, { kind = "lost", title = "AUCTION LOST · " .. rw, text = string.format("%s won the licence for the Gate at %s, at %s.", g.name, tostring(lot.place), cash(lot.price)), tone = "plain", action = "none", rank = lot.rank, owner = g.name })
+				G.addAlert(life, { kind = "lost", title = "AUCTION LOST · " .. rw, text = string.format("%s won the license for the Gate at %s, at %s.", g.name, tostring(lot.place), cash(lot.price)), tone = "plain", action = "none", rank = lot.rank, owner = g.name })
 			end
 		else
 			inc.guild = "an Association roster party"
 			count(gd, "unsold")
 		end
 		if life.gw and hw then
-			local text = if g then string.format("Auction: %s won the licence for the %s Gate at %s, %s, for %s.", g.name, rw, tostring(lot.place), tostring(lot.city), cash(lot.price)) else string.format("Nobody met the reserve for the %s Gate at %s: it goes on the Association's roster.", rw, tostring(lot.place))
+			local text = if g then string.format("Auction: %s won the license for the %s Gate at %s, %s, for %s.", g.name, rw, tostring(lot.place), tostring(lot.city), cash(lot.price)) else string.format("Nobody met the reserve for the %s Gate at %s: it goes on the Association's roster.", rw, tostring(lot.place))
 			table.insert(life.gw.news, { year = life.year, age = life.age, tag = "local", tone = "plain", text = text })
 			-- how the raid went (the world already decided it: HW.lifecycle)
 			local line, tone = HW.headline(inc, hw, nil, life)
@@ -1834,7 +1834,7 @@ function G.bid(sim: any, life: any, lotId: string, amount: number): (any?, strin
 	end
 	amount = math.floor(tonumber(amount) or 0)
 	if prankOf(sim, life) <= 0 or not life.flags.licensed then
-		return nil, "Only licensed Hunters (or their guilds) can bid for a Gate's licence."
+		return nil, "Only licensed Hunters (or their guilds) can bid for a Gate's license."
 	end
 	if life.age < 18 then
 		return nil, "You have to be 18 to bid at the Association."
@@ -1995,7 +1995,7 @@ function G.year(sim: any, life: any, report: any, incs: { any })
 				end
 			end
 			if not seen then
-				G.addAlert(life, { kind = "auction", title = "AUCTION BOARD", text = string.format("%d Gate licence%s under the hammer at the Association this week.", open, if open == 1 then " is" else "s are"), tone = "plain", action = "bid" })
+				G.addAlert(life, { kind = "auction", title = "AUCTION BOARD", text = string.format("%d Gate license%s under the hammer at the Association this week.", open, if open == 1 then " is" else "s are"), tone = "plain", action = "bid" })
 			end
 		end
 	end
@@ -2199,20 +2199,20 @@ end
 -- the openings of the guild routes' raid cards ({gScene})
 G.SCENES = {
 	licence = {
-		"the licence for {gARank} Gate at {gPlace} is in your name. The Association's clerk stamps the entry permit and slides it back to you.",
-		"you won the licence for {gPlace}'s Gate ({gRank}). The cordon officers step aside when they see the permit.",
+		"the license for {gARank} Gate at {gPlace} is in your name. The Association's clerk stamps the entry permit and slides it back to you.",
+		"you won the license for {gPlace}'s Gate ({gRank}). The cordon officers step aside when they see the permit.",
 	},
 	contract = {
-		"{gOwner} holds the licence for {gARank} Gate at {gPlace}, and it's short a Hunter. The contract on the table pays {gdFee} million won to go in, and a share of the crystals.",
-		"a recruiter from {gOwner} meets you at the tape: '{gRank}, {gPlace}. You go in on our licence, on our strike list, for {gdFee} million and a share.'",
+		"{gOwner} holds the license for {gARank} Gate at {gPlace}, and it's short a Hunter. The contract on the table pays {gdFee} million won to go in, and a share of the crystals.",
+		"a recruiter from {gOwner} meets you at the tape: '{gRank}, {gPlace}. You go in on our license, on our strike list, for {gdFee} million and a share.'",
 	},
 	paid = {
 		"{gOwner} holds {gARank} Gate at {gPlace}. Its people have the door, and they'll let you by: {gdFee} million won if you clear it, nothing if you don't.",
 		"two of {gOwner}'s Hunters are standing at {gPlace}'s Gate ({gRank}). 'You first, then. {gdFee} million won if you clear it. We'll wait out here.'",
 	},
 	crew = {
-		"your teammate holds the licence for {gARank} Gate at {gPlace}, and the permit has room for your name on it.",
-		"the team's chat lights up: a licence for {gPlace}, {gRank}, and a spot on the permit with your name.",
+		"your teammate holds the license for {gARank} Gate at {gPlace}, and the permit has room for your name on it.",
+		"the team's chat lights up: a license for {gPlace}, {gRank}, and a spot on the permit with your name.",
 	},
 }
 

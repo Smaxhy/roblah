@@ -620,7 +620,7 @@ Rig.run("measure_act1_check", { maxSeconds = 60000, hunters = { { "Kai", 711, 6,
 		local n0 = #t.h.pushes
 		err = op("halls")
 		local inst = D.of(kai.p)
-		check(err == nil and inst and inst.story == "measure_1" and inst.at == 1, "THE HALLS: you stand in the exam centre", err)
+		check(err == nil and inst and inst.story == "measure_1" and inst.at == 1, "THE HALLS: you stand in the exam center", err)
 		local film = 0
 		for i = n0 + 1, #t.h.pushes do
 			local p = t.h.pushes[i].payload

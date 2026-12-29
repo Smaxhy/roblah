@@ -231,7 +231,7 @@ return {
 	{
 		id = "b15_ring_exhibition",
 		title = "An Invitation to the Exhibition",
-		text = "A card on your pillow, in beautiful handwriting: Docent Amadeo of the Ring requests the honour of your presence, as a piece. Two of his Students are already in your kitchen, sketching you.",
+		text = "A card on your pillow, in beautiful handwriting: Docent Amadeo of the Ring requests the honor of your presence, as a piece. Two of his Students are already in your kitchen, sketching you.",
 		weight = 4,
 		cooldown = 12,
 		tags = BOSS,
@@ -259,7 +259,7 @@ return {
 	{
 		id = "b15_ring_docent",
 		title = "Docent Amadeo",
-		text = "Docent Amadeo of the Ring is wearing an apron spotted with every colour, and holding a brush as long as a sword. He walks around you twice, appraising. \"You're wasted as a person,\" he says warmly. \"Let me show you what you could be.\"",
+		text = "Docent Amadeo of the Ring is wearing an apron spotted with every color, and holding a brush as long as a sword. He walks around you twice, appraising. \"You're wasted as a person,\" he says warmly. \"Let me show you what you could be.\"",
 		weight = 0,
 		tags = BOSS,
 		scene = { set = "room", time = "night", title = "Docent Amadeo", kicker = "The Ring", line = "Art is what's left when you take away everything that isn't. Let's take away everything.", other = { name = "Docent Amadeo", foe = "ring_docent" } },
@@ -448,7 +448,7 @@ return {
 	{
 		id = "b15_hostess_party",
 		title = "The Invitation on the Door",
-		text = "An invitation is pinned to every door in the building: a party, tonight, top floor, everyone welcome. Nobody on the top floor has been seen for a month. Music is already playing. Your neighbours are going up, dressed in their best, smiling.",
+		text = "An invitation is pinned to every door in the building: a party, tonight, top floor, everyone welcome. Nobody on the top floor has been seen for a month. Music is already playing. Your neighbors are going up, dressed in their best, smiling.",
 		weight = 4,
 		cooldown = 14,
 		tags = BOSS,
@@ -462,9 +462,9 @@ return {
 				lose = { health = { -18, -10 }, sanity = -10, cause = "Danced at the Hostess's party", log = "Someone took your hand for a dance, and you couldn't let go for a very long time." },
 			},
 			{
-				label = "Keep your neighbours downstairs",
+				label = "Keep your neighbors downstairs",
 				hint = "Charisma check. They want to go.",
-				clash = { stat = "charisma", foe = "Neighbours who want to dance", coins = 3, base = 6, coinPower = 3 },
+				clash = { stat = "charisma", foe = "Neighbors who want to dance", coins = 3, base = 6, coinPower = 3 },
 				win = { charisma = 2, sanity = -2, log = "You kept six of them in your flat all night playing cards. Upstairs the music played until dawn, and then stopped, sulking." },
 				lose = { sanity = -8, log = "They went up anyway, laughing. The music got louder." },
 			},

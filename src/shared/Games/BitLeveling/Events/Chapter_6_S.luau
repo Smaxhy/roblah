@@ -195,7 +195,7 @@ return C.join(
 				choices = {
 					{
 						label = "Walk them out",
-						result = { charisma = 3, setFlags = { "hc_wren_home" }, meet = { who = "jiwon", kind = "friend", bond = 50, age = { 28, 28 } }, done = true, codex = { "lx_hc_wren_home" }, log = "Seven people walked out of the Gate into a street they didn't recognise, under a sky full of news helicopters. The people from the door got to them first, and for a long time nobody said anything at all." },
+						result = { charisma = 3, setFlags = { "hc_wren_home" }, meet = { who = "jiwon", kind = "friend", bond = 50, age = { 28, 28 } }, done = true, codex = { "lx_hc_wren_home" }, log = "Seven people walked out of the Gate into a street they didn't recognize, under a sky full of news helicopters. The people from the door got to them first, and for a long time nobody said anything at all." },
 					},
 					{
 						label = "Give Jiwon her pin",
@@ -236,7 +236,7 @@ return C.join(
 				choices = {
 					{
 						label = "Walk them out",
-						result = { charisma = 3, setFlags = { "hc_wren_home" }, meet = { who = "jiwon", kind = "friend", bond = 54, age = { 28, 28 } }, done = true, codex = { "lx_hc_wren_home" }, log = "Seven people walked out of the Gate into a street they didn't recognise, under a sky full of news helicopters. Jiwon held on to your sleeve the whole length of the Long Hall, and only let go at the door." },
+						result = { charisma = 3, setFlags = { "hc_wren_home" }, meet = { who = "jiwon", kind = "friend", bond = 54, age = { 28, 28 } }, done = true, codex = { "lx_hc_wren_home" }, log = "Seven people walked out of the Gate into a street they didn't recognize, under a sky full of news helicopters. Jiwon held on to your sleeve the whole length of the Long Hall, and only let go at the door." },
 					},
 					{
 						label = "Tell her how long it's been",

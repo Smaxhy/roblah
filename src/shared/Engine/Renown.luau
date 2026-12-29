@@ -126,7 +126,7 @@ function Renown.foundOffice(sim: any, life: any, report: any?, name: string?)
 	life.office = { name = pick, size = 1, founded = life.age, building = 1, rooms = {}, crew = {}, color = "brass", named = false }
 	life.flags.owns_office = true
 	if report then
-		sim:push(life, report, { kind = "system", tone = "good", text = "The " .. pick .. " Office is yours: one licence on the wall, one desk, one Fixer." })
+		sim:push(life, report, { kind = "system", tone = "good", text = "The " .. pick .. " Office is yours: one license on the wall, one desk, one Fixer." })
 	end
 	sim:highlight(life, "Opened the " .. pick .. " Office.")
 end

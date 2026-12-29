@@ -455,7 +455,7 @@ for i, b in bases do
 				if key then
 					local sh = Garb.shape(key)
 					if not sh then
-						table.insert(missing, "modelled piece " .. tostring(key))
+						table.insert(missing, "modeled piece " .. tostring(key))
 					elseif d:GetAttribute("GarbBody") and minDim(d) < MIN - 1e-3 then
 						table.insert(thinBody, string.format("%s %s %.2f", who[1], d.Name, minDim(d)))
 					end

@@ -338,7 +338,7 @@ do
 			glow += 1
 		end
 	end
-	check(okA and okE and type(chips) == "table" and #chips >= 2 and #chips <= 12 and glow >= 2, "an enchanted weapon glows in its enchant's colour and carries a mark for each enchant", if okE then #chips else chips)
+	check(okA and okE and type(chips) == "table" and #chips >= 2 and #chips <= 12 and glow >= 2, "an enchanted weapon glows in its enchant's color and carries a mark for each enchant", if okE then #chips else chips)
 	check(rigP:GetAttribute("WeaponElement") == "fire" and rigP:GetAttribute("WeaponEnchant") ~= nil and typeof(rigP:GetAttribute("WeaponEnchantColor")) == "Color3", "an Infusion turns the weapon's element (its glow, particles and swing follow)", rigP:GetAttribute("WeaponElement"))
 	pcall(WeaponModels.enchant, rigP, {})
 	local left = 0

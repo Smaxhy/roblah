@@ -318,12 +318,12 @@ return {
 			},
 			scrapfield = {
 				title = "The Scrapfield",
-				text = "Past the fence, the ground is rusted cars and the bones of machines, half sunk in grey mud. Something has been chewing the cars. Recently.",
+				text = "Past the fence, the ground is rusted cars and the bones of machines, half sunk in gray mud. Something has been chewing the cars. Recently.",
 				choices = {
 					{
 						label = "Track the herd",
 						hint = "Mental Strength check.",
-						clash = { stat = "mind", foe = "Grey mud and chewed cars", coins = 3, base = 6, coinPower = 3 },
+						clash = { stat = "mind", foe = "Gray mud and chewed cars", coins = 3, base = 6, coinPower = 3 },
 						win = { log = "{champion} read the chew marks like a map and found the herd before it found {crew}." },
 						lose = { health = { -12, -6 }, cause = "Lost in the Outskirts", log = "The mud took a boot, then a leg. {crew} found the herd by falling into the middle of it." },
 						next = "herd",

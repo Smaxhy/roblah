@@ -645,7 +645,7 @@ do
 		end
 	end
 	check(trails >= 2 and streaks > 0 and teal > 0 and gold > 0,
-		string.format("a swing lays a textured trail on the blade's tip in its element's colour, gold glints off a Shiny (%d trails, %d streaks, %d in the element's colour, %d stars)", trails, streaks, teal, gold))
+		string.format("a swing lays a textured trail on the blade's tip in its element's color, gold glints off a Shiny (%d trails, %d streaks, %d in the element's color, %d stars)", trails, streaks, teal, gold))
 	CombatFx.cleanup()
 	settle()
 	local bow = R6Rig.build({}, { weapon = { base = "frostfeather_bow", stars = 2 } })

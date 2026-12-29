@@ -103,7 +103,7 @@ return {
 		art = "office",
 		text = "An old man climbs your stairs with a receipt eight years old. He paid this Office to find the man who burned his shop. \"The sign changed,\" he says. \"The contract didn't.\"",
 		choices = {
-			{ label = "Honour it", result = { mind = 2, rep = { fixers = 3 }, setFlags = { "sl3_oo_honour" }, goal = "You took on a dead man's contract. Find the arsonist.", log = "You shook his hand. It was the first time anyone had in a while, by the look on his face." } },
+			{ label = "Honor it", result = { mind = 2, rep = { fixers = 3 }, setFlags = { "sl3_oo_honour" }, goal = "You took on a dead man's contract. Find the arsonist.", log = "You shook his hand. It was the first time anyone had in a while, by the look on his face." } },
 			{ label = "Refund what you can", requires = { min = { money = 100 } }, result = { money = -100, charisma = 1, goal = "You gave the old man back a hundred Ahn and an apology.", log = "He counted it, folded it, and said it wasn't the money. It never is." } },
 			{ label = "Tell him the Office is new", clash = chk("charisma", "A man with a receipt"), win = { charisma = 1, goal = "He went. He'll come back next year with the same receipt.", log = "He nodded politely and went. He'll be back. They always come back." }, lose = { sanity = -2, rep = { fixers = -2 }, goal = "He told the whole street your Office doesn't keep its word.", log = "By evening the tailor downstairs wouldn't meet your eye." } },
 		},
@@ -115,7 +115,7 @@ return {
 		text = "The man who burned the old man's shop is a Fixer himself now, Grade 6, with an Office across the District. He knows who you are and why you've come. He meets you in an alley, alone, out of courtesy.",
 		choices = {
 			{ label = "Fight him", clash = fight("A Grade 6 with a burned conscience", "fixer", true), win = { strength = 3, rep = { fixers = 4 }, setFlags = { "sl3_oo_beat" }, goal = "You beat the arsonist. Hana will want to know why.", log = "He yielded on one knee and asked you to tell the old man he was sorry. You didn't promise." }, lose = { health = { -18, -10 }, cause = "Killed settling a dead man's contract", goal = "He beat you, and stepped over you, and left.", log = "\"Old contracts,\" he said, wiping his blade. \"Should've burned them.\"" } },
-			{ label = "Bring Hana the proof", clash = chk("intelligence", "Evidence eight years cold", true), win = { intelligence = 2, rep = { fixers = 5 }, setFlags = { "sl3_oo_hana" }, goal = "Hana downgraded the arsonist's licence. The old man has his answer.", log = "A downgrade is a public thing. The whole District read his new grade by noon." }, lose = { goal = "The proof wasn't enough for Hana.", log = "\"Circumstantial,\" said the clerk, with satisfaction." } },
+			{ label = "Bring Hana the proof", clash = chk("intelligence", "Evidence eight years cold", true), win = { intelligence = 2, rep = { fixers = 5 }, setFlags = { "sl3_oo_hana" }, goal = "Hana downgraded the arsonist's license. The old man has his answer.", log = "A downgrade is a public thing. The whole District read his new grade by noon." }, lose = { goal = "The proof wasn't enough for Hana.", log = "\"Circumstantial,\" said the clerk, with satisfaction." } },
 			{ label = "Hear his side", result = { mind = 2, sanity = -2, goal = "He burned the shop on a contract. Someone paid him. The contract had a name on it.", log = "\"It was a job,\" he said. \"Somebody paid me. You want the one who paid.\" He gave you a name." } },
 		},
 	}),
@@ -125,7 +125,7 @@ return {
 		art = "office",
 		text = "Hana's clerk is back, in your chair, reading your files. \"Your predecessor was very sloppy,\" he says. \"I'm here to see whether you are too.\"",
 		choices = {
-			{ label = "Show your books", clash = chk("intelligence", "A Hana audit", true), win = { intelligence = 2, money = 80, setFlags = { "sl3_oo_clean" }, goal = "Your Office passed Hana's audit. The clerk was disappointed.", log = "He found one error, in your favour, and corrected it, and paid you, with visible pain." }, lose = { money = -80, goal = "You were fined. The clerk was pleased.", log = "A fine for every unfinished contract in the drawer. He'd counted them." } },
+			{ label = "Show your books", clash = chk("intelligence", "A Hana audit", true), win = { intelligence = 2, money = 80, setFlags = { "sl3_oo_clean" }, goal = "Your Office passed Hana's audit. The clerk was disappointed.", log = "He found one error, in your favor, and corrected it, and paid you, with visible pain." }, lose = { money = -80, goal = "You were fined. The clerk was pleased.", log = "A fine for every unfinished contract in the drawer. He'd counted them." } },
 			{ label = "Charm him", clash = chk("charisma", "A clerk who has heard it all", true), win = { charisma = 2, goal = "The clerk left early, which for him is a compliment.", log = "He accepted a cup of tea, which nobody has seen him do." }, lose = { money = -40, goal = "Charm doesn't work on Hana. It's in their charter.", log = "He wrote \"attempted charm\" in the margin, and fined you for it." } },
 			{ label = "Hand him the old files", result = { mind = 1, rep = { fixers = 2 }, goal = "Hana has the dead man's files. Your drawer is empty at last.", log = "He took them with real gratitude. Hana loves a complete file more than anything alive." } },
 		},
@@ -147,7 +147,7 @@ return {
 		id = "sl3_pc_doorway",
 		title = "In the Doorway",
 		art = "street",
-		text = "A courier falls into your doorway, grey with exhaustion, a parcel chained to his wrist. He presses a key into your hand and says an address in another District. Then he sleeps like the dead, though he isn't.",
+		text = "A courier falls into your doorway, gray with exhaustion, a parcel chained to his wrist. He presses a key into your hand and says an address in another District. Then he sleeps like the dead, though he isn't.",
 		choices = {
 			{ label = "Take the parcel", result = { mind = 1, setFlags = { "sl3_pc_took" }, goal = "You have a parcel and an address three Districts away. Don't open it.", log = "It's heavy for its size, and warm. Something inside ticks, very slowly." } },
 			{ label = "Wake him up and argue", clash = chk("charisma", "A courier who won't wake"), win = { charisma = 1, setFlags = { "sl3_pc_took" }, goal = "He told you the fee: four hundred Ahn on delivery. And not to open it.", log = "\"Four hundred,\" he mumbled. \"On delivery. Don't open it. Don't let her buy it.\"" }, lose = { goal = "He slept through it. The parcel is yours now.", log = "He slept for eleven hours. When he woke, he was gone, and the parcel wasn't." } },
@@ -276,8 +276,8 @@ return {
 		text = "The back room door is open, just a crack, and inside is not washing. It's a ledger of names, and debts, and dates, and a list of who has been collected.",
 		choices = {
 			{ label = "Close the door", result = { mind = 1, sanity = -2, goal = "You didn't see anything. You'll keep not seeing it.", log = "You closed it gently and went back to the shirts. Twenty a day." } },
-			{ label = "Read the list", clash = chk("intelligence", "A ledger in code"), win = { intelligence = 2, setFlags = { "sl3_cb_names" }, goal = "You know whose names are on Holm's list. One of them is your neighbour's.", log = "Names, debts, dates. One of them lives across the landing from you." }, lose = { health = { -6, -3 }, goal = "Holm caught you at the door. He was gentle about it, which was worse.", log = "\"Curiosity,\" said Holm softly, and closed the door on your fingers." } },
-			{ label = "Warn your neighbour", result = { charisma = 1, sanity = 1, rep = { rats = -2 }, setFlags = { "sl3_cb_warned" }, goal = "Your neighbour left the District. Holm is wondering how he knew.", log = "He went that night. Holm asked the whole staff, very kindly, if anyone knew anything." } },
+			{ label = "Read the list", clash = chk("intelligence", "A ledger in code"), win = { intelligence = 2, setFlags = { "sl3_cb_names" }, goal = "You know whose names are on Holm's list. One of them is your neighbor's.", log = "Names, debts, dates. One of them lives across the landing from you." }, lose = { health = { -6, -3 }, goal = "Holm caught you at the door. He was gentle about it, which was worse.", log = "\"Curiosity,\" said Holm softly, and closed the door on your fingers." } },
+			{ label = "Warn your neighbor", result = { charisma = 1, sanity = 1, rep = { rats = -2 }, setFlags = { "sl3_cb_warned" }, goal = "Your neighbor left the District. Holm is wondering how he knew.", log = "He went that night. Holm asked the whole staff, very kindly, if anyone knew anything." } },
 		},
 	}),
 	beat(CB, 3, {
@@ -427,7 +427,7 @@ return {
 		text = "The Book is never closed. If you refused it, or warned the three men, Orsola has come to settle it herself, chain wrapped around her arm. If you helped, she's come to ask for one more thing.",
 		choices = {
 			{ label = "Face her", battle = "big_sister_orsola", clash = { stat = "strength", foe = "Big Sister Orsola of the Middle", enemy = "middle_big", fight = true, coins = 3, base = 7, coinPower = 4, fixed = true, boss = true, status = { id = "rupture", potency = 2 } }, win = { strength = 4, rep = { middle = -4 }, setFlags = { "sl3_gb_beat_big" }, chronicle = "bl_act_boss_slain", goal = "You beat a Big Sister of the Middle. The Book will have a new line for that.", log = "She went down laughing. \"Title 1,\" she said, from the ground. \"You're in Title 1 now. Congratulations.\"" }, lose = { health = { -28, -16 }, cause = "Paid a debt to the Middle in full", goal = "Orsola settled the line. You're alive because the Book said so.", log = "When it was over she checked the Book, carefully, and stopped exactly where it said to." } },
-			{ label = "Do the one more thing", requires = { flags = { "sl3_gb_told" } }, result = { rep = { middle = 6 }, sanity = -3, setFlags = { "sl3_gb_done" }, goal = "You did the Middle a favour. The line is closed.", log = "You delivered a sealed envelope to a door. You didn't ask. The line was closed that night." } },
+			{ label = "Do the one more thing", requires = { flags = { "sl3_gb_told" } }, result = { rep = { middle = 6 }, sanity = -3, setFlags = { "sl3_gb_done" }, goal = "You did the Middle a favor. The line is closed.", log = "You delivered a sealed envelope to a door. You didn't ask. The line was closed that night." } },
 			{ label = "Recite the Book back to her", clash = chk("intelligence", "The Middle's own law, quoted", true), win = { intelligence = 3, rep = { middle = 4 }, setFlags = { "sl3_gb_done" }, goal = "You found a line in the Book that clears you. Orsola was delighted.", log = "Title 6, Section 1: a witness who brings the truth owes nothing. She pressed the Book to her forehead." }, lose = { health = { -12, -6 }, goal = "Wrong Title. She corrected you, physically.", log = "\"Title 6 is for siblings,\" she said, and showed you Title 2 instead." } },
 		},
 	}),
@@ -461,7 +461,7 @@ return {
 		art = "arena",
 		text = "Your name is on the chalkboard now, ninth of ten. Every fight is harder than the last, and the eighth is a former Rat with a long reach and no manners.",
 		choices = {
-			{ label = "Fight him straight", clash = fight("A former Rat with a long reach", "rat", true), win = { strength = 3, money = 120, setFlags = { "sl3_pt_climbing" }, goal = "Eighth on the board. The owner bought you dinner.", log = "He had reach. You had patience. The bell was late and it didn't matter." }, lose = { health = { -14, -8 }, condition = "broken_arm", goal = "He broke your arm. Ninth on the board, for now.", log = "The bell was late on purpose. The owner apologised, and didn't mean it." } },
+			{ label = "Fight him straight", clash = fight("A former Rat with a long reach", "rat", true), win = { strength = 3, money = 120, setFlags = { "sl3_pt_climbing" }, goal = "Eighth on the board. The owner bought you dinner.", log = "He had reach. You had patience. The bell was late and it didn't matter." }, lose = { health = { -14, -8 }, condition = "broken_arm", goal = "He broke your arm. Ninth on the board, for now.", log = "The bell was late on purpose. The owner apologized, and didn't mean it." } },
 			{ label = "Fight him smart", clash = { stat = "speed", foe = "A former Rat with a long reach", enemy = "rat", fight = true, coins = 3, base = 5, coinPower = 3, fixed = true }, win = { speed = 3, money = 120, setFlags = { "sl3_pt_climbing" }, goal = "Eighth on the board. You never let him touch you.", log = "Inside his reach and out again, forty times. He sat down from tiredness." }, lose = { health = { -12, -6 }, goal = "Too slow this time.", log = "You were fast. He was faster, once, which is all it takes." } },
 			{ label = "Train another year", result = { strength = 1, speed = 1, goal = "You trained. The board waits.", log = "Rope, sand, stairs. The owner sent a note: the crowd misses you." } },
 		},
@@ -509,7 +509,7 @@ return {
 		text = "A great-uncle you barely knew has left you a blade: a Workshop piece, plain, notched along the back. The name engraved on the tang isn't his. It's a famous one, if you know Fixers.",
 		choices = {
 			{ label = "Find out whose it was", clash = chk("intelligence", "A name thirty years old"), win = { intelligence = 2, setFlags = { "sl3_hd_name" }, goal = "The blade belonged to a Fixer who vanished thirty years ago, with a great many enemies.", log = "A Grade 1, thirty years gone. Your great-uncle was his second, it turns out. Nobody knew." }, lose = { goal = "Nobody will tell you whose name that is. Nobody wants to.", log = "Every Fixer you asked went quiet and changed the subject." } },
-			{ label = "Hang it on the wall", result = { mind = 1, goal = "The blade is on your wall. Someone saw it through the window.", log = "It looks well, on the wall. A man in grey stood across the street for a while, looking at it." } },
+			{ label = "Hang it on the wall", result = { mind = 1, goal = "The blade is on your wall. Someone saw it through the window.", log = "It looks well, on the wall. A man in gray stood across the street for a while, looking at it." } },
 			{ label = "Carry it", result = { strength = 2, setFlags = { "sl3_hd_carry" }, goal = "You carry a famous blade. People who know blades look twice.", log = "It balances like it was made for your hand. It wasn't. It was made for his." } },
 		},
 	}),
@@ -526,11 +526,11 @@ return {
 	}),
 	beat(HD, 3, {
 		id = "sl3_hd_seeker",
-		title = "The Man in Grey",
+		title = "The Man in Gray",
 		art = "alley",
-		text = "The man in grey is waiting in your alley, wearing half a mask. He's been looking for that blade for twenty years. He doesn't want it. He wants it broken, in front of him, by whoever carries it.",
+		text = "The man in gray is waiting in your alley, wearing half a mask. He's been looking for that blade for twenty years. He doesn't want it. He wants it broken, in front of him, by whoever carries it.",
 		choices = {
-			{ label = "Duel him", clash = { stat = "strength", foe = "The man in grey", enemy = "fixer", fight = true, coins = 3, base = 6, coinPower = 3, fixed = true, status = { id = "bleed", potency = 2 } }, win = { strength = 3, speed = 1, setFlags = { "sl3_hd_beat_seeker" }, goal = "You beat the man in grey. He'll be back. He said so, politely.", log = "He yielded, and bowed, and said he would come back when you were better. He meant it as praise." }, lose = { health = { -20, -12 }, cause = "Lost a duel over an inherited blade", goal = "He beat you, and couldn't break the blade either. He'll be back.", log = "He tried to break it on the cobbles while you watched. It didn't. He left without a word." } },
+			{ label = "Duel him", clash = { stat = "strength", foe = "The man in gray", enemy = "fixer", fight = true, coins = 3, base = 6, coinPower = 3, fixed = true, status = { id = "bleed", potency = 2 } }, win = { strength = 3, speed = 1, setFlags = { "sl3_hd_beat_seeker" }, goal = "You beat the man in gray. He'll be back. He said so, politely.", log = "He yielded, and bowed, and said he would come back when you were better. He meant it as praise." }, lose = { health = { -20, -12 }, cause = "Lost a duel over an inherited blade", goal = "He beat you, and couldn't break the blade either. He'll be back.", log = "He tried to break it on the cobbles while you watched. It didn't. He left without a word." } },
 			{ label = "Ask him why", result = { mind = 2, intelligence = 1, setFlags = { "sl3_hd_story" }, goal = "The blade killed his brother, thirty years ago, on a contract. He wants it gone.", log = "\"My brother,\" he said. \"On a contract. Nothing personal, the Fixer said. It was personal to me.\"" } },
 			{ label = "Give him the blade", result = { sanity = 2, mind = 1, setFlags = { "sl3_hd_given" }, goal = "You gave him the blade. He couldn't break it either.", log = "He tried, for an hour, with a hammer. Then he gave it back, and cried, and went home." } },
 		},
@@ -554,7 +554,7 @@ return {
 		choices = {
 			{ label = "Add your name", result = { strength = 3, gear = "sl3_old_blade", storyEnd = "Two Names on the Tang: his, and under it now, yours", log = "She engraved it herself, slowly, under his. \"He'd have liked you,\" she said." } },
 			{ label = "Lay it with her", result = { mind = 3, sanity = 5, storyEnd = "Laid to Rest: the blade went into the ground with the woman who made it", log = "You put it in her hands. It was the right size for them. It always had been." } },
-			{ label = "Give it to the man in grey", requires = { flags = { "sl3_hd_story" } }, result = { charisma = 2, sanity = 4, storyEnd = "Settled: you gave the blade to the man whose brother it killed", log = "He held it for a long time, and then hung it on his own wall, where he could see it." } },
+			{ label = "Give it to the man in gray", requires = { flags = { "sl3_hd_story" } }, result = { charisma = 2, sanity = 4, storyEnd = "Settled: you gave the blade to the man whose brother it killed", log = "He held it for a long time, and then hung it on his own wall, where he could see it." } },
 		},
 	}),
 
@@ -567,7 +567,7 @@ return {
 		choices = {
 			{ label = "Get on", clash = chk("mind", "A bus that runs in the Night", true), win = { mind = 2, sanity = -4, setFlags = { "sl3_ls_rode" }, goal = "The bus took you home. The driver knows your address now.", log = "It stopped outside your door, exactly. \"See you,\" the driver said. You didn't give him your address." }, lose = { sanity = -10, setFlags = { "sl3_ls_rode" }, goal = "You rode the Night bus. It took a long time. You don't remember the route.", log = "You got off at your door at dawn. The ride felt like ten minutes. Your watch says six hours." } },
 			{ label = "Walk", clash = chk("speed", "Twenty streets in the Night", true), win = { speed = 2, sanity = -2, goal = "You ran home in the Night and made it. The bus followed, slowly, the whole way.", log = "It drove beside you at walking pace, doors open, the whole way. The driver waved at your door." }, lose = { health = { -16, -8 }, cause = "Caught outside in the Night", goal = "The Night caught you on the way. The bus picked you up after.", log = "Something in an alley. Then the bus, doors open, the driver tutting, helping you up the step." } },
-			{ label = "Hide in a doorway", result = { sanity = -5, mind = 1, goal = "You hid till dawn. The bus waited outside the doorway all night.", log = "It idled at the curb until the sky went grey. Then it drove away, politely." } },
+			{ label = "Hide in a doorway", result = { sanity = -5, mind = 1, goal = "You hid till dawn. The bus waited outside the doorway all night.", log = "It idled at the curb until the sky went gray. Then it drove away, politely." } },
 		},
 	}),
 	beat(LS, 1, {
@@ -587,7 +587,7 @@ return {
 		art = "bus",
 		text = "Tonight the bus doesn't take you home. It takes a long route, through streets you don't know, past stops where people stand very still, and nobody gets on. The driver hums.",
 		choices = {
-			{ label = "Make him stop", clash = { stat = "strength", foe = "The night driver", enemy = "passenger", fight = true, coins = 3, base = 6, coinPower = 3, fixed = true }, win = { strength = 3, sanity = -4, setFlags = { "sl3_ls_stopped" }, goal = "You stopped the bus. You walked home in the grey before dawn.", log = "You hauled on the brake. The driver didn't fight, just looked sad. The doors opened on your street." }, lose = { health = { -18, -10 }, sanity = -8, cause = "Fought a driver who drives in the Night", goal = "He was stronger than he looked. The route went on.", log = "He put you back in your seat with one hand, kindly, and drove on." } },
+			{ label = "Make him stop", clash = { stat = "strength", foe = "The night driver", enemy = "passenger", fight = true, coins = 3, base = 6, coinPower = 3, fixed = true }, win = { strength = 3, sanity = -4, setFlags = { "sl3_ls_stopped" }, goal = "You stopped the bus. You walked home in the gray before dawn.", log = "You hauled on the brake. The driver didn't fight, just looked sad. The doors opened on your street." }, lose = { health = { -18, -10 }, sanity = -8, cause = "Fought a driver who drives in the Night", goal = "He was stronger than he looked. The route went on.", log = "He put you back in your seat with one hand, kindly, and drove on." } },
 			{ label = "Watch the stops", clash = chk("intelligence", "Stops on no map", true), win = { intelligence = 3, setFlags = { "sl3_ls_map" }, goal = "You've learned the Night bus's route. Everybody waiting at its stops missed a last bus.", log = "Every stop, someone waiting, very still. Every one of them missed the last bus once." }, lose = { sanity = -8, goal = "The route made no sense. It wasn't meant to.", log = "Left, left, left, left. You came out on your own street. That shouldn't be possible." } },
 			{ label = "Sit with the passenger", requires = { flags = { "sl3_ls_talked" } }, result = { mind = 2, sanity = -2, setFlags = { "sl3_ls_friend" }, goal = "The passenger told you how to get off for good: you have to want to stay home.", log = "\"You have to want home more than you want to get there,\" they said. You're still thinking about it." } },
 		},

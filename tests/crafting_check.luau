@@ -126,7 +126,7 @@ Rig.run("crafting_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 
 			kinds[sc.kind] += 1
 		end
 		check(kinds.consumable >= 3, "consumables too: a ration, a tonic, incense")
-		check(kinds.magic >= 3 and kinds.weapon >= 3 and kinds.dungeon >= 4, "magic scrolls, weapon scrolls and dungeon scrolls (escape, open map, travelling smith, hidden room)")
+		check(kinds.magic >= 3 and kinds.weapon >= 3 and kinds.dungeon >= 4, "magic scrolls, weapon scrolls and dungeon scrolls (escape, open map, traveling smith, hidden room)")
 		local cats = {}
 		for _, r in C.RECIPES do
 			cats[r.cat] = (cats[r.cat] or 0) + 1
@@ -277,7 +277,7 @@ Rig.run("crafting_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 
 		C.giveScroll(l, "sc_smith", 1)
 		check(S.estateForge(hana.p, l) == false, "(no forge out here)")
 		r = hana.call("crUse", { id = "sc_smith" })
-		check(r and r.ok and S.estateForge(hana.p, l) == true, "a Scroll of the Travelling Smith: the Forge works where you stand for a while", r and r.error)
+		check(r and r.ok and S.estateForge(hana.p, l) == true, "a Scroll of the Traveling Smith: the Forge works where you stand for a while", r and r.error)
 		l.estate.smithUntil = nil
 		-- the hidden room (outside a Gate: kept for the next one)
 		r = hana.call("crUse", { id = "sc_hidden" })

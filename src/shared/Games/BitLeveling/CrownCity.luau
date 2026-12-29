@@ -59,7 +59,7 @@ C.byId = {
 	sky = one({ "You don't use stairs, do you?", "My kite went up when you walked by." }, "road",
 		{ name = "Take a class flying", desc = "Thirty children, one gust of wind.", icon = "act.kite", result = { charisma = { 3, 4 }, agility = 1 }, log = "You took a whole class up over the rooftops, and not one of them wanted to come down." }),
 	horizon = one({ "Can you see my house from here?", "They say you never miss. Never?" }, "road",
-		{ name = "Watch the coast from here", desc = "One arrow for a boat nobody else can see.", icon = "act.bow", result = { agility = { 1, 3 }, luck = 1, charisma = { 1, 2 } }, log = "You saw the boat go under from forty kilometres away, and your line reached it in time." }),
+		{ name = "Watch the coast from here", desc = "One arrow for a boat nobody else can see.", icon = "act.bow", result = { agility = { 1, 3 }, luck = 1, charisma = { 1, 2 } }, log = "You saw the boat go under from forty kilometers away, and your line reached it in time." }),
 	host = one({ "One of your knights helped me carry my shopping.", "Is that beast friendly?" }, "hands",
 		{ name = "Lend the city your army", desc = "Your knights dig, carry and sweep all day.", icon = "act.flag", result = { charisma = { 2, 4 }, strength = 1 }, log = "Your host rebuilt a broken street in one day and asked for nothing." }),
 	bloom = one({ "There are flowers where you walked.", "My bad knee stopped hurting." }, "mend",

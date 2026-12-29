@@ -83,7 +83,7 @@ WorkRig.run("forge_spots_check", { hunters = { { "Hana", 501, 4, "fighter" } } }
 	away("a workshop that is shut this year is no forge")
 	life.estate = { owned = {}, relics = {}, smithUntil = os.time() + 300 }
 	t.put(hana.p, far)
-	works("a travelling smith's scroll", "own")
+	works("a traveling smith's scroll", "own")
 	finished = true
 end)
 -- (a check that stopped half way must not read as a pass)

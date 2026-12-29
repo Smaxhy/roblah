@@ -67,7 +67,7 @@ local FINE = {
 	["No life yet"] = "the mod menu",
 	["No open gate nearby"] = "a notice",
 	["Nothing here changes your odds"] = "the store's promise",
-	["Nothing here is for Robux"] = "the Jeweller's promise",
+	["Nothing here is for Robux"] = "the Jeweler's promise",
 	["Nobody dies in a guild war"] = "a rule",
 	["No lanterns yet"] = "the other games of this kit",
 	["Nobody goes higher. It is sold"] = "how the bidding on your thing stands, on its slip",
@@ -537,8 +537,8 @@ local ok0, err0 = pcall(Rig.run, h, function()
 	clean()
 	h.clearPending()
 	if table.find(PARTS, "licence") then
-		windows("a licence at 12", LIFE)
-		ways("a licence at 12")
+		windows("a license at 12", LIFE)
+		ways("a license at 12")
 	end
 	if table.find(PARTS, "dead") then
 		h.net.delay, h.net.none = 0.2, true

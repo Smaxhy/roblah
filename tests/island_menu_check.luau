@@ -180,7 +180,7 @@ Rig.run("island_menu_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		check(r.ok and until_(function()
 			safe()
 			return films(m3).grey
-		end, 200) and stage() == 2 and R.run.ops.acts.grey.state == "out", "the grey, at once", stage())
+		end, 200) and stage() == 2 and R.run.ops.acts.grey.state == "out", "the gray, at once", stage())
 		R.stop()
 		t.wait(4)
 		local m4 = t.mark()

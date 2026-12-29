@@ -18,7 +18,7 @@ return K.worlds({
 		id = "wl_st_frost_patch", title = "The Square That Frosts First", weight = 3, once = true, tags = { "strange" },
 		when = { minAge = 8, minYear = 2 },
 		text = {
-			"There's a patch of paving outside the convenience store where a Gate opened three winters ago. Every year it frosts a week before the rest of the street, a perfect circle, and every year the neighbourhood children dare each other to stand in the middle of it.",
+			"There's a patch of paving outside the convenience store where a Gate opened three winters ago. Every year it frosts a week before the rest of the street, a perfect circle, and every year the neighborhood children dare each other to stand in the middle of it.",
 			"In the car park behind the station there's a ring of tarmac that frosts first every winter, exactly where a Gate opened. The parking attendant salts it every morning. It frosts again by lunchtime.",
 		},
 		codex = "lx_gates_scars",
@@ -51,18 +51,18 @@ return K.worlds({
 			"Outside the Association branch there's a capsule machine of the kind that sells toys, except this one sells 'real mana crystal beads, from real Gates!' They're dead crystal dust pressed into marbles. Squeeze one and it glows, once, a single blue heartbeat.",
 		},
 		choices = {
-			{ label = "Buy one", result = { money = -1, sanity = 2, setFlags = { "wl_crystal_chip" }, log = "You squeezed it. It glowed, blue, for exactly as long as a heartbeat, and then it was a grey bead you kept in a drawer for years." } },
+			{ label = "Buy one", result = { money = -1, sanity = 2, setFlags = { "wl_crystal_chip" }, log = "You squeezed it. It glowed, blue, for exactly as long as a heartbeat, and then it was a gray bead you kept in a drawer for years." } },
 			{ label = "Read the small print", result = { intelligence = 1, log = "'Not for use as a power source. Not a toy. Not a weapon. Not a cure for anything.' Somebody had clearly been asked a lot of questions." } },
 			{ label = "Keep your money", result = { log = "A child beside you bought three, squeezed them all at once and shrieked with joy. That was worth the price of watching." } },
 		},
 	},
 	{
-		id = "wl_st_found_licence", title = "A Licence on the Pavement", weight = 3, once = true, tags = { "people" },
+		id = "wl_st_found_licence", title = "A License on the Pavement", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 12, minYear = 3 },
-		text = "There's a Hunter licence face-down on the pavement by the bus stop. You turn it over: a B-rank Fighter, a woman in her forties with a scar through one eyebrow and a photograph that says she hated having it taken. The renewal date is next month.",
+		text = "There's a Hunter license face-down on the pavement by the bus stop. You turn it over: a B-rank Fighter, a woman in her forties with a scar through one eyebrow and a photograph that says she hated having it taken. The renewal date is next month.",
 		codex = "lx_orgs_licence",
 		choices = {
-			{ label = "Take it to the Association branch", result = { charisma = 1, sanity = 2, setFlags = { "wl_returned_licence" }, log = "The clerk at counter three recognised the name at once. 'She'll have torn her flat apart,' she said. 'Leave your number. She'll want to say thank you, and she won't know how.'" } },
+			{ label = "Take it to the Association branch", result = { charisma = 1, sanity = 2, setFlags = { "wl_returned_licence" }, log = "The clerk at counter three recognized the name at once. 'She'll have torn her flat apart,' she said. 'Leave your number. She'll want to say thank you, and she won't know how.'" } },
 			{ label = "Post it to the address on the back", result = { charisma = 1, setFlags = { "wl_returned_licence" }, log = "You put it in an envelope with a note: 'Found by the bus stop. Good luck with the photo next time.'" } },
 			{ label = "Leave it where it fell", result = { log = "You left it. When you came back past an hour later it was gone, and you spent the evening hoping it was her that found it." } },
 		},
@@ -72,7 +72,7 @@ return K.worlds({
 		when = { minAge = 10, minYear = 1 },
 		text = {
 			"Your usual way home is taped off: an E-rank Gate in the middle of the crossing, already being measured. The officer waves everyone down a side street you've never once walked down in all the years you've lived here.",
-			"The underpass you use every day is closed again: a Gate on the stairs. The detour signs send you over the hill, through a neighbourhood of old houses you didn't know was there.",
+			"The underpass you use every day is closed again: a Gate on the stairs. The detour signs send you over the hill, through a neighborhood of old houses you didn't know was there.",
 		},
 		result = { sanity = 2, intelligence = 1, log = {
 			"There was a bakery down there that had been open forty years. You've gone back every week since.",
@@ -84,7 +84,7 @@ return K.worlds({
 	{
 		id = "wl_st_gate_cat", title = "The Cat on the Spot", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 8, minYear = 2 },
-		text = "A thin grey cat sits on the exact spot in the courtyard where a Gate opened last spring. Not near it: on it, every morning, as if it's waiting for something to come through, or guarding the way in case it does.",
+		text = "A thin gray cat sits on the exact spot in the courtyard where a Gate opened last spring. Not near it: on it, every morning, as if it's waiting for something to come through, or guarding the way in case it does.",
 		codex = "lx_life_strays",
 		choices = {
 			{ label = "Feed it", result = { sanity = 3, charisma = 1, setFlags = { "wl_gate_cat" }, log = "It ate without taking its eyes off the spot. The next morning it was there again, and so were you, with a tin." } },
@@ -120,7 +120,7 @@ return K.worlds({
 		when = { minAge = 8, minYear = 3 },
 		text = {
 			"Every phone in the city buzzes at once with a Gate alert: an S-rank, in a district that doesn't exist, with a map showing the middle of the river. For four seconds the whole street stands absolutely still. Then the correction arrives: 'TEST MESSAGE. NO ACTION REQUIRED.'",
-			"Every phone in the market square screams at once: a Gate alert, S-rank, for 'Sector 99', with a map centred on the middle of the sea. Nobody breathes. A stallholder drops a tray of peaches. Eleven seconds later a second message: 'APOLOGIES. THIS WAS A TEST. NO ACTION REQUIRED.'",
+			"Every phone in the market square screams at once: a Gate alert, S-rank, for 'Sector 99', with a map centered on the middle of the sea. Nobody breathes. A stallholder drops a tray of peaches. Eleven seconds later a second message: 'APOLOGIES. THIS WAS A TEST. NO ACTION REQUIRED.'",
 		},
 		choices = {
 			{ label = "Laugh it off", result = { sanity = 1, log = "You laughed. Everybody laughed, slightly too loudly, and then went into the nearest shop and bought something, as if to prove the world was still there." } },
@@ -152,7 +152,7 @@ return K.worlds({
 	{
 		id = "wl_st_preacher", title = "The End Is a Door", weight = 2, once = true, tags = { "people" },
 		when = { minAge = 14, minYear = 2 },
-		text = "A man with a cardboard sign is preaching outside the station: the Gates are a test, the monsters are a judgement, the Hunters are proof that something is choosing people. A small crowd has gathered, half to heckle him and half to listen.",
+		text = "A man with a cardboard sign is preaching outside the station: the Gates are a test, the monsters are a judgment, the Hunters are proof that something is choosing people. A small crowd has gathered, half to heckle him and half to listen.",
 		codex = "lx_beyond_rumours",
 		choices = {
 			{ label = "Argue with him", clash = chk("intelligence", 2, 4, 3, "A man who has heard every argument"),
@@ -180,7 +180,7 @@ return K.worlds({
 	{
 		id = "wl_st_fake_hunter", title = "The Man in the Costume Armor", weight = 3, once = true, tags = { "people", "crime" },
 		when = { minAge = 13, minYear = 3, district = { "seoul_gangnam", "seoul_mapo", "busan", "tokyo" } },
-		text = "A man in very shiny armor (moulded plastic, you're fairly sure) is charging tourists for photographs by the river, introducing himself as an A-rank of a guild you've never heard of. He has a licence on a lanyard. The licence has a cartoon on it.",
+		text = "A man in very shiny armor (molded plastic, you're fairly sure) is charging tourists for photographs by the river, introducing himself as an A-rank of a guild you've never heard of. He has a license on a lanyard. The license has a cartoon on it.",
 		choices = {
 			{ label = "Expose him, politely", clash = chk("charisma", 2, 4, 3, "A man who's been doing this for years"),
 				win = { charisma = 2, log = "You asked him, in front of the queue, which Gate he'd cleared last. He named one that had been on the news, and you named the guild that had actually cleared it. The queue melted away. He seemed to take it very well." },
@@ -207,7 +207,7 @@ return K.worlds({
 		when = { minAge = 8, minYear = 2 },
 		text = {
 			"Your bus is halfway down a narrow street when a Gate opens across the road ahead, blue and turning. The driver doesn't even swear. She swings the bus round in one long, impossible, three-point turn between a delivery van and a fruit stall, and drives the whole bus back the way it came.",
-			"Halfway down the hill your bus brakes hard: a Gate is opening across the road ahead, low and turning. The driver, a grey-haired woman with a cushion on her seat, says calmly into the speaker, 'Hold on to something, please,' and reverses the whole bus up the hill, round a corner, and away.",
+			"Halfway down the hill your bus brakes hard: a Gate is opening across the road ahead, low and turning. The driver, a gray-haired woman with a cushion on her seat, says calmly into the speaker, 'Hold on to something, please,' and reverses the whole bus up the hill, round a corner, and away.",
 		},
 		codex = "lx_life_work",
 		choices = {
@@ -235,7 +235,7 @@ return K.worlds({
 		choices = {
 			{ label = "Enjoy it while it lasts", result = { sanity = 4, log = "You walked everywhere that month, slowly, the long way, and slept with the window open. On the thirty-third day the siren went, and almost everyone you knew said the same thing: 'Finally.'" } },
 			{ label = "Stock up the shelter cupboard", result = { willpower = 1, money = -1, log = "You restocked the cupboard: water, tins, batteries, a torch. When the Gates came back you didn't need any of it, and you were glad of it anyway." } },
-			{ label = "Ask why the heating costs more", result = { intelligence = 1, log = "Fewer Gates, fewer crystals cleared, fewer crystals in the grid. 'We're paying,' said your neighbour, 'for not being in danger.' It was a strange thing to be annoyed about, and everyone was." } },
+			{ label = "Ask why the heating costs more", result = { intelligence = 1, log = "Fewer Gates, fewer crystals cleared, fewer crystals in the grid. 'We're paying,' said your neighbor, 'for not being in danger.' It was a strange thing to be annoyed about, and everyone was." } },
 		},
 	},
 	{
@@ -251,10 +251,10 @@ return K.worlds({
 	{
 		id = "wl_st_mural", title = "The Mural", weight = 2, once = true, tags = { "people" },
 		when = { minAge = 12, minYear = 4 },
-		text = "Two artists are painting a mural where a Gate opened two years ago: the Gate itself, huge, blue and gold, with the neighbourhood's own faces in the crowd fleeing it. Half the street thinks it's beautiful. The other half thinks it should be painted over tonight.",
+		text = "Two artists are painting a mural where a Gate opened two years ago: the Gate itself, huge, blue and gold, with the neighborhood's own faces in the crowd fleeing it. Half the street thinks it's beautiful. The other half thinks it should be painted over tonight.",
 		choices = {
 			{ label = "Say you think it should stay", result = { charisma = 1, sanity = 2, log = "It stayed. Someone added a line at the bottom in small letters: EVERYONE ON THIS STREET GOT OUT. You don't know who." } },
-			{ label = "Say you think it should go", result = { willpower = 1, log = "It went, grey paint over gold. The artists didn't argue. 'Some people want to remember,' one said, 'and some people live here.'" } },
+			{ label = "Say you think it should go", result = { willpower = 1, log = "It went, gray paint over gold. The artists didn't argue. 'Some people want to remember,' one said, 'and some people live here.'" } },
 			{ label = "Ask to paint someone into it", result = { charisma = 1, intelligence = 1, log = "You asked them to paint the woman from the corner shop, who'd held the shop door open for everyone that day. She's there now, in the corner, with her arm out. She pretends to hate it." } },
 		},
 	},
@@ -307,7 +307,7 @@ return K.worlds({
 			"A Hunter in a dented breastplate, a C-rank by the badge, with a bow on his back and a cardboard coffee in each hand, stops you outside the station and asks, embarrassed, where the Association branch is. He's from another city, here for a joint raid, and his phone died in the Gate.",
 		},
 		choices = {
-			{ label = "Walk him there", result = { charisma = 1, sanity = 2, log = "He talked the whole way about his mother's cooking and the Gate he'd just cleared, and at the branch door he shook your hand very formally, and nearly broke it, and apologised for a full minute." } },
+			{ label = "Walk him there", result = { charisma = 1, sanity = 2, log = "He talked the whole way about his mother's cooking and the Gate he'd just cleared, and at the branch door he shook your hand very formally, and nearly broke it, and apologized for a full minute." } },
 			{ label = "Draw him a map", result = { intelligence = 1, log = "He studied it as if it was a raid plan, folded it into his breastplate and set off in exactly the wrong direction, and then turned round and gave you a thumbs-up." } },
 			{ label = "Point", result = { log = "He thanked you and strode off, sword gleaming, a tiny bit of dignity restored." } },
 		},
@@ -334,7 +334,7 @@ return K.worlds({
 		codex = "lx_gates_wild",
 		choices = {
 			{ label = "Call the number", result = { charisma = 1, intelligence = 1, log = "A very young technician arrived on a scooter, thanked you as if you'd saved a life, and showed you the footage: nine hundred hours of hillside, and two Gates nobody had known about." } },
-			{ label = "Keep the neighbours' children off it", result = { charisma = 1, sanity = 1, log = "You stood guard over it for an hour against a growing crowd of children who wanted to feed it. The technician brought them all stickers." } },
+			{ label = "Keep the neighbors' children off it", result = { charisma = 1, sanity = 1, log = "You stood guard over it for an hour against a growing crowd of children who wanted to feed it. The technician brought them all stickers." } },
 			{ label = "Ignore the beeping", result = { sanity = -1, log = "It beeped all afternoon. Someone else called. You were not sorry when it stopped." } },
 		},
 	},
@@ -346,7 +346,7 @@ return K.worlds({
 		choices = {
 			{ label = "Sit with the porters", result = { charisma = 1, sanity = 3, money = -1, log = "A porter with arms like tree trunks pushed the chilli paste towards you without being asked and told you the worst Gate he'd ever carried in. It was very funny. Most of them are, at two in the morning." } },
 			{ label = "Order what the E-ranks are having", result = { vitality = 2, money = -1, log = "The E-ranks knew. It was the best thing you've ever eaten, and it cost less than a coffee in Gangnam." } },
-			{ label = "Just watch", result = { intelligence = 1, sanity = 1, log = "Nobody talked about the Gates at all. They talked about rent, and football, and somebody's daughter's exam. That was the whole point of the place, you realised." } },
+			{ label = "Just watch", result = { intelligence = 1, sanity = 1, log = "Nobody talked about the Gates at all. They talked about rent, and football, and somebody's daughter's exam. That was the whole point of the place, you realized." } },
 		},
 	},
 	{

@@ -182,11 +182,11 @@ do
 
 	-- the sign: a name, a motto, a colour
 	check(sim:officeRename(life, "X", nil, nil) == nil, "a one-letter name shouldn't be taken")
-	check(sim:officeRename(life, "Bluebell", "We come when called", "jade") ~= nil, "a fair name, motto and colour should be taken")
+	check(sim:officeRename(life, "Bluebell", "We come when called", "jade") ~= nil, "a fair name, motto and color should be taken")
 	check(o.name == "Bluebell" and o.motto == "We come when called" and o.color == "jade" and o.named == true, "the sign should read what was typed")
 	sim:officeRename(life, "Bluebell Office", nil, nil)
 	check(o.name == "Bluebell", "\"Office\" on the end of the name shouldn't be doubled (" .. tostring(o.name) .. ")")
-	check(sim:officeRename(life, nil, nil, "neon-pink") == nil, "a colour that isn't on the list shouldn't be taken")
+	check(sim:officeRename(life, nil, nil, "neon-pink") == nil, "a color that isn't on the list shouldn't be taken")
 
 	-- hiring: a close friend comes, a child, a rival and a stranger don't
 	local friend = sim:addRelation(life, { kind = "friend", name = "Ilsa Brandt", bond = 85, age = 28 })

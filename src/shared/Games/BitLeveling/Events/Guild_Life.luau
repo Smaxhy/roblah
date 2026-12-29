@@ -135,7 +135,7 @@ add({
 add({
 	id = "gd_promotion",
 	title = "The Strike Board",
-	text = "{gdMaster} calls you up to the office. Your favour with the guild is the talk of the strike board, and there's a place open: {gdNext}. 'It's more Gates and more paperwork,' they say. 'Mostly paperwork.'",
+	text = "{gdMaster} calls you up to the office. Your favor with the guild is the talk of the strike board, and there's a place open: {gdNext}. 'It's more Gates and more paperwork,' they say. 'Mostly paperwork.'",
 	weight = 3,
 	cooldown = 2,
 	when = { minAge = 18, flags = { "gd_member", "gd_favoured" }, career = CAREERS, notFlags = NOT },
@@ -147,7 +147,7 @@ add({
 add({
 	id = "gd_vice",
 	title = "The Vice Master's Chair",
-	text = "{gdShort}'s vice master is stepping down. {gdMaster} closes the office door and says the guild wants you in the chair: the licence bids, the strike lists, the late nights when a Gate goes wrong. '{gdMotto} You've lived it longer than most.'",
+	text = "{gdShort}'s vice master is stepping down. {gdMaster} closes the office door and says the guild wants you in the chair: the license bids, the strike lists, the late nights when a Gate goes wrong. '{gdMotto} You've lived it longer than most.'",
 	weight = 2,
 	once = true,
 	when = { minAge = 24, flags = { "gd_member", "gd_officer", "gd_favoured", "gd_loyal" }, career = CAREERS, notFlags = NOT },
@@ -171,12 +171,12 @@ add({
 add({
 	id = "gd_rivals",
 	title = "{gdShort} and {gdRival}",
-	text = "{gdRival} outbid {gdShort} on three licences this month, each by exactly one step. The guild hall is in a mood. Somebody has pinned a {gdRival} badge to the dartboard.",
+	text = "{gdRival} outbid {gdShort} on three licenses this month, each by exactly one step. The guild hall is in a mood. Somebody has pinned a {gdRival} badge to the dartboard.",
 	weight = 2,
 	cooldown = 3,
 	when = { minAge = 18, flags = MEMBER, career = CAREERS, notFlags = NOT },
 	choices = {
-		{ label = "Volunteer for the next contested Gate", hint = "Show them what the licence was worth.", clash = { stat = "strength", foe = "A Gate {gdRival} wanted", coins = 2, base = 9, coinPower = 4, fight = true }, win = { strength = 1, money = { 2, 8 }, raidCall = { guild = "favour", n = 10 }, log = "You cleared it faster than {gdRival}'s team clears anything. The guild hall was in a much better mood." }, lose = { vitality = { -14, -5 }, raidCall = { guild = "favour", n = 2 }, log = "It went badly, but you went. The guild remembered that part." } },
+		{ label = "Volunteer for the next contested Gate", hint = "Show them what the license was worth.", clash = { stat = "strength", foe = "A Gate {gdRival} wanted", coins = 2, base = 9, coinPower = 4, fight = true }, win = { strength = 1, money = { 2, 8 }, raidCall = { guild = "favour", n = 10 }, log = "You cleared it faster than {gdRival}'s team clears anything. The guild hall was in a much better mood." }, lose = { vitality = { -14, -5 }, raidCall = { guild = "favour", n = 2 }, log = "It went badly, but you went. The guild remembered that part." } },
 		{ label = "Find out how they keep knowing the bids", hint = "Three times by one step isn't luck.", clash = { stat = "intelligence", foe = "A leak in the guild", coins = 2, base = 8, coinPower = 3 }, win = { intelligence = 2, raidCall = { guild = "favour", n = 12 }, log = "A clerk at the auction desk had been talking to the wrong people. {gdMaster} thanked you quietly and changed how the guild sends its bids." }, lose = { log = "You couldn't find it. The bids kept losing by one step." } },
 		{ label = "Stay out of it", result = { log = "You did your Gates and let the officers have their feud." } },
 	},
@@ -208,7 +208,7 @@ add({
 add({
 	id = "gd_loyalty",
 	title = "A Longer Contract",
-	text = "{gdShort} offers you a three-year contract: a signing bonus, the guild's Healers on call for your family, and your name on the guild's licence bids. It also means saying no to anyone else who asks.",
+	text = "{gdShort} offers you a three-year contract: a signing bonus, the guild's Healers on call for your family, and your name on the guild's license bids. It also means saying no to anyone else who asks.",
 	weight = 2,
 	cooldown = 3,
 	when = { minAge = 19, flags = MEMBER, career = CAREERS, notFlags = NOT },

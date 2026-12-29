@@ -261,7 +261,7 @@ end, draw = function(list: any, v: any)
 	else
 		Kit.empty(list, "New jobs are put up here every hour: monsters to beat, crystals to carry, people to guard. Until then, a Gate pays too.", at(), "gate")
 	end
-	Kit.section(list, "Licence exams", at())
+	Kit.section(list, "License exams", at())
 	local exams = {}
 	for i, e in v.exams or {} do
 		table.insert(exams, {

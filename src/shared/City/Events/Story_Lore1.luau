@@ -241,7 +241,7 @@ return {
 		dialogue = { { who = "sl_brandt", line = "You think I don't pay. I pay by sitting here. Nobody else collects from a shop where a Soldato eats." } },
 		choices = {
 			{ label = "Learn all of it, perfectly", result = { intelligence = 3, setFlags = { "sl_ct_pupil", "knows_thumb" }, goal = "The diner pays the Thumb every month. Find out what that buys.", log = "By winter you could set a table for nine ranks without looking. He never said well done. He stopped correcting you, which is the same thing." } },
-			{ label = "Learn it, and hate it", result = { intelligence = 1, strength = 2, setFlags = { "sl_ct_hater", "knows_thumb" }, goal = "The diner pays the Thumb every month. Find out what that buys.", log = "You learned every bow there is, and what each one costs the person making it. You practised them in the mirror with your teeth together." } },
+			{ label = "Learn it, and hate it", result = { intelligence = 1, strength = 2, setFlags = { "sl_ct_hater", "knows_thumb" }, goal = "The diner pays the Thumb every month. Find out what that buys.", log = "You learned every bow there is, and what each one costs the person making it. You practiced them in the mirror with your teeth together." } },
 			{ label = "Ask what happens to people with bad manners", result = { mind = 2, sanity = -2, setFlags = { "knows_thumb" }, goal = "The diner pays the Thumb every month. Find out what that buys.", log = "\"They're corrected,\" he said. \"Once.\" He folded his napkin into a square." } },
 		},
 	},

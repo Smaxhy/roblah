@@ -288,7 +288,7 @@ Rig.run("with_friends_check", { cfg = listen, hunters = { { "Mina", 501, 4, "fig
 	local crewless = S.sessions[mina.p].profile.Data.life
 	crewless.flags.licensed = nil
 	r = mina.call("frGate", { uid = 502 })
-	check(r and r.ok == false and D.of(mina.p) == nil, "nor has anybody without a licence", r and r.error)
+	check(r and r.ok == false and D.of(mina.p) == nil, "nor has anybody without a license", r and r.error)
 	crewless.flags.licensed = true
 	m = t.mark()
 	r = mina.call("frGate", { uid = 502 })

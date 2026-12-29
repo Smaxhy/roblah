@@ -234,7 +234,7 @@ do
 	end
 	local sv = stunner and P.evolved(stunner)
 	check(sv ~= nil and (sv.stun or 0) > stunner.stun and (sv.radius or 0) > stunner.radius, "an awakened stun holds longer and reaches further", stunner and stunner.id)
-	check(#Abilities.AWAKENED.fire.core == 3 and Abilities.colorOf("fire", "core", true)[1] ~= Abilities.colorOf("fire", "core")[1], "its colours are its awakened palette's")
+	check(#Abilities.AWAKENED.fire.core == 3 and Abilities.colorOf("fire", "core", true)[1] ~= Abilities.colorOf("fire", "core")[1], "its colors are its awakened palette's")
 	local named, unique = 0, {}
 	local dupes = 0
 	for _, ab in Abilities.list do
@@ -983,7 +983,7 @@ do
 	local baseAb = Abilities.byId[id]
 	local wider = abilityFx and ((abilityFx.range or 0) > (baseAb.range or 0) or (abilityFx.radius or 0) > (baseAb.radius or 0))
 	check(abilityFx ~= nil and wider, "and the awakened form is the one cast: bigger than the move as written")
-	check(abilityFx ~= nil and abilityFx.awakened == true, "and everyone is told it's the awakened mode (drawn in its own colours)")
+	check(abilityFx ~= nil and abilityFx.awakened == true, "and everyone is told it's the awakened mode (drawn in its own colors)")
 
 	-- the handlers: chart, release, wear; and refusals
 	rec().xp = P.totalFor(15)

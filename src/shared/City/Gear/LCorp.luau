@@ -38,7 +38,7 @@ return {
 		slot = "tool",
 		price = 1200,
 		minAge = 20,
-		desc = "WAW E.G.O from Judgement Bird: a blade wrapped in bandages it doesn't want removed. It weighs whoever it's pointed at, and whoever holds it.",
+		desc = "WAW E.G.O from Judgment Bird: a blade wrapped in bandages it doesn't want removed. It weighs whoever it's pointed at, and whoever holds it.",
 		effect = "+2 base and +1 power per heads in Strength clashes, +1 base in Mental Strength clashes",
 		requires = { flags = { "lc_ego_justitia" } },
 		clash = { strength = { base = 2, coinPower = 1 }, mind = { base = 1 } },

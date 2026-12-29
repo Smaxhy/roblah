@@ -43,7 +43,7 @@ A.TIERS = {
 	{ at = 40, name = "Member", tax = 0.18, over = 0, slots = 2, pension = 0, cover = 0, call = 1.1 },
 	{ at = 120, name = "Trusted Member", tax = 0.15, over = 1, slots = 3, pension = 1, cover = 0.25, call = 1.2 },
 	{ at = 300, name = "Senior Member", tax = 0.12, over = 1, slots = 4, pension = 2, cover = 0.5, call = 1.35 },
-	{ at = 700, name = "Honoured Member", tax = 0.10, over = 2, slots = 5, pension = 4, cover = 0.75, call = 1.5 },
+	{ at = 700, name = "Honored Member", tax = 0.10, over = 2, slots = 5, pension = 4, cover = 0.75, call = 1.5 },
 	{ at = 1500, name = "Pillar of the Association", tax = 0.07, over = 2, slots = 6, pension = 8, cover = 1, call = 1.75 },
 }
 
@@ -51,7 +51,7 @@ A.TIERS = {
 A.PEOPLE = {
 	chair = { name = "Chairwoman Seol Ha-won", line = "She ran a collection team before she ran the Association, and still reads every casualty report herself." },
 	inspector = { name = "Inspector Bae Do-gyun", line = "He checks permits at Gates. He has never once been in a hurry." },
-	registrar = { name = "Registrar Noh Mi-rae", line = "She signs every licence. She remembers every name." },
+	registrar = { name = "Registrar Noh Mi-rae", line = "She signs every license. She remembers every name." },
 }
 -- a branch for every country a life can be in: its head and its own rule
 local function B(country: string, name: string, head: string, rule: string, mods: any): any
@@ -65,8 +65,8 @@ A.BRANCHES = {
 	korea = B("korea", "Korea Branch (HQ)", "Director Yun Seo-rae", "The head office. The rules as written.", {}),
 	japan = B("japan", "Japan Branch", "Director Hayami Rin", "Permits are cheap here. Fines are not.", { permit = 0.7, fines = 1.5 }),
 	china = B("china", "China Branch", "Director Liang Qiuyue", "The crystal exchange pays 5% more. Fines are half again.", { exchange = 0.05, fines = 1.5 }),
-	usa = B("usa", "United States Branch", "Director Marcus Hale", "A lower levy (3% less), but a licence costs double to renew.", { tax = -0.03, renew = 2 }),
-	india = B("india", "India Branch", "Director Anika Rao", "Licences renew at half price. Emergency calls pay a fifth more.", { renew = 0.5, call = 1.2 }),
+	usa = B("usa", "United States Branch", "Director Marcus Hale", "A lower levy (3% less), but a license costs double to renew.", { tax = -0.03, renew = 2 }),
+	india = B("india", "India Branch", "Director Anika Rao", "Licenses renew at half price. Emergency calls pay a fifth more.", { renew = 0.5, call = 1.2 }),
 	uk = B("uk", "United Kingdom Branch", "Director Edith Marlowe", "The branch's lawyers cover a quarter more of any fine.", { cover = 0.25 }),
 	france = B("france", "France Branch", "Director Lucien Morel", "Pensions are half again as big.", { pension = 1.5 }),
 	germany = B("germany", "Germany Branch", "Director Greta Brandt", "Fines are a quarter lower. Permits cost a quarter more.", { fines = 0.75, permit = 1.25 }),
@@ -105,7 +105,7 @@ A.FINES = {
 	unlicensed = { name = "Raiding over your permit", mult = 3 },
 	wreck = { name = "A raid that went wrong", mult = 2 },
 	unpaid = { name = "Fines left unpaid", mult = 0 },
-	lapsed = { name = "Working on a lapsed licence", mult = 1 },
+	lapsed = { name = "Working on a lapsed license", mult = 1 },
 }
 A.MEDALS = {
 	{ id = "bronze", at = 60, name = "Bronze Shield", title = "Shield of the Association" },
@@ -185,10 +185,10 @@ end
 function A.blocked(life: any): string?
 	local s = A.state(life)
 	if s.suspendedTo and (life.age or 0) < s.suspendedTo then
-		return string.format("Your licence is suspended until you are %d. Pay your fines and keep to the rules.", s.suspendedTo)
+		return string.format("Your license is suspended until you are %d. Pay your fines and keep to the rules.", s.suspendedTo)
 	end
 	if s.lapsed then
-		return "Your licence has lapsed. Renew it at the Association's desk first."
+		return "Your license has lapsed. Renew it at the Association's desk first."
 	end
 	return nil
 end
@@ -236,7 +236,7 @@ end
 function A.renew(sim: any?, life: any, branch: any?): (string?, string?)
 	local s = A.state(life)
 	if not s.lapsed and (life.age or 0) < A.renewDue(life) - 1 then
-		return nil, string.format("Your licence is good until you are %d.", A.renewDue(life))
+		return nil, string.format("Your license is good until you are %d.", A.renewDue(life))
 	end
 	local fee = A.renewFee(sim, life, branch)
 	if (life.money or 0) < fee then
@@ -245,7 +245,7 @@ function A.renew(sim: any?, life: any, branch: any?): (string?, string?)
 	life.money -= fee
 	s.renewedAge = life.age
 	s.lapsed = nil
-	return string.format("Licence renewed for %s. It is good for %d years.", cash(fee), A.RULES.renewEvery), nil
+	return string.format("License renewed for %s. It is good for %d years.", cash(fee), A.RULES.renewEvery), nil
 end
 
 -- ── Gate permits: the Association assigns you a Gate ────────────────────────
@@ -440,7 +440,7 @@ function A.year(sim: any, life: any, report: any, fx: any?): any?
 		local amount, suspended = A.fine(life, "wreck", prank, branch)
 		table.insert(bits, string.format("a %s fine for the raid that went wrong%s", cash(amount), if s.lastFine and s.lastFine.covered > 0 then " (the Association's lawyers paid " .. cash(s.lastFine.covered) .. " of it)" else ""))
 		if suspended then
-			table.insert(bits, "your licence is SUSPENDED for a year")
+			table.insert(bits, "your license is SUSPENDED for a year")
 		end
 	end
 	-- the levy on what the Gates earned
@@ -472,11 +472,11 @@ function A.year(sim: any, life: any, report: any, fx: any?): any?
 			life.money -= fee
 			net -= fee
 			s.renewedAge = life.age
-			table.insert(bits, "licence renewed (" .. cash(fee) .. ")")
+			table.insert(bits, "license renewed (" .. cash(fee) .. ")")
 		else
 			s.lapsed = true
 			life.flags.assoc_lapsed = true
-			table.insert(bits, "your licence LAPSED (renew it at the desk)")
+			table.insert(bits, "your license LAPSED (renew it at the desk)")
 		end
 	end
 	-- fines left unpaid grow, and count against you
@@ -493,7 +493,7 @@ function A.year(sim: any, life: any, report: any, fx: any?): any?
 				s.strikes = 0
 				s.suspendedTo = (life.age or 0) + A.RULES.suspend
 				life.flags.assoc_suspended = true
-				table.insert(bits, "your licence is SUSPENDED for a year (fines unpaid)")
+				table.insert(bits, "your license is SUSPENDED for a year (fines unpaid)")
 			else
 				table.insert(bits, "fines still owed: " .. cash(s.owed))
 			end

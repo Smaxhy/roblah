@@ -79,10 +79,10 @@ local function straysOf(name: string, src: string): { string }
 					local white = x == y and y == z and x == (if kind == "new" then 1 else 255)
 					local black = x == 0 and y == 0 and z == 0
 					if not white and not black then
-						stray("colour Color3." .. kind .. inside)
+						stray("color Color3." .. kind .. inside)
 					end
 				elseif kind == "fromHex" and string.find(inside, '^%("') then
-					stray("colour Color3.fromHex" .. inside)
+					stray("color Color3.fromHex" .. inside)
 				end
 			end
 		end
@@ -167,4 +167,4 @@ if failed > 0 then
 	print("theme_check: " .. failed .. " FAILED")
 	process.exit(1)
 end
-print("theme_check: every colour, text size and corner comes from UI/Theme.")
+print("theme_check: every color, text size and corner comes from UI/Theme.")

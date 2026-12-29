@@ -75,7 +75,7 @@ return {
 	beat({
 		id = "sg_leg_03",
 		title = "Their First Raid",
-		text = "They're old enough for a licence now, and their first raid is on Saturday: an E-rank Gate, a public party, a raid leader you've never heard of. You are not invited. You've checked.",
+		text = "They're old enough for a license now, and their first raid is on Saturday: an E-rank Gate, a public party, a raid leader you've never heard of. You are not invited. You've checked.",
 		when = { flags = { "sgl_on" } },
 		choices = {
 			{ label = "Wait at the tape", result = { sanity = -2, relationBond = { kind = "child", amount = 6 }, schedule = { event = "sg_leg_04", inYears = 2 }, log = "You waited at the tape for four hours. They came out dusty and grinning and pretended to be annoyed to see you." } },

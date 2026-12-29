@@ -86,11 +86,11 @@ return {
 			{ label = "Teach them video calls", result = { intelligence = 1, relationBond = { kind = "grandparent", amount = 6 }, log = "{grandparent} calls you every day now, mostly by accident." } },
 		} },
 	-- siblings
-	{ id = "fam_sib_rivalry", title = "Sibling Rivalry", text = "{sibling} says they're the favourite. They might be right.", weight = 6, cooldown = 4,
+	{ id = "fam_sib_rivalry", title = "Sibling Rivalry", text = "{sibling} says they're the favorite. They might be right.", weight = 6, cooldown = 4,
 		when = { hasRelation = "sibling", minAge = 8, maxAge = 18 },
 		choices = {
 			{ label = "Race them to prove it", clash = { stat = "agility", foe = "{sibling}", coins = 2, base = 3, coinPower = 2 },
-				win = { agility = 1, relationBond = { kind = "sibling", amount = 2 }, log = "You won the race. Nobody's the favourite, apparently." },
+				win = { agility = 1, relationBond = { kind = "sibling", amount = 2 }, log = "You won the race. Nobody's the favorite, apparently." },
 				lose = { relationBond = { kind = "sibling", amount = 3 }, log = "{sibling} won, and is now unbearable." } },
 			{ label = "Make peace with snacks", result = { charisma = 1, relationBond = { kind = "sibling", amount = 6 }, log = "Shared snacks ended the war, for now." } },
 			{ label = "Out-study them", result = { intelligence = 1, log = "Your report card spoke for itself." } },
@@ -222,7 +222,7 @@ return {
 		} },
 	{ id = "sc_friend_quarrel", title = "A Small Quarrel", text = "{rel} is upset. You missed their big day.", weight = 0, social = { kinds = { "friend" }, maxBond = 70 },
 		choices = {
-			{ label = "Apologise properly", result = { bond = { 7, 10 }, charisma = 1, log = "You said sorry, and {rel} said it was okay, and meant it." } },
+			{ label = "Apologize properly", result = { bond = { 7, 10 }, charisma = 1, log = "You said sorry, and {rel} said it was okay, and meant it." } },
 			{ label = "Make it up with a surprise", clash = { stat = "charisma", foe = "A hurt friend", coins = 2, base = 3, coinPower = 2 },
 				win = { bond = { 8, 12 }, log = "Your surprise made {rel} laugh, and all was forgiven." },
 				lose = { bond = { 2, 4 }, log = "The surprise fell flat, but {rel} saw you tried." } },
@@ -235,7 +235,7 @@ return {
 	{ id = "sc_mentor_lesson", title = "A Hard Lesson", text = "{rel} sets you a task you can't do yet.", weight = 0, social = { kinds = { "mentor" } },
 		choices = {
 			{ label = "Ask the hard question", result = { bond = { 4, 7 }, intelligence = 2, log = "{rel} smiled. 'Good. Now you're learning.'" } },
-			{ label = "Practise until dark", result = { bond = { 5, 8 }, strength = 1, agility = 1, log = "You practised until dark, and {rel} stayed the whole time." } },
+			{ label = "Practice until dark", result = { bond = { 5, 8 }, strength = 1, agility = 1, log = "You practiced until dark, and {rel} stayed the whole time." } },
 		} },
 	{ id = "sc_rival_rematch", title = "Rematch", text = "{rel} is waiting at the track. Again.", weight = 0, social = { kinds = { "rival" } },
 		choices = {
@@ -244,10 +244,10 @@ return {
 				lose = { bond = { 3, 5 }, agility = 1, log = "{rel} won, and said you're getting faster." } },
 			{ label = "Call a truce", result = { bond = { 7, 10 }, [MP] = 1, log = "You and {rel} sat on the bleachers and talked instead." } },
 		} },
-	{ id = "sc_child_homework", title = "Homework Night", text = "{rel} is stuck on maths, and close to tears.", weight = 0, social = { kinds = { "child" }, relMinAge = 6, relMaxAge = 17 },
+	{ id = "sc_child_homework", title = "Homework Night", text = "{rel} is stuck on math, and close to tears.", weight = 0, social = { kinds = { "child" }, relMinAge = 6, relMaxAge = 17 },
 		choices = {
 			{ label = "Explain it slowly", result = { bond = { 6, 9 }, intelligence = 1, log = "It clicked for {rel}, and they did a little dance." } },
-			{ label = "Turn it into a game", result = { bond = { 7, 10 }, charisma = 1, log = "Maths with snacks as points. {rel} won, and learned it." } },
+			{ label = "Turn it into a game", result = { bond = { 7, 10 }, charisma = 1, log = "Math with snacks as points. {rel} won, and learned it." } },
 		} },
 	{ id = "sc_child_park", title = "Park Afternoon", text = "{rel} drags you to the playground.", weight = 0, social = { kinds = { "child" }, relMaxAge = 11 },
 		choices = {

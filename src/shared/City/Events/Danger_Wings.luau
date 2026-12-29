@@ -134,7 +134,7 @@ return {
 		when = { minAge = 14, world = { era = "wings" } },
 		codex = "lcorp_enkephalin",
 		choices = {
-			{ label = "Leave it alone", result = { sanity = -1, log = "A grey van came for it at dawn, and two men in suits asked every door on the alley what they'd seen. You'd seen nothing." } },
+			{ label = "Leave it alone", result = { sanity = -1, log = "A gray van came for it at dawn, and two men in suits asked every door on the alley what they'd seen. You'd seen nothing." } },
 			{
 				label = "Sell the cells",
 				hint = "Intelligence check.",

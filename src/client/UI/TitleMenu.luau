@@ -186,7 +186,7 @@ function TitleMenu.where(env: any, brief: boolean?): string
 	elseif type(goal) == "table" and type(goal.text) == "string" and goal.text ~= "" then
 		return out .. "Next: " .. goal.text
 	end
-	return out .. (if (tonumber(life.age) or 99) < 12 then "Your Hunter licence comes at 12." else "Go on where you left off.")
+	return out .. (if (tonumber(life.age) or 99) < 12 then "Your Hunter license comes at 12." else "Go on where you left off.")
 end
 
 -- the last way out: the same doors, as plain as can be, if drawing the screen broke

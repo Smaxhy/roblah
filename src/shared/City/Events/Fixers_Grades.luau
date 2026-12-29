@@ -483,8 +483,8 @@ return {
 		codex = "fx_lore_colors",
 		choices = {
 			{
-				label = "The Grey Vigil",
-				result = color("grey", "From that day the City called you the Grey Vigil. Children in your old street played at being you, standing very still in doorways."),
+				label = "The Gray Vigil",
+				result = color("grey", "From that day the City called you the Gray Vigil. Children in your old street played at being you, standing very still in doorways."),
 			},
 			{
 				label = "The Verdant Ledger",

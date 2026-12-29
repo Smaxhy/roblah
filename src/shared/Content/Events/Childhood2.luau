@@ -37,7 +37,7 @@ return {
 	{
 		id = "kid2_gull_sill",
 		title = "The Gull on the Sill",
-		text = "A grey gull as big as you lands on the sill of the stilt-house and looks in at your crust of bread with one cold yellow eye. It takes one step inside. There is nobody else in the room, and the gull knows it.",
+		text = "A gray gull as big as you lands on the sill of the stilt-house and looks in at your crust of bread with one cold yellow eye. It takes one step inside. There is nobody else in the room, and the gull knows it.",
 		once = true,
 		tags = { "childhood", "baby", "silt" },
 		when = { minAge = 1, maxAge = 3, side = "gutters" },
@@ -50,7 +50,7 @@ return {
 				label = "Grab its tail",
 				hint = "Justice clash, easy.",
 				clash = { stat = "justice", foe = "The gull", coins = 1, base = 2, coinPower = 2 },
-				win = { justice = { 2, 3 }, sanity = 2, log = "You came away with a long grey tail feather. The gull went away with its pride in pieces." },
+				win = { justice = { 2, 3 }, sanity = 2, log = "You came away with a long gray tail feather. The gull went away with its pride in pieces." },
 				lose = { fortitude = { -2, -1 }, sanity = -2, log = "The gull pecked your thumb, took the whole crust, and left you howling on the floor." },
 			},
 			{
@@ -383,7 +383,7 @@ return {
 	{
 		id = "kid2_stair_dog",
 		title = "A Dog Called Stairs",
-		text = "A grey dog with one ear sleeps on the ninth landing of the switchback, and every kid on the Terraces calls it something different. Today it follows you down three landings, sits when you stop, and looks up at you as if it is still deciding what kind of person you are.",
+		text = "A gray dog with one ear sleeps on the ninth landing of the switchback, and every kid on the Terraces calls it something different. Today it follows you down three landings, sits when you stop, and looks up at you as if it is still deciding what kind of person you are.",
 		once = true,
 		weight = 12,
 		tags = { "childhood", "pet", "thread_stairs" },
@@ -630,7 +630,7 @@ return {
 			},
 			{
 				label = "Look out of the window too",
-				result = { prudence = { 1, 2 }, sanity = 1, log = "You looked out of the window too. Far below the wall the Silt lay grey under its fog, and for a moment you both looked at it." },
+				result = { prudence = { 1, 2 }, sanity = 1, log = "You looked out of the window too. Far below the wall the Silt lay gray under its fog, and for a moment you both looked at it." },
 			},
 		},
 	},

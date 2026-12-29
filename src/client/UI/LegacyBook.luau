@@ -238,11 +238,11 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	end
 	local function armRows(h: any, vault: { any })
 		if not h.heirloom then
-			note(tierAt("heirloom") .. string.format(". Then one legendary arm from the house's vault is handed to the next life on licence day. In the vault now: %d.", #vault))
+			note(tierAt("heirloom") .. string.format(". Then one legendary arm from the house's vault is handed to the next life on license day. In the vault now: %d.", #vault))
 		elseif #vault == 0 then
 			note("The vault is empty. The legendary arms a life holds when it ends are kept here, and one of them can go to the next life.")
 		else
-			note("One arm from the vault arrives on the next life's licence day.")
+			note("One arm from the vault arrives on the next life's license day.")
 		end
 		for i, item in vault do
 			HunterUi.entry({

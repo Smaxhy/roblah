@@ -59,7 +59,7 @@ return {
 	T.card({
 		id = "tl_hands_3", art = "night", gate = true,
 		title = "Two Doors",
-		text = "The phone, at ten past three. There's a great deal of crackling. 'It's me,' says Yewon, very quietly. 'The leader's down. There's five of us, and there's two doors, and I can't read my sleeve.' You're in your pyjamas. You've got the phone in both hands.",
+		text = "The phone, at ten past three. There's a great deal of crackling. 'It's me,' says Yewon, very quietly. 'The leader's down. There's five of us, and there's two doors, and I can't read my sleeve.' You're in your pajamas. You've got the phone in both hands.",
 		play = { kind = "clock", seconds = 14, late = 4, line = "The line won't last." },
 		choices = {
 			{ label = "'Put your light out. Listen.'", result = { intelligence = 1, sanity = -1, log = "You could hear all five of them holding their breath. 'Left,' said Yewon. 'There's rain. I can hear rain!' Then the line went dead. You sat on the stairs with the phone until twenty past five, when it rang again.", page = "Yewon rang from inside a Gate, at two doors. You told her to put her light out and listen.", setFlags = { "tl_hands_home" }, schedule = { event = "tl_hands_4", inYears = 6 } } },

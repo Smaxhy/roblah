@@ -408,7 +408,7 @@ do
 	check(#bad == 0, "six boards in one row, outside the wall, clear of the door and of each other", first(bad))
 end
 
-print("7. the coloured lines")
+print("7. the colored lines")
 do
 	local way = Map.wayfinding
 	local W = Loader.require(server.HunterLive.Wayfinding)

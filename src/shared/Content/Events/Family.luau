@@ -85,7 +85,7 @@ return {
 	{
 		id = "fam_sibling_return",
 		title = "Back from the Steps",
-		text = "{sibling} turns up at your door in grey wool worn thin at the elbows, holding an unlit lantern. They have left the Choir. They don't explain, and you don't ask. They sit down at your table as if no years have passed and ask what's for supper.",
+		text = "{sibling} turns up at your door in gray wool worn thin at the elbows, holding an unlit lantern. They have left the Choir. They don't explain, and you don't ask. They sit down at your table as if no years have passed and ask what's for supper.",
 		once = true,
 		weight = 10,
 		tags = { "family", "sibling", "choir", "thread_sibling" },

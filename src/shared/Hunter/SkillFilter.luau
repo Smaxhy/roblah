@@ -42,7 +42,7 @@ local SkillFilter = {}
 
 SkillFilter.CLASSES = { "fighter", "mage", "assassin", "tanker", "ranger", "healer" }
 SkillFilter.TYPES = { "attack", "defence", "movement", "ultimate" }
-SkillFilter.TYPE_NAME = { attack = "Attack", defence = "Defence", movement = "Movement", ultimate = "Ultimate" }
+SkillFilter.TYPE_NAME = { attack = "Attack", defence = "Defense", movement = "Movement", ultimate = "Ultimate" }
 
 -- the magic schools a class casts. A school's own class (SCHOOL_MAIN) learns all four of its
 -- spells; the others listed here learn its first two (Games/BitLeveling/Skills.luau reads this)

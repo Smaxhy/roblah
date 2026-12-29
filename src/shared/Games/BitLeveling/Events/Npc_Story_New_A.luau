@@ -55,7 +55,7 @@ add(K.story("npc_dodam_seong", {
 		text = "A very small child is lost by the swings, crying. <N> gets there before any grown-up, kneels down, and says, 'The password's please. You're safe. I'm the guard.' The crying slows down. It's the plan. It's a good plan.",
 		choices = {
 			{ label = "Bring the shield you built together", requires = { flags = { "@built" } }, result = { close = true, sanity = 3, log = "The coat-hanger handle still held. <N> gave it to the small one to carry to the lost-child desk. 'Deputy,' <N> explained. 'You start by holding the shield.'" } },
-			{ label = "Let the guard work", result = { close = true, sanity = 2, log = "<N> stayed at the desk till the mum came. 'How did you know what to do?' she asked. 'It's the plan,' said <N>." } },
+			{ label = "Let the guard work", result = { close = true, sanity = 2, log = "<N> stayed at the desk till the mom came. 'How did you know what to do?' she asked. 'It's the plan,' said <N>." } },
 		} },
 	{ key = "4b", title = "Retired",
 		text = "You pass the playground. A new, tiny child is at the gate behind a cardboard shield, shouting 'Halt!' at pigeons. <N>, all legs now, is leaning on the fence and very carefully not watching. There's tape on <N>'s fingers.",
@@ -74,7 +74,7 @@ add(K.story("npc_saebyeok_nam", {
 		text = "A Gate has stood by the bus depot for three days, taped off. The raid's on Friday. <N> shows you page nine: six things with long arms, and a big one at the back 'that the others are scared of'. She's never been within a street of it. 'What if I'm right?'",
 		choices = {
 			{ label = "Take the page to the Association", result = { setFlags = { "@told" }, next = "2", log = "The clerk nearly laughed. Then he copied it. On Friday the team found six with long arms and a big one at the back. A man in a suit came to school asking for <N>." } },
-			{ label = "Keep it between you", result = { close = true, setFlags = { "@kept" }, next = "2", log = "Friday's news: six monsters with long arms, and a boss at the back. 'They'd make it a job,' she said. You kept page nine in your maths book." } },
+			{ label = "Keep it between you", result = { close = true, setFlags = { "@kept" }, next = "2", log = "Friday's news: six monsters with long arms, and a boss at the back. 'They'd make it a job,' she said. You kept page nine in your math book." } },
 		} },
 	{ key = "2", title = "The Art Cupboard",
 		text = "Somebody's found out. There's an Association tester in the head's office with a measuring device, and <N> is in the art cupboard with the door shut. 'I don't want a rank,' she says through the door. 'I only want to know why.'",
@@ -93,9 +93,9 @@ add(K.story("npc_saebyeok_nam", {
 			{ label = "Say she owes nobody her pencils", result = { next = { "4", 2 }, log = "She tore the contract in four, neatly. 'I'll draw for the ones who ask nicely.' A porter team asked nicely." } },
 		} },
 	{ key = "4", title = "The Show",
-		text = "A small gallery, a Tuesday: <N>'s first show. One wall is monsters, each with a date and the words 'nobody was hurt'. The other wall is everything else: hands, buses, a rabbit, the back of your head in maths. She's hiding behind the drinks table.",
+		text = "A small gallery, a Tuesday: <N>'s first show. One wall is monsters, each with a date and the words 'nobody was hurt'. The other wall is everything else: hands, buses, a rabbit, the back of your head in math. She's hiding behind the drinks table.",
 		choices = {
-			{ label = "Bring page nine, from your maths book", requires = { flags = { "@kept" } }, result = { close = true, sanity = 3, log = "She laughed out loud. People turned round, which she hated. She pinned it up herself, in the middle. Under it she wrote: 'First one. A friend kept it.'" } },
+			{ label = "Bring page nine, from your math book", requires = { flags = { "@kept" } }, result = { close = true, sanity = 3, log = "She laughed out loud. People turned round, which she hated. She pinned it up herself, in the middle. Under it she wrote: 'First one. A friend kept it.'" } },
 			{ label = "Stand with her till she comes out", result = { close = true, sanity = 2, log = "It took twenty minutes. Then someone asked about the rabbit, and she talked for half an hour. She still doesn't know why she can draw them. She's stopped minding." } },
 		} },
 }, { after = {
@@ -139,12 +139,12 @@ add(K.story("npc_nabi_ok", {
 -- ── Sarang Bu: a win she's sure of ────────────────────────────────────────────
 add(K.story("npc_sarang_bu", {
 	{ key = "1", title = "Lane Four",
-		text = "Sports day, the two hundred metres. <N> is in lane four and you're in five. She's trained since March. She has new spikes. On the line she says, without turning her head, 'If you let me win, I'll know. And I'll never forgive you.'",
+		text = "Sports day, the two hundred meters. <N> is in lane four and you're in five. She's trained since March. She has new spikes. On the line she says, without turning her head, 'If you let me win, I'll know. And I'll never forgive you.'",
 		choices = {
 			{ label = "Run flat out", clash = chk("strength", 2, 5, 3, "<N> in new spikes"),
 				win = { strength = 1, next = "2", log = "You won by a shoulder. She shook your hand so hard it hurt. 'Again next year.' She'd never looked happier." },
 				lose = { close = true, next = "2", log = "She won by a shoulder. She looked at you for a long second. 'You ran. You really ran.' The ribbon lived in her pencil case for a year." } },
-			{ label = "Ease off at the bend", result = { cold = true, setFlags = { "@threw" }, next = "2", log = "She won by three metres and knew at once. She dropped the ribbon at your feet. 'Don't you EVER,' she said. She didn't speak to you till summer." } },
+			{ label = "Ease off at the bend", result = { cold = true, setFlags = { "@threw" }, next = "2", log = "She won by three meters and knew at once. She dropped the ribbon at your feet. 'Don't you EVER,' she said. She didn't speak to you till summer." } },
 		} },
 	{ key = "2", title = "Top of the Board",
 		text = "Exam results are up in the corridor. Two names at the top, one mark apart. You can't see which is which, because <N> is standing in front of it with her arms folded. 'Guess.' She's either furious or delighted. With her it's the same face.",
@@ -184,12 +184,12 @@ add(K.story("npc_malsoon_bae", {
 		text = "It isn't a drill. Sirens, a break four streets off, and the lift's out. <N> is at the door with her whistle. 'Forty-four. I've forty-one.' Missing: Mr Pi in 501, who's deaf. The twins' gran. And the bird woman.",
 		choices = {
 			{ label = "Run up for all three", clash = chk("strength", 2, 6, 3, "Five flights, three doors, one bird"),
-				win = { close = true, strength = 1, willpower = 1, next = "3", log = "You banged on 501 till the floor shook. You carried the gran. The bird woman carried the bird. Forty-four in the car park in six minutes. <N> ticked the last box and sat down on the kerb, hard." },
+				win = { close = true, strength = 1, willpower = 1, next = "3", log = "You banged on 501 till the floor shook. You carried the gran. The bird woman carried the bird. Forty-four in the car park in six minutes. <N> ticked the last box and sat down on the curb, hard." },
 				lose = { next = "3", log = "You got Mr Pi and the gran. The bird woman wouldn't leave the cage, so <N> went up herself, at seventy-odd, and came down with both. Forty-four. She made you soup." } },
 			{ label = "Take the clipboard; send her out", result = { next = "3", log = "You took it out of her hands, and she let you: that's how frightened she was. You found all three. She's never quite forgiven you, or thanked you. Both are true." } },
 		} },
 	{ key = "3", title = "Somebody Has to Hold It",
-		text = "The stairs have won. There's a committee meeting in <N>'s flat: nine neighbours, barley tea, and the clipboard in the middle of the table like a crown. 'Somebody has to hold it,' she says, looking at nobody. Everybody looks at you.",
+		text = "The stairs have won. There's a committee meeting in <N>'s flat: nine neighbors, barley tea, and the clipboard in the middle of the table like a crown. 'Somebody has to hold it,' she says, looking at nobody. Everybody looks at you.",
 		choices = {
 			{ label = "Take it, and ask her to check your lists", result = { close = true, next = "4", log = "'Check them? I'll MARK them.' She does, in red, every Sunday. You've never had full marks. The building's never been safer." } },
 			{ label = "Say it should go by turns", result = { next = "4", log = "A rota. She hated it. Then number 203 turned out to be good with a whistle, and she hated it a bit less. She keeps a spare copy of every list. 'In case.'" } },
@@ -197,13 +197,13 @@ add(K.story("npc_malsoon_bae", {
 	{ key = "4", title = "Timing from the Window",
 		text = "A card under your door, in very neat writing: 'Drill, Sunday, 7 A.M. I shall be timing from the window.' On Sunday you look up. There she is at the third-floor glass, in a cardigan, with a stopwatch and a cup of tea.",
 		choices = {
-			{ label = "Carry the fourth-floor cat yourself", requires = { flags = { "@deputy" } }, result = { close = true, sanity = 3, log = "The cat she promoted you to, the day she tore off that top sheet. She saw. She raised her teacup one inch. It's the highest honour the building has." } },
-			{ label = "Get all forty-four out in ninety seconds", clash = chk("charisma", 2, 6, 3, "Forty-four neighbours on a Sunday"),
+			{ label = "Carry the fourth-floor cat yourself", requires = { flags = { "@deputy" } }, result = { close = true, sanity = 3, log = "The cat she promoted you to, the day she tore off that top sheet. She saw. She raised her teacup one inch. It's the highest honor the building has." } },
+			{ label = "Get all forty-four out in ninety seconds", clash = chk("charisma", 2, 6, 3, "Forty-four neighbors on a Sunday"),
 				win = { close = true, sanity = 3, log = "Eighty-eight seconds. At the window she held up the stopwatch and then, slowly, one thumb. The fourth floor says she was smiling. The third won't confirm it." },
 				lose = { sanity = 1, log = "Two minutes four. A slip came under your door by eight: '304 AGAIN. Speak to 304.' And at the bottom, smaller: 'Not bad.'" } },
 		} },
 }, { after = {
-	text = "An old woman in your building has a clipboard with every neighbour's name on it. 'For the fire drill,' she says, in a world where nobody has ever needed one. She ticks you. 'Ninety seconds to the car park. In case.' In case of what, she can't say.",
+	text = "An old woman in your building has a clipboard with every neighbor's name on it. 'For the fire drill,' she says, in a world where nobody has ever needed one. She ticks you. 'Ninety seconds to the car park. In case.' In case of what, she can't say.",
 	hello = "Do it in eighty", helloLog = "<N> wrote it down and underlined it. 'I don't know why it matters,' she said. 'It does.'",
 } }))
 
@@ -252,7 +252,7 @@ add(K.story("npc_agnes_okafor", {
 			{ label = "Carry the bags; let her pour", result = { next = "2", log = "She poured. You carried. She didn't sit down once. You noticed. She noticed you noticing." } },
 		} },
 	{ key = "2", title = "I'm Fine",
-		text = "<N> is grey in the face and holding the tea table with one hand. It's the fourth shelter night this month. 'I'm fine,' she says. It's the one thing she never lets anybody else get away with.",
+		text = "<N> is gray in the face and holding the tea table with one hand. It's the fourth shelter night this month. 'I'm fine,' she says. It's the one thing she never lets anybody else get away with.",
 		choices = {
 			{ label = "Tell her what she tells everyone", clash = chk("charisma", 2, 6, 3, "A nurse who won't sit down"),
 				win = { close = true, charisma = 1, next = "3", log = "'People who say I'm fine get shortbread and a chair.' She laughed so hard she had to sit, which was the idea. A doctor in the next row sent her home for a week." },
@@ -265,7 +265,7 @@ add(K.story("npc_agnes_okafor", {
 			{ label = "Start a rota: a kettle for every shelter", clash = chk("charisma", 2, 6, 3, "Eleven shelters' worth of volunteers"),
 				win = { close = true, charisma = 2, setFlags = { "@rota" }, next = "4", log = "Eleven kettles, forty names, a phone list. She checked it four times, found nothing wrong, and booked the flight looking almost cross. She sent a photo: two sisters and a very large pot of stew." },
 				lose = { next = "4", log = "You found people for six shelters out of eleven. She went for ten days, not three weeks, and rang every night there was a siren. But she went." } },
-			{ label = "Say you'll do every night yourself", result = { willpower = 1, next = "4", log = "Nine nights in three weeks. By the last you were grey in the face, holding the table with one hand. She took one look at you at the airport. 'Ah. So now you know.'" } },
+			{ label = "Say you'll do every night yourself", result = { willpower = 1, next = "4", log = "Nine nights in three weeks. By the last you were gray in the face, holding the table with one hand. She took one look at you at the airport. 'Ah. So now you know.'" } },
 		} },
 	{ key = "4", title = "Feet Up",
 		text = "A shelter night. You come in late, and it's already running: kettles on, cups out, strangers talking. Somebody's teenager is doing the pouring. And in the corner, in a chair, with her feet up and a cup of her own, is <N>.",
@@ -298,15 +298,15 @@ add(K.story("npc_dalja_seomun", {
 	{ key = "3", title = "A Short Word on Safety",
 		text = "The Association asks <N> to give the new rookies 'a short word about staying safe'. She stands up in front of twenty teenagers, in her granddaughter's trainers, with no notes. She looks at you, by the door.",
 		choices = {
-			{ label = "Mouth: 'the room in the house'", result = { close = true, charisma = 1, next = "4", log = "'Awakening is finding a room in your own house you've never been in. Lovely. But you still live in the rest of the house. Go home for dinner.' Three wrote it down. One rang his mum." } },
+			{ label = "Mouth: 'the room in the house'", result = { close = true, charisma = 1, next = "4", log = "'Awakening is finding a room in your own house you've never been in. Lovely. But you still live in the rest of the house. Go home for dinner.' Three wrote it down. One rang his mom." } },
 			{ label = "Let her say what she likes", result = { next = "4", log = "She told them how to hit a goblin with a walking stick. They loved it. The safety officer didn't. She's been asked back twice, 'with supervision'." } },
 		} },
 	{ key = "4", title = "The Grandparents' Race",
-		text = "June. The school field. The grandparents' race is sixty metres, and it's a joke: walking sticks, a man in slippers. <N> is on the line in the trainers, stretching. Her granddaughter has her face in her hands. 'Gran. Don't awaken at them.'",
+		text = "June. The school field. The grandparents' race is sixty meters, and it's a joke: walking sticks, a man in slippers. <N> is on the line in the trainers, stretching. Her granddaughter has her face in her hands. 'Gran. Don't awaken at them.'",
 		choices = {
 			{ label = "Remind her why she crossed her name off", requires = { flags = { "@stairs" } }, result = { close = true, sanity = 3, log = "She looked at the girl who'd sat on the stairs. She ran it at a jog, waving. Then she gave her the E-rank sheet, framed. 'For your wall. One was enough.'" } },
 			{ label = "Tell her to hold back", result = { close = true, sanity = 2, log = "She came second, on purpose, to the man in slippers, and helped him over the line. 'See? I can be careful. I only needed something to be careful FOR.'" } },
-			{ label = "Tell her to go for it", result = { close = true, sanity = 3, log = "Sixty metres in six seconds. The head teacher dropped his clipboard. Her granddaughter screamed 'THAT'S MY GRAN!' and has never been embarrassed by her since." } },
+			{ label = "Tell her to go for it", result = { close = true, sanity = 3, log = "Sixty meters in six seconds. The head teacher dropped his clipboard. Her granddaughter screamed 'THAT'S MY GRAN!' and has never been embarrassed by her since." } },
 		} },
 }, { after = {
 	text = "A tiny grandmother in bright trainers is first in the queue for the over-seventies' hiking club. 'Never done it before. Woke up one morning and thought: why not?' There's nothing to awaken to in this world. She's found something anyway.",
@@ -355,12 +355,12 @@ add(K.story("npc_dongha_lee", {
 		text = "<N> keeps a number on a card in his helmet. Not the ones he got out. The other number. It's small. It isn't small to him. 'Everybody says, look at the first number. I can't find it. I never wrote it down.'",
 		choices = {
 			{ label = "Help him work out the first number", result = { close = true, intelligence = 1, setFlags = { "@first" }, next = "2", log = "Two years of call sheets on his kitchen table. Two hundred and eleven. He looked at it for a long time. It went in the helmet, on a second card, in front of the other." } },
-			{ label = "Say the small number means he cares", result = { next = "2", log = "'That's what the counsellor said.' He put the card back. 'Thanks, though. For not saying hero.'" } },
+			{ label = "Say the small number means he cares", result = { next = "2", log = "'That's what the counselor said.' He put the card back. 'Thanks, though. For not saying hero.'" } },
 		} },
 	{ key = "2", title = "The Chained Door", tags = { "people", "story", "danger" },
 		text = "A break at a market. <N>'s team is first in, before any Hunter. You're at the cordon when his voice comes over a radio beside you: a fire door's chained shut from outside, there are people behind it, and the bolt cutters are on the other engine.",
 		choices = {
-			{ label = "Run the cutters round yourself", clash = chk("agility", 2, 6, 3, "Two hundred metres of market, the wrong way"),
+			{ label = "Run the cutters round yourself", clash = chk("agility", 2, 6, 3, "Two hundred meters of market, the wrong way"),
 				win = { close = true, agility = 1, willpower = 1, next = "3", log = "Under the tape, cutters on your shoulder. Nobody had time to stop you. He cut the chain in one. Nineteen people came out, the last with a tray of eggs. Not one broken." },
 				lose = { next = "3", log = "A guard caught you at the tape and took the cutters on himself, slower. Nineteen out. <N> said later it cost a minute. He didn't blame you." } },
 			{ label = "Shout for a Hunter to break it", clash = chk("charisma", 2, 5, 3, "A cordon full of people not listening"),
@@ -379,11 +379,11 @@ add(K.story("npc_dongha_lee", {
 		text = "A break, a bad one. When it's over, <N> finds you. His face is black with smoke. He takes off the helmet and holds out the card with the small number on it. Nothing new is written there. He's looking at it as if it might change.",
 		choices = {
 			{ label = "Read him the first number", requires = { flags = { "@first" } }, result = { close = true, sanity = 3, log = "'Two hundred and eleven,' you read, off the card from his kitchen table. 'Plus today.' He took a pen and added today's on the front. He didn't turn it over. First time ever." } },
-			{ label = "Tell him to say it out loud", result = { close = true, sanity = 3, log = "'Everyone,' he said. 'We got everyone.' He said it twice. Then he sat on the kerb and laughed like a boy. 'One more out than last time.'" } },
-			{ label = "Sit with him", result = { close = true, sanity = 2, log = "On the kerb, like the first morning. He didn't count on his fingers this time." } },
+			{ label = "Tell him to say it out loud", result = { close = true, sanity = 3, log = "'Everyone,' he said. 'We got everyone.' He said it twice. Then he sat on the curb and laughed like a boy. 'One more out than last time.'" } },
+			{ label = "Sit with him", result = { close = true, sanity = 2, log = "On the curb, like the first morning. He didn't count on his fingers this time." } },
 		} },
 }, { minAge = 15, after = {
-	text = "The neighbours' son is a firefighter. In this world his worst call this year was a chip pan. He's on the front step after a shift, and for some reason he's counting on his fingers, and for some reason you sit down next to him.",
+	text = "The neighbors' son is a firefighter. In this world his worst call this year was a chip pan. He's on the front step after a shift, and for some reason he's counting on his fingers, and for some reason you sit down next to him.",
 	hello = "Ask what he's counting", helloLog = "'I don't know,' said <N>. 'Whatever it is, it comes out right.' He looked relieved.",
 } }))
 

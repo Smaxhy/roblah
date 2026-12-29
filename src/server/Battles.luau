@@ -366,7 +366,7 @@ function Battles.install(S)
         local hostRecord=lifeOfUser(hostId)
         local invited=offer and offer.host==hostId and offer.untilTime>=os.clock() and hostRecord and hostRecord.battle==offer.battle
         if invited and (not life.flags.licensed or life.age<12 or not session.openingFinished) then
-            return {ok=false,error="A Hunter licence is required."}
+            return {ok=false,error="A Hunter license is required."}
         end
 		-- (BitLeveling) nobody walks into a Gate before Rank Day and a licence, a friend's Gate neither
 		local closed = if sim.pack.hunterWorld then S.Engine.HunterWorld.cityClosed(sim, life) else nil

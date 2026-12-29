@@ -27,14 +27,14 @@ return {
 	{
 		id = "sl_invitation",
 		name = "The Invitation",
-		hook = "An envelope came for your mother the year you were born: thick cream paper, her name in a hand nobody recognised. She burned it. It came back.",
+		hook = "An envelope came for your mother the year you were born: thick cream paper, her name in a hand nobody recognized. She burned it. It came back.",
 		tone = "tragic",
 		weight = 16,
 		when = { minYear = 977, maxYear = 983, hasRelation = "mother" },
 		goal = "Your mother keeps an envelope in the drawer. She says it's nothing.",
 		cantos = {
 			[2] = "It offers a book. Any book. The one you want most.",
-			[3] = "A neighbour signed. His book is on a stall now.",
+			[3] = "A neighbor signed. His book is on a stall now.",
 			[4] = "This one has your name on it.",
 			[5] = "Nobody is made to sign.",
 		},

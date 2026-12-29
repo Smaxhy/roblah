@@ -272,7 +272,7 @@ function WithFriends.install(L: any): any
 		elseif inst.kind == "red" or inst.kind == "double" or inst.forest then
 			return "That Gate has sealed. Nobody can follow."
 		elseif inst.kind == "practice" then
-			return "They're practising."
+			return "They're practicing."
 		elseif inst.state == "boss" then
 			return "The boss's door has shut behind them."
 		end
@@ -329,7 +329,7 @@ function WithFriends.install(L: any): any
 		if not session.openingFinished or not life or not life.alive then
 			return "Start a life first."
 		elseif not life.flags or not life.flags.licensed or (life.age or 0) < 12 then
-			return "You need your Hunter licence first."
+			return "You need your Hunter license first."
 		elseif life.pending or life.battle or life.battleWith or life.run or life.duel then
 			return "Finish what's in front of you first."
 		end
@@ -464,7 +464,7 @@ function WithFriends.install(L: any): any
 			return bad
 		end
 		local N = L.gates and L.gates.next
-		local why = if not hunts(p) then "You need your Hunter licence first." else tied(p, session)
+		local why = if not hunts(p) then "You need your Hunter license first." else tied(p, session)
 		if why then
 			return no(why)
 		elseif inGate(p) then

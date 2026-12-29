@@ -25,7 +25,7 @@ return {
 		name = "Making a Name",
 		from = 18,
 		line = "You're grown, by the City's count. Everything is open, and nothing is free.",
-		unlocks = { "Careers and licences", "Turf wars in the Backstreets", "Cases", "Delves, when you find a way in", "A household of your own" },
+		unlocks = { "Careers and licenses", "Turf wars in the Backstreets", "Cases", "Delves, when you find a way in", "A household of your own" },
 		color = { 236, 196, 110 },
 	},
 	{

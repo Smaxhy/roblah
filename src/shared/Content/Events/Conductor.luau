@@ -85,8 +85,8 @@ return {
 		when = { career = "conductor" },
 		choices = {
 			{
-				label = "Catalogue the lot",
-				result = { temperance = { 2, 3 }, paycheck = 0.1, log = "You catalogued four hundred umbrellas, sixty-one left shoes and a wooden leg with a name carved on it, and the Authority sent down a note of thanks." },
+				label = "Catalog the lot",
+				result = { temperance = { 2, 3 }, paycheck = 0.1, log = "You cataloged four hundred umbrellas, sixty-one left shoes and a wooden leg with a name carved on it, and the Authority sent down a note of thanks." },
 			},
 			{
 				label = "Take the little bell home",

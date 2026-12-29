@@ -60,11 +60,11 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dw_red_rumour", title = "The Red Gate Rumour", weight = 3, once = true, tags = { "gate", "people" },
+		id = "dw_red_rumour", title = "The Red Gate Rumor", weight = 3, once = true, tags = { "gate", "people" },
 		when = { minAge = 13, minYear = 4 },
 		text = "Everyone at work is sure a red Gate opened in the hills last week and the Association is hushing it up. Everyone has a cousin who saw it.",
 		choices = {
-			{ label = "Check the Association notices", result = { intelligence = 2, log = "A blue C-rank, closed on day two. The cousin was wrong. The rumour lived another month anyway." } },
+			{ label = "Check the Association notices", result = { intelligence = 2, log = "A blue C-rank, closed on day two. The cousin was wrong. The rumor lived another month anyway." } },
 			{ label = "Join in the gossip", result = { charisma = 1, sanity = -1, log = "By Friday the Gate was red, huge, and had eaten a car. Nobody had seen any of it." } },
 		},
 	},
@@ -111,7 +111,7 @@ return K.worlds({
 	{
 		id = "dw_meet_grandma_hunter", title = "The Grandmother on the Bench", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 13, minYear = 6 },
-		text = "An old woman on a park bench is feeding the pigeons. Her walking stick has a crystal set in the handle, and a Hunter's licence number carved down the side.",
+		text = "An old woman on a park bench is feeding the pigeons. Her walking stick has a crystal set in the handle, and a Hunter's license number carved down the side.",
 		choices = {
 			{ label = "Sit and ask her", result = { intelligence = 1, sanity = 3, log = "She was one of the first. D-rank, eight years, never a scratch. 'Luck and good boots,' she said." } },
 			{ label = "Nod and walk on", result = { log = "She nodded back. The pigeons ignored you both." } },
@@ -120,10 +120,10 @@ return K.worlds({
 	{
 		id = "dw_meet_lost_kid", title = "Lost in the Mall", weight = 3, once = true, tags = { "people" }, era = "any",
 		when = { minAge = 16 },
-		text = "A small boy is standing very still in the middle of the shopping centre, trying very hard not to cry. He's lost his mum.",
+		text = "A small boy is standing very still in the middle of the shopping center, trying very hard not to cry. He's lost his mom.",
 		choices = {
-			{ label = "Take him to the help desk", result = { charisma = 2, sanity = 2, log = "His mum came running in three minutes. He waved at you the whole way out." } },
-			{ label = "Wait with him and look", result = { charisma = 1, sanity = 3, log = "You played I-spy until his mum found you both. He was winning." } },
+			{ label = "Take him to the help desk", result = { charisma = 2, sanity = 2, log = "His mom came running in three minutes. He waved at you the whole way out." } },
+			{ label = "Wait with him and look", result = { charisma = 1, sanity = 3, log = "You played I-spy until his mom found you both. He was winning." } },
 		},
 	},
 	{
@@ -142,10 +142,10 @@ return K.worlds({
 		when = { minAge = 13, minYear = 2 },
 		text = "A Gate opening across the river knocks out power to your whole block. It's dark, the lift is stuck, and someone on the sixth floor needs their medicine kept cold.",
 		choices = {
-			{ label = "Organise the building", clash = chk("charisma", 2, 5, 2, "forty worried neighbours"),
+			{ label = "Organize the building", clash = chk("charisma", 2, 5, 2, "forty worried neighbors"),
 				win = { charisma = 3, setFlags = { "dw_building_hero" }, log = "Torches on every floor, the medicine in a cool box from the café, a rota for the stairs. Lights back by midnight." },
 				lose = { charisma = 1, log = "It was chaos. But everybody got through the night, and the medicine stayed cold." } },
-			{ label = "Light candles and wait", result = { sanity = 2, log = "You sat on the stairs with the neighbours and told stories until the lights came back." } },
+			{ label = "Light candles and wait", result = { sanity = 2, log = "You sat on the stairs with the neighbors and told stories until the lights came back." } },
 		},
 	},
 	-- ── a reign's ordinary days (a life that took a dead Monarch's crown) ─

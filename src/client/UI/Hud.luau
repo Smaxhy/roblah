@@ -837,7 +837,7 @@ function Hud.build(ctx, parent)
 			face(activities, "tab.do", "LIFE")
 		end
 		face(menu, "tab.city", "CITY")
-		Tip.attach(menu, "The city", "Your home, your street, shops, people and Gates. It opens at 12, with your Hunter licence.")
+		Tip.attach(menu, "The city", "Your home, your street, shops, people and Gates. It opens at 12, with your Hunter license.")
 	end
 	self.actionBar = bar
 	self:buildAgeButton(bar)
@@ -2079,7 +2079,7 @@ function Hud:sayCity()
 	local hw = self.life.hw or {}
 	local word = walk:FindFirstChild("Word", true)
 	if word then
-		word.Text = if hw.canLicence then (if self.wide then "GET MY LICENCE" else "LICENCE") elseif self.wide then "ENTER CITY" else "CITY"
+		word.Text = if hw.canLicence then (if self.wide then "GET MY LICENSE" else "LICENSE") elseif self.wide then "ENTER CITY" else "CITY"
 	end
 	line.Text = if hw.canLicence then (if self.wide then "One press. No exam." else "One press, free")
 		elseif hw.licensed and Hud.rankOf(self.life) then (if self.wide then "Gates, bosses and work" else "Gates and work")
@@ -2123,7 +2123,7 @@ function Hud:refreshButtons()
 	elseif life then
 		local nextStep=self:previewText(false)
         if Theme.isHunter() and life.age and life.age<12 then
-            nextStep=if life.age==11 then "NEXT: YOUR LICENCE" elseif (life.actionsLeft or 0)>0 then "LICENCE AT 12" else "LICENCE IN "..(12-life.age).." YEARS"
+            nextStep=if life.age==11 then "NEXT: YOUR LICENSE" elseif (life.actionsLeft or 0)>0 then "LICENSE AT 12" else "LICENSE IN "..(12-life.age).." YEARS"
         end
         self.ageLabel.Text = two("+1 YEAR", nextStep)
 		mood = if canAct then "idle" else "busy"
@@ -3226,7 +3226,7 @@ function Hud.rankNews(rank: number): any
 	return out
 end
 Hud.RANK_LINES = {
-	"Your licence is real. The first Gates are open.", "Steady work. Guilds start to look.", "Guilds know your name now.",
+	"Your license is real. The first Gates are open.", "Steady work. Guilds start to look.", "Guilds know your name now.",
 	"You lead. Others follow you in.", "One of a few hundred in the country.", "The whole country knows your name tonight.",
 }
 -- a big moment on the one stage (UI/Moments, through the app); where there is none, the banner

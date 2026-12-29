@@ -45,7 +45,7 @@ return {
 	}, { minAge = 20 }),
 
 	-- someone got YOU out
-	card("mem_debt_1", "home", "The Favour", "{memWho} carried you out of {memWhere}, {memAgo}. They've never mentioned it. Tonight they're at your door with a small child, a bag, and a look. 'Two nights,' they say. 'I wouldn't ask.'", {
+	card("mem_debt_1", "home", "The Favor", "{memWho} carried you out of {memWhere}, {memAgo}. They've never mentioned it. Tonight they're at your door with a small child, a bag, and a look. 'Two nights,' they say. 'I wouldn't ask.'", {
 		{ "'As long as you like.'", { charisma = 1, sanity = 2, person = { role = "mem", kind = "friend", bond = 72 }, page = "You paid back {memWho}, who'd carried you out of {memWhere}, with two nights' babysitting.", log = "It was eleven nights. The child ate only things that were yellow. When {memWho} came back, neither of them wanted to go." } },
 		{ "'Two nights. Then we're even.'", { willpower = 1, person = { role = "mem", kind = "acquaintance", bond = 40 }, page = "You and {memWho} are even, for {memWhere}.", log = "Two nights, exactly. {memWho} shook your hand at the door. 'Even,' they said. It sounded like something being put down." } },
 		{ "'It's a bad time.'", { sanity = -5, remember = { k = "grudge", what = "two nights", where = "your doorstep" }, page = "{memWho} once carried you out of {memWhere}. When they asked for help, you said it was a bad time.", log = "'Of course,' said {memWho}. 'Of course it is.' You listened to the child's shoes all the way down." } },

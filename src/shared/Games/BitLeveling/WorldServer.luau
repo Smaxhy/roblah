@@ -90,7 +90,7 @@ W.chronicle = {
 	ws_crown_fell = { text = "{name} brought down one of the Old Crowns.", announce = true, tone = "good" },
 	ws_abroad_hero = { text = "{name} came home from a disaster abroad, and the other country is cheering.", announce = true, tone = "good" },
 	ws_break_held = { text = "{name} held a street in {district} when a Gate broke.", announce = false, tone = "good" },
-	ws_rogue_stopped = { text = "{name} faced the rogue Hunter called the Grey Wind, and lived.", announce = true, tone = "good" },
+	ws_rogue_stopped = { text = "{name} faced the rogue Hunter called the Gray Wind, and lived.", announce = true, tone = "good" },
 	ws_guild_war = { text = "{name}'s guild won a guild war.", announce = false, tone = "good" },
 }
 

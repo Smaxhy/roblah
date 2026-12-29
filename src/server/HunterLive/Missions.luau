@@ -115,7 +115,7 @@ function Missions.install(L: any): any
 		local a = life and W.state(life).active
 		local r = run[player]
 		if r and r.exam then
-			return { title = "LICENCE EXAM: " .. r.exam.name, line = "Put the exam monsters down before the clock runs out.", progress = r.kills or 0, of = r.exam.foes, left = math.max(0, math.ceil(r.deadline - os.clock())), at = Kit.v3t(r.at), exam = true }
+			return { title = "LICENSE EXAM: " .. r.exam.name, line = "Put the exam monsters down before the clock runs out.", progress = r.kills or 0, of = r.exam.foes, left = math.max(0, math.ceil(r.deadline - os.clock())), at = Kit.v3t(r.at), exam = true }
 		end
 		if not a then
 			return false
@@ -164,7 +164,7 @@ function Missions.install(L: any): any
 		local nextTier = W.REP[tierN + 1]
 		return {
 			ok = true, rep = work.rep, tier = tier.name, tierN = tierN, nextAt = nextTier and nextTier.at or nil, nextName = nextTier and nextTier.name or nil,
-			grade = work.grade, licence = if work.grade > 0 then W.EXAMS[work.grade].name else "Hunter Licence", done = work.done,
+			grade = work.grade, licence = if work.grade > 0 then W.EXAMS[work.grade].name else "Hunter License", done = work.done,
 			missions = missions, active = progressView(player), exams = exams, sponsors = sponsors, sponsor = work.sponsor,
 			hire = { cost = W.HIRE.cost[prank], ok = work.grade >= W.HIRE.grade or nil, why = if work.grade >= W.HIRE.grade then nil else ("Needs the " .. W.EXAMS[W.HIRE.grade].name .. "."), on = (run[player] and run[player].hired ~= nil) or nil },
 			crystals = (life.mats and life.mats.crystals) or 0, crystalHelp = W.CRYSTALS.lines,

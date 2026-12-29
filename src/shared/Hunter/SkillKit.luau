@@ -131,7 +131,7 @@ SkillKit.COMBOS = {
 	{ id = "conduct", name = "CONDUCT", needs = "soaked", by = { element = "lightning" }, more = 0.2, chain = 2, line = "Lightning runs from a soaked foe to two more." },
 	{ id = "bloom", name = "BLOOM", needs = "venomed", by = { element = "fire" }, more = 0.1, pop = true, line = "Fire sets off all the venom at once." },
 	{ id = "fester", name = "FESTER", needs = "venomed", by = { heavy = true }, more = 0.25, line = "A heavy blow drives the venom deeper." },
-	{ id = "judge", name = "JUDGEMENT", needs = "marked", by = { job = "spend" }, more = 0.3, line = "A spend move on a marked foe lands its best." },
+	{ id = "judge", name = "JUDGMENT", needs = "marked", by = { job = "spend" }, more = 0.3, line = "A spend move on a marked foe lands its best." },
 	{ id = "sever", name = "SEVER", needs = "held", by = { job = "spend" }, more = 0.2, line = "A held foe can't turn a heavy move." },
 	{ id = "ruin", name = "RUIN", needs = "broken", by = { job = "finish" }, more = 0.4, line = "An ultimate on a broken guard." },
 	{ id = "mercy", name = "MERCY", needs = "marked", by = { element = "holy" }, more = 0.1, heal = 0.04, line = "Light on a marked foe gives a little Health back." },

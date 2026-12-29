@@ -107,12 +107,12 @@ A.LIST = {
 		T("Rune Institute", 10000, 160, 0, { lab = 2, craftSlots = 1 }, "Opens the top recipes: S-grade weapons and Wyrmbone Plate. +4 crafts a year."),
 		T("Gate Academy", 50000, 600, 0, { lab = 3, craftSlots = 2, xp = 0.05 }, "Every recipe. +8 crafts a year. +5% Hunter XP."),
 	}),
-	asset("private_gate", "building", "Private Gate Licence", "The Association signs one stable Gate over to you. It opens again every time you clear it.", {
-		T("C-rank Gate Licence", 8000, 150, 0, { gate = 3 }, "A Gate of your own, up to C-rank: farm it in the city, and it sends spoils home every year."),
-		T("A-rank Gate Licence", 40000, 600, 0, { gate = 5 }, "A Gate of your own, up to A-rank."),
-		T("S-rank Gate Licence", 200000, 2500, 0, { gate = 6 }, "A Gate of your own, up to S-rank."),
+	asset("private_gate", "building", "Private Gate License", "The Association signs one stable Gate over to you. It opens again every time you clear it.", {
+		T("C-rank Gate License", 8000, 150, 0, { gate = 3 }, "A Gate of your own, up to C-rank: farm it in the city, and it sends spoils home every year."),
+		T("A-rank Gate License", 40000, 600, 0, { gate = 5 }, "A Gate of your own, up to A-rank."),
+		T("S-rank Gate License", 200000, 2500, 0, { gate = 6 }, "A Gate of your own, up to S-rank."),
 	}, { needsLicence = true }),
-	asset("island", "building", "Island Base", "An island with a harbour, a hall and a wall. Yours.", {
+	asset("island", "building", "Island Base", "An island with a harbor, a hall and a wall. Yours.", {
 		T("Island Base", 150000, 1500, 0, { bag = 60, xp = 0.10, safety = 0.2, train = 1 }, "+60 bag space, +10% Hunter XP, far fewer bad years, +1 stat point a year."),
 		T("Island Fortress", 400000, 4000, 0, { bag = 150, xp = 0.20, safety = 0.3, train = 2, tax = 0.02 }, "+150 bag space, +20% XP, fewer bad years still, +2 a year, and 2% off the Association's levy."),
 	}),
@@ -339,7 +339,7 @@ local function reqWhy(sim: any?, life: any, a: any): string?
 		return "Join or found a guild first."
 	end
 	if a.needsLicence and not (life.flags and life.flags.licensed) then
-		return "Needs a Hunter licence."
+		return "Needs a Hunter license."
 	end
 	return nil
 end

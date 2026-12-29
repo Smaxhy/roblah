@@ -58,7 +58,7 @@ return {
 		text = "Hana sends an examiner. She reads three years of reports in an afternoon, then asks you to show her what a Fixer of your grade can do.",
 		choices = {
 			{ label = "Show her", clash = fight("A Hana examiner", "hana_examiner", true), win = { strength = 2, rep = { fixers = 8 }, setFlags = { "sl2_gn_proved" }, goal = "You stood up to Hana's examiner. Other Offices heard.", log = "She wrote one line, turned it round and let you read it: \"Grade stands.\"" }, lose = { health = { -8, -4 }, setFlags = { "sl2_gn_failed" }, goal = "The examiner marked you down. The Office is on notice.", log = "It took her less than a minute. She was polite about it." } },
-			{ label = "Tell her all of it", clash = chk("mind", "A straight question", true), win = { mind = 2, setFlags = { "sl2_gn_proved" }, goal = "You told Hana the truth and kept your licence. The Rep didn't.", log = "She listened. She fined the Office and left your name off the fine." }, lose = { sanity = -4, setFlags = { "sl2_gn_failed" }, goal = "The examiner marked you down. The Office is on notice.", log = "You got halfway through and looked at the Rep. The examiner watched you do it." } },
+			{ label = "Tell her all of it", clash = chk("mind", "A straight question", true), win = { mind = 2, setFlags = { "sl2_gn_proved" }, goal = "You told Hana the truth and kept your license. The Rep didn't.", log = "She listened. She fined the Office and left your name off the fine." }, lose = { sanity = -4, setFlags = { "sl2_gn_failed" }, goal = "The examiner marked you down. The Office is on notice.", log = "You got halfway through and looked at the Rep. The examiner watched you do it." } },
 			{ label = "Hold the Office's line", clash = chk("charisma", "Three years of paperwork", true), win = { charisma = 2, money = 80, setFlags = { "sl2_gn_padded" }, goal = "The lie held. It's a bigger lie now.", log = "She stamped it. On the stairs she said, \"I'll be back for the fourth year.\"" }, lose = { sanity = -3, setFlags = { "sl2_gn_failed" }, goal = "The examiner marked you down. The Office is on notice.", log = "She found the two versions of page three in under an hour." } },
 		},
 	}),
@@ -171,9 +171,9 @@ return {
 		art = "underpass",
 		text = "A man is waiting by the crew door. Expensive coat, hands that won't keep still. He says he rides twice a week, and lately he wakes up knowing things about corridors.",
 		choices = {
-			{ label = "Tell him what he's remembering", result = { mind = 2, sanity = -2, setFlags = { "sl2_ts_told" }, goal = "You told a passenger the truth. He's stopped riding. The Wing has noticed.", log = "He sat down on the kerb. After a while he asked how long. You told him that too." } },
-			{ label = "Tell him it's only dreams", clash = chk("charisma", "A man who half knows", true), win = { charisma = 2, money = 50, goal = "He believed you. He tips the crew now.", log = "He wanted to believe it. He pressed money on you for the kindness." }, lose = { sanity = -3, goal = "He didn't believe you. He keeps coming back.", log = "\"You're a bad liar,\" he said. \"I'd know. I've had the time to practise.\"" } },
-			{ label = "Report him to the Wing", result = { rep = { wings = 5 }, sanity = -4, goal = "You reported a passenger. He rides again, and doesn't recognise you.", log = "He rode the next morning. He held the door for you and didn't know your face." } },
+			{ label = "Tell him what he's remembering", result = { mind = 2, sanity = -2, setFlags = { "sl2_ts_told" }, goal = "You told a passenger the truth. He's stopped riding. The Wing has noticed.", log = "He sat down on the curb. After a while he asked how long. You told him that too." } },
+			{ label = "Tell him it's only dreams", clash = chk("charisma", "A man who half knows", true), win = { charisma = 2, money = 50, goal = "He believed you. He tips the crew now.", log = "He wanted to believe it. He pressed money on you for the kindness." }, lose = { sanity = -3, goal = "He didn't believe you. He keeps coming back.", log = "\"You're a bad liar,\" he said. \"I'd know. I've had the time to practice.\"" } },
+			{ label = "Report him to the Wing", result = { rep = { wings = 5 }, sanity = -4, goal = "You reported a passenger. He rides again, and doesn't recognize you.", log = "He rode the next morning. He held the door for you and didn't know your face." } },
 		},
 	}),
 	beat(TS, 5, {
@@ -183,7 +183,7 @@ return {
 		text = "Staff tickets come round once a year: one free ride, anywhere on the line. Ten seconds and you'd be in a District you've never seen.",
 		choices = {
 			{ label = "Ride", result = { mind = 2, sanity = -6, setFlags = { "sl2_ts_rode" }, goal = "You rode. You feel fine. You're told you would.", log = "The doors closed. The doors opened. Your crew were on the platform, not looking at you." } },
-			{ label = "Give the ticket away", result = { charisma = 1, sanity = -2, goal = "You gave your ticket to someone who wanted it.", log = "A neighbour's cousin, off to see her mother. You told her it was quick. It is." } },
+			{ label = "Give the ticket away", result = { charisma = 1, sanity = -2, goal = "You gave your ticket to someone who wanted it.", log = "A neighbor's cousin, off to see her mother. You told her it was quick. It is." } },
 			{ label = "Tear it up", result = { mind = 1, sanity = 2, goal = "You tore up the ticket. The chief did the same, every year.", log = "The chief watched you do it and said nothing, and bought you breakfast." } },
 		},
 	}),
@@ -217,7 +217,7 @@ return {
 		art = "hall",
 		text = "At the Time counter a clerk explains your options with a pencil. Sell more now and clear the interest. Or buy back what you sold, at four times the price.",
 		choices = {
-			{ label = "Sell another year", result = { money = 220, health = { -8, -5 }, sanity = -3, setFlags = { "sl2_bh_sold" }, goal = "You sold another year. The account is clear and you're tired.", log = "You stood up from the chair with money in your hand and grey at your temples." } },
+			{ label = "Sell another year", result = { money = 220, health = { -8, -5 }, sanity = -3, setFlags = { "sl2_bh_sold" }, goal = "You sold another year. The account is clear and you're tired.", log = "You stood up from the chair with money in your hand and gray at your temples." } },
 			{ label = "Start buying it back", requires = { min = { money = 120 } }, result = { money = -120, mind = 1, setFlags = { "sl2_bh_buying" }, goal = "You've bought back one month. Twenty-three to go.", log = "One month, in a sealed envelope. It weighed nothing. You kept it in your coat." } },
 			{ label = "Read the contract", clash = chk("intelligence", "T Corp's small print"), win = { intelligence = 2, setFlags = { "sl2_bh_clause" }, goal = "There's a clause: time lent to T Corp can be claimed back by blood. Find out whose you're owed.", log = "Clause nine. Time signed over by a parent can be claimed by the child. Yours signed too." }, lose = { sanity = -1, goal = "The contract is forty pages. You got to page six.", log = "The clerk took it back at closing. \"It's all standard.\"" } },
 		},
@@ -226,9 +226,9 @@ return {
 		id = "sl2_bh_stopped",
 		title = "A Stopped Street",
 		art = "street",
-		text = "Halfway down your street a neighbour stands mid-step with her shopping, not moving, not breathing. A T Corp seal is on her door. Repossessed.",
+		text = "Halfway down your street a neighbor stands mid-step with her shopping, not moving, not breathing. A T Corp seal is on her door. Repossessed.",
 		choices = {
-			{ label = "Pay her arrears", requires = { min = { money = 100 } }, result = { money = -100, charisma = 2, sanity = 4, setFlags = { "sl2_bh_paid_her" }, goal = "You paid a neighbour's time back. She finished her step.", log = "She finished the step, looked at the sky and asked why it was dark. You carried the shopping." } },
+			{ label = "Pay her arrears", requires = { min = { money = 100 } }, result = { money = -100, charisma = 2, sanity = 4, setFlags = { "sl2_bh_paid_her" }, goal = "You paid a neighbor's time back. She finished her step.", log = "She finished the step, looked at the sky and asked why it was dark. You carried the shopping." } },
 			{ label = "Stay with her till the collectors come", result = { mind = 2, sanity = -3, goal = "You waited with a stopped woman. The collectors moved her to a warehouse.", log = "They were careful with her. They're careful with everything they own." } },
 			{ label = "Walk past, like everyone", result = { sanity = -2, goal = "You walked past. So will they, when it's you.", log = "Everyone on the street has a reason. You have one too." } },
 		},
@@ -240,7 +240,7 @@ return {
 		text = "A warehouse clerk owes you a favor, or says so. He can get you eleven minutes alone on the floor where the District's hours are shelved, yours among them.",
 		choices = {
 			{ label = "Take yours back", clash = chk("speed", "Eleven minutes and a great many shelves", true), win = { speed = 2, health = { 6, 10 }, setFlags = { "sl2_bh_stole" }, goal = "You stole your own two years back. T Corp will count the shelves.", log = "Row forty, your own name. You felt them go back in on the stairs." }, lose = { sanity = -4, rep = { wings = -8 }, goal = "They caught you on the warehouse floor. It's on the account.", log = "The lights came on at minute nine." } },
-			{ label = "Claim by clause nine", requires = { flags = { "sl2_bh_clause" } }, result = { intelligence = 2, health = { 4, 8 }, setFlags = { "sl2_bh_claimed" }, goal = "You claimed your parent's hours, by the book. T Corp paid.", log = "It took a morning and three stamps. They don't like it. They honoured it." } },
+			{ label = "Claim by clause nine", requires = { flags = { "sl2_bh_clause" } }, result = { intelligence = 2, health = { 4, 8 }, setFlags = { "sl2_bh_claimed" }, goal = "You claimed your parent's hours, by the book. T Corp paid.", log = "It took a morning and three stamps. They don't like it. They honored it." } },
 			{ label = "Leave it on the shelf", result = { mind = 2, goal = "You left your hours where they are. You know which row.", log = "You stood at the door and didn't go in. The clerk said most people don't." } },
 		},
 	}),
@@ -286,7 +286,7 @@ return {
 		text = "A Proxy of the Index is waiting on your stairs with a ledger. She reads out every slip you've been sent, and what you did about each.",
 		choices = {
 			{ label = "Answer for it", clash = chk("mind", "A Proxy's ledger", true), win = { mind = 2, goal = "The Proxy closed the ledger. \"Sufficient.\"", log = "She closed the ledger. \"Sufficient.\" Coming from them, that's warm." }, lose = { sanity = -5, goal = "The Proxy wasn't satisfied. The next slip will be a test.", log = "She underlined something. You weren't shown what." } },
-			{ label = "Fight her", clash = fight("A Proxy of the Index", "index_proxy", true), win = { strength = 2, rep = { index = -15 }, setFlags = { "sl2_pr_refused" }, goal = "You beat a Proxy. Nobody does that twice.", log = "She picked up her ledger. \"It did not say this,\" she said, puzzled, and left." }, lose = { health = { -12, -6 }, goal = "The Proxy corrected you. The next slip will be a test.", log = "It was precise. She apologised for the stairs." } },
+			{ label = "Fight her", clash = fight("A Proxy of the Index", "index_proxy", true), win = { strength = 2, rep = { index = -15 }, setFlags = { "sl2_pr_refused" }, goal = "You beat a Proxy. Nobody does that twice.", log = "She picked up her ledger. \"It did not say this,\" she said, puzzled, and left." }, lose = { health = { -12, -6 }, goal = "The Proxy corrected you. The next slip will be a test.", log = "It was precise. She apologized for the stairs." } },
 			{ label = "Ask what happens to people who obey", result = { intelligence = 1, goal = "\"They are spared the trouble of deciding,\" the Proxy said.", log = "\"They are spared the trouble of deciding.\" She meant it kindly." } },
 		},
 	}),
@@ -294,9 +294,9 @@ return {
 		id = "sl2_pr_cannot",
 		title = "The One You Can't",
 		art = "home",
-		text = "The slip is longer this time. It names your neighbour across the landing, an hour, and says only: \"Do not warn them.\"",
+		text = "The slip is longer this time. It names your neighbor across the landing, an hour, and says only: \"Do not warn them.\"",
 		choices = {
-			{ label = "Warn them", result = { charisma = 1, sanity = 3, rep = { index = -12 }, setFlags = { "sl2_pr_refused", "sl2_pr_warned" }, goal = "You warned your neighbour. They were gone by the hour. So is your standing with the Index.", log = "They left with one bag. They didn't thank you. There wasn't time." } },
+			{ label = "Warn them", result = { charisma = 1, sanity = 3, rep = { index = -12 }, setFlags = { "sl2_pr_refused", "sl2_pr_warned" }, goal = "You warned your neighbor. They were gone by the hour. So is your standing with the Index.", log = "They left with one bag. They didn't thank you. There wasn't time." } },
 			{ label = "Say nothing", result = { mind = 1, sanity = -8, setFlags = { "sl2_pr_obeyed" }, goal = "You said nothing. The landing is quiet now.", log = "You heard the hour come and go through the wall. In the morning the door across the landing was open." } },
 			{ label = "Be on the landing at that hour", clash = fight("Whoever the hour was for", "index_proxy", true), win = { strength = 2, sanity = 2, rep = { index = -15 }, setFlags = { "sl2_pr_refused", "sl2_pr_warned" }, goal = "You stood on the landing. The Prescript went unfulfilled.", log = "The slip never said you couldn't be standing there." }, lose = { health = { -12, -6 }, sanity = -4, goal = "You stood on the landing. It wasn't enough.", log = "You woke on the stairs. The door across the landing was open." } },
 		},
@@ -331,7 +331,7 @@ return {
 		art = "theater",
 		text = "They show you the charcoal study. It looks more like you than you do. People who've seen it have started looking at you oddly in the street.",
 		choices = {
-			{ label = "Sit again", result = { money = 90, sanity = -4, charisma = 1, setFlags = { "sl2_pt_sat" }, goal = "Second sitting done. You're a little harder to recognise, each time.", log = "You went home and your own mirror took a moment." } },
+			{ label = "Sit again", result = { money = 90, sanity = -4, charisma = 1, setFlags = { "sl2_pt_sat" }, goal = "Second sitting done. You're a little harder to recognize, each time.", log = "You went home and your own mirror took a moment." } },
 			{ label = "Ask for the sketch", clash = chk("charisma", "A Docent with a finished study", true), win = { charisma = 2, setFlags = { "sl2_pt_has_sketch" }, goal = "You have the sketch. The Docent wants it back for the exhibition.", log = "They wrapped it in tissue, slowly, like handing over a child." }, lose = { sanity = -2, goal = "The sketch stays in the studio.", log = "\"It isn't yours,\" they said gently. \"It's of you. That's different.\"" } },
 			{ label = "Stop going", result = { mind = 1, goal = "You stopped going to the studio. The portrait isn't finished. They mind.", log = "A Student of the Ring started standing across from your door with a sketchbook." } },
 		},
@@ -353,7 +353,7 @@ return {
 		art = "alley",
 		text = "A Student of the Ring is on your landing with a case of tools. The Docent feels the piece is nearly complete. It only needs the original brought in line with it.",
 		choices = {
-			{ label = "Fight", clash = fight("A Student of the Ring", "ring_artist", true), win = { strength = 2, rep = { ring = -10 }, goal = "You sent the Student back to the studio with their case shut.", log = "The Student seemed more disappointed than hurt." }, lose = { health = { -12, -6 }, sanity = -4, condition = "deep_cut", goal = "The Student made a start. You got away before the second colour.", log = "You got out by the window. You'll carry the first line of it." } },
+			{ label = "Fight", clash = fight("A Student of the Ring", "ring_artist", true), win = { strength = 2, rep = { ring = -10 }, goal = "You sent the Student back to the studio with their case shut.", log = "The Student seemed more disappointed than hurt." }, lose = { health = { -12, -6 }, sanity = -4, condition = "deep_cut", goal = "The Student made a start. You got away before the second color.", log = "You got out by the window. You'll carry the first line of it." } },
 			{ label = "Talk them out of it", clash = chk("charisma", "An artist with a vision", true), win = { charisma = 2, goal = "You convinced the Student the piece is better unfinished.", log = "\"An open question,\" the Student said, slowly. \"Yes. The Docent will hate that.\" They left delighted." }, lose = { sanity = -4, goal = "The Student will be back with the Docent.", log = "\"I'll fetch the Docent,\" the Student said. \"They explain it better.\"" } },
 			{ label = "Run", clash = chk("speed", "Four flights and a locked gate"), win = { speed = 2, goal = "You outran the Ring for one night.", log = "You know every roof on this street. The Student didn't." }, lose = { health = { -6, -3 }, sanity = -3, goal = "You got away, barely.", log = "The gate was locked. You went over it the hard way." } },
 		},
@@ -378,7 +378,7 @@ return {
 		text = "Eleven rooms on one floor, and nobody in them. Plates on the tables. Coats on the hooks. A woman on the stairs says her son is one of the eleven.",
 		choices = {
 			{ label = "Knock on every other door", clash = chk("charisma", "A building that saw nothing"), win = { charisma = 1, setFlags = { "sl2_s7_lead" }, goal = "All eleven answered the same notice: paid work, a clinic, three days.", log = "The fourth floor remembered a notice on the board. Paid work. A clinic. Three days." }, lose = { goal = "Nobody in the building saw anything. Try the paper.", log = "Everybody was asleep, everybody was out. One door didn't open and the light was on." } },
-			{ label = "Go through the rooms", clash = chk("intelligence", "Eleven rooms left in a hurry"), win = { intelligence = 1, setFlags = { "sl2_s7_lead" }, goal = "All eleven kept the same handbill: paid work, a clinic, three days.", log = "The same handbill in nine rooms out of eleven. Somebody had folded theirs very small." }, lose = { goal = "The rooms told you nothing. Try the neighbours.", log = "Eleven ordinary rooms. You don't yet know what ordinary is hiding." } },
+			{ label = "Go through the rooms", clash = chk("intelligence", "Eleven rooms left in a hurry"), win = { intelligence = 1, setFlags = { "sl2_s7_lead" }, goal = "All eleven kept the same handbill: paid work, a clinic, three days.", log = "The same handbill in nine rooms out of eleven. Somebody had folded theirs very small." }, lose = { goal = "The rooms told you nothing. Try the neighbors.", log = "Eleven ordinary rooms. You don't yet know what ordinary is hiding." } },
 			{ label = "Take her statement", result = { mind = 1, goal = "Her son went out for \"three days' work\" and didn't take his coat.", log = "\"Three days, he said. He didn't even take his coat.\" You wrote it down." } },
 		},
 	}),
@@ -388,7 +388,7 @@ return {
 		art = "office",
 		text = "You pin up a map. This floor isn't the first. Four tenements in two Districts, all with the same handbill on the board the week before.",
 		choices = {
-			{ label = "Find the printer", clash = chk("intelligence", "A paper trail"), win = { intelligence = 2, setFlags = { "sl2_s7_address" }, goal = "The handbills were paid for by a clinic with a Wing's stamp on the door.", log = "A print shop, an invoice, an address. A clinic. A stamp you recognise." }, lose = { sanity = -1, goal = "The paper trail stops at a print shop that burned.", log = "The print shop burned last month. The owner sounded relieved." } },
+			{ label = "Find the printer", clash = chk("intelligence", "A paper trail"), win = { intelligence = 2, setFlags = { "sl2_s7_address" }, goal = "The handbills were paid for by a clinic with a Wing's stamp on the door.", log = "A print shop, an invoice, an address. A clinic. A stamp you recognize." }, lose = { sanity = -1, goal = "The paper trail stops at a print shop that burned.", log = "The print shop burned last month. The owner sounded relieved." } },
 			{ label = "Answer the notice yourself", result = { mind = 1, sanity = -2, setFlags = { "sl2_s7_address", "sl2_s7_inside" }, goal = "You answered the notice. You have an appointment and an address.", log = "A pleasant voice took your name and asked if you had family. You said no." } },
 			{ label = "Ask Seven for the file", result = { charisma = 1, rep = { fixers = 2 }, goal = "The Seven Association has a file on this. It's thicker than yours and it's sealed.", log = "\"Where did you hear that name?\" the Section clerk asked. Then: \"Leave it with us.\" You didn't." } },
 		},

@@ -64,7 +64,7 @@ return {
 		choices = {
 			{ label = "A whole bus, just for you", result = { luck = 1, sanity = 3, log = "She rang your house first. Then she drove the 14 through the empty city with every light on. She opened the doors at every stop, and waited, because that's the rule. Nobody got on. At yours, everybody you know was standing in the road.", page = "A number 14 bus once ran across the whole city with nobody on it but you.", setFlags = { "tl_bus_fare" }, schedule = { event = "tl_bus_3", inYears = 11 } } },
 			{ label = "You steered it, a bit", result = { agility = 1, willpower = 1, sanity = 3, log = "She rang your house, and then she let you hold the wheel. She had it too, lower down, but she never said so. The two of you took a forty-seat bus round the yard, twice. 'Once more?' said Mrs. Cha.", page = "You once drove a number 14 bus, twice round the yard. Nobody believes you.", setFlags = { "tl_bus_fare", "tl_bus_wheel" }, schedule = { event = "tl_bus_3", inYears = 11 } } },
-			{ label = "They came to fetch you", result = { intelligence = 1, sanity = 1, log = "They came in a taxi, in pyjamas, and held you so hard that your feet left the ground. You looked back. Mrs. Cha was putting her shoes on again. It was nearly five.", page = "You fell asleep on a bus, and woke up where the buses sleep.", schedule = { event = "tl_bus_4", inYears = 12 } } },
+			{ label = "They came to fetch you", result = { intelligence = 1, sanity = 1, log = "They came in a taxi, in pajamas, and held you so hard that your feet left the ground. You looked back. Mrs. Cha was putting her shoes on again. It was nearly five.", page = "You fell asleep on a bus, and woke up where the buses sleep.", schedule = { event = "tl_bus_4", inYears = 12 } } },
 		},
 	}),
 	T.card({
@@ -86,7 +86,7 @@ return {
 		text = "It's the last train, and it's late, and you're worn out. Across from you there's a very small boy asleep with his mouth open. He's got a school bag, and he's got nobody. There's a label sewn on the bag. It was his stop four stops ago.",
 		choices = {
 			{ label = "Take him back, you and the guard", result = { charisma = 1, vitality = -1, sanity = 4, log = "He didn't wake up till the stairs. 'I'm not allowed to talk to you,' he told you both. 'Quite right,' you said, and talked to the bag. There were four people running up the road. You missed your own last train. It was a lovely walk.", page = "You once took a small boy four stops back. You talked to his bag." } },
-			{ label = "Find the guard, and wait with him", result = { intelligence = 1, sanity = 2, log = "The guard had a flask, and a crossword. The boy had the lid. They came for him in a taxi, in pyjamas. You knew just how that felt, and you looked at the timetable until it was over.", page = "You waited with a small boy on a platform till they came for him in pyjamas." } },
+			{ label = "Find the guard, and wait with him", result = { intelligence = 1, sanity = 2, log = "The guard had a flask, and a crossword. The boy had the lid. They came for him in a taxi, in pajamas. You knew just how that felt, and you looked at the timetable until it was over.", page = "You waited with a small boy on a platform till they came for him in pajamas." } },
 			{ label = "Tell the guard and get off", result = { luck = -1, sanity = -2, log = "It was your stop, and you had work at six. You told the guard. He'll be all right, you thought, the whole way home, and at two in the morning, and at six.", page = "You told the guard about a boy on the last train. He'll have been all right." } },
 		},
 	}),

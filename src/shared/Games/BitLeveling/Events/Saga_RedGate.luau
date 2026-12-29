@@ -89,7 +89,7 @@ return {
 		text = "The frozen aisle at the supermarket. A winter morning. An open freezer at a friend's house. Anything cold, and you're back in the snow with the sky gone red. Your guild has noticed you flinch.",
 		when = { flags = { "sgred_out" } },
 		choices = {
-			{ label = "See the Association's counsellor", result = { sanity = 8, setFlags = { "sgred_help" }, schedule = { event = "sg_red_04", inYears = 1 }, log = "She'd seen two other people from Red Gates. 'You're not broken,' she said. 'You're cold. There's a difference, and it's treatable.'" } },
+			{ label = "See the Association's counselor", result = { sanity = 8, setFlags = { "sgred_help" }, schedule = { event = "sg_red_04", inYears = 1 }, log = "She'd seen two other people from Red Gates. 'You're not broken,' she said. 'You're cold. There's a difference, and it's treatable.'" } },
 			{ label = "Train through it", result = { willpower = 3, sanity = -4, schedule = { event = "sg_red_04", inYears = 1 }, log = "You took every winter Gate going until the cold was just cold again. Mostly." } },
 			{ label = "Stop raiding", result = { quitCareer = true, sanity = 4, setFlags = { "sgred_quit" }, schedule = { event = "sg_red_04", inYears = 1 }, log = "You handed your raid gear back. It felt like failing and like breathing at the same time." } },
 		},

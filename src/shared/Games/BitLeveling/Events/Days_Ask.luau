@@ -55,10 +55,10 @@ return K.worlds({
 	{
 		id = "dq_ask_harbour_nets", title = "Cut Nets", weight = 4, once = true, tags = { "hunter", "people" },
 		when = { form = K.D_UP, minAge = 18, minYear = 3 },
-		text = "The fishers at Gullwater harbour find their nets cut every morning, clean, as if by a knife. Their leader, Brisa Tolland, asks you to sit out on a boat one night and see what does it.",
+		text = "The fishers at Gullwater harbor find their nets cut every morning, clean, as if by a knife. Their leader, Brisa Tolland, asks you to sit out on a boat one night and see what does it.",
 		choices = {
 			{ label = "Sit out on the boat", clash = K.monster(2, 0.7, "a river eel with a blade fin", "agility"),
-				win = { money = 2, charisma = 1, log = "An eel with a fin like a saw. The harbour had a party. You still get free fish if you go down there." },
+				win = { money = 2, charisma = 1, log = "An eel with a fin like a saw. The harbor had a party. You still get free fish if you go down there." },
 				lose = { vitality = K.hurt(2, 0.4), log = "It pulled you in. The fishers pulled you out. Brisa's crew caught it themselves the next week, with a very big net." } },
 			{ label = "Teach them a mana lamp trick", result = { intelligence = 2, log = "Eels hate mana light. A lamp on every net, and the cutting stopped. Brisa sends you a postcard each spring." } },
 		},
@@ -146,7 +146,7 @@ return K.worlds({
 		text = "Garro Venn laughed at your rank at the Association once, loudly. Now he's on the phone. His team's healer is sick, they're stuck at a Gate's door, and you're the only one who picked up.",
 		choices = {
 			{ label = "Go and help", clash = K.monster(2, 0.6, "the Gate's door guards", "willpower"),
-				win = { charisma = 3, log = "You got them out. Garro bought you dinner and apologised, quietly, three times." },
+				win = { charisma = 3, log = "You got them out. Garro bought you dinner and apologized, quietly, three times." },
 				lose = { vitality = K.hurt(2, 0.3), charisma = 1, log = "Hard going, but everyone came home. Garro doesn't laugh at anyone's rank now." } },
 			{ label = "Send them to someone else", result = { willpower = 1, log = "You gave him three numbers. He said thanks, stiffly. It was fair." } },
 		},
@@ -247,10 +247,10 @@ return K.worlds({
 	{
 		id = "dh_home_window_garden", title = "A Garden on the Sill", weight = 6, once = true, tags = { "home", "self" }, era = "any",
 		when = { flags = { "owns_home" }, minAge = 18 },
-		text = "Your new place has a window that gets the morning sun. A neighbour leaves a box of seedlings at your door with a note: 'These need a home too.'",
+		text = "Your new place has a window that gets the morning sun. A neighbor leaves a box of seedlings at your door with a note: 'These need a home too.'",
 		choices = {
 			{ label = "Grow them", result = { sanity = 4, log = "Basil, tomatoes, one stubborn pepper. You talk to them. They seem to like it." } },
-			{ label = "Give them to the neighbour's kids", result = { charisma = 2, log = "The kids were thrilled. Now there's a whole garden in the courtyard, and they named a tomato after you." } },
+			{ label = "Give them to the neighbor's kids", result = { charisma = 2, log = "The kids were thrilled. Now there's a whole garden in the courtyard, and they named a tomato after you." } },
 		},
 	},
 	{
@@ -265,9 +265,9 @@ return K.worlds({
 		},
 	},
 	{
-		id = "dh_home_late_neighbour", title = "The Neighbour Who Trains at Night", weight = 6, once = true, tags = { "home", "people" },
+		id = "dh_home_late_neighbour", title = "The Neighbor Who Trains at Night", weight = 6, once = true, tags = { "home", "people" },
 		when = { flags = { "owns_home" }, minAge = 18, minYear = 2 },
-		text = "Thump. Thump. Thump. At three in the morning. The neighbour upstairs is a new Hunter, and they train when they can't sleep.",
+		text = "Thump. Thump. Thump. At three in the morning. The neighbor upstairs is a new Hunter, and they train when they can't sleep.",
 		choices = {
 			{ label = "Knock and talk", result = { charisma = 2, sanity = 1, log = "They hadn't slept well since their first Gate. You talked till dawn. Now they train in the park, at a normal hour." } },
 			{ label = "Buy earplugs", result = { sanity = -1, money = -1, log = "The earplugs helped a bit. The thumping stopped by itself in spring." } },
@@ -291,7 +291,7 @@ return K.worlds({
 		when = { flags = { "owns_home" }, form = HUNTERS, minAge = 18, minYear = 2 },
 		text = "Your new place came with a forge bench in the back room, cold and dusty. The last owner left a note on it: 'She pulls a little to the left. Be patient with her.'",
 		choices = {
-			{ label = "Light it and practise", clash = chk("intelligence", 2, 3, 2, "an old bench with a mind of its own"),
+			{ label = "Light it and practice", clash = chk("intelligence", 2, 3, 2, "an old bench with a mind of its own"),
 				win = { strength = 1, intelligence = 2, log = "She does pull to the left. Once you knew that, your edges came out straight. You left a note of your own under the first." },
 				lose = { money = -1, log = "A cracked blank and a scorched sleeve. You got a smith in to show you how she likes to be fired." } },
 			{ label = "Clean it and leave it", result = { sanity = 2, log = "You oiled the tools and hung them up. One day. For now it's a nice thing to look at." } },
@@ -316,7 +316,7 @@ return K.worlds({
 		when = { minAge = 19, maxAge = 45 },
 		text = "Three friends, one old car, two weeks, and a map with a line drawn on it to the far coast. Everyone has saved up. Someone has to say yes first.",
 		choices = {
-			{ label = "Say yes first", requires = { min = { money = 1 } }, result = { money = -1, sanity = 5, charisma = 2, log = "A flat tyre, a wrong turn, a sunrise over the sea. You still have the map, with everyone's notes on it." } },
+			{ label = "Say yes first", requires = { min = { money = 1 } }, result = { money = -1, sanity = 5, charisma = 2, log = "A flat tire, a wrong turn, a sunrise over the sea. You still have the map, with everyone's notes on it." } },
 			{ label = "Offer to drive", clash = chk("agility", 2, 3, 2, "mountain roads in the rain"),
 				win = { sanity = 4, agility = 1, log = "You drove every mile. They made you a crown out of a crisp packet." },
 				lose = { money = -1, sanity = 2, log = "A ditch, a tow truck, a very long day. It became the best story of the trip." } },
@@ -372,7 +372,7 @@ return K.worlds({
 	{
 		id = "do_old_academy_talk", title = "A Talk at the Academy", weight = 5, once = true, tags = { "hunter", "people" },
 		when = { form = HUNTERS, minAge = 58, minYear = 4 },
-		text = "The Hunter academy asks you to speak to its new class. Rows of young faces, new licences in their pockets, waiting to hear what it was like.",
+		text = "The Hunter academy asks you to speak to its new class. Rows of young faces, new licenses in their pockets, waiting to hear what it was like.",
 		choices = {
 			{ label = "Tell them how to stay alive", result = { intelligence = 1, charisma = 2, log = "Watch the door, trust your team, know when to run. A few of them wrote it on their hands." } },
 			{ label = "Tell them a good story", result = { charisma = 3, sanity = 1, log = "The one about the goblin and the bus. They laughed, then asked a hundred questions." } },

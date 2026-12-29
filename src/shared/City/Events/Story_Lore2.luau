@@ -31,7 +31,7 @@ return {
 		story = BC,
 		title = "The Coat",
 		art = "home",
-		text = "The foundling house keeps whatever a child arrives with in a box with their name on it. In yours there's one thing: a long grey coat, far too big, with a brass tag sewn inside the collar.",
+		text = "The foundling house keeps whatever a child arrives with in a box with their name on it. In yours there's one thing: a long gray coat, far too big, with a brass tag sewn inside the collar.",
 		always = true,
 		once = true,
 		when = { minAge = 1, maxAge = 1 },

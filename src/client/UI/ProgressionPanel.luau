@@ -70,7 +70,7 @@ local KIND_WORD = { small = "STAR", notable = "NOTABLE STAR", keystone = "KEYSTO
 -- (a pick this dear, or a subclass, asks "are you sure?" first)
 local COSTLY = 3
 local TYPE_COLOR = { attack = Theme.tint.red, defence = Theme.tint.blue, movement = Theme.tint.green, ultimate = Theme.tint.gold }
-local TYPE_WORD = { attack = "ATTACK", defence = "DEFENCE", movement = "MOVEMENT", ultimate = "ULTIMATE" }
+local TYPE_WORD = { attack = "ATTACK", defence = "DEFENSE", movement = "MOVEMENT", ultimate = "ULTIMATE" }
 local TIER_MARK = { "S+", "SS+", "SSS+" }
 local BASE = 32 -- pixels for one unit of the sky, at zoom 1
 
@@ -669,9 +669,9 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		Kit.button(tools, "-", C.mana, function()
 			sky.zoomBy(0.8)
 		end, { name = "ZoomOut", size = UDim2.fromOffset(34, 32), textSize = 17, order = 1, zIndex = Z + 11 })
-		Kit.button(tools, "CENTRE", C.mana, function()
+		Kit.button(tools, "CENTER", C.mana, function()
 			sky.home(showTree)
-		end, { name = "Centre", size = UDim2.fromOffset(74, 32), order = 3, zIndex = Z + 11 })
+		end, { name = "Center", size = UDim2.fromOffset(74, 32), order = 3, zIndex = Z + 11 })
 		-- (the key to the sky: a second line on a narrow screen rather than an "...")
 		local strip = make("Frame", { Name = "LegendStrip", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 24), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = BLACK, BackgroundTransparency = 0.3, BorderSizePixel = 0, ZIndex = Z + 10 }, vp)
 		Kit.padding(strip, 5, 10, 5, 10)
@@ -1186,7 +1186,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		local types = make("Frame", { Name = "Types", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 28), LayoutOrder = 1, ZIndex = Z + 4 }, find)
 		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalFlex = Enum.UIFlexAlignment.Fill }, types)
 		card.types = {}
-		local TYPE_CHIPS = { { "all", "ALL" }, { "attack", "ATTACK" }, { "defence", "DEFENCE" }, { "movement", "MOVE" }, { "ultimate", "ULTI" } }
+		local TYPE_CHIPS = { { "all", "ALL" }, { "attack", "ATTACK" }, { "defence", "DEFENSE" }, { "movement", "MOVE" }, { "ultimate", "ULTI" } }
 		for i, t in TYPE_CHIPS do
 			local col = TYPE_COLOR[t[1]] or C.mana
 			local b = make("TextButton", { Name = "Type_" .. t[1], LayoutOrder = i, Size = UDim2.new(0.2, -3, 1, 0), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = t[2], TextColor3 = col:Lerp(WHITE, 0.35), FontFace = F.display, TextSize = 12, ZIndex = Z + 5 }, types)
@@ -1344,7 +1344,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				else "Earn points from Hunter Levels and titles."
 			card.nextGo.Visible = false
 		else
-			card.nextLine.Text = "Choose the first star near the centre, then follow its lines."
+			card.nextLine.Text = "Choose the first star near the center, then follow its lines."
 			card.nextGo.Visible = false
 		end
 		if class and not who().sub and not okChoose then
@@ -1511,7 +1511,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalFlex = Enum.UIFlexAlignment.Fill }, types)
 		local typeUi: { [string]: any } = {}
 		local fill: () -> ()
-		for i, t in { { "all", "ALL" }, { "attack", "ATTACK" }, { "defence", "DEFENCE" }, { "movement", if narrow then "MOVE" else "MOVEMENT" }, { "ultimate", if narrow then "ULTI" else "ULTIMATE" } } do
+		for i, t in { { "all", "ALL" }, { "attack", "ATTACK" }, { "defence", "DEFENSE" }, { "movement", if narrow then "MOVE" else "MOVEMENT" }, { "ultimate", if narrow then "ULTI" else "ULTIMATE" } } do
 			local col = TYPE_COLOR[t[1]] or C.mana
 			local b = make("TextButton", { Name = "Type_" .. t[1], LayoutOrder = i, Size = UDim2.new(0.2, -4, 1, 0), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = t[2], TextColor3 = col:Lerp(WHITE, 0.35), FontFace = F.display, TextSize = if narrow then 12 else 12, ZIndex = Z + 5 }, types)
 			Kit.corner(b, 6)

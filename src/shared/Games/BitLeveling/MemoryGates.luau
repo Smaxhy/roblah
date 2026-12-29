@@ -35,7 +35,7 @@ G.SAYS = {
 	["a schoolkid in the wrong uniform"] = { "I was the kid in the wrong uniform. This one fits.", "fighter" },
 	["a bus driver who wouldn't leave the bus"] = { "I wouldn't leave my bus. I won't leave you either.", "tanker" },
 	["a nurse on her day off"] = { "It was my day off when you came for me. It's my day off now.", "healer" },
-	["a man carrying his neighbour's cat"] = { "The cat's fine. She's fourteen. Where do you want me?", "ranger" },
+	["a man carrying his neighbor's cat"] = { "The cat's fine. She's fourteen. Where do you want me?", "ranger" },
 	["a baker with flour on both hands"] = { "I was the baker. I brought rolls. And this hammer.", "tanker" },
 	["a delivery rider who had stopped to help"] = { "I deliver things. Today it's me.", "assassin" },
 	["a woman in a wedding coat, late for her sister"] = { "My sister named her girl after you. So here I am.", "ranger" },
@@ -48,7 +48,7 @@ G.SAYS = {
 }
 G.DEBT = { "I carried you out once. Let's both walk, today.", "You're heavier than you look. Stay on your feet this time.", "Somebody should keep an eye on you. I've had practice." }
 G.KNOWN = { "You turned up when it counted. So here I am.", "Don't look so surprised. You'd have come for me." }
-G.PLAIN = { "You came for me once. It's my turn.", "I got a licence because of you. Don't tell my mother that." }
+G.PLAIN = { "You came for me once. It's my turn.", "I got a license because of you. Don't tell my mother that." }
 G.AGAINS = { "Me again. Same deal.", "I was in the area. I wasn't. I'm here for you." }
 local CLASSES = { "fighter", "tanker", "healer", "mage", "assassin", "ranger" }
 

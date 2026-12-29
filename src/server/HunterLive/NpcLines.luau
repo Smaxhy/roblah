@@ -196,7 +196,7 @@ Lines.gate = {
 	win = {
 		any = { "That's it. That's it!", "Everybody in one piece?", "We all walk out. Told you.", "I want a bath.", "Quiet again. Nice.", "My arms are dead." },
 		tanker = { "Never moved me. Not once.", "New shield. I'm buying a new shield." },
-		healer = { "All breathing. My favourite number.", "Sit. Let me look at that." },
+		healer = { "All breathing. My favorite number.", "Sit. Let me look at that." },
 		assassin = { "It never saw me.", "Cleaner than last time." },
 		ranger = { "Did you see that last shot?", "Not one wasted. Well. One." },
 		mage = { "I can't feel my fingers. Worth it.", "Somebody catch me if I fall." },
@@ -250,7 +250,7 @@ Lines.street = {
 		"Is that thing sharp? Don't show me.", "I'll just go round you.", "Is something coming? Should I run?", "There's people here, Hunter. Point it down.",
 		"Mind the awning with that.", "My insurance doesn't cover swords.",
 	},
-	ran = { "Go, go!", "Mind out! Hunter!", "Where's the fire?", "Slow down, the kerb's wet!", "Late for a Gate?", "My hat!" },
+	ran = { "Go, go!", "Mind out! Hunter!", "Where's the fire?", "Slow down, the curb's wet!", "Late for a Gate?", "My hat!" },
 	-- a Gate stands open somewhere near
 	open = {
 		"Up there. Over the roofs. See it?", "Is it meant to hum like that?", "Blue, you walk. Red, you run.", "That's two streets from my mother's.",
@@ -266,7 +266,7 @@ Lines.street = {
 	fog = { "Can't see the tower today.", "Keep by the wall.", "Something could stand right there and we'd never know.", "I waved at a lamp post." },
 	morning = { "First coffee. Then words.", "Late. I'm so late.", "Bread's still warm. Go.", "Quiet night. I checked twice.", "They open at seven. It's seven. Hello?", "I like the street before everybody's on it." },
 	noon = { "Dumplings or noodles?", "The queue's round the corner again.", "Twenty minutes for lunch. Twenty!", "I walked here for the soup and I'd do it again." },
-	evening = { "Long day.", "The lights are coming on. I like this bit.", "Home. Feet up.", "One more shop, then home.", "Sky's a good colour tonight." },
+	evening = { "Long day.", "The lights are coming on. I like this bit.", "Home. Feet up.", "One more shop, then home.", "Sky's a good color tonight." },
 	night = {
 		"Quiet tonight.", "The last bus is gone.", "Walk where the lamps are.", "I can't sleep since the siren.", "You're out late too, Hunter.",
 		"Even the pigeons went home.", "It's never this quiet for long.",
@@ -286,7 +286,7 @@ Lines.street = {
 	place = {
 		downtown = { "The lift's broken. Forty floors.", "That screen never sleeps.", "A meeting about meetings.", "You can see three Gates from my desk. Could, I mean.", "I eat lunch by the fountain. It drowns out the phones." },
 		guild = { "They're hiring at the tall one.", "My cousin polishes their armor.", "Don't look at the crest too long. They come over and talk.", "Everyone here walks like they own a sword.", "New banners. Somebody made a good week." },
-		hillside = { "My neighbour sings. Badly.", "The stairs keep me young.", "Best view in the city and no lift.", "The cat's on the roof again.", "You can hear the whole city from up here." },
+		hillside = { "My neighbor sings. Badly.", "The stairs keep me young.", "Best view in the city and no lift.", "The cat's on the roof again.", "You can hear the whole city from up here." },
 		market = { "Never pay the first price.", "Third stall. Trust me.", "They moved the spice man again.", "Two for one, today only. Every day.", "I came for onions. I have a lamp now." },
 		harbor = { "Crane three's stuck again.", "The night shift pays double. The night shift is cold.", "That box has been here since spring.", "You smell the sea first, then the diesel." },
 		river = { "The water's high today.", "I saw a light down there. Under it.", "Fish are back. My uncle says.", "This bridge hums when the wind's right.", "Best place to think. Or not to." },
@@ -339,7 +339,7 @@ Lines.yard = {
 		"There's soup inside. Go on.", "You're early. I like early.", "Door's open. It's always open for you.", "They were just talking about you. Good things.",
 		"Your turn on the mats tomorrow.", "New report on the board. Boring one. Good.", "Wipe your boots. Somebody just swept.", "You owe me a rematch.",
 		"I saved you the good chair.", "Somebody left you a note inside.", "Careful, the step's loose again.", "Ask me before you take a Gate. I'll come if I can.",
-		"Have you eaten? You haven't eaten.", "We won the cook-off. Don't ask how.", "Keep your guard up. Even here.", "The new ones practise your swing. Badly.",
+		"Have you eaten? You haven't eaten.", "We won the cook-off. Don't ask how.", "Keep your guard up. Even here.", "The new ones practice your swing. Badly.",
 		"I'm on door duty. It's a very good door.", "Morning run at six. You're coming.",
 	},
 	won = {
@@ -362,7 +362,7 @@ Lines.mates = {
 	["The one who counts heads on the way out."] = "'One,' says {who}, and points at you. 'I only came to check.' {who} writes it down. There's a whole page of ones, and all of them are you.",
 	["Feeds the cat that lives behind the hall."] = "'She's had kittens,' says {who}. 'Behind the hall. Four.' {who} shows you how big, with two fingers. 'One of them bites everybody. We've named it after you.'",
 	["Hates stairs. Goes first anyway."] = "'Four flights,' says {who}, still out of breath. 'I saw you from the roof, and I came down.' {who} looks back up at the roof. 'I left my lunch up there.'",
-	["Sleeps in the van. Always wakes on time."] = "{who} has a pillow mark down one cheek. 'I dreamt you were on the corner of this street,' says {who}. 'So I came.' You both look at the corner. It's a good corner.",
+	["Sleeps in the van. Always wakes on time."] = "{who} has a pillow mark down one cheek. 'I dreamed you were on the corner of this street,' says {who}. 'So I came.' You both look at the corner. It's a good corner.",
 	["Was turned down twice before the guild said yes."] = "{who} shows you two folded letters. Both say no. 'I carry them for the new ones,' says {who}. 'You had a week like that, so here. Borrow one.'",
 	["Sharpens their own weapon and everybody else's."] = "'Give it here,' says {who}. It takes a minute, on the step, with a stone from a coat pocket. 'There,' says {who}. 'Now it's angry again.'",
 	["Laughs at the wrong moment, and it helps."] = "{who} starts to tell you something sad and laughs in the middle, and then you do too. 'I'm sorry,' says {who}. 'It is sad.' You both wipe your eyes. It is better now.",
@@ -374,12 +374,12 @@ Lines.mates = {
 	["Reads the Gate reports nobody else reads."] = "'Page nine,' says {who}. 'There's a sentence about you on page nine.' {who} knows it by heart. It says you went back for the last one. Nobody told you it was written down.",
 	["Won't take the last seat, the last bite or the last word."] = "{who} breaks a bun in half, and gives you the bigger half, and then looks at the smaller half, and gives you that as well. 'I had one before,' says {who}. It isn't true.",
 	["Trains at dawn, when the hall is empty."] = "'You left your towel on the third mat,' says {who}. 'I've been training round it for a week. I didn't want to move it.' {who} gives it back, folded.",
-	["Learnt to fight from an older sister. Still loses to her."] = "'My sister saw you on the news,' says {who}. 'She says your left is open.' {who} thinks. 'She says mine's worse. She wants you to come to supper.'",
+	["Learned to fight from an older sister. Still loses to her."] = "'My sister saw you on the news,' says {who}. 'She says your left is open.' {who} thinks. 'She says mine's worse. She wants you to come to supper.'",
 	["Draws the monsters they meet. The drawings are good."] = "{who} gives you a page out of a small book. It's the big one, from last time, all teeth. In the corner, very small, there's somebody standing in front of it. 'That's you,' says {who}.",
 	["Says little. Is usually right."] = "{who} walks beside you as far as the corner. 'Rain,' says {who}. There isn't a cloud. {who} gives you an umbrella, and nods, and goes.",
 	fighter = "'Show me that turn again,' says {who}. You do it, there on the pavement. {who} does it back, nearly. People stop to look. 'One day,' says {who}, 'I'll be the one who shows you.'",
 	mage = "{who} opens a hand, and there's a light in it no bigger than a pea. 'It took me a month to make it that small,' says {who}. 'Big is easy.' It floats round your head once and goes out.",
-	assassin = "'Behind you,' says {who}, and is. You didn't hear a thing. 'I've been practising on the pigeons,' says {who}. 'You're harder. You turned round nearly in time.'",
+	assassin = "'Behind you,' says {who}, and is. You didn't hear a thing. 'I've been practicing on the pigeons,' says {who}. 'You're harder. You turned round nearly in time.'",
 	tanker = "{who} knocks on the big shield. There's a new dent in it, a hand wide. 'That one was meant for you,' says {who}. 'I'm keeping it. I like it better than the medal.'",
 	ranger = "{who} gives you an arrow. It's chipped. 'It hit the wall next to your head,' says {who}. 'In the second hall. You never noticed. I've been wanting to say sorry for weeks.'",
 	healer = "{who} takes your wrist and counts, looking at nothing. 'Good,' says {who}, after a while. 'That's all. I just like to hear it when nobody's shouting.'",

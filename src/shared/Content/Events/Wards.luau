@@ -54,7 +54,7 @@ return {
 	{
 		id = "ward_gatewater_bond_due",
 		title = "The Bond Comes Due",
-		text = "A letter from the Gatewater Exchange finds you, sealed in grey wax. Your floodgate bond has matured. The gates held, the letter says, and the Exchange is delighted to pay you, less the handling fee, the stamp fee, and a fee for the letter you are holding. The sum at the bottom is circled twice.",
+		text = "A letter from the Gatewater Exchange finds you, sealed in gray wax. Your floodgate bond has matured. The gates held, the letter says, and the Exchange is delighted to pay you, less the handling fee, the stamp fee, and a fee for the letter you are holding. The sum at the bottom is circled twice.",
 		weight = 0,
 		once = true,
 		tags = { "ward", "gatewater", "money", "thread_bond" },
@@ -453,7 +453,7 @@ return {
 	{
 		id = "ward_foundry_smog_week",
 		title = "Smog Week",
-		text = "The wind has died, and the smog from the Ironmongers' stacks has settled into the Foundry Row Gutters like a lid on a pot. Lamps burn brown at noon. Washing comes off the line greyer than it went on. Somewhere down the street, a child is coughing in a rhythm you have started counting without meaning to.",
+		text = "The wind has died, and the smog from the Ironmongers' stacks has settled into the Foundry Row Gutters like a lid on a pot. Lamps burn brown at noon. Washing comes off the line grayer than it went on. Somewhere down the street, a child is coughing in a rhythm you have started counting without meaning to.",
 		cooldown = 4,
 		tags = { "ward", "foundry", "danger", "sickness" },
 		when = { district = "foundry", side = "gutters" },
@@ -699,7 +699,7 @@ return {
 	{
 		id = "ward_bellhollow_procession",
 		title = "The Silent Procession",
-		text = "Once a year the Choir of Still Water walks every street in Bellhollow without a word, grey wool and unlit lanterns, from the highest tower to the waterline. For that one hour the Bellwrights stop every bell in the Ward. The silence comes down the hill toward your door like weather, and people step out to meet it.",
+		text = "Once a year the Choir of Still Water walks every street in Bellhollow without a word, gray wool and unlit lanterns, from the highest tower to the waterline. For that one hour the Bellwrights stop every bell in the Ward. The silence comes down the hill toward your door like weather, and people step out to meet it.",
 		cooldown = 5,
 		tags = { "ward", "bellhollow", "faith", "choir" },
 		when = { district = "bellhollow", minAge = 8 },

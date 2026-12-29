@@ -14,7 +14,7 @@ return {
 	{
 		id = "elder2_pension_due",
 		title = "The Pension Comes Due",
-		text = "Seventeen years after you signed the company's pension book, a letter in company grey finds you. The fund has been, in the letter's words, prudently restructured. Your pension will be paid as promised, at one third of the sum promised, in person, at the Rim offices, on the third floor, on the first morning of each quarter, between nine and a quarter past.",
+		text = "Seventeen years after you signed the company's pension book, a letter in company gray finds you. The fund has been, in the letter's words, prudently restructured. Your pension will be paid as promised, at one third of the sum promised, in person, at the Rim offices, on the third floor, on the first morning of each quarter, between nine and a quarter past.",
 		weight = 0,
 		once = true,
 		tags = { "elder", "company", "money", "thread_pension" },

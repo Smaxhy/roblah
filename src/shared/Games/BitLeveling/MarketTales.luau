@@ -71,7 +71,7 @@ M.LIST = {
 		choices = {
 			{ id = "third", text = "I'll scratch mine under yours.", say = "“Ha! Three. Press hard. It's tougher than it looks.”", at = 0.2, page = "There are three names on your weapon. Yours is the last one." },
 			{ id = "clean", text = "They stay. I'll keep them clean.", say = "“That's good of you. He'd never say so. I'm saying so.”", at = 0.1, page = "There are two names on your weapon. You keep them clean." },
-			{ id = "call", text = "Call your brother first.", say = "“He picked up. He never picks up! He says it's yours. We talked about Mum.”", at = 0, page = "You made Dalho Cha call his brother before you bought their weapon. They talked." },
+			{ id = "call", text = "Call your brother first.", say = "“He picked up. He never picks up! He says it's yours. We talked about Mom.”", at = 0, page = "You made Dalho Cha call his brother before you bought their weapon. They talked." },
 		},
 		back = {
 			third = "My brother wants to see the third name. He says your writing is awful. This was his.",
@@ -100,7 +100,7 @@ M.LIST = {
 		id = "haneul", from = "haneul", kind = "w", up = 0, stars = 2, special = "story",
 		title = "His Dad's",
 		hook = "It's my dad's. He doesn't know I'm here.",
-		text = "It's my dad's. He's not dead! Everybody makes that face. He hurt his back, so he can't go into Gates any more. He just sits and looks at it. Mum said: sell it while he's at the doctor's.",
+		text = "It's my dad's. He's not dead! Everybody makes that face. He hurt his back, so he can't go into Gates any more. He just sits and looks at it. Mom said: sell it while he's at the doctor's.",
 		ask = "What do I tell him?",
 		choices = {
 			{ id = "work", text = "That it's back at work.", say = "“He'll ask if you're any good.” He looks you up and down. “I'll say yes.”", at = 0.2, page = "You bought Haneul's dad's weapon, and put it back to work." },

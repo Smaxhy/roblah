@@ -35,7 +35,7 @@ return {
 	{
 		id = "company_audit",
 		title = "The Auditors Come Down",
-		text = "Auditors from the top floor of {corp} have taken over the long room, three of them in identical grey, with a cart of ledgers and a jar of sharpened pencils. They are going desk by desk. They have reached the desk next to yours, and the clerk who sits there has gone the color of old paper.",
+		text = "Auditors from the top floor of {corp} have taken over the long room, three of them in identical gray, with a cart of ledgers and a jar of sharpened pencils. They are going desk by desk. They have reached the desk next to yours, and the clerk who sits there has gone the color of old paper.",
 		cooldown = 6,
 		tags = { "career", "company" },
 		when = { career = "company", minAge = 18 },
@@ -193,7 +193,7 @@ return {
 			},
 			{
 				label = "Stay where you are",
-				result = { prudence = 1, sanity = 1, log = "You stayed at your desk in the long room, where at least you knew where the draughts came from." },
+				result = { prudence = 1, sanity = 1, log = "You stayed at your desk in the long room, where at least you knew where the checkers came from." },
 			},
 		},
 	},

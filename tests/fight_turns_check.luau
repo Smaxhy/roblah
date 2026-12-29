@@ -456,7 +456,7 @@ do
 		return nil
 	end
 	local hitLine = d.sides[ka].name .. " hits"
-	check(toneOf(Pvp.view(sim, d, lives, ka), hitLine) == "good" and toneOf(Pvp.view(sim, d, lives, kb), hitLine) == "danger", "the log is coloured for whoever reads it (your hit: good; theirs: danger)")
+	check(toneOf(Pvp.view(sim, d, lives, ka), hitLine) == "good" and toneOf(Pvp.view(sim, d, lives, kb), hitLine) == "danger", "the log is colored for whoever reads it (your hit: good; theirs: danger)")
 	Pvp.choose(sim, d, lives, ka, "yield")
 	Pvp.choose(sim, d, lives, kb, "attack")
 	Pvp.resolve(sim, d, lives)

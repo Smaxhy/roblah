@@ -215,7 +215,7 @@ local function driver()
 	check(sim:lootMult(jun.life) == 2 and sim:lootMult(ari.life) == 2, "the loot stays the Gate's")
 	-- the boss: Extreme's own Health on top
 	local foe = defs.extreme.foe
-	check(foe.hp * foe.bossHp > 1.3 and foe.pierce > 0.5, "Extreme's bosses have far more Health, and armour stops little of their blows")
+	check(foe.hp * foe.bossHp > 1.3 and foe.pierce > 0.5, "Extreme's bosses have far more Health, and armor stops little of their blows")
 	-- and a killing string (server/HunterLive/BossCunning), whole, on the live server
 	do
 		local m = nil

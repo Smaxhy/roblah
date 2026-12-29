@@ -11,7 +11,7 @@ return {
 		result = { health = { 0, 1 }, luck = { 0, 1 }, sanity = { 2, 3 }, log = "You jumped in every puddle on the block. Each one had a rainbow on it, and then you." } },
 	{ id = "y15_blanket_fort", category = "play", name = "Build a blanket fort for the Night", desc = "Two chairs, every blanket, a torch. Nothing gets into a fort.", minAge = 3, maxAge = 9,
 		result = { mind = { 1, 2 }, sanity = { 2, 4 }, log = "Two chairs, all the blankets, a torch. The Night went past outside, and nothing got into the fort." } },
-	{ id = "y15_count_trams", category = "play", name = "Count the trams from the bridge", desc = "Red ones, grey ones, the one with the broken lamp. Write them all down.", minAge = 4, maxAge = 10,
+	{ id = "y15_count_trams", category = "play", name = "Count the trams from the bridge", desc = "Red ones, gray ones, the one with the broken lamp. Write them all down.", minAge = 4, maxAge = 10,
 		result = { intelligence = { 1, 2 }, mind = { 0, 1 }, log = "Forty-one trams, eleven red. You wrote them in a notebook in columns, and checked the columns twice." } },
 	{ id = "y15_bug_jar", category = "play", name = "Catch beetles in a jar", desc = "The scrapyard beetles are quick and shiny and they pinch.", minAge = 4, maxAge = 10,
 		clash = { stat = "speed", foe = "A quick beetle", coins = 1, base = 2, coinPower = 2 },
@@ -21,7 +21,7 @@ return {
 		result = { charisma = { 1, 2 }, sanity = { 1, 3 }, log = "A rabbit, a crow, and a Fixer with a sword so big it bent. The little ones laughed until the lamp ran out." } },
 
 	-- ── kids (7 to 13) ──────────────────────────────────────────────────────
-	{ id = "y15_errands", category = "play", icon = "cur.ahn", name = "Run errands for the neighbours", desc = "Bread, medicine, a letter to the post. Back before dark.", minAge = 7, maxAge = 13,
+	{ id = "y15_errands", category = "play", icon = "cur.ahn", name = "Run errands for the neighbors", desc = "Bread, medicine, a letter to the post. Back before dark.", minAge = 7, maxAge = 13,
 		result = { wage = { 3, 8 }, charisma = { 0, 1 }, speed = { 0, 1 }, log = "Bread for the old man on four, medicine for the baby on two, a letter that smelled of perfume. Every door had a coin." } },
 	{ id = "y15_rooftop_tag", category = "play", name = "Rooftop tag", desc = "The big kids jump the gaps between buildings. You could too.", minAge = 8, maxAge = 14,
 		clash = { stat = "speed", foe = "A gap between two roofs", coins = 2, base = 3, coinPower = 2 },
@@ -40,7 +40,7 @@ return {
 		clash = { stat = "strength", foe = "The kid with the longest stick", coins = 1, base = 3, coinPower = 2 },
 		win = { strength = { 1, 3 }, sanity = 1, log = "You won with a broom handle against a curtain rod. You were Grade 1 for the whole afternoon." },
 		lose = { health = { -3, -1 }, strength = 1, log = "The curtain rod won. You'll find a longer broom." } },
-	{ id = "y15_stair_choir", category = "play", name = "Sing in the stairwell", desc = "The stairwell makes everybody sound good. The neighbours sometimes join in.", minAge = 6, maxAge = 13,
+	{ id = "y15_stair_choir", category = "play", name = "Sing in the stairwell", desc = "The stairwell makes everybody sound good. The neighbors sometimes join in.", minAge = 6, maxAge = 13,
 		result = { charisma = { 1, 2 }, sanity = { 2, 3 }, log = "The whole stairwell sang. The old woman on six came out on the landing and sang the low part." } },
 	{ id = "y15_comic_trade", category = "play", name = "Trade comics under the overpass", desc = "Fixer comics, Wing comics, a Color nobody's ever heard of. Everyone wants the rare ones.", minAge = 8, maxAge = 15,
 		clash = { stat = "charisma", foe = "A hard bargainer, aged eleven", coins = 1, base = 3, coinPower = 2 },

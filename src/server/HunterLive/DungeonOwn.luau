@@ -132,7 +132,7 @@ local OF: any = {
 
 
 	-- ── echo: { color } ──
-	mirror = { "echo", "And the one beside it", "In here, what you do to one of them happens to its neighbour too.", "every blow lands twice in here", rgb(220, 230, 255), M.Glass },
+	mirror = { "echo", "And the one beside it", "In here, what you do to one of them happens to its neighbor too.", "every blow lands twice in here", rgb(220, 230, 255), M.Glass },
 	glasswood = { "echo", "It carries", "Hit one, and the glass carries it to the next.", "every blow lands twice in here", rgb(180, 240, 220), M.Glass },
 	obsidian = { "echo", "Two edges", "Black glass cuts both ways. Every blow in here has a second edge.", "every blow lands twice in here", rgb(150, 110, 190), M.Glass },
 	choir = { "echo", "They repeat it", "The faces on the wall say everything twice. So do you, in here.", "every blow lands twice in here", rgb(244, 230, 190), M.Marble },

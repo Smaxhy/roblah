@@ -973,7 +973,7 @@ if table.find(process.args, "looks") then
 			{ "Mage's Robe", { top = "robe", topColor = "navy", trim = "gold", hair = "k_long_straight", skin = "fair" } },
 			{ "Archmage Robe", { top = "archmage", topColor = "violet", trim = "gold", hair = "k_wolf", skin = "light" } },
 			{ "Priest's Vestments", { top = "priest", topColor = "white", trim = "gold", hair = "k_hime", skin = "porcelain" } },
-			{ "Travelling Robe and Cloak", { top = "travel_robe", topColor = "brown", trim = "khaki", hair = "k_curtain", skin = "warm" } },
+			{ "Traveling Robe and Cloak", { top = "travel_robe", topColor = "brown", trim = "khaki", hair = "k_curtain", skin = "warm" } },
 			{ "Arming Coat to the Knee", { top = "arming_coat", topColor = "crimson", trim = "gold", hair = "k_undercut", skin = "bronze" } },
 			{ "Hood-Up Cloak", { top = "wayfarer_coat", topColor = "brown", back = "hood_cloak", backColor = "forest", hair = "k_ponytail_low", skin = "olive" } },
 		}

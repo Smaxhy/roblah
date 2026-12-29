@@ -1758,7 +1758,7 @@ function App.start()
             local scene=new("ScreenGui",{Name="ExamResult",DisplayOrder=130,ResetOnSpawn=false,ZIndexBehavior=Enum.ZIndexBehavior.Sibling,Parent=playerGui})
             local rank=string.upper(string.sub(tostring(res.grade),1,1))
             -- (the exam's result, on the one stage: UI/Moments)
-            local ok=pcall(ctx.moment,{layer=scene,kind="exam",kicker="Hunter licence",title=rank.."-rank Hunter",sub="The city and its Gates are open to you.",color=Theme.rankColor(rank),sound="rankUp",
+            local ok=pcall(ctx.moment,{layer=scene,kind="exam",kicker="Hunter license",title=rank.."-rank Hunter",sub="The city and its Gates are open to you.",color=Theme.rankColor(rank),sound="rankUp",
                 badge=function(px) return require(script.Parent.UI.HunterUi).rankBadge(rank,px) end,
                 onDone=function() scene:Destroy() end})
             if not ok then scene:Destroy() end
@@ -3823,7 +3823,7 @@ function App.start()
 			text = "People, your story, your stats and the rest are one tap away up here.",
 		},
 		if hunterTour
-			then { target = function() return hud.walkButton end, title = "Hunter hub", text = "Rank Day comes at 12, and your Hunter licence with it. Then the city and its Gates are one press away." }
+			then { target = function() return hud.walkButton end, title = "Hunter hub", text = "Rank Day comes at 12, and your Hunter license with it. Then the city and its Gates are one press away." }
 			else { target = function() return hud.lifeButton end, title = "Your life", text = "Career, people, gear and quests. Climb a career all the way to the top, or don't." },
 	}
 

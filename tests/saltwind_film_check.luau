@@ -304,7 +304,7 @@ for name, F in T.films do
 	check(given() == nil, "and gives all back", given())
 end
 
-print("the grey, on your own screen")
+print("the gray, on your own screen")
 if JEJU and (not only or only == "world") then
 	local World = env.load("JejuWorld")
 	Cine.forget()

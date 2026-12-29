@@ -314,7 +314,7 @@ function GateAccess.install(S: any): any
 		end
 		local acc = G.access(sim, life, a.inc)
 		if not acc.ok or (acc.route ~= "licence" and acc.route ~= "guild" and acc.route ~= "contract") then
-			return { ok = false, error = S.say("You can only ask your crew into a Gate you hold the licence to, or your guild's.") }
+			return { ok = false, error = S.say("You can only ask your crew into a Gate you hold the license to, or your guild's.") }
 		end
 		local crew = S.Crews and S.Crews.crewOf and S.Crews.crewOf(player.UserId)
 		if not crew then
@@ -343,7 +343,7 @@ function GateAccess.install(S: any): any
 				end
 				local ogd = G.state(otherLife)
 				ogd.invites[G.keyOf(inc)] = { from = player.DisplayName, year = otherLife.year }
-				inc.owner, inc.ownerName, inc.ownerShort, inc.auction = nil, player.DisplayName .. "'s licence", nil, nil
+				inc.owner, inc.ownerName, inc.ownerShort, inc.auction = nil, player.DisplayName .. "'s license", nil, nil
 				local oacc = G.access(sim, otherLife, inc)
 				local alert = G.addAlert(otherLife, {
 					kind = "invite",
@@ -473,7 +473,7 @@ function GateAccess.live(GA: any, L: any)
 		elseif inc.ownerShort then
 			return "HELD BY " .. string.upper(inc.ownerShort)
 		elseif inc.auction then
-			return "LICENCE AT AUCTION"
+			return "LICENSE AT AUCTION"
 		end
 		return "ASSOCIATION ROSTER"
 	end
@@ -856,7 +856,7 @@ function GateAccess.live(GA: any, L: any)
 		if inc.at and inc.at.raid then
 			inc.at.raid = math.max(inc.at.raid, t + cfgA.seconds + 8)
 		end
-		news(string.format("The Association is auctioning the licence for the %s-rank Gate at %s: bid at the HQ.", LETTERS[lot.rank], tostring(inc.label)), "plain")
+		news(string.format("The Association is auctioning the license for the %s-rank Gate at %s: bid at the HQ.", LETTERS[lot.rank], tostring(inc.label)), "plain")
 	end
 
 	GA.openLot = openLot -- (admins and the screen rig: put a live Gate's licence up now)
@@ -936,8 +936,8 @@ function GateAccess.live(GA: any, L: any)
 				local li = lifeInc(life, inc)
 				local acc = G.access(sim, life, li)
 				local a = G.addAlert(life, {
-					kind = "licence", live = true, title = string.format("LICENCE WON · %s", rw),
-					text = string.format(S.say("You hold the licence for the Gate at %s (%s). Go to it and walk in; your crew can come too."), tostring(lot.place), cash(lot.paid)),
+					kind = "licence", live = true, title = string.format("LICENSE WON · %s", rw),
+					text = string.format(S.say("You hold the license for the Gate at %s (%s). Go to it and walk in; your crew can come too."), tostring(lot.place), cash(lot.paid)),
 					tone = "good", action = if acc.ok then "go" else "none", access = acc, inc = li, rank = lot.rank, gateKind = inc.kind, owner = "you",
 				})
 				pcall(S.pushTo, p, { toast = a.title .. ": " .. a.text, gateAlert = { id = a.id, title = a.title, text = a.text, tone = a.tone, action = a.action, live = true }, guilds = GA.view(p, life) })
@@ -951,11 +951,11 @@ function GateAccess.live(GA: any, L: any)
 						local oi = lifeInc(olife, inc)
 						ogd.invites[oi.key] = { from = p.DisplayName, year = olife.year }
 						local oacc = G.access(sim, olife, oi)
-						local oa = G.addAlert(olife, { kind = "invite", live = true, title = S.say("CREW INVITE · ") .. rw, text = string.format(S.say("%s won the licence for the Gate at %s and asked the crew in."), p.DisplayName, tostring(lot.place)), tone = "good", action = if oacc.ok then "go" else "none", access = oacc, inc = oi, rank = lot.rank, gateKind = inc.kind })
+						local oa = G.addAlert(olife, { kind = "invite", live = true, title = S.say("CREW INVITE · ") .. rw, text = string.format(S.say("%s won the license for the Gate at %s and asked the crew in."), p.DisplayName, tostring(lot.place)), tone = "good", action = if oacc.ok then "go" else "none", access = oacc, inc = oi, rank = lot.rank, gateKind = inc.kind })
 						pcall(S.pushTo, op, { toast = oa.title .. ": " .. oa.text, gateAlert = { id = oa.id, title = oa.title, text = oa.text, tone = oa.tone, action = oa.action, live = true } })
 					end
 				end
-				news(string.format("%s won the licence for the %s Gate at %s for %s.", p.DisplayName, rw, tostring(lot.place), cash(lot.paid)), "good")
+				news(string.format("%s won the license for the %s Gate at %s for %s.", p.DisplayName, rw, tostring(lot.place), cash(lot.paid)), "good")
 				return
 			end
 			-- (the winner left: their deposit waits in escrow and comes back, and the guilds that
@@ -974,7 +974,7 @@ function GateAccess.live(GA: any, L: any)
 			paintBanner(inc)
 		end
 		if g then
-			news(string.format("%s won the licence for the %s Gate at %s for %s. Its strike team is on the way.", g.name, rw, tostring(lot.place), cash(lot.price)), "plain")
+			news(string.format("%s won the license for the %s Gate at %s for %s. Its strike team is on the way.", g.name, rw, tostring(lot.place), cash(lot.price)), "plain")
 		else
 			news(string.format("Nobody met the reserve for the Gate at %s: it goes on the Association's roster.", tostring(lot.place)), "plain")
 		end
@@ -991,7 +991,7 @@ function GateAccess.live(GA: any, L: any)
 			return { ok = false, error = "That auction is closed." }
 		end
 		if G.prankOf(sim, life) <= 0 or not life.flags.licensed or life.age < 18 then
-			return { ok = false, error = "Only licensed adult Hunters can bid for a Gate's licence." }
+			return { ok = false, error = "Only licensed adult Hunters can bid for a Gate's license." }
 		end
 		local who = "u" .. tostring(player.UserId)
 		local gd = G.state(life)
@@ -1055,7 +1055,7 @@ function GateAccess.live(GA: any, L: any)
         local hs=S.sessions[host]
         local life=GA.lifeOf(s)
         if not hs or L.walking[host]~=t.walk or t.walk.dungeon or not host.Character or (host.Character:GetPivot().Position-t.gate.pos).Magnitude>58 then return fail("Host left the gate.") end
-        if not s.openingFinished or not life or not life.alive or life.age<12 or not life.flags.licensed or life.pending or life.battle or life.battleWith or life.run or life.duel then return fail("Finish your activity and bring a licence.") end
+        if not s.openingFinished or not life or not life.alive or life.age<12 or not life.flags.licensed or life.pending or life.battle or life.battleWith or life.run or life.duel then return fail("Finish your activity and bring a license.") end
         if t.mode=="guild" and (not S.cityGuild(host) or S.cityGuild(host)~=S.cityGuild(p)) then return fail("Guild changed.") end
         ready[data.host]=nil
         requestEntry(host,t.gate,t.mode,t.target,p,t.serial)
@@ -1386,7 +1386,7 @@ function GateAccess.live(GA: any, L: any)
 				if G.wants(gd, kind) then
 					lastAlert[player] = if inc.posted then lastAlert[player] else now
 					local rw = LETTERS[math.clamp(inc.readRank or 1, 1, 6)] .. "-rank"
-					local text = string.format("%s Gate at %s: %s. %s", rw, tostring(inc.label), if inc.ownerShort then ("held by " .. inc.ownerShort) elseif inc.auction then "licence at auction" else "on the Association roster", acc.how)
+					local text = string.format("%s Gate at %s: %s. %s", rw, tostring(inc.label), if inc.ownerShort then ("held by " .. inc.ownerShort) elseif inc.auction then "license at auction" else "on the Association roster", acc.how)
 					local a = G.addAlert(life, {
 						kind = kind, live = true, title = string.format("GATE ALERT · %s · LIVE", rw), text = text,
 						tone = if acc.ok then "good" elseif kind == "near" then "danger" else "plain",

@@ -67,7 +67,7 @@ return {
 				{ "frost_lattice", "Frost Lattice", "R", 2, "field", "A web of frost on the ground slows all inside.", { element = "frost", slow = 0.5, slowFor = 1 } },
 				{ "ember_rain", "Ember Rain", "G", 2, "rain", "Hot sparks rain down on one wide spot.", { element = "fire", radius = 16, burn = 0.2 } },
 				-- C
-				{ "prism_bolts", "Prism Bolts", "Q", 3, "volley", "Four bolts, each a different colour.", { element = "mana", count = 4, arc = 0.6 } },
+				{ "prism_bolts", "Prism Bolts", "Q", 3, "volley", "Four bolts, each a different color.", { element = "mana", count = 4, arc = 0.6 } },
 				{ "gravity_knot", "Gravity Knot", "R", 3, "implode", "Tie the air in a knot. Monsters are pulled in.", { element = "void", stun = 0.3 } },
 				{ "thunder_crown", "Thunder Crown", "G", 3, "storm", "Storm clouds crown the street and strike.", { element = "lightning", radius = 22, stun = 0.2 } },
 				-- B

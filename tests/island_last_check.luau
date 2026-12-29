@@ -277,7 +277,7 @@ Rig.run("island_last_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	check(t.said(hana.p, m1, "51 people came home on the boats.") and not t.said(hana.p, m1, "Still missing"), "the news says it")
 	-- the harbour in the city
 	local H = R.harbor
-	check(H.home == nil or #H.home == 7, "the ferry harbour fills with them", H.home and #H.home)
+	check(H.home == nil or #H.home == 7, "the ferry harbor fills with them", H.home and #H.home)
 	R.stop()
 	t.wait(5)
 	check(left() == "" and R.run == nil and X.last.set == nil and #t.named("Island_saltwind") == 0, "nothing is left", left())

@@ -386,7 +386,7 @@ do
 		end
 		licensed += if t.kind == "civ" and t.life.flags.licensed then 1 else 0
 	end
-	check(licensed == 0, "the civilians here really never took the licence", licensed)
+	check(licensed == 0, "the civilians here really never took the license", licensed)
 	check(N < 3 or (sizes.many > 0 and sizes.few + sizes.none > 0), string.format("the long night differs: a full street %d times, a few people %d, nobody much %d", sizes.many, sizes.few, sizes.none))
 	-- in played lives: every memory card was about somebody, and plenty come back
 	local echoes, lives, empty = 0, 0, {}
@@ -557,7 +557,7 @@ do
 			end
 		end
 	end
-	check(#order == 4 and order[1] == "ws_salt_1" and order[2] == "ws_salt_2" and order[3] == "ws_salt_3" and starts(order[4], "ws_isle_dark"), "a rumour, the news, someone you know, and then the call", table.concat(order, " "))
+	check(#order == 4 and order[1] == "ws_salt_1" and order[2] == "ws_salt_2" and order[3] == "ws_salt_3" and starts(order[4], "ws_isle_dark"), "a rumor, the news, someone you know, and then the call", table.concat(order, " "))
 	-- and no card that comes by chance takes anyone to an island
 	local loose = {}
 	for _, e in pack.events do

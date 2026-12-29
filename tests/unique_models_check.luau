@@ -186,7 +186,7 @@ for _, id in ids do
 	own[k] = who
 end
 check(#dups == 0, string.format("%d bosses, %d signatures (kind | pieces | palette): none shared", #ids, #ids - #dups), list(dups))
-check(#ownDups == 0, "no two bosses of one kind wear the same pieces in other colours", list(ownDups))
+check(#ownDups == 0, "no two bosses of one kind wear the same pieces in other colors", list(ownDups))
 -- a place's ranks grow: each rank up adds to the look
 local flat = {}
 for _, t in Types.list do

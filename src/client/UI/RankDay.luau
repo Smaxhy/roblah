@@ -109,7 +109,7 @@ function RankDay.build(layer: Instance, pending: any, o: any?): any
 		Size = UDim2.new(1, -32, 0, 40), ZIndex = 62,
 	})
 	S.sub = Kit.label(S.root, {
-		Name = "Sub", Text = "The Association's exam centre", FontFace = F.ui, TextSize = if narrow then 12 else 13,
+		Name = "Sub", Text = "The Association's exam center", FontFace = F.ui, TextSize = if narrow then 12 else 13,
 		TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if narrow then 104 else 100),
 		Size = UDim2.new(1, -32, 0, 18), ZIndex = 62,
 	})

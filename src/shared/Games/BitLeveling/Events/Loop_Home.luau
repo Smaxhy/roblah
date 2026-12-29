@@ -27,7 +27,7 @@ return {
 	}),
 	h("llh_soup", { age = { 6, 11 } }, "Somebody's Ill", "home", "{llKin} is ill in bed, and it's strange, because they're never ill. The whole flat's gone quiet, like it's holding its breath. There's a tin of soup, and you know how to work the tin opener. Sort of.", {
 		{ "Make the soup", "It was half cold and half burnt. They ate all of it, and said it was the best soup in the city. They meant it. You could tell.", { home = 9, vitality = -1 } },
-		{ "Fetch the neighbour", "She came with a big pot and opinions. She taught you to do it properly, standing on a chair.", { home = 4, intelligence = 1 } },
+		{ "Fetch the neighbor", "She came with a big pot and opinions. She taught you to do it properly, standing on a chair.", { home = 4, intelligence = 1 } },
 		{ "Sit on the floor and read to them", "You did all of the voices. They fell asleep at the good part. You read them the good part anyway.", { home = 6, charisma = 1, work = -2 } },
 	}),
 	h("llh_row", { age = { 7, 13 } }, "Through The Wall", "night", "They're talking in low voices, which is how you know. It's about money. You've got four coins and a button in a tin. It's not a lot. It's all of it.", {
@@ -52,7 +52,7 @@ return {
 	}),
 	h("llh_table", { age = { 5, 10 } }, "First Monday", "home", "The siren's only a practice. It's the first Monday of the month, and everyone gets under the table. You fit. {llKin} doesn't. Most of {llKin} is out in the kitchen.", {
 		{ "Hold on to the bit that's in", "It was a hand. It held on back. It didn't let go when the siren did.", { home = 7, vitality = -1 } },
-		{ "Bring biscuits next time", "First Mondays are a feast now. The neighbours heard, and there's a table on every floor.", { home = 5, charisma = 1, body = -1 } },
+		{ "Bring biscuits next time", "First Mondays are a feast now. The neighbors heard, and there's a table on every floor.", { home = 5, charisma = 1, body = -1 } },
 		{ "'What was the real one like?'", "They thought about it. 'Louder,' they said. 'And your gran sang.' They showed you the song.", { home = 4, willpower = 1, luck = -1 } },
 	}),
 	h("llh_marks", { age = { 6, 12 } }, "The Door Frame", "home", "There are pencil lines up the kitchen door, and each one's got a date on it. It's the day for a new one. You stand up as straight as you can. The new line goes on top of the old one. Exactly on top.", {
@@ -60,7 +60,7 @@ return {
 		{ "'Do yours.'", "It took a chair. They've shrunk. You were both quiet for a bit, and then you both had cake.", { home = 8, body = -1 } },
 		{ "Hang off the door frame every day till it works", "It doesn't work. You've got very strong hands, though.", { agility = 1, home = 1, time = -1 } },
 	}),
-	h("llh_later", { age = { 13, 17 } }, "Where Were You?", "home", "You said ten. It's ten past one. The key makes the loudest noise a key has ever made. {llKin} is on the stairs in a coat over pyjamas. They were just going out to look.", {
+	h("llh_later", { age = { 13, 17 } }, "Where Were You?", "home", "You said ten. It's ten past one. The key makes the loudest noise a key has ever made. {llKin} is on the stairs in a coat over pajamas. They were just going out to look.", {
 		{ "'I'm sorry. I should've rung.'", "They sat down on the step. They were shaking. You'd never once thought about what it was like from this side of the door.", { home = 6, willpower = 1, charisma = -1 } },
 		{ "'I'm not a baby.'", "'No,' they said. 'A baby would've been in bed.' You both laughed, which spoiled it.", { home = -3, charisma = 1 } },
 		{ "Tell them where you really were", "All of it. You talked till it was light. They only shouted once, and it was at the bit that deserved it.", { home = 9, work = -4, body = -3 } },
@@ -82,8 +82,8 @@ return {
 		{ "'Shall we see somebody about that knee?'", "They were furious. Then they went. It was a small thing, and it's fixed, and they beat you to the shop.", { home = -2, means = -0.5, luck = 2 } },
 		{ "Ask them to move in", "They brought one suitcase and all of the saucepans. You haven't chosen your own supper since.", { home = 12, body = 3, means = -1, setFlags = { "llh_kin_in" } } },
 	}),
-	h("llh_same", { age = { 40, 66 } }, "The Same Story", "home", "{llKin} is telling you about the bicycle. They told you about the bicycle on Tuesday. It's a good story. They've got the colour wrong this time. They stop, and look at you. 'Have I told you this?'", {
-		{ "'No. Go on.'", "You've heard it a hundred times now. The bicycle's been every colour there is. You'd give anything to hear it be blue again.", { home = 9, body = -3 } },
+	h("llh_same", { age = { 40, 66 } }, "The Same Story", "home", "{llKin} is telling you about the bicycle. They told you about the bicycle on Tuesday. It's a good story. They've got the color wrong this time. They stop, and look at you. 'Have I told you this?'", {
+		{ "'No. Go on.'", "You've heard it a hundred times now. The bicycle's been every color there is. You'd give anything to hear it be blue again.", { home = 9, body = -3 } },
 		{ "'It was green. You said.'", "'Green,' they said. They wrote it down. There's a book now, with everything in it, and you're on nearly every page.", { home = 5, intelligence = 1, time = -1 } },
 		{ "Ring the doctor from the hall", "It has a name. It's better, having a name for it. It isn't good.", { home = 2, means = -1, willpower = 2 } },
 	}),
@@ -92,7 +92,7 @@ return {
 		{ "Take the side you believe in", "You were right. You're still right. It's a lonely sort of thing to be, at new year.", { home = -8, willpower = 2 } },
 		{ "Buy a different table", "Nobody wanted that one either. It's in your kitchen. You all ended up round it, somehow.", { means = -0.5, home = 6 } },
 	}),
-	h("llh_cold", { age = { 19, 70 }, low = 31, prio = 6 }, "Eleven Rings", "home", "You ring home. It rings eleven times, and then {llKin} says 'Oh! Is something wrong?' You say no. You're just ringing. There's a very small silence. You realise it's been since spring.", {
+	h("llh_cold", { age = { 19, 70 }, low = 31, prio = 6 }, "Eleven Rings", "home", "You ring home. It rings eleven times, and then {llKin} says 'Oh! Is something wrong?' You say no. You're just ringing. There's a very small silence. You realize it's been since spring.", {
 		{ "Get on the next train", "They'd aged a bit. So had the hall. They kept on touching your sleeve, to check it.", { home = 18, work = -4, time = -1 } },
 		{ "'I'll ring on Sunday. I mean it.'", "You put it in the calendar like a job. After a while it stopped being like one.", { home = 11 } },
 		{ "'No, no. Just checking.'", "'That's nice,' they said. You both stood there with the phone.", { home = -4, money = 2 } },
@@ -117,9 +117,9 @@ return {
 	}),
 	h("llh_meet2", { age = { 24, 60 }, partner = false, notFlags = { "ll_single", "ll_match" }, prio = 1 }, "Number Forty-One", "clinic", "The waiting room's on number twelve. You've got forty. The person beside you has forty-one, and a thumb wrapped in a tea towel. 'Bread knife,' they say. 'I'd been told. By the bread knife. It's got a warning on it.'", {
 		{ "Swap numbers with them", "Four stitches. They waited for you afterwards, holding two cups of terrible tea in one good hand.", { act = "meet", vitality = -2 } },
-		{ "Lend them your book", "They'd finished it by thirty-nine, and wouldn't tell you the end. You'll never know if they'd have come back for it, because it was your favourite and you asked for it.", { intelligence = 1, home = -1 } },
+		{ "Lend them your book", "They'd finished it by thirty-nine, and wouldn't tell you the end. You'll never know if they'd have come back for it, because it was your favorite and you asked for it.", { intelligence = 1, home = -1 } },
 	}),
-	h("llh_meet3", { age = { 26, 64 }, partner = false, notFlags = { "ll_single", "ll_match" }, prio = 1 }, "The Other Dog", "park", "Your neighbour's dog, which you're walking, has fallen in love with somebody else's dog. The leads are in a knot. The somebody on the other end is trying very hard to look like a person whose dog isn't doing this.", {
+	h("llh_meet3", { age = { 26, 64 }, partner = false, notFlags = { "ll_single", "ll_match" }, prio = 1 }, "The Other Dog", "park", "Your neighbor's dog, which you're walking, has fallen in love with somebody else's dog. The leads are in a knot. The somebody on the other end is trying very hard to look like a person whose dog isn't doing this.", {
 		{ "Same time tomorrow?", "It was for the dogs. It was for the dogs for about a month.", { act = "meet", time = -1 } },
 		{ "Untangle it and say sorry", "You said sorry nine times, and so did they. The dog didn't speak to you all the way home.", { home = -1, agility = 1 } },
 	}),
@@ -146,7 +146,7 @@ return {
 	}),
 	h("llp_place", { partner = true, want = "place", age = { 23, 60 } }, "The Listings", "home", "{llWho} reads the housing pages out loud in the bath. 'Two rooms,' comes the voice. 'A tree.' You can hear the taps, and then a pause, and then, quietly, 'A tree.'", {
 		{ "Buy the one with the tree", "It drops leaves in the gutter, and on the car, and once on the soup. {llWho} says good morning to it.", { means = -3, partner = 18, home = 8, wantMet = true } },
-		{ "Grow one on the balcony", "It's forty centimetres tall. It's had a birthday party.", { partner = 9, time = -1, wantMet = true } },
+		{ "Grow one on the balcony", "It's forty centimeters tall. It's had a birthday party.", { partner = 9, time = -1, wantMet = true } },
 		{ "'One day.'", "The voice in the bath read out one more, and then it did the crossword.", { partner = -6, money = 3 } },
 	}),
 	h("llp_dream", { partner = true, want = "dream", age = { 24, 62 } }, "The Letter On The Fridge", "home", "There's a letter on the fridge, under the lemon magnet. {llWho} got in. It's the thing they wanted before they ever met you. It's two years, and it's four hours away by train. They haven't said a word. They've just used the good magnet.", {
@@ -218,7 +218,7 @@ return {
 		{ "Send somebody with a camera", "It's a good film. You can see {llKid} looking for you in it. You've only watched it the once.", { kid = -9, work = 6 } },
 	}),
 	h("llk_lie", { kid = { 7, 12 } }, "There Was A Dog", "home", "{llKid}'s good shoes are full of mud, and there's half a window on the living room floor. 'There was a dog,' says {llKid}. There's a football by {llKid}'s foot. {llKid} moves the foot, to be in front of it.", {
-		{ "'What colour was the dog?'", "It was a very good dog. It had a name by supper time. Then it came out in a rush, with tears, and you mended the window together.", { kid = 7, means = -0.2, kidTrait = "clever" } },
+		{ "'What color was the dog?'", "It was a very good dog. It had a name by supper time. Then it came out in a rush, with tears, and you mended the window together.", { kid = 7, means = -0.2, kidTrait = "clever" } },
 		{ "'It'll come out of your pocket money.'", "It took a whole year. On the last week {llKid} put the coin down like a king. 'That's me straight,' said {llKid}.", { kid = -1, kidTrait = "steady" } },
 		{ "Tell them about you, and a blue vase", "Or something like it. 'YOU did?' said {llKid}. You could feel yourself go up and down at the same time.", { kid = 9, means = -0.2, kidTrait = "kind" } },
 	}),
@@ -237,7 +237,7 @@ return {
 		{ "Leave them be, and leave good plates", "One day in June there was a plate outside your door. It was toast. It was cut in triangles.", { kid = 5, home = 2, body = -1 } },
 		{ "Take the door off", "It's a good strong door. It's in the shed. Nothing's come out of that room since, except {llKid}, going past.", { kid = -13, work = 2 } },
 	}),
-	h("llk_hunter", { kid = { 15, 19 }, dream = "hunter", prio = 2 }, "The Form Needs A Name", "home", "It's the licence form. {llKid} has filled it all in, in capitals. There's one line left at the bottom, and it's yours. {llKid} has put the pen down next to it, very straight.", {
+	h("llk_hunter", { kid = { 15, 19 }, dream = "hunter", prio = 2 }, "The Form Needs A Name", "home", "It's the license form. {llKid} has filled it all in, in capitals. There's one line left at the bottom, and it's yours. {llKid} has put the pen down next to it, very straight.", {
 		{ "Sign it", "{llKid} hugged you so hard that something clicked. You've slept with the phone on your chest ever since.", { kid = 14, body = -5, kidTrait = "brave" } },
 		{ "'Give me one year. Train first.'", "You did it together, at six in the morning, in the park. They're faster than you were. You haven't said so. You will.", { kid = 9, time = -1, kidTrait = "steady" } },
 		{ "Don't sign", "They waited till they were old enough, and signed it themselves. They sent you a photo of it. It wasn't a mean photo. It was just the line.", { kid = -14, home = -4 } },

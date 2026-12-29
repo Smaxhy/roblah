@@ -21,7 +21,7 @@ return {
 		{ "Bring somebody else who can't", "You held each other's rail. You've never told anyone what the woman said to the two of you, but you'd put it on a flag.", { body = 6, relationBond = { kind = "friend", amount = 8 }, time = -1 } },
 	}),
 	b("llb_night", { age = { 16, 60 } }, "Two In The Morning Again", "night", "It's two in the morning again. You aren't doing anything. You're just not asleep. You've read the whole of the back of the cereal box. It turns out it's got a joke on it.", {
-		{ "Lights out at eleven, every night", "It took nine days to work. You'd forgotten that mornings had a colour.", { body = 10, relationBond = { kind = "friend", amount = -4 } } },
+		{ "Lights out at eleven, every night", "It took nine days to work. You'd forgotten that mornings had a color.", { body = 10, relationBond = { kind = "friend", amount = -4 } } },
 		{ "Get up and use it", "You learned to bake at two in the morning. The whole stairs smelled of bread. You looked like a ghost who bakes.", { intelligence = 2, home = 3, body = -6 } },
 		{ "Ring somebody else who's up", "There's always somebody. You talked about nothing till the bins came. You both fell asleep on the phone.", { charisma = 1, body = 1, relationBond = { kind = "friend", amount = 5 } } },
 	}),
@@ -51,7 +51,7 @@ return {
 	}),
 	b("llb_back", { age = { 24, 62 }, job = { "hands", "care", "till" } }, "Lift With Your Knees", "workshop", "There's a poster at work of a man lifting a box with his knees. He's smiling. You've just lifted a box without your knees, and you're on the floor next to the poster. You've never seen it from this side.", {
 		{ "Do the exercises. All of them.", "They look ridiculous. You do them behind the shed. There's four of you behind the shed now.", { body = 9, charisma = 1, work = -2 } },
-		{ "Get up and finish the boxes", "You finished the boxes. You drew a moustache on the man.", { work = 6, body = -8 } },
+		{ "Get up and finish the boxes", "You finished the boxes. You drew a mustache on the man.", { work = 6, body = -8 } },
 		{ "Ask for the trolley they've been promising", "It came. It's got a bow on it, and one bad wheel. It's called Gerald.", { body = 5, work = 2, name = 1, time = -1 } },
 	}),
 	b("llb_fit", { age = { 28, 66 }, high = 72 }, "The City Race", "street", "It's the big race, right through the middle of the city. You're fit enough. You've been fit enough for years. {llPal} has put both your names down. You're in the same start pen as a man dressed as a noodle.", {
@@ -126,16 +126,16 @@ return {
 
 	-- ── being known (the name bar; Hunters mostly) ──
 	n("lln_kid", { age = { 17, 70 } }, "Sign My Arm", "street", "A small girl's holding out a pen, and then her arm. Not the plaster cast: the other one. 'It's in case,' she says. In case of what? 'In case I need to show somebody.' There's eleven more kids behind her. Your bus is coming.", {
-		{ "Sign all twelve arms", "You missed three buses. One of them never washed it off. She told you so, twelve years later, at the licence desk.", { name = 6, charisma = 1, home = -3 } },
+		{ "Sign all twelve arms", "You missed three buses. One of them never washed it off. She told you so, twelve years later, at the license desk.", { name = 6, charisma = 1, home = -3 } },
 		{ "Sign hers, and run", "She stood at the stop with her arm in the air till the bus went round the corner.", { name = 2, agility = 1 } },
 		{ "Swap: she signs yours", "HANA, it said, with a star. You went into a Gate on Monday with it still on. You came out with it still on.", { luck = 2, name = 3, work = -1 } },
 	}),
 	n("lln_advert", { age = { 18, 66 } }, "It Tastes Like Winning", "office", "It's a drink. It's green. They want your face on it, forty feet high, by the ring road. You've tried it. It tastes like a coin. The line they'd like you to say is 'It Tastes Like Winning.'", {
-		{ "Say it", "It paid for the whole year. You drive past yourself most mornings. Somebody's given you a moustache.", { means = 3, name = 6, willpower = -2 } },
+		{ "Say it", "It paid for the whole year. You drive past yourself most mornings. Somebody's given you a mustache.", { means = 3, name = 6, willpower = -2 } },
 		{ "'It tastes like a coin.'", "There was a silence. Then the man who made it said 'It does, doesn't it?' They sold more than anybody ever had, with you, forty feet high, pulling that face.", { means = 1.5, name = 9 }, { min = { charisma = 62 } } },
 		{ "No, thank you", "They got somebody else. He's very good at it. He's got lovely teeth. You've gone off him.", { willpower = 1, home = 2, name = -2 } },
 	}),
-	n("lln_fake", { age = { 20, 66 } }, "The Other You", "alley", "There's somebody going round being you. He's got the coat, and nearly the hair. He's been eating free in three districts. You've found him. He's halfway through a bowl. Close up he's about nineteen, and he's gone the colour of rice.", {
+	n("lln_fake", { age = { 20, 66 } }, "The Other You", "alley", "There's somebody going round being you. He's got the coat, and nearly the hair. He's been eating free in three districts. You've found him. He's halfway through a bowl. Close up he's about nineteen, and he's gone the color of rice.", {
 		{ "Sit down. Order the same.", "'You eat with your left,' you told him. He put it in the act. He does kids' parties. He sends you ten coins from each.", { luck = 1, charisma = 1, name = 3, work = -1 } },
 		{ "Make him pay all three districts back", "It took him a year of washing up. He's a chef now. He cooks with his left hand, and nobody knows why.", { name = 2, willpower = 1, time = -1 } },
 		{ "Have him taken in", "It was in the papers, with both of your pictures. Several people said that his was better.", { name = -4, trouble = -5, work = 2 } },
@@ -150,9 +150,9 @@ return {
 		{ "Keep it in your coat", "It's soft now, like cloth. You don't read it. You just know which pocket.", { willpower = 2, home = -4 } },
 		{ "Put it at the bottom of the box", "It keeps on coming up to the top. You must be reading the others in the wrong order.", { body = -3, name = 1 } },
 	}),
-	n("lln_street", { age = { 34, 80 }, high = 45 }, "They'd Like To Name A Street", "hall", "They'd like to name a street after you. It isn't a big one. It's got a tyre shop on it, and a wall. A man from the council has brought the sign to show you. He's spelled it wrong. He hasn't noticed. He's so pleased.", {
-		{ "'It's perfect.'", "There's a street with nearly your name. Sometimes you walk down it on purpose. The tyre man always comes out to say hello to nearly you.", { name = 9, luck = 1, home = -2 } },
-		{ "'Name it after somebody who lives there.'", "It's called after the tyre man's mother. He can't talk about it. He does your tyres for nothing.", { name = -3, charisma = 2, luck = 2 } },
+	n("lln_street", { age = { 34, 80 }, high = 45 }, "They'd Like To Name A Street", "hall", "They'd like to name a street after you. It isn't a big one. It's got a tire shop on it, and a wall. A man from the council has brought the sign to show you. He's spelled it wrong. He hasn't noticed. He's so pleased.", {
+		{ "'It's perfect.'", "There's a street with nearly your name. Sometimes you walk down it on purpose. The tire man always comes out to say hello to nearly you.", { name = 9, luck = 1, home = -2 } },
+		{ "'Name it after somebody who lives there.'", "It's called after the tire man's mother. He can't talk about it. He does your tires for nothing.", { name = -3, charisma = 2, luck = 2 } },
 	}),
 	n("lln_quiet", { age = { 24, 70 }, high = 40 }, "A Table For One", "diner", "You used to be able to eat noodles in here. Now the whole place goes quiet when you come in, and somebody always pays. You haven't paid for a bowl of noodles in two years. You haven't tasted one, either.", {
 		{ "Put your apron on, and work the lunch rush", "'Two spicy, table six,' said the cook. Nobody looks twice at a person with nine bowls. You've got Wednesdays now.", { home = 5, name = -6, charisma = 1, time = -1 } },
@@ -166,7 +166,7 @@ return {
 	}),
 
 	-- ── trouble ──
-	t("llx_envelope", { age = { 18, 64 } }, "It Isn't Even A Favour", "diner", "'It isn't even a favour,' he says. There's an envelope under the menu. He only wants you to be somewhere else on Thursday. He doesn't say why. The envelope's quite thick, and he's paid for your soup.", {
+	t("llx_envelope", { age = { 18, 64 } }, "It Isn't Even A Favor", "diner", "'It isn't even a favor,' he says. There's an envelope under the menu. He only wants you to be somewhere else on Thursday. He doesn't say why. The envelope's quite thick, and he's paid for your soup.", {
 		{ "Push it back", "'No harm done,' he said. He finished his soup. You were exactly where you always are on Thursday, with your heart going like a drum.", { willpower = 2, body = -2 } },
 		{ "Take it", "Thursday was a very ordinary day, wherever it was you went. It's a lovely coat. You wear it with your collar up.", { means = 1.8, trouble = 24, home = -2 } },
 		{ "Push it back, and tell somebody", "They were waiting for him on Thursday. He looked round the street, for a bit, as if he was counting windows.", { name = 4, trouble = 9, luck = 1, work = 2 } },
@@ -176,7 +176,7 @@ return {
 		{ "'What have you got into?'", "It took till morning. You walked in there together and put the bag on the desk, and {llPal} said all of it out loud. {llPal} got a year. You got every Sunday on the bus.", { relationBond = { kind = "friend", amount = 14 }, time = -1, willpower = 1 } },
 		{ "'Not in my house.'", "{llPal} nodded, and went away in the snow. You'd have liked to see which way.", { relationBond = { kind = "friend", amount = -13 }, home = 3 } },
 	}),
-	t("llx_car", { age = { 18, 75 }, heat = 16, prio = 2 }, "The Car On Fridays", "street", "It's there again. It's grey, and it's got two people in it, and they aren't doing anything. {llKin} took them some tea last week. 'They seem nice,' says {llKin}. 'They wanted to know what time you get in.'", {
+	t("llx_car", { age = { 18, 75 }, heat = 16, prio = 2 }, "The Car On Fridays", "street", "It's there again. It's gray, and it's got two people in it, and they aren't doing anything. {llKin} took them some tea last week. 'They seem nice,' says {llKin}. 'They wanted to know what time you get in.'", {
 		{ "Go and get in the back", "'I'll tell you what I know,' you said. It took an hour. They dropped you at your door. It hasn't been back.", { trouble = -26, willpower = 1, work = -5 } },
 		{ "Move your life half an hour to the left", "You got a different bus, and a different shop. After a while they got bored. After a while, so did you.", { trouble = -9, home = -5 } },
 		{ "Wave", "One of them waved back. You think it was a mistake. The other one hit him.", { trouble = 3, charisma = 2, body = -1 } },
@@ -184,7 +184,7 @@ return {
 	t("llx_ask", { age = { 18, 75 }, heat = 20 }, "They'd Like Another", "alley", "You did something for them once. Now they'd like another. That's how it works; there wasn't a sign up. He's leaning on your gate. He's admiring the flowers. He knows the names of all of them.", {
 		{ "'That's the end of it.'", "He went on leaning for a while. Then he shut the gate behind him, quite carefully. You changed the locks, and lost a friend or two. You sleep.", { trouble = -14, home = -4, means = -0.6 } },
 		{ "One more", "It was the same as the last one. He left a plant. You don't know what it's called. He'd know.", { means = 2, trouble = 22 } },
-		{ "Ask the neighbours round", "There were fourteen of them, leaning on your fence, talking about roses. He's never been back. You owe a great many people a cake.", { trouble = -20, charisma = 1, time = -1 }, { min = { charisma = 50 } } },
+		{ "Ask the neighbors round", "There were fourteen of them, leaning on your fence, talking about roses. He's never been back. You owe a great many people a cake.", { trouble = -20, charisma = 1, time = -1 }, { min = { charisma = 50 } } },
 	}),
 	t("llx_knock", { age = { 18, 80 }, heat = 42, prio = 8 }, "Six In The Morning", "home", "It's six in the morning, and somebody's knocking who isn't going to stop. 'You don't have to say anything,' says the woman at the door, and then she waits, as if she'd really like it if you did. {llKin} is on the stairs.", {
 		{ "Say all of it", "It took four hours. It came to a fine, and a year of Saturdays picking up litter in a yellow coat. You found a wedding ring in October, and found out whose.", { trouble = -60, means = -1.5, work = -7, name = -3 } },
@@ -248,7 +248,7 @@ return {
 		{ "Ask for it back", "They gave it you. There was a ceremony. You use it for the marrows.", { body = 5, name = -4, luck = 1 } },
 	}),
 	o("llo_grand", { age = { 58, 90 }, kid = { 26, 60 } }, "The Weekend Bag", "home", "{llKid} has dropped somebody off, with a bag, and a list, and has driven away quite fast. Somebody's four. Somebody's looking up at you with your own father's eyebrows. The list says NO SUGAR. It says it twice.", {
-		{ "Follow the list", "It was a very healthy weekend. 'You're like Mum,' somebody told you, sadly. {llKid} hugged you for a long time.", { kid = 9, body = -3 } },
+		{ "Follow the list", "It was a very healthy weekend. 'You're like Mom,' somebody told you, sadly. {llKid} hugged you for a long time.", { kid = 9, body = -3 } },
 		{ "What list?", "You had cake for breakfast, under the table, in a tent. It's never been spoken of. It'll be told at your funeral.", { kid = -2, home = 9, body = -2, luck = 1 } },
 		{ "Teach them the thing your own family taught you", "It took all of Sunday. You could feel it go across, like a coin being pressed into a hand.", { kid = 6, home = 4, time = -1, page = "You passed it on, whatever it was." } },
 	}),

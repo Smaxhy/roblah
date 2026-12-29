@@ -329,7 +329,7 @@ Rig.run("island_jeju_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	check(#ev.monsters == 0 and ops.stage == 1, "the village's fight waits for her")
 	local g = ops.goals[1]
 	t.put(hana.p, g.socket.at + Vector3.new(2, 0, 2))
-	check(ops.use(hana.p, g.socket) and g.state == "done", "the harbour's grandfather is awake before the fires are out")
+	check(ops.use(hana.p, g.socket) and g.state == "done", "the harbor's grandfather is awake before the fires are out")
 	t.wait(4)
 	check(#ev.monsters > 0, "now they come")
 	check(ev.data.n == 4, "and the village had to wait: four houses burn", ev.data.n)

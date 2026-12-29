@@ -35,7 +35,7 @@ local events = {
 				result = { setFlags = { "ws_isle_on", "ws_isle_in" }, willpower = 2, log = "The dispatcher gives you the last seat. A small voice on the radio asks, ‘Can you see us yet?’" } },
 			{ label = "Give to the relief fund", hint = "Boats, food and blankets for the islanders.",
 				result = { setFlags = { "ws_isle_on", "ws_isle_gave" }, money = { -6, -2 }, charisma = 1, log = "You gave what you could. The fund bought a boat and named it after nobody in particular." } },
-			{ label = "Stay on shore and monitor the radio", result = { setFlags = { "ws_isle_on" }, log = "The rescue teams sailed. At the harbour, you heard two captains using the same call sign." } },
+			{ label = "Stay on shore and monitor the radio", result = { setFlags = { "ws_isle_on" }, log = "The rescue teams sailed. At the harbor, you heard two captains using the same call sign." } },
 		},
 	},
 	{
@@ -45,7 +45,7 @@ local events = {
 		when = { minAge = 8, notFlags = { "ws_isle_on", "world_rewritten" } },
 		choices = {
 			{ label = "Collect blankets for the island", result = { setFlags = { "ws_isle_on", "ws_isle_gave" }, charisma = 2, log = "You went door to door with a shopping trolley. It was full by dinner." } },
-			{ label = "Help at the harbour", clash = C.talk("vitality", 5, "the long day at the harbour"),
+			{ label = "Help at the harbor", clash = C.talk("vitality", 5, "the long day at the harbor"),
 				win = { setFlags = { "ws_isle_on", "ws_isle_gave" }, vitality = 1, willpower = 1, log = "You loaded boxes onto the relief boats until it got dark." },
 				lose = { setFlags = { "ws_isle_on" }, sanity = -2, log = "You were sent home after an hour. Too many helpers, the man said. You cried on the bus a bit." } },
 			{ label = "Watch the news", result = { setFlags = { "ws_isle_on" }, log = "You went to meet the ferry. The arrivals board listed it twice." } },
@@ -54,7 +54,7 @@ local events = {
 	{
 		id = "ws_isle_after_won", title = "Saltwind Opens Again{nc}", weight = 0, once = true, takesSlot = true,
 		tags = { "people" }, art = "hunter_riverside",
-		text = "A year on, the first ferry sails to Saltwind with a band playing on deck. The islanders have painted the lighthouse gold. At the harbour there's a plaque with the names of the Hunters who went into the hive and carried people out of it. Yours is on it.",
+		text = "A year on, the first ferry sails to Saltwind with a band playing on deck. The islanders have painted the lighthouse gold. At the harbor there's a plaque with the names of the Hunters who went into the hive and carried people out of it. Yours is on it.",
 		when = { flags = { "ws_isle_on" }, notFlags = NOT },
 		choices = {
 			{ label = "Ride the first ferry", result = { charisma = 3, sanity = 6, log = "A little boy on the dock held up the same sign: WE ARE STILL HERE. Then he turned it round. THANK YOU." } },
@@ -112,7 +112,7 @@ for r = 1, 6 do
 	table.insert(events, {
 		id = "ws_isle_land_" .. l, title = "The Landing on Saltwind{nc}", weight = 0, once = true, takesSlot = true,
 		tags = { "danger", "gate" }, art = "hunter_riverside",
-		text = "Spring. Forty boats leave the harbour at dawn. The island comes out of the mist: the white lighthouse, the town on the hill, and over all of it a glitter like broken glass. That's them. The Association has split the Hunters by rank, and yours has a part of the beach to take.",
+		text = "Spring. Forty boats leave the harbor at dawn. The island comes out of the mist: the white lighthouse, the town on the hill, and over all of it a glitter like broken glass. That's them. The Association has split the Hunters by rank, and yours has a part of the beach to take.",
 		when = when,
 		choices = {
 			{ label = "Take the beach", hint = "A walked Gate: the sand, the cliff path, and the Glasswing Knight on the lighthouse steps.",
@@ -125,7 +125,7 @@ for r = 1, 6 do
 				clash = C.check("vitality", r, r * 3, "the swarm over the boats"),
 				win = { money = C.share(r, 0.3), setFlags = { "ws_isle_boats" }, charisma = 2, log = "Boat after boat filled up and pulled away. Not one of them was touched." },
 				lose = { vitality = C.HURT(r, 0.45), setFlags = { "ws_isle_landed" }, log = "The swarm came down on the boats. You held as long as you could.", cause = "Killed holding the boats at Saltwind Island" } },
-			{ label = "Turn back", hint = "Not everyone who signs up gets off the boat.", result = { setFlags = { "ws_isle_out" }, log = "Back at the harbour, a second boat arrives. Its hull has your boat’s number." } },
+			{ label = "Turn back", hint = "Not everyone who signs up gets off the boat.", result = { setFlags = { "ws_isle_out" }, log = "Back at the harbor, a second boat arrives. Its hull has your boat’s number." } },
 		},
 	})
 	table.insert(events, {
@@ -201,7 +201,7 @@ do
         {label="Pilot’s compass",hint="Live skill cooldowns drop by 6%.",result={setFlags={"ws_isle_end","ws_compass"},log="Pilot’s compass equipped. Live skill cooldowns drop by 6%."}},
         {label="Rescue jacket",hint="Take 6% less damage in live combat.",result={setFlags={"ws_isle_end","ws_jacket"},log="Rescue jacket equipped. Take 6% less damage in live combat."}},
     })
-    scene("aftermath","A harbour without a pier","Your raft makes land. Searchlights keep sweeping the water. A voice on the emergency radio whispers, ‘Remember this channel. Thirty.’",{
+    scene("aftermath","A harbor without a pier","Your raft makes land. Searchlights keep sweeping the water. A voice on the emergency radio whispers, ‘Remember this channel. Thirty.’",{
         {label="Build a rescue station",result={setFlags={"ws_isle_end","ws_isle_rebuilt"},charisma=3,log="The school gives you a spare radio tuned to channel thirty."}},
         {label="Keep watch through the night",result={setFlags={"ws_isle_end"},willpower=3,log="You mark the names on every empty raft."}},
     })

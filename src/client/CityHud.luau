@@ -157,7 +157,7 @@ function CityHud.start(isWalking: (() -> boolean)?)
         local terraces=0
 		local sites={
 			{"The cape light",Vector3.new(-1128,37,250),"The last lamp before open sea"},
-			{"The fishing village",Vector3.new(0,13,590),"Thatched roofs above the black harbour"},
+			{"The fishing village",Vector3.new(0,13,590),"Thatched roofs above the black harbor"},
 			{"The orchard grandfather",Vector3.new(452,37,440),"Forty feet of basalt over the tangerines"},
 			{"The Dragon's Throat",Vector3.new(-384,33,50),"The mountain's breath comes up through here"},
 			{"The falls",Vector3.new(-196,53,-640),"Fresh water dropping straight into the sea"},

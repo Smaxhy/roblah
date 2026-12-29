@@ -781,7 +781,7 @@ do
 		w.score.a = GuildWars.GW.RULES.target
 		env.advance(1)
 		local past = GuildWars.GW.against(life, w.b.key)
-		check(w.state == "over" and past and past.last == "w" and gd.favour == fav + 6, "won: kept as your result against them, and favour in your guild", past and past.last)
+		check(w.state == "over" and past and past.last == "w" and gd.favour == fav + 6, "won: kept as your result against them, and favor in your guild", past and past.last)
 		check(GuildWars.warOf("ironvale") == nil and w.folder == nil, "and the field is clear again")
 	end
 	-- a player's guild attacks the guild you are in: you stand on its points

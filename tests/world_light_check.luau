@@ -249,7 +249,7 @@ do
 			end
 		end
 	end
-	check(#dull == 0, "smoke over a street in chaos greys the air at any hour, and never the ground", first(dull))
+	check(#dull == 0, "smoke over a street in chaos grays the air at any hour, and never the ground", first(dull))
 	local plainNoon = Moods.smoke(Moods.outdoor("city", 13, "clear"), 0)
 	check(plainNoon.air.density == noon.air.density and plainNoon.air.color == noon.air.color, "and a calm street has none")
 end
@@ -260,7 +260,7 @@ do
 	Moods.stage("testisle", "black", { hour = 0, ambient = C(2, 2, 2), outdoor = C(2, 2, 2), air = { color = C(200, 40, 40) } })
 	local plainMood, m = Moods.outdoor("TestIsle", 13, "clear"), Moods.outdoor("TestIsle", 13, "clear", "black")
 	check(plainMood.air.color.R > Moods.outdoor("city", 13, "clear").air.color.R, "a place added by name leans the hour its own way")
-	check(m.clock == 0 and m.air.color == C(200, 40, 40) and m.air.density == Moods.outdoor("TestIsle", 0, "clear").air.density, "a stage holds its hour and lays its colours over the rest")
+	check(m.clock == 0 and m.air.color == C(200, 40, 40) and m.air.density == Moods.outdoor("TestIsle", 0, "clear").air.density, "a stage holds its hour and lays its colors over the rest")
 	check(Moods.floorLight(m, C(150, 150, 146), nil, true) >= Moods.FLOOR, "and can't make the ground unreadable, even asking for black")
 	local dim = {}
 	for name in Moods.STAGES do
@@ -307,7 +307,7 @@ do
 			table.insert(pushy, id)
 		end
 	end
-	check(#pushy == 0, "no grade pushes the colours hard", first(pushy))
+	check(#pushy == 0, "no grade pushes the colors hard", first(pushy))
 end
 
 print(if fails == 0 then "\nall good" else "\n" .. fails .. " FAILED")

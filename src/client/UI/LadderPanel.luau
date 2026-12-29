@@ -221,7 +221,7 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 		local Cards = require(script.Parent:WaitForChild("CrownCards")) :: any
 		-- (nothing chosen yet: it is the first thing on the page; after that, under what comes next)
 		local at = if v.subName then 10 else -10
-		heading(body, if tier >= 3 then "The three Monarchs of your class" else "Which Monarch will you be?", at, if v.subName then v.subName .. " is yours" elseif v.licensed then nil else "after your licence")
+		heading(body, if tier >= 3 then "The three Monarchs of your class" else "Which Monarch will you be?", at, if v.subName then v.subName .. " is yours" elseif v.licensed then nil else "after your license")
 		Cards.need(body, v, Z + 4, at + 1)
 		if not v.subName then
 			para(body, "Your subclass leads to one of these three. You choose it in the Skill tree, from Hunter Level 12.", at + 2, T.text, 13)

@@ -20,7 +20,7 @@ return function(K)
 		end
 	end
 	return {
-		names = { halls = { "The Ash Slope", "The Sulphur Vents", "The Lava Shore", "The Rim Path" }, boss = "The Throat", ["break"] = "The Lava Flow" },
+		names = { halls = { "The Ash Slope", "The Sulfur Vents", "The Lava Shore", "The Rim Path" }, boss = "The Throat", ["break"] = "The Lava Flow" },
 		floor = { rgb(56, 48, 46), M.Basalt },
 		wall = { rgb(48, 40, 40), M.Rock },
 		trim = { rgb(70, 60, 50), M.Basalt },

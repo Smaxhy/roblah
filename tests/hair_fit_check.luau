@@ -557,7 +557,7 @@ do
 			for who, r in { [dyed] = pink, [rig] = def and def.natural or false } do
 				local shell = who:FindFirstChild("HairShell")
 				if shell and r and math.abs(shell.Color.R * 255 - r[1]) + math.abs(shell.Color.G * 255 - r[2]) + math.abs(shell.Color.B * 255 - r[3]) > 3 then
-					table.insert(wrong, h.name .. " is the wrong colour")
+					table.insert(wrong, h.name .. " is the wrong color")
 				end
 			end
 		end
@@ -568,7 +568,7 @@ do
 	if hairOf(build({ hair = 0 }, { weapon = false })) then table.insert(wrong, "someone who shaved their head has hair") end
 	local kinds = 0
 	for _ in plain do kinds += 1 end
-	check(#bald == 0 and #wrong == 0 and kinds >= 14, string.format("%d saves with the old catalog hair: none bald, each its nearest cut (%d of them), dyed and undyed in the right colour", n, kinds), list(bald) .. " / " .. list(wrong))
+	check(#bald == 0 and #wrong == 0 and kinds >= 14, string.format("%d saves with the old catalog hair: none bald, each its nearest cut (%d of them), dyed and undyed in the right color", n, kinds), list(bald) .. " / " .. list(wrong))
 end
 
 MeshLibrary.setKit(nil)

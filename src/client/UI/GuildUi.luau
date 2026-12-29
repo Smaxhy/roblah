@@ -618,7 +618,7 @@ function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: an
 		if not view then
 			return
 		end
-		note("Which Gate alerts reach you. Your own licences and " .. Theme.word("crew", "crew") .. " invites always do.", 0)
+		note("Which Gate alerts reach you. Your own licenses and " .. Theme.word("crew", "crew") .. " invites always do.", 0)
 		for i, s in view.settings do
 			local row = HunterUi.row(body, i, nil, 48)
 			Kit.padding(0, 12, 0, 12).Parent = row

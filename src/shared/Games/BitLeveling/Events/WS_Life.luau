@@ -108,14 +108,14 @@ return {
 		},
 	},
 	{
-		id = "ws_life_rumour", title = "The Rumour", weight = 2, once = true, tags = { "people" }, art = "street",
+		id = "ws_life_rumour", title = "The Rumor", weight = 2, once = true, tags = { "people" }, art = "street",
 		text = "Someone is telling people you cheated your way into something. It isn't true, but it's everywhere, and people are looking at you differently.",
 		when = { minAge = 14 },
 		choices = {
 			{ label = "Find who started it", clash = K.check("intelligence", 2, 6, 3, "a story with no start"),
 				win = { intelligence = 2, charisma = 1, log = "You traced it back, person by person. It was someone you barely knew, who was scared of you. You talked. It stopped." },
 				lose = { sanity = -4, log = "You never found out. It faded in the end. They always do." } },
-			{ label = "Let your work speak", result = { willpower = 2, sanity = -2, log = "You kept your head down and did good work. A year later, nobody remembered the rumour." } },
+			{ label = "Let your work speak", result = { willpower = 2, sanity = -2, log = "You kept your head down and did good work. A year later, nobody remembered the rumor." } },
 		},
 	},
 	-- ── mentors ──
@@ -176,7 +176,7 @@ return {
 		when = { minAge = 18, minYear = 4, notFlags = NOT },
 		choices = {
 			{ label = "Send it to the newspapers", clash = K.check("willpower", 2, 6, 3, "the guild's lawyers"),
-				win = { willpower = 3, charisma = 2, setFlags = { "ws_scandal_out" }, log = "Front page. The guild lost its licence. Two families came to thank you." },
+				win = { willpower = 3, charisma = 2, setFlags = { "ws_scandal_out" }, log = "Front page. The guild lost its license. Two families came to thank you." },
 				lose = { setFlags = { "ws_scandal_out" }, sanity = -6, money = { -3, -1 }, log = "The story came out, but the guild sued you. You won in the end. It took a year." } },
 			{ label = "Take it to the Association", result = { intelligence = 2, setFlags = { "ws_scandal_out" }, log = "Quietly, with the right forms. It took longer. It worked." } },
 			{ label = "Throw it away", result = { sanity = -4, log = "Not your business. You tell yourself that a lot, afterwards." } },
@@ -212,7 +212,7 @@ return {
 			{ label = "Run", clash = K.check("charisma", 3, 8, 4, "the other side's posters"),
 				win = { charisma = 3, intelligence = 2, setFlags = { "ws_council" }, log = "You won by six hundred votes. Your first law put a shelter on every street within five minutes' walk." },
 				lose = { charisma = 1, money = { -3, -1 }, log = "You lost. But you came closer than anyone thought, and the shelter law passed anyway." } },
-			{ label = "Help someone else run", result = { charisma = 2, log = "Your neighbour won. She calls you every time she has to vote on something." } },
+			{ label = "Help someone else run", result = { charisma = 2, log = "Your neighbor won. She calls you every time she has to vote on something." } },
 			{ label = "Stay out of politics", result = { log = "Politics is for other people." } },
 		},
 	},

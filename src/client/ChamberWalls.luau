@@ -94,7 +94,7 @@ return function(folder,room,family,id,tint,low)
                     part("Carved niche",x,9,.32,w*.7,14,.66,slate,M.Basalt)
                     for k=-1,1,2 do
                         part("Fluted pier",x+k*w*.4,10,1,1.5,20,2,stone,M.Marble)
-                        part("Crown moulding",x+k*w*.4,16,1.32,2.15,1,2.3,sand,M.Metal)
+                        part("Crown molding",x+k*w*.4,16,1.32,2.15,1,2.3,sand,M.Metal)
                     end
                     local jewel=part("Ward stone",x,9,1,2,2,1,tint,M.Neon,math.pi/4)
                     if i==1 then lamp(jewel,tint) end

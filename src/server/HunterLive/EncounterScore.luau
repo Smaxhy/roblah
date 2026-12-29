@@ -21,7 +21,7 @@ local tips={
  leap="Turn away from your path", flank="Keep to the middle lane", cross="Cut diagonally past the cross",
  hook="Step past the returning hook", volley="Weave between arrows", spear="Step off the spear line",
  hammer="Leave the first mark", after="Don't double back", cage="Stand inside the four walls",
- gate="Slip between the doors", split="Move off the centre lane", blast="Back away from the boss",
+ gate="Slip between the doors", split="Move off the center lane", blast="Back away from the boss",
  crown="Hug the throne or retreat", pulse="Move inside the shock wave", bell="Move into the first circle",
  shell="Stay close to the first mark", quake="Stay between the two rings", vent="Run across the vents",
  hunt="Turn sharply to dodge", rain="Spread out and keep moving", link="Leave the line between hunters",
@@ -654,7 +654,7 @@ local islands={
         late={"Stay between rails","Leave the marked nests","Keep inside the ring"}},
     haeryun={script="GIK",hot="PWF",name="Caldera Rush",rage="Mountain Splitter",hue=.047,
         hints={"Move between cracks","Back away from the drake","Dodge the lava trail"},
-        late={"Stay between the cracks","Leave the centre lane","Run behind the drake"}},
+        late={"Stay between the cracks","Leave the center lane","Run behind the drake"}},
 }
 function Art.island(p,hot)
     local row=islands[p.key]

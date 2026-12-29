@@ -20,7 +20,7 @@ local CLUBS = {
 		final = { "Archery Regional Final", "One last end. Everyone is holding their breath." },
 		team = "Three arrows in the gold, and the coach wrote your name down.",
 		cupWin = "You shot your best score ever and won the district meet.",
-		finalWin = "Your last arrow hit dead centre, and the regional trophy was yours." },
+		finalWin = "Your last arrow hit dead center, and the regional trophy was yours." },
 	{ key = "robotics", stat = "intelligence", other = "agility", name = "Robotics",
 		practice = { "Robot Build Night", "The team needs a driver for the contest robot." },
 		cup = { "District Robotics Contest", "Your robot has to finish the maze in one piece." },

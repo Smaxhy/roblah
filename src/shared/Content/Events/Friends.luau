@@ -296,7 +296,7 @@ return {
 	{
 		id = "friend_tenement_fire",
 		title = "Fire on the Stairwell",
-		text = "You and {linked} are coming home late when you see the glow in a third-floor window and hear the shouting start. A lamp has gone over in the tenement on the corner. The stairwell is filling with grey, and a woman at a window above is holding out a bundle and shouting a name nobody answers.",
+		text = "You and {linked} are coming home late when you see the glow in a third-floor window and hear the shouting start. A lamp has gone over in the tenement on the corner. The stairwell is filling with gray, and a woman at a window above is holding out a bundle and shouting a name nobody answers.",
 		cooldown = 6,
 		tags = { "linked", "friend", "danger" },
 		when = { linked = true, minAge = 14 },
@@ -308,7 +308,7 @@ return {
 				win = {
 					justice = 4,
 					sanity = 4,
-					log = "You and {linked} went up through the grey and came down with a family between you.",
+					log = "You and {linked} went up through the gray and came down with a family between you.",
 					linked = { justice = 2, sanity = 3, log = "You and {sender} went into a burning tenement together and carried a family out." },
 				},
 				lose = {
@@ -319,7 +319,7 @@ return {
 					linked = {
 						fortitude = { -3, -1 },
 						sanity = -2,
-						log = "You dragged {sender} out of a burning stairwell, both of you coughing grey for a week.",
+						log = "You dragged {sender} out of a burning stairwell, both of you coughing gray for a week.",
 						cause = "Caught in a tenement fire",
 					},
 				},

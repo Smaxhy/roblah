@@ -90,21 +90,21 @@ for r = 1, 6 do
 	-- ── the Grey Wind (C up) ──
 	if r >= 3 then
 		table.insert(events, {
-			id = "ws_rogue_" .. l, title = "The Grey Wind{nc}", weight = 1, once = true, tags = { "danger", "people" }, art = "night",
-			text = "Three high-rank Hunters have gone missing this year, one of them an S-rank. The Association whispers a name: Seo Garam, the Grey Wind, who left the Association years ago and hunts Hunters now. Tonight, on your way home, the street lights go out one by one. Someone is standing at the end of the street.",
+			id = "ws_rogue_" .. l, title = "The Gray Wind{nc}", weight = 1, once = true, tags = { "danger", "people" }, art = "night",
+			text = "Three high-rank Hunters have gone missing this year, one of them an S-rank. The Association whispers a name: Seo Garam, the Gray Wind, who left the Association years ago and hunts Hunters now. Tonight, on your way home, the street lights go out one by one. Someone is standing at the end of the street.",
 			when = { form = form, flags = { "licensed" }, minAge = 20, minYear = 3, notFlags = NOT },
 			choices = {
-				{ label = "Fight", hint = "The Grey Wind is stronger than you. Much stronger. Losing could be the end of this life.",
-					spar = { name = "Seo Garam, the Grey Wind", strength = 1.3, class = "assassin", live = true },
-					clash = C.monster(r, 1.35, "the Grey Wind"),
-					win = { setFlags = { "ws_rogue_on", "ws_rogue_stopped" }, chronicle = "ws_rogue_stopped", money = C.share(r, 1.0), strength = 3, willpower = 3, log = "The Grey Wind went down on one knee, then tried to run, and couldn't. The Association's van came with its lights off. You sat on the kerb and shook for an hour." },
-					lose = { vitality = C.HURT(r, 1.4), condition = "broken_ribs", setFlags = { "ws_rogue_on", "ws_rogue_scarred" }, trigger = "ws_rogue_mercy_" .. l, log = "You went down hard on the cold street, and couldn't get up.", cause = "Killed by the rogue Hunter called the Grey Wind" } },
-				{ label = "Run", clash = C.check("agility", r, r * 4, "the Grey Wind"),
+				{ label = "Fight", hint = "The Gray Wind is stronger than you. Much stronger. Losing could be the end of this life.",
+					spar = { name = "Seo Garam, the Gray Wind", strength = 1.3, class = "assassin", live = true },
+					clash = C.monster(r, 1.35, "the Gray Wind"),
+					win = { setFlags = { "ws_rogue_on", "ws_rogue_stopped" }, chronicle = "ws_rogue_stopped", money = C.share(r, 1.0), strength = 3, willpower = 3, log = "The Gray Wind went down on one knee, then tried to run, and couldn't. The Association's van came with its lights off. You sat on the curb and shook for an hour." },
+					lose = { vitality = C.HURT(r, 1.4), condition = "broken_ribs", setFlags = { "ws_rogue_on", "ws_rogue_scarred" }, trigger = "ws_rogue_mercy_" .. l, log = "You went down hard on the cold street, and couldn't get up.", cause = "Killed by the rogue Hunter called the Gray Wind" } },
+				{ label = "Run", clash = C.check("agility", r, r * 4, "the Gray Wind"),
 					win = { setFlags = { "ws_rogue_on", "ws_rogue_fled" }, agility = 2, log = "You ran, and didn't stop until the lights of the Association were over your head. Something laughed, far behind you." },
-					lose = { vitality = C.HURT(r, 1.0), setFlags = { "ws_rogue_on" }, log = "Not fast enough. You woke up in an alley at dawn, alive.", cause = "Killed by the rogue Hunter called the Grey Wind" } },
+					lose = { vitality = C.HURT(r, 1.0), setFlags = { "ws_rogue_on" }, log = "Not fast enough. You woke up in an alley at dawn, alive.", cause = "Killed by the rogue Hunter called the Gray Wind" } },
 				{ label = "Shout for help", clash = C.talk("charisma", 6 + r, "an empty street at night"),
 					win = { setFlags = { "ws_rogue_on" }, log = "Windows lit up. Doors opened. When you looked back, the end of the street was empty." },
-					lose = { vitality = C.HURT(r, 0.8), setFlags = { "ws_rogue_on" }, log = "Nobody came. Someone did, in the end, but late.", cause = "Killed by the rogue Hunter called the Grey Wind" } },
+					lose = { vitality = C.HURT(r, 0.8), setFlags = { "ws_rogue_on" }, log = "Nobody came. Someone did, in the end, but late.", cause = "Killed by the rogue Hunter called the Gray Wind" } },
 			},
 		})
 	end
@@ -146,8 +146,8 @@ for r = 1, 6 do
 	end
 	-- ── at their mercy: a lost duel with a killer isn't over (each can end the life) ──
 	local MERCY = {
-		{ "ws_rogue_mercy_", 3, "At the Grey Wind's Feet", "You're on the ground. The Grey Wind stands over you, quite calm, and looks down at you as if deciding something. The street lights are still out.", "the Grey Wind", "Killed by the rogue Hunter called the Grey Wind",
-			"The Grey Wind didn't expect that. You were round the corner and running before it got up.", "It looked at you a long time. Then it nodded, as if you'd passed a test, and walked off into the dark.", "It stepped over you and walked away. You lay there until the lights came back on." },
+		{ "ws_rogue_mercy_", 3, "At the Gray Wind's Feet", "You're on the ground. The Gray Wind stands over you, quite calm, and looks down at you as if deciding something. The street lights are still out.", "the Gray Wind", "Killed by the rogue Hunter called the Gray Wind",
+			"The Gray Wind didn't expect that. You were round the corner and running before it got up.", "It looked at you a long time. Then it nodded, as if you'd passed a test, and walked off into the dark.", "It stepped over you and walked away. You lay there until the lights came back on." },
 		{ "ws_smiler_mercy_", 2, "The Smile in the Boss Room", "You're down in the boss room. Ryu Hyeon crouches beside you, still smiling. \"Nothing personal,\" he says. \"Gates are dangerous. Everyone knows that.\"", "Ryu Hyeon", "Killed in a Gate by the Hunter called the Smiling One",
 			"You caught him off guard, and the boss room's door was closer than he thought. You crawled out into the daylight.", "\"Huh,\" he said, and stopped smiling, and left you there. The next team found you.", "He went to check the door. You weren't where he left you when he came back." },
 		{ "ws_needle_mercy_", 4, "The Glass Needle's Choice", "You're down on the roof. Maren Holt turns a blue glass needle in her fingers and looks at you. \"They paid me a lot,\" she says. \"Tell me why I shouldn't.\"", "the Glass Needle", "Killed by the hired killer called the Glass Needle",

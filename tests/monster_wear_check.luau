@@ -328,7 +328,7 @@ do
 			red += if p.Color.R > p.Color.G * 1.6 then 1 else 0
 		end
 	end
-	check(red > 8 and shapes >= 40 and next(C2.blocks) == nil and next(C2.gone) == nil and next(C2.both) == nil, string.format("one in a boss's colours wears its shapes in those (%d of %d red)", red, shapes))
+	check(red > 8 and shapes >= 40 and next(C2.blocks) == nil and next(C2.gone) == nil and next(C2.both) == nil, string.format("one in a boss's colors wears its shapes in those (%d of %d red)", red, shapes))
 	local C3 = client({ refused = true })
 	local hold = {}
 	local w = C3.build("grey_wolf", V3.new(0, 0, -20), hold)

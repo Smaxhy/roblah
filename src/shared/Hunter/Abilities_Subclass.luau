@@ -103,7 +103,7 @@ moves("arcanist", {
 	{ "null_seal", "Null Seal", "E", 5, "bind", "A circle of script locks a monster in place.", up(2, { stun = 2.4, weaken = true, duration = 6 }) },
 	{ "prism_volley", "Prism Volley", "R", 5, "barrage", "Beams split through a prism and rain on everything ahead.", up(2, { count = 14, power = 1.35 }) },
 	{ "ward_of_lines", "Ward of Lines", "T", 5, "dome", "A barrier of crossing lines. Nothing gets through it.", up(2, { duration = 8, guardMul = 1.3 }) },
-	{ "starlit_judgement", "Starlit Judgement", "G", 5, "cataclysm", "A rune the size of the district lights the ground. Then the sky answers.", up(2, { power = 1 }) },
+	{ "starlit_judgement", "Starlit Judgment", "G", 5, "cataclysm", "A rune the size of the district lights the ground. Then the sky answers.", up(2, { power = 1 }) },
 })
 moves("tempest_weaver", {
 	{ "spark_needle", "Spark Needle", "Q", 1, "chain", "A thin spark that jumps between monsters.", { chains = 2 } },
@@ -210,7 +210,7 @@ moves("bulwark", {
 	{ "bulwark_rush", "Bulwark Rush", "E", 2, "dash", "Charge with the shield up.", { guards = true, duration = 2 } },
 	{ "light_wall", "Wall of Light", "R", 2, "wall", "A wall of gold light that burns.", { duration = 5 } },
 	{ "sanctuary_shield", "Sanctuary Shield", "T", 3, "dome", "A dome of gold over everyone near.", { duration = 6 } },
-	{ "judgement_bash", "Judgement Bash", "G", 3, "shockwave", "Slam the shield down. Light bursts out.", { stun = 0.8, power = 1.35 } },
+	{ "judgement_bash", "Judgment Bash", "G", 3, "shockwave", "Slam the shield down. Light bursts out.", { stun = 0.8, power = 1.35 } },
 	{ "hold_the_line", "Rampart Call", "R", 4, "taunt", "Call them all. Stand firm.", { radius = 30, allies = true } },
 	{ "bastion_strike", "Bastion Strike", "Q", 4, "smite", "Drop the shield's edge on one monster from above.", up(1, { power = 1.4, stun = 0.6 }) },
 	{ "gate_of_light", "Gate of Light", "E", 4, "wall", "A gate of light slams shut in front of you.", up(1, { duration = 8, radius = 12, power = 1.2 }) },
@@ -315,7 +315,7 @@ moves("exorcist", {
 	{ "dawn_ray", "Dawn Ray", "Q", 4, "needle", "A ray of morning that goes very far.", up(1, { range = 120, power = 1.3 }) },
 	{ "halo_step", "Halo Step", "E", 4, "blink", "A halo flashes, and you're there.", up(1, { range = 38, radius = 9, heals = true, healMul = 0.4 }) },
 	{ "sanctum_field", "Sanctum Field", "R", 4, "field", "Holy ground that burns monsters and heals friends.", up(1, { radius = 16, heals = true, healMul = 0.5 }) },
-	{ "saints_judgement", "Dawn Saint's Judgement", "G", 4, "barrage", "Sixteen beams of light fall in rings.", up(1, { count = 16, power = 1.3, arc = 0.6 }) },
+	{ "saints_judgement", "Dawn Saint's Judgment", "G", 4, "barrage", "Sixteen beams of light fall in rings.", up(1, { count = 16, power = 1.3, arc = 0.6 }) },
 	{ "radiant_chains", "Radiant Chains", "E", 5, "bind", "Chains of light spiral up and hold it fast.", up(2, { stun = 2.6, expose = true, duration = 6 }) },
 	{ "sun_ward", "Sun Ward", "T", 5, "dome", "A dome of morning light.", up(2, { duration = 8, heals = true, healMul = 0.5 }) },
 	{ "noon", "Noonfall", "R", 5, "rain", "Light falls straight down, hot as noon.", up(2, { radius = 20, power = 1.35 }) },
@@ -433,7 +433,7 @@ more("phantom", {
 	{ "side_slip", "Side Slip", "E", 1, "blink", "Slip a few steps to the side, unseen.", { range = 16 } },
 	{ "two_shades", "Two Shades", "Q", 2, "strike", "You and your copy cut at the same time.", { hits = 2, power = 1.3 } },
 	{ "dim_ring", "Dim Ring", "R", 3, "nova", "The light goes out around you, and something cuts.", { slow = 0.3, slowFor = 2 } },
-	{ "grey_cloak", "Grey Cloak", "T", 4, "ward", "Hard to see is hard to hit.", { duration = 7 } },
+	{ "grey_cloak", "Gray Cloak", "T", 4, "ward", "Hard to see is hard to hit.", { duration = 7 } },
 	{ "three_doors", "Three Doors", "R", 5, "chain", "Step through three shadows, one cut at each.", { chains = 3, power = 1.4 } },
 	{ "nobody_there", "Nobody There", "G", 6, "strike", "They look round. Nobody is there. Then the cuts land.", { hits = 8, delay = 0.4, power = 1.35 } },
 	{ "walker_shade", "Walker's Shade", "T", 4, "haste", "Run inside your own shade. Faster, and harder to hit.", up(1, { duration = 8, guards = true }) },
@@ -489,7 +489,7 @@ more("bulwark", {
 	{ "knight_vow", "Knight's Vow", "T", 4, "aura", "Promise to hold. Your team hits harder while you stand.", up(1, { allies = true, radius = 30, duration = 10 }) },
 	{ "bastion_lances", "Bastion Lances", "R", 5, "barrage", "Lances of light fly from your shield.", up(1, { count = 8, power = 1.2 }) },
 	{ "rampart_bash", "Rampart Bash", "Q", 5, "cone", "One bash that hits the whole front line.", up(2, { power = 1.35, stun = 0.8 }) },
-	{ "city_wall", "The City Wall", "G", 6, "wall", "A wall of light from kerb to kerb. Nothing walks through.", up(2, { radius = 20, duration = 10, power = 0.88 }) },
+	{ "city_wall", "The City Wall", "G", 6, "wall", "A wall of light from curb to curb. Nothing walks through.", up(2, { radius = 20, duration = 10, power = 0.88 }) },
 })
 more("tidewall", {
 	{ "wave_step", "Wave Step", "E", 1, "dash", "Ride a small wave forward.", { range = 16 } },

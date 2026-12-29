@@ -19,7 +19,7 @@ end
 local ROOFS = {
 	corrow = {
 		t = "Eleven at night. A bell rings, softly, right over your kitchen. Corrow is sitting on the edge of your roof with his legs over the street, a crown of bell metal in his lap. 'I didn't come for your city,' he says. 'I came because it's the last one. Mine was finished. So were theirs. It will be yours next, and I know the way back in. Truce?'",
-		trust = { "Hold out your hand", "His hand was cold and rang a little when you took it. 'Then we go together,' said Corrow. 'I'll ring when it's time. You'll be the only one who knows what for.' He was gone before the neighbours had their lights on." },
+		trust = { "Hold out your hand", "His hand was cold and rang a little when you took it. 'Then we go together,' said Corrow. 'I'll ring when it's time. You'll be the only one who knows what for.' He was gone before the neighbors had their lights on." },
 		pay = { "'You broke eleven houses. You owe us.'", "He looked at the street for a long time, house by house. 'Eleven,' he said. 'I counted fourteen.' He put a purse of bell metal down on the tiles. 'I pay what I owe. After that I owe nobody anything. Not you either.'" },
 		away = { "'Get off my roof.'", "'That's fair,' said Corrow. He stood up, and every window in the street hummed. 'Then I'll go back alone. If you come after me, come armed. I won't know who you are. I won't ask.'" },
 		give = { "The Crown Of Bell Metal", "There's a bell on your windowsill this morning, no bigger than an egg. It's a piece of a crown; you can see where it was broken off. It doesn't ring when you shake it. It rings at eleven at night, once, very softly, and somewhere over the roofs something much bigger answers." },

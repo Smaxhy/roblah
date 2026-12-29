@@ -116,15 +116,15 @@ D.THREADS = {
 		},
 	},
 	licence = {
-		name = "The Missing Licence",
-		item = "the old licence",
+		name = "The Missing License",
+		item = "the old license",
 		-- (a Hunter lost before this life began: only lives born a few years after the first Gate)
 		eras = { after = true },
 		minBorn = 3,
 		open = "Somewhere, {opLost} may still be out there.",
-		heir = "{heir} keeps the old licence on a shelf, next to the family photos.",
+		heir = "{heir} keeps the old license on a shelf, next to the family photos.",
 		beats = {
-			[0] = beat("The Missing Licence", "{opKinC} keeps an old Hunter's licence in a shoebox. It belonged to {opLost}, who never came back from a Gate. Someone has scratched a tiny bell on it.", {
+			[0] = beat("The Missing License", "{opKinC} keeps an old Hunter's license in a shoebox. It belonged to {opLost}, who never came back from a Gate. Someone has scratched a tiny bell on it.", {
 				pick("Reach for the photo", { luck = 2, log = "You grab the photo and won't let go. {opKinC} laughs for the first time in weeks. {opTease}" }),
 				pick("Fall asleep on the box", { vitality = 2, log = "You fall asleep with your cheek on the lid. The box stays by your bed after that. {opTease}" }),
 			}),
@@ -132,17 +132,17 @@ D.THREADS = {
 				pick("Ask about {opLost}", { intelligence = 2, log = "'Fast, funny, and always first through the Gate,' she says. 'Like you'll be, maybe.'" }),
 				pick("Pin the badge on", { willpower = 2, log = "You wear it every day. Nobody at school knows what it means. You do." }),
 			}),
-			[2] = beat("MISSING", "At the licence office, the clerk finds an old file under your family name. One word is stamped across it: MISSING. Under it, a Gate code, 0-117, and a note: 'Last seen at the bottom of the stairs.'", {
+			[2] = beat("MISSING", "At the license office, the clerk finds an old file under your family name. One word is stamped across it: MISSING. Under it, a Gate code, 0-117, and a note: 'Last seen at the bottom of the stairs.'", {
 				pick("Ask for a copy", { intelligence = 2, log = "The clerk makes you a copy, and tells you not to say who gave it to you." }),
 				pick("Look for the old team", { charisma = 2, log = "The file lists one teammate who retired: a Hunter called Brannoc Hale." }),
 			}),
-			[3] = beat("Brannoc Hale", "Brannoc Hale runs a noodle stall now. When he sees the old licence, he puts down his ladle. 'Gate 0-117 had a door at the bottom that we never opened. {opLostC} went to look. We waited three days.'{nc}", {
+			[3] = beat("Brannoc Hale", "Brannoc Hale runs a noodle stall now. When he sees the old license, he puts down his ladle. 'Gate 0-117 had a door at the bottom that we never opened. {opLostC} went to look. We waited three days.'{nc}", {
 				pick("Ask him to show you where", { vitality = 3, log = "He draws the way on a napkin, very carefully, and won't take your money for the noodles." }),
 				pick("Thank him and listen", { charisma = 3, log = "He tells stories until the stall closes. {opLostC} was brave, and very, very bad at cooking." }),
 			}),
 			[4] = beat("The Door at the Bottom", "Gate 0-117 opens again, after all these years. At the bottom of the stairs is the door. Scratched into it, deep: {opLost}'s name, and the words I GOT OUT THE OTHER WAY.{nc}", {
 				ending("door", "open_door", "Open the door", { strength = 3, agility = 3, maxHealth = 10, log = "Behind the door: a long tunnel, then daylight, in a field far from the city. {opLostC} walked out here once. Maybe still out there." }, "+3 Strength, +3 Agility, +10 Most Health"),
-				ending("home", "two_licences", "Take the licence home", { willpower = 5, money = 10, log = "You put the old licence next to yours on the shelf. Two Hunters, one family name." }, "+5 MP, +10 money"),
+				ending("home", "two_licences", "Take the license home", { willpower = 5, money = 10, log = "You put the old license next to yours on the shelf. Two Hunters, one family name." }, "+5 MP, +10 money"),
 				ending("news", "family_letter", "Tell the newspapers", { charisma = 4, money = 20, log = "The story runs everywhere. Weeks later, a letter comes from far away, in handwriting {opKin} knows at once." }, "+4 Charisma, +20 money"),
 			}),
 		},
@@ -218,7 +218,7 @@ D.KEEPSAKES = {
 	your_letter = { name = "A Letter From You", desc = "+3 Luck", result = { luck = 3 } },
 	keepers_friend = { name = "A Letter Keeper's Thanks", desc = "+3 Charisma", result = { charisma = 3 } },
 	open_door = { name = "The Open Door", desc = "+3 Agility", result = { agility = 3 } },
-	two_licences = { name = "Two Licences", desc = "+3 Strength", result = { strength = 3 } },
+	two_licences = { name = "Two Licenses", desc = "+3 Strength", result = { strength = 3 } },
 	family_letter = { name = "A Letter From Far Away", desc = "+3 Vitality", result = { vitality = 3 } },
 	seven_marks = { name = "The Seventh Mark", desc = "+3 Vitality", result = { vitality = 3 } },
 	famous_hand = { name = "A Famous Hand", desc = "+3 Charisma", result = { charisma = 3 } },
@@ -237,7 +237,7 @@ D.STARTER = {
 	{ id = "year", text = "Age up once", reward = { vitality = 2 }, rewardWord = "+2 Vitality" },
 	{ id = "do", text = "Try one thing in DO", reward = { intelligence = 2 }, rewardWord = "+2 Intelligence" },
 	{ id = "rank", text = "Rank Day", reward = { willpower = 3 }, rewardWord = "+3 Mana" },
-	{ id = "licence", text = "Get your Hunter licence", reward = { money = 5 }, rewardWord = "+5 money" },
+	{ id = "licence", text = "Get your Hunter license", reward = { money = 5 }, rewardWord = "+5 money" },
 	{ id = "gate", text = "Clear your first Gate", reward = { money = 10 }, rewardWord = "+10 money" },
 }
 

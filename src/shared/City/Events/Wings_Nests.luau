@@ -138,7 +138,7 @@ return {
 				label = "Appeal",
 				hint = "A Charisma check against T Corp's lawyers.",
 				clash = { stat = "charisma", foe = "T Corp's appeals office", coins = 2, base = 5, coinPower = 3 },
-				win = { charisma = 2, sanity = 3, log = "You found a clause: arrears don't pass to relatives born outside District 20. You were born in a Backstreets clinic two streets over the line. The debt was cancelled. The clerk looked almost impressed." },
+				win = { charisma = 2, sanity = 3, log = "You found a clause: arrears don't pass to relatives born outside District 20. You were born in a Backstreets clinic two streets over the line. The debt was canceled. The clerk looked almost impressed." },
 				lose = { money = -60, sanity = -3, log = "Your appeal failed, and the appeal had a fee. You paid the rest in time." },
 			},
 		},
@@ -284,7 +284,7 @@ return {
 		choices = {
 			{
 				label = "Call in the debt",
-				result = { promote = true, paycheck = 0.3, sanity = -6, log = "You called it in. The rival house sold its east wing the next morning, and the building swallowed the rooms by evening. Your Family named you Steward of the house. The feast was cancelled." },
+				result = { promote = true, paycheck = 0.3, sanity = -6, log = "You called it in. The rival house sold its east wing the next morning, and the building swallowed the rooms by evening. Your Family named you Steward of the house. The feast was canceled." },
 			},
 			{
 				label = "Negotiate a slower repayment the Family can boast about",

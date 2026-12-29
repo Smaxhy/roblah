@@ -301,7 +301,7 @@ function Systems.hazards(roles: any, sides: { string }): any
 		{ id = "base_hz_fever", title = "A Bad Winter", weight = 10, result = { condition = "fever", [health] = { -6, -2 }, log = "The winter got into your chest and stayed there." } },
 		{ id = "base_hz_fall", title = "A Bad Fall", weight = 8, when = { minAge = 6 }, result = { condition = "broken_arm", [health] = { -8, -3 }, log = "You missed a step in the dark. Your arm took the fall." } },
 		{ id = "base_hz_lost_pay", title = "Lost Wages", weight = 8, when = { anyCareer = true }, result = { money = { -90, -20 }, sanity = -2, log = "Your pay went missing between the counting house and your hand. Nobody knows anything." } },
-		{ id = "base_hz_quiet_year", title = "A Grey Year", weight = 6, when = { minAge = 14 }, result = { sanity = -5, log = "Nothing went wrong this year. Nothing went right either. The grey got into everything." } },
+		{ id = "base_hz_quiet_year", title = "A Gray Year", weight = 6, when = { minAge = 14 }, result = { sanity = -5, log = "Nothing went wrong this year. Nothing went right either. The gray got into everything." } },
 	}
 end
 
@@ -337,7 +337,7 @@ function Systems.ambitions(roles: any, currency: string): any
 		{ id = "expedition_one", name = "Out past the edge", desc = "Finish an expedition.", minAge = 14, maxAge = 70, check = { tally = { expeditions = 1 } }, progress = { tally = "expeditions", target = 1 }, reward = { sanity = 3, log = "You went somewhere most people never go, and came back." } },
 		{ id = "people_person", name = "People person", desc = "Reach 40 " .. roles.charm.name .. ".", minAge = 12, maxAge = 50, check = { when = { min = { [charm] = 40 } } }, progress = { stat = charm, target = 40 }, reward = { sanity = 3, log = "Rooms warm up when you walk in now." } },
 		{ id = "a_family", name = "A family of your own", desc = "Raise a child.", minAge = 22, maxAge = 60, check = { minChildren = 1 }, reward = { sanity = 5, log = "Someone small calls you by a new name now." } },
-		{ id = "old_age", name = "See your hair go grey", desc = "Live to 60.", minAge = 40, maxAge = 59, check = { when = { minAge = 60 } }, progress = { age = 60 }, reward = { sanity = 5, log = "Sixty. Most of the people you grew up with didn't get here." } },
+		{ id = "old_age", name = "See your hair go gray", desc = "Live to 60.", minAge = 40, maxAge = 59, check = { when = { minAge = 60 } }, progress = { age = 60 }, reward = { sanity = 5, log = "Sixty. Most of the people you grew up with didn't get here." } },
 	}
 end
 

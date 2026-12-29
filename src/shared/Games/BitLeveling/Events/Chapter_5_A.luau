@@ -22,7 +22,7 @@ return C.join(
 			{
 				key = "open",
 				title = "Where the Stone Points",
-				text = "The lodestone points hard at the harbour, and three days later an A-rank Gate opens underwater off the breakwater: a drowned ruin, with a stair down to a door. Taeri Dokgo calls before the Association does. Her guild has the licence, and her sponsor wants 'the lost team' found on camera.",
+				text = "The lodestone points hard at the harbor, and three days later an A-rank Gate opens underwater off the breakwater: a drowned ruin, with a stair down to a door. Taeri Dokgo calls before the Association does. Her guild has the license, and her sponsor wants 'the lost team' found on camera.",
 				dialogue = { { who = "Taeri", line = "I don't care about the camera. I care that you've got there first every time. Not this time. Come with me." } },
 				choices = {
 					{
@@ -30,14 +30,14 @@ return C.join(
 						result = { setFlags = { "hc_09_taeri", "close_" .. TAERI }, next = "raid", log = "'Second,' she said. 'Good. Stay on my left and don't argue.' You argued. She seemed to like it." },
 					},
 					{
-						label = "Bring your own party, under her licence",
+						label = "Bring your own party, under her license",
 						result = { setFlags = { "hc_09_own" }, next = "raid", log = "'Fine,' she said. 'Separate parties, same door. Race you to the bottom.'" },
 					},
 					{
 						label = "Tell Hyeongjun before you go",
 						hint = "You promised him the forge was the last one.",
 						requires = { flags = { "hc_08_promise", "met_" .. HYEONGJUN }, notFlags = { "gone_" .. HYEONGJUN } },
-						result = { setFlags = { "hc_09_told_h", "close_" .. HYEONGJUN }, next = "raid", log = "He didn't shout. He said 'Come back,' twice, like a man checking a lock, and went to stand on the harbour wall where he could see the water." },
+						result = { setFlags = { "hc_09_told_h", "close_" .. HYEONGJUN }, next = "raid", log = "He didn't shout. He said 'Come back,' twice, like a man checking a lock, and went to stand on the harbor wall where he could see the water." },
 					},
 				},
 			},
@@ -103,7 +103,7 @@ return C.join(
 			{
 				key = "lost",
 				title = "Brought Up the Stair",
-				text = "You come round on the breakwater in a foil blanket, coughing up harbour water. Taeri sits beside you, soaked, with Jiwon Seonu's sword across her knees. 'There's a door down there,' she says before you can ask. 'Green. Carved with keys. It doesn't open from our side.'",
+				text = "You come round on the breakwater in a foil blanket, coughing up harbor water. Taeri sits beside you, soaked, with Jiwon Seonu's sword across her knees. 'There's a door down there,' she says before you can ask. 'Green. Carved with keys. It doesn't open from our side.'",
 				choices = {
 					{
 						label = "Thank her",
@@ -137,7 +137,7 @@ return C.join(
 		key = "sponsor",
 		title = "Taeri's Sponsor",
 		when = { flags = { "hc_rival_respect", "met_" .. TAERI }, notFlags = { "gone_" .. TAERI } },
-		text = "Taeri Dokgo's sponsor has dropped her: the sword went to a small guild instead of her highlight reel, and the contract had a clause about that. She tells you on the kerb outside your building at eleven at night, eating convenience-store kimbap, as if it's funny. It's mostly funny.",
+		text = "Taeri Dokgo's sponsor has dropped her: the sword went to a small guild instead of her highlight reel, and the contract had a clause about that. She tells you on the curb outside your building at eleven at night, eating convenience-store kimbap, as if it's funny. It's mostly funny.",
 		choices = {
 			{ label = "Tell her to talk to the Kestrel Guild", result = { charisma = 1, setFlags = { "hc_taeri_kestrel", "close_" .. TAERI }, log = "'Kestrel can't afford me,' she said. Then, after a while: 'Do you think they'd have me anyway?' Areum signed her the following week, for a tenth of what she used to make." } },
 			{ label = "Tell her she never needed one", result = { setFlags = { "close_" .. TAERI }, log = "'I know,' she said. 'I just liked the cars.' She finished the kimbap and challenged you to a race to the end of the street. She won. Probably." } },

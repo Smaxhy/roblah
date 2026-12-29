@@ -104,7 +104,7 @@ return {
 	{
 		id = "adult2_letter_below",
 		title = "A Letter for Edda Tarrant",
-		text = "A letter has come under your door in the night, its paper soft and grey and smelling of the Mere. It is addressed in faded copperplate to Edda Tarrant, at your own rooms, and dated a hundred and twelve years ago, from a house on Chandlers' Row that has been underwater for a century. Inside is a single line: Is there still a light on upstairs?",
+		text = "A letter has come under your door in the night, its paper soft and gray and smelling of the Mere. It is addressed in faded copperplate to Edda Tarrant, at your own rooms, and dated a hundred and twelve years ago, from a house on Chandlers' Row that has been underwater for a century. Inside is a single line: Is there still a light on upstairs?",
 		weight = 4,
 		once = true,
 		tags = { "adult", "strange", "drowned_city", "thread_letter" },
@@ -137,7 +137,7 @@ return {
 	{
 		id = "adult2_letter_reply",
 		title = "A Reply from Below",
-		text = "Three winters after you wrote back, a second letter comes under your door, as soft and grey as the first. This one is addressed to you, by name, in the same faded hand. It thanks you for the light, and says the street below has been very dark for a very long time. It asks, politely, whether you might come down and visit at the next Low Water.",
+		text = "Three winters after you wrote back, a second letter comes under your door, as soft and gray as the first. This one is addressed to you, by name, in the same faded hand. It thanks you for the light, and says the street below has been very dark for a very long time. It asks, politely, whether you might come down and visit at the next Low Water.",
 		weight = 0,
 		once = true,
 		tags = { "adult", "strange", "drowned_city", "thread_letter" },
@@ -1108,7 +1108,7 @@ return {
 				label = "Help the founders pour",
 				hint = "Fortitude clash, medium.",
 				clash = { stat = "fortitude", foe = "The pouring ladle", coins = 2, base = 4, coinPower = 3 },
-				win = { wage = { 15, 30 }, justice = 2, sanity = 3, log = "You held a pouring rope with the founders while the bronze ran gold into the mould, and they paid you like one of their own." },
+				win = { wage = { 15, 30 }, justice = 2, sanity = 3, log = "You held a pouring rope with the founders while the bronze ran gold into the mold, and they paid you like one of their own." },
 				lose = {
 					fortitude = { -6, -3 },
 					sanity = -1,

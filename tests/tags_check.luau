@@ -58,7 +58,7 @@ end
 
 -- ── the card the player sent: a candle stub, and no Finger anywhere near it ──
 none("A Candle Stub", "Somebody left a bun on the step, with a candle stub pushed into the middle of it.", "The Middle")
-has("A Favour Owed", "The baker pays the Middle every month, and smiles while he does it.", "The Middle")
+has("A Favor Owed", "The baker pays the Middle every month, and smiles while he does it.", "The Middle")
 has("Family", "\"Little Brother,\" the man said, \"you've grown.\"", "The Middle")
 none("Family", "Your little brother has your mother's ears and nobody's manners.", "The Middle")
 none("Family", "Your big sister walked you to school.", "The Middle")

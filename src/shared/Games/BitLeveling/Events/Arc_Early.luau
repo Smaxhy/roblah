@@ -98,7 +98,7 @@ add(A.arc({
 				{ "Sneak in and plant it at dusk", { agility = 1, setFlags = { "@sneaked" }, next = { "3", 1 }, log = "A stick came down across your path. 'Wrong place,' said Mr Chu. 'No sun there. Honestly. Children.' He showed you where." } },
 			} },
 		{ key = "3", title = "Slugs", art = "street",
-			text = "Slugs. Your bean plant has four leaves left, and Mr Chu is counting slugs out loud, with what sounds a lot like respect. 'Thirty-one. They've organised.' He looks at you. 'Well, general?'",
+			text = "Slugs. Your bean plant has four leaves left, and Mr Chu is counting slugs out loud, with what sounds a lot like respect. 'Thirty-one. They've organized.' He looks at you. 'Well, general?'",
 			choices = {
 				{ "Pick them off by hand, at night", { willpower = 1, strength = 1, setFlags = { "@picked" }, next = { "3b", 1 }, log = "A torch, a bucket, and Mr Chu holding the bucket and complaining. You moved all thirty-one to the far wall. Twice." } },
 				{ "Plant ten more beans as spares", { intelligence = 1, luck = 1, setFlags = { "@spares" }, next = { "3b", 1 }, log = "The slugs ate three. Seven came up. By August Mr Chu was eating your beans off the plant, and calling them 'adequate'." } },
@@ -115,7 +115,7 @@ add(A.arc({
 				{ "Speak at the council meeting", clash = chk("charisma", 1, 4, 3, "Nine councillors and a clock"),
 					win = { charisma = 1, setFlags = { "@spoke" }, next = { "5", 12 }, log = "You held up a bean. You said it had come ninth. They laughed, and then they listened. The car park got a smaller lot up the road." },
 					lose = { setFlags = { "@lost" }, next = { "5", 12 }, log = "They heard you out, kindly, and built the car park. They left one strip by the wall. Mr Chu moved his crate on to it." } },
-				{ "Dig up what you can and save it", { strength = 1, setFlags = { "@dug" }, next = { "5", 12 }, log = "Forty plants in buckets, all down your stairwell. The neighbours each took one. Mr Chu took the bath." } },
+				{ "Dig up what you can and save it", { strength = 1, setFlags = { "@dug" }, next = { "5", 12 }, log = "Forty plants in buckets, all down your stairwell. The neighbors each took one. Mr Chu took the bath." } },
 			} },
 		{ key = "5", title = "Mr Chu's Crate", art = "street", when = { minAge = 23 },
 			text = "Mr Chu died in the spring, at ninety-one, complaining. He left you his crate. {beanChu}, years ago, when you were the child who {beanFirst}. There's a seed packet nailed inside the crate.",
@@ -137,7 +137,7 @@ add(A.arc({
 	endings = {
 		socks = { "The Wet Socks play one gig a year, in a garage. They have never learned a fourth chord. Tickets are free, and hard to get." },
 		wan = { "Wan plays to thousands, and says on every stage that it started in a garage, with {first} counting in." },
-		tape = { "{first} kept one tape labelled THE WET SOCKS, LIVE. It is eleven minutes long, and three of them are tuning." },
+		tape = { "{first} kept one tape labeled THE WET SOCKS, LIVE. It is eleven minutes long, and three of them are tuning." },
 	},
 	beats = {
 		{ key = "1", title = "The Wet Socks", art = "home",
@@ -147,13 +147,13 @@ add(A.arc({
 				{ "'I'll sing. How hard can it be?'", { willpower = 1, setFlags = { "@sing" }, next = { "2", 1 }, log = "Very hard. A dog three doors down joined in. Wan said the dog had better pitch. You kept the dog on, as a Wet Sock." } },
 			} },
 		{ key = "2", title = "The School Fair", art = "school",
-			text = "The Wet Socks' first gig: the school fair, between the cake stall and the raffle. Forty people. Wan has gone grey, and cannot feel his hands. You know three chords. The head is tapping her watch.",
+			text = "The Wet Socks' first gig: the school fair, between the cake stall and the raffle. Forty people. Wan has gone gray, and cannot feel his hands. You know three chords. The head is tapping her watch.",
 			choices = {
 				{ "Shut your eyes and play all three", { willpower = 1, setFlags = { "@played" }, next = { "2b", 1 }, log = "Three chords, eleven minutes. When you opened your eyes Wan was playing, and a toddler was dancing. One toddler. A crowd!" } },
 				{ "Talk to the crowd till Wan's ready", { charisma = 1, setFlags = { "@talkedit" }, next = { "2b", 1 }, log = "You introduced the band, the dog, and the cake stall. By then Wan's hands were back. The cake stall got the biggest cheer." } },
 			} },
 		{ key = "2b", title = "The Petition", art = "home",
-			text = "The neighbours have got up a petition about the garage. Fourteen names. One of them is in your own family's handwriting. The Wet Socks have until Sunday to become quieter, or better.",
+			text = "The neighbors have got up a petition about the garage. Fourteen names. One of them is in your own family's handwriting. The Wet Socks have until Sunday to become quieter, or better.",
 			choices = {
 				{ "Play the street a free concert", { charisma = 1, sanity = 2, setFlags = { "@concert" }, next = { "3", 1 }, log = "Fourteen deckchairs. You played all three chords, slowly. At the end an old man said, 'Is that the tune?' It was. He hummed it home." } },
 				{ "Line the garage with egg boxes", { intelligence = 1, setFlags = { "@eggs" }, next = { "3", 1 }, log = "Three hundred egg boxes. The whole street saved them for you, which you felt was a comment. It worked. It smelled of egg all summer." } },

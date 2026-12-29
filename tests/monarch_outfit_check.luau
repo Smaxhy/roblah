@@ -62,7 +62,7 @@ do
 			for _, r in list do
 				table.insert(names, r[1])
 				if not Garb.info(r[1]) then
-					table.insert(holes, id .. " " .. r[1] .. " isn't modelled")
+					table.insert(holes, id .. " " .. r[1] .. " isn't modeled")
 				end
 			end
 			table.sort(names)

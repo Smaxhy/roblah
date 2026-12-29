@@ -142,7 +142,7 @@ return {
 	{
 		id = "life_inspector_audit",
 		title = "The Inspector's Notebook",
-		text = "Inspector Greaves has been arrested for selling dry addresses, and the Authority has his notebook. Your name is in it, with a little star. Two auditors in identical grey coats are waiting on your walkway, very politely, under matching umbrellas.",
+		text = "Inspector Greaves has been arrested for selling dry addresses, and the Authority has his notebook. Your name is in it, with a little star. Two auditors in identical gray coats are waiting on your walkway, very politely, under matching umbrellas.",
 		weight = 0,
 		once = true,
 		tags = { "life", "sluice", "thread_inspector" },

@@ -24,7 +24,7 @@ end
 
 -- ── FIVE ON ONE LICENCE ─────────────────────────────────────────────────────
 add(A.arc({
-	id = "crew", name = "Five on One Licence", act = 3, era = "gates", who = "hunter", open = { 20, 33 },
+	id = "crew", name = "Five on One License", act = 3, era = "gates", who = "hunter", open = { 20, 33 },
 	tokens = {
 		crewPot = { { "@pot", "The team's pot paid for the gear you're wearing." }, { "@split", "You all split the first crystal five ways, and spent it." }, "You've only cleared three Gates together." },
 		crewJisoo = { { "@forgave", "Sena is here, checking straps, first in as always" }, { "@out", "There are four of you now, and a gap where Sena stood" }, "The team is ready" },
@@ -32,12 +32,12 @@ add(A.arc({
 	endings = {
 		crew = { "The Kettle Five ran for thirty years out of one office. The old kettle is still on the shelf. Nobody is allowed to use it.", fate = "fate_crew" },
 		handed = { "{first} built the Kettle Five, and then handed it to Garam, which is the harder half." },
-		paid = { "{first} left the Kettle Five for a top guild, and paid the Five's rent every year without signing the cheque." },
+		paid = { "{first} left the Kettle Five for a top guild, and paid the Five's rent every year without signing the check." },
 		alone = { "{first} has a brass nameplate on a top guild's locker, and never looks out of one particular window.", fate = "fate_crew_sold" },
 	},
 	beats = {
-		{ key = "1", title = "Five on One Licence", art = "guild_office",
-			text = "Five of you, one rented room, one guild licence between you, and a kettle that trips the fuse. Garam, your tank, wants a name for the five of you. Suk, your healer, wants a budget first.",
+		{ key = "1", title = "Five on One License", art = "guild_office",
+			text = "Five of you, one rented room, one guild license between you, and a kettle that trips the fuse. Garam, your tank, wants a name for the five of you. Suk, your healer, wants a budget first.",
 			choices = {
 				{ "'We're the Kettle Five.'", { charisma = 1, sanity = 2, setFlags = { "@kettle" }, next = { "2", 1 }, log = "Garam painted it on the door. She spelled it 'Kettel'. Old Dae, your driver, said to leave it. It's still there." } },
 				{ "'Budget first. Then a name.'", { intelligence = 1, money = 1, setFlags = { "@budget" }, next = { "2", 1 }, log = "Suk's budget had a line for 'new kettle'. It was crossed out by Friday. The name stuck anyway: the Kettle Five." } },
@@ -52,7 +52,7 @@ add(A.arc({
 			text = "A scout from a top-ten guild catches you alone by the lifts. A card, and a number with a lot of zeros. 'Just you. Not the other four.' {crewPot}",
 			choices = {
 				{ "Tear up the card", { willpower = 1, setFlags = { "@tore" }, next = { "4", 1 }, log = "You tore it in four and put it in his top pocket. Garam saw from across the plaza, and saluted with a sandwich." } },
-				{ "Put the card in your wallet", { luck = 1, setFlags = { "@card" }, next = { "4", 1 }, log = "Just to keep it, you told yourself. It sat behind your licence, and you could feel it every time you paid for lunch." } },
+				{ "Put the card in your wallet", { luck = 1, setFlags = { "@card" }, next = { "4", 1 }, log = "Just to keep it, you told yourself. It sat behind your license, and you could feel it every time you paid for lunch." } },
 			} },
 		{ key = "4", title = "The Leak", art = "guild_office",
 			text = "Someone sold the team's bid for the river Gate. A rival beat it by one won, and you lost the best contract of the year. Suk has the phone records. It was one of the five. Suk is looking at you.",
@@ -95,19 +95,19 @@ add(A.arc({
 	id = "town", name = "The Only Hunter in Town", act = 3, era = "gates", who = "hunter",
 	open = { 20, 33, when = { form = { "hunter_e", "hunter_d", "hunter_c" } } },
 	tokens = {
-		townHow = { { "@open", "You trained on the harbour wall where they could all watch" }, { "@apart", "You kept to the lighthouse and let them wonder" }, "You've been here two springs" },
+		townHow = { { "@open", "You trained on the harbor wall where they could all watch" }, { "@apart", "You kept to the lighthouse and let them wonder" }, "You've been here two springs" },
 		townGate = { { "@militia", "the six with the boat hooks" }, { "@alone", "the night you went in alone" }, "the first spring Gate" },
 	},
 	endings = {
 		town = { "Haetgol has had one Hunter for forty years. The coat the grandmothers knitted still has one arm too long.", fate = "fate_town" },
-		taught = { "Haetgol's next Hunter was born there, and learned the job from {first} on the harbour wall." },
+		taught = { "Haetgol's next Hunter was born there, and learned the job from {first} on the harbor wall." },
 		left = { "{first} left Haetgol for the city, and sent money for the lighthouse lamp every spring after." },
 	},
 	beats = {
 		{ key = "1", title = "The Posting", art = "bus",
 			text = "The Association needs one Hunter for Haetgol: a fishing town with four hundred people, one bus, and a Gate that opens by the lighthouse every spring. Nobody wants it. The mayor is also the postman.",
 			choices = {
-				{ "Take the posting", { willpower = 1, setFlags = { "@took" }, next = { "2", 1 }, log = "The bus dropped you at the harbour and left quickly. A gull took your sandwich. Welcome to Haetgol." } },
+				{ "Take the posting", { willpower = 1, setFlags = { "@took" }, next = { "2", 1 }, log = "The bus dropped you at the harbor and left quickly. A gull took your sandwich. Welcome to Haetgol." } },
 				{ "Take it for one year only", { intelligence = 1, setFlags = { "@oneyear" }, next = { "2", 1 }, log = "'One year,' said the clerk, stamping it. 'That's what the last one said.' 'How long did they stay?' 'Nine.'" } },
 			} },
 		{ key = "2", title = "The Welcome", art = "market",
@@ -127,7 +127,7 @@ add(A.arc({
 		{ key = "4", title = "Two Offers", art = "market",
 			text = "A city guild rings: a real team, real pay, a flat with heating. The same day, the grandmothers bring you a knitted coat. One arm is too long. {townHow}. The mayor holds out the lighthouse key.",
 			choices = {
-				{ "Stay. Wear the coat.", { sanity = 3, setFlags = { "@stay" }, next = { "5a", 2 }, log = "You wore it to the harbour with one cuff turned up. The grandmother who'd got it wrong pretended she'd meant it." } },
+				{ "Stay. Wear the coat.", { sanity = 3, setFlags = { "@stay" }, next = { "5a", 2 }, log = "You wore it to the harbor with one cuff turned up. The grandmother who'd got it wrong pretended she'd meant it." } },
 				{ "Go. Find them someone good.", { money = 4, setFlags = { "@replace" }, next = { "5b", 2 }, log = "You found a steady nineteen-year-old, and left a list on the lighthouse door. You took the coat. Nobody asked for it back." } },
 			} },
 		{ key = "5a", title = "The Red Spring", art = "gate",
@@ -153,7 +153,7 @@ add(A.arc({
 			} },
 	},
 	after = {
-		title = "A Postcard", text = "A rack of postcards outside a shop. One of them shows a fishing town you've never been to: a harbour wall, a lighthouse, and a goat. Your hand is already on it.",
+		title = "A Postcard", text = "A rack of postcards outside a shop. One of them shows a fishing town you've never been to: a harbor wall, a lighthouse, and a goat. Your hand is already on it.",
 		hello = "Buy it", helloLog = "You keep it on the fridge. Sometimes you turn one cuff up, for no reason, and feel dressed.",
 		pass = "Put it back", passLog = "You put it back in the rack, facing out. Someone ought to go there.",
 		line = "In a world without Gates, {first} keeps a postcard of a town called Haetgol on the fridge.",
@@ -286,7 +286,7 @@ add(A.arc({
 		counterEnd = { { "@spoke", "You told the hearing everything" }, { "@leaked", "A reporter told the city everything" }, { "@silent", "You said you only stamp what you're given" }, "The hearing is over" },
 	},
 	endings = {
-		seven = { "{first} stamped licences at Counter Seven for thirty-one years. A rule about measuring Gates exists because of one stamp {first} wouldn't give.", fate = "fate_counter" },
+		seven = { "{first} stamped licenses at Counter Seven for thirty-one years. A rule about measuring Gates exists because of one stamp {first} wouldn't give.", fate = "fate_counter" },
 		back = { "{first} gave back the window desk and went home to Counter Seven. The cactus flowered that year." },
 		window = { "{first} got Counter One: the window, the pay, and no queue. The cactus stayed at Seven." },
 	},
@@ -298,7 +298,7 @@ add(A.arc({
 				{ "Learn the faces first", { charisma = 1, setFlags = { "@faces" }, next = { "2", 1 }, log = "The porter with the bad hip. The A-rank who's scared of forms. By spring half the queue asked for you by name." } },
 			} },
 		{ key = "2", title = "The Renewal", art = "assoc_plaza",
-			text = "An old E-rank porter can't fill in his renewal. He never learned to read well, and he'd rather lose the licence than say so. The queue behind him is forty deep. The rule: applicants fill in their own forms.",
+			text = "An old E-rank porter can't fill in his renewal. He never learned to read well, and he'd rather lose the license than say so. The queue behind him is forty deep. The rule: applicants fill in their own forms.",
 			choices = {
 				{ "Fill it in for him, quietly", { charisma = 1, setFlags = { "@helped" }, next = { "3", 1 }, log = "You asked the questions as if you were chatting, and wrote. He signed with a cross, and stood up straight. Mr Noh looked at the ceiling." } },
 				{ "Shut the counter. Teach him his name.", { willpower = 1, sanity = 2, setFlags = { "@taught" }, next = { "3", 1 }, log = "Twenty minutes. The queue hated you. He wrote his own name on the form, slowly. Then the queue clapped, the rotten lot." } },

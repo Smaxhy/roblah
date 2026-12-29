@@ -27,7 +27,7 @@ return {
 		id = "tl_sign_2", art = "office",
 		title = "Mrs. Gong Holds It up to the Light",
 		text = "The school office. Mrs. Gong has been here since before the building. She holds your letter up to the lamp. She turns it round. 'How lovely,' she says, and picks up the phone. 'I'll just ring home and say thank you.'",
-		play = { kind = "clock", seconds = 12, late = 4, line = "She's dialling. It's an old phone." },
+		play = { kind = "clock", seconds = 12, late = 4, line = "She's dialing. It's an old phone." },
 		choices = {
 			{ label = "'Stop. I wrote it.'", result = { willpower = 2, sanity = 1, log = "She put the phone down on the sixth number. 'I know, love,' said Mrs. Gong. 'I only ever dial the first five.' Then she rang home for real.", setFlags = { "tl_sign_told" }, trigger = "tl_sign_3" } },
 			{ label = "Run home and answer it yourself", result = { vitality = -1, luck = 1, charisma = 1, log = "You got there on the ninth ring. 'Hello,' you said, as deep as you could. 'This is a parent.' There was a long silence. 'You sound out of breath,' said Mrs. Gong.", setFlags = { "tl_sign_voice" }, trigger = "tl_sign_3" } },
@@ -43,7 +43,7 @@ return {
 			kind = "talk", who = { role = "kin", name = "Aunt Hyeja", age = 47 }, start = { { "tl_sign_spider", "spider" }, "neat" },
 			nodes = {
 				neat = { say = "It's a good one. It's better than mine. I've been trying to be cross for an hour, and I keep looking at the loop.", mood = "tired", replies = {
-					{ "'I practised.'", to = "why" },
+					{ "'I practiced.'", to = "why" },
 					{ "'I'm sorry.'", to = "why", warm = 1 },
 				} },
 				spider = { say = "Is that meant to be my name? Truly? Have I ever, in my life, had a leg there?", mood = "smirk", replies = {

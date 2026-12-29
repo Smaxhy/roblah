@@ -74,7 +74,7 @@ Score.TRACKS = {
 	bringDown = { id = 9044798003, name = "Bring It On Down (c)", by = "KPM Main Series", len = 160, from = 0, gain = 0.85, why = "Mellow bass and pads: the late hours" },
 	azure = { id = 9042208060, name = "Azure Sky (a)", by = "KPM Main Series", len = 250, from = 0, gain = 0.95, why = "A lone violin over the lights" },
 	ruler = { id = 9039664094, name = "Hour of the Ruler (a)", by = "KPM Trailers", len = 144, from = 0, rise = 62, gain = 0.95, why = "Violin and cello, then a drive at 1:02: people who mean business" },
-	minimalism = { id = 9039663858, name = "Minimalism (a)", by = "KPM Trailers", len = 173, from = 0, gain = 0.95, why = "Strings that never stop working: desks, lists, licences" },
+	minimalism = { id = 9039663858, name = "Minimalism (a)", by = "KPM Trailers", len = 173, from = 0, gain = 0.95, why = "Strings that never stop working: desks, lists, licenses" },
 	bronze = { id = 9045862512, name = "Bronze (b)", by = "KPM Main Series", len = 133, from = 0, gain = 0.9, why = "Wood, strings and a rough synth pulse: hammer and fire" },
 	flame = { id = 9045863109, name = "Flame (b)", by = "KPM Main Series", len = 127, from = 0, gain = 0.9, why = "Old, dark, earthy: the smith who has seen it all" },
 	ourOwn = { id = 9045516074, name = "We Take Care of Our Own (A)", by = "Epic Score", len = 220, from = 0, gain = 0.85, why = "Starts as a kind word, ends as a vow: a guild" },

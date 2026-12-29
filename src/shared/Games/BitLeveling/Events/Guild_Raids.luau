@@ -109,20 +109,20 @@ for r = 1, 6 do
 		art = "gate_cave",
 		tags = if r >= 3 then { "danger", "gate" } else { "gate" },
 		choices = {
-			strike("Lead the raid", "The licence is paid for. Every crystal that comes out is yours, and so is every choice in there.",
-				{ strength = 2 + math.floor(r / 2), willpower = 1 + math.floor(r / 3), money = share(pay, 2.6), sanity = 1, charisma = 1 + math.floor(FAME[r] / 5), loot = { rank = r, chance = 0.9, shinyBoost = 1.6 }, meet = bossMeet, log = "You took the boss on your own licence. The collection team filled every crate, and the Association's clerk signed your clear without looking up: the Gate was yours, start to finish." },
-				{ vitality = hurt(r, 1), sanity = -7, log = "The boss put you through a wall. The party you'd hired dragged you out, and the Gate went back on the roster with your licence spent.", cause = "Killed by a Gate's boss" },
-				{ sanity = -4, log = "You called it off at the boss room door. The licence is spent; the Gate goes back on the Association's roster, and your people are alive." }
+			strike("Lead the raid", "The license is paid for. Every crystal that comes out is yours, and so is every choice in there.",
+				{ strength = 2 + math.floor(r / 2), willpower = 1 + math.floor(r / 3), money = share(pay, 2.6), sanity = 1, charisma = 1 + math.floor(FAME[r] / 5), loot = { rank = r, chance = 0.9, shinyBoost = 1.6 }, meet = bossMeet, log = "You took the boss on your own license. The collection team filled every crate, and the Association's clerk signed your clear without looking up: the Gate was yours, start to finish." },
+				{ vitality = hurt(r, 1), sanity = -7, log = "The boss put you through a wall. The party you'd hired dragged you out, and the Gate went back on the roster with your license spent.", cause = "Killed by a Gate's boss" },
+				{ sanity = -4, log = "You called it off at the boss room door. The license is spent; the Gate goes back on the Association's roster, and your people are alive." }
 			),
 			{
 				label = "Hire a strike team to run it for you",
-				hint = "A team on day rates goes in on your licence. You wait at the Gate's mouth, and the crates come out to you.",
+				hint = "A team on day rates goes in on your license. You wait at the Gate's mouth, and the crates come out to you.",
 				hw = "raided",
 				clash = check("charisma", r, r * 2, "A raid you can't see"),
 				win = { charisma = 2, money = share(pay, 1.4), log = "They came out in four hours with the crates full and nobody carried. You paid them on the spot and kept the rest." },
-				lose = { sanity = -5, charisma = -1, log = "They came out early, carrying one of their own, with nothing. A licence wasted, and day rates still owed." },
+				lose = { sanity = -5, charisma = -1, log = "They came out early, carrying one of their own, with nothing. A license wasted, and day rates still owed." },
 			},
-			{ label = "Sell the licence back to the Association", hint = "You get a third of it back. {gSkip}", hw = "declined", result = { money = { math.max(1, math.floor(Guilds.FEE[r] * 0.6)), math.max(1, math.floor(Guilds.FEE[r] * 0.8)) }, log = "The clerk took the permit back and counted out a third of what you paid. Someone else's Gate now." } },
+			{ label = "Sell the license back to the Association", hint = "You get a third of it back. {gSkip}", hw = "declined", result = { money = { math.max(1, math.floor(Guilds.FEE[r] * 0.6)), math.max(1, math.floor(Guilds.FEE[r] * 0.8)) }, log = "The clerk took the permit back and counted out a third of what you paid. Someone else's Gate now." } },
 		},
 	})
 
@@ -134,7 +134,7 @@ for r = 1, 6 do
 		art = "gate_cave",
 		tags = if r >= 3 then { "danger", "gate" } else { "gate" },
 		choices = {
-			strike("Go in as their contractor", "{gOwner}'s licence, {gOwner}'s strike list, and you on it: the fee up front, a share of the crystals after.",
+			strike("Go in as their contractor", "{gOwner}'s license, {gOwner}'s strike list, and you on it: the fee up front, a share of the crystals after.",
 				{ strength = 2 + math.floor(r / 2), willpower = 1 + math.floor(r / 3), money = share(pay, 1.3), sanity = 1, charisma = 1 + math.floor(FAME[r] / 6), loot = { rank = r, chance = 0.7, shinyBoost = 1.3 }, meet = bossMeet, log = "You took the boss for a guild that isn't yours. Their strike captain shook your hand outside and asked, carefully, whether you were happy where you were." },
 				{ vitality = hurt(r, 1), sanity = -7, money = share(pay, 0.2), log = "The boss put you through a wall. The guild's Healer kept you breathing, and they still paid the fee.", cause = "Killed by a Gate's boss" },
 				{ sanity = -4, money = share(pay, 0.2), log = "You backed out of the boss room. The guild finished it without you and paid the fee, and nothing more." }
@@ -170,7 +170,7 @@ for r = 1, 6 do
 		art = "gate_cave",
 		tags = if r >= 3 then { "danger", "gate" } else { "gate" },
 		choices = {
-			strike("Go in with the team", "Their licence, your name on the permit. The halls first, then the boss room; the crates are split evenly.",
+			strike("Go in with the team", "Their license, your name on the permit. The halls first, then the boss room; the crates are split evenly.",
 				{ strength = 2 + math.floor(r / 2), willpower = 1 + math.floor(r / 3), money = share(pay, 1.2), sanity = 2, charisma = 1, loot = { rank = r, chance = 0.85, shinyBoost = 1.4 }, meet = bossMeet, log = "The team took the boss together. You split the crates on the pavement outside, evenly, the way teams do." },
 				{ vitality = hurt(r, 1), sanity = -7, log = "The boss put you through a wall. The team carried you out between them.", cause = "Killed by a Gate's boss" },
 				{ sanity = -4, log = "You pulled out at the boss room door. The team finished it, and kept your share for next time." }

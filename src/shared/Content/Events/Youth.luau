@@ -11,7 +11,7 @@ return {
 	{
 		id = "youth_flag_answer",
 		title = "The Guild Remembers",
-		text = "The Guild clerk has gone grey, but she remembers you. She opens a ledger to a page marked with a ribbon: Calla Hollin, diver, lost the year you were found, last seen near the drowned orphanage on Gull Street. Someone has drawn a tiny lantern beside the name.",
+		text = "The Guild clerk has gone gray, but she remembers you. She opens a ledger to a page marked with a ribbon: Calla Hollin, diver, lost the year you were found, last seen near the drowned orphanage on Gull Street. Someone has drawn a tiny lantern beside the name.",
 		weight = 0,
 		once = true,
 		tags = { "youth", "foundling", "thread_flag" },

@@ -40,8 +40,8 @@ D.BEGINNINGS = {
 		a = { "Boats at Night", "Lights drift past your window on the river every night.", {
 			{ "Count the boats", { intelligence = 1, log = "You counted to forty, then fell asleep." } },
 			{ "Wave at them", { charisma = 1, log = "One boat honked back. You never forgot it." } } } },
-		b = { "Skipping Stones", "A neighbour shows you how to skip stones on the river.", {
-			{ "Practise all day", { agility = 1, log = "Four skips. Then five." } },
+		b = { "Skipping Stones", "A neighbor shows you how to skip stones on the river.", {
+			{ "Practice all day", { agility = 1, log = "Four skips. Then five." } },
 			{ "Collect flat stones", { luck = 1, log = "You kept the flattest one in your pocket for years." } } } } },
 	{ id = "rooftop", name = "The Rooftop Garden", sub = "Your family grows food on the roof.",
 		a = { "Tiny Tomatoes", "Your family grows tomatoes on the roof. You eat one right off the plant.", {
@@ -49,7 +49,7 @@ D.BEGINNINGS = {
 			{ "Water the plants", { willpower = 1, log = "You watered them every day, and some of the stairs too." } } } },
 		b = { "The Scarecrow", "Birds keep stealing the beans. You are asked to make a scarecrow.", {
 			{ "Make it scary", { intelligence = 1, log = "It was more funny than scary. The birds agreed." } },
-			{ "Make it look like you", { charisma = 1, log = "The neighbours kept waving at it." } } } } },
+			{ "Make it look like you", { charisma = 1, log = "The neighbors kept waving at it." } } } } },
 	{ id = "stairs", name = "Twelfth Floor", sub = "No lift. Lots of stairs.",
 		a = { "The Long Climb", "The lift in your building has been broken since before you were born.", {
 			{ "Climb them yourself", { strength = 1, log = "Your legs got strong before your words did." } },
@@ -85,8 +85,8 @@ D.BEGINNINGS = {
 		b = { "Lost and Found", "The lost-and-found box is full of socks, coins and one toy robot.", {
 			{ "Keep the robot", { luck = 1, log = "Nobody came for it. It's still on a shelf somewhere." } },
 			{ "Put up a sign for it", { charisma = 1, log = "A little kid came for it, crying with joy." } } } } },
-	{ id = "harbour", name = "Harbour Town", sub = "You grow up by the sea.", cities = COAST,
-		a = { "Gulls", "The gulls by the harbour scream louder than you do.", {
+	{ id = "harbour", name = "Harbor Town", sub = "You grow up by the sea.", cities = COAST,
+		a = { "Gulls", "The gulls by the harbor scream louder than you do.", {
 			{ "Scream back", { charisma = 1, log = "It was a draw." } },
 			{ "Feed them", { luck = 1, log = "Fifty gulls. One cracker. A lesson." } } } },
 		b = { "The Fishing Boat", "A fisher lets you hold the net for a whole morning.", {
@@ -142,7 +142,7 @@ D.BEGINNINGS = {
 			{ "Play it every day", { willpower = 1, log = "Every day for a year. Nobody minded. Mostly." } },
 			{ "Make up your own", { charisma = 1, log = "It had no name. Everyone hummed it anyway." } } } } },
 	{ id = "olddog", name = "The Old Dog", sub = "The family dog is older than you.",
-		a = { "Big Grey Dog", "The family dog is big, grey and very patient. You use it as a pillow.", {
+		a = { "Big Gray Dog", "The family dog is big, gray and very patient. You use it as a pillow.", {
 			{ "Nap on the dog", { sanity = 2, log = "It never once moved." } },
 			{ "Share your snack", { charisma = 1, log = "Friends for life, from that day." } } } },
 		b = { "Slow Walks", "The old dog walks slowly now. You walk with it every day.", {
@@ -152,8 +152,8 @@ D.BEGINNINGS = {
 		a = { "The Red Truck", "Your parent takes you to the station. You sit in the big red truck.", {
 			{ "Ring the bell", { charisma = 1, log = "Everyone cheered. Then laughed." } },
 			{ "Try on the helmet", { willpower = 1, log = "It covered your whole head. You loved it." } } } },
-		b = { "The Drill", "You watch the crew practise. They are fast and calm.", {
-			{ "Practise being calm", { willpower = 1, log = "Calm and fast. You tried it at school." } },
+		b = { "The Drill", "You watch the crew practice. They are fast and calm.", {
+			{ "Practice being calm", { willpower = 1, log = "Calm and fast. You tried it at school." } },
 			{ "Race the crew", { agility = 1, log = "They let you win. You knew. You didn't mind." } } } } },
 	{ id = "teacher", name = "The Teacher's Kid", sub = "A parent teaches at your school.",
 		a = { "Red Pens", "There are red pens everywhere at home, and stacks of homework.", {
@@ -184,7 +184,7 @@ D.BEGINNINGS = {
 			{ "Wave at the window", { sanity = 1, log = "Hello, old home." } },
 			{ "Ask what happened", { intelligence = 1, log = "Your family told you, gently. You understood some of it." } } } } },
 	{ id = "hunternext", name = "A Hunter Next Door", sub = "An E-rank Hunter lives next door.", gates = true,
-		a = { "The Tired Neighbour", "The man next door is an E-rank Hunter. He comes home late, very tired, and always says hi.", {
+		a = { "The Tired Neighbor", "The man next door is an E-rank Hunter. He comes home late, very tired, and always says hi.", {
 			{ "Say hi back", { charisma = 1, log = "He always smiled, however tired he was." } },
 			{ "Stare at his gear", { intelligence = 1, log = "Dented, scratched and very cool." } } } },
 		b = { "His Old Gloves", "The Hunter next door gives you his old gloves. They are huge.", {
@@ -221,8 +221,8 @@ D.BEGINNINGS = {
 	{ id = "comics", name = "The Comic Shop", sub = "Your family rents out comics.",
 		a = { "Walls of Comics", "Your family runs a comic rental shop. The walls are made of stories.", {
 			{ "Look at the pictures", { intelligence = 1, log = "You read the pictures before you could read the words." } },
-			{ "Sort them by colour", { willpower = 1, log = "A rainbow wall. The customers loved it." } } } },
-		b = { "The Missing Book", "Book three of a favourite series is missing. Readers keep asking.", {
+			{ "Sort them by color", { willpower = 1, log = "A rainbow wall. The customers loved it." } } } },
+		b = { "The Missing Book", "Book three of a favorite series is missing. Readers keep asking.", {
 			{ "Hunt for it", { luck = 1, log = "It was behind the heater. You were a hero." } },
 			{ "Draw your own book three", { charisma = 1, log = "Your version was very short. People still liked it." } } } } },
 	{ id = "telescope", name = "The Telescope", sub = "An old telescope on the balcony.",
@@ -255,10 +255,10 @@ D.INCITING = {
 		echo = { "Kites Again", "You find your old newspaper kite in a cupboard. The contest is on this weekend.", {
 			{ "Enter again", { luck = 1, log = "Same kite, more tape. Second place." } },
 			{ "Teach a kid to fly it", { charisma = 1, log = "The kid won. You cheered the loudest." } } } } },
-	{ id = "window", t = "The Broken Window", x = "Your ball goes right through a neighbour's window. Nobody saw.", c = {
+	{ id = "window", t = "The Broken Window", x = "Your ball goes right through a neighbor's window. Nobody saw.", c = {
 		{ "Knock and tell them", { willpower = 1, log = "He was cross, then kind. You swept up the glass together." } },
 		{ "Leave a sorry note", { charisma = 1, log = "He kept the note. He told you years later." } } },
-		echo = { "The Glass Shop", "The neighbour with the window runs a glass shop now. He waves you in.", {
+		echo = { "The Glass Shop", "The neighbor with the window runs a glass shop now. He waves you in.", {
 			{ "Go in and say hi", { charisma = 1, log = "He still had your ball. He gave it back." } },
 			{ "Ask for a summer job", { money = 1, log = "He hired you. 'You're careful with glass now,' he said." } } } } },
 	{ id = "letter", t = "The Letter in the Wall", x = "A loose brick in a wall hides an old letter, forty years old.", c = {
@@ -267,10 +267,10 @@ D.INCITING = {
 		echo = { "The Name on the Sign", "You see the name from the old letter on a shop sign.", {
 			{ "Go in and ask", { charisma = 1, log = "It was her. She laughed and laughed. Then she cried a little." } },
 			{ "Walk on, smiling", { sanity = 2, log = "You knew where the letter's story went. That was enough." } } } } },
-	{ id = "licence", gates = true, t = "The Lost Licence", x = "You find a Hunter licence in the gutter. E-rank. The photo is of a tired man.", c = {
+	{ id = "licence", gates = true, t = "The Lost License", x = "You find a Hunter license in the gutter. E-rank. The photo is of a tired man.", c = {
 		{ "Take it to the Association", { charisma = 1, log = "The clerk said she'd make sure he got it back." } },
 		{ "Look up his name first", { intelligence = 1, log = "You found him on a raid list and took it to his guild." } } },
-		echo = { "A Thank-You", "A letter comes for you. It's from the Hunter whose licence you found.", {
+		echo = { "A Thank-You", "A letter comes for you. It's from the Hunter whose license you found.", {
 			{ "Write back", { charisma = 1, log = "He wrote back again. Pen pals, sort of." } },
 			{ "Pin it on the wall", { willpower = 1, log = "It's still there." } } } } },
 	{ id = "play", t = "The School Play", x = "Your class is doing a play. You can be the hero or the tree.", c = {
@@ -279,7 +279,7 @@ D.INCITING = {
 		echo = { "Stage Lights", "The school needs help with this year's play. The teacher asks for you by name.", {
 			{ "Run the lights", { intelligence = 1, log = "Every cue right. The cast cheered you at the end." } },
 			{ "Help the little ones", { charisma = 1, log = "One of them was a tree. A very good tree." } } } } },
-	{ id = "rain", t = "The Big Rain", x = "Rain floods the street. A neighbour's shop is filling with water.", c = {
+	{ id = "rain", t = "The Big Rain", x = "Rain floods the street. A neighbor's shop is filling with water.", c = {
 		{ "Help carry boxes", { strength = 1, log = "Wet to the knees. The shop was saved." } },
 		{ "Run for help", { agility = 1, log = "You brought six grown-ups back. They saved the shop." } } },
 		echo = { "High Water", "The rain comes again. This time the street is ready, and the shop owner remembers you.", {
@@ -312,13 +312,13 @@ D.INCITING = {
 	{ id = "drawing", t = "The Drawing Contest", x = "The city holds a drawing contest: 'My Street'.", c = {
 		{ "Draw every window", { intelligence = 1, log = "Every window, every pot plant. It took a week." } },
 		{ "Draw it bright and wild", { charisma = 1, log = "Purple roads and a green sky. You got a ribbon." } } },
-		echo = { "The Old Drawing", "Your old drawing is still pinned up at the community centre.", {
+		echo = { "The Old Drawing", "Your old drawing is still pinned up at the community center.", {
 			{ "Draw a new one next to it", { intelligence = 1, log = "Then and now, side by side." } },
 			{ "Leave it as it is", { sanity = 1, log = "Your street, the way it was." } } } } },
 	{ id = "wallet", t = "The Found Wallet", x = "A fat wallet lies on the pavement. There's a name card inside.", c = {
 		{ "Return it yourself", { charisma = 1, log = "The owner gave you a big thank-you and a cake." } },
 		{ "Hand it to a police officer", { willpower = 1, log = "They wrote down your name. 'Good kid,' they said." } } },
-		echo = { "A Small Favour", "The wallet's owner runs a shop now. They offer you a summer job.", {
+		echo = { "A Small Favor", "The wallet's owner runs a shop now. They offer you a summer job.", {
 			{ "Take the job", { money = 2, log = "Fair pay and free cake." } },
 			{ "Ask for a reference instead", { intelligence = 1, log = "A glowing letter. It helped later." } } } } },
 	{ id = "bird", t = "The Hurt Bird", x = "A sparrow with a hurt wing hops in circles under a tree.", c = {
@@ -345,11 +345,11 @@ D.INCITING = {
 D.TEEN = {
 	{ id = "poster", t = "The Band Poster", x = "A band poster says they need a drummer. You've never played the drums.", c = {
 		{ "Turn up anyway", { charisma = 1, log = "You were terrible. They let you stay. You got better." } },
-		{ "Practise on books first", { willpower = 1, log = "A month of drumming on books. Then you went." } } },
+		{ "Practice on books first", { willpower = 1, log = "A month of drumming on books. Then you went." } } },
 		echo = { "The Reunion Show", "The band from that old poster plays a reunion show, and asks you up on stage.", {
 			{ "Play one song", { charisma = 1, log = "You still remembered it. The crowd sang along." } },
 			{ "Cheer from the front", { sanity = 2, log = "Loudest one in the room." } } } } },
-	{ id = "phone", t = "The Lost Phone", x = "You find a phone on a bench. It rings. 'Mum' is calling.", c = {
+	{ id = "phone", t = "The Lost Phone", x = "You find a phone on a bench. It rings. 'Mom' is calling.", c = {
 		{ "Answer and help", { charisma = 1, log = "Her son had left it. You met them at the station." } },
 		{ "Take it to the shop nearby", { willpower = 1, log = "The shop called the number. Sorted." } } },
 		echo = { "The Call Back", "A stranger stops you: 'You found my son's phone, years ago!'", {
@@ -370,7 +370,7 @@ D.TEEN = {
 	{ id = "talent", t = "The Talent Show", x = "Your school has a talent show. You have one week.", c = {
 		{ "Do a magic trick", { charisma = 1, log = "The card trick worked. Mostly." } },
 		{ "Juggle", { agility = 1, log = "Three balls. Then four. Big cheer." } } },
-		echo = { "Your Old Act", "A kid at the community centre is doing your old talent show act.", {
+		echo = { "Your Old Act", "A kid at the community center is doing your old talent show act.", {
 			{ "Teach them the ending", { charisma = 1, log = "Now it has a better ending." } },
 			{ "Watch, and clap", { sanity = 1, log = "It was better than yours." } } } } },
 	{ id = "bike", t = "The Old Bike", x = "You find a rusty bike by the bins. It just needs everything fixed.", c = {
@@ -417,7 +417,7 @@ D.TEEN = {
 			{ "Put it in a frame", { sanity = 1, log = "Everyone looks so young." } } } } },
 	{ id = "contest", t = "The Comic Contest", x = "A comic magazine runs a contest for young artists.", c = {
 		{ "Enter a funny one", { charisma = 1, log = "A cat, a pigeon and a pizza. Runner-up." } },
-		{ "Enter a serious one", { intelligence = 1, log = "A quiet story about a lighthouse. Honourable mention." } } },
+		{ "Enter a serious one", { intelligence = 1, log = "A quiet story about a lighthouse. Honorable mention." } } },
 		echo = { "Printed", "The magazine prints its best old contest entries. Yours is in it.", {
 			{ "Buy a copy for everyone", { luck = 1, log = "Your whole family has one now." } },
 			{ "Show your family", { sanity = 1, log = "They pinned it to the fridge." } } } } },
@@ -462,7 +462,7 @@ D.EARLY = {
 		{ "Wiggle it all day", { willpower = 1, log = "It came out in an apple." } }, { "Leave it alone", { sanity = 1, log = "It fell out in your sleep. A coin was under your pillow." } } } },
 	{ id = "bike", age = { 3, 6 }, t = "The Little Bike", x = "You get a little bike with no pedals.", c = {
 		{ "Go fast", { agility = 1, log = "Fast and wobbly. Mostly fast." } }, { "Go careful", { willpower = 1, log = "Slow and steady. No falls." } } } },
-	{ id = "toy", age = { 3, 7 }, t = "The Broken Toy", x = "Your favourite toy breaks in two.", c = {
+	{ id = "toy", age = { 3, 7 }, t = "The Broken Toy", x = "Your favorite toy breaks in two.", c = {
 		{ "Try to fix it", { intelligence = 1, log = "Lots of tape. It worked." } }, { "Keep both halves", { sanity = 1, log = "Now you had two toys." } } } },
 	{ id = "slide", age = { 3, 6 }, t = "The Tall Slide", x = "The big kids' slide is very tall.", c = {
 		{ "Climb up", { willpower = 1, log = "Scary at the top. Amazing at the bottom." } }, { "Use the small one", { sanity = 1, log = "The small slide was fun too." } } } },
@@ -549,8 +549,8 @@ D.TWISTS = {
 		news = { "Another Red Gate this year. Experts are worried.", "The Association trains more teams for Red Gates." },
 		kid = { "The Red Warning", "Your teacher explains Red Gates: once inside, you can't leave until it's cleared.", {
 			{ "Ask how to stay safe", { intelligence = 1, log = "Stay away. Tell a grown-up. Easy rules." } },
-			{ "Remember the colour", { willpower = 1, log = "Red means stay away. You never forgot." } } } },
-		grown = { "Red Gate Drill", "The city runs a Red Gate drill. Everyone practises staying put.", {
+			{ "Remember the color", { willpower = 1, log = "Red means stay away. You never forgot." } } } },
+		grown = { "Red Gate Drill", "The city runs a Red Gate drill. Everyone practices staying put.", {
 			{ "Join the drill", { willpower = 1, log = "Calm and quiet. Everyone did well." } },
 			{ "Help run it", { charisma = 1, log = "You handed out water and kept people calm." } } } } },
 	{ id = "boom_home", slot = "place", gate = true, city = "home", name = "{vwCity} Is Booming", text = "Your city grows fast: more Gates, more jobs.",
@@ -595,13 +595,13 @@ D.TWISTS = {
 			{ "Have a look", { luck = 1, log = "A good bag for a low price." } },
 			{ "Leave it", { sanity = 1, log = "It felt sad to watch." } } } } },
 	{ id = "reform", slot = "society", gate = true, window = true, name = "Association Reform", text = "The Association changes its rules.",
-		news = { "The Association announces new safety rules for raids.", "New licence rules start this year." },
+		news = { "The Association announces new safety rules for raids.", "New license rules start this year." },
 		kid = { "New Rules on TV", "The news is all about new Association rules. Your family talks about it at dinner.", {
 			{ "Ask what changed", { intelligence = 1, log = "More checks. More safety." } },
 			{ "Change the channel", { sanity = 1, log = "Cartoons. Much better." } } } },
 		grown = { "The New Forms", "The Association's new forms are twelve pages long.", {
 			{ "Read every page", { intelligence = 1, log = "Page nine had the important bit." } },
-			{ "Help a neighbour fill them in", { charisma = 1, log = "They were very grateful." } } } } },
+			{ "Help a neighbor fill them in", { charisma = 1, log = "They were very grateful." } } } } },
 	{ id = "festival", slot = "society", gate = true, name = "Hunter Festival", text = "Your city holds a Hunter festival every year.",
 		news = { "The Hunter Festival fills the streets again.", "Record crowds at this year's Hunter Festival." },
 		kid = { "Festival Night", "The Hunter Festival is on: lights, food stalls and fireworks.", {
@@ -617,7 +617,7 @@ D.TWISTS = {
 			{ "Make shadow puppets", { intelligence = 1, log = "A rabbit, a dog, and a very bad dragon." } } } },
 		grown = { "The Generator", "Your block buys a shared generator. Someone has to run it.", {
 			{ "Learn to run it", { intelligence = 1, log = "The block's lights stayed on." } },
-			{ "Carry the fuel cans", { strength = 1, log = "Heavy work, happy neighbours." } } } } },
+			{ "Carry the fuel cans", { strength = 1, log = "Heavy work, happy neighbors." } } } } },
 	{ id = "stoneboom", slot = "mana", gate = true, name = "Mana Stone Boom", text = "Mana stones sell high in this world.",
 		news = { "Mana stone prices reach a new high.", "Factories race to use more mana stones." },
 		kid = { "Shiny Stones", "Kids trade glass beads and pretend they're mana stones.", {
@@ -717,7 +717,7 @@ D.TWISTS = {
 			{ "Play with the hose", { agility = 1, log = "Everyone got wet. Nobody minded." } } } },
 		grown = { "The Cool Room", "The library stays open late as a cool room.", {
 			{ "Help run it", { charisma = 1, log = "Fans, water and quiet." } },
-			{ "Bring a neighbour", { sanity = 1, log = "They stayed until it closed." } } } } },
+			{ "Bring a neighbor", { sanity = 1, log = "They stayed until it closed." } } } } },
 	{ id = "rain", slot = "weather", window = true, name = "Rainy Years", text = "Ten years of heavy rain.",
 		news = { "Record rain again this year.", "New drains are built across the country." },
 		kid = { "Puddle Week", "It rains all week. The puddles are huge.", {
@@ -743,7 +743,7 @@ D.PEOPLE = {
 		{ "Top of the Class", "{who} gets one more point than you on every test.", "Study harder", "Ask how they do it" },
 		{ "The Same Seat", "{who} wants the same seat as you every single day.", "Get there first", "Let them have it" },
 		{ "The Spelling Bee", "{who} spells one more word than you at the school spelling bee.", "Train for next year", "Clap for them" },
-		{ "Kick-Ups", "{who} can do forty kick-ups with a football. You can do thirty-nine.", "Practise every day", "Challenge them to a race" } } },
+		{ "Kick-Ups", "{who} can do forty kick-ups with a football. You can do thirty-nine.", "Practice every day", "Challenge them to a race" } } },
 	mentor = { kind = "mentor", token = "vpMentor", meet = { 11, 17 }, age = { 20, 40 }, bond = { 55, 45 }, intros = {
 		{ "The Coach", "{who}, a coach at the sports hall, watches you train. 'Again,' they say.", "Do it again", "Ask what you did wrong" },
 		{ "The Corner Shop", "{who} runs the corner shop and teaches you to count change fast.", "Learn every trick", "Help out in the shop" },
@@ -791,7 +791,7 @@ D.GOALS = {
 		yes = { "It Works!", "The robot makes tea. It's cold and there's a screw in it. It's the best cup you've ever had." },
 		no = { "The Robot", "{who} finished it alone. It mostly spins. When you come in, it holds out a cup." } },
 	{ id = "band", t = "The Band Plan", want = "{who} is starting a band. They've got a name, a poster and a list of songs. They haven't got anybody who can play anything.",
-		help = { "Learn the tambourine", "It's harder than it looks. You practised on a bus. You won't be doing that again.", "agility" },
+		help = { "Learn the tambourine", "It's harder than it looks. You practiced on a bus. You won't be doing that again.", "agility" },
 		pass = { "Put up the posters", "Every lamp post in {district}. Two people rang. One of them wanted his lamp post back.", "charisma" },
 		yes = { "First Show", "Eleven people come. You drop the tambourine in the quiet bit, and it's the only part they clap." },
 		no = { "Sunday, in the Park", "{who}'s band is playing by the pond. They aren't good. They're so happy that nobody moves." } },
@@ -805,12 +805,12 @@ D.GOALS = {
 		pass = { "'Tell them. I'll stand next to you.'", "They did. It turned out that half the class couldn't either.", "charisma" },
 		yes = { "Across the Pool", "One whole length. {who} gets to the other side, holds on, and looks back at you as if you were the one who'd moved." },
 		no = { "The Swimmer", "{who} learned on their own. They dive in now, showing off. They always look round to see if you saw." } },
-	{ id = "walk", t = "The Long Walk", want = "{who} wants to walk down every single street in {district}, and colour each one in on a map. There are eight hundred and six. They've done four.",
+	{ id = "walk", t = "The Long Walk", want = "{who} wants to walk down every single street in {district}, and color each one in on a map. There are eight hundred and six. They've done four.",
 		help = { "Bring your own pen", "You do Sundays. You've met nineteen cats and a man who sells one kind of nail.", "agility" },
 		pass = { "Give them good socks", "'These are the best thing anyone's ever given me,' said {who}, on street two hundred.", "charisma" },
-		yes = { "The Last Street", "It's a very short one, behind a bakery. You both slow down so that it'll last. Then you colour it in together." },
-		no = { "Eight Hundred and Six", "{who} has the map on the wall, all coloured in. One tiny street is left white. 'That's yours,' they say. 'Whenever.'" } },
-	{ id = "teach", t = "The Teacher Plan", want = "{who} is going to be a teacher. They practise on you. You've been told off twice today, and you've got homework.", nots = { "mentor" },
+		yes = { "The Last Street", "It's a very short one, behind a bakery. You both slow down so that it'll last. Then you color it in together." },
+		no = { "Eight Hundred and Six", "{who} has the map on the wall, all colored in. One tiny street is left white. 'That's yours,' they say. 'Whenever.'" } },
+	{ id = "teach", t = "The Teacher Plan", want = "{who} is going to be a teacher. They practice on you. You've been told off twice today, and you've got homework.", nots = { "mentor" },
 		help = { "Do the homework", "You got a B. {who} wrote 'You can do better' on it. You can, too. That's what's annoying.", "intelligence" },
 		pass = { "Be the bad kid at the back", "{who} needed the practice. You were very, very good at it.", "sanity" },
 		yes = { "Their First Class", "{who} rings you at lunch, from a cupboard. 'One of them is exactly like you,' they whisper. 'What do I DO?'" },
@@ -862,8 +862,8 @@ D.RETELL = {
 	acx_drill = { { "Siren Test", "The siren test is at noon. Your building needs a helper." }, { "The Drill Again", "Another drill. Half the block forgot where the shelter is." }, { "Noon Siren", "The noon siren sounds. Doors open all down the hall." }, { "Drill Leader", "The block asks you to run this year's drill." } },
 	acx_raise = { { "The Meeting", "Your boss has a free slot today. It's now or never." }, { "Asking for More", "A year of good work. Time to ask for a raise." }, { "Ten Minutes", "The boss looks up from a pile of papers. 'Ten minutes.'" }, { "Review Day", "It's review day. Your notes are ready." } },
 	acx_abroad = { { "Far From Home", "A new country, and a week to see it." }, { "The Travel Week", "You land in a city where you can't read a single sign." }, { "Passport Stamp", "A fresh stamp, a new city and a map you can't read." }, { "The Night Market", "A night market in a city far from home." } },
-	acx_pet_old = { { "Grey Whiskers", "Your pet has grey whiskers now, and naps all day." }, { "Slow Days", "Your old pet waits by the door, slower than before." }, { "Slow Walks", "Your pet walks slower now. You slow down too." }, { "Sunny Spot", "Your old pet has found the warmest spot in the house again." } },
-	acx_sibgames = { { "Board Game Night", "{sibling} has picked the longest game in the cupboard." }, { "The Rematch", "{sibling} wants a rematch. They've been practising." }, { "Game Night Again", "{sibling} shuffles the cards with a big grin." }, { "The Family Cup", "{sibling} made a paper trophy for tonight's winner." } },
+	acx_pet_old = { { "Gray Whiskers", "Your pet has gray whiskers now, and naps all day." }, { "Slow Days", "Your old pet waits by the door, slower than before." }, { "Slow Walks", "Your pet walks slower now. You slow down too." }, { "Sunny Spot", "Your old pet has found the warmest spot in the house again." } },
+	acx_sibgames = { { "Board Game Night", "{sibling} has picked the longest game in the cupboard." }, { "The Rematch", "{sibling} wants a rematch. They've been practicing." }, { "Game Night Again", "{sibling} shuffles the cards with a big grin." }, { "The Family Cup", "{sibling} made a paper trophy for tonight's winner." } },
 	acx_reunion = { { "The Big Get-Together", "The whole family in one hall, and a lot of food." }, { "Cousins Everywhere", "Name tags, because nobody remembers all the cousins." }, { "The Long Table", "Every chair in the house is at one long table." }, { "Old Photos", "Someone brought a box of old photos. Everyone crowds round." } },
 	acx_fieldtrip = { { "Trip Day", "The permission slips are in. Where is the bus going?" }, { "The Class Trip", "Your teacher holds up three tickets. Pick one." } },
 	acx_exams = { { "Test Week", "A week of tests. Everyone is quiet." }, { "Exam Season", "Exam timetables are up on every wall." }, { "Five Days", "Five tests, five days. The timetable is on the fridge." }, { "Quiet Halls", "Exam week. Even the hallways whisper." } },

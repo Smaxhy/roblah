@@ -694,7 +694,7 @@ return {
 				hint = "Speed check. Catch her hand before the pen touches the paper.",
 				clash = { stat = "speed", foe = "Six steps and a pen", coins = 2, base = 4, coinPower = 3 },
 				win = { relationBond = { kind = "mother", amount = 15 }, sanity = 3, chronicle = "lib_talked_out", log = "You got to the table before the pen touched the paper, and held her wrist with both hands and wouldn't let go. She looked at the invitation, and at you, for a long time. Then she put the pen down and carried you back to bed." },
-				lose = { killRelation = { kind = "mother", fate = "book" }, sanity = -6, setFlags = { "lib_lost_someone" }, quest = "lib_q_book_home", codex = "library_books", schedule = { event = "lib_loved_book", inYears = 4 }, log = "You were two steps from the table when she finished her name. The pen rolled onto the floor. You called for her until a neighbour came and sat with you. She never came back." },
+				lose = { killRelation = { kind = "mother", fate = "book" }, sanity = -6, setFlags = { "lib_lost_someone" }, quest = "lib_q_book_home", codex = "library_books", schedule = { event = "lib_loved_book", inYears = 4 }, log = "You were two steps from the table when she finished her name. The pen rolled onto the floor. You called for her until a neighbor came and sat with you. She never came back." },
 			},
 		},
 	},

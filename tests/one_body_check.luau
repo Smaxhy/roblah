@@ -192,7 +192,7 @@ do
 			recipe(spot .. " " .. kind, l)
 		end
 	end
-	for n, who in lost do bad("a piece nobody modelled", n .. " (" .. who .. ")") end
+	for n, who in lost do bad("a piece nobody modeled", n .. " (" .. who .. ")") end
 	print(string.format("  %d pieces named in the recipes", named))
 end
 

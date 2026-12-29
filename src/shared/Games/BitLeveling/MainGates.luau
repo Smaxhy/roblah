@@ -27,7 +27,7 @@ return {
 	ms_lamps_1 = gate("cavern", "Under The Buttons", { "The Cellar King", "He has found the button drawers", "goblin_warboss", 2.2 }, { "The Long Cellar", { "goblin", "giant_rat" } }, "The Button Store", {
 		enter = { { "Oksun", "Mind the third step! It's always been loose!" }, { "{ally}", "The third step's gone, by the way." } },
 		room = { { "{ally}", "They're throwing buttons. Ow. Good ones, too." } },
-		cleared = { { "{ally}", "Hear that? Something's sorting them. By colour." } },
+		cleared = { { "{ally}", "Hear that? Something's sorting them. By color." } },
 		boss = { { "{boss}", "*a rattle, like ten thousand buttons in a tin*" } },
 		phase = { { "{boss}", "*it tips the whole drawer out on the floor and howls*" } },
 		won = { { "{ally}", "What's that ticking? It's a meter. CLEAR SINCE MARCH? But it's October." } },

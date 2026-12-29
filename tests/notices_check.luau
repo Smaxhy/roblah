@@ -132,9 +132,9 @@ do
 	check(#took == 1 and #took[1].items == 1 and N.stats.cards == 0, "with the results plate up, what you found is on it")
 
 	fresh()
-	N.send({ level = "news", text = "A Gate storm over the harbour." })
+	N.send({ level = "news", text = "A Gate storm over the harbor." })
 	run(5)
-	check(N.stats.cards == 0 and N.unread == 1 and N.log[1].text == "A Gate storm over the harbour.", "news is never on the screen: the page and a dot")
+	check(N.stats.cards == 0 and N.unread == 1 and N.log[1].text == "A Gate storm over the harbor.", "news is never on the screen: the page and a dot")
 	N.read()
 	check(N.unread == 0, "reading the page clears the dot")
 	N.send({ level = "place", key = "p", text = "Downtown" })
@@ -251,7 +251,7 @@ do
 		{ 20, "MANA SURGE", "news" }, { 48, "GATE STORM", "news" }, { 82, "HUNTER'S PATROL", "news" }, { 130, "DUNGEON BREAK", "important" }, { 190, "BIG HUNT", "news" },
 		{ 262, "WORLD BOSS", "important" }, { 330, "MANA SURGE", "news" }, { 402, "RED GATE ALARM", "important" }, { 470, "GATE STORM", "news" }, { 575, "INVASION", "news" },
 	} do
-		at(e[1], "toast", e[2] .. i, SEND({ level = e[3], tone = "danger", key = "live:" .. i, title = e[2], text = "At the harbour." }))
+		at(e[1], "toast", e[2] .. i, SEND({ level = e[3], tone = "danger", key = "live:" .. i, title = e[2], text = "At the harbor." }))
 		at(e[1] + 1, "toast", e[2] .. " announced" .. i, function() end) -- (the same thing, announced a second time by the server)
 		at(e[1] + 100, "result", e[2] .. " over" .. i, SEND({ level = "news", key = "over:" .. i, text = e[2] .. " is over." }))
 	end

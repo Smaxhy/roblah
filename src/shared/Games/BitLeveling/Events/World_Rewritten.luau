@@ -35,7 +35,7 @@ return K.worlds({
 	rw({
 		id = "wl_rwx_job_change", title = "Something Else to Do", weight = 6,
 		when = { minAge = 18, maxAge = 55, career = "none" },
-		text = "The job centre adviser slides you three leaflets: delivery, hospital porter, or a college course in anything you like. You've been out of work since the morning everything seemed to shift, and you can't explain, even to yourself, what you thought you did for a living. She is very patient.",
+		text = "The job center adviser slides you three leaflets: delivery, hospital porter, or a college course in anything you like. You've been out of work since the morning everything seemed to shift, and you can't explain, even to yourself, what you thought you did for a living. She is very patient.",
 		choices = {
 			{ label = "The hospital porter's job", result = { strength = 1, charisma = 1, sanity = 2, log = "You push trolleys and wheelchairs all day, and talk to everyone, and you're good at it in a way you can't account for: you always know where the exits are, and who needs a hand on the stairs." } },
 			{ label = "The college course", result = { intelligence = 2, money = -1, log = "You chose history. You don't know why. You sat in the first lecture with a notebook and the strangest sense of looking for something that should be there and isn't." } },
@@ -66,7 +66,7 @@ return K.worlds({
 	rw({
 		id = "wl_rwx_quick_hands", title = "Quick", weight = 5,
 		when = { minAge = 16, flags = { "class_assassin" } },
-		text = "A glass falls off the café table and you catch it before it's travelled a hand's width, without looking, the coffee still in it. The waiter stares. Your friend stares. You stare at the glass, as surprised as anyone.",
+		text = "A glass falls off the café table and you catch it before it's traveled a hand's width, without looking, the coffee still in it. The waiter stares. Your friend stares. You stare at the glass, as surprised as anyone.",
 		result = { agility = 1, sanity = 1, log = "You laughed it off. On the walk home you tried it with a pebble, tossing it and catching it with your eyes shut, and didn't miss once, and didn't know what to make of that." },
 	}),
 	rw({
@@ -84,7 +84,7 @@ return K.worlds({
 	rw({
 		id = "wl_rwx_puzzle", title = "The Puzzle Book", weight = 5,
 		when = { minAge = 14, flags = { "class_mage" } },
-		text = "On a long train journey you finish a whole book of logic puzzles, the hard ones at the back first, in two hours. The woman opposite has been watching. She's a maths teacher, it turns out, and she wants to know where you learned to see a pattern like that, all at once.",
+		text = "On a long train journey you finish a whole book of logic puzzles, the hard ones at the back first, in two hours. The woman opposite has been watching. She's a math teacher, it turns out, and she wants to know where you learned to see a pattern like that, all at once.",
 		result = { intelligence = 2, sanity = 1, log = "'I don't know,' you said. 'It's as if the answer's warm.' She wrote her number on the inside cover of the puzzle book. 'We need people who think like that,' she said. 'Come and teach on Saturdays.'" },
 	}),
 	rw({
@@ -114,7 +114,7 @@ return K.worlds({
 	rw({
 		id = "wl_rwx_flat_hunt", title = "A Bigger Flat", weight = 4,
 		when = { minAge = 24, maxAge = 50 },
-		text = "You're looking at a bigger flat across town: two bedrooms, a balcony, a park opposite. The estate agent shows off the kitchen, the light, the views. She doesn't mention the basement at all. You realise, halfway round, that you were waiting for her to.",
+		text = "You're looking at a bigger flat across town: two bedrooms, a balcony, a park opposite. The estate agent shows off the kitchen, the light, the views. She doesn't mention the basement at all. You realize, halfway round, that you were waiting for her to.",
 		choices = {
 			{ label = "Take it", requires = { min = { money = 4 } }, result = { money = -4, sanity = 4, log = "You moved in a month later. The basement had bicycles in it and a spider. You stood in it on the first evening for no reason at all, and then went upstairs and slept very well." } },
 			{ label = "Stay where you are", result = { money = 1, sanity = 1, log = "You stayed. Your own flat, with its stuck window and its noisy pipes, felt suddenly very precious." } },
@@ -123,7 +123,7 @@ return K.worlds({
 	rw({
 		id = "wl_rwx_storm", title = "The Storm", weight = 4,
 		when = { minAge = 12 },
-		text = "The worst storm in twenty years: trees down, the power out, the river over its banks in the low streets. The whole neighbourhood is in the community hall with candles, blankets and a camping stove, and you're the one, somehow, who has organised everyone, without anyone deciding you should.",
+		text = "The worst storm in twenty years: trees down, the power out, the river over its banks in the low streets. The whole neighborhood is in the community hall with candles, blankets and a camping stove, and you're the one, somehow, who has organized everyone, without anyone deciding you should.",
 		choices = {
 			{ label = "Keep everyone fed and counted", result = { charisma = 2, willpower = 1, sanity = 2, log = "You made a list of everyone in the hall and checked it every hour, and sent people to knock on the doors of the ones who weren't. By morning everyone was accounted for. The council sent a letter. You've no idea why you were so good at it." } },
 			{ label = "Check on the old people downhill", clash = chk("vitality", 2, 5, 3, "A flooded street at night"),
@@ -149,10 +149,10 @@ return K.worlds({
 	rw({
 		id = "wl_rwx_volunteer", title = "The Volunteer Rota", weight = 4,
 		when = { minAge = 18 },
-		text = "The community centre needs volunteers: the lunch club for the elderly, the after-school club, the Saturday repair café where people bring broken toasters and leave with mended ones. The coordinator has a clipboard and the look of someone who has been let down a lot.",
+		text = "The community center needs volunteers: the lunch club for the elderly, the after-school club, the Saturday repair café where people bring broken toasters and leave with mended ones. The coordinator has a clipboard and the look of someone who has been let down a lot.",
 		choices = {
 			{ label = "The lunch club", result = { charisma = 2, sanity = 3, log = "Every Thursday, forty lunches and forty conversations. One old man told you the same story about a bicycle every single week, and you laughed every time, and meant it every time." } },
-			{ label = "The repair café", result = { intelligence = 2, sanity = 2, log = "You fixed eleven toasters, four lamps and a child's music box. The music box played a tune you didn't recognise and somehow knew all the words to." } },
+			{ label = "The repair café", result = { intelligence = 2, sanity = 2, log = "You fixed eleven toasters, four lamps and a child's music box. The music box played a tune you didn't recognize and somehow knew all the words to." } },
 			{ label = "The after-school club", result = { charisma = 1, sanity = 3, log = "You ran a game in the playground that you made up on the spot: one child stands in the middle with their arms out and the others have to bring them something kind. It's still played there, years later." } },
 		},
 	}),
@@ -195,18 +195,18 @@ return K.worlds({
 	rw({
 		id = "wl_rwx_illness", title = "The Waiting Room", weight = 4,
 		when = { minAge = 45 },
-		text = "A test result that needs another test, and another, and then a waiting room for a whole afternoon with a ticket in your hand and a television showing a cooking programme. Everyone in the room is pretending not to be frightened, and you find you know exactly how to sit with that.",
+		text = "A test result that needs another test, and another, and then a waiting room for a whole afternoon with a ticket in your hand and a television showing a cooking program. Everyone in the room is pretending not to be frightened, and you find you know exactly how to sit with that.",
 		choices = {
 			{ label = "Talk to the person next to you", result = { charisma = 1, sanity = 3, log = "A woman with a crossword who'd been waiting four hours. You did the crossword together. Your results were both good. You still send each other a crossword every Christmas." } },
 			{ label = "Wait it out quietly", clash = chk("willpower", 2, 4, 3, "An afternoon of waiting"),
-				win = { willpower = 2, sanity = 2, log = "It was nothing: a shadow on a scan, and a doctor who apologised for the afternoon. You walked out into the evening and it was the most beautiful evening you'd ever seen." },
+				win = { willpower = 2, sanity = 2, log = "It was nothing: a shadow on a scan, and a doctor who apologized for the afternoon. You walked out into the evening and it was the most beautiful evening you'd ever seen." },
 				lose = { sanity = -3, vitality = -2, log = "It was something, a small something, and a course of treatment, and a long winter. You came through it. The waiting room was the worst part, and you knew it would be." } },
 		},
 	}),
 	rw({
 		id = "wl_rwx_choir", title = "The Choir", weight = 4,
 		when = { minAge = 20 },
-		text = "The neighbourhood choir is short of voices and has put a poster up in the bakery: NO AUDITIONS. NO EXPERIENCE. JUST COME. It rehearses on Wednesdays in the school hall. Your household says you sing in the shower like a goose.",
+		text = "The neighborhood choir is short of voices and has put a poster up in the bakery: NO AUDITIONS. NO EXPERIENCE. JUST COME. It rehearses on Wednesdays in the school hall. Your household says you sing in the shower like a goose.",
 		choices = {
 			{ label = "Go on Wednesday", result = { charisma = 2, sanity = 4, log = "You were a goose among geese, and it was glorious. At the winter concert you sang a song with a two-note refrain that made half the audience go very still, and nobody could say why." } },
 			{ label = "Stay home and sing in the shower", result = { sanity = 1, log = "You sang in the shower. Like a goose. It was still the best part of the day." } },
@@ -216,7 +216,7 @@ return K.worlds({
 		id = "wl_rwx_market", title = "The Sunday Market", weight = 3, cooldown = 6, once = false,
 		when = { minAge = 10 },
 		text = {
-			"The Sunday market by the river: fruit stalls, a man who sharpens knives, a woman selling honey from her own hives, a busker with a battered keyboard, and the smell of hot sugar from the doughnut van.",
+			"The Sunday market by the river: fruit stalls, a man who sharpens knives, a woman selling honey from her own hives, a busker with a battered keyboard, and the smell of hot sugar from the donut van.",
 			"Sunday, and the market by the river is packed: kimchi in tubs, second-hand books, a stall of old maps, children with balloons, and the knife-sharpener shouting his prices like a song.",
 		},
 		result = { sanity = 3, log = {
@@ -257,7 +257,7 @@ return K.worlds({
 		choices = {
 			{ label = "Painting", result = { intelligence = 1, sanity = 4, log = "You painted the sky over the river, again and again, all year, a plain blue sky with nothing in it. The tutor said it was the most unsettling thing in the end-of-year show. You took it as praise." } },
 			{ label = "Swimming", result = { vitality = 2, sanity = 3, log = "You learned to swim at fifty-six. You've never felt so free. You haven't done a backflip. Yet." } },
-			{ label = "A language", result = { intelligence = 2, charisma = 1, log = "You learned enough to order dinner, apologise, and say 'I think I know you from somewhere', which the teacher said was an odd thing to want to say. It came in useful twice." } },
+			{ label = "A language", result = { intelligence = 2, charisma = 1, log = "You learned enough to order dinner, apologize, and say 'I think I know you from somewhere', which the teacher said was an odd thing to want to say. It came in useful twice." } },
 		},
 	}),
 	rw({
@@ -276,15 +276,15 @@ return K.worlds({
 		result = { sanity = 5, log = "The boy who fishes asked you once what the best thing was about being old. You thought about it. 'Nothing happening,' you said. 'Nothing happening, all day, and knowing what that's worth.' He didn't understand. You hope he never has to." },
 	}),
 	rw({
-		id = "wl_rwx_hobby_class", title = "The Self-Defence Class", weight = 3,
+		id = "wl_rwx_hobby_class", title = "The Self-Defense Class", weight = 3,
 		when = { minAge = 16, maxAge = 60 },
-		text = "A friend has dragged you to a self-defence class at the community centre. The instructor, a stocky man with a broken nose, watches you do the first drill and stops the whole class. 'Where did you train?' he asks. You haven't. You've never thrown a punch in your life.",
-		result = { strength = 1, agility = 1, willpower = 1, log = "He made you his assistant by the third week. 'Some people just have it,' he said, 'like they've been somewhere.' You come every Saturday now. You're not sure what you're practising for. It feels like rest." },
+		text = "A friend has dragged you to a self-defense class at the community center. The instructor, a stocky man with a broken nose, watches you do the first drill and stops the whole class. 'Where did you train?' he asks. You haven't. You've never thrown a punch in your life.",
+		result = { strength = 1, agility = 1, willpower = 1, log = "He made you his assistant by the third week. 'Some people just have it,' he said, 'like they've been somewhere.' You come every Saturday now. You're not sure what you're practicing for. It feels like rest." },
 	}),
 	rw({
 		id = "wl_rwx_quiet_year", title = "A Year with Nothing in It", weight = 3,
 		when = { minAge = 30 },
-		text = "You realise, at the end of the year, that nothing much happened in it. No great drama. Work, home, friends, a holiday by the sea, a cold in February, a new recipe, a long summer. An ordinary year. You sit with that for a while.",
+		text = "You realize, at the end of the year, that nothing much happened in it. No great drama. Work, home, friends, a holiday by the sea, a cold in February, a new recipe, a long summer. An ordinary year. You sit with that for a while.",
 		result = { sanity = 5, log = "You wrote it all down in the back of a diary, everything you could remember, every small good thing. It filled four pages. You've done it every year since." },
 	}),
 })

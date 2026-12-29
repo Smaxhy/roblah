@@ -162,18 +162,18 @@ for r = 1, 6 do
 			},
 			{
 				label = "Call it in to the Association hotline",
-				hint = "Location, size, colour. They'll want a reading.",
+				hint = "Location, size, color. They'll want a reading.",
 				hw = "reported",
-				result = { intelligence = 1, log = { "You gave the operator the street, the size and the colour. A measurement team was there in minutes.", "'Is it humming?' asked the operator. You held the phone out. 'Ah,' she said. 'Walk away now, please.'", "You were the forty-first person to ring. They thanked you anyway. They send you a calendar every year.", "You read out the street name and the operator went quiet. 'That's mine,' she said. 'What number are you near?'" } },
+				result = { intelligence = 1, log = { "You gave the operator the street, the size and the color. A measurement team was there in minutes.", "'Is it humming?' asked the operator. You held the phone out. 'Ah,' she said. 'Walk away now, please.'", "You were the forty-first person to ring. They thanked you anyway. They send you a calendar every year.", "You read out the street name and the operator went quiet. 'That's mine,' she said. 'What number are you near?'" } },
 			},
 		} },
 		{ suffix = "_h", choices = {
 			{
-				label = "Show your licence and hold the cordon",
+				label = "Show your license and hold the cordon",
 				hint = "Keep people back until {gAssoc} arrives.",
 				hw = "held",
 				clash = party(check("willpower", r, 1 + r, "Holding a cordon"), r, "city"),
-				win = { charisma = 2, money = share(pay, 0.1), meet = { role = "a measurement technician from the {gRank} Gate in {gCity}", rank = 0, work = "Gate measurement technician", chance = 0.3, bond = { 24, 36 }, age = { 23, 50 } }, log = { "You held the line at the tape until the Association's van pulled up. They thanked you and took your licence number.", "A woman tried to duck under the tape for her shopping. You went and got it for her. That was the bravest thing anyone did all day.", "Two hours, one roll of tape, and a small boy who asked you nineteen questions about Gates. You knew eleven of the answers.", "Nobody got past you. A TV crew tried twice. A pigeon managed it.", "You stood there till your feet went numb, and nothing happened, and that was the whole point of you standing there." } },
+				win = { charisma = 2, money = share(pay, 0.1), meet = { role = "a measurement technician from the {gRank} Gate in {gCity}", rank = 0, work = "Gate measurement technician", chance = 0.3, bond = { 24, 36 }, age = { 23, 50 } }, log = { "You held the line at the tape until the Association's van pulled up. They thanked you and took your license number.", "A woman tried to duck under the tape for her shopping. You went and got it for her. That was the bravest thing anyone did all day.", "Two hours, one roll of tape, and a small boy who asked you nineteen questions about Gates. You knew eleven of the answers.", "Nobody got past you. A TV crew tried twice. A pigeon managed it.", "You stood there till your feet went numb, and nothing happened, and that was the whole point of you standing there." } },
 				lose = { sanity = -3, log = "People pushed past you to get a look. The Association team arrived to a mess, and said so." },
 			},
 			{
@@ -317,7 +317,7 @@ for r = 1, 6 do
 		} },
 		-- your guild bought the licence
 		{ suffix = "_guild", title = "Guild Raid: {gRank} Gate at {gPlace}", choices = {
-			strike("Go in with the strike team", "Your guild bought the licence. The halls first, then the boss room. Your share is by contribution, and so is the best of the drop.", {
+			strike("Go in with the strike team", "Your guild bought the license. The halls first, then the boss room. Your share is by contribution, and so is the best of the drop.", {
 				win = { strength = 2 + math.floor(r / 2), willpower = 1 + math.floor(r / 3), money = share(pay, 1.5), sanity = 1, charisma = 1 + math.floor(FAME[r] / 6), loot = { rank = r, chance = 0.85, shinyBoost = 1.5 }, meet = { role = "a Hunter from the boss room at {gPlace}", hunter = true, rank = { r, hi(r) }, chance = 0.3, bond = { 28, 42 }, age = { 21, 48 } }, log = "You took the boss. The Gate shivered when it died, and an hour later it folded shut behind the collection team. Your name went on the report first." },
 				lose = { vitality = hurt(r, 1), sanity = -7, log = "The boss put you through a wall. The rest of the team finished it while a healer kept you breathing.", cause = "Killed by a Gate's boss" },
 				fled = { sanity = -4, log = "You backed out of the boss room. The team finished it without you, and the share reflected it." },
@@ -327,18 +327,18 @@ for r = 1, 6 do
 		} },
 		-- your own guild: the licence is yours to buy
 		{ suffix = "_own", title = "Gate Licence: {gRank} Gate at {gPlace}", choices = {
-			strike("Buy the licence and lead the raid", string.format("The licence is %s, paid to {gAssoc} whether you clear it or not. Every crystal that comes out is the guild's.", cash(fee)), {
+			strike("Buy the license and lead the raid", string.format("The license is %s, paid to {gAssoc} whether you clear it or not. Every crystal that comes out is the guild's.", cash(fee)), {
 				win = { strength = 2 + math.floor(r / 2), willpower = 1 + math.floor(r / 3), money = haul(pay, fee), sanity = 1, charisma = 1 + math.floor(FAME[r] / 6), loot = { rank = r, chance = 0.85, shinyBoost = 1.5 }, meet = { role = "a Hunter from the boss room at {gPlace}", hunter = true, rank = { r, hi(r) }, chance = 0.3, bond = { 28, 42 }, age = { 21, 48 } }, log = "You took the boss. The Gate shivered when it died, and an hour later it folded shut behind the collection team. Your name went on the report first." },
 				lose = { money = -fee, vitality = hurt(r, 1), sanity = -7, log = "The boss put you through a wall. The rest of the team finished it while a healer kept you breathing.", cause = "Killed by a Gate's boss" },
-				fled = { money = -fee, sanity = -5, log = "You called the retreat. The licence fee is gone, the Gate goes back on the Association's list, and your people are alive." },
+				fled = { money = -fee, sanity = -5, log = "You called the retreat. The license fee is gone, the Gate goes back on the Association's list, and your people are alive." },
 			}),
 			{
 				label = "Buy it; send the strike team without you",
-				hint = string.format("The licence is %s. You run it from the Gate's mouth, on a radio that stops working ten metres in.", cash(fee)),
+				hint = string.format("The license is %s. You run it from the Gate's mouth, on a radio that stops working ten meters in.", cash(fee)),
 				hw = "raided",
 				clash = party(check("charisma", r, r * 2, "A raid you can't see"), r, "raid"),
 				win = { charisma = 2, money = { math.floor(pay[1] * 1.6) - fee, math.floor(pay[2] * 1.6) - fee }, log = { "They came out in four hours with the crates full and nobody carried. You signed the collection receipt with a hand that had finally stopped shaking.", "You waited by the phone and tidied the same shelf three times. They came back loud, and hungry, and all of them." } },
-				lose = { money = -fee, sanity = -6, charisma = -1, log = "They came out early, carrying two of their own, with nothing. The licence was wasted, and you were the one who had sent them." },
+				lose = { money = -fee, sanity = -6, charisma = -1, log = "They came out early, carrying two of their own, with nothing. The license was wasted, and you were the one who had sent them." },
 			},
 			{ label = "Let another guild have it", hint = "{gSkip}", hw = "declined", result = { sanity = 1, log = { "You left it for the auction. Ironvale sent a card to say thank you. It had glitter in it.", "You went home early instead, and nobody knew what to do with you.", "You did the sums again in bed. It still didn't add up. You did them once more.", "Your team had the evening off. One of them learned to juggle.", "You read the printout again over a very good soup, and then you stood the bowl on it.", "You slept badly. Then you slept very well.", "You passed. The desk said it would try the bigger guilds.", "You let it go. The driver had the van running already. He turned it off again, quite slowly.", "You put the printout in the bin. Your vice-master took it out again, and sighed, and put it back.", "Not this one. You kept the money, and slept." } } },
 		} },

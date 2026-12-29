@@ -76,7 +76,7 @@ person({
 	},
 	{
 		title = "Bada's Box",
-		text = "Bada turns up at your desk with a shoebox. Inside: eleven pens, four rubbers, a compass and a glove. 'Mum found my drawer,' he says. 'She says these are other people's.' Three of the pens are yours. One has your name on it in your own writing.",
+		text = "Bada turns up at your desk with a shoebox. Inside: eleven pens, four rubbers, a compass and a glove. 'Mom found my drawer,' he says. 'She says these are other people's.' Three of the pens are yours. One has your name on it in your own writing.",
 		choices = {
 			{ "Take yours and laugh", { sanity = 2, log = "You took your three pens. He looked so relieved you gave him one back. 'On loan,' you said. You both knew what that meant." } },
 			{ "Help him give the rest back", { charisma = 2, sanity = 1, log = "It took all of lunch. Nobody was cross: everyone knew Bada. The glove turned out to be the teacher's. That one, he took back by himself, very slowly." } },
@@ -136,7 +136,7 @@ person({
 	},
 	{
 		title = "Ujin's Notebook",
-		text = "Ujin has filled a whole notebook with drawings of bugs, labelled in three colours. Some older boys have it and are reading it out in silly voices by the bike sheds. Ujin is standing very still with his hands in fists, not crying, which is costing him a lot.",
+		text = "Ujin has filled a whole notebook with drawings of bugs, labeled in three colors. Some older boys have it and are reading it out in silly voices by the bike sheds. Ujin is standing very still with his hands in fists, not crying, which is costing him a lot.",
 		choices = {
 			{ "Walk in and ask for it back", { willpower = 2, vitality = -1, log = "You held your hand out and said nothing. It took a long, long time. One of them gave it back to see what you'd do. You gave it to Ujin and walked off with him, knees like water." } },
 			{ "Tell them the drawings are good", { charisma = 2, log = "'That one's a stag beetle. He drew it from memory. Can you?' It's hard to mock something once somebody's said it's good. They got bored. One of them asked Ujin what a stag beetle eats." } },
@@ -214,11 +214,11 @@ person({
 	},
 	{
 		title = "Your Desk, Her Office",
-		text = "Six years on, Ahyoung has been made head of the department. Your department. Her first act is to ask you into the office with the door shut. She's nervous. 'I've got to pick a deputy,' she says. 'People will say I'm playing favourites.'",
+		text = "Six years on, Ahyoung has been made head of the department. Your department. Her first act is to ask you into the office with the door shut. She's nervous. 'I've got to pick a deputy,' she says. 'People will say I'm playing favorites.'",
 		choices = {
 			{ "'I covered for you once. Not this time.'", { sanity = 3, willpower = 1, money = 2, log = "'Pick whoever's best. If that's me, I'll take it. If it isn't, I'll train them.' She laughed until she had to sit down. 'That form,' she said. 'I've still got it.' It was you. She showed the board her sums." }, requires = { flags = { "amb_ahyoung_cover" } } },
 			{ "Tell her to pick someone else", { charisma = 1, sanity = 1, log = "'I'm better where I am.' You meant it, mostly. She picked a sharp young man from the second floor and sent him to you for training. He writes down your 'um's." } },
-			{ "Say you've earned it", { money = 2, charisma = -1, log = "You had. She gave it to you, and somebody did say 'favourites', and you both worked twice as hard for a year to prove them wrong." } },
+			{ "Say you've earned it", { money = 2, charisma = -1, log = "You had. She gave it to you, and somebody did say 'favorites', and you both worked twice as hard for a year to prove them wrong." } },
 		},
 	},
 })
@@ -281,7 +281,7 @@ person({
 	},
 	{
 		title = "Above and Below", gates = true,
-		text = "The shelter siren, the middle of the night. The stairwell is full of people in coats and pyjamas. Mrs. Sookja is on the second landing with her stick, going down one step at a time, letting everyone push past. She sees you and looks away on purpose.",
+		text = "The shelter siren, the middle of the night. The stairwell is full of people in coats and pajamas. Mrs. Sookja is on the second landing with her stick, going down one step at a time, letting everyone push past. She sees you and looks away on purpose.",
 		choices = {
 			{ "'I owe you a plate. Take my arm.'", { sanity = 3, charisma = 1, log = "'It was too salty,' she said, and took your arm. You went down together, slowly. In the shelter she handed out boiled sweets from her coat like a general giving medals, and saved you two." }, requires = { flags = { "amb_sookja_plate" } } },
 			{ "Carry her bag and walk beside her", { charisma = 2, vitality = -1, log = "She let you take the bag and not the arm. It took eleven minutes to do four floors. In the shelter she told everyone you'd thumped like an ox for years, and patted the seat next to her." } },
@@ -303,10 +303,10 @@ person({
 	},
 	{
 		title = "The Trumpet",
-		text = "Garam is nine and has moved on to the trumpet. The whole building knows. There's a school concert on Friday and a small, serious face at your door: 'Mum's working. Dad's working. It's two songs. You don't have to clap if it's bad.'",
+		text = "Garam is nine and has moved on to the trumpet. The whole building knows. There's a school concert on Friday and a small, serious face at your door: 'Mom's working. Dad's working. It's two songs. You don't have to clap if it's bad.'",
 		choices = {
 			{ "Go, and sit at the front", { sanity = 3, charisma = 1, log = "It was bad. You clapped till your hands hurt. Garam bowed towards you and nobody else, and a teacher asked whose parent you were. 'Downstairs,' you said." } },
-			{ "Say you're busy; listen at the window", { sanity = 1, log = "You heard the practice all week, so you knew every note. On Friday night there was a programme pushed under your door with 'I did it' written on it in felt pen." } },
+			{ "Say you're busy; listen at the window", { sanity = 1, log = "You heard the practice all week, so you knew every note. On Friday night there was a program pushed under your door with 'I did it' written on it in felt pen." } },
 		},
 	},
 	{
@@ -314,7 +314,7 @@ person({
 		text = "Garam is going away to a music school on the coast, on a full scholarship. The flat upstairs is all boxes. You've complained about that trumpet for years, and you find you're standing on the landing with nothing to say and your hands in your pockets.",
 		choices = {
 			{ "Hum the nine notes, wrong note and all", { sanity = 3, charisma = 1, log = "Garam burst out laughing, got the old recorder out of a box and played it back, wrong note and all, on purpose. 'You fixed that,' Garam said. 'I've told everyone at the new school about my first teacher.'" }, requires = { flags = { "amb_garam_note" } } },
-			{ "Ask for one last song", { sanity = 2, log = "On the landing, with the neighbours' doors opening one by one. It wasn't bad any more. It hadn't been bad for years, and you had never noticed the day it changed." } },
+			{ "Ask for one last song", { sanity = 2, log = "On the landing, with the neighbors' doors opening one by one. It wasn't bad any more. It hadn't been bad for years, and you had never noticed the day it changed." } },
 			{ "Carry boxes down to the van", { strength = 1, charisma = 1, log = "You carried eleven boxes and one trumpet case, which you carried as if it had a baby in it. It's very quiet at four o'clock now. You've started humming to fill it." } },
 		},
 	},
@@ -325,10 +325,10 @@ person({
 	when = { { minAge = 17, minYear = 1 }, { minAge = 20, minYear = 3 }, { minAge = 24, minYear = 5 } },
 	{
 		title = "The Delivery Rider",
-		text = "Dokyun next door delivers food on a scooter and keeps the worst hours in the building. He also knows every Gate cordon in the city before the news does: he has to ride round them. Tonight he's on the step with a flat tyre, a cold order and twelve minutes.",
+		text = "Dokyun next door delivers food on a scooter and keeps the worst hours in the building. He also knows every Gate cordon in the city before the news does: he has to ride round them. Tonight he's on the step with a flat tire, a cold order and twelve minutes.",
 		choices = {
 			{ "Lend him your bike", { charisma = 2, setFlags = { "amb_dokyun_bike" }, log = "He was gone before you'd finished the sentence. The bike came back at midnight, cleaned, oiled, with a bag of fried chicken hanging on the handlebar." } },
-			{ "Help him patch the tyre", { intelligence = 1, agility = 1, log = "Nine minutes. He made the drop with one to spare, and came back to show you the tip as if you'd won it together. You more or less had." } },
+			{ "Help him patch the tire", { intelligence = 1, agility = 1, log = "Nine minutes. He made the drop with one to spare, and came back to show you the tip as if you'd won it together. You more or less had." } },
 		},
 	},
 	{
@@ -377,7 +377,7 @@ person({
 	},
 	{
 		title = "A New Bag",
-		text = "The guild has bought new packs, light ones, a famous make, and wants the old ones thrown out. Sebin is in the store room with Grandfather on his knee, the blue canvas gone grey, one strap mended eleven times. He has a pair of scissors and can't do it.",
+		text = "The guild has bought new packs, light ones, a famous make, and wants the old ones thrown out. Sebin is in the store room with Grandfather on his knee, the blue canvas gone gray, one strap mended eleven times. He has a pair of scissors and can't do it.",
 		choices = {
 			{ "Say good morning to Grandfather", { sanity = 3, charisma = 1, log = "'Morning, Grandfather.' Sebin's shoulders came down. You cut the name patches off the old packs together and sewed them onto the new ones. The guild master asked why the new bags had names. Nobody told him." }, requires = { flags = { "amb_sebin_hello" } } },
 			{ "Ask to keep one for the wall", { charisma = 2, log = "Grandfather hangs in the mess hall now, over the door, with a small brass plate. Rookies are told to say good morning to it. Most of them do, in case." } },

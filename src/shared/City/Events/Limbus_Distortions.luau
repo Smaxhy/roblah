@@ -115,7 +115,7 @@ return {
 	{
 		id = "lim_neighbor_lcd",
 		title = "The LCD Takes the Case",
-		text = "Two investigators from Limbus Company's LCD arrive in grey coats, carrying notebooks instead of weapons. OSIR Team, they say: On-site Investigative Reasoning. \"Every Distortion has an Inflection Point,\" the older one tells you. \"The moment it tipped. You know him. Help us find it.\"",
+		text = "Two investigators from Limbus Company's LCD arrive in gray coats, carrying notebooks instead of weapons. OSIR Team, they say: On-site Investigative Reasoning. \"Every Distortion has an Inflection Point,\" the older one tells you. \"The moment it tipped. You know him. Help us find it.\"",
 		weight = 0,
 		when = { world = ERA },
 		codex = "lim_inflection_point",
@@ -173,7 +173,7 @@ return {
 	{
 		id = "lim_location_distortion",
 		title = "The Fourteenth Floor",
-		text = "Your building has thirteen floors. At night, lately, the stairs keep going: a fourteenth floor, then a fifteenth, with doors that open onto rooms from other buildings. A woman in a grey LCD coat is sitting on the stairs with a notebook. \"Ezra, OSIR Team,\" she says. \"This is a Location-type Distortion. The building is the Distortion. I need someone who knows how it used to be.\"",
+		text = "Your building has thirteen floors. At night, lately, the stairs keep going: a fourteenth floor, then a fifteenth, with doors that open onto rooms from other buildings. A woman in a gray LCD coat is sitting on the stairs with a notebook. \"Ezra, OSIR Team,\" she says. \"This is a Location-type Distortion. The building is the Distortion. I need someone who knows how it used to be.\"",
 		weight = 12,
 		once = true,
 		tags = { "distortion", "strange" },

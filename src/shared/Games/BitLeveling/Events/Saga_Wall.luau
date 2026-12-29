@@ -128,8 +128,8 @@ return {
 	}),
 	beat({
 		id = "sg_wall_06",
-		title = "Honours",
-		text = "The city gives you a medal, and the line's commander gives you a choice: retire with full honours and a pension, or another five years. 'Nobody would blame you,' she says. 'Nobody's held it longer.'",
+		title = "Honors",
+		text = "The city gives you a medal, and the line's commander gives you a choice: retire with full honors and a pension, or another five years. 'Nobody would blame you,' she says. 'Nobody's held it longer.'",
 		when = { flags = { "sgw_line" } },
 		choices = {
 			{ label = "Retire", result = { sanity = 8, setFlags = { "fate_the_wall" }, log = "You hung your shield in the locker room. The rookies touch it for luck on the way out." } },
@@ -151,7 +151,7 @@ return {
 			{
 				label = "Hold anyway",
 				clash = { stat = "vitality", foe = "A B-rank Dungeon Break", enemy = "gate_b", coins = 3, base = 20, coinPower = 6, fight = true, fixed = true },
-				win = { willpower = 4, setFlags = { "fate_the_wall" }, log = "You held it. Afterwards you sat down on the kerb and couldn't get up, and you knew. You retired that week, a legend on a cane." },
+				win = { willpower = 4, setFlags = { "fate_the_wall" }, log = "You held it. Afterwards you sat down on the curb and couldn't get up, and you knew. You retired that week, a legend on a cane." },
 				lose = { vitality = { -120, -60 }, setFlags = { "fate_the_wall" }, cause = "Fell holding the gate line", log = "You held until you couldn't. Then the young ones held it for you." },
 			},
 			{ label = "Step back; let your trainees hold it", result = { sanity = 4, setFlags = { "fate_the_wall" }, log = "You stepped back. Three Tankers you'd trained held it without you. That had been the whole point, all along." } },

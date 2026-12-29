@@ -422,7 +422,7 @@ do
 				roleSeen[roles[b] or "?"] = true
 			end
 			if not (roleSeen.attack and roleSeen.defence and roleSeen.movement) then
-				table.insert(bad, s.id .. ": one attack, one defence and one movement branch")
+				table.insert(bad, s.id .. ": one attack, one defense and one movement branch")
 			end
 			if not (tree.boards and tree.boards[s.id]) then
 				table.insert(bad, s.id .. ": no board")
@@ -540,7 +540,7 @@ do
 			starTypes[t] += 1
 		end
 	end
-	check(#odd == 0 and types.attack > 0 and types.defence > 0 and types.movement > 0 and types.ultimate > 0 and starTypes.attack > 0 and starTypes.defence > 0 and starTypes.movement > 0 and starTypes.ultimate > 0, string.format("every move and star is attack, defence, movement or ultimate (moves %d/%d/%d/%d, stars %d/%d/%d/%d)", types.attack, types.defence, types.movement, types.ultimate, starTypes.attack, starTypes.defence, starTypes.movement, starTypes.ultimate), some(odd))
+	check(#odd == 0 and types.attack > 0 and types.defence > 0 and types.movement > 0 and types.ultimate > 0 and starTypes.attack > 0 and starTypes.defence > 0 and starTypes.movement > 0 and starTypes.ultimate > 0, string.format("every move and star is attack, defense, movement or ultimate (moves %d/%d/%d/%d, stars %d/%d/%d/%d)", types.attack, types.defence, types.movement, types.ultimate, starTypes.attack, starTypes.defence, starTypes.movement, starTypes.ultimate), some(odd))
 end
 
 -- 6. the trials

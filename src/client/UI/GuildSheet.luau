@@ -158,7 +158,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end
 		local g = view.guild
 		if not g then
-			Kit.empty(body, if view.applying then "You applied to " .. tostring(view.applying) .. ". Watch for a test or an interview." elseif view.rank then "A guild is a team of Hunters. Pick a logo to see what it pays and what it asks." else "A guild is a team of Hunters. You can look around now, and join with a licence.", 1, { "Look at guilds", function()
+			Kit.empty(body, if view.applying then "You applied to " .. tostring(view.applying) .. ". Watch for a test or an interview." elseif view.rank then "A guild is a team of Hunters. Pick a logo to see what it pays and what it asks." else "A guild is a team of Hunters. You can look around now, and join with a license.", 1, { "Look at guilds", function()
 				m.setTab("directory")
 				current = GuildSheet._dir
 				current()
@@ -197,7 +197,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		Kit.padding(10, 12, 10, 12).Parent = info
 		Kit.list(6).Parent = info
 		Kit.text({ Text = string.format("Your title: <b>%s</b> · pay %s a year · joined in Gate Year %s", tostring(g.title or g.rankName), Format.money(g.salary or 0), tostring(g.joined or "?")), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, LayoutOrder = 1, Parent = info })
-		Kit.text({ Text = if g.strike then "You are on the raid team. Check Alerts for Gates your guild can enter." else "Want to raid? Reach Strike Team rank, or earn favour and ask for a spot.", FontFace = F.uiMedium, TextSize = 12, TextColor3 = if g.strike then GuildUi.GREEN else GuildUi.AMBER, LayoutOrder = 2, Parent = info })
+		Kit.text({ Text = if g.strike then "You are on the raid team. Check Alerts for Gates your guild can enter." else "Want to raid? Reach Strike Team rank, or earn favor and ask for a spot.", FontFace = F.uiMedium, TextSize = 12, TextColor3 = if g.strike then GuildUi.GREEN else GuildUi.AMBER, LayoutOrder = 2, Parent = info })
 		for i, b in { { "FAVOUR", g.favour or 0, color }, { "LOYALTY", g.loyalty or 0, Theme.tint.green } } do
 			local line = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 2 + i, Parent = info })
 			Kit.caps({ Text = b[1], Size = UDim2.new(0, 70, 1, 0), TextSize = 12, Parent = line })
@@ -519,7 +519,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end
 		-- Put the decision before the history on small screens.
 		section(if g.mine then "Your team" elseif g.canApply then "Ready to apply" else "How to join",po())
-		note("Entry rule  ·  "..tostring(if g.entry and g.entry~="" then g.entry else "Hunter licence").."\n"..(if g.test=="interview" then "Interview  ·  Answer questions from the team." else "Test Gate  ·  Complete the team's challenge."),po())
+		note("Entry rule  ·  "..tostring(if g.entry and g.entry~="" then g.entry else "Hunter license").."\n"..(if g.test=="interview" then "Interview  ·  Answer questions from the team." else "Test Gate  ·  Complete the team's challenge."),po())
 		-- getting in
 		local buttons = GuildUi.buttonRow(body, po())
 		if g.mine then

@@ -288,7 +288,7 @@ for _, id in WANT do
 		table.insert(missingD, id)
 	end
 end
-check(#missingD == 0, string.format("all %d districts are there, each with a name, a centre and a size", #WANT), list(missingD))
+check(#missingD == 0, string.format("all %d districts are there, each with a name, a center and a size", #WANT), list(missingD))
 -- the districts tile the city: every block is in exactly one
 local tiles, gaps = 0, {}
 for i = 0, Map.N - 1 do
@@ -424,7 +424,7 @@ for _, d in Map.districts do
 		table.insert(noCentre, d.id)
 	end
 end
-check(#noCentre == 0, "each district gives its name, its centre (centre and center) and its size", list(noCentre))
+check(#noCentre == 0, "each district gives its name, its center (center and center) and its size", list(noCentre))
 check(guilds == #Map.GUILDS and guilds >= 5 and subways >= 4, string.format("%d guild towers and %d subway entrances are landmarks", guilds, subways))
 local guildNames = {}
 for _, g in Map.GUILDS do
@@ -868,7 +868,7 @@ for _, c in Npcs.civilians do
 		c.prevWp, c.wp = c.wp, nxt
 	end
 end
-check(strays == 0, "a walking civilian goes on to a neighbouring point of the walking graph")
+check(strays == 0, "a walking civilian goes on to a neighboring point of the walking graph")
 local danger = Map.marks.plaza
 local refuge = Npcs.refugeFrom(Map.waypoints, danger + V3.new(20, 0, 0), danger)
 check(refuge and (refuge - danger).Magnitude > 110 and (refuge - danger).Magnitude < 400, "people run from a Gate down the streets, well away from it")

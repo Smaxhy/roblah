@@ -184,7 +184,7 @@ function ProgressionMore.extend(P: any, addLink: (any, any) -> ())
 					y = crown.y
 				end
 			end
-			tree.blurb = (tree.blurb or "") .. "  Your subclass has a tree of its own: three branches (attack, defence, movement), and each class upgrade (the S+, SS+ and SSS+ trials) adds two stars to every branch and a crown where they meet."
+			tree.blurb = (tree.blurb or "") .. "  Your subclass has a tree of its own: three branches (attack, defense, movement), and each class upgrade (the S+, SS+ and SSS+ trials) adds two stars to every branch and a crown where they meet."
 		end
 	end
 end

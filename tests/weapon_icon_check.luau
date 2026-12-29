@@ -158,7 +158,7 @@ for _, id in ids do
 		end
 	end
 	if n < PX * PX * 0.04 or count < 6 or math.max(x1 - x0, y1 - y0) < PX * 0.8 then
-		table.insert(bad, string.format("%s: %d pixels, %d colours, %d x %d", id, n, count, x1 - x0, y1 - y0))
+		table.insert(bad, string.format("%s: %d pixels, %d colors, %d x %d", id, n, count, x1 - x0, y1 - y0))
 	end
 	local s = buffer.tostring(b)
 	if prints[s] then

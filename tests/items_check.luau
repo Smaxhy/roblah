@@ -187,14 +187,14 @@ do
 			end
 		end
 	end
-	check(only, "what is only crafted, given or auctioned never drops and isn't on the Jeweller's shelf")
+	check(only, "what is only crafted, given or auctioned never drops and isn't on the Jeweler's shelf")
 	local shop = 0
 	for _, w in W.list do
 		if w.shop and (w.slot == "cape" or w.slot == "feet") then
 			shop += 1
 		end
 	end
-	check(shop >= 12, "the Jeweller can stock capes and boots (" .. shop .. ")")
+	check(shop >= 12, "the Jeweler can stock capes and boots (" .. shop .. ")")
 	-- CRAFT
 	local missing = {}
 	for _, id in W.FROM.craft do

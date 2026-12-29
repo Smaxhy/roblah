@@ -6,7 +6,7 @@
 
 return {
 	-- ── early childhood ──
-	{ id = "lf_first_word", title = "First Word", text = "Your first word wasn't 'mum' or 'dad'. Your family argues about what it was for years.", weight = 6, once = true, group = "first_moment", when = { minAge = 1, maxAge = 2 }, result = { intelligence = 1, charisma = 1, log = "Your first word became a family legend." } },
+	{ id = "lf_first_word", title = "First Word", text = "Your first word wasn't 'mom' or 'dad'. Your family argues about what it was for years.", weight = 6, once = true, group = "first_moment", when = { minAge = 1, maxAge = 2 }, result = { intelligence = 1, charisma = 1, log = "Your first word became a family legend." } },
 	{ id = "lf_daycare", title = "The Daycare Fight", text = "A bigger kid at daycare took the red crayon. Every day. Today you want the red crayon.", weight = 6, when = { minAge = 3, maxAge = 6 },
 		choices = {
 			{ label = "Take it back", clash = { stat = "strength", foe = "The crayon thief", coins = 1, base = 2, coinPower = 2 }, win = { strength = 1, willpower = 1, log = "You took it back. Nobody took your crayons again." }, lose = { sanity = -2, log = "You ended up crying and the teacher gave you the blue one." } },
@@ -30,7 +30,7 @@ return {
 		} },
 	{ id = "lf_parent_late", title = "The Night Dad Was Late", text = "There was a Dungeon Break across the city and your father didn't come home from work. Your mother has had the TV on for hours.", weight = 5, once = true, when = { minAge = 5, maxAge = 12, minYear = 1, hasRelation = "father" },
 		choices = {
-			{ label = "Wait up with her", result = { willpower = 2, sanity = -3, log = "He walked in at three in the morning, grey with dust. His bus had been stopped behind a cordon. Your mother didn't let go of him for a long time." } },
+			{ label = "Wait up with her", result = { willpower = 2, sanity = -3, log = "He walked in at three in the morning, gray with dust. His bus had been stopped behind a cordon. Your mother didn't let go of him for a long time." } },
 			{ label = "Go to bed like she says", result = { sanity = -2, log = "You lay awake listening until you heard the door." } },
 		} },
 	{ id = "lf_school_first", title = "First Day of School", text = "A new building, a new uniform, thirty new faces.", weight = 7, once = true, when = { minAge = 6, maxAge = 7 },
@@ -64,7 +64,7 @@ return {
 		} },
 	{ id = "lf_hunter_kid", title = "A Hunter's Kid", text = "A kid in your class has a parent who's a Hunter. They act like it makes them one too.", weight = 5, once = true, when = { minAge = 8, maxAge = 14, minYear = 3 },
 		choices = {
-			{ label = "Get them to tell stories", result = { intelligence = 1, addRelation = { kind = "friend", bond = 45, age = { 8, 14 } }, codex = { "lore_classes" }, log = "Their mum was a Tanker. They knew everything about raid formations, or said they did." } },
+			{ label = "Get them to tell stories", result = { intelligence = 1, addRelation = { kind = "friend", bond = 45, age = { 8, 14 } }, codex = { "lore_classes" }, log = "Their mom was a Tanker. They knew everything about raid formations, or said they did." } },
 			{ label = "Tell them they're not special", clash = { stat = "charisma", foe = "A Hunter's kid with something to prove", coins = 1, base = 4, coinPower = 2 }, win = { charisma = 1, log = "The class laughed with you. They went quiet for a week." }, lose = { sanity = -2, log = "The class laughed at you instead." } },
 		} },
 	{ id = "lf_phone", title = "Your First Phone", text = "Your parents gave you a phone, mostly so the Gate alerts reach you.", weight = 6, once = true, when = { minAge = 9, maxAge = 13, minYear = 0 }, result = { intelligence = 1, log = "The first alert came three days later. It was for a Gate six districts away. You read it four times." } },
@@ -72,10 +72,10 @@ return {
 	-- ── the teen years ──
 	{ id = "tn_club", title = "Clubs", text = "Every student has to join a club this year.", weight = 7, once = true, when = { minAge = 13, maxAge = 15 },
 		choices = {
-			{ label = "Athletics", result = { agility = 2, vitality = 1, log = "You were made for the 400 metres." } },
+			{ label = "Athletics", result = { agility = 2, vitality = 1, log = "You were made for the 400 meters." } },
 			{ label = "Judo", result = { strength = 2, willpower = 1, log = "You spent a year being thrown on a mat and loved every minute." } },
 			{ label = "Science", result = { intelligence = 3, log = "You built a mana detector out of a radio. It didn't work. It was still the best project in the year." } },
-			{ label = "Broadcasting", result = { charisma = 3, log = "You read the school news every morning. People started recognising your voice." } },
+			{ label = "Broadcasting", result = { charisma = 3, log = "You read the school news every morning. People started recognizing your voice." } },
 		} },
 	{ id = "tn_awaken_friend", title = "Your Friend Awakened", text = "Your best friend didn't come to school for a week. When they came back, they could lift the teacher's desk with one hand. They're an E-rank, they say, and they're leaving school to work.", weight = 5, once = true, when = { minAge = 14, maxAge = 19, minYear = 0, hasRelation = "friend" },
 		choices = {
@@ -98,9 +98,9 @@ return {
 			{ label = "Queue for three hours", result = { sanity = 3, log = "They signed your notebook and asked what you wanted to be. You said 'you', and they laughed, but nicely." } },
 			{ label = "Skip it", result = { log = "Your friends showed you the photos." } },
 		} },
-	{ id = "tn_rumour_test", title = "The Awakening Rumour", text = "Someone at school swears you can make yourself awaken if you stand close enough to a Gate. Some kids are planning to sneak through a cordon on Saturday.", weight = 5, once = true, tags = { "danger" }, when = { minAge = 13, maxAge = 17, minYear = 1 },
+	{ id = "tn_rumour_test", title = "The Awakening Rumor", text = "Someone at school swears you can make yourself awaken if you stand close enough to a Gate. Some kids are planning to sneak through a cordon on Saturday.", weight = 5, once = true, tags = { "danger" }, when = { minAge = 13, maxAge = 17, minYear = 1 },
 		choices = {
-			{ label = "Go with them", clash = { stat = "luck", foe = "A Gate cordon at night", coins = 2, base = 7, coinPower = 3, fixed = true }, win = { willpower = 2, sanity = -3, log = "A patrol officer caught you a hundred metres from the tape and drove you all home. Nobody awakened. (It doesn't work like that.)" }, lose = { vitality = { -20, -8 }, sanity = -6, log = "Something was already out of the Gate. You were lucky it was small.", cause = "Killed sneaking through a Gate cordon" } },
+			{ label = "Go with them", clash = { stat = "luck", foe = "A Gate cordon at night", coins = 2, base = 7, coinPower = 3, fixed = true }, win = { willpower = 2, sanity = -3, log = "A patrol officer caught you a hundred meters from the tape and drove you all home. Nobody awakened. (It doesn't work like that.)" }, lose = { vitality = { -20, -8 }, sanity = -6, log = "Something was already out of the Gate. You were lucky it was small.", cause = "Killed sneaking through a Gate cordon" } },
 			{ label = "Tell them it doesn't work like that", result = { intelligence = 1, codex = { "lore_awakening" }, log = "Nobody listened. They didn't get past the police either." } },
 		} },
 	{ id = "tn_first_heartbreak", title = "Drifting Apart", text = "You and your oldest friend don't sit together any more. Nobody decided it. It just happened.", weight = 4, once = true, when = { minAge = 14, maxAge = 18, hasRelation = "friend" },
@@ -108,7 +108,7 @@ return {
 			{ label = "Try to fix it", clash = { stat = "charisma", foe = "Growing up", coins = 1, base = 4, coinPower = 2 }, win = { charisma = 2, relationBond = { kind = "friend", amount = 15 }, log = "You bought them tteokbokki after school, like when you were ten. It helped." }, lose = { sanity = -2, log = "It was awkward. You both pretended it wasn't." } },
 			{ label = "Let it go", result = { willpower = 1, sanity = -1, log = "People change." } },
 		} },
-	{ id = "tn_gate_alert_class", title = "Lockdown", text = "The school's Gate siren goes off for real in the middle of maths. A Gate opened two streets away.", weight = 5, once = true, tags = { "danger" }, when = { minAge = 12, maxAge = 18, minYear = 1 },
+	{ id = "tn_gate_alert_class", title = "Lockdown", text = "The school's Gate siren goes off for real in the middle of math. A Gate opened two streets away.", weight = 5, once = true, tags = { "danger" }, when = { minAge = 12, maxAge = 18, minYear = 1 },
 		choices = {
 			{ label = "Help the teacher keep everyone calm", result = { charisma = 2, willpower = 1, sanity = -1, log = "You led the counting song like you were five again. People laughed. It helped." } },
 			{ label = "Watch from the window", result = { sanity = -2, codex = { "lore_rights" }, log = "You saw the Association van arrive, then a guild's truck, then four Hunters walk into it like it was a shop. Forty minutes later it closed." } },

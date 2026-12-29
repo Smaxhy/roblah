@@ -219,7 +219,7 @@ do
 	check(count == 108 and #bad == 0, string.format("every class has three lines of gear sets, a whole set at every rank, E to S (%d sets), that build", count), first(bad))
 	check(#budget == 0, string.format("every gear set stays under %d triangles, hair and body and all (worst %s, %d)", BUDGET, worstId, worstShown), first(budget))
 	check(#glow == 0, "A and S sets have a lit piece", first(glow))
-	check(#grow == 0, "each class's gear grows from E to S (S is modelled with more)", first(grow))
+	check(#grow == 0, "each class's gear grows from E to S (S is modeled with more)", first(grow))
 	check(#same == 0, "no two of a class's sets are the same pieces recoloured", first(same))
 end
 
@@ -263,7 +263,7 @@ do
 		local share = if s then lit / s.nv else 0
 		if share < 0.04 or share > 0.75 then table.insert(tint, string.format("%s: %d%% of it", m.id, share * 100)) end
 	end
-	check(#tint == 0 and plain ~= nil, "dyed tips, streaks and the rest each colour some of the hair, not all", first(tint))
+	check(#tint == 0 and plain ~= nil, "dyed tips, streaks and the rest each color some of the hair, not all", first(tint))
 end
 
 -- ── 4. the sets resolve ──
@@ -371,7 +371,7 @@ do
 		local c = R6Rig.presence(cls.id, 6)
 		local want = Looks.find("CLASSES", cls.id).color
 		if math.abs(c.R * 255 - want[1]) > 2 or math.abs(c.G * 255 - want[2]) > 2 then
-			table.insert(bad, cls.id .. "'s aura isn't its colour")
+			table.insert(bad, cls.id .. "'s aura isn't its color")
 		end
 	end
 	if not glowFace(R6Rig.build({ top = "tee", eyeGlow = "blue" }, { weapon = false })) then
@@ -387,7 +387,7 @@ do
 			table.insert(bad, case[3] .. " shows a rank")
 		end
 	end
-	check(#bad == 0, "the rank shows: the aura grows E to S in the class's colour, wisps from B, sparks at S; the eyes glow only when the look asks; plain, civilians and the unawakened show none", first(bad))
+	check(#bad == 0, "the rank shows: the aura grows E to S in the class's color, wisps from B, sparks at S; the eyes glow only when the look asks; plain, civilians and the unawakened show none", first(bad))
 end
 
 -- ── 6. the effects ──
@@ -509,7 +509,7 @@ do
 	if final.parts ~= 0 or final.highlights ~= 0 or final.live ~= 0 or final.watched ~= 0 then
 		table.insert(bad, "something was left after forgetting the Hunters")
 	end
-	check(#bad == 0, "every effect plays (charge, runes, afterimages, dust, splashes, flinch, level-up, awakening, guard, trails, the low pulse), honours Full / Lite / Off, and cleans up", first(bad))
+	check(#bad == 0, "every effect plays (charge, runes, afterimages, dust, splashes, flinch, level-up, awakening, guard, trails, the low pulse), honors Full / Lite / Off, and cleans up", first(bad))
 end
 
 -- ── 7. stances and swings ──
@@ -780,7 +780,7 @@ do
 			table.insert(drawn, a.id .. " puts nothing on")
 		end
 	end
-	check(#drawn == 0, "every accessory shows (a modelled piece of its own, or a piece of the wardrobe), a second ring or bracer on the left", first(drawn))
+	check(#drawn == 0, "every accessory shows (a modeled piece of its own, or a piece of the wardrobe), a second ring or bracer on the left", first(drawn))
 
 	-- six at once on the heaviest gear set stays inside the budget (parts with no kit, triangles
 	-- with it)
@@ -913,7 +913,7 @@ do
 	MeshLibrary.setKit(nil)
 	check(#bad == 0, string.format("no hand, fist, nose or ear on any character: no such part, no hand_*, face_nose, body_head or ear mesh (%d rigs, with the kit and without)", rigs), first(bad))
 	check(#heads == 0, "the Head is the classic round Roblox head (a SpecialMesh Head), with the kit and without", first(heads))
-	check(#faces == 0, "the face is modelled pieces welded to the head (no SurfaceGui: a viewport shows it)", first(faces))
+	check(#faces == 0, "the face is modeled pieces welded to the head (no SurfaceGui: a viewport shows it)", first(faces))
 	local unused = {}
 	for _, r in MeshLibrary.ROLES do
 		-- (a monster's hand_beast is a monster's; a person has none)
@@ -977,7 +977,7 @@ do
 				for _, k in { "iris", "iris2" } do
 					local p = has[k]
 					if not p or not (if glow ~= "none" then p.Material == roblox.Enum.Material.Neon else near(p.Color, eyeRgb)) then
-						table.insert(missing, label .. ": its " .. k .. " isn't there in its colour")
+						table.insert(missing, label .. ": its " .. k .. " isn't there in its color")
 					end
 				end
 				if not has.white or not has.dark or brows ~= 2 or mouth < 1 then
@@ -994,7 +994,7 @@ do
 			end
 		end
 	end
-	check(#missing == 0, string.format("every expression draws its eyes (a white, an iris in the eye's colour, a pupil, two lights, the lashes, a brow) and its mouth, in three eye colours and glowing (%d faces)", exprs), first(missing))
+	check(#missing == 0, string.format("every expression draws its eyes (a white, an iris in the eye's color, a pupil, two lights, the lashes, a brow) and its mouth, in three eye colors and glowing (%d faces)", exprs), first(missing))
 	check(#same == 0, "no two expressions are drawn the same", first(same))
 	do
 		-- every shape of eyes, mouth, brow and mark is its own model, and each eye takes its own colour

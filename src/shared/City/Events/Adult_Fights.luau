@@ -409,7 +409,7 @@ return {
 		id = "ad_f_seven_tail",
 		title = "The Man Who Follows",
 		art = "alley",
-		text = "The same man in grey glasses has been two shops behind you for nine days. He's very good. You only noticed because he buys the same bread as you every day, and bins it.",
+		text = "The same man in gray glasses has been two shops behind you for nine days. He's very good. You only noticed because he buys the same bread as you every day, and bins it.",
 		weight = 8,
 		once = true,
 		when = { minAge = 20, maxAge = 40, flags = { "knows_fixers" } },

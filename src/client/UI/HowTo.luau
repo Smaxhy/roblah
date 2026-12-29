@@ -49,7 +49,7 @@ HowTo.CARDS = {
 		plate(row, 2, "+1 YEAR", { color = C.accentHi, ink = C.panel, size = 17, height = 42 })
 		plate(row, 3, "AGE 12")
 	end },
-	{ icon = "tab.ranks", scene = "hunter_plaza", title = "Get your licence", text = "At 12 you get your Hunter licence: a rank from E to S, and a class.", show = function(row)
+	{ icon = "tab.ranks", scene = "hunter_plaza", title = "Get your license", text = "At 12 you get your Hunter licence: a rank from E to S, and a class.", show = function(row)
 		for i, letter in Theme.rankLetters do
 			if i <= 6 then
 				local tone = Theme.rankColor(letter)

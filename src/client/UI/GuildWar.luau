@@ -354,7 +354,7 @@ function GuildWar.onPush(parent: Instance, _call: any, payload: any, toast: any)
 				table.insert(bits, "a quarter of the prize: you weren't at the war")
 			end
 			if o.favour and o.favour ~= 0 then
-				table.insert(bits, string.format("%+d favour", o.favour))
+				table.insert(bits, string.format("%+d favor", o.favour))
 			end
 			if o.gateRights then
 				table.insert(bits, "Gate rights in their district this season")

@@ -167,7 +167,7 @@ local PLAYS: { [string]: any } = {
 		name = "In the form", like = "cataclysm", dmg = 1.6, timing = "press", ask = "aim",
 		def = { heals = false },
 		forms = {
-			skyline = { like = "slash", timing = "again", def = { range = 26, width = 3.5, radius = 8.5, presses = 3, window = 2.6 }, words = "Your blade grows three storeys long. It falls on the street in front of you. Press again: it sweeps everything round you. Press again: you jump, and come down with all of it." },
+			skyline = { like = "slash", timing = "again", def = { range = 26, width = 3.5, radius = 8.5, presses = 3, window = 2.6 }, words = "Your blade grows three floors long. It falls on the street in front of you. Press again: it sweeps everything round you. Press again: you jump, and come down with all of it." },
 			skydown = { timing = "lasts", ask = "steer", def = { range = 45, radius = 4.5, duration = 4, tick = 0.25 }, words = "A pillar of light comes down where you aim, and follows your aim for four seconds. Walk it over them. When it ends it bursts." },
 			doors = { like = "dash", timing = "press", ask = "aim", def = { range = 18, radius = 2.6, count = 9 }, words = "Nine cuts, each on a different foe near you, faster than they can turn round. Nothing touches you till the ninth, and that one is for the foe you aimed at." },
 			stand = { like = "ward", timing = "lasts", ask = "read", def = { radius = 7.5, duration = 5 }, words = "Plant your feet. Everything near is dragged to you and has to hit you, and little of it gets through. After five seconds all of it goes back at once: more, the more they hit you." },

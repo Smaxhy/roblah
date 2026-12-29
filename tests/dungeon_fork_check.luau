@@ -220,7 +220,7 @@ for _, t in DB.Types.list do
 			end
 			local d = side.entryDoor
 			if not d or math.abs(d.Color.R - K.color.R) > 0.02 and d.Material == roblox.Enum.Material.Neon then
-				wrong("its door isn't in its colour")
+				wrong("its door isn't in its color")
 			end
 			if (side.event == "vault") ~= (key == "vault") or key == "rest" and side.event ~= "rest" or key == "rescue" and not side.cageSpot or key == "vault" and #(side.chestSpots or {}) < Forks.chests(rank) then
 				wrong("what is in there isn't what it says: " .. tostring(side.event))

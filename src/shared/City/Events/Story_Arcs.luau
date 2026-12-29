@@ -1075,7 +1075,7 @@ return {
 				result = {
 					sanity = 6,
 					setFlags = { "ar_wt_end_vesna" },
-					log = "You tied it to his fastest bird. Next morning Vesna came up the stairs in a grey W Corp coat, and sat with him until the light went.",
+					log = "You tied it to his fastest bird. Next morning Vesna came up the stairs in a gray W Corp coat, and sat with him until the light went.",
 				},
 			},
 			{

@@ -726,7 +726,7 @@ do
 			got = true
 		end
 	end
-	check(got and jrc.heir == nil, "the heirloom arrives on licence day")
+	check(got and jrc.heir == nil, "the heirloom arrives on license day")
 	-- a perk not unlocked can't be chosen; the house's tier caps how many
 	local ok = L.choose(sim, data, { perks = { "perk_lucky_star", "perk_hunter_blood" } })
 	check(ok and #L.chosenPerks(lg, h.renown) == 1 and L.chosenPerks(lg, h.renown)[1] == "perk_hunter_blood", "only unlocked perks, and only as many as the tier allows")

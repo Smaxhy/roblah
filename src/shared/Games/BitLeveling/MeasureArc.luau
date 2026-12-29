@@ -64,7 +64,7 @@ M.gates = {
 	measure_1 = gate("measure_1", "The Number Over Your Head", TRIAL, {
 		enter = {
 			{ who = "Warden Seo", line = "I had my hand on that orb when I was twelve, {you}. It never looked at me." },
-			{ who = "Warden Seo", line = "This isn't the exam centre. It's what the exam centre is folded round. Go slowly." },
+			{ who = "Warden Seo", line = "This isn't the exam center. It's what the exam center is folded round. Go slowly." },
 		},
 		cleared = {
 			[1] = { { who = "Warden Seo", line = "Those numbers are children. Every one of them is somebody it read." } },

@@ -28,7 +28,7 @@ return K.worlds({
 	{
 		id = "wl_ab_monsoon", title = "Monsoon Gates", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 10, minYear = 2, district = "mumbai" },
-		text = "Monsoon, and the streets are knee-deep, and a Gate has opened in the middle of a flooded crossing, turning slowly in the water like a whirlpool in a whirlpool. The neighbourhood has done this before. Shopkeepers are passing children hand to hand over the water to the upper floors.",
+		text = "Monsoon, and the streets are knee-deep, and a Gate has opened in the middle of a flooded crossing, turning slowly in the water like a whirlpool in a whirlpool. The neighborhood has done this before. Shopkeepers are passing children hand to hand over the water to the upper floors.",
 		choices = {
 			{ label = "Join the human chain", result = { strength = 1, charisma = 2, sanity = 2, log = "You passed eleven children and a goat up the chain. The goat was the hardest. The Monsoon Guild's raid team waded in an hour later to a round of applause from every balcony." } },
 			{ label = "Help the chai seller keep his stall dry", result = { charisma = 1, sanity = 2, log = "He kept serving the whole time, from an upper step, for free, to anyone who'd been in the water. 'Monsoon and Gates,' he said, 'and still people want chai.'" } },
@@ -41,7 +41,7 @@ return K.worlds({
 		codex = "lx_orgs_abroad_guilds",
 		choices = {
 			{ label = "Sit with the grandmothers", result = { charisma = 2, sanity = 2, log = "They gave the drill a six. The brigade's commander heard, came over, and asked what would make it a seven. 'Smile,' said the eldest. He didn't. They gave him a seven anyway." } },
-			{ label = "Watch how they move", result = { agility = 1, intelligence = 1, log = "Every one of them knew where every other one was without looking. You'd never seen anything like it. You practised walking like that down your own lane for a week, and walked into a bicycle." } },
+			{ label = "Watch how they move", result = { agility = 1, intelligence = 1, log = "Every one of them knew where every other one was without looking. You'd never seen anything like it. You practiced walking like that down your own lane for a week, and walked into a bicycle." } },
 		},
 	},
 	{
@@ -70,7 +70,7 @@ return K.worlds({
 		when = { minAge = 20, minYear = 4, min = { money = 8 } },
 		text = "You take a holiday somewhere with hardly any Gates: a small country, a mountain town, a hotel with no shelter floor at all. The locals are friendly and curious. Every single one of them, when they hear where you're from, asks the same question: 'Is it true? Is it really like that?'",
 		choices = {
-			{ label = "Tell them honestly", result = { money = -3, sanity = 6, charisma = 1, log = "You told them about the sirens and the vans and the night markets, and they listened, appalled and fascinated. On the last night you realised you'd slept nine hours every night for a week, and that you missed home anyway." } },
+			{ label = "Tell them honestly", result = { money = -3, sanity = 6, charisma = 1, log = "You told them about the sirens and the vans and the night markets, and they listened, appalled and fascinated. On the last night you realized you'd slept nine hours every night for a week, and that you missed home anyway." } },
 			{ label = "Talk about anything else", result = { money = -3, sanity = 7, log = "You talked about food, weather and football for a fortnight and didn't once look up at the sky. It was the most restful thing you've ever done." } },
 		},
 	},
@@ -81,7 +81,7 @@ return K.worlds({
 		codex = "lx_history_dragon",
 		choices = {
 			{ label = "Teach the youngest some words", result = { charisma = 2, intelligence = 1, log = "You started with 'hello', 'thank you' and 'tteokbokki'. By autumn the youngest was correcting your English. They still send you a card every New Year." } },
-			{ label = "Ask the parents what it was like", result = { willpower = 1, sanity = -1, log = "The father told you, quietly, about the sky that day. Then he said, 'We were lucky. We had somewhere to go.' He said it twice, as if he'd been practising." } },
+			{ label = "Ask the parents what it was like", result = { willpower = 1, sanity = -1, log = "The father told you, quietly, about the sky that day. Then he said, 'We were lucky. We had somewhere to go.' He said it twice, as if he'd been practicing." } },
 		},
 	},
 	{
@@ -110,7 +110,7 @@ return K.worlds({
 	{
 		id = "wl_ab_jeju_news_abroad", title = "Jeju on the Radio", weight = 6, once = true, era = "canon", tags = { "people" },
 		when = { minAge = 8, minYear = 6, maxYear = 6, district = { "tokyo", "us_west", "new_york", "beijing", "mumbai" } },
-		text = "The radio says an island in South Korea has fallen to a Dungeon Break and is being evacuated. The newsreader mispronounces its name. A map comes up on the screen at the café: a small island, very far away, coloured red.",
+		text = "The radio says an island in South Korea has fallen to a Dungeon Break and is being evacuated. The newsreader mispronounces its name. A map comes up on the screen at the café: a small island, very far away, colored red.",
 		codex = "lx_history_jeju",
 		choices = {
 			{ label = "Find a way to donate", result = { charisma = 1, money = -1, sanity = 1, log = "There was a donation drive at the Korean grocery on the corner. The owner's sister lived on the island. She'd got out. He cried when he told you, and then charged you for the kimchi anyway, which you respected." } },
@@ -130,10 +130,10 @@ return K.worlds({
 	{
 		id = "wl_ab_tokyo_blankets", title = "Blankets for Tokyo", weight = 6, once = true, era = "canon", tags = { "people" },
 		when = { minAge = 8, minYear = 11, maxYear = 11, notDistrict = "tokyo" },
-		text = "After the giants in Tokyo, a donation drive has filled the community hall: blankets, tins, baby formula, torches, all being packed into boxes addressed in two languages. The grandmothers of the neighbourhood have taken over the tape guns and are packing the boxes fastest.",
+		text = "After the giants in Tokyo, a donation drive has filled the community hall: blankets, tins, baby formula, torches, all being packed into boxes addressed in two languages. The grandmothers of the neighborhood have taken over the tape guns and are packing the boxes fastest.",
 		codex = "lx_history_tokyo",
 		choices = {
-			{ label = "Pack boxes all weekend", result = { charisma = 1, sanity = 3, log = "Two hundred and forty boxes. An old man next to you wrote 'from your neighbours' on every one of his, in careful Japanese he'd learned from a phrasebook that morning." } },
+			{ label = "Pack boxes all weekend", result = { charisma = 1, sanity = 3, log = "Two hundred and forty boxes. An old man next to you wrote 'from your neighbors' on every one of his, in careful Japanese he'd learned from a phrasebook that morning." } },
 			{ label = "Give what you can", result = { money = -1, sanity = 2, log = "You gave money and a box of torches. The torches, you heard later, went to a shelter in Shinjuku. You like to think about them, lit." } },
 		},
 	},

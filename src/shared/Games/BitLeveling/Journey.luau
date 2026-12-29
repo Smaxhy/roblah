@@ -433,7 +433,7 @@ function Journey.opens(q: any, ctx: any): (boolean, string?)
 		return false, "Once you awaken"
 	end
 	if o.licensed and ctx.licensed == 0 then
-		return false, "Once you hold a licence"
+		return false, "Once you hold a license"
 	end
 	if o.reawakened and ctx.reawakened == 0 then
 		return false, "Only for the very few measured twice"
@@ -532,10 +532,10 @@ function Journey.rewardLines(sim: any, life: any, r: any): { any }
 		table.insert(out, { kind = "renown", text = string.format("+%d house renown", r.houseRep) })
 	end
 	if r.favour then
-		table.insert(out, { kind = "favour", text = string.format("+%d guild favour", r.favour) })
+		table.insert(out, { kind = "favour", text = string.format("+%d guild favor", r.favour) })
 	end
 	if r.favourTheme then
-		table.insert(out, { kind = "favour", text = "Guild favour (more if it's your guild's specialty)" })
+		table.insert(out, { kind = "favour", text = "Guild favor (more if it's your guild's specialty)" })
 	end
 	if r.mats then
 		local t = {}
@@ -655,7 +655,7 @@ function Journey.give(sim: any, life: any, r: any, report: any, pick: number?, l
 			n += if g and g.specialty and table.find(g.specialty, r.favourTheme) then 6 else 2
 		end
 		gd.favour = math.clamp((gd.favour or 0) + n, 0, 100)
-		table.insert(lines, string.format("+%d favour with your guild.", n))
+		table.insert(lines, string.format("+%d favor with your guild.", n))
 	end
 	if r.perk and D.PERKS[r.perk] then
 		jr.perks[r.perk] = true
@@ -708,7 +708,7 @@ function Journey.check(sim: any, life: any, report: any)
 	if life.flags.lg_guild_letter and life.gd and life.gd.guild and not jr.c.letter then
 		jr.c.letter = true
 		life.gd.favour = math.clamp((life.gd.favour or 0) + 15, 0, 100)
-		sim:push(life, report, { kind = "system", tone = "good", text = "The letter your family wrote for you reaches the guild master's desk. (+15 favour)" })
+		sim:push(life, report, { kind = "system", tone = "good", text = "The letter your family wrote for you reaches the guild master's desk. (+15 favor)" })
 	end
 	-- an heirloom waits for the licence (Legacy.luau puts it here at birth)
 	if jr.heir and life.flags.licensed then
@@ -716,7 +716,7 @@ function Journey.check(sim: any, life: any, report: any)
 		local extra = {}
 		if giveWeapon(sim, life, base, st, extra) then
 			local w = Weapons and Weapons.byId[base]
-			sim:push(life, report, { kind = "event", title = "An Heirloom", text = string.format("The day your licence arrives, so does a long box from the family. Inside: the %s, wrapped in your house's colours.", if w then w.name else base) })
+			sim:push(life, report, { kind = "event", title = "An Heirloom", text = string.format("The day your license arrives, so does a long box from the family. Inside: the %s, wrapped in your house's colors.", if w then w.name else base) })
 			for _, e in extra do
 				sim:push(life, report, e)
 			end

@@ -42,7 +42,7 @@ M.UNLOCKS = {
 	{ level = 3, text = "Your Move slot (E) opens." },
 	{ level = 5, text = "Your Power slot (R) opens." },
 	{ level = 8, text = "Your Guard slot (T) opens, and B-tier moves." },
-	{ level = 12, text = "Your Ultimate (G) opens. With a licence you can choose a subclass." },
+	{ level = 12, text = "Your Ultimate (G) opens. With a license you can choose a subclass." },
 	{ level = 15, text = "A power to keep for life: pick one of three." },
 	{ level = 16, text = "S-tier moves open, for those whose rank allows them." },
 	{ level = 20, text = "A beast of your own to ride in the city: press V, or MOUNT on a phone. (A Mage flies instead, from Level 250.)" },

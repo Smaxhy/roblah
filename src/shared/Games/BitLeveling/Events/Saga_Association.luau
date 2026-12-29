@@ -158,7 +158,7 @@ return {
 	beat({
 		id = "sg_assoc_06w",
 		title = "The Hearing",
-		text = "The ring is broken: eleven licences revoked, a branch manager in custody, a guild officer facing charges. The hearing wants your testimony in public. Their lawyers will be there. So will the cameras.",
+		text = "The ring is broken: eleven licenses revoked, a branch manager in custody, a guild officer facing charges. The hearing wants your testimony in public. Their lawyers will be there. So will the cameras.",
 		when = { flags = { "sga_on", "sga_broken" } },
 		choices = {
 			{
@@ -181,7 +181,7 @@ return {
 				label = "Keep digging",
 				clash = { stat = "intelligence", foe = "People who know where you sleep", coins = 3, base = 12, coinPower = 4 },
 				win = { intelligence = 3, willpower = 3, setFlags = { "sga_broken" }, schedule = { event = "sg_assoc_06w", inYears = 1 }, log = "You found the last account. The Surveillance Team made the arrests the same night." },
-				lose = { vitality = { -30, -12 }, sanity = -8, schedule = { event = "sg_assoc_07", inYears = 1 }, cause = "Killed by the crime ring they were investigating", log = "They came back, and this time you were home. A neighbour heard and called it in. The ring scattered before it could be caught." },
+				lose = { vitality = { -30, -12 }, sanity = -8, schedule = { event = "sg_assoc_07", inYears = 1 }, cause = "Killed by the crime ring they were investigating", log = "They came back, and this time you were home. A neighbor heard and called it in. The ring scattered before it could be caught." },
 			},
 			{ label = "Ask for protection and keep going", result = { sanity = -4, setFlags = { "sga_broken" }, schedule = { event = "sg_assoc_06w", inYears = 1 }, log = "The Surveillance Team put an agent in your stairwell for a year. The case went slower, and it went." } },
 			{ label = "Let it go", result = { sanity = -8, setFlags = { "sga_dropped" }, log = "You transferred to a branch in another city. The ring went on without you." } },

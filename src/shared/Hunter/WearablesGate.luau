@@ -63,7 +63,7 @@ More.SETS = {
 			{ "head", "Beekeeper's Veiled Hat", { "vit", "hp" }, "You can see out. They can't get in. One has.", "x_bee_hat" },
 			{ "hands", "Beekeeper's Long Gloves", { "str", "vit" }, "Honey to the elbows, and none of it on you.", "x_bee_gloves" },
 			{ "waist", "Beekeeper's Smoker", { "mp", "hp" }, "Two puffs and everyone calms down. It works on Hunters too.", "x_smoker" },
-			{ "back", "The Travelling Hive", { "vit", "lck", "hp" }, "Forty thousand of them, and they all know your name.", "x_hive_box" },
+			{ "back", "The Traveling Hive", { "vit", "lck", "hp" }, "Forty thousand of them, and they all know your name.", "x_hive_box" },
 			{ "neck", "Jar of the Good Honey", { "hp", "regen" }, "Not for sale. Not for sharing. Well, a spoonful.", "x_honey_jar" },
 		}),
 	set("night_post", "The Night Post", 3, "rare", "any", { 70, 100, 190 }, { "papergarden", "subway", "mirror", "street", "library" }, "night_post",
@@ -116,7 +116,7 @@ More.SETS = {
 		{ wear = { agility = 6 } }, { heads = 4, live = { speed = 0.05 } }, {
 			{ "face", "The Smile on a Hinge", { "agi", "critDmg" }, "It says your lines a little before you do.", "x_puppet_face" },
 			{ "hands", "Five Strings Each", { "agi", "crit" }, "Pull the first and something waves. Don't pull the fifth.", "x_string_gloves" },
-			{ "back", "The Smallest Theatre", { "agi", "crit", "critDmg" }, "The curtain is up. Somebody small is taking a bow, and it's for you.", "x_small_theatre" },
+			{ "back", "The Smallest Theater", { "agi", "crit", "critDmg" }, "The curtain is up. Somebody small is taking a bow, and it's for you.", "x_small_theatre" },
 			{ "neck", "The Player's Ruff", { "cha", "agi" }, "A hundred folds, and you have to iron every one.", "x_stage_ruff" },
 			{ "feet", "Shoes That Curl at the End", { "agi", "lck" }, "The bell only rings when you want it to.", "x_curl_shoes" },
 		}),
@@ -234,7 +234,7 @@ More.BODY = {
 		{ "chest", "All That Shone", "x_magpie_rig", "critMult", "A watch, a spoon, a bell, an earring. It chimes when you hide." },
 		{ "legs", "A Nest With No Eggs", "x_magpie_nest", "speed", "Three things in it. None of them will hatch." },
 	} },
-	{ "bulls_yoke", "The Bull's Yoke", "More damage with a weapon in your hand.", 4, "rare", "fighter", { "str", "vit" }, "dmg", { 104, 60, 42 }, { 255, 196, 86 }, "He pulled the plough for a year. Then he pulled the barn.", { "colosseum", "warcamp", "burrows" }, { execute = 0.04 }, {
+	{ "bulls_yoke", "The Bull's Yoke", "More damage with a weapon in your hand.", 4, "rare", "fighter", { "str", "vit" }, "dmg", { 104, 60, 42 }, { 255, 196, 86 }, "He pulled the plow for a year. Then he pulled the barn.", { "colosseum", "warcamp", "burrows" }, { execute = 0.04 }, {
 		{ "shoulders", "A Horn on Either Side", "x_bull_pads", "dmg", "Doors are the first thing you'll have to learn again." },
 		{ "arms", "The Ring Nobody Led Him By", "x_bull_band", "critMult", "Three people tried. It's in very good condition." },
 		{ "chest", "The Yoke and the Bell", "x_bull_yoke", "dmg", "The bell is so they know where you are. It never helped them." },

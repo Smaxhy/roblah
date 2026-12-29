@@ -122,7 +122,7 @@ Rig.run("world_travel_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ju
 	t.wait(1)
 	check(D.of(jun.p) ~= nil, "(Jun is in a Gate)")
 	local rj = jun.call("hwWorldTravel", { to = dest.id })
-	check(rj and rj.ok == false and string.find(tostring(rj.error), "Gate", 1, true), "no travelling out of a Gate", rj and rj.error)
+	check(rj and rj.ok == false and string.find(tostring(rj.error), "Gate", 1, true), "no traveling out of a Gate", rj and rj.error)
 
 	print("4. a city that is its own place")
 	t.wait(W.TRAVEL.cooldown + 1)

@@ -47,8 +47,8 @@ return {
 		cooldown = 6,
 		tags = { "danger" },
 		when = { minAge = 80, min = { strength = 110 } },
-		text = "Word has got round that the oldest fighter in the District is still the best one. A Grade 3 with a fresh licence and something to prove has turned up at your door with two friends to watch. He bows, which is more than most of them do.",
-		scene = { set = "street", title = "The Oldest Fighter", line = "With respect. I need to know if it's true.", other = { name = "A Grade 3 with a fresh licence", role = "nineteen, and certain", pose = "fight" } },
+		text = "Word has got round that the oldest fighter in the District is still the best one. A Grade 3 with a fresh license and something to prove has turned up at your door with two friends to watch. He bows, which is more than most of them do.",
+		scene = { set = "street", title = "The Oldest Fighter", line = "With respect. I need to know if it's true.", other = { name = "A Grade 3 with a fresh license", role = "nineteen, and certain", pose = "fight" } },
 		choices = {
 			{ label = "Show him", clash = { stat = "strength", foe = "A Grade 3 who heard about you", fight = true, coins = 4, base = 10, coinPower = 5, fixed = true }, win = { renown = 25, limitBreak = { strength = 5 }, sanity = 4, log = "It took four seconds. You helped him up, and told him what he'd done wrong, and he wrote it down. His friends stopped laughing at the second second." }, lose = { health = { -24, -12 }, renown = 5, log = "He won, barely, and stood over you looking more frightened than proud. \"It was true,\" he said. \"Most of it.\"" } },
 			{ label = "Teach him instead", result = { mind = 3, charisma = 2, sanity = 4, log = "You talked him out of it, and then into a lesson. He comes back on Sundays now. He's going to be very good." } },
@@ -90,7 +90,7 @@ return {
 		weight = 8,
 		once = true,
 		when = { minAge = 85 },
-		text = "A young Fixer knocks, holding a letter in a hand you recognise, from someone you taught decades ago. \"She said you'd know what I'm doing wrong,\" the young Fixer says. \"She said you taught her what she taught me. She said you'd want to see how it came out.\"",
+		text = "A young Fixer knocks, holding a letter in a hand you recognize, from someone you taught decades ago. \"She said you'd know what I'm doing wrong,\" the young Fixer says. \"She said you taught her what she taught me. She said you'd want to see how it came out.\"",
 		choices = {
 			{ label = "Watch them fight", result = { mind = 3, sanity = 6, log = "They fought like you, two people removed: the same feet, the same breath before the swing, and one bad habit you'd forgotten you had. You fixed it. You'd forgotten how good that feels." } },
 			{ label = "Send a letter back", result = { charisma = 2, sanity = 4, log = "You wrote three pages back to your old student. They wrote back nine. You're writing to each other every month now, which neither of you expected." } },

@@ -164,7 +164,7 @@ Rig.run("island_grey_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	end
 	check(films(hana.p, m0, "grey") == 1 and films(ari.p, m0, "grey") == 1, "everyone sees the film")
 	check(safe(hana) and safe(jun) and safe(ari), "and nobody can be hurt while it runs")
-	check(run.root:GetAttribute("Grey") == true and W.state == "out", "then it is grey")
+	check(run.root:GetAttribute("Grey") == true and W.state == "out", "then it is gray")
 	local before = W.untilT
 	t.wait(5)
 	check(W.untilT - before > 4, "its clock waits for the film", W.untilT - before)

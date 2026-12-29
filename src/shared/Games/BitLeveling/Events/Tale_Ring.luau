@@ -58,7 +58,7 @@ return {
 		play = { kind = "clock", seconds = 11, late = 3, line = "It rings six times. Then she gives up." },
 		choices = {
 			{ label = "Answer it", result = { money = -1, sanity = 2, willpower = 1, log = "'I'm on the floor,' said Mrs. Im. 'I didn't know who to ring. Is it raining?' You kept her talking till the ambulance men came in through her window. You missed your taxi, your train, and most of Wednesday.", page = "Mrs. Im rang on a Wednesday, from the floor. You answered.", setFlags = { "tl_ring_saved" }, schedule = { event = "tl_ring_3", inYears = 1 } } },
-			{ label = "Text her. 'Ring you tonight!'", result = { sanity = -2, log = "She doesn't have the kind of phone that gets texts. You remembered that at four in the afternoon. You ran. A neighbour had found her at noon.", page = "Mrs. Im rang on a Wednesday. You sent a text.", setFlags = { "tl_ring_late" }, schedule = { event = "tl_ring_3", inYears = 1 } } },
+			{ label = "Text her. 'Ring you tonight!'", result = { sanity = -2, log = "She doesn't have the kind of phone that gets texts. You remembered that at four in the afternoon. You ran. A neighbor had found her at noon.", page = "Mrs. Im rang on a Wednesday. You sent a text.", setFlags = { "tl_ring_late" }, schedule = { event = "tl_ring_3", inYears = 1 } } },
 			{ label = "Let it ring", result = { sanity = -4, log = "Five. Six. Then it stopped. You stood there with one shoe on. The next Sunday, at ten past seven, nothing rang at all.", page = "Mrs. Im rang on a Wednesday, six times. You let it ring.", setFlags = { "tl_ring_late" }, schedule = { event = "tl_ring_3", inYears = 1 } } },
 		},
 	}),

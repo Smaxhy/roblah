@@ -52,7 +52,7 @@ local SAVED = {
 	{ what = "a schoolkid in the wrong uniform", kid = true },
 	{ what = "a bus driver who wouldn't leave the bus" },
 	{ what = "a nurse on her day off" },
-	{ what = "a man carrying his neighbour's cat" },
+	{ what = "a man carrying his neighbor's cat" },
 	{ what = "a baker with flour on both hands" },
 	{ what = "a delivery rider who had stopped to help" },
 	{ what = "a woman in a wedding coat, late for her sister" },
@@ -60,7 +60,7 @@ local SAVED = {
 	{ what = "a student with all of her books" },
 	{ what = "a busker who saved the guitar first" },
 }
-local LEFT = { "a brother", "a father", "a best friend", "a sister", "a neighbour" }
+local LEFT = { "a brother", "a father", "a best friend", "a sister", "a neighbor" }
 
 local NUM = { "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve" }
 function Memory.ago(years: number): string

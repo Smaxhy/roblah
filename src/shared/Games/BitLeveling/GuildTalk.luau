@@ -51,7 +51,7 @@ Talk.OURS = {
 }
 Talk.GUESTS = {
 	"You're not one of ours. Yet.", "Look around. The table is for members, the soup is for everybody.", "We take people who come back when they say they will.",
-	"You hold a licence? Then talk to the master.", "Mind the step. Everybody trips on it once.", "If you go into one of our Gates, pay the fee and come out alive. Both, please.",
+	"You hold a license? Then talk to the master.", "Mind the step. Everybody trips on it once.", "If you go into one of our Gates, pay the fee and come out alive. Both, please.",
 	"The banner is older than I am.", "Quiet day. I like quiet days.",
 }
 

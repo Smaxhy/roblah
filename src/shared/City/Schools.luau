@@ -28,7 +28,7 @@ return {
 	seven = { name = "Seven fencing", style = "rupture", org = "the Seven Association", careers = { "seven" }, desc = "An investigator's swordwork. Find where they're weak, mark it, and keep coming back to it." },
 	devyat = { name = "Devyat' courier arts", style = "rupture", org = "the Devyat' Association", careers = { "devyat" }, desc = "The parcel arrives on time. The Courier Trunk opens a way through whatever stands in front of it." },
 	shi = { name = "Shi blade arts", style = "poise", org = "the Shi Association", careers = { "shi" }, desc = "Quiet work. One breath, one cut, taken at the moment it can't miss." },
-	cinq = { name = "Cinq duelling form", style = "poise", org = "the Cinq Association", careers = { "cinq" }, desc = "Duels by the book: the declaration, the stance, and one clean exchange in front of witnesses." },
+	cinq = { name = "Cinq dueling form", style = "poise", org = "the Cinq Association", careers = { "cinq" }, desc = "Duels by the book: the declaration, the stance, and one clean exchange in front of witnesses." },
 	dieci = { name = "Dieci key arts", style = "sinking", org = "the Dieci Association", careers = { "dieci" }, desc = "Fists and keys. Dieci spends what it knows, and what it spends lands on the other side's mind." },
 	oufi = { name = "Öufi enforcement", style = "tremor", org = "the Öufi Association", careers = { "oufi" }, desc = "A contract is read out, agreed, and kept. Öufi teaches what happens, clause by clause, when it isn't." },
 

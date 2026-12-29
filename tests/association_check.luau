@@ -99,7 +99,7 @@ Rig.run("association_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun
 		local lv = sim:view(hana.life)
 		check(lv.estate and lv.estate.assoc and lv.estate.assoc.tier == "Registered" and lv.estate.assoc.tax == 20, "the profile carries the standing (view.estate.assoc)")
 		local civ = sim:newLife({ seed = 99, difficulty = "normal" })
-		check(sim:view(civ).estate == nil, "a life with no licence and nothing owned has none")
+		check(sim:view(civ).estate == nil, "a life with no license and nothing owned has none")
 	end
 
 	print("3. the HQ in the city")
@@ -233,7 +233,7 @@ Rig.run("association_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun
 				fn(inst, "lost")
 			end
 		end
-		check(ja.suspendedTo == jun.life.age + 1 and A.blocked(jun.life) ~= nil and jun.life.flags.assoc_suspended, "three strikes: the licence is suspended for a year")
+		check(ja.suspendedTo == jun.life.age + 1 and A.blocked(jun.life) ~= nil and jun.life.flags.assoc_suspended, "three strikes: the license is suspended for a year")
 		local r = jun.call("hwWork", { op = "take", id = "anything" })
 		check(r and r.ok == false and string.find(tostring(r.error), "suspended", 1, true), "the missions board won't give a suspended Hunter a job", r and r.error)
 		r = jun.call("hwWork", { op = "view" })
@@ -305,12 +305,12 @@ Rig.run("association_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun
 		A.state(due).renewedAge = 20
 		m0 = due.money
 		A.year(sim, due, sim.newReport(), Assets.fx(due))
-		check(due.money == m0 - A.renewFee(sim, due, A.branchOf(sim, due)) and A.state(due).renewedAge == 30, "a licence is renewed every ten years, for a fee")
+		check(due.money == m0 - A.renewFee(sim, due, A.branchOf(sim, due)) and A.state(due).renewedAge == 30, "a license is renewed every ten years, for a fee")
 		local broke = hunter(0, 30)
 		A.state(broke).renewedAge = 20
 		broke.money = 0
 		A.year(sim, broke, sim.newReport(), Assets.fx(broke))
-		check(A.state(broke).lapsed == true and A.blocked(broke) ~= nil and broke.flags.assoc_lapsed, "with no money for it the licence lapses, and the Association won't deal with you")
+		check(A.state(broke).lapsed == true and A.blocked(broke) ~= nil and broke.flags.assoc_lapsed, "with no money for it the license lapses, and the Association won't deal with you")
 		broke.money = 50
 		check(A.renew(sim, broke, A.branchOf(sim, broke)) ~= nil and A.blocked(broke) == nil, "until it's renewed at the desk")
 		-- unpaid fines

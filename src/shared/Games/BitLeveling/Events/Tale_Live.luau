@@ -89,19 +89,19 @@ return {
 			kind = "talk", who = T.who("Minu", "On the television", 20, MINU_, { hair = 9244021842, build = "athletic", top = "hoodie", topColor = "teal" }), start = { { "tl_live_swim", "swim" }, { "tl_live_minu", "minu" }, { "tl_live_owned", "owned" }, "secret" },
 			nodes = {
 				swim = { say = "'Eat your dinner, and learn to swim.' I was furious! I wanted to hear about swords. So I learned to swim. It's forty-one people now, out of the river.", mood = "grin", replies = {
-					{ "(Ring the programme.)", ends = 1 },
+					{ "(Ring the program.)", ends = 1 },
 					{ "(Turn it up.)", ends = 2 },
 				} },
 				minu = { say = "'Be Minu.' I said, 'Who's that?' and everybody laughed. It was a real question. It's taken me thirteen years. I make kites. I'm really, really good at kites.", mood = "smile", replies = {
-					{ "(Ring the programme.)", ends = 1 },
+					{ "(Ring the program.)", ends = 1 },
 					{ "(Turn it up.)", ends = 2 },
 				} },
 				owned = { say = "'Jump first. Think later.' I nearly fell off a roof. Then the same Hunter sat right here and said, 'I was wrong.' I'd never heard a grown-up say it. I say it all day now. I'm a teacher.", mood = "smile", replies = {
-					{ "(Ring the programme.)", ends = 1 },
+					{ "(Ring the program.)", ends = 1 },
 					{ "(Turn it up.)", ends = 2 },
 				} },
 				secret = { say = "I can't tell you what it was. I promised. But if you're eight, and you've got a curtain on: look first. Look twice. All right? I've got a whole box of slings here.", mood = "resolute", replies = {
-					{ "(Ring the programme, and say it.)", ends = 3 },
+					{ "(Ring the program, and say it.)", ends = 3 },
 					{ "(Turn it off.)", ends = 4 },
 				} },
 			},

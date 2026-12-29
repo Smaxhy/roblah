@@ -30,7 +30,7 @@ local FORMS = { "hunter_e", "hunter_d", "hunter_c", "hunter_b", "hunter_a", "hun
 
 local ODDS = "Rank Day odds: E 27%, D 26%, C 24.5%, B 21%, A 1%, S 0.5%. One child in 250, the orb can't read at all."
 
-local OPENING = "Rank Day. Every twelve-year-old in {gCity} lines up at the Association's exam centre. You put your hand on the orb, a ball of glass as big as a car tyre."
+local OPENING = "Rank Day. Every twelve-year-old in {gCity} lines up at the Association's exam center. You put your hand on the orb, a ball of glass as big as a car tire."
 
 local REVEAL = {
 	E = "A faint glow, low in the glass. 'E-rank,' says the tester, kindly. {gClass}. Most of the hall got the same. Most Hunters ever have.",
@@ -45,7 +45,7 @@ local REVEAL = {
 -- hassle"): every way home from Rank Day but one has the licence in it. "Not now" is a real
 -- answer too; GET MY LICENCE then waits on the life screen (Engine/HunterWorld.getLicence).
 local FREE = "Free. No exam. Gates and the city open to you. "
-local TAKE = { E = "Take my Hunter licence", D = "Take my Hunter licence", C = "Take my Hunter licence", B = "Take my Hunter licence", A = "Take my Hunter licence", S = "Take my licence and wave" }
+local TAKE = { E = "Take my Hunter license", D = "Take my Hunter license", C = "Take my Hunter license", B = "Take my Hunter license", A = "Take my Hunter license", S = "Take my license and wave" }
 
 local FLAVOUR = {
 	E = { label = "Ask how Hunters get stronger", result = { willpower = 2, log = "The tester smiles. 'Gates, training, years. Some E-ranks get called back for a re-assessment. Not many. Some.'" } },
@@ -65,7 +65,7 @@ for i, L in RANKS do
 		setFlags = { "awakened", "licensed" },
 		clearFlags = { "hw_on_aw_rankday_" .. L, "unregistered" },
 		codex = { "lore_rank_day", "lore_ranks", "lore_classes", "lore_kha" },
-		log = "Your licence says {gRank}, {gClass}, archetype {gArch}. The photo is terrible. You're a Hunter.",
+		log = "Your license says {gRank}, {gClass}, archetype {gArch}. The photo is terrible. You're a Hunter.",
 	}
 	local later = {
 		form = FORMS[i],
@@ -100,8 +100,8 @@ for i, L in RANKS do
 				hint = FREE .. ODDS,
 				result = main,
 			},
-			{ label = FLAVOUR[L].label, hint = "Your licence comes with it.", result = extra },
-			{ label = "Not now", hint = "No licence yet. GET MY LICENCE stays on your life screen.", result = later },
+			{ label = FLAVOUR[L].label, hint = "Your license comes with it.", result = extra },
+			{ label = "Not now", hint = "No license yet. GET MY LICENSE stays on your life screen.", result = later },
 		},
 	})
 end
@@ -110,7 +110,7 @@ end
 table.insert(cards, {
 	id = "aw_leveler",
 	title = "Rank Day: The Orb Can't Read You",
-	text = "Rank Day, at the exam centre in {gCity}. The orb lights: E. Then it keeps climbing, past A, past S, until the screen shows only question marks and the orb rings like a bell. They write E on your card, the last number it could hold, and under it: UNBOUNDED. A Leveler. No voice, no messages, just you.",
+	text = "Rank Day, at the exam center in {gCity}. The orb lights: E. Then it keeps climbing, past A, past S, until the screen shows only question marks and the orb rings like a bell. They write E on your card, the last number it could hold, and under it: UNBOUNDED. A Leveler. No voice, no messages, just you.",
 	weight = 0,
 	art = "hunter_plaza",
 	rare = true,
@@ -119,18 +119,18 @@ table.insert(cards, {
 	choices = {
 		{
 			label = "Keep it quiet",
-			hint = "Your licence comes with it. Re-tested as you grow, all the way to S; no level ceiling.",
-			result = { form = "hunter_e", setFlags = { "awakened", "licensed", "leveler_quiet" }, clearFlags = { "hw_on_aw_leveler", "unregistered" }, willpower = 2, codex = { "lore_kha", "lore_rank_day", "lore_leveler", "lore_ranks", "lore_classes" }, log = "Your licence says E. The note under it says UNBOUNDED. You fold the note very small and keep it in your shoe." },
+			hint = "Your license comes with it. Re-tested as you grow, all the way to S; no level ceiling.",
+			result = { form = "hunter_e", setFlags = { "awakened", "licensed", "leveler_quiet" }, clearFlags = { "hw_on_aw_leveler", "unregistered" }, willpower = 2, codex = { "lore_kha", "lore_rank_day", "lore_leveler", "lore_ranks", "lore_classes" }, log = "Your license says E. The note under it says UNBOUNDED. You fold the note very small and keep it in your shoe." },
 		},
 		{
 			label = "Tell your family everything",
-			hint = "Your licence comes with it. One child in 250, re-tested every year, all the way to S.",
+			hint = "Your license comes with it. One child in 250, re-tested every year, all the way to S.",
 			result = { form = "hunter_e", setFlags = { "awakened", "licensed", "leveler_told" }, clearFlags = { "hw_on_aw_leveler", "unregistered" }, charisma = 2, codex = { "lore_kha", "lore_rank_day", "lore_leveler", "lore_ranks", "lore_classes" }, log = "Your family reads the note four times. Then your grandmother puts it on the fridge, under the best magnet." },
 		},
 		{
 			label = "Not now",
-			hint = "No licence yet. GET MY LICENCE stays on your life screen.",
-			result = { form = "hunter_e", setFlags = { "awakened", "unregistered", "leveler_quiet", "rd_licence_offered" }, clearFlags = { "hw_on_aw_leveler" }, willpower = 1, codex = { "lore_rank_day", "lore_leveler", "lore_ranks", "lore_classes" }, log = "You left the licence on the desk and kept the note. UNBOUNDED. You read it again on the bus, and again at home." },
+			hint = "No license yet. GET MY LICENSE stays on your life screen.",
+			result = { form = "hunter_e", setFlags = { "awakened", "unregistered", "leveler_quiet", "rd_licence_offered" }, clearFlags = { "hw_on_aw_leveler" }, willpower = 1, codex = { "lore_rank_day", "lore_leveler", "lore_ranks", "lore_classes" }, log = "You left the license on the desk and kept the note. UNBOUNDED. You read it again on the bus, and again at home." },
 		},
 	},
 })
@@ -198,15 +198,15 @@ table.insert(cards, {
 -- (Engine/HunterWorld.awakening); the button on the life screen doesn't wait for it. ──
 table.insert(cards, {
 	id = "rd_licence",
-	title = "Licence Day",
-	text = "An envelope from the Association: your Hunter licence, printed and waiting for a yes. No exam, no fee. With it you can walk into Gates, join a guild and be paid. Without it, you're a Hunter on paper only, and that's allowed too.",
+	title = "License Day",
+	text = "An envelope from the Association: your Hunter license, printed and waiting for a yes. No exam, no fee. With it you can walk into Gates, join a guild and be paid. Without it, you're a Hunter on paper only, and that's allowed too.",
 	weight = 0,
 	art = "hunter_plaza",
 	when = { notFlags = { "licensed" } },
 	tags = { "awakening", "rankday" },
 	choices = {
-		{ label = "Get my licence", hint = "Gates, guilds and pay. Danger too.", result = { setFlags = { "licensed" }, clearFlags = { "unregistered" }, codex = { "lore_kha" }, log = "You signed your name and that was that: licensed. The card is heavier than it looks." } },
-		{ label = "Not yet", hint = "GET MY LICENCE stays on your life screen.", result = { willpower = 1, log = "You put the envelope in a drawer. The Gates aren't going anywhere." } },
+		{ label = "Get my license", hint = "Gates, guilds and pay. Danger too.", result = { setFlags = { "licensed" }, clearFlags = { "unregistered" }, codex = { "lore_kha" }, log = "You signed your name and that was that: licensed. The card is heavier than it looks." } },
+		{ label = "Not yet", hint = "GET MY LICENSE stays on your life screen.", result = { willpower = 1, log = "You put the envelope in a drawer. The Gates aren't going anywhere." } },
 	},
 })
 
@@ -253,7 +253,7 @@ for i, L in RANKS do
 			title = if RankExams.defs[L] then L .. "-rank: the exam" else "Re-assessment: {gRank}",
 			text = if RankExams.defs[L]
 				then "A letter from the Association. {gRaids} Gates, and numbers {gTrueRank} can't explain: they want to measure you again. " .. WAY[L]
-				else "A letter from the Association. Your Gate record ({gRaids} raids) and your numbers have grown past {gTrueRank}, and they want to measure you again. Back at the exam centre, the same kind of orb. This time the light climbs higher than it did on Rank Day: {gRank}.",
+				else "A letter from the Association. Your Gate record ({gRaids} raids) and your numbers have grown past {gTrueRank}, and they want to measure you again. Back at the exam center, the same kind of orb. This time the light climbs higher than it did on Rank Day: {gRank}.",
 			weight = 0,
 			art = "hunter_plaza",
 			when = { flags = { "hw_on_aw_reassess_" .. L } },

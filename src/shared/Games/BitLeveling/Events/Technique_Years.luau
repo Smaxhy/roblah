@@ -32,7 +32,7 @@ return T.cards({
 		-- (tq_woke: the year after the card about the age they awakened at, Technique_Awakening.luau,
 		-- so a new Hunter's first year isn't two of these at once)
 		when = { flags = { "licensed", "tq_woke" }, notFlags = { "tq_y1" } },
-		text = "Your first licence renewal comes with a morning in the refresher yard with Senior Instructor Mangil Ryu, a retired B-rank with a whistle and a bad shoulder. He stops at you. 'Everybody gets one thing from me in their first year,' he says. 'It isn't a spell. It's a habit. Pick.'",
+		text = "Your first license renewal comes with a morning in the refresher yard with Senior Instructor Mangil Ryu, a retired B-rank with a whistle and a bad shoulder. He stops at you. 'Everybody gets one thing from me in their first year,' he says. 'It isn't a spell. It's a habit. Pick.'",
 		choices = {
 			{ label = "The breathing", hint = "Learn Breath Count.", result = teach("breath_count", { sanity = 2, setFlags = { "tq_y1" }, schedule = nxt("tq_year_3", 2), log = "Four in, four out, until the yard went quiet inside your head. 'Before every Gate,' he said. 'You'll forget. Then one day you won't, and that'll be the day it matters.'" }) },
 			{ label = "The second breath, mid-fight", hint = "Learn Second Wind.", result = teach("second_wind", { vitality = 3, setFlags = { "tq_y1" }, schedule = nxt("tq_year_3", 2), log = "He had you sprint the yard until you saw spots, then made you breathe once, properly, and go again. The second sprint was faster. 'There's always one more in there,' he said. 'Finding it is the whole job.'" }) },
@@ -43,7 +43,7 @@ return T.cards({
 	},
 	-- ── year 3 ──
 	{
-		id = "tq_year_3", title = "Three Years on the Licence", weight = 0, once = true,
+		id = "tq_year_3", title = "Three Years on the License", weight = 0, once = true,
 		when = { flags = { "licensed", "tq_y1" }, notFlags = { "tq_y3" } },
 		text = "Third renewal. Mangil Ryu looks at your card, then at you, as if checking the two still match. 'Three years. Good. Most of what gets a Hunter in the first three is going in. After that it's getting out.' He points across the yard, where somebody has painted a door on the far wall.",
 		choices = {
@@ -70,7 +70,7 @@ return T.cards({
 	{
 		id = "tq_year_10", title = "Ten Years", weight = 0, once = true,
 		when = { flags = { "licensed", "tq_y6" }, notFlags = { "tq_y10" } },
-		text = "Ten years on the licence, and Mangil Ryu takes you for noodles instead of the yard. 'Ten years,' he says. 'Whatever your card says, you know exactly how much you've got. Most people never find out. I'm going to show you how to spend all of it at once.'",
+		text = "Ten years on the license, and Mangil Ryu takes you for noodles instead of the yard. 'Ten years,' he says. 'Whatever your card says, you know exactly how much you've got. Most people never find out. I'm going to show you how to spend all of it at once.'",
 		choices = {
 			{ label = "Learn to spend all of it", hint = "Learn Everything You've Got: an ultimate, whatever your rank.", result = teach("everything_youve_got", { willpower = 2, setFlags = { "tq_y10" }, schedule = nxt("tq_year_15", 5), log = "It took the whole afternoon, in the empty yard, and when it finally went the padded posts leaned outward in a ring. You sat down on the tarmac. He nodded. 'Once a fight. No more. And never first.'" }) },
 			{ label = "Ask what it cost him", clash = chk("willpower", 2, 6, 3, "The answer"),
@@ -95,7 +95,7 @@ return T.cards({
 	{
 		id = "tq_year_20", title = "Twenty Years", weight = 0, once = true,
 		when = { flags = { "licensed", "tq_y15" }, notFlags = { "tq_y20" } },
-		text = "Twenty years on the licence, and the chair by the fence is empty. Mangil Ryu is too unwell to come, but he sent a note. 'I have nothing left to teach you. You have one thing left to learn. Walk the yard once, slowly, with everyone you ever raided with in your head. All of them.'",
+		text = "Twenty years on the license, and the chair by the fence is empty. Mangil Ryu is too unwell to come, but he sent a note. 'I have nothing left to teach you. You have one thing left to learn. Walk the yard once, slowly, with everyone you ever raided with in your head. All of them.'",
 		choices = {
 			learn("the_long_road", "Walk the yard", nil, { sanity = 4, charisma = 2, setFlags = { "tq_y20" }, log = "You walked it. The ones who are still raiding, and the ones who aren't, and the ones with a line through their names on his clipboard. By the far wall there was light coming off you, and off everyone standing near you. Eunsol Maeng didn't say anything. She took the note and folded it into her pocket." }),
 			{ label = "Walk the yard anyway", hint = "It isn't a move your rank can make. Walk it all the same.", requires = { form = T.below(5) },
@@ -157,7 +157,7 @@ return T.cards({
 		when = { flags = { "licensed", "tq_y1" }, noTrait = T.id("second_wind") },
 		text = "A weekday morning in the refresher yard, nearly empty. Mangil Ryu is timing two rookies round the painted track with a stopwatch older than they are. He waves you over. 'You took the breathing, your first year. Sensible. Want the other one? It's unpleasant.'",
 		choices = {
-			learn("second_wind", "Run the laps", nil, { vitality = 3, log = "He ran you until the edges of the yard went grey, and then said, 'Now. One breath. All the way down.' The next lap was your fastest. The rookies watched with their mouths open. You pretended it was easy." }),
+			learn("second_wind", "Run the laps", nil, { vitality = 3, log = "He ran you until the edges of the yard went gray, and then said, 'Now. One breath. All the way down.' The next lap was your fastest. The rookies watched with their mouths open. You pretended it was easy." }),
 			{ label = "Time the rookies for him", result = { charisma = 1, log = "You held the stopwatch. One of the rookies took four seconds off her lap because a real Hunter was watching. He noticed. 'You can come again,' he said." } },
 		},
 	},

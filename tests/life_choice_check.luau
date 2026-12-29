@@ -277,7 +277,7 @@ do
 	local rep = { entries = {} }
 	z.age += 1
 	ways.year(sim, z, rep)
-	check(z.wy.doors[1].given ~= nil and rep.entries[#rep.entries] ~= nil and string.find(rep.entries[#rep.entries].text, "yours now", 1, true), "a weapon is handed down once there's a licence, and by whom is said", rep.entries[1] and rep.entries[1].text)
+	check(z.wy.doors[1].given ~= nil and rep.entries[#rep.entries] ~= nil and string.find(rep.entries[#rep.entries].text, "yours now", 1, true), "a weapon is handed down once there's a license, and by whom is said", rep.entries[1] and rep.entries[1].text)
 	-- it softens
 	local q = grown(21, 30)
 	open(q, door("guild", true))

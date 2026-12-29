@@ -276,7 +276,7 @@ return {
 	{
 		id = "tw_shift_umber",
 		title = "Feeding the Dark Tank",
-		text = "Umber is a gentle giant the size of a house, soft and grey and shy, and it lives in the Dark Tank, where every lamp is painted black. When it is happy, it hums. When light touches it, it curls up in pain, and anything that hurts it frightens it. Tonight it is nudging its empty feeding trough with its great soft head, over and over, and flinching every time your lamp swings.",
+		text = "Umber is a gentle giant the size of a house, soft and gray and shy, and it lives in the Dark Tank, where every lamp is painted black. When it is happy, it hums. When light touches it, it curls up in pain, and anything that hurts it frightens it. Tonight it is nudging its empty feeding trough with its great soft head, over and over, and flinching every time your lamp swings.",
 		weight = 12,
 		cooldown = 4,
 		tags = { "career", "warden", "remnant" },
@@ -712,7 +712,7 @@ return {
 					clearFlags = { "tw_schedule_copied" },
 					setFlags = { "tw_whistleblower" },
 					schedule = { event = "tw_reforms", inYears = 3 },
-					log = "Your name and Noor's ran on the front of the Morning Sheet, under the whole schedule. The Glaziers cancelled their contract by noon, the Institute dismissed you both by evening, and that night half of Glasswall stood outside the Institute's gates with lanterns.",
+					log = "Your name and Noor's ran on the front of the Morning Sheet, under the whole schedule. The Glaziers canceled their contract by noon, the Institute dismissed you both by evening, and that night half of Glasswall stood outside the Institute's gates with lanterns.",
 				},
 			},
 			{
@@ -724,7 +724,7 @@ return {
 					justice = 3,
 					sanity = 3,
 					clearFlags = { "tw_schedule_copied" },
-					log = "You laid the schedule on the Governors' long table and stood there until they had read every page. They cancelled it quietly, and made you the one to see it done.",
+					log = "You laid the schedule on the Governors' long table and stood there until they had read every page. They canceled it quietly, and made you the one to see it done.",
 				},
 				lose = {
 					quitCareer = true,

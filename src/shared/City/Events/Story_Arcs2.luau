@@ -171,7 +171,7 @@ return {
 			},
 			{
 				label = "Hold a tarp over the wall",
-				clash = { stat = "health", foe = "Four buckets of grey water", coins = 1, base = 2, coinPower = 2, fixed = true },
+				clash = { stat = "health", foe = "Four buckets of gray water", coins = 1, base = 2, coinPower = 2, fixed = true },
 				win = {
 					health = 2,
 					sanity = 1,

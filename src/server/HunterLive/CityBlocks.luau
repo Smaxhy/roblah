@@ -13,7 +13,7 @@ function B.street(parent,center,c,deco,cross)
     local tone=if c.district.id=="industrial" then brass else pearl
     b("Service lane",0,.635,0,14,.08,96,C(71,77,84),M.Asphalt)
     for s=-1,1,2 do
-        b("Kerb inlay",s*6.4,.69,0,.28,.035,96,tone)
+        b("Curb inlay",s*6.4,.69,0,.28,.035,96,tone)
         if cross then
             b("Paved cut",s*27.5,.68,0,41,.055,12,C(146,146,139),M.Concrete)
         end

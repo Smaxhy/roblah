@@ -531,7 +531,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 				Kit.raise(mark, 5)
 				-- (straight to who sells it: the Jeweller for a piece you wear, else the shops)
 				local jeweller = p.wear and #(W.shop or {}) > 0
-				buttonsFor(card, { { name = if jeweller then "ToJeweller" else "Shops", text = if jeweller then "See the Jeweller" else "See the shops", onClick = function()
+				buttonsFor(card, { { name = if jeweller then "ToJeweller" else "Shops", text = if jeweller then "See the Jeweler" else "See the shops", onClick = function()
 					if jeweller then
 						Arsenal.jeweller(ctx, layer, refresh)
 						return
@@ -540,7 +540,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 					draw()
 				end } })
 				Kit.text({ Name = "ItemName", Text = p.name .. ": nothing on", FontFace = F.title, TextSize = 17, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 4, Parent = card })
-				Kit.text({ Name = "Where", Text = if p.wear then "Gates, chests, quests and the Jeweller have pieces for it." else "A shop, a Gate or a fight could change that.", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 4, Parent = card })
+				Kit.text({ Name = "Where", Text = if p.wear then "Gates, chests, quests and the Jeweler have pieces for it." else "A shop, a Gate or a fight could change that.", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 4, Parent = card })
 			end
 			-- what the bag has for this place
 			local mine = forPlace(p)
@@ -834,7 +834,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 			Arsenal.shop(ctx, layer)
 		end)
 		if #(W.shop or {}) > 0 then
-			door("OpenJeweller", "stat.luck", "Jeweller", "Rings, earrings, gloves and more, new ones every year", 2, function()
+			door("OpenJeweller", "stat.luck", "Jeweler", "Rings, earrings, gloves and more, new ones every year", 2, function()
 				Arsenal.jeweller(ctx, layer, refresh)
 			end)
 		end

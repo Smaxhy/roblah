@@ -281,7 +281,7 @@ for _, row in rows do
 end
 check(#rows > 0, "some designs have a wrist")
 check(#bad == 0, string.format("in %d blows the blade points at whoever is struck, and gets there before the fist", blows), bad)
-check(#moved == 0, "at rest, before a blow and after it, the weapon lies as it was modelled", moved)
+check(#moved == 0, "at rest, before a blow and after it, the weapon lies as it was modeled", moved)
 -- (a frame is a sixtieth. Raised: a third of a radian at most. The blow itself takes a tenth of a second for half a
 -- circle, and the arm lies back in about as long as that again, the blade with it)
 local MOST = { rest = 0.05, wind = 0.4, after = 0.7, blow = 1 }

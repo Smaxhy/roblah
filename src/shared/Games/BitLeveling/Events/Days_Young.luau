@@ -19,7 +19,7 @@ return K.worlds({
 		id = "dy_kid_sports_day", title = "Sports Day", weight = 8, once = true, tags = { "school" }, era = "any",
 		when = { minAge = 6, maxAge = 11 },
 		text = {
-			"It's sports day. The whole school is out on the field in coloured bibs, and your class has put you in the relay. The last leg.",
+			"It's sports day. The whole school is out on the field in colored bibs, and your class has put you in the relay. The last leg.",
 			"Sports day, and the teachers have painted lanes on the grass. Your team needs one more runner for the relay, and everyone is looking at you.",
 		},
 		choices = {
@@ -34,7 +34,7 @@ return K.worlds({
 		id = "dy_kid_gate_drawing", title = "Draw a Hunter", weight = 8, once = true, tags = { "school" },
 		when = { minAge = 6, maxAge = 10, minYear = 2 },
 		text = {
-			"Your class has to draw 'a Hunter' for the wall. Half the class draws swords. One boy draws his mum in her hard hat, because she cleans up after the Gates.",
+			"Your class has to draw 'a Hunter' for the wall. Half the class draws swords. One boy draws his mom in her hard hat, because she cleans up after the Gates.",
 			"Art class: 'Draw a Hunter.' The paper is big and the crayons are new. Everyone else is drawing swords and fire.",
 		},
 		choices = {
@@ -108,14 +108,14 @@ return K.worlds({
 		text = "Your family has signed you up for after-school lessons. You get to pick: piano, taekwondo or the coding club.",
 		choices = {
 			{ label = "Piano", result = { intelligence = 1, sanity = 2, log = "Your hands learned a song before your head did. You can still play it." } },
-			{ label = "Taekwondo", result = { strength = 1, agility = 1, log = "Yellow belt by spring. You practised kicks in the kitchen until you broke a cup." } },
+			{ label = "Taekwondo", result = { strength = 1, agility = 1, log = "Yellow belt by spring. You practiced kicks in the kitchen until you broke a cup." } },
 			{ label = "Coding club", result = { intelligence = 2, log = "You made a game where a cat jumps over Gates. Your teacher played it twice." } },
 		},
 	},
 	{
 		id = "dy_kid_siren_drill", title = "The Siren Drill", weight = 6, once = true, tags = { "school" },
 		when = { minAge = 6, maxAge = 12, minYear = 2 },
-		text = "Twice a year the whole school practises the Gate drill: walk, don't run, follow your teacher to the basement. Today a little one in your line starts to cry.",
+		text = "Twice a year the whole school practices the Gate drill: walk, don't run, follow your teacher to the basement. Today a little one in your line starts to cry.",
 		choices = {
 			{ label = "Hold their hand", result = { charisma = 1, sanity = 2, log = "You held their hand all the way down and all the way back up. They waved at you every day after that." } },
 			{ label = "Make it a game", result = { charisma = 2, log = "'We're secret agents,' you whispered. 'Very quiet ones.' They stopped crying and started tiptoeing." } },
@@ -152,13 +152,13 @@ return K.worlds({
 	{
 		id = "dy_teen_band", title = "The Band Needs a Drummer", weight = 6, once = true, tags = { "people", "school" }, era = "any",
 		when = { minAge = 13, maxAge = 17 },
-		text = "Three kids from your year have started a band. They practise in a garage that smells of paint, and they need a drummer for the school festival.",
+		text = "Three kids from your year have started a band. They practice in a garage that smells of paint, and they need a drummer for the school festival.",
 		choices = {
 			{ label = "Learn the drums", clash = chk("agility", 2, 4, 2, "a song with a very fast middle"),
 				win = { agility = 1, charisma = 2, sanity = 2, log = "You played the festival. You kept the beat. The whole hall jumped on the fast bit." },
 				lose = { charisma = 1, sanity = 2, log = "You lost the beat twice. Nobody cared. You were a band." } },
 			{ label = "Be their manager", result = { intelligence = 1, charisma = 1, log = "Posters, a set list and a borrowed amp. They called you the boss. You liked it." } },
-			{ label = "Cheer from the front", result = { sanity = 2, log = "Front row, loudest voice. They played your favourite song twice." } },
+			{ label = "Cheer from the front", result = { sanity = 2, log = "Front row, loudest voice. They played your favorite song twice." } },
 		},
 	},
 	{

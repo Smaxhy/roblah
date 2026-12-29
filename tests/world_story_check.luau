@@ -518,7 +518,7 @@ do
 			table.insert(missing, "ws_needle_" .. l)
 		end
 	end
-	check(#missing == 0, "a guild war at every rank, and three original killers of Hunters (the Grey Wind, the Smiling One, the Glass Needle)", list(missing))
+	check(#missing == 0, "a guild war at every rank, and three original killers of Hunters (the Gray Wind, the Smiling One, the Glass Needle)", list(missing))
 
 	-- real danger: a duel against someone stronger, and losing it can end even an S-rank's life
 	local weak = {}
@@ -533,7 +533,7 @@ do
 	local s6 = hunter(6001, 6, 34, 9)
 	s6.queue = {}
 	sim:applyResult(s6, byId.ws_rogue_s.choices[1].lose, sim.newReport())
-	check(s6.alive and (s6.pending == "ws_rogue_mercy_s" or table.find(s6.queue, "ws_rogue_mercy_s") ~= nil), "an S-rank who loses to the Grey Wind lies at its feet (the next card, at once)")
+	check(s6.alive and (s6.pending == "ws_rogue_mercy_s" or table.find(s6.queue, "ws_rogue_mercy_s") ~= nil), "an S-rank who loses to the Gray Wind lies at its feet (the next card, at once)")
 	local mercy = byId.ws_rogue_mercy_s
 	local allDie = true
 	for _, c in mercy.choices do
@@ -543,7 +543,7 @@ do
 	end
 	check(allDie, "every way out of it is a chance, and failing it ends the life")
 	sim:applyResult(s6, mercy.choices[1].lose, sim.newReport())
-	check(not s6.alive and string.find(tostring(s6.cause or s6.deathCause or ""), "Grey Wind", 1, true) ~= nil, "an S-rank can die at the Grey Wind's hands, and the death says so", tostring(s6.cause or s6.deathCause))
+	check(not s6.alive and string.find(tostring(s6.cause or s6.deathCause or ""), "Gray Wind", 1, true) ~= nil, "an S-rank can die at the Gray Wind's hands, and the death says so", tostring(s6.cause or s6.deathCause))
 	local mercies = 0
 	for _, id in { "ws_smiler_mercy_s", "ws_needle_mercy_s", "ws_rogue_mercy_c", "ws_smiler_mercy_d", "ws_needle_mercy_b" } do
 		if byId[id] then
@@ -556,7 +556,7 @@ do
 	d.pending, d.queue = nil, { "ws_rogue_a" }
 	sim:advance(d, sim.newReport())
 	sim:choose(d, 1)
-	check(d.duel and d.duel.npc and d.duel.state, "facing the Grey Wind is a duel in turns")
+	check(d.duel and d.duel.npc and d.duel.state, "facing the Gray Wind is a duel in turns")
 	d.duel = nil
 
 	-- the war, start to end: only the ending that fits comes
@@ -681,7 +681,7 @@ do
 	check(table.find(due, "ws_fam_mourn") or table.find(due, "ws_fam_mourn_hunter"), "a death in the family is felt the next year (its own card)", list(due))
 	-- (the whole card, as it's read: {lost} is what you called her, {lostWho} is her name with it)
 	local said = sim:render(fl, sim.eventsById.ws_fam_mourn.text)
-	check(fl.ws.lost == mum.id and string.find(said, "since your mum " .. mum.first .. " died", 1, true) ~= nil and sim:render(fl, "{lost}") == "Mum", "and it says who", said)
+	check(fl.ws.lost == mum.id and string.find(said, "since your mom " .. mum.first .. " died", 1, true) ~= nil and sim:render(fl, "{lost}") == "Mom", "and it says who", said)
 	local again = tick(fl)
 	check(not table.find(again, "ws_fam_mourn") and not table.find(again, "ws_fam_mourn_hunter"), "once for each of them")
 	local hunterMourn = byId.ws_fam_mourn_hunter

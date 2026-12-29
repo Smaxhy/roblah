@@ -573,7 +573,7 @@ local function garbShape(h, key: string): any
 		end)
 		if not ok and not h.garbSaid then
 			h.garbSaid = true
-			print("  (no modelled clothes in the pictures: " .. tostring(err) .. ")")
+			print("  (no modeled clothes in the pictures: " .. tostring(err) .. ")")
 		end
 	end
 	return garbShapes[key] or nil

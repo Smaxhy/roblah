@@ -35,7 +35,7 @@ local Conditions = require(Engine:WaitForChild("Conditions"))
 local MS = {}
 
 MS.PLACE = {
-	market_gate = "the market gate", plaza = "the plaza", hq_entrance = "the Association's steps", harbor_cranes = "the harbour cranes",
+	market_gate = "the market gate", plaza = "the plaza", hq_entrance = "the Association's steps", harbor_cranes = "the harbor cranes",
 	pond = "the park pond", tv_tower = "the TV tower", school = "the school gate", forge = "the forge",
 }
 MS.LETTER = { "e", "d", "c", "b", "a", "s" }
@@ -46,7 +46,7 @@ MS.LAST_START = 62
 MS.MOST = 2 -- (long stories in one life, and the knot: more, and the next lives would hear them again)
 MS.FIRST, MS.SECOND = { 22, 25 }, { 36, 41 } -- (the age each begins at, a throw between the two)
 MS.TOKENS = { msWhy = 1, msWhyK = 1, lsElder = 1, lsElderWho = 1, lsElderWhoC = 1 }
-MS.WHO = { mother = "your mum", father = "your dad", grandmother = "your grandma", grandfather = "your grandpa", guardian = "the one who raised you", aunt = "your aunt", uncle = "your uncle" }
+MS.WHO = { mother = "your mom", father = "your dad", grandmother = "your grandma", grandfather = "your grandpa", guardian = "the one who raised you", aunt = "your aunt", uncle = "your uncle" }
 
 -- an age in words: "nineteen", "forty-three"
 local ONES = { "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen" }

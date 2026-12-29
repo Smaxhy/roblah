@@ -83,13 +83,13 @@ E.NEXT_AGE = { 10, 13 }
 E.NEXT = {
 	K.card("cv_next_depart", "sky_rail", "The Train With No Rails", "It goes over your house at eight o'clock, very high, with all its lamps lit. An old woman at the bus stop takes off her hat to it. '{cvBy} sent that away,' she says. 'It's never stopped here since.'", {
 		{ "Wave at it", { luck = 1, page = "You waved at a train in the sky, and somebody on it lowered a blind.", log = "One blind goes down, and up again. It might have been anybody. You've waved every year since, just in case." } },
-		{ "'Where does it go?'", { intelligence = 1, page = "You asked where the train in the sky goes.", log = "'Wherever they don't say no fast enough,' she says. Then she makes you practise. You say it eleven times, until she's happy with it, and miss two buses." } },
+		{ "'Where does it go?'", { intelligence = 1, page = "You asked where the train in the sky goes.", log = "'Wherever they don't say no fast enough,' she says. Then she makes you practice. You say it eleven times, until she's happy with it, and miss two buses." } },
 	}),
 	K.card("cv_next_watch", "empty_lot", "Whose Turn Is It?", "There's a lamp on in the booth at the empty lot. A keeper is sitting there with a flask, looking at a chair. '{cvBy} did this for years,' she says. 'Alone, at the start. Do you want to see how it's done?'", {
 		{ "Sit with her till nine", { willpower = 1, page = "You sat up with the empty chair until nine o'clock.", log = "Nothing happens. She says that's the whole idea. At nine she signs a book, and writes your name under hers, very small, in the same ink." } },
 		{ "Bring her a blanket", { charisma = 1, page = "You brought the keeper of the lot a blanket.", log = "It's the one off your bed. She has it back to you by morning, folded, with a biscuit in it. There's a second fold in it that neither of you made." } },
 	}),
-	K.card("cv_next_claims", "office", "The Smallest Office", "Your class visits city hall. At the end of a corridor there's a door with a painted hand on it. '{cvBy} started this one,' says the clerk. 'You can practise in here, if you like. Go on. I'll ask you for something.'", {
+	K.card("cv_next_claims", "office", "The Smallest Office", "Your class visits city hall. At the end of a corridor there's a door with a painted hand on it. '{cvBy} started this one,' says the clerk. 'You can practice in here, if you like. Go on. I'll ask you for something.'", {
 		{ "Say no, thank you", { charisma = 1, page = "You said no in the smallest office in city hall, and got a stamp for it.", log = "'Would you like to do all my filing?' 'No, thank you.' He's delighted. He stamps a card for you: ONE REFUSAL, GOOD QUALITY. You keep it in your shoe." } },
 		{ "Ask for time to think", { intelligence = 1, page = "You asked for time to think, and got it.", log = "'Take all you want,' he says, and he means it. The class goes home. He makes tea. An hour later you tell him your answer, and he says it's a good one." } },
 	}),

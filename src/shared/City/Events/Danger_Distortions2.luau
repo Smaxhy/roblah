@@ -25,18 +25,18 @@ return {
 		when = { minAge = 14, world = AFTER },
 		choices = {
 			{ label = "Find the front of it", clash = mindchk("A queue that wants you in it"), win = { mind = 2, sanity = -4, log = "At the front, a clerk's desk, and behind it something made of numbered tickets, still calling Next. You didn't take a ticket." }, lose = { sanity = -10, health = { -8, -4 }, condition = "night_terrors", log = "You took a ticket without meaning to. It took you three days to step out of line." } },
-			{ label = "Pull out the newest one", clash = dfight("What the queue became", "passenger", { id = "sinking", potency = 2 }), win = { strength = 2, sanity = -3, log = "You hauled your neighbour out by the collar. The queue shuffled forward to fill the gap, all of it, at once." }, lose = { health = { -24, -14 }, sanity = -6, cause = "Pulled someone out of a Distortion's queue", log = "The queue doesn't let anyone out of line." } },
+			{ label = "Pull out the newest one", clash = dfight("What the queue became", "passenger", { id = "sinking", potency = 2 }), win = { strength = 2, sanity = -3, log = "You hauled your neighbor out by the collar. The queue shuffled forward to fill the gap, all of it, at once." }, lose = { health = { -24, -14 }, sanity = -6, cause = "Pulled someone out of a Distortion's queue", log = "The queue doesn't let anyone out of line." } },
 			{ label = "Never walk that way again", result = { sanity = -2, log = "You go the long way now. Some mornings you can hear it shuffle one step forward." } },
 		},
 	},
 	{
 		id = "dz2_apology",
-		title = "The Man Who Apologised",
-		text = "A man on your street has been apologising for nine days without stopping. Paper apologies pour from his sleeves, his pockets, his mouth, and drift down the street in a slow white flood. Anyone who reads one starts apologising too.",
+		title = "The Man Who Apologized",
+		text = "A man on your street has been apologizing for nine days without stopping. Paper apologies pour from his sleeves, his pockets, his mouth, and drift down the street in a slow white flood. Anyone who reads one starts apologizing too.",
 		weight = 4, cooldown = 10, tags = DZ,
 		when = { minAge = 14, world = AFTER },
 		choices = {
-			{ label = "Forgive him", clash = mindchk("A guilt as big as a street", true), win = { mind = 3, sanity = -3, setFlags = { "dz_distortion_survivor" }, log = "\"It's all right,\" you said. \"Whatever it was. It's all right.\" The paper stopped. He wept, and was a man, and then wasn't anything." }, lose = { sanity = -14, condition = "night_terrors", log = "You read one of the papers by accident. You apologised to your door for a week." } },
+			{ label = "Forgive him", clash = mindchk("A guilt as big as a street", true), win = { mind = 3, sanity = -3, setFlags = { "dz_distortion_survivor" }, log = "\"It's all right,\" you said. \"Whatever it was. It's all right.\" The paper stopped. He wept, and was a man, and then wasn't anything." }, lose = { sanity = -14, condition = "night_terrors", log = "You read one of the papers by accident. You apologized to your door for a week." } },
 			{ label = "Burn the paper", clash = dfight("A flood of apologies", "binder", { id = "burn", potency = 2 }), win = { strength = 2, sanity = -2, log = "It burned like it had been waiting to. Behind the smoke, something folded itself up very small and went away." }, lose = { health = { -20, -12 }, condition = "burns", cause = "Set fire to a Distortion's flood of paper", log = "The paper burned. So did the street, a little. So did you." } },
 			{ label = "Seal your windows", result = { sanity = -4, log = "Tape on every gap. Paper slid under the door anyway, one sheet a night. You never read them." } },
 		},
@@ -97,7 +97,7 @@ return {
 		when = { minAge = 18, side = "backstreets", world = AFTER },
 		choices = {
 			{ label = "Fight the ledger", clash = dfight("The Collector's Ledger", "binder", { id = "rupture", potency = 2 }, true), win = { strength = 3, money = 120, sanity = -3, setFlags = { "dz_distortion_survivor" }, log = "You tore out page forty, then every other page. Ahn spilled out of the spine like seeds. Everyone on the street got back what they'd paid." }, lose = { health = { -30, -18 }, cause = "Collected by a Distorted ledger", log = "It collected. With interest." } },
-			{ label = "Show your receipt", clash = { stat = "intelligence", foe = "A ledger that never closes", coins = 3, base = 6, coinPower = 3 }, win = { intelligence = 2, log = "You held up the receipt. It read it for a long time, then crossed out your line, very neatly, and walked on." }, lose = { money = -80, health = { -10, -5 }, log = "It didn't recognise the receipt. It recognised your money." } },
+			{ label = "Show your receipt", clash = { stat = "intelligence", foe = "A ledger that never closes", coins = 3, base = 6, coinPower = 3 }, win = { intelligence = 2, log = "You held up the receipt. It read it for a long time, then crossed out your line, very neatly, and walked on." }, lose = { money = -80, health = { -10, -5 }, log = "It didn't recognize the receipt. It recognized your money." } },
 			{ label = "Pay it again", requires = { min = { money = 80 } }, result = { money = -80, sanity = -3, log = "You paid a debt twice. It thanked you in a voice like a page turning." } },
 		},
 	},

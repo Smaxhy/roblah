@@ -104,7 +104,7 @@ return {
 					sanity = -3,
 					setFlags = { "kl_hesper_fired" },
 					schedule = { event = "kl_hesper_again", inYears = 7 },
-					log = "Your parents called the agency. Hesper didn't come on Thursday. Her pass was cancelled, the agency said, very politely.",
+					log = "Your parents called the agency. Hesper didn't come on Thursday. Her pass was canceled, the agency said, very politely.",
 				},
 			},
 		},
@@ -351,7 +351,7 @@ return {
 		choices = {
 			{
 				label = "Wave anyway",
-				result = { sanity = -2, setFlags = { "kl_saw_warp_face" }, log = "You waved at a wall of grey blinds going past faster than you could count them. Nobody waved back. Then the rail was empty." },
+				result = { sanity = -2, setFlags = { "kl_saw_warp_face" }, log = "You waved at a wall of gray blinds going past faster than you could count them. Nobody waved back. Then the rail was empty." },
 			},
 			{
 				label = "Close your own blind",

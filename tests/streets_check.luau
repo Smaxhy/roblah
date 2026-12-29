@@ -406,7 +406,7 @@ Rig.run("streets_check", { hunters = { { "Mina", 501, 4, "fighter" }, { "Sol", 5
 	t.put(sol.p, g.at + V.new(12, 4, 0))
 	t.wait(25)
 	local bars7, share, shut7 = posts7(), O.people("hillside"), Map.shutterCount() - shut0
-	check(bars7 >= 12 and share <= 0.22, string.format("fenced off along the kerbs (%d barriers), and hardly anybody out (%.0f%%)", bars7, share * 100))
+	check(bars7 >= 12 and share <= 0.22, string.format("fenced off along the curbs (%d barriers), and hardly anybody out (%.0f%%)", bars7, share * 100))
 	check(shut7 >= 6, shut7 .. " shops round it are shut")
 	t.wait(200)
 	check(O.level("hillside") == 1 and posts7() == bars7, "it doesn't get better by itself")

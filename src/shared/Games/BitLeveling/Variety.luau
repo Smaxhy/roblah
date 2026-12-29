@@ -51,7 +51,7 @@ local Variety = {}
 
 Variety.TOKENS = { vpPal = 1, vpRival = 1, vpMentor = 1, vpNeighbor = 1, vwCity = 1, vwGuild = 1, vwGuildA = 1, vwGuildB = 1 }
 local TOKEN_DEFAULT = {
-	vpPal = "your friend", vpRival = "your rival", vpMentor = "your mentor", vpNeighbor = "your neighbour",
+	vpPal = "your friend", vpRival = "your rival", vpMentor = "your mentor", vpNeighbor = "your neighbor",
 	vwCity = "the city", vwGuild = "a guild", vwGuildA = "one guild", vwGuildB = "another",
 }
 

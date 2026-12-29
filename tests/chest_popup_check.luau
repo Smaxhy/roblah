@@ -390,7 +390,7 @@ local function main()
 	open("a weapon box in a Gate", function()
 		box(1, inst.id)
 	end)
-	open("a piece of armour in a crystal", function()
+	open("a piece of armor in a crystal", function()
 		clearFloor()
 		local at = me.Character.PrimaryPart.Position
 		crystals.drop(at, 2, at.Y - 3, inst.id)

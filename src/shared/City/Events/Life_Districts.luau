@@ -265,7 +265,7 @@ return {
 				label = "Take the job",
 				hint = "Mental Strength check: a very long night at a very important gate.",
 				clash = { stat = "mind", foe = "A gate the whole of Hongyuan wants through", coins = 2, base = 4, coinPower = 3 },
-				win = { wage = { 80, 160 }, mind = 2, log = "You turned away a merchant, a Fixer, two rival Family cousins and a very convincing man in a fake moustache. At dawn the Family's steward paid you double and asked if you were free next month." },
+				win = { wage = { 80, 160 }, mind = 2, log = "You turned away a merchant, a Fixer, two rival Family cousins and a very convincing man in a fake mustache. At dawn the Family's steward paid you double and asked if you were free next month." },
 				lose = { wage = { 20, 40 }, sanity = -3, log = "You let one cousin through who should not have been let through. There was a scene. Nobody was hurt, exactly. You were paid for half a night and asked not to come back." },
 			},
 			{
@@ -524,7 +524,7 @@ return {
 	{
 		id = "bs_d14_photographer",
 		title = "Twenty-One Kinds of Photographer",
-		text = "District 14 has more photographers than anywhere: portrait men, evidence clerks, catalogue snappers, people who photograph debts for the Syndicates and people who photograph lost cats for Offices. A portrait studio on your corner needs an assistant for a season. The pay is decent. The one rule is pinned over the darkroom door: NO CAMERA OUT AFTER 2:00. EVER.",
+		text = "District 14 has more photographers than anywhere: portrait men, evidence clerks, catalog snappers, people who photograph debts for the Syndicates and people who photograph lost cats for Offices. A portrait studio on your corner needs an assistant for a season. The pay is decent. The one rule is pinned over the darkroom door: NO CAMERA OUT AFTER 2:00. EVER.",
 		weight = 9,
 		once = true,
 		when = { district = "d14", minAge = 15, maxAge = 40 },

@@ -357,7 +357,7 @@ return {
 	{
 		id = "bf_everyone_ages",
 		title = "Everyone Gets Old But You",
-		text = "At a reunion of your old academy class, everyone has grey hair and bad knees. Someone jokes that you must keep a portrait in an attic. You laugh a beat too late.",
+		text = "At a reunion of your old academy class, everyone has gray hair and bad knees. Someone jokes that you must keep a portrait in an attic. You laugh a beat too late.",
 		weight = 10,
 		once = true,
 		when = { form = "bloodfiend", minAge = 60 },

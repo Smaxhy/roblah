@@ -21,14 +21,14 @@ local events={
 		text = "Every Sunday {mother} sets one extra place. Tonight a stranger in a bus uniform sits there. ‘Your family fed me the night the first Gate opened,’ she says. ‘I’ve been trying to return the bowl for years.’",
 		when = { hasRelation = "mother", minAge = 18, maxAge = 60 },
 		choices = {
-			{ label = "Go every week", result = { relationBond = { kind = "mother", amount = 10 }, setFlags={"sundayMina"}, willpower = 2, sanity = 5, log = "You learnt her name, Mina. She taught you how to get home from any part of the city on the last bus." } },
+			{ label = "Go every week", result = { relationBond = { kind = "mother", amount = 10 }, setFlags={"sundayMina"}, willpower = 2, sanity = 5, log = "You learned her name, Mina. She taught you how to get home from any part of the city on the last bus." } },
 			{ label = "Go when you can", result = { relationBond = { kind = "mother", amount = 3 }, sanity = 2, log = "Most weeks. Not all. {mother} saves you a plate either way." } },
 			{ label = "Use Sundays to train", result = { strength = 2, relationBond = { kind = "mother", amount = -8 }, log = "You got stronger. The phone stopped ringing on Sundays after a while." } },
 		},
 	},
 	{
-		id = "ws_fam_old_licence", title = "{father}'s Old Licence", weight = 3, once = true, tags = { "people", "family" }, art = "home",
-		text = "In a shoebox at the back of a cupboard you find a Hunter's licence with {father}'s face on it, much younger. An E-rank, from the first years of the Gates. They never once said.",
+		id = "ws_fam_old_licence", title = "{father}'s Old License", weight = 3, once = true, tags = { "people", "family" }, art = "home",
+		text = "In a shoebox at the back of a cupboard you find a Hunter's license with {father}'s face on it, much younger. An E-rank, from the first years of the Gates. They never once said.",
 		when = { hasRelation = "father", minAge = 12, minYear = 3, notFlags = NOT },
 		choices = {
 			{ label = "Ask them about it", clash = K.check("charisma", 2, 5, 3, "a story nobody tells"),
@@ -70,7 +70,7 @@ local events={
 			{ label = "Call every Hunter you know", clash = K.check("charisma", 2, 7, 3, "a city of busy phones"),
 				win = { relationBond = { kind = "sibling", amount = 12 }, charisma = 2, log = "Three teams answered. They had everyone out in forty minutes. {sibling} bought them all dinner." },
 				lose = { killRelation = "sibling", sanity = -10, log = "Nobody picked up in time. The rescue team came in the end. Not in time for {sibling}." } },
-			{ label = "Wait at the tape", result = { sanity = -6, relationBond = { kind = "sibling", amount = 4 }, log = "Four hours at the tape. Then they walked out, grey with dust, and you ran under it." } },
+			{ label = "Wait at the tape", result = { sanity = -6, relationBond = { kind = "sibling", amount = 4 }, log = "Four hours at the tape. Then they walked out, gray with dust, and you ran under it." } },
 		},
 	},
 	{
@@ -99,13 +99,13 @@ local events={
 		when = { hasRelation = "child", minAge = 32, minYear = 3, notFlags = NOT },
 		choices = {
 			{ label = "Sign, and be proud", result = { relationBond = { kind = "child", amount = 10 }, sanity = -2, setFlags = { "ws_fam_hunter_line" }, log = "You signed. Then you went into the bathroom and held on to the sink for a while." } },
-			{ label = "Train them first", requires = { form = HUNTERS }, result = { relationBond = { kind = "child", amount = 14 }, willpower = 2, charisma = 1, setFlags = { "ws_fam_hunter_line" }, log = "A year of training with you before the licence. They're better than you were at their age. Much better." } },
+			{ label = "Train them first", requires = { form = HUNTERS }, result = { relationBond = { kind = "child", amount = 14 }, willpower = 2, charisma = 1, setFlags = { "ws_fam_hunter_line" }, log = "A year of training with you before the license. They're better than you were at their age. Much better." } },
 			{ label = "Refuse", result = { relationBond = { kind = "child", amount = -14 }, log = "They signed it themselves the day they turned old enough. They didn't tell you until after." } },
 		},
 	},
 	{
 		id = "ws_fam_reunion", title = "The Family Reunion", weight = 2, once = true, tags = { "people", "family" }, art = "park",
-		text = "Forty relatives in one park, three barbecues, one aunt who asks everyone when they're getting married, and a cousin you've never met who turns out to be your favourite person.",
+		text = "Forty relatives in one park, three barbecues, one aunt who asks everyone when they're getting married, and a cousin you've never met who turns out to be your favorite person.",
 		when = { minAge = 10 },
 		choices = {
 			{ label = "Play with the little cousins", result = { vitality = 1, sanity = 5, relationBond = { kind = "family", amount = 3 }, log = "You were a horse, a monster, and a Gate, in that order." } },
@@ -156,7 +156,7 @@ local events={
 	},
 	{
 		id = "ws_fam_mourn_hunter", title = "What They Carried", weight = 0, once = false, tags = { "people", "family" }, art = "hunter_office",
-		text = "A year after {lost} died, the Association sends a box. Your {lostKind} was a Hunter. Inside: their licence, their gloves, worn soft, and the weapon they carried into every Gate.",
+		text = "A year after {lost} died, the Association sends a box. Your {lostKind} was a Hunter. Inside: their license, their gloves, worn soft, and the weapon they carried into every Gate.",
 		when = { minAge = 10 },
 		choices = {
 			{ label = "Carry their weapon", requires = { form = HUNTERS }, result = { loot = { chance = 1, minStars = 2 }, addTrait = "relic_ws_heirloom", willpower = 3, log = "It fits your hand like it was waiting for you." } },
@@ -211,7 +211,7 @@ scene("keys","Lost property","Years after the kidnapping, Mina brings you a box 
     endCase("Give it to a family still waiting","caseGift","The next train brings home a woman who hasn’t aged a day.",{charisma=3}),
 })
 scene("double","Someone already spent your birthday","Your friends send photos of a party you never went to. In every one, someone wearing your face is laughing harder than you ever do. They just invited you to the roof.",{
-    go("Meet the other you","roof","They’d brought you a slice of cake. It was your favourite. Of course it was."),go("Ask your best friend to test them","password","Your friend stood between the two of you and cracked their knuckles."),
+    go("Meet the other you","roof","They’d brought you a slice of cake. It was your favorite. Of course it was."),go("Ask your best friend to test them","password","Your friend stood between the two of you and cracked their knuckles."),
 })
 scene("roof","The wish you forgot","‘I got all the days you wished would end,’ your double says. ‘I did the homework. I sat through the arguments. Can I keep one good day?’",{
     endCase("Give them every birthday morning","caseTwins","Every birthday you wake up at noon with cake on your shirt and a new photograph.",{sanity=8},"birthday"),
@@ -228,7 +228,7 @@ scene("birthday","A present from next year","A second cake arrives. The candles 
 scene("court","Wanted for saving the city","A news clip shows you opening a Gate in the market. The police have fourteen witnesses. You remember closing it. In the corner of the video, rain is falling up.",{
     go("Ask to see the original film","projector","The clerk went to get it. She came back walking backwards."),go("Find the first witness","vendor","He saw you coming, and started to pack up his stall."),
 })
-scene("projector","Eight seconds missing","The footage runs backwards. In the missing seconds, a masked Hunter pushes a little boy through the Gate. The prosecutor quietly asks if you recognise the mask.",{
+scene("projector","Eight seconds missing","The footage runs backwards. In the missing seconds, a masked Hunter pushes a little boy through the Gate. The prosecutor quietly asks if you recognize the mask.",{
     endCase("Show the whole courtroom","caseExpose","The boy steps out of the screen. He points at the prosecutor. ‘You left me in there.’",{willpower=4,charisma=2}),
     endCase("Take the boy’s hand","caseFilm","You pull him into the courtroom. The film burns to ash and every witness stands up for you.",{strength=3,sanity=4}),
 })
@@ -241,17 +241,17 @@ scene("whale","A whale above the flats","A huge shadow crosses the laundry. A wh
 })
 scene("cloud","A lighthouse in the clouds","At the top, a lighthouse keeper is winding a giant reel. ‘The sea was here yesterday,’ she says. On her chart your city is still underwater.",{
     endCase("Help her redraw the coast","caseCoast","The whale follows your pencil out to sea. For weeks it brings lost fishing boats home.",{intelligence=3,willpower=2}),
-    endCase("Cut the net before it tightens","caseNet","Balconies drift gently home. Your neighbour gets a much bigger one with a piano.",{agility=4}),
+    endCase("Cut the net before it tightens","caseNet","Balconies drift gently home. Your neighbor gets a much bigger one with a piano.",{agility=4}),
 })
-scene("song","The loneliest frequency","A second song answers from the water tower. A calf is trapped inside. You can open the hatch, but the whole neighbourhood will lose water.",{
-    endCase("Open it and warn the neighbours","caseCalf","Everyone brings buckets. The calf sneezes, and for a minute it rains over one street.",{charisma=3,sanity=4}),
+scene("song","The loneliest frequency","A second song answers from the water tower. A calf is trapped inside. You can open the hatch, but the whole neighborhood will lose water.",{
+    endCase("Open it and warn the neighbors","caseCalf","Everyone brings buckets. The calf sneezes, and for a minute it rains over one street.",{charisma=3,sanity=4}),
     endCase("Get the fire crew to build a slide","caseSlide","The calf races down a canvas slide. A firefighter asks for another turn.",{intelligence=3,charisma=2}),
 })
 scene("auction","The memory auction","A stranger offers you a seat at a midnight auction. Lot 17 is the happiest five minutes of your life. The highest bidder is a tired nurse in a borrowed coat.",{
     go("Ask her why she needs it","nurse","She looked at you for a bit, and moved her bag off the next chair."),go("Sneak backstage","vault","The door said PRIVATE. The one after it said PLEASE."),
 })
 scene("nurse","Five minutes without fear","She works in a Gate shelter. ‘The lights go out every night at ten. Five minutes of happiness would get the kids through it.’ You remember what it felt like in there.",{
-    endCase("Give them the memory","caseDonate","You forget the punchline of a favourite joke. Three hundred children suddenly start laughing.",{charisma=5,sanity=-2},"refund"),
+    endCase("Give them the memory","caseDonate","You forget the punchline of a favorite joke. Three hundred children suddenly start laughing.",{charisma=5,sanity=-2},"refund"),
     endCase("Go to the shelter at ten","caseJoke","You tell a terrible joke in the dark. The groans are so loud nobody hears the monsters.",{charisma=3,willpower=2},"refund"),
 })
 scene("vault","A shelf of firsts","First steps. First wins. First days at school. Each memory is a little bottle. The owner keeps the corks in his pocket.",{
@@ -260,7 +260,7 @@ scene("vault","A shelf of firsts","First steps. First wins. First days at school
 })
 scene("refund","A refund in a paper bag","You get a memory back. It belongs to the person who first held you. You were very small. They were terrified.",{
     endCase("Watch until the end","caseHeld","You finally understand that nobody felt ready. They loved you anyway.",{sanity=6}),
-    endCase("Pass it to someone starting a family","casePass","The new parents stop apologising for getting everything wrong.",{charisma=3}),
+    endCase("Pass it to someone starting a family","casePass","The new parents stop apologizing for getting everything wrong.",{charisma=3}),
 })
 scene("mutiny","Your guild just voted you out","A rogue Hunter has copied your signature onto a surrender order. Half the team is missing. The other half thinks you sold them out.",{
     go("Challenge the new captain","duel","The whole hall made a circle. Nobody cheered for either of you."),go("Follow the supply truck","cargo","It stopped at a red light. You got in the back."),

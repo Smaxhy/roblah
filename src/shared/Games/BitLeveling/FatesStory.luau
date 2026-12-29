@@ -37,7 +37,7 @@ fate("fate_sp_stayed", "The One Who Stayed", 2, Q,
 	"{first} was still there.", "A life that asks about loyalty: stand by your own at three of its four turning points.")
 fate("fate_sp_own_road", "A Road of Your Own", 2, Q,
 	"Your life kept asking who you'd stand by. You chose the faster team, the better offer, the honest answer at the inquiry. You never lied about it, and you got a long way.",
-	"{first} went further, and travelled lighter.", "A life that asks about loyalty: take your own road at three of its four turning points.")
+	"{first} went further, and traveled lighter.", "A life that asks about loyalty: take your own road at three of its four turning points.")
 fate("fate_sp_tree", "The Best Tree in the Play", 2, Q,
 	"Your life kept asking if you were enough without being the star. You were Tree Number Two, and the one who carried, and the name that wasn't on the wall. It turned out to be plenty.",
 	"{first} held the stage up.", "A life that asks about worth: do the quiet part well at three of its four turning points.")
@@ -57,7 +57,7 @@ fate("fate_sp_far_road", "Where the Need Was", 2, Q,
 	"Your life kept asking whether you'd stay for your own or go where you were needed. You went. You missed birthdays. A lot of strangers are alive, and one shell jar is very full.",
 	"{first} rang home every Sunday.", "A life that asks about home: go where you're needed at three of its four turning points.")
 fate("fate_sp_word", "A Word You Could Build On", 2, Q,
-	"Your life kept asking if you'd keep your word after it stopped being easy. A goldfish, ten Gates, every Saturday, a favour owed for thirty years: you kept all of it.",
+	"Your life kept asking if you'd keep your word after it stopped being easy. A goldfish, ten Gates, every Saturday, a favor owed for thirty years: you kept all of it.",
 	"{first} said they would, so they did.", "A life that asks about promises: keep your word at three of its four turning points.")
 fate("fate_sp_honest_maybe", "An Honest Maybe", 2, Q,
 	"Your life kept asking if you'd keep your word after it stopped being easy. You learned to promise less and say 'I'll try' instead, and nobody ever waited at a window for you in vain.",
@@ -96,7 +96,7 @@ fate("fate_mentor", "Sweep Angrily", 3, 46,
 
 -- ── act 3: the climb ──
 fate("fate_crew", "The Kettle Five", 3, 49,
-	"Five of you on one licence, in a room with a kettle that tripped the fuse. Someone sold the team out once. It held anyway, and cleared its biggest Gate with you at the front.",
+	"Five of you on one license, in a room with a kettle that tripped the fuse. Someone sold the team out once. It held anyway, and cleared its biggest Gate with you at the front.",
 	"{first} never did throw out the old kettle.", "Found a team of five, don't take the scout's way out, and lead them into the big one.")
 fate("fate_crew_sold", "The Brass Nameplate", 3, 49,
 	"When the Kettle Five was at its lowest, you took out a top guild's card and signed. You have a locker with heating now, and one window you don't look out of.",
@@ -138,7 +138,7 @@ fate("fate_bench", "The Pigeons", 2, 48,
 	"{first} was carried off the pitch, and dropped.", "Coach the Pigeons, and stay.")
 
 -- ── act 5: the legacy ──
-fate("fate_pupil", "Somebody's Neighbour", 2, 47,
+fate("fate_pupil", "Somebody's Neighbor", 2, 47,
 	"A kid called Rin sat on your wall and asked 'why' about everything. You answered, for six years. Rin answers other people's now.",
 	"{first} was asked 'why', and took it seriously.", "Late in life, answer the kid on the wall, every time, until the kid leaves home.")
 fate("fate_reunion", "The Last Saturday of the Month", 3, 47,

@@ -104,7 +104,7 @@ return {
 		moves = {
 			{ id = "stroke", name = "Broad Stroke", text = "sweeps the long brush across you like a blade", power = 9, weight = 10, condition = "deep_cut" },
 			{ id = "study", name = "A Study", text = "circles you, sketching, and strikes where the light falls", power = 7, weight = 7 },
-			{ id = "palette", name = "The Whole Palette", text = "flings every colour at once", power = 7, weight = 5, target = "all" },
+			{ id = "palette", name = "The Whole Palette", text = "flings every color at once", power = 7, weight = 5, target = "all" },
 		},
 		phases = {
 			{ at = 0.5, line = "Amadeo laughs with real joy. \"You're fighting back! The composition changes!\"", base = 1, power = 2,

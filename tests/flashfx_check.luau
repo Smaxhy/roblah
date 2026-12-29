@@ -786,4 +786,4 @@ check(numbers == 0, string.format("and the numbers go (%d left)", numbers))
 if fails > 0 then
 	process.exit(1)
 end
-print("\nThe flash layer draws every beat and proc, keeps to its budget, honours Reduced motion and leaves nothing behind.")
+print("\nThe flash layer draws every beat and proc, keeps to its budget, honors Reduced motion and leaves nothing behind.")

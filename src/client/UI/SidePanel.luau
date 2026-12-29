@@ -2248,7 +2248,7 @@ function SidePanel:drawYou(body: Instance)
 	end
 	-- (BitLeveling) THE LICENCE: what the Association has on you, first
 	if Theme.isHunter() and life then
-		heading(body, "Hunter licence", nextOrder(), nil, "hunter")
+		heading(body, "Hunter license", nextOrder(), nil, "hunter")
 		local rank = HunterUi.lifeRank(life)
 		local class = if rank then HunterUi.lifeClass(life) else nil
 		local lic = card(body, nextOrder(), if rank then Theme.rankColor(rank) else nil)
@@ -2624,9 +2624,9 @@ function SidePanel:drawYou(body: Instance)
 			if school.free then
 				line = "Handed down from one person to the next. Nobody can lock it away."
 			elseif school.training then
-				line = "You're inside " .. (school.org or "the organisation") .. ": it will train you as far as you can go."
+				line = "You're inside " .. (school.org or "the organization") .. ": it will train you as far as you can go."
 			else
-				line = string.format("It belongs to %s. Outside it you stop at mastery %d.", school.org or "its organisation", style.cap or 2)
+				line = string.format("It belongs to %s. Outside it you stop at mastery %d.", school.org or "its organization", style.cap or 2)
 			end
 			Kit.text({ Text = Format.escape(line), FontFace = F.ui, TextSize = 12, TextColor3 = if school.training or school.free then C.good else C.accentHi, LayoutOrder = 5, ZIndex = 2, Parent = sc })
 		end
