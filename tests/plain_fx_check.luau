@@ -423,6 +423,23 @@ section("monsters", function()
 			MA.fx(d)
 		end)
 	end
+	-- (and the bow of the last show's host: three lamps going out, a glove over everybody, a quiet house)
+	pulse("the last guest's bow", 5, function()
+		MA.fx({ what = "cv_bow", at = { 0, 0, -10 }, down = 1, light = 1, tall = 23 })
+		run(1.2, "the last guest's bow")
+		local worn = 0
+		for _, p in h.workspace:GetDescendants() do
+			if p.Name == "ShowLampLight" and p:GetAttribute("Worn") and p:FindFirstChildWhichIsA("Beam") then
+				worn += 1
+			end
+		end
+		check(worn == 3, "each of its three lamps is lit with light, not a glowing piece", worn)
+		MA.fx({ what = "cv_dark", n = 1 })
+		MA.fx({ what = "cv_clap", player = 1 })
+	end)
+	pulse("the last guest's open chest", 2, function()
+		MA.fx({ what = "cv_still", at = { 0, 0, -10 }, secs = 2, core = true })
+	end)
 end)
 
 section("marks", function()

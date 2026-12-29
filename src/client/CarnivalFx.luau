@@ -839,6 +839,13 @@ local function egg(size: Vector3, color: Color3, material: any, home: any, name:
 	p.Parent = home
 	return p
 end
+-- (light is drawn as light, never as a bare glowing piece: client/FxShipped has it)
+local function lit(p: any): any
+	pcall(function()
+		(require(script.Parent:WaitForChild("FxShipped")) :: any).wear(p)
+	end)
+	return p
+end
 -- a glove, its fingers up: palm, cuff, four fingers and a thumb, each finger two pieces so that it can shut
 local FINGERS = { { -0.62, 1.0, 1.0, -9 }, { -0.21, 1.14, 1.12, -3 }, { 0.21, 1.1, 1.06, 3 }, { 0.6, 0.94, 0.86, 10 } }
 local function glove(home: any): any
@@ -888,12 +895,15 @@ function CUE.cv_bow(d, H)
 	local all: { any } = {}
 	local lamps, hands = {}, {}
 	for i = 1, 3 do
-		local bulb = egg(V(2, 2, 2), LAMP, Enum.Material.Neon, home, "ShowLamp")
-		local cap = egg(V(1.5, 1.1, 1.5), Color3.fromRGB(150, 112, 60), Enum.Material.Metal, home, "ShowLampCap")
+		-- (a pale bulb with its light standing round it; dark glass once it is out)
+		local bulb = egg(V(1.18, 1.7, 1.18), LAMP:Lerp(Color3.new(1, 1, 1), 0.45), Enum.Material.SmoothPlastic, home, "ShowLamp")
+		local shine = lit(egg(V(3.6, 3.6, 3.6), LAMP, Enum.Material.Neon, home, "ShowLampLight"))
+		local cap = egg(V(2.3, 0.9, 2.3), Color3.fromRGB(150, 112, 60), Enum.Material.Metal, home, "ShowLampCap")
 		local light = Instance.new("PointLight")
 		light.Color, light.Range, light.Brightness, light.Shadows = LAMP, 22, 2.2, false
 		light.Parent = bulb
-		lamps[i] = { bulb = bulb, cap = cap, light = light }
+		lamps[i] = { bulb = bulb, cap = cap, light = light, shine = shine }
+		table.insert(all, shine)
 		table.insert(all, bulb)
 		table.insert(all, cap)
 	end
@@ -927,12 +937,14 @@ function CUE.cv_bow(d, H)
 		for i, q in lamps do
 			-- (in a row over it, whichever side you look from; from your left to your right)
 			local p = at + UP * (tall * 0.9 + 5 + 0.3 * sin(t * 2 + i)) + across * ((2 - i) * 5.4) + UP * (if i == 2 then 1.4 else 0)
-			local lit = B.dark < i
+			local on = B.dark < i
 			q.bulb.CFrame = CFrame.new(p)
-			q.cap.CFrame = CFrame.new(p + UP * 1.15)
+			q.shine.CFrame = CFrame.new(p)
+			q.shine.Transparency = if on then max(1 - come, gone) else 1
+			q.cap.CFrame = CFrame.new(p + UP * 0.85)
 			q.bulb.Transparency = max(1 - come, gone)
 			q.cap.Transparency = max(1 - come, gone)
-			if not lit and not q.out then
+			if not on and not q.out then
 				q.out = true
 				q.bulb.Material, q.bulb.Color = Enum.Material.Glass, OUT
 				q.light.Enabled = false
