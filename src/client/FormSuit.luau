@@ -10,6 +10,7 @@
 		FormSuit.open(ch)                  wings, tails and the wheel come out
 		FormSuit.off(ch, now)              it breaks off them and is gone (now: at once)
 		FormSuit.of(ch)                    the suit that is on
+		FormSuit.copy(from, to)            the double of a Hunter in a filmed scene wears it too
 
 	HOW IT SITS. The model's joints are the body's own: each is hung from the limb it is drawn round (Body,
 	Head, ArmR ...), so whatever the arms and legs do the armor does too, and nothing goes through anybody.
@@ -92,7 +93,11 @@ local FROM = {
 local FLY = 0.32 -- (of the time: how long one piece is on its way)
 local UNSEEN = CF(0, -90, 0) -- (one that hasn't come yet: under the ground)
 -- what steps aside of their own clothes (Hunter/Garb's names), and what stays although it is on the head
-local HIDE = { "^Garb_h_", "^Garb_w_cape", "^Garb_s_mon_", "^Garb_s_front_", "^Garb_s_[%w_]*_sh%d*_", "^Garb_a_sh_" }
+local HIDE = { "^Garb_h_", "^Garb_w_cape", "^Garb_w_mantle", "^Garb_w_hood_", "^Garb_s_", "^Garb_a_sh_", "^Garb_b_aura_", "^Garb_b_pad_" }
+-- (what is carried on the back: it would stand out through the wings)
+for _, b in { "banner", "bow", "crate", "cross", "greatsword", "guitar", "kite", "lantern", "lightwings", "pack", "quiver", "round", "runering", "satchelback", "scarf_long", "scrolls", "sheath", "spear", "staff", "tome", "tower", "twinsheath" } do
+	table.insert(HIDE, "^Garb_b_" .. b .. "_")
+end
 local STAYS = { "glass", "monocle", "mask", "ear", "patch" }
 
 export type Suit = any
@@ -389,21 +394,47 @@ function FormSuit.move(s: Suit, dt: number)
 	end
 end
 
+-- how faded its Hunter is (knocked out, a vanish: what they wear knows, Hunter/GarbClient), and whether
+-- they are drawn at all (a filmed scene: every part of them is put out of sight, their root's too)
+local Cloth: any = nil
+local function fadeOf(s: Suit): (number, number)
+	if Cloth == nil then
+		local ok, m = pcall(function()
+			return require((ReplicatedStorage :: any):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("GarbClient")) :: any
+		end)
+		Cloth = if ok and m then m else false
+	end
+	local fig = Cloth and Cloth.figs and Cloth.figs[s.ch]
+	local torso = s.ch:FindFirstChild("Torso")
+	local fade = if fig then fig.fade elseif torso and torso:IsA("BasePart") and torso.Transparency < 1 then torso.Transparency else 0
+	local ok, unseen = pcall(function()
+		return (s.root :: any).LocalTransparencyModifier
+	end)
+	return fade, if ok and unseen then unseen else 0
+end
+
 function FormSuit.step(dt: number)
 	local cam = Workspace.CurrentCamera
 	local eye = if cam then cam.CFrame.Position else nil
 	for ch, s in suits do
 		local root = s.root
 		if not ch.Parent or not root.Parent then
+			if s.early and root.Parent and os.clock() < s.early then
+				continue -- (a double that isn't on its stage yet)
+			end
 			gone(s)
 			continue
 		end
+		s.early = nil
 		if s.going and s.going > 0.44 then
 			gone(s)
 			continue
 		end
-		local d = if eye then (eye - root.Position).Magnitude else 0
+		local d = if eye then (eye - root.CFrame.Position).Magnitude else 0
 		if d > 420 then
+			if s.going then
+				gone(s)
+			end
 			continue
 		end
 		-- (far off, and on a weak device, every third frame)
@@ -415,7 +446,7 @@ function FormSuit.step(dt: number)
 		local dt2 = math.min(s.owed, 0.1)
 		s.owed = 0
 		-- how fast, from where they were: another Hunter's body has no speed of its own to ask for
-		local here, look = root.Position, root.CFrame.LookVector
+		local here, look = root.CFrame.Position, root.CFrame.LookVector
 		if s.last then
 			local v = (here - s.last) / math.max(dt2, 1e-3)
 			local flat = V(v.X, 0, v.Z)
@@ -437,8 +468,16 @@ function FormSuit.step(dt: number)
 				hide(s)
 			end
 		end
-		local head = ch:FindFirstChild("Head")
-		local fade = if head and head:IsA("BasePart") then head.Transparency else 0
+		local fade, unseen = fadeOf(s)
+		if unseen ~= (s.unseen or 0) then
+			-- (a scene shows a double in their place: neither of them wears it twice)
+			s.unseen = unseen
+			for _, p in s.model:GetDescendants() do
+				if p:IsA("BasePart") then
+					(p :: any).LocalTransparencyModifier = unseen
+				end
+			end
+		end
 		if fade ~= (s.faded or 0) and not s.going then
 			local was = s.faded or 0
 			s.faded = fade
@@ -459,13 +498,13 @@ function FormSuit.out(): number
 	end
 	return n
 end
--- (a body copied for a scene, client/BossScenes and the like: the copy wears what its owner has on)
+-- a body copied for a scene (client/Actors.double): the copy wears what its owner has on
 function FormSuit.copy(from: Model, to: Model)
 	local s = suits[from]
 	if s and not s.going then
 		local c = FormSuit.on(to, s.id, { rank = s.model:GetAttribute("MonsterRank"), low = s.low })
 		if c then
-			c.open, c.wing, c.spin = 1, s.wing, s.spin
+			c.open, c.wing, c.spin, c.early = 1, s.wing, s.spin, os.clock() + 4
 		end
 	end
 end

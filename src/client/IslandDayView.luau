@@ -97,6 +97,13 @@ local function make(r: number): any
 	l.Parent = m.parts[1].p
 	m.light = l
 	m.model.Parent = g.folder
+	-- (light, not bare neon rods: client/FxShipped's soft beams, which take on the color and fade of the rod)
+	pcall(function()
+		local Shipped = require(script.Parent:WaitForChild("FxShipped")) :: any
+		for _, q in m.parts do
+			Shipped.wear(q.p, false, "rod", true)
+		end
+	end)
 	return m
 end
 local function lay(m: any, ring: any)

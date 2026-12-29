@@ -201,7 +201,7 @@ function FormAura.step(dt: number, now: number, look: (any, any) -> any, X: any)
 				a.k = 1 + (a.k - 1) * clamp(a.kFor / a.kAll, 0, 1) ^ 0.1
 			end
 		end
-		local far = if eye then (eye - a.root.Position).Magnitude else 0
+		local far = if eye then (eye - a.root.CFrame.Position).Magnitude else 0
 		local k = if far > 160 then 0 else a.up * a.k * (if far > 80 then 0.5 else 1)
 		if k ~= a.was or was ~= a.up * a.k then
 			a.was = k
@@ -215,7 +215,7 @@ function FormAura.step(dt: number, now: number, look: (any, any) -> any, X: any)
 			a.n += 1
 			local P = look(ch, a)
 			if P then
-				pcall(BEAT[a.kind.beat], X, P, V(a.root.Position.X, P.floor + 0.1, a.root.Position.Z), a.root.Position, a.n * 2.4 % (pi * 2), a.look)
+				pcall(BEAT[a.kind.beat], X, P, V(a.root.CFrame.Position.X, P.floor + 0.1, a.root.CFrame.Position.Z), a.root.CFrame.Position, a.n * 2.4 % (pi * 2), a.look)
 			end
 		end
 	end

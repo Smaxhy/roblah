@@ -251,6 +251,13 @@ function Actors.double(parent: Instance, character: Model): any
 	self.rate = 8
 	self.family = model:GetAttribute("WeaponFamily")
 	self:place(from.CFrame * CFrame.new(0, -3, 0))
+	-- (in the middle of a form it has their armor on: client/FormSuit)
+	pcall(function()
+		local Suit = client("FormSuit")
+		if Suit then
+			Suit.copy(character, model)
+		end
+	end)
 	return self
 end
 
