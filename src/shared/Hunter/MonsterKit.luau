@@ -58,16 +58,18 @@ local function sibling(name: string): any
 	end)
 	return if ok then m else nil
 end
-local function packFolder(): any
+-- the packs: the game's own monsters, and what came later in files of its own (tools/blender/mk_carnival.py)
+MonsterKit.PACKS = { "MonsterPack", "CarnivalPack" }
+local function packFolder(name: string?): any
 	local ok, f = pcall(function()
-		return script.Parent:FindFirstChild("MonsterPack")
+		return script.Parent:FindFirstChild(name or "MonsterPack")
 	end)
 	return if ok then f else nil
 end
 
 -- one of its modules (a client may be asked before all of the place has come down: it waits for it)
-local function moduleOf(name: string): any
-	local f = packFolder()
+local function moduleOf(name: string, of: string?): any
+	local f = packFolder(of)
 	local m = f and f:FindFirstChild(name)
 	if f and not m then
 		pcall(function()
@@ -78,9 +80,10 @@ local function moduleOf(name: string): any
 end
 
 local index: any = nil -- (false: not here; asked for again, twice a second)
-local askAt = 0
-local rows: { any } = {}
+local askAt, moreAt = 0, 0
+local rows: { any } = {} -- every pack's meshes, one list: { module, packed bytes, unpacked, corners, faces, its pack, its number there }
 local texts: any = nil
+local opened: { [string]: any } = {}
 local function words(s: string): { string }
 	local out = {}
 	for w in string.gmatch(s, "%S+") do
@@ -88,44 +91,65 @@ local function words(s: string): { string }
 	end
 	return out
 end
+-- one pack's index and designs. nil: some of it is still on its way (or it isn't here at all)
+local function open(name: string): any
+	local f = packFolder(name)
+	local ok, own = pcall(function()
+		return f and require(f)
+	end)
+	if f and not ok then
+		opened[name] = false -- (it is here and it is broken: no use asking again)
+		return nil
+	end
+	if not (ok and type(own) == "table" and own.format == 2) then
+		return nil
+	end
+	local books = {}
+	for n = 1, own.designs or 1 do
+		local book = f:FindFirstChild(if own.designs then string.format("Designs%02d", n) else "Designs")
+		if not book then
+			return nil
+		end
+		table.insert(books, book)
+	end
+	local ix = { slots = words(own.slots), joints = words(own.joints), points = words(own.points), modules = own.modules, base = #rows }
+	local i, m = 0, 1
+	for line in string.gmatch(own.meshes, "[^;]+") do
+		i += 1
+		while own.modules[m + 1] and own.modules[m + 1][2] <= i do
+			m += 1
+		end
+		local a, b, c, d = string.match(line, "(%d+),(%d+),(%d+),(%d+)")
+		rows[ix.base + i] = { own.modules[m][1], tonumber(a), tonumber(b), tonumber(c), tonumber(d), name, i }
+	end
+	texts = texts or {}
+	for _, book in books do
+		local okD, D = pcall(require, book)
+		if okD and type(D) == "table" then
+			for id, row in D do
+				texts[id] = { row[1], row[2], row[3], ix }
+			end
+		end
+	end
+	opened[name] = ix
+	return ix
+end
 local function pack(): any
 	if index == nil or index == false and os.clock() >= askAt then
 		index = false
 		askAt = os.clock() + 0.5
-		local f = packFolder()
-		local ok, own = pcall(function()
-			return f and require(f)
-		end)
-		if f and not ok then
-			askAt = math.huge -- (it is here and it is broken: no use asking again)
+		index = open(MonsterKit.PACKS[1]) or false
+		if opened[MonsterKit.PACKS[1]] == false then
+			askAt = math.huge
 		end
-		local books = {}
-		for n = 1, if ok and type(own) == "table" and own.format == 2 then own.designs or 1 else 0 do
-			local book = f:FindFirstChild(if own.designs then string.format("Designs%02d", n) else "Designs")
-			if not book then
-				return nil -- (some of it is still on its way)
-			end
-			table.insert(books, book)
-		end
-		if ok and type(own) == "table" and own.format == 2 then
-			index = { slots = words(own.slots), joints = words(own.joints), points = words(own.points), modules = own.modules }
-			local i, m = 0, 1
-			for line in string.gmatch(own.meshes, "[^;]+") do
-				i += 1
-				while own.modules[m + 1] and own.modules[m + 1][2] <= i do
-					m += 1
-				end
-				local a, b, c, d = string.match(line, "(%d+),(%d+),(%d+),(%d+)")
-				rows[i] = { own.modules[m][1], tonumber(a), tonumber(b), tonumber(c), tonumber(d) }
-			end
-			texts = {}
-			for _, book in books do
-				local okD, D = pcall(require, book)
-				if okD and type(D) == "table" then
-					for id, row in D do
-						texts[id] = row
-					end
-				end
+	end
+	-- (what came later is looked for until it is here: nothing waits for it)
+	if index and moreAt < math.huge and os.clock() >= moreAt then
+		moreAt = math.huge
+		for k = 2, #MonsterKit.PACKS do
+			local name = MonsterKit.PACKS[k]
+			if opened[name] == nil and open(name) == nil and opened[name] == nil then
+				moreAt = os.clock() + 0.5
 			end
 		end
 	end
@@ -237,20 +261,21 @@ function MonsterKit.design(id: string): any
 	if d then
 		return d
 	end
-	local ix = pack()
+	local here = pack()
 	local one, tint = string.match(id, "^([^#]+)#(.+)$")
 	if one then
-		d = ix and MonsterKit.design(one)
+		d = here and MonsterKit.design(one)
 		if d then
-			d = tinted(d, id, tint :: string, ix.slots)
+			d = tinted(d, id, tint :: string, d.names)
 			designs[id] = d
 		end
 		return d
 	end
-	local row = ix and texts[id]
+	local row = here and texts[id]
 	if not row then
 		return nil
 	end
+	local ix = row[4]
 	local Codec = sibling("KitCodec")
 	local b = Codec.inflate(Codec.fromText(row[3]), row[1], row[2])
 	local o = 0
@@ -274,7 +299,7 @@ function MonsterKit.design(id: string): any
 		local x, y, z = u16(), u16(), u16()
 		return V3(x, y, z)
 	end
-	d = { id = id }
+	d = { id = id, names = ix.slots } -- (names: what each colour is called)
 	d.rootY = i16()
 	d.root = size3()
 	d.hip = i16()
@@ -296,7 +321,7 @@ function MonsterKit.design(id: string): any
 		local m = readu16(b, o)
 		o += 2
 		local j, w, s, rp = u8(), u8(), u8(), u8()
-		d.meshes[k] = { mesh = m // 2, mirror = m % 2 == 1, joint = j, what = w % 16, clear = (w // 16) / 15, slot = s, rank = rp // 16, phase = rp % 16, at = at3(), size = size3() }
+		d.meshes[k] = { mesh = ix.base + m // 2, mirror = m % 2 == 1, joint = j, what = w % 16, clear = (w // 16) / 15, slot = s, rank = rp // 16, phase = rp % 16, at = at3(), size = size3() }
 	end
 	d.blocks = {}
 	for k = 1, u8() do
@@ -544,9 +569,9 @@ local shapes: { [number]: any } = {}
 local shapeCount = 0
 -- (in a running game the server keeps the packed text: Hunter/PackParts asks it)
 local NO_DATA = "its data hasn't come"
-local function away(): any
+local function away(name: string?): any
 	local P = sibling("PackParts")
-	return if P and P.away(packFolder()) then P else nil
+	return if P and P.away(packFolder(name)) then P else nil
 end
 local function shapeOf(n: number): any
 	local got = shapes[n]
@@ -554,8 +579,9 @@ local function shapeOf(n: number): any
 		return got
 	end
 	local row = rows[n]
-	local P = away()
-	local text = if P then P.text("MonsterPack", row[1], "m" .. n, row[2]) else require(moduleOf(row[1]))["m" .. n]
+	local P = away(row[6])
+	local key = "m" .. row[7]
+	local text = if P then P.text(row[6], row[1], key, row[2]) else require(moduleOf(row[1], row[6]))[key]
 	if type(text) ~= "string" then
 		error(NO_DATA, 0)
 	end
@@ -769,10 +795,11 @@ end
 
 local function build(id: string)
 	local d = MonsterKit.design(id)
-	local P = away()
+	local first = d.meshes[1] and rows[d.meshes[1].mesh]
+	local P = first and away(first[6])
 	for _, m in if P then d.meshes else {} do
 		local row = rows[m.mesh]
-		if not shapes[m.mesh] and P.text("MonsterPack", row[1], "m" .. m.mesh, row[2]) == nil then
+		if not shapes[m.mesh] and P.text(row[6], row[1], "m" .. row[7], row[2]) == nil then
 			error(NO_DATA, 0)
 		end
 	end
@@ -858,13 +885,14 @@ function MonsterKit.arm(id: string?)
 	asked[id] = true
 	table.insert(queue, id)
 	do
-		local P = away()
 		local okD, d = pcall(MonsterKit.design, id)
-		if P and okD and d then
+		local first = okD and d and d.meshes[1] and rows[d.meshes[1].mesh]
+		local P = first and away(first[6])
+		if P then
 			for _, m in d.meshes do
 				local row = rows[m.mesh]
 				if row and not shapes[m.mesh] then
-					P.want("MonsterPack", { { row[1], "m" .. m.mesh, row[2] } }, 2)
+					P.want(row[6], { { row[1], "m" .. row[7], row[2] } }, 2)
 				end
 			end
 		end

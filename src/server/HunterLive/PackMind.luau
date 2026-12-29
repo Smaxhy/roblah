@@ -91,7 +91,7 @@ Pack.count = { roused = 0, feints = 0, swaps = 0, shaken = 0, bolts = 0, behind 
 --   sway    drifts about you, never where it was
 local HABIT: { [string]: string } = {
 	wolves = "stalk", hounds = "stalk", great_cats = "stalk", lycans = "stalk", foldwings = "stalk", anglers = "stalk",
-	goblins = "jeer", kobolds = "jeer", gremlins = "jeer", vermin = "jeer", gourdlings = "jeer", masques = "jeer",
+	goblins = "jeer", kobolds = "jeer", gremlins = "jeer", vermin = "jeer", gourdlings = "jeer", masques = "jeer", carnival = "jeer",
 	orcs = "line", high_orcs = "line", dwarves = "line", lizardfolk = "line", constructs = "line", demons = "line", minotaurs = "line", cinderfolk = "line",
 	ogres = "heavy", trolls = "heavy", giants = "heavy", bears = "heavy", shellbacks = "heavy", beetles = "heavy", boars = "heavy", rollbacks = "heavy", woolhorns = "heavy", gloomhorns = "heavy", basilisks = "heavy", dragonkin = "heavy",
 	spiders = "dart", centipedes = "dart", scorpions = "dart", mantises = "dart", hermits = "dart",

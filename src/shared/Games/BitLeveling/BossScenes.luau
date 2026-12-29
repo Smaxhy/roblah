@@ -358,7 +358,7 @@ BossScenes.familyTheme = {
 	gloomhorns = "grove", cinderfolk = "forge", hermits = "coral", glassborn = "mirror", rollbacks = "quarry",
 	marionettes = "toybox", anglers = "drowned", skyrays = "skyisle", masques = "sanctum", rimemoths = "ice",
 	orreries = "clockwork", gourdlings = "graveyard", driftjellies = "coral", totems = "jungle", woolhorns = "snowfield",
-	foldwings = "library", glimmersnails = "mushroom",
+	foldwings = "library", glimmersnails = "mushroom", carnival = "carnival", carnival_cast = "carnival",
 }
 -- words in a foe's name that say its family ("a dwarf shield wall", "ice elf hunters")
 local FAMILY_WORDS = {
@@ -386,7 +386,7 @@ local FAMILY_WORDS = {
 	{ "rimemoth", "rimemoths" }, { "orrery", "orreries" }, { "gourdling", "gourdlings" },
 	{ "gourd", "gourdlings" }, { "driftjelly", "driftjellies" }, { "jellyfish", "driftjellies" }, { "totem", "totems" },
 	{ "totemkin", "totems" }, { "woolhorn", "woolhorns" }, { "yak", "woolhorns" }, { "ram", "woolhorns" },
-	{ "foldwing", "foldwings" }, { "glimmersnail", "glimmersnails" }, { "snail", "glimmersnails" },
+	{ "foldwing", "foldwings" }, { "glimmersnail", "glimmersnails" }, { "snail", "glimmersnails" }, { "carnival", "carnival" },
 }
 -- a role that stands for its family in a fight (the pack's fighter, not its runt or its chief)
 local ROLE_WEIGHT = { warrior = 5, elite = 4, brute = 4, archer = 2, caster = 2, shaman = 2, flier = 3, ambusher = 3, burrower = 2, summoner = 1, swarm = 2, leader = 1 }

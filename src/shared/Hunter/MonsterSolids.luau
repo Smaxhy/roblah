@@ -37,31 +37,51 @@ MonsterSolids.SHADOW = 1.1 -- studs: what is at least this long and wide casts o
 local V3 = Vector3.new
 
 -- ── the pack ─────────────────────────────────────────────────────────────────
-local book: any = nil
+-- (the monsters', and those that came later in a pack of their own: tools/blender/mk_carnival.py)
+MonsterSolids.PACKS = { "MonsterSolidPack", "CarnivalSolids" }
+local books: { [string]: any } = {}
 local askAt = 0
-local function pack(): any
-	if not book and os.clock() >= askAt then
-		askAt = os.clock() + 0.5 -- (not all of the place has come down yet: asked again)
-		local f = script.Parent:FindFirstChild("MonsterSolidPack")
-		local ok, own = pcall(function()
-			return f and require(f)
-		end)
-		if ok and type(own) == "table" and own.format == 1 then
-			book = { folder = f, page = own.page }
+local function open()
+	if os.clock() < askAt then
+		return
+	end
+	local missing = false
+	for _, name in MonsterSolids.PACKS do
+		if not books[name] then
+			local f = script.Parent:FindFirstChild(name)
+			local ok, own = pcall(function()
+				return f and require(f)
+			end)
+			if ok and type(own) == "table" and own.format == 1 then
+				books[name] = { folder = f, page = own.page }
+			else
+				missing = true
+			end
 		end
 	end
-	return book
+	askAt = if missing then os.clock() + 0.5 else math.huge -- (not all of the place has come down yet: asked again)
+end
+local function bookOf(id: string): any
+	open()
+	for _, name in MonsterSolids.PACKS do
+		local p = books[name]
+		if p and p.page[id] then
+			return p
+		end
+	end
+	return nil
 end
 
 function MonsterSolids.has(id: string?): boolean
-	local p = pack()
-	return p ~= nil and type(id) == "string" and p.page[id] ~= nil
+	return type(id) == "string" and bookOf(id) ~= nil
 end
 function MonsterSolids.ids(): { string }
 	local out = {}
-	local p = pack()
-	for id in if p then p.page else {} do
-		table.insert(out, id)
+	open()
+	for _, p in books do
+		for id in p.page do
+			table.insert(out, id)
+		end
 	end
 	table.sort(out)
 	return out
@@ -77,8 +97,8 @@ function MonsterSolids.of(id: string): any
 	if set then
 		return set
 	end
-	local p = pack()
-	local page = p and p.page[id] and p.folder:FindFirstChild(string.format("S%02d", p.page[id]))
+	local p = bookOf(id)
+	local page = p and p.folder:FindFirstChild(string.format("S%02d", p.page[id]))
 	if not page then
 		return nil
 	end

@@ -517,4 +517,17 @@ MonsterKin.TROPHY = {
 	glimmersnails = { name = "glimmer shell", pay = 1.35 },
 }
 
+-- THE NIGHT CARNIVAL'S (Hunter/CarnivalKin): the same tables, its own file
+do
+	local Carnival = require(script.Parent:WaitForChild("CarnivalKin")) :: any
+	for _, name in { "STYLE", "FAMILIES", "KINDS", "FOES", "HOME", "TROPHY" } do
+		for k, v in Carnival[name] do
+			MonsterKin[name][k] = v
+		end
+	end
+	for _, row in Carnival.ROWS do
+		table.insert(MonsterKin.ROWS, row)
+	end
+end
+
 return MonsterKin

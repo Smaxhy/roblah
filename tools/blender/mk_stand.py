@@ -226,9 +226,11 @@ def stand(m, boss):
     if gait not in HOVER or m.id.startswith("wb_") or (boss and legs and gait in LEGGED):
         hover = 0.0
     m.hover = hover
-    rods(m)
+    asis = getattr(m, "asis", False)  # (a model that came finished, glb_pack.py: only its box and its soles)
+    if not asis:
+        rods(m)
     f = feet(m)
-    if f is not None and abs(f) > 0.01 and hover == 0:
+    if f is not None and abs(f) > 0.01 and hover == 0 and not asis:
         m.shift(-f)
         fists_up(m)
         arms_up(m)

@@ -2020,7 +2020,7 @@ WorldSfx.BESTIARY_FAMILY = {
 	gloomhorns = "beast", cinderfolk = "elemental", hermits = "aquatic", glassborn = "elemental", rollbacks = "beast",
 	marionettes = "golem", anglers = "aquatic", skyrays = "flier", masques = "undead", rimemoths = "insect",
 	orreries = "golem", gourdlings = "plant", driftjellies = "slime", totems = "golem", woolhorns = "beast",
-	foldwings = "flier", glimmersnails = "slime", gremlins = "goblinoid",
+	foldwings = "flier", glimmersnails = "slime", gremlins = "goblinoid", carnival = "golem", carnival_cast = "golem",
 }
 local FAMILY_WORDS = {
 	{ "goblin", "goblinoid" }, { "kobold", "goblinoid" }, { "gremlin", "goblinoid" }, { "orc", "orc" }, { "elf", "elf" },

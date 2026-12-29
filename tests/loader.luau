@@ -196,7 +196,7 @@ end
 Loader.asked = require("@lune/process").env.MODELS
 function Loader.askFor(PackParts, hunter)
 	PackParts.away = function(pack)
-		return pack ~= nil and (pack.Name == "GarbPack" or pack.Name == "MonsterPack" or pack.Name == "FxTexturePack")
+		return pack ~= nil and (pack.Name == "GarbPack" or pack.Name == "MonsterPack" or pack.Name == "CarnivalPack" or pack.Name == "FxTexturePack")
 	end
 	PackParts.invoke = function(rows)
 		if Loader.asked == "lost" then

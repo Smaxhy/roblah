@@ -87,7 +87,8 @@ def model(i):
     if m is None or e:
         raise ValueError(e)
     mk_stand.stand(m, i not in mk.KINDS)
-    mk_wrist.wrists(m, i not in mk.KINDS)
+    if not getattr(m, "asis", False):
+        mk_wrist.wrists(m, i not in mk.KINDS)
     return m
 
 
@@ -280,7 +281,7 @@ def settle(e, m=None):
     for q in L:
         small = float(np.min(q["z"]))
         # (only on a face: a hoof that hangs under its leg gets the leg it lacks, further down)
-        if float(np.max(q["z"])) > 0.16 * far or not (q["keep"] or e["groups"][q["group"]][0].startswith("Head")) or (q["look"] in ("glow", "clear") and not q["keep"]):
+        if q.get("laid") or float(np.max(q["z"])) > 0.16 * far or not (q["keep"] or e["groups"][q["group"]][0].startswith("Head")) or (q["look"] in ("glow", "clear") and not q["keep"]):
             continue
         best = None
         for z in F:
@@ -354,7 +355,7 @@ def settle(e, m=None):
         real = flesh(m)
         # (a strut the fitter put through thin air: a knight of floating crystals has no shoulder there)
         def air(q):
-            if q["worth"] != 0.0 or q["keep"] or q["shape"] != "Cylinder":
+            if q.get("laid") or q["worth"] != 0.0 or q["keep"] or q["shape"] != "Cylinder":
                 return False
             x, h = q["R"][:, 0], float(q["z"][0]) / 2
             t = (real["at"] - q["c"]) @ x
