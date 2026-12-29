@@ -19,6 +19,11 @@ local process = require("@lune/process")
 local Loader = require("./loader")
 
 process.env.LIFESIM_PACK = "BitLeveling"
+-- (the menu takes so many presses a second and no more: here every press comes after the last one's rest)
+local realClock, extra = os.clock, 0
+Loader.globals.os = setmetatable({ clock = function()
+	return realClock() + extra
+end }, { __index = os })
 local root = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
 local Engine = Loader.require(root.Engine)
 local pack = Loader.pack(root)
@@ -98,6 +103,7 @@ if not (okA and okI) then
 end
 
 local function admin(payload)
+	extra += 1
 	payload.target = payload.target or 77
 	local ok, res = pcall(handlers.admin, target, session, payload)
 	if not ok then
@@ -202,7 +208,41 @@ do
 	check(res.ok and mageMoves > 0 and atFive == mageMoves, "every Mage move at mastery V (awakened)", tostring(atFive) .. "/" .. tostring(mageMoves))
 	res = admin({ op = "mastery", rank = 10 })
 	check(res.ok and Progression.masteryRank(data.hlProg.mastery[Abilities.forClass("mage")[1].id]) == 10, "and at X", res.error)
+	-- skill points: so many more to spend, they stay with the save, and only given ones can be taken back
+	local function free()
+		return Progression.available(Progression.clean(data.hlProg), "mage")
+	end
+	local before = free()
+	res = admin({ op = "points", amount = 25 })
+	check(res.ok and free() == before + 25 and data.hlProg.gift == 25, "25 skill points to spend", res.error or tostring(free() - before))
+	check(string.find(res.toast or "", "+25 skill points", 1, true) ~= nil and string.find(res.toast, tostring(before + 25), 1, true) ~= nil, "and the menu says how many there are now", res.toast)
+	res = handlers.adminState(target)
+	local shown
+	for _, p in (res.admin or {}).players or {} do
+		shown = shown or (p.life and p.life.points)
+	end
+	check(shown == before + 25, "the menu's row shows them", tostring(shown))
+	local star
+	for id, node in Progression.nodes do
+		if node.tree == "general" and node.root and not Progression.has(data.hlProg, id) then
+			star = id
+		end
+	end
+	if star then
+		check(Progression.canAllocate(Progression.clean(data.hlProg), "mage", star), "a star can be charted with them", star)
+	end
+	res = admin({ op = "points", amount = -100000 })
+	check(res.ok and free() == before and data.hlProg.gift == nil, "taken back: only what was given", tostring(free()))
+	res = admin({ op = "points", every = true })
+	check(res.ok and Progression.lacking(data.hlProg, "mage") == 0 and free() > before, "enough for every star", tostring(free()))
+	res = admin({ op = "points", every = true })
+	check(res.ok and Progression.lacking(data.hlProg, "mage") == 0, "asked again: nothing more is given", res.toast)
+	res = admin({ op = "points", amount = 0 / 0 })
+	check(res.ok, "a number that isn't one does nothing", res.error)
+	res = admin({ op = "points", amount = -100000 })
 	res = admin({ op = "stars", ranks = 10 })
+	check(res.ok and Progression.available(data.hlProg, "mage") >= 0, "stars set by hand are paid for", tostring(Progression.available(data.hlProg, "mage")))
+	check(Progression.fit(Progression.clean(data.hlProg), "mage") == 0, "so the next look at them takes none away")
 	local starsOk = #Progression.ASC_ORDER.general > 0
 	for _, tree in { "general", "mage" } do
 		for _, id in Progression.ASC_ORDER[tree] do
@@ -339,7 +379,7 @@ do
 		check(not res.ok and type(res.error) == "string", op .. ": no live city here, and it says so", res.error)
 	end
 	res = admin({ op = "liveEvent", kind = "worldBoss" })
-	check(not res.ok and res.error == "The live city isn't running.", "a city event: the same")
+	check(not res.ok and res.error == "The live city isn't running.", "a city event: the same", res.error)
 
 	-- a life pushed after each change, with what happened
 	local last = pushed[#pushed]

@@ -394,7 +394,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		if up == nil and view.classKey and view.classKey ~= "none" and (tonumber(view.up) or 0) > 0 then
 			up = { [view.classKey] = view.up }
 		end
-		return { xp = s.xp or view.xp or 0, alloc = s.alloc or {}, asc = s.asc or {}, titles = s.titles or {}, title = s.title, mastery = s.mastery or {}, shards = s.shards or 0, stats = s.stats or {}, seen = {}, up = up }
+		return { xp = s.xp or view.xp or 0, gift = s.gift, alloc = s.alloc or {}, asc = s.asc or {}, titles = s.titles or {}, title = s.title, mastery = s.mastery or {}, shards = s.shards or 0, stats = s.stats or {}, seen = {}, up = up }
 	end
 	-- who is looking (Hunter/SkillFilter): their class, the subclass they charted, the weapon in
 	-- hand. Only what fits them is drawn; the rest of the sky isn't listed at all.

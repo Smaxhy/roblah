@@ -30,7 +30,7 @@ M.gates = {
 	measure_5 = {
 		id = "measure_5", measure = true, safe = true, own = "finish", act = 5, theme = M.PLACE, title = "Nobody's Number",
 		bossName = "The Measure", bossTitle = "It has counted everybody", bossKind = "measure_end", bossScale = 2,
-		trial = { tier = 2, hp = 2.9, dmg = 1.75, lead = 7, line = "This is what looks through the orb." },
+		trial = { tier = 2, hp = 4, dmg = 1.75, lead = 7, line = "This is what looks through the orb." },
 		stages = STAGES, rooms = STAGES,
 		beats = {
 			enter = { { who = "Warden Seo", line = "I can't see a face on it, {you}. No. That's yours. It's wearing yours." } },
@@ -53,7 +53,7 @@ do
 	again[1].foes = 9
 	r.id, r.title, r.raidOf, r.stages, r.rooms = "measure_5r", "The Measure, Again", "measure_5", again, again
 	r.trial = table.clone(r.trial)
-	r.trial.hp, r.trial.dmg, r.trial.lead = 3.2, 1.9, 7.6
+	r.trial.hp, r.trial.dmg, r.trial.lead = 4.8, 1.9, 7.6
 	r.trial.line = "Somebody has to sit in the chair, it says. It says it with your voice."
 	M.gates.measure_5r = r
 end

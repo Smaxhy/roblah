@@ -4,11 +4,11 @@
 > The earlier notes below may describe another branch or older controls.
 
 
-Updated Dec 28. Key: **DONE** = in the game (the newest zip, or the next one) · **NOW** = being built · **NEXT** = queued · **TEST** = done and tested offline, but only a play test in Roblox can confirm it.
+Updated Dec 29. Key: **DONE** = in the game (the newest zip, or the next one) · **NOW** = being built · **NEXT** = queued · **TEST** = done and tested offline, but only a play test in Roblox can confirm it.
 
 The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Section 0 is that list; the sections after it are older (Dec 15) and kept for the record.
 
-## 0. Asked for from 18 to 28 December
+## 0. Asked for from 18 to 29 December
 
 ### Dungeons and Gates
 - DONE: The music no longer stops in a Gate: it runs from the door to the hoard. TEST.
@@ -31,6 +31,7 @@ The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Sec
 - DONE: Stats are felt, bosses have a fixed strength by rank, an A-rank can take a B-rank boss alone. DONE: bosses don't heal, and are hit where they stand.
 - DONE: An NPC Beastcaller in your party always calls its beasts. DONE: Hunters who come with you do a fifth to a third of your damage at every rank (at C, A and S it had sunk to a tenth as your own moves grew).
 - DONE: No single blow of an A-rank over 100,000.
+- DONE: The mod menu gives skill points (Build > Skill points: +5, +25, +100, enough for every star, your own number, or take them back), to you or to another player.
 
 ### Monarchs and ranks
 - DONE: Three Monarchs for each class, with moves, forms, auras and outfits that go on. The owner (Dec 28): "extremely strong yhats good": they stay as they are.
@@ -61,10 +62,11 @@ The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Sec
 ### After all of the above (the owner, Dec 28: "Do that agtee eveeythinf")
 - DONE: A better early and mid game. Walked rank exams for D, C and B with an opponent of their own; new monsters at every rank (half of them used to be the last rank's); guardians in some C-rank Gates; the rank-up card says what opens; gear on levels 18 to 55; NEXT GOAL tells you about jobs, licences, sponsors, waiting rewards and a legendary weapon; a year on the life screens teaches a Hunter too. DONE: a guardian could have eleven times another's Health in the same B-rank Gate; now each is as strong as its Gate. TEST.
 - DONE: Harder endgame bosses. At S and above they learn (the same move three times in a row lands on a guard), each has a trick of its own to find, an attack of its own and one last attack before it falls. About half the A bosses have their trick too. B and below are as they were. TEST.
-- DONE: Endgame arc, act 1 of 5, "The Number Over Your Head" (from A-rank or a class upgrade on): one morning everybody has a number over their head; three halls in the empty exam centre; the Weigher, a boss with a fight of its own for the best builds; a piece of gear for each class; a raid to play again. TEST. LATER: act 5, "Nobody's Number" (planned in ENDGAME_ARCS.md).
+- DONE: Endgame arc, act 1 of 5, "The Number Over Your Head" (from A-rank or a class upgrade on): one morning everybody has a number over their head; three halls in the empty exam centre; the Weigher, a boss with a fight of its own for the best builds; a piece of gear for each class; a raid to play again. TEST.
 - DONE: Endgame arc, act 2 of 5, "The Debt" (after act 1, from S-rank or a class upgrade on): the street forgets your name for a second; three Ledger Halls, in each of which a Clerk holds one of your moves until you beat the hall's own rule; the Auditor, who writes down your last three moves and answers a repeated one with it; six class weapons; a raid afterwards.
 - DONE: Endgame arc, act 3 of 5, "Kings Without Worlds" (after act 2): one of the four Monarchs stands on your roof; you trust, pay or send them away; you walk through their finished world with them, up to the Plumb Line, a boss that hangs everything straight. A raid to replay, six arms of its own. docs/ENDGAME_ARCS.md
 - DONE: Endgame arc, act 4 of 5, "The Climb" (after act 3, with a Monarch's crown): a stair in the sky, five floors: the Weigher and the Auditor again but risen, Long and Short, the Empty Crown, the Gatewright. Every floor can be climbed again. docs/ENDGAME_ARCS.md
+- DONE: Endgame arc, act 5 of 5, "Nobody's Number" (after all five floors): one last morning, who you take with you, and the Measure itself, a boss in four stages that takes your moves, tips the room and at last can't count you. Then an empty chair: break it, sit in it, or let everybody go. Each ending changes this life and the next one. A raid to play again. TEST. LATER: a Monarch to call once a day after "Let everybody go", and the wall in the plaza.
 
 ### Scenes
 - DONE: The opening, boss scenes with made places, camera and animation. TEST.
@@ -160,7 +162,7 @@ Updated Dec 15. Key: **DONE** = in the game (latest zip) · **NOW** = a helper i
 - DONE: Very expensive, useful things to buy: 17 assets in tiers (training hall, smithy, refinery, guild tower, clinic, warehouse, aircraft, studio, lab, private Gate, island, businesses, bodyguards) and auction relics, up to hundreds of billions of won; an ASSETS screen.
 - DONE: More equipment: capes and boots as their own slots, 10 more sets, 32 more pieces, 12 named weapons with their own buffs.
 - TEST: The Association desk and bench at the HQ, your private Gate, your bodyguards and the cape models need a Studio look.
-- NEXT (first): The mod menu rebuilt for this game. It still has the old game's "Make them a Color", "Blood years", sins, Tremor/Rupture/Sinking, techniques, trainers, "One in a District" rarities and the old extreme events.
+- DONE: The mod menu rebuilt for this game (Dec 24), and a page "New" that starts the newest things.
 
 ## 7. Characters, models, look
 - DONE: Blocky R6, no hands, round head, anime faces with no nose or ears. Mixed-clothes NPCs. Unique models for named NPCs and bosses.

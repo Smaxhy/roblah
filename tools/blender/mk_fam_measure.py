@@ -37,11 +37,12 @@ def ticks_(slot, a, b, side, n, short, long_, t=0.035, every=5, w=0.05, out=(0, 
     return g
 
 
-def ruler(slot, ink, L, w, t=0.10, n=20, brass=None):
-    """a rule standing on the origin, its marks to the front and the back"""
+def ruler(slot, ink, L, w, t=0.10, n=20, brass=None, back=True):
+    """a rule standing on the origin, its marks to the front and the back (back=False: nobody sees that side)"""
     g = block(slot, (0, L / 2, 0), (w, L, t), 0.04, box=1.0)
     g = g + ticks_(ink, (-w / 2, 0.15, 0), (-w / 2, L - 0.15, 0), (1, 0, 0), n, w * 0.30, w * 0.62, lift=t / 2 + 0.012)
-    g = g + ticks_(ink, (w / 2, 0.15, 0), (w / 2, L - 0.15, 0), (-1, 0, 0), n, w * 0.30, w * 0.62, out=(0, 0, 1), lift=t / 2 + 0.012)
+    if back:
+        g = g + ticks_(ink, (w / 2, 0.15, 0), (w / 2, L - 0.15, 0), (-1, 0, 0), n, w * 0.30, w * 0.62, out=(0, 0, 1), lift=t / 2 + 0.012)
     if brass:
         g = g + block(brass, (0, 0.10, 0), (w * 1.16, 0.22, t * 1.7), 0.03, box=0.3) + block(brass, (0, L - 0.10, 0), (w * 1.16, 0.22, t * 1.7), 0.03, box=0.3)
     return g
@@ -561,7 +562,7 @@ def _(k):
     T = lambda g, **o: m.add("Torso", g, gear=True, **o)  # noqa: E731
     # the coat: a bell of night to the floor, a brass hem
     T(lathe("cloth2", [(0.34, 1.66), (1.10, 1.46), (2.30, 1.10), (3.50, 0.80), (4.10, 0.66)], n=16, sz=0.84, box=1.0))
-    T(ring("brass", (0, 0.36, 0), 1.66, 0.09, n=18, box=0.2, w=0.14))
+    T(ring("brass", (0, 0.36, 0), 1.66, 0.09, n=16, box=0.2, w=0.14))
     T(limb("cloth2", [(0, 4.00, 0), (0, 4.80, 0), (0, 5.70, 0.02), (0, 6.20, 0.04)], [(0.66, 0.50), (0.74, 0.54), (1.04, 0.62), (0.72, 0.48)], n=12, box=1.0))
     T(band("brass", (0, 4.04, 0), 0.72, 0.60, 0.28, 0.08, n=12, box=0.3))
     # the rules it is hung with, long and short, all the way round
@@ -570,9 +571,9 @@ def _(k):
         L = (2.75, 2.2, 2.5)[i % 3]
         top = A((sn(a) * 0.86, 3.92, -cs(a) * 0.74))
         low = A((sn(a) * 1.62, 3.92 - L, -cs(a) * 1.40))
-        T(ruler("paper", "ink", L, 0.34, 0.08, 12, "brass").turn(basis(unit(low - top), x=(cs(a), 0, sn(a)))).move(top))
+        T(ruler("paper", "ink", L, 0.34, 0.08, 10, "brass", back=False).turn(basis(unit(low - top), x=(-cs(a), 0, -sn(a)))).move(top))
     # down its front a plain white rule, and across its chest a chain of weights
-    T(ruler("paper", "ink", 2.0, 0.42, 0.10, 10, "brass").move(0, 4.18, -0.66))
+    T(ruler("paper", "ink", 2.0, 0.42, 0.10, 10, "brass", back=False).move(0, 4.18, -0.66))
     for i in range(5):
         x = (i - 2) * 0.44
         T(disc_("brass", (x, 5.36 - 0.22 * (1 - (x / 0.9) ** 2), -0.74), 0.17 + 0.03 * (2 - abs(i - 2)), 0.12, 10, (0, 0, 1)))
@@ -582,7 +583,7 @@ def _(k):
         for i, (r, h, y) in enumerate(((0.74, 0.34, 5.98), (0.58, 0.30, 6.28), (0.40, 0.26, 6.54))):
             T(disc_("brass" if i % 2 == 0 else "brass2", (s * 1.36, y, 0.02), r, h, 14, (s * 0.24, 1, 0), "brass2" if i % 2 == 0 else "brass"))
         for i in range(4):
-            T(ruler("paper", "ink", 1.7 - 0.2 * i, 0.28, 0.08, 7, "brass").turn(rotm("z", -s * (52 + 20 * i))).move(s * 1.30, 6.05, 0.22 + 0.05 * i))
+            T(ruler("paper", "ink", 1.7 - 0.2 * i, 0.28, 0.08, 5, "brass").turn(rotm("z", -s * (52 + 20 * i))).move(s * 1.30, 6.05, 0.22 + 0.05 * i))
         # arms: a sleeve of night, a white rule for the bone below it; the hands are dividers
         sh, e, w = A(F["sh"]) * f, A(F["el"]) * f, A(F["wr"]) * f
         S = "R" if s > 0 else "L"

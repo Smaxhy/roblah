@@ -285,7 +285,7 @@ function Progress.install(L: any): any
 			end
 		end
 		out.spent, out.respec = spent, respec
-		out.state = { xp = st.xp, shards = st.shards, alloc = st.alloc, asc = st.asc, mastery = st.mastery, titles = st.titles, title = st.title, stats = st.stats }
+		out.state = { xp = st.xp, gift = st.gift, shards = st.shards, alloc = st.alloc, asc = st.asc, mastery = st.mastery, titles = st.titles, title = st.title, stats = st.stats }
 		out.facts = factsOf(session, st)
 		local life = lifeOf(session)
 		out.money = if life then math.floor(tonumber(life.money) or 0) else nil

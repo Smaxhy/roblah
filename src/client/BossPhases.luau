@@ -317,6 +317,10 @@ do
 	if climb then
 		(require(climb) :: any).phases(W, { film = film, hush = hush, heat = heat, burst = burst })
 	end
+	local last = (script.Parent :: any):FindFirstChild("EndScenes") -- (and act 5's)
+	if last then
+		(require(last) :: any).phases(W, { film = film, hush = hush, heat = heat, burst = burst })
+	end
 end
 -- (a body without arms can't hold a blade)
 function BossPhases.film(C: any, way: string)

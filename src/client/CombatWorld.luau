@@ -343,12 +343,24 @@ local function rung(at: Vector3): (number, number)
 	local side = if n % 2 == 0 then 1 else -1
 	return side * (1.5 + (n // 2) * 0.35), n * 0.62
 end
+CombatWorld.nameless = false
+local UNCOUNTED = Color3.fromRGB(176, 180, 190)
 function CombatWorld.damage(d: any)
 	if type(d) ~= "table" then
 		return
 	end
 	local amount = math.floor(math.abs(tonumber(d.amount) or 0) + 0.5)
 	local at = v3(d.at)
+	if CombatWorld.nameless then
+		-- (the Measure's last stage, client/EndLook: it can't count you, and nothing else in there can)
+		local theirs = d.mine == false
+		if not theirs or #numbers <= 8 then
+			local out, up = rung(at)
+			local color = if d.kind == "player" then DANGER:Lerp(UNCOUNTED, 0.35) elseif d.kind == "heal" then HEAL:Lerp(UNCOUNTED, 0.35) else UNCOUNTED
+			floater(at + Vector3.new(0, up - 0.6, 0), "?", color, if theirs then 14 elseif d.crit then 30 else 21, if theirs then 0.5 else 0.7, out, if d.crit then 2.2 else 1.45, { up = 2.7, fall = 1.7, spread = 0.6, tilt = 5 })
+		end
+		return
+	end
 	if d.kind == "heal" then
 		floater(at, "+" .. short(amount), HEAL, 20, 0.85, (math.random() - 0.5) * 2, 1.4)
 		return

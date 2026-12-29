@@ -2412,7 +2412,7 @@ you see of it). Not more Health, but things to see and answer:
 ## 32. The Monarchs against the Measure (the endgame's story)
 
 The plan of all five acts: docs/ENDGAME_ARCS.md. In the game: **act 1, "The Number Over Your Head"**, **act 2,
-"The Debt"**, **act 3, "Kings Without Worlds"**, and **act 4, "The Climb"**. Act 5, "Nobody's Number", is being built.
+"The Debt"**, **act 3, "Kings Without Worlds"**, **act 4, "The Climb"**, and **act 5, "Nobody's Number"**.
 `shared/Games/BitLeveling/MeasureArc.luau` (its head is the whole order of things), `Events/Measure_Act1.luau` (the cards),
 `server/HunterLive/Measure/` (`Halls`: what each hall asks, `Weigher`: the boss runs himself, `ExamHall`: the place,
 `Prize`: the piece each class gets, with its stars), `shared/Hunter/Measure/Arms.luau`, models `tools/blender/mk_fam_measure.py`.
@@ -2442,7 +2442,7 @@ The plan of all five acts: docs/ENDGAME_ARCS.md. In the game: **act 1, "The Numb
   they can be hurt, together they can't), `Crown` (only in the lamp's light), `Gatewright` (walk into its Gate and come out
   behind it), `Kit` (what the three share), `StairHall` (the place), `client/ClimbScenes`. Every floor can be climbed again.
   Mod menu, page New. Test: `tests/measure_act4_check [floor=1..5]`.
-- **Act 5, "Nobody's Number"** (`Games/BitLeveling/MeasureEnd.luau`, with a `LIVE` of its own, off for now; its Gate's
+- **Act 5, "Nobody's Number"** (`Games/BitLeveling/MeasureEnd.luau`, with a `LIVE` of its own; its Gate's
   numbers in `MeasureEndGate.luau`, the fight in `server/HunterLive/Measure/End.luau`). Cards `Events/Measure_Act5.luau`.
   As soon as whoever led is out of the Gate, the card "The Empty Chair" asks (`Prize.chair`): break it, sit down in its
   place, or let everybody go; a friend who came along and could have started it gets their own. `te_beaten` is given by

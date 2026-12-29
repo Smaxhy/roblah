@@ -44,6 +44,8 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
         The Debt                      the second act: its card, the Ledger Halls that take your moves, and the Auditor
         Kings Without Worlds          the third act: a Monarch on your roof, a finished world, and the Plumb Line
         The Climb                     the fourth act: a stair in the sky, five floors, each with somebody on it
+        Nobody's Number               the last act: the Measure itself, an empty chair, and three ways to leave it. "Broken",
+                                      "Seated" and "Let go" show the year after each, "Next life" the wall with your name
         The rank exams                the walked tests for D, C and B rank, each against a Hunter of its own
         Stories you play              you talk, look around, hold on, choose in time
         Somebody in the street        walk up to the person with the blue "!"
@@ -55,6 +57,8 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
         Somebody small walks with you a stone grandfather, or a tern on your shoulder
         Day seven of the daily reward
      More of what is new, on other pages:
+        Build > Skill points          +5, +25, +100, enough for all stars, or a number of your own; "Take back"
+                                      undoes it. "Acting on" at the top gives them to another player
         Fight > Fight a boss          any S-rank boss: the line at the top of the screen says its trick; the same
                                       move three times in a row lands on its guard
         City > Monarch invasion       the hourly event, now; "Which Monarch comes" picks one

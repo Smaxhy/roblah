@@ -1,7 +1,7 @@
 --[[
 	HOW A BOSS COMES IN (client/BossStagings on client/BossSet, played by client/Cinematics; which boss
 	comes in which way and how long the fight waits: shared BossEntrances).
-		lune run tests/boss_scenes_check [quick] [staging...] [phase] [last]
+		lune run tests/boss_scenes_check [quick] [staging...] [phase] [last] [numbers]
 		lune run tests/boss_scenes_check plain [low] [1/3]    no scene shows a plain block, ball or board, and each
 		                                                      shows something (tests/block_census.luau): the ways in,
 		                                                      the changes, the last blows
@@ -778,7 +778,7 @@ local function beat(name, who, over, prepare, fallen)
 end
 if not next(only) or only.phase then
 	local Phases = env.load("BossPhases")
-	for _, q in { { "shed", "orc_warlord" }, { "horns", "cave_bear_king" }, { "blaze", "frost_jarl" }, { "blade", "hollow_king" }, { "dark", "bat_matriarch" }, { "trade", "measure_long" }, { "snuff", "measure_crown" }, { "gates", "measure_gatewright" } } do
+	for _, q in { { "shed", "orc_warlord" }, { "horns", "cave_bear_king" }, { "blaze", "frost_jarl" }, { "blade", "hollow_king" }, { "dark", "bat_matriarch" }, { "trade", "measure_long" }, { "snuff", "measure_crown" }, { "gates", "measure_gatewright" }, { "takes", "measure_end" }, { "tips", "measure_end" }, { "cant", "measure_end" } } do
 		local who = if Scenes.bosses[q[2]] then q[2] else "hollow_king"
 		beat("change " .. q[1] .. " (" .. who .. ")", who, { kind = "bossPhase", way = q[1], phase = 2, of = 3, hold = Ent.PHASE, line = "It changes." })
 	end
@@ -831,6 +831,141 @@ if not next(only) or only.last then
 		end, true)
 	end
 	beat("last blow by somebody who isn't here", "hollow_king", { kind = "lastBlow", killer = 77, who = "Somebody", hold = Ent.FALL }, nil, true)
+end
+-- ── the numbers that stand in the last fight's scenes (client/EndScenes; made by client/MeasureLook) ──
+-- a word in the air is no part of any picture we can draw here, so it is counted: it is there while its scene runs, it says
+-- something, it is big enough to read, it is inside the frame and nothing hides it, and it is gone afterwards
+if not next(only) or only.numbers then
+	local function signs(): { any }
+		local list = {}
+		for _, f in env.workspace:GetChildren() do
+			if f.Name == "MeasureLook" then
+				for _, g in f:GetDescendants() do
+					if g:IsA("BillboardGui") and g.Name == "Stands" and g.Enabled then
+						table.insert(list, g)
+					end
+				end
+			end
+		end
+		return list
+	end
+	-- how many of the body's own pieces are between the lens and a place
+	local function between(eye: any, at: any): number
+		local k, d = 0, at - eye
+		for _, q in boss.model:GetDescendants() do
+			if q:IsA("BasePart") and q.Transparency < 0.9 then
+				local to, dir = q.CFrame:PointToObjectSpace(eye), q.CFrame:VectorToObjectSpace(d)
+				local a, b = 0, 0.98
+				for _, x in { "X", "Y", "Z" } do
+					local half, o, v = q.Size[x] / 2, to[x], dir[x]
+					if math.abs(v) < 1e-6 then
+						if math.abs(o) > half then
+							a = 2
+						end
+					else
+						local t0, t1 = (-half - o) / v, (half - o) / v
+						a, b = math.max(a, math.min(t0, t1)), math.min(b, math.max(t0, t1))
+					end
+				end
+				k += if a <= b then 1 else 0
+			end
+		end
+		return k
+	end
+	-- (what the falls before this one left standing is over after six seconds of the game's own frames: MeasureLook.step)
+	for _ = 1, 70 do
+		env.load("MeasureLook").step(0.1)
+	end
+	check(#signs() == 0, "what an earlier fall of the arc left standing is gone after seven seconds", #signs())
+	local function standing(name: string, over: any, want: { string }?, many: number?, prepare: any?)
+		setUp("measure_end")
+		if prepare then
+			prepare()
+		end
+		local ok, why = Cine.play(data(over))
+		if not check(ok and #signs() == 0, name .. ": it plays, and nothing stands there yet", string.format("%s, %d there", tostring(why), #signs())) then
+			return
+		end
+		local seen: any, t = {}, 0
+		local empty = 0
+		while Cine.showing() and t < 8 do
+			step(1 / 30)
+			t += 1 / 30
+			local eye = cam.CFrame
+			local tall = math.tan(math.rad(cam.FieldOfView) / 2)
+			for _, g in signs() do
+				local label = g:FindFirstChildOfClass("TextLabel")
+				local text = label and label.Text or ""
+				empty += if text == "" then 1 else 0
+				if text ~= "" and label.TextTransparency < 0.4 then
+					local at = g.Adornee.CFrame.Position
+					local q = eye:PointToObjectSpace(at)
+					local far = -q.Z
+					local size = g.Size.Y.Scale
+					local r = seen[text] or { frames = 0, big = 0, clear = 0, over = 0 }
+					seen[text] = r
+					-- (it stands on its place: its middle is half of it higher. The frame is the narrowest a phone has)
+					local y, x = (q.Y + size / 2) / math.max(0.1, far) / tall, q.X / math.max(0.1, far) / tall / (4 / 3)
+					local inside = far > 1 and far < g.MaxDistance and math.abs(y) < 0.94 and math.abs(x) < 0.96
+					r.where = string.format("%.2f %.2f, %.0f away, %.1f high", x, y, far, size)
+					if inside and size > 0 then
+						r.frames += 1
+						r.big = math.max(r.big, size / far / tall / 2)
+						local covered = between(eye.Position, at + V(0, size / 2, 0)) > 0
+						r.over += if covered then 1 else 0
+						r.clear += if g.AlwaysOnTop or not covered then 1 else 0
+					end
+				end
+			end
+		end
+		check(empty == 0, name .. ": none of them is empty", empty)
+		if want then
+			for _, w in want do
+				local r = seen[w]
+				check(r ~= nil and r.frames >= 4 and r.clear == r.frames and r.big >= 0.03, string.format('%s: "%s" is seen (%.2f s, %.0f%% of the frame high, in front of the body in all of them)', name, w, (r and r.frames or 0) / 30, (r and r.big or 0) * 100), if r then string.format("%d frames, %d clear, %.3f high; %s", r.frames, r.clear, r.big, tostring(r.where)) else "never there")
+			end
+		end
+		if many then
+			local n, bad = 0, nil
+			for w, r in seen do
+				if r.frames >= 4 and r.clear == r.frames and r.big >= 0.015 then
+					n += 1
+				else
+					bad = w .. ": " .. tostring(r.where)
+				end
+			end
+			check(n >= many, string.format("%s: %d different numbers go up, all in the frame and none hidden", name, n), bad)
+		end
+		for _ = 1, 60 do
+			step(1 / 30)
+		end
+		check(#signs() == 0, name .. ": none is left when it is over", #signs())
+		-- (and when it is skipped while they stand there)
+		setUp("measure_end")
+		if prepare then
+			prepare()
+		end
+		Cine.play(data(over))
+		local most = 0
+		for _ = 1, 27 do
+			step(1 / 20)
+			most = math.max(most, #signs())
+		end
+		Cine.skip(true)
+		for _ = 1, 16 do
+			step(1 / 20)
+		end
+		check(most > 0 and #signs() == 0, name .. ": nor when it is skipped", string.format("%d, %d", most, #signs()))
+	end
+	local function change(way: string): any
+		return { kind = "bossPhase", way = way, phase = 2, of = 4, hold = Ent.PHASE, line = "It changes." }
+	end
+	standing("it takes", change("takes"), { "YOURS", "MINE" })
+	standing("it can't count you", change("cant"), { "1", "2", "7", "41", "3", "900", "0", "?" })
+	standing("it falls", { kind = "lastBlow", killer = player.UserId, who = "Tester", hold = Ent.FALL }, nil, 8, function()
+		me.model:SetAttribute("Class", "fighter")
+		boss.model:SetAttribute("FilmedEnd", true)
+	end)
 end
 
 print("the camera always comes back")

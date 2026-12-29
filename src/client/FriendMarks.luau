@@ -266,7 +266,7 @@ local function paint()
 			m.back.Visible = hp < 0.99 and (not m.diamond.Visible or hp < FriendMarks.HURT)
 			m.diamond.Visible = m.diamond.Visible and not m.back.Visible
 			m.fill.Size = UDim2.fromScale(math.clamp(hp, 0, 1), 1)
-			m.fill.BackgroundColor3 = if hp < FriendMarks.HURT then red else gold
+			m.fill.BackgroundColor3 = if FriendMarks.gray then Theme.colors.faint elseif hp < FriendMarks.HURT then red else gold -- (gray: client/EndLook)
 		end
 	end
 end

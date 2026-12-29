@@ -208,6 +208,10 @@ function Actions.build(cat: any, env: any): any
 			add({ id = "difficulty", g = "build", n = "How hard", s = "From the next Gate on.", w = "difficulty hard danger nightmare normal", me = true, p = { op = "difficulty" }, now = "difficulty", chips = w })
 		end
 		add({ id = "level", g = "build", n = "Hunter Level", w = "xp", me = true, p = { op = "level" }, now = "level", chips = lv, inp = { "level", "Level" } })
+		add({ id = "points", g = "build", n = "Skill points", s = "To spend in the skill tree.", w = "give skill points sp star tree free", me = true, p = { op = "points" }, now = "points", inp = { "amount", "How many" }, chips = {
+			{ "+5", { amount = 5 }, "Give 5 skill points" }, { "+25", { amount = 25 }, "Give 25 skill points" }, { "+100", { amount = 100 }, "Give 100 skill points" },
+			{ "All stars", { every = true }, "Give skill points for every star" }, { "Take back", { amount = -100000 }, "Take given skill points back" },
+		} })
 		add({ id = "mastery", g = "build", n = "Mastery of every move", s = "V awakens it.", w = "moves skills", me = true, p = { op = "mastery" }, chips = {
 			{ "I", { rank = 1 }, "Mastery I" }, { "III", { rank = 3 }, "Mastery III" }, { "V", { rank = 5 }, "Mastery V, awakened" }, { "X", { rank = 10 }, "Mastery X, the last" },
 		} })
