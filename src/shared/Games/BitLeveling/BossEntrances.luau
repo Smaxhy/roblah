@@ -23,6 +23,7 @@ E.list = {
 	runes = { len = 6.65 },
 	shards = { len = 6.55 },
 	fall = { len = 6.70 },
+	balance = { len = 6.95 },
 	chrysalis = { len = 6.95 },
 	crater = { len = 7.00 },
 	snowdrift = { len = 6.20 },
@@ -66,7 +67,10 @@ E.own = {
 	trial_boss_1 = "runes",
 	trial_boss_2 = "shards",
 	trial_boss_3 = "fall",
+	measure_weigher = "balance",
 }
+-- the ones whose changes are their own too, by their kind: { at the second stage, at the third } (client/BossPhases)
+E.ownPhase = { measure_weigher = { "pan", "nought" } }
 -- a class trial's keeper, by its tier (`trial` on the scene; held for E.seconds of it)
 E.trials = { "dark", "souls", "fall" }
 -- the two island bosses, by their island (server/HunterLive/IslandOps holds them for ISLAND seconds)
@@ -149,6 +153,10 @@ local GROWS = { cave_bear = true, sabre_cat = true, wyvern = true, storm_wyvern 
 local ARMS = { warlord = true, demon_knight = true, hollow_king = true, demon_noble = true, grave_knight = true, orc_warchief = true, minotaur_champion = true, frost_giant_jarl = true, ice_elf_warchief = true, hobgoblin = true, blade_mantis = true, dwarf_forgelord = true }
 -- which way it changes at this phase, of so many: its last is always the lights
 function E.phaseWay(kind: string?, phase: number, of: number): string
+	local mine = E.ownPhase[kind or ""]
+	if mine and mine[phase - 1] then
+		return mine[phase - 1]
+	end
 	if of >= 3 and phase >= of then
 		return "dark"
 	end

@@ -114,5 +114,13 @@ end
 for id, b in Regalia.BUFFS do
 	More.BUFFS[id] = b
 end
+-- and what the Measure's bosses leave, one for each class (Hunter/Measure/Arms)
+local Arms = require(script.Parent:WaitForChild("Measure"):WaitForChild("Arms")) :: any
+for _, w in Arms.WEAPONS do
+	table.insert(More.LIST, w)
+end
+for id, b in Arms.BUFFS do
+	More.BUFFS[id] = b
+end
 
 return More

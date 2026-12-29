@@ -861,6 +861,73 @@ end)
 
 -- THE FILMED FIGHTS (client/UI/FightCine: a card's fight, a boss's entrance, its fall) and the 3D stage's own
 -- effects (client/UI/Fx3D): the pieces they are put together from, each on its own
+-- THE MEASURE (client/MeasureLook): its rulers, its numbers, its brass, every mark of the Weigher's and what
+-- he does on the line down his room
+section("measure", function()
+	local ML = h.optional("MeasureLook")
+	if not ML then
+		return
+	end
+	table.insert(steppers, function()
+		ML.step(DT)
+	end)
+	local model = h.wrap(roblox.Instance.new("Model"))
+	h.unwrap(model):SetAttribute("ABody", true)
+	model.Name = "measure_weigher"
+	local root = h.wrap(roblox.Instance.new("Part"))
+	root.Name, root.Size, root.CFrame, root.Anchored = "HumanoidRootPart", V(8, 16, 6), roblox.CFrame.new(0, 8, 0), true
+	root.Parent = model
+	model.PrimaryPart = root
+	model.Parent = h.wrap(stage())
+	for k, v in { WeigherAt = V(0, 0, 0), WeigherFace = V(0, 0, 1), WeigherReach = 50, Tilt = 0 } do
+		model:SetAttribute(k, v)
+	end
+	pulse("the line down his room", 0.6, function()
+		ML.open(model)
+	end)
+	for i, side in { "L", "R" } do
+		pulse("his pans, " .. side, 1.6, function()
+			model:SetAttribute("Tilt", if side == "L" then -1 else 1)
+			model:SetAttribute("WeigherSide", side)
+			model:SetAttribute("WeigherOff", 80)
+			model:SetAttribute("WeigherDoes", "strike")
+			model:SetAttribute("WeigherFor", 1.5)
+			model:SetAttribute("WeigherN", i)
+			ML.mark({ shape = "line", at = { 20 * (i * 2 - 3), 0, -40 }, dir = { 0, 0, 1 }, length = 80, width = 36, time = 1.2, own = "weigher" })
+		end)
+	end
+	for n, does in { "weights", "tare", "rule", "short", "cast", "sweep", "pan", "level", "count" } do
+		pulse("the Weigher: " .. does, 1.8, function()
+			model:SetAttribute("Tilt", 0)
+			model:SetAttribute("WeigherDoes", does)
+			model:SetAttribute("WeigherFor", 1.1)
+			model:SetAttribute("WeigherN", n + 10)
+			if does == "count" then
+				model:SetAttribute("WeigherCount", 3)
+			end
+			for _, d in { { shape = "circle", radius = 9 }, { shape = "ring", radius = 30, inner = 18 }, { shape = "line", length = 40, width = 12, dir = { 1, 0, 0 } }, { shape = "cone", radius = 26, angle = 66, dir = { 0, 0, 1 } } } do
+				d.at, d.time, d.own, d.motion = { 6, 0, 6 }, 1.1, "weigher", "slam"
+				ML.mark(d)
+			end
+		end)
+	end
+	pulse("his pans off, and the count", 1.8, function()
+		model:SetAttribute("PansOff", true)
+		model:SetAttribute("WeigherCount", 1)
+	end)
+	pulse("a ruler, and what stands on it", 1.4, function()
+		ML.ruler(V(-20, 0.3, 0), V(20, 0.3, 0), { life = 1.2, every = 5 })
+		ML.round(V(0, 0.3, 0), 12, { life = 1.2 })
+		ML.number(V(0, 3, 0), "12", { life = 1 })
+	end)
+	pulse("brass: a weight and a pan", 1, function()
+		local w, p = ML.weight(3), ML.pan(5)
+		w.put(roblox.CFrame.new(0, 3, 0), 0)
+		p.put(V(8, 3, 0), V(8, 20, 0), 0)
+	end)
+	h.reset()
+end)
+
 section("films", function()
 	local FC = h.optional("UI/FightCine")
 	check(FC ~= nil and FC.Fx ~= nil, "client/UI/FightCine loads", h.unloaded and h.unloaded["UI/FightCine"])

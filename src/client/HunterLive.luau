@@ -1483,8 +1483,11 @@ function HunterLive.start(opts: any?)
 	local downLook = 0
 	HunterLive.rings = require(script.Parent:WaitForChild("DownRings")) :: any
 	pcall(HunterLive.rings.start)
+	HunterLive.measure = require(script.Parent:WaitForChild("MeasureLook")) :: any -- (the Measure's own: its marks, its line, its numbers)
+	pcall(HunterLive.measure.start)
 	function HunterLive.stepDown(dt: number)
 		HunterLive.rings.step(dt)
+		HunterLive.measure.step(dt)
 		downLook += dt
 		if downLook < 0.12 then
 			return
@@ -2587,6 +2590,9 @@ function HunterLive.start(opts: any?)
 	-- length, width, angle, dir }
 	function COMBAT_FX.telegraph(d: any)
 		CombatWorld.telegraph(d)
+		if d.own == "weigher" then
+			HunterLive.measure.mark(d)
+		end
 	end
 	function COMBAT_FX.overture(d)
         if not d.score or not d.at or not near(d.at,210) then return end

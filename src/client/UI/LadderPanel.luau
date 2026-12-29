@@ -273,6 +273,29 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 		end, { name = "CrownGate", primary = true, enabled = true, anchor = Vector2.new(0.5, 0.5), position = UDim2.fromScale(0.5, 0.5), size = UDim2.fromOffset(240, 44), z = Z + 4 })
 	end
 
+	-- ── the Monarchs against the Measure: the way in, and the raid afterwards (Games/BitLeveling/MeasureArc) ──
+	if v.measure then
+		local a = v.measure
+		heading(body, a.title, 23, if (a.wins or 0) > 0 then string.format("%d won", a.wins) else nil)
+		para(body, a.text or "", 24, T.text)
+		local holder = make("Frame", { Name = "Measure", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 48), LayoutOrder = 25 }, body)
+		local going = false
+		Kit.button(holder, a.button or "GO IN", C.gold, function()
+			if going then
+				return
+			end
+			going = true
+			local r = call("hwMeasure")
+			going = false
+			if r and r.ok then
+				toast(r.toast, C.gold)
+				LadderPanel.close()
+			else
+				toast((r and r.error) or "Try again.", C.warn)
+			end
+		end, { name = "Measure", primary = true, enabled = true, anchor = Vector2.new(0.5, 0.5), position = UDim2.fromScale(0.5, 0.5), size = UDim2.fromOffset(300, 44), z = Z + 4 })
+	end
+
 	if v.paths then
         -- (the crown's outfit: on by itself since the crowning; this is the way out of it, and back)
         if v.crownOutfit then

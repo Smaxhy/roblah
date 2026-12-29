@@ -1042,6 +1042,10 @@ local spec = {
 			for id, d in (require(script.Parent:WaitForChild("CrownGates")) :: any).gates do
 				all[id] = all[id] or d
 			end
+			-- (the Monarchs against the Measure: MeasureArc.luau)
+			for id, d in (require(script.Parent:WaitForChild("MeasureArc")) :: any).gates do
+				all[id] = all[id] or d
+			end
 			return all
 		end)(),
 		-- no flat pictures: a card's place is built from parts (client/UI/Stage.diorama)

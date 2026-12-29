@@ -172,6 +172,8 @@ local function stage(P: any, S: any, api: any, hue: Color3?, extra: { Instance }
 	return K
 end
 
+GateScenes.stage = stage -- (client/MeasureScenes films on it too)
+
 -- ── CLEARED ─────────────────────────────────────────────────────────
 GateScenes.CLEARED = 3
 function GateScenes.cleared(P: any, S: any, d: any, api: any): boolean

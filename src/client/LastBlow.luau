@@ -839,7 +839,14 @@ local FALL_OF: { [string]: string } = {
 	wraith = "release", lich = "release", demon_warlock = "release", dark_elf_sorceress = "release",
 	grave_knight = "stand", demon_knight = "stand", hollow_king = "stand", warlord = "stand", skeleton = "shatter",
 	elder_treant = "root", treant = "root", forest_elf_druid = "root", spore_shambler = "root",
+	measure_weigher = "numbers",
 }
+do
+	local measure = client("MeasureScenes")
+	if measure then
+		measure.falls(D)
+	end
+end
 function LastBlow.fallOf(kind: string?): string
 	return FALL_OF[kind or ""] or "kneel"
 end

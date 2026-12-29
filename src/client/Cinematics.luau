@@ -2462,6 +2462,17 @@ DIRECT.gateEnter = function(d, S, P)
 	end)
 end
 
+-- THE FOLDED EXAM CENTRE, the first time (client/MeasureScenes): twelve seconds. Without a body of yours to
+-- copy, or on Short, it is a Gate like any other
+Cinematics.MAX.measureCentre = 12.2
+DIRECT.measureCentre = function(d, S, P)
+	local rank = rankOf(d.rank)
+	local spec = { style = "soft", gate = true, rank = rank, kicker = gateLabel(d, rank), title = d.title or "Gate", sub = d.sub, hold = 2.2 }
+	if Cinematics.mode() ~= "full" or not Cinematics.acted("centre", d, S, P, spec, "MeasureScenes") then
+		DIRECT.gateEnter(d, S, P)
+	end
+end
+
 -- its end, good or bad, and the door that shuts behind you: you act in them (client/GateScenes, a double
 -- of you). False with no body of yours to copy, or on Short: then as written below, from where you stand
 local function acted(name: string, d: any, S: any, P: any, spec: any, from: string?): boolean
@@ -2494,6 +2505,8 @@ local function acted(name: string, d: any, S: any, P: any, spec: any, from: stri
 	P.handBack, P.ignore = nil, nil
 	return false
 end
+
+Cinematics.acted = acted
 
 -- THE DOOR CLOSES BEHIND YOU (a Double Dungeon: the party is down in the Hollow). `at` is the
 -- middle of the way back (the server's seal is already there), `look` the room's middle. A whip

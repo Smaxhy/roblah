@@ -11,6 +11,8 @@
 	dailySeven   day seven of the daily reward, the next time they join         (server/init dailyCheck)
 	isle     Saltwind Island as a story, from any of its four acts, or one of its films at once: the island
 	         opens, you are taken there, and what comes before that act is over (HunterLive/IslandActs)
+	measure  the Monarchs against the Measure, act one: its first card, its halls, its boss, or the raid after it
+	         (Games/BitLeveling/MeasureArc, HunterLive/Measure)
 	down     you go down, or whoever stands nearest does: the clock, the ring, and being helped up (HunterLive/Downed)
 	The stories you play and the glowing cards are ordinary cards: `catalog` lists them, and the menu
 	starts them with the op every card is started with (event).
@@ -244,6 +246,56 @@ function Latest.new(env: any): any
 		end
 		inc.nobody = true
 		return nil, string.format("A Gate opens at %s. Walk up to it and press LEAVE IT: it breaks in about a minute.", tostring(inc.label))
+	end
+
+	-- the Measure, act one: from its first card, from the way in, at the Weigher himself, or as the raid
+	L.tests.measure = true
+	function ops.measure(who: any, a: any): (string?, string?)
+		local HL = live(who)
+		local measure = HL and HL.upgrades and HL.upgrades.measure
+		local D = HL and HL.dungeons
+		if not (measure and D) then
+			return OUT
+		end
+		local to, life = tostring(a.to or "card"), who.data.life
+		if life.run then
+			return "They're on an expedition."
+		end
+		local old = D.of(who.target)
+		if old then
+			pcall(D.abandon, old)
+		end
+		env.clearBusy(life)
+		life.flags = life.flags or {}
+		life.flags.licensed = true
+		if to == "halls" then
+			life.flags.tm_filmed = nil -- (its opening again as well)
+		end
+		local card = if to == "card" then "tm_number" elseif to == "raid" then "tm_again" else "tm_centre"
+		life.history[card] = nil
+		local r = measure.open(who.target, who.session, card)
+		if not r.ok then
+			return r.error
+		elseif to == "card" then
+			return nil, "The morning is waiting in your life."
+		end
+		-- (its first choice is the way in)
+		local ok, went = pcall(S.handlers.choose, who.target, who.session, { index = 1 })
+		if not ok or not life.battle then
+			return "Its Gate won't open: " .. string.sub(tostring(if ok then type(went) == "table" and went.error or "no fight" else went), 1, 120)
+		end
+		if not D.of(who.target) and not HL.enterDungeon(who.target, who.session) then
+			life.battle = nil
+			return "Its Gate won't open."
+		end
+		if to == "boss" then
+			local err = env.tools.gates.toRoom(who.target, "boss")
+			if err then
+				return err
+			end
+			return nil, "The Weigher. Hit him from both sides of the white line."
+		end
+		return nil, if to == "raid" then "The raid: the same halls, and more in them." else "The exam centre, folded: three halls, and the Weigher."
 	end
 
 	-- (the stage of the operation an act begins with; 0: on the boat. And the act each film belongs to)
