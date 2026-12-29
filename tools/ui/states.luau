@@ -5404,6 +5404,20 @@ local STATES = {
 		end,
 	},
 	{
+		name = "journal-claim-all",
+		note = "The Journal, SIDE: CLAIM ALL pressed, what all of them gave together.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("ClaimAll"), "no CLAIM ALL")
+			h.wait(1)
+			h.assert(h.has("ClaimMoment"), "no claim moment")
+		end,
+		after = function(h)
+			h.press("Continue")
+			h.wait(0.4)
+		end,
+	},
+	{
 		name = "journal-legacy",
 		note = "The Journal, LEGACY: the house's standing, the next life's start, the collection at a glance, this life's titles and relics.",
 		pack = "BitLeveling",
