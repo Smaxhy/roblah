@@ -7,6 +7,7 @@
 	     has no size yet
 	  3. the numbers of one string lay on each other
 	  4. a monster that fights for you was your target
+	  5. a big one at your back filled the picture, or the camera stood inside it
 	Run: lune run tests/fight_screen_check
 ]]
 local process = require("@lune/process")
@@ -215,6 +216,42 @@ local function body()
 	check(string.find(string.sub(turns, from, from + 900), 'SetAttribute("Tame", true)', 1, true) ~= nil, "a monster on your side is marked")
 	local pick = string.find(live, "function pickTarget", 1, true) or 1
 	check(string.find(string.sub(live, pick, pick + 3500), 'GetAttribute("Tame")', 1, true) ~= nil, "and the target's pick leaves it out")
+
+	print("5. who stands between the camera and your Hunter")
+	do
+		local MonsterAnim = h.require(client.MonsterAnim)
+		local eye, head = V3(0, 6, 16), V3(0, 4, 0)
+		local function one(at: any, size: any?): any
+			local model = h.wrap(R.Instance.new("Model"))
+			local root = h.wrap(R.Instance.new("Part"))
+			root.Size, root.CFrame, root.Parent = V3(2, 2, 2), R.CFrame.new(at), model
+			local body = h.wrap(R.Instance.new("Part"))
+			body.Name, body.Size, body.CFrame, body.Parent = "Body", size or V3(5, 8, 5), R.CFrame.new(at), model
+			local hid = h.wrap(R.Instance.new("Part"))
+			hid.Name, hid.Size, hid.CFrame, hid.Parent = "Hid", V3(1, 1, 1), R.CFrame.new(at), model
+			root.LocalTransparencyModifier, body.LocalTransparencyModifier, hid.LocalTransparencyModifier = 0, 0, 1
+			return { model = model, root = root, size = 1.5, body = body, hid = hid }
+		end
+		local function look(r: any, from: number, till: number, to: any?)
+			local t = from
+			while t < till do
+				MonsterAnim.veil(r, eye, to, 1 / 60, t)
+				t += 1 / 60
+			end
+			return r.body.LocalTransparencyModifier
+		end
+		local back, front, aside, blade, lens = one(V3(0, 4, 8)), one(V3(0, 4, -6)), one(V3(9, 4, 8)), one(V3(0, 5, 8), V3(0.2, 6, 0.3)), one(V3(0, 6, 19))
+		check(look(back, 1, 2, head) > 0.7, "one at your back is seen through")
+		check(look(lens, 1, 2, head) > 0.7, "and one the lens is nearly in")
+		check(back.hid.LocalTransparencyModifier == 1, "what was hidden on it stays hidden")
+		check(look(front, 1, 2, head) == 0 and look(aside, 1, 2, head) == 0, "your foe before you isn't, nor one beside the view")
+		blade.root.Size = V3(0.1, 0.1, 0.1)
+		check(look(blade, 1, 2, head) == 0, "nor for a blade that crosses it")
+		back.root.CFrame, back.body.CFrame = R.CFrame.new(12, 4, 8), R.CFrame.new(12, 4, 8)
+		check(look(back, 2, 3.2, head) == 0, "and it is whole again when it has moved off", back.body.LocalTransparencyModifier)
+		look(lens, 2, 3.2, nil)
+		check(lens.body.LocalTransparencyModifier == 0, "or when a scene takes the camera")
+	end
 end
 
 Harness.run(body, h, nil, 400)

@@ -149,13 +149,12 @@ local function hands(dt: number)
 	if mv then
 		local dir = nil
 		if mv.to then
-			local spot = nil
-			if mv.to == "foe" then
-				local f = foes()[1]
+			-- (nobody runs into the belly of a big one: `stop` counts from its skin, not from its middle)
+			local spot, deep = nil, 0
+			if mv.to == "foe" or mv.to == "boss" then
+				local f = if mv.to == "boss" then boss() else foes()[1]
 				spot = f and f.at
-			elseif mv.to == "boss" then
-				local f = boss()
-				spot = f and f.at
+				deep = if f then math.max(0, ((f.m.def and f.m.def.size or 1) - 1) * 2) else 0
 			elseif type(mv.to) == "function" then
 				spot = mv.to(K)
 			else
@@ -163,7 +162,7 @@ local function hands(dt: number)
 			end
 			if spot then
 				local d = V3.new(spot.X - at.X, 0, spot.Z - at.Z)
-				if d.Magnitude > (mv.stop or 6) then
+				if d.Magnitude > (mv.stop or 6) + deep then
 					dir = d.Unit
 				end
 			end
