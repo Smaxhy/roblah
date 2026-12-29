@@ -266,7 +266,9 @@ S.ranger = function(K)
 			local shot = C.P.shots[#C.P.shots]
 			shot.move = function(k: number)
 				local p = tip(LET + k * (HIT - LET))
-				return p - dirTo * (10.5 - 2 * k) + G.best * 2.2 + UP * 1.7, p + dirTo * 5
+				local e = p - dirTo * (10.5 - 2 * k) + G.best * 2.2 + UP * 1.7
+				-- (shot steeply up at a tall one, the lens behind it would be in the floor)
+				return V(e.X, math.max(e.Y, K.start.Y + 0.8), e.Z), p + dirTo * 5
 			end
 		end
 		local back = C:room(K.foot + UP * 4, K.way, C.R + G.T * 0.8)
