@@ -436,7 +436,7 @@ Rig.run("measure_act1_check", { maxSeconds = 60000, hunters = { { "Kai", 711, 6,
 		check(not w.p.Character.PrimaryPart.Anchored and w.life.alive, "alive, and free")
 		-- (out from under it)
 		local n = g.empty or 0
-		local stood, out = false, false
+		local stood, out, seen, story, began = false, nil :: any, nil, {}, os.clock()
 		for _ = 1, 900 do
 			for _, x in all do
 				heal(x)
@@ -447,14 +447,21 @@ Rig.run("measure_act1_check", { maxSeconds = 60000, hunters = { { "Kai", 711, 6,
 				stood = true
 			end
 			-- (and stays out: what he does is said until just before it lands)
-			out = out or (did == "pan" and stood)
-			t.put(w.p, at(if out then 1 else -1, 26))
+			-- (one step, 28 studs, and stands there: his left and right turn with him)
+			if not out and did == "pan" and stood then
+				out = at(1, 26)
+			end
+			if did ~= seen then
+				seen = did
+				table.insert(story, string.format("%s at %.1f", tostring(did), os.clock() - began))
+			end
+			t.put(w.p, out or at(-1, 26))
 			t.wait(0.1)
 			if (g.empty or 0) > n or g.held then
 				break
 			end
 		end
-		check((g.empty or 0) > n, "stepped out of: the pan comes down empty, and opens him", string.format("empty %s, held %s, does %s, stood %s, %s Health", tostring(g.empty), tostring(g.held and g.held.player and g.held.player.Name), tostring(boss.m.model:GetAttribute("WeigherDoes")), tostring(stood), tostring(D.hpOf(boss.m))))
+		check((g.empty or 0) > n, "stepped out of: the pan comes down empty, and opens him", string.format("held %s after %.1f s; %s; out %s", tostring(g.held ~= nil), os.clock() - began, table.concat(story, ", "), tostring(out)))
 		-- ── the last tenth
 		t.wait(3)
 		local hp = D.hpOf(boss.m)
