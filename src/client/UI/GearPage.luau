@@ -849,7 +849,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 			end)
 		end
 		if can(ctx, "openWardrobe") then
-			door("OpenLook", "tab.you", "Wardrobe", "Change how you look: hair, clothes, colours", 4, function()
+			door("OpenLook", "tab.you", "Wardrobe", "Change how you look: hair, clothes, colors", 4, function()
 				ctx.actions.openWardrobe()
 			end)
 		end

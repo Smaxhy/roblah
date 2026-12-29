@@ -19,7 +19,7 @@ local new = Kit.new
 
 local GuildMaker = {}
 GuildMaker.MAX = 20
-local PARTS = { { "emblem", "Emblem" }, { "shape", "Shield" }, { "pattern", "Pattern" }, { "colors", "Colours" } }
+local PARTS = { { "emblem", "Emblem" }, { "shape", "Shield" }, { "pattern", "Pattern" }, { "colors", "Colors" } }
 
 function GuildMaker.open(parent: Instance, call: (string, any?) -> any, toast: (string, any?) -> (), o: any?)
 	local opts = o or {}

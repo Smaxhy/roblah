@@ -3,6 +3,7 @@
 	THE CLIMB, FILMED (BitLeveling, client). Act 4 of the Measure (docs/ENDGAME_ARCS.md), on the same kit as
 	client/MeasureScenes and client/DebtScenes (its lines are client/MeasureLook's):
 
+		ClimbScenes.stagings(S, help)  S.halves (Long and Short), S.vacant (the Empty Crown), S.builder (the Gatewright)
 		ClimbScenes.phases(W, help)   W.trade: Long and Short trade arms.   W.snuff: the Empty Crown looks at the
 		                              lamp, and it goes out.   W.gates: three Gates go up behind the Gatewright
 		ClimbScenes.falls(D)          D.unbuilt: the Gatewright comes apart stone by stone, and its last arch
@@ -90,9 +91,10 @@ local function arch(C: any, base: CFrame, h: number): any
 	local w = thing(C)
 	local s = h / 16
 	local stones = {}
-	for i = 0, 2 do
+	local tall = if C.low then 1 else 2
+	for i = 0, tall do
 		for k = -1, 1, 2 do
-			table.insert(stones, w.bit("ArchStone", V(2.6, 3.3, 3) * s, F(k * 5.4 * s, (1.7 + i * 3.4) * s, 0), if (i + k) % 2 == 0 then STONE else GREY, M.Slate))
+			table.insert(stones, w.bit("ArchStone", V(2.6, 9.9 / (tall + 1), 3) * s, F(k * 5.4 * s, (0.05 + (i + 0.5) * 10.2 / (tall + 1)) * s, 0), if (i + k) % 2 == 0 then STONE else GREY, M.Slate))
 		end
 	end
 	for i = 0, 4 do
@@ -118,6 +120,151 @@ local function arch(C: any, base: CFrame, h: number): any
 	return self
 end
 ClimbScenes.arch = arch
+
+-- how each of the three comes in (client/BossStagings)
+function ClimbScenes.stagings(S: any, help: any)
+	local grade, show = help.grade, help.show
+	local WHITE = rgb(255, 255, 255)
+	-- LONG AND SHORT: somebody small on the landing, by himself. Then the pole behind him unfolds
+	S.halves = function(C)
+		local H, f = C.H, C.foot
+		local ink, Actors = chalk(C), client("Actors")
+		local RISE = 2.3
+		local small = Actors and Actors.monster(C.S.folder, "measure_short", { scale = H / 45 * 1.75 })
+		local home = C:p(0.34, 0.4, 0)
+		if small then
+			table.insert(C.P.cleanup, function()
+				pcall(small.destroy, small)
+			end)
+			small:place(CFrame.lookAt(home, home + C.front))
+			if C.low then
+				-- (on Low: his own size and shape, no shadows, and without the smallest things on him. His body
+				-- is put together a moment after he is, so it is looked at again in the first frames)
+				local function trim()
+					pcall(function()
+						local bits = {}
+						for _, d in small.model:GetDescendants() do
+							if d:IsA("BasePart") and d.Transparency < 1 and d ~= small.model.PrimaryPart then
+								d.CastShadow = false
+								table.insert(bits, d)
+							end
+						end
+						table.sort(bits, function(x, y)
+							return x.Size.X * x.Size.Y * x.Size.Z < y.Size.X * y.Size.Y * y.Size.Z
+						end)
+						for i = 1, #bits - 34 do
+							bits[i].Transparency = 1
+						end
+					end)
+				end
+				trim()
+				for k = 0, 3 do
+					C:at(k * 0.1, trim)
+				end
+			end
+		end
+		local shut = { Torso = rx(-74), Head = rx(-50), ArmR = rx(60) * rz(4), ArmL = rx(60) * rz(-4), LegR = rx(30), LegL = rx(30) }
+		C:pose(0, 0.01, shut)
+		C:still(0, RISE - 0.3)
+		C:pose(RISE, RISE + 0.7, { Torso = rx(6), Head = rx(12), ArmR = rx(20) * rz(96), ArmL = rx(20) * rz(-96) }, "out")
+		C:pose(RISE + 0.95, RISE + 1.6, { Torso = rx(-10), Head = rx(-26), ArmR = rx(24) * rz(20), ArmL = rx(24) * rz(-20) }, "smooth")
+		C:shot(RISE - 0.2, C:p(1.15, 0.52, 0.12), C:p(0.98, 0.46, 0.14), C:p(0.3, 0.38, 0.2), C:p(0.3, 0.36, 0.2), { ease = "inOut", fov = { 46, 40 } })
+		C:shot(1.15, C:p(1.15, 0.3, 0.2), C:p(1.4, 0.2, 0.22), C:p(0.1, 0.1, 0.24), C:p(0, 0.05, 0.6), { ease = "outExpo", fov = { 60, 62 }, roll = { -4, 0 } })
+		C:frame(4.45 - RISE - 0.95, { what = "face", yaw = 14, up = -0.2, fill = 0.4 }, { what = "face", yaw = 6, up = -0.14, fill = 0.62 }, { ease = "smooth", fov = { 46, 38 } })
+		C:finish(4.45)
+		C.each = function(t: number, dt: number)
+			ink.step(dt)
+			if small and not small.dead then
+				pcall(small.step, small, dt)
+			end
+			C:lights(0.3 + 0.4 * ease((t - RISE) / 0.6))
+			C:eyes(if t < RISE + 0.5 then 0 else 1)
+		end
+		grade(C, { { 0, -0.05, -0.15, 0.14, rgb(226, 232, 255), 0.4 }, { RISE + 0.7, 0, 0, 0.12, WHITE, 0.2 } })
+		C:at(0.5, function()
+			C:sound("metal.clang", home, { rank = 1, volume = 0.35 })
+		end)
+		C:at(RISE, function()
+			C:sound("earth.scrape", f)
+			if ink.look then
+				ink.say(function()
+					ink.look.ruler(home + C.front * (H * 0.1) + UP * 0.3, home + C.front * (H * 0.1) - C.side * (H * 0.8) + UP * 0.3, { life = 1.8, draw = 0.6, every = 3, tall = 1.4, w = 0.3, color = GOLD })
+				end)
+			end
+		end)
+		C:at(RISE + 0.62, function()
+			C:sound("heavy.hit", f)
+			C:shake(0.35)
+		end)
+		show(C, 4.45, { loud = 1.0, ground = false })
+	end
+	-- THE EMPTY CROWN: it kneels in the dark with its head down. There is no head. Then the crown looks up
+	S.vacant = function(C)
+		local H, f = C.H, C.foot
+		local UPS, WAKE = 1.9, 3.3
+		C:pose(0, 0.01, { Torso = rx(-52), Head = rx(-46), ArmR = rx(58) * rz(8), ArmL = rx(40) * rz(-12), LegR = rx(48), LegL = rx(-20) })
+		C:still(0, UPS - 0.2)
+		C:pose(UPS, UPS + 0.9, { Torso = rx(-6), Head = rx(-30), ArmR = rx(30) * rz(12), ArmL = rx(10) * rz(-10) }, "inOut")
+		C:pose(WAKE, WAKE + 0.35, { Torso = rx(2), Head = rx(8), ArmR = rx(24) * rz(16), ArmL = rx(12) * rz(-12) }, "out")
+		C:shot(1.7, C:out(0.9, 0.5, 0.62), C:out(0.72, 0.36, 0.56), C:p(0.1, 0, 0.5), C:p(0.12, 0, 0.46), { ease = "inOut", fov = { 44, 36 }, roll = { 4, 0 } })
+		C:shot(1.3, C:out(1.2, -0.4, 0.12), C:out(1.45, -0.3, 0.16), C:p(0, 0, 0.42), C:p(0, 0, 0.6), { ease = "smooth", fov = { 56, 54 } })
+		C:frame(4.45 - 3.0, { what = "face", yaw = 12, up = -0.1, fill = 0.5 }, { what = "face", up = -0.05, fill = 0.8 }, { ease = "smooth", fov = { 42, 34 } })
+		C:finish(4.45)
+		C.each = function(t: number, _dt: number)
+			C:lights(0.14 + 0.36 * ease((t - WAKE) / 0.6))
+			C:eyes(if t < WAKE then 0 elseif t < WAKE + 0.1 then 1 elseif t < WAKE + 0.2 then 0.1 else 1)
+		end
+		grade(C, { { 0, -0.05, -0.2, 0.16, rgb(222, 226, 255), 0.5 }, { WAKE + 0.6, 0, 0, 0.12, WHITE, 0.2 } })
+		C:at(0, function()
+			C:lamp(C:p(0.7, 0.3, 0.9), LIGHT, H * 1.8, 1)
+			C:sound("wind.suck", f, { rank = 1, volume = 0.35 })
+		end)
+		C:at(UPS, function()
+			C:sound("earth.scrape", f, { rank = 1, volume = 0.5 })
+		end)
+		C:at(WAKE, function()
+			C:sound("holy.chime", C:p(0, 0, 0.85))
+		end)
+		show(C, 4.45, { loud = 1.0, ground = false })
+	end
+	-- THE GATEWRIGHT: an arch builds itself in an empty room. Its lights come on. What built it is behind it
+	S.builder = function(C)
+		local H, f = C.H, C.foot
+		local LIT = 1.95
+		local base = C:p(0.5, 0, 0)
+		local g = arch(C, CFrame.lookAt(base, base + C.front), H * 1.3)
+		C:pose(0, 0.01, { Torso = rx(-16), Head = rx(-26), ArmR = rx(150) * rz(10), ArmL = rx(20) * rz(-20) })
+		C:still(0, LIT)
+		C:pose(LIT + 0.3, LIT + 0.62, { Torso = rx(-30), Head = rx(-10), ArmR = rx(36) * rz(6), ArmL = rx(-8) * rz(-30) }, "in")
+		C:pose(LIT + 1.0, LIT + 1.6, { Torso = rx(2), Head = rx(6), ArmR = rx(24) * rz(18), ArmL = rx(26) * rz(-20) }, "smooth")
+		C:shot(1.8, C:p(1.5, 0.5, 0.18), C:p(1.4, 0.36, 0.2), C:p(0.5, 0, 0.3), C:p(0.5, 0, 0.62), { ease = "inOut", fov = { 54, 50 }, roll = { 3, 0 } })
+		C:shot(1.2, C:p(1.6, -0.2, 0.24), C:p(1.45, -0.12, 0.28), C:p(0.3, 0, 0.6), C:p(0.2, 0, 0.6), { ease = "outExpo", fov = { 58, 54 } })
+		C:frame(4.45 - 3.0, { what = "face", yaw = -14, up = -0.2, fill = 0.42 }, { what = "face", yaw = -6, up = -0.12, fill = 0.66 }, { ease = "smooth", fov = { 46, 38 } })
+		C:finish(4.45)
+		C.each = function(t: number, _dt: number)
+			-- (up it goes; and when the hammer falls it is only stone again)
+			g.raise(if t < LIT + 0.62 then clamp01(t / 1.7) else 1 - ease((t - LIT - 0.62) / 0.45))
+			g.light(if t < LIT + 0.62 then ease((t - LIT) / 0.2) else 1 - ease((t - LIT - 0.62) / 0.15))
+			C:lights(0.24 + 0.4 * ease((t - LIT) / 0.5))
+			C:eyes(if t < LIT then 0 else 1)
+		end
+		grade(C, { { 0, -0.05, -0.15, 0.14, rgb(226, 232, 255), 0.4 }, { LIT + 0.8, 0, 0, 0.12, WHITE, 0.2 } })
+		for i = 0, 5 do
+			C:at(0.25 + i * 0.27, function()
+				C:sound("heavy.hit", C:p(0.5, (i % 2 - 0.5) * 0.5, 0.1 + i * 0.12), { rank = 1, volume = 0.35 })
+			end)
+		end
+		C:at(LIT, function()
+			C:sound("holy.chime", C:p(0.5, 0, 0.6))
+		end)
+		C:at(LIT + 0.62, function()
+			C:sound("earth.slam", f)
+			C:fx("ground", C:p(0.5, 0, 0), H * 0.5)
+			C:shake(0.6)
+		end)
+		show(C, 4.45, { loud = 1.1, ground = false })
+	end
+end
 
 function ClimbScenes.phases(W: any, help: any)
 	local hush, heat, burst = help.hush, help.heat, help.burst

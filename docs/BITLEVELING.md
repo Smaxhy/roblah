@@ -2019,7 +2019,7 @@ Association staff, neighbours, the saga cast, and the game's roster of original 
   party sheet, with R6 portraits, rank, class, loyalty and bond, the candidates and their odds.
   Tapping a person opens their profile. On a phone the members are a strip you swipe.
 
-![The party sheet on desktop and phone, and a person's profile](images/ui_party.png)
+![The party sheet on a desktop](images/ui_party.png)
 - **Canon figures** can only be public figures in the news. They never join a party.
 
 `lune run tests/party_check` checks it:
@@ -2532,7 +2532,7 @@ games keep theirs: the style is switched on by `theme = { style = "hunter" }` in
   an interaction frame by frame. `node tools/ui/render_frames.js <dir>` draws the frames and
   `python3 tools/ui/frames_gif.py <dir> <out.gif>` makes the GIF.
 
-![A boss battle, before and after](images/ui_battle_turn.png)
+![A boss fight on a desktop and on a phone](images/ui_battle_turn.png)
 
 ## R6 character customization
 

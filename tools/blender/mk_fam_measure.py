@@ -545,3 +545,77 @@ def _(k):
     m.add("ForeL", q.turn(rotm("x", -24)).move(A(F["grip"]) * A((-1, 1, 1))), gear=True)
     cracks(m, "Torso", "glow", 5, 1.3, 0.07, FRONT, 8)
     return m
+
+
+# ── THE MEASURE (act 5) ───────────────────────────────────────────────────────
+@design("measure_end")
+def _(k):
+    """what looks through every orb: a tall coat of night hung all round with rules, a collar like the lids of an
+    eye, and between them no head but the eye itself, in a ruled ring with nine blank faces on it; its hands are
+    dividers"""
+    m = someone(k, cloth=(214, 208, 194), cloth2=(38, 40, 60), hip=3.60, knee=1.90, sh=(1.26, 5.86, 0.02), el=(1.86, 4.52, 0.04), wr=(2.16, 3.40, -0.62), neck=6.20, head=7.50, hr=0.60, st=0.52, chest=(0.86, 0.56), waist=(0.52, 0.40), thigh=0.38)
+    m.solid |= {"brass", "brass2"}
+    F = m.F
+    # (nobody in it: the neck and the head are taken away)
+    m.pieces = [q for q in m.pieces if q[0] != "Head"]
+    T = lambda g, **o: m.add("Torso", g, gear=True, **o)  # noqa: E731
+    # the coat: a bell of night to the floor, a brass hem
+    T(lathe("cloth2", [(0.34, 1.66), (1.10, 1.46), (2.30, 1.10), (3.50, 0.80), (4.10, 0.66)], n=16, sz=0.84, box=1.0))
+    T(ring("brass", (0, 0.36, 0), 1.66, 0.09, n=18, box=0.2, w=0.14))
+    T(limb("cloth2", [(0, 4.00, 0), (0, 4.80, 0), (0, 5.70, 0.02), (0, 6.20, 0.04)], [(0.66, 0.50), (0.74, 0.54), (1.04, 0.62), (0.72, 0.48)], n=12, box=1.0))
+    T(band("brass", (0, 4.04, 0), 0.72, 0.60, 0.28, 0.08, n=12, box=0.3))
+    # the rules it is hung with, long and short, all the way round
+    for i in range(12):
+        a = 30 * i + 15
+        L = (2.75, 2.2, 2.5)[i % 3]
+        top = A((sn(a) * 0.86, 3.92, -cs(a) * 0.74))
+        low = A((sn(a) * 1.62, 3.92 - L, -cs(a) * 1.40))
+        T(ruler("paper", "ink", L, 0.34, 0.08, 12, "brass").turn(basis(unit(low - top), x=(cs(a), 0, sn(a)))).move(top))
+    # down its front a plain white rule, and across its chest a chain of weights
+    T(ruler("paper", "ink", 2.0, 0.42, 0.10, 10, "brass").move(0, 4.18, -0.66))
+    for i in range(5):
+        x = (i - 2) * 0.44
+        T(disc_("brass", (x, 5.36 - 0.22 * (1 - (x / 0.9) ** 2), -0.74), 0.17 + 0.03 * (2 - abs(i - 2)), 0.12, 10, (0, 0, 1)))
+    # shoulders: weights, one on the other, and out of each a fan of short rules
+    for s in (1, -1):
+        f = A((s, 1, 1))
+        for i, (r, h, y) in enumerate(((0.74, 0.34, 5.98), (0.58, 0.30, 6.28), (0.40, 0.26, 6.54))):
+            T(disc_("brass" if i % 2 == 0 else "brass2", (s * 1.36, y, 0.02), r, h, 14, (s * 0.24, 1, 0), "brass2" if i % 2 == 0 else "brass"))
+        for i in range(4):
+            T(ruler("paper", "ink", 1.7 - 0.2 * i, 0.28, 0.08, 7, "brass").turn(rotm("z", -s * (52 + 20 * i))).move(s * 1.30, 6.05, 0.22 + 0.05 * i))
+        # arms: a sleeve of night, a white rule for the bone below it; the hands are dividers
+        sh, e, w = A(F["sh"]) * f, A(F["el"]) * f, A(F["wr"]) * f
+        S = "R" if s > 0 else "L"
+        m.add("Arm" + S, limb("cloth2", [sh, sh + (e - sh) * 0.5, e], [0.46, 0.42, 0.34], n=9, box=0.9) + disc_("brass", e, 0.34, 0.40, 12, (1, 0, 0)), gear=True)
+        m.add("Fore" + S, ruler("paper", "ink", float(np.linalg.norm(w - e)), 0.46, 0.20, 8, "brass").turn(basis(unit(w - e), x=(1, 0, 0))).move(e) + disc_("brass", w, 0.34, 0.24, 12, (1, 0, 0)), gear=True)
+        for t in (-1, 1):
+            tip = w + A((t * 0.42, -1.55, -0.95))
+            m.add("Fore" + S, limb("brass2", [w, w + A((t * 0.36, -0.66, -0.36)), tip], [0.15, 0.14, 0.08], n=6, box=0.7) + spike("brass", tip, tip + A((-t * 0.10, -0.62, -0.30)), 0.10, n=4, box=0.3), gear=True)
+    # the collar: two lids standing open round where a head would be
+    c = A((0, 7.55, -0.02))
+    for s in (1, -1):
+        T(plate("cloth2", [(-0.55, 0), (0.55, 0), (0.80, 1.15), (0.25, 1.75), (-0.62, 1.25)], (s * 0.80, 6.00, 0.24), unit(A((s * 0.35, 0, 1))), unit(A((s * 0.42, 1, 0.10))), 0.08, 0.04, edge="brass", edge_w=0.10, box=0.5))
+    # THE EYE: white, blue, black; two brass lids half shut over it
+    H = lambda g, **o: m.add("Head", g, gear=True, **o)  # noqa: E731
+    H(blob("paper", c, (0.92, 0.92, 0.80), seg=(7, 14), box=1.0))
+    H(disc_("eye", c + A((0, 0, -0.74)), 0.50, 0.14, 16, (0, 0, 1)) + disc_("ink", c + A((0, 0, -0.84)), 0.25, 0.12, 12, (0, 0, 1)) + gem("glow", c + A((0.16, 0.18, -0.92)), 0.09, 0.12, n=4, box=0.2))
+    for s in (1, -1):
+        H(lathe("brass" if s > 0 else "brass2", [(0.40, 0.98), (0.66, 0.84), (0.92, 0.46), (1.02, 0.10)], n=14, sz=0.92, box=0.7).turn(rotm("x", 0 if s > 0 else 180)).move(c))
+        H(ring("brass", c + A((0, s * 0.42, 0)), 0.98, 0.07, n=16, box=0.1))
+    for i in range(7):
+        a = -60 + 20 * i
+        H(spike("brass", c + A((sn(a) * 0.86, 0.52, -cs(a) * 0.80)), c + A((sn(a) * 1.18, 0.86, -cs(a) * 1.16)), 0.06, n=4, flat=0.5, box=0))
+    # the ruled ring round it, a tick for every ten degrees, and the blank faces
+    R = 1.86
+    H(ring("brass", c + A((0, 0, 0.36)), R, 0.09, n=30, axis=(0, 0, 1), box=0.8, w=0.16))
+    for i in range(36):
+        a = 10 * i
+        L = 0.34 if i % 3 == 0 else 0.18
+        H(block("paper", c + A((sn(a) * (R - 0.10 - L / 2), cs(a) * (R - 0.10 - L / 2), 0.34)), (0.05, L, 0.06), 0, rotm("z", -a), box=0))
+    for i in range(9):
+        a = -120 + 30 * i
+        p = c + A((sn(a) * (R + 0.44), cs(a) * (R + 0.44), 0.30))
+        H(blob("paper", p, (0.27, 0.36, 0.14), seg=(5, 9), box=0.5) + ring("brass2", p + A((0, 0, 0.04)), 0.32, 0.05, n=12, axis=(0, 0, 1), box=0))
+    H(ruler("brass", "ink", 1.5, 0.22, 0.12, 6).move(0, 6.05, 0.36))
+    cracks(m, "Torso", "glow", 4, 1.0, 0.05, FRONT, 5)
+    return m

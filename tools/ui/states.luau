@@ -5720,7 +5720,7 @@ local STATES = {
 			end, function() end, { name = "Amber Falcons", logo = { shape = "shield", pattern = "bend", emblem = "flame", c1 = "gold", c2 = "wine" } })
 			h.wait(0.4)
 			h.assert(h.has("GuildMaker") and h.has("Pick_crown") and L.ok(L.random()), "the guild maker didn't open")
-			for _, part in { "Shield", "Pattern", "Colours", "Emblem" } do
+			for _, part in { "Shield", "Pattern", "Colors", "Emblem" } do
 				h.assert(h.findText(part) ~= nil, "no strip of " .. part)
 			end
 		end,

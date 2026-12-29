@@ -490,7 +490,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 				end
 			end
 			if HomeTouches then
-				section("Its colours", "free")
+				section("Its colors", "free")
 				looks(p.look or "own", p.home)
 			end
 			if p.next and p.next.home then

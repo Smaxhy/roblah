@@ -6,7 +6,7 @@
 	`trial.lead` is fixed: the same for everybody (tests/scale_fixed_check).
 ]]
 local M: any = {}
-M.PLACE = "examhall" -- (its own room is still being built)
+M.PLACE = "measureroom"
 M.BOSS = "measure_end"
 M.BOSS_TIPS = {
 	"It calls a number. Do exactly that many, stand that far, or be that many in the ring, and it stands open.",
@@ -14,7 +14,7 @@ M.BOSS_TIPS = {
 	"When the floor tips, run up to the high side. Only the lower half slides.",
 	"At the end it has no number for you. Keep hitting it until the shout is full. Then once more.",
 }
--- (nothing chosen on the way changes this fight)
+-- (who came with you changes a little: MeasureEnd.HELP, and MeasureArc.actOf asks MeasureEnd)
 function M.pick(_life: any): string?
 	return nil
 end
@@ -29,7 +29,7 @@ local STAGES = {
 M.gates = {
 	measure_5 = {
 		id = "measure_5", measure = true, safe = true, own = "finish", act = 5, theme = M.PLACE, title = "Nobody's Number",
-		bossName = "The Measure", bossTitle = "It has counted everybody", bossKind = "measure_end", bossScale = 2.2,
+		bossName = "The Measure", bossTitle = "It has counted everybody", bossKind = "measure_end", bossScale = 2,
 		trial = { tier = 2, hp = 2.9, dmg = 1.75, lead = 7, line = "This is what looks through the orb." },
 		stages = STAGES, rooms = STAGES,
 		beats = {
