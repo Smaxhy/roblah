@@ -326,7 +326,7 @@ function Latest.new(env: any): any
 			end
 			return nil, if climb then climb.FLOORS[floor].name .. ". " .. climb.TIPS[climb.FLOORS[floor].own][1] elseif kings then "The Plumb Line. Stand between its lines." elseif debt then "The Auditor. Never the same move twice." else "The Weigher. Hit him from both sides of the white line."
 		end
-		return nil, if climb then "The stair: floor " .. floor .. (if to == "raid" then ", again." else ".") elseif to == "raid" then "The raid: the same halls, and more in them." elseif kings then "A finished world: three halls, and the Plumb Line." elseif debt then "The Ledger Halls: three of them, and the Auditor." else "The exam centre, folded: three halls, and the Weigher."
+		return nil, if climb then "The stair: floor " .. floor .. (if to == "raid" then ", again." else ".") elseif to == "raid" then "The raid: the same halls, and more in them." elseif last then "The last step, and the door." elseif kings then "A finished world: three halls, and the Plumb Line." elseif debt then "The Ledger Halls: three of them, and the Auditor." else "The exam centre, folded: three halls, and the Weigher."
 	end
 
 	-- (the stage of the operation an act begins with; 0: on the boat. And the act each film belongs to)

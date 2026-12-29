@@ -536,6 +536,26 @@ Rig.run("king_call_check", { maxSeconds = 20000, hunters = { { "Kai", 761, 6, "f
 			check(d and d.who == who, who .. ": the stair, with who came along", d and d.who)
 		end
 		check(film("measure_5", t.mark()) == nil, "once in a life")
+		-- (from the mod menu: the stair shows it again, and a jump to the boss leaves it out)
+		for _, q in { { "boss", 0 }, { "halls", 1 }, { "boss", 0 } } do
+			out(kai)
+			t.walk(kai)
+			kai.life.pending, kai.life.queue = nil, {}
+			if q[1] == "boss" then
+				kai.life.flags.te_filmed = nil
+			end
+			t.wait(1.5)
+			local since = t.mark()
+			local r = kai.call("admin", { op = "measure", act = 5, to = q[1] })
+			t.wait(1.5)
+			local i, n = D.of(kai.p), 0
+			for _, d in t.pushesTo(kai.p, since) do
+				n += if type(d) == "table" and d.fx == "cine" and d.kind == "measureStep" then 1 else 0
+			end
+			check(r and r.ok and i and i.story == "measure_5", "mod menu, " .. q[1] .. ": in", r and r.error)
+			check(n == q[2], if q[2] == 1 then "and the film again" else "and no film on the way", n)
+			check(i and (i.at == #i.rooms) == (q[1] == "boss"), "in the right room", i and i.at)
+		end
 		out(kai)
 	end
 end)
