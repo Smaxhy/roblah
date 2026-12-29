@@ -41,6 +41,7 @@ function Upgrades.install(L: any): any
 	local event = L.event
 	local hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
 	local Ladder = require(hunter:WaitForChild("Ladder")) :: any
+	local Rides = require(hunter:WaitForChild("Rides")) :: any
 	local Sub = require(hunter:WaitForChild("Subclasses")) :: any
 	local Progression = L.Progression or require(hunter:WaitForChild("Progression")) :: any
 	local U: any = {}
@@ -203,15 +204,90 @@ function Upgrades.install(L: any): any
 		local ch = player.Character
 		return ch ~= nil and (ch:GetAttribute("InGate") == true or (L.inGate ~= nil and L.inGate(player) == true))
 	end
+	-- ── A CLASS'S OWN BEAST (Hunter/Rides.CLASS): called with the key a Mage flies with ──
+	-- (which one each session rides, and the body it carries: a new body starts on foot)
+	local rides: any = setmetatable({}, { __mode = "k" })
+	U.onBeast = nil :: any -- (player, session): their pace and their jump, set again by whoever owns them (HunterLive)
+	function U.beastOf(session: any): (any, string?)
+		local key = classKeyOf(session)
+		return Rides.beastOf(key, levelOf(session), U.tierOf(session))
+	end
+	-- what this session is riding now, or nil
+	function U.beast(session: any): any
+		local r = rides[session]
+		return if r and session.player and r.ch == session.player.Character then r.beast else nil
+	end
+	-- no room for one here (a Gate, a home, a shop, the arena)
+	function U.noBeast(player: Player): string?
+		local ch = player.Character
+		if U.inGate(player) then
+			return "No room for it in a Gate."
+		elseif ch and ch:GetAttribute("Arena") then
+			return "Not in the arena."
+		elseif ch and (ch:GetAttribute("AtHome") or player:GetAttribute("PlaceInside") ~= nil) then
+			return "Not indoors. Call it out in the street."
+		end
+		return nil
+	end
+	local function getOn(player: Player, session: any, beast: any?)
+		local ch = player.Character
+		rides[session] = if beast and ch then { ch = ch, beast = beast } else nil
+		if ch then
+			ch:SetAttribute("Mounted", if beast then beast.id else nil)
+		end
+		if U.onBeast then
+			U.onBeast(player, session)
+		end
+	end
+	function U.getOff(player: Player, session: any): boolean
+		if not U.beast(session) then
+			rides[session] = nil
+			return false
+		end
+		getOn(player, session, nil)
+		return true
+	end
+	function U.callBeast(player: Player, session: any): any
+		if U.getOff(player, session) then
+			return { ok = true, riding = false }
+		end
+		local b, why = U.beastOf(session)
+		if not b then
+			local _, flyWhy = Ladder.canFly(levelOf(session), U.tierOf(session), classKeyOf(session))
+			return { ok = false, error = why or (if classKeyOf(session) then flyWhy else "Awaken first: your class brings its own beast.") }
+		end
+		local no = U.noBeast(player)
+		if no then
+			return { ok = false, error = no }
+		end
+		getOn(player, session, b)
+		local first = lifeOf(session)
+		local told = first and first.flags and first.flags.metBeast == b.id
+		if first and first.flags then
+			first.flags.metBeast = b.id
+		end
+		-- (its name and what it can do the first time only: it is called all day)
+		return { ok = true, riding = true, name = b.name, toast = if told then nil else string.format("Your %s came. It's fast, and it leaps%s.", b.name, if b.great then ": roofs are in reach" else "") }
+	end
 	function U.move_attrs(player: Player, session: any)
 		local ch = player.Character
 		if not ch or not ch:GetAttribute("HunterLive") then
 			return
 		end
 		local t = U.tierOf(session)
-		local fly = Ladder.canFly(levelOf(session), t)
+		local fly = Ladder.canFly(levelOf(session), t, classKeyOf(session))
 		local gate = U.inGate(player)
 		ch:SetAttribute("CanFly", fly and not gate)
+		do
+			local own = U.beastOf(session)
+			ch:SetAttribute("OwnBeast", own and own.id) -- (what V calls: client/Movement)
+			local now = U.beast(session)
+			if now and (not own or U.noBeast(player) ~= nil) then
+				U.getOff(player, session)
+			elseif now and own and (now.id ~= own.id or math.abs(now.speed - own.speed) > 0.01 or ch:GetAttribute("Mounted") == nil) then
+				getOn(player, session, own) -- (grown, or the great one came while riding)
+			end
+		end
 		ch:SetAttribute("FlySpeed", Ladder.FLY_SPEED[t + 1])
 		ch:SetAttribute("DashMul", Ladder.DASH[t + 1])
 		ch:SetAttribute("UpTier", t)
@@ -247,7 +323,8 @@ function Upgrades.install(L: any): any
 				mounted[player] = nil
 				local ch2 = player.Character
 				if ch2 then
-					ch2:SetAttribute("Mounted", nil)
+					local own = U.beast(session)
+					ch2:SetAttribute("Mounted", own and own.id)
 				end
 			end
 		end)
@@ -292,8 +369,12 @@ function Upgrades.install(L: any): any
 		end
 		out.subs = subs
         U.crowns.view(out,session)
-		local fly, flyWhy = Ladder.canFly(out.level, out.tier)
+		local fly, flyWhy = Ladder.canFly(out.level, out.tier, key)
 		out.canFly, out.flyWhy = fly, flyWhy
+		if Rides.CLASS[key] then
+			local b, bWhy = Rides.beastOf(key, out.level, out.tier)
+			out.beast = { name = b and b.name, great = b and b.great, why = bWhy, first = Rides.CLASS[key][1].name, greatName = Rides.CLASS[key][2].name, level = Rides.GREAT }
+		end
 		-- (the prompt) ready, and the rank allows the next step
 		if out.next and out.next > cap then
 			out.ready = false

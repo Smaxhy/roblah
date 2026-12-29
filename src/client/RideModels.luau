@@ -3,7 +3,8 @@
 	WHAT A HUNTER RIDES, DRAWN (BitLeveling). Hunter/Rides decides (the Mount key, H) and the server
 	gives the speed; this shows it, for every player this client can see:
 		the character's RideId (a "ride" gear: gw_ride_bike ... gw_ride_heli) or
-		the character's Mounted (a summoner's beast, for as long as the move lasts)
+		the character's Mounted (a summoner's beast, for as long as the move lasts; or a class's own
+		beast, Hunter/Rides.CLASS, until they get off)
 	becomes a model of its own (Hunter/MonsterKit's designs ride_* and mount_*, modelled in
 	tools/blender/mk_fam_rides.py; plain blocks shaped like it where meshes are off), held to the
 	rider's root, and turned here: wheels roll by the ground they cover, the bars and front wheels
@@ -123,6 +124,19 @@ local function puff(root: BasePart, color: Color3)
 	end)
 end
 
+-- what a beast sounds like: as it comes (a cat, a bear or a wolf growls; a stag only stamps), and as it lands
+local function voice(r: any, came: boolean)
+	pcall(function()
+		local W = require((script.Parent :: any):WaitForChild("WorldSfx")) :: any
+		local at = r.root.Position - V(0, 2, 0)
+		local big = r.design == "mount_bear" or r.design == "mount_warbear"
+		if came and not (string.find(r.design, "hart", 1, true) or string.find(r.design, "stag", 1, true)) then
+			W.play("beast.growl", at, { volume = 0.55, pitch = if big then 0.75 elseif string.find(r.design, "wolf", 1, true) then 1.05 else 0.92, far = 70 })
+		end
+		W.step(if came then "Grass" else r.hum.FloorMaterial, at, { run = true, weight = if big then 2.8 else 2, volume = if came then 0.7 else 1, far = 80 })
+	end)
+end
+
 function RideModels.build(design: string, cf: CFrame?): Model?
 	if not (Kit and Kit.has(design)) then
 		return nil
@@ -179,6 +193,7 @@ local function on(ch: Model, design: string, mine: boolean): Ride?
 		r.lifted, r.stood = lift, hum.HipHeight
 		hum.HipHeight += lift
 	end
+	r.mine = mine
 	live[ch] = r
 	ch:SetAttribute("Riding", design)
 	return r
@@ -279,8 +294,33 @@ local function beast(r: Ride, dt: number, speed: number, _ahead: number, turn: n
 		set(r, "Shin" .. leg[1], rx(if string.sub(leg[1], 2) == "1" then -fold else fold * 0.7))
 	end
 	local br = sin(r.t * 1.4) * (1 - w)
-	local bound = sin(c + 0.6) * g * w
-	set(r, "Body", CFrame.new(0, (0.10 * math.abs(sin(c)) * (1 - g) + 0.28 * bound) * w + br * 0.02, 0) * rx(bound * 0.07) * rz(math.clamp(turn * 0.03, -0.10, 0.10)))
+	local bound = sin(c + 0.6) * g * w * (1 - (r.seat.heavy or 0))
+	-- a leap: up with the forelegs tucked and the hind legs stretched out behind, down with the forelegs
+	-- reaching for the ground; and the give of its legs as it lands
+	local air = r.air or 0
+	local give = r.give or 0
+	if air > 0.01 then
+		local rise = math.clamp((r.climb or 0) / 55, -1, 1)
+		local upK, downK = math.max(0, rise), math.max(0, -rise)
+		local fore, foreShin = 0.35 + 0.45 * upK + 0.35 * downK, -(0.55 + 0.75 * upK) * (1 - downK * 0.85)
+		local hind, hindShin = -0.35 - 0.55 * upK + 0.75 * downK, 0.25 + 0.5 * downK
+		for _, side in { "R", "L" } do
+			local off_ = if side == "R" then 0.10 else -0.06
+			for n, a in { fore + off_, hind - off_ } do
+				local j = r.joints["Leg" .. side .. n]
+				if j then
+					j.Transform = j.Transform:Lerp(rx(a), air)
+				end
+				local s2 = r.joints["Shin" .. side .. n]
+				if s2 then
+					s2.Transform = s2.Transform:Lerp(rx(if n == 1 then foreShin else hindShin), air)
+				end
+			end
+		end
+		bound *= 1 - air
+	end
+	local pitch = air * math.clamp((r.climb or 0) / 55, -0.8, 1) * 0.16
+	set(r, "Body", CFrame.new(0, (0.10 * math.abs(sin(c)) * (1 - g) * (1 - air) + 0.28 * bound) * w + br * 0.02 - give * 0.34, 0) * rx(bound * 0.07 + pitch - give * 0.05) * rz(math.clamp(turn * 0.03, -0.10, 0.10)))
 	set(r, "Neck", rx(-0.10 * w - bound * 0.16 + br * 0.03) * ry(math.clamp(turn * 0.12, -0.35, 0.35)))
 	set(r, "Head", rx(0.08 * w + bound * 0.10 + sin(r.t * 0.7) * 0.05) * ry(sin(r.t * 0.43) * 0.18 * (1 - w)))
 	set(r, "Tail", ry(sin(r.t * 2.2) * 0.25) * rx(-0.25 * w))
@@ -304,6 +344,26 @@ function RideModels.step(r: Ride, dt: number)
 	r.push = ((r.was or ahead) - ahead) / math.max(dt, 1e-3)
 	r.was = ahead
 	r.mvg += ((if speed > 1 then 1 else 0) - r.mvg) * (1 - math.exp(-dt * 8))
+	-- (off the ground? your own body knows; of everybody else only how fast they rise or fall)
+	r.climb = v.Y
+	local okF, floor = pcall(function(): any
+		return if r.mine and r.hum then r.hum.FloorMaterial else nil
+	end)
+	floor = if okF then floor else nil
+	local up = if floor ~= nil then floor == Enum.Material.Air else math.abs(v.Y) > 14 + speed * 0.6
+	if up then
+		r.upFor = (r.upFor or 0) + dt
+	elseif (r.upFor or 0) > 0 then
+		if r.upFor > 0.3 and r.seat.kind == "hooves" then
+			r.give = math.clamp(r.upFor * 1.2, 0.5, 1)
+			if r.landed then
+				r.landed(r)
+			end
+		end
+		r.upFor = 0
+	end
+	r.air = (r.air or 0) + ((if up and (r.upFor or 0) > 0.06 then 1 else 0) - (r.air or 0)) * (1 - math.exp(-dt * 12))
+	r.give = (r.give or 0) * math.exp(-dt * 7)
 	local fn = MOVE[r.seat.kind or "wheels"]
 	fn(r, dt, speed, ahead, r.yaw)
 end
@@ -340,6 +400,13 @@ local function look(player: Player, cam: Vector3)
 		local made = on(ch, design, player == Players.LocalPlayer)
 		if made then
 			puff(made.root, made.seat.dust or Color3.fromRGB(200, 200, 205)) -- art: road dust
+			if made.seat.kind == "hooves" then
+				voice(made, true)
+				made.landed = function(r2: any)
+					puff(r2.root, Color3.fromRGB(196, 190, 180)) -- art: road dust
+					voice(r2, false)
+				end
+			end
 		end
 	end
 end

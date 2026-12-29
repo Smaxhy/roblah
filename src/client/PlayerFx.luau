@@ -663,7 +663,7 @@ local function watchOne(model: Model, dt: number, eye: Vector3?)
 		end
 	end
 	-- footsteps: a step every few studs of a run
-	if near and grounded and speed > 7 and q ~= "flat" then
+	if near and grounded and speed > 7 and q ~= "flat" and not model:GetAttribute("Riding") then
 		s.dist += speed * dt
 		if s.dist >= 4.2 then
 			s.dist = 0

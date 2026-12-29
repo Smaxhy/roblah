@@ -80,7 +80,8 @@ return {
 		tb_kingsroad = 5, tb_leviathan = 5, tb_rift = 5, tb_upturned = 5, tb_worldspine = 5, trial_boss = 5, trial_boss_1 = 5, trial_boss_2 = 5,
 		trial_boss_3 = 5, wb_arcflash = 5, wb_ashmaw = 5, wb_bastion = 5, wb_cathedral = 5, wb_cinderjaw = 5, wb_deepcoil = 5, wb_hollowcoil = 5,
 		wb_kiln = 5, wb_lastwinter = 5, wb_oldcairn = 5, wb_oldmarrow = 5, wb_rimeheart = 5, wb_stormcrown = 5, wb_tessera = 5, wb_vesper = 5,
-		wb_vigil = 5, wb_winterjarl = 5, mount_royal_stag = 5, mount_stag = 5, ride_bike = 5, ride_hatchback = 5, ride_heli = 5, ride_limo = 5,
-		ride_raid_bike = 5, ride_scooter = 5, ride_sports = 5, ride_van = 5,
+		wb_vigil = 5, wb_winterjarl = 5, mount_bear = 5, mount_dawnhart = 5, mount_hart = 5, mount_moonwolf = 5, mount_panther = 5, mount_royal_stag = 5,
+		mount_sabre = 5, mount_shade = 5, mount_stag = 5, mount_tiger = 5, mount_warbear = 5, mount_wolf = 5, ride_bike = 5, ride_hatchback = 5,
+		ride_heli = 5, ride_limo = 5, ride_raid_bike = 5, ride_scooter = 5, ride_sports = 5, ride_van = 5,
 	},
 }

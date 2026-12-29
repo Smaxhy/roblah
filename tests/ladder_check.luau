@@ -104,10 +104,20 @@ do
 		end
 	end
 	check(Ladder.POWER.move[1] >= 1.25 and jumps, string.format("each upgrade is a big jump (moves x%.1f, x%.1f, x%.1f)", Ladder.POWER.move[1], Ladder.POWER.move[2], Ladder.POWER.move[3]))
-	local fly0 = Ladder.canFly(10, 0)
-	local fly1 = Ladder.canFly(Ladder.FLY_LEVEL, 0)
-	local fly2 = Ladder.canFly(10, Ladder.FLY_TIER)
-	check(not fly0 and fly1 and fly2, "flight comes with a high Hunter Level or the SS+ upgrade")
+	local fly0 = Ladder.canFly(10, 0, "mage")
+	local fly1 = Ladder.canFly(Ladder.FLY_LEVEL, 0, "mage")
+	local fly2 = Ladder.canFly(10, Ladder.FLY_TIER, "mage")
+	check(not fly0 and fly1 and fly2, "a Mage flies with a high Hunter Level or the SS+ upgrade")
+	-- (the owner, Dec 29: "make flight only available for mage and others use mounts")
+	local Rides = Loader.require(root.Hunter.Rides) :: any
+	for _, class in { "fighter", "assassin", "tanker", "ranger", "healer" } do
+		local up = Ladder.canFly(1000, 3, class)
+		local none, why = Rides.beastOf(class, Rides.FIRST - 1, 0)
+		local one, great, top = Rides.beastOf(class, Rides.FIRST, 0), Rides.beastOf(class, 30, Rides.GREAT_TIER), Rides.beastOf(class, 1000, 3)
+		check(not up and none == nil and type(why) == "string" and one and great and top and one.id ~= great.id and great.great and top.speed > great.speed and great.speed > Rides.beastOf(class, Rides.GREAT - 1, 0).speed and great.leap > one.leap and one.leap > 1
+			and Rides.SEAT[one.design] ~= nil and Rides.SEAT[great.design] ~= nil, string.format("%s: never flies; %s, then %s", class, one and one.name or "?", great and great.name or "?"))
+	end
+	check(Rides.beastOf("mage", 1000, 3) == nil and not Ladder.canFly(1000, 3, nil), "a Mage has no beast, and nobody without a class flies")
 	-- the form, with the upgrade under it: what a move does while it is on, over an S-rank's without either.
 	-- (from SS+ two more keys and a rule carry a good part of a form, so its own number may be lower than
 	-- the tier's before; the two together may not)

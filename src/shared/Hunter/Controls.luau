@@ -51,7 +51,7 @@ Controls.ACTIONS = {
 	{ id = "upgrade", name = "Class upgrade", key = "U", group = "Menus" },
 	-- (the owner: "make it easier to equip bikes etc like a keybind H": Hunter/Rides)
 	{ id = "mount", name = "Mount / ride", key = "H", group = "Moving", hint = "Get on your best ride (a bike, a car), or off it again." },
-	{ id = "fly", name = "Fly", key = "V", group = "Moving", hint = "Take off and land, once you can fly." },
+	{ id = "fly", name = "Fly / own beast", key = "V", group = "Moving", hint = "A Mage takes off and lands. Every other class calls its own beast, or gets off it." },
 	{ id = "form", name = "Awakened form", key = "Z", group = "Fighting", hint = "Turn into it when its bar is full. S rank and up." },
 	-- (admins only: server/Admin decides who. Nobody else sees them, and they clash with nothing)
 	{ id = "mod", name = "Mod menu", key = "Backquote", group = "Menus", admin = true, hint = "Opens and closes it. F2 does too." },

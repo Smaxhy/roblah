@@ -1,8 +1,11 @@
 --[[
 	MOVEMENT past walking (the client side of server/HunterLive/Upgrades), and the UPGRADE prompt.
 
-	  - FLIGHT over the walked city: the server sets the character's CanFly (Hunter Level 250 or
-	    the SS+ class upgrade, never inside a Gate) and FlySpeed. V (or the FLY button on a phone)
+	  - V IS A CLASS'S OWN WAY TO TRAVEL. Every class but the Mage: it calls their own beast, or gets
+	    off it (hwBeast; the server says which one is theirs with the character's OwnBeast, and it is
+	    drawn and moved by client/RideModels).
+	  - FLIGHT over the walked city, a Mage's: the server sets the character's CanFly (Hunter Level 250
+	    or the SS+ class upgrade, never inside a Gate) and FlySpeed. V (or the FLY button on a phone)
 	    takes off and lands; the move keys or the stick steer, the camera's tilt climbs and dives,
 	    Space climbs and Y sinks. Leaving the city or entering a Gate lands you at once.
 	  - A SUMMONER'S MOUNT: a move with `mount` sets the character's Mounted attribute for its
@@ -342,6 +345,12 @@ function Movement.start(opts: any?)
 	local function inScene()
         return Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType==Enum.CameraType.Scriptable
     end
+	local calling = false
+	-- (is there a beast to call here? the phone's button)
+	local function canRide(ch: Model?): boolean
+		return ch ~= nil and ch:GetAttribute("OwnBeast") ~= nil and ch:GetAttribute("CanFly") ~= true and ch:GetAttribute("HunterLive") == true
+			and ch:GetAttribute("InGate") ~= true and ch:GetAttribute("Dungeon") == nil and not ch:GetAttribute("Arena") and not ch:GetAttribute("AtHome") and player:GetAttribute("PlaceInside") == nil
+	end
     local function toggleFly()
         if inScene() then return end
 		if flying then
@@ -352,8 +361,16 @@ function Movement.start(opts: any?)
 			local ch = player.Character
 			if canFly(ch) then
 				takeOff()
-			elseif ch and ch:GetAttribute("HunterLive") == true then
-				toast(if ch:GetAttribute("Arena") then "Land before an arena fight." elseif ch:GetAttribute("InGate") == true or ch:GetAttribute("Dungeon")~=nil then "You can't fly inside a Gate." else "Flight comes at Hunter Level 250, or with the SS+ upgrade.")
+			elseif ch and ch:GetAttribute("HunterLive") == true and not calling then
+				-- (not a Mage: their own beast comes, or lets them down. A Mage too early hears when flight comes)
+				calling = true
+				task.spawn(function()
+					local ok, res = pcall(call, "hwBeast")
+					calling = false
+					if ok and type(res) == "table" and (res.toast or res.error) then
+						toast(res.toast or res.error)
+					end
+				end)
 			end
 		end
 	end
@@ -362,7 +379,16 @@ function Movement.start(opts: any?)
 	RunService.RenderStepped:Connect(function(dt)
 		local ch = player.Character
 		local touch = UserInputService.TouchEnabled
-		flyButton.Visible = touch and canFly(ch) and not inScene()
+		local ride = touch and not flying and canRide(ch)
+		flyButton.Visible = touch and (ride or canFly(ch)) and not inScene()
+		if ride then
+			local word = if (ch :: Model):GetAttribute("Mounted") then "GET OFF" else "MOUNT"
+			if flyButton.Text ~= word then
+				flyButton.Text = word
+			end
+		elseif not flying and flyButton.Text ~= "FLY" then
+			flyButton.Text = "FLY"
+		end
         for _,b in touchLift do b.Visible=flyButton.Visible and flying~=nil end
 		local f = flying
 		if not f then

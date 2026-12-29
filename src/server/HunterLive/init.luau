@@ -1648,12 +1648,22 @@ function HunterLive.install(S)
 		end
 		return n
 	end
+	-- how hard they push off the ground: the rank's, or their beast's leap
+	function PW.jump(session: any): number
+		local beast = if Up and Up.beast then Up.beast(session) else nil
+		return (50 + rankOf(session) * 6) * (if beast then beast.leap else 1)
+	end
 	function PW.pace(session: any, life: any): number
 		return (RANK_SPEED[rankOf(session)] or 16) * PW.legs(session, life) * (if Prog and Prog.pace then Prog.pace(session) else 1)
 	end
 	-- the walking speed out in the city: their own, or the ride's (its legs, not theirs; never slower than on foot)
 	local function citySpeedOf(session: any, life: any, inGate: boolean): number
 		local own = PW.pace(session, life)
+		-- (on their class's own beast, Upgrades.callBeast: their pace, times the beast's)
+		local beast = if not inGate and Up and Up.beast then Up.beast(session) else nil
+		if beast then
+			return math.max(own * 1.15, math.min(own * beast.speed, 64))
+		end
 		local ride = if inGate then 1 else (rideSpeedOf(life))
 		if ride <= 1 then
 			return own
@@ -1754,7 +1764,7 @@ function HunterLive.install(S)
 			ch:SetAttribute("Rank", prank)
 			local hum = ch:FindFirstChildOfClass("Humanoid")
 			if hum then
-				hum.JumpPower = 50 + prank * 6
+				hum.JumpPower = PW.jump(session)
 			end
 		end
 		if Prog then
@@ -5393,6 +5403,10 @@ function HunterLive.install(S)
         if action=="attack" or action=="heavy" or action=="skill" then
             w.calmSince=nil -- (v-grips) a blow or a move: not calm, the weapon stays out
         end
+		-- (nobody fights from the saddle: a blow, a move or a raised guard puts them on their feet)
+		if Up and Up.beast and Up.beast(session) and (action == "skill" or action == "attack" or action == "heavy" or (action == "block" and type(data) == "table" and data.on == true)) then
+			Up.getOff(player, session)
+		end
         if action == "skill" then
 			local slot = type(data) == "table" and data.slot
 			if type(slot) == "string" and Abilities.SLOT_INFO[slot] then
@@ -6630,6 +6644,41 @@ function HunterLive.install(S)
 		local ok, why = from.pick(player, math.floor(i :: number))
 		return { ok = ok, error = why }
 	end
+	-- (on or off their class's own beast: the pace and the leap that come with it, now)
+	if Up then
+		function Up.onBeast(player: Player, session: any)
+			local w, ch, life = walking[player], player.Character, lifeOf(session)
+			local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+			if not (w and hum and life) or (Ar and Ar.of and Ar.of(player)) then
+				return
+			end
+			w.baseSpeed = citySpeedOf(session, life, w.dungeon ~= nil)
+			hum.JumpPower = PW.jump(session)
+			PW.respeed(player)
+		end
+	end
+	-- V, for every class but the Mage (client/Movement): call your class's own beast, or get off it
+	function handlers.hwBeast(player, session)
+		local w = walking[player]
+		if not lifeOf(session) or not w or not player.Character or not (Up and Up.callBeast) then
+			return { ok = false, error = "Walk the city first." }
+		end
+		if w.dungeon or (Ar and Ar.of and Ar.of(player)) then
+			return { ok = false, error = "No room for it in here. Call it out in the city." }
+		end
+		if os.clock() - (w.mountAt or 0) < 0.6 then
+			return { ok = false }
+		end
+		w.mountAt = os.clock()
+		local life = lifeOf(session)
+		-- (the bike or the car goes home first: nobody sits on two things)
+		if not Up.beast(session) and Up.beastOf(session) and Up.noBeast(player) == nil and life.gear and life.gear.ride then
+			Rides.putAway(life)
+			player.Character:SetAttribute("Ride", nil)
+			player.Character:SetAttribute("RideId", nil)
+		end
+		return Up.callBeast(player, session)
+	end
 	function handlers.hwMount(player, session)
 		local life = lifeOf(session)
 		local w = walking[player]
@@ -6644,6 +6693,9 @@ function HunterLive.install(S)
 			return { ok = false }
 		end
 		w.mountAt = os.clock()
+		if Up and Up.getOff then
+			Up.getOff(player, session) -- (off their own beast first)
+		end
 		local res = Rides.toggle(sim, life)
 		if res.ok then
 			local hum = ch:FindFirstChildOfClass("Humanoid")

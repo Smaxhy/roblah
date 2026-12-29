@@ -144,7 +144,7 @@ for _, x in list do
 		end
 		local why: string? = nil
 		if seat.kind == "hooves" then
-			why = moves({ "LegR1", "LegL1", "LegR2", "LegL2" }, 0.25) or moves({ "Neck", "Body" }, 0.03)
+			why = moves({ "LegR1", "LegL1", "LegR2", "LegL2" }, 0.25) or moves(if r.joints.Neck then { "Neck", "Body" } else { "Head", "Body" }, 0.02)
 		elseif seat.kind == "rotor" then
 			why = moves({ "Rotor", "RotorT" }, 1)
 		else
@@ -153,6 +153,26 @@ for _, x in list do
 			check(math.abs(rolled * seat.wheel - gone) < 1, string.format("%s: its wheels roll as far as it goes (%.0f of %.0f studs)", x.id, rolled * seat.wheel, gone))
 		end
 		check(why == nil, x.id .. ": it moves", why)
+		if seat.kind == "hooves" then
+			-- a leap: up with the forelegs tucked, down with them out for the ground, and it gives as it lands
+			local body = r.joints.Body
+			local function fly(vy: number, n: number): (number, number)
+				for _ = 1, n do
+					root.AssemblyLinearVelocity = root.CFrame.LookVector * 30 + V3.new(0, vy, 0)
+					RideModels.step(r, dt)
+				end
+				return r.joints.LegR1.Transform.LookVector.Y, r.joints.LegR2.Transform.LookVector.Y
+			end
+			local f1, h1 = fly(70, 14)
+			local f2 = fly(-70, 14)
+			root.AssemblyLinearVelocity = V3.new(0, 0, 0)
+			local low = 0
+			for _ = 1, 40 do
+				RideModels.step(r, dt)
+				low = math.min(low, body.Transform.Position.Y)
+			end
+			check(f1 > 0.4 and h1 < -0.4 and f2 > 0.4 and low < -0.08 and math.abs(body.Transform.Position.Y) < 0.05, string.format("%s: it leaps, reaches and lands (%.2f %.2f %.2f, gives %.2f)", x.id, f1, h1, f2, low))
+		end
 		RideModels.off(r)
 		check(r.model.Parent == nil and hum.HipHeight == 0 and ch:GetAttribute("Riding") == nil, x.id .. ": put away, the rider stands as before")
 	end

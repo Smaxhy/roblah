@@ -3071,16 +3071,76 @@
 "blocks": 30,
 "joints": 13
 },
+"mount_bear": {
+"tris": 3609,
+"meshes": 13,
+"blocks": 25,
+"joints": 12
+},
+"mount_dawnhart": {
+"tris": 3601,
+"meshes": 16,
+"blocks": 30,
+"joints": 13
+},
+"mount_hart": {
+"tris": 3200,
+"meshes": 14,
+"blocks": 30,
+"joints": 13
+},
+"mount_moonwolf": {
+"tris": 3946,
+"meshes": 16,
+"blocks": 26,
+"joints": 13
+},
+"mount_panther": {
+"tris": 3569,
+"meshes": 15,
+"blocks": 28,
+"joints": 14
+},
 "mount_royal_stag": {
 "tris": 3650,
 "meshes": 19,
 "blocks": 31,
 "joints": 14
 },
+"mount_sabre": {
+"tris": 3707,
+"meshes": 13,
+"blocks": 25,
+"joints": 12
+},
+"mount_shade": {
+"tris": 3800,
+"meshes": 18,
+"blocks": 28,
+"joints": 14
+},
 "mount_stag": {
 "tris": 3006,
 "meshes": 16,
 "blocks": 30,
+"joints": 13
+},
+"mount_tiger": {
+"tris": 4289,
+"meshes": 17,
+"blocks": 28,
+"joints": 14
+},
+"mount_warbear": {
+"tris": 3806,
+"meshes": 14,
+"blocks": 28,
+"joints": 12
+},
+"mount_wolf": {
+"tris": 3778,
+"meshes": 14,
+"blocks": 26,
 "joints": 13
 },
 "naga_matriarch": {

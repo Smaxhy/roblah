@@ -14,6 +14,14 @@
 			riding a slower one: swapped for the best
 			none owned: ok = false, and the toast says where to get one
 
+	A CLASS'S OWN BEAST (the owner: "make flight only available for mage and others use mounts"). The key
+	a Mage flies with (V) calls every other class its own beast, that nobody else can ride: one from Hunter
+	Level 20, and the great one from Level 250 or the SS+ upgrade. It grows faster with its Hunter and leaps
+	where they would jump, the great one onto roofs. It lets its rider down where there is no room for it
+	(a Gate, a home, the arena) and when they strike.
+
+		Rides.beastOf(class, level, tier) -> { id, name, design, speed, leap, great }?, why?
+
 	What each looks like and how it is sat in (client/RideModels shows it, client/PlayerAnim seats the
 	rider): Rides.MODELS (gear id -> the design in Hunter/MonsterPack), Rides.BEASTS (a summoner's
 	mount -> its design), Rides.SEAT (design -> how).
@@ -26,6 +34,20 @@ Rides.MODELS = {
 	gw_ride_van = "ride_van", gw_ride_sports = "ride_sports", gw_ride_limo = "ride_limo", gw_ride_heli = "ride_heli",
 }
 Rides.BEASTS = { stag = "mount_stag", royal_stag = "mount_royal_stag" }
+-- each class's two: from Rides.FIRST, and from Rides.GREAT (or the SS+ upgrade)
+Rides.FIRST, Rides.GREAT, Rides.GREAT_TIER = 20, 250, 2
+Rides.CLASS = {
+	fighter = { { id = "sabre", name = "Sabre Cat" }, { id = "tiger", name = "Crested Tiger" } },
+	assassin = { { id = "panther", name = "Dusk Panther" }, { id = "shade", name = "Shade Panther" } },
+	tanker = { { id = "bear", name = "Brown Bear" }, { id = "warbear", name = "Iron War Bear" } },
+	ranger = { { id = "wolf", name = "Timber Wolf" }, { id = "moonwolf", name = "Moon Wolf" } },
+	healer = { { id = "hart", name = "White Hart" }, { id = "dawnhart", name = "Dawn Hart" } },
+}
+for _, two in Rides.CLASS do
+	for _, b in two do
+		Rides.BEASTS[b.id] = "mount_" .. b.id
+	end
+end
 -- kind: what moves (wheels, rotor, hooves). y: how much higher (or lower) the body is drawn than
 -- standing; lift: how much higher the rider really is. hover: how far off the ground it flies. x, z: where in the design the rider sits.
 -- mid, long: where the design's middle is; park: its size in a garage (what is longer than one).
@@ -42,6 +64,17 @@ Rides.SEAT = {
 	ride_heli = { kind = "rotor", mid = 1, long = 2.4, park = 0.7, x = 0.35, y = -0.15, lift = 1.5, hover = 1.5, legs = { 82, 3 }, arms = { 34, 4 }, bow = -2 },
 	mount_stag = { kind = "hooves", y = 0.18, lift = 1.6, legs = { 14, 40 }, arms = { 40, -6 }, bow = 5, stride = 8 },
 	mount_royal_stag = { kind = "hooves", y = 0.18, lift = 2.0, legs = { 14, 42 }, arms = { 40, -6 }, bow = 5, stride = 9 },
+	-- (a class's own; heavy: how much less it bounds)
+	mount_sabre = { kind = "hooves", y = 0.12, z = 0.05, lift = 1.30, legs = { 16, 44 }, arms = { 40, -6 }, bow = 7, stride = 8.5 },
+	mount_tiger = { kind = "hooves", y = 0.12, z = 0.05, lift = 1.36, legs = { 16, 44 }, arms = { 40, -6 }, bow = 7, stride = 9.5 },
+	mount_panther = { kind = "hooves", y = 0.12, z = 0.05, lift = 1.12, legs = { 18, 40 }, arms = { 44, -6 }, bow = 11, stride = 9.5 },
+	mount_shade = { kind = "hooves", y = 0.12, z = 0.05, lift = 1.22, legs = { 18, 41 }, arms = { 44, -6 }, bow = 11, stride = 10 },
+	mount_bear = { kind = "hooves", y = 0.12, z = 0.10, lift = 1.70, legs = { 20, 60 }, arms = { 38, -4 }, bow = 4, stride = 7.5, heavy = 0.45 },
+	mount_warbear = { kind = "hooves", y = 0.12, z = 0.10, lift = 1.88, legs = { 20, 61 }, arms = { 38, -4 }, bow = 4, stride = 8, heavy = 0.4 },
+	mount_wolf = { kind = "hooves", y = 0.12, z = 0.05, lift = 1.38, legs = { 16, 40 }, arms = { 42, -6 }, bow = 9, stride = 9 },
+	mount_moonwolf = { kind = "hooves", y = 0.12, z = 0.05, lift = 1.58, legs = { 16, 41 }, arms = { 42, -6 }, bow = 9, stride = 10 },
+	mount_hart = { kind = "hooves", y = 0.12, z = 0.05, lift = 1.65, legs = { 14, 40 }, arms = { 40, -6 }, bow = 5, stride = 9 },
+	mount_dawnhart = { kind = "hooves", y = 0.12, z = 0.05, lift = 1.93, legs = { 14, 43 }, arms = { 40, -6 }, bow = 5, stride = 10 },
 }
 
 Rides.NONE = "You own no ride yet. Buy a bicycle in the Shop (the Rides shelf), or win one at the Auction House."
@@ -75,6 +108,23 @@ function Rides.owned(sim: any, life: any): { any }
 		return a.id < b.id
 	end)
 	return out
+end
+
+-- the beast this class can call at this level, or why it can't yet. speed: times its Hunter's own pace; leap: times their jump's push
+function Rides.beastOf(class: string?, level: number?, tier: number?): (any, string?)
+	local two = Rides.CLASS[class or ""]
+	if not two then
+		return nil, nil
+	end
+	local l, t = tonumber(level) or 0, tonumber(tier) or 0
+	if l >= Rides.GREAT or t >= Rides.GREAT_TIER then
+		return { id = two[2].id, name = two[2].name, design = Rides.BEASTS[two[2].id], speed = 2.0 + 0.1 * math.clamp(t, 0, 3), leap = 1.9, great = true }, nil
+	end
+	if l >= Rides.FIRST then
+		local k = (l - Rides.FIRST) / (Rides.GREAT - Rides.FIRST)
+		return { id = two[1].id, name = two[1].name, design = Rides.BEASTS[two[1].id], speed = 1.45 + 0.35 * k, leap = 1.35, great = false }, nil
+	end
+	return nil, string.format("Your own beast, a %s, comes to you at Hunter Level %d.", two[1].name, Rides.FIRST)
 end
 
 -- the ride standing in the garage (server/HunterLive/Homes): its own model at cf, facing -Z, in plain
@@ -115,6 +165,18 @@ function Rides.best(sim: any, life: any): (string?, any)
 		return list[1].id, defOf(sim, list[1].id)
 	end
 	return nil, nil
+end
+
+-- the ride held goes back into the stash (it is yours; nothing is lost if the stash is full)
+function Rides.putAway(life: any)
+	local held = life.gear and life.gear.ride
+	if held then
+		life.stash = life.stash or {}
+		if not table.find(life.stash, held) then
+			table.insert(life.stash, held)
+		end
+		life.gear.ride = nil
+	end
 end
 
 local function faster(speed: number): string

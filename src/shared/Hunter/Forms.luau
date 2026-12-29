@@ -22,8 +22,8 @@ local Forms = {}
 -- (power: what every blow and move is worth for its time, on MOMENT in Hunter/Scaling, which softens
 -- past 0.4: 0.9 there comes to x1.62. cool: how much sooner moves are ready. mp: what it gives back)
 Forms.TIERS = {
-	[0] = { mark = "S", word = "AWAKENING", time = 20, power = 1.6, cool = 0.3, cost = 0.75, mp = 0.5, by = { fighter = 1.78, mage = 1.25, tanker = 1.75, ranger = 1.2, healer = 1.46, assassin = 1.65 } },
-	{ mark = "S+", word = "S+ FORM", time = 20, power = 1.35, cool = 0.2, mp = 0.35, by = { fighter = 1.4, mage = 1.25, ranger = 1.15, healer = 1.15, assassin = 1.2, tanker = 1.38 } },
+	[0] = { mark = "S", word = "AWAKENING", time = 20, power = 1.6, cool = 0.3, cost = 0.75, mp = 0.5, by = { fighter = 1.78, mage = 1.25, tanker = 1.75, ranger = 1.2, healer = 1.46, assassin = 1.6 } },
+	{ mark = "S+", word = "S+ FORM", time = 20, power = 1.35, cool = 0.2, mp = 0.35, by = { fighter = 1.4, mage = 1.25, ranger = 1.15, healer = 1.15, assassin = 1.26, tanker = 1.38 } },
 	{ mark = "SS+", word = "SS+ FORM", time = 22, power = 1.15, cool = 0.15, mp = 0.35, by = { fighter = 1, healer = 1.2, assassin = 1.08, mage = 1.25, ranger = 1.18 } },
 	{ mark = "SSS+", word = "MONARCH", time = 26, power = 1.35, cool = 0.25, mp = 0.35, by = { fighter = 1.6, tanker = 1.5, mage = 1.4, assassin = 1.3 } },
 }

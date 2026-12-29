@@ -45,11 +45,12 @@ M.UNLOCKS = {
 	{ level = 12, text = "Your Ultimate (G) opens. With a licence you can choose a subclass." },
 	{ level = 15, text = "A power to keep for life: pick one of three." },
 	{ level = 16, text = "S-tier moves open, for those whose rank allows them." },
+	{ level = 20, text = "A beast of your own to ride in the city: press V. (A Mage flies instead, from Level 250.)" },
 	{ level = 25, text = "A second power to keep for life." },
 	{ level = 35, text = "A third power to keep for life." },
 	{ level = 45, text = "The last power to keep for life." },
 	{ level = 100, text = "The S+ trial can open for you (B-rank and up)." },
-	{ level = 250, text = "You can fly over the city. The SS+ trial can open for you." },
+	{ level = 250, text = "A Mage can fly over the city; every other class gets its great beast. The SS+ trial can open for you." },
 	{ level = 450, text = "The SSS+ trial can open for you: a Monarch's." },
 }
 -- THE FIRST TEN LEVELS: the ones no slot opens on bring something to hold or wear, so each of them

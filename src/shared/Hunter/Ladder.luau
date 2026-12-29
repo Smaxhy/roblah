@@ -63,6 +63,8 @@ Ladder.POWER = {
 -- a move at mastery X with an upgrade: its Unbound form, on top
 Ladder.UNBOUND = { power = 1.12, size = 1.2, rank = 10 }
 -- MOVEMENT: who can fly over the city (a high Hunter Level, or the SS+ upgrade), a summoner's mount
+-- (the owner, Dec 29: only Mages fly; every other class calls a beast of its own, Hunter/Rides.CLASS)
+Ladder.FLY_CLASS = "mage"
 Ladder.FLY_LEVEL = 250
 Ladder.FLY_TIER = 2
 Ladder.FLY_SPEED = { 46, 58, 72, 90 } -- by tier (0..3)
@@ -346,7 +348,10 @@ function Ladder.body(tier: number): any
 end
 
 -- may this Hunter fly over the city? (level: Hunter Level; tier: effective)
-function Ladder.canFly(level: number?, tier: number?): (boolean, string?)
+function Ladder.canFly(level: number?, tier: number?, class: string?): (boolean, string?)
+	if class ~= Ladder.FLY_CLASS then
+		return false, "Only Mages fly."
+	end
 	if (tonumber(tier) or 0) >= Ladder.FLY_TIER or (tonumber(level) or 0) >= Ladder.FLY_LEVEL then
 		return true, nil
 	end
