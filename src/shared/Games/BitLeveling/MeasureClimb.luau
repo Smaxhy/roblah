@@ -18,7 +18,7 @@
 ]]
 local M: any = {}
 
-M.LIVE = false -- (false: no card, no button, no year of it)
+M.LIVE = true -- (false: no card, no button, no year of it)
 M.PLACE = "stairhall"
 
 local function trial(hp: number, dmg: number, lead: number): any
