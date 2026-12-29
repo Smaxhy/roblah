@@ -191,9 +191,6 @@ function Prize.install(L: any): any
 		if not def or not def.measure or outcome ~= "won" then
 			return
 		end
-		if def and def.act == 5 then
-			return -- (what comes after the last room is not a prize: End.after)
-		end
 		if def.act == 4 then
 			return P.floor(inst, def)
 		end
