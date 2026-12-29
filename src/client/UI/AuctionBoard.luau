@@ -61,78 +61,42 @@ local function groundOf(theme: string?): (Color3, Color3)
 	return Theme.tint.stroke, Theme.tint.blue
 end
 
--- a Gate as a little 3D scene: the ground, the portal (the reading's rank colour), rocks and
--- crystals. A ViewportFrame draws no lights or particles: the portal is neon, the light tinted.
-local function diorama(parent: Instance, lot: any, size: UDim2): ViewportFrame
-	local rankC = Theme.rankColors[math.clamp(lot.rank or 1, 1, 6)]
-	if lot.odd then
-		rankC = Theme.tint.violet
-	end
+-- the Gate itself, a little 3D scene (UI/HunterScenes gate_lot): the same swirling Gate as on the
+-- cards, in the reading's rank color, on the ground of what's inside. On a device that can't keep
+-- up: the Gate's sign on its color.
+local function diorama(parent: Instance, lot: any, size: UDim2): Frame
+	local rankI = math.clamp(lot.rank or 1, 1, 6)
+	local rankC = if lot.odd then Theme.tint.violet else Theme.rankColors[rankI]
 	local ground, glow = groundOf(lot.theme)
-	local vp = new("ViewportFrame", {
-		Name = "Diorama",
-		Size = size,
-		BackgroundColor3 = ground:Lerp(Color3.new(0, 0, 0), 0.55),
-		Ambient = Theme.tint.faint:Lerp(glow, 0.25),
-		LightColor = Theme.tint.text:Lerp(rankC, 0.3),
-		LightDirection = Vector3.new(-0.3, -1, -0.4),
-		Parent = parent,
-	}, {
-		Kit.corner(8),
-		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Theme.tint.faint) }),
-	})
-	local model = new("Model", { Name = "Gate" })
-	local function part(shape: Enum.PartType, sizeV: Vector3, cf: CFrame, color: Color3, neon: boolean?)
-		local pt = Instance.new("Part")
-		pt.Shape = shape
-		pt.Anchored = true
-		pt.Size = sizeV
-		pt.CFrame = cf
-		pt.Color = color
-		pt.Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
-		pt.Parent = model
-		return pt
-	end
-	-- the ground
-	part(Enum.PartType.Block, Vector3.new(16, 1, 9), CFrame.new(0, -3.6, -1), ground)
-	-- the portal: a dark rim, the gate's colour, a lighter heart
-	local face = CFrame.new(0, 0.2, -1) * CFrame.Angles(0, math.rad(90), 0)
-	part(Enum.PartType.Cylinder, Vector3.new(0.5, 7.4, 7.4), face * CFrame.new(-0.15, 0, 0), rankC:Lerp(Color3.new(0, 0, 0), 0.6))
-	part(Enum.PartType.Cylinder, Vector3.new(0.6, 6.4, 6.4), face, rankC, true)
-	part(Enum.PartType.Cylinder, Vector3.new(0.7, 3.6, 3.6), face * CFrame.new(0.05, 0, 0), rankC:Lerp(Color3.new(1, 1, 1), 0.55), true)
-	if lot.odd then
-		-- a Double Dungeon's reading: a second ring inside the first
-		part(Enum.PartType.Cylinder, Vector3.new(0.8, 1.6, 1.6), face * CFrame.new(0.1, 0, 0), Theme.dim.violet, true)
-	end
-	-- rocks and crystals about its foot (the same for the same lot)
-	local seed = 0
-	for i = 1, #tostring(lot.id or "") do
-		seed = (seed * 31 + string.byte(tostring(lot.id), i)) % 9973
-	end
-	local function rnd(): number
-		seed = (seed * 48271) % 2147483647
-		return (seed % 1000) / 1000
-	end
-	for i = 1, 6 do
-		local x = -6.5 + i * 1.9 + rnd() * 0.6
-		if math.abs(x) > 1.6 then
-			local sz = 0.8 + rnd() * 1.2
-			part(Enum.PartType.Block, Vector3.new(sz, sz * 0.8, sz), CFrame.new(x, -3 + sz * 0.3, -0.2 + rnd() * 1.8) * CFrame.Angles(rnd(), rnd() * 2, rnd()), ground:Lerp(Color3.new(1, 1, 1), 0.12))
+	local shade = Theme.tint.shade
+	local box = new("Frame", { Name = "Diorama", Size = size, BackgroundColor3 = shade:Lerp(rankC, 0.22), BorderSizePixel = 0, ClipsDescendants = true, Parent = parent }, { Kit.corner(8) })
+	task.defer(function()
+		if box.Parent == nil then
+			return
 		end
-	end
-	for i = 1, 3 do
-		local x = -4.6 + i * 2.6 + rnd()
-		if math.abs(x) > 1.2 then
-			part(Enum.PartType.Block, Vector3.new(0.35, 1.6 + rnd() * 1.2, 0.35), CFrame.new(x, -2.4, 1 + rnd()) * CFrame.Angles(0, rnd() * 3, (rnd() - 0.5) * 0.6), glow, true)
+		local client = script.Parent.Parent
+		local Graphics = require(client:WaitForChild("Graphics")) :: any
+		if not Graphics.pictures() then
+			local mark = (require(script.Parent:WaitForChild("Emblem")) :: any).make("act.gate", 72, rankC)
+			mark.AnchorPoint, mark.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.44)
+			mark.Parent = box
+			return
 		end
-	end
-	model.Parent = vp
-	local cam = Instance.new("Camera")
-	cam.FieldOfView = 40
-	cam.CFrame = CFrame.lookAt(Vector3.new(3.2, 1.6, 12.5), Vector3.new(0, -0.4, -1))
-	cam.Parent = vp
-	vp.CurrentCamera = cam
-	return vp
+		local words = tostring(lot.theme or "")
+		local look = { id = string.format("%d%s%s", rankI, if lot.odd then "x" else "", words), rim = rankC, swirl = rankC:Lerp(shade, 0.45), ground = ground, glow = glow, odd = lot.odd }
+		local okD, why = pcall(function()
+			(require(client:WaitForChild("SceneArt")) :: any).draw(box, "gate_lot", 7, { empty = true, env = { lot = look, noLife = true, time = "night", season = "summer", weather = "clear" }, still = Graphics.applied == "low" })
+			for _, c in box:GetChildren() do
+				if c:IsA("GuiObject") then
+					Kit.corner(8).Parent = c
+				end
+			end
+		end)
+		if not okD then
+			warn("[AuctionBoard] the Gate's picture: " .. tostring(why))
+		end
+	end)
+	return box
 end
 
 local function num(n: number?): string

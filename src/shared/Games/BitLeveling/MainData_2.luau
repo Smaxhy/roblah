@@ -152,7 +152,7 @@ return {
 					{ "Pull her out. Now!", "You had her sleeve, and then you had only a sleeve. It doesn't let go of people like that. She'll have been cross about the coat. He asked if he could keep the sleeve.", { way = "n1 h-1", f = "sleeve" }, "There's four minutes." },
 				} },
 			{ id = "5", at = "plaza", who = "foe", open = "It stayed open nine minutes this time.", art = "hunter_office", title = "Arithmetic",
-				text = "'Five. Then six. Then nine,' says Captain Ryeo. She's got the numbers on her hand. 'Next May it won't shut. You know that. I can close it from out here with one push. Or somebody can go in and break what's holding it, and then it's gone, and whoever's inside had better be quick.'",
+				text = "'Five. Then six. Then nine,' says Captain Ryeo. 'Next May it won't shut. I can close it from out here with one push. Or somebody can go in and break what's holding it, and then whoever's inside had better be quick.'",
 				choices = {
 					{ "'Then I'll be quick'", "'I've a daughter at that school,' says Captain Ryeo. 'I'd like you to know I'll be standing there with my hand on the lever, and that I'll hate it.'", { way = "n1", f = "quick" } },
 					{ "'Let's ask Mr Seo'", "You asked him. He took a week. 'There's children,' he said. 'She'd skin me.' He'd washed the second cup, and put it away in the cupboard. Then he got it out again.", { way = "h1 w1", f = "askseo" } },

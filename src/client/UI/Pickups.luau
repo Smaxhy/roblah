@@ -143,7 +143,7 @@ end
 function Pickups.total(parent: any, wide: boolean): any
 	local f = new("Frame", {
 		Name = "Got", BackgroundTransparency = 1, Visible = false, Parent = parent, LayoutOrder = 9,
-		AnchorPoint = if wide then Vector2.zero else Vector2.new(1, 0), Position = if wide then UDim2.new() else UDim2.fromScale(1, 0),
+		AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0),
 		Size = if wide then UDim2.fromOffset(0, 16) else UDim2.fromOffset(52, 36), AutomaticSize = if wide then Enum.AutomaticSize.X else Enum.AutomaticSize.None,
 	}, { if wide then Kit.list(6, Enum.FillDirection.Horizontal) else Kit.list(0) })
 	for i, k in { { "money", T.gold }, { "crystals", T.teal }, { "items", C.text } } do

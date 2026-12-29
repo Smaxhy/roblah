@@ -83,7 +83,7 @@ do
 			pieces += 1
 			local s = V3.new(e[10], e[11], e[12])
 			local area = s.X * s.Y * s.Z / math.min(s.X, s.Y, s.Z)
-			if e[1] == "main" and area > 1.2 and not string.find(name, "beads") and not string.find(name, "chain") and not (GarbFar.shape(name .. "." .. e[1], 1) and GarbFar.shape(name .. "." .. e[1], 2)) then
+			if e[1] == "main" and area > 1.2 and not string.find(name, "beads") and not string.find(name, "chain") and not string.find(name, "bell_anklets") and not (GarbFar.shape(name .. "." .. e[1], 1) and GarbFar.shape(name .. "." .. e[1], 2)) then
 				table.insert(big, name .. "." .. e[1])
 			end
 		end

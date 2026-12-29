@@ -8,6 +8,8 @@
 		                                                         Gates, Rank Day; nil: any of them
 		BirthNotes.talents(ctx, parent, { order, zIndex })       TALENT: what a spin can bring, one of
 		                                                         each kind, and how often
+		BirthNotes.families(parent, spins, { order, zIndex })    FAMILY: what a name can bring, kind by
+		                                                         kind: what it does, names like it, how often
 
 	Everything in it came with the game or with hello (ctx.info, ctx.state.talent): nothing is asked here.
 ]]
@@ -94,6 +96,32 @@ function BirthNotes.years(parent: Instance, era: any?, o: any): Frame?
 	return f
 end
 
+local function often(n: number): string
+	return if n >= 10 then string.format("%d%%", math.floor(n + 0.5)) else string.format("%.1f%%", n)
+end
+local function dot(color: Color3): Frame
+	return new("Frame", { Name = "Dot", BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.fromOffset(12, 12) }, { Kit.round() })
+end
+
+-- WHAT A NAME CAN BRING: the rarest first: what it does for you, or names of that kind
+function BirthNotes.families(parent: Instance, spins: any, o: any): Frame?
+	local tiers = (spins and spins.tiers) or {}
+	if #tiers == 0 then
+		return nil
+	end
+	local f = panel(parent, "FamilyKinds", "What a name can bring", o)
+	for i, t in tiers do
+		local color = if t.color then Theme.rgb(t.color) else C.sub
+		local like = if t.examples and #t.examples > 0 then "Names like " .. table.concat(t.examples, ", ") .. "." else nil
+		Kit.row({
+			name = "Kind_" .. tostring(t.id), parent = f, order = 1 + #tiers - i, plain = true, icon = dot(color), title = Format.color(Format.escape(t.name or ""), color),
+			sub = if t.perk then Format.escape(t.perk) elseif like then Format.escape(like) else nil,
+			value = often(tonumber(t.odds) or 0), valueColor = C.sub,
+		})
+	end
+	return f
+end
+
 -- WHAT A SPIN CAN BRING: from the rarest to the plain ones, one talent of each, and how often
 function BirthNotes.talents(ctx: any, parent: Instance, o: any): Frame?
 	local st = ctx.state and ctx.state.talent
@@ -112,12 +140,10 @@ function BirthNotes.talents(ctx: any, parent: Instance, o: any): Frame?
 			end
 		end
 		local color = if t.color then Theme.rgb(t.color) else C.sub
-		local dot = new("Frame", { Name = "Dot", BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.fromOffset(12, 12) }, { Kit.round() })
-		local often = tonumber(t.percent) or 0
 		Kit.row({
-			name = "Kind_" .. tostring(t.id), parent = f, order = 1 + #odds - i, plain = true, icon = dot, title = Format.color(Format.escape(t.name or ""), color),
+			name = "Kind_" .. tostring(t.id), parent = f, order = 1 + #odds - i, plain = true, icon = dot(color), title = Format.color(Format.escape(t.name or ""), color),
 			sub = if one then Format.escape(one.name) .. ": " .. Format.escape(one.desc) else nil,
-			value = if often >= 10 then string.format("%d%%", math.floor(often + 0.5)) else string.format("%.1f%%", often), valueColor = C.sub,
+			value = often(tonumber(t.percent) or 0), valueColor = C.sub,
 		})
 	end
 	return f

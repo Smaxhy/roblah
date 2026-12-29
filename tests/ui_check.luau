@@ -536,7 +536,7 @@ EXPECT["combat-won"] = function(h)
 	else
 		check(summary ~= nil and #textsIn(summary, "^KILLS$") == 1 and #textsIn(summary, "^TIME$") == 1 and #textsIn(summary, "^DEALT$") == 1 and #textsIn(summary, "^TAKEN$") == 1, "with the kills, the time, the damage dealt and taken")
 	end
-	check(summary ~= nil and #textsIn(summary, "^STAY IN THE CITY$") == 1 and #textsIn(summary, "^BACK TO MY LIFE$") == 1, "and the two ways on: the city, or your life")
+	check(summary ~= nil and #textsIn(summary, "^STAY IN THE CITY$") + #textsIn(summary, "^LEAVE THE GATE$") == 1 and #textsIn(summary, "^BACK TO MY LIFE$") == 1, "and the two ways on: out of the Gate (or the city), or your life")
 end
 
 local function gateCard(kind: string?, rank: string?)

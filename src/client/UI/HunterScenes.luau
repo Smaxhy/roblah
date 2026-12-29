@@ -405,6 +405,39 @@ SCENES.red_gate = {
 	end,
 }
 
+-- A GATE FOR SALE (UI/AuctionBoard): the Gate and nothing in front of it, in its rank's color, on
+-- ground its own inside has already spilled over; the city stands dark behind.
+-- env.lot = { id, rim, swirl, ground, glow, odd? }
+SCENES.gate_lot = {
+	kind = "hunter",
+	time = "night",
+	build = function(b, e)
+		local r = b.r
+		local lot = e.lot or { rim = BLUE_GATE.rim, swirl = BLUE_GATE.swirl, ground = rgb(84, 88, 104), glow = BLUE_GATE.rim }
+		local ground, glow = col(lot.ground), col(lot.glow)
+		b:ground(0, -8, 120, 40, mix(ground, rgb(20, 22, 32), 0.45), M.Slate)
+		b:skyline(-34, -48, 48, 9, 24)
+		-- what came out with it: a low swell of its own ground, broken rock at both sides
+		b:blob(0, 0, -7, 26, 1.6, 11, ground, M.Slate, { name = "Spill" })
+		b:blob(-9, 0, -3.4, 10, 1.1, 5, mix(ground, rgb(255, 255, 255), 0.08), M.Slate, { name = "Spill" })
+		for i = 1, 7 do
+			local side = if i % 2 == 0 then 1 else -1
+			local s = r(1.1, 2.7)
+			b:rock(side * r(6.4, 12.5), r(-10, -3), s * 1.3, s, mix(ground, rgb(255, 255, 255), r(0.04, 0.16)))
+		end
+		b:gate(0, 6, -8, 5.4, { rim = lot.rim, swirl = lot.swirl })
+		if lot.odd then
+			-- (a Double Dungeon's reading: a second, smaller one stands in its shadow)
+			b:gate(7.6, 3.4, -9.6, 2.5, { rim = lot.rim, swirl = lot.swirl })
+		end
+		b:crystals(-6.4, -5.4, 5, glow, 1.15)
+		b:crystals(6.2, -4.6, 4, glow, 0.95)
+		b:crystals(-10.6, -7.6, 3, glow, 0.8)
+		b:motes(18, -9, 9, 1, 12, -9, -1, col(lot.rim))
+		return { at = { 0, 2 }, yaw = 0, pose = "stand", weapon = false, cam = { eye = { 3.6, 5.4, 17 }, at = { 0.2, 4.1, -8 } } }
+	end,
+}
+
 -- A GATE SITE: a Gate on waste ground, fenced off by the Association: containers, tents, lights
 SCENES.hunter_site = {
 	kind = "hunter",
@@ -1561,6 +1594,7 @@ local ID = {
 	hunter_alley = { "alley", "hunter" },
 	gate_street = { "gate_street" },
 	red_gate = { "red_gate" },
+	gate_lot = { "gate_lot" },
 	hunter_site = { "hunter_site" },
 	gate_cave = { "gate_cave" },
 	market = { "market" },
@@ -1778,7 +1812,7 @@ function HunterScenes.build(world: Instance, id: string?, env: any?, seed: numbe
 	local setId, variant = HunterScenes.resolve(id)
 	local set = SCENES[setId] or SCENES.street
 	local e = env or HunterScenes.envFor(id)
-	local key = table.concat({ setId, tostring(variant), tostring(e.time), tostring(e.season), tostring(e.weather), tostring(e.pose), tostring(e.block), tostring(e.look and e.look.id) }, "|")
+	local key = table.concat({ setId, tostring(variant), tostring(e.time), tostring(e.season), tostring(e.weather), tostring(e.pose), tostring(e.block), tostring(e.look and e.look.id), tostring(e.lot and e.lot.id) }, "|")
 	local hit = cache[key]
 	local t0 = os.clock()
 	if not hit then

@@ -956,15 +956,7 @@ function BirthSteps.new(ctx, hooks)
 				note = "No more spins for now. You earn rolls by playing."
 			end
 			say(below, note, o(), "SpinNote")
-			-- the odds, and the guarantee (free spins don't count toward it)
-			local parts = {}
-			for _, t in sn.tiers or {} do
-				table.insert(parts, Format.color(Format.escape(t.name) .. " " .. (if t.odds >= 10 then string.format("%d%%", math.floor(t.odds + 0.5)) else string.format("%.1f%%", t.odds)), rgb(t.color, C.sub)))
-			end
-			if #parts > 0 then
-				heading(below, "The odds", o())
-				Kit.text({ Name = "FamilyOdds", Text = table.concat(parts, "  ·  "), FontFace = F.uiMedium, TextSize = 12, LineHeight = 1.25, TextColor3 = C.sub, LayoutOrder = o(), Parent = below })
-			end
+			-- the guarantee (free spins don't count toward it); the odds are on the list below
 			if sn.pityAt and sn.pityTier and rolls > 0 then
 				local left = math.max(1, sn.pityAt - (sn.pity or 0))
 				Kit.text({ Name = "FamilyPity", Text = string.format("%s or better within %d %s.", Format.escape(sn.pityTier), left, if left == 1 then "spin" else "spins"), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.strange, LayoutOrder = o(), Parent = below })
@@ -972,6 +964,7 @@ function BirthSteps.new(ctx, hooks)
 			if sp then
 				nextButton(below, o(), "Next: your look", "body")
 			end
+			BirthNotes.families(below, sn, { order = o() })
 		end
 
 		still()
@@ -1096,15 +1089,7 @@ function BirthSteps.new(ctx, hooks)
 		btn.Parent = below
 		local _ = setEnabled
 		say(below, "It's free. You can still reroll it after.", 2, "SpinNote")
-		local parts = {}
-		for _, o in st.odds or {} do
-			local pct = if o.percent >= 10 then string.format("%d%%", math.floor(o.percent + 0.5)) else string.format("%.1f%%", o.percent)
-			table.insert(parts, Format.color(Format.escape(o.name) .. " " .. pct, rgb(o.color, C.sub)))
-		end
-		if #parts > 0 then
-			heading(below, "The odds", 3)
-			Kit.text({ Name = "TalentOdds", Text = table.concat(parts, "  ·  "), FontFace = F.uiMedium, TextSize = 12, LineHeight = 1.25, TextColor3 = C.sub, LayoutOrder = 4, Parent = below })
-		end
+		BirthNotes.talents(ctx, below, { order = 3 })
 		return nil
 	end
 

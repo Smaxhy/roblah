@@ -74,7 +74,7 @@ Enchants.BANES = {
 	beasts = { name = "Beasts", families = { "vermin", "wolves", "bears", "boars", "great_cats", "lycans", "centaurs", "harpies", "shellbacks", "gloomhorns", "rollbacks", "woolhorns", "skyrays", "anglers", "hermits", "glimmersnails" } },
 	insects = { name = "Insects", families = { "ants", "beetles", "mantises", "centipedes", "scorpions", "spiders", "wasps", "rimemoths" } },
 	greenskins = { name = "Goblinkind", families = { "goblins", "kobolds", "orcs", "high_orcs", "gremlins" } },
-	giants = { name = "Giants and Golems", families = { "ogres", "trolls", "giants", "minotaurs", "golems", "constructs", "marionettes", "orreries", "totems", "foldwings" } },
+	giants = { name = "Giants and Golems", families = { "ogres", "trolls", "giants", "minotaurs", "golems", "constructs", "marionettes", "orreries", "totems", "foldwings", "measure" } },
 	undead = { name = "the Undead", families = { "undead", "masques" } },
 	demons = { name = "Demons", families = { "demons", "hounds" } },
 	dragons = { name = "Dragonkind", families = { "drakes", "dragonkin", "lizardfolk", "naga", "basilisks" } },

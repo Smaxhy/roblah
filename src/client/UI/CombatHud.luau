@@ -757,15 +757,16 @@ function CombatHud:buildTracker()
 	self.roomPips = new("Frame", { Name = "Pips", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 14), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 1, Parent = room }, { Kit.list(1, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center) })
 	self.roomLabel = label({ Name = "RoomLabel", Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = C.text, LayoutOrder = 2, Parent = room })
 	self.trackRoom = room
-	-- what you have from it so far (money, crystals, things): beside the room on a wide screen, beside
-	-- the room and what's left on a phone, so the plate grows no taller
-	self.gotRow = Pickups.total(if wide then room else self.trackMid, wide)
 	-- monsters left: the number, and how much of the room is done
-	local left = new("Frame", { Name = "Left", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 3, Parent = rows })
-	self.leftLabel = label({ Name = "LeftLabel", Size = UDim2.new(0.56, 0, 1, 0), FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = C.text, Parent = left })
-	local leftBack = new("Frame", { Name = "Done", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.new(0.42, 0, 0, 3), BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Parent = left }, { Kit.round() })
+	-- (on a wide screen the bar runs under the whole line: what you've found has its right end)
+	local left = new("Frame", { Name = "Left", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if wide then 21 else 16), LayoutOrder = 3, Parent = rows })
+	self.leftLabel = label({ Name = "LeftLabel", Size = UDim2.new(0.56, 0, 0, 16), FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = C.text, Parent = left })
+	local leftBack = new("Frame", { Name = "Done", AnchorPoint = if wide then Vector2.new(0, 1) else Vector2.new(1, 0.5), Position = if wide then UDim2.fromScale(0, 1) else UDim2.new(1, 0, 0.5, 0), Size = UDim2.new(if wide then 1 else 0.42, 0, 0, 3), BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Parent = left }, { Kit.round() })
 	self.leftFill = new("Frame", { Name = "Fill", BackgroundColor3 = C.accent, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), Parent = leftBack }, { Kit.round() })
-	self.trackLeft = left
+	self.trackLeft, self.leftBack = left, leftBack
+	-- what you have from it so far (money, crystals, things): at the end of this line on a wide
+	-- screen, beside the room and what's left on a phone, so the plate grows no taller
+	self.gotRow = Pickups.total(if wide then left else self.trackMid, wide)
 	-- (going in together) carried: the tag, and the share you keep; a fork left open or split
 	self.carryTag = label({ Name = "Carried", Size = UDim2.new(1, 0, 0, 15), FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = K.gold, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 1, Visible = false, Parent = f })
 	self.forkRow = label({ Name = "Fork", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = C.accentHi, TextWrapped = true, LayoutOrder = 4, Visible = false, Parent = f })
@@ -1048,7 +1049,12 @@ function CombatHud:paintTracker()
 		self.trackKind.TextColor3 = if d.kind == "red" or d.kind == "break" or d.danger then C.crimsonHi else Theme.rankColors[rank]:Lerp(WHITE, 0.3)
 		local room = d.room
 		self.trackRoom.Visible = room ~= nil
-		self.trackLeft.Visible = room ~= nil and room.total ~= nil
+		Pickups.paint(self.gotRow, if d.state ~= "won" or self.wide then self.s.got else nil)
+		self.trackLeft.Visible = room ~= nil and (room.total ~= nil or self.wide and self.gotRow.Visible)
+		self.leftBack.Visible = room ~= nil and room.total ~= nil
+		if not self.leftBack.Visible then
+			self.leftLabel.Text = ""
+		end
 		if room then
 			local count = math.clamp(tonumber(room.count) or 1, 1, 8)
 			for i = 1, count do
@@ -1064,7 +1070,6 @@ function CombatHud:paintTracker()
 				self.leftFill.Size = UDim2.fromScale(math.clamp(1 - left / math.max(1, room.total), 0, 1), 1)
 			end
 		end
-		Pickups.paint(self.gotRow, if d.state ~= "won" or self.wide then self.s.got else nil)
 		-- (this run's twist, under the objective while the Gate is being walked)
 		local twistLine = if type(d.twists) == "string" and d.twists ~= "" and d.state ~= "won" and d.state ~= "lost" then d.twists else nil
 		self.objective.Text = tostring(d.objective or "") .. (if twistLine then "\n" .. twistLine else "")

@@ -1,7 +1,7 @@
 --[[
 	BITLEVELING FATES CHECKS (Fates.luau, Engine/HunterWorld.fateOf, the Saga_* arcs).
 		lune run tests/fates_check [lives]
-	  1. there are 83 fates (40, the seven reign fates, and the story's 36: FatesStory.luau), ids unique,
+	  1. there are 86 fates (40, the seven reign fates, the story's 36: FatesStory.luau, and the end arc's three: MeasureEnd.luau), ids unique,
 	     exactly one fallback (priority 0, no conditions)
 	  2. every flag a fate needs is set by some card (or by the engine), so it can be reached
 	  3. every non-canon fate needs the kept world line (directly, or through flags only cards
@@ -35,7 +35,7 @@ end
 local fates = HW.fatesOf(pack)
 -- (40 lives' endings, the seven ways a crowned vessel's reign can end: fate_reign_*, and the
 -- story's own 36: a life's question answered, and its arcs' strong endings)
-check(#fates == 83, string.format("there are 83 fates (%d)", #fates))
+check(#fates == 86, string.format("there are 86 fates (%d)", #fates))
 local ids, fallbacks = {}, 0
 for _, f in fates do
 	check(ids[f.id] == nil, "fate id " .. f.id .. " is unique")
@@ -153,6 +153,11 @@ for i, f in fates do
 	life.year = math.max(life.year, (f.when and f.when.minYear) or 0)
 	for _, flag in (f.when and f.when.flags) or {} do
 		life.flags[flag] = true
+	end
+	-- (the answer to a life's own question is settled again at its death, from what it really
+	-- answered: a life that was given another one keeps the flag as it's set here)
+	if string.sub(f.id, 1, 8) == "fate_sp_" then
+		life.spine = nil
 	end
 	local w = f.when or {}
 	if type(w.form) == "string" then

@@ -891,7 +891,8 @@ if REST then
 				table.insert(bad, id .. ": couldn't go in")
 				continue
 			end
-			local place = if id == "crown_gate" then week.theme else story.theme
+			-- (the endgame's raid is one of the four Monarchs' worlds, another one each hour)
+			local place = if id == "crown_gate" then week.theme elseif id == "measure_3r" and string.sub(tostring(inst.theme), 1, 3) == "kw_" then nil else story.theme
 			if #inst.rooms ~= #story.rooms or inst.layoutKind ~= "linear" or (place and inst.theme ~= place) then
 				table.insert(bad, string.format("%s: %d rooms (written %d), %s in %s", id, #inst.rooms, #story.rooms, tostring(inst.layoutKind), tostring(inst.theme)))
 			end

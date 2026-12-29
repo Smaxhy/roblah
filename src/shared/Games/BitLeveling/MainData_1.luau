@@ -210,7 +210,7 @@ return {
 					{ "Keep it in the family", "You washed the plate. You dried it. After that there was always a pear in the bowl, and nobody ever ate it.", { way = "w-2", f = "kept" }, "{lsRival} is still asking." },
 				} },
 			{ id = "5", age = 43, turn = true, gate = "ms_door_2", at = "market_gate", who = "foe", open = "It's the tunnel. It's the tunnel again.", art = "underpass", title = "I'll Do The Other One",
-				text = "The river is coming in. Seven doors are shut and the market's full. There's one wheel, and it's on your side. {lsRival} is on the other, up to the chest, holding door eight with both arms. {lsRival} looks at the wheel. {lsRival} looks at you. 'Shut it,' says {lsRival}. 'I'll do the other one.'",
+				text = "The river is coming in. Seven doors are shut and the market's full. The one wheel is on your side. {lsRival} is on the other, up to the chest, holding door eight with both arms. 'Shut it,' says {lsRival}. 'I'll do the other one.'",
 				go = "No. Go through and get them.", foes = { "abyss_serpent", "The River" },
 				win = { "You went through. Nobody ever had. It turns out that if two people pull on door eight, it shuts. That's all it ever needed. Two people. {lsRival} was very rude about it for years.", { way = "n2", person = { role = "rival", bond = 25 }, f = "both" } },
 				lose = { "You went through, and it wasn't enough, and then it was. You came up in the fish hall with {lsRival}'s belt in your teeth. Eleven stalls were lost. Nobody was. You've never been so cold, or minded less.", { person = { role = "rival", bond = 25 }, f = "both" } },
