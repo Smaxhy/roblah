@@ -159,6 +159,17 @@ function LandSkin.grow(land: any, things: { any })
 	land.covered = covered
 end
 
+-- A SCORED LAND (root attribute SkinScored, set as land.scored: Kettlehorn): rock that was laid in one morning. Up
+-- close its flats are cracked and drifted over with ash, its walls show the layers they came up in, and in a few of
+-- the cracks it is still hot. Only where a tile is drawn in full: thin triangles just over the ground.
+local SCORE = {
+	dark = Color3.fromRGB(34, 30, 38), warm = Color3.fromRGB(255, 112, 40), -- art: a crack in lava rock, and what still glows in one
+	soot = Color3.fromRGB(72, 64, 70), dust = Color3.fromRGB(148, 138, 138), -- art: ash on pale ground, and on dark
+	-- the layers of sinter, and of lava rock
+	pale = { Color3.fromRGB(196, 132, 84), Color3.fromRGB(226, 212, 190), Color3.fromRGB(132, 104, 96), Color3.fromRGB(214, 178, 136) }, -- art
+	black = { Color3.fromRGB(38, 34, 42), Color3.fromRGB(84, 72, 74), Color3.fromRGB(58, 44, 46), Color3.fromRGB(74, 72, 84) }, -- art
+}
+
 function LandSkin.read(parts: { any }, origin: Vector3, cell: number, shore: number, step: number, rest: (() -> ())?): any
 	local land: any = { cell = cell, shore = shore, step = step, cells = {}, banks = {}, chunk = {}, i0 = 1e9, i1 = -1e9, j0 = 1e9, j1 = -1e9 }
 	local cells = land.cells
@@ -276,6 +287,7 @@ function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (
 	local cells, cell, step, shore = land.cells, land.cell, land.step, land.shore
 	local T = LandSkin.TILE
 	local out: { [string]: any } = {}
+	local scored = fine and land.scored
 	local function buf(mat: string): any
 		local b = out[mat]
 		if not b then
@@ -314,6 +326,59 @@ function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (
 			return (if (a + b2) % 2 == 0 then 1.7 else 0.35) + 0.95 * hash(a, b2, 3)
 		end
 		return 0.35 + 2.1 * hash(floor(x / 6.8 + 0.5), floor(z / 6.8 + 0.5), floor(y / 3.9 + 0.5)) ^ 1.4
+	end
+
+	-- a crack: a strip along these points, as wide as it says at each (seen from the side `out` points to)
+	local function strip(b: any, pts: { any }, out3: Vector3, color: Color3, wide: number)
+		local was
+		for n, p in pts do
+			local along = (pts[min(n + 1, #pts)][1] - pts[max(n - 1, 1)][1])
+			local side = along:Cross(out3)
+			side = if side.Magnitude > 1e-4 then side.Unit * p[2] * wide * 0.5 else V(0, 0, 0)
+			local now = { add(b, p[1] - side, color), add(b, p[1] + side, color) }
+			if was then
+				tri(b, was[1], was[2], now[2])
+				tri(b, was[1], now[2], now[1])
+			end
+			was = now
+		end
+	end
+	local function crackTop(i: number, j: number, c: any)
+		if hash(i, j, 41) < 0.36 then
+			return
+		end
+		local y = c.y + 0.27
+		local x0, z0 = i * cell, j * cell
+		local mx, mz = x0 + cell * (0.25 + 0.5 * hash(i, j, 42)), z0 + cell * (0.25 + 0.5 * hash(i, j, 43))
+		local turn = hash(i, j, 44) * 6.283
+		local hot = hash(i, j, 45) > 0.72
+		local col = c.top:Lerp(SCORE.dark, 0.78)
+		for q = 0, if hash(i, j, 46) > 0.5 then 2 else 1 do
+			local a = turn + q * (2.1 + 0.8 * hash(i, q, 47))
+			local x, z = mx, mz
+			local pts = { { V(x, y, z), 0.85 } }
+			for r = 1, 4 do
+				a += (hash(i + r, j, 48 + q) - 0.5) * 1.5
+				local far = cell * (0.13 + 0.12 * hash(i, j + r, 52 + q))
+				x += math.cos(a) * far
+				z += math.sin(a) * far
+				-- (never out over an edge)
+				if topOf(floor((x + math.sign(math.cos(a)) * 2.4) / cell), floor((z + math.sign(math.sin(a)) * 2.4) / cell)) ~= c.y then
+					break
+				end
+				table.insert(pts, { V(x, y, z), 0.95 - r * 0.2 })
+			end
+			if #pts > 2 then
+				pts[#pts][2] = 0.05
+				strip(buf(c.side or "Slate"), pts, V(0, 1, 0), col, 1 + hash(i, j, 56) * 0.9)
+				if hot and q < 2 then
+					for _, p in pts do
+						p[1] += V(0, 0.05, 0)
+					end
+					strip(buf("Neon"), pts, V(0, 1, 0), SCORE.warm, 0.42)
+				end
+			end
+		end
 	end
 
 	-- FAR AWAY, THE HIGH GROUND: one slope over all its ledges, its corners as high as the highest round them
@@ -394,6 +459,10 @@ function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (
 				local n, m = roll(x, z, 52, 1), roll(x, z, 17, 2)
 				local k = c.top
 				k = if n > 0.5 then k:Lerp(WHITE, (n - 0.5) * 0.24) else k:Lerp(BLACK, (0.5 - n) * 0.3)
+				if scored then
+					-- (ash lies in drifts)
+					k = k:Lerp(if k.R > 0.42 then SCORE.soot else SCORE.dust, math.clamp((roll(x, z, 37, 5) - 0.46) * 1.7, 0, if k.R > 0.42 then 0.5 else 0.36))
+				end
 				return if grassy then k:Lerp(C3(0.78, 0.74, 0.4), max(0, m - 0.55) * 0.55) else k:Lerp(BLACK, m * 0.12)
 			end
 			-- the flat of it: four squares, the middle a little up
@@ -416,6 +485,9 @@ function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (
 							tri(turf, q, s, r)
 						end
 					end
+				end
+				if scored then
+					crackTop(i, j, c)
 				end
 			end
 			-- its edges
@@ -503,6 +575,10 @@ function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (
 						-- (bands in the stone, darker at the foot, moss under the turf)
 						local band = hash(floor(h / 4 + 0.5), 7) * 0.12
 						local k = tint:Lerp(BLACK, band + (if foot then 0.22 else 0)):Lerp(WHITE, hash(floor(x / 3), floor(z / 3), r) * 0.14)
+						if scored then
+							local set = if tint.R > 0.45 then SCORE.pale else SCORE.black
+							k = k:Lerp(set[floor(hash(floor(h / 4 + 0.5), 57) * 3.99) + 1], 0.3 + 0.3 * hash(floor(h / 4 + 0.5), floor(x / 40 + z / 40), 58))
+						end
 						if grassy and r <= 2 and hash(floor(x / 6), floor(z / 6), 11) > 0.55 then
 							k = k:Lerp(c.top, 0.35)
 						end
@@ -522,6 +598,44 @@ function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (
 						else
 							tri(rock, p1, p2, p3)
 							tri(rock, p2, p4, p3)
+						end
+					end
+				end
+				if scored and y - low > 5 then
+					local over = V(d[1], 0, d[2])
+					local function on(r: number, q: number, f: number): Vector3
+						return rock.pos[grid[(r - 1) * (cols + 1) + q + 1]]:Lerp(rock.pos[grid[r * (cols + 1) + q + 1]], f) + over * 0.24
+					end
+					-- (seams between two layers: they run on from one cell into the next at the same height)
+					for r = 1, #ys - 1 do
+						if hash(floor(ys[r] + 0.5), 59) > 0.38 then
+							local f = 0.3 + 0.4 * hash(floor(ys[r] + 0.5), 60)
+							local pts = {}
+							for q = 0, cols do
+								local at = on(r, q, f)
+								local w = max(0, hash(floor((at.X + at.Z) / 9), floor(ys[r] + 0.5), 61) * 1.5 - 0.35)
+								table.insert(pts, { at, w })
+							end
+							strip(rock, pts, over, tint:Lerp(SCORE.dark, 0.72), 0.95)
+						end
+					end
+					-- (and one that broke open on the way up, from its foot)
+					local h = hash(gi, gj, 62 + side)
+					if h > 0.62 and #ys > 2 then
+						local q = 1 + floor(hash(gi, gj, 63) * (cols - 1.01))
+						local pts = {}
+						local top = max(1, floor(#ys * 0.3 * hash(gi, gj, 64)) + 1)
+						for r = top, #ys - 1 do
+							local s = (r - top) / max(1, #ys - 1 - top)
+							table.insert(pts, { on(r, q, 0), 0.1 + s * 1.1 })
+							table.insert(pts, { on(r, q, 0.5) + V(ux, 0, uz) * (hash(gi + r, gj, 65) - 0.5) * (if basalt then 0.5 else 2), 0.2 + s * 1.1 })
+						end
+						strip(rock, pts, over, tint:Lerp(SCORE.dark, 0.8), 1.5)
+						if h > 0.84 then
+							for _, p in pts do
+								p[1] += over * 0.1
+							end
+							strip(buf("Neon"), pts, over, SCORE.warm, 0.55)
 						end
 					end
 				end

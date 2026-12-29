@@ -229,6 +229,7 @@ for _, id in if what == "both" or what == "city" then { "saltwind", "jeju" } els
 		end
 		local t0 = os.clock()
 		local land = LandSkin.read(list, V3.zero, root:GetAttribute("SkinCell"), root:GetAttribute("SkinShore"), root:GetAttribute("SkinStep"))
+		land.scored = root:GetAttribute("SkinScored")
 		-- (what the server packs for it: server/HunterLive/IslandArcs)
 		local wild = LandSkin.pack(root, V3.zero)
 		LandSkin.grow(land, LandSkin.unpack(wild))

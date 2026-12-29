@@ -147,6 +147,7 @@ for _, p in root:GetDescendants() do
 	end
 end
 local L = Lib.read(ground, origin, root:GetAttribute("SkinCell"), root:GetAttribute("SkinShore"), root:GetAttribute("SkinStep"))
+L.scored = root:GetAttribute("SkinScored")
 Lib.grow(L, things)
 do
 	-- the heights it read are the island's own

@@ -154,6 +154,7 @@ do
 		end
 	end
 	local land = Lib.read(ground, origin, root:GetAttribute("SkinCell"), root:GetAttribute("SkinShore"), root:GetAttribute("SkinStep"))
+	land.scored = root:GetAttribute("SkinScored")
 	Skin.running = function()
 		return { root = root, land = land }
 	end

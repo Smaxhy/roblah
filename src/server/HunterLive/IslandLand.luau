@@ -579,6 +579,7 @@ function Land.new(spec: any, pace: (() -> ())?): any
 			B.root:SetAttribute("SkinCell", cell)
 			B.root:SetAttribute("SkinShore", shore)
 			B.root:SetAttribute("SkinStep", step)
+			B.root:SetAttribute("SkinScored", spec.scored) -- (cracked, layered, ashy: Hunter/LandSkin)
 			B.root:SetAttribute("SkinAt", B.origin)
 		end
 		local kinds = spec.kinds

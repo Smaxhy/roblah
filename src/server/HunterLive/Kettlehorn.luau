@@ -209,7 +209,7 @@ function Island.land(pace: (() -> ())?): any
 	if not made then
 		made = Land.new({
 			half = Island.half, cell = 28, step = 8, shore = 2, bed = -4,
-			crags = 0.3, shade = C(20, 18, 24),
+			crags = 0.3, shade = C(20, 18, 24), scored = true,
 			inside = inside, raise = raise, kind = kindOf, kinds = KINDS, sunk = sunk,
 			paths = paths, rooms = {}, pads = pads,
 		}, pace)

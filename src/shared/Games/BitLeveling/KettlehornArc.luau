@@ -32,7 +32,7 @@ K.ARC = {
 	elite = "kk_thumper",
 	cap = 42,
 	boss = {
-		kind = "kk_bellows", name = "Old Bellows", score = "bellows", hp = 66, perHunter = 0.74, dmg = 1.6, scale = 1, phases = 4, adds = 4, guards = 2, own = "bellows",
+		kind = "kk_bellows", name = "Old Bellows", score = "bellows", hp = 78, perHunter = 0.74, dmg = 1.9, times = 1.2, scale = 1, phases = 4, adds = 4, guards = 2, own = "bellows",
 		line = "When he breathes in, his ribs open: hit him. When he breathes out, get up on a high stone.",
 		split = { name = "BELLOWS VALVES", object = "valve", color = { 255, 150, 72 }, say = "Three valves are open. Stand by each until its ring is full." }, close = "The rim is falling in. Stay near the middle.",
 	},

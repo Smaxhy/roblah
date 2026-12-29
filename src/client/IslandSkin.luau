@@ -177,7 +177,7 @@ local function build(t: any, fine: boolean): any
 		end
 		part.Name = mat
 		part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery = true, false, false, false
-		part.CastShadow = fine and not low()
+		part.CastShadow = fine and not low() and mat ~= "Neon"
 		part.Color = Color3.new(1, 1, 1)
 		part.Material = (Enum.Material :: any)[mat]
 		part.CFrame = CFrame.new(G.origin + mid)
@@ -325,6 +325,7 @@ function Skin.dress(root: any): boolean
 	local G = g
 	slice = os.clock()
 	local land = lib.read(parts, origin, root:GetAttribute("SkinCell"), root:GetAttribute("SkinShore"), root:GetAttribute("SkinStep"), rest)
+	land.scored = root:GetAttribute("SkinScored")
 	lib.grow(land, lib.unpack(text.Value))
 	if g ~= G then
 		return false
