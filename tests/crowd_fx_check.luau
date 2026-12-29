@@ -86,6 +86,13 @@ for _, ab in C.list do
 		table.insert(big, ab)
 	end
 end
+if #big == 0 then -- (every ultimate has a way to play of its own by now: then the largest of those)
+	for _, ab in C.list do
+		if ab.slot == "T" and (ab.tier or 1) >= 4 then
+			table.insert(big, ab)
+		end
+	end
+end
 
 local function P(v: any)
 	return { v.X, v.Y, v.Z }

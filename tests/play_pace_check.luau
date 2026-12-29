@@ -93,7 +93,7 @@ end
 local LETTER = Rig.LETTER
 local CLASS = { "fighter", "ranger", "assassin", "mage", "fighter", "assassin" }
 -- (what a run may cost: seconds, by where they go)
-local MOST = { first = 4.5, between = 6 } -- (they were 6.6 and 8.3)
+local MOST = { first = 4.5, between = 5.5 } -- (they were 6.6 and 8.3; a guardian's or a boss's entrance is not counted)
 
 local rig = Rig.new()
 local env = rig.env
@@ -359,6 +359,8 @@ local function run(rank: number, class: string): any
 					end
 					if clearedAt then
 						table.insert(out.between, now - clearedAt)
+						out.into = out.into or {}
+						table.insert(out.into, string.format("%s %.1f", tostring(inst.at), now - clearedAt))
 						clearedAt = nil
 					end
 					if inRoom ~= inst.at then
@@ -380,9 +382,16 @@ local function run(rank: number, class: string): any
 				end
 			end
 		elseif room.state == "active" and room.holdUntil then
-			out.wait += dt -- (the boss's name)
+			clearedAt = clearedAt and clearedAt + dt -- (its entrance is a film, not a walk)
+			out.wait += dt
+			out.stood = out.stood or {}
+			local why = "hall " .. inst.at .. (if room.holdUntil then " held" else " " .. tostring(room.state))
+			out.stood[why] = (out.stood[why] or 0) + dt -- (the boss's name)
 		elseif room.state == "active" then
 			out.wait += dt
+			out.stood = out.stood or {}
+			local why = "hall " .. inst.at .. (if room.holdUntil then " held" else " " .. tostring(room.state))
+			out.stood[why] = (out.stood[why] or 0) + dt
 			goal = room.layout.center
 			if room.task then
 				goal = room.layout.center
@@ -417,6 +426,9 @@ local function run(rank: number, class: string): any
 			if inside and flat(L.center - at).Magnitude < 6 then
 				goal = nil
 				out.wait += dt
+			out.stood = out.stood or {}
+			local why = "hall " .. inst.at .. (if room.holdUntil then " held" else " " .. tostring(room.state))
+			out.stood[why] = (out.stood[why] or 0) + dt
 			else
 				out.walk += dt
 			end
@@ -923,6 +935,15 @@ if what == "gate" or BOSS_ONLY then
 			worst = math.max(worst, b)
 		end
 		local mean = sum / math.max(1, #o.between)
+		if o.into then
+			print("      into hall (seconds): " .. table.concat(o.into, ", "))
+			local list = {}
+			for why, secs in o.stood or {} do
+				table.insert(list, string.format("%s %.1f", why, secs))
+			end
+			table.sort(list)
+			print("      stood still (seconds): " .. table.concat(list, ", "))
+		end
 		print(string.format("%s    %-9s %2d    %4ds  %4d %4d %4d | %4.1fs | %4.1fs (%4.1fs) | %d, %.1f", LETTER[rank], o.class, o.rooms, o.total, o.fight, o.walk, o.wait, o.first or -1, mean, worst, o.kills, o.blows / math.max(1, o.kills)))
 		for i, r in o.halls do
 			print(string.format("      %d %s%s: %d monsters, %ds", i, r.kind, if r.event then " (" .. r.event .. ")" else "", r.n, r.took))
@@ -970,7 +991,7 @@ if what == "gate" or BOSS_ONLY then
 			continue
 		end
 		check((o.first or 99) <= MOST.first, string.format("%s: from GO IN to the first blow in %.1f s (%d at most)", LETTER[rank], o.first or -1, MOST.first))
-		check(mean <= MOST.between, string.format("%s: from a cleared hall to the next blow in %.1f s (%d at most)", LETTER[rank], mean, MOST.between))
+		check(mean <= MOST.between, string.format("%s: from a cleared hall to the next blow in %.1f s (%.1f at most, entrances aside)", LETTER[rank], mean, MOST.between))
 	end
 end
 do -- (nothing in the server broke on the way)

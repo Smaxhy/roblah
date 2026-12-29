@@ -184,7 +184,7 @@ local function moved(a: any, b: any, btn: any): string?
 			end
 			p = p.Parent
 		end
-		if inLayer or o.Name == "Fill" or o.Name == "ComboNote" or o.Name == "Strip" or o.Name == "LightBar" then
+		if inLayer or o.Name == "Fill" or o.Name == "ComboNote" or o.Name == "Strip" or o.Name == "LightBar" or (o.Name == "Price" and o.Parent and o.Parent.Name == "Foot") then -- (a price hops when somebody bids)
 			continue -- (the light and the ripple; a bar that fills; a name's reel coming to rest by itself; the title's bar of light, tests/hover_check)
 		elseif a[o] == nil then
 			if inRow(o) then
