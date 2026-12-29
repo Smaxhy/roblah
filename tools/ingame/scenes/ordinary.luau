@@ -116,4 +116,64 @@ O.down = {
 		{ t = 10, cast = "Q" },
 	},
 }
+-- beside the nearest of them: the menu starts what goes on, this walks the Hunter there at once
+local function goNear(K: any, far: number, boss: boolean?)
+	local V3 = K.h.roblox.Vector3
+	local best, bd = nil, math.huge
+	local r = K.body()
+	for _, m in K.HL.npcs.monsters do
+		pcall(function()
+			local p = m.model.PrimaryPart.CFrame.Position
+			local d = (p - r.CFrame.Position).Magnitude - (if m.boss or m.worldBoss or m.raidBoss then 1e6 else 0)
+			if m.hum.Health > 0 and d < bd and (not boss or m.boss or m.worldBoss or m.raidBoss) then
+				best, bd = p, d
+			end
+		end)
+	end
+	if not best then
+		print("  nobody to go to")
+		return
+	end
+	local from = best - V3.new(0, 0, -far)
+	local hit = K.h.Loader.globals.TestRaycast(from + V3.new(0, 40, 0), V3.new(0, -90, 0), nil)
+	local at = if hit then hit.Position + V3.new(0, 3, 0) else from
+	local CF = K.h.roblox.CFrame
+	K.me.Character:PivotTo(CF.new(at) * CF.Angles(0, math.atan2(at.X - best.X, at.Z - best.Z), 0)) -- (facing it)
+	K.h.wait(0.6)
+end
+-- a Gate breaks in the street, by day
+O.street = {
+	seconds = 14, seed = 17, warm = 2,
+	hunter = { first = "Isha", class = "fighter", preset = "typicalD", gender = "f", age = 17 },
+	place = { setup = function(K: any)
+		K.h.admin({ op = "liveEvent", kind = "break", rank = 2 })
+		K.h.wait(6)
+		goNear(K, 26)
+	end },
+	camera = { zoom = 15, pitch = -12 },
+	timeline = fight("foe", 5, 14, { "Q", "E", "R" }),
+}
+-- the last fight on an island
+O.isle_boss = {
+	seconds = 14, seed = 19, warm = 2,
+	hunter = { first = "Odell", class = "fighter", preset = "typicalA", met = true, age = 27 },
+	place = { setup = function(K: any)
+		K.h.admin({ op = "isle", arc = "saltwind", act = 4 })
+		for _ = 1, 120 do
+			K.h.wait(1)
+			local R = K.HL.arcs.islands
+			local up = false
+			pcall(function()
+				up = R.run.ops.bossUp() and not R.run.ops.acts.filming()
+			end)
+			if up then
+				break
+			end
+		end
+		K.h.wait(2)
+		goNear(K, 34, true)
+	end },
+	camera = { zoom = 20, pitch = -9 },
+	timeline = fight("boss", 9, 14, { "Q", "E", "R", "T", "G" }),
+}
 return O
