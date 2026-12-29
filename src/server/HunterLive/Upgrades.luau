@@ -221,6 +221,9 @@ function Upgrades.install(L: any): any
         ch:SetAttribute("CrownPath",if t==3 then sub else nil)
 		local life = lifeOf(session)
 		player:SetAttribute("KeepsCount", if life and life.flags and life.flags.te_sit then true else nil) -- (client/CountSight)
+		if U.measure then
+			U.measure.call.tell(player, life) -- (Measure/KingCall)
+		end
 		ch:SetAttribute("ClassTitle", if sub then Ladder.classTitle(Sub, classOf(life), sub, t) else nil)
 		if gate and ch:GetAttribute("Mounted") then
 			ch:SetAttribute("Mounted", nil)

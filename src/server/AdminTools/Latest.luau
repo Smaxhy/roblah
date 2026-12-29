@@ -259,6 +259,13 @@ function Latest.new(env: any): any
 			return OUT
 		end
 		local to, life = tostring(a.to or "card"), who.data.life
+		if to == "call" then
+			-- (wherever they are, a Gate too: one of the four may come again today)
+			life.flags = life.flags or {}
+			measure.Arc.last.menu(life, to)
+			measure.call.tell(who.target, life)
+			return nil, "A Monarch will come if they call. At a boss, hold FORM."
+		end
 		if life.run then
 			return "They're on an expedition."
 		end

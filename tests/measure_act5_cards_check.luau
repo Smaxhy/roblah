@@ -80,14 +80,12 @@ Rig.run("measure_act5_cards_check", { maxSeconds = 4000, hunters = { { "Kai", 73
 		end
 		life.marks = nil
 		local r = result("te_end", n)
-		check(r and r.setFlags[1] == how and r.mark ~= nil, how .. ": the card's choice " .. n)
+		check(r and r.setFlags[1] == how, how .. ": the card's choice " .. n)
 		local report = { entries = {} }
 		sim:applyResult(life, r, report)
-		if sim.pack.marks then
-			sim.pack.marks.add(sim, life, r.mark)
-		end
-		local mark = life.marks and life.marks[#life.marks]
-		check(mark and mark.at == "plaza" and string.find(mark.text, life.first, 1, true) ~= nil and not string.find(mark.text, "{", 1, true), how .. ": your name is on the plaza's wall", mark and mark.text)
+		-- (a stone of its own, no painted mark: a life has three of those, and a fourth takes the oldest one's place)
+		local wall = E.wall(life)
+		check(wall and wall.how == how and string.find(wall.text, string.upper(life.first), 1, true) ~= nil and wall.by == life.first .. " " .. life.last and not string.find(wall.text, "{", 1, true) and r.mark == nil, how .. ": your name is on the plaza's stone", wall and wall.text)
 		check(E.at(life) == "again" and E.ended(life) == how and string.find(E.view(life).text, E.ENDS[how].now, 1, true) ~= nil, how .. ": the act is over, the raid stays, and it says how it ended")
 		check(E.friends(life) == (how == "te_free"), how .. ": the four Monarchs are " .. (if how == "te_free" then "no enemies any more" else "what they were"))
 		life.history.te_end = life.age - 1

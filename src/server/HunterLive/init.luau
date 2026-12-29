@@ -6961,6 +6961,10 @@ function HunterLive.install(S)
 	S.HunterLive.admin = { open = adminOpen, chest = adminChest, cast = castAbility, up = Up, fire = function(p: Player, msg: any) event:FireClient(p, msg) end }
 	-- (buffs) the weapon buffs' running states, and the numbers the combos and class roles use
 	S.HunterLive.upgrades = Up
+	S.HunterLive.hurt = hurt -- (Measure/KingCall)
+	S.HunterLive.arenaOf = function(p: Player): any
+		return Ar and Ar.of(p)
+	end
 	S.HunterLive.buffs = { states = procStates, stateOf = procStateOf, WeaponBuffs = WeaponBuffs, familyOf = familyOf, buffOf = buffOf, COMBO = COMBO, ROLE = ROLE, strikePlayer = strikePlayer, guardOf = guardOf }
 
 	-- (what the city puts on a Hunter's screen, and how often: CityVoice)

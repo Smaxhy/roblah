@@ -459,10 +459,33 @@ function Movement.start(opts: any?)
 			toast(res.toast or res.error or "", if res.ok then Color3.fromRGB(255, 214, 120) else nil)
 		end
 	end
-	Movement.form = goForm -- (a controller's LT + D-pad up: client/CombatInput)
+	-- (held instead of pressed: one of the four Monarchs comes, once a day: client/KingHold)
+	local slot: any, slotIn: Instance? = nil, nil
+	local held = (require(script.Parent:WaitForChild("KingHold")) :: any).new({
+		who = function(): string?
+			local who = player.Character and player.Character:GetAttribute("KingCall")
+			return if type(who) == "string" then who else nil
+		end,
+		slot = function(): any
+			return slot
+		end,
+		press = goForm,
+		call = function()
+			local res = call("hwKingCall")
+			if res and res.error then
+				toast(res.error)
+			end
+		end,
+	})
+	Movement.form = function() -- (a controller's LT + D-pad up: client/CombatInput)
+		if not held.key(function(): boolean
+			return UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, Enum.KeyCode.DPadUp)
+		end) then
+			goForm()
+		end
+	end
 	-- (its slot: beside the ultimate, or one of the thumb's buttons. It is the gauge too: UI/FormSlot)
 	local FormSlot = require(script.Parent:WaitForChild("UI"):WaitForChild("FormSlot")) :: any
-	local slot: any, slotIn: Instance? = nil, nil
 	local wasFull, slotT = false, 0
 	RunService.Heartbeat:Connect(function()
 		local now = os.clock()
@@ -490,8 +513,8 @@ function Movement.start(opts: any?)
 			end
 			slotIn = home
 			slot = FormSlot.new(home, if touch
-				then { touch = true, size = 46, anchor = Vector2.new(0.5, 0.5), position = UDim2.new(1, -118, 0.36, 0), color = color, press = goForm }
-				else { size = 48, position = UDim2.new(1, 2, 1, -54), color = color, press = goForm })
+				then { touch = true, size = 46, anchor = Vector2.new(0.5, 0.5), position = UDim2.new(1, -118, 0.36, 0), color = color, press = goForm, hold = held.button }
+				else { size = 48, position = UDim2.new(1, 2, 1, -54), color = color, press = goForm, hold = held.button })
 		end
 		slot:tint(color)
 		slot.button.Visible = not touch or hud == nil or hud.visible ~= false
@@ -509,7 +532,7 @@ function Movement.start(opts: any?)
 			return
 		end
 		local full = gauge >= 100
-		slot:paint({ share = gauge / 100, full = full, key = key })
+		slot:paint({ share = gauge / 100, full = full, key = key, call = held.line(hud ~= nil and hud.boss ~= nil and hud.boss.Visible) })
 		if full and not wasFull and slot.seen then
 			(require(script.Parent:WaitForChild("FormFx")) :: any).ready(ch) -- (one sound, one light at your feet)
 		end
@@ -540,7 +563,11 @@ function Movement.start(opts: any?)
 		if is("fly", "V") or (key == Enum.KeyCode.DPadLeft and not (require(script.Parent:WaitForChild("CombatInput")) :: any).picks()) then
 			toggleFly()
 		elseif is("form", "Z") then
-			task.spawn(goForm)
+			if not held.key(function(): boolean
+				return UserInputService:IsKeyDown(key)
+			end) then
+				task.spawn(goForm)
+			end
 		elseif is("upgrade", "U") then
 			-- (never out of the middle of a fight: client/CombatInput keeps the rest of the panels shut)
 			if not midFight() then

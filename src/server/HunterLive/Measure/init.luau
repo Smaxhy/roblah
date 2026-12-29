@@ -85,6 +85,20 @@ function Measure.install(X: any): any
 		if def.own == "plumb" then
 			return kings.arrive(inst, life, w, entry, first)
 		end
+		if def.own == "finish" and not def.raidOf and not life.flags.te_filmed then
+			-- (the last step of the stair, and who is on it: client/LastStep)
+			life.flags.te_filmed = true
+			if w then
+				w.invulnUntil = math.max(w.invulnUntil or 0, os.clock() + 12)
+			end
+			local c = first.center
+			local host = inst.trialLife or life
+			return {
+				fx = "cine", kind = "measureStep", at = { entry.X, entry.Y, entry.Z }, hall = { c.X, first.floorY or c.Y, c.Z },
+				wide = first.size.X, deep = first.size.Y, high = first.height or first.H, title = inst.title, sub = "The last step", rank = inst.rank,
+				who = X.Arc.last.pick(host) or X.Arc.last.pick(life) or "te_all",
+			}
+		end
 		if def.own ~= "weigher" or life.flags.tm_filmed then
 			return nil
 		end

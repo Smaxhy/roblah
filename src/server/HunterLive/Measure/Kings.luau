@@ -217,29 +217,23 @@ function Kings.install(X: any): any
 			model:SetAttribute("KingN", (model:GetAttribute("KingN") or 0) + 1)
 		end)
 	end
-	-- the one who stands with you: made once a Gate, moved along with it
-	local function come(inst: any, at: Vector3, floorY: number): any
-		local def = inst.storyDef
-		local a = inst.kingAlly
-		if a or not def or not def.king then
-			return a
-		end
+	-- one of the four, standing: { model, m, id, at, floorY, up, face } or nil. No blow lands on it (KingCall asks too)
+	function G.body(id: string, at: Vector3, floorY: number, parent: Instance, whose: string): any
 		local ok, m = pcall(function()
 			return X.npcs.spawnMonster(6, V3(at.X, floorY + 6, at.Z), nil :: any, "demon_noble", true)
 		end)
 		if not ok or not m then
-			inst.kingAlly = { gone = true }
-			return inst.kingAlly
+			return nil
 		end
 		local i = table.find(X.npcs.monsters, m)
 		if i then
 			table.remove(X.npcs.monsters, i)
 		end
-		a = { m = m, model = m.model, id = def.king, floorY = floorY, up = 6, at = at, face = V3(0, 0, -1), nextAt = 0, strikes = 0, third = def.pact == "tk_pay", saved = 0 }
-		a.up = dress(m, def.king, Kings.ALLY.scale, floorY, at)
+		local a: any = { m = m, model = m.model, id = id, floorY = floorY, up = 6, at = at, face = V3(0, 0, -1) }
+		a.up = dress(m, id, Kings.ALLY.scale, floorY, at)
 		pcall(function()
 			m.model.PrimaryPart.Anchored = true
-			m.model:SetAttribute("Ally", if a.third then "own" else "yours")
+			m.model:SetAttribute("Ally", whose)
 			m.hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 			m.hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 			for _, p in m.model:GetDescendants() do
@@ -247,11 +241,25 @@ function Kings.install(X: any): any
 					p.CanCollide, p.CanQuery = false, false
 				end
 			end
-			m.model.Parent = inst.layout.model -- (it goes when the Gate goes)
+			m.model.Parent = parent -- (it goes when the Gate goes)
 		end)
 		stand(a, at, a.face)
-		inst.kingAlly = a
 		return a
+	end
+	G.stand, G.motion = stand, motion
+	-- the one who stands with you: made once a Gate, moved along with it
+	local function come(inst: any, at: Vector3, floorY: number): any
+		local def = inst.storyDef
+		if inst.kingAlly or not def or not def.king then
+			return inst.kingAlly
+		end
+		local third = def.pact == "tk_pay"
+		local a = G.body(def.king, at, floorY, inst.layout.model, if third then "own" else "yours")
+		if a then
+			a.nextAt, a.strikes, a.third, a.saved = 0, 0, third, 0
+		end
+		inst.kingAlly = a or { gone = true }
+		return inst.kingAlly
 	end
 	local function hurtBy(m: any, amount: number)
 		-- (what guards it guards it from anybody; and the last blow is yours)
