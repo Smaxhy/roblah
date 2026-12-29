@@ -2442,6 +2442,17 @@ The plan of all five acts: docs/ENDGAME_ARCS.md. In the game: **act 1, "The Numb
   they can be hurt, together they can't), `Crown` (only in the lamp's light), `Gatewright` (walk into its Gate and come out
   behind it), `Kit` (what the three share), `StairHall` (the place), `client/ClimbScenes`. Every floor can be climbed again.
   Mod menu, page New. Test: `tests/measure_act4_check [floor=1..5]`.
+- **Act 5, "Nobody's Number"** (`Games/BitLeveling/MeasureEnd.luau`, with a `LIVE` of its own, off for now; its Gate's
+  numbers in `MeasureEndGate.luau`, the fight in `server/HunterLive/Measure/End.luau`). Cards `Events/Measure_Act5.luau`.
+  As soon as whoever led is out of the Gate, the card "The Empty Chair" asks (`Prize.chair`): break it, sit down in its
+  place, or let everybody go; a friend who came along and could have started it gets their own. `te_beaten` is given by
+  `Prize.gateEnd` only, never by the card, because a guest is given the card's words too. What an ending does: broken, the
+  next lives are read one step higher (`pack.kindReading`); seated, a number over every head in the street on their own
+  screen (`client/CountSight`) and a title in the next life; let go, the four Monarchs greet them as a friend in the
+  invasion (`Invasion/Spoils`), and nobody else's fight changes. Checks: `measure_act5_check` (the fight),
+  `measure_act5_cards_check`, `measure_end_after_check`, `count_sight_check`.
+- **A white room's light** (`Measure/KingsWorld.settle`, asked for at the end of `DungeonBuilder`): once everything stands,
+  the last room of act 3 walks the places somebody may stand and puts a soft light over the darkest, at most twelve.
 - **A boss's size stands in two places**: `bossScale` (its Gate) and `BossScenes.bosses` (its scenes). A body that joins the
   pack can be taller than its stand-in, so set both; `tests/measure_act4_check` compares them.
 - **A new body** (`mk_fam_measure.py`) changes the numbering of the whole generated monster pack. Two people who each add
