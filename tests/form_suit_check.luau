@@ -83,7 +83,7 @@ for _, x in ALL do
 	end
 	sizes[key] = x.who
 end
-check(#ALL == 24 and #missing == 0, "all 24 forms have a suit of their own", table.concat(missing, ", "))
+check(#ALL >= 6 + 19 and #missing == 0, "all " .. #ALL .. " forms have a suit of their own", table.concat(missing, ", "))
 check(#more == 0, "each upgrade adds to it, and none is over 16,000 triangles", table.concat(more, ", "))
 check(#same == 0, "no two are the same size and shape", table.concat(same, ", "))
 

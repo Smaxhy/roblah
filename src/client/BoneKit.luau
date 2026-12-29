@@ -41,10 +41,20 @@ function BoneKit.new(part: (any, number) -> BasePart, low: boolean?): any
 	-- the line of a rib: { how high, how far over }, from its foot to its point, one high
 	local LINE = if low then { { 0, 0 }, { 0.48, -0.09 }, { 0.86, 0.12 }, { 1, 0.5 } } else { { 0, 0 }, { 0.36, -0.08 }, { 0.68, -0.05 }, { 0.9, 0.17 }, { 1, 0.5 } }
 	local WIDE = if low then { 0.155, 0.12, 0.06 } else { 0.16, 0.135, 0.1, 0.055 }
+	-- (one as tall as a house is made of more lengths, or it shows how it is put together)
+	local TALL, THIN = {}, {}
+	for i = 0, 9 do
+		local u = i / 9
+		-- (up, leaning out a little, then over: a curve through the same places as LINE)
+		TALL[i + 1] = { sin(u * pi * 0.5) * 0.96 + 0.04 * u, -0.34 * u * (1 - u) + 0.5 * u ^ 3 }
+		THIN[i + 1] = 0.15 * (1 - u ^ 1.7) + 0.022
+	end
 	function B.rib(life: number, high: number, wide: number?): any
 		local s: any = { parts = {} }
-		for i = 1, #WIDE do
-			table.insert(s.parts, B.piece(life, if i == 1 then BoneKit.OLD:Lerp(BoneKit.BONE, 0.45) else BoneKit.BONE))
+		local tall = high > 16 and not low
+		local LINE, WIDE = if tall then TALL else LINE, if tall then THIN else WIDE
+		for i = 1, #LINE - 1 do
+			table.insert(s.parts, B.piece(life, if tall then BoneKit.OLD:Lerp(BoneKit.BONE, clamp(0.35 + i * 0.14, 0, 1)) elseif i == 1 then BoneKit.OLD:Lerp(BoneKit.BONE, 0.45) else BoneKit.BONE))
 		end
 		local w = high * (wide or 1)
 		function s.set(foot: CFrame, k: number)
