@@ -1437,6 +1437,9 @@ function Dungeon.install(L: any)
 	-- THE LAST BLOW: whoever landed it, for everybody in the room (client/LastBlow). What is left of its
 	-- pack stands still for it, nobody can be hurt, and the room is over when it is.
 	local function lastBlow(inst: any, room: any, boss: any): number
+		if boss.own then
+			pcall(D.classTrial.measure.free, inst)
+		end
 		local by = boss.m.felledBy
 		by = if by and inst.players[by] == "in" then by else nil
 		local seen = knows(inst, tostring(boss.id or boss.kind) .. "!")
@@ -1736,11 +1739,20 @@ function Dungeon.install(L: any)
 				hl.Parent = m.model
 			end)
 		end
-		inst.boss = { m = m, def = def, id = room.bossId, name = name, title = title, phase = 1, phases = phases, nextPattern = os.clock() + 6, maxHp = math.floor(m.hum.MaxHealth), room = room.index, kind = kind,
+		if def and def.own then
+			phases = 1 + #(def.phases or {}) -- (one that runs itself: server/HunterLive/Measure)
+		end
+		inst.boss = { own = def and def.own, m = m, def = def, id = room.bossId, name = name, title = title, phase = 1, phases = phases, nextPattern = os.clock() + 6, maxHp = math.floor(m.hum.MaxHealth), room = room.index, kind = kind,
 			enchanted = enchanted or nil, raidBoss = raidBoss or nil, startedAt = os.clock() }
 		if BossMind then
 			inst.boss.mind = BossMind.new(inst.boss, m.def.family, inst.rank)
 			m.mind = inst.boss.mind
+		end
+		if D.classTrial.measure and D.classTrial.measure.owns(inst.boss) then
+			local okO, whyO = pcall(D.classTrial.measure.boss, inst, room, inst.boss)
+			if not okO then
+				warn("[Dungeon] a boss of the Measure: " .. tostring(whyO))
+			end
 		end
 		-- (hurt already, by whoever drove it off on the way: DungeonGoals' "stalker")
 		local cut = (if D.goals then D.goals.bossCut(inst) else 0) + (inst.secretCut or 0) -- (or named: DungeonSecrets)
@@ -4492,6 +4504,9 @@ function Dungeon.install(L: any)
 			return
 		end
 		local apart = if G.pass then G.pass.apart(inst) else {} -- (whoever left it early has had their part)
+		if inst.boss and inst.boss.own then
+			pcall(D.classTrial.measure.free, inst) -- (nobody stays up in a pan)
+		end
 		-- (a boss moment still running ends with the fight)
 		inst.gameAt = nil
 		if inst.game and BossGames then
@@ -4896,6 +4911,14 @@ function Dungeon.install(L: any)
 		-- THE PLACE: the kind of place the incident's Gate opened onto (Engine/HunterWorld picks one
 		-- for every Gate: Games/BitLeveling/DungeonTypes), else the boss's own (BossScenes), else
 		-- the Gate's kind and rank. A story or practice Gate is where its chapter says.
+		-- (a story whose halls are shaped by what is asked in them: MeasureArc)
+		if story and story.stages then
+			for i, st in story.stages do
+				if stages[i] and stages[i].kind ~= "boss" then
+					stages[i].shape, stages[i].drop, stages[i].name = st.shape or stages[i].shape, st.drop, st.name or stages[i].name
+				end
+			end
+		end
 		local typeId, plus = nil, nil :: number?
 		do
 			local gw = life.gw
@@ -4914,7 +4937,7 @@ function Dungeon.install(L: any)
 		local danger = mode == "crisis" and story == nil
 		if Builder then
 			pcall(function()
-				spec.theme = (story and type(Builder.themes) == "table" and table.find(Builder.themes, story.theme) and story.theme) or Builder.themeFor({ boss = if last.kind == "boss" then last.boss else nil, kind = kind, rank = rank, dungeon = typeId })
+				spec.theme = (story and type(Builder.themes) == "table" and (table.find(Builder.themes, story.theme) or (Builder.storyThemes or {})[story.theme]) and story.theme) or Builder.themeFor({ boss = if last.kind == "boss" then last.boss else nil, kind = kind, rank = rank, dungeon = typeId })
 			end)
 		end
 		-- THE BOSS of a place the incident chose is the place's own (DungeonTypes.bossFor: the
@@ -6630,20 +6653,20 @@ function Dungeon.install(L: any)
 					m.raidTake = RAID_BOSS.take[math.clamp(math.floor(n), 1, #RAID_BOSS.take)]
 				end
 				-- (a fair warning before the clock runs out)
-				if not boss.mid and not boss.enraged and not boss.warned and inst.raid and boss.startedAt and now - boss.startedAt >= ENRAGE_AFTER[inst.rank] - 15 then
+				if not boss.mid and not boss.own and not boss.enraged and not boss.warned and inst.raid and boss.startedAt and now - boss.startedAt >= ENRAGE_AFTER[inst.rank] - 15 then
 					boss.warned = true
 					fxTo(inst, "story", { who = "", line = boss.name .. " is getting angry. Bring it down in the next 15 seconds!", tone = "danger" })
 				end
 				-- [BossMind] an ultimate cast at it: it answers (now and then; never while it's
 				-- staggered or open: that's the Hunters' moment)
-				if boss.mind and BossMind and not inst.game and (m.busyUntil or 0) <= now and (m.exposedUntil or 0) <= os.clock() then
+				if boss.mind and not boss.own and BossMind and not inst.game and (m.busyUntil or 0) <= now and (m.exposedUntil or 0) <= os.clock() then
 					local re = BossMind.react(boss.mind, now)
 					if re then
 						pcall(D.bossReact, inst, boss, re, now)
 					end
 				end
 				-- ENRAGE: too long a fight, or nearly down
-				if not boss.mid and not boss.enraged and inst.raid and ((boss.startedAt and now - boss.startedAt >= ENRAGE_AFTER[inst.rank]) or ratio <= ENRAGE.at) then
+				if not boss.mid and not boss.own and not boss.enraged and inst.raid and ((boss.startedAt and now - boss.startedAt >= ENRAGE_AFTER[inst.rank]) or ratio <= ENRAGE.at) then
 					boss.enraged = true
 					boss.title = "ENRAGED · " .. tostring(boss.title or "")
 					m.def.dmg *= if m.ease then m.ease.rage else ENRAGE.dmg
@@ -6661,7 +6684,7 @@ function Dungeon.install(L: any)
 					m.enraged = true
 					m.hum.WalkSpeed *= 1.12
 					-- (a walked raid's end boss: ADDS pour in, and its next blow is its SIGNATURE)
-					if inst.raid and not boss.mid then
+					if inst.raid and not boss.mid and not boss.own then
 						local okT, why = pcall(D.arenaTurn, inst, room, boss)
 						if not okT then
 							warn("[Dungeon] the arena didn't turn: " .. tostring(why))
@@ -6701,7 +6724,7 @@ function Dungeon.install(L: any)
 					boss.nextPattern = now + 1.5 + held
 					-- [BossGames] an end boss's new phase: a moment for everyone in the room, a
 					-- breath after the banner (after the one still running, if there is one)
-					if BossGames and not boss.mid then
+					if BossGames and not boss.mid and not boss.own then
 						inst.gamePhase = want
 						inst.gameAt = math.max(now + (if held > 0 then held + 0.8 else 1.5), if inst.game then inst.game.endAt + 2 else 0)
 						boss.nextPattern = math.max(boss.nextPattern, inst.gameAt + 0.5)
@@ -6724,7 +6747,7 @@ function Dungeon.install(L: any)
 				-- (nothing new for a while, between two phases: a WEAK POINT shows, five seconds)
 				boss.newsAt = if boss.newsAt and boss.newsPhase == boss.phase then boss.newsAt else now
 				boss.newsPhase = boss.phase
-				if BossGames and inst.raid and not inst.maiden and not boss.mid and not inst.game and not inst.gameAt and now - boss.newsAt >= (inst.newsEvery or Dungeon.TUNING.NEWS_EVERY)
+				if BossGames and inst.raid and not inst.maiden and not boss.mid and not boss.own and not inst.game and not inst.gameAt and now - boss.newsAt >= (inst.newsEvery or Dungeon.TUNING.NEWS_EVERY)
 					and (m.busyUntil or 0) <= now and not m.gameShield and now >= (boss.open or 0) then
 					startGame(inst, room, boss, boss.phase, now, true)
 				end
@@ -6734,7 +6757,9 @@ function Dungeon.install(L: any)
 				if boss.floorAwake then
 					pcall(D.arenaStep, inst, room, boss, os.clock())
 				end
-				if now >= boss.nextPattern and not inst.game and now>=(boss.open or 0)-1.2 then
+				if boss.own then
+					D.classTrial.measure.step(inst, room, boss, now)
+				elseif now >= boss.nextPattern and not inst.game and now>=(boss.open or 0)-1.2 then
 					bossPattern(inst, now)
 				end
 				local _,status=require(script.Parent.GuardBreak).read(boss,now)
@@ -8557,7 +8582,7 @@ function Dungeon.install(L: any)
 
 	-- (a class's own trial: what its halls ask, its keeper's guards, the crown)
 	D.classTrial = require(script.Parent:WaitForChild("ClassTrial")).install({
-		L = L, sessions = S.sessions, fxTo = fxTo, tell = tell, standing = standing, spawnInto = spawnInto, hpOf = hpOf, guardHit = guardHit, removeMonster = Npcs.removeMonster, npcs = Npcs, Monsters = Monsters,
+		D = D, L = L, sessions = S.sessions, fxTo = fxTo, tell = tell, standing = standing, spawnInto = spawnInto, hpOf = hpOf, guardHit = guardHit, removeMonster = Npcs.removeMonster, npcs = Npcs, Monsters = Monsters,
 	})
 	D.instances = instances
 	G.pass = require(script.Parent:WaitForChild("GatePass")).install({

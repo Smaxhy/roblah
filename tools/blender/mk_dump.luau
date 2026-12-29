@@ -204,7 +204,9 @@ if args.shots then
 	print(#shots .. " shots")
 else
 	local out = {}
-	for _, id in Monsters.ORDER do
+	local every = table.clone(Monsters.ORDER)
+	table.move(Monsters.STORY, 1, #Monsters.STORY, #every + 1, every)
+	for _, id in every do
 		local d = Monsters.DEFS[id]
 		local model, hum = Monsters.build(id)
 		local root = model.PrimaryPart

@@ -61,6 +61,11 @@ function ClassTrial.install(H: any): any
 	pcall(function()
 		Crown = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("CrownGates"))
 	end)
+	local Arc: any = nil -- (the Monarchs against the Measure: its walked places, server/HunterLive/Measure)
+	pcall(function()
+		Arc = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("MeasureArc"))
+	end)
+	local measure: any = nil
 	local halls: any -- (below: server/HunterLive/TrialHalls)
 	local stood: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any -- (how long each Hunter has stood still)
 
@@ -73,6 +78,11 @@ function ClassTrial.install(H: any): any
 			local own = if id == "crown_gate" then Crown.weeks[select(2, Crown.week(os.time()))] else Crown.rivals[class or ""] or Crown.rivals.fighter
 			local d = table.clone(own)
 			d.safe, d.rooms, d.class, d.once = true, d.stages, class or "fighter", true
+			return d
+		end
+		if Arc and id and Arc.gates[id] then
+			local d = table.clone(Arc.gates[id])
+			d.class, d.once = class or "fighter", true
 			return d
 		end
 		local tier = story and story.trial and story.trial.tier
@@ -90,6 +100,9 @@ function ClassTrial.install(H: any): any
 			return
 		end
 		inst.trialLife = life
+		if def.measure and measure then
+			measure.begin(inst, life)
+		end
 		if def.once then
 			return -- (one go: nothing is kept between tries)
 		end
@@ -300,6 +313,10 @@ function ClassTrial.install(H: any): any
 	-- (what the banner of a phase says: the keeper's own line, so one thing is said and not two)
 	function CT.phaseLine(inst: any, k: number): string?
 		local def = inst.storyDef
+		if def and def.own then
+			local named = inst.boss and inst.boss.def and inst.boss.def.phases
+			return named and named[k - 1] and named[k - 1].line or nil
+		end
 		local p = def and def.keeper and def.keeper[k]
 		return p and p.say or nil
 	end
@@ -362,6 +379,9 @@ function ClassTrial.install(H: any): any
 	local function stepKeeper(inst: any, room: any, now: number)
 		local boss = inst.boss
 		local def = inst.storyDef
+		if not def.keeper then
+			return -- (one that runs itself: server/HunterLive/Measure)
+		end
 		if not boss or H.hpOf(boss.m) <= 0 then
 			-- (its other half goes with it)
 			if room.hand and H.hpOf(room.hand) > 0 then
@@ -415,6 +435,22 @@ function ClassTrial.install(H: any): any
 	end
 	halls = require(script.Parent:WaitForChild("TrialHalls")).install({ say = say, hpOf = H.hpOf, npcs = H.npcs, playersAt = playersAt })
 	CT.beds = halls.beds
+	do
+		local ok, made = pcall(function()
+			return require(script.Parent:WaitForChild("Measure")).install({ say = say, hpOf = H.hpOf, npcs = H.npcs, playersAt = playersAt, send = send, H = H, L = L, Arc = Arc, D = function(): any
+				return H.D
+			end })
+		end)
+		if ok then
+			measure = made
+			CT.measure = made
+			for id, hall in made.halls do
+				halls[id] = hall
+			end
+		else
+			warn("[ClassTrial] the Measure's halls: " .. tostring(made))
+		end
+	end
 	function CT.step(inst: any, room: any, now: number, dt: number, left: number): boolean
 		local def = inst.storyDef
 		for _, p in playersAt(inst) do
@@ -494,7 +530,7 @@ function ClassTrial.install(H: any): any
 				T.t = math.max(0, T.t + (if inside then dt else -dt * 1.5))
 				done = T.t >= stage.time
 			end
-			if not done and left < stage.alive + (T.called or 0) + (T.players - 1) * 2 and now >= T.sentAt then
+			if not done and stage.alive and not def.measure and left < stage.alive + (T.called or 0) + (T.players - 1) * 2 and now >= T.sentAt then
 				T.sentAt = now + 0.9
 				T.sent += 1
 				local m = send(inst, room, stage, T.sent, stage.hp, nil)
@@ -524,6 +560,9 @@ function ClassTrial.install(H: any): any
 			return nil
 		end
 		if room.kind == "boss" then
+			if def.own then
+				return measure and measure.line(inst)
+			end
 			local m = inst.boss and inst.boss.m
 			return m and m.trialRule and (def.bossName .. ": " .. string.lower(string.sub(ASK[m.trialRule], 1, 1)) .. string.sub(ASK[m.trialRule], 2)) or nil
 		end
@@ -558,7 +597,9 @@ function ClassTrial.install(H: any): any
 			return
 		end
 		local tip, where
-		if room.kind == "boss" and inst.boss then
+		if room.kind == "boss" and inst.boss and def.own then
+			tip, where = Arc.BOSS_TIPS[math.clamp(inst.boss.phase or 1, 1, #Arc.BOSS_TIPS)], def.bossName
+		elseif room.kind == "boss" and inst.boss then
 			local k = math.clamp(inst.boss.trialPhase or 1, 1, #def.keeper)
 			tip, where = def.keeper[k].tip, def.bossName
 		else

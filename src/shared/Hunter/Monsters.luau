@@ -131,6 +131,8 @@ local Kin = require(script.Parent:WaitForChild("MonsterKin")) :: any
 for id, style in Kin.STYLE do
 	FAM[id] = style
 end
+-- (a story's own: the Measure's tools, Games/BitLeveling/MeasureArc. No Gate, break or hunt ever picks one)
+FAM.measure = { gait = "biped", c = rgb(196, 152, 78), a = rgb(238, 234, 222), eye = rgb(255, 250, 236), atk = "swing", story = true, b = { plan = "humanoid", build = "normal", head = "helm", outfit = "armor_shell", metal = rgb(196, 152, 78) } }
 Monsters.FAMILY_STYLE = FAM
 
 -- ── the kinds ─────────────────────────────────────────────────────────────────
@@ -486,6 +488,12 @@ for _, row in Kin.ROWS do
 	R(row[1], row[2], row[3], row[4], row[5], row[6], row[7])
 end
 
+-- ── the Measure's own (a story's: MeasureArc; they are in DEFS and STORY, never in KINDS, FAMILIES or ORDER) ──
+R("measure_clerk", "measure", 6, "caster", "caster", "Clerk of the Measure", { s = 1.35, c = rgb(232, 226, 210), a = rgb(190, 146, 72), sp = { "shard", "blink" }, basic = "shard", atk = "cast", b = { build = "slender", head = "helm", outfit = "robe", cloth = rgb(232, 226, 210), weapon = "staff", hood = true } })
+R("measure_weight", "measure", 6, "brute", "brute", "Weight of the Measure", { s = 1.9, sp = { "slam", "stomp" }, atk = "slam", gait = "stomp", b = { build = "hulking", big = true, weapon = "none" } })
+R("measure_rod", "measure", 6, "archer", "ranged", "Rod of the Measure", { s = 1.7, c = rgb(238, 234, 222), a = rgb(190, 146, 72), sp = { "javelin", "leap" }, basic = "javelin", atk = "lunge", b = { build = "slender", weapon = "spear", metal = rgb(238, 234, 222) } })
+R("measure_weigher", "measure", 6, "leader", "brute", "The Weigher", { s = 2.6, sp = {}, atk = "slam", gait = "stomp", speed = 12, b = { build = "giant", big = true, weapon = "none", cape = rgb(232, 226, 210) } })
+
 -- ── the table every other module reads ─────────────────────────────────────────
 local AGGRO = { flier = 110, ranged = 100, caster = 100, swarm = 95, leader = 95 }
 local RANGE = { ranged = 34, caster = 26, healer = 22, summoner = 24, leader = 0 }
@@ -493,6 +501,7 @@ Monsters.DEFS = {}
 Monsters.KINDS = { {}, {}, {}, {}, {}, {} }
 Monsters.FAMILIES = {}
 Monsters.ORDER = {} -- every kind, in the order written (families together, E to S within one)
+Monsters.STORY = {} :: { string } -- (a story's own kinds: nothing picks one of these by itself)
 for _, o in ROWS do
 	local fam = FAM[o.fam]
 	assert(fam, "Monsters: unknown family " .. tostring(o.fam))
@@ -540,6 +549,10 @@ for _, o in ROWS do
 		d.aggro = 14
 	end
 	Monsters.DEFS[o.id] = d
+	if fam.story then
+		table.insert(Monsters.STORY, o.id)
+		continue
+	end
 	table.insert(Monsters.KINDS[r], o.id)
 	Monsters.FAMILIES[o.fam] = Monsters.FAMILIES[o.fam] or {}
 	table.insert(Monsters.FAMILIES[o.fam], o.id)
@@ -568,7 +581,7 @@ function Monsters.packFor(first: string, rank: number, n: number, rand: ((number
 		return {}
 	end
 	local core, minions, leaders, supports, fighters = {}, {}, {}, {}, {}
-	for _, id in Monsters.FAMILIES[d0.family] do
+	for _, id in Monsters.FAMILIES[d0.family] or { first } do
 		local d = Monsters.DEFS[id]
 		if d.rank == rank then
 			table.insert(core, id)

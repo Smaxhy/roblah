@@ -3844,6 +3844,20 @@ do
 	end
 end
 
+-- (a story's own places: no Gate of the city opens onto one, so they aren't in DungeonBuilder.themes)
+DungeonBuilder.storyThemes = {} :: { [string]: boolean }
+do
+	local ok, made = pcall(function()
+		return (require(script.Parent:WaitForChild("Measure"):WaitForChild("ExamHall") :: any) :: any)(K)
+	end)
+	if ok and type(made) == "table" then
+		THEMES.examhall, ARCH.examhall, PIECES.examhall, DungeonBuilder.HAZARDS.examhall = made, made.arch, made.pieces, made.hazard
+		DungeonBuilder.storyThemes.examhall = true
+	else
+		warn("[DungeonBuilder] the exam centre didn't load: " .. tostring(made))
+	end
+end
+
 -- ── how a Gate's rooms are laid out (DungeonBuilder.plan) ──────────────────
 --   linear    a chain of halls to the boss (what every Gate was)
 --   branch    the way forks: two narrow halls side by side, one of them often a hoard; walking
@@ -4806,7 +4820,9 @@ end
 DungeonBuilder.themes = (function(): { string }
 	local out = {}
 	for id in THEMES do
-		table.insert(out, id)
+		if not DungeonBuilder.storyThemes[id] then
+			table.insert(out, id)
+		end
 	end
 	table.sort(out)
 	return out
