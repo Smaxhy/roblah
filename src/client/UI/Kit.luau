@@ -710,9 +710,14 @@ function Kit.button(opts)
 	if cut then
 		stroke.Enabled = false
 		face = Kit.cut(btn, { color = style.bg, cut = cut, line = style.stroke, lineAlpha = 0.6, zIndex = 0 })
-		if opts.padding then
-			face.Position, face.Size = UDim2.fromOffset(-opts.padding, -opts.padding), UDim2.new(1, opts.padding * 2, 1, opts.padding * 2)
-		end
+		-- (the plate reaches past whatever padding the button has, its own or one a page gives it later: a
+		-- BID button's plate was as wide as its words and no wider)
+		btn.ChildAdded:Connect(function(pad)
+			if pad:IsA("UIPadding") then
+				local l, r, t, b = pad.PaddingLeft.Offset, pad.PaddingRight.Offset, pad.PaddingTop.Offset, pad.PaddingBottom.Offset
+				face.Position, face.Size = UDim2.fromOffset(-l, -t), UDim2.new(1, l + r, 1, t + b)
+			end
+		end)
 		-- (the plate lies over the button's own words, so they stand on it once more)
 		local word = new("TextLabel", { Name = "Say", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), RichText = true, TextWrapped = true, FontFace = btn.FontFace, ZIndex = 1, Parent = btn })
 		for _, prop in { "Text", "TextSize", "TextColor3", "TextTransparency", "TextXAlignment", "TextTruncate", "FontFace" } do
