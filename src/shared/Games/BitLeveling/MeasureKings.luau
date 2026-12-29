@@ -137,7 +137,7 @@ local ALONE = {
 local function gate(id: string, title: string, trial: any, beats: any): any
 	return {
 		id = id, measure = true, safe = true, own = "plumb", act = 3, theme = "kw_marrowen", title = title,
-		bossName = "The Plumb Line", bossTitle = "It has never leaned", bossKind = "measure_plumb", bossScale = 2.1,
+		bossName = "The Plumb Line", bossTitle = "It has never leaned", bossKind = "measure_plumb", bossScale = 1.65,
 		trial = trial, stages = STAGES, rooms = STAGES, beats = beats,
 	}
 end
