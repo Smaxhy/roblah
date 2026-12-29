@@ -2428,5 +2428,12 @@ The plan of all five acts: docs/ENDGAME_ARCS.md. In the game: **act 1, "The Numb
   moves until the hall's rule is beaten), `LedgerHall` (the place), `Auditor` (writes down your last three moves and
   answers a repeated one with it; four different ones in a row and it stands open), `client/LedgerLook`, `client/DebtScenes`.
   Mod menu, page New, "The Debt". Test: `tests/measure_act2_check`.
+- **Act 3, "Kings Without Worlds"** (`Games/BitLeveling/MeasureKings.luau`, with a `LIVE` of its own): the Monarch you beat
+  most often in the invasion stands on your roof. Cards `Events/Measure_Act3.luau` (trust it, make it pay, send it away:
+  the flags `tk_trust`, `tk_pay`, `tk_away`). `server/HunterLive/Measure/Kings` runs the three halls and the Monarch (beside
+  you, for itself, or the first boss), `KingsWorld` builds its white world (four themes, `kw_<monarch>`; `MeasureKings.shape`
+  gives the Gate the right one), `Plumb` is the boss, `client/KingsLook` the marks and blows, `client/KingScenes` the roof,
+  the way in, the two changes and the end. Its arms: `tools/blender/wk_each_l.py`. Afterwards that Monarch greets you with
+  another first line in every invasion (`Invasion/Spoils.greet`). Mod menu, page New. Test: `tests/measure_act3_check`.
 - **A new body** (`mk_fam_measure.py`) changes the numbering of the whole generated monster pack. Two people who each add
   one: keep both in the python file by hand, take one side's generated files whole, then run the packer again.
