@@ -225,6 +225,10 @@ local function hands(dt: number)
 		local c = World.cam
 		local wantTurn = if toYaw then math.clamp(turnTo(yaw, toYaw) * pace, -7, 7) else 0
 		local wantTilt = if toPitch then math.clamp((toPitch - pitch) * pace, -4, 4) else 0
+		if lk.off and hand.touched then
+			-- (held to one side: a hand on the mouse, so the lock's own help lets go, as in the game)
+			hand.touched()
+		end
 		hand.turn = (hand.turn or 0) + (wantTurn - (hand.turn or 0)) * math.min(1, dt * 9)
 		hand.tilt = (hand.tilt or 0) + (wantTilt - (hand.tilt or 0)) * math.min(1, dt * 9)
 		c.turn, c.tilt = hand.turn, hand.tilt
@@ -589,6 +593,9 @@ World.Rig.run(h, function()
 	local who = scene.hunter or {}
 	local life = S.sim:newLife({ seed = who.seed or scene.seed or 77, difficulty = "normal", gender = who.gender })
 	life.first, life.last = who.first or "Rowan", who.last or life.last
+	pcall(function()
+		me.Name = life.first -- (what the game's own cards call them)
+	end)
 	life.age, life.year, life.form = who.age or 27, 9, "hunter_c"
 	life.flags.awakened, life.flags.licensed = true, true
 	life.flags["class_" .. (who.class or "fighter")] = true
@@ -597,6 +604,7 @@ World.Rig.run(h, function()
 	session.openingFinished = true
 	h.pushLife()
 	local Live = h.require(C.HunterLive)
+	hand.touched = h.require(C.PlayerCamera).touched
 	h.vtask.spawn(function()
 		Live.start({ backdrops = {} })
 	end)

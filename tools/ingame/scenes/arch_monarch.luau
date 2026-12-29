@@ -10,9 +10,10 @@ return {
 	seed = 77,
 	hunter = { first = "Rowan", class = "fighter", monarch = "furnace", tier = 3, arch = true, met = true },
 	place = { gate = { rank = 6, dungeon = "celestial", layout = "climb", boss = true }, ordinary = true, powers = 5, moments = false, tough = 2.6 },
-	camera = { zoom = 22, pitch = -11 },
+	camera = { zoom = 22, pitch = -17 },
 	timeline = {
-		{ t = -3.4, look = { at = "boss", pitch = -11, pace = 3 } },
+		-- (a little from above and to one side, so that the wings don't cover the boss)
+		{ t = -3.4, look = { at = "boss", pitch = -17, off = 20, pace = 3 } },
 		{ t = 0, move = TO },
 		{ t = 0.6, lock = true },
 		{ t = 2.2, blows = 4, every = 0.36 },
