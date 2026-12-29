@@ -9,7 +9,7 @@
 
 	The same tables as Hunter/MonsterKin, which takes these in: STYLE, ROWS, FAMILIES, KINDS, FOES, HOME, TROPHY.
 	`s` is the size the body was made at (mk_carnival.KINDS): at that size it is as tall as in the pack, and its
-	attacks are as wide as they say.
+	attacks are as wide as they say. An S-rank one keeps its fourth act (`late`) for when it is hurt.
 ]]
 local Attacks = require(script.Parent:WaitForChild("CarnivalAttacks")) :: any
 local Kin = {}
@@ -30,17 +30,17 @@ local function R(id: string, fam: string, rank: number, role: string, beh: strin
 	table.insert(Kin.ROWS, { id, fam, rank, role, beh, name, o })
 end
 R("stubbit", "carnival", 1, "swarm", "swarm", "Stubbit", { s = 0.9, gait = "hop", c = rgb(222, 88, 82), a = rgb(255, 228, 183), eye = rgb(67, 255, 226), atk = "bite" })
-R("wickskate", "carnival", 1, "archer", "ranged", "Wickskate", { s = 1, gait = "biped", c = rgb(66, 122, 116), a = rgb(233, 160, 68), eye = rgb(255, 71, 106), atk = "cast", basic = "cv_thread" })
+R("wickskate", "carnival", 1, "archer", "ranged", "Wickskate", { s = 1, gait = "biped", c = rgb(66, 122, 116), a = rgb(233, 160, 68), eye = rgb(255, 71, 106), atk = "cast", basic = "cv_thread", range = 15 })
 R("ratchet", "carnival", 2, "ambusher", "melee", "Ratchet Smile", { s = 1.4, gait = "quad", c = rgb(87, 163, 136), a = rgb(205, 128, 64), eye = rgb(255, 83, 112), atk = "bite" })
 R("vesperlace", "carnival", 2, "flier", "flier", "Vesperlace", { s = 1.3, gait = "flyer", c = rgb(120, 58, 98), a = rgb(235, 166, 82), eye = rgb(91, 255, 255), atk = "claw" })
 R("drub", "carnival", 3, "brute", "brute", "Drub of the Red Row", { s = 1.45, gait = "biped", c = rgb(196, 62, 66), a = rgb(233, 165, 69), eye = rgb(67, 255, 226), atk = "slam" })
-R("selvage", "carnival", 3, "shaman", "healer", "Madam Selvage", { s = 1.5, gait = "biped", c = rgb(120, 58, 98), a = rgb(255, 234, 194), eye = rgb(91, 255, 255), atk = "cast", basic = "cv_needle" })
-R("hushpipe", "carnival", 4, "brute", "caster", "Hushpipe", { s = 1.7, gait = "slither", c = rgb(73, 128, 122), a = rgb(233, 160, 68), eye = rgb(255, 71, 106), atk = "slam", basic = "cv_roof", speed = 10 })
+R("selvage", "carnival", 3, "shaman", "healer", "Madam Selvage", { s = 1.5, gait = "biped", c = rgb(120, 58, 98), a = rgb(255, 234, 194), eye = rgb(91, 255, 255), atk = "cast", basic = "cv_loose", range = 20 })
+R("hushpipe", "carnival", 4, "brute", "caster", "Hushpipe", { s = 1.7, gait = "slither", c = rgb(73, 128, 122), a = rgb(233, 160, 68), eye = rgb(255, 71, 106), atk = "slam", basic = "cv_roof", range = 30, speed = 10 })
 R("giltstride", "carnival", 4, "warrior", "melee", "Giltstride", { s = 1.8, gait = "quad", c = rgb(233, 168, 74), a = rgb(112, 53, 85), eye = rgb(86, 244, 253), atk = "horn", speed = 21 })
 R("sundial", "carnival", 5, "brute", "brute", "Sun off its Axle", { s = 2.2, gait = "golem", c = rgb(233, 165, 69), a = rgb(232, 89, 83), eye = rgb(67, 255, 226), atk = "slam", speed = 17 })
 R("snips", "carnival", 5, "ambusher", "melee", "Snips on Stilts", { s = 1.8, gait = "biped", c = rgb(50, 164, 156), a = rgb(237, 176, 96), eye = rgb(255, 102, 65), atk = "peck", speed = 19 })
-R("pavilion", "carnival", 6, "summoner", "melee", "The Crawling Pavilion", { s = 2.3, gait = "spider", c = rgb(182, 86, 131), a = rgb(255, 234, 194), eye = rgb(91, 255, 255), atk = "whip", sum = "stubbit", speed = 13 })
-R("brassmaw", "carnival", 6, "brute", "melee", "Brassmaw", { s = 2.4, gait = "quad", c = rgb(196, 128, 56), a = rgb(255, 189, 75), eye = rgb(129, 254, 250), atk = "bite", speed = 20 })
+R("pavilion", "carnival", 6, "summoner", "melee", "The Crawling Pavilion", { s = 2.3, gait = "spider", c = rgb(182, 86, 131), a = rgb(255, 234, 194), eye = rgb(91, 255, 255), atk = "whip", sum = "stubbit", speed = 13, sp = { "cv_stake", "cv_carpet", "cv_seam" }, late = "cv_side" })
+R("brassmaw", "carnival", 6, "brute", "melee", "Brassmaw", { s = 2.4, gait = "quad", c = rgb(196, 128, 56), a = rgb(255, 189, 75), eye = rgb(129, 254, 250), atk = "bite", speed = 20, sp = { "cv_hoop", "cv_roar", "cv_chase" }, late = "cv_sparks" })
 -- the show's own three: they are stood up by the place (Games/BitLeveling/DungeonPlaces' carnival)
 R("tollbelly", "carnival_cast", 4, "leader", "brute", "Tollbelly, Keeper of Coats", { s = 3.2, gait = "stomp", c = rgb(38, 150, 136), a = rgb(219, 135, 64), eye = rgb(255, 194, 43), atk = "slam", speed = 13 })
 R("votive", "carnival_cast", 5, "leader", "brute", "Votive, the Mute Choir", { s = 3.2, gait = "biped", c = rgb(88, 54, 110), a = rgb(255, 234, 194), eye = rgb(235, 166, 82), atk = "cast", speed = 13 })

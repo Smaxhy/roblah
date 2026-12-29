@@ -2413,11 +2413,32 @@ DRAW.shield = function(d)
 		pcall(F.emitAt, "hex", CFrame.new(at), 1, c, r * 0.45)
 	end
 end
+-- (the Night Carnival's own: client/CarnivalFx)
+local CarnivalFx: any = nil
+local function carnivalFx(): any
+	if CarnivalFx == nil then
+		local ok, mod = pcall(function()
+			return require(script.Parent:WaitForChild("CarnivalFx"))
+		end)
+		CarnivalFx = if ok then mod else false
+		if not ok then
+			warn("[MonsterAnim] no carnival fx: " .. tostring(mod))
+		end
+	end
+	return CarnivalFx
+end
+local SHOW_WITH = { home = fxHome, effect = effect, shot = DRAW.shot, cfx = cfx }
+local function show(d: any)
+	local own = carnivalFx()
+	if own then
+		own.fx(d, SHOW_WITH)
+	end
+end
 function MonsterAnim.fx(d: any)
 	if type(d) ~= "table" or type(d.what) ~= "string" then
 		return
 	end
-	local draw = DRAW[d.what]
+	local draw = if string.sub(d.what, 1, 3) == "cv_" then show else DRAW[d.what]
 	if not draw then
 		return
 	end

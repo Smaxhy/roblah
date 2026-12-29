@@ -2731,7 +2731,7 @@ end
 local STATUS_COLOR = {
 	burn = Color3.fromRGB(255, 120, 40), poison = Color3.fromRGB(130, 230, 70), bleed = Color3.fromRGB(170, 20, 36),
 	chill = Color3.fromRGB(150, 215, 255), root = Color3.fromRGB(235, 235, 228), blind = Color3.fromRGB(40, 30, 50),
-	stun = Color3.fromRGB(255, 220, 110), weaken = Color3.fromRGB(150, 80, 220),
+	stun = Color3.fromRGB(255, 220, 110), weaken = Color3.fromRGB(150, 80, 220), hush = Color3.fromRGB(206, 190, 236),
 }
 CombatFx.STATUS_COLOR = STATUS_COLOR
 local carried: { [Instance]: any } = {}
@@ -2853,6 +2853,12 @@ local function statusRig(ch: Model, kind: string): any?
 		local feet = attach(hrp, Vector3.new(0, -2.8, 0))
 		table.insert(made, feet)
 		em(feet, { tex = "glow", color = c:Lerp(BLACK, 0.4), light = 0.6, life = { 1, 1.3 }, orient = "vperp", size = { { 0, 3 }, { 1, 4.4 } }, transp = { { 0, 0.6 }, { 1, 1 } } }, 2)
+	elseif kind == "hush" then
+		-- (a slow ring round the mouth, and nothing that comes out of it: motes that fall straight down)
+		local mouth = attach(ch:FindFirstChild("Head") or torso, Vector3.new(0, -0.1, 0))
+		table.insert(made, mouth)
+		em(mouth, { tex = "ring", color = c, light = 0.7, life = { 0.9, 1.1 }, orient = "vperp", size = { { 0, 2.6 }, { 1, 1.3 } }, transp = { { 0, 1 }, { 0.3, 0.35 }, { 1, 1 } } }, 1.6)
+		em(mouth, { tex = "dot", color = cs(WHITE:Lerp(c, 0.4), c), life = { 0.6, 0.9 }, speed = { 0.4, 0.9 }, spread = 20, dirn = Enum.NormalId.Bottom, size = { { 0, 0.22 }, { 1, 0 } } }, 6)
 	end
 	return { made = made, spin = spin, kind = kind }
 end
@@ -2912,7 +2918,7 @@ local function refreshCarrier(ch: Model, list: { string })
 	-- the strongest status tints the body's edge (Roblox draws only so many Highlights: the
 	-- nearest few get one)
 	local top = list[1]
-	for _, kind in { "stun", "burn", "chill", "poison", "bleed", "weaken", "root", "blind" } do
+	for _, kind in { "stun", "burn", "chill", "poison", "bleed", "weaken", "hush", "root", "blind" } do
 		if want[kind] then
 			top = kind
 			break
@@ -3028,7 +3034,7 @@ function CombatFx.statusHit(pos: Vector3, kind: string?)
 		emitAt("star", pos + Vector3.new(0, 2, 0), 1, c, 1)
 	elseif kind == "root" then
 		puff("dust", pos - Vector3.new(0, 2.6, 0), 5, Color3.fromRGB(220, 220, 210), 1, k)
-	elseif kind == "weaken" or kind == "blind" then
+	elseif kind == "weaken" or kind == "blind" or kind == "hush" then
 		puff("inward", CFrame.new(pos), 10, c, 1, k)
 	elseif kind == "bleed" then
 		puff("drips", pos, 8, c, 1, k)

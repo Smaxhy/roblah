@@ -104,7 +104,7 @@ MonsterAI.STATUS = {
 	gaze = "stun", stomp = "stun", quake = "stun", boulder = "stun", charge = "stun",
 	shadowbolt = "weaken", drain = "weaken", scream = "weaken",
 }
-MonsterAI.MECHS = { "shot", "lob", "mark", "line", "aoe", "cone", "dash", "jump", "burrow", "blink", "drain", "reach", "buff", "heal", "ward", "shield", "summon", "passive" }
+MonsterAI.MECHS = { "shot", "lob", "mark", "line", "aoe", "cone", "dash", "jump", "burrow", "blink", "drain", "reach", "buff", "heal", "ward", "shield", "summon", "show", "passive" }
 MonsterAI.BEHAVIOURS = {
 	melee = "closes in and strikes; pack-mates fan out around its target",
 	brute = "slower, hits harder, charges and slams",
@@ -272,7 +272,11 @@ function MonsterAI.dangerAt(p: Vector3, dungeon: any?, now: number?): Vector3?
 	for _, z in MonsterAI.zones do
 		if z.untilT >= t and z.dungeon == dungeon then
 			local off = Vector3.new(p.X - z.at.X, 0, p.Z - z.at.Z)
-			if z.shape == "circle" and off.Magnitude <= z.r + 1.5 then
+			if z.shape == "ring" and off.Magnitude <= z.r + 1.5 and off.Magnitude >= z.inner - 1.5 then
+				-- (into its quiet middle, or out of it: whichever is nearer)
+				local out = if off.Magnitude > 0.1 then off.Unit else Vector3.new(1, 0, 0)
+				return if off.Magnitude - z.inner < z.r - off.Magnitude then -out else out
+			elseif z.shape == "circle" and off.Magnitude <= z.r + 1.5 then
 				return if off.Magnitude > 0.1 then off.Unit else Vector3.new(1, 0, 0)
 			elseif z.shape == "line" and z.dir then
 				local along = off:Dot(z.dir)
@@ -1011,6 +1015,9 @@ function MonsterAI.breakMend(m: any): boolean
 		return false
 	end
 	MonsterAI.unmend(m)
+	if on.off then
+		pcall(on.off)
+	end
 	setTele(m, on.sp.tele, nil)
 	m.busyUntil = os.clock() + MonsterAI.MEND.dazed
 	fx(on.ctx, { what = "mendBroken", at = v3(headPos(m)), c = on.sp.c })
@@ -1143,6 +1150,8 @@ local function usable(m: any, id: string, sp: any, dist: number, ctx: any): bool
 		return dist < 40 and #ctx.allies(m, sp.radius) > 0
 	elseif mech == "shield" then
 		return dist < m.def.reach + 6 and m.hum.Health < m.hum.MaxHealth * 0.9
+	elseif mech == "show" then
+		return MonsterAI.Carnival ~= nil and MonsterAI.Carnival.canUse(m, sp, dist, ctx)
 	elseif mech == "summon" then
 		return dist < 60 and m.summons < sp.cap
 	end
@@ -1558,6 +1567,9 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 	if now >= (m.nextSpecial or 0) then
 		m.nextSpecial = now + 0.5
 		local order = table.clone(def.sp or {})
+		if def.late and m.hum.Health < m.hum.MaxHealth * 0.5 then
+			table.insert(order, def.late) -- (what it only does once it is hurt)
+		end
 		for i = #order, 2, -1 do
 			local k = math.floor(ctx.rand() * i) + 1
 			order[i], order[k] = order[k], order[i]
@@ -1793,6 +1805,21 @@ function MonsterAI.reset()
 	MonsterAI.pending = {}
 	MonsterAI.zones = {}
 	MonsterAI.lastUpdate = nil
+end
+
+-- the Night Carnival's (Hunter/CarnivalAttacks): landed by a file of their own, each exactly where the floor says
+do
+	local ok, err = pcall(function()
+		MonsterAI.Carnival = require(script.Parent:WaitForChild("CarnivalMoves"))
+		MonsterAI.Carnival.install(MonsterAI, {
+			START = START, schedule = schedule, zone = zone, strike = strike, face = face, setTele = setTele, done = done, fx = fx,
+			headPos = headPos, packOf = packOf, shellOn = shellOn, mendLine = mendLine, mostHurt = mostHurt,
+		})
+	end)
+	if not ok then
+		MonsterAI.Carnival = nil
+		warn("[MonsterAI] no carnival: " .. tostring(err))
+	end
 end
 
 if MonsterAI.Pack then

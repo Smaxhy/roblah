@@ -405,6 +405,24 @@ section("monsters", function()
 		end
 	end
 	MA.noFx(false)
+	-- (the Night Carnival's 56, each with its warning and what lands: client/CarnivalFx)
+	local Show = require("./loader").require(h.shared.Hunter.CarnivalAttacks)
+	local ids = {}
+	for id in Show.LIST do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	for k, id in ids do
+		local a = Show.LIST[id]
+		pulse("the carnival's " .. a.name, 1.5, function()
+			local d = { key = k, id = id, at = { 0, 0, -6 }, dir = { 0, 0, -1 }, by = { 0, 0, 0 }, size = 2, t = 0.4 }
+			d.what = "cv_tele"
+			MA.fx(d)
+			run(0.3, "the carnival's " .. a.name)
+			d.what, d.n = "cv_hit", 1
+			MA.fx(d)
+		end)
+	end
 end)
 
 section("marks", function()

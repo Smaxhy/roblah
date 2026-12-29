@@ -109,7 +109,7 @@ A("votive", "loft", "Choir Loft", "circle", { r = 9 }, 1.6, C.ice, C.velvet, { r
 -- ── S ──
 A("pavilion", "stake", "Stake Line", "ring", { inner = 8, r = 21 }, 1.65, C.pearl, C.velvet, { mult = 1.6, cd = 9, status = "root", look = "stakes" })
 A("pavilion", "carpet", "Carpet Pull", "cone", { len = 22, angle = 85 }, 1.45, C.amber, C.velvet, { mult = 1.3, cd = 9, pull = 14, look = "canvas" })
-A("pavilion", "side", "Side Show", "circle", { r = 7 }, 1.8, C.velvet, C.ice, { range = 34, mult = 1.3, cd = 16, call = { "stubbit", 2, 4 }, look = "roof" })
+A("pavilion", "side", "Side Show", "circle", { r = 7 }, 1.8, C.velvet, C.ice, { range = 34, mult = 1.3, cd = 16, call = { kind = "stubbit", n = 2, cap = 4 }, look = "roof" })
 A("pavilion", "seam", "Center Seam", "line", { len = 32, wide = 6 }, 1.4, C.ice, C.pearl, { mult = 1.7, cd = 7, look = "whip" })
 A("brassmaw", "hoop", "Fire Hoop", "circle", { r = 9 }, 1.55, C.gold, C.flame, { go = "leap", follow = 0.5, range = 36, mult = 1.7, cd = 9, status = "burn", look = "hoop" })
 A("brassmaw", "roar", "Gilt Roar", "cone", { len = 23, angle = 100 }, 1.65, C.leaf, C.gold, { mult = 1.6, cd = 10, status = "burn", look = "leaf" })
