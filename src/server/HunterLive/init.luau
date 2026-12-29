@@ -2668,7 +2668,7 @@ function HunterLive.install(S)
 					MonsterAI.mend(m, m.vampiric, true)
 				end
 				local hp = (ch.HumanoidRootPart :: BasePart).Position
-				fx("hit", { from = { pos.X, pos.Y, pos.Z }, to = { hp.X, hp.Y, hp.Z }, rank = m.rank, player = victim.UserId, kind = m.kind })
+				fx("hit", { from = { pos.X, pos.Y, pos.Z }, to = { hp.X, hp.Y, hp.Z }, rank = m.rank, player = victim.UserId, kind = m.kind, share = took / math.max(1, h.MaxHealth) })
 			end
 		elseif kind == "responder" then
 			-- (a guard on an NPC Hunter: a Tanker's dome, a Healer's ward, its own brace; a raid's

@@ -361,7 +361,7 @@ function BlowFx.struck(pos: Vector3, o: any?): boolean
 	local kind = o.kind or "blunt"
 	-- (your own basic blows are seen from ten to fourteen studs away: under this a light one was a speck)
 	local R = (if o.blow then 1.3 + f * 0.56 else 0.72 + f * 0.66) * (o.size or 1)
-	local floorY = o.floor or (pos.Y - 2.6)
+	local floorY = o.floor or (if F and F.floorAt then F.floorAt(pos) else pos.Y - 2.6)
 	local crit = o.crit == true
 	if crit then
 		color = GOLD:Lerp(color, 0.25)

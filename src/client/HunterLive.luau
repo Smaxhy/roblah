@@ -749,13 +749,19 @@ function HunterLive.start(opts: any?)
 			sound("monster." .. monsterFamily(d) .. ".hurt", v3(d.to), 0.6, nil, { rank = d.rank, delay = 0.1 })
 		elseif kind == "hit" then
 			-- (vfx) a monster's blow lands: red-hot, and if it's on you, the screen knows
-			CombatFx.safe("playerHit", v3(d.to) + Vector3.new(0, 1.5, 0), d.rank, d.player == player.UserId, nil, if d.from then v3(d.from) else nil)
+			-- (share: how much of your whole Health it took. Dodged or blocked, 0: that says itself, and nothing goes red)
+			if d.share == 0 then
+				return
+			end
+			CombatFx.safe("playerHit", v3(d.to) + Vector3.new(0, 1.5, 0), d.rank, d.player == player.UserId, nil, if d.from then v3(d.from) else nil, d.share)
 			sound("monster." .. monsterFamily(d) .. ".attack", v3(d.from), 1, nil, { rank = d.rank })
 			if not (CombatFx.safe("hitSound", v3(d.to), { taken = true, weight = if (d.rank or 1) >= 4 then 2 else 1 })) then
 				sound(if (d.rank or 1) >= 4 then "weapon.blunt.hit" else "fist.hit", v3(d.to), if d.player == player.UserId then 1.2 else 0.8, nil, { rank = d.rank })
 			end
 			if d.player == player.UserId then
-				TweenService:Create(tint, TweenInfo.new(0.06), { TintColor = Color3.fromRGB(255, 150, 150) }):Play()
+				-- (a scratch hardly shows, an eighth of your Health does: in a big fight every small blow made it all red)
+				local much = CombatFx.hurtK(d.share)
+				TweenService:Create(tint, TweenInfo.new(0.06), { TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(255, 150, 150), much * much) }):Play()
 				task.delay(0.15, function()
 					TweenService:Create(tint, TweenInfo.new(0.4), { TintColor = Color3.new(1, 1, 1) }):Play()
 				end)
