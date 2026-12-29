@@ -27,6 +27,7 @@ local Film = { LENGTH = 15.5 }
 Film.beats = {
 	{ 1.25, "kneel" }, { 2.0, "touch" }, { 3.0, "crack" }, { 4.2, "boil" }, { 5.0, "burst" }, { 6.9, "ring" }, { 7.5, "hush" }, { 7.9, "breath" }, { 8.5, "erupt" },
 	{ 9.6, "rock" }, { 10.1, "rock" }, { 10.5, "rock" }, { 10.9, "rock" }, { 11.5, "fall" }, { 12.5, "fist" }, { 12.7, "stone" }, { 13.0, "wind" }, { 14.0, "calm" },
+	{ 9.0, "bolt" }, { 9.5, "bolt" }, { 9.86, "bolt" }, { 10.42, "bolt" }, { 10.8, "bolt" }, { 11.2, "bolt" }, { 11.68, "bolt" }, { 12.1, "bolt" }, -- (Fire: BOLTS)
 }
 
 -- ── the body: poses in degrees, one smooth line per joint through all of them ──

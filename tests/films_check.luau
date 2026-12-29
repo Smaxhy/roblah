@@ -286,11 +286,18 @@ local function stage(name: string, rule: any)
 		local Films = env.load("Films")
 		local before = snapshot(env)
 		local beats, over, hidden, shown = 0, nil, 0, 0
+		local last, muddled, mute = 0, nil :: any, nil :: any
+		local Sound = env.load("Films/Sound")
 		env.task.spawn(function()
 			over = Films.play(name, {
 				tier = "low",
-				onBeat = function()
+				onBeat = function(beat, at)
 					beats += 1
+					if at < last then
+						muddled = beat .. " " .. at
+					end
+					last = at
+					mute = mute or if Sound.OF[name][beat] then nil else beat
 				end,
 				hud = function()
 					hidden += 1
@@ -329,6 +336,8 @@ local function stage(name: string, rule: any)
 		end
 		if how ~= "stopped" then
 			check(beats > 8, what .. ": the beats are called", beats)
+			check(not muddled, what .. ": each at its own moment", muddled)
+			check(not mute, what .. ": every beat has a sound", mute)
 		end
 		print(string.format("        %d instances on the stage, %d frames", during, frames))
 	end
