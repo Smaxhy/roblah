@@ -147,7 +147,8 @@ function Plate.new(env: any): any
 		local paidH = (if paid then 58 else 0) + (#items - own) * (itemH + 6) + own * (ownH + 6)
 		local H = headH + bodyH + paidH + 74
 		local gui = new("ScreenGui", { Name = "MonarchPlate", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 40, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = env.gui and env.gui.Parent })
-		local f = new("Frame", { Name = "Plate", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.06, BorderSizePixel = 0, Position = UDim2.fromScale(0.5, 0.52), Size = O(W, H), Parent = gui }, {
+		-- (solid: the big words in the sky behind it are lit and would shine through)
+		local f = new("Frame", { Name = "Plate", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = C.panelLo, BackgroundTransparency = 0, BorderSizePixel = 0, Position = UDim2.fromScale(0.5, 0.52), Size = O(W, H), Parent = gui }, {
 			UiKit.corner(10),
 			new("UIStroke", { Color = lord.color, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
 			new("UIScale", { Name = "Fit", Scale = 1 }),
