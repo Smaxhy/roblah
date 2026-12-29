@@ -2473,6 +2473,16 @@ DIRECT.measureCentre = function(d, S, P)
 	end
 end
 
+-- THE CLERK between the shelves, the first time into the Ledger Halls (client/DebtScenes): ten seconds
+Cinematics.MAX.measureClerk = 10.2
+DIRECT.measureClerk = function(d, S, P)
+	local rank = rankOf(d.rank)
+	local spec = { style = "soft", gate = true, rank = rank, kicker = gateLabel(d, rank), title = d.title or "Gate", sub = d.sub, hold = 2.2 }
+	if Cinematics.mode() ~= "full" or not Cinematics.acted("clerk", d, S, P, spec, "DebtScenes") then
+		DIRECT.gateEnter(d, S, P)
+	end
+end
+
 -- its end, good or bad, and the door that shuts behind you: you act in them (client/GateScenes, a double
 -- of you). False with no body of yours to copy, or on Short: then as written below, from where you stand
 local function acted(name: string, d: any, S: any, P: any, spec: any, from: string?): boolean

@@ -237,3 +237,79 @@ def _(k):
     cracks(m, "Torso", "glow", 6, 1.0, 0.07, FRONT, 9)
     m.add("Head", both(spike("glow", c + A((0.56, 0.30, -0.10)), c + A((1.05, 0.95, 0.0)), 0.09, n=4, box=0.1)), gear=True, phase=2)
     return m
+
+
+# ── THE AUDITOR (act 2) ──────────────────────────────────────────────────────
+@design("measure_auditor")
+def _(k):
+    """a thin man's worth of black gown with a ledger as tall as a gate open on its back like wings (LeafR, LeafL:
+    joints of their own), a roll of till paper for a beard, a brass visor, and a pen as long as a lance. The
+    second pen comes out when it is badly hurt"""
+    m = someone(k, cloth=(54, 50, 60), cloth2=(104, 36, 40), hip=3.25, knee=1.72, sh=(1.12, 5.35, 0.02), el=(1.86, 4.30, -0.10), wr=(1.96, 3.30, -0.92), neck=5.66, head=6.42, hr=0.48, st=0.44, chest=(0.74, 0.50), waist=(0.44, 0.34), thigh=0.32)
+    m.glow |= {"white"}
+    m.solid |= {"brass", "brass2"}
+    F = m.F
+    T = lambda g, **o: m.add("Torso", g, gear=True, **o)  # noqa: E731
+    # the gown: narrow, floor-long, a white line down the front with a mark at every inch
+    T(lathe("cloth", [(0.16, 1.42), (0.28, 1.48), (1.10, 1.12), (2.20, 0.80), (3.30, 0.58), (4.00, 0.62), (4.90, 0.84), (5.40, 0.62)], n=14, sz=0.82, box=1.0))
+    T(lathe("brass", [(0.06, 1.38), (0.16, 1.54), (0.40, 1.46)], n=14, sz=0.82, box=0.4))
+    T(plate("paper", [(-0.13, 0.30), (0.13, 0.30), (0.10, 4.80), (-0.10, 4.80)], (0, 0, -0.94), (1, 0, 0), unit(A((0, 1, 0.09))), 0.05, 0.02, box=0.5))
+    T(ticks_("ink", (-0.12, 0.6, -1.20), (-0.09, 4.4, -0.72), (1, 0, 0), 22, 0.10, 0.20, lift=0.06))
+    for s in (1, -1):
+        T(plate("cloth2", [(0.12 * s, 5.30), (0.62 * s, 5.24), (0.44 * s, 3.9), (0.16 * s, 3.3)], (0, 0, -0.72), (1, 0, 0), (0, 1, 0.05), 0.06, 0.03, edge="brass2", edge_w=0.05, box=0.3))
+        # (a clerk's black sleeves, with brass garters, and shoulders like two inkwells)
+        T(lathe("brass2", [(-0.28, 0.46), (-0.18, 0.60), (0.16, 0.58), (0.30, 0.34), (0.42, 0.36)], n=12, box=0.6).turn(rotm("z", -s * 24)).move(s * 1.20, 5.52, 0.02))
+        T(disc_("ink", (s * 1.36, 5.90, 0.02), 0.30, 0.10, 10))
+    m.pair("Arm", limb("cloth", [F["sh"], lerp(F["sh"], F["el"], 0.5), F["el"]], [0.34, 0.32, 0.27], n=9, box=0.9) + ring("brass", lerp(F["sh"], F["el"], 0.66), 0.36, 0.06, n=12, axis=unit(F["el"] - F["sh"]), box=0.1), gear=True)
+    m.pair("Fore", limb("paper", [F["el"], F["wr"]], [0.24, 0.30], n=9, box=0.9, cap=(0.3, 0.05)) + limb("cloth", [F["el"], lerp(F["el"], F["wr"], 0.45)], [0.30, 0.34], n=9, box=0.3) + ring("brass", F["wr"], 0.31, 0.05, n=12, axis=unit(F["wr"] - F["el"]), box=0.1), gear=True)
+    # the head: long, bent forward, a visor like a bank clerk's, one lit slit under it
+    c = A((0, 6.44, -0.10))
+    m.add("Head", lathe("paper", [(-0.66, 0.10), (-0.50, 0.32), (-0.05, 0.50), (0.36, 0.54), (0.66, 0.40), (0.80, 0.10)], n=12, sz=1.06, box=1.0).move(c), gear=True)
+    m.add("Head", block("ink", c + A((0, -0.02, -0.48)), (0.80, 0.24, 0.16), 0.04, box=0.3) + block("glow", c + A((0, -0.02, -0.56)), (0.58, 0.11, 0.08), 0.02, box=0.6), gear=True)
+    m.add("Head", lathe("brass", [(0.22, 0.60), (0.36, 0.60), (0.40, 0.55)], n=14, sz=1.06, box=0.5).move(c), gear=True)
+    m.add("Head", plate("cloth2", [(-0.58, 0.0), (0.58, 0.0), (0.74, 0.52), (0.40, 0.88), (-0.40, 0.88), (-0.74, 0.52)], c + A((0, 0.42, -0.34)), (1, 0, 0), unit(A((0, -0.05, -1))), 0.06, 0.03, edge="brass", edge_w=0.06, box=0.6), gear=True)
+    for s in (1, -1):
+        m.add("Head", limb("brass2", [c + A((s * 0.50, 0.1, 0.1)), c + A((s * 0.66, 0.62, 0.2)), c + A((s * 0.46, 1.10, 0.36))], [0.05, 0.05, 0.02], n=5, box=0.2), gear=True)
+    # (the till roll: out of its mouth, over the chest, along the floor)
+    roll = [(0, 5.98, -0.60), (0, 5.30, -1.02), (0, 4.20, -1.12), (0, 3.00, -1.20), (0, 1.70, -1.46), (0, 0.55, -1.86), (0, 0.16, -2.50), (0.2, 0.12, -3.20)]
+    for a, b in zip(roll, roll[1:]):
+        a, b = A(a), A(b)
+        T(block("white", (a + b) / 2, (0.62, float(np.linalg.norm(b - a)) * 1.06, 0.06), 0.0, basis(unit(b - a), x=(1, 0, 0)), box=0.7))
+        for i in range(3):
+            T(block("ink", lerp(a, b, 0.2 + 0.3 * i) + A((-0.05 + 0.05 * i, 0, -0.05)), (0.40 - 0.08 * i, 0.05, 0.03), 0, basis(unit(b - a), x=(1, 0, 0)), box=0))
+    # the belt: seals, and a stamp hung on a chain
+    T(band("brass", (0, 3.42, 0), 0.60, 0.50, 0.22, 0.06, n=12, box=0.4))
+    for x in (-0.42, 0.42):
+        T(disc_("cloth2", (x, 3.08, -0.60), 0.20, 0.10, 9, (0, 0, 1), "brass2"))
+    # THE LEDGER on its back: a brass spine, two leaves
+    by = 5.1
+    T(limb("brass2", [(0, 1.9, 0.92), (0, 8.7, 1.20)], [0.24, 0.20], n=8, box=0.8))
+    for y in (2.6, 4.2, 5.8, 7.4):
+        T(ring("brass", (0, y, 0.96 + y * 0.03), 0.27, 0.06, n=10, box=0))
+    for s, S in ((1, "R"), (-1, "L")):
+        J = "Leaf" + S
+        m.joint(J, "Torso", (s * 0.22, by, 1.06))
+        R = rotm("y", s * 20)
+        L_ = lambda g, **o: m.add(J, g.turn(R).move(s * 0.22, by, 1.06), gear=True, **o)  # noqa: E731
+        w_, h_ = 4.3, 3.55
+        L_(block("cloth2", (s * (w_ / 2 + 0.06), 0, 0.17), (w_ + 0.12, h_ * 2 + 0.3, 0.16), 0.05, box=1.0))
+        L_(block("paper", (s * w_ / 2, 0, -0.03), (w_ - 0.12, h_ * 2, 0.24), 0.05, box=1.0))
+        L_(block("paper2", (s * (w_ / 2 - 0.12), 0.0, -0.19), (w_ - 0.5, h_ * 2 - 0.3, 0.08), 0.02, box=0.3))
+        for i in range(11):
+            long_ = w_ - 1.0 - 0.45 * ((i * 3) % 4)
+            L_(block("ink", (s * (0.42 + long_ / 2), 2.95 - 0.58 * i, -0.25), (long_, 0.10, 0.04), 0, box=0.1))
+        for y in (1, -1):
+            L_(hull("brass", [A((s * (w_ + 0.16), y * (h_ + 0.18), z)) for z in (0.28, 0.0)] + [A((s * (w_ - 0.75), y * (h_ + 0.18), z)) for z in (0.28, 0.0)] + [A((s * (w_ + 0.16), y * (h_ - 0.75), z)) for z in (0.28, 0.0)], box=0.4))
+        # (a red ribbon out of the foot of it)
+        L_(plate("cloth2", [(-0.12, 0), (0.12, 0), (0.12, -1.5), (0.0, -1.25), (-0.12, -1.5)], (s * 1.1, -h_, -0.05), (1, 0, 0), UP, 0.05, 0.02, box=0.2))
+    # the pen: a lance of brass with a split nib and a tall white feather
+    def pen():
+        g = limb("brass2", [(0, -1.9, 0), (0, 3.4, 0)], 0.10, n=7, box=0.8) + ring("brass", (0, 0.5, 0), 0.14, 0.05, n=8, box=0) + ring("brass", (0, -0.5, 0), 0.14, 0.05, n=8, box=0)
+        g = g + spike("brass", (0, -1.8, 0), (0, -2.95, 0), 0.26, n=4, flat=0.45, box=0.5) + block("ink", (0, -2.4, -0.10), (0.05, 0.8, 0.08), 0, box=0)
+        g = g + plate("white", [(-0.06, 1.3), (0.36, 2.0), (0.54, 3.0), (0.36, 4.2), (0.02, 5.2), (-0.32, 4.0), (-0.44, 2.8), (-0.28, 1.9)], (0, 0, 0), (1, 0, 0), UP, 0.06, 0.03, box=0.8)
+        return g
+    m.add("ForeR", pen().turn(rotm("x", 12) @ rotm("z", 8)).move(F["grip"]), gear=True)
+    m.add("ForeL", pen().turn(rotm("x", 12) @ rotm("z", -8)).move(F["grip"] * A((-1, 1, 1))), gear=True, phase=2)
+    # badly hurt: ink runs, and what is behind the pages shows
+    cracks(m, "Torso", "glow", 5, 1.0, 0.06, FRONT, 9)
+    return m

@@ -18,4 +18,18 @@ return {
 		},
 		barks = { start = { "*the beam swings, and stops*" }, hurt = { "*a chain sings*" }, phase = { "*every number in the room changes*" } },
 	},
+	measure_auditor = {
+		name = "The Auditor", title = "It has you in writing", enemy = "gate_s", rank = 6, own = "auditor",
+		hp = 3300, coins = 5, base = 82, coinPower = 14, temper = "cunning",
+		cause = "Written off by the Auditor",
+		moves = {
+			{ id = "struck_out", name = "Struck Out", text = "draws one long line through the whole room, and you're on it", power = 60, weight = 10, heavy = true },
+			{ id = "fine_print", name = "The Small Print", text = "writes the floor full, line under line", power = 36, weight = 6, target = "all", status = "tremor" },
+		},
+		phases = {
+			{ at = 0.5, line = "It takes a second pen out of the spine of its book.", base = 8, power = 8 },
+			{ at = 0.1, line = "It turns back to the first page, and starts to read you out loud.", base = 10, power = 10 },
+		},
+		barks = { start = { "*a pen scratches*" }, hurt = { "*a page tears*" }, phase = { "*every page in the room turns over*" } },
+	},
 }

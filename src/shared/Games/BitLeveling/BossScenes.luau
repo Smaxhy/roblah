@@ -293,6 +293,7 @@ end
 
 -- ── the Measure's own (Bosses_Measure.luau; the story: MeasureArc.luau) ──
 BossScenes.bosses.measure_weigher = { kind = "measure_weigher", tall = 47, scale = 2.3, rank = 6, theme = "examhall", entrance = "stand", dais = 1.2 }
+BossScenes.bosses.measure_auditor = { kind = "measure_auditor", tall = 44, scale = 2.2, rank = 6, theme = "ledgerhall", entrance = "stand", dais = 1.2 }
 
 -- a boss nobody wrote a scene for (a new one added to Bosses.luau): its Gate's rank from its
 -- title, an everyday cavern, a monster of that rank

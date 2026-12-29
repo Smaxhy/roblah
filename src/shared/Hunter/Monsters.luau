@@ -493,6 +493,7 @@ R("measure_clerk", "measure", 6, "caster", "caster", "Clerk of the Measure", { s
 R("measure_weight", "measure", 6, "brute", "brute", "Weight of the Measure", { s = 1.9, sp = { "slam", "stomp" }, atk = "slam", gait = "stomp", b = { build = "hulking", big = true, weapon = "none" } })
 R("measure_rod", "measure", 6, "archer", "ranged", "Rod of the Measure", { s = 1.7, c = rgb(238, 234, 222), a = rgb(190, 146, 72), sp = { "javelin", "leap" }, basic = "javelin", atk = "lunge", b = { build = "slender", weapon = "spear", metal = rgb(238, 234, 222) } })
 R("measure_weigher", "measure", 6, "leader", "brute", "The Weigher", { s = 2.6, sp = {}, atk = "slam", gait = "stomp", speed = 12, b = { build = "giant", big = true, weapon = "none", cape = rgb(232, 226, 210) } })
+R("measure_auditor", "measure", 6, "leader", "caster", "The Auditor", { s = 2.4, sp = {}, atk = "cast", speed = 13, b = { build = "slender", big = true, weapon = "none", head = "helm", outfit = "robe", cloth = rgb(54, 50, 60), cape = rgb(104, 36, 40) } })
 
 -- ── the table every other module reads ─────────────────────────────────────────
 local AGGRO = { flier = 110, ranged = 100, caster = 100, swarm = 95, leader = 95 }

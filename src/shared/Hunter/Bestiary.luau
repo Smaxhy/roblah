@@ -601,6 +601,7 @@ Bestiary.KINDS = {
 	measure_weight = { text = "A brass weight that walks. The number on it is how much it weighs, and it isn't small." },
 	measure_rod = { text = "A ruler as tall as a door. The end it points at you is the end with the nought on it." },
 	measure_weigher = { text = "A body with a beam for shoulders and a pan on each hand. It has never once been wrong." },
+	measure_auditor = { text = "It keeps the book everybody is in. Do a thing twice in front of it and it has you." },
 	-- minotaurs
 	minotaur_raider = { text = "A young minotaur with an axe and a charge." },
 	minotaur = { text = "The minotaur: a greataxe, a charge, a slam." },

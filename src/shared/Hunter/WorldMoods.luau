@@ -325,6 +325,8 @@ local THEMES: { [string]: any } = {
 	firstgate = D(rgb(118, 126, 154), rgb(104, 148, 206), 0.18, rgb(248, 252, 255), 0.09, 0.14),
 	-- a story's own: the exam centre, folded (server/HunterLive/Measure/ExamHall)
 	examhall = D(rgb(104, 104, 116), rgb(92, 92, 108), 0.17, rgb(252, 250, 246), 0.12, 0.06),
+	-- (and where it keeps everybody it has read: server/HunterLive/Measure/LedgerHall)
+	ledgerhall = D(rgb(112, 98, 92), rgb(116, 78, 58), 0.18, rgb(255, 247, 234), 0.12, 0.08),
 }
 WorldMoods.THEMES = THEMES
 -- (a Red Gate, a Double Dungeon's stone halls)

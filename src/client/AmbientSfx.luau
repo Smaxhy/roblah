@@ -164,7 +164,7 @@ local SETS: { [string]: any } = {
 AmbientSfx.SETS = SETS
 -- every DungeonTypes id onto a set (an id it doesn't know: a cave)
 local THEME: { [string]: string } = {
-	cavern = "cave", mine = "mine", nest = "nest", fort = "keep", crypt = "crypt", ruin = "hall", examhall = "hall", grove = "wild",
+	cavern = "cave", mine = "mine", nest = "nest", fort = "keep", crypt = "crypt", ruin = "hall", examhall = "hall", ledgerhall = "hall", grove = "wild",
 	ice = "frost", forge = "forge", hive = "hive", throne = "lair", snowfield = "frost", ridge = "peak", lair = "lair",
 	street = "ruins", toybox = "dream", slime = "swamp", market = "ruins", mushroom = "wild", den = "lair",
 	subway = "tunnel", graveyard = "crypt", bog = "swamp", coral = "deep", bamboo = "wild", thornmaze = "wild",

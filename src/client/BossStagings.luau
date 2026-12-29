@@ -1893,6 +1893,10 @@ do
 	if measure then
 		(require(measure :: any) :: any).stagings(S, { grade = grade, show = show })
 	end
+	local debt = script.Parent:FindFirstChild("DebtScenes")
+	if debt then
+		(require(debt :: any) :: any).stagings(S, { grade = grade, show = show })
+	end
 end
 
 return S
