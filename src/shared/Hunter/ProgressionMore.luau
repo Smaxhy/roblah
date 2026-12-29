@@ -3,8 +3,8 @@
 	Hunter/Progression calls ProgressionMore.extend once its constellations are built, and this
 	adds, for each class (Hunter/Subclasses):
 
-	  - the third subclass's keystone ("<prefix>_spec_3"), beside the first star like the owner's
-	    two ("_spec_1", "_spec_2"), and the subclass id on all three (node.sub)
+	  - the keystones of the subclasses past the owner's two ("<prefix>_spec_3" and on), beside the first
+	    star like those ("_spec_1", "_spec_2"), and the subclass id on every one (node.sub)
 	  - each subclass's own TREE, on a board of its own past the constellation's far end:
 	      THREE BRANCHES of five stars (one attack, one defence, one movement), each ending in
 	      a keystone. Ids "<prefix>_s<k>b<i>" (the branch it always had), "..c<i>", "..d<i>".
@@ -93,9 +93,8 @@ function ProgressionMore.extend(P: any, addLink: (any, any) -> ())
 		reach = math.max(reach, math.sqrt(n.x * n.x + n.y * n.y))
 	end
 	local COL, ROW = 3.4, 1.8 -- between a board's columns, between its rows
-	local GAP = 12 -- between the three boards of a class
+	local GAP = 12 -- between the boards of a class
 	local BOARD_W, BOARD_H = COL * 2, ROW * 5 + 3 * (ROW * 2 + 2)
-	local BOX_W = GAP * 2 + BOARD_W
 	local BRANCH_LETTER = { "b", "c", "d" }
 	local RC = reach + 5
 
@@ -104,6 +103,7 @@ function ProgressionMore.extend(P: any, addLink: (any, any) -> ())
 		local subs = Sub.byClass[class]
 		if tree and subs then
 			local root = P.nodes[tree.root]
+			local BOX_W = GAP * (#subs - 1) + BOARD_W
 			-- the class's box: past the far end of its constellation, upright, growing up
 			local a = math.rad(tree.angle or 90)
 			local ca, sa = math.cos(a), math.sin(a)
@@ -113,7 +113,7 @@ function ProgressionMore.extend(P: any, addLink: (any, any) -> ())
 			local bottom = if sa >= 0 then py else py - BOARD_H
 			tree.boards = {}
 			for k, s in subs do
-				-- the keystone: the owner's (named here), or the third one, made like theirs
+				-- the keystone: the owner's (named here), or one made like theirs
 				local ks = P.nodes[s.node]
 				if not ks then
 					local best, bx, by = -1, root.x, root.y + 4

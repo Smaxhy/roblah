@@ -2205,8 +2205,8 @@ function Dungeon.install(L: any)
 					end
 				end
 			end
-			-- (and on the raid's NPC party standing in it: server/HunterLive/Allies)
-			for _, r in inst.allies or {} do
+			-- (and on the raid's NPC party standing in it: server/HunterLive/Allies; and on the raised)
+			for _, r in Npcs.beside(inst) do
 				local rr = r.model and r.model.Parent and r.model.PrimaryPart
 				if rr and r.hum.Health > 0 and not r.knocked and insideTele(shape, at, opts, rr.Position) and Npcs.hurtAlly
 				and not (opts.cover and BossMind and BossMind.covered(opts.from or at, rr.Position, opts.cover)) and not (opts.struck and opts.struck[r]) then
@@ -2552,7 +2552,7 @@ function Dungeon.install(L: any)
 					table.insert(fighters, { key = p, pos = pr.Position, share = ph.Health / math.max(1, ph.MaxHealth), class = p.Character:GetAttribute("Class"), dist = (pr.Position - here0).Magnitude, alone = alone })
 				end
 			end
-			for _, r in inst.allies or {} do
+			for _, r in Npcs.beside(inst, true) do
 				local rr = rootOfT(r)
 				if rr and r.hum.Health > 0 and not r.knocked then
 					table.insert(fighters, { key = r, pos = rr.Position, share = r.hum.Health / math.max(1, r.hum.MaxHealth), class = r.class, dist = (rr.Position - here0).Magnitude, ally = true })

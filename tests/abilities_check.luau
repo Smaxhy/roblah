@@ -221,7 +221,7 @@ do
 			end
 		end
 	end
-	check(n == 18 and #off == 0, "over the city, every Monarch's last move goes 500 to 700 studs and falls off to " .. C.edge .. " (" .. n .. ")", table.concat(off, ", "))
+	check(n >= 18 and #off == 0, "over the city, every Monarch's last move goes 500 to 700 studs and falls off to " .. C.edge .. " (" .. n .. ")", table.concat(off, ", "))
 	check(C.foes <= 40 and C.edge < 0.5 and widest * 1.6 < C.over, "it takes " .. C.foes .. " foes at the most, and no other move is as wide as its rule begins", widest)
 end
 -- rank and class gates

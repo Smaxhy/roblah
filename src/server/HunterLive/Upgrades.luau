@@ -645,6 +645,26 @@ function Upgrades.install(L: any): any
 		end
 		return F.press(player, session)
 	end
+	-- a Gravecaller's dead (server/HunterLive/Risen): raise what fell here, and who comes along
+	function handlers.hwRaise(player)
+		local Rn = U.risen and U.risen()
+		if not Rn then
+			return { ok = false }
+		end
+		local n = Rn.raise(player)
+		return { ok = n > 0, n = n }
+	end
+	function handlers.hwRisen(player, _session, payload)
+		local Rn = U.risen and U.risen()
+		if not Rn or type(payload) ~= "table" then
+			return { ok = false, error = "Use it in the city or a Gate." }
+		end
+		if payload.op == nil then
+			local v = Rn.view(player)
+			return { ok = v ~= nil, graves = v, error = if v then nil else "Only a Gravecaller can do that." }
+		end
+		return Rn.choose(player, payload.op, payload.id)
+	end
 
 	-- the constellation's own handlers (server/HunterLive/Progress), with the ladder after each:
 	-- a subclass is chosen only after the Hunter licence; a change can make the trial ready

@@ -11,9 +11,13 @@
 		Steady.body(model)   server, once, when a player's body is made
 		Steady.states(hum)   whoever moves it: the player's own computer; the server for its own
 		Steady.push(root)    where to push a body from so that it isn't turned: its centre of mass
+		Steady.groups()      the two collision groups: the posed body's (it bumps into nothing) and SOLID,
+		                     the box that stands on the ground (what a Gravecaller raised passes through
+		                     that one: server/HunterLive/Risen)
 ]]
 local Steady = {}
 Steady.GROUP = "HunterBody"
+Steady.SOLID = "HunterSolid"
 Steady.BOX = Vector3.new(1.9, 2, 1)
 Steady.OFF = { "FallingDown", "Ragdoll", "Climbing" }
 
@@ -25,10 +29,13 @@ local function group(): boolean
 			P:RegisterCollisionGroup(Steady.GROUP)
 			P:CollisionGroupSetCollidable(Steady.GROUP, "Default", false)
 			P:CollisionGroupSetCollidable(Steady.GROUP, Steady.GROUP, false)
+			P:RegisterCollisionGroup(Steady.SOLID)
+			P:CollisionGroupSetCollidable(Steady.GROUP, Steady.SOLID, false)
 		end)
 	end
 	return made == true
 end
+Steady.groups = group
 
 function Steady.body(model: any): BasePart?
 	local root = model and model:FindFirstChild("HumanoidRootPart")
@@ -48,6 +55,7 @@ function Steady.body(model: any): BasePart?
 	weld.Part0, weld.Part1 = root, box
 	weld.Parent = box
 	box.CanCollide = true
+	box.CollisionGroup = Steady.SOLID
 	box.Parent = model
 	for _, name in { "Torso", "Head" } do
 		local p = model:FindFirstChild(name)

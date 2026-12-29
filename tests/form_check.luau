@@ -288,7 +288,7 @@ if want(4) then
 		table.insert(ids, id)
 	end
 	table.sort(ids)
-	check(#ids == 18, "all eighteen have an ultimate only the form has", #ids)
+	check(#ids == #Subs.list, "every Monarch has an ultimate only the form has", #ids)
 	for _, id in ids do
 		if process.args[2] and process.args[2] ~= "all" and process.args[2] ~= id then
 			continue
@@ -644,7 +644,7 @@ if want(9) then
 		n += 1
 		check(City.PERKS[c.perk] ~= nil and #c.say >= 2, id .. " has words and a perk")
 	end
-	check(n == 18, "all eighteen", n)
+	check(n == #Subs.list, "every Monarch", n)
 	local c = Npcs.civilians[1]
 	check(c ~= nil, "somebody lives here")
 	local function stand(at: any)
@@ -763,7 +763,7 @@ print("11. no rung of the ladder is slower than the one under it (no form)")
 if want(11) then
 	-- the same boss, the same hands, no form: an upgrade that makes them slower is none
 	local ONLY, FROM, TIMES = process.args[2], tonumber(process.args[3]) or 0, tonumber(process.args[4]) or 3
-	-- ("subs": all eighteen paths, not one a class, from S+, since an S-rank has none; or one path's name)
+	-- ("subs": all paths, not one a class, from S+, since an S-rank has none; or one path's name)
 	local paths: { { string } } = {}
 	for _, class in CLASSES do
 		if ONLY == "subs" then

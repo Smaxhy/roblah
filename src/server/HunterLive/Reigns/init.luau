@@ -27,7 +27,7 @@ local Reigns = {}
 
 local STEP = 0.25
 local FILES = { edges = "Edges", bloom = "Bloom", winter = "Winter", furnace = "Furnace", bastion = "Bastion", veil = "Veil", storm = "Storm", mountain = "Mountain", horizon = "Horizon", wilds = "Wilds", dawn = "Dawn", host = "Host",
-	anvil = "Anvil", codex = "Codex", venoms = "Venoms", tide = "Tide", sky = "Sky", choir = "Choir" }
+	anvil = "Anvil", codex = "Codex", venoms = "Venoms", tide = "Tide", sky = "Sky", choir = "Choir", grave = "Grave" }
 
 function Reigns.install(PW: any, H: any, L: any): any
 	local P = H.plays or PW.plays
@@ -504,6 +504,17 @@ function Reigns.install(PW: any, H: any, L: any): any
 	function P.clear(player: any)
 		clear(player)
 		drop(player)
+	end
+	-- (whoever a Gravecaller raised: theirs from the day they are one, the crown only adds to it)
+	do
+		local ok, U = pcall(function()
+			return (require(script.Parent:WaitForChild("Risen")) :: any).install(PW, H, L, T, R)
+		end)
+		if ok then
+			PW.risen, T.risen, H.risen = U, U, U
+		else
+			warn("[Reigns] the raised: " .. tostring(U))
+		end
 	end
 	-- (Z, and all it changes: server/HunterLive/Forms)
 	local ok, F = pcall(function()

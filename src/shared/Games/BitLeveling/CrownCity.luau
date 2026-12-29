@@ -62,6 +62,8 @@ C.byId = {
 		{ name = "Watch the coast from here", desc = "One arrow for a boat nobody else can see.", icon = "act.bow", result = { agility = { 1, 3 }, luck = 1, charisma = { 1, 2 } }, log = "You saw the boat go under from forty kilometers away, and your line reached it in time." }),
 	host = one({ "One of your knights helped me carry my shopping.", "Is that beast friendly?" }, "hands",
 		{ name = "Lend the city your army", desc = "Your knights dig, carry and sweep all day.", icon = "act.flag", result = { charisma = { 2, 4 }, strength = 1 }, log = "Your host rebuilt a broken street in one day and asked for nothing." }),
+	grave = one({ "My grandfather says hello. He says you're very polite.", "That thing behind you waved at me." }, "mend",
+		{ name = "Tend the old cemetery", desc = "Forgotten stones, clean again by morning.", icon = "act.moon", result = { charisma = { 2, 4 }, intelligence = { 1, 2 } }, log = "You read out every name on the old hill, one by one, and by morning there were flowers on all of them." }),
 	bloom = one({ "There are flowers where you walked.", "My bad knee stopped hurting." }, "mend",
 		{ name = "Wake the burnt hills", desc = "A dead forest is green by evening.", icon = "act.tree", result = { vitality = { 3, 5 }, charisma = { 1, 3 } }, log = "You walked the burnt hills from end to end, and they were green behind you." }),
 	dawn = one({ "It got brighter. Did it get brighter?", "I feel better just standing here." }, "mend",

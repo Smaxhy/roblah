@@ -1,5 +1,5 @@
 --[[
-	THE EIGHTEEN MONARCHS' OUTFITS: one for each id in Hunter/Crowns, a rank above the S sets. Pure data.
+	THE MONARCHS' OUTFITS: one for each id in Hunter/Crowns, a rank above the S sets. Pure data.
 
 	Each has a crown, an armour and a back piece of its own (the options "mon_<id>" of HEADWEAR, ARMOR and
 	BACK), in the Monarch's own colours, over clothes from the wardrobe (look). They go on by themselves
@@ -8,7 +8,7 @@
 
 		CrownSets.rows[id] = { id, cls, short, title, name, desc, look, head, armor, back, helm? }
 		CrownSets.order                  their ids, by class
-		CrownSets.of(class) -> { row }   the three of a class
+		CrownSets.of(class) -> { row }   those of a class
 	Hunter/Looks adds them to its lists (Looks.crowned puts one over a look), Hunter/GarbSets their
 	recipes, Hunter/Unlocks who owns them. The recipes are GarbSets': { piece, paints, side = ? }.
 ]]
@@ -88,6 +88,11 @@ monarch("mage", "emberwright", "Furnace", "Monarch of the Crimson Furnace", "Soo
 	{ top = "sorcerer", topColor = "black", trim = "orange", bottom = "long_robe", bottomColor = "garnet", shoes = "curled", gloves = "long", armorColor = "gunmetal", backColor = "crimson" },
 	{ head = "h_mon_furnace", back = "s_mon_furnace",
 		armor = "a_gorget s_front_furnace s_phoenix_sh a_bracer_plate a_belt_ornate a_tasset_plate" })
+monarch("mage", "gravecaller", "Grave", "Monarch of the Restless Grave", "A gravedigger's long coat, a cage of ribs over it, and a lantern that never goes out.",
+	{ plate = "#d9cfb2", deep = "#10292b", trim = "#9fb8a6", metal = "#7c8a80", glow = "#3edeb0", cloth = "#1d3b3c", lining = "#2f6a62", bone = "#e6dcc0" },
+	{ top = "high_robe", topColor = "midnight", trim = "silver", bottom = "long_robe", bottomColor = "charcoal", shoes = "knee_boots", gloves = "long", armorColor = "gunmetal", backColor = "charcoal" },
+	{ head = "h_mon_grave", back = "s_mon_grave",
+		armor = "a_gorget s_front_grave s_rib_sh a_bracer_plate a_belt_ornate a_tasset_plate" })
 
 -- ── assassin ─────────────────────────────────────────────────────────────────
 monarch("assassin", "phantom", "Veil", "Monarch of the Silent Veil", "Eight long veils that move when there's no wind.",

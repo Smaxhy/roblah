@@ -179,6 +179,8 @@ Abilities.ELEMENTS = {
 	life = { name = "Life", core = { 110, 230, 120 }, glow = { 230, 255, 190 }, dark = { 60, 120, 50 } },
 	mana = { name = "Mana", core = { 90, 160, 255 }, glow = { 186, 224, 255 }, dark = { 30, 60, 160 } },
 	sound = { name = "Sound", core = { 200, 170, 255 }, glow = { 250, 240, 255 }, dark = { 90, 70, 150 } },
+	-- (the Gravecaller's own: the light of a grave lantern on old bone. No school teaches it)
+	grave = { name = "Grave", core = { 62, 222, 176 }, glow = { 226, 255, 240 }, dark = { 14, 58, 58 } },
 }
 
 -- an AWAKENED move's palette (mastery V: Hunter/Progression.evolved, its new mode). The same
@@ -198,6 +200,7 @@ Abilities.AWAKENED = {
 	life = { name = "Golden Bloom", core = { 255, 210, 80 }, glow = { 255, 250, 202 }, dark = { 150, 110, 20 } },
 	mana = { name = "Starlight", core = { 255, 110, 240 }, glow = { 255, 222, 255 }, dark = { 110, 20, 130 } },
 	sound = { name = "Bright Echo", core = { 80, 240, 255 }, glow = { 232, 255, 255 }, dark = { 20, 100, 140 } },
+	grave = { name = "Old Bone", core = { 240, 222, 176 }, glow = { 255, 250, 228 }, dark = { 96, 78, 48 } },
 }
 
 -- the magic schools: their element, and the four school spells (Skills.luau) that open their

@@ -2674,7 +2674,9 @@ function HunterLive.install(S)
 			-- (a guard on an NPC Hunter: a Tanker's dome, a Healer's ward, its own brace; a raid's
 			-- party member is knocked down, not killed: server/HunterLive/Allies)
 			local raw = m.def.dmg * (if (m.weakUntil or 0) > os.clock() then (m.weakMult or 1) else 1)
-			if AlliesMod then
+			if victim.risen then
+				Npcs.risen.struck(victim, raw, m)
+			elseif AlliesMod then
 				AlliesMod.hurt(victim, raw, m)
 			else
 				local g = if (victim.guardUntil or 0) > os.clock() then (victim.guardMult or 1) else 1
@@ -3347,7 +3349,13 @@ function HunterLive.install(S)
 			Npcs.reviveAllies = function(pos: Vector3, radius: number, share: number?): number
 				return mod.reviveNear(pos, radius, share)
 			end
-			Npcs.hurtAlly = mod.hurt
+			Npcs.hurtAlly = function(r: any, amount: number, by: any?): any
+				-- (one a Gravecaller raised is no Hunter: server/HunterLive/Risen)
+				if r.risen then
+					return Npcs.risen.struck(r, amount, by)
+				end
+				return mod.hurt(r, amount, by)
+			end
 			Npcs.loses = mod.lose
 			Npcs.jointAlly = mod.joint
 			Npcs.dressAlly = mod.dress
@@ -3516,6 +3524,9 @@ function HunterLive.install(S)
 			end,
 			arena = function(): any
 				return Ar
+			end,
+			prog = function(): any
+				return Prog
 			end,
 		})
 	end

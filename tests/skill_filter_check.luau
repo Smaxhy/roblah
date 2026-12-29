@@ -429,7 +429,7 @@ do
 			end
 		end
 	end
-	check(#bad == 0 and count == 18, string.format("all %d subclass trees: %d stars each (they were 18), three branches of five with a keystone, three tiers with a crown, every star reachable", count, Sub.TREE_SIZE), some(bad))
+	check(#bad == 0 and count == #Sub.list, string.format("all %d subclass trees: %d stars each (they were 18), three branches of five with a keystone, three tiers with a crown, every star reachable", count, Sub.TREE_SIZE), some(bad))
 
 	-- what is drawn for whom
 	local strays = {}
@@ -520,7 +520,7 @@ do
 			end
 		end
 	end
-	check(#bad == 0, "the choice previews the class's three subclasses: first moves, three branches, what comes later", some(bad))
+	check(#bad == 0, "the choice previews the class's subclasses: first moves, three branches, what comes later", some(bad))
 	local types = { attack = 0, defence = 0, movement = 0, ultimate = 0 }
 	local odd = {}
 	for _, ab in Abilities.list do

@@ -1,7 +1,7 @@
 --[[
 	WHAT A Z MODE PUTS ON (client/FormSuit, client/FormAura; the owner: "z modes look very mediocre"):
 		lune run tests/form_suit_check [form,form,...]
-	  1. every class and every one of the eighteen Monarchs has a suit of its own in the pack, more of it at
+	  1. every class and every one of the Monarchs has a suit of its own in the pack, more of it at
 	     each upgrade, and no two alike in size
 	  2. on a real R6 body, at every rank: each piece sits on the limb it was drawn round, follows it when it
 	     swings, weighs nothing and touches nothing

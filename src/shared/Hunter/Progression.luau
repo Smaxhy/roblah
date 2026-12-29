@@ -982,6 +982,7 @@ end
 
 -- ── a player's record ──
 Progression.Powers = require(script.Parent:WaitForChild("GatePowers")) :: any
+Progression.Graves = require(script.Parent:WaitForChild("Graves")) :: any
 function Progression.newState(): any
 	return {
 		v = 1, xp = 0, shards = 0, alloc = {}, asc = {}, mastery = {}, titles = {}, title = nil, bonus = 0, stats = {}, seen = {}, up = {}, pts = {},
@@ -1090,6 +1091,9 @@ function Progression.clean(raw: any): any
 			s.seen[key] = true
 		end
 	end
+	-- (the great ones a Gravecaller keeps: Hunter/Graves, server/HunterLive/Risen)
+	local kept = Progression.Graves.clean(raw.graves)
+	s.graves = if #kept.list > 0 then kept else nil
 	return s
 end
 
@@ -1486,6 +1490,7 @@ local ELEMENT_WORDS = {
 	life = { "Verdant", "Evergreen", "Wildgrown", "Blooming", "Deep-Rooted" },
 	mana = { "Astral", "Runic", "Prismatic", "Resonant", "Arcane" },
 	sound = { "Resounding", "Thunderous", "Harmonic", "Echoing", "Pealing" },
+	grave = { "Restless", "Unburied", "Sleepless", "Lantern-lit", "Barrow" },
 }
 local SHAPE_WORDS = {
 	projectile = { "True", "Seeking" }, volley = { "Tenfold", "Hailing" }, wave = { "Far-Reaching", "Rending" }, lance = { "Unerring", "Piercing" },
