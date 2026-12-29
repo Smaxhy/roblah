@@ -142,8 +142,12 @@ Rig.run("measure_end_after_check", { maxSeconds = 20000, hunters = { { "Kai", 75
 			if not ev then
 				return out
 			end
+			for i, w in { kai, mira } do
+				t.put(w.p, ev.home + V.new(if i == 1 then 30 else -30, 4, 0))
+			end
 			t.wait(2)
-			I.jump("stage1")
+			I.jump("arrival")
+			t.wait(2)
 			for _ = 1, 80 do
 				if ev.hum or ev.dead then
 					break
@@ -153,11 +157,11 @@ Rig.run("measure_end_after_check", { maxSeconds = 20000, hunters = { { "Kai", 75
 			out.hp = ev.hum and ev.hum.MaxHealth
 			out.kai, out.mira = kai.p:GetAttribute("KingGreets"), mira.p:GetAttribute("KingGreets")
 			for _, w in { kai, mira } do
-				ev.tally:dealt(w.p, 50000, true)
+				ev.tally:dealt(w.p, ev.tally:row(w.p).second * 40, true) -- (forty seconds of blows, each)
 			end
 			I.jump("ending")
-			for _ = 1, 60 do
-				if ev.paid then
+			for _ = 1, 120 do
+				if ev.paid and next(ev.paid) then
 					break
 				end
 				t.wait(0.5)
