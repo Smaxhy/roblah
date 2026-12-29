@@ -2530,7 +2530,7 @@ local STATES = {
 			layer.DisplayOrder = 40
 			layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 			layer.Parent = h.gui
-			h.ui("LadderPanel").open(layer, { call = function() end, view = {
+			h.ui("LadderPanel").open(layer, { call = function() end, onTree = function() end, view = {
 				beast = { name = "Saber Cat", great = false, first = "Saber Cat", greatName = "Crested Tiger", level = 250 },
 				class = "fighter", title = "Blade Master", tier = 1, stored = 1, cap = 2, next = 2, nextMark = "SS+", total = 24, missing = 15, needLevel = 250, level = 118, licensed = true, why = "Learn every skill of your subclass first.",
 				capWhy = "An A-rank Hunter can take two. Rank up for the third.", sub = "blademaster", subName = "Blade Master", titles = { "Blade Master", "Sword Saint", "Monarch of the Edge" },
@@ -5719,7 +5719,7 @@ local STATES = {
 			layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 			layer.Parent = h.gui
 			h.ui("LadderPanel").open(layer, { call = function() end, view = {
-				class = "fighter", title = "Fighter", tier = 3, stored = 3, cap = 3, level = 180, licensed = true, max = 3,
+				class = "fighter", title = "Monarch of the Edge", tier = 3, stored = 3, cap = 3, level = 480, licensed = true, max = 3, sub = "blademaster", subName = "Blade Master", titles = { "Blade Master", "Sword Saint", "Monarch of the Edge" },
 				subclass = { id = "blade_master", name = "Blademaster", blurb = "Swords, and the air they leave behind." }, subs = {},
 				crownOutfit = { id = "blade_master", name = "Edge Monarch", on = true },
 				path = "blade_master", paths = { { id = "blade_master", name = "Edge Monarch", ultimate = "Nine Edge Heaven" }, { id = "iron_breaker", name = "Anvil Monarch", ultimate = "The Last Hammer" }, { id = "wildheart", name = "Wild Monarch", ultimate = "The Whole Pack" } },

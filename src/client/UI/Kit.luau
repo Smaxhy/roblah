@@ -2345,7 +2345,9 @@ function Kit.tiles(parent: Instance, order: number, items: { any }, cols: number
 	local grid = new("Frame", { Name = "Tiles", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, rows * (h + gap) - gap), LayoutOrder = order, ZIndex = z, Parent = parent })
 	for i, it in items do
 		local c, r = (i - 1) % n, (i - 1) // n
-		local card = new("Frame", { Name = "Tile_" .. i, BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Position = UDim2.new(c / n, math.floor(c * gap / n + 0.5), 0, r * (h + gap)), Size = UDim2.new(1 / n, -math.ceil(gap * (n - 1) / n), 0, h), ZIndex = z, Parent = grid }, { Kit.corner(8) })
+		-- (one alone in the last row takes all of it: there was a hole beside it)
+		local alone = i == #items and c == 0 and n > 1
+		local card = new("Frame", { Name = "Tile_" .. i, BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Position = UDim2.new(c / n, math.floor(c * gap / n + 0.5), 0, r * (h + gap)), Size = if alone then UDim2.new(1, 0, 0, h) else UDim2.new(1 / n, -math.ceil(gap * (n - 1) / n), 0, h), ZIndex = z, Parent = grid }, { Kit.corner(8) })
 		local mark = (require(script.Parent:WaitForChild("Emblem") :: any) :: any).make(it[1], 20, it[4] or C.sub)
 		mark.Position = UDim2.fromOffset(12, 13)
 		mark.Parent = card
