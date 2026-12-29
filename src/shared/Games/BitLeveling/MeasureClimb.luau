@@ -54,7 +54,7 @@ M.FLOORS = {
 		won = { { who = "Warden Seo", line = "There's a light on the next landing. A small one. Somebody's camped up there." } },
 	},
 	{
-		id = "measure_4_3", own = "twins", kind = "measure_long", scale = 3.4,
+		id = "measure_4_3", own = "twins", kind = "measure_long", scale = 2.2,
 		name = "Long and Short", line = "One rule, broken in two", trial = trial(1.65, 1.6, 6.0),
 		hall = {
 			name = "The Third Flight", goal = "lines", foes = 9, alive = 4, hp = 1, kind = "measure_rod",
@@ -67,7 +67,7 @@ M.FLOORS = {
 		won = { { who = "Warden Seo", line = "You broke it back in two. Good. Keep the halves apart." } },
 	},
 	{
-		id = "measure_4_4", own = "crown", kind = "measure_crown", scale = 3,
+		id = "measure_4_4", own = "crown", kind = "measure_crown", scale = 2.7,
 		name = "The Empty Crown", line = "There's nobody in it, and it looks like you", trial = trial(1.7, 1.65, 6.2),
 		hall = {
 			name = "The Fourth Flight", goal = "interest", foes = 6, alive = 5, hp = 1, kind = "measure_weight",
