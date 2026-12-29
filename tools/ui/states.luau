@@ -4219,11 +4219,25 @@ local STATES = {
 	},
 	{
 		name = "endings",
-		note = "Hunter News, the ENDINGS tab: fates found and hints.",
+		note = "Hunter News, the ENDINGS tab: three found (one of them twice), and how to get to the others.",
 		pack = "BitLeveling",
 		run = function(h)
+			local data = h.session().profile.Data
+			States.fatesBefore = data.fates
+			local some, n = {}, 0
+			for _, f in h.require(h.sharedRoot.Engine.HunterWorld).fatesOf(h.S.sim.pack) do
+				if f.canon ~= false and n < 3 then
+					n += 1
+					some[f.id] = if n == 1 then 2 else 1
+				end
+			end
+			data.fates = some
 			h.assert(h.pressText("ENDINGS"), "no ENDINGS tab")
 			h.wait(0.6)
+			h.assert(h.has("Endings1") and h.has("Endings2"), "no cards of endings")
+		end,
+		after = function(h)
+			h.session().profile.Data.fates = States.fatesBefore
 		end,
 	},
 	{
@@ -5198,12 +5212,12 @@ local STATES = {
 	},
 	{
 		name = "places-auction",
-		note = "MY PLACES, AUCTION: the Association's grand auction, this year's relic at its hammer price.",
+		note = "MY PLACES, AUCTION: the Association's grand auction, this year's relic and its gear, each with its picture and its price.",
 		pack = "BitLeveling",
 		run = function(h)
 			h.assert(h.press("Tab_auction"), "no AUCTION tab")
 			h.wait(0.5)
-			h.assert(h.findText("THIS YEAR'S RELIC") ~= nil, "no auction")
+			h.assert(h.findText("THIS YEAR'S RELIC") ~= nil and h.has("Lot"), "no auction")
 		end,
 		after = function(h)
 			pcall(function()
@@ -6565,7 +6579,7 @@ local STATES = {
 				return { ok = true, text = "It took two hours. Asha knows every short cut in the city. Nobody would learn that many who didn't have to." }
 			end
 			local talk = {
-				key = "main:ms_bus_2", name = "Asha", title = "The Stop At Hill Road",
+				key = "main:ms_bus_2", name = "Asha", title = "The Stop At Hill Road", face = { look = h.require(h.sharedRoot.Hunter.Looks).forPerson("street:asha", nil, { civilian = true, mixed = true }), age = 16 },
 				text = "Asha walks everywhere. 'The last bus came. We put our hands out. Somebody at the front said FULL, and it drove off. I could see in.' She holds up four fingers. 'I could count, you know. I was six.'",
 				choices = { { i = 1, label = "Walk home with Asha", hint = "Somebody will remember this" }, { i = 2, label = "Get on the bus. You've gone cold." } },
 			}
@@ -6602,7 +6616,7 @@ local STATES = {
 			T.show(overlay(h), function()
 				return { ok = true, text = "You say you're not hungry. There's a plate in front of you before you've finished saying it. You'll go in full." }
 			end, function() end, {
-				key = "home:4:1", name = "Mom, Minseo", title = "At home",
+				key = "home:4:1", name = "Mom, Minseo", title = "At home", face = { appearance = { person = { person = "home:minseo", civilian = true }, age = 47, form = "human" } },
 				text = "'Show me both hands.' You show her both hands. She counts the fingers anyway. 'It was in the paper,' she says. 'It didn't say your name. I rang everybody.' You're closer.",
 				choices = { { i = 1, label = "Eat with Mom", hint = "Your next Gate: blows hurt 4% less, healing does 5% more", go = true }, { i = 2, label = "Tell Mom how it really was", hint = "Closer, and it weighs less" }, { i = 3, label = "Just sit for a while" } },
 			})

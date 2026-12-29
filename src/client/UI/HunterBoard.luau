@@ -314,6 +314,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 	end
 	-- every fate a life can end in: found ones in full, locked ones as a hint
 	local fates: any = nil
+	local FATE_WORDS = { "Common", "Uncommon", "Rare", "Very rare", "One in a lifetime" } -- (as on a life's last page)
 	local STAR_COLORS = { Theme.rankColors[1], Theme.rankColors[2], Theme.rankColors[3], Theme.rankColors[4], Theme.rankTrim }
 	local function showEndings()
 		clear()
@@ -332,24 +333,24 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 		Kit.list(6).Parent = head
 		Kit.text({ Text = string.format("<b>%d</b> of %d endings found", fates.found, fates.total), FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.text, LayoutOrder = 1, Parent = head })
 		HunterUi.bar(head, { value = if fates.total > 0 then fates.found / fates.total else 0, color = C.accent, height = 6, order = 2 })
-		Kit.text({ Text = "Each new one is worth 1 Mana. Non-canon endings happen only on the world line where the Gates were kept.", FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 3, Parent = head })
-		for i, f in fates.list do
-			local found = f.count > 0
-			local color = STAR_COLORS[math.clamp(f.rarity or 1, 1, 5)]
-			local row = entry(body, i, if found then color else nil, function(slot)
-				local stars = HunterUi.stars(f.rarity or 1, 5, 12, if found then color else C.faint)
-				stars.Position = UDim2.fromOffset(0, 2)
-				stars.Parent = slot
-				if not f.canon then
-					local nc = pill(slot, "NON-CANON", C.strange, 2)
-					nc.Position = UDim2.fromOffset(0, 18)
-					nc.TextSize = 12
-					nc.Size = UDim2.fromOffset(0, 17)
-				end
-				return if f.canon then 70 else 90
-			end, if found then f.name .. (if f.count > 1 then string.format(" (x%d)", f.count) else "") else "???", if found then color:Lerp(Color3.new(1, 1, 1), 0.35) else C.faint, if found then f.desc else "Hint: " .. (f.hint or "keep living"), if found then C.sub else C.faint)
-			if not found then
-				row.BackgroundTransparency = 0.4
+		Kit.text({ Text = "Every life ends one way. A new ending gives 1 Mana.", FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 3, Parent = head })
+		-- the ones you have, then the ones to find: how rare, and how to get there. The last ones
+		-- need a world whose Gates stayed open
+		local have, find, other = {}, {}, {}
+		for _, f in fates.list do
+			local rare = math.clamp(f.rarity or 1, 1, 5)
+			local color = STAR_COLORS[rare]
+			if f.count > 0 then
+				table.insert(have, { id = f.id, title = f.name, line = f.desc, icon = "misc.star", tint = color, tag = { FATE_WORDS[rare], color }, facts = if f.count > 1 then { { "Lived " .. f.count .. " times" } } else nil })
+			else
+				local hint = string.gsub(tostring(f.hint or "Keep living."), "%s*%(Non%-canon%.?%)", "")
+				table.insert(if f.canon then find else other, { id = f.id, title = FATE_WORDS[rare] .. " ending", line = hint, icon = "misc.lock", tint = color, dim = true })
+			end
+		end
+		for i, g in { { "Yours", have, nil }, { "Still to find", find, tostring(#find) .. " left" }, { "In a world that kept its Gates", other, tostring(#other) .. " left" } } do
+			if #g[2] > 0 then
+				Kit.section(body, g[1], i * 2, g[3])
+				Kit.deals(body, i * 2 + 1, g[2], { name = "Endings" .. i, prefix = "Ending_", pic = 40 })
 			end
 		end
 	end

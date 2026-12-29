@@ -5,7 +5,7 @@
 		one place     its picture and address, GO THERE, trouble, who is waiting, and four parts:
 		              THIS YEAR (the one decision), PEOPLE, ON SHOW (set spots), BUILDING
 		              (upgrade, rooms, another home, sell)
-		AUCTION       the Association's grand auction: one relic a year, at its hammer price
+		AUCTION       the Association's grand auction: one relic a year, at its price
 	In-game won only. The server does every check (server/HunterEstate: as..., pl...); this only asks.
 		PlacesUI.open(gui, call, toast?, view?, at?)   at = { id, call? } | { buy = id, home = tier? }
 		PlacesUI.close()      (the dot on HOME: life.estate.waiting)
@@ -787,37 +787,42 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 	end
 
 	-- ── the auction ──
+	-- (a relic's sign: what it helps with, UI/Emblem)
+	local RELIC_ICON: { [string]: string } = { first_gate_crown = "act.trophy", kingmaker_seal = "act.medal", deep_heart = "act.heal", last_lantern = "act.star", skyglass_compass = "act.map", founders_ledger = "act.book", smith_king_hammer = "act.tool", sovereign_banner = "act.flag" }
 	local function auction()
-		note("Once a year the Association sells one relic from before the Gates. No bidding and no luck: pay the hammer price and it is yours. A new lot comes next year.")
-		local function lot(x: any, name: string, line: string, action: string, payload: any)
-			section(name, cash(x.price))
-			row({ name = "Lot", title = x.name, sub = x.gives })
-			if x.owned then
-				note("You own it.", C.good)
-				return
-			end
-			note(line)
-			if not x.ok then
-				note(if (view.age or 0) < 18 then "You have to be 18 to bid." else string.format("You have %s.", cash(view.money)), C.crimsonHi)
-			end
-			buttons({ { name = "Hammer", text = "Pay the hammer price", ok = x.ok == true, sound = "confirm", onClick = function()
-				act(action, payload)
-			end } })
+		note("One relic a year, and one piece of gear. No bidding: pay the price and it's yours.")
+		local kid = (view.age or 0) < 18
+		-- a lot as a card: its picture, what it does, its price, and why not when you can't
+		local function lot(x: any, heading: string, relic: boolean, action: string, payload: any)
+			section(heading, if relic then "Your family keeps it" else "Sold nowhere else")
+			local gap = (tonumber(x.price) or 0) - (tonumber(view.money) or 0)
+			local why = if x.owned or x.ok then nil elseif kid then "From age 18" elseif gap > 0 then "You need " .. cash(gap) .. " more" else nil
+			Kit.deals(body, order(), { {
+				id = x.id, title = x.name, line = x.gives, pic = 64, tint = C.gold,
+				gear = if relic then nil else x.id, icon = if relic then RELIC_ICON[x.id] or "act.star" else nil,
+				facts = { if x.owned then { "YOURS", C.good } else { cash(x.price), C.money } }, state = why, stateColor = C.crimsonHi, ring = if x.owned then C.good else nil,
+				buttons = if x.owned or why then nil else { { "Buy", function()
+					act(action, payload)
+				end, "primary", x.ok == true, "Hammer" } },
+			} }, { name = "Lot", prefix = "Lot_", pic = 64, cols = 1 })
 		end
 		local a = view.auction
 		if a then
-			lot(a, "This year's relic", "No upkeep, and your heir keeps it.", "asRelic", { id = a.id })
+			lot(a, "This year's relic", true, "asRelic", { id = a.id })
 			if a.gear then
-				lot(a.gear, "This year's equipment", "Sold nowhere else.", "asLot", nil)
+				lot(a.gear, "This year's gear", false, "asLot", nil)
 			end
 		end
 		section("Your relics")
 		if #(view.relics or {}) == 0 then
-			Kit.empty(body, "The relics you win go here. They stay in the family.", order(), if a and not a.owned then { see = "Hammer" } else "gate", "record")
+			Kit.empty(body, "The relics you buy go here. They stay in the family.", order(), if a and a.ok then { see = "Hammer" } else "gate", "record")
+			return
 		end
+		local mine = {}
 		for _, r in view.relics or {} do
-			row({ name = "Relic", title = r.name, sub = r.gives })
+			table.insert(mine, { id = r.id, title = r.name, line = r.gives, icon = RELIC_ICON[r.id] or "act.star", tint = C.gold })
 		end
+		Kit.deals(body, order(), mine, { name = "Relics", prefix = "Relic_", pic = 44 })
 	end
 
 	render = function()
