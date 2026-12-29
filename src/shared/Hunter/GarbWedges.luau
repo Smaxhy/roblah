@@ -46,11 +46,13 @@ local function rowOf(shape: string, rest: (() -> ())?): any
 	if pack == nil then
 		local ok, p = pcall(function() return (require :: any)(home) end)
 		pack = if ok and type(p) == "table" then p else {}
-		-- (and the second pack's: tools/avatar/garb_wedges.py more)
-		local ok2, more = pcall(function() return (require :: any)((home :: Instance):FindFirstChild("More")) end)
-		if ok2 and type(more) == "table" then
-			pack = table.clone(pack)
-			for name, page in more do pack[name] = page end
+		-- (and the second pack's and the carnival's: tools/avatar/garb_wedges.py more, carnival)
+		for _, beside in { "More", "Carnival" } do
+			local ok2, more = pcall(function() return (require :: any)((home :: Instance):FindFirstChild(beside)) end)
+			if ok2 and type(more) == "table" then
+				pack = table.clone(pack)
+				for name, page in more do pack[name] = page end
+			end
 		end
 	end
 	local n = pack[shape]

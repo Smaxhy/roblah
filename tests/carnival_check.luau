@@ -5,6 +5,9 @@
 	           Bestiary, and moves each of its joints in some pose
 	  attacks  all 56: each lands exactly in the shape its mark shows (people stood in it, on its edge and
 	           beside it), as long after the mark as it says, and can be drawn
+	  items    the six weapons and the four worn things: whose they are, how often they fall, their models
+	           with and without meshes, where they sit in the hand and on the body, what each does
+	(on the live server: tests/carnival_live_check)
 	Exit code 1 on any failure.
 ]]
 local roblox = require("@lune/roblox")
@@ -383,6 +386,177 @@ section("attacks", function()
 		end
 	end
 	check(#dark == 0, "every one has a look of its own", join(dark))
+end)
+
+section("items", function()
+	local Items = Loader.require(shared.Hunter.CarnivalItems)
+	local Weapons = Loader.require(shared.Hunter.Weapons)
+	local WeaponTraits = Loader.require(shared.Hunter.WeaponTraits)
+	local WeaponKit = Loader.require(shared.Hunter.WeaponKit)
+	local SolidKit = Loader.require(shared.Hunter.SolidKit)
+	local Accessories = Loader.require(shared.Hunter.Accessories)
+	local Wearables = Loader.require(shared.Hunter.Wearables)
+	local Garb = Loader.require(shared.Hunter.Garb)
+	local GarbWedges = Loader.require(shared.Hunter.GarbWedges)
+	local R6Rig = Loader.require(shared.Hunter.R6Rig)
+	local Looks = Loader.require(shared.Hunter.Looks)
+	-- whose they are
+	do
+		local doc = { paperfang = "stubbit", interval = "vesperlace", downbeat = "drub", antlerbow = "giltstride", pipeburst = "hushpipe", paradehook = "votive",
+			wr_borrowed_grin = "last_guest", wr_night_pin = "wickskate", wr_bellcrown = "tollbelly", wr_mothmantle = "selvage" }
+		local bad, n = {}, 0
+		for item, kind in doc do
+			n += 1
+			local d = Items.DROPS[kind]
+			if not d or d.item ~= item then
+				table.insert(bad, kind .. " does not carry " .. item)
+			elseif not (Weapons.byId[item] or Wearables.byId[item]) then
+				table.insert(bad, item .. " is no item of the game")
+			end
+		end
+		for kind in Items.DROPS do
+			n -= 1
+			if not Monsters.DEFS[kind] then
+				table.insert(bad, kind .. " is no creature")
+			end
+		end
+		check(#bad == 0 and n == 0, "ten creatures carry the ten things the pack gives them", join(bad))
+	end
+	-- how often: the shares themselves, by a die that walks through all of its places
+	do
+		local bad = {}
+		local rank = {}
+		for _, r in Kin.ROWS do
+			rank[r[1]] = r[3]
+		end
+		for kind, d in Items.DROPS do
+			for _, elite in { false, true } do
+				local got, turns = 0, 20000
+				for i = 1, turns do
+					if Items.roll(kind, function()
+						return (i - 0.5) / turns
+					end, elite) == d.item then
+						got += 1
+					end
+				end
+				local want = d.chance * (if elite then Items.BIG else 1)
+				if math.abs(got / turns - want) > 1e-3 then
+					table.insert(bad, string.format("%s: %.4f, not %.4f", kind, got / turns, want))
+				end
+			end
+			local big = kind == "tollbelly" or kind == "votive" or kind == "last_guest"
+			if d.chance > (if big then 0.12 else 0.015) or d.chance < 0.004 then
+				table.insert(bad, kind .. ": " .. d.chance .. " is not fair")
+			end
+			if not big and d.chance > 0.013 - 0.0008 * (rank[kind] or 1) + 0.001 then
+				table.insert(bad, kind .. ": too often for its rank")
+			end
+		end
+		check(#bad == 0 and Items.roll("orc", function()
+			return 0
+		end) == nil, "each falls as often as it says: about one kill in a hundred, one mid-boss in fifteen, one Guest in ten", join(bad))
+	end
+	-- the weapons
+	for _, row in Items.LIST do
+		local w = Weapons.byId[row.id]
+		local bad = {}
+		if w.name ~= row.name or w.family ~= row.family or not w.gate then
+			table.insert(bad, "the row")
+		end
+		local t = WeaponTraits.of(row.id)
+		if not t or t.id ~= Items.TRAIT_OF[row.id] or not w.named then
+			table.insert(bad, "no trait or no passive of its own")
+		end
+		if Weapons.sold(w) or w.price or Weapons.PLACE.carnival then
+			table.insert(bad, "a shop sells it, or it lies in a hoard")
+		end
+		local design = WeaponKit.of(w)
+		if not design or design ~= WeaponKit.design(row.id) then
+			table.insert(bad, "no model of its own")
+		end
+		-- in the hand; and as it's drawn where a place may not build meshes: never a few plain boxes
+		local rig = R6Rig.build(table.clone(Looks.DEFAULT), { weapon = { base = row.id, stars = 2, shiny = false }, npc = true, class = w.class, rank = 4 })
+		local pieces, near, solids, bare = {}, math.huge, 0, 0
+		for _, p in rig:GetDescendants() do
+			if p:IsA("BasePart") and p:GetAttribute("KitPiece") and string.find(p:GetAttribute("KitPiece"), row.id, 1, true) then
+				table.insert(pieces, p)
+				for _, side in { "Right Arm", "Left Arm" } do
+					local q = rig:FindFirstChild(side).CFrame:PointToObjectSpace(p.CFrame.Position) - V(0, -1, 0)
+					near = math.min(near, q.Magnitude)
+				end
+			end
+		end
+		local shapes = {}
+		for _, p in pieces do
+			local lead, known = SolidKit.arm(p, "full")
+			if lead then
+				for _, q in { lead, table.unpack(lead:GetDescendants()) } do
+					if q:IsA("BasePart") then
+						solids += 1
+						shapes[if q:IsA("WedgePart") then "Wedge" elseif q:IsA("Part") then q.Shape.Name else q.ClassName] = true
+					end
+				end
+			elseif not known then
+				bare += 1
+			end
+		end
+		if #pieces < 3 then
+			table.insert(bad, #pieces .. " pieces in the hand")
+		elseif near > 1.2 then
+			table.insert(bad, string.format("its nearest piece is %.1f studs from the hand", near))
+		end
+		if solids < 15 or bare > 0 or not (shapes.Wedge or shapes.Cylinder or shapes.CornerWedgePart) then
+			table.insert(bad, solids .. " shapes without meshes, " .. bare .. " pieces with none")
+		end
+		check(#bad == 0, string.format("%s (%s, %s): %d pieces, %d shapes without meshes; %s", row.name, ("EDCBAS"):sub(row.grade, row.grade), row.family, #pieces, solids, t and t.name or "-"), join(bad))
+	end
+	-- the worn things
+	local at = { x_borrowed_grin = { "Head", V(0, 0, -0.65), 0.35 }, x_bellcrown = { "Head", V(0, 0.6, 0), 0.45 }, x_night_pin = { "Torso", V(-0.5, 0.35, -0.65), 0.4 }, x_mothmantle = { "Torso", V(0, 0.35, 0.75), 0.4 } }
+	for _, row in Items.PIECES do
+		local bad = {}
+		local def = Wearables.byId["wr_" .. row[1]]
+		if not def or def.name ~= row[2] or def.slot ~= row[3] then
+			table.insert(bad, "no wearable of the game")
+		end
+		local want = at[row[10]]
+		local look = table.clone(Looks.DEFAULT)
+		look.accessories = { "acc_" .. row[10] }
+		local rig = R6Rig.build(look, { weapon = false, npc = true })
+		local limb = rig:FindFirstChild(want[1])
+		local n, slots, lo, hi = 0, {}, V(9, 9, 9), V(-9, -9, -9)
+		for _, p in rig:GetDescendants() do
+			local g = p:IsA("BasePart") and p:GetAttribute("GarbMesh")
+			if type(g) == "string" and g:sub(1, #row[10] + 1) == row[10] .. "." then
+				n += 1
+				slots[g:sub(#row[10] + 2):gsub("~.*", "")] = true
+				local c = limb.CFrame:ToObjectSpace(p.CFrame)
+				for sx = -1, 1, 2 do
+					for sy = -1, 1, 2 do
+						for sz = -1, 1, 2 do
+							local q = c * V(p.Size.X / 2 * sx, p.Size.Y / 2 * sy, p.Size.Z / 2 * sz)
+							lo, hi = V(math.min(lo.X, q.X), math.min(lo.Y, q.Y), math.min(lo.Z, q.Z)), V(math.max(hi.X, q.X), math.max(hi.Y, q.Y), math.max(hi.Z, q.Z))
+						end
+					end
+				end
+				local shape = GarbWedges.row((g:gsub("~.*", "")))
+				if not shape or #shape < 4 then
+					table.insert(bad, g .. " has no shape for a place without meshes")
+				end
+			end
+		end
+		local mid = (lo + hi) / 2
+		if n < 3 then
+			table.insert(bad, n .. " pieces on the body")
+		elseif (mid - want[2]).Magnitude > want[3] then
+			table.insert(bad, string.format("sits at %.2f %.2f %.2f of the %s", mid.X, mid.Y, mid.Z, want[1]))
+		end
+		-- (it touches what it's worn on: half a head or half a chest away at the most)
+		local gap = V(math.max(lo.X - 0.9, -hi.X - 0.9, 0), math.max(lo.Y - (if want[1] == "Head" then 0.6 else 1), 0), math.max(lo.Z - 0.62, -hi.Z - 0.62, 0))
+		if gap.Magnitude > 0.12 then
+			table.insert(bad, string.format("floats %.2f studs off", gap.Magnitude))
+		end
+		check(#bad == 0, string.format("%s: %d pieces, on the %s", row[2], n, want[1]:lower()), join(bad))
+	end
 end)
 
 print(string.format("the night carnival: %d checks, %d failed", passed + failed, failed))

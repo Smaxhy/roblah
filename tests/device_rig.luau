@@ -90,7 +90,7 @@ function Rig.new()
 			tri[kind .. ":" .. e[1]] = e[6]
 		end
 	end
-	for _, Arms in { Loader.require(shared.Hunter.WeaponPack), Loader.require(shared.Hunter.WeaponPack.More) } do
+	for _, Arms in { Loader.require(shared.Hunter.WeaponPack), Loader.require(shared.Hunter.WeaponPack.More), Loader.require(shared.Hunter.WeaponPack.Carnival) } do
 		local n = Arms.from or 0
 		for row in string.gmatch(Arms.meshes, "[^;]+") do
 			n += 1

@@ -49,10 +49,12 @@ local function armOf(name: string, level: string): { [number]: { any } }?
 	local home = script.Parent:FindFirstChild("WeaponSolids")
 	if arms == nil then
 		arms = table.clone(require(script.Parent:WaitForChild("WeaponSolids")))
-		-- (the second pack's, in an index of their own)
-		local more = home and home:FindFirstChild("More")
-		for id, page in if more then (require :: any)(more) else {} do
-			arms[id] = page
+		-- (the second pack's and the carnival's, each in an index of their own)
+		for _, name in { "More", "Carnival" } do
+			local more = home and home:FindFirstChild(name)
+			for id, page in if more then (require :: any)(more) else {} do
+				arms[id] = page
+			end
 		end
 	end
 	local file = arms[name]

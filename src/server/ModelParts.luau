@@ -49,7 +49,7 @@ end
 -- game: the index, the designs, the people's simpler shapes (Far01..., MoreFar01...), and what's kept beside them
 function ModelParts.isData(name: string): boolean
 	local kind = string.match(name, "^(%a+)%d+$")
-	return kind ~= nil and kind ~= "Designs" and kind ~= "Far" and kind ~= "MoreFar"
+	return kind ~= nil and kind ~= "Designs" and kind ~= "Far" and kind ~= "MoreFar" and kind ~= "CarnivalFar"
 end
 
 function ModelParts.answer(player: Player, rows: any): any

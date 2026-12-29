@@ -147,6 +147,7 @@ function GateGear.install(H: any, X: any): any
 			return life and (mine(player, life))
 		end,
 	})
+	require(script.Parent:WaitForChild("CarnivalGear")).install({ H = H, draw = draw, say = say, alive = alive, strike = strike, near = near, later = later }, ARMS)
 	G.ARMS, G.CLOTHES = ARMS, CLOTHES
 	local function what(player: any, life: any, c: any, now: number, t: any, v: number, st: any): any
 		local root = rootOf(player)

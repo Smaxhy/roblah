@@ -409,4 +409,13 @@ More.LOOKS = {
 	x_tortoise_leg = { spot = "thigh", color = { 143, 174, 98 }, paint = { skin = "#8fae62", skin2 = "#79984f", belly = "#ecd99a", grass = "#7fb04e" } },
 }
 
+-- (and what the Night Carnival's creatures wear: Hunter/CarnivalItems)
+local Carnival = require(script.Parent:WaitForChild("CarnivalItems")) :: any
+for _, row in Carnival.PIECES do
+	table.insert(More.PIECES, row)
+end
+for name, look in Carnival.LOOKS do
+	More.LOOKS[name] = look
+end
+
 return More

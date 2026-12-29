@@ -681,7 +681,8 @@ for _, w in GateWeapons.LIST do
 		w.named = true
 		table.insert(Weapons.MORE, w.id)
 	end
-	for _, theme in w.place or {} do
+	-- (foe: a creature there carries it, Hunter/CarnivalItems; it never lies in a hoard)
+	for _, theme in if w.foe then {} else w.place or {} do
 		Weapons.PLACE[theme] = Weapons.PLACE[theme] or {}
 		table.insert(Weapons.PLACE[theme], w)
 	end

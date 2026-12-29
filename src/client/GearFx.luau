@@ -920,6 +920,7 @@ end
 -- (the second lot of them: client/GearFxMore)
 local More: any = { v3 = v3, bodyOf = bodyOf, flat = flat, ring = ring, ease = ease, act = act, lend = lend, held = heldPieces, worn = wornPieces, paperBird = paperBird }
 require(script.Parent:WaitForChild("GearFxMore"))(ON, EL, SOUND, More)
+require(script.Parent:WaitForChild("CarnivalGearFx"))(ON, EL, SOUND, More) -- (the Night Carnival's)
 
 GearFx.bind = More.bind
 GearFx.HOW = {}

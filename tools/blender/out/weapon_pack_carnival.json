@@ -1,0 +1,32 @@
+{
+"paperfang": {
+"tris": 494,
+"parts": 5,
+"boxes": 14
+},
+"interval": {
+"tris": 714,
+"parts": 6,
+"boxes": 14
+},
+"downbeat": {
+"tris": 820,
+"parts": 5,
+"boxes": 10
+},
+"antlerbow": {
+"tris": 968,
+"parts": 9,
+"boxes": 14
+},
+"pipeburst": {
+"tris": 1016,
+"parts": 5,
+"boxes": 14
+},
+"paradehook": {
+"tris": 636,
+"parts": 9,
+"boxes": 14
+}
+}

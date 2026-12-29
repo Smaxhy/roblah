@@ -205,7 +205,7 @@ def hairs():
 
 def add(data, box_of, more=False):
     """-> { "piece.slot" or "hair_x": [level 1, level 2] }, each (text, packed, raw, nv, nt) or None"""
-    cache = CACHE.replace("garb_lod", "garb_more_lod") if more else CACHE
+    cache = CACHE.replace("garb_lod", "garb_%s_lod" % str(more).lower()) if more else CACHE
     old = pickle.load(open(cache, "rb")) if os.path.exists(cache) else {}
     keep, out = {}, {}
 

@@ -70,7 +70,12 @@ do
 				table.insert(bad, trait .. ": " .. s)
 			end
 		end
-		if Weapons.byId[id].grade < 3 then
+		-- (what a creature of the Night Carnival carries has a small one of its own at any grade: Hunter/CarnivalItems)
+		if Weapons.byId[id].foe and Weapons.byId[id].grade < 3 then
+			if not t.pct or t.v[1] > 0.4 then
+				table.insert(bad, id .. " is under C-grade and does more than a little")
+			end
+		elseif Weapons.byId[id].grade < 3 then
 			table.insert(bad, id .. " is under C-grade")
 		end
 	end
@@ -760,6 +765,77 @@ arm("grafted_branch", function(v, from)
 	H.walking[player].dungeon = nil
 	return six == 6 and none == 0 and saw(from, "leaf") ~= nil, tostring(six) .. " sprays, " .. tostring(none) .. " in the next Gate"
 end)
+-- (the Night Carnival's six: server/HunterLive/CarnivalGear)
+arm("paperfang", function(v, from)
+	local m, b, far = foe(6), foe(6, true, 3), foe(20, true, 0)
+	put(b, 3, 6)
+	blow(m)
+	clock(0.6)
+	local none = lost(m)
+	put(m, 0, 6)
+	put(b, 3, 6)
+	blow(m, END)
+	clock(0.6)
+	return none == 0 and near(lost(m), unit() * v) and near(lost(b), unit() * v) and lost(far) == 0 and saw(from, "seam") ~= nil, of(lost(b), unit() * v)
+end)
+arm("interval", function(v, from)
+	local m, b, side = foe(6), foe(12, true, 0), foe(6, true, 9)
+	blow(m, END)
+	blow(m, END)
+	clock(0.4)
+	local none = lost(m)
+	put(m, 0, 6)
+	put(b, 0, 12)
+	blow(m, HEAVY)
+	clock(0.4)
+	local one = lost(m)
+	blow(m, HEAVY)
+	clock(0.4)
+	return none == 0 and near(one, unit() * v) and lost(m) == one and near(lost(b), unit() * v) and lost(side) == 0 and saw(from, "eyeopen") ~= nil, of(one, unit() * v)
+end)
+arm("downbeat", function(v, from)
+	local m, b, far = foe(6), foe(9, true, 3), foe(24, true, 0)
+	blow(m, END)
+	clock(0.7)
+	local none = lost(m)
+	blow(m, HEAVY)
+	clock(0.3)
+	local one = lost(m)
+	clock(0.5)
+	return none == 0 and near(one, unit() * v) and near(lost(m), unit() * v * 2) and lost(b) > 0 and lost(far) == 0 and saw(from, "twoskins") ~= nil, of(lost(m), unit() * v * 2)
+end)
+arm("antlerbow", function(v, from)
+	local m, a, b, far = foe(14), foe(16, true, 9), foe(16, true, -9), foe(60, true, 0)
+	blow(m)
+	blow(m)
+	clock(0.4)
+	local none = lost(a) + lost(b)
+	blow(m)
+	clock(0.4)
+	return none == 0 and lost(m) == 0 and near(lost(a), unit() * v) and near(lost(b), unit() * v) and lost(far) == 0 and #saw(from, "threepaths").ends == 2, of(lost(a), unit() * v)
+end)
+arm("pipeburst", function(v, from)
+	local m = foe(14)
+	for _ = 1, 3 do
+		blow(m)
+	end
+	clock(0.6)
+	local none = lost(m)
+	blow(m)
+	clock(0.6)
+	return none == 0 and near(lost(m), unit() * v * 3) and saw(from, "threepipes") ~= nil, of(lost(m), unit() * v * 3)
+end)
+arm("paradehook", function(v, from)
+	local m, b = foe(6), foe(8, true, 4)
+	blow(m, END)
+	clock(0.6)
+	local none = lost(m) + lost(b)
+	put(m, -4.4, 8)
+	put(b, 4.4, 8)
+	blow(m, END)
+	clock(0.6)
+	return none == 0 and near(lost(m), unit() * v) and near(lost(b), unit() * v) and saw(from, "tags") ~= nil and #saw(from, "tagsBack").ends == 2, of(lost(b), unit() * v)
+end)
 do
 	local left = {}
 	for id in Arms.TRAIT_OF do
@@ -982,14 +1058,14 @@ for _, p in Clothes.PIECES do
 end
 do
 	local read = require("@lune/fs").readFile
-	local src = if env.fs then "" else read("src/client/GearFx.luau") .. read("src/client/GearFxMore.luau")
+	local src = if env.fs then "" else read("src/client/GearFx.luau") .. read("src/client/GearFxMore.luau") .. read("src/client/CarnivalGearFx.luau")
 	local missing = {}
 	for how in drawn do
 		if not string.find(src, "\n%s*ON%." .. how .. " = ") then
 			table.insert(missing, how)
 		end
 	end
-	check(#missing == 0, "whatever they do is drawn (client/GearFx, GearFxMore)", table.concat(missing, ", "))
+	check(#missing == 0, "whatever they do is drawn (client/GearFx, GearFxMore, CarnivalGearFx)", table.concat(missing, ", "))
 end
 
 print("4. how much it is")

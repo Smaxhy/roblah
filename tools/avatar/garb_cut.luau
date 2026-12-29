@@ -17,9 +17,11 @@ local MeshWedges = Loader.require(shared.Hunter.MeshWedges)
 local Garb = Loader.require(shared.Hunter.Garb)
 local GarbFar = Loader.require(shared.Hunter.GarbFar)
 local pack = Loader.require(shared.Hunter.GarbPack)
-if shared.Hunter.GarbPack:FindFirstChild("More") then -- (the second pack's pieces too)
+for _, beside in { "More", "Carnival" } do -- (the packs' beside the first too)
+	local at = shared.Hunter.GarbPack:FindFirstChild(beside)
+	if not at then continue end
 	pack = { pieces = table.clone(pack.pieces), far = table.clone(pack.far) }
-	local more = Loader.require(shared.Hunter.GarbPack.More)
+	local more = Loader.require(at)
 	for name, d in more.pieces do pack.pieces[name] = d end
 	for name, d in more.far do pack.far[name] = d end
 end
