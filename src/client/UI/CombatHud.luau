@@ -2511,7 +2511,7 @@ function CombatHud:say(d: any)
 	who.Visible = (d.who or "") ~= ""
 	local line = label({ Name = "Line", Text = tostring(d.line or ""), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.uiMedium, TextSize = if self.wide then 17 else 14, TextColor3 = WHITE, TextStrokeTransparency = 0.6, LayoutOrder = 2, ZIndex = 16, Parent = f })
 	local hold = math.clamp(#tostring(d.line or "") / 18, 2.2, 6)
-	self.spoken = { frame = f, who = who, line = line, age = 0, hold = hold, at = f.Position, anchor = f.AnchorPoint, over = hang.X == 0 }
+	self.spoken = { frame = f, who = who, line = line, age = 0, hold = hold, at = f.Position, anchor = f.AnchorPoint, over = hang.X == 0, info = tone == "info" }
 	self:placeSaid()
 end
 -- (never under a Gate's three power cards: they say where there is room, UI/PowerPick clear; and on an
@@ -3281,6 +3281,10 @@ function CombatHud:step(dt: number)
 	if sp then
 		self:placeSaid()
 		sp.age += dt
+		-- (what a Gate says of itself is for the walk in: once blows land it's in the way)
+		if sp.info and self.s.hits > 0 and self.s.hitAge < 1 then
+			sp.hold = math.min(sp.hold, math.max(sp.age, 1.2))
+		end
 		local a = if sp.age < 0.15 then 1 - sp.age / 0.15 elseif sp.age > sp.hold then (sp.age - sp.hold) / 0.35 else 0
 		a = math.clamp(a, 0, 1)
 		sp.frame.BackgroundTransparency = 0.35 + 0.65 * a

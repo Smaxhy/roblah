@@ -79,6 +79,16 @@ local function body()
 		local bottom = s.Position.Y.Scale * hud.h + s.Position.Y.Offset
 		check(s.AnchorPoint == V2(0, 1) and s.Position.X.Offset + s.Size.X.Offset <= hud.w - 66, name .. "a spoken line stays clear of the count of hits", s.Position.X.Offset + s.Size.X.Offset)
 		check(bottom <= math.max(hud.h * 0.42, hud.party.Position.Y.Offset + 70 + 100) and bottom - 60 >= hud.party.Position.Y.Offset + 40, name .. "over your Hunter's head, under your party", bottom)
+		hud:say({ who = "This Gate", line = "Rich veins: Monsters drop mana crystals far more often. And a good deal more is said here than anybody reads.", tone = "info" })
+		for _ = 1, 10 do
+			hud:step(0.1)
+		end
+		check(hud.spoken ~= nil, name .. "what a Gate says of itself stays while you walk in")
+		for _ = 1, 8 do
+			hud:hit(1)
+			hud:step(0.1)
+		end
+		check(hud.spoken == nil, name .. "and goes once blows land")
 		sg:Destroy()
 	end
 
