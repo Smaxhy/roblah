@@ -34,6 +34,7 @@ local GENERIC = {
 }
 
 local WRITES = { n = 0 }
+H.steps = {} :: any
 function H.new(opts: any?)
 	local O = opts or {}
 	local ROOT = O.root or ""
@@ -606,7 +607,11 @@ function H.new(opts: any?)
 					return shared
 				end }
 			elseif name == "RunService" then
-				return { RenderStepped = frameSignal, Heartbeat = signal, BindToRenderStep = function() end, UnbindFromRenderStep = function() end, IsStudio = function()
+				return { RenderStepped = frameSignal, Heartbeat = signal, BindToRenderStep = function(_, n, prio, f)
+					H.steps[n] = { prio, f } -- (never run by themselves: tests/camera_far_check does)
+				end, UnbindFromRenderStep = function(_, n)
+					H.steps[n] = nil
+				end, IsStudio = function()
 					return false
 				end }
 			elseif name == "Players" then

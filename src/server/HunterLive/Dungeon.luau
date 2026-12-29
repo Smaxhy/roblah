@@ -1753,7 +1753,7 @@ function Dungeon.install(L: any)
 			m.hum.MaxHealth *= ENCHANTED.hp
 			m.hum.Health = m.hum.MaxHealth
 			m.def.dmg *= ENCHANTED.dmg
-			name = "Enchanted " .. name
+			name = if string.sub(name, 1, 4) == "The " then "The Enchanted " .. string.sub(name, 5) else "Enchanted " .. name
 			title = (if raidBoss then "RAID BOSS · " else "") .. "ENCHANTED · it drops rarer things"
 			m.model:SetAttribute("Enchanted", true)
 			m.model:SetAttribute("BossName", name)
