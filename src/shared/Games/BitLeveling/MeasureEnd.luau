@@ -223,6 +223,9 @@ function M.menu(life: any, to: string): string
 	elseif to == "raid" then
 		return "te_again"
 	end
+	-- (the last step is filmed on the way in, client/LastStep: again from the stair, and not on a jump to the boss,
+	-- where it would show a hall nobody is standing in)
+	f.te_filmed = if to == "halls" then nil else true
 	return "te_door"
 end
 -- where a life is in it: "morning", "door", "ending" (it is down, and nothing is decided), "again"
