@@ -118,7 +118,8 @@ local function button(slot: GuiObject, row: any, h: number)
 	elseif not row.afford then
 		o.text, o.locked = "BUY", "Needs " .. row.cost
 	else
-		o.text, o.style = "BUY, " .. row.cost, "primary"
+		-- (a phone's narrow card: "BUY, 24M")
+		o.text, o.style = "BUY, " .. (if st.narrow and row.short then row.short else row.cost), "primary"
 		o.onClick = function()
 			act(row, "buy", loading)
 		end
@@ -144,7 +145,7 @@ local function card(parent: Instance, row: any, i: number, size: Vector2, z: num
 	local tag = new("TextLabel", {
 		Name = "Tag", BackgroundColor3 = C.shade, BackgroundTransparency = 0.25, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X,
 		FontFace = F.title, TextSize = Theme.type.small, ZIndex = z + 3, Parent = pic,
-	}, { Kit.corner(6), Kit.padding(0, 8, 0, 8) })
+	}, { Kit.corner(Theme.radius.tag), Kit.padding(0, 8, 0, 8) })
 	new("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, tall + 6), Size = UDim2.new(1, -24, 0, 22), Text = row.name, FontFace = F.title, TextSize = Theme.type.head, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = f })
 	local sub = new("TextLabel", { Name = "Says", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, tall + 28), Size = UDim2.new(1, -24, 0, 32), FontFace = F.uiMedium, TextSize = Theme.type.small, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, ZIndex = z + 1, Parent = f })
 	local slot = new("Frame", { Name = "Act", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -10), Size = UDim2.new(1, -20, 0, h), ZIndex = z + 1, Parent = f })
@@ -169,7 +170,8 @@ function StableUI.paint(anew: boolean?)
 	end
 	local rows = if st.tab == "rides" then view.rides else view.beasts
 	if w.sub then
-		w.sub.Text = "You have " .. tostring(view.purse or "") .. ". What you buy is yours for this life."
+		st.narrow = Kit.sizeOf(w.body).X < 480
+		w.sub.Text = "You have " .. tostring(view.purse or "") .. (if st.narrow then "." else ". What you buy is yours for this life.")
 	end
 	if st.cards and not anew then
 		for _, r in rows do
@@ -184,16 +186,34 @@ function StableUI.paint(anew: boolean?)
 	StableUI.pics = 0
 	st.cards = {}
 	local z = w.body.ZIndex + 1
-	local wide = math.max(240, Kit.sizeOf(w.body).X - 34)
 	local gap = 10
-	local n = math.max(1, math.floor((wide + gap) / (212 + gap)))
-	if n == 1 and wide >= 300 then
-		n = 2
+	local function cell(wide: number): (number, Vector2)
+		local n = math.max(1, math.floor((wide + gap) / (212 + gap)))
+		if n == 1 and wide >= 300 then
+			n = 2
+		end
+		return n, Vector2.new(math.floor((wide - gap * (n - 1)) / n), if wide < 480 then 226 else 246)
 	end
-	local size = Vector2.new(math.floor((wide - gap * (n - 1)) / n), if wide < 480 then 226 else 246)
+	local n, size = cell(math.max(240, Kit.sizeOf(w.body).X - 34))
 	local grid = new("Frame", { Name = "Mounts", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, math.ceil(#rows / n) * (size.Y + gap)), LayoutOrder = 1, ZIndex = z, Parent = w.body }, {
 		new("UIGridLayout", { CellSize = UDim2.fromOffset(size.X, size.Y), CellPadding = UDim2.fromOffset(gap, gap), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
+	-- (the width it really gets: always filled from edge to edge)
+	local function fill()
+		local wide = grid.AbsoluteSize.X
+		if wide < 200 then
+			return
+		end
+		local k, s = cell(wide)
+		local lay = grid:FindFirstChildOfClass("UIGridLayout")
+		local want = UDim2.fromOffset(s.X, s.Y)
+		if lay and lay.CellSize ~= want then
+			lay.CellSize = want
+			grid.Size = UDim2.new(1, 0, 0, math.ceil(#rows / k) * (s.Y + gap))
+		end
+	end
+	grid:GetPropertyChangedSignal("AbsoluteSize"):Connect(fill)
+	task.defer(fill)
 	for i, r in rows do
 		st.cards[r.id] = card(grid, r, i, size, z)
 	end

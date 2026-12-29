@@ -1134,6 +1134,44 @@ local function progress(h, tab: string, input: string?, keepHint: boolean?, leve
 		h.wait(0.2)
 	end
 end
+-- MOUNTS (client/UI/StableUI), with a Level 34 Ranger who has its own wolf, a bought stag and some money
+function States.stable(h, tab: string)
+	States.progressOff(h)
+	h.closeSheets()
+	local layer = overlay(h)
+	local Rides = h.require(h.sharedRoot.Hunter.Rides)
+	local flags = { beast_stag = true }
+	local view: any = { level = 34, class = "ranger", mage = false, walking = true, money = 420, purse = "420 million won", on = "wolf", beasts = {}, rides = {} }
+	local mine = Rides.mine("ranger", 34, 0, flags)
+	for _, b in Rides.STABLE do
+		local g = Rides.going(b.id, 34, 0)
+		table.insert(view.beasts, { id = b.id, kind = "beast", name = b.name, line = b.line, design = g.design, speed = g.speed, leap = g.leap, great = b.great == true, price = b.price, cost = h.require(h.sharedRoot.Engine.Money).say(b.price, "million won"), short = h.require(h.sharedRoot.Engine.Money).short(b.price),
+			mine = mine[b.id] ~= nil, free = mine[b.id] == "class", why = if mine[b.id] then nil else Rides.whyNot(b.id, "ranger", 34, 0, flags), on = b.id == "wolf", afford = b.price <= 420, gift = if b.id == "moonwolf" then Rides.GREAT else nil })
+	end
+	local Gear = h.require(h.sharedRoot.Games.BitLeveling.Gear)
+	for _, d in Gear.gear or Gear.list or Gear do
+		if type(d) == "table" and d.slot == "ride" and Rides.MODELS[d.id] then
+			table.insert(view.rides, { id = d.id, kind = "ride", name = d.name, design = Rides.MODELS[d.id], speed = d.citySpeed or 1, price = d.price, cost = h.require(h.sharedRoot.Engine.Money).say(d.price, "million won"), short = h.require(h.sharedRoot.Engine.Money).short(d.price), mine = d.id == "gw_ride_bike", afford = d.price <= 420 })
+		end
+	end
+	table.sort(view.rides, function(a, b)
+		return a.price < b.price
+	end)
+	local UI = h.ui("StableUI")
+	h.vtask.spawn(function()
+		UI.open({ gui = layer, tab = tab, toast = function() end, call = function()
+			return { ok = true, stable = view }
+		end })
+	end)
+	h.wait(1.2)
+	h.assert(h.has("Mount_" .. (if tab == "rides" then "gw_ride_bike" else "wolf")), "the mounts aren't there")
+end
+function States.stableOff(h)
+	pcall(function()
+		h.ui("StableUI").close()
+	end)
+	States.progressOff(h)
+end
 function States.progressOff(h)
 	pcall(function()
 		h.ui("ProgressionPanel").close()
@@ -2455,6 +2493,24 @@ local STATES = {
 				subs = { { id = "a", name = "Fire Mage", blurb = "Flames that spread from one monster to the next." }, { id = "b", name = "Frost Mage", blurb = "Slow them, stop them, break them." }, { id = "c", name = "Storm Caller", blurb = "Lightning that jumps, from across the street." } }, canFly = false, flyWhy = "Flight comes at Hunter Level 250, or with the SS+ upgrade.",
 			} })
 			h.wait(0.3)
+		end,
+	},
+	{
+		name = "mounts",
+		note = "Every beast in one window (client/UI/StableUI): bought with one press, and under you at once.",
+		pack = "BitLeveling",
+		after = States.stableOff,
+		run = function(h)
+			States.stable(h, "beasts")
+		end,
+	},
+	{
+		name = "mounts-rides",
+		note = "The same window's other page: the bicycle to the helicopter.",
+		pack = "BitLeveling",
+		after = States.stableOff,
+		run = function(h)
+			States.stable(h, "rides")
 		end,
 	},
 	{

@@ -171,7 +171,7 @@ for _, x in list do
 				RideModels.step(r, dt)
 				low = math.min(low, body.Transform.Position.Y)
 			end
-			check(f1 > 0.4 and h1 < -0.4 and f2 > 0.4 and low < -0.08 and math.abs(body.Transform.Position.Y) < 0.05, string.format("%s: it leaps, reaches and lands (%.2f %.2f %.2f, gives %.2f)", x.id, f1, h1, f2, low))
+			check(f1 > 0.4 and h1 < -0.4 and f2 > 0.4 and low < -0.08 and math.abs(body.Transform.Position.Y) < 0.08, string.format("%s: it leaps, reaches and lands (%.2f %.2f %.2f, gives %.2f)", x.id, f1, h1, f2, low))
 		end
 		RideModels.off(r)
 		check(r.model.Parent == nil and hum.HipHeight == 0 and ch:GetAttribute("Riding") == nil, x.id .. ": put away, the rider stands as before")

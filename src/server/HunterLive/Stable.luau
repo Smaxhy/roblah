@@ -30,11 +30,11 @@ return function(e: any): any
 		local currency = sim.pack.meta and sim.pack.meta.currency
 		local view: any = { level = level, class = class, mage = class ~= nil and Rides.CLASS[class] == nil, walking = e.walking[player] ~= nil, money = life.money, purse = Money.say(life.money, currency), on = if now then now.id else held, beasts = {}, rides = {} }
 		local two = Rides.CLASS[class or ""]
-		for _, b in Rides.STABLE do
+		for _, b in if view.mage then {} else Rides.STABLE do -- (a Mage flies: wheels only)
 			local g = Rides.going(b.id, level, tier)
 			table.insert(view.beasts, {
 				id = b.id, kind = "beast", name = b.name, line = b.line, design = g.design, speed = g.speed, leap = g.leap, great = b.great == true,
-				price = b.price, cost = Money.say(b.price, currency), mine = mine[b.id] ~= nil, free = mine[b.id] == "class",
+				price = b.price, cost = Money.say(b.price, currency), short = Money.short(b.price), mine = mine[b.id] ~= nil, free = mine[b.id] == "class",
 				why = if mine[b.id] then nil else Rides.whyNot(b.id, class, level, tier, life.flags), on = now ~= nil and now.id == b.id, afford = life.money >= b.price,
 				gift = if not mine[b.id] and two then (if two[1].id == b.id then Rides.FIRST elseif two[2].id == b.id then Rides.GREAT else nil) else nil, -- (its class's own: for nothing at that level)
 			})
@@ -47,7 +47,7 @@ return function(e: any): any
 			if type(d) == "table" and d.slot == "ride" and (Rides.MODELS[id] or owned[id]) and not (d.unique and not owned[id]) then
 				local price = if sim.priceFor then sim:priceFor(life, d.price or 0, "ride") else d.price or 0
 				table.insert(view.rides, {
-					id = id, kind = "ride", name = d.name, line = d.desc, design = Rides.MODELS[id], speed = tonumber(d.citySpeed) or 1, price = price, cost = Money.say(price, currency),
+					id = id, kind = "ride", name = d.name, line = d.desc, design = Rides.MODELS[id], speed = tonumber(d.citySpeed) or 1, price = price, short = Money.short(price), cost = Money.say(price, currency),
 					mine = owned[id] == true, why = if not owned[id] and d.minAge and (life.age or 0) < d.minAge then "Age " .. d.minAge .. "+" else nil,
 					on = held == id, afford = life.money >= price,
 				})

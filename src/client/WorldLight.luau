@@ -50,7 +50,7 @@ WorldLight.RICH = false
 local now: any = nil -- the mood on the screen (eased)
 local dungeon: any = nil -- { theme, accent, kind }
 local where = ""
-local regions: any = nil
+local regions: any, regionsAt = nil, -100
 
 local function add(class: string, name: string, props: any, parent: Instance): any
 	local i = Instance.new(class)
@@ -254,8 +254,8 @@ local function wanted(): any
 		return if dungeon.boss then Moods.bossRoom(m) else m
 	end
 	local folder = cityFolder()
-	if folder and (regions == nil or #regions == 0) then
-		regions = readRegions(folder)
+	if folder and (regions == nil or #regions == 0 or os.clock() - regionsAt > 5) then
+		regions, regionsAt = readRegions(folder), os.clock() -- (again now and then: the islands join the list last)
 	end
 	local ch = Players.LocalPlayer and Players.LocalPlayer.Character
 	local root = ch and ch:FindFirstChild("HumanoidRootPart")

@@ -61,6 +61,11 @@ Locomotion.LAND_SOFT, Locomotion.LAND_HARD = 30, 82
 local POSES = {
 	jump = { root = { -5, 0, 0, -0.04 }, neck = { -8, 0, 0 }, ra = { -30, 20, 0 }, la = { -22, 16, 0 }, rl = { 34, 2 }, ll = { -20, 2 } },
 	fall = { root = { 7, 0, 0, 0 }, neck = { 12, 0, 0 }, ra = { 36, 58, 0 }, la = { 30, 62, 0 }, rl = { 12, 7 }, ll = { -16, 7 } },
+	-- (a Mage's flight; client/Movement tips the whole body forward, these are what it does with it)
+	hover = { root = { -3, 0, 0, 0 }, neck = { -2, 0, 0 }, ra = { 12, 30, 0 }, la = { 6, 34, 0 }, rl = { 26, 4 }, ll = { -14, 4 } },
+	cruise = { root = { 0, 0, 0, 0 }, neck = { -36, 0, 0 }, ra = { -26, 17, 0 }, la = { -30, 17, 0 }, rl = { -10, 4 }, ll = { 5, 4 } },
+	soar = { root = { 0, 0, 0, 0 }, neck = { -48, 0, 0 }, ra = { 158, 4, 0 }, la = { -34, 9, 0 }, rl = { -12, 2 }, ll = { 2, 2 } },
+	halt = { root = { -20, 0, 0, 0 }, neck = { 14, 0, 0 }, ra = { 44, 48, 0 }, la = { 40, 52, 0 }, rl = { 38, 8 }, ll = { 20, 9 } },
 	stretch = { root = { -3, 0, 0, -0.12 }, neck = { -6, 0, 0 }, ra = { -16, 8, 0 }, la = { -16, 8, 0 }, rl = { -4, 0 }, ll = { -4, 0 } },
 	land = { root = { 13, 0, 0, 0.42 }, neck = { 8, 0, 0 }, ra = { -24, 28, 0 }, la = { -18, 32, 0 }, rl = { 36, 9 }, ll = { -32, 9 } },
 	landHard = { root = { 26, 0, 0, 0.82 }, neck = { -6, 0, 0 }, ra = { -34, 34, 0 }, la = { 58, -6, 0 }, rl = { 56, 12 }, ll = { -44, 12 } },
@@ -157,6 +162,7 @@ function Locomotion.new(seed: number?): any
 		fwd = 0, side = 0, speed = 0, raw = 0, acc = 0, turn = 0, yaw = nil :: number?, vy = 0,
 		move = 0, run = 0, sprint = 0, air = 0, airLead = 0, rise = 0, dirF = 1, dirS = 0,
 		external = 0, over = 0,
+		fly = 0, flyK = 0, flyS = 0, flyH = 0, flyBank = 0, -- (in flight: how much, how fast, soaring, halting)
 		grounded = true, airTime = 0, fallVy = 0, groundTime = 1,
 		-- (the one-off moves running now, each on its own clock: { slot, at, dur, cut?, ... }.
 		-- A new one never replaces an old one outright: the old one is cut, and fades away)
@@ -198,7 +204,14 @@ function Locomotion.step(L: any, s: any, dt: number, clock: number)
 		L.dirS = toward(L.dirS, L.side / L.speed, 12, dt)
 	end
 	L.vy = s.vy or 0
-	local grounded = s.grounded ~= false
+	-- (in flight nobody falls, lands or walks, however near the ground: sense, client/PlayerAnim)
+	local f = s.fly
+	L.fly = toward(L.fly, if f then 1 else 0, if f then 8 else 11, dt)
+	L.flyK = toward(L.flyK, if f then math.clamp(f.k or 0, 0, 1) else 0, 7, dt)
+	L.flyS = toward(L.flyS, if f and f.boost then 1 else 0, 8, dt)
+	L.flyH = toward(L.flyH, if f and f.halt then 1 else 0, 10, dt)
+	L.flyBank = toward(L.flyBank, if f then f.bank or 0 else 0, 8, dt)
+	local grounded = s.grounded ~= false and not f
 	-- the ground: a take-off and a landing
 	if grounded and not L.grounded then
 		if L.airTime > 0.1 then
@@ -223,7 +236,7 @@ function Locomotion.step(L: any, s: any, dt: number, clock: number)
 		L.groundTime += dt
 	else
 		L.airTime += dt
-		L.fallVy = math.min(L.fallVy, L.vy)
+		L.fallVy = if f then 0 else math.min(L.fallVy, L.vy)
 	end
 	L.grounded = grounded
 	-- the weights every pose is mixed by
@@ -535,7 +548,8 @@ function Locomotion.pose(L: any, clock: number): (any, any)
 	end
 	-- the lean: into the run (away from it going backwards), into a start and out of a stop,
 	-- banking into a turn and a sidestep
-	local free = (1 - down) * (1 - over)
+	local fly = L.fly * (1 - down) * (1 - over)
+	local free = (1 - down) * (1 - over) * (1 - fly)
 	local pace = math.clamp(L.speed / 26, 0, 1) * (1 - 0.6 * L.air) * free
 	local ahead = L.dirF
 	body.root[1] += (if ahead >= 0 then 13 * ahead else 6 * ahead) * pace
@@ -556,7 +570,30 @@ function Locomotion.pose(L: any, clock: number): (any, any)
 	end
 
 	-- in the air: up (a knee lifted, the arms back), then down (the arms out, the head down)
-	local air = L.air * (1 - down) * (1 - over)
+	if fly > 0.001 then
+		-- in flight: upright and easy while it hangs there, laid out behind the head on the way, one arm
+		-- ahead at full speed, everything thrown forward to stop
+		local halt = L.flyH
+		local k = L.flyK * (1 - halt)
+		local soar = L.flyS * k
+		put(body, arms, POSES.hover, fly * (1 - k) * (1 - halt))
+		put(body, arms, POSES.cruise, fly * (k - soar))
+		put(body, arms, POSES.soar, fly * soar)
+		put(body, arms, POSES.halt, fly * halt)
+		-- (it breathes; the wind pulls at the legs and the arms)
+		local ease2, wind = math.sin(t * 2.1) * (1 - k), math.sin(t * 7.3) * k
+		body.root[4] += 0.09 * ease2 * fly
+		body.rl[1] += (5 * ease2 + 3.2 * wind) * fly
+		body.ll[1] += (-4 * ease2 - 3.2 * math.sin(t * 7.3 + 1.1) * k) * fly
+		arms.ra[2] += (4 * ease2 + 1.6 * wind * (1 - soar)) * fly
+		arms.la[2] += (4 * ease2 - 1.6 * wind) * fly
+		-- (into a bend: the head looks round it, the outer arm lifts)
+		local b = L.flyBank
+		body.neck[2] += -20 * b * fly
+		arms.ra[2] += math.max(0, b) * 22 * (1 - soar) * fly
+		arms.la[2] += math.max(0, -b) * 22 * fly
+	end
+	local air = L.air * (1 - down) * (1 - over) * (1 - fly)
 	if air > 0.001 then
 		local up = math.clamp(L.rise * 0.5 + 0.5, 0, 1)
 		put(body, arms, POSES.jump, air * up)

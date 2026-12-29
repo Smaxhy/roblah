@@ -43,7 +43,7 @@ local life = sim:newLife({ seed = 31, difficulty = "normal" })
 life.age = 30
 life.gear, life.stash = {}, {}
 local none = Rides.toggle(sim, life)
-check(none.ok == false and none.riding == false and string.find(none.toast, "Shop", 1, true) ~= nil, "no ride owned: the toast says where to get one", none.toast)
+check(none.ok == false and none.riding == false and string.find(none.toast, "Pick one here", 1, true) ~= nil, "no ride owned: the toast says where to get one", none.toast)
 table.insert(life.stash, "gw_ride_bike")
 table.insert(life.stash, "gw_ride_raid_bike")
 local list = Rides.owned(sim, life)

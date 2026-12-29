@@ -37,7 +37,8 @@ local function long(y: number, z: number): number
 end
 
 -- ── the skeleton, once a design ──────────────────────────────────────────────
-function Gait.of(design: any): any
+-- (groups: Hunter/MonsterKit.groups(id), its meshes by joint: how long its paws are)
+function Gait.of(design: any, groups: any?): any
 	local at = {}
 	for _, j in design.joints do
 		at[j.name] = j.at
@@ -50,11 +51,22 @@ function Gait.of(design: any): any
 		for k = 1, 2 do
 			local hip, knee, ankle, hock = at["Leg" .. side .. k], at["Shin" .. side .. k], at["Paw" .. side .. k], at["Hock" .. side .. k]
 			local low = if hock then hock else ankle -- (where the second bone ends)
+			-- (its sole, about the ankle: how far ahead, how far behind, how far down)
+			local toe, heel = 0.35, 0.2
+			for _, g in groups or {} do
+				local j = design.joints[g.joint]
+				if j and j.name == "Paw" .. side .. k then
+					local rest = if j.rest then j.rest * CFrame.new(Vector3.zero) else CFrame.new(ankle)
+					local c = rest.Position + (g.at - (if j.rest then j.rest.Position else ankle))
+					toe = max(toe, ankle.Z - (c.Z - g.size.Z / 2))
+					heel = max(heel, c.Z + g.size.Z / 2 - ankle.Z)
+				end
+			end
 			local l: any = {
 				front = k == 1, right = side == "R", x = ankle.X,
 				names = { "Leg" .. side .. k, "Shin" .. side .. k, if hock then "Hock" .. side .. k else nil, "Paw" .. side .. k },
 				leg = "Leg" .. side .. k, shin = "Shin" .. side .. k, hockName = if hock then "Hock" .. side .. k else nil, paw = "Paw" .. side .. k,
-				hip = hip, foot = ankle,
+				hip = hip, foot = ankle, toe = toe, heel = heel, sole = ankle.Y,
 				u = long(knee.Y - hip.Y, knee.Z - hip.Z), v = long(low.Y - knee.Y, low.Z - knee.Z),
 				u0 = angle(knee.Y - hip.Y, knee.Z - hip.Z), v0 = angle(low.Y - knee.Y, low.Z - knee.Z),
 				hy = if hock then hock.Y - ankle.Y else 0, hz = if hock then hock.Z - ankle.Z else 0,
@@ -165,7 +177,7 @@ function Gait.step(sk: any, st: any, dt: number, input: any, set: (string, CFram
 	y -= st.give * 0.17 * L
 	-- the back: gathered under it, then opened out
 	local back = bound * 0.27 * cos(c - 0.93 * TAU) + st.brake * w * 0.16 + st.dig * w * 0.05 - st.air * max(0, climb) * 0.16 + st.air * max(0, -climb) * 0.12
-	local sway = (wa * live * 0.045 + tr * live * 0.02) * sin(c) - clamp(turn * 0.07, -0.22, 0.22) * w
+	local sway = (wa * live * 0.045 + tr * live * 0.02) * sin(c) - clamp(turn * 0.045, -0.12, 0.12) * w
 	local lean = st.lean
 	-- (all of it leans, about the ground under its middle)
 	local h = sk.body.Y
@@ -198,20 +210,19 @@ function Gait.step(sk: any, st: any, dt: number, input: any, set: (string, CFram
 			local late = smooth(0.62, 1, s)
 			hock = 0.20 - 0.62 * s
 			paw = -0.55 * late
-			up = 0.10 * late
 		else
 			-- through the air: folded up behind, carried forward, reaching
 			local s = (f - D) / (1 - D)
 			x = -0.5 + (s - sin(TAU * s) / TAU)
 			local lift = 0.13 * wa + 0.22 * tr + 0.34 * g
-			up = lift * sin(pi * min(1, s ^ 0.8)) + 0.10 * (1 - smooth(0, 0.3, s))
+			up = lift * sin(pi * min(1, s ^ 0.8))
 			hock = if s < 0.35 then -0.42 - 0.50 * smooth(0, 0.35, s) else -0.92 + 1.12 * smooth(0.35, 1, s)
 			paw = if s < 0.3 then -0.55 - 0.75 * smooth(0, 0.3, s) else -1.30 + 1.58 * smooth(0.3, 0.86, s) - 0.28 * smooth(0.86, 1, s)
 		end
 		local fz, fy = -x * S * w, up * L * w
 		hock, paw = hock * w, paw * w
 		if g > 0 and not l.front then
-			fz -= g * w * 0.10 * L -- (the hind feet come down well under it)
+			fz -= g * w * 0.04 * L -- (the hind feet come down well under it)
 		end
 		if l.front and st.brake > 0.01 then
 			fz -= st.brake * w * 0.22 * L
@@ -246,7 +257,10 @@ function Gait.step(sk: any, st: any, dt: number, input: any, set: (string, CFram
 			py, pz = ry + a * cb - b * sb, rz + a * sb + b * cb
 			tilt = pitch + back
 		end
-		bend(l, set, py, pz, tilt, l.foot.Y + fy, l.foot.Z + fz, hock, paw, 0)
+		-- (tipped onto its toes, or its heel, the ankle comes up by as much: the paw stays out of the ground)
+		local a, b = cos(paw), sin(paw)
+		local tip = max(0, l.sole * a - l.toe * b, l.sole * a + l.heel * b) - l.sole
+		bend(l, set, py, pz, tilt, l.foot.Y + max(0, tip) + fy, l.foot.Z + fz, hock, paw, 0)
 	end
 
 	-- ── neck, head and tail: they come after the body, and keep their eyes on where it goes ──

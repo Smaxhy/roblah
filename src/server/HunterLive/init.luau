@@ -1575,6 +1575,9 @@ function HunterLive.install(S)
 
 	-- ── players in the city ──
 	local walking: { [Player]: any } = {}
+	pcall(function() -- (the map is loaded ahead of whoever flies, gallops or sails)
+		require(script:WaitForChild("FarSight")).start(walking)
+	end)
 	-- (weapon levels) the weapon in hand grows with use; a new level says so
 	local function weaponGrow(life: any, n: number, who: Player?)
 		local WL = Forge.Levels
@@ -4057,6 +4060,13 @@ function HunterLive.install(S)
 			local leg = ch:FindFirstChild("Left Leg") -- (an R6 body stands on its legs, its HipHeight is 0: without them every mark on the ground hangs two studs up)
 			local floorY = pos.Y - (h.HipHeight + root.Size.Y / 2 + (if leg and leg:IsA("BasePart") then leg.Size.Y else 0))
 			local walk=walking[player]
+			-- (just off a beast: they are still coming down from its back, the ground is where it is)
+			if walk and os.clock() - (walk.offAt or -9) < 1.2 then
+				local under = RaycastParams.new()
+				under.FilterType, under.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, { ch }
+				local hit = Workspace:Raycast(pos, Vector3.new(0, -14, 0), under)
+				floorY = if hit then hit.Position.Y else floorY
+			end
 			local Surge=require(script.Surge) -- cached ModuleScript
 			local function valid()
 				return walking[player]==walk and walk.dungeon==castRoom and player.Character==ch and h.Health>0 and not (Ar and Ar.of(player))
@@ -5406,6 +5416,7 @@ function HunterLive.install(S)
 		-- (nobody fights from the saddle: a blow, a move or a raised guard puts them on their feet)
 		if Up and Up.beast and Up.beast(session) and (action == "skill" or action == "attack" or action == "heavy" or (action == "block" and type(data) == "table" and data.on == true)) then
 			Up.getOff(player, session)
+			w.offAt = os.clock()
 		end
         if action == "skill" then
 			local slot = type(data) == "table" and data.slot

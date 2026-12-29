@@ -331,7 +331,7 @@ local function beast(r: Ride, dt: number, speed: number, _ahead: number, turn: n
 		return
 	end
 	if r.sk == nil then
-		r.sk = G.of(Kit.design(r.design)) or false
+		r.sk = G.of(Kit.design(r.design), if Kit.groups then Kit.groups(r.design) else nil) or false
 		r.st = G.new(#r.ch.Name % 7 + 0.37 * (string.byte(r.ch.Name, 1) or 0) % 5)
 		r.set = function(name: string, cf: CFrame)
 			local j = r.joints[name]
@@ -512,6 +512,7 @@ function RideModels.start()
 	end)
 	if Anim then
 		Anim.saddleOf, Anim.first = RideModels.saddleOf, frame
+		Anim.useRides(Rides)
 	end
 	RunService.RenderStepped:Connect(function(dt)
 		if not (Anim and Anim.running) then

@@ -424,6 +424,9 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			end },
 			{ "map", menu("map") },
 			{ "bag", menu("bag") },
+			{ "mounts", function()
+				HL.openStable()
+			end },
 			{ "skills", menu("skills") },
 			{ "moves", function()
 				HL.openLoadout()

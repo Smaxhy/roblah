@@ -34,6 +34,8 @@ local Looks, R6Rig, Weapons = env.hunter("Looks"), env.hunter("R6Rig"), env.hunt
 local Rides, Kit = env.hunter("Rides"), env.hunter("MonsterKit")
 local RideModels, Anim = env.load("RideModels"), env.load("PlayerAnim")
 RideModels.use(Rides, Kit)
+Anim.saddleOf = RideModels.saddleOf
+Anim.useRides(Rides)
 local place = roblox.Instance.new("Folder")
 place.Name = "Place"
 place.Parent = env.workspace

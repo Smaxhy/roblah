@@ -134,6 +134,14 @@ function CityHud.start(isWalking: (() -> boolean)?)
 			return
 		end
 		local districts = CityHud.read(folder)
+		-- (a place can join the map later: the islands do)
+		pcall(function()
+			folder:WaitForChild("Districts", 10).ChildAdded:Connect(function()
+				task.defer(function()
+					districts = CityHud.read(folder)
+				end)
+			end)
+		end)
 		local extent = tonumber(folder:GetAttribute("Extent")) or 2600
 		local GateVfx: any = nil
 		pcall(function()

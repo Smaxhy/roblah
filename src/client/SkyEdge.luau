@@ -17,6 +17,7 @@ local SkyEdge = {}
 -- behind the far range (server/HunterLive/Mountains), round a small place behind its second hills
 SkyEdge.FROM, SkyEdge.FULL = 1030, 1300
 SkyEdge.SMALL_FROM, SkyEdge.SMALL_FULL = 440, 680
+SkyEdge.SEA_FROM, SkyEdge.SEA_FULL = 110, 260 -- (Saltwind, Jeju: out over the open sea)
 SkyEdge.TOLD = 12 -- seconds between two words about it
 
 local regions: { any }? = nil
@@ -34,7 +35,10 @@ local function read(): { any }?
 	for _, c in ds:GetChildren() do
 		local center, size = c:GetAttribute("Center"), c:GetAttribute("Size")
 		if typeof(center) == "Vector3" and typeof(size) == "Vector3" and center.Magnitude > 3000 then
-			table.insert(list, { center = center, half = size / 2 })
+			-- (an island as big as the city's middle: all of it is flown over freely, and the wind waits just
+			-- off its beaches. Past there nothing of the arc would find you)
+			local big = size.X > 1200
+			table.insert(list, { center = center, half = size / 2, from = if big then SkyEdge.SEA_FROM else nil, full = if big then SkyEdge.SEA_FULL else nil })
 		end
 	end
 	return list
@@ -59,8 +63,18 @@ function SkyEdge.push(pos: Vector3, list: { any }): (Vector3?, number)
 	return home.Unit, math.clamp(bestU, 0, 1)
 end
 
+-- (read again now and then: a place can join the map after the first flight)
+local readAt = -100
+function SkyEdge.places(): { any }?
+	if not regions or os.clock() - readAt > 5 then
+		readAt = os.clock()
+		regions = read() or regions
+	end
+	return regions
+end
+
 function SkyEdge.turn(pos: Vector3, v: Vector3, speed: number): Vector3
-	regions = regions or read()
+	regions = SkyEdge.places()
 	if not regions or pos.Y < -300 then
 		return v
 	end
@@ -76,7 +90,8 @@ function SkyEdge.turn(pos: Vector3, v: Vector3, speed: number): Vector3
 	if k > 0.35 and os.clock() - told > SkyEdge.TOLD then
 		told = os.clock()
 		pcall(function()
-			require(script.Parent:FindFirstChild("CityHud") :: any).banner("The mountain wind", "It turns every flyer back toward home")
+			local city = pos.Magnitude < 3000 -- (over the hills round the city, or out at sea)
+			require(script.Parent:FindFirstChild("CityHud") :: any).banner(if city then "The mountain wind" else "The sea wind", "It turns every flyer back toward land")
 		end)
 	end
 	return v

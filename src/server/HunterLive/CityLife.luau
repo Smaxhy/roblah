@@ -51,6 +51,33 @@ function CityLife.isNight(clock: number?): boolean
 end
 
 -- ── what the clients read ─────────────────────────────────────────────────────
+-- one place, as every player's computer reads it (the map, the light, the music, the sky's edge)
+local function place(districts: Instance, d: any)
+	local c = districts:FindFirstChild(d.id)
+	local new = c == nil
+	if not c then
+		c = Instance.new("Configuration")
+		c.Name = d.id
+	end
+	c:SetAttribute("Name", d.name)
+	c:SetAttribute("Tagline", d.tagline or "")
+	c:SetAttribute("Center", d.center)
+	c:SetAttribute("Size", d.size)
+	c:SetAttribute("Color", d.color)
+	c:SetAttribute("Order", d.order or 0)
+	if new then
+		c.Parent = districts
+	end
+end
+-- places that joined the map after the city was published (the islands: HunterLive/IslandArcs). Without
+-- this no player's computer knows they exist, and the wind at the edge of the sky drags every flyer off them
+function CityLife.addPlaces(list: { any })
+	local ds = S and S.folder and S.folder:FindFirstChild("Districts")
+	for _, d in if ds then list else {} do
+		place(ds, d)
+	end
+end
+
 local function publish()
 	if not S then
 		return
@@ -69,15 +96,7 @@ local function publish()
             local regions=table.clone(S.map.districts)
             for _,city in S.map.routes or {} do table.insert(regions,city) end
             for _,d in regions do
-				local c = Instance.new("Configuration")
-				c.Name = d.id
-				c:SetAttribute("Name", d.name)
-				c:SetAttribute("Tagline", d.tagline or "")
-				c:SetAttribute("Center", d.center)
-				c:SetAttribute("Size", d.size)
-				c:SetAttribute("Color", d.color)
-				c:SetAttribute("Order", d.order or 0)
-				c.Parent = districts
+				place(districts, d)
 			end
 			districts.Parent = f
 			local marks = Instance.new("Configuration")

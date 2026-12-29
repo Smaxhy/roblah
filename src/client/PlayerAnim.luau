@@ -1203,15 +1203,61 @@ local function swingOf(t: any, name: string): number
 	local _, _, rz = tr:ToEulerAnglesXYZ()
 	return if rz == rz then math.deg(rz) else 0
 end
+-- IN FLIGHT (a Mage: client/Movement). Your own is told by the controller; somebody else's is seen: they can
+-- fly, their feet are off the ground, and they are not falling the way a body falls.
+-- PlayerAnim.flightOf(model) -> { k, boost, halt, bank }? (set by client/Slipstream)
+PlayerAnim.flightOf = nil :: ((any) -> any)?
+local function flightInto(t: any, s: any, root: BasePart?)
+	local own = PlayerAnim.flightOf and PlayerAnim.flightOf(t.model)
+	if own then
+		s.fly = own
+		return
+	end
+	if t.model == localModel or not root or t.model:GetAttribute("CanFly") ~= true then
+		t.fly = nil
+		return
+	end
+	local f = t.fly
+	local now = PlayerAnim._now()
+	if not f then
+		f = { vy = s.vy, ay = 0, at = now, up = 0, k = 0, v0 = 0 }
+		t.fly = f
+	end
+	local dt = math.clamp(now - f.at, 1e-3, 0.2)
+	f.at = now
+	f.ay += (math.clamp((s.vy - f.vy) / dt, -260, 260) - f.ay) * (1 - math.exp(-dt * 7))
+	f.vy = s.vy
+	local off = false
+	pcall(function()
+		local h = t.model:FindFirstChildOfClass("Humanoid")
+		off = h ~= nil and h.FloorMaterial == Enum.Material.Air
+	end)
+	f.up = if off and f.ay > -120 then math.min(0.6, f.up + dt) else math.max(0, f.up - dt * 3)
+	if f.up < (if f.on then 0.05 else 0.35) then
+		f.on = false
+		return
+	end
+	f.on = true
+	local most = math.max(20, tonumber(t.model:GetAttribute("FlySpeed")) or 46)
+	local v = math.sqrt(s.fwd * s.fwd + s.side * s.side + s.vy * s.vy)
+	f.halt, f.boost = v < f.v0 * 0.6 and f.v0 > most * 0.5, v > most * 1.28
+	f.v0 += (v - f.v0) * (1 - math.exp(-dt * 3))
+	f.k = v / most
+	local right = root.CFrame.RightVector
+	f.bank = math.clamp(right.Y * 1.3, -1, 1)
+	s.fly = f
+end
+
 -- how the body is moving this frame, on its own terms (tests: t.sim = { fwd, side, vy, yaw,
 -- grounded }, or t.speedOverride for a run straight ahead)
 local function sense(t: any, root: BasePart?): any
 	local s = t.sense
-	s.fwd, s.side, s.vy, s.yaw, s.grounded = 0, 0, 0, 0, true
+	s.fwd, s.side, s.vy, s.yaw, s.grounded, s.fly = 0, 0, 0, 0, true, nil
 	local sim = t.sim
 	if sim then
 		s.fwd, s.side, s.vy, s.yaw = sim.fwd or 0, sim.side or 0, sim.vy or 0, sim.yaw or 0
 		s.grounded = sim.grounded ~= false
+		s.fly = sim.fly
 		return s
 	end
 	if t.speedOverride then
@@ -1226,6 +1272,7 @@ local function sense(t: any, root: BasePart?): any
 			s.yaw = math.atan2(-look.X, -look.Z)
 		end)
 	end
+	flightInto(t, s, root)
 	local hum = t.hum
 	if hum == nil then
 		hum = t.model:FindFirstChildOfClass("Humanoid")
@@ -1237,7 +1284,7 @@ local function sense(t: any, root: BasePart?): any
 		end)
 		-- (quick anims) your own Hunter runs from the key, not from the body catching up: the
 		-- stride starts the frame the stick moves, at the speed the Humanoid is about to reach
-		if PlayerAnim.PREDICT and t.model == localModel and root and s.grounded and not t.speedOverride then
+		if PlayerAnim.PREDICT and t.model == localModel and root and s.grounded and not s.fly and not t.speedOverride then
 			pcall(function()
 				local md = hum.MoveDirection
 				if md.Magnitude > 0.05 then
@@ -1410,7 +1457,7 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 	end
 	-- out of a fight it is carried: low at the side, on the shoulder, planted, trailing on the run
 	-- (how far it is at ease. Not called `ease`: that is the function the poses below ask)
-	local atEase = (t.w.ease or 0) * (1 - t.w.blow) * (1 - t.w.guard) * (1 - over) * (1 - 0.6 * L.air)
+	local atEase = (t.w.ease or 0) * (1 - t.w.blow) * (1 - t.w.guard) * (1 - over) * (1 - 0.6 * L.air) * (1 - 0.7 * L.fly)
 	if atEase > 0.001 then
 		local H = holds()
 		local family = model:GetAttribute("WeaponFamily")

@@ -30,6 +30,7 @@ local Rides, Kit = env.hunter("Rides"), env.hunter("MonsterKit")
 local RideModels, Anim = env.load("RideModels"), env.load("PlayerAnim")
 RideModels.use(Rides, Kit)
 Anim.saddleOf = RideModels.saddleOf
+Anim.useRides(Rides)
 local fails = 0
 local function check(ok: any, msg: string, detail: any?)
 	print((if ok then "  ok    " else "  FAIL  ") .. msg .. (if ok or detail == nil then "" else ": " .. tostring(detail)))
@@ -38,27 +39,29 @@ local function check(ok: any, msg: string, detail: any?)
 	end
 end
 
--- where every part of a jointed model is, from its joints
-local function settle(root: any, at: any): { [any]: any }
-	local where = { [root] = at }
+-- where every part of a jointed model is, from its joints (by name: an Instance is no key here)
+local function settle(root: any, at: any): { [string]: any }
+	local where = { [root.Name] = at }
 	local kids = {}
 	for _, d in (root.Parent :: any):GetDescendants() do
 		if d:IsA("Motor6D") and d.Part0 and d.Part1 then
-			kids[d.Part0] = kids[d.Part0] or {}
-			table.insert(kids[d.Part0], d)
+			local k = d.Part0.Name
+			kids[k] = kids[k] or {}
+			table.insert(kids[k], d)
 		end
 	end
-	local line = { root }
+	local line = { root.Name }
 	while #line > 0 do
-		local p = table.remove(line) :: any
+		local p = table.remove(line) :: string
 		for _, m in kids[p] or {} do
-			if not where[m.Part1] then
+			local n = m.Part1.Name
+			if not where[n] then
 				local T = CF.new()
 				pcall(function()
 					T = m.Transform
 				end)
-				where[m.Part1] = where[p] * m.C0 * T * m.C1:Inverse()
-				table.insert(line, m.Part1)
+				where[n] = where[p] * m.C0 * T * m.C1:Inverse()
+				table.insert(line, n)
 			end
 		end
 	end
@@ -179,8 +182,8 @@ for n, x in ids do
 			end
 			local man = settle(root, root.CFrame)
 			local beast = settle(own, root.CFrame * rel)
-			local torso = man[body[1].part]
-			rise[1], rise[2] = math.min(rise[1], torso.Position.Y - root.Position.Y), math.max(rise[2], torso.Position.Y - root.Position.Y)
+			local torso = man.Torso
+			rise[1], rise[2] = math.min(rise[1], torso.Position.Y - root.CFrame.Position.Y), math.max(rise[2], torso.Position.Y - root.CFrame.Position.Y)
 			for _, j in { "LegR1", "LegL2", "Rear", "Neck", "Tail" } do
 				local m = r.joints[j]
 				if m and speed > 30 and not vy then
@@ -191,10 +194,22 @@ for n, x in ids do
 			end
 			if f % 5 == 0 then
 				for _, g in pts do
-					local at = beast[r.model:FindFirstChild(g.joint)]
+					local at = beast[g.joint]
 					for _, b in body do
-						local deep = depth(man[b.part], b.part.Size, at, g.list)
+						local deep = depth(man[b.name], b.part.Size, at, g.list)
 						if deep > worst then
+							if process.env.TELL then
+								local to = man[b.name]:Inverse() * at
+								local top
+								for _, q in g.list do
+									local w = to * q
+									local h = math.min(b.part.Size.X / 2 - math.abs(w.X), b.part.Size.Y / 2 - math.abs(w.Y), b.part.Size.Z / 2 - math.abs(w.Z))
+									if math.abs(h - deep) < 1e-4 then
+										top = w
+									end
+								end
+								print("   ", name, b.name, g.joint, string.format("%.2f", deep), top)
+							end
 							worst, where = deep, string.format("%s in the %s, %s", g.joint, b.name, name)
 						end
 					end
@@ -204,7 +219,7 @@ for n, x in ids do
 				local under = torso * V(0, -1, 0)
 				for _, g in pts do
 					if g.joint == "Body" then
-						local at = beast[r.model:FindFirstChild("Body")]
+						local at = beast.Body
 						for _, p in g.list do
 							local q = at * p
 							if math.abs(q.X - under.X) < 0.45 and math.abs(q.Z - under.Z) < 0.5 then
@@ -218,7 +233,7 @@ for n, x in ids do
 			-- the feet: how low, and while one stands, whether it goes back as fast as the ground does
 			if not vy and not turn then
 				for j, one in feet do
-					local at = beast[r.model:FindFirstChild(j)]
+					local at = beast[j]
 					local low = 9
 					for k = 1, #one.list, 3 do
 						low = math.min(low, (at * one.list[k]).Y)

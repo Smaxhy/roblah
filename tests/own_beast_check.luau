@@ -8,6 +8,8 @@
 	  4. a new body starts on foot; a Gate, a home and the arena have no room for one
 	  5. a beast that grows up while they ride it changes under them; a bike goes home when a beast comes,
 	     and a beast goes when the bike is called
+  6. the Mounts window (HunterLive/Stable): every beast and ride for sale in one place, paid once, never
+     without the money or the level, and under them the moment it is bought
 	Run: lune run tests/own_beast_check
 ]]
 local process = require("@lune/process")
@@ -43,6 +45,12 @@ end
 local function press(): any
 	tick(0.8)
 	local r = S.handlers.hwBeast(player, session, {})
+	env.flush()
+	return r
+end
+-- (the Mounts window's own request)
+local function ask(op: string, id: string?): any
+	local r = S.handlers.hwStable(player, session, { op = op, id = id })
 	env.flush()
 	return r
 end
@@ -173,14 +181,84 @@ do
 	press()
 	rig.life.stash = { "gw_ride_raid_bike" }
 	tick(0.8)
-	S.handlers.hwMount(player, session, {})
+	ask("call", "gw_ride_raid_bike")
 	local bike = rig.life.gear.ride
+	check(bike == "gw_ride_raid_bike" and at("RideId") == bike and at("Mounted") == nil, "the bike is called from the Mounts window", tostring(bike) .. " " .. tostring(at("Mounted")))
 	press()
-	check(bike == "gw_ride_raid_bike" and at("Mounted") == "warbear" and rig.life.gear.ride == nil and at("RideId") == nil and table.find(rig.life.stash, bike) ~= nil, "the bike goes home when the beast comes", tostring(bike) .. " " .. tostring(at("Mounted")))
+	check(at("Mounted") == "warbear" and rig.life.gear.ride == nil and at("RideId") == nil and table.find(rig.life.stash, bike) ~= nil, "the bike goes home when the beast comes", tostring(at("Mounted")) .. " " .. tostring(rig.life.gear.ride))
+	tick(0.8)
+	ask("call", "gw_ride_raid_bike")
+	check(at("Mounted") == nil and rig.life.gear.ride == "gw_ride_raid_bike" and at("RideId") == "gw_ride_raid_bike", "and the beast goes when the bike is called", tostring(at("Mounted")) .. " " .. tostring(rig.life.gear.ride))
+	tick(0.8)
+	local off = S.handlers.hwMount(player, session, {})
+	env.flush()
+	check(off.ok and off.riding == false and rig.life.gear.ride == nil, "H gets them off it")
+	tick(0.8)
+	local on = S.handlers.hwMount(player, session, {})
+	env.flush()
+	check(on.ok and rig.life.gear.ride == "gw_ride_raid_bike", "and on it again: the kind they rode last", tostring(rig.life.gear.ride))
 	tick(0.8)
 	S.handlers.hwMount(player, session, {})
-	env.flush()
-	check(at("Mounted") == nil and rig.life.gear.ride == "gw_ride_raid_bike" and at("RideId") == "gw_ride_raid_bike", "and the beast goes when the bike is called", tostring(at("Mounted")) .. " " .. tostring(rig.life.gear.ride))
+end
+
+print("6. the Mounts window: buying one")
+do
+	-- (a young Ranger, below the level of its own wolf, with money for two)
+	be("ranger", 6, nil, 1)
+	rig.life.stash, rig.life.gear.ride = {}, nil
+	rig.life.flags.beastPick, rig.life.flags.rideKind, rig.life.flags.ridePick = nil, nil, nil
+	local v = press()
+	check(v.ok == false and v.shop == true, "nothing to ride yet: V opens the window that sells it", v.toast or v.error)
+	tick(0.8)
+	local h = S.handlers.hwMount(player, session, {})
+	check(h.ok == false and h.shop == true, "and so does H", h.toast or h.error)
+	local view = ask("list", nil).stable
+	local row = {}
+	for _, r in view.beasts do
+		row[r.id] = r
+	end
+	for _, r in view.rides do
+		row[r.id] = r
+	end
+	check(#view.beasts == 12 and #view.rides >= 8, "every beast and ride is in it", #view.beasts .. " " .. #view.rides)
+	check(row.stag and row.stag.why == nil and not row.stag.mine and row.royal_stag.why ~= nil and row.wolf.gift ~= nil, "the small ones are for sale, the great ones say when, their own says it will be free", row.wolf.gift)
+	rig.life.money = row.stag.price - 1
+	tick(0.8)
+	local poor = ask("buy", "stag")
+	check(poor.ok == false and rig.life.money == row.stag.price - 1 and at("Mounted") == nil, "not enough money: nothing is taken, nothing comes", poor.error)
+	rig.life.money = row.stag.price + row.gw_ride_scooter.price + 7
+	tick(0.8)
+	local got = ask("buy", "stag")
+	check(got.ok and at("Mounted") == "stag" and rig.life.money == row.gw_ride_scooter.price + 7, "bought: paid once, and it is under them at once", tostring(got.error or got.toast) .. " " .. tostring(at("Mounted")) .. " " .. rig.life.money)
+	tick(0.8)
+	local again = ask("buy", "stag")
+	check(rig.life.money == row.gw_ride_scooter.price + 7, "it is never paid for twice", again.error or again.toast)
+	tick(0.8)
+	local bought = ask("buy", "gw_ride_scooter")
+	check(bought.ok and rig.life.gear.ride == "gw_ride_scooter" and at("RideId") == "gw_ride_scooter" and at("Mounted") == nil and rig.life.money == 7, "a scooter too, and the stag goes home", tostring(bought.error or bought.toast) .. " " .. tostring(rig.life.gear.ride) .. " " .. rig.life.money)
+	tick(0.8)
+	press()
+	check(at("Mounted") == "stag" and rig.life.gear.ride == nil, "V calls the stag they bought", tostring(at("Mounted")))
+	press()
+	tick(0.8)
+	rig.life.money = 1e6
+	local great = ask("buy", "royal_stag")
+	check(great.ok == false and rig.life.money == 1e6, "a great one isn't sold to a beginner", great.error)
+	tick(0.8)
+	local junk = { ask("buy", "gw_nothing"), ask("call", "tiger"), ask("buy", nil), ask("steal", "stag") }
+	local bad = 0
+	for _, r in junk do
+		bad += if r.ok then 1 else 0
+	end
+	check(#junk == 4 and bad == 0 and rig.life.money == 1e6, "nonsense gets nothing")
+	-- (a Mage flies: rides only)
+	be("mage", 40)
+	rig.life.money = 1e6
+	local mage = ask("list", nil).stable
+	check(mage.mage == true and #mage.beasts == 0 and #mage.rides >= 8, "a Mage flies, and is offered the rides only", #mage.beasts)
+	tick(0.8)
+	local no = ask("buy", "stag")
+	check(no.ok == false and rig.life.money == 1e6, "no beast for a Mage", no.error)
 end
 print(if failed == 0 then "ALL OK" else failed .. " FAILED")
 process.exit(if failed == 0 then 0 else 1)

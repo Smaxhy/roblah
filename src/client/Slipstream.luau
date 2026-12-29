@@ -1,10 +1,9 @@
--- Layer the pose after Animator and remove our offset before the next pose.
+-- A Mage's flight: its glide, its charge, its trails and its meter (client/Movement flies it).
 local Theme=require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
-local Run=game:GetService("RunService")
 local Debris=game:GetService("Debris")
 local Fx=require(script.Parent.CombatFx)
 local Sfx=require(script.Parent.WorldSfx)
-local V,A=Vector3.new,CFrame.Angles
+local V=Vector3.new
 local function play(cue,root,volume,pitch)
     if root.Parent then pcall(Sfx.play,cue,root.Position,{volume=volume,pitch=pitch}) end
 end
@@ -25,56 +24,19 @@ local function pulse(root,color)
     require(script.Parent:WaitForChild("FxWatch")).emit(p,18)
     Debris:AddItem(att,.6)
 end
-local offsets={
-    RightShoulder={-.6,0,.38},LeftShoulder={-.72,0,-.42},
-    RightHip={.3,0,.08},LeftHip={-.3,0,-.08},Waist={-.15,0,0},Neck={.55,0,0},
-    ["Right Shoulder"]={0,0,-.68},["Left Shoulder"]={0,0,.68},
-    ["Right Hip"]={0,0,.26},["Left Hip"]={0,0,.28},
-}
 local battery=setmetatable({},{__mode="k"})
 return function(f,ch,gui,color)
     local root=f.root
-    local joints={}
-    for _,j in ch:GetDescendants() do
-        if j:IsA("Motor6D") and offsets[j.Name] then joints[j]=offsets[j.Name] end
+    -- (the body: client/PlayerAnim asks how it flies, client/Locomotion has the poses. A second pose laid
+    -- over it here made every flyer look as if they fell with their arms out)
+    local Anim=require(script.Parent:WaitForChild("PlayerAnim"))
+    local how={k=0,boost=false,halt=false,bank=0}
+    Anim.flightOf=function(model)
+        if model~=ch or not f.ao.Enabled then return nil end
+        how.k,how.boost,how.halt=f.power or 0,f.surge==true,f.braking==true or f.landing==true
+        how.bank=math.clamp((f.bank or 0)/.86,-1,1)
+        return how
     end
-    local original={}
-    local function restore()
-        for j,cf in original do if j.Parent then j.Transform=cf end end
-        table.clear(original)
-    end
-    local pre=Run.PreAnimation:Connect(restore)
-    local thrust,flare=0,0
-    local post=Run.PreSimulation:Connect(function(dt)
-        thrust+=((if f.surge then 1 else 0)-thrust)*(1-math.exp(-dt*9))
-        flare+=((if f.braking or f.landing then 1 else 0)-flare)*(1-math.exp(-dt*11))
-        local breath=math.sin(os.clock()*3.2)*(1-(f.power or 0))
-        if not f.ao.Enabled then return end
-        local k=f.power or 0
-        for j,o in joints do
-            if not j.Parent then continue end
-            original[j]=j.Transform
-            local tilt=if j.Name=="Neck" and j.Part0 and j.Part0.Name=="Torso" then -1 else 1
-            local bank=f.bank or 0
-            local side=if j.Name:find("Right") then 1 else -1
-            local x,y,z=o[1]*tilt*k,o[2],o[3]*k
-            if j.Name:find("Shoulder") then
-                local reach=if side==1 then thrust*3 else -.35*thrust
-                local spread=.26+flare*.78+breath*.08+bank*side*.35
-                if j.Name:find(" ") then z+=reach*side y+=spread*side
-                else x+=reach z+=spread*side end
-            elseif j.Name=="Neck" then
-                x+=tilt*(thrust*.28+breath*.035)
-                z=-bank*.46
-            elseif j.Name=="Waist" then
-                z=bank*.26
-            else
-                local tuck=(if side==1 then .07 else .38)+breath*.08+flare*.19
-                if j.Name:find(" ") then z+=tuck*side else x+=tuck end
-            end
-            j.Transform=j.Transform:Lerp(A(x,y,z),.76+.2*k)
-        end
-    end)
     local meter=Instance.new("TextLabel")
     meter.Name="Airspeed"
     f.meter=meter
@@ -149,7 +111,7 @@ return function(f,ch,gui,color)
     Fx.shockRing(root.Position-V(0,2.4,0),color,9,{dur=.38})
     f.stop=function()
         battery[ch]={at=os.clock(),level=charge,cooling=cooling}
-        pre:Disconnect() post:Disconnect() restore()
+        Anim.flightOf=nil
         if f.touchdown and root.Parent then
             Fx.shockRing(root.Position-V(0,f.clearance-.35,0),color,12,{dur=.48})
             pulse(root,color)

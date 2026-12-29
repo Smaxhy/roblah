@@ -146,6 +146,9 @@ function IslandArcs.install(L: any, tools: any): any
 			color = Color3.fromRGB(def.color[1], def.color[2], def.color[3]), order = 28 + i, course = {}, places = { Station = at + Vector3.new(spot[1], 8, spot[2]) },
 		})
 	end
+	pcall(function() -- (and every player's computer)
+		require(script.Parent:WaitForChild("CityLife")).addPlaces(Map.routes)
+	end)
 	local function routeOf(id: string): any
 		for _, c in Map.routes do
 			if c.arc == id then
