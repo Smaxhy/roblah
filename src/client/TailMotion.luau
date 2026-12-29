@@ -22,7 +22,7 @@ TailMotion.KINDS = {
 	cat = { k = 62, c = 8.5, sway = 0.34, hz = 0.36, swing = 0.13, hang = 0.24, up = -0.10, curl = -0.17, drag = 0.62, flick = { 3.4, 9 } },
 	wolf = { k = 82, c = 9.5, sway = 0.13, hz = 0.5, swing = 0.12, hang = 0.20, up = -0.06, curl = -0.05, drag = 0.5, wag = { 7.5, 2.1, 0.5 } },
 	deer = { k = 150, c = 12, sway = 0.17, hz = 0.7, swing = 0.10, hang = 0.22, up = -0.42, curl = 0, drag = 0.35, flick = { 2.6, 0, -15 } },
-	stub = { k = 140, c = 12, sway = 0.16, hz = 0.8, swing = 0.16, hang = 0.05, up = -0.12, curl = 0, drag = 0.3, wag = { 9, 3.2, 0.34 } },
+	stub = { k = 140, c = 12, sway = 0.16, hz = 0.8, swing = 0.26, hang = 0.05, up = -0.12, curl = 0, drag = 0.3, wag = { 9, 3.2, 0.34 } },
 	lizard = { k = 46, c = 8, sway = 0.24, hz = 0.27, swing = 0.32, hang = 0.10, up = 0.02, curl = -0.05, drag = 0.7, flick = { 5.5, 5 } },
 	fiend = { k = 58, c = 7.5, sway = 0.32, hz = 0.45, swing = 0.16, hang = 0.12, up = -0.08, curl = -0.14, drag = 0.66, flick = { 2.8, 10 } },
 	sting = { k = 110, c = 10, sway = 0.07, hz = 0.19, swing = 0.05, hang = 0, up = 0, curl = 0, drag = 0.34, flick = { 4.5, 1.6 } },
@@ -81,7 +81,7 @@ function TailMotion.step(T: any, dt: number, s: any)
 		local far = i / T.n
 		local lag = (i - 1) * 0.95
 		local wantY = idle * (0.6 + 0.4 * far) * sin(TAU * K.hz * t - lag) + wag * sin(TAU * (if K.wag then K.wag[2] else 1) * t - lag * 0.6) + K.swing * run * (0.6 + 0.4 * far) * sin((s.stride or 0) - lag)
-		local wantP = (if i == 1 then K.hang * rest + K.up * run else K.curl * (0.55 + 0.45 * rest)) + clamp(up * 0.011, -0.55, 0.4) / T.n + (if i > 1 then 0.07 * run * sin((s.stride or 0) * 2 - lag) else 0)
+		local wantP = (if i == 1 then K.hang * rest + K.up * run else K.curl * (0.55 + 0.45 * rest)) + clamp(up * 0.011, -0.55, 0.4) / T.n + (if i > 1 then 0.07 * run * sin((s.stride or 0) * 2 - lag) else K.swing * 0.8 * run * sin((s.stride or 0) - 0.6))
 		local k, c = K.k * (1 - 0.2 * (i - 1)), K.c * (1 - 0.12 * (i - 1))
 		local vy, vp, y, p = T.vy[i], T.vp[i], T.y[i], T.p[i]
 		-- (the tail stays where it was while the body goes: that is what it is behind by)

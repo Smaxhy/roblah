@@ -2196,6 +2196,15 @@ stay in `src/shared/Hunter`. `MODELS=asked` before a test makes it ask too, `MOD
   `noBeast`, `callBeast`); its pace and leap: `citySpeedOf` and `PW.jump` in `init`. It leaps where its Hunter would
   jump, and any blow or skill gets its rider off first. Pictures: `lune run tools/front/riders -- DIR`, then
   `front_shots.py`. Test: `own_beast_check`.
+- **How a beast runs**: `client/BeastGait` (its feet stay where they stand, its back bends, its paws never go into the
+  ground); the rider sits where `Rides.SEAT` says and goes up and down with it. `ride_seat_check <beast>` measures all
+  of that: run it for every beast after changing a model. The Mounts window: `server/HunterLive/Stable`, `UI/StableUI`.
+- **Tails**: `client/TailMotion`, one spring a piece, one kind of tail per animal (`KINDS`); the mounts' kinds are in
+  `RideModels.TAILS`, the monsters' in `MonsterAnim` (`TAIL_KIND`, by family). Test: `tail_check`.
+- **Flight**: `client/Movement` moves the body, `Locomotion` poses it (`hover`, `cruise`, `soar`, `halt`), `SkyEdge` is the
+  wind at the edge of the sky. A place built after the city MUST be handed to `CityLife.addPlaces`: without it no
+  player's computer knows it, and the wind drags every flyer away from it (that was the Saltwind bug). `FarSight` asks for
+  the map ahead of whoever is fast. Test: `flight_check`. Picture: `lune run tools/front/flyers -- DIR`.
 - **Tests**: `monster_models_check` (every kind has a design, budgets, whole in blocks, no two outlines alike, a second
   half that shows), `monster_solids_check` (every one of them without meshes: enough shapes, no big plain box, its
   mesh's outline and colours, every limb; `-- --table` for the numbers, `-- only=goblin,slime`), `monster_wear_check`

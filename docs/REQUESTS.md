@@ -164,6 +164,10 @@ Updated Dec 15. Key: **DONE** = in the game (latest zip) · **NOW** = a helper i
 - TEST: The Association desk and bench at the HQ, your private Gate, your bodyguards and the cape models need a Studio look.
 - DONE (Dec 29): Only Mages fly. Every other class calls its own saddled beast with V: one at Level 20, a great one at 250.
 - DONE (Dec 29): No weapon sits inside the arm any more, standing, walking, running or ready to fight.
+- DONE (Dec 29): Mounts are half as big again and you sit on them, not in them. Their whole body runs: back, neck, paws.
+- DONE (Dec 29): One Mounts window in the city: every ride and beast, buy it and get on at once.
+- DONE (Dec 29): Tails on every mount and every monster that has one: they lag, stream out and whip.
+- DONE (Dec 29): Flight: no more pull on Saltwind and Jeju, the map loads ahead of you, and a real flying pose.
 - DONE: The mod menu rebuilt for this game (Dec 24), and a page "New" that starts the newest things.
 
 ## 7. Characters, models, look
