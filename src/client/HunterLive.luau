@@ -2730,11 +2730,17 @@ function HunterLive.start(opts: any?)
 		-- (the Weigher's marks are ruled and numbered on top of the floor's own: client/MeasureLook)
 		local plain = COMBAT_FX.telegraph
 		function COMBAT_FX.telegraph(d: any)
-			local ruled = d.own == "weigher" or d.own == "auditor"
+			local ruled = d.own == "weigher" or d.own == "auditor" or HunterLive.measure.kings and HunterLive.measure.kings.mine(d)
 			plain(d)
 			if ruled then
 				HunterLive.measure.mark(d)
 			end
+		end
+	end
+	-- (the Monarch beside you strikes: client/KingsLook)
+	function COMBAT_FX.kingBlow(d: any)
+		if HunterLive.measure.kings then
+			HunterLive.measure.kings.blow(d)
 		end
 	end
 	-- (what the Auditor has written down of yours: client/LedgerLook)

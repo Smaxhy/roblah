@@ -6,6 +6,7 @@
 	the first three have first pick of an ordinary weapon. All of it is on the one plate: no other pop-up.
 	The chances are Config.spoils.
 
+		Sp.greet(ev)             as it arrives: the first line it has for whoever knows it (Games/BitLeveling/MeasureKings)
 		Sp.pay(ev, outcome)      once, as it ends; each Hunter gets their own plate: { monarch = { result = {...} } }
 ]]
 local Spoils = {}
@@ -18,6 +19,17 @@ function Spoils.install(I: any): any
 
 	local function cash(n: number): string
 		return if S.sim and S.sim.money then S.sim:money(n) else tostring(n)
+	end
+
+	local Kings = require(I.shared.Parent.Parent:WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("MeasureKings")) :: any
+	-- (somebody who has been through its world with it, or against it, is spoken to first: client/Invasion/Body)
+	function Sp.greet(ev: any)
+		for player, session in S.sessions do
+			pcall(function()
+				local life = L.lifeOf(session)
+				player:SetAttribute("KingGreets", life and Kings.greets(life, ev.lord.id) or nil)
+			end)
+		end
 	end
 
 	local Regalia = require(I.shared:WaitForChild("Regalia")) :: any
@@ -110,6 +122,9 @@ function Spoils.install(I: any): any
 			local session = player.Parent and S.sessions[player]
 			if session and r.effort >= cfg.effort then
 				local own = math.clamp(math.max(1, E.rankOfPlayer(player)), 1, 6)
+				if won then
+					pcall(Kings.beat, L.lifeOf(session), ev.lord.id) -- (who comes to their roof one day)
+				end
 				local rel = math.clamp(r.effort / (all / n), 0.3, 2.5)
 				local f = (0.5 + 0.5 * rel) * part
 				local pay = {
