@@ -574,6 +574,13 @@ function Land.new(spec: any, pace: (() -> ())?): any
 	function land.build(B: any)
 		B.land = land
 		land.breathe = B.pace
+		-- (client/IslandSkin lays rock faces and ragged turf over these blocks, on each player's own device)
+		if typeof(B.root) == "Instance" then
+			B.root:SetAttribute("SkinCell", cell)
+			B.root:SetAttribute("SkinShore", shore)
+			B.root:SetAttribute("SkinStep", step)
+			B.root:SetAttribute("SkinAt", B.origin)
+		end
 		local kinds = spec.kinds
 		local deep = spec.deep or -9
 		land.rocks = {} -- (the rock under each piece of ground, where it shows: IslandGround.banks takes back what a bank covers)

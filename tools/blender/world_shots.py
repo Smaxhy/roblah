@@ -118,6 +118,9 @@ def ball_mesh(n=12, m=8):
     return np.array(v), np.array(t)
 
 
+WILD = {"Pine", "Crown", "Bush", "Trunk", "Basalt", "Turf", "Boulder", "SeaStack", "ReefRock", "ArchFoot", "ArchTop", "FarRock"}  # Hunter/LandSkin.WILD
+SKIN_HIGH = float(os.environ.get("SKIN_HIGH", "150"))
+SKIN_NEAR = float(os.environ.get("SKIN_NEAR", "420"))
 SHAPES = {"Block": box_mesh(), "Wedge": wedge_mesh(), "CornerWedge": corner_mesh(), "Cylinder": cyl_mesh(), "Ball": ball_mesh()}
 KINDS = {"Neon": "neon", "Glass": "glass", "ForceField": "glass", "Metal": "metal", "DiamondPlate": "metal", "Foil": "metal", "CorrodedMetal": "rough", "SmoothPlastic": "smooth", "Plastic": "smooth", "Marble": "smooth", "Ice": "smooth", "Glacier": "smooth"}
 WATER = {"Water", "Pond", "Bay", "Sea", "Ocean", "Lagoon"}
@@ -545,6 +548,20 @@ def main():
                 buckets.setdefault(k, Bucket()).add(v, t, color, 1 - clear * (.8 if k == "glass" else 1))
 
             hidden = kit.lay(parts, at, KIT, put) if kit and not far else set()
+            # (an island's ground has a skin over its blocks: client/IslandSkin, the near tiles in full)
+            skins = place.get("skins") or []
+            for sk in skins:
+                near = max(abs(sk["at"][0] - at[0]), abs(sk["at"][1] - at[2])) < sk["half"] + (SKIN_HIGH if sk.get("high") else SKIN_NEAR)
+                for m in sk["fine" if near else "far"]:
+                    b = buckets.setdefault(kind_of("", m["mat"]), Bucket())
+                    v = np.array(m["pos"], dtype=float).reshape(-1, 3)
+                    b.v.append(v)
+                    b.t.append(np.array(m["tri"], dtype=int).reshape(-1, 3) - 1 + b.n)
+                    b.c.append(np.concatenate([lin(np.array(m["col"], dtype=float).reshape(-1, 3) / 255), np.ones((len(v), 1))], axis=1))
+                    b.n += len(v)
+            if skins:
+                hidden = set(hidden) | {i for i, p in enumerate(parts) if p[0] in ("Crag", "CragTurf") or (p[0] in WILD and not p[8])}
+                hidden |= {i for i, p in enumerate(parts) if p[0] in WILD and max(abs(p[2][0] - at[0]), abs(p[2][2] - at[2])) > SKIN_NEAR + 230}
             # (streamed out: what the client doesn't have at all; the great landmarks stay)
             reach = 1e9 if far or place["kind"] != "city" else 900
             for i, p in enumerate(parts):

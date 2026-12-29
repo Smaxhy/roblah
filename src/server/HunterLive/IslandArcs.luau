@@ -416,6 +416,30 @@ function IslandArcs.install(L: any, tools: any): any
 						end)
 					end
 				end
+				-- (client/IslandSkin shapes the ground on each device: how many of its groups to wait for, and
+				-- what grows out in the wild, for whoever is still too far off to have been sent it)
+				pcall(function()
+					local Skin = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("LandSkin")) :: any
+					local ground, count = nil, 0
+					for _, m in run.always do
+						ground = if m.Name == "Land" then m else ground
+						local n = 0
+						for _, p in m:GetDescendants() do
+							if Skin.GROUND[p.Name] and p:IsA("BasePart") then
+								n += 1
+							end
+						end
+						if n > 0 then
+							m:SetAttribute("SkinParts", n)
+							count += 1
+						end
+					end
+					local wild = Instance.new("StringValue")
+					wild.Name = "SkinWild"
+					wild.Value = Skin.pack(root, run.origin)
+					wild.Parent = ground
+					root:SetAttribute("SkinCount", count)
+				end)
 				local s = I.spots
 				-- (y: a spot that says its own height, where the ground has two)
 				local function at(x: number, z: number, up: number?, y: number?): Vector3

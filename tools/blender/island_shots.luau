@@ -202,7 +202,46 @@ for _, id in if what == "both" or what == "city" then { "saltwind", "jeju" } els
 	for _, m in if id == "redforest" then {} else MOODS do
 		moods[m[1]] = plain(Moods.outdoor(id, m[2], m[3], m[4]))
 	end
-	table.insert(places, { id = id, kind = "city", parts = parts, lights = lights, signs = signs, shots = shots, moods = moods })
+	-- the ground's skin (Hunter/LandSkin, what client/IslandSkin lays over the blocks). SKIN=0: the blocks alone
+	local skins = {}
+	if process.env.SKIN ~= "0" and root:GetAttribute("SkinCell") then
+		local LandSkin = Loader.require(shared.Hunter.LandSkin)
+		local list = {}
+		for _, p in root:GetDescendants() do
+			if p:IsA("BasePart") and LandSkin.GROUND[p.Name] then
+				table.insert(list, p)
+			end
+		end
+		local t0 = os.clock()
+		local land = LandSkin.read(list, V3.zero, root:GetAttribute("SkinCell"), root:GetAttribute("SkinShore"), root:GetAttribute("SkinStep"))
+		-- (what the server packs for it: server/HunterLive/IslandArcs)
+		local wild = LandSkin.pack(root, V3.zero)
+		LandSkin.grow(land, LandSkin.unpack(wild))
+		print(string.format("  wild: %d things, %.1f KB", #wild / LandSkin.EACH, #wild / 1024))
+		local tris = { 0, 0 }
+		for _, t in LandSkin.tiles(land) do
+			local one = { at = { (t[1] + 0.5) * LandSkin.TILE * land.cell, (t[2] + 0.5) * LandSkin.TILE * land.cell }, half = LandSkin.TILE * land.cell / 2, high = LandSkin.high(land, t[1], t[2]) }
+			for k, fine in { true, false } do
+				local set = {}
+				for mat, b in LandSkin.tile(land, t[1], t[2], fine) do
+					local pos, col = table.create(#b.pos * 3), table.create(#b.pos * 3)
+					for n, v in b.pos do
+						pos[n * 3 - 2], pos[n * 3 - 1], pos[n * 3] = r2(v.X), r2(v.Y), r2(v.Z)
+						local c = b.col[n]
+						col[n * 3 - 2], col[n * 3 - 1], col[n * 3] = math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5)
+					end
+					tris[k] += #b.tri / 3
+					if #b.tri > 0 then
+						table.insert(set, { mat = mat, pos = pos, col = col, tri = b.tri })
+					end
+				end
+				one[if fine then "fine" else "far"] = set
+			end
+			table.insert(skins, one)
+		end
+		print(string.format("  skin: %d tiles, %d triangles near, %d far, %.2f s", #skins, tris[1], tris[2], os.clock() - t0))
+	end
+	table.insert(places, { id = id, kind = "city", parts = parts, lights = lights, signs = signs, shots = shots, moods = moods, skins = skins })
 	print(id, #parts, "parts seen", #lights, "lights", #signs, "signs", #root:GetDescendants(), "instances")
 end
 fs.writeFile(out, serde.encode("json", { places = places }, false))

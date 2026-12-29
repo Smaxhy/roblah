@@ -156,6 +156,9 @@ if live or (okCfg and type(Config) == "table" and Config.pack == "BitLeveling") 
 	if not okMood then
 		warn("[BitLeveling] dungeon mood didn't start: " .. tostring(errMood))
 	end
+	pcall(function()
+		require(script:WaitForChild("IslandSkin")).start()
+	end)
 	local ok, err = pcall(function()
 		if Config.kitFromData == false then
 			Health.ok("kit/mesh", "off (Config.kitFromData = false): parts only")
