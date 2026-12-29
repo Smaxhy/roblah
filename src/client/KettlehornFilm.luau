@@ -402,20 +402,22 @@ function Film.drum(P: any, S: any, d: any, api: any): boolean
 			set(at + UP * top, V(at.X + 1.4 * sin(t * 3 + i), max(FLAT, origin.Y + w), at.Z + 1.2), 3 + 3 * hash(i, 806), 0.65 * k)
 		end)
 	end
-	for i = 1, K.many(30, 12) do
-		local a = i / 30 * pi * 2
+	local edge = K.many(30, 10)
+	for i = 1, edge do
+		local a = i / edge * pi * 2
 		local foam = band(K, WHITE)
 		K.every(function(t: number)
 			local w = level(t)
 			local r = 1 + 0.5 * clamp01((1 - w) / 17)
 			local c = on(cos(a) * 118 * r, w + 0.6, -738 + sin(a) * 104 * r)
-			local way = V(-sin(a), 0, cos(a)) * 15
+			local way = V(-sin(a), 0, cos(a)) * (450 / edge)
 			foam(c - way, c + way, 5 + 3 * sin(t * 2 + i), 0.55 * (1 - clamp01((t - 3.4) / 0.8)))
 		end)
 	end
 	-- the lamps of the town: they never went out down there
-	for i = 0, 9 do
-		local at = V(origin.X + (if i % 2 == 0 then -17 else 17), FLAT + 9, origin.Z - 648 - 13 * i)
+	local lamps = K.many(10, 4)
+	for i = 0, lamps - 1 do
+		local at = V(origin.X + (if i % 2 == 0 then -17 else 17), FLAT + 9, origin.Z - 648 - 130 / lamps * i)
 		local lamp = puff(K, rgb(140, 232, 206), 1, "glow") -- art: a lamp with something from the deep in it
 		K.every(function(t: number)
 			lamp(at, 13 + sin(t * 2 + i), 0.62 + 0.18 * sin(t * 5 + i * 2), 0)

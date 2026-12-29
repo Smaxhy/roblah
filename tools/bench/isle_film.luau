@@ -58,7 +58,7 @@ if KH then
 		ALWAYS[name] = true
 	end
 end
-local NEAR = if KH then { crossing = {}, drum = { Lowharbor = true, Deep = true, Banks = true }, eruption = { Shore = true, Landing = true, Camp = true, Wild = true }, wakes = {}, rises = {}, sleeps = {}, home = { Landing = true, Shore = true, Camp = true }, away = { Landing = true, Shore = true } } elseif ISLE == "jeju" then { crossing = {}, grey = { Paths = true, Village = true, Harbour = true, Grandfathers = true, Grandfather1 = true, Shore = true, Orchard = true }, stair = { Paths = true, Village = true, Grandfathers = true, Grandfather1 = true, Stair = true, Slopes = true }, home = { Harbour = true, Shore = true, Village = true, Grandfather1 = true, Paths = true, Green = true, Coast = true }, away = { Harbour = true, Shore = true, Village = true, Coast = true, Grandfather1 = true, Grandfather2 = true, Grandfather5 = true, Cape = true } } else { crossing = {}, tide = { Harbour = true, Drowned = true, Town = true, Coast = true, Shore = true }, wings = { HiveFace = true, GlassGate = true, Glasswood = true, Crown = true }, home = { Harbour = true, Town = true, Shore = true, Coast = true }, away = { Harbour = true, Town = true, Shore = true, Coast = true } }
+local NEAR = if KH then { crossing = {}, drum = { Lowharbor = true, Deep = true, Banks = true }, eruption = { Shore = true, Landing = true, Camp = true, Wild = true }, wakes = {}, rises = {}, climbs = {}, sleeps = {}, home = { Landing = true, Shore = true, Camp = true }, away = { Landing = true, Shore = true } } elseif ISLE == "jeju" then { crossing = {}, grey = { Paths = true, Village = true, Harbour = true, Grandfathers = true, Grandfather1 = true, Shore = true, Orchard = true }, stair = { Paths = true, Village = true, Grandfathers = true, Grandfather1 = true, Stair = true, Slopes = true }, home = { Harbour = true, Shore = true, Village = true, Grandfather1 = true, Paths = true, Green = true, Coast = true }, away = { Harbour = true, Shore = true, Village = true, Coast = true, Grandfather1 = true, Grandfather2 = true, Grandfather5 = true, Cape = true } } else { crossing = {}, tide = { Harbour = true, Drowned = true, Town = true, Coast = true, Shore = true }, wings = { HiveFace = true, GlassGate = true, Glasswood = true, Crown = true }, home = { Harbour = true, Town = true, Shore = true, Coast = true }, away = { Harbour = true, Town = true, Shore = true, Coast = true } }
 for _, m in root:GetChildren() do
 	if not (ALWAYS[m.Name] or NEAR[FILM][m.Name]) then
 		m:Destroy()
@@ -97,7 +97,9 @@ end
 local where = { stair = CF.new(-56, 34, 396), grey = CF.new(10, 10, 640), crossing = keel * CF.new(0, ride.deck, -4), tide = CF.new(60, 5, 700), wings = CF.new(138, 60, -60), home = if ISLE == "jeju" then CF.new(0, 8, 768) else CF.new(60, 5, 812), away = if ISLE == "jeju" then CF.new(0, 8, 768) else CF.new(60, 5, 812) }
 if KH then
 	where.drum, where.eruption, where.home, where.away = CF.new(0, 4, -700), CF.new(0, 12, 590), CF.new(0, 8, 730), CF.new(0, 8, 730)
-	where.wakes, where.rises, where.sleeps = CF.new(-4, 253, -80), CF.new(-4, 253, -80), CF.new(-4, 253, -80)
+	for _, id in { "wakes", "rises", "climbs", "sleeps" } do
+		where[id] = CF.new(-4, 253, -80)
+	end
 end
 local me = person({ name = "Tester", preset = "commander", weapon = { base = "moonlit_katana", stars = 4 }, rank = 6, class = "assassin" }, where[FILM])
 local players = { env.services.Players.LocalPlayer }
@@ -170,7 +172,7 @@ end
 if KH then
 	root:SetAttribute("Origin", V(0, 0, 0))
 	root:SetAttribute("LavaT0", env.now - (tonumber(process.env.AT or "") or 5))
-	if FILM == "eruption" or FILM == "wakes" or FILM == "rises" then
+	if FILM == "eruption" or FILM == "wakes" or FILM == "rises" or FILM == "climbs" then
 		root:SetAttribute("Drained", true)
 	end
 	if FILM == "sleeps" or FILM == "home" then
@@ -279,7 +281,8 @@ if KH then
 		end
 		local eye0 = cam.CFrame.Position
 		coroutine.wrap(function()
-			print("  the skin", Skin.dress(root))
+			Skin.dress(root)
+			env.task.wait(1) -- (it counts the island's groups in a thread of its own first)
 			local k = 0
 			local ok, err = pcall(function()
 				while Skin.step(eye0) and k < 900 do
