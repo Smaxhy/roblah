@@ -273,11 +273,13 @@ AbilitySfx.SIGNATURE = SIG
 -- the weapon buffs' procs (Hunter/WeaponBuffs, server/HunterLive procFx): kind -> what it is
 AbilitySfx.PROC_NAMES = {
 	chain = "chain zap", burst = "nova burst", mark = "mark pop", echo = "echo", heal = "lifesteal",
-	shield = "ward", execute = "execute", slash = "finisher",
+	shield = "ward", execute = "execute", slash = "finisher", ground = "nova burst", gone = "vanish",
 }
 local PROC = {
 	chain = { { "ab.proc.chain", 1 }, { "@impact", 0.45, 1.1, 0.02 } },
 	burst = { { "ab.proc.burst", 1 }, { "@nova", 0.6 } },
+	gone = { { "blade.swish", 0.5, 0.7 }, { "ab.proc.mark.set", 0.5, 0.8 } },
+	ground = { { "ab.proc.burst", 0.7, 0.85 }, { "@nova", 0.5 } },
 	slash = { { "ab.proc.finisher", 1 }, { "blade.swish", 0.6, 1.1 }, { "@impact", 0.4, 1, 0.05 } },
 	mark = { { "ab.proc.mark.set", 1 } }, -- (set now; it pops later: MARK_POP)
 	heal = { { "ab.proc.drain", 1 }, { "heal.sparkle", 0.5, 1.1, 0.12 } },

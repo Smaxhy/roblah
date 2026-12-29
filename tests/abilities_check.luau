@@ -441,7 +441,8 @@ for _, slot in Abilities.SLOTS do
 			local xs = {}
 			for _, ab in Abilities.list do
 				if ab.slot == slot and ab.shape == shapeId and (ab.play ~= nil) == played and ab.tier == t and ab.mult > 0 then
-					table.insert(xs, rating(ab))
+					-- (what a whole path is worth beside the others, PATH_POWER, is no part of its tier)
+					table.insert(xs, rating(ab) / Abilities.pathPower(ab))
 				end
 			end
 			local m = median(xs)

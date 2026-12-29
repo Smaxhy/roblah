@@ -766,6 +766,18 @@ end
 -- (and how much sooner a caster's moves come back: they live by them)
 local COOL_PACE = { mage = 0.82, healer = 0.88 }
 local CAST_PACE = { assassin = 0.74, ranger = 0.8, fighter = 0.85, mage = 0.88, healer = 0.82, tanker = 0.92 }
+-- HOW HARD EACH PATH'S OWN MOVES LAND, so no subclass is a worse choice than its neighbors (measured on the
+-- live server: tools/bench/subclasses; docs/BALANCE.md, "Each path"): { the subclass's, its Monarch's }.
+-- A Gravecaller's do less: their dead do the rest.
+Abilities.PATH_POWER = {
+	blade_master = { 1.2, 1.25 }, arcanist = { 1, 1.3 }, tempest_weaver = { 1.5, 1.4 }, emberwright = { 1.5, 1.65 }, gravecaller = { 0.86, 0.8 },
+	rimeblade = { 1.2, 1.2 }, sentinel = { 1.35, 1.35 }, bulwark = { 1.25, 1.25 }, tidewall = { 1.15, 1.15 }, pathfinder = { 1, 0.7 },
+	lifebinder = { 1.2, 1.35 }, choirwarden = { 1.3, 1.3 },
+} :: { [string]: { number } }
+function Abilities.pathPower(ab: any): number
+	local p = Abilities.PATH_POWER[ab.subclass or ""]
+	return if p then p[if string.sub(ab.id, 1, 3) == "mo_" then 2 else 1] else 1
+end
 local function finish(ab: any, i: number)
 	if Abilities.MovePlays[ab.id] then
 		local old = Abilities.SHAPES[ab.shape]
@@ -842,6 +854,7 @@ local function finish(ab: any, i: number)
 	local slower = r2(ab.cd * cdUp * (COOL_PACE[ab.class] or 1))
 	ab.cd = slower
 	local total = S.mult * T.power[t] * hitFactor * (ab.power or 1) * (if ult then ult.mult else 1)
+	total *= Abilities.pathPower(ab)
 	if ab.play then
 		ab.mult = r2(total) -- (all of it: server/HunterLive/Plays shares it out)
 	elseif ab.kind == "zone" then

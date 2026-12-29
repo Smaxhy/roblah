@@ -552,6 +552,7 @@ local SELF = { fighter = 1.05, mage = 1.1, assassin = 1.1, tanker = 1.3, ranger 
 local Ways = L.require(shared.Hunter.ClassWays)
 local MANA = rig.Abilities.MANA
 local BEHIND, FAR = 0.45, 0.75
+local BACK = rig.env.S.HunterLive.buffs.ROLE.backstab - 1
 local TRY = { "G", "R", "E", "T", "Q" }
 local Tally: any = nil -- (what a fight was made of, when somebody is counting)
 -- one boss against one Hunter or several, with NPC allies or without: won, seconds
@@ -654,7 +655,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 					local ender = did.guard > 0 and not did.flail
 					local edge, sure = 0, m.critChance
 					if m.class == "assassin" and R() < BEHIND * (if hands.mash then 0.4 else 1) then
-						edge += 0.3
+						edge += BACK
 						sure += 0.1 + (if rush then V.crit else 0)
 						earn(u, V.behindMp)
 						u.hp = math.min(u.full, u.hp + u.full * V.keep)
@@ -796,7 +797,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 							end
 							local edge = 0
 							if m.class == "assassin" and R() < BEHIND then
-								edge += 0.3 + (if u.step >= 3 and (w.rush or 0) > t then Ways.of.assassin.more.behindMove else 0)
+								edge += BACK + (if u.step >= 3 and (w.rush or 0) > t then Ways.of.assassin.more.behindMove else 0)
 							elseif m.class == "ranger" and R() < FAR then
 								edge += 0.15 + (if R() < 1 / V.every then V.edge else 0)
 							end

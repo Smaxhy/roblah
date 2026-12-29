@@ -33,7 +33,7 @@ Graves.BODIES = 48 -- bodies on a whole server, everybody's together (each Grave
 Graves.LEAST = 4 -- (and never fewer than this)
 Graves.TALL = 3.4 -- size x scale: a boss that filled its hall comes along no taller than this
 -- one of them beside its Hunter: blows a second and Health, as parts of theirs
-Graves.DPS = { 0.45, 1.2, 1.5 } -- an ordinary one, a guardian, a boss (parts of a Hunter's own blow, each second)
+Graves.DPS = { 0.68, 1.8, 2.25 } -- an ordinary one, a guardian, a boss (parts of a Hunter's own blow, each second)
 -- (their swings are wide: this many more foes round the one struck, each for this part of it)
 Graves.SWEEP = { most = 2, great = 4, near = 7, part = 0.6 }
 Graves.HP = { 0.55, 1.3, 1.6 }

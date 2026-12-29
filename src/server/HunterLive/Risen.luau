@@ -44,6 +44,8 @@ Risen.TUNE = {
 	pool = 10, -- bodies kept for later
 	stuck = 2.6,
 	lead = 26, -- how fast they run after you
+	charge = 30, -- and at a foe further off than `chargeFrom`
+	chargeFrom = 14,
 }
 
 local made: boolean? = nil
@@ -1221,10 +1223,10 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			local pos = m and H.monsterPos(m)
 			if m and pos then
 				r.walks = nil
-				r.hum.WalkSpeed = math.max(r.body.speed * 1.15, 17) * (if (st.hasteTill or 0) > now then 1.2 else 1)
 				-- (the hall's pillars and ledges are its own foe's to know)
 				r.obstacles, r.ledge = m.obstacles, m.ledge
 				local reachTo = (pos - (posOf(r) :: Vector3)).Magnitude - math.max(0, (m.def and m.def.size or 1) - 1) * 1.6
+				r.hum.WalkSpeed = math.max(r.body.speed * 1.15, if reachTo > TUNE.chargeFrom then TUNE.charge else 17) * (if (st.hasteTill or 0) > now then 1.2 else 1)
 				local ok, err = pcall(MonsterAI.step, r, m, "monster", pos, math.max(0.5, reachTo), ctx)
 				if not ok then
 					if not r.warned then

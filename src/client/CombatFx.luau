@@ -4821,9 +4821,9 @@ end
 
 -- ══ WEAPON BUFF PROCS: { fx = "proc", kind, element?, at | from/to, rank 1..6, player? } ══════
 -- burst (a nova round a point), chain (an arc from one point to another), slash (an extra
--- crescent), mark (a sigil on a target that pops), heal (a pulse on the wielder), shield (a
+-- crescent), gone (an Assassin was here), ground (a Mage's charged ground: { radius, hold }), mark (a sigil on a target that pops), heal (a pulse on the wielder), shield (a
 -- barrier flash), execute (a heavy finisher flash), echo (an afterimage repeats the blow)
-CombatFx.PROC_KINDS = { "burst", "chain", "slash", "mark", "heal", "shield", "execute", "echo" }
+CombatFx.PROC_KINDS = { "burst", "chain", "slash", "mark", "heal", "shield", "execute", "echo", "ground", "gone" }
 local PROC: { [string]: (any) -> () } = {}
 CombatFx.PROC = PROC
 PROC.burst = function(P)
@@ -4890,6 +4890,36 @@ PROC.mark = function(P)
 			CombatFx.punch(2)
 		end
 	end)
+end
+-- (a circle written into the ground, and what is in it keeps rising until it is spent)
+PROC.ground = function(P)
+	local r, hold = math.clamp(tonumber(P.d.radius) or 10, 4, 24), math.clamp(tonumber(P.d.hold) or 3, 0.5, 10)
+	CombatFx.glyph(P.feet, P.pal.core, r, hold, { spin = 0.12 })
+	CombatFx.shockRing(P.feet, P.pal.glow, r, { dur = 0.5, width = 0.5 })
+	if share(P.at) >= 0.5 then
+		CombatFx.glyph(P.feet + Vector3.new(0, 0.03, 0), P.pal.glow, r * 0.6, hold, { spin = -0.2 })
+	end
+	puff("motes", P.feet + Vector3.new(0, 0.6, 0), 8 + P.rank, P.pal.glow, 1.4)
+	for i = 1, math.floor(hold) do
+		later(i - 0.5, function()
+			-- (each second's bite: a low ring running out, and a little of the element where it runs)
+			local a = math.random() * math.pi * 2
+			CombatFx.shockRing(P.feet, P.pal.core, r * 0.92, { r0 = r * 0.25, dur = 0.55, width = 0.3 })
+			CombatFx.elementBurst(P.feet + Vector3.new(math.cos(a), 0.05, math.sin(a)) * r * 0.55, P.el, 0.55 * P.k, { floor = P.feet.Y, dir = UP })
+			puff("motes", P.feet + Vector3.new(-math.cos(a) * r * 0.5, 0.5, -math.sin(a) * r * 0.5), 5, P.pal.glow, 1.2)
+		end)
+	end
+	CombatFx.hitSound(P.at, { element = P.el, weight = 1.5 })
+end
+-- (nobody there: the dark closes on the place they stood, and a shape of them stays a moment too long)
+PROC.gone = function(P)
+	local dark = P.pal.core:Lerp(BLACK, 0.55)
+	CombatFx.afterimage(P.model, dark, 0.7, P.selfAt or P.at)
+	CombatFx.shockRing(P.feet, P.pal.core, 1.2, { r0 = 6, dur = 0.3, width = 0.35 })
+	CombatFx.shockRing(P.at, dark, 0.8, { r0 = 4.5, dur = 0.24, width = 0.25, normal = P.face })
+	CombatFx.smokePuff(P.at, Color3.fromRGB(34, 30, 46), 7, { size = 2.4, life = 0.8, rise = 2 })
+	puff("motes", P.at, 8, P.pal.glow, 1)
+	CombatFx.needles(P.at, P.pal.core, 6, { len = 1.6, speed = 7 })
 end
 PROC.heal = function(P)
 	local green = Color3.fromRGB(110, 240, 150)

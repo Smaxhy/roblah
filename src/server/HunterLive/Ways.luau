@@ -21,6 +21,7 @@ local Ways = {}
 
 function Ways.install(H: any, X: any): any
 	local C = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("ClassWays")) :: any
+	local BossMind = require(script.Parent:WaitForChild("BossMind")) :: any
 	local W: any = {}
 	local states: any = setmetatable({}, { __mode = "k" })
 	local weary: any = setmetatable({}, { __mode = "k" }) -- (by who was healed)
@@ -101,6 +102,46 @@ function Ways.install(H: any, X: any): any
 			out[i] = list[i].m
 		end
 		return out
+	end
+
+	-- THE GROUND A MAGE'S BIG SPELL STRUCK STAYS CHARGED (field...): in the spell's own element, for a few
+	-- seconds; once a second everyone on it is hurt and slowed. Two of them at most, the oldest goes first.
+	local grounds: any = setmetatable({}, { __mode = "k" })
+	local function charge(player: any, life: any, v: any, m: any, ab: any)
+		local at = H.monsterPos(m)
+		if not at then
+			return
+		end
+		local mine = grounds[player] or {}
+		grounds[player] = mine
+		while #mine >= v.fieldMost do
+			table.remove(mine, 1).over = true
+		end
+		local g: any = { at = at, r = math.clamp(math.max(ab.radius or 0, ab.splash or 0), v.fieldR[1], v.fieldR[2]) }
+		table.insert(mine, g)
+		H.fx("proc", {
+			kind = "ground", element = if ab.element ~= "none" then ab.element else nil, rank = H.sheetOf(life).rank, player = player.UserId,
+			at = { at.X, at.Y, at.Z }, floor = m.model.PrimaryPart.Position.Y - (m.hum.HipHeight or 0) - m.model.PrimaryPart.Size.Y / 2, radius = g.r, hold = v.fieldFor,
+		})
+		local dungeon = (H.walking[player] or {}).dungeon
+		for i = 1, v.fieldFor do
+			task.delay(i - 0.5, function()
+				local w = H.walking[player]
+				if g.over or not w or w.dungeon ~= dungeon then
+					return
+				end
+				for _, q in near(g.at, g.r, 14) do
+					H.slow(q, v.fieldSlow, 1.2)
+					strike(life, q, v.field, ab.element)
+				end
+			end)
+		end
+		task.delay(v.fieldFor, function()
+			local k = table.find(mine, g)
+			if k then
+				table.remove(mine, k)
+			end
+		end)
 	end
 
 	-- ── MP ──
@@ -248,6 +289,39 @@ function Ways.install(H: any, X: any): any
 		end
 		show(player, st, 0, 100, true)
 	end
+	-- AN ASSASSIN VANISHES (gone...): the common foes that are after them go for where they stood, for a
+	-- moment, with their backs turned. A guardian or a boss isn't fooled, nor whoever is after somebody else.
+	local function vanish(player: any, v: any, st: any, life: any)
+		local now = os.clock()
+		local root = rootOf(player)
+		if not root or (st.goneAt or 0) > now then
+			return
+		end
+		st.goneAt = now + v.goneAgain
+		local at, n = root.Position, 0
+		for _, m in H.monstersIn(at, v.goneNear) do
+			local by = H.provokedBy(m)
+			if not (m.rival or m.boss or m.mid or m.unaware) and (by == nil or by == player) and (m.target == nil or m.target == player) then
+				H.lure(m, at, v.gone)
+				n += 1
+			end
+		end
+		if n > 0 then
+			H.procFx("gone", "void", H.sheetOf(life).rank, player, at)
+		end
+	end
+	-- WHAT A TANKER STRIKES COMES FOR THEM (hold, threat): a common foe leaves everyone else be for some
+	-- seconds, unless another player has it; a guardian or a boss counts their blows for more (BossMind)
+	local function hold(player: any, m: any, v: any, amount: number)
+		if m.mind then
+			BossMind.noteDealt(m.mind, player, amount * (v.threat - 1), os.clock())
+		elseif H.provoke and not (m.boss or m.mid) then
+			local by, left = H.provokedBy(m)
+			if by == nil or by == player and left < v.hold then
+				H.provoke(m, player, v.hold)
+			end
+		end
+	end
 	local function fill(player: any, st: any, amount: number)
 		st.grudge = math.min(1, (st.grudge or 0) + amount)
 		show(player, st, math.floor(st.grudge * 100), 100)
@@ -292,8 +366,11 @@ function Ways.install(H: any, X: any): any
 		elseif class == "mage" and o.first then
 			W.earn(player, "way", 1, v.blowMp)
 			keep(player, v.drink)
-		elseif class == "tanker" and o.last and o.heavy and not o.flail and o.first then
-			release(player, life, v, step, st)
+		elseif class == "tanker" then
+			hold(player, m, v, o.amount or 0)
+			if o.last and o.heavy and not o.flail and o.first then
+				release(player, life, v, step, st)
+			end
 		elseif class == "healer" and o.last and not o.flail then
 			local list = m.dawn
 			if not list or list.life ~= life or list.untilT < now then
@@ -354,6 +431,7 @@ function Ways.install(H: any, X: any): any
 		elseif class == "assassin" and slot == "E" then
 			st.rushUntil = now + v.last
 			show(player, st, 1, 1, true)
+			vanish(player, v, st, life)
 		elseif class == "mage" then
 			local same = st.lastMove == ab.id or (st.weaveAt or 0) + v.lasts < now
 			local had = if same then 0 else st.n
@@ -364,6 +442,7 @@ function Ways.install(H: any, X: any): any
 					X.barrier(player, h.MaxHealth * v.keep, v.keepFor)
 				end
 			end
+			st.ground = if had >= v.most and step >= 2 and (slot == "R" or slot == "G") then ab.id else nil
 			-- (a full pattern is spent by the move it made cheap)
 			st.n = if same then 1 elseif had >= v.most and (slot == "R" or slot == "G") and step >= 2 then 1 else math.min(v.most, had + 1)
 			st.lastMove, st.weaveAt = ab.id, now
@@ -396,6 +475,10 @@ function Ways.install(H: any, X: any): any
 				end
 			end)
 		end
+		if class == "mage" and st.ground == o.ab.id then
+			st.ground = nil
+			charge(player, life, v, m, o.ab)
+		end
 		if class == "fighter" then
 			if step >= 2 then
 				st.enderUntil = now + v.enderFor
@@ -415,9 +498,12 @@ function Ways.install(H: any, X: any): any
 					W.earn(player, "way", 1, (o.ab.mana or 0) * v.back / math.max(1, mana.max))
 				end
 			end
-		elseif class == "tanker" and st.letGo then
-			st.letGo = nil
-			release(player, life, v, step, st)
+		elseif class == "tanker" then
+			hold(player, m, v, o.amount)
+			if st.letGo then
+				st.letGo = nil
+				release(player, life, v, step, st)
+			end
 		end
 	end
 	function X.killed(player: any, life: any, m: any)
@@ -442,6 +528,7 @@ function Ways.install(H: any, X: any): any
 		if class == "assassin" then
 			st.rushUntil = now + v.last
 			show(player, st, 1, 1, true)
+			vanish(player, v, st, life)
 			if step >= 2 then
 				sooner(player, "E", 99)
 			end

@@ -106,6 +106,8 @@ SkillKit.PATH = 2
 SkillKit.LEAD = {
 	-- (a Gravecaller's bar works with whom they raised: Hunter/PlaysGrave)
 	sc_gravecaller_point_the_way = 5, sc_gravecaller_open_graves = 7, sc_gravecaller_nobody_stays_down = 1,
+	-- (a storm's bar is all storm, a phantom's all veil)
+	sc_tempest_weaver_thunder_dash = 2, sc_tempest_weaver_rain_of_sparks = 2, sc_phantom_veil_knives = 2,
 } :: { [string]: number }
 function SkillKit.path(ab: any): number
 	return if ab.subclass then SkillKit.PATH + (SkillKit.LEAD[ab.id] or 0) else 0

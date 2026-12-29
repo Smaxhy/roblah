@@ -110,9 +110,9 @@ local COMBO = { air = 1.4, aerial = 1.5, frozen = 3, soaked = 5, shatter = 1.35,
 --   tanker    guard: a wider window to turn a blow (tankerParry), less through a guard (tankerBlock)
 --   healer    support: every heal a little stronger (heal)
 --   ranger    kite: a move that lands from far off hits harder (far, from farFrom studs)
---   assassin  crit and backstab: a blow or move from behind hits harder and crits more
+--   assassin  crit and backstab: a blow or move from behind hits far harder and crits more
 --   mage      area: blasts and fields hit harder (area)
-local ROLE = { finisher = 1.15, tankerParry = 0.36, tankerBlock = 0.22, heal = 1.15, far = 1.15, farFrom = 20, backstab = 1.3, backstabCrit = 0.1, area = 1.1 }
+local ROLE = { finisher = 1.15, tankerParry = 0.36, tankerBlock = 0.22, heal = 1.15, far = 1.15, farFrom = 20, backstab = 1.6, backstabCrit = 0.1, area = 1.1 }
 -- STATUSES a monster's special leaves on a Hunter (MonsterAI.STATUS): burning, poisoned and
 -- bleeding take a share of the hit again every second for a while (never the last point of
 -- Health: they wear you down, they don't finish you); chilled and webbed slow you; a stun
@@ -3457,6 +3457,12 @@ function HunterLive.install(S)
 		end
 		H.provoke = function(m: any, player: Player, seconds: number)
 			provoked[m] = { player = player, untilT = os.clock() + seconds }
+		end
+		-- (which player has it now, and for how much longer)
+		H.provokedBy = function(m: any): (any, number)
+			local pv = provoked[m]
+			local left = pv and pv.player and pv.untilT - os.clock() or 0
+			return if left > 0 then pv.player else nil, left
 		end
 		-- over the city's own streets (the Gates' rooms, the halls and the islands are all somewhere else)
 		H.cityAt = function(p: Vector3): boolean
