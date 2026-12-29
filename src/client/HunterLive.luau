@@ -1485,9 +1485,12 @@ function HunterLive.start(opts: any?)
 	pcall(HunterLive.rings.start)
 	HunterLive.measure = require(script.Parent:WaitForChild("MeasureLook")) :: any -- (the Measure's own: its marks, its line, its numbers)
 	pcall(HunterLive.measure.start)
+	HunterLive.lastFight = require(script.Parent:WaitForChild("EndLook")) :: any -- (act 5: the slide, the shout, and no numbers)
+	pcall(HunterLive.lastFight.start)
 	function HunterLive.stepDown(dt: number)
 		HunterLive.rings.step(dt)
 		HunterLive.measure.step(dt)
+		hud:setUncounted(HunterLive.lastFight.step(dt, dungeon ~= nil and hud.s.summary == nil))
 		downLook += dt
 		if downLook < 0.12 then
 			return

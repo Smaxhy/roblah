@@ -12,6 +12,7 @@
 			"civilian"  the same street with no licence
 			"raid"      inside a C-rank Gate: room 2 of 3, a target locked, the party
 			"boss"      the boss room: its bar, its second phase, a move coming back
+			"shout" "shout-full" the Measure's last stage: no numbers, and the shout half full or full
 			"red"       a Red Gate's boss, low on Health and out of potions
 			"duel"      another Hunter, in the open
 			"game-struggle"  the boss room's phase change: WEAPONS LOCKED, three of you pushing
@@ -120,6 +121,12 @@ function CombatDemo.scene(name: string, Abilities: any?): any
 		else
 			s.game = { kind = "struggle", family = "brute", title = "WEAPONS LOCKED", tip = "It has locked blades with you! Attack fast to push it back!", phase = 2, time = 6, left = 3.6, hunters = 3, progress = 31, need = 44 }
 		end
+	elseif name == "shout" or name == "shout-full" then
+		s.vitals = { hp = 236, maxHp = 420, mana = 160, manaMax = 320, potions = 1, dodges = 1, dodgeMax = 2, blocking = false, combo = 4 }
+		s.dungeon = dungeon({ state = "boss", rank = 6, room = { index = 2, count = 2, kind = "boss", name = "The Last Room", left = 1, total = 1 }, title = "Nobody's Number", objective = if name == "shout" then "It can't count you" else "One blow. Yours.", boss = { name = "The Measure", title = "It has counted everybody", hp = 190, maxHp = 9000, phase = 4, phases = 4 }, potions = 1 })
+		s.party = PARTY
+		s.hits = 27
+		s.uncounted = { share = if name == "shout" then 0.46 else 1, ready = name ~= "shout", down = false }
 	elseif name == "red" then
 		s.vitals = { hp = 72, maxHp = 420, mana = 12, manaMax = 320, potions = 0, dodges = 2, dodgeMax = 2, blocking = false, combo = 1, status = "burn,chill" }
 		s.dungeon = dungeon({ id = 77, state = "boss", title = "A Red Gate", rank = 4, kind = "red", room = { index = 4, count = 4, kind = "boss", name = "The throne in the snow", left = 1, total = 1 }, objective = "Bring down Wraith Lord", boss = { name = "Wraith Lord", title = "What the reading missed", hp = 1340, maxHp = 14200, phase = 3, phases = 3 }, potions = 0 })
@@ -178,6 +185,9 @@ function CombatDemo.show(hud: any, scene: any, danger: Color3?)
 	end
 	hud:setParty(scene.party)
 	hud:setTarget(scene.target)
+	if hud.setUncounted then
+		hud:setUncounted(scene.uncounted)
+	end
 	if scene.dungeon and scene.dungeon.state == "fight" and scene.dungeon.kind ~= "duel" and hud.got then
 		hud:got(CombatDemo.GOT)
 	end

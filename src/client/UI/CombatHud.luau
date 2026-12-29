@@ -37,6 +37,9 @@
 		                                 together (yours alone), a moment at the right
 		hud:groupResults({ outcome, title, rank, results })   your own results when you pull out
 		                                 of a Gate the others go on with (client/UI/GroupResults)
+		hud:setUncounted({ share, ready, down } | nil)   the Measure's last stage (client/EndLook): no
+		                                 numbers in this fight, and the shout in the place of the
+		                                 boss's own bar (share 0..1; ready: full; down: you fell)
 		hud:step(dt)                     every frame: sweeps, the pale part of a bar, fades
 
 	THE PIECES (each a named child, so tests and the rig can find them):
@@ -361,6 +364,7 @@ function CombatHud:layout(screen: Vector2?, input: string?)
 	self.input = kind
 	self.touch = kind == "touch"
 	self.trackKey, self.bossKey, self.partyKey, self.targetRank, self.targetLocked = nil, nil, nil, nil, nil
+	self.shoutOn, self.shoutKey = nil, nil
 	self.wide = size.X >= 700
 	if self.root then
 		self.root:Destroy()
@@ -444,6 +448,9 @@ function CombatHud:settle()
 	s.hits, s.hitAge, s.focus, s.string, s.target, s.note = 0, 99, nil, nil, nil, nil
 	self.comboAt, self.foughtAt, self.deltaS, self.attackHeld = nil, nil, nil, nil
 	self.hurtAmount = 0
+	if s.uncounted and s.uncounted.down ~= true then
+		self:setUncounted({ share = s.uncounted.share, down = true })
+	end
 	if self.live then
 		self.live.frame:Destroy()
 		self.live = nil
@@ -617,6 +624,9 @@ end
 
 -- (a blow taken in red, a heal in green, with its sign: it adds up while they keep coming)
 function CombatHud:showDelta(d: number)
+	if self.s.uncounted then
+		return
+	end
 	local s = self.deltaS
 	if s and s.age < 0.6 and (s.sum < 0) == (d < 0) then
 		s.sum += d
@@ -651,6 +661,10 @@ function CombatHud:paintVitals()
 	end
 	if v.manaMax and v.manaMax > 0 then
 		setMeter(self.mp, v.mana or 0, v.manaMax)
+	end
+	if self.s.uncounted then
+		-- (nobody can count you, you neither. How full they are stays to be seen: you need that)
+		self.hp.text.Text, self.mp.text.Text = "?", "?"
 	end
 	-- (a Tanker's guard, up or not: an empty bar says it is down)
 	local tank = string.lower(tostring(self.s.identity.class or "")) == "tanker"
@@ -908,6 +922,7 @@ function CombatHud:setDungeon(d: any, silent: boolean?)
 		self.ending = nil
 		self.picks:clear()
 		self.leaveArmed = nil
+		self:setUncounted(nil)
 		-- (out of the Gate: a boss moment of it goes too; a world boss's is the city's own)
 		if self.s.game and not self.s.game.world then
 			self.s.game = nil
@@ -1214,7 +1229,65 @@ function CombatHud:buildBoss()
 	local phases = new("Frame", { Name = "Phases", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 41), Size = UDim2.new(0.4, 0, 0, 16), BackgroundTransparency = 1, Parent = f }, { Kit.list(1, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center) })
 	self.bossPhaseLabel = label({ Name = "PhaseLabel", Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.displayMed, TextSize = if self.wide then 13 else 12, TextColor3 = C.sub, TextStrokeTransparency = 0.6, LayoutOrder = 0, Parent = phases })
 	self.bossPhases = phases
+	-- THE SHOUT (the Measure's last stage): in the place of its bar, what ends it. Its own bar is a gray line then
+	local shout = new("Frame", { Name = "Shout", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 29), Size = UDim2.new(1, 0, 0, 35), Visible = false, Parent = f })
+	self.shoutBar = meter(shout, { name = "Shout", color = C.accent, height = 13, position = UDim2.fromOffset(0, 0), size = UDim2.new(1, 0, 0, 13) })
+	self.shoutBar.ghost.Visible = false -- (it only fills)
+	self.shoutName = label({ Name = "Name", Text = "THE SHOUT", Position = UDim2.fromOffset(0, 16), Size = UDim2.new(0.3, 0, 0, 18), FontFace = F.title, TextSize = if wide then 14 else 13, TextColor3 = C.accentHi, TextStrokeTransparency = 0.55, Parent = shout })
+	self.shoutTip = label({ Name = "Tip", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 16), Size = UDim2.new(0.7, 0, 0, 18), FontFace = F.uiBold, TextSize = if wide then 14 else 13, TextColor3 = C.text, TextStrokeTransparency = 0.55, TextXAlignment = Enum.TextXAlignment.Right, Parent = shout })
+	self.shout = shout
 	self.boss = f
+end
+-- { share, ready, down } or nil. Told every frame: only what is new is drawn
+function CombatHud:setUncounted(v: any)
+	local was = self.s.uncounted
+	if was == nil and type(v) ~= "table" then
+		return
+	end
+	self.s.uncounted = if type(v) == "table" then v else nil
+	if (was ~= nil) ~= (self.s.uncounted ~= nil) then
+		self.bossKey, self.partyKey = nil, nil
+		self.deltaS = nil
+		self.comboNumber.Text = if v then "?" else tostring(self.s.hits)
+		self:paintVitals()
+		self:paintBoss()
+		self:paintParty()
+	end
+	self:paintShout()
+end
+function CombatHud:paintShout()
+	local v = self.s.uncounted
+	local on = v ~= nil
+	-- (its plate: name and "?", its gray line, and under it the shout, where its title and its phases stood)
+	if self.shoutOn ~= on then
+		self.shoutOn = on
+		self.bossTitle.Visible, self.bossPhases.Visible = not on, not on
+		self.bossTicks.Visible = not on
+		self.bossBar.track.Size = UDim2.new(1, 0, 0, if on then 4 else 13)
+		self.bossBar.line.Size = UDim2.new(1, 0, 0, if on then 4 else 13)
+		self.boss.Size = UDim2.fromOffset(self.boss.Size.X.Offset, if on then 64 else 56)
+		if self.moments and self.wide then
+			-- (a phone on its side: a line across the middle starts right under it)
+			self.moments.Position = UDim2.new(0.5, 0, 0.25, if on then math.max(0, self.boss.Position.Y.Offset + 64 + 28 - self.h * 0.25) else 0)
+		end
+		self:placeTarget()
+	end
+	if not on then
+		self.shout.Visible = false
+		return
+	end
+	self.shout.Visible = v.down ~= true
+	setMeter(self.shoutBar, math.clamp(tonumber(v.share) or 0, 0, 1), 1)
+	local key = tostring(v.ready == true) .. tostring(self.input)
+	if self.shoutKey ~= key then
+		self.shoutKey = key
+		local attack = (CombatHud.BINDS[self.input] or {}).attack
+		self.shoutName.Text = if v.ready then "IT'S FULL!" else "THE SHOUT"
+		self.shoutName.TextColor3 = if v.ready then K.gold else C.accentHi
+		self.shoutTip.Text = if not v.ready then "Every blow makes it louder" elseif attack and not self.touch then string.format("One more blow ends it: [%s]", attack) else "One more blow ends it: ATTACK"
+		self.shoutTip.TextColor3 = if v.ready then K.gold else C.text
+		self.shoutBar.fill.BackgroundColor3 = if v.ready then K.gold else C.accent
+	end
 end
 function CombatHud:paintBoss()
 	local d = self.s.dungeon
@@ -1240,6 +1313,12 @@ function CombatHud:paintBoss()
 	local maxHp = math.max(1, tonumber(b.maxHp) or 1)
 	setMeter(self.bossBar, tonumber(b.hp) or 0, maxHp)
 	self.bossHp.Text = string.format("%d%%", math.floor(math.clamp((tonumber(b.hp) or 0) / maxHp, 0, 1) * 100 + 0.5))
+	if self.s.uncounted then
+		self.bossBar.fill.BackgroundColor3 = C.faint
+		setMeter(self.bossBar, 1, 1)
+		self.bossHp.Text = "?"
+		self.breakTrack.Visible = false
+	end
 	-- a line on the bar where each later phase begins, and a pip a phase
 	local phases = math.clamp(tonumber(b.phases) or 1, 1, 6)
 	local phase = math.clamp(tonumber(b.phase) or 1, 1, phases)
@@ -1535,7 +1614,8 @@ function CombatHud:paintParty()
 			end
 		end
 	end
-	local key = table.concat(parts, "|") .. "|" .. tostring(healAt)
+	local gray = self.s.uncounted ~= nil
+	local key = table.concat(parts, "|") .. "|" .. tostring(healAt) .. tostring(gray)
 	if key == self.partyKey then
 		return
 	end
@@ -1610,7 +1690,7 @@ function CombatHud:paintParty()
 		local stateW = if left then 62 elseif down or mark then 44 elseif long then 80 else 14
 		label({ Name = "Name", Position = UDim2.fromOffset(19, 0), Size = UDim2.new(1, -23 - stateW, 0, 16), AutomaticSize = Enum.AutomaticSize.Y, Text = tostring(m.name or "?"), FontFace = F.uiBold, TextSize = if self.wide then 13 else 12, TextColor3 = if down then C.faint else C.text, TextTruncate = Enum.TextTruncate.AtEnd, Parent = top })
 		label({ Name = "State", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(stateW, 16), Text = stateText, FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = if down then C.crimsonHi elseif mark then C.accent elseif carried then K.gold elseif rank then Theme.rankColors[rank] else C.sub, TextXAlignment = Enum.TextXAlignment.Right, Parent = top })
-		local bar = meter(row, { name = "Health", color = if down then C.faint else K.heal, height = 3, order = 2 })
+		local bar = meter(row, { name = "Health", color = if down or gray then C.faint else K.heal, height = 3, order = 2 })
 		setMeter(bar, if down then 0 else (tonumber(m.hp) or 0), math.max(1, tonumber(m.maxHp) or 1))
 		bar.ghost.Visible = false
 	end
@@ -1777,7 +1857,7 @@ function CombatHud:hit(n: number?)
 	local s = self.s
 	s.hits = (if s.hitAge > 2.2 then 0 else s.hits) + (n or 1)
 	s.hitAge = 0
-	self.comboNumber.Text = tostring(s.hits)
+	self.comboNumber.Text = if s.uncounted then "?" else tostring(s.hits)
 	self.combo.Visible = s.hits >= 2 and not self.menuUp
 	self.comboScale.Scale = 1.28 -- it jumps with each hit, and settles (step)
 end
@@ -2940,6 +3020,7 @@ function CombatHud:paintAll()
 	self:paintVitals()
 	self:paintTracker()
 	self:paintBoss()
+	self:paintShout()
 	self:paintGame()
 	self:paintTarget()
 	self:paintParty()
@@ -2949,7 +3030,7 @@ function CombatHud:paintAll()
 	self:paintString()
 	self:paintNote()
 	local s = self.s
-	self.comboNumber.Text = tostring(s.hits)
+	self.comboNumber.Text = if s.uncounted then "?" else tostring(s.hits)
 	self.combo.Visible = s.hits >= 2 and s.hitAge < 2.2 and not self.downPlate.Visible
 end
 
