@@ -37,10 +37,12 @@ KINDS = {
     "kk_glazier": (2.9, "biped", 0, "mid", "30545e", "46aaa4", "ffd87a"),
     "kk_thrum": (3.3, "biped", 0, "drum", "2a262e", "5ca090", "ffd87a"),
     "kk_bellows": (7.5, "stomp", 0, "boss", "42 3c 44", "ff8a2c", "fff0b0"),
+    # (nobody fights this one: Hunter/Rides.BEASTS.ram)
+    "mount_ram": (1.0, "quad", 0, "ride", "42 3c 44", "ca7c48", "ffd87a"),
 }
 # (at most 80 with what every one has of its own: tests/monster_solids_check)
-NEAR = {"kind": 64, "moth": 60, "mid": 68, "drum": 60, "boss": 72}
-FIRST = {"kind": 30, "moth": 30, "mid": 40, "drum": 38, "boss": 44}
+NEAR = {"kind": 64, "ride": 66, "moth": 60, "mid": 68, "drum": 60, "boss": 72}
+FIRST = {"kind": 30, "ride": 34, "moth": 30, "mid": 40, "drum": 38, "boss": 44}
 
 
 def row(i):

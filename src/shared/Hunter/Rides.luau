@@ -49,6 +49,8 @@ for _, two in Rides.CLASS do
 		Rides.BEASTS[b.id] = "mount_" .. b.id
 	end
 end
+-- (nobody's own and not for sale: won once, Rides.STABLE `won`. Its body is one of the kettlekin's: Hunter/LavaPack)
+Rides.BEASTS.ram = "mount_ram"
 -- kind: what moves (wheels, rotor, hooves). y: how much higher (or lower) the body is drawn than
 -- standing; lift: how much higher the rider really is. hover: how far off the ground it flies. x, z: where in the design the rider sits.
 -- mid, long: where the design's middle is; park: its size in a garage (what is longer than one).
@@ -76,6 +78,7 @@ Rides.SEAT = {
 	mount_moonwolf = { kind = "hooves", y = 0, z = 0.20, lift = 5.33, legs = { 18, 50 }, arms = { 42, -6 }, bow = 8, stride = 10 },
 	mount_hart = { kind = "hooves", y = 0, z = 0.17, lift = 4.48, legs = { 16, 50 }, arms = { 40, -6 }, bow = 5, stride = 9 },
 	mount_dawnhart = { kind = "hooves", y = 0, z = 0.19, lift = 5.53, legs = { 16, 50 }, arms = { 40, -6 }, bow = 5, stride = 10 },
+	mount_ram = { kind = "hooves", y = 0, z = 0.17, lift = 4.57, legs = { 16, 50 }, arms = { 40, -6 }, bow = 5, stride = 8.5, heavy = 0.6 },
 }
 
 Rides.NONE = "You own no ride yet. Pick one here."
@@ -163,6 +166,8 @@ Rides.STABLE = {
 	{ id = "dawnhart", name = "Dawn Hart", price = 950, great = true, line = "Its antlers hold the morning." },
 	{ id = "shade", name = "Shade Panther", price = 1100, great = true, line = "Its mane burns violet." },
 	{ id = "warbear", name = "Iron War Bear", price = 1200, great = true, line = "Plated, and as wide as a car." },
+	-- (won: any of these flags, and it is yours; how: what the button says until then)
+	{ id = "ram", name = "Kettle Ram", price = 0, great = true, won = { "bellows_asleep", "isle_kh_won" }, how = "Beat Old Bellows", line = "Its fleece is still warm in the middle." },
 }
 local stable: { [string]: any } = {}
 for i, b in Rides.STABLE do
@@ -200,6 +205,9 @@ function Rides.mine(class: string?, level: number?, tier: number?, flags: any): 
 			if flags["beast_" .. id] then
 				out[id] = "bought"
 			end
+			for _, f in stable[id].won or {} do
+				out[id] = if flags[f] then "won" else out[id]
+			end
 		end
 	end
 	local l, t = tonumber(level) or 0, tonumber(tier) or 0
@@ -235,6 +243,21 @@ function Rides.beastOf(class: string?, level: number?, tier: number?, flags: any
 	return nil, string.format("Your own beast, a %s, comes to you at Hunter Level %d. Or buy one now.", two[1].name, Rides.FIRST)
 end
 
+-- what a win gave this Hunter to ride just now: the flag it set, and the class (a Mage flies: nil). Asked before the flag is set
+function Rides.wonBy(flag: string, class: string?, flags: any): any
+	for _, b in if Rides.CLASS[class or ""] then Rides.STABLE else {} do
+		if b.won and table.find(b.won, flag) then
+			for _, f in b.won do
+				if type(flags) == "table" and flags[f] then
+					return nil
+				end
+			end
+			return b
+		end
+	end
+	return nil
+end
+
 -- may this Hunter buy it? -> why not (nil: yes)
 function Rides.whyNot(id: string, class: string?, level: number?, tier: number?, flags: any): string?
 	local b = stable[id]
@@ -246,6 +269,8 @@ function Rides.whyNot(id: string, class: string?, level: number?, tier: number?,
 		return "Mages fly. No beast carries them."
 	elseif Rides.mine(class, level, tier, flags)[id] then
 		return "It is yours already."
+	elseif b.won then
+		return b.how
 	elseif b.great and (tonumber(level) or 0) < Rides.GREAT_SALE and (tonumber(tier) or 0) < 1 then
 		return string.format("From Hunter Level %d.", Rides.GREAT_SALE)
 	end

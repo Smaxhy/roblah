@@ -33,7 +33,7 @@ return function(e: any): any
 		for _, b in if view.mage then {} else Rides.STABLE do -- (a Mage flies: wheels only)
 			local g = Rides.going(b.id, level, tier)
 			table.insert(view.beasts, {
-				id = b.id, kind = "beast", name = b.name, line = b.line, design = g.design, speed = g.speed, leap = g.leap, great = b.great == true,
+				id = b.id, kind = "beast", name = b.name, line = b.line, design = g.design, speed = g.speed, leap = g.leap, great = b.great == true, won = b.won ~= nil,
 				price = b.price, cost = Money.say(b.price, currency), short = Money.short(b.price), mine = mine[b.id] ~= nil, free = mine[b.id] == "class",
 				why = if mine[b.id] then nil else Rides.whyNot(b.id, class, level, tier, life.flags), on = now ~= nil and now.id == b.id, afford = life.money >= b.price,
 				gift = if not mine[b.id] and two then (if two[1].id == b.id then Rides.FIRST elseif two[2].id == b.id then Rides.GREAT else nil) else nil, -- (its class's own: for nothing at that level)
@@ -146,7 +146,7 @@ return function(e: any): any
 			end
 			return answer(player, session, call(player, session, life, id, b ~= nil))
 		end
-		-- bought: paid once, and there it stands
+		-- bought: paid once, and there it stands (what is won has a reason of its own until it is: whyNot)
 		if b then
 			local why = Rides.whyNot(id, class, level, tier, life.flags)
 			if why then

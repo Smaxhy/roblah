@@ -39,6 +39,9 @@ function Last.install(c: any, A: any, h: any): any
 	end
 	local R, run, ops, def = c.R, c.run, c.ops, c.def
 	local Kit = c.Kit
+	local L = c.L
+	local Hunter = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
+	local Rides, Progression = require(Hunter:WaitForChild("Rides")) :: any, require(Hunter:WaitForChild("Progression")) :: any
 	local ashore = c.ashore
 	local Npcs = c.L.Npcs
 	W.T = T
@@ -451,6 +454,10 @@ function Last.install(c: any, A: any, h: any): any
 			if life and life.alive and life.flags then
 				local F = T.flag
 				life.flags[F] = true
+				local ram = won and Rides.wonBy(F .. "_won", Progression.classKey(L.classOf(life)), life.flags)
+				if ram then
+					Kit.grant(L, p, { log = string.format("A %s followed you down off the mountain. It lets you ride it.", ram.name) }, nil)
+				end
 				life.flags[F .. "_won"] = won or life.flags[F .. "_won"] or nil
 				for _, k in A.story.keep do
 					life.flags[F .. "_" .. k.id] = kept(k) or nil

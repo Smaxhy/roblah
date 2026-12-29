@@ -1,7 +1,7 @@
 # The lava arc: Kettlehorn, "The Mountain That Breathes"
 
-The third island arc, beside Saltwind and Jeju. All of it is this game's own. Id `kettlehorn`, off the public clock
-(`IslandArcs.ALL` has it, `IslandArcs.ORDER` not) until it is whole.
+The third island arc, beside Saltwind and Jeju, and an island anybody can go to on a quiet day. All of it is this game's own.
+Id `kettlehorn`. How it is built and where everything lives: `docs/HANDOFF.md`, section 17.
 
 **The story.** Fishermen have called a warm patch of open sea *the Kettle* for three hundred years. Under it lay
 Lowharbor, a stone town built round the heat by the Deepwrights, who kept what sleeps down there asleep with one
@@ -12,6 +12,7 @@ slow drum: the Long Beat. The last drummer burned at his drum, and he still play
 | Place | Look | Its own rule |
 |---|---|---|
 | Black Sand (south) | black beach, the relief camp | the camp is above every breath |
+| The Boilover (southwest of it) | the frozen wave the great film ends on | walk through under it; it stays warm |
 | The Skillet | a plain of thin crust over lava | first step cracks a plate, the second breaks it |
 | The Organ (east) | basalt columns like pipes | the high ground: lava runs between the pipes |
 | The Whistles (northeast) | white terraces, blue pools | a jet whistles, then throws you up a cliff |
@@ -46,5 +47,16 @@ breathes out and the lava rises).
 4. *Old Bellows.* Four breaths. Whoever was saved helps. At the end the Long Beat is played once more, and he sits down
    and is a mountain.
 
-**What stays**: a black island in the news and on the map, a card a year later, the title *Lullaby*, the obsidian set and
-three weapons, `kettle glass` for crafting, a Collection entry.
+**Old Bellows, blow by blow** (`HunterLive/IslandBellows`; numbers in `KettlehornStory.bellows`). One breath is about 25 seconds: *in* (ribs open:
+hit him, his fists come down on marks), *hold* (the stones that will stand glow), *out* (the lake is up, his breath sweeps the stones), *rest* (his arm
+sweeps the floor; close in, under it, is safe). Three open valves, all shut in time: he gasps for nine seconds.
+1. He sits. Five high stones. 2. Six stones sink for good, rocks fall. 3. He stands up: whatever you stand on too long cracks, and two of the high
+stones burn. 4. He climbs out over the rim, the lake comes up 40 studs after him, and there are four stones left to stand on.
+He never heals to full, nothing hits without a mark, and no single blow takes all of a full Health.
+
+**A quiet day**: the first visit begins with the film. Then packs by place, black glass, the breath at half its pace, and the drum: hold E, see who is
+there, and he wakes for you alone or for everybody near.
+
+**What stays**: a black island in the news and on the map, a card a year later (*The Kettle*), a page in the Archive, the title *Lullaby*, the
+Lowharbor Black Glass set (five pieces; every twelfth blow plays the Long Beat round you), six weapons, one for each class (they stand in the
+Collection with the legendary arms), three finds, the Lid Ring with a small kettle that follows you, and `kettle glass` for crafting.

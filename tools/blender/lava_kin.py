@@ -1071,3 +1071,71 @@ def _(k):
     H(seam([c + A((0.05, 1.05, -0.36)), c + A((-0.10, 0.72, -0.92)), c + A((0.06, 0.40, -1.02))], 0.10) + both(seam([c + A((0.78, 0.35, -0.72)), c + A((0.90, -0.05, -0.60)), c + A((0.70, -0.35, -0.78))], 0.08)), phase=2)
     T(fire_((1.7, 1.2, -1.0), 1.5, 0.42, 4) + fire_((-1.9, 1.1, -0.7), 1.3, 0.40, 4), phase=2)
     return m
+
+
+# ── the Kettle Ram: what comes when you have put Old Bellows back to sleep (Hunter/Rides.STABLE "ram") ───────
+@design("mount_ram")
+def _(k):
+    """a great ram of the mountain's own: a fleece of slag that has gone cold in lumps with the fire still in the
+    seams, copper horns wound twice round and green where the sea was at them, a small fire at each heel"""
+    from mk_fam_kin1 import deer
+    from mk_fam_mounts import finish, on_feet, tack
+    from mk_fam_beasts import over
+
+    k = dict(k)
+    m = on_feet(deer, k, 1.62, 0.98, L=2.75, leg=1.74, hs=0.58, ears=0.0, tail_=False, **{**C, **dict(skin=(74, 68, 76), skin2=(112, 100, 100), hair=(66, 60, 68), horn=C["copper"], hoof=(52, 46, 52), cloth=(40, 96, 98), trim=(214, 144, 82), leather=(84, 54, 42), metal=(150, 160, 156))})
+    m.glow = set(GLOW)
+    m.solid |= {"copper", "copper2"}
+    F = m.F
+    c, r = F["headc"], F["headr"]
+    rng = random.Random(12)
+    # the fleece: lumps in rows, biggest at the chest and the haunch, none where the saddle lies
+    for z, n, q in ((-1.22, 7, 0.44), (-0.92, 8, 0.42), (1.02, 7, 0.40), (1.26, 6, 0.42)):
+        for i in range(n):
+            a = -118 + 236 * (i + 0.5 * (n % 2)) / n
+            p = over(m, z + 0.10 * (rng.random() - 0.5), a, 0.02)
+            w = q * (0.85 + 0.35 * rng.random())
+            m.add("Body", blob("crust" if (i + n) % 3 else "crust2", p, (w, w * 0.82, w * 0.92), seg=(5, 8), jag=0.045, seed=i + int(z * 10), box=0.5 if i % 2 else 0))
+    # (the fire between them: a crack down each side, wide where it is low)
+    for z, o_ in ((-1.08, 0.31), (1.15, 0.30), (-0.74, 0.20)):
+        for s in (1, -1):
+            m.add("Body", seam([over(m, z + 0.09 * (-1) ** i, s * a, o_ - 0.05 * (i % 2)) for i, a in enumerate((8, 37, 54, 81, 98, 124))], 0.115, (s, 0.2, 0)))
+    n0, n1 = F["head"], c
+    for j in range(3):
+        q = lerp(n0, n1, 0.04 + 0.30 * j) + A((0, -0.02, 0.10 - 0.05 * j))
+        w = 0.62 - 0.10 * j
+        for i in range(7):
+            a = -150 + 300 * i / 6
+            p = q + A((sn(a) * w * 0.86, 0.10, cs(a) * w))
+            m.add("Neck", blob("crust" if (i + j) % 3 else "crust2", p, (0.30, 0.27, 0.29), seg=(5, 8), jag=0.045, seed=i + 9 * j, box=0.5 if i % 2 else 0))
+        m.add("Neck", both(seam([q + A((sn(a) * w * 1.36, 0.26 + 0.05 * (-1) ** i, -cs(a) * w * 1.2)) for i, a in enumerate((25, 50, 75, 100, 125))], 0.12, (1, 0, -0.3))))
+    # a brow like an anvil, coals for eyes, a beard of slag
+    m.add("Head", hull("crust2", [c + A((s * x * r, y * r, z * r)) for s in (1, -1) for x, y, z in ((0.62, 0.52, 0.45), (0.58, 0.86, 0.10), (0.50, 0.70, -0.62), (0.40, 0.34, -0.98), (0.66, 0.36, -0.30))], box=0.7))
+    for s in (1, -1):
+        m.add("Head", hull("eye", [c + A((s * x * r, y * r, z * r)) for x, y, z in ((0.56, 0.12, -0.72), (0.76, 0.32, -0.46), (0.76, 0.12, -0.42), (0.62, 0.04, -0.62), (0.44, 0.16, -0.50))], box=0.4))
+    for i in range(3):
+        m.add("Jaw", tuft("crust2", c + A((0.14 * (i - 1), -0.62 * r, -0.62 * r)), (0.16 * (i - 1), -1, 0.15), 0.60 - 0.12 * abs(i - 1), 0.20, 0.2, thick=0.6))
+    # the horns: copper, wound once and a half round, out and forward at the tip, with green bands
+    P, R = [], []
+    for i in range(15):
+        u = i / 14
+        a = 62 + 470 * u
+        q = 0.98 * r * (1.50 - 0.62 * u)
+        P.append(c + A(((0.60 + 1.05 * u + 0.10 * u * u) * r, 0.42 * r + sn(a) * q, 0.52 * r - cs(a) * q * 0.96)))
+        R.append(r * (0.46 * (1 - u) ** 0.72 + 0.05))
+    h = limb("copper", P, R, n=8, sq=0.12, mid=1)
+    for i in (2, 4, 6, 8, 10):
+        h = h + limb("verd" if i % 4 else "copper2", [lerp(P[i], P[i + 1], 0.20), lerp(P[i], P[i + 1], 0.62)], [R[i] * 1.16, R[i + 1] * 1.18], n=8, sq=0.12, box=0)
+    m.add("Head", h + h.mirror())
+    # a fire for a tail, and a small one at each heel
+    t = A(F["tail"])
+    m.joint("Tail", "Body", t)
+    m.add("Tail", tuft("ember", t, (0, 0.45, 1), 1.55, 0.72, 0.45, thick=0.6) + tuft("flame", t + A((0, 0.05, 0.05)), (0, 0.8, 1), 1.30, 0.52, 0.45, thick=0.7) + tuft("flame2", t + A((0, 0.06, 0.10)), (0, 1.1, 0.9), 0.95, 0.34, 0.4, thick=0.8))
+    for j in ("PawR1", "PawR2"):
+        if j in m.joints:
+            f = A(m.joints[j]["at"])
+            for s, n in ((1, j), (-1, j.replace("R", "L"))):
+                q = A((s * f[0], f[1], f[2]))
+                m.add(n, tuft("flame", q + A((s * 0.10, 0.02, 0.10)), (s * 0.4, 0.8, 1), 0.46, 0.18, 0.3, thick=0.5) + tuft("ember", q + A((s * -0.06, 0.0, 0.12)), (s * -0.2, 0.5, 1), 0.40, 0.16, 0.3, thick=0.5))
+    tack(m, 1.74, wide=1.06, fwd=16, pad=0.02)
+    return finish(m, 1.74, (2, 2, 4), 3.4)

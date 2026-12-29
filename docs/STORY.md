@@ -168,6 +168,22 @@ come up in one life, the last at fifty-two to fifty-six, one or two a year, and 
   at birth, one point of something and a card at ten to thirteen (`CarnivalEnds.luau`).
 - **To change a card**: edit its row in `CarnivalData_*.luau` (the shape is at the top of `Carnival.luau`).
 
+## Kettlehorn (`KettlehornStory.luau`, `KettlehornArc.luau`, `Events/Tale_Kettle.luau`)
+
+The story of the third island is one sentence long: somebody very old can't sleep, because nobody remembers his song.
+
+- **Before you.** Fishermen have called a warm patch of open sea the Kettle for three hundred years. Under it lies Lowharbor.
+  The Deepwrights built it over something that breathes, and kept it asleep with one slow drum: tap, tap-tap, and the
+  last beat left for the mountain itself. The last drummer lost the song in the middle. He still plays. Faster.
+- **You** put up one hand, and the wave stopped. It still stands on the beach: the Boilover.
+- **The people**: Captain Holloway, whose jokes get worse as things do; Doctor Crewe, who waited all her life for this and gets no
+  numbers; Old Pell, who says good morning to the mountain; Juno, eleven, with two spoons; Sabine Okoro, who was down there when it rose;
+  Hank Dorsey and a helicopter that bits come off; Marn, whose boat ended up on a hill.
+- **Nobody is killed at the end.** Old Bellows isn't bad. He has just been woken up. Somebody plays him the song, he
+  leaves the last beat to nobody but himself, and then he is only a hill.
+- **A year later** your kettle taps, on a cold stove, and so does every kettle in the street: he talks in his sleep. Nine years on
+  there is a school at his foot, or Old Pell wants to say good morning once more, and his knees say no.
+
 ## What comes back
 
 | you did | later | file |

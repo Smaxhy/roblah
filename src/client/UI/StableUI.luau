@@ -114,7 +114,7 @@ local function button(slot: GuiObject, row: any, h: number)
 			act(row, "call", loading)
 		end
 	elseif row.why then
-		o.text, o.locked = "BUY", row.why
+		o.text, o.locked = if row.won then "NOT FOR SALE" else "BUY", row.why
 	elseif not row.afford then
 		o.text, o.locked = "BUY", "Needs " .. row.cost
 	else

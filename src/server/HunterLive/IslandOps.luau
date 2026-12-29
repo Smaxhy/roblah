@@ -477,7 +477,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 				on = function(player, t)
 					g.marks[pos] = nil
 					spend(t)
-					ring(g.group, def.swarm, g.def.wake, 12, 30, { pos })
+					ring(g.group, g.def.swarm or def.swarm, g.def.wake, 12, 30, { pos })
 					if not partOf(g, player, P.part) then
 						pcall(S.pushTo, player, { toast = string.format("Burning (%d of %d). They felt that.", g.have, g.n) })
 					end
@@ -1159,7 +1159,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			local sq = squad("Hunter team " .. (k + 2), hall + V((k * 2 - 3) * 24, 0, 58))
 			helpers += if #sq.members > 0 then 0.5 else 0
 		end
-		local q, rank = ops.lord(B, from, hall, g, { helpers = helpers, take = function(): number
+		local q, rank = ops.lord(B, from, hall, g, { helpers = helpers, times = B.times, take = function(): number
 			return X.take(fight) * A.bellows.take(fight)
 		end })
 		if not q then
@@ -1596,7 +1596,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 					if d.kind == "nest" then
 						elite(g.group, def.elite, g.at + V(12, 1, 0))
 					end
-					ring(g.group, def.swarm, g.guards + math.min(9, threat - 1 + #near(g.at, 190) - 1), 16, 42)
+					ring(g.group, d.swarm or def.swarm, g.guards + math.min(9, threat - 1 + #near(g.at, 190) - 1), 16, 42)
 				elseif not close and g.out and g.state == "open" and #near(g.at, 300) == 0 then
 					drop(g.group)
 					g.group.eliteDown = nil
@@ -1614,7 +1614,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 						end
 						if now >= g.nextWave then
 							g.nextWave = now + 17
-							ring(g.group, def.swarm, 3 + math.min(4, threat) + #who - 1, d.radius + 14, d.radius + 34)
+							ring(g.group, d.swarm or def.swarm, 3 + math.min(4, threat) + #who - 1, d.radius + 14, d.radius + 34)
 						end
 						if g.have >= g.n then
 							finishGoal(g)

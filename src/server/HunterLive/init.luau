@@ -7236,7 +7236,7 @@ function HunterLive.install(S)
 	local workSteps: { any } = {}
 	if liveCfg.work ~= false then
 		local WL = {
-            tuneMob=require(script.MobRank),
+            tuneMob=require(script.MobRank),classOf=classOf,
 			S = S, sim = sim, HW = HW, Npcs = Npcs, Map = Map, event = event, walking = walking, world = world,
 			lifeOf = lifeOf, rankOf = rankOf, fx = fx, lifeNews = lifeNews, newsToScreen = newsToScreen,
 			incidents = incidents, spawnIncident = spawnIncident, endIncident = endIncident,

@@ -38,6 +38,8 @@ function Wild.new(L: any, tools: any, R: any, D: any, help: any, v: any): any
 	local Scaling = require(Shared:WaitForChild("Hunter"):WaitForChild("Scaling")) :: any
 	local Rules = require(Shared:WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("LavaRules")) :: any
 	local Ops = require(script.Parent:WaitForChild("IslandOps")) :: any
+	local Rides = require(Shared:WaitForChild("Hunter"):WaitForChild("Rides")) :: any
+	local Progression = require(Shared:WaitForChild("Hunter"):WaitForChild("Progression")) :: any
 	local W: any = { state = "still", packs = {}, crew = {}, fought = {}, veins = {} }
 	local rng = Random.new(math.floor(v.t0) % 100000 + 7)
 	local ops = Ops.new(L, tools, R, v)
@@ -298,6 +300,12 @@ function Wild.new(L: any, tools: any, R: any, D: any, help: any, v: any): any
 					b.bellowsArm = true
 					table.insert(bits, found)
 				end
+			end
+			-- (and what stood at the crater's edge and watched)
+			local ram = Rides.wonBy("bellows_asleep", Progression.classKey(L.classOf(life)), life.flags)
+			if ram then
+				table.insert(bits, string.format("a %s that lets you ride it", ram.name))
+				toast(p, string.format("A %s has followed you down. Call it from Mounts.", ram.name))
 			end
 			life.flags.bellows_asleep = true
 			local money = math.max(1, math.floor(Kit.data().MISSION_PAY[own] * P.money + 0.5))

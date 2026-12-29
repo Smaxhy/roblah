@@ -28,7 +28,7 @@ K.ARC = {
 	calls = { first = 100, every = 220, left = 190 },
 	finaleBy = 30 * 60,
 	swarm = { "kk_slagling", "kk_crustback", "kk_candlewing", "kk_tumbler" },
-	deep = { "kk_paneknight", "kk_slaghulk", "kk_lamplighter", "kk_whistlepot" },
+	deep = { "kk_paneknight", "kk_slaghulk", "kk_lamplighter", "kk_hookhand", "kk_whistlepot" },
 	elite = "kk_thumper",
 	cap = 42,
 	boss = {
@@ -39,12 +39,13 @@ K.ARC = {
 	lava = true,
 	-- the last drummer of the Deepwrights: he wakes when so many tasks are done, or after so long
 	beat = { tasks = 2, after = 9 * 60, kind = "kk_thrum", name = "Thrum, the Last Drummer", score = "thrum", hp = 30, perHunter = 0.6, dmg = 1.35, limit = 6 * 60 },
+	-- (swarm: a place with kinds of its own)
 	goals = {
 		{ id = "station", kind = "hold", spot = { "station" }, name = "The station on the Skillet", task = "Start Dr. Crewe's station, then hold the rock for a minute.", verb = "Start it", object = "Station", hold = 2.5, seconds = 60, radius = 34, effect = "Dr. Crewe reads the mountain for you: every breath is called four seconds sooner.", gone = "The station goes dark.", squad = true, sooner = 4 },
-		{ id = "gauges", kind = "many", spot = { "gauges" }, name = "Five listening stones", task = "Set all five by the edge of the lava. They take one breath each to warm up.", verb = "Set it", object = "Listening stone", hold = 1.6, wake = 2, effect = "You know where he will hit: his bombs show half a second sooner.", bombs = 0.5 },
-		{ id = "valves", kind = "many", spot = { "valves" }, name = "The valves of the Whistles", task = "Open all three. The jets carry you up.", verb = "Open it", object = "Steam valve", hold = 1.8, wake = 3, effect = "The steam has another way out: in the last fight his ribs stay open longer.", jets = true },
+		{ id = "gauges", kind = "many", spot = { "gauges" }, name = "Five listening stones", task = "Set all five by the edge of the lava. They take one breath each to warm up.", verb = "Set it", object = "Listening stone", hold = 1.6, wake = 2, swarm = { "kk_cindereel", "kk_slagling", "kk_crustback" }, effect = "You know where he will hit: his bombs show half a second sooner.", bombs = 0.5 },
+		{ id = "valves", kind = "many", spot = { "valves" }, name = "The valves of the Whistles", task = "Open all three. The jets carry you up.", verb = "Open it", object = "Steam valve", hold = 1.8, wake = 3, swarm = { "kk_whistlepot", "kk_tumbler", "kk_crustback" }, effect = "The steam has another way out: in the last fight his ribs stay open longer.", jets = true },
 		{ id = "people", kind = "people", spot = { "people" }, name = "The people it lifted up", task = "Clear each place, then send them down to the boats.", verb = "Send them to the boats", hold = 1.2, effect = "The doctor stays: each of you comes back from one more fall.", gone = "Nobody waves from the Organ any more.", doctor = true },
-		{ id = "pilot", kind = "hold", spot = { "pilot" }, name = "Hank Dorsey's helicopter", task = "Cover him while he fixes it: 70 seconds.", verb = "Hold the light for him", object = "Helicopter", hold = 2, seconds = 70, radius = 36, effect = "Hank flies again. In the last fight he drops cold water on the crater, twice.", gone = "Something in the Glasswood burns with a blue flame.", guards = 0, casks = 2 },
+		{ id = "pilot", kind = "hold", spot = { "pilot" }, name = "Hank Dorsey's helicopter", task = "Cover him while he fixes it: 70 seconds.", verb = "Hold the light for him", object = "Helicopter", hold = 2, seconds = 70, radius = 36, swarm = { "kk_ashcoat", "kk_candlewing", "kk_slagling" }, effect = "Hank flies again. In the last fight he drops cold water on the crater, twice.", gone = "Something in the Glasswood burns with a blue flame.", guards = 0, casks = 2 },
 		{ id = "nest1", kind = "nest", spot = { "nests", 1 }, name = "The candle nest", task = "Kill its guards, then break the heart.", effect = "His shell is thinner: 7% less Health.", hp = 0.07 },
 		{ id = "nest2", kind = "nest", spot = { "nests", 2 }, name = "The brood at the river's mouth", task = "Kill its guards, then break the heart.", effect = "His shell is thinner: 7% less Health.", hp = 0.07 },
 		{ id = "thumpers", kind = "elites", spot = { "packs" }, name = "The little drummers", task = "Break three of the four drum lines on the roads.", need = 3, effect = "Fewer drums answer him: he hits 10% softer.", dmg = 0.1 },
