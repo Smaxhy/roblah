@@ -143,9 +143,9 @@ function Lands.new(X: any)
 		local y = tall(r, 4 + r * 0.075) * (0.7 + 0.6 * h(i, 1))
 		put("dune", 1, r, hs(i, 2) * r * 0.42, V(y * 2.1, y, y * 1.9), { yaw = angle(1) + pi + 0.5 * hs(i, 3), y = -6.5, c = F.mix(rgb(222, 172, 102), rgb(250, 212, 148), h(i, 4)), style = "sand" })
 	end
-	for i = 1, many(26) do
-		local r = 24 + 420 * (i / many(26)) ^ 1.35
-		put("swell", 2, r, hs(i, 2) * r * 0.36, V(6 + r * 0.07, tall(r, 3 + r * 0.02), 4 + r * 0.03), { yaw = angle(2) + pi + 0.2 * hs(i, 3), y = -6.6, style = "swell", c = F.mix(rgb(20, 104, 134), rgb(60, 170, 182), h(i, 4)) })
+	for i = 1, many(18) do
+		local r = 28 + 420 * (i / many(18)) ^ 1.35
+		put("swell", 2, r, hs(i, 2) * r * 0.36, V(6 + r * 0.07, tall(r, 3 + r * 0.02), 4 + r * 0.03), { yaw = angle(2) + pi + 0.2 * hs(i, 3), y = -7.6, style = "swell", c = F.mix(rgb(20, 104, 134), rgb(60, 170, 182), h(i, 4)) })
 	end
 	for i = 1, many(20) do
 		local r = 24 + 400 * (i / many(20)) ^ 1.4
@@ -169,8 +169,8 @@ function Lands.new(X: any)
 	end
 	for i = 1, many(12) do
 		local r = 60 + 380 * (i / many(12)) ^ 1.3
-		local y = tall(r, 6 + r * 0.05)
-		put("hill", 5, r, hs(i, 15) * r * 0.42, V(y * 2.6, y, y * 2.4), { y = -7, style = "leaf" })
+		local y = tall(r, 4 + r * 0.03)
+		put("hill", 5, r, hs(i, 15) * r * 0.42, V(y * 3.4, y, y * 3), { y = -7, style = "leaf", c = F.mix(rgb(84, 148, 56), rgb(134, 180, 72), h(i, 3)) })
 	end
 	for i = 1, many(130) do
 		local r = 9 + 130 * (i / many(130)) ^ 1.1
@@ -191,10 +191,10 @@ function Lands.new(X: any)
 			side = 40 * (if side < 0 then -1 else 1)
 		end
 		local y = 15 + 13 * h(i, 1) + r * 0.03
-		local z = put("trunk", 5, r, side, V(y * 0.8, y * 0.7, y * 0.8), { style = "leaf", c = rgb(96, 68, 56) })
+		local z = put("trunk", 5, r, side, V(y * 0.8, y * 0.7, y * 0.8), { style = "leaf", t0 = X.frontAt(5, r) + 0.06, rise = 0.5, c = rgb(96, 68, 56) })
 		for j = 1, 4 do
 			local s = y * (0.62 + 0.2 * h(i, j))
-			local b = put("bloom", 5, r + y * 0.26 * hs(i * 7, j), side + y * 0.3 * hs(i * 5, j), V(s, s * 0.8, s), { style = "leaf", t0 = z.t0 + 0.18 + 0.05 * j, sink = 3, c = F.mix(rgb(255, 156, 194), rgb(255, 214, 226), h(i, j + 9)) })
+			local b = put("bloom", 5, r + y * 0.26 * hs(i * 7, j), side + y * 0.3 * hs(i * 5, j), V(s, s * 0.8, s), { style = "leaf", t0 = z.t0 + 0.08 + 0.04 * j, rise = 0.5, sink = 3, c = F.mix(rgb(255, 156, 194), rgb(255, 214, 226), h(i, j + 9)) })
 			b.p = V(b.p.X, z.p.Y + y * (0.66 + 0.16 * j * 0.6), b.p.Z)
 			b.grow = true
 		end
@@ -220,22 +220,23 @@ function Lands.new(X: any)
 		if i % 4 == 0 then
 			y *= 1.25
 		end
-		local z = put("spear", 3, r, hs(i, 33) * (16 + r * 0.38), V(y * 0.62, y, y * 0.62), { t0 = 7.32 + 0.66 * q + 0.05 * h(i, 32), stab = true, style = "ice", tilt = -0.16 - 0.3 * h(i, 34), lean = 0.34 * hs(i, 35), yaw = angle(3), c = F.mix(rgb(128, 196, 240), rgb(232, 248, 255), h(i, 36)), y = -9 })
+		local z = put("spear", 3, r, hs(i, 33) * (12 + r * 0.3) - r * 0.13, V(y * 0.62, y, y * 0.62), { t0 = 7.32 + 0.66 * q + 0.05 * h(i, 32), stab = true, style = "ice", tilt = -0.16 - 0.3 * h(i, 34), lean = 0.34 * hs(i, 35), yaw = angle(3), c = F.mix(rgb(128, 196, 240), rgb(232, 248, 255), h(i, 36)), y = -9 })
 		table.insert(stabs, z)
 	end
 	local peaks = {}
 	for i, q in { { 168, 8, 96 }, { 238, -92, 128 }, { 262, 104, 118 }, { 372, 20, 176 } } do
-		local z = put("cone", 4, q[1], q[2], V(q[3] * 0.98, q[3], q[3] * 0.98), { t0 = 7.86 + 0.1 * i, rise = 0.85, style = "cone", yaw = i * 2.1, sink = q[3] * 1.06, y = -9 })
-		z.fire = 8.42 + 0.09 * i
+		local z = put("cone", 4, q[1], q[2], V(q[3] * 0.98, q[3], q[3] * 0.98), { t0 = 7.3 + 0.09 * i, rise = 0.85, style = "cone", yaw = i * 2.1, sink = q[3] * 1.06, y = -9 })
+		z.fire = 7.86 + 0.08 * i
 		put("lava", 4, q[1], q[2], V(q[3] * 0.98, q[3], q[3] * 0.98), { t0 = z.t0, rise = 0.85, style = "cone", yaw = i * 2.1, sink = q[3] * 1.06, y = -9 })
 		table.insert(peaks, z)
 	end
 	X.peaks = peaks
 	-- the tree: r, height of its trunk
 	local TREE = { r = 118, trunk = 62 }
-	local treeAt = dir(angle(5)) * TREE.r + V(0, -8, 0)
+	local TA = 0.2 -- (it stands a little to one side: out of the last camera's way)
+	local treeAt = dir(angle(5) + TA) * TREE.r + V(0, -8, 0)
 	X.treeAt = treeAt
-	put("trunk", 5, TREE.r, 0, V(66, TREE.trunk, 66), { t0 = 8.72, rise = 0.5, sink = TREE.trunk * 1.05, style = "tree", y = -8, yaw = 0.6, c = rgb(92, 62, 52) }).grow = true
+	put("trunk", 5, TREE.r * cos(TA), TREE.r * sin(TA), V(66, TREE.trunk, 66), { t0 = 8.72, rise = 0.5, sink = TREE.trunk * 1.05, style = "tree", y = -8, yaw = 0.6, c = rgb(92, 62, 52) }).grow = true
 	local crown = {}
 	for i = 1, 11 do
 		local w = i * 2.39996
@@ -381,13 +382,13 @@ function Lands.new(X: any)
 	local far = {}
 	for k, kind in KIND do
 		local f = FAR[kind]
-		far[k] = { p = kit:pool({ mesh = "far_" .. kind, n = 1, mat = f.mat, color = f.c, clear = f.clear, fixed = true, cast = false }), f = f, k = k, t0 = X.frontAt(k, 470), t1 = X.wallAt(560) }
+		far[k] = { p = kit:pool({ mesh = "far_" .. kind, n = 1, mat = f.mat, color = f.c, clear = f.clear, fixed = true, cast = false }), f = f, k = k, t0 = X.frontAt(k, 470), t1 = X.wallAt(430) }
 	end
 	local WIDE = if low then 0.56 else 1
 	local function horizon(t: number)
 		for _, q in far do
 			local a = t - q.t0
-			if a <= 0 or t > q.t1 + 0.5 then
+			if a <= 0 or t > q.t1 + 0.32 then
 				if q.on then
 					q.on = false
 					q.p:off(1)
@@ -400,7 +401,7 @@ function Lands.new(X: any)
 			q.on = true
 			local g = F.settle(a / 0.9, 0.7, 3.8)
 			q.still = a > 1.7
-			local b = max(0, (t - q.t1) / 0.45)
+			local b = max(0, (t - q.t1) / 0.3)
 			-- (far things go down into the dust the wall leaves)
 			local y = -q.f.low * (1 - min(g, 1.06)) - q.f.low * E.into(min(1, b))
 			q.p:set(1, CF(0, y, 0) * CFrame.Angles(0, angle(q.k), 0), V(WIDE, 1, WIDE), q.f.c, q.f.clear)
@@ -408,10 +409,10 @@ function Lands.new(X: any)
 	end
 
 	-- ═════ THE STORM ═════
-	local storm = X.pile({ mesh = "billow2", n = 330, mat = "Sand", cast = false })
+	local storm = X.pile({ mesh = "billow2", n = 460, mat = "Sand", cast = false })
 	X.storm = storm
 	local STORM = { rgb(74, 46, 24), rgb(132, 84, 42), rgb(202, 142, 74), rgb(250, 204, 122), rgb(255, 228, 164) }
-	local sandair = kit:emitter({ tex = "smoke", colors = { rgb(214, 160, 92), rgb(238, 194, 124) }, size = { { 0, 5 }, { 0.4, 10 }, { 1, 14 } }, clear = { { 0, 1 }, { 0.2, 0.62 }, { 0.7, 0.75 }, { 1, 1 } }, life = { 0.7, 1.4 }, speed = { 30, 62 }, spread = { 12, 30 }, spin = { -50, 50 }, emission = 0.12 })
+	local sandair = kit:emitter({ tex = "smoke", colors = { rgb(214, 160, 92), rgb(238, 194, 124) }, size = { { 0, 16 }, { 0.4, 27 }, { 1, 36 } }, clear = { { 0, 1 }, { 0.25, 0.7 }, { 0.6, 0.76 }, { 1, 1 } }, life = { 0.9, 1.7 }, speed = { 6, 26 }, spread = { 12, 30 }, spin = { -50, 50 }, emission = 0.12 })
 	local streak = {}
 	for i = 1, if low then 6 else 14 do
 		streak[i] = kit:beam({ emission = 0.15, fade = 0.35 })
@@ -423,8 +424,8 @@ function Lands.new(X: any)
 		local here = F.bump(5.5, 6.0, 8.5, 9.3, t)
 		if here > 0.004 then
 			local R = F.at({ { 5.4, 300 }, { 6.0, 172 }, { 6.35, 128 }, { 6.8, 104 }, { 7.6, 100 }, { 9.3, 190 } })(t)
-			local cols, rows, deep = if low then 9 else 15, if low then 4 else 6, 2
-			local gap, lift = (if low then 23 else 14), (if low then 19 else 14)
+			local cols, rows, deep = if low then 11 else 21, if low then 5 else 9, 2
+			local gap, lift = (if low then 19 else 10.5), (if low then 16 else 9.6)
 			for d = 1, deep do
 				for i = 1, cols do
 					local u = (i - (cols + 1) / 2) / ((cols - 1) / 2)
@@ -436,15 +437,15 @@ function Lands.new(X: any)
 						local y = (j - 0.62) * lift * top + 5.5 * sin(w)
 						local r = R + 16 * u * u + (d - 1) * 17 + 6 * cos(w) - 13 * E.io(j / rows) * (1 - j / rows * 0.4)
 						local p = out * r + side * (u * (cols - 1) / 2 * gap * (0.72 + r / 420) + 4 * hs(id, 2)) + V(0, y - 7, 0)
-						local s = (lift * 1.75 + 7 * h(id, 3)) * (0.55 + 0.45 * here)
+						local s = (lift * 1.7 + 11 * h(id, 3) ^ 2) * (0.55 + 0.45 * here)
 						local shade = clamp((j - 1) / (rows - 1) * 0.86 + 0.16 * sin(w) + 0.1 * hs(id, 4), 0, 1)
 						storm.add(CF(p) * CFrame.Angles(0, mid, 0) * CFrame.Angles(w * 0.55, 0, 0) * CFrame.Angles(0, id, id * 2), V(s * 1.2, s, s), F.ramp(STORM, shade), (if j >= rows - 1 then 0.18 else 0) + (1 - here) * 0.95)
 					end
 				end
 			end
-			sandair.at = CFrame.lookAt(out * (R - 14) + V(0, 14, 0), V(0, 14, 0)) * CFrame.Angles(-pi / 2, 0, 0)
-			sandair.def.box = V(170, 4, 46)
-			sandair.rate = 130 * here
+			sandair.at = CFrame.lookAt(out * (R - 12) + V(0, 36, 0), V(0, 36, 0)) * CFrame.Angles(-pi / 2, 0, 0)
+			sandair.def.box = V(210, 4, 84)
+			sandair.rate = 190 * F.bump(5.3, 5.7, 8.3, 9, t)
 			for i, b in streak do
 				local s = (t * (1.5 + 0.5 * h(i, 1)) + h(i, 2)) % 1
 				local r = R - 8 - s * (R - 24)
@@ -483,7 +484,9 @@ function Lands.new(X: any)
 			for j = 0, NV do
 				local s = j / NV
 				-- deep at the foot, clear in the crest, foam on the lip
-				local c = F.ramp({ rgb(10, 62, 92), rgb(16, 104, 134), rgb(52, 172, 184), rgb(150, 232, 226), rgb(250, 255, 255), rgb(196, 244, 240), rgb(70, 184, 194), rgb(20, 118, 144), rgb(12, 76, 104) }, s)
+				local c = F.ramp({ rgb(6, 48, 78), rgb(10, 80, 112), rgb(26, 132, 150), rgb(120, 214, 214), rgb(250, 255, 255), rgb(222, 248, 246), rgb(40, 158, 162), rgb(8, 86, 112), rgb(4, 44, 74) }, s)
+				-- (streaks where the water is drawn up)
+				c = F.times(c, 0.84 + 0.42 * noise(i * 1.7, j * 0.22, 4) + 0.12 * h(i, 3))
 				table.insert(sheet.v, V(0, 0, 0))
 				table.insert(sheet.c, c)
 			end
@@ -521,7 +524,8 @@ function Lands.new(X: any)
 	X.foam = foam
 	local spray = kit:emitter({ tex = "smoke", color = rgb(226, 246, 250), size = { { 0, 2.5 }, { 0.4, 6 }, { 1, 9 } }, clear = { { 0, 0.5 }, { 0.5, 0.68 }, { 1, 1 } }, life = { 0.5, 1.1 }, speed = { 10, 34 }, spread = { 40, 60 }, accel = V(0, -34, 0), spin = { -60, 60 }, emission = 0.2 })
 	local drops = kit:emitter({ tex = "glow", color = rgb(232, 250, 255), size = { { 0, 1.1 }, { 1, 0.4 } }, clear = { { 0, 0.1 }, { 1, 0.8 } }, life = { 0.6, 1.3 }, speed = { 16, 50 }, spread = { 50, 70 }, accel = V(0, -60, 0), emission = 0.35 })
-	local jet = X.pile({ mesh = "ripple", n = 46, mat = "Glass", color = rgb(110, 206, 226), clear = 0.12, cast = false })
+	local jet = X.pile({ mesh = "ripple", n = 190, mat = "Glass", color = rgb(110, 206, 226), clear = 0.12, cast = false })
+	X.jet = jet
 	local tallAt = F.at({ { 6.0, 2 }, { 6.5, 26 }, { 6.95, 66 }, { 7.25, 72 }, { 7.5, 64 }, { 7.85, 26 }, { 8.4, 5 }, { 8.9, 0 } })
 	local wayAt = F.at({ { 6.0, 230 }, { 6.6, 158 }, { 7.1, 104 }, { 7.5, 82 }, { 8.0, 72 }, { 8.9, 66 } })
 	local curlAt = F.at({ { 6.5, 0 }, { 7.0, 0.72 }, { 7.2, 1 }, { 7.55, 2 }, { 9, 2 } })
@@ -534,13 +538,13 @@ function Lands.new(X: any)
 			local lip = {}
 			for i = 0, NU do
 				local u = i / NU * 2 - 1
-				local own = (1 - abs(u) ^ 3.2) ^ 0.8
+				local own = E.io((1 - abs(u)) / 0.62)
 				-- (the middle breaks first, the ends follow)
 				local late = 0.16 * u * u
 				local curl = clamp(curlAt(t - late), 0, 2)
-				local tallHere = H * (0.16 + 0.84 * own) * (1 + 0.07 * sin(u * 9 + t * 2))
+				local tallHere = H * (0.05 + 0.95 * own ^ 0.8) * (1 + 0.05 * sin(u * 7 + t * 2) + 0.09 * noise(u * 6, t * 0.8, 3))
 				local back = 34 * u * u
-				local x0 = u * 78
+				local x0 = u * 104
 				for j = 0, NV do
 					local s = j / NV
 					local ax, ay = along(HUMP, s)
@@ -572,17 +576,17 @@ function Lands.new(X: any)
 					for q = 1, 3 do
 						local id = i * 5 + q
 						local p = lip[i]
-						local s = (2.6 + 4.4 * h(id, 1)) * wild * (0.8 + 0.3 * sin(t * 9 + id))
+						local s = (5 + 7 * h(id, 1)) * (0.35 + 0.65 * (1 - abs(i / NU * 2 - 1))) * wild * (0.8 + 0.3 * sin(t * 9 + id))
 						foam.add(CF(p + V(hs(id, 2) * 3, 1.4 * hs(id, 3) - q * 1.1 + 1, hs(id, 4) * 3)) * CFrame.Angles(t * 3 + id, id, 0), V(s * 1.5, s * 0.8, s), F.mix(rgb(214, 240, 244), rgb(255, 255, 255), h(id, 5)), 0.08)
 					end
 				end
-				local down = F.bump(7.3, 7.6, 8.2, 8.8, t)
+				local down = F.bump(7.3, 7.55, 7.9, 8.4, t)
 				if down > 0.01 then
 					for i = 1, 44 do
 						local u = hs(i, 11)
 						local s = (6 + 9 * h(i, 12)) * down
 						local a = (t * 1.4 + h(i, 13)) % 1
-						foam.add(CF(out * (R - 34 - 16 * a + 34 * u * u) + side * (u * 74) + V(0, -7 + 20 * sin(a * pi) * down * h(i, 14), 0)) * CFrame.Angles(i, t * 2, 0), V(s * 1.5, s, s), rgb(238, 250, 252), 0.1 + 0.8 * a ^ 2)
+						foam.add(CF(out * max(46, R - 26 - 12 * a + 34 * u * u) + side * (u * 74) + V(0, -7 + 20 * sin(a * pi) * down * h(i, 14), 0)) * CFrame.Angles(i, t * 2, 0), V(s * 1.5, s, s), rgb(238, 250, 252), 0.1 + 0.8 * a ^ 2)
 					end
 				end
 			end
@@ -664,7 +668,7 @@ function Lands.new(X: any)
 	end
 
 	-- ═════ THE VOLCANOES ═════
-	local ash = X.pile({ mesh = "billow1", n = 230, mat = "Slate", cast = false })
+	local ash = X.pile({ mesh = "billow1", n = 300, mat = "Slate", cast = false })
 	X.ash = ash
 	local head = X.pile({ mesh = "drop", n = 150, mat = "Neon", cast = false })
 	X.lavaDrop = head
@@ -688,7 +692,7 @@ function Lands.new(X: any)
 		return z.p + V(cos(w) * o * a, z.s.Y * 0.96 + v * a - G * a * a * 0.5 * 1.5, sin(w) * o * a)
 	end
 	local function eruption(t: number)
-		local alive = t > 8.3 and t < 14.9
+		local alive = t > 7.8 and t < 14.9
 		if not alive then
 			for _, f in fount do
 				f.rate = 0
@@ -700,7 +704,7 @@ function Lands.new(X: any)
 			return
 		end
 		-- (half strength once it was seen; all of them at once, and higher, at 12.94)
-		local force = F.bump(8.38, 8.6, 9.4, 10.4, t) * 0.75 + 0.25 * F.span(8.4, 8.6, t)
+		local force = F.bump(7.86, 8.1, 9.4, 10.4, t) * 0.75 + 0.25 * F.span(7.9, 8.1, t)
 		local answer = F.bump(12.94, 13.02, 14.1, 14.6, t)
 		local power = max(force, answer * 1.35)
 		for i, f in fount do
@@ -714,12 +718,12 @@ function Lands.new(X: any)
 		cinder.rate = 70 * power
 		-- the smoke: black above, lit from below by what burns in the crater
 		for i, z in peaks do
-			local n = if low then 9 else 26
+			local n = if low then 11 else 38
 			for j = 1, n do
 				local span = 3.2
-				local born = z.fire + j / n * span
+				local born = z.fire - 0.5 + j / n * span
 				local a = (t - born)
-				if a < 0 then
+				if a < 0 or t < z.fire then
 					continue
 				end
 				a = a % span
@@ -727,11 +731,11 @@ function Lands.new(X: any)
 					continue
 				end
 				local id = i * 100 + j
-				local y = 30 * a + 12 * a * a * 0.6
-				local s = (16 + 24 * a) * (z.s.Y / 120) * (0.8 + 0.5 * h(id, 1))
+				local y = 62 * a - 7 * a * a
+				local s = (17 + 30 * a) * (z.s.Y / 120) * (0.8 + 0.5 * h(id, 1))
 				local w = h(id, 2) * 2 * pi + a * 0.7
 				local d = (5 + 15 * a) * (0.4 + 0.8 * h(id, 3))
-				local glow = clamp(1.15 - y / 62, 0, 1) * (0.55 + 0.45 * power) * (0.8 + 0.2 * sin(t * 19 + id))
+				local glow = clamp(1.05 - y / 46, 0, 1) ^ 1.3 * (0.55 + 0.45 * power) * (0.8 + 0.2 * sin(t * 19 + id))
 				local gone = if t > z.t1 then (t - z.t1) / 0.5 else 0
 				local c = F.mix(F.mix(rgb(34, 28, 32), rgb(84, 66, 74), clamp(y / 150, 0, 1)), rgb(255, 106, 34), glow * 0.8)
 				ash.add(CF(z.p + V(cos(w) * d + 9 * a * a, z.s.Y * 0.92 + y, sin(w) * d)) * CFrame.Angles(a * 0.9 + id, a * 0.6, id), V(s * 1.1, s, s), c, clamp((a / span) ^ 3 * 0.9 + gone, 0, 1))
@@ -742,7 +746,7 @@ function Lands.new(X: any)
 		for i = 1, if low then 22 else 56 do
 			local z = peaks[(i - 1) % 3 + 1]
 			local cyc = 2.5
-			local first = z.fire - 0.02 + 0.045 * i
+			local first = z.fire + (if i <= 26 then 0.014 * i else 0.05 * (i - 18))
 			local a = t - first
 			local more = 1
 			if t > 12.94 then

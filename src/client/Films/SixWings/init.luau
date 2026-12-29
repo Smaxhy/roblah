@@ -38,10 +38,10 @@ local W = (pi / 3) / 0.75 -- (a land every three quarters of a second)
 local C58 = pi + 0.6
 local L0 = C58 + W * 0.55 - pi -- (sand is behind the Hunter at 6.35)
 local camA = F.at({ { 0, 0 }, { 1.5, 0 }, { 1.95, 0.42 }, { 2.25, 1.5 }, { 2.62, 2.75 }, { 2.95, pi - 0.12 }, { 3.6, pi + 0.05 }, { 4.15, pi + 0.16 }, { 4.7, pi + 0.24 }, { 5.8, C58, W }, { 10.6, C58 + W * 4.8, W }, { 11.4, 10.98, 0.08 }, { 12.6, 11.02 }, { 12.95, 10.72 }, { 13.7, 11.16 }, { 14.2, 11.1 }, { 15.3, 11.35 }, { 16.75, 4 * pi }, { 18.5, 4 * pi } })
-local camD = F.at({ { 0, 13.5 }, { 1.05, 12.4 }, { 1.4, 13.6 }, { 1.9, 23 }, { 2.3, 30 }, { 2.7, 24 }, { 3.05, 22 }, { 3.5, 34 }, { 4.1, 28 }, { 4.55, 34 }, { 5.0, 62 }, { 5.45, 88 }, { 5.62, 80 }, { 6.12, 25 }, { 6.35, 23 }, { 10.6, 23 }, { 11.4, 31 }, { 12.3, 33 }, { 12.58, 28 }, { 12.82, 92 }, { 13.05, 101 }, { 13.7, 88 }, { 14.17, 82 }, { 14.5, 116 }, { 15.0, 134 }, { 15.5, 112 }, { 16.75, 15 }, { 17.1, 13.5 }, { 18.5, 13.5 } })
-local camH = F.at({ { 0, 5.4 }, { 1.05, 4.7 }, { 1.4, 5.2 }, { 1.95, 20 }, { 2.4, 58 }, { 2.95, 106 }, { 3.25, 117 }, { 3.55, 103 }, { 3.85, 56 }, { 4.08, 14 }, { 4.2, 8.5 }, { 4.55, 12 }, { 5.0, 96 }, { 5.45, 196 }, { 5.6, 192 }, { 5.9, 62 }, { 6.2, 10.5 }, { 6.35, 8 }, { 8.5, 9 }, { 10.6, 13 }, { 11.4, 21 }, { 12.3, 27 }, { 12.58, 29 }, { 12.85, 24 }, { 13.7, 66 }, { 14.17, 58 }, { 14.5, 84 }, { 15.0, 138 }, { 15.5, 112 }, { 16.2, 44 }, { 16.75, 8 }, { 17.1, 5.4 }, { 18.5, 5.4 } })
-local camUp = F.at({ { 0, 1.5 }, { 1.05, 1.3 }, { 1.4, 0.6 }, { 2.2, 2 }, { 2.95, 2.5 }, { 3.6, -4 }, { 4.1, 2 }, { 4.5, 4 }, { 5.4, 0 }, { 5.9, 3 }, { 6.35, 6.5 }, { 8.6, 7 }, { 10.6, 7.5 }, { 11.4, 2.5 }, { 12.3, 1 }, { 12.9, 6 }, { 13.7, 2 }, { 14.2, 4 }, { 15.0, -14 }, { 15.6, -8 }, { 16.75, 1.4 }, { 17.1, 1.5 }, { 18.5, 1.5 } })
-local camF = F.at({ { 0, 60 }, { 1.05, 57 }, { 1.4, 70 }, { 2.1, 80 }, { 2.95, 66 }, { 4.05, 86 }, { 4.4, 72 }, { 5.8, 70 }, { 10.6, 70 }, { 11.4, 62 }, { 12.58, 52 }, { 12.72, 88 }, { 13.2, 76 }, { 13.7, 70 }, { 14.17, 62 }, { 14.35, 84 }, { 15.0, 78 }, { 16.75, 60 }, { 18.5, 60 } })
+local camD = F.at({ { 0, 13.5 }, { 1.05, 12.4 }, { 1.4, 13.6 }, { 1.9, 23 }, { 2.3, 30 }, { 2.7, 24 }, { 3.05, 22 }, { 3.5, 34 }, { 4.1, 28 }, { 4.55, 34 }, { 5.0, 62 }, { 5.45, 88 }, { 5.62, 80 }, { 6.12, 25 }, { 6.35, 23 }, { 10.6, 23 }, { 11.4, 31 }, { 12.3, 33 }, { 12.58, 28 }, { 12.8, 74 }, { 13.05, 84 }, { 13.7, 77 }, { 14.17, 74 }, { 14.5, 108 }, { 15.0, 134 }, { 15.5, 108 }, { 16.75, 15 }, { 17.1, 13.5 }, { 18.5, 13.5 } })
+local camH = F.at({ { 0, 5.4 }, { 1.05, 4.7 }, { 1.4, 5.2 }, { 1.95, 20 }, { 2.4, 58 }, { 2.95, 106 }, { 3.25, 117 }, { 3.55, 103 }, { 3.85, 56 }, { 4.08, 14 }, { 4.2, 8.5 }, { 4.55, 12 }, { 5.0, 96 }, { 5.45, 196 }, { 5.6, 192 }, { 5.9, 62 }, { 6.2, 10.5 }, { 6.35, 8 }, { 8.5, 9 }, { 10.6, 13 }, { 11.4, 21 }, { 12.3, 27 }, { 12.58, 29 }, { 12.85, 22 }, { 13.1, 26 }, { 13.7, 58 }, { 14.17, 54 }, { 14.5, 84 }, { 15.0, 138 }, { 15.5, 112 }, { 16.2, 44 }, { 16.75, 8 }, { 17.1, 5.4 }, { 18.5, 5.4 } })
+local camUp = F.at({ { 0, 1.5 }, { 1.05, 1.3 }, { 1.4, 0.6 }, { 2.2, 2 }, { 2.95, 2.5 }, { 3.6, -4 }, { 4.1, 2 }, { 4.5, 4 }, { 5.4, 0 }, { 5.9, 3 }, { 6.35, 6.5 }, { 8.6, 7 }, { 10.6, 7.5 }, { 11.4, 2.5 }, { 12.3, 1 }, { 12.9, 5 }, { 13.7, 2 }, { 14.2, 3 }, { 15.0, -14 }, { 15.6, -8 }, { 16.75, 1.4 }, { 17.1, 1.5 }, { 18.5, 1.5 } })
+local camF = F.at({ { 0, 60 }, { 1.05, 57 }, { 1.4, 70 }, { 2.1, 80 }, { 2.95, 66 }, { 4.05, 86 }, { 4.4, 72 }, { 5.8, 70 }, { 10.6, 70 }, { 11.4, 62 }, { 12.58, 52 }, { 12.72, 86 }, { 13.1, 75 }, { 13.7, 73 }, { 14.17, 68 }, { 14.35, 84 }, { 15.0, 78 }, { 16.75, 60 }, { 18.5, 60 } })
 local SHAKES = { { 1.05, 0.25, 0.16 }, { 1.42, 0.5, 0.22 }, { 2.05, 0.9, 0.3 }, { 4.15, 2.6, 0.4 }, { 6.45, 0.35, 0.5 }, { 7.35, 0.6, 0.4 }, { 7.6, 0.3, 0.4 }, { 8.5, 0.7, 0.5 }, { 9.9, 0.55, 0.5 }, { 12.6, 3, 0.42 }, { 13.2, 1.3, 0.2 }, { 13.7, 1.8, 0.22 }, { 14.2, 3.6, 0.55 } }
 
 -- ── where the Hunter is, and which way they look ──
@@ -130,12 +130,22 @@ function Film.new(kit: any, o: any): any
 	function X.frontAt(k: number, r: number): number -- when it gets there
 		return at0 + 0.08 * (k - 1) + 1.02 * (max(0, math.log(r / R1) / math.log(RATIO)) / RINGS) ^ (1 / 0.92)
 	end
+	local ln = math.log
+	local far = F.at({ { 14.25, ln(3) }, { 14.32, ln(24) }, { 14.44, ln(58) }, { 14.6, ln(118) }, { 14.8, ln(300) }, { 15.0, ln(860) }, { 15.3, ln(3900) } })
 	function X.wall(t: number): number
-		local s = (t - X.SWEEP - 0.07) / 1.12
-		return if s <= 0 then 0 else R1 * RATIO ^ (RINGS * min(s, 1.15) ^ 0.8)
+		return if t < 14.25 then 0 else exp(far(t))
 	end
 	function X.wallAt(r: number): number
-		return X.SWEEP + 0.07 + 1.12 * (max(0, math.log(r / R1) / math.log(RATIO)) / RINGS) ^ (1 / 0.8)
+		local lo, hi, want = 14.25, 15.3, ln(max(3, r))
+		for _ = 1, 18 do
+			local m = (lo + hi) / 2
+			if far(m) < want then
+				lo = m
+			else
+				hi = m
+			end
+		end
+		return (lo + hi) / 2
 	end
 	-- piles: whatever asks for a piece this frame gets the next one; the rest is put away
 	local piles = {}
@@ -243,7 +253,7 @@ function Film.new(kit: any, o: any): any
 	local dusk = F.at({ { 0, 0 }, { 1.45, 0 }, { 2.2, 0.55 }, { 2.95, 1 }, { 14.7, 1 }, { 15.25, 0.72 }, { 16.1, 0.08 }, { 16.7, 0 }, { 18.5, 0 } })
 	local DAY = { top = rgb(74, 128, 205), horizon = rgb(196, 215, 232), below = rgb(170, 178, 186), sunColor = rgb(255, 247, 232), ambient = rgb(168, 180, 200), ambientLow = rgb(140, 140, 142), haze = rgb(200, 215, 230) }
 	local GOLD = { top = rgb(98, 104, 178), horizon = rgb(255, 190, 128), below = rgb(150, 120, 120), sunColor = rgb(255, 206, 150), ambient = rgb(168, 150, 180), ambientLow = rgb(140, 110, 110), haze = rgb(248, 186, 140) }
-	local DUSK = { top = rgb(44, 26, 92), horizon = rgb(255, 128, 74), below = rgb(70, 40, 80), sunColor = rgb(255, 164, 98), ambient = rgb(134, 104, 178), ambientLow = rgb(96, 62, 92), haze = rgb(196, 104, 122) }
+	local DUSK = { top = rgb(58, 38, 116), horizon = rgb(255, 146, 92), below = rgb(92, 58, 98), sunColor = rgb(255, 190, 136), ambient = rgb(186, 164, 214), ambientLow = rgb(150, 116, 136), haze = rgb(206, 124, 142) }
 	local function sky(t: number)
 		local d = dusk(t)
 		local s: any = {}
@@ -251,14 +261,14 @@ function Film.new(kit: any, o: any): any
 			s[key] = if d < 0.5 then F.mix(c, GOLD[key], d * 2) else F.mix(GOLD[key], DUSK[key], d * 2 - 1)
 		end
 		local suck = E.into(F.span(12.3, 12.58, t)) * (if t < 12.6 then 1 else 0)
-		local white = max(F.hit(t - 4.15, 0.055), 1.15 * F.hit(t - 12.6, 0.05))
+		local white = max(F.hit(t - 4.15, 0.05), 0.95 * F.hit(t - 12.6, 0.035))
 		local flare = 0.5 * F.hit(t - 13.2, 0.16) + 0.75 * F.hit(t - 13.7, 0.18) + 0.8 * F.hit(t - 14.2, 0.2) + 0.5 * F.hit(t - 12.6, 0.6)
-		local hour = 13.6 + (17.52 - 13.6) * d
+		local hour = 13.6 + (17.2 - 13.6) * d
 		local w = (hour / 24) * 2 * pi
 		s.sun = V(sin(w), -cos(w), 0.34 * (1 - d) + 0.06).Unit
 		s.clock = hour
 		s.sunPower = F.lerp(2.5, 2.3, d) * (1 - 0.7 * suck)
-		s.ambientPower = F.lerp(0.85, 0.86, d) * (1 - 0.62 * suck) + 0.12 * flare
+		s.ambientPower = F.lerp(0.85, 1.42, d) * (1 - 0.62 * suck) + 0.12 * flare
 		s.hazeDensity = F.lerp(0.00042, 0.00062, d)
 		s.exposure = F.lerp(0.02, 0.26, d) - 0.95 * suck + 1.3 * white + 0.22 * flare + 0.18 * F.bump(12.7, 12.9, 14.6, 15.6, t)
 		s.saturation = 0.12 + 0.16 * d - 0.45 * suck
@@ -286,7 +296,7 @@ function Film.new(kit: any, o: any): any
 			local k = floor((i - 1) / (N / 6)) + 1
 			local r = R1 * RATIO ^ (ring - 1)
 			local id = (ring - 1) * N + i
-			plate[id] = { a = a, k = k, r = r, mid = r * 1.18, id = id, go = X.frontAt(k, r) + 0.012 * h(id, 2), back = X.wallAt(r * 1.1), state = "" }
+			plate[id] = { a = a, k = k, r = r, mid = r * 1.18, id = id, go = X.frontAt(k, r) + 0.11 * h(id, 2), back = X.wallAt(r * 1.1), state = "" }
 		end
 	end
 	local THICK = 26 -- (0.06 of it is 1.5 studs)
@@ -309,7 +319,7 @@ function Film.new(kit: any, o: any): any
 					local w = p.r * 0.36
 					local k = 1 - 0.8 * E.into(s)
 					local lift = w * (0.22 * sin(min(1, s * 1.6) * pi) - 0.55 * s * s)
-					local cf = CF(out * p.mid + V(0, min(lift, 40), 0)) * CFrame.Angles(0, p.a + 0.3 * s * hs(p.id, 4), 0) * CFrame.Angles(-0.75 * s * (0.6 + h(p.id, 5)), 0, 0.5 * s * hs(p.id, 6)) * CF(0, 0, -p.mid * k)
+					local cf = CF(out * p.mid + V(0, min(lift, 40), 0)) * CFrame.Angles(0, p.a + 0.3 * s * hs(p.id, 4), 0) * CFrame.Angles(-1.5 * s * (h(p.id, 5) - 0.25), 0, 1.1 * s * hs(p.id, 6)) * CF(0, 0, -p.mid * k)
 					plates:set(p.id, cf, V(p.r * k, THICK * k, p.r * k), F.mix(GREY, GLOW[KIND[p.k]], 0.25 + 0.4 * s), E.into3(s))
 				elseif p.state ~= "gone" then
 					p.state = "gone"
@@ -330,7 +340,7 @@ function Film.new(kit: any, o: any): any
 	end
 
 	-- ── the cracks: six ragged lines of light, that stay as the faint borders of the lands ──
-	local steps = if low then 13 else 20
+	local steps = if low then 18 else 34
 	local cracks = kit:pool({ shape = "block", n = 6 * steps * 2, mat = "Neon", cast = false, fixed = true })
 	local line = {}
 	for b = 1, 6 do
@@ -338,7 +348,7 @@ function Film.new(kit: any, o: any): any
 		local last = V(0, 0, 0)
 		for i = 1, steps do
 			local r = 1.2 * 1.36 ^ (i * (22 / steps))
-			local p = X.dir(a + 0.055 * hs(b, i) * min(1, i / 4)) * r
+			local p = X.dir(a + 0.05 * hs(b, i) * min(1, i * (20 / steps) / 4)) * r
 			local mid, len = (last + p) / 2, (p - last).Magnitude
 			table.insert(line, { cf = CFrame.lookAt(mid, p), len = len, r = r, b = b, w = min(9, 0.16 + r * 0.02), t0 = at0 + 0.16 * (i / steps) ^ 0.8, back = X.wallAt(r), id = #line + 1 })
 			last = p
@@ -366,10 +376,10 @@ function Film.new(kit: any, o: any): any
 				local calm = 0.42 + 0.1 * sin(t * 2 + l.b + i)
 				local lower = E.io((t - X.frontAt((l.b - 1) % 6 + 1, l.r)) / 0.25)
 				local c1, c2 = GLOW[KIND[(l.b + 4) % 6 + 1]], GLOW[KIND[l.b]]
-				local w = l.w * s * (0.5 + 0.9 * hot)
+				local w = l.w * s * (0.3 + 1.1 * hot)
 				local y = 0.03 + 0.02 * (l.b % 2) - 5.1 * lower
-				cracks:set(i, l.cf * CF(0, y, 0), V(w, 0.12, l.len * 1.02), F.mix(F.mix(c1, c2, 0.5 + 0.5 * sin(i * 2.2)), rgb(255, 246, 224), 0.75 * hot), 0.12 + (1 - hot) * (1 - calm) * 0.55)
-				cracks:set(i + #line, l.cf * CF(0, y - 0.05, 0), V(w * 3.4, 0.08, l.len * 1.02), F.mix(c1, c2, 0.5), 0.72 + 0.16 * (1 - hot))
+				cracks:set(i, l.cf * CF(0, y, 0), V(w, 0.12, l.len * 1.02), F.mix(F.mix(c1, c2, 0.5 + 0.5 * sin(i * 2.2)), rgb(255, 246, 224), 0.75 * hot), 0.12 + (1 - hot) * (1 - calm) * 0.85)
+				cracks:set(i + #line, l.cf * CF(0, y - 0.05, 0), V(w * 3.4, 0.08, l.len * 1.02), F.mix(c1, c2, 0.5), 0.72 + 0.2 * (1 - hot))
 			end
 		end
 	end
@@ -377,8 +387,13 @@ function Film.new(kit: any, o: any): any
 	-- ── the lights, the dust, the ring of pressure, the burning trail ──
 	local spark = X.pile({ shape = "ball", n = 26, mat = "Neon", cast = false, fixed = true })
 	X.spark = spark
-	local hoop = X.pile({ mesh = "hoop", n = 6, mat = "Neon", cast = false, fixed = true })
-	X.hoop = hoop
+	local hoop = X.pile({ mesh = "hoop", n = 16, mat = "Neon", cast = false, fixed = true })
+	-- a push of air: rings close behind each other, each fainter (s 0..1 its life)
+	function X.ring(cf: CFrame, w: number, thick: number, c: Color3, s: number)
+		for i = 0, 3 do
+			hoop.add(cf, V(w * (1 - 0.035 * i), thick * (1 + 0.5 * i), w * (1 - 0.035 * i)), c, 1 - (1 - s) ^ 1.3 * (0.36 - 0.075 * i))
+		end
+	end
 	local puffs = X.pile({ mesh = "billow1", n = 90, mat = "SmoothPlastic", cast = false })
 	X.puffs = puffs
 	local seedGlow = {}
@@ -446,7 +461,7 @@ function Film.new(kit: any, o: any): any
 			local s = (t - r[1]) / r[3]
 			if s > 0 and s < 1 then
 				local w = E.out3(s) * r[2]
-				hoop.add(CF(0, r[5], 0), V(w, 6 + w * 0.22, w), r[4], 0.42 + 0.58 * s)
+				X.ring(CF(0, r[5], 0), w, 6 + w * 0.22, r[4], s)
 			end
 		end
 		-- the dive burns

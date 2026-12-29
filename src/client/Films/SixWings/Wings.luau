@@ -121,7 +121,7 @@ function Wings.new(X: any)
 		local slot = SLOT[KIND[k]]
 		local L = size(t) * LONG[slot.tier]
 		local side = slot.side
-		local slow = 0.045 * (1 + L / 40)
+		local slow = 0.036 * (1 + L / 95)
 		local e1, f1, s1 = shape(slot, k, t, 0)
 		local e2, f2, s2 = shape(slot, k, t, slow)
 		local e3, f3, s3 = shape(slot, k, t, slow * 2)
@@ -229,7 +229,7 @@ function Wings.new(X: any)
 	local bloom = kit:pool({ mesh = "blossom", n = 16, mat = "SmoothPlastic", color = rgb(255, 176, 204), fixed = true })
 	-- what falls off them all the time
 	local fall = {
-		sand = kit:emitter({ tex = "smoke", color = rgb(236, 200, 140), size = { { 0, 0.5 }, { 1, 1.7 } }, clear = { { 0, 0.45 }, { 1, 1 } }, life = { 0.8, 1.6 }, speed = { 0, 1.5 }, spread = { 90, 90 }, accel = V(3, -9, 0), emission = 0.15 }),
+		sand = kit:emitter({ tex = "smoke", color = rgb(236, 200, 140), size = { { 0, 0.3 }, { 1, 1.1 } }, clear = { { 0, 0.6 }, { 1, 1 } }, life = { 0.7, 1.3 }, speed = { 0, 1.5 }, spread = { 90, 90 }, accel = V(3, -9, 0), emission = 0.15 }),
 		water = kit:emitter({ tex = "glow", color = rgb(190, 238, 255), size = { { 0, 0.5 }, { 1, 0.15 } }, clear = { { 0, 0.15 }, { 1, 0.7 } }, life = { 0.5, 1 }, speed = { 1, 5 }, spread = { 70, 70 }, accel = V(0, -30, 0), emission = 0.3, squash = 1 }),
 		ice = kit:emitter({ tex = "star", color = rgb(214, 246, 255), size = { { 0, 0.2 }, { 0.4, 0.8 }, { 1, 0 } }, clear = { { 0, 0.1 }, { 1, 0.6 } }, life = { 0.4, 1 }, speed = { 0, 2 }, spread = { 180, 180 }, accel = V(0, -3, 0), emission = 0.8 }),
 		fire = kit:emitter({ tex = "fire", colors = { rgb(255, 214, 110), rgb(255, 120, 30), rgb(170, 34, 14) }, size = { { 0, 1.5 }, { 0.4, 2.2 }, { 1, 0.4 } }, clear = { { 0, 0.35 }, { 0.5, 0.5 }, { 1, 1 } }, life = { 0.4, 0.8 }, speed = { 1, 4 }, spread = { 50, 50 }, accel = V(0, 12, 0), spin = { -90, 90 }, emission = 0.6 }),
@@ -306,7 +306,7 @@ function Wings.new(X: any)
 					local a = t - gone
 					local flat = V(f.cf.Position.X, 0, f.cf.Position.Z)
 					local out = if flat.Magnitude > 0.1 then flat.Unit else V(0, 0, 1)
-					local life = if breaks then 0.62 else 1.9 + 0.5 * h(f.id, 1)
+					local life = if breaks then 0.62 else min(16.05 - gone, 0.95 + 0.6 * h(f.id, 1))
 					if a > life then
 						off(s, i)
 						continue
@@ -319,8 +319,9 @@ function Wings.new(X: any)
 						kk = 1 - E.into(a / life) * 0.7
 					else
 						-- it floats: out on what is left of the wind, then down, swinging
-						p = f.cf.Position + out * (17 * (1 - math.exp(-1.6 * a))) + V(2.4 * sin(a * 2.2 + f.id), 5 * a * math.exp(-2 * a) - 6.4 * a * a ^ 0.35, 2.4 * cos(a * 1.9 + f.id))
-						kk = 1 - 0.55 * E.io(a / life)
+						local wide = 0.4 + 1.2 * h(f.id, 8)
+						p = f.cf.Position + (out + F.hv(f.id) * 0.9).Unit * (46 * wide * (1 - math.exp(-1.5 * a))) + V(2.6 * sin(a * 3.2 + f.id), 8 * a * math.exp(-2 * a) - 11 * a * a ^ 0.4, 2.6 * cos(a * 2.9 + f.id))
+						kk = (1 - 0.86 * E.io(a / life)) * clamp(((p - X.eye).Magnitude - 10) / 24, 0, 1)
 					end
 					local turn = CFrame.Angles(a * (2.4 + 2 * h(f.id, 4)) * (if h(f.id, 5) > 0.5 then 1 else -1), a * 2.2 * hs(f.id, 6), a * 1.8 * hs(f.id, 7))
 					cf, len, wide = f.cf.Rotation * turn + p, f.len * kk, f.wide * kk
