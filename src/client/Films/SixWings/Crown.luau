@@ -524,7 +524,11 @@ function Crown.new(X: any)
 	end
 
 	-- ═════ 14.2: THE WALL OF WIND ═════
-	local flash = kit:pool({ mesh = "billow1", n = 72, mat = "Neon", cast = false, fixed = true })
+	local flash = kit:pool({ shape = "block", n = 24, mat = "Neon", cast = false, fixed = true })
+	local veils = {}
+	for i = 1, 6 do
+		veils[i] = kit:beam({ emission = 0.12, fade = 0.02 })
+	end
 	local blow = kit:emitter({ tex = "smoke", color = rgb(236, 226, 214), size = { { 0, 5 }, { 0.5, 12 }, { 1, 20 } }, clear = { { 0, 0.75 }, { 0.4, 0.8 }, { 1, 1 } }, life = { 0.5, 0.9 }, speed = { 120, 230 }, side = true, spread = { 180, 22 }, drag = 0.6, spin = { -60, 60 }, emission = 0.15, box = V(8, 14, 8) })
 	local function wind(t: number)
 		local W = X.wall(t)
@@ -587,16 +591,29 @@ function Crown.new(X: any)
 		end
 		-- it runs into the horizon and flashes there, all round, in six colours
 		local b = (t - 15.02) / 0.58
-		for i = 1, 72 do
-			if b > 0 and b < 1 then
-				local w = i / 72 * 2 * pi
-				local veil = i % 2 -- (a low bright line, a taller faint one behind it)
-				local k = floor(((w - X.L0) / (pi / 3) + 0.5) % 6) + 1
-				local up = sin(min(1, b * 1.6) * pi) ^ 0.7
-				flash:set(i, CF(dir(w) * (1350 + 90 * veil) + V(0, -30 + 60 * up, 0)) * CFrame.Angles(0, w, 0), V(420, (60 + 260 * up * (0.7 + 0.6 * h(i, 3))) * (1 + veil), 90), GLOW[KIND[k]], clamp(0.12 + 0.5 * veil + 0.9 * b ^ 2, 0, 1))
-			else
+		if b <= 0 or b >= 1 then
+			for i = 1, 24 do
 				flash:off(i)
 			end
+			for _, v in veils do
+				v:off()
+			end
+			return
+		end
+		-- (a thin bright line, and light standing on it, soft towards the sky)
+		local up = min(1, b * 5) * (1 - 0.7 * max(0, b - 0.3))
+		local gone = 1.6 * max(0, b - 0.4) ^ 1.3
+		for q = 0, 23 do
+			local w = (q + 0.5) / 24 * 2 * pi
+			local c = GLOW[KIND[floor(((w - X.L0) / (pi / 3) + 0.5) % 6) + 1]]
+			local p = dir(w) * 1330 + V(0, 3, 0)
+			flash:set(q + 1, CFrame.lookAt(p, p + dir(w)), V(2 * 1331 * math.tan(pi / 24), 12 * up, 1), F.mix(c, WHITE, 0.25), clamp(0.2 + gone, 0, 1))
+		end
+		for k = 1, 6 do
+			local w, half = angle(k), pi / 6 * 1.045
+			local a0, a1 = dir(w - half) * 1345, dir(w + half) * 1345
+			local bend = 4 / 3 * math.tan(half / 2) * 1345
+			veils[k]:set(a0, a1, dir(w - half + pi / 2) * bend, dir(w + half + pi / 2) * bend, 380 * up, 380 * up, GLOW[KIND[k]], clamp(0.25 + gone, 0, 1))
 		end
 	end
 
