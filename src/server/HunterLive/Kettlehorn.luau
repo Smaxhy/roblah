@@ -23,6 +23,8 @@ local Props = require(script.Parent:WaitForChild("IslandProps"))
 local Ground = require(script.Parent:WaitForChild("IslandGround"))
 local Rules = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("LavaRules")) :: any
 
+local Boilover = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Boilover")) :: any
+
 local V, C, A, M = Vector3.new, Color3.fromRGB, CFrame.Angles, Enum.Material
 local pi = math.pi
 local hash = Land.hash
@@ -133,6 +135,8 @@ local KINDS = {
 	crater = { top = C(66, 58, 62), alt = C(92, 72, 68), mat = M.Slate, rock = C(52, 48, 56), side = M.Basalt },
 }
 local WOOD = { -800, 230, 268, 226 }
+-- where the Hunter of the great film stands when it is over (client/Films "volcano"), and which way they look
+Island.rock = Boilover.rock
 local function wood(x: number, z: number): number
 	return Land.blob(x, z, WOOD[1], WOOD[2], WOOD[3], WOOD[4])
 end
@@ -177,6 +181,8 @@ local paths = {
 	{ id = "cape", w = 16, look = TROD, nodes = { { -756, 34, 40 }, { -880, 34, 20 }, { -1000, 34, 50 }, { -1090, 34, 70 } } },
 	{ id = "shore", w = 16, look = TROD, nodes = { { -880, 34, 20 }, { -960, 26, -110 }, { -1030, 10, -214 } } },
 	{ id = "dyke", w = 12, look = C(92, 72, 68), mat = M.Basalt, plain = true, nodes = { { -330, 26, 494 }, { -322, 18, 440 }, { -306, 20, 386 }, { -300, 26, 344 } } },
+	-- up from the water, under the wave, to the road by the Skillet
+	{ id = "held", w = 17, look = FLOW, mat = M.Basalt, plain = true, nodes = { { -403, 2, 742 }, { -396, 2, 722 }, { -387, 10, 668 }, { -380, 18, 624 }, { -352, 20, 556 }, { -330, 26, 494 } } },
 	{ id = "quay", w = 18, look = OLD, mat = M.Cobblestone, plain = true, bank = C(82, 98, 100), nodes = { { 0, 18, -632 }, { 0, 12, -664 }, { 0, 2, -696 }, { 0, -6, -728 }, { 0, -6, -768 } } },
 }
 local pads = {
@@ -226,6 +232,7 @@ Island.spots = {
 	drum = { 0, -774 },
 	chests = { { -300, 352 }, { 688, 512 }, { 628, -312 }, { -1112, 58 }, { 0, -252 } },
 	crater = { 0, -170 },
+	boilover = { -396, 716 }, -- under the great wave
 	front = { nest = { -66, 330 }, queen = { 22, 14 } },
 	runner = { -26, -36 },
 	bossFrom = { 0, -230 },
@@ -241,7 +248,7 @@ Island.rounds = {
 }
 Island.places = {
 	{ "Station", "land" }, { "Black Sand", "camp" }, { "The Skillet", "station" }, { "The Organ", "people", 1 }, { "The Whistles", "valves", 3 },
-	{ "Lowharbor", "drum" }, { "The Long Pour", "nests", 2 }, { "The Glasswood", "pilot" }, { "The Kettle", "crater" },
+	{ "Lowharbor", "drum" }, { "The Long Pour", "nests", 2 }, { "The Glasswood", "pilot" }, { "The Kettle", "crater" }, { "The Boilover", "boilover" },
 }
 Island.seals = {
 	{ name = "StairSeal", at = { 58, 34, 406 }, size = V(64, 44, 26), turn = -0.66 },
@@ -322,6 +329,9 @@ function Island.build(B: any, sign: any)
 		return V(x, land.top(x, z) + (up or 0), z)
 	end
 	local function clear(x: number, z: number, m: number): boolean
+		if Boilover.covers(x, z, m + 4) then
+			return false
+		end
 		for _, p in land.paths do
 			if Land.onPath(p, x, z) < p.w / 2 + m then
 				return false
@@ -332,7 +342,9 @@ function Island.build(B: any, sign: any)
 	local hot = {} -- (what glows by itself, for the lights: { part, range })
 	B.group("Land")
 	land.build(B)
-	Props.sea(B, land, { color = C(24, 104, 122), shelf = C(78, 88, 92), rock = C(56, 56, 66), top = C(74, 68, 76), gap = { x = 0, z = 830, r = 170 }, stacks = 18, east = Island.east, hole = Island.basin })
+	Props.sea(B, land, { color = C(24, 104, 122), shelf = C(78, 88, 92), rock = C(56, 56, 66), top = C(74, 68, 76), gap = { x = 0, z = 830, r = 170 }, free = function(x: number, z: number): boolean
+		return Boilover.covers(x, z, 60) or Boilover.covers(x, z - 120, 0)
+	end, stacks = 18, east = Island.east, hole = Island.basin })
 	B.group("Shore")
 	Props.surf(B, land, 2)
 
@@ -432,6 +444,24 @@ function Island.build(B: any, sign: any)
 	end
 
 	-- ── THE BLACK SAND ── where the boats come in, and the camp
+	-- THE BOILOVER (Hunter/Boilover): the wave that was put to stone, and the rock in the water before it
+	B.group("Boilover")
+	for k, q in Boilover.slabs(land.breathe) do
+		local at = q.cf.Position
+		if at.Y + q.size.Y / 2 > (if land.isLand(at.X, at.Z) then land.floor(at.X, at.Z) - 3 else -4) then
+			B.put("HeldStone", at, q.size, C(64, 64, 74):Lerp(C(46, 46, 54), hash(k, 7)), M.Basalt, true, q.cf.Rotation)
+		end
+	end
+	for k, q in Boilover.toes() do
+		B.put("HeldStone", q.cf.Position, q.size, C(58, 58, 68):Lerp(C(46, 46, 54), hash(k, 8)), M.Basalt, true, q.cf.Rotation)
+	end
+	B.put("HeldStone", Boilover.PERCH.cf.Position, Boilover.PERCH.size, C(60, 60, 70), M.Basalt, true, Boilover.PERCH.cf.Rotation)
+	do
+		-- (a lamp somebody hung in the way through)
+		local at = Boilover.frame * V(Boilover.DOOR.x + 6.4, 0, -86)
+		Props.lantern(B, on(at.X, at.Z), C(255, 214, 140), 30)
+	end
+	Props.sign(B, on(-364, 606), 2.9, "THE BOILOVER  ↓\nit stopped here", sign)
 	B.group("Landing")
 	Props.pier(B, V(0, 5, 660), V(0, 5, 800), 22)
 	Props.boat(B, V(24, -1, 762), 0, C(206, 92, 52))
@@ -637,7 +667,7 @@ function Island.build(B: any, sign: any)
 	-- ── the wild: broken rock everywhere, blocks the mountain threw, and vents ──
 	B.group("Wild")
 	Props.scatter(land, -1240, -900, 1240, 900, 236, 23, function(x, z, y)
-		return y >= 10 and y < 60 and wood(x, z) < 0 and Rules.within(SKILLET, x, z) < -8 and Rules.within(ORGAN, x, z) < -8 and Rules.within(POUR, x, z) < -12 and deep(x, z) < -30 and Land.blob(x, z, 690, -286, 216, 150) < 0
+		return y >= 10 and y < 60 and not Boilover.covers(x, z, 10) and wood(x, z) < 0 and Rules.within(SKILLET, x, z) < -8 and Rules.within(ORGAN, x, z) < -8 and Rules.within(POUR, x, z) < -12 and deep(x, z) < -30 and Land.blob(x, z, 690, -286, 216, 150) < 0
 	end, function(x, y, z, h)
 		if h < 0.5 then
 			Props.rocks(B, V(x, y, z), 9 + h * 16, BLACKROCK:Lerp(C(96, 78, 74), h))
@@ -682,7 +712,7 @@ function Island.build(B: any, sign: any)
 
 	-- ── the coast ──
 	B.group("Coast")
-	for k, p in { { 330, 706 }, { 410, 684 }, { 470, 650 }, { 1130, 190 }, { 1170, 60 }, { -390, 700 }, { -470, 676 }, { 900, -500 }, { -1000, -440 } } do
+	for k, p in { { 330, 706 }, { 410, 684 }, { 470, 650 }, { 1130, 190 }, { 1170, 60 }, { 900, -500 }, { -1000, -440 } } do
 		local x, z = p[1], p[2]
 		local out = math.atan2(x, z + 40)
 		Props.columns(B, V(x, 0, z), 6, 13, 34 + (k % 3) * 10, out, BLACKROCK)
@@ -690,7 +720,7 @@ function Island.build(B: any, sign: any)
 	end
 	Props.arch(B, V(960, 0, 480), 76, 58, 0.5, C(60, 58, 68), nil)
 	Props.arch(B, V(-1040, 0, -560), 64, 50, -0.6, C(60, 58, 68), nil)
-	Props.stack(B, V(-300, 0, 830), 34, 104, C(60, 58, 68), nil)
+	Props.stack(B, V(-770, 0, 838), 34, 104, C(60, 58, 68), nil)
 	Props.stack(B, V(-344, 0, 856), 22, 52, C(70, 66, 74), nil)
 	Props.stack(B, V(330, 0, -950), 40, 84, C(60, 58, 68), nil)
 
@@ -826,7 +856,7 @@ function Island.cameras(shot: any, sign: any): (any, any, any)
 	end
 	print(string.format("  kettlehorn: %d parts, %d real lights, ground %.2f million studs squared, peak %d", B.count, B.lights, land.area / 1e6, land.peak))
 	return root, nil, {
-		shot("sea", V(430, 34, 968), V(-40, 130, 0)), shot("beach", V(0, 12, 730), V(0, 90, 300)), shot("camp", at(8, 650, 7), at(0, 480, 30)), shot("skillet", at(-420, 480, 12), at(-280, 300, 6), 70),
+		shot("sea", V(430, 34, 968), V(-40, 130, 0)), shot("held", V(-421, 9, 806), V(-392, 26, 700), 78), shot("under", V(-396, 5, 744), V(-404, 40, 700), 88), shot("door", V(-391, 13, 694), V(-404, 10, 760), 80), shot("back", V(-300, 60, 520), V(-440, 40, 700), 74), shot("held_far", V(-470, 70, 990), V(-370, 60, 500), 66), shot("beach", V(0, 12, 730), V(0, 90, 300)), shot("camp", at(8, 650, 7), at(0, 480, 30)), shot("skillet", at(-420, 480, 12), at(-280, 300, 6), 70),
 		shot("organ", at(452, 446, 12), at(620, 400, 22), 74), shot("loft", at(664, 516, 9), at(540, 380, 10), 70), shot("whistles", at(772, -206, 10), at(690, -320, 14), 74), shot("terrace", at(624, -316, 14), V(820, 40, -190), 74),
 		shot("harbor", at(0, -624, 9), at(0, -800, 6), 74), shot("hall", at(22, -724, 12), at(0, -826, 12), 74), shot("pour", V(-720, 70, -190), V(-560, 58, -250), 72), shot("mouth", V(-1190, 30, -200), V(-900, 40, -290), 70),
 		shot("wood", at(-756, 60, 8), at(-850, 230, 12), 72), shot("pilot", at(-800, 268, 9), at(-850, 226, 8), 70), shot("cape", at(-1000, 50, 9), at(-1110, 70, 12)), shot("face", at(0, 520, 8), V(30, 120, 260), 66),

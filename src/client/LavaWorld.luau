@@ -224,6 +224,10 @@ local function dressPart(p: BasePart)
 				table.insert(g.falls, { part = p, at = p.CFrame, w = p.Size.X, h = p.Size.Y, gobs = {}, next = 0 })
 			end
 		end
+	elseif name == "HeldStone" then
+		-- (the wave's own skin lies over the server's blocks, once it is there)
+		p.LocalTransparencyModifier = if g.wave then 1 else 0
+		g.made[p] = {}
 	elseif name == "LavaSheet" then
 		g.sheets[p] = { f = g.rules.BY[p:GetAttribute("Field") or ""], rest = p:GetAttribute("Rest") or 0, cf = p.CFrame, color = p.Color }
 		g.made[p] = {}
@@ -241,7 +245,7 @@ local function dressPart(p: BasePart)
 		World.hiss(p.CFrame.Position + V(0, 2, 0), r * 0.5)
 	end
 end
-local WANTED = { CrustPlate = true, LavaFall = true, GlassTrunk = true, LavaSheet = true, FrozenLava = true }
+local WANTED = { CrustPlate = true, LavaFall = true, GlassTrunk = true, LavaSheet = true, FrozenLava = true, HeldStone = true }
 -- (what of the server's own gets a shape here)
 function World.wanted(root: any): { any }
 	local out = {}
@@ -282,6 +286,28 @@ local function build()
 		end
 		if not g then
 			return
+		end
+	end
+	-- the Boilover: seen from anywhere on the south shore, and the first thing seen here at all
+	local waves = 0
+	local list = L.wave(g.low)
+	for _, m in list do
+		local o = place(m.name, m.name, m)
+		if o then
+			waves += 1
+			o.part.CastShadow = not g.low
+			o.part.Reflectance = m.shine or 0
+		end
+		if not g then
+			return
+		end
+	end
+	if waves == #list then
+		g.wave = true
+		for p in g.made do
+			if p.Name == "HeldStone" then
+				p.LocalTransparencyModifier = 1
+			end
 		end
 	end
 	local Land = lib("Hunter", "LandSkin")

@@ -10,9 +10,10 @@
 ]]
 local LavaSkin = require(script.Parent:WaitForChild("LavaSkin")) :: any
 local LandSkin = require(script.Parent:WaitForChild("LandSkin")) :: any
+local Boilover = require(script.Parent:WaitForChild("Boilover")) :: any
 
 local Lay = {}
-Lay.HIDES = { CrustPlate = true, LavaFall = true, GlassTrunk = true }
+Lay.HIDES = { CrustPlate = true, LavaFall = true, GlassTrunk = true, HeldStone = true }
 Lay.LAYERS = 2 -- (the crust on a field drifts in so many sheets)
 
 local V = Vector3.new
@@ -86,6 +87,14 @@ function Lay.plate(n: number): any
 	plates[k] = plates[k] or LavaSkin.plate(k)
 	return plates[k], k
 end
+-- THE BOILOVER, the wave of stone over the south shore
+function Lay.wave(low: boolean?): { any }
+	local out = {}
+	for _, m in Boilover.shapes(low) do
+		table.insert(out, { kind = "wave", name = m.name, b = m.b, mat = m.mat, cf = Boilover.frame, scale = ONE, shine = m.shine, color = m.color })
+	end
+	return out
+end
 -- swell: how far the lava stands up, -1..1 (for a picture)
 function Lay.all(rules: any, land: any, parts: { any }, swell: number?): { any }
 	local out = {}
@@ -101,6 +110,7 @@ function Lay.all(rules: any, land: any, parts: { any }, swell: number?): { any }
 	if land then
 		take(Lay.veins(rules, land))
 	end
+	take(Lay.wave())
 	local k = 0
 	for _, p in parts do
 		if p.name == "LavaFall" then
