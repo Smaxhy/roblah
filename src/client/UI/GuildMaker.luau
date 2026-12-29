@@ -129,7 +129,7 @@ function GuildMaker.open(parent: Instance, call: (string, any?) -> any, toast: (
 			part = id
 			drawPicks()
 		end })
-		local y = 50
+		local y = if Kit.thumb() >= 44 then 58 else 50
 		if part == "colors" then
 			local columns = if low then 6 else 8
 			local wideHalf = if low then math.floor((W - 16) / 2) else W

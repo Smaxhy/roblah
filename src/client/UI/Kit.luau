@@ -1266,7 +1266,7 @@ function Kit.rowHint(row: ScrollingFrame, bg: Color3)
 			Name = if right then "MoreRight" else "MoreLeft",
 			AnchorPoint = Vector2.new(if right then 1 else 0, 0),
 			Position = if right then UDim2.new(p.X.Scale + s.X.Scale, p.X.Offset + s.X.Offset, p.Y.Scale, p.Y.Offset) else p,
-			Size = UDim2.new(0, 40, s.Y.Scale, s.Y.Offset),
+			Size = UDim2.new(0, 44, s.Y.Scale, s.Y.Offset),
 			BackgroundColor3 = bg,
 			BorderSizePixel = 0,
 			AutoButtonColor = false,
@@ -1509,7 +1509,7 @@ end
 -- at, size, onPick }
 function Kit.segments(o: any): Frame
 	local z = o.zIndex or 3
-	local strip = new("Frame", { Name = o.name or "Parts", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = o.size or UDim2.new(1, 0, 0, 40), LayoutOrder = o.order or 0, ZIndex = z, Parent = o.parent }, {
+	local strip = new("Frame", { Name = o.name or "Parts", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = o.size or UDim2.new(1, 0, 0, if Kit.thumb() >= 44 then 50 else 40), LayoutOrder = o.order or 0, ZIndex = z, Parent = o.parent }, {
 		new("UICorner", { CornerRadius = Theme.round(8) }),
 		Kit.padding(3, 3, 3, 3),
 	})

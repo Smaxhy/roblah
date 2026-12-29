@@ -25,7 +25,7 @@ local C = Theme.colors
 local new = Kit.new
 
 local PageTabs = {}
-PageTabs.H = 40
+PageTabs.H = if Kit.thumb() >= 44 then 50 else 40 -- (a thumb needs 44 of it)
 PageTabs.Z = 125
 
 function PageTabs.new(gui: Instance, o: any): any

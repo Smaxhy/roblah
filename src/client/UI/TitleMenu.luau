@@ -965,7 +965,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 			return plateOf
 		end
 		if pageOpen == "new" then
-			Kit.segments({ parent = list, order = 1, size = UDim2.new(1, 0, 0, 44), zIndex = 10, items = { { "solo", "On my own" }, { "together", "With friends" } }, at = if together then "together" else "solo", onPick = function(id)
+			Kit.segments({ parent = list, order = 1, size = UDim2.new(1, 0, 0, if Kit.thumb() >= 44 then 50 else 44), zIndex = 10, items = { { "solo", "On my own" }, { "together", "With friends" } }, at = if together then "together" else "solo", onPick = function(id)
 				together = id == "together"
 				draw()
 			end })

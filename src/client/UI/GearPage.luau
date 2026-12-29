@@ -577,7 +577,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		end
 		show()
 		if can(ctx, "openWardrobe") then
-			Kit.button({ name = "Look", text = "Change look", plain = true, style = "secondary", textSize = 12, size = UDim2.fromOffset(104, 40), position = UDim2.new(1, 0, 0, 2), anchor = Vector2.new(1, 0), zIndex = 6, onClick = function()
+			Kit.button({ name = "Look", text = "Change look", plain = true, style = "secondary", textSize = 12, size = UDim2.fromOffset(104, Kit.thumb()), position = UDim2.new(1, 0, 0, 2), anchor = Vector2.new(1, 0), zIndex = 6, onClick = function()
 				ctx.actions.openWardrobe()
 			end }).Parent = plate
 		end

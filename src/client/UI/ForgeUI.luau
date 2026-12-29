@@ -1060,7 +1060,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 					local a, b = w and w.stats, Fg and Fg.stats(r.id)
 					if b then
 						if a then
-							say(foot, "Compare", string.format('Power <font color="%s">%s</font>. Yours has %s', hex(if b.power >= a.power then C.good else C.crimsonHi), num(b.power), num(a.power)), 14, C.text, F.uiBold)
+							say(foot, "Compare", string.format('Power <font color="%s">%s</font>, yours %s', hex(if b.power >= a.power then C.good else C.crimsonHi), num(b.power), num(a.power)), 14, C.text, F.uiBold)
 						else
 							say(foot, "Compare", "Power " .. num(b.power), 14, C.text, F.uiBold)
 						end
