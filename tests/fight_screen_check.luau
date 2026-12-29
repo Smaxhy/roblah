@@ -25,6 +25,7 @@ local V2, V3 = R.Vector2.new, R.Vector3.new
 
 -- (read now: a file is not read inside the harness's own clock)
 local turns, live = fs.readFile("src/server/HunterLive/DungeonTurns.luau"), fs.readFile("src/client/HunterLive.luau")
+local lock = fs.readFile("src/client/ShiftLock.luau")
 
 local function body()
 	local client = h.clientRoot
@@ -62,6 +63,21 @@ local function body()
 			wait(0.05)
 		end
 		check(hud.way.Visible and not hud.mpGain.Visible, name .. "then the way is back")
+		-- (a reading of you is whole: what isn't in it is over)
+		check(hud.statusLabel.Visible, name .. "what a monster left on you is said")
+		hud:setVitals({ hp = 80, maxHp = 100, mana = 5, manaMax = 111 })
+		check(not hud.statusLabel.Visible, name .. "and gone when it's over", hud.statusLabel.Text)
+		-- (a line somebody says)
+		hud:setParty({ { name = "Amber", class = "healer", rank = 2, hp = 50, maxHp = 90 }, { name = "Ines", class = "mage", rank = 2, hp = 50, maxHp = 90 }, { name = "Joon", class = "ranger", rank = 2, hp = 50, maxHp = 90 } })
+		hud:say({ who = "Amber", line = "Stay close and watch the floor. Whatever lives here has been waiting for somebody like us." })
+		for _ = 1, 3 do
+			hud:step(0.05)
+			wait(0.05)
+		end
+		local s = hud.spoken.frame
+		local bottom = s.Position.Y.Scale * hud.h + s.Position.Y.Offset
+		check(s.AnchorPoint == V2(0, 1) and s.Position.X.Offset + s.Size.X.Offset <= hud.w - 66, name .. "a spoken line stays clear of the count of hits", s.Position.X.Offset + s.Size.X.Offset)
+		check(bottom <= math.max(hud.h * 0.42, hud.party.Position.Y.Offset + 70 + 100) and bottom - 60 >= hud.party.Position.Y.Offset + 40, name .. "over your Hunter's head, under your party", bottom)
 		sg:Destroy()
 	end
 
@@ -151,6 +167,9 @@ local function body()
 			check(most >= 4 and worst < 0.2, string.format("from %d studs: up to %d at once, none on another", far, most), string.format("%d%% of one is covered (%s)", worst * 100, words))
 	end
 	World.clear()
+
+	-- (two buttons called LOCK, one for a target and one for the camera)
+	check(string.find(lock, 'b.Text = "SHIFT\\nLOCK"', 1, true) ~= nil and string.find(lock, "UDim2.fromOffset(58, 44)", 1, true) ~= nil, "the camera's lock says SHIFT LOCK, and a thumb can hit it")
 
 	print("4. who fights for you is no target")
 	local from = string.find(turns, "local function ally(", 1, true) or 1

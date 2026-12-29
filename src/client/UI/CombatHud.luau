@@ -646,6 +646,15 @@ function CombatHud:showDelta(d: number)
 end
 function CombatHud:setVitals(v: any)
 	local s = self.s.vitals
+	-- (a whole reading, Health and all: what isn't in it is over. A loop over it never meets what is nil, and
+	-- one stun left STUNNED under your bars for the rest of the fight)
+	if v.hp ~= nil then
+		for k in s do
+			if v[k] == nil then
+				s[k] = nil
+			end
+		end
+	end
 	for k, val in v do
 		s[k] = val
 	end
@@ -1731,7 +1740,7 @@ function CombatHud:buildCombo()
 	self.comboName = label({ Name = "ComboName", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(cx, off, cy, 64), Size = UDim2.fromOffset(200, 22), Text = "", FontFace = F.title, TextSize = 17, TextColor3 = C.accentHi, TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.4, Visible = false, Parent = self.root })
 	self.string = new("Frame", { Name = "String", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(cx, off, cy, 41), Size = UDim2.fromOffset(190, 18), Visible = false, Parent = self.root }, { Kit.list(4, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center) })
 	-- (a bonus waiting to be used, and how long for: one quiet line under them)
-	self.note = label({ Name = "ComboNote", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(cx, off, cy, 84), Size = UDim2.fromOffset(if self.wide then 280 else 190, 16), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, Text = "", FontFace = F.uiBold, TextSize = 13, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.5, Visible = false, Parent = self.root })
+	self.note = label({ Name = "ComboNote", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(cx, off, cy, 84), Size = UDim2.fromOffset(if self.wide then 300 else 210, 16), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, Text = "", FontFace = F.uiBold, TextSize = 13, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.5, Visible = false, Parent = self.root })
 end
 -- hud:setNote("Bonus ready: hit with another move", 4, color?)   hud:setNote(nil) drops it
 function CombatHud:setNote(text: string?, seconds: number?, color: Color3?)
@@ -2470,8 +2479,15 @@ function CombatHud:say(d: any)
 	end
 	local tone = d.tone
 	local color: Color3 = if tone == "boss" or tone == "danger" then K.danger elseif tone == "party" then K.heal else C.accentHi
-	local w = math.min(if self.touch and self.wide then self.w * .31 elseif self.wide then 620 else 340, self.w - 2 * self.m)
-	local f = new("Frame", { Name = "Spoken", AnchorPoint = Vector2.new(0.5, 1), Position = if self.touch then UDim2.fromScale(if self.wide then .43 else .5, if self.wide then .46 else 0.46) else UDim2.new(0.5, 0, 1, -150), Size = UDim2.fromOffset(w, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = BLACK, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 15, Parent = self.root }, {
+	local w = math.min(if self.touch and self.wide then self.w * .31 elseif self.wide then 620 else self.w - self.m - 72, self.w - 2 * self.m)
+	-- (an upright phone: over your Hunter's head, never across it, and left of the count of hits)
+	local at, hang = UDim2.new(0.5, 0, 1, -150), Vector2.new(0.5, 1)
+	if self.touch and self.wide then
+		at = UDim2.fromScale(0.43, 0.46)
+	elseif self.touch or not self.wide then
+		at, hang = UDim2.new(0, self.m, 0.4, 0), Vector2.new(0, 1)
+	end
+	local f = new("Frame", { Name = "Spoken", AnchorPoint = hang, Position = at, Size = UDim2.fromOffset(w, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = BLACK, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 15, Parent = self.root }, {
 		Kit.corner(5),
 		Kit.padding(8, 12, 9, 12),
 		Kit.list(2),
@@ -2480,7 +2496,7 @@ function CombatHud:say(d: any)
 	who.Visible = (d.who or "") ~= ""
 	local line = label({ Name = "Line", Text = tostring(d.line or ""), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.uiMedium, TextSize = if self.wide then 17 else 14, TextColor3 = WHITE, TextStrokeTransparency = 0.6, LayoutOrder = 2, ZIndex = 16, Parent = f })
 	local hold = math.clamp(#tostring(d.line or "") / 18, 2.2, 6)
-	self.spoken = { frame = f, who = who, line = line, age = 0, hold = hold, at = f.Position, anchor = f.AnchorPoint }
+	self.spoken = { frame = f, who = who, line = line, age = 0, hold = hold, at = f.Position, anchor = f.AnchorPoint, over = hang.X == 0 }
 	self:placeSaid()
 end
 -- (never under a Gate's three power cards: they say where there is room, UI/PowerPick clear; and on an
@@ -2495,6 +2511,16 @@ function CombatHud:placeSaid()
 		ok, at, anchor = true, UDim2.new(0.5, 0, 0.34, 116), Vector2.new(0.5, 0)
 	end
 	at, anchor = if ok and at then at else sp.at, if ok and at then anchor else sp.anchor
+	-- (an upright phone's corner is full: a long line under a boss, a target and a party starts below them)
+	if at == sp.at and sp.over then
+		local top = 0
+		for _, f in { self.target, self.party } do
+			if f and f.Visible then
+				top = math.max(top, f.Position.Y.Offset + math.max(f.Size.Y.Offset, f.AbsoluteSize.Y) + 6)
+			end
+		end
+		at = UDim2.new(at.X.Scale, at.X.Offset, 0, math.max(top + math.max(40, sp.frame.AbsoluteSize.Y), math.floor(self.h * at.Y.Scale)))
+	end
 	if sp.frame.Position ~= at then
 		sp.frame.Position, sp.frame.AnchorPoint = at, anchor
 	end
