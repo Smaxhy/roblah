@@ -615,7 +615,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any)
 				c.say("fall", { at = c.root.Position, to = V(dest.X, c.floorY, dest.Z), time = 0.16, k = k })
 				c.after(0.16, function()
 					local dir = facing(c)
-					c.ch:PivotTo(CFrame.lookAt(dest, dest + dir))
+					T.land(c, dest, dir)
 					if m and light and S.alive(m) then
 						S.move(m, dest + dir * 3)
 						H.stun(m, 1.2)
@@ -923,7 +923,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any)
 				far = S.way(low, way, gap)
 			end
 			local dest = low + way * far
-			c.ch:PivotTo(CFrame.lookAt(dest, dest - way))
+			T.land(c, dest, -way)
 			S.untouchable(c, 0.3)
 			c.say("out", { at = dest, to = at, dir = -way, k = rode, radius = ab.radius })
 			local share = if byItself then 0.62 else 0.6 + 0.4 * rode

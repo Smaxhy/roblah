@@ -2030,7 +2030,7 @@ function World.boot(opts: any?): any
 	-- the keys and the mouse
 	local U = h.service("UserInputService")
 	World.down = {}
-	World.mouse = roblox.Vector2.new(640, 330)
+	World.mouse = roblox.Vector2.new(h.device.width / 2, h.device.height * 0.46)
 	function U.IsKeyDown(_, code)
 		return World.down[code.Name] == true
 	end
@@ -2060,7 +2060,7 @@ function World.boot(opts: any?): any
 		return h.Harness.Signal.new()
 	end
 	U.GetLastInputType = function()
-		return Enum.UserInputType.Keyboard
+		return if h.device.touch then Enum.UserInputType.Touch else Enum.UserInputType.Keyboard
 	end
 	h.net.delay = 0.05
 	h.service("RunService"):BindToRenderStep("IngameCamera", Enum.RenderPriority.Camera.Value, camera)

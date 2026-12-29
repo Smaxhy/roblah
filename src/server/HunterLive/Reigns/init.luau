@@ -39,7 +39,7 @@ function Reigns.install(PW: any, H: any, L: any): any
 	local serial = 0
 
 	-- ── what the Monarchs' files work with ──
-	local T: any = { H = H, P = P, small = P.small }
+	local T: any = { H = H, P = P, small = P.small, land = P.land }
 	function T.id(): number
 		serial += 1
 		return serial
@@ -155,7 +155,7 @@ function Reigns.install(PW: any, H: any, L: any): any
 			far = math.min(far, last + T.PAST)
 		end
 		local dest = pos + look * H.clearDistance(pos, look, far)
-		c.ch:PivotTo(CFrame.lookAt(dest, dest + look))
+		T.land(c, dest, look)
 		T.safe(c, safe)
 		return pos, dest, look
 	end

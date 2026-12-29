@@ -99,6 +99,24 @@ local function clear(f: Instance)
 	end
 end
 
+-- where each piece stands on this screen. A gui made a moment ago has no size yet, and a phone turns: asked
+-- again whenever the size changes (a phone had the computer's places: the lesson lay over LOCK)
+local function arrange()
+	local size = st.opts.size or Vector2.new(1280, 720)
+	pcall(function()
+		if st.opts.gui.AbsoluteSize.X > 50 then
+			size = st.opts.gui.AbsoluteSize
+		end
+	end)
+	st.tall = size.X < 700 -- (a phone held upright: the lower half is the thumb's)
+	st.small = size.Y < 480 -- (a phone on its side: the thumb's buttons are there)
+	st.side.Position = if st.small then UDim2.new(0.64, 0, 0.33, 66) else UDim2.new(1, -16, if size.X >= 700 then 0.42 else 0.36, 80)
+	st.tip.Position = UDim2.fromScale(0.5, if st.tall then 0.54 else 0.7)
+	if st.lesson then
+		-- (beside your Hunter, never over their legs; on a phone at the left edge, clear of the thumb's buttons)
+		st.lesson.Position = if st.tall then UDim2.new(0, 14, 0.54, -8) else UDim2.new(0.5, 96, 0.7, -8)
+	end
+end
 function StringsHud.start(opts: any)
 	if st then
 		pcall(function()
@@ -106,18 +124,10 @@ function StringsHud.start(opts: any)
 		end)
 	end
 	st = { opts = opts, shownUntil = 0, flow = 0, step = 1, listFor = nil }
-	-- (beside the fight HUD's own string, one line under it: right edge, 0.42 or 0.36 down)
-	local size = opts.size or Vector2.new(1280, 720)
-	pcall(function()
-		if opts.gui.AbsoluteSize.X > 50 then
-			size = opts.gui.AbsoluteSize
-		end
-	end)
-	st.tall = size.X < 700 -- (a phone held upright: the lower half is the thumb's)
-	st.small = size.Y < 480 -- (a phone on its side: the thumb's buttons are there)
 	local root = new("Frame", { Name = "Strings", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = opts.gui })
 	st.root = root
-	local side = new("Frame", { Name = "Side", Visible = false, BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = if st.small then UDim2.new(0.64, 0, 0.33, 66) else UDim2.new(1, -16, if size.X >= 700 then 0.42 else 0.36, 80), Size = UDim2.fromOffset(220, 28), Parent = root })
+	-- (beside the fight HUD's own string, one line under it: right edge, 0.42 or 0.36 down)
+	local side = new("Frame", { Name = "Side", Visible = false, BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Size = UDim2.fromOffset(220, 28), Parent = root })
 	st.side = side
 	st.next = row({ Name = "Next", Size = UDim2.new(1, 0, 0, 18), Parent = side }, 6)
 	st.next:FindFirstChildOfClass("UIListLayout").HorizontalAlignment = Enum.HorizontalAlignment.Right
@@ -128,6 +138,15 @@ function StringsHud.start(opts: any)
 		st.bars[i] = new("Frame", { Name = "Bar" .. i, BackgroundColor3 = C.accentHi, BackgroundTransparency = 0.8, BorderSizePixel = 0, Size = UDim2.fromOffset(16, 3), LayoutOrder = i, Parent = bars })
 	end
 	st.tip = label({ Name = "Tip", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.7), AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -24, 0, 20), TextSize = 14, FontFace = F.uiMedium, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.text, TextStrokeTransparency = 0.5, Visible = false, Parent = root })
+	arrange() -- (its gui may be a moment old: again as soon as its size is known)
+	local mine = st
+	pcall(function()
+		root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+			if st == mine then
+				arrange()
+			end
+		end)
+	end)
 end
 
 local watch: () -> ()
@@ -217,11 +236,13 @@ local function lesson(on: boolean)
 		return
 	end
 	if not st.lesson then
-		local f = row({ Name = "Lesson", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(if st.tall then 0.4 else 0.5, 0, if st.tall then 0.54 else 0.7, -8), Size = UDim2.fromOffset(240, 44), Parent = st.root }, 14)
+		local f = row({ Name = "Lesson", AnchorPoint = Vector2.new(0, 1), Size = UDim2.fromOffset(200, 44), Parent = st.root }, 14)
+		f:FindFirstChildOfClass("UIListLayout").HorizontalAlignment = Enum.HorizontalAlignment.Left
 		for i in LESSON do
 			new("Frame", { Name = "Step" .. i, BackgroundTransparency = 1, Size = UDim2.fromOffset(28, 38), LayoutOrder = i, Parent = f })
 		end
 		st.lesson = f
+		arrange()
 	end
 	st.lesson.Visible = true
 	watch()

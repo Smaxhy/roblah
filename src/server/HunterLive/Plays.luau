@@ -78,6 +78,22 @@ function Plays.install(H: any): any
 			local _ = cf
 		end)
 	end
+	-- A MOVE THAT CARRIES YOU SETS YOU DOWN: at `dest`, or right beside the big one that stands there (a comet
+	-- on a boss left its Hunter inside the boss). The blow itself still falls on `dest`
+	local FoeBody: any = nil
+	function P.land(c: any, dest: Vector3, dir: Vector3): Vector3
+		FoeBody = FoeBody or require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("FoeBody"))
+		local big = {}
+		for _, m in H.monstersIn(dest, 3) do
+			if not small(m) and m.model and m.model.PrimaryPart then
+				table.insert(big, m)
+			end
+		end
+		local face = if dir.Magnitude > 0.05 then dir.Unit else V(0, 0, -1)
+		local at = if #big > 0 then FoeBody.beside(big, dest, -face, H.clearDistance) else dest
+		c.ch:PivotTo(CFrame.lookAt(at, at + face))
+		return at
+	end
 	-- a Hunter put somewhere: along a clear line, facing `face`
 	local function go(c: any, at: Vector3, face: Vector3?): Vector3
 		local here = c.root.Position
@@ -85,7 +101,7 @@ function Plays.install(H: any): any
 		local d = if off.Magnitude > 0.1 then H.clearDistance(here, off.Unit, off.Magnitude) else 0
 		local dest = if d > 0 then here + off.Unit * d else here
 		local dir = if face and face.Magnitude > 0.1 then flat(face) else flat(c.root.CFrame.LookVector)
-		c.ch:PivotTo(CFrame.lookAt(dest, dest + dir))
+		P.land(c, dest, dir)
 		return dest
 	end
 	local function toward(c: any, aim: any): Vector3
@@ -2187,7 +2203,7 @@ function Plays.install(H: any): any
 				local off = V(at.X - low.X, 0, at.Z - low.Z)
 				local d = if off.Magnitude > 0.5 then H.clearDistance(low, off.Unit, off.Magnitude) else 0
 				local dest = if d > 0 then low + off.Unit * d else low
-				c.ch:PivotTo(CFrame.lookAt(dest, dest + facing(c)))
+				P.land(c, dest, facing(c))
 				c.all(H.monstersIn(dest, ab.radius), 1, dest)
 				c.say("crash", { at = V(dest.X, c.floorY, dest.Z), radius = ab.radius })
 			end
@@ -2636,7 +2652,7 @@ function Plays.install(H: any): any
 	do
 		local T: any = {
 			H = H, P = P, MovePlay = MovePlay, flat = flat, v3t = v3t, turn = turn, small = small, put = put, go = go, toward = toward,
-			facing = facing, spotsOf = spotsOf, nearest = nearest, picked = picked, rng = rng,
+			facing = facing, spotsOf = spotsOf, nearest = nearest, picked = picked, rng = rng, land = P.land,
 		}
 		-- what stands in front, `arc` the least dot of its way with yours (0.5: 60 degrees each side)
 		function T.cone(pos: Vector3, look: Vector3, range: number, arc: number): { any }

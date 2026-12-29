@@ -3,6 +3,8 @@
 	the keys, for as long as the scene says, and every picture written down.
 
 		RIG_REAL=1 lune run tools/ingame/play SCENE OUTDIR [seconds]
+		DEVICE=phone ...      on another screen (tools/ui/rig: pc1280, phone, tablet...): a touch screen's
+		                      keys are thumbs, each on the fight screen's own button for it
 
 	SCENE is a file in tools/ingame/scenes (README.md: how one is written). OUTDIR gets parts.bin, fx.jsonl,
 	shapes.bin and head.json (capture.luau), and hud.jsonl (the GUI of every picture).
@@ -28,7 +30,7 @@ local function say(...)
 	print(string.format("[%6.1f s]", os.clock() - t0), ...)
 end
 
-local h = World.boot({ seed = scene.seed or 7, civilians = scene.civilians, verbose = false })
+local h = World.boot({ seed = scene.seed or 7, civilians = scene.civilians, verbose = false, device = process.env.DEVICE or scene.device })
 say("booted")
 
 -- ── the hands ───────────────────────────────────────────────────────────────────────────────
@@ -45,7 +47,37 @@ local function input(what: string, on: boolean)
 	}
 	U[if on then "InputBegan" else "InputEnded"]:Fire(i, false)
 end
+-- a thumb: the fight screen's own button for that key (UI/CombatHud.buildTouch). One that isn't there to be
+-- pressed is said, once: a player's thumb wouldn't find it either
+local THUMB = { click = "Do_attack", right = "Do_heavy", LeftShift = "Do_dodge", C = "Do_dodge", F = "Do_block", X = "Do_potion", Tab = "Do_lock", LeftControl = "Do_run", Q = "SlotQ", E = "SlotE", R = "SlotR", T = "SlotT", G = "SlotG", One = "Card1", Two = "Card2", Three = "Card3" }
+local missed: { [string]: boolean } = {}
+local function thumb(what: string, long: number?): boolean
+	if not h.device.touch or not THUMB[what] then
+		return false
+	end
+	local b = nil
+	for _, c in h.findAll(THUMB[what]) do -- (only what can be seen)
+		b = c
+	end
+	if not b then
+		if not missed[what] then
+			missed[what] = true
+			print(string.format("  a thumb finds no %s (%s) at %.1f s", THUMB[what], what, World.now() - (K.began or 0)))
+		end
+		return true
+	end
+	pcall(h.fire, b, "MouseButton1Down")
+	h.vtask.delay(long or 0.09, function()
+		for _, ev in { "MouseButton1Up", "Activated", "MouseButton1Click" } do
+			pcall(h.fire, b, ev)
+		end
+	end)
+	return true
+end
 local function press(what: string, long: number?)
+	if thumb(what, long) then
+		return
+	end
 	input(what, true)
 	h.vtask.delay(long or 0.09, function()
 		input(what, false)
@@ -229,6 +261,9 @@ function ACT.lock()
 	go()
 end
 function ACT.hold(a)
+	if thumb(a.hold, a.long or 1) then
+		return
+	end
 	input(a.hold, true)
 end
 function ACT.letgo(a)
@@ -383,7 +418,7 @@ local function look(i: number)
 	c.shot(0)
 	huds, hudAt = {}, {}
 	hud(0)
-	c.finish({ seconds = 0, fps = FPS, screen = { h.device.width, h.device.height }, inset = h.device.inset, hud = { 1, 1 }, hudDefaults = defaults, sounds = {} })
+	c.finish({ seconds = 0, fps = FPS, screen = { h.device.width, h.device.height }, inset = h.device.inset, touch = h.device.touch, hud = { 1, 1 }, hudDefaults = defaults, sounds = {} })
 	fs.writeFile(dir .. "/hud.jsonl", table.concat(huds, "\n"))
 end
 World.onPicture = function(_dt: number)
@@ -512,6 +547,13 @@ World.Rig.run(h, function()
 	HL = S.HunterLive
 	K.HL, K.Live, K.life = HL, Live, life
 	say("in the city")
+	-- (preset: a Hunter as the testers' menu dresses one: "start" is an E-rank who just woke up, "typicalC")
+	if who.preset then
+		h.admin({ op = "preset", id = who.preset, class = who.class or "fighter" })
+		if who.age then
+			life.age = who.age
+		end
+	end
 	if who.monarch then
 		h.admin({ op = "monarch", id = who.monarch, tier = who.tier or 3 })
 		h.admin({ op = "wake" })
@@ -583,6 +625,22 @@ World.Rig.run(h, function()
 		g.boss = nil
 		h.admin(g)
 		h.wait(1.2)
+		-- (who comes along: { { name, class, rank } }, as a guild's people do)
+		if place.party then
+			local D = HL.dungeons
+			local inst = D.of(me)
+			local list = {}
+			for i, a in place.party do
+				table.insert(list, { key = "mate" .. i, name = a.name or ({ "Mina", "Tobin", "Sera", "Dax" })[i], class = a.class, rank = a.rank or place.gate.rank or 1, hp = 1, maxHp = 1 })
+			end
+			inst.alliesIn = nil
+			inst.hostLife.battle.allies = list
+			local ok, err = pcall(D.bringAllies, inst)
+			if not ok then
+				print("  the party: " .. tostring(err))
+			end
+			h.wait(0.3)
+		end
 		if boss_ then
 			if place.ordinary then
 				h.admin({ op = "gateEnchant", on = false })
@@ -598,11 +656,31 @@ World.Rig.run(h, function()
 			end
 		end
 		if place.room then
+			local inst = HL.dungeons.of(me)
+			-- (room = "mid": the hall its mid-boss holds)
+			local n = place.room
+			for i, room in if n == "mid" and inst then inst.rooms else {} do
+				if room.mid and n == "mid" then
+					n = i
+				end
+			end
+			if type(n) ~= "number" then
+				print("  no mid-boss in this Gate")
+				n = 2
+			end
 			h.admin({ op = "gateNext" })
-			for _ = 2, place.room - 1 do
+			for _ = 2, n - 1 do
 				h.wait(0.1)
 				h.admin({ op = "gateNext" })
 			end
+		end
+		-- (the party comes to the hall we were put in)
+		local inst = HL.dungeons.of(me)
+		local at = body().CFrame
+		for i, r in inst and place.party and inst.allies or {} do
+			pcall(function()
+				r.model:PivotTo(at * CF.new((if i % 2 == 0 then 1 else -1) * (3 + i), 0, 2 + i))
+			end)
 		end
 	elseif place.go then
 		h.admin({ op = "goTo", id = place.go })
@@ -670,6 +748,7 @@ World.Rig.run(h, function()
 	end
 	-- the timeline, and the pictures
 	local start = World.now() + warm
+	K.began = start
 	local line = table.clone(scene.timeline or {})
 	table.sort(line, function(a, b)
 		return a.t < b.t
@@ -713,7 +792,7 @@ if cap and not scene.tour then
 			table.insert(sounds, { t = s.t - rec0, id = s.id, name = s.name, speed = s.speed, speeds = rel(s.speeds), looped = s.looped, vol = rel(s.vol), at = rel(s.at), stop = s.stop and s.stop - rec0, min = s.min, max = math.min(1e5, s.max), group = s.group, from = s.from })
 		end
 	end
-	local r = cap.finish({ seconds = seconds, fps = FPS, screen = { h.device.width, h.device.height }, inset = h.device.inset, hud = hudAt, hudDefaults = defaults, sounds = sounds, name = name, music = scene.music })
+	local r = cap.finish({ seconds = seconds, fps = FPS, screen = { h.device.width, h.device.height }, inset = h.device.inset, touch = h.device.touch, hud = hudAt, hudDefaults = defaults, sounds = sounds, name = name, music = scene.music })
 	fs.writeFile(out .. "/hud.jsonl", table.concat(huds, "\n"))
 	say(string.format("%d pictures, %.1f MB of parts, %d shapes (%d triangles), %d screens, %d sounds", shots, r.bytes / 1e6, r.shapes, r.tris, #huds, #sounds))
 	for k, v in cap.missed do

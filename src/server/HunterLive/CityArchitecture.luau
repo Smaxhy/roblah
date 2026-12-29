@@ -399,7 +399,7 @@ function City.seoul(parent,marks)
 			ring("Fountain crown",0,2+j*2,0,9-2*j,16,.48,if j==3 then aqua else brass,M.Metal,false)
 		end
 		b("Central column",0,5,0,2,8.6,2,ivory,M.Marble)
-		b("GreatCrystal",0,12.8,0,2.8,6.6,2.8,aqua,M.Neon) -- (a cut stone over the water: client/WorldGlow)
+		b("GreatCrystal",0,12.4,0,2.8,6.6,2.8,aqua,M.Neon) -- (a cut stone over the water, its point in the column: client/WorldGlow)
 	end
 	if marks.hq then
 		local b=kit(parent,marks.hq)

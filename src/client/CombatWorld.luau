@@ -250,7 +250,71 @@ end
 
 -- ── numbers and words ──────────────────────────────────────────────────────────
 local spare: { any } = {}
-local function floater(at: Vector3, text: string, color: Color3, size: number, life: number, drift: number, pop: number?, o: any?)
+-- NO NUMBER LIES ON ANOTHER: each one looks at where those still up stand on the screen, and at how wide it is
+-- itself, and takes the first free place: beside the blow on one side, on the other, a row higher.
+-- (what a point is on the screen, in pixels from its middle, and how many pixels a stud is there)
+local function onScreen(at: Vector3): (number, number, number)
+	local cam = game:GetService("Workspace").CurrentCamera
+	local tall, fov = 720, 70
+	pcall(function()
+		tall, fov = math.max(200, cam.ViewportSize.Y), cam.FieldOfView
+	end)
+	local p = if cam then cam.CFrame:PointToObjectSpace(at) else Vector3.new(0, 0, -18)
+	local k = tall / 2 / math.tan(math.rad(fov) / 2) / math.max(2, -p.Z)
+	return p.X * k, p.Y * k, k
+end
+-- (where a number is, `age` seconds old, from its place: studs across and up)
+local function way(n: any, age: number): (number, number)
+	local u = math.clamp(age / n.life, 0, 1)
+	if n.arc then
+		return n.drift + n.vx * u * 1.6, n.lift + n.vy * u - n.g * u * u
+	end
+	local rise = 1 - (1 - u) * (1 - u)
+	return n.drift + n.swing * rise, n.lift + 3.2 * rise
+end
+local lastSide = 1
+-- `middle`: words, which stand over the blow and only climb
+local function place(n: any, at: Vector3, middle: boolean?)
+	local x, y, k = onScreen(at)
+	local others = {}
+	for _, o in numbers do
+		local ox, oy, ok = onScreen(o.at)
+		table.insert(others, { n = o, x = ox, y = oy, k = ok })
+	end
+	local best, least = nil, math.huge
+	for i = 0, 13 do
+		local row = if middle then i else i // 2
+		local side = if middle then 0 else (if i % 2 == 0 then -lastSide else lastSide)
+		n.drift, n.lift = side * (n.w / 2 + 12) / k, row * n.h * 0.9 / k + (if middle then 0 else -0.6)
+		n.vx = (if side == 0 then 0 else side) * math.abs(n.vx)
+		local over = row * 0.01 -- (as near the blow as there's room)
+		for _, o in others do
+			for _, t in { 0.08, 0.3 } do
+				if o.n.age + t < o.n.life then
+					local ax, ay = way(n, t)
+					local bx, by = way(o.n, o.n.age + t)
+					local w = (n.w + o.n.w) / 2 - math.abs(x + ax * k - o.x - bx * o.k)
+					local h = (n.h + o.n.h) / 2 * 0.86 - math.abs(y + ay * k - o.y - by * o.k)
+					if w > 0 and h > 0 then
+						over += w * h
+					end
+				end
+			end
+		end
+		if over < least then
+			best, least = { n.drift, n.lift, n.vx, side }, over
+		end
+		if over < 1 then
+			break
+		end
+	end
+	n.drift, n.lift, n.vx = best[1], best[2], best[3]
+	if best[4] ~= 0 then
+		lastSide = best[4]
+	end
+	n.tilt = -best[4] * math.abs(n.tilt)
+end
+local function floater(at: Vector3, text: string, color: Color3, size: number, life: number, pop: number?, o: any?)
 	if not root then
 		return
 	end
@@ -283,7 +347,6 @@ local function floater(at: Vector3, text: string, color: Color3, size: number, l
 	end
 	n.anchor.CFrame = CFrame.new(at)
 	n.gui.Enabled = true
-	n.gui.StudsOffset = Vector3.new(drift, 0, 0)
 	n.label.Text = text
 	n.label.TextSize = size
 	n.label.TextColor3 = color
@@ -291,14 +354,16 @@ local function floater(at: Vector3, text: string, color: Color3, size: number, l
 	n.label.TextStrokeTransparency = 0.15
 	n.label.TextStrokeColor3 = (o and o.stroke) or Color3.new(0, 0, 0)
 	n.scale.Scale = pop or 1.7
-	n.age, n.life, n.drift, n.pop = 0, life, drift, pop or 1.7
+	n.age, n.life, n.pop, n.at = 0, life, pop or 1.7, at
 	n.swing = (math.random() - 0.5) * 1.2
 	-- (v-flash) thrown in an arc: up and out to its side, then dropping a little as it fades
-	local side = if drift >= 0 then 1 else -1
-	n.vx = side * (0.5 + math.random() * 0.9) * ((o and o.spread) or 1)
+	n.vx = (0.5 + math.random() * 0.9) * ((o and o.spread) or 1)
 	n.vy = (o and o.up) or 4.2
 	n.g = (o and o.fall) or 2.8
-	n.tilt = side * -((o and o.tilt) or 8)
+	n.tilt = (o and o.tilt) or 8
+	-- (how wide and tall it is on the screen: a heavy figure is about two thirds as wide as it's tall)
+	n.w, n.h = math.max(1, #text) * size * 0.66, size * 1.15
+	n.gui.Size = UDim2.fromOffset(math.max(180, math.ceil(n.w) + 24), 50)
 	n.arc = not (o and o.arc == false)
 	-- (Reduced motion: a plain rise, a small pop)
 	local F = fx()
@@ -310,15 +375,16 @@ local function floater(at: Vector3, text: string, color: Color3, size: number, l
 		n.pop = math.min(n.pop, 1.25)
 		n.scale.Scale = n.pop
 	end
+	place(n, at, o ~= nil and o.middle)
+	n.gui.StudsOffset = Vector3.new(n.drift, n.lift, 0)
 	table.insert(numbers, n)
 end
 
 -- A NUMBER READS BY ITS SIZE: against what your blows have been doing lately, so a big one is big
--- and a tick is small, whatever rank you are. They rise beside what was struck, not over it, on a
--- ladder (the next one a step up and to the other side), so a fast chain stacks into a column you
--- can read. Another Hunter's are small and pale, and few.
+-- and a tick is small, whatever rank you are. They rise beside what was struck, not over it, the next one
+-- on the other side or a row up, so a fast chain stacks into columns you can read. Another Hunter's are
+-- small and pale, and few.
 local usual = 0 -- (your blows' running middle, in powers of ten)
-local ladder: { any } = {} -- (the last few places a number came up)
 local function short(n: number): string
 	if n >= 1e6 then
 		return string.format("%.2fM", n / 1e6)
@@ -328,25 +394,6 @@ local function short(n: number): string
 	return tostring(n)
 end
 CombatWorld.short = short
-local function rung(at: Vector3): (number, number)
-	local now = os.clock()
-	local n = 0
-	-- (a number is as tall on the screen from far as from near, so its steps grow with the way to it: a tall
-	-- boss is fought from thirty studs and more, and there they all lay on one spot)
-	local cam = game:GetService("Workspace").CurrentCamera
-	local far = if cam then math.clamp((cam.CFrame.Position - at).Magnitude, 10, 90) else 18
-	for i = #ladder, 1, -1 do
-		if now - ladder[i].t > 0.5 then
-			table.remove(ladder, i)
-		elseif (ladder[i].at - at).Magnitude < math.max(5, far * 0.14) then
-			n += 1
-		end
-	end
-	table.insert(ladder, { t = now, at = at })
-	n %= 6
-	local side = if n % 2 == 0 then 1 else -1
-	return side * (math.max(1.5, far * 0.07) + (n // 2) * 0.35), (n // 2 + (n % 2) * 0.5) * math.max(1.1, far * 0.058)
-end
 CombatWorld.nameless = false
 local UNCOUNTED = Color3.fromRGB(176, 180, 190)
 function CombatWorld.damage(d: any)
@@ -359,18 +406,17 @@ function CombatWorld.damage(d: any)
 		-- (the Measure's last stage, client/EndLook: it can't count you, and nothing else in there can)
 		local theirs = d.mine == false
 		if not theirs or #numbers <= 8 then
-			local out, up = rung(at)
 			local color = if d.kind == "player" then DANGER:Lerp(UNCOUNTED, 0.35) elseif d.kind == "heal" then HEAL:Lerp(UNCOUNTED, 0.35) else UNCOUNTED
-			floater(at + Vector3.new(0, up - 0.6, 0), "?", color, if theirs then 14 elseif d.crit then 30 else 21, if theirs then 0.5 else 0.7, out, if d.crit then 2.2 else 1.45, { up = 2.7, fall = 1.7, spread = 0.6, tilt = 5 })
+			floater(at, "?", color, if theirs then 14 elseif d.crit then 30 else 21, if theirs then 0.5 else 0.7, if d.crit then 2.2 else 1.45, { up = 2.7, fall = 1.7, spread = 0.6, tilt = 5 })
 		end
 		return
 	end
 	if d.kind == "heal" then
-		floater(at, "+" .. short(amount), HEAL, 20, 0.85, (math.random() - 0.5) * 2, 1.4)
+		floater(at, "+" .. short(amount), HEAL, 20, 0.85, 1.4)
 		return
 	elseif d.kind == "player" then
 		local sc = d.status and STATUS_DMG[d.status]
-		floater(at, "-" .. short(amount), sc or DANGER, if sc then 17 else 25, 0.85, (math.random() - 0.5) * 2.4, if sc then 1.25 else 1.8)
+		floater(at, "-" .. short(amount), sc or DANGER, if sc then 17 else 25, 0.85, if sc then 1.25 else 1.8)
 		return
 	end
 	local theirs = d.mine == false
@@ -394,7 +440,6 @@ function CombatWorld.damage(d: any)
 	end
 	local elColor = if el and F and F.palette then F.palette(el).core else nil
 	local color = if d.crit then GOLD elseif typeof(d.color) == "Color3" then (d.color :: Color3):Lerp(WHITE, 0.45) elseif elColor then (elColor :: Color3):Lerp(WHITE, 0.3) else WHITE
-	local out, up = rung(at)
 	local size = 19 + over * 5
 	if d.crit then
 		size = 29 + math.max(0, over) * 7
@@ -403,13 +448,13 @@ function CombatWorld.damage(d: any)
 		size = if d.crit then 18 else 13
 		color = color:Lerp(Color3.fromRGB(150, 156, 170), 0.45)
 	end
-	floater(at + Vector3.new(0, up - 0.6, 0), if d.crit then short(amount) .. "!" else short(amount), color, math.floor(math.clamp(size, 13, 42) + 0.5), if theirs then 0.5 elseif d.crit then 1 else 0.62 + math.max(0, over) * 0.12, out,
+	floater(at, if d.crit then short(amount) .. "!" else short(amount), color, math.floor(math.clamp(size, 13, 42) + 0.5), if theirs then 0.5 elseif d.crit then 1 else 0.62 + math.max(0, over) * 0.12,
 		if d.crit then 2.4 elseif over > 0.5 then 1.9 else 1.45,
 		if d.crit then { stroke = Color3.fromRGB(110, 36, 0), up = 3.4, fall = 1.8, tilt = 10, spread = 0.4 } else { up = 2.7, fall = 1.7, spread = 0.6, tilt = 5, stroke = if elColor then (elColor :: Color3):Lerp(Color3.new(0, 0, 0), 0.78) else nil })
 end
 
 function CombatWorld.word(at: any, text: string, color: Color3?)
-	floater(v3(at) + Vector3.new(0, 1.5, 0), text, color or WHITE, 23, 1, 0, 1.9, { arc = false })
+	floater(v3(at) + Vector3.new(0, 1.5, 0), text, color or WHITE, 23, 1, 1.9, { arc = false, middle = true })
 end
 
 -- ── the target's marker ──────────────────────────────────────────────────────
@@ -529,14 +574,10 @@ function CombatWorld.step(dt: number)
 			-- pops in big and settles; up fast, then slower, leaning off to a side; gone at the end
 			local inK = math.clamp(n.age / 0.12, 0, 1)
 			n.scale.Scale = 1 + (n.pop - 1) * (1 - inK) * (1 - inK)
-			if n.arc and n.vx then
-				-- (v-flash) its arc: out to the side, up and over
-				n.gui.StudsOffset = Vector3.new(n.drift + n.vx * u * 1.6, n.vy * u - n.g * u * u, 0)
-				n.label.Rotation = n.tilt * (1 - inK) * 0.6 + n.tilt * 0.4 * u
-			else
-				local rise = 1 - (1 - u) * (1 - u)
-				n.gui.StudsOffset = Vector3.new(n.drift + n.swing * rise, 3.2 * rise, 0)
-			end
+			-- (v-flash) its arc: out to the side, up and over
+			local x, y = way(n, n.age)
+			n.gui.StudsOffset = Vector3.new(x, y, 0)
+			n.label.Rotation = if n.arc then n.tilt * (1 - inK) * 0.6 + n.tilt * 0.4 * u else 0
 			local fade = math.clamp((u - 0.6) / 0.4, 0, 1)
 			n.label.TextTransparency = fade
 			n.label.TextStrokeTransparency = 0.15 + 0.85 * fade

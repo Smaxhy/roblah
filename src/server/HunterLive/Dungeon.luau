@@ -3049,14 +3049,14 @@ function Dungeon.install(L: any)
 		local root = m.model.PrimaryPart
 		if root then
 			pcall(function()
-				local size = 7 + (m.def.size or 1) * 5
+				local size = 5 + (m.def.size or 1) * 4.5
 				local p = Instance.new("Part")
 				p.Name = "Bubble"
 				p.Shape = Enum.PartType.Ball
 				p.Size = Vector3.new(size, size, size)
 				p.Material = Enum.Material.ForceField
 				p.Color = AFFIX.shielded.color
-				p.Transparency = 0.3
+				p.Transparency = 0.66 -- (the one in it, and the fight behind it, are seen through it)
 				p.CanCollide = false
 				p.CanQuery = false
 				p.CanTouch = false

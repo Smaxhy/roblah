@@ -753,13 +753,19 @@ function HunterLive.start(opts: any?)
 			sound("monster." .. monsterFamily(d) .. ".hurt", v3(d.to), 0.6, nil, { rank = d.rank, delay = 0.1 })
 		elseif kind == "hit" then
 			-- (vfx) a monster's blow lands: red-hot, and if it's on you, the screen knows
-			CombatFx.safe("playerHit", v3(d.to) + Vector3.new(0, 1.5, 0), d.rank, d.player == player.UserId, nil, if d.from then v3(d.from) else nil)
+			-- (share: how much of your whole Health it took. Dodged or blocked, 0: that says itself, and nothing goes red)
+			if d.share == 0 then
+				return
+			end
+			CombatFx.safe("playerHit", v3(d.to) + Vector3.new(0, 1.5, 0), d.rank, d.player == player.UserId, nil, if d.from then v3(d.from) else nil, d.share)
 			sound("monster." .. monsterFamily(d) .. ".attack", v3(d.from), 1, nil, { rank = d.rank })
 			if not (CombatFx.safe("hitSound", v3(d.to), { taken = true, weight = if (d.rank or 1) >= 4 then 2 else 1 })) then
 				sound(if (d.rank or 1) >= 4 then "weapon.blunt.hit" else "fist.hit", v3(d.to), if d.player == player.UserId then 1.2 else 0.8, nil, { rank = d.rank })
 			end
 			if d.player == player.UserId then
-				TweenService:Create(tint, TweenInfo.new(0.06), { TintColor = Color3.fromRGB(255, 150, 150) }):Play()
+				-- (a scratch hardly shows, an eighth of your Health does: in a big fight every small blow made it all red)
+				local much = CombatFx.hurtK(d.share)
+				TweenService:Create(tint, TweenInfo.new(0.06), { TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(255, 150, 150), much * much) }):Play()
 				task.delay(0.15, function()
 					TweenService:Create(tint, TweenInfo.new(0.4), { TintColor = Color3.new(1, 1, 1) }):Play()
 				end)
@@ -1148,10 +1154,11 @@ function HunterLive.start(opts: any?)
 		-- a move, a blow or a potion the server refused, and why
 		if d.walk==false or d.dungeon==false or d.surge then
 			-- (a move that landed leaves a bonus for the next: said by the count of hits)
-			local t=d.surge
-			if HunterLive.hud then
+			-- (its own message only: a cast carries its bonus as a word, an island's sea its rise under the same name)
+			local t=if type(d.surge)=="table" and (d.surge.spent or d.surge.name or d.surge.first) then d.surge else nil
+			if HunterLive.hud and (t or d.walk==false or d.dungeon==false) then
 				if t and HunterLive.walking then
-					HunterLive.hud:setNote(t.spent or (if t.name then "Bonus: "..t.name else t.first.." landed. Another move gets a bonus"), t.seconds or 2, if t.first then C.text else Theme.tint.gold)
+					HunterLive.hud:setNote(t.spent or (if t.name then "Bonus: "..t.name else t.first.." landed. Next move: bonus"), t.seconds or 2, if t.first then C.text else Theme.tint.gold)
 				else
 					HunterLive.hud:setNote(nil)
 				end
@@ -3521,7 +3528,7 @@ function HunterLive.start(opts: any?)
 		local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
 		for model in if hrp then monsters else {} do
 			local _, at = alive(model)
-			if at and model ~= ch and (at.Position - hrp.Position).Magnitude < studs then
+			if at and model ~= ch and model:GetAttribute("Tame") ~= true and (at.Position - hrp.Position).Magnitude < studs then
 				return true
 			end
 		end
@@ -3538,7 +3545,8 @@ function HunterLive.start(opts: any?)
 		local look = if cam then cam.CFrame.LookVector else hrp.CFrame.LookVector
 		local best, bestScore = nil, math.huge
 		local function consider(model: any)
-			if model == skip or model == ch then
+			-- (one that fights for you, or a tame one, is never your target: the lock and the plate went to it)
+			if model == skip or model == ch or model:GetAttribute("Tame") == true then
 				return
 			end
 			local _, rootPart = alive(model)
@@ -4456,7 +4464,7 @@ function HunterLive.start(opts: any?)
            openStories()
        end
        -- (somebody told you where to go: a guild's own Gate, server/HunterLive/GateAccess)
-       if type(data)=="table" and type(data.way)=="table" and HunterLive.walking then
+       if type(data)=="table" and type(data.way)=="table" and type(data.way.at)=="table" and data.way.name and HunterLive.walking then -- (an effect has a `way` of its own: that isn't one)
            target=data.way.name
            places={[target]=Vector3.new(data.way.at[1],data.way.at[2],data.way.at[3])}
            itinerary=nil
