@@ -59,6 +59,12 @@ local function thing(C: any): any
 		p.Size, p.Color, p.Material, p.Transparency = size, color, material, clear or 0
 		p.CFrame = F(0, -900, 0)
 		p.Parent = C.S.folder
+		if material == M.Neon then
+			-- (light, never a lit shape: client/FxShipped lays it where the part is, and it goes with the part)
+			pcall(function()
+				client("FxShipped").wear(p)
+			end)
+		end
 		local q = { p = p, off = off, clear = clear or 0 }
 		table.insert(w.parts, q)
 		return q
@@ -94,7 +100,7 @@ local function arch(C: any, base: CFrame, h: number): any
 		table.insert(stones, w.bit("ArchStone", V(2.8, 3.4, 3) * s, F(cos(a) * 5.4 * s, (10 + sin(a) * 5.4) * s, 0) * A(0, 0, a), if i == 2 then BRASS elseif i % 2 == 0 then GREY else STONE, if i == 2 then M.Metal else M.Slate))
 	end
 	local glow = w.bit("ArchLight", V(0.3 * s, 9.6 * s, 9.6 * s), F(0, 8 * s, 0) * ry(90), NIGHT, M.Neon, Enum.PartType.Cylinder, 0.3)
-	local sill = w.bit("ArchSill", V(8.6 * s, 0.14 * s, 7 * s), F(0, 0.12 * s, 0), NIGHT, M.Neon, nil, 0.55)
+	local sky = w.bit("ArchSky", V(0.24 * s, 9.6 * s, 9.6 * s), F(0, 8 * s, 0.3 * s) * ry(90), NIGHT, M.Glass, Enum.PartType.Cylinder, 0.3)
 	local self: any = { stones = stones }
 	function self.raise(k: number)
 		for i, q in stones do
@@ -104,8 +110,8 @@ local function arch(C: any, base: CFrame, h: number): any
 		end
 	end
 	function self.light(k: number)
-		glow.p.CFrame, sill.p.CFrame = base * glow.off, base * sill.off
-		glow.p.Transparency, sill.p.Transparency = 1 - 0.45 * k, 1 - 0.3 * k
+		glow.p.CFrame, sky.p.CFrame = base * glow.off, base * sky.off
+		glow.p.Transparency, sky.p.Transparency = 1 - 0.45 * k, 1 - 0.6 * k
 	end
 	self.raise(0)
 	self.light(0)
@@ -184,7 +190,8 @@ function ClimbScenes.phases(W: any, help: any)
 		local lamp = thing(C)
 		local s = H / 40
 		lamp.bit("LampFoot", V(0.7, 3.4, 3.4) * s, F(0, 0.4 * s, 0) * UPRIGHT, BRASS, M.Metal, Enum.PartType.Cylinder)
-		local glass = lamp.bit("LampGlass", V(3, 3.8, 3) * s, F(0, 2.6 * s, 0), rgb(255, 240, 206), M.Neon, Enum.PartType.Ball, 0.08)
+		local glass = lamp.bit("LampGlass", V(3, 3.8, 3) * s, F(0, 2.6 * s, 0), rgb(255, 240, 206), M.SmoothPlastic, Enum.PartType.Ball, 0.12)
+		local flame = lamp.bit("LampFlame", V(1.5, 2.2, 1.5) * s, F(0, 2.5 * s, 0), rgb(255, 232, 180), M.Neon, Enum.PartType.Ball)
 		lamp.bit("LampCap", V(0.7, 2.8, 2.8) * s, F(0, 4.7 * s, 0) * UPRIGHT, BRASS, M.Metal, Enum.PartType.Cylinder)
 		for i = 0, 2 do
 			local a = i / 3 * 2 * pi
@@ -216,7 +223,7 @@ function ClimbScenes.phases(W: any, help: any)
 				shine.Brightness = 2.2 * on * (0.94 + 0.06 * sin(t * 13))
 			end
 			glass.p.Color = rgb(40, 40, 52):Lerp(rgb(255, 238, 200), on)
-			glass.p.Material = if on > 0 then M.Neon else M.Glass
+			flame.p.Transparency = 1 - on
 			C:eyes(if t < T + 0.35 then 0 else ease((t - T - 0.35) / 0.3))
 		end
 		C:at(0, function()

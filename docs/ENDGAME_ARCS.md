@@ -112,4 +112,6 @@ The owner on Dec 28: "Do that agtee eveeythinf just start planning after everyth
 | Rules for hard bosses | built (`BossRules`, `BossMoves`, `BossRuleBook`, `BossRuleFx`; tests/boss_rules_check). All 54 S-rank bosses have all four; the SS+ and SSS+ trials and the Crown Gate have the last rage, the big attacks and a last tenth |
 | Act 1, with the Weigher | in the game (`Games/BitLeveling/MeasureArc`, `server/HunterLive/Measure`, `tests/measure_act1_check`; mod menu: New) |
 | Act 2, with the Auditor | in the game (`Games/BitLeveling/MeasureDebt`, `server/HunterLive/Measure/Ledger` and `Auditor`, `tests/measure_act2_check`; mod menu: New) |
-| Acts 3 to 5 | planned |
+| Act 3, with the Plumb Line | in the game (`Games/BitLeveling/MeasureKings`, `server/HunterLive/Measure/Kings` and `Plumb`, `tests/measure_act3_check`; mod menu: New) |
+| Act 4, The Climb | in the game (`Games/BitLeveling/MeasureClimb`, `server/HunterLive/Measure/Twins`, `Crown`, `Gatewright`, `Rules` and `StairHall`, `client/ClimbScenes`, `tests/measure_act4_check`; mod menu: New). It opens to a life that has done act 3 and has a crown. Not there yet: the 12-second film of the sky opening, films of their own for how its bosses come in, a board that compares best times between players (your own stand on the Hunter record) |
+| Act 5 | planned |
