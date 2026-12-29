@@ -10,7 +10,7 @@
 	  4. who gets nothing: B and below; an A-rank boss on Medium has only the mild thing of its own
 	  5. a trial from SS+ on and the Crown Gate: the last rage, the big attacks, the last tenth
 	  6. a boss's blink and burrow are marked first
-	Run: lune run tests/boss_rules_check            (or one part: book | marks | fights | who | crown | blink)
+	Run: lune run tests/boss_rules_check            (or one part: book | marks | fights | who | brings | crown | blink)
 ]]
 local process = require("@lune/process")
 local only = process.args[1]
@@ -125,8 +125,23 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 	if part("marks") then
 		print("2. the marks")
 		-- (a room as a boss's is, and somebody who can only walk, and who needs a third of a second to see it)
-		local WALK, SEE, DT, CELL = 22, 0.34, 0.1, 2
-		local HALF = 44
+		-- (2 studs a cell, a fifth of a second a step: two cells a step is 20 studs a second, slower than anyone)
+		local SEE, DT, CELL, N, REACH = 0.34, 0.2, 2, 45, 2
+		local MID = (N + 1) / 2
+		local STEPS = { { 0, 0 } } -- (standing still first: nobody runs who needn't)
+		for dx = -REACH, REACH do
+			for dz = -REACH, REACH do
+				if (dx ~= 0 or dz ~= 0) and dx * dx + dz * dz <= REACH * REACH then
+					table.insert(STEPS, { dx, dz })
+				end
+			end
+		end
+		local function cellOf(x: number): number
+			return math.clamp(math.floor(x / CELL + MID + 0.5), 1, N)
+		end
+		local function posOf(i: number): number
+			return (i - MID) * CELL
+		end
 		local function inside(z: any, x: number, y: number): boolean
 			local o = z.opts
 			local dx, dz = x - z.at.X, y - z.at.Z
@@ -141,65 +156,71 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 			end
 			return far <= o.radius and (far < 2 or (dx * o.dir.X + dz * o.dir.Z) / far >= math.cos(math.rad(o.angle / 2)))
 		end
-		-- is there a way through all that is marked, from here and now? -> where to be a step from now
-		local function way(px: number, pz: number, now: number, list: { any }): (boolean, number, number)
+		-- is there a way through all that is marked, from here and now? -> the cells to be in, step by step
+		local function way(cx: number, cz: number, now: number, list: { any }): { any }?
 			local last = now
 			for _, z in list do
 				last = math.max(last, z.t)
 			end
-			local steps = math.ceil((last - now) / DT)
-			local reach = math.max(1, math.floor(WALK * DT * 2 / CELL + 0.5)) -- (cells in two steps)
-			local seen = { [0] = { [0] = { x = px, z = pz } } }
-			local cur: any = { ["0,0"] = { x = px, z = pz } }
-			local _ = seen
-			for s = 1, math.ceil(steps / 2) do
-				local tt = now + s * DT * 2
-				local nxt: any = {}
+			local cur: { number } = { (cx - 1) * N + cz }
+			local from: { { [number]: number } } = {}
+			local steps = math.ceil((last - now) / DT - 1e-6)
+			for s = 1, steps do
+				local tt = now + s * DT
 				local due = {}
 				for _, z in list do
-					if z.t > tt - DT * 2 and z.t <= tt then
+					if z.t > tt - DT + 1e-6 and z.t <= tt + 1e-6 then
 						table.insert(due, z)
 					end
 				end
+				local seen: { [number]: number } = {}
+				local nxt = {}
 				for _, c in cur do
-					for dx = -reach, reach do
-						for dz = -reach, reach do
-							if dx * dx + dz * dz <= reach * reach + 0.1 then
-								local x, z2 = c.x + dx * CELL, c.z + dz * CELL
-								if math.abs(x) <= HALF and math.abs(z2) <= HALF then
-									local key = math.floor((x - px) / CELL + 0.5) .. "," .. math.floor((z2 - pz) / CELL + 0.5)
-									if not nxt[key] then
-										local hit = false
-										for _, z in due do
-											hit = hit or inside(z, x, z2)
-										end
-										if not hit then
-											nxt[key] = { x = x, z = z2, first = c.first or { x = x, z = z2 } }
-										end
-									end
-								end
+					local x0, z0 = (c - 1) // N + 1, (c - 1) % N + 1
+					for _, d in STEPS do
+						local x, z = x0 + d[1], z0 + d[2]
+						local key = (x - 1) * N + z
+						if x >= 1 and x <= N and z >= 1 and z <= N and seen[key] == nil then
+							seen[key] = c
+							local hit = false
+							for _, m in due do
+								hit = hit or inside(m, posOf(x), posOf(z))
+							end
+							if not hit then
+								table.insert(nxt, key)
 							end
 						end
 					end
 				end
-				if next(nxt) == nil then
-					return false, px, pz
+				if #nxt == 0 then
+					return nil
 				end
+				from[s] = seen
 				cur = nxt
 			end
 			-- (the way that ends nearest to where they are: nobody runs further than they must)
-			local best, bd = nil, math.huge
+			local best, bd = cur[1], math.huge
 			for _, c in cur do
-				local d = (c.x - px) ^ 2 + (c.z - pz) ^ 2
+				local x, z = (c - 1) // N + 1, (c - 1) % N + 1
+				local d = (x - cx) ^ 2 + (z - cz) ^ 2
 				if d < bd then
 					best, bd = c, d
 				end
 			end
-			local f = best and best.first or { x = px, z = pz }
-			return true, f.x, f.z
+			local path = {}
+			for s = steps, 1, -1 do
+				path[s] = { (best - 1) // N + 1, (best - 1) % N + 1 }
+				best = from[s][best]
+			end
+			return path
 		end
 		local fast, caught, empty = {}, {}, {}
-		local R = Random.new(31)
+		math.randomseed(31)
+		local R = {}
+		function R:NextNumber(lo: number?, hi: number?): number
+			local x = math.random()
+			return if lo and hi then lo + (hi - lo) * x else x
+		end
 		for which, list in { MOVES = Moves.MOVES, LAST = Moves.LAST } do
 			for id, m in list do
 				local least, lost, tries, marks = math.huge, 0, 0, 0
@@ -208,7 +229,9 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 						tries += 1
 						local a = R:NextNumber() * math.pi * 2
 						local hx, hz = R:NextNumber(-14, 14), R:NextNumber(-14, 14)
-						local px, pz = math.clamp(hx + math.cos(a) * dist, -40, 40), math.clamp(hz + math.sin(a) * dist, -40, 40)
+						local cx, cz = cellOf(math.clamp(hx + math.cos(a) * dist, -40, 40)), cellOf(math.clamp(hz + math.sin(a) * dist, -40, 40))
+						local px, pz = posOf(cx), posOf(cz)
+						local path: { any } = {}
 						local now, pending, later = 0, {}, {}
 						local c: any = { R = function()
 							return R:NextNumber()
@@ -234,8 +257,14 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 						end
 						m.run(c)
 						local ok = true
-						for _ = 1, 70 do
+						for _ = 1, 60 do
 							now += DT
+							-- (a step of the way they chose)
+							local step = table.remove(path, 1)
+							if step then
+								cx, cz = step[1], step[2]
+								px, pz = posOf(cx), posOf(cz)
+							end
 							for i = #later, 1, -1 do
 								if later[i].t <= now + 1e-6 then
 									local l = table.remove(later, i)
@@ -243,25 +272,23 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 									l.fn(c)
 								end
 							end
-							local known = {}
+							local list, fresh = {}, false
 							for i = #pending, 1, -1 do
 								local z = pending[i]
 								if z.t <= now + 1e-6 then
 									ok = ok and not inside(z, px, pz)
 									table.remove(pending, i)
-								elseif z.seen <= now then
-									table.insert(known, z)
+								elseif z.seen <= now + 1e-6 then
+									fresh = fresh or not z.known
+									z.known = true
+									table.insert(list, z)
 								end
 							end
 							if not ok then
 								break
 							end
-							if #known > 0 then
-								local yes, x, z = way(px, pz, now, known)
-								if yes then
-									-- (one step of it: half of two steps' way)
-									px, pz = px + (x - px) / 2, pz + (z - pz) / 2
-								end
+							if fresh then
+								path = way(cx, cz, now, list) or {}
 							end
 							if #pending == 0 and #later == 0 then
 								break
@@ -289,52 +316,10 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 	-- ── the live fights ──
 	local kai = t.who[1]
 	local Battle = S.Engine.Battle
-	local event_ = nil
-	for _, d in game:GetService("ReplicatedStorage"):GetDescendants() do
-		if d:IsA("RemoteEvent") and d.Name == "HunterLive" then
-			event_ = d
-		end
-	end
+	local event_ = h.signalsOf[h.sharedRoot.Remotes.HunterLive].OnServerEvent
 	local walking = S.HunterLive.power.playHelpers.walking
 	local function hum(): any
 		return kai.p.Character and kai.p.Character:FindFirstChildOfClass("Humanoid")
-	end
-	-- (as the mod menu opens a boss: server/AdminTools/Fight's bossFight)
-	local function fight(id: string, difficulty: string?): any
-		D.leave(kai.p)
-		t.wait(8)
-		local life = kai.life
-		life.battle, life.battleWith, life.battleDone, life.pending, life.run = nil, nil, nil, nil, nil
-		life.queue = {}
-		life.difficulty = difficulty or "normal"
-		t.walk(kai)
-		Battle.begin(sim, life, id, { title = Bosses[id].name })
-		if not S.HunterLive.enterDungeon(kai.p, kai.session) then
-			check(false, id .. ": its room opens")
-			return nil
-		end
-		local inst = D.of(kai.p)
-		local room = inst.rooms[#inst.rooms]
-		for _ = 1, 60 do
-			t.put(kai.p, room.layout.center + V.new(0, 3, 12))
-			if hum() then
-				hum().Health = hum().MaxHealth
-			end
-			t.wait(0.5)
-			for _, m in inst.rooms[inst.at].monsters or {} do
-				if inst.at < #inst.rooms and m.hum.Health > 0 then
-					m.hum.Health = 0
-				end
-			end
-			if inst.boss and not inst.boss.mid and (inst.boss.m.inertUntil or 0) < os.clock() and not inst.intro then
-				break
-			end
-		end
-		if not (inst.boss and not inst.boss.mid) then
-			check(false, id .. ": the boss comes out", inst.state .. " " .. inst.at)
-			return nil
-		end
-		return inst
 	end
 	local function alive()
 		local x = hum()
@@ -345,6 +330,36 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 		if w then
 			w.invulnUntil = os.clock() + 5
 		end
+	end
+	-- (the mod menu's own button: server/AdminTools/Fight, "Fight a boss")
+	local Tools = h.require(h.serverRoot.Admin).tools
+	local function fight(id: string, difficulty: string?): any
+		if D.of(kai.p) then
+			D.leave(kai.p)
+			t.wait(9)
+		end
+		local life = kai.life
+		life.pending, life.queue = nil, {}
+		life.difficulty = difficulty or "normal"
+		t.walk(kai)
+		local why = Tools.fight.ops.bossFight({ data = kai.session.profile.Data, target = kai.p, session = kai.session, admin = kai.p }, { id = id })
+		local inst = D.of(kai.p)
+		if why or not inst then
+			check(false, id .. ": its room opens", why)
+			return nil
+		end
+		for _ = 1, 80 do
+			alive()
+			t.wait(0.5)
+			if inst.boss and not inst.boss.mid and (inst.boss.m.inertUntil or 0) < os.clock() and not inst.intro then
+				break
+			end
+		end
+		if not (inst.boss and not inst.boss.mid) then
+			check(false, id .. ": the boss comes out", tostring(inst.state) .. " " .. tostring(inst.at))
+			return nil
+		end
+		return inst
 	end
 	local function toPhase(inst: any, k: number)
 		local boss = inst.boss
@@ -416,23 +431,22 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 					return n, s
 				end
 				boss.rules.seen = setmetatable({}, { __mode = "k" }) :: any
+				-- (the mod menu's own switches: no waiting, free MP)
+				local who = { data = kai.session.profile.Data, target = kai.p, session = kai.session, admin = kai.p }
+				Tools.fight.ops.switch(who, { id = "mana", on = true })
+				Tools.fight.ops.switch(who, { id = "quick", on = true })
 				local slot = nil
 				for _, s in { "Q", "E", "R" } do
 					slot = slot or (kai.p.Character:GetAttribute("Cooldown" .. s) and s)
 				end
-				for _ = 1, 12 do
-					for k = 1, 6 do
+				for _ = 1, 1 do
+					for _ = 1, 14 do
 						alive()
 						boss.m.hum.Health = boss.maxHp
 						local r = boss.m.model.PrimaryPart.Position
 						t.put(kai.p, V.new(r.X, kai.p.Character.PrimaryPart.Position.Y, r.Z + 6))
-						local s = kai.session
-						if S.HunterLive.power.testCool then
-							S.HunterLive.power.testCool(kai.p)
-						end
 						event_:Fire(kai.p, "skill", { slot = slot or "Q", aim = { r.X, r.Y, r.Z } })
 						t.wait(1)
-						local _ = s
 					end
 				end
 				local casts, last, shares = 0, nil, {}
@@ -445,6 +459,8 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 				end
 				check(casts >= 3 and shares[1] > 0.99 and shares[2] > 0.99 and shares[3] < 0.25, "pressed three times, the skill itself is caught", casts .. " casts: " .. string.format("%.2f %.2f %.2f", shares[1] or 0, shares[2] or 0, shares[3] or 0))
 				boss.m.guard = under
+				Tools.fight.ops.switch(who, { id = "mana", on = false })
+				Tools.fight.ops.switch(who, { id = "quick", on = false })
 			end
 			-- its own thing, in its second stage
 			check(BR.objective(inst) == nil, "in the first stage nothing is asked")
@@ -529,6 +545,9 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 				for try = 1, 14 do
 					hold()
 					local w = walking[kai.p]
+					if kind == "lit" and b.rules.spot then -- (it has followed them there)
+						m.model:PivotTo(t.CFrame.new(b.rules.spot + V.new(0, 5, 5 + (m.bulk or 1))))
+					end
 					stand(if way[2] then way[2](i, b) or front() else front())
 					if kind == "heavy" then
 						press("heavy")
@@ -636,7 +655,7 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 				local share = b.m.hum.Health / b.maxHp
 				check(share > 0.05 and share <= 0.101, id .. ": no blow skips its last tenth", share)
 				local seen = 0
-				for _ = 1, 60 do
+				for _ = 1, 200 do -- (a boss moment that is going on is let finish first)
 					alive()
 					t.wait(0.25)
 					if not b.rules.lastDone then
@@ -727,6 +746,81 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 		end
 	end
 
+	if part("brings") then
+		print("4b. a boss that brings its own")
+		-- (from its own server file: any rank, any difficulty, a rule in code)
+		local calls = { start = 0, step = 0, stop = 0 }
+		local got: any = nil
+		BossRules.add("tb_tomb_d", {
+			always = true,
+			big = true,
+			own = { say = "Put weight on the plates!", ask = "Fill the plates", phase = 1, start = function(c)
+				calls.start += 1
+				c.data.full = false
+			end, step = function(c, _now, _dt)
+				calls.step += 1
+				if c.data.full then
+					c.open(2)
+				end
+			end, take = function(c, hit)
+				got = hit
+				return if c.data.full then 1 else 0.1
+			end, stop = function()
+				calls.stop += 1
+			end },
+			moves = { "tides", { id = "mine", say = "Look out!", pose = "slam", secs = 1.2, run = function(c)
+				c.mark("circle", c.there, { radius = 9 }, 1, 1)
+			end } },
+			last = { say = "The last of it!", pose = "slam", secs = 1.5, run = function(c)
+				c.mark("circle", c.here, { radius = 20 }, 1.4, 1)
+			end },
+		})
+		local i = fight("tb_tomb_d", "easy")
+		if i then
+			local b = i.boss
+			t.wait(1)
+			check(b.rules and b.rules.on and calls.start == 1 and calls.step >= 2 and i.rank == 2, "at D-rank, on Easy, its own rule runs from the first stage", calls.start .. " " .. calls.step)
+			local shut = guard(b, { cast = { id = "cleave" } })
+			check(math.abs(shut - 10) < 0.01 and got.move == "cleave" and got.player == kai.p, "its code says how much gets through, and is told who struck and with what", shut)
+			check(string.find(tostring(BR.objective(i)), "fill the plates", 1, true) ~= nil and BR.big(i), "its line stands at the top", BR.objective(i))
+			local n0 = t.mark()
+			for _ = 1, 90 do
+				alive()
+				b.m.hum.Health = b.maxHp
+				t.wait(0.5)
+			end
+			local mine, tides = 0, 0
+			for _, d in t.pushesTo(kai.p, n0) do
+				if type(d) == "table" and d.fx == "telegraph" then
+					mine += if d.motion == "mine" then 1 else 0
+					tides += if d.motion == "tides" then 1 else 0
+				end
+			end
+			check(mine > 0 and tides > 0, "its attacks come in turn", mine .. " and " .. tides)
+			toPhase(i, 2)
+			check(calls.stop == 1 and not b.rules.on, "and its rule ends with its stage", calls.stop)
+			b.m.phaseAt = nil
+			b.m.hum.Health = b.maxHp * 0.09
+			for _ = 1, 100 do
+				alive()
+				t.wait(0.3)
+				if b.rules.lastDone then
+					break
+				end
+			end
+			check(b.rules.lasts == 1, "its last tenth is its own", b.rules.lasts)
+		end
+		-- (from its row in Bosses*.luau: a rule by name)
+		Bosses.tb_tomb_c.rules = { always = true, own = { rule = "heavy", say = "Only a heavy blow gets in!", phase = 1 }, last = false }
+		i = fight("tb_tomb_c", "normal")
+		if i then
+			t.wait(1)
+			local r = i.boss.rules
+			check(r and r.on and r.own.rule == "heavy" and not r.last and math.abs(guard(i.boss, { blow = true }) - 20) < 0.01, "a `rules` field in its row does the same", r and r.own and r.own.rule)
+		end
+		Bosses.tb_tomb_c.rules = nil
+	end
+
 	if part("crown") then
 		print("5. the SS+ trial and the Crown Gate")
 		local CT = D.classTrial
@@ -780,7 +874,19 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 				continue
 			end
 			check((b.rules ~= nil) == x[3] and BR.big(i) == x[3], x[2] .. (if x[3] then ": the big attacks, and a last tenth" else ": as it was"))
-			if x[3] and b.rules then
+			if not x[3] then
+				-- (a story's own boss that brings its rule keeps it there: the arc's)
+				BossRules.add(b.id or b.name, { always = true, big = true, own = { rule = "still", say = "Stand still, then strike!", phase = "all" } })
+				BR.begin(i, i.rooms[i.at])
+				for _ = 1, 40 do -- (once its entrance is over)
+					alive()
+					t.wait(0.5)
+					if b.rules and b.rules.on then
+						break
+					end
+				end
+				check(b.rules ~= nil and b.rules.on and b.rules.own.rule == "still" and BR.big(i), x[2] .. ": but one that brings its own rule has it in a story's Gate too", string.format("on %s, %s, big %s, stage %s, held %.1f", tostring(b.rules and b.rules.on), tostring(b.rules and b.rules.own and b.rules.own.rule), tostring(BR.big(i)), tostring(b.phase), (b.m.inertUntil or 0) - os.clock()))
+			elseif b.rules then
 				check(b.rules.own == nil and b.rules.last ~= nil and b.m.trialRule ~= nil, x[2] .. ": beside the guards it had", b.m.trialRule)
 				toPhase(i, b.phases)
 				for _ = 1, 60 do

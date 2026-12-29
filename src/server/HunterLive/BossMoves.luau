@@ -124,9 +124,9 @@ M.clock_hands = { say = "Go round with the clock's hands!", pose = "light", secs
 	end
 end }
 -- THE MAYOR OF NOWHERE: the city turns a quarter; two quarters fall, then the two you ran from
-M.quarters = { say = "Two quarters fall. Then the other two!", pose = "sweep", secs = 2.4, run = function(c: any)
+M.quarters = { say = "Two quarters fall. Then the other two!", pose = "sweep", secs = 3.1, run = function(c: any)
 	for k = 0, 3 do
-		c.mark("cone", c.here, { dir = turn(c.dir, k * 90), radius = c.span * 0.8, angle = 86 }, if k % 2 == 0 then 1.1 else 2.4, 1.3)
+		c.mark("cone", c.here, { dir = turn(c.dir, k * 90), radius = c.span * 0.8, angle = 86 }, if k % 2 == 0 then 1.75 else 3.1, 1.3)
 	end
 end }
 -- MAGISTER VELLCROFT: nine squares, and one of them is wrong
@@ -195,13 +195,13 @@ M.eight_beams = { say = "Stand between the beams. Then swap!", pose = "light", s
 	end
 end }
 -- THE HOLLOW BETWEEN: here and there are the same place: it strikes where you are and where you would run
-M.folded = { say = "It strikes both sides of itself. Go sideways!", pose = "light", secs = 2, run = function(c: any)
+M.folded = { say = "It strikes both sides of itself. Go sideways!", pose = "light", secs = 2.1, run = function(c: any)
 	for _, p in c.everyone do
 		local over = c.here * 2 - p
-		c.mark("circle", p, { radius = 12 }, 1, 1.2)
-		c.mark("circle", V(over.X, c.here.Y, over.Z), { radius = 16 }, 1, 1.2)
+		c.mark("circle", p, { radius = 10.5 }, 1.1, 1.2)
+		c.mark("circle", V(over.X, c.here.Y, over.Z), { radius = 16 }, 1.1, 1.2)
 	end
-	across(c, c.here, c.dir, 10, 2, 1.3)
+	across(c, c.here, c.dir, 10, 2.1, 1.3)
 end }
 -- THE CALDERA WRATH, THE ASH TITAN: waves of lava down the room, with a gap that moves
 M.lava_waves = { say = "Three waves. Find the gap in each!", pose = "slam", secs = 3.1, run = function(c: any)
@@ -215,9 +215,9 @@ M.lava_waves = { say = "Three waves. Find the gap in each!", pose = "slam", secs
 	end
 end }
 -- THANE HALLGRUND: his arm clears the table, one side and then the other
-M.clear_table = { say = "Get behind the swing. Then go back!", pose = "sweep", secs = 2.4, run = function(c: any)
-	c.mark("cone", c.here, { dir = c.dir, radius = 52, angle = 178 }, 1.2, 1.4)
-	c.mark("cone", c.here, { dir = -c.dir, radius = 52, angle = 178 }, 2.4, 1.4)
+M.clear_table = { say = "Get behind the swing. Then go back!", pose = "sweep", secs = 2.7, run = function(c: any)
+	c.mark("cone", c.here, { dir = c.dir, radius = 34, angle = 178 }, 1.4, 1.4)
+	c.mark("cone", c.here, { dir = -c.dir, radius = 34, angle = 178 }, 2.7, 1.4)
 end }
 -- THE HOLLOW KING: the court gets up all round you, and one chair is empty
 M.court = { say = "The court closes in. Leave by the empty chair!", pose = "slam", secs = 2.2, run = function(c: any)
@@ -242,10 +242,10 @@ M.sting_rows = { say = "The stings come in rows. Step between them!", pose = "ch
 	end
 end }
 -- THE THUNDER ROC: the wind pushes from its wings: only right under it, or well behind, is calm
-M.gale = { say = "Wind everywhere but under its wings. Go to it!", pose = "ring", secs = 2.3, run = function(c: any)
-	c.mark("ring", c.here, { radius = c.span * 1.2, inner = 15 }, 1.6, 1.3)
+M.gale = { say = "Wind everywhere but under its wings. Go to it!", pose = "ring", secs = 2.7, run = function(c: any)
+	c.mark("ring", c.here, { radius = c.span * 1.2, inner = 16 }, 1.9, 1.3)
 	for _, s in { -1, 1 } do
-		c.mark("line", c.here, { dir = turn(c.dir, s * 90), length = 30, width = 14 }, 2.3, 1.1)
+		c.mark("line", c.here, { dir = turn(c.dir, s * 90), length = 30, width = 14 }, 2.7, 1.1)
 	end
 end }
 -- THE BRASS MARQUESS: four chains cross on you; the squares between are free
@@ -282,14 +282,14 @@ M.coil = { say = "It coils round you. Stay in, then break out!", pose = "ring", 
 	c.mark("circle", c.there, { radius = 15 }, 2.4, 1.5)
 end }
 -- THE ONE WHO TURNS IT: the same three places again, the other way round
-M.turned_glass = { say = "Remember the three spots. They fall again!", pose = "slam", secs = 3.6, run = function(c: any)
+M.turned_glass = { say = "Remember the three spots. They fall again!", pose = "slam", secs = 3.8, run = function(c: any)
 	local spots = {}
 	for k = 0, 2 do
 		spots[k + 1] = inside(c, c.there + turn(c.dir, k * 120) * (if k == 0 then 0 else 20))
 	end
 	for k = 1, 3 do
-		c.mark("circle", spots[k], { radius = 13 }, 0.95 + (k - 1) * 0.4, 1.1)
-		c.mark("circle", spots[4 - k], { radius = 15 }, 2.4 + (k - 1) * 0.6, 1.3)
+		c.mark("circle", spots[k], { radius = 11 }, 1.1 + (k - 1) * 0.4, 1.1)
+		c.mark("circle", spots[4 - k], { radius = 13 }, 2.6 + (k - 1) * 0.6, 1.3)
 	end
 end }
 -- HRIMGAR and THE STONE KING: the ground splits from where the hammer falls
@@ -326,14 +326,15 @@ local L: { [string]: any } = {}
 BossMoves.LAST = L
 BossMoves.LAST_MOST = 0.5
 
--- halls of stone: the whole roof, in three falls, and one third of the room stays clear each time
-L.last_roof = { say = "The roof is coming down! Run to the clear third!", pose = "slam", secs = 4.4, run = function(c: any)
-	local order = if c.R() < 0.5 then { 1, 3, 2 } else { 3, 1, 2 }
-	for wave = 0, 2 do
+-- halls of stone: the whole roof, in four falls, and one third of the room stays clear each time: the
+-- middle first (nobody is far from it), a side, the middle, the other side
+L.last_roof = { say = "The roof is coming down! Run to the clear third!", pose = "slam", secs = 5.4, run = function(c: any)
+	local order = if c.R() < 0.5 then { 2, 1, 2, 3 } else { 2, 3, 2, 1 }
+	for wave = 0, 3 do
 		for third = 1, 3 do
 			if third ~= order[wave + 1] then
 				local w = c.half.X * 2 / 3
-				c.mark("line", V(c.center.X - c.half.X + w * (third - 0.5), c.here.Y, c.center.Z - c.half.Z - 4), { dir = V(0, 0, 1), length = c.half.Z * 2 + 8, width = w }, 1.6 + wave * 1.4, 1.6)
+				c.mark("line", V(c.center.X - c.half.X + w * (third - 0.5), c.here.Y, c.center.Z - c.half.Z - 4), { dir = V(0, 0, 1), length = c.half.Z * 2 + 8, width = w }, 2.1 + wave * 1.1, 1.6)
 			end
 		end
 	end
@@ -362,9 +363,9 @@ end }
 -- the dead: hands come up after everybody, faster and faster; then the grave shuts
 L.last_grave = { say = "Don't stand still! The ground wants you!", pose = "slam", secs = 4.8, run = function(c: any)
 	for k = 0, 6 do
-		c.later(k * 0.5, function(n: any)
+		c.later(k * 0.55, function(n: any)
 			for _, p in n.everyone do
-				n.mark("circle", p, { radius = 8 + k * 0.4 }, 1, 1.1)
+				n.mark("circle", p, { radius = 7.5 + k * 0.25 }, 1, 1.1)
 			end
 		end)
 	end

@@ -6744,7 +6744,7 @@ function Dungeon.install(L: any)
 				-- (nothing new for a while, between two phases: a WEAK POINT shows, five seconds)
 				boss.newsAt = if boss.newsAt and boss.newsPhase == boss.phase then boss.newsAt else now
 				boss.newsPhase = boss.phase
-				if BossGames and inst.raid and not inst.maiden and not boss.mid and not inst.game and not inst.gameAt and now - boss.newsAt >= (inst.newsEvery or Dungeon.TUNING.NEWS_EVERY)
+				if BossGames and inst.raid and not inst.maiden and not boss.mid and not D.rules.last(inst) and not inst.game and not inst.gameAt and now - boss.newsAt >= (inst.newsEvery or Dungeon.TUNING.NEWS_EVERY)
 					and (m.busyUntil or 0) <= now and not m.gameShield and now >= (boss.open or 0) then
 					startGame(inst, room, boss, boss.phase, now, true)
 				end

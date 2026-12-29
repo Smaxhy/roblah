@@ -20,6 +20,7 @@
 		BossRules.add("ms_weigher", {
 			always = true,                        at any rank and difficulty (else: as every boss)
 			learns = true,                        false: it never learns
+			big = true,                           the big attacks and the last rage too, in a story's Gate
 			own = { say = "…", ask = "…",         a rule by name ({ rule = "after", say = … }), or its own:
 				phase = 2 | { 1, 2 } | "all",     the stage or stages it is for
 				start = function(c) end,          (c: below; c.data is a table of this rule's own)
@@ -115,7 +116,8 @@ function BossRules.install(H: any): any
 		return if inst.rank >= 6 then "S" elseif inst.rank == 5 then "A" else nil, hard
 	end
 	function BR.big(inst: any): boolean
-		return inst.storyDef ~= nil and BR.level(inst) == "S"
+		local r = inst.boss and inst.boss.rules
+		return r ~= nil and r.big == true or inst.storyDef ~= nil and BR.level(inst) == "S"
 	end
 
 	-- ── places and marks ──
@@ -520,7 +522,9 @@ function BossRules.install(H: any): any
 		local all = level == "S" or hard
 		local r: any = { level = level, hard = hard, seen = setmetatable({}, { __mode = "k" }), openUntil = 0, shut = T.SHUT, paid = 1 }
 		r.learns = all and row.learns ~= false
-		if row.own and not inst.storyDef and (level == "S" or row.a) then
+		r.big = own ~= nil and own.big == true
+		-- (a trial's keeper has guards already: only a boss that brings its own rule has one in a story's Gate)
+		if row.own and (not inst.storyDef or own ~= nil and own.own ~= nil) and (level == "S" or row.a) then
 			r.own = row.own
 			if not all then
 				r.shut, r.paid = T.SOFT, T.PAID
@@ -558,7 +562,7 @@ function BossRules.install(H: any): any
 				stepOwn(inst, room, boss, now, dt)
 			end
 		end
-		if r.last and not r.lastAt and not inst.game and (boss.m.inertUntil or 0) <= now and H.hpOf(boss.m) <= (boss.maxHp or 1) * T.LAST then
+		if r.last and not r.lastAt and not inst.game and not inst.gameAt and (boss.m.inertUntil or 0) <= now and H.hpOf(boss.m) <= (boss.maxHp or 1) * T.LAST then
 			lastTenth(inst, room, boss, now)
 		end
 	end
@@ -601,6 +605,11 @@ function BossRules.install(H: any): any
 			warn("[BossRules] " .. tostring(r.moveId) .. " of " .. tostring(boss.name) .. ": " .. tostring(err))
 		end
 		return (what.secs or 2) * k
+	end
+	-- (its last tenth is going on: no boss moment starts in the middle of it)
+	function BR.last(inst: any): boolean
+		local r = inst.boss and inst.boss.rules
+		return r ~= nil and r.lastAt ~= nil and not r.lastDone
 	end
 	function BR.objective(inst: any): string?
 		local boss = inst.boss
