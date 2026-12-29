@@ -2388,10 +2388,12 @@ do
 				local speed0 = h.WalkSpeed
 				St.apply(serverPlayer, "burn", 60)
 				local hp0 = h.Health
+				local low = hp0 -- (a potion's last sip or a mend may come in between: the lowest it got is what the fire took)
 				for _ = 1, 6 do
 					step(1)
+					low = math.min(low, h.Health)
 				end
-				local burnt = hp0 - h.Health
+				local burnt = hp0 - low
 				check(burnt > 5 and ch:GetAttribute("Status") ~= nil, string.format("burning takes Health again every moment for a while (%.0f over a second and a half)", burnt))
 				fakeNow += 5
 				St.step(fakeNow) -- (just the statuses: a fire-casting monster in the room could burn you again)
@@ -3003,7 +3005,7 @@ do
 				target.hum.MaxHealth, target.hum.Health = 1e6, 1e6
 				local ch7 = serverPlayer.Character
 				local light = math.huge
-				for _ = 1, 3 do
+				for _ = 1, 8 do -- (the smallest of eight: three in a row may all be critical)
 					ch7:PivotTo(roblox.CFrame.new(target.model.PrimaryPart.Position + roblox.Vector3.new(0, 0, 2)))
 					fakeNow += 3
 					local was = target.hum.Health
@@ -3012,7 +3014,7 @@ do
 				end
 				target.armor = nil
 				local plain = math.huge
-				for _ = 1, 3 do
+				for _ = 1, 8 do
 					ch7:PivotTo(roblox.CFrame.new(target.model.PrimaryPart.Position + roblox.Vector3.new(0, 0, 2)))
 					fakeNow += 3
 					local was = target.hum.Health
