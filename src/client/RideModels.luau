@@ -325,13 +325,19 @@ local function gait(): any
 	end
 	return Gait
 end
+-- what kind of tail each has (client/TailMotion.KINDS)
+local TAILS = {
+	mount_wolf = "wolf", mount_moonwolf = "wolf", mount_bear = "stub", mount_warbear = "stub", mount_sabre = "stub",
+	mount_stag = "deer", mount_hart = "deer", mount_royal_stag = "deer", mount_dawnhart = "deer",
+	mount_tiger = "cat", mount_panther = "cat", mount_shade = "cat",
+}
 local function beast(r: Ride, dt: number, speed: number, _ahead: number, turn: number)
 	local G = gait()
 	if not G then
 		return
 	end
 	if r.sk == nil then
-		r.sk = G.of(Kit.design(r.design), if Kit.groups then Kit.groups(r.design) else nil) or false
+		r.sk = G.of(Kit.design(r.design), if Kit.groups then Kit.groups(r.design) else nil, TAILS[r.design]) or false
 		r.st = G.new(#r.ch.Name % 7 + 0.37 * (string.byte(r.ch.Name, 1) or 0) % 5)
 		r.set = function(name: string, cf: CFrame)
 			local j = r.joints[name]

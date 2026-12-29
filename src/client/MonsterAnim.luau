@@ -687,6 +687,51 @@ local function layer(pose: { [string]: CFrame }, name: string, cf: CFrame)
 	pose[name] = (pose[name] or IDENT) * cf
 end
 
+-- TAILS (client/TailMotion): each a chain of small springs that follows what the body does
+local TAIL_KIND = {
+	great_cats = "cat", wolves = "wolf", hounds = "wolf", lycans = "wolf", bears = "stub", boars = "stub", woolhorns = "stub",
+	gloomhorns = "deer", centaurs = "wolf", goblins = "wolf", orcs = "wolf", demons = "fiend", vermin = "fiend", scorpions = "sting", shellbacks = "lizard",
+}
+local GAIT_TAIL = { flyer = "fly", spider = "sting", crawler = "sting", hexapod = "sting", hop = "fiend", centaur = "wolf" }
+local Tails: any = nil
+local function tails(r: any, pose: any, dt: number, moving: number, stride: number)
+	if Tails == nil then
+		local ok, m = pcall(function()
+			return require(script.Parent:FindFirstChild("TailMotion") :: any)
+		end)
+		Tails = if ok then m else false
+	end
+	if not Tails then
+		return
+	end
+	local T = r.tail
+	if not T then
+		local names = Tails.pieces(function(n: string): any
+			return r.joints[n]
+		end)
+		T = Tails.new(#names, r.seed % 11, TAIL_KIND[r.family] or GAIT_TAIL[r.gait] or "lizard")
+		T.names, T.s = names, { speed = 0, turn = 0, vy = 0, pitch = 0, stride = 0 }
+		r.tail = T
+	end
+	local cf = r.root.CFrame
+	local look, y = cf.LookVector, cf.Y
+	local yaw = math.atan2(-look.X, -look.Z)
+	local s = T.s
+	if T.yaw and dt > 0 then
+		local d = (yaw - T.yaw + math.pi) % (math.pi * 2) - math.pi
+		local up = y - T.rootY
+		-- (put somewhere else at once: that is no turn and no fall)
+		s.turn = if math.abs(d) < 1.2 then d / dt else 0
+		s.vy = if math.abs(up) < 6 then up / dt else 0
+	end
+	T.yaw, T.rootY = yaw, y
+	s.speed, s.stride = moving, stride
+	Tails.step(T, dt, s)
+	for i, n in T.names do
+		layer(pose, n, Tails.at(T, i))
+	end
+end
+
 -- Fit the silhouette to the animated part. These decorations stay local and stream
 -- out with their wearer. No hitboxes, extra animation tracks or per-frame CFrames.
 local function crestFor(r,style)
@@ -866,8 +911,6 @@ local function animate(r: any, dt: number, t: number)
 		end
 		layer(pose, "ArmR2", rx(-legs * 0.5 + 0.4))
 		layer(pose, "ArmL2", rx(legs * 0.5 + 0.4))
-		layer(pose, "Tail", ry(math.sin(t * 2.4 + r.seed) * 0.32))
-		layer(pose, "Tail2", ry(math.sin(t * 2.4 + r.seed - 0.8) * 0.4))
 		local flap = math.sin(t * 1.4 + r.seed) * 0.08
 		layer(pose, "WingR", rz(0.25 + flap) * ry(0.2))
 		layer(pose, "WingL", rz(-0.25 - flap) * ry(-0.2))
@@ -890,9 +933,6 @@ local function animate(r: any, dt: number, t: number)
 		layer(pose, "Jaw", rx(pant))
 		layer(pose, "Jaw2", rx(pant))
 		layer(pose, "Jaw3", rx(pant))
-		layer(pose, "Tail", ry(math.sin(t * (4 + speed * 0.3)) * 0.45) * rx(-0.15))
-		layer(pose, "Tail2", ry(math.sin(t * (4 + speed * 0.3) - 0.7) * 0.4))
-		layer(pose, "Tail3", ry(math.sin(t * (4 + speed * 0.3) - 1.4) * 0.4))
 		local flap = math.sin(t * 1.3 + r.seed) * 0.1
 		layer(pose, "WingR", rz(0.35 + flap))
 		layer(pose, "WingL", rz(-0.35 - flap))
@@ -919,10 +959,6 @@ local function animate(r: any, dt: number, t: number)
 		layer(pose, "AntR", rx(math.sin(t * 3.1 + r.seed) * 0.2) * rz(math.sin(t * 2.3) * 0.15))
 		layer(pose, "AntL", rx(math.sin(t * 2.7 + r.seed + 1) * 0.2) * rz(-math.sin(t * 2.1) * 0.15))
 		layer(pose, "Head", ry(math.sin(t * 0.9 + r.seed) * 0.15 * (1 - moving)))
-		-- a scorpion's tail sways, poised; a mantis's scythes held folded
-		for k = 1, 6 do
-			layer(pose, if k == 1 then "Tail" else "Tail" .. k, rx(math.sin(t * 1.4 - k * 0.5 + r.seed) * 0.06) * ry(math.sin(t * 1.1 - k * 0.4) * 0.05))
-		end
 		layer(pose, "ArmR", rx(math.sin(t * 1.3 + r.seed) * 0.08))
 		layer(pose, "ArmL", rx(math.sin(t * 1.3 + r.seed + 0.5) * 0.08))
 	elseif gait == "slither" or gait == "serpent" then
@@ -972,9 +1008,6 @@ local function animate(r: any, dt: number, t: number)
 		layer(pose, "Body", pos(0, bob, 0) * rx(0.15 * moving))
 		layer(pose, "Torso", pos(0, bob, 0) * rx(-0.25 * moving))
 		layer(pose, "Head", rx(-0.1 * moving) * ry(math.sin(t * 0.9 + r.seed) * 0.2))
-		layer(pose, "Tail", ry(math.sin(t * 2.2) * 0.25) * rx(math.sin(t * 1.7) * 0.12))
-		layer(pose, "Tail2", ry(math.sin(t * 2.2 - 0.7) * 0.3))
-		layer(pose, "Tail3", ry(math.sin(t * 2.2 - 1.4) * 0.35))
 		layer(pose, "LegR", rx(0.5 + (if r.airborne then -0.6 else 0)))
 		layer(pose, "LegL", rx(0.5 + (if r.airborne then -0.6 else 0)))
 		for k, jt in r.legsR do
@@ -1024,8 +1057,6 @@ local function animate(r: any, dt: number, t: number)
 		layer(pose, "Jaw", rx(math.max(0, math.sin(t * 1.3 + r.seed)) * 0.08))
 		layer(pose, "AntR", rx(math.sin(t * 3) * 0.2))
 		layer(pose, "AntL", rx(math.sin(t * 3.3) * 0.2))
-		layer(pose, "Tail", ry(math.sin(t * 2.4) * 0.3))
-		layer(pose, "Tail2", ry(math.sin(t * 2.4 - 0.8) * 0.4))
 		layer(pose, "WingR", rz(math.sin(t * 14) * 0.4))
 		layer(pose, "WingL", rz(-math.sin(t * 14) * 0.4))
 		-- a mimic's lid: shut while it waits, chattering as it comes
@@ -1050,6 +1081,10 @@ local function animate(r: any, dt: number, t: number)
 		end
 		layer(pose, "Body", pos(0, math.sin(t * 1.4 + r.seed) * 0.1 * s, 0) * rz(math.sin(t * 0.9) * 0.04))
 		layer(pose, "Head", ry(math.sin(t * 0.7 + r.seed) * 0.3) * rx(math.sin(t * 1.1) * 0.08))
+	end
+
+	if j.Tail and gait ~= "swim" then
+		tails(r, pose, dt, moving, p)
 	end
 
 	-- ── an attack (its own move by style) ──

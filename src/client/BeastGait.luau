@@ -17,6 +17,8 @@
 		Gait.of(design) -> its skeleton (or nil: it has no four legs)
 		Gait.step(sk, st, dt, input, set) -> the body's own movement (for whoever sits on it)
 ]]
+local Tail = require((script.Parent :: any):WaitForChild("TailMotion")) :: any
+
 local Gait = {}
 
 local V, sin, cos, pi = Vector3.new, math.sin, math.cos, math.pi
@@ -37,8 +39,8 @@ local function long(y: number, z: number): number
 end
 
 -- ── the skeleton, once a design ──────────────────────────────────────────────
--- (groups: Hunter/MonsterKit.groups(id), its meshes by joint: how long its paws are)
-function Gait.of(design: any, groups: any?): any
+-- (groups: Hunter/MonsterKit.groups(id), its meshes by joint: how long its paws are; tail: a client/TailMotion kind)
+function Gait.of(design: any, groups: any?, tail: string?): any
 	local at = {}
 	for _, j in design.joints do
 		at[j.name] = j.at
@@ -74,6 +76,10 @@ function Gait.of(design: any, groups: any?): any
 			table.insert(sk.legs, l)
 		end
 	end
+	local names = Tail.pieces(function(n: string): any
+		return at[n]
+	end)
+	sk.tail, sk.tailKind = if #names > 0 then names else nil, tail or (if #names > 1 then "cat" else "stub")
 	sk.L = at.LegR1.Y - at.PawR1.Y -- (how long its legs are: every size below is a share of it)
 	return sk
 end
@@ -91,7 +97,7 @@ local function mix(a: number, b: number, k: number): number
 end
 
 function Gait.new(seed: number?): any
-	return { t = (seed or 0) * 7.3, cycle = 0, w = 0, air = 0, give = 0, lean = 0, brake = 0, dig = 0, gallop = 0, trot = 0, seed = seed or 0, posts = 0 }
+	return { t = (seed or 0) * 7.3, cycle = 0, w = 0, air = 0, give = 0, lean = 0, brake = 0, dig = 0, gallop = 0, trot = 0, seed = seed or 0, posts = 0, ts = {} }
 end
 
 -- one leg, bent so that its foot is where it is wanted. py, pz: where the leg hangs; tilt: how far what
@@ -285,13 +291,16 @@ function Gait.step(sk: any, st: any, dt: number, input: any, set: (string, CFram
 		set("Head", CFrame.Angles(-pitch * 0.8, look + bendIn * w, shake))
 	end
 	set("Jaw", CFrame.Angles(-(0.10 * g * w * (0.5 + 0.5 * sin(c)) + 0.03 * (0.5 + 0.5 * breath)), 0, 0))
-	-- (a wave down the tail: each piece a little after the one before it)
-	for i, n in { "Tail", "Tail2", "Tail3" } do
-		if sk.at[n] then
-			local a = i * 0.85
-			local swish = still * (0.22 + 0.16 * math.noise(t * 0.4, 3 + st.seed)) * sin(t * 1.9 - a) + (wa + tr) * w * 0.12 * sin(c - a) - clamp(turn * 0.12, -0.4, 0.4) * w
-			local wave = bound * 0.20 * sin(c - a - 0.6) + tr * live * 0.07 * sin(2 * c - a) + 0.10 * g * w * (if i == 1 then 1 else 0.3) - back * (if i == 1 then 0.7 else 0)
-			set(n, CFrame.Angles(wave + st.air * climb * 0.12, swish, 0))
+	-- (client/TailMotion: it stays behind in a turn, streams out at a run, drops in a leap and whips as it lands)
+	local names = sk.tail
+	if names then
+		if not st.tail then
+			st.tail = Tail.new(#names, st.seed, sk.tailKind)
+		end
+		st.ts.speed, st.ts.turn, st.ts.vy, st.ts.pitch, st.ts.stride = w * (0.35 * wa + 0.65 * tr + g), turn, input.climb or 0, pitch + back, c
+		Tail.step(st.tail, dt, st.ts)
+		for i, n in names do
+			set(n, Tail.at(st.tail, i))
 		end
 	end
 	st.pitch, st.bounce, st.back = pitch, y, back
