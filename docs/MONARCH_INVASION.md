@@ -156,7 +156,7 @@ What you upload has to be allowed for this game (your own, or the group's that o
 - Three moves for each Monarch, taken from its own attacks. They are yours while you hold one of its weapons or wear four pieces of one of its sets. The first needs C-rank, the second B, the third A.
 - One power for each Monarch (`Regalia.GIFT`), in all six of its weapons, in the way of each class: Corrow's Third Toll, Isaura's The Drop Above, Marrowen's What You Sow, Saverne's High Tide. Three ranks, by how far the weapon's first stat has come. It is worth 8 to 19 % of what a Hunter's own blows do, and `Regalia.LID` holds it there, whatever the crowd (`tests/regal_gifts_check`).
 - What you got is shown on the results plate, and only there. Something of the Monarch's own gets a moment: a band stays shut while the numbers run up, a line of light opens in it, and there it is, turning.
-- The collection book has the 24 weapons with the legendary arms, and the 24 sets in a part of their own, "What the Monarchs Left": found with the first piece, and it says how many of the five there are.
+- The collection book has the 24 weapons with the legendary arms, and the 24 sets in a part of their own, "Monarchs' Gear": found with the first piece, and it says how many of the five there are.
 
 ## Cleanup
 

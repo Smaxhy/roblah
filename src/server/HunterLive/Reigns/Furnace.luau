@@ -9,7 +9,7 @@ return function(T: any): any
 	local K: any = { moves = {}, crown = {} }
 	local LIFE, TICKS, PACE, SEES = 9, 14, 6, 45
 	local BIGGEST = 4
-	local FROM_STRING = 0.7
+	local FROM_STRING = 0.85
 	local FLOOR = 0.12
 	local REACH = { 4, 5.5, 7, 9 }
 
@@ -217,7 +217,7 @@ return function(T: any): any
 		c.all(H.along(pos, look, ab.range, ab.width), 0.5, pos)
 		local stop = mp or pos + look * H.clearDistance(pos, look, ab.range)
 		c.say("needle", { at = pos, to = pos + look * ab.range, dir = look })
-		lay(st, stop, { fuel = c.dmg * 0.6 })
+		lay(st, stop, { fuel = c.dmg * 0.7 })
 	end
 	function K.moves.wings(c: any, ab: any, st: any)
 		local here = c.root.Position
@@ -248,8 +248,8 @@ return function(T: any): any
 				local a = i / ab.count * math.pi * 2
 				local p = at + V(math.cos(a), 0, math.sin(a)) * math.min(ab.radius * 0.55, 13)
 				c.say("ember", { at = p, k = i })
-				c.all(H.monstersIn(p, 6), 0.12, p, true)
-				lay(st, p, { fuel = c.dmg * 0.25 })
+				c.all(H.monstersIn(p, 6), 0.17, p, true)
+				lay(st, p, { fuel = c.dmg * 0.34 })
 			end)
 		end
 	end
