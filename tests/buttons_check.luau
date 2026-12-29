@@ -369,6 +369,33 @@ local function drive()
 	setEnabled(true)
 	h.wait(0.1)
 	check(h.realOf[btn]:GetAttribute("Disabled") == nil, "enabled again")
+	-- one that is off from the start looks off (it was as bright as one you can press)
+	do
+		local function faceOf(b: any): any
+			for _, f in h.realOf[b]:GetDescendants() do
+				if f:GetAttribute("Face") then
+					return f.BackgroundColor3
+				end
+			end
+			return nil
+		end
+		local on = Kit.button({ text = "Buy", style = "primary", size = UDim2.fromOffset(200, 44), parent = frame })
+		local off = Kit.button({ text = "Buy", style = "primary", enabled = false, size = UDim2.fromOffset(200, 44), parent = frame })
+		h.wait(0.2)
+		local a, b = faceOf(on), faceOf(off)
+		check(a ~= nil and b ~= nil, "a main button has its plate")
+		check(a and b and b.B < a.B - 0.1, "a main button that is off from the start is dim")
+		on:Destroy()
+		off:Destroy()
+		-- the X: on a plate of its own, a thumb's size on a phone, and it lights without moving
+		local x = Kit.closeButton(frame, function() end)
+		h.wait(0.1)
+		local ground = h.realOf[x]:FindFirstChild("Ground")
+		check(ground ~= nil and ground.BackgroundTransparency < 0.6, "the X stands on a plate, whatever is behind it")
+		check(x.AbsoluteSize.Y >= (if TOUCH then 44 else 40), "the X is " .. x.AbsoluteSize.Y .. " px to press")
+		x:Destroy()
+		h.wait(0.1)
+	end
 	-- loading: a spinner, and presses wait
 	local loopsNow = Motion.loopCount()
 	setLoading(true)
