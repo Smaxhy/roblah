@@ -351,12 +351,14 @@ end
 
 local function setTele(m: any, attr: string?, id: string?)
 	if attr then
-		m.model:SetAttribute(attr, id)
+		pcall(m.model.SetAttribute, m.model, attr, id) -- (a hall is put away with whoever was still in the middle of something)
 	end
 end
 local function done(m: any, sp: any)
 	setTele(m, sp.tele, nil)
-	m.model:SetAttribute("Special", (m.model:GetAttribute("Special") or 0) + 1)
+	pcall(function()
+		m.model:SetAttribute("Special", (m.model:GetAttribute("Special") or 0) + 1)
+	end)
 end
 
 local function fx(ctx: any, data: any)
