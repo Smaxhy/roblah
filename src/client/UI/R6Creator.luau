@@ -857,7 +857,13 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			corner(b, 8)
 			stroke(b, if on then ACCENT else C.stroke, if on then 0 else 0.6, 1)
 			if shut then
-				make("TextLabel", { Name = "Why", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -6, 1, -5), Size = UDim2.new(1, -PIC - 18, 0, 13), BackgroundTransparency = 1, Text = "LOCKED · " .. Unlocks.short(Unlocks.accRule(a.id)), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = GOLDISH, FontFace = F.uiBold, TextSize = 12, ZIndex = 2 }, b)
+				-- (the lock, then what opens it: the word "locked" left no room for the price)
+				local lockIcon = make("Frame", { Name = "Lock", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, PIC + 13, 1, -8), Size = UDim2.fromOffset(9, 7), BackgroundColor3 = GOLDISH, BorderSizePixel = 0, ZIndex = 2 }, b)
+				corner(lockIcon, 2)
+				local shackle = make("Frame", { Name = "Shackle", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, 1), Size = UDim2.fromOffset(5, 5), BackgroundTransparency = 1, ZIndex = 2 }, lockIcon)
+				corner(shackle, 100)
+				stroke(shackle, GOLDISH, 0, 1.5)
+				make("TextLabel", { Name = "Why", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -4, 1, -5), Size = UDim2.new(1, -PIC - 30, 0, 13), BackgroundTransparency = 1, Text = Unlocks.short(Unlocks.accRule(a.id)), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = GOLDISH, FontFace = F.uiBold, TextSize = 12, ZIndex = 2 }, b)
 			end
 			local badge = make("TextLabel", { Name = "Grade", ZIndex = 4, Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(20, 20), BackgroundColor3 = rankColor(a.grade):Lerp(Color3.new(0, 0, 0), 0.45), Text = a.grade, TextColor3 = rankColor(a.grade):Lerp(Color3.new(1, 1, 1), 0.4), FontFace = F.display, TextSize = 14 }, b)
 			corner(badge, 5)

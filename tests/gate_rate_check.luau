@@ -106,7 +106,9 @@ Rig.run("gate_rate_check", { hunters = hunters, maxSeconds = 60000, natural = tr
 		return
 	end
 	t.check(n * per <= was.gates * 1.8, "a few more Gates than before, not twice as many", n * per)
-	t.check(n * per >= was.gates * 0.9, "and not fewer", n * per)
+	-- (a little fewer is right: since 26 December they stand 560 studs apart, and none breaks on top of
+	-- the hourly Monarch. What counts is the next line: there is always one to walk into)
+	t.check(n * per >= was.gates * 0.8, "and hardly fewer", n * per)
 	-- (with more Hunters, half of them keep moving to the far ends of the city: BEFORE it was 15% of the time)
 	t.check(near / asked >= (if COUNT == 1 then 0.9 else 0.45), "one to walk into, close by", near / asked)
 	t.check(COUNT > 1 or worst <= 120, "never long without one", worst)

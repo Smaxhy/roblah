@@ -209,12 +209,23 @@ function Plays.install(H: any): any
 			table.insert(live, e)
 			return e
 		end
-		-- the key pressed again within `seconds`. fn(aim) returning true keeps waiting for another
-		function c.again(seconds: number, word: string, fn: any)
+		-- the key pressed again within `seconds`. fn(aim) returning true keeps waiting for another.
+		-- from: not before this long (a key tapped twice in a hurry mustn't end a move that has only
+		-- begun: such a press is swallowed, and the word on the key comes when it counts)
+		function c.again(seconds: number, word: string, fn: any, from: number?)
 			local w = waiting[c.player] or {}
 			waiting[c.player] = w
-			w[c.slot] = { untilT = os.clock() + seconds, fn = fn, c = c, word = word }
-			H.tell(c.player, { fx = "again", slot = c.slot, left = seconds, word = word })
+			local e = { untilT = os.clock() + seconds, fn = fn, c = c, word = word, nextAt = from and os.clock() + from }
+			w[c.slot] = e
+			if from then
+				c.after(from, function()
+					if w[c.slot] == e then
+						H.tell(c.player, { fx = "again", slot = c.slot, left = seconds - from, word = word })
+					end
+				end)
+			else
+				H.tell(c.player, { fx = "again", slot = c.slot, left = seconds, word = word })
+			end
 		end
 		function c.stopWaiting()
 			local w = waiting[c.player]
@@ -1264,13 +1275,29 @@ function Plays.install(H: any): any
 		c.say("stand", { at = posts[1], targets = ats, left = ab.duration })
 		local was: any = {}
 		local cuts: any = {}
+		-- (what stays between three posts is bitten once a second, and the closing takes the rest: whoever
+		-- stands still in it all the way has had as much as whoever kept running into the lines)
+		local bites, taken, bite: any = 0, {}, form == "triangle"
 		local lines = if form == "posts" then { { 1, 2 } } else { { 1, 2 }, { 2, 3 }, { 3, 1 } }
 		local mid = Vector3.zero
 		for _, p in posts do
 			mid += p
 		end
 		mid /= #posts
-		c.run(ab.duration, ab.tick, function()
+		c.run(ab.duration, ab.tick, function(left: number)
+			if bite and ab.duration - left >= bites + 0.8 then
+				bites += 1
+				local seen = 0
+				for _, m in H.monstersIn(mid, ab.radius * 0.8) do
+					taken[m] = (taken[m] or 0) + 0.07
+					c.hit(m, 0.07, mid, true)
+					local mp = H.monsterPos(m)
+					seen += 1
+					if mp and seen <= 4 then
+						c.say("cut", { at = mp, k = 0 })
+					end
+				end
+			end
 			for _, m in H.monstersIn(mid, ab.radius and ab.radius * 1.3 or ab.width * 1.5) do
 				local mp = H.monsterPos(m)
 				if mp and (cuts[m] or 0) < 3 then
@@ -1285,6 +1312,7 @@ function Plays.install(H: any): any
 						was[m][key] = s
 						if (crossed or near) and along > -1 and along < (b - a).Magnitude + 1 then
 							cuts[m] = (cuts[m] or 0) + 1
+							taken[m] = (taken[m] or 0) + 0.25
 							c.hit(m, if form == "posts" then 0.4 else 0.25, a, cuts[m] > 1)
 							c.say("cut", { at = mp, k = i })
 							break
@@ -1295,7 +1323,9 @@ function Plays.install(H: any): any
 			return true
 		end, function(ok: boolean)
 			if ok and form == "triangle" then
-				c.all(H.monstersIn(mid, ab.radius * 0.8), 0.5, mid)
+				for _, m in H.monstersIn(mid, ab.radius * 0.8) do
+					c.hit(m, math.max(0.5, 1.05 - (taken[m] or 0)), mid)
+				end
 				c.say("close", { at = mid, radius = ab.radius })
 			end
 			c.say("gone", { at = mid })

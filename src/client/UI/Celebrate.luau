@@ -25,7 +25,7 @@ function Celebrate.banner(_ctx, _layer: Instance?, opts)
 	Notices.send({
 		title = opts.title, text = opts.sub or "", tone = "good", color = opts.color, icon = opts.icon or "misc.star",
 		level = opts.notice or "important", key = "celebrate|" .. tostring(opts.title) .. "|" .. tostring(opts.sub or ""),
-		group = opts.group, hold = opts.hold and math.clamp(opts.hold, 3, 5), sound = opts.sound,
+		group = opts.group, line = opts.line, hold = opts.hold and math.clamp(opts.hold, 3, 5), sound = opts.sound,
 	})
 end
 

@@ -219,7 +219,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 		c.again(ab.duration - 0.2, "FALL", function()
 			fall(1)
 			return false
-		end)
+		end, 1.2)
 	end
 
 	local NOON = 2.6 -- when it stands highest
@@ -343,7 +343,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			end
 			send(T.picked(c, aim, ab.range) or T.nearest(c.root.Position, ab.range), math.floor(t))
 			return false
-		end)
+		end, 1.05)
 	end
 
 	-- ══ grace: nobody under them can be brought down ═════════════════════════

@@ -9,7 +9,8 @@
 		family   a day your family will talk of
 		loss     somebody close is gone
 		wonder   once in a life (every card with `rare = true` is one)
-		crown    the orb, a rank, a Trial, a Monarch
+		rank     the orb, a rank, a Trial
+		crown    a Monarch: how a crown comes, a reign's first and last day
 
 	An id, or a pattern (it begins with ^). About one card in twelve in a life, no more: if every card
 	glows, none does. tests/special_lives_check counts it over a few hundred lives and says when an id
@@ -46,9 +47,12 @@ Matters.list = {
 		"^ws_fam_mourn", "ws_fam_will", "lsk_gone", "ls_cost_mentor", "bn_lost", "pt_memorial", "llh_heir",
 	},
 	wonder = {}, -- (every rare card)
-	crown = {
+	rank = {
 		"^aw_rankday_%u$", "^aw_wake_%u$", "^aw_reawaken_%u$", "^aw_reassess_%u$", "rd_s_recognised", "rd_limit_break",
-		"^bl_trial_%d$", "bl_crown_gate", "sg_nat_06", "^sg_mon_%l+_01$", "^sg_mon_%l+_04$",
+		"^bl_trial_%d$",
+	},
+	crown = {
+		"bl_crown_gate", "sg_nat_06", "^sg_mon_%l+_01$", "^sg_mon_%l+_04$",
 		"^mr_%l+_01$", "^mr_%l+_03$", "^mr_%l+_11$", -- a reign: how it starts, what the orb says, its last day
 	},
 } :: { [string]: { string } }

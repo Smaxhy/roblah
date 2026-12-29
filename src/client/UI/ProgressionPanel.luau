@@ -1816,15 +1816,21 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		-- the moves the next rank opens
 		local classKey = view.classKey
 		if classKey and classKey ~= "none" and rank >= 1 and rank < 6 then
-			local names = {}
+			-- (the ultimates by name, a few of the rest: all of them are on the Moves page)
+			local names, ults = {}, {}
 			for _, ab in Abilities.list do
 				if ab.class == classKey and ab.tier == rank + 1 and ab.unlock == nil then
-					table.insert(names, ab.name .. (if ab.slot == "G" then " (ultimate)" else ""))
+					table.insert(if ab.slot == "G" then ults else names, ab.name)
 				end
 			end
-			if #names > 0 then
-				head("NextHead", "AT " .. (Abilities.TIER_LETTER[rank + 1] or "") .. "-RANK YOU GET")
-				note("Next", table.concat(names, ", ") .. ".", C.text)
+			if #names + #ults > 0 then
+				head("NextHead", string.format("AT %s-RANK  ·  %d NEW MOVES", Abilities.TIER_LETTER[rank + 1] or "", #names + #ults))
+				if #ults > 0 then
+					note("NextUlts", (if #ults == 1 then "Ultimate: " else "Ultimates: ") .. table.concat(ults, ", ") .. ".", C.text)
+				end
+				if #names > 0 then
+					note("Next", table.concat(names, ", ", 1, math.min(6, #names)) .. (if #names > 6 then " and " .. (#names - 6) .. " more." else "."), C.sub)
+				end
 			end
 		end
 		-- the ascendant stars

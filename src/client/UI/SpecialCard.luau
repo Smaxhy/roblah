@@ -38,6 +38,7 @@ SpecialCard.KINDS = {
 	family = { id = "family", word = "FAMILY", tint = "green", mark = "thread.district", sound = "cardFamily" },
 	loss = { id = "loss", word = "FAREWELL", tint = "silver", mark = "tab.light", sound = "cardLoss", quiet = true },
 	wonder = { id = "wonder", word = "ONCE IN A LIFE", tint = "gold", mark = "misc.star", sound = "cardWonder" },
+	rank = { id = "rank", word = "YOUR RANK", tint = "teal", mark = "act.medal", sound = "cardCrown" },
 	crown = { id = "crown", word = "THE CROWN", tint = "violet", mark = "sin.pride", sound = "cardCrown" },
 } :: { [string]: any }
 

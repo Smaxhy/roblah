@@ -1108,7 +1108,7 @@ function App.start()
 			local color = if e.color then Theme.rgb(e.color) else C.accentHi
 			local o: any = nil
 			if c then
-				o = { title = c.title, sub = e.banner or e.text, color = c.color }
+				o = { title = c.title, sub = e.banner or e.text, color = c.color, line = e.banner or e.text }
 			elseif e.kind == "gift" then
 				o = { title = e.title or "Your gift wakes", sub = e.text, color = color }
 			elseif e.kind == "renown" then

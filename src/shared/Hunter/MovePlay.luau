@@ -190,7 +190,7 @@ PLAYS.fence = {
 	def = { duration = 6, tick = 0.3 },
 	forms = {
 		posts = { def = { range = 12, width = 13 }, words = "A line between two posts cuts whoever crosses it." },
-		triangle = { like = "field", ask = "place aim", def = { range = 40, radius = 13 }, words = "Three posts. Leaving cuts them; then it closes." },
+		triangle = { like = "field", ask = "place aim", def = { range = 40, radius = 13 }, words = "Three posts. It bites what stays, cuts what leaves, then closes." },
 	},
 }
 PLAYS.shatter = {
@@ -674,7 +674,7 @@ local SHORT: { [string]: string } = {
 	["facing.blade"] = "Forward a lunge, back a leap, sideways a spin, still a chop.",
 	["facing.shot"] = "Forward a piercing shot, back a blast, sideways three quick ones.",
 	["fence.posts"] = "Two posts and a line between. Whatever crosses is cut.",
-	["fence.triangle"] = "Three posts round the spot. It cuts what leaves, then closes.",
+	["fence.triangle"] = "Three posts. It bites what stays, cuts what leaves, then closes.",
 	["flow.behind"] = "Step behind a foe and cut. Again for the next, three times.",
 	["flow.three"] = "Dash through a foe and dash again, three times. Don't miss.",
 	["focus.blade"] = "Grows with your Focus: a thrust, a cross-cut, a whirl.",

@@ -59,6 +59,7 @@ local FINE = {
 	["Nobody on the roster"] = "the office (not in this game)",
 	["Nobody grown-up"] = "the office (not in this game)",
 	["Nobody is left standing"] = "a fight that is lost",
+	["Nobody is near enough to help you"] = "you are down and alone: what it costs is in the same line",
 	["You haven't awakened"] = "why a key did nothing",
 	["You have no class yet"] = "why a key did nothing",
 	["You have no ceiling"] = "the Leveler",

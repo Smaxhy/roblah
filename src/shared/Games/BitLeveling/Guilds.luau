@@ -2382,7 +2382,7 @@ function G.card(def: any, life: any?, sim: any?): any
 		table.insert(need, LETTERS[def.entry.rank] .. "-rank+")
 	end
 	for stat, n in (def.entry and def.entry.stats) or {} do
-		table.insert(need, string.format("%d %s", n, string.upper(string.sub(stat, 1, 3))))
+		table.insert(need, string.format("%d %s", n, if stat == "willpower" then "MP" else string.upper(string.sub(stat, 1, 3))))
 	end
 	local themes = {}
 	for _, t in def.specialty do
@@ -2413,7 +2413,7 @@ function G.brief(def: any): any
 		table.insert(need, LETTERS[def.entry.rank] .. "-rank+")
 	end
 	for stat, n in (def.entry and def.entry.stats) or {} do
-		table.insert(need, string.format("%d %s", n, string.upper(string.sub(stat, 1, 3))))
+		table.insert(need, string.format("%d %s", n, if stat == "willpower" then "MP" else string.upper(string.sub(stat, 1, 3))))
 	end
 	local themes = {}
 	for _, t in def.specialty do

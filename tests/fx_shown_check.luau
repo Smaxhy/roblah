@@ -137,7 +137,12 @@ for i, ab in h.Abilities.list do
 		fresh()
 	end
 end
-check(played > (if only then 0 else 5), "the moves are played", played)
+local plain = 0
+for _, ab in h.Abilities.list do
+	plain += if not ab.play and ab.shape then 1 else 0
+end
+-- (every move has a play of its own now: tests/play_fx_check and plain_fx_check draw those)
+check(played > (if only then 0 else 5) or plain == 0, if plain == 0 then "no move is left with only a shape" else "the moves are played", played)
 check(#empty == 0, "every one of them draws", table.concat(empty, ", "))
 where = "a blow"
 for _, el in { "physical", "fire", "frost", "lightning", "earth", "holy", "void", "venom", "wind", "water", "life", "mana", "sound" } do

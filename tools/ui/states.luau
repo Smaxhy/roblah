@@ -144,10 +144,15 @@ States.SPECIAL = {
 		title = "The Door That Opened Outward", text = "This Gate has no monsters in it. There is a garden, a table laid for two, and an old Hunter who has been waiting forty years for somebody to win at chess.",
 		choices = { plain(1, "Sit down and play", { up("intelligence", 3) }), plain(2, "Ask how to get out", { up("agility", 1) }), plain(3, "Bow, and leave the garden alone") },
 	},
-	crown = {
-		id = "aw_wake_B", special = "crown", art = "assoc_plaza", thread = "self",
+	rank = {
+		id = "aw_wake_B", special = "rank", art = "assoc_plaza", thread = "self",
 		title = "The Orb Turns Violet", text = "The hall goes quiet. The woman at the desk puts down her pen and looks at you for the first time. B-rank.",
 		choices = { plain(1, "Hold your head up", { up("charisma", 1) }), plain(2, "Look for your family in the crowd", { up("willpower", 2) }) },
+	},
+	crown = {
+		id = "sg_mon_rakan_04", special = "crown", art = "assoc_plaza", thread = "self",
+		title = "It Knows Your Name", text = "The crown is the size of a dinner plate and it has been waiting on a chair. When you come in, it turns to face you.",
+		choices = { plain(1, "Put it on", { up("strength", 3) }), plain(2, "Ask it what it wants", { up("willpower", 2) }) },
 	},
 	gate = {
 		id = "hw_break_C_h", special = "turn", tone = "danger", art = "gate_street",
@@ -1750,11 +1755,20 @@ local STATES = {
 	},
 	{
 		name = "card-crown",
-		note = "The same for THE CROWN, on an awakening: the rank's own badge is the crest.",
+		note = "The same for THE CROWN, on a Monarch's card.",
 		pack = "BitLeveling",
 		after = States.specialOff,
 		run = function(h)
 			States.special(h, "crown")
+		end,
+	},
+	{
+		name = "card-rank",
+		note = "The same for YOUR RANK, on an awakening: the rank's own badge is the crest.",
+		pack = "BitLeveling",
+		after = States.specialOff,
+		run = function(h)
+			States.special(h, "rank")
 		end,
 	},
 	{

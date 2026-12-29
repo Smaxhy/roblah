@@ -240,7 +240,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 		end)
 		c.again(ab.duration - 0.05, "BREAK THE ICE", function()
 			gust()
-		end)
+		end, 1.2)
 	end
 
 	-- ══ icepeak: three avalanches ════════════════════════════════════════════
@@ -259,7 +259,8 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			flung(list, me)
 		end)
 		local function slide(way: Vector3, share: number)
-			local len = math.max(8, H.clearDistance(me, way, r))
+			-- (the first slide carries them off: the next ones have to get there too)
+			local len = math.max(8, H.clearDistance(me, way, r * 2))
 			local gone, seen = 0, {}
 			c.say("slide", { at = me, to = me + way * len, dir = way, width = ab.width, range = len, time = 0.6, k = n })
 			c.run(0.62, 0.1, function()
@@ -299,7 +300,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			if over or n <= 0 then
 				return false
 			end
-			slide(T.facing(c), 0.78 / ab.count)
+			slide(T.facing(c), 1 / ab.count)
 			n -= 1
 			c.show({ pips = n, of = ab.count })
 			if n <= 0 then
@@ -313,7 +314,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			if not over and n > 0 then
 				local m = T.nearest(me, r)
 				local mp = m and H.monsterPos(m)
-				slide(if mp then flat(mp - me) else T.facing(c), 0.36 * n / ab.count)
+				slide(if mp then flat(mp - me) else T.facing(c), 0.6 * n / ab.count)
 				n = 0
 			end
 			c.after(0.3, breaks)
@@ -605,7 +606,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 				local me = c.root.Position
 				local list = H.monstersIn(me, ab.radius)
 				for _, m in list do
-					c.hit(m, 0.26 + 0.12 * math.min(1, (charged[m] or 0) / 4), me + V(0, 20, 0))
+					c.hit(m, 0.34 + 0.12 * math.min(1, (charged[m] or 0) / 4), me + V(0, 20, 0))
 					if small(m) then
 						H.stun(m, 0.9)
 					end
@@ -714,6 +715,8 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 					if big then
 						c.hit(m, 0.38 + 0.26 * math.min(1, big), at)
 						table.insert(hit, m)
+					elseif level(H.monsterPos(m) or at, at) < ab.radius then
+						c.hit(m, 0.2, at) -- (in between the pools: only the steam)
 					end
 				end
 				flung(hit, at)
@@ -755,6 +758,6 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 		end)
 		c.again(ab.duration - 0.05, "BOIL OVER", function()
 			boil()
-		end)
+		end, 1.4)
 	end
 end

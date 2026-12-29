@@ -119,7 +119,7 @@ function Collection.sections(pack: any): { any }
 				})
 			end
 		end
-		table.insert(out, { id = "regalia", name = "What the Monarchs Left", entries = sets })
+		table.insert(out, { id = "regalia", name = "Monarchs' Gear", entries = sets })
 	end
 	local wear = {}
 	local wids = {}

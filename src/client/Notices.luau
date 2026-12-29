@@ -344,9 +344,10 @@ function Notices.send(n: any): string
 	if n.group and not n.asks then
 		for _, w in queue do
 			if w.n.group == n.group and not w.n.asks then
-				w.n.lines = w.n.lines or { w.n.title or w.n.text }
-				table.insert(w.n.lines, n.title or n.text)
-				local most = math.min(3, #w.n.lines)
+				-- (line: what stands for it there, when its title says only what sort of thing it is)
+				w.n.lines = w.n.lines or { w.n.line or w.n.title or w.n.text }
+				table.insert(w.n.lines, n.line or n.title or n.text)
+				local most = math.min(if string.len(w.n.lines[1]) + string.len(w.n.lines[2]) > 60 then 2 else 3, #w.n.lines)
 				w.n.title = n.group
 				w.n.text = table.concat(w.n.lines, "  ·  ", 1, most) .. (if #w.n.lines > most then string.format("  ·  %d more", #w.n.lines - most) else "")
 				Notices.stats.merged += 1

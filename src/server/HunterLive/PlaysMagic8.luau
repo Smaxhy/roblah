@@ -458,7 +458,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 		end)
 		c.again(time + 0.1, "NOW", function()
 			meet(t > time - 0.3)
-		end)
+		end, time * 0.65) -- (before that they are too far apart to touch anybody)
 	end
 
 	-- ══ bellows ══════════════════════════════════════════════════════════════

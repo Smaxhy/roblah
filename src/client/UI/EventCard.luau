@@ -946,7 +946,8 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	-- band; following one color down the feed is following one story.
 	local thread = nil
 	if not pending.band and pending.thread then
-		thread = Feed.thread(pending.thread)
+		-- (Rank Day is written down years before: it isn't something "from before", it is you)
+		thread = Feed.thread(if pending.special == "rank" then "self" else pending.thread)
 		tone = { band = thread.color:Lerp(Color3.new(0, 0, 0), 0.5), label = thread.label, stamp = tone.stamp }
 	end
 	if pending.story then

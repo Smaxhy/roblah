@@ -27,8 +27,8 @@ local function check(ok: any, what: string)
 		print("  FAIL  " .. what)
 	end
 end
-local WORDS = { story = "YOUR STORY", turn = "TURNING POINT", family = "FAMILY", loss = "FAREWELL", wonder = "ONCE IN A LIFE", crown = "THE CROWN", gate = "TURNING POINT" }
-local SOUNDS = { story = "cardStory", turn = "cardTurn", family = "cardFamily", loss = "cardLoss", wonder = "cardWonder", crown = "cardCrown", gate = "cardTurn" }
+local WORDS = { story = "YOUR STORY", turn = "TURNING POINT", family = "FAMILY", loss = "FAREWELL", wonder = "ONCE IN A LIFE", crown = "THE CROWN", rank = "YOUR RANK", gate = "TURNING POINT" }
+local SOUNDS = { story = "cardStory", turn = "cardTurn", family = "cardFamily", loss = "cardLoss", wonder = "cardWonder", crown = "cardCrown", rank = "cardCrown", gate = "cardTurn" }
 
 local function under(root: any, name: string): any
 	for _, d in root:GetDescendants() do

@@ -57,7 +57,8 @@ check(#twice == 0, "no card is two kinds" .. (if #twice > 0 then ": " .. table.c
 
 -- ── 2. the ones that must be ──
 local MUST = {
-	crown = { "aw_rankday_E", "aw_rankday_S", "aw_wake_C", "aw_reawaken_A", "aw_reassess_B", "bl_trial_1", "sg_mon_rakan_04" },
+	rank = { "aw_rankday_E", "aw_rankday_S", "aw_wake_C", "aw_reawaken_A", "aw_reassess_B", "bl_trial_1" },
+	crown = { "bl_crown_gate", "sg_mon_rakan_04" },
 	turn = { "hc_01_raid", "llt_50_hunt", "ls_cost_two" },
 	story = { "ls_promise_1", "ls_night_c_photo", "ls_last", "ms_bus_7" },
 	loss = { "ws_fam_mourn", "ws_fam_mourn_3", "ls_cost_mentor", "lsk_gone" },
@@ -101,7 +102,7 @@ for i = 1, N do
 	early += if young then 1 else 0
 end
 local words = {}
-for _, kind in { "story", "turn", "family", "loss", "wonder", "crown" } do
+for _, kind in { "story", "turn", "family", "loss", "wonder", "rank", "crown" } do
 	table.insert(words, string.format("%s %.1f", kind, (by[kind] or 0) / N))
 end
 local one = total / math.max(1, special)

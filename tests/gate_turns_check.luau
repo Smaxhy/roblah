@@ -685,10 +685,13 @@ local function driver()
 				dull += free
 				runs[k] = table.concat(inst.turns or {}, "+")
 				chosen += #(inst.turns or {})
+				local rides = 0
 				for _, room in inst.rooms do -- (a hall that is a ride has the whole of itself going on)
-					chosen += if room.event == "ride" then 1 else 0
+					rides += if room.event == "ride" then 1 else 0
 				end
-				thin += if #(inst.turns or {}) == 0 then 1 else 0
+				chosen += rides
+				-- (a short Gate whose halls are the goal's, a ride and a guardian's has none left to give one to)
+				thin += if #(inst.turns or {}) == 0 and rides == 0 then 1 else 0
 				D.abandon(inst)
 				session.profile.Data.life.battle = nil
 				wait(0.3)

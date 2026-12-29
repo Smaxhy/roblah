@@ -1359,6 +1359,6 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 		end)
 		c.again(ab.duration - 0.05, "BLOW IT OUT", function()
 			blast(true)
-		end)
+		end, 1)
 	end
 end
