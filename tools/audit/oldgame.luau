@@ -59,6 +59,11 @@ Audit.isOld = isOld
 -- BitLeveling session's). `check` names the pack check (part 2) that proves it.
 Audit.ALLOW = {
 	{
+		file = "src/server/AuctionHouse/init.luau",
+		match = 'script:WaitForChild%("City"%)',
+		why = "AuctionHouse/City.luau is the auction house's place in this game's own city, not the City pack",
+	},
+	{
 		file = "src/shared/Pack.luau",
 		match = 'FindFirstChild%("City"%)',
 		why = "the fallback when Config.pack names no game in the build; BitLeveling is in it (check: pack_is_bitleveling)",
@@ -317,6 +322,7 @@ end
 -- where ids may live, and where they come from
 Audit.ASSET_SOURCES = {
 	["src/shared/Config.luau"] = "sounds: Roblox's own uploads [R]/[RP], Pro Sound Effects [PSE], the client's engine files [ENG]; music: APM (Roblox's music library). tools/sfx/verify_ids.py checks them on the Creator Store",
+	["src/shared/Hunter/Invasion/Hooks.luau"] = "none: the owner's own ids go here; the one there is the example in its comment",
 	["src/shared/Hunter/Score.luau"] = "music: every track with its name, its library and why it plays (docs/MUSIC.md)",
 	["src/client/WorldSfx.luau"] = "each id with its Creator Store name and library (PSE, Roblox); tools/sfx/verify_ids.py",
 	["src/client/Sfx.luau"] = "the classic sounds Roblox itself uploaded from the client's content/sounds (swordslash.wav...)",
