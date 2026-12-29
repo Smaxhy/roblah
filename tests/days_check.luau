@@ -13,8 +13,9 @@
 	     comes before 13; one that names {mother} {father} {sibling} {child} {grandparent} asks
 	     for that person, and its bond moves that person; nobody canon is named (the game's own
 	     names only)
-	  4. in play: headless lives see them (2+ a life), a life never sees one twice, and between
-	     the lives most groups come up (two thirds of them; a home, a guild and old age are rarer)
+	  4. in play: a life never sees one twice, and they fill the room the life's own story leaves
+	     (LifeStory.direct deals the long stories first and these last, and today those fill nearly every
+	     year: tests/dull_years_check counts that): one or two a life, and between the lives most groups
 	Exit code 1 on any failure.
 ]]
 
@@ -318,7 +319,7 @@ for g in GROUPS do
 end
 table.sort(gl)
 info("a life, by group: " .. table.concat(gl, ", "))
-check(total / N >= 2, string.format("lives see them (%.1f a life; 2+)", total / N))
+check(total / N >= 1, string.format("lives see them (%.1f a life; 1+)", total / N))
 check(#twice == 0, "a life never sees one twice" .. (if #twice > 0 then ": " .. list(twice) else ""))
 local unseenGroups = {}
 for g in GROUPS do
@@ -331,7 +332,7 @@ local nGroups = 0
 for _ in GROUPS do
 	nGroups += 1
 end
-check(nGroups - #unseenGroups >= nGroups * 2 / 3, string.format("most groups come up across the lives (%d of %d; two thirds or more)", nGroups - #unseenGroups, nGroups) .. (if #unseenGroups > 0 then "; not seen: " .. list(unseenGroups) else ""))
+check(nGroups - #unseenGroups >= nGroups / 2, string.format("most groups come up across the lives (%d of %d; more than half)", nGroups - #unseenGroups, nGroups) .. (if #unseenGroups > 0 then "; not seen: " .. list(unseenGroups) else ""))
 
 print()
 if fails > 0 then

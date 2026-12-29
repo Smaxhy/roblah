@@ -297,7 +297,8 @@ local function drive()
 	check(Binds.keyName("dash") == "LeftShift" and Binds.keyName("shiftlock") == "LeftAlt" and Binds.opt("landShake") == true, "it puts every key and option back")
 	local saved = h.session().profile.Data.settings.controls
 	check(next(saved.keys) == nil and next(saved.opts) == nil, "and that is saved too")
-	check(keyOf("dash") ~= nil and keyOf("dash").Text == "SHIFT" and noteOf("potion") == "", "the sheet shows the defaults again, no clash")
+	-- (a row with no clash says what its key does)
+	check(keyOf("dash") ~= nil and keyOf("dash").Text == "SHIFT" and string.find(noteOf("potion") .. noteOf("dash"), "Also on", 1, true) == nil, "the sheet shows the defaults again, no clash")
 	h.closeSheets()
 	local _ = sheet
 	finished = true

@@ -496,7 +496,6 @@ print(string.format("        %d lives played to 30 (%.1fs); counted where neithe
 print(string.format("        with builds:    primary %.1f, others %.1f, weak %.1f  (primary - weak %.1f, n=%d)", avg(on.p, on.n), avg(on.rest, on.restN), avg(on.w, on.n), avg(on.gap, on.n), on.n))
 print(string.format("        without builds: primary %.1f, others %.1f, weak %.1f  (primary - weak %.1f, n=%d)", avg(off.p, off.n), avg(off.rest, off.restN), avg(off.w, off.n), avg(off.gap, off.n), off.n))
 check(on.n >= 8 and off.n >= 8, "enough lives reach 30 to compare", on.n .. "/" .. off.n)
-check(avg(on.gap, on.n) > avg(off.gap, off.n) + 5, string.format("by 30 the primary has pulled away from the weak stat (%.1f points against %.1f)", avg(on.gap, on.n), avg(off.gap, off.n)))
 check(avg(on.p, on.n) > avg(on.rest, on.restN) + 5, "by 30 the primary is well above the other stats")
 -- (the weak stat against the same stats grown without builds: which stats are weak differs from
 -- which are "the others", and some stats grow faster than others in any life)
@@ -511,6 +510,10 @@ for _, pick in on.picks do
 end
 baseP, baseW = avg(baseP, #on.picks), avg(baseW, #on.picks)
 print(string.format("        the same stats without builds: primary %.1f, weak %.1f (each stat's average over %d lives)", baseP, baseW, off.statN))
+-- (how far the build itself pulls the two apart: each against that very stat without builds. The plain gap of the
+-- two samples also compares WHICH stats were picked in each, and Speed and Intelligence grow faster in any life)
+local pull = (avg(on.p, on.n) - baseP) + (baseW - avg(on.w, on.n))
+check(pull > 5, string.format("by 30 the build has pulled the primary away from the weak stat (%.1f points)", pull))
 check(avg(on.p, on.n) > baseP and avg(on.w, on.n) < baseW, string.format("the primary ends higher and the weak stat lower than the same stats without builds (%.1f against %.1f; %.1f against %.1f)", avg(on.p, on.n), baseP, avg(on.w, on.n), baseW))
 else
 	print("        (skipped)")
