@@ -116,6 +116,18 @@ if ACT[SCENE] then
 	double = DB.build({ theme = ACT[SCENE], rank = 6, seed = 3, origin = V(0, 0, 0), parent = place, stages = { { kind = "halls", shape = "halls_s" }, { kind = "boss", boss = id } } })
 end
 local layout = if double then double elseif WORLD or STREET then street() else DB.build({ theme = DB.themeFor({ boss = id }), rank = scene.rank, seed = 3, origin = V(0, 0, 0), parent = place, stages = { { kind = "halls" }, { kind = "boss", boss = id } } })
+-- (a white world gives its light back: its lamps as the client turns them down, client/DungeonMood)
+do
+	local theme = ACT[SCENE] or DB.themeFor({ boss = id })
+	if string.sub(theme or "", 1, 3) == "kw_" then
+		local mood = Loader.require(env.shared.Hunter.WorldMoods).dungeon(theme)
+		for _, l in place:GetDescendants() do
+			if l:IsA("PointLight") or l:IsA("SpotLight") then
+				l.Brightness, l.Range = math.min(l.Brightness * mood.lamp, mood.lampMost), math.min(l.Range, mood.lampRange)
+			end
+		end
+	end
+end
 local room = layout.rooms[if ACT[SCENE] then 1 else 2]
 local mood = env.lighting
 mood.ClockTime, mood.Brightness, mood.Ambient, mood.OutdoorAmbient = 0, 1, roblox.Color3.fromRGB(70, 72, 92), roblox.Color3.fromRGB(60, 62, 80)

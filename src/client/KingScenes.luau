@@ -320,6 +320,15 @@ local function rope(ink: any, life: number, from: (number) -> (Vector3, Vector3,
 		end
 	end)
 end
+-- (a white room gives every light back: a scene in it is graded down, so that its stone and its brass can be read)
+local function dimmed(C: any, by: number)
+	local prev = C.P.grade
+	C.P.grade = function(t: number)
+		local g = table.clone(if prev then prev(t) else {})
+		g.bri = math.min((g.bri or 0) - by, 0.02)
+		return g
+	end
+end
 local function also(C: any, f: (number, number) -> ())
 	local prev = C.each
 	C.each = function(t: number, dt: number)
@@ -343,9 +352,9 @@ function KingScenes.stagings(S: any, help: any)
 		C:pose(0, 0.01, { Head = rx(-30), Torso = rx(0) })
 		C:still(0, 3)
 		-- 1. nobody: a white room, and a line hanging into the middle of it
-		C:shot(1.35, C:out(1.7, 0.4, 0.06), C:out(1.35, 0.26, 0.08), C:p(0, 0, 0.55), C:p(0, 0, 0.34), { ease = "inOut", fov = { 52, 46 }, roll = { 3, 0 } })
+		C:shot(1.35, C:out(1.6, 0.4, 0.2), C:out(1.3, 0.26, 0.2), C:p(0, 0, 0.55), C:p(0, 0, 0.34), { ease = "inOut", fov = { 52, 46 }, roll = { 3, 0 } })
 		-- 2. it gets taut. Straight down
-		C:shot(1.15, C:out(0.95, -0.3, 0.05), C:out(1.2, -0.22, 0.1), C:p(0, 0, 0.5), C:p(0, 0, 0.5), { ease = "outExpo", fov = { 70, 60 }, roll = { -6, 0 } })
+		C:shot(1.15, C:out(0.9, -0.3, 0.14), C:out(1.1, -0.22, 0.18), C:p(0, 0, 0.5), C:p(0, 0, 0.5), { ease = "outExpo", fov = { 70, 60 }, roll = { -6, 0 } })
 		-- 3. one eye
 		C:frame(1.9, { what = "face", yaw = 14, up = -0.14, fill = 0.42 }, { what = "face", up = -0.05, fill = 0.84 }, { ease = "smooth", fov = { 46, 34 } })
 		C:pose(FALL, FALL + 0.12, { Torso = rx(-9), Head = rx(-26), ArmR = rx(-10) * rz(26), ArmL = rx(-10) * rz(-26) }, "out")
@@ -435,6 +444,7 @@ function KingScenes.phases(W: any, help: any)
 				end)
 			end
 		end)
+		dimmed(C, 0.1)
 	end
 	-- THE LAST TENTH: something in it gives. It has never leaned before
 	W.swings = function(C)
@@ -570,8 +580,13 @@ function KingScenes.falls(D: any)
 			end)
 		end
 		local T2 = t + 0.92
+		local down = false
 		also(C, function(now: number, dt: number)
 			ink.step(dt)
+			if not down then
+				down = true
+				dimmed(C, 0.06) -- (the scene has its own grade by now)
+			end
 			local q = now - T2
 			if q > 0 then
 				local k = 1 - (1 - clamp01(q / 0.45)) ^ 3
@@ -588,7 +603,7 @@ function KingScenes.falls(D: any)
 		end)
 		C:at(T2, function()
 			C:sound("holy.chime", C:p(0, 0, 0.2))
-			C:lamp(C.foot + UP * (H * 0.3) + C.front * (H * 0.12), hue[1]:Lerp(WHITE, 0.4), H * 0.9, 1.6)
+			C:lamp(C.foot + UP * (H * 0.3) + C.front * (H * 0.12), hue[1]:Lerp(WHITE, 0.3), H * 0.7, 0.4)
 			C:fx("ring", C.foot + UP * 0.2, H * 0.5)
 			if Look then
 				ink.say(function()
