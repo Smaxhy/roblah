@@ -151,7 +151,7 @@ which they are is a throw, so no story comes again in a player's next three live
   a little less in there. An E or D rank hears another version of one beat, an A or S rank a third
   (`lo`, `hi`), and in one beat of each story your class has an answer nobody else has (`class`).
 
-## The Night Carnival (`Carnival.luau`, `CarnivalData_1..3.luau`, `tests/carnival_check`)
+## The Night Carnival (`Carnival.luau`, `CarnivalData_1..3.luau`, `tests/carnival_story_check`)
 
 One life in four has another long story instead of the main ones: a fair nobody asked for comes to an
 empty lot when you are six, and grown-ups come home from it unable to say no. About 47 of its 60 cards

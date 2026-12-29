@@ -5,7 +5,7 @@
 	   life; what a later answer needs can be earned; every Gate, boss, place and job is real; it reads
 	   short; a way without a fight in every Gate
 	2. FROM THE CITY AND FROM THE YEAR BUTTON: the same cards, the same answers, the same end
-	3. WHOLE LIVES: everybody gets their stories, a civilian never has to fight, a beat a year at most,
+	3. WHOLE LIVES: everybody gets their stories (or the Night Carnival, to its end), a civilian never has to fight, a beat a year at most,
 	   a knot and two or three others in a long life, never one of the last three lives' again
 	5. WHAT YOU DID, AND WHO YOU ARE: an answer comes back later in words, with your age, and in the
 	   Gate; a rank hears another story; a class has a way of its own; three answers at most
@@ -400,7 +400,11 @@ do
 				got[d.id] = true
 			end
 			table.insert(past, got)
-			if life.age >= 62 and #done < 2 then
+			-- (one life in four has the Night Carnival for its long story instead: that one has to be told to its end)
+			local carnival = pack.carnival and pack.carnival.has(life)
+			if carnival and (#done > 0 or (life.age >= 62 and not life.cv.fin)) then
+				table.insert(none, string.format("%s %d: the Carnival at %s, and %d others, by %d", kind, i, tostring(life.cv.at), #done, life.age))
+			elseif life.age >= 62 and #done < 2 and not carnival then
 				table.insert(none, string.format("%s %d: %d by %d (%s)", kind, i, #done, life.age, serde.encode("json", life.ms)))
 			end
 			print(string.format("        %s %d: to %d, %d told: %s", kind, i, life.age, #done, table.concat((function()

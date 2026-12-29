@@ -1,7 +1,7 @@
 --[[
 	THE NIGHT CARNIVAL (Games/BitLeveling/Carnival*.luau), walked in the real engine: lives are born, age a year
 	at a time, get their other cards too, and answer whatever comes.
-		lune run tests/carnival_check [profiles for the share]
+		lune run tests/carnival_story_check [profiles for the share]
 	1. EVERY ANSWER    lives of every kind (no licence, low rank, high rank) until each card, each answer, each thing
 	                   a card says back, both ends of both fights, all five ends and what becomes of all six people
 	                   have been met; no life that lives long enough is left without an end
@@ -273,9 +273,9 @@ do
 	end
 	local HID = { blank_stub = true, silence = true, kept_minute = true, quiet_bow = true, third_path = true }
 	local GOALS: { any } = {
-		{ "civ" }, { "e" }, { "c" }, { "s" }, { "civ", { "third_path", "free_end" } }, { "b", { "third_path", "desk_end" } },
+		{ "civ" }, { "e" }, { "c" }, { "s" }, { "civ", { "third_path", "free_end", "hook" } }, { "b", { "third_path", "desk_end", "no_row" } },
 		{ "d", { "seat_path", "rail_end" } }, { "civ", { "seat_path", "watch_end" } }, { "a", { "book_path", "rain_end" } }, { "civ", { "book_path", "desk_end" } },
-		{ "d", { "trusted_key", "home_rift" } }, { "c", { "recorded_key", "home_close" } },
+		{ "d", { "trusted_key", "home_rift" } }, { "c", { "recorded_key", "home_close" } }, { "civ", { "third_path", "free_end", "no_row" } },
 	}
 	local kinds = { "civ", "e", "c", "b", "d", "s", "a" }
 	local function missing(): { string }
@@ -667,7 +667,9 @@ do
 		end
 		local door = false
 		for _, d in (life.wy and life.wy.doors) or {} do
-			door = door or d.name == e.door.name
+			-- (a newer door to the very same place takes the older one's: Ways.open. A person's never does)
+			local newer = d.k == e.door.k and d.k ~= "person" and d.id == e.door.id and d.role == e.door.role and d.age >= life.cv.finAt
+			door = door or d.name == e.door.name or newer
 		end
 		if not door then
 			table.insert(bad, at .. ": no door")
@@ -769,5 +771,5 @@ do
 	check(#bad == 0, "in the papers, found as a fate (" .. fates .. " of 5 are what the life is remembered as), and " .. nexts .. " children who meet what was left", first(bad))
 end
 
-print(string.format("carnival_check: %d failed", fails))
+print(string.format("carnival_story_check: %d failed", fails))
 process.exit(if fails == 0 then 0 else 1)
