@@ -69,6 +69,7 @@ Moves.WANT = {
 	-- (these take hold of what they hit: never of the one you are busy with)
 	["dome/keepout"] = { held = 0.7, low = 0.5, moves = true }, maypole = { near = true, crowd = 0.3, moves = true }, ["weakspot/eye"] = { big = 0.4, moves = true },
 	ringed = { near = true, crowd = 0.3, moves = true },
+	["seesaw/slab"] = { crowd = 0.25, moves = true }, ["callback/one"] = { crowd = 0.2, moves = true }, ["windup/turn"] = { crowd = 0.25, moves = true }, ["thread/loop"] = { crowd = 0.25, moves = true },
 	-- (what heals, sings, shines and is called: Hunter/PlaysMagic4 and the packs it joins)
 	["poise/wrap"] = { low = 1, any = true }, ["poise/front"] = { near = true, held = 0.6 }, ["poise/calm"] = { near = true, held = 0.6 }, ["poise/dare"] = { near = true, held = 0.4 },
 	windrun = { low = 0.4, any = true }, lifeline = { low = 0.8, any = true }, pace = { low = 0.6, any = true }, ["mercy/seal"] = { big = 0.3, low = 0.4 }, ["mercy/flash"] = { held = 0.4 }, rewind = { held = 0.5 }, harvest = { near = true, crowd = 0.3 },
