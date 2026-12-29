@@ -266,6 +266,10 @@ Rig.run(h, function()
 				h.press("Part_" .. t[1])
 				h.wait(0.5)
 				check(h.has(t[2]) and h.has("FriendPages"), "the tab opens " .. t[2])
+				-- (a short window hung in the middle of the screen, far under its own tabs)
+				local strip, w = h.find("FriendPages"), h.find(t[2])
+				local gap = if strip and w then (w:FindFirstChild("Window") or w).AbsolutePosition.Y - strip.AbsolutePosition.Y - strip.AbsoluteSize.Y else 999
+				check(gap >= 0 and gap <= 24, "it hangs right under its tabs", gap)
 			end
 			h.require(h.clientRoot.UI.PartySheet).close()
 			h.wait(0.3)

@@ -171,6 +171,10 @@ function FellScreen.show(parent: Instance, d: any?): ScreenGui
 			}, {
 				Kit.corner(8),
 			})
+			if wide then
+				-- (side by side they are one height, whichever has more to say)
+				new("UISizeConstraint", { MinSize = Vector2.new(0, 90), Parent = p })
+			end
 			local edge = Kit.stroke(color, 1, 0.55)
 			edge.Parent = p
 			table.insert(drawn, edge)

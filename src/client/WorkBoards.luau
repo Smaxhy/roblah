@@ -28,6 +28,7 @@ local Players = game:GetService("Players")
 local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
 local Alerts = require(script.Parent:WaitForChild("UI"):WaitForChild("Alerts"))
 local Kit = require(script.Parent:WaitForChild("UI"):WaitForChild("Kit")) :: any
+local Format = require(script.Parent:WaitForChild("UI"):WaitForChild("Format")) :: any
 local C, F = Theme.colors, Theme.fonts
 
 -- (money in words: "12 million won", "1.25 billion won")
@@ -213,7 +214,7 @@ local function counter(): () -> number
 	end
 end
 local function points(e: any): string
-	return string.format("%s %s", tostring(e.pts or 0), if e.pts == 1 then "point" else "points")
+	return string.format("%s %s", Format.number(tonumber(e.pts) or 0), if e.pts == 1 then "point" else "points")
 end
 local function ranking(list: any, at: () -> number, rows: any)
 	for i, e in rows or {} do
@@ -430,7 +431,7 @@ PAGE.CRYSTALS = { field = "workBoard", shape = "tiles", ask = PAGE.JOBS.ask, dra
 	local at = counter()
 	local ch = Players.LocalPlayer.Character
 	local n = tonumber(ch and ch:GetAttribute("Crystals")) or tonumber(v.crystals) or 0
-	Kit.tiles(list, at(), { { "cur.lunacy", tostring(n), if n == 1 then "Forge crystal in your bag" else "Forge crystals in your bag", Theme.tint.blue } }, 1)
+	Kit.tiles(list, at(), { { "cur.lunacy", Format.number(n), if n == 1 then "Forge crystal in your bag" else "Forge crystals in your bag", Theme.tint.blue } }, 1)
 	Kit.section(list, "What they are", at())
 	for i, l in v.crystalHelp or {} do
 		Kit.row({ parent = list, name = "Help_" .. i, order = at(), plain = true, icon = Emblem.make(({ "misc.skull", "cur.ahn", "slot.weapon", "act.key" })[i] or "misc.star", 20, C.sub), title = tostring(l) })

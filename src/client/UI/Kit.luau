@@ -2258,7 +2258,7 @@ function Kit.deals(parent: Instance, order: number, items: { any }, o: any?): (F
 		if p.tag then
 			local tag = Kit.chip(p.tag[1], p.tag[2])
 			tag.Name = "Tag"
-			tag.AnchorPoint, tag.Position, tag.ZIndex = Vector2.new(1, 0), UDim2.new(1, -tagX, 0, ty - 2), z + 1
+			tag.AnchorPoint, tag.Position, tag.ZIndex = Vector2.new(1, 0), UDim2.new(1, -tagX, 0, ty - 4), z + 1
 			tag.Parent = card
 		end
 		if it.bar then

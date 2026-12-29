@@ -585,6 +585,15 @@ local function overlay(h)
 	gui.Parent = h.gui
 	return gui
 end
+-- what a Gate gave (as server/HunterLive/ClearHaul counts it), with a very long name and a big number
+States.HAUL = {
+	money = 12450, crystals = 1284, xpFrom = 4100, xpTo = 9300, items = { "w_frostwall_3" },
+	list = {
+		{ kind = "weapon", id = "w_frostwall_3", name = "Frostwall Pavise of the Last Winter Watch", rank = 4, n = 1 },
+		{ kind = "core", name = "C-rank core", rank = 3, n = 2 },
+		{ kind = "part", name = "Enchant lens", rank = 2, n = 3 },
+	},
+}
 -- a page of HUNTER WORK (client/WorkBoards) with what the server would have said
 function States.work(h, tab: string, answer: any)
 	local WB = h.require(h.clientRoot.WorkBoards)
@@ -6061,7 +6070,7 @@ local STATES = {
 		after = States.workOff,
 		run = function(h)
 			States.work(h, "HUNT", { hunt = { nextIn = 1500 } })
-			h.assert(h.has("Pictures"), "an empty Big Hunt page has no pictures")
+			h.assert(h.has("Later"), "an empty Big Hunt page has no pictures")
 		end,
 	},
 	{
@@ -6085,7 +6094,7 @@ local STATES = {
 		after = States.workOff,
 		run = function(h)
 			States.work(h, "FRIENDS", { friends = {} })
-			h.assert(h.has("Pictures"), "an empty friends page has no pictures")
+			h.assert(h.has("Later"), "an empty friends page has no pictures")
 		end,
 	},
 	{
@@ -6130,6 +6139,33 @@ local STATES = {
 		end,
 	},
 	{
+		name = "gate-got",
+		note = "WHAT YOU GOT (client/UI/GateCard), the one card outside a Gate: the money, the crystals, every thing by its picture.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.require(h.clientRoot.UI.GateCard).draw({ id = "shot", how = "cleared", title = "The Night Carnival under Teheran Station", rank = 4, seconds = 754, kills = 128, haul = States.HAUL }, function() end, {})
+			h.wait(1)
+			h.assert(h.findText("WHAT YOU GOT") ~= nil, "no card outside the Gate")
+		end,
+		after = function(h)
+			local gui = h.realPlayerGui:FindFirstChild("GateCard")
+			if gui then
+				gui:Destroy()
+			end
+		end,
+	},
+	{
+		name = "goals",
+		note = "GOALS: the part of life you are in, your ambitions, your cases, the feats and how close each is.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.closeSheets()
+			h.ui("Goals").open(h.ctx, overlay(h))
+			h.wait(0.6)
+			h.assert(h.has("Sheet"), "Goals didn't open")
+		end,
+	},
+	{
 		name = "guild-houses",
 		note = "HOME AND GUILD at the guild houses: the hall, the lodge, the tower, and the corner shop across the court.",
 		pack = "BitLeveling",
@@ -6147,6 +6183,12 @@ local STATES = {
 		name = "guild-list",
 		note = "HOME AND GUILD, the guilds of this server for a Hunter who has none.",
 		pack = "BitLeveling",
+		after = function(h)
+			local w = h.realPlayerGui:FindFirstChild("Residences", true)
+			if w then
+				w:Destroy()
+			end
+		end,
 		run = function(h)
 			local gui = overlay(h)
 			local L = h.require(h.sharedRoot.Hunter.GuildLogo)
