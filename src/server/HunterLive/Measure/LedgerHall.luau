@@ -15,11 +15,10 @@ return function(K)
 	local BOOKS = { WINE, NIGHT, TAN, MOSS, dark(WINE, 0.25), rgb(134, 92, 60) }
 	local UPRIGHT = CFrame.Angles(0, 0, math.rad(90))
 
-	-- one book, standing in front of the row or lying: its boards, the paper between, two brass bands
+	-- one book, standing in front of the row or against a pillar: its boards, and the paper between
 	local function book(b: any, cf: CFrame, s: number, k: number)
 		b:deco(V3(1.5 * s, 4 * s, 3 * s), cf, BOOKS[k % #BOOKS + 1], M.Fabric, { name = "Book", role = false })
 		b:deco(V3(1.1 * s, 3.7 * s, 0.24 * s), cf * CFrame.new(0, 0, 1.44 * s), PAPER, M.SmoothPlastic, { name = "BookPages", role = false })
-		b:deco(V3(1.6 * s, 0.24 * s, 3.04 * s), cf * CFrame.new(0, 1.1 * s, 0), BRASS, M.Metal, { name = "BookBand", role = false })
 	end
 	-- a tower of shelves: two uprights, a crown, and row over row of spines
 	local W = 45
@@ -146,7 +145,7 @@ return function(K)
 			end,
 		},
 		dress = function(b: any, room: any)
-			b:sides(room, 68, function(base, i)
+			b:sides(room, 72, function(base, i)
 				shelf(b, base, i + room.index * 3, room.H)
 			end)
 			b:ends(room, 66, function(base, i)
@@ -166,7 +165,7 @@ return function(K)
 				end
 				stack(b, room, room:cf(-19, 0, D - 42), 5, 2)
 			end
-			for k = 1, 5 do
+			for k = 1, 4 do
 				local x = ((k * 41 + room.index * 13) % math.floor(R - 24)) - (R - 24) / 2
 				local z = 12 + (k * 57 + room.index * 29) % math.max(20, math.floor(D - 24))
 				b:deco(V3(1.9, 0.06, 2.6), room:cf(x, 0.1 + k * 0.004, z) * CFrame.Angles(0, k * 1.7, 0), PAPER, M.SmoothPlastic, { name = "LoosePage", role = false })

@@ -89,6 +89,13 @@ Rig.run("measure_act2_check", { maxSeconds = 60000, hunters = { { "Kai", 711, 6,
 		return out
 	end
 
+	-- (Hunters who have come this far have all their moves: level 50)
+	local Progression = t.h.require(t.h.sharedRoot.Hunter.Progression)
+	for _, w in t.who do
+		local st = w.session.profile.Data.hlProg or Progression.newState()
+		st.xp = Progression.totalFor(50)
+		w.session.profile.Data.hlProg = st
+	end
 	print("1. who gets it")
 	do
 		if not Debt.LIVE then
@@ -146,14 +153,20 @@ Rig.run("measure_act2_check", { maxSeconds = 60000, hunters = { { "Kai", 711, 6,
 		check(inst ~= nil, "GO IN opens the Gate (" .. tostring(w.card) .. ")")
 		return inst
 	end
-	local function walkOf(w: any): any
-		return HL.walking and HL.walking[w.p] or w.walk
+	local function clerkSaid(n1: number): boolean
+		for k = n1 + 1, #t.h.pushes do
+			local p = t.h.pushes[k].payload
+			for _, x in if type(p) == "table" then p else {} do
+				if type(x) == "string" and string.find(x, "The Clerk has") then
+					return true
+				end
+			end
+		end
+		return false
 	end
-
 	-- a move held, in the hall they are in
 	local function holds(w: any, inst: any, i: number, want: string): any
 		local room = inst.rooms[i]
-		local n0 = #t.h.pushes
 		waitFor(6, function()
 			return inst.measureTold and inst.measureTold[w.p]
 		end)
@@ -161,19 +174,22 @@ Rig.run("measure_act2_check", { maxSeconds = 60000, hunters = { { "Kai", 711, 6,
 		check(slot == want, string.format("hall %d: the Clerk holds a move of yours (%s)", i, want), slot)
 		if slot then
 			local n1 = #t.h.pushes
-			w.call("hwSkill", { slot = slot })
+			t.h.sharedRoot.Remotes.HunterLive.OnServerEvent:Fire(w.p, "skill", { slot = slot })
 			t.wait(0.3)
-			local said = false
-			for k = n1 + 1, #t.h.pushes do
-				local p = t.h.pushes[k].payload
-				said = said or (type(p) == "table" and type(p.denied) == "table" and string.find(tostring(p.denied.text), "Clerk") ~= nil)
-			end
-			t.held = said
+			check(clerkSaid(n1), "its key does nothing, and says who has it")
 		end
-		return slot, room, n0
+		return slot
 	end
 	local function givenBack(w: any, inst: any, slot: string?)
 		check(inst.measureTold == nil or inst.measureTold[w.p] == nil or inst.measureTold[w.p] ~= slot, "and the hall done, it is back", slot)
+		if slot then
+			local n1 = #t.h.pushes
+			t.wait(1)
+			heal(w)
+			t.h.sharedRoot.Remotes.HunterLive.OnServerEvent:Fire(w.p, "skill", { slot = slot })
+			t.wait(0.3)
+			check(not clerkSaid(n1), "and its key works again")
+		end
 	end
 	local function finished(room: any, inst: any, i: number): boolean
 		return room.state == "cleared" or inst.at > i
@@ -309,12 +325,16 @@ Rig.run("measure_act2_check", { maxSeconds = 60000, hunters = { { "Kai", 711, 6,
 		end
 		check(w.life.alive and not inst.done, "standing still in it doesn't end anybody", worst)
 		-- every line it wrote: the gap, and the warning
-		local rows, soon, least = {}, 9, 99
+		local rows, soon, least, last = {}, 9, 99, nil
 		for _, p in sent(n0, w, "telegraph") do
 			if p.shape == "line" and p.source == "hazard" then
+				-- (one line of it is sent as what is left of its gap, and then what is right of it)
 				local z = math.floor(p.at[3] + 0.5)
-				rows[z] = rows[z] or {}
-				table.insert(rows[z], { p.at[1], p.at[1] + p.length })
+				if z ~= last then
+					table.insert(rows, {})
+					last = z
+				end
+				table.insert(rows[#rows], { p.at[1], p.at[1] + p.length })
 				soon = math.min(soon, p.time)
 			end
 		end
