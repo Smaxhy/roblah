@@ -1620,6 +1620,17 @@ function Kit.lit(b: any, o: any?)
 	end)
 end
 
+-- A SIGN ON ITS PLATE: a small square in the sign's own colour with the sign in its middle (rows, the
+-- DO cards). `tint` nil: the game's blue
+Kit.PLATE = 34
+function Kit.signPlate(icon: any, tint: Color3?, z: number): Frame
+	local plate = new("Frame", { Name = "Plate", BackgroundColor3 = C.panelLo:Lerp(tint or C.accentHi, 0.2), BorderSizePixel = 0, Size = UDim2.fromOffset(Kit.PLATE, Kit.PLATE), ZIndex = z }, { new("UICorner", { CornerRadius = Theme.round(8) }) })
+	icon.AnchorPoint, icon.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+	icon.Parent = plate
+	Kit.raise(icon, z + 1)
+	return plate
+end
+
 -- A ROW: an icon (any GuiObject, or a sign's name for UI/Emblem), a title, a line under it, a value at the right end. With
 -- onClick it is a button (hover, press, a chevron when `open` says it leads somewhere).
 function Kit.row(o: any): GuiObject
@@ -1655,13 +1666,22 @@ function Kit.row(o: any): GuiObject
 		-- (a sign by its name, or anything drawn already)
 		local icon = o.icon
 		if type(icon) == "string" then
-			icon = (require(script.Parent:WaitForChild("Emblem") :: any) :: any).make(icon, 22, o.color or C.sub)
+			icon = (require(script.Parent:WaitForChild("Emblem") :: any) :: any).make(icon, 22, o.color or Theme.part(icon) or C.accentHi)
 		end
-		icon.AnchorPoint = Vector2.new(0, 0.5)
-		icon.Position = UDim2.new(0, 14, 0.5, 0)
-		icon.Parent = row
-		Kit.raise(icon, z + 1)
-		left = 14 + math.max(20, icon.Size.X.Offset) + 12
+		local sign = icon:GetAttribute("EmblemId")
+		if flat and not o.plain and sign and icon.Size.X.Offset <= 26 then
+			-- (a sign stands on a small plate in its own colour: bare, a page of rows was gray lines of words)
+			local plate = Kit.signPlate(icon, o.tint or o.color or icon:GetAttribute("EmblemTint") or Theme.part(sign), z + 1)
+			plate.AnchorPoint, plate.Position = Vector2.new(0, 0.5), UDim2.new(0, 12, 0.5, 0)
+			plate.Parent = row
+			left = 12 + Kit.PLATE + 12
+		else
+			icon.AnchorPoint = Vector2.new(0, 0.5)
+			icon.Position = UDim2.new(0, 14, 0.5, 0)
+			icon.Parent = row
+			Kit.raise(icon, z + 1)
+			left = 14 + math.max(20, icon.Size.X.Offset) + 12
+		end
 	end
 	local right = 14
 	if o.open and click then

@@ -1430,6 +1430,9 @@ function Emblem.make(id: string, size: number, color: Color3?, ink: Color3?): Fr
 	end
 	local frame = render(def, size, inksOf(accent, line), "Emblem")
 	frame:SetAttribute("EmblemId", id)
+	if color ~= nil then
+		frame:SetAttribute("EmblemTint", Color3.fromRGB(accent[1], accent[2], accent[3])) -- (for the plate a row lays under it: UI/Kit)
+	end
 	return frame
 end
 
