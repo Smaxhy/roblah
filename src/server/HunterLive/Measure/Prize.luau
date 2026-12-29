@@ -206,7 +206,7 @@ function Prize.install(L: any): any
 				life.flags[wins] = (tonumber(life.flags[wins]) or 0) + 1
 				life.flags[title] = true
 				-- (whoever leads has had the card; a friend who came along has done it too, if they could have started it)
-				if life.flags.licensed and (act.pick(life) or inst.trialLife == life) then
+				if life.flags.licensed and (act.pick(life) or inst.trialLife == life or (def.act == 5 and Arc.mayEnd(life))) then
 					life.flags[own and own.done or if debt then "td_paid" else "tm_weighed"] = true
 				end
 				local name = P.give(player, session, act)
