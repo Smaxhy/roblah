@@ -443,22 +443,6 @@ function ClassTrial.install(H: any): any
 	end
 	halls = require(script.Parent:WaitForChild("TrialHalls")).install({ say = say, hpOf = H.hpOf, npcs = H.npcs, playersAt = playersAt })
 	CT.beds = halls.beds
-	do
-		local ok, made = pcall(function()
-			return require(script.Parent:WaitForChild("Measure")).install({ say = say, hpOf = H.hpOf, npcs = H.npcs, playersAt = playersAt, send = send, H = H, L = L, Arc = Arc, D = function(): any
-				return H.D
-			end })
-		end)
-		if ok then
-			measure = made
-			CT.measure = made
-			for id, hall in made.halls do
-				halls[id] = hall
-			end
-		else
-			warn("[ClassTrial] the Measure's halls: " .. tostring(made))
-		end
-	end
 	function CT.step(inst: any, room: any, now: number, dt: number, left: number): boolean
 		local def = inst.storyDef
 		for _, p in playersAt(inst) do
@@ -684,6 +668,23 @@ function ClassTrial.install(H: any): any
 			if m then
 				m.summoned, m.endless = true, true
 			end
+		end
+	end
+	-- (the Measure's acts: their halls, and their bosses that run themselves)
+	do
+		local ok, made = pcall(function()
+			return require(script.Parent:WaitForChild("Measure")).install({ say = say, hpOf = H.hpOf, npcs = H.npcs, playersAt = playersAt, send = send, H = H, L = L, Arc = Arc, D = function(): any
+				return H.D
+			end })
+		end)
+		if ok then
+			measure = made
+			CT.measure = made
+			for id, hall in made.halls do
+				halls[id] = hall
+			end
+		else
+			warn("[ClassTrial] the Measure's halls: " .. tostring(made))
 		end
 	end
 	return CT

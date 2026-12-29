@@ -1773,6 +1773,8 @@ function Dungeon.install(L: any)
 			m.mind = inst.boss.mind
 		end
 		if D.classTrial.measure and D.classTrial.measure.owns(inst.boss) then
+			-- (it runs itself: no rage of everybody's, no weak point, no warning of either)
+			inst.boss.enraged, inst.boss.warned, inst.newsEvery = true, true, math.huge
 			local okO, whyO = pcall(D.classTrial.measure.boss, inst, room, inst.boss)
 			if not okO then
 				warn("[Dungeon] a boss of the Measure: " .. tostring(whyO))
@@ -2125,10 +2127,11 @@ function Dungeon.install(L: any)
 		local id = teleId
 		inst.teles = inst.teles or {}
 		inst.teles[id] = { shape = shape, at = at, opts = opts }
-		local msg = { id = id, shape = shape, at = { at.X, at.Y, at.Z }, time = after, source = opts.source or "boss", radius = opts.radius, length = opts.length, width = opts.width, angle = opts.angle, inner = opts.inner, own = opts.own }
+		local msg = { id = id, shape = shape, at = { at.X, at.Y, at.Z }, time = after, source = opts.source or "boss", radius = opts.radius, length = opts.length, width = opts.width, angle = opts.angle, inner = opts.inner }
 		if opts.dir then
 			msg.dir = { opts.dir.X, opts.dir.Y, opts.dir.Z }
 		end
+		msg.own = opts.own -- (a boss that draws its marks its own way: client/MeasureLook)
 		fxTo(inst, "telegraph", msg)
 		task.delay(after, function()
 			if inst.done or not instances[inst.id] or (m and hpOf(m) <= 0) then
@@ -6681,7 +6684,7 @@ function Dungeon.install(L: any)
 					m.raidTake = RAID_BOSS.take[math.clamp(math.floor(n), 1, #RAID_BOSS.take)]
 				end
 				-- (a fair warning before the clock runs out)
-				if not boss.mid and not boss.own and not boss.enraged and not boss.warned and inst.raid and boss.startedAt and now - boss.startedAt >= ENRAGE_AFTER[inst.rank] - 15 then
+				if not boss.mid and not boss.enraged and not boss.warned and inst.raid and boss.startedAt and now - boss.startedAt >= ENRAGE_AFTER[inst.rank] - 15 then
 					boss.warned = true
 					fxTo(inst, "story", { who = "", line = boss.name .. " is getting angry. Bring it down in the next 15 seconds!", tone = "danger" })
 				end
@@ -6694,7 +6697,7 @@ function Dungeon.install(L: any)
 					end
 				end
 				-- ENRAGE: too long a fight, or nearly down
-				if not boss.mid and not boss.own and not boss.enraged and inst.raid and ((boss.startedAt and now - boss.startedAt >= ENRAGE_AFTER[inst.rank]) or ratio <= ENRAGE.at) then
+				if not boss.mid and not boss.enraged and inst.raid and ((boss.startedAt and now - boss.startedAt >= ENRAGE_AFTER[inst.rank]) or ratio <= ENRAGE.at) then
 					boss.enraged = true
 					boss.title = "ENRAGED · " .. tostring(boss.title or "")
 					m.def.dmg *= if m.ease then m.ease.rage else ENRAGE.dmg
@@ -6775,7 +6778,7 @@ function Dungeon.install(L: any)
 				-- (nothing new for a while, between two phases: a WEAK POINT shows, five seconds)
 				boss.newsAt = if boss.newsAt and boss.newsPhase == boss.phase then boss.newsAt else now
 				boss.newsPhase = boss.phase
-				if BossGames and inst.raid and not inst.maiden and not boss.mid and not boss.own and not inst.game and not inst.gameAt and now - boss.newsAt >= (inst.newsEvery or Dungeon.TUNING.NEWS_EVERY)
+				if BossGames and inst.raid and not inst.maiden and not boss.mid and not inst.game and not inst.gameAt and now - boss.newsAt >= (inst.newsEvery or Dungeon.TUNING.NEWS_EVERY)
 					and (m.busyUntil or 0) <= now and not m.gameShield and now >= (boss.open or 0) then
 					startGame(inst, room, boss, boss.phase, now, true)
 				end
