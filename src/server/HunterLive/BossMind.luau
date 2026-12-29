@@ -102,7 +102,7 @@ local FAMILY = {
 	-- (these had no line here, so a lich, a wraith and a hollow king all fought like a giant)
 	undead = "caster", totems = "caster", orreries = "caster", driftjellies = "caster", anglers = "caster", glassborn = "caster", glimmersnails = "caster",
 	rollbacks = "brute", gourdlings = "brute", cinderfolk = "brute", hermits = "brute", gloomhorns = "beast", woolhorns = "beast",
-	skyrays = "flier", foldwings = "flier", rimemoths = "flier", wasps = "swarm", masques = "tactician", marionettes = "tactician",
+	skyrays = "flier", foldwings = "flier", rimemoths = "flier", wasps = "swarm", masques = "tactician", marionettes = "tactician", carnival = "tactician", carnival_cast = "tactician",
 }
 BossMind.FAMILY = FAMILY
 -- (a body that fights another way than the rest of its family: the dead who carry a blade, or have wings)

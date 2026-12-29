@@ -19,6 +19,7 @@
 	  pal   c: the body's colour (every shade of the kind's own body colour becomes the same shade of
 	           this), a: its accent, e: its glow (its eyes, its light). Missing: the kind's own.
 	  where head, face, back, spine, chest, shoulderR/L, handR/L, hip, above, around, tail
+	  asMade true: the body is finished as it came (Hunter/CarnivalPack); no piece goes on it
 	THE RANK ADDS GRANDEUR (a place's boss at each rank it opens at): bigger pieces and brighter,
 	and the ladder: glowing eyes from D, a light from C, an aura from B, the recipe's grand piece
 	from A, a flare at S; pieces marked ^r only from rank r. A mid-boss wears a smaller look.
@@ -232,6 +233,8 @@ local PLACE = {
 		"flowers.lily", "beard.moss", "crown.pearl", "orbit.bubbles*4^2" },
 	papergarden = { pal = { c = rgb(236, 226, 204), a = rgb(206, 58, 54), e = rgb(255, 210, 150) }, aura = "petals",
 		"orbit.pages*5", "lamps.paper", "collar.ruff" },
+	-- (the Night Carnival's come finished, Hunter/CarnivalPack: nothing is put on them, a light and an aura with the rank)
+	carnival = { asMade = true, pal = {}, aura = "motes" },
 	funfair = { pal = { c = rgb(206, 62, 58), a = rgb(248, 232, 204), e = rgb(255, 224, 140) }, aura = "motes",
 		"hat.top", "collar.ruff", "weapon.cane", "lamps.paper" },
 	nightschool = { pal = { c = rgb(70, 92, 84), a = rgb(236, 206, 120), e = rgb(255, 240, 200) }, aura = "dust",
@@ -328,6 +331,8 @@ local MID = {
 	lilypond = { pal = { c = rgb(90, 150, 170), e = rgb(255, 170, 210) }, "crest.plume", "flowers.lily" },
 	papergarden = { pal = { c = rgb(246, 238, 216), e = rgb(255, 150, 120) }, "crest.feather", "lamps.paper" },
 	funfair = { pal = { c = rgb(60, 150, 156), e = rgb(255, 230, 160) }, "hat.cap", "belt.tool" },
+	carnival = { asMade = true, pal = {} },
+	lastshow = { asMade = true, pal = {} },
 	nightschool = { pal = { c = rgb(60, 84, 76), e = rgb(255, 244, 210) }, "hat.cap", "orbit.pages*3" },
 	wreck = { pal = { c = rgb(84, 92, 96), e = rgb(110, 236, 214) }, "barnacles", "offhand.horn" },
 	opera = { pal = { c = rgb(60, 50, 90), e = rgb(255, 226, 170) }, "collar.ruff", "orbit.pages*3" },
@@ -379,6 +384,7 @@ local BOSS = {
 		"mask.porcelain", "plates.mirror", "offhand.scales", "collar.high" },
 	trial_boss_3 = { pal = { c = rgb(64, 54, 78), a = rgb(224, 186, 96), e = rgb(255, 200, 120) }, aura = "embers", grand = "orbit.stones*5",
 		"cape.royal", "chains", "halo.sun", "weapon.pillar" },
+	last_guest = { asMade = true, pal = {}, aura = "embers" },
 	labyrinth_lord = { pal = { c = rgb(90, 60, 40), a = rgb(200, 170, 110), e = rgb(255, 210, 120) }, "horns.great", "pauldrons.great", "chains" },
 	-- the story's Gates
 	hc_brassjaw = { pal = { c = rgb(100, 120, 70), a = rgb(30, 30, 40), e = rgb(255, 230, 140) }, "eyes.button", "collar.trinkets", "crest.feather" },
@@ -2280,7 +2286,8 @@ function BossLooks.info(id: string): any?
 		local t = D.Types.byId and D.Types.byId[place]
 		local rank = string.find(LETTERS, letter or "e", 1, true) or 1
 		if t and t.boss then
-			return { kind = t.boss.kind, name = t.boss.name, group = group, rank = rank, place = place }
+			local tb = D.Types.ownBoss(t, rank)
+			return { kind = tb.kind, name = tb.name, group = group, rank = rank, place = place }
 		end
 	elseif group == "mid" then
 		local b = D.Bosses[id]
@@ -2536,7 +2543,9 @@ function BossLooks.apply(model: Model, bossId: string, opts: any?): number
 	end
 	-- the pieces
 	for _, p in resolve(recipe, rank, group) do
-		if p.name == "light" then
+		if recipe.asMade and p.name ~= "light" and p.name ~= "aura" then
+			continue -- (a body that came finished: its light and its aura, and nothing over it)
+		elseif p.name == "light" then
 			local l = Instance.new("PointLight")
 			l.Name = "LookLight"
 			l.Color = L.e

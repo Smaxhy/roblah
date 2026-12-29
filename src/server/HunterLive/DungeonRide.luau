@@ -46,7 +46,7 @@ for kind, places in {
 	train = "subway nightschool upturned",
 	barge = "ruin drowned lilypond bog crypt tomb wreck coral leviathan glasssea",
 	sled = "ice snowfield crevasse citadel",
-	wagon = "fort warcamp graveyard grove orchard bamboo mushroom jungle sanctum thornmaze papergarden market manor giant kingsroad opera slime colosseum",
+	wagon = "fort warcamp graveyard grove orchard bamboo mushroom jungle sanctum thornmaze papergarden market manor giant kingsroad opera slime colosseum carnival lastshow",
 	slag = "forge lavatube caldera lair bastion obsidian",
 	raft = "throne skyisle stormpeak roost celestial rift starfall dyingstar eclipse cathedral hourglass ridge lichtower glasswood firstgate saltflat mirror choir observatory worldspine",
 	belt = "toybox luggage pantry funfair clockwork",

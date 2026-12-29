@@ -714,7 +714,7 @@ function CombatHud:paintVitals()
 	self.dashCdFill.Size = UDim2.fromScale(1 - cd, 1)
 	self.potionLabel.Text = if v.potions ~= nil then string.format("POTION %d", v.potions) else ""
 	self.potionLabel.TextColor3 = if (tonumber(v.potions) or 0) > 0 then K.heal else C.faint
-	local STATUS_WORD = { burn = "BURNING", poison = "POISONED", bleed = "BLEEDING", chill = "CHILLED", root = "WEBBED", blind = "BLINDED", stun = "STUNNED", weaken = "WEAKENED" }
+	local STATUS_WORD = { burn = "BURNING", poison = "POISONED", bleed = "BLEEDING", chill = "CHILLED", root = "WEBBED", blind = "BLINDED", stun = "STUNNED", weaken = "WEAKENED", hush = "HUSHED" }
 	local words = {}
 	for kind in string.gmatch(tostring(v.status or ""), "[^,]+") do
 		table.insert(words, STATUS_WORD[kind] or string.upper(kind))

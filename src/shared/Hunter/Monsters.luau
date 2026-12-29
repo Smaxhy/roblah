@@ -548,11 +548,12 @@ for _, o in ROWS do
 		atk = o.atk or fam.atk or "swing",
 		basic = o.basic,
 		sum = o.sum,
+		late = o.late, -- (one more special, once it is down to half its Health)
 		-- how close it must be to land a blow (the live city's old rule: 5 + twice its size)
 		reach = 5 + s * 2,
 		aggro = if o.beh == "brute" and s < 1 then 80 else AGGRO[o.beh] or (if o.fam == "slimes" then 60 else 90),
 		cd = role.cd,
-		range = (RANGE[o.beh] or 0) + (if RANGE[o.beh] then s * 2 else 0),
+		range = o.range or (RANGE[o.beh] or 0) + (if RANGE[o.beh] then s * 2 else 0),
 	}
 	if table.find(d.sp, "ambush") then
 		d.aggro = 14

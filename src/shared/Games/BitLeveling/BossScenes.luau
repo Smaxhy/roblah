@@ -210,6 +210,12 @@ BossScenes.bosses = {
 		kind = "giant_youngling", tall = 34.1, scale = 1.8, rank = 6, theme = "snowfield", variant = "glacier", entrance = "stride",
 		moves = { axe = { style = "slam", element = "frost" }, snow = { style = "rain", element = "frost" }, avalanche = { style = "collapse", element = "frost" } },
 	},
+	-- (the Night Carnival's host, on the night of the last show: Bosses_Carnival)
+	last_guest = {
+		kind = "last_guest", tall = 23.1, scale = 1, -- (26 to the tip of its crown)
+		rank = 6, theme = "lastshow", entrance = "stand", dais = 0.4,
+		moves = { saved_seat = { style = "strike", element = "void" }, paper_gale = { style = "sweep", element = "wind" } },
+	},
 	hc_warden = {
 		kind = "rune_sentinel", tall = 30.1, scale = 2.4, rank = 6, theme = "throne", entrance = "wake", dais = 2.0, minion = "living_armor",
 		moves = { keys = { style = "storm" }, file = { style = "gaze", element = "void" }, lockdown = { style = "collapse", element = "void" } },
@@ -236,6 +242,8 @@ local HEIGHT = {
 	jester_doll = 2.660, weeping_masque = 3.250, bell_hermit = 2.997, twin_masque = 6.701, planet_wheel = 4.523,
 	ant_royal_guard = 4.046, dark_elf_matriarch = 8.212, dragonkin = 14.239, dwarf_forgelord = 6.150, forest_elf_ranger = 5.939,
 	frost_giant_jarl = 29.972, giant_youngling = 15.360, ice_bear_alpha = 7.557, kobold_foreman = 3.158, naga_tidecaller = 8.716,
+	-- (the Night Carnival's: their stand-in shapes, which end below a crown's or a spire's very tip)
+	stubbit = 5.201, ratchet = 6.101, drub = 7.800, giltstride = 8.014, sundial = 8.899, pavilion = 7.431, last_guest = 23.103,
 	orc_warchief = 8.892, shriek_bat = 2.652, skeleton = 4.334, weaver_spider = 4.662,
 }
 BossScenes.HEIGHT = HEIGHT
@@ -252,9 +260,9 @@ do
 		if not BossScenes.themes[t.id] then
 			BossScenes.themes[t.id] = { name = t.name, line = t.lore }
 		end
-		local tb = t.boss
-		if tb and HEIGHT[tb.kind] then
-			for _, r in Types.ownBossRanks(t) do
+		for _, r in if t.boss then Types.ownBossRanks(t) else {} do
+			local tb = Types.ownBoss(t, r)
+			if HEIGHT[tb.kind] then
 				BossScenes.bosses[Types.bossId(t.id, r)] = {
 					kind = tb.kind, tall = tb.tall, scale = math.floor(tb.tall / HEIGHT[tb.kind] * 1000 + 0.5) / 1000, rank = r, theme = t.id,
 					hover = tb.hover, entrance = if tb.hover then "drop" else "stride", dais = 1.2,
@@ -358,7 +366,7 @@ BossScenes.familyTheme = {
 	gloomhorns = "grove", cinderfolk = "forge", hermits = "coral", glassborn = "mirror", rollbacks = "quarry",
 	marionettes = "toybox", anglers = "drowned", skyrays = "skyisle", masques = "sanctum", rimemoths = "ice",
 	orreries = "clockwork", gourdlings = "graveyard", driftjellies = "coral", totems = "jungle", woolhorns = "snowfield",
-	foldwings = "library", glimmersnails = "mushroom",
+	foldwings = "library", glimmersnails = "mushroom", carnival = "carnival", carnival_cast = "carnival",
 }
 -- words in a foe's name that say its family ("a dwarf shield wall", "ice elf hunters")
 local FAMILY_WORDS = {
@@ -386,7 +394,7 @@ local FAMILY_WORDS = {
 	{ "rimemoth", "rimemoths" }, { "orrery", "orreries" }, { "gourdling", "gourdlings" },
 	{ "gourd", "gourdlings" }, { "driftjelly", "driftjellies" }, { "jellyfish", "driftjellies" }, { "totem", "totems" },
 	{ "totemkin", "totems" }, { "woolhorn", "woolhorns" }, { "yak", "woolhorns" }, { "ram", "woolhorns" },
-	{ "foldwing", "foldwings" }, { "glimmersnail", "glimmersnails" }, { "snail", "glimmersnails" },
+	{ "foldwing", "foldwings" }, { "glimmersnail", "glimmersnails" }, { "snail", "glimmersnails" }, { "carnival", "carnival" },
 }
 -- a role that stands for its family in a fight (the pack's fighter, not its runt or its chief)
 local ROLE_WEIGHT = { warrior = 5, elite = 4, brute = 4, archer = 2, caster = 2, shaman = 2, flier = 3, ambusher = 3, burrower = 2, summoner = 1, swarm = 2, leader = 1 }

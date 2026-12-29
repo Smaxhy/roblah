@@ -235,7 +235,7 @@ for family, themes in {
 	walkForest = "grove jungle bamboo thornmaze roots mushroom bog lilypond nest hive burrows den",
 	walkDeep = "cavern mine coral drowned slime leviathan rift wreck",
 	walkSky = "skyisle stormpeak ridge roost starfall celestial saltflat choir coast observatory",
-	walkMachine = "clockwork subway street luggage funfair",
+	walkMachine = "clockwork subway street luggage funfair carnival lastshow",
 	walkDead = "crypt tomb graveyard lichtower manor cathedral nightschool",
 } do
 	for theme in string.gmatch(themes, "%S+") do

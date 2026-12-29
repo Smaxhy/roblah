@@ -190,7 +190,9 @@ def soles(m):
     keeps those on it"""
     has = lambda j: any(J == j for J, *_ in m.pieces)  # noqa: E731
     k = 0
-    for n in [n for n in m.order if n.startswith("Leg") and n[3:4] in "RL"]:
+    asis = getattr(m, "asis", False)  # (one that came finished walks on whatever of it stands on the floor)
+    lowest = lambda j: min((float(np.asarray(g.v)[:, 1].min()) for J, g, *_ in m.pieces if J == j and g.v), default=9.0)  # noqa: E731
+    for n in [n for n in m.order if (n.startswith("Leg") and n[3:4] in "RL") or (asis and n.startswith(("Arm", "Tendril", "Tail")) and lowest(n) < 0.12)]:
         line, more = [n], True
         while more:
             nxt = next((c for c in m.order if m.joints[c]["parent"] == line[-1] and c.startswith(("Shin", "Foot", "Leg")) and has(c)), None)
@@ -226,9 +228,11 @@ def stand(m, boss):
     if gait not in HOVER or m.id.startswith("wb_") or (boss and legs and gait in LEGGED):
         hover = 0.0
     m.hover = hover
-    rods(m)
+    asis = getattr(m, "asis", False)  # (a model that came finished, glb_pack.py: only its box and its soles)
+    if not asis:
+        rods(m)
     f = feet(m)
-    if f is not None and abs(f) > 0.01 and hover == 0:
+    if f is not None and abs(f) > 0.01 and hover == 0 and not asis:
         m.shift(-f)
         fists_up(m)
         arms_up(m)

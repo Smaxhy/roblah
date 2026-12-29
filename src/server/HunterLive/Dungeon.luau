@@ -1628,6 +1628,7 @@ function Dungeon.install(L: any)
 			inst.boss.mind = BossMind.new(inst.boss, m.def.family, inst.rank)
 			m.mind = inst.boss.mind
 		end
+		D.mids.arm(m) -- (Tollbelly and Votive bring their own: server/HunterLive/CarnivalMids)
 		local id = room.champion or ("mid_" .. tostring(inst.theme))
 		local way, secs, seen = entrance(inst, id, kind, true)
 		hold(inst, room, secs)
@@ -1913,6 +1914,9 @@ function Dungeon.install(L: any)
 			for i, w in room.waves do
 				room.waves[i] = math.ceil(w * L.powers.foes(inst)) -- (Full House)
 			end
+		end
+		if room.kind == "boss" and room.bossId and (Battle.def(sim, room.bossId) or {}).alone then
+			room.waves = {} -- (one whose fight is all its own, the Night Carnival's host: nobody else in the room)
 		end
 		if room.task and D.goals then
 			D.goals.fill(inst, room, n)
@@ -2408,6 +2412,7 @@ function Dungeon.install(L: any)
 	-- EXTREME (server/HunterLive/BossCunning): its boss warns less, marks two places at once, answers
 	-- a roll, and at each new phase does its KILLING STRING: six marks in a row, one mistake allowed
 	D.Cunning = require(script.Parent:WaitForChild("BossCunning"))
+	D.mids = require(script.Parent:WaitForChild("CarnivalMids"))
 	function D.cunningOf(inst: any): boolean
 		return inst.foe ~= nil and inst.foe.cunning == true and inst.raid ~= nil and inst.raid ~= false
 			and not (inst.maiden or inst.practice or inst.storyDef)
@@ -2577,6 +2582,20 @@ function Dungeon.install(L: any)
 		local floorY = inst.rooms[inst.at].layout.floorY
 		local here = Vector3.new(root.Position.X, floorY, root.Position.Z)
 		local there = Vector3.new(troot.Position.X, floorY, troot.Position.Z)
+		-- (two that hold a middle room with attacks of their own: server/HunterLive/CarnivalMids)
+		if boss.mid and D.mids.SHOW[m.kind] then
+			local ally = type(target) == "table" and rawget(target, "model") ~= nil
+			if D.mids.turn(inst, boss, { kind = if ally then "responder" else "player", victim = target, pos = troot.Position, live = function(): Vector3?
+				local r = rootOfT(target)
+				return r and r.Position
+			end }, now) then
+				if boss.toldShow ~= boss.phase then
+					boss.toldShow = boss.phase
+					fxTo(inst, "story", { who = "", line = D.mids.SAY[m.kind][math.min(2, boss.toldShow)], tone = "danger" })
+				end
+				return
+			end
+		end
 		local dir = there - here
 		dir = if dir.Magnitude > 0.5 then dir.Unit else Vector3.new(0, 0, -1)
 		local phase = boss.phase

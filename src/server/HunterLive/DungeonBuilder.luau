@@ -3359,8 +3359,15 @@ function DungeonBuilder.plan(info: any): { any }
 	if info.kind == "double" then
 		mids = { math.max(2, math.floor(n * 0.35 + 0.5)), math.max(3, math.floor(n * 0.75 + 0.5)) }
 	end
-	for _, p in mids do
-		rooms[math.clamp(p, 2, n)].mid = true
+	-- (a place with more than one who can hold the middle of it says who does, at each rank: DungeonPlaces mids)
+	local own = Types and Types.byId and Types.byId[info.theme or ""]
+	own = own and own.mids and own.mids[rank]
+	for k, p in mids do
+		local room = rooms[math.clamp(p, 2, n)]
+		room.mid = true
+		if own then
+			room.champion = own[(k - 1) % #own + 1]
+		end
 	end
 	local function freeAt(lo: number, hi: number, ev: string?): number?
 		local opts = {}
@@ -4292,6 +4299,8 @@ DETAIL = {
 	lilypond = { floor = "puddles", scatter = { "petals", "kelp" }, pool = Color3.fromRGB(255, 160, 200) },
 	papergarden = { floor = "rugs", centre = "mosaic", scatter = { "petals", "books" }, ceiling = "drapes" },
 	funfair = { floor = "planks", centre = "compass", scatter = { "toys", "straw" }, ceiling = "drapes" },
+	carnival = { floor = "planks", centre = "compass", scatter = { "crates", "candles" } },
+	lastshow = { floor = "planks", centre = "compass", scatter = { "crates", "candles" } },
 	nightschool = { floor = "planks", scatter = { "books", "scrap" }, ceiling = "pipes" },
 	wreck = { floor = "planks", scatter = { "kelp", "coins" }, ceiling = "beams", pool = Color3.fromRGB(90, 220, 200) },
 	opera = { floor = "rugs", centre = "mosaic", scatter = { "petals", "candles" }, ceiling = "drapes" },
@@ -6077,6 +6086,10 @@ function DungeonBuilder.build(spec: any): any
 	local function buildRoom(room: any, i: number, holderName: string): any
 		local S = room.S or S -- (a Double Dungeon's Hollow is a place of its own)
 		b.theme = room.place or id
+		do -- (which of its halls this one is: in turn from anywhere, or in the place's own order)
+			local names = S.names or {}
+			room.nth = (i - 1 + (if names.inOrder then 0 else math.floor(seed))) % math.max(1, #(names.halls or {})) + 1
+		end
 		local c0 = b.count
 		local holder = Instance.new("Model")
 		holder.Name = holderName
@@ -6294,7 +6307,7 @@ function DungeonBuilder.build(spec: any): any
 			name = EVENT_NAMES[room.event]
 		else
 			local list = names.halls or { "The Halls" }
-			local k = (i - 1 + math.floor(seed)) % #list + 1
+			local k = room.nth
 			name = list[k]
 			if i > #list then
 				name ..= ", further in"

@@ -23,7 +23,11 @@ _kit = _wk = None
 def weapon_meshes():
     global _wk
     if _wk is None:
-        _wk = json.load(gzip.open(os.path.join(OUT, "weapon_mesh.json.gz")))
+        _wk = {}
+        for name in ("weapon_mesh", "weapon_mesh_more", "weapon_mesh_carnival"):
+            path = os.path.join(OUT, name + ".json.gz")
+            if os.path.exists(path):
+                _wk.update(json.load(gzip.open(path)))
     return _wk
 
 

@@ -276,7 +276,7 @@ for _, id in Monsters.ORDER do
 	end
 	if d.basic then
 		local b = MonsterAI.SPECIALS[d.basic]
-		if not b or not (b.mech == "shot" or b.mech == "lob" or b.mech == "mark") then
+		if not b or not (b.mech == "shot" or b.mech == "lob" or b.mech == "mark" or (b.mech == "show" and b.range >= 13)) then
 			table.insert(spBad, id .. ": its basic attack isn't a shot")
 		end
 	end
@@ -291,6 +291,23 @@ for _, id in Monsters.ORDER do
 		if not any then
 			table.insert(spBad, id .. " is " .. d.beh .. " with nothing to throw")
 		end
+	end
+end
+-- (what a kind only does once it is hurt, and what a story's own kinds do, are specials like any other)
+for id, d in Monsters.DEFS do
+	if d.late then
+		if not MonsterAI.SPECIALS[d.late] or table.find(d.sp, d.late) then
+			table.insert(spBad, id .. ": unknown late special " .. d.late)
+		end
+		used[d.late] = true
+	end
+end
+for _, id in Monsters.STORY do
+	for _, s in Monsters.DEFS[id].sp do
+		if not MonsterAI.SPECIALS[s] then
+			table.insert(spBad, id .. ": unknown special " .. s)
+		end
+		used[s] = true
 	end
 end
 local mechs = set(MonsterAI.MECHS)

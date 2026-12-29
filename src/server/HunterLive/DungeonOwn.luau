@@ -150,6 +150,8 @@ local OF: any = {
 
 	-- ── wheel, still: { color } ──
 	funfair = { "wheel", "The wheel of fortune", "Three free spins. Run into it. Everyone's a winner, it says, nearly.", "spin the wheel", rgb(255, 206, 90) },
+	carnival = { "still", "The bell between acts", "When the bell rings, every puppet in here has to stop. You are not a puppet.", "they stop when the bell rings", rgb(255, 206, 120) },
+	lastshow = { "called", "They all point at one", "The seats are full of puppets, and every hand points at the same one. Drop that one.", "drop the one they point at", "They point at this one", rgb(255, 150, 130) },
 	nightschool = { "still", "The bell", "When the bell goes, nobody in here may move. Nobody said that about you.", "they freeze when the bell rings", rgb(255, 240, 190) },
 
 	-- ── beat: { color } ──

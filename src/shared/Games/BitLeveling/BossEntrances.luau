@@ -30,6 +30,7 @@ E.list = {
 	vacant = { len = 6.95 },
 	builder = { len = 6.95 },
 	reading = { len = 6.95 },
+	seat = { len = 6.95 },
 	chrysalis = { len = 6.95 },
 	crater = { len = 7.00 },
 	snowdrift = { len = 6.20 },
@@ -80,9 +81,10 @@ E.own = {
 	measure_crown = "vacant",
 	measure_gatewright = "builder",
 	measure_end = "reading",
+	last_guest = "seat",
 }
 -- the ones whose changes are their own too, by their kind: { at the second stage, at the third } (client/BossPhases)
-E.ownPhase = { measure_weigher = { "pan", "nought" }, measure_auditor = { "pens", "reads" }, measure_plumb = { "quarters", "swings" }, measure_long = { "trade", "shed" }, measure_crown = { "snuff", "dark" }, measure_gatewright = { "gates", "shed" }, measure_end = { "takes", "tips", "cant" } }
+E.ownPhase = { measure_weigher = { "pan", "nought" }, measure_auditor = { "pens", "reads" }, measure_plumb = { "quarters", "swings" }, measure_long = { "trade", "shed" }, measure_crown = { "snuff", "dark" }, measure_gatewright = { "gates", "shed" }, measure_end = { "takes", "tips", "cant" }, last_guest = { "fans", "split" } }
 -- a class trial's keeper, by its tier (`trial` on the scene; held for E.seconds of it)
 E.trials = { "dark", "souls", "fall" }
 -- the two island bosses, by their island (server/HunterLive/IslandOps holds them for ISLAND seconds)
@@ -125,6 +127,8 @@ E.kinds = {
 	naga_siren = { "deep" }, naga_tidecaller = { "deep" }, lich = { "souls" }, wraith = { "souls", "dark" }, hollow_king = { "dark" }, minotaur = { "wall", "chains" },
 	minotaur_champion = { "wall" }, orc_warchief = { "ranks", "chains" }, warlord = { "ranks", "chains", "dark" }, ice_elf_warchief = { "ranks", "snowdrift" },
 	phase_spider = { "thread", "dark" }, weaver_spider = { "thread" },
+	-- (the Night Carnival's: a ticket that eats what was left lying, a ride under the boards, a band on the march, a horse off its stand)
+	stubbit = { "feast" }, ratchet = { "burrow" }, drub = { "ranks" }, giltstride = { "statue" }, sundial = { "wall" }, pavilion = { "titan" },
 }
 -- a kind nobody listed: by its room
 E.themes = { throne = "dark", snowfield = "snowdrift", ice = "snowdrift", nest = "thread", crypt = "statue", forge = "molten", drowned = "deep", hive = "bloom" }

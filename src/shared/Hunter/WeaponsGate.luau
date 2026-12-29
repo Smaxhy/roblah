@@ -189,6 +189,19 @@ G.TRAIT_OF = {
 G.OPEN = { stag_katars = -17, moth_daggers = -26, drawbridge = -70 }
 G.BEAT = { moth_daggers = 15 }
 
+-- (and what the Night Carnival's creatures carry: Hunter/CarnivalItems)
+local Carnival = require(script.Parent:WaitForChild("CarnivalItems")) :: any
+for _, part in { "LIST", "TRAITS" } do
+	for _, row in Carnival[part] do
+		table.insert(G[part], row)
+	end
+end
+for _, part in { "BUFFS", "TRAIT_OF" } do
+	for id, row in Carnival[part] do
+		G[part][id] = row
+	end
+end
+
 for _, w in G.LIST do
 	w.gate = true
 end

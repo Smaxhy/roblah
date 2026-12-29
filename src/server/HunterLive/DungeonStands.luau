@@ -314,6 +314,11 @@ pcall(function() -- (the commonest places, E to B: a file of their own)
 	local Rest = (require(script.Parent:WaitForChild("DungeonStandsRest")) :: any)(KIND);
 	(require(script.Parent:WaitForChild("DungeonStandsHigh")) :: any)(KIND, Rest)
 end)
+-- (a place whose halls come in an order of their own, room.nth: which of its things stand in which, and "boss")
+Stands.PLAN = {} :: { [string]: any }
+pcall(function()
+	Stands.PLAN = (require(script.Parent:WaitForChild("DungeonStandsCarnival")) :: any)(KIND)
+end)
 Stands.KIND = KIND
 
 -- ── where they stand ────────────────────────────────────────────────────────
@@ -328,6 +333,18 @@ function Stands.build(b: any, room: any, mark: any): number
 	local list = KIND[b.theme]
 	if not list or not Stands.fits(b, room) then
 		return 0
+	end
+	local plan = Stands.PLAN[b.theme]
+	if plan then
+		local mine = if room.kind == "boss" then plan.boss else plan[((room.nth or 1) - 1) % #plan + 1]
+		local all = list
+		list = {}
+		for _, k in mine do
+			table.insert(list, all[k])
+		end
+		if #list == 0 then
+			return 0
+		end
 	end
 	local W, D = room.W, room.D
 	local boss = room.kind == "boss"

@@ -610,7 +610,7 @@ function H.new(opts: any?)
 					end
 				end
 				return { LocalPlayer = if h.livePlayer then h.livePlayer else h.player, GetPlayers = function()
-					return if h.player then { h.player } else {}
+					return h.players or if h.player then { h.player } else {} -- (h.players: more than one)
 				end, GetPlayerByUserId = function(_, id)
 					return if h.player and id == 1 then h.player else nil
 				end }

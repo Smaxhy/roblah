@@ -100,6 +100,30 @@ end
 
 -- (how each family strikes and is hurt, and the joints the remade models have: client/MonsterMoves)
 local Moves: any = nil
+-- the Night Carnival's fifteen move by a file of their own (client/CarnivalAnim)
+local Carnival: any = nil
+local function carnival(): any
+	if Carnival == nil then
+		local ok, mod = pcall(function()
+			return require(script.Parent:WaitForChild("CarnivalAnim"))
+		end)
+		Carnival = if ok then mod else false
+		if not ok then
+			warn("[MonsterAnim] no carnival: " .. tostring(mod))
+		end
+	end
+	return Carnival
+end
+-- (how hard a blow shakes it just now: 0..1 and a little more, the heavier it was)
+local function flinch(r: any, t: number): number
+	local hurt = t - r.hurtT
+	local hw = if r.struckT and t - r.struckT < 0.45 then 1 + (r.struckW or 1) * (r.struckK or 1) * 0.4 else 1
+	local e = hurt / (0.26 + 0.06 * hw)
+	if e < 0 or e >= 1 then
+		return 0
+	end
+	return math.min(1.6, (if e < 0.2 then e / 0.2 else 1 - (e - 0.2) / 0.8) * hw)
+end
 local function moves(): any
 	if Moves == nil then
 		local ok, mod = pcall(function()
@@ -326,7 +350,14 @@ function MonsterAnim.rig(model: Model): any?
 			break
 		end
 	end
+	local own = carnival()
+	local kind = model:GetAttribute("Kind")
+	local show = own and joints.Torso and own.of(kind) or nil
+	local real = if type(size) == "number" then size * scale else math.max(0.6, root.Size.Y / 2)
 	return {
+		show = show,
+		showOf = kind,
+		showK = if show then real / show.s else nil,
 		extra = extra,
 		model = model,
 		root = root,
@@ -1376,6 +1407,16 @@ local function animate(r: any, dt: number, t: number)
 	if Mv then
 		Mv.finish(r, pose, layer, { t = t, dt = dt, p = p, moving = moving, wind = wind, strike = strike, cast = castK, charge = chargeK, breathe = breathe, own = ownBlow })
 	end
+	if r.show then
+		-- (client/CarnivalAnim has every joint of it: how it stands, walks, winds up, strikes, is hurt and falls)
+		local ok, own = pcall(Carnival.pose, r, r.show, { t = t, dt = dt, moving = moving, speed = speed, wind = wind, strike = strike, cast = castK, charge = chargeK, hurt = flinch(r, t) })
+		if ok then
+			pose = own
+		else
+			r.show = nil
+			warn("[MonsterAnim] " .. tostring(own))
+		end
+	end
 	-- (thrown: arms and legs go where they like)
 	local flung, flungU = flingOf(r, t)
 	if flung then
@@ -1396,7 +1437,7 @@ local function animate(r: any, dt: number, t: number)
 	end
 	-- (and how a pack behaves: never over a scene, a throw, or a chest that lies in wait)
 	if not (stJoints or stBody or flung or r.disguised or r.packOff) and r.aloftK < 0.02 and packs() then
-		local ok, err = pcall(Packs.pose, r, t, pose, layer)
+		local ok, err = pcall(Packs.pose, r, t, pose, if r.show then Carnival.layer else layer)
 		if not ok then
 			r.packOff = true
 			warn("[MonsterAnim] no pack moves on " .. tostring(r.model:GetAttribute("Kind")) .. ": " .. tostring(err))
@@ -1410,12 +1451,13 @@ local function animate(r: any, dt: number, t: number)
 			if stStill > 0 then
 				own = own:Lerp(IDENT, stStill)
 			end
-			own = own * (stJoints[name] or IDENT)
+			local st = stJoints[name] or IDENT
+			own = own * (if name == "Jaw" and r.show then st:Inverse() else st) -- (the carnival's jaws open the other way)
 		end
 		jt.Transform = own
 	end
 	-- (one a scene has tipped over isn't standing on its feet)
-	if r.soles[1] and not r.deathT and not flung and gait ~= "flyer" and not (stBody and stBody.YVector.Y < 0.5) and (r.aloftK or 0) < 0.02 then
+	if r.soles[1] and not r.sunk and not r.high and not r.deathT and not flung and gait ~= "flyer" and not (stBody and stBody.YVector.Y < 0.5) and (r.aloftK or 0) < 0.02 then
 		plant(r)
 	end
 	if stBody then
@@ -1450,7 +1492,7 @@ local function animate(r: any, dt: number, t: number)
 		end
 		local side = if r.seed % 2 > 1 then 1 else -1
 		-- (its own way to go down: client/MonsterMoves; the whole of it turned as one)
-		local down = if sent then sentPose(r, sent) elseif Mv then Mv.fall(r, e, r.hip + r.root.Size.Y / 2) else nil
+		local down = if sent then sentPose(r, sent) elseif r.show then Carnival.fall(r, r.showOf, e, r.hip + r.root.Size.Y / 2) elseif Mv then Mv.fall(r, e, r.hip + r.root.Size.Y / 2) else nil
 		if down then
 			for _, jt in r.top do
 				jt.Transform = jt.C0:Inverse() * CFrame.new(0, -sink, 0) * down * jt.C0 * jt.Transform
@@ -2407,11 +2449,32 @@ DRAW.shield = function(d)
 		pcall(F.emitAt, "hex", CFrame.new(at), 1, c, r * 0.45)
 	end
 end
+-- (the Night Carnival's own: client/CarnivalFx)
+local CarnivalFx: any = nil
+local function carnivalFx(): any
+	if CarnivalFx == nil then
+		local ok, mod = pcall(function()
+			return require(script.Parent:WaitForChild("CarnivalFx"))
+		end)
+		CarnivalFx = if ok then mod else false
+		if not ok then
+			warn("[MonsterAnim] no carnival fx: " .. tostring(mod))
+		end
+	end
+	return CarnivalFx
+end
+local SHOW_WITH = { home = fxHome, effect = effect, shot = DRAW.shot, cfx = cfx }
+local function show(d: any)
+	local own = carnivalFx()
+	if own then
+		own.fx(d, SHOW_WITH)
+	end
+end
 function MonsterAnim.fx(d: any)
 	if type(d) ~= "table" or type(d.what) ~= "string" then
 		return
 	end
-	local draw = DRAW[d.what]
+	local draw = if string.sub(d.what, 1, 3) == "cv_" then show else DRAW[d.what]
 	if not draw then
 		return
 	end

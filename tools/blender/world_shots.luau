@@ -994,12 +994,17 @@ else
 		local rank = askedRank or (boss and BossScenes.bosses[boss] and BossScenes.bosses[boss].rank) or rankOf[theme] or 3
 		local street = theme == "street"
 		local stages = if street then { { kind = "break" } } else DB.plan({ theme = theme, kind = "raid", rank = rank, seed = tonumber(process.env.SHOT_SEED) or 7, layout = process.env.SHOT_LAYOUT, drop = process.env.SHOT_DROP ~= nil or nil, ride = if process.env.SHOT_DROP then false else nil, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss", boss = boss } } })
+		if process.env.SHOT_PLAIN then -- (its own halls with nothing happening in them: how each is dressed)
+			for _, st in stages do
+				st.event, st.ride = nil, nil
+			end
+		end
 		local layout = DB.build({ theme = theme, rank = rank, seed = tonumber(process.env.SHOT_SEED) or 7, origin = V3.new(0, 0, 0), parent = world, stages = stages })
 		local shots = {}
 		for i, room in layout.rooms do
 			local w, d = room.size.X, room.size.Y
 			local zn = room.center.Z + d / 2
-			if i <= 3 or room.bossSpot then
+			if i <= 4 or room.bossSpot then
 				local id = if room.bossSpot then "boss" else "room" .. i
 				table.insert(shots, shot(id, V3.new(room.center.X + math.min(9, w * 0.12), room.floorY + 9, zn - math.min(12, d * 0.1)), V3.new(room.center.X - w * 0.05, room.floorY + 8, zn - d * 0.72), 74))
 			end

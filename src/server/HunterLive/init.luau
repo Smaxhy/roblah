@@ -117,7 +117,8 @@ local ROLE = { finisher = 1.15, tankerParry = 0.36, tankerBlock = 0.22, heal = 1
 -- bleeding take a share of the hit again every second for a while (never the last point of
 -- Health: they wear you down, they don't finish you); chilled and webbed slow you; a stun
 -- (petrified, knocked flat) stops you moving, striking, casting and dodging for a moment; a
--- weakening curse takes a quarter off your blows. The same kind again only renews it.
+-- weakening curse takes a quarter off your blows; a hush keeps your moves from you for a moment
+-- (you run, strike, block and dodge as ever). The same kind again only renews it.
 local STATUS = {
 	burn = { dur = 3, dot = 0.16, name = "Burning" },
 	poison = { dur = 5, dot = 0.08, name = "Poisoned" },
@@ -127,6 +128,7 @@ local STATUS = {
 	blind = { dur = 3, slow = 0.85, name = "Blinded" },
 	stun = { dur = 0.9, stun = true, name = "Stunned" },
 	weaken = { dur = 5, weak = 0.75, name = "Weakened" },
+	hush = { dur = 2.4, hush = true, name = "Hushed" },
 }
 -- FALLING IN A FIGHT ENDS THE LIFE (one life is one life). Who last hurt each Hunter, and
 -- when (strikePlayer keeps it): a character that drops within FELL_WINDOW seconds of a blow
@@ -2391,6 +2393,9 @@ function HunterLive.install(S)
 		if def.weak then
 			weakened[player] = { untilT = now + dur, mult = def.weak }
 		end
+		if def.hush then
+			w.hushUntil = math.max(w.hushUntil or 0, now + dur)
+		end
 		refreshSpeed(player)
 		showStatus(player)
 		local ch = player.Character
@@ -3863,6 +3868,10 @@ function HunterLive.install(S)
 		end
 		if not canMove(player) then
 			Held.press(player, slot, aim, (walking[player] and walking[player].stunUntil or 0)) -- (stunned)
+			return
+		end
+		if walking[player] and (walking[player].hushUntil or 0) > os.clock() then
+			Held.press(player, slot, aim, walking[player].hushUntil) -- (hushed: it comes when your voice does)
 			return
 		end
 		-- off cooldown (checked first: it's cheap), not spammed, then the move in that slot, if
@@ -7197,7 +7206,7 @@ function HunterLive.install(S)
 				end
 			end,
 		}
-		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Invasion", "monarch", true }, { "Association", "assoc", false }, { "StreetScenes", "scenes", false }, { "CrownStreet", "crownStreet", false }, { "CityOrder", "order", false }, { "StreetLife", "streetLife", false }, { "LifePeople", "people", false }, { "HomeTable", "table", false }, { "LifeMarks", "marks", false }, { "WithFriends", "friends", false } } do
+		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Invasion", "monarch", true }, { "Association", "assoc", false }, { "StreetScenes", "scenes", false }, { "CrownStreet", "crownStreet", false }, { "CityOrder", "order", false }, { "StreetLife", "streetLife", false }, { "LifePeople", "people", false }, { "HomeTable", "table", false }, { "LifeMarks", "marks", false }, { "WithFriends", "friends", false }, { "CarnivalLoot", "carnivalLoot", false } } do
 			local mod = script:FindFirstChild(spec[1])
 			if mod and (Ev or not spec[3]) then
 				local okW, resW = pcall(function()

@@ -59,11 +59,13 @@ local function index(): { [string]: any }
 		local f = folder()
 		local ok, idx = pcall(function() return (require :: any)(f) end)
 		pack = if f and ok and type(idx) == "table" then idx.pieces else {}
-		-- (and the second pack's: tools/blender/garb/make.py --more)
-		local ok2, more = pcall(function() return (require :: any)(f:FindFirstChild("More")) end)
-		if ok2 and type(more) == "table" then
-			pack = table.clone(pack)
-			for name, d in more.pieces do pack[name] = d end
+		-- (and the second pack's, tools/blender/garb/make.py --more, and the carnival's, carnival_items.py)
+		for _, beside in { "More", "Carnival" } do
+			local ok2, more = pcall(function() return (require :: any)(f:FindFirstChild(beside)) end)
+			if ok2 and type(more) == "table" then
+				pack = table.clone(pack)
+				for name, d in more.pieces do pack[name] = d end
+			end
 		end
 	end
 	return pack

@@ -589,7 +589,7 @@ def main(designs, make, only=None):
         mk_stand.stand(m, i not in mk.KINDS)
     import mk_wrist
 
-    held = [x for i, m in ms.items() for x in mk_wrist.wrists(m, i not in mk.KINDS)]
+    held = [x for i, m in ms.items() if not getattr(m, "asis", False) for x in mk_wrist.wrists(m, i not in mk.KINDS)]
     print("  given a wrist: %d hands of %d designs: " % (len(held), len({x[0] for x in held})) + ", ".join("%s%s %s%d" % (i, "" if S == "R" else " (left)", "thrusts " if how == "thrusts" else "hook " if how == "Hook" else "", up) for i, S, _, up, _, how in held))
     print("  held things swung up off the floor: " + ", ".join(i for i, m in ms.items() if getattr(m, "swung", None)))
     print("  rods to a joint off its piece: " + "; ".join("%s %s" % (i, ", ".join(m.rodded)) for i, m in ms.items() if getattr(m, "rodded", None)))

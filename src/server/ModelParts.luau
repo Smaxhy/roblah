@@ -21,7 +21,7 @@
 	because the kit (a folder dropped into ServerScriptService) can't put anything in ServerStorage.
 ]]
 local ModelParts = {}
-ModelParts.PACKS = { "GarbPack", "MonsterPack", "FxTexturePack" }
+ModelParts.PACKS = { "GarbPack", "MonsterPack", "CarnivalPack", "FxTexturePack" }
 ModelParts.ROWS = 64
 ModelParts.MOST = 256_000 -- bytes in one answer (the first row always goes)
 ModelParts.BURST, ModelParts.RATE = 60, 8 -- requests: at once, and then a second
@@ -49,7 +49,7 @@ end
 -- game: the index, the designs, the people's simpler shapes (Far01..., MoreFar01...), and what's kept beside them
 function ModelParts.isData(name: string): boolean
 	local kind = string.match(name, "^(%a+)%d+$")
-	return kind ~= nil and kind ~= "Designs" and kind ~= "Far" and kind ~= "MoreFar"
+	return kind ~= nil and kind ~= "Designs" and kind ~= "Far" and kind ~= "MoreFar" and kind ~= "CarnivalFar"
 end
 
 function ModelParts.answer(player: Player, rows: any): any
