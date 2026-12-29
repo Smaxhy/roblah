@@ -27,6 +27,7 @@ local NOH = "Examiner Noh"
 local defs: { [string]: any } = {
 	D = {
 		theme = "fort",
+		way = "guardian", -- (how they come in: client/BossStagings)
 		title = "The D-rank exam: The Yard",
 		bossName = HA,
 		bossTitle = "Has marked nine hundred exams, and winced at most of them",
@@ -55,6 +56,7 @@ local defs: { [string]: any } = {
 	},
 	C = {
 		theme = "ridge",
+		way = "dark",
 		title = "The C-rank exam: Two Names",
 		bossName = "Your rival",
 		bossTitle = "The other name on the list",
@@ -95,6 +97,7 @@ local defs: { [string]: any } = {
 	},
 	B = {
 		theme = "colosseum",
+		way = "hunter",
 		title = "The B-rank exam: The Whole House",
 		bossName = NOH,
 		bossTitle = "B-rank for twenty years. Nobody has taken the title off this one",

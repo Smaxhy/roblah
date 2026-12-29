@@ -151,6 +151,7 @@ Rig.run("rank_exam_check", { maxSeconds = 20000, hunters = { { "Kai", 611, 1, "f
 			continue
 		end
 		local l = w.life
+		local n0 = math.max(1, #t.h.pushes)
 		local PW = S.HunterLive.power
 		local cleared = PW.gatesCleared
 		PW.gatesCleared = function()
@@ -177,6 +178,15 @@ Rig.run("rank_exam_check", { maxSeconds = 20000, hunters = { { "Kai", 611, 1, "f
 		check(inst.state == "won" and order == table.concat(want, ","), L .. ": every hall in order, and they yield at the end", tostring(inst.state) .. " " .. order)
 		check(kinds >= #Exams.defs[L].keeper, L .. ": they change with their phases", kinds)
 		local b = inst.boss
+		local came = nil
+		for i = n0, #t.h.pushes do
+			local p = t.h.pushes[i] and t.h.pushes[i].payload
+			local c = type(p) == "table" and (p.cine or p)
+			if type(c) == "table" and c.kind == "bossIntro" then
+				came = c.staging
+			end
+		end
+		check(came == Exams.defs[L].way, L .. ": and they come in like a person, not like the card's monster", came)
 		check(b ~= nil and b.m.npcHunter == true, L .. ": a person at the end of it, not a monster", b and b.m.kind)
 		strength[L] = b and b.maxHp or 0
 		PW.gatesCleared = cleared

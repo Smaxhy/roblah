@@ -1759,6 +1759,7 @@ function Dungeon.install(L: any)
 			end)
 		end
 		if inst.storyDef then
+			way = inst.storyDef.way or way -- (a person doesn't come in the way the card's monster would)
 			secs = math.min(secs, 3) -- (a class trial's keeper, or a crown's: you came for the fight, and may come three times)
 		end
 		hold(inst, room, secs)
