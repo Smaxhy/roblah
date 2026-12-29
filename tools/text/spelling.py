@@ -92,8 +92,10 @@ def like(old, new):
 def prose(s, a, t):
     if len(t) > 6000 or t.startswith("^") or "%f[" in t:
         return False
-    if " " in t:
+    if " " in t.strip():
         return not any(p in t for p in LISTS)
+    if " " in t: # (one word and a space: a piece of a line, or of a key a check makes up: tag .. " licence")
+        return not re.search(r"\[[^\]\n]*\.\.\s*$", s[max(0, a - 60):a - 1])
     # (a part of a model has a name too: { name = "Tyre" }) at the end of its line)
     return bool(t[:1].isupper() and SHOWN.search(s[max(0, a - 24):a - 1]) and not s.startswith('" })', a + len(t)))
 

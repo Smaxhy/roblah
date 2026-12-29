@@ -658,7 +658,7 @@ do
 	for i, home in { closeHome, coldHome } do
 		local tag = if i == 1 then "close" else "cold"
 		local life: any = day(home, 9300 + i)
-		got[tag .. " license"] = after(life, function(l) hunter(l) end)
+		got[tag .. " licence"] = after(life, function(l) hunter(l) end)
 		life.scheduled, life.history = {}, {}
 		got[tag .. " gate"] = after(life, function(l) gate(l, true) end)
 		life.scheduled = {}
