@@ -49,7 +49,7 @@ K.ARC = {
 		{ id = "nest2", kind = "nest", spot = { "nests", 2 }, name = "The brood at the river's mouth", task = "Kill its guards, then break the heart.", effect = "His shell is thinner: 7% less Health.", hp = 0.07 },
 		{ id = "thumpers", kind = "elites", spot = { "packs" }, name = "The little drummers", task = "Break three of the four drum lines on the roads.", need = 3, effect = "Fewer drums answer him: he hits 10% softer.", dmg = 0.1 },
 	},
-	material = "kettle_glass", weapons = { "long_beat", "pane_captains_glaive", "last_breath" }, wear = "wr_cinder_mantle", title1 = "lullaby",
+	material = "kettle_glass", weapons = { "long_beat", "pane_captains_glaive", "last_breath", "lowharbor_hooks", "eel_spine_bow", "last_lamp" }, wear = "wr_the_cinder_mantle", title1 = "lullaby",
 	elites = "Drum Major",
 	seal = { color = { 255, 120, 54 }, mat = "CrackedLava", clear = 0, shard = { { 52, 48, 56 }, { 92, 74, 70 }, "Basalt" } },
 	words = {

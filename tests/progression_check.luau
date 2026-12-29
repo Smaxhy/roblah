@@ -280,6 +280,7 @@ end
 do
 	local want = {
 		queensbane = { "Queensbane", "queensbane", 1 }, crownbreaker = { "Crownbreaker", "crownbreaker", 1 },
+		firstlight = { "First Light", "firstlight", 1 }, lullaby = { "Lullaby", "lullaby", 1 },
 		hunt_top3 = { nil, "huntTop3", 1 }, red_clear_1 = { nil, "redClears", 1 }, double_clear_1 = { nil, "doubleClears", 1 },
 		war_win_1 = { nil, "warWins", 1 },
 		assoc_2 = { nil, "assocTier", 2 }, assoc_3 = { nil, "assocTier", 3 }, assoc_4 = { nil, "assocTier", 4 }, assoc_5 = { nil, "assocTier", 5 }, assoc_6 = { nil, "assocTier", 6 },

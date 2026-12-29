@@ -4523,6 +4523,16 @@ function HunterLive.start(opts: any?)
         {"Gorge","The gorge","North from the drowned town, along the stream, to the foot of the cliffs."},
         {"Hive cliffs","The hive cliffs","North-west. One ledge goes up the face, over a rope bridge."},
         {"Peak","The rim","All the way round the mountain and up. The old watch left something there."}
+    } elseif res.city=="Kettlehorn" then {
+        {"Black Sand","The black sand","The camp above the pier. The doctor and the squads are here."},
+        {"The Boilover","The Boilover","West of the pier. A wave of lava you stopped with one hand. Walk under it."},
+        {"The Skillet","The Skillet","A crust over the lava. The second step breaks it, so keep moving."},
+        {"The Organ","The Organ","Stone columns, tall and short. When the mountain breathes in, get on a tall one."},
+        {"The Glasswood","The Glasswood","A forest that burned to glass. The ash hides what walks in it."},
+        {"The Whistles","The Whistles","Hot springs. Stand on one when it hisses, and it throws you up."},
+        {"The Long Pour","The Long Pour","The river of lava. Ice turns it to rock for a while."},
+        {"Lowharbor","Lowharbor","A stone town in the north that lay under the sea."},
+        {"The Kettle","The Kettle","The crater, at the end of the way up. There's a drum in it."}
     } elseif res.city then {
      {"Home","Visit your home or guild","Find the banners by the guild entrance and use the door."},
      {"Landmark","Explore "..res.city,"Follow the road past the plaza to collect a city stamp."},
@@ -4587,7 +4597,7 @@ function HunterLive.start(opts: any?)
         return r
     end,function(res)
     places=res.places
-    local order=if res.city=="Saltwind Island" then {"Station","Camp","Glass Gate","Glasswood","Lighthouse","Salt flats","Gull Hill","The Marigold","Gorge","Hive cliffs","Fallen crown","Peak"} elseif res.city=="Jeju" then {"Station","Village","Orchard","Dawn Crown","Crescent beach","Pony pasture","Falls","Lava tube","Cape light","Divers' cave","Crater"} elseif res.city then {"Station","Landmark","Overlook","Promenade","Forge","Plaza","Course","Finish"} else order
+    local order=if res.city=="Saltwind Island" then {"Station","Camp","Glass Gate","Glasswood","Lighthouse","Salt flats","Gull Hill","The Marigold","Gorge","Hive cliffs","Fallen crown","Peak"} elseif res.city=="Jeju" then {"Station","Village","Orchard","Dawn Crown","Crescent beach","Pony pasture","Falls","Lava tube","Cape light","Divers' cave","Crater"} elseif res.city=="Kettlehorn" then {"Station","Black Sand","The Boilover","The Skillet","The Organ","The Glasswood","The Whistles","The Long Pour","Lowharbor","The Kettle"} elseif res.city then {"Station","Landmark","Overlook","Promenade","Forge","Plaza","Course","Finish"} else order
     if target and not places[target] then target=nil end
     local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
     if not root or not dock.Visible then return end

@@ -793,12 +793,15 @@ function Island.build(B: any, sign: any)
 		end
 	end
 	-- the mountain still bleeds into it: down three of its walls
+	-- (the wall's own face is 16 to 20 studs in front of these points: measured on its skin)
 	for k, q in { { -72, -280, 0, 30, 112 }, { -154, -178, pi / 2, 34, 118 }, { 154, -178, -pi / 2, 28, 100 }, { -126, -238, pi / 2, 20, 84 } } do
 		local out = V(math.sin(q[3]), 0, math.cos(q[3]))
-		B.put("LavaFall", V(q[1], Rules.BY.kettle.rest + q[5] / 2 - 2, q[2]) + out * 11, V(q[4], q[5], 5), LAVA, M.CrackedLava, false, A(0, q[3], 0) * A(-0.05, 0, 0))
+		B.put("LavaFall", V(q[1], Rules.BY.kettle.rest + q[5] / 2 - 2, q[2]) + out * 19.5, V(q[4], q[5], 5), LAVA, M.CrackedLava, false, A(0, q[3], 0) * A(-0.03, 0, 0))
+		-- (the lip it comes over)
+		B.put("Basalt", V(q[1], Rules.BY.kettle.rest + q[5] + 1, q[2]) + out * 14, V(q[4] + 16, 9, 17), BLACKROCK:Lerp(C(96, 60, 52), 0.3), M.Basalt, true, A(0.12, q[3], 0.05 * (k % 2 * 2 - 1)), { shadow = true, role = "rock_mass" })
 		for s = -1, 1, 2 do
 			local side = V(math.cos(q[3]), 0, -math.sin(q[3])) * s * (q[4] / 2 + 5)
-			B.put("Basalt", V(q[1], Rules.BY.kettle.rest + q[5] / 2 + 6, q[2]) + side + out * 5, V(12, q[5] + 26, 15), BLACKROCK, M.Basalt, true, A(0.04, q[3] + s * 0.4 + k, 0.03 * s), { shadow = true, role = "rock_mass" })
+			B.put("Basalt", V(q[1], Rules.BY.kettle.rest + q[5] / 2 + 6, q[2]) + side + out * 14, V(12, q[5] + 26, 15), BLACKROCK, M.Basalt, true, A(0.04, q[3] + s * 0.4 + k, 0.03 * s), { shadow = true, role = "rock_mass" })
 		end
 	end
 	-- (the lake's own light on the walls)
@@ -877,7 +880,7 @@ function Island.cameras(shot: any, sign: any): (any, any, any)
 		shot("organ", at(452, 446, 12), at(620, 400, 22), 74), shot("loft", at(664, 516, 9), at(540, 380, 10), 70), shot("whistles", at(772, -206, 10), at(690, -320, 14), 74), shot("terrace", at(624, -316, 14), V(820, 40, -190), 74),
 		shot("harbor", at(0, -624, 9), at(0, -800, 6), 74), shot("hall", at(22, -724, 12), at(0, -826, 12), 74), shot("pour", V(-720, 70, -190), V(-560, 58, -250), 72), shot("mouth", V(-1190, 30, -200), V(-900, 40, -290), 70),
 		shot("wood", at(-756, 60, 8), at(-850, 230, 12), 72), shot("pilot", at(-800, 268, 9), at(-850, 226, 8), 70), shot("cape", at(-1000, 50, 9), at(-1110, 70, 12)), shot("face", at(0, 520, 8), V(30, 120, 260), 66),
-		shot("stair", V(-66, 62, 330), V(80, 110, 200)), shot("crater", V(4, SHORE + 8, -66), V(0, FLOOR + 22, -230), 84), shot("lake", V(-96, 330, -92), V(20, 246, -200), 82), shot("floor", V(-34, FLOOR + 6, -122), V(60, FLOOR + 24, -250), 84), shot("rim", V(120, 372, -20), V(-420, 20, 640)), shot("air", V(1150, 780, 1500), V(0, 10, -20), 58, { far = true }),
+		shot("stair", V(-66, 62, 330), V(80, 110, 200)), shot("crater", V(4, SHORE + 8, -66), V(0, FLOOR + 22, -230), 84), shot("lake", V(-62, 296, -138), V(24, 244, -204), 84), shot("smoke", V(28, FLOOR + 6, -126), V(-40, 420, -270), 86), shot("floor", V(-34, FLOOR + 6, -122), V(60, FLOOR + 24, -250), 84), shot("rim", V(120, 372, -20), V(-420, 20, 640)), shot("air", V(1150, 780, 1500), V(0, 10, -20), 58, { far = true }),
 		shot("west", V(-1500, 420, 300), V(-300, 40, -140), 58, { far = true }), shot("top", V(1, 2500, 1), V(0, 0, 0), 58, { far = true }),
 	}
 end

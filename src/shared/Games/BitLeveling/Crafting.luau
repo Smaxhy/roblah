@@ -603,7 +603,12 @@ end
 -- THE ISLANDS' OWN: each arc's three arms and its mantle, from what that arc leaves (IslandArcs)
 do
 	local MORE = require(hunter:WaitForChild("WeaponsMore")) :: any
-	local PART = { saltwind = "sea_glass", jeju = "heartstone" }
+	local PART = { saltwind = "sea_glass", jeju = "heartstone", kettlehorn = "kettle_glass" }
+	-- (which island a thing to wear is from; the rest are Jeju's)
+	local OF = {
+		wr_glasswing_mantle = "saltwind", wr_tern_whistle = "saltwind", wr_keeper_lantern = "saltwind", wr_glass_feather = "saltwind", wr_little_tern = "saltwind",
+		wr_kettle_pebble = "kettlehorn", wr_drummer_band = "kettlehorn", wr_two_spoons = "kettlehorn", wr_kettle_pup = "kettlehorn",
+	}
 	for _, w in MORE.ISLAND or {} do
 		local cls = Weapons.byId[w.id].class
 		table.insert(C.RECIPES, R("iw_" .. w.id, "weapon", w.name, { gear = Weapons.gearId(w.id, 2, false) }, {
@@ -613,9 +618,10 @@ do
 	local okW, Wearables = pcall(function()
 		return require(hunter:WaitForChild("Wearables")) :: any
 	end)
-	for k, id in (okW and Wearables.FROM.arc) or {} do
+	for _, id in (okW and Wearables.FROM.arc) or {} do
+		local isle = if Wearables.byId[id].set == "lowharbor" then "kettlehorn" else OF[id] or "jeju"
 		table.insert(C.RECIPES, R("ic_" .. string.sub(id, 4), "charm", Wearables.byId[id].name, { gear = id }, {
-			parts = { [if k == 1 then "sea_glass" else "heartstone"] = 10, thread = 8, focus = 1 }, crystals = { { "any", 5, 6 } }, money = math.max(1, math.floor(Wearables.worth(id) * 0.3 + 0.5)),
+			parts = { [PART[isle]] = 10, thread = 8, focus = 1 }, crystals = { { "any", 5, 6 } }, money = math.max(1, math.floor(Wearables.worth(id) * 0.3 + 0.5)),
 		}, {}))
 	end
 end
