@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 --[[
 	THE SIX WINGS. Each has the build of a great bird's: an upper arm, a forearm and a hand, a row of long
 	feathers fanned along them and two shorter rows over their roots, a thick front edge. All of it is worked

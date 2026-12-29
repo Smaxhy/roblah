@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 --[[
 	THE FILMS' ARITHMETIC (client/Films). Everything in a film is a function of its time: the same second
 	always looks the same, whatever the frame rate, and any second can be drawn by itself (tools/films).

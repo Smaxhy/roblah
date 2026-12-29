@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 --[[
 	WHAT COMES OUT OF THE WINGS AND GOES BACK INTO THEM: the feathers that sweep the plain into lands, the
 	streams that fly into the back, the light in the bud, the great opening, the wheel of six materials, the

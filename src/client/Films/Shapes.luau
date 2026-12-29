@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 --[[
 	THE FILMS' SHAPES (client/Films), worked out here and built on the player's own device: nothing is
 	uploaded, no asset ids. Each builder gives a plain table

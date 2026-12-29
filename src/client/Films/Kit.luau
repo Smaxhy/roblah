@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 --[[
 	THE FILMS' HANDS IN ROBLOX (client/Films): everything a film sets goes through here and onto the screen.
 	The film itself is only sums (client/Films/SixWings, Volcano); offline the same calls are drawn by
@@ -1056,10 +1058,13 @@ function Kit:destroy()
 		for p, v in was.props do
 			(Lighting :: any)[p] = v
 		end
-		local cam = Workspace.CurrentCamera
+		local cam: any = Workspace.CurrentCamera
 		if cam then
-			cam.CameraType, cam.CameraSubject = was.cam.type, was.cam.subject
-			cam.CFrame, cam.FieldOfView = was.cam.cf, was.cam.fov
+			for p, v in { CFrame = was.cam.cf, FieldOfView = was.cam.fov, CameraSubject = was.cam.subject, CameraType = was.cam.type } do
+				pcall(function()
+					cam[p] = v
+				end)
+			end
 		end
 	end
 	local terrain = Workspace.Terrain
@@ -1069,7 +1074,7 @@ function Kit:destroy()
 		end)
 	end
 	local w = self.water
-	if w then
+	if w and w[1] then
 		terrain.WaterColor, terrain.WaterTransparency, terrain.WaterReflectance, terrain.WaterWaveSize, terrain.WaterWaveSpeed = w[1], w[2], w[3], w[4], w[5]
 	end
 	for _, m in self.lives do

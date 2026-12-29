@@ -37,13 +37,23 @@ function Films.play(name: string, o: any?): boolean
 	local kit, film, show = nil, nil, nil
 	local step: any = nil
 	local good, why = pcall(function()
-		local tier = o.tier or Films.tier or Kit.guess()
-		kit = Kit.new({ tier = tier, character = o.character or (player and player.Character), origin = o.origin })
-		film = require(script:WaitForChild(WHERE[name])).new(kit)
-		if not kit:build(o.say) or stopping then
-			error("stopped", 0)
+		local asked = o.tier or Films.tier
+		local tier = asked or Kit.guess()
+		while true do
+			kit = Kit.new({ tier = tier, character = o.character or (player and player.Character), origin = o.origin })
+			film = require(script:WaitForChild(WHERE[name])).new(kit)
+			if not kit:build(o.say) or stopping then
+				error("stopped", 0)
+			end
+			-- (its heaviest moment is worked out once beforehand: too slow here, and it is built a size smaller)
+			local cost = if film.trial and not asked then film.trial() else 0
+			if cost < 0.011 or tier == "low" then
+				break
+			end
+			kit:destroy()
+			tier = if tier == "high" and cost < 0.02 then "mid" else "low"
+			Films.tier = tier
 		end
-		-- one look at every heavy moment before the clock runs, so nothing is made for the first time in the film
 		if o.hud then
 			local ok, back = pcall(o.hud)
 			show = if ok and type(back) == "function" then back else nil
@@ -100,7 +110,10 @@ function Films.play(name: string, o: any?): boolean
 		RunService:UnbindFromRenderStep("LifeSimFilm")
 	end
 	if kit then
-		pcall(kit.destroy, kit)
+		local ok, err = pcall(kit.destroy, kit)
+		if not ok then
+			warn("[Films] " .. name .. ", putting it away: " .. tostring(err))
+		end
 	end
 	if show then
 		pcall(show)

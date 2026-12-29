@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 --[[
 	SIX WINGS (client/Films; the owner's text: docs/films/SIX_WINGS.txt). 18.5 seconds, one shot: a Hunter on
 	an empty plain grows six wings, one of every element, falls out of the sky and breaks the plain into six
@@ -410,7 +412,7 @@ function Film.new(kit: any, o: any): any
 	local key = kit:light()
 	local rimlight = kit:light()
 	X.key, X.rimlight = key, rimlight
-	local flames = X.pile({ mesh = "flame", n = 260, mat = "Neon", cast = false })
+	local flames = X.pile({ mesh = "flame", n = 330, mat = "Neon", cast = false })
 	X.flames = flames
 	local function air(t: number)
 		-- six lights at the back, one after the other; they burst into the wings
@@ -585,6 +587,21 @@ function Film.new(kit: any, o: any): any
 		for _, p in piles do
 			p.flush()
 		end
+	end
+	-- how long the heaviest moment takes to work out here (seconds), before the film starts
+	function film.trial(): number
+		film.at(13.92)
+		local c = os.clock()
+		film.at(13.94)
+		film.at(13.96)
+		local cost = (os.clock() - c) / 2
+		table.clear(done)
+		for _, e in kit.emitters do
+			e.owed, e.rate = 0, 0
+		end
+		X.unstand()
+		film.at(0)
+		return cost
 	end
 	return film
 end

@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 --[[
 	THE SIX LANDS and what each can do. The ground itself (hills, sea bed, water) is laid under the plain
 	before the film starts (X.kit:land: Roblox's own terrain, never less than 4 studs down); what stands on it
@@ -281,6 +283,13 @@ function Lands.new(X: any)
 		return a.t0 < b.t0
 	end)
 
+	-- (after a trial: nothing stands yet)
+	function X.unstand()
+		for _, z in stand do
+			z.still, z.done = nil, nil
+			pools[z.pool].pool:off(z.id)
+		end
+	end
 	local function standing(t: number)
 		if t < X.CRASH or t > 15.9 then
 			return
@@ -411,7 +420,7 @@ function Lands.new(X: any)
 	end
 
 	-- ═════ THE STORM ═════
-	local storm = X.pile({ mesh = "billow2", n = 460, mat = "Sand", cast = false })
+	local storm = X.pile({ mesh = "billow2", n = 640, mat = "Sand", cast = false })
 	X.storm = storm
 	local STORM = { rgb(74, 46, 24), rgb(132, 84, 42), rgb(202, 142, 74), rgb(250, 204, 122), rgb(255, 228, 164) }
 	local sandair = kit:emitter({ tex = "smoke", colors = { rgb(214, 160, 92), rgb(238, 194, 124) }, size = { { 0, 16 }, { 0.4, 27 }, { 1, 36 } }, clear = { { 0, 1 }, { 0.25, 0.7 }, { 0.6, 0.76 }, { 1, 1 } }, life = { 0.9, 1.7 }, speed = { 6, 26 }, spread = { 12, 30 }, spin = { -50, 50 }, emission = 0.12 })
@@ -504,7 +513,7 @@ function Lands.new(X: any)
 			end
 		end
 	end
-	local wave = kit:live("wave", sheet, { mat = "Glass", shine = 0.3, color = rgb(255, 255, 255) })
+	local wave = kit:live("wave", sheet, { mat = "Glass", shine = 0.3, color = rgb(255, 255, 255), grid = { NU + 1, NV + 1 }, box = V(620, 330, 620) })
 	-- (across the wave: x forward to the Hunter, y up, in heights; first a hump, then a breaker)
 	local HUMP = { { -2.1, 0 }, { -1.35, 0.16 }, { -0.72, 0.52 }, { -0.28, 0.86 }, { 0, 1 }, { 0.24, 0.86 }, { 0.56, 0.5 }, { 1.0, 0.15 }, { 1.55, 0 } }
 	local BREAK = { { -1.9, 0 }, { -1.15, 0.2 }, { -0.6, 0.62 }, { -0.16, 0.96 }, { 0.36, 1.04 }, { 0.82, 0.72 }, { 0.3, 0.74 }, { -0.02, 0.3 }, { 0.75, 0 } }
@@ -522,7 +531,7 @@ function Lands.new(X: any)
 		end
 		return cr(1), cr(2)
 	end
-	local foam = X.pile({ mesh = "billow1", n = 150, mat = "Snow", cast = false })
+	local foam = X.pile({ mesh = "billow1", n = 240, mat = "Snow", cast = false })
 	X.foam = foam
 	local spray = kit:emitter({ tex = "smoke", color = rgb(226, 246, 250), size = { { 0, 2.5 }, { 0.4, 6 }, { 1, 9 } }, clear = { { 0, 0.5 }, { 0.5, 0.68 }, { 1, 1 } }, life = { 0.5, 1.1 }, speed = { 10, 34 }, spread = { 40, 60 }, accel = V(0, -34, 0), spin = { -60, 60 }, emission = 0.2 })
 	local drops = kit:emitter({ tex = "glow", color = rgb(232, 250, 255), size = { { 0, 1.1 }, { 1, 0.4 } }, clear = { { 0, 0.1 }, { 1, 0.8 } }, life = { 0.6, 1.3 }, speed = { 16, 50 }, spread = { 50, 70 }, accel = V(0, -60, 0), emission = 0.35 })
