@@ -40,7 +40,7 @@ CV.STATS = { str = "strength", agi = "agility", int = "intelligence", cha = "cha
 CV.SAME_DAY = { c01 = true, a29 = true } -- (the next card is the same afternoon: it comes straight after)
 CV.GROWN = 18
 -- (its own places: client/UI/HunterScenes builds each, client/SceneArt draws the plain picture)
-CV.SCENES = { "clock_shop", "clock_tower", "mask_shop", "carnival_lot", "carnival", "carnival_gate", "carnival_tent", "carnival_maze", "empty_lot", "sky_rail" }
+CV.SCENES = { "clock_shop", "clock_tower", "mask_shop", "carnival_lot", "carnival", "carnival_gate", "carnival_bus", "carnival_tent", "carnival_maze", "empty_lot", "sky_rail" }
 
 -- (a year holds three things from thirteen on, LifeStory.BUDGET: one of them can be kept for the second card)
 function CV.keeps(life: any): boolean

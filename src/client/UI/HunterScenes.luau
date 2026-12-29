@@ -1640,6 +1640,8 @@ local ID = {
 	construction = { "hunter_site" },
 	stairs = { "alley" },
 }
+-- (the Night Carnival's ten places: CarnivalScenes.luau)
+require(script.Parent:WaitForChild("CarnivalScenes")).add(SCENES, ID, { Props = Props, SKY = SKY, shopRow = shopRow })
 HunterScenes.ID = ID
 
 -- the kind of a place with no set of its own, by its name

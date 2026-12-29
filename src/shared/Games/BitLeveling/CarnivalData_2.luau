@@ -103,7 +103,7 @@ return {
 		},
 	},
 	{
-		id = "a09", age = 23, art = "carnival_gate", special = "turn",
+		id = "a09", age = 23, art = "carnival_bus", special = "turn",
 		title = "The Last Bus",
 		text = "A bus with no riders rolls out of the Gate. Moss is stuck at the wheel. You have one pull on the lever.",
 		back = {
