@@ -160,7 +160,7 @@ end
 
 function Moves.play(m: any, id: string, tgt: any, ctx: any, o: any?): any?
 	o = o or {}
-	local a = Attacks.LIST[id]
+	local a = Attacks.find(id)
 	local root = m.model.PrimaryPart :: BasePart
 	if not a or not root then
 		return nil
@@ -404,7 +404,7 @@ end
 
 function Moves.install(MonsterAI: any, tools: any)
 	M, T = MonsterAI, tools
-	for id, a in Attacks.LIST do
+	local function learn(id: string, a: any)
 		M.SPECIALS[id] = {
 			name = a.name, mech = "show", windup = a.t, cd = a.cd, mult = a.mult, a = a, c = a.c[1],
 			-- (its hands and its breath are a spell to the client, its weight a charge)
@@ -412,6 +412,13 @@ function Moves.install(MonsterAI: any, tools: any)
 			range = if a.shape == "circle" then a.range or 24 elseif a.shape == "ring" then a.r - 1 else a.len * 0.92,
 		}
 		M.STATUS[id] = a.status
+	end
+	for id, a in Attacks.LIST do
+		learn(id, a)
+	end
+	-- (the kettlekin fight by the same rules: Hunter/LavaAttacks)
+	for id, a in (require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("LavaAttacks")) :: any).LIST do
+		learn(id, a)
 	end
 	T.START.show = function(m: any, sp: any, tgt: any, ctx: any)
 		if not Moves.play(m, sp.id, tgt, ctx, { basic = sp.basic }) then

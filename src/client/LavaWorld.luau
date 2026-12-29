@@ -500,7 +500,11 @@ local function bolt(from: Vector3, to: Vector3)
 	for i = 1, n do
 		local at = from:Lerp(to, i / n) + (if i < n then V(math.random(-30, 30), math.random(-16, 16), math.random(-30, 30)) else V(0, 0, 0))
 		local long = (at - last).Magnitude
-		table.insert(parts, piece("Lightning", V(2.6 - i * 0.24, 2.6 - i * 0.24, long + 1), CFrame.lookAt((at + last) / 2, at), rgb(214, 222, 255), M.Neon, 0.05))
+		-- (round, and thinner on the way down: too far off for client/CombatFx's own bolt)
+		local w = 2.6 - i * 0.24
+		local p = piece("Lightning", V(long + 1, w, w), CFrame.lookAt((at + last) / 2, at) * A(0, math.rad(90), 0), rgb(214, 222, 255), M.Neon, 0.05)
+		p.Shape = Enum.PartType.Cylinder
+		table.insert(parts, p)
 		last = at
 	end
 	over(0.3, function(k)

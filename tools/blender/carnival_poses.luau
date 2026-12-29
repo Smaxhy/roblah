@@ -49,6 +49,7 @@ Loader.globals = {
 local client = Loader.preload(Loader.node("src/client", "Client", nil))
 local Monsters = Loader.require(shared.Hunter.Monsters)
 local Attacks = Loader.require(shared.Hunter.CarnivalAttacks)
+local Kettle = Loader.require(shared.Hunter.LavaAttacks) -- (the kettlekin's too: kinds kk_.., then mk_lava.py poses)
 local MonsterAnim = Loader.require(client.MonsterAnim)
 pcall(MonsterAnim.noFx, true)
 
@@ -65,8 +66,14 @@ local wanted = if args[3] and args[3] ~= "all" then string.split(args[3], ",") e
 
 local function posesOf(kind: string): { string }
 	local list = { "idle", "walk1", "walk2", "walk3" }
-	for _, id in Attacks.of(kind) do
-		local a = Attacks.LIST[id]
+	local own = table.clone(if #Kettle.of(kind) > 0 then Kettle.of(kind) else Attacks.of(kind))
+	for _, id in Kettle.HELD do
+		if Kettle.LIST[id].by == kind then
+			table.insert(own, id)
+		end
+	end
+	for _, id in own do
+		local a = Attacks.find(id)
 		table.insert(list, id .. "-w")
 		if a.go == "leap" or a.go == "stamp" then
 			table.insert(list, id .. "-a")
@@ -104,14 +111,14 @@ local function shot(kind: string, pose: string): any
 		end
 	end
 	run(0.5)
-	local id, how = string.match(pose, "^(cv_%w+)%-(%w)$")
+	local id, how = string.match(pose, "^([ck]v_%w+)%-(%w)$")
 	local blow = string.match(pose, "^blow%-(%w)$")
 	if pose == "idle" then
 		run(1.4)
 	elseif string.sub(pose, 1, 4) == "walk" then
 		run(1 + tonumber(string.sub(pose, 5)) * 0.13, d.speed * 0.8)
 	elseif id then
-		local a = Attacks.LIST[id]
+		local a = Attacks.find(id)
 		model:SetAttribute("Charging", id)
 		local air = Attacks.airFor(a)
 		run(if how == "a" then a.t - air * 0.5 else a.t * (if air > 0 then 1 - air / a.t else 0.99))

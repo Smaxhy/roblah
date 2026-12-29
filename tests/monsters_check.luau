@@ -310,6 +310,10 @@ for _, id in Monsters.STORY do
 		used[s] = true
 	end
 end
+-- (and what the kettlekin's own ways start by themselves: Hunter/LavaAttacks.HELD, server/HunterLive/LavaKinWays)
+for _, s in (require(shared:WaitForChild("Hunter"):WaitForChild("LavaAttacks")) :: any).HELD do
+	used[s] = used[s] or MonsterAI.SPECIALS[s] ~= nil and Monsters.DEFS[MonsterAI.SPECIALS[s].a.by] ~= nil
+end
 local mechs = set(MonsterAI.MECHS)
 for s, sp in MonsterAI.SPECIALS do
 	if not mechs[sp.mech] or type(sp.name) ~= "string" then

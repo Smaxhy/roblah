@@ -31,6 +31,17 @@ local LIST: { [string]: any } = {}
 local BY: { [string]: { string } } = {}
 Attacks.LIST = LIST
 Attacks.BY = BY
+-- (others that fight by the same rules, each its own list: Hunter/LavaAttacks puts itself in)
+Attacks.MORE = {} :: { { [string]: any } }
+function Attacks.find(id: any): any?
+	local a = LIST[id]
+	if not a then
+		for _, more in Attacks.MORE do
+			a = a or more[id]
+		end
+	end
+	return a
+end
 
 -- the pack's colors
 local C = {

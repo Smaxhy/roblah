@@ -114,6 +114,23 @@ local function carnival(): any
 	end
 	return Carnival
 end
+-- (what a kettlekin does that no gait does: client/LavaAnim, over whatever its gait makes)
+local Kettle: any = nil
+local function kettle(kind: any): any?
+	if type(kind) ~= "string" or string.sub(kind, 1, 3) ~= "kk_" then
+		return nil
+	end
+	if Kettle == nil then
+		local ok, mod = pcall(function()
+			return require(script.Parent:WaitForChild("LavaAnim"))
+		end)
+		Kettle = if ok then mod else false
+		if not ok then
+			warn("[MonsterAnim] no kettlekin: " .. tostring(mod))
+		end
+	end
+	return Kettle and Kettle.of(kind)
+end
 -- (how hard a blow shakes it just now: 0..1 and a little more, the heavier it was)
 local function flinch(r: any, t: number): number
 	local hurt = t - r.hurtT
@@ -358,6 +375,8 @@ function MonsterAnim.rig(model: Model): any?
 		show = show,
 		showOf = kind,
 		showK = if show then real / show.s else nil,
+		lava = kettle(kind),
+		lavaK = if kettle(kind) then real / kettle(kind).s else nil,
 		extra = extra,
 		model = model,
 		root = root,
@@ -633,7 +652,7 @@ local function readState(r: any, t: number)
 	end
 	r.burrowed = m:GetAttribute("Burrowed") == true
 	r.airborne = m:GetAttribute("Airborne") == true
-	r.sunk = tonumber(m:GetAttribute("Sunk")) or 0 -- (so many studs deep in the floor: a pit, a weight on it, on its knees)
+	r.deep = tonumber(m:GetAttribute("Sunk")) or 0 -- (so many studs deep in the floor: a pit, a weight on it, on its knees)
 	r.disguised = m:GetAttribute("Disguised") == true
 	r.aloft = m:GetAttribute("Aloft") == true -- (a launcher threw it up: Hunter/ComboStrings)
 	r.shielding = m:GetAttribute("Guarding") == true or m:GetAttribute("Hardened") == true
@@ -900,6 +919,9 @@ local function animate(r: any, dt: number, t: number)
 	local charging = r.charge ~= nil and r.charge ~= "" and not drawing
 	local castK = if casting then ease((t - r.castT) / 0.35) else 0
 	local chargeK = if charging then ease((t - r.chargeT) / 0.3) else 0
+	if r.lava and Kettle.acts(r) then
+		castK, chargeK = 0, 0
+	end
 
 	-- ── locomotion ──
 	if gait == "biped" or gait == "stomp" or gait == "golem" or gait == "centaur" then
@@ -1408,6 +1430,13 @@ local function animate(r: any, dt: number, t: number)
 	if Mv then
 		Mv.finish(r, pose, layer, { t = t, dt = dt, p = p, moving = moving, wind = wind, strike = strike, cast = castK, charge = chargeK, breathe = breathe, own = ownBlow })
 	end
+	if r.lava then
+		local ok, err = pcall(Kettle.over, r, pose, { t = t, dt = dt, moving = moving, speed = speed })
+		if not ok then
+			r.lava = nil
+			warn("[MonsterAnim] kettlekin: " .. tostring(err))
+		end
+	end
 	if r.show then
 		-- (client/CarnivalAnim has every joint of it: how it stands, walks, winds up, strikes, is hurt and falls)
 		local ok, own = pcall(Carnival.pose, r, r.show, { t = t, dt = dt, moving = moving, speed = speed, wind = wind, strike = strike, cast = castK, charge = chargeK, hurt = flinch(r, t) })
@@ -1458,7 +1487,7 @@ local function animate(r: any, dt: number, t: number)
 		jt.Transform = own
 	end
 	-- (one a scene has tipped over isn't standing on its feet)
-	if r.soles[1] and not r.sunk and not r.high and not r.deathT and not flung and gait ~= "flyer" and not (stBody and stBody.YVector.Y < 0.5) and (r.aloftK or 0) < 0.02 then
+	if r.soles[1] and not r.sunk and (r.deep or 0) == 0 and not r.high and not r.deathT and not flung and gait ~= "flyer" and not (stBody and stBody.YVector.Y < 0.5) and (r.aloftK or 0) < 0.02 then
 		plant(r)
 	end
 	if stBody then
@@ -1475,9 +1504,9 @@ local function animate(r: any, dt: number, t: number)
 		r.burrowK = math.max(0, (r.burrowK or 0) - dt * 3)
 	end
 	sink = r.burrowK * (r.hip + r.root.Size.Y + 0.6 * s) -- (over its head)
-	if r.sunk ~= 0 or r.sunkNow then
+	if (r.deep or 0) ~= 0 or r.sunkNow then
 		-- (down fast, up again a little slower; never deeper than its neck)
-		local want = math.min(r.sunk, r.hip + r.root.Size.Y * 0.8)
+		local want = math.min(r.deep or 0, r.hip + r.root.Size.Y * 0.8)
 		local now = r.sunkNow or 0
 		now += math.clamp(want - now, -7 * dt, 12 * dt)
 		r.sunkNow = if want <= 0 and now <= 0.01 then nil else now
@@ -1501,7 +1530,7 @@ local function animate(r: any, dt: number, t: number)
 		end
 		local side = if r.seed % 2 > 1 then 1 else -1
 		-- (its own way to go down: client/MonsterMoves; the whole of it turned as one)
-		local down = if sent then sentPose(r, sent) elseif r.show then Carnival.fall(r, r.showOf, e, r.hip + r.root.Size.Y / 2) elseif Mv then Mv.fall(r, e, r.hip + r.root.Size.Y / 2) else nil
+		local down = if sent then sentPose(r, sent) elseif r.show then Carnival.fall(r, r.showOf, e, r.hip + r.root.Size.Y / 2) elseif r.lava and r.lava.stands then IDENT elseif Mv then Mv.fall(r, e, r.hip + r.root.Size.Y / 2) else nil
 		if down then
 			for _, jt in r.top do
 				jt.Transform = jt.C0:Inverse() * CFrame.new(0, -sink, 0) * down * jt.C0 * jt.Transform
