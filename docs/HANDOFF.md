@@ -2411,7 +2411,8 @@ you see of it). Not more Health, but things to see and answer:
 
 ## 32. The Monarchs against the Measure (the endgame's story)
 
-The plan of all five acts: docs/ENDGAME_ARCS.md. In the game: **act 1, "The Number Over Your Head"**, and **act 2, "The Debt"**.
+The plan of all five acts: docs/ENDGAME_ARCS.md. In the game: **act 1, "The Number Over Your Head"**, **act 2,
+"The Debt"**, **act 3, "Kings Without Worlds"**, and **act 4, "The Climb"**. Act 5, "Nobody's Number", is being built.
 `shared/Games/BitLeveling/MeasureArc.luau` (its head is the whole order of things), `Events/Measure_Act1.luau` (the cards),
 `server/HunterLive/Measure/` (`Halls`: what each hall asks, `Weigher`: the boss runs himself, `ExamHall`: the place,
 `Prize`: the piece each class gets, with its stars), `shared/Hunter/Measure/Arms.luau`, models `tools/blender/mk_fam_measure.py`.
@@ -2435,5 +2436,13 @@ The plan of all five acts: docs/ENDGAME_ARCS.md. In the game: **act 1, "The Numb
   gives the Gate the right one), `Plumb` is the boss, `client/KingsLook` the marks and blows, `client/KingScenes` the roof,
   the way in, the two changes and the end. Its arms: `tools/blender/wk_each_l.py`. Afterwards that Monarch greets you with
   another first line in every invasion (`Invasion/Spoils.greet`). Mod menu, page New. Test: `tests/measure_act3_check`.
+- **Act 4, "The Climb"** (`Games/BitLeveling/MeasureClimb.luau`, with a `LIVE` of its own): five floors, each a Gate of its
+  own (`measure_4_1` to `measure_4_5`), for whoever has a crown and has done act 3. Cards `Events/Measure_Act4.luau`.
+  `server/HunterLive/Measure/`: `Rules` (what the risen Weigher and Auditor have on top), `Twins` (Long and Short: apart
+  they can be hurt, together they can't), `Crown` (only in the lamp's light), `Gatewright` (walk into its Gate and come out
+  behind it), `Kit` (what the three share), `StairHall` (the place), `client/ClimbScenes`. Every floor can be climbed again.
+  Mod menu, page New. Test: `tests/measure_act4_check [floor=1..5]`.
+- **A boss's size stands in two places**: `bossScale` (its Gate) and `BossScenes.bosses` (its scenes). A body that joins the
+  pack can be taller than its stand-in, so set both; `tests/measure_act4_check` compares them.
 - **A new body** (`mk_fam_measure.py`) changes the numbering of the whole generated monster pack. Two people who each add
   one: keep both in the python file by hand, take one side's generated files whole, then run the packer again.
