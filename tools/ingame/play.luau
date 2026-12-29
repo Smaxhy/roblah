@@ -442,23 +442,46 @@ local function tell()
 		end
 	end
 end
--- WHO=8.3,15: at these seconds, the names of the long beams before the camera (whose is this line?)
-local asked: { number } = {}
-for x in string.gmatch(process.env.WHO or "", "[%d%.]+") do
-	table.insert(asked, tonumber(x) :: number)
+-- WHO=8.3,15:570:40: whose is this? At 8.3 s the names of the long beams before the camera; at 15 s the parts under
+-- the spot 570, 40 of the picture (1280 x 720), nearest first
+local asked: { { number } } = {}
+for t, x, y in string.gmatch((process.env.WHO or "") .. ",", "([%d%.]+):?(%d*):?(%d*),") do
+	table.insert(asked, { tonumber(t) :: number, tonumber(x) :: any, tonumber(y) :: any })
 end
 local function whose()
-	if not rec0 or not asked[1] or World.now() - rec0 < asked[1] then
+	if not rec0 or not asked[1] or World.now() - rec0 < asked[1][1] then
 		return
 	end
-	local cam = World.api.camera().CFrame
-	print(string.format("  the long beams at %.2f s:", table.remove(asked, 1) :: number))
+	local ask = table.remove(asked, 1) :: { number }
+	local camera = World.api.camera()
+	local cam = camera.CFrame
+	if ask[2] then
+		local f = math.tan(math.rad(camera.FieldOfView) / 2)
+		local x, y = (ask[2] / 640 - 1) * f * 16 / 9, (1 - ask[3] / 360) * f
+		local from, dir = cam.Position, cam:VectorToWorldSpace(h.roblox.Vector3.new(x, y, -1)) * 600
+		print(string.format("  under %d, %d at %.2f s:", ask[2], ask[3], ask[1]))
+		local list = {}
+		for _, r in World.parts do
+			local t = World.boxHit(r, from.X, from.Y, from.Z, dir.X, dir.Y, dir.Z)
+			if t and World.read(r.real, "Transparency", 0) < 0.99 then
+				table.insert(list, { t, r.real:GetFullName() })
+			end
+		end
+		table.sort(list, function(a, b)
+			return a[1] < b[1]
+		end)
+		for i = 1, math.min(8, #list) do
+			print(string.format("    %.0f studs: %s", list[i][1] * dir.Magnitude, list[i][2]))
+		end
+		return
+	end
+	print(string.format("  the long beams at %.2f s:", ask[1]))
 	for _, o in World.others.Beam do
 		pcall(function()
 			local b = o.real
 			local a0, a1 = b.Attachment0, b.Attachment1
 			if a0 and a1 and World.read(b, "Enabled", true) then
-				local p, q = a0.WorldPosition, a1.WorldPosition
+				local p, q = World.worldOf(a0).Position, World.worldOf(a1).Position
 				local m = cam:PointToObjectSpace((p + q) / 2)
 				if (p - q).Magnitude > 6 and m.Z < 0 and m.Z > -70 and math.abs(m.X) < 20 and math.abs(m.Y) < 12 then
 					print(string.format("    %s: %.1f long, %.0f before the camera, %.1f up", b:GetFullName(), (p - q).Magnitude, -m.Z, m.Y))

@@ -10,7 +10,11 @@ and every sound the game asks for is made and mixed.
     EVENTS=1 RIG_REAL=1 lune run tools/ingame/play SCENE     only played: what happens, second by second
 
 The work (parts, screens, pictures, sound) goes to `work_SCENE` beside OUT.mp4. `SKIP=play` draws again what was
-already played; with `KEEP=1` only what is missing. `PARTS=2` draws with two browsers.
+already played; with `KEEP=1` only what is missing. `PARTS=2` draws with two browsers. `SIZE=640x360` is three times as
+fast: a first look.
+
+What is that on the picture? Played with `WHO=8.3,15:570:40` the long beams before the camera at 8.3 s are named, and the
+parts under the spot 570, 40 of the picture (1280 x 720) at 15 s. `CAMERA=1` says when the camera is pulled in, and by what.
 
 ## A scene
 

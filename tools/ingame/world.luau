@@ -48,6 +48,8 @@ more("			s.BindToRenderStep = function(_, bindName, _prio, fn)\n				s.bound[bind
 more("		for _, fn in runService.bound do\n", "		for _, fn in __rig.inOrder(runService) do\n")
 more("		runService.PreAnimation:Fire(FRAME)\n", "		flushDeferred()\n		__rig.picture(FRAME)\n		runService.PreAnimation:Fire(FRAME)\n")
 more("		runService.PostSimulation:Fire(FRAME)\n", "		__rig.physics(FRAME)\n		runService.PostSimulation:Fire(FRAME)\n")
+-- ReplicatedStorage.LifeSim, asked for by its name alone (the grips, the strings, the last blow do)
+more("	if key == \"LocalPlayer\" and cls == \"Players\" then\n", "	if key == \"LifeSim\" and cls == \"ReplicatedStorage\" then return __rig.shared end\n	if key == \"LocalPlayer\" and cls == \"Players\" then\n")
 -- a question to the server doesn't stop the clock
 more("	now += 0.13\n", "")
 -- every write goes past us
@@ -855,6 +857,7 @@ local function boxHit(r: any, ox: number, oy: number, oz: number, dx: number, dy
 	end
 	return lo, axis, sign
 end
+World.boxHit = boxHit
 -- (which of an Exclude or Include list this one falls under)
 local function allowed(r: any, params: any): boolean
 	if not params then
