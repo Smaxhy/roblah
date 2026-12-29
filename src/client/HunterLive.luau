@@ -1146,8 +1146,9 @@ function HunterLive.start(opts: any?)
 		-- a move, a blow or a potion the server refused, and why
 		if d.walk==false or d.dungeon==false or d.surge then
 			-- (a move that landed leaves a bonus for the next: said by the count of hits)
-			local t=d.surge
-			if HunterLive.hud then
+			-- (its own message only: a cast carries its bonus as a word, an island's sea its rise under the same name)
+			local t=if type(d.surge)=="table" and (d.surge.spent or d.surge.name or d.surge.first) then d.surge else nil
+			if HunterLive.hud and (t or d.walk==false or d.dungeon==false) then
 				if t and HunterLive.walking then
 					HunterLive.hud:setNote(t.spent or (if t.name then "Bonus: "..t.name else t.first.." landed. Next move: bonus"), t.seconds or 2, if t.first then C.text else Theme.tint.gold)
 				else
