@@ -331,7 +331,7 @@ do
 		end
 	end
 	local g = Milestones.gift(25)
-	check(msg and msg.brought and life.mats and life.mats.crystals == g.crystals and life.mats.cores[3] == 1 and msg.nextUp and msg.nextUp.level == 30, "level 25 brings its crystals and its core, and says what level 30 will", msg and table.concat(msg.brought or {}, "; "))
+	check(msg and msg.brought and life.mats and life.mats.crystals == g.crystals and life.mats.cores[3] == 1 and msg.nextUp and msg.nextUp.level == 27, "level 25 brings its crystals and its core, and says what level 27 will", msg and table.concat(msg.brought or {}, "; "))
 	check(PW.perk(session, "dodge_focus") and not PW.perk(session, "potion"), "perks come at their level and not before")
 end
 

@@ -171,6 +171,19 @@ function Garb.put(ctx: any, limb: BasePart, name: string, paints: any, o: any?):
 	elseif d.limb == "leg" then
 		scale, move = body.leg, V(body.legOut, 0, 0)
 	end
+	if d.limb == "arm" and not o.body and not string.match(name, "^[wxb]_") and not string.find(name, "sleeve", 1, true) then
+		-- (how low a suit's plates come down this arm: Garb.under)
+		local top, low, far = -9, 9, 0
+		for _, e in d do
+			if type(e) == "table" then
+				top, low, far = math.max(top, e[8] + e[11] / 2), math.min(low, e[8] - e[11] / 2), math.max(far, math.abs(e[7]) + e[10] / 2)
+			end
+		end
+		if top > 0.8 and far > 0.68 and low > -0.3 then
+			ctx.plates = ctx.plates or {}
+			ctx.plates[limb.Name] = math.min(ctx.plates[limb.Name] or 9, low)
+		end
+	end
 	local extra: Vector3 = if typeof(o.scale) == "number" then Vector3.one * o.scale else (o.scale or Vector3.one)
 	if ctx.earOut and (string.sub(name, 1, 6) == "h_ear_" or name == "h_comm" or name == "w_earpiece" or name == "h_hairpin") then
 		-- (a pair, one each side: out to where the hair over the ears ends)
@@ -268,6 +281,30 @@ function Garb.put(ctx: any, limb: BasePart, name: string, paints: any, o: any?):
 		table.insert(out, p)
 	end
 	return out
+end
+
+-- An armband sits just under the plate that hangs over that arm (and a hair wider, over a gauntlet's edge), or
+-- where it always sits when there is none -> the shift and the scale for Garb.put, or nil
+function Garb.under(ctx: any, limb: BasePart, name: string): (Vector3?, Vector3?)
+	local low = ctx.plates and ctx.plates[limb.Name]
+	local d = index()[name]
+	if not low or not d or d.limb ~= "arm" then
+		return nil, nil
+	end
+	-- (by what goes round the arm: a little wing on it stands out beside the plate)
+	local top, any = -9, -9
+	for _, e in d do
+		if type(e) == "table" then
+			any = math.max(any, e[8] + e[11] / 2)
+			if e[10] > 1 and e[12] > 1 then top = math.max(top, e[8] + e[11] / 2) end
+		end
+	end
+	if top == -9 then top = any end
+	local down = math.max(low + 0.05 - top, -0.66)
+	if down >= 0 then
+		return nil, nil
+	end
+	return V(0, down, 0), V(1.08, 1, 1.08)
 end
 
 -- ── a recipe on a rig (Hunter/GarbSets) ───────────────────────────────────────

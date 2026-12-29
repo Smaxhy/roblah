@@ -6,7 +6,8 @@
 
 		PERKS    a change in how a fight goes, for good: { level, id, name, line }
 		GIFTS    between them: mana crystals for the Forge, shards, and a core now and then
-		GEAR     something to hold or wear on the first levels that open nothing else
+		GEAR     something to hold or wear: on the first levels that open nothing else, and all the way
+		         through C and B (a set of trinkets, then your own class's set, piece by piece)
 		UNLOCKS  what other files open at a level, so the road shows all of it in one place
 
 		M.has(level, id) -> boolean       does this level hold a perk?
@@ -61,7 +62,32 @@ M.GEAR = {
 	[6] = { wear = "wr_recruit_s_utility_belt", text = "Recruit's Utility Belt: more Health. First of a set of three." },
 	[7] = { wear = "wr_recruit_s_wristband", text = "Recruit's Wristband: two of the set, so its first bonus is on." },
 	[9] = { wear = "wr_recruit_s_steel_band", text = "Recruit's Steel Band: the set is whole. Blows hurt you less." },
+	-- THE MIDDLE OF THE ROAD (18 to 55: a C-rank's Gates and a B-rank's first): a set for luck and coin,
+	-- then four pieces of the class's own (class = which of them; M.CLASS_SET), then the weapon's last star
+	[18] = { wear = "wr_lantern_paper_earring", text = "Lantern-Paper Earring: luck. First of a set of three." },
+	[23] = { wear = "wr_lucky_cat_pendant", text = "Lucky Cat Pendant: two of the set, so its first bonus is on." },
+	[27] = { wear = "wr_stallkeeper_s_jade_ring", text = "Stallkeeper's Jade Ring: the set is whole. Every Gate pays you more." },
+	[32] = { class = 1, text = "The first piece of your class's own set." },
+	[37] = { class = 2, text = "Your class's set: two pieces, so its first bonus is on." },
+	[42] = { class = 3, text = "Your class's set: three pieces. It starts to change how you fight." },
+	[47] = { class = 4, text = "Your class's set: the fourth piece." },
+	[55] = { star = 3, text = "Your weapon gets its third star, free." },
 }
+M.CLASS_SET = {
+	fighter = { "wr_ironbound_vambraces", "wr_ironbound_brow_guard", "wr_ironbound_gauntlets", "wr_ironbound_war_belt" },
+	mage = { "wr_starlit_circlet", "wr_starlit_signet", "wr_starlit_chart_pendant", "wr_starlit_stole" },
+	assassin = { "wr_nightveil_wraps", "wr_nightveil_mask", "wr_nightveil_sash", "wr_nightveil_ring" },
+	tanker = { "wr_bastion_shield_bracers", "wr_bastion_oath_gorget", "wr_bastion_grips", "wr_bastion_cloak" },
+	ranger = { "wr_wildwind_feathered_band", "wr_wildwind_quiver_belt", "wr_wildwind_cloak", "wr_wildwind_whistle_earring" },
+	healer = { "wr_dawnmender_pendant", "wr_dawnmender_bands", "wr_dawnmender_earring", "wr_dawnmender_ring" },
+}
+-- what a level puts on a Hunter of this class: a wearable's id, or nil (a star, or nothing)
+function M.wearFor(gear: any, class: string?): string?
+	if not gear then
+		return nil
+	end
+	return gear.wear or (gear.class and (M.CLASS_SET[class or ""] or M.CLASS_SET.fighter)[gear.class]) or nil
+end
 local perkAt, perkById = {}, {}
 for _, p in M.PERKS do
 	perkAt[p.level] = p

@@ -412,6 +412,17 @@ for name in pack.far do
 	-- (a face is drawn in its own simple parts, a body is its limb)
 	if not string.match(name, "^f%l_") and not string.match(name, "^body_") and not string.match(name, "^low_") and asked(name) then table.insert(names, name) end
 end
+-- (MK_FINE, garb_wedges.py missing: what is too small to have a shape from far off, beads and rivets and laces.
+-- Only as it is: garb_wedges.py makes a part for each bit of it)
+local FINE = process.env.MK_FINE ~= nil
+if FINE then
+	table.clear(names)
+	for name, d in pack.pieces do
+		for _, e in d do
+			if type(e) == "table" and asked(name .. "." .. e[1]) then table.insert(names, name .. "." .. e[1]) end
+		end
+	end
+end
 table.sort(names)
 local FOLDED, PLATES = { 18, 36, 50, 70, 96, 130 }, { 1, 2, 3, 4, 6, 9, 13, 18 }
 local out, done = {}, 0
@@ -419,7 +430,7 @@ local shard, of = tonumber(args[3]) or 0, tonumber(args[4]) or 1
 for n, name in names do
 	if n % of ~= shard or args[5] and fs.isFile(args[5] .. "/" .. name .. ".pickle") then continue end -- (done before)
 	local e, real = Garb.row(name), Garb.shape(name)
-	local f = GarbFar.shape(name, 1) or GarbFar.shape(name, 2)
+	local f = if FINE then { nv = 0 } :: any else GarbFar.shape(name, 1) or GarbFar.shape(name, 2)
 	if not e or not f or not real then continue end
 	local hair = string.sub(name, 1, 5) == "hair_"
 	local size, at = V3(e[10], e[11], e[12]), V3(e[7], e[8], e[9])
@@ -453,7 +464,7 @@ for n, name in names do
 		end
 		row.v, row.t, row.tone = v, t, tone
 	end
-	if not hair then
+	if not hair and not FINE then
 		local P, whole = spread(pos, f.tri, 0.001)
 		local L = {}
 		for i, p in P do L[i] = p + at end

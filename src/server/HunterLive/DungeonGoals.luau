@@ -49,7 +49,7 @@ Goals.DEFS = {
 	feud = { name = "Two packs at war", card = "They hate each other more than you. Pick a side, or wait.", ranks = { 3, 6 }, weight = 1, never = { "maze" } },
 	escort = { name = "Bring them through", card = "A hurt scout walks with you. Keep them on their feet.", ranks = { 3, 6 }, weight = 1, never = { "field", "hub", "shaft", "arena", "islands" } },
 	fall = { name = "The falling floor", card = "The ground goes out from under you. Don't stop.", ranks = { 3, 6 }, weight = 1, only = { "linear", "descent", "gauntlet", "rush" } },
-	follower = { name = "Something follows", card = "It can't be hurt and it doesn't stop. Clear the hall and go.", ranks = { 4, 6 }, weight = 1, never = { "field", "hub", "shaft", "arena", "maze", "islands" } },
+	follower = { name = "Something follows", card = "It can't be hurt and it doesn't stop. Clear the hall and go.", ranks = { 3, 6 }, weight = 1, never = { "field", "hub", "shaft", "arena", "maze", "islands" } },
 	siege = { name = "Guard the ward stone", card = "They come in waves for the stone. Keep it whole.", ranks = { 5, 6 }, weight = 1.2 },
 	stalker = { name = "It hunts you", card = "The boss won't wait in its room. Drive it off and it ends up hurt.", ranks = { 5, 6 }, weight = 1.2, never = { "arena" } },
 }

@@ -25,6 +25,7 @@
 ]]
 
 local RANKS = { "E", "D", "C", "B", "A", "S" }
+local RankExams = require(script.Parent.Parent:WaitForChild("RankExams")) :: any
 local FORMS = { "hunter_e", "hunter_d", "hunter_c", "hunter_b", "hunter_a", "hunter_s" }
 
 local ODDS = "Rank Day odds: E 27%, D 26%, C 24.5%, B 21%, A 1%, S 0.5%. One child in 250, the orb can't read at all."
@@ -224,29 +225,40 @@ table.insert(cards, {
 	},
 })
 
--- ── RE-ASSESSMENT: earned, rare, one rank on record ──
+-- ── RE-ASSESSMENT: earned, one rank on record. To D, C and B there is an EXAM as well (RankExams.luau):
+-- walked, fought, with somebody at the end of it, for more than the rank. The orb alone still gives it ──
+local WAY = {
+	D = "'You can stand in front of the orb,' says Proctor Ha at the desk. 'Or you can come down to the yard and show me.'",
+	C = "'One place this month, and two names on the list,' says Proctor Ha. 'You can take the orb and wait for a quiet week. Or you can go up the hill and settle it.'",
+	B = "Upstairs, people are finding their seats. 'The orb's in the back, if you'd like it quiet,' says the desk. 'The house is that way.'",
+}
 for i, L in RANKS do
 	if i > 1 then
+		local choices = {}
+		if RankExams.defs[L] then
+			table.insert(choices, RankExams.choice(L, FORMS[i]))
+		end
+		table.insert(choices, {
+			label = if RankExams.defs[L] then "Only the orb, please" else "Take the new rank",
+			hint = if RankExams.defs[L] then "You get the rank at once: " .. L .. ". No fight, and no weapon." else "Your rank on file becomes " .. L .. ". Harder Gates, better pay.",
+			result = { form = FORMS[i], setFlags = { "reassessed" }, clearFlags = { "hw_on_aw_reassess_" .. L, "hw_reassess_waiting" }, codex = { "lore_reassessment" }, log = "Re-assessed at {gRank}. Your old card goes in a drawer. The new one is the only one on file." },
+		})
+		table.insert(choices, {
+			label = "Turn it down for now",
+			hint = "You keep your old rank. They may call you in again later.",
+			result = { clearFlags = { "hw_on_aw_reassess_" .. L, "hw_reassess_waiting" }, willpower = 1, log = "You keep your old rank, and your old card. They say the door stays open." },
+		})
 		table.insert(cards, {
 			id = "aw_reassess_" .. L,
-			title = "Re-assessment: {gRank}",
-			text = "A letter from the Association. Your Gate record ({gRaids} raids) and your numbers have grown past {gTrueRank}, and they want to measure you again. Back at the exam centre, the same kind of orb. This time the light climbs higher than it did on Rank Day: {gRank}.",
+			title = if RankExams.defs[L] then L .. "-rank: the exam" else "Re-assessment: {gRank}",
+			text = if RankExams.defs[L]
+				then "A letter from the Association. {gRaids} Gates, and numbers {gTrueRank} can't explain: they want to measure you again. " .. WAY[L]
+				else "A letter from the Association. Your Gate record ({gRaids} raids) and your numbers have grown past {gTrueRank}, and they want to measure you again. Back at the exam centre, the same kind of orb. This time the light climbs higher than it did on Rank Day: {gRank}.",
 			weight = 0,
 			art = "hunter_plaza",
 			when = { flags = { "hw_on_aw_reassess_" .. L } },
 			tags = { "awakening", "rankday" },
-			choices = {
-				{
-					label = "Take the new rank",
-					hint = "Your rank on file becomes " .. L .. ". Harder Gates, better pay.",
-					result = { form = FORMS[i], setFlags = { "reassessed" }, clearFlags = { "hw_on_aw_reassess_" .. L, "hw_reassess_waiting" }, codex = { "lore_reassessment" }, log = "Re-assessed at {gRank}. Your old card goes in a drawer. The new one is the only one on file." },
-				},
-				{
-					label = "Turn it down for now",
-					hint = "You keep your old rank. They may call you in again later.",
-					result = { clearFlags = { "hw_on_aw_reassess_" .. L, "hw_reassess_waiting" }, willpower = 1, log = "You keep your old rank, and your old card. They say the door stays open." },
-				},
-			},
+			choices = choices,
 		})
 	end
 end

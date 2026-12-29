@@ -999,6 +999,13 @@ function Dungeon.install(L: any)
 		if inst.kind=="practice" then return 1, 1 end
 		return Scaling.party(D.crewOf(inst, room)-1)
 	end
+	-- the halls' own share (Scaling.HALL): a guardian and a boss take it off again
+	function D.hallOf(inst: any): (number, number)
+		if not inst.raid or inst.kind == "double" or inst.kind == "break" then
+			return 1, 1
+		end
+		return Scaling.HALL.hp[inst.rank] or 1, Scaling.HALL.dmg[inst.rank] or 1
+	end
 	D.raidScale = raidScale
 	-- how many other real players are in the Gate with this one (Scaling.together)
 	function D.others(userId: number): number
@@ -1012,7 +1019,7 @@ function Dungeon.install(L: any)
 	-- what this Gate's difficulty makes of a boss (Scaling.EASE): nothing on Extreme, and a class trial,
 	-- a drill and a life's first Gate keep numbers of their own
 	function D.easeOf(inst: any): any
-		if inst.storyDef or inst.maiden or inst.practice or inst.kind == "practice" or (type(inst.story) == "string" and string.sub(inst.story, 1, 9) == "practice_") then
+		if (inst.storyDef and not inst.storyDef.trial.exam) or inst.maiden or inst.practice or inst.kind == "practice" or (type(inst.story) == "string" and string.sub(inst.story, 1, 9) == "practice_") then
 			return nil
 		end
 		local list = S.pack and S.pack.difficulties or sim.pack.difficulties
@@ -1157,6 +1164,9 @@ function Dungeon.install(L: any)
 		end
 		if inst.raid then
 			local hpMul, dmgMul = raidScale(inst, room)
+			local hallHp, hallDmg = D.hallOf(inst)
+			hpMul *= hallHp
+			dmgMul *= hallDmg
 			local hp=m.hum.MaxHealth*CURVE_HP[inst.rank]*hpMul
 			m.hum.MaxHealth = hp
 			m.hum.Health = hp
@@ -1542,7 +1552,7 @@ function Dungeon.install(L: any)
 		return v3t(near + Vector3.new(0, 6, 0))
 	end
 
-	-- A MID-BOSS (B and up, half way down a raid): a named elite of the place (Bosses.luau's
+	-- A MID-BOSS (B and up and some of C's, half way down a raid): a named elite of the place (Bosses.luau's
 	-- mid_<theme>: its name, its title, its monster), half a boss, with a smaller pack and its
 	-- own short introduction
 	local function spawnMid(inst: any, room: any)
@@ -1559,7 +1569,16 @@ function Dungeon.install(L: any)
 		end
 		local players = D.crewOf(inst, room) -- (as the room opened)
 		local curve = (if inst.raid then CURVE_HP[inst.rank] else 1) * dangerHp(inst)
-		local kindHp = m.hum.MaxHealth / curve
+		local hallHp, hallDmg = D.hallOf(inst)
+		local kindHp = m.hum.MaxHealth / curve / hallHp
+		m.def.dmg /= hallDmg
+		-- (like the boss: a guardian of this Gate, whatever body it wears. An A-rank's body in a C-rank Gate
+		-- has a C-rank's Health and blows)
+		local own = Monsters.DEFS[m.kind]
+		if own and (own.rank or 0) > inst.rank and Monsters.RANK_HP then
+			kindHp *= Monsters.RANK_HP[inst.rank] / Monsters.RANK_HP[own.rank]
+			m.def.dmg *= Monsters.RANK_DMG[inst.rank] / Monsters.RANK_DMG[own.rank]
+		end
 		local floorHp = (Monsters.RANK_HP and Monsters.RANK_HP[inst.rank] or kindHp) * 1.4
 		local hp = math.max(kindHp, floorHp) * curve * MID_HP * D.raised(m, "elite") * Scaling.bossParty(players) / raidScale(inst, if inst.raid then room else {crew=1})
 		m.hum.MaxHealth = hp
@@ -1643,6 +1662,11 @@ function Dungeon.install(L: any)
 		if inst.raid and not story and players>=2 then
 			-- Remove the pack HP multiplier already applied by spawnInto.
 			hpScale/=(raidScale(inst,room))
+		end
+		do -- (and the halls' own share: Scaling.HALL is for the pack)
+			local hallHp, hallDmg = D.hallOf(inst)
+			hpScale /= hallHp
+			m.def.dmg /= hallDmg
 		end
 		-- (a boss is a boss of this Gate, whatever body it wears: a B-rank Gate's isn't softer for being
 		-- a C-rank's chief. Its kind's own size counts, between Scaling.BOSS.kind's two ends)
@@ -1762,6 +1786,7 @@ function Dungeon.install(L: any)
 			end)
 		end
 		if inst.storyDef then
+			way = inst.storyDef.way or way -- (a person doesn't come in the way the card's monster would)
 			secs = math.min(secs, 3) -- (a class trial's keeper, or a crown's: you came for the fight, and may come three times)
 		end
 		hold(inst, room, secs)
@@ -4898,7 +4923,7 @@ function Dungeon.install(L: any)
 		local spec = { rank = rank, seed = (tonumber(life.id) or 0) * 31 + serial * 7 + (b.turn or 0) + salt, origin = origin, parent = folder, stages = stages, red = kind == "red" }
 		local story = b.story and storyDefs[b.story]
 		-- (a class with trials of its own walks those: Games/BitLeveling/ClassTrials)
-		local ownTrial = if story and story.trial then D.classTrial.pick(L.classOf and L.classOf(life), story, b.story) else nil
+		local ownTrial = if story and story.trial then D.classTrial.pick(L.classOf and L.classOf(life), story, b.story, sim, life) else nil
 		story = ownTrial or story
 		-- A CLASS TRIAL is measured against the Hunter walking it: it is built at their own rank
 		-- (never under the rank its step asks for: B, A, S), with the trial's own multipliers on
@@ -4907,7 +4932,8 @@ function Dungeon.install(L: any)
 		if kind~="double" and story and type(story.trial) == "table" then
 			local tier = math.clamp(math.floor(tonumber(story.trial.tier) or 1), 1, 3)
 			local mine = HW.playerRank(sim, life) or rank
-			rank = math.clamp(math.max(mine, 3 + tier), 1, 6)
+			-- (a rank exam is set by the rank it lets you out of: Games/BitLeveling/RankExams)
+			rank = if story.trial.exam then story.trial.rank else math.clamp(math.max(mine, 3 + tier), 1, 6)
 			spec.rank = rank
 		end
 		-- THE PLACE: the kind of place the incident's Gate opened onto (Engine/HunterWorld picks one
@@ -5200,7 +5226,7 @@ function Dungeon.install(L: any)
 			local tr = story.trial
 			inst.trial = tr
 			inst.setFor = Scaling.SET.trial[math.clamp(math.floor(tonumber(tr.tier) or 1), 1, 3)]
-			inst.twists = { { id = "trial", name = "Sealed Gate", line = tostring(tr.line or "Everything in here is far stronger than its rank."), hp = tonumber(tr.hp) or 1.5, dmg = tonumber(tr.dmg) or 1.3 } }
+			inst.twists = { { id = "trial", name = if tr.exam then "Rank exam" else "Sealed Gate", line = tostring(tr.line or "Everything in here is far stronger than its rank."), hp = tonumber(tr.hp) or 1.5, dmg = tonumber(tr.dmg) or 1.3 } }
 		end
 		b.physical = true
 		b.checkpoint = nil

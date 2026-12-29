@@ -852,6 +852,20 @@ function Progress.install(L: any): any
 		end
 		grant(player, session, XP.help, "help")
 	end
+	-- a year older, on the life's own screens (server/init: +1 YEAR). was: the age before it
+	function P.year(player: Player, session: any, was: number)
+		local life = lifeOf(session)
+		local rank = rankOf(session)
+		if not life or not life.alive or rank <= 0 or not life.flags.licensed or life.age <= was then
+			return
+		end
+		local st = stateOf(session)
+		if Progression.levelOf(st.xp) >= XP.yearTo or (tonumber(life.flags.field_year) or 0) >= life.age then
+			return
+		end
+		life.flags.field_year = life.age
+		grant(player, session, XP.year[math.clamp(rank, 1, 6)], "year")
+	end
 	function P.respond(player: Player, session: any)
 		bump(stateOf(session), "responds")
 		grant(player, session, XP.respond, "respond")

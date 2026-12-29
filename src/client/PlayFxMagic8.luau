@@ -422,41 +422,121 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 	}
 
 	-- ══ leafpage ═════════════════════════════════════════════════════════════
-	-- a sheet of light with lines written on it, r wide and a third longer. put(cf): it lies in cf's floor, its head along
-	-- cf's look
-	local function pageOf(P: any, r: number, life: number): ({ BasePart }, (CFrame) -> ())
-		local paper, ink = P.hue, WHITE:Lerp(P.hot, 0.3)
+	-- a sheet of paper as big as a house, r wide and a third longer: strips of it side by side, that bow together, with
+	-- one corner rolling up; neat lines of script on both its faces, a seal at its foot, and a lamp's light on it.
+	-- put(cf, bow, curl): it lies in cf's floor, its head along cf's look; bow: how much higher its sides are than its
+	-- middle; curl 0..1: how far the corner has rolled up
+	local PAPER = Color3.fromRGB(252, 226, 176) -- art: a sheet of good paper
+	local SHADED = Color3.fromRGB(206, 168, 112) -- art: the same where it turns away from the light
+	local LAMP = Color3.fromRGB(255, 222, 164) -- art: the warm light a page is read by
+	local function pageOf(P: any, r: number, life: number): ({ BasePart }, (CFrame, number, number) -> ())
 		local w, L = r * 0.8, r * 1.08
-		local parts, seat = {}, {}
-		local function add(x1: number, z1: number, x2: number, z2: number, wide: number, c: Color3, y: number, tr: number)
-			table.insert(parts, T.bar(FAR, FAR + UP, wide, c, life, NEON, tr))
-			table.insert(seat, { x1, z1, x2, z2, y })
+		local n = math.ceil(2 * w / 1.52)
+		local wide = 2 * w / n
+		local cuts = if P.low then 1 else 2 -- (so many pieces from head to foot: it waves)
+		local ink = P.deep:Lerp(P.hue, 0.3)
+		local parts, strips, rolls, lines, lamps = {}, {}, {}, {}, {}
+		local function strip(across: number, c: Color3): BasePart
+			local p = T.solid({ Name = "Paper", Size = V(across, 0.22, 1), CFrame = F(FAR), Color = c, Material = Enum.Material.Marble }, life)
+			table.insert(parts, p)
+			return p
 		end
-		-- (the paper itself: bands of pale light one beside another)
-		for i = 1, 9 do
-			local z = ((i - 0.5) / 9 * 2 - 1) * L
-			add(-w, z, w, z, min(1.9, L * 2 / 9), paper, 0, 0.86)
+		-- (the corner that rolls up: cut off along a slant, from so far up its side to so far along its foot)
+		local cx, cz = w * 0.66, L * 0.46
+		for i = 1, n do
+			local x = -w + (i - 0.5) * wide
+			local foot = L - cz * max(0, (x - (w - cx)) / cx)
+			for j = 1, cuts do
+				table.insert(strips, { strip(min(1.58, wide * 1.06), PAPER:Lerp(SHADED, (i % 2) * 0.06)), x, -L + (L + foot) * (j - 1) / cuts, -L + (L + foot) * j / cuts })
+			end
 		end
-		for i = -1, 1, 2 do
-			add(w * i, -L, w * i, L, 0.42, WHITE, 0.1, 0)
-			add(-w, L * i, w, L * i, 0.42, WHITE, 0.1, 0)
+		local slant = sqrt(cx * cx + cz * cz)
+		local along, over = V(-cx, 0, cz) / slant, V(cz, 0, cx) / slant -- (the way the fold runs, and from it to the corner)
+		local deep = cx * cz / slant
+		local bands = max(4, math.ceil(deep / (if P.low then 1.3 else 0.85)))
+		for j = 1, bands do
+			local q = (j - 0.5) / bands
+			local a, b = V(w, 0, L - cz * (1 - q)), V(w - cx * (1 - q), 0, L)
+			local p = strip(min(1.58, deep / bands * 1.12), PAPER:Lerp(SHADED, 0.2 + 0.5 * (j % 2) * 0.3 + 0.3 * q))
+			p.Size = V(p.Size.X, p.Size.Y, (b - a).Magnitude + 0.3)
+			rolls[j] = { p, (a + b) / 2 - over * (q * deep) }
 		end
-		-- (what is written on it: a heading, lines with gaps between the words, a figure at its foot)
-		add(-w * 0.45, -L * 0.8, w * 0.45, -L * 0.8, 0.9, ink, 0.25, 0)
-		for i = 1, 6 do
-			local z = L * (-0.6 + i * 0.13)
-			local cut = -w * 0.7 + w * 1.4 * (0.3 + (i * 0.37) % 0.45)
-			add(-w * 0.75, z, cut - w * 0.06, z, 0.5, ink, 0.25, 0)
-			add(cut + w * 0.06, z, w * (0.75 - (i % 3) * 0.12), z, 0.5, ink, 0.25, 0)
+		-- (a lamp over it, and one under it while it comes down: it is warm and bright by night too)
+		for i = 1, if P.low then 1 else 2 do
+			lamps[i] = K.part({ Name = "Lamp", Size = V(0.2, 0.2, 0.2), CFrame = F(FAR), Transparency = 1 }, life)
+			K.light(lamps[i], LAMP, min(60, r * 2.4), 0.6)
+			table.insert(parts, lamps[i])
+		end
+		-- (what is written on it: straight from one margin to the other, line under line, words with a space between)
+		local function word(x1: number, z1: number, x2: number, z2: number, thick: number, c: Color3, inked: boolean?)
+			local p = T.bar(FAR, FAR + UP, thick, c, life, if inked then Enum.Material.Concrete else NEON, 0)
+			table.insert(parts, p)
+			table.insert(lines, { p, x1, z1, x2, z2 })
+		end
+		-- (a thin gilt edge of light, so that it stands out on a pale floor too)
+		for j = 1, cuts do
+			for side = -1, 1, 2 do
+				local long = (2 * L - (if side > 0 then cz else 0)) / cuts
+				word(side * w, -L + (j - 1) * long, side * w, -L + j * long, 0.2, P.hot)
+			end
+		end
+		for j = 1, 2 * cuts do
+			word(-w + (j - 1) * w / cuts, -L, -w + j * w / cuts, -L, 0.2, P.hot)
+		end
+		for j = 1, cuts do
+			word(-w + (j - 1) * (2 * w - cx) / cuts, L, -w + j * (2 * w - cx) / cuts, L, 0.2, P.hot)
+		end
+		word(-w * 0.42, -L * 0.84, -w * 0.03, -L * 0.84, 0.39, P.accent)
+		word(w * 0.03, -L * 0.84, w * 0.42, -L * 0.84, 0.39, P.accent)
+		local words = if P.low then 2 else 3
+		for i = 1, 7 do
+			local z = L * (-0.74 + i * 0.14)
+			local a, b = -w * 0.82, w * (if i == 7 then 0.1 elseif i > 5 then 0.6 else 0.82)
+			local was = a
+			for j = 1, words do
+				local to = if j == words then b else a + (b - a) * (j / words + ((i * 5 + j * 3) % 4 - 1.5) * 0.045)
+				word(was, z, to - (if j == words then 0 else w * 0.05), z, 0.37, ink, true)
+				was = to + w * 0.02
+			end
 		end
 		for i = 1, 8 do
-			local a = floor((i - 1) / 4) * pi / 4 + (i - 1) % 4 * pi / 2
-			local b = a + pi / 2
-			add(cos(a) * w * 0.32, L * 0.56 + sin(a) * w * 0.32, cos(b) * w * 0.32, L * 0.56 + sin(b) * w * 0.32, 0.42, P.accent, 0.25, 0)
+			local e = floor((i - 1) / 4) * pi / 4 + (i - 1) % 4 * pi / 2
+			local q = w * 0.24
+			word(-w * 0.42 + cos(e) * q, L * 0.64 + sin(e) * q, -w * 0.42 + cos(e + pi / 2) * q, L * 0.64 + sin(e + pi / 2) * q, 0.36, P.accent)
 		end
-		return parts, function(cf: CFrame)
-			for i, q in seat do
-				T.layBar(parts[i], (cf * F(q[1], q[5], q[2])).Position, (cf * F(q[3], q[5], q[4])).Position)
+		return parts, function(cf: CFrame, bow: number, curl: number)
+			local function high(x: number, z: number): number
+				return bow * ((x / w) ^ 2 + 0.3 * sin(z / L * 2.6 + 0.8))
+			end
+			-- (where the paper itself is there: straight from one end of a strip to the other. The script lies on that)
+			local function on(x: number, z: number): Vector3
+				local long = (2 * L - cz * max(0, (x - (w - cx)) / cx)) / cuts
+				local j = clamp(floor((z + L) / long), 0, cuts - 1)
+				local a, b = -L + j * long, -L + (j + 1) * long
+				return V(x, high(x, a) + (high(x, b) - high(x, a)) * (z - a) / long + 0.05, z)
+			end
+			for _, q in strips do
+				local p, x, z0, z1 = q[1], q[2], q[3], q[4]
+				local y0, y1 = high(x, z0), high(x, z1)
+				p.Size = V(p.Size.X, p.Size.Y, sqrt((z1 - z0) ^ 2 + (y1 - y0) ^ 2) + 0.12)
+				p.CFrame = cf * F(x, (y0 + y1) / 2, (z0 + z1) / 2) * A(-math.atan2(y1 - y0, z1 - z0), 0, 0) * A(0, 0, math.atan(2 * bow * x / (w * w)))
+			end
+			-- (each band of the corner leans further over than the one before it: together they are a roll)
+			local base = high(w - cx / 2, L - cz / 2)
+			local u, y = 0, 0
+			local each = deep / bands
+			for j, q in rolls do
+				local e = curl * (0.7 + 5.4 * (j - 1) / (bands - 1))
+				local way = over * cos(e) + UP * sin(e)
+				local mid = V(u, y, 0) + V(cos(e), sin(e), 0) * each / 2
+				u, y = u + cos(e) * each, y + sin(e) * each
+				q[1].CFrame = cf * CFrame.fromMatrix(q[2] + over * mid.X + UP * (base + 0.1 + mid.Y), way, along:Cross(way), along)
+			end
+			for i, p in lamps do
+				p.CFrame = cf * F(0, if i == 1 then r * 0.55 else -r * 0.5, 0)
+			end
+			for _, q in lines do
+				T.layBar(q[1], cf * on(q[2], q[3]), cf * on(q[4], q[5]))
 			end
 		end
 	end
@@ -475,14 +555,15 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 					local e = clamp((t - s.turn) / s.over, 0, 1)
 					local L = r * 1.08
 					local hinge = look(s.at + s.way * L + UP * 0.4, s.way)
-					put(hinge * A(-pi * e * e, 0, 0) * F(0, 0, L))
+					put(hinge * A(-pi * e * e, 0, 0) * F(0, 0, L), r * 0.3 * sin(e * pi), 0.55 + 0.45 * e)
 					return
 				end
 				-- (side to side, slower the lower: it tips the way it slides)
 				local sway = (1 - k) * sin(t * 4.2)
 				local y = 25 * (1 - k ^ 1.5) + 0.35
 				local cf = look(s.at + UP * y + V(-dir.Z, 0, dir.X) * sway * 6, dir)
-				put(cf * A(0.22 * (1 - k) * cos(t * 3), 0.1 * sway, sway * 0.55))
+				-- (the air under it lifts its sides, and the corner flaps; on the floor it lies flat, the corner still up)
+				put(cf * A(0.22 * (1 - k) * cos(t * 3), 0.1 * sway, sway * 0.55), r * 0.17 * (1 - k ^ 3) * (1 + 0.3 * sin(t * 5)), 0.72 + 0.2 * sin(t * 3.4) * (1.15 - k))
 			end)
 			h.at, h.goal = g, g
 			local ring, putRing = rim(22, 0.36, P.hue, time + 0.3, 0.05)
@@ -675,32 +756,78 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 	}
 
 	-- ══ bellows ══════════════════════════════════════════════════════════════
-	-- two of them, over your shoulders: ribs of fire from a wide one at the back to a nozzle at the front
+	-- two of them, one at each shoulder: ribs of iron with leather folded between them, that close up like a
+	-- concertina and fill again, a board with a handle behind, and in front a nozzle with the fire in its mouth
+	local LEATHER = Color3.fromRGB(140, 74, 42) -- art: old leather
+	local BOARD = Color3.fromRGB(150, 98, 54) -- art: a board of oak
+	local IRON = Color3.fromRGB(66, 66, 76) -- art: a smith's iron
+	local SOOT = Color3.fromRGB(44, 36, 36) -- art: smoke of a fire
+	local MOUTH = V(2.7, 2.1, -3) -- (where each nozzle ends, from where you stand)
+	local function bellowsOf(P: any, life: number, low: boolean): ({ BasePart }, (CFrame, number, number) -> ())
+		local parts, seat = {}, {}
+		local RIBS = if low then 5 else 7
+		-- a round of it: at u of its length (0 the nozzle's end, 1 the back), so broad, so thick
+		local function add(name: string, broad: number, color: Color3, mat: any, o: any)
+			table.insert(parts, T.solid({ Name = name, Shape = Enum.PartType.Cylinder, Size = V(o.thick, broad, broad), CFrame = F(FAR), Color = color, Material = mat }, life))
+			table.insert(seat, o)
+		end
+		for i = 1, RIBS do
+			local u = (i - 1) / (RIBS - 1)
+			add("Rib", 1.7 + 1.7 * u, IRON:Lerp(P.deep, 0.25), Enum.Material.Metal, { u = u, thick = 0.2 })
+			if i < RIBS then
+				local v = u + 0.5 / (RIBS - 1)
+				add("Fold", 1.35 + 1.7 * v, LEATHER:Lerp(BLACK, (i % 2) * 0.16), Enum.Material.Concrete, { u = v, thick = 0.5, fold = true })
+			end
+		end
+		add("Back", 3, BOARD, Enum.Material.Wood, { u = 1, z = 0.22, thick = 0.26 })
+		add("Boss", 1, IRON, Enum.Material.Metal, { u = 1, z = 0.45, thick = 0.3 })
+		add("Collar", 1.3, BOARD:Lerp(BLACK, 0.35), Enum.Material.Wood, { u = 0, z = -0.35, thick = 0.5 })
+		add("Nozzle", 0.86, IRON, Enum.Material.Metal, { u = 0, z = -1.15, thick = 1.2 })
+		add("Nozzle", 0.6, IRON:Lerp(BLACK, 0.2), Enum.Material.Metal, { u = 0, z = -2.1, thick = 0.9 })
+		add("Lip", 0.8, P.hue:Lerp(IRON, 0.35), Enum.Material.Metal, { u = 0, z = -2.5, thick = 0.24 })
+		local grip = T.solid({ Name = "Handle", Size = V(0.3, 0.3, 1), CFrame = F(FAR), Color = BOARD:Lerp(BLACK, 0.4), Material = Enum.Material.Wood }, life)
+		local glow = T.solid({ Name = "Glow", Shape = Enum.PartType.Ball, Size = V(0.5, 0.5, 0.5), CFrame = F(FAR), Color = P.hot, Material = NEON }, life)
+		table.insert(parts, grip)
+		table.insert(parts, glow)
+		-- (cf: the collar, looking along the nozzle. full: 1 wide open, 0 flat. hot: how it glows in the mouth)
+		return parts, function(cf: CFrame, full: number, hot: number)
+			local long = 1.5 + 2.9 * full
+			for i, q in seat do
+				local p = parts[i]
+				if q.fold then
+					p.Size = V(long / (RIBS - 1) * 0.98, p.Size.Y, p.Size.Z)
+				end
+				p.CFrame = cf * F(0, 0, q.u * long + (q.z or 0)) * A(0, pi / 2, 0)
+			end
+			T.layBar(grip, (cf * F(0, -1.3, long + 0.75)).Position, (cf * F(0, 1.3, long + 0.75)).Position)
+			local w = 0.4 + hot * 0.7
+			glow.Size = V(w, w, w)
+			glow.CFrame = cf * F(0, 0, -2.6)
+		end
+	end
 	ON.bellows = {
 		stand = function(d, I)
 			local P = K.lookOf(I)
 			local left = d.left or 5.5
-			local parts, ribs = {}, {}
+			local parts, both = {}, {}
 			for j = -1, 1, 2 do
-				for i = 1, 5 do
-					local hoop, put = hoopOf(8, if i == 1 then 0.44 else 0.32, if i % 2 == 0 then P.hot else P.hue, left, 0)
-					join(parts, hoop)
-					table.insert(ribs, { put = put, j = j, i = i })
-				end
+				local got, put = bellowsOf(P, left, P.low)
+				join(parts, got)
+				table.insert(both, { put = put, j = j })
 			end
 			local h
 			h = T.stand(d, "bellows", parts, left, function(s, dt, t)
 				local come = out(min(1, t / 0.35))
-				-- (full it is long; as it blows it goes flat, and slowly fills again)
+				-- (full it is wide open; as it blows it claps shut, and slowly fills again)
 				s.full = min(1, s.full + dt * 2.6)
+				s.show += (s.full - s.show) * min(1, dt * 16)
 				local cf = stance(I)
-				for _, q in ribs do
-					local u = (q.i - 1) / 4
-					local r = (2.5 - u * 1.9) * come * (1 + (1 - s.full) * 0.25)
-					q.put(cf * F(q.j * 3.6, 2.6, 5.4 - u * (1.6 + 3 * s.full)), r, t * 0.3)
+				for _, q in both do
+					-- (their backs stand wide, so that you see between them)
+					q.put(cf * F(q.j * MOUTH.X, MOUTH.Y - (1 - come) * 6, MOUTH.Z) * A(-0.05, q.j * 0.26, 0) * F(0, 0, 2.6), s.show, 1 - s.show)
 				end
 			end)
-			h.full = 0
+			h.full, h.show = 0, 0
 			X.ring(P, footOf(I), 6)
 		end,
 		blow = function(d, I)
@@ -716,39 +843,64 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 			local hot = k / of
 			local last = k >= of
 			local time = 0.2 + L / 200
-			-- (fire pours out of both of them and fans as it goes, hotter each time)
-			local Q = table.clone(P)
-			Q.hot, Q.hue = P.hue:Lerp(P.hot, 0.2 + hot * 0.8), P.deep:Lerp(P.hue, 0.4 + hot * 0.6)
+			local cf = stance(I)
+			-- what burns: a hot heart at the mouth, orange a third of the way out, dark red where it ends
+			local heart = if last then P.hot:Lerp(WHITE, 0.5) else P.hue:Lerp(P.hot, 0.35 + hot * 0.5)
+			local body = P.hue:Lerp(P.deep, 0.18 * (1 - hot))
+			local tail = P.deep:Lerp(P.hue, 0.22)
 			for s = -1, 1, 2 do
-				X.breath(Q, g + side * s * 1.8 + UP * 3 + dir * 2, (dir * L + side * s * w * 0.6 - UP * 2.4).Unit, L * (0.5 + hot * 0.2))
+				local from = (cf * F(s * MOUTH.X, MOUTH.Y, MOUTH.Z)).Position
+				local goal = g + dir * L + side * s * w * 0.42 + UP * 1.4
+				local way = (goal - from).Unit
+				-- (the jet out of the nozzle: short, hot, narrow)
+				for i = 1, 3 do
+					X.line(P, from, from + way * L * (0.09 + i * 0.03) + side * (i - 2) * 0.7 + UP * (i % 2) * 0.5, 0.45, 0.9, time + 0.1, { t0 = (i - 1) * 0.03, grow = true, fold = true, bend = UP * (i - 2) * 0.3, color = heart, color1 = P.hue, bright = 2.4 })
+				end
+				-- (then it comes apart into tongues: each broad where it burns and out to a hair, licking upward, and
+				-- between them you see through)
+				local n = K.Q(11 + k)
+				for i = 1, n do
+					local u = (i - 0.5) / n
+					local x = (i * 0.618) % 1 * 2 - 1
+					local far = L * (0.03 + u * 0.84)
+					local fan = 0.3 + w * 0.5 * u
+					local a = from + way * far + side * x * fan + UP * ((i * 0.37) % 1 - 0.5) * (0.8 + 3.6 * u)
+					local long = (3.6 + 5 * u) * (0.8 + hot * 0.5) * (0.8 + (i * 0.29) % 0.5)
+					local b = a + way * long + side * x * long * 0.22 + UP * long * (0.05 + (i * 0.43) % 0.3)
+					local c = if u < 0.3 then heart:Lerp(body, u / 0.3) else body:Lerp(tail, (u - 0.3) / 0.7)
+					X.line(P, a, b, 1.1 + 1.9 * u + hot * 0.7, 0.02, 0.32 + 0.18 * u, { t0 = time * u * 0.75, grow = true, move = way * (2 + 3 * u), bend = (UP * 0.8 + side * x * 0.6) * -(0.5 + long * 0.15), color = c, color1 = c:Lerp(P.deep, 0.65), bright = if u < 0.3 then 2 else 1.3 })
+				end
+				-- (leaves of fire roll over in it: they have a body)
+				for i = 1, K.Q(3 + k) do
+					local u = i / (3 + k)
+					local x = (i * 0.618 + s * 0.2) % 1 * 2 - 1
+					local tall = 3 + hot * 2.4 + (i % 3) * 0.8
+					local lean = (dir + side * x * 0.3) * 1.5
+					local p = M.leaf(I, V(tall * 0.36, tall, 0.9), stood(from + dir * 0.5 - UP * tall * 0.4, tall * 0.4, lean, i), time + 0.4)
+					K.tween(p, time * (0.6 + u * 0.4), { CFrame = stood(from + way * L * (0.25 + u * 0.6) + side * x * w * 0.4 * u - UP * tall * 0.4, tall, lean, i) }, Enum.EasingStyle.Quad, nil, (i % 4) * 0.03)
+					K.tween(p, 0.2, { Size = V(0.2, tall * 0.7, 0.2) }, nil, nil, time + 0.02)
+				end
 			end
-			-- (long tongues of it lean out along the way and are gone)
-			for i = 1, K.Q(14 + k * 2) do
-				local x = (i * 0.618) % 1 * 2 - 1
-				local a = (i * 0.37) % 0.4
-				local tall = 4.6 + hot * 3 + (i % 4) * 0.9
-				local lean = (dir + side * x * 0.35) * 2.4
-				local p = T.made(I, V(tall * 0.3, tall, 1), stood(g + side * x * 1.6 + UP * 1.4, tall, lean, i), time + 0.4, "petal")
-				p.Color = if i % 3 == 0 then Q.hot else Q.hue
-				K.tween(p, time, { CFrame = stood(g + dir * L * (0.42 + a) + side * x * w * 0.8 + UP * (0.5 + i % 3), tall * 1.2, lean, i) }, Enum.EasingStyle.Quad, nil, (i % 5) * 0.03)
-				K.tween(p, 0.2, { Size = V(0.2, tall * 0.7, 0.2) }, nil, nil, time + 0.06)
-			end
-			-- (and a few streaks show how fast)
-			for i = 1, K.Q(5) do
-				local x = (i * 0.618) % 1 * 2 - 1
-				X.line(Q, g + side * x * 2 + UP * (1.2 + i % 3), g + dir * L * (0.7 + (i % 3) * 0.13) + side * x * w + UP * (1 + i % 4), 0.2, 0.5, time + 0.1, { t0 = (i % 5) * 0.04, grow = true, fold = true, color = Q.hot, color1 = Q.hue, bright = 2 })
-			end
+			-- (where it went the floor goes on burning: small tongues that stand up and go)
 			for i = 1, K.Q(5 + k) do
-				-- (and tongues that stand up where it went)
-				local at = g + dir * L * (i / (5 + k)) + side * ((i * 0.618) % 1 * 2 - 1) * w * 0.7 * i / (5 + k)
-				local tall = 3.4 + hot * 4 + (i % 3)
-				local p = T.made(I, V(tall * 0.34, tall, 1.1), stood(at - UP * tall, tall, dir * 0.35, i), 0.75, "petal")
-				K.tween(p, 0.14, { CFrame = stood(at, tall, dir * 0.5, i) }, Enum.EasingStyle.Quad, nil, 0.05 + time * i / (5 + k))
-				K.tween(p, 0.25, { Size = V(0.2, 0.3, 0.2) }, nil, nil, 0.4 + time * i / (5 + k))
+				local u = i / (5 + k)
+				local at = g + dir * L * (0.2 + 0.8 * u) + side * ((i * 0.618) % 1 * 2 - 1) * w * 0.7 * u
+				local tall = 2.4 + hot * 2.6 + (i % 3) * 0.8
+				local p = M.leaf(I, V(tall * 0.38, tall, 0.9), stood(at - UP * tall, tall, dir * 0.35, i), 0.95)
+				K.tween(p, 0.14, { CFrame = stood(at, tall, dir * 0.5, i) }, Enum.EasingStyle.Quad, nil, 0.05 + time * u)
+				K.tween(p, 0.3, { Size = V(0.2, 0.3, 0.2) }, nil, nil, 0.52 + time * u)
+			end
+			-- (dark smoke rolls off the end of it, over the flames and behind them)
+			local smoke = puffs(I, K.Q(4), 4.5, SOOT, 0.9 + hot * 0.5, { thick = 0.42, tint = 0.04, wide = 3 + hot * 2, flat = 2.4, rate = 7 })
+			for i, p in smoke do
+				local u = i / #smoke
+				local x = (i * 0.618) % 1 * 2 - 1
+				p.CFrame = F(g + dir * L * (0.45 + 0.45 * u) + side * x * w * 0.6 + UP * 4)
+				K.tween(p, 0.9, { CFrame = F(g + dir * L * (0.6 + 0.5 * u) + side * x * w * 0.8 + UP * (8 + hot * 3)) })
 			end
 			X.embers(P, g + dir * L * 0.6, w, 1.4)
 			if last then
-				X.blow(P, g + dir * L * 0.85 + UP, 5, { R = w * 1.2 })
+				X.blow(P, g + dir * L * 0.85 + UP, 4, { R = w * 1.1 })
 				X.shockwall(P, g + dir * L * 0.8, w * 1.3, { h = 2.6 })
 				K.debrisAt(I, g + dir * L * 0.8, 7)
 			end
@@ -777,41 +929,81 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 			X.wave(P, I.ground(I.at) + dir * 2, dir, min(40, L), d.width or 4, { speed = 200 })
 			local g = footOf(I)
 			local left = max(0.6, (d.left or 3.4) - 1.2)
-			local star = orb(I, 3, left + 0.4)
-			local far = 58
-			T.stand(d, "star", { star }, left + 0.3, function(_s, _dt, t)
-				local a = clamp((t - 0.3) / left, 0, 1) * pi
-				star.CFrame = F(g + dir * cos(a) * far + UP * (3 + sin(a) * 25))
+			-- (then its light comes up at one end of the skyline, runs along behind the roofs to the other end, and on
+			-- round to your back, where it will come from: a comet, a long way off)
+			local side = V(-dir.Z, 0, dir.X)
+			local far = 150
+			local gone = left * 0.16
+			local run = left - gone
+			local function seen(t: number): Vector3
+				local u = clamp(t / run, 0, 1)
+				local a = if u < 0.62 then -1.25 + 2.5 * u / 0.62 else 1.25 + (pi - 1.25) * (u - 0.62) / 0.38
+				return g + (dir * cos(a) + side * sin(a)) * far + UP * (15 + 13 * sin(min(1, u / 0.62) * pi))
+			end
+			local star, halo = orb(I, 7, left + 0.4), orb(I, 3.4, left + 0.4, P.hot)
+			T.stand(d, "star", { star, halo }, left + 0.3, function(_s, _dt, t)
+				local at = if t < gone then FAR else seen(t - gone)
+				local beat = 1 + 0.16 * sin(t * 30)
+				star.CFrame, halo.CFrame = F(at), F(at)
+				star.Size = V(7, 7, 7) * beat
 			end)
-			X.tail(P, function(t)
-				local a = clamp(t / left, 0, 1) * pi
-				return g + dir * cos(a) * far + UP * (3 + sin(a) * 25)
-			end, left, { w = 1.3, lag = 0.5, t0 = 0.3, color = P.hot, color1 = P.hue, bright = 3 })
+			for i = 1, 3 do
+				X.tail(P, function(t)
+					return seen(t) + UP * (i - 2) * 1.5
+				end, run, { w = ({ 1.6, 4.4, 1.6 })[i], lag = ({ 0.2, 0.42, 0.28 })[i], t0 = gone, color = P.hot, color1 = P.hue, bright = 3 })
+			end
 			X.ring(P, g, 5)
-			-- (where it will come through: two thin lines on the floor that turn with you, brighter the nearer it is)
+			-- (where it will come through: two lines on the floor that turn with you. They close up and brighten as it
+			-- comes nearer, and arrowheads light one after another the way it will go)
 			local w = (d.width or 4) * 1.6
 			local lane = {}
-			for i = 1, 18 do
-				lane[i] = T.bar(FAR, FAR + UP, if i > 12 then 0.4 else 0.26, if i > 12 then P.hot else P.hue, left + 0.4, NEON, 0.25)
+			for i = 1, 22 do
+				lane[i] = T.bar(FAR, FAR + UP, if i > 12 then 0.38 else 0.3, P.hue, left + 0.4, NEON, 0.4)
 			end
-			T.stand(d, "lane", lane, left + 0.3, function(_s, _dt, t)
-				local cf = stance(I)
-				local way = K.flat(cf.LookVector)
-				local at = footOf(I) + UP * 0.14
+			local h
+			h = T.stand(d, "lane", lane, left + 0.3, function(s, dt, t)
+				local way = K.flat(stance(I).LookVector)
+				local at = footOf(I) + UP * 0.16
 				local across = V(-way.Z, 0, way.X)
 				local k = clamp(t / left, 0, 1)
+				local glow = P.hue:Lerp(P.hot, k * k)
 				for i = 1, 12 do
 					local row = floor((i - 1) / 2)
-					local from = at + across * w * (if i % 2 == 0 then 1 else -1) + way * (row * 14 - 24)
-					T.layBar(lane[i], from, from + way * (3 + 8 * k))
+					local a = at + across * w * (if i % 2 == 0 then 1 else -1) + way * (row * 17 - 30)
+					local p = lane[i]
+					local thick = 0.22 + 0.17 * k
+					p.Size, p.Color, p.Transparency = V(thick, thick, 1), glow, 0.5 * (1 - k)
+					T.layBar(p, a, a + way * (3 + 14 * k))
 				end
-				-- (arrowheads run along it, the way it will go)
-				for i = 1, 6 do
-					local u = (t * 0.9 + floor((i - 1) / 2) / 3) % 1
-					local tip = at + way * (u * 78 - 24)
-					T.layBar(lane[12 + i], tip, tip - way * 3 + across * (if i % 2 == 0 then 2.4 else -2.4))
+				for i = 1, 10 do
+					local row = floor((i - 1) / 2)
+					-- (lit in turn: the light runs through them, quicker and quicker, and what it has lit stays warmer)
+					local beat = max(0, 1 - ((t * (1.2 + 1.6 * k) - row * 0.16) % 1) * 2.4)
+					local lit = clamp(k * 6 - row, 0, 1)
+					local p = lane[12 + i]
+					local tip = at + way * (row * 16 - 18)
+					local arm = (3.4 + 1.6 * k) * max(0.05, lit)
+					p.Color, p.Transparency = P.hue:Lerp(P.hot, max(beat, k * k)), 0.55 * (1 - max(beat, k))
+					T.layBar(p, tip, tip - way * arm + across * (if i % 2 == 0 then arm * 0.8 else arm * -0.8))
+				end
+				-- (the wind goes in towards that way, from both sides, and takes the dust along: more of it all the time)
+				s.next -= dt * (0.5 + 1.5 * k)
+				while s.next <= 0 do
+					s.next += if P.low then 0.09 else 0.035
+					local j = if rnd() < 0.5 then 1 else -1
+					local a = at + way * (rnd() * 84 - 26) + across * j * (w + 9 + rnd() * 10) + UP * (0.5 + rnd() * rnd() * 6)
+					local b = at + way * ((a - at):Dot(way) + 9 + 5 * k) + across * j * w * 0.3 * rnd() + UP * (0.4 + rnd() * 1.4)
+					X.line(P, a, b, 0.08, 0.3 + 0.4 * k, 0.4, { grow = true, fold = true, bend = across * j * -2.4 - way * 1.6, color = P.hue, color1 = P.hot, bright = 1.4 + k, tr = 0.35 * (1 - k) })
+				end
+				s.puff -= dt
+				if s.puff <= 0 then
+					s.puff += 0.24
+					local where = at + way * (rnd() * 70 - 20)
+					X.dust(P, where, 6 + w * 0.6, { inward = true, n = 5, life = 0.6, alpha = 0.3 + 0.25 * k })
+					X.air("mote", where, w * 0.9, K.Q(3 + floor(6 * k)), P.hot)
 				end
 			end)
+			h.next, h.puff = 0.25, 0.3
 		end,
 		line = function(d, I)
 			local P = K.lookOf(I)

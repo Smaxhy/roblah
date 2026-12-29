@@ -1409,9 +1409,17 @@ startHunterRecord(data)
 	end
 
 	local function ageUpNow(player, session)
-		return lifeAction(player, session, function(life)
+		local was = nil
+		local out = lifeAction(player, session, function(life)
+			was = life.age
 			return sim:ageUp(life)
 		end)
+		-- (a year in the field: a little Hunter XP, HunterLive/Progress.year)
+		local prog = liveS and liveS.HunterLive and liveS.HunterLive.progress
+		if was and type(out) == "table" and out.ok and prog and prog.year then
+			pcall(prog.year, player, session, was)
+		end
+		return out
 	end
 
 	-- in a crew that ages together, Age Up is a ready check (server/Crews.luau)

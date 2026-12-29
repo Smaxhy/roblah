@@ -149,6 +149,30 @@ Garb.most = { 0, 3 }
 check(GarbWedges.most("you") == 225 and GarbWedges.most("near") == 90 and GarbWedges.most("crowd") == 20, "on the lowest graphics step: half of each")
 Garb.most = nil
 
+-- NOTHING IS LEFT OUT: every colour of every garment has a shape of its own (283 had none for a bead, a bell or
+-- a lace, and twelve weren't there at all: tools/avatar/garb_wedges.py missing makes what a new piece lacks)
+do
+	local none, all, whole = {}, 0, 0
+	local packs = { Loader.require(shared.Hunter.GarbPack).pieces, Loader.require(shared.Hunter.GarbPack.More).pieces }
+	for _, pieces in packs do
+		for name, d in pieces do
+			-- (a face is drawn in its own simple parts, a body is its limb)
+			if string.match(name, "^f%l_") or string.match(name, "^body_") then continue end
+			for _, e in d do
+				if type(e) ~= "table" then continue end
+				all += 1
+				local row = GarbWedges.row(name .. "." .. e[1])
+				if not row or #row < 4 then
+					table.insert(none, name .. "." .. e[1])
+				elseif row[4][2] > 1 then
+					whole += 1
+				end
+			end
+		end
+	end
+	check(#none == 0 and whole == 0, string.format("all %d colours of the clothes and jewelry have a shape where no mesh may be built%s", all, if #none > 0 then ", but " .. table.concat(none, ", ", 1, math.min(#none, 12)) else ""))
+end
+
 -- A STREET OF TWENTY: you, six near, thirteen further off
 do
 	local rigs = {}

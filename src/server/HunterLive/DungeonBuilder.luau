@@ -115,6 +115,7 @@ DungeonBuilder.BAND = BAND
 DungeonBuilder.SCALE = { 1.6, 1.72, 1.86, 2.02, 2.24, 2.5 }
 DungeonBuilder.BOSS_SCALE = { 1.26, 1.32, 1.4, 1.5, 1.6, 1.72 } -- (closer walls: something great near you on every side)
 DungeonBuilder.HALLS = { 3, 4, 5, 6, 8, 10 }
+DungeonBuilder.MID_C = 0.4 -- (how many of the C-rank Gates have a mid-boss)
 local SPREAD = 0.4 -- of the scale over 1: how much further apart the same things stand
 -- what a hall can be (stage.shape): w, d before the rank's scale
 --   hall     the plain one, wide one time and long the next
@@ -3349,8 +3350,11 @@ function DungeonBuilder.plan(info: any): { any }
 	for p = 1, n do
 		rooms[p] = { kind = "halls" }
 	end
-	-- the mid-bosses (B and up): half way, or a third and two thirds of the way at S
-	local mids = if rank >= 6 then { math.floor(n * 0.4 + 0.5), math.floor(n * 0.8 + 0.5) } elseif rank >= 4 then { math.floor(n * 0.6 + 0.5) } else {}
+	-- the mid-bosses (B and up, and two C-rank Gates in five, so B isn't where they are first met): half
+	-- way, or a third and two thirds of the way at S. (its own dice: what else the Gate holds is as it was)
+	local dice = stream((tonumber(info.seed) or 1) * 29 + 11)
+	dice() -- (the first throw of a small seed is always a small one)
+	local mids = if rank == 3 and info.kind ~= "red" and not info.first and dice() < DungeonBuilder.MID_C then { math.floor(n * 0.6 + 0.5) } elseif rank >= 6 then { math.floor(n * 0.4 + 0.5), math.floor(n * 0.8 + 0.5) } elseif rank >= 4 then { math.floor(n * 0.6 + 0.5) } else {}
 	-- (the Double Dungeon, at any rank: a WARDEN on each of its floors, besides its end boss)
 	if info.kind == "double" then
 		mids = { math.max(2, math.floor(n * 0.35 + 0.5)), math.max(3, math.floor(n * 0.75 + 0.5)) }
@@ -4169,7 +4173,8 @@ function DungeonBuilder.applyLayout(out: { any }, kind: string, info: any, rank:
 				room.mid, room.champion, room.event = true, pool[k], nil
 				room.shape = if k % 2 == 0 then "cavern" else "hall"
 			elseif p > 1 and room.event ~= "vault" and room.event ~= "rest" then
-				room.event = if rand() < 0.35 then "rest" else nil
+				-- (High-Danger has no quiet rooms below S: DungeonBuilder.plan)
+				room.event = if rand() < 0.35 and (info.mode ~= "crisis" or rank >= 6) then "rest" else nil
 				room.shape = if room.event == "rest" then "rest" else room.shape
 			end
 		end
@@ -4828,8 +4833,9 @@ function DungeonBuilder.describe(id: string): any
 end
 
 -- the monsters that live in a place: the kinds (Hunter/Monsters) of the families whose home it
--- is (BossScenes.familyTheme), of the Gate's rank or the one under it, so a spider nest can be
+-- is (BossScenes.familyTheme), of the Gate's rank and a few of the one under it, so a spider nest can be
 -- full of spiders. Empty when there is nothing to say (a break's street holds whatever came out).
+DungeonBuilder.OLD_KIN = 3
 function DungeonBuilder.monstersFor(theme: string, rank: number?): { string }
 	local out = {}
 	local Monsters: any = nil
@@ -4860,11 +4866,17 @@ function DungeonBuilder.monstersFor(theme: string, rank: number?): { string }
 			table.insert(byGap[gap], kind)
 		end
 	end
-	-- its own rank and the one under it; failing those, the nearest rank it has
-	for gap = 0, 1 do
-		for _, kind in byGap[gap] or {} do
-			table.insert(out, kind)
-		end
+	-- its own rank's, and one you know from the rank under it for every three of those (OLD_KIN): a new
+	-- rank is new monsters, not the last ones with more Health. Three at the least, whichever they are;
+	-- failing those, the nearest rank it has. (S has the fewest of its own and is walked the longest: one for one)
+	for _, kind in byGap[0] or {} do
+		table.insert(out, kind)
+	end
+	local under = byGap[1] or {}
+	local old = math.min(#under, math.max(3 - #out, if want >= 6 then #out else #out // DungeonBuilder.OLD_KIN))
+	for i = 1, old do
+		-- (spread over the list, so it isn't the same family each time)
+		table.insert(out, under[1 + ((i - 1) * #under) // old])
 	end
 	if #out == 0 then
 		for gap = 2, 16 do

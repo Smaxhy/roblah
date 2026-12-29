@@ -506,7 +506,8 @@ do
 				if st.event and st.event ~= "rest" and st.event ~= "vault" and st.event ~= "rescue" then
 					nc += 1
 				end
-				if st.event == "rest" and rank < 6 then
+				-- (the easy side of a fork may be one: you choose it, DungeonForks)
+				if st.event == "rest" and rank < 6 and not st.branch then
 					noRest = false
 				end
 			end
@@ -565,6 +566,9 @@ do
 				local def = Monsters.DEFS[m.kind]
 				-- (and this run's twist on top: Dungeon.twist)
 				local dHp, dDmg = D.raidScale(dInst, dRoom)
+				local hHp, hDmg = D.hallOf(dInst) -- (a hall's own share: Scaling.HALL)
+				dHp *= hHp
+				dDmg *= hDmg
 				local want = def.hp * TUNE.CURVE_HP[3] * Z.hp[3] * Dungeon.twist(dInst, "hp", 1) * dHp
 				if math.abs(m.hum.MaxHealth - want) > 1 or math.abs(m.def.dmg - def.dmg * TUNE.CURVE_DMG[3] * Z.dmg[3] * Dungeon.twist(dInst, "dmg", 1) * dDmg) > 0.01 then
 					okNum = false
@@ -576,9 +580,9 @@ do
 		for _, m in alive(nRoom) do
 			if not m.elite and not m.mid and not m.boss then
 				local def = Monsters.DEFS[m.kind]
-				if math.abs(m.hum.MaxHealth - def.hp * TUNE.CURVE_HP[3] * Dungeon.twist(nInst, "hp", 1) * (D.raidScale(nInst, nRoom))) > 1 then
+				if math.abs(m.hum.MaxHealth - def.hp * TUNE.CURVE_HP[3] * Dungeon.twist(nInst, "hp", 1) * (D.hallOf(nInst)) * (D.raidScale(nInst, nRoom))) > 1 then
 					okNum = false
-					say(m, def.hp * TUNE.CURVE_HP[3] * Dungeon.twist(nInst, "hp", 1) * (D.raidScale(nInst, nRoom)), 0)
+					say(m, def.hp * TUNE.CURVE_HP[3] * Dungeon.twist(nInst, "hp", 1) * (D.hallOf(nInst)) * (D.raidScale(nInst, nRoom)), 0)
 				end
 			end
 		end
