@@ -106,7 +106,7 @@ Rig.run("measure_end_after_check", { maxSeconds = 20000, hunters = { { "Kai", 75
 		check(mira.life.pending == "te_end", "and for the friend who could have started it", mira.life.pending)
 		check(t.h.now() - t0 < 12, "at once", t.h.now() - t0)
 		t.wait(4)
-		check(noa.life.pending ~= "te_end" and not noa.life.flags.te_beaten, "not for the one who couldn't", noa.life.pending)
+		check(noa.life.pending ~= "te_end" and not noa.life.flags.te_beaten, "not for the one who couldn't", tostring(noa.life.pending) .. " " .. tostring(noa.life.flags.te_beaten) .. " " .. tostring(E.pick(noa.life)))
 		check((tonumber(noa.life.flags.te_wins) or 0) == 1 and noa.life.flags[E.PRIZE.title] == true, "who has the win and the title all the same", noa.life.flags.te_wins)
 		print("2. each for their own life")
 		local r = kai.call("choose", { index = 3 })
