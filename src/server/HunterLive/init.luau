@@ -2568,8 +2568,9 @@ function HunterLive.install(S)
             if h.Health >= h.MaxHealth * 0.97 then w.fullAt = now end
         end
 		-- (a floor turned over: what hits you there comes off its bar, server/HunterLive/Measure/Rules)
-		if m and m.turned and amount > 0 then
-			amount = m.turned(victim, amount)
+		-- (its own word for it: m.turned is what a Gate's turn made of a monster, "gilded" or "mimic")
+		if m and m.struckInTurned and amount > 0 then
+			amount = m.struckInTurned(victim, amount)
 			if amount <= 0 then
 				return 0
 			end
