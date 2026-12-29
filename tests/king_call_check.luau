@@ -12,7 +12,9 @@
 	  8. THE STONE IN THE PLAZA (HunterLive/LifeMarks, MeasureEnd.wall; how it is built: tests/end_wall_check): each of
 	     the three endings has its line and your name on it, only you are told of it, it is there again after coming
 	     back, the next life finds it too, and it stands in nobody's way
-	Run: lune run tests/king_call_check          (part=gate | street | wall)
+	  9. THE LAST STEP (Measure/init M.arrive; the film itself: tests/last_step_check): sent the first time into the last
+	     Gate, with who came along that morning, never twice and never on the way into the raid
+	Run: lune run tests/king_call_check          (part=gate | street | wall | step)
 ]]
 local process = require("@lune/process")
 local Rig = require("./work_rig")
@@ -503,5 +505,37 @@ Rig.run("king_call_check", { maxSeconds = 20000, hunters = { { "Kai", 761, 6, "f
 			check(close > 24, "no Gate opens on it and nobody arrives in it", close)
 			check(math.abs(spot.X - Map.marks.plaza.X) - 7.4 > 4, "and it leaves the way across the plaza free", spot.X - Map.marks.plaza.X)
 		end
+	end
+
+	if only == nil or only == "step" then
+		print("9. the last step")
+		out(kai, mira)
+		R.begin(kai)
+		local function film(id: string, since: number): any
+			out(kai)
+			t.walk(kai)
+			kai.life.battle = { v = 1, boss = "goblin_chief", hp = 10, maxHp = 10, phase = 1, turn = 1, fighters = {}, physical = true, story = id, title = "The last Gate" }
+			HL.enterDungeon(kai.p, kai.session)
+			t.wait(1.5)
+			local i = D.of(kai.p)
+			check(i ~= nil and i.story == id, "(standing in " .. id .. ")", i and i.story)
+			for _, d in t.pushesTo(kai.p, since) do
+				if type(d) == "table" and d.fx == "cine" and d.kind == "measureStep" then
+					return d
+				end
+			end
+			return nil
+		end
+		check(film("measure_5r", t.mark()) == nil and not kai.life.flags.te_filmed, "the raid doesn't show it, and doesn't use it up")
+		for _, who in E.PICKS do
+			for _, x in E.PICKS do
+				kai.life.flags[x] = nil
+			end
+			kai.life.flags[who], kai.life.flags.te_filmed = true, nil
+			local d = film("measure_5", t.mark())
+			check(d and d.who == who, who .. ": the stair, with who came along", d and d.who)
+		end
+		check(film("measure_5", t.mark()) == nil, "once in a life")
+		out(kai)
 	end
 end)

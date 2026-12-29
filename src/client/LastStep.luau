@@ -112,7 +112,7 @@ function LastStep.step(P: any, S: any, d: any, api: any): boolean
 	put(V(13.4, 1.8, 3), 6.6, 0, 13.9, STONE, M.Marble, nil, "capital_block")
 	local leaf = put(V(7.4, 12.8, 0.8), 6.6, 0.35, 6.4, rgb(96, 98, 116), M.Marble, A(0, rad(5), 0), "door_slab")
 	-- cloud at its foot, and stars
-	for i = 0, 9 do
+	for i = 0, 7 do
 		local s = 15 + (i * 7) % 11
 		bank(V(s * 1.8, s * 0.6, s), -8 - i * 5.4, (if i % 2 == 0 then -1 else 1) * (20 + (i * 5) % 9), height(-8 - i * 5.4) - 5, CLOUD:Lerp(WHITE, (i % 3) * 0.12))
 	end
@@ -120,7 +120,8 @@ function LastStep.step(P: any, S: any, d: any, api: any): boolean
 	for i = 0, 11 do
 		bank(V(150, 26, 110), 24 - math.floor(i / 3) * 58, (i % 3 - 1) * 84, -42 - (i * 5) % 9, CLOUD:Lerp(rgb(70, 80, 122), 0.3 + (i % 4) * 0.1))
 	end
-	for i = 0, 27 do
+	local low = Look.low()
+	for i = 0, if low then 11 else 19 do
 		local r = i * 2.4
 		ball(0.5 + (i % 3) * 0.25, 42 + (i * 13) % 26, sin(r) * (18 + (i * 11) % 46), 8 + (i * 17) % 44, rgb(236, 240, 255), M.Neon)
 		if i % 2 == 0 then
@@ -134,11 +135,20 @@ function LastStep.step(P: any, S: any, d: any, api: any): boolean
 	-- ── whoever came along, each with a lamp ──
 	local who = d.who or "te_all"
 	local folk: { any } = {}
-	local LOOKS = { "vanguard", "warden", "commander", "scout" }
-	local many = if who == "te_all" then 4 elseif who == "te_few" then 2 else 0
+	local function dress(seed: string): any
+		local ok, look = pcall(function()
+			local Looks = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Looks")) :: any
+			return (Looks.forPerson(seed, nil, { civilian = true, crowd = true, mixed = true }))
+		end)
+		return if ok then look else nil
+	end
+	-- (a body is seventy pieces and a lamp is one: two of them near you, and everybody else is a light. The few who
+	-- have been in there with you wear their armor; of everybody, most never had any)
+	local many = if who == "te_all" then 2 elseif who == "te_few" then 2 else 0
+	many = if low then math.ceil(many / 2) else many
 	for i = 1, many do
 		local f, s = -15.5 - i * 5.2, (if i % 2 == 0 then -1 else 1) * (3.4 + (i % 3))
-		local ok, p = pcall(Actors.person, S.folder, { name = "Friend", preset = LOOKS[i], rank = 4 })
+		local ok, p = pcall(Actors.person, S.folder, if who == "te_few" then { name = "Friend", preset = if i == 1 then "vanguard" else "commander", rank = 4 } else { name = "Friend", civilian = true, look = dress("stair" .. i) })
 		if ok and p then
 			table.insert(folk, p)
 			p:place(CFrame.lookAt(on(f, s), on(f, s) + way))
@@ -150,12 +160,12 @@ function LastStep.step(P: any, S: any, d: any, api: any): boolean
 		end
 	end
 	-- (and the rest of them, all the way down: a lamp each)
-	local lamps = if who == "te_all" then 22 elseif who == "te_few" then 5 else 1
+	local lamps = if who == "te_all" then (if low then 14 else 34) elseif who == "te_few" then 5 else 1
 	for i = 1, lamps do
 		local f = if who == "te_alone" then -19.5 else -20.5 - i * (32 / lamps)
 		local s = if who == "te_alone" then 5 else ((i * 5) % 13) - 6
 		ball(0.55, f, s, height(f) + (if who == "te_alone" then 0.5 else 3), LAMP, M.Neon)
-		if i % 7 == 1 then
+		if i % 12 == 1 then
 			K.light(pt(f, s, height(f) + 4), LAMP, 1.8, 15)
 		end
 	end
