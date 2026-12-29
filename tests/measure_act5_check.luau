@@ -7,8 +7,28 @@
 	  4. it weighs: only the lower half slides, to the wall and not through it; the high side stands
 	  5. it can't: blows and time fill the shout, and then one blow ends it; the ending is handed over once
 	  6. no stage can be jumped, and a Hunter who does as it is said is never brought down by it
-	Run: lune run tests/measure_act5_check
+	  7. everybody on the stair: the last shout fills twice as fast. Nobody: the numbers it calls are smaller
+	  8. how long it takes, for one and for two, played out from its first call to its last blow
+	Run: lune run tests/measure_act5_check          (part=fight | raid | help | pace; hp=5 with pace: what if its Gate had
+	that much Health, `trial.hp` in MeasureEndGate)
 ]]
+local process = require("@lune/process")
+local only: string?, whatIf: number? = nil, nil
+for _, a in process.args do
+	whatIf = tonumber(string.match(a, "^hp=(.+)$") or "") or whatIf
+	only = string.match(a, "^part=(.+)$") or only
+end
+-- (what they do to it in a second, fight long, with all three upgrades: how they are dressed, and from where)
+-- (typical: what most wear by then. good: three quarters of everything there is. best: all of it)
+local PACE = {
+	{ "Fighter, typical", 30000, true },
+	{ "Fighter, good", 83600, true },
+	{ "Fighter, best", 132400, true },
+	{ "Mage, best", 172400, false },
+}
+local function want(part: string): boolean
+	return only == nil or only == part
+end
 local Rig = require("./work_rig")
 Rig.run("measure_act5_check", { maxSeconds = 60000, hunters = { { "Kai", 741, 6, "fighter" }, { "Mira", 742, 6, "mage" } } }, function(t)
 	local check, S, sim = t.check, t.S, t.sim
@@ -147,13 +167,21 @@ Rig.run("measure_act5_check", { maxSeconds = 60000, hunters = { { "Kai", 741, 6,
 		boss.m.hum.Health = boss.maxHp * k
 	end
 
-	print("1. the last room")
 	do
 		local f = kai.life.flags
 		for _, id in { "tm_told", "tm_weighed", "td_called", "td_paid", "tk_trust", "tk_plumbed", "upgraded_3", "licensed" } do
 			f[id] = true
 		end
 		mira.life.flags.licensed = true
+	end
+	local ended = 0
+	local before = End.after
+	End.after = function(_inst: any)
+		ended += 1
+	end
+	local function fight()
+	print("1. the last room")
+	do
 		local cards = {}
 		for id, e in sim.eventsById do
 			for _, c in e.choices or {} do
@@ -163,11 +191,6 @@ Rig.run("measure_act5_check", { maxSeconds = 60000, hunters = { { "Kai", 741, 6,
 			end
 		end
 		print("  cards that open it: " .. (if #cards == 0 then "none" else table.concat(cards, ", ")))
-	end
-	local ended = 0
-	local before = End.after
-	End.after = function(_inst: any)
-		ended += 1
 	end
 	local inst, r = open(kai)
 	check(inst ~= nil and inst.story == "measure_5", "the Gate opens", r and r.error)
@@ -347,9 +370,13 @@ Rig.run("measure_act5_check", { maxSeconds = 60000, hunters = { { "Kai", 741, 6,
 		check(kai.life.flags.tm_date == nil and next(g.taken) == nil, "nobody else's prize, and nothing taken")
 	end
 	clear(kai)
+	end
+	if want("fight") then
+		fight()
+	end
 
-	print("6. the raid, with a friend; and who came with you")
-	do
+	if want("raid") then
+		print("6. the raid, with a friend; and who came with you")
 		for _, id in { "te_all", "te_few", "te_alone" } do
 			kai.life.flags[id] = nil
 		end
@@ -412,6 +439,231 @@ Rig.run("measure_act5_check", { maxSeconds = 60000, hunters = { { "Kai", 741, 6,
 		end
 		clear(mira)
 		clear(kai)
+	end
+
+	-- who came along that morning: only the leader's own pick counts, and only one of them
+	local function came(pick: string?)
+		for _, id in { "te_all", "te_few", "te_alone" } do
+			kai.life.flags[id] = nil
+		end
+		if pick then
+			kai.life.flags[pick] = true
+		end
+	end
+	if want("help") then
+		print("7. everybody on the stair, or nobody")
+		-- (seconds till the shout is full, with the same blow every half second; and every number it called)
+		local function shout(pick: string?): (number?, any)
+			came(pick)
+			local inst = open(kai)
+			local boss = inst and meet(kai, inst)
+			local g = boss and boss.finish
+			if not g then
+				check(false, "the Gate opens for " .. tostring(pick))
+				return nil, nil
+			end
+			local room = inst.rooms[2]
+			local called = { blows = {}, far = {} }
+			toHealth(boss, 0.95)
+			for _ = 1, 9 do
+				local C = waitFor(60, function()
+					heals(kai)
+					return g.call
+				end)
+				if not C then
+					break
+				end
+				if called[C.what] then
+					table.insert(called[C.what], C.n)
+				end
+				waitFor(12, function()
+					heals(kai)
+					return g.call == nil
+				end)
+			end
+			g.told.seen1, g.told.seen2, g.told.seen3 = true, true, true
+			for stage, k in { 0.7, 0.42, 0.15 } do
+				toHealth(boss, k)
+				waitFor(20, function()
+					heals(kai)
+					return (boss.phase or 1) == stage + 1 and not room.holdUntil
+				end)
+			end
+			check(boss.phase == 4, "to its last stage", boss.phase)
+			-- (counted from its first moment in there: the picture before it is not part of it)
+			local from = waitFor(20, function()
+				heals(kai)
+				return not room.holdUntil and g.since[4] or nil
+			end) or clock()
+			local blows = 0
+			waitFor(120, function()
+				heals(kai)
+				if clock() - from >= blows * 0.5 then
+					blows += 1
+					strike(boss.m, boss.maxHp * 0.0005, kai.life, "blow")
+				end
+				return g.ready
+			end)
+			local took = if g.ready then clock() - from else nil
+			print(string.format("        %s: %d blows in %.1f s", pick or "nobody was asked", blows, took or -1))
+			t.wait(0.5)
+			strike(boss.m, 1, kai.life, "blow")
+			waitFor(20, function()
+				return inst.done
+			end)
+			check(inst.state == "won", "and it is won", inst.state)
+			clear(kai)
+			return took, called
+		end
+		local function mean(list: { number }): number
+			local n = 0
+			for _, v in list do
+				n += v
+			end
+			return n / math.max(1, #list)
+		end
+		local plain, n0 = shout(nil)
+		local all, n1 = shout("te_all")
+		local alone, n2 = shout("te_alone")
+		if plain and all and alone then
+			print(string.format("        the shout is full after %.1f s; with everybody %.1f s; with nobody %.1f s", plain, all, alone))
+			check(math.abs(all / plain - 0.5) < 0.08, "te_all: the shout fills twice as fast", all / plain)
+			check(math.abs(alone / plain - 1) < 0.08, "te_alone: the shout is as it was", alone / plain)
+			print(string.format("        blows it calls: %s; everybody %s; nobody %s", table.concat(n0.blows, " "), table.concat(n1.blows, " "), table.concat(n2.blows, " ")))
+			print(string.format("        steps it calls: %s; everybody %s; nobody %s", table.concat(n0.far, " "), table.concat(n1.far, " "), table.concat(n2.far, " ")))
+			check(#n0.blows >= 3 and #n0.far >= 3 and #n2.blows >= 3 and #n2.far >= 3, "each of them heard three times and more")
+			check(math.abs(mean(n0.blows) - mean(n2.blows) - End.TUNE.help.blows) < 0.01, "te_alone: fewer blows", mean(n2.blows))
+			check(mean(n2.far) <= mean(n0.far) - 4, "te_alone: fewer steps", mean(n2.far))
+			local least = math.huge
+			for _, n in n2.blows do
+				least = math.min(least, n)
+			end
+			check(least >= 2, "and never a number too small to be one", least)
+			check(mean(n1.blows) == mean(n0.blows) and mean(n1.far) == mean(n0.far), "te_all: the numbers are as they were")
+		end
+		came(nil)
+	end
+
+	-- HOW LONG IT TAKES. The live fight, played out by Hunters who hit as hard as a dressed Hunter does (`hits`: a
+	-- second of it, from tests/scaling_rig's live blows and tests/class_trial_odds' hands, both kept here as
+	-- numbers) and who do what it says four times out of five. Nobody can fall: this is about time, not about odds
+	if want("pace") then
+		print("8. how long it takes")
+		if whatIf then
+			Arc.gates.measure_5.trial.hp = whatIf
+		end
+		local function pace(label: string, hits: number, close: boolean, two: boolean): number?
+			came(nil)
+			clear(kai)
+			clear(mira)
+			local who = { kai }
+			local inst = open(kai)
+			if two and inst then
+				t.walk(mira)
+				kai.call("crewInvite", { userId = mira.p.UserId })
+				mira.call("crewRespond", { userId = kai.p.UserId, accept = true })
+				local j = mira.call("battleJoin", { host = kai.p.UserId, carried = true })
+				check(j and j.ok, "Mira comes in after them", j and j.error)
+				table.insert(who, mira)
+				t.wait(1)
+			end
+			local boss = inst and meet(kai, inst)
+			local g = boss and boss.finish
+			if not g then
+				check(false, "the fight opens for " .. label)
+				return nil
+			end
+			local room = inst.rooms[2]
+			local base = V.new(room.layout.center.X, room.layout.floorY + 3, room.layout.center.Z)
+			local seed = 11
+			local function luck(): number
+				seed = seed * 48271 % 2147483647
+				return seed / 2147483647
+			end
+			local from, last, stageAt, stages, call, lands, backAt = clock(), clock(), clock(), {}, nil, true, 0
+			local phase, calls, right = 1, 0, 0
+			for i, w in who do
+				t.put(w.p, g.at + V.new(i * 6 - 9, 3, 16))
+			end
+			while not inst.done and clock() - from < 3000 do
+				t.wait(0.2)
+				local now = clock()
+				local dt = now - last
+				last = now
+				for _, w in who do
+					heals(w)
+				end
+				if (boss.phase or 1) ~= phase then
+					stages[phase], stageAt, phase = now - stageAt, now, boss.phase
+				end
+				if D.hpOf(boss.m) <= 0 then
+					break
+				end
+				local C = g.call
+				if C ~= call then
+					call = C
+					if C then
+						calls += 1
+						lands = luck() < 0.8
+						for i, w in who do
+							if C.what == "far" and lands then
+								t.put(w.p, g.at + V.new(i * 6 - 9, 3, C.n + 4))
+							elseif C.what == "ring" then
+								t.put(w.p, C.at + V.new(if lands == (i <= C.n) then i * 3 else 26 + i * 3, 3, 0))
+							end
+						end
+						backAt = if C.what ~= "blows" and close then math.huge else 0
+					else
+						for i, w in who do
+							t.put(w.p, g.at + V.new(i * 6 - 9, 3, 16))
+						end
+						backAt = if backAt == math.huge then now + 1 else 0
+					end
+				end
+				if g.slide and not g.slide.answered then
+					-- (up to the high side: a second of running)
+					g.slide.answered = true
+					for i, w in who do
+						t.put(w.p, g.at - g.slide.dir * 16 + V.new(i * 3, 3, 0))
+					end
+					backAt = math.max(backAt, now + 1)
+				end
+				local stop = room.holdUntil ~= nil or now < backAt or (C and C.what == "blows" and lands and C.got >= C.n)
+				if not stop then
+					for _, w in who do
+						-- (one of their moves is gone: a little less of everything)
+						local k = if g.taken[w.p] then 0.88 else 1
+						k *= if (boss.m.exposedUntil or 0) > now then boss.m.exposeMult or 1 else 1
+						if C and C.what == "blows" and lands and C.got >= C.n then
+							break
+						end
+						strike(boss.m, math.max(1, hits * dt * k), w.life, "blow")
+					end
+				end
+			end
+			stages[phase] = clock() - stageAt
+			local mins = (clock() - from) / 60
+			right = g.right
+			local out = {}
+			for i = 1, 4 do
+				out[i] = string.format("%.1f", (stages[i] or 0) / 60)
+			end
+			print(string.format("        %-34s %5.1f minutes   (its stages %s; %d of its %d calls right; its Health %.1f million, its blows %.0f)", label, mins, table.concat(out, " + "), right, calls, boss.maxHp / 1e6, boss.m.def.dmg))
+			check(D.hpOf(boss.m) <= 0, label .. ": it goes down", D.hpOf(boss.m) / boss.maxHp)
+			waitFor(20, function()
+				return inst.done
+			end)
+			clear(kai)
+			if two then
+				clear(mira)
+			end
+			return mins
+		end
+		for _, q in PACE do
+			for _, two in { false, true } do
+				pace(q[1] .. (if two then ", two of them" else ", alone"), q[2], q[3], two)
+			end
+		end
 	end
 	End.after = before
 end)
