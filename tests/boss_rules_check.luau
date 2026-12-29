@@ -35,7 +35,7 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 	local byRank: { [number]: { [string]: boolean } } = { [5] = {}, [6] = {} }
 	for id, d in Bosses do
 		local r = if type(d) == "table" then ({ gate_a = 5, gate_s = 6 })[d.enemy] else nil
-		if r and d.kind ~= "halls" and not string.find(id, "^halls_") and not string.find(id, "^break_") then
+		if r and d.kind ~= "halls" and not string.find(id, "^halls_") and not string.find(id, "^break_") and not d.own then -- (own: it runs its whole fight itself, like the Weigher)
 			byRank[r][id] = true
 		end
 	end
@@ -134,9 +134,15 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 		end
 		check(a / of >= 0.35 and a / of <= 0.7, "about half of the A-ranks have a thing of their own", a .. " of " .. of)
 		local BM = h.require(h.serverRoot.HunterLive.BossMind)
-		local dumb = {}
+		local dumb, itself = {}, {}
+		for id, d in Bosses do -- (one that runs its whole fight itself never asks its mind)
+			local def = type(d) == "table" and d.own and h.require(h.sharedRoot.Hunter.Monsters).DEFS[d.kind or id]
+			if def then
+				itself[def.family] = true
+			end
+		end
 		for kind, d in h.require(h.sharedRoot.Hunter.Monsters).DEFS do
-			if d.family and not BM.FAMILY[d.family] then
+			if d.family and not BM.FAMILY[d.family] and not itself[d.family] then
 				dumb[d.family] = true
 			end
 		end
@@ -905,6 +911,11 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 			check(r and r.on and r.own.rule == "heavy" and not r.last and math.abs(guard(i.boss, { blow = true }) - T.OWN * 100) < 0.01, "a `rules` field in its row does the same", r and r.own and r.own.rule)
 		end
 		Bosses.tb_tomb_c.rules = nil
+		-- (the Weigher runs his whole fight himself: nothing of this comes on top of it)
+		i = fight("measure_weigher", "extreme")
+		if i then
+			check(i.boss.own == "weigher" and i.boss.rules == nil, "the Weigher keeps to his own rules", i.boss.own)
+		end
 	end
 
 	if part("crown") then
