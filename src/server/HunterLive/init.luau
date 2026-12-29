@@ -2964,6 +2964,7 @@ function HunterLive.install(S)
 		if m.guard then
 			-- (whose blow it is: a Double Dungeon's watcher must know who struck it)
 			m.byMove = casterNow ~= nil and not (weight == nil and edge ~= nil) -- (a move's, or a basic blow's: ClassTrial)
+			m.byBlow = weight == nil and edge ~= nil and life ~= nil and not proc and not by -- (a blow of the weapon itself: BossRules)
 			local through, soaked = m.guard(m, amount, crit, life)
 			amount = through
 			if amount <= 0 then
@@ -4058,7 +4059,7 @@ function HunterLive.install(S)
 			local payoff=0
 			-- (the move's job: Hunter/SkillKit. A spend move takes all the Focus there is; a build one
 			-- gives a point when it lands; what it paid off is kept for its encore)
-			local kitHit, paid = Abilities.SkillKit.hitOf(ab), { landed = {} }
+			local kitHit, paid = Abilities.SkillKit.hitOf(ab), { landed = {}, id = ab.id }
 			local spent, built = 0, false
 			if kitHit.job == "spend" and (ab.mult or 0) > 0 then
 				local points = PW.focus(player)
@@ -4108,12 +4109,14 @@ function HunterLive.install(S)
 				-- field that keeps working don't: there are too many of them)
 				local crit = ab.kind ~= "zone" and amount > 0 and not m.rival and math.random() < moveCrit.crit
 				PW.castOf, PW.castShare = paid.landed, share
+				m.byCast = paid -- (which move, and which casting of it: server/HunterLive/BossRules)
 				-- (what a passive or a weapon gives back for the blow is its own heal, not this cast's)
 				local HP = PW.playHelpers
 				local healOf = HP.healOf
 				HP.healOf = nil
 				local hit = hurt(m, amount * (if crit then 1 + (moveCrit.critMult - 1) * 0.6 else 1), life, crit or nil, nil, ab.element, edge, nil, Scaling.hitWeight(ab, slot, moveRank, share))
 				PW.castOf, PW.castShare = nil, nil
+				m.byCast = nil
 				if hit and not m.rival and amount>0 then
 					PW.traits.moved(player, life, m, { ab = ab, pos = pos, amount = amount })
 				end

@@ -501,6 +501,47 @@ try("camera", function()
 	CombatFx.vignette(C3(255, 40, 40), 0.5)
 	CombatFx.hitstop(0.08, wmonster)
 end)
+-- a boss's own attack (client/BossRuleFx): each on every shape of mark; the tell, the guard, the last tenth
+local OwnFx = Loader.require(client.BossRuleFx)
+local thin, ownN, fewest = {}, 0, math.huge
+local function drawn_(): number -- (all that is out: particles, pictures, the shipped pieces, borrowed parts)
+	local q, c = Sprites.counts(), CombatFx.counts()
+	return emitted + q.sprites + q.planes + (q.shippedEmitters or 0) + (q.shippedBeams or 0) + c.parts + c.rigsBusy
+end
+-- (what the effects before this one still had out comes in first)
+OwnFx.draw(CombatFx, { shape = "circle", radius = 12, at = { 0, 0, -8 }, motion = "chains", time = 1 })
+runJobs()
+runJobs()
+for id in OwnFx.LOOK do
+	ownN += 1
+	for _, shape in {
+		{ shape = "circle", radius = 12 }, { shape = "ring", radius = 40, inner = 14 },
+		{ shape = "line", length = 60, width = 10, dir = { 0, 0, 1 } }, { shape = "line", length = 190, width = 14, dir = { 1, 0, 0 } },
+		{ shape = "cone", radius = 50, angle = 80, dir = { 0, 0, -1 } },
+	} do
+		local d = table.clone(shape) :: any
+		d.at, d.motion, d.time = { 0, 0, -8 }, id, 1
+		runJobs()
+		local was, q = drawn_(), 0
+		try("own attack " .. id .. " " .. shape.shape, function()
+			OwnFx.draw(CombatFx, d)
+		end)
+		q = drawn_() - was
+		fewest = math.min(fewest, q)
+		if q < 6 then
+			table.insert(thin, id .. " " .. shape.shape .. " " .. q)
+		end
+		try("own attack told and landed " .. id, function()
+			OwnFx.tell(CombatFx, d)
+			OwnFx.land(CombatFx, d, function() end)
+		end)
+	end
+	try("last tenth " .. id, function()
+		OwnFx.last(CombatFx, { at = { 0, 0, -8 }, id = id, time = 1.4, size = 2 }, function() end)
+		OwnFx.knows(CombatFx, { at = { 0, 0, -8 }, size = 2 }, function() end)
+	end)
+end
+check(ownN >= 40 and #thin == 0, string.format("each of %d bosses' own attacks shows on every shape of mark (%d pieces at the least)", ownN, fewest), table.concat(thin, ", "))
 runJobs()
 check(#effectErrors == 0, "every effect runs on real instance types (blows of every element and weight, guards, parries, deaths, rooms, duels...)", table.concat(effectErrors, "; ", 1, math.min(#effectErrors, 6)))
 check(#animErrors == 0, "every effect's animation runs to its end", table.concat(animErrors, "; ", 1, math.min(#animErrors, 6)))

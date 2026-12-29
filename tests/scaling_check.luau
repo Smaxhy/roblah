@@ -499,6 +499,14 @@ local WISE = { every = Cunning.KILL.every, share = Cunning.KILL.share, cap = Cun
 EXPERT.caught = { quick = 0.11, shut = 0.15, rolls = 0.52, answer = 0.15, killing = 0.37 }
 SKILLED.caught = { quick = 0.23, shut = 0.37, rolls = 0.62, answer = 0.24, killing = 0.55 }
 MASHER.caught = { quick = 0.36, shut = 0.55, rolls = 0.3, answer = 0.6, killing = 0.9 }
+-- WHAT A BOSS AT THE TOP HAS BESIDE THAT (server/HunterLive/BossRules; S-rank bosses, and A-ranks on Hard and
+-- Extreme): in its second stage a guard that lets a fifth through until its own thing is done (finds: how
+-- much of what they do there is done that way; half of the A-ranks have none), and a last tenth it can't be
+-- hurried past, which bites whoever is caught in it. It learns, too: nobody here uses one move three times
+-- running with no blow in between, so that costs them nothing
+local TOP = L.require(env.server.HunterLive.BossRules).TUNE
+local FALLS = { 3, 4.8, L.require(env.server.HunterLive.BossMoves).LAST_MOST } -- (its last attack: blows, seconds, the most one takes)
+EXPERT.finds, SKILLED.finds, NORMAL.finds, MASHER.finds = 0.75, 0.6, 0.5, 0.3
 local OPEN = 1.25 -- (a boss whose guard is broken: +0.25 in TARGET, server/HunterLive)
 -- one Hunter's next blow, at `t`: what it does in shares of a medium blow, when the next may start.
 -- s: their strings so far { st, i, k, seen, clicks }
@@ -590,10 +598,19 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 	local answered, killAt = -99, math.huge
 	local guard, openUntil, restUntil = 0, -1, -1
 	local openFrom = math.huge
+	local top = not o.open and (gate >= 6 or gate == 5 and (cun ~= nil or o.hard == true))
+	local asks = top and (gate >= 6 or seed % 2 == 0)
+	local endAt, ended = nil, false
 	local together = if o.open then 1 else Scaling.together(#who - 1)
 	local function deal(_u: any, n: number, what: string)
 		n *= together
 		n *= if t < openUntil then OPEN else 1
+		if asks and phase == 2 and t >= openUntil and R() >= hands.finds then
+			n *= TOP.SHUT
+		end
+		if top and not ended then
+			n = math.min(n, math.max(0, hp - most * (if endAt then TOP.HELD else TOP.LAST - 0.001)))
+		end
 		if ease and phase < phases then -- (no blow takes it past the next change)
 			n = math.min(n, math.max(0, hp - most * (1 - phase / phases)) + 0.01)
 		end
@@ -866,6 +883,24 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 			u.ward = (u.ward or 0) - w
 			return n - w
 		end
+		if top and not ended then
+			hp = math.max(hp, most * TOP.HELD) -- (their allies can't hurry it either)
+			if not endAt and hp <= most * TOP.LAST and quiet < t then
+				endAt = t + TOP.GATHER + FALLS[2] * (if ease then ease.warn else 1)
+				nextMark, nextSwing = endAt + TOP.PAUSE + 1, endAt + TOP.PAUSE
+			elseif endAt and t >= endAt then
+				ended = true
+				openUntil = math.max(openUntil, t + TOP.PAUSE)
+				for _, u in up do
+					for _ = 1, FALLS[1] do
+						-- (warned of for longer than any other mark of its)
+						if R() < (if cun then hands.caught.quick else hands.mark * 0.7) then
+							u.hp -= soak(u, reach(u, math.min(dmg * 1.4 * taken(u), u.full * FALLS[3])))
+						end
+					end
+				end
+			end
+		end
 		-- a mark is for one of them; whoever stands near it may be caught too
 		if t >= nextMark then
 			nextMark = t + (math.max(3.2, 7 - phase * 1.2) + R() * 1.5) * (if ease then ease.pace else 1)
@@ -1031,6 +1066,7 @@ local function onDifficulty(id: string, gate: number, o: any?): any
 	local foe, danger = d.foe or {}, d.world == "crisis"
 	local out = o or {}
 	out.ease = Scaling.EASE[id]
+	out.hard = id == "crisis"
 	out.soft = (foe.hp or 1) * (foe.bossHp or 1) * (if danger then DANGER.hp[gate] else 1)
 	out.bite = (foe.dmg or 1) * (foe.bossDmg or 1) * (if danger then DANGER.dmg[gate] else 1)
 	return out
