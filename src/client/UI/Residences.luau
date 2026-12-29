@@ -130,7 +130,7 @@ Residences = function(parent, call, route, toast, first: string?)
 				end
 				section("Property", "You have " .. tostring(d.balance) .. " million won")
 				-- (a place with a door of its own, over there in the court: its page in My places)
-				row({ icon = Emblem.make("act.shop", 22, C.gold, C.text), title = "Corner shop", sub = if d.shop then "Yours. Its door is across the court" else "15 million. The first place you can own, from 12", value = if d.shop then "Open" else "For sale", valueColor = if d.shop then C.good else nil, open = true, onClick = function()
+				row({ icon = Emblem.make("act.shop", 22, C.money, C.text), title = "Corner shop", sub = if d.shop then "Yours. Its door is across the court" else "15 million. The first place you can own, from 12", value = if d.shop then "Open" else "For sale", valueColor = if d.shop then C.good else nil, open = true, onClick = function()
 					act("shop")
 				end })
 				if d.lodge then

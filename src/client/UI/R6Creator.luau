@@ -57,7 +57,7 @@ local conns: { any } = {}
 -- (the interface's own colours, docs/GUI.md: graphite, silver, and the class's one accent, which
 -- can change between two openings, so they are read again each time: skin)
 local ACCENT, CARD_HI = C.accent, C.panelHi
-local INK, CARD, GOLDISH = C.shade, C.panelHi, C.money or C.gold
+local INK, CARD, GOLDISH = C.shade, C.panelHi, C.money
 local function skin()
 	ACCENT = C.accent
 	INK, CARD, CARD_HI = C.shade, C.panelHi, C.panelHi:Lerp(Color3.new(1, 1, 1), 0.08)

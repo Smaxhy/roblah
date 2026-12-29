@@ -77,7 +77,7 @@ function FellScreen.show(parent: Instance, d: any?): ScreenGui
 	-- (the game's own night blue, with the color of what happened coming up from below)
 	local tone = if ko then C.accent else C.crimson
 	local shade = new("Frame", { Name = "Shade", BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Active = true, Parent = gui }, {
-		new("UIGradient", { Name = "Night", Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.panelLo:Lerp(C.bg, 0.5)), ColorSequenceKeypoint.new(0.55, C.panelLo), ColorSequenceKeypoint.new(1, C.panelLo:Lerp(tone, 0.3)) }) }),
+		new("UIGradient", { Name = "Night", Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.panelLo:Lerp(C.shade, 0.5)), ColorSequenceKeypoint.new(0.55, C.panelLo), ColorSequenceKeypoint.new(1, C.panelLo:Lerp(tone, 0.3)) }) }),
 	})
 	local box = new("Frame", {
 		Name = "Box",

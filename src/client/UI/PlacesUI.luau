@@ -798,7 +798,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			local gap = (tonumber(x.price) or 0) - (tonumber(view.money) or 0)
 			local why = if x.owned or x.ok then nil elseif kid then "From age 18" elseif gap > 0 then "You need " .. cash(gap) .. " more" else nil
 			Kit.deals(body, order(), { {
-				id = x.id, title = x.name, line = x.gives, pic = 64, tint = C.gold,
+				id = x.id, title = x.name, line = x.gives, pic = 64, tint = C.money,
 				gear = if relic then nil else x.id, icon = if relic then RELIC_ICON[x.id] or "act.star" else nil,
 				facts = { if x.owned then { "YOURS", C.good } else { cash(x.price), C.money } }, state = why, stateColor = C.crimsonHi, ring = if x.owned then C.good else nil,
 				buttons = if x.owned or why then nil else { { "Buy", function()
@@ -820,7 +820,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 		end
 		local mine = {}
 		for _, r in view.relics or {} do
-			table.insert(mine, { id = r.id, title = r.name, line = r.gives, icon = RELIC_ICON[r.id] or "act.star", tint = C.gold })
+			table.insert(mine, { id = r.id, title = r.name, line = r.gives, icon = RELIC_ICON[r.id] or "act.star", tint = C.money })
 		end
 		Kit.deals(body, order(), mine, { name = "Relics", prefix = "Relic_", pic = 44 })
 	end
