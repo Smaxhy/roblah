@@ -184,8 +184,8 @@ local function moved(a: any, b: any, btn: any): string?
 			end
 			p = p.Parent
 		end
-		if inLayer or o.Name == "Fill" or o.Name == "ComboNote" or o.Name == "Strip" then
-			continue -- (the light and the ripple; a bar that fills; a name's reel coming to rest by itself)
+		if inLayer or o.Name == "Fill" or o.Name == "ComboNote" or o.Name == "Strip" or o.Name == "Spark" or o.Name == "LightBar" then
+			continue -- (the light and the ripple; a bar that fills; a name's reel coming to rest by itself; the title's sparks and its bar of light, tests/hover_check)
 		elseif a[o] == nil then
 			if inRow(o) then
 				return shortPath(o) .. " came into a row"
