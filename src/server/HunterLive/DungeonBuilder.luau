@@ -4031,6 +4031,12 @@ function DungeonBuilder.applyLayout(out: { any }, kind: string, info: any, rank:
 		out[1].maze = { cols = cols, annexes = annexes }
 	elseif kind == "branch" then
 		-- one fork, as far in as it fits: a plain hall before it, one after it
+		-- (a C-rank Gate is too short for a guardian and a fork: the fork is its event)
+		if rank == 3 and info.kind ~= "double" then
+			for _, h in halls do
+				h.mid = nil
+			end
+		end
 		local opts = {}
 		for p = 2, n - 1 do
 			if plain(halls[p - 1]) and plain(halls[p + 1]) and not halls[p].mid and halls[p].event ~= "corridor" then

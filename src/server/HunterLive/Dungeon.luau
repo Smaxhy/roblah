@@ -998,7 +998,7 @@ function Dungeon.install(L: any)
 	end
 	-- the halls' own share (Scaling.HALL): a guardian and a boss take it off again
 	function D.hallOf(inst: any): (number, number)
-		if not inst.raid or inst.kind == "double" or inst.kind == "break" then
+		if not inst.raid or inst.kind == "double" or inst.kind == "break" or inst.kind == "red" then -- (a Red Gate's forest has kinds of its own)
 			return 1, 1
 		end
 		return Scaling.HALL.hp[inst.rank] or 1, Scaling.HALL.dmg[inst.rank] or 1
