@@ -926,7 +926,7 @@ local function card(spec: any)
 	if style == "slam" or style == "soft" then
 		-- a badge, the kicker in the rank's colour, the title, a rule drawn under it, the sub
 		body.AnchorPoint = Vector2.new(0.5, if spec.top then 0 elseif spec.center then 0.5 else 1)
-		body.Position = if spec.top then UDim2.new(0.5, 0, 0.1, 0) elseif spec.center then UDim2.fromScale(0.5, 0.5) else UDim2.new(0.5, 0, 1 - bars - 0.035, 0)
+		body.Position = if spec.top then UDim2.new(0.5, 0, 0.1, 0) elseif spec.center then UDim2.fromScale(0.5, 0.5) elseif spec.over then UDim2.new(0.5, 0, 0.72, 0) else UDim2.new(0.5, 0, 1 - bars - 0.035, 0)
 		body.Size = UDim2.fromOffset(820, 128)
 		-- (a soft dark behind the words: ice, daylight and a hall full of fire are all behind a card)
 		local veil = new("Frame", { Name = "Veil", Position = UDim2.fromOffset(-60, -26), Size = UDim2.new(1, 60, 1, 52), BackgroundColor3 = TC.shade or BLACK, BorderSizePixel = 0, ZIndex = 4 }, body)
@@ -1712,7 +1712,7 @@ function Cinematics.undo()
 	if c then
 		local now = c.CFrame
 		local w = back.wrote
-		if (now.Position - w.Position).Magnitude < 1e-3 and now.LookVector:Dot(w.LookVector) > 0.99999 then
+		if (now.Position - w.Position).Magnitude < 0.04 and now.LookVector:Dot(w.LookVector) > 0.9999 then -- (PlayerCamera.pre says why not finer)
 			c.CFrame = back.base
 		end
 		if back.wroteFov and math.abs(c.FieldOfView - back.wroteFov) < 1e-3 then
@@ -2744,7 +2744,13 @@ local function bossBeat(d: any, S: any, P: any, spec: any, film: (any) -> any)
 		if d.kind == "bossPhase" and B then
 			roar(model, Vector3.new(B.center.X, B.bottom + 0.3, B.center.Z), tint, math.max(1.5, B.size.X * 0.5))
 		end
-		card(table.clone(spec))
+		-- (the fight goes on, with your keys down there: a new phase is said by the line under the boss's bar
+		-- (client/HunterLive bossPhase), and any other card stands above them)
+		if d.kind ~= "bossPhase" then
+			local c = table.clone(spec)
+			c.over = true
+			card(c)
+		end
 	end)
 	if d.encounter and cfg.vote and (tonumber(d.hold) or 0) > 2 and not menuOpen() then
 		P:at(0.8, function()
@@ -2792,7 +2798,9 @@ local function bossLook(d: any, S: any, P: any, mid: boolean)
 			if B and not d.asleep then
 				roar(model, Vector3.new(B.center.X, B.bottom + 0.3, B.center.Z), tint, math.max(1.5, B.size.X * 0.5, B.size.Z * 0.5))
 			end
-			card(table.clone(spec))
+			local c = table.clone(spec)
+			c.over = true -- (above the keys: the fight is on already)
+			card(c)
 			call("UiSounds", "play", "bossStart")
 		end)
 		-- (only its name is up: no reason to stand and wait for it)
