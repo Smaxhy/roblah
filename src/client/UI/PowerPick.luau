@@ -284,7 +284,7 @@ function Pick:paint()
 	end
 	if small then
 		-- (one row of names over the bar)
-		local row = new("Frame", { Name = "PickRow", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -164), Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 3, Parent = self.root }, {
+		local row = new("Frame", { Name = "PickRow", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -180), Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 3, Parent = self.root }, {
 			Kit.list(8, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center),
 		})
 		local list = {}
@@ -408,7 +408,7 @@ function Pick:clear(): (UDim2?, Vector2?)
 	if not c or not c.frame.Parent or not (self.root and self.root.Visible) then
 		return nil, nil
 	elseif self.small then
-		return if self.touch or not Pick.KEYS[self.input] then nil else UDim2.new(0.5, 0, 1, -206), if self.touch or not Pick.KEYS[self.input] then nil else Vector2.new(0.5, 1)
+		return if self.touch or not Pick.KEYS[self.input] then nil else UDim2.new(0.5, 0, 1, -222), if self.touch or not Pick.KEYS[self.input] then nil else Vector2.new(0.5, 1)
 	elseif not self.touch and self.wide then
 		return UDim2.new(0.5, 0, 1, -(c.frame.Size.Y.Offset + 174)), Vector2.new(0.5, 1)
 	end

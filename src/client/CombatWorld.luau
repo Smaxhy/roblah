@@ -18,6 +18,7 @@
 		CombatWorld.damage(d)         { at, amount, crit?, kind = "monster" | "player" | "heal", color?,
 		                                element?, mine? (false: another Hunter's: small, pale) }
 		CombatWorld.word(at, text, color)
+		CombatWorld.mine(at, text, color)              what your own Hunter did: small, at their shoulder
 		CombatWorld.mark(model | nil, locked)             the target (a Model with a root part)
 		CombatWorld.step(dt)                              every frame
 		CombatWorld.clear()
@@ -270,7 +271,7 @@ local function way(n: any, age: number): (number, number)
 		return n.drift + n.vx * u * 1.6, n.lift + n.vy * u - n.g * u * u
 	end
 	local rise = 1 - (1 - u) * (1 - u)
-	return n.drift + n.swing * rise, n.lift + 3.2 * rise
+	return n.drift + n.swing * rise, n.lift + n.climb * rise
 end
 local lastSide = 1
 -- (what is written across the screen just now: { x, y, w, h } from the middle of the picture, y up. A number
@@ -379,6 +380,7 @@ local function floater(at: Vector3, text: string, color: Color3, size: number, l
 	n.w, n.h = math.max(1, #text) * size * 0.66, size * 1.15
 	n.gui.Size = UDim2.fromOffset(math.max(180, math.ceil(n.w) + 24), 50)
 	n.arc = not (o and o.arc == false)
+	n.climb = (o and o.climb) or 3.2
 	-- (Reduced motion: a plain rise, a small pop)
 	local F = fx()
 	local okQ, q = pcall(function()
@@ -469,6 +471,11 @@ end
 
 function CombatWorld.word(at: any, text: string, color: Color3?)
 	floater(v3(at) + Vector3.new(0, 1.5, 0), text, color or WHITE, 23, 1, 1.9, { arc = false, middle = true })
+end
+-- what your own Hunter just did (a dodge, a block): small, at their shoulder, gone in under a second. Over their
+-- head it stood across the belly of whatever they fight
+function CombatWorld.mine(at: any, text: string, color: Color3?)
+	floater(v3(at), text, color or WHITE, 17, 0.7, 1.35, { arc = false, climb = 1 })
 end
 
 -- ── the target's marker ──────────────────────────────────────────────────────

@@ -3683,11 +3683,8 @@ end
 function ON.bossOpen(d)
 	local at = v3t(d.at)
 	if at then
+		-- (the words are STRIKE NOW!, under its bar: client/HunterLive)
 		CombatFx.bossOpen(at, d.time, nearestModel(at, "Boss"))
-		local CW = sibling("CombatWorld")
-		if CW and CW.word then
-			pcall(CW.word, at + Vector3.new(0, 6, 0), "OPEN!", Color3.fromRGB(255, 214, 110))
-		end
 	end
 end
 function ON.sealed(d)

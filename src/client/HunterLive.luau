@@ -2881,8 +2881,10 @@ function HunterLive.start(opts: any?)
 					hitMoment("perfect", v3(d.at), true)
 				end)
 			end
-			local label=if d.riposte then "COUNTER +35%" elseif d.counter then "DODGED • Attack now!" else "DODGED"
-            CombatWorld.word(v3(d.at) + Vector3.new(0, 3, 0),label,C.accentHi)
+			-- (yours alone, by your own shoulder)
+			if mine(d) then
+				CombatWorld.mine(v3(d.at) + Vector3.new(0, 1, 0), if d.riposte then "COUNTER +35%" elseif d.counter then "DODGED! HIT NOW" else "DODGED", if d.counter then K.gold else C.accentHi)
+			end
             if d.riposte then
                 CombatFx.safe("emitAt","ring",CFrame.new(v3(d.at)),1,Color3.fromRGB(255,190,85),1.45)
                 if d.player==player.UserId then sound("bell.chime",nil,.32,1.42) end
@@ -2893,7 +2895,9 @@ function HunterLive.start(opts: any?)
 	function COMBAT_FX.block(d: any)
 		if d.at and near(d.at) then
 			local at = v3(d.at) + Vector3.new(0, 3, 0)
-			CombatWorld.word(at, "BLOCKED", K.guard)
+			if mine(d) then
+				CombatWorld.mine(at - Vector3.new(0, 2, 0), "BLOCKED", K.guard)
+			end
 			-- (vfx) sparks spray off the guard, a shield flares
 			local who = Players:GetPlayerByUserId(d.player or 0)
 			local hrp = who and who.Character and who.Character:FindFirstChild("HumanoidRootPart")
@@ -3138,7 +3142,7 @@ function HunterLive.start(opts: any?)
 	-- the boss changes: { phase, name, line }
 	function COMBAT_FX.breakGuard(d)
         local p=v3(d.at)
-        Notices.fight({ rank = 2,title="GUARD BROKEN",sub="Attack now!  +25% damage for 3 seconds",color=K.heal,hold=1.35})
+        Notices.fight({ rank = 2,title="GUARD BROKEN",color=K.heal,hold=1.35}) -- (what it is good for, the line under its bar says)
         hitMoment("guardBreak",p,near(d.at,60))
         local gold=Color3.fromRGB(255,194,91)
         -- (its guard comes apart in plates, the moment holds, and time drags for a beat)
@@ -3369,7 +3373,16 @@ function HunterLive.start(opts: any?)
 		end
 		local live = Workspace:FindFirstChild("BitLevelingLive")
 		local crystals = live and live:FindFirstChild("Crystals")
+		-- (what lies on the floor has its name over it: not once it's yours, its name hung in the air for the rest of
+		-- the Gate; and in a boss's fight only what is right by you)
+		local body = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local bossUp = type(dungeon) == "table" and dungeon.boss ~= nil and dungeon.state ~= "won"
 		for _, c in (crystals and crystals:GetChildren()) or {} do
+			local tag_ = c:FindFirstChild("DropLabel")
+			if tag_ then
+				local far = if body then (c.Position - body.Position).Magnitude else 0
+				tag_.Enabled = not hiddenFor[c] and not took(c, "TakenBy") and (not bossUp or far < 7)
+			end
 			if c:IsA("BasePart") and not hiddenFor[c] and took(c, "TakenBy") then
 				hiddenFor[c] = true
 				c.LocalTransparencyModifier = 1
