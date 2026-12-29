@@ -287,10 +287,15 @@ function KingScenes.roof(P: any, S: any, d: any, api: any): boolean
 end
 
 -- ── what the boss's scenes are made of ──
+local WARM = rgb(255, 232, 190)
 local function chalk(C: any): any
 	local Look = client("MeasureLook")
 	local s = if Look then Look.scene() else { say = function() end, step = function() end, over = function() end }
 	s.look = Look
+	C.hue = WARM -- (white and brass: no light of its rank's color on it)
+	if C.info then
+		C.info.glow = WARM
+	end
 	if C.P then
 		C.P.cleanup = C.P.cleanup or {}
 		table.insert(C.P.cleanup, s.over)
