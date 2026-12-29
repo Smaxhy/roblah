@@ -184,6 +184,58 @@ def kit():
     return mk, P, S
 
 
+def poses(src, out, px, views, cols, S):
+    """a sheet of what tools/blender/carnival_poses.luau wrote: each creature in each pose, on its floor"""
+    import json
+
+    import numpy as np
+    from PIL import Image, ImageDraw
+
+    import mk_paint as Q
+    import mk_view as V
+
+    shots = json.load(open(src))
+    kinds = []
+    for q in shots:
+        if q["kind"] not in kinds:
+            kinds.append(q["kind"])
+    tiles = []
+    for kind in kinds:
+        m = S.model(kind)
+        tall = max(float((np.array(g.v)[:, 1]).max()) for _, g, _, _, _ in m.pieces) * KINDS[kind][0]
+        for q in (q for q in shots if q["kind"] == kind):
+            M = {}
+            for n, c in q["joints"].items():
+                T = np.eye(4)
+                T[:3, 3], T[:3, :3] = c[:3], np.array(c[3:]).reshape(3, 3)
+                b = np.eye(4)
+                b[:3, :3] *= q["size"]
+                b[:3, 3] = -np.array(m.joints[n]["at"]) * q["size"]
+                M[n] = T @ b
+            was, V.posed = V.posed, lambda _m, _p, M=M: M
+            res = V.shapes(m)
+            V.posed = was
+            # (the floor under it, as wide as it is tall: what goes through it is seen)
+            g = 0.62 * tall
+            res.append((np.array([[-g, 0, -g], [g, 0, -g], [g, 0, g], [-g, 0, g], [-g, -0.02, -g], [g, -0.02, -g], [g, -0.02, g], [-g, -0.02, g]]), [[0, 1, 2, 3], [3, 2, 1, 0]], [(168, 160, 150)] * 2, (255, 255, 255), "SmoothPlastic"))
+            for yaw, tip in views:
+                im = Q.auto(res, px, px, yaw, tip)
+                im = Image.fromarray(im) if isinstance(im, np.ndarray) else im
+                ImageDraw.Draw(im).text((4, 3), "%s %s" % (kind if q["pose"] == "idle" else "", q["pose"]), fill=(20, 20, 30))
+                tiles.append((kind, im))
+    if cols:
+        rows = [tiles[k:k + cols] for k in range(0, len(tiles), cols)]
+    else:
+        rows = [[x for x in tiles if x[0] == k] for k in kinds]
+    W = max(len(r) for r in rows)
+    sheet = Image.new("RGB", (W * px, len(rows) * px), (214, 219, 232))
+    for y, r in enumerate(rows):
+        for x, (_, im) in enumerate(r):
+            sheet.paste(im, (x * px, y * px))
+    sheet.save(out)
+    print(out, sheet.size)
+
+
 def main():
     what = sys.argv[1] if len(sys.argv) > 1 else "pack"
     a = [x for x in sys.argv[2:] if "=" not in x]
@@ -210,6 +262,8 @@ def main():
 
         views = [tuple(float(q) for q in v.split(":")) for v in opt.get("views", "0:4,-35:8,-90:4").split(",")]
         V.sheet([S.model(i) for i in ids], a[0], int(opt.get("px", 300)), views, False, False, cols=int(opt.get("cols", 1)))
+    elif what == "poses":
+        poses(a[0], a[1], int(opt.get("px", 220)), [tuple(float(q) for q in v.split(":")) for v in opt.get("views", "-32:8").split(",")], int(opt.get("cols", 0)), S)
     else:
         raise SystemExit(__doc__)
 

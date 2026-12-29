@@ -103,7 +103,7 @@ A("snips", "file", "Feather File", "cone", { len = 16, angle = 70 }, 1.05, C.tea
 A("snips", "stilt", "Stilt Point", "circle", { r = 6 }, 1.35, C.straw, C.bill, { range = 18, follow = 0.4, mult = 1.6, cd = 8, look = "stilt" })
 A("votive", "first", "First Voice", "line", { len = 32, wide = 5 }, 1.25, C.pearl, C.velvet, { mult = 1.4, cd = 7, look = "chalk" })
 A("votive", "answer", "Answering Voice", "cone", { len = 25, angle = 105 }, 1.7, C.velvet, C.amber, { mult = 1.5, cd = 9, look = "ripples" })
-A("votive", "solo", "Wax Solo", "circle", { r = 8 }, 1.9, C.pearl, C.ice, { at = "ally", coat = 3, mult = 1.1, cd = 15, look = "seal" })
+A("votive", "waxsolo", "Wax Solo", "circle", { r = 8 }, 1.9, C.pearl, C.ice, { at = "ally", coat = 3, mult = 1.1, cd = 15, look = "seal" })
 A("votive", "rest", "Rest Bar", "ring", { inner = 10, r = 23 }, 1.65, C.amber, C.dusk, { mult = 1.2, cd = 11, status = "hush", look = "gutter" })
 A("votive", "loft", "Choir Loft", "circle", { r = 9 }, 1.6, C.ice, C.velvet, { range = 40, hits = 2, gap = 1.1, mult = 1.1, cd = 9, look = "singers" })
 -- ── S ──
@@ -124,6 +124,15 @@ A("last_guest", "double", "Double Booking", "line", { len = 50, wide = 8, lanes 
 A("last_guest", "applause", "Empty Applause", "circle", { r = 11 }, 1.75, C.curtain, C.foot, { range = 120, mult = 1.7, look = "clap" })
 A("last_guest", "unmasked", "Unmasked", "ring", { inner = 7, r = 28 }, 2.1, C.foot, C.brass, { mult = 1.7, look = "teeth" })
 A("last_guest", "train", "Last Train", "line", { len = 54, wide = 9 }, 1.9, C.foot, C.page, { follow = 0.55, mult = 1.8, look = "train" })
+
+-- a body that runs down its line, or jumps to its circle: how long it is on its way (a run starts when the
+-- warning is over; a jump is over when the warning is)
+function Attacks.runFor(a: any): number
+	return if a.go == "run" then math.max(0.32, a.len / 46) else 0
+end
+function Attacks.airFor(a: any): number
+	return if a.go == "leap" then math.min(0.75, a.t * 0.42) elseif a.go == "stamp" then 0.32 else 0
+end
 
 function Attacks.of(kind: string): { string }
 	return BY[kind] or {}
