@@ -48,7 +48,7 @@ local LOOK = {
 }
 
 function Kings.install(X: any): any
-	local G: any = {}
+	local G: any = { walking = X.L.walking }
 	local shared = ReplicatedStorage:WaitForChild("LifeSim")
 	local function lib(path: { string }): any
 		local ok, m = pcall(function()
@@ -205,7 +205,7 @@ function Kings.install(X: any): any
 			m.model:SetAttribute("King", id)
 			m.model:SetAttribute("BossName", m.model.Name)
 			m.model:PivotTo(CFrame.new(at.X, floorY + up, at.Z))
-			game:GetService("CollectionService"):AddTag(m.model, "King") -- (client/PlumbLook)
+			game:GetService("CollectionService"):AddTag(m.model, "King") -- (client/KingsLook)
 		end)
 		return up
 	end
@@ -265,7 +265,7 @@ function Kings.install(X: any): any
 		m.hum.Health = math.max(math.min(hp, m.hum.MaxHealth * 0.02), hp - (if ok and type(got) == "number" then got else 0))
 	end
 	local function show(inst: any, a: any, shape: string, at: Vector3, o: any)
-		-- (drawn by client/PlumbLook, in its own way: bells, glass, red grass, water)
+		-- (drawn by client/KingsLook, in its own way: bells, glass, red grass, water)
 		for player in inst.players do
 			pcall(function()
 				X.L.event:FireClient(player, { fx = "kingBlow", king = a.id, shape = shape, at = { at.X, at.Y, at.Z }, dir = { a.face.X, 0, a.face.Z }, radius = o.radius, big = o.big })
@@ -881,7 +881,6 @@ function Kings.install(X: any): any
 			m.hum.MaxHealth *= 14 * Q.hp * (1 + 0.6 * (T.players - 1))
 			m.hum.Health = m.hum.MaxHealth
 			m.lastHp = m.hum.Health
-			m.summoned = true
 			m.busyUntil, m.noTurn = math.huge, true
 			local a: any = { m = m, model = m.model, id = T.king, floorY = L.floorY, up = 6, at = at, face = V3(0, 0, 1) }
 			a.up = dress(m, T.king, 0.95, L.floorY, at)

@@ -32,6 +32,7 @@ function Measure.install(X: any): any
 	local kings = require(script:WaitForChild("Kings")).install(X)
 	X.kings, M.kings = kings, kings
 	own.plumb = require(script:WaitForChild("Plumb")).install(X)
+	kings.plumb = own.plumb
 	for _, id in { "carry", "hang", "cut", "king" } do
 		local hall = kings[id]
 		M.halls[id] = { fill = hall.fill, line = hall.line, step = function(inst: any, room: any, stage: any, T: any, now: number, dt: number, left: number): boolean

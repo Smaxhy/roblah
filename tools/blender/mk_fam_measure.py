@@ -245,8 +245,8 @@ def _(k):
     """a thin man's worth of black gown with a ledger as tall as a gate open on its back like wings (LeafR, LeafL:
     joints of their own), a roll of till paper for a beard, a brass visor, and a pen as long as a lance. The
     second pen comes out when it is badly hurt"""
-    m = someone(k, cloth=(54, 50, 60), cloth2=(104, 36, 40), hip=3.25, knee=1.72, sh=(1.12, 5.35, 0.02), el=(1.86, 4.30, -0.10), wr=(1.96, 3.30, -0.92), neck=5.66, head=6.42, hr=0.48, st=0.44, chest=(0.74, 0.50), waist=(0.44, 0.34), thigh=0.32)
-    m.glow |= {"white"}
+    m = someone(k, cloth=(54, 50, 60), cloth2=(104, 36, 40), paper=(186, 178, 158), paper2=(158, 150, 130), white=(198, 190, 170), hip=3.25, knee=1.72, sh=(1.12, 5.35, 0.02), el=(1.86, 4.30, -0.10), wr=(1.96, 3.30, -0.92), neck=5.66, head=6.42, hr=0.48, st=0.44, chest=(0.74, 0.50), waist=(0.44, 0.34), thigh=0.32)
+    # (its paper is grey-cream and gives no light of its own: white burns out in every close look at it)
     m.solid |= {"brass", "brass2"}
     F = m.F
     T = lambda g, **o: m.add("Torso", g, gear=True, **o)  # noqa: E731
@@ -364,4 +364,184 @@ def _(k):
     # the last of it: the brass has split down one side, and what is in it is light
     cracks(m, "Torso", "glow", 7, 1.1, 0.07, FRONT, 9)
     m.add("Torso", both(spike("glow", (0.9, 3.7, -0.9), (1.5, 4.7, -1.3), 0.10, n=4, box=0.1)), gear=True, phase=2)
+    return m
+
+
+# ── LONG AND SHORT (act 4, the third floor) ───────────────────────────────────
+@design("measure_long")
+def _(k):
+    """one end of a rule that was broken in two: twice as tall as anybody, thin as a door seen from the side, both
+    forearms one long blade with every inch marked, a crown of nibs"""
+    m = someone(k, cloth=(230, 226, 214), cloth2=(60, 66, 96), hip=4.55, knee=2.40, sh=(0.92, 7.25, 0.02), el=(1.62, 5.65, 0.10), wr=(1.72, 3.95, -0.62), neck=7.62, head=8.42, hr=0.40, st=0.40, chest=(0.56, 0.38), waist=(0.30, 0.24), thigh=0.20)
+    m.solid |= {"brass", "brass2"}
+    F = m.F
+    m.pieces = [q for q in m.pieces if q[0][:-1] not in ("Arm", "Leg", "Shin")]
+    T = lambda g, **o: m.add("Torso", g, gear=True, **o)  # noqa: E731
+    def bar(J, a, b, w, n, t=0.16):
+        a, b = A(a), A(b)
+        d = b - a
+        m.add(J, ruler("paper", "ink", float(np.linalg.norm(d)), w, t, n, "brass").turn(basis(unit(d), x=(1, 0, 0))).move(a), gear=True)
+    for s, S in ((1, "R"), (-1, "L")):
+        f = A((s, 1, 1))
+        bar("Arm" + S, F["sh"] * f, F["el"] * f, 0.50, 10)
+        bar("Leg" + S, A((0.40 * s, 4.50, 0)), F["knee"] * f, 0.62, 12)
+        bar("Shin" + S, F["knee"] * f, F["ankle"] * f, 0.52, 12)
+        m.add("Shin" + S, disc_("brass", F["knee"] * f, 0.32, 0.36, 10, (0, 0, 1)) + hull("brass", [A((s * (0.46 + x), y, z)) for x, y, z in ((-0.18, 0, 0.30), (0.18, 0, 0.30), (-0.13, 0, -0.95), (0.13, 0, -0.95), (-0.13, 0.32, 0.18), (0.13, 0.32, 0.18), (0, 0.12, -0.80))], box=0.8), gear=True)
+        # (the blade each forearm is: past the hand, down to the floor, its point brass)
+        d = unit(A(F["wr"]) - A(F["el"])) * f
+        g = ruler("paper", "ink", 5.3, 0.56, 0.14, 26, "brass").turn(basis(unit(d), x=(1, 0, 0))).move(A(F["el"]) * f)
+        g = g + spike("brass", (0, 0, 0), (0, 1.05, 0), 0.27, n=4, flat=0.4, box=0.4).turn(basis(unit(d), x=(1, 0, 0))).move(A(F["el"]) * f + d * 5.2)
+        m.add("Fore" + S, g + disc_("brass", F["el"] * f, 0.28, 0.32, 10, (0, 0, 1)), gear=True)
+        T(disc_("brass", A(F["sh"]) * f + A((s * 0.05, 0.05, 0)), 0.46, 0.44, 12, (s, 0.3, 0), "brass2"))
+        # (epaulettes: a fan of short rules off each shoulder)
+        for i in range(4):
+            T(ruler("paper", "ink", 1.25 - 0.16 * i, 0.26, 0.08, 6).turn(rotm("z", -s * (40 + 22 * i))).move(s * 1.0, 7.32, 0.10 + 0.05 * i))
+    # a coat front of night blue between two white rules, a brass spine
+    T(limb("cloth2", [(0, 4.35, 0), (0, 5.10, 0), (0, 6.30, -0.02), (0, 7.20, 0.02)], [(0.50, 0.38), (0.36, 0.28), (0.62, 0.42), (0.74, 0.40)], n=10, box=1.0))
+    for s in (1, -1):
+        T(ruler("paper", "ink", 2.9, 0.24, 0.08, 14).turn(rotm("z", s * 7)).move(s * 0.16, 4.35, -0.44))
+    T(band("brass", (0, 5.02, 0), 0.42, 0.34, 0.22, 0.06, n=10, box=0.3) + gem("glow", (0, 5.02, -0.42), 0.18, 0.30, n=4, box=0.2))
+    for a in (-58, -20, 20, 58):
+        T(plate("cloth2", [(-0.24, 0), (0.24, 0), (0.36, -2.6), (0, -3.0), (-0.36, -2.6)], (sn(a) * 0.46, 4.5, cs(a) * 0.36), (cs(a), 0, -sn(a)), unit(A((-sn(a) * 0.12, 1, -cs(a) * 0.14))), 0.05, 0.02, edge="brass2", edge_w=0.06, box=0.4))
+    # the head: a long closed helm with one slit from top to chin, and a crown of pen nibs
+    c = A((0, 8.40, -0.04))
+    m.add("Head", limb("paper", [c + A((0, -0.86, 0.05)), c + A((0, -0.30, 0)), c + A((0, 0.40, 0.02)), c + A((0, 0.86, 0.04))], [(0.16, 0.20), (0.40, 0.46), (0.44, 0.50), (0.30, 0.34)], n=10, box=1.0), gear=True)
+    m.add("Head", block("ink", c + A((0, -0.02, -0.46)), (0.17, 1.30, 0.12), 0.03, box=0.3) + block("glow", c + A((0, 0.02, -0.52)), (0.07, 1.06, 0.08), 0.02, box=0.5), gear=True)
+    m.add("Head", ring("brass", c + A((0, 0.78, 0.04)), 0.42, 0.08, n=12, box=0.3), gear=True)
+    for i in range(7):
+        a = 360 / 7 * i
+        h = 1.25 if i == 0 else 0.86
+        m.add("Head", spike("brass", c + A((sn(a) * 0.40, 0.80, 0.04 - cs(a) * 0.40)), c + A((sn(a) * 0.62, 0.80 + h, 0.04 - cs(a) * 0.62)), 0.13, n=4, flat=0.5, box=0.3), gear=True)
+    cracks(m, "Torso", "glow", 4, 1.0, 0.05, FRONT, 5)
+    return m
+
+
+@design("measure_short")
+def _(k):
+    """the other end: as wide as it is high, a stack of weights in a night blue apron, a face let into its belly,
+    fists like the weights on a clock"""
+    m = someone(k, cloth=(230, 226, 214), cloth2=(60, 66, 96), hip=1.55, knee=0.86, sh=(1.92, 3.55, 0.0), el=(2.62, 2.45, -0.10), wr=(2.62, 1.55, -0.55), neck=4.25, head=4.62, hr=0.40, st=0.86, chest=(1.3, 1.0), waist=(1.2, 0.9), thigh=0.46)
+    m.solid |= {"brass", "brass2"}
+    T = lambda g, **o: m.add("Torso", g, gear=True, **o)  # noqa: E731
+    T(lathe("brass", [(1.10, 1.30), (1.30, 1.78), (2.10, 2.02), (3.10, 1.92), (3.80, 1.46), (4.10, 0.86), (4.20, 0.50)], n=18, sz=0.88, box=1.0))
+    for y, r in ((1.42, 1.86), (2.62, 2.05), (3.66, 1.62)):
+        T(ring("brass2", (0, y, 0), r, 0.12, n=18, box=0.2, w=0.10))
+    # its apron, and its face over it: two round eyes, a mouth like the slot in a till
+    T(plate("cloth2", [(-1.05, 0.42), (1.05, 0.42), (1.28, -0.9), (0, -1.25), (-1.28, -0.9)], (0, 1.92, -1.80), (1, 0, 0), unit(A((0, 1, -0.05))), 0.08, 0.04, edge="paper", edge_w=0.12, box=0.5))
+    for s in (1, -1):
+        c = A((s * 0.62, 3.02, -1.60))
+        T(ring("brass2", c, 0.42, 0.10, n=14, axis=(s * 0.3, 0.1, -1), box=0.3) + blob("ink", c, (0.38, 0.38, 0.16), seg=(4, 10), box=0.2) + blob("glow", c + A((0, 0, -0.14)), (0.17, 0.20, 0.10), seg=(4, 8), box=0.5))
+        T(block("brass2", c + A((0, 0.52, -0.02)), (0.92, 0.18, 0.26), 0.05, rotm("z", s * 14), box=0.4))
+    T(block("ink", (0, 2.42, -1.84), (1.30, 0.20, 0.12), 0.03, box=0.3))
+    for x in (-0.44, -0.15, 0.15, 0.44):
+        T(block("paper", (x, 2.42, -1.90), (0.20, 0.24, 0.08), 0.02, box=0.1))
+    # the head is only what it is lifted by: a neck, a ring, and in the ring a plain gold circlet
+    m.add("Head", lathe("brass2", [(4.12, 0.56), (4.32, 0.40), (4.52, 0.34)], n=12, box=0.4) + ring("brass", (0, 5.12, 0), 0.62, 0.16, n=16, axis=(0, 0, 1), box=0.9), gear=True)
+    for i in range(6):
+        a = 60 * i
+        m.add("Head", spike("paper", (sn(a) * 0.50, 4.36, -cs(a) * 0.50), (sn(a) * 0.74, 4.98, -cs(a) * 0.74), 0.13, n=4, flat=0.5, box=0.2), gear=True)
+    m.pair("Arm", limb("cloth2", [(1.80, 3.62, 0), (2.36, 3.20, -0.02), (2.62, 2.45, -0.10)], [0.62, 0.56, 0.42], n=9, box=0.9) + ring("brass", (2.56, 2.66, -0.08), 0.46, 0.10, n=12, axis=(0.3, 1, 0.1), box=0.1), gear=True)
+    m.pair("Fore", limb("brass2", [(2.62, 2.45, -0.10), (2.66, 1.80, -0.42)], [0.40, 0.46], n=8, box=0.7) + disc_("brass", (2.66, 1.20, -0.66), 1.02, 1.10, 14, (0.05, 1, 0.35), "brass2") + plate("paper", [(-0.44, -0.28), (0.44, -0.28), (0.44, 0.28), (-0.44, 0.28)], (2.68, 1.14, -1.66), (1, 0, 0), unit(A((0, 1, -0.35))), 0.05, 0.03, edge="brass2", edge_w=0.07, box=0.2) + ticks_("ink", (2.40, 1.02, -1.72), (2.96, 1.02, -1.72), UP, 6, 0.12, 0.28, w=0.05, every=3, lift=0.03), gear=True)
+    m.pair("Leg", limb("brass2", [(0.86, 1.55, 0), (0.94, 0.86, -0.04)], [0.60, 0.50], n=9, box=0.9), gear=True)
+    m.pair("Shin", limb("brass2", [(0.94, 0.86, -0.04), (0.98, 0.40, 0)], [0.46, 0.46], n=8, box=0.6) + disc_("brass", (1.02, 0.22, -0.12), 0.82, 0.44, 14, lip="brass2"), gear=True)
+    cracks(m, "Torso", "glow", 4, 1.6, 0.07, FRONT, 7)
+    return m
+
+
+# ── THE EMPTY CROWN (act 4, the fourth floor) ─────────────────────────────────
+@design("measure_crown")
+def _(k):
+    """a Monarch with nobody in it: white plate and brass, a long cloak, an open collar with nothing over it but
+    the crown, hanging where a head would be, and two lights under it"""
+    m = someone(k, cloth=(216, 210, 196), cloth2=(44, 40, 58), hip=3.45, knee=1.86, sh=(1.18, 5.42, 0.02), el=(1.62, 4.20, 0.06), wr=(1.74, 3.18, -0.42), neck=5.70, head=6.60, hr=0.50, st=0.50, chest=(0.80, 0.54), waist=(0.50, 0.38), thigh=0.36)
+    m.solid |= {"brass", "brass2"}
+    F = m.F
+    # (nothing of anybody: the neck and the head are taken away)
+    m.pieces = [q for q in m.pieces if q[0] != "Head"]
+    cuirass(m, "cloth", "brass", k=1.12)
+    m.add("Torso", pecs("cloth", "brass", 5.10, -0.72, w=0.80, h=0.94), gear=True)
+    greaves_(m, "cloth", "brass", cop=0.36, foot=1.05)
+    gauntlet(m, "cloth", "brass", flare=0.48)
+    T = lambda g, **o: m.add("Torso", g, gear=True, **o)  # noqa: E731
+    # the collar: high, open, dark inside
+    c = A(F["neck"]) + A((0, -0.18, 0.04))
+    T(lathe("cloth", [(-0.12, 0.86), (0.06, 0.62), (0.40, 0.58), (0.80, 0.80)], n=14, sz=0.88, at=c, cap=(True, False), box=0.6) + ring("brass", c + A((0, 0.80, 0)), 0.80, 0.06, n=16, box=0.1))
+    T(disc_("ink", c + A((0, 0.36, 0)), 0.56, 0.08, 14))
+    # shoulders: three plates each, a spike like the hand of a clock on the uppermost
+    for s in (1, -1):
+        for i in range(3):
+            T(lathe("cloth" if i % 2 == 0 else "cloth2", [(-0.20, 0.70 - 0.08 * i), (0.10, 0.62 - 0.08 * i), (0.30, 0.30)], n=12, sz=0.9, box=0.5 if i == 0 else 0.2).turn(rotm("z", -s * (22 + 24 * i))).move(s * (1.16 + 0.20 * i), 5.62 - 0.26 * i, 0.02))
+        T(ring("brass", (s * 1.20, 5.50, 0.02), 0.70, 0.06, n=14, axis=(s * 0.4, 1, 0), box=0.1))
+        T(spike("brass", (s * 1.30, 5.86, 0.04), (s * 1.86, 7.05, 0.20), 0.20, n=4, flat=0.4, box=0.5))
+    # a medal where a heart would be: a plain nought
+    T(ring("brass", (0, 4.86, -0.98), 0.26, 0.07, n=14, axis=(0, 0, 1), box=0.2) + disc_("ink", (0, 4.86, -0.94), 0.22, 0.05, 12, (0, 0, 1)))
+    T(band("brass2", (0, 3.70, 0), 0.66, 0.54, 0.26, 0.07, n=12, box=0.3))
+    tabard(m, "cloth2", "brass", w=0.52, L=2.3)
+    cloak(m, "cloth2", "brass", w=1.30, L=5.2, y=5.60, z=0.60, flare=0.26, n=9, seed=4)
+    # THE CROWN, and what is under it: nothing, looking at you
+    h = A((0, 6.95, -0.02))
+    m.add("Head", ring("brass", h, 0.66, 0.10, n=18, box=0.8, w=0.20) + ring("cloth", h + A((0, -0.16, 0)), 0.64, 0.05, n=18, box=0), gear=True)
+    for i in range(8):
+        a = 45 * i
+        L = 1.35 if i == 0 else (0.98 if i % 2 == 0 else 0.66)
+        p = h + A((sn(a) * 0.64, 0.02, -cs(a) * 0.64))
+        m.add("Head", plate("brass", [(-0.20, 0), (0.20, 0), (0.11, L * 0.55), (0, L), (-0.11, L * 0.55)], p, (cs(a), 0, sn(a)), unit(A((sn(a) * 0.20, 1, -cs(a) * 0.20))), 0.06, 0.03, box=0.4) + gem("glow", p + A((sn(a) * 0.08, 0.20, -cs(a) * 0.08)), 0.10, 0.17, n=4, box=0), gear=True)
+    for s in (1, -1):
+        m.add("Head", plate("glow", [(0.06, -0.03), (0.34, 0.10), (0.30, -0.05), (0.10, -0.13)] if s > 0 else [(-0.06, -0.03), (-0.10, -0.13), (-0.30, -0.05), (-0.34, 0.10)], h + A((0, -0.52, -0.42)), (1, 0, 0), UP, 0.05, 0.0, box=0.4))
+    m.add("Head", blob("ink", h + A((0, -0.50, 0.06)), (0.36, 0.40, 0.34), seg=(6, 10), box=0.6))
+    # its weapon: a judge's sword, as long as it is tall, a rule for a blade
+    g = ruler("paper", "ink", 5.2, 0.52, 0.12, 24).move(0, 0.55, 0) + spike("paper", (0, 5.7, 0), (0, 6.6, 0), 0.27, n=4, flat=0.3, box=0.4) + block("brass", (0, 0.42, 0), (1.7, 0.22, 0.30), 0.05, box=0.5) + limb("cloth2", [(0, 0.34, 0), (0, -0.70, 0)], 0.11, n=7, box=0.3) + blob("brass", (0, -0.80, 0), 0.20, seg=(4, 8), box=0.2)
+    m.add("ForeR", g.turn(rotm("x", -68)).move(F["grip"]), gear=True)
+    cracks(m, "Torso", "glow", 5, 1.0, 0.06, FRONT, 6)
+    return m
+
+
+# ── THE GATEWRIGHT (act 4, the last floor) ────────────────────────────────────
+@design("measure_gatewright")
+def _(k):
+    """whoever built every Gate there is: a mason as wide as a door, a leather apron, a keystone for a face, dividers
+    as tall as itself in one hand, a maul in the other, and on its back an arch it hasn't finished"""
+    m = someone(k, cloth=(206, 198, 178), cloth2=(112, 74, 48), stone=(150, 146, 140), stone2=(112, 110, 112), hip=2.95, knee=1.58, sh=(1.62, 5.00, 0.0), el=(2.22, 3.86, -0.06), wr=(2.30, 2.86, -0.62), neck=5.36, head=5.98, hr=0.52, st=0.62, chest=(1.10, 0.76), waist=(0.86, 0.62), thigh=0.44)
+    m.solid |= {"brass", "brass2", "stone", "stone2"}
+    F = m.F
+    T = lambda g, **o: m.add("Torso", g, gear=True, **o)  # noqa: E731
+    # a white smock, a leather apron over it, tools in a row along the belt
+    T(limb("cloth", [(0, 1.70, 0), (0, 2.75, 0), (0, 3.60, 0), (0, 4.60, -0.04), (0, 5.30, 0.02)], [(1.16, 0.96), (0.98, 0.76), (0.96, 0.72), (1.34, 0.92), (0.96, 0.66)], n=12, box=1.0))
+    T(plate("cloth2", [(-0.66, 1.50), (0.66, 1.50), (0.98, 0.10), (1.04, -1.75), (0, -2.05), (-1.04, -1.75), (-0.98, 0.10)], (0, 3.42, -1.02), (1, 0, 0), unit(A((0, 1, -0.02))), 0.08, 0.04, edge="brass2", edge_w=0.09, box=0.7))
+    T(band("cloth2", (0, 3.40, 0), 1.06, 0.88, 0.30, 0.08, n=14, box=0.3) + block("brass", (0, 3.40, -1.12), (0.50, 0.42, 0.14), 0.04, box=0.3))
+    for i, x in enumerate((-0.76, -0.50, 0.50, 0.78)):
+        T(limb("brass2", [(x, 3.34, -1.06), (x, 2.60 - 0.12 * i, -1.12)], [0.06, 0.05], n=6, box=0.1) + (spike("stone", (x, 2.62, -1.12), (x, 2.22, -1.12), 0.12, n=4, flat=0.4, box=0.1) if i % 2 else disc_("brass", (x, 2.44, -1.12), 0.16, 0.10, 8, (0, 0, 1))))
+    # shoulders of dressed stone, and rolled sleeves
+    for s in (1, -1):
+        T(block("stone", (s * 1.66, 5.24, 0.0), (1.10, 0.66, 1.16), 0.12, rotm("z", -s * 16), box=0.8) + block("stone2", (s * 1.86, 4.80, 0.0), (0.90, 0.34, 1.02), 0.08, rotm("z", -s * 24), box=0.3))
+        T(block("brass", (s * 1.62, 5.60, 0.0), (0.34, 0.10, 1.02), 0.03, rotm("z", -s * 16), box=0))
+    m.pair("Arm", limb("cloth", [F["sh"], lerp(F["sh"], F["el"], 0.5), F["el"]], [0.50, 0.52, 0.42], n=9, box=0.9) + ring("cloth2", lerp(F["sh"], F["el"], 0.86), 0.48, 0.10, n=12, axis=unit(F["el"] - F["sh"]), box=0.1), gear=True)
+    m.pair("Fore", limb("stone", [F["el"], lerp(F["el"], F["wr"], 0.6), F["wr"]], [0.34, 0.42, 0.34], n=8, box=0.9) + ring("brass", F["wr"], 0.38, 0.08, n=10, axis=unit(F["wr"] - F["el"]), box=0.1), gear=True)
+    m.pair("Shin", limb("stone2", [F["knee"], F["ankle"]], [0.36, 0.44], n=8, box=0.8) + hull("stone", [A((0.70 + x, y, z)) for x, y, z in ((-0.36, 0, 0.44), (0.36, 0, 0.44), (-0.30, 0, -0.90), (0.30, 0, -0.90), (-0.30, 0.46, 0.34), (0.30, 0.46, 0.34), (-0.20, 0.36, -0.62), (0.20, 0.36, -0.62))], box=0.8), gear=True)
+    # the face: a keystone, a slit through it like the gap between two stones
+    c = A((0, 6.06, -0.06))
+    key = [(-0.62, 0.72), (0.62, 0.72), (0.40, -0.66), (-0.40, -0.66)]
+    m.add("Head", plate("stone", key, c + A((0, 0, -0.06)), (1, 0, 0), UP, 0.44, 0.10, box=1.0) + block("stone2", c + A((0, 0.84, 0.0)), (1.42, 0.22, 0.98), 0.05, box=0.5), gear=True)
+    m.add("Head", block("ink", c + A((0, 0.12, -0.50)), (0.92, 0.20, 0.10), 0.02, box=0.3) + block("glow", c + A((0, 0.12, -0.55)), (0.72, 0.08, 0.08), 0.01, box=0.5) + block("ink", c + A((0, -0.34, -0.50)), (0.06, 0.52, 0.06), 0, box=0), gear=True)
+    # THE ARCH on its back, a stone short at the top: what is through it isn't this room
+    r, y0 = 2.35, 5.2
+    for s in (1, -1):
+        for i in range(3):
+            T(block("stone" if i % 2 == 0 else "stone2", (s * r, 2.35 + 0.98 * i, 1.32), (0.86, 0.94, 0.80), 0.07, box=0.7))
+        for i in range(4):
+            a = 12 + 21 * i
+            T(block("stone2" if i % 2 == 0 else "stone", (s * r * cs(a), y0 + r * sn(a), 1.32), (0.86, 0.90, 0.80), 0.07, rotm("z", s * a), box=0.7))
+        T(block("brass", (s * r, 1.76, 1.32), (1.10, 0.24, 1.0), 0.04, box=0.3))
+    T(limb("brass2", [(-2.0, 4.0, 1.30), (2.0, 4.0, 1.30)], 0.14, n=6, box=0.3))
+    m.joint("Gate", "Torso", (0, 5.0, 1.40))
+    m.add("Gate", plate("glow", [(1.86 * sn(a), 1.86 * cs(a)) for a in range(0, 360, 24)], (0, 5.0, 1.40), (1, 0, 0), UP, 0.05, 0.02, box=0.9), gear=True)
+    # in the right hand the dividers, points down; in the left a maul
+    g = disc_("brass", (0, 3.2, 0), 0.30, 0.26, 12, (0, 0, 1), "brass2") + limb("brass", [(0, 3.2, 0), (0, 3.9, 0)], [0.10, 0.07], n=6, box=0.2)
+    for s in (1, -1):
+        g = g + limb("brass", [(0, 3.1, 0), (s * 0.62, 0.0, 0), (s * 0.92, -2.2, 0)], [0.14, 0.12, 0.05], n=5, box=0.6) + spike("paper", (s * 0.90, -2.1, 0), (s * 1.02, -2.9, 0), 0.09, n=4, box=0.1)
+    g = g + ring("brass2", (0, 1.4, 0), 0.42, 0.05, n=12, axis=(0, 0, 1), box=0)
+    m.add("ForeR", g.move(F["grip"]), gear=True)
+    q = limb("cloth2", [(0, -1.1, 0), (0, 1.9, 0)], 0.12, n=7, box=0.5) + block("stone", (0, 2.2, 0), (1.05, 1.0, 1.7), 0.12, box=1.0) + ring("brass", (0, 2.2, 0.55), 0.68, 0.07, n=4, axis=(0, 0, 1), box=0) + ring("brass", (0, 2.2, -0.55), 0.68, 0.07, n=4, axis=(0, 0, 1), box=0)
+    m.add("ForeL", q.turn(rotm("x", -24)).move(A(F["grip"]) * A((-1, 1, 1))), gear=True)
+    cracks(m, "Torso", "glow", 5, 1.3, 0.07, FRONT, 8)
     return m

@@ -2365,15 +2365,9 @@
 },
 "measure_auditor": {
 "tris": 5459,
-"meshes": 33,
+"meshes": 30,
 "blocks": 30,
 "joints": 12
-},
-"measure_plumb": {
-"tris": 4880,
-"meshes": 24,
-"blocks": 28,
-"joints": 6
 },
 "bat_matriarch": {
 "tris": 3753,

@@ -16,7 +16,7 @@
 ]]
 local M: any = {}
 
-M.LIVE = false -- (false: no card, no button, no year of it)
+M.LIVE = true -- (false: no card, no button, no year of it)
 M.RANK = 6 -- (S)
 M.PLACE = "ledgerhall"
 M.BOSS = "measure_auditor"

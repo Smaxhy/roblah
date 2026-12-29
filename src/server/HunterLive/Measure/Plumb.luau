@@ -17,7 +17,7 @@
 	whole floor and back: let each one fall and step over behind it. Then its line snaps, and it lies open.
 
 	The same for everybody: its numbers are its Gate's (tests/scale_fixed_check). Its marks are drawn by
-	client/PlumbLook (own = "plumb"); what it does is on its model: PlumbDoes, PlumbN, PlumbUp.
+	client/KingsLook (own = "plumb"); what it does is on its model: PlumbDoes, PlumbN, PlumbUp.
 ]]
 local Plumb = {}
 
@@ -143,7 +143,7 @@ function Plumb.install(X: any): any
 		pcall(function()
 			root.Anchored = true
 			m.model:SetAttribute("Plumb", true)
-			game:GetService("CollectionService"):AddTag(m.model, "Plumb") -- (client/PlumbLook)
+			game:GetService("CollectionService"):AddTag(m.model, "Plumb") -- (client/KingsLook)
 		end)
 		put(g, 0)
 		local under = m.guard or X.H.guardHit
