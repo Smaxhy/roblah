@@ -328,7 +328,28 @@ local function hud(t: number)
 	table.insert(hudAt, #huds)
 end
 local shots = 0
+local tourAt: number? = nil
+local function look(i: number)
+	local dir = out .. "/" .. i
+	fs.writeDir(dir)
+	local c = Capture.new(World, dir)
+	for k, r in World.parts do
+		r.sent, r.far = nil, nil
+		World.fresh[k] = r
+	end
+	World.left, World.emits = {}, {}
+	c.shot(0)
+	c.shot(0)
+	huds, hudAt = {}, {}
+	hud(0)
+	c.finish({ seconds = 0, fps = FPS, screen = { h.device.width, h.device.height }, inset = h.device.inset, hud = { 1, 1 }, hudDefaults = defaults, sounds = {} })
+	fs.writeFile(dir .. "/hud.jsonl", table.concat(huds, "\n"))
+end
 World.onPicture = function(_dt: number)
+	if tourAt then
+		look(tourAt)
+		tourAt = nil
+	end
 	if not rec0 or not cap then
 		return
 	end
@@ -422,6 +443,26 @@ World.Rig.run(h, function()
 	h.wait(0.5)
 	local place = scene.place or {}
 	World.live = true
+	-- (only a look at some places, one picture of each: OUTDIR/<n>)
+	for i, g in scene.tour or {} do
+		local at = table.clone(g)
+		at.op = "gateIn"
+		h.admin(at)
+		h.wait(1.4)
+		if g.room then
+			h.admin({ op = "gateNext" })
+			h.wait(0.6)
+		end
+		local l = body().CFrame.LookVector
+		World.cam.yaw, World.cam.pitch, World.cam.zoom, World.cam.set = math.deg(math.atan2(-l.X, -l.Z)), -10, 16, true
+		h.wait(1)
+		tourAt = i -- (files are written from the main thread: World.onPicture)
+		h.wait(0.1)
+		say("a look at", g.dungeon, g.layout, "foes", #foes())
+	end
+	if scene.tour then
+		return
+	end
 	if place.gate then
 		local g = table.clone(place.gate)
 		g.op = "gateIn"
@@ -516,7 +557,7 @@ World.Rig.run(h, function()
 	end
 end, nil, 900)
 
-if cap then
+if cap and not scene.tour then
 	local sounds = {}
 	for _, s in World.sounds do
 		if s.t <= rec0 + seconds then

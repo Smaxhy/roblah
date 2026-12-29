@@ -1321,14 +1321,21 @@ G.physics = function(dt: number)
 	if not World.live then
 		return
 	end
+	local c0 = os.clock()
 	World.refresh()
+	local c1 = os.clock()
 	for _, b in hums do
 		stepBody(b, dt)
 	end
 	apart(dt)
 	stepLoose(dt)
+	local c2 = os.clock()
 	settle()
 	World.refresh()
+	if process.env.SLOW and os.clock() - (World.lastStep or c0) > 0.5 then
+		print(string.format("  a slow step: the game %.2f, reading %.2f, bodies %.2f, welds %.2f", c0 - (World.lastStep or c0), c1 - c0, c2 - c1, os.clock() - c2))
+	end
+	World.lastStep = os.clock()
 end
 -- (a part nothing holds, new in the world)
 function World.findLoose()
