@@ -25,7 +25,7 @@ A short map of what exists now. The sections below go deeper. What the owner ask
 | System | What it is | Where | Check |
 |---|---|---|---|
 | Ways a move plays | over a hundred kinds of behaviour, each with its forms, its own look and its own sounds; no two moves of a kit alike | `Hunter/MovePlay.luau`, `MovePlays.luau`, `Plays*.luau`, `server/HunterLive/Plays*.luau`, `client/PlayFx*.luau`, `PlayVoices.luau` | `move_play_check`, `play_fx_check` |
-| Monarchs | three for each class, with moves, forms, auras and outfits | `Hunter/Reigns*.luau`, `server/HunterLive/Reigns/` | `monarch_check`, `monarch_outfit_check` |
+| Monarchs | three for each class and a fourth for the Mage (section 34), with moves, forms, auras and outfits | `Hunter/Reigns*.luau`, `server/HunterLive/Reigns/` | `monarch_check`, `monarch_outfit_check` |
 | Monarch Invasion | a world event: warning, torn sky, waves, a towering Monarch, the ten seconds. Once an hour on every server; also from the mod menu (City) | `Hunter/Invasion/`, `server/HunterLive/Invasion/`, `client/Invasion/`, `docs/MONARCH_INVASION.md` | `invasion_check` |
 | Bosses at the top | they learn, each has a trick of its own, an attack of its own, a last tenth (section 31) | `server/HunterLive/BossRules.luau`, `BossRuleBook.luau`, `BossMoves.luau` | `boss_rules_check` |
 | The endgame's story | the Monarchs against the Measure; act 1 of 5 is in (section 32, plan: `docs/ENDGAME_ARCS.md`) | `Games/BitLeveling/MeasureArc.luau`, `server/HunterLive/Measure/` | `measure_act1_check` |
@@ -2579,7 +2579,7 @@ line from any work, no black-and-purple soldiers. Theirs is bone, jade light (62
   better one, else the echo mends them.
 - **The army.** Each is that very monster: its body, its way of fighting, its own attacks (`Monsters`,
   `MonsterAI.step`), darkened, with lit eyes. They go for what you strike, spread over the rest, hold what they
-  strike (3 s; a boss only by a great one, now and then), take 30% of a blow meant for you while one is within 14
+  strike (3 s; a boss only by a great one, now and then), run at foes further off, take 30% of a blow meant for you while one is within 14
   studs, and swing at up to two more foes (a great one four). They pass through you, each other and your friends (a
   collision group of their own), follow through doors, come up beside you when they are left behind, and go into the
   ground in the streets when there is no fight. At home, on a ride and in a duel they are not there.
@@ -2608,3 +2608,20 @@ Tests: `necro_check` (rules, echoes, raising, the army, the great ones, the Vigi
 `tools/vfx/raised_sheet` (echoes and the raised), `tools/vfx/grave_takes FILE [all] [crown]` then
 `tools/vfx/play_sheet`, states `barrow-full`, `combat-raised`, `progress-choose-four`. Numbers:
 `tools/bench/subclasses` (docs/BALANCE.md, "Each path").
+
+## 35. Each class does what it promises (29 December)
+
+The owner: "work on other classes more canon ... actually being useful and strong". Every path was measured on the live
+server (`tools/bench/subclasses`), then the weakest and dullest points were put right. Numbers: docs/BALANCE.md,
+"Each path".
+
+| Class | What it does now | Where |
+|---|---|---|
+| Tanker | **What they strike comes for them** (4 s; a common foe leaves a friend who stands closer, unless another player holds it) and a guardian or a boss counts their blows two and a half times. Their raised guard takes 28% off what hits friends within 14 studs (was 17%). | `ClassWays.of.tanker.v`: `hold`, `threat`, `coverCut`; `Ways.luau`: `hold` |
+| Assassin | **They vanish**: an E or a dash through a blow, and the common foes after them go for where they stood for 1.2 s, backs turned. From behind a blow lands 60% harder (was 30%); their plain blows from the front do a tenth less. | `gone`; `Ways.luau`: `vanish`; `ROLE.backstab` in `HunterLive/init.luau` |
+| Mage | **A big spell changes the room**: at three threads the ground an R or an ultimate strikes stays charged for 6 s, in the spell's element: whoever stands on it is hurt each second and slowed. Two at most. | `field...`; `Ways.luau`: `charge`; `CombatFx.PROC.ground` |
+| Every path | Own moves come first on a bar nobody has set (`SkillKit.PATH`, `LEAD`), and are weighed so none is the worse choice (`Abilities.PATH_POWER`: the subclass's moves, its Monarch's). | `Abilities.resolveBar` |
+| Monarch steps | A step pointed at one's own feet (or at a foe one stands in) stays there; it used to go its whole length. | `Reigns/init.luau`: `T.dash` |
+
+`tests/class_ways_check` has a check for each. The pictures of the charged ground and of an Assassin who was there:
+`tools/vfx/flash_sheet ground`.

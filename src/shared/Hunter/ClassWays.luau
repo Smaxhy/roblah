@@ -25,7 +25,7 @@ local W = {}
 -- share would leave the others behind at the top and the Mage behind at the start)
 W.HANDS = {
 	fighter = { blow = 1, move = { 1.25, 1.1, 1.2, 1.15, 1, 1 } },
-	assassin = { blow = { 0.77, 0.79, 0.86, 0.88, 0.88, 0.88 }, move = { 1.26, 0.95, 0.99, 0.9, 0.74, 0.98 } },
+	assassin = { blow = { 0.77, 0.79, 0.86, 0.88, 0.88, 0.88 }, move = { 1.26, 1.05, 1.1, 1, 0.82, 1.08 } },
 	ranger = { blow = { 0.92, 1, 1, 1, 1, 1 }, move = { 1.15, 1.2, 1, 1.15, 0.9, 0.95 } },
 	tanker = { blow = { 1.01, 1.12, 1.05, 1.01, 1.1, 1.01 }, move = { 1.6, 1.85, 1.85, 1.75, 1.55, 1.5 } },
 	mage = { blow = 0.82, move = { 1.5, 1.15, 0.87, 0.78, 0.71, 0.68 } },
@@ -140,9 +140,9 @@ W.LIST = {
 		class = "healer", id = "light", name = "Overflow", stat = "willpower",
 		line = "Your healing hurts them: what isn't needed becomes light.",
 		mp = "Each mark a heal bursts gives 1.5% MP.",
-		v = { own = 0.4, perShare = 14, most = 3, mostUlt = 9, least = 0.5, weary = 0.5, wearyMost = 0.8, wearyFor = 14, range = 34, marks = 3, marks4 = 5, burst = 1.3, burstMp = 0.015, markFor = 14, low = 0.3, more = 0.5, guard = 0.5, guardFor = 2.5, save = 0.2, saveRange = 28, saveCd = 90, saveOwn = 240, chain = 3 },
+		v = { own = 0.4, perShare = 14, most = 3, mostUlt = 9, least = 0.5, weary = 0.4, wearyMost = 0.8, wearyFor = 14, range = 34, marks = 3, marks4 = 5, burst = 1.3, burstMp = 0.015, markFor = 14, low = 0.3, more = 0.5, guard = 0.5, guardFor = 2.5, save = 0.2, saveRange = 28, saveCd = 90, saveOwn = 240, chain = 3 },
 		steps = {
-			{ "Overflow", "Healing past full Health becomes light and strikes the nearest foe. Heals on the same Hunter within 14 seconds mend half as much less each time, and on yourself two fifths (a fifth against Extreme); what is lost turns to light too. The last blow of your strings leaves a mark on what it hits (3 at most); any heal of yours bursts them." },
+			{ "Overflow", "Healing past full Health becomes light and strikes the nearest foe. Heals on the same Hunter within 14 seconds mend 40% less each time. On yourself they mend 40% (20% against Extreme). What is lost turns to light too. The last blow of your strings leaves a mark on what it hits (3 at most); any heal of yours bursts them." },
 			{ "Caught You", "Healing someone under 30% Health does half as much again and halves what hits them for 2.5 seconds." },
 			{ "Not Today", "Once every 90 seconds, a blow that would fell a friend near you leaves them standing at 20%. You, once every 4 minutes." },
 			{ "Morning", "The light strikes three foes at once, and a foe can carry 5 marks." },

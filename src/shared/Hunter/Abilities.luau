@@ -769,9 +769,10 @@ local CAST_PACE = { assassin = 0.74, ranger = 0.8, fighter = 0.85, mage = 0.88, 
 -- HOW HARD EACH PATH'S OWN MOVES LAND, so no subclass is a worse choice than its neighbors (measured on the
 -- live server: tools/bench/subclasses; docs/BALANCE.md, "Each path"): { the subclass's, its Monarch's }.
 -- A Gravecaller's do less: their dead do the rest.
+-- (it only ever lifts: a Monarch that was there before is never weakened, tests/abilities_check)
 Abilities.PATH_POWER = {
-	blade_master = { 1.2, 1.25 }, arcanist = { 1, 1.3 }, tempest_weaver = { 1.5, 1.4 }, emberwright = { 1.5, 1.65 }, gravecaller = { 0.86, 0.8 },
-	rimeblade = { 1.2, 1.2 }, sentinel = { 1.35, 1.35 }, bulwark = { 1.25, 1.25 }, tidewall = { 1.15, 1.15 }, pathfinder = { 1, 0.7 },
+	blade_master = { 1.2, 1.25 }, arcanist = { 1, 1.25 }, tempest_weaver = { 1.55, 1.65 }, emberwright = { 1.5, 1.65 }, gravecaller = { 0.86, 0.8 },
+	rimeblade = { 1.2, 1.2 }, sentinel = { 1.2, 1.35 }, bulwark = { 1.25, 1.25 }, tidewall = { 1.15, 1.15 },
 	lifebinder = { 1.2, 1.35 }, choirwarden = { 1.3, 1.3 },
 } :: { [string]: { number } }
 function Abilities.pathPower(ab: any): number

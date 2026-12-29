@@ -220,7 +220,7 @@ end
 local POWER = {
 	skyline = 0.58, skydown = 0.6, doors = 0.52, stand = 1.15, arrow = 1.05, light = 0.54,
 	edges = 0.8, furnace = 0.44, winter = 0.52, mountain = 0.41, sky = 0.43, dawn = 0.44,
-	anvil = 0.38, wilds = 0.4, codex = 0.45, storm = 0.36, veil = 0.48, venoms = 0.32, bastion = 0.42, tide = 0.4, horizon = 0.38, host = 0.45, grave = 0.45, bloom = 0.6, choir = 0.55,
+	anvil = 0.38, wilds = 0.4, codex = 0.45, storm = 0.36, veil = 0.48, venoms = 0.345, bastion = 0.42, tide = 0.4, horizon = 0.38, host = 0.45, grave = 0.45, bloom = 0.6, choir = 0.55,
 }
 for _, p in PLAYS do
 	for form, f in p.forms do

@@ -4,8 +4,8 @@
 	same three fights with the hands of somebody who knows the class (blows without a pause, each move as soon as
 	its rest and its MP allow, close or far as the class wants it), and what the foes lost is counted: what they
 	lose themselves, so whoever or whatever took it (a companion, one who was raised, a wound that burns on).
-		hall        packs of twelve of a Gate's own monsters (their real Health), the next a second after the last
-		            of them falls: nobody gets more out of a blow than what was left of a foe
+		hall        packs of twelve of a Gate's own monsters, two of them elites (their real Health), the next a
+		            second after the last of them falls: nobody gets more out of a blow than what was left of a foe
 		guardian    one with a guardian's body that doesn't fall, for a minute
 		boss        a boss's, the same
 		lune run tools/bench/subclasses [sub,sub|class|all] [up=1..3] [rank=6] [hall,guardian,boss] [seconds=60] [times=1] [json=out.json]
@@ -53,6 +53,7 @@ print(string.format("(one of a hall's monsters: %.0f Health)", COMMON))
 local PACK, REST = 12, 1
 local BEHIND = 0.45 -- (of the time an Assassin alone is at its back: tests/scaling_check has the same)
 local BIG = 1e7 -- (Health is kept as a short number: more than this and a small wound is lost in it)
+local ELITE = env.Loader.require(env.shared.Hunter.Scaling).BOSS.elite
 local function cools()
 	return PW.playHelpers.cools[player] or {}
 end
@@ -75,7 +76,7 @@ local function fight(sub, how, LONG)
 		local m = R.foe(at, o)
 		if o.real then
 			local x = R.Npcs.spawnMonster(opt.rank, R.HOME + V3.new(500, -3, 500), 1, o.kind or "orc", true)
-			m.hum.MaxHealth, m.hum.Health = COMMON, COMMON
+			m.hum.MaxHealth, m.hum.Health = COMMON * (if o.elite then ELITE else 1), COMMON * (if o.elite then ELITE else 1)
 			m.def.dmg = x.def.dmg
 			R.Npcs.removeMonster(x)
 		end
@@ -92,9 +93,10 @@ local function fight(sub, how, LONG)
 		local at = V3.new(R.root.Position.X - R.HOME.X, 0, R.root.Position.Z - R.HOME.Z)
 		at = if at.Magnitude > 60 then V3.new(0, 0, 0) else at
 		at = at + ring(wave * 2.4, 6.283, 26) + ring(made, 5, if made % 2 == 0 then 9 else 4.5)
-		local ok = pcall(add, at, { real = true, kind = kind })
+		local elite = made % 6 == 0 -- (two of the twelve, as an A or S Gate's halls have them)
+		local ok = pcall(add, at, { real = true, kind = kind, elite = elite })
 		if not ok then
-			add(at, { real = true })
+			add(at, { real = true, elite = elite })
 		end
 	end
 	local function count()
