@@ -1222,7 +1222,7 @@ do
 			-- class trials (TrialGates) are made stronger on purpose: `trial.hp` times their own numbers
 			-- (and set once for somebody ready for it, by its tier: inst.setFor, Scaling.setFor)
 			local exam = type(story.trial) == "table" and story.trial.exam
-			local want = if type(story.trial) == "table" and not exam then (story.trial.hp or 1) * Loader.require(shared.Hunter.Scaling).setFor(inst.setFor or story.trial.lead) else 1
+			local want = if type(story.trial) == "table" and not exam then (story.trial.hp or 1) * Loader.require(shared.Hunter.Scaling).setFor(story.trial.lead or inst.setFor) else 1
 			for _, m in room.monsters or {} do
 				-- (a rank exam is set at the rank you hold: whatever lives in it is worth that rank)
 				if exam then
