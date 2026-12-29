@@ -107,7 +107,7 @@ return function(T: any): any
 			local dir = if mp then H.flat(mp - pos) else c.look
 			local want = if mp then math.max(0, (mp - pos).Magnitude - 4) else 20
 			local dest = pos + dir * H.clearDistance(pos, dir, want)
-			c.ch:PivotTo(CFrame.lookAt(dest, dest + dir))
+			T.land(c, dest, dir)
 			T.safe(c, 0.35)
 			c.say("leap", { at = pos, to = dest, dir = dir, radius = ab.radius })
 			c.after(0.16, function()

@@ -224,7 +224,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 			S.untouchable(c, 0.4)
 			c.say("leap", { at = from, to = V(dest.X, c.floorY, dest.Z), dir = dir, time = 0.32, radius = ab.radius })
 			c.after(0.32, function()
-				c.ch:PivotTo(CFrame.lookAt(dest, dest + dir))
+				T.land(c, dest, dir)
 				for _, m in H.monstersIn(dest, ab.radius) do
 					c.hit(m, 0.5, dest)
 					if small(m) then

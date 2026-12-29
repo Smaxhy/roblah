@@ -152,7 +152,7 @@ return function(T: any): any
 		local off = V(want.X - pos.X, 0, want.Z - pos.Z)
 		local dir = if off.Magnitude > 0.5 then off.Unit else c.look
 		local dest = pos + dir * H.clearDistance(pos, dir, math.min(ab.range, off.Magnitude))
-		c.ch:PivotTo(CFrame.lookAt(dest, dest + c.look))
+		T.land(c, dest, c.look)
 		T.safe(c, 0.35)
 		c.say("step", { at = pos, to = dest, radius = ab.radius })
 		c.all(H.monstersIn(dest, ab.radius), 0.6 + 0.4 * strong(st), dest)
