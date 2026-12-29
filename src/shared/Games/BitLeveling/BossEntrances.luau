@@ -25,6 +25,7 @@ E.list = {
 	fall = { len = 6.70 },
 	balance = { len = 6.95 },
 	ledger = { len = 6.95 },
+	plumb = { len = 6.6 },
 	chrysalis = { len = 6.95 },
 	crater = { len = 7.00 },
 	snowdrift = { len = 6.20 },
