@@ -1,5 +1,7 @@
 -- what's worn from the Gates (Hunter/WearablesGate) on a body: from the front, the side, the back, and running
 --   lune run tools/bench/wear_sheet.luau <out.json> <look,look+look,...> [a list of looks as JSON]
+--   PLAIN=1: as it looks where Roblox builds no meshes (Hunter/GarbWedges); PLAIN=180: somebody else's, with so many parts
+--   ONLY=front  WRAP=8: one picture of each, eight side by side
 -- then: node tools/gui_render/shoot.js --dump <folder> --png <folder>/png --bg dark
 local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
@@ -129,6 +131,12 @@ local function armShape(role)
 	return meshes[role] or nil
 end
 local ROWS = { { "front", "stand", 18, -28 }, { "back", "stand", 18, 148 }, { "running", "run", 24, -72 }, { "sprinting", "sprint", 32, 118 } }
+local PLAIN, WRAP = tonumber(process.env.PLAIN), tonumber(process.env.WRAP) or 1000
+if PLAIN == 1 then PLAIN = 450 end
+local GarbWedges = Loader.require(shared.Hunter.GarbWedges)
+if process.env.ONLY then
+	for i = #ROWS, 1, -1 do if ROWS[i][1] ~= process.env.ONLY then table.remove(ROWS, i) end end
+end
 local HAIR = { "messy", "long", "bob", "curls", "ponytail", "spiky" }
 do
 	local all = Loader.require(shared.Hunter.Looks).HAIR
@@ -141,7 +149,7 @@ for r, id in ids do
 	local worn = {}
 	for name in string.gmatch(id, "[^+]+") do table.insert(worn, "acc_" .. name) end
 	for k, pick in ROWS do
-		local x0, y0 = 8 + (r - 1) * (cw + 4), 8 + (k - 1) * (chh + 20)
+		local x0, y0 = 8 + (r - 1) % WRAP * (cw + 4), 8 + (k - 1 + (r - 1) // WRAP * #ROWS) * (chh + 20)
 		local look = table.clone(BASE)
 		look.hair = HAIR[(r - 1) % #HAIR + 1]
 		for a, b in LOOKS[(r - 1) % math.max(1, #LOOKS) + 1] or {} do look[a] = b end
@@ -161,6 +169,14 @@ for r, id in ids do
 		} })
 		local parts, modelled, under = {}, {}, {}
 		local turn = CF.Angles(0, math.rad(pick[4]), 0) * model.HumanoidRootPart.CFrame:Inverse()
+		if PLAIN then
+			local still = GarbWedges.still(model, PLAIN)
+			local head = model:FindFirstChild("Head") -- (it stays: only the square limbs go unseen)
+			head.Transparency = 0
+			head.Parent = still
+			model:Destroy()
+			model = still
+		end
 		for _, d in model:GetDescendants() do
 			if d:IsA("BasePart") then
 				if d:GetAttribute("KitWeapon") and d:GetAttribute("MeshRole") and armShape(d:GetAttribute("MeshRole")) then modelled[d:GetAttribute("MeshId") or 0] = true end
@@ -191,7 +207,7 @@ for r, id in ids do
 	end
 end
 for k, v in meshes do if not v then meshes[k] = nil end end
-local W, H = 12 + #ids * (cw + 4), 12 + #ROWS * (chh + 20)
+local W, H = 12 + math.min(#ids, WRAP) * (cw + 4), 12 + #ROWS * math.ceil(#ids / WRAP) * (chh + 20)
 fs.writeFile(outName, serde.encode("json", { format = "gui-snapshot/1", state = "hold", note = "", device = "sheet", screen = { W, H }, inset = 0, defaults = {}, meshes = meshes,
 	guis = { { class = "ScreenGui", name = "Sheet", props = {}, children = { { class = "Frame", name = "Back", props = { Size = { 1, 0, 1, 0 }, BackgroundColor3 = { 10, 16, 32 } }, children = gui } } } } }))
 print("wrote", outName, W, H)
