@@ -71,12 +71,21 @@ Each act is played once as a story (cards, a scene, a walked place, a boss, a sc
 
 ## Harder endgame bosses
 
-What "harder" means here, so it isn't just more Health:
-- A boss of rank A and up **answers**: what you do too often stops working on it for a while (it guards that string), and it says so.
-- Every one has **one thing you have to do**, not only stand and hit: the pans, the book, the lines.
-- It has a **last tenth** in which it does something it never did before.
-- Fight lengths for one good player of the right rank: A 60 to 90 s, S 90 to 150 s, a Monarch's boss 2.5 to 4 minutes, the Measure 8 to 12.
-- Nobody dies of what wasn't marked. Every blow that takes more than a third is shown at least 0.9 s before.
+**What was there (Dec 29).** About fifty bosses each at B, A and S, and nearly all of them are one shared fight in different clothes: the same marks, the same phases. Only two Gate bosses have an attack of their own. The same skill can be used for a whole fight at full damage. The class trials and the Crown Gate, the hardest story fights, miss the last rage and the biggest attacks. A strong Medium build ends a boss of its rank in 13 to 22 seconds.
+
+**What "harder" means here**, so it isn't just more Health:
+
+| Rule | S and above | A | B and below |
+|---|---|---|---|
+| It learns: the same skill for the third time in a row lands on a raised guard until you use another. It says so once. | yes | from Hard up | no |
+| One thing of its own: a rule you have to see (where to stand, what to break, when to strike), in one stage of the fight. | every one | about half of them | no |
+| A last tenth: one attack it never showed before, once, before it falls. | yes | from Hard up | no |
+| Its own attack, made for its body and its place. | the endgame's bosses and at least twelve S-ranks | as many as there is time for | no |
+
+- An A-rank Hunter can still beat a B-rank boss alone, and good hands still beat a boss of their own rank. The owner asked for that on Dec 24. The new difficulty sits at S and above.
+- A boss is never scaled to who fights it (`tests/scale_fixed_check`). Length comes from its own fixed Health and its phases.
+- **Marked blows:** everything that takes more than a third is marked for at least 0.9 s, except on Extreme. A plain blow may take less than that without a mark.
+- **How long,** alone, good hands, right rank: S 90 to 150 s; the Measure's bosses 2.5 to 4 minutes; the Measure 8 to 12.
 - The Monarchs keep their strength. The bosses come up to them.
 
 ## How it is built
@@ -85,14 +94,21 @@ What "harder" means here, so it isn't just more Health:
 |---|---|
 | Cards and choices | `Games/BitLeveling/MeasureArc.luau` and `Events/Measure_*.luau`, dealt the way `WorldStory` deals the Old Crowns |
 | Walked places | `StoryDungeons` with the goals, forks and turns the Gates already have; new halls: tipping scales, crossed-out floor, ledger shelves |
-| Bosses | `Bosses_Measure.luau` for the numbers, `server/HunterLive/Measure/<boss>.luau` for what each does, `BossSet` and `Cinematics` for scenes |
+| Rules for every hard boss | `server/HunterLive/BossRules.luau`: learns, one thing of its own, the last tenth. The guards are the class trials' own (`ClassTrial`: sixteen kinds, already tested), brought to Gate bosses |
+| The arc's bosses | `Bosses_Measure.luau` for the numbers, `server/HunterLive/Measure/<boss>.luau` for what each does (made like `RedForest`'s two leaders: marks through `D.telegraph`), `BossSet` and `Cinematics` for scenes |
 | Bodies | own Blender models, with plain-shape versions for when Roblox refuses meshes |
 | Look | one file `client/MeasureLook.luau`: ruler lines, ticks, numbers, brass |
-| Raids | the Hunter record's page, a queue like the Crown Gate's |
+| Raids | the Hunter record's page: a button like the Crown Gate's that opens the Gate in the city; whoever is in your party walks in with you, as into any other Gate |
 | Rewards | one weapon and one armor set per boss and class, on the shapes the gear page already draws |
 
 Order: harder rank A and S bosses first (they are for everybody who gets there), then act 1, then one act at a time. Each act goes into a game file when it is finished.
 
 ## How far it is
 
-Nothing of it is built. The owner on Dec 28: "Do that agtee eveeythinf just start planning after everything". So this is a first draft. It waits until every other open task is finished, and is gone over again then.
+The owner on Dec 28: "Do that agtee eveeythinf just start planning after everything". Everything else is finished except polish, so the plan was gone over on Dec 29 and building has begun.
+
+| Part | State |
+|---|---|
+| Rules for hard bosses | being built |
+| Act 1, with the Weigher | being built |
+| Acts 2 to 5 | planned |
