@@ -222,7 +222,8 @@ function FormSuit.on(ch: Model, id: string, o: any?): Suit?
 	local model = Instance.new("Model")
 	model.Name = "FormSuit"
 	local rank = clamp(tonumber(opt.rank) or 3, 0, 3)
-	local ok, own = pcall(k.body, model, id, size, root.CFrame * CF(0, -3 * size, 0), true, rank)
+	local ground = root.CFrame * CF(0, -3 * size, 0)
+	local ok, own = pcall(k.body, model, id, size, ground, true, rank)
 	if not ok then
 		warn("[FormSuit] " .. id .. ": " .. tostring(own))
 		model:Destroy()
@@ -235,22 +236,18 @@ function FormSuit.on(ch: Model, id: string, o: any?): Suit?
 			s.joints[(string.gsub(d.Name, "Joint$", ""))] = d
 		end
 	end
-	local design = k.design(id)
-	for _, j in design.joints do
-		local l = LIMB[j.name]
-		local m = s.joints[j.name]
-		if l and m then
-			local mid = l[2] * size
-			if j.name == "Head" then
-				mid += V(0, head.Size.Y / 2, 0)
-			end
-			m.C0 = CF(j.at * size - mid)
+	-- (each limb's joint: where it was drawn, seen from where that limb rests)
+	for name, l in LIMB do
+		local m = s.joints[name]
+		if m and m.Part1 then
+			local mid = l[2] * size + (if name == "Head" then V(0, head.Size.Y / 2, 0) else Vector3.zero)
+			m.C0 = CF(-mid) * ground:ToObjectSpace(m.Part1.CFrame) * m.C1
 		end
 	end
 	local weld = Instance.new("Weld")
 	weld.Name = "SuitWeld"
 	weld.Part0, weld.Part1 = torso, own
-	weld.C0 = CF(design.root.X * 0, (design.rootY - 3) * size, design.rootZ * size)
+	weld.C0 = CF(0, -3 * size, 0) * ground:ToObjectSpace(own.CFrame)
 	weld.Parent = own
 	s.weld = weld
 	hang(s)

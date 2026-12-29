@@ -449,11 +449,12 @@ def draw_gem(cam, pt, faces):
         d = float(np.mean([p[2] for p in q]))
         near = min(near, min(p[2] for p in q))
         allp += [(p[0], p[1]) for p in q]
-        out.append((d, [(p[0], p[1]) for p in q], f["s"] * (0.7 + 0.5 * max(0.0, float((nrm / ln) @ LIGHT))), lit_by(fc, nrm / ln)))
+        out.append((d, [(p[0], p[1]) for p in q], f["s"] * (0.7 + 0.5 * max(0.0, float((nrm / ln) @ LIGHT))), lit_by(fc, nrm / ln), f.get("k")))
     if not out:
         return None
     out.sort(key=lambda t: -t[0])
-    pt["_faces"] = [(p, s, l) for _, p, s, l in out]
+    pt["_faces"] = [(p, s, l) for _, p, s, l, _k in out]
+    pt["_tints"] = [k for _, _p, _s, _l, k in out] if out[0][4] else None  # (a mesh with a colour of its own on each face)
     return (float(np.mean([t[0] for t in out])), "part", (hull(allp), pt), near)
 
 
@@ -566,9 +567,11 @@ def paint_part(cv, item):
         return
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     dr = ImageDraw.Draw(img)
-    dr.polygon(poly, fill=(int(col[0] * 255), int(col[1] * 255), int(col[2] * 255), 255))
-    for fpoly, lit, more in pt.get("_faces") or []:
-        dr.polygon(fpoly, fill=tuple(int(min(1, c * (lit * AMBIENT + m)) * 255) for c, m in zip(col[:3], more)) + (255,))
+    tints = pt.get("_tints")
+    if not tints:
+        dr.polygon(poly, fill=(int(col[0] * 255), int(col[1] * 255), int(col[2] * 255), 255))
+    for i, (fpoly, lit, more) in enumerate(pt.get("_faces") or []):
+        dr.polygon(fpoly, fill=tuple(int(min(1, c * (lit * AMBIENT + m)) * 255) for c, m in zip(tints[i] if tints else col[:3], more)) + (255,))
     if pt["mat"] == "Neon":
         cv.add(img, 0, 0, scale=alpha * 1.1, glow=0.8)
     elif pt["mat"] in ("Glass", "Ice") and pt.get("_faces"):
@@ -702,7 +705,9 @@ def particles(cam, b, t, texmap, rng):
         else:
             d = base_dir
         start = pos.copy()
-        if b["shape"] in ("Sphere", "Box") and max(b["box"]) > 0.5:
+        if b["shape"] == "Box" and b.get("rot"):
+            start = pos + rot @ np.array([rng.uniform(-0.5, 0.5) * s for s in b["box"]])
+        elif b["shape"] in ("Sphere", "Box") and max(b["box"]) > 0.5:
             rad = max(b["box"]) / 2
             rv = np.array([rng.gauss(0, 1) for _ in range(3)])
             rv /= np.linalg.norm(rv)
@@ -718,7 +723,10 @@ def particles(cam, b, t, texmap, rng):
         if not q:
             continue
         vel = d * speed * math.exp(-drag * age0) + np.array(b["accel"]) * age0
-        out.append((q[2], "particle", (p, q, vel, k, name, b, rng.uniform(0, 360))))
+        turn = rng.uniform(0, 360)
+        if b.get("rot"):
+            turn = -(rng.uniform(*b["rot"]) + rng.uniform(*b["spin"]) * age0)
+        out.append((q[2] - b.get("zo", 0), "particle", (p, q, vel, k, name, b, turn)))
     return out
 
 

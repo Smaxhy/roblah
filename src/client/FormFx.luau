@@ -10,9 +10,9 @@
 	THE COMING (1.4 s): the floor cracks round their feet and it all runs in to them, crouched; at
 	0.8 s the column stands up through them, the ground goes out, and what they wear opens. Your own
 	camera kicks once and stays yours; nobody else's screen shakes for it.
-	THE BODY: a Monarch's own shape (client/ReignLooks, by tier), or the class's for an S-rank with no
-	upgrade yet. Its pieces hang on one, two or three small unseen hubs, so wings beat and banners
-	sway with that many writes a frame. Lit eyes that leave a line, a lit edge on the weapon, prints
+	THE BODY: a whole suit of modeled armor (client/FormSuit): the class's for an S-rank with no upgrade
+	yet, a Monarch's own from S+ on; and what burns round it (client/FormAura). Where the pack has no suit,
+	the Monarch's older pieces (client/ReignLooks), on one, two or three small unseen hubs. Lit eyes that leave a line, a lit edge on the weapon, prints
 	on the floor. All of it lives in one folder on the body: gone with it, nothing touched.
 	The ultimates it changes are drawn in client/FormUltFx.
 ]]
@@ -30,6 +30,17 @@ local function load()
 		G = (require(script.Parent:WaitForChild("ReignFx")) :: any).tools()
 		X = G.X
 	end
+end
+-- (the armor it puts on them, and what burns round it)
+local Suit: any, Aura: any = nil, nil
+local function parts(): boolean
+	if Suit == nil then
+		local ok, a, b = pcall(function()
+			return require(script.Parent:WaitForChild("FormSuit")) :: any, require(script.Parent:WaitForChild("FormAura")) :: any
+		end)
+		Suit, Aura = if ok then a else false, if ok then b else false
+	end
+	return Suit and Aura and true or false
 end
 
 -- ══ who looks like what ══════════════════════════════════════════════════════
@@ -353,6 +364,10 @@ local function strip(ch: Model, b: any)
 	if b.light then
 		b.light:Destroy()
 	end
+	if parts() and not b.going then
+		Suit.off(ch, true)
+		Aura.off(ch, true)
+	end
 	b.folder:Destroy()
 	if b.worn.Parent then
 		b.worn:Destroy() -- (a Monarch's: client/ReignFx.form made it)
@@ -365,6 +380,11 @@ end
 local function step(dt: number)
 	local cam = Workspace.CurrentCamera
 	local eye = cam and cam.CFrame.Position
+	if parts() then
+		Aura.step(dt, clockNow(), function(ch: any, a: any): any
+			return lookFor(ch, a.root, a.look, 2, false)
+		end, X)
+	end
 	for ch, b in bodies do
 		local root = b.root
 		if not ch.Parent or not root.Parent then
@@ -417,7 +437,7 @@ local function step(dt: number)
 			end
 		end
 		-- (one thin line climbing off them now and then; from SS+ on)
-		if b.tier >= 2 and not b.low and now >= b.wispT then
+		if b.tier >= 2 and not b.low and not b.suit and now >= b.wispT then
 			b.wispT = now + (if b.mine then 0.4 else 0.8)
 			local a = now * 5 % (pi * 2)
 			local from = V(root.Position.X + cos(a) * 1.7, floorOf(ch, root) + 0.2, root.Position.Z + sin(a) * 1.7)
@@ -466,6 +486,10 @@ local function thin(folder: Instance, most: number)
 	end
 end
 
+-- how much of the armor: more of it at each upgrade. An S-rank's class has all of its own at once
+local function rankOf(tier: number, small: boolean): number
+	return if small then 1 elseif tier == 0 then 3 else tier
+end
 -- what they are while it is on
 local function open(ch: Model, tier: number)
 	load()
@@ -481,11 +505,17 @@ local function open(ch: Model, tier: number)
 	local class = classOf(ch)
 	local look = lookOf(reign, class)
 	local worn: Instance? = nil
-	if reign and ReignFx.form(ch, tier, true) then
-		worn = ch:FindFirstChild("ReignFormLook")
-	end
 	local folder = Instance.new("Folder")
 	folder.Name = "FormLook"
+	-- (their armor: closed round them already if this is the end of its coming)
+	local id = parts() and Suit.idFor(reign, class)
+	local suit = id and Suit.on(ch, id, { rank = rankOf(tier, small), low = small }) or nil
+	if suit then
+		worn = folder
+		Suit.open(ch)
+	elseif reign and ReignFx.form(ch, tier, true) then
+		worn = ch:FindFirstChild("ReignFormLook")
+	end
 	if not worn then
 		-- (no crown of their own yet: the class's)
 		local make = WEAR[class or "fighter"] or WEAR.fighter
@@ -496,15 +526,24 @@ local function open(ch: Model, tier: number)
 		end
 		worn = folder
 	end
+	if parts() then
+		Aura.on(ch, look, tier, { mine = own, low = low })
+	end
 	thin(worn :: Instance, if own then (if low then MOST.ownLow else MOST.own) else (if low then MOST.otherLow else MOST.other))
 	local b: any = {
 		tier = tier, look = look, root = root, folder = folder, at = clockNow(), open = 0, run = false, skip = 0,
 		mine = own, low = low, small = small, lookT = 0, wispT = clockNow() + 0.6, print = root.Position, last = root.Position, lastT = clockNow(), pace = 0, foot = 1, fade = {},
 	}
-	b.worn = worn
-	over(ch, root, worn :: Instance)
-	b.hubs = hang(root, worn :: Instance, look.move)
-	eyes(ch, folder, look, small)
+	b.worn, b.suit = worn, suit
+	if suit then
+		b.hubs = {}
+	else
+		over(ch, root, worn :: Instance)
+		b.hubs = hang(root, worn :: Instance, look.move)
+	end
+	if id ~= "form_veil" or not suit then
+		eyes(ch, folder, look, small) -- (that hood has its own)
+	end
 	folder.Parent = ch
 	bodies[ch] = b
 	if not small then
@@ -521,6 +560,10 @@ local function close(ch: Model)
 		return
 	end
 	b.going = true
+	if parts() then
+		Suit.off(ch)
+		Aura.off(ch)
+	end
 	for _, f in { b.folder, ch:FindFirstChild("ReignFormLook") } do
 		for _, p in f and f:GetDescendants() or {} do
 			if p:IsA("BasePart") and p.Name ~= "FormHub" then
@@ -545,6 +588,9 @@ function FormFx.see(ch: Model)
 	if not tier then
 		scenes[ch] = nil
 		close(ch)
+		if parts() and Suit.of(ch) then
+			Suit.off(ch) -- (it was still closing round them)
+		end
 		return
 	end
 	local b = bodies[ch]
@@ -620,6 +666,27 @@ local function characterOf(d: any): Model?
 	return G.K.characterOf(d.player)
 end
 local ON: { [string]: (any, Model, BasePart) -> () } = {}
+-- (what a piece sounds like as it closes: plate, stone, ice, or cloth and feathers)
+local LAND = { stone = "shield.bang", wind = "ab.whoosh", ice = "frost.shatter" }
+-- its name, once, in the fight's own line; and under it the one thing your class can do only in it
+local function title(ch: Model, tier: number, d: any, look: any)
+	pcall(function()
+		local Hunter = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
+		local Forms = require(Hunter:WaitForChild("Forms")) :: any
+		local Notices = require(script.Parent:WaitForChild("Notices")) :: any
+		local word = Forms.TIERS[tier].word
+		if tier >= 1 and d.id2 then
+			for _, x in (require(Hunter:WaitForChild("Subclasses")) :: any).byId do
+				if x.monarch and x.monarch.id == d.id2 then
+					word = string.upper((if tier == 1 then x.t1 elseif tier == 2 then x.t2 else x.monarch.title) or word)
+					break
+				end
+			end
+		end
+		local rule = Forms.RULE[string.lower(tostring(classOf(ch) or d.class or ""))]
+		Notices.fight({ title = word, sub = rule and rule.line or nil, color = look.hue:Lerp(look.accent, 0.35), hold = 1.7, rank = 2 })
+	end)
+end
 function ON.go(d, ch, root)
 	local tier, burst = math.clamp(tonumber(d.tier) or 0, 0, 3), tonumber(d.burst) or 0.8
 	local look = lookOf(if tier >= 1 then d.id2 else nil, d.class)
@@ -632,8 +699,29 @@ function ON.go(d, ch, root)
 	-- (quiet: the floor gives under them, and it runs in)
 	X.gather(P, function(): Vector3
 		return root.Position
-	end, burst, { R = 8 + tier * 3, big = 1 + tier * 0.2 })
-	X.ground(P, floor, 4.5 + tier, { t0 = 0.22, life = burst + 0.2 })
+	end, burst, { R = 8 + tier * 3, big = 1 + tier * 0.2, dim = 0.55 })
+	X.build(P, function(): Vector3
+		return root.Position + V(0, 1, 0)
+	end, burst, { kind = if look.rise == "stone" then "rock" elseif look.rise == "blades" then "knife" else "shard", R = 5 + tier, high = 5, n = 8 + tier * 2 })
+	X.litter(P, floor, 3.4 + tier * 0.5, { life = burst + 0.5 })
+	-- (and the armor comes in out of the air, piece after piece, each home with a knock: legs, chest, back,
+	-- arms, and the head last, on the beat before the ground goes)
+	local id = parts() and Suit.idFor(if tier >= 1 then d.id2 else nil, d.class)
+	local low = G.low() and not own
+	local n = 0
+	local suit = id and Suit.on(ch, id, { rank = rankOf(tier, low), low = low, arrive = math.max(0.12, burst - 0.03), landed = function(_joint: string, limb: any)
+		if scenes[ch] ~= s or not limb then
+			return
+		end
+		n += 1
+		local at = limb.Position
+		if not low then
+			X.sparks(P, at, 1.7, { n = 5 * P.q })
+			X.core(P, at, 1.3 + n * 0.12, { rays = 0.4 })
+		end
+		say(LAND[look.rise] or "metal.clang", at, 0.24 + n * 0.03, 0.9 + n * 0.07)
+		mineShake(own, 0.07 + n * 0.012, 0)
+	end }) or nil
 	say("wind.suck", root.Position, 0.55, 1 - tier * 0.06)
 	say("ab.charge.big", root.Position, 0.4, 1.1 - tier * 0.1)
 	task.delay(burst, function()
@@ -652,6 +740,14 @@ function ON.go(d, ch, root)
 		mineShake(own, 0.45 + tier * 0.12, -4 - tier)
 		if ch:GetAttribute("UpForm") then
 			open(ch, tier)
+			if parts() then
+				Aura.surge(ch, 3.4, 0.7)
+			end
+			if own then
+				title(ch, tier, d, look)
+			end
+		elseif suit then
+			Suit.off(ch) -- (it was called off)
 		end
 		task.delay(0.7, function()
 			if scenes[ch] == s then
@@ -691,8 +787,11 @@ function ON.finish(d, ch, root)
 	local P = lookFor(ch, root, look, 6, true)
 	X.gather(P, function(): Vector3
 		return root.Position + V(0, 4, 0)
-	end, time, { R = 12, big = 1.6 })
+	end, time, { R = 12, big = 1.6, dim = 0.5 })
 	say("ab.charge.big", root.Position, 0.5, 1.3)
+	if parts() then
+		Aura.surge(ch, 3, time + 0.2)
+	end
 	task.delay(time, function()
 		if scenes[ch] == s then
 			scenes[ch] = nil
@@ -858,6 +957,9 @@ function FormFx.ready(ch: Model)
 		X.ring(P, V(root.Position.X, P.floor, root.Position.Z), 7)
 		X.core(P, root.Position, 3, { soft = true })
 		say("buff.up", root.Position, 0.6, 1.15)
+		if parts() then
+			Suit.expect(ch) -- (its armor's meshes, before it is asked for)
+		end
 	end
 end
 

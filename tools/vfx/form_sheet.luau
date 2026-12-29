@@ -37,14 +37,83 @@ if Set then
 	Set.applied = if opt.low then "low" else "high"
 end
 local PlayFx, ReignFx, FormFx = h.optional("PlayFx"), h.optional("ReignFx"), h.optional("FormFx")
-local out = { scenes = {}, bursts = {}, texmap = {}, layout = { cols = 4, w = 340, h = 250 } }
+local out = { scenes = {}, bursts = {}, texmap = {}, layout = { cols = if opt.big then 3 else 4, w = if opt.big then 460 else 340, h = if opt.big then 400 else 250 } }
 h.capture = true
+h.flows = true -- (its aura burns by itself)
 local function P(v)
 	return { v.X, v.Y, v.Z }
+end
+-- (the armor, client/FormSuit, as its real meshes: nothing here works a joint out, so it's done by hand,
+-- from the limb each hangs on; and each mesh goes to the drawer once a scene as faces with their own colour)
+local MK = h.MonsterKit
+local facesOf: any = {}
+local function suits(d: any)
+	local folder = h.workspace:FindFirstChild("FormSuits")
+	if not folder or not MK then
+		return
+	end
+	for _, m in folder:GetChildren() do
+		local id = m:GetAttribute("MonsterDesign")
+		local design = MK.design(id)
+		local at: any = {}
+		local root = m:FindFirstChild("HumanoidRootPart")
+		local w = root:FindFirstChild("SuitWeld")
+		at.HumanoidRootPart = w.Part0.CFrame * w.C0
+		local size = root.Size.Y / design.root.Y
+		local motors = {}
+		for _, x in m:GetDescendants() do
+			if x:IsA("Motor6D") then
+				motors[string.gsub(x.Name, "Joint$", "")] = x
+			end
+		end
+		local function solve(name: string): any
+			if not at[name] then
+				local x = motors[name]
+				local p0 = x.Part0
+				local from = if p0.Parent == m then solve(p0.Name) else p0.CFrame
+				local ok, moved = pcall(function()
+					return x.Transform
+				end)
+				at[name] = from * x.C0 * (if ok then moved else roblox.CFrame.new()) * x.C1:Inverse()
+			end
+			return at[name]
+		end
+		local rank = m:GetAttribute("MonsterRank") or 9
+		for _, g in MK.groups(id) do
+			if g.rank <= rank then
+				local j = design.joints[g.joint]
+				if not facesOf[g.name] then
+					local mesh = MK.mesh(design, g)
+					local list = {}
+					local function corner(i)
+						return { buffer.readu16(mesh.buf, mesh.offX + i * 2) / 65535 - 0.5, buffer.readu16(mesh.buf, mesh.offY + i * 2) / 65535 - 0.5, buffer.readu16(mesh.buf, mesh.offZ + i * 2) / 65535 - 0.5 }
+					end
+					for k = 0, mesh.nt - 1 do
+						local c = mesh.colours[buffer.readu8(mesh.which, k) + 1] or { 200, 200, 200 }
+						table.insert(list, { c = { corner(buffer.readu32(mesh.tri, k * 12)), corner(buffer.readu32(mesh.tri, k * 12 + 4)), corner(buffer.readu32(mesh.tri, k * 12 + 8)) }, s = 1, k = { c[1] / 255, c[2] / 255, c[3] / 255 } })
+					end
+					facesOf[g.name] = list
+				end
+				d.gems[g.name] = facesOf[g.name]
+				local to = j.rest:ToObjectSpace(roblox.CFrame.new(g.at))
+				to = roblox.CFrame.new(to.Position * size) * to.Rotation
+				local cf = solve(j.name) * to
+				local slot = design.colours[g.slot] or { 255, 255, 255 }
+				local fade = 0
+				local s0 = h.optional("FormSuit")
+				local live = s0 and s0.of(you.Character)
+				if live and live.going then
+					fade = math.clamp(live.going / 0.42, 0, 1) ^ 1.6
+				end
+				table.insert(d.parts, { cf = { cf:GetComponents() }, size = { g.size.X * size, g.size.Y * size, g.size.Z * size }, color = { slot[1] / 255, slot[2] / 255, slot[3] / 255 }, t = math.max(fade, if g.what == 2 then g.clear else 0), mat = if g.what == 1 then "Neon" else "SmoothPlastic", shape = "gem:" .. g.name })
+			end
+		end
+	end
 end
 local function shoot(tag: string, eye: any, at: any)
 	h.camera.CFrame = h.lookAt(eye, at)
 	local d = h.dump(tag)
+	suits(d)
 	d.cam = { P(eye), P(at) }
 	table.insert(out.scenes, d)
 	for _, b in h.bursts do

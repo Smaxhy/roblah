@@ -190,7 +190,7 @@ function H.new(opts: any?)
 			spread = { pe.SpreadAngle.X, pe.SpreadAngle.Y }, accel = { pe.Acceleration.X, pe.Acceleration.Y, pe.Acceleration.Z },
 			drag = pe.Drag, dir = pe.EmissionDirection.Name, orient = pe.Orientation.Name, light = pe.LightEmission,
 			bright = pe.Brightness, shape = pe.Shape.Name, inout = pe.ShapeInOut.Name, squash = seq(pe.Squash),
-			flip = if okF then flip else "OneByOne", emitted = now,
+			flip = if okF then flip else "OneByOne", emitted = now, rot = { pe.Rotation.Min, pe.Rotation.Max }, spin = { pe.RotSpeed.Min, pe.RotSpeed.Max }, zo = pe.ZOffset,
 		})
 	end
 	local STUB = {
@@ -672,6 +672,10 @@ function H.new(opts: any?)
 	h.Abilities = Loader.require(shared.Hunter.Abilities)
 	h.R6Rig = Loader.require(shared.Hunter.R6Rig)
 	h.Subclasses = Loader.require(shared.Hunter.Subclasses)
+	do
+		local ok, m = pcall(Loader.require, shared.Hunter.MonsterKit)
+		h.MonsterKit = if ok then m else nil
+	end
 
 	-- the effects' folder, the tier, and the modules started as the client starts them
 	local fxRoot = roblox.Instance.new("Folder")
