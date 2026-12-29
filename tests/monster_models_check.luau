@@ -90,6 +90,13 @@ local function check(ok, msg, list: any?)
 end
 local FLOAT = { float = true, swim = true, fly = true, orbit = true, flyer = true, tentacled = true }
 local BUDGET, MESHES = 7500, 44
+-- (the last two of the endgame: one of each in the world, alone in its hall)
+local LAST = { measure_end = 12500, measure_long = 8000 }
+-- (a Z mode's suit, client/FormSuit: worn by a Hunter, not a monster; tests/form_suit_check has its other rules)
+local SUIT = 16000
+local function suit(id: string): boolean
+	return string.sub(id, 1, 5) == "form_"
+end
 -- (as wide as they are for a reason: riders on their mounts, a train)
 local none, broken, off, heavy, bare, loose, twins, quiet = {}, {}, {}, {}, {}, {}, {}, {}
 local shapes = {}
@@ -169,7 +176,7 @@ for _, list in if ONLY then {} else { kinds, bosses } do
 		tris += nt
 		pieces += count
 		local boss = list == bosses
-		if nt > (if boss then 10500 else BUDGET) or count > MESHES or nt < 100 then
+		if nt > (if suit(id) then SUIT elseif boss then 10500 else LAST[id] or BUDGET) or count > MESHES or nt < 100 then
 			table.insert(heavy, string.format("%s %d triangles in %d meshes", id, nt, count))
 		end
 		-- its points: every corner, and the middles of its triangles
@@ -233,7 +240,7 @@ for _, list in if ONLY then {} else { kinds, bosses } do
 				end
 			end
 		end
-		if boss and late < 2 and not rides[id] then
+		if boss and late < 2 and not rides[id] and not suit(id) then
 			table.insert(quiet, id)
 		end
 		-- its outline, front and side, in its own box
@@ -284,7 +291,7 @@ check(#none == 0, "every kind has a design", none)
 check(#walking == 0, "every ride has a model and a seat", walking)
 check(#broken == 0, "every mesh unpacks", broken)
 check(#off == 0, "each stands on the ground", off)
-check(#heavy == 0, string.format("at most %d triangles and %d meshes (a boss: 10500)", BUDGET, MESHES), heavy)
+check(#heavy == 0, string.format("at most %d triangles and %d meshes (a boss: 10500, a Hunter's suit: 16000)", BUDGET, MESHES), heavy)
 check(#bare == 0, "in plain blocks the shape is still covered", bare)
 check(#loose == 0, "no block stands out of its model", loose)
 check(#twins == 0, "no two share an outline", twins)

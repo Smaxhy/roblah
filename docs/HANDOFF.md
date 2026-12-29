@@ -2222,6 +2222,26 @@ stay in `src/shared/Hunter`. `MODELS=asked` before a test makes it ask too, `MOD
   (what a player sees frame by frame: meshes refused, late, failing, walking away, a second half, a death),
   `monster_anim_check`, `colossi_check`, `ride_models_check`, `rides_check`.
 
+### The Z modes: a suit and an aura for every form (29 December)
+
+The owner: "improve the modes right now z modes look bery mediocre".
+- **24 suits** (`form_<class>` for S to S++, `form_<monarch>` for the eighteen Monarchs), drawn in
+  `tools/blender/mk_fam_forms.py`, `mk_fam_forms2.py` and `mk_fam_forms3.py`, packed with the monsters
+  (`MonsterPack`, `MonsterSolidPack`). Each upgrade adds pieces (`rank`), and MonsterKit's `body(..., rank)`
+  builds only those. `MK_FORM_BODY=1` puts a dummy inside while you look at a design; never set it when packing.
+- **`client/FormSuit`** wears one: `on(ch, id, {rank, arrive, landed})` flies the pieces in and closes them on
+  the limbs, `open` spreads the wings, `off` breaks it up. Wings fold back at a run and beat in the air
+  (`MOVE`), tails lift. Whatever the outfit has that would stick through it steps aside (`HIDE`, `GarbClear`)
+  and comes back. It fades with its Hunter, hides while a filmed scene shows a double, and the double
+  (`Actors.double`) wears it too.
+- **`client/FormAura`** burns behind the body: seven kinds (`KIND`, by the look's `rise`), Roblox's own
+  pictures only, a light, and a stroke now and then. Settings > Auras off means none; on Low only your own.
+- `client/FormFx` runs the coming: gather, the suit piece by piece with a sound and a spark each, the burst,
+  and your form's name once.
+- Tests: `form_suit_check` (all 24 at every rank), `form_check`, `reign_looks_check`. Pictures:
+  `tools/vfx/form_sheet.luau` (effects), `tools/front/forms.luau` with `tools/blender/front_shots.py` (on real
+  Hunters, real meshes).
+
 ## 25. How a weapon is held
 
 The owner: "Make sure the weapons are held properly aswell all weapons spears swordsetc". A weapon used to

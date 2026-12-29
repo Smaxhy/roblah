@@ -121,7 +121,7 @@ for i = 1, #WHO, 3 do
 		local who, tier = string.match(WHO[i + k] or "", "^(%w+):?(%d?)")
 		if who then
 			for _, side in if SIDE == "both" then { "front", "back" } else { SIDE } do
-				local at = CF.new((k - 1) * 8.4, 3, if side == "back" then 0 else 0) * CF.Angles(0, if side == "back" then math.pi - 0.5 else 0.45, 0)
+				local at = CF.new((k - 1) * 7.6, 3, if side == "back" then 0 else 0) * CF.Angles(0, if side == "back" then math.pi - 0.5 else 0.45, 0)
 				table.insert(list, { side = side, h = nil, who = who, tier = tonumber(tier) or 3, at = at })
 			end
 		end
@@ -145,7 +145,7 @@ for i = 1, #WHO, 3 do
 			Suit.step(DT)
 			Anim.step(DT)
 		end
-		cam.CFrame = CF.lookAt(V(0, 5.4, -22), V(0, 3.7, 0))
+		cam.CFrame = CF.lookAt(V(0, 5, -15.5), V(0, 3.6, 0))
 		local folk = {}
 		for _, x in all do
 			table.insert(folk, { model = x.model, root = x.root, rig = { joints = {} } })
