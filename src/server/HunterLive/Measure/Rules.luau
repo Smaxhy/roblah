@@ -74,7 +74,7 @@ function Rules.install(X: any, Kit: any): any
 				return under(x, amount, crit, life)
 			end
 			-- (what it strikes somebody in there with: server/HunterLive strikePlayer asks)
-			m.turned = function(victim: Player, amount: number): number
+			m.struckInTurned = function(victim: Player, amount: number): number
 				if not inTurned(q, rootOf(victim)) or X.hpOf(m) <= 0 then
 					return amount
 				end
@@ -160,7 +160,7 @@ function Rules.install(X: any, Kit: any): any
 		local q = boss.measureRule
 		if q then
 			q.side = nil
-			q.m.turned = nil
+			q.m.struckInTurned = nil
 			K.sweep(q)
 		end
 	end

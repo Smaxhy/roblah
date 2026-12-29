@@ -221,6 +221,7 @@ local function driver()
 
 	-- one step of using it; `done(turn, room, inst)` says whether it did what it says
 	local seen: any = {}
+	local blows: { [any]: any } = {}
 	local function strike(m: any, share: number)
 		if m and D.hpOf(m) > 0 then
 			m.hum.Health = math.max(0, m.hum.Health - m.hum.MaxHealth * share)
@@ -542,6 +543,14 @@ local function driver()
 						stuck = "it broke"
 						break
 					end
+					-- (what the turn made of one of them hits like any other: once "gilded" and "mimic" blows failed)
+					for _, m in room.monsters do
+						if m.turned and not blows[m] and D.hpOf(m) > 0 then
+							local fine, hurt = pcall(S.HunterLive.buffs.strikePlayer, m, p, 3)
+							blows[m] = if fine then hurt else tostring(m.turned) .. ": " .. tostring(hurt)
+							heal()
+						end
+					end
 					use(room, turn)
 					if seen.ok then
 						met = true
@@ -596,6 +605,17 @@ local function driver()
 				walk(id, d.ranks[2], USE[id])
 			end
 		end
+	end
+	if only == nil then
+		local landed, wrong = 0, ""
+		for _, v in blows do
+			if type(v) == "string" then
+				wrong ..= " " .. v
+			else
+				landed += if v > 0 then 1 else 0
+			end
+		end
+		check(landed >= 3 and wrong == "", "what a turn makes of a monster hits you like any other (" .. landed .. " blows)", wrong)
 	end
 	print("3. each one, left alone")
 	for _, id in Turns.order do
