@@ -45,7 +45,7 @@ return function(K, id: string)
 				b:deco(V3(1.6 * s, 4 * s, 1.6 * s), cf * CFrame.new(2 * s, 2 * s, 0.6 * s) * CFrame.Angles(-0.1, k * 2, -0.14), c, M.Glass, { name = "Shard", role = "crystal_shard", transparency = 0.1 })
 			end
 		elseif id == "marrowen" then
-			for j = -1, 1, if s > 1.2 and s < 1.3 then 2 else 1 do -- (two bundles in a bay, three where you walk past)
+			for j = -1, 1, if s > 0.9 and s < 1.3 then 2 else 1 do -- (two bundles in a row or a bay, three in the greatest)
 				b:deco(V3(6 * s, 1.9 * s, 1.9 * s), cf * CFrame.new(j * 1.1 * s, 2.9 * s, math.abs(j) * 0.5 * s) * CFrame.Angles(0, 0, j * -0.16) * UPRIGHT, a, M.Fabric, { name = "Sheaf", role = "stick_bundle", shadow = true })
 			end
 			b:deco(V3(0.9 * s, 3 * s, 3 * s), cf * CFrame.new(0, 2.6 * s, 0.2 * s) * UPRIGHT, c, M.Fabric, { shape = CYL, name = "SheafBand", role = false })
@@ -203,8 +203,8 @@ return function(K, id: string)
 					b:deco(V3(8, 24, 1), at * CFrame.new(s * 21, 12, 4), BONE, M.Glass, { name = "GreatPane", role = "window_lancet", transparency = 0.1 })
 				end
 			elseif id == "marrowen" then
-				for k = -2, 2 do
-					thing(b, at * CFrame.new(k * 6.4, 0, 1 + math.abs(k)) * CFrame.Angles(0, k * -0.2, 0), 2.7 - math.abs(k) * 0.35, WHITE, BONE, k + 2)
+				for k = -1, 1 do
+					thing(b, at * CFrame.new(k * 8.4, 0, 1 + math.abs(k)) * CFrame.Angles(0, k * -0.2, 0), 2.7 - math.abs(k) * 0.35, WHITE, BONE, k + 2)
 				end
 				b:deco(V3(8, 7, 14), at * CFrame.new(-24, -2.4, -2) * CFrame.Angles(0, 0.5, 0), WHITE, M.WoodPlanks, { name = "GreatCart", role = "handcart", shadow = true })
 			else
@@ -216,7 +216,7 @@ return function(K, id: string)
 			-- (four round lamps low along the walls: no corner of a white room is dark)
 			for s = -1, 1, 2 do
 				for z = 0.22, 0.7, 0.44 do
-					b:light(b:deco(V3(2.6, 2.6, 2.6), room:cf(s * (room.W / 2 - 13), 15, D * z), LIGHT, M.Neon, { shape = BALL, name = "WallGlobe", role = "glow_bloom", transparency = 0.1 }), LIGHT, 64, 1.7)
+					b:light(b:deco(V3(2.6, 2.6, 2.6), room:cf(s * (room.W / 2 - 13), 15, D * z), LIGHT, M.Neon, { shape = BALL, name = "WallGlobe", role = "glow_bloom", transparency = 0.1 }), LIGHT, 64, 2.4)
 				end
 			end
 			for s = -1, 1, 2 do
