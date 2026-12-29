@@ -56,8 +56,8 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		local parts, paper, board, stud = {}, {}, {}, {}
 		for i = 1, n * 2 do
 			local far = ((i - 1) % n) / (n - 1)
-			paper[i] = solid("Paper", nil, V(strip * 1.1, 0.3, 1), PAPER:Lerp(BRASS, 0.5 * (1 - far) ^ 3), life, Enum.Material.Marble)
-			paper[i].Size = V(strip * 1.1, 0.3, tall)
+			paper[i] = solid("Paper", nil, V(min(1.58, strip * 1.1), 0.3, 1), PAPER:Lerp(BRASS, 0.5 * (1 - far) ^ 3), life, Enum.Material.Marble)
+			paper[i].Size = V(min(1.58, strip * 1.1), 0.3, tall)
 			table.insert(parts, paper[i])
 		end
 		-- (the cover stands out all round behind them, with a stud on every corner)
@@ -639,12 +639,15 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local parts = {}
 			local staves = {}
 			for i = 1, 12 do
-				staves[i] = solid("Bell", nil, V(2.6 * s, tall * 0.62, 1.5 * s), bronze:Lerp(BLACK, (i % 2) * 0.16), left + 0.6, METAL)
+				-- (small and flat when it is made, then drawn out: a long one is cut to a splinter, and the bell had gaps)
+				staves[i] = solid("Bell", nil, V(1, 0.3, 1), bronze:Lerp(BLACK, (i % 2) * 0.12), left + 0.6, METAL)
+				staves[i].Size = V(2.7 * s, 1.5 * s, tall * 0.64)
 				table.insert(parts, staves[i])
 			end
 			local lip = {}
 			for i = 1, 14 do
-				lip[i] = solid("Lip", nil, V(2.9 * s, 1.5 * s, 1.6 * s), bronze:Lerp(WHITE, 0.12), left + 0.6, METAL)
+				lip[i] = solid("Lip", nil, V(1, 0.3, 1), bronze:Lerp(WHITE, 0.12 - (i % 2) * 0.06), left + 0.6, METAL)
+				lip[i].Size = V(2.6 * s, 1.5 * s, 1.7 * s)
 				table.insert(parts, lip[i])
 			end
 			local cap = {}
@@ -677,11 +680,11 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				end
 				for i = 1, 12 do
 					local q = i / 12 * 2 * pi
-					staves[i].CFrame = cf * A(0, q, 0) * F(0, (-2.2 - tall * 0.31) * 1, (3.6 * s) * (1 + shake)) * A(-0.2, 0, 0)
+					staves[i].CFrame = cf * A(0, q, 0) * F(0, (-2.2 - tall * 0.31) * 1, (3.6 * s) * (1 + shake)) * A(-0.2, 0, 0) * A(pi / 2, 0, 0)
 				end
 				for i = 1, 14 do
 					local q = i / 14 * 2 * pi
-					lip[i].CFrame = cf * A(0, q, 0) * F(0, -2.2 - tall * 0.66, 5 * s * (1 + shake)) * A(-0.35, 0, 0)
+					lip[i].CFrame = cf * A(0, q, 0) * F(0, -2.2 - tall * 0.66, 5 * s * (1 + shake)) * A(-0.35, 0, 0) * A(pi / 2, 0, 0)
 				end
 				putBand(cf * F(0, -2.2 - tall * 0.42, 0) * A(pi / 2, 0, 0), 5.2 * s * (1 + 0.12 * st.ring), t * 0.4)
 				-- (its tongue lags behind it)

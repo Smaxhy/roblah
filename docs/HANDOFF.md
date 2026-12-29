@@ -2326,7 +2326,9 @@ What each branch still holds that isn't in the game. `docs/HANDOFF.md` on the br
   `PlaysMagic8` twelve more (a mountain hangs over the street, two suns meet, the last arrow comes back round the
   world): the next ultimates on small forms are listed by their count in the table of plays. Clouds are smoke
   (`puffs` in `client/PlayFxMagic3`), water, snow and venom one low sheet with foam on its edge (`sheet` and `foamOf`
-  in `client/PlayFxMagic7`): never balls, never a round with a rim. Played scenes are in
+  in `client/PlayFxMagic7`): never balls, never a round with a rim. A long solid piece (a stave, a board, a strip of
+  paper) is cut to a splinter by `FxShipped.cut` when it is made longer than 2.4: make it small and flat (thin along Y),
+  then draw it out along its Z (`bookOf`, `pageOf`, the bell). Played scenes are in
   `tests/magic_scenes3` and `7`; `AS=id,id lune run tests/magic_play_check beats FILE` plays a form's scene as any other move
   that has it, for `tools/vfx/play_sheet`, and `PLAY_AS=id,id lune run tests/plain_fx_check base wide` looks for plain
   blocks in it. What a spell throws (an arrow, a knife, an axe, a javelin, a splinter of its
