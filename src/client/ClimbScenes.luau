@@ -138,21 +138,29 @@ function ClimbScenes.stagings(S: any, help: any)
 			end)
 			small:place(CFrame.lookAt(home, home + C.front))
 			if C.low then
-				-- (on Low: his own size and shape, without the smallest things on him)
-				pcall(function()
-					local bits = {}
-					for _, d in small.model:GetDescendants() do
-						if d:IsA("BasePart") and d.Transparency < 1 and d ~= small.model.PrimaryPart then
-							table.insert(bits, d)
+				-- (on Low: his own size and shape, no shadows, and without the smallest things on him. His body
+				-- is put together a moment after he is, so it is looked at again in the first frames)
+				local function trim()
+					pcall(function()
+						local bits = {}
+						for _, d in small.model:GetDescendants() do
+							if d:IsA("BasePart") and d.Transparency < 1 and d ~= small.model.PrimaryPart then
+								d.CastShadow = false
+								table.insert(bits, d)
+							end
 						end
-					end
-					table.sort(bits, function(x, y)
-						return x.Size.X * x.Size.Y * x.Size.Z < y.Size.X * y.Size.Y * y.Size.Z
+						table.sort(bits, function(x, y)
+							return x.Size.X * x.Size.Y * x.Size.Z < y.Size.X * y.Size.Y * y.Size.Z
+						end)
+						for i = 1, #bits - 34 do
+							bits[i].Transparency = 1
+						end
 					end)
-					for i = 1, math.floor(#bits * 0.4) do
-						bits[i]:Destroy()
-					end
-				end)
+				end
+				trim()
+				for k = 0, 3 do
+					C:at(k * 0.1, trim)
+				end
 			end
 		end
 		local shut = { Torso = rx(-74), Head = rx(-50), ArmR = rx(60) * rz(4), ArmL = rx(60) * rz(-4), LegR = rx(30), LegL = rx(30) }
