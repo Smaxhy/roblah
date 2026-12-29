@@ -928,6 +928,65 @@ section("measure", function()
 	h.reset()
 end)
 
+-- ACT 3 OF THE MEASURE (client/KingsLook, client/KingScenes): the Plumb Line's marks, its rope and its pins, the
+-- four Monarchs' blows, and the piece of a crown
+section("kings", function()
+	local ML = h.optional("MeasureLook")
+	local L = ML and ML.kings
+	check(L ~= nil, "client/KingsLook hangs in client/MeasureLook")
+	if not L then
+		return
+	end
+	table.insert(steppers, function()
+		ML.step(DT)
+	end)
+	local function body(name: string): any
+		local model = h.wrap(roblox.Instance.new("Model"))
+		h.unwrap(model):SetAttribute("ABody", true)
+		model.Name = name
+		local root = h.wrap(roblox.Instance.new("Part"))
+		root.Name, root.Size, root.CFrame, root.Anchored = "HumanoidRootPart", V(8, 16, 6), roblox.CFrame.new(0, 8, 0), true
+		root.Parent = model
+		model.PrimaryPart = root
+		model.Parent = h.wrap(stage())
+		return model
+	end
+	local model = body("measure_plumb")
+	pulse("the line it hangs on", 0.6, function()
+		L.open(model)
+	end)
+	for n, does in { "drop", "stuck", "cut", "lanes", "bobs", "needle", "pin", "swing", "snapped" } do
+		pulse("the Plumb Line: " .. does, 1.8, function()
+			model:SetAttribute("PlumbDoes", does)
+			model:SetAttribute("PlumbFor", 1.1)
+			model:SetAttribute("PlumbTo", V(6, 0, 6))
+			model:SetAttribute("PlumbCut", 4)
+			model:SetAttribute("PlumbPins", if does == "pin" then V(10, 0, 4) else nil)
+			model:SetAttribute("PlumbN", n)
+			for _, d in { { shape = "circle", radius = 9 }, { shape = "ring", radius = 30, inner = 18 }, { shape = "line", length = 60, width = 5, dir = { 1, 0, 0 } }, { shape = "cone", radius = 26, angle = 66, dir = { 0, 0, 1 } } } do
+				d.at, d.time, d.own, d.motion = { 6, 0, 6 }, 1.1, "plumb", "slam"
+				ML.mark(d)
+			end
+		end)
+	end
+	for _, king in { "corrow", "isaura", "marrowen", "saverne" } do
+		for _, big in { false, true } do
+			pulse("its blow, " .. king .. (if big then ", the great one" else ""), 1.6, function()
+				ML.mark({ shape = "circle", radius = 12, at = { 0, 0, 0 }, time = 1, own = "king_" .. king, motion = "slam" })
+				L.blow({ king = king, shape = "circle", at = { 0, 0, 0 }, dir = { 0, 0, 1 }, radius = 12, big = big })
+			end)
+		end
+	end
+	local KS = h.optional("KingScenes")
+	check(KS ~= nil and KS.shard ~= nil, "client/KingScenes loads", h.unloaded and h.unloaded["KingScenes"])
+	if KS then
+		pulse("the piece of a crown", 0.8, function()
+			KS.shard(h.wrap(stage()), 2, KS.COLOR.isaura).put(roblox.CFrame.new(0, 4, 0), 0)
+		end)
+	end
+	h.reset()
+end)
+
 section("films", function()
 	local FC = h.optional("UI/FightCine")
 	check(FC ~= nil and FC.Fx ~= nil, "client/UI/FightCine loads", h.unloaded and h.unloaded["UI/FightCine"])

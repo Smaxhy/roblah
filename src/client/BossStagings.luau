@@ -1897,6 +1897,10 @@ do
 	if debt then
 		(require(debt :: any) :: any).stagings(S, { grade = grade, show = show })
 	end
+	local kings = script.Parent:FindFirstChild("KingScenes") -- (and act 3's)
+	if kings then
+		(require(kings :: any) :: any).stagings(S, { grade = grade, show = show })
+	end
 end
 
 return S
