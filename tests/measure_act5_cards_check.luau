@@ -4,10 +4,10 @@
 	  1. who gets it, and when: all five floors won, and the year after the top of the stair
 	  2. the last morning, the door, the end: every choice of every card plays, and the act knows where it is
 	  3. each of the three endings: what it leaves on the wall, with the profile, and in the next life
-	Run: lune run tests/measure_act5_check
+	Run: lune run tests/measure_act5_cards_check
 ]]
 local Rig = require("./work_rig")
-Rig.run("measure_act5_check", { maxSeconds = 4000, hunters = { { "Kai", 731, 6, "fighter" } } }, function(t)
+Rig.run("measure_act5_cards_check", { maxSeconds = 4000, hunters = { { "Kai", 731, 6, "fighter" } } }, function(t)
 	local check, sim = t.check, t.sim
 	local Arc = t.h.require(t.h.sharedRoot.Games.BitLeveling.MeasureArc)
 	local E = Arc.last
