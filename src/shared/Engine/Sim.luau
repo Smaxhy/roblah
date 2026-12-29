@@ -7444,6 +7444,10 @@ function Sim:cardView(life: any): any
 	for _, rel in life.relations or {} do
 		Party.ensure(self, life, rel)
 	end
+	-- (and what somebody new in the family is like, and wishes for you: Games/BitLeveling/Family)
+	if self.pack.family then
+		self.pack.family.join(life)
+	end
 	return { pending = View.pending(self, life) }
 end
 

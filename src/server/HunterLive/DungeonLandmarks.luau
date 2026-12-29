@@ -887,8 +887,18 @@ function Landmarks.sleeping(b: any, room: any, S: any, hz: any): { any }
 			ok = ok and (m.at - p).Magnitude > 28 and (m.near - p).Magnitude > 28
 		end
 		for _, box in room.blocks do
-			local l = box.cf:PointToObjectSpace(p)
-			ok = ok and (math.abs(l.X) > box.half.X + 11 or math.abs(l.Z) > box.half.Z + 11)
+			local cf, half = box.cf, box.half
+			if math.abs(cf.UpVector.Y) > 0.9 then
+				local l = cf:PointToObjectSpace(p)
+				ok = ok and (math.abs(l.X) > half.X + 11 or math.abs(l.Z) > half.Z + 11)
+			else
+				-- (something leaning or lying down: the floor under it, not the side it happens to call X)
+				local x1, y1, z1 = cf.RightVector, cf.UpVector, cf.LookVector
+				local wide = math.abs(x1.X) * half.X + math.abs(y1.X) * half.Y + math.abs(z1.X) * half.Z
+				local deep = math.abs(x1.Z) * half.X + math.abs(y1.Z) * half.Y + math.abs(z1.Z) * half.Z
+				local off = p - cf.Position
+				ok = ok and (math.abs(off.X) > wide + 11 or math.abs(off.Z) > deep + 11)
+			end
 		end
 		if ok then
 			local y = 0.12 + #out * 0.008

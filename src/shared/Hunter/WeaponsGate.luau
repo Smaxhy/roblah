@@ -105,7 +105,7 @@ G.LIST = {
 -- [weapon id] = { the buff's name, its kind, its own numbers? }  (Hunter/WeaponBuffs)
 G.BUFFS = {
 	antler_axe = { "Autumn Charge", "nova" },
-	skiff_anchor = { "Undertow", "chain" },
+	skiff_anchor = { "Dragging Anchor", "chain" },
 	nave_candlestick = { "Candle Hour", "lifesteal" },
 	wardrobe_shears = { "Loose Thread", "echo", { chance = 0.25 } },
 	field_guide = { "Weak Spot, Page 40", "mark" },
