@@ -912,7 +912,7 @@ local function overhead(b: any, room: any, S: any)
 				holder = S.hang(b, room, at)
 			end
 			local up = holder.CFrame.Position.Y - room.floorY
-			b:light(holder, pale(S.light, 0.66), 60, low * (S.bright or 2.6) * math.clamp((up / 24) ^ 2, 1, 2.4) * math.clamp((room.spread or 1) ^ 1.6, 1, 1.75))
+			b:light(holder, pale(S.light, 0.66), 60, low * (room.kind == "boss" and S.bossBright or S.bright or 2.6) * math.clamp((up / 24) ^ 2, 1, 2.4) * math.clamp((room.spread or 1) ^ 1.6, 1, 1.75))
 		end
 	end
 end

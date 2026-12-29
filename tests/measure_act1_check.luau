@@ -436,7 +436,7 @@ Rig.run("measure_act1_check", { maxSeconds = 60000, hunters = { { "Kai", 711, 6,
 		check(not w.p.Character.PrimaryPart.Anchored and w.life.alive, "alive, and free")
 		-- (out from under it)
 		local n = g.empty or 0
-		local stood = false
+		local stood, out = false, false
 		for _ = 1, 900 do
 			for _, x in all do
 				heal(x)
@@ -446,13 +446,15 @@ Rig.run("measure_act1_check", { maxSeconds = 60000, hunters = { { "Kai", 711, 6,
 			if did ~= "pan" then
 				stood = true
 			end
-			t.put(w.p, at(if did == "pan" and stood then 1 else -1, 26))
+			-- (and stays out: what he does is said until just before it lands)
+			out = out or (did == "pan" and stood)
+			t.put(w.p, at(if out then 1 else -1, 26))
 			t.wait(0.1)
 			if (g.empty or 0) > n or g.held then
 				break
 			end
 		end
-		check((g.empty or 0) > n, "stepped out of: the pan comes down empty, and opens him", g.empty)
+		check((g.empty or 0) > n, "stepped out of: the pan comes down empty, and opens him", string.format("empty %s, held %s, does %s, stood %s, %s Health", tostring(g.empty), tostring(g.held and g.held.player and g.held.player.Name), tostring(boss.m.model:GetAttribute("WeigherDoes")), tostring(stood), tostring(D.hpOf(boss.m))))
 		-- ── the last tenth
 		t.wait(3)
 		local hp = D.hpOf(boss.m)

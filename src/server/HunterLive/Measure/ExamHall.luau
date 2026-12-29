@@ -178,9 +178,7 @@ return function(K)
 			end
 			clerk(b, room, room:cf(s * 21, 0, D - 34) * CFrame.Angles(0, math.pi + s * 0.3, 0))
 		end
-		clerk(b, room, room:cf(-19, 0, 27) * CFrame.Angles(0, math.pi - 0.5, 0))
 		plate(b, room, room:cf(16, 0, 33) * CFrame.Angles(0, -0.5, 0), 0.9, "61.0", 0.5)
-		plate(b, room, room:cf(23, 0, 72) * CFrame.Angles(0, -0.3, 0), 0.9, "0.0", -0.9)
 		plate(b, room, room:cf(-23, 0, 98) * CFrame.Angles(0, 0.3, 0), 0.9, "140.5", 1.2)
 		hung(b, room, 0, 25, 92, "NOW: 4,017")
 		hung(b, room, 0, 27, math.min(D - 70, 176), "NEXT: YOU")
@@ -201,7 +199,7 @@ return function(K)
 		trim = { BRASS, M.Metal },
 		bands = { { 3.4, 1.2, OLD, M.WoodPlanks }, { -5, 0.8, BRASS, M.Metal } },
 		light = LIGHT,
-		bright = 1.5,
+		bright = 1.5, bossBright = 2.6, -- (the weighing room's lamps hang higher)
 		door = "slab", doorColor = PAPER, doorMaterial = M.SmoothPlastic,
 		arch = "arch_stone",
 		hazard = { id = "ruled", name = "A crossed-out line", shape = "line", status = "stun", color = rgb(255, 250, 238) },
@@ -225,7 +223,7 @@ return function(K)
 			end,
 		},
 		dress = function(b: any, room: any)
-			b:sides(room, if room.kind == "break" then 44 else 38, function(base, i)
+			b:sides(room, 44, function(base, i)
 				if (i + room.index) % 4 == 3 then
 					rule(b, base, math.min(room.H - 8, 26))
 				else
@@ -236,7 +234,7 @@ return function(K)
 			if first then
 				waiting(b, room)
 			end
-			b:ends(room, 40, function(base, i, _n, side)
+			b:ends(room, 48, function(base, i, _n, side)
 				if first and side == "near" and math.abs((room:cf(0, 0, 0):Inverse() * base).Position.X) < 48 then
 					-- (either side of the way in: what they were filed in)
 					drawers(b, base, 4, 4)
@@ -258,6 +256,9 @@ return function(K)
 		hang = function(b: any, room: any, at: Vector3): BasePart
 			-- a lamp on a plumb line, a brass weight under it
 			local top = room.floorY + room.H
+			if room.kind == "boss" then
+				at = V3(at.X, math.min(at.Y, room.floorY + 37), at.Z) -- (it is tall, and its floor has to be seen)
+			end
 			b:deco(V3(0.35, top - at.Y, 0.35), CFrame.new(at.X, (top + at.Y) / 2, at.Z), OLD, M.Metal, { name = "Rod", role = "chain" })
 			b:deco(V3(1.2, 5.4, 5.4), CFrame.new(at + V3(0, 1.8, 0)) * CFrame.Angles(0, 0, math.rad(90)), BRASS, M.Metal, { shape = CYL, name = "Shade", role = false })
 			return b:deco(V3(3.4, 3.4, 3.4), CFrame.new(at), LIGHT, M.Neon, { shape = BALL, name = "Globe", role = "glow_bloom", transparency = 0.08 })

@@ -1218,8 +1218,10 @@ function Methods.TakeDamage(p, amount)
 	assert(real:IsA("Humanoid"), "TakeDamage on a non-Humanoid")
 	real.Health = math.max(0, real.Health - (tonumber(amount) or 0))
 end
-function Methods.MoveTo(p, ...)
-	local _ = realOf[p]
+-- (where each was last told to walk to: a test that wants a body to walk moves it there itself)
+Harness.sentTo = setmetatable({}, { __mode = "k" })
+function Methods.MoveTo(p, to, ...)
+	Harness.sentTo[p] = to
 end
 function Methods.Move(p, ...)
 	local _ = realOf[p]

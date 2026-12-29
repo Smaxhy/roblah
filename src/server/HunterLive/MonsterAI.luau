@@ -1611,7 +1611,8 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 		end
 	end
     -- the ones that keep their distance: back off, close in, or hold and shoot
-	if KEEP_AWAY[beh] then
+	-- (m.comes: a boss whose rule is a place to fight in comes to whoever stands there: BossRules)
+	if KEEP_AWAY[beh] and not m.comes then
 		local band = math.max(14, def.range)
 		local basic = def.basic and S[def.basic]
 		-- (a Gate's, at A and S, keep running: they back off sooner, and further)

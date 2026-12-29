@@ -349,7 +349,10 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 				end
 			end
 			t(bare == 0, string.format("%s: %d spots with no floor that aren't in a hole", tag, bare))
-			t(not overPit(c.X, c.Z, 12) and not overPit(c.X, c.Z + D / 2 - 6, 12) and not overPit(c.X, c.Z - D / 2 + 6, 12), tag .. ": no hole near the way through")
+			-- (a hall of scales: its hole does lie across the way, with two bridges over it: measure_act1_check walks them)
+			if (stages[i] or {}).drop ~= "scales" then
+				t(not overPit(c.X, c.Z, 12) and not overPit(c.X, c.Z + D / 2 - 6, 12) and not overPit(c.X, c.Z - D / 2 + 6, 12), tag .. ": no hole near the way through")
+			end
 		end
 		t(floorTop ~= nil and math.abs(floorTop - y0) < 1e-3, tag .. ": one floor, its top at floorY")
 		local spots = table.clone(room.spawns)

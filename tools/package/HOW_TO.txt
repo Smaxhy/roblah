@@ -40,6 +40,7 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
      MY LIFE brings you back to your life at any time.
   4. Press the ` key (under Esc) or the MOD button: the mod menu. Its page "New" starts the
      newest things with one press, so you don't have to wait for the right age or for luck:
+        The Number Over Your Head     the first act of the endgame story: its card, its halls, and the Weigher
         The rank exams                the walked tests for D, C and B rank, each against a Hunter of its own
         Stories you play              you talk, look around, hold on, choose in time
         Somebody in the street        walk up to the person with the blue "!"

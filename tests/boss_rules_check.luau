@@ -18,6 +18,7 @@ local function part(name: string): boolean
 	return only == nil or only == name
 end
 local Rig = require("./work_rig")
+local Harness = require("./harness")
 Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "fighter" } } }, function(t)
 	local check, S, sim = t.check, t.S, t.sim
 	local V = t.Vector3
@@ -34,7 +35,7 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 	local byRank: { [number]: { [string]: boolean } } = { [5] = {}, [6] = {} }
 	for id, d in Bosses do
 		local r = if type(d) == "table" then ({ gate_a = 5, gate_s = 6 })[d.enemy] else nil
-		if r and d.kind ~= "halls" and not string.find(id, "^halls_") and not string.find(id, "^break_") then
+		if r and d.kind ~= "halls" and not string.find(id, "^halls_") and not string.find(id, "^break_") and not d.own then -- (own: it runs its whole fight itself, like the Weigher)
 			byRank[r][id] = true
 		end
 	end
@@ -76,6 +77,12 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 		check(count(moves) >= 12, "attacks of their own among them", count(moves))
 		check(count(lasts) >= 6, "ways to end it", count(lasts))
 		check(count(kinds) >= 8, "kinds of rule", count(kinds))
+		for rule, line in BossRules.GIFT do
+			if #line > 66 or not table.find(BossRules.KINDS, rule) then
+				table.insert(long, line)
+			end
+		end
+		check(count(BossRules.GIFT) == #BossRules.KINDS, "a line for every kind on Easy and Medium", count(BossRules.GIFT))
 		local bad = {}
 		for name, row in Book.ROWS do
 			local own = row.own
@@ -127,9 +134,15 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 		end
 		check(a / of >= 0.35 and a / of <= 0.7, "about half of the A-ranks have a thing of their own", a .. " of " .. of)
 		local BM = h.require(h.serverRoot.HunterLive.BossMind)
-		local dumb = {}
+		local dumb, itself = {}, {}
+		for id, d in Bosses do -- (one that runs its whole fight itself never asks its mind)
+			local def = type(d) == "table" and d.own and h.require(h.sharedRoot.Hunter.Monsters).DEFS[d.kind or id]
+			if def then
+				itself[def.family] = true
+			end
+		end
 		for kind, d in h.require(h.sharedRoot.Hunter.Monsters).DEFS do
-			if d.family and not BM.FAMILY[d.family] then
+			if d.family and not BM.FAMILY[d.family] and not itself[d.family] then
 				dumb[d.family] = true
 			end
 		end
@@ -342,7 +355,7 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 		end
 		local w = walking[kai.p]
 		if w then
-			w.invulnUntil = os.clock() + 5
+			w.invulnUntil = h.now() + 5
 		end
 	end
 	-- (the mod menu's own button: server/AdminTools/Fight, "Fight a boss")
@@ -365,7 +378,7 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 		for _ = 1, 80 do
 			alive()
 			t.wait(0.5)
-			if inst.boss and not inst.boss.mid and (inst.boss.m.inertUntil or 0) < os.clock() and not inst.intro then
+			if inst.boss and not inst.boss.mid and (inst.boss.m.inertUntil or 0) < h.now() and (not inst.intro or inst.intro.untilT <= h.now()) then
 				break
 			end
 		end
@@ -386,12 +399,24 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 			for _ = 1, 60 do
 				alive()
 				t.wait(0.25)
-				if boss.phase >= i and (boss.m.inertUntil or 0) < os.clock() and not inst.intro then
+				if boss.phase >= i and (boss.m.inertUntil or 0) < h.now() and (not inst.intro or inst.intro.untilT <= h.now()) then
 					break
 				end
 			end
 		end
 		t.wait(0.5)
+	end
+	-- (a boss moment has a demand of its own, and the boss's rests meanwhile: none comes while a rule is tried)
+	local function quiet(inst: any)
+		inst.newsEvery = 1e9
+		for _ = 1, 160 do
+			if not inst.game then
+				inst.gameAt, inst.gamePhase = nil, nil
+				break
+			end
+			alive()
+			t.wait(0.25)
+		end
 	end
 	local function guard(boss: any, how: any): number
 		local m = boss.m
@@ -481,6 +506,19 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 			boss.m.hum.Health = boss.maxHp
 			toPhase(inst, 2)
 			check(boss.rules.on == true and string.find(tostring(BR.objective(inst)), "from behind", 1, true) ~= nil, "in the second its own thing is asked for, at the top", BR.objective(inst))
+			do
+				local open_ = boss.rules.openUntil
+				boss.rules.openUntil = 0
+				quiet(inst)
+				local front = boss.m.model.PrimaryPart
+				t.put(kai.p, front.Position + front.CFrame.LookVector * 7)
+				local alone = guard(boss, { blow = true })
+				inst.game = { kind = "test" }
+				local both, line = guard(boss, { blow = true }), BR.objective(inst)
+				inst.game = nil
+				check(math.abs(alone - T.OWN * 100) < 0.01 and both == 100 and line == nil, "while a boss moment is on it rests: never two demands at once", alone .. " " .. both)
+				boss.rules.openUntil = open_
+			end
 			local view = D.view and D.view(inst, kai.p)
 			check(view == nil or view.objective == BR.objective(inst), "and that is what the screen shows", view and view.objective)
 		end
@@ -496,9 +534,7 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 			answer = { "tb_rift_s", nil, "answer" },
 			still = { "tb_choir_s", nil, "still" },
 			seal = { "tb_celestial_s", nil, "seal" },
-			lit = { "tb_eclipse_s", function(i, b)
-				return b.rules.spot
-			end },
+			lit = { "tb_dyingstar_s" }, -- (one that fights from afar)
 			after = { "tb_caldera_s", nil, "after" },
 			turns = { "tb_upturned_s", nil, "turns" },
 			["break"] = { "tb_lichtower_s", nil, "break" },
@@ -509,6 +545,7 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 			if i then
 				local b = i.boss
 				toPhase(i, 2)
+				quiet(i)
 				local best = 0
 				local m = b.m
 				local worst = 1
@@ -536,7 +573,7 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 					return r.Position + r.CFrame.LookVector * (5 + (m.bulk or 1))
 				end
 				local hold = function() -- (it stands still for the test: where a player stands is what is tried)
-					m.busyUntil, m.cool = os.clock() + 5, os.clock() + 5
+					m.busyUntil, m.cool = h.now() + 5, h.now() + 5
 					m.hum.Health = b.maxHp * 0.6
 					alive()
 				end
@@ -547,20 +584,52 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 						b.rules.openUntil = 0
 						local w = walking[kai.p]
 						w.lastDash, w.counterStr = -10, 0
-						stand(front() + V.new(math.random(), 0, math.random()) * 2)
-						b.nextPattern = os.clock() + 5
+						local at = front()
+						if kind == "lit" and b.rules.spot then -- (the side of it that the ring isn't on)
+							local out = V.new(r.Position.X - b.rules.spot.X, 0, r.Position.Z - b.rules.spot.Z)
+							at = r.Position + (if out.Magnitude > 0.1 then out.Unit else V.new(1, 0, 0)) * (5 + (m.bulk or 1))
+						end
+						stand(at + V.new(0, 0, 3)) -- (and on the move: not still)
+						t.wait(0.2)
+						stand(at)
+						b.nextPattern = h.now() + 5
 						press("attack")
 						t.wait(0.9)
 						t.wait(1.2)
 					end
-					check(worst < 0.25, kind .. ": a blow that isn't what it asks for stops at the guard", worst)
+					check(worst < T.OWN + 0.01, kind .. ": a blow that isn't what it asks for stops at the guard", worst)
 				end
 				best = 0
 				for try = 1, 14 do
 					hold()
 					local w = walking[kai.p]
-					if kind == "lit" and b.rules.spot then -- (it has followed them there)
-						m.model:PivotTo(t.CFrame.new(b.rules.spot + V.new(0, 5, 5 + (m.bulk or 1))))
+					if kind == "lit" or kind == "seal" then
+						-- (they walk into the ring and wait: it comes to them, by itself. Even one that fights from afar)
+						m.busyUntil, m.cool = 0, 0
+						for _ = 1, 60 do
+							alive()
+							b.nextPattern = h.now() + 5
+							m.hum.Health = b.maxHp * 0.6
+							local to = Harness.sentTo[m.hum] -- (no engine here: it is walked where its own head sends it)
+							local d = to and V.new(to.X - r.Position.X, 0, to.Z - r.Position.Z)
+							if d and d.Magnitude > 0.5 then
+								m.model:PivotTo(t.CFrame.new(r.Position + d.Unit * math.min(d.Magnitude, 15 * 0.25)))
+							end
+							local spot = b.rules.spot
+							if spot then
+								stand(spot)
+								if V.new(r.Position.X - spot.X, 0, r.Position.Z - spot.Z).Magnitude < 9 + (m.def.size or 1) then
+									break
+								end
+							end
+							t.wait(0.25)
+						end
+						press("attack")
+						t.wait(1)
+						if best > 0.99 then
+							break
+						end
+						continue
 					end
 					stand(if way[2] then way[2](i, b) or front() else front())
 					if kind == "heavy" then
@@ -593,16 +662,6 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 							t.put(kai.p, spot)
 							t.wait(0.25)
 						end
-						press("attack")
-						t.wait(1)
-					elseif kind == "seal" then
-						local at = b.rules.spot
-						if at then
-							pcall(function()
-								m.model:PivotTo(t.CFrame.new(at + V.new(0, 5, 0)))
-							end)
-						end
-						stand(front())
 						press("attack")
 						t.wait(1)
 					elseif kind == "after" then
@@ -716,6 +775,7 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 					t.wait(0.5)
 				end
 				local own, quick, all = 0, {}, 0
+				local landed, bare = 0, {}
 				for _, d in t.pushesTo(kai.p, n0) do
 					if type(d) == "table" and d.fx == "telegraph" and d.source == "boss" then
 						all += 1
@@ -723,8 +783,16 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 						if d.time < 0.9 then
 							quick[string.format("%.2f %s", d.time, d.shape)] = true
 						end
+					elseif type(d) == "table" and d.fx == "telegraphEnd" and d.motion and Moves.MOVES[d.motion] then
+						-- (what client/BossRuleFx draws the landing from)
+						landed += 1
+						local whole = d.at and (d.shape == "circle" and d.radius or d.shape == "ring" and d.radius and d.inner or d.shape == "line" and d.dir and d.length and d.width or d.shape == "cone" and d.dir and d.radius and d.angle)
+						if not whole then
+							bare[d.motion .. " " .. tostring(d.shape)] = true
+						end
 					end
 				end
+				check(landed >= 7 and next(bare) == nil, "and lands on every screen with all its look is drawn from", next(bare) or landed)
 				check(own >= 7 and (b.rules.done or {}).kings_lanes ~= nil, "its own attack comes by itself", own .. " of " .. all)
 				check(next(quick) == nil, "and nothing it does is marked for less than 0.9 seconds", next(quick))
 			end
@@ -742,12 +810,16 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 		local i = fight("tb_library_a", "normal")
 		if i then
 			local r = i.boss.rules
-			check(i.rank == 5 and r and r.own and not r.learns and not r.last and not r.list and r.shut >= 0.7 and r.paid > 1, "an A-rank on Medium: its own thing alone, and mild", r and r.shut)
+			check(i.rank == 5 and r and r.own and not r.learns and not r.last and not r.list and r.shut == 1 and r.paid > 1 and r.own.say == BossRules.GIFT[r.own.rule], "an A-rank on Medium: its own thing alone, and only a gift", r and r.shut)
 			local out = {}
 			for _ = 1, 4 do
 				table.insert(out, guard(i.boss, { cast = { id = "cleave" } }))
 			end
 			check(out[4] == 100, "it learns nothing", out[4])
+			-- (in the stage its own thing is up: whoever does nothing about it loses nothing)
+			toPhase(i, 2)
+			kai.p.Character:SetAttribute("String", "")
+			check(r.on and guard(i.boss, { blow = true }) >= 100, "leaving it alone costs nothing", r.on)
 		end
 		i = fight("tb_opera_a", "normal")
 		if i then
@@ -798,16 +870,22 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 			check(math.abs(shut - 10) < 0.01 and got.move == "cleave" and got.player == kai.p, "its code says how much gets through, and is told who struck and with what", shut)
 			check(string.find(tostring(BR.objective(i)), "fill the plates", 1, true) ~= nil and BR.big(i), "its line stands at the top", BR.objective(i))
 			local n0 = t.mark()
-			for _ = 1, 90 do
-				alive()
-				b.m.hum.Health = b.maxHp
-				t.wait(0.5)
-			end
 			local mine, tides = 0, 0
-			for _, d in t.pushesTo(kai.p, n0) do
-				if type(d) == "table" and d.fx == "telegraph" then
-					mine += if d.motion == "mine" then 1 else 0
-					tides += if d.motion == "tides" then 1 else 0
+			for _ = 1, 24 do -- (every third turn is one of its own: two of those, however slow it is on Easy)
+				for _ = 1, 10 do
+					alive()
+					b.m.hum.Health = b.maxHp
+					t.wait(0.5)
+				end
+				mine, tides = 0, 0
+				for _, d in t.pushesTo(kai.p, n0) do
+					if type(d) == "table" and d.fx == "telegraph" then
+						mine += if d.motion == "mine" then 1 else 0
+						tides += if d.motion == "tides" then 1 else 0
+					end
+				end
+				if mine > 0 and tides > 0 then
+					break
 				end
 			end
 			check(mine > 0 and tides > 0, "its attacks come in turn", mine .. " and " .. tides)
@@ -830,9 +908,15 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 		if i then
 			t.wait(1)
 			local r = i.boss.rules
-			check(r and r.on and r.own.rule == "heavy" and not r.last and math.abs(guard(i.boss, { blow = true }) - 20) < 0.01, "a `rules` field in its row does the same", r and r.own and r.own.rule)
+			check(r and r.on and r.own.rule == "heavy" and not r.last and math.abs(guard(i.boss, { blow = true }) - T.OWN * 100) < 0.01, "a `rules` field in its row does the same", r and r.own and r.own.rule)
 		end
 		Bosses.tb_tomb_c.rules = nil
+		-- (the Weigher runs his whole fight himself: nothing of this comes on top of it)
+		i = fight("measure_weigher", "extreme")
+		if i then
+			local r = i.boss.rules
+			check(i.boss.own == "weigher" and (r == nil or r.learns and not r.own and not r.last), "the Weigher keeps to his own rules (he learns, like all of them; nothing else of this)", i.boss.own)
+		end
 	end
 
 	if part("crown") then
@@ -874,11 +958,11 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 				local room = i.rooms[i.at]
 				t.put(kai.p, room.layout.center + V.new(0, 3, 0))
 				alive()
-				if i.boss and not i.boss.mid and (i.boss.m.inertUntil or 0) < os.clock() then
+				if i.boss and not i.boss.mid and (i.boss.m.inertUntil or 0) < h.now() then
 					break
 				end
 				if room.kind ~= "boss" and room.state == "active" then
-					D.roomDone(i, room, os.clock())
+					D.roomDone(i, room, h.now())
 				end
 				t.wait(0.5)
 			end
@@ -899,7 +983,7 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 						break
 					end
 				end
-				check(b.rules ~= nil and b.rules.on and b.rules.own.rule == "still" and BR.big(i), x[2] .. ": but one that brings its own rule has it in a story's Gate too", string.format("on %s, %s, big %s, stage %s, held %.1f", tostring(b.rules and b.rules.on), tostring(b.rules and b.rules.own and b.rules.own.rule), tostring(BR.big(i)), tostring(b.phase), (b.m.inertUntil or 0) - os.clock()))
+				check(b.rules ~= nil and b.rules.on and b.rules.own.rule == "still" and BR.big(i), x[2] .. ": but one that brings its own rule has it in a story's Gate too", string.format("on %s, %s, big %s, stage %s, held %.1f", tostring(b.rules and b.rules.on), tostring(b.rules and b.rules.own and b.rules.own.rule), tostring(BR.big(i)), tostring(b.phase), (b.m.inertUntil or 0) - h.now()))
 			elseif b.rules then
 				check(b.rules.own == nil and b.rules.last ~= nil and b.m.trialRule ~= nil, x[2] .. ": beside the guards it had", b.m.trialRule)
 				toPhase(i, b.phases)
@@ -934,7 +1018,6 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 		t.wait(8)
 		t.walk(kai)
 		local Npcs = S.HunterLive.npcs
-		local AI = Npcs.MonsterAI
 		local root = kai.p.Character.PrimaryPart
 		for _, x in { { "blink", "phase_weaver" }, { "burrow", "burrower" } } do
 			local kind = nil
@@ -948,19 +1031,10 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 			m.hum.MaxHealth, m.hum.Health = 1e9, 1e9
 			m.def = table.clone(m.def)
 			m.def.sp = { x[1] }
-			local n0, h0 = t.mark(), 0
-			local rings, struck = {}, {}
-			local real = AI.strikeHook
-			local _ = real
+			local n0, rings = t.mark(), {}
 			for _ = 1, 160 do
-				local x2 = hum()
-				local before = x2.Health
 				t.wait(0.1)
-				if x2.Health < before - 0.01 then
-					table.insert(struck, os.clock())
-				end
-				x2.Health = x2.MaxHealth
-				h0 += 1
+				hum().Health = hum().MaxHealth
 			end
 			for _, d in t.pushesTo(kai.p, n0) do
 				if type(d) == "table" and d.what == "tele_ring" then

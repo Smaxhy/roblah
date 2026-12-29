@@ -500,7 +500,7 @@ EXPERT.caught = { quick = 0.11, shut = 0.15, rolls = 0.52, answer = 0.15, killin
 SKILLED.caught = { quick = 0.23, shut = 0.37, rolls = 0.62, answer = 0.24, killing = 0.55 }
 MASHER.caught = { quick = 0.36, shut = 0.55, rolls = 0.3, answer = 0.6, killing = 0.9 }
 -- WHAT A BOSS AT THE TOP HAS BESIDE THAT (server/HunterLive/BossRules; S-rank bosses, and A-ranks on Hard and
--- Extreme): in its second stage a guard that lets a fifth through until its own thing is done (finds: how
+-- Extreme): in its second stage a guard that lets a third through until its own thing is done (finds: how
 -- much of what they do there is done that way; half of the A-ranks have none), and a last tenth it can't be
 -- hurried past, which bites whoever is caught in it. It learns, too: nobody here uses one move three times
 -- running with no blow in between, so that costs them nothing
@@ -606,7 +606,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 		n *= together
 		n *= if t < openUntil then OPEN else 1
 		if asks and phase == 2 and t >= openUntil and R() >= hands.finds then
-			n *= TOP.SHUT
+			n *= TOP.OWN
 		end
 		if top and not ended then
 			n = math.min(n, math.max(0, hp - most * (if endAt then TOP.HELD else TOP.LAST - 0.001)))
