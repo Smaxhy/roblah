@@ -1611,6 +1611,15 @@ end
 -- roll: a yearly roll already made, false: make one if it's needed, nil: only the sure ones
 function HW.reassess(sim: any, life: any, cfg: any?, roll: any?): string?
 	cfg = cfg or HW.config(sim.pack)
+	-- (a B the orb read at once: after the Gates a B is EARNED with, nobody asks which of the two it was.
+	-- Every class upgrade is open to them too: Hunter/Ladder.allowed)
+	local prove = cfg and cfg.awakening and cfg.awakening.reassess and cfg.awakening.reassess.raids
+	if prove and not life.flags.proved and HW.playerRank(sim, life) >= 4 then
+		local counts = HW.state(life).counts or {}
+		if (counts.won or counts.raids or 0) >= (prove[3] or math.huge) then
+			life.flags.proved = true
+		end
+	end
 	if life.flags.hw_reassess_waiting then
 		return nil
 	end

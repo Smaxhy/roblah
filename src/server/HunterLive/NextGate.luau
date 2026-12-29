@@ -33,7 +33,7 @@ NextGate.TUNE = {
 	soon = 40, -- (seconds: a Gate the raid team is about to enter is nobody's next)
 	out = 17, -- studs from its middle: clear of the light that takes you in (7)
 	near = 14, far = 45, -- (ground to stand on: a sidewalk point no nearer and no further than this)
-	levels = 12, -- (up to here every level brings something: Hunter/Milestones)
+	levels = 60, -- (the next gift is said up to here: Hunter/Milestones, the road to a B-rank's middle)
 	per = 240, -- studs further off is worth one rank nearer your own
 }
 local LETTERS = { "E", "D", "C", "B", "A", "S" }

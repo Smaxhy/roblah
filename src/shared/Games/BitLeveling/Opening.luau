@@ -559,11 +559,9 @@ function Opening.install(pack: any): any
 				end
 			end
 			if type(extra) == "table" then
-				if (extra.free or 0) > 0 then
+				-- (a point or two can wait: every level brings one, and the way to the next rank would never be said)
+				if (extra.free or 0) >= 4 then
 					return goal("points", string.format("Spend %s", plural(extra.free, "skill point", "skill points")), "Enter City → Skill Tree. Each star makes you stronger.")
-				end
-				if (extra.missing or 0) > 0 and (extra.total or 0) > 0 and (extra.level or 0) >= 12 then
-					return goal("tree", "Fill your skill tree to unlock an UPGRADE", string.format("%s left on your constellation. Level up in Gates to earn points.", plural(extra.missing, "star", "stars")), 1 - extra.missing / extra.total)
 				end
 			end
 			-- the next rank, and what it still asks (Engine/HunterWorld.reassessNeed): while it's near
@@ -577,8 +575,13 @@ function Opening.install(pack: any): any
 				return g
 			end
 			local inGuild = (life.gd and life.gd.guild ~= nil) or life.career == "guild_hunter" or life.career == "elite_guild"
-			if not inGuild and age < 50 then
-				return goal("guild", "Join a guild", "Guild Hunters get better Gates and steady pay. Invites come in ALERTS.")
+			-- (guilds sign at 17: Guilds.luau. Before that it would be a goal nobody can reach)
+			if not inGuild and age >= 17 and age < 50 and not (up and up.progress >= 0.5) then
+				return goal("guild", "Join a guild", "Guild Hunters get better Gates and steady pay. Apply in DO, or wait for an invite in ALERTS.")
+			end
+			-- (the next class UPGRADE: once its trial isn't a hundred levels away)
+			if type(extra) == "table" and (extra.missing or 0) > 0 and (extra.total or 0) > 0 and (extra.level or 0) >= 60 then
+				return goal("tree", "Fill your skill tree to unlock an UPGRADE", string.format("%s left on your constellation. Level up in Gates to earn points.", plural(extra.missing, "star", "stars")), 1 - extra.missing / extra.total)
 			end
 		end
 		local up = if gates and f.licensed then Opening.rankUp(sim, life) else nil

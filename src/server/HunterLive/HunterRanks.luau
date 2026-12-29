@@ -110,7 +110,7 @@ function HunterRanksServer.install(L: any): any
 			tier = tier,
 			sub = sub,
 			class = if class ~= "none" then class else nil,
-			reawakened = type(life.flags) == "table" and (life.flags.reawakened or life.flags.reawakened_public) and true or nil,
+			reawakened = type(life.flags) == "table" and (life.flags.reawakened_public or (life.flags.reawakened and not life.flags.reassessed)) and true or nil,
 			userId = player.UserId,
 			-- (the logo of their guild, presets only. Its name isn't kept here: other servers would
 			-- show it without asking Roblox's filter again)

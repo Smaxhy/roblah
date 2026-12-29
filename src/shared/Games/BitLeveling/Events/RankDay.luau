@@ -17,7 +17,7 @@
 	shadows, no daily tasks; only an orb that can't find the top of you.
 
 	RE-ASSESSMENT (aw_reassess_<rank>): a rank goes up only when it's earned (a Gate record and a
-	main stat the old rank can't explain), rarely. One rank on record at a time: taking the new
+	main stat the old rank can't explain): surely up to B, rarely to A and S. One rank on record at a time: taking the new
 	reading records it, turning it down keeps the old one (the old "second awakening" kept the
 	old licence while the body changed rank: two rankings at once).
 
@@ -239,7 +239,7 @@ for i, L in RANKS do
 				{
 					label = "Take the new rank",
 					hint = "Your rank on file becomes " .. L .. ". Harder Gates, better pay.",
-					result = { form = FORMS[i], setFlags = { "reassessed", "reawakened" }, clearFlags = { "hw_on_aw_reassess_" .. L, "hw_reassess_waiting" }, codex = { "lore_reassessment" }, log = "Re-assessed at {gRank}. Your old card goes in a drawer. The new one is the only one on file." },
+					result = { form = FORMS[i], setFlags = { "reassessed" }, clearFlags = { "hw_on_aw_reassess_" .. L, "hw_reassess_waiting" }, codex = { "lore_reassessment" }, log = "Re-assessed at {gRank}. Your old card goes in a drawer. The new one is the only one on file." },
 				},
 				{
 					label = "Turn it down for now",

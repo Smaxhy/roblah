@@ -129,7 +129,7 @@ function M.road(level: number, n: number?): { any }
 	end
 	return out
 end
--- (tests/progress_road_check) the longest walk with nothing on it
+-- (tests/progression_check) the longest walk with nothing on it
 function M.longestGap(upto: number): number
 	local worst, last = 0, 1
 	for l = 2, upto do

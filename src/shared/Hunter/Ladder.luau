@@ -70,16 +70,27 @@ Ladder.MOUNT_SPEED = { 1.45, 1.55, 1.7, 1.9 } -- a summoner's mount, by tier (0.
 Ladder.DASH = { 1, 1.2, 1.4, 1.65 } -- a dodge, a dash and a blink reach this much further (0..3)
 local RANK_LETTER = { "E", "D", "C", "B", "A", "S" }
 
+-- somebody the orb read a SECOND time (one life in very many). An ordinary rank-up is not that: lives
+-- from before the two were told apart carry both flags
+function Ladder.reawakened(f: any): boolean
+	return type(f) == "table" and ((f.reawakened_public or (f.reawakened and not f.reassessed)) and true or false)
+end
+
 -- how many upgrades a life can take: S (or re-awakened, or the Leveler) 3, A 2, B 1, C and
--- below 0; and why not, when it's 0
+-- below 0; and why not, when it's 0. WHO CLIMBED has no lid: each rank earned past the one the orb
+-- read gives one back (D 1, C 2, B 3), and a born B has all three after the Gates a B is earned with
+-- (flags.reassessed, flags.proved: Engine/HunterWorld.reassess)
 function Ladder.allowed(rank: number?, flags: any?): (number, string?)
 	local r = math.floor(tonumber(rank) or 0)
 	local f = if type(flags) == "table" then flags else {}
 	if r <= 0 then
 		return 0, "Only awakened Hunters can take a class upgrade."
 	end
-	if r >= 6 or f.reawakened or f.reawakened_public or f.leveler or f.leveler_quiet or f.leveler_told then
+	if r >= 6 or Ladder.reawakened(f) or f.leveler or f.leveler_quiet or f.leveler_told then
 		return 3, nil
+	end
+	if f.reassessed or (f.proved and r >= 4) then
+		return math.clamp(r - 1, 1, 3), nil
 	end
 	if r == 5 then
 		return 2, nil
@@ -365,6 +376,9 @@ function Ladder.problems(): { string }
 	end
 	if select(1, Ladder.allowed(2, { reawakened = true })) ~= 3 then
 		table.insert(out, "allowed: a re-awakened Hunter can reach the Monarch")
+	end
+	if select(1, Ladder.allowed(2, { reassessed = true, reawakened = true })) ~= 1 or select(1, Ladder.allowed(4, { reassessed = true })) ~= 3 or select(1, Ladder.allowed(4, { proved = true })) ~= 3 then
+		table.insert(out, "allowed: who climbed gets one back with each rank, all three at B")
 	end
 	return out
 end

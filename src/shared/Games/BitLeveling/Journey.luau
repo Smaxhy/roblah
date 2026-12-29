@@ -222,7 +222,8 @@ function Journey.measure(sim: any, life: any, jr: any): any
 	ctx.peakRank = jr.c.peakRank
 	ctx.licensed = if life.flags.licensed then 1 else 0
 	ctx.awakened = if life.flags.aw_done or life.flags.licensed or ctx.rank > 0 then 1 else 0
-	ctx.reawakened = if life.flags.reawakened or life.flags.reawakened_public then 1 else 0
+	-- (read a second time: not the ordinary rank-up, Hunter/Ladder.reawakened)
+	ctx.reawakened = if life.flags.reawakened_public or (life.flags.reawakened and not life.flags.reassessed) then 1 else 0
 	ctx.class = (gw and gw.class) or nil
 	if not ctx.class then
 		for _, id in { "fighter", "mage", "assassin", "tanker", "ranger", "healer" } do

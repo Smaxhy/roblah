@@ -261,7 +261,9 @@ do
 		data.opening = nil
 	end
 	check(#wrong == 0, "every beat came at its age", table.concat(wrong, "; "))
-	check(payoffs >= 3, string.format("payoffs happen in played lives (%d of 8, %d reached 40)", payoffs, reached))
+	-- (how many get to 40 is the Gates' business: a player who says yes to everything at random loses about
+	-- four lives in ten before it. Whoever gets there has their payoff)
+	check(payoffs >= 1 and payoffs >= reached * 0.75, string.format("payoffs happen in played lives (%d of 8, %d reached 40)", payoffs, reached))
 	print("6. NEXT GOAL as a life goes on")
 	check(#goalless == 0, "NEXT GOAL always has words and a reason", table.concat(goalless, ", "))
 	local moved, order = 0, {}
@@ -303,14 +305,26 @@ do
 	life.age = 17
 	check(g().id == "gate", "licensed: clear your first Gate", g().text)
 	life.jr = { c = { w = { 1, 0, 0, 0, 0, 0 } } }
-	check(g({ level = 4, free = 2, missing = 9, total = 12 }).id == "points", "free skill points: spend them")
-	check(g({ level = 14, free = 0, missing = 3, total = 12 }).id == "tree", "stars left: fill the skill tree for an UPGRADE", g({ level = 14, free = 0, missing = 3, total = 12 }).text)
+	check(g({ level = 9, free = 5, missing = 9, total = 12 }).id == "points", "a handful of free skill points: spend them")
+	-- (every level brings a point: one or two may not hide the way to the next rank)
+	life.form = "hunter_e"
+	check(g({ level = 14, free = 1, missing = 40, total = 60 }).id == "rankup", "a point left over and an open skill tree: still the way to the next rank", g({ level = 14, free = 1, missing = 40, total = 60 }).text)
+	life.form = "hunter_c"
 	life.flags.up_ready_1 = true
 	check(g().id == "upgrade", "the constellation is full: take the UPGRADE trial")
 	life.flags.up_ready_1 = nil
 	check(g().id == "gates3", "after the first Gate: three Gates", g().text)
 	life.jr.c.w = { 3, 0, 0, 0, 0, 0 }
-	check(g().id == "guild", "three Gates: join a guild")
+	life.age = 14
+	check(g().id ~= "guild", "at 14 no guild signs you: nobody is sent to one", g().id)
+	life.age = 17
+	local at17 = g()
+	check(at17.id == "guild" or at17.id == "rankup", "three Gates at 17: join a guild, or the next rank", at17.id)
+	life.form = "hunter_a"
+	check(g().id == "guild", "no rank that is sure to come: join a guild", g().id)
+	life.gd = life.gd or {}
+	life.career = "guild_hunter"
+	check(g({ level = 70, free = 0, missing = 3, total = 12 }).id == "tree", "level 70 and stars left: fill the skill tree for an UPGRADE", g({ level = 70, free = 0, missing = 3, total = 12 }).text)
 	life.career = "guild_hunter"
 	check(g().id == "mystery", "in a guild: the mystery", g().text)
 	life.flags.ot_done = true

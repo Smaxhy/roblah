@@ -346,6 +346,14 @@ function H.new(opts: any?)
 	STUB.GetServerTimeNow = function()
 		return h.past + h.now()
 	end
+	-- (nothing on this stage changes an attribute behind the effects' back)
+	STUB.GetAttributeChangedSignal = function()
+		return {
+			Connect = function()
+				return { Disconnect = function() end, Connected = true }
+			end,
+		}
+	end
 	STUB.GetPropertyChangedSignal = function(real, key)
 		return { Connect = function(_, f)
 			heard[real] = heard[real] or {}

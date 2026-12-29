@@ -115,7 +115,7 @@ function HunterRanks.npcs(Countries: any?): { any }
 				name ..= " " .. HunterRanks.RANK_LETTERS[math.clamp(i % 6 + 1, 1, 6)]
 			end
 			used[name] = true
-			local level = math.floor((({ 30, 70, 120, 190, 290, 420 })[rank] or 30) * (0.75 + r() * 0.5))
+			local level = math.floor((({ 8, 22, 42, 72, 130, 260 })[rank] or 30) * (0.75 + r() * 0.5))
 			local tier = 0
 			if rank == 6 then
 				tier = if r() < 0.5 then 2 else 1
