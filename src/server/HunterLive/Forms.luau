@@ -207,6 +207,9 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 			return
 		end
 		local U = up()
+		if U and on.lit then
+			pcall(U.move_attrs, player, session) -- (who can't fly without the wings comes down)
+		end
 		if U and next(on.moves) then
 			pcall(U.refresh, player, session)
 			for slot in on.moves do
@@ -321,6 +324,7 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 		ch:SetAttribute("FormUntil", workspace:GetServerTimeNow() + def.time + burst)
 		if tier == 4 then
 			F.arch.begin(player, session, on)
+			pcall(U.move_attrs, player, session) -- (the wings carry them from now on, not from the next look)
 		end
 		local mana = H.mana(player)
 		if mana then

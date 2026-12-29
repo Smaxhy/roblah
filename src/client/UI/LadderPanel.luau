@@ -213,7 +213,7 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 			para(need, "<b>" .. (v.nextMark or "Next") .. " gives you</b>  ·  " .. v.gives, 5, T.text, 13).ZIndex = Z + 4
 		end
 	elseif class then
-		para(body, "Every step is done. There is nothing above a Monarch.", 6, T.good)
+		para(body, if v.arch and v.arch.open then "Every step is done, and the one above them." else "Every step is done.", 6, T.good)
 	end
 
 	-- ── the class's three Monarchs, side by side: what each plays like and what one asks of this life ──
