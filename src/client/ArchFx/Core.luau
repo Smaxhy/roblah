@@ -108,6 +108,42 @@ function Core.new(kit: any, o: any): any
 	end
 	local pile, flush = Piles.new(kit, X)
 	X.pile = pile
+	-- NOTHING STANDS IN THE VIEW: what comes between the camera and the Hunter, or the camera and the one they strike,
+	-- parts like a curtain. (X.step's s.eye and s.look: the camera and your own Hunter; none = nothing is kept free.)
+	local eye: Vector3?, look: Vector3?, prey: Vector3?, preyT = nil, nil, nil, -1
+	local function past1(cf: CFrame, half: Vector3, mid: Vector3, b: Vector3, w0: number, w1: number): number
+		-- how far the piece's box is from the line of sight, against how wide the view has to be there
+		local a = eye :: Vector3
+		local ab = b - a
+		local len2 = ab:Dot(ab)
+		if len2 < 1 then
+			return 1
+		end
+		local at = cf * mid
+		local u, off = 0, 0
+		for _ = 1, 2 do
+			u = clamp((at - a):Dot(ab) / len2, 0, 1)
+			local l = cf:PointToObjectSpace(a + ab * u) - mid
+			local e = V(clamp(l.X, -half.X, half.X), clamp(l.Y, -half.Y, half.Y), clamp(l.Z, -half.Z, half.Z))
+			off = (l - e).Magnitude
+			at = cf * (e + mid)
+		end
+		local want = w0 + (w1 - w0) * u
+		return clamp((off - want * 0.35) / (want * 0.65), 0, 1)
+	end
+	function X.keep(cf: CFrame, half: Vector3, mid: Vector3): number
+		if not eye or max(half.X, half.Y, half.Z) < 0.9 then
+			return 1
+		end
+		local k = if look then past1(cf, half, mid, look, 2.4, 4.2) else 1
+		if prey and k > 0.03 then
+			-- (what strikes the foe may be seen on them: only the way there is kept free)
+			local far = (cf.Position - eye).Magnitude / max(1, (prey - eye).Magnitude)
+			local g = past1(cf, half, mid, prey, 2.4, 6.5)
+			k = min(k, g + (1 - g) * 0.7 * F.span(0.86, 1.02, far))
+		end
+		return k
+	end
 	Wings.new(X)
 	local body = V(0, 0, 0)
 	function X.bodyAt(): Vector3
@@ -125,6 +161,12 @@ function Core.new(kit: any, o: any): any
 		end
 		ids += 1
 		q.id = q.id or ids
+		if q.to and q.at and ev ~= "quill" then
+			-- (the foe is where it lands; a wave runs through them: half its way)
+			local far = q.to - q.at
+			prey = (if ev == "wave" or ev == "keys" then q.at + far * 0.5 else q.to) + V(0, 6, 0)
+			preyT = X.t + (q.time or 1) + (q.hold or 0) + 0.6
+		end
 		table.insert(acts, { f = f, q = q, at = X.t, ev = ev })
 		if #acts > (if low then 26 else 44) then
 			table.remove(acts, 1) -- (never more than one can look at)
@@ -169,6 +211,12 @@ function Core.new(kit: any, o: any): any
 		local t = X.t + dt
 		X.t = t
 		X.back, body = s.back or X.back, s.body or body
+		X.eye = s.eye or X.eye
+		-- (their coming closes round them, and is meant to)
+		eye, look = if X.find("come") then nil else s.eye, s.look
+		if t > preyT then
+			prey = nil
+		end
 		-- standing they hang half open; running they are swept back; in the air they fly
 		local air, go = s.air == true, clamp(((s.speed or 0) - 3) / 16, 0, 1)
 		local w: any

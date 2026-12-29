@@ -508,6 +508,10 @@ function Lands.new(X: any)
 				local s = j / NV
 				-- deep at the foot, clear in the crest, foam on the lip
 				local c = F.ramp({ rgb(6, 48, 78), rgb(10, 80, 112), rgb(26, 132, 150), rgb(120, 214, 214), rgb(250, 255, 255), rgb(222, 248, 246), rgb(40, 158, 162), rgb(8, 86, 112), rgb(4, 44, 74) }, s)
+				-- (the falling lip is water too, torn white in streaks: never one white sheet)
+				if s > 0.44 and s < 0.76 then
+					c = F.mix(c, rgb(58, 168, 180), clamp(0.42 + 0.75 * noise(i * 0.83, s * 1.3, 9) + 0.4 * hs(i, 21), 0, 0.92) * F.bump(0.44, 0.54, 0.66, 0.76, s))
+				end
 				-- (streaks where the water is drawn up)
 				c = F.times(c, 0.84 + 0.42 * noise(i * 1.7, j * 0.22, 4) + 0.12 * h(i, 3))
 				table.insert(sheet.v, V(0, 0, 0))
@@ -529,7 +533,7 @@ function Lands.new(X: any)
 	-- (across the wave: x forward to the Hunter, y up, in heights; first a hump, then a breaker)
 	local HUMP = { { -2.1, 0 }, { -1.35, 0.16 }, { -0.72, 0.52 }, { -0.28, 0.86 }, { 0, 1 }, { 0.24, 0.86 }, { 0.56, 0.5 }, { 1.0, 0.15 }, { 1.55, 0 } }
 	local BREAK = { { -1.9, 0 }, { -1.15, 0.2 }, { -0.6, 0.62 }, { -0.16, 0.96 }, { 0.36, 1.04 }, { 0.82, 0.72 }, { 0.3, 0.74 }, { -0.02, 0.3 }, { 0.75, 0 } }
-	local FALL = { { -1.6, 0 }, { -1.0, 0.2 }, { -0.5, 0.5 }, { 0, 0.7 }, { 0.7, 0.66 }, { 1.36, 0.06 }, { 0.8, 0.3 }, { 0.62, 0.16 }, { 1.7, 0 } }
+	local FALL = { { -1.6, 0 }, { -1.0, 0.2 }, { -0.5, 0.5 }, { 0, 0.68 }, { 0.62, 0.66 }, { 1.12, 0.44 }, { 1.4, 0.05 }, { 0.8, 0.12 }, { 1.7, 0 } }
 	local function along(list: any, s: number): (number, number)
 		local x = s * (#list - 1)
 		local i = clamp(floor(x), 0, #list - 2)

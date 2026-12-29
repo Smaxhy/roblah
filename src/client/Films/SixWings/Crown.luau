@@ -207,7 +207,13 @@ function Crown.new(X: any)
 					local e0 = (streamAt(k, min(1, u0 + 0.01), t) - p0) / 0.01 * (u1 - u0) / 3
 					local e1 = (p1 - streamAt(k, max(0, u1 - 0.01), t)) / 0.01 * (u1 - u0) / 3
 					local w0, w1 = 0.6 + 6 * sin(clamp((u0 - tail) / max(0.01, head - tail), 0, 1) * pi) ^ 0.6 * (1 - 0.6 * u0), 0.6 + 6 * sin(clamp((u1 - tail) / max(0.01, head - tail), 0, 1) * pi) ^ 0.6 * (1 - 0.6 * u1)
-					band[used]:set(p0, p1, e0, e1, w0, w1, F.mix(DUST[kind], GLOW[kind], 0.6), 0.78)
+					-- (where it passes the lens it thins out: a band that near is a sheet over the whole picture)
+					local near = math.huge
+					for q = 0, 4 do
+						near = min(near, (streamAt(k, F.lerp(u0, u1, q / 4), t) - X.eye).Magnitude)
+					end
+					local seen = F.span(9, 24, near)
+					band[used]:set(p0, p1, e0, e1, w0 * (0.3 + 0.7 * seen), w1 * (0.3 + 0.7 * seen), F.mix(DUST[kind], GLOW[kind], 0.6), 1 - 0.22 * seen)
 				end
 			end
 			local u = clamp((t - t0) / TIME, 0, 0.97)

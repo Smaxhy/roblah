@@ -36,22 +36,22 @@ function Acts.new(X: any): any
 	local foam = X.pile({ mesh = "billow1", n = 360, mat = "Snow", cast = false })
 	local smoke = X.pile({ mesh = "billow1", n = 130, mat = "Slate", cast = false })
 	local splint = X.pile({ mesh = "shard", n = 170, mat = "Glass", color = rgb(206, 238, 255), clear = 0.06, shine = 0.4, cast = false })
-	local spear = X.pile({ mesh = "spear", n = 110, mat = "Ice", color = rgb(176, 220, 246), shine = 0.4 })
+	local spear = X.pile({ mesh = "spear", firm = true, n = 110, mat = "Ice", color = rgb(176, 220, 246), shine = 0.4 })
 	local jet = X.pile({ mesh = "ripple", n = 80, mat = "Glass", color = rgb(110, 206, 226), clear = 0.12, cast = false })
-	local column = X.pile({ mesh = "column", n = 170, mat = "Basalt", color = STONE[1] })
-	local rock = X.pile({ mesh = "rock1", n = 30, mat = "Slate", color = rgb(74, 69, 86) })
-	local vein = X.pile({ mesh = "rockVein1", n = 30, mat = "Neon", color = GLOW.stone, cast = false })
+	local column = X.pile({ mesh = "column", firm = true, n = 170, mat = "Basalt", color = STONE[1] })
+	local rock = X.pile({ mesh = "rock1", firm = true, n = 30, mat = "Slate", color = rgb(74, 69, 86) })
+	local vein = X.pile({ mesh = "rockVein1", firm = true, n = 30, mat = "Neon", color = GLOW.stone, cast = false })
 	local rubble = X.pile({ mesh = "pebble", n = 130, mat = "Slate", color = rgb(92, 86, 106), cast = false })
-	local cone = X.pile({ mesh = "cone", n = 3, mat = "Basalt", color = rgb(98, 78, 78), fixed = true })
-	local lava = X.pile({ mesh = "coneLava", n = 3, mat = "Neon", color = rgb(255, 122, 28), cast = false, fixed = true })
+	local cone = X.pile({ mesh = "cone", firm = true, n = 3, mat = "Basalt", color = rgb(98, 78, 78), fixed = true })
+	local lava = X.pile({ mesh = "coneLava", firm = true, n = 3, mat = "Neon", color = rgb(255, 122, 28), cast = false, fixed = true })
 	local head = X.pile({ mesh = "drop", n = 40, mat = "Neon", cast = false })
 	local flames = X.pile({ mesh = "flame", n = 230, mat = "Neon", cast = false })
 	local petal = X.pile({ mesh = "petal", n = 390, mat = "SmoothPlastic", cast = false })
-	local trunk = X.pile({ mesh = "trunk", n = 4, mat = "Wood", color = rgb(92, 62, 52), fixed = true })
-	local limb = X.pile({ mesh = "limb", n = 20, mat = "Wood", color = rgb(92, 62, 52), fixed = true })
+	local trunk = X.pile({ mesh = "trunk", firm = true, n = 4, mat = "Wood", color = rgb(92, 62, 52), fixed = true })
+	local limb = X.pile({ mesh = "limb", firm = true, n = 20, mat = "Wood", color = rgb(92, 62, 52), fixed = true })
 	local bloom = X.pile({ mesh = "blossom", n = 110, mat = "SmoothPlastic", color = PINK[2], cast = false })
-	local tuft = X.pile({ mesh = "tuft", n = 70, mat = "Grass", color = rgb(98, 168, 62), cast = false })
-	local hoop = X.pile({ mesh = "hoop", n = 70, mat = "Neon", cast = false, fixed = true })
+	local tuft = X.pile({ mesh = "tuft", free = true, n = 70, mat = "Grass", color = rgb(98, 168, 62), cast = false })
+	local hoop = X.pile({ mesh = "hoop", free = true, n = 70, mat = "Neon", cast = false, fixed = true })
 	local puff = X.pile({ mesh = "billow1", n = 130, mat = "SmoothPlastic", cast = false })
 	-- (the ground of the six lands)
 	local soil = {}
@@ -59,7 +59,7 @@ function Acts.new(X: any): any
 		sand = { mat = "Sand", c = rgb(226, 178, 108) }, water = { mat = "Glass", c = rgb(26, 118, 150), clear = 0.12 }, ice = { mat = "Snow", c = rgb(214, 232, 248) },
 		fire = { mat = "Basalt", c = rgb(56, 40, 40) }, leaf = { mat = "Grass", c = rgb(84, 146, 58) }, stone = { mat = "Slate", c = rgb(82, 77, 96) },
 	} do
-		soil[kind] = X.pile({ mesh = "dune", n = 15, mat = d.mat, color = d.c, clear = d.clear or 0, cast = false, fixed = true })
+		soil[kind] = X.pile({ mesh = "dune", free = true, n = 15, mat = d.mat, color = d.c, clear = d.clear or 0, cast = false, fixed = true })
 	end
 	X.hoop, X.flames, X.petal, X.splint, X.puff = hoop, flames, petal, splint, puff
 

@@ -25,6 +25,21 @@ return function(Core: any, F: any, V: any, CF: any, rgb: any): any
 		lands = { cam = { 0, 34, 62, 0, 4, -20 }, { 0, "break", { at = V.zero, R = 71, time = 4.1, turn = pi }, "lands" }, { 4.1, "beat", { at = V.zero, R = 82 } } },
 		volley = { {} },
 	}
+	-- (the same with a boss right in front of you, as in a fight: NAME .. "near")
+	for _, n in { "sand", "stone", "ice", "water", "fire", "leaf" } do
+		local s: any = { near = true }
+		for i, e in SHOW[n] do
+			local q = table.clone(e[3])
+			if q.at == AT then
+				q.at = V.new(0, 0, -11)
+			end
+			if q.to == AT then
+				q.to = V.new(0, 0, -11)
+			end
+			s[i] = { e[1], e[2], q, e[4] }
+		end
+		SHOW[n .. "near"] = s
+	end
 	for k = 1, 10 do
 		local w = k * 2.4
 		table.insert(SHOW.fire, { 0.4 + 0.3 * k, "meteor", { at = AT, R0 = 18, to = AT + V.new(cos(w), 0, sin(w)) * (12 + 14 * (k % 3) / 2), time = 0.5 } })
@@ -65,7 +80,13 @@ return function(Core: any, F: any, V: any, CF: any, rgb: any): any
 				for i = 1, 24 do
 					wall:set(i, CF.new((i - 12.5) * 16, 14, -128), V.new(10, 30, 8))
 				end
-				for i = 1, 6 do
+				if show.near then
+					foe:set(1, CF.new(0, 7, -11), V.new(5, 7, 4))
+					foe:set(2, CF.new(0, 12, -11), V.new(3, 3, 3))
+					foe:set(3, CF.new(-1.6, 1.8, -11), V.new(1.8, 3.6, 2))
+					foe:set(4, CF.new(1.6, 1.8, -11), V.new(1.8, 3.6, 2))
+				end
+				for i = if show.near then 7 else 1, 6 do
 					local x = (i - 3.5) * 5
 					foe:set(i * 2 - 1, CF.new(x, 2.5, -34 - 5 * (i % 2)), V.new(3, 5, 2))
 					foe:set(i * 2, CF.new(x, 5.8, -34 - 5 * (i % 2)), V.new(1.6, 1.6, 1.6))
@@ -103,8 +124,8 @@ return function(Core: any, F: any, V: any, CF: any, rgb: any): any
 					end
 				end
 				local torso = root * CF.new(0, 0.35, 0.55)
-				X.step(dt, { back = torso, body = root.Position, speed = show.speed or 0, air = show.air or (show.rise and y > 3), lit = show.lit or "110000" })
-				local c = show.cam or { 0, 9.5 + y * 0.8, 20 + z, 0, 4 + y * 0.8, -14 + z }
+				local c = show.cam or (if show.near then { 2.2, 7, 16, 1, 4.6, -10 } else { 0, 9.5 + y * 0.8, 20 + z, 0, 4 + y * 0.8, -14 + z })
+				X.step(dt, { eye = V.new(c[1], c[2], c[3]), look = root.Position + V.new(0, 1, 0), back = torso, body = root.Position, speed = show.speed or 0, air = show.air or (show.rise and y > 3), lit = show.lit or "110000" })
 				kit:cam(CF.lookAt(V.new(c[1], c[2], c[3]), V.new(c[4], c[5], c[6])), 70)
 				local _ = t0
 			end, X = X }

@@ -40,6 +40,7 @@ Sound.OF = {
 		hush = { { "wind.suck", 0.5, 0.75 } },
 		breath = { { "void.suck", 0.6, 0.8 }, { "earth.rumble", 0.4, 0.7 } },
 		erupt = { { "ab.boom.big", 1, 0.5 }, { "fire.explode", 1, 0.6 }, { "ab.bassdrop", 1, 0.8 }, { "earth.quake", 1, 0.7, 0.15 } },
+		bolt = { { "bolt.hit", 0.6, 0.85 }, { "thunder", 0.7, 0.8, 0.12 } },
 		rock = { { "fire.whoosh", 0.8, 0.8 }, { "water.boom", 0.8, 0.95, 0.3 } },
 		fall = { { "ab.slam", 1, 0.65 }, { "earth.quake", 1, 0.75 }, { "fire.whoosh", 0.9, 0.65 } },
 		fist = { { "ab.nova", 1, 0.8 }, { "ab.bassdrop", 0.9, 1.1 } },
