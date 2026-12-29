@@ -873,6 +873,33 @@ function Fire.new(X: any)
 		end
 	end
 
+	-- its toes: before the wave stands over them, the lava has run ahead as far as their rock. Gone cold it is the
+	-- shore they stand on
+	local toeN = many(86)
+	local function toes(t: number)
+		if t < 12.14 then
+			return
+		end
+		for i = 1, toeN do
+			local s = (i - 0.5) / toeN -- (0 at the Hunter's rock, 1 under the wave)
+			local k = hs(i, 41)
+			local p = V(1.5 + 9 * s + k * (7 + 27 * s ^ 1.2), -0.95 + 0.7 * s, F.lerp(-6.5, -50, s) + 2.4 * hs(i, 42) + 3 * k * k)
+			local grown = E.io((t - 12.14 - 0.24 * (1 - s) - 0.05 * h(i, 43)) / 0.13)
+			if grown > 0.01 then
+				local z = 5.2 + 7 * s + 3.4 * h(i, 44)
+				local size = V(z * 1.25, z * (0.3 + 0.14 * h(i, 45)) * (1 - 0.4 * k * k) * (0.3 + 0.7 * grown), z * (1.1 + 0.5 * h(i, 46)) * grown)
+				local cf = CF(p) * CFrame.Angles(0, 0.5 * hs(i, 47), 0)
+				local cool = clamp((t - X.cold(p)) / 0.12, 0, 1)
+				if cool < 1 then
+					lump.add(cf, size * (1 - 0.06 * cool), F.ramp(HOT, clamp(0.34 + 0.4 * h(i, 48) - 0.2 * (1 - grown), 0, 1)), 0)
+				end
+				if cool > 0 then
+					cold.add(cf, size * (0.94 + 0.06 * cool), F.mix(rgb(176, 176, 190), rgb(238, 238, 252), h(i, 49)), 0)
+				end
+			end
+		end
+	end
+
 	local lamps = { kit:light(), kit:light() }
 	function X.fire(t: number)
 		lightning(t)
@@ -886,6 +913,7 @@ function Fire.new(X: any)
 		meteors(t)
 		breach(t)
 		wave(t)
+		toes(t)
 		-- the light of it on the Hunter
 		local k = F.bump(8.5, 8.55, 12.5, 12.75, t) * (0.8 + 0.12 * sin(t * 17) + 0.08 * sin(t * 31)) + 2.2 * F.hit(t - 8.5, 0.2)
 		if k > 0.02 and t < 13 then
