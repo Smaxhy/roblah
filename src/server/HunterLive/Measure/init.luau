@@ -34,6 +34,8 @@ function Measure.install(X: any): any
 	for id, file in { twins = "Twins", crown = "Crown", gatewright = "Gatewright", finish = "End" } do
 		own[id] = require(script:WaitForChild(file)).install(X, Kit)
 	end
+	-- (one that is nobody's story: the Night Carnival's host, met in its last show)
+	own.guest = require(script.Parent:WaitForChild("CarnivalGuest")).install(X)
 	local rules = require(script:WaitForChild("Rules")).install(X, Kit)
 	M.own, M.rules = own, rules
 	M.halls = require(script:WaitForChild("Halls")).install(X)

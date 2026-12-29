@@ -28,6 +28,8 @@ Book.ROWS = {
 	tb_eclipse = { own = { rule = "lit", say = "A ring of daylight is left. Fight from inside it." }, move = "clock_hands", last = "last_wheel" },
 	tb_upturned = { own = { rule = "turns", say = "It is only solid when it glows. Strike then." }, move = "quarters", last = "last_curtain" },
 	tb_lichtower = { own = { rule = "break", say = "Two wards keep it alive. Break them!", kind = "eye_totem", n = 2, name = "wards" }, move = "wrong_square", last = "last_grave" },
+	tb_carnival = { own = { rule = "after", say = "It hangs open after each blow. Strike then." }, move = "four_beats", last = "last_curtain", a = true },
+	last_guest = { own = { rule = "still", say = "It likes a quiet house. Stand still, then strike." }, move = "wrong_square", last = "last_curtain" }, -- (in its own house it has a fight of its own: CarnivalGuest)
 	tb_library = { own = { rule = "string", say = "Read to the end: only the last blow of a string counts." }, move = "pages", last = "last_curtain", a = true },
 	tb_stormpeak = { own = { rule = "after", say = "It comes low when it strikes. Hit it right after." }, move = "walking_bolts", last = "last_storm", a = true },
 	tb_drowned = { own = { rule = "break", say = "Two arms guard it. Cut them down!", kind = "gulper", n = 2, name = "arms" }, move = "four_arms", last = "last_flood", a = true },

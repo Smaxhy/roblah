@@ -306,6 +306,9 @@ local THEMES: { [string]: any } = {
 	papergarden = D(rgb(104, 96, 98), rgb(188, 160, 140), 0.15, rgb(255, 250, 240), 0.08, 0.14),
 	-- what closed and never went home
 	funfair = D(rgb(114, 100, 132), rgb(92, 58, 112), 0.15, rgb(255, 248, 238), 0.11, 0.14, { exposure = 0.24, lamp = 0.8, lampRange = 48 }),
+	-- (the Night Carnival: a plum night, warm bulbs; the last show darker still, and redder)
+	carnival = D(rgb(116, 100, 138), rgb(78, 52, 112), 0.15, rgb(255, 246, 236), 0.11, 0.14, { exposure = 0.25, lamp = 0.82, lampRange = 48 }),
+	lastshow = D(rgb(116, 94, 124), rgb(86, 40, 74), 0.15, rgb(255, 244, 234), 0.11, 0.14, { exposure = 0.25, lamp = 0.82, lampRange = 50 }),
 	nightschool = D(rgb(103, 114, 118), rgb(66, 84, 84), 0.15, rgb(252, 251, 244), 0.11, 0.1, { exposure = 0.24, lamp = 0.8, lampRange = 48 }),
 	wreck = D(rgb(104, 110, 116), rgb(40, 84, 84), 0.18, rgb(255, 249, 240), 0.11, 0.12, { exposure = 0.24, lamp = 0.8, lampRange = 46 }),
 	opera = D(rgb(119, 100, 112), rgb(92, 40, 48), 0.15, rgb(255, 248, 240), 0.11, 0.13, { exposure = 0.24, lamp = 0.8, lampRange = 48 }),

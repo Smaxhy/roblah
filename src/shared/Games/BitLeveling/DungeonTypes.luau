@@ -836,6 +836,18 @@ for i, t in list do
 end
 DungeonTypes.RANK_LETTER = RANK_LETTER
 
+-- (somebody else at each rank: the row itself reads as the first of them)
+for _, t in list do
+	local tb = t.boss
+	if tb and tb.by then
+		for k, v in tb.by[(t.ranks or {})[1]] or {} do
+			if tb[k] == nil then
+				tb[k] = v
+			end
+		end
+	end
+end
+
 -- a type's own generated boss at a rank (Bosses.luau makes one for every rank the type opens at
 -- that no boss of the original fifteen already covers)
 function DungeonTypes.bossId(id: string, rank: number): string
@@ -852,6 +864,12 @@ function DungeonTypes.ownBossRanks(t: any): { number }
 		end
 	end
 	return out
+end
+
+-- what a type's own boss is at a rank (boss.by[rank]: a place whose boss is somebody else at each)
+function DungeonTypes.ownBoss(t: any, rank: number?): any
+	local tb = t and t.boss
+	return tb and ((tb.by and rank and tb.by[rank]) or tb)
 end
 
 -- the boss of a type's Gate at a rank: an original boss that lives there, the type's own, or

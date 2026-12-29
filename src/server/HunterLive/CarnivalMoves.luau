@@ -20,6 +20,7 @@ local Moves = {}
 local M: any = nil -- MonsterAI
 local T: any = nil -- its tools
 Moves.n = 0 -- (every cast has a number of its own: its mark on the clients goes by it)
+Moves.list = Attacks.LIST
 Moves.landed = {} :: { [string]: number } -- (how often each has landed: tests)
 
 local function v3(v: Vector3): { number }

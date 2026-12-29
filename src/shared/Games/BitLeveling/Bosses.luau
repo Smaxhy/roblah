@@ -578,7 +578,7 @@ local TEMPER = { "brute", "cunning", "quick" }
 for i, t in Types.list do
 	if t.mid and not MID[t.id] then
 		local place = string.gsub(t.name, "^The ", "the ")
-		MID[t.id] = { t.mid.name, t.mid.title, t.mid.monster, TEMPER[i % 3 + 1], string.format("Brought down by %s in %s", t.mid.name, place) }
+		MID[t.id] = { t.mid.name, t.mid.title, t.mid.monster, TEMPER[i % 3 + 1], string.format("Brought down by %s in %s", t.mid.name, place), t.mid.scale }
 	end
 end
 
@@ -596,9 +596,9 @@ local TB = {
 	{ hp = 1050, coins = 4, base = 55, coinPower = 11, p1 = 44, p2 = 25, pb = 6, pp = 6 },
 }
 for i, t in Types.list do
-	local tb = t.boss
-	if tb then
+	if t.boss then
 		for _, r in Types.ownBossRanks(t) do
+			local tb = Types.ownBoss(t, r)
 			local n = TB[r]
 			local m1, m2 = tb.moves[1], tb.moves[2]
 			local phases = { { at = 0.4, line = tb.phase, base = n.pb, power = n.pp } }
@@ -625,7 +625,7 @@ end
 
 for theme, m in MID do
 	BOSSES["mid_" .. theme] = {
-		name = m[1], title = m[2], kind = "midboss", enemy = "gate_b", monster = m[3], scale = 1.55,
+		name = m[1], title = m[2], kind = "midboss", enemy = "gate_b", monster = m[3], scale = m[6] or 1.55,
 		hp = math.floor(BOSS_HP[4] * 0.6), coins = 3, base = 17, coinPower = 6, temper = m[4],
 		cause = m[5],
 		moves = {
@@ -645,6 +645,12 @@ for id, def in require(script.Parent:WaitForChild("Bosses_Trials")) do
 end
 -- the world's story: the arcs', the disasters' abroad and the city's Breaks' bosses (Bosses_World.luau)
 for id, def in require(script.Parent:WaitForChild("Bosses_World")) do
+	if BOSSES[id] == nil then
+		BOSSES[id] = def
+	end
+end
+-- the Night Carnival's host (Bosses_Carnival.luau)
+for id, def in require(script.Parent:WaitForChild("Bosses_Carnival")) do
 	if BOSSES[id] == nil then
 		BOSSES[id] = def
 	end

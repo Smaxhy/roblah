@@ -140,7 +140,13 @@ do
 			if t.mid then
 				text ..= string.format(" Half way in, %s: %s.", t.mid.name, lowerFirst(t.mid.title))
 			end
-			if t.boss then
+			if t.boss and t.boss.by then
+				local who = {}
+				for _, r in Types.ownBossRanks(t) do
+					table.insert(who, string.format("%s (%s)", Types.ownBoss(t, r).name, LETTERS[r]))
+				end
+				text ..= string.format(" At the end, somebody else at every rank: %s.", table.concat(who, ", "))
+			elseif t.boss then
 				text ..= string.format(" At the end, %s: %s.", t.boss.name, lowerFirst(t.boss.title))
 			end
 			if t.red then

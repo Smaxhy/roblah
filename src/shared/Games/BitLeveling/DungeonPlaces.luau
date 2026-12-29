@@ -99,6 +99,64 @@ return function(mv: (string, string, string, string?) -> any): { any }
 			gate = { swirl = { 230, 80, 90 }, rim = { 255, 224, 140 }, hint = "sparks" },
 		},
 		{
+			-- (its halls come in the show's own order: server/HunterLive/Themes/carnival; its boss is somebody else at each rank)
+			id = "carnival", name = "The Night Carnival", kind = "a carnival that only opens at night", like = "toybox",
+			lore = "It comes to town after dark and it never says when it leaves. The tickets have a time on them, and the time is always five minutes ago. Everything in here used to be part of the show: the coats, the horses, the wheel, the candles. All of it wants you to stay for one more act.",
+			ranks = { 1, 2, 3, 4, 5, 6 }, rarity = 0.95, places = { park = 2.4, plaza = 1.8, coast = 1.6 },
+			families = { "carnival" }, foes = "tickets with teeth, lamps on skates, a dressmaker's empty coats and the wheel that came loose",
+			layouts = { "linear", "branch", "loop" }, hazard = "Hot wax",
+			mid = { name = "Tollbelly, Keeper of Coats", title = "What you leave here, it keeps", monster = "tollbelly", scale = 1 },
+			-- (A: the choir's; S: both, one after the other)
+			mids = { [5] = { "mid_lastshow" }, [6] = { "mid_carnival", "mid_lastshow" } },
+			boss = {
+				by = {
+					{
+						name = "The Big Ticket", title = "It lets one in and keeps one", kind = "stubbit", tall = 9, cause = "Bitten by a ticket at a night carnival",
+						moves = { mv("hop", "Three Hops", "hops once, hops twice, and comes down where you are going", "tremor"), mv("punch", "Punched", "snaps shut and spits out a row of holes", "bleed") },
+						phase = "The Big Ticket tears off its own stub. Now there is no way back out.", start = "*click. click. CLICK.*", hurt = "*a torn, papery squeak*",
+					},
+					{
+						name = "Old Grin", title = "The best ride here, for as long as it lasts", kind = "ratchet", tall = 10, cause = "Taken for a ride by a wooden crocodile",
+						moves = { mv("snap", "Mind the Boards", "goes under the floor, and the floor goes up", "bleed"), mv("roll", "Once Round", "swings its whole tail round, boards and all", "tremor") },
+						phase = "Something inside Old Grin slips a tooth. It does not stop winding.", start = "*tick, tick, tick, and a very wide smile*", hurt = "*a spring, letting go*",
+					},
+					{
+						name = "The Bandmaster", title = "You march when he plays", kind = "drub", tall = 14, cause = "Marched out of step by a drum",
+						moves = { mv("beat", "Left, Right", "beats his own chest, and the floor jumps on the beat", "tremor"), mv("roll", "Drum Roll", "rolls faster and faster, and then stops", "stun") },
+						phase = "The Bandmaster turns the page. This one is played much louder.", start = "*boom. boom. Fall in.*", hurt = "*a cracked skin, still in time*",
+					},
+					{
+						name = "The Lead Hart", title = "First horse on the wheel, and the first one off it", kind = "giltstride", tall = 16, cause = "Run down by a carousel hart",
+						moves = { mv("gallop", "Off the Track", "runs the ring it ran for a hundred years, with you in it", "tremor"), mv("pole", "The Old Pole", "throws its head, and the pole comes round with it", "bleed") },
+						phase = "The Lead Hart pulls the last of its pole out of the floor.", start = "*music, a little too fast*", hurt = "*gold paint, flaking*",
+					},
+					{
+						name = "The Sky Wheel", title = "It rolled away from the fair and it never fell over", kind = "sundial", tall = 18, cause = "Rolled flat by a sky wheel",
+						moves = { mv("roll", "Off Its Axle", "comes straight across the floor and does not turn", "tremor"), mv("lamps", "All the Lamps", "lights every lamp it has left, one after another", "burn") },
+						phase = "The Sky Wheel finds its old speed. The lamps come on.", start = "*iron, turning over in its sleep*", hurt = "*a spoke, ringing*",
+					},
+					{
+						name = "The Big Top", title = "You have been inside it since you bought the ticket", kind = "pavilion", tall = 23, cause = "Folded up inside a walking tent",
+						moves = { mv("peg", "Tent Pegs", "drives its legs into the floor all round you", "stun"), mv("fold", "Strike the Tent", "folds itself flat with everybody inside", "tremor") },
+						phase = "The Big Top lifts its skirts. There is a face up there, and it is awake.", start = "*canvas, breathing in*", hurt = "*a rip, and a small cold laugh*",
+					},
+				},
+			},
+			gate = { swirl = { 148, 76, 172 }, rim = { 255, 202, 112 }, hint = "sparks" },
+		},
+		{
+			-- (the same place on the rare night its host sits down to watch: Themes/lastshow)
+			id = "lastshow", name = "The Night Carnival: The Last Show", kind = "a carnival on its very last night", like = "toybox",
+			lore = "One night the lamps are lower and every seat is taken. The slips on the floor all say the same thing: a quiet house lets the guest go. In the last tent there is one empty chair, and it is not for you.",
+			ranks = { 6 }, rarity = 0.22, places = { park = 2.4, plaza = 1.8, coast = 1.6 },
+			families = { "carnival" }, foes = "everything the carnival has, and the one it was put on for",
+			layouts = { "linear" }, hazard = "Hot wax",
+			mid = { name = "Votive, the Mute Choir", title = "It sings with what it took", monster = "votive", scale = 1 },
+			mids = { [6] = { "mid_carnival", "mid_lastshow" } },
+			bosses = { [6] = "last_guest" },
+			gate = { swirl = { 186, 44, 70 }, rim = { 255, 220, 160 }, hint = "stars" },
+		},
+		{
 			id = "nightschool", name = "The Night School", kind = "a school whose last bell never rang", like = "manor",
 			lore = "Corridors of lockers, one sum on every board, a clock that says ten to three. The last bell never rang, so nobody was ever allowed to go home. Some of them are still sitting up straight.",
 			ranks = { 1, 2, 3 }, rarity = 0.95, places = { residential = 2.6, station = 1.4, plaza = 1.3 },
