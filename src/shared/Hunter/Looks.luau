@@ -1553,7 +1553,7 @@ Looks.TABS = {
 	{ id = "hair", name = "Hair", fields = { "hair", "hairDye", "hairTint", "hairDye2", "headwear" } },
 	{ id = "clothes", name = "Outfit", fields = { "top", "topColor", "trim", "bottom", "bottomColor", "shoes", "gloves" } },
 	{ id = "gear", name = "Gear by Class", fields = { "gear", "armor", "armorColor", "back", "backColor", "weapon", "presence", "aura" } },
-	{ id = "colors", name = "Colours", fields = { "topColor", "trim", "bottomColor", "armorColor", "backColor", "hairDye" } },
+	{ id = "colors", name = "Colors", fields = { "topColor", "trim", "bottomColor", "armorColor", "backColor", "hairDye" } },
 	{ id = "accessories", name = "Accessories", accessories = true, fields = {} },
 }
 Looks.LABELS = {
