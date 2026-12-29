@@ -1,9 +1,8 @@
 """THE MONARCHS' FORMS, nine to eighteen (mk_fam_forms.py has the body, the parts and the six classes)."""
 from mk_core import *  # noqa: F401,F403
 from mk_core import A
-from mk_kinds import design
 from mk_fam_forms import *  # noqa: F401,F403
-from mk_fam_forms import sn, cs, two
+from mk_fam_forms import design, sn, cs, two
 from mk_fam_forms2 import zig, chain, legs
 
 

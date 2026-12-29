@@ -2465,16 +2465,64 @@
 "blocks": 31,
 "joints": 12
 },
+"form_anvil": {
+"tris": 4469,
+"meshes": 23,
+"blocks": 28,
+"joints": 7
+},
 "form_assassin": {
 "tris": 3850,
 "meshes": 26,
 "blocks": 31,
 "joints": 11
 },
+"form_bastion": {
+"tris": 4723,
+"meshes": 27,
+"blocks": 29,
+"joints": 8
+},
+"form_bloom": {
+"tris": 11021,
+"meshes": 27,
+"blocks": 35,
+"joints": 11
+},
+"form_choir": {
+"tris": 14757,
+"meshes": 34,
+"blocks": 34,
+"joints": 12
+},
+"form_codex": {
+"tris": 8393,
+"meshes": 39,
+"blocks": 32,
+"joints": 12
+},
+"form_dawn": {
+"tris": 9000,
+"meshes": 29,
+"blocks": 39,
+"joints": 12
+},
+"form_edges": {
+"tris": 6906,
+"meshes": 36,
+"blocks": 32,
+"joints": 12
+},
 "form_fighter": {
 "tris": 3471,
 "meshes": 20,
 "blocks": 29,
+"joints": 9
+},
+"form_furnace": {
+"tris": 7488,
+"meshes": 24,
+"blocks": 31,
 "joints": 9
 },
 "form_healer": {
@@ -2483,11 +2531,29 @@
 "blocks": 32,
 "joints": 12
 },
+"form_horizon": {
+"tris": 7824,
+"meshes": 39,
+"blocks": 38,
+"joints": 12
+},
+"form_host": {
+"tris": 6217,
+"meshes": 36,
+"blocks": 32,
+"joints": 11
+},
 "form_mage": {
 "tris": 4917,
 "meshes": 24,
 "blocks": 29,
 "joints": 10
+},
+"form_mountain": {
+"tris": 2774,
+"meshes": 19,
+"blocks": 28,
+"joints": 7
 },
 "form_ranger": {
 "tris": 4242,
@@ -2495,11 +2561,53 @@
 "blocks": 31,
 "joints": 11
 },
+"form_sky": {
+"tris": 7686,
+"meshes": 27,
+"blocks": 34,
+"joints": 11
+},
+"form_storm": {
+"tris": 6355,
+"meshes": 33,
+"blocks": 35,
+"joints": 12
+},
 "form_tanker": {
 "tris": 3700,
 "meshes": 21,
 "blocks": 29,
 "joints": 7
+},
+"form_tide": {
+"tris": 7289,
+"meshes": 26,
+"blocks": 31,
+"joints": 11
+},
+"form_veil": {
+"tris": 4996,
+"meshes": 29,
+"blocks": 32,
+"joints": 12
+},
+"form_venoms": {
+"tris": 5777,
+"meshes": 34,
+"blocks": 33,
+"joints": 11
+},
+"form_wilds": {
+"tris": 4898,
+"meshes": 20,
+"blocks": 31,
+"joints": 9
+},
+"form_winter": {
+"tris": 5250,
+"meshes": 26,
+"blocks": 29,
+"joints": 11
 },
 "frost_bear": {
 "tris": 4492,

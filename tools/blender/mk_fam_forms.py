@@ -9,8 +9,32 @@ from math import cos, pi, radians, sin
 
 from mk_core import *  # noqa: F401,F403
 from mk_core import A, G, _loft, _section
-from mk_kinds import design, new
 import mk_kinds as mk
+from mk_kinds import new
+
+# (the pack holds 250 names of colours, for every design together: a suit's own ones share x1, x2, ...)
+OURS = {"plate", "plate2", "deep", "trim", "glow", "cloth", "cloth2", "pale", "steel", "dark", "skin", "hair"}
+
+
+def design(id_):
+    def on(fn):
+        def made(k):
+            m = fn(k)
+            names = {}
+            for i, (joint, g, *rest) in enumerate(m.pieces):
+                for q in list(g.s) + [b[3] for b in g.boxes]:
+                    if q not in OURS and q not in names:
+                        names[q] = "x%d" % (len(names) + 1)
+                g.s = [names.get(q, q) for q in g.s]
+                g.boxes = [(c, R, z, names.get(q, q), w, h) for c, R, z, q, w, h in g.boxes]
+            for old, now in names.items():
+                m.slots[now] = m.slots[old]
+                if old in m.solid:
+                    m.solid.add(now)
+            return m
+        return mk.design(id_)(made)
+    return on
+
 
 sn, cs = (lambda a: sin(radians(a))), (lambda a: cos(radians(a)))
 #        name, main colour, metal, light

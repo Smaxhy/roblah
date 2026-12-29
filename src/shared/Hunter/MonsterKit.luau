@@ -452,8 +452,8 @@ local function lay(model: Model, d: any, s: number, base: CFrame, root: BasePart
 end
 
 -- a kind's root and body into an empty model, standing on cf. Returns the root and its HipHeight.
--- bare: only its joints, nothing to see (client/CalledBodies lays shapes on them)
-function MonsterKit.body(model: Model, id: string, s: number, cf: CFrame?, bare: boolean?): (BasePart, number)
+-- bare: only its joints, nothing to see (client/CalledBodies lays shapes on them). rank: only what it has by then
+function MonsterKit.body(model: Model, id: string, s: number, cf: CFrame?, bare: boolean?, rank: number?): (BasePart, number)
 	local d = MonsterKit.design(id)
 	local base = cf or CFrame.identity
 	local root = Instance.new("Part")
@@ -466,7 +466,10 @@ function MonsterKit.body(model: Model, id: string, s: number, cf: CFrame?, bare:
 	root.TopSurface, root.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
 	root.Parent = model
 	model.PrimaryPart = root
-	lay(model, d, s, base, root, 9, bare)
+	lay(model, d, s, base, root, rank or 9, bare)
+	if rank then
+		model:SetAttribute("MonsterRank", rank)
+	end
 	-- (whoever scales it, Model:ScaleTo, scales its root: it stands on its feet at that size too)
 	pcall(function()
 		root:GetPropertyChangedSignal("Size"):Connect(function()

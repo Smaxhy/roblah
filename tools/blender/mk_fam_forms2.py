@@ -2,9 +2,8 @@
 mk_fam_forms3.py). Each is known by its outline alone. rank 1 = S+, 2 = SS+, 3 = SSS+: each step puts more of it on."""
 from mk_core import *  # noqa: F401,F403
 from mk_core import A
-from mk_kinds import design
 from mk_fam_forms import *  # noqa: F401,F403
-from mk_fam_forms import sn, cs, two
+from mk_fam_forms import design, sn, cs, two
 
 
 def zig(slot, at, d, L, w, face=(0, 0, 1), t=0.05, edge=None):
