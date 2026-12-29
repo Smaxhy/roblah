@@ -2343,7 +2343,9 @@ function HunterLive.install(S)
 			f = math.min(f, 0.45)
 		end
 		w.baseSpeed = w.baseSpeed or h.WalkSpeed
-        h.WalkSpeed=w.baseSpeed*f*(if w.sprinting and f==1 then (w.sprintMul or 1.48) else 1)*math.max(if (w.boostEnd or 0)>os.clock() then w.boost else 1, if (w.rushEnd or 0) > now then w.rush else 1)
+        -- (on a beast its own gallop, spurred on by the sprint key: server/HunterLive/Saddle)
+        local ride = PW.saddle and PW.saddle.pace(player)
+        h.WalkSpeed=w.baseSpeed*f*(if ride then (if f==1 then ride else 1) elseif w.sprinting and f==1 then (w.sprintMul or 1.48) else 1)*math.max(if (w.boostEnd or 0)>os.clock() then w.boost else 1, if (w.rushEnd or 0) > now then w.rush else 1)
 	end
 	PW.respeed = refreshSpeed
 	local function showStatus(player: Player)
@@ -5424,8 +5426,15 @@ function HunterLive.install(S)
         end
 		-- (nobody fights from the saddle: a blow, a move or a raised guard puts them on their feet)
 		if Up and Up.beast and Up.beast(session) and (action == "skill" or action == "attack" or action == "heavy" or (action == "block" and type(data) == "table" and data.on == true)) then
+			-- (at a run the beast goes on through what is ahead of it: Saddle.charge)
+			if PW.saddle and (action == "attack" or action == "heavy" or action == "skill") then
+				PW.saddle.charge(player, session)
+			end
 			Up.getOff(player, session)
 			w.offAt = os.clock()
+		end
+		if PW.saddle and PW.saddle.riderOf(player) and (action == "skill" or action == "attack" or action == "heavy" or action == "dodge" or action == "dash") then
+			PW.saddle.letDown(player) -- (from behind somebody, too)
 		end
         if action == "skill" then
 			local slot = type(data) == "table" and data.slot
@@ -6683,6 +6692,10 @@ function HunterLive.install(S)
 		if not lifeOf(session) or not w or not player.Character or not (Up and Up.callBeast) then
 			return { ok = false, error = "Walk the city first." }
 		end
+		if PW.saddle and PW.saddle.riderOf(player) then -- (off the back of a friend's)
+			PW.saddle.letDown(player)
+			return { ok = true, riding = false }
+		end
 		if w.dungeon or (Ar and Ar.of and Ar.of(player)) then
 			local mage = Up.classKey(session) == Up.FLY_CLASS
 			return { ok = false, error = if mage then "You can't fly in here. Out in the city you can." else "No room for it in here. Call it out in the city." }
@@ -6757,6 +6770,36 @@ function HunterLive.install(S)
 			return Ar ~= nil and Ar.of ~= nil and Ar.of(player) ~= nil
 		end,
 	})
+	-- what a beast can do under its rider: the long gallop, the charge, a friend behind (server/HunterLive/Saddle)
+	if Up and Up.beast then
+		local HP = PW.playHelpers
+		PW.saddle = (require(script.Saddle) :: any).install({
+			Rides = Rides, Up = Up, walking = walking, lifeOf = lifeOf, rankOf = rankOf, respeed = PW.respeed,
+			sessionOf = function(player: any): any
+				return S.sessions[player]
+			end,
+			along = HP.along, hurt = HP.hurt, unit = HP.unit, push = HP.push, stun = HP.stun, fx = HP.fx,
+			players = function(): { any }
+				return Players:GetPlayers()
+			end,
+			-- (friends and the party: server/HunterLive/WithFriends)
+			may = function(a: any, b: any): boolean
+				local F = S.HunterLive.friends
+				return F ~= nil and F.may ~= nil and F.may(a, b) == true
+			end,
+			busy = function(player: any): boolean
+				local w, ch = walking[player], player.Character
+				return w == nil or w.dungeon ~= nil or (Ar ~= nil and Ar.of ~= nil and Ar.of(player) ~= nil)
+					or player:GetAttribute("PlaceInside") ~= nil or (ch ~= nil and (ch:GetAttribute("AtHome") ~= nil or ch:GetAttribute("Downed") ~= nil))
+			end,
+		})
+	end
+	function handlers.hwBehind(player, session, payload)
+		if not PW.saddle or not lifeOf(session) then
+			return { ok = false }
+		end
+		return PW.saddle.ask(player, session, payload)
+	end
 	function handlers.hwStable(player, session, payload)
 		return PW.stable.ask(player, session, payload)
 	end
@@ -7431,6 +7474,9 @@ function HunterLive.install(S)
 		end
 		if PW.gear then
 			guarded("gate gear", PW.gear.step, now)
+		end
+		if PW.saddle then
+			guarded("riding", PW.saddle.step, now)
 		end
 		if PW.downed then
 			guarded("helping up", PW.downed.step, now)

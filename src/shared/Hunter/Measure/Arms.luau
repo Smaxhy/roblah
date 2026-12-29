@@ -22,7 +22,7 @@ Arms.WEAPONS = {
 	{ id = "ml_open_page", act = 2, class = "mage", name = "The Blank Page", family = "tome", element = "void", c = { WINE, PAPER, BRASS, INK }, p = {}, desc = "The page after your last one. Whatever you write there happens." },
 	{ id = "ml_reading_lamp", act = 2, class = "healer", name = "The Reading Lamp", family = "bell", element = "holy", c = { BRASS, GREEN, PAPER, LIT }, p = {}, desc = "It burned over the last desk for as long as there have been names. Now it only shows you people." },
 	-- the Plumb Line's, for act 3 (Games/BitLeveling/MeasureKings: ARM)
-	{ id = "mk_dead_weight", act = 3, class = "fighter", name = "Dead Weight", family = "hammer", element = "earth", c = { BRASS, OLD, PAPER, LIT }, p = {}, desc = "The point of the Plumb Line, on a handle. It only wants to go one way. Help it." },
+	{ id = "mk_dead_weight", act = 3, class = "fighter", name = "Dead Weight", family = "warhammer", element = "earth", c = { BRASS, OLD, PAPER, LIT }, p = {}, desc = "The point of the Plumb Line, on a handle. It only wants to go one way. Help it." },
 	{ id = "mk_white_ground", act = 3, class = "tanker", name = "White Ground", family = "towershield", element = "holy", c = { PAPER, INK, BRASS, LIT }, p = {}, desc = "A slab of a finished world. Every line it ever drew stops at it." },
 	{ id = "mk_two_cuts", act = 3, class = "assassin", name = "Halves", family = "daggers", element = "wind", c = { PAPER, BRASS, INK, LIT }, p = { len = 1.6 }, desc = "One cuts a thing in two. The other one checks." },
 	{ id = "mk_straight_down", act = 3, class = "ranger", name = "Straight Down", family = "longbow", element = "wind", c = { PAPER, BRASS, OLD, LIT }, p = { len = 5.4 }, desc = "Strung with its own line. What it lets go of falls sideways." },

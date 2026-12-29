@@ -57,6 +57,7 @@ PlayerCamera.SHOULDER = 1.7
 PlayerCamera.SHOULDER_TOUCH = 1.0
 PlayerCamera.LAG_RATE, PlayerCamera.LAG_MAX = 15, 1.1 -- how fast the camera catches up, and the most it trails (studs)
 PlayerCamera.SPRINT_FOV = 7 -- degrees wider at a full sprint
+PlayerCamera.GALLOP_FOV = 8 -- and this much more at a beast's full gallop
 -- the feel of speed (Settings > Controls turns each off)
 PlayerCamera.fx = { fov = true, lag = true, landShake = true }
 
@@ -289,7 +290,8 @@ function PlayerCamera.post(dt: number)
 		local v = root.AssemblyLinearVelocity
 		speed = Vector3.new(v.X, 0, v.Z).Magnitude
 	end)
-	local wantFov = if PlayerCamera.fx.fov then PlayerCamera.SPRINT_FOV * math.clamp((speed - 18) / 5, 0, 1) else 0
+	-- (and wider yet the faster a beast carries you: client/Saddle)
+	local wantFov = if PlayerCamera.fx.fov then PlayerCamera.SPRINT_FOV * math.clamp((speed - 18) / 5, 0, 1) + PlayerCamera.GALLOP_FOV * math.clamp((speed - 56) / 34, 0, 1) else 0
 	st.fovAdd = approach(st.fovAdd, wantFov, 4, dt)
 	if st.fovAdd > 0.05 then
 		local fov = math.clamp(c.FieldOfView + st.fovAdd, 20, 110)

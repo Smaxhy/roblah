@@ -292,6 +292,14 @@ function HunterLive.start(opts: any?)
 		})
 	end)
 
+	-- (what a beast can do: its gallop's wind, the charge, a seat behind a friend. client/Saddle)
+	pcall(function()
+		(require(script.Parent:WaitForChild("Saddle")) :: any).start({
+			event = Event, call = call, toast = toast,
+			list = function() return if HunterLive.friendMarks then HunterLive.friendMarks.list() else {} end,
+		})
+	end)
+
 	-- ── gates ──
 	local gates: { [number]: any } = {}
 	local incidents: { any } = {}

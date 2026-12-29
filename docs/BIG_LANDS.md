@@ -102,7 +102,8 @@ Each step can be played before the next one starts.
 
 1. **Test field**: 6,000 studs of bare Terrain on its own server. Measure build time, memory and gallop on a phone.
    *This has to be tried in Studio: Terrain can't be run where I work, so the first numbers come from you.*
-2. **Riding**: long gallop, charge, deep ground, lent beasts, a second rider.
+2. **Riding**: long gallop, charge, a second rider, a beast that comes running: done, and in the city and on the islands
+   already. Still to come with the first land: deep ground, lent beasts.
 3. **Tiles, camps, map and compass.**
 4. **The Hollow Steppe**, three regions first (Gate Camp, Whispering Grass, Salt Mirror) with the rider boss.
 5. **The storm wall and the walker.**

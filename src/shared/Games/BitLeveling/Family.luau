@@ -1052,7 +1052,7 @@ function F.install(pack: any): any
 		if f.now and not (life.history and life.history[f.now]) then
 			gap -= 2
 		end
-		if life.age < 4 or life.age - f.last < gap or not Rng.chance(dice(life, "year"), 0.7) then
+		if life.age < 4 or life.age - f.last < gap or not Rng.chance(dice(life, "year"), 0.9) then
 			return
 		end
 		local id, r = choose(life, "act", function(m)

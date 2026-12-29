@@ -80,6 +80,39 @@ Rides.SEAT = {
 
 Rides.NONE = "You own no ride yet. Pick one here."
 
+-- ON A BEAST'S BACK (server/HunterLive/Saddle keeps these, client/Saddle shows them)
+-- the long gallop: straight ahead for `after` seconds (`spur` with the sprint key held) and it stretches out, up to
+-- `by` times its pace and `most` studs a second. A bend sharper than `turn` (radians a second), something in the way
+-- or a hit, and it falls back.
+Rides.GALLOP = { after = 4, spur = 0.6, by = 1.5, most = 96, turn = 1.2, keep = 0.72, up = 1.3, down = 0.45 }
+-- the charge: strike while it runs at least `from`: it rides down what is ahead (so far, so wide), `blows` plain blows'
+-- worth for each, and whoever isn't a boss is thrown. Its rider leaps off into their own blow. Once every `again` seconds
+Rides.CHARGE = { from = 26, long = 20, wide = 7, blows = 2.4, knock = 62, stun = 0.9, again = 6 }
+-- a friend behind its rider: how near they stand to get on, how far behind they sit
+Rides.BEHIND = { near = 13, back = 1.95, up = 0.12 }
+function Rides.canCarry(design: any): boolean
+	local seat = type(design) == "string" and Rides.SEAT[design]
+	return seat ~= nil and seat ~= false and seat.kind == "hooves"
+end
+-- how far a run has got, a moment later. o: { speed, pace (its own, without the gallop), turning (radians a second), spur, dt }
+-- s: { run, g } -> g, 0 (its own pace) to 1 (all out)
+function Rides.gallop(s: any, o: any): number
+	local G = Rides.GALLOP
+	local fine = o.speed > o.pace * G.keep and o.turning < G.turn and not o.stopped
+	if fine then
+		s.run = math.min((s.run or 0) + o.dt * (if o.spur then G.after / G.spur else 1), G.after)
+	else
+		s.run = 0
+	end
+	local want = if (s.run or 0) >= G.after then 1 else 0
+	local g = s.g or 0
+	s.g = if want > g then math.min(1, g + o.dt / G.up) else math.max(want, g - o.dt / G.down)
+	return s.g
+end
+function Rides.gallopSpeed(pace: number, g: number): number
+	return math.max(pace, math.min(pace * (1 + (Rides.GALLOP.by - 1) * g), Rides.GALLOP.most))
+end
+
 local function defOf(sim: any, id: any): any
 	local g = sim and sim.pack and sim.pack.gear
 	local d = g and type(id) == "string" and g[id]

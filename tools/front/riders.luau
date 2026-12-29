@@ -1,7 +1,8 @@
 --[[
 	EVERY CLASS'S OWN BEASTS WITH A RIDER ON THEM (Hunter/Rides.CLASS, client/RideModels), for
 	tools/blender/front_shots.py:
-		lune run tools/front/riders -- <outdir> [stand|gallop|leap] [class,class,...]
+		lune run tools/front/riders -- <outdir> [stand|gallop|leap] [class,class,...] [behind]
+	(behind: a friend rides along on each: server/HunterLive/Saddle)
 	One frame a class: its first beast (Level 20) and its great one (Level 250), the rider with the class's weapon.
 ]]
 local process = require("@lune/process")
@@ -88,9 +89,35 @@ local function rider(class: string, k: number, id: string, at: any): any
 	t.sim = { fwd = 0, side = 0, vy = 0, yaw = 0, grounded = true }
 	return { model = model, root = root, r = r, t = t, own = own, rel = own:FindFirstChild("RideWeld").C0, id = id }
 end
+-- a friend behind one of them
+local front: { [any]: any } = {}
+RideModels.frontOf = function(ch: any): any
+	return front[ch]
+end
+local function guest(x: any, class: string, k: number): any
+	local look = Looks.forPerson("friend:" .. class .. k, nil, { class = "mage", civilian = false })
+	local model = R6Rig.build(look, { name = "Friend", npc = true, class = "mage", rank = 3 })
+	model:SetAttribute("Behind", 1)
+	model:SetAttribute("Riding", x.r.design)
+	front[model] = x.model
+	model.Parent = place
+	local root = model:FindFirstChild("HumanoidRootPart")
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = d == root
+		end
+	end
+	root.CFrame = x.root.CFrame * CF.new(0, Rides.BEHIND.up, Rides.BEHIND.back)
+	local t = Anim.attach(model)
+	t.sim = { fwd = 0, side = 0, vy = 0, yaw = 0, grounded = true }
+	return { model = model, root = root, t = t }
+end
 local function shoot(name: string, list: { any })
 	local folk = {}
 	for _, x in list do
+		if x.guest then
+			table.insert(folk, { model = x.guest.model, root = x.guest.root, rig = { joints = {} } })
+		end
 		x.own.CFrame = x.root.CFrame * x.rel
 		table.insert(folk, { model = x.model, root = x.root, rig = { joints = {} } })
 		table.insert(folk, { model = x.r.model, root = x.own, rig = { joints = x.r.joints } })
@@ -104,13 +131,20 @@ for _, class in string.split(args[3] or "fighter,assassin,tanker,ranger,healer",
 	local two = {}
 	for k, b in Rides.CLASS[class] do
 		local at = CF.new((k - 1.5) * 11, 3, 0) * CF.Angles(0, TURN, 0)
-		table.insert(two, rider(class, k, b.id, at))
+		local x = rider(class, k, b.id, at)
+		if args[4] == "behind" then
+			x.guest = guest(x, class, k)
+		end
+		table.insert(two, x)
 	end
 	local v = if WHAT == "stand" then 0 else 26
 	for i = 1, (if WHAT == "stand" then 12 else 41) do
 		env.step(DT)
 		for _, x in two do
 			x.t.sim.fwd = v
+			if x.guest then
+				x.guest.t.sim.fwd = v
+			end
 			x.root.AssemblyLinearVelocity = x.root.CFrame.LookVector * v + V(0, if WHAT == "leap" and i > 30 then 30 else 0, 0)
 			pcall(RideModels.step, x.r, DT)
 		end
@@ -120,6 +154,10 @@ for _, class in string.split(args[3] or "fighter,assassin,tanker,ranger,healer",
 	shoot(class, two)
 	for _, x in two do
 		pcall(Anim.release, x.model)
+		if x.guest then
+			pcall(Anim.release, x.guest.model)
+			x.guest.model:Destroy()
+		end
 		x.r.model:Destroy()
 		x.model:Destroy()
 	end

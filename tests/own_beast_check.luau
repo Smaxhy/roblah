@@ -123,11 +123,18 @@ do
 	end
 	press()
 	local calm = hum().WalkSpeed
+	-- (spurred on, it goes into its gallop as it runs: server/HunterLive/Saddle, tests/saddle_check)
 	act(player, "sprint", { on = true })
+	local body = player.Character:FindFirstChild("HumanoidRootPart")
+	for _ = 1, 25 do
+		body.AssemblyLinearVelocity = env.roblox.Vector3.new(0, 0, -hum().WalkSpeed)
+		env.tick(0.1)
+	end
 	env.flush()
 	check(hum().WalkSpeed > calm * 1.2, string.format("a run on it goes on (%.0f)", hum().WalkSpeed))
+	body.AssemblyLinearVelocity = env.roblox.Vector3.zero
 	act(player, "sprint", { on = false })
-	tick(0.5)
+	tick(1)
 	check(math.abs(hum().WalkSpeed - calm) < 0.01, "and ends", hum().WalkSpeed)
 end
 

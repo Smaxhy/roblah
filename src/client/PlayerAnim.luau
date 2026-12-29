@@ -1280,7 +1280,7 @@ local function sense(t: any, root: BasePart?): any
 	end
 	if hum then
 		pcall(function()
-			s.grounded = hum.FloorMaterial ~= Enum.Material.Air
+			s.grounded = hum.FloorMaterial ~= Enum.Material.Air or t.model:GetAttribute("Behind") ~= nil -- (carried on a friend's beast: no fall)
 		end)
 		-- (quick anims) your own Hunter runs from the key, not from the body catching up: the
 		-- stride starts the frame the stick moves, at the speed the Humanoid is about to reach
@@ -1514,7 +1514,7 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 		end
 	end
 	-- riding (client/RideModels; how each is sat in: Hunter/Rides.SEAT): the legs held, not running on its back
-	local saddle = model:GetAttribute("Riding") or model:GetAttribute("Mounted")
+	local saddle = model:GetAttribute("Riding") or (if model:GetAttribute("RideComes") then nil else model:GetAttribute("Mounted")) -- (RideComes: it is still running in)
 	t.w.ride = (t.w.ride or 0) + ((if saddle then 1 else 0) - (t.w.ride or 0)) * (1 - math.exp(-dt * 10))
 	if saddle then
 		t.seat = seatOf(saddle)
@@ -1538,6 +1538,9 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 		-- (the free arm on the reins, the bars or the wheel; the weapon's arm its own)
 		local rein = r * (1 - t.w.upper)
 		local a1, a2 = seat.arms[1] + post * 90, seat.arms[2]
+		if model:GetAttribute("Behind") ~= nil then
+			a1, a2 = 62, -14 -- (they hold on to whoever is in front)
+		end
 		p.la[1], p.la[2] = p.la[1] * (1 - rein) + a1 * rein, p.la[2] * (1 - rein) + a2 * rein
 		p.ra[1], p.ra[2] = p.ra[1] * (1 - rein) + a1 * rein, p.ra[2] * (1 - rein) + a2 * rein
 	end

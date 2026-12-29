@@ -4,7 +4,7 @@
 	always another answer on the card. StoryDungeons' shape (the comment at its top); Spec merges `gates` into
 	pack.storyDungeons, and CarnivalDeck asks `boss(rank)` for the fight's end boss.
 
-	══ THE LINK WITH THE CARNIVAL DUNGEON TYPE ══ this block, and nothing else:
+	-- THE LINK WITH THE CARNIVAL DUNGEON TYPE -- this block, and nothing else:
 	when DungeonTypes knows a type with this id, both Gates are walked there, with its own boss at the end, and
 	its own monsters in the halls. Without the type they borrow the Toy Box and the Mirror Halls. ]]
 

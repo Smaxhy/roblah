@@ -91,6 +91,7 @@ local function off(r: Ride)
 	end)
 	pcall(r.model.Destroy, r.model)
 	if r.ch.Parent then
+		r.ch:SetAttribute("RideComes", nil)
 		r.ch:SetAttribute("Riding", nil)
 		if r.lifted then
 			local hum = r.ch:FindFirstChildOfClass("Humanoid")
@@ -162,10 +163,11 @@ local function stepped(r: any, foot: string, hard: number)
 	end)
 	if hard > 0.6 and far < 70 then
 		local now = os.clock()
-		if now - (dusty[r.ch] or 0) > 0.13 then
+		local out = r.ch:GetAttribute("Gallop") == true -- (all out, it throws up far more)
+		if now - (dusty[r.ch] or 0) > (if out then 0.08 else 0.13) then
 			dusty[r.ch] = now
 			pcall(function()
-				(require((script.Parent :: any):WaitForChild("CombatFx")) :: any).dust(at, 0.55 + 0.45 * hard, if big then 4 else 3)
+				(require((script.Parent :: any):WaitForChild("CombatFx")) :: any).dust(at, (if out then 0.95 else 0.55) + 0.45 * hard, (if big then 4 else 3) + (if out then 2 else 0))
 			end)
 		end
 	end
@@ -187,7 +189,21 @@ function RideModels.build(design: string, cf: CFrame?): Model?
 	return model
 end
 
-local function on(ch: Model, design: string, mine: boolean): Ride?
+-- comes: just called: it runs in from behind them (RUN_IN) and they are up on its back as it passes under them
+RideModels.RUN_IN = { from = 17, time = 0.42 } -- studs behind, seconds
+local function mount(r: any)
+	r.coming = nil
+	if not r.ch.Parent then
+		return
+	end
+	if r.mine and r.liftBy and not r.lifted then
+		r.lifted, r.stood = r.liftBy, r.hum.HipHeight
+		r.hum.HipHeight += r.liftBy
+	end
+	r.ch:SetAttribute("RideComes", nil)
+	r.ch:SetAttribute("Riding", r.design)
+end
+local function on(ch: Model, design: string, mine: boolean, comes: boolean?): Ride?
 	local root = ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local hum = ch:FindFirstChildOfClass("Humanoid")
 	if not (root and hum) then
@@ -224,15 +240,45 @@ local function on(ch: Model, design: string, mine: boolean): Ride?
 	end
 	model.Parent = folder
 	local r: Ride = { ch = ch, model = model, design = design, root = root, hum = hum, seat = seat, joints = joints, up = Kit.design(design).rootY, place = place, turn = 0, roll = 0, cycle = 0, mvg = 0, yaw = 0, look = root.CFrame.LookVector, t = math.random() * 9 }
-	if mine and lift > 0 then
-		r.lifted, r.stood = lift, hum.HipHeight
-		hum.HipHeight += lift
-	end
 	r.mine = mine
+	r.liftBy = if lift > 0 then lift else nil
 	r.legs = up - root.Size.Y / 2
+	r.weld, r.sits = weld, weld.C0
 	live[ch] = r
-	ch:SetAttribute("Riding", design)
+	if comes and seat.kind == "hooves" then
+		r.coming = 0
+		weld.C0 = CFrame.new(0, 0, RideModels.RUN_IN.from) * weld.C0
+		ch:SetAttribute("RideComes", true)
+	else
+		mount(r)
+	end
 	return r
+end
+
+-- its rider has jumped off it at a run: it goes on ahead by itself a moment, and is gone in its own dust
+local loose: { any } = {}
+RideModels.loose = loose
+RideModels.RUN_ON = { from = 20, time = 0.6 }
+local function letRun(r: any, v: Vector3)
+	live[r.ch] = nil
+	local own = r.model.PrimaryPart
+	pcall(function()
+		r.weld:Destroy()
+	end)
+	own.Anchored = true
+	-- (level, nose the way it runs)
+	r.goes, r.left = v, RideModels.RUN_ON.time
+	r.nose = CFrame.lookAt(Vector3.zero, v.Unit)
+	r.at = CFrame.new(r.root.CFrame.Position) * r.nose
+	own.CFrame = r.at * r.sits
+	if r.ch.Parent then
+		r.ch:SetAttribute("Riding", nil)
+		if r.lifted then
+			r.hum.HipHeight = r.stood
+		end
+	end
+	r.lifted = nil
+	table.insert(loose, r)
 end
 
 -- the nearest in their meshes, the rest as they are from afar
@@ -367,7 +413,22 @@ end
 
 -- how far the back under a rider has moved this frame, about the rider's own root, and how far it stands
 -- up out of the saddle (client/PlayerAnim); nil: it isn't on a beast
+function RideModels.frontOf(ch: Model): any -- who they sit behind
+	local id = ch:GetAttribute("Behind")
+	local p = id ~= nil and Players:GetPlayerByUserId(id)
+	return p and p.Character
+end
 function RideModels.saddleOf(ch: Model): (CFrame?, number?)
+	-- (behind a friend: that beast's back, seen from where they sit on it)
+	if ch:GetAttribute("Behind") ~= nil then
+		local rch = RideModels.frontOf(ch)
+		local b = rch and live[rch]
+		if not (b and b.saddle) then
+			return nil, nil
+		end
+		local at = CFrame.new(0, Rides.BEHIND.up, Rides.BEHIND.back)
+		return at:Inverse() * b.saddle * at, (b.post or 0) * 0.4
+	end
 	local r = live[ch]
 	if r and r.saddle then
 		return r.saddle, r.post
@@ -376,6 +437,34 @@ function RideModels.saddleOf(ch: Model): (CFrame?, number?)
 end
 
 local MOVE = { wheels = wheeled, rotor = heli, hooves = beast }
+
+-- the ones running on by themselves
+function RideModels.stepLoose(dt: number)
+	for i = #loose, 1, -1 do
+		local r = loose[i]
+		r.left -= dt
+		local own = r.model.Parent and r.model.PrimaryPart
+		if r.left <= 0 or not own then
+			table.remove(loose, i)
+			if own then
+				RideModels.puffAt(own.CFrame.Position, r.seat.dust)
+			end
+			pcall(Kit.strip, r.model)
+			pcall(r.model.Destroy, r.model)
+		else
+			r.t += dt
+			r.at = CFrame.new(r.at.Position + r.goes * dt) * r.nose
+			own.CFrame = r.at * r.sits
+			r.upFor, r.climb, r.push = 0, 0, 0
+			beast(r, dt, r.goes.Magnitude, 0, 0)
+		end
+	end
+end
+function RideModels.puffAt(at: Vector3, color: Color3?)
+	pcall(function()
+		(require((script.Parent :: any):WaitForChild("CombatFx")) :: any).dust(at, 1.6, 9, color or Color3.fromRGB(200, 200, 205)) -- art: road dust
+	end)
+end
 
 function RideModels.step(r: Ride, dt: number)
 	r.t += dt
@@ -412,6 +501,18 @@ function RideModels.step(r: Ride, dt: number)
 	end
 	r.air = (r.air or 0) + ((if up and (r.upFor or 0) > 0.06 then 1 else 0) - (r.air or 0)) * (1 - math.exp(-dt * 12))
 	r.give = (r.give or 0) * math.exp(-dt * 7)
+	-- (on its way: it runs that much faster than they do, and slides in under them)
+	if r.coming then
+		local In = RideModels.RUN_IN
+		r.coming += dt
+		local k = math.clamp(r.coming / In.time, 0, 1)
+		r.weld.C0 = CFrame.new(0, 0, In.from * (1 - k) ^ 1.6) * r.sits
+		speed += In.from / In.time * (1 - k * 0.6)
+		if k >= 1 then
+			r.weld.C0 = r.sits
+			mount(r)
+		end
+	end
 	local fn = MOVE[r.seat.kind or "wheels"]
 	fn(r, dt, speed, ahead, r.yaw)
 end
@@ -419,6 +520,8 @@ end
 -- ── who rides what, a few times a second ─────────────────────────────────────
 local swung: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 local watched: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local behind: { [Model]: string } = setmetatable({}, { __mode = "k" }) :: any
+local called: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 local function look(player: Player, cam: Vector3)
 	local ch = player.Character
 	if not ch or not ch.Parent then
@@ -429,9 +532,25 @@ local function look(player: Player, cam: Vector3)
 		ch:GetAttributeChangedSignal("Attacking"):Connect(function()
 			swung[ch] = os.clock()
 		end)
+		-- (one called just now runs in; one that was already ridden when it came into sight is simply there)
+		ch:GetAttributeChangedSignal("Mounted"):Connect(function()
+			called[ch] = os.clock()
+		end)
 	end
 	local root = ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local r = live[ch]
+	-- (who sits behind a friend has no beast of their own here: only how they sit)
+	local id = ch:GetAttribute("Behind")
+	if id ~= nil or behind[ch] then
+		local rch = RideModels.frontOf(ch)
+		local seat = if rch then rch:GetAttribute("Riding") or rch:GetAttribute("Mounted") else nil
+		if behind[ch] ~= seat or ch:GetAttribute("Riding") ~= seat then
+			behind[ch] = seat
+			if not r then
+				ch:SetAttribute("Riding", seat)
+			end
+		end
+	end
 	local design = if root and (root.Position - cam).Magnitude < RideModels.FAR then RideModels.designOf(ch) else nil
 	if design then
 		local now = Workspace:GetServerTimeNow()
@@ -440,12 +559,18 @@ local function look(player: Player, cam: Vector3)
 		end
 	end
 	if r and r.design ~= design then
-		puff(r.root, r.seat.dust or Color3.fromRGB(200, 200, 205)) -- art: road dust
-		off(r)
+		local v = r.root.AssemblyLinearVelocity
+		v = V(v.X, 0, v.Z)
+		if design == nil and r.seat.kind == "hooves" and not r.coming and v.Magnitude > RideModels.RUN_ON.from and r.hum.Health > 0 and ch:GetAttribute("Dungeon") == nil then
+			letRun(r, v)
+		else
+			puff(r.root, r.seat.dust or Color3.fromRGB(200, 200, 205)) -- art: road dust
+			off(r)
+		end
 		r = nil :: any
 	end
 	if design and not r then
-		local made = on(ch, design, player == Players.LocalPlayer)
+		local made = on(ch, design, player == Players.LocalPlayer, os.clock() - (called[ch] or -9) < 0.6)
 		if made then
 			puff(made.root, made.seat.dust or Color3.fromRGB(200, 200, 205)) -- art: road dust
 			if made.seat.kind == "hooves" then
@@ -510,6 +635,7 @@ function RideModels.start()
 				RideModels.step(r, dt)
 			end
 		end
+		RideModels.stepLoose(dt)
 	end
 	-- (the beast first, then whoever is on it, in one and the same frame: a rider a frame behind shook in the saddle)
 	local Anim: any = nil
@@ -540,6 +666,6 @@ end
 function RideModels.use(rides: any, kit: any)
 	Rides, Kit = rides, kit
 end
-RideModels.on, RideModels.off = on, off
+RideModels.on, RideModels.off, RideModels.letRun = on, off, letRun
 
 return RideModels

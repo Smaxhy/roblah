@@ -2200,6 +2200,13 @@ stay in `src/shared/Hunter`. `MODELS=asked` before a test makes it ask too, `MOD
 - **How a beast runs**: `client/BeastGait` (its feet stay where they stand, its back bends, its paws never go into the
   ground); the rider sits where `Rides.SEAT` says and goes up and down with it. `ride_seat_check <beast>` measures all
   of that: run it for every beast after changing a model. The Mounts window: `server/HunterLive/Stable`, `UI/StableUI`.
+- **On a beast's back**: `server/HunterLive/Saddle` (rules) and `client/Saddle` (wind, the charge's impact, the prompt),
+  numbers in `Rides.GALLOP`, `CHARGE`, `BEHIND`. The long gallop is the character's `Gallop`; the sprint key only spurs
+  it on (a beast has no sprint of its own any more, its top is the same 96). A blow from the saddle at a run is a
+  charge first. A friend or crew mate behind: the character's `Behind` (whose) and the rider's `Carries`; the two bodies are
+  one assembly, so whatever takes the rider away puts the friend down where they last were (`Saddle.LEAP`). A beast
+  runs in from behind when it's called and runs on by itself when it's left at a run (`RideModels.RUN_IN`, `RUN_ON`).
+  Tests: `saddle_check`, `ride_models_check`. Picture: `lune run tools/front/riders -- DIR gallop fighter behind`.
 - **Tails**: `client/TailMotion`, one spring a piece, one kind of tail per animal (`KINDS`); the mounts' kinds are in
   `RideModels.TAILS`, the monsters' in `MonsterAnim` (`TAIL_KIND`, by family). Test: `tail_check`.
 - **An island's ground, shaped** (the owner: "and also improve jeju"): the server still lays level blocks (what you stand

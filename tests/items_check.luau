@@ -270,6 +270,7 @@ end
 print("5. the named weapons")
 do
 	local perClass, bad = {}, {}
+	local Arms = Loader.require(root.Hunter.Measure.Arms) -- (what the Measure leaves behind, one of a kind as well)
 	for _, id in Weapons.MORE do
 		local w = Weapons.byId[id]
 		perClass[w.class] = (perClass[w.class] or 0) + 1
@@ -282,7 +283,7 @@ do
 			table.insert(bad, id .. ": buff")
 		end
 		-- (one of a kind and yet real gear: what an arc or a fallen Monarch leaves)
-		if (w.unique and not w.arc and not w.lord) or not pack.gear[Weapons.gearId(id, 1, false)] or not pack.gear[Weapons.gearId(id, 3, true)] then
+		if (w.unique and not w.arc and not w.lord and not Arms.IDS[id]) or not pack.gear[Weapons.gearId(id, 1, false)] or not pack.gear[Weapons.gearId(id, 3, true)] then
 			table.insert(bad, id .. ": gear")
 		end
 	end

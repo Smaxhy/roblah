@@ -332,7 +332,7 @@ sim.cardView = function(self: any, life: any)
 		local shown = v.pending.title .. "|" .. v.pending.text
 		for _, c in v.pending.choices do
 			shown ..= "|" .. c.label
-			if #(c.gains or {}) == 0 and c.enabled then
+			if #(c.gains or {}) == 0 and c.enabled and not v.pending.play then -- (a card you play: these are the places to look, not answers)
 				table.insert(CHIPS, life.pending .. " '" .. c.label .. "'")
 			end
 			for _, g in c.gains or {} do

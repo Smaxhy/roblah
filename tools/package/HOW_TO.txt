@@ -59,6 +59,10 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
         Somebody small walks with you a stone grandfather, or a tern on your shoulder
         Your class's own beast        V calls it and lets it go: a big cat, a panther, a bear, a wolf or a white
                                       hart, one at Level 20 and a great one at 250. A Mage flies instead (Level 250)
+        On a beast's back             run straight ahead for four seconds (or hold the sprint key) and it goes into a
+                                      long gallop; hit something at a run and it rides it down while you jump off
+                                      into your blow. A friend standing by it gets "Ride along" (E): in Studio start
+                                      a test with 2 players
         Mounts                       MOUNTS in the city opens one window with every ride and beast: buy one and get
                                       on it right there
         The Z mode's quest           at S-rank your form sleeps. Finish eight strings, do what your class is good

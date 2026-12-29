@@ -198,5 +198,56 @@ if not RideModels.onFoot(ch, player, 100) or RideModels.onFoot(ch, player, 105) 
 	table.insert(put, "CombatUntil")
 end
 check(out and #put == 0, "ridden in the street; on foot in a Gate, at home, on guard and in a fight", table.concat(put, ", "))
+-- it comes running when it's called, runs on when it's left at a run, and a friend sits on the same back
+do
+	local ch2, root2, hum2 = rider()
+	root2.AssemblyLinearVelocity = V3.new(0, 0, 0)
+	local r = RideModels.on(ch2, "mount_wolf", true, true)
+	local own = r.model.PrimaryPart
+	local weld = own:FindFirstChild("RideWeld")
+	local function behind(): number
+		return (weld.C0.Position - r.sits.Position).Magnitude
+	end
+	local far, up0 = behind(), hum2.HipHeight
+	check(far > 12 and up0 == 0 and ch2:GetAttribute("Riding") == nil and ch2:GetAttribute("RideComes") == true, string.format("called: %.0f studs behind them, and they still stand", far))
+	local last, steady = far, true
+	for _ = 1, 40 do
+		RideModels.step(r, 1 / 60)
+		if behind() > last + 1e-3 then
+			steady = false
+		end
+		last = behind()
+	end
+	check(steady and last < 1e-3 and hum2.HipHeight > 1 and ch2:GetAttribute("Riding") == "mount_wolf" and ch2:GetAttribute("RideComes") == nil, "it runs in under them, and they are up on its back", last)
+	-- (whoever sits behind goes with the same back)
+	local guest = rider()
+	guest:SetAttribute("Behind", 1)
+	RideModels.frontOf = function(): any
+		return ch2
+	end
+	root2.AssemblyLinearVelocity = root2.CFrame.LookVector * 30
+	local most = 0
+	for _ = 1, 60 do
+		RideModels.step(r, 1 / 60)
+		local front, back = RideModels.saddleOf(ch2), (RideModels.saddleOf(guest))
+		local seat = CF.new(0, Rides.BEHIND.up, Rides.BEHIND.back)
+		most = math.max(most, ((front * seat).Position - (seat * back).Position).Magnitude)
+	end
+	check(most < 0.01, "a friend behind moves with the same back", most)
+	guest:Destroy()
+	local from = own.CFrame.Position
+	RideModels.letRun(r, root2.CFrame.LookVector * 40)
+	check(RideModels.live[ch2] == nil and hum2.HipHeight == 0 and ch2:GetAttribute("Riding") == nil and #RideModels.loose == 1, "left at a run: they stand on their own feet")
+	for _ = 1, 24 do
+		RideModels.stepLoose(1 / 60)
+	end
+	local went = (own.CFrame.Position - from)
+	check(went:Dot(root2.CFrame.LookVector) > 10 and math.abs(went.Y) < 3, "and it runs on ahead", went)
+	for _ = 1, 24 do
+		RideModels.stepLoose(1 / 60)
+	end
+	check(#RideModels.loose == 0 and r.model.Parent == nil, "then it is gone")
+	ch2:Destroy()
+end
 print(if fails == 0 then "\nride_models_check: all ok" else "\nride_models_check: " .. fails .. " FAILED")
 process.exit(if fails == 0 then 0 else 1)
