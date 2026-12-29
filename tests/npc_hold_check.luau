@@ -192,6 +192,8 @@ for _, w in Weapons.list do
 		down, put = word == "down", word == "put away"
 		step(0)
 		for name, c in built do
+			-- (down, client/Ragdoll lays the weapon in the hand flat on the floor: its wrist turns, and is back after)
+			if word == "down" and string.find(name, "Wrist") then continue end
 			local j = ms[name].C0
 			if (j.Position - c.Position).Magnitude > 0.001 or (j.Rotation:Inverse() * c.Rotation).UpVector.Y < 0.9999 or (j.Rotation:Inverse() * c.Rotation).LookVector.Z > -0.9999 then
 				say("back", word .. ": " .. name .. " stays turned")

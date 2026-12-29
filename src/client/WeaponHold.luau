@@ -31,7 +31,7 @@
 ]]
 local WeaponHold = {}
 
-WeaponHold.SHOULDER = Vector3.new(1.5, 1.34, 0.14) -- (where it lies: over the raised arm's top edge, the torso's own space)
+WeaponHold.LIFT = 0.42 -- (on the shoulder it lies on the arm's top, this far over the middle of the fist: Hunter/GripRoom.LIFT)
 
 local BACK = -168 -- (behind and a little down: past the feet, under the sky)
 local WAYS: { [string]: any } = {
@@ -47,8 +47,8 @@ local WAYS: { [string]: any } = {
 	},
 	shoulder = {
 		still = { ra = { 58, 4, 0 }, aim = { 128, 4 }, swing = 0.06, rest = 1 },
-		go = { ra = { 60, 4, 0 }, aim = { 128, 4 }, swing = 0.08, rest = 1 },
-		fast = { ra = { -30, 15, 0 }, aim = { BACK + 360, 8 }, swing = 0.12 }, -- (over the shoulder and down behind)
+		go = { ra = { 70, 4, 0 }, aim = { 128, 4 }, swing = 0.08, rest = 1 },
+		fast = { ra = { -4, 16, 0 }, aim = { BACK + 360, 8 }, swing = 0.1 }, -- (over the shoulder and down behind)
 	},
 	plant = {
 		still = { ra = { 46, 12, 0 }, aim = { 88, 2 }, swing = 0.1, plant = 1 },
@@ -56,9 +56,9 @@ local WAYS: { [string]: any } = {
 		fast = { ra = { -8, 13, 0 }, aim = { 10, 0 }, swing = 0.2 },
 	},
 	couch = {
-		still = { ra = { 44, 10, 0 }, aim = { 86, 3 }, swing = 0.1 },
+		still = { ra = { 44, 10, 0 }, aim = { 86, 3 }, swing = 0.1, upright = true },
 		go = { ra = { 12, 9, 0 }, aim = { 5, -3 }, swing = 0.12 },
-		fast = { ra = { 8, 10, 0 }, aim = { 2, -3 }, swing = 0.08 },
+		fast = { ra = { 32, 10, 0 }, aim = { 2, -3 }, swing = 0.08 },
 	},
 	point = {
 		still = { ra = { 8, 9, 0 }, aim = { -42, 6 }, swing = 0.6 },
@@ -66,8 +66,8 @@ local WAYS: { [string]: any } = {
 		fast = { ra = { -34, 14, 0 }, aim = { BACK, 8 }, swing = 0.25 },
 	},
 	rifle = {
-		still = { ra = { 38, -12, 0 }, aim = { -30, -24 }, swing = 0.05, two = 1 },
-		go = { ra = { 44, -14, 0 }, aim = { -12, -34 }, swing = 0.1, two = 1 },
+		still = { ra = { 12, -10, 0 }, aim = { -24, -34 }, swing = 0.05, two = 1 },
+		go = { ra = { 20, -12, 0 }, aim = { -8, -38 }, swing = 0.1, two = 1 },
 	},
 	held = {
 		still = { ra = { 58, 4, 0 }, swing = 0.12 },
@@ -186,6 +186,7 @@ function WeaponHold.pose(p: any, way: any, arms: any, w: number, go: number, fas
 	p.rest = rest * w
 	p.prop = plant * w * (1 - moving)
 	p.easy = w
+	p.upright = way.still.upright -- (in the fist, its thick end beside the arm: the arm makes room, client/PlayerAnim)
 end
 
 -- NEITHER END UNDER THE FLOOR: `d` (a unit direction, the body's own space) tipped up or down as far as it

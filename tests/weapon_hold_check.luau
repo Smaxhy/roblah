@@ -6,6 +6,8 @@
 	  - it's in the hand: the fist is on the weapon's own line; what is held up stands on the fist, upright
 	  - neither end goes under the floor, also on the way from one to the other
 	  - its line doesn't go through the chest or the head, nor stay in a leg
+	  - none of it is inside the arm that holds it, past the fist, nor in the other one (the owner: "some
+	    weapons when idle are inside the players arm"): standing, walking, running, sprinting, ready to fight
 	  - it's carried its own way: a blade low, its tip to the floor ahead, trailing on the run; a greatsword over
 	    the shoulder; a spear or a staff upright, its butt on the floor, level on the run; a lance couched
 	  - in a fight it comes up into its stance, and goes back after
@@ -52,11 +54,41 @@ local function inBox(cf: any, half: any, q: any, shrink: number): boolean
 end
 local LIMBS = { Torso = V3.new(1, 1, 0.5), Head = V3.new(0.6, 0.6, 0.6), ["Right Leg"] = V3.new(0.5, 1, 0.5), ["Left Leg"] = V3.new(0.5, 1, 0.5) }
 
-local bad: { [string]: { string } } = { hand = {}, floor = {}, way = {}, body = {}, legs = {}, up = {}, way2 = {}, fight = {}, back = {} }
+local bad: { [string]: { string } } = { hand = {}, floor = {}, way = {}, body = {}, legs = {}, up = {}, way2 = {}, fight = {}, back = {}, arm = {} }
 local n, families = 0, {}
 local function say(which: string, w: any, text: string)
 	table.insert(bad[which], w.id .. " (" .. w.family .. ") " .. text)
 end
+
+-- how much of a held weapon (cubic studs) is in an arm past its fist: `pts` what it is made of, in the wrist's space
+local function solidOf(rig: any, wrist: any): { any }
+	local pts = {}
+	for _, d in rig:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 1 and d:GetAttribute("GripRel") then
+			-- (this hand's own: welded to its wrist, or to what is)
+			local mine = false
+			for _, j in d:GetDescendants() do
+				if (j:IsA("Weld") or j:IsA("WeldConstraint")) and (j.Part0 == wrist or j.Part1 == wrist) then mine = true end
+			end
+			if not mine then
+				for _, j in wrist:GetDescendants() do
+					if (j:IsA("Weld") or j:IsA("WeldConstraint")) and (j.Part0 == d or j.Part1 == d) then mine = true end
+				end
+			end
+			if mine then
+				local rel, s = d:GetAttribute("GripRel"), d.Size
+				local nx, ny, nz = math.clamp(math.ceil(s.X / 0.2), 1, 12), math.clamp(math.ceil(s.Y / 0.2), 1, 14), math.clamp(math.ceil(s.Z / 0.2), 1, 12)
+				local v = s.X * s.Y * s.Z / (nx * ny * nz)
+				for a = 0, nx - 1 do for b = 0, ny - 1 do for c = 0, nz - 1 do
+					table.insert(pts, { rel * V3.new(((a + 0.5) / nx - 0.5) * s.X, ((b + 0.5) / ny - 0.5) * s.Y, ((c + 0.5) / nz - 0.5) * s.Z), v })
+				end end end
+			end
+		end
+	end
+	return pts
+end
+local IN_ARM = 0.085 -- (a handle's end, a guard's corner: nobody sees that much; a hammer laid through the arm was 0.2 to 0.4)
+local measured = 0
 
 local PHASES = { -- (name, how fast, how long, from when it counts)
 	{ "stand", 0, 0.7, 0.55 }, { "walk", 7, 0.7, 0.5 }, { "run", 16, 1.1, 0.7 }, { "sprint", 26, 1.3, 0.9 }, { "stand again", 0, 0.9, 0.75 },
@@ -83,7 +115,7 @@ for i, w in Weapons.list do
 		if part1 and arm then
 			for _, d in rig:GetDescendants() do
 				if d:IsA("Motor6D") and d.Name == side .. " Wrist" then
-					table.insert(wrists, { side = side, part = part1, motor = d, base = d.C0 })
+					table.insert(wrists, { side = side, part = part1, motor = d, base = d.C0, pts = solidOf(rig, part1) })
 				end
 			end
 		end
@@ -135,6 +167,22 @@ for i, w in Weapons.list do
 			end
 			count[phase] = (count[phase] or 0) + 1
 			local fist = arm * V3.new(0, -0.88, 0)
+			if not worn and #wr.pts > 0 and count[phase] % 4 == 1 then
+				measured += 1
+				for _, side in { "Right", "Left" } do
+					local m = root:ToObjectSpace(frames[side .. " Arm"]):Inverse() * at
+					local vol = 0
+					for _, q in wr.pts do
+						local l = m * q[1]
+						if math.abs(l.X) < 0.47 and math.abs(l.Z) < 0.47 and l.Y < 0.97 and l.Y > (if side == wr.side then -0.42 else -0.6) then
+							vol += q[2]
+						end
+					end
+					if vol > IN_ARM then
+						once("arm", phase .. side, string.format("%s %s: %.2f of it inside the %s arm", phase, wr.side, vol, string.lower(side)))
+					end
+				end
+			end
 			if held then
 				-- (it stands on the fist, upright)
 				local under = at * held
@@ -189,7 +237,7 @@ for i, w in Weapons.list do
 						why = "doesn't trail"
 					end
 				elseif way == "shoulder" then
-					if (still or phase == "run") and not (a.Z > (if tip < 3 then -0.3 else 0.2) and a.Y > 0.9) and tip > 2 then -- (a short one's head lies on it)
+					if (still or phase == "run") and not (a.Z > (if tip < 3 then -0.3 else 0) and a.Y > 0.9) and tip > 2 then -- (a short one's head lies on it; a wide one stands steeper to clear the arm)
 						why = string.format("isn't over the shoulder (tip %.1f up, %.1f behind)", a.Y, a.Z)
 					elseif phase == "sprint" and d.Z < 0.4 then
 						why = "doesn't trail"
@@ -236,6 +284,7 @@ check(n > 380 / of and #bad.hand == 0, string.format("%d weapons of %d families 
 check(#bad.floor == 0, "neither end of any goes under the floor, nor on the way from one to the other", bad.floor)
 check(#bad.body == 0, "none goes through the chest or the head", bad.body)
 check(#bad.legs == 0, "none stays in a leg", bad.legs)
+check(#bad.arm == 0 and measured > n, string.format("none is inside an arm (%d looks)", measured), bad.arm)
 check(#bad.up == 0, "what is held up stays upright", bad.up)
 check(#bad.way == 0, "each is carried its own way: low, trailing, over the shoulder, planted, level, couched", bad.way)
 check(#bad.fight == 0, "in a fight it comes up into its stance", bad.fight)

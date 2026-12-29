@@ -565,6 +565,15 @@ local function transformOf(m: any): CFrame
 	local tr = if has then m.Transform else nil
 	return if typeof(tr) == "CFrame" then tr else STILL
 end
+-- (v-arm: GripUnder's three measures, at 20, 40 and 60 degrees of slope)
+local function roomUnder(room: Vector3, slope: number): number
+	if slope <= 20 then
+		return room.X * slope / 20
+	elseif slope <= 40 then
+		return room.X + (room.Y - room.X) * (slope - 20) / 20
+	end
+	return room.Y + (room.Z - room.Y) * math.min(1, (slope - 40) / 20)
+end
 -- the wrist's turn for this frame (nil: as built)
 local function aimWrist(t: any, p: any, side: string, arm: CFrame, c0: { [string]: CFrame }, torso: CFrame?): CFrame?
 	local name = side .. " Wrist"
@@ -581,7 +590,10 @@ local function aimWrist(t: any, p: any, side: string, arm: CFrame, c0: { [string
 		if typeof(sit) == "Vector3" then
 			local u = arm.Rotation:Inverse() * Vector3.new(0, 1, 0)
 			local top = 0.5 / math.max(math.abs(u.X), math.abs(u.Y), math.abs(u.Z))
-			local over = arm * (Vector3.new(0, -0.62, 0) + u * (top + (wrist:GetAttribute("GripGap") or 0) + (p.bob or 0)))
+			-- (a broad one is lifted off the arm that slopes up behind it: Hunter/GripRoom)
+			local room = wrist:GetAttribute("GripUnder")
+			local off = if typeof(room) == "Vector3" then roomUnder(room, math.deg(math.asin(math.clamp(arm.UpVector.Y, 0, 1)))) else 0
+			local over = arm * (Vector3.new(0, -0.62, 0) + u * (top + off + (wrist:GetAttribute("GripGap") or 0) + (p.bob or 0)))
 			-- (an arm that hangs has no top to stand it on: there it is as it was made, in front of the fist)
 			local up = math.clamp((1 - math.abs(u.Y)) * 5 - 0.2, 0, 1)
 			at = at:Lerp(over - turn * sit, up)
@@ -603,18 +615,21 @@ local function aimWrist(t: any, p: any, side: string, arm: CFrame, c0: { [string
 	end
 	local easy = p.easy or 0
 	local slide = 0
+	local shift: Vector3? = nil
 	if easy > 0.01 then
 		local H = holds()
 		local hand = (arm * t.base[name]).Position
 		local floor = t.floorY or -3
 		local tip, tail = wrist:GetAttribute("GripTip") or 0, wrist:GetAttribute("GripTail") or 0
 		if (p.rest or 0) > 0.01 and torso and side == "Right" then
-			-- (it lies on the shoulder: the line from the fist over the arm's top edge)
-			local over = torso * H.SHOULDER - hand
-			if over.Magnitude > 0.2 then
-				local to = d:Lerp(over.Unit, math.min(1, p.rest))
-				d = if to.Magnitude > 0.05 then to.Unit else over.Unit
-			end
+			-- (v-arm: it lies on the shoulder and on the arm's top, as far off it as it is thick: Hunter/GripRoom)
+			local lay = math.rad(wrist:GetAttribute("GripLay") or 14)
+			local top = arm.LookVector -- (an arm that comes up in front: its front is its top)
+			local over = arm.UpVector * math.cos(lay) + top * math.sin(lay)
+			local k = math.min(1, p.rest)
+			local to = d:Lerp(over, k)
+			d = if to.Magnitude > 0.05 then to.Unit else over
+			shift = top * (H.LIFT * k)
 		end
 		local safe = H.settle(d, hand, tip, tail, floor)
 		d = d:Lerp(safe, math.min(1, easy))
@@ -622,6 +637,18 @@ local function aimWrist(t: any, p: any, side: string, arm: CFrame, c0: { [string
 		if (p.prop or 0) > 0.01 and d.Y > 0.5 then
 			-- (planted: held as high up its shaft as it takes for the butt to stand on the floor)
 			slide = math.clamp((hand.Y - floor) / d.Y - tail, -1.4, 2.2) * p.prop
+		end
+	end
+	local open = wrist:GetAttribute("GripStub")
+	if open and easy < 0.01 and p.motion == nil then
+		-- (v-arm: standing ready, a short thick head isn't laid along the arm either; a blow goes where it goes)
+		local up = arm.UpVector
+		local ang = math.deg(math.acos(math.clamp(d:Dot(up), -1, 1)))
+		if ang < open and ang > 2 then
+			local out = up:Cross(d)
+			if out.Magnitude > 0.02 then
+				d = CFrame.fromAxisAngle(out.Unit, math.rad(open - ang)) * d
+			end
 		end
 	end
 	local m = (arm * t.base[name]).Rotation
@@ -670,7 +697,36 @@ local function aimWrist(t: any, p: any, side: string, arm: CFrame, c0: { [string
 		end
 	end
 	local turned = CFrame.new():Lerp(q, weight)
+	if shift then
+		turned = CFrame.new(m:Inverse() * shift * weight) * turned
+	end
 	return if slide ~= 0 then CFrame.new(want * -slide) * turned else turned
+end
+-- (v-arm) carried, the arm comes up as far as the weapon in it needs to be clear of it: a broad head on the
+-- shoulder, a lance upright in the fist, a big orb on it. Degrees, on top of the way's own
+local function armRoom(t: any, p: any, side: string): number
+	local w = t.motors[side .. " Wrist"]
+	local wrist = w and w.Part1
+	local easy = math.min(1, p.easy or 0)
+	if not wrist or easy < 0.01 or w.Enabled == false then
+		return 0
+	end
+	local arm = if side == "Right" then p.ra else p.la
+	local under = wrist:GetAttribute("GripUnder")
+	local up = 0
+	if typeof(under) == "Vector3" then
+		up = math.min(26, under.Y * 48) * math.min(1, p.level or 0)
+	elseif side == "Right" then
+		local rest = math.min(1, p.rest or 0)
+		up = ((wrist:GetAttribute("GripLay") or 14) - 14) * 0.8 * rest
+		local a, open = p.aim, wrist:GetAttribute("GripOpen")
+		if open and a and a[2] > 0.01 and rest < 0.01 and p.upright then
+			-- (the arm's line points up and back at 90 + its lift; the weapon at its own pitch)
+			local pitch = a[1] / a[2]
+			up = math.clamp(open - (90 + arm[1] - pitch), 0, 48) * math.clamp((pitch - 40) / 20, 0, 1)
+		end
+	end
+	return math.min(up, math.max(0, 88 - arm[1])) * easy
 end
 -- the left arm reached onto a two-handed weapon's handle (from its wrist, at GripSupport along
 -- its line): the arm's own pose turned the least way that puts its end on the line, as near the
@@ -784,7 +840,12 @@ end
 -- every joint's offset this frame (C0 = built C0 * offset): the pose's turns, the wrists aimed
 -- and a two-handed weapon's other hand on it (tools/avatar renders the same)
 function PlayerAnim.offsets(t: any, p: any): { [string]: CFrame }
+	local lift, liftL = armRoom(t, p, "Right"), armRoom(t, p, "Left")
+	p.ra[1] += lift
+	p.la[1] += liftL
 	local c0 = toC0(p)
+	p.ra[1] -= lift -- (the pose stays the caller's)
+	p.la[1] -= liftL
 	PlayerAnim.plant(t, p, c0)
 	local rj = t.motors.RootJoint
 	if not (rj and t.base.RootJoint and (t.motors["Right Wrist"] or t.motors["Left Wrist"])) then

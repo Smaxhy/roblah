@@ -48,6 +48,7 @@ local Weapons = require(script.Parent:WaitForChild("Weapons"))
 local Enchants = require(script.Parent:WaitForChild("Enchants"))
 local MeshLibrary = require(script.Parent:WaitForChild("MeshLibrary"))
 local WeaponGrips = require(script.Parent:WaitForChild("WeaponGrips"))
+local GripRoom = require(script.Parent:WaitForChild("GripRoom")) :: any
 local WeaponKit = require(script.Parent:WaitForChild("WeaponKit"))
 local Holsters = require(script.Parent:WaitForChild("Holsters"))
 
@@ -3311,6 +3312,15 @@ function WeaponModels.attach(model: Model, base: string, stars: number?, shiny: 
 		end
 		wrist:SetAttribute("GripSit", sit)
 		wrist:SetAttribute("GripGap", gap)
+		-- (v-arm) how it lies clear of the arm that holds it, standing and walking (client/PlayerAnim)
+		if sit then
+			wrist:SetAttribute("GripUnder", GripRoom.under(pts, sit))
+		elseif design == nil or (design.hold ~= "worn" and design.hold ~= "shieldfist") then
+			local boxes = GripRoom.boxes(solid, wrist.CFrame, axis, flat, if oneEdge then edge else flat, oneEdge)
+			wrist:SetAttribute("GripLay", GripRoom.lay(boxes))
+			wrist:SetAttribute("GripOpen", GripRoom.open(boxes))
+			wrist:SetAttribute("GripStub", GripRoom.stub(boxes))
+		end
 		for _, p in mine do
 			p:SetAttribute("GripRel", wrist.CFrame:ToObjectSpace(p.CFrame))
 		end
