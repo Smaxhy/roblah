@@ -117,9 +117,9 @@ for id, g in M.climb.gates do
 	M.gates[id] = g
 end
 
--- (act 5, Nobody's Number: its Gate comes in once it can be walked)
+-- (act 5, Nobody's Number: the room the arc ends in, and the Measure itself. Only its cards open it, and they wait for LIVE)
 M.last = require(script.Parent:WaitForChild("MeasureEnd")) :: any
-for id, g in if M.last.BUILT then M.last.gates else {} do
+for id, g in M.last.gates do
 	M.gates[id] = g
 end
 

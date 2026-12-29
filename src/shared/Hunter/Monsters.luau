@@ -500,6 +500,8 @@ R("measure_long", "measure", 6, "leader", "caster", "Long", { s = 2.2, sp = {}, 
 R("measure_short", "measure", 6, "leader", "brute", "Short", { s = 2.2, sp = {}, atk = "slam", gait = "stomp", speed = 12, b = { build = "giant", big = true, weapon = "none", cloth = rgb(60, 66, 96), cape = rgb(206, 160, 82) } })
 R("measure_crown", "measure", 6, "leader", "caster", "The Empty Crown", { s = 2.4, sp = {}, atk = "cast", speed = 14, b = { build = "slender", big = true, weapon = "sword", head = "helm", outfit = "robe", cloth = rgb(216, 210, 196), cape = rgb(44, 40, 58) } })
 R("measure_gatewright", "measure", 6, "leader", "brute", "The Gatewright", { s = 2.6, sp = {}, atk = "slam", gait = "stomp", speed = 11, b = { build = "giant", big = true, weapon = "hammer", cloth = rgb(206, 198, 178), cape = rgb(112, 74, 48) } })
+-- (act 5: Games/BitLeveling/MeasureEndGate)
+R("measure_end", "measure", 6, "leader", "caster", "The Measure", { s = 2.6, sp = {}, atk = "cast", speed = 12, b = { build = "slender", big = true, weapon = "none", head = "helm", outfit = "robe", cloth = rgb(238, 236, 230), cape = rgb(206, 160, 82) } })
 
 -- ── the table every other module reads ─────────────────────────────────────────
 local AGGRO = { flier = 110, ranged = 100, caster = 100, swarm = 95, leader = 95 }

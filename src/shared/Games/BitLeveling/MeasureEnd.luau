@@ -16,42 +16,16 @@
 
 	What a life keeps is its own flags (te_*). What the next lives get is data.measureEnd = { how, by, n }, kept
 	with the profile like data.lifeMarks (Marks.luau): the last ending any of your lives chose.
-	The boss, its four stages and its hall: server/HunterLive/Measure/End*. `BUILT` says whether they are there:
-	MeasureArc takes the Gates in only then.
+	The boss, its four stages and its hall: MeasureEndGate and server/HunterLive/Measure/End*.
 ]]
 local M: any = {}
 
 M.LIVE = false -- (false: no card, no button, no year of it)
-M.BUILT = false -- (true once the Gate can be walked: boss, body and hall)
-M.PLACE = "measureroom"
-M.BOSS = "measure_end"
-
-local TRIAL = { tier = 2, hp = 1.9, dmg = 1.8, lead = 6.8, line = "It has no face. It has yours, and then everybody's. It has counted all of them." }
-local RAID = { tier = 2, hp = 2.1, dmg = 1.95, lead = 7.4, line = "Somebody has to sit in the chair, it says. It says it with your voice." }
-local STAGES = {
-	{
-		name = "The Last Step", goal = "order", foes = 9, hp = 1.1, kind = "measure_clerk",
-		say = "They're numbered backwards. The biggest first, all the way down.",
-		tip = "The count goes down in here. Look for the biggest number left, and take that one next.",
-	},
-	{ name = "The Room With One Chair" },
-}
--- what each of its four stages asks, in the order they come (server/HunterLive/Measure/End)
-M.BOSS_TIPS = {
-	"It calls a number. Be that many, standing together, or strike it that many times. Then it has to listen.",
-	"Your moves go gray one at a time. What your Reign is made of brings them back.",
-	"The floor tips. Whatever stands on the low side slides. Get to the high side and stay there.",
-}
-
-local function gate(id: string, title: string, trial: any, beats: any): any
-	return {
-		id = id, measure = true, safe = true, own = "end", act = 5, theme = M.PLACE, title = title,
-		bossName = "The Measure", bossTitle = "It has never been counted", bossKind = M.BOSS, bossScale = 2.4,
-		trial = trial, stages = STAGES, rooms = STAGES, beats = beats,
-	}
-end
-M.gates = {
-	measure_5 = gate("measure_5", "Nobody's Number", TRIAL, {
+-- the Gate itself, its numbers and what each stage of the boss asks: MeasureEndGate. What is SAID in there: SAID
+local Fight = require(script.Parent:WaitForChild("MeasureEndGate")) :: any
+M.PLACE, M.BOSS, M.BOSS_TIPS, M.gates = Fight.PLACE, Fight.BOSS, Fight.BOSS_TIPS, Fight.gates
+M.SAID = {
+	measure_5 = {
 		enter = {
 			{ who = "Warden Seo", line = "They're all on the stair behind you, {you}. Every step. I can't see the bottom." },
 			{ who = "Warden Seo", line = "I'm not catching you this time. You won't need it. Go on." },
@@ -66,19 +40,17 @@ M.gates = {
 		won = { { who = "Warden Seo", line = "Is that it? It's so quiet. {you}? There's a chair in there, isn't there? What are you going to do?" } },
 		lost = { { who = "Warden Seo", line = "I said I wouldn't catch you. I lied. Get your breath. We're all still here." } },
 		fled = { { who = "Warden Seo", line = "Come and sit on the step. Nobody's going home." } },
-	}),
-	measure_5r = gate("measure_5r", "The Measure, Again", RAID, {
+	},
+	measure_5r = {
 		enter = { { who = "Warden Seo", line = "There's always somebody who wants to be told what they're worth, {you}. So there's always a bit of it left." } },
 		boss = { { who = "{boss}", line = "*it tries on your face, and then your friend's, and can't choose*", tone = "boss" } },
 		won = { { who = "Warden Seo", line = "Down again. Come and have your tea before it gets cold." } },
 		lost = { { who = "Warden Seo", line = "Got you. It had a good look at you this time. Have a good look at it." } },
 		fled = { { who = "Warden Seo", line = "It'll keep. It's only a number." } },
-	}),
+	},
 }
-do
-	local again = { table.clone(STAGES[1]), STAGES[2] }
-	again[1].foes = 12
-	M.gates.measure_5r.stages, M.gates.measure_5r.rooms, M.gates.measure_5r.raidOf = again, again, "measure_5"
+for id, beats in M.SAID do
+	M.gates[id].beats = beats
 end
 
 -- who came along that morning, and what it does in there

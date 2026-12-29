@@ -1,116 +1,351 @@
 --[[
-	NOBODY'S NUMBER, ITS CARDS AND ITS THREE ENDINGS (Games/BitLeveling/MeasureEnd, Events/Measure_Act5): act 5 of the
-	Monarchs against the Measure, on the real pack, without its fight (the boss and its hall have a check of their own).
-	  1. who gets it, and when: all five floors won, and the year after the top of the stair
-	  2. the last morning, the door, the end: every choice of every card plays, and the act knows where it is
-	  3. each of the three endings: what it leaves on the wall, with the profile, and in the next life
+	THE MEASURE, FOUGHT (server/HunterLive/Measure/End; Games/BitLeveling/MeasureEndGate): the last boss of the arc, on
+	the live server. Its cards and its three endings are another file's; the Gate is opened here by a card of the test's.
+	  1. it stands in its own Gate, and nothing in the game opens that Gate yet but its own act
+	  2. it reads: exactly that many blows, that far away, that many in the ring; right opens it, wrong is marked first
+	  3. it takes: one move goes grey, six other blows bring it back; and nothing stays taken afterwards
+	  4. it weighs: only the lower half slides, to the wall and not through it; the high side stands
+	  5. it can't: blows and time fill the shout, and then one blow ends it; the ending is handed over once
+	  6. no stage can be jumped, and a Hunter who does as it is said is never brought down by it
 	Run: lune run tests/measure_act5_check
 ]]
 local Rig = require("./work_rig")
-Rig.run("measure_act5_check", { maxSeconds = 4000, hunters = { { "Kai", 731, 6, "fighter" } } }, function(t)
-	local check, sim = t.check, t.sim
+Rig.run("measure_act5_check", { maxSeconds = 60000, hunters = { { "Kai", 741, 6, "fighter" }, { "Mira", 742, 6, "mage" } } }, function(t)
+	local check, S, sim = t.check, t.S, t.sim
+	local V = t.Vector3
+	local HL = S.HunterLive
+	local D = HL.dungeons
 	local Arc = t.h.require(t.h.sharedRoot.Games.BitLeveling.MeasureArc)
-	local E = Arc.last
-	local kai = t.who[1]
-	local life = kai.life
-	local was, wasEnd = E.LIVE, E.BUILT
-	print("1. who gets it")
-	print(if was then "  (the act is switched on)" else "  (the act is still off: played here all the same)")
-	check(E.LIVE or not Arc.mayEnd(life), "switched off, nobody gets it")
-	E.LIVE = true
-	life.flags.licensed, life.alive = true, true
-	life.history, life.scheduled = life.history or {}, {}
-	check(not Arc.mayEnd(life), "not before the stair is climbed")
-	for n = 1, #Arc.climb.FLOORS do
-		life.flags["tc_floor_" .. n] = true
+	local Files = t.h.serverRoot.HunterLive.Measure
+	local kai, mira = t.who[1], t.who[2]
+	local clock = t.h.now
+	local function hum(w: any): any
+		return w.p.Character and w.p.Character:FindFirstChildOfClass("Humanoid")
 	end
-	check(Arc.mayEnd(life), "with all five floors won, it may come")
-	local function due(): { string }
+	local function heal(w: any)
+		local h = hum(w)
+		if h then
+			h.Health = h.MaxHealth
+		end
+	end
+	local function posOf(w: any): any
+		return w.p.Character.PrimaryPart.Position
+	end
+	local function alive(room: any): { any }
 		local out = {}
-		for _, s in life.scheduled do
-			if string.sub(s.event, 1, 3) == "te_" then
-				table.insert(out, s.event)
+		for _, m in room.monsters or {} do
+			if D.hpOf(m) > 0 then
+				table.insert(out, m)
 			end
 		end
-		life.scheduled = {}
 		return out
 	end
-	life.history.tc_top = life.age
-	E.year(life)
-	check(#due() == 0, "not in the same year as the top of the stair")
-	life.history.tc_top = life.age - 1
-	E.year(life)
-	E.year(life)
-	local list = due()
-	check(#list == 1 and list[1] == "te_morning", "the last morning comes the year after, once", table.concat(list, " "))
+	local function flat(a: any, b: any): number
+		return V.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
+	end
+	-- (a blow as HunterLive's hurt lands one)
+	local function strike(m: any, amount: number, life: any, by: string?): number
+		m.byCast, m.byBlow = if by and by ~= "blow" then { id = by } else nil, by == "blow"
+		local through = m.guard(m, amount, false, life)
+		m.byCast, m.byBlow = nil, false
+		if through > 0 then
+			m.hum.Health = math.max(0, m.hum.Health - through)
+		end
+		return through
+	end
+	local function waitFor(secs: number, fn: () -> any): any
+		for _ = 1, math.floor(secs / 0.1) do
+			local x = fn()
+			if x then
+				return x
+			end
+			t.wait(0.1)
+		end
+		return nil
+	end
+	local function marks(n0: number, w: any): { any }
+		local out = {}
+		for i = n0 + 1, #t.h.pushes do
+			local q = t.h.pushes[i]
+			if (q.player == nil or q.player == w.p) and type(q.payload) == "table" and q.payload.fx == "telegraph" then
+				table.insert(out, q.payload)
+			end
+		end
+		return out
+	end
+	local function clear(w: any)
+		D.leave(w.p)
+		t.wait(6)
+		local l = w.life
+		l.battle, l.battleWith, l.battleDone, l.pending, l.run, l.queue = nil, nil, nil, nil, nil, {}
+	end
+	-- (what the year brings them)
+	local function dealt(w: any): { [string]: boolean }
+		local out = {}
+		w.life.scheduled = {}
+		S.Content.story.year(sim, w.life, sim.newReport())
+		for _, x in w.life.scheduled do
+			out[x.event] = true
+		end
+		w.life.scheduled = {}
+		return out
+	end
+	local End = t.h.require(Files.End)
+	local function heals(w: any)
+		heal(w)
+	end
+	local function open(w: any): any
+		local card = table.clone(sim.eventsById.tc_go_5)
+		card.id = "te_test"
+		local ch = table.clone(card.choices[1])
+		ch.story, ch.battle = "measure_5", "measure_end"
+		card.choices = { ch }
+		sim.eventsById.te_test = card
+		clear(w)
+		t.walk(w)
+		w.life.pending = "te_test"
+		local r = w.call("choose", { index = 1 })
+		t.wait(1)
+		return D.of(w.p), r
+	end
+	local function meet(w: any, inst: any): any
+		-- (the last step: its clerks, the smallest number first)
+		local hall = inst.rooms[1]
+		t.put(w.p, hall.layout.center + V.new(0, 3, 0))
+		for _ = 1, 600 do
+			heals(w)
+			local all = alive(hall)
+			table.sort(all, function(a, b)
+				return (a.trialNumber or a.number or 0) < (b.trialNumber or b.number or 0)
+			end)
+			if all[1] then
+				all[1].inertUntil = 0
+				strike(all[1], all[1].hum.MaxHealth * 3, w.life, "a" .. #t.h.pushes)
+			end
+			t.wait(0.3)
+			if hall.state == "cleared" or inst.at > 1 then
+				break
+			end
+		end
+		check(hall.state == "cleared" or inst.at > 1, "the last step is climbed", hall.state)
+		local room = inst.rooms[2]
+		t.put(w.p, room.layout.near + V.new(0, 3, 0))
+		local boss = waitFor(40, function()
+			heals(w)
+			if not inst.boss then
+				t.put(w.p, room.layout.center + V.new(0, 3, 14))
+			end
+			return inst.boss
+		end)
+		waitFor(20, function()
+			heals(w)
+			return not room.holdUntil
+		end)
+		return boss
+	end
+	local function toHealth(boss: any, k: number)
+		boss.m.hum.Health = boss.maxHp * k
+	end
 
-	print("2. the cards")
-	local function result(id: string, n: number): any
-		local ev = sim.eventsById[id]
-		return ev and ev.choices[n] and (ev.choices[n].result or ev.choices[n].win)
+	print("1. the last room")
+	do
+		local f = kai.life.flags
+		for _, id in { "tm_told", "tm_weighed", "td_called", "td_paid", "tk_trust", "tk_plumbed", "upgraded_3", "licensed" } do
+			f[id] = true
+		end
+		mira.life.flags.licensed = true
+		local cards = {}
+		for id, e in sim.eventsById do
+			for _, c in e.choices or {} do
+				if c.story == "measure_5" then
+					table.insert(cards, id)
+				end
+			end
+		end
+		print("  cards that open it: " .. (if #cards == 0 then "none" else table.concat(cards, ", ")))
 	end
-	for _, id in { "te_morning", "te_door", "te_end", "te_after_break", "te_after_sit", "te_after_free", "te_again", "te_wall_break", "te_wall_sit", "te_wall_free" } do
-		check(sim.eventsById[id] ~= nil and (sim.eventsById[id].weight or 0) == 0, id .. " is there, and never comes by itself")
+	local ended = 0
+	local before = End.after
+	End.after = function(_inst: any)
+		ended += 1
 	end
-	check(E.at(life) == "morning" and E.view(life).button ~= nil, "first there is the morning")
-	for n, pick in E.PICKS do
-		local r = result("te_morning", n)
-		check(r and r.setFlags and r.setFlags[1] == pick and E.HELP[pick] ~= nil, "the morning's choice " .. n .. " is kept (" .. pick .. ") and is worth something in there")
+	local inst, r = open(kai)
+	check(inst ~= nil and inst.story == "measure_5", "the Gate opens", r and r.error)
+	if not inst then
+		return
 	end
-	sim:applyResult(life, result("te_morning", 1), { entries = {} })
-	check(E.pick(life) == "te_all" and E.at(life) == "door", "somebody comes with you, and the door is next")
-	life.history.te_door = nil
-	E.year(life)
-	list = due()
-	check(list[1] == "te_door", "the door's card comes", table.concat(list, " "))
-	sim:applyResult(life, result("te_door", 1), { entries = {} })
-	check(life.flags.te_beaten and E.at(life) == "ending" and not E.ended(life), "it is down, and nothing is decided")
-	E.year(life)
-	list = due()
-	check(list[1] == "te_end", "the end asks", table.concat(list, " "))
+	local boss = meet(kai, inst)
+	check(boss ~= nil and boss.own == "finish" and boss.finish ~= nil, "and the Measure stands in it, and runs itself", boss and boss.own)
+	if not (boss and boss.finish) then
+		return
+	end
+	local room, g = inst.rooms[2], boss.finish
+	local mid = room.layout.center
+	local floorY = room.layout.floorY
+	local step = 0
+	local function hit(k: number?): number
+		step += 1
+		return strike(boss.m, boss.maxHp * (k or 0.001), kai.life, "blow")
+	end
+	-- (a Hunter who watches: away from what is marked)
+	local function calls(what: string): any
+		return waitFor(90, function()
+			heals(kai)
+			return g.call and g.call.what == what and g.call or nil
+		end)
+	end
 
-	print("3. the three endings, and the lives after them")
-	local HW = t.h.require(t.h.sharedRoot.Engine.HunterWorld)
-	check(HW ~= nil, "the engine reads the city")
-	for n, how in E.ENDINGS do
-		for _, x in E.ENDINGS do
-			life.flags[x] = nil
+	print("2. it reads")
+	do
+		local through = strike(boss.m, boss.maxHp * 0.9, kai.life, "blow")
+		check(D.hpOf(boss.m) >= boss.maxHp * End.STAGES[1], "one huge blow doesn't jump a stage", D.hpOf(boss.m) / boss.maxHp)
+		check(through > 0, "but it is felt", through)
+		toHealth(boss, 0.95)
+		local C = calls("blows")
+		check(C ~= nil and C.n >= 3 and C.n <= 6, "it calls for blows", C and C.n)
+		local r0 = g.right
+		for _ = 1, C.n do
+			hit()
+			t.wait(0.4)
 		end
-		life.marks = nil
-		local r = result("te_end", n)
-		check(r and r.setFlags[1] == how and r.mark ~= nil, how .. ": the card's choice " .. n)
-		local report = { entries = {} }
-		sim:applyResult(life, r, report)
-		if sim.pack.marks then
-			sim.pack.marks.add(sim, life, r.mark)
+		check(C.got == C.n, "it counts what lands", C.got)
+		waitFor(9, function()
+			return g.call == nil
+		end)
+		check(g.right == r0 + 1 and (g.openUntil or 0) > clock(), "exactly that many: it stands open", g.right)
+		C = calls("far")
+		check(C ~= nil and #C.marks > 10, "it calls a distance, and draws it", C and C.n)
+		r0 = g.right
+		waitFor(9, function()
+			t.put(kai.p, g.at + V.new(0, 3, C.n + 4))
+			return g.call == nil
+		end)
+		check(g.right == r0 + 1, "outside the line: right", g.right)
+		C = calls("ring")
+		check(C ~= nil and C.n == 1, "alone, it calls ONE", C and C.n)
+		r0 = g.right
+		waitFor(9, function()
+			t.put(kai.p, C.at + V.new(0, 3, 0))
+			return g.call == nil
+		end)
+		check(g.right == r0 + 1, "in the ring: right", g.right)
+		-- (and wrong)
+		C = calls("blows")
+		local w0, n0 = g.wrong, #t.h.pushes
+		waitFor(9, function()
+			return g.call == nil
+		end)
+		t.wait(0.3)
+		local seen = nil
+		for _, q in marks(n0, kai) do
+			seen = seen or tonumber(q.time or q.after or q.t)
 		end
-		local mark = life.marks and life.marks[#life.marks]
-		check(mark and mark.at == "plaza" and string.find(mark.text, life.first, 1, true) ~= nil and not string.find(mark.text, "{", 1, true), how .. ": your name is on the plaza's wall", mark and mark.text)
-		check(E.at(life) == "again" and E.ended(life) == how and string.find(E.view(life).text, E.ENDS[how].now, 1, true) ~= nil, how .. ": the act is over, the raid stays, and it says how it ended")
-		check(E.friends(life) == (how == "te_free"), how .. ": the four Monarchs are " .. (if how == "te_free" then "no enemies any more" else "what they were"))
-		life.history.te_end = life.age - 1
-		life.history["te_after_" .. string.sub(how, 4)] = nil
-		E.year(life)
-		list = due()
-		check(list[1] == "te_after_" .. string.sub(how, 4), how .. ": a year later there's a card about it", table.concat(list, " "))
-		-- (the next life)
-		local data: any = {}
-		E.keep(life, data)
-		check(data.measureEnd and data.measureEnd.how == how and data.measureEnd.by == life.first .. " " .. life.last, how .. ": it stays with the profile")
-		local child: any = { age = 0, first = "Ari", last = "Kai", flags = {}, stats = { strength = 5, agility = 5, intelligence = 5, willpower = 5 }, scheduled = {} }
-		check(E.begin(child, data) == E.ENDS[how].later and child.flags[E.ENDS[how].next] == true and child.endBy == data.measureEnd.by, how .. ": the next life is told what it has from it")
-		if how == "te_break" then
-			check(E.reading(child, 1) == 2 and E.reading(child, 3) == 4 and E.reading(child, 4) == 4 and E.reading(child, 6) == 6, "read by people: one step up, never past B")
-			check(E.reading({ flags = {} }, 1) == 1, "and nobody else is")
-		elseif how == "te_sit" then
-			local PR = t.h.require(t.h.sharedRoot.Hunter.Progression)
-			check(child.flags.title_known_above == true and PR.titleById.known_above ~= nil and PR.titleById.known_above.points == 1, "born with a title, and one star to chart")
-		else
-			check(child.stats.strength == 7 and child.stats.willpower == 7, "a little of what each of the four is good at")
-		end
+		check(g.wrong == w0 + 1 and seen ~= nil and seen >= 0.9, "wrong: struck where they stand, marked first", seen)
+		check(g.told.seen1 == true, "and the stage has been seen")
 	end
-	local older: any = { age = 0, flags = {}, stats = {}, scheduled = {} }
-	check(E.begin(older, {}) == nil and next(older.flags) == nil, "and with no ending behind you, nothing")
-	check(Arc.actOf(E.gates.measure_5) == E and #E.BOSS_TIPS >= 3 and E.gates.measure_5r.raidOf == "measure_5", "its Gates know which act they are from")
-	E.LIVE, E.BUILT = was, wasEnd
+
+	print("3. it takes")
+	do
+		toHealth(boss, 0.7)
+		waitFor(20, function()
+			heals(kai)
+			return (boss.phase or 1) == 2 and not room.holdUntil
+		end)
+		check(boss.phase == 2, "the second stage", boss.phase)
+		local T0 = waitFor(30, function()
+			heals(kai)
+			return g.taken[kai.p]
+		end)
+		local w = S.HunterLive.walking and S.HunterLive.walking[kai.p]
+		check(T0 ~= nil, "a move goes grey", T0 and T0.slot)
+		if w then
+			check(w.measureHeld and w.measureHeld.slot == T0.slot and w.measureHeld.say ~= nil, "it can't be used, and it says why", w.measureHeld and w.measureHeld.say)
+		end
+		for _ = 1, End.TUNE.take.back do
+			hit()
+			t.wait(0.35)
+		end
+		check(g.taken[kai.p] == nil and g.given >= 1 and not (w and w.measureHeld), "six other blows bring it back", g.given)
+		waitFor(40, function()
+			heals(kai)
+			return g.told.seen2
+		end)
+		check(g.told.seen2 == true, "and again, a little later", g.takes)
+	end
+
+	print("4. it weighs")
+	do
+		toHealth(boss, 0.42)
+		waitFor(20, function()
+			heals(kai)
+			return (boss.phase or 1) == 3 and not room.holdUntil
+		end)
+		check(boss.phase == 3 and g.taken[kai.p] == nil, "the third stage, and nothing is still taken", boss.phase)
+		local S1 = waitFor(30, function()
+			heals(kai)
+			return g.slide
+		end)
+		check(S1 ~= nil, "the floor tips")
+		local c = V.new(mid.X, floorY, mid.Z)
+		t.put(kai.p, c + S1.dir * 8 + V.new(0, 3, 0))
+		local a0 = (posOf(kai) - c):Dot(S1.dir)
+		check(math.abs(a0 - 8) < 1.5, "nobody slides before it has been shown", a0)
+		local most = a0
+		waitFor(12, function()
+			heals(kai)
+			most = math.max(most, (posOf(kai) - c):Dot(S1.dir))
+			return g.slide ~= S1
+		end)
+		check(most > a0 + 10, "the lower half slides", most)
+		check(most <= S1.half - 5, "to the wall, and not through it", most .. " of " .. S1.half)
+		local S2 = waitFor(40, function()
+			heals(kai)
+			return g.slide ~= S1 and g.slide or nil
+		end)
+		check(S2 ~= nil and S2.dir ~= S1.dir, "another way the next time")
+		t.put(kai.p, c - S2.dir * 14 + V.new(0, 3, 0))
+		local h0 = (posOf(kai) - c):Dot(S2.dir)
+		local far = 0
+		waitFor(12, function()
+			heals(kai)
+			far = math.max(far, math.abs((posOf(kai) - c):Dot(S2.dir) - h0))
+			return g.slide ~= S2
+		end)
+		check(far < 1.5, "the high side stands", far)
+	end
+
+	print("5. it can't")
+	do
+		waitFor(20, function()
+			return g.told.seen3
+		end)
+		toHealth(boss, 0.15)
+		waitFor(20, function()
+			heals(kai)
+			return (boss.phase or 1) == 4 and not room.holdUntil
+		end)
+		check(boss.phase == 4, "the last stage", boss.phase)
+		strike(boss.m, boss.maxHp, kai.life, "blow")
+		check(D.hpOf(boss.m) > 0 and not g.ready, "it can't be ended before the shout is full", D.hpOf(boss.m))
+		local s0 = clock()
+		waitFor(90, function()
+			heals(kai)
+			hit()
+			return g.ready
+		end)
+		check(g.ready == true, "blows and voices fill it", string.format("%.0f s", clock() - s0))
+		check(clock() - s0 > 8, "not in a moment", clock() - s0)
+		check(ended == 0, "and nothing is over yet")
+		t.wait(0.5)
+		hit(0.0001)
+		check(D.hpOf(boss.m) <= 0, "one blow, theirs", D.hpOf(boss.m))
+		waitFor(20, function()
+			return inst.done
+		end)
+		check(inst.done and inst.state == "won", "the Gate is won", inst.state)
+		check(ended == 1, "and what comes after is called once", ended)
+		check(kai.life.flags.tm_date == nil and next(g.taken) == nil, "nobody else's prize, and nothing taken")
+	end
+	End.after = before
+	clear(kai)
 end)

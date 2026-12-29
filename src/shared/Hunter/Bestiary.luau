@@ -607,6 +607,7 @@ Bestiary.KINDS = {
 	measure_short = { text = "The short half of a broken rule. It has never reached anything, so it comes to you." },
 	measure_crown = { text = "A crown, a coat and nobody. It stands the way you stand." },
 	measure_gatewright = { text = "It built every Gate you ever walked into. It has never once walked through one." },
+	measure_end = { text = "It looks through every orb there is. It has counted you since you were twelve, and it still hasn't got you right." },
 	-- minotaurs
 	minotaur_raider = { text = "A young minotaur with an axe and a charge." },
 	minotaur = { text = "The minotaur: a greataxe, a charge, a slam." },
