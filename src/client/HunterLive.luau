@@ -2588,10 +2588,34 @@ function HunterLive.start(opts: any?)
 	end
 	-- a blow that is coming, marked on the floor: { id, shape, at, time, source, radius, inner,
 	-- length, width, angle, dir }
+	-- (a boss's own attack has a look of its own: client/BossRuleFx)
+	local function ruleFx(what: string, d: any)
+		local ok, err = pcall(function()
+			local Own = require(script.Parent.BossRuleFx) :: any
+			Own[what](CombatFx, d, sound)
+		end)
+		if not ok then
+			warn("[HunterLive] a boss's own " .. what .. ": " .. tostring(err))
+		end
+	end
 	function COMBAT_FX.telegraph(d: any)
 		CombatWorld.telegraph(d)
 		if d.own == "weigher" then
 			HunterLive.measure.mark(d)
+		elseif d.motion and near(d.at, 220) then
+			ruleFx("tell", d)
+		end
+	end
+	-- a move it has learned glances off: { at, size }. And its last tenth is coming: { at, time, id, size }
+	function COMBAT_FX.bossKnows(d: any)
+		if near(d.at, 160) then
+			ruleFx("knows", d)
+		end
+	end
+	function COMBAT_FX.bossLast(d: any)
+		if near(d.at, 220) then
+			ruleFx("last", d)
+			shake = math.max(shake, 0.4)
 		end
 	end
 	function COMBAT_FX.overture(d)
@@ -2611,8 +2635,14 @@ function HunterLive.start(opts: any?)
     local nextAccent=0
     local lastImpact=-1
     function COMBAT_FX.telegraphEnd(d: any)
+        local own = d.motion ~= nil and (require(script.Parent.BossRuleFx) :: any).has(d.motion)
+        d.own = own or nil
         CombatWorld.telegraphEnd(d)
         if not d.motion or not d.at or not near(d.at,220) then return end
+        if own then
+            ruleFx("land", d)
+            return
+        end
         local p=v3(d.at)+Vector3.new(0,.55,0)
         if d.score then
             local tint=Color3.fromHSV(d.score.hue,.72,1)

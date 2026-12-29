@@ -185,6 +185,17 @@ function ClassTrial.install(H: any): any
 		end
 		return false
 	end
+	-- (server/HunterLive/BossRules: the same guards on a Gate's own boss)
+	CT.found, CT.striker = found, striker
+	function CT.watch(inst: any, now: number)
+		for _, player in H.standing(inst) do
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			local s = stood[player]
+			if root and (not s or (s.at - root.Position).Magnitude > 1.2) then
+				stood[player] = { at = root.Position, since = now }
+			end
+		end
+	end
 	local function guard(inst: any, m: any, rule: string)
 		m.trialRule = rule
 		m.trialOpen = 0
@@ -442,7 +453,7 @@ function ClassTrial.install(H: any): any
 		return out
 	end
 	halls = require(script.Parent:WaitForChild("TrialHalls")).install({ say = say, hpOf = H.hpOf, npcs = H.npcs, playersAt = playersAt })
-	CT.beds = halls.beds
+	CT.beds, CT.halls = halls.beds, halls
 	do
 		local ok, made = pcall(function()
 			return require(script.Parent:WaitForChild("Measure")).install({ say = say, hpOf = H.hpOf, npcs = H.npcs, playersAt = playersAt, send = send, H = H, L = L, Arc = Arc, D = function(): any
@@ -461,12 +472,7 @@ function ClassTrial.install(H: any): any
 	end
 	function CT.step(inst: any, room: any, now: number, dt: number, left: number): boolean
 		local def = inst.storyDef
-		for _, p in playersAt(inst) do
-			local s = stood[p.player]
-			if not s or (s.at - p.at).Magnitude > 1.2 then
-				stood[p.player] = { at = p.at, since = now }
-			end
-		end
+		CT.watch(inst, now)
 		if room.kind == "boss" then
 			stepKeeper(inst, room, now)
 			return left == 0

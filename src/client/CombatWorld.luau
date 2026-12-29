@@ -237,7 +237,7 @@ function CombatWorld.telegraphEnd(d: any)
 		local ground = t.center + Vector3.new(0, 0.1, 0)
 		if t.source == "trap" then
 			Watch.try("CombatWorld: trapSpikes", F.trapSpikes, ground, t.reach, d.hit)
-		elseif d.beat then
+		elseif d.beat or d.own then
             -- The directed impact already follows the damaging shape.
             return
         elseif t.source == "elite" then

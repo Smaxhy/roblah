@@ -744,6 +744,10 @@ START.jump = function(m, sp, tgt, ctx)
 	end)
 end
 
+-- (a boss that comes up under you, or steps out of the dark: how long the ring is there first)
+local SHOWN = 0.95
+MonsterAI.SHOWN = SHOWN
+
 -- under the street, after you, and up beneath you
 START.burrow = function(m, sp, tgt, ctx)
 	local root = m.model.PrimaryPart :: BasePart
@@ -769,8 +773,8 @@ START.burrow = function(m, sp, tgt, ctx)
 			end
 			local p = tgt.live and tgt.live() or tgt.pos
 			local here = (m.model.PrimaryPart :: BasePart).CFrame.Position
-			-- (one of a hall's pack: the mound stops, and a ring shows where it comes up)
-			if packOf(m) and not stops and ctx.now >= untilT - 0.65 then
+			-- (one of a hall's pack, or a boss: the mound stops, and a ring shows where it comes up)
+			if (packOf(m) or m.boss or m.mid) and not stops and ctx.now >= untilT - (if m.boss or m.mid then SHOWN + 0.25 else 0.65) then
 				stops = here
 				local left = math.max(0.3, untilT - ctx.now)
 				fx(ctx, { what = "tele_ring", at = v3(here), r = sp.radius + m.def.size, t = left, c = { 255, 90, 60 } })
@@ -812,20 +816,25 @@ START.blink = function(m, sp, tgt, ctx)
 		dir = if dir.Magnitude > 0.1 then dir.Unit else Vector3.new(0, 0, -1)
 		local to = p + dir * 4
 		local dest = Vector3.new(to.X, from.Y, to.Z)
-		if packOf(m) then
-			-- (one of a hall's pack: a ring opens where it will strike, and then it is there)
-			m.busyUntil = ctx.now + 0.85
-			MonsterAI.Pack.count.steps += 1
-			fx(ctx, { what = "tele_ring", at = v3(p), r = 5.5, t = 0.5, c = sp.c })
-			zone(m, { shape = "circle", at = p, r = 5.5, untilT = ctx.now + 0.6 })
-			schedule(ctx.now + 0.5, function()
+		local big = m.boss or m.mid
+		if packOf(m) or big then
+			-- (one of a hall's pack, or a boss: a ring opens where it will strike, and then it is there. A
+			-- boss's own blow bites deeper, so its ring is there longer, and wider)
+			local shown, wide = if big then SHOWN else 0.5, if big then 7 else 5.5
+			m.busyUntil = ctx.now + shown + 0.35
+			if packOf(m) then
+				MonsterAI.Pack.count.steps += 1
+			end
+			fx(ctx, { what = "tele_ring", at = v3(p), r = wide, t = shown, c = sp.c })
+			zone(m, { shape = "circle", at = p, r = wide, untilT = ctx.now + shown + 0.1 })
+			schedule(ctx.now + shown, function()
 				if not alive(m) then
 					return
 				end
 				root.CFrame = CFrame.lookAt(dest, Vector3.new(p.X, from.Y, p.Z))
 				fx(ctx, { what = "blink", at = v3(from), to = v3(dest), c = sp.c })
 				done(m, sp)
-				if area(m, p, 5.5, sp.mult, ctx, sp) == 0 and packOf(m) then
+				if area(m, p, wide, sp.mult, ctx, sp) == 0 and packOf(m) then
 					MonsterAI.ask(m.formation, "missed", m, sp, ctx.now, ctx)
 				end
 			end)
@@ -1602,7 +1611,8 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 		end
 	end
     -- the ones that keep their distance: back off, close in, or hold and shoot
-	if KEEP_AWAY[beh] then
+	-- (m.comes: a boss whose rule is a place to fight in comes to whoever stands there: BossRules)
+	if KEEP_AWAY[beh] and not m.comes then
 		local band = math.max(14, def.range)
 		local basic = def.basic and S[def.basic]
 		-- (a Gate's, at A and S, keep running: they back off sooner, and further)

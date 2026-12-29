@@ -20,6 +20,10 @@ local Strings = L.require(shared.Hunter.ComboStrings)
 local Trials = L.require(shared.Games.BitLeveling.ClassTrials)
 local CT = L.require(env.server.HunterLive.ClassTrial)
 local TUNE = L.require(env.server.HunterLive.Dungeon).TUNING
+-- (THE LAST TENTH, from the SS+ trial on: server/HunterLive/BossRules. No blow takes the keeper past it, it
+-- is three marked blows in some five seconds, none over half of a Health bar, and then it stands open)
+local TOP = L.require(env.server.HunterLive.BossRules).TUNE
+local LAST = { blows = 3, secs = 4.8, most = L.require(env.server.HunterLive.BossMoves).LAST_MOST }
 local DB = L.require(env.server.HunterLive.DungeonBuilder)
 local PW = env.S.HunterLive.power
 
@@ -218,6 +222,19 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 						hand.hp = 0
 					end
 				end
+				if tier >= 2 and not boss.endAt and boss.hp <= boss.most * TOP.LAST then
+					boss.endAt = t + TOP.GATHER + LAST.secs
+					boss.mark, boss.at = boss.endAt + TOP.PAUSE + 1, boss.endAt + TOP.PAUSE
+				elseif boss.endAt and not boss.ended and t >= boss.endAt then
+					boss.ended = true
+					boss.open = math.max(boss.open, t + TOP.PAUSE)
+					for _ = 1, LAST.blows do
+						-- (warned of for longer than any other mark of its)
+						if R() < hands.mark * 0.7 then
+							hurt(math.min(boss.dmg * 1.4 * m.taken, full * LAST.most))
+						end
+					end
+				end
 				if not boss.mad and (t - start > Scaling.BOSS.enrage[6] or boss.hp < boss.most * TUNE.ENRAGE.at) then
 					boss.mad = true
 					boss.dmg *= TUNE.ENRAGE.dmg
@@ -349,6 +366,9 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 							local rr = if f == hand then nil else rule
 							local shut = rr and rr ~= "none" and t > f.open
 							f.hp -= amount * (if shut then CT.SHUT else 1)
+							if f.boss and tier >= 2 and not f.ended then
+								f.hp = math.max(f.hp, f.most * (if f.endAt then TOP.HELD else TOP.LAST - 0.001))
+							end
 							f.on, f.hitT = t + 3.5, t
 						end
 					end
