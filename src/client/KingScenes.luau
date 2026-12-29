@@ -197,6 +197,10 @@ function KingScenes.roof(P: any, S: any, d: any, api: any): boolean
 	P:shot(1.55, api.MOVES.dolly(hall(0.36, -7, 2.2), hall(0.5, -4.5, 3), hall(0.74, 3, 5), hall(0.86, 2, 7)), { ease = "out", fov = { 58, 46 }, roll = { -4, 0 }, collide = false })
 	P:at(T5 - 0.1, function()
 		api.sound("bell.chime", hall(0.5, 0, 6), { rank = 1, volume = 0.45 })
+		-- (it stands in it, with its back to us: the only thing in there that has a color)
+		local own = hall(0.6, 5.5, 0)
+		king:place(CFrame.lookAt(own, own + way))
+		king:hold({ Head = rx(-14), ArmR = rx(0) }, 6)
 		api.call("CombatFx", "impactFrame", "white")
 	end)
 	P:at(T5 + 0.1, function()
@@ -214,6 +218,7 @@ function KingScenes.roof(P: any, S: any, d: any, api: any): boolean
 	-- 6. the roof again, and what you say to it
 	P:shot(1.6, api.MOVES.dolly(roof(5, 15, 3.6), roof(6.6, 13, 4.8), roof(6, 0, 4.6), roof(6.4, 0, 5.2)), { ease = "smooth", fov = { 54, 46 }, roll = { 2, 0 }, collide = false })
 	P:at(T6 - 0.05, function()
+		king:place(CFrame.lookAt(edge, edge - way))
 		a:look(edge + UP * 6)
 		if d.pact == "tk_away" then
 			-- (you didn't take it)
@@ -353,10 +358,10 @@ function KingScenes.stagings(S: any, help: any)
 		end)
 		C.each = function(t: number, dt: number)
 			ink.step(dt)
-			C:lights(0.5 + 0.2 * clamp01((t - FALL) / 0.4))
+			C:lights(0.12 + 0.12 * clamp01((t - FALL) / 0.4)) -- (it is white, and so is the room)
 			C:eyes(if t < WAKE then 0 elseif t < WAKE + 0.08 then 1 elseif t < WAKE + 0.18 then 0.1 else 1)
 		end
-		grade(C, { { 0, -0.05, -0.3, 0.16, rgb(240, 240, 250), 0.45 }, { FALL, -0.05, -0.2, 0.18, rgb(248, 244, 236), 0.4 }, { WAKE + 0.7, -0.02, 0, 0.12, WHITE, 0.2 } })
+		grade(C, { { 0, -0.12, -0.3, 0.2, rgb(236, 236, 248), 0.5 }, { FALL, -0.12, -0.2, 0.22, rgb(248, 242, 232), 0.45 }, { WAKE + 0.7, -0.05, 0, 0.14, WHITE, 0.25 } })
 		C:at(0, function()
 			C:sound("wind.suck", f, { rank = 1, volume = 0.35 })
 			if Look then

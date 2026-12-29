@@ -498,5 +498,35 @@
 "tris": 2698,
 "parts": 10,
 "boxes": 14
+},
+"mk_dead_weight": {
+"tris": 3229,
+"parts": 9,
+"boxes": 10
+},
+"mk_white_ground": {
+"tris": 2328,
+"parts": 14,
+"boxes": 14
+},
+"mk_two_cuts": {
+"tris": 1510,
+"parts": 10,
+"boxes": 14
+},
+"mk_straight_down": {
+"tris": 2414,
+"parts": 14,
+"boxes": 14
+},
+"mk_crown_shard": {
+"tris": 3120,
+"parts": 6,
+"boxes": 14
+},
+"mk_cut_loose": {
+"tris": 2724,
+"parts": 10,
+"boxes": 14
 }
 }
