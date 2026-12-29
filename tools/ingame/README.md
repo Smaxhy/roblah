@@ -60,7 +60,7 @@ A line of the timeline is `{ t = seconds, <what> }`:
 | `hold = "F"`, `letgo = "F"` | down, and up again |
 | `blow = "click"` or `"heavy"` | a mouse button |
 | `blows = 5, every = 0.34` | a string of clicks |
-| `move = { to = "boss", stop = 13 }, long = 1` | walk: to `"foe"`, `"boss"`, a place or a function; or `{ ahead = 1, side = -1 }` |
+| `move = { to = "boss", stop = 13 }, long = 1` | walk: to `"foe"`, `"boss"`, a place or a function; or `{ ahead = 1, side = -1 }`; `{ to = "boss", away = 26 }`: back from it, to that far |
 | `stop = true` | stand |
 | `look = { at = "boss", pitch = -7, pace = 3 }` | turn the camera there, as a hand on the mouse does; `at` as for move, or `yaw` |
 | `lock = true` | Tab, until the lock is on the strongest |

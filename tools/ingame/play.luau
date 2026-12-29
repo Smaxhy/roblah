@@ -131,7 +131,14 @@ local function hands(dt: number)
 			end
 			if spot then
 				local d = V3.new(spot.X - at.X, 0, spot.Z - at.Z)
-				if d.Magnitude > (mv.stop or 6) then
+				if mv.away then
+					-- (back from it, to that far)
+					if d.Magnitude < mv.away then
+						dir = -d.Unit
+					else
+						hand.move = nil
+					end
+				elseif d.Magnitude > (mv.stop or 6) then
 					dir = d.Unit
 				end
 			end
