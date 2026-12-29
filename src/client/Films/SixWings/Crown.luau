@@ -38,9 +38,9 @@ function Crown.new(X: any)
 			return
 		end
 		local c = F.mix(TINT[kind][1], TINT[kind][2], h(id, 91))
-		local glows = kind == "fire" or (h(id, 92) < 0.2)
+		local glows = kind == "fire" or (h(id, 92) < 0.13)
 		local pool = if glows then lit else plume
-		pool.add(cf, V(s * 1.15, s, s), if glows and kind ~= "fire" then F.mix(GLOW[kind], WHITE, 0.15) else c, clear)
+		pool.add(cf, V(s * 1.15, s, s), if glows then F.times(if kind == "fire" then c else GLOW[kind], 0.7) else c, clear)
 	end
 	-- a piece of a land's own stuff, its long side along +Y of cf
 	local function chunk(kind: string, id: number, cf: CFrame, s: number, clear: number?, bright: number?)

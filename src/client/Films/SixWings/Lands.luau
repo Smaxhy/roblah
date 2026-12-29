@@ -136,6 +136,10 @@ function Lands.new(X: any)
 	local function many(n: number): number
 		return math.ceil(n * X.n)
 	end
+	-- (what is wide keeps to the middle of its land, so its border stays ragged and free)
+	local function within(q: number, r: number, wide: number): number
+		return math.sign(q) * min(abs(q) * r * 0.42, max(0, r * 0.54 - wide))
+	end
 	-- (near the middle nothing stands high: the camera flies there)
 	local function tall(r: number, y: number): number
 		return if r < 34 then min(y, 2.6) elseif r < 60 then min(y, 9) else y
@@ -143,7 +147,7 @@ function Lands.new(X: any)
 	for i = 1, many(30) do
 		local r = 20 + 430 * (i / many(30)) ^ 1.5
 		local y = tall(r, 4 + r * 0.075) * (0.7 + 0.6 * h(i, 1))
-		put("dune", 1, r, hs(i, 2) * r * 0.42, V(y * 2.1, y, y * 1.9), { yaw = angle(1) + pi + 0.5 * hs(i, 3), y = -6.5, c = F.mix(rgb(222, 172, 102), rgb(250, 212, 148), h(i, 4)), style = "sand" })
+		put("dune", 1, r, within(hs(i, 2), r, y * 3.4), V(y * 2.1, y, y * 1.9), { yaw = angle(1) + pi + 0.5 * hs(i, 3), y = -6.5, c = F.mix(rgb(222, 172, 102), rgb(250, 212, 148), h(i, 4)), style = "sand" })
 	end
 	for i = 1, many(34) do
 		-- (long low crests, across the way they run)
@@ -153,7 +157,7 @@ function Lands.new(X: any)
 	for i = 1, many(20) do
 		local r = 24 + 400 * (i / many(20)) ^ 1.4
 		local y = tall(r, 3 + r * 0.05) * (0.7 + 0.5 * h(i, 1))
-		put("snow", 3, r, hs(i, 7) * r * 0.42, V(y * 2.4, y, y * 2.2), { y = -6.6, style = "ice" })
+		put("snow", 3, r, within(hs(i, 7), r, y * 3.8), V(y * 2.4, y, y * 2.2), { y = -6.6, style = "ice" })
 	end
 	for i = 1, many(44) do
 		local r = 18 + 420 * (i / many(44)) ^ 1.4

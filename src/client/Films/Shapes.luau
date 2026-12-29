@@ -681,8 +681,12 @@ make.dune = function()
 			local crest = 0.28
 			local y = if k < crest then ((k + 1.15) / (1.15 + crest)) ^ 1.7 else max(0, 1 - ((k - crest) / 0.5)) ^ 1.25
 			y = clamp(y, 0, 1) * (1 - x * x) ^ 0.8
-			local edge = if j == 0 or j == nz or i == 0 or i == nx then -0.12 else 0
-			id[j][i] = vert(m, V(x * 2.3, y + edge + 0.012 * sin(z * 40 + x * 3), z * 1.6), 0.8 + 0.2 * y)
+			-- (its outline is a long leaf, never a rectangle, and it runs into the ground all round)
+			local rim = max(abs(x), abs(z)) ^ 6
+			y = y * (1 - rim) - 0.34 * rim
+			local wide = 1 - 0.3 * z * z + 0.05 * sin(z * 7)
+			local deep = 1 - 0.66 * x * x + 0.06 * sin(x * 9)
+			id[j][i] = vert(m, V(x * 2.3 * wide, y + 0.012 * sin(z * 40 + x * 3) * (1 - rim), (z - 0.3 * x * x) * 1.6 * deep), 0.8 + 0.2 * max(0, y))
 		end
 	end
 	for j = 0, nz - 1 do
@@ -740,13 +744,15 @@ make.plate = function()
 	local m = new()
 	local half = pi / Shapes.PLATES * 1.006 -- (they lap over each other by a hair: no line between them)
 	local n = 5
-	local top, low = {}, {}
+	local top, low, rim = {}, {}, {}
 	for i = 0, n do
 		local a = -half + 2 * half * i / n
 		for j, r in { 0.997, Shapes.RATIO * 1.002 } do
 			-- (straight between its corners, as its neighbours are)
 			local s = V(sin(a) * r, 0, cos(a) * r)
 			top[i * 2 + j] = s
+			-- (the dark sides begin a hair lower: they never draw a line between two whole plates)
+			rim[i * 2 + j] = s + V(0, -0.005, 0)
 			low[i * 2 + j] = s + V(0, -0.06, 0)
 		end
 	end
@@ -755,11 +761,12 @@ make.plate = function()
 		flat(m, { a, b, c, d }, 1)
 		local e, f, g, k = low[i * 2 + 1], low[i * 2 + 2], low[i * 2 + 4], low[i * 2 + 3]
 		flat(m, { k, g, f, e }, 0.5)
+		a, b, c, d = rim[i * 2 + 1], rim[i * 2 + 2], rim[i * 2 + 4], rim[i * 2 + 3]
 		flat(m, { b, f, g, c }, 0.6)
 		flat(m, { d, k, e, a }, 0.6)
 	end
-	flat(m, { top[2], top[1], low[1], low[2] }, 0.6)
-	flat(m, { top[n * 2 + 1], top[n * 2 + 2], low[n * 2 + 2], low[n * 2 + 1] }, 0.6)
+	flat(m, { rim[2], rim[1], low[1], low[2] }, 0.6)
+	flat(m, { rim[n * 2 + 1], rim[n * 2 + 2], low[n * 2 + 2], low[n * 2 + 1] }, 0.6)
 	return m
 end
 
