@@ -6623,6 +6623,9 @@ function DungeonBuilder.build(spec: any): any
 			end
 			-- (last, with everything standing: where a cutscene may put a boss and a camera)
 			if det.entry and det.entry.bossSpot then
+				if (det.room.S or S).settle then -- (a place that looks once more at its own light: Measure/KingsWorld)
+					(det.room.S or S).settle(b, det.entry, det.holder)
+				end
 				Landmarks.bake(b, det.room, det.room.S or S, det.holder)
 				local ok, spots = pcall(Landmarks.stage, b, det.room, det.room.S or S, det.holder)
 				if ok then
