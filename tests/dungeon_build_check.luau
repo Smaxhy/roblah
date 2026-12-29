@@ -577,7 +577,7 @@ for _, theme in PLACES do
 	-- (a story's place: built as its story opens it, and in no other way: at its rank, its own rooms)
 	if (DB.storyThemes or {})[theme] then
 		for id, def in Loader.require(shared.Games.BitLeveling.MeasureArc).gates do
-			if type(def) == "table" and def.theme == theme and type(def.rooms) == "table" then
+			if type(def) == "table" and (def.theme == theme or (def.act == 3 and string.sub(theme, 1, 3) == "kw_")) and type(def.rooms) == "table" then -- (act 3 opens onto one of four worlds)
 				for _, seed in { 0, 1, 2, 3, 4, 20261, 99999 } do
 					local stages = {}
 					for i, r in def.rooms do

@@ -45,7 +45,7 @@ return function(K, id: string)
 				b:deco(V3(1.6 * s, 4 * s, 1.6 * s), cf * CFrame.new(2 * s, 2 * s, 0.6 * s) * CFrame.Angles(-0.1, k * 2, -0.14), c, M.Glass, { name = "Shard", role = "crystal_shard", transparency = 0.1 })
 			end
 		elseif id == "marrowen" then
-			for j = -1, 1 do
+			for j = -1, 1, if s > 1.2 and s < 1.3 then 2 else 1 do -- (two bundles in a bay, three where you walk past)
 				b:deco(V3(6 * s, 1.9 * s, 1.9 * s), cf * CFrame.new(j * 1.1 * s, 2.9 * s, math.abs(j) * 0.5 * s) * CFrame.Angles(0, 0, j * -0.16) * UPRIGHT, a, M.Fabric, { name = "Sheaf", role = "stick_bundle", shadow = true })
 			end
 			b:deco(V3(0.9 * s, 3 * s, 3 * s), cf * CFrame.new(0, 2.6 * s, 0.2 * s) * UPRIGHT, c, M.Fabric, { shape = CYL, name = "SheafBand", role = false })
@@ -64,10 +64,13 @@ return function(K, id: string)
 		b:deco(V3(1.2, r * 2, r * 2), cf * CFrame.new(0, 0.5, 0) * UPRIGHT, WHITE, M.Marble, { shape = CYL, name = "Foot", role = false })
 	end
 	-- a line down from the roof with a brass point: it was hung here to see whether everything stands straight
-	local function plumb(b: any, room: any, at: Vector3, y: number, s: number)
+	local function plumb(b: any, room: any, at: Vector3, y: number, s: number, plain: boolean?)
 		local top = room.floorY + room.H
 		b:deco(V3(top - y, 0.16, 0.16), CFrame.new(at.X, (top + y) / 2, at.Z) * UPRIGHT, WHITE, M.Neon, { shape = CYL, name = "PlumbLine", role = false, transparency = 0.2 })
 		b:deco(V3(1.6 * s, 1.6 * s, 1.6 * s), CFrame.new(at.X, y, at.Z), BRASS, M.Metal, { shape = BALL, name = "PlumbBob", role = false })
+		if plain then
+			return
+		end
 		b:deco(V3(0.6 * s, 1 * s, 1 * s), CFrame.new(at.X, y + 0.8 * s, at.Z) * UPRIGHT, OLD, M.Metal, { shape = CYL, name = "PlumbCap", role = false })
 		b:deco(V3(1.3 * s, 0.6 * s, 0.6 * s), CFrame.new(at.X, y - 1 * s, at.Z) * UPRIGHT, BRASS, M.Metal, { shape = CYL, name = "PlumbTip", role = false })
 	end
@@ -76,7 +79,6 @@ return function(K, id: string)
 		local h = math.min(H - 4, 25)
 		for s = -1, 1, 2 do
 			b:deco(V3(h, 2.4, 2.4), base * CFrame.new(s * 9, h / 2, -1.4) * UPRIGHT, BONE, M.Marble, { shape = CYL, name = "BayColumn", role = false, shadow = true })
-			b:deco(V3(1.4, 3.6, 3.6), base * CFrame.new(s * 9, 0.7, -1.4) * UPRIGHT, WHITE, M.Marble, { shape = CYL, name = "BayBase", role = false })
 			b:deco(V3(1, 3.2, 3.2), base * CFrame.new(s * 9, h, -1.4) * UPRIGHT, BRASS, M.Metal, { shape = CYL, name = "BayCap", role = false })
 		end
 		-- (the arch: five stones, bent over)
@@ -85,9 +87,9 @@ return function(K, id: string)
 			b:deco(V3(5.6, 1.9, 2.2), base * CFrame.new(math.sin(a) * 9, h - 0.4 + math.cos(a) * 3.4 - 1, -1.4) * CFrame.Angles(0, 0, -a * 0.72), WHITE, M.Marble, { name = "ArchStone", role = false })
 		end
 		b:deco(V3(16, h - 2, 0.5), base * CFrame.new(0, h / 2, -0.35), ASH, WORLD.wall[2], { name = "BayBack", role = false })
-		foot(b, base * CFrame.new(0, 0, -3.4), 3.6)
+		b:deco(V3(1.2, 7.2, 7.2), base * CFrame.new(0, 0.5, -3.4) * UPRIGHT, WHITE, M.Marble, { shape = CYL, name = "Foot", role = false })
 		thing(b, base * CFrame.new(0, 1.1, -3.4), 1.25, WHITE, BONE, i)
-		plumb(b, { floorY = base.Position.Y, H = H }, (base * CFrame.new(0, 0, -3.4)).Position, base.Position.Y + 14.5, 0.8)
+		plumb(b, { floorY = base.Position.Y, H = H }, (base * CFrame.new(0, 0, -3.4)).Position, base.Position.Y + 14.5, 0.8, true)
 	end
 	local floorColor = WORLD.floor[1]
 	return {
@@ -99,7 +101,7 @@ return function(K, id: string)
 		trim = { BRASS, M.Metal },
 		bands = { { 2.4, 1.6, WHITE, M.Marble }, { -4, 0.8, BRASS, M.Metal } },
 		light = LIGHT,
-		bright = 0.9, bossBright = 1.25, -- (white shows itself: it is easily too much)
+		bright = 1.15, bossBright = 2.3, -- (white shows itself: it is easily too much)
 		door = "slab", doorColor = BONE, doorMaterial = M.Marble,
 		arch = "arch_stone",
 		hazard = { id = "ruled", name = "A white line", shape = "line", status = "stun", color = rgb(255, 250, 238) },
@@ -124,10 +126,10 @@ return function(K, id: string)
 		},
 		dress = function(b: any, room: any)
 			local R, D = room.W, room.D
-			b:sides(room, 40, function(base, i)
+			b:sides(room, 47, function(base, i)
 				bay(b, base, i + room.index, room.H)
 			end)
-			b:ends(room, 44, function(base, i)
+			b:ends(room, 50, function(base, i)
 				bay(b, base, i * 2 + room.index, room.H)
 			end)
 			-- THE LINE: from the way in to the way out, and never a step to either side
@@ -154,7 +156,7 @@ return function(K, id: string)
 			end
 			-- THE ONE THAT WAS MISSED: over on its side, in its own colors, and its world still growing under it
 			local side = if room.index % 2 == 0 then -1 else 1
-			local lost = room:cf(side * (R / 2 - 23), 0, D * 0.36)
+			local lost = room:cf(side * (R / 2 - 13), 0, D * 0.36)
 			for k = 0, 2 do
 				b:disc((lost * CFrame.new(k * 2.4 - 2, 0.06 + k * 0.03, (k % 2) * 3 - 1)).Position, 11 - k * 2.5, WORLD.life:Lerp(WORLD.second, k / 2), if id == "marrowen" then M.Grass elseif id == "saverne" then M.Sand else M.Slate, 0.1)
 			end
