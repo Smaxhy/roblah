@@ -914,7 +914,8 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 		-- (the Weigher runs his whole fight himself: nothing of this comes on top of it)
 		i = fight("measure_weigher", "extreme")
 		if i then
-			check(i.boss.own == "weigher" and i.boss.rules == nil, "the Weigher keeps to his own rules", i.boss.own)
+			local r = i.boss.rules
+			check(i.boss.own == "weigher" and (r == nil or r.learns and not r.own and not r.last), "the Weigher keeps to his own rules (he learns, like all of them; nothing else of this)", i.boss.own)
 		end
 	end
 

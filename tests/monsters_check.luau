@@ -181,8 +181,13 @@ check(#bad == 0, string.format("all %d kinds build, with joints, numbers and kno
 check(#floorBad == 0, "every kind is built standing on the ground" .. (if #floorBad > 0 then ": " .. list(floorBad) else ""))
 check(#noEntry == 0, "every kind has a bestiary entry (text, habitat, weakness, rank, canon or original)" .. (if #noEntry > 0 then ": " .. list(noEntry) else ""))
 local famBad, canonN, origN = {}, 0, 0
+-- (a story's own family is in STORY and never among those of the Gates: the Measure's)
+local storyFam = {}
+for _, id in Monsters.STORY or {} do
+	storyFam[(Monsters.DEFS[id] or {}).family or ""] = true
+end
 for id, f in Bestiary.FAMILIES do
-	if not Monsters.FAMILIES[id] then
+	if not Monsters.FAMILIES[id] and not storyFam[id] then
 		table.insert(famBad, id .. " has no kinds")
 	end
 	if type(f.canon) ~= "boolean" or type(f.note) ~= "string" or not (string.find(f.note, "Canon type", 1, true) or string.find(f.note, "ORIGINAL", 1, true)) then

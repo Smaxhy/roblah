@@ -21,7 +21,8 @@
 	FROM 60%: he puts somebody IN a pan. Marked, and you can step out of it: then the pan comes down empty and he
 	is open. Caught, you hang there HANG seconds at the most; three good blows on him by anybody (you as well)
 	break the chain. Nothing else hits you up there, and at the end you are always back on the floor.
-	THE LAST TENTH: he pulls his own pans off. Five, four, three, two, one: the halves of the floor are struck in
+	He learns: the same move for the third time running glances off (server/HunterLive/BossRules).
+	THE LAST TENTH: nothing brings him down before it. He pulls his own pans off. Five, four, three, two, one: the halves of the floor are struck in
 	turn, on the count, and after the last he is open for as long as it takes to say it.
 
 	The same for everybody: his numbers are his Gate's (tests/scale_fixed_check).
@@ -43,6 +44,7 @@ Weigher.TUNE = {
 	most = { blow = 0.32, strike = { 0.3, 0.62 }, drop = 0.26, count = 0.4 }, -- (of anybody's Health)
 	pan = { first = 7, every = 21, mark = 1.35, radius = 8.5, hang = 4.5, blows = 3 },
 	count = { mark = 1.25, step = 1.35, n = 5 },
+	keep = { 0.095, 0.03, 25 },
 	mend = 0.4, low = 0.3, -- (the family's one call)
 }
 local BAG = { { "weights", "tare", "cast", "short", "rule" }, { "short", "weights", "rule", "tare", "cast" }, { "rule", "short", "tare", "weights", "cast" } }
@@ -146,6 +148,15 @@ function Weigher.install(X: any): any
 		local under = m.guard or X.H.guardHit
 		m.guard = function(x: any, amount: number, crit: boolean?, life: any): (number, boolean?)
 			local got, soaked = under(x, amount, crit, life)
+			-- (he doesn't fall before his count has been seen; and never holds out longer than KEEP[3] seconds)
+			local hp, now = X.hpOf(x), os.clock()
+			local least = boss.maxHp * (if not g.counted then T.keep[1] elseif not g.nought then T.keep[2] else 0)
+			if got > 0 and least > 0 and hp - got < least then
+				g.keptAt = g.keptAt or now
+				if now - g.keptAt < T.keep[3] then
+					got = math.max(0, hp - least)
+				end
+			end
 			if got > 0 then
 				local where = life and placeOf(life)
 				if where then
@@ -286,6 +297,14 @@ function Weigher.install(X: any): any
 		return false
 	end
 	W.blows = DO
+	-- (and he learns, as every boss at the top does: the same move three times running glances off. What else
+	-- they have, a rule, attacks and a last tenth, he has of his own: server/HunterLive/BossRules)
+	local Rules = script.Parent.Parent:FindFirstChild("BossRules")
+	if Rules then
+		pcall(function()
+			(require(Rules) :: any).add("measure_weigher", { always = true, learns = true, last = false, moves = {} })
+		end)
+	end
 
 	-- one half of the floor, struck
 	local function half(inst: any, room: any, g: any, side: string, after: number, share: number, most: number)
@@ -472,13 +491,14 @@ function Weigher.install(X: any): any
 				pcall(function()
 					g.m.model:SetAttribute("WeigherCount", C.n - k)
 				end)
-				half(inst, room, g, side, C.mark, 1.1, T.most.count)
+				half(inst, room, g, side, C.mark, 2.4, T.most.count)
 			end)
 		end
 		local all = C.n * C.step + 0.3
 		later(inst, g, all, function()
 			tilt(g, 0)
 			g.openUntil = os.clock() + T.openLast
+			g.nought = true
 			X.say(inst, "Nought. It has nothing left. Now!", "good")
 			X.D().openBoss(inst, boss, T.openLast, true)
 		end)

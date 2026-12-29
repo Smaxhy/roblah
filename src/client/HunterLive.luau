@@ -2600,9 +2600,7 @@ function HunterLive.start(opts: any?)
 	end
 	function COMBAT_FX.telegraph(d: any)
 		CombatWorld.telegraph(d)
-		if d.own == "weigher" then
-			HunterLive.measure.mark(d)
-		elseif d.motion and near(d.at, 220) then
+		if d.motion and near(d.at, 220) then
 			ruleFx("tell", d)
 		end
 	end
@@ -2728,6 +2726,17 @@ function HunterLive.start(opts: any?)
         end
     end
     -- it changes phase: nothing reaches it while its scene runs (a light round its body, its bar dimmed)
+	do
+		-- (the Weigher's marks are ruled and numbered on top of the floor's own: client/MeasureLook)
+		local plain = COMBAT_FX.telegraph
+		function COMBAT_FX.telegraph(d: any)
+			local ruled = d.own == "weigher"
+			plain(d)
+			if ruled then
+				HunterLive.measure.mark(d)
+			end
+		end
+	end
     function COMBAT_FX.bossGuard(d)
         local secs = math.clamp(tonumber(d.time) or 0, 0, 6)
         if hud then
