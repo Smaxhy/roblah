@@ -104,6 +104,20 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 			end
 		end
 		check(#undrawn == 0, "every attack has a look of its own", table.concat(undrawn, ", "))
+		-- (each is drawn for real, on every shape of mark, in tests/combatfx_check)
+		local Sfx = h.require(h.clientRoot.WorldSfx)
+		local silent, ways, alike = {}, {}, {}
+		for id, l in Look do
+			ways[l.way] = true
+			if not Sfx.SOUNDS[l.snd] then
+				table.insert(silent, id .. " " .. tostring(l.snd))
+			end
+		end
+		for id in Moves.LAST do
+			alike[Look[id].way] = true
+		end
+		check(#silent == 0, "and a sound the game has", table.concat(silent, ", "))
+		check(count(ways) >= 12 and count(alike) >= 6, "they don't look alike", count(ways) .. " ways, " .. count(alike) .. " for the last tenth")
 		check(#long == 0, "and every line is short", table.concat(long, " / "))
 		local a, of = 0, 0
 		for id in byRank[5] do

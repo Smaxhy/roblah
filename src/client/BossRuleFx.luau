@@ -82,6 +82,7 @@ function WAY.swords(F: any, _d: any, at: { Vector3 }, c: Color3) -- blades of li
 	for _, p in at do
 		F.streak(p + V(0, 18, 0), p, c, 1.1, 0.22)
 		F.streak(p, p + V(0, 5, 0), WHITE:Lerp(c, 0.25), 0.4, 0.55)
+		F.needles(p + V(0, 0.4, 0), c, 6, { dir = Vector3.yAxis, spread = 0.8, len = 1.5 })
 		F.sparks(p, c, 5)
 	end
 end
@@ -158,18 +159,22 @@ function WAY.pages(F: any, _d: any, at: { Vector3 }, c: Color3) -- thin white cu
 			local w = V(rnd() - 0.5, 0, rnd() - 0.5).Unit
 			F.streak(p - w * 4 + V(0, 1 + rnd() * 3, 0), p + w * 4 + V(0, 1 + rnd() * 3, 0), WHITE:Lerp(c, 0.15), 0.35, 0.24)
 		end
+		F.shards(p + V(0, 1, 0), 3, WHITE:Lerp(c, 0.4), 2.6)
 		if i == 1 then
 			F.decal(p, "void", 4, 1.6)
 		end
 	end
 end
-function WAY.chains(F: any, _d: any, at: { Vector3 }, c: Color3) -- a chain whips tight along it, striking sparks
+function WAY.chains(F: any, d: any, at: { Vector3 }, c: Color3) -- a chain whips tight along it, striking sparks
 	for i = 1, #at - 1 do
 		F.bolt(at[i] + V(0, 1.2, 0), at[i + 1] + V(0, 1.2, 0), { color = c, width = 0.7, life = 0.4, jitter = 0.03 })
 	end
 	for _, p in at do
 		F.sparks(p + V(0, 0.8, 0), rgb(255, 214, 130), 7)
+		F.needles(p + V(0, 0.8, 0), rgb(255, 214, 130), 7, { dir = Vector3.yAxis, spread = 1, len = 1.3 })
+		F.dust(p, 1.2, 3)
 	end
+	F.shockRing(at[1], c, math.min(12, wide(d)), { dur = 0.25, width = 0.3 })
 end
 function WAY.glass(F: any, d: any, at: { Vector3 }, c: Color3) -- it rings, and breaks
 	for _, p in at do
@@ -200,6 +205,7 @@ function WAY.flames(F: any, d: any, at: { Vector3 }, c: Color3, l: any) -- a ton
 		F.streak(p, p + V(rnd(-2, 2), 7, rnd(-2, 2)), c, 0.9, 0.35)
 		if i <= 2 then
 			F.decal(p, l.el or "fire", math.min(7, wide(d) * 0.5), 2)
+			F.needles(p + V(0, 0.6, 0), c, 6, { dir = Vector3.yAxis, spread = 0.7, len = 1.6 })
 		end
 	end
 end
@@ -307,6 +313,11 @@ function BossRuleFx.tell(F: any, d: any)
 	F.gather(at[1] + V(0, 2.5, 0), l.c, 10, 9, t)
 	F.charge(at[1] + V(0, 3, 0), l.c, t, 1.3)
 end
+-- one mark's landing, whole (land draws ten of these at once and no more)
+function BossRuleFx.draw(F: any, d: any)
+	local l = LOOK[d.motion]
+	WAY[l.way](F, d, spots(d), l.c, l)
+end
 function BossRuleFx.land(F: any, d: any, sound: any)
 	local l = LOOK[d.motion]
 	if not l then
@@ -317,19 +328,19 @@ function BossRuleFx.land(F: any, d: any, sound: any)
 		now0, drawn = now, 0
 	end
 	drawn += 1
-	local at = spots(d)
+	local at = v3(d.at) + V(0, 0.3, 0)
 	if drawn <= 10 then
-		WAY[l.way](F, d, at, l.c, l)
+		BossRuleFx.draw(F, d)
 	else
-		F.sparks(at[1], l.c, 4)
+		F.sparks(at, l.c, 4)
 	end
 	if now - heardAt > 0.14 then
 		heardAt = now
 		if sound then
-			sound(l.snd, at[1], if l.big then 0.85 else 0.65)
+			sound(l.snd, at, if l.big then 0.85 else 0.65)
 		end
 		if l.big then
-			F.shakeAt(at[1], 0.45, 60)
+			F.shakeAt(at, 0.45, 60)
 		end
 	end
 end
