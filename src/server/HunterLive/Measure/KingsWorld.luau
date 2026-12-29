@@ -101,7 +101,7 @@ return function(K, id: string)
 		trim = { BRASS, M.Metal },
 		bands = { { 2.4, 1.6, WHITE, M.Marble }, { -4, 0.8, BRASS, M.Metal } },
 		light = LIGHT,
-		bright = 1.15, bossBright = 1.2, -- (white shows itself: it is easily too much)
+		bright = 1.15, bossBright = 2.4, -- (white shows itself: it is easily too much)
 		door = "slab", doorColor = BONE, doorMaterial = M.Marble,
 		arch = "arch_stone",
 		hazard = { id = "ruled", name = "A white line", shape = "line", status = "stun", color = rgb(255, 250, 238) },
@@ -216,7 +216,7 @@ return function(K, id: string)
 			-- (four round lamps low along the walls: no corner of a white room is dark)
 			for s = -1, 1, 2 do
 				for z = 0.22, 0.7, 0.44 do
-					b:light(b:deco(V3(2.6, 2.6, 2.6), room:cf(s * (room.W / 2 - 13), 15, D * z), LIGHT, M.Neon, { shape = BALL, name = "WallGlobe", role = "glow_bloom", transparency = 0.1 }), LIGHT, 64, 2)
+					b:light(b:deco(V3(2.6, 2.6, 2.6), room:cf(s * (room.W / 2 - 13), 15, D * z), LIGHT, M.Neon, { shape = BALL, name = "WallGlobe", role = "glow_bloom", transparency = 0.1 }), LIGHT, 64, 1.4)
 				end
 			end
 			for s = -1, 1, 2 do
