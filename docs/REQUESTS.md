@@ -166,6 +166,10 @@ Updated Dec 15. Key: **DONE** = in the game (latest zip) · **NOW** = a helper i
 - DONE (Dec 29): No weapon sits inside the arm any more, standing, walking, running or ready to fight.
 - DONE (Dec 29): Mounts are half as big again and you sit on them, not in them. Their whole body runs: back, neck, paws.
 - DONE (Dec 29): One Mounts window in the city: every ride and beast, buy it and get on at once.
+- DONE (Dec 29): Jeju is a shaped island: rock faces, turf, thatched roofs, a mountain instead of a pile of steps, running falls, azaleas in flower, snow once it is won. The same shapes stand on Saltwind. TEST.
+- DONE (Dec 29): Jeju is open between its arcs, for every rank: a day boat, a mount race round the island, a sky race for Mages, a stamp book of ten places, six people to talk to. TEST.
+- DONE (Dec 29): Mounts are bigger and nobody sits inside one; they gallop; tails swing. Flight on Saltwind no longer gets caught by the city's edge. TEST.
+- DONE (Dec 29): `docs/BIG_LANDS.md`: how ultra-big islands and areas would be made, step by step (not begun).
 - DONE (Dec 29): Tails on every mount and every monster that has one: they lag, stream out and whip.
 - DONE (Dec 29): Flight: no more pull on Saltwind and Jeju, the map loads ahead of you, and a real flying pose.
 - DONE: The mod menu rebuilt for this game (Dec 24), and a page "New" that starts the newest things.

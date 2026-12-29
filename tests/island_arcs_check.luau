@@ -132,6 +132,10 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	end
 
 	print("2. closed, by every route")
+	-- (Jeju's day boats sail between the arcs: tests/island_day_check. Without them it is as shut as Saltwind)
+	local dayBoats = R.day
+	check(dayBoats ~= nil and dayBoats.open("jeju") and not dayBoats.open("saltwind"), "on a quiet day only Jeju has day boats")
+	R.day = nil
 	check(islandParts() == 0 and #t.named("CraterLake") == 0 and #t.named("SaltBank") == 0, "neither island exists: not a part of them in the world")
 	local listed = {}
 	for _, c in hana.call("hwWorldTravel", { list = true }).travel.cities do
@@ -177,6 +181,7 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	check(rj and rj.ok == false and not A.onIsland(t.rootPos(jun.p)), "joining a friend out there is refused too")
 	t.wait(2.5)
 	t.wait(25)
+	R.day = dayBoats
 
 	print("3. the build-up")
 	R.auto = true

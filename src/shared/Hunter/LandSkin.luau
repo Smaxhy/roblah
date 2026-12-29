@@ -38,7 +38,7 @@ local WILD: { [string]: string } = {
 	Foam = "w",
 	Bloom = "f", Fruit = "o", -- (a clump of azaleas in flower; a tangerine)
 	RimTooth = "c", RimSnow = "x", -- (the broken teeth round a crater, with their snow)
-	Boulder = "r", SeaStack = "r", ReefRock = "r", ArchFoot = "r", ArchTop = "r", FarRock = "r",
+	WardStone = "r", Boulder = "r", SeaStack = "r", ReefRock = "r", ArchFoot = "r", ArchTop = "r", FarRock = "r",
 }
 LandSkin.WILD = WILD
 function LandSkin.hides(name: string): boolean

@@ -2201,6 +2201,16 @@ stay in `src/shared/Hunter`. `MODELS=asked` before a test makes it ask too, `MOD
   of that: run it for every beast after changing a model. The Mounts window: `server/HunterLive/Stable`, `UI/StableUI`.
 - **Tails**: `client/TailMotion`, one spring a piece, one kind of tail per animal (`KINDS`); the mounts' kinds are in
   `RideModels.TAILS`, the monsters' in `MonsterAnim` (`TAIL_KIND`, by family). Test: `tail_check`.
+- **An island's ground, shaped** (the owner: "and also improve jeju"): the server still lays level blocks (what you stand
+  on); `client/IslandSkin` hides them and draws one skin a tile from them (`Hunter/LandSkin`: cliffs, turf, trees, roofs,
+  foam, azaleas, the crater's rim), full near by and light far off. No editable meshes on a device: the blocks stay. A new
+  kind of wild thing: a letter in `LandSkin.WILD`, its shape in `LandSkin.tile`, its name in `WILD` of
+  `tools/blender/world_shots.py`. The root's `Snow` whitens it. Test: `island_skin_check jeju|saltwind`. To see it:
+  `tools/blender/island_shots.luau`, then `world_shots.py`. The falls: `client/Waterfalls` (`waterfall_check`).
+- **A quiet day on Jeju**: `server/HunterLive/IslandDay` (the island goes up when the first one asks for a boat and comes down
+  five minutes after the last one left, or when an arc nears), its courses, pay, stamps and people in
+  `Games/BitLeveling/IslandArcs` (`I.DAY`), the racer's screen in `client/IslandDayView`. Saltwind could have the same: give
+  it a table there. Tests: `island_day_check` (server), `island_day_view_check` (screen).
 - **Flight**: `client/Movement` moves the body, `Locomotion` poses it (`hover`, `cruise`, `soar`, `halt`), `SkyEdge` is the
   wind at the edge of the sky. A place built after the city MUST be handed to `CityLife.addPlaces`: without it no
   player's computer knows it, and the wind drags every flyer away from it (that was the Saltwind bug). `FarSight` asks for

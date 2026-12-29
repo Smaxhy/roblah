@@ -36,14 +36,23 @@ Rig.run("world_travel_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ju
 	end
 	check(n >= 30 and nc >= 11, string.format("%d cities in %d countries", n, nc))
 	check((modes["local"] or 0) >= 3 and (modes.closed or 0) >= 1, string.format("%d this server has built, %d not open yet", modes["local"] or 0, modes.closed or 0))
-	local hasIsland = false
+	-- (between its arcs an island is closed, with why and when: tests/island_arcs_check; or its day boats sail,
+	-- which its line says: tests/island_day_check)
+	local isles, wrong, dayBoats = 0, {}, {}
 	for _, c in r0.travel.cities do
-		-- (the arc islands are listed, closed, with why and when: tests/island_arcs_check)
-		if c.special and (c.mode ~= "closed" or not string.find(c.line, "UTC", 1, true)) then
-			hasIsland = true
+		if c.special then
+			isles += 1
+			local shut = c.mode == "closed" and string.find(c.line, "UTC", 1, true) ~= nil
+			local day = c.mode == "local" and string.find(string.lower(c.line), "day boat", 1, true) ~= nil
+			if day then
+				table.insert(dayBoats, c.id)
+			elseif not shut then
+				table.insert(wrong, c.id .. " (" .. c.mode .. "): " .. tostring(c.line))
+			end
 		end
 	end
-	check(not hasIsland, "the arc islands are closed outside their arc, and the list says when they open")
+	check(isles >= 2 and #wrong == 0, "outside its arc an island is closed and says when it opens, or it says that day boats sail", table.concat(wrong, "; "))
+	check(#dayBoats <= 1 and (dayBoats[1] or "jeju") == "jeju", "and only Jeju has day boats", table.concat(dayBoats, " "))
 	check(W.fare("korea", "korea") < W.fare("korea", "japan"), "another country costs more than your own")
 
 	print("2. a city this server has built")

@@ -118,7 +118,7 @@ def ball_mesh(n=12, m=8):
     return np.array(v), np.array(t)
 
 
-WILD = {"Foam", "Bloom", "Fruit", "RimTooth", "RimSnow", "Thatch", "ThatchTop", "RoofRope", "Pine", "Crown", "Bush", "Trunk", "Basalt", "Turf", "Boulder", "SeaStack", "ReefRock", "ArchFoot", "ArchTop", "FarRock"}  # Hunter/LandSkin.WILD
+WILD = {"Foam", "WardStone", "Bloom", "Fruit", "RimTooth", "RimSnow", "Thatch", "ThatchTop", "RoofRope", "Pine", "Crown", "Bush", "Trunk", "Basalt", "Turf", "Boulder", "SeaStack", "ReefRock", "ArchFoot", "ArchTop", "FarRock"}  # Hunter/LandSkin.WILD
 SKIN_HIGH = float(os.environ.get("SKIN_HIGH", "150"))
 SKIN_NEAR = float(os.environ.get("SKIN_NEAR", "420"))
 SHAPES = {"Block": box_mesh(), "Wedge": wedge_mesh(), "CornerWedge": corner_mesh(), "Cylinder": cyl_mesh(), "Ball": ball_mesh()}
