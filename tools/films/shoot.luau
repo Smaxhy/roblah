@@ -1,0 +1,111 @@
+--[[
+	A FILM'S FRAMES, WITHOUT ROBLOX (client/Films): runs it from its start in steps of a thirtieth of a second
+	on tools/films/previewkit and writes down the frames asked for; tools/films/draw.js draws them.
+		lune run tools/films/shoot -- NAME DIR 0.5,1.4,2.2        single seconds
+		lune run tools/films/shoot -- NAME DIR 0-18.5/12          every twelfth of a second
+		lune run tools/films/shoot -- shapes DIR                  all shapes, side by side
+	--low: as a weak phone gets it. --cam=x,y,z,tx,ty,tz: another place to look from
+]]
+local fs = require("@lune/fs")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local Loader = require("../../tests/loader")
+local CF = require("../../tests/cframe")
+local V = roblox.Vector3
+Loader.globals = {
+	Vector3 = V, CFrame = CF, Color3 = roblox.Color3, Vector2 = roblox.Vector2, Enum = roblox.Enum, math = math, warn = print, typeof = roblox.typeof or typeof,
+	task = { wait = function() end, spawn = function(f, ...) f(...) end }, debug = debug, os = os,
+}
+local args, low, eye = {}, false, nil
+for _, a in process.args do
+	if a == "--low" then
+		low = true
+	elseif a == "--" then
+		continue
+	elseif string.sub(a, 1, 6) == "--cam=" then
+		eye = string.split(string.sub(a, 7), ",")
+	else
+		table.insert(args, a)
+	end
+end
+local films = Loader.preload(Loader.node("src/client/Films", "Films", nil))
+local Shapes = Loader.require(films.Shapes)
+local F = Loader.require(films.FilmMath)
+local PK = require("./previewkit")
+PK.Ramp = function(list, k)
+	return F.ramp(list, k)
+end
+local kit = PK.new({ Shapes = Shapes, V = V.new, CF = CF, tier = if low then "low" else "high", many = if low then 0.45 else 1 })
+local name, dir = args[1], args[2]
+pcall(fs.writeDir, dir)
+local DAY = { sun = V.new(0.4, 0.75, 0.5), sunColor = roblox.Color3.new(1, 0.96, 0.88), sunPower = 2.6, ambient = roblox.Color3.new(0.6, 0.68, 0.8), ambientPower = 0.75, top = roblox.Color3.new(0.2, 0.42, 0.8), horizon = roblox.Color3.new(0.74, 0.84, 0.93) }
+if name == "shapes" then
+	local n, tris = 0, 0
+	kit:env(DAY)
+	kit:env({ shadow = 40, focus = V.new(0, 0, 0) })
+	local want = if args[3] then string.split(args[3], ",") else Shapes.names
+	local across = math.ceil(math.sqrt(#want * 1.8))
+	for i, s in want do
+		local m = Shapes.get(s)
+		tris += #m.t / 3
+		print(string.format("%-12s %5d corners %5d triangles  %s", s, #m.v, #m.t / 3, tostring(m.size)))
+		local p = kit:pool({ mesh = s, n = 1, mat = if string.find(s, "Edge") or string.find(s, "Vein") or string.find(s, "Lava") or string.find(s, "Core") then "Neon" else "SmoothPlastic", color = roblox.Color3.new(0.75, 0.75, 0.78) })
+		local k = 3.2 / math.max(m.size.X, m.size.Y, m.size.Z)
+		p:set(1, CF.new(((i - 1) % across - (across - 1) / 2) * 4, -math.floor((i - 1) / across) * 4, 0) * CF.Angles(0.25, 0.5, 0) * CF.new(-m.mid * k), k)
+	end
+	print(#want, "shapes", tris, "triangles")
+	local down = math.ceil(#want / across)
+	kit:cam(CF.new(0, -(down - 1) * 2, across * 2.1), 60)
+	kit:head(dir)
+	kit:shot(dir .. "/shapes")
+	return
+end
+local Film = Loader.require(films:FindFirstChild(name))
+local film = Film.new(kit, { seed = 1, at = CF.new(0, 0, 0) })
+local want = {}
+local a, b, fps = string.match(args[3], "^([%d%.]+)%-([%d%.]+)/(%d+)$")
+if a then
+	local t = tonumber(a) :: number
+	while t <= (tonumber(b) :: number) + 1e-6 do
+		table.insert(want, t)
+		t += 1 / (tonumber(fps) :: number)
+	end
+else
+	for _, t in string.split(args[3], ",") do
+		table.insert(want, tonumber(t))
+	end
+end
+table.sort(want)
+local t, step = 0, 1 / 30
+film.at(0)
+local first = true
+local clock = os.clock()
+local worst, worstAt = 0, 0
+for _, w in want do
+	while t < w - 1e-6 do
+		local d = math.min(step, w - t)
+		t += d
+		local c0 = os.clock()
+		film.at(t)
+		local c = os.clock() - c0
+		if c > worst then
+			worst, worstAt = c, t
+		end
+		kit:step(d)
+	end
+	kit.now = t
+	if eye then
+		local E = {}
+		for i, x in eye do
+			E[i] = tonumber(x)
+		end
+		kit:cam(CF.lookAt(V.new(E[1], E[2], E[3]), V.new(E[4], E[5], E[6])), E[7] or 70)
+	end
+	if first then
+		kit:head(dir)
+		first = false
+	end
+	local pieces, parts, beams = kit:shot(string.format("%s/t%05.2f", dir, w))
+	print(string.format("%5.2f  %5d pieces  %4d particles  %3d beams", w, pieces, parts, beams))
+end
+print(string.format("%.1f s; the slowest step %.1f ms at %.2f", os.clock() - clock, worst * 1000, worstAt))
