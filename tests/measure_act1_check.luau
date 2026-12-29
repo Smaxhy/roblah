@@ -448,7 +448,10 @@ Rig.run("measure_act1_check", { maxSeconds = 60000, hunters = { { "Kai", 711, 6,
 			end
 			-- (and stays out: what he does is said until just before it lands)
 			out = out or (did == "pan" and stood)
-			t.put(w.p, at(if out then 1 else -1, 26))
+			-- (all of them: he takes whoever he likes)
+			for i, x in all do
+				t.put(x.p, at(if out then 1 else -1, 26 + (i - 1) * 3))
+			end
 			t.wait(0.1)
 			if (g.empty or 0) > n or g.held then
 				break
