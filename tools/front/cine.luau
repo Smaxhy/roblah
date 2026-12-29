@@ -109,11 +109,14 @@ if SCENE == "doorCloses" then
 	double = DB.build({ kind = "double", theme = theme, rank = 3, seed = 5, origin = V(0, 0, 0), parent = place, stages = DB.plan({ kind = "double", rank = 3, seed = 5, stages = { { kind = "halls" }, { kind = "halls" }, { kind = "halls" }, { kind = "boss", boss = id } } }) })
 end
 -- (the exam centre, folded: its first hall, from the way in)
-if SCENE == "measureCentre" or SCENE == "measureClerk" then
-	double = DB.build({ theme = if SCENE == "measureClerk" then "ledgerhall" else "examhall", rank = 6, seed = 3, origin = V(0, 0, 0), parent = place, stages = { { kind = "halls", shape = "halls_s" }, { kind = "boss", boss = id } } })
+-- (KING=corrow|isaura|marrowen|saverne and PACT=tk_trust|tk_pay|tk_away: act 3)
+local KING = process.env.KING or "marrowen"
+local ACT = { measureCentre = "examhall", measureClerk = "ledgerhall", measureRoof = "kw_" .. KING } :: { [string]: string }
+if ACT[SCENE] then
+	double = DB.build({ theme = ACT[SCENE], rank = 6, seed = 3, origin = V(0, 0, 0), parent = place, stages = { { kind = "halls", shape = "halls_s" }, { kind = "boss", boss = id } } })
 end
 local layout = if double then double elseif WORLD or STREET then street() else DB.build({ theme = DB.themeFor({ boss = id }), rank = scene.rank, seed = 3, origin = V(0, 0, 0), parent = place, stages = { { kind = "halls" }, { kind = "boss", boss = id } } })
-local room = layout.rooms[if SCENE == "measureCentre" or SCENE == "measureClerk" then 1 else 2]
+local room = layout.rooms[if ACT[SCENE] then 1 else 2]
 local mood = env.lighting
 mood.ClockTime, mood.Brightness, mood.Ambient, mood.OutdoorAmbient = 0, 1, roblox.Color3.fromRGB(70, 72, 92), roblox.Color3.fromRGB(60, 62, 80)
 local spot = room.bossSpot or CF.new(room.center)
@@ -203,7 +206,7 @@ if bossy then
 end
 local me = Actors.person(env.workspace, { name = "Tester", preset = "commander", weapon = { base = ({ mage = "deep_gate_staff", healer = "sage_staff", tanker = "tower_shield", ranger = "sunfire_longbow", fighter = "dragonkin_fang" })[WAY or ARM or ""] or "moonlit_katana", stars = 4 }, rank = math.min(6, scene.rank), class = if BEAT == "last" then WAY else "assassin" }) or Actors.person(env.workspace, { name = "Tester", preset = "commander", rank = 4 })
 local stand = V(spot.X, floor, spot.Z) + way * away
-if SCENE == "measureCentre" or SCENE == "measureClerk" then
+if ACT[SCENE] then
 	local e = layout.entry.Position
 	stand = V(e.X, e.Y, e.Z)
 	way = V(spot.X - e.X, 0, spot.Z - e.Z).Unit * -1
@@ -292,6 +295,7 @@ local data: any = ({
 	gateOpen = { kind = "gateOpen", at = V(spot.X, floor, spot.Z), rank = 4, red = BEAT == "red", title = "A GATE HAS OPENED", sub = "Station Road" },
 	crownRise = { kind = "crownRise", at = V(spot.X, floor, spot.Z), rank = 5, title = "THE OLD CROWNS", sub = "Hold two districts. Then meet at the plaza." },
 	duel = { kind = "duel" },
+	measureRoof = { kind = "measureRoof", at = stand, hall = V(room.center.X, room.floorY or floor, room.center.Z), wide = room.size.X, deep = room.size.Y, high = room.height, title = "Kings Without Worlds", sub = "The Mown Field", rank = 6, king = KING, pact = process.env.PACT or "tk_trust" },
 	measureClerk = { kind = "measureClerk", at = stand, hall = V(room.center.X, room.floorY or floor, room.center.Z), wide = room.size.X, deep = room.size.Y, high = room.height, title = "The Debt", sub = "It has you in writing", rank = 6, moves = { "Quickstep Cut", "Falling Star", "Night Garden", "Iron Breath", "The Long Dark" }, taken = "Night Garden" },
 	measureCentre = { kind = "measureCentre", at = stand, hall = V(room.center.X, room.floorY or floor, room.center.Z), wide = room.size.X, deep = room.size.Y, high = room.height, title = "The Exam Centre, Folded", sub = "It has been waiting to read you", rank = 6 },
 } :: any)[SCENE]

@@ -88,7 +88,7 @@ function Plumb.install(X: any): any
 		g.high = up
 		pcall(function()
 			local p = V3(g.at.X, g.at.Y + g.up + up, g.at.Z)
-			g.m.model:PivotTo(CFrame.lookAt(p, p + g.face))
+			g.m.model:PivotTo(CFrame.lookAt(p, p + g.face) * CFrame.Angles(0, 0, g.lean or 0))
 			g.m.model:SetAttribute("PlumbUp", math.floor(up))
 		end)
 	end
@@ -143,6 +143,7 @@ function Plumb.install(X: any): any
 		pcall(function()
 			root.Anchored = true
 			m.model:SetAttribute("Plumb", true)
+			m.model:SetAttribute("PlumbKing", inst.storyDef and (inst.storyDef.world or inst.storyDef.king)) -- (whose crown: its fall, client/KingScenes)
 			game:GetService("CollectionService"):AddTag(m.model, "Plumb") -- (client/KingsLook)
 		end)
 		put(g, 0)
@@ -422,7 +423,8 @@ function Plumb.install(X: any): any
 		end
 		local all = start + (S.passes * (S.n + 1)) * S.step + S.mark
 		later(inst, g, all, function()
-			g.snapped = true
+			g.snapped, g.lean = true, 0.2
+			put(g, 0)
 			show(g.m, "snapped", S.open, "cast")
 			X.say(inst, "Its line snapped. It leans! Now!", "good")
 			X.kings.last(inst)
