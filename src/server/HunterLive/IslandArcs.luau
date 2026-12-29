@@ -791,6 +791,11 @@ function IslandArcs.install(L: any, tools: any): any
 	-- no rest out there but in the camp (init.luau's healing out of a fight asks)
 	function R.noRest(player: any): boolean
 		local run = R.run
+		for _, v in R.day and R.day.visits or {} do
+			if v.wild and v.wild.state == "fight" and v.wild.crew[player] then
+				return true -- (Old Bellows is awake: only his own breath gives any back, IslandBellows)
+			end
+		end
 		local root = run and run.ev and not run.over and Kit.rootOf(player)
 		if not root or R.on(root.Position) ~= run.arc then
 			return false

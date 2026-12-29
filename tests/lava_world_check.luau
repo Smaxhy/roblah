@@ -360,14 +360,36 @@ do
 	around(0, 270, -80)
 	root:SetAttribute("HotSlabs", "2,5")
 	run(1.5)
-	check(g.slabs[2] ~= nil and g.slabs[5] ~= nil and g.slabs[1] == nil and g.slabs[2].k == 1, "the two slabs he heats glow")
-	local top = nil
-	for _, p in root:GetDescendants() do
-		if p.Name == "SlabTop" and (p.CFrame.Position - g.slabs[2].at).Magnitude < 2 then
-			top = p
+	check(g.slabs[2] ~= nil and g.slabs[5] ~= nil and g.slabs[1] == nil and g.slabs[2].k == 1, "the two stones he heats glow")
+	do
+		local q, H = g.rules.HEXES[2], g.rules.HEX
+		check((g.slabs[2].at - origin - V3.new(q.x, H.floor, q.z)).Magnitude < 1.5, "right where a stone stands", g.slabs[2].at - origin)
+		-- (one that is told to go up takes its glow with it)
+		root:SetAttribute("Hex_2", string.format("%.2f %.2f %.3f %.2f", H.floor, H.up, g.time(), 1))
+		run(1.6)
+		check(math.abs(g.slabs[2].at.Y - origin.Y - H.up) < 0.5, "and it goes up with it", g.slabs[2].at.Y - origin.Y)
+		root:SetAttribute("Hex_2", nil)
+		-- the valves, and the ring for all of you
+		root:SetAttribute("Valves", string.format("%.1f %.1f %.1f 0.00|%.1f %.1f %.1f 0.50|10", origin.X - 45, origin.Y + H.floor, origin.Z - 192, origin.X + 45, origin.Y + H.floor, origin.Z - 192))
+		root:SetAttribute("Together", string.format("%.1f %.1f %.1f 13 %.3f", origin.X, origin.Y + H.floor, origin.Z - 140, g.time() + 5))
+		run(1)
+		local pipes, near = 0, 0
+		for _, p in g.folder:GetDescendants() do
+			if p.Name == "KettleValve" then
+				pipes += 1
+				near += if math.abs(math.abs(p.CFrame.Position.X - origin.X) - 45) < 1 and p.CFrame.Position.Y - origin.Y > H.floor - 1 and p.CFrame.Position.Y - origin.Y < H.floor + 10 then 1 else 0
+			end
 		end
+		check(pipes == 4 and near == 4, "two valves, each a pipe and a wheel, where he says", pipes .. " " .. near)
+		check(g.valves[2].ring ~= nil and g.together ~= nil, "with a ring to stand in, and one for all of you")
+		root:SetAttribute("Valves", string.format("%.1f %.1f %.1f 0.00|%.1f %.1f %.1f 1.00|10", origin.X - 45, origin.Y + H.floor, origin.Z - 192, origin.X + 45, origin.Y + H.floor, origin.Z - 192))
+		run(1.2)
+		check(g.valves[2].done == true and not g.valves[1].done, "one is shut")
+		root:SetAttribute("Valves", nil)
+		root:SetAttribute("Together", nil)
+		run(1)
+		check(g.valves == nil and g.together == nil and g.folder:FindFirstChild("KettleValve") == nil, "and all of it is put away")
 	end
-	check(top ~= nil, "right where a slab stands")
 	root:SetAttribute("HotSlabs", nil)
 	run(2)
 	check(next(g.slabs) == nil and g.folder:FindFirstChild("HotSlab") == nil, "and cool again")
@@ -412,7 +434,7 @@ do
 	local Gauge = Loader.require(client.LavaGauge)
 	local a, b = Gauge.words("in", 5.2)
 	check(a == "Get up high" and b == "6 s", "it says what to do", a .. " " .. b)
-	check(Gauge.his("hold", 2) == "Get up on a slab" and Gauge.his("in", 2) == "His ribs are open", "in the crater too")
+	check(Gauge.his("hold", 2) == "Get up on a high stone" and Gauge.his("in", 2) == "His ribs are open", "in the crater too")
 	check(Gauge.beat(0.1, 0.78) == 1 and Gauge.beat(2.4, 0.78) == 4 and Gauge.beat(3.4, 0.78) == 0 and Gauge.beat(-1, 0.78) == 0, "it counts his bar to four")
 end
 print(string.format("lava_world_check: %d checks, %d failed", checks, fails))

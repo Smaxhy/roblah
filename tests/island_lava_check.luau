@@ -9,7 +9,7 @@
 	  3. Lowharbor: the sea goes, the climb waits for the drummer, he strikes on the fourth beat, four drums in order,
 	     somebody under a drum, the choice
 	  4. the eruption: the island changes, rocks come down the way and miss whoever stands at its edge, the keepers
-	  5. Old Bellows: his breath, the lava with it, the slabs, his films, and how he goes out
+	  5. Old Bellows: his breath, the lava with it, the pillars, the valves, his four floors, his films, and how he goes out
 	  6. nobody goes to the drummer; called off in the middle: nothing is left
 ]]
 local Rig = require("./work_rig")
@@ -499,12 +499,15 @@ Rig.run("island_lava_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		check(low < 246.5 and high > 254, "and the lava goes with it", string.format("%.1f to %.1f", low, high))
 		check(hurtIn > hurtOut * 2, "far more gets through when he breathes in", string.format("%.0f and %.0f", hurtIn, hurtOut))
 		check(W.casts >= 3, "he strikes", W.casts)
-		check(#Island(t).slabs == 5, "five slabs", #Island(t).slabs)
-		for _, s in Island(t).slabs do
-			check(s.Y > Rules.BY.kettle.high + 0.5 and Rules.within(K, s.X, s.Z) > 0, "a slab stands out of it", s.Y)
-			break
+		local floor = W.floorOf()
+		local five, out = 0, true
+		for k in W.high do
+			five += 1
+			out = out and floor.top(k) > Rules.BY.kettle.high + 0.5 and Rules.within(K, Rules.HEXES[k].x, Rules.HEXES[k].z) > 0
 		end
-		-- up on a slab or not
+		check(five == 5 and out, "five pillars stand out of it", five)
+		check(string.find(run.root:GetAttribute("Hex_10") or "", "^%S+ %S+ %S+ %S+$") ~= nil, "every screen is told where they go", run.root:GetAttribute("Hex_10"))
+		-- up on a high one or not
 		for _ = 1, 400 do
 			if W.now == "out" and vnow() - W.at > 3.2 then
 				break
@@ -514,21 +517,31 @@ Rig.run("island_lava_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		open(hana, true)
 		open(jun, true)
 		heal()
-		local s = Island(t).slabs[3]
-		putAt(hana, run, 0, -150)
-		t.put(jun.p, run.origin + s + Vector3.new(0, 3, 0))
+		putAt(hana, run, -15, -140)
+		t.put(jun.p, floor.at(10) + Vector3.new(0, 3, 0))
 		W.todo = {}
 		t.wait(0.5)
 		check(hum(hana).Health < hum(hana).MaxHealth, "whoever stays on the floor burns", hum(hana).Health / hum(hana).MaxHealth)
-		check(hum(jun).Health >= hum(jun).MaxHealth * 0.99, "whoever is on a slab doesn't", hum(jun).Health / hum(jun).MaxHealth)
+		check(hum(jun).Health >= hum(jun).MaxHealth * 0.99, "whoever is on a high one doesn't", hum(jun).Health / hum(jun).MaxHealth)
 		open(hana, false)
 		open(jun, false)
 		-- the parts of the fight
 		m.hum.Health = m.hum.MaxHealth * 0.7
 		t.wait(1.2)
 		check(ops.fight.phase == 2, "part two", ops.fight.phase)
-		t.wait(2)
+		for _ = 1, 200 do
+			if ops.fight.split then
+				break
+			end
+			t.wait(0.1)
+		end
 		check(ops.fight.split ~= nil and W.now == "rest", "three valves open, and his breath waits", W.now)
+		check(#string.split(run.root:GetAttribute("Valves") or "", "|") == 4, "they are drawn where they stand", run.root:GetAttribute("Valves"))
+		local sunk = 0
+		for _, k in acts.story.bellows.parts[2].goes do
+			sunk += if W.gone[k] and floor.top(k) < Rules.BY.kettle.low then 1 else 0
+		end
+		check(sunk == 6, "the rim has fallen in: six pillars are gone", sunk)
 		for k, site in ops.fight.split and ops.fight.split.sites or {} do
 			t.put(t.who[k].p, site.at + Vector3.new(0, 3, 0))
 		end
@@ -538,23 +551,52 @@ Rig.run("island_lava_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 			end
 			t.wait(0.5)
 		end
-		check(ops.fight.split == nil and m.exposedUntil > vnow(), "held at once: he staggers")
+		check(ops.fight.split == nil and m.exposedUntil > vnow() and (W.gasp or 0) > vnow(), "all three shut: he has no breath and hangs open")
+		check(run.root:GetAttribute("Valves") == nil, "and they are put away")
+		-- what one breath can cost him
+		do
+			W.left = acts.story.bellows.most
+			local cost = m.guard(m, m.hum.MaxHealth * 0.5, false, nil)
+			check(cost <= m.hum.MaxHealth * acts.story.bellows.most * 1.001 and (m.shown or 0) > cost, "one breath costs him so much and no more, and the number shows the whole blow", cost / m.hum.MaxHealth)
+		end
 		mark = t.mark()
 		m.hum.Health = m.hum.MaxHealth * 0.45
 		t.wait(1.2)
 		check(ops.fight.phase == 3 and films(hana.p, "rises", mark) == 1, "part three: he gets up", ops.fight.phase)
 		filmed(run)
-		for _ = 1, 400 do
-			if #W.hot > 0 then
+		local burning = 0
+		for _ = 1, 600 do
+			burning = 0
+			for k, why in W.hot do
+				burning += if why == "burns" and W.high[k] then 1 else 0
+			end
+			if burning > 0 then
 				break
 			end
 			t.wait(0.1)
 		end
-		check(#W.hot == 2 and W.hot[1] ~= W.hot[2] and run.root:GetAttribute("HotSlabs") ~= nil, "two of the slabs crack", #W.hot)
+		check(burning == 2 and run.root:GetAttribute("HotSlabs") ~= nil, "two of the high ones burn", burning)
 		-- everybody who was saved
 		acts.saveAll()
 		local L2 = acts.last
+		mark = t.mark()
 		m.hum.Health = m.hum.MaxHealth * 0.2
+		t.wait(1.2)
+		check(ops.fight.phase == 4 and films(hana.p, "climbs", mark) == 1, "part four: he climbs out, in a film", ops.fight.phase)
+		filmed(run)
+		heal()
+		t.wait(4)
+		do
+			local y = Rules.level(K, L.time(), 0, -170, L.own.kettle)
+			local on = 0
+			for _, w in t.who do
+				local k, up = floor.near(t.rootPos(w.p))
+				on += if k and Rules.HEXES[k].kind == "deep" and up > -1 and up < 4 and floor.top(k) > y then 1 else 0
+			end
+			check(y > 285, "the lake is up under the rim", y)
+			check(on == #t.who, "and everybody was put on a stone that rode up with it", on)
+			check(math.abs(m.model.PrimaryPart.CFrame.Position.X - run.origin.X - acts.story.bellows.rim[1]) < 1, "he leans over the rim", m.model.PrimaryPart.CFrame.Position.X - run.origin.X)
+		end
 		local helped = {}
 		for _ = 1, 1800 do
 			for _, id in L2.helps do

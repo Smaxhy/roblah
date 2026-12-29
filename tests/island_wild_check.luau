@@ -257,7 +257,7 @@ Rig.run("island_wild_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 
 	print("5. the drum")
 	local function crater(w: any, dx: number?, dz: number?)
-		at(w, 26 + (dx or 0), -100 + (dz or 0), 250)
+		at(w, 48 + (dx or 0) * 0.6, -70 + (dz or 0), 258) -- (by the drum, on the shore of the lake)
 	end
 	crater(hana, 8)
 	at(jun, 0, 640)

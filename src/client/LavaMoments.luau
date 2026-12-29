@@ -607,18 +607,24 @@ local function cold(g: any, t: number)
 		for i = 1, if g.low then 12 else 26 do
 			local b, v = g.lay.plate(i)
 			local s = 22 + 12 * hash(i, 61)
-			local a, r = i * 2.399, 78 * math.sqrt((i - 0.5) / (if g.low then 12 else 26))
+			local a, r = i * 2.399, 24 + 96 * math.sqrt((i - 0.5) / (if g.low then 12 else 26))
+			if g.rules.hexAt(cos(a) * r, -166 + sin(a) * r * 0.8) then
+				continue -- (a pillar stands there)
+			end
 			local o = g.place("KettleFrost", "plate" .. v, { b = b, mat = "Basalt", color = FROST, cf = F(0, -900, 0), scale = V(s, 1.6, s) }, 20)
 			if o then
-				table.insert(g.frost, { o = o, at = g.origin + HALL + V(cos(a) * r, 0.4, sin(a) * r), s = s, a = a, r = r })
+				table.insert(g.frost, { o = o, at = g.origin + V(cos(a) * r, 0, -166 + sin(a) * r * 0.8), s = s, a = a, r = r })
 			end
 		end
 	end
 	if g.frost then
 		local left = (g.coldUntil or 0) - t
+		-- (on the lake, wherever he has left it)
+		local kettle, m = g.rules.BY.kettle, g.rules.word(g.root:GetAttribute("Moved_kettle"))
+		local lake = g.rules.offset(kettle, 0, if m then g.rules.moved(m, g.time()) else kettle.idle or 0) + 0.3
 		for _, q in g.frost do
 			local k = math.clamp((t - g.frostAt - q.r * 0.006) / 0.3, 0, 1) * math.clamp(left / 1.5, 0, 1)
-			q.o.put(F(q.at - UP * (1 - k) * 2.4) * A(0.03 * sin(q.a), q.a, 0.03 * cos(q.a)), V(q.s, 1.6, q.s))
+			q.o.put(F(q.at + UP * (lake - (1 - k) * 2.4)) * A(0.03 * sin(q.a), q.a, 0.03 * cos(q.a)), V(q.s, 1.6, q.s))
 			q.o.part.Color = rgb(74, 62, 66):Lerp(FROST, math.clamp(left / 5, 0.2, 1)) -- art: it warms up again from below
 		end
 		if left <= 0 then

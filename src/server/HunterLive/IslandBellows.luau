@@ -3,11 +3,12 @@
 	def.boss.own, and Games/BitLeveling/KettlehornStory `bellows`). He sits in the lava at the back of the crater. The
 	whole of him breathes, and the lake round the pillars you stand on goes with it:
 
-	  in     (his ribs open, the lake sinks)      he takes more. He strikes with his fists: marks on the floor
+	  in     (his ribs open, the lake sinks)      he takes more. He strikes with his fists: marks on the floor. The sea's
+	                                              air comes in with it, and gives everybody a little Health back (T.fresh)
 	  hold   (two and a half seconds)             GET UP ON A HIGH STONE
 	  out    (his ribs shut, the lake rises)      only the high pillars stand out of it. Hardly anything gets through to
 	                                              him. He blows down one side of the hall
-	  rest   (the lake sinks again)               he clears the floor with one arm
+	  rest   (the lake sinks again)               he clears the floor with one arm: right in front of him it misses
 
 	What one breath can cost him has an end (T.most of his Health): then his ribs snap shut and he breathes out at once.
 	So nobody is through with him in less than eleven breaths, and whoever is strong sees them go by faster.
@@ -242,6 +243,9 @@ function Bellows.install(c: any, A: any, h: any): any
 		end
 		-- (what he does in this one)
 		local set = T.plays[math.clamp(W.part, 1, #T.plays)]
+		if what == "rest" and W.breaths == 1 and not W.valves then
+			note("GET IN CLOSE", "His arm clears the floor. Right in front of him it goes over you.", "warning", 4)
+		end
 		for _, q in set[what] or {} do
 			table.insert(W.todo, { at = now + q[1] * (T.pace[W.part] or 1), id = q[2], n = (q[3] or 1) + (if W.cunning and q[2] ~= "kv_breath" then 1 else 0) })
 		end
@@ -453,7 +457,7 @@ function Bellows.install(c: any, A: any, h: any): any
 			if amount > room then
 				-- (his ribs snap shut on it: you see what you hit for, and it costs him what was left of this breath)
 				m.shown = amount
-				amount = math.max(room, math.min(amount, most * 0.0004))
+				amount = math.max(room, math.min(amount, most * 0.00003))
 				if not W.spent then
 					W.spent = true
 					if W.now == "in" and not W.valves and (W.gasp or 0) < os.clock() then
@@ -480,6 +484,10 @@ function Bellows.install(c: any, A: any, h: any): any
 		W.cunning = m.open ~= nil and m.open.ease >= 1
 		A.kin.seat(m, run.origin + V(T.seat[1], T.sits, T.seat[2]), run.origin + V(T.look[1], T.sits, T.look[2]))
 		local lands = A.kin.share(m, T.share)
+		m.bulk = T.bulk
+		if m.def then
+			m.def.size = T.bulk
+		end
 		own = function(v: any, mult: number)
 			lands(v, mult * (if (W.wildUntil or 0) > os.clock() then T.valve.hits else 1) * (if W.cunning then T.cunning else 1))
 		end
@@ -584,6 +592,13 @@ function Bellows.install(c: any, A: any, h: any): any
 		for _, p in fighters() do
 			local r = Kit.rootOf(p)
 			local k, up = floor.near(r.Position)
+			-- (he draws the sea's air in over the rim, and everybody down there breathes it too)
+			if W.now == "in" then
+				local hum = humOf(p)
+				if hum and hum.Health < hum.MaxHealth then
+					hum.Health = math.min(hum.MaxHealth, hum.Health + hum.MaxHealth * T.fresh * dt)
+				end
+			end
 			-- a high one that burns
 			if k and W.hot[k] == "burns" and W.now == "out" and now - W.at > T.rise * 0.6 and up > -2 and up < 6 and now - (burnt[p] or -9) > 0.9 then
 				burnt[p] = now

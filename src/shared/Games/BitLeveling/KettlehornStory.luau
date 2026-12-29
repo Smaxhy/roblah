@@ -150,8 +150,9 @@ local K = {
 	bellows = {
 		-- where he sits, how high from the sea, and where he looks. rim, over: the same once he has climbed out
 		seat = { 0, -242 }, sits = 244, look = { 0, -100 }, rim = { 106, -248 }, over = { 40, -190 }, lift = 43.6,
+		bulk = 15, -- (how wide he is to a blade: his ribs and his arms come down to the front stones)
 		-- a whole blow of his is this much of your Health; most: what one breath can cost him of his
-		share = 0.5, most = 0.085, open = 1.35, shut = 0.22, shore = 0.12, cunning = 1.2,
+		share = 0.5, most = 0.065, open = 1.35, shut = 0.22, fresh = 0.012, shore = 0.12, cunning = 1.2,
 		rise = 2.6, bomb = 0.16, hot = 0.12, air = 0.16, pound = 5.5, steam = 1.5,
 		-- seconds of each part of one breath, and how much quicker by the part of the fight
 		breath = { ["in"] = 9, hold = 2.6, out = 8, rest = 5.4 }, pace = { 1, 1, 0.94, 0.88 },
@@ -160,11 +161,11 @@ local K = {
 		cracks = { after = 3.6, warn = 2.2, back = 7, every = 4.5 },
 		stand = { 5, 6, 10, 2, 9, 11, 1, 3 },
 		-- THE FLOOR, by part (pillars: Games/BitLeveling/LavaRules.HEXES). high: which stand out of the lake, one set a
-		-- breath (hot: two of them burn). goes: sink for good. less: one of these with every breath
+		-- breath (hot: two of them burn, side by side, so the three that don't are side by side too). goes: sink for good. less: one of these with every breath
 		parts = {
 			{ high = { { 13, 9, 10, 11, 16 } } },
 			{ goes = { 8, 12, 4, 7, 1, 3 }, rocks = true, high = { { 13, 9, 10, 11 }, { 9, 10, 11, 16 }, { 13, 14, 15, 16 } }, valves = { 13, 16, 2 } },
-			{ goes = { 2 }, gets = true, rocks = true, cracks = true, high = { { 13, 9, 10, 11, 16, hot = { 10, 13 } }, { 13, 14, 15, 16, 10, hot = { 14, 16 } }, { 13, 9, 10, 11, 16, hot = { 10, 16 } }, { 13, 14, 15, 16, 10, hot = { 13, 15 } } } },
+			{ goes = { 2 }, gets = true, rocks = true, cracks = true, high = { { 13, 9, 10, 11, 16, hot = { 13, 9 } }, { 13, 14, 15, 16, 10, hot = { 15, 16 } }, { 13, 9, 10, 11, 16, hot = { 11, 16 } }, { 13, 14, 15, 16, 10, hot = { 13, 14 } } } },
 			{ up = true, rocks = true, stand = { 25, 23, 24, 22 }, high = { { 22, 23, 25 }, { 22, 24, 25 }, { 23, 24, 25 }, { 22, 23, 24 } }, less = { 28, 27, 26, 21 }, valves = { 21, 26, 28 } },
 		},
 		-- what he does in each: { seconds after it starts, which, how many at once }
@@ -176,7 +177,7 @@ local K = {
 		},
 		hud = {
 			["in"] = "He breathes in and his ribs are open. Hit him!", hold = "He breathes out. GET UP ON A HIGH STONE!", hot = "GET UP ON A HIGH STONE! Not one that glows.",
-			out = "The lava is up. Stay on the high stones, out of his breath.", rest = "The lava sinks. Watch his arm.", cold = "The lava is rock. Go and hit him!",
+			out = "The lava is up. Stay on the high stones, out of his breath.", rest = "The lava sinks. His arm clears the floor. Get in close, under it.", cold = "The lava is rock. Go and hit him!",
 			valves = "Shut the three valves: stand by each until its ring is full.", gasp = "He is out of breath. Hit him with everything!",
 		},
 		wakes = 8, rises = 5, climbs = 6, sleeps = 7, -- (his films: how long each holds the fight)
