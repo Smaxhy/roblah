@@ -192,6 +192,7 @@ do
 	for rank = 1, 6 do
 		local seen = { shapes = {}, events = {} }
 		local okCount, okMid, okCard, okFirst = true, true, true, true
+		local cMids = 0
 		for seed = 1, 30 do
 			for _, kind in { "raid", "red" } do
 				local plan = DB.plan({ rank = rank, kind = kind, seed = seed, stages = card })
@@ -214,7 +215,11 @@ do
 						end
 					end
 				end
-				if mids ~= (if rank >= 6 then 2 elseif rank >= 4 then 1 else 0) then
+				-- (some of the C-rank ones too, never its Red Gates: DungeonBuilder.MID_C)
+				if rank == 3 and kind == "raid" then
+					cMids += mids
+					okMid = okMid and mids <= 1
+				elseif mids ~= (if rank >= 6 then 2 elseif rank >= 4 then 1 else 0) then
 					okMid = false
 				end
 				if plan[1].event or plan[1].mid then
@@ -232,7 +237,8 @@ do
 		table.sort(shapes)
 		table.sort(events)
 		check(okCount, string.format("%s: %d halls (a Red Gate %d), then the boss room", RANKS[rank], DB.HALLS[rank], DB.HALLS[rank] + 1))
-		check(okMid, string.format("%s: %s", RANKS[rank], if rank >= 6 then "two mid-bosses" elseif rank >= 4 then "a mid-boss half way" else "no mid-boss"))
+		check(okMid, string.format("%s: %s", RANKS[rank], if rank >= 6 then "two mid-bosses" elseif rank >= 4 then "a mid-boss half way" elseif rank == 3 then "a mid-boss in some (" .. cMids .. " of 30)" else "no mid-boss"))
+		check(rank ~= 3 or (cMids >= 6 and cMids <= 18), RANKS[rank] .. ": about two Gates in five, where it is met first", cMids)
 		check(okCard and okFirst, RANKS[rank] .. ": every room stands for a stage of the card; the first is a plain hall")
 		print(string.format("        shapes: %s | events: %s", table.concat(shapes, ", "), table.concat(events, ", ")))
 	end
@@ -581,7 +587,7 @@ do
 				-- (a raid's monsters have the rank's numbers; the one a hall's turn has picked out, a
 				-- gilded one or a bounty, is stronger on purpose: server/HunterLive/DungeonTurns)
 				for _, m in alive(room) do
-					if not m.elite and not m.mid and not m.boss and not m.summoned and not m.turned and math.abs(m.hum.MaxHealth - Monsters.DEFS[m.kind].hp * TUNE.CURVE_HP[4] * Dungeon.twist(inst, "hp", 1) * (D.raidScale(inst))) > 1 then
+					if not m.elite and not m.mid and not m.boss and not m.summoned and not m.turned and math.abs(m.hum.MaxHealth - Monsters.DEFS[m.kind].hp * TUNE.CURVE_HP[4] * Dungeon.twist(inst, "hp", 1) * (D.hallOf(inst)) * (D.raidScale(inst))) > 1 then
 						curveOk = false
 					end
 				end
@@ -1215,10 +1221,18 @@ do
 			end
 			-- class trials (TrialGates) are made stronger on purpose: `trial.hp` times their own numbers
 			-- (and set once for somebody ready for it, by its tier: inst.setFor, Scaling.setFor)
-			local want = if type(story.trial) == "table" then (story.trial.hp or 1) * Loader.require(shared.Hunter.Scaling).setFor(inst.setFor or story.trial.lead) else 1
+			local exam = type(story.trial) == "table" and story.trial.exam
+			local want = if type(story.trial) == "table" and not exam then (story.trial.hp or 1) * Loader.require(shared.Hunter.Scaling).setFor(inst.setFor or story.trial.lead) else 1
 			for _, m in room.monsters or {} do
-				if not m.elite and not crown and math.abs(m.hum.MaxHealth - Monsters.DEFS[m.kind].hp * want) > math.max(1, Monsters.DEFS[m.kind].hp * want * 0.02) then
-					table.insert(bad, id .. ": " .. m.kind .. " isn't at its own numbers")
+				-- (a rank exam is set at the rank you hold: whatever lives in it is worth that rank)
+				if exam then
+					local times = m.hum.MaxHealth / Monsters.RANK_HP[story.trial.rank]
+					if not m.elite and (times < 0.45 or times > 2) then
+						table.insert(bad, string.format("%s: %s has %.1f times its rank's Health", id, m.kind, times))
+						break
+					end
+				elseif not m.elite and not crown and math.abs(m.hum.MaxHealth - Monsters.DEFS[m.kind].hp * want) > math.max(1, Monsters.DEFS[m.kind].hp * want * 0.02) then
+					table.insert(bad, string.format("%s: %s has %.0f Health, its own is %.0f", id, m.kind, m.hum.MaxHealth, Monsters.DEFS[m.kind].hp * want))
 					break
 				end
 			end
@@ -1298,6 +1312,7 @@ do
 	end
 	-- a rank's pack: the places' own monsters of the rank and the one under (a place with none of
 	-- that rank sends the nearest it has: those aren't this rank's numbers, and aren't counted)
+	local HALL = Loader.require(shared.Hunter.Scaling).HALL
 	local function packOf(rank: number): (number, number, number)
 		local hp, dmg, cd, n = 0, 0, 0, 0
 		for _, theme in DB.themes do
@@ -1311,7 +1326,8 @@ do
 				end
 			end
 		end
-		return hp / n * TUNE.CURVE_HP[rank], dmg / n * TUNE.CURVE_DMG[rank], cd / n
+		-- (a hall's share of it: Scaling.HALL. The boss takes it off again)
+		return hp / n * TUNE.CURVE_HP[rank] * HALL.hp[rank], dmg / n * TUNE.CURVE_DMG[rank] * HALL.dmg[rank], cd / n
 	end
 	local function hall(gate: number, who: number): (number, number)
 		local dps, hp = hunterOf(who)
@@ -1340,7 +1356,7 @@ do
 		for _, w in TUNE.WAVES[rank] do
 			table.insert(waves, tostring(math.floor(TUNE.PACK[rank] * w + 0.5)))
 		end
-		local bossHp = mhp * 1.6 * TUNE.BOSS_HP[rank]
+		local bossHp = mhp / HALL.hp[rank] * 1.6 * TUNE.BOSS_HP[rank]
 		local bossT = bossHp / (dps * 0.5)
 		local k = DB.SCALE[rank]
 		print(string.format("        %s     %2d     %3.0f x %3.0f     %-12s  %.2f  %.2f | %5.2f s  %5.1f%%  | %6.1f s  %5.0f%%       | %6.1f s  %5.0f%%             | %8.0f %5.0f s", RANKS[rank], DB.HALLS[rank], 96 * k, 110 * k, table.concat(waves, "+"), TUNE.CURVE_HP[rank], TUNE.CURVE_DMG[rank], mhp / dps, mdmg / hp * 100, t1, harm1 * 100, t2, harm2 * 100, bossHp, bossT))

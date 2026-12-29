@@ -2129,6 +2129,18 @@ What a player waits for, walks through or presses for nothing, and the tests tha
   row leave one crystal, once in a Gate for each Hunter. The count is on the character ("KillRun").
 - **The first hour**: D-rank after 3 Gates won, C after 9, B after 22 (`Spec.luau` `reassess`; A and S stay a
   matter of luck), always said ahead by NEXT GOAL. Every one of levels 2 to 10 brings something (`Milestones.luau`).
+- **The middle of the road** (28 December; the owner: "betyee midgame experiences"). A new rank is new monsters:
+  `DungeonBuilder.monstersFor` fills a place with the rank's own kinds and one from the rank below for every
+  three of them (`OLD_KIN`; at S one for one), and `Scaling.HALL` keeps a hall as long and as hard as it was;
+  guardians and bosses take it off again (`Dungeon.hallOf`). Two C-rank Gates in five have a guardian halfway
+  (`MID_C`), "Something follows" starts at C, and a guardian is as strong as its Gate, not as its body.
+  The rank-up card says what the rank opens (`Hunter/RankNews.luau`: only true things, each with where it
+  lives). Levels 18 to 55 bring gear, four of them from the class's own set (`Milestones.GEAR`, `wearFor`).
+  NEXT GOAL says what else there is, one at a time, once in reach: a waiting Journal reward, the better
+  licences, a sponsor, a legendary weapon, jobs (`Opening.midGoal`).
+- **A year on the life screens** gives a licensed Hunter a little Hunter XP, by rank, up to level 30
+  (`Progression.XP.year`, `HunterLive/Progress.year`), so somebody who rarely walks into a Gate gets their moves.
+- Checks: `tests/mid_goal_check`, `tests/field_year_check`, `tests/dungeon_scale_check`, `tests/scale_fixed_check mids`.
 - `tests/play_pace_check` walks and fights a Gate at a player's own speed (`boss 3` prints what a boss does, ten
   seconds at a time; `year` counts the life side's presses), `tests/next_gate_check` goes from one Gate to the
   next, `tests/first_fight_check` from the title to a fight, `tests/first_hour_check` plays a new life's first hour
@@ -2297,6 +2309,11 @@ the orb on its steps, a ring over it, pillars that take a light each rank, the e
   without shakes and flashes.
 - It waits up to 2.5 seconds, behind its own dark, until everybody is dressed. If the hall can't be
   built (3D effects off, no look known), or anything in it fails, the older flat scene plays instead.
+- **The rank exams** (28 December, `Games/BitLeveling/RankExams.luau`). The letter for D, C and B offers a walked
+  exam or only the orb. Three Gates of their own: D "The Yard" (Proctor Ha, a Tanker), C "Two Names" (the
+  life's own rival, whose words depend on how you two stand) and B "The Whole House" (Examiner Noh, a Ranger).
+  The last opponent is an NPC Hunter with moves (`ClassTrial.luau`). Nobody dies in one; passing also gives a
+  weapon of at least two stars. Mod menu: Gates, "Rank exam". Check: `tests/rank_exam_check` (`D`, `C`, `B`).
 - Checks: `tests/rank_scene_check pc 1/2`, `pc 2/2`, `phone`. Pictures: `lune run tools/front/rank.luau OUT
   aw_rankday_S "0.8,3,8,11.6" pc`, then `node tools/gui_render/shoot.js --dump OUT --png OUT/png`.
 
@@ -2326,7 +2343,9 @@ What each branch still holds that isn't in the game. `docs/HANDOFF.md` on the br
   `PlaysMagic8` twelve more (a mountain hangs over the street, two suns meet, the last arrow comes back round the
   world): the next ultimates on small forms are listed by their count in the table of plays. Clouds are smoke
   (`puffs` in `client/PlayFxMagic3`), water, snow and venom one low sheet with foam on its edge (`sheet` and `foamOf`
-  in `client/PlayFxMagic7`): never balls, never a round with a rim. Played scenes are in
+  in `client/PlayFxMagic7`): never balls, never a round with a rim. A long solid piece (a stave, a board, a strip of
+  paper) is cut to a splinter by `FxShipped.cut` when it is made longer than 2.4: make it small and flat (thin along Y),
+  then draw it out along its Z (`bookOf`, `pageOf`, the bell). Played scenes are in
   `tests/magic_scenes3` and `7`; `AS=id,id lune run tests/magic_play_check beats FILE` plays a form's scene as any other move
   that has it, for `tools/vfx/play_sheet`, and `PLAY_AS=id,id lune run tests/plain_fx_check base wide` looks for plain
   blocks in it. What a spell throws (an arrow, a knife, an axe, a javelin, a splinter of its

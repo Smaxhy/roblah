@@ -5073,8 +5073,10 @@ function HunterLive.install(S)
 						if base and (stars or 1) < g.star and not shiny then
 							done = Forge.replace(life, id, HW.weapons().gearId(base, g.star, false, list))
 						end
-					elseif g.wear and Wear and Wear.isWearable(g.wear) then
-						done = sim:giveGear(life, g.wear, {})
+					elseif Wear then
+						-- (a piece of your class's own set is your class's: Milestones.CLASS_SET)
+						local piece = (require(hunter:WaitForChild("Milestones")) :: any).wearFor(g, classOf(life))
+						done = piece ~= nil and Wear.isWearable(piece) and sim:giveGear(life, piece, {})
 					end
 					if not done then
 						Forge.gain(life, 5, 1, 0)

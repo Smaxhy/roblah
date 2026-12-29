@@ -10,6 +10,8 @@ it takes some minutes.
     python tools/avatar/garb_wedges.py [all | patterns with commas between] [the pack's folder]
     python tools/avatar/garb_wedges.py more                       the second pack's (GarbPack/More), in files of their own
     python tools/avatar/garb_wedges.py names,... sheet.png      only draws them: real, near, low, far
+    python tools/avatar/garb_wedges.py missing                    only what has no shape yet, in both packs: beads, rivets,
+                                                                  laces, cords, lit lines (fine: a part for each bit)
 """
 import ctypes
 import glob
@@ -471,6 +473,95 @@ def panels(v, t, tone, h, cols, rows):
     return L or None
 
 
+THIN = 0.035  # (no side of a small part is thinner: it would flicker, and sink into the cloth under it)
+
+
+def bit(P, w, tone, last=False):
+    """one part round some points of a surface (w: how much of it each stands for), turned as they lie: a ball or
+    a rod where nothing of it reaches the corners a block would have, however few sides it was drawn with
+    -> the part, how badly it stands for them (0: well). last: it stays, so where it is a wire, a wire it is"""
+    g = (P * w[:, None]).sum(0) / w.sum()
+    _, E = np.linalg.eigh(((P - g) * w[:, None]).T @ (P - g) + np.eye(3) * 1e-9)
+    X = np.stack([E[:, 2], E[:, 1], np.cross(E[:, 2], E[:, 1])], 1)  # (the longest way first)
+    q = (P - g) @ X
+    lo, hi = q.min(0), q.max(0)
+    c, z = g + X @ ((lo + hi) / 2), np.maximum(hi - lo, 1e-4)
+    k = 2 * (q - (lo + hi) / 2) / z
+    flat = z[2] < 0.55 * z[1]
+    shape = "Block"
+    if flat and z[0] < 1.25 * z[1] and np.hypot(k[:, 0], k[:, 1]).max() < 1.2:
+        shape, X, z = "Cylinder", np.stack([X[:, 2], X[:, 0], X[:, 1]], 1), z[[2, 0, 1]]  # (a coin)
+    elif not flat and np.linalg.norm(k, axis=1).max() < 1.36:
+        shape = "Ball"
+    elif not flat and np.hypot(k[:, 1], k[:, 2]).max() < 1.25:
+        shape = "Cylinder"
+    # (a hoop, a web, a bent wire: little of the part's own surface is there)
+    a, b, d = z
+    whole = {"Block": 2 * (a * b + b * d + a * d), "Ball": np.pi * ((a * b) ** 1.6 / 3 + (b * d) ** 1.6 / 3 + (a * d) ** 1.6 / 3) ** (1 / 1.6), "Cylinder": np.pi * (b * a + b * b / 2)}[shape]
+    bare = max(0.0, 1 - w.sum() / max(1e-9, whole))
+    if flat and np.hypot(k[:, 0], k[:, 1]).min() > 0.55:
+        bare = 1.0  # (nothing in the middle: a ring)
+    if last and bare > 0.45 and z.max() > 0.08:
+        i = int(np.argmax(z))
+        thick = np.clip(w.sum() / (4 * z[i]), THIN, None)
+        z = np.array([z[j] if j == i else min(z[j], thick) for j in range(3)])
+        if shape == "Cylinder" and i:
+            shape = "Block"
+    z = np.maximum(z, THIN)
+    if shape == "Cylinder":
+        z[1] = z[2] = (z[1] + z[2]) / 2
+    return dict(solid(shape, c, z, tone), R=X), 0.0 if bare < 0.3 else bare * float(np.prod(np.sort(z)[1:]))
+
+
+def fine(v, t, tone, most, one_of=False):
+    """what is too small or too thin for one shape round all of it: a part for each loose bit (a bead, a rivet,
+    a leaf), those side by side together when there are too many (one_of: or the biggest of them for them all), a
+    long one that bends in lengths"""
+    _, first, to = np.unique(np.round(v / 1e-3).astype(np.int64), axis=0, return_index=True, return_inverse=True)
+    P, T = v[first], to.reshape(-1)[t]
+    A, B, C = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]
+    a = np.linalg.norm(np.cross(B - A, C - A), axis=1) / 2 + 1e-9
+    mid = (A + B + C) / 3
+    G = [np.array(k) for k in FS.lumps(P, T, np.zeros(len(T), int))]
+    if len(G) > most:
+        # (too many: neighbours together, those nearest to one of the first few, spread as far as they go)
+        w = np.array([a[k].sum() for k in G])
+        c = np.array([(mid[k] * a[k, None]).sum(0) / a[k].sum() for k in G])
+        at = [int(np.argmax(w))]
+        d = np.linalg.norm(c - c[at[0]], axis=1)
+        while len(at) < most and d.max() > 0.02:
+            at.append(int(np.argmax(d)))
+            d = np.minimum(d, np.linalg.norm(c - c[at[-1]], axis=1))
+        K = c[at]
+        for _ in range(8):
+            to_ = np.linalg.norm(c[:, None] - K[None], axis=2).argmin(1)
+            K = np.array([(c[to_ == i] * w[to_ == i, None]).sum(0) / w[to_ == i].sum() if (to_ == i).any() else K[i] for i in range(len(K))])
+        by = [np.flatnonzero(to_ == i) for i in range(len(K)) if (to_ == i).any()]
+        G = [G[j[int(np.argmax(w[j]))]] if one_of else np.concatenate([G[k] for k in j]) for j in by]
+
+    def part(k, last=False):
+        pts = np.concatenate([A[k], B[k], C[k], mid[k]])
+        return bit(pts, np.tile(a[k] / 4, 4), float((tone[k] * a[k]).sum() / a[k].sum()), last)
+
+    L = [(k, *part(k)) for k in G]
+    for _ in range(200):
+        # (the one its shape says least of: cut across its longest way, while there are parts left)
+        i = max(range(len(L)), key=lambda i: L[i][2])
+        k, q, off = L[i]
+        if len(L) >= most or off < 0.0012 or len(k) < 4:
+            break
+        x = (mid[k] - q["c"]) @ q["R"][:, int(np.argmax(q["z"]))]
+        cut = float(np.median(x)) if min((x < 0).sum(), (x >= 0).sum()) < len(k) * 0.2 else 0.0
+        one_, two = k[x < cut], k[x >= cut]
+        if not len(one_) or not len(two):
+            L[i] = (k, q, 1e-6)
+            continue
+        L[i : i + 1] = [(one_, *part(one_)), (two, *part(two))]
+    L = [part(k, True)[0] if off else q for k, q, off in L]
+    L.sort(key=lambda q: -float(np.prod(np.sort(q["z"])[1:])))
+    return L
+
+
 def one(x):
     name, m = x
     v, t, tone = np.array(m["v"]), np.array(m["t"]), np.array(m["tone"])
@@ -493,6 +584,39 @@ def one(x):
     def add(kind, n, T, tn, pay):
         ways.append(dict(kind=kind, n=n, err=apart(want, look(T, np.asarray(tn), limb, at, far, views=views)), T=T, tone=np.asarray(tn), pay=pay))
 
+    def small():
+        """the ways for what no other says anything of -> the pack's"""
+        had, got = 99, []
+        for most in (36, 20, 12, 6, 3):
+            best = None
+            for one_of in (False, True):
+                L = fine(v, t, tone, min(most, max(3, int(vis * 300))), one_of)
+                if len(L) >= had:
+                    continue
+                if len(L) <= 6:
+                    L = polish(L, real, tone, limb, at, far, rounds=3)
+                T, tn = of_solids(FS.flat(L))
+                add("small", len(L), T, tn, L)
+                best = min(best or ways[-1], ways[-1], key=lambda w: w["err"])
+            if best:
+                had = best["n"]
+                got.append(best)
+        if (np.abs(at[[0, 2]]) < 0.1).all() and (size[[0, 2]] > 2 * h[[0, 2]]).all() and limb != "head":
+            # (all the way round its limb: a block it is, with the limb in it)
+            L = [solid("Block", at, size * (0.96, 1, 0.96), shade)]
+            T, tn = of_solids(L)
+            add("small", 1, T, tn, L)
+            if not got or ways[-1]["err"] < min(w["err"] for w in got) + 0.05:
+                got = [ways[-1]]
+        # (few of many bits are no picture of it: rather none, but for the best there is)
+        got = [w for i, w in enumerate(got) if i == 0 or w["err"] < 0.85]
+        # (thin things a pixel off count as wrong twice; it's still far better than to leave them out, and the more
+        # of them the better: Hunter/GarbWedges goes by these numbers)
+        for i, w in enumerate(got):
+            w["true"], w["err"] = w["err"], min(w["err"], 0.80 + 0.05 * i)
+        # (more parts only where they show more)
+        return [w for i, w in enumerate(got) if all(w["err"] < q["err"] - 0.004 * (w["n"] - q["n"]) for q in got[i + 1 :])]
+
     if hair:
         # one or two solids a lock, and under them the scalp, so that no skin shows between them
         L = fitted(v, t, tone, limb, 62, 0, HAIR)
@@ -510,6 +634,15 @@ def one(x):
             if not keep or w["n"] < keep[-1]["n"]:
                 keep.append(w)
         out = dict(name=name, area=area, vis=vis, mid=shade, boxes=[], keep=keep, all=[(w["kind"], w["n"], w["err"]) for w in ways])
+        if SHEET[0]:
+            out["real"] = (real, tone, limb, at, far)
+        else:
+            for w in keep:
+                del w["T"], w["tone"]
+        return out
+    if os.environ.get("MK_FINE"):
+        ways, keep = [], small()
+        out = dict(name=name, area=area, vis=vis, mid=shade, boxes=[], keep=keep, all=[(w["kind"], w["n"], w["err"]) for w in keep])
         if SHEET[0]:
             out["real"] = (real, tone, limb, at, far)
         else:
@@ -603,6 +736,7 @@ def one(x):
         w = min((w for w in ways if w["err"] < 0.93), key=lambda w: w["err"] * vis + each * w["n"], default=None)
         if w is not None and w not in keep and (not keep or w["n"] < keep[-1]["n"]):
             keep.append(w)
+    keep = keep or small()
     for i, w in enumerate(keep):
         if w["kind"] in ("solids", "filled") and w["n"] <= 6 and w["err"] > 0.12 and vis > 0.25:
             L = polish(w["pay"], real, tone, limb, at, far, rounds=4)
@@ -707,11 +841,36 @@ def write(rows, path, more=False):
     return sum(len(r) for r in rows.values()), len(books)
 
 
+FACE = re.compile(r"^(f[a-z]_|body_|hair_)")  # (the face is Hunter/R6Rig's plain one, a bare limb its own block)
+
+
+def missing(path, more):
+    """every colour of every garment that has no shape in the pack"""
+    have, out = rows_in(path, more), []
+    for l in open(os.path.join(path, "..", "GarbPack", "More.luau" if more else "init.luau")):
+        m = re.match(r'^\t\t(\w+) = \{ limb', l)
+        if m and not FACE.match(m.group(1)):
+            out += [k for k in ("%s.%s" % (m.group(1), c) for c in re.findall(r'\{ "(\w+)", "', l)) if k not in have]
+    return out
+
+
 def main(what="all", path="src/shared/Hunter/GarbWedgePack"):
+    if what == "missing":
+        os.environ["MK_FINE"] = "1"
+        for more in (False, True):
+            names = missing(path, more)
+            print("%d without a shape in the %s pack" % (len(names), "second" if more else "first"), flush=True)
+            if names:
+                bake(",".join("^%s$" % k.replace(".", "%.") for k in names), path, more)
+        return
+    bake(what, path)
+
+
+def bake(what, path, more=False):
     SHEET[0] = path.endswith(".png")
     extra = set() if SHEET[0] else second(path)
-    more = what == "more" or what.startswith("more:")  # (more:pattern,...: only those of them)
-    if more:
+    if what == "more" or what.startswith("more:"):  # (more:pattern,...: only those of them)
+        more = True
         ask = [re.compile(q) for q in what[5:].split(",")] if what[5:] else None
         what = ",".join("^%s%%." % k for k in sorted(extra) if not ask or any(q.search(k) for q in ask))
     names = what.split(",") if SHEET[0] else []

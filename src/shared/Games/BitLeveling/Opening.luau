@@ -101,6 +101,44 @@ function Opening.rankUp(sim: any, life: any): any
 	}
 end
 
+-- WHAT THE MIDDLE OF THE ROAD HAS that nobody is told about otherwise: the Association's jobs, the
+-- better licences, a sponsor, a reward lying in the Journal, a legendary weapon at the end of a quest
+-- (HunterWork, server/HunterLive/Missions, Journey). One at a time, each only once it's within reach.
+function Opening.midGoal(life: any, cleared: number, sim: any): any
+	if cleared < 4 then
+		return nil
+	end
+	local W = require(script.Parent:WaitForChild("HunterWork")) :: any
+	local work = if type(life.work) == "table" then life.work else {}
+	local rep, grade, done = tonumber(work.rep) or 0, tonumber(work.grade) or 0, tonumber(work.done) or 0
+	local journey = sim.pack.journey
+	local ok, s = false, nil :: any
+	if journey and journey.summary then
+		ok, s = pcall(journey.summary, sim, life)
+	end
+	if ok and type(s) == "table" and s.ready > 0 then
+		return { id = "claim", text = "Collect your Journal reward", why = string.format("%s done and waiting. Open the Journal.", plural(s.ready, "quest", "quests")) }
+	end
+	local e = W.EXAMS[grade + 1]
+	if e and grade < 2 and done > 0 and rep >= e.rep then
+		return { id = "licence" .. (grade + 1), text = "Take the " .. e.name .. " exam", why = e.line .. " It's at the Association: Jobs, then Licences.", reward = e.name }
+	end
+	if not work.sponsor and (W.repTier(rep)) >= 2 then
+		return { id = "sponsor", text = "Choose a sponsor", why = "People know your name. A sponsor pays on every job, and has a perk. Association, Jobs." }
+	end
+	-- (every other Gate, so it takes turns with the rest)
+	if cleared % 2 == 0 and ok and type(s) == "table" and s.arm then
+		return { id = "arm", text = "Earn a legendary weapon", why = s.arm.title .. ": " .. s.arm.text .. ". It's in your Journal.", reward = "Legendary" }
+	end
+	if done == 0 then
+		return { id = "job", text = "Do a job for the Association", why = "Bounties, escorts, crystal runs. Good pay, and your name gets known. Enter City, Association, Jobs." }
+	end
+	if e and grade < 2 then
+		return { id = "rep", text = "Do more Association jobs", why = string.format("%d of %d reputation for the %s. %s", rep, e.rep, e.name, e.line), progress = rep / e.rep, reward = e.name }
+	end
+	return nil
+end
+
 -- the Gates this life has cleared (the Journal's own counters, or its Gate record)
 function Opening.gatesCleared(life: any): number
 	local n = 0
@@ -578,6 +616,13 @@ function Opening.install(pack: any): any
 			-- (guilds sign at 17: Guilds.luau. Before that it would be a goal nobody can reach)
 			if not inGuild and age >= 17 and age < 50 and not (up and up.progress >= 0.5) then
 				return goal("guild", "Join a guild", "Guild Hunters get better Gates and steady pay. Apply in DO, or wait for an invite in ALERTS.")
+			end
+			-- the middle of the road (C and up, or D between two letters): what there is besides the next rank
+			local more = Opening.midGoal(life, cleared, sim)
+			if more and not (up and up.progress >= 0.5) then
+				local g = goal(more.id, more.text, more.why, more.progress)
+				g.reward = more.reward
+				return g
 			end
 			-- (the next class UPGRADE: once its trial isn't a hundred levels away)
 			if type(extra) == "table" and (extra.missing or 0) > 0 and (extra.total or 0) > 0 and (extra.level or 0) >= 60 then

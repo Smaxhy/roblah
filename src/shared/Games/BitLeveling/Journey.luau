@@ -917,6 +917,23 @@ function Journey.view(sim: any, life: any): any
 end
 
 -- the little that rides along with every view of a life (the HUD's Journal button)
+-- a quest whose reward is a legendary weapon, or lets you choose one
+function Journey.givesArm(q: any): boolean
+	local r = q.reward
+	if type(r) ~= "table" then
+		return false
+	end
+	if r.weapon then
+		return true
+	end
+	for _, c in r.choice or {} do
+		if type(c.reward) == "table" and c.reward.weapon then
+			return true
+		end
+	end
+	return false
+end
+
 function Journey.summary(sim: any, life: any): any
 	local jr = life.jr
 	if not jr then
@@ -924,8 +941,12 @@ function Journey.summary(sim: any, life: any): any
 	end
 	local ready, active = 0, 0
 	local next = nil
+	local arm = nil -- (the open quest that ends in a legendary weapon: the soonest one)
 	for _, q in D.list do
 		local s = jr.st[q.id]
+		if s == "a" and (arm == nil or q.band < arm.band) and Journey.givesArm(q) then
+			arm = q
+		end
 		if s == "r" then
 			ready += 1
 		elseif s == "a" then
@@ -936,7 +957,8 @@ function Journey.summary(sim: any, life: any): any
 		end
 	end
 	local _ = sim
-	return { ready = ready, active = active, done = jr.n or 0, total = #D.list, title = jr.title, next = next and next.title }
+	return { ready = ready, active = active, done = jr.n or 0, total = #D.list, title = jr.title, next = next and next.title,
+		arm = arm and { title = arm.title, text = (arm.goals and arm.goals[1] and arm.goals[1][4]) or arm.title } or nil }
 end
 
 -- mark the Journal's new rows as seen (the client opened it)

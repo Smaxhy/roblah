@@ -187,7 +187,8 @@ do
 	G.start(hard, player)
 	check(math.abs(G.bossHp(hard) - 1.03) < 0.0001, "Hard: two kept ones count as one")
 	-- it really strikes: the last blow of a string, on everyone near the foe
-	local m, by = rig.dummy(4, 6), rig.dummy(4, 6)
+	local m = rig.dummy(4, 6)
+	local by = rig.dummy(4, 6, nil, true)
 	for _, x in { m, by } do
 		x.rank = 4
 		x.hum.MaxHealth, x.hum.Health = 1e9, 1e9

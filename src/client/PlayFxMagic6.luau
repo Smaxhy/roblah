@@ -39,44 +39,65 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 	-- ══ encore: the great book ═══════════════════════════════════════════════
 	-- tall: how high its pages are. put(cf, wide, turn): cf its spine (it is read from where cf looks);
 	-- wide 1 lies open, 0 is shut; turn 0..1: a page on its way over, from right to left
-	local PAPER = Color3.fromRGB(242, 232, 208) -- art: the paper of an old book
+	local PAPER = Color3.fromRGB(255, 231, 184) -- art: the paper of an old book, a lamp on it
+	local LAMP = Color3.fromRGB(255, 212, 146) -- art: the warm light it is read by
+	local BRASS = Color3.fromRGB(226, 176, 88) -- art: brass on an old book
+	local INKED = Enum.Material.Concrete
 	local function bookOf(I: any, tall: number, life: number): ({ BasePart }, (CFrame, number, number?) -> (), any)
 		local P = K.lookOf(I)
 		local w = tall * 0.7
 		local n = math.ceil(w / 1.5) -- (a page is so many strips of paper side by side, each leaning a little further over: it curves)
 		local strip = w / n
-		local skin = P.deep:Lerp(BLACK, 0.2)
+		local skin = P.deep:Lerp(P.hue, 0.34) -- (leather in the move's own colour)
+		local INK = P.deep:Lerp(P.hue, 0.25)
+		-- (each strip and board is made small and flat, then drawn out along its Z: a long upright one would be cut to a
+		-- splinter by client/FxShipped, and the pages had gaps between them)
+		local UPRIGHT, ACROSS = A(pi / 2, 0, 0), CFrame.fromMatrix(V(0, 0, 0), UP, V(0, 0, 1), V(1, 0, 0))
 		local parts, paper, board, stud = {}, {}, {}, {}
 		for i = 1, n * 2 do
 			local far = ((i - 1) % n) / (n - 1)
-			paper[i] = solid("Paper", nil, V(strip * 1.06, tall, 0.5), PAPER:Lerp(P.deep, 0.24 * (1 - far) ^ 3), life, Enum.Material.Marble)
+			paper[i] = solid("Paper", nil, V(min(1.58, strip * 1.1), 0.3, 1), PAPER:Lerp(BRASS, 0.5 * (1 - far) ^ 3), life, Enum.Material.Marble)
+			paper[i].Size = V(min(1.58, strip * 1.1), 0.3, tall)
 			table.insert(parts, paper[i])
 		end
 		-- (the cover stands out all round behind them, with a stud on every corner)
 		for i = 1, 6 do
-			board[i] = solid("Cover", nil, if i % 3 == 0 then V(1.5, tall * 1.16, 0.9) else V(w * 1.08, 1.5, 0.9), skin:Lerp(P.hue, (i % 3) * 0.05), life, Enum.Material.Wood)
+			board[i] = solid("Cover", nil, V(1.5, 0.56, 1), skin:Lerp(P.hue, (i % 3) * 0.05), life, Enum.Material.Wood)
+			board[i].Size = V(1.5, 0.56, if i % 3 == 0 then tall * 1.2 else w * 1.08)
 			table.insert(parts, board[i])
 		end
 		for i = 1, 4 do
-			stud[i] = solid("Stud", "double", V(1.5, 2.6, 1.2), P.accent, life, Enum.Material.Metal)
+			stud[i] = solid("Stud", "double", V(1.2, 2.2, 1.2), BRASS, life, Enum.Material.Metal)
 			table.insert(parts, stud[i])
 		end
-		local spine = solid("Spine", nil, V(1.5, tall * 1.18, 1.5), skin:Lerp(BLACK, 0.3), life, Enum.Material.Wood)
+		-- (its back is round, with four bands of brass over it, and a ribbon hangs out at its foot)
+		local spine = T.solid({ Name = "Spine", Shape = Enum.PartType.Cylinder, Size = V(tall * 1.18, 1.9, 1.9), CFrame = F(FAR), Color = skin:Lerp(BLACK, 0.25), Material = Enum.Material.Wood }, life)
 		table.insert(parts, spine)
+		local band = {}
+		for i = 1, 4 do
+			band[i] = T.solid({ Name = "Band", Shape = Enum.PartType.Cylinder, Size = V(0.5, 2.3, 2.3), CFrame = F(FAR), Color = BRASS, Material = Enum.Material.Metal }, life)
+			table.insert(parts, band[i])
+		end
+		local ribbon = solid("Ribbon", nil, V(0.7, tall * 0.34, 0.14), P.accent, life, Enum.Material.Concrete)
+		table.insert(parts, ribbon)
+		-- (a lamp in front of it: its pages are warm and bright by night too)
+		local lamp = K.part({ Name = "Lamp", Size = V(0.2, 0.2, 0.2), CFrame = F(FAR), Transparency = 1 }, life)
+		K.light(lamp, LAMP, min(60, tall * 1.9), 2.6)
+		table.insert(parts, lamp)
 		-- (what is written on a page, and the light on its edge)
 		local function page(rows: number, edges: number, ink: Color3): any
 			local pg = { edge = {}, rows = {} }
 			for i = 1, edges do
-				pg.edge[i] = T.bar(FAR, FAR + UP, 0.34, P.hot, life, NEON, 0)
+				pg.edge[i] = T.bar(FAR, FAR + UP, 0.24, P.hot, life, NEON, 0)
 				table.insert(parts, pg.edge[i])
 			end
 			for i = 1, rows do
-				pg.rows[i] = T.bar(FAR, FAR + UP, 0.42, ink, life, NEON, 0.05)
+				pg.rows[i] = T.bar(FAR, FAR + UP, 0.34, ink, life, if ink == INK then INKED else NEON, 0)
 				table.insert(parts, pg.rows[i])
 			end
 			return pg
 		end
-		local left, right, over = page(6, 1, P.hue), page(6, 1, P.hue), page(4, 3, P.accent)
+		local left, right, over = page(8, 1, INK), page(8, 1, INK), page(4, 3, P.accent)
 		local h = tall * 0.47
 		return parts, function(cf: CFrame, wide: number, turn: number?)
 			local b = 0.16 + (1 - wide) * (pi / 2 - 0.2)
@@ -89,7 +110,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				for i = 1, n do
 					local a = b + (0.6 - 1.2 * (i - 1) / (n - 1)) * wide
 					local dx, dz = cos(a) * strip, -sin(a) * strip
-					paper[s * n + i].CFrame = base * F(sign * (x + dx / 2), 0, z + dz / 2) * A(0, sign * a, 0)
+					paper[s * n + i].CFrame = base * F(sign * (x + dx / 2), 0, z + dz / 2) * A(0, sign * a, 0) * UPRIGHT
 					bow[i] = { x + dx / 2, z + dz / 2 }
 					x += dx
 					z += dz
@@ -106,13 +127,18 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 					T.layBar(p, on(0.24, y, 0.75), on(k, y, 0.75))
 				end
 				local lid = base * A(0, sign * b, 0) * F(0, 0, 0.7)
-				board[s * 3 + 1].CFrame = lid * F(sign * w * 0.54, tall * 0.55, 0)
-				board[s * 3 + 2].CFrame = lid * F(sign * w * 0.54, -tall * 0.55, 0)
-				board[s * 3 + 3].CFrame = lid * F(sign * w * 1.04, 0, 0)
+				board[s * 3 + 1].CFrame = lid * F(sign * w * 0.54, tall * 0.54, 0) * ACROSS
+				board[s * 3 + 2].CFrame = lid * F(sign * w * 0.54, -tall * 0.54, 0) * ACROSS
+				board[s * 3 + 3].CFrame = lid * F(sign * w * 1.04, 0, 0) * UPRIGHT
 				stud[s * 2 + 1].CFrame = lid * F(sign * w * 1.04, tall * 0.55, -0.4) * A(0, 0, sign * -0.8)
 				stud[s * 2 + 2].CFrame = lid * F(sign * w * 1.04, -tall * 0.55, -0.4) * A(0, 0, sign * 0.8)
 			end
-			spine.CFrame = cf * F(0, 0, 0.9)
+			spine.CFrame = cf * F(0, 0, 1) * A(0, 0, pi / 2)
+			for i = 1, 4 do
+				band[i].CFrame = cf * F(0, tall * (i - 2.5) * 0.3, 1) * A(0, 0, pi / 2)
+			end
+			ribbon.CFrame = cf * F(0.2, -tall * 0.72, -0.1) * A(0.12, 0, 0.1)
+			lamp.CFrame = cf * F(0, tall * 0.2, -tall * 0.55)
 			-- (the page on its way over is light, no paper)
 			local show = turn ~= nil and turn > 0 and turn < 1
 			local a = b + (pi - 2 * b) * (turn or 0)
@@ -126,7 +152,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				local y = h * (0.92 - i * 1.7 / #over.rows)
 				T.layBar(p, at(w * 0.14, y), at(w * (0.55 + ((i * 7 + 2) % 5) * 0.07), y))
 			end
-		end, { left = left, right = right, wide = w }
+		end, { left = left, right = right, wide = w, ink = INK }
 	end
 	ON.encore = {
 		open = function(d, I)
@@ -145,8 +171,9 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 					end
 				end
 				s.ink = max(0, s.ink - dt * 2)
+				-- (what it has just read out is still warm)
 				for _, p in inside.left.rows do
-					p.Color = P.hue:Lerp(P.accent, min(1, s.ink))
+					p.Color = inside.ink:Lerp(P.accent, min(1, s.ink))
 				end
 				if s.shut then
 					-- (it lies down on them, shutting as it comes)
@@ -612,12 +639,15 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local parts = {}
 			local staves = {}
 			for i = 1, 12 do
-				staves[i] = solid("Bell", nil, V(2.6 * s, tall * 0.62, 1.5 * s), bronze:Lerp(BLACK, (i % 2) * 0.16), left + 0.6, METAL)
+				-- (small and flat when it is made, then drawn out: a long one is cut to a splinter, and the bell had gaps)
+				staves[i] = solid("Bell", nil, V(1, 0.3, 1), bronze:Lerp(BLACK, (i % 2) * 0.12), left + 0.6, METAL)
+				staves[i].Size = V(2.7 * s, 1.5 * s, tall * 0.64)
 				table.insert(parts, staves[i])
 			end
 			local lip = {}
 			for i = 1, 14 do
-				lip[i] = solid("Lip", nil, V(2.9 * s, 1.5 * s, 1.6 * s), bronze:Lerp(WHITE, 0.12), left + 0.6, METAL)
+				lip[i] = solid("Lip", nil, V(1, 0.3, 1), bronze:Lerp(WHITE, 0.12 - (i % 2) * 0.06), left + 0.6, METAL)
+				lip[i].Size = V(2.6 * s, 1.5 * s, 1.7 * s)
 				table.insert(parts, lip[i])
 			end
 			local cap = {}
@@ -650,11 +680,11 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				end
 				for i = 1, 12 do
 					local q = i / 12 * 2 * pi
-					staves[i].CFrame = cf * A(0, q, 0) * F(0, (-2.2 - tall * 0.31) * 1, (3.6 * s) * (1 + shake)) * A(-0.2, 0, 0)
+					staves[i].CFrame = cf * A(0, q, 0) * F(0, (-2.2 - tall * 0.31) * 1, (3.6 * s) * (1 + shake)) * A(-0.2, 0, 0) * A(pi / 2, 0, 0)
 				end
 				for i = 1, 14 do
 					local q = i / 14 * 2 * pi
-					lip[i].CFrame = cf * A(0, q, 0) * F(0, -2.2 - tall * 0.66, 5 * s * (1 + shake)) * A(-0.35, 0, 0)
+					lip[i].CFrame = cf * A(0, q, 0) * F(0, -2.2 - tall * 0.66, 5 * s * (1 + shake)) * A(-0.35, 0, 0) * A(pi / 2, 0, 0)
 				end
 				putBand(cf * F(0, -2.2 - tall * 0.42, 0) * A(pi / 2, 0, 0), 5.2 * s * (1 + 0.12 * st.ring), t * 0.4)
 				-- (its tongue lags behind it)

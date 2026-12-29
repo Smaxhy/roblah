@@ -58,7 +58,7 @@ The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Sec
 - DONE: Three Gates in one evening with a friend pay extra crystals; SAY THANKS; you read what your friend found; the win is yours too if you were down when the boss died.
 
 ### After all of the above (the owner, Dec 28: "Do that agtee eveeythinf")
-- LATER: A better early and mid game: something new at every step from E to B rank.
+- DONE: A better early and mid game. Walked rank exams for D, C and B with an opponent of their own; new monsters at every rank (half of them used to be the last rank's); guardians in some C-rank Gates; the rank-up card says what opens; gear on levels 18 to 55; NEXT GOAL tells you about jobs, licences, sponsors, waiting rewards and a legendary weapon; a year on the life screens teaches a Hunter too. DONE: a guardian could have eleven times another's Health in the same B-rank Gate; now each is as strong as its Gate. TEST.
 - LATER: More and harder endgame bosses.
 - LATER: Endgame arcs with scenes, the Monarchs against what counts the levels. A first draft lies in ENDGAME_ARCS.md.
 

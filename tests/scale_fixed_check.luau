@@ -98,6 +98,42 @@ local function same(a: any, b: any): (boolean, string)
 	return ok, table.concat(bits, ", ")
 end
 
+print("0. every place's guardian is a guardian of the Gate it stands in, whatever body it wears")
+if process.args[1] == nil or process.args[1] == "mids" then
+	local DB = L.require(env.server.HunterLive.DungeonBuilder)
+	for _, rank in { 3, 4, 5 } do
+		local inst = goIn(rank, "normal")
+		local boss, theme = roomOf(inst, "boss"), inst.theme
+		local lo, hi, dlo, dhi, most, least, n = math.huge, 0, math.huge, 0, "", "", 0
+		for _, th in DB.themes do
+			if not S.Content.bosses["mid_" .. th] then
+				continue
+			end
+			gone(inst)
+			inst.theme = th
+			local ok = pcall(D.spawnMid, inst, boss)
+			if ok and inst.boss then
+				local m = inst.boss.m
+				n += 1
+				if m.hum.MaxHealth > hi then
+					hi, most = m.hum.MaxHealth, th
+				end
+				if m.hum.MaxHealth < lo then
+					lo, least = m.hum.MaxHealth, th
+				end
+				dlo, dhi = math.min(dlo, m.def.dmg), math.max(dhi, m.def.dmg)
+			end
+		end
+		gone(inst)
+		inst.theme = theme
+		D.leave(player)
+		check(n >= 40 and hi <= lo * 1.9, string.format("%s: %d places, the toughest has %.1f times the Health of the weakest (%s, %s)", LETTER[rank], n, hi / lo, most, least))
+		check(dhi <= dlo * 1.9, string.format("%s: and the hardest hits %.1f times as hard as the softest", LETTER[rank], dhi / dlo))
+	end
+	if process.args[1] == "mids" then
+		process.exit(if env.fails() > 0 then 1 else 0)
+	end
+end
 print("1. the same Gate, a weak Hunter and a strong one")
 local only = tonumber(process.args[1] or "")
 local list = {}

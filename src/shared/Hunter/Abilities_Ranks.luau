@@ -135,7 +135,7 @@ return {
 				{ "boulder_roll", "Boulder Roll", "E", 4, "dash", "Curl behind your shield and roll right through.", { element = "earth", knock = 55 } },
 				{ "fortress_dome", "Fortress Dome", "G", 4, "dome", "A fortress of light nothing breaks for a while.", { element = "holy", radius = 26 } },
 				-- A
-				{ "gate_slam", "Gate Slam", "Q", 5, "strike", "Slam into it like a battering ram.", { element = "earth", hits = 1, stun = 0.8, power = 1.15 } },
+				{ "gate_slam", "Gate Slam", "Q", 5, "strike", "Slam into it like a battering ram.", { element = "earth", hits = 1, stun = 0.8, power = 1.15, job = "build" } },
 				{ "lion_heart", "Lion Heart", "T", 5, "ward", "Roar and stand. You heal as you hold.", { element = "holy", duration = 6, heals = true, healMul = 0.5 } },
 				{ "wall_of_titans", "Wall of Titans", "G", 5, "taunt", "They all come at you, and bounce right off.", { element = "earth", radius = 44, stun = 0.8, allies = true } },
 				-- S

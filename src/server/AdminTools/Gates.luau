@@ -356,6 +356,31 @@ function Gates.new(env: any): any
 		return nil, "The " .. Ladder.TIERS[n].mark .. " trial, as a " .. tostring(class) .. "."
 	end
 
+	-- a rank exam: the rank under it, its letter's own card, and in (Games/BitLeveling/RankExams)
+	function ops.exam(who: any, a: any): (string?, string?)
+		local L = tostring(a.letter)
+		local rank = table.find({ "D", "C", "B" }, L)
+		if not rank then
+			return "There are exams for D, C and B."
+		end
+		local life = who.data.life
+		leaveOld(who.target)
+		env.clearBusy(life)
+		env.Admin.lifeOps.rank(life, { rank = rank }, { player = who.target, session = who.session, data = who.data })
+		env.clearBusy(life)
+		life.queue = {}
+		life.flags["hw_on_aw_reassess_" .. L] = true
+		local report, err = sim:forceEvent(life, "aw_reassess_" .. L)
+		if not report then
+			return err
+		end
+		local why = goIn(who)
+		if why then
+			return why
+		end
+		return nil, "The " .. L .. "-rank exam."
+	end
+
 	-- a bounty off the board, taken
 	function ops.bounty(who: any): (string?, string?)
 		local M = S.HunterLive and S.HunterLive.work

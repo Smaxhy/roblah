@@ -193,7 +193,12 @@ for l = 2, 10 do
 end
 local WW = pack.wearables.Wearables
 for l, g in Miles.GEAR do
-	check(g.star or (WW.isWearable(g.wear) and WW.find(g.wear).grade == 1), "level " .. l .. "'s gift is a real piece, of the first grade", g.wear)
+	local most = if l <= 10 then 1 elseif l < 30 then 2 else 4
+	for _, class in { "fighter", "mage", "assassin", "tanker", "ranger", "healer" } do
+		local id = Miles.wearFor(g, class)
+		local d = id and WW.isWearable(id) and WW.find(id)
+		check(g.star or (d and d.grade <= most and (not g.class or d.class == class)), "level " .. l .. "'s gift is a real piece, of a grade for its level: " .. class, id)
+	end
 end
 print(string.format("mean: licence %.1f min, first Gate %.1f min, D %.0f min, C %.0f min", licence / n / 60, fight / n / 60, d / n / 60, c / n / 60))
 check(fight / n <= 8 * 60, "the first Gate inside eight minutes, childhood played and read")

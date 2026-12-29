@@ -1046,7 +1046,7 @@ function H.new(opts: any?)
 			if d:IsA("PointLight") then
 				pcall(function()
 					if d.Brightness > 0.05 and d.Enabled ~= false then
-						local p = d.Parent.Position
+						local p = d.Parent.CFrame.Position -- (its `Position` cannot be read off a stand-in)
 						table.insert(out.lights, { at = { p.X, p.Y, p.Z }, color = { d.Color.R, d.Color.G, d.Color.B }, k = d.Brightness, r = d.Range })
 					end
 				end)

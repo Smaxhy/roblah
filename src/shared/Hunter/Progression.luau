@@ -144,6 +144,10 @@ Progression.XP = {
 	watchRadius = 110, -- how near "stood by" is (studs)
 	fightRadius = 90, -- a monster this near makes it "a fight"
 }
+-- a year of a licensed Hunter's life, whatever they did with it: somebody who lives mostly on the life
+-- screens gets their moves too, a little at a time. Only up to a level: the rest is for the Gates.
+Progression.XP.year = { 70, 100, 140, 200, 280, 400 }
+Progression.XP.yearTo = 30
 -- mana shards: what a crystal leaves in the Hunter's own record (the price of redrawing a chart)
 Progression.SHARDS = { crystal = { 1, 2, 3, 4, 5, 6 }, cache = 5 }
 
@@ -749,7 +753,10 @@ for _, treeId in Progression.TREE_ORDER do
         local n=Progression.nodes[id]
         if n.x^2+n.y^2 > outer.x^2+outer.y^2 then outer=n end
     end
-    local len=math.max(.001,math.sqrt(outer.x^2+outer.y^2))
+    -- (written out: math.max(.001, ...) here crashed Lune itself, not just the script, once this file had
+    -- a few more constants than it has now)
+    local len=math.sqrt(outer.x*outer.x+outer.y*outer.y)
+    if len<.001 then len=.001 end
     local dx,dy=outer.x/len,outer.y/len
     for side,branch in {{ "Weapon rhythm", "attack" },{"Spell focus","dmgTech"}} do
         local prev=outer

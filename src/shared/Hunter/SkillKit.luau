@@ -39,6 +39,10 @@ function SkillKit.jobOf(ab: any): string
 	if ab.slot == "G" then
 		return "finish"
 	end
+	-- (written on the move itself: a slam that also seizes is still what a string is built with)
+	if ab.job and SkillKit.JOBS[ab.job] then
+		return ab.job
+	end
 	if ab.play then
 		-- (what it does to a foe first, then what its key is for)
 		if (ab.stun or 0) >= 0.5 or ab.pull or ab.taunt or (ab.slow or 1) <= 0.35 or SkillKit.PLAY_JOB[ab.play] == "control" then
