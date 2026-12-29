@@ -133,7 +133,8 @@ function People.yearly(self: any, life: any, report: any)
 	end
 	for i = #life.relations, 1, -1 do
 		local r = life.relations[i]
-		if r.alive and r.kind == "acquaintance" then
+		-- (hold: somebody a long story still needs; it says when they've drifted: Games/BitLeveling/Carnival)
+		if r.alive and r.kind == "acquaintance" and not r.hold then
 			-- (v0.19) the party, and the game's own named people, stay in your life
 			-- (and the made people this life was dealt, and anyone it remembers: Games/BitLeveling)
 			local stays = inParty(life, r.id) or r.roster ~= nil or r.made ~= nil or r.memory ~= nil
