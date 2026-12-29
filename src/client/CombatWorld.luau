@@ -333,7 +333,7 @@ local function rung(at: Vector3): (number, number)
 	local n = 0
 	-- (a number is as tall on the screen from far as from near, so its steps grow with the way to it: a tall
 	-- boss is fought from thirty studs and more, and there they all lay on one spot)
-	local cam = workspace.CurrentCamera
+	local cam = game:GetService("Workspace").CurrentCamera
 	local far = if cam then math.clamp((cam.CFrame.Position - at).Magnitude, 10, 90) else 18
 	for i = #ladder, 1, -1 do
 		if now - ladder[i].t > 0.5 then
