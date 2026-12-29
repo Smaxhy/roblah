@@ -184,7 +184,7 @@ function Kit:pool(d: any): any
 	local centred = mid.Magnitude < 1e-4
 	local base, baseT = d.color or C3(1, 1, 1), d.clear or 0
 	local O = self.O
-	local p: any = { def = d, parts = {}, on = {}, size = size }
+	local p: any = { def = d, parts = {}, on = {}, size = size, mid = mid }
 	local parts, on = p.parts, p.on
 	local lastS, lastC, lastT = {}, {}, {}
 	p.lastS, p.lastC, p.lastT = lastS, lastC, lastT
