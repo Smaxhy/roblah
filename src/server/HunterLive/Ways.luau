@@ -53,10 +53,10 @@ function Ways.install(H: any, X: any): any
 		local root = ch and ch:FindFirstChild("HumanoidRootPart")
 		return if root and h and h.Health > 0 then root else nil, h
 	end
-	local function show(player: any, st: any, n: number, most: number, fired: boolean?)
+	local function show(player: any, st: any, n: number, most: number, fired: boolean?, name: string?)
 		local ch = player.Character
 		if ch then
-			ch:SetAttribute("WayName", C.of[st.class].name)
+			ch:SetAttribute("WayName", name or C.of[st.class].name)
 			ch:SetAttribute("WayStacks", n)
 			ch:SetAttribute("WayMost", most)
 			if fired then
@@ -168,6 +168,34 @@ function Ways.install(H: any, X: any): any
 		end
 	end
 
+	-- A FIGHTER'S FURY (fury...): each finished string, broken guard and blow taken is one more of it, and it
+	-- is gone a few seconds after the last. -> how much of it there is now
+	local function furyOf(st: any): number
+		return if (st.furyUntil or 0) > os.clock() then st.fury or 0 else 0
+	end
+	local function showFury(player: any, st: any, v: any, fired: boolean?)
+		if (st.followUntil or 0) <= os.clock() then -- (while a Follow Through is ready, that is what is said)
+			show(player, st, furyOf(st), v.furyMost, fired, "Fury")
+		end
+	end
+	local function rouse(player: any, st: any, v: any)
+		local had = furyOf(st)
+		st.fury, st.furyUntil = math.min(v.furyMost, had + 1), os.clock() + v.furyFor
+		if had < v.furyMost and st.fury >= v.furyMost then
+			local root = rootOf(player)
+			if root then
+				H.procFx("burst", "physical", 5, player, root.Position)
+			end
+		end
+		showFury(player, st, v)
+		local mine = st.furyUntil
+		task.delay(v.furyFor + 0.05, function()
+			if st.furyUntil == mine and states[player] == st then
+				showFury(player, st, v)
+			end
+		end)
+	end
+
 	-- ── a blow ──
 	function X.swing(player: any, life: any, o: any): any?
 		local out = base.swing(player, life, o)
@@ -192,9 +220,13 @@ function Ways.install(H: any, X: any): any
 			return 0
 		end
 		local now = os.clock()
-		if class == "fighter" and o.last and step >= 2 and (st.enderUntil or 0) > now then
-			st.enderSpent = true
-			return v.ender
+		if class == "fighter" then
+			local more = furyOf(st) * v.fury
+			if o.last and step >= 2 and (st.enderUntil or 0) > now then
+				st.enderSpent = true
+				more += v.ender
+			end
+			return more
 		elseif class == "assassin" and o.move and o.back and step >= 3 and (st.rushUntil or 0) > now then
 			return C.of.assassin.more.behindMove
 		elseif class == "ranger" and (o.dist or 0) >= v.far then
@@ -341,8 +373,14 @@ function Ways.install(H: any, X: any): any
 			return
 		end
 		if class == "fighter" and o.last and o.first and not o.flail then
+			rouse(player, st, v)
 			st.followUntil = now + v.window
 			show(player, st, 1, 1)
+			task.delay(v.window + 0.05, function()
+				if states[player] == st then
+					showFury(player, st, v)
+				end
+			end)
 			if st.enderSpent then
 				st.enderSpent, st.enderUntil = nil, 0
 			end
@@ -426,7 +464,7 @@ function Ways.install(H: any, X: any): any
 				if step >= 4 and st.n % v.echoEvery == 0 then
 					st.echo = { ab = ab.id, left = 6 }
 				end
-				show(player, st, 0, 1, true)
+				showFury(player, st, v, true)
 			end
 		elseif class == "assassin" and slot == "E" then
 			st.rushUntil = now + v.last
@@ -576,6 +614,9 @@ function Ways.install(H: any, X: any): any
 			if h then
 				fill(player, st, C.grudge(amount / math.max(1, h.MaxHealth)) * v.own)
 			end
+		elseif class == "fighter" and amount > 0 and not (m and m.rival) then -- (not in a duel)
+			amount *= 1 - furyOf(st) * v.furyGuard
+			rouse(player, st, v)
 		end
 		return amount
 	end
@@ -607,10 +648,13 @@ function Ways.install(H: any, X: any): any
 			end
 		end
 		local life = H.lifeOf(player)
-		local class, v, step = of(player, life)
-		if class == "fighter" and step >= 3 then
-			sooner(player, "R", v.sooner)
-			W.earn(player, "way", 1, v.mana)
+		local class, v, step, st = of(player, life)
+		if class == "fighter" then
+			rouse(player, st, v)
+			if step >= 3 then
+				sooner(player, "R", v.sooner)
+				W.earn(player, "way", 1, v.mana)
+			end
 		end
 	end
 

@@ -396,6 +396,23 @@ local function median(xs: { number }): number?
 	table.sort(xs)
 	return xs[math.floor((#xs + 1) / 2)]
 end
+-- (how a path's moves are lifted, Abilities.PATH_POWER: nobody loses by it, and a Monarch of no path keeps up)
+do
+	local lowered, behind, top = {}, {}, 1
+	for id, p in Abilities.PATH_POWER do
+		if id ~= "gravecaller" and math.min(table.unpack(p)) < 1 then -- (a Gravecaller's dead do the rest of it)
+			table.insert(lowered, id)
+		end
+		top = math.max(top, p[2])
+	end
+	for _, ab in Abilities.list do
+		if ((ab.monarch and not ab.inForm) or string.sub(ab.id, 1, 5) == "arch_") and Abilities.pathPower(ab) < top then
+			table.insert(behind, ab.id)
+		end
+	end
+	check(#lowered == 0, "no path's moves are weakened to even them out", table.concat(lowered, ", "))
+	check(#behind == 0, "and a Monarch of no path is lifted as far as any crown", table.concat(behind, ", "))
+end
 for _, slot in Abilities.SLOTS do
 	local byTier = {}
 	for t = 1, 6 do

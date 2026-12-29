@@ -2633,10 +2633,11 @@ server (`tools/bench/subclasses`), then the weakest and dullest points were put 
 
 | Class | What it does now | Where |
 |---|---|---|
+| Fighter | **Fury**: each finished string, broken guard and blow taken is one more of it (5 at most, gone 6 s after the last): 4% harder and 3% less hurt for each. The line under the bars counts it, and says when a Follow Through is ready. | `ClassWays.of.fighter.v`: `fury...`; `Ways.luau`: `rouse`; both models in `scaling_check` and `class_trial_odds` |
 | Tanker | **What they strike comes for them** (4 s; a common foe leaves a friend who stands closer, unless another player holds it) and a guardian or a boss counts their blows two and a half times. Their raised guard takes 28% off what hits friends within 14 studs (was 17%). | `ClassWays.of.tanker.v`: `hold`, `threat`, `coverCut`; `Ways.luau`: `hold` |
 | Assassin | **They vanish**: an E or a dash through a blow, and the common foes after them go for where they stood for 1.2 s, backs turned. From behind a blow lands 60% harder (was 30%); their plain blows from the front do a tenth less. | `gone`; `Ways.luau`: `vanish`; `ROLE.backstab` in `HunterLive/init.luau` |
 | Mage | **A big spell changes the room**: at three threads the ground an R or an ultimate strikes stays charged for 6 s, in the spell's element: whoever stands on it is hurt each second and slowed. Two at most. | `field...`; `Ways.luau`: `charge`; `CombatFx.PROC.ground` |
-| Every path | Own moves come first on a bar nobody has set (`SkillKit.PATH`, `LEAD`), and are weighed so none is the worse choice (`Abilities.PATH_POWER`: the subclass's moves, its Monarch's). | `Abilities.resolveBar` |
+| Every path | Own moves come first on a bar nobody has set (`SkillKit.PATH`, `LEAD`), and are lifted so none is the worse choice (`Abilities.PATH_POWER`: the subclass's moves, its Monarch's; `PATH_REST`: a storm's and a fire's come back sooner). **No Monarch is weakened by it**, and one of no path (`MonarchMoves`, the Arch Monarch) is lifted as far as any crown, so they stand where they stood (`abilities_check`, `monarch_check`, `arch_check`). | `Abilities.resolveBar`, `Abilities.pathPower` |
 | Monarch steps | A step pointed at one's own feet (or at a foe one stands in) stays there; it used to go its whole length. | `Reigns/init.luau`: `T.dash` |
 
 `tests/class_ways_check` has a check for each. The pictures of the charged ground and of an Assassin who was there:

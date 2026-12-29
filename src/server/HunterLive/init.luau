@@ -112,7 +112,7 @@ local COMBO = { air = 1.4, aerial = 1.5, frozen = 3, soaked = 5, shatter = 1.35,
 --   ranger    kite: a move that lands from far off hits harder (far, from farFrom studs)
 --   assassin  crit and backstab: a blow or move from behind hits far harder and crits more
 --   mage      area: blasts and fields hit harder (area)
-local ROLE = { finisher = 1.15, tankerParry = 0.36, tankerBlock = 0.22, heal = 1.15, far = 1.15, farFrom = 20, backstab = 1.6, backstabCrit = 0.1, area = 1.1 }
+local ROLE = { finisher = 1.15, tankerParry = 0.36, tankerBlock = 0.22, heal = 1.15, far = 1.15, farFrom = 20, backstab = 1.6, backstabForm = 1.3, backstabCrit = 0.1, area = 1.1 }
 -- STATUSES a monster's special leaves on a Hunter (MonsterAI.STATUS): burning, poisoned and
 -- bleeding take a share of the hit again every second for a while (never the last point of
 -- Health: they wear you down, they don't finish you); chilled and webbed slow you; a stun
@@ -4165,7 +4165,7 @@ function HunterLive.install(S)
 					end
 					-- (class roles) an Assassin's move from behind; a Ranger's from far off
 					if class == "assassin" and behind(m, pos) then
-						edge += ROLE.backstab - 1
+						edge += (if ab.inForm then ROLE.backstabForm else ROLE.backstab) - 1 -- (a form's own come from all sides)
 					elseif class == "ranger" then
 						local mp = monsterPos(m)
 						if mp and (mp - pos).Magnitude >= ROLE.farFrom then

@@ -29,8 +29,8 @@
 	server resolves it (its kind) and how SkillFx draws it; the element gives it colour,
 	particles and material. Signature moves also have a hand-made effect (fx = their id).
 
-	Never the System's skills, never the Shadow Monarch's, never the dead raised: constructs are
-	mana given a shape.
+	Never the System's skills, never the Shadow Monarch's: constructs are mana given a shape, and the
+	dead rise for one path of our own only (the Gravecaller: Hunter/Graves).
 ]]
 
 -- (what a Hunter sees and may use: one rule for the server and every list, Hunter/SkillFilter)
@@ -767,17 +767,36 @@ end
 local COOL_PACE = { mage = 0.82, healer = 0.88 }
 local CAST_PACE = { assassin = 0.74, ranger = 0.8, fighter = 0.85, mage = 0.88, healer = 0.82, tanker = 0.92 }
 -- HOW HARD EACH PATH'S OWN MOVES LAND, so no subclass is a worse choice than its neighbors (measured on the
--- live server: tools/bench/subclasses; docs/BALANCE.md, "Each path"): { the subclass's, its Monarch's }.
--- A Gravecaller's do less: their dead do the rest.
--- (it only ever lifts: a Monarch that was there before is never weakened, tests/abilities_check)
+-- live server: tools/bench/subclasses; docs/BALANCE.md, "Each path"): { the subclass's, its Monarch's, those S+
+-- brings, those SS+ brings } (the last two: as the first where nothing is said). A Gravecaller's do less: their
+-- dead do the rest. No Monarch that was there before is ever weakened by it, and whoever is a Monarch on no path
+-- (Hunter/MonarchMoves, the Arch Monarch's) gets the most any crown does: they stand where they stood.
 Abilities.PATH_POWER = {
-	blade_master = { 1.2, 1.25 }, arcanist = { 1, 1.25 }, tempest_weaver = { 1.55, 1.65 }, emberwright = { 1.5, 1.65 }, gravecaller = { 0.86, 0.8 },
-	rimeblade = { 1.2, 1.2 }, sentinel = { 1.2, 1.35 }, bulwark = { 1.25, 1.25 }, tidewall = { 1.15, 1.15 },
+	blade_master = { 1.2, 1.25, 1.2, 1.4 },
+	arcanist = { 1, 1.25 }, tempest_weaver = { 1.5, 1.35 }, emberwright = { 1.5, 1.35 }, gravecaller = { 0.86, 0.8 },
+	phantom = { 1, 1, 1.25, 1.25 }, venom_dancer = { 1, 1, 1.2, 1.2 }, rimeblade = { 1.2, 1.2, 1.35, 1.35 },
+	sentinel = { 1.2, 1.35, 1.4, 1.4 }, bulwark = { 1.25, 1.25, 1.4, 1.4 }, tidewall = { 1.15, 1.15, 1.35, 1.35 },
+	pathfinder = { 1, 1, 1.15, 1.15 },
 	lifebinder = { 1.2, 1.35 }, choirwarden = { 1.3, 1.3 },
 } :: { [string]: { number } }
+-- (and what comes back sooner instead of landing harder still: a storm and a fire never let up)
+Abilities.PATH_REST = { tempest_weaver = 0.8, emberwright = 0.82 } :: { [string]: number }
+local CROWN_TOP = 1
+for _, p in Abilities.PATH_POWER do
+	CROWN_TOP = math.max(CROWN_TOP, p[2])
+end
 function Abilities.pathPower(ab: any): number
+	if (ab.monarch and not ab.inForm) or string.sub(ab.id, 1, 5) == "arch_" then
+		return CROWN_TOP
+	end
 	local p = Abilities.PATH_POWER[ab.subclass or ""]
-	return if p then p[if string.sub(ab.id, 1, 3) == "mo_" then 2 else 1] else 1
+	if not p then
+		return 1
+	elseif string.sub(ab.id, 1, 3) == "mo_" then
+		return p[2]
+	end
+	local up = math.min(2, ab.upTier or 0)
+	return (up > 0 and p[2 + up]) or p[1]
 end
 local function finish(ab: any, i: number)
 	if Abilities.MovePlays[ab.id] then
@@ -852,7 +871,8 @@ local function finish(ab: any, i: number)
     end
 	-- (dearer, on top: Abilities.COST_UP; one step a line, as above)
 	local cdUp = Abilities.COST_UP.cd[ab.slot] or 1.1
-	local slower = r2(ab.cd * cdUp * (COOL_PACE[ab.class] or 1))
+	local rest = (COOL_PACE[ab.class] or 1) * (Abilities.PATH_REST[ab.subclass or ""] or 1)
+	local slower = r2(ab.cd * cdUp * rest)
 	ab.cd = slower
 	local total = S.mult * T.power[t] * hitFactor * (ab.power or 1) * (if ult then ult.mult else 1)
 	total *= Abilities.pathPower(ab)

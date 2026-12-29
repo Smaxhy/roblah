@@ -199,14 +199,46 @@ step1("fighter", 1, function()
 	clock(v.window + 0.2)
 	local c2 = X.cost(player, rig.life, AB, "R")
 	X.moved(player, rig.life, m, { ab = AB, amount = 1, slot = "R" })
-	return near(c1, c0 * (1 - v.cheaper), 1) and near(m1 - m0, v.moment) and c2 == c0 and X.hitEdge(player, rig.life, m, { last = true }) == 0, "a move after a string's end is cheaper and harder, for two seconds; nothing more yet"
+	return near(c1, c0 * (1 - v.cheaper), 1) and near(m1 - m0, v.moment) and c2 == c0 and near(X.hitEdge(player, rig.life, m, { last = true }), v.fury), "a move after a string's end is cheaper and harder, for two seconds; nothing more yet but its Fury"
+end)
+-- (FURY: built by strings, guards broken and blows taken; harder and less hurt; gone when the fight stops)
+step1("fighter", 1, function()
+	local m, v = foe(), C.of.fighter.v
+	clock(v.furyFor + 1)
+	local function edge(): number
+		return X.hitEdge(player, rig.life, m, { move = true })
+	end
+	local calm, first = edge(), X.struck(player, rig.life, m, 100)
+	last(m)
+	W.guardBroken(player, m)
+	local three = edge()
+	for _ = 1, 9 do
+		last(m)
+	end
+	local full, less = edge(), X.struck(player, rig.life, m, 100)
+	clock(v.furyFor + 0.2)
+	local gone, again = edge(), X.struck(player, rig.life, m, 100)
+	return calm == 0 and first == 100 and near(three, v.fury * 3) and near(full, v.fury * v.furyMost) and near(less, 100 * (1 - v.furyGuard * v.furyMost)) and gone == 0 and again == 100,
+		string.format("Fury: %d%% harder and %d%% less hurt at its fullest, and gone %d seconds after the last", v.fury * v.furyMost * 100, v.furyGuard * v.furyMost * 100, v.furyFor)
+end)
+step1("fighter", 1, function()
+	local m, v = foe(), C.of.fighter.v
+	clock(v.furyFor + 1)
+	local ch = player.Character
+	last(m)
+	local ready = ch:GetAttribute("WayName") == C.of.fighter.name and ch:GetAttribute("WayStacks") == 1
+	env.tick(v.window + 0.3)
+	local shown = ch:GetAttribute("WayName") == "Fury" and ch:GetAttribute("WayStacks") == 1 and ch:GetAttribute("WayMost") == v.furyMost
+	env.tick(v.furyFor)
+	return ready and shown and ch:GetAttribute("WayStacks") == 0, "the screen says when a Follow Through is ready, else how much Fury there is"
 end)
 step1("fighter", 2, function()
 	local m, v = foe(), C.of.fighter.v
+	clock(v.furyFor + 1) -- (calm: no Fury left from before)
 	X.moved(player, rig.life, m, { ab = AB, amount = 1, slot = "R" })
 	local a = X.hitEdge(player, rig.life, m, { last = true })
 	last(m)
-	return a == v.ender and X.hitEdge(player, rig.life, m, { last = true }) == 0, "after a move, one string's end hits harder"
+	return near(a, v.ender) and near(X.hitEdge(player, rig.life, m, { last = true }), v.fury), "after a move, one string's end hits harder"
 end)
 step1("fighter", 4, function()
 	local m, v = foe(), C.of.fighter.v
@@ -554,7 +586,7 @@ do
 	hero("tanker", 2)
 	local m = foe(5)
 	local function took(amount: number, d: number, guard: boolean): number
-		clock(0.7) -- (a pack's blows don't all land at once)
+		clock(C.of.fighter.v.furyFor + 0.3) -- (a pack's blows don't all land at once; and the friend, a Fighter, is calm again)
 		local h = beside(d)
 		w2.invulnUntil = 0
 		H.walking[player].blocking = guard

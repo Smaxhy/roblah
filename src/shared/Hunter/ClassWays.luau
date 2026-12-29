@@ -76,11 +76,13 @@ W.STEPS = { 1, 2, 4, 6 } -- the Hunter rank each step comes at
 W.LIST = {
 	{
 		class = "fighter", id = "follow", name = "Follow Through", stat = "strength",
-		line = "Strings and moves feed each other: finish a string, then press a move.",
+		line = "Strings and moves feed each other, and the longer the fight, the greater your Fury.",
 		mp = "A string's end gives half again as much MP; a Follow Through gives back 2% Health.",
-		v = { window = 2, moment = 0.22, cheaper = 0.25, ender = 0.25, enderFor = 3.5, sooner = 3, mana = 0.12, echoEvery = 3, echo = 0.4, enderMp = 1.5, keep = 0.021 },
+		-- (fury: how much harder each of furyMost hits, furyGuard: how much less each lets hurt; gone furyFor
+		-- seconds after the last one)
+		v = { fury = 0.04, furyGuard = 0.03, furyMost = 5, furyFor = 6, window = 2, moment = 0.22, cheaper = 0.25, ender = 0.25, enderFor = 3.5, sooner = 3, mana = 0.12, echoEvery = 3, echo = 0.4, enderMp = 1.5, keep = 0.021 },
 		steps = {
-			{ "Follow Through", "A move pressed within 2 seconds of a string's last blow hits 22% harder and costs a quarter less MP." },
+			{ "Follow Through", "A move pressed within 2 seconds of a string's last blow hits 22% harder and costs a quarter less MP. A finished string, a broken guard and every blow you take build your Fury, 5 at most: each makes you hit 4% harder and hurts you 3% less. It is gone 6 seconds after the last." },
 			{ "Both Ways", "After a move lands, your next string's last blow hits 25% harder." },
 			{ "Wide Open", "Breaking a guard brings your R back 3 seconds sooner and gives 12% more MP." },
 			{ "Second Wave", "Every third move that follows a string strikes again, for 40%." },

@@ -26,6 +26,7 @@ local TOP = L.require(env.server.HunterLive.BossRules).TUNE
 local LAST = { blows = 3, secs = 4.8, most = L.require(env.server.HunterLive.BossMoves).LAST_MOST }
 local DB = L.require(env.server.HunterLive.DungeonBuilder)
 local PW = env.S.HunterLive.power
+local BACK = env.S.HunterLive.buffs.ROLE.backstab - 1 -- (an Assassin's, from behind)
 
 local pack = { hp = 0, dmg = 0, cd = 0 }
 do
@@ -143,11 +144,26 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 	local function earn(share: number, ofString: boolean?)
 		u.mp = math.min(1, u.mp + Ways.earned(share, m.faster or 0, ofString and u.mp < Ways.LOW))
 	end
+	-- (a Fighter's Fury: how much of it, and one more)
+	local function fury(): number
+		return if class == "fighter" and (way.furyTo or 0) > t then way.fury or 0 else 0
+	end
+	local function rouse()
+		if class == "fighter" then
+			way.fury, way.furyTo = math.min(V.furyMost, fury() + 1), t + V.furyFor
+		end
+	end
 	-- (a Mage's ward stands before their Health)
 	local function hurt(n: number)
 		local w = if (way.wardTo or 0) > t then math.min(n, way.ward or 0) else 0
 		way.ward = (way.ward or 0) - w
-		u.hp -= n - w
+		n -= w
+		-- (a Fighter's Fury takes its share last, as the server does it)
+		n *= 1 - fury() * Ways.of.fighter.v.furyGuard
+		if n > 0 then
+			rouse()
+		end
+		u.hp -= n
 	end
 	local st, seen, si, sk, clicks = Strings.new(), {}, 1, 0, 0
 	local cap = Scaling.oneBlow(6)
@@ -438,7 +454,7 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 						end
 						local edge, sure, ender = 0, m.critChance, mv.fin and not hands.mash
 						if class == "assassin" and R() < BEHIND * (if hands.mash then 0.4 else 1) then
-							edge += 0.3
+							edge += BACK
 							sure += 0.1 + (if (way.rush or 0) > t then V.crit else 0)
 							earn(V.behindMp)
 							u.hp = math.min(full, u.hp + full * V.keep)
@@ -457,6 +473,7 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 								way.open = t + V.openFor
 							end
 						elseif class == "fighter" and ender then
+							rouse()
 							if (way.ender or 0) > t then
 								edge += V.ender
 								way.ender = 0
@@ -473,6 +490,9 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 							if class == "tanker" and not mv.light then
 								letGo()
 							end
+						end
+						if class == "fighter" then
+							edge += fury() * V.fury
 						end
 						land(unit * mv.mult / m.tempo * (1 + Strings.FLOW.each * flow * 0.75) * (1 + Scaling.soft(edge, 0.5, 0.7)) * (if R() < sure then m.critMult else 1), #foes > 1 and r == nil)
 						u.blowAt = math.max(at + mv.wait, at + mv.last + (hands.late or 0.1))
@@ -537,9 +557,11 @@ local function try(class: string, tier: number, m: any, hands: any, seed: number
 						end
 						local edge = 0
 						if class == "assassin" and R() < BEHIND then
-							edge += 0.3 + (if (way.rush or 0) > t then Ways.of.assassin.more.behindMove else 0)
+							edge += BACK + (if (way.rush or 0) > t then Ways.of.assassin.more.behindMove else 0)
 						elseif class == "ranger" and R() < FAR then
 							edge += 0.15 + (if R() < 1 / V.every then V.edge else 0)
+						elseif class == "fighter" then
+							edge += fury() * V.fury
 						end
 						land(dmg * hollow * (1 + Scaling.soft(more, 0.4, 0.4)) * (1 + Scaling.soft(edge, 0.5, 0.7)) * (if #foes > 1 and not boss then 0.6 else 1), marked == nil)
 						if class == "fighter" then

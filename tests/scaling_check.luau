@@ -621,6 +621,16 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 			Tally[what] = (Tally[what] or 0) + n
 		end
 	end
+	-- (a Fighter's Fury: how much of it, and one more)
+	local function fury(u: any): number
+		return if u.m.class == "fighter" and (u.furyTo or 0) > t then u.fury or 0 else 0
+	end
+	local function rouse(u: any)
+		if u.m.class == "fighter" then
+			local V = Ways.of.fighter.v
+			u.fury, u.furyTo = math.min(V.furyMost, fury(u) + 1), t + V.furyFor
+		end
+	end
 	local function earn(u: any, share: number, string_: boolean?)
 		local n = Ways.earned(share, u.m.faster or 0, string_ and u.mp < Ways.LOW)
 		u.mp = math.min(1, u.mp + n)
@@ -680,6 +690,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 							edge += V.open
 						end
 					elseif m.class == "fighter" and ender then
+						rouse(u)
 						if u.step >= 2 and (w.ender or 0) > t then
 							edge += V.ender
 							w.ender = 0
@@ -697,6 +708,9 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 							letGo(u, V)
 						end
 					end
+					if m.class == "fighter" then
+						edge += fury(u) * V.fury
+					end
 					if R() < (hands.lands or 1) then
 						deal(u, u.unit * share * (1 + Scaling.soft(edge, 0.5, 0.7)) * (if R() < sure then m.critMult else 1), "blow")
 					end
@@ -709,6 +723,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 							for _, x in up do
 								earn(x, Ways.EARN.guard)
 							end
+							rouse(u)
 							if m.class == "fighter" and u.step >= 3 then
 								u.cd.R = math.max(t, u.cd.R - Ways.of.fighter.v.sooner)
 								earn(u, Ways.of.fighter.v.mana)
@@ -800,6 +815,8 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 								edge += BACK + (if u.step >= 3 and (w.rush or 0) > t then Ways.of.assassin.more.behindMove else 0)
 							elseif m.class == "ranger" and R() < FAR then
 								edge += 0.15 + (if R() < 1 / V.every then V.edge else 0)
+							elseif m.class == "fighter" then
+								edge += fury(u) * V.fury
 							end
 							deal(u, dmg * hollow * (1 + Scaling.soft(more, 0.4, 0.4)) * (1 + Scaling.soft(edge, 0.5, 0.7)), "move")
 							if m.class == "fighter" then
@@ -883,7 +900,13 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 		local function soak(u: any, n: number): number
 			local w = if (u.wardTo or 0) > t then math.min(n, u.ward or 0) else 0
 			u.ward = (u.ward or 0) - w
-			return n - w
+			n -= w
+			-- (a Fighter's Fury takes its share last, as the server does it)
+			n *= 1 - fury(u) * Ways.of.fighter.v.furyGuard
+			if n > 0 then
+				rouse(u)
+			end
+			return n
 		end
 		if top and not ended then
 			hp = math.max(hp, most * TOP.HELD) -- (their allies can't hurry it either)
