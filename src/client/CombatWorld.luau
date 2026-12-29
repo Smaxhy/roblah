@@ -273,6 +273,9 @@ local function way(n: any, age: number): (number, number)
 	return n.drift + n.swing * rise, n.lift + 3.2 * rise
 end
 local lastSide = 1
+-- (what is written across the screen just now: { x, y, w, h } from the middle of the picture, y up. A number
+-- finds its place beside it. client/UI/CombatHud titles)
+CombatWorld.titles = nil :: (() -> { any })?
 -- `middle`: words, which stand over the blow and only climb
 local function place(n: any, at: Vector3, middle: boolean?)
 	local x, y, k = onScreen(at)
@@ -281,6 +284,9 @@ local function place(n: any, at: Vector3, middle: boolean?)
 		local ox, oy, ok = onScreen(o.at)
 		table.insert(others, { n = o, x = ox, y = oy, k = ok })
 	end
+	local okT, titles = pcall(CombatWorld.titles or function()
+		return nil
+	end)
 	local best, least = nil, math.huge
 	for i = 0, 13 do
 		local row = if middle then i else i // 2
@@ -299,6 +305,14 @@ local function place(n: any, at: Vector3, middle: boolean?)
 						over += w * h
 					end
 				end
+			end
+		end
+		for _, t in (if okT and type(titles) == "table" then titles else {}) do
+			local ax, ay = way(n, 0.3)
+			local w = (n.w + t.w) / 2 - math.abs(x + ax * k - t.x)
+			local h = (n.h + t.h) / 2 - math.abs(y + ay * k - t.y)
+			if w > 0 and h > 0 then
+				over += w * h
 			end
 		end
 		if over < least then

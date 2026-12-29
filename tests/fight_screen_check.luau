@@ -168,6 +168,45 @@ local function body()
 	end
 	World.clear()
 
+	-- (a boss's move is written across the screen, right where your blows land)
+	do
+		local sg = h.wrap(R.Instance.new("ScreenGui"))
+		sg.Name = "TitleTest"
+		sg.Parent = h.gui
+		local hud = CombatHud.new(sg, { screen = V2(1280, 720), input = "keys" })
+		hud:setVisible(true)
+		check(#hud:titles() == 0, "nothing is written across the screen")
+		hud:moment({ title = "All six are lit", sub = "Six Living Lands is ready", hold = 3 })
+		local t = hud:titles()[1]
+		check(t ~= nil and t.w > 150 and t.h >= 40, "then a title is, and where it stands is known")
+		cam.CFrame = R.CFrame.new(0, 3, 20)
+		local k = cam.ViewportSize.Y / 2 / math.tan(math.rad(cam.FieldOfView) / 2) / 20
+		World.titles = function()
+			return { { x = 0, y = 10, w = t.w, h = t.h } }
+		end
+		local over = 0
+		for i = 1, 6 do
+			World.damage({ at = V3(0, 3, 0), amount = 900 + i, mine = true })
+			for _ = 1, 6 do
+				World.step(1 / 30)
+			end
+			for _, a in root:GetChildren() do
+				local g = a:FindFirstChildOfClass("BillboardGui")
+				local l = g and g:FindFirstChildOfClass("TextLabel")
+				if g and g.Enabled and l and l.TextTransparency < 0.5 then
+					local x, y = (a.Position.X + g.StudsOffset.X) * k, (a.Position.Y - 3 + g.StudsOffset.Y) * k
+					if math.abs(x) < t.w / 2 - 8 and math.abs(y - 10) < t.h / 2 - 8 then
+						over += 1
+					end
+				end
+			end
+		end
+		check(over == 0, "and no number stands on it", over)
+		World.titles = nil
+		World.clear()
+		sg:Destroy()
+	end
+
 	-- (two buttons called LOCK, one for a target and one for the camera)
 	check(string.find(lock, 'b.Text = "SHIFT\\nLOCK"', 1, true) ~= nil and string.find(lock, "UDim2.fromOffset(58, 44)", 1, true) ~= nil, "the camera's lock says SHIFT LOCK, and a thumb can hit it")
 

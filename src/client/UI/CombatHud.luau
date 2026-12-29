@@ -2443,6 +2443,21 @@ function CombatHud:buildMoments()
 		self:summary(self.s.summary)
 	end
 end
+-- where that line is, for who writes in the world (client/CombatWorld): { x, y, w, h } in the screen's own
+-- pixels from the middle of the picture, y up
+function CombatHud:titles(): { any }
+	local l = self.live
+	if not l or not self.moments.Visible or not self.root.Visible then
+		return {}
+	end
+	local seen, p = self.gui.AbsoluteSize, self.moments.Position
+	local bar = 0 -- (Roblox's own bar over us: the picture begins above it)
+	pcall(function()
+		bar = math.max(0, workspace.CurrentCamera.ViewportSize.Y - seen.Y)
+	end)
+	local w = math.max(#l.title.Text * l.title.TextSize * 0.7, #l.sub.Text * l.sub.TextSize * 0.6)
+	return { { x = 0, y = (seen.Y + bar) / 2 - bar - (p.Y.Scale * self.h + p.Y.Offset) * self.scale, w = w * self.scale, h = 60 * self.scale } }
+end
 function CombatHud:moment(m: any)
 	if self.live then
 		self.live.frame:Destroy()

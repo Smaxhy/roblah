@@ -1488,6 +1488,10 @@ function HunterLive.start(opts: any?)
 		(require(script.Parent.GearFx) :: any).step()
 		HunterLive.stepDown(dt)
 	end
+	-- a number keeps clear of a title across the screen
+	CombatWorld.titles = function()
+		return hud:titles()
+	end
 	-- a spoken line keeps clear of the cards (UI/CombatHud say)
 	hud.sayAt = function()
 		return HunterLive.powers:clear()
