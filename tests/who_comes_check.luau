@@ -425,7 +425,7 @@ do
 	life.career = { id = "guild_hunter", rank = 1, years = 1, rankYears = 1 }
 	life.gd.favour, life.gd.rose = 5, nil
 	local s4, r4 = Guilds.greet(env.sim, life, iron, boss, { n = 1 })
-	check(r4 == nil and string.find(s4, "Next for you", 1, true) ~= nil and string.find(s4, "favour", 1, true) ~= nil, "in your own guild: your next step, and what it needs", s4)
+	check(r4 == nil and string.find(s4, "Next for you", 1, true) ~= nil and string.find(s4, "favor", 1, true) ~= nil, "in your own guild: your next step, and what it needs", s4)
 	life.gd.favour = 40
 	local s5, _, k5 = Guilds.greet(env.sim, life, iron, boss, { n = 2 })
 	local s6, r6 = Guilds.greet(env.sim, life, iron, boss, { n = 3, again = true })
