@@ -1976,6 +1976,9 @@ local function camera(dt: number)
 	if r and read(r.real, "Transparency", 0) < 0.5 then
 		local free = math.max(1, (back.Magnitude + 0.8) * t - 0.8)
 		if free < c.now then
+			if process.env.CAMERA and free < c.now - 3 then
+				print(string.format("  the camera at %.2f: %.1f instead of %.1f, by %s", World.now(), free, c.now, r.real:GetFullName()))
+			end
 			back = back.Unit * free
 			c.now = math.max(free, c.now - 60 * dt)
 		end

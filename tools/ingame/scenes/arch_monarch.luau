@@ -2,7 +2,7 @@
 -- elements, a string that sends the feathers, the comet, and with six wings lit the Six Living Lands.
 local TO = { to = "boss", stop = 13 }
 return {
-	seconds = 46,
+	seconds = 44,
 	warm = 3.4,
 	seed = 77,
 	hunter = { first = "Rowan", class = "fighter", monarch = "furnace", tier = 3, arch = true, met = true },
@@ -33,8 +33,8 @@ return {
 		{ t = 30.3, move = { ahead = -1 }, long = 0.5 },
 		{ t = 30.35, press = "C" },
 		{ t = 31.8, cast = "G" },
-		{ t = 37.6, move = TO },
-		{ t = 38, blows = 12, every = 0.36 },
+		-- (its last beat fells the boss)
+		{ t = 42, move = { ahead = 1 }, long = 1.2 },
 	},
-	music = { bpm = 132, hit = 5.5, ["end"] = 41, parts = { { t = 0, level = 1 }, { t = 5.5, level = 2 }, { t = 18.6, level = 2 }, { t = 31.8, level = 3 }, { t = 42, level = 0 } } },
+	music = { bpm = 132, hit = 5.5, ["end"] = 37.3, parts = { { t = 0, level = 1 }, { t = 5.5, level = 2 }, { t = 18.6, level = 2 }, { t = 31.8, level = 3 }, { t = 41, level = 1 } } },
 }

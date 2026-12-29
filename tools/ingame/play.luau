@@ -442,9 +442,35 @@ local function tell()
 		end
 	end
 end
+-- WHO=8.3,15: at these seconds, the names of the long beams before the camera (whose is this line?)
+local asked: { number } = {}
+for x in string.gmatch(process.env.WHO or "", "[%d%.]+") do
+	table.insert(asked, tonumber(x) :: number)
+end
+local function whose()
+	if not rec0 or not asked[1] or World.now() - rec0 < asked[1] then
+		return
+	end
+	local cam = World.api.camera().CFrame
+	print(string.format("  the long beams at %.2f s:", table.remove(asked, 1) :: number))
+	for _, o in World.others.Beam do
+		pcall(function()
+			local b = o.real
+			local a0, a1 = b.Attachment0, b.Attachment1
+			if a0 and a1 and World.read(b, "Enabled", true) then
+				local p, q = a0.WorldPosition, a1.WorldPosition
+				local m = cam:PointToObjectSpace((p + q) / 2)
+				if (p - q).Magnitude > 6 and m.Z < 0 and m.Z > -70 and math.abs(m.X) < 20 and math.abs(m.Y) < 12 then
+					print(string.format("    %s: %.1f long, %.0f before the camera, %.1f up", b:GetFullName(), (p - q).Magnitude, -m.Z, m.Y))
+				end
+			end
+		end)
+	end
+end
 local pictures = World.onPicture
 World.onPicture = function(dt: number)
 	pictures(dt)
+	whose()
 	tell()
 end
 World.said = if process.env.EVENTS then {} else nil
