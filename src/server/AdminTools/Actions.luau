@@ -62,6 +62,7 @@ Actions.WALK = {
 	{ id = "someone", n = "Somebody with a story", s = "In the city: a blue \"!\" near you. Walk up and talk.", run = "newStreet" },
 	{ id = "chaos", n = "A district in chaos", s = "Smoke, wrecks, patrols, hardly anybody out.", run = "newStreets/1" },
 	{ id = "isle", n = "Saltwind from the boat", s = "Talk on deck, vote, land. An island with a story.", run = "newIsle/1" },
+	{ id = "beast", n = "Your own beast", s = "Press V: does it run, leap and carry you right? A Mage flies.", run = "newBeast/2" },
 	{ id = "keep", n = "A power to keep", s = "In the city: three to pick from.", run = "newPower" },
 	{ id = "people", n = "Your people", s = "Family, friends, rivals.", open = "openLife" },
 	{ id = "todo", n = "Things to do", s = "The activities of a year.", open = "openActivities" },
@@ -159,6 +160,9 @@ function Actions.build(cat: any, env: any): any
 			{ "Stone grandfather", { who = "stone" }, "The Pebble Ring from Jeju" }, { "Tern", { who = "tern" }, "The Tern's Ring from Saltwind" },
 		} })
 		add({ id = "newPower", g = "new", n = "A power to keep", s = "Lifts you to the next Hunter Level that gives one.", w = "keep power level pick new", me = true, p = { op = "power" }, shut = true, city = true })
+		add({ id = "newBeast", g = "new", n = "Your class's own beast", s = "V calls it and lets it go. Lifts you to the level it comes at. A Mage flies instead.", w = "mount ride beast wolf bear tiger panther stag hart fly flight mage v new", me = true, p = { op = "beast" }, shut = true, city = true, chips = {
+			{ "First", { great = false }, "Level 20. A Mage has none" }, { "Great one", { great = true }, "Level 250. A Mage flies" },
+		} })
 		add({ id = "newDaily", g = "new", n = "Day seven of the daily reward", s = "Leave and come back to see it.", w = "daily reward streak outfit new", me = true, p = { op = "dailySeven" } })
 	end
 

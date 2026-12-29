@@ -162,6 +162,8 @@ Updated Dec 15. Key: **DONE** = in the game (latest zip) · **NOW** = a helper i
 - DONE: Very expensive, useful things to buy: 17 assets in tiers (training hall, smithy, refinery, guild tower, clinic, warehouse, aircraft, studio, lab, private Gate, island, businesses, bodyguards) and auction relics, up to hundreds of billions of won; an ASSETS screen.
 - DONE: More equipment: capes and boots as their own slots, 10 more sets, 32 more pieces, 12 named weapons with their own buffs.
 - TEST: The Association desk and bench at the HQ, your private Gate, your bodyguards and the cape models need a Studio look.
+- DONE (Dec 29): Only Mages fly. Every other class calls its own saddled beast with V: one at Level 20, a great one at 250.
+- DONE (Dec 29): No weapon sits inside the arm any more, standing, walking, running or ready to fight.
 - DONE: The mod menu rebuilt for this game (Dec 24), and a page "New" that starts the newest things.
 
 ## 7. Characters, models, look

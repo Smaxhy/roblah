@@ -6664,7 +6664,8 @@ function HunterLive.install(S)
 			return { ok = false, error = "Walk the city first." }
 		end
 		if w.dungeon or (Ar and Ar.of and Ar.of(player)) then
-			return { ok = false, error = "No room for it in here. Call it out in the city." }
+			local mage = Up.classKey(session) == Up.FLY_CLASS
+			return { ok = false, error = if mage then "You can't fly in here. Out in the city you can." else "No room for it in here. Call it out in the city." }
 		end
 		if os.clock() - (w.mountAt or 0) < 0.6 then
 			return { ok = false }

@@ -2189,6 +2189,13 @@ stay in `src/shared/Hunter`. `MODELS=asked` before a test makes it ask too, `MOD
 - **Rides**: `Hunter/Rides` says which design a gear is (`MODELS`), which a summoner's beast is (`BEASTS`) and how each
   is sat in (`SEAT`); `client/RideModels` shows it under the rider, rolls its wheels and puts it away in a
   Gate, at home and in a fight. The server only sets the character's `RideId` or `Mounted`.
+- **Every class's own beasts, and who flies** (the owner: "make flight only available fir mage and others use mounts"):
+  only a Mage flies (`Ladder.FLY_CLASS`, from Level 250 or S+). Everybody else calls their class's own saddled beast
+  with V: `Rides.CLASS` (the first at `FIRST` 20, the great one at `GREAT` 250), modelled in
+  `tools/blender/mk_fam_mounts.py`. Which one, when it has room, on and off: `server/HunterLive/Upgrades` (`beastOf`,
+  `noBeast`, `callBeast`); its pace and leap: `citySpeedOf` and `PW.jump` in `init`. It leaps where its Hunter would
+  jump, and any blow or skill gets its rider off first. Pictures: `lune run tools/front/riders -- DIR`, then
+  `front_shots.py`. Test: `own_beast_check`.
 - **Tests**: `monster_models_check` (every kind has a design, budgets, whole in blocks, no two outlines alike, a second
   half that shows), `monster_solids_check` (every one of them without meshes: enough shapes, no big plain box, its
   mesh's outline and colours, every limb; `-- --table` for the numbers, `-- only=goblin,slime`), `monster_wear_check`
@@ -2210,6 +2217,12 @@ fights, and three kinds of people use the same tables.
 | `bow` | bows | in the left hand, the string to the body | the same, lower |
 | `rifle`, `point`, `held`, `shield`, `arms`, `small`, `fists` | the rest | see the head of `client/WeaponHold.luau` | |
 
+- **None of it is inside the arm** (the owner: "some weapons when idle are inside the players arm"): an R6 arm is a
+  thick block without an elbow, so what lay "on the shoulder" went through it lengthwise. `Hunter/GripRoom` measures a
+  weapon when it's built (how thick, how far from the fist) and writes on its wrist at which angle it is clear:
+  `GripLay` laid back on the arm's top, `GripOpen` upright in the fist, `GripUnder` standing on it, `GripStub` a short
+  thick head. `client/PlayerAnim` (`armRoom`, `aimWrist`) lays it so and lifts the arm as far as it needs.
+  Pictures: `lune run tools/avatar/hold_sheet.luau -- <ids> out.json`.
 - **`client/WeaponHold.luau`** holds the ways and says which family has which (`wayOf`). To change how a
   family is carried, change it there; nothing else knows.
 - **Your own Hunter and other players:** `client/PlayerAnim.luau` lays the way over the walk and takes it

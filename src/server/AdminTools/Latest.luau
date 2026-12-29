@@ -113,6 +113,36 @@ function Latest.new(env: any): any
 		return nil, "Pick a power you keep in every Gate. It comes up in a moment."
 	end
 
+	L.tests.beast = true
+	function ops.beast(who: any, a: any): (string?, string?)
+		local HL = live(who)
+		local up = HL and HL.upgrades
+		local P = env.mod("Progression")
+		local R = env.mod("Rides")
+		local class = env.classOf(who.data.life)
+		if not HL then
+			return OUT
+		elseif not up or not P or not R or not class then
+			return "Give them a class first."
+		end
+		local st = P.clean(who.data.hlProg)
+		who.data.hlProg = st
+		local need = if a.great == true then R.GREAT else R.FIRST
+		if P.levelOf(tonumber(st.xp) or 0) < need then
+			st.xp = P.totalFor(need)
+		end
+		env.tools.refresh(who.target, who.session, nil)
+		local b = up.beastOf(who.session)
+		if not b then
+			return if up.classKey(who.session) == up.FLY_CLASS then (if a.great == true then nil else "A Mage has no beast: a Mage flies, from Level 250.") else "Give them a class first.",
+				if a.great == true then "A Mage flies: press V." else nil
+		end
+		-- (the first one: also for somebody who has the great one already it's the level that says which)
+		up.getOff(who.target, who.session)
+		local r = up.callBeast(who.target, who.session)
+		return if r.ok then nil else r.error, if r.ok then (b.name .. " is here. V lets it go and calls it again.") else nil
+	end
+
 	L.tests.streets = true
 	function ops.streets(who: any, a: any): (string?, string?)
 		local HL, root = live(who)

@@ -247,6 +247,7 @@ function Upgrades.install(L: any): any
 		getOn(player, session, nil)
 		return true
 	end
+	U.classKey, U.FLY_CLASS = classKeyOf, Ladder.FLY_CLASS
 	function U.callBeast(player: Player, session: any): any
 		if U.getOff(player, session) then
 			return { ok = true, riding = false }
