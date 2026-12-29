@@ -13,7 +13,7 @@ Rig.run("measure_act5_cards_check", { maxSeconds = 4000, hunters = { { "Kai", 73
 	local E = Arc.last
 	local kai = t.who[1]
 	local life = kai.life
-	local was, wasEnd = E.LIVE, E.BUILT
+	local was = E.LIVE
 	print("1. who gets it")
 	print(if was then "  (the act is switched on)" else "  (the act is still off: played here all the same)")
 	check(E.LIVE or not Arc.mayEnd(life), "switched off, nobody gets it")
@@ -112,5 +112,5 @@ Rig.run("measure_act5_cards_check", { maxSeconds = 4000, hunters = { { "Kai", 73
 	local older: any = { age = 0, flags = {}, stats = {}, scheduled = {} }
 	check(E.begin(older, {}) == nil and next(older.flags) == nil, "and with no ending behind you, nothing")
 	check(Arc.actOf(E.gates.measure_5) == E and #E.BOSS_TIPS >= 3 and E.gates.measure_5r.raidOf == "measure_5", "its Gates know which act they are from")
-	E.LIVE, E.BUILT = was, wasEnd
+	E.LIVE = was
 end)

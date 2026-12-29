@@ -3870,7 +3870,7 @@ function HunterLive.install(S)
 		local clerk = walking[player]
 		if clerk and clerk.measureHeld and clerk.measureHeld.slot == slot then
 			Held.back(player, slot, 600)
-			deny(player, "held" .. slot, string.format("The Clerk has %s. Finish this hall and it's yours again.", clerk.measureHeld.name))
+			deny(player, "held" .. slot, clerk.measureHeld.say or string.format("The Clerk has %s. Finish this hall and it's yours again.", clerk.measureHeld.name))
 			return
 		end
 		cool._last = now0

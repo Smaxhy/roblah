@@ -102,7 +102,7 @@ function E.rise(k: number): number
 end
 -- a kind's ways in (which: by the boss's own name, so it is always the same one)
 E.kinds = {
-	measure_long = { "mirror" }, measure_crown = { "souls" }, measure_gatewright = { "titan" },
+	measure_long = { "mirror" }, measure_crown = { "souls" }, measure_gatewright = { "titan" }, measure_end = { "souls" },
 	ant_royal_guard = { "ranks" }, winged_ant = { "bloom", "swoop" }, basilisk = { "burrow", "statue", "feast" }, blade_mantis = { "hunter", "ceiling" },
 	bog_toad = { "deep" }, cave_bear = { "feast", "dark" }, sabre_cat = { "hunter", "feast" }, ice_bear_alpha = { "feast", "snowdrift" },
 	colossus = { "titan" }, hill_giant = { "titan" }, giant_youngling = { "titan" }, frost_giant_jarl = { "snowdrift" }, frost_troll = { "snowdrift" },
