@@ -22,12 +22,14 @@ function Spoils.install(I: any): any
 	end
 
 	local Kings = require(I.shared.Parent.Parent:WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("MeasureKings")) :: any
+	local End = require(I.shared.Parent.Parent:WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("MeasureEnd")) :: any
 	-- (somebody who has been through its world with it, or against it, is spoken to first: client/Invasion/Body)
 	function Sp.greet(ev: any)
 		for player, session in S.sessions do
 			pcall(function()
 				local life = L.lifeOf(session)
-				player:SetAttribute("KingGreets", life and Kings.greets(life, ev.lord.id) or nil)
+				-- (whoever let all four go: it isn't here for them)
+				player:SetAttribute("KingGreets", life and (if End.friends(life) then End.GREETS[ev.lord.id] else Kings.greets(life, ev.lord.id)) or nil)
 			end)
 		end
 	end
@@ -134,6 +136,9 @@ function Spoils.install(I: any): any
 					why = "event", stats = { events = 1 },
 				}
 				pay.log = string.format("%s came down over the city. You were there. The Association paid you %s.", ev.lord.name, cash(pay.money))
+				if End.friends(L.lifeOf(session)) then
+					pay.log = string.format("%s came down over the city, saw you, and looked at its boots. You walked it back to its door. The Association paid you %s, and asked no questions.", ev.lord.name, cash(pay.money))
+				end
 				pay.summary = { id = ev.id, kind = "monarch", title = ev.title, outcome = outcome, money = pay.money, shards = pay.shards, place = r.place, of = n }
 				pcall(E.give, player, session, pay)
 				ev.paid[player] = pay

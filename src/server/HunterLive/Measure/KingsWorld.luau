@@ -213,10 +213,10 @@ return function(K, id: string)
 					b:deco(V3(7, 4, 18), at * CFrame.new(s * 20, -3.6, -3) * CFrame.Angles(0, s * 0.6, s * 0.12), BONE, M.Wood, { name = "Boat", role = "boat_row", shadow = true })
 				end
 			end
-			-- (four round lamps low along the walls: no corner of a white room is dark)
+			-- (six round lamps low along the walls: no corner of a white room is dark)
 			for s = -1, 1, 2 do
-				for z = 0.22, 0.7, 0.44 do
-					b:light(b:deco(V3(2.6, 2.6, 2.6), room:cf(s * (room.W / 2 - 13), 15, D * z), LIGHT, M.Neon, { shape = BALL, name = "WallGlobe", role = "glow_bloom", transparency = 0.1 }), LIGHT, 64, 1.4)
+				for z = 0.12, 0.92, 0.39 do
+					b:light(b:deco(V3(2.6, 2.6, 2.6), room:cf(s * (room.W / 2 - 13), 15, D * z), LIGHT, M.Neon, { shape = BALL, name = "WallGlobe", role = "glow_bloom", transparency = 0.1 }), LIGHT, 64, 1.7)
 				end
 			end
 			for s = -1, 1, 2 do

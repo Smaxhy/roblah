@@ -225,8 +225,31 @@ function Prize.install(L: any): any
 				pcall(function()
 					S.pushTo(player, S.lifeResponse(session, report))
 				end)
+				if def.act == 5 then
+					P.chair(player, session, life)
+				end
 			end
 		end
+	end
+	-- (act 5) its chair is empty, and everybody waits: the card comes by itself as soon as they are out of the Gate
+	-- and nothing else is asked of them. (Never answered: the next year brings it, MeasureEnd.year)
+	function P.chair(player: Player, session: any, life: any)
+		if Arc.last.at(life) ~= "ending" then
+			return
+		end
+		task.spawn(function()
+			for _ = 1, 90 do
+				task.wait(2)
+				if not player.Parent or L.lifeOf(session) ~= life or Arc.last.at(life) ~= "ending" or life.pending == "te_end" then
+					return
+				end
+				local D = S.HunterLive and S.HunterLive.dungeons
+				if not (D and D.of(player)) and not life.battle and not life.pending and not life.run then
+					P.open(player, session, "te_end")
+					return
+				end
+			end
+		end)
 	end
 	return P
 end
