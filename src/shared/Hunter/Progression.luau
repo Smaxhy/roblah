@@ -1778,7 +1778,7 @@ end
 	Worked out: level, stars, keystones, fullChart, awakened, barAwakened, techs, ranksSlain.
 	From the life being lived: lifeRank (1..6), lifeAge, lifeRaids, lifeRed, lifeDouble,
 	lifeSaved, lifeY10, lifeY20 (the licence's years, 1 or 0), lifeMentors, lifeSchools, lowVet.
-	The open world: queensbane, crownbreaker (first place in an arc that was won), uncounted (the Weigher), huntTop3,
+	The open world: queensbane, crownbreaker (first place in an arc that was won), uncounted (the Weigher), paidInFull (the Auditor), huntTop3,
 	redClears, doubleClears (walked Gates), warWins (guild wars), assocTier (1..6, the life's
 	standing with the Association), upTier (0..3, the highest class upgrade on the record). ]]
 Progression.TITLES = {
@@ -1923,6 +1923,7 @@ Progression.TITLES = {
 	{ id = "firstlight", name = "First Light", how = "Come first on Jeju when the Cinder Drake falls.", need = { firstlight = 1 }, bonus = { dmg = 0.04, tough = 0.01 }, points = 2, group = "bosses" },
 	{ id = "crownbreaker", name = "Crownbreaker", how = "Come first in the defence of the city when the Old Crowns are driven back.", need = { crownbreaker = 1 }, bonus = { dmg = 0.03, tough = 0.03 }, points = 2, group = "bosses" },
 	{ id = "uncounted", name = "Uncounted", how = "Bring down the Weigher in the folded exam centre.", need = { uncounted = 1 }, bonus = { dmg = 0.04, tough = 0.02 }, points = 2, group = "bosses" },
+	{ id = "paid_in_full", name = "Paid In Full", how = "Bring down the Auditor in the Ledger Halls.", need = { paidInFull = 1 }, bonus = { dmg = 0.03, mastery = 0.04 }, points = 2, group = "bosses" },
 	{ id = "hunt_top3", name = "Hunt Podium", how = "Finish in the top three Hunters of a Big Hunt that was won.", need = { huntTop3 = 1 }, bonus = { dmg = 0.02, xp = 0.03 }, group = "bosses" },
 	{ id = "red_clear_1", name = "Out of the Red", how = "Clear a Red Gate from the inside for the first time.", need = { redClears = 1 }, bonus = { tough = 0.03, dmg = 0.02 }, group = "gates" },
 	{ id = "double_clear_1", name = "The Second Hall", how = "Walk out of a Double Dungeon for the first time.", need = { doubleClears = 1 }, bonus = { tough = 0.02, mana = 0.03 }, group = "gates" },

@@ -3859,6 +3859,13 @@ function HunterLive.install(S)
 			Held.press(player, slot, aim, free)
 			return
 		end
+		-- (the Clerk of the Ledger Halls holds this one: server/HunterLive/Measure/Ledger)
+		local clerk = walking[player]
+		if clerk and clerk.measureHeld and clerk.measureHeld.slot == slot then
+			Held.back(player, slot, 600)
+			deny(player, "held" .. slot, string.format("The Clerk has %s. Finish this hall and it's yours again.", clerk.measureHeld.name))
+			return
+		end
 		cool._last = now0
 		local set = traitSet(life, session)
 		local equipped=barOf(session,life,class)
@@ -3918,6 +3925,15 @@ function HunterLive.install(S)
 		if well.moveCost > 0 then
 			ab = table.clone(ab)
 			ab.mana = math.floor((ab.mana or 0) * (1 + well.moveCost) + 0.5)
+		end
+		-- (what the Clerk had to give back hits harder till the Gate is over)
+		if clerk and clerk.measureStrong and clerk.measureStrong[slot] then
+			ab = table.clone(ab)
+			for _, key in { "mult", "raw", "burn", "rawBurn", "heal" } do
+				if type(ab[key]) == "number" then
+					ab[key] *= clerk.measureStrong[slot]
+				end
+			end
 		end
 		if taste then
 			ab = table.clone(ab)
@@ -4839,6 +4855,7 @@ function HunterLive.install(S)
 				lifeOf = lifeOf,
 				rankOf = rankOf,
 				classOf = classOf,
+				barOf = barOf, -- (which of your moves the Clerk can hold: HunterLive/Measure/Ledger)
 				spawnCharacter = spawnCharacter,
 				stopWalking = stopWalking,
 				strikePlayer = strikePlayer,

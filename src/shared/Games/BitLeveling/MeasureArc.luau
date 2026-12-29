@@ -99,6 +99,12 @@ do
 	M.gates.measure_1r.stages, M.gates.measure_1r.rooms, M.gates.measure_1r.raidOf = again, again, "measure_1"
 end
 
+-- (act 2, The Debt: its own file, and its own switch)
+M.debt = require(script.Parent:WaitForChild("MeasureDebt")) :: any
+for id, g in M.debt.gates do
+	M.gates[id] = g
+end
+
 -- what the choice on that morning does, in there (server/HunterLive/Measure reads the flag of whoever leads)
 M.HELP = {
 	tm_told = "Your family counts with you: once, when you're nearly down, they call you back up.",
@@ -143,6 +149,16 @@ function M.at(life: any): string
 end
 M.CARD = { number = "tm_number", centre = "tm_centre", again = "tm_again" }
 
+-- act 2 is for whoever has brought the Weigher down, from rank S on (or an upgraded class)
+function M.mayDebt(life: any, rank: number?): boolean
+	return M.debt.LIVE and type(life) == "table" and life.alive ~= false and flags(life).licensed == true and flags(life).tm_weighed == true
+		and ((tonumber(rank) or 0) >= M.debt.RANK or M.upgraded(life))
+end
+-- which act a Gate of these is from: its own table of picks, pieces and stars
+function M.actOf(def: any): any
+	return if def and def.act == 2 then M.debt else M
+end
+
 -- (a card waiting already?)
 local function waiting(life: any, id: string): boolean
 	if life.pending == id then
@@ -173,6 +189,8 @@ function M.year(life: any, rank: number)
 		if not waiting(life, id) then
 			table.insert(life.scheduled, { event = id, age = life.age })
 		end
+	elseif at == "again" and M.mayDebt(life, rank) then
+		M.debt.year(life)
 	elseif at == "centre" and not waiting(life, "tm_centre") and life.age - (tonumber(life.history.tm_centre) or -10) >= 3 then
 		table.insert(life.scheduled, { event = "tm_centre", age = life.age })
 	end

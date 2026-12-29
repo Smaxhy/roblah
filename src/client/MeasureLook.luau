@@ -7,7 +7,6 @@
 		MeasureLook.start()             once
 		MeasureLook.step(dt)            every frame
 		MeasureLook.mark(d)             one of its marks on the floor (the server's telegraph with own = "weigher")
-		MeasureLook.ended(d)            that mark's end
 		MeasureLook.number(at, text, o) a number standing somewhere: o { life, size, color, tick }
 		MeasureLook.ruler(a, b, o)      a line with ticks: o { life, every, tall, color, draw, big, side }
 
@@ -465,6 +464,12 @@ function MARK.cone(d: any, at: Vector3)
 	end)
 end
 function MeasureLook.mark(d: any)
+	if type(d) == "table" and d.own == "auditor" then
+		if MeasureLook.ledger then
+			MeasureLook.ledger.mark(d)
+		end
+		return
+	end
 	if type(d) ~= "table" or type(d.at) ~= "table" then
 		return
 	end
@@ -785,6 +790,31 @@ function MeasureLook.step(dt: number)
 		stepSite(s, dt)
 	end
 	stepCards(dt)
+	if MeasureLook.ledger then
+		MeasureLook.ledger.step(dt)
+	end
+end
+-- (what client/LedgerLook, act 2's look, is made of)
+MeasureLook.take, MeasureLook.give, MeasureLook.lay = take, give, lay
+function MeasureLook.home(): any
+	place()
+	return home
+end
+function MeasureLook.low(): boolean
+	return low
+end
+do
+	local own = script.Parent:FindFirstChild("LedgerLook")
+	if own then
+		local ok, made = pcall(function()
+			return (require(own :: any) :: any).install(MeasureLook)
+		end)
+		if ok then
+			MeasureLook.ledger = made
+		else
+			warn("[MeasureLook] the ledger's look: " .. tostring(made))
+		end
+	end
 end
 function MeasureLook.busy(): number
 	return #live
@@ -799,6 +829,9 @@ function MeasureLook.start()
 		return
 	end
 	started = true
+	if MeasureLook.ledger then
+		pcall(MeasureLook.ledger.start)
+	end
 	pcall(function()
 		low = (require(script.Parent:WaitForChild("CombatFx")) :: any).quality().low == true
 	end)

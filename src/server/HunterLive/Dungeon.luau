@@ -4549,8 +4549,8 @@ function Dungeon.install(L: any)
 			return
 		end
 		local apart = if G.pass then G.pass.apart(inst) else {} -- (whoever left it early has had their part)
-		if inst.boss and inst.boss.own then
-			pcall(D.classTrial.measure.free, inst) -- (nobody stays up in a pan)
+		if (inst.boss and inst.boss.own) or inst.measureHands then
+			pcall(D.classTrial.measure.free, inst) -- (nobody stays up in a pan, or without a move)
 		end
 		-- (a boss moment still running ends with the fight)
 		inst.gameAt = nil
@@ -5961,6 +5961,9 @@ function Dungeon.install(L: any)
 		end
 		if inst and ab and ab.slot == "G" then
 			together(inst, player)
+		end
+		if inst and D.classTrial.measure and D.classTrial.measure.cast then
+			D.classTrial.measure.cast(inst, player, ab) -- (one that writes down what you do: Measure/Auditor)
 		end
 	end
 	-- nearly gone, once a Gate: what you carried in gets you up (pack.carry)

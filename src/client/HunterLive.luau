@@ -2730,11 +2730,17 @@ function HunterLive.start(opts: any?)
 		-- (the Weigher's marks are ruled and numbered on top of the floor's own: client/MeasureLook)
 		local plain = COMBAT_FX.telegraph
 		function COMBAT_FX.telegraph(d: any)
-			local ruled = d.own == "weigher"
+			local ruled = d.own == "weigher" or d.own == "auditor"
 			plain(d)
 			if ruled then
 				HunterLive.measure.mark(d)
 			end
+		end
+	end
+	-- (what the Auditor has written down of yours: client/LedgerLook)
+	function COMBAT_FX.auditPage(d: any)
+		if HunterLive.measure.ledger then
+			HunterLive.measure.ledger.page(d)
 		end
 	end
     function COMBAT_FX.bossGuard(d)

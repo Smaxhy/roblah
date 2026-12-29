@@ -3850,15 +3850,15 @@ end
 
 -- (a story's own places: no Gate of the city opens onto one, so they aren't in DungeonBuilder.themes)
 DungeonBuilder.storyThemes = {} :: { [string]: boolean }
-do
+for id, file in { examhall = "ExamHall", ledgerhall = "LedgerHall" } do
 	local ok, made = pcall(function()
-		return (require(script.Parent:WaitForChild("Measure"):WaitForChild("ExamHall") :: any) :: any)(K)
+		return (require(script.Parent:WaitForChild("Measure"):WaitForChild(file) :: any) :: any)(K)
 	end)
 	if ok and type(made) == "table" then
-		THEMES.examhall, ARCH.examhall, PIECES.examhall, DungeonBuilder.HAZARDS.examhall = made, made.arch, made.pieces, made.hazard
-		DungeonBuilder.storyThemes.examhall = true
+		THEMES[id], ARCH[id], PIECES[id], DungeonBuilder.HAZARDS[id] = made, made.arch, made.pieces, made.hazard
+		DungeonBuilder.storyThemes[id] = true
 	else
-		warn("[DungeonBuilder] the exam centre didn't load: " .. tostring(made))
+		warn("[DungeonBuilder] " .. file .. " didn't load: " .. tostring(made))
 	end
 end
 

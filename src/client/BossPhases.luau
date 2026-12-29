@@ -305,6 +305,10 @@ do
 	if measure then
 		(require(measure) :: any).phases(W, { film = film, hush = hush, heat = heat, burst = burst })
 	end
+	local debt = (script.Parent :: any):FindFirstChild("DebtScenes")
+	if debt then
+		(require(debt) :: any).phases(W, { film = film, hush = hush, heat = heat, burst = burst })
+	end
 end
 -- (a body without arms can't hold a blade)
 function BossPhases.film(C: any, way: string)

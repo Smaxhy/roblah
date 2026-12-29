@@ -12,6 +12,7 @@
 	isle     Saltwind Island as a story, from any of its four acts, or one of its films at once: the island
 	         opens, you are taken there, and what comes before that act is over (HunterLive/IslandActs)
 	measure  the Monarchs against the Measure, act one: its first card, its halls, its boss, or the raid after it
+	         (act = 2: The Debt, the same four)
 	         (Games/BitLeveling/MeasureArc, HunterLive/Measure)
 	down     you go down, or whoever stands nearest does: the clock, the ring, and being helped up (HunterLive/Downed)
 	The stories you play and the glowing cards are ordinary cards: `catalog` lists them, and the menu
@@ -268,10 +269,15 @@ function Latest.new(env: any): any
 		env.clearBusy(life)
 		life.flags = life.flags or {}
 		life.flags.licensed = true
+		-- (act 2, The Debt: its own cards, halls and boss)
+		local debt = tonumber(a.act) == 2
 		if to == "halls" then
-			life.flags.tm_filmed = nil -- (its opening again as well)
+			life.flags[if debt then "td_filmed" else "tm_filmed"] = nil -- (its opening again as well)
 		end
 		local card = if to == "card" then "tm_number" elseif to == "raid" then "tm_again" else "tm_centre"
+		if debt then
+			card = if to == "card" then "td_name" elseif to == "raid" then "td_again" else "td_ledger"
+		end
 		life.history[card] = nil
 		local r = measure.open(who.target, who.session, card)
 		if not r.ok then
@@ -293,9 +299,9 @@ function Latest.new(env: any): any
 			if err then
 				return err
 			end
-			return nil, "The Weigher. Hit him from both sides of the white line."
+			return nil, if debt then "The Auditor. Never the same move twice." else "The Weigher. Hit him from both sides of the white line."
 		end
-		return nil, if to == "raid" then "The raid: the same halls, and more in them." else "The exam centre, folded: three halls, and the Weigher."
+		return nil, if to == "raid" then "The raid: the same halls, and more in them." elseif debt then "The Ledger Halls: three of them, and the Auditor." else "The exam centre, folded: three halls, and the Weigher."
 	end
 
 	-- (the stage of the operation an act begins with; 0: on the boat. And the act each film belongs to)
