@@ -285,6 +285,14 @@ local function body()
 		check(look(back, 2, 3.2, head) == 0, "and it is whole again when it has moved off", back.body.LocalTransparencyModifier)
 		look(lens, 2, 3.2, nil)
 		check(lens.body.LocalTransparencyModifier == 0, "or when a scene takes the camera")
+		-- (the boss you are locked on, its skin against your Hunter; and one that falls while it is seen through)
+		local boss = one(V3(0, 7, -3), V3(10, 14, 8))
+		boss.size = 3
+		check(look(boss, 1, 3, head) == 0, "a big boss right before your Hunter never is")
+		local dies = one(V3(0, 4, 8))
+		look(dies, 1, 2, head)
+		dies.deathT = 2
+		check(dies.body.LocalTransparencyModifier > 0.7 and look(dies, 2, 2.1, head) == 0, "one that falls is whole again as it falls")
 		-- (one of your party)
 		local friend, off = one(V3(0, 4, 11), V3(2, 5, 1)), one(V3(0, 4, 4), V3(2, 5, 1))
 		for _, f in { friend, off } do

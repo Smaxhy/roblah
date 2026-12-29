@@ -2631,7 +2631,7 @@ end
 -- stood inside it. Whatever stands between the camera and your Hunter is seen through until it doesn't: the
 -- whole body, never half of it. (head: your Hunter's; nil while a scene has the camera)
 local VEIL, NEAR_LENS = 0.84, 1.1
-local function between(p: BasePart, eye: Vector3, head: Vector3): boolean
+local function between(p: BasePart, eye: Vector3, head: Vector3, to: number): boolean
 	local half = p.Size / 2
 	if math.min(half.X, half.Y, half.Z) < 0.2 or math.max(half.X, half.Y, half.Z) < 0.6 then
 		return false -- (a blade, a tusk, a strap)
@@ -2643,7 +2643,7 @@ local function between(p: BasePart, eye: Vector3, head: Vector3): boolean
 		return true
 	end
 	-- (does the line from the lens to the head go through it)
-	local d, t0, t1 = b - a, 0, 0.9
+	local d, t0, t1 = b - a, 0, to
 	for _, k in { "X", "Y", "Z" } do
 		local from, by, h = (a :: any)[k], (d :: any)[k], (half :: any)[k]
 		if math.abs(by) < 1e-4 then
@@ -2662,6 +2662,15 @@ local function between(p: BasePart, eye: Vector3, head: Vector3): boolean
 end
 function MonsterAnim.veil(r: any, eye: Vector3, head: Vector3?, dt: number, t: number)
 	if r.deathT or r.gone then
+		-- (it falls as a whole body: what fades it from here on is its end)
+		if r.deathT and (r.veiled or 0) > 0 then
+			r.veiled = 0
+			for _, d in r.veilParts do
+				if (d :: any).LocalTransparencyModifier < 0.99 then
+					(d :: any).LocalTransparencyModifier = r.faded and r.faded * 0.85 or 0
+				end
+			end
+		end
 		return
 	end
 	if t >= (r.veilAt or 0) then
@@ -2680,8 +2689,10 @@ function MonsterAnim.veil(r: any, eye: Vector3, head: Vector3?, dt: number, t: n
 						end
 					end
 				end
+				-- (a big one before your Hunter leans over them: only what is well on the lens's side counts)
+				local to = if r.size > 1.8 then 0.8 else 0.9
 				for _, d in r.veilParts do
-					if d:IsA("BasePart") and d.Transparency < 0.9 and between(d, eye, head) then
+					if d:IsA("BasePart") and d.Transparency < 0.9 and between(d, eye, head, to) then
 						hit = true
 						break
 					end
