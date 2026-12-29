@@ -450,6 +450,7 @@ function Turns.install(X: any): any
 		end
 		m.inertUntil = math.huge
 		m.leaveBe = true
+		m.model:SetAttribute("Tame", true) -- (nobody's target: client/HunterLive pickTarget)
 		m.dungeon = inst.id
 		if scale ~= 1 then
 			pcall(function()
