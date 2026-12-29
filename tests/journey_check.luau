@@ -749,6 +749,19 @@ do
 end
 
 -- ══ 7. THE COLLECTION BOOK ═══════════════════════════════════════════════════════════════
+do -- a page of a house with every entry found opens, also where a set of five is only marked "found"
+	local odd: any = {}
+	local og = L.state(odd)
+	local book = Col.book(og)
+	for _, sec in Col.sections(pack) do
+		for _, e in sec.entries do
+			book[sec.id][e.id] = true
+		end
+	end
+	local ok, v = pcall(L.view, sim, odd, nil)
+	check(ok and type(v) == "table" and v.book ~= nil, "the Legacy page opens with everything found (" .. (if ok then "ok" else tostring(v)) .. ")")
+end
+
 print("7. the collection book")
 do
 	local lg: any = { v = 1 }

@@ -31,6 +31,27 @@ Rig.run("measure_act4_check", { maxSeconds = 60000, hunters = { { "Kai", 741, 6,
 	local D = HL.dungeons
 	local Arc = t.h.require(t.h.sharedRoot.Games.BitLeveling.MeasureArc)
 	local Climb = Arc.climb
+	-- (a boss has one size: its Gate's and its scenes' are the same number, in every act)
+	do
+		local Scenes = t.h.require(t.h.sharedRoot.Games.BitLeveling.BossScenes)
+		local seen, odd = {}, {}
+		local function walk(node: any, deep: number)
+			if type(node) ~= "table" or seen[node] or deep > 5 then
+				return
+			end
+			seen[node] = true
+			local kind, scale = node.bossKind, node.bossScale
+			local scene = type(kind) == "string" and Scenes.bosses[kind]
+			if scene and scale and scale ~= scene.scale then
+				table.insert(odd, string.format("%s %s in its Gate, %s in its scenes", kind, tostring(scale), tostring(scene.scale)))
+			end
+			for _, v in node do
+				walk(v, deep + 1)
+			end
+		end
+		walk(Arc, 0)
+		check(#odd == 0, "a boss of these acts has one size (" .. (if #odd == 0 then "all six" else table.concat(odd, "; ")) .. ")")
+	end
 	local Files = t.h.serverRoot.HunterLive.Measure
 	local kai, mira = t.who[1], t.who[2]
 	local clock = t.h.now
