@@ -802,7 +802,7 @@ end
 function ON.wing(d, ch, root)
 	local A = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("ArchMonarch")) :: any
 	local kind = tostring(d.kind)
-	local glow = A.GLOW[kind] or Color3.new(1, 1, 1)
+	local glow = if A.GLOW[kind] then A.glow(kind) else Color3.new(1, 1, 1)
 	local P = lookFor(ch, root, { hue = glow, accent = glow }, 5, true)
 	local under = V(root.Position.X, P.floor, root.Position.Z)
 	X.gather(P, function(): Vector3

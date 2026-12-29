@@ -140,7 +140,7 @@ function FormSlot:lights(lit: string?)
 	for i, d in self.dots do
 		local on = string.sub(lit, i, i) == "1"
 		d.frame.Visible = true
-		d.frame.BackgroundColor3 = if on then Arch.GLOW[Arch.KINDS[i]] else C.panel
+		d.frame.BackgroundColor3 = if on then Arch.glow(Arch.KINDS[i]) else C.panel
 		d.edge.Color = if on then C.shade else C.stroke
 	end
 end

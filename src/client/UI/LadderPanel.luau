@@ -246,9 +246,9 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 		local row = make("Frame", { Name = "Wings", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = -19 }, body)
 		for i, kind in Arch.KINDS do
 			local on = i <= a.lit
-			local cell = make("Frame", { Name = "Wing" .. i, BackgroundColor3 = if on then Arch.GLOW[kind]:Lerp(C.panel, 0.35) else C.panel, BorderSizePixel = 0, Position = UDim2.new((i - 1) / 6, 2, 0, 0), Size = UDim2.new(1 / 6, -4, 1, 0) }, row)
+			local cell = make("Frame", { Name = "Wing" .. i, BackgroundColor3 = if on then Arch.glow(kind):Lerp(C.panel, 0.35) else C.panel, BorderSizePixel = 0, Position = UDim2.new((i - 1) / 6, 2, 0, 0), Size = UDim2.new(1 / 6, -4, 1, 0) }, row)
 			make("UICorner", { CornerRadius = Theme.round(6) }, cell)
-			make("UIStroke", { Color = if on then Arch.GLOW[kind] else C.stroke, Thickness = 1.4 }, cell)
+			make("UIStroke", { Color = if on then Arch.glow(kind) else C.stroke, Thickness = 1.4 }, cell)
 			word(cell, "Word", Arch.WORD[kind], UDim2.new(), UDim2.fromScale(1, 1), 14, if on then T.text else T.sub, TF.uiBold, { TextXAlignment = Enum.TextXAlignment.Center })
 		end
 		if a.open then
