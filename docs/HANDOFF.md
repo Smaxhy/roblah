@@ -2264,6 +2264,22 @@ The owner: "improve the modes right now z modes look bery mediocre".
   `tools/vfx/form_sheet.luau` (effects), `tools/front/forms.luau` with `tools/blender/front_shots.py` (on real
   Hunters, real meshes).
 
+### The Arch Monarch and the two films (29 December)
+
+- The mode: `docs/MONARCHS.md`, "The Arch Monarch". The two films it and the lava arc start with: the owner's own
+  words in `docs/films/SIX_WINGS.txt` and `docs/films/VOLCANO.txt`.
+- **`client/Films`** plays a film made only by code: `Films.play("sixwings" | "volcano", opts)`. A film is a
+  function of the second (`Films/SixWings`, `Films/Volcano`) that asks a kit for shapes, so any moment can be drawn
+  alone. The kit in the game is `Films/Kit.luau` (every shape is made once as a mesh and copied; what can't be made
+  is stood in for); the one for pictures is `tools/films/previewkit.luau`. Three amounts of detail, picked from how
+  the computer is doing. `Cinematics.film(name)` plays one in the middle of the game: HUD away, world held, any key
+  after two seconds ends it, everything back as it was. Its sounds: `Films/Sound.luau`.
+- **A place of its own** with nothing but the two films: `rojo build games/Films.project.json -o Films.rbxl`
+  (G six wings, V volcano, 1 2 3 the detail, X stop).
+- Pictures and videos: `lune run tools/films/shoot -- SixWings DIR 0-18.5/2`, then `node tools/films/draw.js DIR`.
+- Tests: `tests/films_check -- sixwings|volcano --sums` (no gap, no jump, never more pieces than allowed, the
+  player always in the picture), `--stage` (the real kit on a stand-in client).
+
 ## 25. How a weapon is held
 
 The owner: "Make sure the weapons are held properly aswell all weapons spears swordsetc". A weapon used to

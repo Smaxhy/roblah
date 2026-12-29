@@ -279,6 +279,10 @@ function Upgrades.install(L: any): any
 		end
 		local t = U.tierOf(session)
 		local fly = Ladder.canFly(levelOf(session), t, classKeyOf(session))
+		local form = U.forms and U.forms.of(session)
+		if form and form.lit then
+			fly = true -- (six wings: whoever wears them flies. server/HunterLive/Arch)
+		end
 		local gate = U.inGate(player)
 		ch:SetAttribute("CanFly", fly and not gate)
 		do
@@ -403,6 +407,9 @@ function Upgrades.install(L: any): any
 		local rule = Reign.byId[p.sub or ""]
 		out.after = if after and out.tier >= 3 then after.view(playerOf(session)) else nil
 		out.measure = if U.measure then U.measure.view(session) else nil
+		local PW = S.HunterLive and S.HunterLive.power
+		local forms = PW and PW.reigns and PW.reigns.forms
+		out.arch = if forms and forms.arch then forms.arch.view(session) else nil
 		local street = if out.tier >= 3 then CrownCity.byId[U.crownId(session) or ""] else nil
 		out.street = street and ("In the city: " .. CrownCity.PERKS[street.perk].line .. " Once a year, in your life: " .. street.act.name .. ".") or nil
 		out.reign = rule and { name = rule.name, now = if out.tier > 0 then rule.steps[out.tier] else nil, cost = rule.cost } or nil

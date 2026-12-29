@@ -30,6 +30,13 @@ local PlayFx = h.optional("PlayFx")
 local ReignFx = h.optional("ReignFx")
 local Pieces = h.optional("FxPieces")
 local roblox = require("@lune/roblox")
+-- (the Arch Monarch's moves are drawn with the films' kit, which first times a few frames: tests/arch_look_check)
+local FilmKit = h.optional("Films/Kit")
+if FilmKit then
+	FilmKit.guess = function()
+		return "high"
+	end
+end
 local failed = 0
 local function check(ok: any, name: string, extra: any?)
 	print((if ok then "  ok    " else "  FAIL  ") .. name .. (if not ok and extra ~= nil then " (" .. tostring(extra) .. ")" else ""))

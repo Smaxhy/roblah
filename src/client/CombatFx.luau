@@ -2394,7 +2394,7 @@ function CombatFx.playerHit(pos: Vector3, rank: number?, mine: boolean?, color: 
 end
 
 -- ── THE CAMERA (this client's own) ─────────────────────────────────────────────────
-local cam = { trauma = 0, punch = 0, px = 0, py = 0, vx = 0, vy = 0, cf = nil :: CFrame?, wrote = nil :: CFrame?, fov = 0, fovWrote = nil :: number?, bound = false, seed = math.random() * 100 }
+local cam = { trauma = 0, punch = 0, px = 0, py = 0, vx = 0, vy = 0, cf = nil :: CFrame?, from = nil :: CFrame?, wrote = nil :: CFrame?, fov = 0, fovWrote = nil :: number?, bound = false, seed = math.random() * 100 }
 local function worldStageUp(): boolean
 	local World3D = ui("World3D")
 	return World3D ~= nil and World3D.current and World3D.current() ~= nil
@@ -2440,9 +2440,10 @@ function CombatFx._camStep(dt: number)
 		local f = 19
 		local off = (knock or CFrame.new()) * CFrame.new(math.noise(t * f, cam.seed, 1) * s * 0.22, math.noise(cam.seed, t * f, 2) * s * 0.22, 0)
 			* CFrame.Angles(math.noise(t * f, 3, cam.seed) * s * 0.045, math.noise(4, t * f, cam.seed) * s * 0.045, math.noise(t * f * 0.8, 5, cam.seed) * s * 0.06)
-		local new = c.CFrame * off
+		local was = c.CFrame
+		local new = was * off
 		c.CFrame = new
-		cam.cf, cam.wrote = off, new
+		cam.cf, cam.from, cam.wrote = off, was, new
 	end
 	if cam.punch ~= 0 then
 		local fov = math.clamp(c.FieldOfView - cam.punch, 20, 110)
@@ -2459,10 +2460,10 @@ local function camUndo()
 	-- (only what we put on, and only if nobody has moved the camera since)
 	local now = c.CFrame
 	local wrote = cam.wrote
-	if cam.cf and wrote and (now.Position - wrote.Position).Magnitude < 1e-3 and now.LookVector:Dot(wrote.LookVector) > 0.99999 and now.UpVector:Dot(wrote.UpVector) > 0.99999 then
-		c.CFrame = cam.wrote * cam.cf:Inverse()
+	if cam.cf and wrote and (now.Position - wrote.Position).Magnitude < 0.04 and now.LookVector:Dot(wrote.LookVector) > 0.9999 and now.UpVector:Dot(wrote.UpVector) > 0.9999 then
+		c.CFrame = cam.from :: CFrame -- (exactly the one it was: worked back out of the shaken one it would be off by a hair)
 	end
-	cam.cf, cam.wrote = nil, nil
+	cam.cf, cam.from, cam.wrote = nil, nil, nil
 	if cam.fovWrote and math.abs(c.FieldOfView - cam.fovWrote) < 1e-3 then
 		c.FieldOfView = cam.fovWrote + cam.fov
 	end

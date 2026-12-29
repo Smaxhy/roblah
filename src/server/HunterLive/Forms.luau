@@ -8,6 +8,7 @@
 		F.stop(player, session, why)                         over: the body, the bar and the cooldown back
 		F.gauge(session, n?) -> number                       how full it is (set it: tests, the mod menu)
 		F.wake(session) / F.sleep(session)                   its quest done, or to do again (tests, the mod menu)
+		F.arch                                               the fourth tier, the Arch Monarch: HunterLive/Arch
 
 	On the character while it lasts: UpForm (0..3), FormUntil (server time). Always, for one who can take
 	it: FormTier (0..3), FormGauge (0..100), and while it still sleeps FormQuest ("1/3|4/8|what it asks"). Everyone is told { fx = "reign", ev = "form", how, ... } and
@@ -49,7 +50,8 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 		if not U.awake(session) then
 			return nil -- (S-rank and up: a B- or an A-rank who holds an upgrade has its moves, not a form)
 		end
-		return U.tierOf(session)
+		local t = U.tierOf(session)
+		return if t >= 3 and F.arch and F.arch.awake(session) then 4 else t -- (4: server/HunterLive/Arch)
 	end
 	-- the tier they can take: the same, once their form is awake
 	local function asleep(session: any): any
@@ -190,6 +192,9 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 			ch:SetAttribute("UpForm", nil)
 			ch:SetAttribute("FormUntil", nil)
 		end
+		if on.lit then
+			F.arch.stop(on)
+		end
 		local cool = H.cools[player]
 		if cool and on.ult then
 			-- (what they came in with is as ready as it would have been)
@@ -202,6 +207,9 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 			return
 		end
 		local U = up()
+		if U and on.lit then
+			pcall(U.move_attrs, player, session) -- (who can't fly without the wings comes down)
+		end
 		if U and next(on.moves) then
 			pcall(U.refresh, player, session)
 			for slot in on.moves do
@@ -289,8 +297,12 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 		if duel and duel.state ~= "fight" then
 			return { ok = false, error = "Wait for the count." }
 		end
+		-- (the very first time, and nobody near: it plays as a film, and they press for the form itself when it ends)
+		if tier == 4 and not duel and F.arch.film(player, session) then
+			return { ok = true, film = "sixwings" }
+		end
 		local U = up()
-		local def = Data.TIERS[tier]
+		local def, burst = Data.TIERS[tier], Data.burstOf(tier)
 		local sub = (U.crowns and U.crowns.path(session)) or U.subOf(session)
 		local r = sub and R.Reign.byId[sub]
 		local class = classOf(session)
@@ -299,17 +311,21 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 		local cool = H.cools[player] or {}
 		H.cools[player] = cool
 		local on: any = {
-			tier = tier, at = now, time = def.time, untilT = now + def.time + Data.COMING.burst, class = class, ch = ch, room = w.dungeon,
+			tier = tier, at = now, time = def.time, untilT = now + def.time + burst, class = class, ch = ch, room = w.dungeon,
 			reign = r and r.id, element = (look and look.element) or ch:GetAttribute("Element") or "physical",
 			ult = Data.ultOf(class, r and r.id, tier), cool = table.clone(cool),
 		}
 		on.moves = Data.movesOf(class, r and r.id, tier)
 		on.duel, on.took = duel ~= nil, 0
 		s.on, s.gauge = on, 0
-		w.invulnUntil = math.max(w.invulnUntil or 0, now + (if on.duel then Data.DUEL.safe else Data.COMING.safe))
+		w.invulnUntil = math.max(w.invulnUntil or 0, now + (if on.duel then Data.DUEL.safe elseif tier == 4 then Data.ARCH.SAFE else Data.COMING.safe))
 		ch:SetAttribute("UpForm", tier)
 		ch:SetAttribute("FormGauge", 0)
-		ch:SetAttribute("FormUntil", workspace:GetServerTimeNow() + def.time + Data.COMING.burst)
+		ch:SetAttribute("FormUntil", workspace:GetServerTimeNow() + def.time + burst)
+		if tier == 4 then
+			F.arch.begin(player, session, on)
+			pcall(U.move_attrs, player, session) -- (the wings carry them from now on, not from the next look)
+		end
 		local mana = H.mana(player)
 		if mana then
 			mana.cur = math.min(mana.max, mana.cur + mana.max * def.mp)
@@ -318,15 +334,15 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 		if on.ult then
 			-- (another ultimate on G, and the other keys that change: ready)
 			for slot in on.moves do
-				cool[slot] = now + Data.COMING.burst
+				cool[slot] = now + burst
 			end
 			pcall(U.refresh, player, session)
 			for slot, id in on.moves do
-				H.tell(player, { cooldown = { slot = slot, left = Data.COMING.burst, id = id } })
+				H.tell(player, { cooldown = { slot = slot, left = burst, id = id } })
 			end
 		end
-		tell(player, "go", { at = T.v3t(root.Position), floor = T.floor(root, h), tier = tier, class = class, element = on.element, id2 = on.reign, time = def.time, burst = Data.COMING.burst, line = (Data.RULE[class or ""] or {}).line, radius = Data.COMING.reach[tier] })
-		task.delay(Data.COMING.burst, function()
+		tell(player, "go", { at = T.v3t(root.Position), floor = T.floor(root, h), tier = tier, class = class, element = on.element, id2 = on.reign, time = def.time, burst = burst, line = (Data.RULE[class or ""] or {}).line, radius = Data.COMING.reach[tier] })
+		task.delay(burst, function()
 			local _, h2, root2 = place(player)
 			if h2 and F.of(session) == on and player.Character == ch and not on.duel then
 				local life = L.lifeOf(session)
@@ -353,6 +369,17 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 		end
 		return cost, more, sooner
 	end
+	-- (a boss brought down in the crown's form lights a wing, whatever it was that finished it)
+	local killed0 = PW.traits.killed
+	function PW.traits.killed(player: any, life: any, m: any)
+		local session = player and L.sessions[player]
+		local s = session and states[session]
+		if s and s.on and s.on.tier == 3 and not s.on.duel and not m.rival and F.arch.felled(player, session, m) then
+			F.stop(player, session, "grown") -- (the sixth wing: the crown's form gives way to what it became)
+			s.quick, s.nextT = true, 0
+		end
+		return killed0(player, life, m)
+	end
 	local steer0 = P.steer
 	function P.steer(player: any, aim: any)
 		F.aims[player] = { aim = aim, t = os.clock() }
@@ -375,6 +402,9 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 			if w.blowId ~= s.blow then
 				s.blow = w.blowId
 				fill(session, Data.FILL.blow + (if w.blowEnd then Data.FILL.ender else 0))
+				if w.blowEnd and s.on and s.on.lit then
+					F.arch.volley(player, session, s.on)
+				end
 				if s.sleeps then
 					if w.blowEnd then
 						did(player, session, "string")
@@ -511,8 +541,8 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 							tell(player, "woke", { at = T.v3t(root.Position), floor = T.floor(root, h), tier = t, class = classOf(session), id2 = ch:GetAttribute("Reign"), quest = quest or nil })
 							if L.notice then
 								L.notice(player, {
-									key = "form", level = "important", tone = "good", title = if quest or t == 0 then "Your form is awake" else "Your form has grown",
-									text = string.format("The round slot beside your ultimate takes it, for %d seconds. Nothing can hurt you while it comes. Fight well to fill it again.", Data.TIERS[t].time),
+									key = "form", level = "important", tone = "good", title = if t == 4 then "You are the Arch Monarch" elseif quest or t == 0 then "Your form is awake" else "Your form has grown",
+									text = if t == 4 then "Six wings, one of every element. Q, E and R each hold two of them. Use all six and G becomes Six Living Lands. Take it in a quiet place the first time." else string.format("The round slot beside your ultimate takes it, for %d seconds. Nothing can hurt you while it comes. Fight well to fill it again.", Data.TIERS[t].time),
 								})
 							end
 							local street = L.street and L.street()
@@ -524,8 +554,21 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 					-- (what the others read over them: the name's own letters, and a Monarch's title)
 					local U = up()
 					local sub = t and t >= 1 and ((U.crowns and U.crowns.path(session)) or U.subOf(session))
-					local crown = t == 3 and sub and U.look(sub) and U.look(sub).monarch
-					local title = crown and crown.title or nil
+					local crown = t and t >= 3 and sub and U.look(sub) and U.look(sub).monarch
+					local title = if t == 4 then Data.ARCH.TITLE else crown and crown.title or nil
+					-- (a Leveler with a crown, at the end of everything: how many wings are lit. client/UI/FormSlot)
+					local wings: number? = nil
+					if t == 3 then
+						local _, all = F.arch.ready(session)
+						wings = if all then Data.ARCH.lit(L.lifeOf(session)) else nil
+					end
+					if ch:GetAttribute("ArchQuest") ~= wings then
+						if wings and ch:GetAttribute("ArchQuest") == nil and wings < Data.ARCH.NEED.wings and L.notice then
+							L.notice(player, { key = "form", level = "important", tone = "good", title = "Something stirs behind your crown",
+								text = string.format("Bring down six bosses of A-rank or higher while your Monarch form is on. Each one lights a wing. %d of 6 are lit.", wings) })
+						end
+						ch:SetAttribute("ArchQuest", wings)
+					end
 					if ch:GetAttribute("CrownTitle") ~= title then
 						ch:SetAttribute("CrownTitle", title)
 					end
@@ -555,6 +598,7 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 	end
 
 	require(script.Parent:WaitForChild("Reigns"):WaitForChild("FormUlts")).install(P, H, T, R, F)
+	F.arch = (require(script.Parent:WaitForChild("Arch")) :: any).install(P, H, L, T, F) -- (six wings: Hunter/ArchMonarch)
 	up()
 	return F
 end

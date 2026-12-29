@@ -1,0 +1,740 @@
+--[[
+	A SCENE, PLAYED (tools/ingame): the real server and the real client, one Hunter with a player's hands on
+	the keys, for as long as the scene says, and every picture written down.
+
+		RIG_REAL=1 lune run tools/ingame/play SCENE OUTDIR [seconds]
+
+	SCENE is a file in tools/ingame/scenes (README.md: how one is written). OUTDIR gets parts.bin, fx.jsonl,
+	shapes.bin and head.json (capture.luau), and hud.jsonl (the GUI of every picture).
+]]
+local fs = require("@lune/fs")
+local process = require("@lune/process")
+local serde = require("@lune/serde")
+local roblox = require("@lune/roblox")
+local World = require("./world")
+local Capture = require("./capture")
+local Rig = World.Rig
+local CF, V3, V2, Enum = roblox.CFrame, roblox.Vector3, roblox.Vector2, roblox.Enum
+
+local name, out, only = process.args[1], process.args[2], tonumber(process.args[3])
+assert(name, "which scene?")
+local scene: any = require("./scenes/" .. name)
+local FPS = 24
+local seconds = only or scene.seconds or 15
+local warm = scene.warm or 1.5 -- (played before the film begins: the room fills, the camera comes to rest)
+
+local t0 = os.clock()
+local function say(...)
+	print(string.format("[%6.1f s]", os.clock() - t0), ...)
+end
+
+local h = World.boot({ seed = scene.seed or 7, civilians = scene.civilians, verbose = false })
+say("booted")
+
+-- ── the hands ───────────────────────────────────────────────────────────────────────────────
+local U: any = nil
+local K: any = { h = h, World = World, scene = scene } -- what a scene's own functions get
+local MOUSE = { click = Enum.UserInputType.MouseButton1, right = Enum.UserInputType.MouseButton2, middle = Enum.UserInputType.MouseButton3 }
+local function input(what: string, on: boolean)
+	local m = MOUSE[what]
+	local code = if m then Enum.KeyCode.Unknown else (Enum.KeyCode :: any)[what]
+	World.down[if m then m.Name else code.Name] = on or nil
+	local i = {
+		UserInputType = m or Enum.UserInputType.Keyboard, KeyCode = code, UserInputState = if on then Enum.UserInputState.Begin else Enum.UserInputState.End,
+		Position = V3.new(World.mouse.X, World.mouse.Y, 0), Delta = V3.new(0, 0, 0),
+	}
+	U[if on then "InputBegan" else "InputEnded"]:Fire(i, false)
+end
+local function press(what: string, long: number?)
+	input(what, true)
+	h.vtask.delay(long or 0.09, function()
+		input(what, false)
+	end)
+end
+K.press, K.input = press, input
+
+local me: any, session: any, HL: any = nil, nil, nil
+local function body(): any
+	local ch = me and me.Character
+	return ch and ch:FindFirstChild("HumanoidRootPart")
+end
+local function foes(): { any }
+	local r = body()
+	local list = {}
+	if not r then
+		return list
+	end
+	local at = r.CFrame.Position
+	for _, m in HL.npcs.monsters do
+		local ok = pcall(function()
+			local p = m.model.PrimaryPart.CFrame.Position
+			if m.hum.Health > 0 and math.abs(p.Y - at.Y) < 30 then
+				table.insert(list, { m = m, at = p, far = (V3.new(p.X, at.Y, p.Z) - at).Magnitude })
+			end
+		end)
+		local _ = ok
+	end
+	table.sort(list, function(a, b)
+		return a.far < b.far
+	end)
+	return list
+end
+-- the strongest of them
+local function boss(): any
+	local best = nil
+	for _, f in foes() do
+		if not best or f.m.hum.MaxHealth > best.m.hum.MaxHealth then
+			best = f
+		end
+	end
+	return best
+end
+K.body, K.foes, K.boss = body, foes, boss
+
+-- what the hands are doing: which way they walk, where they look
+local hand: any = { move = nil, look = nil }
+local function camYaw(): (number, number)
+	if World.cam.at then
+		return World.cam.at[1], World.cam.at[2]
+	end
+	local l = World.api.camera().CFrame.LookVector
+	return math.atan2(-l.X, -l.Z), math.asin(math.clamp(l.Y, -1, 1))
+end
+local function turnTo(now: number, to: number): number
+	return (to - now + math.pi) % (2 * math.pi) - math.pi
+end
+local function hands(dt: number)
+	local r = body()
+	if not r then
+		World.wish = V3.new(0, 0, 0)
+		return
+	end
+	local at = r.CFrame.Position
+	local yaw, pitch = camYaw()
+	-- which way: as the WASD keys give it (eight ways, by the camera), or at a foe
+	local wish = V3.new(0, 0, 0)
+	local mv = hand.move
+	if mv then
+		local dir = nil
+		if mv.to then
+			local spot = nil
+			if mv.to == "foe" then
+				local f = foes()[1]
+				spot = f and f.at
+			elseif mv.to == "boss" then
+				local f = boss()
+				spot = f and f.at
+			elseif type(mv.to) == "function" then
+				spot = mv.to(K)
+			else
+				spot = mv.to
+			end
+			if spot then
+				local d = V3.new(spot.X - at.X, 0, spot.Z - at.Z)
+				if d.Magnitude > (mv.stop or 6) then
+					dir = d.Unit
+				end
+			end
+		else
+			local f = V3.new(-math.sin(yaw), 0, -math.cos(yaw))
+			local s = V3.new(-f.Z, 0, f.X)
+			local d = f * (mv.ahead or 0) + s * (mv.side or 0)
+			dir = if d.Magnitude > 0.01 then d.Unit else nil
+		end
+		wish = dir or wish
+		if mv.till and World.now() > mv.till then
+			hand.move = nil
+		end
+	end
+	World.wish = wish
+	-- where: a hand on the mouse is never dead straight, and never jumps
+	local lk = hand.look
+	if lk then
+		local toYaw, toPitch = nil, lk.pitch and math.rad(lk.pitch)
+		if lk.at then
+			local spot = nil
+			if lk.at == "boss" then
+				local f = boss()
+				spot = f and f.at
+			elseif lk.at == "foe" or lk.at == "foes" then
+				local list = foes()
+				if lk.at == "foe" then
+					spot = list[1] and list[1].at
+				else
+					-- (the middle of those in reach)
+					local sum, n = V3.new(0, 0, 0), 0
+					for i, f in list do
+						if f.far < 60 and i <= 6 then
+							sum += f.at / f.far ^ 0.5
+							n += 1 / f.far ^ 0.5
+						end
+					end
+					spot = if n > 0 then sum / n else nil
+				end
+			elseif type(lk.at) == "function" then
+				spot = lk.at(K)
+			else
+				spot = lk.at
+			end
+			if spot and (V3.new(spot.X, at.Y, spot.Z) - at).Magnitude > 2 then
+				toYaw = math.atan2(-(spot.X - at.X), -(spot.Z - at.Z)) + math.rad(lk.off or 0)
+			end
+		elseif lk.yaw then
+			toYaw = math.rad(lk.yaw)
+		end
+		local pace = lk.pace or 5
+		local c = World.cam
+		local wantTurn = if toYaw then math.clamp(turnTo(yaw, toYaw) * pace, -7, 7) else 0
+		local wantTilt = if toPitch then math.clamp((toPitch - pitch) * pace, -4, 4) else 0
+		hand.turn = (hand.turn or 0) + (wantTurn - (hand.turn or 0)) * math.min(1, dt * 9)
+		hand.tilt = (hand.tilt or 0) + (wantTilt - (hand.tilt or 0)) * math.min(1, dt * 9)
+		c.turn, c.tilt = hand.turn, hand.tilt
+	else
+		hand.turn, hand.tilt = 0, 0
+	end
+end
+
+-- one line of the timeline
+local ACT: { [string]: (any) -> () } = {}
+function ACT.press(a)
+	press(a.press, a.long)
+end
+-- a move's key, again and again until it comes (what everybody does while a scene or the last move holds them)
+function ACT.cast(a)
+	local n, tries = World.casts, 0
+	local function go()
+		if World.casts > n or tries > (a.tries or 12) then
+			return
+		end
+		tries += 1
+		press(a.cast)
+		h.vtask.delay(0.22, go)
+	end
+	go()
+end
+-- the lock: Tab until it is on the strongest
+function ACT.lock()
+	local tries = 0
+	local function go()
+		local b = boss()
+		local at = K.Live.aimNow and K.Live.aimNow()
+		if not b or tries > 5 or (K.locked and at and (V3.new(at[1], b.at.Y, at[3]) - b.at).Magnitude < 2) then
+			return
+		end
+		tries += 1
+		K.locked = true
+		press("Tab")
+		h.vtask.delay(0.2, go)
+	end
+	go()
+end
+function ACT.hold(a)
+	input(a.hold, true)
+end
+function ACT.letgo(a)
+	input(a.letgo, false)
+end
+function ACT.blow(a)
+	press(if a.blow == "heavy" then "right" else "click")
+end
+function ACT.blows(a)
+	-- (a string: n clicks, `every` seconds apart)
+	for i = 1, a.blows do
+		h.vtask.delay((i - 1) * (a.every or 0.32), function()
+			press("click")
+		end)
+	end
+end
+function ACT.move(a)
+	hand.move = if type(a.move) == "table" then table.clone(a.move) else { to = a.move, stop = a.stop }
+	if a.long then
+		hand.move.till = World.now() + a.long
+	end
+end
+function ACT.stop()
+	hand.move = nil
+end
+function ACT.look(a)
+	hand.look = a.look or nil
+end
+function ACT.zoom(a)
+	World.cam.zoom = a.zoom
+end
+function ACT.admin(a)
+	h.admin(a.admin)
+end
+function ACT.say(a)
+	-- (a message as the server sends it to this client)
+	h.net.event:FireClient(me, table.unpack(a.say)) -- (see K.toClient)
+end
+function ACT.call(a)
+	a.call(K)
+end
+
+local function gauge(to: number)
+	pcall(function()
+		HL.power.reigns.forms.gauge(session, to)
+	end)
+end
+K.gauge = gauge
+
+-- ── the place and the Hunter ────────────────────────────────────────────────────────────────
+local function client(what: string, fn: () -> ())
+	local ok, err = pcall(fn)
+	if not ok then
+		print("  didn't start: " .. what .. ": " .. string.sub(tostring(err), 1, 300))
+	end
+end
+local rec0: number? = nil
+local cap: any = nil
+local huds: { string } = {}
+local hudAt: { number } = {}
+local defaults: any = {}
+local spent = { shot = 0, hud = 0 }
+if out then
+	cap = Capture.new(World, out)
+end
+
+-- the boards that hang in the world (damage numbers, names) laid on the screen where they are
+local function boards(): { any }
+	local cam = World.api.camera()
+	local cf, d = cam.CFrame, h.device
+	local tall = 2 * math.tan(math.rad(World.read(cam, "FieldOfView", 70)) / 2)
+	local list = {}
+	for _, o in World.others.BillboardGui do
+		local g = o.real
+		if World.read(g, "Enabled", true) ~= false then
+			local on = World.read(g, "Adornee", nil) or g.Parent
+			on = World.realOf[on] or on
+			local base = nil
+			if on and on.ClassName == "Attachment" then
+				base = World.worldOf(on)
+			elseif on and on:IsA("BasePart") then
+				base = on.CFrame
+			elseif on and on:IsA("Model") and on.PrimaryPart then
+				base = on.PrimaryPart.CFrame
+			end
+			if base then
+				local at = base.Position + (World.read(g, "StudsOffsetWorldSpace", nil) or V3.new(0, 0, 0))
+				local v = cf:PointToObjectSpace(at) + (World.read(g, "StudsOffset", nil) or V3.new(0, 0, 0))
+				local far = -v.Z
+				if far > 0.5 and far < math.min(400, World.read(g, "MaxDistance", math.huge)) then
+					local k = d.height / (far * tall) -- (pixels a stud)
+					local s = g.Size
+					local w, hh = s.X.Scale * k + s.X.Offset, s.Y.Scale * k + s.Y.Offset
+					local x, y = d.width / 2 + v.X * k, d.height / 2 - v.Y * k
+					local so = World.read(g, "SizeOffset", V2.new(0, 0))
+					x, y = x + so.X * w, y - so.Y * hh
+					if x > -w and x < d.width + w and y > -hh and y < d.height + hh then
+						table.insert(list, { g = g, x = x, y = y, w = w, h = hh, far = far, top = World.read(g, "AlwaysOnTop", false) == true, at = at })
+					end
+				end
+			end
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.far > b.far
+	end)
+	return list
+end
+local function hud(t: number)
+	local guis, defs = Rig.guis(h)
+	for k, v in defs do
+		defaults[k] = v
+	end
+	local bs = {}
+	for _, b in boards() do
+		-- (behind a wall: not seen, unless it is drawn over everything)
+		if not b.top then
+			local cam = World.api.camera().CFrame.Position
+			local r, k = World.cast(cam, b.at - cam, nil, true)
+			if r and k < 0.97 then
+				continue
+			end
+		end
+		local gs, dd = Rig.guis(h, { GetChildren = function()
+			return { b.g }
+		end })
+		for k, v in dd do
+			defaults[k] = v
+		end
+		if gs[1] and gs[1].children then
+			table.insert(bs, { x = math.floor(b.x * 10) / 10, y = math.floor(b.y * 10) / 10, w = math.floor(b.w * 10) / 10, h = math.floor(b.h * 10) / 10, kids = gs[1].children })
+		end
+	end
+	local s = serde.encode("json", { guis = guis, boards = bs }, false)
+	if s ~= huds[#huds] then
+		table.insert(huds, s)
+	end
+	table.insert(hudAt, #huds)
+end
+local shots = 0
+local tourAt: number? = nil
+local function look(i: number)
+	local dir = out .. "/" .. i
+	fs.writeDir(dir)
+	local c = Capture.new(World, dir)
+	for k, r in World.parts do
+		r.sent, r.far = nil, nil
+		World.fresh[k] = r
+	end
+	World.left, World.emits = {}, {}
+	c.shot(0)
+	c.shot(0)
+	huds, hudAt = {}, {}
+	hud(0)
+	c.finish({ seconds = 0, fps = FPS, screen = { h.device.width, h.device.height }, inset = h.device.inset, hud = { 1, 1 }, hudDefaults = defaults, sounds = {} })
+	fs.writeFile(dir .. "/hud.jsonl", table.concat(huds, "\n"))
+end
+World.onPicture = function(_dt: number)
+	if tourAt then
+		look(tourAt)
+		tourAt = nil
+	end
+	if not rec0 or not cap then
+		return
+	end
+	World.listen()
+	World.findLoose()
+	local t = World.now() - rec0
+	if t >= shots / FPS - 1e-4 and shots < seconds * FPS then
+		local c0 = os.clock()
+		cap.shot(t)
+		local c1 = os.clock()
+		hud(t)
+		spent.shot += c1 - c0
+		spent.hud += os.clock() - c1
+		shots += 1
+	end
+end
+-- what is going on, once a second of the film
+local told = 0
+local function tell()
+	local t = World.now() - (rec0 or World.now())
+	if not rec0 or t < told then
+		return
+	end
+	local f, ch, r = foes(), me.Character, body()
+	local top = boss()
+	say(string.format("%d s (%.1f s shots, %.1f s screens): foes %d%s; Hunter %s at %d %d %d%s", told, spent.shot, spent.hud, #f,
+		if top then string.format(", %s %d%%, %d away", top.m.def and top.m.def.name or "?", 100 * top.m.hum.Health / top.m.hum.MaxHealth, top.far) else "",
+		if ch then tostring(math.floor(ch:FindFirstChildOfClass("Humanoid").Health)) else "gone", if r then r.CFrame.X else 0, if r then r.CFrame.Y else 0, if r then r.CFrame.Z else 0,
+		if ch and (tonumber(ch:GetAttribute("FormUntil")) or 0) > 0 then ", form on" else ""))
+	told += 1
+	if process.env.EVENTS then
+		local list, n = {}, 0
+		for _, e in World.heard or {} do
+			local p = e[2]
+			local k = string.format("%s%s%s%s", tostring(p.fx or p.type or p.kind or "?"), if p.ev then ":" .. tostring(p.ev) else "", if p.how then ":" .. tostring(p.how) else "", if type(p.id) == "string" then ":" .. p.id else "")
+			if p.fx ~= "dmg" and p.fx ~= "mpos" then
+				list[k] = (list[k] or 0) + 1
+			end
+		end
+		World.heard = {}
+		local out_ = {}
+		for k, c in list do
+			n += 1
+			table.insert(out_, k .. (if c > 1 then "x" .. c else ""))
+		end
+		table.sort(out_)
+		if n > 0 then
+			print("      " .. string.sub(table.concat(out_, " "), 1, 700))
+		end
+	end
+end
+local pictures = World.onPicture
+World.onPicture = function(dt: number)
+	pictures(dt)
+	tell()
+end
+World.heard = if process.env.EVENTS then {} else nil
+
+World.Rig.run(h, function()
+	h.keepCutscenes, h.keep3d = true, true
+	local C = h.clientRoot
+	U = h.service("UserInputService")
+	-- the client's own start (src/client/init.client.luau), without its loading screen and its opening
+	client("lights", function()
+		h.require(C.LightGuard).start()
+	end)
+	client("sound", function()
+		h.require(C.Sfx).start(h.Config.sfx)
+		h.require(C.UiSounds).start()
+		h.require(C.WorldSfx).start()
+	end)
+	h.startApp()
+	client("the bodies", function()
+		h.require(h.sharedRoot.Hunter.Outfit).startClient()
+		h.require(C.FaceMoves).start(h.require(C.PlayerAnim))
+	end)
+	for _, m in { "DungeonMood", "WorldGlow", "IslandSkin" } do
+		client(m, function()
+			h.require(C[m]).start()
+		end)
+	end
+	client("the kits", function()
+		h.require(h.sharedRoot.Hunter.KitFromData).start()
+		h.require(C.KitDresser).start({ hunter = h.sharedRoot.Hunter })
+	end)
+	for _, m in { "ClothPhysics", "WeaponIdle", "WeaponShift", "Graphics" } do
+		client(m, function()
+			h.require(C[m]).start()
+		end)
+	end
+	local S = h.S
+	for p in S.sessions do
+		me = p
+	end
+	session = S.sessions[me]
+	K.me, K.session, K.S = me, session, S
+	local who = scene.hunter or {}
+	local life = S.sim:newLife({ seed = who.seed or scene.seed or 77, difficulty = "normal", gender = who.gender })
+	life.first, life.last = who.first or "Rowan", who.last or life.last
+	life.age, life.year, life.form = who.age or 27, 9, "hunter_c"
+	life.flags.awakened, life.flags.licensed = true, true
+	life.flags["class_" .. (who.class or "fighter")] = true
+	life.pending, life.queue, life.scheduled = nil, {}, {}
+	session.profile.Data.life = life
+	session.openingFinished = true
+	h.pushLife()
+	local Live = h.require(C.HunterLive)
+	h.vtask.spawn(function()
+		Live.start({ backdrops = {} })
+	end)
+	h.vtask.spawn(function()
+		pcall(h.require(C.Movement).start)
+	end)
+	h.wait(1)
+	-- (somebody who has played before: no first-time tips)
+	h.call("setSetting", { key = "tips", value = false })
+	h.call("hwWalk", { on = true })
+	h.wait(1)
+	HL = S.HunterLive
+	K.HL, K.Live, K.life = HL, Live, life
+	say("in the city")
+	if who.monarch then
+		h.admin({ op = "monarch", id = who.monarch, tier = who.tier or 3 })
+		h.admin({ op = "wake" })
+	elseif who.sub then
+		h.admin({ op = "subclass", id = who.sub, tier = who.tier or 3 })
+	end
+	if who.arch then
+		h.admin({ op = "arch", to = "done" })
+	end
+	for _, a in who.admin or {} do
+		h.admin(a)
+	end
+	h.wait(0.5)
+	local place = scene.place or {}
+	World.live = true
+	-- (only a look at some places, one picture of each: OUTDIR/<n>)
+	for i, g in scene.tour or {} do
+		local at = table.clone(g)
+		at.op = "gateIn"
+		h.admin(at)
+		h.wait(1.4)
+		if g.room then
+			h.admin({ op = "gateNext" })
+			h.wait(0.6)
+		end
+		local l = body().CFrame.LookVector
+		World.cam.yaw, World.cam.pitch, World.cam.zoom, World.cam.set = math.deg(math.atan2(-l.X, -l.Z)), -10, 18, true
+		if g.wait then
+			h.wait(g.wait)
+			World.cam.pitch, World.cam.set = -10, true
+		end
+		h.wait(1)
+		tourAt = i -- (files are written from the main thread: World.onPicture)
+		h.wait(0.1)
+		say("a look at", g.dungeon, g.layout, "foes", #foes())
+		for _, f in foes() do
+			print("   ", f.m.kind, f.m.def and f.m.def.name, math.floor(f.m.hum.MaxHealth), "at", math.floor(f.far))
+		end
+	end
+	if scene.tour then
+		return
+	end
+	if place.gate then
+		-- (hunter.met: they have beaten this place's boss before, so its entrance and its changes are the short ones)
+		if who.met then
+			local ok, err = pcall(function()
+				local HW = h.require(h.sharedRoot.Engine.HunterWorld)
+				local id = h.require(h.sharedRoot.Games.BitLeveling.DungeonTypes).bossId(place.gate.dungeon, place.gate.rank or 6)
+				local gw = HW.state(life)
+				gw.bossMet = gw.bossMet or {}
+				gw.bossMet[id] = true
+				for i = 1, 9 do
+					gw.bossMet[id .. "#" .. i] = true
+				end
+			end)
+			if not ok then
+				print("  met: " .. tostring(err))
+			end
+		end
+		-- (the boss's moments for a group, "watch the runes, step on them in order": left out)
+		if place.moments == false then
+			h.require(h.serverRoot.HunterLive.BossGames).start = function()
+				return nil
+			end
+		end
+		local g = table.clone(place.gate)
+		g.op = "gateIn"
+		local boss_ = g.boss == true
+		g.boss = nil
+		h.admin(g)
+		h.wait(1.2)
+		if boss_ then
+			if place.ordinary then
+				h.admin({ op = "gateEnchant", on = false })
+			end
+			h.admin({ op = "gateBoss" })
+			-- (the powers they would have picked on the way here)
+			for i = 1, place.powers or 0 do
+				h.wait(0.12)
+				h.call("hwPower", { pick = (i - 1) % 3 + 1 })
+			end
+			if who.met then
+				me:SetAttribute("StringsKnown", true)
+			end
+		end
+		if place.room then
+			h.admin({ op = "gateNext" })
+			for _ = 2, place.room - 1 do
+				h.wait(0.1)
+				h.admin({ op = "gateNext" })
+			end
+		end
+	elseif place.go then
+		h.admin({ op = "goTo", id = place.go })
+	end
+	h.wait(0.6)
+	if place.setup then
+		place.setup(K)
+	end
+	-- the foes the scene asks for, on the floor, in front of the Hunter (x to the right, z ahead)
+	local r = body()
+	local face = r.CFrame
+	local dungeon = me.Character:GetAttribute("Dungeon")
+	if scene.monsters and scene.monsters.only then
+		for _, m in table.clone(HL.npcs.monsters) do
+			pcall(HL.npcs.removeMonster, m)
+		end
+	end
+	-- (the room's own boss, tougher or weaker than it comes: so that the fight is as long as the film)
+	if place.tough then
+		local b = boss()
+		b.m.hum.MaxHealth *= place.tough
+		b.m.hum.Health = b.m.hum.MaxHealth
+		b.m.lastHp = b.m.hum.Health
+		local inst = HL.dungeons.of(me)
+		if inst and inst.boss then
+			inst.boss.maxHp = b.m.hum.MaxHealth
+		end
+	end
+	for _, s in scene.monsters or {} do
+		for i = 1, #s.at do
+			local at = face:PointToWorldSpace(V3.new(s.at[i][1], 0, -s.at[i][2]))
+			local hit = h.Loader.globals.TestRaycast(at + V3.new(0, 6, 0), V3.new(0, -40, 0), nil)
+			at = if hit then hit.Position else at - V3.new(0, 3, 0)
+			local ok, m = pcall(HL.npcs.spawnMonster, s.rank or 6, at, 870001, s.id, true)
+			if ok and m then
+				m.dungeon = dungeon
+				m.hum.MaxHealth *= s.tough or 1
+				m.hum.Health = m.hum.MaxHealth
+				m.lastHp = m.hum.Health
+				m.def.dmg *= s.hard or 1
+			else
+				print("  no such foe:", s.id, m)
+			end
+		end
+	end
+	if scene.setup then
+		scene.setup(K)
+	end
+	if scene.camera then
+		local c = World.cam
+		c.zoom, c.now = scene.camera.zoom or c.zoom, scene.camera.zoom or c.zoom
+		if scene.camera.yaw then
+			c.yaw = scene.camera.yaw
+		else
+			local l = face.LookVector
+			c.yaw = math.deg(math.atan2(-l.X, -l.Z))
+		end
+		c.pitch = scene.camera.pitch or c.pitch
+		c.set = true
+	end
+	h.wait(0.2)
+	say("the scene begins; foes: " .. #foes())
+	for _, f in foes() do
+		print("   ", f.m.kind, f.m.def and f.m.def.name, math.floor(f.m.hum.Health), "at", math.floor(f.far))
+	end
+	-- the timeline, and the pictures
+	local start = World.now() + warm
+	local line = table.clone(scene.timeline or {})
+	table.sort(line, function(a, b)
+		return a.t < b.t
+	end)
+	local at = 1
+	h.service("RunService"):BindToRenderStep("IngameHands", 100, function(dt)
+		local t = World.now() - start
+		while line[at] and t >= line[at].t do
+			local a = line[at]
+			at += 1
+			for k in a do
+				if ACT[k] then
+					local ok, err = pcall(ACT[k], a)
+					if not ok then
+						print("  the timeline at " .. a.t .. ": " .. tostring(err))
+					end
+				end
+			end
+		end
+		hands(dt)
+		if scene.step then
+			scene.step(K, t, dt)
+		end
+	end)
+	rec0 = start
+	while World.now() < start + seconds do
+		h.wait(0.25)
+	end
+end, nil, 900)
+
+if cap and not scene.tour then
+	local sounds = {}
+	for _, s in World.sounds do
+		if s.t <= rec0 + seconds then
+			local function rel(list: any): any
+				for _, k in list or {} do
+					k[1] = math.floor((k[1] - rec0) * 1000 + 0.5) / 1000
+				end
+				return list
+			end
+			table.insert(sounds, { t = s.t - rec0, id = s.id, name = s.name, speed = s.speed, speeds = rel(s.speeds), looped = s.looped, vol = rel(s.vol), at = rel(s.at), stop = s.stop and s.stop - rec0, min = s.min, max = math.min(1e5, s.max), group = s.group, from = s.from })
+		end
+	end
+	local r = cap.finish({ seconds = seconds, fps = FPS, screen = { h.device.width, h.device.height }, inset = h.device.inset, hud = hudAt, hudDefaults = defaults, sounds = sounds, name = name, music = scene.music })
+	fs.writeFile(out .. "/hud.jsonl", table.concat(huds, "\n"))
+	say(string.format("%d pictures, %.1f MB of parts, %d shapes (%d triangles), %d screens, %d sounds", shots, r.bytes / 1e6, r.shapes, r.tris, #huds, #sounds))
+	for k, v in cap.missed do
+		print("  not drawn:", k, v)
+	end
+end
+if process.env.PROFILE then
+	World.report(25)
+end
+for k, v in World.unknown do
+	if string.find(k, "no default", 1, true) then
+		print("  unknown", k, v)
+	end
+end
+local seen, kinds = {}, 0
+for _, e in h.errors do
+	local k = string.sub(e, 1, 260)
+	if not seen[k] and kinds < 14 then
+		seen[k] = true
+		kinds += 1
+		print("  ERR " .. string.sub(e, 1, 600))
+	end
+end
+print("errors:", #h.errors)

@@ -213,7 +213,7 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 			para(need, "<b>" .. (v.nextMark or "Next") .. " gives you</b>  ·  " .. v.gives, 5, T.text, 13).ZIndex = Z + 4
 		end
 	elseif class then
-		para(body, "Every step is done. There is nothing above a Monarch.", 6, T.good)
+		para(body, if v.arch and v.arch.open then "Every step is done, and the one above them." else "Every step is done.", 6, T.good)
 	end
 
 	-- ── the class's Monarchs, side by side: what each plays like and what one asks of this life ──
@@ -236,6 +236,31 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 	if v.reign and v.reign.now then
 		heading(body, v.reign.name, 20, if tier >= 1 then "yours at " .. MARKS[math.min(tier, 3)] else nil)
 		para(body, v.reign.now .. "\n" .. (v.reign.cost or "") .. (if v.street then "\n" .. v.street else ""), 21, T.text, 13)
+	end
+
+	-- ── the Leveler's secret: what stands behind the crown (Hunter/ArchMonarch) ──
+	if v.arch then
+		local a = v.arch
+		local Arch = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("ArchMonarch")) :: any
+		heading(body, "The Arch Monarch", -20, if a.open then "yours" else string.format("%d of %d wings", a.lit, a.of))
+		local row = make("Frame", { Name = "Wings", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = -19 }, body)
+		for i, kind in Arch.KINDS do
+			local on = i <= a.lit
+			local cell = make("Frame", { Name = "Wing" .. i, BackgroundColor3 = if on then Arch.glow(kind):Lerp(C.panel, 0.35) else C.panel, BorderSizePixel = 0, Position = UDim2.new((i - 1) / 6, 2, 0, 0), Size = UDim2.new(1 / 6, -4, 1, 0) }, row)
+			make("UICorner", { CornerRadius = Theme.round(6) }, cell)
+			make("UIStroke", { Color = if on then Arch.glow(kind) else C.stroke, Thickness = 1.4 }, cell)
+			word(cell, "Word", Arch.WORD[kind], UDim2.new(), UDim2.fromScale(1, 1), 14, if on then T.text else T.sub, TF.uiBold, { TextXAlignment = Enum.TextXAlignment.Center })
+		end
+		if a.open then
+			para(body, "Your form (Z) has six wings now. Every key holds two elements and turns to the other when you use it. Each one you use lights its wing. With all six lit your ultimate becomes <b>Six Living Lands</b>.", -18, T.text)
+		else
+			local lines = {}
+			for _, x in a.needs or {} do
+				table.insert(lines, (if x.ok then "Done:  " else "Still to do:  ") .. x.say)
+			end
+			table.insert(lines, string.format("%s  Bring down %d bosses of A-rank or more while your Monarch form is on. Each lights a wing.", if a.all then "<b>Now:</b>" else "Then:", a.of))
+			para(body, table.concat(lines, "\n"), -18, T.text)
+		end
 	end
 
 	-- ── after the crown: the week's Gate, its board and the way in (server/HunterLive/AfterCrown) ──

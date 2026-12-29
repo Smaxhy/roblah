@@ -574,8 +574,9 @@ function CombatHud:buildVitals()
 	local row = new("Frame", { Name = "Reserves", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, self.reserveY), Size = UDim2.new(1, -x, 0, 16), Parent = f }, { Kit.list(5, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center) })
 	self.dodgeTag = label({ Name = "DodgeTag", Text = "DASH", Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.displayMed, TextSize = if self.wide then 13 else 12, TextColor3 = C.sub, TextStrokeTransparency = 0.6, LayoutOrder = 1, Parent = row })
 	self.dodgePips = new("Frame", { Name = "Dodges", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 14), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2, Parent = row }, { Kit.list(1, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center) })
-	-- (the dash's cooldown: fills as the next charge comes back; hidden when every charge is in hand)
-	self.dashCd = new("Frame", { Name = "DashCooldown", BackgroundColor3 = C.shade, BackgroundTransparency = 0.35, BorderSizePixel = 0, Size = UDim2.fromOffset(26, 3), LayoutOrder = 3, Visible = false, Parent = row }, { Kit.round() })
+	-- (the dash's cooldown: fills as the next charge comes back; hidden when every charge is in hand. Under
+	-- its word: in the row it pushed the potions into the MP number of anyone with a fourth charge)
+	self.dashCd = new("Frame", { Name = "DashCooldown", BackgroundColor3 = C.shade, BackgroundTransparency = 0.35, BorderSizePixel = 0, Position = UDim2.fromOffset(x, self.reserveY + 15), Size = UDim2.fromOffset(if self.wide then 33 else 30, 3), Visible = false, Parent = f }, { Kit.round() })
 	self.dashCdFill = new("Frame", { Name = "Fill", BackgroundColor3 = C.accent, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), Parent = self.dashCd }, { Kit.round() })
 	self.potionLabel = label({ Name = "Potions", Text = "", Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.displayMed, TextSize = if self.wide then 13 else 12, TextColor3 = K.heal, TextStrokeTransparency = 0.6, LayoutOrder = 4, Parent = row })
 	-- what's on you: burning, poisoned, chilled... (the server's Status attribute), one word each
@@ -711,7 +712,7 @@ function CombatHud:paintVitals()
 		end
 	end
 	local cd = math.clamp(tonumber(v.dashCd) or 0, 0, 1)
-	self.dashCd.Visible = max > 0 and cd > 0.01
+	self.dashCd.Visible = max > 0 and cd > 0.01 and self.vitals.Reserves.Visible
 	self.dashCdFill.Size = UDim2.fromScale(1 - cd, 1)
 	self.potionLabel.Text = if v.potions ~= nil then string.format("POTION %d", v.potions) else ""
 	self.potionLabel.TextColor3 = if (tonumber(v.potions) or 0) > 0 then K.heal else C.faint

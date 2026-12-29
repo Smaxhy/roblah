@@ -738,6 +738,7 @@ local function ensureUi(): any
 	return ui
 end
 -- (the screen goes once nothing's on it: the bars are in, the card is gone)
+local filming = false -- (one of client/Films: Cinematics.film)
 local owned: any = nil -- what was taken while cutscenes play (put back after the last)
 local cur: any = nil -- the cutscene playing
 local function maybeHide()
@@ -925,7 +926,7 @@ local function card(spec: any)
 	if style == "slam" or style == "soft" then
 		-- a badge, the kicker in the rank's colour, the title, a rule drawn under it, the sub
 		body.AnchorPoint = Vector2.new(0.5, if spec.top then 0 elseif spec.center then 0.5 else 1)
-		body.Position = if spec.top then UDim2.new(0.5, 0, 0.1, 0) elseif spec.center then UDim2.fromScale(0.5, 0.5) else UDim2.new(0.5, 0, 1 - bars - 0.035, 0)
+		body.Position = if spec.top then UDim2.new(0.5, 0, 0.1, 0) elseif spec.center then UDim2.fromScale(0.5, 0.5) elseif spec.over then UDim2.new(0.5, 0, 0.72, 0) else UDim2.new(0.5, 0, 1 - bars - 0.035, 0)
 		body.Size = UDim2.fromOffset(820, 128)
 		-- (a soft dark behind the words: ice, daylight and a hall full of fire are all behind a card)
 		local veil = new("Frame", { Name = "Veil", Position = UDim2.fromOffset(-60, -26), Size = UDim2.new(1, 60, 1, 52), BackgroundColor3 = TC.shade or BLACK, BorderSizePixel = 0, ZIndex = 4 }, body)
@@ -1711,7 +1712,7 @@ function Cinematics.undo()
 	if c then
 		local now = c.CFrame
 		local w = back.wrote
-		if (now.Position - w.Position).Magnitude < 1e-3 and now.LookVector:Dot(w.LookVector) > 0.99999 then
+		if (now.Position - w.Position).Magnitude < 0.04 and now.LookVector:Dot(w.LookVector) > 0.9999 then -- (PlayerCamera.pre says why not finer)
 			c.CFrame = back.base
 		end
 		if back.wroteFov and math.abs(c.FieldOfView - back.wroteFov) < 1e-3 then
@@ -1796,7 +1797,7 @@ function Cinematics.play(data: any): (boolean, string)
 	end
 	local K = KINDS[d.kind] or KINDS.generic
 	Cinematics.syncPrefs()
-	local mode = Cinematics.mode()
+	local mode = if filming then "off" else Cinematics.mode() -- (a film has the screen)
 	if mode == "off" then
 		-- (nobody waits for a scene they have turned off)
 		if d.encounter and cfg.vote then
@@ -2040,6 +2041,9 @@ function Cinematics.watchdog(dt: number)
 		return
 	end
 	guard.backAge = 0
+	if filming then
+		return -- (client/Films has the camera, and gives everything back itself)
+	end
 	if owned then
 		saved("nothing was playing but the camera was still taken")
 		Cinematics.abort()
@@ -2090,9 +2094,61 @@ end
 Cinematics.watch = function()
 	watch()
 end
+-- ONE OF THE FILMS (client/Films): a quarter of a minute round your own body, with the game's sounds.
+-- It waits for nothing and yields till it is over; any key (after a moment) ends it. false: it didn't play.
+function Cinematics.film(name: string): boolean
+	if filming or cur or Cinematics.mode() == "off" or (cfg.walking and not cfg.walking()) then
+		return false
+	end
+	filming = true
+	local good = false
+	local conn: any = nil
+	pcall(function()
+		local folder = script.Parent:WaitForChild("Films")
+		local Films, Sound = require(folder) :: any, require(folder:WaitForChild("Sound")) :: any
+		freeze()
+		local t0: number? = nil
+		conn = UserInputService.InputBegan:Connect(function(input, gp)
+			if t0 and clock() - t0 > 2 and isSkip(input, gp == true) then
+				blockUntil = clock() + 0.3
+				Films.stop()
+			end
+		end)
+		good = Films.play(name, {
+			hud = function()
+				local back = if cfg.hud then cfg.hud() else nil
+				t0 = clock()
+				if ensureUi() then
+					ui.gui.Enabled = true
+					ui.hint.Text = ({ keys = "any key", pad = "B or Start", touch = "tap" })[inputKind()] or "any key"
+					ui.skip.TextTransparency, ui.hint.TextTransparency = 0.35, 0.35
+					task.delay(5, function()
+						if filming then
+							ui.skip.TextTransparency, ui.hint.TextTransparency = 1, 1
+						end
+					end)
+				end
+				return back
+			end,
+			onBeat = function(beat)
+				Sound.beat(name, beat)
+			end,
+		})
+	end)
+	if conn then
+		conn:Disconnect()
+	end
+	filming = false
+	unfreeze()
+	if ui and not owned then
+		ui.skip.TextTransparency, ui.hint.TextTransparency = 1, 1
+		maybeHide()
+	end
+	return good
+end
 -- one that has the camera is playing (a card-only one leaves the camera and the controls alone)
 function Cinematics.active(): boolean
-	return cur ~= nil and not cur.plan.screenOnly
+	return filming or (cur ~= nil and not cur.plan.screenOnly)
 end
 -- anything at all is on (a card-only one too)
 function Cinematics.showing(): boolean
@@ -2100,7 +2156,7 @@ function Cinematics.showing(): boolean
 end
 -- the fight's controls are held while one plays (and for a moment after a key skipped it)
 function Cinematics.blocking(): boolean
-	return (cur ~= nil and not cur.plan.screenOnly) or clock() < blockUntil
+	return filming or (cur ~= nil and not cur.plan.screenOnly) or clock() < blockUntil
 end
 function Cinematics.current(): any
 	return cur and { kind = cur.kind, t = cur.t, length = cur.plan.length, eye = cur.eye, at = cur.at, fov = cur.fov, data = cur.data, screenOnly = cur.plan.screenOnly == true }
@@ -2688,7 +2744,13 @@ local function bossBeat(d: any, S: any, P: any, spec: any, film: (any) -> any)
 		if d.kind == "bossPhase" and B then
 			roar(model, Vector3.new(B.center.X, B.bottom + 0.3, B.center.Z), tint, math.max(1.5, B.size.X * 0.5))
 		end
-		card(table.clone(spec))
+		-- (the fight goes on, with your keys down there: a new phase is said by the line under the boss's bar
+		-- (client/HunterLive bossPhase), and any other card stands above them)
+		if d.kind ~= "bossPhase" then
+			local c = table.clone(spec)
+			c.over = true
+			card(c)
+		end
 	end)
 	if d.encounter and cfg.vote and (tonumber(d.hold) or 0) > 2 and not menuOpen() then
 		P:at(0.8, function()
@@ -2736,7 +2798,9 @@ local function bossLook(d: any, S: any, P: any, mid: boolean)
 			if B and not d.asleep then
 				roar(model, Vector3.new(B.center.X, B.bottom + 0.3, B.center.Z), tint, math.max(1.5, B.size.X * 0.5, B.size.Z * 0.5))
 			end
-			card(table.clone(spec))
+			local c = table.clone(spec)
+			c.over = true -- (above the keys: the fight is on already)
+			card(c)
 			call("UiSounds", "play", "bossStart")
 		end)
 		-- (only its name is up: no reason to stand and wait for it)

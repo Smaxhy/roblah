@@ -220,7 +220,9 @@ function PlayerCamera.pre()
 	if c and st.wrote and st.base then
 		local now = c.CFrame
 		local w = st.wrote
-		if (now.Position - w.Position).Magnitude < 1e-3 and now.LookVector:Dot(w.LookVector) > 0.99999 then
+		-- (a Gate is some 7,000 studs from the middle of the world, where a place is only true to about 0.001: looser than
+		-- that, or in a shaking fight the lean stays on and adds up until the camera lies on the floor)
+		if (now.Position - w.Position).Magnitude < 0.04 and now.LookVector:Dot(w.LookVector) > 0.9999 then
 			c.CFrame = st.base
 		end
 	end

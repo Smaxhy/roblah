@@ -32,6 +32,16 @@ local function load()
 		X = G.X
 	end
 end
+-- (the fourth tier: six wings over a Monarch's own look. client/ArchFx, Hunter/ArchMonarch)
+local Arch: any = nil
+local function arch(): any
+	if not Arch then
+		load()
+		Arch = require(script.Parent:WaitForChild("ArchFx")) :: any
+		Arch.tools(G)
+	end
+	return Arch
+end
 -- (the armor it puts on them, and what burns round it)
 local Suit: any, Aura: any = nil, nil
 local function parts(): boolean
@@ -590,6 +600,9 @@ function FormFx.see(ch: Model)
 	if not tier then
 		scenes[ch] = nil
 		close(ch)
+		if Arch then
+			Arch.take(ch)
+		end
 		if parts() and Suit.of(ch) then
 			Suit.off(ch) -- (it was still closing round them)
 		end
@@ -602,7 +615,10 @@ function FormFx.see(ch: Model)
 	task.delay(0.12, function()
 		-- (the server's word about it comes beside the attribute, before or after)
 		if ch:GetAttribute("UpForm") == tier and not scenes[ch] then
-			open(ch, tier)
+			open(ch, math.min(tier, 3))
+			if tier == 4 then
+				arch().put(ch)
+			end
 		end
 	end)
 end
@@ -677,6 +693,10 @@ local function title(ch: Model, tier: number, d: any, look: any)
 		local Forms = require(Hunter:WaitForChild("Forms")) :: any
 		local Notices = require(script.Parent:WaitForChild("Notices")) :: any
 		local word = Forms.TIERS[tier].word
+		if tier == 4 then
+			Notices.fight({ title = "ARCH MONARCH", sub = "Six elements, two on every key", color = Color3.fromRGB(255, 226, 150), hold = 2.2, rank = 2 })
+			return
+		end
 		if tier >= 1 and d.id2 then
 			for _, x in (require(Hunter:WaitForChild("Subclasses")) :: any).byId do
 				if x.monarch and x.monarch.id == d.id2 then
@@ -691,6 +711,10 @@ local function title(ch: Model, tier: number, d: any, look: any)
 end
 function ON.go(d, ch, root)
 	local tier, burst = math.clamp(tonumber(d.tier) or 0, 0, 3), tonumber(d.burst) or 0.8
+	local six = d.tier == 4
+	if six then
+		arch().put(ch, burst)
+	end
 	local look = lookOf(if tier >= 1 then d.id2 else nil, d.class)
 	local own = mine(ch)
 	local s = { at = clockNow(), burst = burst, how = "go", tier = tier }
@@ -746,7 +770,7 @@ function ON.go(d, ch, root)
 				Aura.surge(ch, 3.4, 0.7)
 			end
 			if own then
-				title(ch, tier, d, look)
+				title(ch, if six then 4 else tier, d, look)
 			end
 		elseif suit then
 			Suit.off(ch) -- (it was called off)
@@ -775,9 +799,50 @@ function ON.step(d, ch, root)
 		fightLine({ title = string.format("YOUR FORM STIRS  %d/%d", tonumber(d.step) or 1, tonumber(d.of) or 3), sub = "Next: " .. string.lower(string.sub(d.say, 1, 1)) .. string.sub(d.say, 2) .. (if n > 1 then string.format(", %d times", n) else ""), hold = 2.4, rank = 1 })
 	end
 end
+-- (the Arch Monarch's own words: a wing lit on the way there; all six lit in one form; feathers after whoever is near)
+function ON.wing(d, ch, root)
+	local A = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("ArchMonarch")) :: any
+	local kind = tostring(d.kind)
+	local glow = if A.GLOW[kind] then A.glow(kind) else Color3.new(1, 1, 1)
+	local P = lookFor(ch, root, { hue = glow, accent = glow }, 5, true)
+	local under = V(root.Position.X, P.floor, root.Position.Z)
+	X.gather(P, function(): Vector3
+		return root.Position + V(0, 2, 0)
+	end, 0.5, { R = 11, big = 1.1 })
+	say("wind.suck", root.Position, 0.45, 1.1)
+	task.delay(0.5, function()
+		if root.Parent then
+			X.beam(P, under, under + V(0, 60, 0), 2.6, { hold = 0.4, tap = true })
+			X.blow(P, under, 4, { R = 9, quiet = true, ground = false })
+			X.ring(P, under, 13)
+			say("holy.chime", root.Position, 0.8, 0.8 + 0.06 * (tonumber(d.k) or 1))
+			mineShake(mine(ch), 0.35, -2)
+		end
+	end)
+	if mine(ch) then
+		local k, of = tonumber(d.k) or 1, tonumber(d.of) or 6
+		if k >= of then
+			fightLine({ title = "SIX WINGS", sub = "Your form is the Arch Monarch now", color = Color3.fromRGB(255, 226, 150), hold = 3, rank = 2 })
+		else
+			fightLine({ title = string.format("THE WING OF %s  %d/%d", string.upper(A.WORD[kind] or kind), k, of), sub = "A boss of A-rank or more lights the next", color = glow, hold = 2.6, rank = 2 })
+		end
+	end
+end
+function ON.six(_d, ch, _root)
+	arch().six(ch)
+	if mine(ch) then
+		fightLine({ title = "ALL SIX ARE LIT", sub = "Six Living Lands is ready", color = Color3.fromRGB(255, 226, 150), hold = 2, rank = 2 })
+	end
+end
+function ON.volley(d, ch, _root)
+	arch().volley(ch, d)
+end
 -- they have just grown into one: a small coming of it, and the eyes open for a moment
 function ON.woke(d, ch, root)
 	local tier = math.clamp(tonumber(d.tier) or 0, 0, 3)
+	if d.tier == 4 and mine(ch) then
+		arch().ready(ch)
+	end
 	if d.quest and ch == Players.LocalPlayer.Character then
 		-- (the quest that wakes it is done, in the middle of a boss's fight: it is full, and it is theirs)
 		local key = "Z"
@@ -1010,6 +1075,13 @@ local function ease(k: number): number
 	k = math.clamp(k, 0, 1)
 	return k * k * (3 - 2 * k)
 end
+-- (a move that holds the whole body for a moment: client/ArchFx)
+local DIVE = { root = { 118, 0, 0, 0 }, neck = { -58, 0, 0 }, ra = { -34, 16 }, la = { -34, 16 }, rl = { -8, 3 }, ll = { -20, 4 }, off = true }
+local HOLD: { [string]: any } = { lift = LIFT, dive = DIVE, slam = SLAM, burst = BURST, coil = COIL }
+local holds: { [Model]: any } = setmetatable({}, { __mode = "k" }) :: any
+function FormFx.hold(ch: Model, name: string, time: number)
+	holds[ch] = { pose = HOLD[name], at = clockNow(), time = time }
+end
 local function toward(p: any, pose: any, w: number, arms: number, legs: number)
 	if w <= 0.001 then
 		return
@@ -1041,6 +1113,15 @@ function FormFx.pose(t: any, p: any, speed: number, clock: number)
 		elseif e < s.burst then
 			toward(p, LIFT, ease(e / (s.burst * 0.8)), 1, 1)
 		end
+	end
+	local h = holds[ch]
+	if h then
+		local e = clockNow() - h.at
+		if e < h.time + 0.25 then
+			toward(p, h.pose, ease(e / 0.12) * (1 - ease((e - h.time) / 0.25)), 1, 1)
+			return
+		end
+		holds[ch] = nil
 	end
 	local b = bodies[ch]
 	if not b then
