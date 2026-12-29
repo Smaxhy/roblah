@@ -327,6 +327,8 @@ local THEMES: { [string]: any } = {
 	examhall = D(rgb(104, 104, 116), rgb(92, 92, 108), 0.17, rgb(252, 250, 246), 0.12, 0.06),
 	-- (and where it keeps everybody it has read: server/HunterLive/Measure/LedgerHall)
 	ledgerhall = D(rgb(112, 98, 92), rgb(116, 78, 58), 0.18, rgb(255, 247, 234), 0.12, 0.08),
+	-- (and the stair up out of the sky: server/HunterLive/Measure/StairHall)
+	stairhall = D(rgb(96, 104, 140), rgb(70, 84, 132), 0.16, rgb(246, 248, 255), 0.1, 0.12),
 }
 WorldMoods.THEMES = THEMES
 -- (a Red Gate, a Double Dungeon's stone halls)

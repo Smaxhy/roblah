@@ -105,6 +105,12 @@ for id, g in M.debt.gates do
 	M.gates[id] = g
 end
 
+-- (act 4, The Climb: five floors, each a Gate of its own)
+M.climb = require(script.Parent:WaitForChild("MeasureClimb")) :: any
+for id, g in M.climb.gates do
+	M.gates[id] = g
+end
+
 -- what the choice on that morning does, in there (server/HunterLive/Measure reads the flag of whoever leads)
 M.HELP = {
 	tm_told = "Your family counts with you: once, when you're nearly down, they call you back up.",
@@ -156,7 +162,7 @@ function M.mayDebt(life: any, rank: number?): boolean
 end
 -- which act a Gate of these is from: its own table of picks, pieces and stars
 function M.actOf(def: any): any
-	return if def and def.act == 2 then M.debt else M
+	return if def and def.act == 2 then M.debt elseif def and def.act == 4 then M.climb else M
 end
 
 -- (a card waiting already?)

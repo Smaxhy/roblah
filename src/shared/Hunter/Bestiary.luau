@@ -602,6 +602,10 @@ Bestiary.KINDS = {
 	measure_rod = { text = "A ruler as tall as a door. The end it points at you is the end with the nought on it." },
 	measure_weigher = { text = "A body with a beam for shoulders and a pan on each hand. It has never once been wrong." },
 	measure_auditor = { text = "It keeps the book everybody is in. Do a thing twice in front of it and it has you." },
+	measure_long = { text = "The long half of a broken rule. It can touch the far wall, and it can't touch its own feet." },
+	measure_short = { text = "The short half of a broken rule. It has never reached anything, so it comes to you." },
+	measure_crown = { text = "A crown, a coat and nobody. It stands the way you stand." },
+	measure_gatewright = { text = "It built every Gate you ever walked into. It has never once walked through one." },
 	-- minotaurs
 	minotaur_raider = { text = "A young minotaur with an axe and a charge." },
 	minotaur = { text = "The minotaur: a greataxe, a charge, a slam." },
