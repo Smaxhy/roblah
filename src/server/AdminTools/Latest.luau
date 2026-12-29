@@ -14,6 +14,7 @@
 	measure  the Monarchs against the Measure, act one: its first card, its halls, its boss, or the raid after it
 	         (act = 2: The Debt, the same four)
 	         (Games/BitLeveling/MeasureArc, HunterLive/Measure)
+	carnival the Night Carnival's story: the card it stands at, or the card of one of its two Gates (Games/BitLeveling/Carnival)
 	down     you go down, or whoever stands nearest does: the clock, the ring, and being helped up (HunterLive/Downed)
 	The stories you play and the glowing cards are ordinary cards: `catalog` lists them, and the menu
 	starts them with the op every card is started with (event).
@@ -277,6 +278,42 @@ function Latest.new(env: any): any
 		end
 		inc.nobody = true
 		return nil, string.format("A Gate opens at %s. Walk up to it and press LEAVE IT: it breaks in about a minute.", tostring(inc.label))
+	end
+
+	-- the Night Carnival's story, whoever's life it is: the card it stands at, or one of its two Gates' cards
+	-- (its halls and its host without the story: the row's other buttons, op gateIn)
+	L.tests.carnival = true
+	function ops.carnival(who: any, a: any): (string?, string?)
+		local cv, life = sim.pack.carnival, who.data.life
+		if not cv then
+			return "This game has no Carnival."
+		elseif life.run then
+			return "They're on an expedition."
+		elseif (life.age or 0) < 6 then
+			return "The fair comes when you are six."
+		end
+		local to = if a.to == "maze" then "a18" elseif a.to == "ring" then "a29" else nil
+		if to and not cv.rank(life) then
+			return "Only a grown Hunter with a license goes in there. Set a rank first."
+		end
+		env.clearBusy(life)
+		life.queue = {}
+		if not cv.has(life) or life.cv.fin then
+			cv.begin(life)
+		end
+		if to then
+			life.cv.at = to
+		else
+			-- (the years before this one are remembered)
+			cv.skipTo(sim, life, sim.newReport())
+		end
+		local card = cv.byId[life.cv.at]
+		life.cv.due = math.min(life.cv.due or life.age, life.age)
+		local report, err = sim:forceEvent(life, cv.cardOf(life, card))
+		if not report then
+			return err
+		end
+		return nil, "The card is waiting in your life: " .. card.title .. "."
 	end
 
 	-- the Measure, act one: from its first card, from the way in, at the Weigher himself, or as the raid
