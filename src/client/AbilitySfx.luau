@@ -80,7 +80,7 @@ local KEY = {
 	light = "holy", void = "void", dark = "void", shadow = "void", venom = "venom", poison = "venom",
 	mana = "arcane", arcane = "arcane", magic = "arcane", life = "life", healing = "life",
 	nature = "life", sound = "sonic", sonic = "sonic", physical = "physical", steel = "physical",
-	none = "physical",
+	none = "physical", grave = "grave",
 }
 AbilitySfx.KEY = KEY
 -- each element: its wind-up, its channel's loop, its tail, and its WorldSfx magic element
@@ -94,6 +94,7 @@ local EL = {
 	holy = { windup = "ab.holy.windup", loop = "ab.beam.holy", tail = "holy.choir", magic = "holy" },
 	void = { windup = "ab.void.windup", loop = "ab.beam.void", tail = "void.whisper", magic = "void" },
 	arcane = { windup = "ab.arcane.windup", loop = "ab.beam.arcane", tail = "arcane.shimmer", magic = "arcane" },
+	grave = { windup = "ab.earth.windup", loop = "ab.beam.void", tail = "void.whisper", magic = "grave" },
 	venom = { windup = "ab.venom.windup", loop = "ab.beam.energy", tail = "venom.bubble", magic = "venom" },
 	life = { windup = "ab.life.windup", loop = "ab.beam.holy", tail = "heal.fall", magic = "healing" },
 	sonic = { windup = "ab.sonic.windup", loop = "ab.beam.energy", tail = "bell.chime", magic = "sonic" },
@@ -368,7 +369,7 @@ AbilitySfx.ULT_ELEMENT = {
 	fire = { "fire.explode", 0.6, 0.8, 0.05 }, frost = { "frost.shatter", 0.6, 0.75, 0.05 },
 	lightning = { "thunder", 0.7, 0.9, 0.04 }, wind = { "wind.big", 0.7, 0.8, 0.03 },
 	earth = { "boss.quake", 0.5, 1.05, 0.04 }, water = { "water.boom", 0.7, 0.85, 0.03 },
-	holy = { "holy.choir", 0.5, 1, 0.1 }, void = { "void.boom", 0.7, 0.8, 0.03 },
+	holy = { "holy.choir", 0.5, 1, 0.1 }, void = { "void.boom", 0.7, 0.8, 0.03 }, grave = { "boss.quake", 0.5, 0.9, 0.04 },
 	arcane = { "arcane.blast", 0.6, 0.85, 0.03 }, venom = { "venom.spray", 0.6, 0.8, 0.03 },
 	life = { "holy.swell", 0.6, 1, 0.05 }, sonic = { "bell.ring", 0.55, 0.8, 0.02 },
 	physical = { "boss.boom", 0.55, 1.05, 0.03 },

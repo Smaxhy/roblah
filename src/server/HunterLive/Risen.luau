@@ -144,20 +144,17 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 
 	-- ── a body ──
 	local GLOW = Color3.fromRGB(table.unpack(Graves.COLOR))
+	local MonsterKit = require(Hunter:WaitForChild("MonsterKit")) :: any
 	local function dye(model: any)
-		-- (what has a mesh of its own is dyed on each client: Hunter/MonsterKit "risen". Blocks here)
+		-- (what has a mesh of its own is dyed on each client: Hunter/MonsterKit "risen". Its blocks here)
 		model:SetAttribute("MonsterTint", "risen")
 		for _, d in model:GetDescendants() do
 			if d:IsA("BasePart") then
 				d.CollisionGroup = Risen.GROUP
 				if d.Transparency < 0.95 then
 					local c = d.Color
-					if d.Material == Enum.Material.Neon then
-						d.Color = GLOW
-					else
-						local l = math.clamp(c.R * 0.3 + c.G * 0.55 + c.B * 0.15, 0, 1)
-						d.Color = Color3.new(0.07 + l * 0.2, 0.11 + l * 0.3, 0.12 + l * 0.29)
-					end
+					local t = MonsterKit.risen({ c.R * 255, c.G * 255, c.B * 255 }, if d.Material == Enum.Material.Neon then "glow" else nil)
+					d.Color = Color3.fromRGB(t[1], t[2], t[3])
 				end
 			elseif d:IsA("PointLight") then
 				d.Color, d.Brightness = GLOW, 1

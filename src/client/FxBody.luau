@@ -259,6 +259,7 @@ local AIR: { [string]: { { any } } } = {
 	sound = { { "mote", 14 }, { "spark", 8 } },
 	earth = { { "chip", 14 }, { "dust", 5 }, { "ember", 6 } },
 	physical = { { "spark", 18 }, { "chip", 6 }, { "dust", 3 } },
+	grave = { { "mote", 16 }, { "chip", 7 }, { "ember", 5 } },
 }
 local FLOORS = { chip = true, dust = true } -- (these are the floor's own colour, the rest the move's)
 function FxBody.air(P: any, at: Vector3, R: number, k: number)
@@ -322,7 +323,7 @@ local SIGN: { [string]: { any } } = {
 	holy = { { 0.25, 1 }, { 0.375, 0.4 }, { 0.5, 1 }, { 0.625, 0.4 }, { 0.75, 1 }, { 0.875, 0.4 }, { 0, 1 }, { 0.125, 0.4 } }, -- a star of four points
 	void = { round = true, { 0.25, 1 }, { 0.75, 1 }, { 0.25, 1 } }, -- a moon
 }
-local SIGN_OF = { fire = "flame", ice = "frost", physical = "earth", lightning = "storm", light = "holy", life = "holy", shadow = "void", blood = "void", venom = "void", wind = "storm", arcane = "mana", poison = "void" }
+local SIGN_OF = { grave = "flame", fire = "flame", ice = "frost", physical = "earth", lightning = "storm", light = "holy", life = "holy", shadow = "void", blood = "void", venom = "void", wind = "storm", arcane = "mana", poison = "void" }
 AFTER.mage = function(P, at, R, k)
 	local tier = P.tier or 1
 	local r, u = view()
@@ -975,7 +976,7 @@ SHAPE.cataclysm = function(P, list, wait, k)
 	end)
 end
 SHAPE.meteor, SHAPE.leap = SHAPE.cataclysm, SHAPE.cataclysm
-local MISTY = { venom = true, void = true, frost = true, water = true, wind = true }
+local MISTY = { grave = true, venom = true, void = true, frost = true, water = true, wind = true }
 SHAPE.field = function(P, list, wait, k)
 	later(wait, function()
 		local at = list[1] or P.at

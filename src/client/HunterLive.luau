@@ -986,7 +986,7 @@ function HunterLive.start(opts: any?)
             else
                 a+=unit*math.min(2,(b-a).Magnitude*.4)
             end
-            local tint=({frost=Color3.fromRGB(142,241,255),wind=Color3.fromRGB(105,249,177),lightning=Color3.fromRGB(246,239,92),fire=Color3.fromRGB(255,154,70),void=Color3.fromRGB(183,124,255),holy=Color3.fromRGB(255,227,144),venom=Color3.fromRGB(149,236,99)})[d.element] or Color3.fromRGB(89,210,255)
+            local tint=({grave=Color3.fromRGB(98,230,190),frost=Color3.fromRGB(142,241,255),wind=Color3.fromRGB(105,249,177),lightning=Color3.fromRGB(246,239,92),fire=Color3.fromRGB(255,154,70),void=Color3.fromRGB(183,124,255),holy=Color3.fromRGB(255,227,144),venom=Color3.fromRGB(149,236,99)})[d.element] or Color3.fromRGB(89,210,255)
             -- (strings) an ending that is fired: the pillar, the well, the rain (client/PurposeFx)
             if d.string then
                 local shooter=Players:GetPlayerByUserId(d.player)

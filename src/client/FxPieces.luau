@@ -104,6 +104,7 @@ local LOOKS: { [string]: { Color3 } } = {
 	venom = { rgb(150, 220, 40), rgb(226, 255, 140), rgb(214, 130, 255), rgb(44, 72, 8) },
 	physical = { rgb(255, 142, 56), rgb(255, 218, 160), rgb(255, 220, 140), rgb(128, 26, 8) },
 	blood = { rgb(232, 26, 44), rgb(255, 150, 120), rgb(255, 214, 160), rgb(88, 4, 14) },
+	grave = { rgb(52, 206, 164), rgb(214, 255, 238), rgb(240, 224, 186), rgb(8, 56, 54) },
 }
 FxPieces.LOOKS = LOOKS
 function FxPieces.look(o: any): any

@@ -461,6 +461,7 @@ local PAL: { [string]: any } = {
 	life = { core = Color3.fromRGB(110, 230, 120), glow = Color3.fromRGB(220, 255, 200), dark = Color3.fromRGB(40, 110, 50) },
 	mana = { core = Color3.fromRGB(90, 160, 255), glow = Color3.fromRGB(210, 230, 255), dark = Color3.fromRGB(30, 50, 140) },
 	sound = { core = Color3.fromRGB(230, 200, 255), glow = Color3.fromRGB(250, 240, 255), dark = Color3.fromRGB(90, 70, 130) },
+	grave = { core = Color3.fromRGB(62, 222, 176), glow = Color3.fromRGB(226, 255, 240), dark = Color3.fromRGB(14, 58, 58) },
 }
 PAL.none = PAL.physical
 PAL.shadow = PAL.void
@@ -1872,6 +1873,9 @@ function CombatFx.flourish(pos: Vector3, element: string?, strength: number?, co
 		puff("inward", CFrame.new(pos), 16, c, s * 1.2, k)
 		puff("vortex", pos, 1, c, s, k)
 		puff("backing", pos, 1, BLACK, s * 1.3, k)
+	elseif el == "grave" then
+		puff("mist", pos, 3, pal.dark:Lerp(c, 0.35), s, k)
+		puff("motes", pos, 9, c, s, k)
 	elseif el == "holy" then
 		puff("rays", pos, 1, c, s, k)
 		puff("motes", pos, 10, pal.glow, s, k)
@@ -4217,6 +4221,20 @@ BURST.void = function(pos, pal, k, o)
 	end)
 	puff("inward", CFrame.new(pos), 14, pal.glow, k * 1.1, 1)
 end
+-- splinters of old bone, thrown out and falling, and the light of a lantern between them
+local BONE = Color3.fromRGB(226, 214, 184)
+BURST.grave = function(pos, pal, k, o)
+	for _ = 1, lod(6) do
+		local d = Vector3.new(math.random() - 0.5, 0.15 + math.random() * 0.6, math.random() - 0.5).Unit
+		local far, spin = (1.8 + math.random() * 1.6) * k, math.random() * 6
+		livePart(nil, { Size = Vector3.new(0.16, 0.16, (0.7 + math.random() * 0.6) * k), CFrame = CFrame.lookAt(pos, pos + d), Color = BONE, Material = Enum.Material.Limestone, Transparency = 0 }, 0.6, function(p, t)
+			p.CFrame = CFrame.lookAt(pos, pos + d) * CFrame.new(0, 0, -far * (1 - (1 - t) ^ 2)) * CFrame.Angles(spin * t, spin * t * 0.6, 0) + Vector3.new(0, -4.5 * t * t * k, 0)
+			p.Transparency = if t < 0.7 then 0 else (t - 0.7) / 0.3
+		end)
+	end
+	puff("motes", pos, 8, pal.core, k, 1)
+	CombatFx.shockRing(pos, pal.core, 2.2 * k, { dur = 0.25, width = 0.14, normal = (o and o.dir) or UP, segs = 12 })
+end
 BURST.venom = function(pos, pal, k, o)
 	-- green bubbles swelling and popping, drips
 	for _ = 1, lod(6) do
@@ -4295,6 +4313,10 @@ end
 TEXBURST.void = function(S, pos, pal, k, o)
 	S.emit("vortex", { at = pos, life = 0.5, size = { { 0, 3.6 * k }, { 0.7, 2.2 * k }, { 1, 0.4 * k } }, alpha = { { 0, 0 }, { 0.15, 0.95 }, { 1, 0 } }, color = pal.core, color1 = pal.glow, bright = bright(1.6), rot = math.random() * 360, spin = -420 })
 	S.burst("dot", pos, sn(10, 1), { speed = { 3, 5 }, offset = 2.2 * k, size = 0.22, lifeRange = { 0.3, 0.45 }, alpha = { { 0, 0 }, { 0.3, 1 }, { 1, 0 } }, color = pal.glow, bright = bright(2.6) })
+end
+TEXBURST.grave = function(S, pos, pal, k, o)
+	S.burst("shard", pos, sn(5, 1), { speed = { 5, 9 }, down = 0.05, accel = Vector3.new(0, -26, 0), floor = o.floor, size = 0.55 * math.sqrt(k), sizeRange = { 0.6, 1.2 }, aspect = 0.4, rot = "random", spin = { -300, 300 }, lifeRange = { 0.5, 0.8 }, alpha = { { 0, 1 }, { 0.7, 1 }, { 1, 0 } }, color = BONE, bright = 1 })
+	S.burst("dot", pos, sn(9, 1), { speed = { 1, 2.6 }, accel = Vector3.new(0, 3, 0), drag = 1, size = 0.26, lifeRange = { 0.6, 1 }, alpha = { { 0, 1 }, { 1, 0 } }, color = pal.glow, bright = bright(2.4) })
 end
 TEXBURST.holy = function(S, pos, pal, k, o)
 	S.emit("rays", { at = pos, life = 0.55, size = { { 0, 2 * k }, { 1, 5.5 * k } }, alpha = { { 0, 1 }, { 1, 0 } }, color = WHITE:Lerp(pal.glow, 0.4), bright = bright(2.8), rot = math.random() * 360, spin = 25 })
@@ -4450,6 +4472,11 @@ DECAL.void = function(at, pal, r, life)
 	CombatFx.shockRing(at + Vector3.new(0, 0.04, 0), pal.core, r * 0.85, { r0 = r * 0.8, dur = life, width = 0.2, thick = 0.05, segs = 16 })
 	seams(at + Vector3.new(0, 0.03, 0), r, lod(4), Color3.fromRGB(10, 4, 20), pal.glow, life * 0.6, 0.12)
 end
+-- (earth turned over: a dark patch, a few seams with the light in them)
+DECAL.grave = function(at, pal, r, life)
+	disc(at, r * 0.75, Color3.fromRGB(20, 26, 26), Enum.Material.Ground, 0.12, life)
+	seams(at + Vector3.new(0, 0.03, 0), r * 0.95, lod(5), Color3.fromRGB(14, 22, 22), pal.core, life * 0.7, 0.14)
+end
 DECAL.life = function(at, pal, r, life)
 	local pink = Color3.fromRGB(255, 160, 200)
 	for i = 1, lod(8) do
@@ -4488,6 +4515,7 @@ local TEXDECAL: { [string]: any } = {
 	earth = { scorch = Color3.fromRGB(70, 58, 46), crack = Color3.fromRGB(36, 30, 26), glow = Color3.fromRGB(255, 160, 80) },
 	physical = { crack = Color3.fromRGB(44, 42, 40) },
 	void = { scorch = Color3.fromRGB(12, 4, 22), crack = Color3.fromRGB(10, 4, 20), glow = true },
+	grave = { scorch = Color3.fromRGB(18, 26, 26), crack = Color3.fromRGB(14, 22, 22), glow = Color3.fromRGB(62, 222, 176) },
 	frost = { ring = "ring_soft" },
 	water = { ring = "ring_soft" },
 	venom = { scorch = Color3.fromRGB(40, 70, 30) },

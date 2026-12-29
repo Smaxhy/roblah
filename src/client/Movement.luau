@@ -45,6 +45,7 @@ local ELEMENT_TINT = {
 	holy = Color3.fromRGB(255, 230, 150),
 	life = Color3.fromRGB(150, 240, 170),
 	void = Color3.fromRGB(180, 130, 255),
+	grave = Color3.fromRGB(110, 226, 188),
 	water = Color3.fromRGB(110, 190, 255),
 	wind = Color3.fromRGB(150, 245, 200),
 	earth = Color3.fromRGB(210, 170, 110),
@@ -732,7 +733,7 @@ function Movement.start(opts: any?)
                 Debris:AddItem(p,1.2)
             end
             task.delay(.41,function()
-                local cue=if d.path=="wildheart" then "beast.growl" elseif d.path=="emberwright" then "wind.big" elseif d.path=="beastcaller" then "shield.bang" else "holy.chime"
+                local cue=if d.path=="gravecaller" then "void.whisper" elseif d.path=="wildheart" then "beast.growl" elseif d.path=="emberwright" then "wind.big" elseif d.path=="beastcaller" then "shield.bang" else "holy.chime"
                 audio.play(cue,at,{volume=.68,pitch=.92})
                 ring(at,tint,31)
             end)

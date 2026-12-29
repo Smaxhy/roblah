@@ -793,7 +793,7 @@ local ELEMENT = {
 	fire = Color3.fromRGB(255, 130, 50), frost = Color3.fromRGB(160, 225, 255), lightning = Color3.fromRGB(255, 236, 110),
 	venom = Color3.fromRGB(120, 230, 90), void = Color3.fromRGB(160, 90, 245), holy = Color3.fromRGB(255, 236, 170),
 	wind = Color3.fromRGB(150, 255, 200), earth = Color3.fromRGB(214, 160, 80), water = Color3.fromRGB(80, 170, 255),
-	shadow = Color3.fromRGB(130, 80, 200), arcane = Color3.fromRGB(170, 130, 255),
+	shadow = Color3.fromRGB(130, 80, 200), arcane = Color3.fromRGB(170, 130, 255), grave = Color3.fromRGB(62, 222, 176),
 }
 local function elementColor(model: Model, element: any): Color3
 	return (type(element) == "string" and ELEMENT[element]) or colorOf(model)

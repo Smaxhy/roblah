@@ -57,7 +57,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		end
 	end
 	M.crown = crown
-	local LOOSE = { water = "drop", wind = "leaf", fire = "ember", frost = "flake", venom = "bubble", life = "leaf", earth = "chip", holy = "mote", mana = "mote", void = "mote", lightning = "spark", sound = "mote", physical = "spark" }
+	local LOOSE = { grave = "mote", water = "drop", wind = "leaf", fire = "ember", frost = "flake", venom = "bubble", life = "leaf", earth = "chip", holy = "mote", mana = "mote", void = "mote", lightning = "spark", sound = "mote", physical = "spark" }
 	local function loose(I: any, g: Vector3, r: number, n: number)
 		X.air(LOOSE[I.el or ""] or "mote", g, r, K.Q(n), I.pal.core)
 	end

@@ -14,7 +14,7 @@
 return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 	local H, flat, turn, small = T.H, T.flat, T.turn, T.small
 	local V = Vector3.new
-	local level, friends, mend, self = M.level, M.friends, M.mend, M.self
+	local level, friends, mend = M.level, M.friends, M.mend
 	local quiet, aimNow, rootsOf, shove, aimed = M.quiet, M.aimNow, M.rootsOf, M.shove, M.aimed
 
 	local function alive(m: any): boolean
@@ -123,7 +123,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			for _, o in near do
 				H.stun(o, if small(o) then (ab.stun or 0.6) * 1.4 else 0.3)
 			end
-			c.say("strike", { at = here, radius = ab.radius, k = #list, targets = T.spotsOf(near), to = spotsOf(list) })
+			c.say("strike", { at = here, radius = ab.radius, k = #list, targets = T.spotsOf(near), units = spotsOf(list) })
 		end)
 	end
 
@@ -537,7 +537,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 				send()
 				return n < ab.count
 			end, function()
-				c.say("shut", { at = back, dir = dir })
+				c.say("closed", { at = back, dir = dir })
 			end)
 		end)
 	end
@@ -612,5 +612,4 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 		end)
 		rushes(c, ab, 0.7)
 	end
-	local _ = self
 end
