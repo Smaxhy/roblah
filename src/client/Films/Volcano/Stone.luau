@@ -33,7 +33,7 @@ function Stone.new(X: any)
 			local s = (a - 0.05 - 0.07 * i) / (0.95 - 0.08 * i)
 			if s > 0 and s < 1 then
 				local r = 2 + (990 - 190 * i) * s ^ 1.5
-				X.hoop.add(CF(0, 1.4 + 1.5 * i, 0), V(r, 10 + r * 0.32, r), rgb(238, 248, 255), 1 - (0.5 - 0.09 * i) * (1 - s) ^ 1.2)
+				X.hoop.add(CF(0, 1.4 + 1.5 * i, 0), V(r, 6 + r * 0.12, r), rgb(238, 248, 255), 1 - (0.13 - 0.02 * i) * (1 - s) ^ 1.2)
 			end
 		end
 		-- a low wall of spray runs with it
@@ -46,7 +46,7 @@ function Stone.new(X: any)
 				local z = (2 + r * 0.055) * (0.7 + 0.6 * h(i, 2))
 				local p = V(sin(w) * r, z * 0.3 + 1, cos(w) * r)
 				-- (not through the camera's own face)
-				if (p - X.eye).Magnitude > z + 5 then
+				if r > 30 and (p - X.eye).Magnitude > z + 9 then
 					X.puff.add(CF(p) * CFrame.Angles(-a * 9 + i, w, i), V(z * 1.6, z * 0.8, z), rgb(244, 249, 252), 0.35 + 0.65 * s ^ 1.3)
 				end
 			end
@@ -63,7 +63,7 @@ function Stone.new(X: any)
 				local s = i / #thread
 				local q = p + V(26 * sin(s * 5.2 - t * 0.35) * s + 120 * s * s, 470 * s * (0.35 + 0.65 * k), -40 * s)
 				local lean = V(18 * cos(s * 5.2 - t * 0.35), 78, 0) * (0.35 + 0.65 * k) * 0.36
-				b:set(at, q, lean, lean, 7 + 26 * (s - 1 / #thread), 7 + 26 * s, rgb(250, 252, 255), 1 - k * (0.72 - 0.6 * s))
+				b:set(at, q, lean, lean, 10 + 34 * (s - 1 / #thread), 10 + 34 * s, rgb(252, 253, 255), 1 - k * (0.92 - 0.74 * s))
 				at = q
 			end
 		else

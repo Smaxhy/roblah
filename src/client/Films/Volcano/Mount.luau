@@ -63,7 +63,7 @@ function Mount.path(a: number, from: number, to: number): any
 		last = p
 		local d = 9 / r
 		local tilt = (Mount.up(a + d, r + step) - Mount.up(a - d, r + step)) / 18
-		a -= clamp(tilt * 0.55, -0.5, 0.5) * step / r
+		a -= clamp(tilt * 0.16, -0.16, 0.16) * step / r
 		r += step * (0.6 + 0.4 * h(#list, floor(from)))
 	end
 	-- smooth the way a little and find what is out of the rock
@@ -74,6 +74,36 @@ function Mount.path(a: number, from: number, to: number): any
 		for i = 2, #list - 1 do
 			list[i].p = Vector3.new(list[i].q.X, max(list[i].q.Y, list[i].p.Y), list[i].q.Z)
 		end
+	end
+	-- (over the ledges, never inside them)
+	local lift = {}
+	for i, k in list do
+		local from2, to2 = list[max(1, i - 1)].p, list[min(#list, i + 1)].p
+		local way = to2 - from2
+		local flatWay = V(way.X, 0, way.Z)
+		local slope = way.Y / max(0.1, flatWay.Magnitude)
+		local d = flatWay.Unit
+		local side = V(-d.Z, 0, d.X)
+		local most = 0
+		for s2 = -8, 8, 4 do
+			for c = -6, 6, 6 do
+				local q = k.p + d * s2 + side * c - C
+				local y = Mount.up(math.atan2(q.X, q.Z), sqrt(q.X * q.X + q.Z * q.Z))
+				most = max(most, y - (k.p.Y + slope * s2))
+			end
+		end
+		lift[i] = min(26, most)
+	end
+	for i, k in list do
+		local a2 = max(lift[i], ((lift[i - 1] or lift[i]) + lift[i] + (lift[i + 1] or lift[i])) / 3)
+		k.p += V(0, a2 * 0.92, 0)
+	end
+	len = 0
+	for i, k in list do
+		if i > 1 then
+			len += (k.p - list[i - 1].p).Magnitude
+		end
+		k.s = len
 	end
 	for i, k in list do
 		local d = (list[min(#list, i + 1)].p - list[max(1, i - 1)].p).Unit
@@ -140,9 +170,9 @@ function Mount.shapes(S: any)
 					-- the ledges hold ash and light, the walls are black and wet, every layer a shade of its own
 					local ledge = E.io((n.Y - 0.5) / 0.35)
 					local layer = 0.5 + 0.5 * sin(mid.Y * 0.21 + 2 * noise(mid.X * 0.01, mid.Z * 0.01, 4))
-					local dark = 0.17 + 0.08 * layer + 0.06 * h(id, 1)
+					local dark = 0.18 + 0.09 * layer + 0.07 * h(id, 1)
 					local c0 = C3(dark * 0.95, dark * 0.97, dark * 1.12)
-					local lit = 0.37 + 0.1 * h(id, 2)
+					local lit = 0.38 + 0.1 * h(id, 2)
 					c0 = F.mix(c0, C3(lit * 1.02, lit * 0.95, lit * 0.92), ledge * 0.85)
 					if mid.Y < 12 then
 						c0 = F.mix(c0, C3(0.05, 0.06, 0.08), 0.6)
@@ -253,33 +283,37 @@ function Mount.shapes(S: any)
 		end
 		return m
 	end)
-	-- ══ water thrown up: many tongues out of one foot, 1 high, white at their tips ══
+	-- ══ water thrown up: fingers out of one white, broken foot, 1 high; round at their ends ══
 	for n = 1, 2 do
 		S.add("jet" .. n, function()
 			local m = new()
-			local WATER = { C3(0.42, 0.66, 0.72), C3(0.62, 0.84, 0.88), C3(0.86, 0.96, 0.98), C3(1, 1, 1) }
-			for i = 1, 20 do
+			local WATER = { C3(0.66, 0.84, 0.88), C3(0.8, 0.93, 0.95), C3(0.95, 0.99, 1), C3(1, 1, 1) }
+			for i = 1, 17 do
 				local id = i + n * 40
-				local far = sqrt((i - 0.5) / 20)
+				local far = sqrt((i - 0.5) / 17)
 				local a = i * 2.39996 + 0.5 * hs(id, 1)
 				local dir = V(cos(a), 0, sin(a))
-				local len = (1 - 0.62 * far) * (0.72 + 0.4 * h(id, 2))
-				local lean = far * (0.16 + 0.2 * h(id, 3))
-				local wide = (0.075 + 0.035 * h(id, 4)) * (1.15 - 0.4 * far)
-				local rows, sides = 5, 5
+				local len = (0.86 - 0.52 * far) * (0.66 + 0.5 * h(id, 2))
+				local lean = far * (0.14 + 0.2 * h(id, 3))
+				local wide = (0.06 + 0.045 * h(id, 4)) * (1.2 - 0.4 * far)
+				local rows, sides = 7, 6
 				local ring = {}
+				local function way(k: number): Vector3
+					return dir * (0.14 * far + lean * k ^ 1.6) + V(0.03 * sin(k * 5 + id), k * len, 0.03 * cos(k * 4 + id * 2))
+				end
 				for j = 0, rows - 1 do
-					local k = j / rows
+					local k = j / (rows - 0.4)
 					ring[j] = {}
-					-- (thick at the foot, swollen in the middle, thin above)
-					local r = wide * (1 - k * k) * (1 + 0.35 * sin(k * 7 + id))
-					local o = dir * (0.13 * far + lean * k ^ 1.7) + V(0, k * len, 0)
+					-- (thick at the foot, drawn out above it, a heavy drop at the end)
+					local r = wide * ((1 - k) ^ 0.7 * 1.25 + 0.5 * k + 0.45 * math.exp(-((k - 0.84) / 0.12) ^ 2)) * (1 + 0.22 * sin(k * 9 + id)) * (if j == rows - 1 then 0.72 else 1)
+					local o = way(k)
 					for q = 0, sides - 1 do
 						local w = q / sides * 2 * pi + id
-						ring[j][q] = vert(m, o + V(cos(w) * r, 0.02 * hs(id, j * 9 + q), sin(w) * r), F.times(F.ramp(WATER, k * 0.85 + 0.15 * h(id, 5)), 0.9 + 0.1 * hs(q, j)))
+						local rr = r * (1 + 0.2 * hs(id + q, j))
+						ring[j][q] = vert(m, o + V(cos(w) * rr, 0, sin(w) * rr), F.times(F.ramp(WATER, k * 0.8 + 0.2 * h(id, 5)), 0.93 + 0.07 * hs(q, j + id)))
 					end
 				end
-				local tip = vert(m, dir * (0.13 * far + lean) + V(0, len, 0), C3(1, 1, 1))
+				local tip = vert(m, way(1), C3(1, 1, 1))
 				for q = 0, sides - 1 do
 					local w = (q + 1) % sides
 					for j = 0, rows - 2 do

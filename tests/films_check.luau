@@ -31,7 +31,7 @@ end
 -- what must be empty when: { from, to } -> pools (by shape) that may show then
 local RULES = {
 	sixwings = { module = "SixWings", length = 18.5, clear = { { 0, 4.1 }, { 15.75, 18.5 } }, land = { dune = 1, spear = 1, rock1 = 1, rock2 = 1, trunk = 1, limb = 1, column = 1, cone = 1, coneLava = 1, tuft = 1, tongue = 1, far_sand = 1, far_water = 1, far_ice = 1, far_fire = 1, far_leaf = 1, far_stone = 1 } },
-	volcano = { module = "Volcano", length = 15.5, clear = { { 0, 1.9 } }, land = {} },
+	volcano = { module = "Volcano", length = 15.5, clear = { { 0, 1.9 } }, dry = 1.2, land = { mountHi1 = 1, mountHi2 = 1, mountHi3 = 1, mountMid1 = 1, mountMid2 = 1, mountMid3 = 1, mountLo1 = 1, mountLo2 = 1, mountLo3 = 1, crag1 = 1, crag2 = 1, crag3 = 1, lavaLump = 1, coldLump = 1, crust = 1, jet1 = 1, jet2 = 1, strand = 1, bubble = 1, crack1 = 1, crack2 = 1, hoop = 1, flame = 1 } },
 }
 
 -- ═════ THE SUMS ═════
@@ -84,6 +84,7 @@ local function sums(name: string, rule: any)
 		local step = 1 / (if tier == "high" then 20 else 12)
 		local last = ""
 		local tops: { [string]: number } = {}
+		local out2, lowest = {}, 1e9 -- (moments at which the Hunter is not in the picture)
 		for i = 0, math.floor(film.length / step) do
 			local t = math.min(film.length - 0.001, i * step)
 			local c0 = os.clock()
@@ -125,6 +126,21 @@ local function sums(name: string, rule: any)
 				tops[p.def.mesh or p.def.shape] = math.max(tops[p.def.mesh or p.def.shape] or 0, mine)
 			end
 			most = math.max(most, n)
+			do -- the Hunter is in the picture, on a wide screen, from the head to the middle of the legs
+				local lens = math.tan(math.rad(kit.fov) / 2)
+				lowest = math.min(lowest, kit.camera.Position.Y)
+				for _, q in { { "head", 0.6 }, { "torso", 0 }, { "torso", -1.8 } } do
+					local p = kit.camera:PointToObjectSpace((kit.limbs[q[1]] * CF.new(0, q[2], 0)).Position)
+					local x, y = p.X / (-p.Z * lens * 16 / 9), p.Y / (-p.Z * lens)
+					if p.Z >= 0 or math.abs(x) > 0.95 or math.abs(y) > 0.98 then
+						if #out2 == 0 or t - out2[#out2][2] > step * 1.5 then
+							table.insert(out2, { t, t, y, x })
+						end
+						out2[#out2][2] = t
+						break
+					end
+				end
+			end
 			last = picture()
 			first = first or last
 		end
@@ -141,6 +157,14 @@ local function sums(name: string, rule: any)
 			end
 		end
 		check(lost == 0, name .. " " .. tier .. ": no pool was asked for more than it holds", lost)
+		local gone = {}
+		for _, w in out2 do
+			table.insert(gone, string.format("%.2f to %.2f s (%.2f, %.2f)", w[1], w[2], w[4], w[3]))
+		end
+		check(#gone == 0, name .. " " .. tier .. ": the Hunter is in the picture all the time", table.concat(gone, ", "))
+		if rule.dry then
+			check(lowest > rule.dry, name .. " " .. tier .. ": the camera stays above the water", lowest)
+		end
 		check(huge == nil, name .. " " .. tier .. ": no piece is longer than 2,048 studs", huge)
 		print(string.format("        most at once: %d pieces; the slowest step %.0f ms at %.2f s", most, slowest * 1000, when))
 	end

@@ -773,7 +773,7 @@ end
 -- ══ THE LANDS, FAR OUT ═════════════════════════════════════════════════════
 -- a sixth of a circle from NEAR to FAR studs, its middle on +Z, with the land's own skyline. In four pieces
 -- (left and right, near and far): Roblox draws nothing longer than 2,048 studs
-Shapes.NEAR, Shapes.FAR = 470, 3300
+Shapes.NEAR, Shapes.FAR = 470, 3140
 local SKY: { [string]: any } = {
 	sand = { h = function(a, r)
 		local w = sin(r * 0.011 + 3 * sin(a * 7)) 

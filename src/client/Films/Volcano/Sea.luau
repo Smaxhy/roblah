@@ -51,9 +51,9 @@ function Sea.new(X: any)
 		stones[i] = { cf = CF(0.3 + sin(a) * r * 1.12, -0.5 - 0.5 * h(i, 3), 1.6 + cos(a) * r * 0.86) * CFrame.Angles(i, i * 2, i * 3), s = 1.6 + 2 * h(i, 4) }
 	end
 
-	local foam = X.pile({ mesh = "foam", n = 330, mat = "SmoothPlastic", cast = false })
+	local foam = X.pile({ mesh = "foam", n = 540, mat = "SmoothPlastic", cast = false })
 	X.foam = foam
-	local steam = X.pile({ mesh = "billow2", n = 620, mat = "SmoothPlastic", cast = false })
+	local steam = X.pile({ mesh = "billow2", n = 860, mat = "SmoothPlastic", cast = false })
 	X.steam = steam
 	local puff = X.pile({ mesh = "billow1", n = 200, mat = "SmoothPlastic", cast = false })
 	X.puff = puff
@@ -169,7 +169,7 @@ function Sea.new(X: any)
 			if l.main and b < #soft then
 				b += 1
 				local e = p + l.d * l.len * s
-				local k = min(1, 0.3 * bright + 0.5 * hot + 0.08 * beat) * (1 - gone)
+				local k = min(1, 0.12 * bright + 0.22 * hot + 0.04 * beat) * (1 - gone)
 				soft[b]:set(V(p.X, 0.35, p.Z), V(e.X, 0.35, e.Z), V(l.d.X, 0, l.d.Z) * l.len * 0.33, V(l.d.X, 0, l.d.Z) * l.len * 0.33, l.w * 3.6 * (0.6 + bright), l.w * 3.6 * (0.6 + bright), F.mix(AMBER, HEAT[2], 0.4 * hot + 0.25 * bright), 1 - 0.75 * k)
 			end
 		end
@@ -256,7 +256,7 @@ function Sea.new(X: any)
 			table.insert(domeAt, { a = a, s = sin(a), c = cos(a), r = r, id = i * 40 + j })
 			table.insert(dome.v, V(0, 0, 0))
 			local streak = 0.88 + 0.2 * noise(a * 6, r * 5, 3) + 0.1 * hs(i, j)
-			table.insert(dome.c, F.times(F.ramp({ rgb(255, 214, 120), rgb(255, 150, 40), rgb(255, 110, 20), rgb(226, 104, 34), rgb(120, 130, 96) }, r ^ 1.2), streak))
+			table.insert(dome.c, F.times(F.ramp({ rgb(255, 226, 140), rgb(255, 172, 58), rgb(250, 122, 26), rgb(226, 98, 22), rgb(214, 94, 24) }, r ^ 1.2), streak))
 		end
 	end
 	local function grid(m: any, nu: number, nv: number)
@@ -326,7 +326,9 @@ function Sea.new(X: any)
 			local tip = j.v * a - G * 0.5 * a * a
 			local top = j.v * j.v / (2 * G)
 			local apex = j.v / G
-			local clear = clamp((a - apex * 1.15) / (apex * 0.75), 0, 1)
+			-- (what stands before the mountain comes down first, or nobody would see it rise)
+			local front = cos(j.a) > -0.25
+			local clear = if front then clamp((a - 0.42) / 0.5, 0, 1) else clamp((a - apex * 0.95) / (apex * 0.7), 0, 1)
 			if clear >= 1 then
 				continue
 			end
@@ -337,7 +339,18 @@ function Sea.new(X: any)
 			local base = C + out * (j.r + 24 * a) + V(0, -8, 0)
 			local cf = CF(base) * CFrame.fromMatrix(V(0, 0, 0), out:Cross(V(0, 1, 0)) * -1, V(0, 1, 0)) * CFrame.Angles(lean, 0, 0) * CFrame.Angles(0, j.id * 1.7, 0)
 			local c = F.mix(F.mix(rgb(178, 222, 232), WHITE, 0.35 + 0.3 * h(j.id, 3)), rgb(255, 176, 90), glow * 0.8)
-			;(if j.id % 2 == 0 then jet else jet2).add(cf, V(w, high, w), c, 0.06 + 0.94 * clear ^ 1.4)
+			;(if j.id % 2 == 0 then jet else jet2).add(cf, V(w * 0.85, high, w * 0.85), c, clamp(0.1 + 0.95 * clear + 0.7 * F.span(0.25, 0.8, a), 0, 1))
+			-- the body of it: white water, lump over lump, wide at the foot, torn at the top
+			local lumps = if j.k <= 2 then (if low then 5 else 13) else (if low then 3 else 6)
+			for q = 1, lumps do
+				local f = (q - 0.6) / lumps
+				local z = w * (0.42 - 0.13 * f) * (0.65 + 0.65 * h(j.id * 3, q))
+				local y = high * f * 0.95
+				local p = base + out * (y * lean) + V(hs(j.id * 5, q) * w * 0.2, y, hs(j.id * 5, q + 19) * w * 0.2)
+				if y > z * 0.2 then
+					steam.add(CF(p) * CFrame.Angles(0.3 * hs(q, j.id), a * 1.6 * (if q % 2 == 0 then 1 else -1) + q * 2 + j.id, 0.3 * hs(j.id, q)), V(z, z * clamp(high / lumps / z * 1.5, 0.85, 1.35), z), F.mix(F.mix(rgb(206, 232, 240), WHITE, 0.25 + 0.75 * f), rgb(255, 168, 84), glow * (1 - f) * 0.9), clamp(clear ^ 1.3, 0, 1))
+				end
+			end
 			-- the crown comes apart in spray
 			for q = 1, if low then 2 else 5 do
 				local b = max(0, a - 0.07 * q)
@@ -345,7 +358,7 @@ function Sea.new(X: any)
 				local side = V(hs(j.id, q), 0, hs(j.id, q + 9)) * w * 0.4 * (0.6 + a)
 				local p = base + out * (y * lean) + V(0, y * 0.97, 0) + side
 				local s = (22 + 46 * E.out(a / 1.6)) * (0.6 + 0.7 * h(j.id, q + 20)) * (j.w / 120)
-				steam.add(CF(p) * CFrame.Angles(a * 1.4 + q, j.id, a), V(s * 1.1, s, s), F.mix(WHITE, rgb(255, 190, 120), glow * 0.7), clamp(0.12 + 0.88 * (a / (apex * 1.75)) ^ 2.2, 0, 1))
+				steam.add(CF(p) * CFrame.Angles(a * 1.4 + q, j.id, a), V(s * 1.1, s, s), F.mix(WHITE, rgb(255, 190, 120), glow * 0.7), clamp(0.12 + 0.88 * (a / (apex * 1.75)) ^ 2.2 + clear, 0, 1))
 			end
 		end
 		for i = 1, many(230) do
@@ -363,7 +376,7 @@ function Sea.new(X: any)
 			if p.Y < 0 then
 				continue
 			end
-			local s = 4 + 7 * h(i, 5)
+			local s = 3 + 6 * h(i, 5)
 			drops.add(F.along(p, p - at(a - 0.02), V(0.2, 0.1, 1)), V(s, s * 2.1, s), WHITE, 0.15)
 		end
 		-- white water where it was torn open
@@ -389,10 +402,10 @@ function Sea.new(X: any)
 			local n = min(#PROFILE - 2, floor(x))
 			local k = E.io(x - n)
 			local p, q = PROFILE[n + 1], PROFILE[n + 2]
-			table.insert(wallAt, { a = a, s = sin(a), c = cos(a), x = F.lerp(p[1], q[1], k), y = F.lerp(p[2], q[2], k), id = i })
+			table.insert(wallAt, { a = a, s = sin(a), c = cos(a), x = F.lerp(p[1], q[1], k), y = F.lerp(p[2], q[2], k), id = i, fall = 1 - E.io((abs(u) - 0.72) / 0.28) })
 			table.insert(wall.v, V(0, 0, 0))
 			local c = F.ramp({ rgb(14, 70, 104), rgb(18, 92, 122), rgb(34, 134, 154), rgb(120, 206, 212), rgb(250, 255, 255), rgb(236, 252, 255), rgb(70, 178, 190), rgb(22, 112, 138), rgb(10, 62, 92) }, j / WV)
-			table.insert(wall.c, F.times(c, 0.86 + 0.24 * noise(i * 0.9, j * 0.3, 4) + 0.12 * h(i, 3)))
+			table.insert(wall.c, F.mix(F.times(c, 0.86 + 0.24 * noise(i * 0.9, j * 0.3, 4) + 0.12 * h(i, 3)), rgb(232, 250, 252), 0.75 * E.io((0.5 + noise(i * 1.7, j * 0.23, 8) - 0.52) / 0.2) * (if j > WV * 0.45 then 1 else 0.4)))
 		end
 	end
 	grid(wall, WU, WV)
@@ -421,7 +434,7 @@ function Sea.new(X: any)
 			local r = R + q.x * thick
 			local x, z = q.s * r, q.c * r
 			local open, lip = gap(x, C.Z + z)
-			local y = up * q.y * (1 + 0.16 * noise(q.a * 9, t * 0.8, 1) + 0.09 * noise(q.a * 34, t * 1.6, 5))
+			local y = up * q.y * q.fall * (1 + 0.42 * noise(q.a * 6, t * 0.7, 1) + 0.26 * noise(q.a * 23, t * 1.6, 5))
 			wpts[i] = V(x, (y + up * 0.3 * lip * q.y) * open - 1.4 * (1 - open) - 0.3, z)
 		end
 		roller:set(CF(C), wpts, F.mix(rgb(255, 255, 255), rgb(150, 176, 206), X.storm * 0.6), 0.03 + 0.6 * F.span(7.6, 7.95, t))
@@ -436,11 +449,15 @@ function Sea.new(X: any)
 			local open = gap(p.X, p.Z)
 			local s = (7 + 13 * h(i, 3)) * (up / 40) * (0.6 + back)
 			if open > 0.6 then
-				puff.add(CF(p + V(0, up * (1.0 - 0.55 * back) + 3 * sin(t * 9 + i), 0)) * CFrame.Angles(t * 2 + i, i, t), V(s * 1.5, s, s), F.mix(WHITE, rgb(176, 196, 222), X.storm * 0.5), 0.12 + 0.5 * back)
+				puff.add(CF(p + V(0, up * (1.0 - 0.55 * back) + 3 * sin(t * 9 + i), 0)) * CFrame.Angles(t * 2 + i, i, t), V(s * 1.5, s, s) * (0.4 + 0.6 * (1 - E.io((abs(u) - 0.7) / 0.3))), F.mix(WHITE, rgb(196, 212, 232), X.storm * 0.5), 0.05 + 0.5 * back)
 			end
 			local s2 = 20 + 26 * h(i, 5)
 			local w = R - 30 - 130 * h(i, 6)
-			foam.add(CF(C + V(sin(a) * w, 0.45, cos(a) * w)) * CFrame.Angles(0, i, 0), V(s2 * 1.6, 1, s2), F.mix(WHITE, rgb(170, 192, 214), X.storm * 0.5), 0.3 + 0.5 * h(i, 6))
+			-- (small and thin where the camera is near)
+			local f = C + V(sin(a) * w, 0.45, cos(a) * w)
+			local near2 = 1 - E.io((V(f.X, 0, f.Z).Magnitude - 34) / 90)
+			s2 *= 1 - 0.8 * near2
+			foam.add(CF(f) * CFrame.Angles(0, i, 0), V(s2 * 1.6, 1, s2), F.mix(WHITE, rgb(170, 192, 214), X.storm * 0.5), min(0.94, 0.3 + 0.5 * h(i, 6) + 0.3 * near2))
 		end
 		-- where it breaks on the rock: two walls of spray, one at each side
 		local b = t - 6.78
@@ -539,19 +556,46 @@ function Sea.new(X: any)
 	end
 
 	-- ═════ A SPLASH ═════ anything heavy that falls into the sea (hot: it burns, and the water boils away)
+	local mist = kit:emitter({ tex = "smoke", colors = { rgb(255, 214, 176), rgb(232, 236, 244), rgb(206, 214, 230) }, size = { { 0, 9 }, { 0.4, 30 }, { 1, 46 } }, clear = { { 0, 0.35 }, { 0.4, 0.62 }, { 1, 1 } }, life = { 0.8, 1.5 }, speed = { 16, 62 }, spread = { 24, 24 }, spin = { -50, 50 }, drag = 1.4, box = V(8, 1, 8) })
+	mist.rate = 0
+	local burstAt = {}
 	function X.splash(p: Vector3, a: number, s: number, hot: number, id: number)
 		if a < 0 or a > 2.1 then
 			return
 		end
-		local up = s * 3.4 * sin(pi * min(1, (a + 0.06) / 1.35)) ^ 0.75
+		local up = s * 3.6 * sin(pi * min(1, (a + 0.06) / 1.35)) ^ 0.75
+		local near2 = p.Magnitude < 90
+		if a < 0.12 and X.t > (burstAt[id] or -1) + 1 then
+			burstAt[id] = X.t
+			mist.def.box = V(s * 0.8, 1, s * 0.8)
+			mist.at = CF(p + V(0, 2, 0))
+			mist:burst(if low then 4 elseif near2 then 9 else 14)
+		end
 		if a < 1.29 then
-			local c = F.mix(F.mix(rgb(190, 226, 236), rgb(150, 172, 204), X.storm * 0.5), rgb(255, 170, 90), hot * 0.75 * F.hit(a, 0.35))
-			local w = s * (0.8 + 0.9 * E.out(a / 0.9))
-			local clear = 0.06 + 0.9 * E.into(F.span(0.7, 1.29, a))
-			;(if id % 2 == 0 then jet else jet2).add(CF(p + V(0, -1, 0)) * CFrame.Angles(0, id, 0), V(w, up, w), c, clear)
-			for i = 1, if low then 2 else 5 do
-				local w2 = i / 5 * 2 * pi + id
-				jet.add(CF(p + V(sin(w2) * s * 0.3, -1, cos(w2) * s * 0.3)) * CFrame.Angles(0, w2, 0) * CFrame.Angles(0.5 + 0.25 * a, 0, 0), V(w * 0.5, up * (0.42 + 0.2 * h(id, i)), w * 0.5), c, clear)
+			local c = F.mix(F.mix(rgb(206, 234, 242), rgb(170, 190, 216), X.storm * 0.5), rgb(255, 170, 90), hot * 0.75 * F.hit(a, 0.35))
+			-- fingers of water at first, then only the white column
+			local thin = E.io(F.span(0.18, 0.62, a))
+			if thin < 1 then
+				local w = s * (0.75 + 0.8 * E.out(a / 0.9))
+				;(if id % 2 == 0 then jet else jet2).add(CF(p + V(0, -1, 0)) * CFrame.Angles(0, id, 0), V(w, up * 0.9, w), c, 0.08 + 0.92 * thin)
+			end
+			local n = if low then 3 else 6
+			for i = 1, n do
+				local f = (i - 0.5) / n
+				local z = s * (0.66 - 0.36 * f) * (0.75 + 0.5 * h(id, i + 60)) * (0.8 + 0.7 * E.out(a / 0.9))
+				if up * f > z * 0.15 then
+					steam.add(CF(p + V(0.14 * s * hs(id, i + 50), up * f * 0.95, 0.14 * s * hs(id, i + 54))) * CFrame.Angles(0.3 * hs(id, i + 2), a * 3 + i * 2 + id, 0.3 * hs(id, i)), V(z, clamp(up / n * 1.6, z * 0.9, z * 1.5), z), F.mix(F.mix(F.mix(rgb(196, 226, 236), WHITE, f), rgb(178, 192, 216), X.storm * 0.35), rgb(255, 160, 80), hot * 0.8 * F.hit(a, 0.4)), clamp(E.into(F.span(0.55, 1.29, a)), 0, 1))
+				end
+			end
+			-- drops thrown out of it in arcs
+			for i = 1, if low then 3 else 9 do
+				local w2 = i / 9 * 2 * pi + id
+				local v, o = s * (2.6 + 2.4 * h(id, i + 70)), s * (0.5 + 0.9 * h(id, i + 80))
+				local y = v * a - s * 3.6 * a * a
+				if y > 0 then
+					local z = s * 0.075 * (0.6 + 0.8 * h(id, i + 90))
+					drops.add(CF(p + V(sin(w2) * o * a, y, cos(w2) * o * a)), V(z, z * 1.7, z), WHITE, 0.1)
+				end
 			end
 		end
 		for i = 1, if low then 3 else 7 do
@@ -562,7 +606,7 @@ function Sea.new(X: any)
 			steam.add(CF(p + V(sin(w2) * s * 0.7 * E.out(a), y, cos(w2) * s * 0.7 * E.out(a))) * CFrame.Angles(a + i, id, a * 0.7), V(size * 1.15, size, size), F.mix(F.mix(WHITE, rgb(178, 192, 216), X.storm * 0.45), rgb(255, 150, 70), hot * 0.7 * F.hit(a, 0.4)), clamp(0.12 + 0.88 * (a / 2.1) ^ 1.7, 0, 1))
 		end
 		for i = 1, if low then 2 else 4 do
-			local size = s * (0.9 + 2.0 * E.out(a / 1.2)) * (0.7 + 0.4 * h(id, i + 33))
+			local size = s * (0.9 + 2.0 * E.out(a / 1.2)) * (0.7 + 0.4 * h(id, i + 33)) * (if near2 then 0.55 else 1)
 			local w2 = i * 1.6 + id
 			foam.add(CF(p + V(sin(w2) * size * 0.4, 0.4, cos(w2) * size * 0.4)) * CFrame.Angles(0, i + id, 0), V(size, 1, size), WHITE, clamp(0.1 + a / 2.2, 0, 1))
 		end
@@ -593,7 +637,7 @@ function Sea.new(X: any)
 		end
 		glint.at = CF(-14, 0.35, -48)
 		glint.rate = 90 * min(1, calm) * (1 - 0.9 * X.still)
-		local c = F.mix(F.mix(rgb(56, 146, 178), rgb(30, 58, 92), X.storm), rgb(196, 112, 50), X.amber * 0.6)
+		local c = F.mix(F.mix(rgb(56, 146, 178), rgb(30, 58, 92), X.storm), rgb(196, 96, 34), X.amber * 0.5)
 		if X.farC == nil or abs(c.R - X.farC.R) + abs(c.B - X.farC.B) > 0.01 then
 			X.farC = c
 			for i, cf in farAt do
