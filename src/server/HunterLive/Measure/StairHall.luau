@@ -11,7 +11,7 @@ return function(K)
 	pale = pale or function(c: Color3, k: number): Color3
 		return c:Lerp(Color3.new(1, 1, 1), k)
 	end
-	local STONE, WORN, BRASS, OLD = rgb(214, 212, 206), rgb(172, 172, 176), rgb(196, 152, 78), rgb(122, 94, 54)
+	local STONE, WORN, BRASS, OLD = rgb(178, 178, 184), rgb(140, 144, 156), rgb(196, 152, 78), rgb(122, 94, 54)
 	local NIGHT, DEEP, STAR, CLOUD, LIGHT = rgb(40, 50, 86), rgb(24, 30, 58), rgb(236, 240, 255), rgb(150, 162, 200), rgb(255, 234, 196)
 	local UPRIGHT = CFrame.Angles(0, 0, math.rad(90))
 
@@ -74,13 +74,13 @@ return function(K)
 		story = true, noShift = true,
 		title = "The Stair",
 		names = { halls = { "The Flight" }, boss = "The Landing", ["break"] = "The Top Step" },
-		floor = { STONE, M.Marble },
+		floor = { rgb(112, 118, 138), M.Marble }, -- (moonlit: white stone under these lamps burns)
 		wall = { NIGHT, M.SmoothPlastic },
 		roof = { DEEP, M.SmoothPlastic },
 		trim = { BRASS, M.Metal },
 		bands = { { 1.4, 1.2, WORN, M.Marble } },
 		light = LIGHT,
-		bright = 1.8, bossBright = 3.2,
+		bright = 1.8, bossBright = 2.95,
 		door = "slab", doorColor = STONE, doorMaterial = M.Marble,
 		arch = "arch_stone",
 		hazard = { id = "ruled", name = "A crossed-out step", shape = "line", status = "stun", color = rgb(236, 240, 255) },

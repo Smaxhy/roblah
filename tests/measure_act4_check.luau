@@ -1,22 +1,23 @@
 --[[
 	THE CLIMB, PLAYED (Games/BitLeveling/MeasureClimb, server/HunterLive/Measure): the floors of act 4 of the
 	Monarchs against the Measure, on the live server.
-	  1. the floors: five Gates, each opened as its story opens it (no card and no button yet: LIVE is false),
-	     and nobody is sent up by anything else
-	  2. each floor is walked: its flight, and whoever stands on the landing
+	  1. who gets it: whoever has done act 3 and has a crown; never before
+	  2. alone, from the card to the top: each floor from the Hunter record, its flight, whoever stands on the
+	     landing, the camp half way, the title, and what is at the top
 	  3. what is asked there works, is marked first, and ends nobody who stands in it:
 	       the Weigher, Risen    half the floor turned over: what hits you there comes off its bar
 	       the Auditor, Risen    only the last blow of a string counts
 	       Long and Short        apart they can be hurt, together they can't; one bar; the calls
 	       the Empty Crown       only in the lamp's light; your Ultimate dropped after three blows; the warm light
 	       the Gatewright        stone in front; a Gate brings you out behind it; one under you; the floor goes
-	  4. an ordinary fight of S-rank blows takes as long as it should
-	Run: lune run tests/measure_act4_check          (floor=1 … floor=5; more than one: floor=3 floor=4)
+	  4. again, with a friend who has no crown and carries the lamp; the mod menu's row
+	Run: lune run tests/measure_act4_check          (floor=1 to floor=5: only those; part=climb | two | menu)
 ]]
 local process = require("@lune/process")
 local Rig = require("./work_rig")
-local only: any = nil
+local only: any, part: string? = nil, nil
 for _, a in process.args do
+	part = string.match(a, "^part=(.+)$") or part
 	local n = string.match(a, "^floor=(%d)$")
 	if n then
 		only = only or {}
@@ -24,7 +25,7 @@ for _, a in process.args do
 	end
 end
 Rig.run("measure_act4_check", { maxSeconds = 60000, hunters = { { "Kai", 741, 6, "fighter" }, { "Mira", 742, 6, "mage" } } }, function(t)
-	local check, S = t.check, t.S
+	local check, S, sim = t.check, t.S, t.sim
 	local V = t.Vector3
 	local HL = S.HunterLive
 	local D = HL.dungeons
@@ -87,28 +88,73 @@ Rig.run("measure_act4_check", { maxSeconds = 60000, hunters = { { "Kai", 741, 6,
 		end
 		return out
 	end
-	for _, w in t.who do
-		w.life.flags.tm_weighed, w.life.flags.td_paid, w.life.flags.upgraded_3 = true, true, true
-	end
-	print("1. the floors")
-	check(#Climb.FLOORS == 5 and Climb.LIVE == false, "five of them, and nobody is sent up yet", tostring(Climb.LIVE))
-	check(Climb.crowned(kai.life) and not Climb.crowned({ flags = {} }), "a crown is the third upgrade of a class, or a Monarch's")
-	check(Climb.won({ flags = { tc_floor_1 = true, tc_floor_3 = true } }) == 1, "the floors are won one after another")
-
-	-- into floor n's boss room, past its flight
-	local function up(n: number, w: any): any
-		local floor = Climb.FLOORS[n]
+	local function clear(w: any)
 		D.leave(w.p)
 		t.wait(6)
 		local l = w.life
 		l.battle, l.battleWith, l.battleDone, l.pending, l.run, l.queue = nil, nil, nil, nil, nil, {}
+	end
+	-- (what the year brings them)
+	local function dealt(w: any): { [string]: boolean }
+		local out = {}
+		w.life.scheduled = {}
+		S.Content.story.year(sim, w.life, sim.newReport())
+		for _, x in w.life.scheduled do
+			out[x.event] = true
+		end
+		w.life.scheduled = {}
+		return out
+	end
+	print("1. who gets it")
+	do
+		check(#Climb.FLOORS == 5, "five floors")
+		if not Climb.LIVE then
+			print("  (the act is still off: played here all the same)")
+			Climb.LIVE = true
+		end
+		local f = kai.life.flags
+		f.tm_told, f.tm_weighed, f.td_called, f.td_paid = true, true, true, true
+		f["tk_with_" .. Arc.kings.FIRST] = true
+		kai.life.history.tm_date, kai.life.history.td_page = kai.life.age - 3, kai.life.age - 2
+		f.upgraded_3 = true
+		check(not dealt(kai).tc_go_1, "nobody who hasn't done act 3")
+		f.tk_trust, f.tk_plumbed, f.upgraded_3 = true, true, nil
+		kai.life.history["tk_piece_" .. Arc.kings.FIRST] = kai.life.age - 1
+		check(not dealt(kai).tc_go_1, "nobody without a crown")
+		local r = kai.call("hwMeasure", { act = 4 })
+		check(r and r.ok == false and kai.life.pending == nil, "and the button says no", r and r.error)
+		f.upgraded_3 = true
+		check(dealt(kai).tc_go_1 == true, "with one, the year after act 3 brings the stair")
+		kai.life.history["tk_piece_" .. Arc.kings.FIRST] = kai.life.age
+		check(not dealt(kai).tc_go_1, "though not in the same year")
+		kai.life.history["tk_piece_" .. Arc.kings.FIRST] = kai.life.age - 1
+		local v = HL.upgrades.view(kai.session)
+		check(v.measure and v.measure.climb and v.measure.climb.at == "floor", "it stands on the Hunter record", v.measure and v.measure.climb and v.measure.climb.button)
+		check(Climb.card({ flags = { tc_floor_1 = true } }, 3) == "tc_go_2" and Climb.card({ flags = { tc_floor_1 = true } }, 1) == "tc_again_1", "and only what is won can be climbed again")
+		check(Climb.won({ flags = { tc_floor_1 = true, tc_floor_3 = true } }) == 1, "the floors are won one after another")
+	end
+
+	-- into floor n's boss room, past its flight
+	local function up(n: number, w: any): any
+		local floor = Climb.FLOORS[n]
+		clear(w)
 		t.walk(w)
-		local r = HL.upgrades.measure.open(w.p, w.session, "tc_go_" .. n)
+		local r = w.call("hwMeasure", { act = 4 })
+		check(r and r.ok and w.life.pending == "tc_go_" .. n, "the button opens its card", r and r.error or w.life.pending)
 		w.call("choose", { index = 1 })
 		t.wait(1)
 		local inst = D.of(w.p)
-		check(r.ok and inst ~= nil and inst.story == floor.id, string.format("floor %d opens: %s", n, floor.name), r.error)
+		check(inst ~= nil and inst.story == floor.id, string.format("floor %d opens: %s", n, floor.name), w.life.pending)
 		return inst
+	end
+	local function camp(w: any)
+		clear(w)
+		t.walk(w)
+		local r = w.call("hwMeasure", { act = 4 })
+		check(r and r.ok and w.life.pending == "tc_camp", "half way there's a camp", w.life.pending)
+		w.call("choose", { index = 1 })
+		t.wait(0.5)
+		check(Climb.pick(w.life) == "tc_oil", "one job done there, and it is kept", Climb.pick(w.life))
 	end
 	local function flight(n: number, w: any, inst: any)
 		local room = inst.rooms[1]
@@ -469,19 +515,114 @@ Rig.run("measure_act4_check", { maxSeconds = 60000, hunters = { { "Kai", 741, 6,
 		finish(w, inst, boss, "the Gatewright")
 	end
 
-	for n = 1, 5 do
-		if only and not only[n] then
-			continue
-		end
-		print(string.format("floor %d", n))
-		local w = if n % 2 == 1 then kai else mira
-		local inst = up(n, w)
-		if inst then
-			flight(n, w, inst)
-			local boss = meet(w, inst)
-			if boss then
-				FIGHT[n](w, inst, inst.rooms[2], boss)
+	if part == nil or part == "climb" then
+		print("2. alone, to the top")
+		for n = 1, 5 do
+			if only and not only[n] then
+				kai.life.flags["tc_floor_" .. n] = true
+				kai.life.flags.tc_oil = if n >= 2 then true else nil
+				continue
+			end
+			print(string.format("floor %d", n))
+			if n == 3 and not Climb.pick(kai.life) then
+				camp(kai)
+			end
+			local inst = up(n, kai)
+			if inst then
+				check(inst.theme == "stairhall" and #inst.rooms == 2, "one flight of the stair, and a landing", inst.theme)
+				flight(n, kai, inst)
+				local boss = meet(kai, inst)
+				if boss then
+					FIGHT[n](kai, inst, inst.rooms[2], boss)
+					check(kai.life.flags["tc_floor_" .. n] == true, "and it is theirs")
+				end
 			end
 		end
+		if not only then
+			check(Climb.won(kai.life) == 5 and kai.life.flags.title_first_up == true, "all five, and a title", Climb.won(kai.life))
+			clear(kai)
+			check(dealt(kai).tc_top == true, "and there is something at the top")
+			local v = HL.upgrades.view(kai.session)
+			check(v.measure.climb.at == "again" and string.find(v.measure.climb.text, "floor 5 in ") ~= nil, "the best times stand on the Hunter record", v.measure.climb.text)
+		end
+	end
+	if (part == nil or part == "two") and not only then
+		print("3. again, with a friend who has no crown")
+		for n = 1, 5 do
+			kai.life.flags["tc_floor_" .. n] = true
+		end
+		kai.life.flags.tc_oil = true
+		mira.life.flags.licensed = true
+		clear(kai)
+		clear(mira)
+		t.walk(kai)
+		t.walk(mira)
+		kai.call("crewInvite", { userId = mira.p.UserId })
+		mira.call("crewRespond", { userId = kai.p.UserId, accept = true })
+		local r = kai.call("hwMeasure", { act = 4, floor = 4 })
+		check(r and r.ok and kai.life.pending == "tc_again_4", "every floor that is won has a button of its own", kai.life.pending)
+		kai.call("choose", { index = 1 })
+		t.wait(1)
+		local inst = D.of(kai.p)
+		check(inst ~= nil and inst.story == "measure_4_4r", "the Empty Crown again, harder", inst and inst.story)
+		if inst then
+			local j = mira.call("battleJoin", { host = kai.p.UserId, carried = true })
+			check(j and j.ok and j.dungeon, "Mira goes up after them", j and j.error)
+			t.wait(1)
+			t.put(mira.p, inst.rooms[1].layout.center + V.new(6, 3, 0))
+			flight(4, kai, inst)
+			local boss = meet(kai, inst)
+			if boss then
+				local room, g = inst.rooms[2], boss.empty
+				t.put(kai.p, V.new(g.lampAt.X + 3, room.layout.floorY + 3, g.lampAt.Z))
+				t.put(mira.p, V.new(g.lampAt.X - 5, room.layout.floorY + 3, g.lampAt.Z))
+				g.carrier, g.noTake = nil, 0
+				waitFor(3, function()
+					return g.carrier
+				end)
+				check(g.carrier == mira.p, "whoever has no crown carries the lamp", g.carrier and g.carrier.Name)
+				toHealth(boss, 0.12)
+				live(kai, inst, 60, function()
+					heal(mira)
+					if g.warm then
+						t.put(kai.p, g.warm + V.new(2, 3, 0))
+						t.put(mira.p, g.warm + V.new(-2, 3, 0))
+					end
+					strike(boss.m, boss.maxHp * 0.03, kai.life, "a")
+					return if g.seen10 then "stop" else nil
+				end)
+				check((g.right or 0) >= 4, "both of them stand in the warm light", string.format("%s right, %s wrong", tostring(g.right), tostring(g.missed)))
+				finish(kai, inst, boss, "the Crown")
+				check(mira.life.flags.tc_floor_4 == nil and mira.life.flags.tc_best_4 ~= nil, "Mira has the time, and not the floor", mira.life.flags.tc_best_4)
+			end
+		end
+		clear(mira)
+		clear(kai)
+	end
+	if (part == nil or part == "menu") and not only then
+		print("4. the mod menu")
+		S.Config.admin = S.Config.admin or {}
+		S.Config.admin.users = S.Config.admin.users or {}
+		table.insert(S.Config.admin.users, kai.p.UserId)
+		t.walk(kai)
+		clear(kai)
+		local function op(to: string, floor: number?): string?
+			t.wait(1.5)
+			local r = kai.call("admin", { op = "measure", act = 4, to = to, floor = floor })
+			return if r and r.ok then nil else tostring(r and r.error)
+		end
+		local err = op("card")
+		check(err == nil and kai.life.pending == "tc_go_1", "THE CARD: the stair", err or kai.life.pending)
+		for n = 1, 5 do
+			err = op("boss", n)
+			local inst = D.of(kai.p)
+			check(err == nil and inst and inst.story == "measure_4_" .. n and inst.at == #inst.rooms, "straight to floor " .. n, err)
+			local boss = inst and meet(kai, inst)
+			check(boss ~= nil and boss.own == Climb.FLOORS[n].own, "and it runs itself there too", boss and boss.own)
+		end
+		err = op("raid", 5)
+		local inst = D.of(kai.p)
+		check(err == nil and inst and inst.story == "measure_4_5r", "AGAIN: the top floor", err)
+		clear(kai)
 	end
 end)
