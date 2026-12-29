@@ -24,6 +24,7 @@ E.list = {
 	shards = { len = 6.55 },
 	fall = { len = 6.70 },
 	balance = { len = 6.95 },
+	ledger = { len = 6.95 },
 	chrysalis = { len = 6.95 },
 	crater = { len = 7.00 },
 	snowdrift = { len = 6.20 },
