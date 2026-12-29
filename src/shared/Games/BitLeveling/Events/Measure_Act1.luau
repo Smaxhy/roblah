@@ -16,7 +16,7 @@ return {
 	{
 		id = "tm_number",
 		title = "The Number Over Your Head",
-		text = "It's ten past seven, and the street is busy. Then it goes quiet. Over every head there's a number, thin and white, like something written with a ruler. The baker is a 9. The dog is a 2. At your own window the people you live with are looking down at you, and theirs are so small. Theirs aren't what they're looking at. Then it's over. It took one second. You saw yours in the glass of the bus stop. It had more digits than anybody's.",
+		text = "Ten past seven, and the busy street goes quiet. Over every head there's a number, thin and white, as if ruled. The baker is a 9. The dog is a 2. At your own window the people you live with look down at you. Their numbers are so small, and they only look at yours. A second, and it's over. You saw it in the bus stop's glass: more digits than anybody's.",
 		art = "street", weight = 0, once = true, special = "story", tags = { "gate" },
 		choices = {
 			{
@@ -39,7 +39,7 @@ return {
 	{
 		id = "tm_centre",
 		title = "The Exam Centre Is Empty",
-		text = "The Hunter exam centre is locked, and there's a light on in it. Warden Seo has the key. 'Nobody's been read here since that morning,' she says. 'The orb won't. It just looks at the door.' You can see it from the street: the big hall, the rank cards on the walls, row over row, and the orb at the far end, awake. All the cards are facing the window. All of them are facing you.",
+		text = "The Hunter exam centre is locked, and there's a light on in it. Warden Seo has the key. 'Nobody's been read here since that morning,' she says. 'The orb won't. It just looks at the door.' You can see the hall from the street: rank cards all over the walls, and the orb at the far end, awake. All the cards are facing the window. All of them are facing you.",
 		art = "hall", weight = 0, special = "story", tags = { "gate" },
 		choices = {
 			go("measure_1", "Go in", "Three halls and what's behind the orb. Your party can come. Fall, and Warden Seo pulls you out.",
@@ -70,7 +70,7 @@ return {
 	{
 		id = "tm_date_quiet",
 		title = "The Last Number",
-		text = "You've got it on a piece of paper: what the Weigher wrote before it went. A day, a month, a year. It's a year from now. You never told anybody at home about that morning. You come in, and the paper's on the kitchen table, and everybody's sitting round it. 'It was in your coat,' they say. 'We saw them too, you know. We saw yours. We've been waiting for you to say.'",
+		text = "You've got it on a piece of paper: what the Weigher wrote before it went. A day, a month, a year. It's a year from now. You never told anybody at home about that morning. Now the paper's on the kitchen table, and everybody's sitting round it. 'It was in your coat,' they say. 'We saw them too, you know. We saw yours. We've been waiting for you to say.'",
 		art = "home", weight = 0, once = true, special = "story",
 		choices = {
 			{

@@ -37,8 +37,9 @@ Weigher.TUNE = {
 	open = 3.2, openPan = 2.4, openLast = 6,
 	mark = 1.5, wrote = 0.6, -- (the reckoning's mark; and that much longer with Warden Seo's list)
 	gap = { 2.5, 2.05, 1.75 }, -- (between his blows, by stage)
-	share = { weights = 0.62, tare = 0.85, rule = 0.8, short = 0.9, cast = 1.05, sweep = 0.55, pan = 0.6 },
-	strike = { 0.75, 1.35 }, -- (the reckoning: barely off, and all in one pan)
+	-- (an S-rank with a good build stands five or six of these with nothing drunk, a well-geared one seven)
+	share = { weights = 1.4, tare = 1.9, rule = 1.8, short = 1.95, cast = 2.3, sweep = 1.25, pan = 1.3 },
+	strike = { 1.6, 3 }, -- (the reckoning: barely off, and all in one pan)
 	most = { blow = 0.32, strike = { 0.3, 0.62 }, drop = 0.26, count = 0.4 }, -- (of anybody's Health)
 	pan = { first = 7, every = 21, mark = 1.35, radius = 8.5, hang = 4.5, blows = 3 },
 	count = { mark = 1.25, step = 1.35, n = 5 },

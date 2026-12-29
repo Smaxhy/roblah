@@ -6200,7 +6200,7 @@ function DungeonBuilder.build(spec: any): any
 			local most = if arenaRoom then B.boss[rank] + B.halls[rank] else B[bk][rank] + (DungeonBuilder.LAYOUT_EXTRA[kindOf] or 0)
 			spare = math.floor(most * 0.86) - (b.count - c0) - (if room.kind == "boss" then 42 elseif room.event then 26 else 6)
 		end
-		if Shift.fits(room, kindOf) and not arenaRoom then
+		if Shift.fits(room, kindOf) and not arenaRoom and not S.noShift then
 			spare -= Shift.PARTS
 		end
 		if room.kind == "boss" then
@@ -6246,7 +6246,7 @@ function DungeonBuilder.build(spec: any): any
 		end
 		local extra = if room.annex then {} else eventDress(b, room)
 		local shift = nil
-		if Shift.fits(room, kindOf) and not arenaRoom then
+		if Shift.fits(room, kindOf) and not arenaRoom and not S.noShift then
 			local t = Types and Types.byId and Types.byId[b.theme]
 			local ok, list = pcall(Shift.build, b, room, S, { dist = boxDist, natural = NATURAL[S.wall[2]] == true, look = t and t.shifts })
 			if ok then

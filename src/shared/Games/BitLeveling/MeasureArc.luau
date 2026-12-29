@@ -20,13 +20,13 @@
 ]]
 local M: any = {}
 
-M.LIVE = false -- (true once all of it is there: the look, the bodies, the scenes)
+M.LIVE = true -- (false: no card, no button, no year of it)
 M.RANK = 5 -- (A)
 M.PLACE = "examhall"
 M.BOSS = "measure_weigher"
 
-local TRIAL = { tier = 2, hp = 1.15, dmg = 1.3, lead = 4.2, line = "Nothing in here is alive. All of it can count, and it has counted you." }
-local RAID = { tier = 2, hp = 1.3, dmg = 1.45, lead = 4.8, line = "It has weighed you before. This time it knows what to bring." }
+local TRIAL = { tier = 2, hp = 1.3, dmg = 1.3, lead = 4.2, line = "Nothing in here is alive. All of it can count, and it has counted you." }
+local RAID = { tier = 2, hp = 1.4, dmg = 1.45, lead = 4.8, line = "It has weighed you before. This time it knows what to bring." }
 
 local STAGES = {
 	{

@@ -339,6 +339,24 @@ function MeasureScenes.centre(P: any, S: any, d: any, api: any): boolean
 	return true
 end
 
+-- the bottom of one of his pans, wherever the beam has it: its own joint says (its pivot is where the pan
+-- hangs from, and the dish is 4.4 of the design's units under that; the beam is 5.1 of them long)
+local function dish(C: any, side: number): (CFrame?, number)
+	local j, b = C:joint(if side > 0 then "PanR" else "PanL"), C:joint("Beam")
+	if not (j and j.Part1 and b) then
+		return nil, C.H / 9.5
+	end
+	local u = (b.C1:Inverse() * j.C0).Position.Magnitude / 5.1
+	return j.Part1.CFrame * j.C1 * F(0, -4.46 * u, 0), u
+end
+
+-- (and where they hang while he is level)
+local function pans(C: any): (Vector3, Vector3)
+	local _, u = dish(C, 1)
+	local up = UP * (3.05 * u)
+	return C.foot + C.side * (5.1 * u) + up, C.foot - C.side * (5.1 * u) + up
+end
+
 -- ══ HE COMES IN ══════════════════════════════════════════════════════════════════════
 function MeasureScenes.stagings(S: any, help: any)
 	local grade, show = help.grade, help.show
@@ -356,8 +374,8 @@ function MeasureScenes.stagings(S: any, help: any)
 		local tipAt = f + C.front * reach
 		C:shot(1.6, tipAt + UP * 1.5 + C.side * 1.6, tipAt + C.front * 1.4 + UP * 2.6 + C.side * 2.2, f + C.front * (H * 0.3) + UP * (H * 0.3), f + UP * (H * 0.42), { ease = "inOut", fov = { 58, 50 }, roll = { 3, 0 } })
 		-- 2. a pan, from the side of it: something is put in
-		local panR, panL = C:p(0, 0.54, 0.335), C:p(0, -0.54, 0.335)
-		C:shot(1.05, panR + C.front * (H * 0.34) + C.side * (H * 0.2) + UP * (H * 0.05), panR + C.front * (H * 0.36) + C.side * (H * 0.18) - UP * (H * 0.04), panR + UP * (H * 0.05), panR - UP * (H * 0.03), { ease = "out", fov = { 50, 46 }, roll = { -3, 1 } })
+		local panR, panL = pans(C)
+		C:shot(1.05, panR + C.front * (H * 0.5) + C.side * (H * 0.3) + UP * (H * 0.2), panR + C.front * (H * 0.47) + C.side * (H * 0.24) + UP * (H * 0.06), panR + UP * (H * 0.12), panR - UP * (H * 0.05), { ease = "out", fov = { 56, 50 }, roll = { -3, 1 } })
 		-- 3. the other one, across him, from below: and it swings back
 		C:shot(1.05, C:out(0.62, -0.3, 0.06), C:out(0.7, -0.2, 0.1), C:p(0, -0.2, 0.5), C:p(0, 0, 0.62), { ease = "smooth", fov = { 66, 60 }, roll = { 6, 0 } })
 		-- 4. and what is between them
@@ -388,7 +406,7 @@ function MeasureScenes.stagings(S: any, help: any)
 		-- the two weights: they come down out of the dark, and they stay in the pans till he moves
 		local weights = {}
 		if Look then
-			for i, q in { { panR, ONE, 0.054, 1 }, { panL, TWO, 0.066, -1 } } do
+			for i, q in { { panR, ONE, 0.088, 1 }, { panL, TWO, 0.1, -1 } } do
 				local w = Look.weight(H * q[3], C.S.folder)
 				w.put(F(q[1] + UP * H), 1)
 				table.insert(weights, { w = w, at = q[1], t = q[2], s = q[4], i = i })
@@ -399,17 +417,16 @@ function MeasureScenes.stagings(S: any, help: any)
 			ink.step(dt)
 			for _, q in weights do
 				local k = clamp01((t - q.t + 0.28) / 0.28)
-				local pan = C:joint(if q.s > 0 then "PanR" else "PanL")
-				-- (in the pan, wherever the pan is)
-				local down = if pan and pan.Part1 then (pan.Part1.CFrame.Position.Y - f.Y) - H * 0.335 else 0
-				down = math.clamp(down, -H * 0.3, H * 0.3)
-				local at = q.at + UP * (H * 0.015 + (if k >= 1 then 0 else H * 0.62 * (1 - k * k)))
-				if k >= 1 then
-					q.rest = q.rest or true
-				end
-				q.w.put(F(at + (if k >= 1 and pan then UP * (down * 0) else V(0, 0, 0))), if k <= 0 then 1 else clamp01((t - 4.35) / 0.12))
+				-- (into the pan, wherever the pan is; and from there on it goes where the pan goes)
+				local pan = dish(C, q.s) or F(q.at + UP * (H * 0.015))
+				local at = if k >= 1 then pan else F(pan.Position + UP * (H * 0.62 * (1 - k * k)))
+				q.w.put(at, if k <= 0 then 1 else clamp01((t - 4.35) / 0.12))
 			end
-			C:lights(if t < ONE then 0.22 else 0.22 + 0.78 * clamp01((t - WAKE) / 0.5))
+			C:lights(if t < ONE then 0.22 else 0.22 + 0.5 * clamp01((t - WAKE) / 0.5))
+			-- (he is paper and brass: his own light goes down as the room's comes up, or his face burns out)
+			if C.key then
+				C.key.Brightness = 1.1 - 0.8 * clamp01((t - WAKE + 0.35) / 0.4)
+			end
 			C:eyes(if t < WAKE then 0 elseif t < WAKE + 0.1 then 1 elseif t < WAKE + 0.2 then 0.1 else 1)
 		end
 		grade(C, { { 0, -0.05, -0.3, 0.18, rgb(228, 230, 244), 0.5 }, { WAKE, -0.05, -0.25, 0.2, rgb(236, 234, 240), 0.5 }, { WAKE + 0.7, 0, -0.02, 0.13, WHITE, 0.2 } })
@@ -441,13 +458,13 @@ function MeasureScenes.phases(W: any, help: any)
 		local H, T = C.H, 1.45
 		local ink = chalk(C)
 		local Look = ink.look
-		local panL = C:p(0, -0.54, 0.335)
+		local _, panL = pans(C)
 		C:pose(0, 0.35, tip(-0.3, { Torso = rx(-8) * ry(10), Head = rx(-14) * ry(34) }), "out")
 		C:pose(0.45, 0.85, tip(-1.5, { Torso = rx(-10) * ry(14) * rz(4), Head = rx(-18) * ry(38), PanL = rz(-52) }), "in")
 		C:pose(0.95, T - 0.05, tip(1.1, { Torso = rx(-6), Head = rx(-4) }), "inOut")
 		C:pose(T, T + 0.12, tip(1.1, { Torso = rx(4), Head = rx(8), ArmL = rx(30) * rz(-64), ArmR = rx(20) * rz(30) }), "out")
 		C:frame(0.62, { what = "face", yaw = -26, up = -0.12, fill = 0.6 }, { what = "face", up = -0.1, fill = 0.75 }, { ease = "smooth", fov = { 44, 40 } })
-		C:shot(T - 0.62, panL + C.front * (H * 0.42) - C.side * (H * 0.22) + UP * (H * 0.02), panL + C.front * (H * 0.46) - C.side * (H * 0.16) - UP * (H * 0.12), panL, panL - UP * (H * 0.12), { ease = "out", fov = { 56, 60 }, roll = { -6, 2 } })
+		C:shot(T - 0.62, panL + C.front * (H * 0.42) - C.side * (H * 0.22) + UP * (H * 0.02), panL + C.front * (H * 0.46) - C.side * (H * 0.16) - UP * (H * 0.12), panL, panL - C.side * (H * 0.2) - UP * (H * 0.27), { ease = "out", fov = { 56, 60 }, roll = { -6, 2 } })
 		C:frame(3 - 0.7 - T, { what = "whole", yaw = 30, up = -0.34, fill = 1.0, off = 0.36 }, { what = "whole", up = -0.28, fill = 0.82, off = 0.42 }, { ease = "outExpo", fov = { 46, 54 } })
 		C:finish(T + 0.1, { plain = true, back = 0.7 })
 		C:pose(2.45, 2.95, tip(0), "inOut")
@@ -471,7 +488,8 @@ function MeasureScenes.phases(W: any, help: any)
 				local s = t - q.t
 				if s > 0 then
 					-- (over the edge, down, once off the floor, and on its side)
-					local p0 = panL - C.side * (H * 0.12) + C.front * q.x
+					q.from = q.from or (dish(C, -1) or F(panL)).Position
+					local p0 = q.from - C.side * (H * 0.12) + C.front * q.x
 					local drop = p0.Y - C.floor
 					local fall = math.sqrt(2 * drop / 160)
 					local y = if s < fall then drop - 80 * s * s else max(0, sin(clamp01((s - fall) / 0.3) * pi) * H * 0.05)

@@ -10,7 +10,7 @@
 	  4. the Weigher: level pans open him, uneven ones strike the heavier half and only that half; nobody hangs in
 	     a pan longer than he may; an empty pan opens him; the last tenth comes once
 	  5. with two, and the raid as often as you like (a star more each time)
-	Run: lune run tests/measure_act1_check          (part=halls | boss | two)
+	Run: lune run tests/measure_act1_check          (part=halls | boss | two | menu)
 ]]
 local process = require("@lune/process")
 local Rig = require("./work_rig")
@@ -436,11 +436,17 @@ Rig.run("measure_act1_check", { maxSeconds = 60000, hunters = { { "Kai", 711, 6,
 		check(not w.p.Character.PrimaryPart.Anchored and w.life.alive, "alive, and free")
 		-- (out from under it)
 		local n = g.empty or 0
-		for _ = 1, 700 do
+		local stood = false
+		for _ = 1, 900 do
 			for _, x in all do
 				heal(x)
 			end
-			t.put(w.p, at(if _ % 16 < 8 then 1 else -1, if _ % 32 < 16 then 40 else 8))
+			-- (stands still, sees the mark, and steps out from under it)
+			local did = boss.m.model:GetAttribute("WeigherDoes")
+			if did ~= "pan" then
+				stood = true
+			end
+			t.put(w.p, at(if did == "pan" and stood then 1 else -1, 26))
 			t.wait(0.1)
 			if (g.empty or 0) > n or g.held then
 				break
@@ -544,17 +550,15 @@ Rig.run("measure_act1_check", { maxSeconds = 60000, hunters = { { "Kai", 711, 6,
 		clear(kai)
 		clear(mira)
 		t.walk(mira)
+		kai.call("crewInvite", { userId = mira.p.UserId })
+		local crew = mira.call("crewRespond", { userId = kai.p.UserId, accept = true })
+		check(crew and crew.ok ~= false, "a crew of two", crew and crew.error)
 		local wins = tonumber(kai.life.flags.tm_wins) or 0
 		local inst = goIn(kai)
 		check(kai.card == "tm_again" and inst and inst.story == "measure_1r", "afterwards the button opens the raid", kai.card)
 		if inst then
-			local ok, why = D.join(mira.p, inst)
-			if not ok then
-				ok = pcall(function()
-					inst.players[mira.p] = "in"
-				end)
-			end
-			local _ = why
+			local r = mira.call("battleJoin", { host = kai.p.UserId, carried = true })
+			check(r and r.ok and r.dungeon, "Mira goes in after them", r and r.error)
 			t.wait(1)
 			for i = 1, 3 do
 				for _ = 1, 100 do
@@ -586,5 +590,68 @@ Rig.run("measure_act1_check", { maxSeconds = 60000, hunters = { { "Kai", 711, 6,
 		clear(kai)
 		local again = goIn(kai)
 		check(again ~= nil, "and it opens again, as often as you like")
+	end
+
+	if only == nil or only == "menu" then
+		print("6. the mod menu, and how hard he hits")
+		S.Config.admin = S.Config.admin or {}
+		S.Config.admin.users = S.Config.admin.users or {}
+		table.insert(S.Config.admin.users, kai.p.UserId)
+		t.walk(kai)
+		clear(kai)
+		local function op(to: string): string?
+			t.wait(1.5)
+			local r = kai.call("admin", { op = "measure", to = to })
+			return if r and r.ok then nil else tostring(r and r.error)
+		end
+		local err = op("card")
+		check(err == nil and kai.life.pending == "tm_number", "THE CARD: the morning is up", err or kai.life.pending)
+		local n0 = #t.h.pushes
+		err = op("halls")
+		local inst = D.of(kai.p)
+		check(err == nil and inst and inst.story == "measure_1" and inst.at == 1, "THE HALLS: you stand in the exam centre", err)
+		local film = 0
+		for i = n0 + 1, #t.h.pushes do
+			local p = t.h.pushes[i].payload
+			if type(p) == "table" and p.fx == "cine" and p.kind == "measureCentre" then
+				film += 1
+			end
+		end
+		check(film == 1, "with its opening, once", film)
+		err = op("boss")
+		inst = D.of(kai.p)
+		check(err == nil and inst and inst.at == #inst.rooms, "THE WEIGHER: straight to him", err)
+		local boss = inst and toBoss(kai, inst)
+		check(boss and boss.own == "weigher" and boss.weigh ~= nil, "and he runs himself there too", boss and boss.own)
+		if boss then
+			-- (stood still under everything he throws, an S-rank's full bar: no one blow is the end, and it isn't a pat)
+			local h, big, took, hits = hum(kai), 0, 0, 0
+			for _ = 1, 700 do
+				heal(kai)
+				local was = h.Health
+				t.wait(0.1)
+				local lost = (was - h.Health) / h.MaxHealth
+				if lost > 0.005 then
+					big, took, hits = math.max(big, lost), took + lost, hits + 1
+				end
+				if inst.done then
+					break
+				end
+			end
+			check(hits >= 6 and big <= TUNE.most.strike[2] + 0.02 and took / hits > 0.1 and kai.life.alive, "no blow is ever a whole bar, and none is a pat", string.format("%d blows, %.0f%% on average, %.0f%% the worst", hits, took / math.max(1, hits) * 100, big * 100))
+			print(string.format("        %d blows in 70 s, %.0f%% of an S-rank's bar on average, %.0f%% the worst", hits, took / math.max(1, hits) * 100, big * 100))
+			local own = 0
+			for i = n0 + 1, #t.h.pushes do
+				local p = t.h.pushes[i].payload
+				if type(p) == "table" and p.fx == "telegraph" and p.own == "weigher" then
+					own += 1
+				end
+			end
+			check(own >= hits, "his marks are drawn his way", own)
+		end
+		err = op("raid")
+		inst = D.of(kai.p)
+		check(err == nil and inst and inst.story == "measure_1r", "THE RAID, out of the one Gate and into the next", err)
+		clear(kai)
 	end
 end)

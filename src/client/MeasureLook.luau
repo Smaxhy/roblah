@@ -437,7 +437,7 @@ function MARK.line(d: any, at: Vector3)
 	-- ruled: the line down the middle is drawn from him out, a number at each end
 	MeasureLook.ruler(at + y, at + dir * L + y, { life = T + 0.05, draw = T * 0.55, side = side, every = 6, tall = W * 0.22 })
 	task.delay(T, function()
-		MeasureLook.ruler(at + UP * 1.2, at + dir * L + UP * 1.2, { life = 0.28, draw = 0.02, every = 30, w = 1.1, tall = 0.2, alpha = 0.8 })
+		MeasureLook.ruler(at + UP * 1.2, at + dir * L + UP * 1.2, { life = 0.28, draw = 0.02, every = 30, w = 0.9, tall = 0.2, alpha = 0.8 })
 	end)
 end
 function MARK.cone(d: any, at: Vector3)
@@ -457,7 +457,7 @@ function MARK.cone(d: any, at: Vector3)
 			run(0.3, function(_, t)
 				local k = clamp(t / 0.2, 0, 1)
 				local e = CFrame.fromAxisAngle(UP, half * (1 - 2 * k)):VectorToWorldSpace(dir)
-				lay(l, at + UP * 3, at + e * R + UP * 1.2, 1.5, CHALK, clamp((0.3 - t) / 0.12, 0, 1))
+				lay(l, at + UP * 3, at + e * R + UP * 1.2, 0.95, CHALK, clamp((0.3 - t) / 0.12, 0, 1))
 			end, function()
 				give(l)
 			end)
@@ -528,6 +528,7 @@ local function closeSite(model: any)
 		p.gone()
 	end
 end
+MeasureLook.open, MeasureLook.shut = openSite, closeSite
 -- the white line down his room, its ticks, and how far the beam is off
 local function stepSite(s: any, dt: number)
 	local m = s.model
