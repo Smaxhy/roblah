@@ -45,7 +45,7 @@ return {
 		{ t = 31.8, cast = "G" },
 		-- (the last beat of the Lands fells the boss, not the first)
 		{ t = 31.8, boss = { least = 0.08 } },
-		{ t = 36.6, boss = { health = 0.05 } },
+		{ t = 36.6, boss = { health = 0.01 } },
 		{ t = 42, move = { ahead = 1 }, long = 0.5 },
 	},
 	music = { bpm = 132, hit = 5.5, ["end"] = 37.3, parts = { { t = 0, level = 1 }, { t = 5.5, level = 2 }, { t = 18.6, level = 2 }, { t = 31.8, level = 3 }, { t = 41, level = 1 } } },

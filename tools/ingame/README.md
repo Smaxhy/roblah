@@ -67,7 +67,7 @@ A line of the timeline is `{ t = seconds, <what> }`:
 | `hold = "F"`, `letgo = "F"` | down, and up again |
 | `blow = "click"` or `"heavy"` | a mouse button |
 | `blows = 5, every = 0.34` | a string of clicks |
-| `move = { to = "boss", stop = 13 }, long = 1` | walk: to `"foe"`, `"boss"`, a place or a function; or `{ ahead = 1, side = -1 }`; `{ to = "boss", away = 26 }`: back from it, to that far |
+| `move = { to = "boss", stop = 13 }, long = 1` | walk: to `"foe"`, `"boss"`, a place or a function; or `{ ahead = 1, side = -1 }`; `{ to = "boss", away = 26 }`: to a place that far from it, the nearest with room for the camera behind you |
 | `stop = true` | stand |
 | `look = { at = "boss", pitch = -7, pace = 3 }` | turn the camera there, as a hand on the mouse does; `at` as for move, or `yaw`; `off = 20`: held that many degrees to the left of it (it stands to the right of you in the picture, also while locked) |
 | `lock = true` | Tab, until the lock is on the strongest |

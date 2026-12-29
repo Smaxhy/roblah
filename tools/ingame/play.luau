@@ -123,6 +123,29 @@ local function boss(): any
 end
 K.body, K.foes, K.boss = body, foes, boss
 
+-- a place that far from it, the nearest with room there and for the camera behind you (a player who knows the
+-- hall doesn't back into a wall)
+local function openSpot(b: any, at: any, far: number, side: number): any
+	local best, least = nil, math.huge
+	local mid = V3.new(b.X, at.Y + 2, b.Z)
+	local now = math.atan2(at.X - b.X, at.Z - b.Z)
+	local tilt, zoom = math.rad(math.max(6, -World.cam.pitch)), World.cam.zoom + 5
+	local function free(a: number): boolean
+		local dir = V3.new(math.sin(a), 0, math.cos(a))
+		local spot = mid + dir * far
+		local back = V3.new(math.sin(a + side) * math.cos(tilt), math.sin(tilt), math.cos(a + side) * math.cos(tilt))
+		return World.free(mid, dir * (far + 5)) and World.free(spot, back * zoom)
+	end
+	for k = 0, 35 do
+		local a = k / 36 * math.pi * 2
+		local turn = math.abs((a - now + math.pi) % (math.pi * 2) - math.pi)
+		if turn < least and free(a) and free(a - 0.17) and free(a + 0.17) then
+			best, least = mid + V3.new(math.sin(a), 0, math.cos(a)) * far, turn
+		end
+	end
+	return best
+end
+
 -- what the hands are doing: which way they walk, where they look
 local hand: any = { move = nil, look = nil }
 local function camYaw(): (number, number)
@@ -165,8 +188,12 @@ local function hands(dt: number)
 				local d = V3.new(spot.X - at.X, 0, spot.Z - at.Z)
 				if mv.away then
 					-- (back from it, to that far)
-					if d.Magnitude < mv.away then
-						dir = -d.Unit
+					if not mv.spot then
+						mv.spot = openSpot(spot, at, mv.away, math.rad(hand.look and hand.look.off or 0)) or at - d.Unit * (mv.away - d.Magnitude)
+					end
+					local go = V3.new(mv.spot.X - at.X, 0, mv.spot.Z - at.Z)
+					if go.Magnitude > 2.5 then
+						dir = go.Unit
 					else
 						hand.move = nil
 					end

@@ -1037,6 +1037,10 @@ local function bodyOf(b: any): (any, any)
 	return m, root
 end
 local castParams = { FilterType = Enum.RaycastFilterType.Exclude, FilterDescendantsInstances = {}, RespectCanCollide = true }
+-- (nothing of the place stands on this way)
+function World.free(from: any, way: any): boolean
+	return World.cast(from, way, castParams, true) == nil
+end
 local function floorUnder(at: any, deep: number): (number?, any)
 	-- (the place only: nobody stands on somebody)
 	local r, t = World.cast(at, V3.new(0, -deep, 0), castParams, true)
