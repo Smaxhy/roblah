@@ -2706,6 +2706,26 @@ function MonsterAnim.veil(r: any, eye: Vector3, head: Vector3?, dt: number, t: n
 		end
 	end
 end
+-- (and your party, other Hunters, whoever walks the street: only right before the lens, where a back or a head
+-- took a quarter of the picture. Further off they are who you fight beside, and stay whole)
+local people: { [Model]: any } = setmetatable({}, { __mode = "k" }) :: any
+local LENS = 9
+function MonsterAnim.veilPerson(model: any, eye: Vector3, head: Vector3?, dt: number, t: number)
+	local r = people[model]
+	local root = if r and r.root.Parent then r.root else model.PrimaryPart or model:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	local near = (root.CFrame.Position - eye).Magnitude < LENS
+	if not near and not (r and (r.veiled or 0) > 0) then
+		return
+	end
+	if not r or r.root ~= root then
+		r = { model = model, root = root, size = 1 }
+		people[model] = r
+	end
+	MonsterAnim.veil(r, eye, if near then head else nil, dt, t)
+end
 function MonsterAnim.start(folderName: string?)
     if MonsterAnim.running then return end
     MonsterAnim.running=true
@@ -2770,7 +2790,15 @@ function MonsterAnim.start(folderName: string?)
 		local mine: any = Players.LocalPlayer
 		mine = mine and mine.Character and mine.Character:FindFirstChild("HumanoidRootPart")
 		local head = if mine and cam and cam.CameraType ~= Enum.CameraType.Scriptable then mine.CFrame.Position + Vector3.new(0, 1.2, 0) else nil
+		for _, p in Players:GetPlayers() do
+			if p ~= Players.LocalPlayer and p.Character then
+				pcall(MonsterAnim.veilPerson, p.Character, eye, head, dt, t)
+			end
+		end
 		for _, model in (folder :: Instance):GetChildren() do
+			if model:IsA("Model") and not model:GetAttribute("Gait") then
+				pcall(MonsterAnim.veilPerson, model, eye, head, dt, t)
+			end
 			if model:IsA("Model") and model:GetAttribute("Colossus") then
 				local CA = colossusAnim()
 				if CA then

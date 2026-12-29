@@ -285,6 +285,15 @@ local function body()
 		check(look(back, 2, 3.2, head) == 0, "and it is whole again when it has moved off", back.body.LocalTransparencyModifier)
 		look(lens, 2, 3.2, nil)
 		check(lens.body.LocalTransparencyModifier == 0, "or when a scene takes the camera")
+		-- (one of your party)
+		local friend, off = one(V3(0, 4, 11), V3(2, 5, 1)), one(V3(0, 4, 4), V3(2, 5, 1))
+		for _, f in { friend, off } do
+			f.model.PrimaryPart = f.root
+			for i = 1, 60 do
+				MonsterAnim.veilPerson(f.model, eye, head, 1 / 60, 5 + i / 60)
+			end
+		end
+		check(friend.body.LocalTransparencyModifier > 0.7 and off.body.LocalTransparencyModifier == 0, "one of your party right before the lens too, one beside your Hunter not")
 	end
 
 	print("6. the words of a boss's fight, each in its own place")
