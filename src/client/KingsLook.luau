@@ -72,7 +72,7 @@ function KingsLook.install(Look: any): any
 		if l then
 			Look.run(life, function(_, t)
 				f(function(a: Vector3, b: Vector3, wide: number?, color: any, alpha: number)
-					Look.lay(l, a, b, wide or w, color, alpha)
+					Look.lay(l, a, b, math.min(1, wide or w), color, alpha) -- (a line, never a sheet)
 				end, t)
 			end, function()
 				Look.give(l)

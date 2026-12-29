@@ -233,15 +233,19 @@ function KingScenes.roof(P: any, S: any, d: any, api: any): boolean
 	P:at(T6 + 0.75, function()
 		local door = roof(7, 5, 0)
 		ink.say(function()
-			local l = Look.take()
-			if l then
-				Look.run(1.6, function(_, t)
-					local k = clamp01(t / 0.3)
-					local w = clamp01((t - 0.4) / 0.45)
-					Look.lay(l, door + UP * (90 * (1 - k * k)), door + UP * 90, 0.3 + 4.4 * w * w, WHITE:Lerp(CHALK, w), 0.95 * clamp01((1.6 - t) / 0.3))
-				end, function()
-					Look.give(l)
-				end)
+			-- (one line, and then it is two, with the way in between them)
+			for i = -1, 1, 2 do
+				local l = Look.take()
+				if l then
+					Look.run(1.6, function(_, t)
+						local k = clamp01(t / 0.3)
+						local w = clamp01((t - 0.4) / 0.4)
+						local off = side * (i * 2.6 * (1 - (1 - w) ^ 2))
+						Look.lay(l, door + off + UP * (90 * (1 - k * k)), door + off + UP * 90, 0.5 + 0.3 * w, CHALK, 0.95 * clamp01((1.6 - t) / 0.3))
+					end, function()
+						Look.give(l)
+					end)
+				end
 			end
 			Look.round(door + UP * 0.2, 5, { life = 1.2, draw = 0.3 })
 		end)
@@ -493,7 +497,8 @@ local function shard(parent: any, s: number, hue: any): any
 			bit(V(0.36, 0.36, 0.36), F(at + UP * (0.62 + h)), BRASS, M.Metal, true)
 		end
 	end
-	bit(V(0.62, 0.62, 0.62), F(0, 0.2, -0.16), hue[1], M.Neon, true)
+	bit(V(0.3, 0.74, 0.74), F(0, 0.2, -0.12) * A(0, pi / 2, 0), OLD, M.Metal)
+	bit(V(0.34, 0.54, 0.54), F(0, 0.2, -0.2) * A(0, pi / 2, 0), hue[1], M.Glass)
 	function w.put(cf: CFrame, a: number?)
 		for _, q in w.parts do
 			q.p.CFrame = cf * q.off
