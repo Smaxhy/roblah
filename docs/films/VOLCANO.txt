@@ -1,0 +1,38 @@
+Also make a extra arc event for a whole new arc lava arc eyc where a vulano erupts new monsters etc whole nee experience something amazinf with cutscenes cool fights etc
+
+Make a Roblox VFX in one shot: a volcano is born out of the sea.
+
+A player stands alone on a small dark rock in the middle of an endless, calm, turquoise sea, seen from behind. They kneel, lay one palm on the water, and far below something wakes up. The whole sea begins to glow from underneath and to boil. A gigantic black mountain tears through the surface with waterfalls pouring off its sides, stops, holds its breath, and erupts: a fountain of lava, a tower of ash that swallows the sky, lightning inside it, burning rocks that crash into the sea, rivers of lava that hit the water and turn it into walls of steam. The last and biggest wave of lava comes straight at the player. They raise one hand and close the fist, and all of it freezes into a new black island under a clean blue sky.
+
+Make it as beautiful, huge and cinematic as you possibly can. Everything is gigantic: the mountain, the eruption, the waves, the ash. People must gasp when the mountain comes out of the sea and get goosebumps when it erupts, and the volcano must look like nothing anyone has seen in Roblox.
+
+Timing (seconds from the start)
+- 0.0 to 1.2   calm. Sunlight on soft waves all the way to the horizon, a blue sky with a few clouds, the player stands relaxed on the rock with the feet just above the water. It has to be beautiful from the very first picture
+- 1.2 to 2.0   the player goes down on one knee, leans forward and reaches for the water
+- 2.0          the exact instant the palm touches the water: a ring of orange light runs outwards under the surface, and the waves stop for a moment
+- 2.0 to 5.0   it wakes up. A web of molten cracks, hundreds of studs wide, lights up deep under the water in front of the player, brighter and brighter, the sea turns from turquoise to glowing amber, it trembles, bubbles, bulges and boils, columns of steam shoot up. The player rises and pulls both arms upwards as if lifting something of enormous weight. The camera rises too, so that the size of the thing below becomes clear
+- 5.0          the exact instant the summit breaks through the surface: the sea bursts open, water is thrown hundreds of studs into the air
+- 5.0 to 7.5   the mountain grows out of the sea, black, jagged and steep, until it fills the sky and the player is tiny in front of it. Water runs down its flanks in real waterfalls, boulders break off and splash down, a ring wave taller than a house rolls outwards and splits around the player's rock. The sky darkens to a stormy deep blue
+- 7.5 to 8.5   it stops. Almost silence: only the crater breathes, orange light pulses out of the cracks, small stones and drops of water float upwards, the player draws both fists down to the hips
+- 8.5          the exact instant the player throws both arms up: THE ERUPTION. A blinding flash at the summit, a shock ring that races over the sea and tears a round hole into the clouds
+- 8.5 to 11.5  full force. A fountain of lava many times as high as the mountain is wide, a rolling, billowing column of ash that climbs into the sky and spreads out, violet and white lightning inside it, dozens of burning rocks that fly in high arcs with trails of smoke and fire and crash into the sea around the player, near and far, each with its own column of water and steam, rivers of lava that find their way down the flanks and burst into white walls of steam where they meet the sea. Each second is bigger than the one before
+- 11.5 to 12.5 the side of the mountain gives way and a towering wave of lava rolls over the water straight at the player and the camera, lighting everything orange. The player raises one open hand against it
+- 12.5         the exact instant the player shuts the fist: everything stops. From the player outwards the lava turns to shining black rock, and the glow runs back up the mountain and goes out in the crater
+- 12.5 to 13.5 a ring of wind blows steam and ash away, sunlight breaks through and the blue of the sky and the turquoise of the sea come back
+- 13.5 to 15.0 calm. The player lowers the hand and stands on the shore of a new black island, the frozen wave still curling over them, the huge volcano behind it with one thin white line of smoke, last sparks sinking like snow. The camera glides back and up until the whole island is in the picture
+- 15.0         the last picture that is seen. Hold it until 15.5, then everything is gone and the place looks exactly as it did before
+
+Look
+- The sea is real water: clear and turquoise near the rock, deeper blue far away, with waves, foam and reflections, never a flat blue sheet.
+- The lava is white hot where it is fresh, then yellow, orange and deep red, with a dark crust that floats on it, cracks and drifts. It flows, it is thick and heavy, it lights up the rock, the water and the smoke next to it. Never a flat glowing plane.
+- The mountain is sharp, layered, wet basalt with ridges, ledges and cracks, never a smooth cone or a pile of plain blocks.
+- Smoke, ash and steam are thick, soft and rolling, built from many layers of different sizes, dark on the outside and lit from inside. No edge of any light, flame, smoke or water may look cut off straight.
+- Real depth: something close to the lens, the player, the sea, the mountain, and the ash far up behind it. You always see where each thing comes from.
+- Everything is your own design. No text, no logos, nothing taken from an existing film, series, anime or game.
+- The player moves like a trained fighter: weight, hips and shoulders lead the arm, a wind-up before every strong move and a settle after it, never a stiff limb that rotates alone.
+- One continuous shot without cuts. The camera may sink, push, crane, orbit and shake, but it never goes under water, and the player stays clearly visible the whole time.
+
+How it should be made
+- An effect in Roblox Studio, made only with code, the player's movement and the camera included. Nothing that has to be uploaded, no asset ids, no sound.
+- It has to run smoothly on my computer. If you need to know anything about my computer or my setup, ask me before you start, do not guess.
+- When you are done, tell me step by step how to put it into Roblox Studio and how to start it.
