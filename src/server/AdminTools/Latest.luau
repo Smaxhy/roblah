@@ -289,12 +289,19 @@ function Latest.new(env: any): any
 		if climb then
 			card = if to == "card" then "tc_go_1" elseif to == "raid" then "tc_again_" .. floor else "tc_go_" .. floor
 		end
+		-- (act 5, Nobody's Number: some of its rows are only a card)
+		local last = tonumber(a.act) == 5 and measure.Arc.last or nil
+		if last then
+			card = last.menu(life, to)
+		end
 		life.history[card] = nil
 		local r = measure.open(who.target, who.session, card)
 		if not r.ok then
 			return r.error
 		elseif to == "card" then
 			return nil, "The morning is waiting in your life."
+		elseif last and card ~= "te_door" and card ~= "te_again" then
+			return nil, "Its card is waiting in your life."
 		end
 		-- (its first choice is the way in)
 		local ok, went = pcall(S.handlers.choose, who.target, who.session, { index = 1 })

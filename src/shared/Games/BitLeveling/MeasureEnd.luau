@@ -122,6 +122,49 @@ end
 function M.friends(life: any): boolean
 	return flags(life).te_free == true
 end
+-- what each of them says first, in an invasion, to whoever let it go
+M.GREETS = {
+	corrow = "You? I heard no bell for you. Stand aside, friend. I'm only here for the noise.",
+	isaura = "It rains at home again. I came to say so. I'm sorry about the roof.",
+	marrowen = "You left my door open. I haven't forgotten. Keep behind me, and nothing here will cut you.",
+	saverne = "The tide's in, back home. You did that. I'll go when you ask me to.",
+}
+-- the mod menu's way in (AdminTools/Latest ops.measure): what has to be remembered for `to`, and its card.
+-- to: "card", "boss", "raid", "end" (the empty chair), "break" | "sit" | "free" (a year after that ending),
+-- "wall_break" | "wall_sit" | "wall_free" (the next life, at the wall)
+function M.menu(life: any, to: string): string
+	local f = life.flags
+	local function clear(list: any)
+		for _, id in list do
+			f[id] = nil
+		end
+	end
+	local how = string.match(to, "^wall_(%a+)$")
+	if how then
+		life.endBy = life.endBy or "Hana Seo"
+		return "te_wall_" .. how
+	elseif to == "card" then
+		clear(M.PICKS)
+		clear(M.ENDINGS)
+		f.te_beaten = nil
+		return "te_morning"
+	end
+	if not M.pick(life) then
+		f.te_all = true
+	end
+	if to == "end" then
+		f.te_beaten = true
+		clear(M.ENDINGS)
+		return "te_end"
+	elseif M.ENDS["te_" .. to] then
+		clear(M.ENDINGS)
+		f.te_beaten, f["te_" .. to] = true, true
+		return "te_after_" .. to
+	elseif to == "raid" then
+		return "te_again"
+	end
+	return "te_door"
+end
 -- where a life is in it: "morning", "door", "ending" (it is down, and nothing is decided), "again"
 function M.at(life: any): string
 	if flags(life).te_beaten then
