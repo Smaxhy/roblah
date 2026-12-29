@@ -623,11 +623,14 @@ function App.start()
 	-- (v0.19) PARTY on the life screen, beside this year's DO and PEOPLE: who's with you (a pack
 	-- with a party only: the life's view has `party`)
 	do
-		local pill = new("TextButton", {
-			Name = "Party",
-			AutoButtonColor = true,
+		-- (what you press is a thumb high on a phone; what you see is the pill in the middle of it)
+		local pill = new("TextButton", { Name = "Party", AutoButtonColor = false, BackgroundTransparency = 1, Size = UDim2.new(0, 0, 0, if Kit.thumb() >= 44 then 44 else 24), AutomaticSize = Enum.AutomaticSize.X, Text = "", LayoutOrder = 3, Visible = false, Parent = hud.yearStrip })
+		local said = new("TextLabel", {
+			Name = "Say",
 			BackgroundColor3 = C.panelHi,
-			Size = UDim2.new(0, 0, 1, 0),
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.fromScale(0, 0.5),
+			Size = UDim2.fromOffset(0, 20),
 			AutomaticSize = Enum.AutomaticSize.X,
 			Text = "PARTY",
 			RichText = true,
@@ -636,13 +639,17 @@ function App.start()
 			TextColor3 = C.sub,
 			BackgroundTransparency = 0.2,
 			BorderSizePixel = 0,
-			LayoutOrder = 3,
-			Visible = false,
-			Parent = hud.yearStrip,
+			Parent = pill,
 		}, {
 			Kit.corner(5),
 			Kit.padding(0, 10, 0, 10),
 		})
+		pill.MouseEnter:Connect(function()
+			said.TextColor3 = C.text
+		end)
+		pill.MouseLeave:Connect(function()
+			said.TextColor3 = C.sub
+		end)
 		Tip.attach(pill, "PARTY", "Up to four people who follow you into the Gates. Ask anyone you know: they say yes or no.")
 		pill.Activated:Connect(function()
 			local acts: any = ctx.actions
@@ -657,7 +664,7 @@ function App.start()
 			local sum = life and life.party
 			pill.Visible = sum ~= nil and life.alive == true and (life.age or 0) >= 16
 			if sum then
-				pill.Text = string.format("PARTY %d/%d", sum.count or 0, sum.max or 4) .. (if (sum.hurt or 0) > 0 then string.format("  <font color=\"#FFBE5A\">%d HURT</font>", sum.hurt) else "")
+				said.Text = string.format("PARTY %d/%d", sum.count or 0, sum.max or 4) .. (if (sum.hurt or 0) > 0 then string.format("  <font color=\"#FFBE5A\">%d HURT</font>", sum.hurt) else "")
 			end
 			if PartySheet.isOpen() and life and not life.alive then
 				PartySheet.close()

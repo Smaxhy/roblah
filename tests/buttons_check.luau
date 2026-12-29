@@ -423,6 +423,12 @@ local function drive()
 		check(h.realOf[long.frame]:FindFirstChild("Tag") == nil and h.realOf[long.frame]:FindFirstChild("Fact2", true) ~= nil, "a tag that would squeeze the name stands with the facts")
 		check(long.Far ~= nil and h.realOf[long.Far]:GetAttribute("Disabled") == true, "a card's button has its name, and is off when it is given as off")
 		host:Destroy()
+		-- a row takes a sign by its name (the taxi's list stayed empty when it was given one)
+		local okRow, row = pcall(Kit.row, { parent = frame, title = "Home", icon = "act.house" })
+		check(okRow and h.realOf[row] ~= nil and #h.realOf[row]:GetChildren() > 2, "a row takes a sign by its name", tostring(row))
+		if okRow then
+			row:Destroy()
+		end
 		-- the main button of a Hunter's window is the game's blue one, whatever colour it is given
 		local main = h.ui("NpcProfile").kit.button(frame, "CHOOSE", h.ui("Theme").colors.gold, function() end, { primary = true, size = UDim2.fromOffset(200, 44) })
 		h.wait(0.1)

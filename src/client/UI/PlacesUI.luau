@@ -830,7 +830,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			return -- (what is coming stands there)
 		end
 		clear()
-		m.sub.Text = string.format("You have %s. Your places cost %s a year and earn about %s.", cash(view.money), cash(view.upkeep), cash(view.income))
+		m.sub.Text = string.format("You have %s. Each year: %s in, %s out.", cash(view.money), cash(view.income), cash(view.upkeep))
 		if tab == "auction" then
 			auction()
 		elseif chosen then

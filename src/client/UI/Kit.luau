@@ -1607,7 +1607,7 @@ function Kit.lit(b: any, o: any?)
 	end)
 end
 
--- A ROW: an icon (any GuiObject), a title, a line under it, a value at the right end. With
+-- A ROW: an icon (any GuiObject, or a sign's name for UI/Emblem), a title, a line under it, a value at the right end. With
 -- onClick it is a button (hover, press, a chevron when `open` says it leads somewhere).
 function Kit.row(o: any): GuiObject
 	local z = o.zIndex or (if o.parent and o.parent:IsA("GuiObject") then o.parent.ZIndex + 1 else 2)
@@ -1639,7 +1639,11 @@ function Kit.row(o: any): GuiObject
 	end
 	local left = 14
 	if o.icon then
+		-- (a sign by its name, or anything drawn already)
 		local icon = o.icon
+		if type(icon) == "string" then
+			icon = (require(script.Parent:WaitForChild("Emblem") :: any) :: any).make(icon, 22, o.color or C.sub)
+		end
 		icon.AnchorPoint = Vector2.new(0, 0.5)
 		icon.Position = UDim2.new(0, 14, 0.5, 0)
 		icon.Parent = row
@@ -2128,6 +2132,7 @@ function Kit.deals(parent: Instance, order: number, items: { any }, o: any?): (F
 	local grid = new("Frame", { Name = o.name or "Deals", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = order, ZIndex = z, Parent = parent })
 	-- how tall each one is, then each row
 	local plan, rowH = {}, {}
+	local tall = if Kit.thumb() >= 44 then 44 else 38 -- (a button, for a thumb or for a mouse)
 	for i, it in items do
 		local p: any = { lines = 0, foot = 0 }
 		local side = 0
@@ -2138,7 +2143,7 @@ function Kit.deals(parent: Instance, order: number, items: { any }, o: any?): (F
 		-- (a tag that would squeeze the name to three lines stands with the facts instead)
 		p.facts = it.facts or {}
 		p.tag = it.tag
-		if it.tag and rowsOf(tostring(it.title), 14, room - side - #tostring(it.tag[1]) * 7.4 - 22) > 2 then
+		if it.tag and rowsOf(tostring(it.title), 15.4, room - side - #tostring(it.tag[1]) * 7.4 - 22) > 2 then
 			p.facts = { it.tag, table.unpack(p.facts) }
 			p.tag = nil
 		end
@@ -2156,7 +2161,7 @@ function Kit.deals(parent: Instance, order: number, items: { any }, o: any?): (F
 		p.low = side > 0 and o.low == true and (it.line or "") ~= ""
 		p.under = side > 0 and not p.low and #tostring(it.title) * 7.9 + side + tagW > room
 		p.right = (if p.under or p.low then 0 else side) + tagW
-		p.titleRows = math.min(2, rowsOf(tostring(it.title), 14, room - p.right))
+		p.titleRows = math.min(3, rowsOf(tostring(it.title), 15.4, room - p.right)) -- (bold is a tenth wider)
 		if it.line and it.line ~= "" then
 			-- (as many as it needs: past four they ran on over the card's foot)
 			p.lines = math.min(9, rowsOf(it.line, 13, room - (if p.low then side else 0)))
@@ -2175,7 +2180,7 @@ function Kit.deals(parent: Instance, order: number, items: { any }, o: any?): (F
 		end
 		p.factsW, p.btnsW = facts, btns
 		p.split = facts > 0 and btns > 0 and (o.even == true or facts + btns > cw - 24)
-		p.row = if #(it.buttons or {}) > 0 then 38 else 24
+		p.row = if #(it.buttons or {}) > 0 then tall else 24
 		-- (why not yet, longer than its card: it takes two lines, it doesn't run into the next card)
 		p.wrapState = it.state ~= nil and #it.state * 6.8 + 8 > cw - 20
 		if p.wrapState then
@@ -2272,7 +2277,7 @@ function Kit.deals(parent: Instance, order: number, items: { any }, o: any?): (F
 			return btn
 		end
 		if p.beside > 0 then
-			local btn = button(it.buttons[1], 1, card, UDim2.fromOffset(p.beside - 10, 38))
+			local btn = button(it.buttons[1], 1, card, UDim2.fromOffset(p.beside - 10, tall))
 			btn.AnchorPoint, btn.Position = Vector2.new(1, 0.5), UDim2.new(1, -9, 0.5, 0)
 		end
 		-- its foot, on the card's floor

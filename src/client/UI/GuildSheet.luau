@@ -275,7 +275,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		local b = new("TextButton", {
 			Name = name,
 			AutoButtonColor = false,
-			Size = UDim2.fromOffset(0, 28),
+			Size = UDim2.fromOffset(0, if Kit.thumb() >= 44 then 44 else 28),
 			AutomaticSize = Enum.AutomaticSize.X,
 			BackgroundColor3 = (Kit.pickFace(on)),
 			Text = text,
@@ -346,12 +346,12 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			word, tone = "Can apply", C.accentHi
 		elseif g.known and #g.known > 0 then
 			word, tone = string.format("%d you know", #g.known), GuildUi.GREEN
+		elseif (g.sRanks or 0) > 0 then
+			-- (how strong it is, in words: a red "2×S" in the corner said nothing to anybody)
+			word, tone = string.format("%d S-rank%s", g.sRanks, if narrow then "" elseif g.sRanks == 1 then " Hunter" else " Hunters"), Theme.rankColor(6)
 		end
 		if word then
 			new("TextLabel", { Name = "Word", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 4, 1, -6), Size = UDim2.new(1, -8, 0, 16), Text = string.upper(word), FontFace = F.display, TextSize = 12, TextColor3 = tone, Parent = t })
-		end
-		if (g.sRanks or 0) > 0 then
-			new("TextLabel", { Name = "SRank", AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Theme.rankColors[6], Text = if g.sRanks == 1 then "S" else tostring(g.sRanks) .. "×S", TextColor3 = Color3.new(1, 1, 1), FontFace = F.display, TextSize = 12, Parent = t }, { Kit.corner(5), Kit.padding(0, 4, 0, 4) })
 		end
 		return t
 	end
