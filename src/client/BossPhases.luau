@@ -299,6 +299,13 @@ W.dark = function(C)
 	end)
 end
 
+-- (the Weigher's two are his own)
+do
+	local measure = (script.Parent :: any):FindFirstChild("MeasureScenes")
+	if measure then
+		(require(measure) :: any).phases(W, { film = film, hush = hush, heat = heat, burst = burst })
+	end
+end
 -- (a body without arms can't hold a blade)
 function BossPhases.film(C: any, way: string)
 	if way == "blade" and not C:joint("ArmR") then

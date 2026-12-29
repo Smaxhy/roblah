@@ -127,8 +127,8 @@ function Weigher.install(X: any): any
 		m.busyUntil = math.huge -- (he doesn't walk and he doesn't turn: MonsterAI leaves him to this)
 		m.noTurn = true
 		for _, j in m.model:GetDescendants() do
-			if j:IsA("Motor6D") and (j.Name == "Beam" or j.Name == "PanL" or j.Name == "PanR") then
-				table.insert(g.joints, { j, j.C0, if j.Name == "Beam" then 1 else -1 })
+			if j:IsA("Motor6D") and (j.Name == "BeamJoint" or j.Name == "PanLJoint" or j.Name == "PanRJoint") then
+				table.insert(g.joints, { j, j.C0, if j.Name == "BeamJoint" then -1 else 1 })
 			end
 		end
 		pcall(function()
@@ -136,6 +136,8 @@ function Weigher.install(X: any): any
 			root.Anchored = true
 			m.model:SetAttribute("Weigher", true)
 			m.model:SetAttribute("WeigherAt", at)
+			m.model:SetAttribute("WeigherFace", face)
+			game:GetService("CollectionService"):AddTag(m.model, "Weigher") -- (client/MeasureLook)
 			m.model:SetAttribute("WeigherReach", math.floor(math.min(layout.size.X, layout.size.Y) / 2))
 		end)
 		tilt(g, 0)
@@ -165,7 +167,7 @@ function Weigher.install(X: any): any
 	end
 	local function blow(inst: any, g: any, key: string, extra: any?): any
 		local o = extra or {}
-		o.share, o.most, o.motion = T.share[key], T.most.blow, "slam"
+		o.share, o.most, o.motion, o.own = T.share[key], T.most.blow, "slam", "weigher"
 		return o
 	end
 	local function later(inst: any, g: any, after: number, fn: () -> ())
@@ -294,7 +296,7 @@ function Weigher.install(X: any): any
 		local mid = g.right * ((if side == "R" then 1 else -1) * (wide / 2 + 1))
 		local long = size.Y - 6
 		local from = g.at + g.face * ((room.layout.center - g.at):Dot(g.face) - long / 2) + mid
-		tele(inst, "line", from, { dir = g.face, length = long, width = wide, share = share, most = most, motion = "slam" }, after, g.m.def.dmg, g.m)
+		tele(inst, "line", from, { dir = g.face, length = long, width = wide, share = share, most = most, motion = "slam", own = "weigher" }, after, g.m.def.dmg, g.m)
 	end
 
 	local function reckon(inst: any, room: any, boss: any, g: any, now: number): number
@@ -380,6 +382,13 @@ function Weigher.install(X: any): any
 		g.freed = how
 	end
 	local function panOf(g: any, side: number): Vector3
+		-- (the pan itself, where the body has one: Hunter/MonsterPack)
+		for _, j in g.joints do
+			if j[1].Name == (if side > 0 then "PanRJoint" else "PanLJoint") and j[1].Part1 then
+				local p = j[1].Part1.CFrame.Position
+				return V3(p.X, g.at.Y, p.Z)
+			end
+		end
 		local r = g.m.model.PrimaryPart
 		local reach = if r then math.max(11, r.Size.X * 0.5 + 9) else 12
 		return g.at + g.right * (side * reach) + g.face * 3
@@ -398,7 +407,7 @@ function Weigher.install(X: any): any
 		local at = V3(pick.at.X, room.layout.floorY, pick.at.Z)
 		show(g.m, "pan", T.pan.mark)
 		once(inst, g, "pan", "A pan is coming down on you. Get out from under it!", "danger")
-		tele(inst, "circle", at, { radius = T.pan.radius, share = 0, most = 0.01, motion = "slam" }, T.pan.mark, 0, nil)
+		tele(inst, "circle", at, { radius = T.pan.radius, share = 0, most = 0.01, motion = "slam", own = "weigher" }, T.pan.mark, 0, nil)
 		later(inst, g, T.pan.mark + 0.03, function()
 			local caught = nil
 			for _, p in X.playersAt(inst) do

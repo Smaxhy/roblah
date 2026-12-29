@@ -8,6 +8,7 @@
 
 		local M = Measure.install(H)     H: ClassTrial's helpers { say, hpOf, npcs, playersAt, send, H, L, Arc }
 		M.begin(inst, life)              the Gate is built: whose it is, and what their morning's choice is worth
+		M.arrive(inst, life, w, entry, first)   somebody walks in: the scene, the first time
 		M.halls[goal]                    { fill, step, line }, as server/HunterLive/TrialHalls'
 		M.boss(inst, room, boss)         he has come out        M.step(inst, room, boss, now)   every step after
 		M.owns(boss) -> bool             does this one run itself?     M.line(inst) -> string   the line at the top
@@ -25,6 +26,23 @@ function Measure.install(X: any): any
 
 	function M.begin(inst: any, life: any)
 		inst.measureHelp = X.Arc.pick(life)
+	end
+	-- the first time in (this life): the hall is filmed (client/MeasureScenes centre), and nothing can touch you
+	-- while it is. Returns what the client is sent, or nil: a Gate like any other
+	function M.arrive(inst: any, life: any, w: any, entry: any, first: any): any?
+		local def = inst.story and X.Arc.gates[inst.story]
+		if not (def and def.own == "weigher" and first and life and life.flags) or life.flags.tm_filmed then
+			return nil
+		end
+		life.flags.tm_filmed = true
+		if w then
+			w.invulnUntil = math.max(w.invulnUntil or 0, os.clock() + 14)
+		end
+		local c = first.center
+		return {
+			fx = "cine", kind = "measureCentre", at = { entry.X, entry.Y, entry.Z }, hall = { c.X, first.floorY or c.Y, c.Z },
+			wide = first.size.X, deep = first.size.Y, high = first.height or first.H, title = inst.title, sub = "It has been waiting to read you", rank = inst.rank,
+		}
 	end
 	function M.owns(boss: any): boolean
 		return boss ~= nil and boss.own ~= nil and own[boss.own] ~= nil

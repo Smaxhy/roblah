@@ -124,6 +124,9 @@ function Actions.build(cat: any, env: any): any
 			{ "Chaos", { how = "chaos" }, "The streets here: chaos" }, { "Uneasy", { how = "uneasy" }, "The streets here: uneasy" }, { "Calm", { how = "calm" }, "The streets here: calm" },
 		} })
 		add({ id = "newLeave", g = "new", n = "A Gate to leave to others", s = "LEAVE IT on its card, and nobody else goes.", w = "skip gate choice consequences break new", me = true, p = { op = "leave" }, shut = true, city = true })
+		add({ id = "newMeasure", g = "new", n = "The Number Over Your Head", s = "The Monarchs against the Measure, act one: an empty exam centre, and the Weigher.", w = "endgame arc act measure weigher boss scales exam number story raid new", me = true, p = { op = "measure" }, shut = true, city = true, chips = {
+			{ "The card", { to = "card" }, "The Measure, act one: the morning" }, { "The halls", { to = "halls" }, "The Measure, act one: the exam centre" }, { "The Weigher", { to = "boss" }, "The Measure, act one: the Weigher" }, { "The raid", { to = "raid" }, "The Measure, act one: the raid" },
+		} })
 		add({ id = "newIsle", g = "new", n = "Saltwind, a story in four acts", s = "From the act you pick. About half a minute until you're there.", w = "island arc act crossing tide wings queen boat story new", me = true, p = { op = "isle" }, shut = true, city = true, chips = {
 			{ "1 The boat", { act = 1 }, "Saltwind, act one: the crossing" }, { "2 The tide", { act = 2 }, "Saltwind, act two: the landing" }, { "3 The wings", { act = 3 }, "Saltwind, act three: the way down" }, { "4 The queen", { act = 4 }, "Saltwind, act four: the queen" }, { "4, all saved", { act = 4, all = true }, "Saltwind, act four: everybody comes to help" },
 		} })

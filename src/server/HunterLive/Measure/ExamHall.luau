@@ -9,28 +9,36 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.BALL, K.CYL
-	local STONE, WALL, BRASS, OLD = rgb(150, 146, 138), rgb(156, 150, 138), rgb(190, 146, 72), rgb(120, 90, 50)
-	local INK, PAPER, LIGHT = rgb(52, 50, 56), rgb(236, 232, 220), rgb(255, 238, 206)
+	local STONE, WALL, BRASS, OLD = rgb(104, 102, 104), rgb(112, 108, 106), rgb(190, 146, 72), rgb(120, 90, 50)
+	local INK, PAPER, LIGHT = rgb(52, 50, 56), rgb(226, 222, 210), rgb(255, 238, 206)
 	-- (the ranks' own colours, E to S, a little faded: they have hung here a long time)
 	local RANK = { rgb(142, 150, 158), rgb(96, 158, 108), rgb(84, 136, 196), rgb(148, 106, 190), rgb(206, 146, 62), rgb(196, 74, 78) }
 
 	local function card(b: any, cf: CFrame, k: number, s: number?)
 		local z = s or 1
 		local c = b:deco(V3(2.7 * z, 3.7 * z, 0.22), cf, PAPER, M.SmoothPlastic, { name = "RankCard", role = false })
-		local band = b:deco(V3(2.1 * z, 1.5 * z, 0.3), cf * CFrame.new(0, 0.65 * z, 0), RANK[k % 6 + 1], M.SmoothPlastic, { name = "RankBand", role = false })
-		local line = b:deco(V3(1.7 * z, 0.24 * z, 0.3), cf * CFrame.new(0, -0.75 * z, 0), INK, M.SmoothPlastic, { name = "RankBand", role = false })
+		-- (what is printed is on its front only: from behind it is a blank card)
+		local band = b:deco(V3(2.1 * z, 1.9 * z, 0.2), cf * CFrame.new(0, 0.6 * z, -0.06), RANK[k % 6 + 1], M.SmoothPlastic, { name = "RankBand", role = false })
+		local line = b:deco(V3(1.7 * z, 0.24 * z, 0.2), cf * CFrame.new(0, -0.9 * z, -0.06), INK, M.SmoothPlastic, { name = "RankBand", role = false })
 		band.Parent, line.Parent = c, c
+		c:SetAttribute("Rank", k % 6 + 1)
+		pcall(function()
+			game:GetService("CollectionService"):AddTag(c, "RankCard") -- (client/MeasureLook turns it to you)
+		end)
 		return c
 	end
-	-- a board of cards in a brass frame: six of them, two rows
+	-- a board of cards in a brass frame, as tall as a door: six of them, two rows; a lamp over it
+	local Z = 1.7
 	local function board(b: any, base: CFrame, i: number)
-		b:deco(V3(13, 11, 0.7), base * CFrame.new(0, 11, -0.5), dark(WALL, 0.35), M.WoodPlanks, { name = "CardBoard", role = false })
+		b:deco(V3(13 * Z, 11 * Z, 0.7), base * CFrame.new(0, 13.5, -0.5), dark(WALL, 0.45), M.WoodPlanks, { name = "CardBoard", role = false })
 		for k = -1, 1, 2 do
-			b:deco(V3(14, 0.7, 1.1), base * CFrame.new(0, 11 + k * 5.7, -0.6), BRASS, M.Metal, { name = "BoardFrame", role = false })
-			b:deco(V3(0.7, 12, 1.1), base * CFrame.new(k * 6.8, 11, -0.6), BRASS, M.Metal, { name = "BoardFrame", role = false })
+			b:deco(V3(14 * Z, 0.8, 1.3), base * CFrame.new(0, 13.5 + k * 5.7 * Z, -0.6), BRASS, M.Metal, { name = "BoardFrame", role = false })
+			b:deco(V3(0.8, 12 * Z, 1.3), base * CFrame.new(k * 6.8 * Z, 13.5, -0.6), BRASS, M.Metal, { name = "BoardFrame", role = false })
+			b:deco(V3(1.7, 1.7, 1.7), base * CFrame.new(k * 6.8 * Z, 13.5 + 5.9 * Z, -0.7), BRASS, M.Metal, { shape = BALL, name = "BoardKnob", role = false })
 		end
+		b:deco(V3(9 * Z, 0.7, 0.7), base * CFrame.new(0, 13.5 + 6.7 * Z, -1.9), OLD, M.Metal, { shape = CYL, name = "BoardLamp", role = false })
 		for k = 0, 5 do
-			card(b, base * CFrame.new((k % 3 - 1) * 3.9, 13.4 - math.floor(k / 3) * 4.8, -1.2), i * 5 + k * 3)
+			card(b, base * CFrame.new((k % 3 - 1) * 4.1 * Z, 13.5 + (if k < 3 then 2.6 else -2.6) * Z, -1.5), i * 5 + k, Z)
 		end
 	end
 	-- a rule up the wall: a long tick, four short ones, a long one
@@ -64,7 +72,7 @@ return function(K)
 		trim = { BRASS, M.Metal },
 		bands = { { 3.4, 1.2, OLD, M.WoodPlanks }, { -5, 0.8, BRASS, M.Metal } },
 		light = LIGHT,
-		bright = 2.1,
+		bright = 1.5,
 		door = "slab", doorColor = PAPER, doorMaterial = M.SmoothPlastic,
 		arch = "arch_stone",
 		hazard = { id = "ruled", name = "A crossed-out line", shape = "line", status = "stun", color = rgb(255, 250, 238) },
@@ -88,14 +96,14 @@ return function(K)
 			end,
 		},
 		dress = function(b: any, room: any)
-			b:sides(room, if room.kind == "break" then 28 else 21, function(base, i)
+			b:sides(room, if room.kind == "break" then 34 else 30, function(base, i)
 				if (i + room.index) % 4 == 3 then
 					rule(b, base, math.min(room.H - 8, 26))
 				else
 					board(b, base, i + room.index * 3)
 				end
 			end)
-			b:ends(room, 26, function(base, i)
+			b:ends(room, 34, function(base, i)
 				if i % 2 == 0 then
 					board(b, base, i + 7)
 				else

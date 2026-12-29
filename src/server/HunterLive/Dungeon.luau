@@ -2100,7 +2100,7 @@ function Dungeon.install(L: any)
 		local id = teleId
 		inst.teles = inst.teles or {}
 		inst.teles[id] = { shape = shape, at = at, opts = opts }
-		local msg = { id = id, shape = shape, at = { at.X, at.Y, at.Z }, time = after, source = opts.source or "boss", radius = opts.radius, length = opts.length, width = opts.width, angle = opts.angle, inner = opts.inner }
+		local msg = { id = id, shape = shape, at = { at.X, at.Y, at.Z }, time = after, source = opts.source or "boss", radius = opts.radius, length = opts.length, width = opts.width, angle = opts.angle, inner = opts.inner, own = opts.own }
 		if opts.dir then
 			msg.dir = { opts.dir.X, opts.dir.Y, opts.dir.Z }
 		end
@@ -5371,7 +5371,9 @@ function Dungeon.install(L: any)
 			local e = inst.layout.entry.Position
 			local first = inst.rooms[1] and inst.rooms[1].layout
 			local toward = if first then first.center + Vector3.new(0, 6, 0) else e + Vector3.new(0, 0, -40)
-			L.event:FireClient(player, { fx = "cine", kind = "gateEnter", at = v3t(e), look = v3t(toward), title = inst.title, sub = inst.place, rank = inst.rank, red = nil, danger = inst.danger or nil })
+			-- (the folded exam centre, the first time: client/MeasureScenes)
+			local film = D.classTrial.measure.arrive(inst, life, w, e, first)
+			L.event:FireClient(player, film or { fx = "cine", kind = "gateEnter", at = v3t(e), look = v3t(toward), title = inst.title, sub = inst.place, rank = inst.rank, red = nil, danger = inst.danger or nil })
             if inst.forest and life then
                 Red.stamp(inst, life)
             end

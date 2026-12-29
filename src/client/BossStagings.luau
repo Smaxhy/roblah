@@ -1889,6 +1889,10 @@ do
 	if own then
 		(require(own :: any) :: any)(S, { with = with, walk = walk, grade = grade, cold = cold, show = show, remains = remains, ROAR = ROAR })
 	end
+	local measure = script.Parent:FindFirstChild("MeasureScenes")
+	if measure then
+		(require(measure :: any) :: any).stagings(S, { grade = grade, show = show })
+	end
 end
 
 return S
