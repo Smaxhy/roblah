@@ -29,7 +29,7 @@ EDGE_LEFT = np.array([[0, 0, -1], [0, 1, 0], [1, 0, 0]], float)  # its -X is the
 EDGE_RIGHT = np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]], float)  # its +X is
 BARREL = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)  # its -Z is where it points: the tip
 
-# (up: how far below its middle the fist is: a spear stands on its butt beside you)
+# (up: how far below its middle the fist is: a spear stands on its butt beside you. down: how far over its line)
 # what each piece of a weapon is, by its colour's name (Hunter/WeaponKit: Grip is the hand's, Trim what a shiny one gilds)
 PIECE = {"ink": "grip", "cloth": "cloth", "accent": "accent", "brass": "trim", "bone": "blade", "glow": "glow"}
 
@@ -38,8 +38,8 @@ ARMS = {
     "interval": dict(family="spear", hold="pole", turn=EDGE_LEFT, k=0.88, up=0.7, piece={"accent": "wing"}, eye=(0, 1.85, -0.42)),
     "downbeat": dict(family="warhammer", hold="maul", turn=EDGE_LEFT, k=0.92, piece={"accent": "steel", "bone": "skin"}, eye=(0, 2.6, -0.8)),
     "antlerbow": dict(family="recurve", hold="bow", turn=EDGE_LEFT, k=0.94, piece={}, info=dict(view="bow")),
-    "pipeburst": dict(family="crossbow", hold="blade", turn=BARREL, k=0.8, piece={"cloth": "steel"}, info=dict(flat="z")),
-    "paradehook": dict(family="scythe", hold="pole", turn=EDGE_RIGHT, k=1.0, piece={}, info=dict(oneEdge=True)),
+    "pipeburst": dict(family="crossbow", hold="blade", turn=BARREL, k=0.8, down=0.55, piece={"cloth": "steel"}, info=dict(flat="z", hand=-0.86)),  # (by its butt: its pipes are thick)
+    "paradehook": dict(family="scythe", hold="pole", turn=EDGE_RIGHT, k=0.9, piece={}, info=dict(oneEdge=True, hand=0.5)),  # (its heavy end past the shoulder at a run)
 }
 
 
@@ -55,7 +55,8 @@ def arm(id):
     """one weapon -> its Design"""
     o = ARMS[id]
     p, ink = G.single(os.path.join(SRC, id + ".glb"))
-    v, f, s = p["v"] @ o["turn"].T * o["k"] + (0, o.get("up", 0), 0), p["f"], p["s"]
+    v, f, s = p["v"] @ o["turn"].T * o["k"] + (0, o.get("up", 0), -o.get("down", 0)), p["f"], p["s"]
+    u = o["k"]
     d = Design(id, o["hold"])
     d.info.update(o.get("info", {}))
     name = {k: o["piece"].get(k, PIECE[k]) for k in ink}
@@ -69,8 +70,8 @@ def arm(id):
         k, pivot = name[s[L[0]]], None
         if id == "antlerbow" and hi[1] - lo[1] > 5:
             pivot, string = "String", float((lo[2] + hi[2]) / 2)  # (what is drawn back)
-        elif id == "paradehook" and hi[1] < 2.6 and lo[1] > 1.7 and hi[2] < -0.3 and hi[0] - lo[0] < 0.1:
-            pivot = "TagA" if hi[2] > -0.7 else "TagB"  # (its two tags and what they hang by)
+        elif id == "paradehook" and hi[1] / u < 2.6 and lo[1] / u > 1.7 and hi[2] / u < -0.3 and (hi[0] - lo[0]) / u < 0.1:
+            pivot = "TagA" if hi[2] / u > -0.7 else "TagB"  # (its two tags and what they hang by)
         for c in {s[i] for i in L}:
             d.add(name[c], geo(v, f[[i for i in L if s[i] == c]], [n for n, i in enumerate([i for i in L if s[i] == c]) if i in bare]), pivot=pivot)
     if string is not None:
@@ -87,7 +88,7 @@ def arm(id):
         d.pivots["Arrow"] = q.pivots["Arrow"]
     for n, z, t in (("TagA", -0.51, 3.4), ("TagB", -0.86, 2.9)):
         if any(pv == n for _, _, pv in d.groups):
-            d.pivot(n, (0, {"TagA": 2.5, "TagB": 2.38}[n], z), sway=(16, 0, 5), period=t, level=(0, -1, 0))
+            d.pivot(n, (0, {"TagA": 2.5, "TagB": 2.38}[n] * u, z * u), sway=(16, 0, 5), period=t, level=(0, -1, 0))
     if "eye" in o:
         x, y, z = np.array(o["eye"]) @ o["turn"].T * o["k"]
         d.point("Gem", (x, y + o.get("up", 0), z))

@@ -135,6 +135,8 @@ do
 				own += 1
 			elseif BossLooks.recipe(id, info and info.rank).recipe.asMade and MonsterKit.design(info.kind) then
 				own += 1 -- (a body that came finished, with its own meshes: nothing goes on it. tests/monster_models_check looks at them)
+			elseif info and info.kind == id and MonsterKit.design(id) then
+				own += 1 -- (a body made for this one alone: the Measure's seven)
 			elseif pieces == 0 then
 				table.insert(bare, id)
 			end

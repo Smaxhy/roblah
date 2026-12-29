@@ -107,6 +107,7 @@ local function read(text: string): any
 	return d
 end
 local parsed: { [string]: any } = {}
+local BUTT = 0.42 -- (this much of it is in the fist and behind)
 function WeaponKit.design(id: string?): any?
 	if id == nil or lines[id] == nil then
 		return nil
@@ -115,6 +116,10 @@ function WeaponKit.design(id: string?): any?
 	if not d then
 		d = read(lines[id])
 		d.id = id
+		-- (what shoots a bolt is held by its butt: held by its middle, the butt was inside the forearm)
+		if d.hold == "blade" and d.flat == "z" and d.hand == nil and (d.tail or 0) > BUTT then
+			d.hand = BUTT - d.tail
+		end
 		parsed[id] = d
 	end
 	return d

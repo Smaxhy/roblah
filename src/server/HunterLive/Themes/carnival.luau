@@ -382,13 +382,15 @@ return function(K, last: boolean?)
 	-- and a scalloped edge hung under the roof (doorways stay free: Builder:along)
 	local STRIPE = if last then { rgb(150, 116, 100), rgb(124, 84, 88), rgb(150, 116, 100), rgb(108, 70, 84) } else { rgb(132, 44, 60), rgb(38, 96, 100), rgb(58, 70, 122), rgb(132, 94, 56) }
 	local function canvas(b: any, c: any, room: any, nth: number, rich: boolean)
-		local every = if rich then 24 else 20
+		-- (a hall has only so many parts to spend: wide stripes, one scallop to each; the last room gets two)
+		local two = rich and room.kind == "boss"
+		local every = if two then 26 else 36
 		local col = STRIPE[(nth - 1) % #STRIPE + 1]
 		local w = every / 2 * (room.spread or 1)
 		local function one(base: CFrame, i: number)
 			c.box(base * F(0, room.H / 2 - 1, -0.12), w, room.H - 2.2, 0.24, col, M.Fabric, "CanvasStripe")
-			for s = -1, 1, 2 do
-				c.rod(base * F(s * w / 2, room.H - 2.6, -0.42) * ACROSS, 0.3, w * 0.98, if (s > 0) == (i % 2 == 0) then BONE else col:Lerp(INK, 0.35), M.Fabric, "Scallop")
+			for s = if two then -1 else 0, if two then 1 else 0, 2 do
+				c.rod(base * F(s * w / 2, room.H - 2.6, -0.42) * ACROSS, 0.3, w * (if two then 0.98 else 1.5), if (s > 0) == (i % 2 == 0) then BONE else col:Lerp(INK, 0.35), M.Fabric, "Scallop")
 			end
 		end
 		b:sides(room, every, one)
