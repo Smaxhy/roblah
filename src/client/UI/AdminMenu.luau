@@ -737,6 +737,10 @@ function AdminMenu.open(ctx: any, layer: Instance?)
 			local p = playerOf(mem.target)
 			tag = nil
 			it.sub = p and p.life and p.life.level and "Now " .. p.life.level .. "." or nil
+		elseif a.now == "points" and not e.patch then
+			local p = playerOf(mem.target)
+			tag = nil
+			it.sub = p and p.life and p.life.points and string.format("%s to spend in the skill tree.", Format.number(p.life.points)) or nil
 		end
 		local text = if it.flat or not e.short then e.n else (if page.drill then e.short else e.n)
 		row.title.Text = text

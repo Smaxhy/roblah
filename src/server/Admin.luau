@@ -399,6 +399,10 @@ function Admin.install(S)
 					L.rank = rankOf(life)
 					L.class = classOf(life)
 					L.level = hlLevel(data)
+					pcall(function()
+						local P = hunterMod("Progression")
+						L.points = math.max(0, P.available(P.clean(data.hlProg), P.classKey(L.class)))
+					end)
 					L.leveler = life.flags and life.flags.leveler == true or nil
 					L.licensed = life.flags and life.flags.licensed == true or nil
 					L.home = life.home and life.home.id or nil
@@ -1298,6 +1302,42 @@ function Admin.install(S)
 			return report, nil, "Hunter Level " .. level .. "."
 		end
 
+		-- skill points to spend on stars, on top of what the level gives: so many more (less than 0
+		-- takes given ones back), `every`: as many as the whole sky still needs
+		function lifeOps.points(life, a, who)
+			local amount = tonumber(a.amount) or 0
+			if amount ~= amount then
+				amount = 0
+			end
+			amount = math.clamp(math.floor(amount), -100000, 100000)
+			local free, gave = 0, 0
+			local function count(n: number): string
+				local t = tostring(math.floor(n))
+				return if #t > 3 then string.sub(t, 1, -4) .. "," .. string.sub(t, -3) else t
+			end
+			local ok, err = editProg(who, function(st, P)
+				local key = P.classKey(classOf(life))
+				if a.every == true then
+					amount = P.lacking(st, key)
+				end
+				local had = tonumber(st.gift) or 0
+				P.give(st, key, amount)
+				gave = (tonumber(st.gift) or 0) - had
+				P.fit(st, key)
+				free = math.max(0, P.available(st, key))
+			end)
+			if not ok then
+				return nil, err
+			end
+			local text = if gave > 0 then string.format("+%s skill point%s.", count(gave), if gave == 1 then "" else "s")
+				elseif gave < 0 then string.format("%s skill points taken back.", count(-gave))
+				elseif a.every == true then "Already enough skill points for every star."
+				else "No skill points given."
+			local report = sim.newReport()
+			sim:push(life, report, { kind = "system", tone = "good", text = text })
+			return report, nil, string.format("%s %s to spend now.", text, count(free))
+		end
+
 		-- every move of their class at a mastery rank (V awakens it, X is the last)
 		function lifeOps.mastery(life, a, who)
 			local Abilities = hunterMod("Abilities")
@@ -1337,6 +1377,12 @@ function Admin.install(S)
 						st.asc[id] = if ranks > 0 then ranks else nil
 						n += 1
 					end
+				end
+				-- (paid for: a sky that costs more than the points gives its newest stars back)
+				local key = P.classKey(class)
+				local short = -P.available(st, key)
+				if short > 0 then
+					P.give(st, key, short)
 				end
 			end)
 			if not ok then
