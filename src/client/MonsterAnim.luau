@@ -250,7 +250,8 @@ local function soles(model: Model, root: BasePart, joints: { [string]: Motor6D }
 	end
 	return out
 end
-local function plant(r: any)
+-- (how far the lowest of them is through it)
+local function through(r: any): number
 	local up = 0
 	for _, leg in r.soles do
 		local cf = CFrame.identity
@@ -261,6 +262,11 @@ local function plant(r: any)
 			up = math.max(up, leg.floor - (cf * p).Y)
 		end
 	end
+	return up
+end
+MonsterAnim.through = through
+local function plant(r: any)
+	local up = through(r)
 	if up > 0.01 then
 		up = math.min(up, r.root.Size.Y)
 		for _, jt in r.top do
@@ -633,7 +639,9 @@ local function readState(r: any, t: number)
 	end
 	r.burrowed = m:GetAttribute("Burrowed") == true
 	r.airborne = m:GetAttribute("Airborne") == true
-	r.sunk = tonumber(m:GetAttribute("Sunk")) or 0 -- (so many studs deep in the floor: a pit, a weight on it, on its knees)
+	-- (so many studs deep in the floor: a pit, a weight on it, on its knees. Not r.sunk: that is the carnival's word
+	-- for one that hides, yes or no, and a 0 there kept every other monster's feet from being set on the floor)
+	r.deep = tonumber(m:GetAttribute("Sunk")) or 0
 	r.disguised = m:GetAttribute("Disguised") == true
 	r.aloft = m:GetAttribute("Aloft") == true -- (a launcher threw it up: Hunter/ComboStrings)
 	r.shielding = m:GetAttribute("Guarding") == true or m:GetAttribute("Hardened") == true
@@ -1475,12 +1483,12 @@ local function animate(r: any, dt: number, t: number)
 		r.burrowK = math.max(0, (r.burrowK or 0) - dt * 3)
 	end
 	sink = r.burrowK * (r.hip + r.root.Size.Y + 0.6 * s) -- (over its head)
-	if r.sunk ~= 0 or r.sunkNow then
+	if r.deep ~= 0 or r.deepNow then
 		-- (down fast, up again a little slower; never deeper than its neck)
-		local want = math.min(r.sunk, r.hip + r.root.Size.Y * 0.8)
-		local now = r.sunkNow or 0
+		local want = math.min(r.deep, r.hip + r.root.Size.Y * 0.8)
+		local now = r.deepNow or 0
 		now += math.clamp(want - now, -7 * dt, 12 * dt)
-		r.sunkNow = if want <= 0 and now <= 0.01 then nil else now
+		r.deepNow = if want <= 0 and now <= 0.01 then nil else now
 		sink += now
 	end
 	if r.deathT then
