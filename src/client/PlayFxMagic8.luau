@@ -495,6 +495,13 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 			local function high(x: number, z: number): number
 				return bow * ((x / w) ^ 2 + 0.3 * sin(z / L * 2.6 + 0.8))
 			end
+			-- (where the paper itself is there: straight from one end of a strip to the other. The script lies on that)
+			local function on(x: number, z: number): Vector3
+				local long = (2 * L - cz * max(0, (x - (w - cx)) / cx)) / cuts
+				local j = clamp(floor((z + L) / long), 0, cuts - 1)
+				local a, b = -L + j * long, -L + (j + 1) * long
+				return V(x, high(x, a) + (high(x, b) - high(x, a)) * (z - a) / long + 0.05, z)
+			end
 			for _, q in strips do
 				local p, x, z0, z1 = q[1], q[2], q[3], q[4]
 				local y0, y1 = high(x, z0), high(x, z1)
@@ -516,7 +523,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 				p.CFrame = cf * F(0, if i == 1 then r * 0.55 else -r * 0.5, 0)
 			end
 			for _, q in lines do
-				T.layBar(q[1], (cf * F(q[2], high(q[2], q[3]), q[3])).Position, (cf * F(q[4], high(q[4], q[5]), q[5])).Position)
+				T.layBar(q[1], cf * on(q[2], q[3]), cf * on(q[4], q[5]))
 			end
 		end
 	end
