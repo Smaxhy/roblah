@@ -123,6 +123,16 @@ do
 	table.remove(world)
 	rays = 0
 	check(PlayerCamera.cast(from, back, {}, true) == nil and rays <= 4, "and with no wall there it stays where it is", rays .. " rays")
+	-- the same eyes look for the floor: a warning lies on it, however tall the one it is told from
+	local floor = I("Part")
+	floor.Parent = I("Folder")
+	world = { { box, 1 }, { limb, 3 }, { floor, 12 } }
+	local middle = V(4, 31, 9)
+	check(CombatFx.floorAt(middle) == 20, "a boss whose middle is eleven studs up warns on the floor, not in the air at its belly", CombatFx.floorAt(middle))
+	world = {}
+	check(math.abs(CombatFx.floorAt(middle) - 28.4) < 1e-6, "and over nothing at all it is a person's height down", CombatFx.floorAt(middle))
+	local a, b, c = CombatFx.hurtK(0.01), CombatFx.hurtK(0.04), CombatFx.hurtK(0.3)
+	check(a < 0.3 and b < 0.5 and c == 1 and CombatFx.hurtK(nil) == 1, "a scratch hardly shows on the screen, a hard blow does", string.format("%.2f %.2f %.2f", a, b, c))
 	PlayerCamera.ray = plain
 end
 print(string.format("camera_far_check: %d good, %d FAILED", good, bad))

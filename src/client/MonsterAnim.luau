@@ -1653,7 +1653,7 @@ local function grand(d: any, at: Vector3, c: Color3)
 	if not boss then
 		return false
 	end
-	local g = Vector3.new(at.X, at.Y - 2.6, at.Z)
+	local g = Vector3.new(at.X, if F.floorAt then F.floorAt(at) else at.Y - 2.6, at.Z)
 	local r = (tonumber(d.r) or 8) * 1.35
 	pcall(F.shockRing, g + Vector3.new(0, 0.12, 0), c, r, { dur = 0.5, width = 0.7, thick = 0.08 })
 	pcall(F.shockRing, g + Vector3.new(0, 0.14, 0), Color3.new(1, 1, 1):Lerp(c, 0.4), r * 0.55, { dur = 0.35, width = 0.4, thick = 0.06, delay = 0.06 })
@@ -1747,9 +1747,12 @@ local function effect(life: number, parts: { BasePart? }, update: (number, { Bas
 	table.insert(effects, { t = 0, life = math.max(0.05, life), parts = list, update = update, over = over })
 end
 
+-- (the floor itself, whoever it is told from: a big boss's middle is 11 studs up. client/CombatFx floorAt)
 local function ground(v: Vector3): Vector3
-	return Vector3.new(v.X, v.Y - 2.6, v.Z)
+	local F = cfx()
+	return Vector3.new(v.X, if F and F.floorAt then F.floorAt(v) else v.Y - 2.6, v.Z)
 end
+MonsterAnim.ground = ground
 
 local DRAW = {}
 -- where a blow will land (client/FloorMarks): it fills over the wind-up, beats faster as the blow comes
