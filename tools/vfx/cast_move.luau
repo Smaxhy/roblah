@@ -50,6 +50,40 @@ function Cast.new(h: any, file: string)
 		local class = ab.class or (type(ab.classes) == "table" and ab.classes[1]) or "fighter"
 		return if WEAPON[class] then class else "fighter"
 	end
+	-- another Hunter's cast beside yours, dx studs aside: call what it returns with the time since your own
+	-- cast (m.run's each), it hands on their beats as client/HunterLive does
+	function C.theirs(ab: any, player: number, dx: number): (number) -> ()
+		local take, class = takes[tostring(ab.play) .. " " .. tostring(ab.form)], C.classOf(ab)
+		local todo: { { any } } = {}
+		local function aside(v: any)
+			if type(v) == "table" and type(v[1]) == "number" and type(v[3]) == "number" and v[1] > 2000 then
+				return { v[1] - 3000 + dx, v[2] - 1, v[3] - 2994 }
+			elseif type(v) == "table" then
+				local out = {}
+				for i, x in v do
+					out[i] = aside(x)
+				end
+				return out
+			end
+			return v
+		end
+		local was, now = nil, 0
+		for _, b in if take then take.beats else {} do
+			now += if was then math.min(b.t - was, 1.2) else 0
+			was = b.t
+			local d = aside(b.d)
+			d.ability, d.element, d.tier, d.slot, d.casterClass, d.class, d.shape, d.player = ab.id, ab.element, ab.tier, ab.slot, class, class, ab.shape, player
+			table.insert(todo, { now, d })
+		end
+		local k = 1
+		return function(t: number)
+			while todo[k] and todo[k][1] <= t do
+				local d = todo[k][2]
+				h.CombatFx.asTheirs(if d.fx == "ability" then h.SkillFx.play elseif d.fx == "reign" then h.optional("ReignFx").on else PlayFx.on, d)
+				k += 1
+			end
+		end
+	end
 	function C.begin(ab: any, o: any?): any
 		o = o or {}
 		local class = C.classOf(ab)

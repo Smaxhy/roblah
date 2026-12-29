@@ -41,7 +41,7 @@ for pair in PAIRS.replace("\n", "|").split("|"):
         a, b = pair.split(" ", 1)
         if a != b:
             MAP[a] = b
-RX = re.compile(r"(?<![\w.:/#|])(" + "|".join(sorted(MAP, key=len, reverse=True)) + r")(?![\w:/|]|\.\w)", re.I)
+RX = re.compile(r"(?<![\w.:/#|])(" + "|".join(sorted(MAP, key=len, reverse=True)) + r")(?![\w/|]|:\w|\.\w)", re.I)
 
 # (strings with spaces that are lists of ids, by a piece of them)
 LISTS = []

@@ -73,7 +73,7 @@ for i, L in RANKS do
 		setFlags = { "awakened", "unregistered", "rd_licence_offered" },
 		clearFlags = { "hw_on_aw_rankday_" .. L },
 		codex = { "lore_rank_day", "lore_ranks", "lore_classes" },
-		log = "You went home with a rank and no licence: {gRank}, {gClass}. The clerk put yours in a drawer with your name on it.",
+		log = "You went home with a rank and no license: {gRank}, {gClass}. The clerk put yours in a drawer with your name on it.",
 	}
 	local extra = table.clone(FLAVOUR[L].result)
 	extra.form = FORMS[i]

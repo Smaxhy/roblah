@@ -518,7 +518,7 @@ Rig.run("measure_act1_check", { maxSeconds = 60000, hunters = { { "Kai", 711, 6,
 		local inst = goIn(kai)
 		if inst then
 			check(kai.life.flags.tm_told == true and inst.measureHelp == "tm_told", "the choice of that morning is kept, and is worth something in there", inst.measureHelp)
-			check(inst.theme == "examhall" and #inst.rooms == 4, "the folded exam centre: three halls and the room behind them", tostring(inst.theme) .. " " .. #inst.rooms)
+			check(inst.theme == "examhall" and #inst.rooms == 4, "the folded exam center: three halls and the room behind them", tostring(inst.theme) .. " " .. #inst.rooms)
 			if only ~= "boss" then
 				print("3. the halls")
 				waiting(kai, inst)

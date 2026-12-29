@@ -96,7 +96,7 @@ function Hunts.install(L: any): any
 		rare.counts.bought += 1
 		rare.st.sinceRed = 0
 		if player then
-			push(player, { toast = "The Association's note with your licence: \"The readings moved after the sale. Go in ready for anything.\"", toastLevel = "warning", toastTitle = "YOUR GATE" })
+			push(player, { toast = "The Association's note with your license: \"The readings moved after the sale. Go in ready for anything.\"", toastLevel = "warning", toastTitle = "YOUR GATE" })
 		end
 		return true
 	end

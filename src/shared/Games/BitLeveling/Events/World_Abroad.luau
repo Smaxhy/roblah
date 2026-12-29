@@ -37,7 +37,7 @@ return K.worlds({
 	{
 		id = "wl_ab_hutong_drill", title = "The Brigade's Drill", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 10, minYear = 3, district = "beijing" },
-		text = "The Western Hills Brigade is running a Gate drill through the narrow lanes of your old neighbourhood: state Hunters in matching uniforms, moving in absolute silence, while the grandmothers of the lane sit outside on stools and rate their technique out loud.",
+		text = "The Western Hills Brigade is running a Gate drill through the narrow lanes of your old neighborhood: state Hunters in matching uniforms, moving in absolute silence, while the grandmothers of the lane sit outside on stools and rate their technique out loud.",
 		codex = "lx_orgs_abroad_guilds",
 		choices = {
 			{ label = "Sit with the grandmothers", result = { charisma = 2, sanity = 2, log = "They gave the drill a six. The brigade's commander heard, came over, and asked what would make it a seven. 'Smile,' said the eldest. He didn't. They gave him a seven anyway." } },

@@ -326,7 +326,7 @@ for r = 1, 6 do
 			{ label = "Ask to sit this one out", hint = "{gSkip}", hw = "declined", result = { sanity = 1, charisma = -1, log = { "You asked off the list. The guild master said fine in the voice that means it has been noted.", "You said you had a thing. Everybody knew there wasn't a thing.", "'Fair enough,' said the guild master, and crossed you off, and ran a finger down the list for somebody else.", "You asked around for somebody to swap with. 'I'll see who's free,' said the healer, and went to look." } } },
 		} },
 		-- your own guild: the licence is yours to buy
-		{ suffix = "_own", title = "Gate Licence: {gRank} Gate at {gPlace}", choices = {
+		{ suffix = "_own", title = "Gate License: {gRank} Gate at {gPlace}", choices = {
 			strike("Buy the license and lead the raid", string.format("The license is %s, paid to {gAssoc} whether you clear it or not. Every crystal that comes out is the guild's.", cash(fee)), {
 				win = { strength = 2 + math.floor(r / 2), willpower = 1 + math.floor(r / 3), money = haul(pay, fee), sanity = 1, charisma = 1 + math.floor(FAME[r] / 6), loot = { rank = r, chance = 0.85, shinyBoost = 1.5 }, meet = { role = "a Hunter from the boss room at {gPlace}", hunter = true, rank = { r, hi(r) }, chance = 0.3, bond = { 28, 42 }, age = { 21, 48 } }, log = "You took the boss. The Gate shivered when it died, and an hour later it folded shut behind the collection team. Your name went on the report first." },
 				lose = { money = -fee, vitality = hurt(r, 1), sanity = -7, log = "The boss put you through a wall. The rest of the team finished it while a healer kept you breathing.", cause = "Killed by a Gate's boss" },

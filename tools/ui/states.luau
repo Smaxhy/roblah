@@ -4038,7 +4038,7 @@ local STATES = {
 	},
 	{
 		name = "build-jeweller",
-		note = "(builds) The Jeweller: this year's ten pieces, their prices, what each does, the odds.",
+		note = "(builds) The Jeweler: this year's ten pieces, their prices, what each does, the odds.",
 		pack = "BitLeveling",
 		run = function(h)
 			h.assert(h.press("OpenJeweller"), "no Jeweler button")
@@ -4945,7 +4945,7 @@ local STATES = {
 	},
 	{
 		name = "association-licences",
-		note = "The Hunter Association, JOBS, Licences: the exams, how near your reputation is, and what each opens.",
+		note = "The Hunter Association, JOBS, Licenses: the exams, how near your reputation is, and what each opens.",
 		pack = "BitLeveling",
 		run = function(h)
 			h.assert(h.press("Part_exams"), "no Licenses part")

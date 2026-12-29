@@ -286,7 +286,8 @@ local function look(room: any, model: any, B: any, spot: any): any
 					end
 				end
 			end
-			if deep then
+			-- (lumps of goo in a slime's room: what it is made of itself)
+			if deep and hit.name ~= "Goo" then
 				table.insert(wall, { x, z, cx, cz })
 				local n = string.format("%s %dx%dx%d", hit.name, hit.h.X * 2, hit.h.Y * 2, hit.h.Z * 2)
 				into[n] = (into[n] or 0) + 1

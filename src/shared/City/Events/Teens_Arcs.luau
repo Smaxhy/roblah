@@ -170,7 +170,7 @@ return {
 		id = "tn_a_jun_office",
 		title = "Red Mist Two",
 		art = "office",
-		text = "Jun got his licence: Grade 9, the smallest Office on the street, and a coat two sizes too big. He's painted RED MIST TWO on the door, very small, where nobody will see.",
+		text = "Jun got his license: Grade 9, the smallest Office on the street, and a coat two sizes too big. He's painted RED MIST TWO on the door, very small, where nobody will see.",
 		dialogue = {
 			{ who = "tn_jun", line = "First contract's tomorrow. A warehouse, probably Rats. Want to come and hold the door?" },
 		},

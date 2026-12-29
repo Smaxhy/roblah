@@ -3782,7 +3782,7 @@ function App.start()
 	-- a pack may word the two lessons about its own stats (pack.tutorial = { stats, fights })
 	local packTutorial = (ctx.info and ctx.info.tutorial) or {}
 	local statsLesson = packTutorial.stats or { title = "Four virtues", text = "Fortitude is your body, Prudence your mind, Temperance your calm, Justice your nerve. Sanity tilts every coin you flip: above zero you land heads more often, below zero less." }
-	local fightsLesson = packTutorial.fights or { title = "Fights and checks", text = "Most risks are a quick check of one virtue. Real fights use your discipline, and its status builds with every heads. Disciplines are taught by organisations: you'll find one, or it'll find you." }
+	local fightsLesson = packTutorial.fights or { title = "Fights and checks", text = "Most risks are a quick check of one virtue. Real fights use your discipline, and its status builds with every heads. Disciplines are taught by organizations: you'll find one, or it'll find you." }
 	local hunterTour = Theme.isHunter()
 	-- (five steps, each at the thing it names; on a wide screen the hub's own tabs)
 	local function hubTab(id: string): any

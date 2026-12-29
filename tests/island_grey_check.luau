@@ -269,7 +269,7 @@ Rig.run("island_grey_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	ops.use(hana.p, W.lost[1].thing)
 	E.start("islandNext")
 	t.wait(3)
-	check(ops.stage == 3 and W.state == "over" and #t.named("LostHand") == 0, "the stair opens while it is grey: it lifts at once", W.state)
+	check(ops.stage == 3 and W.state == "over" and #t.named("LostHand") == 0, "the stair opens while it is gray: it lifts at once", W.state)
 	R.stop()
 	t.wait(5)
 	run = land({ hana, jun })

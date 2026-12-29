@@ -50,7 +50,7 @@ add(M({ npc = "npc_onyu_gyeong", kind = "friend", bond = 28, story = true, weigh
 	when = { minAge = 14, minYear = 1 },
 	title = "Four in the Morning",
 	text = "Four in the morning, and the only light on the crossing is the convenience store. The clerk has a kettle going and a textbook open under the till. 'Third Gate on this corner this year. Rent's cheap for a reason. Cup noodles are on the left.'",
-	yes = { label = "Eat your noodles at the counter", log = "You talked till the sky went grey: night school, accounts, the Hunters who pay in dusty coins. 'Come by at four,' Onyu said. 'I'm always here.'", gains = { sanity = 2 } },
+	yes = { label = "Eat your noodles at the counter", log = "You talked till the sky went gray: night school, accounts, the Hunters who pay in dusty coins. 'Come by at four,' Onyu said. 'I'm always here.'", gains = { sanity = 2 } },
 	no = { label = "Pay and go", log = "The kettle was still steaming in the window when you looked back." },
 }))
 add(M({ npc = "npc_bokja_sun", kind = "acquaintance", bond = 22, weight = 5,

@@ -217,7 +217,7 @@ return {
 		title = "A Neighbor's Book",
 		art = "market",
 		text = {
-			"Old Zofia's cart has a new book on it, bound in a brown you recognise: it's the color of the coat the man across the landing wore every day of your life. He signed his invitation in the spring. The first page is in his voice.",
+			"Old Zofia's cart has a new book on it, bound in a brown you recognize: it's the color of the coat the man across the landing wore every day of your life. He signed his invitation in the spring. The first page is in his voice.",
 			"There's a book on the handcart with a neighbor's name stamped in the spine. Not written by him. Him. He went to the Library in his good coat four months ago, and now he's three hundred pages and costs forty Ahn.",
 		},
 		always = true,

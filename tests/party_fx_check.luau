@@ -19,7 +19,21 @@ local function check(ok: any, name: string, extra: any?)
 		failed += 1
 	end
 end
+-- (what the server sends for a move, beat by beat: a file of it, or it is made now, as in crowd_fx_check)
+local file = nil
+for _, a in process.args do
+	file = if string.find(a, "%.json$") then a else file
+end
+if not file then
+	file = (process.env.TMPDIR or "/tmp") .. "/party_beats.json"
+	local run = process.exec("lune", { "run", "tests/move_play_check", "beats", file })
+	if not run.ok then
+		print("  FAIL  the server's side: " .. run.stdout .. run.stderr)
+		process.exit(1)
+	end
+end
 local h = H.new({ tier = "low", step = 1 / 30, noImages = true })
+local C = require("../tools/vfx/cast_move").new(h, file)
 local Shipped = h.optional("FxShipped")
 local alive = {}
 h.onEmit = function(pe, n)
@@ -37,10 +51,11 @@ local function particles(): number
 	return n
 end
 local byClass = {}
-for _, ab in h.Abilities.list do
-	if ab.shape and not ab.play and ab.class ~= "any" and (ab.slot == "G" or ab.slot == "T") then
-		byClass[ab.class] = byClass[ab.class] or {}
-		table.insert(byClass[ab.class], ab)
+for _, ab in C.list do
+	if ab.play and ab.class ~= "any" and (ab.slot == "G" or ab.slot == "T") then
+		local c = C.classOf(ab)
+		byClass[c] = byClass[c] or {}
+		table.insert(byClass[c], ab)
 	end
 end
 local classes = {}
@@ -48,48 +63,36 @@ for c in byClass do
 	table.insert(classes, c)
 end
 table.sort(classes)
-local function P(v: any)
-	return { v.X, v.Y, v.Z }
-end
-local function message(ab: any, player: number): any
-	local at = V((player - 2.5) * 7, 3, 6)
-	local to = V((player - 2.5) * 2, 3, -8)
-	return { fx = "abilityCast", ability = ab.id, element = ab.element, kind = ab.kind, shape = ab.shape, tier = ab.tier, slot = ab.slot, casterClass = ab.class, player = player, rank = 5,
-		at = P(at), dir = { 0, 0, -1 }, floor = 0, radius = ab.radius, range = ab.range, duration = math.min(ab.duration or 1, 1), to = P(to), targets = { P(to) }, healed = {}, cast = 0.3, grade = 0 }
-end
 local worst = { particles = 0, emitters = 0, beams = 0, parts = 0, lights = 0 }
 local at: { [string]: string } = {}
-local function round(list: { any }): number
+-- the first is yours, the rest are theirs, all let go in the same frame
+local function round(list: { any })
 	table.clear(alive)
-	local name = {}
+	local name, others = {}, {}
+	local mine = C.begin(list[1])
 	for i, ab in list do
 		table.insert(name, ab.id)
-		h.SkillFx.cast(message(ab, i))
-	end
-	h.advance(h.now() + 0.3)
-	for i, ab in list do
-		local d = message(ab, i)
-		d.fx = "ability"
-		if i == 1 then
-			h.SkillFx.play(d)
-		else
-			h.CombatFx.asTheirs(h.SkillFx.play, d) -- (as client/HunterLive hands on another player's)
+		if i > 1 then
+			table.insert(others, C.theirs(ab, i, if i == 2 then -8 elseif i == 3 then 8 else 15))
 		end
 	end
-	local sum = 0
-	for _ = 1, 75 do
-		h.advance(h.now() + 1 / 30)
+	mine.run(2.6, function(t)
+		for _, go in others do
+			go(t)
+		end
 		local s, c = Shipped.counts(), h.CombatFx.counts()
 		local now = { particles = particles(), emitters = s.emitters, beams = s.beams, parts = c.parts, lights = c.lightsOn + c.spotsOn }
-		sum += now.particles + now.beams * 4 + now.parts * 2
 		for k, v in now do
 			if v > worst[k] then
 				worst[k] = v
 				at[k] = table.concat(name, " + ")
 			end
 		end
+	end)
+	for _, e in mine.errors do
+		check(false, "it is drawn: " .. list[1].id, e)
 	end
-	return sum
+	return others, mine
 end
 h.advance(h.now() + 3) -- (the pictures are asked for once, unseen, before anybody fights)
 local rounds = 0
@@ -98,13 +101,20 @@ for i = 1, 10 do
 	local list = {}
 	for k = 0, 3 do
 		local c = byClass[classes[(i + k * 2) % #classes + 1]]
-		table.insert(list, c[(i * 7 + k * 3) % #c + 1])
+		table.insert(list, c[(i * 37 + k * 23) % #c + 1])
 	end
 	rounds += 1
-	round(list)
-	h.advance(h.now() + 14) -- (marks on the floor cool for a while)
+	local others, mine = round(list)
+	mine.run(26, function(t) -- (the longest of them lasts ten seconds; marks on the floor cool for a while)
+		for _, go in others do
+			go(t)
+		end
+	end)
 	local s = Shipped.counts()
-	left = math.max(left, s.emitters + s.beams)
+	if s.emitters + s.beams > left then
+		left = s.emitters + s.beams
+		at.left = table.concat({ list[1].id, list[2].id, list[3].id, list[4].id }, " + ")
+	end
 	h.reset()
 end
 local caps = Shipped.CAPS.low
@@ -115,7 +125,7 @@ check(worst.emitters <= caps.emitters and worst.beams <= caps.beams, string.form
 check(worst.particles <= MOST, string.format("at most %d particles alive", worst.particles), say("particles"))
 check(worst.parts <= 60, string.format("at most %d solid pieces", worst.parts), say("parts"))
 check(worst.lights <= 4, string.format("at most %d lights", worst.lights), say("lights"))
-check(left == 0, "nothing is left out afterwards", left)
+check(left == 0, "nothing is left out afterwards", left .. ", " .. tostring(at.left))
 
 -- yours, alone and in the crowd: how many pieces your own move was refused
 local Watch = h.optional("FxWatch")

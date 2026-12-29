@@ -630,7 +630,7 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	local mantle = hana.session.profile.Data.islandWear and hana.session.profile.Data.islandWear.saltwind
 	check(mantle, "the island's mantle, for a first win")
 	check(hana.session.profile.Data.islandDay.saltwind_won == math.floor(run.t0 / 86400) and ops.full(hana.p, "won") == false, "her full spoils of the day, taken")
-	check(bo.session.profile.Data.islandPaid.duty_saltwind == run.t0 and Craft.part(bo.life, "sea_glass") == 1 and not bo.life.flags.saltwind_won, "Bo is paid for the harbour: money, XP and one shard")
+	check(bo.session.profile.Data.islandPaid.duty_saltwind == run.t0 and Craft.part(bo.life, "sea_glass") == 1 and not bo.life.flags.saltwind_won, "Bo is paid for the harbor: money, XP and one shard")
 	check(hana.session.profile.Data.islandPaid.saltwind == run.t0, "paid for this arc, on the record: another server won't pay it again")
 	check(islandParts() > 1000 and A.onIsland(t.rootPos(hana.p)), "the island stays for the quiet after; nobody is hurried off it")
 	check(hana.call("hwWorldTravel", { to = "saltwind" }).ok == false, "no more boats out")

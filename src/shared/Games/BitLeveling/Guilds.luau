@@ -545,9 +545,9 @@ end
 -- the line a Gate card carries about its licence ({gOwnerLine})
 function G.ownerLine(inc: any): string
 	if inc.owner == "own" then
-		return "Licence: at the Association's desk, for your guild to buy."
+		return "License: at the Association's desk, for your guild to buy."
 	elseif inc.owner == "player" then
-		return "Licence: yours, won at auction."
+		return "License: yours, won at auction."
 	elseif inc.ownerName then
 		return string.format("Held by %s. Its team goes in in %d %s, if nobody has cleared it.", inc.ownerName, G.raidIn(inc), if G.raidIn(inc) == 1 then "day" else "days")
 	elseif inc.auction then
@@ -587,7 +587,7 @@ function G.access(sim: any, life: any, inc: any): any
 		return { ok = true, route = "emergency", label = "Emergency call", how = "It broke: the Association's emergency call goes to every Hunter in range." }
 	end
 	if gd.licences[key] or inc.owner == "own" or (inc.owner == "player" and inc.holder == life.id) then
-		return { ok = true, route = "licence", label = "Your license", how = "You hold the licence: you lead the raid, and your team can come in with you." }
+		return { ok = true, route = "licence", label = "Your license", how = "You hold the license: you lead the raid, and your team can come in with you." }
 	end
 	local c = gd.contracts[key]
 	if c then
@@ -607,7 +607,7 @@ function G.access(sim: any, life: any, inc: any): any
 		return { ok = false, route = "guild", label = "Your guild's Gate", how = "Your guild holds the license, but it reads above your rank and you're not on the strike list: reach Strike Team, or earn the guild's favor (ask for a place on the strike list)." }
 	end
 	if inc.auction and not inc.owner then
-		return { ok = false, route = "auction", label = "At auction", how = "The Association is auctioning the licence: bid for it on the auction board. The winner and their team go in." }
+		return { ok = false, route = "auction", label = "At auction", how = "The Association is auctioning the license: bid for it on the auction board. The winner and their team go in." }
 	end
 	-- (a guild war won this season: its Gate rights in that district, Games/BitLeveling/GuildWars)
 	if inc.owner and inc.district and type(life.gw) == "table" and type(life.gw.rights) == "table" and life.gw.rights[inc.district] ~= nil then
@@ -628,7 +628,7 @@ function G.access(sim: any, life: any, inc: any): any
 	end
 	local r = inc.readRank or 1
 	if r > prank + 1 then
-		return { ok = false, route = "roster", label = "Association roster", how = "It's on the Association's roster, but it reads two or more ranks above your licence: the roster won't take you. A guild could, or the auction." }
+		return { ok = false, route = "roster", label = "Association roster", how = "It's on the Association's roster, but it reads two or more ranks above your license: the roster won't take you. A guild could, or the auction." }
 	end
 	return { ok = true, route = "roster", label = "Association roster", how = "Nobody bought it: sign the Association's roster and go in with the party it assembles." }
 end

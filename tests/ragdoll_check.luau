@@ -365,7 +365,7 @@ do
 	for _, key in { "Status", "Blocking", "LastHitAt", "CombatUntil", "Doing" } do
 		m:SetAttribute(key, if key == "CombatUntil" then env.now + 5 else "stun")
 	end
-	check(Ragdoll.hold(m, root, {}, {}, 1 / 60) == false and Ragdoll.has[m] == nil, "a blow, a stun, a guard or a fall off a kerb: the body stays its own")
+	check(Ragdoll.hold(m, root, {}, {}, 1 / 60) == false and Ragdoll.has[m] == nil, "a blow, a stun, a guard or a fall off a curb: the body stays its own")
 	-- the word is written in one place only
 	local n = 0
 	for _, f in fs.readDir("src/server/HunterLive") do

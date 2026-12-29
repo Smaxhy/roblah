@@ -258,7 +258,7 @@ Rig.run("assets_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Jun", 50
 		local before = #S.HunterLive.incidents
 		r = hana.call("asGate", {})
 		local inc = S.HunterLive.incidents[#S.HunterLive.incidents]
-		check(r and r.ok and #S.HunterLive.incidents == before + 1 and inc.rank <= 3, "a private Gate licence: your own Gate opens in the city", r and r.error)
+		check(r and r.ok and #S.HunterLive.incidents == before + 1 and inc.rank <= 3, "a private Gate license: your own Gate opens in the city", r and r.error)
 		r = hana.call("asGate", {})
 		check(r and r.ok == false and string.find(tostring(r.error), "seconds", 1, true), "it needs a few minutes between openings")
 		local gl = fresh(28)

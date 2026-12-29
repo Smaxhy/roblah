@@ -45,7 +45,7 @@ add(A.arc({
 				{ "Stop. Pull Maru up.", { charisma = 1, sanity = 2, setFlags = { "@stopped" }, next = { "3", 2 }, log = "You both came last. Maru's knee was green for a week. 'Why did you do that?' Maru said. You didn't have a good answer." } },
 			} },
 		{ key = "3", title = "The Notebook", art = "school", when = { minAge = 14 },
-			text = "Maru has left a notebook on the desk. One page has your name on it: every mark you've had since you were twelve, in neat columns. And under the 400 metres: {rivalNote}",
+			text = "Maru has left a notebook on the desk. One page has your name on it: every mark you've had since you were twelve, in neat columns. And under the 400 meters: {rivalNote}",
 			choices = {
 				{ "Put it back and say nothing", { intelligence = 1, setFlags = { "@quiet" }, next = { "4", 2 }, log = "You started a page of your own that night. Maru's marks, in neat columns. It turned out you knew them all." } },
 				{ "Correct two of the marks", { charisma = 1, setFlags = { "@wrote" }, next = { "4", 2 }, log = "You fixed a 91 that should have been a 93, in red. The next day there was a tick beside it, and 'thanks'." } },

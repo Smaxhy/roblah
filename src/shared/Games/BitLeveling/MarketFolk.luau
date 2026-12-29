@@ -118,7 +118,7 @@ M.FOLK = {
 		lines = { w = { "Nobody picked it up. I waited a year.", "Fixed it for a man who bought a new one instead." }, a = { "New strap, new lining, old everything else.", "It came in broken. It goes out better." } } },
 	{ id = "dongil", first = "Dongil", last = "Rhee", age = 29, rank = 3, class = "mage", job = "Mage. No eyebrows since May", temper = "young", sells = { w = true, m = true }, only = "mage", ask = 0.98, max = 3,
 		look = { hair = "k_spiky", hairDye = "jet", face = "surprised", marks = "burn" },
-		lines = { w = { "It's very good. We just don't suit each other.", "Point it away from curtains." }, m = { "I promised my mum: no more tests indoors." } } },
+		lines = { w = { "It's very good. We just don't suit each other.", "Point it away from curtains." }, m = { "I promised my mom: no more tests indoors." } } },
 	{ id = "minah", first = "Minah", last = "Goh", age = 34, rank = 3, class = "fighter", job = "Starts school on Monday", temper = "soft", sells = { w = true, a = true }, ask = 0.97, max = 3,
 		look = { hair = "k_lob", hairDye = "jet", face = "smile" },
 		lines = { w = { "I teach seven-year-olds now. They said no swords.", "It kept me alive. Now I need it to buy chalk." }, a = { "It frightens the children. A bit. One of them liked it." } } },

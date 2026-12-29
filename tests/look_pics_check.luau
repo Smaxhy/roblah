@@ -201,7 +201,7 @@ do
 	check(slots[1].PictureBox:FindFirstChild("Picture") == first, "the list made again: the same pictures go back into it")
 	look.hairDye = "pink"
 	LookPics.changed()
-	check(LookPics.stats().pictures == 0, "another hair colour: they're taken again")
+	check(LookPics.stats().pictures == 0, "another hair color: they're taken again")
 	for _ = 1, 40 do LookPics.step() end
 	check(LookPics.stats().pictures == 12, "in the new color")
 	page:ClearAllChildren()

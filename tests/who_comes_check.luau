@@ -493,7 +493,7 @@ do
 	check(nx and not nx.ok and nx.need == 15, "a Recruit is told what the next place asks", nx and nx.why)
 	check(select(2, Guilds.askRise(env.sim, life)) ~= nil and life.career.rank == 1, "and doesn't get it early")
 	life.gd.favour = 20
-	check(Guilds.askRise(env.sim, life) ~= nil and life.career.rank == 2 and life.gd.favour == 5 and Guilds.rankOf(life) == 2, "with the favour: a Member, and it is spent")
+	check(Guilds.askRise(env.sim, life) ~= nil and life.career.rank == 2 and life.gd.favour == 5 and Guilds.rankOf(life) == 2, "with the favor: a Member, and it is spent")
 	life.gd.favour = 100
 	check(Guilds.askRise(env.sim, life) == nil and life.career.rank == 2, "once a year")
 	life.gd.rose, life.gd.loyalty, life.career.rank, life.age = nil, 70, 5, 30

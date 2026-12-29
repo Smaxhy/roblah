@@ -330,7 +330,7 @@ else
 	check(m3.panel_prompt.id == 0 and m3.button_primary.id == 0, "pieces cut again with new pixels go back to id 0")
 	check(sameList(m3.panel_prompt.slice, { 12, 12, 84, 52 }), "...and keep a hand-set center")
 	ok, out = tool({ "slice", "panel_prompt", "auto" })
-	check(ok and sameList(man().pieces.panel_prompt.slice, { 17, 17, 79, 47 }) and man().pieces.panel_prompt.sliceSet == "auto", "slice NAME auto goes back to the worked-out centre: " .. out)
+	check(ok and sameList(man().pieces.panel_prompt.slice, { 17, 17, 79, 47 }) and man().pieces.panel_prompt.sliceSet == "auto", "slice NAME auto goes back to the worked-out center: " .. out)
 
 	-- the board's pieces: the transparent sheet again
 	split(SHEET, "sample", NAMES)

@@ -212,7 +212,7 @@ do
 		nHair += 1
 	end
 	check(kept == total and total > 100, string.format("over their preset: the preset's top and bottoms are kept (%d of %d)", kept, total), first(bad))
-	check(varied >= total * 0.3, string.format("their own colours: %d of %d wear their top in a color of their own", varied, total))
+	check(varied >= total * 0.3, string.format("their own colors: %d of %d wear their top in a color of their own", varied, total))
 	check(nFace >= 8 and nHair >= 50, string.format("faces and haircuts spread wide (%d expressions, %d haircuts)", nFace, nHair))
 end
 

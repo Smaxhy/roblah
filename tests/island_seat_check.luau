@@ -92,7 +92,7 @@ do
 	end, function(p)
 		return p.Name == "BoardingPoint"
 	end)
-	print("THE FERRY HARBOUR: " .. r.count .. " pieces")
+	print("THE FERRY HARBOR: " .. r.count .. " pieces")
 	for _, e in r.floating do
 		print(string.format("  FAIL  floats: %s %.1f at (%.0f, %.1f, %.0f)", e.name, e.gap, e.at.X, e.at.Y, e.at.Z))
 	end

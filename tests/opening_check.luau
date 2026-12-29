@@ -300,7 +300,7 @@ do
 	life.flags.rank_day, life.flags.aw_done = true, true
 	check(g().id == "licence" and g().action == nil and string.find(g().text, "card", 1, true), "13, and the orb's card unanswered: answer it", g().text)
 	life.form = "hunter_c"
-	check(g().id == "licence" and g().action == "getLicence", "ranked, no licence: NEXT GOAL is GET MY LICENSE, one tap", g().text)
+	check(g().id == "licence" and g().action == "getLicence", "ranked, no license: NEXT GOAL is GET MY LICENSE, one tap", g().text)
 	life.flags.licensed = true
 	life.age = 17
 	check(g().id == "gate", "licensed: clear your first Gate", g().text)

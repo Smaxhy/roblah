@@ -419,7 +419,7 @@ return {
 			},
 			dolls = {
 				title = "The Second Room",
-				text = "A room of mannequins dressed as people you almost recognise: a neighbor, a teacher, someone from the noodle stall. One of them is wearing your coat. The exit sign over the far door is lit, then it isn't.",
+				text = "A room of mannequins dressed as people you almost recognize: a neighbor, a teacher, someone from the noodle stall. One of them is wearing your coat. The exit sign over the far door is lit, then it isn't.",
 				tone = "danger",
 				choices = {
 					{ label = "Walk through without touching anything", hint = "A Mental Strength check.", clash = { stat = "mind", foe = "Faces you almost know", coins = 3, base = 5, coinPower = 3 },

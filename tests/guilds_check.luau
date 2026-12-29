@@ -462,7 +462,7 @@ do
 	local lic = gate(life, 5)
 	gd.licences[G.keyOf(lic)] = { year = life.year }
 	a = acc(lic)
-	check(a.ok and a.route == "licence", "your licence: in (license)")
+	check(a.ok and a.route == "licence", "your license: in (license)")
 	local con = gate(life, 4)
 	G.setOwner(con, Guilds.byId.azure_tide)
 	gd.contracts[G.keyOf(con)] = { guild = "azure_tide", guildName = "the Azure Tide Guild", short = "Azure Tide", fee = 20, year = life.year }

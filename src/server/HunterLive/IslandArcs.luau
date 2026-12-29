@@ -69,7 +69,7 @@ function IslandArcs.install(L: any, tools: any): any
 		if ok then
 			harbor = h
 		else
-			warn("[IslandArcs] the ferry harbour: " .. tostring(h))
+			warn("[IslandArcs] the ferry harbor: " .. tostring(h))
 		end
 	end
 	R.harbor = harbor
@@ -296,7 +296,7 @@ function IslandArcs.install(L: any, tools: any): any
 		if not place(player, harbor.places.Ferry + Vector3.new((player.UserId % 5 - 2) * 3, 1, 0)) then
 			return { ok = false, error = "Try that again." }
 		end
-		return { ok = true, moved = true, toast = "The harbour: carry the wounded to the ambulance and the stores to the boats." }
+		return { ok = true, moved = true, toast = "The harbor: carry the wounded to the ambulance and the stores to the boats." }
 	end
 	-- to another part of the island they are on (the relief runner; the player's own press)
 	-- (after: also when it is over; the story brings the crew to the pier for its end)

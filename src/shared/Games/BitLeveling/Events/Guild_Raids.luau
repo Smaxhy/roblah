@@ -104,7 +104,7 @@ for r = 1, 6 do
 	-- ── your licence: won at auction ─────────────────────────────────────
 	add({
 		id = "hw_raid_" .. L .. "_lic",
-		title = "Your Licence: {gRank} Gate at {gPlace}",
+		title = "Your License: {gRank} Gate at {gPlace}",
 		text = "{gScene} {gWarn} {gStake}",
 		art = "gate_cave",
 		tags = if r >= 3 then { "danger", "gate" } else { "gate" },

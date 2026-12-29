@@ -187,7 +187,7 @@ Rig.run(h, function()
 			local w = walk and walk:FindFirstChild("Word", true)
 			return if w then w.Text else ""
 		end
-		check(cityWord() == "GET MY LICENSE", "no licence: the city button is GET MY LICENSE", cityWord())
+		check(cityWord() == "GET MY LICENSE", "no license: the city button is GET MY LICENSE", cityWord())
 		check(h.press("WalkCity"), "one press")
 		h.wait(0.6)
 		life = h.serverLife()

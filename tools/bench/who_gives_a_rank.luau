@@ -36,7 +36,7 @@ for _, e in pack.events do
 	local g = gives(e)
 	if g then table.insert(rows, e.id .. " (event) " .. g) end
 end
-print("== results that give a rank or a licence: " .. #rows)
+print("== results that give a rank or a license: " .. #rows)
 for _, r in rows do print(r) end
 print("== fights in cards that can come before 12: " .. #fights)
 local seen = {}

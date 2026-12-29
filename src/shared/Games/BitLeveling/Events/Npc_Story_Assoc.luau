@@ -322,7 +322,7 @@ add(K.story("npc_hwasoo_ahn", {
 		},
 	},
 }, { after = {
-	text = "A retired physics teacher runs a free Saturday class in a community centre: forty children, a whiteboard, and questions she makes them ask out loud. 'There are no stupid questions,' she says. 'Only frightened ones.'",
+	text = "A retired physics teacher runs a free Saturday class in a community center: forty children, a whiteboard, and questions she makes them ask out loud. 'There are no stupid questions,' she says. 'Only frightened ones.'",
 	hello = "Sit in the back and ask one",
 	helloLog = "She answered it as if it was the best question she'd heard all year. You've thought about her answer ever since.",
 } }))
