@@ -103,8 +103,8 @@ function Lands.new(X: any)
 	end
 	want("dune", { mesh = "dune", mat = "Sand", color = rgb(232, 186, 116) })
 	want("snow", { mesh = "dune", mat = "Snow", color = rgb(236, 242, 250) })
-	want("hill", { mesh = "dune", mat = "Grass", color = rgb(76, 140, 52) })
-	want("swell", { mesh = "dune", mat = "Glass", color = rgb(28, 126, 150), clear = 0.1, shine = 0.4, cast = false })
+	want("hill", { mesh = "billow2", mat = "Grass", color = rgb(88, 146, 56) })
+	want("swell", { mesh = "ripple", mat = "Glass", color = rgb(28, 126, 150), clear = 0.25, shine = 0.4, cast = false })
 	want("spear", { mesh = "spear", mat = "Ice", color = rgb(176, 220, 246), shine = 0.4 })
 	want("rock", { mesh = "rock1", mat = "Basalt", color = rgb(48, 40, 42) })
 	want("tongue", { mesh = "flame", mat = "Neon", color = rgb(255, 128, 34), clear = 0.12, cast = false })
@@ -114,7 +114,7 @@ function Lands.new(X: any)
 	want("limb", { mesh = "limb", mat = "Wood", color = rgb(104, 72, 56) })
 	want("column", { mesh = "column", mat = "Basalt", color = rgb(74, 69, 86) })
 	want("stone", { mesh = "rock2", mat = "Slate", color = rgb(88, 82, 102) })
-	want("cone", { mesh = "cone", mat = "Basalt", color = rgb(66, 52, 52) })
+	want("cone", { mesh = "cone", mat = "Basalt", color = rgb(98, 78, 78) })
 	want("lava", { mesh = "coneLava", mat = "Neon", color = rgb(255, 122, 28), cast = false })
 
 	-- (r studs out in land k, `side` studs to one side of its middle)
@@ -143,9 +143,10 @@ function Lands.new(X: any)
 		local y = tall(r, 4 + r * 0.075) * (0.7 + 0.6 * h(i, 1))
 		put("dune", 1, r, hs(i, 2) * r * 0.42, V(y * 2.1, y, y * 1.9), { yaw = angle(1) + pi + 0.5 * hs(i, 3), y = -6.5, c = F.mix(rgb(222, 172, 102), rgb(250, 212, 148), h(i, 4)), style = "sand" })
 	end
-	for i = 1, many(18) do
-		local r = 28 + 420 * (i / many(18)) ^ 1.35
-		put("swell", 2, r, hs(i, 2) * r * 0.36, V(6 + r * 0.07, tall(r, 3 + r * 0.02), 4 + r * 0.03), { yaw = angle(2) + pi + 0.2 * hs(i, 3), y = -7.6, style = "swell", c = F.mix(rgb(20, 104, 134), rgb(60, 170, 182), h(i, 4)) })
+	for i = 1, many(34) do
+		-- (long low crests, across the way they run)
+		local r = 26 + 420 * (i / many(34)) ^ 1.35
+		put("swell", 2, r, hs(i, 2) * r * 0.4, V(9 + r * 0.12, tall(r, 2 + r * 0.012), 4 + r * 0.028), { yaw = angle(2) + pi + 0.24 * hs(i, 3), y = -6.9, style = "swell", c = F.mix(rgb(36, 128, 150), rgb(120, 206, 208), h(i, 4)) })
 	end
 	for i = 1, many(20) do
 		local r = 24 + 400 * (i / many(20)) ^ 1.4
@@ -167,10 +168,11 @@ function Lands.new(X: any)
 		local y = (2.4 + r * 0.035) * (0.6 + 0.9 * h(i, 1))
 		put("tongue", 4, r, hs(i, 13) * r * 0.44, V(y * 1.3, y, y), { style = "tongue", c = F.mix(rgb(255, 184, 60), rgb(255, 92, 22), h(i, 2)) })
 	end
-	for i = 1, many(12) do
-		local r = 60 + 380 * (i / many(12)) ^ 1.3
-		local y = tall(r, 4 + r * 0.03)
-		put("hill", 5, r, hs(i, 15) * r * 0.42, V(y * 3.4, y, y * 3), { y = -7, style = "leaf", c = F.mix(rgb(84, 148, 56), rgb(134, 180, 72), h(i, 3)) })
+	for i = 1, many(26) do
+		-- (round mounds, sunk to their waist)
+		local r = 46 + 400 * (i / many(26)) ^ 1.3
+		local y = tall(r, 5 + r * 0.05) * (0.7 + 0.6 * h(i, 2))
+		put("hill", 5, r, hs(i, 15) * r * 0.42, V(y * 6, y * 1.7, y * 5), { y = -5.2 - y * 0.45, style = "leaf", c = F.mix(rgb(108, 160, 74), rgb(142, 184, 92), h(i, 3)) })
 	end
 	for i = 1, many(130) do
 		local r = 9 + 130 * (i / many(130)) ^ 1.1
@@ -668,7 +670,7 @@ function Lands.new(X: any)
 	end
 
 	-- ═════ THE VOLCANOES ═════
-	local ash = X.pile({ mesh = "billow1", n = 300, mat = "Slate", cast = false })
+	local ash = X.pile({ mesh = "billow1", n = 420, mat = "Slate", cast = false })
 	X.ash = ash
 	local head = X.pile({ mesh = "drop", n = 150, mat = "Neon", cast = false })
 	X.lavaDrop = head
@@ -678,7 +680,11 @@ function Lands.new(X: any)
 	end
 	local fount = {}
 	for i = 1, 3 do
-		fount[i] = kit:emitter({ tex = "fire", colors = { rgb(255, 226, 130), rgb(255, 140, 34), rgb(220, 50, 16), rgb(80, 24, 20) }, size = { { 0, 6 }, { 0.4, 9 }, { 1, 3 } }, clear = { { 0, 0.2 }, { 0.6, 0.35 }, { 1, 1 } }, life = { 0.7, 1.5 }, speed = { 60, 105 }, spread = { 13, 13 }, accel = V(0, -62, 0), spin = { -120, 120 }, emission = 0.45, box = V(12, 2, 12) })
+		fount[i] = kit:emitter({ tex = "fire", colors = { rgb(255, 226, 130), rgb(255, 140, 34), rgb(220, 50, 16), rgb(80, 24, 20) }, size = { { 0, 9 }, { 0.4, 15 }, { 1, 5 } }, clear = { { 0, 0.15 }, { 0.6, 0.35 }, { 1, 1 } }, life = { 0.8, 1.7 }, speed = { 70, 140 }, spread = { 12, 12 }, accel = V(0, -62, 0), spin = { -120, 120 }, emission = 0.45, box = V(12, 2, 12) })
+	end
+	local reek = {} -- (soft smoke between the billows)
+	for i = 1, 3 do
+		reek[i] = kit:emitter({ tex = "smoke", colors = { rgb(214, 92, 40), rgb(84, 62, 66), rgb(66, 58, 68) }, size = { { 0, 16 }, { 0.4, 34 }, { 1, 56 } }, clear = { { 0, 0.5 }, { 0.3, 0.45 }, { 1, 1 } }, life = { 1.6, 2.6 }, speed = { 40, 66 }, spread = { 12, 12 }, drag = 0.4, spin = { -40, 40 }, box = V(16, 2, 16) })
 	end
 	local cinder = kit:emitter({ tex = "star", colors = { rgb(255, 226, 150), rgb(255, 110, 30) }, size = { { 0, 1.8 }, { 1, 0.2 } }, clear = { { 0, 0 }, { 0.7, 0.2 }, { 1, 1 } }, life = { 1, 2.2 }, speed = { 6, 26 }, spread = { 70, 70 }, accel = V(0, 5, 0), emission = 0.75 })
 	local HOT = { rgb(255, 244, 178), rgb(255, 200, 70), rgb(255, 122, 26), rgb(222, 46, 16) }
@@ -694,8 +700,9 @@ function Lands.new(X: any)
 	local function eruption(t: number)
 		local alive = t > 7.8 and t < 14.9
 		if not alive then
-			for _, f in fount do
+			for i, f in fount do
 				f.rate = 0
+				reek[i].rate = 0
 			end
 			cinder.rate = 0
 			for _, b in tails do
@@ -711,14 +718,17 @@ function Lands.new(X: any)
 			local z = peaks[i]
 			local up = -z.sink * (1 - min(1, F.settle((t - z.t0) / z.rise, 0.85, 4)))
 			f.at = CF(z.p + V(0, z.s.Y * 0.9 + up, 0))
-			f.rate = if t > z.fire and t < z.t1 then 120 * power else 0
+			f.rate = if t > z.fire and t < z.t1 then 170 * power else 0
+			local m = reek[i]
+			m.at = CF(z.p + V(0, z.s.Y * 1.02 + up, 0))
+			m.rate = if t > z.fire and t < z.t1 then 34 * power else 0
 		end
 		cinder.at = CF(dir(angle(4)) * 120 + V(0, 24, 0))
 		cinder.def.box = V(170, 40, 170)
 		cinder.rate = 70 * power
 		-- the smoke: black above, lit from below by what burns in the crater
 		for i, z in peaks do
-			local n = if low then 11 else 38
+			local n = if low then 14 else 64
 			for j = 1, n do
 				local span = 3.2
 				local born = z.fire - 0.5 + j / n * span
@@ -732,13 +742,13 @@ function Lands.new(X: any)
 				end
 				local id = i * 100 + j
 				local y = 62 * a - 7 * a * a
-				local s = (17 + 30 * a) * (z.s.Y / 120) * (0.8 + 0.5 * h(id, 1))
+				local s = (13 + 25 * a) * (z.s.Y / 120) * (0.6 + 0.9 * h(id, 1))
 				local w = h(id, 2) * 2 * pi + a * 0.7
-				local d = (5 + 15 * a) * (0.4 + 0.8 * h(id, 3))
+				local d = (7 + 19 * a) * (0.2 + 1.1 * h(id, 3))
 				local glow = clamp(1.05 - y / 46, 0, 1) ^ 1.3 * (0.55 + 0.45 * power) * (0.8 + 0.2 * sin(t * 19 + id))
 				local gone = if t > z.t1 then (t - z.t1) / 0.5 else 0
 				local c = F.mix(F.mix(rgb(34, 28, 32), rgb(84, 66, 74), clamp(y / 150, 0, 1)), rgb(255, 106, 34), glow * 0.8)
-				ash.add(CF(z.p + V(cos(w) * d + 9 * a * a, z.s.Y * 0.92 + y, sin(w) * d)) * CFrame.Angles(a * 0.9 + id, a * 0.6, id), V(s * 1.1, s, s), c, clamp((a / span) ^ 3 * 0.9 + gone, 0, 1))
+				ash.add(CF(z.p + V(cos(w) * d + 9 * a * a, z.s.Y * 0.92 + y, sin(w) * d)) * CFrame.Angles(a * 0.9 + id, a * 0.6, id), V(s * 1.1, s, s), c, clamp(0.06 + 0.16 * h(id, 5) + (a / span) ^ 2 * 0.85 + gone, 0, 1))
 			end
 		end
 		-- glowing rocks like meteors, from the crater to where they land

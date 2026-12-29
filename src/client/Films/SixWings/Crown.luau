@@ -153,18 +153,23 @@ function Crown.new(X: any)
 		local y = F.lerp(20, back.Y, E.io(u))
 		-- beside, above and below the Hunter; never across the face
 		local front = max(0, cos(w - yaw))
-		y += front * (if k % 2 == 0 then 11 else -10) * F.span(60, 22, r)
+		y += front * (if k % 2 == 0 then 11 else -10) * F.span(60, 22, r) + 5.5 * sin(w * 2 + k) * F.span(1, 0.75, u) * F.span(0, 0.2, u)
 		local p = V(mid.X, 0, mid.Z) + dir(w) * r + V(0, y, 0)
 		return p:Lerp(back, E.into3(F.span(0.72, 1, u)))
+	end
+	local band = {}
+	for i = 1, if low then 6 else 15 do
+		band[i] = kit:beam({ emission = 0.05, fade = 0.1 })
 	end
 	local mote = {}
 	for k = 1, 6 do
 		mote[k] = kit:emitter({ tex = if KIND[k] == "sand" then "smoke" else "glow", color = F.mix(GLOW[KIND[k]], WHITE, 0.15), size = { { 0, if k == 1 then 3 else 1.8 }, { 1, 0.3 } }, clear = { { 0, 0.35 }, { 1, 1 } }, life = { 0.35, 0.8 }, speed = { 0, 5 }, spread = { 180, 180 }, emission = if k == 1 then 0.2 else 0.6 })
 	end
 	local function streams(t: number)
+		local used = 0
 		for k, kind in KIND do
 			local t0 = X.BORN[k] - TIME * 0.93
-			local n = many(if kind == "leaf" then 130 else 96)
+			local n = many(({ sand = 190, water = 120, ice = 130, fire = 120, leaf = 190, stone = 110 })[kind])
 			local long = 1.05 -- (how long the land gives)
 			local e = mote[k]
 			if t < t0 or t > t0 + long + TIME then
@@ -184,14 +189,31 @@ function Crown.new(X: any)
 				if v.Magnitude < 1e-3 then
 					continue
 				end
-				local loose = 3.4 * (1 - u) + 0.5
+				local loose = (3.4 * (1 - u) + 0.5) * (0.3 + 0.9 * h(id, 8))
 				local o = hv(id) * loose
-				local s = (1.5 + 1.7 * h(id, 1)) * (0.55 + 0.6 * (1 - u)) * min(1, u * 9)
+				local s = (1 + 2.1 * h(id, 1) ^ 2) * (0.55 + 0.6 * (1 - u)) * min(1, u * 9)
 				chunk(kind, id, F.along(p + o, v.Unit + hv(id + 7) * 0.3, hv(id + 3)) * CFrame.Angles(0, t * 6 + i, 0), s, 0)
+			end
+			-- its core: one long band from its tail to its head
+			local head, tail = min(1, ((t - t0) / TIME)) ^ 1.12, max(0, ((t - t0 - long) / TIME)) ^ 1.12
+			local parts = if low then 2 else 5
+			for i = 1, parts do
+				local u0, u1 = F.lerp(tail, head, (i - 1) / parts), F.lerp(tail, head, i / parts)
+				used += 1
+				if band[used] and u1 - u0 > 0.01 then
+					local p0, p1 = streamAt(k, u0, t), streamAt(k, u1, t)
+					local e0 = (streamAt(k, min(1, u0 + 0.01), t) - p0) / 0.01 * (u1 - u0) / 3
+					local e1 = (p1 - streamAt(k, max(0, u1 - 0.01), t)) / 0.01 * (u1 - u0) / 3
+					local w0, w1 = 0.6 + 6 * sin(clamp((u0 - tail) / max(0.01, head - tail), 0, 1) * pi) ^ 0.6 * (1 - 0.6 * u0), 0.6 + 6 * sin(clamp((u1 - tail) / max(0.01, head - tail), 0, 1) * pi) ^ 0.6 * (1 - 0.6 * u1)
+					band[used]:set(p0, p1, e0, e1, w0, w1, F.mix(DUST[kind], GLOW[kind], 0.6), 0.78)
+				end
 			end
 			local u = clamp((t - t0) / TIME, 0, 0.97)
 			e.at = CF(streamAt(k, if u < 0.96 then u else 0.35 + 0.6 * ((t * 3) % 1), t))
 			e.rate = 120
+		end
+		for i = used + 1, #band do
+			band[i]:off()
 		end
 	end
 
@@ -255,7 +277,7 @@ function Crown.new(X: any)
 	local core = kit:emitter({ tex = "glow", color = rgb(255, 246, 232), size = { { 0, 24 }, { 1, 60 } }, clear = { { 0, 0.3 }, { 1, 1 } }, life = { 0.09, 0.14 }, speed = { 0, 1 }, spread = { 180, 180 }, emission = 0.85 })
 	local star = {}
 	for k = 1, 6 do
-		star[k] = kit:emitter({ tex = "star", color = F.mix(GLOW[KIND[k]], WHITE, 0.2), size = { { 0, 3.4 }, { 0.6, 2.2 }, { 1, 0 } }, clear = { { 0, 0 }, { 0.7, 0.2 }, { 1, 1 } }, life = { 0.8, 1.9 }, speed = { 50, 170 }, ball = true, spread = { 180, 180 }, drag = 1.8, accel = V(0, -7, 0), emission = 0.75 })
+		star[k] = kit:emitter({ tex = "star", color = F.mix(GLOW[KIND[k]], WHITE, 0.2), size = { { 0, 0.4 }, { 0.15, 2.8 }, { 0.6, 2 }, { 1, 0 } }, clear = { { 0, 0 }, { 0.7, 0.2 }, { 1, 1 } }, life = { 0.8, 1.9 }, speed = { 50, 170 }, ball = true, spread = { 180, 180 }, drag = 1.8, accel = V(0, -7, 0), emission = 0.75 })
 	end
 	local FAN = { { 1, 77 }, { 1, 31 }, { 1, -8 }, { -1, 77 }, { -1, 31 }, { -1, -8 } }
 	local OF = { "ice", "leaf", "sand", "fire", "water", "stone" }
@@ -268,7 +290,7 @@ function Crown.new(X: any)
 		local mid = back.Position
 		if X.once("open", 12.6) then
 			core.at = CF(mid)
-			core:burst(2)
+			core:burst(1)
 			for k = 1, 6 do
 				star[k].at = CF(mid)
 				star[k]:burst(72)
@@ -278,7 +300,7 @@ function Crown.new(X: any)
 			X.spark.add(CF(mid), 5 + 110 * a, WHITE, 0.15 + 7 * a)
 		end
 		-- fans of light between the wings, one for each
-		local shine = E.out(a / 0.06) * (0.5 * F.hit(a, 0.34) + 0.13 * F.bump(12.6, 12.7, 13.9, 14.3, t) + 0.22 * X.flare)
+		local shine = E.out(a / 0.06) * (0.42 * F.hit(a, 0.3) + 0.09 * F.bump(12.6, 12.7, 13.9, 14.3, t) + 0.12 * X.flare)
 		local each = #fans / 6
 		for i, b in fans do
 			local f = FAN[floor((i - 1) / each) + 1]
@@ -288,7 +310,7 @@ function Crown.new(X: any)
 			local d = back:VectorToWorldSpace(V(cos(el) * f[1], sin(el), 0.22))
 			local long = (150 + 40 * h(i, 1)) * E.out3(a / 0.28)
 			if shine > 0.02 and t < 14.4 then
-				b:set(mid + d * 6, mid + d * (6 + long), d, d, 1.6, 10, F.mix(GLOW[kind], WHITE, 0.12), 1 - min(0.7, shine) * (0.65 + 0.35 * h(i, 2)))
+				b:set(mid + d * 15, mid + d * (15 + long), d, d, 2.6, 10, F.mix(GLOW[kind], WHITE, 0.12), 1 - min(0.7, shine) * (0.65 + 0.35 * h(i, 2)))
 			else
 				b:off()
 			end
@@ -500,7 +522,7 @@ function Crown.new(X: any)
 	end
 
 	-- ═════ 14.2: THE WALL OF WIND ═════
-	local flash = kit:pool({ mesh = "billow1", n = 36, mat = "Neon", cast = false, fixed = true })
+	local flash = kit:pool({ mesh = "billow1", n = 72, mat = "Neon", cast = false, fixed = true })
 	local blow = kit:emitter({ tex = "smoke", color = rgb(236, 226, 214), size = { { 0, 5 }, { 0.5, 12 }, { 1, 20 } }, clear = { { 0, 0.75 }, { 0.4, 0.8 }, { 1, 1 } }, life = { 0.5, 0.9 }, speed = { 120, 230 }, side = true, spread = { 180, 22 }, drag = 0.6, spin = { -60, 60 }, emission = 0.15, box = V(8, 14, 8) })
 	local function wind(t: number)
 		local W = X.wall(t)
@@ -562,13 +584,14 @@ function Crown.new(X: any)
 			end
 		end
 		-- it runs into the horizon and flashes there, all round, in six colours
-		local b = (t - 15.0) / 0.55
-		for i = 1, 36 do
+		local b = (t - 15.02) / 0.58
+		for i = 1, 72 do
 			if b > 0 and b < 1 then
-				local w = i / 36 * 2 * pi
+				local w = i / 72 * 2 * pi
+				local veil = i % 2 -- (a low bright line, a taller faint one behind it)
 				local k = floor(((w - X.L0) / (pi / 3) + 0.5) % 6) + 1
 				local up = sin(min(1, b * 1.6) * pi) ^ 0.7
-				flash:set(i, CF(dir(w) * 2150 + V(0, -20 + 40 * up, 0)) * CFrame.Angles(0, w + i, 0), V(470, 90 + 330 * up * (0.7 + 0.6 * h(i, 3)), 160), F.mix(GLOW[KIND[k]], WHITE, 0.25 * up), clamp(0.25 + 0.75 * b ^ 1.5, 0, 1))
+				flash:set(i, CF(dir(w) * (1350 + 90 * veil) + V(0, -30 + 60 * up, 0)) * CFrame.Angles(0, w, 0), V(420, (60 + 260 * up * (0.7 + 0.6 * h(i, 3))) * (1 + veil), 90), GLOW[KIND[k]], clamp(0.12 + 0.5 * veil + 0.9 * b ^ 2, 0, 1))
 			else
 				flash:off(i)
 			end
@@ -612,7 +635,7 @@ function Crown.new(X: any)
 		if t > 5.7 and t < 11.8 then
 			X.key:set(X.root.Position + (X.eye - X.root.Position).Unit * 9 + V(0, 3, 0), rgb(255, 226, 206), 0.85, 26)
 		elseif t > 12.6 and t < 15.6 then
-			X.key:set(X.root.Position + (X.eye - X.root.Position).Unit * 24 + V(0, 6, 0), rgb(255, 234, 214), 1.7 + 2.2 * X.flare, 60)
+			X.key:set(X.root.Position + (X.eye - X.root.Position).Unit * 24 + V(0, 6, 0), rgb(255, 234, 214), 1.5 + 1 * X.flare, 60)
 		end
 	end
 end
