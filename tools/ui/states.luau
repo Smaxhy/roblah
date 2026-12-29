@@ -5176,7 +5176,7 @@ local STATES = {
 			for _, s in C.sections(S.Content) do
 				for i, e in s.entries do
 					if i % 3 == 1 then
-						b[s.id][e.id] = true
+						b[s.id][e.id] = if e.of then 5 else true -- (a set of five: which pieces, as bits)
 					end
 				end
 			end
