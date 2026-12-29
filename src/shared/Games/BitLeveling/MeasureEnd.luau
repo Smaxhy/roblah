@@ -20,7 +20,7 @@
 ]]
 local M: any = {}
 
-M.LIVE = false -- (false: no card, no button, no year of it)
+M.LIVE = true -- (false: no card, no button, no year of it)
 -- the Gate itself, its numbers and what each stage of the boss asks: MeasureEndGate. What is SAID in there: SAID
 local Fight = require(script.Parent:WaitForChild("MeasureEndGate")) :: any
 M.PLACE, M.BOSS, M.BOSS_TIPS, M.gates = Fight.PLACE, Fight.BOSS, Fight.BOSS_TIPS, Fight.gates
