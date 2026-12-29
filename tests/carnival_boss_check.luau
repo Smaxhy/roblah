@@ -273,7 +273,7 @@ Rig.run("carnival_boss_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6
 		for _, row in Kin.ROWS do
 			own[row[1]] = true
 		end
-		for _, q in { { "tb_carnival_d", "carnival" }, { "tb_carnival_b", "carnival" }, { "tb_carnival_s", "carnival" }, { "last_guest", "lastshow" } } do
+		for _, q in { { "tb_carnival_e", "carnival" }, { "tb_carnival_d", "carnival" }, { "tb_carnival_b", "carnival" }, { "tb_carnival_s", "carnival" }, { "last_guest", "lastshow" } } do
 			if D.of(kai.p) then
 				D.leave(kai.p)
 				t.wait(9)
@@ -324,6 +324,10 @@ Rig.run("carnival_boss_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6
 					table.insert(seen, k)
 				end
 				table.sort(seen)
+				if inst.rank == 1 then
+					-- (nobody hangs back in an E-rank Gate: whoever does would never come out there)
+					check(kinds.stubbit and kinds.wickskate, "both of its E-rank creatures come out", table.concat(seen, ", "))
+				end
 				check(#stuck == 0 and (inst.state == "won" or inst.boss ~= nil and inst.boss.guest ~= nil), "and it can be walked to its end: " .. table.concat(rooms, ", ") .. " (" .. table.concat(seen, ", ") .. ")", table.concat(stuck, ", ") .. " " .. tostring(inst.state))
 			end
 		end

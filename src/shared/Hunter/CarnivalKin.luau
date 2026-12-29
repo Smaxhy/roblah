@@ -30,7 +30,8 @@ local function R(id: string, fam: string, rank: number, role: string, beh: strin
 	table.insert(Kin.ROWS, { id, fam, rank, role, beh, name, o })
 end
 R("stubbit", "carnival", 1, "swarm", "swarm", "Stubbit", { s = 0.9, gait = "hop", c = rgb(222, 88, 82), a = rgb(255, 228, 183), eye = rgb(67, 255, 226), atk = "bite" })
-R("wickskate", "carnival", 1, "archer", "ranged", "Wickskate", { s = 1, gait = "biped", c = rgb(66, 122, 116), a = rgb(233, 160, 68), eye = rgb(255, 71, 106), atk = "cast", basic = "cv_thread", range = 15 })
+-- (skates in, swipes with a fan, throws its thread and wax. Not "ranged": nobody hangs back in an E-rank Gate, and it would never come out there)
+R("wickskate", "carnival", 1, "flier", "flier", "Wickskate", { s = 1, gait = "biped", c = rgb(66, 122, 116), a = rgb(233, 160, 68), eye = rgb(255, 71, 106) })
 R("ratchet", "carnival", 2, "ambusher", "melee", "Ratchet Smile", { s = 1.4, gait = "quad", c = rgb(87, 163, 136), a = rgb(205, 128, 64), eye = rgb(255, 83, 112), atk = "bite" })
 R("vesperlace", "carnival", 2, "flier", "flier", "Vesperlace", { s = 1.3, gait = "flyer", c = rgb(120, 58, 98), a = rgb(235, 166, 82), eye = rgb(91, 255, 255), atk = "claw" })
 R("drub", "carnival", 3, "brute", "brute", "Drub of the Red Row", { s = 1.45, gait = "biped", c = rgb(196, 62, 66), a = rgb(233, 165, 69), eye = rgb(67, 255, 226), atk = "slam" })
