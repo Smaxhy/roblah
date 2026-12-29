@@ -4856,6 +4856,9 @@ function HunterLive.install(S)
 			end
 			msg.hits = msg.hits or hits
 			fx("ability", msg)
+			if S.HunterLive.touched then
+				pcall(S.HunterLive.touched, player, msg) -- (where it touched the ground: Kettlehorn's lava freezes, IslandLava)
+			end
 		end
 		-- a cast time: everyone sees it gather, then it goes off
 		if cast > 0 then

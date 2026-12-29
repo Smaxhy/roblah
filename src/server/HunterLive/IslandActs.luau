@@ -220,7 +220,7 @@ function Acts.install(c: any): any
 			return false
 		end
 		local now = os.clock()
-		local long = math.min(F.seconds, Story.FILM_MOST)
+		local long = if F.long then F.seconds else math.min(F.seconds, Story.FILM_MOST)
 		run.hushUntil = now + long
 		for _, p in who do
 			local w = L.walking[p]
@@ -270,6 +270,7 @@ function Acts.install(c: any): any
 		A.grey.hold(dt)
 		A.wings.hold(dt)
 		A.sixth.hold(dt)
+		A.lava.hold(dt)
 		-- (the clocks of the stage, the camp and the two calls wait for it)
 		local ev = ops.ev
 		if ev.stageAt then
@@ -357,9 +358,9 @@ function Acts.install(c: any): any
 		end
 		-- (what the fires are about: white boxes with a cross on them. Whoever is in one of them pushes its lid up)
 		boat.boxes = {}
-		for k, q in ride.boxes or {} do
+		for k, q in ipairs(ride.boxes or {}) do
 			local stands = boat.hull * CFrame.new(q[1], ride.deck, q[2]) * CFrame.Angles(0, q[4], 0)
-			local m, lid = Boat.box(model, stands, q[3])
+			local m, lid = Boat.box(model, stands, q[3], ride.boxes.ice)
 			boat.boxes[k] = { model = m, lid = lid, at = stands.Position, who = q.who, size = q[3] }
 		end
 		local rx = CFrame.new(deck(ride.radio[1], ride.radio[2], 3.6))
@@ -948,6 +949,8 @@ function Acts.install(c: any): any
 	A.tide = Tide.install(c, A, help)
 	-- (on Jeju: nobody sees further than their own lamp)
 	A.grey = (require(script.Parent:WaitForChild("IslandGrey")) :: any).install(c, A, help)
+	-- (on Kettlehorn: the ground's own rules, from the first step ashore)
+	A.lava = (require(script.Parent:WaitForChild("IslandLava")) :: any).install(c, A, help)
 	-- ── ACT THREE: the wind on the stair, and Miss Maud in the glass (IslandWings) ──
 	A.wings = (require(script.Parent:WaitForChild("IslandWings")) :: any).install(c, A, help)
 	-- ── ACT FOUR: her fight with everybody who was saved, and the end (IslandLast) ──
@@ -1187,6 +1190,7 @@ function Acts.install(c: any): any
 			v.marks, v.markNames = marks, names
 			return true
 		end
+		A.lava.view(player, v)
 		if A.last.view(player, v) or A.wings.view(player, v) or A.sixth.view(player, v) then
 			return true
 		end
@@ -1241,6 +1245,7 @@ function Acts.install(c: any): any
 		A.grey.clear()
 		A.wings.clear()
 		A.sixth.clear()
+		A.lava.clear()
 		A.last.clear()
 		for id in table.clone(A.who) do
 			leave(id)

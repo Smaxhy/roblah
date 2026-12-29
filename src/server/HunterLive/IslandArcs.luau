@@ -36,7 +36,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local IslandArcs = {}
 
 -- where each island stands when it stands (never both at once)
-IslandArcs.SITE = { saltwind = Vector3.new(-4800, 0, 2560), jeju = Vector3.new(-4300, 0, 4900) }
+IslandArcs.SITE = { saltwind = Vector3.new(-4800, 0, 2560), jeju = Vector3.new(-4300, 0, 4900), kettlehorn = Vector3.new(-4300, 0, 7740) }
 -- (where the open water has to stop, short of the mainland and the rail cities: Island.east, .north)
 
 function IslandArcs.install(L: any, tools: any): any
@@ -59,7 +59,7 @@ function IslandArcs.install(L: any, tools: any): any
 		return os.time() + R.shift
 	end
 	local Ops = require(script.Parent:WaitForChild("IslandOps"))
-	R.best = require(script.Parent:WaitForChild("IslandBest")).new(Data.ORDER)
+	R.best = require(script.Parent:WaitForChild("IslandBest")).new(Data.ALL)
 	R.best.load()
 	local harbor: any = nil
 	do
@@ -94,7 +94,7 @@ function IslandArcs.install(L: any, tools: any): any
 		return modules[id]
 	end
 	local HALF = {}
-	for _, id in Data.ORDER do
+	for _, id in Data.ALL do
 		local half = moduleOf(id).half
 		HALF[id] = Vector3.new(half[1] + 260, 0, half[2] + 260)
 	end
@@ -131,7 +131,7 @@ function IslandArcs.install(L: any, tools: any): any
 
 	-- the place in the game's list of far places (the map, the light and the sky's edge know it);
 	-- what is on it is only filled in while it stands
-	for i, id in Data.ORDER do
+	for i, id in Data.ALL do
 		local def = Data.ARC[id]
 		local half = moduleOf(id).half
 		local at = IslandArcs.SITE[id]
@@ -143,7 +143,7 @@ function IslandArcs.install(L: any, tools: any): any
 		local spot = moduleOf(id).spots.land
 		table.insert(Map.routes, {
 			id = def.route, name = def.name, arc = id, center = at, size = Vector3.new(half[1] * 2 + 120, 700, half[2] * 2 + 120),
-			tagline = if id == "jeju" then "Black sand, tangerine terraces and a mountain that breathes" else "A hollow mountain, a hive of glass, an empty town",
+			tagline = def.tagline,
 			color = Color3.fromRGB(def.color[1], def.color[2], def.color[3]), order = 28 + i, course = {}, places = { Station = at + Vector3.new(spot[1], 8, spot[2]) },
 		})
 	end

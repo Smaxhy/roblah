@@ -753,7 +753,7 @@ function Arcs.install(L: any): any
 		end
 		local busy = false
 		for _, ev in E.list do
-			if ev.kind == "streetWar" or ev.kind == "worldBoss" or ev.kind == "saltwind" or ev.kind == "jeju" or ev.kind == "invasion" or ev.kind == "bigHunt" then
+			if ev.kind == "streetWar" or ev.kind == "worldBoss" or ev.kind == "saltwind" or ev.kind == "jeju" or ev.kind == "kettlehorn" or ev.kind == "invasion" or ev.kind == "bigHunt" then
 				busy = true
 			end
 		end

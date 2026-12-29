@@ -175,6 +175,11 @@ I.ARC = {
 	saltwind = {
 		id = "saltwind", event = "saltwind", module = "SaltwindIsland", route = "Saltwind",
 		name = "Saltwind Island", title = "SALTWIND: THE GLASS SWARM", color = { 129, 233, 225 },
+		tagline = "A hollow mountain, a hive of glass, an empty town",
+		-- what the operation itself calls things there (server/HunterLive/IslandOps)
+		elites = "Glass Knight",
+		seal = { color = { 150, 236, 214 }, mat = "Glass", clear = 0.18, shard = { { 150, 236, 214 }, { 40, 104, 110 } } },
+		words = { call = "They come from the ravine and the jungle.", finale = "The nest couldn't wait: the Glass Gate is breaking from the inside.", phases = { "She calls the swarm to her." }, over = "The mountain went quiet by itself. The boats are coming back." },
 		-- why nobody sails there on an ordinary day
 		closed = "Saltwind is inside the exclusion zone. No boat crosses until the relief force goes in.",
 		how = "Hold the landing, then take the island back in any order you like: broods, eggs, the radio, the Marigold, the people still out there. What you finish changes the queen's fight.",
@@ -221,6 +226,10 @@ I.ARC = {
 	jeju = {
 		id = "jeju", event = "jeju", module = "Jeju", route = "Jeju",
 		name = "Jeju", title = "JEJU: THE MOUNTAIN WAKES", color = { 255, 170, 96 },
+		tagline = "Black sand, tangerine terraces and a mountain that breathes",
+		elites = "Walking Kiln",
+		seal = { color = { 255, 120, 60 }, mat = "CrackedLava", clear = 0, shard = { { 58, 52, 58 }, { 96, 74, 66 }, "Basalt" } },
+		words = { call = "The village is burning.", finale = "The mountain couldn't wait: the seal on the crater stair has burned through.", phases = { "The lake boils. The mountain answers." }, over = "The mountain went quiet by itself. The boats are coming back." },
 		closed = "Jeju is under an ash warning. The ferries don't cross while the mountain sleeps badly.",
 		how = "The mountain breathes ash over the whole island. Carry heartstones to the stone grandfathers to wake them: each one shelters you, and cools the mountain. Then climb the stair.",
 		stages = {

@@ -1,7 +1,7 @@
 --[[
 	THE RULES OF KETTLEHORN (BitLeveling, shared): the island of the lava arc is the one place where the ground has
 	its own clock. This table says where lava stands, how high it is at any second, and every number of the rules that
-	go with it. server/HunterLive/LavaRules lands them, client/LavaWorld draws them, client/LavaHud tells them: all
+	go with it. server/HunterLive/IslandLava lands them, client/LavaWorld draws them, client/LavaGauge tells them: all
 	three from here, so what you see is what burns. No Roblox objects: it runs in Lune.
 
 		Rules.breath(t) -> phase, share, left    phase "rest" | "in" (it draws in: the warning) | "high" | "out"
@@ -32,13 +32,23 @@ Rules.BOMBS = { warn = 2.4, r = 9, every = { 24, 34 }, volley = { 3, 5 }, gap = 
 Rules.CRUST = { hold = 1.7, twice = 0.35, back = 9, size = 22, frozen = 26 }
 
 -- 4. COLD: how long lava stays rock where cold has touched it; how wide by what did it
-Rules.COLD = { seconds = 20, cask = 11, move = 9, most = 14, warn = 4 }
+Rules.COLD = { seconds = 20, cask = 11, move = 9, most = 14, warn = 4, patches = 26, back = 40 }
 
 -- 5. JETS: every `every` seconds each: it whistles, then throws whoever stands in the ring up at `up` studs a second
 Rules.JET = { every = 9, whistle = 1.5, blow = 1.1, r = 7, share = 0 }
 
 -- 6. ASH CLOUDS: how wide; how near you must be to see who is in it; how long it stays away once it is blown off
 Rules.ASH = { r = 34, near = 17, away = 40 }
+
+-- SEA CASKS by the edge of the lava, for whoever has no cold of their own: kicked in, each freezes a way across.
+-- { where it stands, where the ice goes: { x, z }, ... }
+Rules.CASKS = {
+	{ -330, 452, { -330, 432 }, { -334, 414 }, { -330, 396 } }, -- to the south rock of the Skillet
+	{ -146, 398, { -160, 384 }, { -176, 370 } }, -- to the east rock
+	{ -452, 262, { -440, 274 }, { -424, 286 } }, -- to the west rock
+	{ 640, 414, { 632, 398 }, { 622, 382 }, { 612, 366 } }, -- between the pipes
+	{ -700, -300, { -700, -278 }, { -700, -260 }, { -700, -242 }, { -700, -224 } }, -- over the Pour, where no bridge is
+}
 
 -- where the jets stand: { x, z, and where it throws you to { x, z, y } }
 Rules.JETS = {
@@ -103,6 +113,28 @@ end
 function Rules.offset(f: any, t: number, own: number?): number
 	local s = own or Rules.swell(t)
 	return if s >= 0 then f.rest + (f.high - f.rest) * s else f.rest + (f.rest - f.low) * s
+end
+
+-- a field that is moved by hand (the crater, by Old Bellows): from one height to the next, in so many seconds
+-- m = { from, to, at, over } (at: the server's clock)
+function Rules.moved(m: any, now: number): number
+	return m.from + (m.to - m.from) * ease(math.clamp((now - m.at) / math.max(0.05, m.over), 0, 1))
+end
+-- which part of its nine seconds a jet is in: "rest" | "whistle" | "blow", and how long until it blows
+function Rules.jet(k: number, now: number): (string, number)
+	local J = Rules.JET
+	local q = (now + k * J.every / 3) % J.every
+	if q < J.blow then
+		return "blow", 0
+	end
+	return if q > J.every - J.whistle then "whistle" else "rest", J.every - q
+end
+-- how to get from here to there on steam: the speed to leave with
+function Rules.arc(from: Vector3, to: Vector3, g: number): Vector3
+	local rise = math.max(4, to.Y - from.Y + 16)
+	local up = math.sqrt(2 * g * rise)
+	local long = up / g + math.sqrt(2 * math.max(1, rise - (to.Y - from.Y)) / g)
+	return Vector3.new((to.X - from.X) / long, up, (to.Z - from.Z) / long)
 end
 
 -- ── where ───────────────────────────────────────────────────────────────────────────────────────

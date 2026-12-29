@@ -23,7 +23,7 @@
 
 local Story = {}
 
-Story.FILM_MOST = 8 -- (no film is longer)
+Story.FILM_MOST = 8 -- (no film is longer: but one, how Kettlehorn is born. Its film says `long`)
 
 Story.ARC = {
 	saltwind = {
@@ -483,6 +483,9 @@ Story.ARC = {
 		},
 	},
 }
+
+-- (the third, Kettlehorn: its own file)
+Story.ARC.kettlehorn = require(script.Parent:WaitForChild("KettlehornStory")) :: any
 
 -- along a way of points { x, y, z }, `s` studs from its start (flat): how long it is, the place, and which way it goes
 function Story.along(way: any, s: number): (number, Vector3, Vector3)

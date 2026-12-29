@@ -50,8 +50,10 @@ K.ARC = {
 		{ id = "thumpers", kind = "elites", spot = { "packs" }, name = "The little drummers", task = "Break three of the four drum lines on the roads.", need = 3, effect = "Fewer drums answer him: he hits 10% softer.", dmg = 0.1 },
 	},
 	material = "kettle_glass", weapons = { "long_beat", "pane_captains_glaive", "last_breath" }, wear = "wr_cinder_mantle", title1 = "lullaby",
+	elites = "Drum Major",
+	seal = { color = { 255, 120, 54 }, mat = "CrackedLava", clear = 0, shard = { { 52, 48, 56 }, { 92, 74, 70 }, "Basalt" } },
 	words = {
-		elite = "drum line", seal = "The mountain is open.", finale = "The plug is gone. The mountain is open.",
+		call = "The beach is smoking.", finale = "The mountain couldn't wait. It is opening by itself.", over = "The mountain went quiet by itself. The boats are coming back.",
 		phases = { "He sits up. The rim shakes.", "His ribs crack open. Something white burns in there.", "He pulls the lava up with him. Stay on the slabs.", "He is running out of breath. Don't let him find it." },
 	},
 	news = {

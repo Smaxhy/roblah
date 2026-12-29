@@ -443,4 +443,8 @@ function Skin.start()
 	end)
 end
 
+function Skin.running(): any -- (what it has read of the island: root, land)
+	return g
+end
+Skin.mesh = mesh -- (one mesh from { pos, col, tri }: client/LavaWorld builds its lava with it)
 return Skin

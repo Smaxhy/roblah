@@ -47,7 +47,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 	local Scaling = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Scaling")) :: any
 	local HARD = Scaling.ISLAND
 	local X: any = nil -- (IslandHard: packs, calls and what the lord asks)
-	local I = run.arc == "jeju" and require(script.Parent:WaitForChild("Jeju")) or require(script.Parent:WaitForChild("SaltwindIsland"))
+	local I = require(script.Parent:WaitForChild(def.module)) :: any
 	local P = Data.POINTS
 	local rng = Random.new(math.floor(run.t0) % 100000 + 91)
 	local ops: any = { goals = {}, things = {}, groups = {}, stage = 0, squads = {}, chests = {}, wards = {}, carry = {}, doctorIn = false, stageLog = {} }
@@ -165,7 +165,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		pcall(function()
 			m.model:ScaleTo(1.45)
 			m.model:SetAttribute("Elite", true)
-			m.hum.DisplayName = if run.arc == "jeju" then "Walking Kiln" else "Glass Knight"
+			m.hum.DisplayName = def.elites
 		end)
 		return m
 	end
@@ -713,9 +713,10 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			p.Anchored, p.CanTouch = true, false
 			p.Size = s.size
 			p.CFrame = CFrame.new(run.origin + V(s.at[1], s.at[2] + s.size.Y * 0.4, s.at[3])) * CFrame.Angles(0, s.turn or 0, 0)
-			p.Color = if run.arc == "jeju" then Color3.fromRGB(255, 120, 60) else Color3.fromRGB(150, 236, 214)
-			p.Material = if run.arc == "jeju" then Enum.Material.CrackedLava else Enum.Material.Glass
-			p.Transparency = if run.arc == "jeju" then 0 else 0.18
+			local look = def.seal
+			p.Color = Color3.fromRGB(look.color[1], look.color[2], look.color[3])
+			p.Material = Enum.Material[look.mat]
+			p.Transparency = look.clear
 			p.Parent = run.root
 			seals[s.name] = seals[s.name] or {}
 			table.insert(seals[s.name], p)
@@ -735,10 +736,11 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 					q.TopSurface, q.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
 					q.Size = V(w, h, rng:NextNumber(3, 5))
 					q.CFrame = p.CFrame * CFrame.new(if across then off else out, h / 2 - s.size.Y * 0.5 - 1.5, if across then out else off) * CFrame.Angles(0, if across then 0 else math.pi / 2, 0) * CFrame.Angles(rng:NextNumber(-0.14, 0.14), rng:NextNumber(-0.5, 0.5), rng:NextNumber(-0.22, 0.22))
-					if run.arc == "jeju" then
-						q.Color, q.Material = Color3.fromRGB(58, 52, 58):Lerp(Color3.fromRGB(96, 74, 66), rng:NextNumber()), Enum.Material.Basalt
+					local one, two = Color3.fromRGB(table.unpack(look.shard[1])), Color3.fromRGB(table.unpack(look.shard[2]))
+					if look.shard[3] then
+						q.Color, q.Material = one:Lerp(two, rng:NextNumber()), Enum.Material[look.shard[3]]
 					else
-						q.Color, q.Material, q.Reflectance = Color3.fromRGB(150, 236, 214):Lerp(Color3.fromRGB(40, 104, 110), rng:NextNumber(0.1, 0.8)), if k % 3 == 0 then Enum.Material.Glass else Enum.Material.SmoothPlastic, 0.12
+						q.Color, q.Material, q.Reflectance = one:Lerp(two, rng:NextNumber(0.1, 0.8)), if k % 3 == 0 then Enum.Material.Glass else Enum.Material.SmoothPlastic, 0.12
 					end
 					q.Parent = run.root
 					table.insert(seals[s.name], q)
@@ -1117,7 +1119,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			end,
 		})
 		if not q then
-			E.finish(ev, "over", "The mountain went quiet by itself. The boats are coming back.")
+			E.finish(ev, "over", def.words.over)
 			return
 		end
 		tools.scaleTo(q, rank)
@@ -1284,7 +1286,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 				ring(ops.groups.queen, def.deep, n, 30, 62)
 			end
 			for _, p in near(fight.hall, 260) do
-				tools.tell(p, { fx = "bossPhase", phase = want, name = def.boss.name, line = if run.arc == "jeju" then "The lake boils. The mountain answers." else "She calls the swarm to her." })
+				tools.tell(p, { fx = "bossPhase", phase = want, name = def.boss.name, line = def.words.phases[math.min(want - 1, #def.words.phases)] })
 			end
 		end
 		X.boss(now, fight)
@@ -1801,7 +1803,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			if doneCount() >= def.need or by then
 				X.call = nil
 				if by and doneCount() < def.need then
-					say(if run.arc == "jeju" then "The mountain couldn't wait: the seal on the crater stair has burned through." else "The nest couldn't wait: the Glass Gate is breaking from the inside.", "danger")
+					say(def.words.finale, "danger")
 				end
 				for i in I.rounds do
 					local g = ops.groups["round" .. i]
@@ -1893,7 +1895,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			return
 		end
 		if ev.phase == "call" then
-			v.objective = "Get up to the camp. " .. (if run.arc == "jeju" then "The village is burning." else "They come from the ravine and the jungle.")
+			v.objective = "Get up to the camp. " .. def.words.call
 			A.view(player, v)
 			return
 		end
