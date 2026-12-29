@@ -89,4 +89,20 @@ return {
 		},
 		barks = { start = { "*it puts the hammer down, and picks up a bigger one*" }, hurt = { "*stone chips*" }, phase = { "*three Gates open at once*" } },
 	},
+	-- (act 5: server/HunterLive/Measure/End; where its phases are is End.STAGES too)
+	measure_end = {
+		name = "The Measure", title = "It has counted everybody", enemy = "gate_s", rank = 6, own = "finish",
+		hp = 5200, coins = 5, base = 92, coinPower = 14, temper = "cunning",
+		cause = "Counted by the Measure",
+		moves = {
+			{ id = "nought", name = "Nought", text = "crosses out every other step of the floor, and then the rest", power = 64, weight = 10, heavy = true },
+			{ id = "reading", name = "The Reading", text = "calls a number, and strikes whoever it isn't true of", power = 38, weight = 6, target = "all", status = "tremor" },
+		},
+		phases = {
+			{ at = 0.72, line = "It has read you. Now it takes what it read.", base = 8, power = 8 },
+			{ at = 0.44, line = "It puts the whole room on the scales.", base = 9, power = 9 },
+			{ at = 0.16, line = "The numbers break.", base = 10, power = 10 },
+		},
+		barks = { start = { "*it has your face, and then everybody's*" }, hurt = { "*a number goes out, somewhere*" }, phase = { "*it counts again, from the start*" } },
+	},
 }

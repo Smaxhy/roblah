@@ -10,6 +10,7 @@
 		Kings     act 3: its halls, and the Monarch that walks with you, against you or for itself
 		Plumb     the boss of act 3                 KingsWorld   the four worlds ("kw_corrow" ...)
 		Kit       what act 4's three share: Twins (Long and Short), Crown (the Empty Crown), Gatewright
+		End       act 5: the Measure itself (End.after: whoever writes what comes after it)
 		Rules     what a risen boss has on top      StairHall    act 4's place ("stairhall")
 
 		local M = Measure.install(H)     H: ClassTrial's helpers { say, hpOf, npcs, playersAt, send, H, L, Arc }
@@ -30,7 +31,7 @@ function Measure.install(X: any): any
 	}
 	-- (act 4, The Climb: its three, made of the same Kit; and the Measure's rules on top of a risen one)
 	local Kit = require(script:WaitForChild("Kit"))
-	for id, file in { twins = "Twins", crown = "Crown", gatewright = "Gatewright" } do
+	for id, file in { twins = "Twins", crown = "Crown", gatewright = "Gatewright", finish = "End" } do
 		own[id] = require(script:WaitForChild(file)).install(X, Kit)
 	end
 	local rules = require(script:WaitForChild("Rules")).install(X, Kit)
