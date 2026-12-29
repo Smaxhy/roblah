@@ -334,6 +334,7 @@ local THEMES: { [string]: any } = {
 	kw_saverne = D(rgb(86, 96, 96), rgb(134, 170, 168), 0.2, rgb(246, 254, 252), 0.13, 0.04, { exposure = 0.08, lamp = 0.45 }),
 	-- (and the stair up out of the sky: server/HunterLive/Measure/StairHall)
 	stairhall = D(rgb(96, 104, 140), rgb(70, 84, 132), 0.16, rgb(246, 248, 255), 0.1, 0.12),
+	measureroom = D(rgb(104, 104, 128), rgb(66, 70, 100), 0.16, rgb(255, 250, 240), 0.1, 0.12),
 }
 WorldMoods.THEMES = THEMES
 -- (a Red Gate, a Double Dungeon's stone halls)
