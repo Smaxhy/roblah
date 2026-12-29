@@ -1,0 +1,35 @@
+{
+  "name": "LifeInTheCity",
+  "tree": {
+    "$className": "DataModel",
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "LifeSimKit": {
+        "$path": "model.project.json"
+      }
+    },
+    "Players": {
+      "$className": "Players",
+      "$properties": {
+        "CharacterAutoLoads": false
+      }
+    },
+    "ReplicatedFirst": {
+      "$className": "ReplicatedFirst",
+      "FirstScreen": {
+        "$path": "src/first",
+        "Theme": { "$path": "src/client/UI/Theme.luau" },
+        "Logo": { "$path": "src/client/UI/Logo.luau" }
+      }
+    },
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage"
+    },
+    "Lighting": {
+      "$className": "Lighting"
+    },
+    "Workspace": {
+      "$className": "Workspace"
+    }
+  }
+}

@@ -1,0 +1,275 @@
+--[[
+	THE MAIN STORIES' GATES (BitLeveling, ORIGINAL GAME CONTENT; MainStories.luau). StoryDungeons'
+	shape (see the comment at its top): a hall and a boss room each, and what's said in them. Spec
+	merges them into pack.storyDungeons. The people of the story shout from the way in: radios die
+	inside a Gate, and voices don't.
+]]
+
+local function gate(theme: string, title: string, boss: { any }, hall: { any }, last: string, b: any): any
+	local function say(list: any): any
+		local out = {}
+		for i, l in list or {} do
+			out[i] = { who = l[1], line = l[2], tone = if l[1] == "{boss}" then "boss" elseif string.sub(l[1], 1, 5) == "{ally" then "party" else nil }
+		end
+		return out
+	end
+	return {
+		theme = theme, title = title, bossName = boss[1], bossTitle = boss[2], bossKind = boss[3], bossScale = boss[4] or 2.4,
+		rooms = { { name = hall[1], kinds = hall[2], count = hall[3] or 7 }, { name = last } },
+		beats = {
+			enter = say(b.enter), room = { [1] = say(b.room) }, cleared = { [1] = say(b.cleared) }, boss = say(b.boss),
+			phase = { [2] = say(b.phase) }, won = say(b.won), lost = say(b.lost), fled = say(b.fled),
+		},
+	}
+end
+
+return {
+	ms_lamps_1 = gate("cavern", "Under The Buttons", { "The Cellar King", "He has found the button drawers", "goblin_warboss", 2.2 }, { "The Long Cellar", { "goblin", "giant_rat" } }, "The Button Store", {
+		enter = { { "Oksun", "Mind the third step! It's always been loose!" }, { "{ally}", "The third step's gone, by the way." } },
+		room = { { "{ally}", "They're throwing buttons. Ow. Good ones, too." } },
+		cleared = { { "{ally}", "Hear that? Something's sorting them. By colour." } },
+		boss = { { "{boss}", "*a rattle, like ten thousand buttons in a tin*" } },
+		phase = { { "{boss}", "*it tips the whole drawer out on the floor and howls*" } },
+		won = { { "{ally}", "What's that ticking? It's a meter. CLEAR SINCE MARCH? But it's October." } },
+		lost = { { "Oksun", "Give me an arm! No, the other arm, that one's bad!" } },
+		fled = { { "{ally}", "Up! Up! Mind the step that isn't there!" } },
+	}),
+	ms_lamps_2 = gate("ruin", "The Lamp At Twelve", { "The Dark Under Twelve", "It doesn't like the light", "barrow_wight", 2.8 }, { "The Front Room, Gone", { "skeleton", "ghoul" } }, "The Top Of The Stairs", {
+		enter = { { "Oksun", "Pyo! You silly old man! Come down out of there!" }, { "{ally}", "It's still a house. Look. There's a kettle." } },
+		room = { { "{ally}", "Not in the good room! Not on the carpet!" } },
+		cleared = { { "Mr Pyo", "I'm quite all right! I've nearly got it off the hook!" } },
+		boss = { { "{boss}", "Put. It. Out." }, { "Mr Pyo", "I will not." } },
+		phase = { { "{boss}", "*every bulb in the house goes at once*" }, { "{ally}", "Look at the lamp, {you}. Fight by the lamp!" } },
+		won = { { "Mr Pyo", "It doesn't even work, you know. It hasn't for years." } },
+		lost = { { "Mr Pyo", "Take my hand. It's a very ordinary hand. That's it." } },
+		fled = { { "{ally}", "Out by the window! Throw him the ladder!" } },
+	}),
+	ms_names_1 = gate("drowned", "The Sluice", { "The Sluice Keeper", "It has kept the door for years", "naga_tidecaller", 2.4 }, { "The Long Drain", { "naga", "reef_crab" } }, "The Ninth Door", {
+		enter = { { "Suyeon", "Daeho! It's me! I've brought egg!" }, { "{ally}", "Nobody say anything. Just let her." } },
+		room = { { "{ally}", "Somebody's been here before us. There's rope on every hook." } },
+		cleared = { { "{ally}", "Look how he's tied that. My dad ties them like that." } },
+		boss = { { "{boss}", "*it turns round slowly, like a man at a desk*" } },
+		phase = { { "{boss}", "*the water starts to rise*" }, { "{ally}", "Use the hooks! He left us hooks!" } },
+		won = { { "{ally}", "There's marks on this wall. Fours, and a line. {you}, there's nineteen." } },
+		lost = { { "{ally}", "I've got you. Hold the rope. It's a good rope." } },
+		fled = { { "{ally}", "Follow the rope back. Hand over hand." } },
+	}),
+	ms_names_2 = gate("drowned", "The Room They Never Got To", { "What Was Behind The Door", "It has been pushing for years", "abyss_serpent", 3 }, { "Nineteen Days", { "naga", "naga_siren", "reef_crab" }, 8 }, "The Far Door", {
+		enter = { { "Deputy Moon", "Left at the pump. I've walked it every night for years, in my head." } },
+		room = { { "Deputy Moon", "He'd made a bed. Look. He'd made his bed." } },
+		cleared = { { "Deputy Moon", "This is as far as we ever got. I had my hand on this wall." } },
+		boss = { { "{boss}", "*something very big leans on a very small door*" }, { "{ally}", "That rope's what's holding it. That's all that's holding it." } },
+		phase = { { "{ally}", "The rope's going! Everybody, on the bar!" }, { "Deputy Moon", "I've got it. I've got it, Daeho." } },
+		won = { { "Deputy Moon", "He wasn't trying to get out. Was he? He was holding it shut." } },
+		lost = { { "Deputy Moon", "Not twice. I'm not leaving one in here twice." } },
+		fled = { { "Deputy Moon", "Everyone out before me. Count them. Count them out loud." } },
+	}),
+	ms_hours_1 = gate("grove", "The Wrong Sort Of Garden", { "The Gardener", "It's very proud of the blue ones", "elder_treant", 2.6 }, { "The Beds", { "vine_lasher", "spider" } }, "The Greenhouse", {
+		enter = { { "Dr Ko", "The blue one! That smells of feet! NOT the other blue one!" }, { "{ally}", "There's a lot of blue in here." } },
+		room = { { "{ally}", "Something's got my boot. The flowerbed's got my boot!" } },
+		cleared = { { "{ally}", "Oh, that's horrible. That's feet. {you}, we've found it." } },
+		boss = { { "{boss}", "*it bends down, and looks at where you've trodden*" } },
+		phase = { { "{boss}", "*it begins to pull up its own roots*" }, { "{ally}", "We're very sorry about the tulips!" } },
+		won = { { "{ally}", "Pick it. Quick. I'm holding my nose with both hands." } },
+		lost = { { "{ally}", "You've got some down your shirt. Don't let go of your shirt." } },
+		fled = { { "{ally}", "Off the beds! Off the beds! Mind the edging!" } },
+	}),
+	ms_hours_2 = gate("ice", "Behind The Dryers", { "The Cold Wash", "Do not open while turning", "ice_bear_alpha", 2.6 }, { "The Waiting Room", { "frost_wolf", "ice_elf_archer" } }, "The Last Dryer", {
+		enter = { { "Dr Ko", "Nine! There's nine in the chairs, and one's half sewn!" }, { "Inspector Nam", "I'm not here. I'm in bed." } },
+		room = { { "{ally}", "Keep behind the machines! They're warm!" } },
+		cleared = { { "Dr Ko", "Don't you dare stand up, you're not finished!" } },
+		boss = { { "{boss}", "*the big dryer stops turning, and something climbs out*" } },
+		phase = { { "{boss}", "*it breathes, and every window goes white*" }, { "Inspector Nam", "On your left! I didn't say that!" } },
+		won = { { "Dr Ko", "There. Nine. Who's got my scissors?" } },
+		lost = { { "Inspector Nam", "I can carry two. I used to do judo. Come on." } },
+		fled = { { "Dr Ko", "Through the window! Mind his stitches!" } },
+	}),
+	ms_door_1 = gate("drowned", "Eight Doors", { "The Tide In The Tunnel", "It comes in twice a day", "naga_tidecaller", 2.4 }, { "The Odd Ones", { "naga", "brine_crab" } }, "Door Seven", {
+		enter = { { "{ally}", "One, three, five, seven. We do the odd ones. Easy." } },
+		room = { { "{ally}", "It's up to my knees. Is it meant to be up to my knees?" } },
+		cleared = { { "{ally}", "Five's shut. What's wrong with seven? Why's there a flower?" } },
+		boss = { { "{boss}", "*the whole river puts its shoulder to the door*" } },
+		phase = { { "{ally}", "Hold on to something! Hold on to the wheel!" } },
+		won = { { "{you}", "There's a wheel on this side. Only on this side." } },
+		lost = { { "{ally}", "Got your collar! Stop swallowing it!" } },
+		fled = { { "{ally}", "Up the steps! Take the crabs! No, leave the crabs!" } },
+	}),
+	ms_door_2 = gate("drowned", "I'll Do The Other One", { "The River", "It wants to come in", "abyss_serpent", 3.2 }, { "Between The Doors", { "naga", "naga_siren", "merfolk_harpooner" }, 8 }, "Door Eight", {
+		enter = { { "{ally}", "You're not meant to go through. Nobody goes through!" }, { "{you}", "Then hold it open." } },
+		room = { { "{ally}", "There's somebody singing. Down there, in the dark. Badly." } },
+		cleared = { { "{you}", "I can see the lamp! Keep singing!" } },
+		boss = { { "{boss}", "*everything the river ever took comes in at once*" } },
+		phase = { { "{ally}", "It needs two! That's all it ever needed! Pull!" } },
+		won = { { "{you}", "It's shut. It's shut. Two people. That's all." } },
+		lost = { { "{ally}", "Hang on to that belt! Don't you let go of that belt!" } },
+		fled = { { "{ally}", "Back through seven! Take them with you!" } },
+	}),
+	-- ── the Thursday shift ──
+	ms_shift_1 = gate("quarry", "The Old Yard", { "The Night Foreman", "He has kept the clock wound", "orc_warchief", 2.2 }, { "The Loading Yard", { "orc", "orc_scout" } }, "The Foreman's Office", {
+		enter = { { "{ally}", "That's the crane. That's what's left of the crane." } },
+		room = { { "{ally}", "They're loading. They're still loading. There's nothing in the boxes!" } },
+		cleared = { { "{ally}", "Office. Up the steps. Mind, they're wet." } },
+		boss = { { "{boss}", "*he looks at the clock, and then at you: you're late*" } },
+		phase = { { "{ally}", "He's blowing the whistle! What does the whistle do?" } },
+		won = { { "{ally}", "It's on the nail. It's still on its nail. Read it to me." } },
+		lost = { { "{ally}", "Hold on to that paper! I've got the rest of you!" } },
+		fled = { { "{ally}", "Over the fence! It's only a fence!" } },
+	}),
+	ms_shift_2 = gate("mine", "Can You Do My Thursday?", { "What Pulled The Crane Down", "It has come back for the new one", "colossus", 2.4 }, { "Under The Quay", { "stone_golem", "cobble_golem", "gargoyle" }, 8 }, "The Foot Of The Crane", {
+		enter = { { "{ally}", "Nobody asked me to come. I'm just saying. I was passing." } },
+		room = { { "{ally}", "Listen. That's the crane. That's it groaning. We've not got long." } },
+		cleared = { { "{ally}", "It's got its hand round the leg. {you}, it's got its hand round the leg!" } },
+		boss = { { "{boss}", "*it pulls, quite slowly, the way you'd pull a weed*" } },
+		phase = { { "{ally}", "It's leaning! Break the arm! Never mind the rest, the ARM!" } },
+		won = { { "{ally}", "It's standing. It's Thursday, and it's still standing." } },
+		lost = { { "{ally}", "It let go. You made it let go. Now you let go. I've got you." } },
+		fled = { { "{ally}", "Out! Take the ladder with you! Someone'll need the ladder!" } },
+	}),
+	-- ── the yellow coat ──
+	ms_coat_1 = gate("ruin", "Paper Street", { "The Old Fire", "It never went out", "cinder_giant", 2.2 }, { "The Old Stairs", { "ember_hound", "imp" } }, "The Third Floor", {
+		enter = { { "{ally}", "I know this wallpaper. Why do I know this wallpaper?" } },
+		room = { { "{ally}", "Keep low. You keep low, in smoke. Somebody told me that. I was four." } },
+		cleared = { { "{ally}", "Two doors. There's two doors. I only ever remembered one." } },
+		boss = { { "{boss}", "*it leans down out of the ceiling, as if it had dropped something*" } },
+		phase = { { "{ally}", "The stairs are going! Fight on the landing!" } },
+		won = { { "{ally}", "That one was bolted. On this side. Who bolts a door on this side?" } },
+		lost = { { "{ally}", "I've got you. It's my turn. Keep your face in my coat." } },
+		fled = { { "{ally}", "Down! Down! Hold the rail! No, don't hold the rail!" } },
+	}),
+	ms_coat_2 = gate("caldera", "Two Voices", { "The Bolt On The Door", "It won't open for asking", "demon_knight", 2.2 }, { "The Stairs", { "ember_hound", "fire_elemental", "demon_soldier" }, 8 }, "The Landing", {
+		enter = { { "{ally}", "Front and back. One each. We meet on the stairs. We MEET on the STAIRS." } },
+		room = { { "{ally}", "Keep shouting, small person! That's it! Shout rude things!" } },
+		cleared = { { "{ally}", "Got mine! She bit me! Where's yours?" } },
+		boss = { { "{boss}", "*it puts its back against the door, and folds its arms*" } },
+		phase = { { "{ally}", "Hit the hinges! It's holding the bolt, hit the hinges!" } },
+		won = { { "{you}", "Come on. Up you come. It's a big coat. There's room." } },
+		lost = { { "{ally}", "No, you don't. I've been carried out of here. I know how it's done." } },
+		fled = { { "{ally}", "Window! There's a mattress! I hope there's a mattress!" } },
+	}),
+	-- ── the fourth of May ──
+	ms_may_1 = gate("ruin", "Four Minutes Past Four", { "The Dog At The Stop", "It has been told to wait", "moon_wolf", 2.2 }, { "A Street In The Rain", { "ghoul", "gargoyle" } }, "The Bus Stop", {
+		enter = { { "Mr Seo", "It's the blue stop! By the chemist! She'll have the shopping!" } },
+		room = { { "{ally}", "The clocks have all stopped. Every one. Look: four minutes past." } },
+		cleared = { { "{ally}", "There's a bus stop. There's somebody's shopping on the seat." } },
+		boss = { { "{boss}", "*it sits by the shopping, and shows you all its teeth*" } },
+		phase = { { "{ally}", "It isn't going to leave that bag! Get round it!" } },
+		won = { { "{ally}", "Eggs. They're still cold. {you}, she was only just here." } },
+		lost = { { "{ally}", "The umbrella! Leave it! She'll see it! Come ON!" } },
+		fled = { { "Mr Seo", "Was it raining? Tell me, is it still raining?" } },
+	}),
+	ms_may_2 = gate("throne", "The Last Fourth Of May", { "Four Minutes Past Four", "It will not be five past", "rune_sentinel", 2.4 }, { "The Same Street", { "gargoyle", "living_armor", "ghoul" }, 8 }, "Under The Clock", {
+		enter = { { "Mr Seo", "I'll not get in your way. I know which side of the road to be." }, { "Captain Ryeo", "I'm counting! You can hear me! Keep hearing me!" } },
+		room = { { "Captain Ryeo", "Sixty-one! Sixty-two! Is that a tie? Is he wearing a TIE?" } },
+		cleared = { { "Mr Seo", "There. By the chemist. That's how she stands." } },
+		boss = { { "{boss}", "*it lifts one hand, very slowly, and holds the minute still*" } },
+		phase = { { "Captain Ryeo", "Two hundred! My hand's on it! Please don't make me!" } },
+		won = { { "{ally}", "Listen. They're ticking. They're all ticking." } },
+		lost = { { "Mr Seo", "You just hold it there, dear. I can run. I've been saving it up." } },
+		fled = { { "Captain Ryeo", "Get out of there! I'll hold it one more minute! ONE!" } },
+	}),
+	-- ── last to be picked ──
+	ms_class_1 = gate("mine", "Homework", { "The Caretaker", "He's lost his keys, and he's cross", "kobold_foreman", 2 }, { "Behind The Bike Sheds", { "kobold", "kobold_trapper" } }, "The Boiler Room", {
+		enter = { { "Miri Goh", "There's five of them! One's got a mop! You can't miss the mop!" } },
+		room = { { "{ally}", "Somebody's put a table across this tunnel. That's really very good." } },
+		cleared = { { "{ally}", "I can hear them. They're arguing about whose go it is." } },
+		boss = { { "{boss}", "*it shakes a big ring with no keys on it*" } },
+		phase = { { "{ally}", "He's fainted! No, wait, he's fainted ON it! Quick, now!" } },
+		won = { { "{you}", "Line up. Smallest first. Has everybody got their bag?" } },
+		lost = { { "{ally}", "They're carrying you. On the table. It's all right. They're very careful." } },
+		fled = { { "Miri Goh", "Hold hands! In the right order! Mind the mop!" } },
+	}),
+	ms_class_2 = gate("crevasse", "The Exam", { "The Last Question", "There's no time limit", "crystal_golem", 2.4 }, { "Questions One To Nine", { "stone_golem", "cobble_golem" }, 8 }, "Question Ten", {
+		enter = { { "Examiner Ha", "You may begin! I mean, be careful! I mean, begin!" } },
+		room = { { "{ally}", "The twins are back to back. They're not even arguing. I'm frightened." } },
+		cleared = { { "Examiner Ha", "Nine minutes! That's nothing! That's, that's very good!" } },
+		boss = { { "{boss}", "*it stands up, and up, and there's more of it*" } },
+		phase = { { "{ally}", "Teacher. The old lady's put down her mop. Teacher, she's taking off her cardigan." } },
+		won = { { "Examiner Ha", "One, two, three, four, five. Oh. Oh, you're all there." } },
+		lost = { { "{ally}", "Nobody gets left. You said. Take her other arm. Lift." } },
+		fled = { { "Examiner Ha", "You can sit it again! You can ALWAYS sit it again! Out!" } },
+	}),
+	-- ── four seats ──
+	ms_bus_1 = gate("ruin", "Hill Road", { "The Conductor", "Tickets, please", "grave_knight", 2.1 }, { "All The Way Down", { "skeleton", "ghoul" } }, "The Last Bus", {
+		enter = { { "{ally}", "It's slowing down. It's never slowed down before." } },
+		room = { { "{ally}", "They've all got tickets. Every one of them has got a ticket." } },
+		cleared = { { "{ally}", "It's stopped. The doors are open. After you. No, really." } },
+		boss = { { "{boss}", "*it holds out a white hand, and waits*" } },
+		phase = { { "{ally}", "We're moving! Who's driving? {you}, who's DRIVING?" } },
+		won = { { "{ally}", "One, two, three, four. Nobody ever sat in these. Not once." } },
+		lost = { { "{ally}", "Jump at the bend! It's got to slow at the bend! NOW!" } },
+		fled = { { "{ally}", "Ring the bell! Ring it! It has to stop if you ring it!" } },
+	}),
+	ms_bus_2 = gate("ridge", "There's Room", { "What Was Coming Up The Hill", "It's in no hurry", "dragonkin_flamecaller", 2.4 }, { "Hill Road", { "dragonkin_drakeling", "ember_hound" }, 8 }, "The Bend", {
+		enter = { { "{ally}", "I'm not going without you! I've got a horn, and I'll use it!" } },
+		room = { { "{ally}", "Eleven on! Budge up! No, madam, the goat's fine, budge UP!" } },
+		cleared = { { "{ally}", "They're all on! {you}! They're all on, come back!" } },
+		boss = { { "{boss}", "*it comes round the bend, and it lights up the whole hill*" } },
+		phase = { { "{ally}", "I can see it! I can see it from here! There's a seat! There's still a SEAT!" } },
+		won = { { "{ally}", "Mind the step. Sit down. You're letting the cold in." } },
+		lost = { { "{ally}", "There's always room. You just breathe in. Come here." } },
+		fled = { { "{ally}", "Run beside it! Give me your hand! I've got your hand!" } },
+	}),
+	-- ── good as new ──
+	ms_fake_1 = gate("forge", "One In Forty", { "The Rust", "It likes a new edge", "living_armor", 2.6 }, { "The Old Workshop", { "living_armor", "imp" } }, "The Quenching Room", {
+		enter = { { "Old Gwak", "Swap them one at a time! And tell them to keep the boxes! No, don't!" } },
+		room = { { "{ally}", "That was a sword. Did you hear that? That was somebody's sword." } },
+		cleared = { { "{ally}", "Take this one! It's ugly! I know it's ugly! Take it!" } },
+		boss = { { "{boss}", "*it's made of the ones that broke*" } },
+		phase = { { "{ally}", "Yours has gone brown! Hit it with the flat!" } },
+		won = { { "{ally}", "Six out of six. Look at this. There's another mark, under the bird." } },
+		lost = { { "{ally}", "It held. That ugly thing held. Come on, hold my belt." } },
+		fled = { { "Old Gwak", "Leave the swords! Bring the people! I've got more swords!" } },
+	}),
+	ms_fake_2 = gate("forge", "Everything That Ever Broke", { "The Heap", "Somebody threw it away", "colossus", 2.6 }, { "The Scrap Yard", { "living_armor", "gargoyle", "cobble_golem" }, 8 }, "The Crusher", {
+		enter = { { "Miss Song", "Left foot first! No! What do I know! Good LUCK!" }, { "Old Gwak", "Trust the join! The join's the best bit!" } },
+		room = { { "{ally}", "That one's got a gold bird on. So's that one. They've all got gold birds on." } },
+		cleared = { { "{ally}", "The whole heap's breathing. {you}. The whole heap." } },
+		boss = { { "{boss}", "*a thousand handles, all turning to look at you*" } },
+		phase = { { "{ally}", "It hasn't broken! You've hit it fifty times, and it hasn't BROKEN!" } },
+		won = { { "{ally}", "Give it here. Where's the crack? There isn't a crack. Yul! There isn't a crack!" } },
+		lost = { { "{ally}", "It's still in your hand. Don't let go of it. You'd better not let go of it." } },
+		fled = { { "Old Gwak", "Behind the crusher! Get it to follow you! It's not clever!" } },
+	}),
+	-- ── the long map ──
+	ms_map_1 = gate("grove", "The Night Side", { "The One Who Rubs Out", "It was here before the paper", "elder_treant", 2.6 }, { "Her Road", { "treant", "vine_lasher" } }, "Your Hill", {
+		enter = { { "Nari Eom", "Forty paces, then left at the well! If there's still a well!" } },
+		room = { { "{ally}", "There was a bridge on the map here. There isn't a bridge here." } },
+		cleared = { { "{ally}", "That's your hill. It's got a sign with your name on. It's eating the sign." } },
+		boss = { { "{boss}", "*it drags one long hand along the ground, and the ground is gone*" } },
+		phase = { { "{ally}", "Don't stand on the white! It isn't there!" } },
+		won = { { "{ally}", "Oh, look. Look at it all. There's roofs. Who left that light on?" } },
+		lost = { { "{ally}", "Hold the map in your teeth! Run! RUN!" } },
+		fled = { { "Nari Eom", "Follow the string! There's always a string!" } },
+	}),
+	ms_map_2 = gate("snowfield", "The End Of The Road", { "The Edge Of The Paper", "There's nothing on the other side", "abyss_serpent", 3 }, { "The Long White Road", { "gargoyle", "storm_wolf", "frost_elemental" }, 8 }, "The Garden Gate", {
+		enter = { { "Nari Eom", "It's this way. I know it's this way. I've got the wrong shoes on for it." }, { "Mr Do", "I've brought the drill. I don't know why. It's all I had." } },
+		room = { { "Nari Eom", "That was the school. That was the baker. Oh, it's going so fast." } },
+		cleared = { { "Mr Do", "There's a lamp on. In that window. Somebody's in!" } },
+		boss = { { "{boss}", "*the sky lifts up at one corner, like a page*" } },
+		phase = { { "Mr Do", "Get AWAY from that house! It's somebody's HOUSE!" } },
+		won = { { "Nari Eom", "Has anybody got a pencil? Quick. There ought to be a hill here." } },
+		lost = { { "Mr Do", "I'm holding it off with a drill! In my good shoes! Get up, please!" } },
+		fled = { { "Nari Eom", "Take a pear! Take a pear with you, and GO!" } },
+	}),
+	-- ── the people who carry ──
+	ms_carry_1 = gate("cavern", "A Loading Matter", { "What Lives Under The Loading", "It's had nothing to eat but rope", "emperor_scorpion", 2.2 }, { "The Shaft", { "spider", "scorpling" } }, "The Bottom", {
+		enter = { { "Big Taesu", "Sing, all of you! Keep singing! Somebody's coming!" } },
+		room = { { "{ally}", "It's a good song. It's a very rude song. Which way?" } },
+		cleared = { { "{ally}", "I can see them! Nine! One of them's holding a fridge!" } },
+		boss = { { "{boss}", "*something comes down the wall after them, head first*" } },
+		phase = { { "{ally}", "Tie the belts together! All of them! Yes, that one too!" } },
+		won = { { "{ally}", "Seven. Eight. Nine. That's nine! That's everybody!" } },
+		lost = { { "{ally}", "Grandmother's got you. Don't wriggle. She's got you." } },
+		fled = { { "Big Taesu", "Up! On my shoulders! Now somebody on yours!" } },
+	}),
+	ms_carry_2 = gate("saltflat", "Everybody Lift", { "Eleven Days Of Light", "Nobody carried it away", "crystal_golem", 2.6 }, { "The Pile", { "stone_golem", "scorpling", "sand_scorpion" }, 8 }, "Under The Pile", {
+		enter = { { "Big Taesu", "One line! Down to the sea! Take it, turn, pass it on!" } },
+		room = { { "{ally}", "They're not running. There's a thousand of them, and not one's running." } },
+		cleared = { { "Big Taesu", "That's a third! Hold it there! LIFT!" } },
+		boss = { { "{boss}", "*it sits up, and the light goes right through you*" } },
+		phase = { { "{ally}", "It's getting smaller! They're carrying it away! They're carrying its LEG!" } },
+		won = { { "Big Taesu", "Look at that. It's just a road. When was that last just a road?" } },
+		lost = { { "Big Taesu", "Pass this one along. Gently. Both hands. Mind the head." } },
+		fled = { { "Big Taesu", "Get behind the line! Get behind US!" } },
+	}),
+}

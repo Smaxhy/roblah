@@ -1,0 +1,215 @@
+--!optimize 2
+--[[
+	THE KITS WHERE NO MESH MAY BE BUILT (BitLeveling). Every model of the game is built on the player's
+	device out of the data the place carries (Hunter/KitFromData), and a place only may do that with Game
+	Settings > Security > Allow Mesh / Image APIs on. Where it is off, weapons and what stands in the city
+	and the dungeons used to stay the plain blocks they are built from. Now each is drawn with Roblox's own
+	shapes: the same model as a few dozen blocks, balls, rods and wedges (Hunter/Solids), fitted to its mesh
+	ahead of time (tools/blender/fit_arms.py and fit_props.py write Hunter/WeaponSolids and Hunter/PropSolids).
+	Nothing here needs a permission or an upload. (Monsters: Hunter/MonsterKit. People: Hunter/GarbWedges.)
+
+		SolidKit.start()              KitFromData calls it once Roblox has said no: from then on MeshLibrary and
+		                              WorldKit lay these where they would have laid a mesh
+		SolidKit.arm(p, level)        a weapon's piece (WeaponKit sets its KitPiece: "design:hand:number")
+		                              -> its first solid, the others its children; nil: nothing of it is drawn
+		SolidKit.prop(name)           -> { list, size }? a city or dungeon mesh, and the size it was fitted at
+		SolidKit.layProp(prop, o)     o: parent, frame, size, color, material, transparency, reflect, shadow,
+		                              weldTo -> how many solids
+		SolidKit.put(m, what, v)      a laid piece's Color, Material, Transparency... changed, all its solids with it
+
+		SolidKit.detail(d)            how many a city or dungeon mesh `d` studs from the camera may have (NEAR)
+
+	HOW MANY. Your own weapon and a menu's wear them all (up to 40), someone else's near you 16, and past
+	KitDresser.ARM_RADIUS its plain blocks; the world's 16 a mesh near you and fewer farther off, the nearest
+	first, under the dresser's own cap (KitDresser.CAP counts every solid).
+]]
+local SolidKit = {}
+
+SolidKit.ARM = { full = 40, lite = 16 }
+SolidKit.PROP = 16
+SolidKit.NEAR = { { 60, 16 }, { 130, 8 }, { math.huge, 4 } } -- { nearer than, so many }
+SolidKit.most = SolidKit.PROP -- (for what is laid next: the dresser sets it, a scene gets them all)
+SolidKit.on = false
+
+local Solids: any = nil
+local function solids(): any
+	Solids = Solids or require(script.Parent:WaitForChild("Solids"))
+	return Solids
+end
+
+-- ── weapons ──
+local arms: any = nil
+local taken: { [string]: { [string]: any } } = { full = {}, lite = {} }
+-- a whole weapon's solids, no more than its level has, by the piece they belong to
+local function armOf(name: string, level: string): { [number]: { any } }?
+	local have = taken[level] and taken[level][name]
+	if have ~= nil then
+		return have or nil
+	end
+	local home = script.Parent:FindFirstChild("WeaponSolids")
+	if arms == nil then
+		arms = table.clone(require(script.Parent:WaitForChild("WeaponSolids")))
+		-- (the second pack's, in an index of their own)
+		local more = home and home:FindFirstChild("More")
+		for id, page in if more then (require :: any)(more) else {} do
+			arms[id] = page
+		end
+	end
+	local file = arms[name]
+	local page = file and home and home:FindFirstChild(string.format("Arms%02d", file))
+	local list = page and solids().of((require :: any)(page), name)
+	local out: any = false
+	if list then
+		out = {}
+		for _, s in solids().take(list, SolidKit.ARM[level]) do
+			local g = s.group + 1
+			out[g] = out[g] or {}
+			table.insert(out[g], s)
+		end
+	end
+	taken[level][name] = out
+	return out or nil
+end
+SolidKit.armOf = armOf
+
+local function mark(p: BasePart, tone: number)
+	p:SetAttribute("Dressed", true) -- (Hunter/MeshLibrary and client/KitDresser leave it alone)
+	p:SetAttribute("WorldPiece", "solid")
+	if math.abs(tone - 1) > 0.004 then
+		p:SetAttribute("Tone", tone)
+	end
+end
+-- a colour as a solid of that tone wears it (what is made of light has no shade)
+local function tint(c: Color3, tone: any, lit: boolean): Color3
+	return if type(tone) == "number" and not lit then solids().shade(c.R, c.G, c.B, tone) else c
+end
+
+function SolidKit.arm(p: BasePart, level: string?): (BasePart?, boolean)
+	local id, hand, n = string.match(tostring(p:GetAttribute("KitPiece") or ""), "^(.-):(%u):(%d+)$")
+	if not id then
+		return nil, false
+	end
+	local whole = armOf(if hand == "L" then id .. "@L" else id, if level == "lite" then "lite" else "full")
+	if not whole then
+		return nil, false
+	end
+	local d = (require(script.Parent:WaitForChild("WeaponKit")) :: any).design(id)
+	local piece = d and d.meshes[tonumber(n)]
+	local mine = whole[tonumber(n) :: number]
+	if not piece or not mine then
+		return nil, piece ~= nil -- (too small a piece to be drawn at this level: the weapon is whole without it)
+	end
+	local k = p.Size.Magnitude / math.max(0.001, piece.size.Magnitude)
+	local lit = p.Material == Enum.Material.Neon
+	local parts = solids().build(mine, {
+		weldTo = p, scale = k, at = CFrame.new(-piece.at[1] * k, -piece.at[2] * k, -piece.at[3] * k), name = "Solid",
+		colour = function(s: any): (Color3, Enum.Material, number)
+			return tint(p.Color, s.tone, lit), p.Material, 0
+		end,
+	})
+	local lead = parts[1]
+	for i, q in parts do
+		q.Reflectance = p.Reflectance
+		q.CastShadow = p.CastShadow and i <= 6 and not lit
+		mark(q, mine[i].tone)
+		if i > 1 then
+			q.Parent = lead
+		end
+	end
+	lead:SetAttribute("Solids", #parts)
+	return lead, true
+end
+
+-- what changes on a piece changes on every solid of it
+function SolidKit.put(m: BasePart, what: string, v: any)
+	local lit = m.Material == Enum.Material.Neon
+	local function one(q: BasePart)
+		if what == "Color" then
+			q.Color = tint(v, q:GetAttribute("Tone"), lit)
+		elseif what ~= "CastShadow" and what ~= "Size" then
+			(q :: any)[what] = v
+		end
+	end
+	one(m)
+	for _, q in m:GetChildren() do
+		if q:IsA("BasePart") then
+			one(q)
+		end
+	end
+end
+
+-- ── the city and the dungeons ──
+local props: any = nil
+local kept: { [string]: any } = {}
+function SolidKit.prop(name: string): any?
+	local have = kept[name]
+	if have ~= nil then
+		return have or nil
+	end
+	props = props or require(script.Parent:WaitForChild("PropSolids"))
+	local row = props[name]
+	local list = row and solids().of(props, name)
+	local out: any = false
+	if list and #list > 0 then
+		out = { list = solids().take(list, SolidKit.PROP), size = Vector3.new(row[4], row[5], row[6]) }
+	end
+	kept[name] = out
+	return out or nil
+end
+
+function SolidKit.detail(d: number): number
+	for _, e in SolidKit.NEAR do
+		if d < e[1] then
+			return e[2]
+		end
+	end
+	return SolidKit.PROP
+end
+
+function SolidKit.layProp(prop: any, o: any): number
+	local fit = prop.size
+	local k = Vector3.new(o.size.X / fit.X, o.size.Y / fit.Y, o.size.Z / fit.Z)
+	local lit = o.material == Enum.Material.Neon
+	local list = if #prop.list > SolidKit.most then solids().take(prop.list, SolidKit.most) else prop.list
+	local parts = solids().build(list, {
+		weldTo = o.weldTo, at = if o.weldTo then o.weldTo.CFrame:ToObjectSpace(o.frame) else o.frame, anchored = o.weldTo == nil, scale = k, name = o.name,
+		colour = function(s: any): (Color3, Enum.Material, number)
+			return tint(o.color, s.tone, lit), o.material, o.transparency
+		end,
+	})
+	for i, q in parts do
+		q.Reflectance = o.reflect or 0
+		q.CastShadow = o.shadow == true and i <= 5 and q.Size.Magnitude > 2.5
+		mark(q, list[i].tone)
+		q.Parent = o.parent
+	end
+	return #parts
+end
+
+-- every mesh name of the world's, asked for as WorldKit asks its own list
+local world = setmetatable({}, {
+	__index = function(_, name: any): any
+		return if type(name) == "string" then SolidKit.prop(name) else nil
+	end,
+})
+function SolidKit.start()
+	if SolidKit.on then
+		return
+	end
+	SolidKit.on = true
+	local home = script.Parent
+	if home:FindFirstChild("WeaponSolids") then
+		require(home:WaitForChild("MeshLibrary")).solids = SolidKit
+	end
+	if home:FindFirstChild("PropSolids") then
+		require(home:WaitForChild("WorldKit")).useSolids(SolidKit, world)
+	end
+end
+-- (tests) as if it had never been asked for
+function SolidKit.stop()
+	SolidKit.on = false
+	require(script.Parent:WaitForChild("MeshLibrary")).solids = nil
+	require(script.Parent:WaitForChild("WorldKit")).useSolids(nil, nil)
+end
+
+return SolidKit

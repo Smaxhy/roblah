@@ -1,0 +1,50 @@
+{
+  "name": "Emberhold",
+  "tree": {
+    "$className": "DataModel",
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "LifeSimKit": {
+        "$className": "Folder",
+        "Install": { "$path": "../src/Install.server.luau" },
+        "Shared": {
+          "$className": "Folder",
+          "Engine": { "$path": "../src/shared/Engine" },
+          "Hunter": { "$path": "../src/shared/Hunter" },
+          "Base": { "$path": "../src/shared/Base" },
+          "Games": {
+            "$className": "Folder",
+            "Emberhold": { "$path": "../src/shared/Games/Emberhold" }
+          },
+          "Wire": { "$path": "../src/shared/Wire.luau" },
+          "Pack": { "$path": "../src/shared/Pack.luau" },
+          "Config": { "$path": "../src/shared/Config.luau" }
+        },
+        "Server": { "$path": "../src/server" },
+        "Client": { "$path": "../src/client" }
+      }
+    },
+    "Players": { "$className": "Players", "$properties": { "CharacterAutoLoads": false } },
+    "ReplicatedFirst": {
+      "$className": "ReplicatedFirst",
+      "FirstScreen": {
+        "$path": "../src/first",
+        "Theme": { "$path": "../src/client/UI/Theme.luau" },
+        "Logo": { "$path": "../src/client/UI/Logo.luau" }
+      }
+    },
+    "ReplicatedStorage": { "$className": "ReplicatedStorage" },
+    "Lighting": { "$className": "Lighting" },
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": true,
+        "StreamingMinRadius": 160,
+        "StreamingTargetRadius": 512,
+        "StreamingIntegrityMode": "MinimumRadiusPause",
+        "StreamOutBehavior": "Opportunistic",
+        "FallenPartsDestroyHeight": -5000
+      }
+    }
+  }
+}
