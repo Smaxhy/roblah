@@ -392,6 +392,7 @@ function Film.new(kit: any, o: any): any
 	local hoop = X.pile({ mesh = "hoop", n = 16, mat = "Neon", cast = false, fixed = true })
 	-- a push of air: rings close behind each other, each fainter (s 0..1 its life)
 	function X.ring(cf: CFrame, w: number, thick: number, c: Color3, s: number)
+		w = math.min(w, 990) -- (Roblox draws no part longer than 2,048 studs)
 		for i = 0, 3 do
 			hoop.add(cf, V(w * (1 - 0.035 * i), thick * (1 + 0.5 * i), w * (1 - 0.035 * i)), c, 1 - (1 - s) ^ 1.3 * (0.36 - 0.075 * i))
 		end

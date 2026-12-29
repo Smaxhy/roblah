@@ -558,6 +558,9 @@ function Sea.new(X: any)
 	-- ═════ A SPLASH ═════ anything heavy that falls into the sea (hot: it burns, and the water boils away)
 	local mist = kit:emitter({ tex = "smoke", colors = { rgb(255, 214, 176), rgb(232, 236, 244), rgb(206, 214, 230) }, size = { { 0, 9 }, { 0.4, 30 }, { 1, 46 } }, clear = { { 0, 0.35 }, { 0.4, 0.62 }, { 1, 1 } }, life = { 0.8, 1.5 }, speed = { 16, 62 }, spread = { 24, 24 }, spin = { -50, 50 }, drag = 1.4, box = V(8, 1, 8) })
 	mist.rate = 0
+	-- (what boils off a burning rock: brown and lit from below, never white in all that red)
+	local scald = kit:emitter({ tex = "smoke", colors = { rgb(255, 168, 92), rgb(176, 112, 92), rgb(112, 84, 90) }, size = { { 0, 9 }, { 0.4, 30 }, { 1, 50 } }, clear = { { 0, 0.5 }, { 0.4, 0.72 }, { 1, 1 } }, life = { 0.8, 1.4 }, speed = { 16, 62 }, spread = { 24, 24 }, spin = { -50, 50 }, accel = V(0, -8, 0), box = V(20, 1, 20) })
+	scald.rate = 0
 	local burstAt = {}
 	function X.splash(p: Vector3, a: number, s: number, hot: number, id: number)
 		if a < 0 or a > 2.1 then
@@ -565,11 +568,16 @@ function Sea.new(X: any)
 		end
 		local up = s * 3.6 * sin(pi * min(1, (a + 0.06) / 1.35)) ^ 0.75
 		local near2 = p.Magnitude < 90
+		-- (what stands before the mountain clears away before its side breaks: 11.5 belongs to that)
+		local veil = if abs(p.X) < 270 and p.Z < -40 then E.io(F.span(11.05, 11.45, X.t)) else 0
 		if a < 0.12 and X.t > (burstAt[id] or -1) + 1 then
 			burstAt[id] = X.t
-			mist.def.box = V(s * 0.8, 1, s * 0.8)
-			mist.at = CF(p + V(0, 2, 0))
-			mist:burst(if low then 4 elseif near2 then 9 else 14)
+			local e = if hot > 0.5 then scald else mist
+			e.def.box = V(s * 0.8, 1, s * 0.8)
+			e.at = CF(p + V(0, 2, 0))
+			-- (before the mountain it stays thin once its side gives way: that is what one must see)
+			local open = X.t > 11.0 and abs(p.X) < 260
+			e:burst(if low then 4 elseif open then 3 elseif near2 then 7 else 12)
 		end
 		if a < 1.29 then
 			local c = F.mix(F.mix(rgb(206, 234, 242), rgb(170, 190, 216), X.storm * 0.5), rgb(255, 170, 90), hot * 0.75 * F.hit(a, 0.35))
@@ -584,7 +592,7 @@ function Sea.new(X: any)
 				local f = (i - 0.5) / n
 				local z = s * (0.66 - 0.36 * f) * (0.75 + 0.5 * h(id, i + 60)) * (0.8 + 0.7 * E.out(a / 0.9))
 				if up * f > z * 0.15 then
-					steam.add(CF(p + V(0.14 * s * hs(id, i + 50), up * f * 0.95, 0.14 * s * hs(id, i + 54))) * CFrame.Angles(0.3 * hs(id, i + 2), a * 3 + i * 2 + id, 0.3 * hs(id, i)), V(z, clamp(up / n * 1.6, z * 0.9, z * 1.5), z), F.mix(F.mix(F.mix(rgb(196, 226, 236), WHITE, f), rgb(178, 192, 216), X.storm * 0.35), rgb(255, 160, 80), hot * 0.8 * F.hit(a, 0.4)), clamp(E.into(F.span(0.55, 1.29, a)), 0, 1))
+					steam.add(CF(p + V(0.14 * s * hs(id, i + 50), up * f * 0.95, 0.14 * s * hs(id, i + 54))) * CFrame.Angles(0.3 * hs(id, i + 2), a * 3 + i * 2 + id, 0.3 * hs(id, i)), V(z, clamp(up / n * 1.6, z * 0.9, z * 1.5), z), F.mix(F.mix(F.mix(rgb(196, 226, 236), WHITE, f), rgb(178, 192, 216), X.storm * 0.35), rgb(255, 160, 80), hot * 0.8 * F.hit(a, 0.4)), min(1, clamp(E.into(F.span(0.55, 1.29, a)), 0, 1) + veil))
 				end
 			end
 			-- drops thrown out of it in arcs
@@ -603,7 +611,7 @@ function Sea.new(X: any)
 			local w2 = i / 7 * 2 * pi + id * 1.3
 			local size = s * (0.45 + 0.95 * E.out(a / 1.3)) * (0.6 + 0.5 * h(id, i + 13))
 			local y = s * 2.2 * v * (1 - exp(-1.9 * a)) * (0.35 + 0.8 * h(id, i + 23))
-			steam.add(CF(p + V(sin(w2) * s * 0.7 * E.out(a), y, cos(w2) * s * 0.7 * E.out(a))) * CFrame.Angles(a + i, id, a * 0.7), V(size * 1.15, size, size), F.mix(F.mix(WHITE, rgb(178, 192, 216), X.storm * 0.45), rgb(255, 150, 70), hot * 0.7 * F.hit(a, 0.4)), clamp(0.12 + 0.88 * (a / 2.1) ^ 1.7, 0, 1))
+			steam.add(CF(p + V(sin(w2) * s * 0.7 * E.out(a), y, cos(w2) * s * 0.7 * E.out(a))) * CFrame.Angles(a + i, id, a * 0.7), V(size * 1.15, size, size), F.mix(F.mix(WHITE, rgb(178, 192, 216), X.storm * 0.45), rgb(255, 150, 70), hot * 0.7 * F.hit(a, 0.4)), min(1, clamp(0.12 + 0.88 * (a / 2.1) ^ 1.7, 0, 1) + veil))
 		end
 		for i = 1, if low then 2 else 4 do
 			local size = s * (0.9 + 2.0 * E.out(a / 1.2)) * (0.7 + 0.4 * h(id, i + 33)) * (if near2 then 0.55 else 1)

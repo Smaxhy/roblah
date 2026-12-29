@@ -359,11 +359,11 @@ function Fire.new(X: any)
 						continue
 					end
 					local size = (20 + 58 * s) * (0.65 + 0.6 * h(q.id * 3, j)) * (0.6 + 0.4 * grow)
-					local part = E.io(F.span(11.4, 11.75, now)) * (1 - E.io((abs(foot.X) - 190) / 90))
+					local part = E.io(F.span(11.15, 11.55, now)) * (1 - E.io((abs(foot.X) - 230) / 90))
 					local side = V(out.Z, 0, -out.X) * (q.w * (1.2 + 1.8 * s) * hs(q.id * 5, j))
 					local at, gone = X.blown(foot + out * (12 + 34 * s) + side + V(0, 6 + 175 * s ^ 0.85 * (0.7 + 0.5 * h(q.id, j + 9)), 0), q.id * 40 + j)
 					if at then
-						X.steam.add(CF(at) * CFrame.Angles(s * 2.2 + j, q.id, s * 1.4), V(size * 1.1, size * 1.1, size), F.mix(rgb(226, 224, 230), rgb(255, 132, 54), 0.85 * (1 - s) ^ 2.4), clamp(0.08 + 0.92 * E.into3(s) + gone + part, 0, 1))
+						X.steam.add(CF(at) * CFrame.Angles(s * 2.2 + j, q.id, s * 1.4), V(size * 1.1, size * 1.1, size), F.mix(F.mix(rgb(206, 196, 200), rgb(134, 104, 108), s), rgb(255, 132, 54), 0.9 * (1 - s) ^ 1.8), clamp(0.08 + 0.92 * E.into3(s) + gone + part, 0, 1))
 					end
 				end
 			end
@@ -679,13 +679,15 @@ function Fire.new(X: any)
 			end
 		end
 		-- dust and smoke where it tears loose
-		for i = 1, many(46) do
+		for i = 1, many(34) do
 			local s = (now * 0.9 + h(i, 1)) % 1
 			if s * 1.1 > a then
 				continue
 			end
-			local w = -0.42 + 0.86 * h(i, 2)
-			local r = 90 + 250 * h(i, 3)
+			-- (along both edges of the tear and at its top, so the lava between them stays open to the eye)
+			local edge = i % 3
+			local w = if edge == 0 then -0.46 - 0.16 * h(i, 2) elseif edge == 1 then 0.48 + 0.16 * h(i, 2) else -0.3 + 0.62 * h(i, 2)
+			local r = if edge == 2 then 84 + 40 * h(i, 3) else 110 + 230 * h(i, 3)
 			local at, gone = X.blown(Mount.at(w, r) + V(0, 14 + 90 * s, 20 * s), i * 3)
 			if at then
 				local z = (24 + 62 * s) * (0.7 + 0.6 * h(i, 4))
@@ -865,7 +867,7 @@ function Fire.new(X: any)
 				local side = if abs(p.X) < 40 then 0.45 else 1
 				local at, gone = X.blown(V(p.X, 2 + 22 * s * side, p.Z + 5 + 14 * s * side), i * 7)
 				if at then
-					X.steam.add(CF(at) * CFrame.Angles(s * 3 + i, i, s), V(z * 1.2, z, z) * side, F.mix(rgb(230, 222, 222), rgb(255, 140, 60), 0.8 * (1 - s)), clamp(0.16 + 0.84 * E.into(s) + gone, 0, 1))
+					X.steam.add(CF(at) * CFrame.Angles(s * 3 + i, i, s), V(z * 1.2, z, z) * side, F.mix(rgb(176, 146, 146), rgb(255, 140, 60), 0.85 * (1 - s)), clamp(0.16 + 0.84 * E.into(s) + gone, 0, 1))
 				end
 			end
 		end
