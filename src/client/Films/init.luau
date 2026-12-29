@@ -62,7 +62,11 @@ function Films.play(name: string, o: any?): boolean
 		local t = o.from or 0
 		local over = math.min(o.to or film.length, film.length)
 		local beat = 1
-		local beats = film.beats or {}
+		-- (by their time, however they are written down: each is called at its own moment)
+		local beats = table.clone(film.beats or {})
+		table.sort(beats, function(a, b)
+			return a[1] < b[1]
+		end)
 		while beats[beat] and beats[beat][1] < t do
 			beat += 1
 		end

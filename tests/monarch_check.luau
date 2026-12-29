@@ -266,6 +266,11 @@ do
 			end
 		end
 	end
+	-- (the Arch Monarch's: two elements lie on each key and turn over; tests/arch_check plays them)
+	local Arch = Loader.require(root.Hunter.ArchMonarch)
+	for _, r in Arch.ROWS do
+		asked[r[1]] = true
+	end
 	local never = {}
 	for _, ab in formMoves do
 		if not asked[ab.id] then
