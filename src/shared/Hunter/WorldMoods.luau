@@ -328,10 +328,10 @@ local THEMES: { [string]: any } = {
 	-- (and where it keeps everybody it has read: server/HunterLive/Measure/LedgerHall)
 	ledgerhall = D(rgb(112, 98, 92), rgb(116, 78, 58), 0.18, rgb(255, 247, 234), 0.12, 0.08),
 	-- (and four worlds it has finished: server/HunterLive/Measure/KingsWorld)
-	kw_corrow = D(rgb(98, 92, 86), rgb(176, 158, 128), 0.2, rgb(255, 250, 240), 0.13, 0.02),
-	kw_isaura = D(rgb(88, 94, 104), rgb(140, 164, 190), 0.2, rgb(246, 251, 255), 0.13, 0.04),
-	kw_marrowen = D(rgb(100, 90, 84), rgb(190, 158, 136), 0.2, rgb(255, 249, 240), 0.13, 0.04),
-	kw_saverne = D(rgb(86, 96, 96), rgb(134, 170, 168), 0.2, rgb(246, 254, 252), 0.13, 0.04),
+	kw_corrow = D(rgb(98, 92, 86), rgb(176, 158, 128), 0.2, rgb(255, 250, 240), 0.13, 0.02, { exposure = 0.08, lamp = 0.45 }),
+	kw_isaura = D(rgb(88, 94, 104), rgb(140, 164, 190), 0.2, rgb(246, 251, 255), 0.13, 0.04, { exposure = 0.08, lamp = 0.45 }),
+	kw_marrowen = D(rgb(100, 90, 84), rgb(190, 158, 136), 0.2, rgb(255, 249, 240), 0.13, 0.04, { exposure = 0.08, lamp = 0.45 }),
+	kw_saverne = D(rgb(86, 96, 96), rgb(134, 170, 168), 0.2, rgb(246, 254, 252), 0.13, 0.04, { exposure = 0.08, lamp = 0.45 }),
 	-- (and the stair up out of the sky: server/HunterLive/Measure/StairHall)
 	stairhall = D(rgb(96, 104, 140), rgb(70, 84, 132), 0.16, rgb(246, 248, 255), 0.1, 0.12),
 	measureroom = D(rgb(104, 104, 128), rgb(66, 70, 100), 0.16, rgb(255, 250, 240), 0.1, 0.12),

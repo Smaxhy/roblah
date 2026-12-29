@@ -16,19 +16,19 @@ return function(K, id: string)
 	local WORLD = ({
 		corrow = {
 			title = "The Silent Belfry", halls = { "The White Square", "The Hanging Street", "Under The Last Bell" }, boss = "Where The Bells Were",
-			life = rgb(206, 156, 74), second = rgb(112, 92, 74), floor = { rgb(177, 173, 163), M.Slate }, wall = { rgb(191, 187, 177), M.Limestone },
+			life = rgb(206, 156, 74), second = rgb(112, 92, 74), floor = { rgb(142, 138, 130), M.Slate }, wall = { rgb(168, 165, 156), M.Limestone },
 		},
 		isaura = {
 			title = "The Still Rain", halls = { "The White Terrace", "The Hanging Garden", "The Last Window" }, boss = "Where The Rain Was",
-			life = rgb(110, 184, 232), second = rgb(178, 142, 220), floor = { rgb(179, 182, 186), M.Marble }, wall = { rgb(189, 192, 194), M.Marble },
+			life = rgb(110, 184, 232), second = rgb(178, 142, 220), floor = { rgb(143, 146, 149), M.Marble }, wall = { rgb(166, 169, 171), M.Marble },
 		},
 		marrowen = {
 			title = "The Mown Field", halls = { "The White Acre", "The Hanging Row", "The Last Swath" }, boss = "Where The Field Was",
-			life = rgb(188, 48, 54), second = rgb(214, 162, 82), floor = { rgb(182, 177, 165), M.Limestone }, wall = { rgb(194, 189, 177), M.Plaster },
+			life = rgb(188, 48, 54), second = rgb(214, 162, 82), floor = { rgb(146, 142, 132), M.Limestone }, wall = { rgb(171, 166, 156), M.Plaster },
 		},
 		saverne = {
 			title = "The Drained Sea", halls = { "The White Shore", "The Hanging Fleet", "The Lowest Tide" }, boss = "Where The Sea Was",
-			life = rgb(78, 172, 158), second = rgb(224, 128, 108), floor = { rgb(174, 180, 178), M.Sandstone }, wall = { rgb(186, 191, 189), M.Limestone },
+			life = rgb(78, 172, 158), second = rgb(224, 128, 108), floor = { rgb(139, 144, 142), M.Sandstone }, wall = { rgb(164, 168, 166), M.Limestone },
 		},
 	} :: any)[id]
 
@@ -45,7 +45,7 @@ return function(K, id: string)
 				b:deco(V3(1.6 * s, 4 * s, 1.6 * s), cf * CFrame.new(2 * s, 2 * s, 0.6 * s) * CFrame.Angles(-0.1, k * 2, -0.14), c, M.Glass, { name = "Shard", role = "crystal_shard", transparency = 0.1 })
 			end
 		elseif id == "marrowen" then
-			for j = -1, 1, if s > 1.2 and s < 1.3 then 2 else 1 do -- (two bundles in a bay, three where you walk past)
+			for j = -1, 1, if s > 0.9 and s < 1.3 then 2 else 1 do -- (two bundles in a row or a bay, three in the greatest)
 				b:deco(V3(6 * s, 1.9 * s, 1.9 * s), cf * CFrame.new(j * 1.1 * s, 2.9 * s, math.abs(j) * 0.5 * s) * CFrame.Angles(0, 0, j * -0.16) * UPRIGHT, a, M.Fabric, { name = "Sheaf", role = "stick_bundle", shadow = true })
 			end
 			b:deco(V3(0.9 * s, 3 * s, 3 * s), cf * CFrame.new(0, 2.6 * s, 0.2 * s) * UPRIGHT, c, M.Fabric, { shape = CYL, name = "SheafBand", role = false })
@@ -101,7 +101,7 @@ return function(K, id: string)
 		trim = { BRASS, M.Metal },
 		bands = { { 2.4, 1.6, WHITE, M.Marble }, { -4, 0.8, BRASS, M.Metal } },
 		light = LIGHT,
-		bright = 1.15, bossBright = 2.3, -- (white shows itself: it is easily too much)
+		bright = 1.15, bossBright = 1.2, -- (white shows itself: it is easily too much)
 		door = "slab", doorColor = BONE, doorMaterial = M.Marble,
 		arch = "arch_stone",
 		hazard = { id = "ruled", name = "A white line", shape = "line", status = "stun", color = rgb(255, 250, 238) },
@@ -126,7 +126,7 @@ return function(K, id: string)
 		},
 		dress = function(b: any, room: any)
 			local R, D = room.W, room.D
-			b:sides(room, 47, function(base, i)
+			b:sides(room, 50, function(base, i)
 				bay(b, base, i + room.index, room.H)
 			end)
 			b:ends(room, 50, function(base, i)
@@ -203,14 +203,20 @@ return function(K, id: string)
 					b:deco(V3(8, 24, 1), at * CFrame.new(s * 21, 12, 4), BONE, M.Glass, { name = "GreatPane", role = "window_lancet", transparency = 0.1 })
 				end
 			elseif id == "marrowen" then
-				for k = -2, 2 do
-					thing(b, at * CFrame.new(k * 6.4, 0, 1 + math.abs(k)) * CFrame.Angles(0, k * -0.2, 0), 2.7 - math.abs(k) * 0.35, WHITE, BONE, k + 2)
+				for k = -1, 1 do
+					thing(b, at * CFrame.new(k * 8.4, 0, 1 + math.abs(k)) * CFrame.Angles(0, k * -0.2, 0), 2.7 - math.abs(k) * 0.35, WHITE, BONE, k + 2)
 				end
 				b:deco(V3(8, 7, 14), at * CFrame.new(-24, -2.4, -2) * CFrame.Angles(0, 0.5, 0), WHITE, M.WoodPlanks, { name = "GreatCart", role = "handcart", shadow = true })
 			else
 				b:deco(V3(19, 26, 5), at * CFrame.new(0, 13, 2) * CFrame.Angles(0, 0, 0.07), WHITE, M.Metal, { name = "GreatAnchor", role = "anchor", shadow = true })
 				for s = -1, 1, 2 do
 					b:deco(V3(7, 4, 18), at * CFrame.new(s * 20, -3.6, -3) * CFrame.Angles(0, s * 0.6, s * 0.12), BONE, M.Wood, { name = "Boat", role = "boat_row", shadow = true })
+				end
+			end
+			-- (four round lamps low along the walls: no corner of a white room is dark)
+			for s = -1, 1, 2 do
+				for z = 0.22, 0.7, 0.44 do
+					b:light(b:deco(V3(2.6, 2.6, 2.6), room:cf(s * (room.W / 2 - 13), 15, D * z), LIGHT, M.Neon, { shape = BALL, name = "WallGlobe", role = "glow_bloom", transparency = 0.1 }), LIGHT, 64, 2)
 				end
 			end
 			for s = -1, 1, 2 do

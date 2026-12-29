@@ -1734,6 +1734,9 @@ function HW.awakening(sim: any, life: any, cfg: any)
 		end
 		local leveler = Rng.chance(life, rd.leveler or 0)
 		local rank = if leveler then 1 else (Rng.weighted(life, luckTilt(rd.weights or aw.rankWeights)) or 1)
+		if not leveler and sim.pack.kindReading then
+			rank = sim.pack.kindReading(life, rank) -- (read by people, not by the orb: Games/BitLeveling/MeasureEnd)
+		end
 		rank = math.min(rank, HW.rankCap(sim, life, cfg))
 		local class = pickClass()
 		local id = if leveler then (rd.levelerCard or "aw_leveler") else (rd.card or "aw_rankday_") .. HW.rankLetter(rank)

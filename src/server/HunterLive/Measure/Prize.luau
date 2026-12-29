@@ -75,6 +75,7 @@ function Prize.install(L: any): any
 		local at = Arc.at(life)
 		local wins = tonumber(life.flags.tm_wins) or 0
 		return {
+			last = if Arc.mayEnd(life) then Arc.last.view(life) else nil,
 			climb = if Arc.mayClimb(life) then Arc.climb.view(life) else nil,
 			kings = if Arc.mayKings(life, rankOf(session, life)) then kingsView(life) else nil,
 			debt = if Arc.mayDebt(life, rankOf(session, life)) then debtView(life) else nil,
@@ -126,6 +127,12 @@ function Prize.install(L: any): any
 			end
 			return P.open(player, session, Arc.climb.card(life, tonumber(args.floor)))
 		end
+		if type(args) == "table" and args.act == 5 then
+			if not Arc.mayEnd(life) then
+				return { ok = false, error = "The door is at the top of the stair. All five floors first." }
+			end
+			return P.open(player, session, Arc.last.card(life))
+		end
 		return P.open(player, session)
 	end
 
@@ -133,7 +140,7 @@ function Prize.install(L: any): any
 	function P.give(player: Player, session: any, act: any?): string?
 		local Arc = act or Arc
 		local life = L.lifeOf(session)
-		if not life then
+		if not life or not Arc.ARM then -- (act 5 leaves a chair, and no arm)
 			return nil
 		end
 		local class = L.classOf and L.classOf(life) or "fighter"
@@ -184,9 +191,6 @@ function Prize.install(L: any): any
 		if not def or not def.measure or outcome ~= "won" then
 			return
 		end
-		if def and def.act == 5 then
-			return -- (what comes after the last room is not a prize: End.after)
-		end
 		if def.act == 4 then
 			return P.floor(inst, def)
 		end
@@ -216,7 +220,7 @@ function Prize.install(L: any): any
 				end)
 				local report = sim.newReport and sim.newReport() or { entries = {} }
 				pcall(function()
-					sim:applyResult(life, { log = if name then string.format("%s fell. In what was left of it you found %s.", who, name) else who .. " fell again." }, report)
+					sim:applyResult(life, { log = if name then string.format("%s fell. In what was left of it you found %s.", who, name) elseif first and own and own.first then own.first else who .. " fell again." }, report)
 				end)
 				pcall(function()
 					S.pushTo(player, S.lifeResponse(session, report))

@@ -46,4 +46,16 @@ M.gates = {
 		},
 	},
 }
+-- the raid: the same room again, harder, as often as you like
+do
+	local r = table.clone(M.gates.measure_5)
+	local again = { table.clone(STAGES[1]), STAGES[2] }
+	again[1].foes = 9
+	r.id, r.title, r.raidOf, r.stages, r.rooms = "measure_5r", "The Measure, Again", "measure_5", again, again
+	r.trial = table.clone(r.trial)
+	r.trial.hp, r.trial.dmg, r.trial.lead = 3.2, 1.9, 7.6
+	r.trial.line = "Somebody has to sit in the chair, it says. It says it with your voice."
+	M.gates.measure_5r = r
+end
+
 return M
