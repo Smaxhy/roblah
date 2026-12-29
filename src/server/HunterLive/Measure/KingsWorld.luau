@@ -12,6 +12,7 @@ return function(K, id: string)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
 	local WHITE, BONE, ASH, BRASS, OLD = rgb(236, 233, 226), rgb(216, 212, 203), rgb(176, 173, 168), rgb(196, 152, 78), rgb(126, 96, 56)
 	local LIGHT = rgb(255, 248, 232)
+	local SOFT = 12 -- (at most so many lights without a lamp in its last room)
 	local UPRIGHT = CFrame.Angles(0, 0, math.rad(90))
 	local WORLD = ({
 		corrow = {
@@ -185,6 +186,40 @@ return function(K, id: string)
 			b:deco(V3(0.8, 5.4, 5.4), CFrame.new(at + V3(0, 1.5, 0)) * UPRIGHT, BRASS, M.Metal, { shape = CYL, name = "LampRim", role = false })
 			return b:deco(V3(3, 3, 3), CFrame.new(at), LIGHT, M.Neon, { shape = BALL, name = "Globe", role = "glow_bloom", transparency = 0.1 })
 		end,
+		-- with everything standing: whoever fights there sees their feet. The floor is walked where somebody may
+		-- stand, and over the darkest place there's a soft light with no lamp to be seen, till no place is dark
+		settle = function(b: any, entry: any, holder: any)
+			local spots = table.clone(entry.spawns)
+			table.insert(spots, entry.bossSpot)
+			local lit = table.create(#spots, 0)
+			local function shine(at: Vector3, range: number, brightness: number)
+				for i, s in spots do
+					local d = (at - (s + V3(0, 3, 0))).Magnitude
+					if d < range then
+						lit[i] += brightness * (1 - d / range) ^ 2
+					end
+				end
+			end
+			for _, l in holder:GetDescendants() do
+				if l:IsA("PointLight") and l.Parent and l.Parent:IsA("BasePart") then
+					shine(l.Parent.CFrame.Position, l.Range, l.Brightness)
+				end
+			end
+			for _ = 1, SOFT do
+				local low = 1
+				for i in spots do
+					if lit[i] < lit[low] then
+						low = i
+					end
+				end
+				if lit[low] >= 0.5 then
+					break
+				end
+				local at = spots[low] + V3(0, 17, 0)
+				b:light(b:deco(V3(1, 1, 1), CFrame.new(at), WHITE, M.SmoothPlastic, { transparency = 1, name = "SkyLight", role = false }), LIGHT, 60, 1.2)
+				shine(at, 60, 1.2)
+			end
+		end,
 		bossGrow = 1.0,
 		boss = function(b: any, room: any)
 			local D, H = room.D, room.H
@@ -214,12 +249,6 @@ return function(K, id: string)
 				end
 			end
 			-- (six round lamps low along the walls: no corner of a white room is dark)
-			-- (and a soft light over the floor itself, with no lamp to be seen: whoever fights there sees their feet)
-			for s = -1, 1, 2 do
-				for z = 0.22, 0.8, 0.27 do
-					b:light(b:deco(V3(1, 1, 1), room:cf(s * room.W * 0.09, 22, D * z), WHITE, M.SmoothPlastic, { transparency = 1, name = "SkyLight", role = false }), LIGHT, 60, 1.5)
-				end
-			end
 			for s = -1, 1, 2 do
 				for z = 0.12, 0.92, 0.39 do
 					b:light(b:deco(V3(2.6, 2.6, 2.6), room:cf(s * (room.W / 2 - 13), 15, D * z), LIGHT, M.Neon, { shape = BALL, name = "WallGlobe", role = "glow_bloom", transparency = 0.1 }), LIGHT, 64, 1.7)
