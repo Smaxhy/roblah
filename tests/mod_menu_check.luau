@@ -237,7 +237,19 @@ Rig.run(h, function()
 		end
 		check(sound, "and the life is still a sound one")
 		h.wait(4)
-		check(S.handlers.admin(player, session, { op = "nothing" }).error == "Unknown action." and S.handlers.admin(player, session, { op = "stat", target = 999 }).error == "Pick a player who's in the server.", "an unknown action and an unknown player: refused")
+		-- (one press at a time: whoever has pressed a lot is held back, which the next check is about)
+		local function said(p: any): string?
+			local r
+			repeat
+				r = S.handlers.admin(player, session, p)
+				if r.error == "Slow down a little." then
+					h.wait(1)
+				end
+			until r.error ~= "Slow down a little."
+			return r.error
+		end
+		local e1, e2 = said({ op = "nothing" }), said({ op = "stat", target = 999 })
+		check(e1 == "Unknown action." and e2 == "Pick a player who's in the server.", "an unknown action and an unknown player: refused", tostring(e1) .. " | " .. tostring(e2))
 		local flood = 0
 		local from = os.clock()
 		for _ = 1, 200 do
@@ -409,7 +421,7 @@ Rig.run(h, function()
 	print("        groups: " .. table.concat(costs, ", "))
 	check(openN < 300, "opening makes fewer than 300 objects (it was 544)", openN)
 	finished = true
-end, nil, 1200)
+end, nil, 3000)
 if not finished then
 	fails += 1
 	print("  FAIL  the walk-through stopped before its end:")
