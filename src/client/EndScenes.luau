@@ -9,6 +9,8 @@
 		EndScenes.falls(D)          D.uncounted: its lids come down. Every number it ever had goes up, and what is left
 		                            in the dark is the lamps of everybody who came to watch
 ]]
+local Workspace = game:GetService("Workspace")
+
 local EndScenes = {}
 local V, A = Vector3.new, CFrame.Angles
 local UP = V(0, 1, 0)
@@ -65,6 +67,33 @@ local function quiet(C: any, T: number, ink: any, more: ((number, number) -> ())
 	end
 end
 
+-- a number that stands in the picture itself, at x and y of it (0, 0 the middle; 1 the edge of the narrowest screen): close
+-- to a face this big, a place in the room would be out of the frame before it could be read. `share`: of the frame's height
+local function onLens(ink: any, x: number, y: number, text: string, life: number, share: number, color: Color3)
+	local Look = ink.look
+	if not Look then
+		return
+	end
+	local AWAY = 9
+	local function spot(): (Vector3?, number)
+		local cam = Workspace.CurrentCamera
+		if not cam then
+			return nil, 1
+		end
+		local half = AWAY * math.tan(rad(cam.FieldOfView) / 2)
+		local size = 2 * half * share
+		return cam.CFrame:PointToWorldSpace(V(x * half * (4 / 3), y * half - size / 2, -AWAY)), size
+	end
+	local at, size = spot()
+	if at then
+		ink.say(function()
+			Look.number(at, text, { life = life, size = size, color = color, top = true, of = function(): Vector3?
+				return (spot())
+			end })
+		end)
+	end
+end
+
 function EndScenes.phases(W: any, help: any)
 	local hush, heat, burst = help.hush, help.heat, help.burst
 	W.takes = function(C)
@@ -94,11 +123,7 @@ function EndScenes.phases(W: any, help: any)
 		end)
 		burst(C, T, function()
 			C:sound("metal.clang", held)
-			if Look then
-				ink.say(function()
-					Look.number(C:p(0.2, -0.3, 0.92), "MINE", { life = 1.2, size = H * 0.1, color = CHALK, top = true })
-				end)
-			end
+			onLens(ink, 0.6, -0.42, "MINE", 1.2, 0.16, CHALK)
 		end)
 	end
 	W.tips = function(C)
@@ -153,9 +178,7 @@ function EndScenes.phases(W: any, help: any)
 			for i, q in { { 0.1, "1" }, { 0.45, "2" }, { 0.75, "7" }, { 0.98, "41" }, { 1.16, "3" }, { 1.3, "900" }, { 1.42, "0" } } do
 				C:at(q[1], function()
 					C:sound("holy.chime", C:p(0, 0, 0.8), { rank = 1, volume = 0.2 })
-					ink.say(function()
-						Look.number(C:p(0.36, if i % 2 == 0 then 0.24 else -0.24, 0.62 + (i * 5 % 7) * 0.035), q[2], { life = 0.34, size = H * 0.085, color = CHALK, top = true })
-					end)
+					onLens(ink, if i % 2 == 0 then 0.68 else -0.68, 0.5 - (i * 5 % 7) * 0.13, q[2], 0.4, 0.13, CHALK)
 				end)
 			end
 		end
