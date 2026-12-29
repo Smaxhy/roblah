@@ -216,6 +216,7 @@ function Progress.install(L: any): any
 			f.queensbane = math.max(f.queensbane or 0, if flags.title_queensbane then 1 else 0)
 			f.crownbreaker = math.max(f.crownbreaker or 0, if flags.title_crownbreaker then 1 else 0)
 			f.uncounted = math.max(f.uncounted or 0, if flags.title_uncounted then 1 else 0)
+			f.offTheLine = math.max(f.offTheLine or 0, if flags.title_off_the_line then 1 else 0)
 			f.paidInFull = math.max(f.paidInFull or 0, if flags.title_paid_in_full then 1 else 0)
 			f.warWins = math.max(f.warWins or 0, (type(life.gw) == "table" and tonumber(life.gw.wins)) or 0)
 			f.redClears = math.max(f.redClears or 0, tonumber(counts.redWalked) or 0)

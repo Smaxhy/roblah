@@ -192,6 +192,14 @@ M.ARM = {
 	fighter = "mk_dead_weight", tanker = "mk_white_ground", assassin = "mk_two_cuts", ranger = "mk_straight_down", mage = "mk_crown_shard", healer = "mk_cut_loose",
 }
 M.STARS = 3
+-- (what the hall says when it is down: server/HunterLive/Measure/Prize)
+M.PRIZE = { title = "title_off_the_line", wins = "tk_wins", done = "tk_plumbed", who = "The Plumb Line", found = "Where its point went in: ", none = "There was nothing under its point you don't have already.", named = " And a title: Off The Line." }
+-- the button and the words over it on the Hunter record, by M.at
+M.VIEW = {
+	roof = { "Kings Without Worlds", "Somebody is standing on your roof. No Gate, no alarm. You know that crown.", "GO UP ON THE ROOF" },
+	door = { "Kings Without Worlds", "A door in the air over your roof, and behind it a world that is finished. Three halls, and what hangs over the last one. Alone or with your party.", "GO THROUGH IT" },
+	again = { "The Plumb Line", "It fell %s. Another world hangs on it every hour. Every win puts a star on your Plumb Line's piece, up to 5. As often as you like, alone or with your party.", "FACE THE PLUMB LINE AGAIN" },
+}
 M.BEST = 5
 
 local function flags(life: any): any
@@ -228,6 +236,32 @@ function M.beat(life: any, id: string)
 	if type(life) == "table" and type(life.flags) == "table" and M.KINGS[id] then
 		life.flags["beat_" .. id] = (tonumber(life.flags["beat_" .. id]) or 0) + 1
 	end
+end
+-- the mod menu's way in (AdminTools/Latest ops.measure): the card for `to`, and what has to be remembered for it
+function M.menu(life: any, to: string, king: any, pact: any): string
+	local f = life.flags
+	local id = if M.KINGS[king] then king else M.king(life)
+	if to == "card" or M.KINGS[king] or pact then
+		for _, k in M.ORDER do
+			f["tk_with_" .. k] = nil
+		end
+		for _, p in M.PICKS do
+			f[p] = nil
+		end
+	end
+	if to == "card" then
+		return "tk_roof_" .. id
+	end
+	if not M.pick(life) then
+		f[if table.find(M.PICKS, "tk_" .. tostring(pact)) then "tk_" .. pact else "tk_trust"] = true
+	end
+	if not f["tk_with_" .. id] then
+		f["tk_with_" .. id] = true
+	end
+	if to == "halls" then
+		f.tk_filmed = nil
+	end
+	return if to == "raid" then "tk_again" else "tk_door"
 end
 -- what it says first in every invasion after this one is over; nil: what it always says
 function M.greets(life: any, id: string): string?

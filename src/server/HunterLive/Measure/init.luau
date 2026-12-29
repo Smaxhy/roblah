@@ -7,6 +7,8 @@
 		ExamHall  how the place looks (DungeonBuilder's own "examhall")
 		Ledger    act 2: what is asked in its halls, and the move of yours the Clerk holds in each
 		Auditor   the boss of act 2                 LedgerHall   its place ("ledgerhall")
+		Kings     act 3: its halls, and the Monarch that walks with you, against you or for itself
+		Plumb     the boss of act 3                 KingsWorld   the four worlds ("kw_corrow" ...)
 
 		local M = Measure.install(H)     H: ClassTrial's helpers { say, hpOf, npcs, playersAt, send, H, L, Arc }
 		M.begin(inst, life)              the Gate is built: whose it is, and what their morning's choice is worth
@@ -26,6 +28,17 @@ function Measure.install(X: any): any
 	}
 	M.halls = require(script:WaitForChild("Halls")).install(X)
 	M.weigher, M.auditor = own.weigher, own.auditor
+	-- (act 3: the Monarch and its world, Kings; its boss, Plumb)
+	local kings = require(script:WaitForChild("Kings")).install(X)
+	X.kings, M.kings = kings, kings
+	own.plumb = require(script:WaitForChild("Plumb")).install(X)
+	for _, id in { "carry", "hang", "cut", "king" } do
+		local hall = kings[id]
+		M.halls[id] = { fill = hall.fill, line = hall.line, step = function(inst: any, room: any, stage: any, T: any, now: number, dt: number, left: number): boolean
+			kings.walk(inst, room, now)
+			return hall.step(inst, room, stage, T, now, dt, left)
+		end }
+	end
 	-- (act 2's halls: the moment one is done, what the Clerk held in it is given back)
 	local ledger = require(script:WaitForChild("Ledger")).install(X)
 	M.ledger = ledger
@@ -57,6 +70,9 @@ function Measure.install(X: any): any
 		end
 		if def.own == "auditor" then
 			return M.clerk(inst, life, w, entry, first, def)
+		end
+		if def.own == "plumb" then
+			return kings.arrive(inst, life, w, entry, first)
 		end
 		if def.own ~= "weigher" or life.flags.tm_filmed then
 			return nil
@@ -92,6 +108,9 @@ function Measure.install(X: any): any
 	-- a move was used (Dungeon D.noteCast): one of them writes that down
 	function M.cast(inst: any, player: Player, ab: any)
 		local boss = inst.boss
+		if inst.storyDef and inst.storyDef.act == 3 then
+			kings.cast(inst, player)
+		end
 		if M.owns(boss) and own[boss.own].cast then
 			own[boss.own].cast(inst, boss, player, ab)
 		end
@@ -114,6 +133,9 @@ function Measure.install(X: any): any
 		local boss = inst.boss
 		if inst.measureHands then
 			ledger.release(inst)
+		end
+		if inst.storyDef and inst.storyDef.act == 3 then
+			kings.free(inst)
 		end
 		if M.owns(boss) then
 			own[boss.own].free(inst, boss)
