@@ -287,7 +287,8 @@ function Lava.install(c: any, A: any, h: any): any
 	local function open(pos: Vector3): boolean
 		return Kit.flat(pos, run.camp) > Rules.BOMBS.calm + 26 and Kit.flat(pos, run.entry) > Rules.BOMBS.calm
 	end
-	function W.bomb(at: Vector3, warn: number?, share: number?, r: number?)
+	-- (up: it stands higher there than the land knows: a slab)
+	function W.bomb(at: Vector3, warn: number?, share: number?, r: number?, up: number?)
 		local B = Rules.BOMBS
 		local x, z = at.X - origin.X, at.Z - origin.Z
 		local f = Rules.field(x, z)
@@ -295,6 +296,7 @@ function Lava.install(c: any, A: any, h: any): any
 		if f and not (f.own and W.own[f.id] == nil) then
 			y = math.max(y, level(f, x, z))
 		end
+		y = math.max(y, up or y)
 		local wait = (warn or B.warn) + (ops.effect("bombs", 0) or 0)
 		W.n += 1
 		local one = { at = origin + V(x, y + 0.4, z), r = r or B.r, lands = now() + wait, share = share or B.share, id = 9700000 + W.n }
@@ -361,7 +363,7 @@ function Lava.install(c: any, A: any, h: any): any
 		W.next = W.next or t + 18
 		if t >= W.next then
 			local B = Rules.BOMBS
-			W.next = t + rng:NextNumber(B.every[1], B.every[2])
+			W.next = t + rng:NextNumber(B.every[1], B.every[2]) * (if W.rush then 0.5 else 1) -- (rush: the last drummer calls them)
 			local out = {}
 			for _, p in ashore() do
 				local r = Kit.rootOf(p)

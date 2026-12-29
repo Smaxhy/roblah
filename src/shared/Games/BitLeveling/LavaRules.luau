@@ -232,6 +232,12 @@ function Rules.plates(): { any }
 end
 
 -- ── the veins of the mountain ── runs of lava down its gullies: { { x, z, wide } }, laid on the rock by client/LavaWorld
+-- the five slabs of the crater, the only ground above the lava when he breathes out: an angle, and where (server/
+-- HunterLive/Kettlehorn sets them there, client/LavaMoments makes them glow)
+function Rules.slab(k: number): (number, number, number)
+	local a = -0.35 + (k - 1) * (math.pi + 0.7) / 4
+	return a, math.cos(a) * 62, -170 + math.sin(a) * 62
+end
 -- (none of them crosses a way; they only look hot)
 Rules.VEINS = {} :: { any }
 do

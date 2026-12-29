@@ -107,14 +107,15 @@ local K = {
 	drum = {
 		tasks = 2, after = 9 * 60, limit = 6 * 60, ebb = 9, grace = 100, -- (grace: seconds they have to get there before he starts to drum at the whole island)
 		seat = { 0, -774 }, look = { 0, -700 }, wide = 62, call = "Get to Lowharbor, in the north. The sea is gone, and somebody is drumming.",
-		fight = "Stop the last drummer. He strikes on the fourth beat.",
-		-- (the bar: four beats, so far apart; when his Health is down to a third they come faster. circle, ring: how wide)
-		beat = 0.78, fast = 0.6, rest = 1.9, circle = 11, ring = { 16, 34 }, lane = 9, share = 0.3,
-		answer = { every = 5, seconds = 11, open = 1.4, still = 6.5, share = 0.34, safe = 0.5,
+		fight = "Stop the last drummer. He strikes on the fourth beat.", rush = "He is drumming at the mountain now. More rocks fall until somebody stops him.",
+		parts = { "He plays two at once now.", "Faster. He is looking for the end of the song." }, kin = { "kk_hookhand", "kk_lamplighter" }, glass = 2, -- (who comes when a third of him is gone; what he pays)
+		-- (the bar: four beats, so far apart, and a rest; when his Health is down to a third they come faster. share: of your Health, one whole blow)
+		beat = 0.78, fast = 0.6, rest = 1.9, share = 0.42,
+		answer = { every = 5, seconds = 11, alone = 4, open = 1.4, still = 6.5, share = 0.34, safe = 0.5,
 			at = { { -34, -748 }, { 34, -748 }, { -34, -800 }, { 34, -800 } },
-			verb = "Strike it", object = "Copper drum", ask = "THE LONG BEAT. Strike the four drums in the order they lit up.", good = "That's it. That's how it goes. He has stopped.", bad = "Wrong drum. He doesn't know it that way." },
+			verb = "Strike it", object = "Copper drum", ask = "THE LONG BEAT. Strike the four drums in the order they lit up.", good = "That's it. That's how it goes. He has stopped.", bad = "Wrong drum. He doesn't know it that way.", late = "Too late. He has lost the song again.", short = "Strike them in order:" },
 		-- somebody went in before you
-		pinned = { who = "sabine", at = { -26, -716 }, look = { 0, -760 }, verb = "Lift it off her", object = "Sabine", hold = 2.4, ask = "Help! I'm under a drum! I know how that sounds!", thanks = "It's a bell. No, it's a drum. It's a very heavy drum. Thank you.", lost = "sabine" },
+		pinned = { who = "sabine", at = { -26, -716 }, look = { 0, -760 }, verb = "Lift it off her", object = "Sabine", hold = 2.4, ask = "Help! I'm under a drum! I know how that sounds!", thanks = "It's a bell. No, it's a drum. It's a very heavy drum. Thank you.", to = { 8, -694 } },
 		first = { "juno", "Hear that? He's looking for the end of the song. He can't find it." },
 		choice = {
 			seconds = 28, near = 90, ask = "What happens to his drum?",
@@ -122,14 +123,15 @@ local K = {
 				said = { "juno", "I'll carry the sticks. You carry the rest. It's only fair, I'm eleven." } },
 			{ id = "crack", mark = "Break it", board = "BREAK IT\nNothing calls the rocks any more: no more bombs fall on the island.", at = { 15, -752 }, look = { 0, -730 }, color = { 129, 200, 255 }, verb = "Break it",
 				said = { "pell", "Good. Three hundred years is long enough. ...Listen to that. Nothing falling." } },
+			none = { "pell", "Nobody? Then it stays down here with him. It always did." },
 		},
-		over = { won = "The last drummer has put down his sticks.", lost = "The sea has come back over Lowharbor. He is still drumming down there." },
+		over = { won = "The last drummer of Lowharbor has put down his sticks.", lost = "Nobody stopped the last drummer. He drums on, and twice as many rocks fall on Kettlehorn." },
 	},
 
 	-- ── ACT THREE: THE ERUPTION ── the plug goes (film). What came out has already gone cold, and is the way up
 	blow = {
 		way = { { 0, 18, 500 }, { 60, 34, 404 }, { -66, 50, 330 }, { 80, 76, 258 }, { -84, 110, 186 }, { 84, 152, 124 }, { -56, 196, 66 }, { 22, 234, 14 } },
-		first = 12, every = 19, warn = 2.6, speed = 74, wide = 13, ahead = 150, hurt = 0.14, -- (the rocks that come down it, and who rides them)
+		first = 12, every = 19, warn = 2.6, speed = 74, wide = 13, ahead = 150, hurt = 0.14, crush = 0.3, -- (the rocks that come down it, and who rides them)
 		say = "ROCKS ON THE WAY! Get to the edge.",
 		-- (what stands on the way: which heart, who, how strong beside an elite)
 		keepers = {
@@ -142,7 +144,24 @@ local K = {
 		people = { who = {}, more = { { 28, 588 }, { 26, 576 } } },
 	},
 
-	-- ── ACT FOUR: OLD BELLOWS ──
+	-- ── ACT FOUR: OLD BELLOWS ── (server/HunterLive/IslandBellows)
+	bellows = {
+		seat = { 0, -238 }, look = { 0, -100 }, share = 0.5, edge = 80, high = 4.4, rise = 2.6, bomb = 0.16, hot = 0.12, pound = 5.5,
+		-- seconds of each part of one breath, and how much quicker by the part of the fight; what gets through by it
+		breath = { ["in"] = 9, hold = 2.4, out = 9, rest = 5.6 }, pace = { 1, 1, 1, 0.86 }, open = 1.35, shut = 0.5,
+		-- what he does in each: { seconds after it starts, which, how many at once }
+		plays = {
+			{ ["in"] = { { 1.2, "kv_fist" }, { 5, "kv_fist" } }, out = { { 3, "kv_breath" } }, rest = { { 1.6, "kv_sweep" } } },
+			{ ["in"] = { { 1.2, "kv_fists", 2 }, { 5, "kv_seam" } }, out = { { 3, "kv_breath" } }, rest = { { 1.6, "kv_sweep" } } },
+			{ ["in"] = { { 1, "kv_fists", 2 }, { 4, "kv_boil" }, { 6.4, "kv_fist" } }, out = { { 3, "kv_breath" }, { 5.8, "kv_breath" } }, rest = { { 1.2, "kv_sweep" } } },
+			{ ["in"] = { { 0.8, "kv_fists", 3 }, { 3.6, "kv_seam" }, { 6.2, "kv_boil" } }, out = { { 3, "kv_breath" }, { 5.8, "kv_breath" } }, rest = { { 0.8, "kv_sweep" }, { 3.6, "kv_fist" } } },
+		},
+		hud = {
+			["in"] = "He breathes in and his ribs are open. Hit him!", hold = "He breathes out. GET UP ON A SLAB!", hot = "GET UP ON A SLAB! Not the two that glow.",
+			out = "The lava is up. Stay on the slabs, out of his breath.", rest = "The lava sinks. Watch his arm.", cold = "The lava is rock. Go and hit him!",
+		},
+		wakes = 8, rises = 5, sleeps = 7, -- (his films: how long each holds the fight)
+	},
 	last = {
 		voice = "juno", radio = { 26, -72 },
 		flag = "isle_kh", tale = "tl_kettle_1", both = { isle_kh_both = { "sabine", "marn" } },
@@ -186,6 +205,9 @@ local K = {
 		crossing = { seconds = 15.5, long = true, kicker = "ACT ONE", title = "KETTLEHORN", sub = "The mountain that came up this morning" },
 		drum = { seconds = 8, kicker = "ACT TWO", title = "LOWHARBOR", sub = "The sea draws back" },
 		eruption = { seconds = 8, kicker = "ACT THREE", title = "THE ERUPTION", sub = "The new way up" },
+		wakes = { seconds = 8, kicker = "ACT FOUR", title = "OLD BELLOWS", sub = "What the mountain breathes with" },
+		rises = { seconds = 5, kicker = "ACT FOUR", title = "HE GETS UP", sub = "Stay on the slabs that don't glow" },
+		sleeps = { seconds = 7, kicker = "ACT FOUR", title = "THE LAST BREATH", sub = "And then it is only a hill" },
 		home = { seconds = 8, kicker = "THE END", title = "GOOD MORNING", sub = "%d people came home" },
 		away = { seconds = 8, kicker = "THE END", title = "STILL AWAKE", sub = "%d people are on the last boat" },
 	},

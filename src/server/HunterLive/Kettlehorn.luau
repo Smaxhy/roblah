@@ -717,11 +717,17 @@ function Island.build(B: any, sign: any)
 			B.put("RimTooth", V(x, land.ledge(x, z) - 10, z), V(30, h, 20), BLACKROCK:Lerp(C(76, 60, 62), hash(k, 5)), M.Basalt, true, A(0.1, a, 0.12), { shadow = true })
 		end
 	end
-	-- the slabs that stay above the lava when he breathes out: six anvils of old rock, low enough to jump on
+	-- the slabs that stay above the lava when he breathes out: five anvils of old rock in a half ring before him, low
+	-- enough to jump on, and two stones between each and the next (he blows on one side: you go over to the other)
 	Island.slabs = {}
-	for k = 0, 5 do
-		local a = k / 6 * pi * 2 + pi / 6
-		local x, z = PEAK.x + math.cos(a) * 62, PEAK.z + math.sin(a) * 62
+	for k = 0, 4 do
+		local a, x, z = Rules.slab(k + 1)
+		if k > 0 then
+			for q = -1, 1, 2 do
+				local b = a - (pi + 0.7) / 8 + q * 0.12
+				B.drum("SlabHop", V(PEAK.x + math.cos(b) * 62, FLOOR + 1.4, PEAK.z + math.sin(b) * 62), 9, 7.6, C(98, 92, 98), M.Basalt, true)
+			end
+		end
 		B.drum("Slab", V(x, FLOOR + 1.6, z), 23, 8, C(84, 78, 86), M.Basalt, true, { shadow = true })
 		B.drum("SlabTop", V(x, FLOOR + 5.7, z), 21, 0.8, C(150, 142, 146), M.Slate, true)
 		table.insert(Island.slabs, V(x, FLOOR + 6.1, z))

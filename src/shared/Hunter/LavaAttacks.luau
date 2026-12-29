@@ -38,6 +38,7 @@ local function A(by: string, id: string, name: string, shape: string, size: any,
 	end
 	a.mult = a.mult or 1.3
 	a.cd = a.cd or 8
+	assert(not LIST[a.id], "two attacks called " .. a.id)
 	LIST[a.id] = a
 	BY[by] = BY[by] or {}
 	table.insert(if a.held then Attacks.HELD else BY[by], a.id)
@@ -97,7 +98,7 @@ A("kk_thumper", "beat3", "Third Beat", "ring", { inner = 18, r = 28 }, 0.9, C.re
 A("kk_rivermaw", "surge", "River in Flood", "line", { len = 56, wide = 12 }, 1.7, C.lava, C.hot, { go = "run", mult = 1.7, cd = 9, status = "stun", look = "lavaline" })
 A("kk_rivermaw", "spew", "Mouth of the River", "cone", { len = 38, angle = 75 }, 1.7, C.red, C.hot, { mult = 1.5, cd = 9, status = "burn", look = "torch" })
 A("kk_rivermaw", "coil", "Coil", "ring", { inner = 10, r = 26 }, 1.6, C.crust, C.lava, { mult = 1.6, cd = 9, status = "stun", look = "quake" })
-A("kk_rivermaw", "dive", "Under and Up", "circle", { r = 13 }, 1.9, C.hot, C.red, { go = "leap", follow = 0.55, range = 80, mult = 1.9, cd = 11, status = "burn", pool = { 4, 1, 0.3 }, look = "splash" })
+A("kk_rivermaw", "under", "Under and Up", "circle", { r = 13 }, 1.9, C.hot, C.red, { go = "leap", follow = 0.55, range = 80, mult = 1.9, cd = 11, status = "burn", pool = { 4, 1, 0.3 }, look = "splash" })
 
 A("kk_glazier", "pipe", "The Long Pipe", "line", { len = 52, wide = 6 }, 1.25, C.amber, C.hot, { follow = 0.5, mult = 1.6, cd = 7, status = "burn", look = "shard" })
 A("kk_glazier", "gather", "Glass Bubble", "circle", { r = 12 }, 1.85, C.hot, C.amber, { follow = 0.6, range = 90, mult = 1.8, cd = 9, status = "burn", look = "bubble" })
@@ -107,7 +108,7 @@ A("kk_glazier", "ring", "Shatter", "ring", { inner = 11, r = 27 }, 1.55, C.mirro
 
 -- ── Thrum: he strikes on the beat you hear (server/HunterLive/IslandDrum) ──
 A("kk_thrum", "one", "On the One", "circle", { r = 12 }, 1.56, C.bone, C.lava, { follow = 0.5, range = 200, mult = 1.6, status = "stun", look = "hammer", held = true })
-A("kk_thrum", "roll", "Drum Roll", "circle", { r = 9 }, 1.56, C.hot, C.red, { range = 200, hits = 3, gap = 0.39, mult = 0.8, look = "beat", held = true })
+A("kk_thrum", "drumroll", "Drum Roll", "circle", { r = 9 }, 1.56, C.hot, C.red, { range = 200, hits = 3, gap = 0.39, mult = 0.8, look = "beat", held = true })
 A("kk_thrum", "two", "Off the Rim", "ring", { inner = 13, r = 30 }, 1.56, C.lava, C.bone, { mult = 1.6, look = "beat", held = true })
 A("kk_thrum", "close", "Close In", "circle", { r = 17 }, 1.56, C.hot, C.lava, { at = "self", mult = 1.7, look = "beat", held = true })
 A("kk_thrum", "lane", "Down the Aisle", "line", { len = 70, wide = 13 }, 1.56, C.lava, C.hot, { mult = 1.7, status = "burn", look = "lavaline", held = true })
@@ -118,9 +119,9 @@ A("kk_thrum", "fan", "Half the House", "cone", { len = 58, angle = 130 }, 1.95, 
 A("kk_bellows", "fist", "Headland", "circle", { r = 19 }, 1.9, C.crust, C.lava, { follow = 0.5, range = 200, mult = 1.8, status = "stun", look = "fist", held = true })
 A("kk_bellows", "fists", "Both Headlands", "circle", { r = 16 }, 2.0, C.crust, C.lava, { range = 200, mult = 1.7, status = "stun", look = "fist", held = true })
 A("kk_bellows", "sweep", "Clear the Table", "cone", { len = 108, angle = 105 }, 2.3, C.red, C.crust, { mult = 1.7, status = "stun", look = "quake", held = true })
-A("kk_bellows", "breath", "The Whole Breath", "cone", { len = 118, angle = 46 }, 2.2, C.lava, C.hot, { hits = 3, gap = 0.5, mult = 0.9, status = "burn", look = "torch", held = true })
+A("kk_bellows", "breath", "The Whole Breath", "cone", { len = 118, angle = 46 }, 2.6, C.lava, C.hot, { hits = 3, gap = 0.5, mult = 0.9, status = "burn", look = "torch", held = true })
 A("kk_bellows", "seam", "Split the Floor", "line", { len = 120, wide = 13, lanes = 2, gap = 16 }, 2.0, C.lava, C.red, { mult = 1.6, status = "burn", look = "lavaline", held = true })
-A("kk_bellows", "ring", "Boil Over", "ring", { inner = 34, r = 66 }, 2.1, C.hot, C.red, { mult = 1.6, status = "burn", look = "quake", held = true })
+A("kk_bellows", "boil", "Boil Over", "ring", { inner = 34, r = 66 }, 2.1, C.hot, C.red, { mult = 1.6, status = "burn", look = "quake", held = true })
 
 function Attacks.of(kind: string): { string }
 	return BY[kind] or {}

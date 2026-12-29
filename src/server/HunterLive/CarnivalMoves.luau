@@ -6,7 +6,7 @@
 
 		CarnivalMoves.install(MonsterAI, tools)          MonsterAI calls it once
 		CarnivalMoves.canUse(m, sp, dist, ctx)           is there any use in it from here
-		CarnivalMoves.play(m, id, tgt, ctx, o?) -> cast  o: { mult, from, at, dir, quiet (no status), stay }
+		CarnivalMoves.play(m, id, tgt, ctx, o?) -> cast  o: { mult, from, at, dir, quiet (no status), stay, own(v, mult) (lands it) }
 		CarnivalMoves.off(cast, ctx)                     it never lands (its mark goes)
 
 	A cast goes: its mark is shown for `t` (and may go after you for a share of that) -> it lands, once or
@@ -135,7 +135,11 @@ end
 local function hit(cast: any, v: any, mult: number, ctx: any)
 	local a, m = cast.a, cast.m
 	local was = healthOf(v)
-	T.strike(m, v, mult * cast.mult, ctx, if cast.quiet then nil else cast.sp)
+	if cast.own then
+		cast.own(v, mult * cast.mult) -- (whoever started it lands it himself: a lord whose blows are a share of your Health)
+	else
+		T.strike(m, v, mult * cast.mult, ctx, if cast.quiet then nil else cast.sp)
+	end
 	cast.got += 1
 	if a.pull and healthOf(v) < was then
 		if v.kind == "player" then
@@ -177,7 +181,7 @@ function Moves.play(m: any, id: string, tgt: any, ctx: any, o: any?): any?
 			return nil
 		end
 	end
-	local cast: any = { a = a, id = id, m = m, sp = table.clone(sp), mult = o.mult or 1, quiet = o.quiet, got = 0, at = from, dir = way(mine, tgt.pos, root.CFrame.LookVector) }
+	local cast: any = { a = a, id = id, m = m, sp = table.clone(sp), mult = o.mult or 1, quiet = o.quiet, own = o.own, got = 0, at = from, dir = way(mine, tgt.pos, root.CFrame.LookVector) }
 	cast.sp.id = id
 	Moves.n += 1
 	cast.key = Moves.n
@@ -373,7 +377,11 @@ function Moves.play(m: any, id: string, tgt: any, ctx: any, o: any?): any?
 				T.schedule(ctx.now + k * every, function()
 					if m.model.Parent then
 						for _, v in caught(a, cast.at, cast.dir, ctx) do
-							T.strike(m, v, mult * cast.mult, ctx, nil)
+							if cast.own then
+								cast.own(v, mult * cast.mult)
+							else
+								T.strike(m, v, mult * cast.mult, ctx, nil)
+							end
 						end
 					end
 				end)

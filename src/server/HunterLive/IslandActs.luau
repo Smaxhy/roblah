@@ -257,6 +257,8 @@ function Acts.install(c: any): any
 			A.grey.step(now)
 			A.wings.step(now)
 			A.sixth.step(now)
+			A.drum.step(now)
+			A.blow.step(now)
 			if ops.camp and ops.camp.lost and not A.fled then
 				-- (the camp is overrun: whoever stood there is down at the boats now)
 				A.fled = true
@@ -271,6 +273,9 @@ function Acts.install(c: any): any
 		A.wings.hold(dt)
 		A.sixth.hold(dt)
 		A.lava.hold(dt)
+		A.drum.hold(dt)
+		A.blow.hold(dt)
+		A.bellows.hold(dt)
 		-- (the clocks of the stage, the camp and the two calls wait for it)
 		local ev = ops.ev
 		if ev.stageAt then
@@ -951,16 +956,25 @@ function Acts.install(c: any): any
 	A.grey = (require(script.Parent:WaitForChild("IslandGrey")) :: any).install(c, A, help)
 	-- (on Kettlehorn: the ground's own rules, from the first step ashore)
 	A.lava = (require(script.Parent:WaitForChild("IslandLava")) :: any).install(c, A, help)
+	A.kin = (require(script.Parent:WaitForChild("LavaKinWays")) :: any).install(c, A, help)
 	-- ── ACT THREE: the wind on the stair, and Miss Maud in the glass (IslandWings) ──
 	A.wings = (require(script.Parent:WaitForChild("IslandWings")) :: any).install(c, A, help)
 	-- ── ACT FOUR: her fight with everybody who was saved, and the end (IslandLast) ──
 	-- (on Jeju: a stone grandfather who never had a heart, and fire on the stair)
 	A.sixth = (require(script.Parent:WaitForChild("IslandSixth")) :: any).install(c, A, help)
 	A.last = (require(script.Parent:WaitForChild("IslandLast")) :: any).install(c, A, help)
+	-- (on Kettlehorn: the drummer in the drowned town, the climb through the eruption, and the one who breathes)
+	A.drum = (require(script.Parent:WaitForChild("IslandDrum")) :: any).install(c, A, help)
+	A.blow = (require(script.Parent:WaitForChild("IslandBlow")) :: any).install(c, A, help)
+	A.bellows = (require(script.Parent:WaitForChild("IslandBellows")) :: any).install(c, A, help)
 	A.fight, A.finish, A.home = A.last.fight, A.last.finish, A.last.home
 	-- (the stair is clear: is there still something to be decided down there?)
 	function A.below(now: number): boolean
 		return A.wings.below(now) or A.sixth.below(now)
+	end
+	-- (the tasks are done: is there still something going on that the climb has to wait for?)
+	function A.waits(now: number): boolean
+		return A.drum.waits(now)
 	end
 
 	-- ── a task done, a task lost ──
@@ -1121,12 +1135,15 @@ function Acts.install(c: any): any
 			A.pay(1)
 		elseif id == "nest" then
 			A.act = 3
+			A.drum.over()
 			A.pay(2)
 		elseif id == "queen" then
 			-- down in the hall: whatever nobody went to is gone
 			A.act = 4
 			A.wings.over()
 			A.sixth.over()
+			A.drum.over()
+			A.blow.over()
 			A.pay(3)
 			for _, g in ops.goals do
 				if g.state ~= "done" then
@@ -1191,7 +1208,7 @@ function Acts.install(c: any): any
 			return true
 		end
 		A.lava.view(player, v)
-		if A.last.view(player, v) or A.wings.view(player, v) or A.sixth.view(player, v) then
+		if A.last.view(player, v) or A.bellows.view(player, v) or A.drum.view(player, v) or A.blow.view(player, v) or A.wings.view(player, v) or A.sixth.view(player, v) then
 			return true
 		end
 		return A.grey.view(player, v) or A.tide.view(player, v)
@@ -1246,6 +1263,10 @@ function Acts.install(c: any): any
 		A.wings.clear()
 		A.sixth.clear()
 		A.lava.clear()
+		A.kin.clear()
+		A.drum.clear()
+		A.blow.clear()
+		A.bellows.clear()
 		A.last.clear()
 		for id in table.clone(A.who) do
 			leave(id)

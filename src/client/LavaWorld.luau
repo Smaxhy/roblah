@@ -9,6 +9,7 @@
 		a part FrozenLava       Until: cold lies there so long
 		LavaWorld.fx(d)         d.burn = { up }, d.thrown = { x, y, z }, d.jet = { to }   to you
 		                        d.bomb = { at, time, r, n }, d.cask = { from, to }        for everybody to see
+		                        d.drum, d.roll, d.crack, d.help                           client/LavaMoments
 	It starts by itself when an island with lava stands, and leaves nothing when it is gone. Less of it on Low.
 	Where meshes can't be made the server's own sheets are seen, and still move.
 ]]
@@ -756,6 +757,10 @@ function World.step(dt: number)
 	stepAir(eye, t, dt)
 	stepJets(eye, t)
 	stepClouds(eye, t, dt)
+	local Moments = client("LavaMoments")
+	if Moments then
+		Moments.step(g, eye, t)
+	end
 	local Gauge = client("LavaGauge")
 	if Gauge then
 		Gauge.step(g.root, g.rules, World.time(), g.cool > 0.5)
@@ -926,6 +931,13 @@ function World.fx(d: any)
 		end)
 		sound("aquatic.water", from, 0.9)
 	end
+	-- (the drummer's four drums, the rocks down the way, whoever helps in the crater)
+	if d.drum or d.roll or d.crack or d.help then
+		local Moments = client("LavaMoments")
+		if Moments then
+			Moments.show(g, d)
+		end
+	end
 end
 
 function World.stop()
@@ -945,6 +957,10 @@ function World.stop()
 				end
 			end
 		end)
+	end
+	local Moments = client("LavaMoments")
+	if Moments then
+		Moments.clear(old)
 	end
 	old.folder:Destroy()
 	for _, c in old.shapes do
@@ -981,6 +997,19 @@ function World.start(): boolean
 		shapes = {}, made = {}, queue = {}, plates = {}, sheets = {}, frozen = {}, falls = {}, crusts = {}, veins = {}, puffs = {}, clouds = {}, jets = {}, hidden = {}, runs = {}, count = {},
 	}
 	local mine = g
+	-- (what client/LavaMoments and the films build with: this island's pieces, its shapes, its fire)
+	mine.lib, mine.place, mine.burst, mine.hiss = lib, place, World.burst, World.hiss
+	mine.kit = function(): any
+		return {
+			low = mine.low,
+			part = function(size: Vector3, cf: CFrame, color: Color3, material: any?, clear: number?): BasePart
+				return piece("Moment", size, cf, color, material or M.SmoothPlastic, clear)
+			end,
+			egg = function(size: Vector3, cf: CFrame, color: Color3, material: any?, clear: number?): BasePart
+				return egg("Moment", size, cf, color, material or M.SmoothPlastic, clear)
+			end,
+		}
+	end
 	task.spawn(function()
 		-- (the ground's skin is laid first: the veins lie on it)
 		for _ = 1, 40 do

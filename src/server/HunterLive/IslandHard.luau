@@ -439,7 +439,7 @@ function Hard.install(c: any): any
 			stepSplit(now, dt, fight)
 		elseif fight.mark then
 			stepMark(now, fight)
-		elseif now >= fight.markAt then
+		elseif now >= fight.markAt and not fight.noMarks then -- (noMarks: the ground isn't there just now, IslandBellows)
 			fight.markAt = now + (if fight.phase >= 3 then 19 else 26)
 			startMark(now, fight)
 		end

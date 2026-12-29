@@ -507,5 +507,25 @@ function Story.along(way: any, s: number): (number, Vector3, Vector3)
 	end
 	return gone, at, dir
 end
+-- where a place (in the island's own studs) is by such a way: how far along it, how far beside its middle, how high the
+-- way is there, and which way it goes. A way that folds over itself: the leg at your own height
+function Story.beside(way: any, x: number, y: number, z: number): (number, number, number, Vector3)
+	local best, s, side, high, dir = math.huge, 0, 0, 0, Vector3.new(0, 0, -1)
+	local gone = 0
+	for i = 1, #way - 1 do
+		local a, b = way[i], way[i + 1]
+		local dx, dz = b[1] - a[1], b[3] - a[3]
+		local long = math.sqrt(dx * dx + dz * dz)
+		local k = math.clamp(((x - a[1]) * dx + (z - a[3]) * dz) / math.max(1, long * long), 0, 1)
+		local d = math.sqrt((x - a[1] - dx * k) ^ 2 + (z - a[3] - dz * k) ^ 2)
+		local at = a[2] + (b[2] - a[2]) * k
+		if d + math.abs(y - at) * 0.7 < best then
+			best = d + math.abs(y - at) * 0.7
+			s, side, high, dir = gone + long * k, d, at, Vector3.new(dx / math.max(1, long), 0, dz / math.max(1, long))
+		end
+		gone += long
+	end
+	return s, side, high, dir
+end
 
 return Story

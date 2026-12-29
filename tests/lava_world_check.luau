@@ -111,6 +111,10 @@ Loader.globals.game = { GetService = function(_, name)
 		return { LocalPlayer = lp }
 	elseif name == "RunService" then
 		return { Heartbeat = { Connect = function(_, f)
+			-- (LavaWorld's own is the first; what other effects of the game hang on it isn't run here)
+			if step then
+				return { Disconnect = function() end }
+			end
 			step = f
 			return { Disconnect = function()
 				step = nil
@@ -309,6 +313,81 @@ do
 	run(6)
 	check(#g.runs == 0, "and all of it has gone again", #g.runs)
 end
+-- the big moments (client/LavaMoments): the drums, the rock down the way, who helps, the slabs that glow
+do
+	local Moments = Loader.require(client.LavaMoments)
+	local bad: string? = nil
+	Loader.globals.warn = function(...)
+		bad = bad or tostring((...))
+	end
+	local function alone(): number
+		return #(g.moments or {})
+	end
+	around(0, 20, -720)
+	local at = {}
+	for i = 1, 4 do
+		at[i] = { origin.X + (if i % 2 == 0 then 34 else -34), origin.Y + 12, origin.Z - 748 }
+	end
+	World.fx({ drum = { ask = { 3, 1, 4, 2 }, at = at, beat = 0.7, seconds = 11 } })
+	run(1.2)
+	check(g.drums ~= nil and g.drums.on[1] > 0.3 and g.drums.on[4] < 0.05, "the copper drums light up, one after the other", g.drums and g.drums.on[1])
+	run(3)
+	check(g.drums.on[1] < 0.1 and g.drums.on[2] < 0.1, "and go dark: you have to remember it")
+	World.fx({ drum = { hit = 3, at = at[1], right = true } })
+	run(1)
+	check(g.drums.on[3] > 0.6, "the right one stays lit")
+	World.fx({ drum = { over = true } })
+	run(3.4)
+	check(g.drums == nil and alone() == 0, "and when he is answered they are gone", alone())
+	-- a rock down the way
+	around(60, 60, 404)
+	World.fx({ roll = { from = 320, to = 40, warn = 1, speed = 74, n = 1 } })
+	run(2)
+	local high, seen = -1e9, 0
+	for _, p in g.folder:GetChildren() do
+		if p.Name == "RollRock" and p.CFrame.Position.Y > 0 then
+			seen += 1
+			high = math.max(high, p.CFrame.Position.Y)
+		end
+	end
+	check(seen == 5 and high > 20 and high < 120, "a rock comes down the way of the eruption", seen .. " " .. high)
+	World.fx({ roll = { over = true, at = { origin.X, 20, origin.Z + 480 } } })
+	run(6)
+	check(alone() == 0 and g.folder:FindFirstChild("RollRock") == nil and g.folder:FindFirstChild("RockPiece") == nil, "it bursts, and nothing of it is left", alone())
+	World.fx({ crack = { origin.X, 20, origin.Z + 480 } })
+	run(2)
+	-- the crater
+	around(0, 270, -80)
+	root:SetAttribute("HotSlabs", "2,5")
+	run(1.5)
+	check(g.slabs[2] ~= nil and g.slabs[5] ~= nil and g.slabs[1] == nil and g.slabs[2].k == 1, "the two slabs he heats glow")
+	local top = nil
+	for _, p in root:GetDescendants() do
+		if p.Name == "SlabTop" and (p.CFrame.Position - g.slabs[2].at).Magnitude < 2 then
+			top = p
+		end
+	end
+	check(top ~= nil, "right where a slab stands")
+	root:SetAttribute("HotSlabs", nil)
+	run(2)
+	check(next(g.slabs) == nil and g.folder:FindFirstChild("HotSlab") == nil, "and cool again")
+	local him = I.new("Model")
+	local body = I.new("Part")
+	body.CFrame = roblox.CFrame.new(origin + V3.new(0, 280, -226))
+	body.Parent, him.PrimaryPart, him.Parent = him, body, folder
+	local h = { origin.X, 256, origin.Z - 80 }
+	for _, id in { "steam", "crack", "heal", "light", "beat", "casks" } do
+		World.fx({ help = { id = id, model = him, seconds = 4, from = h, hands = { h }, at = if id == "casks" then h else { h }, who = {}, fly = 0.9 } })
+		run(1.5)
+	end
+	check(g.frost ~= nil and #g.frost > 10, "cold sea on the crater: rock with frost on it")
+	run(8)
+	him:Destroy()
+	check(alone() == 0 and g.frost == nil, "everybody who helps is seen, and all of it goes again", alone())
+	check(bad == nil, "nothing of it went wrong", bad)
+	Loader.globals.warn = warn
+	Moments.clear(g)
+end
 -- the end
 root:SetAttribute("Erupted", true)
 run(4)
@@ -333,6 +412,8 @@ do
 	local Gauge = Loader.require(client.LavaGauge)
 	local a, b = Gauge.words("in", 5.2)
 	check(a == "Get up high" and b == "6 s", "it says what to do", a .. " " .. b)
+	check(Gauge.his("hold", 2) == "Get up on a slab" and Gauge.his("in", 2) == "His ribs are open", "in the crater too")
+	check(Gauge.beat(0.1, 0.78) == 1 and Gauge.beat(2.4, 0.78) == 4 and Gauge.beat(3.4, 0.78) == 0 and Gauge.beat(-1, 0.78) == 0, "it counts his bar to four")
 end
 print(string.format("lava_world_check: %d checks, %d failed", checks, fails))
 if fails > 0 then

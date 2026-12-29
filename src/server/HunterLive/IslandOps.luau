@@ -141,6 +141,9 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		m.hum.MaxHealth = math.floor(m.hum.MaxHealth * HARD.pack)
 		m.hum.Health = m.hum.MaxHealth
 		m.def.dmg *= HARD.bite
+		if ops.acts then
+			ops.acts.kin.arm(m) -- (a shell that shuts, a wick that burns down: LavaKinWays, on Kettlehorn)
+		end
 		X.guard(m)
 		m.only = function(kind2, who)
 			return mayFight(g, m, kind2, who)
@@ -169,6 +172,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		end)
 		return m
 	end
+	ops.spawnIn, ops.elite = spawnIn, elite
 	local function ring(g: any, kinds: { string }, n: number, r0: number, r1: number, ats: { Vector3 }?)
 		local made, pack = 0, {}
 		for k = 1, n * 3 do
@@ -1092,19 +1096,11 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 	local function pack3(p: Vector3): { number }
 		return { p.X, p.Y, p.Z }
 	end
-	function ops.finale(now: number)
-		local B = def.boss
-		local s = I.spots
-		local hall = at(s.hall or s.crater, 1)
-		local from = at(s.bossFrom, 4)
-		ev.at = hall
-		local g = group("queen", hall, 170)
+	-- one of an island's great ones, as strong as the crew that meets it needs it. B: what it is (def.boss, or the one
+	-- in the middle of an arc: def.beat). from, hall: where it stands, and the middle of its ground. g: its group
+	function ops.lord(B: any, from: Vector3, hall: Vector3, g: any, o: any): (any, number)
 		local people = #ashore()
-		local helpers = 0
-		for k = 1, math.min(2, ops.helpers or 0) do
-			local sq = squad("Hunter team " .. (k + 2), hall + V((k * 2 - 3) * 24, 0, 58))
-			helpers += if #sq.members > 0 then 0.5 else 0
-		end
+		local helpers = o.helpers or 0
 		-- (as strong as the strongest here needs, not only the middle of the crowd)
 		local top = 1
 		for _, p in ashore() do
@@ -1112,22 +1108,21 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		end
 		local rank = math.clamp(math.max(ev.rank, top), 1, 6)
 		local q = Kit.boss(L, E, ev, B.kind, from, {
-			rank = rank, incident = ev.ownInc, hp = B.hp * (1 + B.perHunter * math.max(0, people - 1)) * ops.effect("hp", 1), dmg = B.dmg * ops.effect("dmg", 1) * HARD.dmg * (1 + HARD.toll[2] * X.lost), scale = B.scale,
-			name = B.name, title = "ISLAND BOSS · bring a team",
-			take = function(): number
-				return Scaling.islandTake(#near(hall, 220) + helpers) * X.take(fight)
+			rank = rank, incident = ev.ownInc, hp = B.hp * (1 + B.perHunter * math.max(0, people - 1)) * ops.effect("hp", 1), dmg = B.dmg * ops.effect("dmg", 1) * HARD.dmg * (1 + HARD.toll[2] * X.lost), scale = B.scale or 1,
+			name = B.name, title = o.title or "ISLAND BOSS · bring a team",
+			take = function(mm: any, life: any): number
+				return Scaling.islandTake(#near(hall, 220) + helpers) * (if o.take then o.take(mm, life) else 1)
 			end,
 		})
 		if not q then
-			E.finish(ev, "over", def.words.over)
-			return
+			return nil, rank
 		end
 		tools.scaleTo(q, rank)
 		if L.tuneMob then
 			L.tuneMob(q, rank)
 		end
 		-- (its Health: a crowd's fight, by how many of them start it. Hunter/Scaling.OPEN)
-		Kit.fit(L, q, { rank = rank, near = near(hall, 260), floor = HARD.floor, times = ops.effect("hp", 1) * HARD.hp * (1 + HARD.toll[1] * X.lost), extra = function()
+		Kit.fit(L, q, { rank = rank, near = near(hall, 260), floor = HARD.floor, times = ops.effect("hp", 1) * HARD.hp * (o.times or 1) * (1 + HARD.toll[1] * X.lost), extra = function()
 			return helpers
 		end })
 		q.home = from
@@ -1140,6 +1135,27 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			return R.fell(player, hum)
 		end
 		table.insert(g.list, q)
+		return q, rank
+	end
+	function ops.finale(now: number)
+		local B = def.boss
+		local s = I.spots
+		local hall = at(s.hall or s.crater, 1)
+		local from = at(s.bossFrom, 4)
+		ev.at = hall
+		local g = group("queen", hall, 170)
+		local helpers = 0
+		for k = 1, math.min(2, ops.helpers or 0) do
+			local sq = squad("Hunter team " .. (k + 2), hall + V((k * 2 - 3) * 24, 0, 58))
+			helpers += if #sq.members > 0 then 0.5 else 0
+		end
+		local q, rank = ops.lord(B, from, hall, g, { helpers = helpers, take = function(): number
+			return X.take(fight) * A.bellows.take(fight)
+		end })
+		if not q then
+			E.finish(ev, "over", def.words.over)
+			return
+		end
 		fight = { m = q, max = q.hum.MaxHealth, phase = 1, castAt = now + 10, home = from, hall = hall, rank = rank, openAt = now + 7 }
 		fight.score = Score.island(Score.bind(q.model, B.score, B.kind, rank, nil), false)
 		pcall(function()
@@ -1171,6 +1187,10 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		end
 		R.light(run.arc, "finale")
 		E.announce(def.news.queen, "danger", false)
+		-- (one who does all of it his own way, and comes up in a film of his own: IslandBellows)
+		if A.bellows.begin(now, fight) then
+			return
+		end
 		-- her entrance: everybody in the hall watches it, nobody is hit in it
 		q.busyUntil = math.max(q.busyUntil or 0, now + 5.6)
 		q.cool = math.max(q.cool or 0, now + 6)
@@ -1257,6 +1277,9 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			return
 		end
 		if Kit.gone(m.model) or m.hum.Health <= 0 then
+			if A.bellows.dying(now, fight) then
+				return -- (it goes slowly, and everybody sees it)
+			end
 			for _, p in near(fight.hall, 260) do
 				points(p, P.stage)
 			end
@@ -1281,6 +1304,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 				m.model:SetAttribute("Overture", workspace:GetServerTimeNow())
 			end)
 			X.phase(fight)
+			A.bellows.phase(now, fight)
 			local n = math.floor((def.boss.adds + math.min(8, #ashore() - 1)) * ops.effect("adds", 1) + 0.5)
 			if n > 0 then
 				ring(ops.groups.queen, def.deep, n, 30, 62)
@@ -1291,6 +1315,9 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		end
 		X.boss(now, fight)
 		A.fight(now, fight) -- (whoever was saved does their part: IslandActs)
+		if A.bellows.step(now, fight) then
+			return
+		end
 		if ops.fight == fight and now >= fight.castAt and now >= (m.busyUntil or 0) then
 			perform(now)
 		end
@@ -1800,7 +1827,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			X.calls(now)
 			local by = if run.forced then age > def.finaleBy else R.now() >= run.t0 + def.finaleBy
 			by = by or X.outOfTasks()
-			if doneCount() >= def.need or by then
+			if (doneCount() >= def.need or by) and not A.waits(now) then -- (somebody in the middle of it still has to be stopped: IslandDrum)
 				X.call = nil
 				if by and doneCount() < def.need then
 					say(def.words.finale, "danger")
@@ -1826,7 +1853,9 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 						if not h.group.woke and #near(h.at, 95) > 0 then
 							h.group.woke = true
 							ring(h.group, def.deep, st.per + k + #here - 1, 8, 22)
-							elite(h.group, def.elite, h.group.at + V(0, 1, 4))
+							if not A.blow.keeper(k, h) then -- (one with a name stands on this one: IslandBlow)
+								elite(h.group, def.elite, h.group.at + V(0, 1, 4))
+							end
 						end
 					end
 				end
@@ -2000,6 +2029,13 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			v.markNames = names
 		end
 		A.view(player, v) -- (what the story asks of them right now)
+		if not v.boss then
+			-- (a great one that isn't the arc's last: for whoever is near it)
+			local lord = A.drum.lord() or A.blow.lord(root and root.Position)
+			if lord and root and Kit.flat(root.Position, lord.at) < 190 then
+				v.boss = { name = lord.name, hp = math.max(0, math.floor(lord.m.hum.Health)), maxHp = math.floor(math.max(1, lord.m.hum.MaxHealth)), phase = lord.phase, phases = lord.phases }
+			end
+		end
 		if def.ash and ash.state ~= "clear" then
 			v.ash = { state = ash.state, left = math.max(0, math.floor(ash.untilT - os.clock())), safe = root ~= nil and sheltered(player, root.Position) or nil }
 		end

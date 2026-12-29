@@ -35,7 +35,7 @@ R("kk_slagling", "kettlekin", 5, "swarm", "swarm", "Slagling", { s = 0.95, c = C
 R("kk_crustback", "kettlekin", 5, "brute", "brute", "Crustback", { s = 1.45, gait = "crawler", c = CRUST, a = FIRE, eye = EYE, atk = "slam", speed = 14 })
 R("kk_candlewing", "kettlekin", 5, "flier", "flier", "Candlewing", { s = 1.25, gait = "flyer", c = rgb(110, 76, 60), a = FIRE, eye = EYE, atk = "claw", speed = 21 })
 R("kk_tumbler", "kettlekin", 5, "warrior", "melee", "Tumbler", { s = 1.15, c = rgb(70, 54, 58), a = FIRE, eye = EYE, atk = "kick", speed = 22 })
-R("kk_slaghulk", "kettlekin", 6, "brute", "brute", "Slaghulk", { s = 1.9, gait = "stomp", c = CRUST, a = FIRE, eye = EYE, atk = "slam", speed = 12, sum = "kk_slagling" })
+R("kk_slaghulk", "kettlekin", 6, "brute", "brute", "Slaghulk", { s = 1.9, gait = "stomp", c = CRUST, a = FIRE, eye = EYE, atk = "slam", speed = 12, sum = "kk_slagling", sp = { "kv_ladle", "kv_set", "kv_pour", "split" } })
 R("kk_cindereel", "kettlekin", 6, "ambusher", "melee", "Cindereel", { s = 1.35, gait = "slither", c = CRUST, a = FIRE, eye = EYE, atk = "bite", speed = 20 })
 R("kk_ashcoat", "kettlekin", 6, "ambusher", "melee", "Ashcoat", { s = 1.45, gait = "quad", c = rgb(158, 148, 142), a = CRUST, eye = rgb(255, 154, 58), atk = "bite", speed = 24 })
 R("kk_paneknight", "lowharbor", 6, "warrior", "melee", "Pane Knight", { s = 1.45, c = rgb(72, 62, 90), a = rgb(70, 170, 164), eye = rgb(255, 202, 106), atk = "thrust", speed = 16 })

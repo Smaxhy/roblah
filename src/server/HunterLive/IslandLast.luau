@@ -129,9 +129,14 @@ function Last.install(c: any, A: any, h: any): any
 		fight.edge = q.edge
 	end
 	-- the divers of Jeju, each with a bucket of the sea: what was made of fire goes out
-	function DO.steam(_q: any, fight: any, now: number)
-		local w = A.who.oh
-		local from = (w and w.at or spot(T.hall.oh.at)) + V(0, 4, 0)
+	function DO.steam(q: any, fight: any, now: number)
+		local one, two = "oh", "ko"
+		if q.from then
+			one, two = q.from[1], q.from[2]
+		end
+		local w = A.who[one]
+		local mid = (V(T.hall[one].at[1], 0, T.hall[one].at[2]) + V(T.hall[two].at[1], 0, T.hall[two].at[2])) / 2
+		local from = (w and w.at or spot(T.hall[one].at)) + V(0, 4, 0)
 		local ats = {}
 		for _, m in W.doomed or {} do
 			local root = m.model and m.model.PrimaryPart
@@ -143,7 +148,7 @@ function Last.install(c: any, A: any, h: any): any
 		W.divers = {}
 		local throws = {}
 		for i, x in { -9, -4.5, 4.5, 9 } do
-			local at = spot({ (T.hall.oh.at[1] + T.hall.ko.at[1]) / 2 + x * 1.5, T.hall.oh.at[2] + 7 + math.abs(x) * 0.3 })
+			local at = spot({ mid.X + x * 1.5, T.hall[one].at[2] + 7 + math.abs(x) * 0.3 })
 			local ok, one = pcall(Npcs.responder, "civilian", at, fight.hall)
 			if ok and one then
 				pcall(function()
@@ -262,10 +267,20 @@ function Last.install(c: any, A: any, h: any): any
 		m.busyUntil = math.max(m.busyUntil or 0, now + q.seconds)
 		m.exposedUntil, m.exposeMult = now + q.seconds, q.open
 		fight.castAt = math.max(fight.castAt or 0, now + q.seconds + 0.6)
-		h.everyone({ fx = "isle", help = { id = "crack", model = m.model, seconds = q.seconds, from = A.who.maud and h.v3(A.who.maud.at + V(0, 4, 0)) or nil } })
+		h.everyone({ fx = "isle", help = { id = "crack", model = m.model, seconds = q.seconds, from = A.who[if A.who.maud then "maud" else q.who] and h.v3(A.who[if A.who.maud then "maud" else q.who].at + V(0, 4, 0)) or nil } })
+	end
+	-- (Kettlehorn) two tons of cold sea out of a helicopter: the lava in the crater is rock for a while
+	function DO.casks(q: any, fight: any)
+		A.bellows.freeze(q.seconds)
+		h.everyone({ fx = "isle", help = { id = "casks", at = h.v3(fight.hall), seconds = q.seconds } })
+	end
+	-- (Kettlehorn) everybody who can hit anything plays the Long Beat, and he listens
+	function DO.beat(q: any, fight: any, now: number)
+		DO.crack(q, fight, now)
+		h.everyone({ fx = "isle", help = { id = "beat", model = fight.m.model, seconds = q.seconds } })
 	end
 	local function free(q: any, fight: any, now: number): boolean
-		if q.kind == "light" or q.kind == "crack" or q.kind == "hold" then
+		if q.kind == "light" or q.kind == "crack" or q.kind == "hold" or q.kind == "beat" then
 			-- (when she is about to do something herself it waits, and never beside another opening)
 			return not fight.split and not fight.mark and now >= (fight.m.busyUntil or 0) and now >= (fight.m.exposedUntil or 0)
 		elseif q.kind == "bell" then

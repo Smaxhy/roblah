@@ -9,7 +9,7 @@
 		        Written as client/CarnivalAnim's: { x, y, z in degrees, mx, my, mz in studs at the size it was made }
 
 	What the server tells it by the model's attributes (server/HunterLive/LavaKinWays, IslandDrum, IslandBellows):
-		Soft (its shell is open), Rideless (its rock is gone), Lit 0..1 (a wick near its end), Beat (a drum struck: a number
+		Soft (its shell is open), Veil (in its coat of ash), Open (its guard is down), Rideless (its rock is gone), Lit 0..1 (a wick near its end), Beat (a drum struck: a number
 		that goes up), Breath "in" "out" "hold" with BreathT0 and BreathFor (the giant), Cold (it has gone out)
 ]]
 local Workspace = game:GetService("Workspace")
@@ -107,6 +107,7 @@ KINDS.kk_tumbler = {
 			A("Head", 0, 10 * wave(X, 0.8))
 		else
 			-- (no rock: it stands on the ground, and stamps, and shakes both fists)
+			A("Ball", 0, 0, 0, 0, -30, 0) -- (in pieces: it isn't there)
 			local k = ease(r, "downK", 1, 8, X.dt)
 			A("Torso", 0, 0, 0, 0, -1.95 * k, 0)
 			local p = X.t * 13 + X.seed
@@ -144,6 +145,19 @@ KINDS.kk_cindereel = {
 }
 KINDS.kk_ashcoat = {
 	s = 1.45, roots = { "Body" },
+	go = function(A: any, _X: any)
+		-- (in its coat of ash there is nothing of it but two eyes and a glow between its ribs)
+		local r = A.r
+		local veil = r.model:GetAttribute("Veil") == true
+		if veil ~= (r.veil or false) then
+			r.veil = veil
+			for _, p in r.model:GetDescendants() do
+				if p:IsA("BasePart") and p.Material ~= Enum.Material.Neon then
+					p.LocalTransparencyModifier = if veil then 0.88 else 0
+				end
+			end
+		end
+	end,
 	acts = {
 		kv_pounce = { W = { Body = { -10, 0, 0, 0, -0.5, 0.35 }, Head = { 12 }, LegR1 = { 26 }, LegL1 = { 26 }, LegR2 = { 34 }, LegL2 = { 34 }, ShinR2 = { -40 }, ShinL2 = { -40 }, Tail = { 16 } }, air = { Body = { 22 }, LegR1 = { 66 }, LegL1 = { 66 }, LegR2 = { -58 }, LegL2 = { -58 }, Jaw = { -40 }, Head = { 6 } }, S = { Body = { -16, 0, 0, 0, -0.4, 0 }, Head = { -10 }, LegR1 = { 40 }, LegL1 = { 40 } } },
 		kv_rake = { W = { Body = { 10, 14 }, LegR1 = { 84, 0, 10 }, Head = { 16, -10 }, Jaw = { -36 } }, S = { Body = { -8, -12, 0, 0, 0, -0.35 }, LegR1 = { -10 }, Head = { -10 }, Jaw = { 4 } } },
@@ -252,7 +266,7 @@ KINDS.kk_rivermaw = {
 		kv_surge = { W = { Neck = { 28, 0, 0, 0, 0, 0.8 }, Head = { -10 }, MandR = { 0, -34 }, MandL = { 0, 34 } }, S = { Neck = { -24, 0, 0, 0, 0.3, 0 }, Head = { 26 }, Jaw = { -34 }, MandR = { 0, 20 }, MandL = { 0, -20 } }, shake = 2 },
 		kv_spew = { W = { Neck = { 30, 0, 0, 0, 0, 0.6 }, Head = { 24 }, Jaw = { -8 } }, S = { Neck = { -12 }, Head = { 8 }, Jaw = { -44 }, MandR = { 0, -44 }, MandL = { 0, 44 } }, hold = 0.45, shake = 3 },
 		kv_coil = { W = { Neck = { 10, 46 }, Head = { 0, -26 }, Seg1 = { 0, -40 }, Seg2 = { 0, -36 }, Seg3 = { 0, -30 }, Seg4 = { 0, -26 } }, S = { Neck = { 0, -46 }, Head = { 0, 26 }, Seg1 = { 0, 48 }, Seg2 = { 0, 46 }, Seg3 = { 0, 40 }, Seg4 = { 0, 34 }, Seg5 = { 0, 26 } }, hold = 0.25 },
-		kv_dive = { W = { Neck = { -54, 0, 0, 0, -0.8, 0.3 }, Head = { 30 } }, air = { Neck = { 74 }, Head = { 16 }, Jaw = { -40 }, Seg1 = { -26 }, Seg2 = { -20 }, Seg3 = { 14 }, Seg4 = { 18 }, Seg5 = { 14 } }, S = { Neck = { -20 }, Head = { 14 }, Jaw = { -20 } } },
+		kv_under = { W = { Neck = { -54, 0, 0, 0, -0.8, 0.3 }, Head = { 30 } }, air = { Neck = { 74 }, Head = { 16 }, Jaw = { -40 }, Seg1 = { -26 }, Seg2 = { -20 }, Seg3 = { 14 }, Seg4 = { 18 }, Seg5 = { 14 } }, S = { Neck = { -20 }, Head = { 14 }, Jaw = { -20 } } },
 	},
 }
 KINDS.kk_glazier = {
@@ -299,7 +313,7 @@ KINDS.kk_thrum = {
 	end,
 	acts = {
 		kv_one = { W = { Torso = { 14, -16 }, ArmR = { 116, 0, 10 }, ForeR = { 20 }, Head = { 8, 10 } }, S = { Torso = { -26, 14, 0, 0, -0.2, 0 }, ArmR = { 24 }, Head = { 10 } } },
-		kv_roll = { W = { Torso = { 6 }, ArmR = { 50 }, ArmL = { 50 }, Head = { 6 } }, S = { Torso = { -14 }, ArmR = { 10 }, ArmL = { 10 } }, trill = "Arm", hold = 0.8 },
+		kv_drumroll = { W = { Torso = { 6 }, ArmR = { 50 }, ArmL = { 50 }, Head = { 6 } }, S = { Torso = { -14 }, ArmR = { 10 }, ArmL = { 10 } }, trill = "Arm", hold = 0.8 },
 		kv_two = { W = { Torso = { 10 }, ArmR = { 80, 0, 60 }, ArmL = { 80, 0, -60 }, Head = { 14 } }, S = { Torso = { -16 }, ArmR = { 50, 0, -20 }, ArmL = { 50, 0, 20 }, Head = { 4 } } },
 		kv_close = { W = { Torso = { 18, 0, 0, 0, 0.15, 0 }, ArmR = { 130, 0, 14 }, ArmL = { 130, 0, -14 }, Head = { 20 } }, S = { Torso = { -34, 0, 0, 0, -0.35, 0 }, ArmR = { 20 }, ArmL = { 20 }, Head = { 16 } }, hold = 0.2 },
 		kv_lane = { W = { Torso = { 8, -46 }, ArmR = { 60, 0, 60 }, ForeR = { 20 }, Head = { 0, 40 } }, S = { Torso = { -16, 34 }, ArmR = { 76 }, Head = { 0, -26 } } },
@@ -362,7 +376,7 @@ KINDS.kk_bellows = {
 		kv_sweep = { W = { Chest = { -4, 54 }, ArmL = { 34, 0, -66 }, ForeL = { -10 }, Head = { 0, -40 } }, S = { Chest = { -12, -50 }, ArmL = { 60, 0, 10 }, ForeL = { -14 }, Head = { 0, 40 } }, hold = 0.3 },
 		kv_breath = { W = { Chest = { 16 }, Head = { 20 }, ArmR = { -10, 0, 20 }, ArmL = { -10, 0, -20 } }, S = { Chest = { -20 }, Head = { -6, 0, 0, 0, 0, -0.4 }, Jaw = { -34 }, ArmR = { 10, 0, 16 }, ArmL = { 10, 0, -16 } }, hold = 1.1, shake = 1.5 },
 		kv_seam = { W = { Chest = { 12 }, ArmR = { 120, 0, -10 }, ArmL = { 120, 0, 10 }, ForeR = { 30 }, ForeL = { 30 }, Head = { 10 } }, S = { Chest = { -30 }, ArmR = { 34, 0, -8 }, ArmL = { 34, 0, 8 }, Head = { 22 } }, hold = 0.35 },
-		kv_ring = { W = { Chest = { 18, 0, 0, 0, 0.2, 0.1 }, ArmR = { 60, 0, 70 }, ArmL = { 60, 0, -70 }, Head = { 30 } }, S = { Chest = { -14, 0, 0, 0, -0.2, 0 }, ArmR = { 20, 0, 30 }, ArmL = { 20, 0, -30 }, Head = { -8 }, Jaw = { -30 } }, hold = 0.3, shake = 2 },
+		kv_boil = { W = { Chest = { 18, 0, 0, 0, 0.2, 0.1 }, ArmR = { 60, 0, 70 }, ArmL = { 60, 0, -70 }, Head = { 30 } }, S = { Chest = { -14, 0, 0, 0, -0.2, 0 }, ArmR = { 20, 0, 30 }, ArmL = { 20, 0, -30 }, Head = { -8 }, Jaw = { -30 } }, hold = 0.3, shake = 2 },
 	},
 }
 
