@@ -447,7 +447,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 			local x = -w + (i - 0.5) * wide
 			local foot = L - cz * max(0, (x - (w - cx)) / cx)
 			for j = 1, cuts do
-				table.insert(strips, { strip(wide * 1.08, PAPER:Lerp(SHADED, (i % 2) * 0.06)), x, -L + (L + foot) * (j - 1) / cuts, -L + (L + foot) * j / cuts })
+				table.insert(strips, { strip(min(1.58, wide * 1.06), PAPER:Lerp(SHADED, (i % 2) * 0.06)), x, -L + (L + foot) * (j - 1) / cuts, -L + (L + foot) * j / cuts })
 			end
 		end
 		local slant = sqrt(cx * cx + cz * cz)
@@ -457,7 +457,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 		for j = 1, bands do
 			local q = (j - 0.5) / bands
 			local a, b = V(w, 0, L - cz * (1 - q)), V(w - cx * (1 - q), 0, L)
-			local p = strip(deep / bands * 1.12, PAPER:Lerp(SHADED, 0.2 + 0.5 * (j % 2) * 0.3 + 0.3 * q))
+			local p = strip(min(1.58, deep / bands * 1.12), PAPER:Lerp(SHADED, 0.2 + 0.5 * (j % 2) * 0.3 + 0.3 * q))
 			p.Size = V(p.Size.X, p.Size.Y, (b - a).Magnitude + 0.3)
 			rolls[j] = { p, (a + b) / 2 - over * (q * deep) }
 		end
