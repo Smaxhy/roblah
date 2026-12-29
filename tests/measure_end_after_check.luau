@@ -142,8 +142,9 @@ Rig.run("measure_end_after_check", { maxSeconds = 20000, hunters = { { "Kai", 75
 			if not ev then
 				return out
 			end
-			for i, w in { kai, mira } do
-				t.put(w.p, ev.home + V.new(if i == 1 then 30 else -30, 4, 0))
+			-- (its Health goes by how many are there: the same three, in the same places, both times)
+			for i, w in t.who do
+				t.put(w.p, ev.home + V.new((i - 2) * 26, 4, 24))
 			end
 			t.wait(2)
 			I.jump("arrival")
@@ -154,6 +155,10 @@ Rig.run("measure_end_after_check", { maxSeconds = 20000, hunters = { { "Kai", 75
 				end
 				t.wait(0.5)
 			end
+			for i, w in t.who do
+				t.put(w.p, ev.home + V.new((i - 2) * 26, 4, 24))
+			end
+			t.wait(3)
 			out.hp = ev.hum and ev.hum.MaxHealth
 			out.kai, out.mira = kai.p:GetAttribute("KingGreets"), mira.p:GetAttribute("KingGreets")
 			for _, w in { kai, mira } do
