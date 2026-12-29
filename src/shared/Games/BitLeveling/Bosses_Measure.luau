@@ -89,4 +89,20 @@ return {
 		},
 		barks = { start = { "*it puts the hammer down, and picks up a bigger one*" }, hurt = { "*stone chips*" }, phase = { "*three Gates open at once*" } },
 	},
+	-- (act 5: MeasureEnd.luau. Its body and its four stages: server/HunterLive/Measure/End)
+	measure_end = {
+		name = "The Measure", title = "It has never been counted", enemy = "gate_s", rank = 6, own = "end",
+		hp = 4200, coins = 6, base = 92, coinPower = 15, temper = "cunning",
+		cause = "Counted out by the Measure",
+		moves = {
+			{ id = "count", name = "Be This Many", text = "calls a number, and waits to see who isn't in it", power = 58, weight = 10, heavy = true },
+			{ id = "tip", name = "The Low Side", text = "tips the whole room", power = 38, weight = 7, target = "all", status = "tremor" },
+		},
+		phases = {
+			{ at = 0.75, line = "It opens a drawer with your name on it, and looks what's inside.", base = 8, power = 8 },
+			{ at = 0.45, line = "The floor of the room was one side of a scale all along.", base = 10, power = 10 },
+			{ at = 0.15, line = "It looks at you, and it can't find a number.", base = 12, power = 12 },
+		},
+		barks = { start = { "*it tries on your face*" }, hurt = { "*a number falls off it, and breaks*" }, phase = { "*every drawer in the wall slides open*" } },
+	},
 }

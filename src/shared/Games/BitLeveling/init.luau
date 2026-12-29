@@ -64,6 +64,8 @@ do
 	require(script:WaitForChild("Returns")).install(pack)
 	-- (words left on the city, and the next life that walks past them)
 	require(script:WaitForChild("Marks")).install(pack)
+	-- (how the Measure ended, and what the next lives have from it: MeasureEnd.luau)
+	require(script:WaitForChild("MeasureEnd")).install(pack)
 	-- (what of your life goes into a Gate with you, and what a close one does at home)
 	require(script:WaitForChild("Carry")).install(pack)
 	-- (who you saved or walked away from, in the Gate with you; what a trade does there; and what it
