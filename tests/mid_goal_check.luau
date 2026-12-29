@@ -1,0 +1,58 @@
+--[[
+	WHAT NEXT GOAL SAYS IN THE MIDDLE OF THE ROAD (Games/BitLeveling/Opening.midGoal): the Association's
+	jobs, the better licences, a sponsor, a waiting Journal reward and a legendary weapon are each said once
+	they're within reach, and none of them once it's done or while the next rank is close.
+	Run: lune run tests/mid_goal_check
+]]
+local Rig = require("./work_rig")
+Rig.run("mid_goal_check", { hunters = { { "Mina", 501, 3, "fighter" } } }, function(t)
+	local check = t.check
+	local Op = t.h.require(t.h.sharedRoot.Games.BitLeveling.Opening)
+	local W = t.W
+	local life = t.who[1].life
+	local real = t.sim.pack.journey
+	local jr = { ready = 0 }
+	t.sim.pack.journey = { summary = function() return jr end }
+	local function say(cleared: number): any
+		return Op.midGoal(life, cleared, t.sim)
+	end
+	life.work = nil
+	check(say(3) == nil, "nothing in the first Gates: the next rank is enough")
+	local g = say(5)
+	check(g and g.id == "job", "then: there are jobs", g and g.text)
+	life.work = { rep = 8, grade = 0, done = 1, kinds = {} }
+	g = say(5)
+	check(g and g.id == "rep" and math.abs(g.progress - 8 / W.EXAMS[1].rep) < 0.01, "how far the better licence is", g and g.why)
+	life.work.rep = 20
+	g = say(5)
+	check(g and g.id == "licence1", "its exam, once the reputation is there", g and g.why)
+	life.work.grade, life.work.rep = 1, 40
+	g = say(5)
+	check(g and g.id == "sponsor", "a sponsor, once people know the name", g and g.why)
+	life.work.sponsor = "brightcup"
+	life.work.rep = 95
+	g = say(5)
+	check(g and g.id == "licence2", "the Senior Licence", g and g.why)
+	life.work.grade = 2
+	check(say(5) == nil, "and then no more of it")
+	jr.arm = { title = "The Strike Team", text = "Clear 6 C-rank Gates" }
+	g = say(6)
+	check(g and g.id == "arm" and string.find(g.why, "Clear 6 C-rank Gates", 1, true), "a legendary weapon at the end of a quest", g and g.why)
+	jr.ready = 2
+	g = say(5)
+	check(g and g.id == "claim", "a reward that lies waiting comes first", g and g.why)
+	-- the real Journal: every open quest that gives a weapon has words for it
+	t.sim.pack.journey = real
+	local ok, s = pcall(real.summary, t.sim, life)
+	check(ok, "the Journal's own summary reads", s)
+	local J, Q, n, bad = t.h.require(t.h.sharedRoot.Games.BitLeveling.Journey), t.h.require(t.h.sharedRoot.Games.BitLeveling.JourneyQuests), 0, nil
+	for _, q in Q.list or {} do
+		if J.givesArm(q) then
+			n += 1
+			if not (q.goals and q.goals[1] and type(q.goals[1][4]) == "string") then
+				bad = q.id
+			end
+		end
+	end
+	check(n >= 5 and not bad, string.format("%d quests end in a weapon, and each says what it asks", n), bad)
+end)

@@ -4173,7 +4173,8 @@ function DungeonBuilder.applyLayout(out: { any }, kind: string, info: any, rank:
 				room.mid, room.champion, room.event = true, pool[k], nil
 				room.shape = if k % 2 == 0 then "cavern" else "hall"
 			elseif p > 1 and room.event ~= "vault" and room.event ~= "rest" then
-				room.event = if rand() < 0.35 then "rest" else nil
+				-- (High-Danger has no quiet rooms below S: DungeonBuilder.plan)
+				room.event = if rand() < 0.35 and (info.mode ~= "crisis" or rank >= 6) then "rest" else nil
 				room.shape = if room.event == "rest" then "rest" else room.shape
 			end
 		end

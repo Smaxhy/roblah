@@ -506,7 +506,8 @@ do
 				if st.event and st.event ~= "rest" and st.event ~= "vault" and st.event ~= "rescue" then
 					nc += 1
 				end
-				if st.event == "rest" and rank < 6 then
+				-- (the easy side of a fork may be one: you choose it, DungeonForks)
+				if st.event == "rest" and rank < 6 and not st.branch then
 					noRest = false
 				end
 			end
