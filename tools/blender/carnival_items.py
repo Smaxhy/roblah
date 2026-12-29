@@ -29,12 +29,13 @@ EDGE_LEFT = np.array([[0, 0, -1], [0, 1, 0], [1, 0, 0]], float)  # its -X is the
 EDGE_RIGHT = np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]], float)  # its +X is
 BARREL = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)  # its -Z is where it points: the tip
 
+# (up: how far below its middle the fist is: a spear stands on its butt beside you)
 # what each piece of a weapon is, by its colour's name (Hunter/WeaponKit: Grip is the hand's, Trim what a shiny one gilds)
 PIECE = {"ink": "grip", "cloth": "cloth", "accent": "accent", "brass": "trim", "bone": "blade", "glow": "glow"}
 
 ARMS = {
     "paperfang": dict(family="falchion", hold="blade", turn=EDGE_LEFT, k=0.86, piece={"accent": "steel"}, info=dict(oneEdge=True)),
-    "interval": dict(family="spear", hold="pole", turn=EDGE_LEFT, k=1.0, piece={"accent": "wing"}, eye=(0, 1.85, -0.42)),
+    "interval": dict(family="spear", hold="pole", turn=EDGE_LEFT, k=0.88, up=0.7, piece={"accent": "wing"}, eye=(0, 1.85, -0.42)),
     "downbeat": dict(family="warhammer", hold="maul", turn=EDGE_LEFT, k=0.92, piece={"accent": "steel", "bone": "skin"}, eye=(0, 2.6, -0.8)),
     "antlerbow": dict(family="recurve", hold="bow", turn=EDGE_LEFT, k=0.94, piece={}, info=dict(view="bow")),
     "pipeburst": dict(family="crossbow", hold="blade", turn=BARREL, k=0.8, piece={"cloth": "steel"}, info=dict(flat="z")),
@@ -54,7 +55,7 @@ def arm(id):
     """one weapon -> its Design"""
     o = ARMS[id]
     p, ink = G.single(os.path.join(SRC, id + ".glb"))
-    v, f, s = p["v"] @ o["turn"].T * o["k"], p["f"], p["s"]
+    v, f, s = p["v"] @ o["turn"].T * o["k"] + (0, o.get("up", 0), 0), p["f"], p["s"]
     d = Design(id, o["hold"])
     d.info.update(o.get("info", {}))
     name = {k: o["piece"].get(k, PIECE[k]) for k in ink}
@@ -89,7 +90,7 @@ def arm(id):
             d.pivot(n, (0, {"TagA": 2.5, "TagB": 2.38}[n], z), sway=(16, 0, 5), period=t, level=(0, -1, 0))
     if "eye" in o:
         x, y, z = np.array(o["eye"]) @ o["turn"].T * o["k"]
-        d.point("Gem", (x, y, z))
+        d.point("Gem", (x, y + o.get("up", 0), z))
     if id == "antlerbow":
         d.point("EdgeBase", (0, -2.6, string)).point("EdgeTip", (0, 2.6, string)).point("Tip", (0, 0, string - 2.0)).point("Core", (0, 0, 0))
     if id == "pipeburst":
