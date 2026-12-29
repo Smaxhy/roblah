@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# THE FILE A TESTER GETS: builds one commit in a clean copy of its own and zips it.
+#   bash tools/package.sh <commit> <out folder>     -> <out folder>/BitLeveling_<commit>.zip (the game and how to test it)
+#                                                      <out folder>/BitLeveling_<commit>_studio.zip (the plugin and the kit: two more copies of it)
+# The working tree isn't touched: what isn't committed isn't in the file. Needs lune and rojo.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+H="$(git rev-parse --short=7 "${1:?usage: bash tools/package.sh <commit> <out folder>}")"
+OUT="$(realpath -m "${2:?an out folder}")"
+W="$OUT/build_$H"
+mkdir -p "$OUT"
+[ -d "$W" ] || git worktree add --detach "$W" "$H" >/dev/null
+cd "$W"
+bash tools/build_game.sh BitLeveling --no-test
+bash tools/build_plugin.sh
+D="BitLeveling_$H"
+python3 -I - "$OUT/$D" "$D" <<'PY'
+import sys, zipfile, pathlib
+out, top = sys.argv[1], sys.argv[2]
+bridge = [(f, f"studio_bridge/{f.relative_to('tools/studio_bridge')}") for f in sorted(pathlib.Path("tools/studio_bridge").rglob("*"))
+          if f.is_file() and "__pycache__" not in f.parts]
+packs = {
+    out + ".zip": (top, [("build/BitLeveling.rbxlx", "BitLeveling.rbxlx"), ("tools/package/HOW_TO.txt", "HOW_TO.txt")]),
+    out + "_studio.zip": (top + "_studio", [("build/BitLevelingStudio.rbxmx", "BitLevelingStudio.rbxmx"), ("build/BitLevelingKit.rbxmx", "BitLevelingKit.rbxmx")] + bridge),
+}
+for path, (folder, files) in packs.items():
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+        for f, name in files:
+            z.write(f, f"{folder}/{name}")
+        bad = z.testzip()
+    assert bad is None, bad
+    print(path)
+PY
+ls -la "$OUT/$D.zip" "$OUT/${D}_studio.zip"

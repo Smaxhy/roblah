@@ -1,0 +1,75 @@
+node tools/check-arcs.cjs
+Five childhood callbacks and the roll call passed
+Arc routes	896	cards	106
+24	personal story cards	43	complete routes, family, bond and journal passed
+
+node tools/check-avenues.cjs
+289 court plots and station checked
+Guard break, puzzles and recovery for 1-8 players passed
+Two distant bosses, late streaming and root replacement passed
+Four island attack sequences passed
+Cutscene preference priority passed
+Four live war chapters, finale, journal, stale rally, choice lock and loss passed
+
+node tools/check-boss-sequences.cjs
+Scene geometry, actor timing and skip cleanup	375
+Unique boss profiles tested	310
+
+node tools/check-citadel.cjs
+breakers_edge	181	70.32
+undertow_bell	181	70.32
+last_passenger	181	70.32
+gull_wing	181	70.32
+harbour_oath	181	70.32
+lantern_fleet	181	70.32
+Eight story paths, map proximity, reward and six surge classes passed
+Forge passed	4130	weapons, five stars, 5 enchants, 30 armour ranks and stale requests
+252 party scaling checks
+36 war rotation and contest checks
+Rogue and regular master checks
+Guild property checks
+Rogue event rank, opt-in, distance, expiry, payout and duplicate protection passed
+Eight-player join, ninth refusal, late scaling and re-entry checks passed
+12 armour definitions and friendly ring control checks passed
+
+node tools/check-crossing.cjs
+Crossing: solo, co-op, eligibility, range, mistakes, reverse, timeouts, cooldown, payout passed
+
+node tools/check-depths.cjs
+Jeju	late entry, credit, overlapping attacks, cooldown, repeat rewards and cleanup passed
+Saltwind	late entry, credit, overlapping attacks, cooldown, repeat rewards and cleanup passed
+705 portal clearance cases passed
+30 approaches, vacancy, expiry and target changes passed
+12 class techniques, rank gates, mana and damage passed
+Dodge refund passed
+600 room outlines cleared split exits and side portals
+Reinforcement pad clearance passed
+
+node tools/check-flight.cjs
+Flight: dungeon, arena, permission loss and boost retention passed
+Flight: pitch, strafe, analog speed, climb, dive, touch boost, braking and descent passed at 20-144 Hz
+
+node tools/check-horizon.cjs
+Saltwind	423
+Spawn, respawn and sleep passed
+6 ultimates animated at both budgets
+Pass gate, switching, active/stale protection and wipe passed
+Crown skyline and 24 boss reveals passed
+Late body and short setting passed for both boss intro plans
+
+node tools/check-pursuit.cjs
+Pursuit memory, shared sighting, route budget, jumps, stale route, class targeting passed
+Six combat poses, lateral gait, downed rig passed
+
+node tools/check-reign.cjs
+18 Monarch paths, 90 slots, combat lock, cooldown, switch and restore passed
+Two stories, four endings, cooking, music, range, stale and duplicate checks passed
+Summon formation, separate targeting, hit and dungeon exit checks passed
+Flight: acceleration, exhaustion, wall slide, recharge, boost and brake passed
+Veteran close, mid, ranged attacks and cooldowns passed
+
+node tools/check-siege.cjs
+Channel 30 locked, invalid and repeated choices passed
+Siege: eligibility, friend rally, stale travel, wave order, rescue, 4 casts, cancellation, win/loss and pressure passed
+Starfall: direct hits, enchant scaling, proc exclusion and reset passed
+Forge: full slots, level preservation, charges, stars, duplicate and funds checks passed

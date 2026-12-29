@@ -1,0 +1,559 @@
+--[[
+	WHAT IS NEW, ONE PRESS AWAY (the mod menu's page "New", server). Things that come by themselves
+	only now and then in a life, brought about at once, so each of them can be looked at.
+
+		L = Latest.new(env)      L.ops.<op>(who, payload) -> error?, words?      L.catalog(cat)
+
+	street   somebody in the walked city has a story for you, a "!" over them   (HunterLive/LifePeople)
+	power    you are asked which power to keep                                  (HunterLive/KeepPower)
+	streets  how the part of the city you stand in is: chaos, uneasy, calm      (HunterLive/CityOrder, Fallout)
+	leave    a Gate beside you that nobody goes to if you press LEAVE IT          (HunterLive/CityOrder)
+	dailySeven   day seven of the daily reward, the next time they join         (server/init dailyCheck)
+	isle     Saltwind Island as a story, from any of its four acts, or one of its films at once: the island
+	         opens, you are taken there, and what comes before that act is over (HunterLive/IslandActs)
+	measure  the Monarchs against the Measure, act one: its first card, its halls, its boss, or the raid after it
+	         (act = 2: The Debt, the same four)
+	         (Games/BitLeveling/MeasureArc, HunterLive/Measure)
+	carnival the Night Carnival's story: the card it stands at, or the card of one of its two Gates (Games/BitLeveling/Carnival)
+	down     you go down, or whoever stands nearest does: the clock, the ring, and being helped up (HunterLive/Downed)
+	The stories you play and the glowing cards are ordinary cards: `catalog` lists them, and the menu
+	starts them with the op every card is started with (event).
+]]
+
+local Latest = {}
+
+Latest.KIND = { story = "Story", turn = "Turning point", family = "Family", loss = "Loss", wonder = "Once in a life", crown = "The top" }
+Latest.STREETS = { chaos = 100, uneasy = 45, calm = 0 }
+
+function Latest.new(env: any): any
+	local S, sim, Content = env.S, env.sim, env.Content
+	local L: any = { ops = {}, tests = {} }
+	local ops = L.ops
+
+	local function live(who: any): (any, any)
+		local HL = S.HunterLive
+		local ch = who.target.Character
+		local root = ch and ch:FindFirstChild("HumanoidRootPart")
+		local out = HL and root and ch:GetAttribute("HunterLive") == true
+		return if out then HL else nil, root
+	end
+	local OUT = "Walk the city first."
+
+	L.tests.street = true
+	function ops.street(who: any, a: any): (string?, string?)
+		local HL = live(who)
+		local people, pack, life = HL and HL.people, sim.pack, who.data.life
+		if not people or not pack.streetTales or not pack.tales then
+			return OUT
+		end
+		local D = HL.dungeons
+		if D and D.of(who.target) then
+			return "Not inside a Gate."
+		end
+		env.clearBusy(life)
+		life.run, life.queue, life.playedAt = nil, {}, nil
+		-- (each of them again, and the next one now)
+		local st = pack.tales.state(life)
+		st.street = st.street or {}
+		st.street.at = nil
+		local all, was = pack.streetTales.LIST, 0
+		for i, row in all do
+			life.history[row.first] = nil
+			was = if row.id == L.last then i else was
+		end
+		local pick = all[was % #all + 1]
+		for _, row in all do
+			pick = if row.first == a.id then row else pick
+		end
+		st.street.next = pick.id
+		people.drop(who.target)
+		people.skip[who.target], people.nextFor[who.target] = nil, 0
+		local ok, one = pcall(people.start, who.target)
+		-- (somebody your own story sent comes before a stranger: for this once they wait)
+		for _ = 1, 6 do
+			if not ok or type(one) ~= "table" or one.want.card then
+				break
+			end
+			people.skip[who.target].keys[one.want.key] = true
+			people.drop(who.target)
+			ok, one = pcall(people.start, who.target)
+		end
+		if not ok or type(one) ~= "table" or not one.want.card then
+			people.drop(who.target)
+			return "Nobody could stand near you here. Walk on a bit and press it again."
+		end
+		L.last = one.want.card -- (pressed again: the one after)
+		return nil, one.want.name .. " has a story for you. Look for the blue \"!\"."
+	end
+
+	L.tests.power = true
+	function ops.power(who: any): (string?, string?)
+		local HL = live(who)
+		local K = HL and HL.power and HL.power.keep
+		local P = env.mod("Progression")
+		local class = env.classOf(who.data.life)
+		if not HL then
+			return OUT
+		elseif not K or not P or not class then
+			return "Give them a class first."
+		end
+		local st = P.clean(who.data.hlProg)
+		who.data.hlProg = st
+		local key = P.classKey(class)
+		local have = type(st.keep) == "table" and type(st.keep[key]) == "table" and #st.keep[key] or 0
+		local need = K.P.KEEP_AT[have + 1]
+		if not need then
+			-- (all of them are picked: from the start again)
+			st.keep[key], have, need = nil, 0, K.P.KEEP_AT[1]
+		end
+		if P.levelOf(tonumber(st.xp) or 0) < need then
+			st.xp = P.totalFor(need)
+		end
+		K.hurry(who.target)
+		env.tools.refresh(who.target, who.session, nil)
+		return nil, "Pick a power you keep in every Gate. It comes up in a moment."
+	end
+
+	L.tests.beast = true
+	function ops.beast(who: any, a: any): (string?, string?)
+		local HL = live(who)
+		local up = HL and HL.upgrades
+		local P = env.mod("Progression")
+		local R = env.mod("Rides")
+		local class = env.classOf(who.data.life)
+		if not HL then
+			return OUT
+		elseif not up or not P or not R or not class then
+			return "Give them a class first."
+		end
+		local st = P.clean(who.data.hlProg)
+		who.data.hlProg = st
+		local need = if a.great == true then R.GREAT else R.FIRST
+		if P.levelOf(tonumber(st.xp) or 0) < need then
+			st.xp = P.totalFor(need)
+		end
+		env.tools.refresh(who.target, who.session, nil)
+		local b = up.beastOf(who.session)
+		if not b then
+			return if up.classKey(who.session) == up.FLY_CLASS then (if a.great == true then nil else "A Mage has no beast: a Mage flies, from Level 250.") else "Give them a class first.",
+				if a.great == true then "A Mage flies: press V." else nil
+		end
+		-- (the first one: also for somebody who has the great one already it's the level that says which)
+		up.getOff(who.target, who.session)
+		local r = up.callBeast(who.target, who.session)
+		return if r.ok then nil else r.error, if r.ok then (b.name .. " is here. V lets it go and calls it again.") else nil
+	end
+
+	L.tests.streets = true
+	function ops.streets(who: any, a: any): (string?, string?)
+		local HL, root = live(who)
+		local to = Latest.STREETS[a.how]
+		if not HL or not HL.order then
+			return OUT
+		elseif not to then
+			return "Chaos, uneasy or calm."
+		end
+		local _, Map = env.cityMods()
+		local district = Map and Map.districtAt(root.Position)
+		if not district then
+			return "Not here: go into a part of the city."
+		end
+		HL.order.shake(district.id, -100)
+		if to > 0 then
+			HL.order.shake(district.id, to, "the Gate you let go", root.Position)
+		end
+		-- (and in the life: the News, CHOICES, what people say)
+		local life, F = who.data.life, sim.pack.fallout
+		if F then
+			F.shake(sim, life, life.district, -100, nil, nil)
+			if to > 0 then
+				F.shake(sim, life, life.district, to, "this street", nil)
+			end
+			env.pushLife(who.target, who.session, nil, nil)
+		end
+		return nil, (district.name or "This part of the city") .. (if to == 0 then " is calm again." elseif to >= 90 then " is in chaos. Look around you." else " is uneasy.")
+	end
+
+	-- going down and being helped up (HunterLive/Downed): you, or the nearest of the city's people or Hunters.
+	-- Yours costs what it costs without the menu too: "Put my life back" is there for that
+	L.tests.down = true
+	function ops.down(who: any, a: any): (string?, string?)
+		local HL, root = live(who)
+		local Npcs = HL and HL.npcs
+		if not HL or not Npcs then
+			return OUT
+		end
+		if a.who ~= "near" then
+			local hum = who.target.Character:FindFirstChildOfClass("Humanoid")
+			if not hum or hum.Health <= 0 or who.target.Character:GetAttribute("Down") then
+				return "Already down."
+			end
+			hum.Health = 0
+			return nil, "Down. Somebody near can help you up while the clock runs."
+		end
+		local D = HL.dungeons
+		local inst = D and D.of(who.target)
+		local best, bd, folk = nil, 60, false
+		local function look(list: { any }, ofFolk: boolean)
+			for _, o in list do
+				local rr = o.model and o.model.Parent and (o.model.PrimaryPart or o.model:FindFirstChild("HumanoidRootPart"))
+				if rr and o.hum and o.hum.Health > 0 and not o.knocked and o.state ~= "down" and o.dungeon == (inst and inst.id) and (ofFolk or o.ally or o.falls) then
+					local d = (rr.CFrame.Position - root.CFrame.Position).Magnitude
+					if d < bd then
+						best, bd, folk = o, d, ofFolk
+					end
+				end
+			end
+		end
+		look(Npcs.responders, false)
+		if not inst then
+			look(Npcs.civilians, true)
+		end
+		if not best then
+			return "Nobody within 60 studs. Go where people are."
+		end
+		if folk then
+			Npcs.knockDown(best)
+		else
+			Npcs.hurtAlly(best, 1e9)
+		end
+		return nil, "Somebody near you is down. Walk up and hold the button."
+	end
+
+	-- what walks behind you (client/SmallFriend): on your hand at once
+	L.tests.friend = true
+	function ops.friend(who: any, a: any): (string?, string?)
+		local tern = a.who == "tern"
+		local life, id, wear = who.data.life, if tern then "wr_little_tern" else "wr_little_grandfather", sim.pack.wearables
+		if not life or not life.alive or not wear or not (sim.pack.gear and sim.pack.gear[id]) then
+			return "Start a life first."
+		end
+		local function on(): boolean
+			for _, one in life.gear or {} do
+				if one == id then
+					return true
+				end
+			end
+			return false
+		end
+		local why = nil
+		if not on() then
+			if not table.find(life.wardrobe or {}, id) then
+				sim:giveGear(life, id, {})
+			end
+			if not on() then
+				local ok, words = wear.equip(sim, life, id)
+				why = if ok then nil else words
+			end
+		end
+		env.pushLife(who.target, who.session, nil, nil)
+		if why then
+			return why
+		end
+		return nil, if tern then "Put on. Look up, and then stand still." else "Put on. Walk a few steps and look behind you."
+	end
+
+	-- (its card's LEAVE IT: the city would roll whether somebody else goes, here nobody does)
+	function ops.leave(who: any): (string?, string?)
+		local HL, root = live(who)
+		local D = HL and HL.dungeons
+		if not HL or not HL.order then
+			return OUT
+		elseif D and D.of(who.target) then
+			return "Not inside a Gate."
+		end
+		local site, best = nil, math.huge
+		for _, sd in HL.sites or {} do
+			local d, taken = (sd.pos - root.Position).Magnitude, false
+			for _, other in HL.incidents or {} do
+				taken = taken or other.site == sd
+			end
+			if not taken and d > 30 and d < best then
+				site, best = sd, d
+			end
+		end
+		local inc = site and HL.spawn({ site = site, kind = "gate", rank = math.clamp((env.rankOf(who.data.life) or 1) - 1, 1, 4) })
+		if not inc then
+			return "No free spot for a Gate here."
+		end
+		inc.nobody = true
+		return nil, string.format("A Gate opens at %s. Walk up to it and press LEAVE IT: it breaks in about a minute.", tostring(inc.label))
+	end
+
+	-- the small quest that wakes an S-rank's form (Hunter/Forms.QUEST): from its start, at its boss, or done
+	L.tests.wake = true
+	function ops.wake(who: any, a: any): (string?, string?)
+		local HL, life = live(who), who.data.life
+		local F = HL and HL.power and HL.power.reigns and HL.power.reigns.forms
+		if not F then
+			return OUT
+		end
+		if a.to == "start" then
+			F.sleep(who.session)
+		elseif a.to == "boss" then
+			F.sleep(who.session)
+			life.hlForm = { at = #F.Data.QUEST, k = 0 }
+		else
+			F.wake(who.session)
+		end
+		local word = if a.to == "start" then "The quest starts again." elseif a.to == "boss" then "Only the boss is left: fight one down to half." else "The form is awake: Z."
+		return nil, word .. (if (env.rankOf(life) or 0) < 6 then " It needs S-rank: set that too." else "")
+	end
+
+	-- the Night Carnival's story, whoever's life it is: the card it stands at, or one of its two Gates' cards
+	-- (its halls and its host without the story: the row's other buttons, op gateIn)
+	L.tests.carnival = true
+	function ops.carnival(who: any, a: any): (string?, string?)
+		local cv, life = sim.pack.carnival, who.data.life
+		if not cv then
+			return "This game has no Carnival."
+		elseif life.run then
+			return "They're on an expedition."
+		elseif (life.age or 0) < 6 then
+			return "The fair comes when you are six."
+		end
+		local to = if a.to == "maze" then "a18" elseif a.to == "ring" then "a29" else nil
+		if to and not cv.rank(life) then
+			return "Only a grown Hunter with a license goes in there. Set a rank first."
+		end
+		env.clearBusy(life)
+		life.queue = {}
+		if not cv.has(life) or life.cv.fin then
+			cv.begin(life)
+		end
+		if to then
+			life.cv.at = to
+		else
+			-- (the years before this one are remembered)
+			cv.skipTo(sim, life, sim.newReport())
+		end
+		local card = cv.byId[life.cv.at]
+		life.cv.due = math.min(life.cv.due or life.age, life.age)
+		local report, err = sim:forceEvent(life, cv.cardOf(life, card))
+		if not report then
+			return err
+		end
+		return nil, "The card is waiting in your life: " .. card.title .. "."
+	end
+
+	-- the Measure, act one: from its first card, from the way in, at the Weigher himself, or as the raid
+	L.tests.measure = true
+	function ops.measure(who: any, a: any): (string?, string?)
+		local HL = live(who)
+		local measure = HL and HL.upgrades and HL.upgrades.measure
+		local D = HL and HL.dungeons
+		if not (measure and D) then
+			return OUT
+		end
+		local to, life = tostring(a.to or "card"), who.data.life
+		if to == "call" then
+			-- (wherever they are, a Gate too: one of the four may come again today)
+			life.flags = life.flags or {}
+			measure.Arc.last.menu(life, to)
+			measure.call.tell(who.target, life)
+			return nil, "A Monarch will come if they call. At a boss, hold FORM."
+		end
+		if life.run then
+			return "They're on an expedition."
+		end
+		local old = D.of(who.target)
+		if old then
+			pcall(D.abandon, old)
+		end
+		env.clearBusy(life)
+		life.flags = life.flags or {}
+		life.flags.licensed = true
+		-- (act 2, The Debt: its own cards, halls and boss)
+		local debt = tonumber(a.act) == 2
+		if to == "halls" then
+			life.flags[if debt then "td_filmed" else "tm_filmed"] = nil -- (its opening again as well)
+		end
+		local card = if to == "card" then "tm_number" elseif to == "raid" then "tm_again" else "tm_centre"
+		if debt then
+			card = if to == "card" then "td_name" elseif to == "raid" then "td_again" else "td_ledger"
+		end
+		-- (act 3, Kings Without Worlds: `king` who it is, `pact` "trust", "pay" or "away")
+		local kings = tonumber(a.act) == 3 and measure.Arc.kings or nil
+		if kings then
+			card = kings.menu(life, to, a.king, a.pact)
+		end
+		-- (act 4, The Climb: `floor` which one; its raid is that floor again)
+		local climb = tonumber(a.act) == 4 and measure.Arc.climb or nil
+		local floor = math.clamp(math.floor(tonumber(a.floor) or 1), 1, 5)
+		if climb then
+			card = if to == "card" then "tc_go_1" elseif to == "raid" then "tc_again_" .. floor else "tc_go_" .. floor
+		end
+		-- (act 5, Nobody's Number: some of its rows are only a card)
+		local last = tonumber(a.act) == 5 and measure.Arc.last or nil
+		if last then
+			card = last.menu(life, to)
+		end
+		life.history[card] = nil
+		local r = measure.open(who.target, who.session, card)
+		if not r.ok then
+			return r.error
+		elseif to == "card" then
+			return nil, "The morning is waiting in your life."
+		elseif last and card ~= "te_door" and card ~= "te_again" then
+			return nil, "Its card is waiting in your life."
+		end
+		-- (its first choice is the way in)
+		local ok, went = pcall(S.handlers.choose, who.target, who.session, { index = 1 })
+		if not ok or not life.battle then
+			return "Its Gate won't open: " .. string.sub(tostring(if ok then type(went) == "table" and went.error or "no fight" else went), 1, 120)
+		end
+		if not D.of(who.target) and not HL.enterDungeon(who.target, who.session) then
+			life.battle = nil
+			return "Its Gate won't open."
+		end
+		if to == "boss" then
+			local err = env.tools.gates.toRoom(who.target, "boss")
+			if err then
+				return err
+			end
+			return nil, if climb then climb.FLOORS[floor].name .. ". " .. climb.TIPS[climb.FLOORS[floor].own][1] elseif kings then "The Plumb Line. Stand between its lines." elseif debt then "The Auditor. Never the same move twice." else "The Weigher. Hit him from both sides of the white line."
+		end
+		return nil, if climb then "The stair: floor " .. floor .. (if to == "raid" then ", again." else ".") elseif to == "raid" then "The raid: the same halls, and more in them." elseif last then "The last step, and the door." elseif kings then "A finished world: three halls, and the Plumb Line." elseif debt then "The Ledger Halls: three of them, and the Auditor." else "The exam center, folded: three halls, and the Weigher."
+	end
+
+	-- (the stage of the operation an act begins with; 0: on the boat. And the act each film belongs to)
+	local STAGE = { 0, 1, 3, 4 }
+	local FILM = { crossing = 1, tide = 2, grey = 2, wings = 3, stair = 3, home = 4, away = 4 }
+	-- (which island: Saltwind if nothing is said; and the ferry each has)
+	local ISLE = { saltwind = "Tern", jeju = "Mandarin" }
+	L.tests.isle = true
+	function ops.isle(who: any, a: any): (string?, string?)
+		local HL = live(who)
+		local E, R = HL and HL.events, HL and HL.arcs and HL.arcs.islands
+		if not (E and R) then
+			return OUT
+		end
+		local arc = if ISLE[a.arc] then a.arc else "saltwind"
+		if R.run and R.run.arc ~= arc then
+			return "Another island is open. End it first."
+		end
+		local film = if FILM[a.film] then a.film else nil
+		local act = if film then FILM[film] else math.clamp(math.floor(tonumber(a.act) or 1), 1, 4)
+		local want = if film == "tide" or film == "grey" then 2 else STAGE[act]
+		local player = who.target
+		local function stage(): number
+			local run = R.run
+			return if not (run and run.ev and run.ops) or run.ev.phase == "call" then 0 else run.ops.stage or 0
+		end
+		-- (it is further than that already: from the start again)
+		local was = R.run
+		if was and (was.over or stage() > want or want == 0 and stage() == 0 and was.ev and was.ops.acts.landed) then
+			R.stop()
+		end
+		if not R.run and not E.start(arc, { wait = 2 }) then
+			return "The island can't open right now. Press it again in a moment."
+		end
+		local run, turn = R.run, {}
+		L.isle = turn -- (a newer press wins)
+		local function on(): boolean
+			return L.isle == turn and R.run == run and not run.over and player.Parent ~= nil
+		end
+		task.spawn(function()
+			for _ = 1, 300 do
+				if not on() then
+					return
+				elseif run.built and run.ev then
+					break
+				end
+				task.wait(0.5)
+			end
+			if not run.ev then
+				return
+			end
+			run.out[player.UserId] = nil
+			if not table.find(R.players(arc), player) then
+				local r = R.board(player, arc)
+				if not (r and r.ok) then
+					pcall(S.pushTo, player, { toast = r and r.error or "The boat couldn't take you." })
+					return
+				end
+				task.wait(0.6)
+			end
+			for _ = 1, 90 do
+				if not on() or stage() >= want then
+					break
+				elseif not run.ops.acts.filming() then
+					-- (everybody saved: who comes to help at the end, and who stands on the quay)
+					if a.all == true and want == 4 and stage() == 3 then
+						run.ops.acts.saveAll()
+					end
+					R.skip()
+				end
+				task.wait(0.8)
+			end
+			if not on() then
+				return
+			end
+			-- (to where it happens; the wings and the queen are a long way from the boats)
+			if want >= 3 and run.ops.front then
+				R.lead(player, run.ops.front, run.ev.at)
+			end
+			if (film == "tide" or film == "grey") and not run.ops.acts[film].start(os.clock()) then
+				run.ops.acts.film(film)
+			elseif film == "home" or film == "away" then
+				-- (she is up: then she falls, or the time is over)
+				for _ = 1, 40 do
+					if not on() or run.ops.bossUp() and not run.ops.acts.filming() then
+						break
+					end
+					task.wait(0.5)
+				end
+				task.wait(1)
+				if on() then
+					if film == "home" then
+						run.ops.skip()
+					else
+						run.ops.timeUp()
+					end
+				end
+			end
+		end)
+		return nil, if act == 1 then string.format("The %s casts off as soon as the island stands: about half a minute.", ISLE[arc]) else "You're taken there: about half a minute."
+	end
+
+	function ops.dailySeven(who: any): (string?, string?)
+		local d = who.data
+		d.daily = { lastDay = math.floor(os.time() / 86400) - 1, streak = 6 }
+		return nil, "Leave and come back: it's day seven of the daily reward."
+	end
+
+	-- (their names: the same as in the list of all cards, a word for what kind it is in front)
+	function L.catalog(cat: any)
+		local byId, title = {}, {}
+		for _, e in Content.events or {} do
+			byId[e.id] = e
+		end
+		for _, row in cat.events or {} do
+			title[row.id] = row.name
+		end
+		local function list(rows: any, into: string)
+			cat[into] = {}
+			for _, row in rows or {} do
+				if title[row.first] then
+					table.insert(cat[into], { id = row.first, name = title[row.first], sub = row.who and row.who.name or nil })
+				end
+			end
+		end
+		local pack = sim.pack
+		list(pack.tales and pack.tales.LIST, "tales")
+		list(pack.streetTales and pack.streetTales.LIST, "streetTales")
+		cat.glowing = {}
+		for id, name in title do
+			local kind = byId[id] and Latest.KIND[byId[id].special]
+			if kind then
+				table.insert(cat.glowing, { id = id, name = name, sub = kind })
+			end
+		end
+		table.sort(cat.glowing, function(a, b)
+			return if a.sub ~= b.sub then a.sub < b.sub elseif a.name ~= b.name then a.name < b.name else a.id < b.id
+		end)
+	end
+	return L
+end
+
+return Latest

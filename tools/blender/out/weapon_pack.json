@@ -1,0 +1,2462 @@
+{
+"rift_fangs": {
+"tris": 1832,
+"parts": 4,
+"boxes": 8
+},
+"kiln": {
+"tris": 2920,
+"parts": 5,
+"boxes": 9
+},
+"night_needle": {
+"tris": 3092,
+"parts": 5,
+"boxes": 8
+},
+"sunder": {
+"tris": 3202,
+"parts": 9,
+"boxes": 14
+},
+"orbit": {
+"tris": 4272,
+"parts": 8,
+"boxes": 14
+},
+"eclipse": {
+"tris": 5200,
+"parts": 10,
+"boxes": 9
+},
+"dawnbloom": {
+"tris": 5228,
+"parts": 6,
+"boxes": 14
+},
+"seraph": {
+"tris": 2964,
+"parts": 8,
+"boxes": 14
+},
+"bastion": {
+"tris": 8171,
+"parts": 10,
+"boxes": 14
+},
+"iron_vow": {
+"tris": 9332,
+"parts": 5,
+"boxes": 11
+},
+"aegis": {
+"tris": 7216,
+"parts": 8,
+"boxes": 14
+},
+"redline": {
+"tris": 3216,
+"parts": 9,
+"boxes": 14
+},
+"starfall_edge": {
+"tris": 2086,
+"parts": 8,
+"boxes": 14
+},
+"astral_spellblade": {
+"tris": 1268,
+"parts": 7,
+"boxes": 14
+},
+"tempest_falchion": {
+"tris": 1258,
+"parts": 6,
+"boxes": 14
+},
+"starneedle": {
+"tris": 1922,
+"parts": 7,
+"boxes": 14
+},
+"ashen_oath_katana": {
+"tris": 1624,
+"parts": 9,
+"boxes": 14
+},
+"heavenrend": {
+"tris": 2808,
+"parts": 8,
+"boxes": 14
+},
+"dragonkin_fang": {
+"tris": 1238,
+"parts": 6,
+"boxes": 11
+},
+"twin_comets": {
+"tris": 1004,
+"parts": 7,
+"boxes": 14
+},
+"fang_of_the_deep": {
+"tris": 1280,
+"parts": 6,
+"boxes": 8
+},
+"coil_fangs": {
+"tris": 1528,
+"parts": 6,
+"boxes": 14
+},
+"flicker_tanto": {
+"tris": 1216,
+"parts": 8,
+"boxes": 14
+},
+"nightclaw_karambits": {
+"tris": 1720,
+"parts": 6,
+"boxes": 12
+},
+"galeforce_kunai": {
+"tris": 1560,
+"parts": 7,
+"boxes": 14
+},
+"stormprong_sai": {
+"tris": 1214,
+"parts": 6,
+"boxes": 14
+},
+"eclipse_sickles": {
+"tris": 1268,
+"parts": 6,
+"boxes": 12
+},
+"thunderhook_swords": {
+"tris": 2040,
+"parts": 7,
+"boxes": 14
+},
+"starchain_blade": {
+"tris": 1886,
+"parts": 6,
+"boxes": 13
+},
+"jr_eventide_scythe": {
+"tris": 2004,
+"parts": 7,
+"boxes": 10
+},
+"abyssal_trident": {
+"tris": 2328,
+"parts": 8,
+"boxes": 14
+},
+"voidmoon_glaive": {
+"tris": 1732,
+"parts": 9,
+"boxes": 14
+},
+"titanmoon_bardiche": {
+"tris": 2664,
+"parts": 8,
+"boxes": 14
+},
+"dawnbreaker": {
+"tris": 2066,
+"parts": 6,
+"boxes": 14
+},
+"deep_gate_staff": {
+"tris": 1660,
+"parts": 9,
+"boxes": 14
+},
+"sunbreak_staff": {
+"tris": 1544,
+"parts": 8,
+"boxes": 14
+},
+"last_light": {
+"tris": 2572,
+"parts": 9,
+"boxes": 14
+},
+"thousand_petal_staff": {
+"tris": 2944,
+"parts": 8,
+"boxes": 14
+},
+"moonshade_parasol": {
+"tris": 1676,
+"parts": 7,
+"boxes": 14
+},
+"world_splitter": {
+"tris": 1300,
+"parts": 8,
+"boxes": 14
+},
+"eclipse_twin_axes": {
+"tris": 1456,
+"parts": 7,
+"boxes": 14
+},
+"magma_hatchets": {
+"tris": 1040,
+"parts": 7,
+"boxes": 14
+},
+"ruinmaker": {
+"tris": 2912,
+"parts": 8,
+"boxes": 14
+},
+"earthshaker": {
+"tris": 3380,
+"parts": 8,
+"boxes": 14
+},
+"sealbreaker_maul": {
+"tris": 2368,
+"parts": 8,
+"boxes": 14
+},
+"skyfallen_pick": {
+"tris": 1154,
+"parts": 9,
+"boxes": 14
+},
+"mountain_root_club": {
+"tris": 1450,
+"parts": 6,
+"boxes": 14
+},
+"meteor_flail": {
+"tris": 1286,
+"parts": 9,
+"boxes": 14
+},
+"voidcoil": {
+"tris": 1578,
+"parts": 8,
+"boxes": 14
+},
+"thunderchain_kusarigama": {
+"tris": 3278,
+"parts": 9,
+"boxes": 14
+},
+"wyrmclaw": {
+"tris": 2960,
+"parts": 12,
+"boxes": 14
+},
+"thunderclaw": {
+"tris": 2680,
+"parts": 12,
+"boxes": 14
+},
+"hundred_rune_gauntlet": {
+"tris": 3904,
+"parts": 14,
+"boxes": 14
+},
+"shadowguard_tonfas": {
+"tris": 1416,
+"parts": 14,
+"boxes": 14
+},
+"last_line_aegis": {
+"tris": 2236,
+"parts": 12,
+"boxes": 14
+},
+"stormwall_round": {
+"tris": 3016,
+"parts": 14,
+"boxes": 14
+},
+"sunwall_set": {
+"tris": 2072,
+"parts": 14,
+"boxes": 14
+},
+"sunspike_armshield": {
+"tris": 2150,
+"parts": 11,
+"boxes": 14
+},
+"voidstar_shuriken": {
+"tris": 992,
+"parts": 6,
+"boxes": 13
+},
+"jr_comet_chakrams": {
+"tris": 1532,
+"parts": 6,
+"boxes": 9
+},
+"solar_arc_boomerang": {
+"tris": 1252,
+"parts": 6,
+"boxes": 14
+},
+"starbind_bolas": {
+"tris": 1206,
+"parts": 12,
+"boxes": 14
+},
+"gravity_sling": {
+"tris": 1716,
+"parts": 6,
+"boxes": 8
+},
+"silent_star_blowgun": {
+"tris": 1844,
+"parts": 9,
+"boxes": 14
+},
+"skypiercer": {
+"tris": 2004,
+"parts": 9,
+"boxes": 14
+},
+"aurora_longbow": {
+"tris": 1840,
+"parts": 9,
+"boxes": 14
+},
+"long_horizon_bow": {
+"tris": 2268,
+"parts": 10,
+"boxes": 14
+},
+"dawnwing_recurve": {
+"tris": 2216,
+"parts": 9,
+"boxes": 14
+},
+"frostline_compound": {
+"tris": 2196,
+"parts": 9,
+"boxes": 14
+},
+"starbolt_crossbow": {
+"tris": 1312,
+"parts": 7,
+"boxes": 14
+},
+"eclipse_arbalest": {
+"tris": 2060,
+"parts": 8,
+"boxes": 14
+},
+"meteor_crossbows": {
+"tris": 1268,
+"parts": 7,
+"boxes": 14
+},
+"vesper_wand": {
+"tris": 1276,
+"parts": 7,
+"boxes": 13
+},
+"dawn_scepter": {
+"tris": 2312,
+"parts": 7,
+"boxes": 14
+},
+"jr_daybreak_scepter": {
+"tris": 2414,
+"parts": 6,
+"boxes": 14
+},
+"rainmaker_wand": {
+"tris": 1332,
+"parts": 6,
+"boxes": 14
+},
+"first_word_quill": {
+"tris": 1030,
+"parts": 7,
+"boxes": 14
+},
+"ninth_wind_fan": {
+"tris": 2934,
+"parts": 6,
+"boxes": 14
+},
+"storm_roc_fan": {
+"tris": 2760,
+"parts": 7,
+"boxes": 14
+},
+"quiet_sun_orb": {
+"tris": 1128,
+"parts": 4,
+"boxes": 4
+},
+"hollow_star_orb": {
+"tris": 1458,
+"parts": 5,
+"boxes": 3
+},
+"binary_star_orbs": {
+"tris": 544,
+"parts": 3,
+"boxes": 2
+},
+"abyss_lens": {
+"tris": 1020,
+"parts": 7,
+"boxes": 10
+},
+"null_prism": {
+"tris": 402,
+"parts": 5,
+"boxes": 10
+},
+"long_nights_hourglass": {
+"tris": 1856,
+"parts": 5,
+"boxes": 5
+},
+"dawnfire_runestones": {
+"tris": 830,
+"parts": 6,
+"boxes": 9
+},
+"pulse_ledger": {
+"tris": 1110,
+"parts": 7,
+"boxes": 11
+},
+"last_page": {
+"tris": 1212,
+"parts": 7,
+"boxes": 11
+},
+"jr_crownless_codex": {
+"tris": 1114,
+"parts": 7,
+"boxes": 13
+},
+"deep_rune_tablet": {
+"tris": 1124,
+"parts": 4,
+"boxes": 5
+},
+"eclipse_mirror": {
+"tris": 2856,
+"parts": 7,
+"boxes": 4
+},
+"zenith_sun_disc": {
+"tris": 2396,
+"parts": 6,
+"boxes": 11
+},
+"deep_spring_vessel": {
+"tris": 1448,
+"parts": 6,
+"boxes": 14
+},
+"dawn_chord_harp": {
+"tris": 948,
+"parts": 6,
+"boxes": 14
+},
+"long_night_lantern": {
+"tris": 1628,
+"parts": 6,
+"boxes": 6
+},
+"thousand_mornings": {
+"tris": 2324,
+"parts": 6,
+"boxes": 7
+},
+"dawnsong_bell": {
+"tris": 2832,
+"parts": 11,
+"boxes": 14
+},
+"starlight_beads": {
+"tris": 1156,
+"parts": 5,
+"boxes": 8
+},
+"queens_lattice_bow": {
+"tris": 3652,
+"parts": 9,
+"boxes": 14
+},
+"glasswing_lancets": {
+"tris": 1324,
+"parts": 7,
+"boxes": 14
+},
+"last_ferry_bell": {
+"tris": 2404,
+"parts": 9,
+"boxes": 14
+},
+"cinder_drake_fang": {
+"tris": 1330,
+"parts": 7,
+"boxes": 14
+},
+"grandfathers_hand": {
+"tris": 1956,
+"parts": 7,
+"boxes": 14
+},
+"crater_heart_orb": {
+"tris": 672,
+"parts": 5,
+"boxes": 6
+},
+"golem_heart_blade": {
+"tris": 1508,
+"parts": 6,
+"boxes": 14
+},
+"sun_moon_blades": {
+"tris": 1584,
+"parts": 7,
+"boxes": 14
+},
+"jr_sevenbridge_greatsword": {
+"tris": 1636,
+"parts": 6,
+"boxes": 12
+},
+"gatebreaker_claymore": {
+"tris": 1516,
+"parts": 6,
+"boxes": 12
+},
+"thousand_cut": {
+"tris": 1580,
+"parts": 8,
+"boxes": 14
+},
+"stormcutter": {
+"tris": 1600,
+"parts": 7,
+"boxes": 14
+},
+"jr_second_dawn_odachi": {
+"tris": 2184,
+"parts": 6,
+"boxes": 14
+},
+"titan_cleaver": {
+"tris": 1202,
+"parts": 7,
+"boxes": 11
+},
+"cinderfang_falchion": {
+"tris": 1244,
+"parts": 6,
+"boxes": 13
+},
+"emberscript_spellblade": {
+"tris": 1260,
+"parts": 7,
+"boxes": 14
+},
+"whisperwind_rapier": {
+"tris": 1106,
+"parts": 7,
+"boxes": 13
+},
+"shadowglass": {
+"tris": 872,
+"parts": 6,
+"boxes": 9
+},
+"second_shadow_daggers": {
+"tris": 1088,
+"parts": 6,
+"boxes": 12
+},
+"wasp_sting_tanto": {
+"tris": 1652,
+"parts": 6,
+"boxes": 14
+},
+"moonless_sai": {
+"tris": 1412,
+"parts": 6,
+"boxes": 14
+},
+"jade_serpent_hooks": {
+"tris": 1596,
+"parts": 6,
+"boxes": 14
+},
+"wyvern_lance": {
+"tris": 1208,
+"parts": 7,
+"boxes": 14
+},
+"stormfork": {
+"tris": 1784,
+"parts": 7,
+"boxes": 14
+},
+"jr_tidewall_trident": {
+"tris": 1692,
+"parts": 8,
+"boxes": 14
+},
+"solar_glaive": {
+"tris": 1328,
+"parts": 7,
+"boxes": 11
+},
+"galewall_bardiche": {
+"tris": 1580,
+"parts": 8,
+"boxes": 14
+},
+"glacier_halberd": {
+"tris": 1366,
+"parts": 7,
+"boxes": 14
+},
+"wraith_harvester": {
+"tris": 1308,
+"parts": 8,
+"boxes": 14
+},
+"windrunner_javelins": {
+"tris": 1190,
+"parts": 6,
+"boxes": 14
+},
+"sage_staff": {
+"tris": 2112,
+"parts": 12,
+"boxes": 14
+},
+"tidecaller_staff": {
+"tris": 1664,
+"parts": 8,
+"boxes": 14
+},
+"halo_crescent": {
+"tris": 1784,
+"parts": 9,
+"boxes": 14
+},
+"snow_lotus_staff": {
+"tris": 1828,
+"parts": 7,
+"boxes": 14
+},
+"sanctum_rod": {
+"tris": 2120,
+"parts": 9,
+"boxes": 14
+},
+"blossom_parasol": {
+"tris": 1888,
+"parts": 7,
+"boxes": 14
+},
+"thunderbit_axes": {
+"tris": 1098,
+"parts": 7,
+"boxes": 10
+},
+"thunderhead": {
+"tris": 1628,
+"parts": 7,
+"boxes": 10
+},
+"golem_maul": {
+"tris": 2056,
+"parts": 7,
+"boxes": 13
+},
+"stormanvil": {
+"tris": 1316,
+"parts": 7,
+"boxes": 11
+},
+"warden_mace": {
+"tris": 1524,
+"parts": 7,
+"boxes": 14
+},
+"thornstar": {
+"tris": 2028,
+"parts": 11,
+"boxes": 14
+},
+"emberlash": {
+"tris": 1606,
+"parts": 7,
+"boxes": 12
+},
+"titan_fists": {
+"tris": 3872,
+"parts": 12,
+"boxes": 14
+},
+"silent_moon_katars": {
+"tris": 2448,
+"parts": 12,
+"boxes": 14
+},
+"bulwark": {
+"tris": 2210,
+"parts": 14,
+"boxes": 14
+},
+"obsidian_rampart": {
+"tris": 1296,
+"parts": 11,
+"boxes": 14
+},
+"jr_irontide_rampart": {
+"tris": 1576,
+"parts": 12,
+"boxes": 14
+},
+"harbor_wall_shield": {
+"tris": 1572,
+"parts": 12,
+"boxes": 14
+},
+"gale_buckler": {
+"tris": 2618,
+"parts": 13,
+"boxes": 14
+},
+"frostfjord_round": {
+"tris": 2828,
+"parts": 14,
+"boxes": 14
+},
+"tidewall_set": {
+"tris": 1707,
+"parts": 12,
+"boxes": 14
+},
+"venomstar_shuriken": {
+"tris": 1248,
+"parts": 4,
+"boxes": 8
+},
+"sunwheel_chakrams": {
+"tris": 1360,
+"parts": 6,
+"boxes": 12
+},
+"chainspark_bolas": {
+"tris": 1898,
+"parts": 14,
+"boxes": 14
+},
+"comet_sling": {
+"tris": 712,
+"parts": 8,
+"boxes": 11
+},
+"wyvern_longbow": {
+"tris": 1108,
+"parts": 10,
+"boxes": 14
+},
+"sunfire_longbow": {
+"tris": 2228,
+"parts": 10,
+"boxes": 14
+},
+"jr_glasswood_longbow": {
+"tris": 2524,
+"parts": 10,
+"boxes": 14
+},
+"vipercam_compound": {
+"tris": 1776,
+"parts": 10,
+"boxes": 14
+},
+"thunder_arbalest": {
+"tris": 1548,
+"parts": 7,
+"boxes": 14
+},
+"starlight_wand": {
+"tris": 1236,
+"parts": 8,
+"boxes": 10
+},
+"stillwater_scepter": {
+"tris": 3200,
+"parts": 7,
+"boxes": 13
+},
+"morning_dew_wand": {
+"tris": 1118,
+"parts": 7,
+"boxes": 14
+},
+"stormwriter_quill": {
+"tris": 1178,
+"parts": 6,
+"boxes": 10
+},
+"frost_lotus_fan": {
+"tris": 2160,
+"parts": 6,
+"boxes": 14
+},
+"jr_vicemaster_warfan": {
+"tris": 2616,
+"parts": 7,
+"boxes": 14
+},
+"sunbird_feather_fan": {
+"tris": 2760,
+"parts": 6,
+"boxes": 14
+},
+"aurora_lens": {
+"tris": 1528,
+"parts": 3,
+"boxes": 7
+},
+"rimeheart": {
+"tris": 892,
+"parts": 5,
+"boxes": 8
+},
+"toxin_glass_prism": {
+"tris": 832,
+"parts": 5,
+"boxes": 7
+},
+"gale_runestones": {
+"tris": 1008,
+"parts": 5,
+"boxes": 5
+},
+"void_codex": {
+"tris": 2668,
+"parts": 6,
+"boxes": 8
+},
+"codex_of_thunders": {
+"tris": 1364,
+"parts": 6,
+"boxes": 14
+},
+"furnace_tablet": {
+"tris": 1528,
+"parts": 6,
+"boxes": 11
+},
+"jr_lamplight_vessel": {
+"tris": 924,
+"parts": 5,
+"boxes": 10
+},
+"tide_pearl_beads": {
+"tris": 1752,
+"parts": 4,
+"boxes": 6
+},
+"clear_morning_bell": {
+"tris": 1988,
+"parts": 7,
+"boxes": 11
+},
+"morning_bell": {
+"tris": 1226,
+"parts": 8,
+"boxes": 10
+},
+"frostbite_saber": {
+"tris": 1392,
+"parts": 6,
+"boxes": 12
+},
+"frostbound_pair": {
+"tris": 988,
+"parts": 6,
+"boxes": 7
+},
+"moonlit_katana": {
+"tris": 1792,
+"parts": 7,
+"boxes": 12
+},
+"jr_houseguard_katana": {
+"tris": 1652,
+"parts": 11,
+"boxes": 14
+},
+"emberwake_odachi": {
+"tris": 2004,
+"parts": 7,
+"boxes": 14
+},
+"ogre_greatsword": {
+"tris": 1680,
+"parts": 6,
+"boxes": 14
+},
+"naga_needle": {
+"tris": 1564,
+"parts": 5,
+"boxes": 12
+},
+"glass_thorn_rapier": {
+"tris": 1214,
+"parts": 6,
+"boxes": 14
+},
+"ember_karambits": {
+"tris": 968,
+"parts": 6,
+"boxes": 9
+},
+"shade_kunai": {
+"tris": 964,
+"parts": 7,
+"boxes": 9
+},
+"rimehook_sickles": {
+"tris": 1302,
+"parts": 6,
+"boxes": 14
+},
+"chain_blade": {
+"tris": 1780,
+"parts": 6,
+"boxes": 14
+},
+"lightning_pike": {
+"tris": 1278,
+"parts": 7,
+"boxes": 14
+},
+"naga_fork": {
+"tris": 1908,
+"parts": 6,
+"boxes": 14
+},
+"frostmoon_glaive": {
+"tris": 1448,
+"parts": 7,
+"boxes": 14
+},
+"jr_bannerfall_glaive": {
+"tris": 1196,
+"parts": 10,
+"boxes": 14
+},
+"reaper_crescent": {
+"tris": 1262,
+"parts": 8,
+"boxes": 13
+},
+"thunder_lance": {
+"tris": 2260,
+"parts": 8,
+"boxes": 14
+},
+"thunderbolt_javelins": {
+"tris": 964,
+"parts": 5,
+"boxes": 10
+},
+"frostfire_staff": {
+"tris": 1440,
+"parts": 6,
+"boxes": 13
+},
+"greenheart_rod": {
+"tris": 924,
+"parts": 6,
+"boxes": 11
+},
+"verdant_crescent": {
+"tris": 1662,
+"parts": 8,
+"boxes": 14
+},
+"ironbark_axe": {
+"tris": 1142,
+"parts": 7,
+"boxes": 14
+},
+"berserker_axes": {
+"tris": 1236,
+"parts": 8,
+"boxes": 14
+},
+"rimecleft": {
+"tris": 1680,
+"parts": 7,
+"boxes": 12
+},
+"quarry_breaker": {
+"tris": 1760,
+"parts": 8,
+"boxes": 14
+},
+"bellringer_mace": {
+"tris": 1892,
+"parts": 8,
+"boxes": 10
+},
+"hollowbell_flail": {
+"tris": 1768,
+"parts": 10,
+"boxes": 14
+},
+"magma_war_club": {
+"tris": 2978,
+"parts": 6,
+"boxes": 13
+},
+"rimespike_pick": {
+"tris": 1360,
+"parts": 7,
+"boxes": 10
+},
+"thornlash": {
+"tris": 1432,
+"parts": 8,
+"boxes": 14
+},
+"kusarigama": {
+"tris": 3480,
+"parts": 10,
+"boxes": 14
+},
+"bear_claws": {
+"tris": 3406,
+"parts": 10,
+"boxes": 14
+},
+"glacier_rune_gauntlet": {
+"tris": 4624,
+"parts": 10,
+"boxes": 14
+},
+"sparkguard_tonfas": {
+"tris": 2104,
+"parts": 12,
+"boxes": 14
+},
+"bearhide_round": {
+"tris": 2556,
+"parts": 14,
+"boxes": 14
+},
+"mirror_buckler": {
+"tris": 2140,
+"parts": 14,
+"boxes": 14
+},
+"frostwall": {
+"tris": 2068,
+"parts": 11,
+"boxes": 14
+},
+"bastion_armshield": {
+"tris": 2256,
+"parts": 10,
+"boxes": 14
+},
+"frost_crescent_boomerang": {
+"tris": 1280,
+"parts": 6,
+"boxes": 14
+},
+"glacier_blowgun": {
+"tris": 1316,
+"parts": 7,
+"boxes": 12
+},
+"frostfeather_bow": {
+"tris": 1476,
+"parts": 9,
+"boxes": 14
+},
+"sleet_string": {
+"tris": 1524,
+"parts": 9,
+"boxes": 14
+},
+"galestring": {
+"tris": 1964,
+"parts": 11,
+"boxes": 14
+},
+"emberhorn_recurve": {
+"tris": 2416,
+"parts": 10,
+"boxes": 14
+},
+"venom_repeater": {
+"tris": 1216,
+"parts": 7,
+"boxes": 13
+},
+"stormline_crossbow": {
+"tris": 1330,
+"parts": 7,
+"boxes": 13
+},
+"frostbolt_arbalest": {
+"tris": 1484,
+"parts": 7,
+"boxes": 14
+},
+"squall_crossbows": {
+"tris": 1336,
+"parts": 7,
+"boxes": 13
+},
+"sunstone_scepter": {
+"tris": 1490,
+"parts": 7,
+"boxes": 12
+},
+"peacock_fan": {
+"tris": 3416,
+"parts": 6,
+"boxes": 14
+},
+"moonglass_orb": {
+"tris": 2404,
+"parts": 6,
+"boxes": 6
+},
+"tide_orbs": {
+"tris": 804,
+"parts": 5,
+"boxes": 4
+},
+"stormglass": {
+"tris": 1148,
+"parts": 5,
+"boxes": 11
+},
+"frozen_moment_hourglass": {
+"tris": 2114,
+"parts": 5,
+"boxes": 6
+},
+"ember_grimoire": {
+"tris": 1318,
+"parts": 6,
+"boxes": 14
+},
+"frost_tablet": {
+"tris": 670,
+"parts": 7,
+"boxes": 11
+},
+"full_moon_mirror": {
+"tris": 1960,
+"parts": 5,
+"boxes": 9
+},
+"high_noon_disc": {
+"tris": 1072,
+"parts": 4,
+"boxes": 10
+},
+"aurora_harp": {
+"tris": 634,
+"parts": 5,
+"boxes": 13
+},
+"mist_vessel": {
+"tris": 1492,
+"parts": 6,
+"boxes": 9
+},
+"stormlight_lantern": {
+"tris": 932,
+"parts": 5,
+"boxes": 8
+},
+"ferry_bell": {
+"tris": 1160,
+"parts": 8,
+"boxes": 8
+},
+"frostglass_bell": {
+"tris": 2182,
+"parts": 6,
+"boxes": 5
+},
+"mistveil_thurible": {
+"tris": 2422,
+"parts": 7,
+"boxes": 8
+},
+"crystal_longsword": {
+"tris": 684,
+"parts": 6,
+"boxes": 9
+},
+"warlord_blade": {
+"tris": 816,
+"parts": 5,
+"boxes": 14
+},
+"gale_sabers": {
+"tris": 912,
+"parts": 6,
+"boxes": 11
+},
+"executioner_slab": {
+"tris": 1016,
+"parts": 5,
+"boxes": 10
+},
+"riverstone_odachi": {
+"tris": 1148,
+"parts": 5,
+"boxes": 8
+},
+"galley_cleaver": {
+"tris": 712,
+"parts": 6,
+"boxes": 8
+},
+"saltmarsh_falchion": {
+"tris": 788,
+"parts": 5,
+"boxes": 9
+},
+"glyphsteel_spellblade": {
+"tris": 932,
+"parts": 6,
+"boxes": 8
+},
+"duelist_rapier": {
+"tris": 734,
+"parts": 5,
+"boxes": 6
+},
+"spider_kris": {
+"tris": 1060,
+"parts": 6,
+"boxes": 12
+},
+"inkblade_tanto": {
+"tris": 692,
+"parts": 6,
+"boxes": 8
+},
+"jr_quietstep_tanto": {
+"tris": 776,
+"parts": 6,
+"boxes": 9
+},
+"talon_karambits": {
+"tris": 888,
+"parts": 5,
+"boxes": 8
+},
+"viper_sai": {
+"tris": 696,
+"parts": 6,
+"boxes": 10
+},
+"ember_kunai": {
+"tris": 748,
+"parts": 6,
+"boxes": 9
+},
+"crane_hooks": {
+"tris": 1024,
+"parts": 6,
+"boxes": 11
+},
+"reedcutter_sickles": {
+"tris": 888,
+"parts": 5,
+"boxes": 8
+},
+"ashen_bardiche": {
+"tris": 1012,
+"parts": 7,
+"boxes": 12
+},
+"galeblade_glaive": {
+"tris": 1136,
+"parts": 7,
+"boxes": 10
+},
+"guard_halberd": {
+"tris": 1096,
+"parts": 7,
+"boxes": 11
+},
+"jr_tollgate_halberd": {
+"tris": 1316,
+"parts": 6,
+"boxes": 14
+},
+"tidecaller": {
+"tris": 1296,
+"parts": 7,
+"boxes": 14
+},
+"ironhorn_lance": {
+"tris": 860,
+"parts": 5,
+"boxes": 10
+},
+"hornet_javelins": {
+"tris": 772,
+"parts": 5,
+"boxes": 12
+},
+"mana_staff": {
+"tris": 954,
+"parts": 5,
+"boxes": 12
+},
+"moonwell_staff": {
+"tris": 1248,
+"parts": 7,
+"boxes": 11
+},
+"jade_lotus_staff": {
+"tris": 1316,
+"parts": 7,
+"boxes": 11
+},
+"steel_rib_parasol": {
+"tris": 1064,
+"parts": 5,
+"boxes": 11
+},
+"wolfbit_axes": {
+"tris": 808,
+"parts": 7,
+"boxes": 9
+},
+"beetle_breaker_pick": {
+"tris": 720,
+"parts": 6,
+"boxes": 8
+},
+"stonebreaker": {
+"tris": 1028,
+"parts": 7,
+"boxes": 8
+},
+"forge_warhammer": {
+"tris": 1228,
+"parts": 7,
+"boxes": 11
+},
+"spiked_morningstar": {
+"tris": 1260,
+"parts": 5,
+"boxes": 10
+},
+"studded_war_club": {
+"tris": 1476,
+"parts": 5,
+"boxes": 5
+},
+"cinder_flail": {
+"tris": 1522,
+"parts": 7,
+"boxes": 8
+},
+"linked_chain_whip": {
+"tris": 1228,
+"parts": 6,
+"boxes": 7
+},
+"jr_redline_gauntlets": {
+"tris": 3736,
+"parts": 10,
+"boxes": 14
+},
+"frosttooth_katars": {
+"tris": 1352,
+"parts": 8,
+"boxes": 14
+},
+"sparkfist_gauntlet": {
+"tris": 3208,
+"parts": 10,
+"boxes": 14
+},
+"ironwood_tonfas": {
+"tris": 992,
+"parts": 12,
+"boxes": 14
+},
+"tower_shield": {
+"tris": 1396,
+"parts": 12,
+"boxes": 14
+},
+"ember_buckler": {
+"tris": 1816,
+"parts": 13,
+"boxes": 14
+},
+"striped_round": {
+"tris": 1968,
+"parts": 12,
+"boxes": 14
+},
+"hoplite_set": {
+"tris": 2886,
+"parts": 13,
+"boxes": 14
+},
+"porcupine_armshield": {
+"tris": 1820,
+"parts": 9,
+"boxes": 13
+},
+"windmill_shuriken": {
+"tris": 856,
+"parts": 4,
+"boxes": 11
+},
+"chakrams": {
+"tris": 884,
+"parts": 5,
+"boxes": 4
+},
+"steelwing_boomerang": {
+"tris": 616,
+"parts": 5,
+"boxes": 6
+},
+"iron_bolas": {
+"tris": 936,
+"parts": 10,
+"boxes": 10
+},
+"slatestone_sling": {
+"tris": 364,
+"parts": 5,
+"boxes": 4
+},
+"lacquer_blowgun": {
+"tris": 820,
+"parts": 5,
+"boxes": 9
+},
+"composite_bow": {
+"tris": 1068,
+"parts": 8,
+"boxes": 14
+},
+"hornbeam_recurve": {
+"tris": 964,
+"parts": 8,
+"boxes": 14
+},
+"jr_heronwatch_bow": {
+"tris": 1420,
+"parts": 9,
+"boxes": 14
+},
+"carbonweave_compound": {
+"tris": 1564,
+"parts": 10,
+"boxes": 14
+},
+"repeater": {
+"tris": 768,
+"parts": 7,
+"boxes": 13
+},
+"siege_arbalest": {
+"tris": 928,
+"parts": 7,
+"boxes": 14
+},
+"wasp_crossbows": {
+"tris": 980,
+"parts": 7,
+"boxes": 14
+},
+"thunderwood_wand": {
+"tris": 538,
+"parts": 5,
+"boxes": 9
+},
+"silver_sprinkler_wand": {
+"tris": 940,
+"parts": 5,
+"boxes": 8
+},
+"firebird_quill": {
+"tris": 634,
+"parts": 6,
+"boxes": 12
+},
+"jr_smallhours_quill": {
+"tris": 750,
+"parts": 6,
+"boxes": 10
+},
+"ironrib_fan": {
+"tris": 956,
+"parts": 6,
+"boxes": 11
+},
+"crane_feather_fan": {
+"tris": 1720,
+"parts": 6,
+"boxes": 13
+},
+"ember_ash_orbs": {
+"tris": 260,
+"parts": 3,
+"boxes": 2
+},
+"caged_ember": {
+"tris": 644,
+"parts": 2,
+"boxes": 6
+},
+"splitlight_prism": {
+"tris": 356,
+"parts": 4,
+"boxes": 5
+},
+"sandstorm_hourglass": {
+"tris": 1308,
+"parts": 3,
+"boxes": 6
+},
+"obsidian_runestones": {
+"tris": 596,
+"parts": 3,
+"boxes": 4
+},
+"book_of_gales": {
+"tris": 760,
+"parts": 6,
+"boxes": 12
+},
+"crescent_moon_mirror": {
+"tris": 808,
+"parts": 5,
+"boxes": 3
+},
+"copper_dawn_disc": {
+"tris": 466,
+"parts": 4,
+"boxes": 11
+},
+"silver_vessel": {
+"tris": 1308,
+"parts": 4,
+"boxes": 5
+},
+"silver_string_lyre": {
+"tris": 856,
+"parts": 5,
+"boxes": 13
+},
+"mercy_lantern": {
+"tris": 548,
+"parts": 4,
+"boxes": 5
+},
+"jr_wardens_lamp": {
+"tris": 952,
+"parts": 6,
+"boxes": 7
+},
+"silver_thurible": {
+"tris": 1632,
+"parts": 6,
+"boxes": 6
+},
+"windchime_bell": {
+"tris": 662,
+"parts": 6,
+"boxes": 8
+},
+"jade_beads": {
+"tris": 876,
+"parts": 5,
+"boxes": 6
+},
+"assoc_longsword": {
+"tris": 640,
+"parts": 7,
+"boxes": 11
+},
+"jr_licence_blade": {
+"tris": 712,
+"parts": 7,
+"boxes": 10
+},
+"training_greatsword": {
+"tris": 812,
+"parts": 5,
+"boxes": 7
+},
+"plain_katana": {
+"tris": 716,
+"parts": 5,
+"boxes": 8
+},
+"field_odachi": {
+"tris": 1080,
+"parts": 6,
+"boxes": 11
+},
+"fencing_rapier": {
+"tris": 572,
+"parts": 5,
+"boxes": 5
+},
+"twin_stilettos": {
+"tris": 576,
+"parts": 5,
+"boxes": 8
+},
+"hooked_karambits": {
+"tris": 568,
+"parts": 5,
+"boxes": 6
+},
+"kunai_bandolier": {
+"tris": 544,
+"parts": 4,
+"boxes": 8
+},
+"iron_sai": {
+"tris": 604,
+"parts": 5,
+"boxes": 4
+},
+"farmhand_sickles": {
+"tris": 388,
+"parts": 4,
+"boxes": 5
+},
+"rope_dart_blade": {
+"tris": 1022,
+"parts": 6,
+"boxes": 11
+},
+"lizard_spear": {
+"tris": 782,
+"parts": 7,
+"boxes": 8
+},
+"harbor_trident": {
+"tris": 704,
+"parts": 6,
+"boxes": 9
+},
+"cadet_halberd": {
+"tris": 700,
+"parts": 6,
+"boxes": 7
+},
+"harvest_scythe": {
+"tris": 766,
+"parts": 5,
+"boxes": 7
+},
+"breach_lance": {
+"tris": 616,
+"parts": 5,
+"boxes": 9
+},
+"barbed_javelins": {
+"tris": 516,
+"parts": 5,
+"boxes": 6
+},
+"oak_practice_staff": {
+"tris": 542,
+"parts": 5,
+"boxes": 8
+},
+"willow_rod": {
+"tris": 806,
+"parts": 7,
+"boxes": 10
+},
+"pilgrim_crescent": {
+"tris": 768,
+"parts": 9,
+"boxes": 7
+},
+"hob_axe": {
+"tris": 876,
+"parts": 6,
+"boxes": 10
+},
+"hatchet_pair": {
+"tris": 550,
+"parts": 5,
+"boxes": 5
+},
+"camp_hatchets": {
+"tris": 480,
+"parts": 3,
+"boxes": 3
+},
+"logger_greataxe": {
+"tris": 658,
+"parts": 5,
+"boxes": 4
+},
+"quarry_pick": {
+"tris": 776,
+"parts": 5,
+"boxes": 7
+},
+"builders_hammer": {
+"tris": 812,
+"parts": 5,
+"boxes": 7
+},
+"sledge_warhammer": {
+"tris": 600,
+"parts": 6,
+"boxes": 6
+},
+"patrol_flanged_mace": {
+"tris": 820,
+"parts": 5,
+"boxes": 9
+},
+"oak_war_club": {
+"tris": 668,
+"parts": 4,
+"boxes": 7
+},
+"hunting_whip": {
+"tris": 752,
+"parts": 4,
+"boxes": 5
+},
+"field_kusarigama": {
+"tris": 1616,
+"parts": 9,
+"boxes": 8
+},
+"iron_knuckles": {
+"tris": 2060,
+"parts": 8,
+"boxes": 14
+},
+"copper_rune_gauntlet": {
+"tris": 1504,
+"parts": 8,
+"boxes": 14
+},
+"catclaw_gloves": {
+"tris": 872,
+"parts": 8,
+"boxes": 14
+},
+"wolf_katars": {
+"tris": 808,
+"parts": 8,
+"boxes": 14
+},
+"riot_tonfas": {
+"tris": 736,
+"parts": 12,
+"boxes": 14
+},
+"gatewatch_kite": {
+"tris": 1206,
+"parts": 10,
+"boxes": 14
+},
+"riveted_buckler": {
+"tris": 1396,
+"parts": 10,
+"boxes": 11
+},
+"cordon_pavise": {
+"tris": 1044,
+"parts": 10,
+"boxes": 14
+},
+"patrol_armshield": {
+"tris": 1420,
+"parts": 9,
+"boxes": 14
+},
+"steel_ring_chakrams": {
+"tris": 740,
+"parts": 4,
+"boxes": 4
+},
+"rope_bolas": {
+"tris": 1032,
+"parts": 10,
+"boxes": 10
+},
+"leather_sling": {
+"tris": 336,
+"parts": 3,
+"boxes": 4
+},
+"sentry_longbow": {
+"tris": 852,
+"parts": 8,
+"boxes": 14
+},
+"range_compound": {
+"tris": 1068,
+"parts": 10,
+"boxes": 14
+},
+"hand_crossbow": {
+"tris": 632,
+"parts": 7,
+"boxes": 10
+},
+"windlass_arbalest": {
+"tris": 756,
+"parts": 7,
+"boxes": 14
+},
+"jade_scepter": {
+"tris": 766,
+"parts": 6,
+"boxes": 9
+},
+"paper_warfan": {
+"tris": 588,
+"parts": 4,
+"boxes": 10
+},
+"focus_orb": {
+"tris": 208,
+"parts": 2,
+"boxes": 6
+},
+"glass_twin_orbs": {
+"tris": 316,
+"parts": 4,
+"boxes": 4
+},
+"brass_hourglass": {
+"tris": 476,
+"parts": 3,
+"boxes": 4
+},
+"field_spellbook": {
+"tris": 420,
+"parts": 5,
+"boxes": 9
+},
+"students_grimoire": {
+"tris": 636,
+"parts": 7,
+"boxes": 13
+},
+"slate_tablet": {
+"tris": 300,
+"parts": 4,
+"boxes": 2
+},
+"silvered_hand_mirror": {
+"tris": 560,
+"parts": 3,
+"boxes": 4
+},
+"brass_sun_disc": {
+"tris": 568,
+"parts": 5,
+"boxes": 9
+},
+"lap_harp": {
+"tris": 308,
+"parts": 4,
+"boxes": 8
+},
+"clay_vessel": {
+"tris": 708,
+"parts": 4,
+"boxes": 7
+},
+"mending_bell": {
+"tris": 706,
+"parts": 6,
+"boxes": 5
+},
+"cedar_thurible": {
+"tris": 684,
+"parts": 7,
+"boxes": 4
+},
+"shortsword": {
+"tris": 320,
+"parts": 4,
+"boxes": 5
+},
+"practice_pair": {
+"tris": 384,
+"parts": 4,
+"boxes": 5
+},
+"rune_etched_blade": {
+"tris": 324,
+"parts": 5,
+"boxes": 6
+},
+"militia_falchion": {
+"tris": 368,
+"parts": 4,
+"boxes": 6
+},
+"butcher_cleaver": {
+"tris": 248,
+"parts": 3,
+"boxes": 3
+},
+"steel_dagger": {
+"tris": 400,
+"parts": 4,
+"boxes": 5
+},
+"goblin_fang": {
+"tris": 328,
+"parts": 4,
+"boxes": 8
+},
+"alley_twins": {
+"tris": 236,
+"parts": 4,
+"boxes": 5
+},
+"alley_tanto": {
+"tris": 264,
+"parts": 4,
+"boxes": 4
+},
+"throwing_knife_belt": {
+"tris": 236,
+"parts": 2,
+"boxes": 3
+},
+"practice_sai": {
+"tris": 328,
+"parts": 3,
+"boxes": 5
+},
+"practice_hooks": {
+"tris": 408,
+"parts": 4,
+"boxes": 5
+},
+"hunter_spear": {
+"tris": 108,
+"parts": 3,
+"boxes": 3
+},
+"guardpost_glaive": {
+"tris": 120,
+"parts": 3,
+"boxes": 3
+},
+"night_watch_bardiche": {
+"tris": 236,
+"parts": 3,
+"boxes": 7
+},
+"practice_javelins": {
+"tris": 168,
+"parts": 3,
+"boxes": 3
+},
+"pond_lotus_staff": {
+"tris": 320,
+"parts": 4,
+"boxes": 9
+},
+"oiled_paper_parasol": {
+"tris": 326,
+"parts": 5,
+"boxes": 7
+},
+"woodsman_axe": {
+"tris": 236,
+"parts": 4,
+"boxes": 5
+},
+"iron_mace": {
+"tris": 310,
+"parts": 5,
+"boxes": 6
+},
+"chain_flail": {
+"tris": 498,
+"parts": 5,
+"boxes": 7
+},
+"brawler_wraps": {
+"tris": 872,
+"parts": 6,
+"boxes": 14
+},
+"punch_katars": {
+"tris": 448,
+"parts": 6,
+"boxes": 14
+},
+"riot_shield": {
+"tris": 496,
+"parts": 7,
+"boxes": 9
+},
+"training_buckler": {
+"tris": 544,
+"parts": 8,
+"boxes": 9
+},
+"linden_round": {
+"tris": 960,
+"parts": 9,
+"boxes": 14
+},
+"phalanx_set": {
+"tris": 472,
+"parts": 7,
+"boxes": 14
+},
+"steel_shuriken": {
+"tris": 232,
+"parts": 1,
+"boxes": 5
+},
+"bentwood_boomerang": {
+"tris": 272,
+"parts": 3,
+"boxes": 8
+},
+"hunting_bow": {
+"tris": 316,
+"parts": 6,
+"boxes": 10
+},
+"yew_longbow": {
+"tris": 368,
+"parts": 7,
+"boxes": 12
+},
+"club_recurve": {
+"tris": 492,
+"parts": 8,
+"boxes": 14
+},
+"pocket_crossbows": {
+"tris": 476,
+"parts": 7,
+"boxes": 8
+},
+"reed_blowgun": {
+"tris": 278,
+"parts": 3,
+"boxes": 3
+},
+"apprentice_wand": {
+"tris": 276,
+"parts": 3,
+"boxes": 4
+},
+"spark_wand": {
+"tris": 280,
+"parts": 5,
+"boxes": 6
+},
+"medic_scepter": {
+"tris": 416,
+"parts": 6,
+"boxes": 7
+},
+"willow_dew_wand": {
+"tris": 320,
+"parts": 5,
+"boxes": 11
+},
+"goose_quill": {
+"tris": 200,
+"parts": 3,
+"boxes": 3
+},
+"goose_feather_fan": {
+"tris": 534,
+"parts": 4,
+"boxes": 9
+},
+"cracked_crystal": {
+"tris": 86,
+"parts": 3,
+"boxes": 3
+},
+"quartz_prism": {
+"tris": 88,
+"parts": 3,
+"boxes": 4
+},
+"pebble_runestones": {
+"tris": 456,
+"parts": 2,
+"boxes": 4
+},
+"clay_tablet": {
+"tris": 140,
+"parts": 2,
+"boxes": 4
+},
+"field_lantern": {
+"tris": 272,
+"parts": 4,
+"boxes": 4
+},
+"tin_thurible": {
+"tris": 356,
+"parts": 4,
+"boxes": 4
+},
+"shrine_handbell": {
+"tris": 540,
+"parts": 5,
+"boxes": 6
+},
+"wooden_beads": {
+"tris": 396,
+"parts": 4,
+"boxes": 5
+},
+"mob_club": {
+"tris": 256,
+"parts": 3,
+"boxes": 7
+},
+"mob_greatclub": {
+"tris": 388,
+"parts": 4,
+"boxes": 11
+},
+"mob_hammer": {
+"tris": 440,
+"parts": 6,
+"boxes": 9
+},
+"mob_wrench": {
+"tris": 224,
+"parts": 4,
+"boxes": 4
+},
+"mob_axe": {
+"tris": 284,
+"parts": 4,
+"boxes": 5
+},
+"mob_greataxe": {
+"tris": 360,
+"parts": 5,
+"boxes": 8
+},
+"mob_cleaver": {
+"tris": 260,
+"parts": 4,
+"boxes": 4
+},
+"mob_pick": {
+"tris": 260,
+"parts": 4,
+"boxes": 6
+},
+"mob_spear": {
+"tris": 208,
+"parts": 4,
+"boxes": 6
+},
+"mob_javelin": {
+"tris": 180,
+"parts": 3,
+"boxes": 5
+},
+"mob_lance": {
+"tris": 244,
+"parts": 5,
+"boxes": 7
+},
+"mob_glaive": {
+"tris": 228,
+"parts": 4,
+"boxes": 7
+},
+"mob_trident": {
+"tris": 308,
+"parts": 4,
+"boxes": 4
+},
+"mob_sword": {
+"tris": 456,
+"parts": 5,
+"boxes": 7
+},
+"mob_scimitar": {
+"tris": 316,
+"parts": 4,
+"boxes": 9
+},
+"mob_dagger": {
+"tris": 368,
+"parts": 4,
+"boxes": 5
+},
+"mob_greatsword": {
+"tris": 556,
+"parts": 5,
+"boxes": 6
+},
+"mob_staff_orb": {
+"tris": 348,
+"parts": 3,
+"boxes": 5
+},
+"mob_staff_crystal": {
+"tris": 304,
+"parts": 4,
+"boxes": 7
+},
+"mob_staff_skull": {
+"tris": 516,
+"parts": 5,
+"boxes": 9
+},
+"mob_staff_crescent": {
+"tris": 480,
+"parts": 5,
+"boxes": 8
+},
+"mob_staff_leaf": {
+"tris": 322,
+"parts": 4,
+"boxes": 9
+},
+"mob_staff_lantern": {
+"tris": 358,
+"parts": 4,
+"boxes": 7
+},
+"mob_staff_bell": {
+"tris": 438,
+"parts": 5,
+"boxes": 9
+},
+"mob_bow": {
+"tris": 148,
+"parts": 3,
+"boxes": 8
+},
+"mob_longbow": {
+"tris": 188,
+"parts": 4,
+"boxes": 11
+},
+"mob_crossbow": {
+"tris": 272,
+"parts": 5,
+"boxes": 7
+},
+"mob_sling": {
+"tris": 172,
+"parts": 2,
+"boxes": 6
+},
+"mob_whip": {
+"tris": 134,
+"parts": 4,
+"boxes": 8
+},
+"mob_shield_round": {
+"tris": 408,
+"parts": 3,
+"boxes": 10
+},
+"mob_shield_kite": {
+"tris": 272,
+"parts": 4,
+"boxes": 12
+},
+"mob_shield_tower": {
+"tris": 308,
+"parts": 3,
+"boxes": 11
+},
+"mob_b_stalagmite": {
+"tris": 392,
+"parts": 3,
+"boxes": 9
+},
+"mob_b_iceclub": {
+"tris": 414,
+"parts": 4,
+"boxes": 9
+},
+"mob_b_pillar": {
+"tris": 722,
+"parts": 4,
+"boxes": 7
+},
+"mob_b_runehammer": {
+"tris": 580,
+"parts": 6,
+"boxes": 10
+},
+"mob_b_warcleaver": {
+"tris": 424,
+"parts": 6,
+"boxes": 13
+},
+"mob_b_pick": {
+"tris": 392,
+"parts": 6,
+"boxes": 9
+},
+"mob_b_crystalpick": {
+"tris": 292,
+"parts": 4,
+"boxes": 8
+},
+"mob_b_shovel": {
+"tris": 274,
+"parts": 4,
+"boxes": 7
+},
+"mob_b_chisel": {
+"tris": 264,
+"parts": 5,
+"boxes": 8
+},
+"mob_b_ladle": {
+"tris": 374,
+"parts": 5,
+"boxes": 8
+},
+"mob_b_trident": {
+"tris": 448,
+"parts": 6,
+"boxes": 10
+},
+"mob_b_conch": {
+"tris": 524,
+"parts": 5,
+"boxes": 12
+},
+"mob_b_flamestaff": {
+"tris": 380,
+"parts": 5,
+"boxes": 11
+},
+"mob_b_icesceptre": {
+"tris": 296,
+"parts": 4,
+"boxes": 4
+},
+"mob_b_crook": {
+"tris": 692,
+"parts": 3,
+"boxes": 10
+},
+"mob_b_cane": {
+"tris": 420,
+"parts": 3,
+"boxes": 7
+},
+"mob_b_anchor": {
+"tris": 632,
+"parts": 7,
+"boxes": 14
+},
+"mob_b_greatsword": {
+"tris": 544,
+"parts": 5,
+"boxes": 12
+},
+"mob_b_tome": {
+"tris": 720,
+"parts": 4,
+"boxes": 10
+},
+"mob_b_lantern": {
+"tris": 324,
+"parts": 2,
+"boxes": 4
+},
+"mob_b_scales": {
+"tris": 444,
+"parts": 3,
+"boxes": 9
+},
+"mob_b_shield": {
+"tris": 268,
+"parts": 4,
+"boxes": 13
+},
+"mob_b_door": {
+"tris": 360,
+"parts": 5,
+"boxes": 13
+},
+"mob_b_orb": {
+"tris": 584,
+"parts": 2,
+"boxes": 1
+},
+"mob_b_quill": {
+"tris": 102,
+"parts": 3,
+"boxes": 7
+},
+"mob_b_horn": {
+"tris": 192,
+"parts": 3,
+"boxes": 4
+},
+"mob_b_drum": {
+"tris": 364,
+"parts": 4,
+"boxes": 7
+},
+"mob_b_tray": {
+"tris": 372,
+"parts": 3,
+"boxes": 4
+},
+"mob_b_bell": {
+"tris": 440,
+"parts": 3,
+"boxes": 6
+}
+}

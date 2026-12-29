@@ -1,0 +1,37 @@
+{
+  "name": "Films",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Films": { "$path": "../src/client/Films" }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "Body": { "$path": "../tools/films/place/Body.server.luau" }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "$properties": { "GameSettingsAvatar": "R6" },
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "Start": { "$path": "../tools/films/place/Start.client.luau" }
+      }
+    },
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": { "ClockTime": 13.6, "Brightness": 2.5, "GlobalShadows": true, "Technology": "Future" }
+    },
+    "Workspace": {
+      "$className": "Workspace",
+      "Floor": {
+        "$className": "Part",
+        "$properties": { "Anchored": true, "Size": [512, 4, 512], "CFrame": [0, -2, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], "Color": [0.42, 0.44, 0.48], "Material": "Slate", "TopSurface": "Smooth" }
+      },
+      "Spawn": {
+        "$className": "SpawnLocation",
+        "$properties": { "Anchored": true, "Size": [12, 0.4, 12], "CFrame": [0, 0.2, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], "Color": [0.2, 0.3, 0.5], "Material": "SmoothPlastic", "TopSurface": "Smooth", "Duration": 0 }
+      }
+    }
+  }
+}
