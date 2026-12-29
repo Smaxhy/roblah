@@ -840,6 +840,7 @@ local FALL_OF: { [string]: string } = {
 	grave_knight = "stand", demon_knight = "stand", hollow_king = "stand", warlord = "stand", skeleton = "shatter",
 	elder_treant = "root", treant = "root", forest_elf_druid = "root", spore_shambler = "root",
 	measure_weigher = "numbers", measure_auditor = "pages",
+	measure_long = "shatter", measure_short = "shatter", measure_crown = "stand", measure_gatewright = "topple",
 }
 do
 	local measure = client("MeasureScenes")

@@ -145,10 +145,34 @@ function Prize.install(L: any): any
 		table.insert(life.stash, gear)
 		return def.name
 	end
+	-- a floor of The Climb: it is theirs, and how long it took if that is their best. (No piece of its own)
+	function P.floor(inst: any, def: any)
+		local secs = math.floor(os.clock() - (inst.boss and inst.boss.startedAt or os.clock()))
+		for player, st in inst.players or {} do
+			local session = S.sessions[player]
+			local life = session and L.lifeOf(session)
+			if life and life.flags and st ~= "fled" and Arc.climb.crowned(life) then
+				local key = "tc_best_" .. def.floor
+				local best = tonumber(life.flags[key])
+				if Arc.climb.won(life) >= def.floor - 1 then
+					life.flags["tc_floor_" .. def.floor] = true
+				end
+				if secs > 0 and (not best or secs < best) then
+					life.flags[key] = secs
+				end
+				pcall(function()
+					L.event:FireClient(player, { fx = "story", who = "", tone = "good", line = string.format("Floor %d in %d:%02d.%s", def.floor, secs // 60, secs % 60, if best and secs < best then " Your best yet." else "") })
+				end)
+			end
+		end
+	end
 	function P.gateEnd(inst: any, outcome: string)
 		local def = inst.storyDef
 		if not def or not def.measure or outcome ~= "won" then
 			return
+		end
+		if def.act == 4 then
+			return P.floor(inst, def)
 		end
 		for player, st in inst.players or {} do
 			local session = S.sessions[player]

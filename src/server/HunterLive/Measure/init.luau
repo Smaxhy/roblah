@@ -9,6 +9,8 @@
 		Auditor   the boss of act 2                 LedgerHall   its place ("ledgerhall")
 		Kings     act 3: its halls, and the Monarch that walks with you, against you or for itself
 		Plumb     the boss of act 3                 KingsWorld   the four worlds ("kw_corrow" ...)
+		Kit       what act 4's three share: Twins (Long and Short), Crown (the Empty Crown), Gatewright
+		Rules     what a risen boss has on top      StairHall    act 4's place ("stairhall")
 
 		local M = Measure.install(H)     H: ClassTrial's helpers { say, hpOf, npcs, playersAt, send, H, L, Arc }
 		M.begin(inst, life)              the Gate is built: whose it is, and what their morning's choice is worth
@@ -26,6 +28,13 @@ function Measure.install(X: any): any
 		weigher = require(script:WaitForChild("Weigher")).install(X),
 		auditor = require(script:WaitForChild("Auditor")).install(X),
 	}
+	-- (act 4, The Climb: its three, made of the same Kit; and the Measure's rules on top of a risen one)
+	local Kit = require(script:WaitForChild("Kit"))
+	for id, file in { twins = "Twins", crown = "Crown", gatewright = "Gatewright" } do
+		own[id] = require(script:WaitForChild(file)).install(X, Kit)
+	end
+	local rules = require(script:WaitForChild("Rules")).install(X, Kit)
+	M.own, M.rules = own, rules
 	M.halls = require(script:WaitForChild("Halls")).install(X)
 	M.weigher, M.auditor = own.weigher, own.auditor
 	-- (act 3: the Monarch and its world, Kings; its boss, Plumb)
@@ -121,9 +130,11 @@ function Measure.install(X: any): any
 	end
 	function M.boss(inst: any, room: any, boss: any)
 		own[boss.own].boss(inst, room, boss)
+		rules.boss(inst, room, boss)
 	end
 	function M.step(inst: any, room: any, boss: any, now: number)
 		own[boss.own].step(inst, room, boss, now)
+		rules.step(inst, room, boss, now)
 	end
 	function M.line(inst: any): string?
 		local boss = inst.boss
@@ -140,6 +151,7 @@ function Measure.install(X: any): any
 		end
 		if M.owns(boss) then
 			own[boss.own].free(inst, boss)
+			rules.free(boss)
 		end
 	end
 	return M
