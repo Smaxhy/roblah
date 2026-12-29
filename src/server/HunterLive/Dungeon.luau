@@ -791,6 +791,9 @@ function Dungeon.install(L: any)
 		if inst.storyDef and not inst.done and inst.state ~= "cleared" then
 			objective = D.classTrial.objective(inst, room) or objective
 		end
+		if inst.state == "boss" and not inst.done and D.rules then
+			objective = D.rules.objective(inst) or objective -- (what this boss asks of you now: BossRules)
+		end
 		local w = player and L.walking[player]
 		local out = {
 			id = inst.id,
@@ -1918,6 +1921,7 @@ function Dungeon.install(L: any)
 		end
 		if room.kind == "boss" and room.bossId then
 			spawnBoss(inst, room)
+			D.rules.begin(inst, room) -- (what it has that no other boss does: BossRules)
 			if inst.storyDef then
 				D.classTrial.boss(inst)
 			end
@@ -2088,7 +2092,7 @@ function Dungeon.install(L: any)
 		local id = teleId
 		inst.teles = inst.teles or {}
 		inst.teles[id] = { shape = shape, at = at, opts = opts }
-		local msg = { id = id, shape = shape, at = { at.X, at.Y, at.Z }, time = after, source = opts.source or "boss", radius = opts.radius, length = opts.length, width = opts.width, angle = opts.angle, inner = opts.inner }
+		local msg = { id = id, shape = shape, at = { at.X, at.Y, at.Z }, time = after, source = opts.source or "boss", radius = opts.radius, length = opts.length, width = opts.width, angle = opts.angle, inner = opts.inner, motion = opts.motion }
 		if opts.dir then
 			msg.dir = { opts.dir.X, opts.dir.Y, opts.dir.Z }
 		end
@@ -2541,6 +2545,7 @@ function Dungeon.install(L: any)
 		-- a walked raid's boss has more of them the higher the rank (BOSS_MOVES). A mid-boss knows
 		-- the plain ones.
 		local pool = { "slam", "charge", "sweep", "cross" }
+		local full = inst.raid or D.rules.big(inst) -- (a crown's boss, and an SS+ or SSS+ trial's, hold nothing back either)
 		if boss.mid then
 			pool = { "slam", "charge", "sweep" }
 			if phase >= 2 then
@@ -2554,19 +2559,19 @@ function Dungeon.install(L: any)
 				table.insert(pool, "ring")
 				table.insert(pool, "stones")
 				table.insert(pool, "summon")
-				if inst.raid and rank >= 4 then
+				if full and rank >= 4 then
 					table.insert(pool, "chase")
 				end
 			end
 			if phase >= 3 then
 				table.insert(pool, "light")
 				table.insert(pool, "spin")
-				if inst.raid and rank >= 5 then
+				if full and rank >= 5 then
 					table.insert(pool, "nova")
 					table.insert(pool, "lattice")
 				end
 			end
-			if phase >= 4 and inst.raid and rank >= 6 then
+			if phase >= (if inst.raid then 4 else 3) and full and rank >= 6 then
 				table.insert(pool, "meteor")
 			end
 			-- (a room with pillars: a blow across the whole room that only cover stops)
@@ -2634,6 +2639,8 @@ function Dungeon.install(L: any)
 		elseif D.cunningOf(inst) and not boss.mid and phase >= D.Cunning.PHASE and now >= (boss.killAt or 0) then
 			D.killingString(inst, boss, target, now)
 			return
+		else
+			pick = D.rules.pick(inst, pick)
 		end
 		boss.lastMove = pick
 		boss.moves = boss.moves or {}
@@ -2651,7 +2658,9 @@ function Dungeon.install(L: any)
 		if ease then
 			wait *= ease.warn
 		end
+		wait = D.rules.warn(inst, wait, pick)
 		local big = false
+		local ownFor = nil -- (its own attack: how long it goes on)
 		local function perp(v: Vector3): Vector3
 			return Vector3.new(-v.Z, 0, v.X)
 		end
@@ -2690,6 +2699,9 @@ function Dungeon.install(L: any)
                 opts.score=score
                 telegraph(inst,shape,at,opts,delay,base*.93,m)
             end)
+        elseif pick == "own" then
+            ownFor = D.rules.perform(inst, target)
+            big = true
         elseif pick=="redial" then
             -- The exchange calls your old position. The second ring closes
             -- everywhere outside the recording. Get back inside after the hit.
@@ -2874,10 +2886,11 @@ function Dungeon.install(L: any)
 		-- (on all but Extreme for longer, and it stands still for it)
 		local open = if ease then ease.open else 2
 		if big then
-			task.delay(wait * 1.4, function()
+			task.delay(ownFor or wait * 1.4, function()
 				D.openBoss(inst, boss, open)
 			end)
 		end
+		D.rules.after(inst, ownFor or wait)
 		if ease then -- (one thing at a time: while a mark falls, its own arm stays down)
 			m.cool = math.max(m.cool or 0, now + wait + 0.3)
 		end
@@ -2896,7 +2909,11 @@ function Dungeon.install(L: any)
 			gap *= ENRAGE.gap
 		end
 		if ease then
-			gap = math.max(gap * ease.pace, if big then wait * 1.4 + open + 0.3 else 0)
+			gap = math.max(gap * ease.pace, if big then (ownFor or wait * 1.4) + open + 0.3 else 0)
+		end
+		if ownFor then
+			gap = math.max(gap, ownFor + 0.9)
+			m.busyUntil = math.max(m.busyUntil or 0, now + ownFor) -- (its arm rests while the marks fall)
 		end
 		if pick=="overture" then gap=math.max(gap,wait+1.95) end
         if pick=="redial" or pick=="undertow" then gap=math.max(gap,4.1) end
@@ -6608,6 +6625,7 @@ function Dungeon.install(L: any)
 		if boss and boss.room == room.index then
 			local m = boss.m
 			local bossHp = hpOf(m)
+			D.rules.step(inst, room, now, dt)
 			if bossHp > 0 and not room.holdUntil then
 				-- its phases: harder as it is hurt (where they come: the boss's own, or evenly
 				-- spread when its rank gives it more than it names)
@@ -6630,7 +6648,7 @@ function Dungeon.install(L: any)
 					m.raidTake = RAID_BOSS.take[math.clamp(math.floor(n), 1, #RAID_BOSS.take)]
 				end
 				-- (a fair warning before the clock runs out)
-				if not boss.mid and not boss.enraged and not boss.warned and inst.raid and boss.startedAt and now - boss.startedAt >= ENRAGE_AFTER[inst.rank] - 15 then
+				if not boss.mid and not boss.enraged and not boss.warned and (inst.raid or D.rules.big(inst)) and boss.startedAt and now - boss.startedAt >= ENRAGE_AFTER[inst.rank] - 15 then
 					boss.warned = true
 					fxTo(inst, "story", { who = "", line = boss.name .. " is getting angry. Bring it down in the next 15 seconds!", tone = "danger" })
 				end
@@ -6643,7 +6661,7 @@ function Dungeon.install(L: any)
 					end
 				end
 				-- ENRAGE: too long a fight, or nearly down
-				if not boss.mid and not boss.enraged and inst.raid and ((boss.startedAt and now - boss.startedAt >= ENRAGE_AFTER[inst.rank]) or ratio <= ENRAGE.at) then
+				if not boss.mid and not boss.enraged and (inst.raid or D.rules.big(inst)) and ((boss.startedAt and now - boss.startedAt >= ENRAGE_AFTER[inst.rank]) or ratio <= ENRAGE.at) then
 					boss.enraged = true
 					boss.title = "ENRAGED · " .. tostring(boss.title or "")
 					m.def.dmg *= if m.ease then m.ease.rage else ENRAGE.dmg
@@ -6668,6 +6686,8 @@ function Dungeon.install(L: any)
 						end
 						pcall(D.callAdds, inst, room, boss, math.floor(((PHASE_ADDS[inst.rank] or 2) + math.max(0, want - 2)) * (if m.ease then m.ease.adds else 1) + 0.5))
 						boss.signature = if inst.rank >= 6 then (if want >= boss.phases then "meteor" else "lattice") elseif inst.rank >= 5 then "lattice" elseif inst.rank >= 4 then "nova" elseif inst.rank >= 3 then "spin" else "ring"
+					elseif D.rules.big(inst) then
+						boss.signature = if inst.rank >= 6 and want >= boss.phases then "meteor" elseif want >= 3 then "lattice" else "nova"
 					end
 					local line = (inst.storyDef and D.classTrial.phaseLine(inst, want)) or (named[want - 1] and named[want - 1].line)
 					if not line and inst.raid and not boss.mid and want >= 3 then
@@ -8558,6 +8578,14 @@ function Dungeon.install(L: any)
 	-- (a class's own trial: what its halls ask, its keeper's guards, the crown)
 	D.classTrial = require(script.Parent:WaitForChild("ClassTrial")).install({
 		L = L, sessions = S.sessions, fxTo = fxTo, tell = tell, standing = standing, spawnInto = spawnInto, hpOf = hpOf, guardHit = guardHit, removeMonster = Npcs.removeMonster, npcs = Npcs, Monsters = Monsters,
+	})
+	-- (what makes a boss at S and above hard: it learns, a thing of its own, an attack of its own, a last tenth)
+	D.rules = require(script.Parent:WaitForChild("BossRules")).install({
+		L = L, classTrial = D.classTrial, ASK = require(script.Parent:WaitForChild("ClassTrial")).ASK, fxTo = fxTo, tell = tell, standing = standing, spawnInto = spawnInto, hpOf = hpOf, guardHit = guardHit,
+		telegraph = telegraph, v3t = v3t, openBoss = D.openBoss, cunningOf = D.cunningOf, Cunning = D.Cunning,
+		difficulties = function(): any
+			return S.pack and S.pack.difficulties or sim.pack.difficulties
+		end,
 	})
 	D.instances = instances
 	G.pass = require(script.Parent:WaitForChild("GatePass")).install({

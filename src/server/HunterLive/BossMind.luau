@@ -99,8 +99,15 @@ local FAMILY = {
 	elementals = "caster", demons = "caster", dark_elves = "caster", ice_elves = "caster", naga = "caster",
 	goblins = "tactician", kobolds = "tactician", orcs = "tactician", high_orcs = "tactician", dwarves = "tactician",
 	forest_elves = "tactician", lizardfolk = "tactician", gremlins = "tactician", aquatic = "caster",
+	-- (these had no line here, so a lich, a wraith and a hollow king all fought like a giant)
+	undead = "caster", totems = "caster", orreries = "caster", driftjellies = "caster", anglers = "caster", glassborn = "caster", glimmersnails = "caster",
+	rollbacks = "brute", gourdlings = "brute", cinderfolk = "brute", hermits = "brute", gloomhorns = "beast", woolhorns = "beast",
+	skyrays = "flier", foldwings = "flier", rimemoths = "flier", wasps = "swarm", masques = "tactician", marionettes = "tactician",
 }
 BossMind.FAMILY = FAMILY
+-- (a body that fights another way than the rest of its family: the dead who carry a blade, or have wings)
+local KIND = { grave_knight = "brute", bone_drake = "flier", hollow_king = "tactician" }
+BossMind.KIND = KIND
 
 -- the numbers
 BossMind.TUNE = {
@@ -116,13 +123,13 @@ local T = BossMind.TUNE
 
 local RANGED = { mage = true, ranger = true, healer = true }
 
-function BossMind.styleOf(family: string?): any
-	return BossMind.STYLE[FAMILY[tostring(family or "")] or "brute"]
+function BossMind.styleOf(family: string?, kind: string?): any
+	return BossMind.STYLE[KIND[tostring(kind or "")] or FAMILY[tostring(family or "")] or "brute"]
 end
 
 function BossMind.new(boss: any?, family: string?, rank: number?): any
 	return {
-		style = BossMind.styleOf(family),
+		style = BossMind.styleOf(family, type(boss) == "table" and boss.kind or nil),
 		rank = rank or 1,
 		threat = {}, -- [key] = { v, at }
 		healed = {}, -- [key] = time of the last heal/shield they cast
