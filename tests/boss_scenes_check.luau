@@ -872,13 +872,18 @@ if not next(only) or only.numbers then
 		end
 		return k
 	end
+	-- (what the falls before this one left standing is over after six seconds of the game's own frames: MeasureLook.step)
+	for _ = 1, 70 do
+		env.load("MeasureLook").step(0.1)
+	end
+	check(#signs() == 0, "what an earlier fall of the arc left standing is gone after seven seconds", #signs())
 	local function standing(name: string, over: any, want: { string }?, many: number?, prepare: any?)
 		setUp("measure_end")
 		if prepare then
 			prepare()
 		end
 		local ok, why = Cine.play(data(over))
-		if not check(ok and #signs() == 0, name .. ": it plays, and nothing stands there yet", why or #signs()) then
+		if not check(ok and #signs() == 0, name .. ": it plays, and nothing stands there yet", string.format("%s, %d there", tostring(why), #signs())) then
 			return
 		end
 		local seen: any, t = {}, 0
