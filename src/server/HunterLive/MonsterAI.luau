@@ -716,7 +716,7 @@ START.jump = function(m, sp, tgt, ctx)
 		ctx.move(m, aim)
 		if sp.flier then
 			-- (a dive: it drops out of its hover onto you, and climbs back after)
-			m.hum.HipHeight = math.max(0.5, m.baseHip * 0.25)
+			m.hum.HipHeight = math.min(m.baseHip, math.max(0.5, m.baseHip * 0.25)) -- (one that hardly hovers doesn't rise to dive)
 		else
 			pcall(function()
 				local horiz = flat(aim - here)

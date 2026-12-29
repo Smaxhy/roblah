@@ -291,7 +291,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			c.say("crack", { at = me, radius = r * 0.55, time = 0.22 })
 			c.after(0.22, function()
 				local list = H.monstersIn(me, r * 0.55)
-				c.all(list, 0.22, me)
+				c.all(list, 0.12, me) -- (bodies are hit as wide as they are: the ones it carried off are often still in reach)
 				flung(list, me)
 				c.say("break", { at = me, radius = r * 0.55, targets = T.spotsOf(list) })
 			end)
@@ -314,7 +314,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			if not over and n > 0 then
 				local m = T.nearest(me, r)
 				local mp = m and H.monsterPos(m)
-				slide(if mp then flat(mp - me) else T.facing(c), 0.6 * n / ab.count)
+				slide(if mp then flat(mp - me) else T.facing(c), 0.5 * n / ab.count)
 				n = 0
 			end
 			c.after(0.3, breaks)

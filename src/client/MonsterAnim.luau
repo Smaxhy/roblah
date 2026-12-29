@@ -633,6 +633,7 @@ local function readState(r: any, t: number)
 	end
 	r.burrowed = m:GetAttribute("Burrowed") == true
 	r.airborne = m:GetAttribute("Airborne") == true
+	r.sunk = tonumber(m:GetAttribute("Sunk")) or 0 -- (so many studs deep in the floor: a pit, a weight on it, on its knees)
 	r.disguised = m:GetAttribute("Disguised") == true
 	r.aloft = m:GetAttribute("Aloft") == true -- (a launcher threw it up: Hunter/ComboStrings)
 	r.shielding = m:GetAttribute("Guarding") == true or m:GetAttribute("Hardened") == true
@@ -1474,6 +1475,14 @@ local function animate(r: any, dt: number, t: number)
 		r.burrowK = math.max(0, (r.burrowK or 0) - dt * 3)
 	end
 	sink = r.burrowK * (r.hip + r.root.Size.Y + 0.6 * s) -- (over its head)
+	if r.sunk ~= 0 or r.sunkNow then
+		-- (down fast, up again a little slower; never deeper than its neck)
+		local want = math.min(r.sunk, r.hip + r.root.Size.Y * 0.8)
+		local now = r.sunkNow or 0
+		now += math.clamp(want - now, -7 * dt, 12 * dt)
+		r.sunkNow = if want <= 0 and now <= 0.01 then nil else now
+		sink += now
+	end
 	if r.deathT then
 		sendOff(r, t)
 		local sent = r.sentAt and t - r.sentAt

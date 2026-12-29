@@ -494,19 +494,14 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 
 	-- ══ pitfall: the floor under them ════════════════════════════════════════
 	-- a small foe stands so many studs deep in the floor (0: on it again). It goes on standing: it is its legs
-	-- that are gone, not the floor (m.baseHip: MonsterAI's dive does the same)
+	-- that are gone, not the floor. Its hit area is the whole body and stays where it is (that is also why it can't be
+	-- the HipHeight: there is next to none under a body measured to its feet), client/MonsterAnim lets the look down
 	local function sink(m: any, depth: number)
 		if not small(m) then
 			return
 		end
 		pcall(function()
-			local whole = m.wholeHip or m.hum.HipHeight
-			if depth <= 0 then
-				m.hum.HipHeight, m.wholeHip = whole, nil
-			else
-				m.wholeHip = whole
-				m.hum.HipHeight = math.max(math.min(whole, 0.2), whole - depth)
-			end
+			m.model:SetAttribute("Sunk", if depth <= 0 then nil else math.floor(depth * 20 + 0.5) / 20)
 		end)
 	end
 	M.sink = sink
@@ -830,7 +825,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 				return n < 3 or os.clock() - last < 0.7
 			end, function()
 				for _, o in H.monstersIn(at, ab.radius + 4) do
-					if o.wholeHip then
+					if o.model and o.model:GetAttribute("Sunk") then
 						sink(o, 0)
 					end
 				end

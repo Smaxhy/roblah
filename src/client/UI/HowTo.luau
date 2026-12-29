@@ -42,6 +42,23 @@ local function pressed(row: any, order: number, text: string, action: string)
 	plate(row, order, if k then text .. "  [" .. k .. "]" else text)
 end
 
+-- a monster in the picture, right in front of you
+local function foeIn(art: Instance, kind: string)
+	local vf = art:FindFirstChild("SceneArt", true)
+	local world = vf and vf:FindFirstChildOfClass("WorldModel")
+	if not world then
+		return
+	end
+	local Monsters = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Monsters")) :: any
+	local m = Monsters.build(kind)
+	local box, size = m:GetBoundingBox()
+	local floor = tonumber(vf:GetAttribute("FloorY")) or 0
+	local up = m:GetPivot().Position.Y - (box.Position.Y - size.Y / 2)
+	m:PivotTo(CFrame.lookAt(Vector3.new(3.1, floor + up, 1.2), Vector3.new(-2.4, floor + up, 3.4)))
+	m.Name = "Foe"
+	m.Parent = world
+end
+
 local HowTo = {}
 HowTo.CARDS = {
 	{ icon = "tab.you", scene = "home", title = "Live your life", text = "+1 YEAR moves you on a year. Things happen, and you choose what to do about them.", show = function(row)
@@ -70,7 +87,7 @@ HowTo.CARDS = {
 			Kit.raise(b, 7)
 		end
 	end },
-	{ icon = "act.shield", scene = "gate_cave", title = "Fight in strings", text = "Mix light and heavy hits. Skills cost MP. Dodge out of the red marks on the floor.", show = function(row)
+	{ icon = "act.shield", scene = "gate_cave", foe = "goblin", title = "Fight in strings", text = "Mix light and heavy hits. Skills cost MP. Dodge out of the red marks on the floor.", show = function(row)
 		local touch = keyOf("dodge") == nil
 		plate(row, 1, if touch then "ATTACK" else "LEFT CLICK")
 		plate(row, 2, if touch then "HEAVY" else "RIGHT CLICK", { ink = C.accentHi })
@@ -154,6 +171,9 @@ function HowTo.open(ctx: any, layer: Instance): any
 			drawn = pcall(function()
 				require(script.Parent.Parent:WaitForChild("SceneArt") :: any).draw(art, card.scene, 7, {})
 			end)
+		end
+		if drawn and card.foe then
+			pcall(foeIn, art, card.foe)
 		end
 		if not drawn then
 			local icon = Emblem.make(card.icon, 72, C.accentHi)

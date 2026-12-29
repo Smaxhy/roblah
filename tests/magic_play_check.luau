@@ -264,7 +264,7 @@ local function play(s: any): any
 			local pp = m.model and m.model.PrimaryPart
 			if pp then
 				own[j] = pp.Position
-				out.up[j] = own[j].Y - stood[j] + (m.hum.HipHeight or 0) - hips[j]
+				out.up[j] = own[j].Y - stood[j] + (m.hum.HipHeight or 0) - hips[j] - (tonumber(m.model:GetAttribute("Sunk")) or 0)
 				out.top[j] = math.max(out.top[j] or 0, out.up[j])
 				out.low[j] = math.min(out.low[j] or 0, out.up[j])
 			end
