@@ -277,6 +277,8 @@ local lastSide = 1
 -- (what is written across the screen just now: { x, y, w, h } from the middle of the picture, y up. A number
 -- finds its place beside it. client/UI/CombatHud titles)
 CombatWorld.titles = nil :: (() -> { any })?
+-- (the rows a number tries, in its own heights: over the blow first, then under it)
+local ROWS = { 0, 1, 2, 3, -1, -2, -3, 4, -4, 5, -5, -6 }
 -- `middle`: words, which stand over the blow and only climb
 local function place(n: any, at: Vector3, middle: boolean?)
 	local x, y, k = onScreen(at)
@@ -288,15 +290,22 @@ local function place(n: any, at: Vector3, middle: boolean?)
 	local okT, titles = pcall(CombatWorld.titles or function()
 		return nil
 	end)
+	-- (the top of the picture: a big boss is struck high up, and its numbers went over the edge)
+	local edge = 360
+	pcall(function()
+		edge = math.max(100, game:GetService("Workspace").CurrentCamera.ViewportSize.Y / 2) - 6
+	end)
 	local best, least = nil, math.huge
-	for i = 0, 13 do
-		local row = if middle then i else i // 2
+	for i = 0, #ROWS * (if middle then 1 else 2) - 1 do
+		local row = ROWS[(if middle then i else i // 2) + 1]
 		local side = if middle then 0 else (if i % 2 == 0 then -lastSide else lastSide)
 		n.drift, n.lift = side * (n.w / 2 + 12) / k, row * n.h * 0.9 / k + (if middle then 0 else -0.6)
 		n.vx = (if side == 0 then 0 else side) * math.abs(n.vx)
-		local over = row * 0.01 -- (as near the blow as there's room)
+		local over = math.abs(row) * 0.01 -- (as near the blow as there's room)
+		local _, high = way(n, 0.35)
+		over += math.max(0, y + high * k + n.h / 2 - edge) * n.w
 		for _, o in others do
-			for _, t in { 0.08, 0.3 } do
+			for _, t in { 0.05, 0.25, 0.5 } do
 				if o.n.age + t < o.n.life then
 					local ax, ay = way(n, t)
 					local bx, by = way(o.n, o.n.age + t)
@@ -309,11 +318,13 @@ local function place(n: any, at: Vector3, middle: boolean?)
 			end
 		end
 		for _, t in (if okT and type(titles) == "table" then titles else {}) do
-			local ax, ay = way(n, 0.3)
-			local w = (n.w + t.w) / 2 - math.abs(x + ax * k - t.x)
-			local h = (n.h + t.h) / 2 - math.abs(y + ay * k - t.y)
-			if w > 0 and h > 0 then
-				over += w * h
+			for _, after in { 0.1, 0.35, 0.6 } do -- (and it rises: not into them either)
+				local ax, ay = way(n, after)
+				local w = (n.w + t.w) / 2 - math.abs(x + ax * k - t.x)
+				local h = (n.h + t.h) / 2 - math.abs(y + ay * k - t.y)
+				if w > 0 and h > 0 then
+					over += w * h
+				end
 			end
 		end
 		if over < least then

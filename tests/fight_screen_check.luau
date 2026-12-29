@@ -215,6 +215,28 @@ local function body()
 			end
 		end
 		check(over == 0, "and no number stands on it", over)
+		-- (a big boss is struck high up, right under its bar: the numbers go down its body, not off the picture)
+		World.clear()
+		local half = cam.ViewportSize.Y / 2
+		World.titles = function()
+			return { { x = 0, y = half - 40, w = 460, h = 60 } }
+		end
+		local out = 0
+		for i = 1, 6 do
+			World.damage({ at = V3(0, 3 + (half - 90) / k, 0), amount = 12000 + i * 90, crit = i % 2 == 0, mine = true })
+			for _ = 1, 6 do
+				World.step(1 / 30)
+			end
+			for _, a in root:GetChildren() do
+				local g = a:FindFirstChildOfClass("BillboardGui")
+				local l = g and g:FindFirstChildOfClass("TextLabel")
+				if g and g.Enabled and l and l.TextTransparency < 0.5 then
+					local y = (a.Position.Y - 3 + g.StudsOffset.Y) * k
+					out += if y + 8 > half - 70 and math.abs((a.Position.X + g.StudsOffset.X) * k) < 200 or y > half - 6 then 1 else 0
+				end
+			end
+		end
+		check(out == 0, "nor on a big boss's bar, nor over the picture's edge", out)
 		World.titles = nil
 		World.clear()
 		sg:Destroy()
