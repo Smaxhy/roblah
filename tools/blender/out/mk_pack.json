@@ -2358,10 +2358,16 @@
 "joints": 10
 },
 "measure_weigher": {
-"tris": 7485,
+"tris": 7455,
 "meshes": 30,
 "blocks": 35,
 "joints": 13
+},
+"measure_auditor": {
+"tris": 5459,
+"meshes": 33,
+"blocks": 30,
+"joints": 12
 },
 "bat_matriarch": {
 "tris": 3753,

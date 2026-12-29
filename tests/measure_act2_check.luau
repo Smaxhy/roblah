@@ -156,10 +156,8 @@ Rig.run("measure_act2_check", { maxSeconds = 60000, hunters = { { "Kai", 711, 6,
 	local function clerkSaid(n1: number): boolean
 		for k = n1 + 1, #t.h.pushes do
 			local p = t.h.pushes[k].payload
-			for _, x in if type(p) == "table" then p else {} do
-				if type(x) == "string" and string.find(x, "The Clerk has") then
-					return true
-				end
+			if type(p) == "table" and type(p.denied) == "table" and string.find(tostring(p.denied.text), "The Clerk has") then
+				return true
 			end
 		end
 		return false
@@ -330,7 +328,9 @@ Rig.run("measure_act2_check", { maxSeconds = 60000, hunters = { { "Kai", 711, 6,
 			if p.shape == "line" and p.source == "hazard" then
 				-- (one line of it is sent as what is left of its gap, and then what is right of it)
 				local z = math.floor(p.at[3] + 0.5)
-				if z ~= last then
+				-- (and the next page starts on the row the last one ended on)
+				local was = rows[#rows]
+				if z ~= last or p.at[1] <= was[#was][1] then
 					table.insert(rows, {})
 					last = z
 				end

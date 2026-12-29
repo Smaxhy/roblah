@@ -270,7 +270,7 @@ function LedgerLook.install(Look: any): any
 			t.Name = if i == 0 then "Head" else "Line" .. i
 			t.BackgroundTransparency = 1
 			t.Font = if i == 0 then Enum.Font.GothamBlack else Enum.Font.GothamBold
-			t.TextSize = if i == 0 then 15 else 18
+			t.TextSize = if i == 0 then 15 else 18 -- art: written in the air over its page
 			t.TextColor3 = if i == 0 then GOLD else CHALK
 			t.TextStrokeTransparency, t.TextStrokeColor3 = 0.35, INK
 			t.Size, t.Position = UDim2.new(1, 0, 0, 22), UDim2.fromOffset(0, i * 24)
@@ -329,7 +329,7 @@ function LedgerLook.install(Look: any): any
 			p.lines[1].Text = "It reads: " .. reads
 			p.lines[2].Text = if wait_ then "SO WAIT" else "SO STRIKE!"
 			p.lines[1].TextTransparency, p.lines[2].TextTransparency = 0, 0
-			p.lines[2].TextSize = 30 + 6 * clamp(1 - s.readT * 4, 0, 1)
+			p.lines[2].TextSize = 30 + 6 * clamp(1 - s.readT * 4, 0, 1) -- art: the word it calls, landing
 			p.lines[2].TextColor3 = if wait_ then WASH else GOLD
 			p.lines[1].TextColor3 = CHALK
 			p.lines[3].Text, p.lines[4].Text = "", ""
@@ -339,7 +339,7 @@ function LedgerLook.install(Look: any): any
 		local n = 0
 		for i = 1, 4 do
 			local q, t = p.list[i], p.lines[i]
-			t.TextSize = 18
+			t.TextSize = 18 -- art: written in the air over its page
 			if q then
 				q.left -= dt
 				if q.left > 0 then
