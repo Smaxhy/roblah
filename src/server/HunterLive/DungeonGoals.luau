@@ -552,7 +552,7 @@ function Goals.install(X: any): any
 				hum.MaxHealth = 1e9
 				hum.Health = 1e9
 				task.pup = { model = model, hum = hum }
-				label(model.PrimaryPart, "Friendly", rgb(150, 240, 170), 4)
+				task.pup.tag = label(model.PrimaryPart, "Friendly", rgb(150, 240, 170), 4)
 			end)
 			if room.task.k == 1 then
 				X.say(inst, "It's tame. It wants you to follow it.", "party")
@@ -577,6 +577,10 @@ function Goals.install(X: any): any
 			local root = pup and pup.model.PrimaryPart
 			if root and now >= (task.nextMove or 0) then
 				task.nextMove = now + 0.4
+				if pup.tag then
+					-- (beside the mound only the mound speaks: the two lay on each other)
+					pup.tag.Text = if flat(root.Position, to) < 16 then "" else "Friendly"
+				end
 				pup.hum:MoveTo(if flat(root.Position, to) > 5 then to + V3(3, 0, 0) else root.Position)
 				if root.Position.Y < room.layout.floorY - 6 then
 					pup.model:PivotTo(CFrame.new(to + V3(3, 3, 0)))

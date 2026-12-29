@@ -149,6 +149,7 @@ function Moves.install(L: any): any
 	local P: any, H: any = nil, nil
 	local serial = 0
 	local now_: any = nil -- whose move this is, while it runs
+	local run: () -> () -- (sets the clock going: below)
 	local lands: { [string]: number } = {} -- [move] = what it deals in all against what one foe takes of it
 	local FoeBody: any = nil
 	pcall(function()
@@ -279,6 +280,9 @@ function Moves.install(L: any): any
 			now_ = key
 			local ok, out = pcall(fn, ...)
 			now_ = was
+			if P then
+				run() -- (a second half that begins when all else is over has nobody else to set the clock going)
+			end
 			if not ok then
 				warn("[AllyMoves] " .. tostring(out))
 				return nil
@@ -417,7 +421,7 @@ function Moves.install(L: any): any
 		P.step(os.clock())
 		task.delay(0.05, tick)
 	end
-	local function run()
+	function run()
 		if not ticking and P.running() > 0 then
 			ticking = true
 			task.delay(0.05, tick)

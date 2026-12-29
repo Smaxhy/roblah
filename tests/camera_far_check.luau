@@ -86,6 +86,55 @@ for _, at in { V(0, 0, 0), V(6900, -1010, 5882), V(-7400, -1010, 9200) } do
 	check(low > 4, "and the camera never comes down to the floor", string.format("%.1f studs above it", low))
 	PlayerCamera.setActive(false)
 end
+
+-- ── what stops it: a wall, and never a body ──
+do
+	print("== walls and bodies")
+	local I = roblox.Instance.new
+	local boss, box, limb = I("Model"), I("Part"), I("Part")
+	I("Humanoid").Parent = boss
+	box.Name, box.Transparency, box.Parent = "HumanoidRootPart", 1, boss
+	local arm = I("Model")
+	arm.Parent, limb.Parent = boss, arm
+	local glass, wall = I("Part"), I("Part")
+	glass.Transparency, glass.Parent, wall.Parent = 0.6, I("Folder"), I("Folder")
+	-- (the ray meets them in this order)
+	local world = { { box, 2 }, { limb, 4 }, { glass, 7 }, { wall, 12 } }
+	local rays = 0
+	PlayerCamera.start({ clock = h.now, cast = false })
+	local plain = PlayerCamera.ray
+	PlayerCamera.ray = function(from, dir, ignore)
+		rays += 1
+		for _, w in world do
+			local out = false
+			for _, no in ignore do
+				local n = h.unwrap(no)
+				out = out or n == w[1] or w[1]:IsDescendantOf(n)
+			end
+			if not out and w[2] <= dir.Magnitude then
+				return { Instance = w[1], Position = from + dir.Unit * w[2] }
+			end
+		end
+		return nil
+	end
+	local from, back = V(0, 5, 0), V(0, 0, 17)
+	check(PlayerCamera.cast(from, back, {}, true) == 12, "beside a boss the camera stands at the wall behind it, not at the back of your head", PlayerCamera.cast(from, back, {}, true))
+	check(PlayerCamera.cast(from, back, {}) == 7, "a room is measured to its glass too", PlayerCamera.cast(from, back, {}))
+	table.remove(world)
+	rays = 0
+	check(PlayerCamera.cast(from, back, {}, true) == nil and rays <= 4, "and with no wall there it stays where it is", rays .. " rays")
+	-- the same eyes look for the floor: a warning lies on it, however tall the one it is told from
+	local floor = I("Part")
+	floor.Parent = I("Folder")
+	world = { { box, 1 }, { limb, 3 }, { floor, 12 } }
+	local middle = V(4, 31, 9)
+	check(CombatFx.floorAt(middle) == 20, "a boss whose middle is eleven studs up warns on the floor, not in the air at its belly", CombatFx.floorAt(middle))
+	world = {}
+	check(math.abs(CombatFx.floorAt(middle) - 28.4) < 1e-6, "and over nothing at all it is a person's height down", CombatFx.floorAt(middle))
+	local a, b, c = CombatFx.hurtK(0.01), CombatFx.hurtK(0.04), CombatFx.hurtK(0.3)
+	check(a < 0.3 and b < 0.5 and c == 1 and CombatFx.hurtK(nil) == 1, "a scratch hardly shows on the screen, a hard blow does", string.format("%.2f %.2f %.2f", a, b, c))
+	PlayerCamera.ray = plain
+end
 print(string.format("camera_far_check: %d good, %d FAILED", good, bad))
 if bad > 0 then
 	process.exit(1)
