@@ -387,17 +387,27 @@ function Skin.state(): any
 	return s
 end
 
+-- the island the camera is on: two can be up at once on a quiet day (server/HunterLive/IslandDay)
+local function away(root: any): number
+	local cam, o = Workspace.CurrentCamera, root:GetAttribute("Origin")
+	if not cam or typeof(o) ~= "Vector3" then
+		return 0
+	end
+	local p = cam.CFrame.Position
+	return math.max(math.abs(p.X - o.X), math.abs(p.Z - o.Z))
+end
 local function find(): any
+	local best, far = nil, math.huge
 	for _, c in Workspace:GetChildren() do
 		if c:IsA("Model") or c:IsA("Folder") then
 			for _, r in c:GetChildren() do
-				if r:GetAttribute("SkinCount") then
-					return r
+				if r:GetAttribute("SkinCount") and away(r) < far then
+					best, far = r, away(r)
 				end
 			end
 		end
 	end
-	return nil
+	return best
 end
 local started = false
 function Skin.start()
@@ -411,6 +421,11 @@ function Skin.start()
 			local ok, err = pcall(function()
 				if g and not g.root:IsDescendantOf(Workspace) then
 					Skin.stop()
+				elseif g and away(g.root) > 2600 then
+					local other = find()
+					if other and other ~= g.root and away(other) < 2000 then
+						Skin.stop()
+					end
 				end
 				if worked == 0 and refused >= Skin.TRIES then
 					-- (meshes can't be made here: the blocks it is)

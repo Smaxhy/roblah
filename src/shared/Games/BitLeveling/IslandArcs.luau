@@ -360,6 +360,8 @@ I.DAY = {
 	},
 }
 
+I.DAY.kettlehorn = Kettlehorn.DAY
+
 -- the light of each part (Hunter/WorldMoods, through its own stage(): the server picks one for
 -- everyone there, server/HunterLive/IslandArcs R.light). Called on the server and on the client.
 function I.light(Moods: any)

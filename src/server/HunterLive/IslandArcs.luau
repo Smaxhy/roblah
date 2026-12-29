@@ -117,6 +117,10 @@ function IslandArcs.install(L: any, tools: any): any
 		end
 		return nil
 	end
+	-- is this still the island as it stands now: an arc's, or a quiet day's
+	function R.live(run: any): boolean
+		return R.run == run or R.day ~= nil and R.day.visits[run.arc] == run
+	end
 	function R.players(id: string?): { any }
 		local out = {}
 		for _, p in E.cityPlayers() do
@@ -301,7 +305,7 @@ function IslandArcs.install(L: any, tools: any): any
 	-- to another part of the island they are on (the relief runner; the player's own press)
 	-- (after: also when it is over; the story brings the crew to the pier for its end)
 	function R.lead(player: any, pos: Vector3, look: Vector3?, after: boolean?): boolean
-		local root, run = Kit.rootOf(player), R.run
+		local root, run = Kit.rootOf(player), R.run or R.day and R.day.visits[R.on(pos) or ""]
 		if not root or not run or run.over and not after or R.on(root.Position) ~= run.arc or R.on(pos) ~= run.arc then
 			return false
 		end
@@ -323,7 +327,7 @@ function IslandArcs.install(L: any, tools: any): any
 			safeFor(player, 5)
 			pcall(S.pushTo, player, { toast = why or "The relief boat brings you back to the city." })
 		end
-		local run = R.run or R.day and R.day.visit
+		local run = R.run or R.day and R.day.visits[on]
 		if run then
 			run.ashore[player] = nil
 			pcall(function()
@@ -339,8 +343,10 @@ function IslandArcs.install(L: any, tools: any): any
 		local root = Kit.rootOf(player)
 		local on = root and R.on(root.Position)
 		local run = R.run
-		local day = if run then nil else R.day and R.day.visit
-		if on and day and day.built and day.arc == on then
+		local day = if run or not on then nil else R.day and R.day.visits[on]
+		if day and day.built and day.wild and day.wild.fell(player, hum) then
+			return true -- (an island with something on it even then: IslandWild)
+		elseif day and day.built then
 			-- (a fall from a cliff on a quiet day: a sore back, and the village laughs)
 			if hum then
 				hum.Health = math.max(1, hum.MaxHealth * 0.6)
@@ -418,8 +424,10 @@ function IslandArcs.install(L: any, tools: any): any
 				end)
 				local land = I.land(breathe)
 				run.land = land
+				run.rock = Data.DAY[run.arc] and Data.DAY[run.arc].film and I.rock or nil -- (where its great film ends)
 				local root = Instance.new("Model")
 				root.Name = "Island_" .. run.arc
+				root:SetAttribute("Origin", run.origin) -- (which of two is the one you're on: client/IslandSkin)
 				run.root = root
 				root.Parent = L.world
 				local B = Land.builder(root, run.origin, breathe)
@@ -723,6 +731,9 @@ function IslandArcs.install(L: any, tools: any): any
 	end
 	-- (a player's own screen is done with a long film: when everybody's is, the ride goes on)
 	function R.seen(player: any, film: string)
+		if R.day and R.day.seen(player, film) then
+			return
+		end
 		local acts = R.run and R.run.ops and R.run.ops.acts
 		if acts and acts.seen then
 			acts.seen(player, film)
@@ -871,7 +882,7 @@ function IslandArcs.install(L: any, tools: any): any
 			local root = Kit.rootOf(p)
 			local pos = root and root.Position
 			local on = pos and R.on(pos)
-			local day = if run then nil else R.day and R.day.visit
+			local day = if run then nil else R.day and R.day.of(p, on)
 			if on and day and day.arc == on and day.built then
 				continue -- (a visitor: IslandDay looks after them)
 			elseif on then
@@ -934,6 +945,9 @@ function IslandArcs.install(L: any, tools: any): any
 				raise = raise, lower = R.lower, place = place, safeFor = safeFor, site = IslandArcs.SITE,
 				spots = function(id: string): any
 					return moduleOf(id).spots
+				end,
+				rock = function(id: string): any
+					return moduleOf(id).rock
 				end,
 				quiet = function(id: string)
 					local c = routeOf(id)

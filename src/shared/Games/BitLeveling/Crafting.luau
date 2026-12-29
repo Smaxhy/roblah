@@ -238,11 +238,12 @@ C.PARTS = {
 	-- (what the island arcs leave: only there, Games/BitLeveling/IslandArcs)
 	sea_glass = { name = "Glasswing shard", line = "Hive glass from under Saltwind's mountain. Only an island arc has it.", from = "They come home with whoever fights in Saltwind's arc. The Ferry Harbor's board says when." },
 	heartstone = { name = "Heartstone chip", line = "A warm chip of Jeju's mountain. Only an island arc has it.", from = "They come home with whoever fights in Jeju's arc. The Ferry Harbor's board says when." },
+	kettle_glass = { name = "Kettle glass", line = "Black glass with one red thread in it, from Kettlehorn. The thread is still warm.", from = "It grows by the lava on Kettlehorn. Any quiet day will do: take the day boat." },
 	-- (the owner's workshop parts: Forge.blueprints use them)
 	frames = { name = "Frames", line = "Weapon frames, for the Forge's blueprints." },
 	lenses = { name = "Lenses", line = "Polished lenses, for the Forge's blueprints." },
 }
-C.PART_ORDER = { "ingot", "thread", "ink", "paper", "focus", "sea_glass", "heartstone", "frames", "lenses" }
+C.PART_ORDER = { "ingot", "thread", "ink", "paper", "focus", "sea_glass", "heartstone", "kettle_glass", "frames", "lenses" }
 local function partsOf(life: any): any
 	C.bag(life)
 	return life.mats.parts

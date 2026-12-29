@@ -31,7 +31,7 @@ function Bellows.install(c: any, A: any, h: any): any
 		return false
 	end
 	if not T or c.def.boss.own ~= "bellows" then
-		return { state = "none", begin = no, step = no, dying = no, view = no, phase = nothing, hold = nothing, clear = nothing, freeze = nothing, take = function()
+		return { state = "none", begin = no, step = no, dying = no, view = no, phase = nothing, hold = nothing, clear = nothing, off = nothing, freeze = nothing, take = function()
 			return 1
 		end }
 	end
@@ -41,6 +41,7 @@ function Bellows.install(c: any, A: any, h: any): any
 	local W: any = { state = "in", at = 0, breaths = 0, todo = {}, hot = {}, casts = 0, seen = {} }
 	W.T = T
 	local own: any = nil
+	local last: number? = nil
 
 	local function clockNow(): number
 		local ok, t = pcall(function()
@@ -49,7 +50,7 @@ function Bellows.install(c: any, A: any, h: any): any
 		return if ok and type(t) == "number" then t else os.clock()
 	end
 	local function note(title: string, text: string, tone: string?, seconds: number?)
-		Kit.notice(L, ashore(), { key = "island:fight", level = "fight", title = title, text = text, tone = tone or "info", ends = clockNow() + (seconds or 4) })
+		Kit.notice(L, if ops.crew then ops.crew() else ashore(), { key = "island:fight", level = "fight", title = title, text = text, tone = tone or "info", ends = clockNow() + (seconds or 4) })
 	end
 	local function told(name: string, value: any)
 		for _, x in { W.m and W.m.model or false, run.root } do
@@ -235,7 +236,6 @@ function Bellows.install(c: any, A: any, h: any): any
 			end
 		end
 	end
-	local last = nil
 	function W.step(now: number, fight: any): boolean
 		if W.state ~= "fight" then
 			return W.state == "asleep"
@@ -315,9 +315,11 @@ function Bellows.install(c: any, A: any, h: any): any
 			end)
 			A.lava.move("kettle", -1, 3)
 			A.lava.sleep()
-			A.kin.clear()
-			for _, g in ops.groups do
-				for _, m in g.list or {} do
+			if not ops.wild then
+				A.kin.clear()
+			end
+			for id, g in ops.groups do
+				for _, m in if ops.wild and id ~= "queen" then {} else g.list or {} do
 					if m ~= fight.m and not Kit.gone(m.model) and m.hum.Health > 0 then
 						m.hum.Health = 0 -- (they were its sparks)
 					end
@@ -349,6 +351,17 @@ function Bellows.install(c: any, A: any, h: any): any
 			v.objective = if (W.frozenUntil or 0) > os.clock() then T.hud.cold else T.hud.rest
 		end
 		return true
+	end
+	-- everything as before he woke (a quiet day: whoever dared is down, or he is asleep again and can be woken once more)
+	function W.off()
+		W.state, W.todo, W.hot, W.now, W.til, W.split, W.frozenUntil, W.breaths, W.part = "in", {}, {}, nil, nil, nil, nil, 0, 1
+		W.m, W.fight, last = nil, nil, nil
+		for _, name in { "HotSlabs", "Bellows", "Breath", "BreathT0", "BreathFor", "KettleCold" } do
+			pcall(function()
+				run.root:SetAttribute(name, nil)
+			end)
+		end
+		A.lava.move("kettle", nil)
 	end
 	function W.clear()
 		W.state, W.todo = "over", {}

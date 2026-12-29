@@ -29,6 +29,8 @@ local K = {
 	-- ── ACT ONE ── IT RISES: a white morning on a warm sea. There is nothing out there to land on. Then there is
 	ride = {
 		boat = "LONG PATIENCE", hull = { 178, 58, 52 }, trim = { 240, 226, 196 }, at = { 0, -5, 1290 }, deck = 11.2, seconds = 84, film = 26, least = 52, after = "landing", -- (after: the light once the mountain is there)
+		-- (who sees the island being born: what they are told when they stand on the rock)
+		stood = { "THE BOILOVER", "You closed one hand, and that wave stopped. Walk under it. The beach is behind it." },
 		berths = { { -2.5, 1 }, { 2.5, 1 }, { -4, -3 }, { 4.4, -3 }, { -2.5, -7.5 }, { 2.5, -7.5 }, { -3, 4.4 }, { 3.6, 3.6 }, { 0, -11 }, { -3, -13.5 }, { 2.4, -13.5 }, { 4.4, -9.5 }, { 0, 1.5 }, { -5, -6.5 }, { 5, -6 }, { 0, -14.5 } },
 		people = {
 			{ "holloway", { 4.4, 8.4 }, { 0, -20 } },

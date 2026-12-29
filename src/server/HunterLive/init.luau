@@ -6348,7 +6348,7 @@ function HunterLive.install(S)
     local root=eligible(p)
     local to=type(a)=="table" and Map.stops[a.to]
     -- (the arc islands: only the relief boats go there, and only while an arc takes crews)
-    if type(a)=="table" and (a.to=="Jeju" or a.to=="Saltwind") and S.HunterLive.arcs and S.HunterLive.arcs.board then
+    if type(a)=="table" and (a.to=="Jeju" or a.to=="Saltwind" or a.to=="Kettlehorn") and S.HunterLive.arcs and S.HunterLive.arcs.board then
         if not root then return {ok=false,error="Unavailable."} end
         return S.HunterLive.arcs.board(p,string.lower(a.to))
     end

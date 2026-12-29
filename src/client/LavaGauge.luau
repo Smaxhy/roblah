@@ -107,11 +107,20 @@ function Gauge.step(root: any, rules: any, time: number, asleep: boolean)
 	line.frame.Visible = true
 	local C = Theme.colors
 	local phase, _, left = rules.breath(time)
+	local pace = tonumber(root:GetAttribute("LavaPace")) or 1
+	left /= pace
 	local title, value = Gauge.words(phase, left)
 	local bad = phase == "in" or phase == "high"
 	local s = rules.swell(time)
-	local now = time + (tonumber(root:GetAttribute("LavaT0")) or 0)
+	local now = time / pace + (tonumber(root:GetAttribute("LavaT0")) or 0)
 	local t0, part = tonumber(root:GetAttribute("DrumT0")), root:GetAttribute("Breath")
+	-- (his own breath is for who is up there with him: the mountain's goes on for everybody else)
+	if part and r and typeof(o) == "Vector3" then
+		local K = rules.HALL
+		if (r.CFrame.Position.X - o.X - K[1]) ^ 2 + (r.CFrame.Position.Z - o.Z - K[2]) ^ 2 > K[3] ^ 2 or r.CFrame.Position.Y - o.Y < K[4] then
+			part = nil
+		end
+	end
 	if t0 then
 		title, value, bad = "He strikes on the 4", "", false
 	elseif type(part) == "string" then

@@ -1084,10 +1084,10 @@ function HunterLive.start(opts: any?)
     if old then old:Destroy() end
     local w=GuiKit.window({parent=gui,name="CityLine",title="City Line",sub="You are at "..tostring(d.transit),size=Vector2.new(440,520),zIndex=91})
     local frame=w.body
-    local descriptions={Saltwind="Relief boat, only while its arc runs",Jeju="Relief boat, only while its arc runs",Busan="Harbor wheel and suspension bridge",Tokyo="Festival lanterns and elevated rail",["New York"]="Brick avenues and rooftop run",Singapore="Sky gardens and solar plaza",Reykjavik="Basalt spires and aurora",Dubai="Sun market and golden arcade",Taipei="Orchid garden and reflecting pool"}
-    for i,name in {"Saltwind","Jeju","Busan","Tokyo","New York","Singapore","Reykjavik","Dubai","Taipei","Association","Market","Residence","Park","Plaza"} do
+    local descriptions={Saltwind="Relief boat, only while its arc runs",Jeju="Relief boat, or a day boat",Kettlehorn="Relief boat, or a day boat",Busan="Harbor wheel and suspension bridge",Tokyo="Festival lanterns and elevated rail",["New York"]="Brick avenues and rooftop run",Singapore="Sky gardens and solar plaza",Reykjavik="Basalt spires and aurora",Dubai="Sun market and golden arcade",Taipei="Orchid garden and reflecting pool"}
+    for i,name in {"Saltwind","Jeju","Kettlehorn","Busan","Tokyo","New York","Singapore","Reykjavik","Dubai","Taipei","Association","Market","Residence","Park","Plaza"} do
      if name==d.transit then continue end
-     if i==1 then GuiKit.section(frame,"By sea",0) elseif i==3 then GuiKit.section(frame,"By rail",3) elseif i==10 then GuiKit.section(frame,"In Seoul",10) end
+     if i==1 then GuiKit.section(frame,"By sea",0) elseif i==4 then GuiKit.section(frame,"By rail",4) elseif i==11 then GuiKit.section(frame,"In Seoul",11) end
      GuiKit.row({parent=frame,order=i,title=name,sub=descriptions[name],open=true,onClick=function()
       w.close()
       if HunterLive.walking then
@@ -4165,9 +4165,9 @@ function HunterLive.start(opts: any?)
 						end
 					end
 					nearest = best
-                    local region=if hrp.Position.X<-2750 and hrp.Position.Z>1100 then (if hrp.Position.Z>3640 then "Jeju" else "Saltwind") elseif hrp.Position.X>3300 and hrp.Position.Z< -3300 then "Taipei" elseif hrp.Position.X < -3300 and hrp.Position.Z < -3300 then "Reykjavik" elseif hrp.Position.X>3300 and hrp.Position.Z>3300 then "Dubai" elseif hrp.Position.Z< -3300 then "Singapore" elseif hrp.Position.X>3300 then "Busan" elseif hrp.Position.X< -3300 then "Tokyo" elseif hrp.Position.Z>3300 then "New York" else nil
-                    if (region=="Jeju" or region=="Saltwind") and not dungeon then
-                        hud:setNearby({far=true,title=if region=="Jeju" then "Jeju" else "Saltwind Island",kind="Island arc",canRespond=false,text="Open Map to mark a way to any task. The relief boat at the pier takes you home."})
+                    local region=if hrp.Position.X<-2750 and hrp.Position.Z>1100 then (if hrp.Position.Z>6500 then "Kettlehorn" elseif hrp.Position.Z>3640 then "Jeju" else "Saltwind") elseif hrp.Position.X>3300 and hrp.Position.Z< -3300 then "Taipei" elseif hrp.Position.X < -3300 and hrp.Position.Z < -3300 then "Reykjavik" elseif hrp.Position.X>3300 and hrp.Position.Z>3300 then "Dubai" elseif hrp.Position.Z< -3300 then "Singapore" elseif hrp.Position.X>3300 then "Busan" elseif hrp.Position.X< -3300 then "Tokyo" elseif hrp.Position.Z>3300 then "New York" else nil
+                    if (region=="Jeju" or region=="Saltwind" or region=="Kettlehorn") and not dungeon then
+                        hud:setNearby({far=true,title=if region=="Saltwind" then "Saltwind Island" else region,kind="Island arc",canRespond=false,text="Open Map to mark a way to any task. The relief boat at the pier takes you home."})
                     elseif region and not dungeon then
                         hud:setNearby({far=true,title=region,kind="Sky run and city stamps",canRespond=false,text="Map → Landmark for a stamp. Try the 10-step sky run."})
                     elseif best then

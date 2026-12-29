@@ -22,6 +22,11 @@ local Rules = {}
 -- 1. THE MOUNTAIN BREATHES: seconds of each part of one breath
 Rules.BREATH = { rest = 38, ["in"] = 8, rise = 2.2, high = 9, out = 4.8 }
 Rules.BREATH.all = Rules.BREATH.rest + Rules.BREATH["in"] + Rules.BREATH.rise + Rules.BREATH.high + Rules.BREATH.out
+Rules.QUIET = 0.6 -- (between two arcs it breathes this much slower)
+-- the breath's own clock, off the island's model (server/HunterLive/IslandLava writes both)
+function Rules.time(root: any, now: number): number
+	return (now - (tonumber(root:GetAttribute("LavaT0")) or 0)) * (tonumber(root:GetAttribute("LavaPace")) or 1)
+end
 -- what lava takes: at once, and again every `every` seconds you stay in it (shares of your Health); and it throws you up
 Rules.BURN = { first = 0.1, again = 0.07, every = 0.8, throw = 78, grace = 1.6, foe = 0.02 }
 
@@ -234,6 +239,7 @@ end
 -- ── the veins of the mountain ── runs of lava down its gullies: { { x, z, wide } }, laid on the rock by client/LavaWorld
 -- the five slabs of the crater, the only ground above the lava when he breathes out: an angle, and where (server/
 -- HunterLive/Kettlehorn sets them there, client/LavaMoments makes them glow)
+Rules.HALL = { 0, -170, 128, 230 } -- (the crater's floor: middle, how far out, from how high up)
 function Rules.slab(k: number): (number, number, number)
 	local a = -0.35 + (k - 1) * (math.pi + 0.7) / 4
 	return a, math.cos(a) * 62, -170 + math.sin(a) * 62

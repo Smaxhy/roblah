@@ -389,8 +389,8 @@ function Ways.install(c: any, A: any, h: any): any
 		W.list = {}
 	end
 	task.spawn(function()
-		while not W.cleared and R.run == run and run.root and run.root.Parent do
-			if not A.filming() and ops.stage >= 1 then
+		while not W.cleared and R.live(run) and run.root and run.root.Parent do
+			if not A.filming() and (ops.stage >= 1 or ops.wild) then
 				local ok, err = pcall(W.step, os.clock())
 				if not ok and not W.warned then
 					W.warned = true

@@ -766,6 +766,8 @@ function Island.build(B: any, sign: any)
 			B.drum("SlabStep", V(x + math.cos(b) * 14, FLOOR + 1, z + math.sin(b) * 14), 9, 4.6, C(74, 68, 76), M.Basalt, true)
 		end
 	end
+	-- a kettledrum somebody carried all the way up here, by the way in: beat it, and what it kept asleep hears you
+	Island.drum(B, V(34, FLOOR, -88), 7)
 	-- the pit he sits in, at the back
 	B.drum("KettleRim", V(0, FLOOR + 0.4, -238), 62, 2, C(58, 50, 56), M.Basalt, false)
 	B.drum("KettleEye", V(0, FLOOR + 1.2, -238), 52, 1, LAVA, M.CrackedLava, false)

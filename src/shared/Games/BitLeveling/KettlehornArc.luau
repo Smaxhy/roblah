@@ -73,6 +73,61 @@ K.ARC = {
 }
 K.REWARD = { xp = { 1000, 1350, 1950, 2750, 3850, 5500 }, money = 7, shards = 26 }
 
+-- BETWEEN TWO ARCS (server/HunterLive/IslandDay, IslandWild): anybody may go, and it isn't tame. The mountain breathes
+-- slowly, the kettlekin walk where they like (weak on the beach, S-rank at the rim), and up in the crater stands a drum.
+--   wild.packs   { at, rank, n, kinds, round? }: round: they walk it
+--   wild.hunt    so many packs put out in a day pay once. wild.veins: black glass, once a day each
+--   wild.drum    where it stands, and what it takes to wake him. Pay and strength: Hunter/Scaling.BELLOWS
+K.DAY = {
+	word = "Kettlehorn, asleep. Weak kettlekin on the beach, strong ones at the rim, and a drum in the crater.",
+	races = {},
+	-- the first time somebody comes: the great film, and then the rock it ends on
+	film = { id = "birth", kicker = "KETTLEHORN", title = "THE BOILOVER", sub = "You put up one hand, and it stopped. It is still standing there." },
+	hello = "Kettlehorn, on a quiet day. Stamps: %d of %d. The higher you climb, the stronger they get.",
+	full = { money = 5, xp = 0.6, stars = 2 }, stampXp = 0.05,
+	kept = "Doctor Crewe's people kept a weapon for whoever would do that.",
+	filled = "Your stamp book is full. The drum is in the crater.",
+	stamps = {
+		["Black Sand"] = "This beach is younger than your shoes.",
+		["The Boilover"] = "A wave of lava as high as a house block. You closed one hand, and it stayed where it was.",
+		["The Skillet"] = "Crust over lava, thin as a biscuit. The trick is to be somewhere else when it breaks.",
+		["The Organ"] = "Black pillars, every one with six sides. When the wind is right they hum one note.",
+		["The Whistles"] = "The mountain's own kettles. They whistle first. Then they throw you.",
+		["Lowharbor"] = "A town that lived under the sea and drummed a mountain to sleep, every night, for a thousand years.",
+		["The Long Pour"] = "A river that forgot to be water.",
+		["The Glasswood"] = "A whole forest, burned so fast that its leaves turned to glass.",
+		["The Kettle"] = "He is right there, under the floor. Listen. In. ...Out.",
+	},
+	folk = {
+		{ "Doctor Crewe", { 26, 602 }, "Black glass grows by the lava now. Bring me none of it. Keep it, and make something.", "crewe" },
+		{ "Captain Holloway", { 12, 688 }, "The beach is a walk. The road is a workout. The rim is a funeral. Mind how far up you go.", "holloway" },
+		{ "Old Pell", { -34, 640 }, "That wave there? You stopped that. I saw it. Nobody at the harbor believes me.", "pell" },
+		{ "Juno", { -30, 634 }, "There's a drum at the top. If you play it nicely he sleeps. If you play it badly... don't play it badly.", "juno" },
+	},
+	wild = {
+		packs = {
+			{ at = { -150, 490 }, rank = 1, n = 3, kinds = { "kk_slagling" } },
+			{ at = { 176, 516 }, rank = 1, n = 3, kinds = { "kk_slagling" } },
+			{ at = { 330, 480 }, rank = 2, n = 3, kinds = { "kk_slagling", "kk_tumbler" }, round = { { 180, 510 }, { 330, 480 }, { 452, 440 }, { 590, 420 } } },
+			{ at = { -430, 486 }, rank = 2, n = 3, kinds = { "kk_slagling", "kk_candlewing" }, round = { { -584, 414 }, { -430, 486 }, { -230, 506 } } },
+			{ at = { 618, 470 }, rank = 3, n = 3, kinds = { "kk_candlewing", "kk_crustback" } },
+			{ at = { -704, 290 }, rank = 3, n = 3, kinds = { "kk_tumbler", "kk_crustback" }, round = { { -770, 160 }, { -704, 290 } } },
+			{ at = { 858, 70 }, rank = 4, n = 3, kinds = { "kk_crustback", "kk_candlewing", "kk_tumbler" }, round = { { 806, 230 }, { 858, 70 }, { 838, -90 } } },
+			{ at = { -838, 238 }, rank = 4, n = 3, kinds = { "kk_ashcoat", "kk_candlewing" } },
+			{ at = { -420, -534 }, rank = 5, n = 3, kinds = { "kk_cindereel", "kk_slagling", "kk_tumbler" }, round = { { -260, -606 }, { -420, -534 } } },
+			{ at = { 704, -308 }, rank = 5, n = 3, kinds = { "kk_whistlepot", "kk_crustback" } },
+			{ at = { 540, -520 }, rank = 5, n = 3, kinds = { "kk_whistlepot", "kk_paneknight" }, round = { { 640, -430 }, { 540, -520 }, { 400, -596 } } },
+			{ at = { 0, -790 }, rank = 5, n = 4, kinds = { "kk_paneknight", "kk_hookhand", "kk_lamplighter" } },
+			{ at = { 80, 258 }, rank = 6, n = 3, kinds = { "kk_slaghulk", "kk_paneknight" } },
+			{ at = { -84, 186 }, rank = 6, n = 4, kinds = { "kk_thumper", "kk_slagling", "kk_paneknight" } },
+			{ at = { 84, 124 }, rank = 6, n = 4, kinds = { "kk_slaghulk", "kk_lamplighter", "kk_candlewing" } },
+		},
+		hunt = { need = 4, money = 2.2, xp = 0.25, glass = 1 },
+		veins = { { -120, 420 }, { 424, 396 }, { 620, -440 }, { -604, -330 }, { 1088, 84 }, { -1110, 92 }, { -856, 258 }, { -66, 330 } },
+		drum = { at = { 34, -88 }, r = 7, calm = 20 * 60, again = 150, limit = 25 * 60, need = 14 * 60, ledge = { 22, 14 } },
+	},
+}
+
 -- THE LIGHT OF EACH PART. The land is black, so its sky is never: slate and violet over a glow from below
 function K.light(Moods: any)
 	-- before it is there: a white morning. Warm steam stands on the water, and nobody sees two hundred studs

@@ -381,7 +381,7 @@ local function swellOf(f: any): number?
 end
 World.swellOf = swellOf
 function World.time(): number
-	return clock() - (g and g.root:GetAttribute("LavaT0") or 0)
+	return if g then g.rules.time(g.root, clock()) else clock()
 end
 local function stepLava(eye: Vector3, t: number)
 	local R = g.rules

@@ -53,8 +53,11 @@ function Lava.install(c: any, A: any, h: any): any
 	root:SetAttribute("Origin", origin)
 	root:SetAttribute("LavaT0", t0)
 	-- (the breath's own clock)
+	-- (pace: a quiet day's breath is slower. The same line is in Games/BitLeveling/LavaRules.time)
+	local pace = if run.quiet then Rules.QUIET else 1
+	root:SetAttribute("LavaPace", if pace ~= 1 then pace else nil)
 	function W.time(): number
-		return now() - t0
+		return (now() - t0) * pace
 	end
 	local function part(name: string, size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material, solid: boolean): BasePart
 		local p = Instance.new("Part")
@@ -203,7 +206,7 @@ function Lava.install(c: any, A: any, h: any): any
 		end
 	end
 	L.S.HunterLive.touched = function(player: any, d: any)
-		if R.run == run and not W.cleared then
+		if R.live(run) and not W.cleared then
 			W.touched(player, d)
 		end
 	end
@@ -567,8 +570,19 @@ function Lava.install(c: any, A: any, h: any): any
 		end
 		root:SetAttribute("Asleep", true)
 	end
+	-- (awake again: the drum was beaten, or it has slept long enough. IslandWild)
+	function W.wake()
+		if W.asleep then
+			W.asleep = false
+			for _, q in W.plates do
+				setPlate(q, "whole")
+			end
+			root:SetAttribute("Asleep", nil)
+		end
+	end
 	function W.view(_player: any, v: any): boolean
 		local phase, _, left = Rules.breath(W.time())
+		left /= pace
 		v.breath = { phase = if W.asleep then "asleep" else phase, left = math.ceil(left) }
 		return false
 	end
@@ -588,7 +602,7 @@ function Lava.install(c: any, A: any, h: any): any
 		cask(k, q)
 	end
 	task.spawn(function()
-		while not W.cleared and R.run == run and root.Parent do
+		while not W.cleared and R.live(run) and root.Parent do
 			local ok, err = pcall(W.tick)
 			if not ok and not W.warned then
 				W.warned = true

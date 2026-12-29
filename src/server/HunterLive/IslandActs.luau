@@ -215,7 +215,7 @@ function Acts.install(c: any): any
 	-- can be hurt (IslandHard's guard asks run.hushUntil), and A.hush holds the operation's own clocks
 	function A.film(id: string, more: any?): boolean
 		local F = T.films and T.films[id]
-		local who = ashore()
+		local who = if ops.crew then ops.crew() else ashore()
 		if not F or #who == 0 then
 			return false
 		end
@@ -250,8 +250,42 @@ function Acts.install(c: any): any
 			run.watching = { film = id, seen = {} }
 		end
 		A.filmed[id] = (A.filmed[id] or 0) + 1
+		-- (who has never been here sees the great film in its place, and stands on the rock it ends on: IslandDay.film)
+		local fresh = {}
+		if run.rock and id == "crossing" and boat then
+			local others = {}
+			for _, p in who do
+				table.insert(if R.day.born(p, run.arc) then others else fresh, p)
+			end
+			who = others
+			boat.fresh = {}
+			for _, p in fresh do
+				boat.fresh[p] = true
+			end
+			local great = table.clone(d)
+			great.great = true
+			E.cine(fresh, great)
+		end
 		E.cine(who, d)
 		return true
+	end
+	-- the film is over for them: on the rock, not on the boat. The boat comes in behind them
+	function A.stand(player: any)
+		local rock = run.rock
+		if not rock or not boat or boat.landed or not boat.fresh or not boat.fresh[player] then
+			return
+		end
+		boat.fresh[player] = nil
+		R.day.bear(player, run.arc)
+		local at = run.origin + rock.Position
+		R.lead(player, at, at + rock.LookVector * 40)
+		boat.stood = boat.stood or {}
+		boat.stood[player] = true
+		local w = L.walking[player]
+		if w then
+			w.invulnUntil = os.clock() + 5
+		end
+		Kit.notice(L, player, { key = "island:rock", level = "fight", title = ride.stood[1], text = ride.stood[2], tone = "good", ends = workspace:GetServerTimeNow() + 8 })
 	end
 	-- (a long one ends sooner when everybody here is through with it: it is shorter on a weak device)
 	function A.seen(player: any, film: string)
@@ -260,6 +294,7 @@ function Acts.install(c: any): any
 			return
 		end
 		w.seen[player] = true
+		A.stand(player)
 		for _, p in ashore() do
 			if not w.seen[p] then
 				return
@@ -701,8 +736,14 @@ function Acts.install(c: any): any
 		end
 		boat.last = now
 		-- (over the side: the deckhand has you back aboard before you're wet)
+		local onRock = 0
 		for _, p in here do
-			if not aboard(p) then
+			if boat.fresh and boat.fresh[p] then
+				A.stand(p) -- (a screen that never said it was through)
+			end
+			if boat.stood and boat.stood[p] then
+				onRock += 1
+			elseif not aboard(p) then
 				local q = boat.berth and boat.berth[p.UserId] or ride.berths[1]
 				R.lead(p, deck(q[1], q[2], 3.2), deck(q[1], q[2] - 60, 3.2))
 			end
@@ -714,7 +755,7 @@ function Acts.install(c: any): any
 		-- everybody has chosen and nobody is left in the water: no more waiting (the island is still seen first)
 		local chosen = #here > 0
 		for _, p in here do
-			chosen = chosen and boat.votes[p] ~= nil
+			chosen = chosen and (boat.votes[p] ~= nil or boat.stood ~= nil and boat.stood[p] == true)
 		end
 		if chosen and waterClear() and not A.filmed.crossing and t < ride.film then
 			t = ride.film
@@ -731,7 +772,7 @@ function Acts.install(c: any): any
 			boat.risen = true
 			light(ride.after)
 		end
-		if chosen and A.filmed.crossing and (#FD == 0 or waterClear()) and t < ride.seconds - 5 then
+		if chosen and A.filmed.crossing and (#FD == 0 or waterClear() or onRock == #here) and t < ride.seconds - 5 then
 			boat.t = now - (ride.seconds - 5)
 			t = ride.seconds - 5
 			-- (the one thing they have to know before they set foot there)
@@ -795,6 +836,9 @@ function Acts.install(c: any): any
 		local spot, look = A.shore()
 		local old = boat
 		for _, p in ashore() do
+			if old.stood and old.stood[p] then
+				continue -- (they are there already)
+			end
 			tell(p, { fx = "isle", curtain = 1.7, line = o.line, title = o.name })
 			task.delay(0.6, function()
 				if R.run == run and not run.over then
