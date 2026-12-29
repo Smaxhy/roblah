@@ -626,10 +626,22 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		end
 		-- the stars: a button bigger than the light it holds (a finger's worth to tap)
 		sky.stars = {}
+		-- (on a phone as big as the closest two stars leave room for: at the first look 32 was 18 on the glass)
+		local hit = if narrow or input == "touch" then 78 else 26
+		if hit > 26 then
+			local seen = {}
+			for _, n in shownList do
+				local x, y = at(n.x, n.y)
+				for _, o in seen do
+					hit = math.min(hit, math.max(math.abs(o[1] - x), math.abs(o[2] - y)))
+				end
+				table.insert(seen, { x, y })
+			end
+			hit = math.max(32, math.floor(hit) - 1)
+		end
 		for _, n in shownList do
 			local x, y = at(n.x, n.y)
 			local size = if n.kind == "keystone" then 22 elseif n.kind == "notable" then 18 else 12
-			local hit = if narrow or input == "touch" then 32 else 26
 			local b = make("TextButton", {
 				Name = "Star_" .. n.id,
 				AnchorPoint = Vector2.new(0.5, 0.5),
@@ -660,17 +672,18 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		Kit.stroke(mark, C.mana, 2, 0)
 		sky.mark = mark
 		-- zoom and the way back, in a corner of the sky
-		local tools = make("Frame", { Name = "Tools", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(0, 32), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, ZIndex = Z + 10 }, vp)
+		local thumb = if SharedKit.thumb() >= 44 then 44 else 32
+		local tools = make("Frame", { Name = "Tools", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(0, thumb), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, ZIndex = Z + 10 }, vp)
 		Kit.list(tools, 4, true)
 		Kit.button(tools, "+", C.mana, function()
 			sky.zoomBy(1.25)
-		end, { name = "ZoomIn", size = UDim2.fromOffset(34, 32), textSize = 17, order = 2, zIndex = Z + 11 })
+		end, { name = "ZoomIn", size = UDim2.fromOffset(math.max(34, thumb), thumb), textSize = 17, order = 2, zIndex = Z + 11 })
 		Kit.button(tools, "-", C.mana, function()
 			sky.zoomBy(0.8)
-		end, { name = "ZoomOut", size = UDim2.fromOffset(34, 32), textSize = 17, order = 1, zIndex = Z + 11 })
+		end, { name = "ZoomOut", size = UDim2.fromOffset(math.max(34, thumb), thumb), textSize = 17, order = 1, zIndex = Z + 11 })
 		Kit.button(tools, "CENTER", C.mana, function()
 			sky.home(showTree)
-		end, { name = "Center", size = UDim2.fromOffset(74, 32), order = 3, zIndex = Z + 11 })
+		end, { name = "Center", size = UDim2.fromOffset(74, thumb), order = 3, zIndex = Z + 11 })
 		-- (the key to the sky: a second line on a narrow screen rather than an "...")
 		local strip = make("Frame", { Name = "LegendStrip", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 24), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = BLACK, BackgroundTransparency = 0.3, BorderSizePixel = 0, ZIndex = Z + 10 }, vp)
 		Kit.padding(strip, 5, 10, 5, 10)

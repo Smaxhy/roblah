@@ -2011,7 +2011,8 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				label(list, "Desc", desc, 13, C.sub, F.uiMedium, n + 1)
 			end
 		end
-		label(info, "ItemName", v.name or v.label or "?", 22, color:Lerp(Color3.new(1, 1, 1), 0.2), F.title, o())
+		-- (its stars and enchants stand right under it: the name is only the name here)
+		label(info, "ItemName", if v.kind == "weapon" then plainName(v) else v.name or v.label or "?", 22, color:Lerp(Color3.new(1, 1, 1), 0.2), F.title, o())
 		local badges = hlist(info, "Badges", 30, 8, o())
 		local badge = HunterUi.rankBadge(v.grade or "E", 28)
 		badge.LayoutOrder = 1
@@ -2073,7 +2074,8 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			local meta = (if v.mode == "auction" then string.format("%d bid%s · ", v.bids or 0, if v.bids == 1 then "" else "s") else "") .. "%s left" .. (if v.sale then "" elseif v.city then (if v.by and not v.leading then " · " .. string.gsub(v.by, "%%", "%%%%") .. " leads" else "") else " · sold by " .. string.gsub(v.seller or "a Hunter", "%%", "%%%%"))
 			clock.Text = string.format(meta, left(v.left))
 			timer(clock, v.left, meta)
-			if v.mode == "auction" and v.minBid then
+			-- (the BID and BUY buttons say it themselves; without them it is said here)
+			if v.mode == "auction" and v.minBid and (v.mine or v.leading) then
 				label(priceBox, "MinBid", string.format("The next bid: at least %s.%s", cash(v.minBid), if v.buyout then string.format(" Buy it out: %s.", cash(v.buyout)) else ""), 12, C.sub, F.uiMedium, 4)
 			end
 			-- (one big button; what else can be done with it is smaller, under it)
