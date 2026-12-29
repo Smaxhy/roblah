@@ -243,6 +243,8 @@ for _, take in takes do
 		h.advance(b.t)
 		if d.fx == "ability" then
 			pcall(h.SkillFx.play, d)
+		elseif d.fx == "reign" then
+			(h.optional("ReignFx") :: any).on(d) -- (what a Monarch leaves standing in the world)
 		else
 			PlayFx.on(d)
 		end

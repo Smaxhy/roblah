@@ -2,7 +2,7 @@
 	A picture's scene from the real rig: builds looks with Hunter/R6Rig and writes every part that
 	shows, for tools/blender/garb/shot.py to draw with the modelled garments' own meshes.
 		lune run tools/avatar/garb_scene.luau -- <looks.json> <scene.json>
-	looks.json: { { label, look, opts? }... } (opts: R6Rig.build's: class, rank, weapon, civilian)
+	looks.json: { { label, look, crown?, opts? }... } (opts: R6Rig.build's: class, rank, weapon, civilian)
 		pose = { ra, la, rl, ll, head = { degrees forward, degrees out } }: the limbs turned at their joints
 		act = "sprint", frame = 20, family = "sword"?: or in the middle of one of the game's own moves
 		(tests/pose_lib's names, frames of a thirtieth); mount = true: on client/Movement's beast
@@ -44,6 +44,7 @@ for _, e in serde.decode("json", fs.readFile(args[1])) do
 		e.label = "EDCBAS"; e.label = e.label:sub(e.set[2], e.set[2]) .. "  " .. g.name
 	end
 	for k, v in e.look or {} do look[k] = v end
+	if e.crown then look = Looks.crowned(look, e.crown) end -- (a Monarch's outfit over it: Hunter/CrownSets)
 	local opts = e.opts or {}
 	if opts.weapon == nil then opts.weapon = false end
 	opts.npc = true

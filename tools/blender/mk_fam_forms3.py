@@ -265,3 +265,59 @@ def _(k):
     m.add("Halo", ring("trim", (0, 5.1, 1.2), 2.6, 0.05, n=40, axis=(0, 0, 1), w=0.10) + join([bell(disc((0, 5.1, 1.2), a, 2.6), 0.30) for a in range(-120, 121, 40)]), rank=3)
     m.add("Head", crown("trim", n=7, h=0.60, style="point", back=False) + bell((0, 6.45, -0.1), 0.24) + limb("trim", [(0, 5.5, -0.6), (0, 6.3, -0.55), (0, 6.52, -0.1)], 0.045, n=5, box=0.1))
     return m
+
+
+def candle(at, h=0.5, r=0.11, wax="bone", up=(0, 1, 0)):
+    """a stub of bone with a flame on it, standing along `up`"""
+    a, d = A(at), A(up)
+    d = d / (d @ d) ** 0.5
+    return limb(wax, [a, a + d * h * 0.55, a + d * h], [r * 1.12, r, r * 0.86], n=6, sq=0.1, cap=(0.1, 0.2), box=0.7) + gem("glow", a + d * (h + 0.13), 0.13, 0.3, n=4)
+
+
+@design("form_grave")
+def _(k):
+    # (the keeper of the dead: a rib cage worn open like a mantle, a lantern where the heart is, candles)
+    m = suit(k, wings=True, tails=True, wheel=(0, 4.7, 1.15), bone=(222, 210, 178), old=(158, 144, 112), pall=(38, 56, 58), pall2=(66, 92, 90), iron=(46, 56, 58))
+    breast(m, plate_="pall", trim="old", core=0.20, kind="orb", lines=False)
+    # its ribs, shut over the light
+    g = G()
+    for i in range(4):
+        y = 3.74 - 0.30 * i
+        w = 0.92 - 0.10 * i
+        g = g + both(horn("bone" if i % 2 == 0 else "old", [(w, y - 0.10, -0.52), (w * 0.72, y, -0.90), (0.20 + 0.03 * i, y - 0.10, -1.02)], 0.10, 0.045, n=6))
+    g = g + limb("old", [(0, 3.86, -0.92), (0, 3.55, -1.00)], [0.09, 0.05], n=6) + limb("old", [(0, 3.12, -1.0), (0, 2.66, -0.90)], [0.05, 0.08], n=6)
+    m.add("Body", g)
+    # (a spine down the back)
+    m.add("Body", join([blob("bone" if i % 2 == 0 else "old", (0, 3.86 - 0.27 * i, 0.74), (0.19, 0.12, 0.15), seg=(4, 7)) + spike("old", (0, 3.86 - 0.27 * i, 0.82), (0, 3.74 - 0.27 * i, 1.16), 0.07, n=5) for i in range(6)]))
+    # the shoulders: three plates like the lids of old boxes, each with a stub of light on it
+    m.pair("Arm", pauldron("pall", trim="bone", r=0.82, n=3, high=0.46, tilt=20) + candle((1.40, 4.24, 0.10), 0.46) + candle((1.76, 4.14, -0.22), 0.30, 0.10) + candle((1.86, 4.10, 0.28), 0.36, 0.10))
+    m.pair("Arm", gauntlet("pall", trim="bone", flare=0.84) + join([horn("bone", [(1.5 + 0.52 * sn(a), 3.02, 0.52 * cs(a)), (1.5 + 0.80 * sn(a), 3.30, 0.80 * cs(a)), (1.5 + 0.86 * sn(a), 3.66, 0.86 * cs(a))], 0.09, 0.02, n=5) for a in (20, 70, 120, 170)]))
+    legs(m, plate_="pall", knee="point")
+    two(m, "Body", skirt("pall2", n=3, L=1.0))
+    # the mantle: great ribs out of the back, up and over the shoulders, their points in front
+    W = G()
+    for i, (y, out, up, r) in enumerate(((2.86, 1.62, 0.50, 0.12), (3.24, 2.06, 0.98, 0.145), (3.62, 2.36, 1.60, 0.16))):
+        W = W + horn("bone" if i % 2 == 0 else "old", [(0.16, y, 0.78), (out * 0.62, y + up * 0.22, 1.42), (out * 1.02, y + up * 0.66, 0.98), (out, y + up * 1.05, 0.10), (out * 0.74, y + up * 1.22, -0.62)], r, 0.03, n=6)
+    m.pair("Wing", W)
+    m.pair("Wing", horn("bone", [(0.14, 3.92, 0.80), (1.10, 4.50, 1.52), (1.78, 5.60, 1.16), (1.56, 6.55, 0.26), (0.92, 6.90, -0.42)], 0.17, 0.03, n=6) + candle((1.86, 5.42, 1.2), 0.34, 0.09) , rank=2)
+    # (a pall down behind, torn at its foot)
+    m.pair("Tail", tail("pall", 0.0, 1.02, 2.5, rag=0.5, flare=0.34, trim="old", seed=9, rows=5))
+    m.pair("Tail", tail("pall2", 0.10, 0.92, 1.8, rag=0.6, flare=0.44, seed=4, rows=4, z=0.86), rank=1)
+    # the head: a cowl, and a low crown of finger bones that stand up out of it
+    h = blob("pall", (0, 4.80, 0.20), (0.84, 0.80, 0.78), seg=(8, 14), k=2.3)
+    h = h + shell("old", 0, 0.04, [(5.10, 0.76, 0.76), (5.24, 0.75, 0.75)], sq=0.2, lip=0.08)
+    m.add("Head", h)
+    m.add("Head", join([horn("bone", [(sn(a) * 0.72, 5.16, 0.04 - cs(a) * 0.72), (sn(a) * 0.86, 5.52 + 0.16 * cs(a), 0.04 - cs(a) * 0.86), (sn(a) * 0.78, 5.86 + 0.30 * cs(a), 0.04 - cs(a) * 0.76)], 0.085, 0.03, n=5) for a in range(-125, 126, 25)]))
+    m.add("Head", join([gem("glow", (0, 5.30, -0.80), 0.16, 0.26, n=4)]))
+    # what burns behind it: a half wheel of candles, one more ring of them at the last step
+    C = (0, 4.7, 1.15)
+    m.add("Halo", limb("iron", [disc(C, a, 1.42) for a in range(-100, 101, 20)], [0.06] * 11, n=5, sq=0.2, ref=(0, 0, 1), box=0.2) + join([candle(disc(C, a, 1.44), 0.52, 0.10, up=(sn(a), cs(a), 0)) for a in (-84, -42, 0, 42, 84)]), rank=1)
+    m.add("Halo", limb("bone", [disc(C, a, 2.26) for a in range(-112, 113, 16)], [0.05] * 15, n=5, sq=0.2, ref=(0, 0, 1), box=0.2) + join([candle(disc(C, a, 2.28), 0.72 - 0.0018 * abs(a), 0.12, up=(sn(a), cs(a), 0)) for a in range(-105, 106, 35)]), rank=3)
+    # (a lantern on a crook over the left shoulder, for whoever is still down there)
+    x = -1.05
+    L = limb("iron", [(x * 0.5, 3.0, 0.86), (x, 4.4, 1.06), (x * 1.5, 5.5, 0.96), (x * 2.0, 5.62, 0.62), (x * 2.16, 5.30, 0.40)], [0.07, 0.07, 0.06, 0.05, 0.03], n=5, box=0.3)
+    y = 4.86
+    L = L + ring("iron", (x * 2.16, y + 0.34, 0.40), 0.10, 0.03, n=8, axis=(0, 0, 1)) + lathe("iron", [(0, 0.30), (0.10, 0.24), (0.22, 0.06)], n=6, at=(x * 2.16, y + 0.06, 0.40)) + lathe("iron", [(0, 0.22), (0.10, 0.30)], n=6, at=(x * 2.16, y - 0.72, 0.40))
+    L = L + blob("glow", (x * 2.16, y - 0.28, 0.40), (0.17, 0.24, 0.17), seg=(5, 8), k=2.0) + join([limb("iron", [(x * 2.16 + 0.25 * sn(a), y - 0.64, 0.40 + 0.25 * cs(a)), (x * 2.16 + 0.25 * sn(a), y + 0.08, 0.40 + 0.25 * cs(a))], [0.03, 0.03], n=4) for a in range(30, 390, 60)])
+    m.add("Back", L, rank=2)
+    return m

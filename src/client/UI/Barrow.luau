@@ -152,7 +152,7 @@ function Barrow.paint()
 	local list = view.list or {}
 	if w.sub then
 		w.sub.Visible = true
-		w.sub.Text = string.format("%d of %d places taken. One great one walks with you.", #list, view.slots or 3)
+		w.sub.Text = string.format("%d of %d places. One walks with you.", #list, view.slots or 3)
 	end
 	w.clear()
 	Barrow.pics = 0
@@ -249,7 +249,7 @@ function Barrow.open(o: any)
 			return
 		end
 		local w: any
-		w = Kit.window({ parent = o.gui, name = "Barrow", title = "The Barrow", sub = "One great one walks with you.", page = true, zIndex = 88, onClose = function()
+		w = Kit.window({ parent = o.gui, name = "Barrow", title = "The Barrow", sub = "One walks with you.", page = true, zIndex = 88, onClose = function()
 			if st == mine then
 				st = {}
 			end

@@ -254,7 +254,7 @@ end
 --	                        form = f(character, root, step) -> parts }
 -- G: these tools; I: SkillFx's reading of the message; T: PlayFx's own (stand, drop, bar, edge...)
 local LOOKS = { edges = "Edges", bloom = "Bloom", winter = "Winter", furnace = "Furnace", bastion = "Bastion", veil = "Veil", storm = "Storm", mountain = "Mountain", horizon = "Horizon", wilds = "Wilds", dawn = "Dawn", host = "Host",
-	anvil = "Anvil", codex = "Codex", venoms = "Venoms", tide = "Tide", sky = "Sky", choir = "Choir" }
+	anvil = "Anvil", codex = "Codex", venoms = "Venoms", tide = "Tide", sky = "Sky", choir = "Choir", grave = "Grave" }
 local G: any = { X = require(script.Parent:WaitForChild("FxPieces")), stand = stand, of = of, solid = solid, leaf = leaf, put = put, size = size, at = at, dresser = dresser, sound = sound, low = low, me = me, piece = piece }
 function G.gone(d: any, id: number, fade: number?)
 	gone(tostring(d.player) .. ":" .. id, fade)

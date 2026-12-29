@@ -1,7 +1,7 @@
 --[[
 	THE GRAVECALLER'S MOVES AS THE LIVE SERVER DOES THEM, for tools/vfx/play_sheet: foes in front, some of the
 	raised beside, one move, and what the client is told.
-		lune run tools/vfx/grave_takes FILE [pattern]
+		lune run tools/vfx/grave_takes FILE [all | names] [crown: the Monarch's own]
 		LIFESIM_BEATS=FILE lune run tools/vfx/play_sheet NAME
 	(Each take also carries where the raised stand: `own`, drawn dark with lit eyes.)
 ]]
@@ -30,11 +30,22 @@ local LIST = {
 	{ "sc_gravecaller_gate_of_bones", "G", { 0.75, 1.4, 2.4 }, eye = { 24, 13, -34 }, look = { 0, 7, 0 } },
 	{ "sc_gravecaller_nobody_stays_down", "G", { 0.45, 0.8, 1.6 }, eye = { 30, 24, 28 }, look = { 0, 3, -6 }, foes = { { 0, -14 }, { 12, -10 }, { -12, -8 }, { 4, 14 } } },
 }
-R.be("gravecaller", 2, 6)
+-- the Monarch's own (Hunter/ReignsMore: gravecaller), and the Vigil by itself: `lit` candles before it
+local CROWNED = {
+	{ "mo_grave_lantern_swing", "Q", { 0.1, 0.22, 0.42 }, eye = { 12, 11, 13 }, look = { 0, 2, -6 }, foes = { { 0, -10 }, { 6, -9 }, { -6, -9 }, { 2, -15 } } },
+	{ "mo_grave_sextons_road", "E", { 0.12, 0.38, 0.62 }, eye = { 22, 13, 6 }, look = { 0, 3, -12 } },
+	{ "mo_grave_procession", "R", { 0.8, 1.15, 1.6 }, eye = { 22, 15, 8 }, look = { 0, 1, -14 } },
+	{ "mo_grave_knell", "R", { 0.75, 0.95, 1.4 }, eye = { 22, 13, 22 }, look = { 0, 7, 0 }, foes = { { 0, -9 }, { 9, -6 }, { -10, -4 } } },
+	{ "mo_grave_the_shroud", "E", { 0.45, 1.2, 2.4 }, eye = { 10, 7, 12 }, look = { 0, 3, 0 }, foes = { { 0, -7 }, { 5, -7 } } },
+	{ "mo_grave_field_stands_up", "G", { 2, 3.05, 4 }, eye = { 50, 34, 54 }, look = { 0, 6, -4 }, foes = { { 0, -14 }, { 14, -10 }, { -14, -8 }, { 6, 16 }, { -10, 14 } } },
+	{ "vigil", "Q", { 0.6, 1.3, 1.75 }, eye = { 8, 6, 12 }, look = { 0, 3.4, -2 }, foes = { { 0, -8 } }, lit = 0 },
+}
+local CROWN = process.args[3] == "crown"
+R.be("gravecaller", if CROWN then 3 else 2, 6)
 local takes = {}
-for _, s in LIST do
+for _, s in if CROWN then CROWNED else LIST do
 	local id = s[1]
-	if ONLY and not string.find("," .. ONLY .. ",", "," .. string.sub(id, 16) .. ",", 1, true) then
+	if ONLY and ONLY ~= "all" and not string.find("," .. ONLY .. ",", "," .. (string.match(id, if CROWN then "^mo_grave_(.+)$" else "^sc_gravecaller_(.+)$") or id) .. ",", 1, true) then
 		continue
 	end
 	R.clear()
@@ -52,7 +63,11 @@ for _, s in LIST do
 		foes[i] = R.foe(V3.new(at[1], 0, at[2]))
 	end
 	R.root.CFrame = CF.new(R.HOME)
-	local ab = A.byId[id]
+	local ab = A.byId[id] or { slot = "Q", name = "The Vigil", play = "vigil", form = "" }
+	local vigil = CROWN and R.PW.reigns.of(R.player)
+	if vigil then
+		vigil.n, vigil.lastAt = 0, os.clock()
+	end
 	local from = #env.serverLog.all + 1
 	local st = R.PW.risen.of(R.player)
 	local track, beats = {}, {}
@@ -72,7 +87,7 @@ for _, s in LIST do
 		end
 		for i = from, #env.serverLog.all do
 			local e = env.serverLog.all[i]
-			if (e.fx == "play" or e.fx == "ability") and (e.id == id or e.ability == id) then
+			if ((e.fx == "play" or e.fx == "ability") and (e.id == id or e.ability == id)) or (CROWN and e.fx == "reign") then
 				table.insert(beats, { t = t, d = e })
 			end
 		end
@@ -80,13 +95,27 @@ for _, s in LIST do
 		table.insert(track, row)
 	end
 	mark(0)
+	if vigil and s.lit ~= 0 then
+		vigil.light(4)
+	end
 	local aim = R.HOME + V3.new((s.foes or FOES)[1][1], 0, (s.foes or FOES)[1][2])
 	s[2] = ab.slot
-	R.press(ab.slot, id, aim)
+	if id ~= "vigil" then
+		R.press(ab.slot, id, aim)
+	end
 	mark(0)
 	for k = 1, 40 do
 		if s.press and math.abs(k * 0.1 - s.press) < 0.05 then
 			env.serverLog.onServer(R.player, "skill", { slot = s[2], aim = { aim.X, aim.Y, aim.Z } })
+		end
+		if id == "vigil" and k <= 12 and k % 3 == 1 then
+			vigil.light(1, foes[1].model.PrimaryPart.Position)
+		elseif id == "vigil" and k == 16 then
+			-- (a heavy string's end, as any hit of one is told)
+			local W = R.PW.playHelpers.walking
+			W[R.player] = W[R.player] or {}
+			W[R.player].blowEnd, W[R.player].blowId = "heavy", 90001
+			R.PW.plays.onHurt(R.player, foes[1], 1000, true)
 		end
 		R.tick(0.1)
 		mark(k * 0.1)

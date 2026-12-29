@@ -216,15 +216,15 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 		para(body, "Every step is done. There is nothing above a Monarch.", 6, T.good)
 	end
 
-	-- ── the class's three Monarchs, side by side: what each plays like and what one asks of this life ──
+	-- ── the class's Monarchs, side by side: what each plays like and what one asks of this life ──
 	if class then
 		local Cards = require(script.Parent:WaitForChild("CrownCards")) :: any
 		-- (nothing chosen yet: it is the first thing on the page; after that, under what comes next)
 		local at = if v.subName then 10 else -10
-		heading(body, if tier >= 3 then "The three Monarchs of your class" else "Which Monarch will you be?", at, if v.subName then v.subName .. " is yours" elseif v.licensed then nil else "after your license")
+		heading(body, if tier >= 3 then "The Monarchs of your class" else "Which Monarch will you be?", at, if v.subName then v.subName .. " is yours" elseif v.licensed then nil else "after your license")
 		Cards.need(body, v, Z + 4, at + 1)
 		if not v.subName then
-			para(body, "Your subclass leads to one of these three. You choose it in the Skill tree, from Hunter Level 12.", at + 2, T.text, 13)
+			para(body, "Your subclass leads to one of these " .. select(2, Cards.count(class)) .. ". You choose it in the Skill tree, from Hunter Level 12.", at + 2, T.text, 13)
 		end
 		Cards.draw(body, { class = class, chosen = v.sub, crowned = tier >= 3, narrow = narrow, z = Z + 3, order = at + 3 })
 		if not v.subName and v.licensed and o.onTree then

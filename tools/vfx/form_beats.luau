@@ -27,10 +27,11 @@ B.ULT = {
 	horizon = { "horizon", { 0, "eyes", { k = 5, time = 3 } }, { 0.1, "call", { at = { 0, 3, -30 }, k = 1, radius = 18, time = 0.45 } }, { 0.55, "land", { at = { 0, 3, -30 }, k = 1, radius = 18 } }, { 1.4, "call", { at = { 6, 3, -34 }, k = 5, radius = 18, time = 0.45 } }, { 1.85, "land", { at = { 6, 3, -34 }, k = 5, radius = 18 } } },
 	host = { "host", { 0, "horn", { dir = { 0, 0, -1 } } }, { 0.35, "ride", { at = { 0, 3, 12 }, to = { 0, 3, -97 }, dir = { 0, 0, -1 }, radius = 28, time = 1.5, k = 1 } }, { 2.4, "ride", { at = { 0, 3, -100 }, to = { 0, 3, 8 }, dir = { 0, 0, 1 }, radius = 28, time = 1.5, k = 2 } } },
 	bloom = { "bloom", { 0, "tree", { radius = 49, time = 2.6 } }, { 1, "roots", { k = 1, spots = { { 12, 3, -20 }, { -14, 3, -18 } } } }, { 2.6, "fruit", { radius = 49 } } },
+	grave = { "grave", { 0, "hands", { at = { 0, 3, -26 }, dir = { 0, 0, -1 }, radius = 26, time = 4 } }, { 0.7, "tear", { at = { 0, 3, -26 }, k = 1, targets = { { 4, 3, -22 }, { -5, 3, -28 } } } }, { 1.2, "tear", { at = { 0, 3, -26 }, k = 2, targets = { { 4, 3, -22 }, { -5, 3, -28 } } } }, { 1.7, "tear", { at = { 0, 3, -26 }, k = 3, targets = { { 4, 3, -22 }, { -5, 3, -28 } } } }, { 2.1, "shut", { at = { 0, 3, -26 }, radius = 26, time = 0.35 } }, { 2.45, "clap", { at = { 0, 3, -26 }, radius = 26 } } },
 	choir = { "choir", { 0, "verse", { radius = 53, time = 2.8, k = 4 } }, { 0.7, "sung", { k = 1 } }, { 0.84, "beat", { radius = 29, k = 1, n = 1 } }, { 1.54, "beat", { radius = 37, k = 2, n = 0 } }, { 2.24, "beat", { radius = 45, k = 3, n = 1 } }, { 2.94, "beat", { radius = 53, k = 4, n = 1 } } },
 	dawn = { "dawn", { 0, "noonup", { radius = 44, left = 3 } }, { 2.6, "noonburn", { radius = 44, k = 12 } }, { 3, "noonend", { radius = 44 } } },
 }
-B.CLASS_OF = { edges = "fighter", anvil = "fighter", wilds = "fighter", codex = "mage", storm = "mage", furnace = "mage", veil = "assassin", venoms = "assassin", winter = "assassin", mountain = "tanker", bastion = "tanker", tide = "tanker", horizon = "ranger", sky = "ranger", host = "ranger", bloom = "healer", dawn = "healer", choir = "healer" }
+B.CLASS_OF = { edges = "fighter", anvil = "fighter", wilds = "fighter", codex = "mage", storm = "mage", furnace = "mage", grave = "mage", veil = "assassin", venoms = "assassin", winter = "assassin", mountain = "tanker", bastion = "tanker", tide = "tanker", horizon = "ranger", sky = "ranger", host = "ranger", bloom = "healer", dawn = "healer", choir = "healer" }
 B.REACH = { [0] = 14, 18, 22, 28 }
 
 -- what a class does only in its form (server/HunterLive/FormRules)

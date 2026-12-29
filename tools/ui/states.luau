@@ -3179,6 +3179,18 @@ local STATES = {
 		end,
 	},
 	{
+		name = "progress-choose-four",
+		note = "The same for a Mage, who has four paths: two and two.",
+		pack = "BitLeveling",
+		after = States.progressOff,
+		run = function(h)
+			progress(h, "sky", nil, nil, nil, "mage")
+			h.assert(h.press("Tree_sub"), "no SUBCLASS chip on the card")
+			h.wait(0.3)
+			h.assert(h.has("SubclassChooser") and h.has("Sub_gravecaller"), "the Mage's fourth path isn't on the page")
+		end,
+	},
+	{
 		name = "progress-subclass",
 		note = "A Blade Master's own tree: three branches (attack, defense, movement) climbing to the S+, SS+ and SSS+ crowns, the gold line to the next keystone. Only this Hunter's trees are drawn.",
 		pack = "BitLeveling",

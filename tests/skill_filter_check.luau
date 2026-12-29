@@ -448,7 +448,7 @@ do
 				end
 			end
 		end
-		if keys ~= 3 then
+		if keys ~= #Sub.byClass[class] then
 			table.insert(strays, class .. ": " .. keys .. " subclass keystones before choosing")
 		end
 		for _, s in Sub.byClass[class] do
@@ -467,7 +467,7 @@ do
 			end
 		end
 	end
-	check(#strays == 0, "a Hunter is drawn the Gate's stars, their class's and their own subclass's tree; before choosing, the three keystones and no branch", some(strays))
+	check(#strays == 0, "a Hunter is drawn the Gate's stars, their class's and their own subclass's tree; before choosing, every keystone of the class and no branch", some(strays))
 end
 
 -- a record with points to spend, a class's first star and (maybe) a subclass charted
@@ -506,7 +506,7 @@ do
 	local bad = {}
 	for _, class in CLASSES do
 		local pv = Filter.preview(class, Abilities)
-		if #pv ~= 3 then
+		if #pv ~= #Sub.byClass[class] then
 			table.insert(bad, class .. ": " .. #pv .. " previews")
 		end
 		for _, one in pv do

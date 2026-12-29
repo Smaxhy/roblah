@@ -50,7 +50,7 @@ local function armOf(name: string, level: string): { [number]: { any } }?
 	if arms == nil then
 		arms = table.clone(require(script.Parent:WaitForChild("WeaponSolids")))
 		-- (the second pack's and the carnival's, each in an index of their own)
-		for _, name in { "More", "Carnival" } do
+		for _, name in { "More", "Late", "Carnival" } do
 			local more = home and home:FindFirstChild(name)
 			for id, page in if more then (require :: any)(more) else {} do
 				arms[id] = page

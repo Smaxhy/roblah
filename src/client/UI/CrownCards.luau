@@ -1,11 +1,12 @@
 --[[
-	A CLASS'S THREE MONARCHS, side by side (stacked on a phone): an emblem, one sentence on how it
+	A CLASS'S MONARCHS, side by side (four of them: two and two; stacked on a phone): an emblem, one sentence on how it
 	plays, its ultimate and what it needs. Hunter/Crowns has the words.
 
 		CrownCards.draw(parent, { class, z, order, narrow, chosen = subclass id?, crowned = boolean?,
 			under = (card, crown, color) -> ()? })                 under: more of the caller's own
 		CrownCards.need(parent, ladder, z, order)                  Hard or Extreme, said plainly
 		CrownCards.emblem(id, size, color) -> Frame
+		CrownCards.count(class) -> n, "three"      how many paths a class has, and the word for it
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Theme = require(script.Parent:WaitForChild("Theme"))
@@ -68,6 +69,12 @@ function CrownCards.of(class: string?): { any }
 	return Crowns.of(class)
 end
 
+local WORDS = { "one", "two", "three", "four", "five", "six" }
+function CrownCards.count(class: string?): (number, string)
+	local n = #CrownCards.of(class)
+	return n, WORDS[n] or tostring(n)
+end
+
 -- Hard or Extreme: what this life can do, in plain words (ladder: server/HunterLive/Upgrades' view)
 function CrownCards.need(parent: Instance, ladder: any, z: number, order: number): TextLabel
 	local v = ladder or {}
@@ -80,16 +87,20 @@ end
 
 function CrownCards.draw(parent: Instance, o: any): Frame
 	local z, narrow = o.z or 4, o.narrow == true
+	local all = CrownCards.of(o.class)
+	local many = #all
 	local row = make("Frame", { Name = o.name or "Crowns", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = o.order or 1, ZIndex = z }, parent)
 	if narrow then
 		Kit.list(row, 8)
 	else
-		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalFlex = Enum.UIFlexAlignment.Fill, ItemLineAlignment = Enum.ItemLineAlignment.Stretch }, row)
+		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Wraps = many > 3, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalFlex = Enum.UIFlexAlignment.Fill, ItemLineAlignment = Enum.ItemLineAlignment.Stretch }, row)
 	end
-	for i, c in CrownCards.of(o.class) do
+	-- (a share of the row each; four or more stand two to a row, or their words get no room)
+	local share = if many > 3 then UDim2.new(0.5, -4, 0, 0) else UDim2.new(1 / math.max(1, many), -6, 0, 0)
+	for i, c in all do
 		local col = colorOf(c)
 		local mine = o.chosen == c.id
-		local card = make("Frame", { Name = (o.prefix or "Crown_") .. c.id, LayoutOrder = i, BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = if narrow then UDim2.new(1, 0, 0, 0) else UDim2.new(0.333, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = z }, row)
+		local card = make("Frame", { Name = (o.prefix or "Crown_") .. c.id, LayoutOrder = i, BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = if narrow then UDim2.new(1, 0, 0, 0) else share, AutomaticSize = Enum.AutomaticSize.Y, ZIndex = z }, row)
 		Kit.corner(card, 8)
 		Kit.stroke(card, if mine then col else C.strokeHi, if mine then 2 else 1, if mine then 0.1 else 0.7)
 		make("UIGradient", { Rotation = 90, Color = ColorSequence.new(WHITE:Lerp(col, if mine then 0.45 else 0.16), WHITE:Lerp(Color3.new(), 0.28)) }, card)

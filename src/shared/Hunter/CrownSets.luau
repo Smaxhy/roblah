@@ -90,7 +90,7 @@ monarch("mage", "emberwright", "Furnace", "Monarch of the Crimson Furnace", "Soo
 		armor = "a_gorget s_front_furnace s_phoenix_sh a_bracer_plate a_belt_ornate a_tasset_plate" })
 monarch("mage", "gravecaller", "Grave", "Monarch of the Restless Grave", "A gravedigger's long coat, a cage of ribs over it, and a lantern that never goes out.",
 	{ plate = "#d9cfb2", deep = "#10292b", trim = "#9fb8a6", metal = "#7c8a80", glow = "#3edeb0", cloth = "#1d3b3c", lining = "#2f6a62", bone = "#e6dcc0" },
-	{ top = "high_robe", topColor = "midnight", trim = "silver", bottom = "long_robe", bottomColor = "charcoal", shoes = "knee_boots", gloves = "long", armorColor = "gunmetal", backColor = "charcoal" },
+	{ top = "high_robe", topColor = "jade", trim = "silver", bottom = "long_robe", bottomColor = "forest", shoes = "knee_boots", gloves = "long", armorColor = "gunmetal", backColor = "charcoal" },
 	{ head = "h_mon_grave", back = "s_mon_grave",
 		armor = "a_gorget s_front_grave s_rib_sh a_bracer_plate a_belt_ornate a_tasset_plate" })
 
