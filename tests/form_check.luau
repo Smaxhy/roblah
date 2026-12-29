@@ -27,23 +27,13 @@ local player = rig.player
 local send = env.serverLog.onServer
 local PW = env.S.HunterLive.power
 local reigns = PW.reigns
--- the Health of an S Gate's boss, as tests/dungeon_scale_check works it out: the places' own monsters of
--- S and A rank, 1.6 for a leader's kind, and what the Gates put on top
+-- the Health of an S Gate's boss, by the game's own rule (server/HunterLive/Dungeon, spawnBoss): a boss is
+-- one of its Gate's rank whatever body it wears, and its kind's size counts between BOSS.kind's two ends
 local HEALTH = (function(): number
 	local M = env.Loader.require(env.shared.Hunter.Monsters)
-	local DB = env.Loader.require(env.server.HunterLive.DungeonBuilder)
+	local SC = env.Loader.require(env.shared.Hunter.Scaling)
 	local TUNE = env.Loader.require(env.server.HunterLive.Dungeon).TUNING
-	local hp, n = 0, 0
-	for _, theme in DB.themes do
-		for _, k in DB.monstersFor(theme, 6) do
-			local d = M.DEFS[k]
-			if d.rank <= 6 and d.rank >= 5 then
-				hp += d.hp
-				n += 1
-			end
-		end
-	end
-	return hp / n * TUNE.CURVE_HP[6] * 1.6 * TUNE.BOSS_HP[6]
+	return M.RANK_HP[6] * TUNE.CURVE_HP[6] * (SC.BOSS.kind[1] + SC.BOSS.kind[2]) / 2 * TUNE.BOSS_HP[6]
 end)()
 print(string.format("(an S Gate's boss: %.0fk Health)", HEALTH / 1000))
 local failed = 0
@@ -559,7 +549,7 @@ if want(7) then
 	tick(1)
 	check(dealt(from) == 0, "the blast hurts nobody", dealt(from))
 	local power = env.S.HunterLive.power and F.power(F.of(session))
-	check(power < 1 + (Forms.powerOf(2, "fighter") - 1) * 0.6, "half its power", power)
+	check(power <= 1 + (Forms.powerOf(2, "fighter") - 1) * 0.6, "half its power (the Fighter's SS+ has none to halve)", power)
 	local took = 0
 	for _ = 1, 8 do
 		took += Ar.fair(player, 300, 1000) -- (eight blows at the ring's cap, back to back)

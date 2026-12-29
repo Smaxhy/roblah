@@ -117,6 +117,7 @@ function Actions.build(cat: any, env: any): any
 
 	-- ── New: what came lately and shows itself only now and then ──
 	if hunter then
+		add({ id = "newExam", g = "new", n = "The rank exams", s = "A walked exam with an opponent of its own. Puts you one rank under it first.", w = "rank up exam letter rival proctor new", me = true, p = { op = "exam" }, shut = true, city = true, chips = { { "D", { letter = "D" }, "The D-rank exam" }, { "C", { letter = "C" }, "The C-rank exam" }, { "B", { letter = "B" }, "The B-rank exam" } } })
 		add({ id = "newPlay", g = "new", n = "Stories you play", s = "You talk, look around, hold on, choose in time.", w = "interactive story tale card new", list = "tales", each = "Played story: %s", me = true, p = { op = "event", force = true }, shut = true })
 		add({ id = "newStreet", g = "new", n = "Somebody in the street has a story", s = "Walk the city. A blue \"!\" is over them.", w = "interactive story tale street new", me = true, p = { op = "street" }, shut = true, city = true })
 		add({ id = "newGlow", g = "new", n = "Cards that glow", s = "The moments that matter: family, loss, a turning point.", w = "special story card glow family new", list = "glowing", each = "Glowing card: %s", me = true, p = { op = "event", force = true }, shut = true })
