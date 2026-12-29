@@ -279,6 +279,10 @@ function Upgrades.install(L: any): any
 		end
 		local t = U.tierOf(session)
 		local fly = Ladder.canFly(levelOf(session), t, classKeyOf(session))
+		local form = U.forms and U.forms.of(session)
+		if form and form.lit then
+			fly = true -- (six wings: whoever wears them flies. server/HunterLive/Arch)
+		end
 		local gate = U.inGate(player)
 		ch:SetAttribute("CanFly", fly and not gate)
 		do

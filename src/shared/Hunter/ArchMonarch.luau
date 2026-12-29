@@ -1,0 +1,121 @@
+--[[
+	THE ARCH MONARCH (BitLeveling, ORIGINAL). The last thing a Hunter can become, and a secret one: six wings,
+	one of every element. It is a form like the others (Hunter/Forms, tier 4: Z), above every crown.
+
+	WHO: only the Leveler (Rank Day: the orb could not read them), at Hunter Level 700, with a crown at SSS+,
+	after the last act of the Measure. Then six bosses, each brought down while the crown's own form is on:
+	every one of them lights a wing. Kept with the life: life.hlArch = { n } or { open, seen }.
+
+	WHILE IT IS ON (48 seconds):
+	  - Q, E, R each hold TWO elements and turn over after every cast: sand / stone, ice / water, fire / leaf
+	  - each element that was used lights its wing. All six lit: G becomes SIX LIVING LANDS, ready at once
+	    (before that, G is the crown's own ultimate)
+	  - T: up into the clouds, the wings shut, and down like a comet. Harder for each wing that is lit
+	  - the end of a string of blows sends a feather of every lit wing after the foes near you
+	  - under the open sky they can fly, whatever their class
+	The first time it plays as a film (client/Films, "sixwings"), then it is a second and a half like any form.
+
+		Arch.KINDS                       the elements in the order of the wings
+		Arch.KEYS[slot] = { kind, kind }, Arch.MOVE[kind] = the move's id, Arch.LANDS, Arch.DIVE
+		Arch.needs(life, level, up, over) -> { { say, ok } }, all ok?        what is still missing
+		Arch.of(life) -> "open" | "asleep"
+	The server: HunterLive/Arch. The client: ArchFx.
+]]
+local Arch = {}
+
+Arch.NAME = "Arch Monarch"
+Arch.TITLE = "The Arch Monarch"
+Arch.TIER = 4
+Arch.KINDS = { "sand", "water", "ice", "fire", "leaf", "stone" } -- (client/Films/SixWings has them in this order)
+Arch.WORD = { sand = "Sand", water = "Water", ice = "Ice", fire = "Fire", leaf = "Leaf", stone = "Stone" }
+Arch.GLOW = {
+	sand = Color3.fromRGB(255, 206, 120), water = Color3.fromRGB(90, 206, 255), ice = Color3.fromRGB(190, 238, 255),
+	fire = Color3.fromRGB(255, 128, 40), leaf = Color3.fromRGB(134, 226, 96), stone = Color3.fromRGB(176, 96, 255),
+}
+Arch.ELEMENT = { sand = "wind", water = "water", ice = "frost", fire = "fire", leaf = "life", stone = "earth" }
+
+-- ══ who may become it ══
+Arch.NEED = { level = 700, up = 3, wings = 6 }
+function Arch.of(life: any): string
+	local a = type(life) == "table" and life.hlArch
+	return if type(a) == "table" and a.open then "open" else "asleep"
+end
+function Arch.lit(life: any): number
+	local a = type(life) == "table" and life.hlArch
+	return if type(a) == "table" then (if a.open then Arch.NEED.wings else math.clamp(tonumber(a.n) or 0, 0, Arch.NEED.wings)) else 0
+end
+-- (over: the last act of the Measure is behind them, Games/BitLeveling/MeasureEnd.ended)
+function Arch.needs(life: any, level: number, up: number, over: boolean): ({ any }, boolean)
+	local flags = type(life) == "table" and life.flags or {}
+	local list = {
+		{ say = "You are the Leveler", ok = flags.leveler == true },
+		{ say = string.format("Hunter Level %d", Arch.NEED.level), ok = level >= Arch.NEED.level },
+		{ say = "A crown at SSS+", ok = up >= Arch.NEED.up },
+		{ say = "The Measure is over", ok = over == true },
+	}
+	local all = true
+	for _, x in list do
+		all = all and x.ok
+	end
+	return list, all
+end
+
+-- ══ the form ══ (a row of Hunter/Forms.TIERS)
+Arch.FORM = { mark = "ARCH", word = "ARCH MONARCH", time = 48, power = 1.5, cool = 0.3, cost = 0.6, mp = 0.6, by = { fighter = 1.7, tanker = 1.65, mage = 1.5, assassin = 1.45, ranger = 1.35, healer = 1.5 } }
+Arch.SAFE = 1.9 -- (its coming takes a little longer than a crown's: 1.2 to the burst)
+Arch.BURST = 1.2
+Arch.FILM = 24 -- (seconds nothing can touch them while the film plays, the first time)
+Arch.QUIET = 90 -- (no foe this near: a quiet place for it)
+
+-- ══ its moves ══
+local V = "arch_"
+Arch.KEYS = { Q = { "sand", "stone" }, E = { "ice", "water" }, R = { "fire", "leaf" } }
+Arch.MOVE = { sand = V .. "sandstorm", stone = V .. "basalt", ice = V .. "spears", water = V .. "flood", fire = V .. "caldera", leaf = V .. "great_tree" }
+Arch.DIVE, Arch.LANDS = V .. "comet", V .. "six_lands"
+Arch.REST = 20 -- (seconds before the six lands can be called again; the wings can be lit again meanwhile)
+Arch.TURN = 0.2 -- (a key turns over this long after its cast)
+Arch.VOLLEY = { worth = 0.5, range = 40, wait = 0.25, gap = 0.6 } -- (plain blows a feather is worth; how far; how soon)
+
+-- one row each: id, name, key, element, the play's form, what it hits for (x its key's)
+Arch.ROWS = {
+	{ Arch.MOVE.sand, "Sandstorm", "Q", "wind", "sand", 1.6 },
+	{ Arch.MOVE.stone, "Keys of Basalt", "Q", "earth", "stone", 1.6 },
+	{ Arch.MOVE.ice, "Field of Spears", "E", "frost", "ice", 1.6 },
+	{ Arch.MOVE.water, "The Sea Stands Up", "E", "water", "water", 1.6 },
+	{ Arch.MOVE.fire, "Caldera", "R", "fire", "fire", 1.6 },
+	{ Arch.MOVE.leaf, "The Great Tree", "R", "life", "leaf", 1.6 },
+	{ Arch.DIVE, "Comet", "T", "mana", "dive", 1.4 },
+	{ Arch.LANDS, "Six Living Lands", "G", "mana", "lands", nil },
+}
+Arch.PLAY = {
+	name = "Six wings", like = "cataclysm", dmg = 1.75, timing = "wait", ask = "aim",
+	def = { heals = false },
+	forms = {
+		sand = { like = "wave", ask = "aim", def = { range = 30, radius = 9, duration = 2.4, tick = 0.4 }, words = "A wall of sand rises behind you and rolls to where you aim. It takes your foes along, and holds them in one storm." },
+		stone = { like = "wave", ask = "aim", def = { range = 34, width = 6, count = 8 }, words = "Pillars of basalt shoot out of the ground, one behind the other, all the way to where you aim. Then the rocks they threw up come down." },
+		ice = { ask = "place", def = { range = 34, radius = 11, delay = 1.5 }, words = "A field of ice spears stabs up where you aim and freezes what it hits. A moment later all of it shatters." },
+		water = { like = "wave", ask = "aim", def = { range = 34, width = 9, delay = 0.35 }, words = "A wave as high as a house breaks over everything in front of you. Then it runs back, and takes them with it." },
+		fire = { ask = "place", def = { range = 36, radius = 10, duration = 3, tick = 0.3 }, words = "A volcano breaks out of the ground where you aim. For three seconds it throws burning rocks at your foes." },
+		leaf = { ask = "place", def = { range = 30, radius = 13, duration = 4.5, tick = 0.5 }, words = "A great tree grows where you aim. Its petals cut your foes and mend everyone of yours under it, and it goes out in a storm of them." },
+		dive = { like = "leap", timing = "again", ask = "aim", def = { range = 44, radius = 11, duration = 2 }, words = "Up into the clouds, out of reach. Aim, press again, and you come down like a comet. Every wing that is lit makes it hit harder." },
+		lands = { ask = "place", timing = "wait", def = { radius = 24, count = 6, tick = 0.5 }, words = "The ground breaks into six living lands, and each strikes in its turn: sand, sea, ice, fire, the great tree, stone. Then one beat of six wings sweeps it all away." },
+	},
+}
+-- (each measured on one S Gate's boss, tests/arch_check 4: five or six of a hundred for a key, eleven for the
+-- comet, thirty for the lands)
+Arch.POWER = { sand = 0.7, stone = 0.48, ice = 0.56, water = 0.86, fire = 0.26, leaf = 0.5, dive = 0.6, lands = 0.68 }
+
+function Arch.movesOf(ult: string?): { [string]: string }
+	local out: { [string]: string } = { T = Arch.DIVE }
+	for slot, k in Arch.KEYS do
+		out[slot] = Arch.MOVE[k[1]]
+	end
+	out.G = ult :: string
+	return out
+end
+-- the other element of the same key
+function Arch.other(slot: string, kind: string): string
+	local k = Arch.KEYS[slot]
+	return if k[1] == kind then k[2] else k[1]
+end
+return Arch
