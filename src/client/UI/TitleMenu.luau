@@ -483,7 +483,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 			face(h.holder, "Face" .. i, UDim2.fromOffset((i - 1) * (h.size + 7), 0), h.size, who[i])
 		end
 		local free = math.max(0, (tonumber(res and res.limit) or 3) - #who)
-		local left = if #who > n then "+" .. (#who - n) .. " more" elseif free > 0 and n < h.most then free .. (if free == 1 then " free place" else " free places") else nil
+		local left = if #who > n then "+" .. (#who - n) .. " more" elseif free > 0 and n < h.most then free .. " free" else nil
 		if left and h.words then
 			words(h.holder, "Free", left, 12, C.sub, F.uiMedium, UDim2.fromOffset(n * (h.size + 7) + 4, 0), UDim2.new(1, -(n * (h.size + 7) + 4), 0, h.size))
 		end
@@ -548,7 +548,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 			{ "More_LEGACY", "LEGACY", "act.book", function()
 				openPage("legacy")
 			end },
-			{ "More_SETTINGS", "SETTINGS", "act.tv", on.settings },
+			{ "More_SETTINGS", "SETTINGS", "act.cog", on.settings },
 		}
 		if env.hasLife then
 			table.insert(list, 1, { "Tile_CITY", "THE CITY", "tab.city", on.walk })

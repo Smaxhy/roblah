@@ -4191,7 +4191,7 @@ end
 			BackgroundTransparency = 1,
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -10, 0, if small then 6 else 8),
-			Size = UDim2.new(1, -126, 0, if small then 34 else 32),
+			Size = UDim2.new(1, -126, 0, if small then 44 else 32), -- (a thumb: 44)
 			Parent = quickGui,
 		}, {
 			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
@@ -4219,7 +4219,7 @@ end
 				return GuiService.TopbarInset
 			end)
 			if ok and typeof(inset) == "Rect" and inset.Height > 20 and inset.Max.X > 200 then
-				local h = math.min(small and 34 or 32, inset.Height - 8)
+				local h = math.min(small and 44 or 32, inset.Height - 8)
 				bar.AnchorPoint = Vector2.new(1, 0.5)
 				bar.Position = UDim2.fromOffset(inset.Max.X - 8, inset.Min.Y + inset.Height / 2)
 				bar.Size = UDim2.fromOffset(math.max(120, inset.Width - 16), h)
@@ -4266,7 +4266,7 @@ end
 					if thin then
 						city.box.AnchorPoint = Vector2.zero
 						-- (under the line a Gate or a boss speaks, UI/CombatHud "Spoken": it lay over its first word)
-						city.box.Position, city.box.Size = UDim2.new(0, 8, 0.45, 46), UDim2.fromOffset(120, 34)
+						city.box.Position, city.box.Size = UDim2.new(0, 8, 0.45, 46), UDim2.fromOffset(120, 44)
 					else
 						-- (326: the corner's four buttons, UI/CityMenu)
 						city.box.AnchorPoint = bar.AnchorPoint
@@ -4286,7 +4286,7 @@ end
 		end
 		if state.isAdmin then
 			-- (the key is on the button: client/Binds "mod", changed in Settings > Controls)
-			local mod = pill("QuickMod", "MOD", C.crimsonHi, 2, "misc.lock", function()
+			local mod = pill("QuickMod", "MOD", C.crimsonHi, 2, "act.tool", function()
 				actions.openAdmin()
 			end)
 			city.mod = mod
@@ -4295,7 +4295,7 @@ end
 			if okB and not small and UserInputService.KeyboardEnabled then
 				Binds.rules().adminShown = true
 				local function label()
-					mod.Text = "MOD  [" .. Binds.label("mod") .. "]"
+					mod.Text = "MOD [" .. Binds.label("mod") .. "]"
 				end
 				Binds.onChange(label)
 				label()
