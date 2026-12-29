@@ -27,7 +27,7 @@ def deer(k, bulk=1.0, neckup=1.25, L=2.3, leg=1.95, hs=0.40, ears=1.0, tail_=Tru
     m.joint("Head", "Neck", hd)
     r = hs
     c = hd + A((0, 0.16, -0.18))
-    F.update(headc=c, headr=r, crown=c + A((0, r * 0.7, 0)))
+    F.update(neckup=neckup, headc=c, headr=r, crown=c + A((0, r * 0.7, 0)))
     m.add("Head", limb("skin", [c + A((0, 0, r * 0.75)), c, c + A((0, -r * 0.18, -r * 0.95)), c + A((0, -r * 0.40, -r * 1.85))], [(r * 0.55, r * 0.60), (r * 0.70, r * 0.72), (r * 0.44, r * 0.46), (r * 0.27, r * 0.28)], n=8, sq=0.15, mid=1) + blob("dark", c + A((0, -r * 0.34, -r * 2.0)), (r * 0.22, r * 0.17, r * 0.14), seg=(4, 6), box=0) + eyes(c + A((r * 0.52, r * 0.14, -r * 0.62)), r * 0.52, r * 0.40, 10))
     m.joint("Jaw", "Head", c + A((0, -r * 0.35, -r * 0.35)))
     m.add("Jaw", limb("skin2", [c + A((0, -r * 0.50, -r * 0.3)), c + A((0, -r * 0.66, -r * 1.65))], [(r * 0.34, r * 0.18), (r * 0.18, r * 0.11)], n=6, sq=0.3, box=0.5))

@@ -449,15 +449,10 @@ function AmbientSfx.start(isWalking: (() -> boolean)?)
 		local v = root.AssemblyLinearVelocity
 		local speed = Vector2.new(v.X, v.Z).Magnitude
 		local stride = AmbientSfx.strideOf(speed)
-		-- (whoever rides isn't walking: a beast's own heavy feet, and nothing under wheels)
-		local ridden = ch:GetAttribute("Riding")
-		local beast = type(ridden) == "string" and string.sub(ridden, 1, 6) == "mount_"
-		if ridden and not beast then
+		-- (whoever rides isn't walking: a beast's feet are heard as each comes down, client/RideModels)
+		if ch:GetAttribute("Riding") then
 			w.dist = 0
 			return
-		end
-		if beast then
-			stride = if speed > 20 then 6.5 else 3.6
 		end
 		if speed < 1.5 then
 			w.dist = stride * 0.6 -- (the first step of a start comes quickly)
@@ -471,7 +466,7 @@ function AmbientSfx.start(isWalking: (() -> boolean)?)
 				scale = ch:GetScale()
 			end)
 			local feet = root.Position - Vector3.new(0, root.Size.Y / 2 + hum.HipHeight, 0)
-			pcall(W.step, floor, feet, { run = speed > 18, volume = if mine then 1 else 0.7, weight = if beast then (if string.find(ridden, "bear", 1, true) then 2.8 else 1.9) else scale, far = if mine then 70 else 50 })
+			pcall(W.step, floor, feet, { run = speed > 18, volume = if mine then 1 else 0.7, weight = scale, far = if mine then 70 else 50 })
 			AmbientSfx.stats.steps += 1
 		end
 	end

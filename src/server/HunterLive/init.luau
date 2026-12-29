@@ -6694,23 +6694,51 @@ function HunterLive.install(S)
 			return { ok = false }
 		end
 		w.mountAt = os.clock()
-		if Up and Up.getOff then
-			Up.getOff(player, session) -- (off their own beast first)
+		-- (one key for whatever they ride: off it; or on the kind they called last, a beast or wheels)
+		if Up and Up.getOff and Up.getOff(player, session) then
+			return { ok = true, riding = false }
+		end
+		local held = life.gear and life.gear.ride
+		if not held and Up and Up.beastOf and Up.beastOf(session) and ((life.flags and life.flags.rideKind) ~= "ride" or #Rides.owned(sim, life) == 0) then
+			return Up.callBeast(player, session)
 		end
 		local res = Rides.toggle(sim, life)
 		if res.ok then
-			local hum = ch:FindFirstChildOfClass("Humanoid")
-			w.baseSpeed = citySpeedOf(session, life, false)
-			if hum then
-				hum.WalkSpeed = w.baseSpeed
-			end
-			ch:SetAttribute("Ride", select(2, rideSpeedOf(life)))
-			ch:SetAttribute("RideId", life.gear and life.gear.ride) -- (which one: client/RideModels)
+			PW.rideNow(player, session)
 			pcall(function()
 				S.saveSoon(player)
 			end)
+		else
+			res.shop = life.alive -- (nothing to ride yet: the window that sells it opens, client/UI/StableUI)
 		end
 		return res
+	end
+	-- (what they hold to drive is under them now: its speed, and what every client shows)
+	function PW.rideNow(player: Player, session: any)
+		local life, w, ch = lifeOf(session), walking[player], player.Character
+		if not (life and w and ch) or w.dungeon then
+			return
+		end
+		local hum = ch:FindFirstChildOfClass("Humanoid")
+		w.baseSpeed = citySpeedOf(session, life, false)
+		if hum then
+			hum.WalkSpeed = w.baseSpeed
+		end
+		ch:SetAttribute("Ride", select(2, rideSpeedOf(life)))
+		ch:SetAttribute("RideId", life.gear and life.gear.ride) -- (which one: client/RideModels)
+	end
+	-- every beast and ride in one window: bought, and called on the spot (client/UI/StableUI)
+	PW.stable = (require(script.Stable) :: any)({
+		Rides = Rides, S = S, sim = sim, Up = Up, walking = walking, lifeOf = lifeOf, rideNow = PW.rideNow,
+		levelOf = function(session: any): number
+			return if Up and Up.levelOf then Up.levelOf(session) else 0
+		end,
+		inArena = function(player: Player): boolean
+			return Ar ~= nil and Ar.of ~= nil and Ar.of(player) ~= nil
+		end,
+	})
+	function handlers.hwStable(player, session, payload)
+		return PW.stable.ask(player, session, payload)
 	end
 	function handlers.hwHelp(player, session)
 		local life = lifeOf(session)

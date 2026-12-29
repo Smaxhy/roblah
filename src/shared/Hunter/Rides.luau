@@ -15,12 +15,13 @@
 			none owned: ok = false, and the toast says where to get one
 
 	A CLASS'S OWN BEAST (the owner: "make flight only available for mage and others use mounts"). The key
-	a Mage flies with (V) calls every other class its own beast, that nobody else can ride: one from Hunter
+	a Mage flies with (V) calls every other class its own beast, for nothing: one from Hunter
 	Level 20, and the great one from Level 250 or the SS+ upgrade. It grows faster with its Hunter and leaps
 	where they would jump, the great one onto roofs. It lets its rider down where there is no room for it
 	(a Gate, a home, the arena) and when they strike.
 
-		Rides.beastOf(class, level, tier) -> { id, name, design, speed, leap, great }?, why?
+		Rides.beastOf(class, level, tier, flags) -> { id, name, design, speed, leap, great }?, why?
+		Rides.STABLE, .going, .mine, .whyNot     every beast for sale, and what a Hunter may buy and call
 
 	What each looks like and how it is sat in (client/RideModels shows it, client/PlayerAnim seats the
 	rider): Rides.MODELS (gear id -> the design in Hunter/MonsterPack), Rides.BEASTS (a summoner's
@@ -62,22 +63,22 @@ Rides.SEAT = {
 	-- (in the back of it: somebody else drives)
 	ride_limo = { kind = "wheels", mid = 1.2, long = 3.3, park = 0.8, x = 1.2, z = 5.2, y = -0.90, legs = { 84, 4 }, arms = { 24, 6 }, bow = -6, wheel = 1.08 },
 	ride_heli = { kind = "rotor", mid = 1, long = 2.4, park = 0.7, x = 0.35, y = -0.15, lift = 1.5, hover = 1.5, legs = { 82, 3 }, arms = { 34, 4 }, bow = -2 },
-	mount_stag = { kind = "hooves", y = 0.18, lift = 1.6, legs = { 14, 40 }, arms = { 40, -6 }, bow = 5, stride = 8 },
-	mount_royal_stag = { kind = "hooves", y = 0.18, lift = 2.0, legs = { 14, 42 }, arms = { 40, -6 }, bow = 5, stride = 9 },
+	mount_stag = { kind = "hooves", y = 0, z = 0.21, lift = 4.55, legs = { 16, 50 }, arms = { 40, -6 }, bow = 5, stride = 8 },
+	mount_royal_stag = { kind = "hooves", y = 0, z = 0.22, lift = 5.59, legs = { 16, 50 }, arms = { 40, -6 }, bow = 5, stride = 9 },
 	-- (a class's own; heavy: how much less it bounds)
-	mount_sabre = { kind = "hooves", y = 0.12, z = 0.05, lift = 1.30, legs = { 16, 44 }, arms = { 40, -6 }, bow = 7, stride = 8.5 },
-	mount_tiger = { kind = "hooves", y = 0.12, z = 0.05, lift = 1.36, legs = { 16, 44 }, arms = { 40, -6 }, bow = 7, stride = 9.5 },
-	mount_panther = { kind = "hooves", y = 0.12, z = 0.05, lift = 1.12, legs = { 18, 40 }, arms = { 44, -6 }, bow = 11, stride = 9.5 },
-	mount_shade = { kind = "hooves", y = 0.12, z = 0.05, lift = 1.22, legs = { 18, 41 }, arms = { 44, -6 }, bow = 11, stride = 10 },
-	mount_bear = { kind = "hooves", y = 0.12, z = 0.10, lift = 1.70, legs = { 20, 60 }, arms = { 38, -4 }, bow = 4, stride = 7.5, heavy = 0.45 },
-	mount_warbear = { kind = "hooves", y = 0.12, z = 0.10, lift = 1.88, legs = { 20, 61 }, arms = { 38, -4 }, bow = 4, stride = 8, heavy = 0.4 },
-	mount_wolf = { kind = "hooves", y = 0.12, z = 0.05, lift = 1.38, legs = { 16, 40 }, arms = { 42, -6 }, bow = 9, stride = 9 },
-	mount_moonwolf = { kind = "hooves", y = 0.12, z = 0.05, lift = 1.58, legs = { 16, 41 }, arms = { 42, -6 }, bow = 9, stride = 10 },
-	mount_hart = { kind = "hooves", y = 0.12, z = 0.05, lift = 1.65, legs = { 14, 40 }, arms = { 40, -6 }, bow = 5, stride = 9 },
-	mount_dawnhart = { kind = "hooves", y = 0.12, z = 0.05, lift = 1.93, legs = { 14, 43 }, arms = { 40, -6 }, bow = 5, stride = 10 },
+	mount_sabre = { kind = "hooves", y = 0, z = 0.18, lift = 4.21, legs = { 18, 50 }, arms = { 40, -6 }, bow = 7, stride = 8.5 },
+	mount_tiger = { kind = "hooves", y = 0, z = 0.21, lift = 5.19, legs = { 18, 50 }, arms = { 40, -6 }, bow = 7, stride = 9.5 },
+	mount_panther = { kind = "hooves", y = 0, z = 0.20, lift = 4.33, legs = { 20, 50 }, arms = { 44, -6 }, bow = 9, stride = 9.5 },
+	mount_shade = { kind = "hooves", y = 0, z = 0.22, lift = 5.07, legs = { 20, 54 }, arms = { 44, -6 }, bow = 9, stride = 10 },
+	mount_bear = { kind = "hooves", y = 0, z = 0.24, lift = 4.54, legs = { 18, 50 }, arms = { 38, -4 }, bow = 4, stride = 7.5, heavy = 0.45 },
+	mount_warbear = { kind = "hooves", y = 0, z = 0.27, lift = 5.51, legs = { 18, 58 }, arms = { 38, -4 }, bow = 4, stride = 8, heavy = 0.4 },
+	mount_wolf = { kind = "hooves", y = 0, z = 0.18, lift = 4.17, legs = { 18, 54 }, arms = { 42, -6 }, bow = 8, stride = 9 },
+	mount_moonwolf = { kind = "hooves", y = 0, z = 0.20, lift = 5.33, legs = { 18, 50 }, arms = { 42, -6 }, bow = 8, stride = 10 },
+	mount_hart = { kind = "hooves", y = 0, z = 0.17, lift = 4.48, legs = { 16, 50 }, arms = { 40, -6 }, bow = 5, stride = 9 },
+	mount_dawnhart = { kind = "hooves", y = 0, z = 0.19, lift = 5.53, legs = { 16, 50 }, arms = { 40, -6 }, bow = 5, stride = 10 },
 }
 
-Rides.NONE = "You own no ride yet. Buy a bicycle in the Shop (the Rides shelf), or win one at the Auction House."
+Rides.NONE = "You own no ride yet. Pick one here."
 
 local function defOf(sim: any, id: any): any
 	local g = sim and sim.pack and sim.pack.gear
@@ -110,21 +111,112 @@ function Rides.owned(sim: any, life: any): { any }
 	return out
 end
 
--- the beast this class can call at this level, or why it can't yet. speed: times its Hunter's own pace; leap: times their jump's push
-function Rides.beastOf(class: string?, level: number?, tier: number?): (any, string?)
+-- ── THE STABLE: every beast there is, for sale (the owner: "a easier eay to buy them") ──
+-- One window (client/UI/StableUI; server/HunterLive/Stable): the beasts and the rides in one list, bought with
+-- the life's money and called on the spot. A class's own two still come to it for nothing at their level;
+-- anybody but a Mage may buy one sooner, or another class's. A great one is sold from Rides.GREAT_SALE.
+-- What a life bought is in its flags (beast_<id> = true); beastPick is the one it calls.
+Rides.GREAT_SALE = 100
+Rides.STABLE = {
+	{ id = "stag", name = "Red Stag", price = 12, line = "Steady, quick, and never tired." },
+	{ id = "wolf", name = "Timber Wolf", price = 20, line = "It runs low and long." },
+	{ id = "sabre", name = "Sabre Cat", price = 24, line = "Heavy shoulders, long teeth." },
+	{ id = "hart", name = "White Hart", price = 24, line = "Light on its feet." },
+	{ id = "panther", name = "Dusk Panther", price = 28, line = "You hear nothing but the wind." },
+	{ id = "bear", name = "Brown Bear", price = 32, line = "People step aside for it." },
+	{ id = "royal_stag", name = "Royal Stag", price = 700, great = true, line = "A sun turns between its antlers." },
+	{ id = "moonwolf", name = "Moon Wolf", price = 900, great = true, line = "White as a winter moon." },
+	{ id = "tiger", name = "Crested Tiger", price = 950, great = true, line = "A gold crest, and a mane like a lion's." },
+	{ id = "dawnhart", name = "Dawn Hart", price = 950, great = true, line = "Its antlers hold the morning." },
+	{ id = "shade", name = "Shade Panther", price = 1100, great = true, line = "Its mane burns violet." },
+	{ id = "warbear", name = "Iron War Bear", price = 1200, great = true, line = "Plated, and as wide as a car." },
+}
+local stable: { [string]: any } = {}
+for i, b in Rides.STABLE do
+	stable[b.id] = b
+	b.order = i
+end
+function Rides.beast(id: any): any
+	return if type(id) == "string" then stable[id] else nil
+end
+
+-- how one of them goes under a Hunter of this level: speed, times their own pace; leap, times their jump's push
+function Rides.going(id: string, level: number?, tier: number?): any
+	local b = stable[id]
+	if not b then
+		return nil
+	end
+	local l, t = tonumber(level) or 0, tonumber(tier) or 0
+	if b.great then
+		local grown = l >= Rides.GREAT or t >= Rides.GREAT_TIER
+		return { id = id, name = b.name, design = Rides.BEASTS[id], speed = if grown then 2.0 + 0.1 * math.clamp(t, 0, 3) else 1.9, leap = 1.9, great = true }
+	end
+	local k = math.clamp((l - Rides.FIRST) / (Rides.GREAT - Rides.FIRST), 0, 1)
+	return { id = id, name = b.name, design = Rides.BEASTS[id], speed = 1.45 + 0.35 * k, leap = 1.35, great = false }
+end
+
+-- the ones this Hunter can call: { [id] = "class" (its own, for nothing) | "bought" }
+function Rides.mine(class: string?, level: number?, tier: number?, flags: any): { [string]: string }
+	local two = Rides.CLASS[class or ""]
+	local out: { [string]: string } = {}
+	if not two then
+		return out -- (a Mage flies; nobody awake yet has none)
+	end
+	if type(flags) == "table" then
+		for id in stable do
+			if flags["beast_" .. id] then
+				out[id] = "bought"
+			end
+		end
+	end
+	local l, t = tonumber(level) or 0, tonumber(tier) or 0
+	local great = l >= Rides.GREAT or t >= Rides.GREAT_TIER
+	if l >= Rides.FIRST or great then
+		out[two[1].id] = "class"
+	end
+	if great then
+		out[two[2].id] = "class"
+	end
+	return out
+end
+
+-- the beast this Hunter calls now, or why none comes: the one picked, else the class's own best, else the best bought
+function Rides.beastOf(class: string?, level: number?, tier: number?, flags: any?): (any, string?)
 	local two = Rides.CLASS[class or ""]
 	if not two then
 		return nil, nil
 	end
-	local l, t = tonumber(level) or 0, tonumber(tier) or 0
-	if l >= Rides.GREAT or t >= Rides.GREAT_TIER then
-		return { id = two[2].id, name = two[2].name, design = Rides.BEASTS[two[2].id], speed = 2.0 + 0.1 * math.clamp(t, 0, 3), leap = 1.9, great = true }, nil
+	local mine = Rides.mine(class, level, tier, flags)
+	local pick = if type(flags) == "table" then flags.beastPick else nil
+	local id = if type(pick) == "string" and mine[pick] then pick elseif mine[two[2].id] == "class" then two[2].id elseif mine[two[1].id] == "class" then two[1].id else nil
+	if not id then
+		for _, b in Rides.STABLE do
+			if mine[b.id] and (not id or stable[id].price < b.price) then
+				id = b.id
+			end
+		end
 	end
-	if l >= Rides.FIRST then
-		local k = (l - Rides.FIRST) / (Rides.GREAT - Rides.FIRST)
-		return { id = two[1].id, name = two[1].name, design = Rides.BEASTS[two[1].id], speed = 1.45 + 0.35 * k, leap = 1.35, great = false }, nil
+	if id then
+		return Rides.going(id, level, tier), nil
 	end
-	return nil, string.format("Your own beast, a %s, comes to you at Hunter Level %d.", two[1].name, Rides.FIRST)
+	return nil, string.format("Your own beast, a %s, comes to you at Hunter Level %d. Or buy one now.", two[1].name, Rides.FIRST)
+end
+
+-- may this Hunter buy it? -> why not (nil: yes)
+function Rides.whyNot(id: string, class: string?, level: number?, tier: number?, flags: any): string?
+	local b = stable[id]
+	if not b then
+		return "There is no such beast."
+	elseif not class then
+		return "Awaken first. A beast only follows a Hunter."
+	elseif not Rides.CLASS[class] then
+		return "Mages fly. No beast carries them."
+	elseif Rides.mine(class, level, tier, flags)[id] then
+		return "It is yours already."
+	elseif b.great and (tonumber(level) or 0) < Rides.GREAT_SALE and (tonumber(tier) or 0) < 1 then
+		return string.format("From Hunter Level %d.", Rides.GREAT_SALE)
+	end
+	return nil
 end
 
 -- the ride standing in the garage (server/HunterLive/Homes): its own model at cf, facing -Z, in plain
@@ -157,6 +249,30 @@ function Rides.park(parent: Instance, id: string?, cf: CFrame): Model?
 		(model :: any):AddTag("ParkedRide")
 	end)
 	return model
+end
+
+-- (this one and no other goes on, out of the stash if it has to; the one held goes back in) -> ok
+function Rides.hold(sim: any, life: any, id: string): boolean
+	local d = defOf(sim, id)
+	life.gear = life.gear or {}
+	life.stash = life.stash or {}
+	if not d or (d.minAge and (life.age or 0) < d.minAge) then
+		return false
+	end
+	local held = life.gear.ride
+	if held == id then
+		return true
+	end
+	local at = table.find(life.stash, id)
+	if not at then
+		return false
+	end
+	table.remove(life.stash, at)
+	if held and not table.find(life.stash, held) then
+		table.insert(life.stash, held)
+	end
+	life.gear.ride = id
+	return true
 end
 
 function Rides.best(sim: any, life: any): (string?, any)
@@ -192,6 +308,12 @@ function Rides.toggle(sim: any, life: any): any
 		return { ok = false, riding = false, toast = Rides.NONE }
 	end
 	local best = list[1]
+	local pick = life.flags and life.flags.ridePick
+	for _, x in list do
+		if x.id == pick then
+			best = x -- (the one they called last: client/UI/StableUI)
+		end
+	end
 	life.gear = life.gear or {}
 	life.stash = life.stash or {}
 	local held = life.gear.ride

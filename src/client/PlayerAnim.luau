@@ -1476,7 +1476,11 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 		local seat = t.seat or seatOf(nil)
 		local r, n = t.w.ride, 1 - t.w.ride
 		local go = math.min(1, speed / 16)
-		local bob = math.sin(clock * 11) * (if seat.kind == "hooves" then 0.06 else 0.015) * go
+		-- (a beast's back carries its rider: that is laid on in `apply`, from the beast itself; here only what
+		-- the rider does of its own: up in the stirrups with each beat, hands giving with the neck)
+		local beast = seat.kind == "hooves"
+		local post = if beast then t.post or 0 else 0
+		local bob = if beast then -post else math.sin(clock * 11) * 0.015 * go
 		-- (pedals: one foot up as the other goes down)
 		local pedal = (seat.pedal or 0) * math.sin(clock * 0.55 * math.min(speed, 26)) * go
 		local fw, out = seat.legs[1], seat.legs[2]
@@ -1486,7 +1490,7 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 		p.plant = p.plant * n
 		-- (the free arm on the reins, the bars or the wheel; the weapon's arm its own)
 		local rein = r * (1 - t.w.upper)
-		local a1, a2 = seat.arms[1], seat.arms[2]
+		local a1, a2 = seat.arms[1] + post * 90, seat.arms[2]
 		p.la[1], p.la[2] = p.la[1] * (1 - rein) + a1 * rein, p.la[2] * (1 - rein) + a2 * rein
 		p.ra[1], p.ra[2] = p.ra[1] * (1 - rein) + a1 * rein, p.ra[2] * (1 - rein) + a2 * rein
 	end
@@ -1538,6 +1542,10 @@ end
 -- this frame's offsets onto the joints (C0 = built C0 * the turn)
 local function apply(t: any, dt: number)
 	refreshWrists(t)
+	local saddle: CFrame? = nil
+	if PlayerAnim.saddleOf then
+		saddle, t.post = PlayerAnim.saddleOf(t.model)
+	end
 	local p = PlayerAnim.poseOf(t, dt)
 	t.pose = p -- (this frame's pose, for whoever wants to look: tests, the HUD)
 	local c0 = PlayerAnim.offsets(t, p)
@@ -1546,6 +1554,11 @@ local function apply(t: any, dt: number)
 		if off and m.Parent then
 			m.C0 = t.base[name] * off
 		end
+	end
+	-- (in the saddle: the whole body goes with the beast's back)
+	local rj = t.motors.RootJoint
+	if saddle and rj and rj.Parent then
+		rj.C0 = (if t.w.ride > 0.99 then saddle else CFrame.identity:Lerp(saddle, t.w.ride)) * rj.C0
 	end
 	t.applied = true
 end
@@ -2421,8 +2434,12 @@ function PlayerAnim.start()
 	Players.PlayerAdded:Connect(watch)
 	-- (after the Animator has posed this frame's bodies, before they're drawn)
 	RunService.RenderStepped:Connect(function(dt)
+		if PlayerAnim.first then
+			pcall(PlayerAnim.first, dt) -- (what they ride moves before they do: client/RideModels)
+		end
 		PlayerAnim.step(math.min(dt, 0.1))
 	end)
+	PlayerAnim.running = true
 end
 
 return PlayerAnim

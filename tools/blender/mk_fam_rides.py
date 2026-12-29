@@ -324,33 +324,11 @@ def _(k):
 
 
 # ── the summoner's beasts ────────────────────────────────────────────────────
-def saddle(m, slot="leather", trim="trim", cl="cloth", k=1.0, z=0.15):
-    from mk_fam_beasts import over
-    F = m.F
-    for s in (1, -1):
-        T = [over(m, q, s * 20, 0.05) for q in (z - 0.75 * k, z - 0.25 * k, z + 0.25 * k, z + 0.75 * k)]
-        m.add("Body", cloth(cl, T, 1.35 * k, 0.12, 0.10, out=(s, 0, 0), trim=trim, trim_h=0.16, rows=2), gear=True)
-        a = [over(m, z, s * q, 0.10) for q in (30, 75, 115)]
-        m.add("Body", limb(slot, a, (0.10, 0.05), n=4, box=0, ref=(0, 0, 1)) + ring(trim, a[2] - A((0, 0.18, 0)), 0.17, 0.035, n=8, axis=(1, 0, 0)), gear=True)
-    t = over(m, z, 0, 0.04)
-    m.add("Body", hull(slot, [t + A((s * x, y, q)) for s in (1, -1) for x, y, q in ((0.52, -0.10, -0.60), (0.55, -0.12, 0.60), (0.22, 0.16, -0.62), (0.34, 0.14, 0.40), (0.30, 0.36, 0.72), (0.12, 0.42, -0.72))], box=0.4) + blob(trim, t + A((0, 0.46, -0.72)), (0.11, 0.13, 0.11), seg=(4, 7), box=0), gear=True)
-    F["seat"] = t
-    return m
-
-
-def reins(m, slot="leather"):
-    F = m.F
-    c, r = F["headc"], F["headr"]
-    t = F["seat"] + A((0, 0.75, -0.75))
-    m.add("Head", band("trim", c + A((0, -0.22 * r, -1.1 * r)), 0.46 * r, 0.50 * r, 0.13, 0.05, n=8, sq=0, R=rotm("x", 70), box=0) + both(limb(slot, [c + A((0.44 * r, -0.15 * r, -1.0 * r)), c + A((0.72 * r, 0.25 * r, 0.0)), c + A((0.45 * r, 0.75 * r, 0.35 * r))], 0.045, n=4, box=0)), gear=True)
-    m.add("Neck", both(limb(slot, [c + A((0.46 * r, -0.2 * r, -0.95 * r)), lerp(c, t, 0.5) + A((0.42, -0.25, 0)), t + A((0.14, 0, 0))], 0.035, n=4, mid=1, box=0)), gear=True)
-    return m
-
-
 @design("mount_stag")
 def _(k):
     from mk_fam_kin1 import deer, rack
-    m = deer(k, 1.30, 1.30, L=2.7, leg=2.05, hs=0.44, skin=(226, 222, 210), skin2=(250, 246, 236), horn=(170, 230, 255), glow=(159, 224, 255), rune=(159, 224, 255), hair=(200, 232, 250), cloth=(60, 96, 140), trim=(206, 180, 110), leather=(120, 84, 58), hoof=(90, 130, 160))
+    from mk_fam_mounts import on_feet
+    m = on_feet(deer, k, 1.30, 1.30, L=2.7, leg=2.05, hs=0.44, skin=(226, 222, 210), skin2=(250, 246, 236), horn=(170, 230, 255), glow=(159, 224, 255), rune=(159, 224, 255), hair=(200, 232, 250), cloth=(60, 96, 140), trim=(206, 180, 110), leather=(120, 84, 58), hoof=(90, 130, 160))
     m.glow |= {"horn", "rune"}
     rack(m, 4, 1.05, 1.35, r=0.11)
     F = m.F
@@ -360,20 +338,19 @@ def _(k):
         m.add("Neck", tuft("hair", p, (0, 0.35, 1), 0.85 - 0.06 * i, 0.34, 0.5, thick=0.5))
     for i in range(3):
         m.add("Tail", tuft("hair", F["tail"], (0.22 * (i - 1), -0.1, 1), 1.5, 0.30, 0.5, thick=0.5))
-    saddle(m)
-    reins(m)
+    from mk_fam_mounts import finish, tack
+    tack(m, 1.72, wide=1.28, z=0.12, fwd=16)
     from mk_fam_beasts import over
     for s in (1, -1):
         m.add("Body", limb("rune", [over(m, z, s * a, 0.02) for z, a in ((-1.15, 45), (-1.0, 85), (-0.80, 60), (-0.72, 95))], [0.03, 0.06, 0.06, 0.01], n=4, sq=0, box=0) + limb("rune", [over(m, z, s * a, 0.02) for z, a in ((0.95, 50), (1.05, 85), (1.2, 60))], [0.03, 0.06, 0.01], n=4, sq=0, box=0))
-    m.scaled(1.18)
-    m.root, m.rootY = (2, 2, 4), 2.6
-    return m
+    return finish(m, 1.72, (2, 2, 4), 3.4)
 
 
 @design("mount_royal_stag")
 def _(k):
     from mk_fam_kin1 import deer, rack
-    m = deer(k, 1.45, 1.55, L=2.9, leg=2.2, hs=0.46, skin=(246, 238, 218), skin2=(255, 252, 244), horn=(255, 214, 120), glow=(255, 233, 160), rune=(255, 226, 140), hair=(255, 236, 190), cloth=(150, 40, 62), trim=(244, 204, 110), leather=(110, 60, 50), hoof=(230, 190, 100), metal=(244, 204, 110), fire=(255, 226, 150))
+    from mk_fam_mounts import on_feet
+    m = on_feet(deer, k, 1.45, 1.55, L=2.9, leg=2.2, hs=0.46, skin=(246, 238, 218), skin2=(255, 252, 244), horn=(255, 214, 120), glow=(255, 233, 160), rune=(255, 226, 140), hair=(255, 236, 190), cloth=(150, 40, 62), trim=(244, 204, 110), leather=(110, 60, 50), hoof=(230, 190, 100), metal=(244, 204, 110), fire=(255, 226, 150))
     m.glow |= {"rune", "fire"}
     t, P = rack(m, 6, 1.35, 1.75, r=0.13)
     F = m.F
@@ -389,14 +366,12 @@ def _(k):
     for i in range(5):
         m.add("Tail", tuft("hair", F["tail"], (0.2 * (i - 2), -0.1 + 0.1 * (i % 2), 1), 2.0, 0.32, 0.5, thick=0.5))
     m.add("Neck", band("trim", F["head"] + A((0, 0.30, -0.05)), 0.52, 0.58, 0.30, 0.07, n=10, sq=0, R=rotm("x", 14), box=0) + gem("fire", F["head"] + A((0, 0.05, -0.72)), 0.20, 0.42, n=6, box=0.1), gear=True)
-    saddle(m, k=1.12)
-    reins(m)
+    from mk_fam_mounts import finish, tack
+    tack(m, 1.86, wide=1.26, z=0.12, fwd=16)
     from mk_fam_beasts import over
     for s in (1, -1):
         T = [over(m, q, s * 32, 0.05) for q in (0.95, 1.2, 1.4)]
         m.add("Body", cloth("cloth", T, 1.5, 0.25, 0.1, out=(s, 0, 0.4), trim="trim", trim_h=0.16, rows=2), gear=True)
         g = join([tuft("fire", over(m, 0.95, s * 40, 0.1) + A((0, 0.1 * q, 0.15 * q)), (s * 0.9, 0.8 - 0.35 * q, 0.9), 1.9 - 0.3 * q, 0.36, 0.15, thick=0.1) for q in range(3)])
         m.add("Body", g, gear=True)
-    m.scaled(1.20)
-    m.root, m.rootY = (2, 2, 4), 2.7
-    return m
+    return finish(m, 1.86, (2, 2, 4), 3.4)

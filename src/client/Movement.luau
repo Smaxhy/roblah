@@ -367,7 +367,13 @@ function Movement.start(opts: any?)
 				task.spawn(function()
 					local ok, res = pcall(call, "hwBeast")
 					calling = false
-					if ok and type(res) == "table" and (res.toast or res.error) then
+					if ok and type(res) == "table" and res.shop then
+						-- (nothing to call yet: the window where they are)
+						local open = (require(script.Parent:WaitForChild("HunterLive")) :: any).openStable
+						if open then
+							open()
+						end
+					elseif ok and type(res) == "table" and (res.toast or res.error) then
 						toast(res.toast or res.error)
 					end
 				end)

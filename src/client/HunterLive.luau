@@ -1957,7 +1957,9 @@ function HunterLive.start(opts: any?)
 		elseif action == "mount" then
 			-- (the Mount key: on the best ride you own, or off it; Hunter/Rides)
 			local res = call("hwMount")
-			if res and (res.toast or res.error) then
+			if res and res.shop then
+				HunterLive.openStable()
+			elseif res and (res.toast or res.error) then
 				toast(res.toast or res.error, if res.ok then C.good else C.sub)
 			end
 		elseif action == "help" then
@@ -4913,9 +4915,11 @@ function HunterLive.start(opts: any?)
 	end)
 	-- (opening Gates, dropping weapons and chests to test with: the mod menu's Gates and Gear tabs, UI/AdminMenu)
 	-- the rest of the menu: what has a key of its own, and what only the fight menu shows
-	place("ride", function()
-		hudAction("mount")
-	end)
+	-- (every beast and ride there is, bought and called in one window: UI/StableUI)
+	function HunterLive.openStable()
+		(require(script.Parent.UI:WaitForChild("StableUI")) :: any).open({ gui = gui, call = call, toast = toast })
+	end
+	place("ride", HunterLive.openStable)
 	place("work", function()
 		require(script.Parent.WorkBoards).open(call)
 	end)

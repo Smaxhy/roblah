@@ -194,6 +194,9 @@ def tail(m, parent, at, d, n=2, L=0.8, r=0.2, slot="skin", droop=0.25, tip=None,
 
 
 # ── four-legged ──────────────────────────────────────────────────────────────
+ANKLES = [False]  # (feet and hocks on joints of their own: mk_fam_mounts.on_feet)
+
+
 def quad(m, L=2.5, W_=1.05, H=1.15, leg=1.25, legw=0.36, chest=1.0, hips=0.86, waist=0.74, neck=(0.5, 0.75), nr=0.40, slot="skin", belly="skin2", legslot=None, paw="paw", claws="claw", pawslot=None, hump=0.0, back=0.0, stance=0.36, rump=0.0, hock=0.24, front=1.0, tone=1.0, neckslot=None, thigh=1.0, forelen=1.0, knees=True):
     """Body (chest to hips), LegR1/L1 in front, LegR2/L2 behind; m.F.head: where the head's joint
     goes. H, W_: how deep and wide it is; leg: the belly's height; hump: raised at the shoulders."""
@@ -237,7 +240,12 @@ def quad(m, L=2.5, W_=1.05, H=1.15, leg=1.25, legw=0.36, chest=1.0, hips=0.86, w
         m.pair("Leg*1", g)
         g = G()
     g = g + limb(ls, [fk, lerp(fk, ff, 0.45), ff], [(lw * 0.45 * front, lw * 0.51 * front), (lw * 0.40 * front, lw * 0.42 * front), (lw * 0.42, lw * 0.42)], n=7, cap=(0.5, 0.1), tone=tone)
-    g = g + _paw(paw, pawslot or ls, fx + 0.03, ff[2], lw * 1.12 * (0.5 + 0.5 * front), claws, tone)
+    pw = _paw(paw, pawslot or ls, fx + 0.03, ff[2], lw * 1.12 * (0.5 + 0.5 * front), claws, tone)
+    if ANKLES[0]:  # (a mount: its feet stay flat on the ground, client/RideModels)
+        m.jpair("Paw*1", "Shin*1", (ff[0], 0.24, ff[2]))
+        m.pair("Paw*1", pw)
+    else:
+        g = g + pw
     m.pair("Shin*1" if knees else "Leg*1", g)
     # back legs: a big thigh, the hock behind, the foot
     hx = W_ * stance * hips * 1.05
@@ -252,8 +260,16 @@ def quad(m, L=2.5, W_=1.05, H=1.15, leg=1.25, legw=0.36, chest=1.0, hips=0.86, w
         m.pair("Leg*2", g)
         g = G()
     g = g + limb(ls, [kn + A((0, 0.05, 0.03)), hk], [(lw * 0.42, lw * 0.52), (lw * 0.27, lw * 0.30)], n=6, cap=(0.3, 0.6), tone=tone, box=0.5)
-    g = g + limb(ls, [hk, ft], [(lw * 0.28, lw * 0.32), (lw * 0.36, lw * 0.36)], n=6, cap=(0.5, 0.1), tone=tone, box=0.5)
-    g = g + _paw(paw, pawslot or ls, ft[0], ft[2], lw * 1.05, claws, tone)
+    if ANKLES[0]:
+        m.pair("Shin*2", g)
+        m.jpair("Hock*2", "Shin*2", hk)
+        m.jpair("Paw*2", "Hock*2", (ft[0], 0.24, ft[2]))
+        m.pair("Hock*2", limb(ls, [hk, ft], [(lw * 0.30, lw * 0.34), (lw * 0.36, lw * 0.36)], n=6, cap=(0.6, 0.1), tone=tone, box=0.5))
+        m.pair("Paw*2", _paw(paw, pawslot or ls, ft[0], ft[2], lw * 1.05, claws, tone))
+        g = G()
+    else:
+        g = g + limb(ls, [hk, ft], [(lw * 0.28, lw * 0.32), (lw * 0.36, lw * 0.36)], n=6, cap=(0.5, 0.1), tone=tone, box=0.5)
+        g = g + _paw(paw, pawslot or ls, ft[0], ft[2], lw * 1.05, claws, tone)
     m.pair("Shin*2" if knees else "Leg*2", g)
     m.joint("Head", "Body", n1)
     m.F.update(y=y, L=L, W=W_, H=H, zf=zf, zb=zb, head=n1, n0=n0, leg=leg, legw=legw, nr=nr, hump=hump, back=back,

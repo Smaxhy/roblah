@@ -210,7 +210,8 @@ function Upgrades.install(L: any): any
 	U.onBeast = nil :: any -- (player, session): their pace and their jump, set again by whoever owns them (HunterLive)
 	function U.beastOf(session: any): (any, string?)
 		local key = classKeyOf(session)
-		return Rides.beastOf(key, levelOf(session), U.tierOf(session))
+		local life = lifeOf(session)
+		return Rides.beastOf(key, levelOf(session), U.tierOf(session), life and life.flags)
 	end
 	-- what this session is riding now, or nil
 	function U.beast(session: any): any
@@ -247,7 +248,7 @@ function Upgrades.install(L: any): any
 		getOn(player, session, nil)
 		return true
 	end
-	U.classKey, U.FLY_CLASS = classKeyOf, Ladder.FLY_CLASS
+	U.classKey, U.FLY_CLASS, U.levelOf = classKeyOf, Ladder.FLY_CLASS, levelOf
 	function U.callBeast(player: Player, session: any): any
 		if U.getOff(player, session) then
 			return { ok = true, riding = false }
@@ -255,7 +256,8 @@ function Upgrades.install(L: any): any
 		local b, why = U.beastOf(session)
 		if not b then
 			local _, flyWhy = Ladder.canFly(levelOf(session), U.tierOf(session), classKeyOf(session))
-			return { ok = false, error = why or (if classKeyOf(session) then flyWhy else "Awaken first: your class brings its own beast.") }
+			-- (shop: the window with all of them opens on it, client/UI/StableUI)
+			return { ok = false, shop = why ~= nil, error = why or (if classKeyOf(session) then flyWhy else "Awaken first: your class brings its own beast.") }
 		end
 		local no = U.noBeast(player)
 		if no then
@@ -281,7 +283,8 @@ function Upgrades.install(L: any): any
 		ch:SetAttribute("CanFly", fly and not gate)
 		do
 			local own = U.beastOf(session)
-			ch:SetAttribute("OwnBeast", own and own.id) -- (what V calls: client/Movement)
+			local key = classKeyOf(session)
+			ch:SetAttribute("OwnBeast", if own then own.id elseif key and Rides.CLASS[key] then "none" else nil) -- (what V calls: client/Movement; "none": it opens the stable)
 			local now = U.beast(session)
 			if now and (not own or U.noBeast(player) ~= nil) then
 				U.getOff(player, session)

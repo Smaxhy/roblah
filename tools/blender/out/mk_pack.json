@@ -2465,6 +2465,42 @@
 "blocks": 31,
 "joints": 12
 },
+"form_assassin": {
+"tris": 3850,
+"meshes": 26,
+"blocks": 31,
+"joints": 11
+},
+"form_fighter": {
+"tris": 3471,
+"meshes": 20,
+"blocks": 29,
+"joints": 9
+},
+"form_healer": {
+"tris": 5599,
+"meshes": 25,
+"blocks": 32,
+"joints": 12
+},
+"form_mage": {
+"tris": 4917,
+"meshes": 24,
+"blocks": 29,
+"joints": 10
+},
+"form_ranger": {
+"tris": 4242,
+"meshes": 25,
+"blocks": 31,
+"joints": 11
+},
+"form_tanker": {
+"tris": 3700,
+"meshes": 21,
+"blocks": 29,
+"joints": 7
+},
 "frost_bear": {
 "tris": 4492,
 "meshes": 17,
@@ -3072,76 +3108,76 @@
 "joints": 13
 },
 "mount_bear": {
-"tris": 3609,
-"meshes": 13,
-"blocks": 25,
-"joints": 12
+"tris": 3964,
+"meshes": 21,
+"blocks": 31,
+"joints": 20
 },
 "mount_dawnhart": {
-"tris": 3601,
-"meshes": 16,
-"blocks": 30,
-"joints": 13
+"tris": 4106,
+"meshes": 24,
+"blocks": 32,
+"joints": 20
 },
 "mount_hart": {
-"tris": 3200,
-"meshes": 14,
-"blocks": 30,
-"joints": 13
+"tris": 3703,
+"meshes": 21,
+"blocks": 32,
+"joints": 20
 },
 "mount_moonwolf": {
-"tris": 3946,
-"meshes": 16,
-"blocks": 26,
-"joints": 13
+"tris": 4478,
+"meshes": 25,
+"blocks": 32,
+"joints": 21
 },
 "mount_panther": {
-"tris": 3569,
-"meshes": 15,
-"blocks": 28,
-"joints": 14
+"tris": 4030,
+"meshes": 23,
+"blocks": 33,
+"joints": 22
 },
 "mount_royal_stag": {
-"tris": 3650,
-"meshes": 19,
-"blocks": 31,
-"joints": 14
+"tris": 4545,
+"meshes": 26,
+"blocks": 34,
+"joints": 21
 },
 "mount_sabre": {
-"tris": 3707,
-"meshes": 13,
-"blocks": 25,
-"joints": 12
+"tris": 4243,
+"meshes": 21,
+"blocks": 31,
+"joints": 20
 },
 "mount_shade": {
-"tris": 3800,
-"meshes": 18,
-"blocks": 28,
-"joints": 14
+"tris": 4267,
+"meshes": 27,
+"blocks": 33,
+"joints": 22
 },
 "mount_stag": {
-"tris": 3006,
-"meshes": 16,
-"blocks": 30,
-"joints": 13
+"tris": 3865,
+"meshes": 23,
+"blocks": 32,
+"joints": 20
 },
 "mount_tiger": {
-"tris": 4289,
-"meshes": 17,
-"blocks": 28,
-"joints": 14
+"tris": 4872,
+"meshes": 26,
+"blocks": 33,
+"joints": 22
 },
 "mount_warbear": {
-"tris": 3806,
-"meshes": 14,
-"blocks": 28,
-"joints": 12
+"tris": 4196,
+"meshes": 22,
+"blocks": 32,
+"joints": 20
 },
 "mount_wolf": {
-"tris": 3778,
-"meshes": 14,
-"blocks": 26,
-"joints": 13
+"tris": 4275,
+"meshes": 22,
+"blocks": 32,
+"joints": 21
 },
 "naga_matriarch": {
 "tris": 6705,
