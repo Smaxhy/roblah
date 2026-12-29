@@ -69,6 +69,20 @@ PersonLooks.PEOPLE = {
 	npc_marisol_vega = { look = { skin = "warm", hairDye = "dark_brown", hair = "k_braid" } },
 	npc_dante_morales = { look = { skin = "honey", hairDye = "jet" } },
 
+	-- ══ THE NIGHT CARNIVAL'S SIX (Games/BitLeveling/CarnivalPeople.luau) ══════════════
+	-- (silver curls, a blue work coat, the clock key on its cord)
+	npc_cv_iva = { look = { hair = "k_curly_bob", hairDye = "silver", face = "calm", build = "regular", skin = "light", top = "coat", topColor = "denim", trim = "gold" }, piece = "acc_gate_key" },
+	-- (round glasses, one arm of them green)
+	npc_cv_kit = { look = { hair = "k_messy", hairDye = "chestnut", face = "curious", build = "slim", skin = "warm", extra = "round_glasses", top = "trench", topColor = "sand", trim = "forest" }, piece = "acc_windleaf" },
+	-- (broad, a ginger moustache, the whistle on its cord)
+	npc_cv_moss = { look = { hair = "k_crew", hairDye = "ginger", face = "smile", build = "heavy", skin = "fair", beard = "moustache", top = "jacket", topColor = "teal", trim = "gold" }, piece = "extra:lanyard" },
+	-- (a shaved head, white thread down one sleeve)
+	npc_cv_sen = { look = { hair = "k_buzz", hairDye = "jet", face = "resolute", build = "athletic", skin = "umber", top = "tactical", topColor = "charcoal", trim = "white" }, piece = "acc_mender_ribbon" },
+	-- (dark freckles, a scarf of scraps)
+	npc_cv_pell = { look = { hair = "k_shaggy", hairDye = "dark_brown", face = "smirk", build = "slim", skin = "tan", marks = "freckles", top = "apron", topColor = "plum", trim = "teal" }, piece = "extra:scarf" },
+	-- (thin gold frames, ink on her thumb, a coat a size too big)
+	npc_cv_ona = { look = { hair = "k_bun_low", hairDye = "dark_brown", face = "soft", build = "slim", skin = "honey", extra = "glasses", top = "cardigan", topColor = "cream", trim = "gold" }, piece = "acc_ink_bracelet" },
+
 	-- ══ THE GUILD QUARTER'S MASTERS (GuildList.luau) ════════════════════════════
 	["guild:skyforge:Taegyun Seok"] = { look = { hair = "k_topknot", hairDye = "dark_brown", face = "stern", build = "heavy", marks = "burn", trim = "orange" }, piece = "acc_ember_bracelet", also = { "acc_steel_torc" } },
 	["guild:ironvale:Seungwoo Baek"] = { look = { hair = 9244021842, hairDye = "dark_brown", face = "stern", extra = "earpiece", topColor = "slate", trim = "silver" }, piece = "acc_steel_torc" },

@@ -804,6 +804,8 @@ function Party.odds(sim: any, life: any, rel: any): (number, { any }, string?)
 	elseif Party.isCanon(sim, rel) then
 		-- (the story's own people are public figures you know from the news, never a party's)
 		why = "They're a public figure. You know them from the news."
+	elseif rel.hold then
+		why = "They've something of their own to see through first."
 	end
 	local t = traitSet(rel)
 	local p = cfg.baseOdds or 0.3

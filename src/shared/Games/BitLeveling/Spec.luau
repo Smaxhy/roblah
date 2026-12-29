@@ -1034,6 +1034,10 @@ local spec = {
 			for id, d in require(script.Parent:WaitForChild("MainGates")) do
 				all[id] = all[id] or d
 			end
+			-- (the Night Carnival's two: CarnivalGate.luau)
+			for id, d in (require(script.Parent:WaitForChild("CarnivalGate")) :: any).gates do
+				all[id] = all[id] or d
+			end
 			-- (the exams for D, C and B: RankExams.luau)
 			for id, d in (require(script.Parent:WaitForChild("RankExams")) :: any).gates do
 				all[id] = all[id] or d

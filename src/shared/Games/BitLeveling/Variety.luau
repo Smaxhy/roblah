@@ -1101,7 +1101,7 @@ function Variety.install(pack: any): any
 			-- (a long story of a life's own, by its first card, and before everything else: the next
 			-- lives are dealt another: MainStories)
 			local main = pack.mainStories and pack.mainStories.META[id]
-			if main and main.beat == 1 then
+			if (main and main.beat == 1) or id == "cv_c01" then
 				table.insert(met, { id = id, age = -1 })
 			end
 		end

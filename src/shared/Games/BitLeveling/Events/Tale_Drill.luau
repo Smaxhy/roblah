@@ -18,7 +18,7 @@ local ILHO = T.who("Ilho", "Weights room", 16, ILHO_, { top = "tee", topColor = 
 return {
 	T.card({
 		id = "tl_drill_1", art = "school", takesSlot = true, gate = true,
-		when = { minAge = 14, maxAge = 18 },
+		when = { minAge = 14, maxAge = 18, notFlags = { "cv_on" } }, -- (the Night Carnival has an Ona of its own)
 		title = "This Is Not a Drill",
 		text = "The bell goes in the middle of Geography. 'Drill,' everybody groans. Then the window turns blue. There's a Gate on the football pitch, and it's open. The whole school runs the same way at once. Nearly the whole school.",
 		play = {

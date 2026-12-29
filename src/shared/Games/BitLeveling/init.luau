@@ -76,6 +76,8 @@ do
 	-- (what your choices do: a Gate you let go is cleared by somebody else, or breaks, in a street with
 	-- people in it, and it's remembered: Fallout.luau, Events/Fallout_*)
 	require(script:WaitForChild("Fallout")).install(pack)
+	-- (the Night Carnival: about one life in four has this for its long story: Carnival.luau, Events/Carnival_Cards)
+	require(script:WaitForChild("Carnival")).install(pack, require(script:WaitForChild("CarnivalDeck")))
 end
 -- (the cards that matter) which cards are another kind of card, lit from their edges (Matters.luau)
 require(script:WaitForChild("Matters")).install(pack)
@@ -92,6 +94,7 @@ require(script:WaitForChild("Estate")).install(pack)
 -- (the family: who they are, what they do for you, and what your choices do to them: Family.luau,
 -- Events/Family_*. After Bonds, Carry and Estate, whose words it adds to)
 require(script:WaitForChild("Family")).install(pack)
+require(script:WaitForChild("Carnival")).late(pack)
 -- (who sells at the Auction House beside the players: MarketFolk.luau, server/AuctionHouse/City)
 pack.marketFolk = require(script:WaitForChild("MarketFolk"))
 -- (the life creator) clothes a piece at a time: a top, bottoms and shoes, each in its colour
