@@ -1023,11 +1023,16 @@ local function bodyOf(b: any): (any, any)
 		b.root = root
 		if root then
 			b.rk = keyOf(root)
-			local leg = m:FindFirstChild("Left Leg")
-			b.legs = if leg and leg:IsA("BasePart") and m:FindFirstChild("Torso") then leg.Size.Y else 0
+			b.legs, b.seek = 0, 200
 			b.model = m
 			b.wide = math.max(0.8, math.min(root.Size.X, root.Size.Z) / 2 + 0.2)
 		end
+	end
+	-- (a body is put together piece by piece: its legs may come after its root)
+	if root and b.legs == 0 and b.seek > 0 then
+		b.seek -= 1
+		local leg = m:FindFirstChild("Left Leg")
+		b.legs = if leg and leg:IsA("BasePart") and m:FindFirstChild("Torso") then leg.Size.Y else 0
 	end
 	return m, root
 end
@@ -1999,6 +2004,11 @@ function World.boot(opts: any?): any
 	World.h = h
 	ws = h.dm:GetService("Workspace")
 	local g = h.Loader.globals
+	-- (what stands for an Instance here is a table: the game asks type() to tell its own tables from those)
+	g.type = function(v: any): string
+		local t = type(v)
+		return if t == "table" and realOf[v] then "userdata" else t
+	end
 	g.RaycastParams = { new = function()
 		return { FilterType = Enum.RaycastFilterType.Exclude, FilterDescendantsInstances = {}, IgnoreWater = false, RespectCanCollide = false, CollisionGroup = "Default", AddToFilter = function(self, x)
 			for _, i in if type(x) == "table" and not realOf[x] then x else { x } do

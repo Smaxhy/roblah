@@ -257,6 +257,14 @@ end
 function ACT.look(a)
 	hand.look = a.look or nil
 end
+-- (staging: where the boss's Health stands for the last act. least: it doesn't go under this for now)
+function ACT.boss(a)
+	local b = boss()
+	hand.least = a.boss.least
+	if b and a.boss.health then
+		b.m.hum.Health = b.m.hum.MaxHealth * a.boss.health
+	end
+end
 function ACT.zoom(a)
 	World.cam.zoom = a.zoom
 end
@@ -484,7 +492,7 @@ local function whose()
 				local p, q = World.worldOf(a0).Position, World.worldOf(a1).Position
 				local m = cam:PointToObjectSpace((p + q) / 2)
 				if (p - q).Magnitude > 6 and m.Z < 0 and m.Z > -70 and math.abs(m.X) < 20 and math.abs(m.Y) < 12 then
-					print(string.format("    %s: %.1f long, %.0f before the camera, %.1f up", b:GetFullName(), (p - q).Magnitude, -m.Z, m.Y))
+					print(string.format("    %s: %.1f long, %.0f before the camera, %.1f up", b:GetFullName() .. " of " .. a0:GetFullName(), (p - q).Magnitude, -m.Z, m.Y))
 				end
 			end
 		end)
@@ -739,6 +747,12 @@ World.Rig.run(h, function()
 			end
 		end
 		hands(dt)
+		if hand.least then
+			local b = boss()
+			if b and b.m.hum.Health > 0 and b.m.hum.Health < b.m.hum.MaxHealth * hand.least then
+				b.m.hum.Health = b.m.hum.MaxHealth * hand.least
+			end
+		end
 		if scene.step then
 			scene.step(K, t, dt)
 		end

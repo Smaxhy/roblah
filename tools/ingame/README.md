@@ -65,6 +65,7 @@ A line of the timeline is `{ t = seconds, <what> }`:
 | `look = { at = "boss", pitch = -7, pace = 3 }` | turn the camera there, as a hand on the mouse does; `at` as for move, or `yaw` |
 | `lock = true` | Tab, until the lock is on the strongest |
 | `zoom = 26` | the mouse wheel |
+| `boss = { least = 0.08 }`, `boss = { health = 0.05 }` | staging: its Health doesn't fall under this share for now; is set to it |
 | `admin = { op = "archLit" }` | the testers' menu |
 | `say = { payload }` | a message to the client as the server sends it |
 | `call = function(K) end` | anything: `K.h` (the harness), `K.me`, `K.S`, `K.HL`, `K.body()`, `K.foes()`, `K.boss()`, `K.press`, `K.gauge(100)` |

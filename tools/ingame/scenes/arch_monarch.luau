@@ -6,7 +6,7 @@ return {
 	warm = 3.4,
 	seed = 77,
 	hunter = { first = "Rowan", class = "fighter", monarch = "furnace", tier = 3, arch = true, met = true },
-	place = { gate = { rank = 6, dungeon = "celestial", layout = "climb", boss = true }, ordinary = true, powers = 5, moments = false, tough = 2 },
+	place = { gate = { rank = 6, dungeon = "celestial", layout = "climb", boss = true }, ordinary = true, powers = 5, moments = false, tough = 2.6 },
 	camera = { zoom = 22, pitch = -11 },
 	timeline = {
 		{ t = -3.4, look = { at = "boss", pitch = -11, pace = 3 } },
@@ -33,7 +33,9 @@ return {
 		{ t = 30.3, move = { ahead = -1 }, long = 0.5 },
 		{ t = 30.35, press = "C" },
 		{ t = 31.8, cast = "G" },
-		-- (its last beat fells the boss)
+		-- (the last beat of the Lands fells the boss, not the first)
+		{ t = 31.8, boss = { least = 0.08 } },
+		{ t = 36.6, boss = { health = 0.05 } },
 		{ t = 42, move = { ahead = 1 }, long = 1.2 },
 	},
 	music = { bpm = 132, hit = 5.5, ["end"] = 37.3, parts = { { t = 0, level = 1 }, { t = 5.5, level = 2 }, { t = 18.6, level = 2 }, { t = 31.8, level = 3 }, { t = 41, level = 1 } } },
