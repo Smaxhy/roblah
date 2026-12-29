@@ -657,6 +657,13 @@ function Own.install(K: any): any
 							a.till, a.by, a.bite, a.big = now + T.risen.stay, w and w.player, T.risen.bite, T.risen.big
 							turn.rose += 1
 							table.insert(turn.mine, a)
+							-- (said as it gets up; after that its glow says it. Two of them side by side lay their words
+							-- on each other all through the fight)
+							task.delay(3, function()
+								pcall(function()
+									a.words.Text = ""
+								end)
+							end)
 							boom(at + V3(0, 1, 0), 7, turn.own.a, inst, "rise")
 						end
 					end

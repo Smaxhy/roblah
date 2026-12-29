@@ -1143,7 +1143,7 @@ function HunterLive.start(opts: any?)
 			local t=d.surge
 			if HunterLive.hud then
 				if t and HunterLive.walking then
-					HunterLive.hud:setNote(t.spent or (if t.name then "Bonus: "..t.name else t.first.." landed. Another move gets a bonus"), t.seconds or 2, if t.first then C.text else Theme.tint.gold)
+					HunterLive.hud:setNote(t.spent or (if t.name then "Bonus: "..t.name else t.first.." landed. Next move: bonus"), t.seconds or 2, if t.first then C.text else Theme.tint.gold)
 				else
 					HunterLive.hud:setNote(nil)
 				end

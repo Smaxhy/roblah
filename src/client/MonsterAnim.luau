@@ -2449,9 +2449,26 @@ end
 DRAW.shield = function(d)
 	local at, r = v3(d.at), d.r or 5
 	local c = col(d.c, Color3.fromRGB(150, 210, 255))
-	local bubble = fxPart(Vector3.one * r * 2, CFrame.new(at), c, Enum.Material.ForceField, Enum.PartType.Ball, 0.2)
-	effect(d.t or 1, { bubble }, function(a, ps)
-		ps[1].Transparency = if a > 0.7 then 0.2 + (a - 0.7) * 2.6 else 0.2
+	-- (it goes with the one it is on, as near its body as it fits, and you see through it: it stood where it
+	-- was raised, a white ball over a quarter of the screen)
+	local on, near = nil, 6
+	for model, rec in tracked do
+		local root = rec and model.Parent and model.PrimaryPart
+		local away = if root then (root.Position - at).Magnitude else near
+		if away < near then
+			on, near = model, away
+		end
+	end
+	local life = d.t or 1
+	local bubble = fxPart(Vector3.one * r * 1.6, CFrame.new(at), c, Enum.Material.ForceField, Enum.PartType.Ball, 0.35)
+	effect(life, { bubble }, function(a, ps)
+		local root = on and on.Parent and on.PrimaryPart
+		if root then
+			ps[1].CFrame = CFrame.new(root.Position)
+		end
+		local came = math.clamp(a * life / 0.25, 0, 1)
+		ps[1].Size = Vector3.one * r * 1.6 * (0.7 + 0.3 * came)
+		ps[1].Transparency = if a > 0.8 then 0.74 + (a - 0.8) * 1.3 else 0.35 + 0.39 * came
 	end)
 	local F = cfx()
 	if F then
