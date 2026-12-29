@@ -2493,6 +2493,16 @@ DIRECT.measureRoof = function(d, S, P)
 	end
 end
 
+-- THE LAST STEP of the stair, and the door that's open by a finger (client/LastStep): nine and a half seconds, once
+Cinematics.MAX.measureStep = 9.8
+DIRECT.measureStep = function(d, S, P)
+	local rank = rankOf(d.rank)
+	local spec = { style = "soft", gate = true, rank = rank, kicker = gateLabel(d, rank), title = d.title or "Gate", sub = d.sub, hold = 2.2 }
+	if Cinematics.mode() ~= "full" or not Cinematics.acted("step", d, S, P, spec, "LastStep") then
+		DIRECT.gateEnter(d, S, P)
+	end
+end
+
 -- its end, good or bad, and the door that shuts behind you: you act in them (client/GateScenes, a double
 -- of you). False with no body of yours to copy, or on Short: then as written below, from where you stand
 local function acted(name: string, d: any, S: any, P: any, spec: any, from: string?): boolean
