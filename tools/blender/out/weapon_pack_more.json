@@ -468,5 +468,35 @@
 "tris": 2428,
 "parts": 9,
 "boxes": 14
+},
+"ml_last_word": {
+"tris": 1842,
+"parts": 9,
+"boxes": 14
+},
+"ml_closed_book": {
+"tris": 3183,
+"parts": 14,
+"boxes": 14
+},
+"ml_two_nibs": {
+"tris": 1248,
+"parts": 6,
+"boxes": 14
+},
+"ml_strike_out": {
+"tris": 2312,
+"parts": 12,
+"boxes": 14
+},
+"ml_open_page": {
+"tris": 1264,
+"parts": 12,
+"boxes": 14
+},
+"ml_reading_lamp": {
+"tris": 2698,
+"parts": 10,
+"boxes": 14
 }
 }

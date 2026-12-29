@@ -336,11 +336,15 @@ function DebtScenes.stagings(S: any, help: any)
 					q.p.put(F(c.X, max(C.floor + 0.3, y), c.Z) * A(s * 2.1 + q.i, s * 1.7 + q.a, sin(s * 3 + q.i) * 0.7), clamp01((t - 3.9) / 0.4))
 				end
 			end
-			C:lights(0.24 + 0.5 * clamp01((t - WAKE) / 0.5))
+			C:lights(0.24 + 0.1 * clamp01((t - WAKE) / 0.5)) -- (white paper takes little light: any more and it burns)
 			if C.key then
-				C.key.Brightness = 1.2 - 0.7 * clamp01((t - WAKE + 0.3) / 0.4)
+				C.key.Brightness = if t < 2.95 then 0.85 else 0.16
 			end
 			C:eyes(if t < WAKE then 0 elseif t < WAKE + 0.1 then 1 elseif t < WAKE + 0.2 then 0.1 else 1)
+			if C.eyeLight then
+				C.eyeLight.Brightness *= 0.3
+				C.eyeLight.Color = rgb(255, 238, 206)
+			end
 		end
 		grade(C, { { 0, -0.05, -0.22, 0.18, rgb(248, 232, 212), 0.5 }, { WAKE, -0.04, -0.2, 0.18, rgb(248, 238, 226), 0.45 }, { WAKE + 0.7, 0, 0, 0.12, WHITE, 0.2 } })
 		C:at(0, function()
@@ -432,11 +436,15 @@ function DebtScenes.phases(W: any, help: any)
 			if prev then
 				prev(t, dt)
 			end
+			if t > T + 0.12 then
+				C:lights(0.34) -- (the flash is over: its paper is read by a small light)
+			end
 		end
 		C.P.grade = function(t: number)
 			t /= (C.P.scaled or 1)
 			local k = clamp01(t / 0.4) * (1 - clamp01((t - 2.3) / 0.6))
-			return { bri = -0.07 * k, sat = -0.7 * k, con = 0.05 + 0.2 * k, tint = WHITE:Lerp(rgb(250, 236, 216), k) }
+			-- (its pages are white: the close look has to be darker, or they burn)
+			return { bri = -(0.07 + 0.05 * clamp01((t - T) / 0.1)) * k, sat = -0.7 * k, con = 0.05 + 0.2 * k, tint = WHITE:Lerp(rgb(250, 236, 216), k) }
 		end
 		for i = 0, 5 do
 			C:at(0.55 + i * 0.13, function()
