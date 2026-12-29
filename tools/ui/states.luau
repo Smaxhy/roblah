@@ -2393,11 +2393,44 @@ local STATES = {
 			layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 			layer.Parent = h.gui
 			h.ui("LadderPanel").open(layer, { call = function() end, view = {
+				beast = { name = "Sabre Cat", great = false, first = "Sabre Cat", greatName = "Crested Tiger", level = 250 },
 				class = "fighter", title = "Blade Master", tier = 1, stored = 1, cap = 2, next = 2, nextMark = "SS+", total = 24, missing = 15, needLevel = 250, level = 118, licensed = true, why = "Learn every skill of your subclass first.",
 				capWhy = "An A-rank Hunter can take two. Rank up for the third.", sub = "blademaster", subName = "Blade Master", titles = { "Blade Master", "Sword Saint", "Monarch of the Edge" },
 				monarch = { title = "Monarch of the Edge", blurb = "One cut, and the room is in two." }, subs = { { id = "blademaster", name = "Blade Master", blurb = "One blade, perfect cuts. Fast slashes that reach far." } }, canFly = false, flyWhy = "Flight comes at Hunter Level 250, or with the SS+ upgrade.",
 			} })
 			h.wait(0.3)
+		end,
+	},
+	{
+		name = "class-beast",
+		note = "Your class, the end of the page: the beast it calls and the one to come (Hunter/Rides.CLASS).",
+		pack = "BitLeveling",
+		after = function(h)
+			h.ui("LadderPanel").close()
+			local over = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if over then
+				over:Destroy()
+			end
+		end,
+		run = function(h)
+			local layer = h.wrap(h.roblox.Instance.new("ScreenGui"))
+			layer.Name = "UiShotOverlay"
+			layer.DisplayOrder = 40
+			layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+			layer.Parent = h.gui
+			h.ui("LadderPanel").open(layer, { call = function() end, view = {
+				beast = { name = "Sabre Cat", great = false, first = "Sabre Cat", greatName = "Crested Tiger", level = 250 },
+				class = "fighter", title = "Blade Master", tier = 1, stored = 1, cap = 2, next = 2, nextMark = "SS+", total = 24, missing = 15, needLevel = 250, level = 118, licensed = true, why = "Learn every skill of your subclass first.",
+				capWhy = "An A-rank Hunter can take two. Rank up for the third.", sub = "blademaster", subName = "Blade Master", titles = { "Blade Master", "Sword Saint", "Monarch of the Edge" },
+				monarch = { title = "Monarch of the Edge", blurb = "One cut, and the room is in two." }, subs = { { id = "blademaster", name = "Blade Master", blurb = "One blade, perfect cuts. Fast slashes that reach far." } }, canFly = false, flyWhy = "Flight comes at Hunter Level 250, or with the SS+ upgrade.",
+			} })
+			h.wait(0.3)
+			for _, d in layer:GetDescendants() do
+				if d:IsA("ScrollingFrame") then
+					d.CanvasPosition = h.roblox.Vector2.new(0, math.max(0, d.AbsoluteCanvasSize.Y - d.AbsoluteWindowSize.Y))
+				end
+			end
+			h.wait(0.2)
 		end,
 	},
 	{

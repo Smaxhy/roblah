@@ -45,7 +45,7 @@ M.UNLOCKS = {
 	{ level = 12, text = "Your Ultimate (G) opens. With a licence you can choose a subclass." },
 	{ level = 15, text = "A power to keep for life: pick one of three." },
 	{ level = 16, text = "S-tier moves open, for those whose rank allows them." },
-	{ level = 20, text = "A beast of your own to ride in the city: press V. (A Mage flies instead, from Level 250.)" },
+	{ level = 20, text = "A beast of your own to ride in the city: press V, or MOUNT on a phone. (A Mage flies instead, from Level 250.)" },
 	{ level = 25, text = "A second power to keep for life." },
 	{ level = 35, text = "A third power to keep for life." },
 	{ level = 45, text = "The last power to keep for life." },

@@ -357,14 +357,18 @@ function LadderPanel.open(gui: Instance, opts: any?): any
     end
 	-- how this class travels: a Mage flies, everybody else has a beast of their own (Hunter/Rides.CLASS)
 	local bs = v.beast
+	-- (on a phone or a tablet it's a button on the screen: client/Movement)
+	local UIS = game:GetService("UserInputService")
+	local touch = UIS.TouchEnabled and not UIS.KeyboardEnabled
+	local calls = if touch then "the MOUNT button" else "V"
 	heading(body, if bs then "Your own beast" else "Flight", 80, nil)
 	if bs then
 		para(body, if not bs.name
 			then string.format("%s After it, at Level %d or with the SS+ upgrade: %s.", bs.why or "", bs.level, bs.greatName)
-			elseif bs.great then string.format("%s: V calls it or lets it go. It leaps onto roofs, and every class upgrade makes it faster.", bs.name)
-			else string.format("%s: V calls it or lets it go. It gets faster as you level. At Level %d, or with the SS+ upgrade, a greater one comes: %s.", bs.name, bs.level, bs.greatName), 81, if bs.name then C.good else C.sub, 13)
+			elseif bs.great then string.format("%s: %s calls it or lets it go. It leaps onto roofs, and every class upgrade makes it faster.", bs.name, calls)
+			else string.format("%s: %s calls it or lets it go. It gets faster as you level. At Level %d, or with the SS+ upgrade, a greater one comes: %s.", bs.name, calls, bs.level, bs.greatName), 81, if bs.name then C.good else C.sub, 13)
 	else
-		para(body, if v.canFly then "V flies or lands. Aim up or down as you move. Space climbs, Y dives, Run boosts, N brakes. On a pad use left to fly, right to climb and down to dive." else (v.flyWhy or "Not yet."), 81, if v.canFly then C.good else C.sub, 13)
+		para(body, if v.canFly and touch then "The FLY button flies or lands. Look up or down as you move, and the buttons beside it climb and dive." elseif v.canFly then "V flies or lands. Aim up or down as you move. Space climbs, Y dives, Run boosts, N brakes. On a pad use left to fly, right to climb and down to dive." else (v.flyWhy or "Not yet."), 81, if v.canFly then C.good else C.sub, 13)
 	end
 
 	-- the button
