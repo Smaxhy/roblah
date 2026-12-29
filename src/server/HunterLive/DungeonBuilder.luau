@@ -3360,7 +3360,8 @@ function DungeonBuilder.plan(info: any): { any }
 		mids = { math.max(2, math.floor(n * 0.35 + 0.5)), math.max(3, math.floor(n * 0.75 + 0.5)) }
 	end
 	-- (a place with more than one who can hold the middle of it says who does, at each rank: DungeonPlaces mids)
-	local own = Types and Types.byId and Types.byId[info.theme or ""]
+	local places = DungeonBuilder.Types
+	local own = places and places.byId and places.byId[info.theme or ""]
 	own = own and own.mids and own.mids[rank]
 	for k, p in mids do
 		local room = rooms[math.clamp(p, 2, n)]

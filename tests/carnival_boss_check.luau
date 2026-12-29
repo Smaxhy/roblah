@@ -324,6 +324,17 @@ Rig.run("carnival_boss_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6
 					table.insert(seen, k)
 				end
 				table.sort(seen)
+				if inst.rank >= 5 then
+					-- (DungeonPlaces mids: the choir's at A, both of them one after the other at S)
+					local held = {}
+					for _, room in inst.rooms do
+						if room.champion then
+							table.insert(held, room.champion)
+						end
+					end
+					local want = if inst.rank == 5 then "mid_lastshow" else "mid_carnival, mid_lastshow"
+					check(table.concat(held, ", ") == want, q[1] .. ": who holds the middle of it", table.concat(held, ", "))
+				end
 				if inst.rank == 1 then
 					-- (nobody hangs back in an E-rank Gate: whoever does would never come out there)
 					check(kinds.stubbit and kinds.wickskate, "both of its E-rank creatures come out", table.concat(seen, ", "))
