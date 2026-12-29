@@ -109,6 +109,6 @@ The owner on Dec 28: "Do that agtee eveeythinf just start planning after everyth
 
 | Part | State |
 |---|---|
-| Rules for hard bosses | being built |
+| Rules for hard bosses | built (`BossRules`, `BossMoves`, `BossRuleBook`, `BossRuleFx`; tests/boss_rules_check). All 54 S-rank bosses have all four; the SS+ and SSS+ trials and the Crown Gate have the last rage, the big attacks and a last tenth |
 | Act 1, with the Weigher | being built |
 | Acts 2 to 5 | planned |

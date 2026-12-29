@@ -9,8 +9,8 @@
 	  3. AN ATTACK OF ITS OWN, every third turn (BossMoves.MOVES).
 	  4. THE LAST TENTH: one attack it never showed before, once, before it falls (BossMoves.LAST).
 
-	Who gets them (BossRules.level): S and above, all four. A: its own thing (about half of them), milder on
-	Easy and Medium; the rest from Hard up. B and below: nothing, ever. Nor a life's first Gate, a drill or
+	Who gets them (BossRules.level): S and above, all four. A: its own thing (about half of them), on Easy and
+	Medium only a gift (doing it hurts the boss more, leaving it costs nothing); the rest from Hard up. B and below: nothing, ever. Nor a life's first Gate, a drill or
 	a rival. A class trial's keeper and a Crown Gate's boss have guards of their own, so they get 3 and 4
 	(from the SS+ trial on), and 1 where no guard of theirs is up.
 
@@ -26,7 +26,8 @@
 				start = function(c) end,          (c: below; c.data is a table of this rule's own)
 				step = function(c, now, dt) end,  every step of the fight, about ten a second
 				take = function(c, hit) return share, open end,   how much of a blow gets through (0 to 1)
-				stop = function(c) end },
+				stop = function(c) end,
+				comes = true },                   it comes to you, even one that fights from afar
 			moves = { "tides", { say, pose, secs, run } },   its own attacks, in turn (BossMoves says how)
 			last = "last_roof" | { say, pose, secs, run } | false,
 		})
@@ -53,9 +54,11 @@ local Book = require(script.Parent:WaitForChild("BossRuleBook"))
 
 local T = {
 	SHUT = 0.2, -- (what gets through a guard: as a class trial's)
-	SOFT = 0.7, -- (at A on Easy and Medium)
-	PAID = 1.3, -- (and what finding it is worth there: it comes out even)
-	OPEN = 3, -- (seconds the way in stays open)
+	SOFT = 1, -- (at A on Easy and Medium nothing is taken away: those bosses are no harder than they were)
+	PAID = 1.3, -- (there it is only worth doing: that much more gets through)
+	OWN = 0.35, -- (its own thing at S: a little more, as it is up for a whole stage)
+	OPEN = 4, -- (seconds the way in stays open)
+	RING = { near = 18, every = 12 }, -- (a lit ring opens this near to it, and stays for so long)
 	LEARN = 3, -- (this many times in a row)
 	BROKEN = 12, -- (seconds it stands open once its things are broken)
 	THING = 0.016, -- (one of them: this much of the boss's own Health)
@@ -76,6 +79,21 @@ local ASK = {
 	["break"] = "Break what guards it",
 }
 BossRules.ASK = ASK
+-- (what an A-rank boss says of it on Easy and Medium, where it is a gift and no guard)
+local GIFT = {
+	back = "Strike it from behind: it hurts more there.",
+	heavy = "Heavy blows hurt it more now.",
+	string = "The last blow of a string hurts it more now.",
+	dash = "Strike straight out of a dash: it hurts more.",
+	answer = "Slip its blow and strike back: it hurts more.",
+	still = "Stand still, then strike: it hurts more.",
+	seal = "Lead it into the lit ring: it hurts more there.",
+	lit = "Fight from inside the lit ring: it hurts more.",
+	after = "Strike right after its blow lands: it hurts more.",
+	turns = "Strike while it glows: it hurts more.",
+	["break"] = "Bring down what guards it: then it hurts more.",
+}
+BossRules.GIFT = GIFT
 BossRules.KINDS = { "answer", "string", "heavy", "dash", "back", "still", "seal", "after", "turns", "lit", "break" }
 
 local brought: { [string]: any } = {}
@@ -271,6 +289,7 @@ function BossRules.install(H: any): any
 			return
 		end
 		r.on = false
+		boss.m.comes = nil
 		clearThings(r)
 		if r.spot then
 			r.spot = nil
@@ -286,6 +305,8 @@ function BossRules.install(H: any): any
 		local r = boss.rules
 		local own = r.own
 		r.on, r.openUntil, r.at = true, 0, os.clock()
+		-- (a ring to fight in, or standing still: nobody could, against one that keeps backing away)
+		boss.m.comes = own.comes == true or own.rule == "lit" or own.rule == "seal" or own.rule == "still" or nil
 		r.c = scene(inst, room, boss, 1)
 		r.c.data = {}
 		if own.say then
@@ -320,14 +341,15 @@ function BossRules.install(H: any): any
 			end
 			r.lit = lit
 		elseif own.rule == "lit" or own.rule == "seal" then
-			r.spot = CT.halls.lit(inst, room, now)
+			local body = m.model.PrimaryPart
+			r.spot = CT.halls.lit(inst, room, now, { near = body and body.Position, reach = T.RING.near, every = T.RING.every })
 			m.trialSpot = if own.rule == "seal" then r.spot else nil
 		elseif own.rule == "break" then
 			if r.things and things(r) == 0 then
 				r.things = nil
 				r.openUntil = now + T.BROKEN
 				BR.show(boss, T.BROKEN)
-				say(inst, "Now! Nothing guards it for twelve seconds.", "good")
+				say(inst, "Now! It stands open for twelve seconds.", "good")
 				H.tell(inst)
 			elseif not r.things and now >= r.openUntil and (m.inertUntil or 0) <= now then
 				raise(inst, room, boss, own)
@@ -414,7 +436,8 @@ function BossRules.install(H: any): any
 			local cast = m.byCast
 			local hit = { amount = amount, crit = crit, life = life, now = now, move = cast and cast.id, cast = cast, blow = m.byBlow == true }
 			local shut = false
-			if r.on then
+			-- (a boss moment asks for something of its own, and may shield it: never two demands at once)
+			if r.on and not inst.game then
 				hit.player, hit.w = CT.striker(life)
 				local share = ownTakes(boss, hit)
 				shut = share < 1
@@ -520,7 +543,7 @@ function BossRules.install(H: any): any
 			end
 		end
 		local all = level == "S" or hard
-		local r: any = { level = level, hard = hard, seen = setmetatable({}, { __mode = "k" }), openUntil = 0, shut = T.SHUT, paid = 1 }
+		local r: any = { level = level, hard = hard, seen = setmetatable({}, { __mode = "k" }), openUntil = 0, shut = T.OWN, paid = 1 }
 		r.learns = all and row.learns ~= false
 		r.big = own ~= nil and own.big == true
 		-- (a trial's keeper has guards already: only a boss that brings its own rule has one in a story's Gate)
@@ -528,6 +551,10 @@ function BossRules.install(H: any): any
 			r.own = row.own
 			if not all then
 				r.shut, r.paid = T.SOFT, T.PAID
+				if row.own.rule then
+					r.own = table.clone(row.own)
+					r.own.say = GIFT[row.own.rule] or row.own.say
+				end
 			end
 		end
 		if all then
@@ -562,7 +589,10 @@ function BossRules.install(H: any): any
 				stepOwn(inst, room, boss, now, dt)
 			end
 		end
-		if r.last and not r.lastAt and not inst.game and not inst.gameAt and (boss.m.inertUntil or 0) <= now and H.hpOf(boss.m) <= (boss.maxHp or 1) * T.LAST then
+		-- (a boss moment that is going on is let finish; one that hasn't begun gives way: nobody strong enough to be
+		-- here already should stand before a wall until it has come and gone)
+		if r.last and not r.lastAt and not inst.game and (boss.m.inertUntil or 0) <= now and H.hpOf(boss.m) <= (boss.maxHp or 1) * T.LAST then
+			inst.gameAt, inst.gamePhase = nil, nil
 			lastTenth(inst, room, boss, now)
 		end
 	end
@@ -620,7 +650,7 @@ function BossRules.install(H: any): any
 		if r.lastAt and not r.lastDone then
 			return r.last.say
 		end
-		if not r.on then
+		if not r.on or inst.game then
 			return nil
 		end
 		local own = r.own

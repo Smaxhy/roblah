@@ -437,7 +437,9 @@ function TrialHalls.install(H: any): any
 	end
 
 	-- the keeper's lit ring: it walks to a new place every nine seconds
-	function G.lit(inst: any, room: any, now: number): (Vector3, number)
+	-- (o, for a boss in a hall as wide as a square: { near, reach } it opens within so many studs of there, and
+	-- { every } seconds it stays)
+	function G.lit(inst: any, room: any, now: number, o: any?): (Vector3, number)
 		local T = room.trial
 		if not T then
 			T = { goal = "keeper", kills = 0, t = 0 }
@@ -450,9 +452,15 @@ function TrialHalls.install(H: any): any
 			T.k, T.nextRing = 0, 0
 		end
 		if now >= T.nextRing then
-			T.nextRing = now + 9
+			T.nextRing = now + (o and o.every or 9)
 			T.k += 1
 			T.spot = place(room, T.k, 0.4)
+			if o and o.near then
+				local off = V(T.spot.X - o.near.X, 0, T.spot.Z - o.near.Z)
+				if off.Magnitude > o.reach then
+					T.spot = V(o.near.X, T.spot.Y, o.near.Z) + off.Unit * o.reach
+				end
+			end
 			T.move(T.spot)
 		end
 		return T.spot, T.radius
