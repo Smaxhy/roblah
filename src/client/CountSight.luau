@@ -18,6 +18,7 @@ local NAME = "KeptCount"
 local up: { [Model]: BillboardGui } = {}
 local started = false
 local folder: any = nil
+local lookAt = -math.huge
 
 function CountSight.of(model: Model): number
 	local rank = tonumber(model:GetAttribute("Rank")) or 0
@@ -62,7 +63,12 @@ function CountSight.step(eye: Vector3?)
 	local me = Players.LocalPlayer
 	local on = me ~= nil and me:GetAttribute("KeepsCount") == true and eye ~= nil
 	if on and not (folder and folder.Parent) then
-		folder = Workspace:FindFirstChild("LiveNPCs", true) -- (looked for once: the city is big)
+		-- (the city is big, and may not be there yet: looked for every five seconds, not at every step)
+		folder = nil
+		if os.clock() >= lookAt then
+			lookAt = os.clock() + 5
+			folder = Workspace:FindFirstChild("LiveNPCs", true)
+		end
 	end
 	if not (on and folder) then
 		if next(up) then
