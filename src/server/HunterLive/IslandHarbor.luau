@@ -212,6 +212,8 @@ function IslandHarbor.install(L: any, tools: any, R: any): any
 		local res
 		if id then
 			res = R.board(player, id)
+		elseif R.day and R.day.open("jeju") then
+			res = R.board(player, "jeju")
 		else
 			local at = Data.at(R.now(), R.clock)
 			res = { ok = false, error = if at.next then "No boats today. Next: " .. Data.ARC[at.next.arc].name .. ", " .. Data.whenWords(at.next.t0, R.now()) .. "." else "No boats today." }
@@ -405,7 +407,9 @@ function IslandHarbor.install(L: any, tools: any, R: any): any
 				local t0 = Data.nextOf(id, t, R.clock)
 				when = if t0 then "In " .. Data.leftWords(t0 - t) .. "  ·  " .. Data.dayWords(t0) else "No crossing planned"
 				local best = R.best.words(id)
-				if best then
+				if R.day and R.day.open(id) then
+					when = "Day boats sail now, for every Hunter\n" .. (if t0 then "The mountain wakes in " .. Data.leftWords(t0 - t) else "")
+				elseif best then
 					when ..= "\n" .. best
 				end
 				if H.word and H.word.arc == id then
@@ -423,8 +427,9 @@ function IslandHarbor.install(L: any, tools: any, R: any): any
 				end
 			end
 			local run = R.run
-			prompt.ActionText = if run and run.ev and not run.over then "Take the boat" else "Ask about the boats"
-			prompt.ObjectText = if run then run.def.name else "Relief boats"
+			local day = not run and R.day and R.day.open("jeju")
+			prompt.ActionText = if day or run and run.ev and not run.over then "Take the boat" else "Ask about the boats"
+			prompt.ObjectText = if day then "Jeju, day boat" elseif run then run.def.name else "Relief boats"
 		end
 	end
 	H.rows = rows

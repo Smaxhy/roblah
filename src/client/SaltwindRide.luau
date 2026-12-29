@@ -380,6 +380,14 @@ function Ride.fx(d: any)
 	if d.stone then
 		stone(d)
 	end
+	-- (a quiet day's race: rings, a clock)
+	if type(d.day) == "table" then
+		local W = client("IslandDayView")
+		if W then
+			W.fx(d.day)
+		end
+		return
+	end
 	if type(d.hiss) == "table" then
 		hiss(V(d.hiss[1], d.hiss[2], d.hiss[3]))
 	end

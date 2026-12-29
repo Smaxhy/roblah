@@ -287,6 +287,63 @@ I.DUTY = {
 }
 I.NEEDS = "The relief force takes S-rank Hunters. At your rank you're needed here: bring in the wounded and load the boats."
 
+-- QUIET DAYS (server/HunterLive/IslandDay). Between two arcs the day boats go to an island that has an entry
+-- here, for every Hunter of any rank: nothing out there wants to eat you, and there is something for a mount and
+-- for wings. Half an hour before the next arc the sea is closed again.
+--   races   road: along the ring road (a mount's; anybody may run it), sky: through the air (a Mage's). at: where its
+--           board stands. way: the middle line, { x, z } on the ground or { x, y, z } in the air. par: the studs a
+--           second that make gold, silver, bronze (the time follows from the length)
+--   stamps  the island's named places (its module's `places`), each with a word about it. All of them: the book is full
+--   folk    who lives there: { name, where, what they say }
+I.DAY = {
+	least = 240, -- seconds the sea must still be open for a boat to leave
+	alone = 300, -- seconds with nobody ashore before the island is taken down again
+	jeju = {
+		word = "A quiet day on Jeju. The day boat takes any Hunter.",
+		races = {
+			road = {
+				name = "Ring Road Race", sign = "RING ROAD RACE\nonce round the mountain\nmounts, or your own feet", verb = "Race", at = { -34, 652 }, r = 13, gap = 172, par = { 50, 37, 25 },
+				way = {
+					{ 0, 600 }, { 0, 490 }, { 170, 476 }, { 320, 440 }, { 452, 420 }, { 600, 404 }, { 790, 180 }, { 850, -30 }, { 740, -250 }, { 640, -400 }, { 590, -520 }, { 470, -560 }, { 330, -590 },
+					{ 90, -600 }, { -60, -606 }, { -180, -612 }, { -380, -540 }, { -520, -400 }, { -640, -260 }, { -600, -110 }, { -720, 60 }, { -830, 170 }, { -720, 200 }, { -640, 260 }, { -640, 380 },
+					{ -520, 500 }, { -340, 470 }, { -170, 460 }, { 0, 490 }, { 0, 590 },
+				},
+			},
+			sky = {
+				name = "Sky Race", sign = "SKY RACE\nover the cliffs and the crater\nfor Mages", verb = "Race", at = { 34, 652 }, r = 18, gap = 270, fly = true, par = { 86, 64, 44 },
+				way = {
+					{ 0, 64, 660 }, { 160, 84, 800 }, { 480, 70, 700 }, { 840, 92, 470 }, { 1130, 130, 130 }, { 1080, 170, -130 }, { 1000, 90, -420 }, { 690, 66, -730 }, { 280, 120, -760 }, { -180, 96, -830 },
+					{ -560, 100, -690 }, { -850, 116, -360 }, { -1000, 96, -40 }, { -1190, 150, 170 }, { -1080, 120, 420 }, { -760, 110, 520 }, { -480, 170, 330 }, { -260, 300, 90 }, { 0, 330, -150 },
+					{ 30, 318, 20 }, { 20, 190, 240 }, { 0, 90, 470 }, { 0, 52, 600 },
+				},
+			},
+		},
+		-- (what a medal is worth, in missions of your own rank: once a day each, the better one pays the difference)
+		pay = { gold = 2.6, silver = 1.7, bronze = 1, done = 0.4 }, xp = 0.3,
+		stamps = {
+			Village = "Black stone walls, no gates and no thieves. Three poles across the lane mean nobody is home.",
+			Orchard = "Every wall here was stacked against the wind. The tangerines don't mind either way.",
+			["Dawn Crown"] = "A bowl of green with its feet in the sea. The first light of the country lands here.",
+			["Crescent beach"] = "White sand on a black island: shells, ground down for ten thousand years.",
+			["Pony pasture"] = "The ponies are small, and they know it, and they will race you anyway.",
+			Falls = "The river steps off the island here and never looks down.",
+			["Lava tube"] = "The mountain drank its own fire and left the straw behind.",
+			["Cape light"] = "It turns every eleven seconds. Fishermen set their breathing by it.",
+			["Divers' cave"] = "The divers sing before they go down. The cave remembers the tune.",
+			Crater = "White deer drink here when nobody is looking. You looked.",
+		},
+		stampXp = 0.05, full = { money = 5, xp = 0.6, stars = 2 },
+		folk = {
+			{ "Harbormaster Ko", { 14, 676 }, "Two boards by the lane: one race for hooves, one for wings. My record's on neither." },
+			{ "Auntie Song", { 440, 400 }, "Take a tangerine. Take two. The stamp post is by the big stone fellow." },
+			{ "Old Bu", { 322, -452 }, "You ride well, for the city. Lean into the bends by the falls." },
+			{ "Diver Mirae", { -492, 616 }, "Twenty meters down on one breath. And you call that a stair a climb?" },
+			{ "Lampkeeper Yang", { -1096, 236 }, "From up here you can see all of it. Ten good places. I count them every night." },
+			{ "Ranger Oh", { -160, -604 }, "The road goes all the way round. If the mountain is on your right, you're going the wrong way." },
+		},
+	},
+}
+
 -- the light of each part (Hunter/WorldMoods, through its own stage(): the server picks one for
 -- everyone there, server/HunterLive/IslandArcs R.light). Called on the server and on the client.
 function I.light(Moods: any)

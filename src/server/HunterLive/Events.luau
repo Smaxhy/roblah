@@ -2134,6 +2134,11 @@ function Events.install(L: any): any
 					table.insert(list, view(ev, p))
 				end
 			end
+			-- (what isn't an event: a quiet day on an island, server/HunterLive/IslandDay)
+			local more = E.extra and E.extra(p)
+			if more then
+				table.insert(list, more)
+			end
 			if #list > 0 or sentTo[p] then
 				send(p, { liveEvents = list })
 				sentTo[p] = #list > 0 or nil

@@ -49,6 +49,7 @@ LiveEvents.KINDS = {
 	saltwind = { word = "ISLAND ARC", color = Color3.fromRGB(129, 233, 225) },
 	jeju = { word = "ISLAND ARC", color = Color3.fromRGB(255, 170, 96) },
 	invasion = { word = "INVASION", color = Color3.fromRGB(196, 150, 255) },
+	isleday = { word = "QUIET DAY", color = Color3.fromRGB(150, 206, 255) }, -- (server/HunterLive/IslandDay)
 }
 -- HOW TO JOIN, in one line a new player understands (nobody signs up: turning up is joining)
 LiveEvents.JOIN = {
@@ -60,6 +61,7 @@ LiveEvents.JOIN = {
 	patrol = "Go there and walk the route.",
 	bigHunt = "Go there and hunt with the others.",
 	invasion = "Go there and hold the line.",
+	isleday = "Race at the two boards by the harbor, or go and find all ten places.",
 }
 local WAYS = { "E", "SE", "S", "SW", "W", "NW", "N", "NE" }
 -- "620 m NE" from here to there; nil when you stand in it

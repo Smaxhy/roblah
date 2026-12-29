@@ -28,6 +28,7 @@ end
 local mode = "yes" -- "yes", "no" (not allowed), "full" (no room)
 local made, alive = 0, 0
 local worst = 0
+local white = 0 -- (points under new snow)
 local function mesh(): any
 	local em: any = { v = 0, t = 0 }
 	alive += 1
@@ -47,6 +48,7 @@ local function mesh(): any
 	end
 	function em:AddColor(c, a)
 		assert(typeof(c) == "Color3" and a == 1)
+		white += if c.R > 0.8 and c.G > 0.82 and c.B > 0.86 then 1 else 0
 		return id()
 	end
 	em.AddNormal, em.AddUV = id, id
@@ -361,6 +363,32 @@ do
 		end
 	end
 	check(least == Skin.state().tiles, "walking inland, no tile is ever without a shape")
+end
+-- the mountain is won: it snows (server/HunterLive/IslandLast sets it on the island)
+do
+	local at = origin + V3.new(0, 260, -60)
+	local function settle(): number
+		local n, least = 0, 1e9
+		while Skin.step(at) and n < 200 do
+			n += 1
+			local q = Skin.state()
+			least = math.min(least, q.near + q.far)
+		end
+		return least
+	end
+	settle()
+	white = 0
+	root:SetAttribute("Snow", true)
+	local least = settle()
+	local snowy = white
+	check(which ~= "jeju" or white > 5000, "it snows, and the high ground turns white (" .. white .. " points)")
+	check(least == Skin.state().tiles and not Skin.step(at), "each tile keeps its old shape till the white one is there, and then it is done")
+	local pm = Skin.snow(V3.new(0, 60, 400))
+	check(pm == 0 and Skin.snow(V3.new(0, 236, -150)) > 0.8, "none of it lies on the village")
+	white = 0
+	root:SetAttribute("Snow", nil)
+	settle()
+	check(white < snowy / 5 or which ~= "jeju", "and it can go again (" .. white .. ": pale stone and the old snow on the rim)")
 end
 Skin.stop()
 a = hidden()

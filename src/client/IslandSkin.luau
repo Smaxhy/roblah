@@ -45,18 +45,30 @@ local function rest()
 		slice = os.clock()
 	end
 end
--- b = { pos, col, tri } in the island's own frame -> the middle of it; the mesh is laid round that
-function Skin.fill(em: any, b: any): Vector3
+-- new snow (JejuFilm.whiten lays the same over the blocks): only high up, thick at the top, thin at its line
+local SNOW = Color3.fromRGB(236, 242, 250) -- art: new snow
+function Skin.snow(p: Vector3): number
+	local high = math.clamp((p.Y - 96) / 130, 0, 1)
+	local x = math.sin(math.floor(p.X / 5) * 127.1 + math.floor(p.Z / 5) * 311.7) * 43758.5453
+	local keen = 0.62 + 0.38 * (x - math.floor(x))
+	local u = math.clamp((high - 0.36) / 0.2 + 0.5 * (keen - 0.62), 0, 1)
+	return u * u * (3 - 2 * u) * (0.86 + 0.14 * keen)
+end
+-- b = { pos, col, tri } in the island's own frame -> the middle of it; the mesh is laid round that.
+-- snow: it lies on whatever faces up
+function Skin.fill(em: any, b: any, snow: boolean?): Vector3
 	local lo, hi = b.pos[1], b.pos[1]
 	for _, p in b.pos do
 		lo = V3(math.min(lo.X, p.X), math.min(lo.Y, p.Y), math.min(lo.Z, p.Z))
 		hi = V3(math.max(hi.X, p.X), math.max(hi.Y, p.Y), math.max(hi.Z, p.Z))
 	end
 	local mid = (lo + hi) / 2
-	local vs, cs, us = table.create(#b.pos), table.create(#b.pos), {}
+	local vs, cs, us, ws = table.create(#b.pos), table.create(#b.pos), {}, {}
 	for n, p in b.pos do
 		vs[n] = em:AddVertex(p - mid)
 		cs[n] = em:AddColor(b.col[n], 1)
+		local k = if snow then Skin.snow(p) else 0
+		ws[n] = if k > 0.02 then em:AddColor(b.col[n]:Lerp(SNOW, k), 1) else cs[n]
 		if n % 64 == 0 then
 			rest()
 		end
@@ -82,7 +94,8 @@ function Skin.fill(em: any, b: any): Vector3
 			local f = em:AddTriangle(vs[a], vs[c], vs[d])
 			local id = em:AddNormal(u)
 			em:SetFaceNormals(f, { id, id, id })
-			em:SetFaceColors(f, { cs[a], cs[c], cs[d] })
+			local cols = if u.Y > 0.32 then ws else cs
+			em:SetFaceColors(f, { cols[a], cols[c], cols[d] })
 			em:SetFaceUVs(f, { uv(a, axis), uv(c, axis), uv(d, axis) })
 		end
 		if n % 63 == 1 then
@@ -106,7 +119,7 @@ local function mesh(b: any): (any, Vector3?)
 	end
 	local mid
 	local ok, part = pcall(function()
-		mid = Skin.fill(em, b)
+		mid = Skin.fill(em, b, g ~= nil and g.snow)
 		local content = Content.fromObject(em)
 		-- (baked, so that the mesh being made can be let go: all of them share a small room)
 		local okB, result, baked = pcall(function()
@@ -172,11 +185,11 @@ local function build(t: any, fine: boolean): any
 		count += #b.tri / 3
 		rest()
 	end
-	return { model = model, triangles = count }
+	return { model = model, triangles = count, snow = G.snow }
 end
 local function show(t: any, level: string)
 	local made = t[level]
-	local was = if t.level then t[t.level] else nil
+	local was = if t.level and t.level ~= level then t[t.level] else nil
 	t.level = level
 	made.model.Parent = g.folder
 	cover(t)
@@ -202,6 +215,8 @@ function Skin.wants(eye: Vector3): (any, string?)
 	local best, level, at = nil, nil, 1e9
 	for _, t in g.tiles do
 		local d = away(t, eye)
+		-- (it snowed since, or the snow is gone: high ground is made again, what stands there stays till then)
+		local stale = t.level ~= nil and t.high and t[t.level].snow ~= g.snow
 		local reach = if t.high then L.HIGH_NEAR else L.NEAR
 		local want = if d < reach or (t.level == "near" and d < reach + Skin.SLACK) then "near" else "far"
 		-- (the light one first where there is nothing at all: it takes a moment, a full one longer)
@@ -209,18 +224,22 @@ function Skin.wants(eye: Vector3): (any, string?)
 			want = if d < 60 and t.far then "near" else "far"
 			d -= 2000
 		end
-		if want ~= t.level and d < at and (t.again or 0) < os.clock() then
+		if (want ~= t.level or stale) and d < at and (t.again or 0) < os.clock() then
 			best, level, at = t, want, d
 		end
 	end
 	return best, level
 end
 function Skin.step(eye: Vector3): boolean
+	g.snow = g.root:GetAttribute("Snow") == true
 	local t, level = Skin.wants(eye)
 	if not t then
 		return false
 	end
 	local G = g
+	if t.high and t[level :: string] and t[level :: string].snow ~= G.snow then
+		t.old, t[level :: string] = t[level :: string], nil
+	end
 	if not t[level :: string] then
 		slice = os.clock()
 		local made = build(t, level == "near")
@@ -228,10 +247,15 @@ function Skin.step(eye: Vector3): boolean
 			return false
 		end
 		if not made then
+			t[level :: string], t.old = t.old, nil
 			t.again = os.clock() + 12
 			return true
 		end
 		t[level :: string] = made
+		if t.old then
+			t.old.model:Destroy()
+			t.old = nil
+		end
 	end
 	show(t, level :: string)
 	return true
@@ -253,6 +277,9 @@ function Skin.stop()
 			if t[k] then
 				t[k].model:Destroy()
 			end
+		end
+		if t.old then
+			t.old.model:Destroy()
 		end
 	end
 	G.folder:Destroy()
@@ -294,7 +321,7 @@ function Skin.dress(root: any): boolean
 	local folder = Instance.new("Folder")
 	folder.Name = "IslandSkin"
 	folder.Parent = Workspace
-	g = { root = root, lib = lib, origin = origin, folder = folder, cons = {}, tiles = {}, by = {} }
+	g = { root = root, lib = lib, origin = origin, folder = folder, cons = {}, tiles = {}, by = {}, snow = root:GetAttribute("Snow") == true }
 	local G = g
 	slice = os.clock()
 	local land = lib.read(parts, origin, root:GetAttribute("SkinCell"), root:GetAttribute("SkinShore"), root:GetAttribute("SkinStep"), rest)
@@ -354,7 +381,7 @@ function Skin.state(): any
 	for _, t in g and g.tiles or {} do
 		if t.level then
 			(s :: any)[t.level] += 1
-			s.triangles += t[t.level].triangles
+			s.triangles += (t[t.level] or t.old).triangles
 		end
 	end
 	return s

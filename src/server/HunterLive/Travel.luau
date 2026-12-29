@@ -96,7 +96,7 @@ function Travel.list(Map: any, home: CFrame?, arcs: any?): { any }
 	local out, shut = {}, {}
 	for _, s in if arcs and arcs.islandWhy then Travel.ISLANDS else {} do
 		local open = arcs.islandOpen(s.id)
-		table.insert(if open then out else shut, { id = s.id, name = s.name, line = if open then "Boats are taking crews now. Tap to go." else arcs.islandWhy(s.id), closed = not open or nil, island = true })
+		table.insert(if open then out else shut, { id = s.id, name = s.name, line = if open then (if arcs.islandLine then arcs.islandLine(s.id) else "Boats are taking crews now. Tap to go.") else arcs.islandWhy(s.id), closed = not open or nil, island = true })
 	end
 	for _, s in Travel.STOPS do
 		if Travel.spotFor(Map, s, home) then
