@@ -108,8 +108,12 @@ if SCENE == "doorCloses" then
 	local theme = DB.themeFor({ boss = id })
 	double = DB.build({ kind = "double", theme = theme, rank = 3, seed = 5, origin = V(0, 0, 0), parent = place, stages = DB.plan({ kind = "double", rank = 3, seed = 5, stages = { { kind = "halls" }, { kind = "halls" }, { kind = "halls" }, { kind = "boss", boss = id } } }) })
 end
+-- (the exam centre, folded: its first hall, from the way in)
+if SCENE == "measureCentre" then
+	double = DB.build({ theme = "examhall", rank = 6, seed = 3, origin = V(0, 0, 0), parent = place, stages = { { kind = "halls", shape = "halls_s" }, { kind = "boss", boss = id } } })
+end
 local layout = if double then double elseif WORLD or STREET then street() else DB.build({ theme = DB.themeFor({ boss = id }), rank = scene.rank, seed = 3, origin = V(0, 0, 0), parent = place, stages = { { kind = "halls" }, { kind = "boss", boss = id } } })
-local room = layout.rooms[2]
+local room = layout.rooms[if SCENE == "measureCentre" then 1 else 2]
 local mood = env.lighting
 mood.ClockTime, mood.Brightness, mood.Ambient, mood.OutdoorAmbient = 0, 1, roblox.Color3.fromRGB(70, 72, 92), roblox.Color3.fromRGB(60, 62, 80)
 local spot = room.bossSpot or CF.new(room.center)
@@ -199,6 +203,16 @@ if bossy then
 end
 local me = Actors.person(env.workspace, { name = "Tester", preset = "commander", weapon = { base = ({ mage = "deep_gate_staff", healer = "sage_staff", tanker = "tower_shield", ranger = "sunfire_longbow", fighter = "dragonkin_fang" })[WAY or ARM or ""] or "moonlit_katana", stars = 4 }, rank = math.min(6, scene.rank), class = if BEAT == "last" then WAY else "assassin" }) or Actors.person(env.workspace, { name = "Tester", preset = "commander", rank = 4 })
 local stand = V(spot.X, floor, spot.Z) + way * away
+if SCENE == "measureCentre" then
+	local e = layout.entry.Position
+	stand = V(e.X, e.Y, e.Z)
+	way = V(spot.X - e.X, 0, spot.Z - e.Z).Unit * -1
+	for _, p in place:GetDescendants() do
+		if p.Name == "RankCard" then
+			env.load("MeasureLook").add(p)
+		end
+	end
+end
 me:place(CF.new(stand) * CF.Angles(0, math.atan2(way.X, way.Z), 0))
 table.insert(actors, me)
 env.settle(actors)
@@ -278,6 +292,7 @@ local data: any = ({
 	gateOpen = { kind = "gateOpen", at = V(spot.X, floor, spot.Z), rank = 4, red = BEAT == "red", title = "A GATE HAS OPENED", sub = "Station Road" },
 	crownRise = { kind = "crownRise", at = V(spot.X, floor, spot.Z), rank = 5, title = "THE OLD CROWNS", sub = "Hold two districts. Then meet at the plaza." },
 	duel = { kind = "duel" },
+	measureCentre = { kind = "measureCentre", at = stand, hall = V(room.center.X, room.floorY or floor, room.center.Z), wide = room.size.X, deep = room.size.Y, high = room.height, title = "The Exam Centre, Folded", sub = "It has been waiting to read you", rank = 6 },
 } :: any)[SCENE]
 if bossy then
 	local okS, score = pcall(function()

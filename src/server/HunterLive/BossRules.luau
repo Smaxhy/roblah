@@ -528,6 +528,10 @@ function BossRules.install(H: any): any
 		local def = boss.def
 		local base = string.gsub(tostring(boss.id or ""), "_[edcbas]$", "")
 		local own = brought[tostring(boss.id)] or brought[base] or (def and def.rules)
+		-- (one that runs its whole fight itself, like the Weigher, already has all of this: it only gets what it brings)
+		if boss.own and not own then
+			return
+		end
 		local level, hard = BR.level(inst)
 		if own and own.always then
 			level, hard = "S", true

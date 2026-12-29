@@ -229,7 +229,7 @@ Score.ALIAS = {
 -- a Gate's theme -> the family its walk belongs to
 Score.FAMILY = {}
 for family, themes in {
-	walkRuins = "fort ruin colosseum throne citadel sanctum library mirror upturned kingsroad giant orchard pantry papergarden toybox market firstgate quarry worldspine opera hourglass",
+	walkRuins = "fort ruin colosseum throne citadel sanctum library mirror upturned kingsroad giant orchard pantry papergarden toybox market firstgate quarry worldspine opera hourglass examhall",
 	walkIce = "ice snowfield crevasse glasssea glasswood",
 	walkFire = "forge lavatube obsidian caldera bastion warcamp lair dyingstar eclipse",
 	walkForest = "grove jungle bamboo thornmaze roots mushroom bog lilypond nest hive burrows den",

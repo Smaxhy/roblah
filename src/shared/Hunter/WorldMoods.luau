@@ -323,6 +323,8 @@ local THEMES: { [string]: any } = {
 	dyingstar = D(rgb(130, 108, 108), rgb(206, 116, 66), 0.2, rgb(255, 246, 236), 0.1, 0.14),
 	kingsroad = D(rgb(114, 102, 138), rgb(64, 46, 92), 0.19, rgb(252, 247, 255), 0.11, 0.15),
 	firstgate = D(rgb(118, 126, 154), rgb(104, 148, 206), 0.18, rgb(248, 252, 255), 0.09, 0.14),
+	-- a story's own: the exam centre, folded (server/HunterLive/Measure/ExamHall)
+	examhall = D(rgb(104, 104, 116), rgb(92, 92, 108), 0.17, rgb(252, 250, 246), 0.12, 0.06),
 }
 WorldMoods.THEMES = THEMES
 -- (a Red Gate, a Double Dungeon's stone halls)

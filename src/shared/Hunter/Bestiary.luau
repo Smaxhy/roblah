@@ -315,6 +315,14 @@ Bestiary.FAMILIES = {
 		weakness = "A mimic is a chest. Check chests.",
 		text = "Things made to guard something. The treasure in a Gate's vault is sometimes the trap.",
 	},
+	measure = {
+		name = "The Measure's Tools", canon = false,
+		note = "ORIGINAL: this game's own.",
+		habitat = "The exam centre, folded. Nowhere else, yet.",
+		behaviour = "Weights come down, Rods reach across the room, Clerks write down what you do.",
+		weakness = "They count. They can't guess.",
+		text = "Brass and white paint and nobody inside. Each of them is for one thing, like something out of a drawer.",
+	},
 	minotaurs = {
 		name = "Minotaurs", canon = false,
 		note = "ORIGINAL: this game's own.",
@@ -588,6 +596,11 @@ Bestiary.KINDS = {
 	mimic = { text = "A treasure chest. It is not a treasure chest." },
 	gargoyle = { text = "A stone gargoyle that dives and guards." },
 	rune_sentinel = { text = "A one-eyed rune construct with a gaze." },
+	-- the Measure's own
+	measure_clerk = { text = "It has a book where a face would be, and you're in it." },
+	measure_weight = { text = "A brass weight that walks. The number on it is how much it weighs, and it isn't small." },
+	measure_rod = { text = "A ruler as tall as a door. The end it points at you is the end with the nought on it." },
+	measure_weigher = { text = "A body with a beam for shoulders and a pan on each hand. It has never once been wrong." },
 	-- minotaurs
 	minotaur_raider = { text = "A young minotaur with an axe and a charge." },
 	minotaur = { text = "The minotaur: a greataxe, a charge, a slam." },

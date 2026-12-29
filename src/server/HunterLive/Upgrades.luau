@@ -313,6 +313,7 @@ function Upgrades.install(L: any): any
 		end
 		local rule = Reign.byId[p.sub or ""]
 		out.after = if after and out.tier >= 3 then after.view(playerOf(session)) else nil
+		out.measure = if U.measure then U.measure.view(session) else nil
 		local street = if out.tier >= 3 then CrownCity.byId[U.crownId(session) or ""] else nil
 		out.street = street and ("In the city: " .. CrownCity.PERKS[street.perk].line .. " Once a year, in your life: " .. street.act.name .. ".") or nil
 		out.reign = rule and { name = rule.name, now = if out.tier > 0 then rule.steps[out.tier] else nil, cost = rule.cost } or nil
@@ -470,6 +471,9 @@ function Upgrades.install(L: any): any
 		if after then
 			after.gateEnd(inst, outcome)
 		end
+		if U.measure then
+			U.measure.gateEnd(inst, outcome)
+		end
 		local story = type(inst.story) == "string" and inst.story or nil
 		local tier = story and tonumber(string.match(story, "^trial_(%d)$"))
 		if not tier then
@@ -507,6 +511,15 @@ function Upgrades.install(L: any): any
 			U.after = a
 		else
 			warn("[Upgrades] after the crown: " .. tostring(a))
+		end
+		-- (the Monarchs against the Measure: its way in and what it leaves, Games/BitLeveling/MeasureArc)
+		local okM, m = pcall(function()
+			return require(script.Parent:WaitForChild("Measure"):WaitForChild("Prize")).install({ S = S, sim = sim, event = event, lifeOf = lifeOf, rankOf = rankOf, classOf = classOf })
+		end)
+		if okM then
+			U.measure = m
+		else
+			warn("[Upgrades] the Measure: " .. tostring(m))
 		end
 	end
 	function handlers.hwLadder(player, session)

@@ -23,6 +23,7 @@
 local V3, rgb, M = Vector3.new, Color3.fromRGB, Enum.Material
 local Drops = {}
 Drops.KINDS = { "twins", "turns", "side" }
+-- (and "scales": from wall to wall, for a story's hall whose way over it is its own: server/HunterLive/Measure/Halls)
 Drops.CHANCE = 0.4 -- (of a Gate laid out so that it could have one: one raid Gate in four. Two of its halls at A and S)
 Drops.LEAST = 2 -- (never at E-rank)
 Drops.YOUNG = 10 -- (nor in a life that hasn't cleared this many Gates)
@@ -30,6 +31,7 @@ Drops.LAYOUTS = { linear = true, branch = true, descent = true, gauntlet = true,
 Drops.SHAPES = { hall = true, gallery = true, cavern = true, long = true, court = true, pillars = true, alcoves = true, ledge = true }
 Drops.EVENTS = { surge = true, ambush = true, rescue = true, hazard = true }
 Drops.DEEP = 15
+Drops.SPAN = 62 -- (how far across the "scales" one is)
 Drops.LANE = 17 -- (studs either side of the middle that are always floor)
 Drops.WALK = 25 -- (and the walk behind them)
 Drops.CLIMB = 0.16 -- (of a strong one's Health: what falling in costs it)
@@ -117,7 +119,9 @@ function Drops.fit(room: any)
 		end
 	end
 	local first = if (room.index or 1) % 2 == 0 then 1 else -1
-	if kind == "twins" then
+	if kind == "scales" then
+		table.insert(out, { x0 = -W / 2, x1 = W / 2, z0 = math.floor(D * 0.36), z1 = math.floor(D * 0.36) + Drops.SPAN, whole = true })
+	elseif kind == "twins" then
 		pit(-1, D * 0.3, D * 0.7)
 		pit(1, D * 0.3, D * 0.7)
 	elseif kind == "turns" then
@@ -296,6 +300,13 @@ end
 Drops.EDGE = 0.8 -- (this near an edge is as near as anybody walks)
 function Drops.round(pits: { any }, from: Vector3, goal: Vector3, size: number?): Vector3
 	local E = Drops.EDGE
+	-- (one from wall to wall: nobody walks round it. As near as this side of it goes)
+	for _, p in pits do
+		if p.whole then
+			local near = from.Z > (p.z0 + p.z1) / 2
+			goal = V3(goal.X, goal.Y, if near then math.max(goal.Z, p.z1 + E + 0.2) else math.min(goal.Z, p.z0 - E - 0.2))
+		end
+	end
 	local to = beside(pits, goal, E)
 	local at = beside(pits, from, E)
 	if at ~= from then
@@ -475,7 +486,7 @@ function Drops.world(room: any): { any }?
 	end
 	local out = {}
 	for _, p in room.pits do
-		table.insert(out, { x0 = room.cx + p.x0, x1 = room.cx + p.x1, z0 = room.zNear - p.z1, z1 = room.zNear - p.z0 })
+		table.insert(out, { x0 = room.cx + p.x0, x1 = room.cx + p.x1, z0 = room.zNear - p.z1, z1 = room.zNear - p.z0, whole = p.whole })
 	end
 	return out
 end

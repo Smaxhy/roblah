@@ -1483,8 +1483,11 @@ function HunterLive.start(opts: any?)
 	local downLook = 0
 	HunterLive.rings = require(script.Parent:WaitForChild("DownRings")) :: any
 	pcall(HunterLive.rings.start)
+	HunterLive.measure = require(script.Parent:WaitForChild("MeasureLook")) :: any -- (the Measure's own: its marks, its line, its numbers)
+	pcall(HunterLive.measure.start)
 	function HunterLive.stepDown(dt: number)
 		HunterLive.rings.step(dt)
+		HunterLive.measure.step(dt)
 		downLook += dt
 		if downLook < 0.12 then
 			return
@@ -2597,7 +2600,9 @@ function HunterLive.start(opts: any?)
 	end
 	function COMBAT_FX.telegraph(d: any)
 		CombatWorld.telegraph(d)
-		if d.motion and near(d.at, 220) then
+		if d.own == "weigher" then
+			HunterLive.measure.mark(d)
+		elseif d.motion and near(d.at, 220) then
 			ruleFx("tell", d)
 		end
 	end

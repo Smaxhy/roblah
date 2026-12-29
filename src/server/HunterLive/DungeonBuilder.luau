@@ -3848,6 +3848,20 @@ do
 	end
 end
 
+-- (a story's own places: no Gate of the city opens onto one, so they aren't in DungeonBuilder.themes)
+DungeonBuilder.storyThemes = {} :: { [string]: boolean }
+do
+	local ok, made = pcall(function()
+		return (require(script.Parent:WaitForChild("Measure"):WaitForChild("ExamHall") :: any) :: any)(K)
+	end)
+	if ok and type(made) == "table" then
+		THEMES.examhall, ARCH.examhall, PIECES.examhall, DungeonBuilder.HAZARDS.examhall = made, made.arch, made.pieces, made.hazard
+		DungeonBuilder.storyThemes.examhall = true
+	else
+		warn("[DungeonBuilder] the exam centre didn't load: " .. tostring(made))
+	end
+end
+
 -- ── how a Gate's rooms are laid out (DungeonBuilder.plan) ──────────────────
 --   linear    a chain of halls to the boss (what every Gate was)
 --   branch    the way forks: two narrow halls side by side, one of them often a hoard; walking
@@ -4031,6 +4045,12 @@ function DungeonBuilder.applyLayout(out: { any }, kind: string, info: any, rank:
 		out[1].maze = { cols = cols, annexes = annexes }
 	elseif kind == "branch" then
 		-- one fork, as far in as it fits: a plain hall before it, one after it
+		-- (a C-rank Gate is too short for a guardian and a fork: the fork is its event)
+		if rank == 3 and info.kind ~= "double" then
+			for _, h in halls do
+				h.mid = nil
+			end
+		end
 		local opts = {}
 		for p = 2, n - 1 do
 			if plain(halls[p - 1]) and plain(halls[p + 1]) and not halls[p].mid and halls[p].event ~= "corridor" then
@@ -4811,7 +4831,9 @@ end
 DungeonBuilder.themes = (function(): { string }
 	local out = {}
 	for id in THEMES do
-		table.insert(out, id)
+		if not DungeonBuilder.storyThemes[id] then
+			table.insert(out, id)
+		end
 	end
 	table.sort(out)
 	return out
@@ -6184,7 +6206,7 @@ function DungeonBuilder.build(spec: any): any
 			local most = if arenaRoom then B.boss[rank] + B.halls[rank] else B[bk][rank] + (DungeonBuilder.LAYOUT_EXTRA[kindOf] or 0)
 			spare = math.floor(most * 0.86) - (b.count - c0) - (if room.kind == "boss" then 42 elseif room.event then 26 else 6)
 		end
-		if Shift.fits(room, kindOf) and not arenaRoom then
+		if Shift.fits(room, kindOf) and not arenaRoom and not S.noShift then
 			spare -= Shift.PARTS
 		end
 		if room.kind == "boss" then
@@ -6230,7 +6252,7 @@ function DungeonBuilder.build(spec: any): any
 		end
 		local extra = if room.annex then {} else eventDress(b, room)
 		local shift = nil
-		if Shift.fits(room, kindOf) and not arenaRoom then
+		if Shift.fits(room, kindOf) and not arenaRoom and not S.noShift then
 			local t = Types and Types.byId and Types.byId[b.theme]
 			local ok, list = pcall(Shift.build, b, room, S, { dist = boxDist, natural = NATURAL[S.wall[2]] == true, look = t and t.shifts })
 			if ok then

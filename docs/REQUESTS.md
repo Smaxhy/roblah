@@ -27,6 +27,7 @@ The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Sec
 - DONE: Moves have over a hundred ways of their own (it was 40). DONE: healers, the Beastcaller, and 83 more spells and shots; eight old ultimates are great spells now. DONE: twelve more ultimates that each play their own way.
 - DONE: No effect is a plain block; effects show on every floor. TEST with mesh building switched on and off.
 - DONE: Mana matters; classes lean on what they are for; healers and tanks are worth playing.
+- DONE: Staffs and bows hit a boss you stand right up against (they aimed at its middle and missed). TEST.
 - DONE: Stats are felt, bosses have a fixed strength by rank, an A-rank can take a B-rank boss alone. DONE: bosses don't heal, and are hit where they stand.
 - DONE: An NPC Beastcaller in your party always calls its beasts. DONE: Hunters who come with you do a fifth to a third of your damage at every rank (at C, A and S it had sunk to a tenth as your own moves grew).
 - DONE: No single blow of an A-rank over 100,000.
@@ -60,7 +61,7 @@ The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Sec
 ### After all of the above (the owner, Dec 28: "Do that agtee eveeythinf")
 - DONE: A better early and mid game. Walked rank exams for D, C and B with an opponent of their own; new monsters at every rank (half of them used to be the last rank's); guardians in some C-rank Gates; the rank-up card says what opens; gear on levels 18 to 55; NEXT GOAL tells you about jobs, licences, sponsors, waiting rewards and a legendary weapon; a year on the life screens teaches a Hunter too. DONE: a guardian could have eleven times another's Health in the same B-rank Gate; now each is as strong as its Gate. TEST.
 - LATER: More and harder endgame bosses.
-- LATER: Endgame arcs with scenes, the Monarchs against what counts the levels. A first draft lies in ENDGAME_ARCS.md.
+- DONE: Endgame arc, act 1 of 5, "The Number Over Your Head" (from A-rank or a class upgrade on): one morning everybody has a number over their head; three halls in the empty exam centre; the Weigher, a boss with a fight of its own for the best builds; a piece of gear for each class; a raid to play again. TEST. LATER: acts 2 to 5 (planned in ENDGAME_ARCS.md).
 
 ### Scenes
 - DONE: The opening, boss scenes with made places, camera and animation. TEST.

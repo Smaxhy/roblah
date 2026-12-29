@@ -649,5 +649,11 @@ for id, def in require(script.Parent:WaitForChild("Bosses_World")) do
 		BOSSES[id] = def
 	end
 end
+-- the Measure's own (Bosses_Measure.luau; the story: MeasureArc.luau)
+for id, def in require(script.Parent:WaitForChild("Bosses_Measure")) do
+	if BOSSES[id] == nil then
+		BOSSES[id] = def
+	end
+end
 
 return BOSSES

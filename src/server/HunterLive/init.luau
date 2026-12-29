@@ -5811,10 +5811,16 @@ function HunterLive.install(S)
                     if not pos or candidate.player==player or candidate.hum.Health<=0 then continue end
                     local off=pos-root.Position
                     local gap=off.Magnitude
-                    if gap>distance or gap<.01 then continue end
-                    local dot=dir:Dot(flat(off))
+                    if gap>distance then continue end
+                    -- (its body counts, not only its middle: right up against something big, that is off to
+                    -- one side, above you, or where you stand)
+                    local touch,over=FoeBody.off(candidate,root.Position)
+                    local wide=candidate.bulk or candidate.def and candidate.def.size or 1
+                    local side=Vector3.new(off.X,0,off.Z).Magnitude -- (its middle straight over or under you has no side to it)
+                    local dot=if side<1.5 then 1 else dir:Dot(flat(off))
+                    local least=if touch<1.5 and over<4 then 0.1 else math.min(.9,side/math.sqrt(side*side+wide*wide))
                     local cost=(1-dot)*250+gap*.025
-                    if dot>.9 and cost<score and clearDistance(root.Position,off.Unit,gap,candidate.model)>=gap-.1 then
+                    if dot>least and cost<score and (side<1.5 or clearDistance(root.Position,off.Unit,gap,candidate.model)>=gap-.1) then
                         rangedTarget=candidate score=cost
                     end
                 end

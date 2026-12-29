@@ -117,6 +117,7 @@ function Actions.build(cat: any, env: any): any
 
 	-- ── New: what came lately and shows itself only now and then ──
 	if hunter then
+		add({ id = "newExam", g = "new", n = "The rank exams", s = "A walked exam with an opponent of its own. Puts you one rank under it first.", w = "rank up exam letter rival proctor new", me = true, p = { op = "exam" }, shut = true, city = true, chips = { { "D", { letter = "D" }, "The D-rank exam" }, { "C", { letter = "C" }, "The C-rank exam" }, { "B", { letter = "B" }, "The B-rank exam" } } })
 		add({ id = "newPlay", g = "new", n = "Stories you play", s = "You talk, look around, hold on, choose in time.", w = "interactive story tale card new", list = "tales", each = "Played story: %s", me = true, p = { op = "event", force = true }, shut = true })
 		add({ id = "newStreet", g = "new", n = "Somebody in the street has a story", s = "Walk the city. A blue \"!\" is over them.", w = "interactive story tale street new", me = true, p = { op = "street" }, shut = true, city = true })
 		add({ id = "newGlow", g = "new", n = "Cards that glow", s = "The moments that matter: family, loss, a turning point.", w = "special story card glow family new", list = "glowing", each = "Glowing card: %s", me = true, p = { op = "event", force = true }, shut = true })
@@ -124,6 +125,9 @@ function Actions.build(cat: any, env: any): any
 			{ "Chaos", { how = "chaos" }, "The streets here: chaos" }, { "Uneasy", { how = "uneasy" }, "The streets here: uneasy" }, { "Calm", { how = "calm" }, "The streets here: calm" },
 		} })
 		add({ id = "newLeave", g = "new", n = "A Gate to leave to others", s = "LEAVE IT on its card, and nobody else goes.", w = "skip gate choice consequences break new", me = true, p = { op = "leave" }, shut = true, city = true })
+		add({ id = "newMeasure", g = "new", n = "The Number Over Your Head", s = "The Monarchs against the Measure, act one: an empty exam centre, and the Weigher.", w = "endgame arc act measure weigher boss scales exam number story raid new", me = true, p = { op = "measure" }, shut = true, city = true, chips = {
+			{ "The card", { to = "card" }, "The Measure, act one: the morning" }, { "The halls", { to = "halls" }, "The Measure, act one: the exam centre" }, { "The Weigher", { to = "boss" }, "The Measure, act one: the Weigher" }, { "The raid", { to = "raid" }, "The Measure, act one: the raid" },
+		} })
 		add({ id = "newIsle", g = "new", n = "Saltwind, a story in four acts", s = "From the act you pick. About half a minute until you're there.", w = "island arc act crossing tide wings queen boat story new", me = true, p = { op = "isle" }, shut = true, city = true, chips = {
 			{ "1 The boat", { act = 1 }, "Saltwind, act one: the crossing" }, { "2 The tide", { act = 2 }, "Saltwind, act two: the landing" }, { "3 The wings", { act = 3 }, "Saltwind, act three: the way down" }, { "4 The queen", { act = 4 }, "Saltwind, act four: the queen" }, { "4, all saved", { act = 4, all = true }, "Saltwind, act four: everybody comes to help" },
 		} })
