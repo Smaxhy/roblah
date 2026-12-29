@@ -287,7 +287,7 @@ local function stage(name: string, rule: any)
 		local before = snapshot(env)
 		local beats, over, hidden, shown = 0, nil, 0, 0
 		local last, muddled, mute = 0, nil :: any, nil :: any
-		local Sound = env.load("Films/Sound")
+		local Sound = env.load("Films", "Sound")
 		env.task.spawn(function()
 			over = Films.play(name, {
 				tier = "low",
