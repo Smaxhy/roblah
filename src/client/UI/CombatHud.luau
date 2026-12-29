@@ -561,10 +561,9 @@ function CombatHud:buildVitals()
 		new("Frame", { Name = "Notch", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(i / 4, 0), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = C.shade, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 3, Parent = self.hp.line })
 	end
 	-- (what the last blow took, or a heal gave, beside your Health for a moment)
-	self.delta = label({ Name = "Delta", AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(1, 8, 0, 14), Size = UDim2.fromOffset(70, 18), FontFace = F.title, TextSize = 14, TextStrokeTransparency = 0.5, TextTransparency = 1, Parent = f })
-	-- (MP a fight just earned, and why; under it, how far this class's own way has come: Hunter/ClassWays)
-	self.mpGain = label({ Name = "MpGain", Position = UDim2.new(1, 8, 0, 32), Size = UDim2.fromOffset(190, 16), FontFace = F.displayMed, TextSize = 13, TextColor3 = K.mp, TextStrokeTransparency = 0.5, TextTransparency = 1, Parent = f })
-	self.way = label({ Name = "Way", Position = UDim2.new(1, 8, 0, 48), Size = UDim2.fromOffset(190, 16), FontFace = F.displayMed, TextSize = 13, TextColor3 = C.sub, TextStrokeTransparency = 0.5, Text = "", Parent = f })
+	-- (on a phone the Gate's plate stands right beside your bars: it comes under your class's mark)
+	self.deltaAt = if wide then UDim2.new(1, 8, 0, 14) else UDim2.fromOffset(0, mark + 8)
+	self.delta = label({ Name = "Delta", AnchorPoint = Vector2.new(0, 0), Position = self.deltaAt, Size = UDim2.fromOffset(70, 18), FontFace = F.title, TextSize = 14, TextStrokeTransparency = 0.5, TextTransparency = 1, Parent = f })
 	-- (a Tanker) THE GUARD: how much of each blow it takes, draining as it runs out; full and lit
 	-- while you hold a block
 	self.guard = meter(f, { name = "GuardMeter", tag = "GUARD", color = K.guard, height = 6, words = -15, text = if wide then 13 else 12, small = if wide then 13 else 12, ink = C.text, position = UDim2.fromOffset(x, top + hpH + mpH + 22), size = UDim2.new(1, -x, 0, 21) })
@@ -579,7 +578,13 @@ function CombatHud:buildVitals()
 	self.dashCdFill = new("Frame", { Name = "Fill", BackgroundColor3 = C.accent, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), Parent = self.dashCd }, { Kit.round() })
 	self.potionLabel = label({ Name = "Potions", Text = "", Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.displayMed, TextSize = if self.wide then 13 else 12, TextColor3 = K.heal, TextStrokeTransparency = 0.6, LayoutOrder = 4, Parent = row })
 	-- what's on you: burning, poisoned, chilled... (the server's Status attribute), one word each
-	self.statusLabel = label({ Name = "Status", Text = "", Position = UDim2.fromOffset(x, self.reserveY + 17), Size = UDim2.new(1, -x, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = K.danger, TextStrokeTransparency = 0.5, Parent = f })
+	-- (and beside it how far your class's own way has come (Hunter/ClassWays), or the MP a fight just earned
+	-- and why. One line under your bars, two on a phone: to the right of them a boss's name or the Gate's
+	-- plate stands)
+	self.extras = new("Frame", { Name = "Extras", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, self.reserveY + 17), Size = if wide then UDim2.fromOffset(380, 16) else UDim2.new(1, -x, 0, 0), AutomaticSize = if wide then Enum.AutomaticSize.None else Enum.AutomaticSize.Y, Parent = f }, { Kit.list(if wide then 10 else 1, if wide then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical) })
+	self.statusLabel = label({ Name = "Status", Text = "", Size = if wide then UDim2.fromOffset(0, 16) else UDim2.new(1, 0, 0, 0), AutomaticSize = if wide then Enum.AutomaticSize.X else Enum.AutomaticSize.Y, TextWrapped = not wide, FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = K.danger, TextStrokeTransparency = 0.5, LayoutOrder = 1, Visible = false, Parent = self.extras })
+	self.way = label({ Name = "Way", Text = "", Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.displayMed, TextSize = if wide then 13 else 12, TextColor3 = C.sub, TextStrokeTransparency = 0.5, LayoutOrder = 2, Visible = false, Parent = self.extras })
+	self.mpGain = label({ Name = "MpGain", Text = "", Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.displayMed, TextSize = if wide then 13 else 12, TextColor3 = K.mp, TextStrokeTransparency = 0.5, TextTransparency = 1, LayoutOrder = 3, Visible = false, Parent = self.extras })
 	self.vitals = f
 end
 
@@ -670,7 +675,7 @@ function CombatHud:paintVitals()
 	-- (a Tanker's guard, up or not: an empty bar says it is down)
 	local tank = string.lower(tostring(self.s.identity.class or "")) == "tanker"
 	self.guard.track.Visible = tank
-	self.statusLabel.Position = UDim2.fromOffset(self.statusLabel.Position.X.Offset, self.reserveY + (if tank then 36 else 17))
+	self.extras.Position = UDim2.fromOffset(self.extras.Position.X.Offset, self.reserveY + (if tank then 36 else 17))
 	if tank then
 		local left, total = tonumber(v.guardLeft) or 0, math.max(0.1, tonumber(v.guardTime) or 1)
 		if v.blocking == true then
@@ -721,6 +726,7 @@ function CombatHud:paintVitals()
 		table.insert(words, STATUS_WORD[kind] or string.upper(kind))
 	end
 	self.statusLabel.Text = table.concat(words, "  ·  ")
+	self.statusLabel.Visible = #words > 0
 	self:paintActions()
 	self:paintCosts()
 end
@@ -1498,7 +1504,7 @@ end
 -- ── the target: what you're locked on to [16] ─────────────────────────────────
 function CombatHud:buildTarget()
 	local wide = self.wide
-	local w = if wide then 280 else math.min(220, self.w - self.m * 2)
+	local w = if wide then 280 else 184 -- (on a phone it stands under your own bars, as wide as they are: beside them is the Gate's plate, however tall)
 	local f = new("Frame", { Name = "Target", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, self.m), Size = UDim2.fromOffset(w, 28), Visible = false, Parent = self.root })
 	new("Frame", { Name = "Shade", BackgroundColor3 = C.shade, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -5), Size = UDim2.new(1.25, 0, 1, 10), ZIndex = 0, Parent = f }, {
 		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.22, 0.6), NumberSequenceKeypoint.new(0.78, 0.6), NumberSequenceKeypoint.new(1, 1) }) }),
@@ -1508,8 +1514,8 @@ function CombatHud:buildTarget()
 		self:act("lock")
 	end)
 	self.targetBadge = new("Frame", { Name = "Badge", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 1), Size = UDim2.fromOffset(16, 16), Parent = f })
-	self.targetName = label({ Name = "Name", Position = UDim2.fromOffset(22, 0), Size = UDim2.new(1, -88, 0, 18), FontFace = F.title, TextSize = if wide then 17 else 14, TextStrokeTransparency = 0.55, TextTruncate = Enum.TextTruncate.AtEnd, Parent = f })
-	self.targetState = label({ Name = "State", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(60, 18), FontFace = F.displayMed, TextSize = if self.wide then 13 else 12, TextColor3 = K.warn, TextStrokeTransparency = 0.6, TextXAlignment = Enum.TextXAlignment.Right, Parent = f })
+	self.targetName = label({ Name = "Name", Position = UDim2.fromOffset(22, 0), Size = UDim2.new(1, if wide then -88 else -22, 0, 18), FontFace = F.title, TextSize = if wide then 17 else 14, TextStrokeTransparency = 0.55, TextTruncate = Enum.TextTruncate.AtEnd, Parent = f })
+	self.targetState = label({ Name = "State", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(60, 18), FontFace = F.displayMed, TextSize = if self.wide then 13 else 12, TextColor3 = K.warn, TextStrokeTransparency = 0.6, TextXAlignment = Enum.TextXAlignment.Right, Visible = wide, Parent = f })
 	self.targetBar = meter(f, { name = "Health", color = K.warn, height = 8, position = UDim2.fromOffset(0, 21), size = UDim2.new(1, 0, 0, 8) })
 	self.target = f
 end
@@ -1531,7 +1537,7 @@ function CombatHud:placeTarget()
 			y += self.game.Size.Y.Offset + 6
 		end
 	end
-	self.target.Position = UDim2.new(0.5, 0, 0, y)
+	self.target.Position = if self.wide then UDim2.new(0.5, 0, 0, y) else UDim2.fromOffset(self.m + math.floor(self.target.Size.X.Offset / 2), y)
 	if self.party and not self.wide then
 		if self.target.Visible then
 			y += self.target.Size.Y.Offset + 6
@@ -1573,6 +1579,7 @@ function CombatHud:paintTarget()
 	self.targetName.Text = string.upper(tostring(t.name or "?"))
 	self.targetState.Text = if t.locked then "LOCKED" else "TARGET"
 	self.targetState.TextColor3 = if t.locked then K.warn else C.sub
+	self.targetName.TextColor3 = if t.locked and not self.wide then K.warn else C.text -- (a phone has no room for the word: the name says it)
 	self.targetBar.fill.BackgroundColor3 = if t.locked then K.warn else K.danger
 	setMeter(self.targetBar, tonumber(t.hp) or 0, math.max(1, tonumber(t.maxHp) or 1))
 	if not shown or self.targetLocked ~= (t.locked == true) then
@@ -1769,10 +1776,17 @@ end
 function CombatHud:gainMp(n: number, why: string?, low: boolean?)
 	self.mpGain.Text = string.format("+%d MP%s%s", n, if low then " x2" else "", if why and why ~= "" then "  " .. why else "")
 	self.mpGainS = os.clock() + 1.3
+	self:paintWay()
+end
+-- (the MP you earned takes the way's line for a moment: one of the two at a time)
+function CombatHud:paintWay()
+	self.mpGain.Visible = self.mpGainS ~= nil
+	self.way.Visible = self.mpGainS == nil and self.way.Text ~= ""
 end
 -- name: the class's way; have, most: how far; low: under a fifth of the bar
 function CombatHud:setWay(name: string?, have: number, most: number, low: boolean?)
 	self.way.Text = if low then "MP LOW: strings give double" elseif name then (if most == 100 then string.format("%s %d%%", name, have) elseif most > 1 then string.format("%s %d/%d", name, have, most) else name .. (if have > 0 then " ready" else "")) else ""
+	self:paintWay()
 end
 function CombatHud:setFocus(n: number, most: number, combo: string?)
 	local was = self.s.focus
@@ -3101,6 +3115,7 @@ function CombatHud:step(dt: number)
 		self.mpGain.TextTransparency, self.mpGain.TextStrokeTransparency = a, 0.5 + 0.5 * a
 		if left <= 0 then
 			self.mpGainS = nil
+			self:paintWay()
 		end
 	end
 	local dl = self.deltaS
@@ -3109,7 +3124,7 @@ function CombatHud:step(dt: number)
 		local a = math.clamp((dl.age - 0.7) / 0.5, 0, 1)
 		self.delta.TextTransparency = a
 		self.delta.TextStrokeTransparency = 0.5 + 0.5 * a
-		self.delta.Position = UDim2.new(1, 8, 0, 14 - 8 * math.min(1, dl.age))
+		self.delta.Position = self.deltaAt - UDim2.fromOffset(0, (if self.wide then 8 else 3) * math.min(1, dl.age))
 		if dl.age > 1.2 then
 			self.deltaS = nil
 		end
