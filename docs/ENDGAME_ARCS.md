@@ -114,4 +114,13 @@ The owner on Dec 28: "Do that agtee eveeythinf just start planning after everyth
 | Act 2, with the Auditor | in the game (`Games/BitLeveling/MeasureDebt`, `server/HunterLive/Measure/Ledger` and `Auditor`, `tests/measure_act2_check`; mod menu: New) |
 | Act 3, with the Plumb Line | in the game (`Games/BitLeveling/MeasureKings`, `server/HunterLive/Measure/Kings` and `Plumb`, `tests/measure_act3_check`; mod menu: New) |
 | Act 4, The Climb | in the game (`Games/BitLeveling/MeasureClimb`, `server/HunterLive/Measure/Twins`, `Crown`, `Gatewright`, `Rules` and `StairHall`, `client/ClimbScenes`, `tests/measure_act4_check`; mod menu: New). It opens to a life that has done act 3 and has a crown. Not there yet: the 12-second film of the sky opening, films of their own for how its bosses come in, a board that compares best times between players (your own stand on the Hunter record) |
-| Act 5 | planned |
+| Act 5, Nobody's Number | built and switched off (`MeasureEnd.LIVE = false`): its cards from the last morning to the empty chair and the year after (`Games/BitLeveling/MeasureEnd`, `Events/Measure_Act5`), the Gate and the Measure in its four stages (`MeasureEndGate`, `server/HunterLive/Measure/End`), the empty chair that asks as soon as you are out of the Gate (`Measure/Prize`), the three endings and what each leaves the next life, the four Monarchs as friends in the invasion after "let everybody go", the number over every head after "sit down in its place" (`client/CountSight`), mod menu: New; `tests/measure_act5_check` (the fight), `measure_act5_cards_check`, `measure_end_after_check`. Not there yet: its films (the last step, the last blow seen from the stair), the statue, a Monarch to call once a day |
+
+### When act 5 is switched on
+
+Set `LIVE = true` in `MeasureEnd.luau`, change its row above to "in the game", and put this line into `tools/package/HOW_TO.txt`, under The Climb:
+
+```
+        Nobody's Number               the last act: the Measure itself, an empty chair, and three ways to leave it. "Broken",
+                                      "Seated" and "Let go" show the year after each, "Next life" the wall with your name
+```
