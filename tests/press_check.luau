@@ -178,14 +178,14 @@ local function moved(a: any, b: any, btn: any): string?
 		local inLayer = false
 		local p = o
 		while p and p ~= btn do
-			if p.Name == "MotionLayer" then
+			if p.Name == "MotionLayer" or (p.Name == "Art" and p.Parent and p.Parent.Name == "BitLevelingTitle") then -- (the title's picture lives by itself)
 				inLayer = true
 				break
 			end
 			p = p.Parent
 		end
-		if inLayer or o.Name == "Fill" or o.Name == "ComboNote" or o.Name == "Strip" or o.Name == "Spark" or o.Name == "LightBar" then
-			continue -- (the light and the ripple; a bar that fills; a name's reel coming to rest by itself; the title's sparks and its bar of light, tests/hover_check)
+		if inLayer or o.Name == "Fill" or o.Name == "ComboNote" or o.Name == "Strip" or o.Name == "LightBar" then
+			continue -- (the light and the ripple; a bar that fills; a name's reel coming to rest by itself; the title's bar of light, tests/hover_check)
 		elseif a[o] == nil then
 			if inRow(o) then
 				return shortPath(o) .. " came into a row"
@@ -677,6 +677,13 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			continue
 		end
 		local function open(): any
+			-- (the page before may have started the intro again: it's watched to its end first)
+			for _ = 1, 120 do
+				if not h.realPlayerGui:FindFirstChild("OpeningCutsceneGui") then
+					break
+				end
+				h.wait(1)
+			end
 			local ok, err = pcall(s[2])
 			h.wait(1)
 			if not ok then

@@ -167,7 +167,7 @@ function Checks.new(env: any): any
 			local Scenes, Builder, Monsters = pack("BossScenes"), live("DungeonBuilder"), env.mod("Monsters")
 			local name = Content.bosses[id].name
 			local scene = Scenes and Scenes.bosses and Scenes.bosses[id]
-			if not (Builder and table.find(Builder.themes, scene.theme)) then
+			if not (Builder and (table.find(Builder.themes, scene.theme) or (Builder.storyThemes and Builder.storyThemes[scene.theme]))) then
 				return name .. " has no room (" .. tostring(scene.theme) .. ")"
 			elseif not (Monsters and Monsters.DEFS[scene.kind]) then
 				return name .. " has no body (" .. tostring(scene.kind) .. ")"
