@@ -1901,6 +1901,10 @@ do
 	if kings then
 		(require(kings :: any) :: any).stagings(S, { grade = grade, show = show })
 	end
+	local climb = script.Parent:FindFirstChild("ClimbScenes") -- (and act 4's)
+	if climb then
+		(require(climb :: any) :: any).stagings(S, { grade = grade, show = show })
+	end
 end
 
 return S
