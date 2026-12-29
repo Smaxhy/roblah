@@ -14,7 +14,7 @@
 ]]
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
-local Kit = require(script:WaitForChild("Kit"))
+local FilmKit = require(script:WaitForChild("Kit"))
 
 local Films: any = { playing = nil, tier = nil :: string?, last = nil }
 local WHERE = { sixwings = "SixWings", volcano = "Volcano" }
@@ -38,9 +38,9 @@ function Films.play(name: string, o: any?): boolean
 	local step: any = nil
 	local good, why = pcall(function()
 		local asked = o.tier or Films.tier
-		local tier = asked or Kit.guess()
+		local tier = asked or FilmKit.guess()
 		while true do
-			kit = Kit.new({ tier = tier, character = o.character or (player and player.Character), origin = o.origin })
+			kit = FilmKit.new({ tier = tier, character = o.character or (player and player.Character), origin = o.origin })
 			film = require(script:WaitForChild(WHERE[name])).new(kit)
 			if not kit:build(o.say) or stopping then
 				error("stopped", 0)

@@ -32,8 +32,8 @@ function Acts.new(X: any): any
 	end
 
 	-- ═════ THE PIECES ═════
-	local storm = X.pile({ mesh = "billow2", n = 230, mat = "Sand", cast = false })
-	local foam = X.pile({ mesh = "billow1", n = 230, mat = "Snow", cast = false })
+	local storm = X.pile({ mesh = "billow2", n = 330, mat = "Sand", cast = false })
+	local foam = X.pile({ mesh = "billow1", n = 360, mat = "Snow", cast = false })
 	local smoke = X.pile({ mesh = "billow1", n = 130, mat = "Slate", cast = false })
 	local splint = X.pile({ mesh = "shard", n = 170, mat = "Glass", color = rgb(206, 238, 255), clear = 0.06, shine = 0.4, cast = false })
 	local spear = X.pile({ mesh = "spear", n = 110, mat = "Ice", color = rgb(176, 220, 246), shine = 0.4 })
@@ -46,7 +46,7 @@ function Acts.new(X: any): any
 	local lava = X.pile({ mesh = "coneLava", n = 3, mat = "Neon", color = rgb(255, 122, 28), cast = false, fixed = true })
 	local head = X.pile({ mesh = "drop", n = 40, mat = "Neon", cast = false })
 	local flames = X.pile({ mesh = "flame", n = 230, mat = "Neon", cast = false })
-	local petal = X.pile({ mesh = "petal", n = 330, mat = "SmoothPlastic", cast = false })
+	local petal = X.pile({ mesh = "petal", n = 390, mat = "SmoothPlastic", cast = false })
 	local trunk = X.pile({ mesh = "trunk", n = 4, mat = "Wood", color = rgb(92, 62, 52), fixed = true })
 	local limb = X.pile({ mesh = "limb", n = 20, mat = "Wood", color = rgb(92, 62, 52), fixed = true })
 	local bloom = X.pile({ mesh = "blossom", n = 110, mat = "SmoothPlastic", color = PINK[2], cast = false })
@@ -433,7 +433,7 @@ function Acts.new(X: any): any
 		mesh:set(CF(), v, nil, if a > T then E.io((a - T) / 0.5) else 0.04)
 		local wild = F.span(0.18 * T, 0.45 * T, a) * (1 - F.span(T, over, a))
 		if wild > 0 then
-			for i = 1, NU - 1, if low then 2 else 1 do
+			for i = 1, NU - 1, if X.n < 0.8 then 2 else 1 do
 				for n = 1, 2 do
 					local id = i * 5 + n
 					local s = R * (0.09 + 0.12 * h(id, 1)) * (0.35 + 0.65 * (1 - abs(i / NU * 2 - 1))) * wild * (0.8 + 0.3 * sin(a * 12 + id))

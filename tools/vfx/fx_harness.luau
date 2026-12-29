@@ -53,6 +53,8 @@ function H.new(opts: any?)
 	local debrisd = setmetatable({}, { __mode = "k" })
 	local signal = { Connect = function()
 		return { Disconnect = function() end, Connected = true }
+	end, Wait = function()
+		return 0 -- (work spread over frames is done at once here)
 	end }
 
 	-- (RunService's: called once a step, so what runs on its own connection moves too)
@@ -343,6 +345,10 @@ function H.new(opts: any?)
 			end
 		end
 	end
+	-- (opts.floor: the stage has a floor at 0 that can be felt for)
+	STUB.Raycast = if O.floor then function(_, from, way)
+		return if from.Y >= 0 and from.Y + way.Y <= 0 then { Position = roblox.Vector3.new(from.X, 0, from.Z), Normal = roblox.Vector3.yAxis, Distance = from.Y, Material = roblox.Enum.Material.Slate } else nil
+	end else nil
 	STUB.GetServerTimeNow = function()
 		return h.past + h.now()
 	end
@@ -502,9 +508,11 @@ function H.new(opts: any?)
 			n += 1
 			return n
 		end
-		return { AddVertex = id, AddNormal = id, AddColor = id, AddTriangle = id, SetFaceNormals = function() end, SetFaceColors = function() end }
+		return { AddVertex = id, AddNormal = id, AddColor = id, AddTriangle = id, SetFaceNormals = function() end, SetFaceColors = function() end, SetPosition = function() end, Destroy = function() end }
 	end, CreateMeshPartAsync = function()
 		return ProxyInstance.new("MeshPart")
+	end, CreateDataModelContentAsync = function(_, c)
+		return { Name = "Success", object = c }
 	end }
 	local lookAt = function(at, target, up)
 		up = up or roblox.Vector3.new(0, 1, 0)
@@ -598,7 +606,7 @@ function H.new(opts: any?)
 					return shared
 				end }
 			elseif name == "RunService" then
-				return { RenderStepped = frameSignal, Heartbeat = signal, BindToRenderStep = function() end, IsStudio = function()
+				return { RenderStepped = frameSignal, Heartbeat = signal, BindToRenderStep = function() end, UnbindFromRenderStep = function() end, IsStudio = function()
 					return false
 				end }
 			elseif name == "Players" then

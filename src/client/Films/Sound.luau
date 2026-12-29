@@ -19,8 +19,8 @@ Sound.OF = {
 		water = { { "water.boom", 1, 0.85 }, { "water.flow", 0.8, 0.9 } },
 		ice = { { "frost.shatter", 0.8, 0.75 }, { "frost.crackle", 0.9, 1 } },
 		fire = { { "fire.explode", 1, 0.7 }, { "earth.quake", 0.7, 1 } },
-		leaf = { { "holy.rise", 0.6, 1.1 }, { "wind.gust", 0.7, 1 } },
-		stone = { { "earth.burst", 0.9, 0.9 }, { "earth.slam", 0.8, 0.9, 0.35 } },
+		leaf = { { "holy.rise", 0.6, 1.1 }, { "wind.big", 0.7, 1 } },
+		stone = { { "earth.burst", 0.9, 0.9 }, { "ab.slam", 0.8, 0.9, 0.35 } },
 		wing = { { "wind.suck", 0.6, 1.1 }, { "holy.chime", 0.5, 1, 0.15 } },
 		close = { { "wind.suck", 1, 0.8 }, { "ab.charge.big", 0.8, 0.8 } },
 		breath = { { "void.suck", 0.8, 1 } },
@@ -28,7 +28,24 @@ Sound.OF = {
 		pulse = { { "ab.nova", 0.7, 0.9 }, { "bell.chime", 0.6, 0.8 } },
 		sweep = { { "wind.big", 1, 0.65 }, { "ab.boom.big", 0.9, 0.7 } },
 		horizon = { { "earth.rumble", 0.5, 0.7 } },
-		land = { { "ab.hit.light", 0.4, 0.9 }, { "wind.gust", 0.5, 1 } },
+		land = { { "ab.hit.light", 0.4, 0.9 }, { "wind.big", 0.5, 1 } },
+	},
+	volcano = {
+		kneel = { { "water.flow", 0.3, 1 } },
+		touch = { { "ab.bassdrop", 0.5, 0.8 }, { "fire.sizzle", 0.6, 1 } },
+		crack = { { "earth.crack", 0.9, 0.75 }, { "earth.rumble", 0.8, 0.9 } },
+		boil = { { "water.bubble", 1, 0.8 }, { "fire.sizzle", 0.9, 0.8 }, { "earth.quake", 0.7, 0.9 } },
+		burst = { { "water.boom", 1, 0.7 }, { "ab.boom.big", 1, 0.65 }, { "earth.burst", 1, 0.75 } },
+		ring = { { "water.splash", 1, 0.75 }, { "water.flow", 0.9, 0.8 } },
+		hush = { { "wind.suck", 0.5, 0.75 } },
+		breath = { { "void.suck", 0.6, 0.8 }, { "earth.rumble", 0.4, 0.7 } },
+		erupt = { { "ab.boom.big", 1, 0.5 }, { "fire.explode", 1, 0.6 }, { "ab.bassdrop", 1, 0.8 }, { "earth.quake", 1, 0.7, 0.15 } },
+		rock = { { "fire.whoosh", 0.8, 0.8 }, { "water.boom", 0.8, 0.95, 0.3 } },
+		fall = { { "ab.slam", 1, 0.65 }, { "earth.quake", 1, 0.75 }, { "fire.whoosh", 0.9, 0.65 } },
+		fist = { { "ab.nova", 1, 0.8 }, { "ab.bassdrop", 0.9, 1.1 } },
+		stone = { { "earth.crack", 1, 0.9 }, { "frost.cracks", 0.8, 0.7 }, { "ab.slam", 0.7, 0.8, 0.2 } },
+		wind = { { "wind.big", 1, 0.8 } },
+		calm = { { "water.flow", 0.35, 0.9 }, { "wind.big", 0.3, 0.9 } },
 	},
 }
 local G: any = nil
@@ -37,7 +54,7 @@ function Sound.beat(film: string, beat: string)
 	if not list then
 		return
 	end
-	G = G or (require(script.Parent.Parent:WaitForChild("SkillFx")) :: any).kit
+	G = G or (require(script.Parent.Parent:WaitForChild("ReignFx")) :: any).tools()
 	local function play(s: any)
 		local cam = Workspace.CurrentCamera
 		G.sound(s[1], cam.CFrame.Position + cam.CFrame.LookVector * 6, s[2], s[3])

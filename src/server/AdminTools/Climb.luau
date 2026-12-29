@@ -143,6 +143,42 @@ function Climb.new(env: any, presets: any): any
 		return nil, if tier == 0 then "No class upgrade." else string.format("%s: %s.", Ladder.TIERS[tier].mark, titleNow(data.hlProg, class, tier))
 	end
 
+	-- THE ARCH MONARCH (Hunter/ArchMonarch): everything it asks for at once, and then its quest from the start, with
+	-- five wings lit, or awake (film: the first press of Z plays the film, with nobody near)
+	function ops.arch(who: any, a: any): (string?, string?)
+		local P, Ladder, Arch = mod("Progression"), mod("Ladder"), mod("ArchMonarch")
+		local life = who.data.life
+		local class = env.classOf(life)
+		if not class then
+			return "Give them a class first."
+		end
+		local st = who.data.hlProg
+		if not st or (st.up and st.up[P.classKey(class)] or 0) < Ladder.MAX then
+			local err = ops.upgrade(who, { tier = Ladder.MAX })
+			if err then
+				return err
+			end
+			st = who.data.hlProg
+		end
+		life.flags.leveler = true
+		st.xp = math.max(st.xp or 0, P.totalFor(Arch.NEED.level))
+		if not (life.flags.te_break or life.flags.te_sit or life.flags.te_free) then
+			life.flags.te_break = true -- (the Measure's last act, one of its three ends)
+		end
+		if a.to == "quest" or a.to == "five" then
+			life.hlArch = { n = if a.to == "five" then Arch.NEED.wings - 1 else 0 }
+		else
+			life.hlArch = { open = true, seen = a.film ~= true or nil }
+		end
+		local F = S.HunterLive and S.HunterLive.power and S.HunterLive.power.reigns and S.HunterLive.power.reigns.forms
+		if F then
+			F.wake(who.session)
+			F.gauge(who.session, 100)
+		end
+		return nil, if a.to == "quest" then "The Arch Monarch's quest: six bosses of A-rank or more in your form. Your form is full." elseif a.to == "five" then "Five wings are lit. One more boss in your form."
+			elseif a.film then "You are the Arch Monarch. Press Z somewhere quiet: the film plays first." else "You are the Arch Monarch. Press Z."
+	end
+
 	function ops.subclass(who: any, a: any): (string?, string?)
 		local sub = subOf(a.id)
 		if not sub then

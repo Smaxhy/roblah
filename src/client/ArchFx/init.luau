@@ -33,12 +33,12 @@ end
 -- ══ the sounds ══ (the game's own: client/WorldSfx, AbilitySfx)
 local SOUND: { [string]: { any } } = {
 	storm = { { "wind.big", 0.9, 0.85 }, { "earth.rumble", 0.6, 1.2 } },
-	fall = { { "earth.slam", 0.9, 0.75, 0.2 }, { "ab.boom.big", 0.5, 1.15, 0.22 } },
+	fall = { { "ab.slam", 0.9, 0.75, 0.2 }, { "ab.boom.big", 0.5, 1.15, 0.22 } },
 	spears = { { "frost.shatter", 0.6, 0.7 }, { "frost.crackle", 0.9, 1 } },
 	shatter = { { "frost.shatter", 1, 0.9 }, { "ab.combo.shatter", 0.6, 1 } },
 	wave = { { "water.boom", 0.9, 0.9 }, { "water.flow", 0.8, 0.9 } },
 	cone = { { "earth.quake", 0.8, 0.95 }, { "fire.explode", 1, 0.75, 0.35 } },
-	meteor = { { "fire.whoosh", 0.35, 1.15 }, { "fire.impact", 0.5, 1, 0.5 } },
+	meteor = { { "fire.whoosh", 0.35, 1.15 }, { "fire.burst", 0.5, 1, 0.5 } },
 	tree = { { "earth.crack", 0.5, 1.2 }, { "holy.rise", 0.55, 0.95 } },
 	bloom = { { "holy.chime", 0.7, 1 }, { "wind.burst", 0.6, 1.2 } },
 	rise = { { "wind.burst", 0.9, 0.9 }, { "ab.launch", 0.7, 0.9 } },
@@ -93,7 +93,10 @@ local function forget(ch: Model)
 	if w then
 		w.dead = true
 		if w.kit then
-			pcall(w.kit.destroy, w.kit)
+			local ok, err = pcall(w.kit.destroy, w.kit)
+			if not ok then
+				warn("[ArchFx] putting it away: " .. tostring(err))
+			end
 		end
 	end
 end
@@ -249,7 +252,9 @@ local function run()
 end
 
 function ArchFx.ready(ch: Model)
-	if raise(ch) then
+	local w = raise(ch)
+	if w then
+		w.at = os.clock()
 		run()
 	end
 end
@@ -329,6 +334,8 @@ end
 
 -- ══ the moves' beats ══
 local marks: { [string]: any } = {}
+-- (the body with it: client/FormFx.hold)
+local HOLD: { [string]: any } = { rise = { "lift" }, dive = { "dive" }, crash = { "slam", 0.55 }, ["break"] = { "lift" }, beat = { "burst", 0.6 }, wave = { "burst", 0.3 }, cone = { "slam", 0.3 }, keys = { "slam", 0.3 } }
 local MOTION = { storm = "flick", keys = "flick", spears = "flick", wave = "flick", cone = "flick", tree = "flick", rise = "rise", dive = "dive", crash = "crash", ["break"] = "lands" }
 -- (without a kit: the same place and size, out of the game's own pieces)
 local PLAIN: { [string]: string } = { storm = "sand", keys = "stone", fall = "stone", spears = "ice", shatter = "ice", wave = "water", cone = "fire", meteor = "fire", tree = "leaf", bloom = "leaf" }
@@ -402,6 +409,11 @@ function ArchFx.beat(d: any, I: any)
 		hear(ev, I.at)
 	end
 	shake(I.me, ev)
+	if ch and HOLD[ev] then
+		pcall(function()
+			(require(script.Parent:WaitForChild("FormFx")) :: any).hold(ch, HOLD[ev][1], HOLD[ev][2] or tonumber(d.time) or 0.5)
+		end)
+	end
 	if ev == "rise" then
 		lift(I, tonumber(d.time) or 1)
 	elseif ev == "dive" then

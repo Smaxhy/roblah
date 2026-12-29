@@ -1100,7 +1100,7 @@ function Kit:destroy()
 			end
 		end
 	end
-	local terrain = Workspace.Terrain
+	local terrain: any = if self.laid or self.water then Workspace.Terrain else nil
 	for _, r in self.laid or {} do
 		pcall(function()
 			terrain:FillRegion(r, 4, Enum.Material.Air)
