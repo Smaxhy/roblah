@@ -796,7 +796,7 @@ function CombatHud:buildTracker()
 			AutoButtonColor = true,
 			BackgroundColor3 = if name == "Respond" then C.accent elseif name == "Leave" then C.crimsonLo else C.panelHi,
 			BorderSizePixel = 0,
-			Size = if wide then UDim2.fromOffset(0, if self.touch then 34 else 26) else UDim2.new(0.5, -3, 0, 36),
+			Size = if wide then UDim2.fromOffset(0, if self.touch then 44 else 26) else UDim2.new(0.5, -3, 0, 44), -- (a thumb needs 44)
 			AutomaticSize = if wide then Enum.AutomaticSize.X else Enum.AutomaticSize.None,
 			Text = "",
 			FontFace = F.title,
@@ -844,7 +844,7 @@ function CombatHud:buildTracker()
 	if not wide then
 		self.leaveBtn.AnchorPoint = Vector2.new(1, 0.5)
 		self.leaveBtn.Position = UDim2.fromScale(1, 0.5)
-		self.leaveBtn.Size = UDim2.fromOffset(48, 36)
+		self.leaveBtn.Size = UDim2.fromOffset(52, 44)
 	end
 	self.tracker = f
 end
@@ -1128,6 +1128,7 @@ function CombatHud:paintTracker()
 		self.leaveBtn.Visible = false
 		if self.trackMid then
 			self.trackMid.Visible = room ~= nil or self.leaveBtn.Visible
+			self.trackMid.Size = UDim2.new(1, 0, 0, if d.state == "won" and d.kind ~= "duel" then 44 else 36) -- (EXIT is a thumb's button)
 		end
 		-- (a phone with a boss up: the boss's bar says what to do, so the Gate keeps one line)
 		-- (nor does it lie half under the results)
@@ -2524,7 +2525,7 @@ function CombatHud:summary(d: any)
 	local rows = nx and w < 560 -- (narrow: it has a row of its own over the other two)
 	-- (never past the edge of the screen: six Hunters and what you found are taller than a phone. What
 	-- doesn't fit is scrolled, and the two ways on stay in sight under it)
-	local HEAD, FOOT = if low then 66 else 84, if rows then 122 elseif nx then 74 else 68
+	local HEAD, FOOT = if low then 66 else 84, if rows then 126 elseif nx then 74 else 68
 	local most = math.floor(if top then self.h - 8 - 16 elseif low then self.h - 16 else self.h * 0.84 - 16)
 	local whole = plate({
 		Name = "Summary",
@@ -2646,8 +2647,8 @@ function CombatHud:summary(d: any)
 		end })
 		go.Size = UDim2.new(0.5, -4, 1, 0)
 		if rows then
-			go.AnchorPoint, go.Position, go.Size = Vector2.new(0, 1), UDim2.fromScale(0, 1), UDim2.new(0.5, -4, 0, 40)
-			life.AnchorPoint, life.Position, life.Size = Vector2.new(1, 1), UDim2.fromScale(1, 1), UDim2.new(0.5, -4, 0, 40)
+			go.AnchorPoint, go.Position, go.Size = Vector2.new(0, 1), UDim2.fromScale(0, 1), UDim2.new(0.5, -4, 0, 44)
+			life.AnchorPoint, life.Position, life.Size = Vector2.new(1, 1), UDim2.fromScale(1, 1), UDim2.new(0.5, -4, 0, 44)
 		elseif nx then
 			go.AnchorPoint, go.Position, go.Size = Vector2.new(1, 0), UDim2.new(0.73, -4, 0, 0), UDim2.new(0.27, -6, 1, 0)
 			life.Size = UDim2.new(0.27, -4, 1, 0)
@@ -2685,8 +2686,9 @@ function CombatHud:partyLine(f: any, d: any): any
 		ask = ask or (not r.me and (r.state == "in" or r.state == "down"))
 	end
 	ask = ask and d.state == "won" and not d.early
-	local box = new("Frame", { Name = "Party", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if ask then 32 else 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 3, ZIndex = 21, Parent = f })
-	local left = new("Frame", { Name = "Said", BackgroundTransparency = 1, Size = UDim2.new(1, if ask then -120 else 0, 0, if ask then 32 else 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 21, Parent = box }, { Kit.list(2, nil, nil, Enum.VerticalAlignment.Center) })
+	local tall = if self.touch then 44 else 32
+	local box = new("Frame", { Name = "Party", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if ask then tall else 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 3, ZIndex = 21, Parent = f })
+	local left = new("Frame", { Name = "Said", BackgroundTransparency = 1, Size = UDim2.new(1, if ask then -120 else 0, 0, if ask then tall else 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 21, Parent = box }, { Kit.list(2, nil, nil, Enum.VerticalAlignment.Center) })
 	local e = type(d.clear) == "table" and d.clear.evening
 	if type(e) == "table" then
 		local more = type(d.clear.bonus) == "table" and tonumber(d.clear.bonus.together) or 0
@@ -2700,7 +2702,7 @@ function CombatHud:partyLine(f: any, d: any): any
 	end
 	if ask then
 		local b, enable = nil :: any, nil :: any
-		b, enable = Kit.button({ name = "Thanks", text = if d.thanked then "Thanked" else "Say thanks", textSize = 12, size = UDim2.fromOffset(108, 32), position = UDim2.fromScale(1, 0), anchor = Vector2.new(1, 0), zIndex = 21, parent = box, onClick = function()
+		b, enable = Kit.button({ name = "Thanks", text = if d.thanked then "Thanked" else "Say thanks", textSize = 12, size = UDim2.fromOffset(108, tall), position = UDim2.fromScale(1, 0), anchor = Vector2.new(1, 0), zIndex = 21, parent = box, onClick = function()
 			if not self.s.summary or self.s.summary.thanked then
 				return
 			end
@@ -2851,7 +2853,7 @@ function CombatHud:buildDown()
 	self.downTrack = track
 	-- (nobody has to lie there and wait. It costs a life: so it takes two presses)
 	local b
-	b = Kit.button({ name = "GiveUp", text = "Give up", textSize = 12, size = UDim2.fromOffset(if self.wide then 220 else 200, if self.touch then 36 else 28), zIndex = 14, parent = f, onClick = function()
+	b = Kit.button({ name = "GiveUp", text = "Give up", textSize = 12, size = UDim2.fromOffset(if self.wide then 220 else 200, if self.touch then 44 else 28), zIndex = 14, parent = f, onClick = function()
 		if not self.downSure then
 			self.downSure = self.clock
 			b.Text = string.upper("Sure? " .. (self.downShort or "This life ends"))
