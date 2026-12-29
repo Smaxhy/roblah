@@ -64,6 +64,8 @@ Rig.run("measure_act5_cards_check", { maxSeconds = 4000, hunters = { { "Kai", 73
 	list = due()
 	check(list[1] == "te_door", "the door's card comes", table.concat(list, " "))
 	sim:applyResult(life, result("te_door", 1), { entries = {} })
+	check(E.at(life) == "door", "the card alone doesn't end it: a guest is given its words too")
+	life.flags[E.PRIZE.done] = true -- (Measure/Prize, for whoever could have started it: tests/measure_end_after_check plays that)
 	check(life.flags.te_beaten and E.at(life) == "ending" and not E.ended(life), "it is down, and nothing is decided")
 	E.year(life)
 	list = due()

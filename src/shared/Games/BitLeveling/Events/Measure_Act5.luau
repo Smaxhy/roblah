@@ -44,7 +44,8 @@ return {
 		art = "night", weight = 0, special = "story", tags = { "gate" },
 		choices = {
 			go("measure_5", "Go in", "One hall, and what has been looking at you since you were twelve. Four stages. Bring your party.", 90,
-				{ setFlags = { "te_beaten" }, willpower = { 4, 8 }, log = "It tried on every face it had ever read, faster and faster, and then it had none left. What was behind them all was a chair. An ordinary wooden one, with a cushion." },
+				-- (te_beaten is Measure/Prize's to give: a guest who couldn't have started this shares the win, not the chair)
+				{ willpower = { 4, 8 }, log = "It tried on every face it had ever read, faster and faster, and then it had none left. What was behind them all was a chair. An ordinary wooden one, with a cushion." },
 				"It looked at you until you weren't sure who you were. Somebody got hold of your collar. Warden Seo said she hadn't, but she was out of breath.",
 				"You came out backwards. It didn't follow. It just started counting again, from a bit lower down."),
 			{ label = "Sit down on the step next to her for tonight", hint = "It has waited this long.", result = { log = "You both looked at the city. She told you what she had wanted to be, before the orb said Warden. It was a good story, and it had a boat in it." } },
