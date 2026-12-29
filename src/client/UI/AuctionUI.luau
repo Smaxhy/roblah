@@ -2004,7 +2004,9 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			for _, l in string.split(text, "\n") do
 				if l ~= "" then
 					n += 1
-					label(list, "Effect", l, 13, C.text, F.uiMedium, n)
+					-- (a named one starts with its name in color: a block of white lines was hard to read)
+					local head, rest = string.match(l, "^([%a][^:<]*): (.+)$")
+					label(list, "Effect", if head and #head <= 30 then string.format('<font color="#%s"><b>%s</b></font>  %s', hex(C.accentHi), head, rest) else l, 13, C.text, F.uiMedium, n)
 				end
 			end
 			if desc then
@@ -2050,7 +2052,12 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			end
 		elseif v.desc or v.effect then
 			local buff = buffOf(v)
-			effects(Kit.lines(WeaponCard.withoutBuff(v.effect, buff)), v.desc)
+			-- (a weapon's enchants have their own cards further down: they were read out here as well)
+			local said = WeaponCard.withoutBuff(v.effect, buff)
+			if v.kind == "weapon" and #(v.enchants or {}) > 0 then
+				said = string.gsub(said or "", "%s*Enchanted: .*$", "")
+			end
+			effects(Kit.lines(said), v.desc)
 			WeaponCard.buffLine(info, buff, { order = later(), textSize = 13, zIndex = Z })
 		end
 		if fit and not v.mine then

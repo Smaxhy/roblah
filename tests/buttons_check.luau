@@ -427,8 +427,32 @@ local function drive()
 		local okRow, row = pcall(Kit.row, { parent = frame, title = "Home", icon = "act.house" })
 		check(okRow and h.realOf[row] ~= nil and #h.realOf[row]:GetChildren() > 2, "a row takes a sign by its name", tostring(row))
 		if okRow then
+			check(h.realOf[row]:FindFirstChild("Plate") ~= nil, "a row's sign stands on its plate")
 			row:Destroy()
 		end
+		-- a low button: a thumb's height of it takes the press on a phone, and nothing over its own middle does
+		local hit = 0
+		local low = Kit.button({ name = "Low", text = "Low", size = UDim2.fromOffset(90, 28), parent = frame, cooldown = 0, onClick = function()
+			hit += 1
+		end })
+		h.wait(0.1)
+		local strips = 0
+		for _, d in h.realOf[low]:GetDescendants() do
+			if d.Name == "Reach" then
+				local w = h.wrap(d)
+				strips += w.AbsoluteSize.Y
+				h.fire(w, "Activated")
+				h.wait(0.05)
+			end
+		end
+		check(if DEVICE == "phone" then strips + 28 >= 44 and hit == 2 else strips == 0, "a low button takes a thumb's height of presses on a phone, and only there", strips .. " more, " .. hit .. " presses")
+		low:Destroy()
+		-- three tiles in two columns: the last one takes its whole row
+		local tiles = Kit.tiles(frame, 3, { { "act.heal", "1", "one" }, { "act.heal", "2", "two" }, { "act.heal", "3", "three" } }, 2)
+		h.wait(0.1)
+		local first, last = h.wrap(h.realOf[tiles]:FindFirstChild("Tile_1")), h.wrap(h.realOf[tiles]:FindFirstChild("Tile_3"))
+		check(last.AbsoluteSize.X > first.AbsoluteSize.X * 1.9, "a lone last tile takes its whole row", last.AbsoluteSize.X)
+		tiles:Destroy()
 		-- the main button of a Hunter's window is the game's blue one, whatever colour it is given
 		local main = h.ui("NpcProfile").kit.button(frame, "CHOOSE", h.ui("Theme").colors.gold, function() end, { primary = true, size = UDim2.fromOffset(200, 44) })
 		h.wait(0.1)
