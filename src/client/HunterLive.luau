@@ -4504,7 +4504,7 @@ function HunterLive.start(opts: any?)
      {"Home","Visit your home or guild","Find the banners by the guild entrance and use the door."},
      {"Landmark","Explore "..res.city,"Follow the road past the plaza to collect a city stamp."},
      {"Overlook","Collect a sky stamp","Go east from the plaza. Take the lit stairs on the south side."},
-     {"Promenade","Explore the side streets","From the plaza, walk east. Turn left or right at the coloured paving."},
+     {"Promenade","Explore the side streets","From the plaza, walk east. Turn left or right at the colored paving."},
      {"Course","Try the sky run","Jump on the lit steps in order. Reach all 10 to finish."},
      {"Forge","Find the forge","Look for the little workshop by the road."}
     } else {
