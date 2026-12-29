@@ -492,7 +492,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		if view.leveler then
 			ceilLabel.Text = "No level limit"
 		elseif ceil and ceil < (view.max or P.MAX_LEVEL) then
-			ceilLabel.Text = string.format("%s %d%s", if narrow then "Limit" else "Full XP to level", ceil, if lv >= ceil then (if narrow then ", 1/10 XP" else ", then a tenth") else "")
+			ceilLabel.Text = string.format("%s %d%s", if narrow then "Level limit" else "Full XP to level", ceil, if lv >= ceil then (if narrow then ", 1/10 XP" else ", then a tenth") else "")
 		else
 			ceilLabel.Text = ""
 		end
@@ -502,7 +502,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		pointsLabel.TextColor3 = if avail > 0 then C.accentHi else C.sub
 		shardsLabel.Text = string.format("%s %s", fmt(view.shards or (view.state and view.state.shards) or 0), if narrow then "shards" else "mana shards")
 		local t = view.state and view.state.title and P.titleById[view.state.title]
-		titleLabel.Text = if t then (if narrow then "" else "Title: ") .. t.name else ""
+		titleLabel.Text = if t then (if narrow and #t.name > 12 then "" else "Title: ") .. t.name else "" -- ("Century" alone said nothing)
 		local earned = 0
 		for _ in (view.state and view.state.titles) or {} do
 			earned += 1

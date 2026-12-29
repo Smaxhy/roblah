@@ -819,11 +819,24 @@ function Kit.button(opts)
 	btn.MouseButton1Up:Connect(function()
 		Kit.tween(btn, 0.14, { BackgroundColor3 = if over and enabled then style.bg:Lerp(Color3.new(1, 1, 1), 0.07) else style.bg })
 	end)
-	btn.Activated:Connect(function()
+	local function pressed()
 		if enabled and not loading and opts.onClick then
 			Motion.run(btn, opts.onClick, { cooldown = opts.cooldown })
 		end
-	end)
+	end
+	btn.Activated:Connect(pressed)
+	-- (a phone: a low button takes a press a little above and below itself too, a thumb is wider than it
+	-- looks. In a folder, so a list inside the button doesn't count it as one of its rows)
+	local size = btn.Size
+	if opts.onClick and size.Y.Scale == 0 and size.Y.Offset >= 20 and size.Y.Offset < 44 and opts.autoSize ~= Enum.AutomaticSize.Y and opts.autoSize ~= Enum.AutomaticSize.XY and Kit.thumb() >= 44 then
+		local more = math.min(8, math.ceil((44 - size.Y.Offset) / 2))
+		-- (two strips, above and below: over the button itself they would take the press from its own light)
+		local thumb = new("Folder", { Name = "Thumb", Parent = btn })
+		for _, up in { true, false } do
+			local reach = new("TextButton", { Name = "Reach", Text = "", BackgroundTransparency = 1, AutoButtonColor = false, Selectable = false, AnchorPoint = Vector2.new(0, if up then 1 else 0), Position = UDim2.fromScale(0, if up then 0 else 1), Size = UDim2.new(1, 0, 0, more), ZIndex = 0, Parent = thumb })
+			reach.Activated:Connect(pressed)
+		end
+	end
 
 	local function setEnabled(v: boolean)
 		enabled = v
