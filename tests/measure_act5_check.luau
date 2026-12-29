@@ -94,11 +94,11 @@ Rig.run("measure_act5_check", { maxSeconds = 60000, hunters = { { "Kai", 741, 6,
 	local function heals(w: any)
 		heal(w)
 	end
-	local function open(w: any): any
+	local function open(w: any, story: string?): any
 		local card = table.clone(sim.eventsById.tc_go_5)
 		card.id = "te_test"
 		local ch = table.clone(card.choices[1])
-		ch.story, ch.battle = "measure_5", "measure_end"
+		ch.story, ch.battle = story or "measure_5", "measure_end"
 		card.choices = { ch }
 		sim.eventsById.te_test = card
 		clear(w)
@@ -346,6 +346,72 @@ Rig.run("measure_act5_check", { maxSeconds = 60000, hunters = { { "Kai", 741, 6,
 		check(ended == 1, "and what comes after is called once", ended)
 		check(kai.life.flags.tm_date == nil and next(g.taken) == nil, "nobody else's prize, and nothing taken")
 	end
-	End.after = before
 	clear(kai)
+
+	print("6. the raid, with a friend; and who came with you")
+	do
+		for _, id in { "te_all", "te_few", "te_alone" } do
+			kai.life.flags[id] = nil
+		end
+		kai.life.flags.te_few = true
+		clear(mira)
+		t.walk(kai)
+		t.walk(mira)
+		kai.call("crewInvite", { userId = mira.p.UserId })
+		mira.call("crewRespond", { userId = kai.p.UserId, accept = true })
+		local inst = open(kai, "measure_5r")
+		check(inst ~= nil and inst.story == "measure_5r", "the raid opens", inst and inst.story)
+		if inst then
+			local j = mira.call("battleJoin", { host = kai.p.UserId, carried = true })
+			check(j and j.ok and j.dungeon, "Mira comes in after them", j and j.error)
+			t.wait(1)
+			local boss = meet(kai, inst)
+			local g, room = boss and boss.finish, inst.rooms[2]
+			check(g ~= nil and g.back == End.TUNE.help.few, "the ones who have been in there with you: a move is back sooner", g and g.back)
+			if g then
+				t.put(mira.p, room.layout.near + V.new(5, 3, 0))
+				toHealth(boss, 0.95)
+				local two = nil
+				for _ = 1, 4 do
+					-- (the first ring call is for one, or for both)
+					local C = waitFor(120, function()
+						heal(kai)
+						heal(mira)
+						return g.call and g.call.what == "ring" and g.call or nil
+					end)
+					if not C then
+						break
+					end
+					two = two or {}
+					local r0 = g.right
+					waitFor(9, function()
+						heal(kai)
+						heal(mira)
+						t.put(kai.p, C.at + V.new(0, 3, 0))
+						t.put(mira.p, C.at + V.new(if C.n == 2 then 4 else 26, 3, 0))
+						return g.call == nil
+					end)
+					two[C.n] = g.right == r0 + 1
+					if two[1] and two[2] then
+						break
+					end
+				end
+				check(two ~= nil and two[1] == true, "it calls ONE: one of them stands in, the other stays out")
+				check(two ~= nil and two[2] == true, "it calls TWO: both stand in")
+				toHealth(boss, 0.7)
+				local both = waitFor(60, function()
+					heal(kai)
+					heal(mira)
+					return g.taken[kai.p] and g.taken[mira.p]
+				end)
+				check(both ~= nil, "it takes a move from each of them")
+				D.leave(mira.p)
+				t.wait(1)
+				check(g.taken[mira.p] == nil, "whoever leaves takes theirs with them")
+			end
+		end
+		clear(mira)
+		clear(kai)
+	end
+	End.after = before
 end)

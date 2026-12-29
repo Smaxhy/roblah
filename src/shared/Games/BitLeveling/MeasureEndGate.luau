@@ -14,7 +14,7 @@ M.BOSS_TIPS = {
 	"When the floor tips, run up to the high side. Only the lower half slides.",
 	"At the end it has no number for you. Keep hitting it until the shout is full. Then once more.",
 }
--- (nothing chosen on the way changes this fight)
+-- (who came with you changes a little: MeasureEnd.HELP, and MeasureArc.actOf asks MeasureEnd)
 function M.pick(_life: any): string?
 	return nil
 end
