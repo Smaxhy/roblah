@@ -283,6 +283,12 @@ function Latest.new(env: any): any
 		if kings then
 			card = kings.menu(life, to, a.king, a.pact)
 		end
+		-- (act 4, The Climb: `floor` which one; its raid is that floor again)
+		local climb = tonumber(a.act) == 4 and measure.Arc.climb or nil
+		local floor = math.clamp(math.floor(tonumber(a.floor) or 1), 1, 5)
+		if climb then
+			card = if to == "card" then "tc_go_1" elseif to == "raid" then "tc_again_" .. floor else "tc_go_" .. floor
+		end
 		life.history[card] = nil
 		local r = measure.open(who.target, who.session, card)
 		if not r.ok then
@@ -304,9 +310,9 @@ function Latest.new(env: any): any
 			if err then
 				return err
 			end
-			return nil, if kings then "The Plumb Line. Stand between its lines." elseif debt then "The Auditor. Never the same move twice." else "The Weigher. Hit him from both sides of the white line."
+			return nil, if climb then climb.FLOORS[floor].name .. ". " .. climb.TIPS[climb.FLOORS[floor].own][1] elseif kings then "The Plumb Line. Stand between its lines." elseif debt then "The Auditor. Never the same move twice." else "The Weigher. Hit him from both sides of the white line."
 		end
-		return nil, if to == "raid" then "The raid: the same halls, and more in them." elseif kings then "A finished world: three halls, and the Plumb Line." elseif debt then "The Ledger Halls: three of them, and the Auditor." else "The exam centre, folded: three halls, and the Weigher."
+		return nil, if climb then "The stair: floor " .. floor .. (if to == "raid" then ", again." else ".") elseif to == "raid" then "The raid: the same halls, and more in them." elseif kings then "A finished world: three halls, and the Plumb Line." elseif debt then "The Ledger Halls: three of them, and the Auditor." else "The exam centre, folded: three halls, and the Weigher."
 	end
 
 	-- (the stage of the operation an act begins with; 0: on the boat. And the act each film belongs to)

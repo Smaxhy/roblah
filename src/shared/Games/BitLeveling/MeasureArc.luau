@@ -171,9 +171,13 @@ function M.mayKings(life: any, rank: number?): boolean
 	return M.kings.LIVE and type(life) == "table" and life.alive ~= false and flags(life).licensed == true and flags(life).td_paid == true
 		and ((tonumber(rank) or 0) >= M.kings.RANK or M.upgraded(life))
 end
+-- act 4 is for whoever has done act 3 and has a crown
+function M.mayClimb(life: any): boolean
+	return M.climb.LIVE and type(life) == "table" and life.alive ~= false and flags(life).licensed == true and flags(life).tk_plumbed == true and M.climb.crowned(life)
+end
 -- which act a Gate of these is from: its own table of picks, pieces and stars
 function M.actOf(def: any): any
-	return if def and def.act == 3 then M.kings elseif def and def.act == 4 then M.climb elseif def and def.act == 2 then M.debt else M
+	return if def and def.act == 4 then M.climb elseif def and def.act == 3 then M.kings elseif def and def.act == 2 then M.debt else M
 end
 
 -- (a card waiting already?)
@@ -206,6 +210,8 @@ function M.year(life: any, rank: number)
 		if not waiting(life, id) then
 			table.insert(life.scheduled, { event = id, age = life.age })
 		end
+	elseif at == "again" and M.mayClimb(life) and (life.history["tk_piece_" .. M.kings.king(life)] or not M.kings.LIVE) and life.age > (tonumber(life.history["tk_piece_" .. M.kings.king(life)]) or -1) then
+		M.climb.year(life)
 	elseif at == "again" and life.history.td_page and M.mayKings(life, rank) then
 		M.kings.year(life)
 	elseif at == "again" and M.mayDebt(life, rank) then

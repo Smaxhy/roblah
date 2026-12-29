@@ -11,7 +11,7 @@ return function(K)
 	pale = pale or function(c: Color3, k: number): Color3
 		return c:Lerp(Color3.new(1, 1, 1), k)
 	end
-	local STONE, WORN, BRASS, OLD = rgb(214, 212, 206), rgb(172, 172, 176), rgb(196, 152, 78), rgb(122, 94, 54)
+	local STONE, WORN, BRASS, OLD = rgb(178, 178, 184), rgb(140, 144, 156), rgb(196, 152, 78), rgb(122, 94, 54)
 	local NIGHT, DEEP, STAR, CLOUD, LIGHT = rgb(40, 50, 86), rgb(24, 30, 58), rgb(236, 240, 255), rgb(150, 162, 200), rgb(255, 234, 196)
 	local UPRIGHT = CFrame.Angles(0, 0, math.rad(90))
 
@@ -51,13 +51,13 @@ return function(K)
 				local a, c = (base * CFrame.new(last)).Position, (base * CFrame.new(at)).Position
 				local mid = CFrame.lookAt((a + c) / 2, c)
 				b:deco(V3((c - a).Magnitude - 2, 0.16, 0.16), mid * CFrame.Angles(0, math.rad(90), 0), pale(NIGHT, 0.55), M.SmoothPlastic, { shape = CYL, name = "StarLine", role = false })
-				if k == 3 then
+				if k == 3 and i % 2 == 0 then
 					b:deco(V3(1.8, 0.2, 0.2), mid * CFrame.Angles(math.rad(90), 0, 0) * UPRIGHT, BRASS, M.Metal, { shape = CYL, name = "StarTick", role = false })
 				end
 			end
 			last = at
 		end
-		for k = 1, 2 do
+		for k = 1, 1 + i % 2 do
 			local x, y = ((i * 17 + k * 13) % 40) - 20, 8 + (i * 7 + k * 11) % math.max(8, math.floor(H - 14))
 			b:deco(V3(0.6, 0.6, 0.6), base * CFrame.new(x, y, -0.4), STAR, M.Neon, { shape = BALL, name = "Star", role = false, transparency = 0.3 })
 		end
@@ -74,13 +74,13 @@ return function(K)
 		story = true, noShift = true,
 		title = "The Stair",
 		names = { halls = { "The Flight" }, boss = "The Landing", ["break"] = "The Top Step" },
-		floor = { STONE, M.Marble },
+		floor = { rgb(112, 118, 138), M.Marble }, -- (moonlit: white stone under these lamps burns)
 		wall = { NIGHT, M.SmoothPlastic },
 		roof = { DEEP, M.SmoothPlastic },
 		trim = { BRASS, M.Metal },
 		bands = { { 1.4, 1.2, WORN, M.Marble } },
 		light = LIGHT,
-		bright = 1.8, bossBright = 3.2,
+		bright = 1.8, bossBright = 2.95,
 		door = "slab", doorColor = STONE, doorMaterial = M.Marble,
 		arch = "arch_stone",
 		hazard = { id = "ruled", name = "A crossed-out step", shape = "line", status = "stun", color = rgb(236, 240, 255) },
@@ -114,8 +114,7 @@ return function(K)
 			-- the steps: a brass edge across the whole flight, every so often, and a number worn into the stone
 			local boss = room.kind == "boss"
 			for z = 14, room.D - 10, if boss then 40 else 20 do
-				b:flat(room, 0, z, room.W - 18, 0.55, BRASS, M.Metal, 0)
-				b:flat(room, 0, z + 0.9, room.W - 18, 0.9, WORN, M.Marble, 0)
+				b:flat(room, 0, z, room.W - 18, 0.8, BRASS, M.Metal, 0)
 			end
 			for s = -1, 1, 2 do
 				b:flat(room, s * (room.W / 2 - 9), room.D / 2, 0.5, room.D - 12, BRASS, M.Metal, 0)

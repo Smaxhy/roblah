@@ -75,6 +75,7 @@ function Prize.install(L: any): any
 		local at = Arc.at(life)
 		local wins = tonumber(life.flags.tm_wins) or 0
 		return {
+			climb = if Arc.mayClimb(life) then Arc.climb.view(life) else nil,
 			kings = if Arc.mayKings(life, rankOf(session, life)) then kingsView(life) else nil,
 			debt = if Arc.mayDebt(life, rankOf(session, life)) then debtView(life) else nil,
 			at = at, title = if at == "again" then "The Weigher" else "The Number Over Your Head", wins = wins,
@@ -119,6 +120,12 @@ function Prize.install(L: any): any
 			end
 			return P.open(player, session, Arc.kings.card(life))
 		end
+		if type(args) == "table" and args.act == 4 then
+			if not Arc.mayClimb(life) then
+				return { ok = false, error = "Only somebody with a crown can set foot on the stair, once the Plumb Line is down." }
+			end
+			return P.open(player, session, Arc.climb.card(life, tonumber(args.floor)))
+		end
 		return P.open(player, session)
 	end
 
@@ -151,17 +158,23 @@ function Prize.install(L: any): any
 		for player, st in inst.players or {} do
 			local session = S.sessions[player]
 			local life = session and L.lifeOf(session)
-			if life and life.flags and st ~= "fled" and Arc.climb.crowned(life) then
+			if life and life.flags and st ~= "fled" then
 				local key = "tc_best_" .. def.floor
 				local best = tonumber(life.flags[key])
-				if Arc.climb.won(life) >= def.floor - 1 then
+				local first = false
+				-- (a floor is won by whoever has a crown and has won the one below it. Whoever carried the lamp for
+				-- them has the time, and the story)
+				if Arc.climb.crowned(life) and Arc.climb.won(life) >= def.floor - 1 then
 					life.flags["tc_floor_" .. def.floor] = true
+					if Arc.climb.won(life) >= #Arc.climb.FLOORS and not life.flags.title_first_up then
+						life.flags.title_first_up, first = true, true
+					end
 				end
 				if secs > 0 and (not best or secs < best) then
 					life.flags[key] = secs
 				end
 				pcall(function()
-					L.event:FireClient(player, { fx = "story", who = "", tone = "good", line = string.format("Floor %d in %d:%02d.%s", def.floor, secs // 60, secs % 60, if best and secs < best then " Your best yet." else "") })
+					L.event:FireClient(player, { fx = "story", who = "", tone = "good", line = string.format("Floor %d in %d:%02d.%s", def.floor, secs // 60, secs % 60, if first then " Nobody has ever stood here before. A title: First Up." elseif best and secs < best then " Your best yet." else "") })
 				end)
 			end
 		end
