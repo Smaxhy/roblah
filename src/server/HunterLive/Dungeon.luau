@@ -1009,7 +1009,7 @@ function Dungeon.install(L: any)
 	-- what this Gate's difficulty makes of a boss (Scaling.EASE): nothing on Extreme, and a class trial,
 	-- a drill and a life's first Gate keep numbers of their own
 	function D.easeOf(inst: any): any
-		if inst.storyDef or inst.maiden or inst.practice or inst.kind == "practice" or (type(inst.story) == "string" and string.sub(inst.story, 1, 9) == "practice_") then
+		if (inst.storyDef and not inst.storyDef.trial.exam) or inst.maiden or inst.practice or inst.kind == "practice" or (type(inst.story) == "string" and string.sub(inst.story, 1, 9) == "practice_") then
 			return nil
 		end
 		local list = S.pack and S.pack.difficulties or sim.pack.difficulties
@@ -4881,7 +4881,7 @@ function Dungeon.install(L: any)
 		local spec = { rank = rank, seed = (tonumber(life.id) or 0) * 31 + serial * 7 + (b.turn or 0) + salt, origin = origin, parent = folder, stages = stages, red = kind == "red" }
 		local story = b.story and storyDefs[b.story]
 		-- (a class with trials of its own walks those: Games/BitLeveling/ClassTrials)
-		local ownTrial = if story and story.trial then D.classTrial.pick(L.classOf and L.classOf(life), story, b.story) else nil
+		local ownTrial = if story and story.trial then D.classTrial.pick(L.classOf and L.classOf(life), story, b.story, sim, life) else nil
 		story = ownTrial or story
 		-- A CLASS TRIAL is measured against the Hunter walking it: it is built at their own rank
 		-- (never under the rank its step asks for: B, A, S), with the trial's own multipliers on
@@ -4890,7 +4890,8 @@ function Dungeon.install(L: any)
 		if kind~="double" and story and type(story.trial) == "table" then
 			local tier = math.clamp(math.floor(tonumber(story.trial.tier) or 1), 1, 3)
 			local mine = HW.playerRank(sim, life) or rank
-			rank = math.clamp(math.max(mine, 3 + tier), 1, 6)
+			-- (a rank exam is set by the rank it lets you out of: Games/BitLeveling/RankExams)
+			rank = if story.trial.exam then story.trial.rank else math.clamp(math.max(mine, 3 + tier), 1, 6)
 			spec.rank = rank
 		end
 		-- THE PLACE: the kind of place the incident's Gate opened onto (Engine/HunterWorld picks one
@@ -5183,7 +5184,7 @@ function Dungeon.install(L: any)
 			local tr = story.trial
 			inst.trial = tr
 			inst.setFor = Scaling.SET.trial[math.clamp(math.floor(tonumber(tr.tier) or 1), 1, 3)]
-			inst.twists = { { id = "trial", name = "Sealed Gate", line = tostring(tr.line or "Everything in here is far stronger than its rank."), hp = tonumber(tr.hp) or 1.5, dmg = tonumber(tr.dmg) or 1.3 } }
+			inst.twists = { { id = "trial", name = if tr.exam then "Rank exam" else "Sealed Gate", line = tostring(tr.line or "Everything in here is far stronger than its rank."), hp = tonumber(tr.hp) or 1.5, dmg = tonumber(tr.dmg) or 1.3 } }
 		end
 		b.physical = true
 		b.checkpoint = nil

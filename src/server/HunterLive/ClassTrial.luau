@@ -68,7 +68,14 @@ function ClassTrial.install(H: any): any
 	local function keyOf(class: string, tier: number): string
 		return "trial_at_" .. class .. "_" .. tier
 	end
-	function CT.pick(class: string?, story: any, id: string?): any
+	local Exams: any = nil -- (the rank exams: Games/BitLeveling/RankExams)
+	pcall(function()
+		Exams = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("RankExams"))
+	end)
+	function CT.pick(class: string?, story: any, id: string?, sim: any?, life: any?): any
+		if Exams and Exams.letter(id) then
+			return Exams.pick(id, life, class, Exams.rivalName(sim, life))
+		end
 		if Crown and (id == "crown_gate" or id == "crown_rival") then
 			local own = if id == "crown_gate" then Crown.weeks[select(2, Crown.week(os.time()))] else Crown.rivals[class or ""] or Crown.rivals.fighter
 			local d = table.clone(own)
@@ -329,7 +336,8 @@ function ClassTrial.install(H: any): any
 			return nil
 		end
 		return { make = function(): any
-			local m = NH.spawn({ rank = 6, class = who.class, sub = who.sub, tier = who.tier, name = who.name, seed = who.name, boss = true }, at, { boss = true, incident = inst.incident })
+			local rank = who.rank or 6
+			local m = NH.spawn({ rank = rank, class = who.class, sub = who.sub, tier = who.tier, name = who.name, seed = who.name, boss = true }, at, { boss = true, incident = inst.incident })
 			if not m then
 				return nil
 			end
@@ -342,10 +350,10 @@ function ClassTrial.install(H: any): any
 			end
 			m.kind = "npc_hunter"
 			m.def = table.clone(m.def)
-			m.def.hp, m.def.dmg = H.Monsters.RANK_HP[6] * 1.5, H.Monsters.RANK_DMG[6] * 1.25
+			m.def.hp, m.def.dmg = H.Monsters.RANK_HP[rank] * 1.5 * (who.hp or 1), H.Monsters.RANK_DMG[rank] * 1.25 * (who.dmg or 1)
 			m.hum.MaxHealth, m.hum.Health = m.def.hp, m.def.hp
 			task.delay(0.6, function()
-				if m.model.Parent then
+				if who.reign and m.model.Parent then
 					m.model:SetAttribute("Reign", who.reign)
 					L.fx("reign", { id = who.reign, ev = "rival", model = m.model })
 				end
@@ -566,7 +574,7 @@ function ClassTrial.install(H: any): any
 			tip, where = s.tip, s.name
 		end
 		inst.felledBy = where
-		L.event:FireClient(player, { fx = "story", who = "Warden Seo", line = string.format("%s stopped you. %s", where, tip), tone = "danger" })
+		L.event:FireClient(player, { fx = "story", who = if def.trial.exam then "Proctor Ha" else "Warden Seo", line = string.format("%s stopped you. %s", where, tip), tone = "danger" })
 	end
 	-- the crown: the scene's data (client/Cinematics "crowning"), then the kit in hand
 	function CT.over(inst: any, outcome: string)

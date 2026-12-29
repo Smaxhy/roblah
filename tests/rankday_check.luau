@@ -29,6 +29,7 @@ local Rng = Engine.Rng
 local Body = Engine.Body or Loader.require(root.Engine.Body)
 local P = Loader.require(root.Hunter.Progression)
 local Collection = Loader.require(root.Games.BitLeveling.Collection)
+local RankExams = Loader.require(root.Games.BitLeveling.RankExams)
 local Legacy = Loader.require(root.Games.BitLeveling.Legacy)
 local Lore = Loader.require(root.Games.BitLeveling.Lore)
 
@@ -296,7 +297,8 @@ do
 			HW.awakening(sim, lv, cfg)
 			for _, id in lv.queue do
 				if string.sub(id, 1, 12) == "aw_reassess_" then
-					answer(lv, id, 1)
+					-- (to D, C and B the exam comes first on the card: tests/rank_exam_check walks it. The orb alone)
+					answer(lv, id, if RankExams.defs[string.sub(id, -1)] then 2 else 1)
 					climbed += 1
 				end
 			end
@@ -392,7 +394,7 @@ do
 	end
 	check(id ~= nil and string.sub(id, 1, 12) == "aw_reassess_", "a re-assessment card is dealt", id)
 	if id then
-		answer(life, id, 2)
+		answer(life, id, #sim.eventsById[id].choices)
 		check(life.form == "hunter_d" and not life.flags.hw_reassess_waiting, "turning it down keeps the old rank (one rank on record)")
 	end
 	-- the old second awakening: keeping the old licence keeps the old rank too
