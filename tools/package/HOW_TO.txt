@@ -46,6 +46,8 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
         The Climb                     the fourth act: a stair in the sky, five floors, each with somebody on it
         Nobody's Number               the last act: the Measure itself, an empty chair, and three ways to leave it. "Broken",
                                       "Seated" and "Let go" show the year after each, "Next life" the wall with your name
+                                      on a stone in the plaza. After "Let go" a Monarch comes once a day: hold FORM
+                                      at a boss ("Call again" lets another one come)
         The rank exams                the walked tests for D, C and B rank, each against a Hunter of its own
         Stories you play              you talk, look around, hold on, choose in time
         Somebody in the street        walk up to the person with the blue "!"
