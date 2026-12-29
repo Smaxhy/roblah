@@ -438,5 +438,35 @@
 "tris": 2992,
 "parts": 10,
 "boxes": 14
+},
+"mz_longbeam": {
+"tris": 2116,
+"parts": 13,
+"boxes": 14
+},
+"mz_even_ground": {
+"tris": 2724,
+"parts": 13,
+"boxes": 14
+},
+"mz_two_grains": {
+"tris": 1288,
+"parts": 8,
+"boxes": 10
+},
+"mz_plumbline": {
+"tris": 1740,
+"parts": 14,
+"boxes": 14
+},
+"mz_awake_orb": {
+"tris": 2718,
+"parts": 8,
+"boxes": 12
+},
+"mz_true_bell": {
+"tris": 2428,
+"parts": 9,
+"boxes": 14
 }
 }
