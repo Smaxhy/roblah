@@ -595,7 +595,17 @@ States.HAUL = {
 	},
 }
 -- a page of HUNTER WORK (client/WorkBoards) with what the server would have said
+-- a big moment (UI/Moments: "YOUR CLASS") has the screen: what comes next waits for its end, as in play
+function States.still(h)
+	for _ = 1, 40 do
+		if not h.has("MomentStage") then
+			return
+		end
+		h.wait(0.3)
+	end
+end
 function States.work(h, tab: string, answer: any)
+	States.still(h)
 	local WB = h.require(h.clientRoot.WorkBoards)
 	overlay(h)
 	answer.ok = true
@@ -2143,6 +2153,7 @@ local STATES = {
 			hunterLife(h, "hunter_c", "fighter")
 			h.wait(0.5)
 			h.quiet()
+			States.still(h)
 		end,
 	},
 	{
@@ -6158,6 +6169,7 @@ local STATES = {
 		note = "WHAT YOU GOT (client/UI/GateCard), the one card outside a Gate: the money, the crystals, every thing by its picture.",
 		pack = "BitLeveling",
 		run = function(h)
+			States.still(h)
 			h.require(h.clientRoot.UI.GateCard).draw({ id = "shot", how = "cleared", title = "The Night Carnival under Teheran Station", rank = 4, seconds = 754, kills = 128, haul = States.HAUL }, function() end, {})
 			h.wait(1)
 			h.assert(h.findText("WHAT YOU GOT") ~= nil, "no card outside the Gate")

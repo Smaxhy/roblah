@@ -349,6 +349,9 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		elseif (g.sRanks or 0) > 0 then
 			-- (how strong it is, in words: a red "2×S" in the corner said nothing to anybody)
 			word, tone = string.format("%d S-rank%s", g.sRanks, if narrow then "" elseif g.sRanks == 1 then " Hunter" else " Hunters"), Theme.rankColor(6)
+		elseif view and not view.guild and (g.entry or "") ~= "" then
+			-- (what it asks of you, so the foot of its card isn't bare)
+			word = "Needs " .. (string.match(g.entry, "^[^·]+") or g.entry)
 		end
 		if word then
 			new("TextLabel", { Name = "Word", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 4, 1, -6), Size = UDim2.new(1, -8, 0, 16), Text = string.upper(word), FontFace = F.display, TextSize = 12, TextColor3 = tone, Parent = t })
