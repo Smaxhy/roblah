@@ -31,7 +31,10 @@ return {
 	place = {
 		gate = { rank = 6, dungeon = "celestial", layout = "climb", boss = true },   -- op gateIn
 		room = 2,                            -- (without boss) which hall
-		tough = 1.35,                        -- the boss's Health, times this
+		tough = 2,                           -- the boss's Health, times this
+		powers = 5,                          -- the power cards they would have picked on the way
+		ordinary = true,                     -- never an enchanted boss
+		moments = false,                     -- without the boss's little games for a group
 		-- or go = "<place>" (op goTo), or setup = function(K)
 	},
 	monsters = { only = true, { id = "grave_knight", rank = 6, at = { { -6, 20 }, { 6, 22 } }, tough = 2, hard = 1 } },

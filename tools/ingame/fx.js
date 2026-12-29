@@ -9,6 +9,11 @@ window.Fx = class {
     for (let i = 1; i < seq.length; i++) { const b = seq[i]; if (t <= b[0]) { const k = b[0] > a[0] ? (t - a[0]) / (b[0] - a[0]) : 1; return a[1] + (b[1] - a[1]) * k + (a[2] + (b[2] - a[2]) * k) * e; } a = b; }
     return a[1] + a[2] * e;
   }
+  // our smoke, fire and explosion pictures are sheets of 16: one of them, close up (Roblox's own are one each)
+  static cell(tex, n) {
+    const k = /fire_main/.test(tex) ? [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], .04, 0] : /smoke_main/.test(tex) ? [[1, 2, 3, 4, 5, 6], .13, .13] : /explosion01_core/.test(tex) ? [[1, 2, 3, 4], .13, .13] : null; if (!k) return null;
+    const c = k[0][Math.floor(n * k[0].length)], x = c % 4, y = 3 - (c >> 2), i = k[1], j = k[2], a = (x + i) / 4, b = (x + 1 - i) / 4, d = (y + j) / 4, e = (y + 1 - j) / 4; return [a, d, b, d, b, e, a, e];
+  }
   static col(seq, t) {
     if (!seq || !seq.length) return [1, 1, 1]; let a = seq[0]; if (t <= a[0]) return [a[1], a[2], a[3]];
     for (let i = 1; i < seq.length; i++) { const b = seq[i]; if (t <= b[0]) { const k = b[0] > a[0] ? (t - a[0]) / (b[0] - a[0]) : 1; return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k]; } a = b; }
@@ -36,7 +41,7 @@ window.Fx = class {
       const sp = d.speed[0] + (d.speed[1] - d.speed[0]) * this.r(), v = V(x * sp, y * sp, z * sp), o = V(...q);
       if (d.inherit && vel) for (let k = 0; k < 3; k++) v[k] += vel[k] * d.inherit;
       const life = Math.max(.02, d.life[0] + (d.life[1] - d.life[0]) * this.r());
-      this.P.push({ key, def, d, p: [cf[0] + o[0], cf[1] + o[1], cf[2] + o[2]], v, t: this.r() * dt, life, rot: (d.rot[0] + (d.rot[1] - d.rot[0]) * this.r()) * rad, spin: (d.rotSpeed[0] + (d.rotSpeed[1] - d.rotSpeed[0]) * this.r()) * rad, e: u(), at: d.locked ? cf.slice() : null });
+      this.P.push({ key, def, d, p: [cf[0] + o[0], cf[1] + o[1], cf[2] + o[2]], v, t: this.r() * dt, life, rot: (d.rot[0] + (d.rot[1] - d.rot[0]) * this.r()) * rad, spin: (d.rotSpeed[0] + (d.rotSpeed[1] - d.rotSpeed[0]) * this.r()) * rad, e: u(), uv: Fx.cell(d.tex, this.r()), at: d.locked ? cf.slice() : null });
     }
   }
   step(L, dt) {
@@ -95,7 +100,7 @@ window.Fx = class {
       const zk = z > 0 ? Math.max(0, Math.min(z, far - 1)) / far : z / far, g = 1 - zk; const o = [p.p[0] + to[0] * zk, p.p[1] + to[1] * zk, p.p[2] + to[2] * zk]; // (ZOffset: nearer or farther, and just as big on the screen)
       for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const x = i * w * co - j * h * si, y = i * w * si + j * h * co; for (let q = 0; q < 3; q++) v.push(o[q] + (sx[q] * x + sy[q] * y) * g); }
       const near = Math.min(1, (far - .7) / 2.5);
-      out.push({ tex: d.tex, d: far - z, v, c: [...shade(d, C(d.color, k)), Math.min(1, a) * near], e: d.emission, book: d.book, k, soft: size, who: p.def });
+      out.push({ tex: d.tex, uv: p.uv, d: far - z, v, c: [...shade(d, C(d.color, k)), Math.min(1, a) * near], e: d.emission, book: d.book, k, soft: size, who: p.def });
     }
     const ribbon = (tex, pts, e, who) => { // pts: { a, b (its two sides), u, c }
       for (let i = 0; i + 1 < pts.length; i++) { const p = pts[i], q = pts[i + 1]; if (q.cut) continue; const m = [0, 1, 2].map(k => (p.a[k] + p.b[k] + q.a[k] + q.b[k]) / 4 - cp[k]); out.push({ tex, d: len(m) - (p.z || 0), v: [...p.a, ...p.b, ...q.b, ...q.a], uv: [p.u, 0, p.u, 1, q.u, 1, q.u, 0], c: p.c, c2: q.c, e, strip: 1, who }); }

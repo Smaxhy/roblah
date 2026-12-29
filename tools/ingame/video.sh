@@ -3,7 +3,7 @@
 # (README.md beside this says what it needs and how a scene is written)
 #   SKIP=play  the scene isn't played again: what is in the work folder is drawn as it is
 #   KEEP=1     (with it) pictures already drawn are kept: only what is missing is drawn
-#   PARTS=2    two browsers draw (each takes one core)
+#   PARTS=2    the screen first, then two browsers for the place (else one of each)
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$HERE/../.."
 SCENE="$1"; OUT="$2"; LONG="$3"
@@ -20,13 +20,14 @@ if [ "$SKIP" != play ]; then
 fi
 "$PY" -I "$HERE/synth.py" "$WORK" "$WORK/sound.wav"
 N=$(node -e 'const h=JSON.parse(require("fs").readFileSync(process.argv[1]+"/head.json"));console.log(h.frames.length)' "$WORK")
-PIDS=()
+# (the screen beside the place: two programs at most)
+node "$HERE/hud.js" "$WORK" ${KEEP:+--keep 1} & PIDS=($!)
+[ "$PARTS" -gt 1 ] && { wait "${PIDS[0]}"; PIDS=(); }
 for ((K = 0; K < PARTS; K++)); do
   node "$HERE/draw.js" "$WORK" --from $((N * K / PARTS)) --to $((N * (K + 1) / PARTS)) ${KEEP:+--keep 1} & PIDS+=($!)
 done
 for P in "${PIDS[@]}"; do wait "$P"; done
 echo "drawn: $((SECONDS - T0)) s"
-node "$HERE/hud.js" "$WORK" ${KEEP:+--keep 1}
 # a screen that didn't change was drawn once: each picture's own is named in a list
 node -e 'const fs=require("fs"),d=process.argv[1],h=JSON.parse(fs.readFileSync(d+"/head.json"));fs.writeFileSync(d+"/hud.txt",h.hud.map(n=>`file ${d}/hud/${String(n).padStart(4,"0")}.png\nduration ${1/h.fps}`).join("\n")+`\nfile ${d}/hud/${String(h.hud[h.hud.length-1]).padStart(4,"0")}.png\n`)' "$WORK"
 ffmpeg -v error -y -framerate 24 -i "$WORK/pic/%04d.jpg" -f concat -safe 0 -i "$WORK/hud.txt" -i "$WORK/sound.wav" \

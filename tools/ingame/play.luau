@@ -571,10 +571,32 @@ World.Rig.run(h, function()
 				print("  met: " .. tostring(err))
 			end
 		end
+		-- (the boss's moments for a group, "watch the runes, step on them in order": left out)
+		if place.moments == false then
+			h.require(h.serverRoot.HunterLive.BossGames).start = function()
+				return nil
+			end
+		end
 		local g = table.clone(place.gate)
 		g.op = "gateIn"
+		local boss_ = g.boss == true
+		g.boss = nil
 		h.admin(g)
 		h.wait(1.2)
+		if boss_ then
+			if place.ordinary then
+				h.admin({ op = "gateEnchant", on = false })
+			end
+			h.admin({ op = "gateBoss" })
+			-- (the powers they would have picked on the way here)
+			for i = 1, place.powers or 0 do
+				h.wait(0.12)
+				h.call("hwPower", { pick = (i - 1) % 3 + 1 })
+			end
+			if who.met then
+				me:SetAttribute("StringsKnown", true)
+			end
+		end
 		if place.room then
 			h.admin({ op = "gateNext" })
 			for _ = 2, place.room - 1 do
