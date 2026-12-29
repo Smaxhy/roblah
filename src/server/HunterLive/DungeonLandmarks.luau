@@ -82,6 +82,20 @@ local function rolls(room: any): (number?, number?) -> number
 		return a + (c - a) * s / 2147483647
 	end
 end
+-- is p, on the floor, within `gap` of where a box stands? (Something leaning or lying down: the floor
+-- under all of it, not the side it happens to call X)
+local function over(box: any, p: Vector3, gap: number): boolean
+	local cf, half = box.cf, box.half
+	if math.abs(cf.UpVector.Y) > 0.9 then
+		local l = cf:PointToObjectSpace(p)
+		return math.abs(l.X) < half.X + gap and math.abs(l.Z) < half.Z + gap
+	end
+	local r, u, f = cf.RightVector, cf.UpVector, cf.LookVector
+	local wide = math.abs(r.X) * half.X + math.abs(u.X) * half.Y + math.abs(f.X) * half.Z
+	local deep = math.abs(r.Z) * half.X + math.abs(u.Z) * half.Y + math.abs(f.Z) * half.Z
+	local off = p - cf.Position
+	return math.abs(off.X) < wide + gap and math.abs(off.Z) < deep + gap
+end
 local function held(b: any, room: any, draw: () -> ())
 	local class = getmetatable(b).__index
 	b.deco = function(self: any, ...): BasePart
@@ -577,8 +591,7 @@ function Landmarks.arena(b: any, room: any, S: any, spare: number, stand: ((Vect
 					clear = clear and (p - q).Magnitude >= 15
 				end
 				for _, box in room.blocks do
-					local l = box.cf:PointToObjectSpace(p)
-					clear = clear and (math.abs(l.X) > box.half.X + 13 or math.abs(l.Z) > box.half.Z + 13)
+					clear = clear and not over(box, p, 13)
 				end
 				if clear then
 					-- (each remembered: it can come down, server/HunterLive/Dungeon's D.arenaTurn)
@@ -887,18 +900,7 @@ function Landmarks.sleeping(b: any, room: any, S: any, hz: any): { any }
 			ok = ok and (m.at - p).Magnitude > 28 and (m.near - p).Magnitude > 28
 		end
 		for _, box in room.blocks do
-			local cf, half = box.cf, box.half
-			if math.abs(cf.UpVector.Y) > 0.9 then
-				local l = cf:PointToObjectSpace(p)
-				ok = ok and (math.abs(l.X) > half.X + 11 or math.abs(l.Z) > half.Z + 11)
-			else
-				-- (something leaning or lying down: the floor under it, not the side it happens to call X)
-				local x1, y1, z1 = cf.RightVector, cf.UpVector, cf.LookVector
-				local wide = math.abs(x1.X) * half.X + math.abs(y1.X) * half.Y + math.abs(z1.X) * half.Z
-				local deep = math.abs(x1.Z) * half.X + math.abs(y1.Z) * half.Y + math.abs(z1.Z) * half.Z
-				local off = p - cf.Position
-				ok = ok and (math.abs(off.X) > wide + 11 or math.abs(off.Z) > deep + 11)
-			end
+			ok = ok and not over(box, p, 11)
 		end
 		if ok then
 			local y = 0.12 + #out * 0.008
@@ -950,8 +952,7 @@ function Landmarks.ground(b: any, room: any, S: any, floorKind: string?, scatter
 		end
 		local p = room:at(x, 0, z)
 		for _, box in room.blocks do
-			local l = box.cf:PointToObjectSpace(p)
-			if math.abs(l.X) < box.half.X + gap and math.abs(l.Z) < box.half.Z + gap then
+			if over(box, p, gap) then
 				return false
 			end
 		end

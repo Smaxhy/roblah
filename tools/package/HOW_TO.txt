@@ -57,6 +57,8 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
         Somebody small walks with you a stone grandfather, or a tern on your shoulder
         Day seven of the daily reward
      More of what is new, on other pages:
+        Build > Skill points          +5, +25, +100, enough for all stars, or a number of your own; "Take back"
+                                      undoes it. "Acting on" at the top gives them to another player
         Fight > Fight a boss          any S-rank boss: the line at the top of the screen says its trick; the same
                                       move three times in a row lands on its guard
         City > Monarch invasion       the hourly event, now; "Which Monarch comes" picks one
