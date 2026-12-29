@@ -747,11 +747,16 @@ local function step(now: number, dt: number)
 	World.step(eye, now, dt, me)
 	local Line = client("SteppeHud")
 	if Line then
-		Line.step(eye, cam.CFrame.LookVector, now)
+		local Storm = client("SteppeStormView")
+		Line.step(eye, cam.CFrame.LookVector, now, if Storm then Storm.marks(me) else nil)
 	end
 	local Other = client("SteppeRiderView")
 	if Other then
 		Other.step(now, dt, eye)
+	end
+	local Storm = client("SteppeStormView")
+	if Storm then
+		Storm.step(now, dt, eye, me)
 	end
 	if me then
 		local where = Land.region(Land.of(me))
@@ -808,6 +813,10 @@ function World.start(soon: boolean?)
 			local Other = client("SteppeRiderView")
 			if Other then
 				Other.away()
+			end
+			local Storm = client("SteppeStormView")
+			if Storm then
+				Storm.away()
 			end
 			World.undress()
 			return
@@ -899,6 +908,12 @@ function World.fx(d: any)
 		end
 	elseif d.caught then
 		sound("wind.big", nil, { volume = 0.9 })
+	end
+	if type(d.storm) == "table" then
+		local Storm = client("SteppeStormView")
+		if Storm then
+			Storm.fx(d.storm)
+		end
 	end
 	if type(d.rider) == "table" then
 		local R = client("SteppeRiderView")

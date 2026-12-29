@@ -76,7 +76,7 @@ function Grass.move(parts: { any }, frames: { CFrame })
 end
 
 function Grass.new(folder: Instance, kinds: any, low: boolean?): any
-	local G: any = { live = 0, moved = 0 }
+	local G: any = { live = 0, moved = 0, wind = 1 } -- (wind: how hard it blows, 1 on an ordinary day)
 	local RING = if low then Grass.LOW else Grass.RINGS
 	local base: { [string]: Vector3 } = {}
 	local mid: { [string]: Vector3 } = {}
@@ -201,6 +201,7 @@ function Grass.new(folder: Instance, kinds: any, low: boolean?): any
 					if close and (floor(t.x) + turn) % 2 == 0 then
 						-- (long waves out of the west)
 						lean = 0.055 + 0.075 * sin(t.x / 21 - now * 2.3 + sin(t.z / 33) * 1.6)
+						lean *= G.wind
 						lx = lean
 					elseif close then
 						continue

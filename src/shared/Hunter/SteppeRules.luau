@@ -76,6 +76,19 @@ Rules.CHESTS = {
 }
 Rules.CHEST = { pay = 0.5, xp = 0.05, chance = 0.35, stars = 2 }
 
+-- ── THE STORM WALL ────────────────────────────────────────────────────────────
+-- It comes out of the west, behind the camp, and goes over the whole land. A walker can't outrun it, a beast can.
+-- Inside: no sight, lightning, what lives in it, and what it carries: storm glass, and its heart.
+Rules.STORM = {
+	every = 720, first = 260, told = 110, -- seconds: from one to the next, after somebody came, and how long you see it coming
+	from = -3500, speed = 44, deep = 880, half = 2500, high = 620, -- (studs: where its front stands when it reaches the land, a second, how thick, how wide, how high)
+	shelter = 60, -- (round the camp its wind stones keep it off)
+	bolt = { every = { 1.7, 2.9 }, r = 15, after = 1.5, share = 0.17, ahead = 1.15 },
+	glass = { chance = 0.62, reach = 13, seconds = 46, most = 26, pay = 0.13, xp = 0.02, full = 10 },
+	heart = { reach = 34, need = 7, wave = 210, pay = 2, xp = 0.34, chance = 0.6, stars = 3 },
+	pack = { every = 26, n = 3, kinds = { "storm_wolf", "thunder_ram", "spark_ray" }, most = 2, rank = 4 },
+}
+
 -- ── the jobs on the board ─────────────────────────────────────────────────────
 Rules.JOBS = {
 	{ id = "hunt", name = "The hunted hunt", line = "A pack runs in the deep grass. Let it find you, then end it.", goal = "End a pack in the grass", need = 1, pay = 1.6 },

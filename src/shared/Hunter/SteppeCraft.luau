@@ -5,6 +5,7 @@
 
 		Craft.SHAPES[name]() -> shape       tent, tentpale, gate, banner, bannerpale, wagon, wagonpale, wheel, gust,
 		                                    crown, slice, skyshard (the Hollow Rider's moves, client/SteppeRiderView)
+		                                    stormwall1, stormwall2, stormglass, stormheart (client/SteppeStormView)
 		                                    each stands on 0 and looks along -Z
 ]]
 local Land = require(script.Parent:WaitForChild("SteppeLand")) :: any
@@ -508,6 +509,137 @@ local function skyshard()
 	return m
 end
 
+-- ── the storm wall ──
+-- one stretch of its front, 640 wide and about 620 high, looking along -Z: dust at its foot, dark behind, light on
+-- the heads of the cloud, the top leaning over. Its two sides fit any other stretch (n picks what is between them)
+Craft.WALL = 640
+local function stormwall(n: number)
+	local m = new(true)
+	local W, NU, NY = Craft.WALL, 22, 15
+	-- art: a storm that carries the dust of the steppe
+	local DUST, DARKC, MID, LIT = rgb(226, 186, 140), rgb(40, 46, 80), rgb(98, 110, 162), rgb(226, 234, 252)
+	-- how far it stands out at a place, and how deep a fold is there (0 in a fold, 1 on a head)
+	local function out(u: number, y: number): (number, number)
+		local k = u * pi
+		local own = sin(k) ^ 2 -- (nothing of its own at the two sides)
+		local a = abs(sin(3 * k + y * 4.2 + sin(y * 9) * 0.5))
+		local b = abs(sin(5 * k - y * 8 + 1.1))
+		local c = abs(sin(9 * k + y * 16 + 0.4))
+		local e = abs(sin((2 + n) * 2 * k + y * (5 + n * 2) + n)) * own
+		local head = a * 0.5 + b * 0.28 + c * 0.12 + e * 0.3
+		local foot = math.exp(-y * 9)
+		return head * 92 * (1 - foot * 0.5) + foot * (70 + 34 * abs(sin(7 * k + 1))) + 120 * y ^ 2.4, math.clamp(head, 0, 1)
+	end
+	local rows: { { any } } = {}
+	for j = 0, NY do
+		local v = j / NY
+		rows[j] = {}
+		for i = 0, NU do
+			local u = i / NU
+			local x = (u - 0.5) * W
+			local p, c
+			if v <= 0.86 then
+				local y = v / 0.86
+				local d, head = out(u, y)
+				p = V(x, y * 560 * (1 + 0.1 * abs(sin(3 * u * pi + 0.6)) * y) - 14, -d)
+				local base = DARKC:Lerp(MID, math.clamp(y * 0.9 + head * 0.35, 0, 1)):Lerp(LIT, math.clamp((y - 0.35) * 0.9 + (head - 0.55) * 0.9, 0, 1) * math.clamp(y * 1.6, 0, 1))
+				c = base:Lerp(DUST, math.clamp(1.2 - y * 5, 0, 0.94)):Lerp(BLACK, (1 - head) * 0.42)
+			else
+				-- (over its top and down behind)
+				local q = (v - 0.86) / 0.14
+				local d = out(u, 1)
+				local h = 560 * (1 + 0.1 * abs(sin(3 * u * pi + 0.6))) - 14
+				p = V(x, h + sin(q * pi) * 44 - q * q * 70, -d + q * 210)
+				c = LIT:Lerp(MID, q)
+			end
+			rows[j][i] = { p = p, c = c }
+		end
+	end
+	for j = 0, NY do
+		for i = 0, NU do
+			-- (its light side: from the places next to it, the same at both ends)
+			local l = if i > 0 then rows[j][i - 1].p else rows[j][NU - 1].p - V(W, 0, 0)
+			local r = if i < NU then rows[j][i + 1].p else rows[j][1].p + V(W, 0, 0)
+			local a, b = rows[math.max(0, j - 1)][i].p, rows[math.min(NY, j + 1)][i].p
+			local nn = (b - a):Cross(r - l)
+			nn = if nn.Magnitude > 1e-3 then nn.Unit else V(0, 0, -1)
+			if j <= 12 and nn.Z > 0 then
+				nn = -nn
+			end
+			rows[j][i].k = add(m, rows[j][i].p, rows[j][i].c, (nn + V(0, 0.25, 0)).Unit)
+		end
+	end
+	for j = 0, NY - 1 do
+		for i = 0, NU - 1 do
+			quad(m, rows[j][i].k, rows[j + 1][i].k, rows[j + 1][i + 1].k, rows[j][i + 1].k)
+		end
+	end
+	return m
+end
+-- what lightning leaves: glass that grew out of the ground at once
+local function stormglass()
+	local m = new(true)
+	local from = 1
+	for i = 1, 7 do
+		local a = i * 2.4
+		local r = if i == 1 then 0 else 0.7 + 0.18 * i
+		local lean = V(cos(a) * r * 0.35, 0, sin(a) * r * 0.35)
+		local tall, thick = (if i == 1 then 6.4 else 2 + 2.6 * hash(i, 3)), 0.5 + 0.3 * hash(i, 4)
+		local at = V(cos(a) * r, -0.6, sin(a) * r)
+		local up = (V(0, 1, 0) + lean).Unit
+		local lo, hi = {}, {}
+		for k = 0, 4 do
+			local t = k / 5 * pi * 2 + i
+			local d = V(cos(t), 0, sin(t))
+			lo[k] = add(m, at + d * thick * 0.7, BLUE, d)
+			hi[k] = add(m, at + up * tall * 0.62 + d * thick, rgb(120, 206, 255), (d + up * 0.3).Unit)
+		end
+		local tip = add(m, at + up * tall, WHITE, up)
+		for k = 0, 4 do
+			local j = (k + 1) % 5
+			quad(m, lo[k], hi[k], hi[j], lo[j])
+			face(m, hi[k], tip, hi[j])
+		end
+	end
+	outward(m, from)
+	return m
+end
+-- the storm's heart: a hollow sun, 20 across, that turns in the dark
+local function stormheart()
+	local m = new(true)
+	local from = 1
+	local N = 24
+	for i = 0, N - 1 do
+		local a, b = i / N * pi * 2, (i + 1) / N * pi * 2
+		local function p(t: number, r: number, z: number): Vector3
+			return V(cos(t) * r, sin(t) * r, z)
+		end
+		local w = 0.9 + 0.5 * abs(sin(a * 4))
+		local d = V(cos((a + b) / 2), sin((a + b) / 2), 0)
+		local c = rgb(170, 220, 255)
+		local o1, o2, i1, i2 = add(m, p(a, 7.4 + w, 0), WHITE, d), add(m, p(b, 7.4 + w, 0), WHITE, d), add(m, p(a, 6.2, 0), c, -d), add(m, p(b, 6.2, 0), c, -d)
+		for _, s in { -1, 1 } do
+			local q1, q2 = add(m, p(a, 7, s * 0.9), c, V(0, 0, s)), add(m, p(b, 7, s * 0.9), c, V(0, 0, s))
+			quad(m, o1, o2, q2, q1)
+			quad(m, q1, q2, i2, i1)
+		end
+		if i % 3 == 0 then
+			-- (its rays)
+			local long = if i % 6 == 0 then 3.6 else 2.2
+			local tip = add(m, d * (8.4 + long), WHITE, d)
+			local side = V(-d.Y, d.X, 0) * 0.8
+			local r1, r2 = add(m, d * 8.2 + side, c, d), add(m, d * 8.2 - side, c, d)
+			local z1, z2 = add(m, d * 8.2 + V(0, 0, 0.6), c, V(0, 0, 1)), add(m, d * 8.2 - V(0, 0, 0.6), c, V(0, 0, -1))
+			face(m, r1, tip, z1)
+			face(m, z1, tip, r2)
+			face(m, r2, tip, z2)
+			face(m, z2, tip, r1)
+		end
+	end
+	outward(m, from)
+	return m
+end
+
 Craft.SHAPES = {
 	windstone = windstone,
 	tent = function() return tent(HIDE) end,
@@ -520,7 +652,10 @@ Craft.SHAPES = {
 	wheel = wheel,
 	gust = gust,
 	crown = crown, slice = slice, skyshard = skyshard,
+	stormwall1 = function() return stormwall(1) end,
+	stormwall2 = function() return stormwall(2) end,
+	stormglass = stormglass, stormheart = stormheart,
 } :: { [string]: () -> any }
-Craft.MAT = { windstone = "Slate", tent = "Fabric", tentpale = "Fabric", gate = "Limestone", banner = "Fabric", bannerpale = "Fabric", wagon = "Wood", wagonpale = "Wood", wheel = "Wood", gust = "SmoothPlastic", crown = "Glacier", slice = "Glacier", skyshard = "SmoothPlastic" } :: { [string]: string }
+Craft.MAT = { windstone = "Slate", tent = "Fabric", tentpale = "Fabric", gate = "Limestone", banner = "Fabric", bannerpale = "Fabric", wagon = "Wood", wagonpale = "Wood", wheel = "Wood", gust = "SmoothPlastic", crown = "Glacier", slice = "Glacier", skyshard = "SmoothPlastic", stormwall1 = "SmoothPlastic", stormwall2 = "SmoothPlastic", stormglass = "Glacier", stormheart = "Neon" } :: { [string]: string }
 
 return Craft

@@ -293,6 +293,13 @@ function Steppe.install(L: any, tools: any): any
 			go(x - 30, z + 16, x + 60, z)
 			local r = X.play.take(p, "caravan")
 			return r.error, r.toast
+		elseif to == "storm" then
+			go(-1960, -230, -2700, -230)
+			if X.storm and X.storm.t0 then
+				return nil, "One is on its way already."
+			end
+			X.storm.start(5)
+			return nil, "The storm wall comes out of the west."
 		elseif to == "mirror" or to == "rider" then
 			go(Land.LAKE.x - Land.LAKE.rx - 30, Land.LAKE.z + 60, Land.LAKE.x, Land.LAKE.z)
 			if to == "rider" and X.rider then
@@ -317,6 +324,9 @@ function Steppe.install(L: any, tools: any): any
 		end
 		if X.rider then
 			X.rider.left(p)
+		end
+		if X.storm then
+			X.storm.left(p)
 		end
 		X.tell(p, { gone = true })
 	end
@@ -427,8 +437,8 @@ function Steppe.install(L: any, tools: any): any
 		local x, z = Land.of(root.Position)
 		local where = Land.region(x, z)
 		local out: any = { id = 99002, kind = "steppe", title = Land.PLACES[where].name, sub = Land.NAME, at = Kit.v3t(entry), mine = {} }
-		if not (X.rider and X.rider.view(p, out)) and X.play then
-			X.play.view(p, out, root)
+		if not (X.rider and X.rider.view(p, out)) and not (X.play and X.play.view(p, out, root)) and X.storm then
+			X.storm.view(p, out)
 		end
 		return out
 	end
@@ -450,7 +460,7 @@ function Steppe.install(L: any, tools: any): any
 				if not X.here[p] then
 					X.here[p] = Kit.rootOf(p)
 					X.came[p] = X.came[p] or now
-					X.tell(p, { come = true })
+					X.tell(p, { come = true, storm = X.storm and X.storm.word(now) or nil })
 				else
 					X.here[p] = Kit.rootOf(p)
 				end
@@ -474,6 +484,9 @@ function Steppe.install(L: any, tools: any): any
 			end
 			if X.rider then
 				X.rider.idle(now)
+			end
+			if X.storm then
+				X.storm.idle(now)
 			end
 			return
 		end
@@ -517,9 +530,12 @@ function Steppe.install(L: any, tools: any): any
 		if X.rider then
 			X.rider.step(now, dt)
 		end
+		if X.storm then
+			X.storm.step(now, dt)
+		end
 	end
 
-	for _, q in { { "play", "SteppePlay" }, { "rider", "SteppeRider" } } do
+	for _, q in { { "play", "SteppePlay" }, { "rider", "SteppeRider" }, { "storm", "SteppeStorm" } } do
 		local mod = script.Parent:FindFirstChild(q[2])
 		if mod then
 			local ok, res = pcall(function()

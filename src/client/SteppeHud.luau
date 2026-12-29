@@ -4,8 +4,8 @@
 
 		Hud.show() Hud.hide()
 		Hud.goal(at?, name?)                      the blue mark; nil takes it away
-		Hud.step(eye, look, now)                  each picture
-		Hud.marks(eye, look, wide, goal) -> list  pure: { { x, text, kind = "way" | "place" | "goal", far, name? } }
+		Hud.step(eye, look, now, more?)           each picture; more: { { at, name, kind = "storm" } }
+		Hud.marks(eye, look, wide, goal, more?) -> list  pure: { { x, text, kind = "way" | "place" | "storm" | "goal", far, name? } }
 		Hud.place(W) -> x, y, w                   where it lies on a screen this wide
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,7 +26,7 @@ function Hud.place(W: number): (number, number, number)
 	return math.floor((W - w) / 2), 6, w
 end
 local WAYS = { { "N", 0, 0, -1 }, { "E", 1, 1, 0 }, { "S", 0, 0, 1 }, { "W", 1, -1, 0 } }
-function Hud.marks(eye: Vector3, look: Vector3, wide: number, goal: any?): { any }
+function Hud.marks(eye: Vector3, look: Vector3, wide: number, goal: any?, more: { any }?): { any }
 	local out = {}
 	local a0 = math.atan2(look.X, -look.Z)
 	local function off(dx: number, dz: number): number
@@ -56,6 +56,17 @@ function Hud.marks(eye: Vector3, look: Vector3, wide: number, goal: any?): { any
 					best, bx = m, math.abs(x)
 				end
 			end
+		end
+	end
+	-- (what moves over the land stays on the line, wherever you look)
+	for _, q in more or {} do
+		local qx, qz = Land.of(q.at)
+		local dx, dz = qx - ex, qz - ez
+		local x = math.clamp(off(dx, dz), -wide / 2 + 8, wide / 2 - 8)
+		local m = { x = x, text = "", kind = q.kind or "storm", far = math.sqrt(dx * dx + dz * dz), name = q.name }
+		table.insert(out, m)
+		if not goal then
+			best = m
 		end
 	end
 	if goal then
@@ -99,7 +110,7 @@ function Hud.show()
 		for _ = 1, 4 do
 			table.insert(g.ways, words("Way", Theme.fonts.display, 14, T.sub, f))
 		end
-		for _ = 1, #Land.ORDER + 1 do
+		for _ = 1, #Land.ORDER + 3 do
 			local d = new("Frame", { Name = "Dot", BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Rotation = 45, Size = UDim2.fromOffset(7, 7), BackgroundColor3 = T.silver, Visible = false, Parent = f })
 			new("UIStroke", { Color = T.shade, Thickness = 1, Transparency = 0.4, Parent = d })
 			table.insert(g.dots, d)
@@ -143,7 +154,7 @@ local function taken(): boolean
 	end)
 	return ok and yes == true
 end
-function Hud.step(eye: Vector3, look: Vector3, now: number)
+function Hud.step(eye: Vector3, look: Vector3, now: number, more: { any }?)
 	if not g then
 		return
 	end
@@ -163,7 +174,7 @@ function Hud.step(eye: Vector3, look: Vector3, now: number)
 	end
 	local ways, dots = 0, 0
 	local said = false
-	for _, m in Hud.marks(eye, look, g.w, goal) do
+	for _, m in Hud.marks(eye, look, g.w, goal, more) do
 		local x = g.w / 2 + m.x
 		-- (what comes near the ends fades)
 		local fade = math.clamp((math.abs(m.x) / (g.w / 2) - 0.72) / 0.28, 0, 1)
@@ -174,10 +185,11 @@ function Hud.step(eye: Vector3, look: Vector3, now: number)
 		else
 			dots += 1
 			local d = g.dots[dots]
-			local big = m.kind == "goal"
+			local storm = m.kind == "storm"
+			local big = m.kind == "goal" or storm
 			d.Visible, d.Position = true, UDim2.fromOffset(x, 22)
 			d.Size = UDim2.fromOffset(if big then 12 else 7, if big then 12 else 7)
-			d.BackgroundColor3 = if big then T.blue else T.silver
+			d.BackgroundColor3 = if storm then T.violet else if big then T.blue else T.silver
 			d.BackgroundTransparency = if big then 0 else fade
 			d.ZIndex = if big then 3 else 2
 			if m.show then
@@ -185,7 +197,7 @@ function Hud.step(eye: Vector3, look: Vector3, now: number)
 				local n = g.name
 				n.Visible = true
 				n.Text = string.format("%s  %d", m.name, math.floor(m.far / 10 + 0.5) * 10)
-				n.TextColor3 = if big then T.blue else T.text
+				n.TextColor3 = if big and not storm then T.blue else T.text
 				n.Position = UDim2.fromOffset(math.clamp(x, 40, g.w - 40), 29)
 			end
 		end

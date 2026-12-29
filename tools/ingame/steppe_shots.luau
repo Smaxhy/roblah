@@ -89,6 +89,10 @@ local SHOTS = {
 	{ "lakelow", 250, -1060, 8, 900, -1260, 14, 70 },
 	{ "crown", 470, -1100, 12, 580, -1152, 8, 70 },
 	{ "slices", 500, -900, 16, 640, -960, 6, 70 },
+	{ "wallfar", -900, -560, 12, -1700, -420, 60, 70 },
+	{ "wallnear", -1330, -470, 9, -1700, -420, 60, 80 },
+	{ "wallcamp", -2470, 20, 12, -2800, 20, 90, 80 },
+	{ "wallside", -1200, 900, 60, -1900, 0, 60, 70 },
 	{ "isles", -2500, 200, 30, -3400, 900, 60, 50 },
 	{ "ribs", 230, 560, 14, 900, 470, 50, 70 },
 	{ "air", -2600, 900, 900, -400, -200, 0, 60 },
@@ -112,6 +116,21 @@ for _, q in { { "crown", 580, -1152, 0 }, { "skyshard", 505, -1118, 0.2 }, { "sk
 		local p = from:Clone()
 		p.CFrame = CF.new(Land.at(q[2], q[3], 0.4)) * CF.Angles(0, q[4], 0) * CF.new(from:GetAttribute("Mid"))
 		p.Parent = workspace
+	end
+end
+-- (STORM=x: the storm wall with its front there)
+local storm = tonumber(process.env.STORM)
+if storm then
+	for k = 0, 7 do
+		for _, back in { false, true } do
+			local from = World.shape(if (k + (if back then 1 else 0)) % 2 == 0 then "stormwall1" else "stormwall2")
+			if from then
+				local p = from:Clone()
+				p.CFrame = CF.new(Land.ORIGIN + V3.new(storm - (if back then 880 else 0), -30, (k - 3.5) * 640)) * CF.Angles(0, if back then math.pi / 2 else -math.pi / 2, 0) * CF.new(from:GetAttribute("Mid"))
+				p.CastShadow = false
+				p.Parent = workspace
+			end
+		end
 	end
 end
 say("dressed", World.state.tiles, "tiles", World.state.meshes, "meshes", World.state.why)
