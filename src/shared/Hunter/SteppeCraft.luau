@@ -604,6 +604,34 @@ local function stormglass()
 	outward(m, from)
 	return m
 end
+-- what burns in a great lantern: a flame of glass, six-sided, 9 high, its middle at 0. It takes the part's own color
+local function lampfire()
+	local m = new(true)
+	local rows = { { 4.3, 1.6 }, { 3.5, 4.1 }, { 1.2, 4.0 }, { -3.4, 3.2 }, { -4.4, 1.6 } }
+	local r = {}
+	for i, q in rows do
+		r[i] = {}
+		for k = 0, 5 do
+			local a = k / 6 * pi * 2
+			local d = V(cos(a), 0, sin(a))
+			r[i][k] = add(m, d * q[2] + V(0, q[1], 0), WHITE:Lerp(rgb(255, 206, 140), if i == 3 then 0 else 0.35), (d + V(0, q[1] * 0.12, 0)).Unit)
+		end
+	end
+	for i = 1, 4 do
+		for k = 0, 5 do
+			local j = (k + 1) % 6
+			quad(m, r[i][k], r[i][j], r[i + 1][j], r[i + 1][k])
+		end
+	end
+	local a, b = add(m, V(0, 4.3, 0), WHITE, V(0, 1, 0)), add(m, V(0, -4.4, 0), WHITE, V(0, -1, 0))
+	for k = 0, 5 do
+		local j = (k + 1) % 6
+		face(m, a, r[1][k], r[1][j])
+		face(m, b, r[5][k], r[5][j])
+	end
+	outward(m, 1)
+	return m
+end
 -- a splinter of the giant's bone, about 5 long, its middle at 0
 local function splinter()
 	local m = new(true)
@@ -677,8 +705,8 @@ Craft.SHAPES = {
 	crown = crown, slice = slice, skyshard = skyshard,
 	stormwall1 = function() return stormwall(1) end,
 	stormwall2 = function() return stormwall(2) end,
-	stormglass = stormglass, stormheart = stormheart, splinter = splinter,
+	stormglass = stormglass, stormheart = stormheart, splinter = splinter, lampfire = lampfire,
 } :: { [string]: () -> any }
-Craft.MAT = { windstone = "Slate", tent = "Fabric", tentpale = "Fabric", gate = "Limestone", banner = "Fabric", bannerpale = "Fabric", wagon = "Wood", wagonpale = "Wood", wheel = "Wood", gust = "SmoothPlastic", crown = "Glacier", slice = "Glacier", skyshard = "SmoothPlastic", stormwall1 = "SmoothPlastic", stormwall2 = "SmoothPlastic", stormglass = "Glacier", stormheart = "Neon", splinter = "Limestone" } :: { [string]: string }
+Craft.MAT = { windstone = "Slate", tent = "Fabric", tentpale = "Fabric", gate = "Limestone", banner = "Fabric", bannerpale = "Fabric", wagon = "Wood", wagonpale = "Wood", wheel = "Wood", gust = "SmoothPlastic", crown = "Glacier", slice = "Glacier", skyshard = "SmoothPlastic", stormwall1 = "SmoothPlastic", stormwall2 = "SmoothPlastic", stormglass = "Glacier", stormheart = "Neon", splinter = "Limestone", lampfire = "Neon" } :: { [string]: string }
 
 return Craft

@@ -176,6 +176,7 @@ World.stand = stand
 
 World.RIBBON = rgb(58, 138, 255) -- art: the riders' blue
 World.LEAF = { rgb(222, 146, 66), rgb(198, 104, 58), rgb(232, 178, 86) } -- art: leaves of late summer
+World.LAMP = { gold = rgb(255, 196, 112), blue = rgb(96, 176, 255), out = rgb(52, 58, 78) } -- art: lantern light, and a lantern that is out
 local WAY = {
 	stone = function(L, t, y)
 		local n = 1 + math.floor(hash(t.x, t.z, 8) * 2)
@@ -202,6 +203,18 @@ local WAY = {
 	end,
 	skull = function(L, t)
 		return { { L("skull"), 0, A(0, t.turn, 0), t.s } }
+	end,
+	ledge = function(L, t)
+		return { { L("ledge" .. t.long .. "x" .. t.wide), 0, A(0, t.turn, 0) * A(t.pitch, 0, 0), 1 } }
+	end,
+	post = function(L, t)
+		return { { L("post"), 0, A(0, t.turn, 0), t.s }, { L("postlight"), 0, A(0, t.turn, 0), t.s, if t.blue then World.LAMP.blue else World.LAMP.gold } }
+	end,
+	arm = function(L, t)
+		return { { L("arm"), 0, A(0, t.turn, 0), t.s } }
+	end,
+	string = function(L, t)
+		return { { L("string"), 0, A(0, t.turn, 0), t.s }, { L("stringlight"), 0, A(0, t.turn, 0), t.s, World.LAMP.gold } }
 	end,
 } :: { [string]: (any, any, number?) -> { any } }
 World.WAY = WAY
@@ -240,6 +253,16 @@ function World.fit(host: any): any
 		p.CastShadow = false
 		p.Transparency = 0.45
 		table.insert(G.gusts, { part = p, cf = p.CFrame, turn = hash(host.CFrame.Position.X, 3) * 6 })
+	elseif kind == "lampfire" then
+		-- (it burns in the color the server gives it: out, blue, gold)
+		p.CastShadow = false
+		p.Color = host.Color
+		host.LocalTransparencyModifier = 1
+		pcall(function()
+			table.insert(G.cons, host:GetPropertyChangedSignal("Color"):Connect(function()
+				p.Color = host.Color
+			end))
+		end)
 	elseif not host.Anchored then
 		-- (a wagon that rolls: its shape rides on it; the wheels are turned here)
 		p.Massless = true
@@ -329,7 +352,13 @@ function World.dress(eye: Vector3, haste: boolean?)
 		tree1 = { function() return Look.tree(1) end, M.Wood }, tree2 = { function() return Look.tree(2) end, M.Wood },
 		leaves1 = { function() return Look.leaves(1) end, M.LeafyGrass }, leaves2 = { function() return Look.leaves(2) end, M.LeafyGrass },
 		rib = { Look.rib, M.Limestone }, vertebra = { Look.vertebra, M.Limestone }, skull = { Look.skull, M.Limestone },
+		post = { Look.post, M.Slate }, postlight = { Look.postlight, M.Neon }, arm = { Look.arm, M.Slate }, string = { Look.string, M.Metal }, stringlight = { Look.stringlight, M.Neon },
 	} :: any
+	for n, t in Land.CANYON.things do
+		if t.k == "ledge" then
+			MAKE["ledge" .. t.long .. "x" .. t.wide] = MAKE["ledge" .. t.long .. "x" .. t.wide] or { function() return Look.ledge(t.long, t.wide, n) end, M.Slate }
+		end
+	end
 	local function lib(k: string): any
 		if G.lib[k] == nil then
 			G.lib[k] = mesh(MAKE[k][1](), MAKE[k][2], not poor) or false
@@ -379,7 +408,7 @@ function World.dress(eye: Vector3, haste: boolean?)
 			r.Parent = folder
 		end
 		for _, q in Land.things(t.ti, t.tj) do
-			local y = Land.y(q.x, q.z)
+			local y = q.y or Land.y(q.x, q.z)
 			for _, w in WAY[q.k](lib, q, y) do
 				if w[1] then
 					local s = stand(w[1], q.x, y + w[2], q.z, w[3], w[4])
@@ -412,6 +441,8 @@ function World.dress(eye: Vector3, haste: boolean?)
 			World.deep(G, Look, mesh)
 		elseif n == 6 then
 			World.grass(G, Look, mesh, poor)
+		elseif n == 9 then
+			World.lights(G, Look, mesh, poor)
 		end
 	end
 	budget = World.BUDGET
@@ -465,6 +496,32 @@ function World.deep(G: any, Look: any, make: any)
 				p.Parent = G.folder
 			end
 		end
+	end
+end
+
+-- the lights far down in the canyon: three sheets of them, each drifting by itself
+function World.lights(G: any, Look: any, make: any, poor: boolean)
+	G.lights = {}
+	for n = 1, if poor then 1 else 3 do
+		local p = make(Look.lights(n), M.Neon)
+		if not p or g ~= G then
+			return
+		end
+		p.Name = "DeepLights"
+		p.CFrame = CFrame.new(Land.ORIGIN + p:GetAttribute("Mid"))
+		p.Parent = G.folder
+		G.lights[n] = { part = p, cf = p.CFrame, go = 9 }
+	end
+	for n = 1, 2 do
+		local p = make(Look.risen(n), M.Neon)
+		if not p or g ~= G then
+			return
+		end
+		p.Name = "RisenLights"
+		p.Color = if n == 1 then World.LAMP.gold else rgb(255, 214, 150)
+		p.CFrame = CFrame.new(Land.ORIGIN + p:GetAttribute("Mid"))
+		p.Parent = G.folder
+		table.insert(G.lights, { part = p, cf = p.CFrame, go = 5 })
 	end
 end
 
@@ -633,6 +690,12 @@ function World.step(eye: Vector3, now: number, dt: number, me: Vector3?)
 			q.part.CFrame = q.cf * A(0, 0, q.turn)
 		end
 	end
+	for n, q in G.lights or {} do
+		if (eye - q.cf.Position).Magnitude < 1900 then
+			local t = now * 0.21 + n * 2.1
+			q.part.CFrame = q.cf + V(math.sin(t * 0.7), math.sin(t) * 0.8, math.cos(t * 0.6)) * q.go
+		end
+	end
 	-- (three clouds a picture: they drift so slowly nobody sees it)
 	local n = #G.clouds
 	if n > 0 and not low() then
@@ -768,6 +831,14 @@ local function step(now: number, dt: number)
 	if Bones then
 		Bones.step(now, dt, eye)
 	end
+	local Canyon = client("SteppeCanyonView")
+	if Canyon then
+		Canyon.step(now, dt, eye)
+	end
+	local Light = client("SteppeLight")
+	if Light then
+		Light.step(now, me, Storm and Storm.state.dark == true)
+	end
 	if me then
 		local where = Land.region(Land.of(me))
 		if where ~= place then
@@ -831,6 +902,14 @@ function World.start(soon: boolean?)
 			local Bones = client("SteppeBonesView")
 			if Bones then
 				Bones.away()
+			end
+			local Canyon = client("SteppeCanyonView")
+			if Canyon then
+				Canyon.away()
+			end
+			local Light = client("SteppeLight")
+			if Light then
+				Light.away()
 			end
 			World.undress()
 			return
@@ -927,6 +1006,12 @@ function World.fx(d: any)
 		local Bones = client("SteppeBonesView")
 		if Bones then
 			Bones.fx(d.bones)
+		end
+	end
+	if type(d.canyon) == "table" then
+		local Canyon = client("SteppeCanyonView")
+		if Canyon then
+			Canyon.fx(d.canyon)
 		end
 	end
 	if type(d.storm) == "table" then

@@ -72,13 +72,17 @@ function Steppe.install(L: any, tools: any): any
 	-- ── the ground ──
 	local tiles = Tiles.new(Workspace, {
 		onTile = function(t: any)
-			if X.play then
-				X.play.onTile(t)
+			for _, k in { "play", "canyon", "herd" } do
+				if X[k] then
+					X[k].onTile(t)
+				end
 			end
 		end,
 		offTile = function(t: any)
-			if X.play then
-				X.play.offTile(t)
+			for _, k in { "play", "canyon", "herd" } do
+				if X[k] then
+					X[k].offTile(t)
+				end
 			end
 		end,
 	})
@@ -172,6 +176,20 @@ function Steppe.install(L: any, tools: any): any
 			notice = if o.title then { key = "steppe:" .. (o.key or "done"), level = o.level or "important", title = o.title, text = text, tone = "good" } else nil,
 		})
 		return money
+	end
+
+	-- money, XP and a chance of loot for something big. o: { pay, xp, chance, stars } of a mission's money, an island's XP
+	function X.prize(p: any, key: string, o: any, log: string, line: string, title: string): number
+		local session, life = sessionOf(p)
+		if not session or not life then
+			return 0
+		end
+		local own, worth = X.rank(p), X.worth(p, key)
+		local cash = math.max(1, math.floor(Kit.data().MISSION_PAY[own] * o.pay * worth + 0.5))
+		local had = S.opened and S.opened.have(life)
+		E.give(p, session, { xp = math.floor(Rules.XP[own] * o.xp * worth + 0.5), money = 0, shards = 0, why = "event", stats = {} })
+		Kit.grant(L, p, { money = cash, loot = { rank = own, chance = o.chance * worth, minStars = o.stars }, log = log }, line .. ": " .. Kit.cash(S, cash), nil, { title = title, what = "hoard", rank = own }, had)
+		return cash
 	end
 
 	-- ── to it and from it ──
@@ -297,6 +315,9 @@ function Steppe.install(L: any, tools: any): any
 			local x, z = Land.boneRoad(20)
 			go(x, z, Land.SKULL.x, Land.SKULL.z)
 			return nil, "The Rib Road. It runs through a dead giant."
+		elseif to == "canyon" then
+			go(-330, 1330, -330, 1560)
+			return nil, "Lantern Canyon. Light the four great lanterns."
 		elseif to == "storm" then
 			go(-1960, -230, -2700, -230)
 			if X.storm and X.storm.t0 then
@@ -441,7 +462,7 @@ function Steppe.install(L: any, tools: any): any
 		local x, z = Land.of(root.Position)
 		local where = Land.region(x, z)
 		local out: any = { id = 99002, kind = "steppe", title = Land.PLACES[where].name, sub = Land.NAME, at = Kit.v3t(entry), mine = {} }
-		if not (X.rider and X.rider.view(p, out)) and not (X.play and X.play.view(p, out, root)) and X.storm then
+		if not (X.rider and X.rider.view(p, out)) and not (X.play and X.play.view(p, out, root)) and not (X.canyon and X.canyon.view(p, out, root)) and X.storm then
 			X.storm.view(p, out)
 		end
 		return out
@@ -492,8 +513,10 @@ function Steppe.install(L: any, tools: any): any
 			if X.storm then
 				X.storm.idle(now)
 			end
-			if X.bones then
-				X.bones.idle(now)
+			for _, k in { "bones", "canyon", "herd" } do
+				if X[k] then
+					X[k].idle(now)
+				end
 			end
 			return
 		end
@@ -540,12 +563,14 @@ function Steppe.install(L: any, tools: any): any
 		if X.storm then
 			X.storm.step(now, dt)
 		end
-		if X.bones then
-			X.bones.step(now, dt)
+		for _, k in { "bones", "canyon", "herd" } do
+			if X[k] then
+				X[k].step(now, dt)
+			end
 		end
 	end
 
-	for _, q in { { "play", "SteppePlay" }, { "rider", "SteppeRider" }, { "storm", "SteppeStorm" }, { "bones", "SteppeBones" } } do
+	for _, q in { { "play", "SteppePlay" }, { "rider", "SteppeRider" }, { "storm", "SteppeStorm" }, { "bones", "SteppeBones" }, { "canyon", "SteppeCanyon" }, { "herd", "SteppeHerd" } } do
 		local mod = script.Parent:FindFirstChild(q[2])
 		if mod then
 			local ok, res = pcall(function()

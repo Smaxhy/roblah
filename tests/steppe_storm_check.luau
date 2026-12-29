@@ -69,7 +69,11 @@ Rig.run("steppe_storm_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Bo
 	run(1)
 	local Rides = t.h.require(t.h.sharedRoot.Hunter.Rides)
 	local lent = Rides.going(X.rules.LENT.beast, X.rules.LENT.level, 0)
-	check(D.speed > 32 and D.speed < (lent.speed or lent.spd or 60), "faster than feet, slower than the beast they lend", D.speed .. " and " .. tostring(lent.speed or lent.spd))
+	-- (the slowest there is: an E-rank Hunter's 18 studs a second on their first beast and on the lent one, at the long gallop;
+	-- and the fastest feet: an S-rank's 28)
+	local first = Rides.going(X.rules.LENT.beast, Rides.FIRST, 0)
+	local slow = 18 * math.min(lent.speed, first.speed) * Rides.GALLOP.by
+	check(D.speed > 28 * 1.15 and D.speed < slow, "faster than feet, slower than the slowest beast at a gallop", D.speed .. " and " .. slow)
 	check(W.nextAt ~= nil and W.nextAt - now() > 120, "the first one lets you look around first", W.nextAt - now())
 	local mark = t.mark()
 	W.nextAt = now()

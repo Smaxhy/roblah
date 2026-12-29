@@ -101,7 +101,15 @@ local SHOTS = {
 	{ "skullside", 1960, 860, 14, 1880, 560, 66, 65 },
 	{ "neck", 1700, 566, 10, 1960, 552, 30, 75 },
 	{ "bones", 900, 1000, 90, 1500, 560, 60, 65 },
-	{ "edge", 2350, 60, 40, 2900, 260, 10, 70 },
+	{ "canyon", -330, 1380, 14, -60, 1600, -30, 75, "lantern" },
+	{ "canyonlong", -560, 1420, 40, 300, 1600, -30, 70, "lantern" },
+	{ "leap", 200, 1400, 12, 200, 1660, 4, 70, "lantern" },
+	{ "leapstone", 640, 1400, 12, 630, 1660, 2, 70, "lantern" },
+	{ "down", -1190, 1400, 12, -960, 1530, -30, 75, "lantern" },
+	{ "shelf", -940, 1540, -26, -700, 1562, -66, 75, "lantern" },
+	{ "shelfup", -790, 1550, -62, -560, 1562, 0, 80, "lantern" },
+	{ "great", -470, 1440, 10, -520, 1510, 12, 70, "lantern" },
+	{ "edge", 2350, 60, 40, 2900, 260, 10, 70, "dusk" },
 }
 local list = {}
 for _, s in SHOTS do
@@ -114,6 +122,17 @@ held.Name = "HollowSteppe"
 held.Parent = workspace
 Loader.require(server.HunterLive.SteppeCamp).raise(held)
 World.dress(Land.at(list[1][2], list[1][3], 6))
+-- (the great lanterns, two of them lit)
+for k, q in Land.CANYON.lamps do
+	local from = World.shape("lampfire")
+	if from then
+		local p = from:Clone()
+		p.CFrame = CF.new(Land.ORIGIN + V3.new(q.ox, q.oy, q.oz)) * CF.new(from:GetAttribute("Mid"))
+		p.Color = if k % 2 == 1 then World.LAMP.gold else World.LAMP.out
+		p.CastShadow = false
+		p.Parent = workspace
+	end
+end
 -- (what the Hollow Rider does to the lake, each at its place)
 for _, q in { { "crown", 580, -1152, 0 }, { "skyshard", 505, -1118, 0.2 }, { "skyshard", 540, -1090, 1.4 }, { "slice", 640, -960, 0 }, { "slice", 640, -960, 1.571 }, { "slice", 640, -960, 3.142 }, { "slice", 640, -960, -1.571 } } do
 	local from = World.shape(q[1])
@@ -159,7 +178,6 @@ local function mat(name: string): number
 end
 local chunks, total, frames, lines = {}, 0, {}, {}
 local tris, faces = 0, 0
-local stage = Moods.outdoor("steppe", 14, "clear", "steppe")
 -- (what the client hid: LocalTransparencyModifier isn't kept by a part here)
 local function seen(p: any): boolean
 	return p.Transparency < 0.98 and (plain or p.Parent.Name ~= "Stand")
@@ -221,7 +239,8 @@ for n, s in list do
 		return { c.R, c.G, c.B }
 	end
 	local line: any = { t = n, cam = { cf:GetComponents() }, fov = s[8] or 70, em = {}, bu = {}, be = {}, tr = {}, li = {} }
-	if n == 1 then
+	do
+		local stage = Moods.outdoor("steppe", 14, "clear", s[9] or "steppe")
 		line.env = {
 			clock = stage.clock, lat = 41, ambient = rgb(stage.ambient), outdoor = rgb(stage.outdoor), brightness = stage.brightness, exposure = stage.exposure, fog = { 0.7, 0.8, 0.95 }, fogStart = 0, fogEnd = 100000, shadows = true,
 			top = { 0, 0, 0 }, diffuse = stage.diffuse, specular = stage.specular, atmo = { density = stage.air.density, offset = stage.air.offset, color = rgb(stage.air.color), decay = rgb(stage.air.decay), glare = stage.air.glare, haze = stage.air.haze },

@@ -7,7 +7,7 @@
 local Rules = {}
 
 -- (the places there is something in: the others are there to look at, for now)
-Rules.OPEN = { camp = true, grass = true, mirror = true, ribs = true }
+Rules.OPEN = { camp = true, grass = true, mirror = true, ribs = true, canyon = true }
 Rules.AGAIN = 0.35
 Rules.XP = { 900, 1250, 1800, 2500, 3500, 5000 } -- (by the Hunter's rank, the same as an island's: a job is a third of it)
 Rules.JOB_XP = 0.32
@@ -27,7 +27,7 @@ Rules.CAMP = {
 }
 
 -- the beast somebody without one is lent (Hunter/Rides.STABLE)
-Rules.LENT = { beast = "hart", level = 120 }
+Rules.LENT = { beast = "hart", level = 249 }
 
 -- ── on foot in the deep grass ─────────────────────────────────────────────────
 Rules.WADE = 0.5 -- (times their pace)
@@ -40,6 +40,7 @@ Rules.GUSTS = {
 	{ -2060, -120 }, { -1640, -290 }, { -1230, -450 }, { -860, -650 }, { -500, -850 }, { -130, -1050 },
 	{ -2000, 215 }, { -1600, 385 }, { -1150, 372 }, { -700, 380 }, { -260, 475 }, { 200, 510 },
 	{ -580, -200 }, { -570, 190 }, { 2120, 430 }, { 2440, 290 },
+	{ -1330, 590 }, { -1100, 910 }, { -740, 1255 }, { 20, 1310 }, { 780, 1335 }, { 1160, 1060 }, { 1350, 730 },
 }
 
 -- ── the race ──────────────────────────────────────────────────────────────────
@@ -72,7 +73,7 @@ Rules.PACK = {
 
 -- ── chests ────────────────────────────────────────────────────────────────────
 Rules.CHESTS = {
-	{ -2060, -700 }, { -1500, 230 }, { -1330, -1230 }, { -620, -1000 }, { -880, 640 }, { -330, -160 }, { 180, -760 }, { 1080, -880 }, { 560, -1640 }, { 380, 230 }, { 1420, 330 }, { 2060, 760 },
+	{ -2060, -700 }, { -1500, 230 }, { -1330, -1230 }, { -620, -1000 }, { -880, 640 }, { -330, -160 }, { 180, -760 }, { 1080, -880 }, { 560, -1640 }, { 380, 230 }, { 1420, 330 }, { 2060, 760 }, { -880, 1790 }, { 430, 1800 }, { 1330, 1300 },
 }
 Rules.CHEST = { pay = 0.5, xp = 0.05, chance = 0.35, stars = 2 }
 
@@ -81,7 +82,7 @@ Rules.CHEST = { pay = 0.5, xp = 0.05, chance = 0.35, stars = 2 }
 -- Inside: no sight, lightning, what lives in it, and what it carries: storm glass, and its heart.
 Rules.STORM = {
 	every = 720, first = 260, told = 110, -- seconds: from one to the next, after somebody came, and how long you see it coming
-	from = -3500, speed = 44, deep = 880, half = 2500, high = 620, -- (studs: where its front stands when it reaches the land, a second, how thick, how wide, how high)
+	from = -3500, speed = 36, deep = 880, half = 2500, high = 620, -- (studs: where its front stands when it reaches the land, a second, how thick, how wide, how high)
 	shelter = 60, -- (round the camp its wind stones keep it off)
 	bolt = { every = { 1.7, 2.9 }, r = 15, after = 1.5, share = 0.17, ahead = 1.15 },
 	glass = { chance = 0.62, reach = 13, seconds = 46, most = 26, pay = 0.13, xp = 0.02, full = 10 },
@@ -96,6 +97,7 @@ Rules.JOBS = {
 	{ id = "ribbons", name = "Wake the wind stones", line = "Five stones must ring before the wind turns. You have three minutes.", goal = "Wind stones", need = 5, pay = 1.4, seconds = 180, spots = { { -1960, -170 }, { -1330, -400 }, { -620, -560 }, { -590, 60 }, { -1060, 350 } } },
 	{ id = "caravan", name = "The sail wagons", line = "Three wagons sail to the lake. Raiders want them. Ride along.", goal = "Bring the wagons through", need = 1, pay = 2.2 },
 	{ id = "bones", name = "The nest in the skull", line = "Big birds nest in the dead giant's head. They take our beasts. End it.", goal = "End the mother of the nest", need = 1, pay = 1.8 },
+	{ id = "lamps", name = "The last lights", line = "Four great lanterns over the canyon are out. Light them. Then hold them.", goal = "End what eats the light", need = 1, pay = 1.9 },
 	{ id = "rider", name = "The Hollow Rider", line = "Somebody rides on the white lake. He leaves no tracks. Go and look.", goal = "Beat the rider on the Salt Mirror", need = 1, pay = 1.5 },
 }
 Rules.JOB = {}
@@ -112,6 +114,21 @@ Rules.BONES = {
 	birds = { kind = "cliff_shrike", rank = 4, n = 3, up = 62, pay = 0.45, xp = 0.09 },
 	breath = { every = 52, told = 2.2, from = 40, to = 1500, speed = 118, reach = 26, boost = 1.35, seconds = 3.4 },
 	nest = { kind = "thunderbird", rank = 5, with = 2, reach = 95, told = 2.6, calm = 300, pay = 1.2, xp = 0.2, chance = 0.45, stars = 2, name = "The mother in the skull" },
+}
+
+-- ── LANTERN CANYON ───────────────────────────────────────────────────────────
+-- A crack 96 studs wide with evening in it. Leap it, fly it, or climb down on the hanging stones. Four great lanterns are
+-- out: ride by and they burn. When all four burn, something comes to eat the light.
+Rules.CANYON = {
+	lamp = { reach = 30, burns = 600, pay = 0.18, xp = 0.03 },
+	eater = {
+		kind = "aurora_moth", rank = 5, with = "glow_moth", low = 4, n = 2, told = 3, every = 15, calm = 300, name = "The Light Eater",
+		pay = 1.3, xp = 0.22, chance = 0.5, stars = 2,
+	},
+	leap = { pay = 0.35, xp = 0.05, within = 2.6 }, -- (from rim to rim in so many seconds)
+	guards = { kind = "glow_moth", rank = 3, n = 3, reach = 60, calm = 240 }, -- (on the shelf, by the way to the chest)
+	chest = { pay = 1.1, xp = 0.12, chance = 0.7, stars = 3 },
+	lift = 13, -- (stand this near the wind on the shelf and it takes you up)
 }
 
 -- ── the sail wagons ───────────────────────────────────────────────────────────

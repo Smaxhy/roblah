@@ -138,22 +138,26 @@ function Play.install(X: any): any
 	end
 
 	-- ── chests, once a day for everybody ──
-	local function chest(model: Instance, k: number)
-		local q = Rules.CHESTS[k]
-		local x, z = Land.ashore(q[1], q[2], 14)
-		local m, box = Camp.chest(model, x, z, k)
+	local function chest(model: Instance, k: any, hang: any?)
+		local q = hang or Rules.CHESTS[k]
+		local x, z = q[1], q[2]
+		if not hang then
+			x, z = Land.ashore(x, z, 14)
+		end
+		local m, box = Camp.chest(model, x, z, if hang then 3 else k, hang and hang[3])
 		local pp = Instance.new("ProximityPrompt")
 		pp.Name, pp.ActionText, pp.ObjectText = "ChestPrompt", "Open", "Rider's chest"
 		pp.HoldDuration, pp.MaxActivationDistance, pp.RequiresLineOfSight = 0.4, 13, false
 		pp.Parent = box
-		P.chests[k] = { model = m, at = box.Position }
+		P.chests[k] = { model = m, at = box.Position, def = hang and hang.def }
 		pcall(function()
 			pp.Triggered:Connect(function(p)
 				P.open(p, k)
 			end)
 		end)
 	end
-	function P.open(p: any, k: number): boolean
+	P.chest = chest
+	function P.open(p: any, k: any): boolean
 		local session, life = X.sessionOf(p)
 		local root = Kit.rootOf(p)
 		local c = P.chests[k]
@@ -166,7 +170,7 @@ function Play.install(X: any): any
 			return false
 		end
 		b[key] = X.today()
-		local C, own = Rules.CHEST, X.rank(p)
+		local C, own = c.def or Rules.CHEST, X.rank(p)
 		local cash = math.max(1, math.floor(Kit.data().MISSION_PAY[own] * C.pay + 0.5))
 		local had = S.opened and S.opened.have(life)
 		E.give(p, session, { xp = math.floor(Rules.XP[own] * C.xp + 0.5), money = 0, shards = 0, why = "event", stats = {} })
@@ -256,6 +260,8 @@ function Play.install(X: any): any
 			end
 			local x, z = P.along(Rules.WAGONS.trail, Rules.WAGONS.from)
 			return { x = x, z = z, name = "The wagons" }
+		elseif j.id == "lamps" and X.canyon then
+			return X.canyon.goal(X.here[p])
 		elseif j.id == "bones" then
 			return { x = Land.SKULL.x, z = Land.SKULL.z, name = "The skull" }
 		else
@@ -298,6 +304,8 @@ function Play.install(X: any): any
 			P.packs[best].back = nil
 		elseif id == "caravan" then
 			P.start()
+		elseif id == "lamps" and X.canyon then
+			X.canyon.ask()
 		end
 		P.jobs[p] = j
 		point(p, j)

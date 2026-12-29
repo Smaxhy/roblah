@@ -100,6 +100,24 @@ for _, q in Rules.RACE.way do
 	end
 end
 
+-- ── a leap over the canyon ──
+do
+	-- (HunterLive: a jump's push is 50 and 6 a rank, times the beast's leap; it falls at 196 studs a second squared)
+	local function far(rank: number, pace: number, beast: any): number
+		return pace * beast.speed * Rides.GALLOP.by * 2 * (50 + rank * 6) * beast.leap / 196.2
+	end
+	local least = far(1, 18, Rides.going(Rules.LENT.beast, Rules.LENT.level, 0))
+	local stone = nil
+	for _, t in Land.CANYON.things do
+		if t.k == "ledge" and t.x == Land.LEAPS[1].x then
+			stone = t
+		end
+	end
+	check("the lent beast of the weakest Hunter leaps from the rim to the stone", stone and least > (96 - stone.long) / 2 + 4, string.format("%.0f studs, the gap is %.0f", least, (96 - stone.long) / 2))
+	local great = far(5, 24, Rides.going("tiger", 250, 0))
+	check("a great beast leaps all of it", great > 100, string.format("%.0f studs", great))
+end
+
 -- ── money and speed ──
 local most = 0
 for _, j in Rules.JOBS do

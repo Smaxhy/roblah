@@ -78,23 +78,9 @@ local function within(x: number, z: number, f: number): boolean
 end
 View.within = within
 
--- ── the light: this player's own, while they are in it ──
+-- ── the light: this player's own, while they are in it (client/SteppeLight turns it) ──
 local function light(on: boolean)
-	local f = ReplicatedStorage:FindFirstChild("BitLevelingCity")
-	if not f then
-		return
-	end
-	local key = "LightStage_" .. Land.ID
-	if on then
-		local is = f:GetAttribute(key)
-		if is ~= "storm" then
-			View.state.was = is
-			f:SetAttribute(key, "storm")
-		end
-	elseif View.state.was ~= nil and f:GetAttribute(key) == "storm" then
-		f:SetAttribute(key, View.state.was)
-		View.state.was = nil
-	end
+	View.state.dark = on
 end
 
 -- ── the air in it: dust that flies past, low and fast ──

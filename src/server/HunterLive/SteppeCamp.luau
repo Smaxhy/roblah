@@ -200,13 +200,14 @@ function Camp.raise(parent: Instance, pace: (() -> ())?): any
 end
 
 -- a chest somebody buried out here: old wood, a blue rag on a stick so a rider sees it from far
-function Camp.chest(parent: Instance, x: number, z: number, n: number): (any, BasePart)
+-- y: where it stands on something that hangs in the canyon
+function Camp.chest(parent: Instance, x: number, z: number, n: number, y: number?): (any, BasePart)
 	local model = Instance.new("Model")
 	model.Name = "SteppeChest" .. n
 	local B = Kit.builder(model, Land.ORIGIN)
 	B.into = model
 	local turn = n * 1.7
-	local f, rot = at(x, z), A(0, turn, 0)
+	local f, rot = if y then V(x, y, z) else at(x, z), A(0, turn, 0)
 	local box = B.put("ChestBody", f + V(0, 1.9, 0), V(6, 4.2, 4), C(124, 88, 58), M.Wood, true, rot * A(0.05, 0, 0.08), { role = "treasure_chest", shadow = true })
 	for k = 0, 3 do
 		local a = turn + k * 1.6
@@ -274,6 +275,27 @@ function Camp.gust(parent: Instance, x: number, z: number): any
 	p:SetAttribute("SteppeScale", 1)
 	return p
 end
+
+-- the wind that goes up out of the canyon: rings of it over one place
+function Camp.lift(parent: Instance, x: number, y: number, z: number)
+	local B = Kit.builder(parent, Land.ORIGIN)
+	B.into = parent
+	for k = 0, 2 do
+		local p = B.put("SteppeShape", V(x, y + 10 + k * 24, z), V(1, 1, 1), C(140, 200, 255), M.SmoothPlastic, false, A(pi / 2, 0, k * 0.8), { clear = 1 })
+		p:SetAttribute("SteppeShape", "gust")
+		p:SetAttribute("SteppeScale", 0.95 + k * 0.12)
+	end
+end
+-- the fire of a great lantern, out; its iron and its horn are the land's own (SteppeLand.CANYON)
+function Camp.lamp(parent: Instance, q: any): BasePart
+	local B = Kit.builder(parent, Land.ORIGIN)
+	B.into = parent
+	local p = B.put("SteppeShape", V(q.ox, q.oy, q.oz), V(6, 7, 6), Camp.LAMP.out, M.Neon, false, nil, { clear = 0 })
+	p:SetAttribute("SteppeShape", "lampfire")
+	p:SetAttribute("SteppeScale", 1)
+	return p
+end
+Camp.LAMP = { out = C(52, 58, 78), lit = C(255, 196, 112) } -- art: a lantern that is out, and one that burns
 
 -- a wagon with a sail: four tall wheels, a deck, a mast; its front looks along -Z
 function Camp.wagon(parent: Instance, cf: CFrame, n: number, loose: boolean?): any

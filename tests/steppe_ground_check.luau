@@ -232,10 +232,58 @@ for ti = 0, Land.TILES.x - 1 do
 	for tj = 0, Land.TILES.z - 1 do
 		for _, t in Land.things(ti, tj) do
 			count += 1
-			float += if Land.solid(t.x, t.z) then 0 else 1
-			inway += if Land.offTrail(t.x, t.z) < 2 and t.k ~= "rib" and t.k ~= "vertebra" and t.k ~= "skull" then 1 else 0
+			float += if t.y or Land.solid(t.x, t.z) then 0 else 1 -- (what has a height of its own hangs)
+			inway += if t.y then 0 elseif Land.offTrail(t.x, t.z) < 2 and t.k ~= "rib" and t.k ~= "vertebra" and t.k ~= "skull" then 1 else 0
 		end
 	end
+end
+-- ── Lantern Canyon ──
+local function gap(x: number, from: number): number
+	-- (what a rider sees between the two rims, straight across)
+	local a, c = from, from
+	while not Land.solid(x, a) and a > from - 300 do
+		a -= 1
+	end
+	while not Land.solid(x, c) and c < from + 300 do
+		c += 1
+	end
+	return c - a
+end
+local wide = {}
+for _, q in Land.LEAPS do
+	for _, off in { -18, 0, 18 } do
+		local w = gap(q.x + off, q.z)
+		if w < 88 or w > 104 or math.abs(Land.y(q.x, q.z - 60) - Land.y(q.x, q.z + 60)) > 0.5 then
+			table.insert(wide, q.x + off .. ": " .. w)
+		end
+	end
+end
+check("where the canyon is leapt it is 96 across, and both rims are as high", #wide == 0, table.concat(wide, "; "))
+do
+	local n = 0
+	for x = Land.CRACK[1][1] + 120, Land.CRACK[#Land.CRACK][1] - 90, 24 do
+		n += if gap(x, (Land.crackAt(x))) >= 88 then 0 else 1
+	end
+	check("the crack has no hole in it: nobody walks across", n == 0, n)
+	-- (the hanging stones: from one to the next is a step or a small jump, all the way down and to the chest)
+	local far, last = {}, nil
+	for _, t in Land.CANYON.things do
+		if t.k == "ledge" and t.z < 1700 and t.y < Land.y(t.x, t.z) - 4 then
+			if last then
+				local reach = (last.long + t.long) / 2
+				local dx = t.x - last.x
+				local lead = dx - reach
+				local drop = (t.y + t.long / 2 * math.sin(t.pitch)) - (last.y - last.long / 2 * math.sin(last.pitch))
+				if lead > 13 or drop > 5 or drop < -5 then
+					table.insert(far, string.format("%d: gap %.0f, step %.1f", t.x, lead, drop))
+				end
+			end
+			last = t
+		end
+	end
+	check("the way down is one stone after the other", #far == 0, table.concat(far, "; "))
+	local N = Land.CANYON
+	check("and it ends over the wind that catches you", N.floor > Land.FALL + 60 and Land.solid(N.top.x, N.top.z), N.floor)
 end
 -- (the bones stand over the road: a rider and what they ride, 18 high and 12 wide, goes under all of them)
 local struck = {}

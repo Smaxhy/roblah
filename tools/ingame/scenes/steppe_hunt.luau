@@ -9,8 +9,7 @@ return {
 	timeline = {
 		{ t = -3.6, look = { yaw = -78, pitch = -14, pace = 9 } },
 		{ t = -3.2, press = "V" },
-		{ t = 0, hold = "W" },
-		{ t = 6.4, letgo = "W" },
+		{ t = 0, move = { ahead = 1, side = 0 }, long = 6.4 },
 		{ t = 7, blows = 14, every = 0.4 },
 	},
 	music = false,

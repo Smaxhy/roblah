@@ -59,7 +59,7 @@ Land.PLACES = {
 	grass = { name = "The Whispering Grass", line = "It hides more than the wind", x = -1300, z = -120, r = 1050 },
 	mirror = { name = "The Salt Mirror", line = "A white lake with the sky in it", x = 576, z = -1152, r = 620 },
 	ribs = { name = "The Rib Road", line = "The road runs between the bones", x = 1250, z = 520, r = 900 },
-	canyon = { name = "Lantern Canyon", line = "Lights, far down", x = -250, z = 1560, r = 700 },
+	canyon = { name = "Lantern Canyon", line = "Lights, far down", x = -250, z = 1450, r = 700 },
 	herd = { name = "The Standing Herd", line = "They all look the same way", x = 2000, z = -1180, r = 620 },
 	edge = { name = "The Edge", line = "Here the land ends", x = 2780, z = 180, r = 420 },
 }
@@ -78,6 +78,43 @@ function Land.region(x: number, z: number): string
 	return best
 end
 
+-- LANTERN CANYON: one long crack, { x, z, half its width }, from west to east. Where it is 28 it is 96 studs across
+-- from rim to rim (a great beast leaps that at a gallop), where it is 60 it is 144
+Land.CRACK = {
+	{ -1200, 1395, 0 }, { -1090, 1460, 26 }, { -950, 1545, 50 }, { -760, 1560, 66 }, { -560, 1560, 62 }, { -400, 1540, 32 }, { -260, 1536, 28 }, { -80, 1568, 60 },
+	{ 60, 1584, 34 }, { 240, 1584, 28 }, { 400, 1562, 56 }, { 540, 1536, 30 }, { 700, 1536, 28 }, { 850, 1500, 50 }, { 980, 1452, 30 }, { 1070, 1405, 0 },
+}
+-- its middle and half its width at an x
+function Land.crackAt(x: number): (number, number)
+	local C = Land.CRACK
+	for i = 2, #C do
+		if x <= C[i][1] then
+			local a, b = C[i - 1], C[i]
+			local t = math.clamp((x - a[1]) / (b[1] - a[1]), 0, 1)
+			return a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t
+		end
+	end
+	return C[#C][2], 0
+end
+-- studs from it (below 0: over it)
+function Land.offCrack(x: number, z: number): number
+	local C = Land.CRACK
+	if x < C[1][1] - 400 or x > C[#C][1] + 400 or z < 1000 or z > 2050 then
+		return 400
+	end
+	local best = 400
+	for i = 2, #C do
+		local a, b = C[i - 1], C[i]
+		local dx, dz = b[1] - a[1], b[2] - a[2]
+		local t = math.clamp(((x - a[1]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz), 0, 1)
+		best = min(best, sqrt((x - a[1] - dx * t) ^ 2 + (z - a[2] - dz * t) ^ 2) - a[3] - (b[3] - a[3]) * t)
+	end
+	return best
+end
+-- where it is leapt: a lane of beaten earth up to it and on behind it. stone: a piece of rock hangs in the middle, for
+-- smaller beasts
+Land.LEAPS = { { x = -320, z = 1536, stone = true }, { x = 200, z = 1584 }, { x = 630, z = 1536, stone = true } }
+
 -- the trails: beaten earth, no grass, the quickest way anywhere
 Land.TRAILS = {
 	{ id = "mirror", w = 30, nodes = { { -2540, 0 }, { -2200, -60 }, { -1820, -250 }, { -1440, -330 }, { -1080, -560 }, { -700, -720 }, { -330, -980 }, { 20, -1100 }, { 170, -1130 } } },
@@ -92,6 +129,7 @@ local function segment(x: number, z: number, a: any, b: any): number
 	local t = math.clamp(((x - a[1]) * dx + (z - a[2]) * dz) / max(dx * dx + dz * dz, 1e-6), 0, 1)
 	return sqrt((x - a[1] - dx * t) ^ 2 + (z - a[2] - dz * t) ^ 2)
 end
+local lanes = false -- (the lanes at the canyon are trodden like trails, but there is no ground under them where it ends)
 function Land.offTrail(x: number, z: number): number
 	-- (they wind a little between their nodes)
 	local wx, wz = x + roll(x, z, 130, 3) * 16, z + roll(x, z, 110, 8) * 16
@@ -105,9 +143,26 @@ function Land.offTrail(x: number, z: number): number
 			end
 		end
 	end
+	if lanes and z > 1200 and z < 1900 then
+		for _, q in Land.LEAPS do
+			if abs(x - q.x) < 200 then
+				best = min(best, segment(x, z, { q.x, q.from }, { q.x, q.z + 170 }) - 11)
+			end
+		end
+	end
 	return best
 end
 
+-- (each lane at the canyon starts on the trail that runs along it)
+for _, q in Land.LEAPS do
+	local nodes = Land.TRAILS[3].nodes
+	for i = 2, #nodes do
+		local a, b = nodes[i - 1], nodes[i]
+		if q.x >= min(a[1], b[1]) and q.x <= max(a[1], b[1]) and not q.from then
+			q.from = a[2] + (b[2] - a[2]) * (q.x - a[1]) / (b[1] - a[1])
+		end
+	end
+end
 -- the camp's own ground: worn by feet and hooves between its things and bare under them, short grass everywhere else
 -- { x1, z1, x2, z2, how wide }
 Land.WORN = {
@@ -135,8 +190,6 @@ Land.HOLES = {
 	{ 120, -330, 330, 84, -0.24 }, { 720, -290, 330, 78, 0.12 }, { 1330, -330, 260, 100, -0.3 },
 	-- the bones' own
 	{ 700, 790, 170, 92, 0.3 }, { 1660, 860, 200, 110, -0.2 }, { 1900, 200, 150, 90, 0.4 },
-	-- the canyon
-	{ -760, 1540, 260, 52, -0.1 }, { -330, 1590, 260, 50, 0.16 }, { 110, 1600, 260, 54, -0.12 }, { 520, 1640, 220, 48, 0.24 },
 	-- the herd's, and the breaking land at the Edge
 	{ 1560, -820, 130, 90, 0.2 }, { 2300, -1500, 160, 110, -0.4 }, { 2560, -240, 90, 260, 0.2 }, { 2520, 760, 100, 230, -0.25 },
 }
@@ -160,13 +213,13 @@ function Land.inside(x: number, z: number): number
 			d = min(d, blob(x, z, h) + n)
 		end
 	end
-	return d
+	return if d > 0 then min(d, Land.offCrack(x, z) + n * 0.45) else d
 end
 
 -- ── how high ──────────────────────────────────────────────────────────────────
 local NX, NZ = Land.HALF.x * 2 / Land.CELL, Land.HALF.z * 2 / Land.CELL
 local FLAT_X = { { -2784, -2304 }, { 96, 1056 } } -- (the camp, the lake)
-local FLAT_Z = { { -192, 192 }, { -1632, -672 } }
+local FLAT_Z = { { -192, 192 }, { -1632, -672 }, { 1440, 1728 } } -- (and both rims of the canyon: a leap over it comes down as high as it began)
 local function nodes(n: number, half: number, flats: any, want: (number) -> number): { number }
 	local h = {}
 	local function flat(at: number): any
@@ -252,6 +305,21 @@ do
 			end
 		end
 	end
+	-- (the lanes at the canyon: ground up to the rim, whatever the noise says)
+	for _, q in Land.LEAPS do
+		for i = 0, MX do
+			local x = -Land.HALF.x + i * Land.SUB
+			if abs(x - q.x) <= Land.SUB then
+				for j = 0, MZ do
+					local z = -Land.HALF.z + j * Land.SUB
+					if abs(z - q.z) < 200 then
+						corner[i * 1000 + j] = z ~= q.z
+					end
+				end
+			end
+		end
+	end
+	lanes = true
 	for i = 0, MX do
 		corner[i * 1000], corner[i * 1000 + MZ] = false, false
 	end
@@ -422,7 +490,8 @@ end
 	the client (what you see). `big`: seen from the other end of the land.
 		stone, slab, spire    rocks           marker   a leaning stone with a blue ribbon, beside the trails
 		tree                  bent by the wind   cairn  a heap of stones
-		rib, vertebra, skull  the dead giant's   ]]
+		rib, vertebra, skull  the dead giant's
+		ledge, post, arm, string  the canyon's (Land.CANYON)   ]]
 local THINGS: { [number]: { any } } = {}
 local function clearOf(x: number, z: number, room: number): boolean
 	return Land.solid(x, z) and Land.inside(x, z) > room and Land.offTrail(x, z) > room and Land.offLake(x, z) > room + 20 and sqrt((x - Land.CAMP.x) ^ 2 + (z - Land.CAMP.z) ^ 2) > Land.CAMP.r + room
@@ -466,6 +535,112 @@ do
 	-- a place on its road, `d` studs from where the ribs begin; and which way it runs there
 	Land.boneRoad = along
 end
+
+--[[ THE CANYON'S OWN: what hangs in it and what lights it. Things with a `y` hang there, whatever the ground does.
+	ledge   a piece of rock with a flat top: its size (long, wide), `pitch` how it leans along its own Z
+	post    a small lantern on a bent pole (blue: where it is leapt)     arm    a great lantern on a horn of stone
+	string  small lanterns on a rope from rim to rim ]]
+Land.CANYON = { things = {}, lamps = {}, way = {} } :: any
+do
+	local N = Land.CANYON
+	local function lay(t: any): any
+		table.insert(N.things, t)
+		return t
+	end
+	-- the way down: from the crack's west end, stone after stone along its middle
+	local x = -1240
+	while Land.solid(x, (Land.crackAt(x))) do
+		x += 4
+	end
+	local y = Land.y(x, (Land.crackAt(x)))
+	local LONG, DROP = 44, 11
+	x -= 10
+	N.top = { x = x - 20, z = (Land.crackAt(x)) }
+	N.floor = y - 88
+	for side = -1, 1, 2 do
+		lay({ k = "post", x = N.top.x - 8, z = N.top.z + side * 17, turn = if side > 0 then 0 else math.pi, s = 1.5 })
+	end
+	local down = y - 1
+	while down > N.floor + 1 do
+		local d = min(DROP, down - N.floor)
+		local za, zb = Land.crackAt(x), Land.crackAt(x + LONG - 4)
+		local turn = math.atan2(LONG - 4, zb - za)
+		local t = lay({ k = "ledge", x = x + LONG / 2 - 2, z = (za + zb) / 2, y = down - d / 2, turn = turn, long = LONG + 5, wide = 21, pitch = math.atan2(d, LONG - 4), s = 1 })
+		table.insert(N.way, t)
+		x += LONG - 4
+		down -= d
+	end
+	-- the shelf at its foot, and three small stones on to the one with the chest
+	N.shelf = { x = x + 58, z = (Land.crackAt(x + 58)), y = N.floor, long = 124, wide = 74 }
+	lay({ k = "ledge", x = N.shelf.x, z = N.shelf.z, y = N.floor, turn = math.pi / 2, long = 124, wide = 74, pitch = 0, s = 1, big = true, shelf = true })
+	N.lift = { x = N.shelf.x + 36, z = N.shelf.z + 20 } -- (the wind that takes you up again)
+	x = N.shelf.x + 62
+	for k = 1, 3 do
+		local cx = x + 9 + 10
+		lay({ k = "ledge", x = cx, z = (Land.crackAt(cx)) + (k % 2 * 2 - 1) * 9, y = N.floor + k * 2.5, turn = math.pi / 2 + k * 0.4, long = 20, wide = 18, pitch = 0, s = 1 })
+		x = cx + 10
+	end
+	N.deep = { x = x + 9 + 19, z = (Land.crackAt(x + 28)), y = N.floor + 10 }
+	lay({ k = "ledge", x = N.deep.x, z = N.deep.z, y = N.deep.y, turn = 1.2, long = 40, wide = 34, pitch = 0, s = 1 })
+	-- (rock in the middle of the narrow places)
+	for _, q in Land.LEAPS do
+		if q.stone then
+			lay({ k = "ledge", x = q.x, z = q.z, y = Land.y(q.x, q.z) - 1.5, turn = 0, long = 40, wide = 36, pitch = 0, s = 1 })
+		end
+		for side = -1, 1, 2 do
+			for at = -1, 1, 2 do
+				local z = q.z + at * 58
+				lay({ k = "post", x = q.x + side * 25, z = z, turn = if side > 0 then math.pi / 2 else -math.pi / 2, s = 1.25, blue = true })
+			end
+		end
+	end
+	-- the first ground north (-1) or south (1) of its middle, `room` studs in from the rim
+	local function bank(x0: number, way: number, room: number): number
+		local z, w = Land.crackAt(x0)
+		z += way * w * 0.5
+		while not Land.solid(x0, z) or not Land.solid(x0 - 10, z) or not Land.solid(x0 + 10, z) do
+			z += way * 3
+		end
+		return z + way * room
+	end
+	Land.bank = bank
+	-- the four great lanterns
+	for k, q in { { -520, -1 }, { -90, 1 }, { 395, -1 }, { 850, -1 } } do
+		local z = bank(q[1], q[2], 9)
+		local lamp = lay({ k = "arm", x = q[1], z = z, turn = if q[2] < 0 then math.pi else 0, s = 1, n = k, big = true })
+		N.lamps[k] = { x = q[1], z = z, y = Land.y(q[1], z), side = q[2], ox = q[1], oz = z - q[2] * 27, oy = Land.y(q[1], z) + 15, turn = lamp.turn }
+	end
+	local function free(x0: number, room: number): boolean
+		for _, q in Land.LEAPS do
+			if abs(x0 - q.x) < 40 + room then
+				return false
+			end
+		end
+		for _, q in N.lamps do
+			if abs(x0 - q.x) < 24 + room then
+				return false
+			end
+		end
+		return true
+	end
+	-- small ones along both rims, and ropes of them across
+	for i = 0, 17 do
+		local x0 = -1010 + i * 108 + (hash(i, 4) - 0.5) * 30
+		for way = -1, 1, 2 do
+			local xx = x0 + way * 22
+			if free(xx, 0) then
+				lay({ k = "post", x = xx, z = bank(xx, way, 5 + hash(i, way, 2) * 5), turn = (if way < 0 then math.pi else 0) + (hash(i, way) - 0.5), s = 0.9 + hash(i, way, 6) * 0.35 })
+			end
+		end
+		if free(x0, 8) then
+			local a, c = bank(x0, -1, 0), bank(x0, 1, 0)
+			if c - a < 190 then
+				lay({ k = "string", x = x0, z = (a + c) / 2, y = Land.y(x0, (a + c) / 2) - 2, turn = 0, s = (c - a + 6) / 120 })
+			end
+		end
+	end
+end
+
 function Land.things(ti: number, tj: number): { any }
 	local key = ti * 100 + tj
 	if THINGS[key] then
@@ -512,9 +687,11 @@ function Land.things(ti: number, tj: number): { any }
 			end
 		end
 	end
-	for _, q in Land.BONES do
-		if q.x >= x0 and q.x < x1 and q.z >= z0 and q.z < z1 then
-			table.insert(out, q)
+	for _, all in { Land.BONES, Land.CANYON.things } do
+		for _, q in all do
+			if q.x >= x0 and q.x < x1 and q.z >= z0 and q.z < z1 then
+				table.insert(out, q)
+			end
 		end
 	end
 	THINGS[key] = out

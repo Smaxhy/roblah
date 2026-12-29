@@ -117,6 +117,27 @@ function THINGS.skull(B, t, y)
 		put(V(s * 86, 142, 70), V(14, 14, 74), false, A(0, s * 0.5, 0))
 	end
 end
+-- (the canyon's: a rock's flat top is as wide as it looks and stands exactly where it is drawn)
+function THINGS.ledge(B, t, y)
+	local cf = A(0, t.turn, 0) * A(t.pitch, 0, 0)
+	B.put("SteppeWild", V(t.x, y, t.z) - cf.UpVector * 3, V(t.wide - 1, 6, t.long - 1), Land.C.rock, M.Slate, true, cf, { loose = true })
+end
+function THINGS.post(B, t, y)
+	local cf = A(0, t.turn, 0)
+	B.put("SteppeWild", V(t.x, y + 5 * t.s, t.z), V(1.2, 12, 1.2) * t.s, C(78, 82, 106), M.Slate, true, cf, { loose = true })
+	B.put("SteppeWild", V(t.x, y + 8.1 * t.s, t.z) + cf:VectorToWorldSpace(V(0, 0, -2.9)) * t.s, V(1.7, 2, 1.7) * t.s, if t.blue then C(96, 176, 255) else C(255, 196, 112), M.Neon, false, cf, { loose = true })
+end
+function THINGS.arm(B, t, y)
+	local cf = A(0, t.turn, 0)
+	local at = V(t.x, y, t.z)
+	B.put("SteppeWild", at + V(0, 9, 0) + cf:VectorToWorldSpace(V(0, 0, 2.6)), V(7, 28, 7), C(112, 114, 138), M.Slate, true, cf, { loose = true })
+	B.put("SteppeWild", at + V(0, 29, 0) + cf:VectorToWorldSpace(V(0, 0, -13)), V(4, 4, 32), C(112, 114, 138), M.Slate, false, cf * A(0.12, 0, 0), { loose = true })
+end
+function THINGS.string(B, t, y)
+	for i = 1, 3 do
+		B.put("SteppeWild", V(t.x, y - 13 * t.s, t.z + (i - 2) * 30 * t.s), V(1.6, 1.8, 1.6), C(255, 196, 112), M.Neon, false, nil, { loose = true })
+	end
+end
 Tiles.THINGS = THINGS
 
 -- one tile, whole. -> its model
@@ -199,7 +220,7 @@ function Tiles.build(root: Instance, ti: number, tj: number, pace: (() -> ())?):
 	end
 	B.group("Wild")
 	for _, t in Land.things(ti, tj) do
-		THINGS[t.k](B, t, (Land.y(t.x, t.z)))
+		THINGS[t.k](B, t, t.y or (Land.y(t.x, t.z)))
 	end
 	model:SetAttribute("Parts", B.count)
 	model.Parent = root

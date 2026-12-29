@@ -24,8 +24,8 @@ sys.path.insert(0, HERE)
 SALT, SALT2, NIGHT, NIGHT2, LIGHT = (226, 234, 244), (178, 194, 216), (30, 40, 68), (52, 68, 108), (110, 190, 255)
 # id: size, gait, how many shapes stand in for it
 KINDS = {"hollow_rider": (1.9, "centaur", "boss")}
-NEAR = {"boss": 72}
-FIRST = {"boss": 44}
+NEAR = {"boss": 51}
+FIRST = {"boss": 38}
 
 
 def row(i):

@@ -6,7 +6,7 @@
 
 		Look.ground(ti, tj)   one tile's ground, the same faces the server's blocks have, smooth to the eye
 		Look.rim(ti, tj)      the broken edge under it: earth, layers of rock, hanging points
-		Look.rock(kind, n) Look.marker() Look.ribbon() Look.tree(n) Look.leaves(n) Look.rib() Look.vertebra() Look.carved(name) Look.cloud(n) Look.isle(n)
+		Look.rock(kind, n) Look.marker() Look.ribbon() Look.tree(n) Look.leaves(n) Look.rib() Look.vertebra() Look.carved(name) Look.post() Look.arm() Look.string() Look.ledge(long, wide, n) Look.lights(n) Look.cloud(n) Look.isle(n)
 		Look.tuft(kind)       "short", "deep", "far": blades standing in a square; gray, colored by the part they are on
 ]]
 local Land = require(script.Parent:WaitForChild("SteppeLand")) :: any
@@ -213,6 +213,7 @@ function Look.rim(ti: number, tj: number, rest: (() -> ())?): any
 	end
 	local DIRT, R1, R2, DEEP = Color3.fromRGB(118, 88, 66), C.rock, Color3.fromRGB(134, 122, 118), C.deepRock
 	local TONE = { nil, C.field:Lerp(DIRT, 0.45), DIRT, R2, R1, Color3.fromRGB(150, 132, 120), R1:Lerp(DEEP, 0.55), DEEP:Lerp(C.glow, 0.22) } :: { any }
+	local CLIFF = { nil, nil, nil, Color3.fromRGB(116, 116, 140), Color3.fromRGB(84, 88, 118), Color3.fromRGB(122, 116, 142), Color3.fromRGB(62, 68, 104), Color3.fromRGB(74, 70, 98) } :: { any } -- art: the canyon's cliffs, their foot warm from the lights
 	local made: { [number]: { number } } = {}
 	local function column(x: number, z: number, mid: boolean?, ox: number?, oz: number?): { number }
 		local k = key(x, z)
@@ -225,13 +226,17 @@ function Look.rim(ti: number, tj: number, rest: (() -> ())?): any
 		local y = Land.y(x, z)
 		local col = {}
 		local long = 0.72 + hash(x, z, 3) ^ 2 * 1.5
+		local canyon = Land.offCrack(x, z) < 30 -- (the canyon's walls go down a long way)
+		if canyon then
+			long = 1.75 + hash(x, z, 3) * 0.9
+		end
 		for r, row in ROWS do
 			local a = (hash(x, z, r) - 0.5) * 2
 			local b = (hash(z, x, r + 9) - 0.5) * 2
 			local go = row[1] + a * row[3]
 			local down = row[2] * (if r > 4 then long else 1) + (if r > 2 then b * row[3] else 0)
 			local side = if r > 2 then b * row[3] * 0.8 else 0
-			local c = if r == 1 then Land.tint(x, z) else TONE[r]:Lerp(BLACK, 0.12 * hash(x, z, r + 20))
+			local c = if r == 1 then Land.tint(x, z) else (if canyon and r > 3 then CLIFF[r] else TONE[r]):Lerp(BLACK, 0.12 * hash(x, z, r + 20))
 			col[r] = add(m, V(x + nx * go - nz * side, y + down, z + nz * go + nx * side), c)
 		end
 		made[k] = col
@@ -505,6 +510,213 @@ function Look.carved(name: string, rest: (() -> ())?): any
 end
 function Look.skull(rest: (() -> ())?): any
 	return Look.carved("skull", rest)
+end
+
+-- ── LANTERN CANYON ────────────────────────────────────────────────────────────
+local IRON, PAPER = Color3.fromRGB(46, 50, 66), Color3.fromRGB(255, 255, 255) -- art: the lanterns' iron; their light takes the part's own color
+-- a ring of six corners
+local function six(m: any, at: Vector3, r: number, c: Color3, up: number, turn: number?): { number }
+	local out = {}
+	for k = 0, 5 do
+		local a = k / 6 * pi * 2 + (turn or 0)
+		local d = V(cos(a), 0, sin(a))
+		out[k + 1] = add(m, at + d * r, c, (d + V(0, up, 0)).Unit)
+	end
+	return out
+end
+local function skin(m: any, a: { number }, b: { number })
+	for k = 1, 6 do
+		local j = k % 6 + 1
+		quad(m, a[k], a[j], b[j], b[k])
+	end
+end
+-- a lantern: roof, foot, six bars and a ring to hang it by. `at`: its middle; s: 1 is 2 studs across
+local function lantern(m: any, at: Vector3, s: number)
+	local from = #m.tri + 1
+	local function row(y: number, r: number, up: number): { number }
+		return six(m, at + V(0, y, 0) * s, r * s, IRON, up)
+	end
+	local a, b0, c, d = row(1.95, 0.22, 1), row(1.5, 0.62, 1), row(1.12, 1.32, 0.6), row(0.95, 1.1, -1)
+	skin(m, a, b0)
+	skin(m, b0, c)
+	skin(m, c, d)
+	local e, f, g = row(-1.0, 0.84, 0.4), row(-1.24, 0.9, -0.2), row(-1.6, 0.2, -1)
+	skin(m, e, f)
+	skin(m, f, g)
+	outward(m, from, at)
+	for k = 0, 5 do
+		local t = k / 6 * pi * 2
+		local o = V(cos(t), 0, sin(t))
+		tube(m, { { at + (V(0, 1.0, 0) + o * 1.08) * s, 0.085 * s, IRON }, { at + (V(0, -1.05, 0) + o * 0.8) * s, 0.085 * s, IRON } }, 4)
+	end
+	tube(m, { { at + V(0, 1.9, 0) * s, 0.1 * s, IRON }, { at + V(0, 2.7, 0) * s, 0.1 * s, IRON } }, 4)
+end
+-- what burns in it
+local function fire(m: any, at: Vector3, s: number)
+	local from = #m.tri + 1
+	local rows = { { 0.98, 0.5 }, { 0.8, 0.96 }, { -0.8, 0.74 }, { -1.0, 0.4 } }
+	local last = nil
+	for i, q in rows do
+		local r = six(m, at + V(0, q[1], 0) * s, q[2] * s, PAPER:Lerp(Color3.fromRGB(255, 214, 150), if i == 1 or i == 4 then 0.4 else 0), 0.2)
+		if last then
+			skin(m, last, r)
+		else
+			local top = add(m, at + V(0, q[1], 0) * s, PAPER, V(0, 1, 0))
+			for k = 1, 6 do
+				face(m, top, r[k], r[k % 6 + 1])
+			end
+		end
+		last = r
+	end
+	local foot = add(m, at + V(0, -1.0, 0) * s, PAPER, V(0, -1, 0))
+	for k = 1, 6 do
+		face(m, foot, (last :: any)[k], (last :: any)[k % 6 + 1])
+	end
+	outward(m, from, at)
+end
+Look.POST = V(0, 8.1, -2.9) -- (where its lantern hangs)
+function Look.post(): any
+	local m = new(true)
+	local S1, S2, W = Color3.fromRGB(120, 122, 142), Color3.fromRGB(78, 82, 106), Color3.fromRGB(72, 58, 56)
+	tube(m, { { V(0, -2, 0), 1.7, S2 }, { V(0, 0.9, 0), 1.45, S1 }, { V(0, 1.5, 0), 0.8, S1 } }, 6)
+	tube(m, { { V(0, 1, 0), 0.36, W }, { V(0.1, 5, 0.25), 0.3, W }, { V(0, 9, 0), 0.27, W }, { V(0, 11.2, -0.9), 0.24, W }, { V(0, 11.9, -2.1), 0.19, W }, { V(0, 11.5, -3.1), 0.12, W } }, 5)
+	tube(m, { { V(0, 11.7, -2.9), 0.06, IRON }, { V(0, 10.4, -2.9), 0.06, IRON } }, 4)
+	lantern(m, Look.POST, 0.95)
+	return m
+end
+function Look.postlight(): any
+	local m = new(true)
+	fire(m, Look.POST, 0.95)
+	return m
+end
+-- the horn of stone a great lantern hangs on
+Look.ARM = V(0, 15, -27)
+function Look.arm(): any
+	local m = new(true)
+	local S1, S2, SIGN = Color3.fromRGB(128, 128, 150), Color3.fromRGB(70, 74, 102), Color3.fromRGB(110, 180, 255)
+	local pts = {}
+	local way = { { V(0, -5, 4), 5.2 }, { V(0, 3, 3.2), 4.2 }, { V(0, 12, 2.6), 3.3 }, { V(0, 21, 0.4), 2.8 }, { V(0, 28.5, -5.5), 2.3 }, { V(0, 32.4, -14), 1.8 }, { V(0, 32.6, -22), 1.3 }, { V(0, 30.4, -28), 0.8 }, { V(0, 27.6, -31), 0.25 } }
+	for i, q in way do
+		pts[i] = { q[1], q[2], if i == 4 then SIGN:Lerp(S1, 0.35) else S2:Lerp(S1, i / 9 * 0.8 + 0.2 * hash(i, 3)) }
+	end
+	tube(m, pts, 7)
+	for k = 0, 4 do
+		local a = k / 5 * pi * 2
+		ball(m, V(cos(a) * 5.4, -0.4, 3.4 + sin(a) * 5), 6, 4, function(d)
+			return d * (2 + 1.3 * hash(k, floor(d.X * 3), floor(d.Z * 3))), S2:Lerp(S1, 0.4 * hash(k, 7))
+		end)
+	end
+	-- (its chain)
+	for k = 0, 3 do
+		local y = 31 - k * 1.5
+		tube(m, { { V(if k % 2 == 0 then 0.3 else 0, y, -27 - (if k % 2 == 0 then 0 else 0.3)), 0.26, IRON }, { V(if k % 2 == 0 then -0.3 else 0, y - 1.6, -27 + (if k % 2 == 0 then 0 else 0.3)), 0.26, IRON } }, 5)
+	end
+	lantern(m, Look.ARM, 4.4)
+	return m
+end
+-- a rope of small ones from rim to rim: 120 long along Z, it hangs through
+local function sag(z: number): number
+	return -11 * (1 - (z / 60) ^ 2)
+end
+function Look.string(): any
+	local m = new(true)
+	local pts = {}
+	for i = 0, 14 do
+		local z = -60 + i / 14 * 120
+		pts[i + 1] = { V(sin(i * 1.3) * 0.4, sag(z), z), 0.16, IRON }
+	end
+	tube(m, pts, 4)
+	for i = 1, 9 do
+		local z = -60 + i * 12
+		lantern(m, V(0, sag(z) - 2.9 - hash(i, 2) * 1.6, z), 0.85)
+		tube(m, { { V(0, sag(z), z), 0.06, IRON }, { V(0, sag(z) - 2.2, z), 0.06, IRON } }, 3)
+	end
+	return m
+end
+function Look.stringlight(): any
+	local m = new(true)
+	for i = 1, 9 do
+		local z = -60 + i * 12
+		fire(m, V(0, sag(z) - 2.9 - hash(i, 2) * 1.6, z), 0.85)
+	end
+	return m
+end
+-- a piece of rock with a flat top, `long` along Z and `wide` along X; its top is at 0
+function Look.ledge(long: number, wide: number, n: number): any
+	local m = new()
+	local SEG = if long > 100 then 22 elseif long > 38 then 14 else 10
+	local TOP, SIDE, DEEP = C.field:Lerp(C.rock, 0.45), C.rock, C.deepRock
+	local thick = 5 + math.min(long, wide) * 0.42
+	local ROW = { { 0.97, 0, 0 }, { 1.05, -1.2, 0.03 }, { 1.0, -4, 0.06 }, { 0.82, -0.36, 0.1 }, { 0.5, -0.72, 0.16 }, { 0.16, -1, 0.1 } }
+	local rows = {}
+	for r, q in ROW do
+		rows[r] = {}
+		for k = 0, SEG - 1 do
+			local a = k / SEG * pi * 2
+			-- (a square with its corners off: what you stand on is as wide as it looks)
+			local cx, cz = cos(a), sin(a)
+			local e = 1 / (abs(cx) ^ 3.2 + abs(cz) ^ 3.2) ^ (1 / 3.2)
+			local out = q[1] * e * (1 + (hash(k, n, 3) - 0.5) * 0.09 + (hash(k, r, n) - 0.5) * q[3] * 2)
+			local y = if r <= 3 then q[2] + (if r == 3 then (hash(k, n, 9) - 0.5) * 2 else 0) else q[2] * thick * (0.8 + 0.5 * hash(floor(k / 2), n, r))
+			local c = if r == 1 then TOP:Lerp(C.crest, 0.25 * hash(k, n)) elseif r == 2 then TOP:Lerp(SIDE, 0.5) else SIDE:Lerp(DEEP, (r - 3) / 3):Lerp(BLACK, 0.12 * hash(k, r, n + 4))
+			rows[r][k] = add(m, V(cx * out * wide / 2, y, cz * out * long / 2), c)
+		end
+	end
+	local mid = add(m, V(0, 0, 0), TOP:Lerp(C.crest, 0.15))
+	local foot = add(m, V(0, -thick * 1.12, 0), DEEP)
+	for k = 0, SEG - 1 do
+		local j = (k + 1) % SEG
+		face(m, mid, rows[1][j], rows[1][k])
+		for r = 1, #ROW - 1 do
+			quad(m, rows[r][k], rows[r][j], rows[r + 1][j], rows[r + 1][k])
+		end
+		face(m, foot, rows[#ROW][k], rows[#ROW][j])
+	end
+	return m
+end
+-- the lights far down under it: hundreds of small ones, `n` which third of them. Round the crack's own middle
+function Look.lights(n: number): any
+	local m = new(true)
+	local count = 0
+	for i = 1, 900 do
+		if i % 3 ~= n % 3 then
+			continue
+		end
+		local x = -1150 + hash(i, 1) * 2150
+		local z, w = Land.crackAt(x)
+		local deep = hash(i, 2) ^ 0.7
+		local down = 105 + deep * 420
+		local side = (hash(i, 3) - 0.5) * 2 * (max(w, 20) * 0.8 + deep * 210)
+		local s = (0.55 + hash(i, 4) ^ 2 * 1.5) * (1 + deep * 0.8)
+		local at = V(x, -down, z + side)
+		local c = if hash(i, 5) < 0.62 then Color3.fromRGB(255, 206, 128) elseif hash(i, 5) < 0.86 then Color3.fromRGB(150, 206, 255) else Color3.fromRGB(255, 160, 110)
+		local top, foot = add(m, at + V(0, s * 1.5, 0), WHITE:Lerp(c, 0.5), V(0, 1, 0)), add(m, at - V(0, s * 1.2, 0), c, V(0, -1, 0))
+		local ring = {}
+		for k = 0, 3 do
+			local a = k / 4 * pi * 2 + i
+			ring[k + 1] = add(m, at + V(cos(a), 0, sin(a)) * s * 0.8, c, V(cos(a), 0, sin(a)))
+		end
+		local from = #m.tri + 1
+		for k = 1, 4 do
+			face(m, top, ring[k], ring[k % 4 + 1])
+			face(m, foot, ring[k % 4 + 1], ring[k])
+		end
+		outward(m, from, at)
+		count += 1
+	end
+	return m
+end
+-- the ones that have come up out of it: small paper lanterns in the air over the crack, `n` which half of them
+function Look.risen(n: number): any
+	local m = new(true)
+	for i = n, 260, 2 do
+		local x = -1090 + (i + hash(i, 21)) / 261 * 2070
+		local z, w = Land.crackAt(x)
+		local up = -26 + hash(i, 22) ^ 1.4 * 150
+		local at = V(x, max(-20, (Land.y(x, z))) + up, z + (hash(i, 23) - 0.5) * 2 * (max(w, 24) + max(0, up) * 0.35))
+		fire(m, at, 0.95 + hash(i, 24) * 1.25)
+	end
+	return m
 end
 
 -- ── the sky under the land ────────────────────────────────────────────────────

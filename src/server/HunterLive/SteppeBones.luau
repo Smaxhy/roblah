@@ -19,115 +19,16 @@ local Bones = {}
 function Bones.install(X: any): any
 	local Land, Kit, E, L, S = X.land, X.Kit, X.E, X.L, X.S
 	local D = X.rules.BONES
-	local Npcs = S.HunterLive.npcs
 	local rng = Random.new()
-	local B: any = { gangs = {}, perches = {}, blown = {} }
+	local B: any = { perches = {}, blown = {} }
 
-	local function near(x: number, z: number, reach: number): (any, any)
-		local best, bd = nil, reach
-		for p, root in X.here do
-			if root.Parent then
-				local ax, az = Land.of(root.Position)
-				local d = math.sqrt((ax - x) ^ 2 + (az - z) ^ 2)
-				local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
-				if d < bd and h and h.Health > 0 then
-					best, bd = p, d
-				end
-			end
-		end
-		return best, if best then X.here[best] else nil
-	end
+	local G = (require(script.Parent:WaitForChild("SteppeGangs")) :: any).new(X)
+	B.gangs = G.list
+	local near, winners = G.near, G.winners
 	local function tellNear(x: number, z: number, reach: number, d: any)
 		for _, p in X.near(Land.at(x, z, 0), reach) do
 			X.tell(p, { bones = d })
 		end
-	end
-	local function spare(_: any, p: any, hum: any): boolean
-		return X.fell(p, hum)
-	end
-
-	-- ── a gang: some of them, and what happens when the last one falls ──
-	local function gang(list: { any }, done: (any, number, number) -> ()): any
-		local g: any = { list = {}, by = {}, done = done, at = { 0, 0 }, since = os.clock() }
-		B.incident = B.incident or E.ownIncident()
-		for _, q in list do
-			local ok, m = pcall(Npcs.spawnMonster, q.rank, Land.at(q.x, q.z, q.up or 3), B.incident, q.kind, true)
-			if ok and m then
-				m.steppe = g
-				m.onLethal = spare
-				m.home = Land.at(q.x, q.z, 0)
-				m.def.speed = math.max(m.def.speed or 16, 30)
-				m.baseSpeed, m.hum.WalkSpeed = m.def.speed, m.def.speed
-				m.def.aggro = math.max(m.def.aggro or 90, 170)
-				g.at = { q.x, q.z }
-				table.insert(g.list, m)
-			end
-		end
-		if #g.list > 0 then
-			table.insert(B.gangs, g)
-		end
-		return g
-	end
-	local function clear(g: any)
-		for _, m in g.list do
-			pcall(Npcs.removeMonster, m)
-		end
-		g.list = {}
-	end
-	local function stepGangs(now: number)
-		for k = #B.gangs, 1, -1 do
-			local g = B.gangs[k]
-			for i = #g.list, 1, -1 do
-				local m = g.list[i]
-				local r = m.model and m.model.PrimaryPart
-				if m.removed or m.hum.Health <= 0 or not r or not r.Parent then
-					table.remove(g.list, i)
-					if r and r.Parent and not m.removed then
-						local at = r.Position
-						local x, z = Land.of(at)
-						g.at = { x, z }
-						L.fx("kill", { at = { at.X, at.Y, at.Z }, rank = m.rank, kind = m.kind })
-						if rng:NextNumber() < 0.2 then
-							pcall(L.dropCrystal, at, m.rank, Land.ORIGIN.Y + (Land.y(x, z)))
-						end
-						task.delay(0.6, function()
-							pcall(Npcs.removeMonster, m)
-						end)
-					end
-				else
-					local x, z, y = Land.of(r.Position)
-					if y < Land.FALL + 60 then
-						m.hum.Health = 0
-					else
-						g.at = { x, z }
-					end
-				end
-			end
-			if #g.list == 0 then
-				table.remove(B.gangs, k)
-				g.done(g, g.at[1], g.at[2])
-			elseif near(g.at[1], g.at[2], 260) then
-				g.since = now
-			elseif now - g.since > 12 then
-				-- (nobody is left for them: they fly back up)
-				clear(g)
-				table.remove(B.gangs, k)
-			end
-		end
-	end
-	-- who had a hand in it and is still about
-	local function winners(g: any, x: number, z: number): { any }
-		local out = {}
-		for p in g.by do
-			local r = X.here[p]
-			if p.Parent and r and r.Parent then
-				local ax, az = Land.of(r.Position)
-				if math.sqrt((ax - x) ^ 2 + (az - z) ^ 2) < 420 then
-					table.insert(out, p)
-				end
-			end
-		end
-		return out
 	end
 
 	-- ── the birds on the ribs ──
@@ -153,7 +54,7 @@ function Bones.install(X: any): any
 				local a = i / C.n * 6.28 + rng:NextNumber()
 				list[i] = { kind = C.kind, rank = C.rank, x = q.x + math.cos(a) * 22, z = q.z + math.sin(a) * 22, up = C.up }
 			end
-			gang(list, function(g, x, z)
+			G.make(list, function(g, x, z)
 				for _, p in winners(g, x, z) do
 					local worth = X.worth(p, "birds" .. k)
 					X.pay(p, { money = C.pay * worth, xp = C.xp * worth, title = "THE RIBS ARE EMPTY", text = "No bird sits up there now", key = "birds" })
@@ -181,21 +82,10 @@ function Bones.install(X: any): any
 			for i = 1, N.with do
 				table.insert(list, { kind = D.birds.kind, rank = D.birds.rank, x = at.x + (i * 2 - 3) * 26, z = at.z + 30, up = 30 })
 			end
-			q.gang = gang(list, function(g, x, z)
+			q.gang = G.make(list, function(g, x, z)
 				q.gang, q.calm = nil, os.clock() + N.calm
 				for _, p in winners(g, x, z) do
-					local session, life = X.sessionOf(p)
-					if not session or not life then
-						continue
-					end
-					local own, worth = X.rank(p), X.worth(p, "nest")
-					local cash = math.max(1, math.floor(Kit.data().MISSION_PAY[own] * N.pay * worth + 0.5))
-					local had = S.opened and S.opened.have(life)
-					E.give(p, session, { xp = math.floor(X.rules.XP[own] * N.xp * worth + 0.5), money = 0, shards = 0, why = "event", stats = {} })
-					Kit.grant(L, p, {
-						money = cash, loot = { rank = own, chance = N.chance * worth, minStars = N.stars },
-						log = "You ended the nest in the giant's skull on the Hollow Steppe.",
-					}, "What she carried home: " .. Kit.cash(S, cash), nil, { title = "THE NEST", what = "hoard", rank = own }, had)
+					X.prize(p, "nest", N, "You ended the nest in the giant's skull on the Hollow Steppe.", "What she carried home", "THE NEST")
 					if X.play then
 						X.play.count(p, "bones")
 					end
@@ -203,6 +93,10 @@ function Bones.install(X: any): any
 			end)
 			if #q.gang.list == 0 then
 				q.gang = nil
+			else
+				q.gang.gone = function()
+					q.gang = nil
+				end
 			end
 		end)
 		return true
@@ -260,9 +154,7 @@ function Bones.install(X: any): any
 
 	local lookAt = 0
 	function B.step(now: number, dt: number)
-		if #B.gangs > 0 then
-			stepGangs(now)
-		end
+		G.step(now)
 		stepBreath(now)
 		if now < lookAt then
 			return
@@ -282,10 +174,8 @@ function Bones.install(X: any): any
 		local _ = dt
 	end
 	function B.idle(_now: number)
-		for _, g in B.gangs do
-			clear(g)
-		end
-		B.gangs, B.wind, B.nextAt, B.blown = {}, nil, nil, {}
+		G.close()
+		B.wind, B.nextAt, B.blown = nil, nil, {}
 		B.nest.gang = nil
 	end
 	return B
