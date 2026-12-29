@@ -2,7 +2,7 @@
 	picture: where each joint is, in each of the poses asked for.
 		lune run tools/blender/carnival_poses.luau -- out.json [kinds,..|all] [poses,..|all]
 	poses: idle walk1 walk2 walk3 hurt dead hide; an attack's id with -w (drawn back), -s (struck), -r (half way down its line),
-	-a (in the air); blow-w blow-s; act2 act3 (The Last Guest's). Then: mk_carnival.py poses out.json out.png ]]
+	-a (in the air); blow-w blow-s; act2 act3 bow1..3 open1..3 (The Last Guest's). Then: mk_carnival.py poses out.json out.png ]]
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
@@ -79,8 +79,9 @@ local function posesOf(kind: string): { string }
 	if kind == "ratchet" then
 		table.insert(list, "hide")
 	elseif kind == "last_guest" then
-		table.insert(list, "act2")
-		table.insert(list, "act3")
+		for _, q in { "act2", "act3", "bow1", "bow2", "bow3", "open1", "open2", "open3" } do
+			table.insert(list, q)
+		end
 	end
 	return list
 end
@@ -138,6 +139,11 @@ local function shot(kind: string, pose: string): any
 	elseif pose == "hide" then
 		model:SetAttribute("Disguised", true)
 		run(1.5)
+	elseif string.sub(pose, 1, 3) == "bow" or string.sub(pose, 1, 4) == "open" then
+		model:SetAttribute("Act", tonumber(string.sub(pose, -1)))
+		run(2)
+		model:SetAttribute("GuestPose", string.sub(pose, 1, -2))
+		run(1.2)
 	else
 		model:SetAttribute("Act", tonumber(string.sub(pose, 4)))
 		run(2)

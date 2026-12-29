@@ -1,6 +1,8 @@
 --[[
 	THE NIGHT CARNIVAL'S THREE GREAT ONES, FOUGHT ON THE LIVE SERVER (tests/carnival_check has the rest of the pack):
-		lune run tests/carnival_boss_check [mids] [guest]
+		lune run tests/carnival_boss_check [dungeon] [mids] [guest]
+	  dungeon a Gate of the Night Carnival and one of its Last Show, from the first room to the last: its own look, only its own
+	          creatures in it, every room can be cleared, and at the end it is won
 	  mids    Tollbelly in a B-rank Gate and Votive in an A-rank one hold the middle room with the attacks they were
 	          drawn with and with nothing else, a new set of turns in their second half; each lands where it is shown
 	  guest   The Last Guest, from its first word to its last: it bows after three moves with nothing left on the
@@ -261,6 +263,71 @@ Rig.run("carnival_boss_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6
 			end
 			check(#missing == 0, "all nine of its attacks land in its fight", table.concat(missing, ", ") .. " | " .. list(Moves.landed))
 		end
+	end
+
+	if part("dungeon") then
+		print("== the whole of it")
+		D.forceGoal = "clear" -- (the goals have a test of their own: tests/gate_goals_check)
+		local Kin = h.require(h.sharedRoot.Hunter.CarnivalKin)
+		local own = {}
+		for _, row in Kin.ROWS do
+			own[row[1]] = true
+		end
+		for _, q in { { "tb_carnival_d", "carnival" }, { "tb_carnival_b", "carnival" }, { "tb_carnival_s", "carnival" }, { "last_guest", "lastshow" } } do
+			if D.of(kai.p) then
+				D.leave(kai.p)
+				t.wait(9)
+			end
+			local life = kai.life
+			life.pending, life.queue, life.battle = nil, {}, nil
+			life.difficulty = "normal"
+			t.walk(kai)
+			S.Engine.Battle.begin(t.sim, life, q[1], { title = q[1] })
+			S.HunterLive.enterDungeon(kai.p, kai.session)
+			local inst = D.of(kai.p)
+			check(inst ~= nil and inst.theme == q[2] and #inst.rooms >= 2, q[1] .. ": its Gate is of the carnival", inst and inst.theme)
+			if inst then
+				local kinds, strange, stuck, rooms = {}, {}, {}, {}
+				for i, room in inst.rooms do
+					table.insert(rooms, tostring(room.layout and room.layout.kind or room.kind))
+					for _ = 1, 900 do
+						-- (whoever sits at the end of the Last Show goes home its own way: "guest" below)
+						if room.state == "cleared" or inst.done or (inst.boss and inst.boss.guest) then
+							break
+						end
+						alive()
+						t.put(kai.p, room.layout.center + t.Vector3.new(0, 3, 0))
+						for _, set in { room.monsters or {}, room.side and room.side.monsters or {} } do
+							for _, m in set do
+								if not kinds[m.kind] then
+									kinds[m.kind] = true
+									if not own[m.kind] then
+										table.insert(strange, m.kind)
+									end
+								end
+								if D.hpOf(m) > 0 and (m.inertUntil or 0) < h.now() then
+									m.hum.Health = 0
+								end
+							end
+						end
+						t.wait(0.4)
+					end
+					if room.state ~= "cleared" and not inst.done and not (inst.boss and inst.boss.guest) then
+						table.insert(stuck, i .. " " .. tostring(room.state))
+						break
+					end
+				end
+				t.wait(1)
+				check(#strange == 0, "with its own creatures and nobody else's", table.concat(strange, ", "))
+				local seen = {}
+				for k in kinds do
+					table.insert(seen, k)
+				end
+				table.sort(seen)
+				check(#stuck == 0 and (inst.state == "won" or inst.boss ~= nil and inst.boss.guest ~= nil), "and it can be walked to its end: " .. table.concat(rooms, ", ") .. " (" .. table.concat(seen, ", ") .. ")", table.concat(stuck, ", ") .. " " .. tostring(inst.state))
+			end
+		end
+		D.forceGoal = nil
 	end
 
 	if part("mids") then

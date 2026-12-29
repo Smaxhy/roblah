@@ -1402,7 +1402,7 @@ local function animate(r: any, dt: number, t: number)
 	end
 	-- (and how a pack behaves: never over a scene, a throw, or a chest that lies in wait)
 	if not (stJoints or stBody or flung or r.disguised or r.packOff) and r.aloftK < 0.02 and packs() then
-		local ok, err = pcall(Packs.pose, r, t, pose, layer)
+		local ok, err = pcall(Packs.pose, r, t, pose, if r.show then Carnival.layer else layer)
 		if not ok then
 			r.packOff = true
 			warn("[MonsterAnim] no pack moves on " .. tostring(r.model:GetAttribute("Kind")) .. ": " .. tostring(err))
@@ -1416,7 +1416,8 @@ local function animate(r: any, dt: number, t: number)
 			if stStill > 0 then
 				own = own:Lerp(IDENT, stStill)
 			end
-			own = own * (stJoints[name] or IDENT)
+			local st = stJoints[name] or IDENT
+			own = own * (if name == "Jaw" and r.show then st:Inverse() else st) -- (the carnival's jaws open the other way)
 		end
 		jt.Transform = own
 	end

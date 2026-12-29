@@ -754,6 +754,11 @@ SHOW.last_guest = {
 		{ WingL = { 0, 0, -71 }, WingR = { 0, 0, 71 } },
 		{ WingL = { 0, 0, -117 }, WingR = { 0, 0, 117 }, MaskL = { 0, 154, 0 }, MaskR = { 0, -154, 0 }, Jaw = { -25 }, ArmL = { 0, 0, -36 } },
 	},
+	-- (bent over its own hand, the staff laid out to one side; and thrown back, its chest wide open)
+	poses = {
+		bow = { Torso = { -40, 0, 0, 0, -0.4, 0.8 }, LegL = { 44, 0, 0, 0, 0.3, 0 }, LegR = { 36, 0, 0, 0, 0.3, 0 }, Head = { -14 }, Ruff = { -4 }, ArmL = { 64, -58, 0 }, HandL = { 40 }, ArmR = { 18, 0, 46 }, HandR = { -10 }, Weapon = { 22, 0, -30 } },
+		open = { sq = 1.1, Torso = { 15 }, LegL = { 6 }, LegR = { -26 }, Head = { 20, 0, 6 }, Jaw = { -12 }, ArmL = { -22, 0, -58 }, HandL = { -14 }, ArmR = { -14, 0, 40 }, HandR = { 10 }, Weapon = { -14, 0, -26 } },
+	},
 	go = function(A: any, X: any)
 		local r, mv = A.r, X.moving
 		local p = stride(A, X, 22, 8.2)
@@ -898,12 +903,38 @@ function Anim.pose(r: any, show: any, X: any): { [string]: CFrame }
 	-- (which act it is in: from one of the pack's poses to the next)
 	if show.phases then
 		local want = r.model:GetAttribute("Act") or 1
+		-- (a filmed scene holds it back, and lets it go at its own moment: client/CarnivalScenes. Never for long)
+		local held = r.model:GetAttribute("ActHeld")
+		if held ~= r.heldAct then
+			r.heldAct, r.heldT = held, t
+		end
+		local filmed = type(held) == "number" and show.phases[held] ~= nil and t - r.heldT < 4
+		if filmed then
+			want = held
+		elseif r.deathT then
+			want = 1 -- (its fans fold and its face shuts as it goes down)
+		end
 		if want ~= r.actNow then
 			r.actWas, r.actNow, r.actT = r.actNow or want, want, t
+			r.actFor = if filmed then 0.5 else 1.6
 		end
-		local k = smooth((t - (r.actT or -9)) / 1.6)
+		local k = smooth((t - (r.actT or -9)) / (r.actFor or 1.6))
 		key(A, show, show.phases[r.actWas], 1 - k)
 		key(A, show, show.phases[want], k)
+	end
+	-- (and how it holds itself for a while: its bow, its open chest. server/HunterLive/CarnivalGuest)
+	if show.poses then
+		local want = r.model:GetAttribute("GuestPose") or ""
+		if want ~= r.poseNow then
+			r.poseWas, r.poseNow, r.poseT = r.poseNow or "", want, t
+		end
+		local k = smooth((t - (r.poseT or -9)) / 0.75)
+		key(A, show, show.poses[r.poseWas], 1 - k)
+		key(A, show, show.poses[want], k)
+		if want == "open" and k > 0.5 then
+			A("Torso", 1.6 * wave(X, 2.6), 0, 0)
+			A("Head", 2.4 * wave(X, 2.6, -0.5), 0, 3 * wave(X, 1.3))
+		end
 	end
 	if on then
 		local act, w, k = on.act, on.w, on.k
@@ -1000,6 +1031,11 @@ function Anim.pose(r: any, show: any, X: any): { [string]: CFrame }
 	end
 	r.sunk = (show.hide ~= nil and (r.hideK or 0) > 0.01) or (r.deathT ~= nil and show.lies == true)
 	return A.P
+end
+
+-- somebody else's pose over it (client/PackMoves): the same joints, but a jaw here opens the other way
+function Anim.layer(pose: { [string]: CFrame }, name: string, cf: CFrame)
+	pose[name] = (pose[name] or ID) * (if name == "Jaw" then cf:Inverse() else cf)
 end
 
 -- how the whole of it goes down: most sit, fold or kneel where they stand. These go over (turn x, turn z, and the

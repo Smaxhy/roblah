@@ -15,7 +15,7 @@
 
 	The same for everybody: its numbers are its Gate's (tests/scale_fixed_check). Its attacks are Hunter/CarnivalAttacks,
 	landed by server/HunterLive/CarnivalMoves. What the clients see it by: the model's `Act` (1 to 3) and `GuestPose`
-	("bow", "open": client/CarnivalAnim), the fx cv_bow, cv_dark, cv_clap, cv_still and cv_core (client/CarnivalFx).
+	("bow", "open": client/CarnivalAnim), the fx cv_bow, cv_dark, cv_clap and cv_still (client/CarnivalFx).
 
 		local W = Guest.install(X)       X: server/HunterLive/ClassTrial's helpers, as Measure's
 		W.boss(inst, room, boss)   W.step(inst, room, boss, now)   W.line(inst, boss)   W.free(inst, boss)
@@ -436,7 +436,6 @@ function Guest.install(X: any): any
 			clear(g)
 			g.state = "wait"
 			set(g.m, "GuestPose", nil)
-			set(g.m, "Act", 1) -- (its fans fold and its face shuts as it goes down: client/CarnivalScenes)
 			for n = 1, 3 do
 				light(inst, g, n, false)
 			end

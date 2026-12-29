@@ -2457,3 +2457,37 @@ The plan of all five acts: docs/ENDGAME_ARCS.md. In the game: **act 1, "The Numb
   pack can be taller than its stand-in, so set both; `tests/measure_act4_check` compares them.
 - **A new body** (`mk_fam_measure.py`) changes the numbering of the whole generated monster pack. Two people who each add
   one: keep both in the python file by hand, take one side's generated files whole, then run the packer again.
+
+## 33. The Night Carnival (an art pack made into the game, 29 December)
+
+Fifteen creatures, six weapons, four worn things and two places, from finished models (`tools/blender/sources/carnival/*.glb`;
+they are never remodelled). Everything of it lives in files of its own, so the shared packs are not touched:
+
+- **Creatures**: rows `Hunter/CarnivalKin`, bodies `Hunter/CarnivalPack` (meshes) and `Hunter/CarnivalSolids` (fitted shapes for
+  when meshes are off), how every joint moves `client/CarnivalAnim`. Twelve walk its halls (family `carnival`, E to S);
+  Tollbelly, Votive and The Last Guest are the show's own (`carnival_cast`).
+- **Attacks**: one table, `Hunter/CarnivalAttacks` (56: shape, size, warning, what it does), read by the server that lands them
+  (`server/HunterLive/CarnivalMoves`), by the floor marks and effects (`client/CarnivalFx`) and by the body (`CarnivalAnim`).
+  A new number is written there and nowhere else.
+- **Places**: `carnival` (E to S, `Themes/carnival.luau`: ticket gate, cloakroom, mirror row, canal, big top) and `lastshow` (S,
+  rare: the same in its last light, with the host at the end). Its stands: `DungeonStandsCarnival`.
+- **Mid-bosses**: `CarnivalMids` runs Tollbelly and Votive with their own turns, another set in their second half.
+- **The Last Guest** (`CarnivalGuest`, own = "guest"): three moves, then it bows and three lamps go out one a second. Whoever
+  strikes before the third is out gets a seat, and it bows again. A quiet house opens its chest and ends the act. Three broken
+  bows lock nobody out. Its scenes: `client/CarnivalScenes` (way in `seat`, changes `fans` and `split`, fall `encore`). A scene
+  holds the fans and the face back with the attribute `ActHeld`; the fight's own is `Act`, its pose `GuestPose`.
+- **Things to win**: `Hunter/CarnivalItems` (who drops what), `CarnivalLoot`, traits `CarnivalGear` and `client/CarnivalGearFx`.
+
+Made again from the sources (Python with `bpy`; from the repo's root):
+
+    python tools/blender/mk_carnival.py pack
+    python tools/blender/mk_carnival.py fit OUT.pkl; python tools/blender/mk_carnival.py write OUT.pkl
+    python tools/blender/carnival_items.py pack
+    lune run tools/blender/fit_arms.luau IN.json 1/1 paperfang,interval,downbeat,antlerbow,pipeburst,paradehook
+    python tools/blender/fit_arms.py fit IN.json FIT.pkl; python tools/blender/fit_arms.py carnival src/shared/Hunter/WeaponSolids FIT.pkl
+    python tools/avatar/garb_wedges.py carnival; python tools/avatar/garb_wedges.py missing
+
+To look at it: `mk_carnival.py sheet`, `tools/blender/carnival_poses.luau`, `tools/vfx/carnival_sheet.luau` (`guest` for the bow),
+`tools/front/cine` with `last_guest`, `last_guest@phase:fans`, `last_guest@last:warrior`.
+Tests: `carnival_check` (bodies, attacks, items), `carnival_live_check` (drops on the live server), `carnival_boss_check`
+(`dungeon`, `mids`, `guest`).

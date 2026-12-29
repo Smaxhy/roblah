@@ -5,7 +5,7 @@ out of real, solid Parts far under the city, puts the Hunter's own character in 
 fight is walked and fought there (`src/server/HunterLive/Dungeon.luau` runs what happens;
 `src/server/HunterLive/DungeonBuilder.luau`, described here, only builds the place).
 
-A Gate opens onto one of **69 kinds of place** (and a Dungeon Break is fought in the street), its
+A Gate opens onto one of **71 kinds of place** (and a Dungeon Break is fought in the street), its
 rooms are laid out one of **thirteen ways** (below), and it asks one of **sixteen things** of whoever walks in.
 
 ![Every dungeon, from a character's eye](images/dungeons_sheet.jpg)
@@ -241,7 +241,7 @@ budget, so the heaviest sit near 83%; none goes past it.)
 
 ## The kinds of dungeon
 
-There are **69 kinds of place** behind a Gate (`Games/BitLeveling/DungeonTypes.luau`, the newest fifteen in
+There are **71 kinds of place** behind a Gate (`Games/BitLeveling/DungeonTypes.luau`, the newest fifteen in
 `DungeonPlaces.luau`), and the
 street a Dungeon Break is fought in. The first fifteen are the original places, built in
 `DungeonBuilder.luau` itself; the others are one module each in
@@ -354,6 +354,8 @@ a boss rush draws its champions from the mid-bosses of the places that share its
 | **The Dying Star** `dyingstar` | SS+ | shaft, islands, descent | Frost Giant, Frost Giant Jarl, Colossus, Inferno Elemental, Cinder Giant | Flares | The Keeper of the Last Hour | The Last Light |
 | **The Road of Dead Kings** `kingsroad` | SSS+ | rush, hub, loop | Frost Giant, Frost Giant Jarl, Lich, Hollow King, Bone Drake | Royal graves | The Kingmaker | The King Under Every King |
 | **The First Gate** `firstgate` | SSS+ | loop, field, islands | Dark Elf Matriarch, Dragon-kin, Dragon-kin Knight, Dragon-kin Flamecaller, Colossus | Gates opening | The Doorkeeper | The First to Come Through |
+| **The Night Carnival** `carnival` | E D C B A S | linear, branch, loop | Stubbit, Wickskate, Ratchet Smile, Vesperlace, Drub, Madam Selvage, Hushpipe, Giltstride, Sun off its Axle, Snips on Stilts, The Crawling Pavilion, Brassmaw | Hot wax | Tollbelly (A: Votive; S: both) | The Big Ticket; Old Grin; The Bandmaster; The Lead Hart; The Sky Wheel; The Big Top |
+| **The Night Carnival: The Last Show** `lastshow` | S (rare) | linear | the same, at S | Hot wax | Tollbelly and Votive | The Last Guest (docs/HANDOFF.md 33) |
 
 **The Crystal Warren** (`cavern`). Limestone that drips, stalactites like teeth, and crystal growing out of every wall: the commonest Gate there is, and the first most Hunters ever walk into. Rooms: The Lower Galleries, The Dripping Hall, The Crystal Vein, The Long Dark; the boss room, The Warren's Heart. Common. Likeliest near: mountain. Can be one of Red Gates and Double Dungeons.
 
@@ -475,7 +477,7 @@ rank colour, or red for a Red Gate.
 ```lua
 local DungeonBuilder = require(script.Parent.DungeonBuilder)
 
-DungeonBuilder.themes                        -- every place's id (70: the 69 kinds and the street)
+DungeonBuilder.themes                        -- every place's id (72: the 71 kinds and the street)
 DungeonBuilder.themeFor({ dungeon = id?, boss = bossId?, family = monsterFamily?, kind = "raid" | "break" | "red" | "double", rank = 1..6 })
 DungeonBuilder.monstersFor(theme, rank)      -- the monster kinds that live in a place (empty for the street)
 DungeonBuilder.describe(theme)               -- { id, names, outdoors, title, lore, layouts, hazard, ranks }

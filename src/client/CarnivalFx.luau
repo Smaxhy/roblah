@@ -2,6 +2,7 @@
 	THE NIGHT CARNIVAL'S 56 ATTACKS, SEEN AND HEARD (BitLeveling, client). server/HunterLive/CarnivalMoves tells
 	of each: cv_tele (its mark on the floor: exactly the shape that hits, Hunter/CarnivalAttacks), cv_lock (a mark
 	that went after you stands still now), cv_hit (it lands), cv_off (it never will), cv_pull (you are dragged).
+	And of the bow of the last show's host (DO NOT APPLAUD, near the end): cv_bow, cv_dark, cv_clap, cv_still.
 	client/MonsterAnim.fx hands them on: CarnivalFx.fx(d, H), H: { home, effect, shot, cfx }.
 
 	The marks are client/FloorMarks', in the attack's own first color. What lands is one of LOOK (by the attack's
@@ -816,6 +817,191 @@ function CUE.cv_pull(d, H)
 		if root.Parent and hum.Health > 0 then
 			local v = root.AssemblyLinearVelocity
 			root.AssemblyLinearVelocity = V(way.X * by / secs, v.Y, way.Z * by / secs)
+		end
+	end)
+end
+
+
+-- ── DO NOT APPLAUD (server/HunterLive/CarnivalGuest): the host's bow ──────────────────────
+-- What everybody has to see, wherever they stand: three lamps over its crown, going out one a second, and a white
+-- glove over each of you, open. The glove of whoever strikes turns red and shuts.
+--		cv_bow { at, down, light, tall }   cv_dark { n }   cv_clap { player }   cv_still { at, secs, core? }
+local GLOVE, SHAME, LAMP, OUT = Color3.fromRGB(250, 244, 234), Color3.fromRGB(216, 56, 80), Color3.fromRGB(255, 206, 128), Color3.fromRGB(58, 48, 56)
+local function egg(size: Vector3, color: Color3, material: any, home: any, name: string): any
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	p.Size, p.Color, p.Material = size, color, material
+	local m = Instance.new("SpecialMesh")
+	m.MeshType = Enum.MeshType.Sphere
+	m.Parent = p
+	p.Parent = home
+	return p
+end
+-- a glove, its fingers up: palm, cuff, four fingers and a thumb, each finger two pieces so that it can shut
+local FINGERS = { { -0.62, 1.0, 1.0, -9 }, { -0.21, 1.14, 1.12, -3 }, { 0.21, 1.1, 1.06, 3 }, { 0.6, 0.94, 0.86, 10 } }
+local function glove(home: any): any
+	local G: any = { parts = {} }
+	local function add(size: Vector3, name: string): any
+		local p = egg(size, GLOVE, Enum.Material.SmoothPlastic, home, name)
+		table.insert(G.parts, p)
+		return p
+	end
+	local palm, cuff = add(V(1.7, 1.75, 0.8), "GlovePalm"), add(V(1.5, 0.6, 1), "GloveCuff")
+	local fingers = {}
+	for i, f in FINGERS do
+		fingers[i] = { a = add(V(0.46, 0.92 * f[3], 0.46), "GloveFinger"), b = add(V(0.42, 0.84 * f[3], 0.42), "GloveFinger"), f = f }
+	end
+	local t1, t2 = add(V(0.5, 0.95, 0.5), "GloveThumb"), add(V(0.44, 0.75, 0.44), "GloveThumb")
+	-- cf: its middle, its palm toward -Z; shut 0..1; seen 0..1
+	function G.set(cf: CFrame, shut: number, seen: number, k: number)
+		local function put(p: any, at: CFrame)
+			p.CFrame = cf * CFrame.new(at.Position * k) * at.Rotation
+			p.Transparency = 1 - seen
+		end
+		put(palm, CFrame.new(0, 0, 0))
+		put(cuff, CFrame.new(0, -0.95, 0))
+		for _, q in fingers do
+			local f = q.f
+			local root = CFrame.new(f[1], f[2] * 0.62, 0) * CFrame.Angles(0, 0, rad(-f[4] * (1 - shut))) * CFrame.Angles(rad(-86 * shut), 0, 0)
+			put(q.a, root * CFrame.new(0, 0.4 * f[3], 0))
+			put(q.b, root * CFrame.new(0, 0.74 * f[3], 0) * CFrame.Angles(rad(-96 * shut), 0, 0) * CFrame.new(0, 0.34 * f[3], 0))
+		end
+		local thumb = CFrame.new(0.72, -0.2, -0.1) * CFrame.Angles(rad(-50 * shut), 0, rad(-52 + 74 * shut))
+		put(t1, thumb * CFrame.new(0, 0.4, 0))
+		put(t2, thumb * CFrame.new(0, 0.78, 0) * CFrame.Angles(0, 0, rad(18 + 20 * shut)) * CFrame.new(0, 0.28, 0))
+	end
+	return G
+end
+local bowing: any = nil
+Fx.bow = function(): any
+	return bowing
+end
+function CUE.cv_bow(d, H)
+	if bowing then
+		bowing.over = true
+	end
+	local at, home, F = v3(d.at), H.home(), H.cfx()
+	local B: any = { dark = 0, clapped = {}, t = 0 }
+	bowing = B
+	local all: { any } = {}
+	local lamps, hands = {}, {}
+	for i = 1, 3 do
+		local bulb = egg(V(2, 2, 2), LAMP, Enum.Material.Neon, home, "ShowLamp")
+		local cap = egg(V(1.5, 1.1, 1.5), Color3.fromRGB(150, 112, 60), Enum.Material.Metal, home, "ShowLampCap")
+		local light = Instance.new("PointLight")
+		light.Color, light.Range, light.Brightness, light.Shadows = LAMP, 22, 2.2, false
+		light.Parent = bulb
+		lamps[i] = { bulb = bulb, cap = cap, light = light }
+		table.insert(all, bulb)
+		table.insert(all, cap)
+	end
+	for _, p in Players:GetPlayers() do
+		local ch = p.Character
+		local r = ch and ch:FindFirstChild("HumanoidRootPart")
+		if r and (r.CFrame.Position - at).Magnitude < 140 then
+			local g = glove(home)
+			table.insert(hands, { g = g, r = r, id = p.UserId, shut = 0 })
+			for _, q in g.parts do
+				table.insert(all, q)
+			end
+		end
+	end
+	sound("holy.swell", at + UP * 6, 0.7, 0.8)
+	local tall = d.tall or 20
+	local secs = (d.down or 1) + (d.light or 1) * 3 + 0.9
+	local was = 0
+	H.effect(secs, all, function(k: number)
+		local t = k * secs
+		local dt = max(0, t - was)
+		was = t
+		local come = min(1, t / 0.4)
+		come = 1 - (1 - come) ^ 3
+		local gone = if B.over then 1 else max(0, (t - secs + 0.4) / 0.4)
+		local cam = workspace.CurrentCamera
+		local eye = if cam then cam.CFrame.Position else at + V(0, 10, 40)
+		local toEye = V(eye.X - at.X, 0, eye.Z - at.Z)
+		toEye = if toEye.Magnitude > 0.1 then toEye.Unit else V(0, 0, -1)
+		local across = side(toEye)
+		for i, q in lamps do
+			-- (in a row over it, whichever side you look from; from your left to your right)
+			local p = at + UP * (tall * 0.9 + 5 + 0.3 * sin(t * 2 + i)) + across * ((2 - i) * 5.4) + UP * (if i == 2 then 1.4 else 0)
+			local lit = B.dark < i
+			q.bulb.CFrame = CFrame.new(p)
+			q.cap.CFrame = CFrame.new(p + UP * 1.15)
+			q.bulb.Transparency = max(1 - come, gone)
+			q.cap.Transparency = max(1 - come, gone)
+			if not lit and not q.out then
+				q.out = true
+				q.bulb.Material, q.bulb.Color = Enum.Material.Glass, OUT
+				q.light.Enabled = false
+				if F then
+					pcall(F.puff, "smoke", p + UP * 0.8, 5, Color3.fromRGB(150, 140, 146), 1.1)
+				end
+			end
+		end
+		for _, h in hands do
+			if h.r.Parent then
+				if B.clapped[h.id] then
+					if h.shut == 0 then
+						for _, q in h.g.parts do
+							q.Color = SHAME
+						end
+					end
+					h.shut = min(1, h.shut + dt / 0.18)
+				end
+				local p = h.r.CFrame.Position + UP * (5.4 + 0.12 * sin(t * 2.4))
+				local look = V(eye.X, p.Y, eye.Z)
+				local cf = if (look - p).Magnitude > 0.1 then CFrame.lookAt(p, look) else CFrame.new(p)
+				-- (it says no: a small shake of the hand while it is open)
+				h.g.set(cf * CFrame.Angles(0, 0, rad(7 * sin(t * 5) * (1 - h.shut))), h.shut, come * (1 - gone), 1)
+			end
+		end
+	end, function()
+		for _, q in all do
+			pcall(function()
+				q:Destroy()
+			end)
+		end
+		if bowing == B then
+			bowing = nil
+		end
+	end)
+end
+function CUE.cv_dark(d, _H)
+	if bowing then
+		bowing.dark = max(bowing.dark, d.n or 1)
+	end
+	sound("wood.smack", nil, 0.5, 0.7)
+	sound("bell.chime", nil, 0.45, 1.25 - 0.18 * (d.n or 1))
+end
+function CUE.cv_clap(d, _H)
+	if bowing and not bowing.clapped[d.player] then
+		bowing.clapped[d.player] = true
+	end
+	sound("wood.smack", nil, 0.9, 1.35)
+	task.delay(0.16, sound, "wood.smack", nil, 0.7, 1.2)
+end
+-- a quiet house: what sits in its chest is lit, and all of it shows
+function CUE.cv_still(d, H)
+	local F = H.cfx()
+	local at = v3(d.at) + UP * 13
+	local color = if d.core then Color3.fromRGB(90, 255, 242) else Color3.fromRGB(255, 196, 110)
+	sound(if d.core then "cine.shimmer" else "holy.choir", at, 0.8, 1)
+	if not F then
+		return
+	end
+	F.shockRing(v3(d.at) + UP * 0.4, color, 18)
+	F.groundRing(v3(d.at), color, 12)
+	local every, last = 0.35, -1
+	H.effect(d.secs or 5, {}, function(k: number)
+		local t = k * (d.secs or 5)
+		if t - last > every then
+			last = t
+			pcall(F.emitAt, "flare", at, 1, color, 3.2)
+			pcall(F.puff, "motes", at, if d.core then 9 else 6, color, 1.6)
+			pcall(F.light, at, color, 4, 30, 0, 0.5)
 		end
 	end)
 end
