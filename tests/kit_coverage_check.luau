@@ -114,6 +114,7 @@ do
 	local H = B.shared.Hunter
 	local Monsters = Loader.require(H.Monsters)
 	local BossLooks = Loader.require(H.BossLooks)
+	local MonsterKit = Loader.require(H.MonsterKit)
 	local seen, own, bare = 0, 0, {}
 	for _, id in BossLooks.ids() do
 		local info = BossLooks.info(id)
@@ -132,6 +133,8 @@ do
 			seen += 1
 			if m:GetAttribute("MonsterDesign") ~= (info and info.kind) and m:GetAttribute("MonsterDesign") then
 				own += 1
+			elseif BossLooks.recipe(id, info and info.rank).recipe.asMade and MonsterKit.design(info.kind) then
+				own += 1 -- (a body that came finished, with its own meshes: nothing goes on it. tests/monster_models_check looks at them)
 			elseif pieces == 0 then
 				table.insert(bare, id)
 			end

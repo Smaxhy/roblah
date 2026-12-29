@@ -396,6 +396,11 @@ do
 		end
 	end
 	local feet, joints, boxes, worn, broke = {}, {}, {}, {}, {}
+	-- (a body that came finished, BossLooks `asMade`: exactly as it was made is the rule for it, so no piece and no paint)
+	local touched, finished = {}, 0
+	local function asMade(row: any): boolean
+		return row.group ~= "keeper" and Stand.BossLooks.recipe(row.id, row.rank).recipe.asMade == true
+	end
 	local posed, bosses2, plain = {}, 0, 0
 	for _, row in list do
 		if ONLY and not ONLY[row.id] then
@@ -459,7 +464,12 @@ do
 				plain += 1
 				local fresh = Stand.up(row)
 				local why = wornOff(fresh)
-				if why and OWED[row.id] then
+				if asMade(row) then
+					finished += 1
+					if why ~= "wears nothing" or fresh:GetAttribute("MonsterTint") then
+						table.insert(touched, row.id .. " " .. tostring(why))
+					end
+				elseif why and OWED[row.id] then
 					print("        owed a model of its own: " .. row.id .. " " .. why)
 				else
 					add(worn, why)
@@ -476,10 +486,11 @@ do
 	check(#joints == 0, "no joint comes off its plain blocks, standing, walking, striking or enraged", joints)
 	check(#boxes == 0, "the box it is hit in is the body you see (no side off by more than a quarter)", boxes)
 	check(#worn == 0, "what it wears over its kind's model shows, and touches it", worn)
+	check(#touched == 0, string.format("a body that came finished stands exactly as it was made: nothing on it, no other colour (%d)", finished), touched)
 	-- (its colours: the boss's own over its blocks are over its painted meshes too)
 	local pale, toned = {}, 0
 	for _, r in list do
-		if not r.own and (r.group == "keeper" or r.group == "place" or r.group == "mid") and not (ONLY and not ONLY[r.id]) then
+		if not r.own and not asMade(r) and (r.group == "keeper" or r.group == "place" or r.group == "mid") and not (ONLY and not ONLY[r.id]) then
 			local model = Stand.up(r)
 			local key = MonsterKit.keyOf(model)
 			local was, now = MonsterKit.design(r.kind), MonsterKit.design(key or r.kind)
