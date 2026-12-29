@@ -213,6 +213,36 @@ do
 	check(#nothing == 0, "every piece says what it does: " .. W.effect(W.find("wr_sunforge_band")), table.concat(nothing, "; "))
 end
 
+print("\n3b. an armband and a suit's plates")
+do
+	-- (heavy armor's low shoulder plates lay over the armband: what goes round the arm sits just under them now)
+	local bands, over, n = {}, {}, 0
+	for _, p in BG.list do
+		if p.slot == "arms" then table.insert(bands, W.visualOf(W.find(p.id))) end
+	end
+	for suit, flags in GarbSets.ARMOR_FLAGS do
+		if not flags.shoulders then continue end
+		for i, band in bands do
+			if (i + n) % 5 ~= 0 then n += 1 continue end -- (every band on some suit, every suit with some bands)
+			n += 1
+			local m = R6Rig.build({ armor = suit }, { weapon = false, accessories = { band } })
+			local arm = m:FindFirstChild("Left Arm")
+			local low, top = math.huge, -math.huge
+			for _, d in m:GetChildren() do
+				local mesh = d:GetAttribute("GarbMesh")
+				if type(mesh) ~= "string" or not d:FindFirstChildWhichIsA("Weld") and not d:FindFirstChildWhichIsA("WeldConstraint") then continue end
+				local at = arm.CFrame:ToObjectSpace(d.CFrame).Position
+				if math.abs(at.X) > 0.8 or math.abs(at.Y) > 1.6 then continue end
+				if string.sub(mesh, 1, 5) == "a_sh_" then low = math.min(low, at.Y - d.Size.Y / 2) end
+				if string.find(mesh, "band", 1, true) and (string.sub(mesh, 1, 7) == "b_band_" or string.sub(mesh, 1, 2) == "x_") and d.Size.X > 1 and d.Size.Z > 1 then top = math.max(top, at.Y + d.Size.Y / 2) end
+			end
+			if low < math.huge and top > low + 0.16 then table.insert(over, string.format("%s under %s by %.2f", tostring(band), suit, top - low)) end
+			m:Destroy()
+		end
+	end
+	check(#over == 0, #bands .. " armbands sit under the shoulder plates of every suit of armor", table.concat(over, "; ", 1, math.min(#over, 8)))
+end
+
 print("\n4. a life")
 do
 	local life = sim:newLife({ seed = 501, difficulty = "normal" })

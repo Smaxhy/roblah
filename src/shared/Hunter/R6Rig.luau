@@ -1144,8 +1144,10 @@ local function accessoryOn(ctx: any, a: any, n: number)
 				if #on == 2 and (a.side == "L" and i == 1 or a.side == "R" and i == 2 or a.spot == "hand" and i == (if n > 1 then 1 else 2)) then
 					continue
 				end
-				Garb.put(ctx, parts[limb], name, paints, { shift = if chest then Vector3.new(0, 0, out) else nil, fit = if d.limb == "head" then "stiff" else nil,
-					scale = if wide > 1 then Vector3.new(wide, 1, wide) elseif far > 1 then Vector3.new(1.03, 1, far) else nil })
+				local down, big = nil, nil
+				if a.spot == "band" then down, big = Garb.under(ctx, parts[limb], name) end
+				Garb.put(ctx, parts[limb], name, paints, { shift = if chest then Vector3.new(0, 0, out) else down, fit = if d.limb == "head" then "stiff" else nil,
+					scale = if wide > 1 then Vector3.new(wide, 1, wide) elseif far > 1 then Vector3.new(1.03, 1, far) else big })
 			end
 		end
 		return
@@ -1171,7 +1173,9 @@ local function accessoryOn(ctx: any, a: any, n: number)
 			else
 				local limb = if d.limb == "arm" then " Arm" else " Leg"
 				for _, s in if both then { "Left", "Right" } elseif d.limb == "arm" then { "Left" } else { "Right" } do
-					Garb.put(ctx, parts[s .. limb], name, paints)
+					local down, big = nil, nil
+					if a.spot == "band" then down, big = Garb.under(ctx, parts[s .. limb], name) end
+					Garb.put(ctx, parts[s .. limb], name, paints, { shift = down, scale = big })
 				end
 			end
 		end
