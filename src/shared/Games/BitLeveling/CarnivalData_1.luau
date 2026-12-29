@@ -97,7 +97,7 @@ return {
 		},
 	},
 	{
-		id = "t01", age = 12, art = "carnival_lot", special = "story",
+		id = "t01", age = 12, art = "carnival_lot",
 		title = "A Second Roof",
 		text = "From school you see the red roof rise again. On the city map the lot is empty. Your teacher opens the class file.",
 		back = {
@@ -137,7 +137,7 @@ return {
 		},
 	},
 	{
-		id = "t05", age = 14, art = "home", special = "story",
+		id = "t05", age = 14, art = "home",
 		title = "The Family Tape",
 		text = "Kit plays you an old tape. On it, Kit's dad says yes to a night shift. He takes a breath. A whole minute passes without a word.",
 		back = {
@@ -206,7 +206,7 @@ return {
 		},
 	},
 	{
-		id = "t10", age = 16, art = "home", special = "story",
+		id = "t10", age = 16, art = "home",
 		title = "A Question For Dad",
 		text = "Kit asks their dad if he wants another shift. His mouth says yes. His hands say something else. For the first time you see how the fair pays for its lights.",
 		back = {

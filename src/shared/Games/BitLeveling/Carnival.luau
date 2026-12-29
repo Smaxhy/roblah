@@ -32,7 +32,7 @@
 local CV = {}
 CV.PRE = "cv_"
 CV.FIRST = "cv_c01"
-CV.ODDS = { fresh = 0.4, again = 0.25 } -- (of the lives that can have it: two lives after one, a little less)
+CV.ODDS = { fresh = 0.36, again = 0.23 } -- (of the lives that can have it: two lives after one, a little less)
 CV.BOND = 3 -- (the story counts bonds in ones; the people list in hundreds)
 CV.LETTER = { "e", "d", "c", "b", "a", "s" }
 CV.TOKENS = { cvBack = 1, cvSince = 1, cvTale = 1, cvSen = 1, cvBy = 1 }
@@ -594,13 +594,8 @@ function CV.install(pack: any, deck: any): any
 		end
 	end
 
-	-- ── the six, in the people list ──
+	-- ── the six, in the people list ── (they're in pack.party.cast: Interactions)
 	pack.relationKinds.aunt = pack.relationKinds.aunt or { name = "Aunt" } -- (not `family`: she isn't of the house you live in)
-	if pack.party and pack.party.cast then
-		for _, d in People.CAST do
-			table.insert(pack.party.cast, d)
-		end
-	end
 
 	-- ── when the life is over ──
 	function api.epilogue(_sim: any, life: any): { string }

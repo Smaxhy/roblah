@@ -1778,6 +1778,7 @@ local FAMILY_GROUPS = {
 	{ title = "Your parents", part = "family", kinds = { mother = true, father = true } },
 	{ title = "Brothers and sisters", part = "family", kinds = { sibling = true } },
 	{ title = "Your children", part = "family", kinds = { child = true } },
+	{ title = "Your relatives", part = "family", kinds = { grandparent = true, aunt = true } },
 	{ title = "Friends", part = "friends", kinds = { friend = true } },
 	{ title = "Teachers and rivals", part = "training", kinds = { mentor = true, rival = true } },
 	{ title = "Your household", part = "family", kinds = { partner = true } },

@@ -1141,6 +1141,11 @@ local CAST = {
 	},
 }
 
+-- (and the Night Carnival's six: CarnivalPeople.luau; Carnival.luau brings them into a life)
+for _, d in require(script.Parent:WaitForChild("CarnivalPeople")).CAST do
+	table.insert(CAST, d)
+end
+
 -- which card introduces whom (Engine/Party.afterChoice): the choices it happens on, whether
 -- the clash had to be won, how close you start out, and how old they are
 local CAST_MEET = {

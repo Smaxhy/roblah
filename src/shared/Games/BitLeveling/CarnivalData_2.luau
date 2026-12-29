@@ -6,7 +6,7 @@
 
 return {
 	{
-		id = "a01", age = 18, art = "carnival_gate", special = "turn",
+		id = "a01", age = 18, art = "carnival_gate",
 		title = "Your First Badge",
 		text = "Tonight a Gate stands in place of the ticket booth. The Hunter hall needs a crew. City hall needs a night desk. Which badge is yours?",
 		back = {
@@ -40,7 +40,7 @@ return {
 		},
 	},
 	{
-		id = "a04", age = 20, art = "carnival", special = "wonder", needs = { "hunter", "weak" },
+		id = "a04", age = 20, art = "carnival", needs = { "hunter", "weak" },
 		title = "A Light Too Small",
 		text = "A ride has stopped inside the Gate. Strong lamps wake the wooden animals. Your faint rank light is just enough to read the rails.",
 		choices = {
@@ -49,7 +49,7 @@ return {
 		},
 	},
 	{
-		id = "a05", age = 20, art = "carnival", special = "wonder", needs = { "hunter", "strong" },
+		id = "a05", age = 20, art = "carnival", needs = { "hunter", "strong" },
 		title = "Strong Enough To Lift It",
 		text = "The Gate grows a second mouth. Sen asks you to lift a fallen ride. Pell points to a room under it where the masks are made.",
 		choices = {
@@ -161,7 +161,7 @@ return {
 		},
 	},
 	{
-		id = "a13", age = 27, art = "mask_shop", special = "story",
+		id = "a13", age = 27, art = "mask_shop",
 		title = "Under The Smile",
 		text = "Pell lifts the painted smile. Under it is a city form. Pell hid the first written refusal.",
 		back = {

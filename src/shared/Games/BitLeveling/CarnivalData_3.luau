@@ -77,7 +77,7 @@ return {
 		},
 	},
 	{
-		id = "a22", age = 36, art = "office", special = "story",
+		id = "a22", age = 36, art = "office",
 		title = "The Invitation",
 		text = "Ona reads the form. WILLING HELP FOR ONE NIGHT. Fine print adds EVERY YEAR. Why can't she recall signing it?",
 		back = {
@@ -124,7 +124,7 @@ return {
 		},
 	},
 	{
-		id = "a25", age = 40, art = "clock_tower", special = "wonder",
+		id = "a25", age = 40, art = "clock_tower",
 		title = "A Minute To Spend",
 		text = "You match the old tape to the town clock. At eight, Iva's key gives you one minute when the Gate has no voice. What will you put there?",
 		back = {
@@ -152,7 +152,7 @@ return {
 		},
 	},
 	{
-		id = "a27", age = 43, art = "carnival_tent", special = "wonder",
+		id = "a27", age = 43, art = "carnival_tent",
 		title = "The Quiet House",
 		text = "Inside the Gate, practice puppets clap as a crowned host bows. Strings pull their wrists to the seats. One puppet stays still. Its knot falls open.",
 		back = {
@@ -231,7 +231,7 @@ return {
 		},
 	},
 	{
-		id = "l01", age = 46, art = "empty_lot", special = "story", needs = { "seat_path" },
+		id = "l01", age = 46, art = "empty_lot", needs = { "seat_path" },
 		title = "The Chair In The Lot",
 		text = "The route on the seat leads out of town. Send the fair down the empty track or guard the chair each year?",
 		back = {
@@ -245,7 +245,7 @@ return {
 		},
 	},
 	{
-		id = "l02", age = 47, art = "office", special = "story", needs = { "book_path" },
+		id = "l02", age = 47, art = "office", needs = { "book_path" },
 		title = "A Word At A Time",
 		text = "You can give each visitor a page. Or wash the book clean and lose every memory of the fair.",
 		back = {
@@ -259,7 +259,7 @@ return {
 		},
 	},
 	{
-		id = "l03", age = 48, art = "carnival_maze", special = "wonder", needs = { "third_path" },
+		id = "l03", age = 48, art = "carnival_maze", needs = { "third_path" },
 		title = "A Door For One Word",
 		text = "The host is a chair made of folded answers. Your blank slip could give even the chair a choice.",
 		back = {

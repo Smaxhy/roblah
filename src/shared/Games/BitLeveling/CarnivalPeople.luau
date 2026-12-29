@@ -76,7 +76,7 @@ P.CAST = {
 			farewell = { "Last bus is mine. You know where I am." },
 			gift = { "For me? I'll hang it by the mirror." },
 		},
-		look = { preset = "runner" },
+		look = { preset = "office" },
 		recruit = { difficulty = 5 },
 	},
 	{
@@ -144,7 +144,7 @@ P.CAST = {
 			farewell = { "Mind the date. Everything has one." },
 			gift = { "A pen that works. Do you know how rare that is in a city office?" },
 		},
-		look = { preset = "office" },
+		look = { preset = "salaryman" },
 		recruit = { difficulty = 5 },
 	},
 }
