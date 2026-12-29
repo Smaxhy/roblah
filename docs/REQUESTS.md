@@ -60,7 +60,7 @@ The owner's rule since Dec 25: build only what was asked for from Dec 18 on. Sec
 
 ### After all of the above (the owner, Dec 28: "Do that agtee eveeythinf")
 - DONE: A better early and mid game. Walked rank exams for D, C and B with an opponent of their own; new monsters at every rank (half of them used to be the last rank's); guardians in some C-rank Gates; the rank-up card says what opens; gear on levels 18 to 55; NEXT GOAL tells you about jobs, licences, sponsors, waiting rewards and a legendary weapon; a year on the life screens teaches a Hunter too. DONE: a guardian could have eleven times another's Health in the same B-rank Gate; now each is as strong as its Gate. TEST.
-- LATER: More and harder endgame bosses.
+- DONE: Harder endgame bosses. At S and above they learn (the same move three times in a row lands on a guard), each has a trick of its own to find, an attack of its own and one last attack before it falls. About half the A bosses have their trick too. B and below are as they were. TEST.
 - DONE: Endgame arc, act 1 of 5, "The Number Over Your Head" (from A-rank or a class upgrade on): one morning everybody has a number over their head; three halls in the empty exam centre; the Weigher, a boss with a fight of its own for the best builds; a piece of gear for each class; a raid to play again. TEST. LATER: acts 2 to 5 (planned in ENDGAME_ARCS.md).
 
 ### Scenes

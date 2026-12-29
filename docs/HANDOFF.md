@@ -2392,3 +2392,32 @@ life as `life.fo`. Numbers: docs/BALANCE.md, "What your choices do".
 - **Try it**: mod menu, page New, "A Gate to leave to others" (nobody else goes to that one).
 - **Tests**: `tests/fallout_check` (the life; 13 is everybody's days, 14 what you said), `tests/streets_check` (the city, 5b is LEAVE IT). Picture:
   `lune run tools/ui/screens -- --pack BitLeveling --only --states enter-gate --device phone --out DIR`.
+
+## 31. The bosses at the top (what makes them hard)
+
+`server/HunterLive/BossRules.luau` (the rules; its head says how to add one), `BossRuleBook.luau` (which boss has what:
+a row per boss, or its family's), `BossMoves.luau` (their own attacks and their last ones), `client/BossRuleFx.luau` (what
+you see of it). Not more Health, but things to see and answer:
+
+- **It learns**: the same move for the third time in a row lands on a raised guard, until something else lands.
+- **One thing of its own**, in one stage: strike from behind, right after its blow, out of a dash, only with a heavy blow,
+  when it glows, inside the lit ring; break its two lanterns, wards, nurses; lead it into the ring; stand still first.
+- **An attack of its own**, every third turn. **The last tenth**: one attack it never showed before, once.
+- **Who**: S and above have all four. At A about half have their own thing; on Easy and Medium that is only a gift (it hurts
+  the boss more, leaving it costs nothing). B and below, a life's first Gate, drills and rivals: never.
+- **Tests**: `tests/boss_rules_check [fights]`, `tests/class_trial_odds`, `tests/scaling_check`.
+
+## 32. The Monarchs against the Measure (the endgame's story)
+
+The plan of all five acts: docs/ENDGAME_ARCS.md. In the game: **act 1, "The Number Over Your Head"**.
+`shared/Games/BitLeveling/MeasureArc.luau` (its head is the whole order of things), `Events/Measure_Act1.luau` (the cards),
+`server/HunterLive/Measure/` (`Halls`: what each hall asks, `Weigher`: the boss runs himself, `ExamHall`: the place,
+`Prize`: the piece each class gets, with its stars), `shared/Hunter/Measure/Arms.luau`, models `tools/blender/mk_fam_measure.py`.
+
+- From A-rank or a class upgrade on: the morning card, then the exam centre (its card, or the button in the Hunter
+  record), three halls and the Weigher, the last number, and after that the raid as often as you like.
+- What you chose that morning counts in there: your family calls you back up once, or you get longer to move, or the
+  first hall is half empty.
+- The numbers are the same for everybody (`MeasureArc.gates[..].trial.lead`).
+- `MeasureArc.LIVE = false` takes the whole act out. **Try it**: mod menu, page New, "The Number Over Your Head".
+- **Test**: `tests/measure_act1_check`.

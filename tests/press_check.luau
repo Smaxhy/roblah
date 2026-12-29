@@ -677,6 +677,13 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			continue
 		end
 		local function open(): any
+			-- (the page before may have started the intro again: it's watched to its end first)
+			for _ = 1, 120 do
+				if not h.realPlayerGui:FindFirstChild("OpeningCutsceneGui") then
+					break
+				end
+				h.wait(1)
+			end
 			local ok, err = pcall(s[2])
 			h.wait(1)
 			if not ok then
