@@ -237,7 +237,7 @@ if want(3) then
 			tick(1)
 			F.gauge(session, 100)
 			local cool = PW.playHelpers.cools[player]
-			cool.G = os.clock() + 40
+			cool.G = env.now() + 40
 			local from = #env.serverLog.all + 1
 			local r = z()
 			local id = Forms.ultOf(class, reign and reign.id, up)
