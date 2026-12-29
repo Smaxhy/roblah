@@ -298,7 +298,7 @@ BossScenes.bosses.measure_plumb = { kind = "measure_plumb", tall = 46, scale = 1
 BossScenes.bosses.measure_long = { kind = "measure_long", tall = 45, scale = 2.2, rank = 6, theme = "stairhall", entrance = "stand", dais = 1.2 }
 BossScenes.bosses.measure_crown = { kind = "measure_crown", tall = 44, scale = 2.7, rank = 6, theme = "stairhall", entrance = "stand", dais = 1.2 }
 BossScenes.bosses.measure_gatewright = { kind = "measure_gatewright", tall = 44, scale = 2.2, rank = 6, theme = "stairhall", entrance = "stand", dais = 1.2 }
-BossScenes.bosses.measure_end = { kind = "measure_end", tall = 44, scale = 2.2, rank = 6, theme = "examhall", entrance = "stand", dais = 1.2 }
+BossScenes.bosses.measure_end = { kind = "measure_end", tall = 44, scale = 2.85, rank = 6, theme = "measureroom", entrance = "stand", dais = 1.2 }
 
 -- a boss nobody wrote a scene for (a new one added to Bosses.luau): its Gate's rank from its
 -- title, an everyday cavern, a monster of that rank
