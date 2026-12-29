@@ -1539,7 +1539,7 @@ function Dungeon.install(L: any)
 		return v3t(near + Vector3.new(0, 6, 0))
 	end
 
-	-- A MID-BOSS (B and up, half way down a raid): a named elite of the place (Bosses.luau's
+	-- A MID-BOSS (B and up and some of C's, half way down a raid): a named elite of the place (Bosses.luau's
 	-- mid_<theme>: its name, its title, its monster), half a boss, with a smaller pack and its
 	-- own short introduction
 	local function spawnMid(inst: any, room: any)
@@ -1557,6 +1557,13 @@ function Dungeon.install(L: any)
 		local players = D.crewOf(inst, room) -- (as the room opened)
 		local curve = (if inst.raid then CURVE_HP[inst.rank] else 1) * dangerHp(inst)
 		local kindHp = m.hum.MaxHealth / curve
+		-- (like the boss: a guardian of this Gate, whatever body it wears. An A-rank's body in a C-rank Gate
+		-- has a C-rank's Health and blows)
+		local own = Monsters.DEFS[m.kind]
+		if own and (own.rank or 0) > inst.rank and Monsters.RANK_HP then
+			kindHp *= Monsters.RANK_HP[inst.rank] / Monsters.RANK_HP[own.rank]
+			m.def.dmg *= Monsters.RANK_DMG[inst.rank] / Monsters.RANK_DMG[own.rank]
+		end
 		local floorHp = (Monsters.RANK_HP and Monsters.RANK_HP[inst.rank] or kindHp) * 1.4
 		local hp = math.max(kindHp, floorHp) * curve * MID_HP * D.raised(m, "elite") * Scaling.bossParty(players) / raidScale(inst, if inst.raid then room else {crew=1})
 		m.hum.MaxHealth = hp

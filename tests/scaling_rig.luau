@@ -297,8 +297,11 @@ function Rig.new(opts: any?): any
 		table.clear(Npcs.monsters)
 	end
 	-- a dummy that never dies and never hits, `d` studs ahead
-	function rig.dummy(rank: number, d: number?, kind: string?): any
-		clear()
+	-- (beside: another next to the one that stands there)
+	function rig.dummy(rank: number, d: number?, kind: string?, beside: boolean?): any
+		if not beside then
+			clear()
+		end
 		local m = Npcs.spawnMonster(rank, V3.new(3000, 1, 3000 - (d or 6)), 1, kind or "orc", true)
 		m.rank = rank
 		m.hum.MaxHealth, m.hum.Health = 1e13, 1e13

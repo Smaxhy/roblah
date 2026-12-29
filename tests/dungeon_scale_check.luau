@@ -192,6 +192,7 @@ do
 	for rank = 1, 6 do
 		local seen = { shapes = {}, events = {} }
 		local okCount, okMid, okCard, okFirst = true, true, true, true
+		local cMids = 0
 		for seed = 1, 30 do
 			for _, kind in { "raid", "red" } do
 				local plan = DB.plan({ rank = rank, kind = kind, seed = seed, stages = card })
@@ -214,7 +215,11 @@ do
 						end
 					end
 				end
-				if mids ~= (if rank >= 6 then 2 elseif rank >= 4 then 1 else 0) then
+				-- (some of the C-rank ones too, never its Red Gates: DungeonBuilder.MID_C)
+				if rank == 3 and kind == "raid" then
+					cMids += mids
+					okMid = okMid and mids <= 1
+				elseif mids ~= (if rank >= 6 then 2 elseif rank >= 4 then 1 else 0) then
 					okMid = false
 				end
 				if plan[1].event or plan[1].mid then
@@ -232,7 +237,8 @@ do
 		table.sort(shapes)
 		table.sort(events)
 		check(okCount, string.format("%s: %d halls (a Red Gate %d), then the boss room", RANKS[rank], DB.HALLS[rank], DB.HALLS[rank] + 1))
-		check(okMid, string.format("%s: %s", RANKS[rank], if rank >= 6 then "two mid-bosses" elseif rank >= 4 then "a mid-boss half way" else "no mid-boss"))
+		check(okMid, string.format("%s: %s", RANKS[rank], if rank >= 6 then "two mid-bosses" elseif rank >= 4 then "a mid-boss half way" elseif rank == 3 then "a mid-boss in some (" .. cMids .. " of 30)" else "no mid-boss"))
+		check(rank ~= 3 or (cMids >= 6 and cMids <= 18), RANKS[rank] .. ": about two Gates in five, where it is met first", cMids)
 		check(okCard and okFirst, RANKS[rank] .. ": every room stands for a stage of the card; the first is a plain hall")
 		print(string.format("        shapes: %s | events: %s", table.concat(shapes, ", "), table.concat(events, ", ")))
 	end

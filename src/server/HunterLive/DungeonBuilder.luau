@@ -115,6 +115,7 @@ DungeonBuilder.BAND = BAND
 DungeonBuilder.SCALE = { 1.6, 1.72, 1.86, 2.02, 2.24, 2.5 }
 DungeonBuilder.BOSS_SCALE = { 1.26, 1.32, 1.4, 1.5, 1.6, 1.72 } -- (closer walls: something great near you on every side)
 DungeonBuilder.HALLS = { 3, 4, 5, 6, 8, 10 }
+DungeonBuilder.MID_C = 0.4 -- (how many of the C-rank Gates have a mid-boss)
 local SPREAD = 0.4 -- of the scale over 1: how much further apart the same things stand
 -- what a hall can be (stage.shape): w, d before the rank's scale
 --   hall     the plain one, wide one time and long the next
@@ -3349,8 +3350,9 @@ function DungeonBuilder.plan(info: any): { any }
 	for p = 1, n do
 		rooms[p] = { kind = "halls" }
 	end
-	-- the mid-bosses (B and up): half way, or a third and two thirds of the way at S
-	local mids = if rank >= 6 then { math.floor(n * 0.4 + 0.5), math.floor(n * 0.8 + 0.5) } elseif rank >= 4 then { math.floor(n * 0.6 + 0.5) } else {}
+	-- the mid-bosses (B and up, and two C-rank Gates in five, so B isn't where they are first met): half
+	-- way, or a third and two thirds of the way at S. (its own dice: what else the Gate holds is as it was)
+	local mids = if rank == 3 and info.kind ~= "red" and not info.first and stream((tonumber(info.seed) or 1) * 29 + 11)() < DungeonBuilder.MID_C then { math.floor(n * 0.6 + 0.5) } elseif rank >= 6 then { math.floor(n * 0.4 + 0.5), math.floor(n * 0.8 + 0.5) } elseif rank >= 4 then { math.floor(n * 0.6 + 0.5) } else {}
 	-- (the Double Dungeon, at any rank: a WARDEN on each of its floors, besides its end boss)
 	if info.kind == "double" then
 		mids = { math.max(2, math.floor(n * 0.35 + 0.5)), math.max(3, math.floor(n * 0.75 + 0.5)) }

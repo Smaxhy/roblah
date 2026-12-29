@@ -2420,6 +2420,7 @@ function App.start()
 					name = tostring(life.first or "") .. " " .. tostring(life.last or ""),
 					money = Format.moneyShort(life.money),
 					weapon = weapon,
+					class = life.hunterClass,
 					waiting = life.waiting or (if life.pending then 1 else 0),
 					key = string.format("%s/%s/%s", tostring(life.id), tostring(life.age), tostring(look)),
 					face = function(parent: Instance)
