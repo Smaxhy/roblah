@@ -1199,7 +1199,9 @@ do
 			-- (the Crown's Gate and its Rival: written week by week and class by class in CrownGates; what
 			-- the door holds today is on the run itself, and every number in it is its own)
 			local crown = id == "crown_gate" or id == "crown_rival"
-			if crown then
+			-- (the third act's Gate is a finished world of the Monarch who calls: its rooms are that one's, MeasureKings)
+			local kings = id == "measure_3" or id == "measure_3r"
+			if crown or kings then
 				if not inst.storyDef or #inst.storyDef.rooms ~= #inst.rooms then
 					table.insert(bad, id .. ": it isn't what is written for today")
 				end
@@ -1223,6 +1225,8 @@ do
 			-- (and set once for somebody ready for it, by its tier: inst.setFor, Scaling.setFor)
 			local exam = type(story.trial) == "table" and story.trial.exam
 			local want = if type(story.trial) == "table" and not exam then (story.trial.hp or 1) * Loader.require(shared.Hunter.Scaling).setFor(story.trial.lead or inst.setFor) else 1
+			-- (a written room may ask for more of its own: `hp` times)
+			want *= tonumber(sr.hp) or 1
 			for _, m in room.monsters or {} do
 				-- (a rank exam is set at the rank you hold: whatever lives in it is worth that rank)
 				if exam then

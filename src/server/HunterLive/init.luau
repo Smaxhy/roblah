@@ -1374,7 +1374,12 @@ function HunterLive.install(S)
 			stage(inc, "resolved", text)
 			lifeNews(inc, "LIVE: " .. text, if back == 0 then "strange" else "good")
 		end
-		-- the break
+		-- the break (a Monarch in the city, or nearly: the Gate holds on until it has gone. One that was announced
+		-- already, a storm's, or one somebody opened by hand breaks when it was told to)
+		if A.breakAt and t >= A.breakAt and not inc.broken and not (inc.storm or inc.unstable or inc.byHand) and S.HunterLive.events and S.HunterLive.events.breakWait then
+			local hold = S.HunterLive.events.breakWait()
+			A.breakAt = if hold > 0 then t + hold else A.breakAt
+		end
 		if A.breakAt and t >= A.breakAt and not inc.broken then
 			inc.broken = true
 			inc.breakOut = true -- what the street sees (inc.broke is the engine's plan)
@@ -6833,6 +6838,7 @@ function HunterLive.install(S)
 		end
 		if payload.breaks then
 			inc.at.breakAt = 20
+			inc.byHand = true
 			inc.at.raid = nil
 			inc.broke = true
 			inc.outcome = "break_contained"

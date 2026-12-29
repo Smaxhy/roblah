@@ -151,7 +151,7 @@ do
             when={flags={"ws_crown_on"},notFlags=NOT,form=form},choices=choices,
         })
     end
-    for n,clue in {"The school radio crackles. ‘Ask for our channel.’ The caller says thirty. The visitor says thirteen. You remember the thirty children on the ferry.","You broke a crown in half in your dream. You wake up holding one half. Through the peephole you see the visitor holding the other. The caller insists it never broke."} do
+    for n,clue in {"The school radio crackles. ‘Ask for our channel.’ The caller says thirty. The visitor says thirteen. You remember the thirty children on the ferry.","You dreamed you broke a crown, and woke up holding half of it. The visitor holds the other half. The caller says it never broke."} do
         local answers={}
         for i,label in {"Trust the caller. Bolt the door.","Trust the visitor. Cut the line."} do
             local correct=n==i
@@ -160,7 +160,7 @@ do
                 log=if correct then "The impostor slips up. It keeps talking after you take the battery out. You trace it to the old exchange." else "The lock clicks open by itself. Every phone in the shelter starts counting down from ten.",
             }})
         end
-        scene("signal"..n,"The last call","{shelterClue} Every phone rings. Your own voice says, ‘Let me in.’ A second you is pounding on the other side. One of them called to warn you.\n\n"..clue,answers)
+        scene("signal"..n,"The last call","{shelterClue} Every phone rings, and it's your own voice: ‘Let me in.’ A second you is pounding on the door. One of them came to warn you.\n\n"..clue,answers)
     end
     for r=0,6 do
         local l=if r==0 then "aid" else C.LETTER[r]

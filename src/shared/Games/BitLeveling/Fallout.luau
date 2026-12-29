@@ -311,14 +311,17 @@ function F.install(pack: any): any
 		local n = people(inc)
 		local S = D.STAKE
 		local out = {}
+		if near == nil then
+			near = api.near(sim, life, inc)
+		end
 		if inc.out then
 			table.insert(out, fill(S.out, { n = comma(math.max(200, n)) }))
+		elseif near then
+			-- (somebody of yours is there: that says it better than a number, and the card stays short)
+			table.insert(out, fill(S.hold, { days = num(math.max(2, math.floor((inc.breakDays or 6) + 0.5))) }))
 		else
 			table.insert(out, fill(if n >= 1000 then S.many elseif n > 0 then S.some else S.none, { n = comma(n) }))
 			table.insert(out, fill(S.hold, { days = num(math.max(2, math.floor((inc.breakDays or 6) + 0.5))) }))
-		end
-		if near == nil then
-			near = api.near(sim, life, inc)
 		end
 		if near then
 			table.insert(out, api.nearLine(near))

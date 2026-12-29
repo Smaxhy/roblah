@@ -1378,7 +1378,7 @@ local spec = {
 					civilian = { "You have no rank and no licence. The tape is there for you.", "You're not a Hunter. Nobody expects more of you than to get clear." },
 					below = { "Well under your rank. This should be routine.", "Beneath you, on paper. Most Hunters who die, die on paper." },
 					even = { "It's your rank: a fair fight.", "It matches your licence. This is the work you're for." },
-					above = { "It reads one rank above yours. You can go, and you'd be the weakest one there.", "One rank above your licence. Stay near the healers." },
+					above = { "One rank above yours. You'd be the weakest one there.", "One rank above your licence. Stay near the healers." },
 					deadly = { "Two ranks or more above yours. Hunters your rank don't come back from this.", "Far beyond your rank. Everything you know says run." },
 				},
 				city = {

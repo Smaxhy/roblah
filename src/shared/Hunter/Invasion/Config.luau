@@ -12,7 +12,8 @@ Config.auto = true
 Config.minute = 30 -- at this minute of every hour, on the world's clock (UTC): the same moment on every server
 Config.late = 240 -- something else big is still going on? It waits this long for it, then skips the hour
 Config.hush = 540 -- and nothing else that is big starts by itself this long before it
-Config.streetHush = 240 -- (the small events of the streets)
+Config.streetHush = 420 -- (the small events of the streets: a storm's own Gate can break, and that lasts five minutes)
+Config.breakHush = 300 -- (a Gate about to break holds on: it breaks when the Monarch has gone)
 
 -- ── HOW LONG EACH PART LASTS AT MOST ──
 -- warning, hush, arrival, scene and ending always take their whole time; the fights end when they are won.

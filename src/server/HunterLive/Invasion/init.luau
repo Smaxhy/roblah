@@ -845,6 +845,13 @@ function Invasion.install(L: any): any
 		function E.streetWait(now: number): number
 			return math.max(street0(now), soon(Config.streetHush))
 		end
+		-- how long a Gate about to break holds on: nobody can be at two of these at once (HunterLive/init asks)
+		function E.breakWait(): number
+			if I.ev then
+				return 45
+			end
+			return soon(Config.breakHush)
+		end
 		-- (is something else big still going on? what the invasion itself asks)
 		function I.taken(now: number): boolean
 			for _, ev in E.list do
