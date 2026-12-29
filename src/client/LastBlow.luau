@@ -840,7 +840,7 @@ local FALL_OF: { [string]: string } = {
 	grave_knight = "stand", demon_knight = "stand", hollow_king = "stand", warlord = "stand", skeleton = "shatter",
 	elder_treant = "root", treant = "root", forest_elf_druid = "root", spore_shambler = "root",
 	measure_weigher = "numbers", measure_auditor = "pages", measure_plumb = "point",
-	measure_long = "shatter", measure_short = "shatter", measure_crown = "stand", measure_gatewright = "topple",
+	measure_long = "shatter", measure_short = "shatter", measure_crown = "stand", measure_gatewright = "unbuilt",
 }
 do
 	local measure = client("MeasureScenes")
@@ -854,6 +854,10 @@ do
 	local kings = client("KingScenes") -- (and act 3's)
 	if kings then
 		kings.falls(D)
+	end
+	local climb = client("ClimbScenes") -- (act 4's)
+	if climb then
+		climb.falls(D)
 	end
 end
 function LastBlow.fallOf(kind: string?): string

@@ -291,6 +291,9 @@ function Battles.install(S)
 		if not crew then
 			return
 		end
+		if not life.battle then
+			return -- (walked, not played on cards: whoever comes along is asked in the city)
+		end
 		local def = Battle.def(sim, life.battle.boss)
 		for _, uid in crew.members do
 			if uid ~= player.UserId and not hostOf[uid] then

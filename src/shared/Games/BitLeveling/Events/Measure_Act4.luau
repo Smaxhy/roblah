@@ -18,6 +18,25 @@ local function floor(n: number, title: string, text: string, label: string, hint
 	}
 end
 
+-- (a floor that is won, again, by itself: from the Hunter record)
+local function again(n: number, name: string, hint: string): any
+	return {
+		id = "tc_again_" .. n, title = "The Stair Is Still There",
+		text = "It never went back up. People have their lunch on the bottom step. Warden Seo has a chalk board by it now, with the floors down one side and times down the other. Next to floor " .. n .. " she has left a good deal of room.",
+		art = "night", weight = 0, tags = { "gate" },
+		choices = {
+			{
+				label = "Floor " .. n .. ": " .. name, hint = hint .. " Harder than the first time. Alone or with your party.", go = true, story = "measure_4_" .. n .. "r",
+				halls = { "halls_s" }, stageName = "the Measure's own", battle = ({ "measure_weigher", "measure_auditor", "measure_long", "measure_crown", "measure_gatewright" })[n],
+				clash = { stat = "strength", foe = name, enemy = "gate_s", coins = 6, base = 84, coinPower = 14, fight = true, fixed = true, boss = true },
+				win = { willpower = { 1, 2 }, log = "Floor " .. n .. " of the stair, again. The steps have started to wear where you put your feet." },
+				lose = { log = "Warden Seo caught you, and didn't say a word about it." }, fled = { log = "You came down before the end. The stair doesn't mind." },
+			},
+			{ label = "Have your lunch on the bottom step", hint = "It's warm in the sun.", result = { log = "You shared a sandwich with somebody who had no idea who you were. It was a very good sandwich." } },
+		},
+	}
+end
+
 return {
 	floor(1, "The Stair",
 		"The sky over the plaza opened this evening, the way an eyelid does. A stair came down out of it, white, with a brass edge to every step. Nobody can set foot on it. Their boots just go through. Then somebody noticed that yours don't. Warden Seo looks at your crown, and at the stair, and hands you a lamp.",
@@ -77,4 +96,27 @@ return {
 		"It opened one right under you. Warden Seo caught you, at the very bottom.",
 		"You climbed down to the sound of somebody building.",
 		{ label = "Listen for a while, and go down", hint = "One more floor. It can wait for a night.", result = { log = "It hummed while it worked. It wasn't a bad tune." } }),
+	{
+		id = "tc_top",
+		title = "The Top Step",
+		text = "It's quiet up here. Behind the arch the Gatewright never finished there is a door with no handle and no keyhole, only a round hole the size of an eye. Somebody on the other side of it is counting out loud. They aren't counting up.",
+		art = "night", weight = 0, once = true, special = "story",
+		choices = {
+			{
+				label = "Look through the hole",
+				hint = "It's at just the right height for you.",
+				result = { setFlags = { "tc_looked" }, intelligence = { 3, 6 }, log = "You looked through, and something on the other side was looking through as well. Neither of you blinked first. Then you both went away, quite slowly." },
+			},
+			{
+				label = "Hang your lamp on the arch and go home",
+				hint = "So that whoever climbs next can see where it goes.",
+				result = { setFlags = { "tc_lamp" }, charisma = { 3, 6 }, log = "You can see it from the city, if you know where to look. Children point at it and say it's a new star. Nobody tells them it isn't." },
+			},
+		},
+	},
+	again(1, "the Weigher, Risen", "Half the floor turned over."),
+	again(2, "the Auditor, Risen", "Only the last blow of a string counts."),
+	again(3, "Long and Short", "Never let them stand together."),
+	again(4, "the Empty Crown", "One lamp, and your own Ultimate."),
+	again(5, "the Gatewright", "Go through its Gates."),
 }

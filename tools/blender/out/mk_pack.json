@@ -998,13 +998,13 @@
 "centaur_skirmisher": {
 "tris": 4249,
 "meshes": 22,
-"blocks": 22,
+"blocks": 23,
 "joints": 17
 },
 "centaur_archer": {
 "tris": 4717,
 "meshes": 23,
-"blocks": 22,
+"blocks": 23,
 "joints": 17
 },
 "centaur_lancer": {
@@ -2368,6 +2368,36 @@
 "meshes": 30,
 "blocks": 30,
 "joints": 12
+},
+"measure_plumb": {
+"tris": 4880,
+"meshes": 24,
+"blocks": 28,
+"joints": 6
+},
+"measure_long": {
+"tris": 7930,
+"meshes": 26,
+"blocks": 29,
+"joints": 10
+},
+"measure_short": {
+"tris": 3935,
+"meshes": 24,
+"blocks": 29,
+"joints": 10
+},
+"measure_crown": {
+"tris": 5568,
+"meshes": 35,
+"blocks": 30,
+"joints": 12
+},
+"measure_gatewright": {
+"tris": 4232,
+"meshes": 30,
+"blocks": 31,
+"joints": 13
 },
 "bat_matriarch": {
 "tris": 3753,

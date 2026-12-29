@@ -74,7 +74,7 @@ E.own = {
 	measure_plumb = "plumb",
 }
 -- the ones whose changes are their own too, by their kind: { at the second stage, at the third } (client/BossPhases)
-E.ownPhase = { measure_weigher = { "pan", "nought" }, measure_auditor = { "pens", "reads" }, measure_plumb = { "quarters", "swings" } }
+E.ownPhase = { measure_weigher = { "pan", "nought" }, measure_auditor = { "pens", "reads" }, measure_plumb = { "quarters", "swings" }, measure_long = { "trade", "shed" }, measure_crown = { "snuff", "dark" }, measure_gatewright = { "gates", "shed" } }
 -- a class trial's keeper, by its tier (`trial` on the scene; held for E.seconds of it)
 E.trials = { "dark", "souls", "fall" }
 -- the two island bosses, by their island (server/HunterLive/IslandOps holds them for ISLAND seconds)
