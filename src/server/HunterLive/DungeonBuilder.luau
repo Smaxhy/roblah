@@ -4832,8 +4832,9 @@ function DungeonBuilder.describe(id: string): any
 end
 
 -- the monsters that live in a place: the kinds (Hunter/Monsters) of the families whose home it
--- is (BossScenes.familyTheme), of the Gate's rank or the one under it, so a spider nest can be
+-- is (BossScenes.familyTheme), of the Gate's rank and a few of the one under it, so a spider nest can be
 -- full of spiders. Empty when there is nothing to say (a break's street holds whatever came out).
+DungeonBuilder.OLD_KIN = 3
 function DungeonBuilder.monstersFor(theme: string, rank: number?): { string }
 	local out = {}
 	local Monsters: any = nil
@@ -4864,11 +4865,17 @@ function DungeonBuilder.monstersFor(theme: string, rank: number?): { string }
 			table.insert(byGap[gap], kind)
 		end
 	end
-	-- its own rank and the one under it; failing those, the nearest rank it has
-	for gap = 0, 1 do
-		for _, kind in byGap[gap] or {} do
-			table.insert(out, kind)
-		end
+	-- its own rank's, and one you know from the rank under it for every three of those (OLD_KIN): a new
+	-- rank is new monsters, not the last ones with more Health. Three at the least, whichever they are;
+	-- failing those, the nearest rank it has. (S has the fewest of its own and is walked the longest: one for one)
+	for _, kind in byGap[0] or {} do
+		table.insert(out, kind)
+	end
+	local under = byGap[1] or {}
+	local old = math.min(#under, math.max(3 - #out, if want >= 6 then #out else #out // DungeonBuilder.OLD_KIN))
+	for i = 1, old do
+		-- (spread over the list, so it isn't the same family each time)
+		table.insert(out, under[1 + ((i - 1) * #under) // old])
 	end
 	if #out == 0 then
 		for gap = 2, 16 do

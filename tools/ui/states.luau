@@ -3132,7 +3132,7 @@ local STATES = {
 			h.closeSheets()
 			local HU, T = h.ui("HunterUi"), h.ui("Theme")
 			local _ = HU
-			h.ui("Moments").build(overlay(h), { kicker = "Rank up", title = "B-rank Hunter", sub = "You lead. Others follow you in.", color = T.rankColor(4), badge = function(px) return HU.rankBadge(4, px) end }).draw(2.4)
+			h.ui("Moments").build(overlay(h), { kicker = "Rank up", title = "B-rank Hunter", sub = "You lead. Others follow you in.", gains = h.ui("Hud").rankNews(4), color = T.rankColor(4), badge = function(px) return HU.rankBadge(4, px) end }).draw(2.4)
 			h.wait(0.1)
 		end,
 	},

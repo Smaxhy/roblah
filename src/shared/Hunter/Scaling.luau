@@ -472,6 +472,9 @@ Scaling.SOFT_DMG = { 1, 1, 1.05, 1.1, 1.15, 1.25 }
 -- a walked raid's, on top (server/HunterLive/Dungeon CURVE_HP, CURVE_DMG): about five
 Scaling.RAID_HP = { 1.45, 1.4, 1.65, 1.75, 1.9, 1.9 }
 Scaling.RAID_DMG = { 1.1, 1.1, 1.15, 1.3, 1.4, 1.55 }
+-- (a raid's halls hold mostly their own rank's monsters, DungeonBuilder.monstersFor: this keeps a hall
+-- as long and as hard as when half of it came from the rank below. Not guardians, bosses or a break)
+Scaling.HALL = { hp = { 1, 0.85, 0.84, 0.76, 0.76, 0.92 }, dmg = { 1, 0.85, 0.89, 0.84, 0.84, 0.96 } }
 
 -- GATES ABOVE S (Games/BitLeveling/DungeonTypes.PLUS; S+, SS+, SSS+): an S-rank raid's numbers times
 -- these. They open only for a Hunter who holds that class upgrade (Hunter/Ladder), whose own hits

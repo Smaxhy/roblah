@@ -2444,6 +2444,8 @@ function Hud:setLife(life)
 			self:playMoment({
 				kind = "rank", hold = 5, kicker = "Rank up", title = string.format("%s-rank Hunter", Theme.rankLetters[rank] or "?"),
 				sub = Hud.RANK_LINES[rank], color = Theme.rankColor(rank), sound = "rankUp",
+				-- (what it opens: Hunter/RankNews)
+				gains = Hud.rankNews(rank),
 				badge = function(px)
 					return HunterUi.rankBadge(rank, px)
 				end,
@@ -3215,6 +3217,14 @@ function Hud:yearPassed(previous: any, life: any)
 	end
 end
 
+function Hud.rankNews(rank: number): any
+	local out: any = nil
+	pcall(function()
+		local shared = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")
+		out = (require(shared:WaitForChild("Hunter"):WaitForChild("RankNews")) :: any).of(rank)
+	end)
+	return out
+end
 Hud.RANK_LINES = {
 	"Your licence is real. The first Gates are open.", "Steady work. Guilds start to look.", "Guilds know your name now.",
 	"You lead. Others follow you in.", "One of a few hundred in the country.", "The whole country knows your name tonight.",

@@ -587,7 +587,7 @@ do
 				-- (a raid's monsters have the rank's numbers; the one a hall's turn has picked out, a
 				-- gilded one or a bounty, is stronger on purpose: server/HunterLive/DungeonTurns)
 				for _, m in alive(room) do
-					if not m.elite and not m.mid and not m.boss and not m.summoned and not m.turned and math.abs(m.hum.MaxHealth - Monsters.DEFS[m.kind].hp * TUNE.CURVE_HP[4] * Dungeon.twist(inst, "hp", 1) * (D.raidScale(inst))) > 1 then
+					if not m.elite and not m.mid and not m.boss and not m.summoned and not m.turned and math.abs(m.hum.MaxHealth - Monsters.DEFS[m.kind].hp * TUNE.CURVE_HP[4] * Dungeon.twist(inst, "hp", 1) * (D.hallOf(inst)) * (D.raidScale(inst))) > 1 then
 						curveOk = false
 					end
 				end
@@ -1312,6 +1312,7 @@ do
 	end
 	-- a rank's pack: the places' own monsters of the rank and the one under (a place with none of
 	-- that rank sends the nearest it has: those aren't this rank's numbers, and aren't counted)
+	local HALL = Loader.require(shared.Hunter.Scaling).HALL
 	local function packOf(rank: number): (number, number, number)
 		local hp, dmg, cd, n = 0, 0, 0, 0
 		for _, theme in DB.themes do
@@ -1325,7 +1326,8 @@ do
 				end
 			end
 		end
-		return hp / n * TUNE.CURVE_HP[rank], dmg / n * TUNE.CURVE_DMG[rank], cd / n
+		-- (a hall's share of it: Scaling.HALL. The boss takes it off again)
+		return hp / n * TUNE.CURVE_HP[rank] * HALL.hp[rank], dmg / n * TUNE.CURVE_DMG[rank] * HALL.dmg[rank], cd / n
 	end
 	local function hall(gate: number, who: number): (number, number)
 		local dps, hp = hunterOf(who)
@@ -1354,7 +1356,7 @@ do
 		for _, w in TUNE.WAVES[rank] do
 			table.insert(waves, tostring(math.floor(TUNE.PACK[rank] * w + 0.5)))
 		end
-		local bossHp = mhp * 1.6 * TUNE.BOSS_HP[rank]
+		local bossHp = mhp / HALL.hp[rank] * 1.6 * TUNE.BOSS_HP[rank]
 		local bossT = bossHp / (dps * 0.5)
 		local k = DB.SCALE[rank]
 		print(string.format("        %s     %2d     %3.0f x %3.0f     %-12s  %.2f  %.2f | %5.2f s  %5.1f%%  | %6.1f s  %5.0f%%       | %6.1f s  %5.0f%%             | %8.0f %5.0f s", RANKS[rank], DB.HALLS[rank], 96 * k, 110 * k, table.concat(waves, "+"), TUNE.CURVE_HP[rank], TUNE.CURVE_DMG[rank], mhp / dps, mdmg / hp * 100, t1, harm1 * 100, t2, harm2 * 100, bossHp, bossT))

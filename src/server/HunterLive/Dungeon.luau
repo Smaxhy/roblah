@@ -996,6 +996,13 @@ function Dungeon.install(L: any)
 		if inst.kind=="practice" then return 1, 1 end
 		return Scaling.party(D.crewOf(inst, room)-1)
 	end
+	-- the halls' own share (Scaling.HALL): a guardian and a boss take it off again
+	function D.hallOf(inst: any): (number, number)
+		if not inst.raid or inst.kind == "double" or inst.kind == "break" then
+			return 1, 1
+		end
+		return Scaling.HALL.hp[inst.rank] or 1, Scaling.HALL.dmg[inst.rank] or 1
+	end
 	D.raidScale = raidScale
 	-- how many other real players are in the Gate with this one (Scaling.together)
 	function D.others(userId: number): number
@@ -1154,6 +1161,9 @@ function Dungeon.install(L: any)
 		end
 		if inst.raid then
 			local hpMul, dmgMul = raidScale(inst, room)
+			local hallHp, hallDmg = D.hallOf(inst)
+			hpMul *= hallHp
+			dmgMul *= hallDmg
 			local hp=m.hum.MaxHealth*CURVE_HP[inst.rank]*hpMul
 			m.hum.MaxHealth = hp
 			m.hum.Health = hp
@@ -1556,7 +1566,9 @@ function Dungeon.install(L: any)
 		end
 		local players = D.crewOf(inst, room) -- (as the room opened)
 		local curve = (if inst.raid then CURVE_HP[inst.rank] else 1) * dangerHp(inst)
-		local kindHp = m.hum.MaxHealth / curve
+		local hallHp, hallDmg = D.hallOf(inst)
+		local kindHp = m.hum.MaxHealth / curve / hallHp
+		m.def.dmg /= hallDmg
 		-- (like the boss: a guardian of this Gate, whatever body it wears. An A-rank's body in a C-rank Gate
 		-- has a C-rank's Health and blows)
 		local own = Monsters.DEFS[m.kind]
@@ -1647,6 +1659,11 @@ function Dungeon.install(L: any)
 		if inst.raid and not story and players>=2 then
 			-- Remove the pack HP multiplier already applied by spawnInto.
 			hpScale/=(raidScale(inst,room))
+		end
+		do -- (and the halls' own share: Scaling.HALL is for the pack)
+			local hallHp, hallDmg = D.hallOf(inst)
+			hpScale /= hallHp
+			m.def.dmg /= hallDmg
 		end
 		-- (a boss is a boss of this Gate, whatever body it wears: a B-rank Gate's isn't softer for being
 		-- a C-rank's chief. Its kind's own size counts, between Scaling.BOSS.kind's two ends)
