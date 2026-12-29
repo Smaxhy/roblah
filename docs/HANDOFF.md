@@ -2222,6 +2222,21 @@ stay in `src/shared/Hunter`. `MODELS=asked` before a test makes it ask too, `MOD
   (what a player sees frame by frame: meshes refused, late, failing, walking away, a second half, a death),
   `monster_anim_check`, `colossi_check`, `ride_models_check`, `rides_check`.
 
+### The Z mode's quest (29 December)
+
+The owner: "Also z mode make it unlockable with a small quest".
+- An S-rank's form **sleeps** at first. `Hunter/Forms.QUEST` has three steps, in order: eight strings of blows, one
+  thing the class is good at, and a boss (or guardian) at half its Health. `Forms.quest(life, class)` says where a
+  life is in it; nil: awake.
+- `server/HunterLive/Forms` counts (`did`), only in fights with monsters, never in the ring. The last step wakes it
+  in the middle of that boss's fight, after its change of phase, with the gauge full.
+- Kept with the life as `life.hlForm = { at, k, class }` or `{ open = true }`. A life from before this starts at step
+  one. Growing (S+, SS+, a crown) never asks again.
+- Shown at the Z slot (attribute `FormQuest`, `UI/FormSlot`), on the goal strip (`Opening.nextGoal`, id `form`), in
+  one notice at S-rank and one fight line a step. `FormTier` is on every S-rank, asleep or not: the crowns' auras and
+  the street use it.
+- Mod menu: New > "The Z mode's quest": from the start, only the boss, awake. Tests: `tests/form_quest_check`.
+
 ### The Z modes: a suit and an aura for every form (29 December)
 
 The owner: "improve the modes right now z modes look bery mediocre".

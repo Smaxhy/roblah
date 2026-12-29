@@ -280,6 +280,26 @@ function Latest.new(env: any): any
 		return nil, string.format("A Gate opens at %s. Walk up to it and press LEAVE IT: it breaks in about a minute.", tostring(inc.label))
 	end
 
+	-- the small quest that wakes an S-rank's form (Hunter/Forms.QUEST): from its start, at its boss, or done
+	L.tests.wake = true
+	function ops.wake(who: any, a: any): (string?, string?)
+		local HL, life = live(who), who.data.life
+		local F = HL and HL.power and HL.power.reigns and HL.power.reigns.forms
+		if not F then
+			return OUT
+		end
+		if a.to == "start" then
+			F.sleep(who.session)
+		elseif a.to == "boss" then
+			F.sleep(who.session)
+			life.hlForm = { at = #F.Data.QUEST, k = 0 }
+		else
+			F.wake(who.session)
+		end
+		local word = if a.to == "start" then "The quest starts again." elseif a.to == "boss" then "Only the boss is left: fight one down to half." else "The form is awake: Z."
+		return nil, word .. (if (env.rankOf(life) or 0) < 6 then " It needs S-rank: set that too." else "")
+	end
+
 	-- the Night Carnival's story, whoever's life it is: the card it stands at, or one of its two Gates' cards
 	-- (its halls and its host without the story: the row's other buttons, op gateIn)
 	L.tests.carnival = true

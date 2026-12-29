@@ -2335,6 +2335,38 @@ local STATES = {
 		end,
 	},
 	{
+		name = "combat-form",
+		note = "An S-rank whose form still sleeps: the slot beside the ultimate counts the small quest that wakes it (Hunter/Forms.QUEST), and says what to do.",
+		pack = "BitLeveling",
+		after = function(h)
+			States.combatOff(h)
+			local g = h.gui:FindFirstChild("MovementGui")
+			if g then
+				g:Destroy()
+			end
+		end,
+		run = function(h)
+			local hud = combat(h, "boss")
+			-- (as client/Movement makes it)
+			local roblox = h.roblox
+			local UDim2, V2 = roblox.UDim2, roblox.Vector2
+			local touch = h.device.touch
+			local home = hud.bar
+			if touch then
+				home = h.wrap(roblox.Instance.new("ScreenGui"))
+				home.Name, home.IgnoreGuiInset, home.DisplayOrder = "MovementGui", true, 42
+				home.Parent = h.gui
+			end
+			local none = function() end
+			local slot = h.ui("FormSlot").new(home, if touch
+				then { touch = true, size = 46, anchor = V2.new(0.5, 0.5), position = UDim2.new(1, -118, 0.36, 0), color = roblox.Color3.fromRGB(255, 190, 92), press = none }
+				else { size = 48, position = UDim2.new(1, 2, 1, -54), color = roblox.Color3.fromRGB(255, 190, 92), press = none })
+			slot:paint({ share = (1 + 2 / 3) / 3, key = "Z", quest = { count = "2/3", line = "Step 2: dodge or parry just in time" } })
+			h.require(h.clientRoot.Notices).fight({ title = "YOUR FORM STIRS  1/3", sub = "Next: dodge or parry just in time, 3 times", hold = 2.4, rank = 1 })
+			h.wait(0.4)
+		end,
+	},
+	{
 		name = "combat-blades",
 		note = "A Monarch's own thing over the bar: seven of ten blades stand.",
 		pack = "BitLeveling",

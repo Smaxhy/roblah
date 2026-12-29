@@ -1814,6 +1814,9 @@ function LS.install(pack: any): any
 			if g.id == "rankup" and (g.progress or 0) < 1 and hunted(life) then
 				return g
 			end
+			if g.id == "form" and hunted(life) then
+				return g -- (the small quest that wakes an S-rank's form: Hunter/Forms.QUEST)
+			end
 			local mine = api.goal(sim, life)
 			if mine then
 				return mine

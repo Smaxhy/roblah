@@ -37,6 +37,7 @@ local Engine = Root:WaitForChild("Engine")
 local Rng = require(Engine:WaitForChild("Rng"))
 local Effects = require(Engine:WaitForChild("Effects"))
 local D = require(script.Parent:WaitForChild("OpeningData"))
+local Forms = require(script.Parent.Parent.Parent:WaitForChild("Hunter"):WaitForChild("Forms")) :: any
 
 local Opening = {}
 Opening.D = D
@@ -595,6 +596,14 @@ function Opening.install(pack: any): any
 				if f["up_ready_" .. tier] then
 					return goal("upgrade", "Take your class UPGRADE trial", "Your constellation is full. Enter City and open Class.")
 				end
+			end
+			-- (S-rank: the small quest that wakes their form, Hunter/Forms.QUEST)
+			local own = sim.pack.forms and sim.pack.forms[life.form or ""]
+			local sleeps = if ((own and own.hunterRank) or 0) >= 6 then Forms.quest(life) else nil
+			if sleeps then
+				local g = goal("form", "Wake your form", string.format("Step %d of %d, in any fight: %s%s. Tap here to go to a Gate.", sleeps.at, sleeps.of, string.lower(string.sub(sleeps.say, 1, 1)) .. string.sub(sleeps.say, 2), if sleeps.n > 1 then string.format(", %d of %d", sleeps.k, sleeps.n) else ""), sleeps.share)
+				g.action = "nextGate"
+				return g
 			end
 			if type(extra) == "table" then
 				-- (a point or two can wait: every level brings one, and the way to the next rank would never be said)

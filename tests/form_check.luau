@@ -90,6 +90,7 @@ local function be(sub: string?, class: string, up: number, rank: number?): any
 		end
 	end
 	rig.dress({ class = class, rank = rank or 6, kind = "typical", up = up, sub = sub })
+	reigns.forms.wake(rig.session) -- (the small quest that wakes it: tests/form_quest_check)
 	player.Character:PivotTo(env.roblox.CFrame.new(3000, 4, 3000))
 	hum = player.Character:FindFirstChildOfClass("Humanoid")
 	root = player.Character:FindFirstChild("HumanoidRootPart")
@@ -633,8 +634,11 @@ if want(9) then
 	local from = #env.serverLog.all + 1
 	rig.dress({ class = "fighter", rank = 6, kind = "typical", up = 0 })
 	player.Character:PivotTo(env.roblox.CFrame.new(3000, 4, 3000))
-	tick(9)
-	check(said(from, "woke") ~= nil and F.gauge(session) == 100, "reaching S-rank: the form wakes, full, and it shows")
+	tick(1.5)
+	check(said(from, "woke") == nil and att("FormQuest") ~= nil, "reaching S-rank: the form sleeps (tests/form_quest_check)", att("FormQuest"))
+	F.wake(session)
+	tick(7.5)
+	check(said(from, "woke") ~= nil and F.gauge(session) == 100, "its quest done: the form wakes, full, and it shows")
 	local n = 0
 	for id, c in City.byId do
 		n += 1

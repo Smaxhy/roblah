@@ -7,9 +7,10 @@
 		F.of(session) -> { tier, untilT, ... }?              the form they are in now
 		F.stop(player, session, why)                         over: the body, the bar and the cooldown back
 		F.gauge(session, n?) -> number                       how full it is (set it: tests, the mod menu)
+		F.wake(session) / F.sleep(session)                   its quest done, or to do again (tests, the mod menu)
 
 	On the character while it lasts: UpForm (0..3), FormUntil (server time). Always, for one who can take
-	it: FormTier (0..3), FormGauge (0..100). Everyone is told { fx = "reign", ev = "form", how, ... } and
+	it: FormTier (0..3), FormGauge (0..100), and while it still sleeps FormQuest ("1/3|4/8|what it asks"). Everyone is told { fx = "reign", ev = "form", how, ... } and
 	client/FormFx draws it. Nothing here has a multiplier of its own: the power goes through
 	Hunter/Scaling's MOMENT, the blows through the same hurt and ceiling as every other.
 ]]
@@ -39,8 +40,8 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 		end
 		return U
 	end
-	-- the tier they can take: 1..3 with a class upgrade, 0 without one, nil: not S-rank yet
-	function F.tierOf(session: any): number?
+	-- the tier they are of: 1..3 with a class upgrade, 0 without one, nil: not S-rank yet
+	function F.rankOf(session: any): number?
 		local U = up()
 		if not U then
 			return nil
@@ -49,6 +50,14 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 			return nil -- (S-rank and up: a B- or an A-rank who holds an upgrade has its moves, not a form)
 		end
 		return U.tierOf(session)
+	end
+	-- the tier they can take: the same, once their form is awake
+	local function asleep(session: any): any
+		local life = L.lifeOf(session)
+		return life and Data.quest(life, nil)
+	end
+	function F.tierOf(session: any): number?
+		return if asleep(session) then nil else F.rankOf(session)
 	end
 	function F.of(session: any): any
 		local s = states[session]
@@ -74,6 +83,61 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 	local function classOf(session: any): string?
 		local U = up()
 		return U and U.classKeyOf(session)
+	end
+
+	-- ══ THE QUEST THAT WAKES IT (Hunter/Forms.QUEST) ══
+	function F.wake(session: any)
+		local life = L.lifeOf(session)
+		if life then
+			life.hlForm = { open = true }
+			stateOf(session).nextT = 0
+		end
+	end
+	function F.sleep(session: any)
+		local life = L.lifeOf(session)
+		if life then
+			life.hlForm = { at = 1, k = 0 }
+			local s = stateOf(session)
+			s.known, s.nextT, s.askT = -1, 0, nil
+		end
+	end
+	-- they did it once more: `key` is what it was, `m` the boss it was done to
+	local function did(player: any, session: any, key: string, m: any?)
+		local s = stateOf(session)
+		if not s.sleeps or s.duel then
+			return
+		end
+		local life = L.lifeOf(session)
+		local class = classOf(session)
+		local now = Data.quest(life, class)
+		if not now or now.key ~= key then
+			return
+		end
+		local q = { at = now.at, k = now.k + 1, class = class } :: any
+		life.hlForm = q
+		s.nextT = 0
+		if q.k < now.n then
+			return
+		end
+		q.at, q.k = now.at + 1, 0
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local nextOne = Data.step(q.at, class)
+		if nextOne then
+			if root then
+				tell(player, "step", { at = T.v3t(root.Position), floor = T.floor(root, player.Character:FindFirstChildOfClass("Humanoid")), step = now.at, of = now.of, say = nextOne.say, n = nextOne.n, tip = nextOne.tip, class = class })
+			end
+		else
+			life.hlForm = { open = true }
+			s.sleeps, s.quick = nil, m or true
+		end
+	end
+	local function isFar(player: any, m: any): boolean
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local r = m.model and m.model.PrimaryPart
+		if not root or not r then
+			return false
+		end
+		return Vector3.new(root.Position.X - r.Position.X, 0, root.Position.Z - r.Position.Z).Magnitude >= Data.FAR + r.Size.X / 2
 	end
 
 	-- ══ THE RING (Hunter/Forms.DUEL): it may turn a duel, never decide it on its own ══
@@ -199,9 +263,13 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 		return { ok = true }
 	end
 	function F.press(player: any, session: any): any
+		if not F.rankOf(session) then
+			return { ok = false, error = "Your form wakes at S-rank." }
+		end
 		local tier = F.tierOf(session)
 		if not tier then
-			return { ok = false, error = "Your form wakes at S-rank." }
+			local q = Data.quest(L.lifeOf(session), classOf(session))
+			return { ok = false, asleep = true, error = string.format("Your form is asleep. To wake it: %s%s. %s", string.lower(string.sub(q.say, 1, 1)) .. string.sub(q.say, 2), if q.n > 1 then string.format(" (%d of %d)", q.k, q.n) else "", q.tip) }
 		end
 		local ch, h, root = place(player)
 		if not ch then
@@ -307,10 +375,30 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 			if w.blowId ~= s.blow then
 				s.blow = w.blowId
 				fill(session, Data.FILL.blow + (if w.blowEnd then Data.FILL.ender else 0))
+				if s.sleeps then
+					if w.blowEnd then
+						did(player, session, "string")
+					end
+					if string.sub(tostring(player.Character and player.Character:GetAttribute("String") or ""), 1, 1) == "D" or now - (w.lastDash or -10) < 0.6 then
+						did(player, session, "dash")
+					end
+					if isFar(player, m) then
+						did(player, session, "far")
+					end
+				end
 			end
 		elseif now >= (s.moveAt or 0) then
 			s.moveAt = now + 0.5
 			fill(session, Data.FILL.move)
+			if s.sleeps then
+				did(player, session, "move")
+				if isFar(player, m) then
+					did(player, session, "far")
+				end
+			end
+		end
+		if s.sleeps and (m.boss or m.mid or m.worldBoss) and not m.rival and m.hum.Health <= (tonumber(m.hum.MaxHealth) or 0) * Data.HALF then
+			did(player, session, "boss", m)
 		end
 		if m.hum.Health <= 0 and not m.rival and s.fell ~= m then
 			s.fell = m
@@ -344,6 +432,18 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 				if w.counterStr and w.counterStr ~= s.counter then
 					s.counter = w.counterStr
 					fill(session, Data.FILL.slip)
+					did(player, session, "slip")
+				end
+				-- (a blow taken on the guard, and somebody healed: once each time)
+				if w.turnedAt ~= s.turned then
+					s.turned = w.turnedAt
+					did(player, session, "guard")
+				end
+				if w.gaveAt ~= s.gave then
+					if (w.gaveAt or 0) - (s.gave or -10) >= 0.5 then
+						did(player, session, "mend")
+					end
+					s.gave = w.gaveAt
 				end
 				-- (into the ring: whatever you bring, it starts at most this full)
 				local duel = duelOf(player) ~= nil
@@ -366,25 +466,52 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 				end
 				if ch and now >= s.nextT then
 					s.nextT = now + 1
-					local t = F.tierOf(session)
-					if ch:GetAttribute("FormTier") ~= t then
-						ch:SetAttribute("FormTier", t)
+					local of = F.rankOf(session)
+					if ch:GetAttribute("FormTier") ~= of then
+						ch:SetAttribute("FormTier", of)
+					end
+					-- (S-rank, and it still sleeps: what wakes it, said once in words, and beside its slot until it's done)
+					local q = of and Data.quest(L.lifeOf(session), classOf(session))
+					local t = if q then nil else of
+					s.sleeps = q ~= nil
+					if not of then
+						s.asked, s.askT = nil, nil -- (another life: it's told again when they get there)
+					end
+					local ask = if q then string.format("%d/%d|%d/%d|%s", q.at, q.of, q.k, q.n, q.say) else nil
+					if ch:GetAttribute("FormQuest") ~= ask then
+						ch:SetAttribute("FormQuest", ask)
+					end
+					if q and not s.asked then
+						s.askT = s.askT or now + Data.WOKE
+						if now >= s.askT and not duel then
+							s.asked = true
+							if L.notice then
+								L.notice(player, {
+									key = "form", level = "important", tone = "good", title = if q.at == 1 and q.k == 0 then "S-rank: a form sleeps in you" else "Your form still sleeps",
+									text = string.format("Three small things in a fight wake it. %s: %s%s. The round slot beside your ultimate counts it.", if q.at == 1 then "First" elseif q.at == 2 then "Second" else "Last", string.lower(string.sub(q.say, 1, 1)) .. string.sub(q.say, 2), if q.n > 1 then string.format(", %d times", q.n) else ""),
+								})
+							end
+						end
 					end
 					-- (they have just grown into one, or into a greater one: it is full, and it shows once the
 					-- rank's own moment is over)
 					local was = s.known
 					s.known = t or -1
 					if was and s.known > was then
-						s.gauge, s.wokeT = 100, now + Data.WOKE
+						s.gauge, s.wokeT = 100, now + (if s.quick then 0.3 else Data.WOKE)
+						s.nextT = if s.quick then s.wokeT else s.nextT
 					end
-					if s.wokeT and now >= s.wokeT and not s.on and t and not duel then
-						s.wokeT = nil
+					-- (woken by a boss at half: its own change comes first, on camera, and then this)
+					local busy = type(s.quick) == "table" and (s.quick.inertUntil or 0) > now and now < (s.wokeT or 0) + 9
+					if s.wokeT and now >= s.wokeT and not s.on and t and not duel and not busy then
+						local quest = s.quick ~= nil
+						s.wokeT, s.quick = nil, nil
 						local _, h, root = place(player)
 						if h then
-							tell(player, "woke", { at = T.v3t(root.Position), floor = T.floor(root, h), tier = t, class = classOf(session), id2 = ch:GetAttribute("Reign") })
+							tell(player, "woke", { at = T.v3t(root.Position), floor = T.floor(root, h), tier = t, class = classOf(session), id2 = ch:GetAttribute("Reign"), quest = quest or nil })
 							if L.notice then
 								L.notice(player, {
-									key = "form", level = "important", tone = "good", title = if t == 0 then "S-rank: your form is awake" else "Your form has grown",
+									key = "form", level = "important", tone = "good", title = if quest or t == 0 then "Your form is awake" else "Your form has grown",
 									text = string.format("The round slot beside your ultimate takes it, for %d seconds. Nothing can hurt you while it comes. Fight well to fill it again.", Data.TIERS[t].time),
 								})
 							end

@@ -20,8 +20,8 @@ RankNews.OPENS = {
 	[4] = { "Your first class upgrade can be earned", "A guardian in every raid" },
 	-- (Ladder: the second upgrade)
 	[5] = { "Your second class upgrade can be earned" },
-	-- (Ladder: the third; HunterLive/Forms: a form wakes at S)
-	[6] = { "Your last class upgrade can be earned", "Your form wakes" },
+	-- (Ladder: the third; HunterLive/Forms: a form sleeps in an S-rank, Forms.QUEST wakes it)
+	[6] = { "Your last class upgrade can be earned", "A small quest wakes your form" },
 } :: { [number]: { string } }
 
 local LETTER = { "E", "D", "C", "B", "A", "S" }

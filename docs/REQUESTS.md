@@ -162,6 +162,7 @@ Updated Dec 15. Key: **DONE** = in the game (latest zip) · **NOW** = a helper i
 - DONE: Very expensive, useful things to buy: 17 assets in tiers (training hall, smithy, refinery, guild tower, clinic, warehouse, aircraft, studio, lab, private Gate, island, businesses, bodyguards) and auction relics, up to hundreds of billions of won; an ASSETS screen.
 - DONE: More equipment: capes and boots as their own slots, 10 more sets, 32 more pieces, 12 named weapons with their own buffs.
 - TEST: The Association desk and bench at the HQ, your private Gate, your bodyguards and the cape models need a Studio look.
+- DONE (Dec 29): The Z mode is unlocked with a small quest at S-rank: 8 strings, 3 to 12 of what your class is good at, and a boss at half Health. It wakes there, full. (`Hunter/Forms.QUEST`, `tests/form_quest_check`)
 - DONE (Dec 29): Only Mages fly. Every other class calls its own saddled beast with V: one at Level 20, a great one at 250.
 - DONE (Dec 29): No weapon sits inside the arm any more, standing, walking, running or ready to fight.
 - DONE (Dec 29): Mounts are half as big again and you sit on them, not in them. Their whole body runs: back, neck, paws.

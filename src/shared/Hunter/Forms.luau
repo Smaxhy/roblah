@@ -8,12 +8,15 @@
 	  G     while it lasts G is another ultimate: a second one for each class (S+ and SS+), and one each
 	        Monarch has only here (SSS+)
 	  Z     again ends it early in one big blow: the sooner, the bigger
+	It SLEEPS until a small quest wakes it (Forms.QUEST): three things done in fights, in this order, once a life.
 
 		Forms.TIERS[0..3]      0 is an S-rank with no class upgrade yet: G stays what it was
 		Forms.CLASS[class]     { name, ult = move id }
 		Forms.RULE[class]      what that class can do only in it, and the one line that says so
 		Forms.REIGN[id]        the same, for each Monarch (Hunter/Reign ids)
 		Forms.ultOf(class, reign, tier) -> move id?
+		Forms.step(at, class) -> { key, n, say, tip }?     what the quest asks at step 1..3; nil past the last
+		Forms.quest(life, class?) -> { at, of, k, n, say, tip, share }?     where a life is in it; nil: awake
 		Forms.sets             the moves' rows, as Hunter/Abilities takes them (through MonarchMoves)
 		Forms.join(MovePlay, MovePlays)   their plays (Hunter/Reign.join calls it)
 ]]
@@ -41,6 +44,40 @@ Forms.FILL = { blow = 0.35, ender = 1.6, move = 1.3, slip = 6, parry = 6, kill =
 -- the coming of it: seconds nothing can hurt you, when the ground answers, how far it throws them
 Forms.COMING = { safe = 1.5, burst = 0.8, reach = { [0] = 14, 18, 22, 28 }, knock = 62, stun = 0.8 }
 Forms.WOKE = 5 -- (seconds after they grow into one: the rank's own moment first, then this)
+
+-- ══ THE QUEST THAT WAKES IT (the owner: "make it unlockable with a small quest") ══
+-- An S-rank's form sleeps at first. Three small things, one after the other, in any fight with monsters:
+-- a string, what their class is good at, and a boss. It wakes at the third, in the middle of that boss's
+-- fight, and full: they finish it in the form. Kept with the life: life.hlForm = { at, k, class } or { open }
+-- (`key` is what server/HunterLive/Forms counts)
+Forms.QUEST = {
+	{ key = "string", n = 8, say = "Finish strings of blows", tip = "Land three blows or more in a row: the last one ends the string." },
+	{
+		fighter = { key = "slip", n = 3, say = "Dodge or parry just in time", tip = "Wait for the blow. Dodge or raise your guard just before it lands." },
+		mage = { key = "move", n = 12, say = "Hit with your moves", tip = "Any move on your bar counts, each time it hits." },
+		assassin = { key = "dash", n = 6, say = "Strike out of a dash", tip = "Dash, then strike at once." },
+		tanker = { key = "guard", n = 8, say = "Take blows on your guard", tip = "Hold your guard up and let them hit it." },
+		ranger = { key = "far", n = 12, say = "Hit from far away", tip = "Twenty steps back or more." },
+		healer = { key = "mend", n = 5, say = "Heal somebody, or yourself", tip = "Any healing move counts." },
+	},
+	{ key = "boss", n = 1, say = "Get a boss to half Health", tip = "A guardian or the boss of any Gate. Your form wakes right there." },
+} :: { any }
+Forms.HALF = 0.5 -- (of its Health: where a boss wakes it)
+Forms.FAR = 20 -- (studs, for the Ranger's)
+function Forms.step(at: number, class: string?): any
+	local s = Forms.QUEST[at]
+	return if s == nil or s.key then s else s[class or "fighter"] or s.fighter
+end
+function Forms.quest(life: any, class: string?): any
+	local q = type(life) == "table" and type(life.hlForm) == "table" and life.hlForm or { at = 1, k = 0 }
+	if q.open then
+		return nil
+	end
+	local at = math.clamp(tonumber(q.at) or 1, 1, #Forms.QUEST)
+	local s = Forms.step(at, class or q.class)
+	local k = math.clamp(tonumber(q.k) or 0, 0, s.n)
+	return { at = at, of = #Forms.QUEST, k = k, n = s.n, key = s.key, say = s.say, tip = s.tip, share = (at - 1 + k / s.n) / #Forms.QUEST }
+end
 -- ONE RULE A CLASS, there from the first second (server/HunterLive/FormRules; the line is all the HUD
 -- says of it). `worth`: plain blows, times RULE_BY for the tier; the rest is reach and time
 Forms.RULE_BY = { [0] = 1, 1, 1.2, 1.5 }

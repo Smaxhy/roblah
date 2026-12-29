@@ -8,7 +8,9 @@
 
 		local slot = FormSlot.new(parent, { touch, size, position, color, press })
 		    o.hold(down, spent): a finger went down on it: down() while it is; spent() if that turned out to be no press
-		slot:paint({ share 0..1, full?, on?, left? seconds, key?, line?, call? })     cheap: only what changed is written
+		slot:paint({ share 0..1, full?, on?, left? seconds, key?, line?, call?, quest? })     cheap: only what changed is written
+		    quest = { count, line }: it still sleeps. It fills with the quest that wakes it, counts the step they
+		    are at ("4/8"; the last one: "BOSS"), and the line beside it says what to do
 		slot:held(share)      how much of the hold is done; 0: let go
 ]]
 local TweenService = game:GetService("TweenService")
@@ -115,27 +117,28 @@ function FormSlot:paint(v: any)
 		self.share = share
 		self.cut.Transparency = level(share)
 	end
-	local state = if v.on then "on" elseif v.full then "full" else "filling"
+	local quest = v.quest
+	local state = if v.on then "on" elseif quest then "asleep" elseif v.full then "full" else "filling"
 	if state ~= self.state then
 		self.state = state
 		self:beat(state == "full")
 		if state ~= "full" then
 			self.stroke.Thickness, self.stroke.Transparency = if state == "on" then 3 else 1.6, if state == "on" then 0 else 0.4
 		end
-		self.stroke.Color = if state == "filling" then C.stroke else self.color
-		self.fill.BackgroundTransparency = if state == "filling" then 0.45 else 0.12
+		self.stroke.Color = if state == "filling" or state == "asleep" then C.stroke else self.color
+		self.fill.BackgroundTransparency = if state == "filling" or state == "asleep" then 0.45 else 0.12
 		self.word.TextColor3 = if state == "filling" then C.sub else C.text
 	end
-	local line = if v.on and v.line then v.line else v.call or ""
+	local line = if v.on and v.line then v.line elseif quest and not v.call then quest.line else v.call or ""
 	if self.line.Text ~= line then
 		self.line.Text = line
 		self.line.Visible = line ~= ""
 	end
-	local text = if v.on then tostring(math.max(0, math.ceil(v.left or 0))) elseif v.full then "READY" else "FORM"
+	local text = if v.on then tostring(math.max(0, math.ceil(v.left or 0))) elseif quest then quest.count elseif v.full then "READY" else "FORM"
 	if text ~= self.text then
 		self.text = text
 		self.word.Text = text
-		self.word.TextSize = if v.on then 17 elseif #text > 4 then 12 else 13
+		self.word.TextSize = if v.on or (quest and #text <= 3) then 17 elseif quest and #text > 4 then 13 elseif #text > 4 then 12 else 13
 	end
 	if self.key and v.key and self.key.Text ~= v.key then
 		self.key.Text = v.key

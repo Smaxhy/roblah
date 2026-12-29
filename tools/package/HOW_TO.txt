@@ -61,6 +61,9 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
                                       hart, one at Level 20 and a great one at 250. A Mage flies instead (Level 250)
         Mounts                       MOUNTS in the city opens one window with every ride and beast: buy one and get
                                       on it right there
+        The Z mode's quest           at S-rank your form sleeps. Finish eight strings, do what your class is good
+                                      at, then get any boss to half Health: it wakes right there. "The boss" skips to
+                                      the last step, "Awake" opens it (set S-rank first)
         The Night Carnival            a story as long as a life (it comes by itself to about one life in four, from
                                       six years old), halls of its own with twelve new monsters, two mid-bosses, and
                                       the Last Guest. When it bows and three lamps go out, don't hit it before the

@@ -69,7 +69,7 @@ More.SETS = {
 	set("night_post", "The Night Post", 3, "rare", "any", { 70, 100, 190 }, { "papergarden", "subway", "mirror", "street", "library" }, "night_post",
 		"Letters still have to get there, whatever has opened in the middle of the road.",
 		{ wear = { agility = 3, luck = 2 } }, { heads = 2, live = { speed = 0.04 } }, {
-			{ "head", "Night Carrier's Cap", { "agi", "lck" }, "The badge is a letter with wings. The wings are not only for show.", "x_post_cap" },
+			{ "head", "Night Carrier's Cap", { "agi", "lck" }, "The badge is a letter with wings. They are not only for show.", "x_post_cap" },
 			{ "back", "Night Carrier's Letter Bag", { "agi", "crit" }, "It has never once been empty in the morning.", "x_letter_bag" },
 			{ "waist", "Night Carrier's Post Horn", { "cha", "agi" }, "One long note: open the gate. Two: open it faster.", "x_post_horn" },
 			{ "wrists", "Night Carrier's Date Cuff", { "crit", "agi" }, "Every letter gets today's date. So does everything that stands in the way.", "x_stamp_cuff" },
@@ -107,7 +107,7 @@ More.SETS = {
 		{ wear = { strength = 5 } }, { maxHealth = 18, resistLive = { fire = 0.15 } }, {
 			{ "face", "The Welder's Shield", { "str", "vit" }, "One slot to see through. You only ever need to see one thing.", "x_weld_visor" },
 			{ "hands", "Gloves Burnt at the Ends", { "str", "critDmg" }, "They still glow when you've been at it a while.", "x_tong_gloves" },
-			{ "waist", "The Night Crew's Apron", { "vit", "str", "hp" }, "Every scorch has a story. The big one is the best.", "x_smith_apron" },
+			{ "waist", "The Night Shift's Apron", { "vit", "str", "hp" }, "Every scorch has a story. The big one is the best.", "x_smith_apron" },
 			{ "wrists", "A Very Small Anvil", { "str", "guard" }, "For work that can't wait till you get back.", "x_anvil_cuff" },
 			{ "back", "Coals, Carried", { "str", "critDmg", "hp" }, "They never went out, so why would you?", "x_coal_basket" },
 		}),

@@ -17,6 +17,7 @@
 	The ultimates it changes are drawn in client/FormUltFx.
 ]]
 local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local FormFx = {}
@@ -756,9 +757,34 @@ function ON.go(d, ch, root)
 		end)
 	end)
 end
+local function fightLine(o: any)
+	pcall(function()
+		(require(script.Parent:WaitForChild("Notices")) :: any).fight(o)
+	end)
+end
+-- a step of the quest that wakes it is done: a breath of its light at your feet, and what comes next
+function ON.step(d, ch, root)
+	local P = lookFor(ch, root, lookOf(nil, d.class), 3, true)
+	X.gather(P, function(): Vector3
+		return root.Position
+	end, 0.4, { R = 6, big = 0.7 })
+	say("wind.suck", root.Position, 0.3, 1.3)
+	if ch == Players.LocalPlayer.Character and type(d.say) == "string" then
+		local n = tonumber(d.n) or 1
+		fightLine({ title = string.format("YOUR FORM STIRS  %d/%d", tonumber(d.step) or 1, tonumber(d.of) or 3), sub = "Next: " .. string.lower(string.sub(d.say, 1, 1)) .. string.sub(d.say, 2) .. (if n > 1 then string.format(", %d times", n) else ""), hold = 2.4, rank = 1 })
+	end
+end
 -- they have just grown into one: a small coming of it, and the eyes open for a moment
 function ON.woke(d, ch, root)
 	local tier = math.clamp(tonumber(d.tier) or 0, 0, 3)
+	if d.quest and ch == Players.LocalPlayer.Character then
+		-- (the quest that wakes it is done, in the middle of a boss's fight: it is full, and it is theirs)
+		local key = "Z"
+		pcall(function()
+			key = (require(script.Parent:FindFirstChild("Binds") :: any) :: any).label("form") or key
+		end)
+		fightLine({ title = "YOUR FORM WAKES", sub = if UserInputService.TouchEnabled then "Tap READY to take it" else "Press " .. key .. " to take it", hold = 2.6, rank = 2 })
+	end
 	local look = lookOf(if tier >= 1 then d.id2 else nil, d.class)
 	local P = lookFor(ch, root, look, 4, true)
 	X.gather(P, function(): Vector3

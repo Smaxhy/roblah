@@ -563,6 +563,17 @@ function Movement.start(opts: any?)
 			wasFull = false
 			return
 		end
+		-- (it still sleeps: "1/3|4/8|what it asks", server/HunterLive/Forms)
+		local at, of, k, n, say = string.match(tostring(ch:GetAttribute("FormQuest") or ""), "^(%d+)/(%d+)|(%d+)/(%d+)|(.+)$")
+		if at then
+			local a, o, c, m = tonumber(at) :: number, tonumber(of) :: number, tonumber(k) :: number, tonumber(n) :: number
+			slot:paint({
+				share = (a - 1 + c / m) / o, key = key, call = held.line(hud ~= nil and hud.boss ~= nil and hud.boss.Visible),
+				quest = { count = if m > 1 then k .. "/" .. n else "BOSS", line = string.format("Step %d: %s", a, string.lower(string.sub(say, 1, 1)) .. string.sub(say, 2)) },
+			})
+			wasFull, slot.seen = false, true
+			return
+		end
 		local full = gauge >= 100
 		slot:paint({ share = gauge / 100, full = full, key = key, call = held.line(hud ~= nil and hud.boss ~= nil and hud.boss.Visible) })
 		if full and not wasFull and slot.seen then
