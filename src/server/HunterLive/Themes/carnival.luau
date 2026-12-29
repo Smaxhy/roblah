@@ -378,6 +378,23 @@ return function(K, last: boolean?)
 		end
 	end
 
+	-- the canvas all round: a broad stripe of the hall's own color every other width, from the ground to the roof,
+	-- and a scalloped edge hung under the roof (doorways stay free: Builder:along)
+	local STRIPE = if last then { rgb(150, 116, 100), rgb(124, 84, 88), rgb(150, 116, 100), rgb(108, 70, 84) } else { rgb(132, 44, 60), rgb(38, 96, 100), rgb(58, 70, 122), rgb(132, 94, 56) }
+	local function canvas(b: any, c: any, room: any, nth: number, rich: boolean)
+		local every = if rich then 24 else 20
+		local col = STRIPE[(nth - 1) % #STRIPE + 1]
+		local w = every / 2 * (room.spread or 1)
+		local function one(base: CFrame, i: number)
+			c.box(base * F(0, room.H / 2 - 1, -0.12), w, room.H - 2.2, 0.24, col, M.Fabric, "CanvasStripe")
+			for s = -1, 1, 2 do
+				c.rod(base * F(s * w / 2, room.H - 2.6, -0.42) * ACROSS, 0.3, w * 0.98, if (s > 0) == (i % 2 == 0) then BONE else col:Lerp(INK, 0.35), M.Fabric, "Scallop")
+			end
+		end
+		b:sides(room, every, one)
+		b:ends(room, every, one)
+	end
+
 	local T: any = {
 		names = { halls = { "The Late Entrance", "Wardrobe for a Thousand", "The Dry Canal", "Chapel of Spare Faces" }, boss = if last then "The Last House" else "The Rotten Tent", ["break"] = "The Night Parade", inOrder = true },
 		floor = { if last then rgb(84, 58, 60) else rgb(96, 72, 66), M.WoodPlanks },
@@ -434,17 +451,13 @@ return function(K, last: boolean?)
 			local n = if room.kind == "break" then 54 elseif rich then 50 else 40
 			b:sides(room, n, function(base, i, _n, side)
 				local list = set[1]
-				-- (its canvas: a pale stripe up the wall either side of what stands there)
-				for s = -1, 1, 2 do
-					c.box(base * F(s * (n / 2 - 5) * (room.spread or 1), room.H / 2 - 1.4, -0.12), 5.4, room.H - 3.4, 0.24, if last then rgb(132, 84, 84) else rgb(112, 80, 128), M.Fabric, "CanvasStripe")
-				end
 				list[(i + (if side == "left" then 0 else 2) - 1) % #list + 1](b, c, base, i + (if side == "left" then 0 else 1), rich)
 			end)
 			b:ends(room, 30, function(base, i)
 				local list = set[2]
 				list[(i - 1) % #list + 1](b, c, base, i, rich)
-				c.box(base * F(11 * (if i % 2 == 0 then 1 else -1), room.H / 2 - 1.4, -0.12), 5.4, room.H - 3.4, 0.24, if last then rgb(132, 84, 84) else rgb(112, 80, 128), M.Fabric, "CanvasStripe")
 			end)
+			canvas(b, c, room, nth, rich)
 			-- the ground: a worn way down the middle; in the canal the bed itself, its planks along the sides and two rails
 			if nth % 4 == 3 then
 				b:flat(room, 0, room.D / 2, 24, room.D - 12, rgb(70, 66, 74), M.Mud)
@@ -558,6 +571,7 @@ return function(K, last: boolean?)
 		b:ends(room, 30, function(base, i)
 			posters(b, c, base, i, rich)
 		end)
+		canvas(b, c, room, 1, rich)
 		-- the tent over it: canvas from the middle pole's ring down to the walls, a tear in it here and there
 		local mid, n = room:cf(0, room.H - 1.2, room.D / 2), if rich then 12 else 8
 		local r = math.min(room.W, room.D) / 2 - 4
