@@ -189,23 +189,27 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		end
 		return parts
 	end
+	-- a gust of powder: it is thrown `far` along the wind and thins out on the way
+	local function powder(from: Vector3, dir: Vector3, far: number, color: Color3, n: number)
+		local Fx: any = require(script.Parent:WaitForChild("CombatFx"))
+		if not Fx.PRESET.powder then
+			Fx.PRESET.powder = function(c: Color3, s: number): any
+				return { tex = "smoke", color = ColorSequence.new(c), life = { 0.6, 1 }, speed = { 34 * s, 62 * s }, spread = 7, drag = 0.6, dirn = Enum.NormalId.Front, accel = V(0, 0.4, 0), light = 0.3, lit = 0.1, bright = 1.2, spin = { -40, 40 },
+					size = { { 0, 1.4 }, { 0.3, 3.4 }, { 1, 6 } }, transp = { { 0, 1 }, { 0.12, 0.3 }, { 0.6, 0.55 }, { 1, 1 } } }
+			end
+		end
+		Fx.emitAt("powder", look(from, dir), n, color, clamp(far / 40, 0.6, 1.8))
+	end
 	ON.whiteout = {
 		blow = function(d, I)
 			local P = handOf(I)
 			local g, R, left = floorOf(I, I.at), I.radius, d.left or 5.5
 			local parts = {}
-			-- (the ground goes white: snow lies there, and drifts creep over it with the wind)
-			local ground, layGround = sheet(I, K.Q(13), R, SNOW:Lerp(ICE, 0.12), left, 0.5)
+			-- (the ground goes white. The snow lies thin: a deep one had walls, and their shade lay on it like dirt)
+			local ground, layGround = sheet(I, K.Q(13), R, SNOW:Lerp(ICE, 0.12), left, 0.16)
 			join(parts, ground)
-			local n = K.Q(14)
-			local drifts = {}
-			for i = 1, n do
-				local s = 3 + (i * 0.61) % 2.6
-				drifts[i] = T.solid({ Name = "Drift", Shape = Enum.PartType.Cylinder, Size = V(0.7, s, s), CFrame = F(FAR), Color = SNOW, Material = Enum.Material.Glacier }, left)
-			end
-			join(parts, drifts)
 			-- (and veils of it blow across, low and long)
-			local veils = puffs(I, K.Q(10), 9, SNOW, left, { thick = 0.6, tint = 0.05, wide = 6, flat = 3, rate = 8, lit = 0.35 })
+			local veils = puffs(I, K.Q(10), 9, SNOW, left, { thick = 0.5, tint = 0.05, wide = 7, flat = 2, rate = 9, lit = 0.35 })
 			-- (low clouds of it roll along with the wind, white all through)
 			local rolls = puffs(I, K.Q(7), 5, SNOW, left, { thick = 0.8, tint = 0.05, wide = 5, flat = 3, rate = 8, lit = 0.35 })
 			join(parts, veils)
@@ -217,38 +221,48 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				local side = V(-dir.Z, 0, dir.X)
 				local come = out(min(1, t / 0.6))
 				layGround(g, come)
-				for i = 1, n do
-					local across = ((i * 0.618) % 1 * 2 - 1) * R * 0.86
-					local reach = sqrt(max(1, R * R * 0.86 - across * across))
-					local q = (i * 0.37 + t * 0.06) % 1
-					drifts[i].CFrame = F(g + side * across + dir * (q * 2 - 1) * reach + UP * (0.26 - 0.8 * (1 - come * sin(q * pi)))) * A(0, 0, pi / 2)
-				end
 				for i, p in veils do
 					local across = ((i * 0.41) % 1 * 2 - 1) * R * 0.8
 					local reach = sqrt(max(1, R * R * 0.9 - across * across))
-					local k = (i * 0.29 + t * (0.5 + (i % 3) * 0.12)) % 1
+					local k = (i * 0.29 + t * (0.8 + (i % 3) * 0.16)) % 1
 					p.CFrame = F(g + side * across + dir * (k * 2 - 1) * reach + UP * (2 + (i % 4) * 2.6))
 				end
 				for i, p in rolls do
 					local across = ((i * 0.618 + 0.3) % 1 * 2 - 1) * R * 0.85
 					local reach = sqrt(max(1, R * R * 0.9 - across * across))
-					local k = (i * 0.37 + t * (0.36 + (i % 3) * 0.08)) % 1
+					local k = (i * 0.37 + t * (0.62 + (i % 3) * 0.12)) % 1
 					local size = sin(k * pi)
 					p.Size = V(5.5, 2.8, 4.6) * max(0.05, size)
 					p.CFrame = F(g + side * across + dir * (k * 2 - 1) * reach + UP * (1 + (i % 3) * 0.5)) * A(0, i, 0)
 				end
+				-- (squalls: a gust of powder that runs from one side of the field to the other)
+				s.squall -= dt
+				if s.squall <= 0 then
+					s.squall += if P.low then 0.7 else 0.3
+					s.lane = (s.lane + 0.618) % 1
+					local across = (s.lane * 2 - 1) * R * 0.85
+					local reach = sqrt(max(1, R * R - across * across))
+					powder(g + side * across - dir * reach + UP * 1.7, dir, reach * 2, SNOW, if P.low then 5 else K.Q(12))
+				end
 				s.next -= dt
 				while s.next <= 0 do
-					-- (streaks of it, all the way across, at every height: you see which way it blows from anywhere)
-					s.next += if P.low then 0.03 else 0.012
-					local across = (rnd() * 2 - 1) * R * 0.95
+					-- (it drives: long thin streaks side by side, all of them the way the wind blows, at every height. Each
+					-- third one runs low along the ground, broader and blue, and winds a little like snow over ice)
+					s.next += if P.low then 0.03 else 0.09 / K.Q(14)
+					s.count += 1
+					local low = s.count % 3 == 0
+					local across = (rnd() * 2 - 1) * R * 0.9
 					local reach = sqrt(max(1, R * R - across * across))
-					local a = g + side * across - dir * reach * (rnd() * 1.7 - 0.7) + UP * (0.8 + rnd() * rnd() * 13)
-					local L = min(reach * 1.2, 10 + rnd() * 10)
-					X.line(P, a, a + dir * L - UP * rnd() * 1.4, 0.1, 0.5 + rnd() * 0.4, 0.42, { grow = true, fold = true, color = P.hue:Lerp(WHITE, 0.6), color1 = WHITE, bright = 2 })
+					local a = g + side * across - dir * reach * (rnd() * 1.9 - 0.9) + UP * (if low then 0.35 + rnd() * 0.4 else 0.9 + rnd() * rnd() * 12)
+					local L = min(reach * 1.3, 14 + rnd() * 14)
+					if low then
+						X.line(P, a, a + dir * L * 1.2, 0.25, 0.6 + rnd() * 0.35, 0.5, { grow = true, brush = true, move = dir * 7, bend = side * (rnd() - 0.5) * 2.2, color = P.hue, color1 = ICE, bright = 1.2, tr = 0.12 })
+					else
+						X.line(P, a, a + dir * L - UP * (0.5 + rnd() * 1.2), 0.12, 0.34 + rnd() * 0.3, 0.44, { grow = true, brush = true, move = dir * 9, color = P.hue:Lerp(WHITE, 0.3), color1 = WHITE, bright = 2 })
+					end
 				end
 			end)
-			h.dir, h.goal, h.next = I.dir, I.dir, 0
+			h.dir, h.goal, h.next, h.count, h.squall, h.lane = I.dir, I.dir, 0, 0, 0.1, 0.2
 			T.stand(d, "edge", T.edge(I, I.at, R, left), left)
 			X.air("flake", g + UP * 5, R, K.Q(26), WHITE)
 			X.dust(P, g, R, { n = 8 })
