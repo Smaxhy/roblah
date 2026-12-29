@@ -168,7 +168,9 @@ end
 
 -- ── the two arcs ──────────────────────────────────────────────────────────────
 -- goals: the operation's tasks, done in any order. `effect` is what each changes at the end.
-I.ORDER = { "saltwind", "jeju" }
+I.ORDER = { "saltwind", "jeju" } -- (the public clock's turn)
+-- every island there is, on the clock or not: what can be built, sailed to and started by hand
+I.ALL = { "saltwind", "jeju", "kettlehorn" }
 I.ARC = {
 	saltwind = {
 		id = "saltwind", event = "saltwind", module = "SaltwindIsland", route = "Saltwind",
@@ -266,6 +268,10 @@ I.ARC = {
 	},
 }
 
+-- (the third, in a file of its own: Games/BitLeveling/KettlehornArc)
+local Kettlehorn = require(script.Parent:WaitForChild("KettlehornArc")) :: any
+I.ARC.kettlehorn = Kettlehorn.ARC
+
 -- ── what it pays (on top of the event's own XP, money and shards) ─────────────────
 I.POINTS = { wave = 2, goal = 5, part = 1.5, stage = 4, person = 1.5, stone = 2, chest = 1, hold = 0.05 }
 -- (how much, how often, and how rare: Hunter/Drops ISLAND, with every other odd)
@@ -273,6 +279,7 @@ I.LOOT = Drops.ISLAND
 I.REWARD = {
 	saltwind = { xp = { 900, 1250, 1800, 2500, 3500, 5000 }, money = 7, shards = 26 },
 	jeju = { xp = { 950, 1300, 1900, 2650, 3700, 5300 }, money = 7, shards = 26 },
+	kettlehorn = Kettlehorn.REWARD,
 }
 
 -- ── HARBOUR DUTY ── for every rank, while the operation runs: the wounded come off the boats and the
@@ -377,6 +384,7 @@ function I.light(Moods: any)
 	Moods.stage("saltwind", "away", { hour = 20.7, weather = "clear", brightness = 1.9, ambient = rgb(78, 86, 124), outdoor = rgb(92, 104, 152), air = { density = 0.25, haze = 1, glare = 0, color = rgb(76, 94, 136), decay = rgb(42, 52, 88) }, grade = { tint = rgb(234, 241, 255), saturation = 0, contrast = 0.08 }, exposure = 0.22, cover = 0.5, cloud = rgb(84, 94, 128) })
 	-- Saltwind: the queen awake: a green storm light over the mountain, amber in the hall
 	Moods.stage("saltwind", "finale", { like = "dread", hour = 19.1, air = { density = 0.27, haze = 1.2, color = rgb(96, 150, 142) }, grade = { tint = rgb(240, 255, 246) }, exposure = 0.12 })
+	Kettlehorn.light(Moods)
 end
 
 return I

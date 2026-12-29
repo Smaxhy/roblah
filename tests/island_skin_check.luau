@@ -1,7 +1,7 @@
 --[[
 	THE SHAPES OVER AN ISLAND'S BLOCKS (Hunter/LandSkin, client/IslandSkin): on the real island, as the server
 	lays it, with a stand-in for Roblox's mesh maker.
-		lune run tests/island_skin_check [jeju|saltwind]
+		lune run tests/island_skin_check [jeju|saltwind|kettlehorn]
 	What it looks at: nothing stands in a Hunter's way or swallows their feet, every face looks outwards, each
 	mesh is within Roblox's limits; the client builds the light tiles first, the full ones round the eye, hides
 	only what it draws, takes everything back when the island goes, and leaves the blocks alone where no mesh can
@@ -110,7 +110,7 @@ local client = Loader.preload(Loader.node("src/client", "Client", nil))
 -- ── the island ────────────────────────────────────────────────────────────────
 local HL = server.HunterLive
 local Land = Loader.require(HL.IslandLand)
-local Island = Loader.require(if which == "jeju" then HL.Jeju else HL.SaltwindIsland)
+local Island = Loader.require(HL[({ jeju = "Jeju", kettlehorn = "Kettlehorn" })[which] or "SaltwindIsland"])
 local Lib = Loader.require(shared.Hunter.LandSkin)
 local origin = V3.new(-4300, 0, 4900)
 local root = I.new("Model")

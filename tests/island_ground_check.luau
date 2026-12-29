@@ -42,16 +42,22 @@ local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local Land = Loader.require(server.HunterLive.IslandLand)
 
 -- (what the islands were before the arcs: studs squared you could stand on, and their parts)
-local BEFORE = { saltwind = { area = 0.63e6, parts = 426 }, jeju = { area = 1.03e6, parts = 2159 } }
+local BEFORE = { saltwind = { area = 0.63e6, parts = 426 }, jeju = { area = 1.03e6, parts = 2159 }, kettlehorn = { area = 1.03e6, parts = 2159 } } -- (Kettlehorn never had a smaller one: measured by Jeju)
 -- (all of it; what is always there; the densest circle of 512 studs, the place's streaming radius)
 -- (all; always there, the grass and sand banks on Saltwind's steps with them; more around anybody: the
 -- last two together are what a phone holds, 7500 on both)
-local BUDGET = { saltwind = { 13780, 4800, 2700 }, jeju = { 8200, 4600, 2900 } }
+local BUDGET = { saltwind = { 13780, 4800, 2700 }, jeju = { 8200, 4600, 2900 }, kettlehorn = { 8200, 4600, 2900 } }
+-- (what can only be reached once a seal is down, beside the list every island has)
+local LATE = { kettlehorn = { hearts = true, drum = true } }
 local ALWAYS = { Land = true, Cliffs = true, Sea = true, Offing = true, Horizon = true, Reef = true, Peak = true, Crater = true, Tide = true, Banks = true }
 local STEP = 7.5 -- the lowest rank's jump clears this much
 
-for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
+local ONLY = process.args[1]
+for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" }, { "kettlehorn", "Kettlehorn" } } do
 	local id = spec[1]
+	if ONLY and ONLY ~= id then
+		continue
+	end
 	local M = Loader.require(server.HunterLive[spec[2]])
 	print(string.upper(id))
 	local land = M.land()
@@ -286,14 +292,17 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 		end
 		return if type(list[1]) == "number" then { list } else list
 	end
-	local late = { gate = false, nursery = true, comb = true, well = true, lake = true, hall = true, bossFrom = true, crater = true, vent = true, peak = id == "jeju" }
+	local late = { gate = false, nursery = true, comb = true, well = true, lake = true, hall = true, bossFrom = true, crater = true, vent = true, peak = id ~= "saltwind" }
+	for name in LATE[id] or {} do
+		late[name] = true
+	end
 	for name, list in s do
 		if name == "land" or name == "boat" or name == "vent" or name == "runner" or name == "crossing" then
 			continue
 		end
 		local bad = {}
 		for k, p in each(list) do
-			local inLate = late[name] or (name == "front" and k == "queen") or (name == "chests" and id == "jeju" and k == 5)
+			local inLate = late[name] or (name == "front" and (k == "queen" or late.hearts)) or (name == "chests" and id ~= "saltwind" and k == 5)
 			if not reached(if inLate then open else shut, p) then
 				table.insert(bad, string.format("%s (%d, %d) at %d", tostring(k), p[1], p[2], land.floor(p[1], p[2])))
 			end
@@ -388,7 +397,7 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 		end
 		local dist = far(froms, false)
 		local worst, where = 0, ""
-		for _, name in { "statues", "stones", "people", "light", "broods", "eggs", "relay", "wreck", "packs", "gate" } do
+		for _, name in { "statues", "stones", "people", "light", "broods", "eggs", "relay", "wreck", "packs", "gate", "station", "gauges", "valves", "pilot", "nests" } do
 			for k, p in each(s[name]) do
 				local foot = to(dist, p)
 				if foot > worst then
@@ -412,7 +421,7 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
 	local base = land.floor(boss[1], boss[2])
 	local flat, all = 0, 0
 	for a = 0, 23 do
-		for r = 10, if id == "jeju" then 84 else 92, 12 do
+		for r = 10, if id == "saltwind" then 92 else 84, 12 do
 			all += 1
 			local y = land.floor(boss[1] + math.cos(a / 24 * math.pi * 2) * r, boss[2] + math.sin(a / 24 * math.pi * 2) * r)
 			flat += if math.abs(y - base) <= 2.5 then 1 else 0

@@ -318,7 +318,21 @@ class Look:
             L.new(base, mm.inputs[0])
             L.new(mr.outputs[0], mm.inputs[3])
             base = mm.outputs[0]
-        if kind == "neon":
+        if kind == "lava":
+            # (Roblox's CrackedLava: dark rock, and light in the cracks of it)
+            geo = N.new("ShaderNodeNewGeometry")
+            vo = N.new("ShaderNodeTexVoronoi")
+            vo.feature = "DISTANCE_TO_EDGE"
+            vo.inputs["Scale"].default_value = .3
+            L.new(geo.outputs["Position"], vo.inputs["Vector"])
+            mr = N.new("ShaderNodeMapRange")
+            mr.inputs[1].default_value, mr.inputs[2].default_value = .02, .3
+            mr.inputs[3].default_value, mr.inputs[4].default_value = 1.5, .3
+            L.new(vo.outputs["Distance"], mr.inputs[0])
+            sh = N.new("ShaderNodeEmission")
+            L.new(base, sh.inputs[0])
+            L.new(mr.outputs[0], sh.inputs[1])
+        elif kind == "neon":
             sh = N.new("ShaderNodeEmission")
             L.new(base, sh.inputs[0])
             sh.inputs[1].default_value = 1.35
@@ -332,7 +346,7 @@ class Look:
         g.node_tree = self.group
         L.new(sh.outputs[0], g.inputs[0])
         L.new(base, g.inputs[1])
-        g.inputs[2].default_value = 0 if kind == "neon" else 1
+        g.inputs[2].default_value = 0 if kind in ("neon", "lava") else 1
         tr = N.new("ShaderNodeBsdfTransparent")
         mix = N.new("ShaderNodeMixShader")
         L.new(at.outputs[1], mix.inputs[0])
@@ -350,6 +364,8 @@ def kind_of(name, material):
         return "grass"
     if material == "Brick":
         return "brick"
+    if material == "CrackedLava":
+        return "lava"
     return KINDS.get(material, "matte")
 
 

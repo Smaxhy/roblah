@@ -243,6 +243,33 @@ function LandSkin.high(land: any, ti: number, tj: number): boolean
 	return all > 0 and up / all > 0.45
 end
 
+-- how high the ground looks there, near or far, whichever is more: what is laid on a slope lies on both of its shapes
+function LandSkin.over(land: any, x: number, z: number): number
+	local c = land.cell
+	local i, j = floor(x / c), floor(z / c)
+	local here = land.cells[key(i, j)]
+	local y = if here and here.y then here.y else SEA_FLOOR
+	if y <= LandSkin.HIGH then
+		return y
+	end
+	local function corner(gi: number, gj: number): number
+		local best = y
+		for a = -1, 0 do
+			for b = -1, 0 do
+				local q = land.cells[key(gi + a, gj + b)]
+				if q and q.y and q.y > best then
+					best = q.y
+				end
+			end
+		end
+		return best + 0.6 + hash(gi, gj, 2) * 2.4
+	end
+	local u, v = x / c - i, z / c - j
+	local a = corner(i, j) * (1 - u) + corner(i + 1, j) * u
+	local b = corner(i, j + 1) * (1 - u) + corner(i + 1, j + 1) * u
+	return a * (1 - v) + b * v
+end
+
 local SIDES = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
 
 function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (() -> ())?): { [string]: any }
