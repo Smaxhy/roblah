@@ -1,5 +1,5 @@
 // Draws a film's frames (tools/films/shoot.luau) with three.js in a headless browser: a stand-in for
-// Roblox's own renderer, good for judging shape, place, timing, colour and what covers what.
+// Roblox's own renderer, good for judging shape, place, timing, color and what covers what.
 //   node tools/films/draw.js DIR [--three PATH/node_modules/three] [--w 960] [--h 540] [--only a,b] [--shadow 0] [--part 0/2]
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');

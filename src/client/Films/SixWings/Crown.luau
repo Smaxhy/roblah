@@ -558,7 +558,7 @@ function Crown.new(X: any)
 					end
 				end
 			end
-			-- feathers of all six colours in it, and pieces of the lands close past the lens
+			-- feathers of all six colors in it, and pieces of the lands close past the lens
 			if W < 2600 then
 				for i = 1, many(330) do
 					local id = 9000 + i
@@ -589,7 +589,7 @@ function Crown.new(X: any)
 				end
 			end
 		end
-		-- it runs into the horizon and flashes there, all round, in six colours
+		-- it runs into the horizon and flashes there, all round, in six colors
 		local b = (t - 15.02) / 0.58
 		if b <= 0 or b >= 1 then
 			for i = 1, 24 do

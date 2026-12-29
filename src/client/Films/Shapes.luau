@@ -771,8 +771,9 @@ make.plate = function()
 end
 
 -- ══ THE LANDS, FAR OUT ═════════════════════════════════════════════════════
--- a sixth of a circle from NEAR to FAR studs, its middle on +Z, with the land's own skyline
-Shapes.NEAR, Shapes.FAR = 470, 3600
+-- a sixth of a circle from NEAR to FAR studs, its middle on +Z, with the land's own skyline. In four pieces
+-- (left and right, near and far): Roblox draws nothing longer than 2,048 studs
+Shapes.NEAR, Shapes.FAR = 470, 3300
 local SKY: { [string]: any } = {
 	sand = { h = function(a, r)
 		local w = sin(r * 0.011 + 3 * sin(a * 7)) 
@@ -798,26 +799,30 @@ local SKY: { [string]: any } = {
 	end },
 }
 for kind, s in SKY do
-	make["far_" .. kind] = function()
+	for piece = 1, 4 do
+	make["far_" .. kind .. piece] = function()
 		local m = new()
 		local cols, rows = 26, 13
+		local i0 = if piece % 2 == 1 then 0 else 13
+		local j0, j1 = (if piece <= 2 then 0 else 7), (if piece <= 2 then 7 else 13)
 		local id = {}
-		for j = 0, rows do
+		for j = j0, j1 do
 			id[j] = {}
 			local r = Shapes.NEAR * (Shapes.FAR / Shapes.NEAR) ^ (j / rows)
-			for i = 0, cols do
+			for i = i0, i0 + 13 do
 				local a = (i / cols - 0.5) * pi / 3
 				local edge = min(1, min(i, cols - i) / 2)
 				local y = if j == 0 then -14 else s.h(a, r) * (0.25 + 0.75 * edge)
 				id[j][i] = vert(m, V(sin(a) * r, y, cos(a) * r), clamp(0.66 + y / 420 + 0.12 * hs(i, j), 0.4, 1))
 			end
 		end
-		for j = 0, rows - 1 do
-			for i = 0, cols - 1 do
+		for j = j0, j1 - 1 do
+			for i = i0, i0 + 12 do
 				quad(m, id[j][i], id[j + 1][i], id[j + 1][i + 1], id[j][i + 1])
 			end
 		end
 		return if s.cut then facet(m, 0.18) else m
+	end
 	end
 end
 

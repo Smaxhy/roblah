@@ -260,7 +260,7 @@ function Kit:shot(file: string)
 				local s = p.s[k]
 				local cf = p.cf[k]
 				local c = p.c[k]
-				-- (12 numbers of the frame, then size, colour, clearness)
+				-- (12 numbers of the frame, then size, color, clearness)
 				local x, y, z, a, b, cc, d, e, f, g, hh, ii = cf:GetComponents()
 				local mx, my, mz = mid.X * s.X, mid.Y * s.Y, mid.Z * s.Z
 				push(x + a * mx + b * my + cc * mz)
@@ -343,10 +343,17 @@ function Kit:shot(file: string)
 			table.insert(lives, { off = true })
 		end
 	end
-	local env = {}
-	for a, b in self.state do
-		env[a] = if typeof(b) == "Color3" then { b.R, b.G, b.B } elseif typeof(b) == "Vector3" or (type(b) == "userdata" and pcall(function() return b.X end)) then { b.X, b.Y, b.Z } else b
+	local function plain(b: any): any
+		if type(b) == "table" then
+			local t = {}
+			for k, x in b do
+				t[k] = plain(x)
+			end
+			return t
+		end
+		return if typeof(b) == "Color3" then { b.R, b.G, b.B } elseif typeof(b) == "Vector3" or (type(b) == "userdata" and pcall(function() return b.X end)) then { b.X, b.Y, b.Z } else b
 	end
+	local env = plain(self.state)
 	local cam = { self.camera:GetComponents() }
 	fs.writeFile(file .. ".json", serde.encode("json", { n = out, total = total, particles = parts, beams = beams, lights = lights, lives = lives, env = env, cam = cam, fov = self.fov, t = self.now }))
 	return total, #parts, #beams

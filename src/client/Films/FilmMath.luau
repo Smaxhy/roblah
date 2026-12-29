@@ -133,7 +133,7 @@ function F.at(keys: { any }): (number) -> any
 	end
 end
 
--- colours
+-- colors
 function F.mix(a: Color3, b: Color3, k: number): Color3
 	k = clamp(k, 0, 1)
 	return Color3.new(a.R + (b.R - a.R) * k, a.G + (b.G - a.G) * k, a.B + (b.B - a.B) * k)
@@ -141,7 +141,7 @@ end
 function F.times(a: Color3, k: number): Color3
 	return Color3.new(clamp(a.R * k, 0, 1), clamp(a.G * k, 0, 1), clamp(a.B * k, 0, 1))
 end
--- a colour along a row of them, x 0..1
+-- a color along a row of them, x 0..1
 function F.ramp(list: { Color3 }, x: number): Color3
 	local n = #list - 1
 	x = clamp(x, 0, 1) * n

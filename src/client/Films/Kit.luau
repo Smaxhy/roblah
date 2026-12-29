@@ -283,7 +283,7 @@ local function makeEmitter(k: any, e: any)
 	p.Acceleration = d.accel or V(0, 0, 0)
 	p.RotSpeed = if d.spin then NumberRange.new(d.spin[1], d.spin[2]) else NumberRange.new(0)
 	p.Rotation = if d.rot then NumberRange.new(d.rot[1], d.rot[2]) else NumberRange.new(0, 360)
-	-- (full emission turns orange white before a bright sky: a third keeps the colour)
+	-- (full emission turns orange white before a bright sky: a third keeps the color)
 	p.LightEmission = min(1, (d.emission or 0) * 0.85)
 	p.LightInfluence = if d.tex == "smoke" and (d.emission or 0) < 0.3 then 0.55 else 0
 	p.Brightness = d.bright or (if (d.emission or 0) > 0.3 then 1.6 else 1)
@@ -388,8 +388,10 @@ end
 -- (def.grid = { across, up }: the shape's corners run row by row; def.box: the room it moves in)
 function Kit:live(name: string, shape: any, d: any): any
 	local m: any = { name = name, shape = shape, def = d or {}, ready = false }
-	function m:set(cf: CFrame, v: { Vector3 }, c: Color3?, t: number?)
+	-- (still = true: its corners are where they were, nothing to write)
+	function m:set(cf: CFrame, v: { Vector3 }, c: Color3?, t: number?, still: boolean?)
 		m.on, m.cf, m.v, m.c, m.t = true, cf, v, c, t or 0
+		m.still = still == true and m.laid == true
 	end
 	function m:off()
 		m.on = false
@@ -463,15 +465,19 @@ local function layLive(k: any, m: any)
 	if m.part then
 		move(k, m.part, m.cf + k.O)
 		local em, ids = m.em, m.ids
-		for i, p in m.v do
-			em:SetPosition(ids[i], p)
+		if not m.still then
+			for i, p in m.v do
+				em:SetPosition(ids[i], p)
+			end
+			m.laid = true
 		end
 		m.part.Transparency = m.t
 		if m.c and m.c ~= m.wasC then
 			m.wasC = m.c
 			m.part.Color = m.c
 		end
-	elseif m.tiles then
+	elseif m.tiles and not (m.still and m.laid) then
+		m.laid = true
 		for _, q in m.tiles do
 			local a, b, c, d = m.v[q.a], m.v[q.b], m.v[q.c], m.v[q.d]
 			local mid = (a + b + c + d) / 4
@@ -947,11 +953,18 @@ function Kit:sky()
 	L.ColorShift_Top = times(s.sunColor, 0.28)
 	L.ExposureCompensation = clamp(s.exposure or 0, -3, 3)
 	local a = self.air
-	-- (in the day hardly anything; at dusk the haze carries the colours of the sky)
+	-- (in the day hardly anything; at dusk the haze carries the colors of the sky)
 	local dusk = clamp((s.hazeDensity - 0.0004) / 0.00022, 0, 1)
 	a.Density, a.Offset = 0.2 + 0.09 * dusk, 0.1 + 0.15 * dusk
 	a.Color, a.Decay = s.horizon, s.top
 	a.Haze, a.Glare = 0.8 + 1.6 * dusk, 0.35 * dusk
+	-- (a film may say it all itself: { density, offset, haze, glare })
+	local own = s.air
+	if own then
+		a.Density, a.Offset, a.Haze, a.Glare = own[1], own[2], own[3], own[4]
+		a.Color, a.Decay = s.haze or s.horizon, s.top
+		dusk = 0
+	end
 	local g = self.grade
 	g.Saturation, g.Contrast, g.Brightness = s.saturation or 0, s.contrast or 0, s.bright or 0
 	g.TintColor = s.tint or C3(1, 1, 1):Lerp(s.horizon, 0.12 * dusk)
@@ -959,7 +972,26 @@ function Kit:sky()
 	if self.clouds then
 		local c = self.clouds
 		c.Cover, c.Density = s.clouds or 0.4, 0.45
-		c.Color = C3(1, 1, 1):Lerp(s.haze or s.horizon, 0.75 * dusk)
+		c.Color = s.cloudColor or C3(1, 1, 1):Lerp(s.haze or s.horizon, 0.75 * dusk)
+	end
+	-- the sea: { color, opacity, waves 0..1, speed, reflect }
+	local w = s.water
+	if w and self.water then
+		local t: any = Workspace.Terrain
+		local was = self.wet or {}
+		self.wet = was
+		local function put(name: string, x: any, near: number)
+			local old = was[name]
+			if old == nil or (if typeof(x) == "Color3" then abs(x.R - old.R) + abs(x.G - old.G) + abs(x.B - old.B) else abs(x - old)) > near then
+				was[name] = x
+				t[name] = x
+			end
+		end
+		put("WaterColor", w.color, 0.012)
+		put("WaterTransparency", clamp(1 - (w.opacity or 0.7), 0, 1), 0.02)
+		put("WaterReflectance", clamp(w.reflect or 0.6, 0, 1), 0.02)
+		put("WaterWaveSize", clamp((w.waves or 1) * 0.22, 0, 1), 0.01)
+		put("WaterWaveSpeed", clamp(w.speed or 12, 0, 100), 0.5)
 	end
 end
 

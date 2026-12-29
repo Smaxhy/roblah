@@ -17,7 +17,7 @@ local noise = math.noise
 local Lands = {}
 
 -- ═════ THE GROUND ═════
--- (y of the floor, its colour in the preview, the water's height or nil, Roblox's material)
+-- (y of the floor, its color in the preview, the water's height or nil, Roblox's material)
 local TOP = -4.3
 function Lands.ground(L0: number): (number, number) -> (number, Color3, number?, string)
 	local function one(k: number, x: number, z: number, r: number): (number, Color3, number?, string)
@@ -397,7 +397,11 @@ function Lands.new(X: any)
 	local far = {}
 	for k, kind in KIND do
 		local f = FAR[kind]
-		far[k] = { p = kit:pool({ mesh = "far_" .. kind, n = 1, mat = f.mat, color = f.c, clear = f.clear, fixed = true, cast = false }), f = f, k = k, t0 = X.frontAt(k, 470), t1 = X.wallAt(430) }
+		local four = {}
+		for piece = 1, 4 do
+			four[piece] = kit:pool({ mesh = "far_" .. kind .. piece, n = 1, mat = f.mat, color = f.c, clear = f.clear, fixed = true, cast = false })
+		end
+		far[k] = { four = four, f = f, k = k, t0 = X.frontAt(k, 470), t1 = X.wallAt(430) }
 	end
 	local WIDE = if low then 0.56 else 1
 	local function horizon(t: number)
@@ -406,7 +410,9 @@ function Lands.new(X: any)
 			if a <= 0 or t > q.t1 + 0.32 then
 				if q.on then
 					q.on = false
-					q.p:off(1)
+					for _, p in q.four do
+						p:off(1)
+					end
 				end
 				continue
 			end
@@ -419,7 +425,9 @@ function Lands.new(X: any)
 			local b = max(0, (t - q.t1) / 0.3)
 			-- (far things go down into the dust the wall leaves)
 			local y = -q.f.low * (1 - min(g, 1.06)) - q.f.low * E.into(min(1, b))
-			q.p:set(1, CF(0, y, 0) * CFrame.Angles(0, angle(q.k), 0), V(WIDE, 1, WIDE), q.f.c, q.f.clear)
+			for _, p in q.four do
+				p:set(1, CF(0, y, 0) * CFrame.Angles(0, angle(q.k), 0), V(WIDE, 1, WIDE), q.f.c, q.f.clear)
+			end
 		end
 	end
 

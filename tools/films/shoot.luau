@@ -39,6 +39,12 @@ local kit = PK.new({ Shapes = Shapes, V = V.new, CF = CF, tier = if low then "lo
 local name, dir = args[1], args[2]
 pcall(fs.writeDir, dir)
 local DAY = { sun = V.new(0.4, 0.75, 0.5), sunColor = roblox.Color3.new(1, 0.96, 0.88), sunPower = 2.6, ambient = roblox.Color3.new(0.6, 0.68, 0.8), ambientPower = 0.75, top = roblox.Color3.new(0.2, 0.42, 0.8), horizon = roblox.Color3.new(0.74, 0.84, 0.93) }
+-- (the shapes a film brings along: named after it, "Volcano:shapes")
+local of, what = string.match(name, "^(%a+):(%a+)$")
+if of then
+	Loader.require(films:FindFirstChild(of):FindFirstChild("Mount")).shapes(Shapes)
+	name = what
+end
 if name == "shapes" then
 	local n, tris = 0, 0
 	kit:env(DAY)

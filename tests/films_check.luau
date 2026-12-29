@@ -57,6 +57,7 @@ local function sums(name: string, rule: any)
 			film.trial() -- (it must leave no trace)
 		end
 		local first, wrong, early, most, slowest, when = nil, nil, nil, 0, 0, 0
+		local huge: any = nil -- (Roblox draws no part longer than 2,048 studs)
 		local function picture(): string
 			local out = { tostring(kit.camera), string.format("%.2f", kit.fov) }
 			for _, g in { "torso", "head", "left", "right", "leftLeg", "rightLeg" } do
@@ -102,7 +103,11 @@ local function sums(name: string, rule: any)
 					if p.on[k] and p.t[k] < 0.99 then
 						mine += 1
 						local shape = p.def.mesh or p.def.shape
-						if rule.land[shape] and p.cf[k].Position.Y > -30 then
+						local mine2 = p.s[k] * p.size
+						if math.max(mine2.X, mine2.Y, mine2.Z) > 2048 then
+							huge = huge or string.format("%s, %.0f studs at %.2f s", shape, math.max(mine2.X, mine2.Y, mine2.Z), t)
+						end
+						if rule.land[(string.gsub(shape, "^(far_%a+)%d$", "%1"))] and p.cf[k].Position.Y > -30 then
 							for _, w in rule.clear do
 								if t >= w[1] and t <= w[2] then
 									early = early or string.format("%s at %.2f s", shape, t)
@@ -136,6 +141,7 @@ local function sums(name: string, rule: any)
 			end
 		end
 		check(lost == 0, name .. " " .. tier .. ": no pool was asked for more than it holds", lost)
+		check(huge == nil, name .. " " .. tier .. ": no piece is longer than 2,048 studs", huge)
 		print(string.format("        most at once: %d pieces; the slowest step %.0f ms at %.2f s", most, slowest * 1000, when))
 	end
 end
