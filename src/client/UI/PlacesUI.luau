@@ -300,7 +300,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 		Motion.attach(b, { sound = "tick" })
 		local pic = new("Frame", { Name = "Ground", BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, TILE - 46), ClipsDescendants = true, ZIndex = Z, Parent = b }, { Kit.corner(8) })
 		sky(pic)
-		show(pic, id, tier, if low then "far" else "lite", Z + 1, tileWide)
+		show(pic, id, tier, if low then "far" else "lite", Z + 1, if columns == 1 then (across - 8) / (TILE - 46) else tileWide)
 		new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Position = UDim2.new(0, 10, 0, TILE - 42), Size = UDim2.new(1, -20, 0, 18), Text = name, FontFace = F.uiBold, TextSize = 13, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 2, Parent = b })
 		local state = if mine then (if r and r.shut then "Shut this year" elseif r and r.tiers > 1 then string.format("Yours, step %d of %d", r.tier, r.tiers) else "Yours") else cash(price)
 		new("TextLabel", { Name = "State", BackgroundTransparency = 1, Position = UDim2.new(0, 10, 0, TILE - 24), Size = UDim2.new(1, -20, 0, 16), Text = state, FontFace = F.uiMedium, TextSize = 12, TextColor3 = if mine then (if r and r.shut then C.crimsonHi else C.good) elseif (view.money or 0) >= price then C.money else C.faint, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 2, Parent = b })
@@ -372,9 +372,11 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 				return Property.LOTS[x][2] < Property.LOTS[y][2]
 			end)
 			section(block.street, block.district)
-			local host = new("Frame", { Name = "Lane_" .. b, BackgroundTransparency = 1, Size = UDim2.new(1, 8, 0, math.ceil(#ids / columns) * (TILE + 8) - 8), LayoutOrder = order(), ZIndex = Z, Parent = body })
+			-- (one alone takes the whole row: beside it there was a hole)
+			local n = if #ids == 1 then 1 else columns
+			local host = new("Frame", { Name = "Lane_" .. b, BackgroundTransparency = 1, Size = UDim2.new(1, 8, 0, math.ceil(#ids / n) * (TILE + 8) - 8), LayoutOrder = order(), ZIndex = Z, Parent = body })
 			for i, id in ids do
-				tile(host, id, i, columns)
+				tile(host, id, i, n)
 			end
 		end
 		section("All together")
@@ -830,7 +832,8 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			return -- (what is coming stands there)
 		end
 		clear()
-		m.sub.Text = string.format("You have %s. Each year: %s in, %s out.", cash(view.money), cash(view.income), cash(view.upkeep))
+		-- (nothing of your own yet: "0 million won in, 0 million won out" said nothing)
+		m.sub.Text = if (view.income or 0) == 0 and (view.upkeep or 0) == 0 then string.format("You have %s. A place of your own pays you every year.", cash(view.money)) else string.format("You have %s. Each year: %s in, %s out.", cash(view.money), cash(view.income), cash(view.upkeep))
 		if tab == "auction" then
 			auction()
 		elseif chosen then

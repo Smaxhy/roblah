@@ -1304,11 +1304,18 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			Parent = body,
 		}, { Kit.round(), Kit.padding(0, 12, 0, 12), Kit.stroke(if dark then C.accent else C.paperEdge, 1, 0.4) })
 		local opened = false
-		more.Activated:Connect(function()
+		local function turn()
 			opened = not opened
 			textLabel.Text = Format.escape(if opened then full else short)
 			more.Text = if opened then "LESS" else "MORE"
-		end)
+		end
+		more.Activated:Connect(turn)
+		if Kit.thumb() >= 44 then
+			-- (a phone: the pill is a little taller, and a thumb's height round it takes the press)
+			more.Size = UDim2.new(0, 0, 0, 32)
+			local area = new("TextButton", { Name = "MoreArea", Text = "", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 40, 0, 44), ZIndex = 3, Parent = more })
+			area.Activated:Connect(turn)
+		end
 	end
 	if pending.crew and #pending.crew > 0 then
 		-- who's on this run

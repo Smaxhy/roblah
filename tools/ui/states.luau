@@ -1613,6 +1613,7 @@ local STATES = {
 				return h.has("TutorialCard")
 			end, 30, "the tour didn't start")
 			h.wait(0.8)
+			h.assert(not h.has("Alert"), "a notice lies over the tour")
 		end,
 	},
 	{

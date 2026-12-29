@@ -415,6 +415,10 @@ function App.start()
 	Notices.busyWhen("life", function()
 		return state.cinema == true or state.applying == true
 	end)
+	-- (the tour points at the screen: a card over it covered its words and its NEXT)
+	Notices.busyWhen("tour", function()
+		return Tutorial.running == true
+	end)
 	ctx.prompt = function(opts)
 		return Prompt.show(modalColumn, opts)
 	end
@@ -3836,6 +3840,7 @@ function App.start()
 
 	function actions.startTutorial()
 		showScreen("hud")
+		Notices.aside()
 		Tutorial.start(ctx, tutorialGui, TUTORIAL, function()
 			task.spawn(call, "setFlag", { key = "tutorialDone", value = true })
 			state.meta.flags = state.meta.flags or {}

@@ -209,7 +209,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				make("Frame", { Name = "Plus", BackgroundColor3 = C.sub, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = d, ZIndex = Z + 1 }, seat)
 			end
 		end
-		Kit.label(row, { Name = "Words", Text = string.format("%d %s free. Ask someone below: the number is the chance they say yes.", n, if n == 1 then "place" else "places"), FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, TextWrapped = true, Position = UDim2.fromOffset(n * 50 + 6, 0), Size = UDim2.new(1, -n * 50 - 6, 1, 0), ZIndex = Z })
+		Kit.label(row, { Name = "Words", Text = if narrow then string.format("%d free. Ask someone: the number is their chance of a yes.", n) else string.format("%d %s free. Ask someone below: the number is the chance they say yes.", n, if n == 1 then "place" else "places"), FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, TextWrapped = true, Position = UDim2.fromOffset(n * 50 + 6, 0), Size = UDim2.new(1, -n * 50 - 6, 1, 0), ZIndex = Z })
 		return row
 	end
 

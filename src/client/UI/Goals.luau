@@ -67,39 +67,41 @@ function Goals.open(ctx, layer: Instance)
 		return sheet
 	end
 	local order = 0
-	if life.chapter then
-        for i,line in life.chapter do
-            Kit.text({Text=if i==3 then "Next  •  "..line else line,TextSize=if i==1 then 17 else 14,TextWrapped=true,TextColor3=if i==3 then C.accentHi else C.text,FontFace=if i==1 then F.display else F.ui,LayoutOrder=i,ZIndex=2,Parent=content})
-        end
-        order=3
-    end
-    local function nextOrder()
+	local function nextOrder()
 		order += 1
 		return order
 	end
-    if life.storyPages and #life.storyPages>0 then
-        local pages={}
-        local expanded=false
-        local toggle=Kit.button({text="Story so far   •   "..#life.storyPages,style="ghost",size=UDim2.new(1,0,0,44),order=nextOrder(),zIndex=3,onClick=function()
-            expanded=not expanded
-            for _,label in pages do label.Visible=expanded end
-        end})
-        toggle.Parent=content
-        for _,page in life.storyPages do
-            local label=Kit.text({Text=page[1].."  •  "..page[2],Visible=false,TextSize=14,TextWrapped=true,TextColor3=C.text,FontFace=F.ui,LayoutOrder=nextOrder(),ZIndex=2,Parent=content})
-            label.Visible=false
-            table.insert(pages,label)
-        end
-    end
-    local quests=Kit.button({text="Quests   ›",style="ghost",size=UDim2.new(1,0,0,44),order=nextOrder(),zIndex=3,onClick=function()
-        sheet.close()
-        ctx.actions.openLife("Quests")
-    end})
-    quests.Parent=content
+	-- (what to do comes first. The chapter and the story so far stand under it, for whoever wants to read)
 	-- (the opening) NEXT GOAL, today's goals, the mystery, and what the last life handed down
 	local okPanel, Panel = pcall(require, script.Parent:FindFirstChild("OpeningPanel") :: any)
 	if okPanel and Panel then
 		pcall(Panel.goals, ctx, content, nextOrder)
+	end
+	if life.chapter and life.chapter[1] then
+		Kit.section(content, "Your story", nextOrder())
+		Kit.text({ Name = "Chapter", Text = life.chapter[1], TextSize = 17, TextColor3 = C.text, FontFace = F.display, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+		if life.chapter[2] then
+			Kit.text({ Name = "ChapterLine", Text = life.chapter[2], TextSize = 14, TextColor3 = C.sub, FontFace = F.ui, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+		end
+	end
+	local pages: { any } = {}
+	local two = new("Frame", { Name = "StoryButtons", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+	local told = life.storyPages and #life.storyPages > 0
+	Kit.button({ name = "Quests", text = "Quests", plain = true, textSize = 14, style = "secondary", size = UDim2.new(if told then 0.5 else 1, if told then -4 else 0, 1, 0), zIndex = 3, parent = two, onClick = function()
+		sheet.close()
+		ctx.actions.openLife("Quests")
+	end })
+	if told then
+		local expanded = false
+		Kit.button({ name = "Story", text = "The story so far", plain = true, textSize = 14, style = "ghost", position = UDim2.new(0.5, 4, 0, 0), size = UDim2.new(0.5, -4, 1, 0), zIndex = 3, parent = two, onClick = function()
+			expanded = not expanded
+			for _, label in pages do
+				label.Visible = expanded
+			end
+		end })
+		for _, page in life.storyPages do
+			table.insert(pages, Kit.text({ Name = "Page", Text = Format.color(Format.escape(page[1]) .. ".  ", C.accentHi) .. Format.escape(page[2]), Visible = false, TextSize = 14, TextColor3 = C.text, FontFace = F.ui, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content }))
+		end
 	end
 	-- ── the part of life you're in ──
 	local phase = life.phase
