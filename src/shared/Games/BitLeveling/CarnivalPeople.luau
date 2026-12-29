@@ -4,7 +4,8 @@
 	list, with a bond, to talk to, to help. None is canon.
 
 	CAST    who they are, in the shape of Interactions' CAST
-	LIFE    kind, how much older than you (0: your age), the bond they start with, and the card you meet them on
+	LIFE    kind, how much older than you (0: your age), the bond they start with, and the card you meet them on,
+	        and what a bond with them is good for (Bonds.TRADES)
 	ROLES   what the people list says about them: `first`, and then by what your answers did
 	TOLD    how it went for each of them (the page the day it's decided, and the epilogue): { flag, words }
 	(what they look like: Hunter/PersonLooks)
@@ -151,12 +152,12 @@ P.CAST = {
 
 P.ORDER = { "iva", "kit", "moss", "sen", "pell", "ona" }
 P.LIFE = {
-	iva = { kind = "aunt", older = 30, bond = 46, card = "c01" },
-	kit = { kind = "friend", older = 0, bond = 40, card = "c02" },
-	ona = { kind = "acquaintance", older = 24, bond = 24, card = "c03" },
-	moss = { kind = "acquaintance", older = 28, bond = 28, card = "c04" },
-	pell = { kind = "acquaintance", older = 21, bond = 24, card = "c05" },
-	sen = { kind = "acquaintance", older = 19, bond = 22, card = "c06" },
+	iva = { kind = "aunt", older = 30, bond = 46, card = "c01", trade = "shop" },
+	kit = { kind = "friend", older = 0, bond = 40, card = "c02", trade = "reporter" },
+	ona = { kind = "acquaintance", older = 24, bond = 24, card = "c03", trade = "clerk" },
+	moss = { kind = "acquaintance", older = 28, bond = 28, card = "c04", trade = "cook" },
+	pell = { kind = "acquaintance", older = 21, bond = 24, card = "c05", trade = "scholar" },
+	sen = { kind = "acquaintance", older = 19, bond = 22, card = "c06", trade = "guard" },
 }
 -- (before the Gates there are no Hunters: Sen is somebody else until then)
 P.BEFORE = { sen = "the one from the night rescue, with white thread down one sleeve" }

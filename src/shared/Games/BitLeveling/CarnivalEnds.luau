@@ -56,7 +56,7 @@ E.ENDS = {
 		title = "A Town With No Fair",
 		told = "Once, a whole city got its voice back and forgot why. So did you. There was a note.",
 		-- (nothing in the city says so: nobody remembers it)
-		door = { k = "person", name = "somebody you can't place", line = "People smile at you in the street, and can't say what it is they're thanking you for.", why = "a note in a drawer says so" },
+		door = { k = "person", name = "somebody you can't place", line = "People smile at you in the street, and can't say what it is they're thanking you for.", why = "you gave up a memory, and a note in a drawer says so" },
 		after = {
 			note_saved = { "The drawer stays shut, but you ask who sent every new invitation. The lot grows wild.", "The council asks who owns the empty lot by the clock shop. Nobody can remember." },
 			clock_fixed = { "The whole city keeps good time. Nobody remembers why the first full minute made you cry.", "The town clock is right for the first time in living memory. People stopped to listen." },

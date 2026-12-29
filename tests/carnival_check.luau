@@ -9,7 +9,7 @@
 	                   only answer; no bare {word}; short enough to read; the six are in the list, and stay in it
 	3. A LIFE CUT UP   saved and loaded at every card; ended at every card; straight to twelve; thrown years ahead;
 	                   the Gates taken away and given back; a rank or a licence that changes with the card in hand
-	4. WHO GETS IT     about one life in four, never two in a row, never with a main story; no fuller than other lives
+	4. WHO GETS IT     about one life in four, none of the three after it, never with a main story; no fuller than other lives
 	5. WHAT IT LEAVES  the page, the wall, the door, the paper, what the life is remembered as, and the next child's card
 	Exit code 1 on any failure.
 ]]
@@ -435,7 +435,7 @@ do
 		end
 		data.life = gone
 		V.recordDeath(ctx, data, gone)
-		if data.carnival then
+		if data.carnival and data.carnival.e then
 			table.insert(bad, at .. ": it left something, and it hadn't ended")
 		end
 		if cuts % 9 == 0 then
@@ -568,27 +568,30 @@ end
 -- ── 4 ──
 print("4. who gets it")
 do
-	local all, with, twice, old = 0, 0, 0, 0
+	local all, with, twice, old, never = 0, 0, 0, 0, 0
 	for p = 1, PROFILES do
-		local data, last = V.newProfile(), false
-		for n = 1, 5 do
+		local data, last, any = V.newProfile(), 9, false
+		for n = 1, 6 do
 			local life = V.startLife(ctx, data, 70000 + p * 311 + n * 7919)
 			local got = cv.has(life)
 			life = play(life, "civ", { pick = steady, maxAge = 7 })
 			got = got or cv.has(life)
 			all += 1
 			with += if got then 1 else 0
-			twice += if got and last then 1 else 0
-			last = got
+			twice += if got and last <= 3 then 1 else 0
+			last = if got then 1 else last + 1
+			any = any or got
 			if life.alive then
 				sim:kill(life, nil, "Stopped here")
 			end
 			V.recordDeath(ctx, data, life)
 		end
+		never += if any then 0 else 1
 	end
 	local share = with / all
 	check(share >= 0.18 and share <= 0.33, string.format("%d of %d lives have it: %.0f in a hundred", with, all, share * 100))
-	check(twice == 0, "never two lives in a row", twice)
+	check(twice == 0, "never one of the three lives after one that had it", twice)
+	check(never <= PROFILES * 0.2, string.format("%d of %d players never saw it in six lives", never, PROFILES))
 	local both = {}
 	for _, life in lives do
 		local ms = life.ms

@@ -4,8 +4,8 @@
 	word; and at the end somebody has to say what happens to it. Sixty cards, about fifty of them in one life,
 	from six to the middle fifties. Five ends, one hidden.
 
-	WHO GETS IT       about one life in four, decided in its first years, and never the life after one that had it. It is the
-	                  long story of the life it's in: the main stories (MainStories) and the knot stay away.
+	WHO GETS IT       about one life in four, decided on its first day, and none of the three after one that had it (as no main
+	                  story does). It is the long story of the life it's in: MainStories and the knot stay away.
 	WHEN A CARD COMES in its own year or, if that year had no room, as soon as one does. Nothing is ever lost: the card the
 	                  story stands at is asked for again every year until it's answered. Two a year at most.
 	YEARS THAT WERE SKIPPED (straight to Rank Day at twelve) are remembered, not played: skipTo.
@@ -26,13 +26,15 @@
 
 		life.cv = { at = the card it stands at, due, last = your age at the last answer, y = the last year seen,
 		            sent, fin = the end, finAt, by = the answer it ended on, told = true }
-		data.carnival = { e, a, by, n }: what the next life hears
+		data.carnival = { met = true?, rest = lives since one that had it, e, a, by, n, read = true? }: what the next life hears
 ]]
 
 local CV = {}
 CV.PRE = "cv_"
 CV.FIRST = "cv_c01"
-CV.ODDS = { fresh = 0.36, again = 0.23 } -- (of the lives that can have it: two lives after one, a little less)
+-- how often: a player's first life, their second.. without it; and once they've had it, after three others
+CV.ODDS = { fresh = { 0.27, 0.4, 0.5, 0.6 }, again = 0.7 }
+CV.REST = 3
 CV.BOND = 3 -- (the story counts bonds in ones; the people list in hundreds)
 CV.LETTER = { "e", "d", "c", "b", "a", "s" }
 CV.TOKENS = { cvBack = 1, cvSince = 1, cvTale = 1, cvSen = 1, cvBy = 1 }
@@ -170,7 +172,7 @@ function CV.install(pack: any, deck: any): any
 			return true
 		end
 		local met = variety and variety.metIn and variety.metIn(life, CV.FIRST) or nil
-		local odds = if met == 1 then 0 elseif met then CV.ODDS.again else CV.ODDS.fresh
+		local odds = if met then 0 else tonumber(life.cvOdds) or CV.ODDS.fresh[1]
 		return hash("carnival" .. tostring(life.id)) % 10000 < odds * 10000
 	end
 	-- is this life's long story the Carnival? (MainStories, Tales and Story ask)
@@ -237,6 +239,7 @@ function CV.install(pack: any, deck: any): any
 				local rel = sim:addRelation(life, { roster = "npc_cv_" .. who, kind = p.kind, bond = p.bond, age = life.age + p.older })
 				rel.role = ROLE[who]
 				rel.metAt = life.age
+				rel.bnG = p.trade -- (Bonds: known from the first day, whatever their part in it becomes)
 				rel.hold = true -- (until it's over: they don't drift off, or go into Gates with you)
 				if People.BEFORE[who] and (life.year or 0) < 0 then
 					rel.role, rel.rank, rel.class = People.BEFORE[who], 0, nil
@@ -677,6 +680,12 @@ function CV.install(pack: any, deck: any): any
 					old.read = true
 				end
 			end
+			-- (how likely this one is to have it: nobody waits for it for ever)
+			if type(data) == "table" and (life.age or 0) == 0 then
+				local rest = type(left) == "table" and tonumber(left.rest) or nil
+				local met = type(left) == "table" and left.met == true
+				life.cvOdds = if met then (if rest and rest < CV.REST then 0 else CV.ODDS.again) else CV.ODDS.fresh[math.clamp((rest or 0) + 1, 1, #CV.ODDS.fresh)]
+			end
 			-- (whose life this is, is known from its first day: someone who goes straight to twelve has it too)
 			if life.cv == nil and (life.age or 0) == 0 and api.fits(life) and api.wants(life) then
 				api.begin(life)
@@ -686,9 +695,17 @@ function CV.install(pack: any, deck: any): any
 		function wrapped.onLifeEnd(sim: any, life: any, data: any): { string }
 			local lines = onEnd(sim, life, data)
 			local st = life.cv
-			if type(data) == "table" and api.has(life) and st.fin then
+			if type(data) == "table" then
 				local old = if type(data.carnival) == "table" then data.carnival else {}
-				data.carnival = { e = st.fin, a = st.by, by = tostring(life.first) .. " " .. tostring(life.last), n = (tonumber(old.n) or 0) + 1 }
+				if api.has(life) and st.last then
+					old.met, old.rest = true, 0
+				else
+					old.rest = math.min(9, (tonumber(old.rest) or 0) + 1)
+				end
+				if api.has(life) and st.fin then
+					old.e, old.a, old.by, old.n, old.read = st.fin, st.by, tostring(life.first) .. " " .. tostring(life.last), (tonumber(old.n) or 0) + 1, nil
+				end
+				data.carnival = old
 			end
 			return lines
 		end

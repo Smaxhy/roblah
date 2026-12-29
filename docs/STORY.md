@@ -151,6 +151,23 @@ which they are is a throw, so no story comes again in a player's next three live
   a little less in there. An E or D rank hears another version of one beat, an A or S rank a third
   (`lo`, `hi`), and in one beat of each story your class has an answer nobody else has (`class`).
 
+## The Night Carnival (`Carnival.luau`, `CarnivalData_1..3.luau`, `tests/carnival_check`)
+
+One life in four has another long story instead of the main ones: a fair nobody asked for comes to an
+empty lot when you are six, and grown-ups come home from it unable to say no. About 47 of its 60 cards
+come up in one life, the last at fifty-two to fifty-six, one or two a year, and none of the three lives after one that had it has it again.
+
+- **It never gets lost.** `life.cv.at` is the card it stands at, and that card is asked for every year until
+  it is answered. A story that runs late lets a year between go. Years nobody played (straight to Rank
+  Day, a long jump) are remembered in two sentences, with the plain answers (`skipTo`).
+- **Who you are.** Somebody without a licence reads the same card as seen from the tape (`out`). Its two
+  Gates are only offered to a grown Hunter with a licence, and there are always two answers without a fight.
+- **The six** are in the people list from the day you meet them. Nothing else in the game takes them, or
+  wears their bond down, until the story is over (`rel.hold`, then `rel.spared` for some years).
+- **What it leaves**: words on a wall, a door, the paper a year later, a fate, and for the next life a line
+  at birth, one point of something and a card at ten to thirteen (`CarnivalEnds.luau`).
+- **To change a card**: edit its row in `CarnivalData_*.luau` (the shape is at the top of `Carnival.luau`).
+
 ## What comes back
 
 | you did | later | file |

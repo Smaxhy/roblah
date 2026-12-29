@@ -1,7 +1,7 @@
 --[[
 	BITLEVELING FATES CHECKS (Fates.luau, Engine/HunterWorld.fateOf, the Saga_* arcs).
 		lune run tests/fates_check [lives]
-	  1. there are 86 fates (40, the seven reign fates, the story's 36: FatesStory.luau, and the end arc's three: MeasureEnd.luau), ids unique,
+	  1. there are 91 fates (40, the seven reign fates, the story's 36: FatesStory.luau, the end arc's three: MeasureEnd.luau, and the Night Carnival's five: CarnivalEnds.luau), ids unique,
 	     exactly one fallback (priority 0, no conditions)
 	  2. every flag a fate needs is set by some card (or by the engine), so it can be reached
 	  3. every non-canon fate needs the kept world line (directly, or through flags only cards
@@ -35,7 +35,7 @@ end
 local fates = HW.fatesOf(pack)
 -- (40 lives' endings, the seven ways a crowned vessel's reign can end: fate_reign_*, and the
 -- story's own 36: a life's question answered, and its arcs' strong endings)
-check(#fates == 86, string.format("there are 86 fates (%d)", #fates))
+check(#fates == 91, string.format("there are 91 fates (%d)", #fates))
 local ids, fallbacks = {}, 0
 for _, f in fates do
 	check(ids[f.id] == nil, "fate id " .. f.id .. " is unique")
