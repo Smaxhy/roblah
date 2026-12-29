@@ -738,6 +738,7 @@ local function ensureUi(): any
 	return ui
 end
 -- (the screen goes once nothing's on it: the bars are in, the card is gone)
+local filming = false -- (one of client/Films: Cinematics.film)
 local owned: any = nil -- what was taken while cutscenes play (put back after the last)
 local cur: any = nil -- the cutscene playing
 local function maybeHide()
@@ -1796,7 +1797,7 @@ function Cinematics.play(data: any): (boolean, string)
 	end
 	local K = KINDS[d.kind] or KINDS.generic
 	Cinematics.syncPrefs()
-	local mode = Cinematics.mode()
+	local mode = if filming then "off" else Cinematics.mode() -- (a film has the screen)
 	if mode == "off" then
 		-- (nobody waits for a scene they have turned off)
 		if d.encounter and cfg.vote then
@@ -2040,6 +2041,9 @@ function Cinematics.watchdog(dt: number)
 		return
 	end
 	guard.backAge = 0
+	if filming then
+		return -- (client/Films has the camera, and gives everything back itself)
+	end
 	if owned then
 		saved("nothing was playing but the camera was still taken")
 		Cinematics.abort()
@@ -2090,9 +2094,61 @@ end
 Cinematics.watch = function()
 	watch()
 end
+-- ONE OF THE FILMS (client/Films): a quarter of a minute round your own body, with the game's sounds.
+-- It waits for nothing and yields till it is over; any key (after a moment) ends it. false: it didn't play.
+function Cinematics.film(name: string): boolean
+	if filming or cur or Cinematics.mode() == "off" or (cfg.walking and not cfg.walking()) then
+		return false
+	end
+	filming = true
+	local good = false
+	local conn: any = nil
+	pcall(function()
+		local folder = script.Parent:WaitForChild("Films")
+		local Films, Sound = require(folder) :: any, require(folder:WaitForChild("Sound")) :: any
+		freeze()
+		local t0: number? = nil
+		conn = UserInputService.InputBegan:Connect(function(input, gp)
+			if t0 and clock() - t0 > 2 and isSkip(input, gp == true) then
+				blockUntil = clock() + 0.3
+				Films.stop()
+			end
+		end)
+		good = Films.play(name, {
+			hud = function()
+				local back = if cfg.hud then cfg.hud() else nil
+				t0 = clock()
+				if ensureUi() then
+					ui.gui.Enabled = true
+					ui.hint.Text = ({ keys = "any key", pad = "B or Start", touch = "tap" })[inputKind()] or "any key"
+					ui.skip.TextTransparency, ui.hint.TextTransparency = 0.35, 0.35
+					task.delay(5, function()
+						if filming then
+							ui.skip.TextTransparency, ui.hint.TextTransparency = 1, 1
+						end
+					end)
+				end
+				return back
+			end,
+			onBeat = function(beat)
+				Sound.beat(name, beat)
+			end,
+		})
+	end)
+	if conn then
+		conn:Disconnect()
+	end
+	filming = false
+	unfreeze()
+	if ui and not owned then
+		ui.skip.TextTransparency, ui.hint.TextTransparency = 1, 1
+		maybeHide()
+	end
+	return good
+end
 -- one that has the camera is playing (a card-only one leaves the camera and the controls alone)
 function Cinematics.active(): boolean
-	return cur ~= nil and not cur.plan.screenOnly
+	return filming or (cur ~= nil and not cur.plan.screenOnly)
 end
 -- anything at all is on (a card-only one too)
 function Cinematics.showing(): boolean
@@ -2100,7 +2156,7 @@ function Cinematics.showing(): boolean
 end
 -- the fight's controls are held while one plays (and for a moment after a key skipped it)
 function Cinematics.blocking(): boolean
-	return (cur ~= nil and not cur.plan.screenOnly) or clock() < blockUntil
+	return filming or (cur ~= nil and not cur.plan.screenOnly) or clock() < blockUntil
 end
 function Cinematics.current(): any
 	return cur and { kind = cur.kind, t = cur.t, length = cur.plan.length, eye = cur.eye, at = cur.at, fov = cur.fov, data = cur.data, screenOnly = cur.plan.screenOnly == true }

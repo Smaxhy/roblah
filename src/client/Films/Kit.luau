@@ -7,6 +7,7 @@
 	ground, the sky, the camera and the screen back to what they were.
 
 		local kit = Kit.new({ tier = "low" | "mid" | "high", origin = Vector3?, character = Model? })
+		    bare = true: only its pieces, out in the world, round a fight: no figure, sky or camera (client/ArchFx)
 		film = require(...).new(kit)            the film says what it needs (pools, emitters, beams, ...)
 		kit:build(say?)                         makes it all, a little a frame (yields); false when it can't
 		film.at(t); kit:flush()                 every frame
@@ -164,7 +165,7 @@ function Kit.new(o: any?): any
 	local folder = Instance.new("Folder")
 	folder.Name = "Film"
 	local k = setmetatable({
-		Shapes = Shapes, tier = tier, T = TIER[tier], O = origin, folder = folder, character = o.character, pools = {}, emitters = {}, beams = {}, lights = {}, lives = {},
+		Shapes = Shapes, tier = tier, T = TIER[tier], O = origin, folder = folder, character = o.character, bare = o.bare == true, pools = {}, emitters = {}, beams = {}, lights = {}, lives = {},
 		mp = {}, mc = {}, n = 0, last = 0, built = false, report = { meshes = 0, standIns = 0, parts = 0, why = nil },
 	}, Kit)
 	return k
@@ -768,7 +769,7 @@ function Kit:build(say: ((number) -> ())?): boolean
 		host.Parent = self.folder
 		l.host = host
 	end
-	self.figure = bodyOf(self) or standFigure(self)
+	self.figure = if self.bare then {} else bodyOf(self) or standFigure(self)
 	-- the ground under the plain
 	if self.landFn then
 		self:lay(rest, say)
@@ -1099,7 +1100,7 @@ function Kit:destroy()
 			end
 		end
 	end
-	local terrain = Workspace.Terrain
+	local terrain: any = if self.laid or self.water then Workspace.Terrain else nil
 	for _, r in self.laid or {} do
 		pcall(function()
 			terrain:FillRegion(r, 4, Enum.Material.Air)

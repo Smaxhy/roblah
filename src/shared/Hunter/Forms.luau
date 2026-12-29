@@ -21,6 +21,8 @@
 		Forms.join(MovePlay, MovePlays)   their plays (Hunter/Reign.join calls it)
 ]]
 local Forms = {}
+local Arch = require(script.Parent:WaitForChild("ArchMonarch")) :: any
+Forms.ARCH = Arch
 
 -- (power: what every blow and move is worth for its time, on MOMENT in Hunter/Scaling, which softens
 -- past 0.4: 0.9 there comes to x1.62. cool: how much sooner moves are ready. mp: what it gives back)
@@ -29,6 +31,7 @@ Forms.TIERS = {
 	{ mark = "S+", word = "S+ FORM", time = 20, power = 1.35, cool = 0.2, mp = 0.35, by = { fighter = 1.4, mage = 1.25, ranger = 1.15, healer = 1.15, assassin = 1.26, tanker = 1.38 } },
 	{ mark = "SS+", word = "SS+ FORM", time = 22, power = 1.15, cool = 0.15, mp = 0.35, by = { fighter = 1, healer = 1.2, assassin = 1.08, mage = 1.25, ranger = 1.18 } },
 	{ mark = "SSS+", word = "MONARCH", time = 26, power = 1.35, cool = 0.25, mp = 0.35, by = { fighter = 1.6, tanker = 1.5, mage = 1.4, assassin = 1.3 } },
+	Arch.FORM, -- (Hunter/ArchMonarch: six wings, one of every element)
 }
 -- (power: x every hit while it lasts. From SS+ two more keys change, and those and the crown's own rule
 -- carry most of it, so the number itself is lower. `by`: a class whose own rule gives it more or less
@@ -42,7 +45,10 @@ end
 -- what fills it (of 100). A blow is counted once however many it lands on; moves at most twice a second
 Forms.FILL = { blow = 0.35, ender = 1.6, move = 1.3, slip = 6, parry = 6, kill = 0.6, big = 6 }
 -- the coming of it: seconds nothing can hurt you, when the ground answers, how far it throws them
-Forms.COMING = { safe = 1.5, burst = 0.8, reach = { [0] = 14, 18, 22, 28 }, knock = 62, stun = 0.8 }
+Forms.COMING = { safe = 1.5, burst = 0.8, reach = { [0] = 14, 18, 22, 28, 40 }, knock = 62, stun = 0.8 }
+function Forms.burstOf(tier: number): number
+	return if tier >= 4 then Arch.BURST else Forms.COMING.burst
+end
 Forms.WOKE = 5 -- (seconds after they grow into one: the rank's own moment first, then this)
 
 -- ══ THE QUEST THAT WAKES IT (the owner: "make it unlockable with a small quest") ══
@@ -80,7 +86,7 @@ function Forms.quest(life: any, class: string?): any
 end
 -- ONE RULE A CLASS, there from the first second (server/HunterLive/FormRules; the line is all the HUD
 -- says of it). `worth`: plain blows, times RULE_BY for the tier; the rest is reach and time
-Forms.RULE_BY = { [0] = 1, 1, 1.2, 1.5 }
+Forms.RULE_BY = { [0] = 1, 1, 1.2, 1.5, 1.7 }
 Forms.RULE = {
 	fighter = { line = "The end of a string throws a wave", worth = 1.3, range = 26, width = 5.5, speed = 110, wait = 0.22 },
 	mage = { line = "Every move strikes again and leaps on", worth = 0.55, second = 0.55, leap = 22, wait = 0.45, gap = 0.6, most = 4 },
@@ -90,7 +96,7 @@ Forms.RULE = {
 	healer = { line = "Every hit on a foe mends everyone near", heal = 0.012, range = 32, gap = 0.4 },
 }
 -- Z again: not before `after` seconds of it; what it is worth of the form's ultimate, all of it left
-Forms.FINISH = { after = 2, worth = 0.55, least = 0.4, reach = { [0] = 18, 24, 28, 36 }, at = 0.45 }
+Forms.FINISH = { after = 2, worth = 0.55, least = 0.4, reach = { [0] = 18, 24, 28, 36, 52 }, at = 0.45 }
 -- (in the ring against another Hunter: half its power, a third of a second of safety, no blast, half a
 -- finish; it takes at most `most` of the other's Health in all, and a blow past that counts `past`)
 Forms.DUEL = { power = 0.5, safe = 0.35, finish = 0.5, most = 0.45, past = 0.25, start = 40 }
@@ -146,6 +152,9 @@ Forms.KEYS = {
 }
 -- the keys that change, at that tier: { G = id, E = id?, R = id? }
 function Forms.movesOf(class: string?, reign: string?, tier: number): { [string]: string }
+	if tier >= 4 then
+		return Arch.movesOf(Forms.ultOf(class, reign, tier))
+	end
 	local out: { [string]: string } = { G = Forms.ultOf(class, reign, tier) :: string }
 	local keys = tier >= 2 and Forms.KEYS[class or ""]
 	if keys then
@@ -220,9 +229,14 @@ local POWER = {
 	edges = 0.8, furnace = 0.44, winter = 0.52, mountain = 0.41, sky = 0.43, dawn = 0.44,
 	anvil = 0.38, wilds = 0.4, codex = 0.45, storm = 0.36, veil = 0.48, venoms = 0.32, bastion = 0.42, tide = 0.4, horizon = 0.38, host = 0.45, bloom = 0.6, choir = 0.55,
 }
+-- (and what only the Arch Monarch has: Hunter/ArchMonarch)
+PLAYS.arch = Arch.PLAY
+for _, r in Arch.ROWS do
+	FORM_OF[r[1]] = "arch " .. r[5]
+end
 for _, p in PLAYS do
 	for form, f in p.forms do
-		f.def.power = POWER[form]
+		f.def.power = POWER[form] or Arch.POWER[form]
 	end
 end
 Forms.PLAYS = PLAYS
@@ -256,6 +270,9 @@ local ELEMENT = { edges = "physical", furnace = "fire", winter = "frost", mounta
 	anvil = "earth", wilds = "physical", codex = "mana", storm = "lightning", veil = "void", venoms = "venom", bastion = "holy", tide = "water", horizon = "physical", host = "mana", bloom = "life", choir = "sound" }
 for id, r in Forms.REIGN do
 	row(r.ult, r.name, nil, 3, ELEMENT[id])
+end
+for _, r in Arch.ROWS do
+	row(r[1], r[2], nil, 3, r[4], r[3], r[6])
 end
 
 return Forms

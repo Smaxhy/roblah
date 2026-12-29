@@ -4,6 +4,7 @@
 		lune run tools/films/shoot -- NAME DIR 0.5,1.4,2.2        single seconds
 		lune run tools/films/shoot -- NAME DIR 0-18.5/12          every twelfth of a second
 		lune run tools/films/shoot -- shapes DIR                  all shapes, side by side
+		lune run tools/films/shoot -- reel:sand DIR 0.2,0.6       a move of the Arch Monarch's (tools/films/Reel.luau)
 	--low: as a weak phone gets it. --cam=x,y,z,tx,ty,tz: another place to look from
 ]]
 local fs = require("@lune/fs")
@@ -28,7 +29,8 @@ for _, a in process.args do
 		table.insert(args, a)
 	end
 end
-local films = Loader.preload(Loader.node("src/client/Films", "Films", nil))
+local client = Loader.node("src/client", "Client", nil)
+local films = Loader.preload(client:FindFirstChild("Films"))
 local Shapes = Loader.require(films.Shapes)
 local F = Loader.require(films.FilmMath)
 local PK = require("./previewkit")
@@ -41,7 +43,7 @@ pcall(fs.writeDir, dir)
 local DAY = { sun = V.new(0.4, 0.75, 0.5), sunColor = roblox.Color3.new(1, 0.96, 0.88), sunPower = 2.6, ambient = roblox.Color3.new(0.6, 0.68, 0.8), ambientPower = 0.75, top = roblox.Color3.new(0.2, 0.42, 0.8), horizon = roblox.Color3.new(0.74, 0.84, 0.93) }
 -- (the shapes a film brings along: named after it, "Volcano:shapes")
 local of, what = string.match(name, "^(%a+):(%a+)$")
-if of then
+if of and of ~= "reel" then
 	Loader.require(films:FindFirstChild(of):FindFirstChild("Mount")).shapes(Shapes)
 	name = what
 end
@@ -66,8 +68,15 @@ if name == "shapes" then
 	kit:shot(dir .. "/shapes")
 	return
 end
-local Film = Loader.require(films:FindFirstChild(name))
-local film = Film.new(kit, { seed = 1, at = CF.new(0, 0, 0) })
+local film: any
+if string.sub(name, 1, 5) == "reel:" then
+	kit:env(DAY)
+	local Core = Loader.require(client:FindFirstChild("ArchFx"):FindFirstChild("Core"))
+	film = (require("./Reel") :: any)(Core, F, V, CF, roblox.Color3.fromRGB).new(kit, string.sub(name, 6), low)
+else
+	local Film = Loader.require(films:FindFirstChild(name))
+	film = Film.new(kit, { seed = 1, at = CF.new(0, 0, 0) })
+end
 local want = {}
 local a, b, fps = string.match(args[3], "^([%d%.]+)%-([%d%.]+)/(%d+)$")
 if a then

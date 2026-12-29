@@ -300,6 +300,19 @@ function Latest.new(env: any): any
 		return nil, word .. (if (env.rankOf(life) or 0) < 6 then " It needs S-rank: set that too." else "")
 	end
 
+	-- the Arch Monarch's six elements lit at once, while the form is on: its ultimate becomes Six Living Lands
+	L.tests.archLit = true
+	function ops.archLit(who: any, _a: any): (string?, string?)
+		local HL = live(who)
+		local F = HL and HL.power and HL.power.reigns and HL.power.reigns.forms
+		if not F then
+			return OUT
+		elseif not F.arch.all(who.target, who.session) then
+			return "Take the Arch Monarch's form first: Z."
+		end
+		return nil, "All six are lit. G is Six Living Lands."
+	end
+
 	-- the Night Carnival's story, whoever's life it is: the card it stands at, or one of its two Gates' cards
 	-- (its halls and its host without the story: the row's other buttons, op gateIn)
 	L.tests.carnival = true

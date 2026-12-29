@@ -486,6 +486,17 @@ function Movement.start(opts: any?)
 		end
 		formBusy = true
 		local res = call("hwForm")
+		if res and res.film then
+			-- (the first time you are the Arch Monarch, with nobody near: the film, and then the form itself)
+			(require(script.Parent:WaitForChild("ArchFx")) :: any).film(function()
+				res = call("hwForm")
+				formBusy = false
+				if res and res.error then
+					toast(res.error)
+				end
+			end)
+			return
+		end
 		formBusy = false
 		if res then
 			toast(res.toast or res.error or "", if res.ok then Color3.fromRGB(255, 214, 120) else nil)
@@ -552,6 +563,12 @@ function Movement.start(opts: any?)
 		slot.button.Visible = not touch or hud == nil or hud.visible ~= false
 		local untilT = tonumber(ch:GetAttribute("FormUntil"))
 		local gauge = tonumber(ch:GetAttribute("FormGauge")) or 0
+		-- (the Arch Monarch's six elements, or how many wings a Leveler has lit; and its pieces are made in good time)
+		local wings = tonumber(ch:GetAttribute("ArchQuest"))
+		slot:lights(if tier == 4 then ch:GetAttribute("ArchLit") or "000000" elseif wings then string.rep("1", wings) .. string.rep("0", 6 - wings) else nil)
+		if tier == 4 and gauge > 40 then
+			(require(script.Parent:WaitForChild("ArchFx")) :: any).ready(ch)
+		end
 		local key = nil
 		pcall(function()
 			key = (require(script.Parent:FindFirstChild("Binds") :: any) :: any).label("form")

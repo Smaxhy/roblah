@@ -144,6 +144,10 @@ function Actions.build(cat: any, env: any): any
 		add({ id = "newForm", g = "new", n = "The Z mode's quest", s = "At S-rank three small things in a fight wake it.", w = "form z mode awaken ultimate quest unlock s-rank new", me = true, p = { op = "wake" }, shut = true, city = true, chips = {
 			{ "From the start", { to = "start" }, "The Z mode: its quest, from the start" }, { "The boss", { to = "boss" }, "The Z mode: only the boss is left" }, { "Awake", { to = "done" }, "The Z mode: awake" },
 		} })
+		add({ id = "newArch", g = "new", n = "The Arch Monarch", s = "The last form there is: six wings, two elements on every key. For the Leveler with a crown.", w = "arch monarch six wings ultimate form z leveler secret subclass film element", me = true, p = { op = "arch" }, shut = true, city = true, chips = {
+			{ "Awake", { to = "done" }, "The Arch Monarch: awake" }, { "With its film", { to = "done", film = true }, "The Arch Monarch: awake, and the film at the first Z" }, { "All six lit", { op = "archLit" }, "The Arch Monarch: all six elements lit" },
+			{ "Its quest", { to = "quest" }, "The Arch Monarch: its quest, from the start" }, { "Five of six", { to = "five" }, "The Arch Monarch: one wing left" },
+		} })
 		add({ id = "newCarnival", g = "new", n = "The Night Carnival", s = "A story as long as a life, its own halls with their own monsters, and the Last Guest.", w = "carnival fair circus maze ring guest tollbelly votive puppet stubbit wickskate story card dungeon new", me = true, p = { op = "carnival" }, shut = true, city = true, chips = {
 			{ "Its story", { to = "card" }, "The Night Carnival: the card its story stands at" }, { "The maze", { to = "maze" }, "The Night Carnival: the maze of doors" }, { "The ring", { to = "ring" }, "The Night Carnival: the ring" },
 			{ "Halls, E", { op = "gateIn", dungeon = "carnival", rank = 1 }, "Inside the Night Carnival, E rank" }, { "Halls, B", { op = "gateIn", dungeon = "carnival", rank = 4 }, "Inside the Night Carnival, B rank" }, { "Halls, S", { op = "gateIn", dungeon = "carnival", rank = 6 }, "Inside the Night Carnival, S rank" },

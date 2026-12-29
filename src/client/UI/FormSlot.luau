@@ -12,6 +12,8 @@
 		    quest = { count, line }: it still sleeps. It fills with the quest that wakes it, counts the step they
 		    are at ("4/8"; the last one: "BOSS"), and the line beside it says what to do
 		slot:held(share)      how much of the hold is done; 0: let go
+		slot:lights(lit?)     the Arch Monarch's six elements on its rim ("101000": which are lit, in Hunter/ArchMonarch.KINDS'
+		                      order); nil: none
 ]]
 local TweenService = game:GetService("TweenService")
 local Theme = require(script.Parent.Theme)
@@ -106,6 +108,40 @@ function FormSlot:held(share: number)
 	if on then
 		self.stroke.Color, self.stroke.Transparency = Theme.tint.gold, 0
 		self.stroke.Thickness = 2 + 5 * math.clamp(share, 0, 1)
+	end
+end
+-- (six small lights round the rim, clear of the key's corner)
+function FormSlot:lights(lit: string?)
+	if lit == self.lit then
+		return
+	end
+	self.lit = lit
+	if not lit then
+		for _, d in self.dots or {} do
+			d.frame.Visible = false
+		end
+		return
+	end
+	local Arch = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("ArchMonarch")) :: any
+	if not self.dots then
+		self.dots = {}
+		for i = 1, 6 do
+			local a = math.rad(20 + (i - 1) * 52)
+			local edge = new("UIStroke", { Color = C.shade, Thickness = 1.5 })
+			self.dots[i] = {
+				edge = edge,
+				frame = new("Frame", {
+					Name = "Light" .. i, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + 0.5 * math.cos(a), 0.5 + 0.5 * math.sin(a)), Size = UDim2.fromOffset(9, 9),
+					BorderSizePixel = 0, ZIndex = 5, Parent = self.button,
+				}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }), edge }),
+			}
+		end
+	end
+	for i, d in self.dots do
+		local on = string.sub(lit, i, i) == "1"
+		d.frame.Visible = true
+		d.frame.BackgroundColor3 = if on then Arch.glow(Arch.KINDS[i]) else C.panel
+		d.edge.Color = if on then C.shade else C.stroke
 	end
 end
 function FormSlot:paint(v: any)
