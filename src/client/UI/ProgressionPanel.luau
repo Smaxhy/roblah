@@ -453,11 +453,11 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	local closeBtn = Kit.close(header, ProgressionPanel.close, Z + 4)
 
 	-- the tabs
-	local tabsY = (if narrow then 8 else 12) + headH + (if narrow then -22 else 2)
-	local tabs = make("Frame", { Name = "Tabs", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, tabsY), Size = UDim2.new(1, -M * 2, 0, if narrow then 34 else 36), ZIndex = Z + 2 }, frame)
+	local tabsY = (if narrow then 8 else 12) + headH + (if narrow then -26 else 2)
+	local tabs = make("Frame", { Name = "Tabs", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, tabsY), Size = UDim2.new(1, -M * 2, 0, if narrow then 44 else 36), ZIndex = Z + 2 }, frame)
 	Kit.list(tabs, 6, true)
 	local tabBtns: { [string]: any } = {}
-	local body = make("Frame", { Name = "Body", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, tabsY + (if narrow then 40 else 44)), Size = UDim2.new(1, -M * 2, 1, -(tabsY + (if narrow then 40 else 44)) - M), ZIndex = Z + 2 }, frame)
+	local body = make("Frame", { Name = "Body", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, tabsY + (if narrow then 48 else 44)), Size = UDim2.new(1, -M * 2, 1, -(tabsY + (if narrow then 48 else 44)) - M), ZIndex = Z + 2 }, frame)
 	local setTab: (string) -> ()
 	local page: Instance? = nil
 	local allTitles = false

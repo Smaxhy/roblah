@@ -190,7 +190,7 @@ function Journal.button(parent: Instance, name: string, text: string, color: Col
 	local b = new("TextButton", {
 		Name = name,
 		AutoButtonColor = false,
-		Size = UDim2.fromOffset(0, 36),
+		Size = UDim2.fromOffset(0, Kit.thumb()),
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundColor3 = (Kit.face(color, enabled)),
 		Text = text,
@@ -441,7 +441,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			end
 			Kit.text({ Name = "Got", Text = l, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 20 + i, ZIndex = Z + 2, Parent = card })
 		end
-		local foot = new("Frame", { Name = "Foot", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36), LayoutOrder = 99, ZIndex = Z + 2, Parent = card }, {
+		local foot = new("Frame", { Name = "Foot", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, Kit.thumb()), LayoutOrder = 99, ZIndex = Z + 2, Parent = card }, {
 			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
 		local function dismiss()
@@ -449,7 +449,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				scrim:Destroy()
 			end
 		end
-		local cont = Journal.button(foot, "Continue", "CONTINUE", GOLD, true, dismiss, 1, "back")
+		local cont = Journal.button(foot, "Continue", "CONTINUE", C.accent, true, dismiss, 1, "back")
 		cont.ZIndex = Z + 3
 		Kit.tapOut(scrim, dismiss)
 		-- (pressed on the card's top corner, clear of the words under it on a narrow card)
@@ -626,16 +626,16 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 					Journal.rewardChip(chips, l, j)
 				end
 				if r.state == "ready" then
-					local act = new("Frame", { Name = "Actions", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 3, Parent = opt }, {
+					local act = new("Frame", { Name = "Actions", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, Kit.thumb()), LayoutOrder = 3, Parent = opt }, {
 						new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = if narrow then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Right, SortOrder = Enum.SortOrder.LayoutOrder }),
 					})
-					Journal.button(act, "Choose_" .. i, "CHOOSE THIS", GOLD, not busy, function()
+					Journal.button(act, "Choose_" .. i, "CHOOSE THIS", C.accent, not busy, function()
 						claim(r.id, i)
 					end)
 				end
 			end
 		elseif r.state == "ready" then
-			Journal.button(side :: Frame, "Claim", "CLAIM", GOLD, not busy, function()
+			Journal.button(side :: Frame, "Claim", "CLAIM", C.accent, not busy, function()
 				claim(r.id)
 			end)
 		end
@@ -792,13 +792,13 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				o.openBook(t)
 			end
 		end
-		Journal.button(acts, "OpenHouse", "NEXT LIFE", GOLD, o.openBook ~= nil, function()
+		Journal.button(acts, "OpenHouse", "NEXT LIFE", C.accent, o.openBook ~= nil, function()
 			book("house")
 		end, 1)
-		Journal.button(acts, "OpenBook", "COLLECTION", C.accent, o.openBook ~= nil, function()
+		Journal.button(acts, "OpenBook", "COLLECTION", C.panelHi, o.openBook ~= nil, function()
 			book("collection")
 		end, 2)
-		Journal.button(acts, "OpenRecords", "HUNTER RECORDS", C.accent, o.openBook ~= nil, function()
+		Journal.button(acts, "OpenRecords", "HUNTER RECORDS", C.panelHi, o.openBook ~= nil, function()
 			book("records")
 		end, 3)
 		-- the collection book at a glance

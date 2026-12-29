@@ -19,7 +19,7 @@ function Desk.clear()
 end
 function Desk.open(gui,call,toast)
     if panel and panel.frame.Parent then close() return end
-    local w=Kit.window({parent=gui,name="StreetWar",title="Street war",size=Vector2.new(480,600),zIndex=94})
+    local w=Kit.window({parent=gui,name="StreetWar",title="Street war",size=Vector2.new(520,660),zIndex=94})
     panel=w
     local feed=w.body
     local order=0
@@ -32,7 +32,7 @@ function Desk.open(gui,call,toast)
     end,show=function(data)
     w.clear()
     order=0
-    local status=Kit.note(feed,if data.id then "The city is under attack. Join your friends at the marked district." else "Pick a chapter to start a public battle. Your friends can join here.",nextOrder())
+    local status=Kit.note(feed,if data.id then "The city is under attack. Join your friends at the marked district." else "Start a battle in the streets. Everyone in this city can join.",nextOrder())
     if data.offer and not data.choice then
         status.Text="Who gets the train recording? Pick once for this life."
         for i,path in {"engineer","hunter"} do
@@ -46,21 +46,26 @@ function Desk.open(gui,call,toast)
             end})
         end
     end
+    -- (each chapter a card with its sign: what happens, whether you won it, one button)
+    local SIGN={"act.run","act.mic","act.shield","misc.bell"}
+    local cards,first={},true
     for i,row in data.rows do
         local active=i==data.chapter
-        Kit.section(feed,"Chapter "..i,nextOrder(),if active then "Happening now" elseif row.done then "Won" else nil)
-        Kit.row({parent=feed,order=nextOrder(),title=row.name,sub=row.summary,selected=active})
-        if active or not data.id then
-            Kit.button({text=if active then "Rally here" elseif row.done then "Play again" else "Start battle",style=if active then "primary" else "secondary",size=UDim2.new(1,0,0,44),order=nextOrder(),zIndex=feed.ZIndex+1,parent=feed,onClick=function()
+        local able=active or not data.id
+        local main=active or (able and not data.id and not row.done and first)
+        if able and not row.done then first=false end
+        table.insert(cards,{id=i,icon=SIGN[i] or "misc.fight",tint=if row.done then Theme.colors.good else Theme.tint.red,ring=if active then Theme.colors.accent else nil,title=i..". "..tostring(row.name),line=tostring(row.summary),
+            tag=if active then {"Now",Theme.tint.red} elseif row.done then {"Won",Theme.colors.good} else nil,
+            buttons=if able then {{if active then "Rally here" elseif row.done then "Play again" else "Start battle",function()
                 if locked then return end
                 locked=true
                 local reply=call("hwStreetWar",{mode=if active then "join" else "start",id=data.id,chapter=i})
                 locked=false
                 if reply and reply.ok then if panel==w then close() end
                 else toast(reply and reply.error or "Try again shortly.") end
-            end})
-        end
+            end,if main then "primary" else "secondary",name="Battle"..i}} else nil})
     end
+    Kit.deals(feed,nextOrder(),cards,{name="Chapters",prefix="Chapter_",cols=1})
     end})
     asking.go()
 end

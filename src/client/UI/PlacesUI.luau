@@ -335,7 +335,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 				if #p.calls > 0 then
 					table.insert(bits, if #p.calls == 1 then p.calls[1].who else #p.calls .. " people are waiting")
 				end
-				row({ name = "Wait_" .. id, title = p.name, sub = table.concat(bits, ". "), open = true, onClick = function()
+				row({ name = "Wait_" .. id, icon = "misc.bell", title = p.name, sub = table.concat(bits, ". "), open = true, onClick = function()
 					choose(id)
 				end })
 			end
@@ -466,29 +466,29 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			local up = p.next and p.next.home
 			living(p.living, up and view.my.homes[up.tier] and view.my.homes[up.tier].living, if narrow then "Next: " else "Next home: ")
 			section("Rooms you can add")
-			for i, x in p.roomList do
-				local have = i <= (p.rooms or 0)
-				local line = row({ name = "Room_" .. i, title = x.name, sub = x.gives })
-				if have then
-					Kit.status(line, "Yours", "good")
-				elseif i == (p.rooms or 0) + 1 then
-					buttons({ { name = "AddRoom", text = "Add it for " .. cash(x.price), ok = (view.money or 0) >= x.price, sound = "confirm", onClick = function()
-						act("plRoom", nil)
-					end } })
+			-- (what your home can still get: a sign, what it gives, its price; the next one has the button)
+			local function steps(kind: string, list: any, have: number, signs: { string }, gives: any, press: any)
+				local cards = {}
+				for i, x in list do
+					local extra = gives and gives[i]
+					local mine, next_ = i <= have, i == have + 1
+					local can = (view.money or 0) >= x.price
+					table.insert(cards, {
+						id = i, icon = signs[i] or "act.house", tint = if mine then C.good elseif next_ then C.accent else nil, title = x.name, line = x.gives .. (if extra then " " .. extra else ""), dim = not mine and not next_,
+						tag = if mine then { "Yours", C.good } else nil, facts = if mine then nil else { { cash(x.price), if can or not next_ then C.money else C.crimsonHi } },
+						buttons = if next_ then { { press[1], press[2], "secondary", can, press[3] } } else nil,
+					})
 				end
+				Kit.deals(body, order(), cards, { name = kind .. "s", prefix = kind .. "_" })
 			end
+			steps("Room", p.roomList, p.rooms or 0, { "act.book", "act.tool", "tab.light" }, nil, { "Add it", function()
+				act("plRoom", nil)
+			end, "AddRoom" })
 			note("Your rooms move house with you.")
 			section("How it is done up")
-			for i, x in p.finishList or {} do
-				local line = row({ name = "Finish_" .. i, title = x.name, sub = x.gives .. " " .. ((p.finishGives or {})[i] or "") })
-				if i <= (p.finish or 0) then
-					Kit.status(line, "Yours", "good")
-				elseif i == (p.finish or 0) + 1 then
-					buttons({ { name = "AddFinish", text = "Do it up for " .. cash(x.price), ok = (view.money or 0) >= x.price, sound = "confirm", onClick = function()
-						act("plFinish", nil)
-					end } })
-				end
-			end
+			steps("Finish", p.finishList or {}, p.finish or 0, { "act.pen", "act.leaf", "act.trophy", "act.star" }, p.finishGives, { "Do it up", function()
+				act("plFinish", nil)
+			end, "AddFinish" })
 			if HomeTouches then
 				section("Its colors", "free")
 				looks(p.look or "own", p.home)

@@ -413,9 +413,18 @@ local function drive()
 			end
 		end
 		check(seen == 3, "three cards say why not yet", seen)
+		-- a long text gets a card as tall as it needs, and a long name isn't squeezed by its tag
+		local prose = string.rep("You opened every drawer it had, and not one of them looked back. ", 4)
+		local _, hand = Kit.deals(host, 2, { { id = "long", title = "The One Who Keeps Count", line = prose, tag = { "One in a lifetime", h.ui("Theme").colors.gold }, facts = { { "Lived 2 times" } }, buttons = { { "Go", function() end, "secondary", false, "Far" } } } }, { cols = 2 })
+		h.wait(0.2)
+		local long = hand.long
+		local foot = h.wrap(h.realOf[long.frame]:FindFirstChild("Facts"))
+		check(long.line.AbsolutePosition.Y + math.ceil(#prose / (long.line.AbsoluteSize.X / 6.8)) * 13 <= foot.AbsolutePosition.Y + 1, "a long text ends above the card's foot")
+		check(h.realOf[long.frame]:FindFirstChild("Tag") == nil and h.realOf[long.frame]:FindFirstChild("Fact2", true) ~= nil, "a tag that would squeeze the name stands with the facts")
+		check(long.Far ~= nil and h.realOf[long.Far]:GetAttribute("Disabled") == true, "a card's button has its name, and is off when it is given as off")
 		host:Destroy()
 		-- the main button of a Hunter's window is the game's blue one, whatever colour it is given
-		local main = h.ui("NpcProfile").Kit.button(frame, "CHOOSE", h.ui("Theme").colors.gold, function() end, { primary = true, size = UDim2.fromOffset(200, 44) })
+		local main = h.ui("NpcProfile").kit.button(frame, "CHOOSE", h.ui("Theme").colors.gold, function() end, { primary = true, size = UDim2.fromOffset(200, 44) })
 		h.wait(0.1)
 		local face
 		for _, f in h.realOf[main]:GetDescendants() do

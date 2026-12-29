@@ -585,6 +585,20 @@ local function overlay(h)
 	gui.Parent = h.gui
 	return gui
 end
+-- a page of HUNTER WORK (client/WorkBoards) with what the server would have said
+function States.work(h, tab: string, answer: any)
+	local WB = h.require(h.clientRoot.WorkBoards)
+	overlay(h)
+	answer.ok = true
+	WB.open(function()
+		return answer
+	end, tab)
+	h.wait(0.8)
+end
+function States.workOff(h)
+	h.press("Close")
+	h.wait(0.3)
+end
 States.overlay = overlay
 
 -- (the Guild Quarter's six guilds, as the war screen gets them)
@@ -5993,6 +6007,126 @@ local STATES = {
 			h.wait(0.4)
 			h.assert(h.findText("Change its name or logo") ~= nil and L ~= nil, "a leader can't change the logo")
 			h.assert(h.findText("Guild level 2") ~= nil and h.findText("26 more deeds") ~= nil, "it doesn't say how far the guild is")
+		end,
+	},
+	-- HUNTER WORK (client/WorkBoards), its five pages, with the longest reasons, big numbers and long
+	-- names; and the walked city's two battles (client/WarDesk, client/CrownFront) with nobody in them
+	{
+		name = "work-jobs",
+		note = "HUNTER WORK, the jobs: three you can take, two that need a license, the exams, the sponsors, a Hunter for hire.",
+		pack = "BitLeveling",
+		after = States.workOff,
+		run = function(h)
+			local need = "Needs the Field License."
+			States.work(h, "JOBS", { workBoard = {
+				licence = "Hunter License", tier = "Unknown", rep = 12, nextAt = 30, nextName = "Known", refresh = 130,
+				missions = {
+					{ id = "a", kind = "bounty", rank = 1, name = "Bounty", line = "Put down 6 monsters of E-rank or stronger.", pay = 3, rep = 7 },
+					{ id = "b", kind = "inspection", rank = 1, name = "Gate inspection", line = "Go to an open Gate and read it for the Association.", pay = 2, rep = 6 },
+					{ id = "c", kind = "collection", rank = 1, name = "Collection crew", line = "Pick up 6 mana crystals for the collection team.", pay = 2, rep = 6, locked = true, why = need },
+					{ id = "d", kind = "escort", rank = 6, name = "Escort", line = "Walk a collection crew to the place marked. Stay close and keep them safe.", pay = 1250000, rep = 1150, locked = true, why = "Needs the Master License, and ten Gates cleared this year." },
+					{ id = "e", kind = "mining", rank = 2, name = "Mining run", line = "Mine 4 crystal veins at the place marked. Something guards them.", pay = 7, rep = 10, done = true },
+				},
+				exams = {
+					{ id = 1, name = "Field License", line = "Lets you take escort and mining jobs.", fee = 2, rep = 20, ok = true },
+					{ id = 2, name = "Senior License", line = "Lets you take contracts and lead a hired Hunter.", fee = 8, rep = 90, why = "You need 90 reputation." },
+					{ id = 3, name = "Master License", line = "Top pay on every job, and first pick in a Big Hunt.", fee = 30, rep = 300, why = "You need 300 reputation." },
+				},
+				sponsors = {
+					{ id = "brightcup", name = "Brightcup Tea", line = "Free travel inside your country.", stipend = 10, ok = true },
+					{ id = "ironlace", name = "Ironlace Boots", line = "One more Forge crystal from every crystal you pick up.", stipend = 15, why = "When you are respected" },
+				},
+				hire = { cost = 12, ok = true },
+			} })
+			h.assert(h.findText("Take it") ~= nil and h.findText("Hire a Hunter") ~= nil, "no jobs on the board")
+		end,
+	},
+	{
+		name = "work-hunt",
+		note = "HUNTER WORK, the Big Hunt while people sign up: when it starts, who comes, its Gates, the ranking.",
+		pack = "BitLeveling",
+		after = States.workOff,
+		run = function(h)
+			States.work(h, "HUNT", { hunt = { posted = true, state = "posted", rank = 4, startsIn = 95, signed = 11, mine = true, line = "Three B-rank Gates open at once, all over the city.", loot = "The best three get a weapon.",
+				squads = { { name = "Blue Lantern Rescue Company", rank = 4, n = 6 }, { name = "Amber Falcons", rank = 3, n = 5 } },
+				gates = { { label = "Gate at the Grand Bridge" }, { label = "Gate at Harbor Yards", cleared = true, by = "Amber Falcons" } },
+				ranking = { { place = 1, name = "Christopherson_TheThird", pts = 1204500 }, { place = 2, name = "You", pts = 88, me = true }, { place = 3, name = "Amber Falcons", pts = 1, squad = true } } } })
+			h.assert(h.findText("The Big Hunt") ~= nil, "no hunt on the board")
+		end,
+	},
+	{
+		name = "work-hunt-none",
+		note = "HUNTER WORK, no Big Hunt right now: what one is, in three pictures.",
+		pack = "BitLeveling",
+		after = States.workOff,
+		run = function(h)
+			States.work(h, "HUNT", { hunt = { nextIn = 1500 } })
+			h.assert(h.has("Pictures"), "an empty Big Hunt page has no pictures")
+		end,
+	},
+	{
+		name = "work-travel",
+		note = "HUNTER WORK, travel: where you can go first, then what isn't open, a card a country.",
+		pack = "BitLeveling",
+		after = States.workOff,
+		run = function(h)
+			local cities = {}
+			for _, c in { { "Japan", "Tokyo", "place", 12 }, { "Japan", "Osaka" }, { "South Korea", "Seoul", "here" }, { "South Korea", "Busan", "local", 0 }, { "At sea", "Saltwind", "closed", 0, true }, { "Brazil", "Rio de Janeiro" }, { "Brazil", "Sao Paulo" }, { "Canada", "Montreal" }, { "Canada", "Toronto" }, { "Canada", "Vancouver" }, { "United States", "New York" }, { "United States", "Los Angeles" } } do
+				table.insert(cities, { id = string.lower(c[2]), name = c[2], countryName = c[1], country = c[1], mode = c[3] or "closed", fare = c[4] or 5, line = if c[5] then "The boats sail again in spring." else "", special = c[5] })
+			end
+			States.work(h, "TRAVEL", { travel = { where = "Seoul", wait = 0, cities = cities } })
+			h.assert(h.findText("Where you can go") ~= nil or h.findText("WHERE YOU CAN GO") ~= nil, "it doesn't say where you can go")
+		end,
+	},
+	{
+		name = "work-friends-none",
+		note = "HUNTER WORK, friends, with nobody playing: what goes there, and a way to ask somebody.",
+		pack = "BitLeveling",
+		after = States.workOff,
+		run = function(h)
+			States.work(h, "FRIENDS", { friends = {} })
+			h.assert(h.has("Pictures"), "an empty friends page has no pictures")
+		end,
+	},
+	{
+		name = "work-crystals",
+		note = "HUNTER WORK, crystals: how many you have, where they come from, what they are for.",
+		pack = "BitLeveling",
+		after = States.workOff,
+		run = function(h)
+			local W = h.require(h.sharedRoot.Games.BitLeveling.HunterWork)
+			States.work(h, "CRYSTALS", { workBoard = { crystals = 1284, crystalHelp = W.CRYSTALS.lines } })
+			h.assert(h.findText("Show me the Forge") ~= nil, "no way to the Forge")
+		end,
+	},
+	{
+		name = "street-war",
+		note = "STREET WAR (client/WarDesk): its four chapters, one won, none running.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.require(h.clientRoot.WarDesk).open(overlay(h), function()
+				return { ok = true, rows = {
+					{ name = "The Late Train", summary = "The last passenger gives you a ticket punched tomorrow. Your brother got off at the bridge.", done = true },
+					{ name = "Every Radio on the Bridge", summary = "Every radio on the bridge plays your brother saying run. The last word is missing. Restore three relays to hear it." },
+					{ name = "Dead Badges", summary = "The rescue team at HQ wears your guild colors. Their badges belong to dead Hunters. Stop the three couriers." },
+					{ name = "The School Bell", summary = "Each time the school bell rings, a building disappears. Your brother is holding the gate shut from the other side." },
+				} }
+			end, function() end)
+			h.wait(0.6)
+			h.assert(h.has("Chapter_4") and h.findText("Start battle") ~= nil, "the chapters aren't there")
+		end,
+	},
+	{
+		name = "old-crowns",
+		note = "DEFEND THE CITY (client/CrownFront) while nobody attacks: how you win, one button.",
+		pack = "BitLeveling",
+		after = States.workOff,
+		run = function(h)
+			h.require(h.clientRoot.CrownFront).on(overlay(h), h.service("Workspace"), function()
+				return { ok = true }
+			end, function() end, function() end, { open = true })
+			h.wait(0.6)
+			h.assert(h.findText("Call the invasion") ~= nil, "no way to call it")
 		end,
 	},
 	{

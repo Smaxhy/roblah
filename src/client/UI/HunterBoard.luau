@@ -268,7 +268,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 		})
 		for i, t in { { "Lived through", c.witnessed }, { "Survived", c.survived }, { "Raids", c.raids }, { "Red Gates", c.red }, { "Double Dungeons", c.double }, { "People saved", c.saved } } do
 			local tile = HunterUi.row(tiles, i, nil, 62)
-			new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 22), Text = tostring(t[2] or 0), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.title, TextSize = 22, TextColor3 = if i == 4 or i == 5 then TONES.danger else C.text, Parent = tile })
+			new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 22), Text = tostring(t[2] or 0), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.title, TextSize = 22, TextColor3 = if (tonumber(t[2]) or 0) == 0 then C.faint elseif i == 4 or i == 5 then TONES.danger else C.text, Parent = tile })
 			-- (its name at a size you can read: two lines when it needs them, never cut)
 			Kit.caps({ Text = t[1], Position = UDim2.fromOffset(10, 30), Size = UDim2.new(1, -20, 0, 26), TextSize = 12, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = tile })
 		end
@@ -351,13 +351,13 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 				table.insert(have, { id = f.id, title = f.name, line = f.desc, icon = "misc.star", tint = color, tag = { FATE_WORDS[rare], color }, facts = if f.count > 1 then { { "Lived " .. f.count .. " times" } } else nil })
 			else
 				local hint = string.gsub(tostring(f.hint or "Keep living."), "%s*%(Non%-canon%.?%)", "")
-				table.insert(if f.canon then find else other, { id = f.id, title = FATE_WORDS[rare] .. " ending", line = hint, icon = "misc.lock", tint = color, dim = true })
+				table.insert(if f.canon then find else other, { id = f.id, title = hint, line = FATE_WORDS[rare], lineColor = color:Lerp(C.sub, 0.35), icon = "misc.lock", tint = color, dim = true })
 			end
 		end
 		for i, g in { { "Yours", have, nil }, { "Still to find", find, tostring(#find) .. " left" }, { "In a world that kept its Gates", other, tostring(#other) .. " left" } } do
 			if #g[2] > 0 then
 				Kit.section(body, g[1], i * 2, g[3])
-				Kit.deals(body, i * 2 + 1, g[2], { name = "Endings" .. i, prefix = "Ending_", pic = 40 })
+				Kit.deals(body, i * 2 + 1, g[2], { name = "Endings" .. i, prefix = "Ending_", pic = 40, cols = if i == 1 then 1 else nil })
 			end
 		end
 	end

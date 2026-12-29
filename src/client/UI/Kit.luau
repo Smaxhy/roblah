@@ -2134,11 +2134,18 @@ function Kit.deals(parent: Instance, order: number, items: { any }, o: any?): (F
 		if it.value and it.value ~= "" then
 			side = #tostring(it.value) * 7.4 + 14
 		end
-		local tagW = if it.tag then #tostring(it.tag[1]) * 7.4 + 22 else 0
 		local room = cw - tx - 12
+		-- (a tag that would squeeze the name to three lines stands with the facts instead)
+		p.facts = it.facts or {}
+		p.tag = it.tag
+		if it.tag and rowsOf(tostring(it.title), 14, room - side - #tostring(it.tag[1]) * 7.4 - 22) > 2 then
+			p.facts = { it.tag, table.unpack(p.facts) }
+			p.tag = nil
+		end
+		local tagW = if p.tag then #tostring(p.tag[1]) * 7.4 + 22 else 0
 		-- (one button and nothing else to say: it stands beside the words, in the middle)
 		p.beside = 0
-		if it.buttons and #it.buttons == 1 and not (it.facts or it.state or it.bar or o.even) then
+		if it.buttons and #it.buttons == 1 and not (#p.facts > 0 or it.facts or it.state or it.bar or o.even) then
 			local bw = math.max(84, #it.buttons[1][1] * 9 + 30) + 10
 			if room - bw >= math.max(110, #tostring(it.title) * 7.9 + side + tagW) then
 				p.beside = bw
@@ -2151,12 +2158,13 @@ function Kit.deals(parent: Instance, order: number, items: { any }, o: any?): (F
 		p.right = (if p.under or p.low then 0 else side) + tagW
 		p.titleRows = math.min(2, rowsOf(tostring(it.title), 14, room - p.right))
 		if it.line and it.line ~= "" then
-			p.lines = math.min(4, rowsOf(it.line, 13, room - (if p.low then side else 0)))
+			-- (as many as it needs: past four they ran on over the card's foot)
+			p.lines = math.min(9, rowsOf(it.line, 13, room - (if p.low then side else 0)))
 		end
 		p.words = 18 * p.titleRows + 2 + p.lines * 16 + (if p.under then 19 else 0) + (if it.bar then 18 else 0)
 		-- the foot: what it pays on the left, its buttons on the right, on one row or two
 		local facts, btns = 0, 0
-		for _, f in it.facts or {} do
+		for _, f in p.facts do
 			facts += #f[1] * 7.4 + 22
 		end
 		for _, b in if p.beside > 0 then {} else it.buttons or {} do
@@ -2242,8 +2250,8 @@ function Kit.deals(parent: Instance, order: number, items: { any }, o: any?): (F
 			yy += if p.under then 19 else 0
 			tagX += if p.under or p.low then 0 else #tostring(it.value) * 7.4 + 8
 		end
-		if it.tag then
-			local tag = Kit.chip(it.tag[1], it.tag[2])
+		if p.tag then
+			local tag = Kit.chip(p.tag[1], p.tag[2])
 			tag.Name = "Tag"
 			tag.AnchorPoint, tag.Position, tag.ZIndex = Vector2.new(1, 0), UDim2.new(1, -tagX, 0, ty - 2), z + 1
 			tag.Parent = card
@@ -2255,9 +2263,12 @@ function Kit.deals(parent: Instance, order: number, items: { any }, o: any?): (F
 			end
 		end
 		local function button(b: any, n: number, into: Instance, size: UDim2): TextButton
-			local btn, enable = Kit.button({ name = b.name or "Act", text = b[1], plain = true, textSize = 13, style = b[3] or "secondary", enabled = b.ok ~= false, onClick = b[2], order = n, zIndex = z + 2, parent = into, size = size })
-			hand.enable[b.name or "Act"] = enable
-			hand[b.name or "Act"] = btn
+			-- (its name and whether it can be pressed: by key, or fourth and fifth in the list)
+			local called = b.name or b[5] or "Act"
+			local can = b.ok ~= false and b[4] ~= false
+			local btn, enable = Kit.button({ name = called, text = b[1], plain = true, textSize = 13, style = b[3] or "secondary", enabled = can, onClick = b[2], order = n, zIndex = z + 2, parent = into, size = size })
+			hand.enable[called] = enable
+			hand[called] = btn
 			return btn
 		end
 		if p.beside > 0 then
@@ -2268,10 +2279,10 @@ function Kit.deals(parent: Instance, order: number, items: { any }, o: any?): (F
 		if p.foot > 0 then
 			local many = #(it.buttons or {})
 			local rowPx = p.row
-			if #(it.facts or {}) > 0 then
+			if #p.facts > 0 then
 				local up = if p.split then rowPx + 8 + 9 else 9 + math.floor((rowPx - 24) / 2)
 				local strip = new("Frame", { Name = "Facts", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 9, 1, -up), Size = UDim2.new(1, -18, 0, 24), ZIndex = z + 1, Parent = card }, { Kit.list(6, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center) })
-				for n, f in it.facts do
+				for n, f in p.facts do
 					local chip = Kit.chip(f[1], if it.dim then C.faint else f[2], n)
 					chip.Name = "Fact" .. n
 					chip.ZIndex = z + 1
