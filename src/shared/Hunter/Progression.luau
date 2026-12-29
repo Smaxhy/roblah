@@ -1923,6 +1923,8 @@ Progression.TITLES = {
 	{ id = "firstlight", name = "First Light", how = "Come first on Jeju when the Cinder Drake falls.", need = { firstlight = 1 }, bonus = { dmg = 0.04, tough = 0.01 }, points = 2, group = "bosses" },
 	{ id = "crownbreaker", name = "Crownbreaker", how = "Come first in the defence of the city when the Old Crowns are driven back.", need = { crownbreaker = 1 }, bonus = { dmg = 0.03, tough = 0.03 }, points = 2, group = "bosses" },
 	{ id = "uncounted", name = "Uncounted", how = "Bring down the Weigher in the folded exam centre.", need = { uncounted = 1 }, bonus = { dmg = 0.04, tough = 0.02 }, points = 2, group = "bosses" },
+	{ id = "nobodys_number", name = "Nobody's Number", how = "Bring down the Measure, behind the door with no handle.", need = { nobodysNumber = 1 }, bonus = { dmg = 0.05, tough = 0.04, mastery = 0.05 }, points = 3, group = "bosses" },
+	{ id = "known_above", name = "Known Above", how = "Be born after one of your lives sat down in the Measure's place.", need = { knownAbove = 1 }, bonus = { xp = 0.02 }, points = 1, group = "life" },
 	{ id = "first_up", name = "First Up", how = "Win all five floors of the stair in the sky.", need = { firstUp = 1 }, bonus = { dmg = 0.04, mastery = 0.04 }, points = 2, group = "bosses" },
 	{ id = "off_the_line", name = "Off The Line", how = "Bring down the Plumb Line in a finished world.", need = { offTheLine = 1 }, bonus = { dmg = 0.03, xp = 0.04 }, points = 2, group = "bosses" },
 	{ id = "paid_in_full", name = "Paid In Full", how = "Bring down the Auditor in the Ledger Halls.", need = { paidInFull = 1 }, bonus = { dmg = 0.03, mastery = 0.04 }, points = 2, group = "bosses" },

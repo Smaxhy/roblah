@@ -275,14 +275,14 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 
 	-- ── the Monarchs against the Measure: the way in, and the raid afterwards (Games/BitLeveling/MeasureArc) ──
 	-- (act 1 or its raid, and act 2 under it once that one is won)
-	for n, a in { v.measure or false, v.measure and v.measure.debt or false, v.measure and v.measure.kings or false, v.measure and v.measure.climb or false } do
+	for n, a in { v.measure or false, v.measure and v.measure.debt or false, v.measure and v.measure.kings or false, v.measure and v.measure.climb or false, v.measure and v.measure.last or false } do
 		if not a then
 			continue
 		end
-		local at = ({ 23, 17, 11, 5 })[n] -- (the newer one stands above)
+		local at = ({ 23, 17, 11, 5, 1 })[n] -- (the newer one stands above)
 		heading(body, a.title, at, if (a.wins or 0) > 0 then string.format("%d won", a.wins) else nil)
 		para(body, a.text or "", at + 1, T.text)
-		local holder = make("Frame", { Name = ({ "Measure", "Debt", "Kings", "Climb" })[n], BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 48), LayoutOrder = at + 2 }, body)
+		local holder = make("Frame", { Name = ({ "Measure", "Debt", "Kings", "Climb", "Last" })[n], BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 48), LayoutOrder = at + 2 }, body)
 		local going = false
 		local function go(floor: number?)
 			if going then
@@ -300,7 +300,7 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 		end
 		Kit.button(holder, a.button or "GO IN", C.gold, function()
 			go(nil)
-		end, { name = ({ "Measure", "Debt", "Kings", "Climb" })[n], primary = true, enabled = true, anchor = Vector2.new(0.5, 0.5), position = UDim2.fromScale(0.5, 0.5), size = UDim2.fromOffset(300, 44), z = Z + 4 })
+		end, { name = ({ "Measure", "Debt", "Kings", "Climb", "Last" })[n], primary = true, enabled = true, anchor = Vector2.new(0.5, 0.5), position = UDim2.fromScale(0.5, 0.5), size = UDim2.fromOffset(300, 44), z = Z + 4 })
 		if (a.floors or 0) > 0 then
 			-- (the stair: every floor that is won, again, by itself)
 			local row = make("Frame", { Name = "Floors", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = at + 3 }, body)

@@ -117,8 +117,8 @@ M.ENDINGS = { "te_break", "te_sit", "te_free" }
 M.READ = { 9, 13 } -- how old the next life is when it stops at the wall
 
 M.PRIZE = {
-	title = "title_uncounted", wins = "te_wins", done = "te_beaten", who = "The Measure", found = "On the arm of the chair: ",
-	none = "There was nothing on the chair you don't have already.", first = "It has stopped counting. The chair is empty, and everybody on the stair is waiting to hear what you do.",
+	title = "title_nobodys_number", named = " And a title: Nobody's Number.", wins = "te_wins", done = "te_beaten", who = "The Measure", found = "On the arm of the chair: ",
+	none = "There was nothing on the chair but a cushion.", first = "It has stopped counting. The chair is empty, and everybody on the stair is waiting to hear what you do.",
 }
 M.VIEW = {
 	morning = { "Nobody's Number", "The numbers are back over everybody's heads, and this time they're going down. Whatever is behind the door at the top of the stair is nearly at nought.", "GO AND LOOK" },
