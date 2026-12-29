@@ -8,6 +8,10 @@ and every sound the game asks for is made and mixed.
     tools/ingame/video.sh SCENE OUT.mp4 [seconds]      the whole way: 1280x720, 24 a second, with sound
     tools/ingame/sheet.sh WORKDIR 12,60,96 OUT.jpg     a look at some moments of a scene already played
     EVENTS=1 RIG_REAL=1 lune run tools/ingame/play SCENE     only played: what happens, second by second
+    DEVICE=phone EVENTS=1 RIG_REAL=1 lune run tools/ingame/play SCENE OUTDIR     on a phone held upright (390x844): the scene's
+                                                       keys are a thumb on the buttons, and a button that isn't there is said
+    node tools/ingame/hud.js WORKDIR --lint 4          no pictures: every text that lies on another, runs off the screen or
+                                                       is cut off, with its place and when (every 4th different screen)
 
 The work (parts, screens, pictures, sound) goes to `work_SCENE` beside OUT.mp4. `SKIP=play` draws again what was
 already played; with `KEEP=1` only what is missing. `PARTS=2` draws with two browsers. `SIZE=640x360` is three times as
@@ -18,7 +22,8 @@ parts under the spot 570, 40 of the picture (1280 x 720) at 15 s. `CAMERA=1` say
 
 ## A scene
 
-A file in `tools/ingame/scenes`. `arch_monarch.luau` is a whole one.
+A file in `tools/ingame/scenes`. `arch_monarch.luau` is a whole one; `ordinary.luau` holds what most players do: a first Gate,
+a pack, a mid-boss, a boss with a party for each class, a Red Gate, a street, an island, being down, the chest.
 
 ```lua
 return {
@@ -31,10 +36,12 @@ return {
 		arch = true,                         -- the Arch Monarch, awake
 		met = true,                          -- beat this place's boss before: its scenes are the short ones
 		admin = { { op = "..." } },          -- anything else of the testers' menu (server/AdminTools)
+		preset = "typicalB",                 -- or one of the testers' ready Hunters (AdminTools/Presets): "start", "typicalC", "bestA"
 	},
 	place = {
 		gate = { rank = 6, dungeon = "celestial", layout = "climb", boss = true },   -- op gateIn
-		room = 2,                            -- (without boss) which hall
+		room = 2,                            -- (without boss) which hall; "mid": the one its mid-boss holds
+		party = { { class = "healer", rank = 5 } },   -- who comes along
 		tough = 2,                           -- the boss's Health, times this
 		powers = 5,                          -- the power cards they would have picked on the way
 		ordinary = true,                     -- never an enchanted boss

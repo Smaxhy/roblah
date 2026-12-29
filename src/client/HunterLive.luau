@@ -1149,7 +1149,7 @@ function HunterLive.start(opts: any?)
 			local t=d.surge
 			if HunterLive.hud then
 				if t and HunterLive.walking then
-					HunterLive.hud:setNote(t.spent or (if t.name then "Bonus: "..t.name else t.first.." landed. Another move gets a bonus"), t.seconds or 2, if t.first then C.text else Theme.tint.gold)
+					HunterLive.hud:setNote(t.spent or (if t.name then "Bonus: "..t.name else t.first.." landed. Next move: bonus"), t.seconds or 2, if t.first then C.text else Theme.tint.gold)
 				else
 					HunterLive.hud:setNote(nil)
 				end
@@ -3517,7 +3517,7 @@ function HunterLive.start(opts: any?)
 		local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
 		for model in if hrp then monsters else {} do
 			local _, at = alive(model)
-			if at and model ~= ch and (at.Position - hrp.Position).Magnitude < studs then
+			if at and model ~= ch and model:GetAttribute("Tame") ~= true and (at.Position - hrp.Position).Magnitude < studs then
 				return true
 			end
 		end
@@ -3534,7 +3534,8 @@ function HunterLive.start(opts: any?)
 		local look = if cam then cam.CFrame.LookVector else hrp.CFrame.LookVector
 		local best, bestScore = nil, math.huge
 		local function consider(model: any)
-			if model == skip or model == ch then
+			-- (one that fights for you, or a tame one, is never your target: the lock and the plate went to it)
+			if model == skip or model == ch or model:GetAttribute("Tame") == true then
 				return
 			end
 			local _, rootPart = alive(model)
@@ -4452,7 +4453,7 @@ function HunterLive.start(opts: any?)
            openStories()
        end
        -- (somebody told you where to go: a guild's own Gate, server/HunterLive/GateAccess)
-       if type(data)=="table" and type(data.way)=="table" and HunterLive.walking then
+       if type(data)=="table" and type(data.way)=="table" and type(data.way.at)=="table" and data.way.name and HunterLive.walking then -- (an effect has a `way` of its own: that isn't one)
            target=data.way.name
            places={[target]=Vector3.new(data.way.at[1],data.way.at[2],data.way.at[3])}
            itinerary=nil

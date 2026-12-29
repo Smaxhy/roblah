@@ -250,7 +250,8 @@ local function soles(model: Model, root: BasePart, joints: { [string]: Motor6D }
 	end
 	return out
 end
-local function plant(r: any)
+-- (how far the lowest of them is through it)
+local function through(r: any): number
 	local up = 0
 	for _, leg in r.soles do
 		local cf = CFrame.identity
@@ -261,6 +262,11 @@ local function plant(r: any)
 			up = math.max(up, leg.floor - (cf * p).Y)
 		end
 	end
+	return up
+end
+MonsterAnim.through = through
+local function plant(r: any)
+	local up = through(r)
 	if up > 0.01 then
 		up = math.min(up, r.root.Size.Y)
 		for _, jt in r.top do
@@ -633,7 +639,9 @@ local function readState(r: any, t: number)
 	end
 	r.burrowed = m:GetAttribute("Burrowed") == true
 	r.airborne = m:GetAttribute("Airborne") == true
-	r.sunk = tonumber(m:GetAttribute("Sunk")) or 0 -- (so many studs deep in the floor: a pit, a weight on it, on its knees)
+	-- (so many studs deep in the floor: a pit, a weight on it, on its knees. Not r.sunk: that is the carnival's word
+	-- for one that hides, yes or no, and a 0 there kept every other monster's feet from being set on the floor)
+	r.deep = tonumber(m:GetAttribute("Sunk")) or 0
 	r.disguised = m:GetAttribute("Disguised") == true
 	r.aloft = m:GetAttribute("Aloft") == true -- (a launcher threw it up: Hunter/ComboStrings)
 	r.shielding = m:GetAttribute("Guarding") == true or m:GetAttribute("Hardened") == true
@@ -1475,12 +1483,12 @@ local function animate(r: any, dt: number, t: number)
 		r.burrowK = math.max(0, (r.burrowK or 0) - dt * 3)
 	end
 	sink = r.burrowK * (r.hip + r.root.Size.Y + 0.6 * s) -- (over its head)
-	if r.sunk ~= 0 or r.sunkNow then
+	if r.deep ~= 0 or r.deepNow then
 		-- (down fast, up again a little slower; never deeper than its neck)
-		local want = math.min(r.sunk, r.hip + r.root.Size.Y * 0.8)
-		local now = r.sunkNow or 0
+		local want = math.min(r.deep, r.hip + r.root.Size.Y * 0.8)
+		local now = r.deepNow or 0
 		now += math.clamp(want - now, -7 * dt, 12 * dt)
-		r.sunkNow = if want <= 0 and now <= 0.01 then nil else now
+		r.deepNow = if want <= 0 and now <= 0.01 then nil else now
 		sink += now
 	end
 	if r.deathT then
@@ -2452,9 +2460,26 @@ end
 DRAW.shield = function(d)
 	local at, r = v3(d.at), d.r or 5
 	local c = col(d.c, Color3.fromRGB(150, 210, 255))
-	local bubble = fxPart(Vector3.one * r * 2, CFrame.new(at), c, Enum.Material.ForceField, Enum.PartType.Ball, 0.2)
-	effect(d.t or 1, { bubble }, function(a, ps)
-		ps[1].Transparency = if a > 0.7 then 0.2 + (a - 0.7) * 2.6 else 0.2
+	-- (it goes with the one it is on, as near its body as it fits, and you see through it: it stood where it
+	-- was raised, a white ball over a quarter of the screen)
+	local on, near = nil, 6
+	for model, rec in tracked do
+		local root = rec and model.Parent and model.PrimaryPart
+		local away = if root then (root.Position - at).Magnitude else near
+		if away < near then
+			on, near = model, away
+		end
+	end
+	local life = d.t or 1
+	local bubble = fxPart(Vector3.one * r * 1.6, CFrame.new(at), c, Enum.Material.ForceField, Enum.PartType.Ball, 0.35)
+	effect(life, { bubble }, function(a, ps)
+		local root = on and on.Parent and on.PrimaryPart
+		if root then
+			ps[1].CFrame = CFrame.new(root.Position)
+		end
+		local came = math.clamp(a * life / 0.25, 0, 1)
+		ps[1].Size = Vector3.one * r * 1.6 * (0.7 + 0.3 * came)
+		ps[1].Transparency = if a > 0.8 then 0.74 + (a - 0.8) * 1.3 else 0.35 + 0.39 * came
 	end)
 	local F = cfx()
 	if F then

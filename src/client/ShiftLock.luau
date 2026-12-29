@@ -7,7 +7,7 @@
 	  on a computer   the mouse is locked to the middle of the screen and turns the camera; the
 	                  Hunter faces where the camera looks; the camera sits over the right shoulder
 	                  (client/PlayerCamera slides it there and keeps it out of walls)
-	  on a phone      a small LOCK button on the right does the same: the Hunter faces where the
+	  on a phone      a small SHIFT LOCK button on the right does the same: the Hunter faces where the
 	                  camera looks and the camera sits over the shoulder
 
 	It lets go by itself while a cutscene plays, a menu covers the screen, the Roblox menu is open
@@ -49,7 +49,7 @@ local function paintButton()
 	end
 	b.BackgroundColor3 = if st.on then Theme.colors.accent else Theme.tint.panel
 	b.TextColor3 = if st.on then Theme.colors.onAccent else Theme.tint.sub
-	b.Text = if st.on then "LOCKED" else "LOCK"
+	b.Text = "SHIFT\nLOCK" -- (the fight has a LOCK of its own, on a target; this one is blue while it's on)
 end
 
 function ShiftLock.isOn(): boolean
@@ -190,11 +190,11 @@ function ShiftLock.start(o: any?)
 		b.Name = "ShiftLockButton"
 		b.AnchorPoint = Vector2.new(1, 0.5)
 		b.Position = UDim2.new(1, -12, 0.36, -46)
-		b.Size = UDim2.fromOffset(66, 40)
+		b.Size = UDim2.fromOffset(58, 44)
 		b.BackgroundTransparency = 0.06
 		b.AutoButtonColor = true
 		b.Font = Enum.Font.GothamBold
-		b.TextSize = 13
+		b.TextSize = 12
 		b.Visible = false
 		local corner = Instance.new("UICorner")
 		corner.CornerRadius = UDim.new(0, 8)
