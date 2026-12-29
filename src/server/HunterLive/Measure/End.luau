@@ -13,6 +13,10 @@
 	  don't. What has slid to the wall is struck there, marked first.
 	4 IT CAN'T. It has no number for this. Everything you do is a shout from below; when the shout is full the next
 	  blow, anybody's, ends it.
+	WHO CAME WITH YOU (MeasureEnd.HELP, chosen by whoever leads that morning; the same help whoever you are):
+		te_all     in the last stage the shout fills twice as fast
+		te_few     a move it took comes back after 4 blows, not 6
+		te_alone   the numbers it calls are smaller: fewer blows, fewer steps
 	In between, its own blows: tally, rule, square, cross, and in stage 4 nought.
 
 	Nothing here looks at how strong a Hunter is. Its Health, its blows and `lead` are fixed (Games/BitLeveling).
@@ -30,6 +34,7 @@ End.TUNE = {
 	take = { first = 2.5, every = 13, back = 6 },
 	tip = { first = 3, every = 14, mark = 1.8, lasts = 5, speed = 9, edge = 16, strike = 1.2 },
 	shout = { need = 100, second = 1.1, blow = 2.2, once = 0.25, most = 90 },
+	help = { all = 2, few = 4, blows = 1, far = 8 },
 	see = { 2, 2, 2 }, hold = 60,
 	keep = { 0, 0, 0 },
 }
@@ -137,10 +142,10 @@ function End.install(X: any, Kit: any): any
 			if bar[slot] then
 				local ab = W.ability(bar[slot])
 				local name = ab and ab.name or "One of your moves"
-				w.measureHeld = { slot = slot, id = bar[slot], name = name, inst = inst, by = g, say = string.format("The Measure has %s. Land %d other blows and it's yours again.", name, T.take.back) }
-				g.taken[player] = { slot = slot, name = name, left = T.take.back }
+				w.measureHeld = { slot = slot, id = bar[slot], name = name, inst = inst, by = g, say = string.format("The Measure has %s. Land %d other blows and it's yours again.", name, g.back) }
+				g.taken[player] = { slot = slot, name = name, left = g.back }
 				tell(player, slot, true)
-				note(player, string.format("It takes %s. Land %d blows with anything else to get it back!", name, T.take.back), "danger")
+				note(player, string.format("It takes %s. Land %d blows with anything else to get it back!", name, g.back), "danger")
 				return true
 			end
 		end
@@ -166,6 +171,9 @@ function End.install(X: any, Kit: any): any
 		g.seen, g.since, g.shout = {}, {}, 0
 		g.right, g.wrong, g.takes, g.tips, g.calls = 0, 0, 0, 0, 0
 		g.lastBlow = {}
+		g.back = if inst.measureHelp == "te_few" then T.help.few else T.take.back
+		g.loud = if inst.measureHelp == "te_all" then T.help.all else 1
+		g.small = inst.measureHelp == "te_alone"
 		local under = g.m.guard or X.H.guardHit
 		g.m.guard = function(x: any, amount: number, crit: boolean?, life: any): (number, boolean?)
 			local now = os.clock()
@@ -190,7 +198,7 @@ function End.install(X: any, Kit: any): any
 					end
 				end
 				if stage == 4 then
-					g.shout += T.shout.blow
+					g.shout += T.shout.blow * g.loud
 				end
 			end
 			local hp = X.hpOf(g.m)
@@ -316,10 +324,10 @@ function End.install(X: any, Kit: any): any
 		local C: any = { what = what, untilT = now + secs, got = 0, marks = {} }
 		g.call = C
 		if what == "blows" then
-			C.n = 3 + (g.calls * 2) % 4 -- (three to six)
+			C.n = 3 + (g.calls * 2) % 4 - (if g.small then T.help.blows else 0) -- (three to six; two to five for whoever came alone)
 			X.say(inst, string.format("\"%s.\" Land exactly %d blows on it, then stop!", WORDS[C.n], C.n), "danger")
 		elseif what == "far" then
-			C.n = if g.calls % 2 == 0 then 34 else 42
+			C.n = (if g.calls % 2 == 0 then 34 else 42) - (if g.small then T.help.far else 0)
 			C.n = math.min(C.n, math.floor(math.min(room.layout.size.X, room.layout.size.Y) / 2 - 10))
 			C.marks = ring(inst, g, g.at, C.n, GOLD)
 			X.say(inst, string.format("\"%d.\" Be that many steps away from it: get outside the gold line!", C.n), "danger")
@@ -476,7 +484,7 @@ function End.install(X: any, Kit: any): any
 		end
 		if stage == 4 then
 			K.once(inst, g, "cant", "It has no number for you! Everybody below is shouting. Hit it, keep hitting it!", "good")
-			g.shout = math.min(T.shout.need, g.shout + T.shout.second * dt)
+			g.shout = math.min(T.shout.need, g.shout + T.shout.second * g.loud * dt)
 			set(g, "EndShout", math.floor(g.shout))
 			if not g.ready and (g.shout >= T.shout.need or now - g.since[4] > T.shout.most) then
 				g.ready = true
