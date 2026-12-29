@@ -541,10 +541,10 @@ local function slabs(g: any, t: number)
 		for k in want do
 			if not g.slabs[k] then
 				local Film = client("JejuFilm")
-				local _, x, z = g.rules.slab(k)
-				local at = g.origin + V(x, FLOOR + 6.2, z)
+				local q = g.rules.HEXES[k] or { x = 0, z = -170 }
+				local at = g.origin + V(q.x, FLOOR, q.z)
 				local b, v = g.lay.plate(k)
-				local lava = g.place("HotSlab", "plate" .. v, { b = b, mat = "CrackedLava", color = EMBER, cf = F(0, -900, 0), scale = V(20, 1, 20) }, 20)
+				local lava = g.place("HotSlab", "plate" .. v, { b = b, mat = "CrackedLava", color = EMBER, cf = F(0, -900, 0), scale = V(27, 1, 27) }, 27)
 				local one: any = { at = at, t0 = t, lava = lava, k = 0 }
 				if Film then
 					local before = #g.folder:GetChildren()
@@ -565,6 +565,7 @@ local function slabs(g: any, t: number)
 			end
 			g.slabs[k].want = true
 		end
+		g.hexHot = want
 		for k, one in g.slabs do
 			one.want = want[k] == true
 		end
@@ -572,8 +573,9 @@ local function slabs(g: any, t: number)
 	for k, one in g.slabs or {} do
 		one.k = math.clamp(one.k + (if one.want then 1.6 else -1.4) * (g.dt or 0.016), 0, 1)
 		local w = one.k * (0.86 + 0.14 * sin(t * 8 + k))
+		one.at = V(one.at.X, g.origin.Y + g.rules.hexTop(k, g.root:GetAttribute("Hex_" .. k), g.time()) + 0.1, one.at.Z)
 		if one.lava then
-			one.lava.put(F(one.at + UP * (0.5 * one.k - 0.35)) * A(0, k, 0), V(21.5, 1.1, 21.5))
+			one.lava.put(F(one.at + UP * (0.5 * one.k - 0.35)) * A(0, k, 0), V(27, 1.1, 27))
 			one.lava.part.Color = rgb(70, 48, 46):Lerp(HOT, w) -- art: a stone that begins to glow
 			one.lava.part.Transparency = 1 - math.min(1, one.k * 2)
 		end
@@ -582,7 +584,7 @@ local function slabs(g: any, t: number)
 			for i, set in one.licks do
 				local u = (t * 1.3 + hash(i, 52)) % 1
 				local a = i * 2.4
-				set(one.at + V(cos(a) * 7, 0.5 + 6 * u, sin(a) * 7), 6 - 2 * u, 0.7 * w * sin(u * math.pi), i + t)
+				set(one.at + V(cos(a) * 9.5, 0.5 + 6 * u, sin(a) * 9.5), 6 - 2 * u, 0.7 * w * sin(u * math.pi), i + t)
 			end
 		end
 		if one.k <= 0 and not one.want then

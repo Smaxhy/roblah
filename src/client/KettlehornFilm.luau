@@ -9,6 +9,7 @@
 		eruption   the south face goes, and what comes out of it is the new way up
 		wakes      Old Bellows, out of his pit
 		rises      he gets up, and the lava gets up with him
+		climbs     over the broken rim, and the lake comes up after him
 		sleeps     two spoons on a stone, and the last breath
 		home/away  how it ends
 
@@ -35,7 +36,8 @@ local STEAM, SHADE, SMOKE = rgb(236, 232, 228), rgb(168, 160, 164), rgb(84, 74, 
 local WARMSEA, NIGHT = rgb(120, 168, 166), rgb(38, 52, 72) -- art: the sea over the Kettle, and at night
 local BASALT, VERDI = rgb(66, 60, 68), rgb(96, 158, 142) -- art: rock, copper that lay in the sea
 local FLOOR = 250 -- (the crater's: server/HunterLive/Kettlehorn)
-local SEAT, HALL = V(0, FLOOR, -238), V(0, FLOOR, -100)
+local SEAT, HALL = V(0, 244, -242), V(0, 244, -100) -- (he sits in the lake)
+local LAKE = -3.4 -- (the lake, from the floor of pillars)
 
 local function story(): (any, any)
 	local Story = X.shared("Games", "BitLeveling", "IslandStory")
@@ -733,9 +735,9 @@ local function crater(P: any, S: any, d: any, api: any): any
 			K.every(function(t: number)
 				local u = (t / period + late) % 1
 				local on = if t > from and t < to then 1 else 0
-				local top = seat + V(x, 58 - abs(x) * 0.5 - C.down, 10 + z)
+				local top = C.ground.Position + V(x, 58 - abs(x) * 0.5 - C.down, 10 + z)
 				local fall = 46 * u * u
-				set(top - UP * fall, top - UP * (fall + 3 + 9 * u), 2.4 + 1.4 * hash(i, 855), if top.Y - fall < origin.Y + FLOOR then 0 else 0.9 * on)
+				set(top - UP * fall, top - UP * (fall + 3 + 9 * u), 2.4 + 1.4 * hash(i, 855), if top.Y - fall < C.ground.Position.Y then 0 else 0.9 * on)
 			end)
 		end
 	end
@@ -756,7 +758,7 @@ function Film.wakes(P: any, S: any, d: any, api: any): boolean
 	local K, on, him = C.K, C.on, C.him
 	local CUT1, CUT2, CUT3 = 1.6, 4.3, 6.2
 	C.down = 96
-	local ground = flat(on(-5, 0, -96), C.seat)
+	local ground = flat(on(-2, 0, -108), C.seat)
 	local me, all = crew(K, S, C.others, ground, { { 7, 2.4, -4 }, { -6.6, 3.8, 5 }, { 12, 5, -8 } }, "brace", "resolute")
 	if not me then
 		return false
@@ -768,11 +770,11 @@ function Film.wakes(P: any, S: any, d: any, api: any): boolean
 	end
 	-- the pit: rings in the lava, a hump, a hand; then all of him
 	for i = 0, 2 do
-		ripple(K, on(0, 2.4, -238), 0.15 + 0.42 * i, 1, 44, GOLD, 0.9)
+		ripple(K, on(0, LAKE + 0.4, -242), 0.15 + 0.42 * i, 1, 34, GOLD, 0.9)
 	end
 	column(K, 20, 8, STEAM, 2.4, function(i, u)
 		local a = i * 2.4
-		return on(cos(a) * 34, 2 + 40 * u, -238 + sin(a) * 28), 14 + 32 * u, 0.5 * sin(u * pi)
+		return on(cos(a) * 34, LAKE + 42 * u, -242 + sin(a) * 28), 14 + 32 * u, 0.5 * sin(u * pi)
 	end)
 	say(him, "Breath", "rest")
 	him:hold({ ArmR = A(rad(150), 0, rad(8)), ForeR = A(rad(26), 0, 0) }, 60)
@@ -892,11 +894,8 @@ function Film.rises(P: any, S: any, d: any, api: any): boolean
 	local K, on, him = C.K, C.on, C.him
 	local CUT1 = 1.7
 	local Rules = X.shared("Games", "BitLeveling", "LavaRules")
-	local _, sx, sz = 0, 38, -122
-	if Rules and Rules.slab then
-		_, sx, sz = Rules.slab(2)
-	end
-	local SLAB = C.origin + V(sx, FLOOR + 6.1, sz)
+	local one, two = Rules and Rules.HEXES[6] or { x = 15, z = -140 }, Rules and Rules.HEXES[5] or { x = -15, z = -140 }
+	local SLAB = C.origin + V(one.x + 2, FLOOR, one.z)
 	local ground = flat(SLAB, C.seat)
 	local me = crew(K, S, {}, ground, {}, "brace", "resolute")
 	if not me then
@@ -926,18 +925,14 @@ function Film.rises(P: any, S: any, d: any, api: any): boolean
 		local t1 = 1.3 + 0.25 * hash(i, 891)
 		K.over(t1, t1 + 2.4, function(k)
 			local r = 32 + 62 * k
-			set(on(cos(a) * r, 4 + 34 * sin(min(1, k * 1.2) * pi) * (0.6 + 0.4 * hash(i, 892)), -238 + sin(a) * r), 24 + 12 * k, 0.9 * (1 - k) ^ 0.7, i + k * 3, GOLD:Lerp(EMBER, k))
+			set(on(cos(a) * r, LAKE + 38 * sin(min(1, k * 1.2) * pi) * (0.6 + 0.4 * hash(i, 892)), -242 + sin(a) * r), 24 + 12 * k, 0.9 * (1 - k) ^ 0.7, i + k * 3, GOLD:Lerp(EMBER, k))
 		end)
 	end
-	ripple(K, on(0, 3, -238), 1.4, 1.6, 130, GOLD, 0.9)
-	-- the one slab right by you starts to glow
+	ripple(K, on(0, LAKE + 0.4, -242), 1.4, 1.6, 60, GOLD, 0.9)
+	-- the stone right beside yours starts to glow
 	local hot = puff(K, EMBER, 2, "glow")
-	local hx, hz = -sx, sz
-	if Rules and Rules.slab then
-		_, hx, hz = Rules.slab(4)
-	end
 	K.every(function(t: number)
-		hot(C.origin + V(hx, FLOOR + 8, hz), 40, 0.8 * clamp01((t - 2.6) / 0.8), 0)
+		hot(C.origin + V(two.x, FLOOR + 2, two.z), 40, 0.8 * clamp01((t - 2.6) / 0.8), 0)
 	end)
 	mood(K, "finale", 20.4)
 	-- 1. a fist on the edge, big as a house
@@ -964,6 +959,103 @@ function Film.rises(P: any, S: any, d: any, api: any): boolean
 	return true
 end
 
+-- he climbs out over the broken rim in the northeast, and the lake comes up after him with what is left of the floor
+Film.CLIMBS = 5.9
+function Film.climbs(P: any, S: any, d: any, api: any): boolean
+	local C = crater(P, S, d, api)
+	if not C then
+		return false
+	end
+	local K, on, him, origin = C.K, C.on, C.him, C.origin
+	local CUT1, CUT2 = 2, 3.8
+	local Rules = X.shared("Games", "BitLeveling", "LavaRules")
+	local T = C.T.bellows
+	local seat = C.seat
+	local rim = origin + V(T.rim[1], T.sits + T.lift, T.rim[2])
+	local over = origin + V(T.over[1], T.sits + T.lift, T.over[2])
+	local from, to = C.ground, flat(rim, over)
+	local stone_ = Rules and Rules.HEXES[25] or { x = 75, z = -192 }
+	local function lift(t: number): number
+		return T.lift * smooth(clamp01((t - 0.1) / 3.3))
+	end
+	local function under(t: number): CFrame
+		local p = origin + V(stone_.x, FLOOR + lift(t), stone_.z)
+		return flat(p, V(rim.X, p.Y, rim.Z))
+	end
+	local me = crew(K, S, {}, under(0), {}, "brace", "resolute")
+	if not me then
+		return false
+	end
+	say(him, "Breath", "hold")
+	say(him, "Open", true)
+	him:hold({ ArmR = A(rad(160), 0, rad(18)), ForeR = A(rad(16), 0, 0), ArmL = A(rad(40), 0, rad(-20)), ForeL = A(rad(20), 0, 0), Head = A(rad(-28), 0, 0) }, 7)
+	K.every(function(t: number)
+		-- (one arm over the rim, then the rest of him: he goes up in two heaves)
+		local a, b = smooth(clamp01((t - 0.3) / 1.4)), smooth(clamp01((t - CUT1 - 0.1) / 1.5))
+		local k = 0.45 * a + 0.55 * b
+		C.ground = from:Lerp(to, k) + UP * 14 * sin(k * pi)
+		C.down = 0
+		C.lean = -0.22 * sin(clamp01((t - 0.3) / 3) * pi) + 0.05
+		me:place(under(t))
+		C.glow(C.ground.Position + UP * 36 + C.ground.LookVector * 20, 84, 0.5 + 0.16 * sin(t * 5), 0)
+		if C.fire then
+			C.fire.Brightness = 2.4 + 0.5 * sin(t * 15)
+		end
+	end)
+	P:at(CUT1 + 0.35, function()
+		him:hold({ ArmR = A(rad(70), 0, rad(44)), ForeR = A(rad(30), 0, 0), ArmL = A(rad(150), 0, rad(-20)), ForeL = A(rad(16), 0, 0), Head = A(rad(-10), 0, 0) }, 7)
+	end)
+	P:at(CUT2 + 0.5, function()
+		him:hold({ ArmR = A(rad(60), 0, rad(46)), ForeR = A(rad(30), 0, 0), ArmL = A(rad(60), 0, rad(-46)), ForeL = A(rad(30), 0, 0), Head = A(rad(14), 0, 0) }, 4)
+	end)
+	C.drips(0.2, 5.9)
+	-- (what he breaks out of the rim goes down the outside of the mountain, and into the lake)
+	for i = 1, K.many(30, 12) do
+		local s = 2 + 6 * hash(i, 921)
+		local q = K.part(V(s, s * 0.8, s * 1.1), F(0, -900, 0), BASALT, M.Basalt, 0, "WedgePart")
+		local out = if i % 3 == 0 then V(30, 0, -30) else V(-34, 0, 26)
+		local p0 = origin + V(112 + 26 * (hash(i, 922) - 0.5), 330 + 8 * hash(i, 923), -262 + 26 * (hash(i, 924) - 0.5))
+		local t1 = (if i % 2 == 0 then 1.4 else CUT1 + 0.5) + 0.7 * hash(i, 925)
+		K.over(t1, t1 + 2, function(k)
+			q.CFrame = if k <= 0 or k >= 1 then F(0, -900, 0) else F(p0 + out * k + UP * (16 * k - 90 * k * k)) * A(k * 7 + i, i, k * 4)
+		end)
+	end
+	column(K, 26, 10, SMOKE, 2.6, function(i, u)
+		local a = i * 2.4
+		return origin + V(112 + cos(a) * 26, 300 + 80 * u, -258 + sin(a) * 24), 18 + 40 * u, 0.42 * sin(u * pi)
+	end)
+	mood(K, "finale", 20.4)
+	-- 1. from the floor he leaves behind: a hand goes over the edge of the world
+	P:shot(CUT1, api.MOVES.dolly(on(-26, 9, -150), on(-14, 24, -158), on(30, 40, -236), on(70, 74, -246)), { ease = "inOut", fov = { 62, 68 }, roll = { 3, -1 }, collide = false })
+	P:at(0.25, function()
+		api.sound("golem.roar", seat, { volume = 1, range = 900, pitch = 0.45 })
+		api.sound("earth.quake", seat, { volume = 1, range = 900, pitch = 0.55 })
+		api.call("CombatFx", "shake", 0.8)
+	end)
+	-- 2. from outside, over the sea: horns first, then the whole of him, against the sky
+	P:shot(CUT2 - CUT1, api.MOVES.dolly(origin + V(236, 322, -352), origin + V(214, 336, -330), origin + V(112, 330, -262), origin + V(106, 352, -252)), { ease = "inOut", fov = { 48, 56 }, roll = { -2, 2 }, collide = false })
+	P:at(CUT1 + 0.2, function()
+		api.sound("giant.fist", rim, { volume = 1, range = 900, pitch = 0.5 })
+		api.sound("earth.crack", rim, { volume = 1, range = 900, pitch = 0.6 })
+		api.call("CombatFx", "shake", 1)
+	end)
+	-- 3. over your shoulder, on a stone that is still going up: he leans over the edge and looks down
+	local e = under(5)
+	P:shot(Film.CLIMBS - CUT2, api.MOVES.dolly((e * F(5, 3.4, 11)).Position, (e * F(8, 5, 18)).Position, rim + UP * 30, rim + UP * 38), { ease = "inOut", fov = { 64, 72 }, roll = { 2, -2 }, collide = false })
+	P:at(CUT2 + 0.3, function()
+		api.sound("dragon.roar", rim, { volume = 1, range = 900, pitch = 0.42 })
+		me:pose("flinch", 8)
+	end)
+	P:at(CUT2 + 0.6, function()
+		api.card(P.words)
+	end)
+	P.grade = function(_t: number)
+		return { sat = 0.08, con = 0.1, tint = rgb(255, 238, 226) } -- art: fire, and a night sky behind it
+	end
+	P.handBack = { face = rim + UP * 30 }
+	return true
+end
+
 Film.SLEEPS = 6.9
 function Film.sleeps(P: any, S: any, d: any, api: any): boolean
 	local C = crater(P, S, d, api)
@@ -973,7 +1065,7 @@ function Film.sleeps(P: any, S: any, d: any, api: any): boolean
 	local K, on, him = C.K, C.on, C.him
 	local CUT1, CUT2 = 2.4, 4.9
 	-- two spoons and a stone
-	local GIRL = on(-7, 0, -92)
+	local GIRL = on(-6, 0, -108)
 	local ground = flat(GIRL, C.seat)
 	local juno = K.cast_(C.T, "juno", ground)
 	local me = K.double(S.char, ground * F(7.4, 0, 5) * A(0, rad(-6), 0))
@@ -1039,12 +1131,16 @@ function Film.sleeps(P: any, S: any, d: any, api: any): boolean
 	end
 	-- (the crust closes over the lake, from the edge to him: frost has nothing to do with it)
 	for i = 1, K.many(30, 12) do
-		local a, r = i * 2.399, 84 * math.sqrt((i - 0.5) / 30)
+		local a, r = i * 2.399, 40 + 90 * math.sqrt((i - 0.5) / 30)
 		local s = 17 + 9 * hash(i, 911)
+		local Rules = X.shared("Games", "BitLeveling", "LavaRules")
+		if Rules and Rules.hexAt(cos(a) * r, -190 + sin(a) * r * 0.8) then
+			continue -- (a pillar stands there)
+		end
 		local q = K.egg(V(s, 1.6, s * 0.8), F(0, -900, 0), BASALT:Lerp(rgb(44, 40, 46), hash(i, 912)), M.Basalt) -- art: crust that has only just gone cold
 		K.every(function(t: number)
-			local k = smooth(clamp01((t - 2.6 - (1 - r / 84) * 1.4) / 0.9))
-			q.CFrame = if k <= 0 then F(0, -900, 0) else F(on(cos(a) * r, -1.2 + 1.3 * k, -190 + sin(a) * r * 0.8)) * A(0, a, 0)
+			local k = smooth(clamp01((t - 2.6 - (1 - r / 130) * 1.4) / 0.9))
+			q.CFrame = if k <= 0 then F(0, -900, 0) else F(on(cos(a) * r, LAKE - 1.2 + 1.3 * k, -190 + sin(a) * r * 0.8)) * A(0, a, 0)
 		end)
 	end
 	local set, at_ = mood(K, "finale", 20.4)

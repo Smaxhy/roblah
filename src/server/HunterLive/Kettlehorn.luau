@@ -51,7 +51,7 @@ local function heightAt(r: number): number
 	end
 	return PROFILE[#PROFILE][2]
 end
-local FLOOR = 250
+local FLOOR, SHORE = Rules.HEX.floor, Rules.HEX.shore -- (the pillars you fight on, and the shore of the lake)
 local SKILLET, ORGAN, POUR = Rules.BY.skillet, Rules.BY.organ, Rules.BY.pour
 
 -- ── the shape ─────────────────────────────────────────────────────────────────
@@ -100,7 +100,11 @@ local function raise(x: number, z: number, d: number): number
 	if r < 452 then
 		local a = math.atan2(x - PEAK.x, z - PEAK.z)
 		local rib = math.sin(a * 7 + 0.8 + r * 0.006) * 15 + math.sin(a * 13 - r * 0.011) * 7 + Land.roll(x, z, 44, 8) * 9
-		h = math.max(h, if r < 104 then FLOOR else heightAt(r) + rib * math.clamp((r - 100) / 70, 0.25, 1) * math.clamp((470 - r) / 90, 0.3, 1))
+		h = math.max(h, if r < 104 then Rules.BY.kettle.bed else heightAt(r) + rib * math.clamp((r - 100) / 70, 0.25, 1) * math.clamp((470 - r) / 90, 0.3, 1))
+	end
+	-- (the crater: a lake, and one strip of shore on the side where you come in)
+	if math.abs(x) < 98 and z > -98 and z < -56 then
+		return SHORE
 	end
 	-- the beds the lava lies in, and dry ground round each
 	for _, f in { SKILLET, ORGAN } do
@@ -170,7 +174,7 @@ local TROD, SLAB, FLOW, OLD = C(126, 112, 108), C(96, 92, 98), C(70, 60, 64), C(
 local paths = {
 	{ id = "strand", w = 26, look = SLAB, mat = M.Slate, nodes = { { 0, 5, 668 }, { 0, 10, 590 }, { 0, 18, 500 } } },
 	-- the new way up: lava that ran out of the crack in the south face, gone cold (nobody gets to it until the plug is blown out)
-	{ id = "stair", w = 22, look = FLOW, mat = M.Basalt, bank = BLACKROCK, nodes = { { 0, 18, 500 }, { 60, 34, 404 }, { -66, 50, 330 }, { 80, 76, 258 }, { -84, 110, 186 }, { 84, 152, 124 }, { -56, 196, 66 }, { 22, 234, 14 }, { 0, 250, -40 }, { 0, 250, -100 } } },
+	{ id = "stair", w = 22, look = FLOW, mat = M.Basalt, bank = BLACKROCK, nodes = { { 0, 18, 500 }, { 60, 34, 404 }, { -66, 50, 330 }, { 80, 76, 258 }, { -84, 110, 186 }, { 84, 152, 124 }, { -56, 196, 66 }, { 22, 234, 14 }, { 0, 252, -34 }, { 0, SHORE, -54 }, { 0, SHORE, -74 } } },
 	{ id = "east", w = 20, look = TROD, nodes = { { 0, 18, 500 }, { 180, 18, 510 }, { 330, 26, 480 }, { 452, 26, 440 }, { 590, 26, 420 }, { 724, 26, 376 }, { 806, 34, 230 }, { 858, 42, 70 }, { 838, 50, -90 }, { 772, 58, -214 }, { 640, 58, -430 }, { 540, 42, -520 }, { 400, 26, -596 }, { 240, 18, -630 }, { 96, 18, -632 } } },
 	{ id = "head", w = 16, look = TROD, nodes = { { 858, 42, 70 }, { 960, 50, 74 }, { 1060, 58, 70 } } },
 	{ id = "loft", w = 14, look = SLAB, mat = M.Basalt, plain = true, nodes = { { 590, 26, 420 }, { 618, 34, 468 }, { 660, 42, 494 } } },
@@ -197,8 +201,7 @@ local pads = {
 	{ x = -838, z = 238, r = 40, y = 26 }, -- the clearing in the Glasswood
 	{ x = -1040, z = -214, r = 30, y = 10 }, -- where the Pour meets the sea
 	{ x = 0, z = -632, r = 40, y = 18 }, -- over Lowharbor
-	{ x = 0, z = -170, r = 100, y = FLOOR }, -- the Kettle
-	{ x = 0, z = -170, r = 40, y = FLOOR },
+	{ x = 0, z = -68, r = 24, y = SHORE }, -- the shore of the Kettle
 }
 
 local made: any = nil
@@ -210,6 +213,13 @@ function Island.land(pace: (() -> ())?): any
 			inside = inside, raise = raise, kind = kindOf, kinds = KINDS, sunk = sunk,
 			paths = paths, rooms = {}, pads = pads,
 		}, pace)
+		-- (the crater's floor is pillars in a lake: whoever asks what they'd stand on there is told so)
+		made.bedrock = made.floor
+		function made.floor(x: number, z: number): number
+			local k = Rules.hexAt(x, z)
+			local y = made.bedrock(x, z)
+			return if k and Rules.HEXES[k].kind ~= "deep" then math.max(y, Rules.hexRest(k)) else y
+		end
 	end
 	return made
 end
@@ -230,7 +240,7 @@ Island.spots = {
 	packs = { { 770, 300 }, { -480, -500 }, { 320, -616 }, { -740, 90 } },
 	hearts = { { 80, 258 }, { -84, 186 }, { -56, 66 } }, -- on the new way, in order
 	drum = { 0, -774 },
-	chests = { { -300, 352 }, { 688, 512 }, { 628, -312 }, { -1112, 58 }, { 0, -252 } },
+	chests = { { -300, 352 }, { 688, 512 }, { 628, -312 }, { -1112, 58 }, { -66, -70 } },
 	crater = { 0, -170 },
 	boilover = { -396, 716 }, -- under the great wave
 	front = { nest = { -66, 330 }, queen = { 22, 14 } },
@@ -252,7 +262,7 @@ Island.places = {
 }
 Island.seals = {
 	{ name = "StairSeal", at = { 58, 34, 406 }, size = V(64, 44, 26), turn = -0.66 },
-	{ name = "RimSeal", at = { 0, FLOOR, -46 }, size = V(44, 40, 5), turn = 0 },
+	{ name = "RimSeal", at = { 0, SHORE, -50 }, size = V(64, 62, 5), turn = 0 },
 	{ name = "HarborSeal", at = { 0, 12, -662 }, size = V(30, 30, 5), turn = 0 },
 }
 
@@ -368,6 +378,14 @@ function Island.build(B: any, sign: any)
 		end
 	end
 	do
+		-- (the lake in the crater: a sheet for each row, as wide as the crater is there)
+		local K = Rules.BY.kettle
+		for k = 0, 6 do
+			local z = K.shape[3] - K.shape[5] + (k + 0.5) * K.shape[5] * 2 / 7
+			sheet(K, 0, z, if k == 0 or k == 6 then 262 else K.shape[4] * 2, K.shape[5] * 2 / 7 + 0.4, K.rest)
+		end
+	end
+	do
 		local pts = POUR.shape[3]
 		for i = 1, #pts - 1 do
 			local a, b = pts[i], pts[i + 1]
@@ -457,6 +475,11 @@ function Island.build(B: any, sign: any)
 	end
 	B.put("HeldStone", Boilover.PERCH.cf.Position, Boilover.PERCH.size, C(60, 60, 70), M.Basalt, true, Boilover.PERCH.cf.Rotation)
 	do
+		-- (the light of its cracks, for whoever walks under it)
+		for k = 0, 2 do
+			local p = B.put("SeamLight", Boilover.frame * V(Boilover.DOOR.x + (if k == 1 then 5 else -4), if k == 1 then 5 else 13, -62 - k * 26), V(0.4, 0.4, 0.4), C(255, 150, 80), M.Neon, false, nil, { clear = 1 })
+			B.lamp(p, C(255, 150, 84), 27, 2.2)
+		end
 		-- (a lamp somebody hung in the way through)
 		local at = Boilover.frame * V(Boilover.DOOR.x + 6.4, 0, -86)
 		Props.lantern(B, on(at.X, at.Z), C(255, 214, 140), 30)
@@ -747,48 +770,40 @@ function Island.build(B: any, sign: any)
 			B.put("RimTooth", V(x, land.ledge(x, z) - 10, z), V(30, h, 20), BLACKROCK:Lerp(C(76, 60, 62), hash(k, 5)), M.Basalt, true, A(0.1, a, 0.12), { shadow = true })
 		end
 	end
-	-- the slabs that stay above the lava when he breathes out: five anvils of old rock in a half ring before him, low
-	-- enough to jump on, and two stones between each and the next (he blows on one side: you go over to the other)
-	Island.slabs = {}
-	for k = 0, 4 do
-		local a, x, z = Rules.slab(k + 1)
-		if k > 0 then
-			for q = -1, 1, 2 do
-				local b = a - (pi + 0.7) / 8 + q * 0.12
-				B.drum("SlabHop", V(PEAK.x + math.cos(b) * 62, FLOOR + 1.4, PEAK.z + math.sin(b) * 62), 9, 7.6, C(98, 92, 98), M.Basalt, true)
-			end
-		end
-		B.drum("Slab", V(x, FLOOR + 1.6, z), 23, 8, C(84, 78, 86), M.Basalt, true, { shadow = true })
-		B.drum("SlabTop", V(x, FLOOR + 5.7, z), 21, 0.8, C(150, 142, 146), M.Slate, true)
-		table.insert(Island.slabs, V(x, FLOOR + 6.1, z))
-		for q = 0, 1 do
-			local b = a + pi + (q - 0.5) * 1.1
-			B.drum("SlabStep", V(x + math.cos(b) * 14, FLOOR + 1, z + math.sin(b) * 14), 9, 4.6, C(74, 68, 76), M.Basalt, true)
+	-- THE FLOOR: six-sided pillars in the lake (Rules.HEXES). Three blocks make one, so that you stand on all of what you
+	-- see; client/LavaWorld draws the pillar itself, and KettleFloor moves them while he fights
+	local H = Rules.HEX
+	for k, q in Rules.HEXES do
+		local top = if q.kind == "bridge" then H.bridge elseif q.kind == "deep" then H.under else H.floor
+		local tone = C(84, 78, 86):Lerp(C(104, 96, 100), hash(k, 3))
+		for i = 0, 2 do
+			local p = B.put("KettleHex", V(q.x, top - H.deep / 2 - i * 0.02, q.z), V(H.w, H.deep, H.w / math.sqrt(3)), tone, M.Basalt, true, A(0, i * pi / 3, 0), { shadow = i == 0 })
+			p:SetAttribute("Hex", k)
 		end
 	end
 	-- a kettledrum somebody carried all the way up here, by the way in: beat it, and what it kept asleep hears you
-	Island.drum(B, V(34, FLOOR, -88), 7)
-	-- the pit he sits in, at the back
-	B.drum("KettleRim", V(0, FLOOR + 0.4, -238), 62, 2, C(58, 50, 56), M.Basalt, false)
-	B.drum("KettleEye", V(0, FLOOR + 1.2, -238), 52, 1, LAVA, M.CrackedLava, false)
-	for k = 0, 8 do
-		local a = k / 9 * pi * 2
-		B.put("KettleTooth", V(math.cos(a) * 32, FLOOR + 2, -238 + math.sin(a) * 26), V(9, 9 + hash(k, 4) * 7, 7), BLACKROCK, M.Basalt, false, A(0.2 * math.sin(a), -a, 0.24 * math.cos(a)), { role = "rock_mass" })
-	end
-	for k = 0, 8 do
-		local a = k / 9 * pi * 2 + 0.35
-		local from = V(math.cos(a) * 34, 0, PEAK.z + math.sin(a) * 34)
-		for i = 1, 3 do
-			local b = a + (hash(k, i, 3) - 0.5) * 0.6
-			local step = V(math.cos(b), 0, math.sin(b)) * (14 + hash(k, i) * 9)
-			local to = from + step
-			local c = (from + to) / 2
-			if math.abs(land.ledge(to.X, to.Z) - FLOOR) < 1 then
-				B.put("SeamCrust", V(c.X, FLOOR + 0.05, c.Z), V(10 - i * 1.8, 0.4, step.Magnitude + 5), C(44, 40, 46), M.Basalt, false, A(0, math.atan2(step.X, step.Z), 0))
-				B.put("FireSeam", V(c.X, FLOOR + 0.18, c.Z), V(3.8 - i * 0.7, 0.4, step.Magnitude + 1), LAVA, M.CrackedLava, false, A(0, math.atan2(step.X, step.Z), 0))
-			end
-			from = to
+	Island.drum(B, V(48, SHORE, -71), 7)
+	-- where he sits, at the back: teeth of rock round the place where the lake is hottest
+	for k = 0, 10 do
+		local a = k / 11 * pi * 2 + 0.2
+		-- (open to the front)
+		if math.abs(math.cos(a)) > 0.45 or math.sin(a) < 0 then
+			local up = 13 + hash(k, 4) * 15
+			B.put("KettleTooth", V(math.cos(a) * 35, Rules.BY.kettle.rest + up * 0.3, -240 + math.sin(a) * 28), V(10 + hash(k, 6) * 5, up, 8), BLACKROCK:Lerp(C(96, 60, 52), hash(k, 5) * 0.6), M.Basalt, false, A(0.3 * math.sin(a), -a, 0.3 * math.cos(a)), { role = "rock_mass" })
 		end
+	end
+	-- the mountain still bleeds into it: down three of its walls
+	for k, q in { { -72, -280, 0, 30, 112 }, { -154, -178, pi / 2, 34, 118 }, { 154, -178, -pi / 2, 28, 100 }, { -126, -238, pi / 2, 20, 84 } } do
+		local out = V(math.sin(q[3]), 0, math.cos(q[3]))
+		B.put("LavaFall", V(q[1], Rules.BY.kettle.rest + q[5] / 2 - 2, q[2]) + out * 11, V(q[4], q[5], 5), LAVA, M.CrackedLava, false, A(0, q[3], 0) * A(-0.05, 0, 0))
+		for s = -1, 1, 2 do
+			local side = V(math.cos(q[3]), 0, -math.sin(q[3])) * s * (q[4] / 2 + 5)
+			B.put("Basalt", V(q[1], Rules.BY.kettle.rest + q[5] / 2 + 6, q[2]) + side + out * 5, V(12, q[5] + 26, 15), BLACKROCK, M.Basalt, true, A(0.04, q[3] + s * 0.4 + k, 0.03 * s), { shadow = true, role = "rock_mass" })
+		end
+	end
+	-- (the lake's own light on the walls)
+	for _, q in { { -84, -236 }, { 88, -196 }, { 0, -128 } } do
+		B.lamp(B.put("LakeLight", V(q[1], Rules.BY.kettle.rest + 9, q[2]), V(0.4, 0.4, 0.4), LAVA, M.Neon, false, nil, { clear = 1 }), C(255, 132, 60), 60, 2.6)
 	end
 	-- THE PLUG: what fell into the south face long ago, on the first bend of what will be the way up
 	B.group("Plug")
@@ -862,7 +877,7 @@ function Island.cameras(shot: any, sign: any): (any, any, any)
 		shot("organ", at(452, 446, 12), at(620, 400, 22), 74), shot("loft", at(664, 516, 9), at(540, 380, 10), 70), shot("whistles", at(772, -206, 10), at(690, -320, 14), 74), shot("terrace", at(624, -316, 14), V(820, 40, -190), 74),
 		shot("harbor", at(0, -624, 9), at(0, -800, 6), 74), shot("hall", at(22, -724, 12), at(0, -826, 12), 74), shot("pour", V(-720, 70, -190), V(-560, 58, -250), 72), shot("mouth", V(-1190, 30, -200), V(-900, 40, -290), 70),
 		shot("wood", at(-756, 60, 8), at(-850, 230, 12), 72), shot("pilot", at(-800, 268, 9), at(-850, 226, 8), 70), shot("cape", at(-1000, 50, 9), at(-1110, 70, 12)), shot("face", at(0, 520, 8), V(30, 120, 260), 66),
-		shot("stair", V(-66, 62, 330), V(80, 110, 200)), shot("crater", V(0, FLOOR + 9, -74), V(0, FLOOR + 14, -230), 80), shot("rim", V(120, 372, -20), V(-420, 20, 640)), shot("air", V(1150, 780, 1500), V(0, 10, -20), 58, { far = true }),
+		shot("stair", V(-66, 62, 330), V(80, 110, 200)), shot("crater", V(4, SHORE + 8, -66), V(0, FLOOR + 22, -230), 84), shot("lake", V(-96, 330, -92), V(20, 246, -200), 82), shot("floor", V(-34, FLOOR + 6, -122), V(60, FLOOR + 24, -250), 84), shot("rim", V(120, 372, -20), V(-420, 20, 640)), shot("air", V(1150, 780, 1500), V(0, 10, -20), 58, { far = true }),
 		shot("west", V(-1500, 420, 300), V(-300, 40, -140), 58, { far = true }), shot("top", V(1, 2500, 1), V(0, 0, 0), 58, { far = true }),
 	}
 end

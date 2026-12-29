@@ -245,6 +245,23 @@ function Wave.inDoor(p: Vector3): boolean
 	end
 	return p.Y < arch(math.acos(math.clamp((p.X - D.x) / (D.half + 0.6), -1, 1)), p.Z, 0).Y - 0.5
 end
+-- (a corner of the skin that would hang in the way through is moved to its wall)
+local function aside(p: Vector3): Vector3
+	local D = Wave.DOOR
+	if abs(p.X - D.x) > D.half + 3 or p.Z > D.from + 7 or p.Z < D.to - 27 or p.Y > 40 then
+		return p
+	end
+	local best, d = p, math.huge
+	for i = 0, 24 do
+		local q = arch(i / 24 * pi, p.Z, 0.9)
+		local e = (q - p).Magnitude
+		if e < d then
+			best, d = q, e
+		end
+	end
+	local mid = V(D.x, 4, p.Z)
+	return if (p - mid).Magnitude < (best - mid).Magnitude then best else p
+end
 function Wave.shapes(low: boolean?): { any }
 	local NU, NV = if low then 30 else 56, if low then 20 else 36
 	local skin, plates, door = new(), new(), new()
@@ -255,7 +272,7 @@ function Wave.shapes(low: boolean?): { any }
 		u = 0.5 * u + 0.5 * u * u * u -- (finer in the middle)
 		for j = 0, NV do
 			local s = j / NV
-			local p = Wave.point(u, s)
+			local p = aside(Wave.point(u, s))
 			id += 1
 			at[id] = p
 			-- (ropes in the stone, lighter where the lip bends into the sun; dark and wet at the foot)
@@ -269,7 +286,7 @@ function Wave.shapes(low: boolean?): { any }
 		for j = 0, NV - 1 do
 			local a = i * (NV + 1) + j + 1
 			local b, c, d = a + 1, a + NV + 2, a + NV + 1
-			if not Wave.inDoor((at[a] + at[c]) / 2) then
+			if not Wave.inDoor((at[a] + at[c]) / 2) and not Wave.inDoor((at[b] + at[d]) / 2) then
 				tri(skin, a, c, b)
 				tri(skin, a, d, c)
 			end
@@ -325,9 +342,26 @@ function Wave.shapes(low: boolean?): { any }
 			tri(plates, ring[k], ring[k % 5 + 1], tip)
 		end
 	end
-	-- the way through: seen from inside, and a rough rim round each end
+	-- the way through: seen from inside, and a rough rim round each end. It is lit by its own cracks: two long ones, over
+	-- one shoulder and low on the other side, and what is near them is warm (painted on, so a weak phone has it too)
 	local D = Wave.DOOR
-	local around, along = if low then 9 else 14, if low then 5 else 9
+	local around, along = if low then 9 else 12, if low then 5 else 11
+	local FROM, TO = D.from - 3, D.to - 8
+	local glow = Color3.fromRGB(255, 122, 44) -- art: the last of the heat
+	local WARM, HOT = Color3.fromRGB(206, 104, 58), Color3.fromRGB(255, 176, 96) -- art: stone in the light of a crack; right beside it
+	local SEAMS = { { 0.7, 0.09, 1.7 }, { 0.16, 0.05, 8.3 } }
+	local function seamAt(k: number, z: number): number
+		local q = SEAMS[k]
+		return (q[1] + q[2] * 2 * noise(z * 0.045, q[3], 1) + 0.02 * noise(z * 0.31, q[3], 5)) * pi
+	end
+	local function lit(a: number, p: Vector3): number
+		local best = 0
+		for k = 1, 2 do
+			local q = arch(seamAt(k, p.Z), p.Z, 0)
+			best = max(best, exp(-((p - q).Magnitude / 6.4) ^ 2))
+		end
+		return best
+	end
 	for j = -1, along + 1 do
 		local z = D.from + 2 + (D.to - D.from - 4) * math.clamp(j / along, 0, 1)
 		local rim = j == -1 or j == along + 1
@@ -335,7 +369,10 @@ function Wave.shapes(low: boolean?): { any }
 			local a = i / around * pi
 			local p = arch(a, z, if rim then 3.4 + 2 * h(i, j + 9) else 0)
 			local deep = 1 - abs(j / along * 2 - 1)
-			add(door, if rim then p + V(0, 0, if j < 0 then -4.5 else 4.5) else p + V(0.5 * hs(i, j), 0.4 * hs(i, j + 40), 0), STONE:Lerp(PALE, 0.25):Lerp(WET, 0.12 + 0.34 * deep + 0.15 * h(i, j + 3)))
+			local at = if rim then p + V(0, 0, if j < 0 then -4.5 else 4.5) else p + V(0.5 * hs(i, j), 0.4 * hs(i, j + 40), 0)
+			local l = if rim then 0 else lit(a, p)
+			local cold = STONE:Lerp(PALE, 0.42 + 0.2 * h(i, j + 77)):Lerp(WET, 0.06 + 0.12 * deep + 0.12 * h(i, j + 3))
+			add(door, at, cold:Lerp(WARM, math.clamp(0.1 + l * 0.9, 0, 0.86)):Lerp(HOT, 0.6 * max(0, l - 0.72)))
 		end
 	end
 	for j = 0, along + 1 do
@@ -346,28 +383,71 @@ function Wave.shapes(low: boolean?): { any }
 			tri(door, a, c, d)
 		end
 	end
-	-- (deep in there it is still warm: thin cracks, the last light of it)
 	local ember = new()
-	local glow = Color3.fromRGB(255, 108, 40) -- art: the last of the heat
-	for k = 1, if low then 5 else 9 do
-		local a = (0.1 + 0.8 * h(k, 51)) * pi
-		local z0 = D.from - 14 - (D.from - D.to - 34) * (k - 0.5) / 9
-		local long = 1.4 + 1.5 * h(k, 53)
+	-- (only the side that looks into the way)
+	local function inward(b: any, x: number, y: number, z: number)
+		local p, q, r = b.pos[x], b.pos[y], b.pos[z]
+		local mid = (p + q + r) / 3
+		if (q - p):Cross(r - p):Dot(V(D.x, mid.Y - 6, mid.Z) - mid) > 0 then
+			tri(b, x, y, z)
+		else
+			tri(b, x, z, y)
+		end
+	end
+	-- a crack along the wall: from z0 to z1, at an angle that `at` says, as wide as `wide` says
+	local function crack(z0: number, z1: number, n: number, at: (number, number) -> number, wide: (number) -> number)
 		local last = nil
-		for q = 0, 6 do
-			local bend = 0.05 * noise(k * 3.1, q * 0.7, 1) + 0.012 * hs(k, q + 60)
-			local z = z0 + (q - 3) * long
-			local p = arch(a + bend, z, -0.3)
-			local w = 0.17 * (1 - abs(q - 3) / 3.3)
-			local side = (arch(a + bend + 0.05, z, -0.3) - arch(a + bend - 0.05, z, -0.3)).Unit * w
+		for q = 0, n do
+			local u = q / n
+			local z = z0 + (z1 - z0) * u
+			local a = at(z, u)
+			local p = arch(a, z, -0.35)
+			local w = wide(u)
+			local side = (arch(a + 0.05, z, -0.35) - arch(a - 0.05, z, -0.35)).Unit * w
 			local x, y = add(ember, p - side, glow), add(ember, p + side, glow)
 			if last then
-				tri(ember, last[1], last[2], y)
-				tri(ember, last[1], y, x)
-				tri(ember, last[1], y, last[2])
-				tri(ember, last[1], x, y)
+				inward(ember, last[1], last[2], y)
+				inward(ember, last[1], y, x)
 			end
 			last = { x, y }
+		end
+	end
+	for k = 1, 2 do
+		crack(FROM, TO, if low then 10 else 24, function(z)
+			return seamAt(k, z)
+		end, function(u)
+			return (0.12 + 0.26 * abs(noise(u * 9, k * 3.3, 2)) * 2) * min(1, 7 * u + 0.1, 7 * (1 - u) + 0.1)
+		end)
+	end
+	-- (and what runs out of them, up and down the wall)
+	for k = 1, if low then 2 else 6 do
+		local of = k % 2 + 1
+		local z0 = FROM + (TO - FROM) * (k - 0.5) / (if low then 2 else 6)
+		local long, up = (4 + 5 * h(k, 53)) * (if h(k, 54) > 0.5 then 1 else -1), (0.1 + 0.13 * h(k, 55)) * (if h(k, 56) > 0.45 then 1 else -1) * pi
+		local a0 = seamAt(of, z0)
+		crack(z0, z0 + long, if low then 3 else 4, function(_, u)
+			return a0 + up * u ^ 0.8 + 0.09 * noise(k * 3.1, u * 5, 1)
+		end, function(u)
+			return 0.2 * (1 - u) + 0.03
+		end)
+	end
+	-- glass overhead: where the lava went cold at once it is black and clear, and it holds the light of the cracks
+	local glass = new()
+	for k = 1, if low then 3 else 7 do
+		local z = FROM + (TO - FROM) * (k - 0.35) / (if low then 3 else 7)
+		local a = (0.36 + 0.24 * h(k, 61)) * pi
+		local up = arch(a, z, -0.5)
+		local out = (V(D.x, up.Y - 9, z) - up).Unit
+		local across = (arch(a + 0.05, z, -0.5) - arch(a - 0.05, z, -0.5)).Unit
+		local size = 2 + 2.4 * h(k, 62)
+		local tip = add(glass, up + out * (1.1 + 1.6 * h(k, 63)) + V(0, 0, hs(k, 64)), Color3.fromRGB(150, 168, 190)) -- art: the edge of black glass
+		local ringed = {}
+		for q = 1, 5 do
+			local w = q / 5 * 2 * pi + k
+			ringed[q] = add(glass, up - out * 0.5 + across * cos(w) * size + V(0, 0, sin(w) * size * 1.5), if q % 2 == 0 then Color3.fromRGB(38, 40, 54) else Color3.fromRGB(196, 118, 78)) -- art: black glass, and the glow in it
+		end
+		for q = 1, 5 do
+			inward(glass, ringed[q], tip, ringed[q % 5 + 1])
 		end
 	end
 	-- its toes, rough and rounded, one over the other
@@ -424,7 +504,7 @@ function Wave.shapes(low: boolean?): { any }
 	end
 	return {
 		{ name = "BoiloverSkin", mat = "Basalt", b = skin, shine = 0.06 }, { name = "BoiloverPlates", mat = "Slate", b = plates },
-		{ name = "BoiloverDoor", mat = "Basalt", b = door }, { name = "BoiloverEmber", mat = "Neon", b = ember, color = glow },
+		{ name = "BoiloverDoor", mat = "Basalt", b = door }, { name = "BoiloverEmber", mat = "Neon", b = ember, color = glow }, { name = "BoiloverGlass", mat = "Glass", b = glass, shine = 0.22 },
 		{ name = "BoiloverRock", mat = "Basalt", b = perch, shine = 0.04 }, { name = "BoiloverToes", mat = "Basalt", b = toes, shine = 0.05 },
 	}
 end

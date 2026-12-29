@@ -228,6 +228,22 @@ local function dressPart(p: BasePart)
 		-- (the wave's own skin lies over the server's blocks, once it is there)
 		p.LocalTransparencyModifier = if g.wave then 1 else 0
 		g.made[p] = {}
+	elseif name == "KettleHex" then
+		local k = p:GetAttribute("Hex") or 0
+		local h = g.hexes[k]
+		if not h then
+			h = { parts = {}, k = k }
+			g.hexes[k] = h
+			for _, m in g.lay.hexes(g.rules) do
+				if m.hex == k then
+					h.o = place("KettlePillar", "hex" .. m.v, m)
+					h.turn = m.cf.Rotation
+				end
+			end
+		end
+		h.parts[p], h.y = p.CFrame, nil
+		p.LocalTransparencyModifier = if h.o then 1 else 0
+		g.made[p] = {}
 	elseif name == "LavaSheet" then
 		g.sheets[p] = { f = g.rules.BY[p:GetAttribute("Field") or ""], rest = p:GetAttribute("Rest") or 0, cf = p.CFrame, color = p.Color }
 		g.made[p] = {}
@@ -245,7 +261,7 @@ local function dressPart(p: BasePart)
 		World.hiss(p.CFrame.Position + V(0, 2, 0), r * 0.5)
 	end
 end
-local WANTED = { CrustPlate = true, LavaFall = true, GlassTrunk = true, LavaSheet = true, FrozenLava = true, HeldStone = true }
+local WANTED = { CrustPlate = true, LavaFall = true, GlassTrunk = true, LavaSheet = true, FrozenLava = true, HeldStone = true, KettleHex = true }
 -- (what of the server's own gets a shape here)
 function World.wanted(root: any): { any }
 	local out = {}
@@ -272,6 +288,15 @@ local function look(root: any)
 				o.part:Destroy()
 			end
 			g.made[p], g.plates[p], g.sheets[p], g.frozen[p] = nil, nil, nil, nil
+			for k, h in g.hexes do
+				h.parts[p] = nil
+				if next(h.parts) == nil then
+					if h.o then
+						h.o.part:Destroy()
+					end
+					g.hexes[k] = nil
+				end
+			end
 		end
 	end
 end
@@ -308,6 +333,16 @@ local function build()
 			if p.Name == "HeldStone" then
 				p.LocalTransparencyModifier = 1
 			end
+		end
+	end
+	-- (round the lake in the crater: torn hoops, and pillars that its light climbs)
+	for _, m in L.round(R) do
+		local o = place(if m.kind == "hoop" then "KettleHoop" else "KettleOrgan", m.kind .. m.v, m, if m.kind == "organ" then m.scale.Y else nil)
+		if o then
+			o.part.CastShadow = not g.low
+		end
+		if not g then
+			return
 		end
 	end
 	local Land = lib("Hunter", "LandSkin")
@@ -372,12 +407,12 @@ local function swellOf(f: any): number?
 	if not f.own then
 		return nil
 	end
-	local s = g.root:GetAttribute("Moved_" .. f.id)
-	if type(s) ~= "string" then
-		return -1
-	end
-	local a, b, at, long = string.match(s, "^(%S+) (%S+) (%S+) (%S+)$")
-	return g.rules.moved({ from = tonumber(a) or -1, to = tonumber(b) or -1, at = tonumber(at) or 0, over = tonumber(long) or 1 }, clock())
+	local m = g.rules.word(g.root:GetAttribute("Moved_" .. f.id))
+	return if m then g.rules.moved(m, clock()) else f.idle or -1
+end
+-- how high a pillar of the crater stands now, from the sea
+function World.hexTop(k: number): number
+	return g.rules.hexTop(k, g.root:GetAttribute("Hex_" .. k), clock())
 end
 World.swellOf = swellOf
 function World.time(): number
@@ -400,7 +435,7 @@ local function stepLava(eye: Vector3, t: number)
 	end
 	for _, c in g.crusts do
 		-- (two sheets of crust, against each other: it never lies still)
-		local up = R.offset(c.f, time, s) + 0.02 * c.k
+		local up = R.offset(c.f, time, if c.f.own then swellOf(c.f) else s) + 0.02 * c.k
 		local dir = if c.k % 2 == 0 then 1 else -1
 		local a = t * 0.05 * dir + c.k * 2
 		c.o.put(F(g.origin + V(sin(a) * 2.6, up + 0.12 * sin(t * 0.9 + c.k * 2), cos(a * 0.8) * 2.2)), V(1, 1, 1))
@@ -409,36 +444,27 @@ local function stepLava(eye: Vector3, t: number)
 	for _, v in g.veins do
 		v.o.part.Color = if v.hot then vein:Lerp(HOT, 0.45 * (1 - g.cool)) else vein:Lerp(WARM, 0.4 * (1 - g.cool))
 	end
-	-- the crater's own: a disc of it over the floor, while he breathes out
-	local kettle = R.BY.kettle
-	local own = swellOf(kettle) or -1
-	if own > -0.98 and not asleep then
-		if not g.kettle then
-			local at = g.origin + V(kettle.shape[2], 0, kettle.shape[3])
-			local r = kettle.shape[4]
-			g.kettle = { disc = piece("KettleLava", V(2, r * 2, r * 2), F(at), WARM, M.CrackedLava), at = at, crust = {} };
-			(g.kettle.disc :: any).Shape = Enum.PartType.Cylinder
-			for i = 1, if g.low then 16 else 30 do
-				local b, k = g.lay.plate(i)
-				local s1 = 7 + (i * 7) % 11
-				local o = place("KettleCrust", "plate" .. k, { b = b, mat = "Basalt", cf = F(0, -900, 0), scale = V(s1, 1.3, s1 * 0.8) }, 20)
-				if o then
-					table.insert(g.kettle.crust, { o = o, a = i * 2.399, d = r * 0.94 * math.sqrt((i - 0.5) / 30), s = V(s1, 1.3, s1 * 0.8) })
+	-- the pillars of the crater. The server says once where one goes and puts its own blocks there when it has arrived: on
+	-- the way they go here, blocks and all, so that who stands on one is carried smoothly
+	if (eye - g.origin - V(0, R.HEX.floor, R.HEX.z)).Magnitude < World.NEAR + 200 then
+		local hot = g.hexHot or {}
+		for k, h in g.hexes do
+			local y = World.hexTop(k)
+			local shake = if hot[k] then 0.09 * sin(t * 41 + k) else 0
+			if y ~= h.y or shake ~= 0 or h.shook then
+				h.y, h.shook = y, shake ~= 0
+				local q = R.HEXES[k]
+				if h.o then
+					h.o.put(F(g.origin + V(q.x + shake, y, q.z - shake)) * h.turn, V(1, 1, 1))
+					-- (the high ones are pale: that is where you want to be)
+					local high = math.clamp((y - R.HEX.floor) / (R.HEX.up - R.HEX.floor), 0, 1)
+					h.o.part.Color = rgb(206, 202, 208):Lerp(rgb(255, 255, 255), high) -- art: a pillar as it is, and one that stands high
+				end
+				for p, cf in h.parts do
+					p.CFrame = F(cf.Position.X, g.origin.Y + y - R.HEX.deep / 2, cf.Position.Z) * cf.Rotation
 				end
 			end
 		end
-		local y = R.offset(kettle, time, own)
-		g.kettle.disc.CFrame = F(g.kettle.at + V(0, y - 1, 0)) * A(0, 0, math.pi / 2)
-		for _, q in g.kettle.crust do
-			local a = q.a + t * 0.035
-			q.o.put(F(g.kettle.at + V(cos(a) * q.d, y - 0.1 + 0.16 * sin(t * 1.3 + q.a * 3), sin(a) * q.d)) * A(0.05 * sin(t + q.a), q.a + t * 0.05, 0.05 * cos(t * 0.8 + q.a)), q.s)
-		end
-	elseif g.kettle then
-		g.kettle.disc:Destroy()
-		for _, q in g.kettle.crust do
-			q.o.part:Destroy()
-		end
-		g.kettle = nil
 	end
 end
 local function stepPlates(eye: Vector3, t: number, dt: number)
@@ -619,7 +645,7 @@ local function stepAir(eye: Vector3, t: number, dt: number)
 				for a = 0, 7 do
 					local x, z = at.X + cos(a * 0.785) * ring * 22, at.Z + sin(a * 0.785) * ring * 22
 					local f = g.rules.field(x, z)
-					if f and (not f.own or g.kettle) then
+					if f then
 						local y = g.rules.level(f, World.time(), x, z, swellOf(f))
 						if y > f.bed and math.abs(y - at.Y) < 40 then
 							table.insert(best, V(x, y + 5, z))
@@ -786,6 +812,7 @@ function World.step(dt: number)
 	local Moments = client("LavaMoments")
 	if Moments then
 		Moments.step(g, eye, t)
+		client("LavaKettle").step(g, eye, t, g.dt or 0.016)
 	end
 	local Gauge = client("LavaGauge")
 	if Gauge then
@@ -987,6 +1014,7 @@ function World.stop()
 	local Moments = client("LavaMoments")
 	if Moments then
 		Moments.clear(old)
+		client("LavaKettle").clear(old)
 	end
 	old.folder:Destroy()
 	for _, c in old.shapes do
@@ -1020,11 +1048,12 @@ function World.start(): boolean
 	local origin = root:GetAttribute("Origin")
 	g = {
 		root = root, origin = if typeof(origin) == "Vector3" then origin else V(0, 0, 0), rules = rules, lay = lay, folder = folder, low = low(), slow = true, dt = 0, turn = 0, cool = 0,
-		shapes = {}, made = {}, queue = {}, plates = {}, sheets = {}, frozen = {}, falls = {}, crusts = {}, veins = {}, puffs = {}, clouds = {}, jets = {}, hidden = {}, runs = {}, count = {},
+		shapes = {}, made = {}, queue = {}, plates = {}, sheets = {}, frozen = {}, falls = {}, crusts = {}, veins = {}, puffs = {}, clouds = {}, jets = {}, hidden = {}, runs = {}, count = {}, hexes = {},
 	}
 	local mine = g
 	-- (what client/LavaMoments and the films build with: this island's pieces, its shapes, its fire)
 	mine.lib, mine.place, mine.burst, mine.hiss = lib, place, World.burst, World.hiss
+	mine.time = clock
 	mine.kit = function(): any
 		return {
 			low = mine.low,

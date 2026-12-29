@@ -33,9 +33,9 @@ function Gauge.his(part: string, left: number): (string, string, boolean)
 	if part == "in" then
 		return "His ribs are open", s, false
 	elseif part == "hold" then
-		return "Get up on a slab", s, true
+		return "Get up on a high stone", s, true
 	elseif part == "out" then
-		return "Stay on the slabs", s, true
+		return "Stay on the high stones", s, true
 	end
 	return "Lava sinks", s, false
 end

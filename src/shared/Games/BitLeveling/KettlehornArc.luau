@@ -22,7 +22,7 @@ K.ARC = {
 		{ id = "landing", name = "BLACK SAND", objective = "Hold the beach. Break {n} waves.", waves = 3, per = 10, max = 7 * 60 },
 		{ id = "island", name = "THE BREATH", objective = "Finish {need} tasks, and stop the drum in Lowharbor ({done} of {need})." },
 		{ id = "nest", name = "THE NEW WAY UP", objective = "The mountain is open. Climb, and break what holds the way: {left} left.", hearts = 3, per = 8, max = 7 * 60 },
-		{ id = "queen", name = "OLD BELLOWS", objective = "Bring him down before the boats have to leave. He breathes in: hit him. He breathes out: get up on a slab." },
+		{ id = "queen", name = "OLD BELLOWS", objective = "Bring him down before the boats have to leave. He breathes in: hit him. He breathes out: get up on a high stone." },
 	},
 	need = 4,
 	calls = { first = 100, every = 220, left = 190 },
@@ -33,8 +33,8 @@ K.ARC = {
 	cap = 42,
 	boss = {
 		kind = "kk_bellows", name = "Old Bellows", score = "bellows", hp = 66, perHunter = 0.74, dmg = 1.6, scale = 1, phases = 4, adds = 4, guards = 2, own = "bellows",
-		line = "When he breathes in, his ribs open: hit him. When he breathes out, get up on a slab.",
-		split = { name = "BELLOWS VALVES", object = "valve", color = { 255, 150, 72 }, say = "Three valves open. Stand on ALL THREE at once, or he keeps his breath." }, close = "The rim is falling in. Stay near the middle.",
+		line = "When he breathes in, his ribs open: hit him. When he breathes out, get up on a high stone.",
+		split = { name = "BELLOWS VALVES", object = "valve", color = { 255, 150, 72 }, say = "Three valves are open. Stand by each until its ring is full." }, close = "The rim is falling in. Stay near the middle.",
 	},
 	lava = true,
 	-- the last drummer of the Deepwrights: he wakes when so many tasks are done, or after so long
@@ -42,7 +42,7 @@ K.ARC = {
 	goals = {
 		{ id = "station", kind = "hold", spot = { "station" }, name = "The station on the Skillet", task = "Start Dr. Crewe's station, then hold the rock for a minute.", verb = "Start it", object = "Station", hold = 2.5, seconds = 60, radius = 34, effect = "Dr. Crewe reads the mountain for you: every breath is called four seconds sooner.", gone = "The station goes dark.", squad = true, sooner = 4 },
 		{ id = "gauges", kind = "many", spot = { "gauges" }, name = "Five listening stones", task = "Set all five by the edge of the lava. They take one breath each to warm up.", verb = "Set it", object = "Listening stone", hold = 1.6, wake = 2, effect = "You know where he will hit: his bombs show half a second sooner.", bombs = 0.5 },
-		{ id = "valves", kind = "many", spot = { "valves" }, name = "The valves of the Whistles", task = "Open all three. The jets carry you up.", verb = "Open it", object = "Steam valve", hold = 1.8, wake = 3, effect = "The steam goes up to the crater: jets carry you to his chest in the last fight.", jets = true },
+		{ id = "valves", kind = "many", spot = { "valves" }, name = "The valves of the Whistles", task = "Open all three. The jets carry you up.", verb = "Open it", object = "Steam valve", hold = 1.8, wake = 3, effect = "The steam has another way out: in the last fight his ribs stay open longer.", jets = true },
 		{ id = "people", kind = "people", spot = { "people" }, name = "The people it lifted up", task = "Clear each place, then send them down to the boats.", verb = "Send them to the boats", hold = 1.2, effect = "The doctor stays: each of you comes back from one more fall.", gone = "Nobody waves from the Organ any more.", doctor = true },
 		{ id = "pilot", kind = "hold", spot = { "pilot" }, name = "Hank Dorsey's helicopter", task = "Cover him while he fixes it: 70 seconds.", verb = "Hold the light for him", object = "Helicopter", hold = 2, seconds = 70, radius = 36, effect = "Hank flies again. In the last fight he drops cold water on the crater, twice.", gone = "Something in the Glasswood burns with a blue flame.", guards = 0, casks = 2 },
 		{ id = "nest1", kind = "nest", spot = { "nests", 1 }, name = "The candle nest", task = "Kill its guards, then break the heart.", effect = "His shell is thinner: 7% less Health.", hp = 0.07 },
@@ -54,7 +54,7 @@ K.ARC = {
 	seal = { color = { 255, 120, 54 }, mat = "CrackedLava", clear = 0, shard = { { 52, 48, 56 }, { 92, 74, 70 }, "Basalt" } },
 	words = {
 		call = "The beach is smoking.", finale = "The mountain couldn't wait. It is opening by itself.", over = "The mountain went quiet by itself. The boats are coming back.",
-		phases = { "He sits up. The rim shakes.", "His ribs crack open. Something white burns in there.", "He pulls the lava up with him. Stay on the slabs.", "He is running out of breath. Don't let him find it." },
+		phases = { "He sits up. The rim shakes.", "His ribs crack open. Something white burns in there.", "He pulls the lava up with him. Don't stand still.", "He is running out of breath. Don't let him find it." },
 	},
 	news = {
 		week = "Fishermen say the sea over the Kettle is too hot to put a hand in. The charts show nothing there.",
@@ -124,7 +124,7 @@ K.DAY = {
 		},
 		hunt = { need = 4, money = 2.2, xp = 0.25, glass = 1 },
 		veins = { { -120, 420 }, { 424, 396 }, { 620, -440 }, { -604, -330 }, { 1088, 84 }, { -1110, 92 }, { -856, 258 }, { -66, 330 } },
-		drum = { at = { 34, -88 }, r = 7, calm = 20 * 60, again = 150, limit = 25 * 60, need = 14 * 60, ledge = { 22, 14 } },
+		drum = { at = { 48, -71 }, r = 7, calm = 20 * 60, again = 150, limit = 25 * 60, need = 14 * 60, ledge = { 22, 14 } },
 	},
 }
 

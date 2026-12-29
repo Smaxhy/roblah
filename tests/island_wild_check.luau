@@ -398,7 +398,7 @@ Rig.run("island_wild_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		heal(w)
 		safe(w, true)
 	end
-	check(E.start(ID, { wait = 2, call = 5, rank = 6 }) ~= nil, "the arc is called")
+	check(E.start(ID, { wait = 2, rank = 6 }) ~= nil, "the arc is called") -- (with its crossing: a call of seconds has no ride, IslandActs A.open)
 	local run = R.run
 	for _ = 1, 120 do
 		if run.ev then

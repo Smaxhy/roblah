@@ -49,6 +49,10 @@ function Lava.install(c: any, A: any, h: any): any
 		return workspace:GetServerTimeNow()
 	end
 	W.now = now
+	-- (a lake that lies there by itself until somebody moves it: the crater's)
+	for _, f in Rules.FIELDS do
+		W.own[f.id] = f.idle
+	end
 	local t0 = now() - Rules.BREATH.rest * 0.3
 	root:SetAttribute("Origin", origin)
 	root:SetAttribute("LavaT0", t0)
@@ -290,7 +294,7 @@ function Lava.install(c: any, A: any, h: any): any
 	local function open(pos: Vector3): boolean
 		return Kit.flat(pos, run.camp) > Rules.BOMBS.calm + 26 and Kit.flat(pos, run.entry) > Rules.BOMBS.calm
 	end
-	-- (up: it stands higher there than the land knows: a slab)
+	-- (up: it stands higher there than the land knows: a pillar of the crater)
 	function W.bomb(at: Vector3, warn: number?, share: number?, r: number?, up: number?)
 		local B = Rules.BOMBS
 		local x, z = at.X - origin.X, at.Z - origin.Z
@@ -386,7 +390,7 @@ function Lava.install(c: any, A: any, h: any): any
 	-- ── lava of a field, moved by hand ──
 	function W.move(id: string, to: number?, over: number?)
 		if to == nil then
-			W.moved[id], W.own[id] = nil, nil
+			W.moved[id], W.own[id] = nil, Rules.BY[id].idle
 			root:SetAttribute("Moved_" .. id, nil)
 			return
 		end

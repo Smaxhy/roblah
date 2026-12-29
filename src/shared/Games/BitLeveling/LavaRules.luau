@@ -71,8 +71,10 @@ Rules.FIELDS = {
 	{ id = "organ", shape = { "blob", 590, 430, 178, 122, -0.2 }, rest = 15.6, low = 14, high = 22.6, bed = 18 },
 	-- the Long Pour: from the mountain's west flank down to the sea, in four steps
 	{ id = "pour", shape = { "strip", 27, { { -430, -214, 74 }, { -560, -238, 74 }, { -574, -242, 42 }, { -760, -262, 42 }, { -776, -264, 26 }, { -960, -290, 26 }, { -976, -294, 6 }, { -1190, -330, 6 } } }, rest = -2.2, low = -4, high = 2.6, bed = -99, always = true },
-	-- the crater: a ring of fire round the floor, and over the floor itself while Old Bellows breathes out
-	{ id = "kettle", shape = { "blob", 0, -170, 104, 104 }, rest = 247.2, low = 246, high = 254.4, bed = 250, own = true },
+	-- the crater: a lake of it from wall to wall, and the pillars of its floor stand in it (Rules.HEXES). It lies still
+	-- until Old Bellows wakes; then it goes with his breath, over the pillars that are low, and in the end right up to
+	-- the broken rim (a swell over 1: Rules.lake)
+	{ id = "kettle", shape = { "room", 0, -166, 158, 117 }, rest = 246.4, low = 244.4, high = 254.2, bed = 242, own = true, idle = 0 },
 }
 Rules.BY = {} :: { [string]: any }
 for _, f in Rules.FIELDS do
@@ -125,6 +127,11 @@ end
 function Rules.moved(m: any, now: number): number
 	return m.from + (m.to - m.from) * ease(math.clamp((now - m.at) / math.max(0.05, m.over), 0, 1))
 end
+-- the same out of the word it is written in on the island's model: "from to at over"
+function Rules.word(s: any): any
+	local a, b, at, long = string.match(if type(s) == "string" then s else "", "^(%S+) (%S+) (%S+) (%S+)$")
+	return if a then { from = tonumber(a) or 0, to = tonumber(b) or 0, at = tonumber(at) or 0, over = tonumber(long) or 1 } else nil
+end
 -- which part of its nine seconds a jet is in: "rest" | "whistle" | "blow", and how long until it blows
 function Rules.jet(k: number, now: number): (string, number)
 	local J = Rules.JET
@@ -162,6 +169,8 @@ function Rules.within(f: any, x: number, z: number): number
 	local s = f.shape
 	if s[1] == "strip" then
 		return s[2] - (strip(f, x, z))
+	elseif s[1] == "room" then
+		return math.min(s[4] - math.abs(x - s[2]), s[5] - math.abs(z - s[3]))
 	end
 	local dx, dz = x - s[2], z - s[3]
 	if s[6] then
@@ -192,7 +201,7 @@ end
 function Rules.burns(x: number, y: number, z: number, t: number, own: any?): any
 	for _, f in Rules.FIELDS do
 		if Rules.within(f, x, z) > 1 then
-			local o = own and own[f.id]
+			local o = own and own[f.id] or f.idle
 			if f.own and o == nil then
 				continue
 			end
@@ -237,12 +246,53 @@ function Rules.plates(): { any }
 end
 
 -- ── the veins of the mountain ── runs of lava down its gullies: { { x, z, wide } }, laid on the rock by client/LavaWorld
--- the five slabs of the crater, the only ground above the lava when he breathes out: an angle, and where (server/
--- HunterLive/Kettlehorn sets them there, client/LavaMoments makes them glow)
-Rules.HALL = { 0, -170, 128, 230 } -- (the crater's floor: middle, how far out, from how high up)
-function Rules.slab(k: number): (number, number, number)
-	local a = -0.35 + (k - 1) * (math.pi + 0.7) / 4
-	return a, math.cos(a) * 62, -170 + math.sin(a) * 62
+Rules.SHORE = -86 -- (south of this is dry land: the way in, the drum)
+Rules.HALL = { 0, -170, 134, 230 } -- (the crater: middle, how far out, from how high up)
+-- THE FLOOR OF THE KETTLE: six-sided pillars, `w` from side to side, in rows. Each goes up and down by itself
+-- (server/HunterLive/KettleFloor moves them, client/LavaWorld draws them as they go). Eighteen are its floor; two more
+-- are the way over from the shore; the rest lie under the rock in the northeast until the lake is up there.
+Rules.HEX = { w = 30, row = 26, z = -166, floor = 250, up = 255.6, under = 236, deep = 44, bridge = 254, shore = 258 }
+Rules.HEXES = {} :: { any }
+do
+	local function hex(i: number, k: number, kind: string)
+		local x, z = i * 15, Rules.HEX.z + k * Rules.HEX.row
+		table.insert(Rules.HEXES, { x = x, z = z, kind = kind })
+	end
+	for _, q in { { 2, -2, 0, 2 }, { 1, -3, -1, 1, 3 }, { 0, -4, -2, 0, 2, 4 }, { -1, -3, -1, 1, 3 }, { -2, -2, 2 } } do
+		for n = 2, #q do
+			hex(q[n], q[1], "floor")
+		end
+	end
+	hex(-1, 3, "bridge")
+	hex(1, 3, "bridge")
+	for _, q in { { 3, -3 }, { 5, -3 }, { 4, -2 }, { 6, -2 }, { 5, -1 }, { 7, -1 }, { 6, 0 }, { 5, 1 } } do
+		hex(q[1], q[2], "deep")
+	end
+end
+-- how high the top of one is: where it stands when nobody has moved it, or on its way (word: the model's Hex_<k>)
+function Rules.hexRest(k: number): number
+	local q = Rules.HEXES[k]
+	return if q.kind == "bridge" then Rules.HEX.bridge elseif q.kind == "deep" then Rules.HEX.under else Rules.HEX.floor
+end
+function Rules.hexTop(k: number, word: any, now: number): number
+	local m = Rules.word(word)
+	return if m then Rules.moved(m, now) else Rules.hexRest(k)
+end
+-- which of them is at a place (the number in HEXES)
+function Rules.hexAt(x: number, z: number): number?
+	local best, d = nil, (Rules.HEX.w * 0.578) ^ 2
+	for k, q in Rules.HEXES do
+		local e = (q.x - x) ^ 2 + (q.z - z) ^ 2
+		if e < d then
+			best, d = k, e
+		end
+	end
+	return best
+end
+-- the kettle's swell for a height over the sea
+function Rules.lake(y: number): number
+	local f = Rules.BY.kettle
+	return if y >= f.rest then (y - f.rest) / (f.high - f.rest) else (y - f.rest) / (f.rest - f.low)
 end
 -- (none of them crosses a way; they only look hot)
 Rules.VEINS = {} :: { any }
@@ -254,9 +304,9 @@ do
 		if math.cos(a) < 0.8 then
 			local line = {}
 			local far = 300 + (k * 61) % 110
-			for r = 126, far, 14 do
+			for r = 172, far, 14 do
 				local b = a + math.sin(r * 0.031 + k * 2.1) * 0.1
-				table.insert(line, { px + math.sin(b) * r * 1.28, pz + math.cos(b) * r, 9.5 - (r - 126) / (far - 126) * 6 })
+				table.insert(line, { px + math.sin(b) * r * 1.28, pz + math.cos(b) * r, 9.5 - (r - 172) / (far - 172) * 6 })
 			end
 			table.insert(Rules.VEINS, line)
 			-- (and an arm that leaves it halfway)

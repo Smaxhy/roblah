@@ -11,9 +11,10 @@
 local LavaSkin = require(script.Parent:WaitForChild("LavaSkin")) :: any
 local LandSkin = require(script.Parent:WaitForChild("LandSkin")) :: any
 local Boilover = require(script.Parent:WaitForChild("Boilover")) :: any
+local KettleSkin = require(script.Parent:WaitForChild("KettleSkin")) :: any
 
 local Lay = {}
-Lay.HIDES = { CrustPlate = true, LavaFall = true, GlassTrunk = true, HeldStone = true }
+Lay.HIDES = { CrustPlate = true, LavaFall = true, GlassTrunk = true, HeldStone = true, KettleHex = true }
 Lay.LAYERS = 2 -- (the crust on a field drifts in so many sheets)
 
 local V = Vector3.new
@@ -22,11 +23,39 @@ local ONE = V(1, 1, 1)
 function Lay.crust(rules: any): { any }
 	local out = {}
 	for _, f in rules.FIELDS do
-		if not f.own then
+		if not f.own or f.idle then
 			for k = 1, Lay.LAYERS do
 				table.insert(out, { kind = "crust", b = LavaSkin.crust(rules, f, k, Lay.LAYERS, f.plates), mat = "Basalt", cf = CFrame.new(0, f.rest, 0), scale = ONE, field = f.id, layer = k })
 			end
 		end
+	end
+	return out
+end
+-- THE CRATER: the pillars of its floor (hex: which of Rules.HEXES), and what stands round the lake. top(k) -> how high
+local kettle: { [string]: any } = {}
+local function once(kind: string, n: number): any
+	local key = kind .. n
+	kettle[key] = kettle[key] or KettleSkin[kind](n)
+	return kettle[key]
+end
+function Lay.hexes(rules: any, top: ((k: number) -> number)?): { any }
+	local out = {}
+	for k, q in rules.HEXES do
+		local v = k % KettleSkin.HEXES + 1
+		local y = if top then top(k) else rules.hexRest(k)
+		table.insert(out, { kind = "hex", hex = k, v = v, b = once("hex", v), mat = "Basalt", cf = CFrame.new(q.x, y, q.z) * CFrame.Angles(0, (k * 5 % 6) * math.pi / 3, 0), scale = ONE })
+	end
+	return out
+end
+function Lay.round(rules: any): { any }
+	local out = {}
+	local lake = rules.BY.kettle.rest
+	for _, q in KettleSkin.AT.hoops do
+		table.insert(out, { kind = "hoop", v = q[1], b = once("hoop", q[1]), mat = "CorrodedMetal", cf = CFrame.new(0, lake, 0) * q[2], scale = ONE })
+	end
+	for k, q in KettleSkin.AT.organs do
+		local v = k % KettleSkin.ORGANS + 1
+		table.insert(out, { kind = "organ", v = v, b = once("organ", v), mat = "Basalt", cf = CFrame.new(q[1], lake, q[2]) * CFrame.Angles(0, q[3], 0), scale = V(q[4] * 0.9, q[4], q[4] * 0.9) })
 	end
 	return out
 end
@@ -105,12 +134,15 @@ function Lay.all(rules: any, land: any, parts: { any }, swell: number?): { any }
 	end
 	take(Lay.crust(rules))
 	for _, m in out do
-		m.cf = CFrame.new(0, rules.offset(rules.BY[m.field], 0, swell or 0), 0)
+		local f = rules.BY[m.field]
+		m.cf = CFrame.new(0, rules.offset(f, 0, if f.own then f.idle else swell or 0), 0)
 	end
 	if land then
 		take(Lay.veins(rules, land))
 	end
 	take(Lay.wave())
+	take(Lay.hexes(rules))
+	take(Lay.round(rules))
 	local k = 0
 	for _, p in parts do
 		if p.name == "LavaFall" then
@@ -124,6 +156,7 @@ function Lay.all(rules: any, land: any, parts: { any }, swell: number?): { any }
 	end
 	for n = 1, Lay.PLUME.n do
 		local at, wide = Lay.plume(n, (n - 0.5) / Lay.PLUME.n)
+		wide *= math.min(1, (n - 0.5) / Lay.PLUME.n * 9) -- (it starts small: client/LavaWorld)
 		table.insert(out, { kind = "puff", b = Lay.puff(n), mat = "SmoothPlastic", cf = CFrame.new(at) * CFrame.Angles(0, n * 1.3, 0), scale = V(wide, wide * 0.84, wide), layer = n })
 	end
 	return out

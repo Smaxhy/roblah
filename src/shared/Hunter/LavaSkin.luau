@@ -82,6 +82,8 @@ function LavaSkin.crust(rules: any, f: any, k: number, of: number, busy: boolean
 		for _, p in s[3] do
 			x0, x1, z0, z1 = math.min(x0, p[1] - s[2]), math.max(x1, p[1] + s[2]), math.min(z0, p[2] - s[2]), math.max(z1, p[2] + s[2])
 		end
+	elseif s[1] == "room" then
+		x0, x1, z0, z1 = s[2] - s[4], s[2] + s[4], s[3] - s[5], s[3] + s[5]
 	else
 		local r = math.max(s[4], s[5])
 		x0, x1, z0, z1 = s[2] - r, s[2] + r, s[3] - r, s[3] + r

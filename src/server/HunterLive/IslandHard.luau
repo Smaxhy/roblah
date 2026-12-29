@@ -325,7 +325,7 @@ function Hard.install(c: any): any
 		end
 	end
 	function X.take(fight: any): number
-		return if fight and fight.split then N.split else 1
+		return if fight and fight.split and not fight.mine then N.split else 1
 	end
 
 	-- MARKS: carry it away, or share it
@@ -427,7 +427,7 @@ function Hard.install(c: any): any
 	function X.boss(now: number, fight: any)
 		local dt = math.clamp(now - (last or now), 0, 1)
 		last = now
-		if now < (fight.openAt or 0) then
+		if now < (fight.openAt or 0) or fight.mine then -- (mine: this one's demands are all its own, IslandBellows)
 			return
 		end
 		fight.markAt = fight.markAt or now + 16
@@ -448,7 +448,7 @@ function Hard.install(c: any): any
 		end
 	end
 	function X.phase(fight: any)
-		if fight.phase == 2 or fight.phase == 4 then
+		if not fight.mine and (fight.phase == 2 or fight.phase == 4) then
 			fight.wantSplit = true
 		end
 	end

@@ -276,7 +276,7 @@ for _, id in if what == "both" or what == "city" then { "saltwind", "jeju" } els
 					local c = q[3]
 					local f = Rules.field(c[1], c[3])
 					if f then
-						q[3][2] += Rules.offset(f, 0, swell) - f.rest
+						q[3][2] += Rules.offset(f, 0, if f.own then f.idle else swell) - f.rest
 					end
 				end
 			end

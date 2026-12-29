@@ -121,6 +121,7 @@ A("kk_bellows", "fists", "Both Headlands", "circle", { r = 16 }, 2.0, C.crust, C
 A("kk_bellows", "sweep", "Clear the Table", "cone", { len = 108, angle = 105 }, 2.3, C.red, C.crust, { mult = 1.7, status = "stun", look = "quake", held = true })
 A("kk_bellows", "breath", "The Whole Breath", "cone", { len = 118, angle = 46 }, 2.6, C.lava, C.hot, { hits = 3, gap = 0.5, mult = 0.9, status = "burn", look = "torch", held = true })
 A("kk_bellows", "seam", "Split the Floor", "line", { len = 120, wide = 13, lanes = 2, gap = 16 }, 2.0, C.lava, C.red, { mult = 1.6, status = "burn", look = "lavaline", held = true })
+A("kk_bellows", "brand", "Yours Alone", "circle", { r = 15 }, 4.2, C.red, C.hot, { follow = 0.8, range = 200, mult = 1.7, status = "burn", look = "fist", held = true })
 A("kk_bellows", "boil", "Boil Over", "ring", { inner = 34, r = 66 }, 2.1, C.hot, C.red, { mult = 1.6, status = "burn", look = "quake", held = true })
 
 function Attacks.of(kind: string): { string }

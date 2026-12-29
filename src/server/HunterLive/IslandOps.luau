@@ -1155,7 +1155,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			g.hp, g.bite = Scaling.BELLOWS.adds.hp, Scaling.BELLOWS.adds.bite
 		end
 		local helpers = 0
-		for k = 1, math.min(2, ops.helpers or 0) do
+		for k = 1, if B.own then 0 else math.min(2, ops.helpers or 0) do -- (own: a lake of lava is no place for a squad)
 			local sq = squad("Hunter team " .. (k + 2), hall + V((k * 2 - 3) * 24, 0, 58))
 			helpers += if #sq.members > 0 then 0.5 else 0
 		end
@@ -1195,7 +1195,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 				c.Parent = run.root
 			end
 		end
-		local guards = if ops.wild then 0 else ops.effect("guards", B.guards)
+		local guards = if ops.wild or B.own then 0 else ops.effect("guards", B.guards)
 		if guards > 0 then
 			ring(g, { def.elite, def.deep[1] }, guards, 26, 46)
 		end
@@ -1329,6 +1329,9 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			local n = math.floor((def.boss.adds + math.min(8, (if ops.crew then #ops.crew() else #ashore()) - 1)) * ops.effect("adds", 1) + 0.5)
 			if ops.wild then
 				n = ops.wild.adds(n)
+			end
+			if def.boss.own then
+				n = 0
 			end
 			if n > 0 then
 				ring(ops.groups.queen, def.deep, n, 30, 62)
@@ -2045,7 +2048,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		elseif st.id == "queen" and fight and fight.m then
 			v.boss = { name = def.boss.name, hp = math.max(0, math.floor(fight.m.hum.Health)), maxHp = math.floor(fight.max), phase = fight.phase, phases = def.boss.phases }
 			if fight.split then
-				v.progress = { have = fight.split.held or 0, need = 3, label = "Held at once" }
+				v.progress = { have = fight.split.held or 0, need = 3, label = fight.split.label or "Held at once" }
 				v.objective = def.boss.split.say
 			end
 			table.insert(marks, Kit.v3t(ev.at))

@@ -464,7 +464,7 @@ function Wild.new(L: any, tools: any, R: any, D: any, help: any, v: any): any
 			out.progress = nil
 			out.marks, out.markNames = { Kit.v3t(body.Position) }, { v.def.boss.name }
 			if f.split then
-				out.progress = { have = f.split.held or 0, need = 3, label = "Held at once" }
+				out.progress = { have = f.split.held or 0, need = 3, label = f.split.label or "Held at once" }
 				out.objective = v.def.boss.split.say
 			else
 				out.objective = v.def.boss.line

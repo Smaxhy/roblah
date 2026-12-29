@@ -339,6 +339,10 @@ KINDS.kk_bellows = {
 		end
 		full = ease(r, "fullK", full, 7, X.dt)
 		local open = ease(r, "ribsK", if how == "in" or m:GetAttribute("Open") then 1 else 0.12, 3, X.dt)
+		-- (all three valves are shut: he hangs there with his ribs wide open and gets no air)
+		local gasp = ease(r, "gaspK", if (m:GetAttribute("Gasp") or 0) > now() then 1 else 0, 4, X.dt)
+		open = math.max(open, gasp)
+		full *= 1 - 0.8 * gasp
 		local cold = ease(r, "coldK", if m:GetAttribute("Cold") or r.deathT then 1 else 0, 0.8, X.dt)
 		local live = 1 - cold
 		A("Chest", (4 * full - 2) * live, 0, 1.2 * wave(X, 0.5) * live, 0, 0.16 * full * live, 0.05 * full)
@@ -364,6 +368,13 @@ KINDS.kk_bellows = {
 		A("ArmL", 16 - 6 * full, 0, -9 - 3 * full)
 		A("ForeR", 22)
 		A("ForeL", 22)
+		if gasp > 0.01 then
+			local pant = sin(X.t * 7)
+			A("Torso", -10 * gasp)
+			A("Head", (-22 + 4 * pant) * gasp)
+			A("Jaw", (-24 - 5 * pant) * gasp)
+			A("Chest", 3 * pant * gasp)
+		end
 		if cold > 0.01 then
 			A("Torso", -14 * cold)
 			A("ArmR", 16 * cold, 0, 12 * cold)
@@ -372,6 +383,7 @@ KINDS.kk_bellows = {
 	end,
 	acts = {
 		kv_fist = { W = { Chest = { 8, -26 }, ArmR = { 128, 0, 20 }, ForeR = { 20 }, Head = { 4, 22 } }, S = { Chest = { -20, 20 }, ArmR = { 40 }, ForeR = { -14 }, Head = { 12, -14 } }, hold = 0.35 },
+		kv_brand = { W = { Chest = { 10, -20 }, ArmR = { 150, 0, 16 }, ForeR = { 30 }, Head = { 8, 16 } }, S = { Chest = { -26, 18 }, ArmR = { 36 }, ForeR = { -14 }, Head = { 16, -12 } }, hold = 0.45, shake = 1.5 },
 		kv_fists = { W = { Chest = { 14 }, ArmR = { 138, 0, 14 }, ArmL = { 138, 0, -14 }, ForeR = { 24 }, ForeL = { 24 }, Head = { 16 } }, S = { Chest = { -26 }, ArmR = { 42 }, ArmL = { 42 }, ForeR = { -14 }, ForeL = { -14 }, Head = { 20 } }, hold = 0.4 },
 		kv_sweep = { W = { Chest = { -4, 54 }, ArmL = { 34, 0, -66 }, ForeL = { -10 }, Head = { 0, -40 } }, S = { Chest = { -12, -50 }, ArmL = { 60, 0, 10 }, ForeL = { -14 }, Head = { 0, 40 } }, hold = 0.3 },
 		kv_breath = { W = { Chest = { 16 }, Head = { 20 }, ArmR = { -10, 0, 20 }, ArmL = { -10, 0, -20 } }, S = { Chest = { -20 }, Head = { -6, 0, 0, 0, 0, -0.4 }, Jaw = { -34 }, ArmR = { 10, 0, 16 }, ArmL = { 10, 0, -16 } }, hold = 1.1, shake = 1.5 },
