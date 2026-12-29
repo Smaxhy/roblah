@@ -7103,6 +7103,10 @@ local STATES = {
 		pack = "BitLeveling",
 		run = function(h)
 			titleOf(h, nil, "new")
+			-- (the hardest one stands whole above the button: on a phone its line was cut in two)
+			local last, go = h.find("World_extreme"), h.find("Go")
+			h.assert(last and go, "no difficulties on the page of a new life")
+			h.assert(last.AbsolutePosition.Y + last.AbsoluteSize.Y <= go.AbsolutePosition.Y + 1, "the last difficulty is cut by CREATE MY CHARACTER")
 		end,
 		after = States.titleOff,
 	},
