@@ -77,8 +77,8 @@ clothes, weapons and monsters with their meshes.
 Standing in for Roblox (`world.luau`): physics (walking, falling, being thrown, walls; no ragdolls or joints with
 springs), the camera's follow, raycasts, the clock, EditableMesh. For its renderer (`view.html`, `tiles.js`, `fx.js`):
 three.js with a sun and its shadow, the 14 strongest lamps, fog and Atmosphere, bloom, color correction; materials
-are patterns made here, not Roblox's textures; particle pictures are ours (`tools/vfx/out`). Not drawn: Highlight
-outlines, Decals, SurfaceGuis, Terrain, meshes and pictures that only exist as asset ids.
+are patterns made here, not Roblox's textures; particle pictures are ours (`tools/vfx/out`). Not drawn: a Highlight's
+outline (its fill is), Decals, SurfaceGuis, Terrain, meshes and pictures that only exist as asset ids.
 For its sounds (`synth.py`): the game's sounds are ids in Roblox's library. Each is made here by its name (a whoosh, a
 slam, thunder) and laid where, when, how loud and how fast the game played it. The music is ours, not the game's.
 

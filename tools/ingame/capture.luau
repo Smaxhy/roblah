@@ -314,9 +314,29 @@ function Capture.new(World: any, dir: string): any
 				end
 			end
 		end
+		-- (a Highlight: what it lies on takes its color; its outline isn't drawn)
 		for _, o in World.others.Highlight do
-			if on(o.real) then
-				c.missed.Highlight = (c.missed.Highlight or 0) + 1
+			local h = o.real
+			local fill = 1 - (read(h, "FillTransparency", 0.5) or 0.5)
+			if on(h) and fill > 0.02 then
+				local who = read(h, "Adornee", nil) or h.Parent
+				who = World.realOf[who] or who
+				local ids = {}
+				local function one(p: any)
+					local r = p:IsA("BasePart") and World.parts[keyOf(p)]
+					if r and r.sent then
+						table.insert(ids, r.sent)
+					end
+				end
+				if who then
+					one(who)
+					for _, d in who:GetDescendants() do
+						one(d)
+					end
+				end
+				if #ids > 0 then
+					table.insert(highs, { rgb(read(h, "FillColor", World.h.roblox.Color3.new(1, 0, 0))), n3(fill), ids })
+				end
 			end
 		end
 		line.em, line.bu, line.be, line.tr, line.li = emitters, bursts, beams, trails, lamps

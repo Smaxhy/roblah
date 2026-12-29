@@ -423,14 +423,14 @@ local function tell()
 	told += 1
 	if process.env.EVENTS then
 		local list, n = {}, 0
-		for _, e in World.heard or {} do
+		for _, e in World.said or {} do
 			local p = e[2]
 			local k = string.format("%s%s%s%s", tostring(p.fx or p.type or p.kind or "?"), if p.ev then ":" .. tostring(p.ev) else "", if p.how then ":" .. tostring(p.how) else "", if type(p.id) == "string" then ":" .. p.id else "")
 			if p.fx ~= "dmg" and p.fx ~= "mpos" then
 				list[k] = (list[k] or 0) + 1
 			end
 		end
-		World.heard = {}
+		World.said = {}
 		local out_ = {}
 		for k, c in list do
 			n += 1
@@ -447,7 +447,7 @@ World.onPicture = function(dt: number)
 	pictures(dt)
 	tell()
 end
-World.heard = if process.env.EVENTS then {} else nil
+World.said = if process.env.EVENTS then {} else nil
 
 World.Rig.run(h, function()
 	h.keepCutscenes, h.keep3d = true, true

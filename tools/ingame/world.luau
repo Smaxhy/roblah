@@ -1663,15 +1663,15 @@ G.methods = function(M: any, api: any)
 	end
 	-- the server hears a press a moment later
 	-- (what the server says, one line each: EVENTS=1, for whoever writes a scene)
-	World.heard = nil :: { any }?
+	World.said = nil :: { any }?
 	local plainSay = M.FireClient
-	World.casts = 0 -- (moves of yours the server let through)
+	World.casts = 0 -- (moves and dodges of yours the server let through)
 	function M.FireClient(p, player, payload)
-		if type(payload) == "table" and payload.fx == "ability" and payload.player == player.UserId then
+		if type(payload) == "table" and (payload.fx == "ability" or payload.fx == "dodge") and payload.player == player.UserId then
 			World.casts += 1
 		end
-		if World.heard and type(payload) == "table" then
-			table.insert(World.heard, { api.now(), payload })
+		if World.said and type(payload) == "table" then
+			table.insert(World.said, { api.now(), payload })
 		end
 		return plainSay(p, player, payload)
 	end
