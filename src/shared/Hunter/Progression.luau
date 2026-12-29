@@ -56,6 +56,7 @@ local Progression = {}
 -- record that stood at 100 still does); from 100 the road is far longer: about 3,400 XP a level
 -- at 100, 67,000 at 999, about 29 million to the top.
 Progression.MAX_LEVEL = 1000
+Progression.MOST_GIFT = 20000 -- skill points given by hand, at most
 Progression.OLD_MAX = 100
 local NEED: { number } = {}
 local CUM: { number } = { 0 }
@@ -1002,6 +1003,9 @@ function Progression.clean(raw: any): any
 	end
 	s.xp = math.floor(n(raw.xp, 0, CUM[Progression.MAX_LEVEL]))
 	s.shards = math.floor(n(raw.shards, 0, 1e7))
+	-- (skill points somebody was given, on top of what the level and the titles give: the mod menu)
+	local gift = math.floor(n(raw.gift, 0, Progression.MOST_GIFT))
+	s.gift = if gift > 0 then gift else nil
 	for key, list in (if type(raw.alloc) == "table" then raw.alloc else {}) do
 		if Progression.trees[key] and type(list) == "table" then
 			local out, have = {}, {}
@@ -1089,10 +1093,10 @@ function Progression.clean(raw: any): any
 	return s
 end
 
--- points earned: one a level after the first, and each title's
+-- points earned: one a level after the first, each title's, and what was given (the mod menu)
 function Progression.points(state: any): number
 	local level = Progression.levelOf(state.xp or 0)
-	local n = level - 1
+	local n = level - 1 + (tonumber(state.gift) or 0)
 	for id in state.titles or {} do
 		local t = Progression.titleById[id]
 		if t then
@@ -1111,6 +1115,29 @@ function Progression.spent(state: any, treeId: string): number
 	end
 	-- (and its ascendant stars, rank by rank)
 	return n + Progression.ascSpent(state, treeId)
+end
+-- `amount` more skill points to spend (less than 0 takes given ones back). Returns what is free now.
+function Progression.give(state: any, classKey: string, amount: number): number
+	local gift = math.clamp((tonumber(state.gift) or 0) + math.floor(amount), 0, Progression.MOST_GIFT)
+	state.gift = if gift > 0 then gift else nil
+	return Progression.available(state, classKey)
+end
+-- how many points are still missing for every star of the shared sky and the class's own, each
+-- ascendant star at its last rank (the stars of subclasses that aren't theirs left out)
+function Progression.lacking(state: any, classKey: string): number
+	local sub, cost = Progression.subOf(state, classKey), 0
+	for id, node in Progression.nodes do
+		local mine = node.tree == "general" or node.tree == classKey
+		if mine and not Progression.has(state, id) and (node.subclass == nil or sub == nil) and (node.sub == nil or sub == nil or node.sub == sub) then
+			cost += node.cost
+		end
+	end
+	for id, star in Progression.ascendant do
+		if star.tree == "general" or star.tree == classKey then
+			cost += star.cost * (star.ranks - Progression.ascRank(state, id))
+		end
+	end
+	return math.max(0, cost - Progression.available(state, classKey))
 end
 -- how many stars of a constellation's sky are charted (not its ascendant ring)
 function Progression.charted(state: any, treeId: string): number
