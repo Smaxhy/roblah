@@ -562,8 +562,31 @@ end
 print("every theme, at ranks 1, 3 and 6, with one, two and three rooms; and walked at 2, 4 and 6")
 local looks = {}
 local planned = {}
-for _, theme in DB.themes do
+-- (and the places only a story opens onto: DungeonBuilder.storyThemes)
+local PLACES = table.clone(DB.themes)
+for id in DB.storyThemes or {} do
+	table.insert(PLACES, id)
+end
+for _, theme in PLACES do
 	if ONLY and ONLY ~= theme then
+		continue
+	end
+	-- (a story's place: built as its story opens it, and in no other way: at its rank, its own rooms)
+	if (DB.storyThemes or {})[theme] then
+		for id, def in Loader.require(shared.Games.BitLeveling.MeasureArc).gates do
+			if type(def) == "table" and def.theme == theme and type(def.rooms) == "table" then
+				for _, seed in { 0, 1, 2, 3, 4, 20261, 99999 } do
+					local stages = {}
+					for i, r in def.rooms do
+						local st = table.clone(r)
+						st.kind = if i == #def.rooms then "boss" else "halls"
+						st.boss = if i == #def.rooms then def.bossKind else nil
+						table.insert(stages, st)
+					end
+					examine(theme, 6, stages, string.format("%-9s %s, seed %d", theme, id, seed), seed)
+				end
+			end
+		end
 		continue
 	end
 	for _, rank in { 1, 3, 6 } do
@@ -657,7 +680,7 @@ check(not lightingTouched, "the Lighting service is never touched")
 print("which theme")
 do
 	local have = {}
-	for _, id in DB.themes do
+	for _, id in PLACES do -- (a story's boss may live in the story's own place)
 		have[id] = true
 	end
 	local bad, n = {}, 0

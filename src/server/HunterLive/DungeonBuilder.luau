@@ -3509,7 +3509,7 @@ end
 -- K is what a place is built with (the builder's helpers, its sizes, its colours).
 local K = {
 	V3 = V3, rgb = rgb, M = M, BLACK = BLACK, WHITE = WHITE, BALL = BALL, CYL = CYL, dark = dark, pale = pale,
-	OW = OW, OH = OH, WT = WT, T = T, BAND = BAND, INSET = INSET, skybox = skybox, skyline = Scenes.skyline, bossRing = bossRing, trimOf = trimOf,
+	mark = mark, OW = OW, OH = OH, WT = WT, T = T, BAND = BAND, INSET = INSET, skybox = skybox, skyline = Scenes.skyline, bossRing = bossRing, trimOf = trimOf,
 	LIGHTS_PER_ROOM = LIGHTS_PER_ROOM,
 }
 DungeonBuilder.K = K
