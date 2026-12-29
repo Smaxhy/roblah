@@ -52,6 +52,8 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
         Somebody small walks with you a stone grandfather, or a tern on your shoulder
         Day seven of the daily reward
      More of what is new, on other pages:
+        Fight > Fight a boss          any S-rank boss: the line at the top of the screen says its trick; the same
+                                      move three times in a row lands on its guard
         City > Monarch invasion       the hourly event, now; "Which Monarch comes" picks one
         Gates > Put a chest here      room chest, boss chest, hollow cache: look at how they open
         Gates > Go straight inside    its option "In the halls" picks what waits there: a hall that rides, a floor
