@@ -11,6 +11,8 @@ of the game file. Run them from the repository's root with `lune run tools/bench
   blocks here; its real model comes from Hunter/MonsterKit in the game.
 - `exam_sheet.luau OUTDIR kind rank [t,t,...]`: Rank Day's hall at chosen moments; `exam_reach.luau`: where the palm lands.
 - `hold_sheet`, `hold_show`, `actor_sheet`, `npc_sheet`: weapons in the hand, for players, actors and city people.
+- `gear_view.luau -- OUTDIR street|<theme> <weapon,...> [wearable+wearable,...]`: Hunters side by side in the street or in a Gate's
+  hall, holding and wearing what you name (POSE=ready, BACK=1, DIR, FAR, LOW=1; PLAIN=1: Roblox refuses meshes). Drawn by `tools/front/film.py`.
 - `plain_moves.luau`: which moves still have no behaviour of their own.
 - `who_gives_a_rank.luau`: every card that can give a rank, a licence or a fight, and the youngest age it comes at.
 - `what_casts.luau CLASS RANK typical|best FORM [TIMES]`: every move of one class on the live server's rules: which it

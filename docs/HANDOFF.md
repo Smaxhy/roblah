@@ -2338,12 +2338,12 @@ What each branch still holds that isn't in the game. `docs/HANDOFF.md` on the br
 - **claude/wip-r-invasion**: the Monarch Invasion is in the game and starts by itself at half past every hour
   (`Config.auto` in `src/shared/Hunter/Invasion/Config.luau`) or from the mod menu (City). The branch holds what is still
   to come: walls and spikes that aren't slabs, weak devices, the scene with the player's own gear, a file for your own
-  animations, sky, particles and sounds. Its 24 weapons (`Invasion/Regalia.luau`) use their family's model until
-  claude/wip-r-gear has made theirs (`tests/weapon_kit_check` says so).
+  animations, sky, particles and sounds. Its 24 weapons (`Invasion/Regalia.luau`) each have a model of their own.
 - **claude/wip-r-dungeons**: halls that carry you, pits, forks that say what is behind each door. Nothing merged yet.
-- **claude/wip-r-gear**: the first 46 weapons and 32 things to wear are in the game (`shared/Hunter/WeaponsGate`,
-  `WearablesGate`, `server/HunterLive/GateGear`, `client/GearFx`, `tests/gate_gear_check`); 18 more weapons and six
-  sets are on the branch.
+- **claude/wip-r-gear**: finished and all in: 64 weapons, 90 things to wear and 46 pieces for shoulders, arms, chest and legs
+  (`shared/Hunter/WeaponsGate`, `WearablesGate`, `server/HunterLive/GateGear`, `client/GearFx`; checks:
+  `tests/gate_gear_check`, `gate_gear_fx_check`, `body_gear_check`). Models: `tools/blender/wk_each_*.py` and
+  `tools/blender/garb/p_more*.py`; stand-in shapes: `tools/blender/fit_arms.py` and `tools/avatar/garb_wedges.py more`.
 
 ## 30. What your choices do (Gates you skip or leave)
 

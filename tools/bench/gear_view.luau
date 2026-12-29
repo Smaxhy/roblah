@@ -1,6 +1,6 @@
 --[[
 	WEAPONS AND CLOTHES ON HUNTERS, IN THE STREET AND IN A GATE, for tools/front/film.py:
-		lune run tools/bench/gear_view -- <outdir> street|<a Gate's theme> <weapon,weapon,...> [wearable+wearable,...]
+		lune run tools/bench/gear_view -- <outdir> street|<a Gate's theme> <weapon,weapon,...> [wearable+wearable,...]   (ids of Hunter/Wearables or looks)
 	A Hunter for each weapon, side by side, each of the class that holds it.
 	PLAIN=1: where no mesh can be made (the fitted plain shapes)   LOW=1: a weak device   BACK=1: from behind
 	POSE=ready: weapons up   HOUR=20   FAR=16: how far off the lens is
@@ -27,7 +27,11 @@ if process.env.LOW then
 		env.load("Graphics").quality = "low"
 	end)
 end
-if not process.env.PLAIN then
+if process.env.PLAIN then
+	local K = env.hunter("KitFromData")
+	K.notAllowed = true
+	K.useSolids()
+else
 	Dump.kit(env)
 end
 env.load("UI", "Theme").apply({ style = "hunter" })
@@ -39,11 +43,22 @@ local at, out, mood = V(0, 0, 0), V(0, 0, 1), nil
 if place == "street" then
 	local Map = Loader.require(server.HunterLive.Map)
 	local city = Map.build(world)
-	local s = Map.spawn or Map.SPAWN
-	at = if s then (if typeof(s) == "Vector3" then s else s.Position) else at
+	local s = Map.spawns and Map.spawns[1] -- (else AT=x,y,z)
+	at = if typeof(s) == "Vector3" then s elseif typeof(s) == "CFrame" then s.Position else at
 	local p = process.env.AT and string.split(process.env.AT, ",")
 	if p then
 		at = V(tonumber(p[1]), tonumber(p[2]), tonumber(p[3]))
+	end
+	-- (writing Position moves the CFrame in Roblox; @lune/roblox keeps the two apart)
+	for _, d in city:GetDescendants() do
+		if d:IsA("BasePart") and d.CFrame.Position.Magnitude < 1e-6 then
+			local ok, q = pcall(function()
+				return d.Position
+			end)
+			if ok and typeof(q) == "Vector3" and q.Magnitude > 1e-6 then
+				d.CFrame = CF.new(q) * d.CFrame.Rotation
+			end
+		end
 	end
 	for _, d in city:GetDescendants() do
 		if d:IsA("BasePart") and d.Parent and d.Size.X < 300 and d.Size.Z < 300 then
@@ -84,7 +99,8 @@ for k, id in ids do
 	local d = Weapons.byId[id]
 	local wear = {}
 	for w in string.gmatch(worn[k] or "", "[^+]+") do
-		table.insert(wear, w)
+		local piece = env.hunter("Wearables").find(w) or env.hunter("Wearables").find("wr_" .. w)
+		table.insert(wear, piece and piece.look or w)
 	end
 	local a = Actors.person(world, {
 		name = "Holds" .. k, look = env.hunter("Looks").forPerson("gear" .. k + (tonumber(process.env.WHO) or 0), nil, { class = d and d.class or "fighter", rank = 5 }),
@@ -114,6 +130,15 @@ local L = env.lighting
 if mood then
 	L.ClockTime, L.Brightness = mood.clock or 14, mood.brightness or 2
 	L.Ambient, L.OutdoorAmbient = mood.ambient or L.Ambient, mood.outdoor or mood.ambient or L.OutdoorAmbient
+end
+if place == "street" then
+	-- (only what stands near enough to be seen: a whole city takes minutes to draw)
+	local far = tonumber(process.env.REACH) or 190
+	for _, d in world:GetDescendants() do
+		if d:IsA("BasePart") and (d.CFrame.Position - at).Magnitude - math.min(d.Size.Magnitude / 2, 400) > far then
+			d.Parent = nil
+		end
+	end
 end
 local name = string.gsub(place, "%W", "_") .. (if process.env.PLAIN then "_plain" elseif process.env.LOW then "_low" else "") .. (if process.env.BACK then "_back" else "")
 local f = Dump.write(env, string.format("%s/%s.json", OUT, name), { w = 1120, h = 480 })

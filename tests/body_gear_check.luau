@@ -46,14 +46,16 @@ do
 	local bad, grades, stats, models = {}, {}, {}, {}
 	for _, p in BG.list do
 		grades[p.grade], stats[p.two[1]] = true, true
-		local d = Garb.info("b_" .. p.model)
+		-- (what the Gates give of it, Hunter/WearablesGate BODY, has a model of its own in the second pack)
+		local own = string.sub(p.model, 1, 2) == "x_"
+		local d = Garb.info(if own then p.model else "b_" .. p.model)
 		if not d then table.insert(bad, p.model .. " isn't packed") end
 		local key = p.model .. table.concat(p.color, ",") .. table.concat(p.glow, ",")
 		if models[key] then table.insert(bad, p.name .. " looks like " .. models[key]) end
 		models[key] = p.name
 		if p.slot == "aura" and p.grade < 5 then table.insert(bad, p.name .. " is an aura below A") end
 		local acc = Accessories.find(W.visualOf(W.find(p.id)))
-		if not acc or not acc.body or not GarbSets.jewel(acc.spot, acc.kind) then table.insert(bad, p.name .. " has no look of its own") end
+		if not acc or acc.spot ~= p.spot or not (if own then acc.pieces and acc.paint else acc.body and GarbSets.jewel(acc.spot, acc.kind)) then table.insert(bad, p.name .. " has no look of its own") end
 		for _, a in Accessories.list do
 			if a == acc then table.insert(bad, p.name .. " is in the creator's list") end
 		end

@@ -242,6 +242,10 @@ BodyGear.SETS = {
 	} },
 }
 
+-- what the Gates give of it (Hunter/WearablesGate BODY): the same rows, each piece with a model of its own
+for _, s in (require(script.Parent:WaitForChild("WearablesGate")) :: any).BODY do
+	table.insert(BodyGear.SETS, s)
+end
 -- what a fallen Monarch leaves behind (Hunter/Invasion/Regalia): a set for each of the four and each class. Each
 -- has the numbers of one of the sets above (twin), and comes from nowhere else (from)
 for _, s in (require(script.Parent:WaitForChild("Invasion"):WaitForChild("Regalia")) :: any).sets(BodyGear.SETS) do
@@ -263,6 +267,8 @@ for _, s in BodyGear.SETS do
 			grade = s[4], rarity = s[5], class = s[6], set = s[1], two = s[7], color = s[9], glow = s[10],
 			only = s.from, lord = s.lord, twin = s.twin,
 		}
+		-- (its own model, in WearablesGate's LOOKS)
+		e.look = if string.sub(e.model, 1, 2) == "x_" then "acc_" .. e.model else "acc_" .. string.sub(e.id, 4)
 		table.insert(BodyGear.list, e)
 		BodyGear.byId[e.id] = e
 	end
