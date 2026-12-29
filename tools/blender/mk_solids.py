@@ -110,7 +110,18 @@ def lines(m, rows, first, gs):
     return [z for k, q in enumerate(rows) for z in ([q] + rods if k == pan else [] if crumb(q) else [q])], first + 3
 
 
-OWN = {"measure_weigher": lines}
+def gaze(m, rows, first, gs):
+    """THE MEASURE is an eye, and the fit leaves the blue and the black of it out (they are flat on the white): whole
+    rounds, among the first shapes there are"""
+    J = {m.order[j]: k for k, (j, r, p) in enumerate(gs) if r == 0 and p == 0}
+    ball = max((k for k, q in enumerate(rows) if q["group"] == J["Head"] and q["slot"] == "paper"), key=lambda k: float(np.prod(rows[k]["z"])))
+    white = rows[ball]
+    R = np.stack([np.array([0, 0, -1.0]), np.array([0, 1.0, 0]), np.array([1.0, 0, 0])], 1)
+    rounds = [dict(white, shape="Cylinder", c=np.array([0, 7.55, -0.02]) + np.array([0, 0, -z]), R=R, z=np.array([t, d, d]), slot=slot, tone=1.0, hoop=0, keep=True) for z, t, d, slot in ((0.78, 0.22, 1.02, "brass2"), (0.86, 0.22, 0.80, "eye"), (0.94, 0.20, 0.50, "ink"))]
+    return rows[: ball + 1] + rounds + rows[ball + 1 :], first + 3 if ball < first else first
+
+
+OWN = {"measure_weigher": lines, "measure_end": gaze}
 
 
 def solids(i, m=None):

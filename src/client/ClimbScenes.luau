@@ -121,6 +121,13 @@ local function arch(C: any, base: CFrame, h: number): any
 end
 ClimbScenes.arch = arch
 
+-- (the light of their eyes: the lamp's own colour, and little of it, or a white body turns green in it)
+local function softEyes(C: any)
+	if C.eyeLight then
+		C.eyeLight.Brightness *= 0.3
+		C.eyeLight.Color = rgb(255, 238, 206)
+	end
+end
 -- how each of the three comes in (client/BossStagings)
 function ClimbScenes.stagings(S: any, help: any)
 	local grade, show = help.grade, help.show
@@ -177,8 +184,9 @@ function ClimbScenes.stagings(S: any, help: any)
 			if small and not small.dead then
 				pcall(small.step, small, dt)
 			end
-			C:lights(0.3 + 0.4 * ease((t - RISE) / 0.6))
+			C:lights(0.22 + 0.1 * ease((t - RISE) / 0.6)) -- (white rules take little light: any more and they burn)
 			C:eyes(if t < RISE + 0.5 then 0 else 1)
+			softEyes(C)
 		end
 		grade(C, { { 0, -0.05, -0.15, 0.14, rgb(226, 232, 255), 0.4 }, { RISE + 0.7, 0, 0, 0.12, WHITE, 0.2 } })
 		C:at(0.5, function()
@@ -202,17 +210,18 @@ function ClimbScenes.stagings(S: any, help: any)
 	S.vacant = function(C)
 		local H, f = C.H, C.foot
 		local UPS, WAKE = 1.9, 3.3
-		C:pose(0, 0.01, { Torso = rx(-52), Head = rx(-46), ArmR = rx(58) * rz(8), ArmL = rx(40) * rz(-12), LegR = rx(48), LegL = rx(-20) })
+		C:pose(0, 0.01, { Torso = rx(-40), Head = rx(-40), ArmR = rx(-6) * rz(16), ArmL = rx(40) * rz(-12), LegR = rx(48), LegL = rx(-20) })
 		C:still(0, UPS - 0.2)
 		C:pose(UPS, UPS + 0.9, { Torso = rx(-6), Head = rx(-30), ArmR = rx(30) * rz(12), ArmL = rx(10) * rz(-10) }, "inOut")
 		C:pose(WAKE, WAKE + 0.35, { Torso = rx(2), Head = rx(8), ArmR = rx(24) * rz(16), ArmL = rx(12) * rz(-12) }, "out")
-		C:shot(1.7, C:out(0.9, 0.5, 0.62), C:out(0.72, 0.36, 0.56), C:p(0.1, 0, 0.5), C:p(0.12, 0, 0.46), { ease = "inOut", fov = { 44, 36 }, roll = { 4, 0 } })
+		C:shot(1.7, C:p(1.6, 0.85, 0.42), C:p(1.45, 0.7, 0.4), C:p(0.1, 0, 0.5), C:p(0.1, 0, 0.5), { ease = "inOut", fov = { 50, 44 }, roll = { 4, 0 } })
 		C:shot(1.3, C:out(1.2, -0.4, 0.12), C:out(1.45, -0.3, 0.16), C:p(0, 0, 0.42), C:p(0, 0, 0.6), { ease = "smooth", fov = { 56, 54 } })
 		C:frame(4.45 - 3.0, { what = "face", yaw = 12, up = -0.1, fill = 0.5 }, { what = "face", up = -0.05, fill = 0.8 }, { ease = "smooth", fov = { 42, 34 } })
 		C:finish(4.45)
 		C.each = function(t: number, _dt: number)
-			C:lights(0.14 + 0.36 * ease((t - WAKE) / 0.6))
+			C:lights(0.14 + 0.12 * ease((t - WAKE) / 0.6))
 			C:eyes(if t < WAKE then 0 elseif t < WAKE + 0.1 then 1 elseif t < WAKE + 0.2 then 0.1 else 1)
+			softEyes(C)
 		end
 		grade(C, { { 0, -0.05, -0.2, 0.16, rgb(222, 226, 255), 0.5 }, { WAKE + 0.6, 0, 0, 0.12, WHITE, 0.2 } })
 		C:at(0, function()
@@ -231,22 +240,23 @@ function ClimbScenes.stagings(S: any, help: any)
 	S.builder = function(C)
 		local H, f = C.H, C.foot
 		local LIT = 1.95
-		local base = C:p(0.5, 0, 0)
-		local g = arch(C, CFrame.lookAt(base, base + C.front), H * 1.3)
+		local base = C:p(0.4, 0, 0)
+		local g = arch(C, CFrame.lookAt(base, base + C.front), H * 0.92)
 		C:pose(0, 0.01, { Torso = rx(-16), Head = rx(-26), ArmR = rx(150) * rz(10), ArmL = rx(20) * rz(-20) })
 		C:still(0, LIT)
 		C:pose(LIT + 0.3, LIT + 0.62, { Torso = rx(-30), Head = rx(-10), ArmR = rx(36) * rz(6), ArmL = rx(-8) * rz(-30) }, "in")
 		C:pose(LIT + 1.0, LIT + 1.6, { Torso = rx(2), Head = rx(6), ArmR = rx(24) * rz(18), ArmL = rx(26) * rz(-20) }, "smooth")
-		C:shot(1.8, C:p(1.5, 0.5, 0.18), C:p(1.4, 0.36, 0.2), C:p(0.5, 0, 0.3), C:p(0.5, 0, 0.62), { ease = "inOut", fov = { 54, 50 }, roll = { 3, 0 } })
-		C:shot(1.2, C:p(1.6, -0.2, 0.24), C:p(1.45, -0.12, 0.28), C:p(0.3, 0, 0.6), C:p(0.2, 0, 0.6), { ease = "outExpo", fov = { 58, 54 } })
+		C:shot(1.8, C:p(1.6, 0.62, 0.2), C:p(1.6, 0.46, 0.22), C:p(0.4, 0, 0.32), C:p(0.4, 0, 0.46), { ease = "inOut", fov = { 60, 56 }, roll = { 3, 0 } })
+		C:shot(1.2, C:p(1.6, -0.24, 0.24), C:p(1.5, -0.16, 0.28), C:p(0.3, 0, 0.5), C:p(0.2, 0, 0.56), { ease = "outExpo", fov = { 62, 58 } })
 		C:frame(4.45 - 3.0, { what = "face", yaw = -14, up = -0.2, fill = 0.42 }, { what = "face", yaw = -6, up = -0.12, fill = 0.66 }, { ease = "smooth", fov = { 46, 38 } })
 		C:finish(4.45)
 		C.each = function(t: number, _dt: number)
 			-- (up it goes; and when the hammer falls it is only stone again)
 			g.raise(if t < LIT + 0.62 then clamp01(t / 1.7) else 1 - ease((t - LIT - 0.62) / 0.45))
 			g.light(if t < LIT + 0.62 then ease((t - LIT) / 0.2) else 1 - ease((t - LIT - 0.62) / 0.15))
-			C:lights(0.24 + 0.4 * ease((t - LIT) / 0.5))
+			C:lights(0.2 + 0.1 * ease((t - LIT) / 0.5))
 			C:eyes(if t < LIT then 0 else 1)
+			softEyes(C)
 		end
 		grade(C, { { 0, -0.05, -0.15, 0.14, rgb(226, 232, 255), 0.4 }, { LIT + 0.8, 0, 0, 0.12, WHITE, 0.2 } })
 		for i = 0, 5 do
@@ -263,6 +273,45 @@ function ClimbScenes.stagings(S: any, help: any)
 			C:shake(0.6)
 		end)
 		show(C, 4.45, { loud = 1.1, ground = false })
+	end
+	-- THE MEASURE (act 5): a coat with its head down and its lids shut. The ruler comes to your feet first. Then
+	-- the lids go up, and it is looking at you
+	S.reading = function(C)
+		local H, f = C.H, C.foot
+		local ink = chalk(C)
+		local LOOK = 2.7
+		C:pose(0, 0.01, { Torso = rx(-14), Head = rx(-62), ArmR = rx(24) * rz(6), ArmL = rx(24) * rz(-6) })
+		C:still(0, LOOK - 0.2)
+		C:pose(LOOK, LOOK + 0.5, { Torso = rx(4), Head = rx(10), ArmR = rx(16) * rz(44), ArmL = rx(16) * rz(-44) }, "out")
+		C:pose(LOOK + 0.8, LOOK + 1.6, { Torso = rx(-4), Head = rx(-8), ArmR = rx(22) * rz(18), ArmL = rx(22) * rz(-18) }, "smooth")
+		C:shot(1.5, C:p(1.5, 0.1, 0.94), C:p(1.32, 0.06, 0.9), C:p(0, 0, 0.7), C:p(0, 0, 0.66), { ease = "inOut", fov = { 42, 38 } })
+		C:shot(LOOK - 1.5, C:p(1.55, 0.36, 0.14), C:p(1.4, 0.26, 0.16), C:p(0.5, 0, 0.1), C:p(0.3, 0, 0.3), { ease = "in", fov = { 54, 50 }, roll = { 4, 0 } })
+		C:frame(4.45 - LOOK, { what = "face", yaw = 10, up = -0.12, fill = 0.42 }, { what = "face", up = -0.05, fill = 0.78 }, { ease = "outExpo", fov = { 50, 38 } })
+		C:finish(4.45)
+		C.each = function(t: number, dt: number)
+			ink.step(dt)
+			C:lights(0.18 + 0.1 * ease((t - LOOK) / 0.4))
+			C:eyes(if t < LOOK then 0 else 1)
+			softEyes(C)
+		end
+		grade(C, { { 0, -0.06, -0.3, 0.16, rgb(232, 232, 250), 0.45 }, { LOOK, -0.02, -0.1, 0.16, rgb(244, 242, 255), 0.35 }, { LOOK + 0.7, 0, 0, 0.12, WHITE, 0.2 } })
+		C:at(0, function()
+			C:sound("wind.suck", f, { rank = 1, volume = 0.35 })
+		end)
+		C:at(1.45, function()
+			C:sound("earth.scrape", f, { rank = 1, volume = 0.5 })
+			if ink.look then
+				ink.say(function()
+					ink.look.ruler(f + C.front * (H * 0.2) + UP * 0.3, f + C.front * (H * 1.3) + UP * 0.3, { life = 2.2, draw = 0.9, every = 3, tall = 1.5, w = 0.32, color = CHALK })
+				end)
+			end
+		end)
+		C:at(LOOK, function()
+			C:sound("holy.chime", C:p(0, 0, 0.9))
+			C:sound("heavy.hit", f)
+			C:shake(0.4)
+		end)
+		show(C, 4.45, { loud = 1.2, ground = false })
 	end
 end
 
