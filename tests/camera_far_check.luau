@@ -86,6 +86,45 @@ for _, at in { V(0, 0, 0), V(6900, -1010, 5882), V(-7400, -1010, 9200) } do
 	check(low > 4, "and the camera never comes down to the floor", string.format("%.1f studs above it", low))
 	PlayerCamera.setActive(false)
 end
+
+-- ── what stops it: a wall, and never a body ──
+do
+	print("== walls and bodies")
+	local I = roblox.Instance.new
+	local boss, box, limb = I("Model"), I("Part"), I("Part")
+	I("Humanoid").Parent = boss
+	box.Name, box.Transparency, box.Parent = "HumanoidRootPart", 1, boss
+	local arm = I("Model")
+	arm.Parent, limb.Parent = boss, arm
+	local glass, wall = I("Part"), I("Part")
+	glass.Transparency, glass.Parent, wall.Parent = 0.6, I("Folder"), I("Folder")
+	-- (the ray meets them in this order)
+	local world = { { box, 2 }, { limb, 4 }, { glass, 7 }, { wall, 12 } }
+	local rays = 0
+	PlayerCamera.start({ clock = h.now, cast = false })
+	local plain = PlayerCamera.ray
+	PlayerCamera.ray = function(from, dir, ignore)
+		rays += 1
+		for _, w in world do
+			local out = false
+			for _, no in ignore do
+				local n = h.unwrap(no)
+				out = out or n == w[1] or w[1]:IsDescendantOf(n)
+			end
+			if not out and w[2] <= dir.Magnitude then
+				return { Instance = w[1], Position = from + dir.Unit * w[2] }
+			end
+		end
+		return nil
+	end
+	local from, back = V(0, 5, 0), V(0, 0, 17)
+	check(PlayerCamera.cast(from, back, {}, true) == 12, "beside a boss the camera stands at the wall behind it, not at the back of your head", PlayerCamera.cast(from, back, {}, true))
+	check(PlayerCamera.cast(from, back, {}) == 7, "a room is measured to its glass too", PlayerCamera.cast(from, back, {}))
+	table.remove(world)
+	rays = 0
+	check(PlayerCamera.cast(from, back, {}, true) == nil and rays <= 4, "and with no wall there it stays where it is", rays .. " rays")
+	PlayerCamera.ray = plain
+end
 print(string.format("camera_far_check: %d good, %d FAILED", good, bad))
 if bad > 0 then
 	process.exit(1)
