@@ -79,6 +79,38 @@ Giving the crown back takes every authority with it.
   with a crown of the Monarch's colour over the caster. The rest are drawn by their shape and
   element.
 
+## The Arch Monarch: the last form (`Hunter/ArchMonarch.luau`)
+
+The owner: "this is a monarch mode more like the final end game where you gotta be the leveler and incredibly
+high level with a secret subclass where you have magic etc together", "the wings one is a mode not justa.
+Cosmetic cutscene make it actually fit in the game properly", "Call it the arch monarch". The film it comes from
+is `docs/films/SIX_WINGS.txt`.
+
+- **Who:** the Leveler, at Hunter Level 700, with a crown at SSS+, after the last act of the Measure. Then six
+  bosses of A-rank or more, each brought down while the crown's own form is on. Each one lights a wing. The class
+  page shows a Leveler with a crown what is still missing (`UI/LadderPanel`); nobody else ever sees a word of it.
+- **What it is:** the form's fourth tier. Z, a full gauge, 48 seconds. Six wings on the back, any class.
+
+| Key | What it holds |
+| --- | --- |
+| Q | Sandstorm, then Keys of Basalt, then Sandstorm again: a key turns over after every cast |
+| E | Field of Spears / The Sea Stands Up |
+| R | Caldera / The Great Tree |
+| T | Comet: up into the clouds, aim, press again. Harder for each wing that is lit |
+| G | the crown's own ultimate; with all six wings lit, **Six Living Lands** |
+| a finished string of blows | a feather of every lit wing goes after the foes near you |
+
+- Under the open sky it flies, whatever the class (the one exception to "only Mages fly"; not in a Gate).
+- **The first time** it plays as a film (`client/Films`, 18.5 seconds, any key after two ends it), if no foe is
+  within 90 studs. After that it takes a second and a half, like every form.
+- **Server:** `HunterLive/Arch.luau` (its plays, its quest, the lights), run by `HunterLive/Forms.luau`.
+  **Client:** `client/ArchFx` (the wings and the moves, built with the films' kit: `Core` moves them, `Acts` draws
+  each blow), body poses in `client/FormFx.luau`, the six lights on the Z slot in `UI/FormSlot.luau`.
+- Kept with the life as `life.hlArch = { n }` or `{ open = true, seen }`.
+- Mod menu: New > "The Arch Monarch": awake, with its film, all six lit, its quest, five of six.
+- Tests: `tests/arch_check [parts] [class]` (the server), `tests/arch_look_check [high|mid|low] [meshes|none]`
+  (what is drawn), `tests/form_check`. Pictures of the moves without Studio: `tools/films/shoot.luau -- reel:NAME`.
+
 ## The reign (`Events/Monarch_Reign.luau`, `Monarch_Shared.luau`, `Monarch_Clock.luau`)
 
 Each Monarch's reign is a chain of eleven cards over eighteen years, written for each of the

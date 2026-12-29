@@ -26,8 +26,8 @@ bad = []
 for f, s in sorted(every.items()):
     for m in re.finditer(r"local (\w+)(?::\s*any)?\s*=\s*\(?require\(([^\n]*?)\)(?:\s*::\s*any\))?[ \t]*(?=\n|local|$)", s):
         mod = re.search(r"(\w+)\W*$", m[2])
-        if not mod or mod[1] not in have:
-            continue
+        if not mod or mod[1] not in have or f.startswith("src/client/Films/"):
+            continue  # (the films' Kit is another one: client/Films/Kit)
         for x in re.finditer(r"(?<![\w.\"'])%s[.:](\w+)" % m[1], s):
             if x[1] not in have[mod[1]] and x[1] != "WaitForChild":
                 bad.append("%s:%d  %s.%s" % (f, s.count("\n", 0, x.start()) + 1, m[1], x[1]))

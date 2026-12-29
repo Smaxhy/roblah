@@ -29,9 +29,12 @@ Arch.TIER = 4
 Arch.KINDS = { "sand", "water", "ice", "fire", "leaf", "stone" } -- (client/Films/SixWings has them in this order)
 Arch.WORD = { sand = "Sand", water = "Water", ice = "Ice", fire = "Fire", leaf = "Leaf", stone = "Stone" }
 Arch.GLOW = {
-	sand = Color3.fromRGB(255, 206, 120), water = Color3.fromRGB(90, 206, 255), ice = Color3.fromRGB(190, 238, 255),
-	fire = Color3.fromRGB(255, 128, 40), leaf = Color3.fromRGB(134, 226, 96), stone = Color3.fromRGB(176, 96, 255),
+	sand = { 255, 206, 120 }, water = { 90, 206, 255 }, ice = { 190, 238, 255 },
+	fire = { 255, 128, 40 }, leaf = { 134, 226, 96 }, stone = { 176, 96, 255 },
 }
+function Arch.glow(kind: string): Color3 -- (numbers above: the tests read this file without Roblox)
+	return Color3.fromRGB(table.unpack(Arch.GLOW[kind]))
+end
 Arch.ELEMENT = { sand = "wind", water = "water", ice = "frost", fire = "fire", leaf = "life", stone = "earth" }
 
 -- ══ who may become it ══
@@ -82,7 +85,7 @@ Arch.ROWS = {
 	{ Arch.MOVE.stone, "Keys of Basalt", "Q", "earth", "stone", 1.6 },
 	{ Arch.MOVE.ice, "Field of Spears", "E", "frost", "ice", 1.6 },
 	{ Arch.MOVE.water, "The Sea Stands Up", "E", "water", "water", 1.6 },
-	{ Arch.MOVE.fire, "Caldera", "R", "fire", "fire", 1.6 },
+	{ Arch.MOVE.fire, "Caldera", "R", "fire", "fire", 1.38 },
 	{ Arch.MOVE.leaf, "The Great Tree", "R", "life", "leaf", 1.6 },
 	{ Arch.DIVE, "Comet", "T", "mana", "dive", 1.4 },
 	{ Arch.LANDS, "Six Living Lands", "G", "mana", "lands", nil },
@@ -103,7 +106,7 @@ Arch.PLAY = {
 }
 -- (each measured on one S Gate's boss, tests/arch_check 4: five or six of a hundred for a key, eleven for the
 -- comet, thirty for the lands)
-Arch.POWER = { sand = 0.7, stone = 0.48, ice = 0.56, water = 0.86, fire = 0.26, leaf = 0.5, dive = 0.6, lands = 0.68 }
+Arch.POWER = { sand = 0.7, stone = 0.48, ice = 0.56, water = 0.86, fire = 0.3, leaf = 0.5, dive = 0.6, lands = 0.68 }
 
 function Arch.movesOf(ult: string?): { [string]: string }
 	local out: { [string]: string } = { T = Arch.DIVE }

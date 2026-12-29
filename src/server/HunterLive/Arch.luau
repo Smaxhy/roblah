@@ -51,6 +51,16 @@ function Arch.install(P: any, H: any, L: any, T: any, F: any): any
 			life.hlArch = { n = n or 0 }
 		end
 	end
+	-- (the class's page, client/UI/LadderPanel: the Leveler's alone, once there is a crown)
+	function K.view(session: any): any?
+		local life = L.lifeOf(session)
+		if not life or type(life.flags) ~= "table" or life.flags.leveler ~= true or (L.up() and L.up().tierOf(session) or 0) < Data.NEED.up then
+			return nil
+		end
+		local list, all = K.ready(session)
+		local open = Data.of(life) == "open"
+		return { open = open, lit = Data.lit(life), of = Data.NEED.wings, all = all, needs = if open then nil else list }
+	end
 	-- a boss of A-rank or more, brought down in the crown's own form
 	function K.felled(player: any, session: any, m: any): boolean
 		local life = L.lifeOf(session)
@@ -124,6 +134,17 @@ function Arch.install(P: any, H: any, L: any, T: any, F: any): any
 			give(player, session, "G", Data.LANDS, math.max(os.clock(), on.landsAt))
 			H.fx("reign", { ev = "form", how = "six", player = player.UserId, at = T.v3t(on.ch.HumanoidRootPart.Position) })
 		end
+	end
+	-- (all six at once: the mod menu)
+	function K.all(player: any, session: any): boolean
+		local on = F.of(session)
+		if not on or on.tier ~= Data.TIER or not on.lit then
+			return false
+		end
+		for _, kind in KINDS do
+			light(player, session, on, kind)
+		end
+		return true
 	end
 	-- the end of a string: a feather of every lit wing (two at least) goes after whoever is near
 	function K.volley(player: any, session: any, on: any)

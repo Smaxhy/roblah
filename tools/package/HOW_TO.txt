@@ -68,6 +68,11 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
         The Z mode's quest           at S-rank your form sleeps. Finish eight strings, do what your class is good
                                       at, then get any boss to half Health: it wakes right there. "The boss" skips to
                                       the last step, "Awake" opens it (set S-rank first)
+        The Arch Monarch             the last form there is: six wings, and two elements on each of Q, E and R (a
+                                      key turns over when you use it). Each one you use lights a wing; with all six
+                                      lit G becomes Six Living Lands. T goes up into the clouds and comes down like
+                                      a comet. "Awake", then Z in a fight. "With its film" plays its film at the
+                                      first Z, with no monster near. "All six lit" while it is on
         The Night Carnival            a story as long as a life (it comes by itself to about one life in four, from
                                       six years old), halls of its own with twelve new monsters, two mid-bosses, and
                                       the Last Guest. When it bows and three lamps go out, don't hit it before the

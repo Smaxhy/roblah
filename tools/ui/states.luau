@@ -2367,6 +2367,39 @@ local STATES = {
 		end,
 	},
 	{
+		name = "combat-arch",
+		note = "The Arch Monarch (Hunter/ArchMonarch) in a boss fight: six lights on the rim of the Z slot, three of them lit; the rule line; the seconds left.",
+		pack = "BitLeveling",
+		after = function(h)
+			States.combatOff(h)
+			local g = h.gui:FindFirstChild("MovementGui")
+			if g then
+				g:Destroy()
+			end
+		end,
+		run = function(h)
+			local hud = combat(h, "boss")
+			-- (as client/Movement makes it)
+			local roblox = h.roblox
+			local UDim2, V2 = roblox.UDim2, roblox.Vector2
+			local touch = h.device.touch
+			local home = hud.bar
+			if touch then
+				home = h.wrap(roblox.Instance.new("ScreenGui"))
+				home.Name, home.IgnoreGuiInset, home.DisplayOrder = "MovementGui", true, 42
+				home.Parent = h.gui
+			end
+			local none = function() end
+			local slot = h.ui("FormSlot").new(home, if touch
+				then { touch = true, size = 46, anchor = V2.new(0.5, 0.5), position = UDim2.new(1, -118, 0.36, 0), color = roblox.Color3.fromRGB(255, 190, 92), press = none }
+				else { size = 48, position = UDim2.new(1, 2, 1, -54), color = roblox.Color3.fromRGB(255, 190, 92), press = none })
+			slot:lights("101100")
+			slot:paint({ on = true, share = 0.7, left = 34, key = "Z", line = "Every third blow throws a wave" })
+			h.require(h.clientRoot.Notices).fight({ title = "ARCH MONARCH", sub = "Six elements, two on every key", color = roblox.Color3.fromRGB(255, 226, 150), hold = 2.4, rank = 2 })
+			h.wait(0.4)
+		end,
+	},
+	{
 		name = "combat-blades",
 		note = "A Monarch's own thing over the bar: seven of ten blades stand.",
 		pack = "BitLeveling",
@@ -2501,6 +2534,60 @@ local STATES = {
 				end
 			end
 			h.wait(0.2)
+		end,
+	},
+	{
+		name = "class-arch",
+		note = "The class page of a Leveler with a crown: what still stands between them and the Arch Monarch (Hunter/ArchMonarch).",
+		pack = "BitLeveling",
+		after = function(h)
+			h.ui("LadderPanel").close()
+			local over = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if over then
+				over:Destroy()
+			end
+		end,
+		run = function(h)
+			local layer = h.wrap(h.roblox.Instance.new("ScreenGui"))
+			layer.Name = "UiShotOverlay"
+			layer.DisplayOrder = 40
+			layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+			layer.Parent = h.gui
+			h.ui("LadderPanel").open(layer, { call = function() end, view = {
+				arch = { open = false, lit = 2, of = 6, all = true, needs = { { say = "You are the Leveler", ok = true }, { say = "Hunter Level 700", ok = true }, { say = "A crown at SSS+", ok = true }, { say = "The Measure is over", ok = true } } },
+				beast = { name = "Saber Cat", great = false, first = "Saber Cat", greatName = "Crested Tiger", level = 250 },
+				class = "fighter", title = "Blade Master", tier = 3, stored = 3, cap = 3, total = 24, missing = 15, needLevel = 250, level = 118, licensed = true, why = "Learn every skill of your subclass first.",
+				capWhy = "An A-rank Hunter can take two. Rank up for the third.", sub = "blademaster", subName = "Blade Master", titles = { "Blade Master", "Sword Saint", "Monarch of the Edge" },
+				monarch = { title = "Monarch of the Edge", blurb = "One cut, and the room is in two." }, subs = { { id = "blademaster", name = "Blade Master", blurb = "One blade, perfect cuts. Fast slashes that reach far." } }, canFly = false, flyWhy = "Flight comes at Hunter Level 250, or with the SS+ upgrade.",
+			} })
+			h.wait(0.3)
+		end,
+	},
+	{
+		name = "class-arch-open",
+		note = "The class page of a Leveler with a crown: what still stands between them and the Arch Monarch (Hunter/ArchMonarch).",
+		pack = "BitLeveling",
+		after = function(h)
+			h.ui("LadderPanel").close()
+			local over = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if over then
+				over:Destroy()
+			end
+		end,
+		run = function(h)
+			local layer = h.wrap(h.roblox.Instance.new("ScreenGui"))
+			layer.Name = "UiShotOverlay"
+			layer.DisplayOrder = 40
+			layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+			layer.Parent = h.gui
+			h.ui("LadderPanel").open(layer, { call = function() end, view = {
+				arch = { open = true, lit = 6, of = 6, all = true, needs = { { say = "You are the Leveler", ok = true }, { say = "Hunter Level 700", ok = true }, { say = "A crown at SSS+", ok = true }, { say = "The Measure is over", ok = true } } },
+				beast = { name = "Saber Cat", great = false, first = "Saber Cat", greatName = "Crested Tiger", level = 250 },
+				class = "fighter", title = "Blade Master", tier = 3, stored = 3, cap = 3, total = 24, missing = 15, needLevel = 250, level = 118, licensed = true, why = "Learn every skill of your subclass first.",
+				capWhy = "An A-rank Hunter can take two. Rank up for the third.", sub = "blademaster", subName = "Blade Master", titles = { "Blade Master", "Sword Saint", "Monarch of the Edge" },
+				monarch = { title = "Monarch of the Edge", blurb = "One cut, and the room is in two." }, subs = { { id = "blademaster", name = "Blade Master", blurb = "One blade, perfect cuts. Fast slashes that reach far." } }, canFly = false, flyWhy = "Flight comes at Hunter Level 250, or with the SS+ upgrade.",
+			} })
+			h.wait(0.3)
 		end,
 	},
 	{

@@ -4,7 +4,7 @@
 	(client/SaltwindFilm.tools, JejuFilm's smoke, fire and stones), on the island as it stands: its ground is
 	client/IslandSkin's, its lava client/LavaWorld's, and both go on moving while a film runs.
 
-		crossing   a warm white morning, and then a mountain     (only where the great film can't be played, see takes)
+		crossing   a warm white morning, and then a mountain     (the great film plays instead for whoever is new here)
 		drum       the sea draws back from Lowharbor; somebody at the end of the street is still playing
 		eruption   the south face goes, and what comes out of it is the new way up
 		wakes      Old Bellows, out of his pit
@@ -12,13 +12,14 @@
 		sleeps     two spoons on a stone, and the last breath
 		home/away  how it ends
 
-	THE ONE HOOK FOR THE GREAT FILM (client/Films, "volcano"): Film.takes(d, o, over). Cinematics asks it before it
-	stages anything; true means the film plays, and over(good) is called once: good = false and the short crossing here
-	is played instead, in the time that is left.
+	THE ONE HOOK FOR THE GREAT FILM (client/Films, "volcano"): Film.GREAT. Who has never been here sees it instead of the
+	short crossing (d.great, server/HunterLive/IslandArcs R.born), through Cinematics.film; it ends on a rock in the
+	water before a wave of black stone, and that is where the server puts them down (Kettlehorn.rock).
 ]]
 local Workspace = game:GetService("Workspace")
 
-local Film = {}
+local Film: any = {}
+Film.GREAT = { crossing = "volcano", birth = "volcano" }
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local rgb, M = Color3.fromRGB, Enum.Material
 local UP = V(0, 1, 0)
@@ -160,27 +161,6 @@ local function serverNow(): number
 		return Workspace:GetServerTimeNow()
 	end)
 	return if ok then t else os.clock()
-end
-
--- ══ THE HOOK ══
--- the great film of how it was born, if this computer can show it. o: hud (hides the game's screens, returns what
--- brings them back). over(good): it is done; not good: it never got going
-function Film.takes(d: any, o: any, over: (boolean) -> ()): boolean
-	if d.film ~= "crossing" then
-		return false
-	end
-	local Films: any = X.client("Films")
-	local ok, there = pcall(function()
-		return Films.has("volcano") and not Films.playing
-	end)
-	if not ok or not there then
-		return false
-	end
-	task.spawn(function()
-		local good, played = pcall(Films.play, "volcano", { hud = o and o.hud, onBeat = o and o.onBeat })
-		over(good and played == true)
-	end)
-	return true
 end
 
 -- ══ ROUND THE BOAT, while the ride is played (client/SaltwindRide) ══

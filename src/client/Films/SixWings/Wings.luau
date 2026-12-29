@@ -5,6 +5,8 @@
 	feathers fanned along them and two shorter rows over their roots, a thick front edge. All of it is worked
 	out from the time: how high the wing is lifted, how far it's folded, swept back, grown and closed to the bud.
 	The parts further out follow later (each point asks for the time a moment ago), so it bends.
+	Worn in a fight (client/ArchFx) they follow the body instead of the film: X.worn = { lift, fold, sweep, size =
+	(t) -> number, grown = (k, t) -> 0..1, heat = (k, t) -> 0..1 (dark .. lit), idle, rows = { A, B, C, D } }.
 		Wings.new(X) -> X.wings(t), X.tip(k, t) (the point of wing k), X.feather(k, i, t) -> CFrame, length, width
 ]]
 local F = require(script.Parent.Parent:WaitForChild("FilmMath"))
@@ -36,6 +38,7 @@ Wings.LOOK = LOOK
 
 function Wings.new(X: any)
 	local KIND, kit = X.KIND, X.kit
+	local worn = X.worn
 	-- ── what the wings do, over the film ──
 	-- u: -1 beaten down .. 0 spread .. 1 lifted over the head
 	local lift = F.at({ { 1.3, -0.4 }, { 1.52, 0.1 }, { 1.86, 0.92 }, { 2.0, 0.62, -9 }, { 2.2, -0.95 }, { 2.55, -0.25 }, { 2.85, 0.12 }, { 3.1, 0.5 }, { 3.3, 0.1 }, { 4.0, 0 }, { 4.15, -0.1 }, { 4.24, 0.66 }, { 4.6, 0.3 }, { 5.2, 0 }, { 8.1, 0 }, { 11.12, 0.0 }, { 11.4, 0.42 }, { 11.9, 0.2 }, { 12.55, 0 }, { 12.6, 0.1 }, { 12.72, 0.5 }, { 12.98, -0.1 }, { 13.18, 0.02 }, { 13.3, 0.3 }, { 13.5, 0.02 }, { 13.68, 0 }, { 13.8, 0.3 }, { 14.12, 1 }, { 14.17, 0.97, -6 }, { 14.34, -1.02 }, { 14.6, -0.62 }, { 15.1, -0.1 }, { 15.8, 0.1 } })
@@ -44,12 +47,21 @@ function Wings.new(X: any)
 	local size = F.at({ { 1.3, 14.5 }, { 8.1, 14.5 }, { 11.1, 15 }, { 12.3, 15.5 }, { 12.58, 14.6 }, { 12.6, 15, 260 }, { 12.76, 51 }, { 12.95, 48.5 }, { 13.2, 49.5 }, { 13.32, 52 }, { 13.68, 50.5 }, { 13.82, 54 }, { 14.12, 53 }, { 16, 52 } })
 	-- closing to a bud: 0 a wing, 1 its part of the bud
 	local shut = F.at({ { 11.42, 0 }, { 12.18, 1 }, { 12.59, 1 }, { 12.6, 1, -9 }, { 12.74, 0 }, { 13, 0 } })
+	if worn then
+		lift, fold, sweep, size = worn.lift, worn.fold, worn.sweep, worn.size
+		shut = function(): number
+			return 0
+		end
+	end
 	local BORN = {} -- (when wing k starts to grow again, as its stream arrives)
 	for k, t in { 8.25, 8.85, 9.45, 10.05, 10.6, 11.1 } do
 		BORN[k] = t
 	end
 	X.BORN = BORN
 	local function grown(k: number, t: number): number
+		if worn then
+			return worn.grown(k, t)
+		end
 		if t < 4.15 then
 			return F.span(1.38 + 0.013 * (k - 1), 1.58 + 0.013 * (k - 1), t)
 		elseif t < BORN[k] - 0.02 then
@@ -80,7 +92,18 @@ function Wings.new(X: any)
 			table.insert(rows, { kind = kind, q = q, len = len, dir = dir, wide = wide, front = front + 0.0012 * i, over = over, id = #rows + 1 })
 		end
 	end
-	if X.low then
+	if worn then
+		local n = worn.rows
+		row("A", n[1], 0.04, 1)
+		row("B", n[2], 0.05, 0.94)
+		if n[3] > 1 then
+			row("C", n[3], 0.04, 0.92)
+		end
+		row("D", n[4], 0.06, 0.95)
+		for _, r in rows do
+			r.wide *= math.min(1.9, 25 / n[1]) -- (fewer, and as close as ever)
+		end
+	elseif X.low then
 		row("A", 15, 0.05, 1)
 		row("B", 10, 0.05, 0.94)
 		row("D", 7, 0.06, 0.94)
@@ -103,7 +126,9 @@ function Wings.new(X: any)
 	local function shape(slot: any, k: number, t: number, lag: number): (number, number, number)
 		local late = t - lag
 		-- (after a break in the story the past doesn't count)
-		if t >= 4.15 and late < 4.15 then
+		if worn then
+			-- (no story here)
+		elseif t >= 4.15 and late < 4.15 then
 			late = 4.15
 		elseif t >= 12.6 and late < 12.6 then
 			late = 12.6
@@ -111,7 +136,7 @@ function Wings.new(X: any)
 		local u, f, s = lift(late), fold(late), sweep(late)
 		local tier = slot.tier
 		-- idle: slow, never two wings the same
-		local idle = F.bump(8.3, 9.4, 11.2, 11.5, t) + 0.7 * F.bump(12.9, 13.1, 13.7, 13.9, t) + 0.5 * F.bump(14.7, 15, 15.6, 16, t)
+		local idle = if worn then worn.idle else F.bump(8.3, 9.4, 11.2, 11.5, t) + 0.7 * F.bump(12.9, 13.1, 13.7, 13.9, t) + 0.5 * F.bump(14.7, 15, 15.6, 16, t)
 		u += idle * 0.16 * sin(late * 3.3 + tier * 0.9 + (if slot.side > 0 then 0 else 0.4))
 		s += idle * 7 * sin(late * 3.3 + tier * 0.9 + 1.2)
 		local el = if u >= 0 then F.lerp(BASE[tier], UP[tier], u) else F.lerp(BASE[tier], DOWN[tier], -u)
@@ -212,7 +237,7 @@ function Wings.new(X: any)
 		return cf, len, wide
 	end
 	function X.tip(k: number, t: number): Vector3
-		local n = if X.low then 15 else 25
+		local n = if worn then worn.rows[1] else if X.low then 15 else 25
 		local cf, len = X.featherIn(k, n - 1, t)
 		return X.backAt(t) * (cf * V(0, len, 0))
 	end
@@ -251,7 +276,7 @@ function Wings.new(X: any)
 		end
 	end
 	function X.wings(t: number)
-		local on = (t >= 1.36 and t < 4.9) or (t >= 8.2 and t < 17.05)
+		local on = worn ~= nil or (t >= 1.36 and t < 4.9) or (t >= 8.2 and t < 17.05)
 		if not on then
 			if X.winged then
 				X.winged = false
@@ -273,7 +298,7 @@ function Wings.new(X: any)
 		local back = X.back
 		-- a wave of light from the roots to the points
 		local wave = {}
-		for _, p in PULSE do
+		for _, p in if worn then worn.pulse else PULSE do
 			if t > p and t < p + 0.55 then
 				table.insert(wave, { at = (t - p) / 0.26, hot = 1 - (t - p) / 0.55 })
 			end
@@ -281,7 +306,7 @@ function Wings.new(X: any)
 		for k, s in sets do
 			local kind, L = KIND[k], s.look
 			local g = grown(k, t)
-			local breaks = if t < 6 then X.CRASH + 0.08 * (k - 1) + 0.03 else nil
+			local breaks = if worn then nil elseif t < 6 then X.CRASH + 0.08 * (k - 1) + 0.03 else nil
 			local big = size(t) / 50
 			local slot = SLOT[kind]
 			if g <= 0 then
@@ -294,7 +319,7 @@ function Wings.new(X: any)
 			for i, r in rows do
 				local reach = clamp(r.q * 0.62 + (r.len / 0.58) * 0.38, 0, 1)
 				-- when it comes off, if it does
-				local gone = if breaks then breaks + 0.1 * (1 - reach) + 0.03 * h(i, k) elseif t > 14.3 then 14.42 + 1.02 * (1 - reach) + 0.12 * h(i, k) else nil
+				local gone = if worn then nil elseif breaks then breaks + 0.1 * (1 - reach) + 0.03 * h(i, k) elseif t > 14.3 then 14.42 + 1.02 * (1 - reach) + 0.12 * h(i, k) else nil
 				local cf, len, wide
 				local clear, tone = L.clear, clamp(0.12 + r.q * 0.35 + (if r.kind == "A" then 0.34 elseif r.kind == "B" then 0.12 else 0) + 0.14 * hs(i, k), 0, 1)
 				if gone and t >= gone then
@@ -363,6 +388,12 @@ function Wings.new(X: any)
 				for _, w in wave do
 					flash = max(flash, w.hot * math.exp(-((reach * 1.15 - w.at) / 0.2) ^ 2))
 				end
+				if worn then
+					-- (dark until its element was used; then it burns)
+					local heat = worn.heat(k, t)
+					c = F.times(c, 0.5 + 0.5 * heat)
+					flash = max(flash, 0.26 * heat)
+				end
 				if flash > 0.01 then
 					c = F.mix(c, F.mix(X.GLOW[kind], C3(1, 1, 1), 0.35), 0.85 * flash)
 				end
@@ -372,7 +403,7 @@ function Wings.new(X: any)
 						local beatOf = 0.16 * sin(t * 3.4 + i * 0.6)
 						local cc = F.mix(L.glow, C3(1, 1, 1), 0.65 * flash)
 						local front = if kind == "fire" then CF(0, 0, -0.012 * wide) else CF()
-						s.over:set(i, cf * front, V(sx, len, sz * 1.06), cc, clamp((if kind == "fire" then 0.06 else 0.2) - beatOf - flash * 0.3 + (if clear > L.clear + 0.01 then clear else 0), 0, 1))
+						s.over:set(i, cf * front, V(sx, len, sz * 1.06), cc, clamp((if kind == "fire" then 0.06 else 0.2) + (if worn then 0.5 * (1 - worn.heat(k, t)) else 0) - beatOf - flash * 0.3 + (if clear > L.clear + 0.01 then clear else 0), 0, 1))
 					else
 						s.over:off(i)
 					end
@@ -380,17 +411,20 @@ function Wings.new(X: any)
 			end
 			-- what trickles, drips, glitters and licks off it
 			local e = fall[kind]
-			local whole = t < (breaks or 14.5) and g > 0.5
+			local whole = (worn ~= nil or t < (breaks or 14.5)) and g > 0.5
 			if whole then
 				local A = armOf(k, t)
 				local mid = A.p1:Lerp(A.p3, 0.62) + way(slot.side, A.e3 - 60, A.s3) * (A.L * 0.22)
 				e.at = back * CF(mid)
 				e.def.box = V(A.L * 0.75, A.L * 0.42, 1) * (if A.shut > 0.3 then 0.4 else 1)
-				e.rate = (if kind == "fire" then 60 elseif kind == "sand" then 46 else 30) * (0.6 + 1.1 * big)
+				e.rate = (if kind == "fire" then 60 elseif kind == "sand" then 46 else 30) * (if worn then 0.12 + 0.45 * worn.heat(k, t) else 0.6 + 1.1 * big)
 			else
 				e.rate = 0
 			end
 			for n, p in PULSE do
+				if worn then
+					break
+				end
 				if X.once("spark" .. n .. k, p + 0.24) then
 					burst[k].at = CFrame.lookAt(X.tip(k, t), X.back.Position) * CFrame.Angles(pi / 2, 0, 0)
 					burst[k]:burst(26 + 14 * n)
@@ -400,13 +434,13 @@ function Wings.new(X: any)
 		-- small blossoms along the arm of the wing of leaves
 		local k = 5
 		local g = grown(k, t)
-		if g > 0.2 and ((t < 4.4) or (t > 10 and t < 15)) then
+		if g > 0.2 and (worn ~= nil or (t < 4.4) or (t > 10 and t < 15)) then
 			local A = armOf(k, t)
 			for i = 1, 16 do
 				local q = i / 16
 				local p = if q < 0.33 then A.p0:Lerp(A.p1, q / 0.33) elseif q < 0.72 then A.p1:Lerp(A.p2, (q - 0.33) / 0.39) else A.p2:Lerp(A.p3, (q - 0.72) / 0.28)
 				local cf = CF(p + V(0.03 * hs(i, 1), 0.03 * hs(i, 2) - 0.012 * (i % 3), -0.045) * A.L)
-				local fade = if t > 14.4 then E.io((t - 14.4) / 0.5) else 0
+				local fade = if worn then 0 elseif t > 14.4 then E.io((t - 14.4) / 0.5) else 0
 				local n = 1
 				if A.shut > 0.01 then
 					n = 1 - 0.75 * A.shut
