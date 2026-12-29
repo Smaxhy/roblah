@@ -45,7 +45,7 @@ local function P(v)
 end
 -- (the armor, client/FormSuit, as its real meshes: nothing here works a joint out, so it's done by hand,
 -- from the limb each hangs on; and each mesh goes to the drawer once a scene as faces with their own colour)
-local MK = h.MonsterKit
+local MK = h.monsterKit()
 local facesOf: any = {}
 local function suits(d: any)
 	local folder = h.workspace:FindFirstChild("FormSuits")

@@ -672,9 +672,11 @@ function H.new(opts: any?)
 	h.Abilities = Loader.require(shared.Hunter.Abilities)
 	h.R6Rig = Loader.require(shared.Hunter.R6Rig)
 	h.Subclasses = Loader.require(shared.Hunter.Subclasses)
-	do
+	-- (only for who asks: a module loaded here keeps this harness's own instances, and a test that builds real ones
+	-- after it would get them mixed)
+	h.monsterKit = function()
 		local ok, m = pcall(Loader.require, shared.Hunter.MonsterKit)
-		h.MonsterKit = if ok then m else nil
+		return if ok then m else nil
 	end
 
 	-- the effects' folder, the tier, and the modules started as the client starts them

@@ -95,7 +95,7 @@ return function(Pack: any, K: any)
 		ctx.move(o, to)
 	end
 	local function calm(o: any)
-		if o.hum then
+		if o.hum and o.hum.Parent then
 			o.hum.WalkSpeed = o.baseSpeed or o.hum.WalkSpeed
 		end
 	end
