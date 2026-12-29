@@ -434,7 +434,7 @@ The ultimate opens after level 1. It is one cast's sum on one foe, so how many o
 ## Monsters
 
 - **Their own numbers** (`Hunter/Monsters`) are multiplied by `SOFT_HP` and `SOFT_DMG` by rank, wherever they stand.
-- **A walked raid** adds `RAID_HP` and `RAID_DMG`. An elite has 3.5 times a fighter's Health, a mid-boss 11, a boss `BOSS.hp` (66 at E to 83 at S on Extreme, a third to a half of that below it), set so a fair fight is about as long at every rank. A boss counts as a boss of its Gate's rank whatever body it wears (`BOSS.kind`), and it can be reached from as far off as its body is thick, by every weapon.
+- **A walked raid** adds `RAID_HP` and `RAID_DMG`, and its halls `HALL` (0.76 to 1: they hold the rank's own monsters, which are stronger than the mix with the rank below they held before). An elite has 3.5 times a fighter's Health, a mid-boss 11, a boss `BOSS.hp` (66 at E to 83 at S on Extreme, a third to a half of that below it), set so a fair fight is about as long at every rank. A boss counts as a boss of its Gate's rank whatever body it wears (`BOSS.kind`), and it can be reached from as far off as its body is thick, by every weapon.
 - **Raid bosses** (`Dungeon.luau` `RAID_BOSS`; 8% of B Gates, 16% of A, 24% of S) have 2.2 times the Health and shrug off 60% of what one Hunter alone does to them. They only come for two or more players.
 - **The first Gates** (`Scaling.FIRST`): a new Hunter's first seven, E and D only, start at a third of the Health and half the blows and climb to normal. The Association's sparring construct has 40% of a boss's Health.
 - **One blow** can take at most 28% (E) to 58% (S) of a full Health bar (`ONE_BLOW`), and less on Easy, Medium and Hard. The one mark that may take more is Extreme's killing string.
