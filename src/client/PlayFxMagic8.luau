@@ -473,6 +473,19 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 			table.insert(parts, p)
 			table.insert(lines, { p, x1, z1, x2, z2 })
 		end
+		-- (a thin gilt edge of light, so that it stands out on a pale floor too)
+		for j = 1, cuts do
+			for side = -1, 1, 2 do
+				local long = (2 * L - (if side > 0 then cz else 0)) / cuts
+				word(side * w, -L + (j - 1) * long, side * w, -L + j * long, 0.2, P.hot)
+			end
+		end
+		for j = 1, 2 * cuts do
+			word(-w + (j - 1) * w / cuts, -L, -w + j * w / cuts, -L, 0.2, P.hot)
+		end
+		for j = 1, cuts do
+			word(-w + (j - 1) * (2 * w - cx) / cuts, L, -w + j * (2 * w - cx) / cuts, L, 0.2, P.hot)
+		end
 		word(-w * 0.42, -L * 0.84, -w * 0.03, -L * 0.84, 0.39, P.accent)
 		word(w * 0.03, -L * 0.84, w * 0.42, -L * 0.84, 0.39, P.accent)
 		local words = if P.low then 2 else 3
