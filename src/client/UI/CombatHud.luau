@@ -2887,6 +2887,10 @@ function CombatHud:paintDown()
 	if on and not self.downPlate.Visible and self.picks then
 		self.picks:clear() -- (what you picked up stuck out from under the plate on a phone)
 	end
+	if on then
+		self.s.hits, self.s.hitAge = 0, 99 -- (and so did your count of hits)
+		self.combo.Visible, self.comboName.Visible = false, false
+	end
 	self.downPlate.Visible = on
 	self:paintTouch()
 	if not on then

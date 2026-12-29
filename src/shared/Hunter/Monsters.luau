@@ -492,14 +492,14 @@ end
 R("measure_clerk", "measure", 6, "caster", "caster", "Clerk of the Measure", { s = 1.35, c = rgb(232, 226, 210), a = rgb(190, 146, 72), sp = { "shard", "blink" }, basic = "shard", atk = "cast", b = { build = "slender", head = "helm", outfit = "robe", cloth = rgb(232, 226, 210), weapon = "staff", hood = true } })
 R("measure_weight", "measure", 6, "brute", "brute", "Weight of the Measure", { s = 1.9, sp = { "slam", "stomp" }, atk = "slam", gait = "stomp", b = { build = "hulking", big = true, weapon = "none" } })
 R("measure_rod", "measure", 6, "archer", "ranged", "Rod of the Measure", { s = 1.7, c = rgb(238, 234, 222), a = rgb(190, 146, 72), sp = { "javelin", "leap" }, basic = "javelin", atk = "lunge", b = { build = "slender", weapon = "spear", metal = rgb(238, 234, 222) } })
-R("measure_weigher", "measure", 6, "leader", "brute", "The Weigher", { s = 2.6, sp = {}, atk = "slam", gait = "stomp", speed = 12, b = { build = "giant", big = true, weapon = "none", cape = rgb(232, 226, 210) } })
-R("measure_auditor", "measure", 6, "leader", "caster", "The Auditor", { s = 2.4, sp = {}, atk = "cast", speed = 13, b = { build = "slender", big = true, weapon = "none", head = "helm", outfit = "robe", cloth = rgb(54, 50, 60), cape = rgb(104, 36, 40) } })
+R("measure_weigher", "measure", 6, "leader", "brute", "The Weigher", { s = 2.6, reach = 28, sp = {}, atk = "slam", gait = "stomp", speed = 12, b = { build = "giant", big = true, weapon = "none", cape = rgb(232, 226, 210) } })
+R("measure_auditor", "measure", 6, "leader", "caster", "The Auditor", { s = 2.4, reach = 18, sp = {}, atk = "cast", speed = 13, b = { build = "slender", big = true, weapon = "none", head = "helm", outfit = "robe", cloth = rgb(54, 50, 60), cape = rgb(104, 36, 40) } })
 R("measure_plumb", "measure", 6, "leader", "brute", "The Plumb Line", { s = 2.5, sp = {}, atk = "slam", gait = "stomp", speed = 12, b = { build = "slender", big = true, weapon = "none", head = "helm", outfit = "robe", cloth = rgb(236, 232, 220), cape = rgb(206, 160, 82) } })
 -- (act 4, The Climb: Games/BitLeveling/MeasureClimb)
 R("measure_long", "measure", 6, "leader", "caster", "Long", { s = 2.2, sp = {}, atk = "cast", speed = 13, b = { build = "slender", big = true, weapon = "none", head = "helm", outfit = "robe", cloth = rgb(60, 66, 96), cape = rgb(232, 226, 210) } })
 R("measure_short", "measure", 6, "leader", "brute", "Short", { s = 2.2, sp = {}, atk = "slam", gait = "stomp", speed = 12, b = { build = "giant", big = true, weapon = "none", cloth = rgb(60, 66, 96), cape = rgb(206, 160, 82) } })
 R("measure_crown", "measure", 6, "leader", "caster", "The Empty Crown", { s = 2.4, sp = {}, atk = "cast", speed = 14, b = { build = "slender", big = true, weapon = "sword", head = "helm", outfit = "robe", cloth = rgb(216, 210, 196), cape = rgb(44, 40, 58) } })
-R("measure_gatewright", "measure", 6, "leader", "brute", "The Gatewright", { s = 2.6, sp = {}, atk = "slam", gait = "stomp", speed = 11, b = { build = "giant", big = true, weapon = "hammer", cloth = rgb(206, 198, 178), cape = rgb(112, 74, 48) } })
+R("measure_gatewright", "measure", 6, "leader", "brute", "The Gatewright", { s = 2.6, reach = 16, sp = {}, atk = "slam", gait = "stomp", speed = 11, b = { build = "giant", big = true, weapon = "hammer", cloth = rgb(206, 198, 178), cape = rgb(112, 74, 48) } })
 -- (act 5: Games/BitLeveling/MeasureEndGate)
 R("measure_end", "measure", 6, "leader", "caster", "The Measure", { s = 2.6, sp = {}, atk = "cast", speed = 12, b = { build = "slender", big = true, weapon = "none", head = "helm", outfit = "robe", cloth = rgb(238, 236, 230), cape = rgb(206, 160, 82) } })
 
@@ -550,7 +550,7 @@ for _, o in ROWS do
 		sum = o.sum,
 		late = o.late, -- (one more special, once it is down to half its Health)
 		-- how close it must be to land a blow (the live city's old rule: 5 + twice its size)
-		reach = 5 + s * 2,
+		reach = o.reach or 5 + s * 2, -- (o.reach: one whose arms go far out to its sides, HunterLive/Footing)
 		aggro = if o.beh == "brute" and s < 1 then 80 else AGGRO[o.beh] or (if o.fam == "slimes" then 60 else 90),
 		cd = role.cd,
 		range = o.range or (RANGE[o.beh] or 0) + (if RANGE[o.beh] then s * 2 else 0),

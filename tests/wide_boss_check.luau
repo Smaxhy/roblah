@@ -291,7 +291,7 @@ local function look(room: any, model: any, B: any, spot: any): any
 				local n = string.format("%s %dx%dx%d", hit.name, hit.h.X * 2, hit.h.Y * 2, hit.h.Z * 2)
 				into[n] = (into[n] or 0) + 1
 				-- (which: a wall of the room, or something that stands in it)
-				if math.abs(cx - c.X) > W / 2 - math.max(B.s.X, B.s.Z) / 2 or math.abs(cz - c.Z) > D / 2 - math.max(B.s.X, B.s.Z) / 2 then
+				if string.find(hit.name, "Wall") and (math.abs(cx - c.X) > W / 2 - math.max(B.s.X, B.s.Z) / 2 or math.abs(cz - c.Z) > D / 2 - math.max(B.s.X, B.s.Z) / 2) then
 					walls += 1
 				end
 			end

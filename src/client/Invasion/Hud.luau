@@ -99,9 +99,9 @@ function Hud.new(env: any): any
 		G.name = shadow(word({ Name = "Name", Position = O(left, 6), Size = U(1, -left - 120, 0, 34), TextSize = if wide then TY.big else TY.title, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3, Parent = band }))
 		G.who = shadow(word({ Name = "Title", Position = O(left, 12), Size = U(0.4, 0, 0, 24), FontFace = FN.displayMed, TextSize = TY.head, TextColor3 = lord.color, TextTruncate = Enum.TextTruncate.AtEnd, Visible = wide, ZIndex = 3, Parent = band }))
 		G.value = shadow(word({ Name = "Value", AnchorPoint = Vector2.new(1, 0), Position = U(1, -14, 0, 6), Size = O(200, 34), TextSize = if wide then TY.big else TY.title, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3, Parent = band }))
-		-- the bar: edge to edge
+		-- the bar: from where Roblox's own buttons end to the other edge (it ran on underneath them)
 		local tall = if wide then 15 else 11
-		local bar = new("Frame", { Name = "Bar", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.12, BorderSizePixel = 0, Position = O(10, 43), Size = U(1, -20, 0, tall), ZIndex = 2, Parent = band }, {
+		local bar = new("Frame", { Name = "Bar", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.12, BorderSizePixel = 0, Position = O(left, 43), Size = U(1, -left - 10, 0, tall), ZIndex = 2, Parent = band }, {
 			new("UIStroke", { Color = lord.deep:Lerp(lord.color, 0.45), Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
 			UiKit.corner(3),
 		})
@@ -470,7 +470,7 @@ function Hud.new(env: any): any
 			hp.flash = math.max(0, (hp.flash or 0) - dt * 5)
 			G.shine.BackgroundTransparency = 0.72 - 0.6 * hp.flash
 			hp.jolt = math.max(0, (hp.jolt or 0) - dt * 4)
-			G.bar.Position = O(10 + (if hp.jolt > 0 then math.random(-6, 6) * hp.jolt else 0), 43 + (if hp.jolt > 0 then math.random(-3, 3) * hp.jolt else 0))
+			G.bar.Position = O(G.left + (if hp.jolt > 0 then math.random(-6, 6) * hp.jolt else 0), 43 + (if hp.jolt > 0 then math.random(-3, 3) * hp.jolt else 0))
 		else
 			G.fillNow = (G.fillNow or 0) + ((G.target or 0) - (G.fillNow or 0)) * math.min(1, dt * 8)
 			G.fill.Size = UDim2.fromScale(G.fillNow, 1)

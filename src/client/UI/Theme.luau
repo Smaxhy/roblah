@@ -266,7 +266,7 @@ end
 -- Hunter classes (canon's six): a color and a short line each, for badges and cards
 Theme.classes = {
 	fighter = { name = "Fighter", color = Color3.fromRGB(240, 142, 76), line = "The front line: cleaves, charges, slams.", stats = "Strength, Vitality" },
-	mage = { name = "Mage", color = Color3.fromRGB(120, 170, 255), line = "Mana shaped into magic, from across the street.", stats = "Intelligence, Mana" },
+	mage = { name = "Mage", color = Color3.fromRGB(120, 170, 255), line = "Magic, from across the street.", stats = "Intelligence, Mana" },
 	assassin = { name = "Assassin", color = Color3.fromRGB(182, 112, 236), line = "Speed, venom, one perfect cut.", stats = "Agility, Luck" },
 	tanker = { name = "Tanker", color = Color3.fromRGB(222, 180, 92), line = "The wall the raid stands behind.", stats = "Vitality, Mana" },
 	ranger = { name = "Ranger", color = Color3.fromRGB(134, 206, 104), line = "Long range, traps, the shot nobody sees.", stats = "Agility, Intelligence, Luck" },
