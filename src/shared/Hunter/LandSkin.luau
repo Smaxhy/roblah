@@ -717,8 +717,14 @@ function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (
 			end
 		elseif g.kind == "f" then
 			-- (a cushion of buds; near by, open flowers on it: five petals and a pale heart each)
-			lump(b, cf, h * 0.96, g.color:Lerp(BLACK, 0.16), seed, 0.5, 0.72)
-			for q = 1, if fine then 6 else 0 do
+			-- (a single small head: a cup of petals and no more)
+			local small = g.size.X < 2.4
+			if small then
+				turned(b, cf, 6, { { -h.Y, h.X * 0.5 }, { h.Y * 0.2, h.X * 1.05 }, { h.Y * 0.8, h.X * 0.5 } }, g.color:Lerp(BLACK, 0.1), seed, 0.1, 0)
+			else
+				lump(b, cf, h * 0.96, g.color:Lerp(BLACK, 0.16), seed, 0.5, 0.72)
+			end
+			for q = 1, if not fine then 0 elseif small then 1 else 6 do
 				local a = q * 2.4 + seed
 				local out_ = if q == 1 then 0 else 0.34 + 0.3 * hash(q, seed, 3)
 				local n = V(math.cos(a) * out_, 1, math.sin(a) * out_).Unit

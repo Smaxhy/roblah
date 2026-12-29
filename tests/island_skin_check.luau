@@ -200,7 +200,7 @@ do
 	end
 end
 do
-	local near, far, most = 0, 0, 0
+	local near, far, most, mesh, meshOf = 0, 0, 0, 0, ""
 	local over, out3, n = 0, 0, 0
 	local cell = L.cell
 	for _, t in tiles do
@@ -209,6 +209,10 @@ do
 			for mat, b in Lib.tile(L, t[1], t[2], fine) do
 				assert((roblox.Enum.Material :: any)[mat], "no such material: " .. mat)
 				sum += #b.tri / 3
+				-- (Roblox's limit is on one mesh, and every material of a tile is a mesh of its own)
+				if #b.tri / 3 > mesh then
+					mesh, meshOf = #b.tri / 3, string.format("%s of %d %d", mat, t[1], t[2])
+				end
 				for _, v in b.tri do
 					assert(b.pos[v], "a corner that isn't there")
 				end
@@ -235,7 +239,7 @@ do
 	end
 	print(string.format("  %d tiles: %d triangles in full (%d the fullest), %d in the light version", #tiles, near, most, far))
 	check(n > 100 and over < 0.35, string.format("nobody's feet sink in: the flat lies %.2f studs over the block at most", over))
-	check(most < 16000, "no tile near the most one mesh may have (20,000)")
+	check(mesh < 16000, string.format("no mesh near the most one may have (20,000): the fullest has %d (%s)", mesh, meshOf))
 	check(far < 120000, "the whole island from afar is light")
 end
 
