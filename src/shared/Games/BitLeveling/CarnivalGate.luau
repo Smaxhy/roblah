@@ -6,15 +6,15 @@
 
 	══ THE LINK WITH THE CARNIVAL DUNGEON TYPE ══ this block, and nothing else:
 	when DungeonTypes knows a type with this id, both Gates are walked there, with its own boss at the end, and
-	(once its monsters are named in KINDS) its own monsters in the halls. Until then they borrow the Toy Box
-	and the Mirror Halls, and the puppets that live there. ]]
+	its own monsters in the halls. Without the type they borrow the Toy Box and the Mirror Halls. ]]
 
 local Types = require(script.Parent:WaitForChild("DungeonTypes")) :: any
 local TYPE = "carnival"
 local KINDS = {
-	-- (hall = the kinds that stand in it; boss = the kind that stands for the boss: Monsters.DEFS ids)
-	maze = { hall = { "stringed_soldier", "jester_doll" }, boss = "string_witch", theme = "mirror" },
-	last = { hall = { "ballet_doll", "doll_archer", "jester_doll" }, boss = "puppet_keeper", theme = "toybox" },
+	-- (hall = the kinds that stand in it; boss = the kind that stands for the boss: Monsters.DEFS ids; scale = how big it
+	-- stands, times its own size)
+	maze = { hall = { "stubbit", "ratchet", "vesperlace" }, boss = "snips", scale = 1.7, theme = "mirror" },
+	last = { hall = { "stubbit", "wickskate", "drub" }, boss = "last_guest", scale = 1, theme = "toybox" },
 }
 -- ══ end of the link ══
 
@@ -37,7 +37,7 @@ local function gate(at: string, title: string, boss: { any }, hall: string, last
 	local k = KINDS[at]
 	return {
 		theme = if own then TYPE else k.theme, title = title, bossName = boss[1], bossTitle = boss[2],
-		bossKind = if own and own.boss and at == "last" then own.boss.kind else k.boss, bossScale = boss[3],
+		bossKind = if own and own.boss and at == "last" then own.boss.kind else k.boss, bossScale = k.scale or boss[3],
 		rooms = { { name = hall, kinds = k.hall, count = 7 }, { name = last } },
 		beats = {
 			enter = say(b.enter), room = { [1] = say(b.room) }, cleared = { [1] = say(b.cleared) }, boss = say(b.boss),
