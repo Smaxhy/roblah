@@ -30,7 +30,13 @@ sim.choose = function(self: any, life: any, index: any, approach: any)
 		end
 		local y = now.years[life.age] or { cards = {} }
 		now.years[life.age] = y
-		table.insert(y.cards, { id = life.pending, open = open, chars = utf8.len(tostring(v.pending and v.pending.text or "")) or 0, src = e and e.source })
+		-- (a moment you play asks several things inside one card: that's one card, not the same one again)
+		local last = y.cards[#y.cards]
+		if last and last.id == life.pending then
+			last.open = math.max(last.open, open)
+		else
+			table.insert(y.cards, { id = life.pending, open = open, chars = utf8.len(tostring(v.pending and v.pending.text or "")) or 0, src = e and e.source })
+		end
 	end
 	return choose(self, life, index, approach)
 end

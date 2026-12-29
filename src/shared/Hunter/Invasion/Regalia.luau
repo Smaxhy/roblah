@@ -154,7 +154,7 @@ local ARMS = {
 		{ "fighter", "long_rain", "Long Rain", "spear", { len = 6.4 }, { "Through the Drop", "mark" }, "One line of rain that forgot to stop being glass." },
 		{ "mage", "face_in_the_glass", "The Face in the Glass", "prism", {}, { "Looking Back", "crit" }, "Hold it to the light. Somebody holds it back." },
 		{ "assassin", "two_drops", "Two Drops", "daggers", { len = 1.4 }, { "The Second Drop", "echo", { chance = 0.3 } }, "They fell side by side and landed in your hands." },
-		{ "ranger", "first_drop", "First Drop", "longbow", { len = 5.3 }, { "Clear Sky", "precision" }, "The first one is always the one you hear." },
+		{ "ranger", "first_drop", "First Drop", "longbow", { len = 5.3 }, { "Long Fall", "precision" }, "The first one is always the one you hear." },
 		{ "tanker", "window_and_rain", "The Window and the Rain", "shieldspear", {}, { "Behind the Glass", "ward" }, "One keeps the weather out. The other one is the weather." },
 		{ "healer", "dry_under_glass", "Dry Under Glass", "parasol", {}, { "Out of the Rain", "ward" }, "There is room under it for one more. There always is." },
 	},
@@ -167,7 +167,7 @@ local ARMS = {
 		{ "healer", "one_white_flower", "The One White Flower", "lotus", {}, { "Late Bloom", "lifesteal" }, "It grew in the red field. Marrowen always walked around it." },
 	},
 	saverne = {
-		{ "fighter", "low_water", "Low Water", "trident", { len = 6 }, { "Undertow", "finisher" }, "It was at the bottom so long that the bottom misses it." },
+		{ "fighter", "low_water", "Low Water", "trident", { len = 6 }, { "Dead Calm", "finisher" }, "It was at the bottom so long that the bottom misses it." },
 		{ "mage", "sea_above", "The Sea Above", "staff", { len = 5.6 }, { "Rising Water", "mana" }, "Lift it and look up. Now you know what the fish see." },
 		{ "assassin", "anchor_hooks", "Anchor Hooks", "hookswords", {}, { "Snagged", "haste" }, "Two small anchors, filed very sharp by somebody with time." },
 		{ "ranger", "harbor_harpoon", "The Harbor Harpoon", "arbalest", {}, { "On the Line", "precision" }, "For things that are too big to pull in, and too close to leave." },

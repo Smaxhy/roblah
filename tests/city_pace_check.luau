@@ -133,18 +133,25 @@ Rig.run("city_pace_check", { hunters = { { "Mina", 501, RANK, "fighter" } }, max
 		check(small >= 1 and inGates >= 4, "the city goes on for whoever stays: its Gates and its small events", small .. " / " .. inGates)
 	end
 	check(both <= 1, "one big thing at a time", both)
-	local quiet, fits = math.huge, true
+	-- (the Monarch comes by the clock, at half past: before it no street event STARTS for a while, Invasion/Config
+	-- streetHush, so the last one is over; the whole quiet stretch is for what the city starts by itself)
+	local quiet, fits, before = math.huge, true, math.huge
 	local prev = nil
 	for _, e in started do
 		if e.big then
 			if prev then
-				quiet = math.min(quiet, e.at - prev.till)
+				if e.kind == "monarch" then
+					before = math.min(before, e.at - prev.till)
+				else
+					quiet = math.min(quiet, e.at - prev.till)
+				end
 			end
 			prev = e
 			fits = fits and e.rank <= RANK + 1 and e.rank >= RANK - 2
 		end
 	end
 	check(quiet >= E.cfg.quiet - 15, string.format("and at least %d minutes of quiet after each", math.floor(E.cfg.quiet / 60)), quiet)
+	check(before >= 30, "nothing else is still going on when a Monarch comes", before)
 	check(#started <= math.ceil(5 * hours), "a handful of events an hour", #started)
 	check(fits, "each fits the Hunters who are there")
 	local close = math.huge

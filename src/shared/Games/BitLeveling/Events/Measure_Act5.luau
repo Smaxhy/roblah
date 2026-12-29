@@ -61,7 +61,7 @@ return {
 				label = "Break it",
 				hint = "No more orbs. Your next lives are read by people, and people are a little kinder.",
 				result = {
-					setFlags = { "te_break" }, strength = { 5, 9 }, mark = { k = "wall", at = "plaza", text = "NOBODY'S NUMBER. {first} BROKE IT." },
+					setFlags = { "te_break" }, strength = { 5, 9 },
 					log = "You picked up the chair and you hit the wall with it. It took all night. People came up and helped. In the morning every orb in the country was a glass ball with nothing in it, and a boy somewhere asked if he could have one to play with.",
 				},
 			},
@@ -69,7 +69,7 @@ return {
 				label = "Sit down in its place",
 				hint = "You keep count from now on. Your next lives begin with a star to chart.",
 				result = {
-					setFlags = { "te_sit" }, intelligence = { 5, 9 }, mark = { k = "wall", at = "plaza", text = "SOMEBODY KEEPS COUNT. IT'S {first}. IT'S ALL RIGHT NOW." },
+					setFlags = { "te_sit" }, intelligence = { 5, 9 },
 					log = "It was a perfectly ordinary chair. You sat down, and you could see them, every one, all the way down the stair and out across the city, each with a number. You had a good look. Then you turned all the numbers over so they faced the other way.",
 				},
 			},
@@ -77,7 +77,7 @@ return {
 				label = "Let everybody go",
 				hint = "Every drawer, open. The four worlds come back, and their Monarchs stop being your enemies.",
 				result = {
-					setFlags = { "te_free" }, charisma = { 5, 9 }, mark = { k = "wall", at = "plaza", text = "THE DOOR IS OPEN. {first} LEFT IT THAT WAY." },
+					setFlags = { "te_free" }, charisma = { 5, 9 },
 					log = "You started with the bottom row. Bells came out of the first one. Rain out of the next. Then wheat, and then the sea, and you had to hold on to the arch. Four people with crowns walked past you down the stair. The last one stopped, and gave you back a bent brass weight you'd dropped.",
 				},
 			},
@@ -108,7 +108,7 @@ return {
 	{
 		id = "te_after_free",
 		title = "Post From Four Worlds",
-		text = "There are four parcels on your doorstep, and none of them have a stamp. One rings when you pick it up. One is wet, and stays wet. One smells of bread. The last has sand in it, and something that turns out to be alive. There's no letter. There's a mark on each, pressed in with a crown.",
+		text = "There are four parcels on your doorstep, and none of them have a stamp. One rings when you pick it up. One is wet, and stays wet. One smells of bread. The last has sand in it, and something that turns out to be alive. There's no letter. There's one line, on the bread's paper: 'Once a day, when it's a big one. We take turns.'",
 		art = "home", weight = 0, once = true, special = "story",
 		choices = {
 			{ label = "Hang the bell by your door", hint = "You'll know when one of them is about.", result = { charisma = { 2, 4 }, sanity = 6, log = "It rings by itself now and then, when there's no wind. You put the kettle on. Sooner or later somebody very tall is standing in your kitchen, trying not to touch the lamp." } },

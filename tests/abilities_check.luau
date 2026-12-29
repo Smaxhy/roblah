@@ -3229,9 +3229,9 @@ do
 			fakeNow += 3
 			serverLog.onServer(rival, "block", { on = true })
 			fakeNow += 1
-			-- (any one blow can be a critical: the smallest of three says what a guard lets through)
+			-- (one blow in three is a critical: the smallest of eight says what a guard lets through)
 			local guarded = math.huge
-			for _ = 1, 3 do
+			for _ = 1, 8 do
 				before = hb.Health
 				serverLog.strike(serverPlayer, "attack")
 				guarded = math.min(guarded, before - hb.Health)

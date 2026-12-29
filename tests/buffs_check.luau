@@ -1023,14 +1023,15 @@ if okInstall and serverLog.onServer and S.HunterLive and S.HunterLive.buffs then
 	end
 	local traits0 = life.traits
 	life.traits = allSkills
-	local function find(class: string, pred: (any) -> boolean, notSlot: string?): any
+	-- (family: the weapon in their hand, when they hold one: an art's moves need its own weapon)
+	local function find(class: string, pred: (any) -> boolean, notSlot: string?, family: string?): any
 		for _, ab in Abilities.forClass(class) do
 			if ab.family == nil and ab.slot ~= notSlot and pred(ab) then
 				local set = {}
 				for _, id in allSkills do
 					set[id] = true
 				end
-				if Abilities.usable(ab, class, set, 6) then
+				if Abilities.usable(ab, class, set, 6, family) then
 					return ab
 				end
 			end
@@ -1124,12 +1125,33 @@ if okInstall and serverLog.onServer and S.HunterLive and S.HunterLive.buffs then
 			Npcs.removeMonster(o)
 		end
 		local m = spawnAt(0, -7)
-		local launcher = find("fighter", function(ab)
-			return ab.launch == true and ab.mult > 0 and ab.kind == "aoe"
-		end)
-		local aerial = launcher and find("fighter", function(ab)
-			return ab.aerial == true and ab.mult > 0 and ab.kind ~= "buff"
-		end, launcher.slot)
+		-- (moves belong to weapons: the first weapon a Fighter can both throw up and finish with)
+		local launcher, aerial = nil, nil
+		local ids = {}
+		for id, w in Weapons.byId do
+			if not w.unique and not w.buff and Weapons.buffFor("w_" .. id .. "_2") == nil then
+				table.insert(ids, id)
+			end
+		end
+		table.sort(ids)
+		local tried = {}
+		for _, id in ids do
+			local family = Weapons.byId[id].family
+			if not tried[family] then
+				tried[family] = true
+				local a = find("fighter", function(ab)
+					return ab.launch == true and ab.mult > 0 and ab.kind == "aoe"
+				end, nil, family)
+				local b = a and find("fighter", function(ab)
+					return ab.aerial == true and ab.mult > 0 and ab.kind ~= "buff"
+				end, a.slot, family)
+				if a and b then
+					launcher, aerial = a, b
+					walk("w_" .. id .. "_2")
+					break
+				end
+			end
+		end
 		if launcher and aerial then
 			cast(launcher, true) -- (up it goes, and after it at once)
 			local up = (m.airUntil or 0) > fakeNow

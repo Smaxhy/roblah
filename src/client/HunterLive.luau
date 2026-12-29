@@ -2746,6 +2746,12 @@ function HunterLive.start(opts: any?)
 			HunterLive.measure.kings.blow(d)
 		end
 	end
+	-- (one of the four has come because somebody called it)
+	function COMBAT_FX.kingCall(d: any)
+		if HunterLive.measure.kings then
+			HunterLive.measure.kings.call(d)
+		end
+	end
 	-- (what the Auditor has written down of yours: client/LedgerLook)
 	function COMBAT_FX.auditPage(d: any)
 		if HunterLive.measure.ledger then

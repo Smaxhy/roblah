@@ -90,6 +90,7 @@ Loader.globals = {
 		CreatorType = "Group", CreatorId = 0,
 	},
 	Enum = { CreatorType = { User = "User", Group = "Group" } },
+	os = Loader.globals.os, -- (the clock from above goes for the server too)
 }
 local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local okA, Admin = pcall(Loader.require, server.Admin)

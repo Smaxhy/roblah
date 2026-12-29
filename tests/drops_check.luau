@@ -93,7 +93,7 @@ local live = fs.readFile("src/server/HunterLive/init.luau")
 local dungeon = fs.readFile("src/server/HunterLive/Dungeon.luau")
 check(string.find(live, "math.random() < Drops.cache(whole, from)", 1, true) ~= nil, "the cache beside a crystal")
 check(string.find(live, "Drops.grade(rank, math.random(), from)", 1, true) ~= nil, "a crystal's grade")
-check(string.find(dungeon, 'if m.boss then "boss" elseif m.mid then "mid" elseif m.elite then "elite" else nil', 1, true) ~= nil, "the dungeon says who it fell from")
+check(string.find(dungeon, 'if m.boss then "boss" elseif m.mid then "mid" elseif m.elite or led then "elite" else nil', 1, true) ~= nil, "the dungeon says who it fell from")
 check(string.find(dungeon, "Drops.chest(lootRank, big, life.stats.luck)", 1, true) ~= nil, "chests and hoards")
 
 if failures > 0 then

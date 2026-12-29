@@ -977,6 +977,13 @@ section("kings", function()
 			end)
 		end
 	end
+	for _, king in { "corrow", "isaura", "marrowen", "saverne" } do
+		for _, how in { "come", "mark", "blow", "go" } do
+			pulse("called, " .. king .. ": " .. how, 1.6, function()
+				L.call({ how = how, king = king, at = { 0, 0, 0 }, dir = { 0, 0, 1 }, radius = if how == "mark" or how == "blow" then 26 else 7, time = 1.4 })
+			end)
+		end
+	end
 	local KS = h.optional("KingScenes")
 	check(KS ~= nil and KS.shard ~= nil, "client/KingScenes loads", h.unloaded and h.unloaded["KingScenes"])
 	if KS then
