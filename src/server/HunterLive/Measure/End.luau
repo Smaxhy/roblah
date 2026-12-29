@@ -18,6 +18,10 @@
 		te_few     a move it took comes back after 4 blows, not 6
 		te_alone   the numbers it calls are smaller: fewer blows, fewer steps
 	In between, its own blows: tally, rule, square, cross, and in stage 4 nought.
+	WHAT THE CLIENT READS (client/EndLook), all on its model, tagged "MeasureEnd": EndGate (whose Gate), EndStage,
+	EndShout 0-100 and EndReady (the shout, stage 4), and a tipping: EndTip which way, EndTipAt the room's middle,
+	EndTipFrom and EndTipUntil on the server's clock, EndTipSpeed, EndTipHalf. The sliding itself is each player's own
+	client's (Games/BitLeveling/EndSlide says how far in a frame); here is only looked where everybody is.
 
 	Nothing here looks at how strong a Hunter is. Its Health, its blows and `lead` are fixed (Games/BitLeveling).
 	When it is down:  End.over(inst)   once. Whoever writes the endings sets End.after = function(inst) ... end.
@@ -32,7 +36,7 @@ End.TUNE = {
 	-- (how long there is to answer; `mark`: the warning before a wrong answer is struck)
 	read = { first = 5, every = 15, blows = 7, ring = 6, far = 5, mark = 1.1, open = 3.6, ringR = 9 },
 	take = { first = 2.5, every = 13, back = 6 },
-	tip = { first = 3, every = 14, mark = 1.8, lasts = 5, speed = 9, edge = 16, strike = 1.2 },
+	tip = { first = 3, every = 14, mark = 1.8, lasts = 5, speed = 9, edge = 16, wall = 6, strike = 1.2 },
 	shout = { need = 100, second = 1.1, blow = 2.2, once = 0.25, most = 90 },
 	help = { all = 2, few = 4, blows = 1, far = 8 },
 	see = { 2, 2, 2 }, hold = 60,
@@ -67,6 +71,15 @@ function End.install(X: any, Kit: any): any
 			g.m.model:SetAttribute(key, value)
 		end)
 	end
+	-- the floor is level again
+	local wipe: (list: { any }?) -> ()
+	local function level(g: any)
+		if g.slide then
+			wipe(g.slide.marks)
+			g.slide = nil
+		end
+		set(g, "EndTip", nil)
+	end
 	-- a mark that lies on the floor for a while
 	local function ring(inst: any, g: any, at: Vector3, r: number, color: Color3): { any }
 		local out = {}
@@ -78,7 +91,7 @@ function End.install(X: any, Kit: any): any
 		end
 		return out
 	end
-	local function wipe(list: { any }?)
+	wipe = function(list: { any }?)
 		for _, p in list or {} do
 			pcall(function()
 				p:Destroy()
@@ -167,6 +180,10 @@ function End.install(X: any, Kit: any): any
 	function W.boss(inst: any, room: any, boss: any)
 		local g = K.stand(room, boss, "end")
 		boss.finish = g
+		set(g, "EndGate", inst.id)
+		pcall(function()
+			g.m.model:AddTag("MeasureEnd") -- (client/EndLook)
+		end)
 		g.taken, g.takeN, g.given = {}, {}, 0
 		g.seen, g.since, g.shout = {}, {}, 0
 		g.right, g.wrong, g.takes, g.tips, g.calls = 0, 0, 0, 0, 0
@@ -393,7 +410,6 @@ function End.install(X: any, Kit: any): any
 		local across = V3(dir.Z, 0, dir.X)
 		K.show(g.m, "tip", P.mark, "slam")
 		X.say(inst, "The floor is tipping! Get up to the high side, away from the red line!", "danger")
-		set(g, "EndTip", dir)
 		local marks = {}
 		-- (the low wall, and the line across the middle: below it you slide)
 		for i = 0, 11 do
@@ -402,6 +418,13 @@ function End.install(X: any, Kit: any): any
 			table.insert(marks, K.part(inst, g, "EndMid", V3(1.6, 0.14, 0.4), CFrame.lookAt(c + across * along + V3(0, 0.16, 0), c + across * along + V3(0, 0.16, 0) + dir), CHALK))
 		end
 		g.slide = { dir = dir, from = now + P.mark, untilT = now + P.mark + P.lasts, marks = marks, half = half }
+		-- (everybody's own client does the sliding, from now on the clock all of them share; which way comes last: with it,
+		-- all the rest is there)
+		local clock = workspace:GetServerTimeNow()
+		for key, value in { EndTipAt = c, EndTipFrom = clock + P.mark, EndTipUntil = clock + P.mark + P.lasts, EndTipSpeed = P.speed, EndTipHalf = half - P.wall } do
+			set(g, key, value)
+		end
+		set(g, "EndTip", dir)
 		for _, after in { P.mark + 1.0, P.mark + P.lasts - P.strike - 0.2 } do
 			K.later(inst, g, after, function()
 				K.tele(inst, "line", c + dir * (half - P.edge / 2) - across * (long / 2), K.blow("low", { dir = across, length = long, width = P.edge, most = T.most.low }), P.strike, g.m)
@@ -409,28 +432,24 @@ function End.install(X: any, Kit: any): any
 		end
 		return P.mark + P.lasts + 0.4
 	end
-	local function slide(room: any, g: any, here: { any }, now: number, dt: number)
+	-- (the client moves its own Hunter; whoever is past a wall all the same, or under the floor, is put back on the high side)
+	local function slide(room: any, g: any, here: { any }, now: number)
 		local S = g.slide
 		if not S then
 			return
 		end
 		if now >= S.untilT then
-			wipe(S.marks)
-			g.slide = nil
-			set(g, "EndTip", nil)
+			level(g)
 			return
 		end
-		if now < S.from then
-			return
-		end
-		local c = middle(room)
-		for _, p in here do
-			local low = (V3(p.at.X, c.Y, p.at.Z) - c):Dot(S.dir)
-			if low > 0 and low < S.half - 6 and not p.dashing then
-				g.slid = (g.slid or 0) + 1
+		local c, size = middle(room), room.layout.size
+		for i, p in here do
+			local d = p.at - c
+			if math.abs(d.X) > size.X / 2 + 1 or math.abs(d.Z) > size.Y / 2 + 1 or d.Y < -4 then
+				g.fetched = (g.fetched or 0) + 1
 				pcall(function()
 					local ch = p.player.Character
-					ch:PivotTo(ch:GetPivot() + S.dir * math.min(T.tip.speed * dt, S.half - 6 - low))
+					ch:PivotTo(CFrame.new(c - S.dir * 16 + V3(S.dir.Z, 0, S.dir.X) * (i * 4) + V3(0, 4, 0)) * ch:GetPivot().Rotation)
 				end)
 			end
 		end
@@ -446,6 +465,9 @@ function End.install(X: any, Kit: any): any
 		g.stepAt = now
 		if room.holdUntil or (g.m.inertUntil or 0) > now then
 			g.nextAt = math.max(g.nextAt or 0, now + 1)
+			if g.slide then
+				level(g) -- (nobody slides while a scene is shown)
+			end
 			if g.call then
 				-- (a scene in the middle of a call: it is asked again, not held against you)
 				wipe(g.call.marks)
@@ -470,7 +492,7 @@ function End.install(X: any, Kit: any): any
 			end
 		end
 		K.once(inst, g, "start", "It calls numbers. Do what the number says and it stands open.", nil)
-		slide(room, g, here, now, dt)
+		slide(room, g, here, now)
 		local near = here[1]
 		for _, p in here do
 			near = if flat(p.at, g.at) < flat(near.at, g.at) then p else near
@@ -569,7 +591,13 @@ function End.install(X: any, Kit: any): any
 			for player in table.clone(g.taken) do
 				give(g, player, true)
 			end
-			g.call, g.slide = nil, nil
+			g.call = nil
+			level(g)
+			if X.hpOf(g.m) > 0 then
+				for _, key in { "EndStage", "EndShout", "EndReady", "EndCall" } do
+					set(g, key, nil)
+				end
+			end
 			K.sweep(g)
 			if X.hpOf(g.m) <= 0 then
 				End.over(inst)
