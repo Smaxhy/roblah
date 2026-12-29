@@ -82,7 +82,7 @@ A.LIST = {
 		T("Great Refinery", 20000, 250, 0, { crystals = { { 3, 10 }, { 4, 6 }, { 5, 2 } }, refineRatio = 1 }, "10 C, 6 B and 2 A mana crystals a year. Refining takes 3, not 4."),
 		T("Royal Refinery", 80000, 900, 0, { crystals = { { 4, 12 }, { 5, 6 }, { 6, 2 } }, refineRatio = 1 }, "12 B, 6 A and 2 S mana crystals a year. Refining takes 3, not 4."),
 	}),
-	asset("guild_tower", "building", "Guild Tower", "A tower with your guild's crest on it. It only works while you are in a guild.", {
+	asset("guild_tower", "building", "Guild Tower", "Your guild's own house, with its crest on it. It only works while you are in a guild.", {
 		T("Guild Hall", 5000, 120, 300, { guildCap = 10, war = 0.05, gateRights = 1 }, "Room for 10 more members. +5% in guild wars. Gate rights: about 300 million won a year."),
 		T("Guild Tower", 25000, 500, 1600, { guildCap = 25, war = 0.10, gateRights = 2 }, "Room for 25 more. +10% in guild wars. Gate rights: about 1.6 billion won a year."),
 		T("Guild Spire", 120000, 2000, 8500, { guildCap = 60, war = 0.20, gateRights = 3 }, "Room for 60 more. +20% in guild wars. Gate rights: about 8.5 billion won a year."),

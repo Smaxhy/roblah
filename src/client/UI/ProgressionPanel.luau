@@ -305,7 +305,7 @@ function ProgressionPanel.showHint(parent: Instance, z: number, input: string, n
 	Kit.label(box, { Name = "HintHead", Text = "HOW TO LEVEL UP", FontFace = F.display, TextSize = 17, TextColor3 = C.mana, Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 1, ZIndex = z + 1 })
 	local lines = {
 		"1. Beat monsters and collect crystals for XP. Level up to earn skill points.",
-   "2. "..tapWord.." a gold ring to see its bonus. Choose Learn to spend your points.",
+   "2. "..tapWord.." a blue ring to see its bonus. Choose Learn to spend your points.",
    "3. Move slots open at levels 3, 5, 8 and 12. Some moves also need a rank or skill.",
 	}
 	for i, t in lines do
@@ -676,7 +676,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		local strip = make("Frame", { Name = "LegendStrip", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 24), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = BLACK, BackgroundTransparency = 0.3, BorderSizePixel = 0, ZIndex = Z + 10 }, vp)
 		Kit.padding(strip, 5, 10, 5, 10)
 		local legend = Kit.label(strip, { Name = "Legend", RichText = true, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextWrapped = true, ZIndex = Z + 11 })
-		legend.Text = string.format("<font color=\"#%s\">bright</font>: learned  ·  <font color=\"#%s\">gold ring</font>: can learn now  ·  <font color=\"#%s\">gold line</font>: the way to your next keystone  ·  %s%s", Kit.hex(GATE_COLOR), Kit.hex(C.mana), Kit.hex(C.mana), if narrow then "" else "diamond: keystone  ·  ", if input == "pad" then "A: read, again to learn  ·  RS: pan  ·  LB/RB: trees" elseif input == "touch" or narrow then "tap a star, then LEARN" else "click a star, then LEARN")
+		legend.Text = string.format("<font color=\"#%s\">bright</font>: learned  ·  <font color=\"#%s\">blue ring</font>: can learn now  ·  <font color=\"#%s\">blue line</font>: the way to your next keystone  ·  %s%s", Kit.hex(GATE_COLOR), Kit.hex(C.mana), Kit.hex(C.mana), if narrow then "" else "diamond: keystone  ·  ", if input == "pad" then "A: read, again to learn  ·  RS: pan  ·  LB/RB: trees" elseif input == "touch" or narrow then "tap a star, then LEARN" else "click a star, then LEARN")
 		sky.view = { cx = cw / 2, cy = chh / 2, z = if narrow then 0.55 else 0.8 }
 		sky.size = Vector2.new(cw, chh)
 	end
@@ -1315,7 +1315,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		local path = sky.path
 		if path and #path.path > 0 and P.nodes[path.goal] then
 			local goal = P.nodes[path.goal]
-			card.pathLine.Text = string.format("Gold line: the way to <font color=\"#%s\">%s</font> (keystone). %d star%s, %d point%s.", Kit.hex(C.mana), esc(goal.name), #path.path, if #path.path == 1 then "" else "s", path.cost, if path.cost == 1 then "" else "s")
+			card.pathLine.Text = string.format("Blue line: the way to <font color=\"#%s\">%s</font> (keystone). %d star%s, %d point%s.", Kit.hex(C.mana), esc(goal.name), #path.path, if #path.path == 1 then "" else "s", path.cost, if path.cost == 1 then "" else "s")
 			card.pathLine.Visible = true
 		else
 			card.pathLine.Text = ""

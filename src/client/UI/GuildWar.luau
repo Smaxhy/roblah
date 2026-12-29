@@ -222,7 +222,7 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 			Kit.meter({ parent = list, order = nextOrder(), label = w.a.name, value = w.a.score, max = target, color = if (w.side or "a") == "a" then blue else red })
 			Kit.meter({ parent = list, order = nextOrder(), label = w.b.name, value = w.b.score, max = target, color = if (w.side or "a") == "a" then red else blue })
 			for _, p in w.points or {} do
-				Kit.row({ parent = list, order = nextOrder(), title = p.name, value = if p.owner == "a" then w.a.name elseif p.owner == "b" then w.b.name else "Nobody" })
+				Kit.row({ parent = list, order = nextOrder(), title = p.name, value = (string.gsub(if p.owner == "a" then w.a.name elseif p.owner == "b" then w.b.name else "Nobody", "^%l", string.upper)) })
 			end
 			row(string.format("First to %d wins, or the most when time runs out.%s", target, if w.master == "out" then " Their guild master is fighting." else ""))
 			row("Go to the battle", function()

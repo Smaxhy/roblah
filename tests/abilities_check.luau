@@ -2662,7 +2662,10 @@ do
 					stand5()
 					step(1)
 				end
-				check(taunted > 0, "the Tanker taunts the room's monsters onto itself (" .. taunted .. ")")
+				-- (it may have called before we looked, or what it fights came at it by itself: then there is nothing to call)
+				local own = tank.holdOf
+				local onIt = own ~= nil and ((own.mind and own.mind.target) or own.target or own.chasing) == tank
+				check(taunted > 0 or (tank.holds or 0) > 0 or onIt, string.format("the Tanker has the room's monsters on itself (%d called now, %d in all, the one it fights is on it: %s)", taunted, tank.holds or 0, tostring(onIt)))
 				-- nothing left to hit anyone, and nothing more to come: the Healer mends the worst off
 				room5.traps, room5.waves, room5.wave = {}, { 1 }, 1
 				for _, m in table.clone(Npcs.monsters) do

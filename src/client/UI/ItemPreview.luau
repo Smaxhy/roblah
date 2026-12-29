@@ -480,6 +480,30 @@ local function aim(h: any, parts: { BasePart }, fit: number)
 	h.dist = r / math.sin(math.rad(h.camera.FieldOfView / 2)) * fit
 end
 
+-- a low, long thing (a belt, a strap) in a frame wider than it is high: the camera comes closer, since
+-- there is room to the sides. Only for what turns round the world's up; never farther than it stood
+local function comeClose(h: any, parts: { BasePart })
+	local size = Kit.measure(h.viewport, "AbsoluteSize", Vector2.new(60, 60))
+	if size.Y < 2 or size.X / size.Y < 1.25 then
+		return
+	end
+	local wide, high = 0.01, 0.01
+	for _, p in parts do
+		local cf, s = p.CFrame, p.Size / 2
+		for _, x in { -s.X, s.X } do
+			for _, y in { -s.Y, s.Y } do
+				for _, z in { -s.Z, s.Z } do
+					local d = (cf * CFrame.new(x, y, z)).Position - h.center
+					wide = math.max(wide, math.sqrt(d.X * d.X + d.Z * d.Z))
+					high = math.max(high, math.abs(d.Y))
+				end
+			end
+		end
+	end
+	local tan = math.tan(math.rad(h.camera.FieldOfView / 2))
+	h.dist = math.min(h.dist, math.max(high / (tan * 0.84) + wide * 0.6, wide / (tan * size.X / size.Y * 0.88), wide * 1.8))
+end
+
 -- point the camera at what's in the viewport, and start it turning
 local function frameUp(f: Frame, vp: ViewportFrame, model: Model, parts: { BasePart }, opts: any, roll: number, fit: number): any
 	local cam = Instance.new("Camera")
@@ -975,6 +999,7 @@ function ItemPreview.wearable(parent: Instance?, id: string, opts: any?): any
 	h.perp = Vector3.new(0, 0.3, -1).Unit
 	h.perp = (h.perp - h.axis * h.perp:Dot(h.axis)).Unit
 	h.side = h.axis:Cross(h.perp).Unit
+	comeClose(h, parts)
 	place(h)
 	settle(h, f, vp, model, wornIcon(M, w, suit ~= nil), color, opts)
 	return h

@@ -1126,6 +1126,11 @@ function App.start()
 			end
 			if o then
 				o.group = "This year"
+				-- (finished goals of the Journal go together: what to do is the title, their names the text)
+				local goal = c and type(o.line) == "string" and string.match(o.line, "^Journal: (.+) complete%.")
+				if goal then
+					o.group, o.line, o.title, o.sub = "Claim in your Journal", goal, "Claim in your Journal", goal
+				end
 				Celebrate.banner(ctx, toastColumn, o)
 			end
 		end

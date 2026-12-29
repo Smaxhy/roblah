@@ -703,7 +703,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			sky(pic)
 			show(pic, look, if id == "home" then (if not p.home then 1 else 1 + (p.rooms or 0)) else math.max(1, r and r.tier or 1), if low then "lite" else "full", Z + 1, across / (if size.Y < 520 or narrow then 140 else 210), nil, if id == "home" and p then { finish = p.finish, look = p.look } else nil)
 		end
-		Kit.text({ Name = "PlaceName", Text = if p then p.name else r and r.name or "", FontFace = F.title, TextSize = 22, TextColor3 = C.text, LayoutOrder = order(), ZIndex = Z, Parent = body })
+		Kit.text({ Name = "PlaceName", Text = if p then p.name else r and (r.next and r.next.name or r.name) or "", FontFace = F.title, TextSize = 22, TextColor3 = C.text, LayoutOrder = order(), ZIndex = Z, Parent = body })
 		note(if p then p.address else Property and Property.address(id) or "")
 		note(if p then p.doing else r and r.line or "", C.text)
 		if not p then

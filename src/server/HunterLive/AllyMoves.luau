@@ -286,7 +286,7 @@ function Moves.install(L: any): any
 			return out
 		end
 		H.addGuard = function(who: any, mult: number, seconds: number)
-			local r = type(who) == "table" and who.r
+			local r = type(who) == "table" and rawget(who, "r")
 			if r then
 				base.guardNpc(r, math.max(mult, 0.5), math.min(seconds, 5))
 			elseif base.addGuard then
@@ -295,7 +295,7 @@ function Moves.install(L: any): any
 			end
 		end
 		H.addBuff = function(who: any, buff: any, seconds: number)
-			local r = type(who) == "table" and who.r
+			local r = type(who) == "table" and rawget(who, "r")
 			if r and type(buff) == "table" and type(buff.dmg) == "number" then
 				base.buffNpc(r, { dmg = math.min(buff.dmg, 1.08) }, math.min(seconds, 6))
 			end
@@ -386,7 +386,7 @@ function Moves.install(L: any): any
 			base.fx(what, d)
 		end
 		H.tell = function(key: any, d: any)
-			local r = type(key) == "table" and key.r
+			local r = type(key) == "table" and rawget(key, "r")
 			if not r then
 				return
 			elseif d.fx == "again" and (d.left or 0) > 0 then
