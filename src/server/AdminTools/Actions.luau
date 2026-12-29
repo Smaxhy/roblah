@@ -165,6 +165,10 @@ function Actions.build(cat: any, env: any): any
 		add({ id = "newJejuFilm", g = "new", n = "Jeju's films", s = "On the island itself, when its moment comes.", w = "island cutscene cinematic scene film jeju snow new", me = true, p = { op = "isle", arc = "jeju" }, shut = true, city = true, chips = {
 			{ "Crossing", { film = "crossing" }, "Jeju film: the mountain opens" }, { "Grey", { film = "grey" }, "Jeju film: the mountain breathes out" }, { "Stair", { film = "stair" }, "Jeju film: fire on the stair" }, { "Won", { film = "home", all = true }, "Jeju film: snow on the quay" }, { "Lost", { film = "away" }, "Jeju film: the last ferry" },
 		} })
+		add({ id = "newSteppe", g = "new", n = "The Hollow Steppe", s = "The first land too big to walk. You come out where you pick; call your beast with V.", w = "steppe grass land big open world mount beast ride gallop race wagons caravan salt mirror rider hunt new", me = true, p = { op = "steppe", to = "camp" }, shut = true, city = true, chips = {
+			{ "The camp", { to = "camp" }, "The Hollow Steppe: the Gate Camp" }, { "Hunted", { to = "hunt" }, "The Hollow Steppe: a pack in the deep grass" }, { "The race", { to = "race" }, "The Hollow Steppe: the Wind Run starts" },
+			{ "The wagons", { to = "wagons" }, "The Hollow Steppe: the sail wagons" }, { "The lake", { to = "mirror" }, "The Hollow Steppe: the shore of the Salt Mirror" }, { "The rider", { to = "rider" }, "The Hollow Steppe: the Hollow Rider comes" },
+		} })
 		add({ id = "newDown", g = "new", n = "Down, and helped up", s = "The clock runs until somebody comes. Kneel beside others and hold the button.", w = "ragdoll limp revive knocked fall help up new", me = true, p = { op = "down" }, shut = true, city = true, chips = {
 			{ "Me", { who = "me" }, "You go down" }, { "Somebody near", { who = "near" }, "Somebody near you goes down" },
 		} })

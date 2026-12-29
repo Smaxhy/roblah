@@ -39,6 +39,7 @@ return {
 	},
 	monsters = { only = true, { id = "grave_knight", rank = 6, at = { { -6, 20 }, { 6, 22 } }, tough = 2, hard = 1 } },
 	                                         -- more of them: { right, ahead } of the Hunter. only: none of the room's own
+	far = 3000,                              -- how far from the lens things are still written down (620)
 	camera = { zoom = 21, pitch = -8 },      -- the player's own camera: how far out, how high it looks
 	timeline = { ... },
 	music = { bpm = 132, hit = 5.5, ["end"] = 41, parts = { { t = 0, level = 1 }, { t = 5.5, level = 3 } } },

@@ -1905,6 +1905,10 @@ do
 	if climb then
 		(require(climb :: any) :: any).stagings(S, { grade = grade, show = show })
 	end
+	local steppe = script.Parent:FindFirstChild("SteppeScene") -- (and the Hollow Rider's)
+	if steppe then
+		(require(steppe :: any) :: any)(S, { grade = grade, show = show, with = with, walk = walk, ROAR = ROAR })
+	end
 	local carnival = script.Parent:FindFirstChild("CarnivalScenes") -- (and the Night Carnival's host's)
 	if carnival then
 		(require(carnival :: any) :: any).stagings(S, { grade = grade, show = show })

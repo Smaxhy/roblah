@@ -55,13 +55,13 @@ Land.CAMP = { x = -2540, z = 0, r = 200 }
 Land.GATE = { x = -2690, z = 0 } -- where you come through
 Land.LAKE = { x = 576, z = -1152, rx = 430, rz = 400 }
 Land.PLACES = {
-	camp = { name = "Gate Camp", x = -2540, z = 0, r = 300 },
-	grass = { name = "The Whispering Grass", x = -1300, z = -120, r = 1050 },
-	mirror = { name = "The Salt Mirror", x = 576, z = -1152, r = 620 },
-	ribs = { name = "The Rib Road", x = 1250, z = 520, r = 900 },
-	canyon = { name = "Lantern Canyon", x = -250, z = 1560, r = 700 },
-	herd = { name = "The Standing Herd", x = 2000, z = -1180, r = 620 },
-	edge = { name = "The Edge", x = 2780, z = 180, r = 420 },
+	camp = { name = "Gate Camp", line = "Tents, beasts, and work on the board", x = -2540, z = 0, r = 300 },
+	grass = { name = "The Whispering Grass", line = "It hides more than the wind", x = -1300, z = -120, r = 1050 },
+	mirror = { name = "The Salt Mirror", line = "A white lake with the sky in it", x = 576, z = -1152, r = 620 },
+	ribs = { name = "The Rib Road", line = "The road runs between the bones", x = 1250, z = 520, r = 900 },
+	canyon = { name = "Lantern Canyon", line = "Lights, far down", x = -250, z = 1560, r = 700 },
+	herd = { name = "The Standing Herd", line = "They all look the same way", x = 2000, z = -1180, r = 620 },
+	edge = { name = "The Edge", line = "Here the land ends", x = 2780, z = 180, r = 420 },
 }
 Land.ORDER = { "camp", "grass", "mirror", "ribs", "canyon", "herd", "edge" }
 

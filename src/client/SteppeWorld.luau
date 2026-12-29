@@ -8,7 +8,8 @@
 	Nothing of it can be touched. Where meshes can't be made the blocks stay as they are, and plain blocks stand for
 	the far hills.
 
-		SteppeWorld.start()        waits until this player is there (or on the way: { fx = "steppe", come = true })
+		SteppeWorld.start()        it lives from now until this player has been gone for a while (the server says when:
+		                           { fx = "steppe", come = true })
 		SteppeWorld.dress(eye)     builds it all; SteppeWorld.undress()
 		SteppeWorld.fx(d)          the server's messages of this land
 		SteppeWorld.make(shape, material) -> part      one mesh (tools and checks put their own in)
@@ -199,6 +200,97 @@ local WAY = {
 } :: { [string]: (any, any, number?) -> { any } }
 World.WAY = WAY
 
+-- ── what people made (Hunter/SteppeCraft): laid where the server says it stands ──
+local function shadeOff(stand: any, off: boolean)
+	for _, p in stand:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.LocalTransparencyModifier = if off then 1 else 0
+		end
+	end
+end
+function World.fit(host: any): any
+	local G = g
+	local kind = host:GetAttribute("SteppeShape")
+	if not G or G.fits[host] or type(kind) ~= "string" then
+		return nil
+	end
+	local Craft = require(HunterShared:WaitForChild("SteppeCraft")) :: any
+	if not Craft.SHAPES[kind] then
+		return nil
+	end
+	if G.craft[kind] == nil then
+		G.craft[kind] = mesh(Craft.SHAPES[kind](), (Enum.Material :: any)[Craft.MAT[kind]], not low()) or false
+	end
+	local from = G.craft[kind]
+	if g ~= G or not from or not host.Parent then
+		return nil
+	end
+	local s = tonumber(host:GetAttribute("SteppeScale")) or 1
+	local p = from:Clone()
+	p.Name = "Made"
+	p.Size = from.Size * s
+	p.CFrame = host.CFrame * CFrame.new((from:GetAttribute("Mid") or Vector3.zero) * s)
+	if kind == "gust" then
+		p.CastShadow = false
+		p.Transparency = 0.45
+		table.insert(G.gusts, { part = p, cf = p.CFrame, turn = hash(host.CFrame.Position.X, 3) * 6 })
+	elseif not host.Anchored then
+		-- (a wagon that rolls: its shape rides on it; the wheels are turned here)
+		p.Massless = true
+		p.Anchored = kind == "wheel"
+		if kind == "wheel" then
+			table.insert(G.wheels, { host = host, part = p, mid = CFrame.new((from:GetAttribute("Mid") or Vector3.zero) * s), at = nil, turn = 0 })
+		else
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1 = host, p
+			w.Parent = p
+		end
+	end
+	p.Parent = G.things
+	G.fits[host] = p
+	local model = host.Parent
+	local stand = model and model:FindFirstChild("Stand")
+	if stand then
+		shadeOff(stand, true)
+	end
+	return p
+end
+-- something of this land has come in from the server
+local function came(p: any)
+	if not g or not p:IsA("BasePart") then
+		return
+	end
+	if HIDES[p.Name] then
+		hide(p)
+	elseif p.Name == "SteppeShape" then
+		table.insert(g.want, p)
+	else
+		local stand = p.Parent
+		if stand and stand.Name == "Stand" and stand.Parent then
+			for _, h in stand.Parent:GetChildren() do
+				if h.Name == "SteppeShape" and g.fits[h] then
+					p.LocalTransparencyModifier = 1
+					break
+				end
+			end
+		end
+	end
+end
+World.came = came
+function World.watch(root: any)
+	local G = g
+	if not G or G.root == root or not root then
+		return
+	end
+	G.root = root
+	for _, p in root:GetDescendants() do
+		came(p)
+	end
+	pcall(function()
+		table.insert(G.cons, root.DescendantAdded:Connect(came))
+	end)
+end
+
 -- ── all of it ─────────────────────────────────────────────────────────────────
 local KINDS = { "short", "deep", "far" }
 function World.dress(eye: Vector3, haste: boolean?)
@@ -212,7 +304,7 @@ function World.dress(eye: Vector3, haste: boolean?)
 	local things = Instance.new("Folder")
 	things.Name = "Things"
 	things.Parent = folder
-	g = { folder = folder, things = things, cons = {}, lib = {}, flip = {}, tiles = {}, clouds = {}, ribbons = {}, covers = false }
+	g = { folder = folder, things = things, cons = {}, lib = {}, flip = {}, craft = {}, fits = {}, want = {}, wheels = {}, gusts = {}, clouds = {}, covers = false }
 	local G = g
 	local function gone(): boolean
 		return g ~= G
@@ -303,12 +395,8 @@ function World.dress(eye: Vector3, haste: boolean?)
 		end
 		if n == 1 then
 			-- (the first tile lies: now the server's blocks under it can go unseen)
-			local root = Workspace:FindFirstChild("HollowSteppe")
-			if root then
-				for _, p2 in root:GetDescendants() do
-					hide(p2)
-				end
-			end
+			World.watch(Workspace:FindFirstChild("HollowSteppe"))
+			World.fits(99)
 		end
 		rest()
 		if gone() then
@@ -465,12 +553,12 @@ function World.undress()
 	local root = Workspace:FindFirstChild("HollowSteppe")
 	if root and G.covers then
 		for _, p in root:GetDescendants() do
-			if HIDES[p.Name] and p:IsA("BasePart") then
+			if p:IsA("BasePart") and (HIDES[p.Name] or (p.Parent and p.Parent.Name == "Stand")) then
 				p.LocalTransparencyModifier = 0
 			end
 		end
 	end
-	for _, k in { G.lib, G.flip } do
+	for _, k in { G.lib, G.flip, G.craft } do
 		for _, p in k do
 			if p then
 				p:Destroy()
@@ -481,7 +569,35 @@ function World.undress()
 	World.state.on, World.state.done = false, nil
 end
 
--- each picture: the grass, the clouds
+-- the shapes still to be laid: a few each time, and those whose place is gone go too
+function World.fits(most: number)
+	local G = g
+	if not G or not G.covers then
+		return
+	end
+	for _ = 1, math.min(most, #G.want) do
+		local h = table.remove(G.want, 1)
+		if h and h.Parent then
+			World.fit(h)
+			if g ~= G then
+				return
+			end
+		end
+	end
+	for h, p in G.fits do
+		if not h:IsDescendantOf(Workspace) then
+			G.fits[h] = nil
+			p:Destroy()
+		end
+	end
+	for i = #G.wheels, 1, -1 do
+		if not G.wheels[i].part.Parent then
+			table.remove(G.wheels, i)
+		end
+	end
+end
+
+-- each picture: the grass, the clouds, the wheels
 function World.step(eye: Vector3, now: number, dt: number, me: Vector3?)
 	local G = g
 	if not G then
@@ -489,6 +605,27 @@ function World.step(eye: Vector3, now: number, dt: number, me: Vector3?)
 	end
 	if G.grass then
 		G.grass.step(eye, now, dt, nil, me)
+	end
+	for _, w in G.wheels do
+		if w.host.Parent then
+			local cf = w.host.CFrame
+			local at = cf.Position
+			if w.at then
+				w.turn -= (at - w.at):Dot(cf.LookVector) / 4
+			end
+			w.at = at
+			w.part.CFrame = cf * A(w.turn, 0, 0) * w.mid
+		end
+	end
+	for i = #G.gusts, 1, -1 do
+		local q = G.gusts[i]
+		if not q.part.Parent then
+			table.remove(G.gusts, i)
+		elseif (q.cf.Position - eye).Magnitude < 900 then
+			q.turn += dt * (1.1 + 4 * (q.hot or 0))
+			q.hot = math.max(0, (q.hot or 0) - dt)
+			q.part.CFrame = q.cf * A(0, 0, q.turn)
+		end
 	end
 	-- (three clouds a picture: they drift so slowly nobody sees it)
 	local n = #G.clouds
@@ -502,6 +639,273 @@ function World.step(eye: Vector3, now: number, dt: number, me: Vector3?)
 end
 function World.parts(): any
 	return g
+end
+-- a shape of Hunter/SteppeCraft as a part of its own, not laid anywhere (kept: ask as often as you like). nil: none here
+function World.shape(kind: string): any
+	local G = g
+	local Craft = require(HunterShared:WaitForChild("SteppeCraft")) :: any
+	if not G or not Craft.SHAPES[kind] then
+		return nil
+	end
+	if G.craft[kind] == nil then
+		G.craft[kind] = mesh(Craft.SHAPES[kind](), (Enum.Material :: any)[Craft.MAT[kind]], false) or false
+	end
+	return if g == G and G.craft[kind] then G.craft[kind] else nil
+end
+
+-- ── it runs by itself while somebody is there ─────────────────────────────────
+local function client(name: string): any
+	local ok, m = pcall(function()
+		return require((script.Parent :: any):FindFirstChild(name))
+	end)
+	return if ok then m else nil
+end
+local function sound(name: string, at: any, o: any?)
+	pcall(function()
+		client("WorldSfx").play(name, at, o or {})
+	end)
+end
+local function v3(t: any): Vector3?
+	return if type(t) == "table" and tonumber(t[1]) and tonumber(t[2]) and tonumber(t[3]) then V(t[1], t[2], t[3]) else nil
+end
+local function rootOf(): any
+	local p = game:GetService("Players").LocalPlayer
+	local ch = p and p.Character
+	return ch and ch:FindFirstChild("HumanoidRootPart")
+end
+-- how high a flyer gets over a place: the wind over the grass presses down (Hunter/SteppeRules.WIND)
+function World.ceiling(at: Vector3): number?
+	local Rules = require(HunterShared:WaitForChild("SteppeRules")) :: any
+	local x, z = Land.of(at)
+	local most = Rules.WIND[Land.region(x, z)]
+	return if most then (Land.y(x, z)) + most + Land.ORIGIN.Y else nil
+end
+local windy = -99
+local function wind()
+	local Edge = client("SkyEdge")
+	if not Edge or Edge.steppe then
+		return
+	end
+	Edge.steppe = true
+	local was = Edge.turn
+	Edge.turn = function(pos: Vector3, v: Vector3, speed: number): Vector3
+		v = was(pos, v, speed)
+		if World.state.live and Land.over(pos) then
+			local top = World.ceiling(pos)
+			local over = if top then pos.Y - top else -1
+			if over > 0 then
+				-- (soft: the further over it, the harder it presses)
+				v = V(v.X, math.min(v.Y * math.max(0, 1 - over / 14), v.Y) - math.min(speed * 0.8, over * 1.6), v.Z)
+				if over > 8 and os.clock() - windy > 40 then
+					windy = os.clock()
+					pcall(function()
+						client("CityHud").banner("The low wind", "It keeps every flyer close to the grass")
+					end)
+				end
+			end
+		end
+		return v
+	end
+end
+local stirs: { [number]: any } = {}
+-- the grass bends over whatever runs in it: a pack nobody sees yet, and other riders
+local function stir(now: number, me: Vector3?)
+	local list = {}
+	for k, s in stirs do
+		if now > s.till then
+			stirs[k] = nil
+		else
+			local t = (now - s.at)
+			for _, q in s.pts do
+				table.insert(list, { q[1] + (q[3] or 0) * t, q[2] + (q[4] or 0) * t, s.r })
+			end
+		end
+	end
+	local _ = me
+	local G = g
+	if G and G.grass and G.grass.stir then
+		G.grass.stir(list)
+	end
+end
+local function puff(x: number, z: number, big: number, n: number)
+	pcall(function()
+		client("CombatFx").dust(Land.at(x, z, 1.5), big, n, Land.tint(x, z, true):Lerp(Land.C.tip, 0.35))
+	end)
+end
+local place: string? = nil
+local seen: { [string]: boolean } = {}
+local function step(now: number, dt: number)
+	local cam = Workspace.CurrentCamera
+	local root = rootOf()
+	if not cam then
+		return
+	end
+	local eye = cam.CFrame.Position
+	local me = root and root.Position
+	World.fits(2)
+	stir(now, me)
+	World.step(eye, now, dt, me)
+	local Line = client("SteppeHud")
+	if Line then
+		Line.step(eye, cam.CFrame.LookVector, now)
+	end
+	local Other = client("SteppeRiderView")
+	if Other then
+		Other.step(now, dt, eye)
+	end
+	if me then
+		local where = Land.region(Land.of(me))
+		if where ~= place then
+			place = where
+			if not seen[where] then
+				seen[where] = true
+				pcall(function()
+					client("CityHud").banner(Land.PLACES[where].name, Land.PLACES[where].line)
+				end)
+			end
+		end
+	end
+end
+-- it goes up and comes down by itself: up when they are there (or on the way), down when they have been gone a while
+function World.start(soon: boolean?)
+	if World.state.live then
+		return
+	end
+	World.state.live = true
+	pcall(function()
+		(require(HunterShared:WaitForChild("SteppeMood")) :: any).tell(require(HunterShared:WaitForChild("WorldMoods")))
+	end)
+	wind()
+	place = nil
+	local RunService = game:GetService("RunService")
+	local gone = 0
+	task.spawn(function()
+		local Rules = require(HunterShared:WaitForChild("SteppeRules")) :: any
+		local e = Rules.CAMP.entry
+		local root = rootOf()
+		local at = if root and Land.over(root.Position) then root.Position else Land.at(e[1], e[2], 6)
+		local ok, err = pcall(World.dress, at, soon)
+		if not ok then
+			warn("[Steppe] " .. tostring(err))
+		end
+	end)
+	local Line = client("SteppeHud")
+	local con
+	con = RunService.RenderStepped:Connect(function(dt)
+		local root = rootOf()
+		local here = root ~= nil and Land.over(root.Position)
+		gone = if here then 0 else gone + dt
+		if Line then
+			if here then
+				Line.show()
+			else
+				Line.hide()
+			end
+		end
+		if gone > World.LEAVE then
+			con:Disconnect()
+			World.state.live = false
+			local Other = client("SteppeRiderView")
+			if Other then
+				Other.away()
+			end
+			World.undress()
+			return
+		end
+		local ok, err = pcall(step, os.clock(), dt)
+		if not ok and os.clock() - (World.state.told or -99) > 20 then
+			World.state.told = os.clock()
+			warn("[Steppe] " .. tostring(err))
+		end
+	end)
+end
+-- the server's word about this land
+function World.fx(d: any)
+	if type(d) ~= "table" then
+		return
+	end
+	local Line = client("SteppeHud")
+	local now = os.clock()
+	if d.come then
+		World.start(true)
+	elseif d.gone then
+		if Line then
+			Line.goal(nil)
+		end
+		stirs = {}
+	elseif d.goal ~= nil then
+		local at = type(d.goal) == "table" and v3(d.goal.at)
+		if Line then
+			Line.goal(at or nil, at and tostring(d.goal.name) or nil)
+		end
+	elseif type(d.stir) == "table" then
+		-- (told five times a second: between two words each runs on the way it ran)
+		local k = tonumber(d.pack) or 1
+		local before = stirs[k]
+		local pts = {}
+		for i, q in d.stir do
+			if type(q) == "table" and tonumber(q[1]) and tonumber(q[2]) then
+				local b = before and before.pts[i]
+				local t = before and math.max(0.1, now - before.at) or 1
+				pts[i] = { q[1], q[2], if b then math.clamp((q[1] - b[1]) / t, -110, 110) else 0, if b then math.clamp((q[2] - b[2]) / t, -110, 110) else 0 }
+				if (i + math.floor(now * 5)) % 3 == 0 then
+					puff(q[1], q[2], 1.4, 2)
+				end
+			end
+		end
+		stirs[k] = { pts = pts, at = now, till = now + 0.6, r = 10 }
+		if pts[1] and now > (World.state.rustle or 0) then
+			World.state.rustle = now + 0.55
+			sound("plant.rustle", Land.at(pts[1][1], pts[1][2], 2), { volume = 1.3, pitch = 0.9 + math.random() * 0.25 })
+		end
+	elseif type(d.leap) == "table" then
+		local pts = {}
+		for i, q in d.leap do
+			if type(q) == "table" and tonumber(q[1]) and tonumber(q[3]) then
+				pts[i] = { q[1], q[3], 0, 0 }
+				puff(q[1], q[3], 3.2, 9)
+			end
+		end
+		stirs[90] = { pts = pts, at = now, till = now + 0.9, r = 17 }
+		if d.leap[1] then
+			sound("beast.growl", V(d.leap[1][1], d.leap[1][2], d.leap[1][3]) + Land.ORIGIN, { volume = 1.5 })
+		end
+	elseif d.gust then
+		local root = rootOf()
+		if root then
+			sound("wind.burst", root.Position, { volume = 1.1 })
+			if g then
+				for _, q in g.gusts do
+					if (q.cf.Position - root.Position).Magnitude < 40 then
+						q.hot = 1.4
+					end
+				end
+			end
+		end
+	elseif d.ring then
+		local at = v3(d.at)
+		if at then
+			-- (each stone a little higher than the one before)
+			sound("bell.ring", at, { volume = 1.3, pitch = 0.8 + 0.07 * (tonumber(d.n) or 1) })
+			pcall(function()
+				client("CombatFx").flash(at, World.RIBBON, 9)
+				client("CombatFx").groundRing(at - V(0, 13, 0), World.RIBBON, 30)
+			end)
+		end
+	elseif d.got then
+		local at = v3(d.at)
+		if at then
+			sound("equip.gear", at, { volume = 1 })
+		end
+	elseif d.caught then
+		sound("wind.big", nil, { volume = 0.9 })
+	end
+	if type(d.rider) == "table" then
+		local R = client("SteppeRiderView")
+		if R then
+			R.fx(d.rider)
+		end
+	end
 end
 
 return World

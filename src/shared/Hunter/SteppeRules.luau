@@ -1,0 +1,129 @@
+--[[
+	WHAT THERE IS TO DO ON THE HOLLOW STEPPE (BitLeveling, shared): every number and every word of it in one place.
+	Places are the land's own (Hunter/SteppeLand). Money is a share of what a mission of the Hunter's rank pays
+	(HunterWork.MISSION_PAY), XP of what an island's crossing gives; the monsters are as strong as the place, never as
+	strong as the Hunter. What pays in full once a day pays AGAIN times as much after that.
+]]
+local Rules = {}
+
+-- (the places there is something in: the others are there to look at, for now)
+Rules.OPEN = { camp = true, grass = true, mirror = true }
+Rules.AGAIN = 0.35
+Rules.XP = { 900, 1250, 1800, 2500, 3500, 5000 } -- (by the Hunter's rank, the same as an island's: a job is a third of it)
+Rules.JOB_XP = 0.32
+
+-- ── the camp ──────────────────────────────────────────────────────────────────
+Rules.CAMP = {
+	entry = { -2640, 0 }, look = { -2300, -60 },
+	home = { -2676, 0 },
+	jobs = { -2546, -58 }, race = { -2494, 62 }, beasts = { -2560, 66 }, fire = { -2560, -6 },
+	-- who is there: { name, x, z, faces x, z, what they say }
+	folk = {
+		{ "Odrun", -2548, 56, -2580, 20, { "No beast of your own? Take one of ours. They know the way back.", "Lean into the wind and she'll gallop all day.", "Don't walk into the high grass. Ride." } },
+		{ "Sefa", -2486, 54, -2540, 20, { "One lap, and the wind doesn't wait.", "Ride through the blue wind on the trail. It carries you." } },
+		{ "Marshal Ivo", -2538, -48, -2580, -10, { "Something hunts in the grass. If it moves and there's no wind: ride.", "The board has work. The pay is good, the road is long." } },
+		{ "Old Katra", -2572, -20, -2560, -6, { "This land lost its floor a long time ago. Look down a hole: that's sky.", "There's a rider on the salt lake. He has no face. The water has one for him." } },
+	},
+}
+
+-- the beast somebody without one is lent (Hunter/Rides.STABLE)
+Rules.LENT = { beast = "hart", level = 120 }
+
+-- ── on foot in the deep grass ─────────────────────────────────────────────────
+Rules.WADE = 0.5 -- (times their pace)
+-- how high a flyer may go over a place: { over the ground, how hard the wind pushes }
+Rules.WIND = { grass = 46, mirror = 60, ribs = 90 }
+
+-- ── the blue wind: ride through one and it carries you ────────────────────────
+Rules.GUST = { reach = 15, boost = 1.3, seconds = 3.2, again = 5 }
+Rules.GUSTS = {
+	{ -2060, -120 }, { -1640, -290 }, { -1230, -450 }, { -860, -650 }, { -500, -850 }, { -130, -1050 },
+	{ -2000, 215 }, { -1600, 385 }, { -1150, 372 }, { -700, 380 }, { -260, 475 }, { 200, 510 },
+	{ -580, -200 }, { -570, 190 }, { 660, 485 }, { 1150, 515 }, { 1650, 560 },
+}
+
+-- ── the race ──────────────────────────────────────────────────────────────────
+Rules.RACE = {
+	id = "wind", name = "The Wind Run", verb = "Race", r = 15, gap = 190,
+	sign = "THE WIND RUN\nRide through every ring",
+	way = { { -2420, 40 }, { -2180, 110 }, { -1840, 330 }, { -1420, 420 }, { -960, 330 }, { -560, 380 }, { -600, -20 }, { -560, -380 }, { -720, -700 }, { -1080, -560 }, { -1440, -330 }, { -1820, -250 }, { -2200, -60 }, { -2420, -20 } },
+	par = { 74, 60, 44 }, -- (studs a second: gold, silver, bronze)
+	pay = { gold = 2.4, silver = 1.6, bronze = 1, done = 0.4 }, xp = 0.3,
+}
+
+-- ── what hunts you ────────────────────────────────────────────────────────────
+-- { x, z, how far it hunts, rank, the kinds, how many, the leader }
+Rules.PACKS = {
+	{ id = "lynx", at = { -1640, -470 }, r = 330, kinds = { "bamboo_lynx" }, n = 5, name = "the grass cats" },
+	{ id = "wolves", at = { -1240, -760 }, r = 380, kinds = { "dire_wolf" }, n = 5, lead = "wolf_alpha", name = "the gray pack" },
+	{ id = "dusk", at = { -900, 40 }, r = 360, kinds = { "dusk_panther" }, n = 4, name = "the dusk cats" },
+	{ id = "storm", at = { -240, -640 }, r = 400, kinds = { "storm_wolf" }, n = 4, lead = "moon_wolf", name = "the storm pack" },
+}
+Rules.PACK = {
+	from = 210, -- studs away it starts to run beside you
+	near = 58, -- so close it goes for you
+	speed = 78, -- (a gallop outruns it, a trot doesn't)
+	seen = 3.4, -- seconds you see the grass move, at least
+	lose = 420, -- so far ahead it gives up
+	calm = 45, -- seconds until another hunts you
+	back = 240, -- seconds until one that was put out is back
+	pay = 0.6, xp = 0.12,
+}
+
+-- ── chests ────────────────────────────────────────────────────────────────────
+Rules.CHESTS = {
+	{ -2060, -700 }, { -1500, 230 }, { -1330, -1230 }, { -620, -1000 }, { -880, 640 }, { -330, -160 }, { 180, -760 }, { 1080, -880 }, { 560, -1640 }, { 380, 230 },
+}
+Rules.CHEST = { pay = 0.5, xp = 0.05, chance = 0.35, stars = 2 }
+
+-- ── the jobs on the board ─────────────────────────────────────────────────────
+Rules.JOBS = {
+	{ id = "hunt", name = "The hunted hunt", line = "A pack runs in the deep grass. Let it find you, then end it.", goal = "End a pack in the grass", need = 1, pay = 1.6 },
+	{ id = "bags", name = "Lost saddlebags", line = "A rider lost three bags on the way to the lake. Ride by and grab them.", goal = "Saddlebags", need = 3, pay = 1.2, spots = { { -1730, -390 }, { -1010, -790 }, { -330, -860 } } },
+	{ id = "ribbons", name = "Wake the wind stones", line = "Five stones must ring before the wind turns. You have three minutes.", goal = "Wind stones", need = 5, pay = 1.4, seconds = 180, spots = { { -1960, -170 }, { -1330, -400 }, { -620, -560 }, { -590, 60 }, { -1060, 350 } } },
+	{ id = "caravan", name = "The sail wagons", line = "Three wagons sail to the lake. Raiders want them. Ride along.", goal = "Bring the wagons through", need = 1, pay = 2.2 },
+	{ id = "rider", name = "The Hollow Rider", line = "Somebody rides on the white lake. He leaves no tracks. Go and look.", goal = "Beat the rider on the Salt Mirror", need = 1, pay = 1.5 },
+}
+Rules.JOB = {}
+for _, j in Rules.JOBS do
+	Rules.JOB[j.id] = j
+end
+
+-- ── the sail wagons ───────────────────────────────────────────────────────────
+Rules.WAGONS = {
+	trail = "mirror", from = 0.12, to = 0.94, -- (of that trail)
+	speed = 24, gap = 30, n = 3, wait = 8,
+	raids = { { at = 0.34, kinds = { "centaur_skirmisher" }, n = 4 }, { at = 0.7, kinds = { "centaur_skirmisher", "centaur_archer" }, n = 5 } },
+	hp = 100, hurt = 1.6, -- (a raider beside them takes this much a second)
+	near = 170,
+}
+
+-- ── the rider on the lake ─────────────────────────────────────────────────────
+Rules.RIDER = {
+	kind = "hollow_rider", rank = 5, name = "The Hollow Rider", title = "Who Rides Under The Water",
+	scale = 1.12, -- (his body is made as big as he is: a little over that)
+	wake = 150, -- (this near the middle of the lake he comes)
+	scene = 5.4, -- (seconds of it: nobody is hurt while it runs)
+	calm = 300, soon = 25, -- seconds until he rides again: beaten, or left alone
+	edge = 70, alone = 9, -- (this far off the shore the fight is over for you; nobody left for so long: he goes)
+	half = 0.5, -- (of his Health: the one in the water rides too)
+	first = { money = 5, xp = 1, shards = 16 }, again = { money = 1.2, xp = 0.3, shards = 4 },
+	pace = { trot = 26, circle = 46, run = 150 },
+	-- WHAT HE DOES. after: seconds from the first sign to the blow; share: of your Health, before armor.
+	-- The one in the water always does it first: that is the sign (client/SteppeRiderView)
+	MOVES = {
+		-- along a line, through you and out the other side. Meet him with your own charge and he is thrown open
+		lance = { after = 1.45, width = 15, past = 60, share = 0.24, rest = 2.4, open = 4.5 },
+		-- salt stands up in a ring round him: go to him, or go far
+		ring = { after = 1.7, inner = 26, radius = 78, share = 0.20, rest = 1.6 },
+		-- the mirror breaks in slices, every other one, then the rest: step across
+		shards = { after = 1.6, next = 1.35, n = 4, radius = 105, share = 0.19, rest = 1.6 },
+		-- pieces of the sky come down where you are going
+		fall = { after = 1.35, n = 5, every = 0.38, radius = 12, share = 0.17, rest = 1.2 },
+		-- both of them, two lines that cross where you stand
+		cross = { after = 1.55, width = 13, past = 65, share = 0.24, rest = 2.6, open = 4.5 },
+	},
+	ONE = { "lance", "ring", "lance", "fall", "shards" }, TWO = { "cross", "fall", "shards", "lance", "ring" }, -- (round and round: learn it)
+}
+
+return Rules

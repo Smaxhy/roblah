@@ -667,4 +667,6 @@ end
 function Look.count(m: any): number
 	return #m.tri / 3
 end
+-- (what Hunter/SteppeCraft makes its tents and wagons with)
+Look.tools = { new = new, add = add, face = face, quad = quad, outward = outward, ball = ball, tube = tube }
 return Look

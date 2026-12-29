@@ -203,6 +203,17 @@ function Arcs.install(L: any): any
 	function A.fell(player: any, hum: any?): boolean
 		return isles ~= nil and isles.fell(player, hum)
 	end
+	-- (the Hollow Steppe stands behind the same doors: server/HunterLive/Steppe)
+	do
+		local ok, res = pcall(function()
+			return require(script.Parent:WaitForChild("Steppe")).install(L, { Kit = Kit, E = E, A = A, homeSpot = homeSpot })
+		end)
+		if ok then
+			A.steppe = res
+		else
+			warn("[Arcs] the Hollow Steppe: " .. tostring(res))
+		end
+	end
 
 	-- ════════════════════════════ THE OLD CROWNS ════════════════════════════
 	local IV = table.clone(W.INVASION)

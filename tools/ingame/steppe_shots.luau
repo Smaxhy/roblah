@@ -74,6 +74,13 @@ end
 -- the cameras: { name, x, z, up, look x, look z, look up, field, clock }
 local SHOTS = {
 	{ "arrive", -2700, 24, 9, -2200, -60, 14, 70 },
+	{ "camp", -2700, 6, 8, -2560, -10, 9, 75 },
+	{ "yard", -2520, 10, 7, -2590, -40, 9, 75 },
+	{ "boards", -2536, -20, 8, -2546, -70, 7, 80 },
+	{ "wagons", -2380, 60, 10, -2430, 84, 12, 60 },
+	{ "wheel", -2412, 60, 5, -2432, 74, 5, 60 },
+	{ "tent", -2590, -60, 7, -2622, -78, 7, 80 },
+	{ "out", -2470, -4, 9, -2200, -60, 10, 70 },
 	{ "grass", -1960, -210, 11, -1500, -330, 6, 70 },
 	{ "deepgrass", -1330, -470, 9, -1050, -640, 8, 70 },
 	{ "hole", -1290, -60, 30, -1540, 60, -60, 70 },
@@ -90,6 +97,10 @@ for _, s in SHOTS do
 		table.insert(list, s)
 	end
 end
+local held = I.new("Folder")
+held.Name = "HollowSteppe"
+held.Parent = workspace
+Loader.require(server.HunterLive.SteppeCamp).raise(held)
 World.dress(Land.at(list[1][2], list[1][3], 6))
 say("dressed", World.state.tiles, "tiles", World.state.meshes, "meshes", World.state.why)
 if plain then
@@ -113,8 +124,9 @@ end
 local chunks, total, frames, lines = {}, 0, {}, {}
 local tris, faces = 0, 0
 local stage = Moods.outdoor("steppe", 14, "clear", "steppe")
+-- (what the client hid: LocalTransparencyModifier isn't kept by a part here)
 local function seen(p: any): boolean
-	return p.Transparency < 0.98
+	return p.Transparency < 0.98 and (plain or p.Parent.Name ~= "Stand")
 end
 local before = 0
 for n, s in list do

@@ -20,6 +20,7 @@ local name, out, only = process.args[1], process.args[2], tonumber(process.args[
 assert(name, "which scene?")
 local scene: any = require("./scenes/" .. name)
 local FPS = 24
+Capture.FAR = scene.far or Capture.FAR -- (a wide land is seen further)
 local seconds = only or scene.seconds or 15
 local warm = scene.warm or 1.5 -- (played before the film begins: the room fills, the camera comes to rest)
 
