@@ -227,7 +227,7 @@ print("3. whole lives")
 do
 	local seen, wrong, lives = {}, {}, 0
 	local last = 0
-	for i = 1, tonumber(process.args[1]) or 8 do
+	for i = 1, tonumber(process.args[1]) or 16 do -- (they are rare on purpose: eight lives may see only one)
 		local data = V.newProfile("Yoon")
 		local life = V.startLife(ctx, data, 900 + i * 37, {})
 		local rec = V.playLife(ctx, life, 3 + i, { maxAge = 75 })

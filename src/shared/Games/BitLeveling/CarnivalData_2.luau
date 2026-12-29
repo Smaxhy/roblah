@@ -63,7 +63,7 @@ return {
 		text = "The hearing runs late, and a burst pipe has closed your street for the night. The clock shop is still lit.",
 		back = {
 			{ "cords", "Your cord labels help the new drivers stop in time." },
-			{ "pass", "Your old pass gets the night crew a free ride." },
+			{ "pass", "Your old pass gets the night shift a free ride." },
 			{ "hunter", "Your badge lets a medic through the cordon." },
 			{ "civilian", "Your log names the workers still inside." },
 		},

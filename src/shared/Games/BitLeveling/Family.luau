@@ -1871,7 +1871,7 @@ function F.install(pack: any): any
 		if age_ < 16 then
 			return { who = "The people at the home", text = "Eleven children, two cooks and a caretaker with a very big key ring. It's loud. There's always somebody up.", grow = "Friends made young can grow into family. So can a mentor who stays." }
 		end
-		return { who = "The caretaker, and the night crew", text = "The caretaker has your spare key. The night crew at the depot keep a chair, and never ask.", grow = "Say yes when somebody offers you a chair. A home shared, a child, a friend who is Bound to you: that's a family too." }
+		return { who = "The caretaker, and the night shift", text = "The caretaker has your spare key. The night shift at the depot keep a chair, and never ask.", grow = "Say yes when somebody offers you a chair. A home shared, a child, a friend who is Bound to you: that's a family too." }
 	end
 
 	-- ── into the rest of the game ──

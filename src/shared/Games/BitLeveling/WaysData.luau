@@ -44,7 +44,7 @@ D.CARDS = {
 	lsk_nights_1 = { { "h1" }, { "h1" }, { "n1" } },
 	lsk_nights_2 = {
 		{ "n1" },
-		{ "h1", job("collection_crew", "The night crew", "They'd have you on the crew tomorrow.", "you worked every other night so {lsKin} could sleep") },
+		{ "h1", job("collection_crew", "The night shift", "They'd have you on the shift tomorrow.", "you worked every other night so {lsKin} could sleep") },
 		{ "w-1" },
 	},
 	lsk_nights_3b = { { "w1" }, { "h1" }, { "h1", person("kin", "{lsKin} waits up, and sees you off.", "you moved {lsKin} in with you") } },

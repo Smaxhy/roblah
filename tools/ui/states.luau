@@ -3833,7 +3833,7 @@ local STATES = {
 				helps = { { k = "free", text = "Nobody's Sunday to keep: one more thing to do each year." }, { k = "hard", text = "Nobody waiting up: you hit 6% harder in Gates." } },
 				misses = { "No light on in the hall. Health and Mana come back at their own speed.", "No voice in your head in the Gate. Down is down." },
 				keep = { { name = "The Dented Flask", who = "Gran", at = 24, does = "Mana comes back 4% faster", story = "It has been at the tape of every Gate you went into. It still smells of tea.", on = true } },
-				standIn = { who = "The caretaker, and the night crew", text = "The caretaker has your spare key. The night crew at the depot keep a chair, and never ask.", grow = "Say yes when somebody offers you a chair. A home shared, a child, a friend who is Bound to you: that's a family too." },
+				standIn = { who = "The caretaker, and the night shift", text = "The caretaker has your spare key. The night shift at the depot keep a chair, and never ask.", grow = "Say yes when somebody offers you a chair. A home shared, a child, a friend who is Bound to you: that's a family too." },
 			}
 			h.actions.openFamilyPage()
 			h.wait(0.8)

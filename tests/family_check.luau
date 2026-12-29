@@ -1195,7 +1195,7 @@ do
 	table.clear(life.relations)
 	life.age = 70
 	local r = report()
-	fam.apply(sim, life, { id = "fy_new_year" }, { take = "who runs the night crew" }, r)
+	fam.apply(sim, life, { id = "fy_new_year" }, { take = "who runs the night shift" }, r)
 	local n = life.relations[1]
 	check(n and n.age <= 62, "whoever is as good as family at seventy isn't ninety", n and n.age or lines(r))
 

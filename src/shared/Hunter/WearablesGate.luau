@@ -103,7 +103,7 @@ More.SETS = {
 			{ "wrists", "Ivy, Three Times Round", { "mp", "hp" }, "You stood still too long once. You rather like it.", "x_ivy_wrist" },
 		}),
 	set("last_shift", "The Last Shift", 4, "rare", "fighter", { 226, 116, 50 }, { "caldera", "lavatube", "obsidian", "quarry", "clockwork" }, "forge",
-		"The works closed forty years ago. Nobody told the night crew.",
+		"The works closed forty years ago. Nobody told the night shift.",
 		{ wear = { strength = 5 } }, { maxHealth = 18, resistLive = { fire = 0.15 } }, {
 			{ "face", "The Welder's Shield", { "str", "vit" }, "One slot to see through. You only ever need to see one thing.", "x_weld_visor" },
 			{ "hands", "Gloves Burnt at the Ends", { "str", "critDmg" }, "They still glow when you've been at it a while.", "x_tong_gloves" },

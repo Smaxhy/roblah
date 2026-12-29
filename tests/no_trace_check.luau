@@ -93,6 +93,7 @@ local ALLOW = {
 	"association archive", "the archive", "archive pages", "archive page", "archive key",
 	"collection crew", -- a career (Careers.luau)
 	"party captain", "crew chief", -- career ranks (Careers.luau)
+	"captain ros", -- who sails the Tern, a boat (IslandStory.luau)
 	"ferry crew", "railyard crew", "salvage crew", -- guild names (GuildList.luau)
 	"strike captains", "strike captain", "assault captain", "raid captain", -- guild officer titles, a Hunter title
 	"cleaning crews", -- a goal's line (JourneyQuests.luau)

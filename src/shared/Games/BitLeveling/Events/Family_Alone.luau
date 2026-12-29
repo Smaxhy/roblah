@@ -16,8 +16,8 @@ return {
 		{ "Write your own number", "'So if something happens to you,' said the man, 'we ring you.' 'I'd want to know,' you said. He stamped it.", { willpower = 4 } },
 		{ "'Who's on yours?'", "It took him a while. His was empty too. You wrote each other down. He sends a card every New Year. 'Still fine,' it says. 'You?'", { charisma = 2, sanity = 3, addRelation = { kind = "friend", bond = 58, age = { 34, 58 } } } },
 	}),
-	card("fy_new_year", { mood = { "cold", "alone" }, age = { 17, 70 }, w = 7, want = EMPTY }, "night", "The Night Crew", "It's New Year's Eve. You've cooked for one, and it's gone well. Then there's a knock. It's the night crew from the depot: three porters, a driver, and a woman with a drill. 'Our heater's broken,' she says. 'And you've got a light on.' They've brought a pot. It's a very big pot.", {
-		{ "Let them in", "At midnight they all said what they were glad of. You said, 'The pot.' They've kept you a chair at the depot ever since. It's got a cushion.", { sanity = 6, charisma = 1, take = "who runs the night crew" } },
+	card("fy_new_year", { mood = { "cold", "alone" }, age = { 17, 70 }, w = 7, want = EMPTY }, "night", "The Night Shift", "It's New Year's Eve. You've cooked for one, and it's gone well. Then there's a knock. It's the night shift from the depot: three porters, a driver, and a woman with a drill. 'Our heater's broken,' she says. 'And you've got a light on.' They've brought a pot. It's a very big pot.", {
+		{ "Let them in", "At midnight they all said what they were glad of. You said, 'The pot.' They've kept you a chair at the depot ever since. It's got a cushion.", { sanity = 6, charisma = 1, take = "who runs the night shift" } },
 		{ "Lend them your heater", "They stood in the door, all five of them. 'Won't you be cold?' You said that you'd be fine. The heater came back with a fresh coat of paint, and a flower on it.", { willpower = 2, home = 3 } },
 		{ "'I've got people coming.'", "'Ah,' said the woman with the drill. She looked at the one plate. 'Good,' she said, very kindly. You heard them singing on the stairs, all the way down.", { willpower = 3, sanity = -3 } },
 	}),

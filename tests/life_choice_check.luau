@@ -366,6 +366,7 @@ do
 	local d = apart(after16(ra), after16(rb))
 	check(d == 0 and la.age == lb.age, "the same answers give the same life", d)
 	local sumCards, sumOwn, worst, diffEnd, diffWho, doorsN, doorsDiff, marked = 0, 0, 1, 0, 0, 0, 0, 0
+	local long, longOwn = 0, 0
 	for i = 1, PAIRS do
 		local seed = 600 + i * 41
 		local a, x = play(seed, 1)
@@ -405,6 +406,13 @@ do
 			ownB += if string.sub(id, 1, 3) == "wy_" then 1 else 0
 		end
 		sumOwn += ownA + ownB
+		-- (three years between two of them, from sixteen on: a life that ends at twenty-five has no room for any)
+		if a.age >= 50 then
+			long, longOwn = long + 1, longOwn + ownA
+		end
+		if b.age >= 50 then
+			long, longOwn = long + 1, longOwn + ownB
+		end
 		print(string.format("        %d: cards %.0f%% apart, doors %d of %d; %s (%d cards of their own) / %s (%d)", seed, cards * 100, dn, dall, names(wa), ownA, names(wb), ownB))
 		for _, life in { a, b } do
 			for _, dr in (life.wy and life.wy.doors) or {} do
@@ -423,7 +431,7 @@ do
 	-- nobody in particular, and that's an ending too)
 	check(diffWho >= PAIRS - 1 and marked >= PAIRS * 1.2, string.format("who they turned out to be differs in %d of %d; %d of %d are known for something", diffWho, PAIRS, marked, PAIRS * 2))
 	check(diffEnd >= PAIRS * 0.8, string.format("and how it ends in %d of %d", diffEnd, PAIRS))
-	check(sumOwn >= PAIRS * 4, string.format("%.1f cards a life only somebody like that gets", sumOwn / (PAIRS * 2)))
+	check(long >= 3 and longOwn >= long * 3, string.format("%.1f cards only somebody like that gets, in a life that got to fifty (%.1f in all of them)", longOwn / math.max(1, long), sumOwn / (PAIRS * 2)))
 end
 
 print("4. it's felt")
@@ -438,8 +446,12 @@ do
 	-- the four: each has a line for every kind of person, and never the same one twice while there are others
 	pack.lifeStory.year(sim, life, nil)
 	local heard, twice = {}, 0
+	-- (somebody with a story of their own is a card, not a line: tests/street_tale_check has them)
+	local lines: any = setmetatable({}, { __index = function(_, k)
+		return string.sub(k, 1, 5) == "tale:"
+	end })
 	for _ = 1, 24 do
-		local w = street.next(sim, life)
+		local w = street.next(sim, life, lines)
 		if w then
 			local t = street.answer(sim, life, w.key, 1)
 			if not t or string.find(t, "{", 1, true) then
