@@ -89,7 +89,7 @@ Land.TRAILS = {
 -- how far from the nearest trail's middle, less half its width (below 0: on it)
 local function segment(x: number, z: number, a: any, b: any): number
 	local dx, dz = b[1] - a[1], b[2] - a[2]
-	local t = math.clamp(((x - a[1]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz), 0, 1)
+	local t = math.clamp(((x - a[1]) * dx + (z - a[2]) * dz) / max(dx * dx + dz * dz, 1e-6), 0, 1)
 	return sqrt((x - a[1] - dx * t) ^ 2 + (z - a[2] - dz * t) ^ 2)
 end
 function Land.offTrail(x: number, z: number): number
@@ -106,6 +106,23 @@ function Land.offTrail(x: number, z: number): number
 		end
 	end
 	return best
+end
+
+-- the camp's own ground: worn by feet and hooves between its things and bare under them, short grass everywhere else
+-- { x1, z1, x2, z2, how wide }
+Land.WORN = {
+	{ -2690, 0, -2430, -8, 17 }, { -2560, -6, -2560, -6, 30 }, { -2560, -20, -2546, -54, 10 }, { -2546, -60, -2546, -60, 27 }, { -2560, 10, -2494, 58, 9 }, { -2494, 62, -2494, 62, 16 },
+	{ -2570, 20, -2562, 60, 10 }, { -2560, 88, -2560, 88, 33 }, { -2590, -20, -2616, -60, 8 }, { -2480, -10, -2432, 74, 9 }, { -2418, 85, -2418, 85, 27 },
+	{ -2622, -78, -2622, -78, 14 }, { -2584, -112, -2584, -112, 12 }, { -2500, -122, -2500, -122, 13 }, { -2628, 74, -2628, 74, 12 }, { -2600, 116, -2600, 116, 14 }, { -2452, -84, -2452, -84, 11 },
+	{ -2464, 100, -2464, 100, 9 }, { -2606, -40, -2606, -40, 8 }, { -2540, -84, -2540, -84, 6 }, { -2600, -58, -2590, -68, 6 },
+}
+function Land.worn(x: number, z: number): number
+	local best = 1e9
+	for _, p in Land.WORN do
+		best = min(best, segment(x, z, p, { p[3], p[4] }) - p[5])
+	end
+	best += roll(x, z, 21, 9) * 5
+	return 1 - math.clamp((best + 2) / 12, 0, 1)
 end
 
 -- ── where there is ground ─────────────────────────────────────────────────────
@@ -309,7 +326,16 @@ function Land.offLake(x: number, z: number): number
 end
 -- how high the grass is: 0 none, 1 over your head
 function Land.grass(x: number, z: number): number
-	local off = min(Land.offTrail(x, z) / 26, (sqrt((x - Land.CAMP.x) ^ 2 + (z - Land.CAMP.z) ^ 2) - Land.CAMP.r + 30) / 60, (Land.offLake(x, z) - 8) / 90)
+	local camp = sqrt((x - Land.CAMP.x) ^ 2 + (z - Land.CAMP.z) ^ 2) - Land.CAMP.r
+	local off = min(Land.offTrail(x, z) / 26, (camp + 30) / 60, (Land.offLake(x, z) - 8) / 90)
+	if camp < 0 then
+		local w = Land.worn(x, z)
+		off = max(off, 0)
+		if w > 0.5 then
+			return 0
+		end
+		return max(off * 0.4, (0.17 + 0.09 * roll(x, z, 34, 4)) * (1 - w))
+	end
 	if off <= 0 then
 		return 0
 	end
@@ -356,7 +382,7 @@ function Land.tint(x: number, z: number, soft: boolean?): Color3
 	end
 	local camp = sqrt((x - Land.CAMP.x) ^ 2 + (z - Land.CAMP.z) ^ 2)
 	if camp < Land.CAMP.r + 40 then
-		c = c:Lerp(C.camp, 0.75 * (1 - smooth(camp, Land.CAMP.r - 70, Land.CAMP.r + 40)))
+		c = c:Lerp(C.camp, 0.75 * (1 - smooth(camp, Land.CAMP.r - 70, Land.CAMP.r + 40)) * (0.18 + 0.82 * Land.worn(x, z)))
 	end
 	local t = Land.offTrail(x, z)
 	if t < 22 then

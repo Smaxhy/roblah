@@ -87,6 +87,9 @@ local SHOTS = {
 	{ "crest", -2050, 380, 24, -1000, 200, 6, 65 },
 	{ "lake", 60, -1010, 14, 640, -1190, -4, 70 },
 	{ "lakelow", 250, -1060, 8, 900, -1260, 14, 70 },
+	{ "crown", 470, -1100, 12, 580, -1152, 8, 70 },
+	{ "slices", 500, -900, 16, 640, -960, 6, 70 },
+	{ "isles", -2500, 200, 30, -3400, 900, 60, 50 },
 	{ "ribs", 230, 560, 14, 900, 470, 50, 70 },
 	{ "air", -2600, 900, 900, -400, -200, 0, 60 },
 	{ "edge", 2350, 60, 40, 2900, 260, 10, 70 },
@@ -102,6 +105,15 @@ held.Name = "HollowSteppe"
 held.Parent = workspace
 Loader.require(server.HunterLive.SteppeCamp).raise(held)
 World.dress(Land.at(list[1][2], list[1][3], 6))
+-- (what the Hollow Rider does to the lake, each at its place)
+for _, q in { { "crown", 580, -1152, 0 }, { "skyshard", 505, -1118, 0.2 }, { "skyshard", 540, -1090, 1.4 }, { "slice", 640, -960, 0 }, { "slice", 640, -960, 1.571 }, { "slice", 640, -960, 3.142 }, { "slice", 640, -960, -1.571 } } do
+	local from = World.shape(q[1])
+	if from then
+		local p = from:Clone()
+		p.CFrame = CF.new(Land.at(q[2], q[3], 0.4)) * CF.Angles(0, q[4], 0) * CF.new(from:GetAttribute("Mid"))
+		p.Parent = workspace
+	end
+end
 say("dressed", World.state.tiles, "tiles", World.state.meshes, "meshes", World.state.why)
 if plain then
 	local Tiles = Loader.require(server.HunterLive.SteppeTiles)

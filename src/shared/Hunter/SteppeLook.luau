@@ -470,17 +470,68 @@ function Look.cloud(n: number): any
 	end
 	return m
 end
--- a piece of the steppe that broke off and still hangs there
+-- a piece of the steppe that broke off and still hangs there: a hill on top with a stone or a dead giant's rib on it,
+-- cliffs, and long teeth of rock hanging down
 function Look.isle(n: number): any
-	local m = new()
-	ball(m, V(0, 0, 0), 11, 7, function(d)
-		local a = hash(floor(d.X * 4 + 4.5) + n * 5, floor(d.Z * 4 + 4.5), floor(d.Y * 3 + 4.5))
-		local k = 0.8 + a * 0.35
-		if d.Y > 0.05 then
-			return V(d.X * 100 * k, min(d.Y, 0.25) * 22, d.Z * 78 * k), if d.Y > 0.3 then C.field:Lerp(C.crest, a) else C.rust
+	local m = new(true)
+	local N = 16
+	local function rim(t: number): number
+		return 0.74 + 0.2 * sin(t * 2 + n * 2.1) + 0.12 * sin(t * 3 + n) + 0.16 * hash(floor(t * 2.55), n, 1)
+	end
+	-- the rings from the crown down: { how far out, how high, color }
+	local crown = 20 + hash(n, 1, 3) * 16
+	local rows = {}
+	local function ring(q: number, out: (number, number) -> (number, number, Color3))
+		rows[q] = {}
+		for i = 0, N - 1 do
+			local t = i / N * pi * 2
+			local r, y, c = out(t, i)
+			local x, z = cos(t) * r * 104, sin(t) * r * 76
+			rows[q][i] = add(m, V(x, y, z), c, if q <= 3 then V(x * 0.004, 1, z * 0.004).Unit else V(cos(t), 0.12 - q * 0.05, sin(t)).Unit)
 		end
-		return V(d.X * 100 * k * (1 + d.Y * 0.35), d.Y * 120 * (0.6 + a * 0.7), d.Z * 78 * k * (1 + d.Y * 0.35)), C.rock:Lerp(C.deepRock, -d.Y)
+	end
+	local top = add(m, V(0, crown, 0), C.crest, V(0, 1, 0))
+	ring(1, function(t)
+		return rim(t) * 0.4, crown * 0.72 + sin(t * 2 + n) * 4, C.field:Lerp(C.crest, 0.6)
 	end)
+	ring(2, function(t)
+		return rim(t) * 0.78, crown * 0.24 + sin(t * 3 + n * 2) * 3, C.field
+	end)
+	ring(3, function(t)
+		return rim(t), -2 + sin(t * 4 + n) * 2, C.field:Lerp(C.hollow, 0.5)
+	end)
+	ring(4, function(t, i)
+		return rim(t) * (0.97 + 0.05 * hash(i, n, 2)), -15 - 9 * hash(i, n, 3), C.rust
+	end)
+	ring(5, function(t, i)
+		return rim(t) * (0.74 + 0.16 * hash(i, n, 4)), -42 - 26 * hash(i, n, 5), C.rock
+	end)
+	ring(6, function(t, i)
+		return rim(t) * (0.42 + 0.2 * hash(i, n, 6)), -72 - 74 * hash(i, n, 7) ^ 2, C.rock:Lerp(C.deepRock, 0.6)
+	end)
+	ring(7, function(t, i)
+		return rim(t) * 0.17, -96 - 84 * hash(floor(i / 2), n, 8), C.deepRock
+	end)
+	local foot = add(m, V(6, -196 - 30 * hash(n, 2, 9), 4), C.deepRock, V(0, -1, 0))
+	for i = 0, N - 1 do
+		local j = (i + 1) % N
+		face(m, top, rows[1][j], rows[1][i])
+		for q = 1, 6 do
+			face(m, rows[q][i], rows[q][j], rows[q + 1][j])
+			face(m, rows[q][i], rows[q + 1][j], rows[q + 1][i])
+		end
+		face(m, foot, rows[7][i], rows[7][j])
+	end
+	if n % 2 == 1 then
+		-- (three ribs of something, and the wind has left them standing)
+		for k = 0, 2 do
+			local x = -34 + k * 26
+			tube(m, { { V(x, 6, -16), 5, C.bone }, { V(x + 5, 48, -26), 4.2, C.bone }, { V(x + 8, 84 - k * 9, -8), 2.8, C.bone }, { V(x + 9, 100 - k * 10, 20), 0.6, C.bone } }, 5)
+		end
+	else
+		tube(m, { { V(-20, 8, 6), 8, C.slate }, { V(-17, 52, 4), 6.4, C.slate }, { V(-12, 72, 4), 1.6, C.slate } }, 5)
+		tube(m, { { V(22, 6, -8), 6, C.slate }, { V(24, 34, -8), 4.6, C.slate }, { V(28, 44, -8), 1.4, C.slate } }, 5)
+	end
 	return m
 end
 

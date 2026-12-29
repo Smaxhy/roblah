@@ -565,6 +565,10 @@ function Play.install(X: any): any
 		end
 		return out
 	end
+	-- (a killing blow out here sets you back to where you last stood safe, and never kills)
+	local function spare(_: any, p: any, hum: any): boolean
+		return X.fell(p, hum)
+	end
 	local function tellNear(x: number, z: number, reach: number, d: any)
 		for p, r in X.here do
 			if r.Parent and flat(r.Position, x, z) < reach then
@@ -614,6 +618,7 @@ function Play.install(X: any): any
 			local ok, m = pcall(Npcs.spawnMonster, pack.rank, world(x, z, 3), pack.incident, kind, true)
 			if ok and m then
 				m.steppe = pack
+				m.onLethal = spare
 				m.home = world(x, z, 0)
 				-- (they run down a trot, never a gallop)
 				m.def.speed = math.max(m.def.speed or 16, 33)
@@ -875,6 +880,7 @@ function Play.install(X: any): any
 			local ok, m = pcall(Npcs.spawnMonster, 3, world(x, z, 4), c.incident, kind, true)
 			if ok and m then
 				m.steppe = c
+				m.onLethal = spare
 				m.formation = c.pack
 				m.def.speed = math.max(m.def.speed or 16, 28)
 				m.baseSpeed, m.hum.WalkSpeed = m.def.speed, m.def.speed
