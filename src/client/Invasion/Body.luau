@@ -384,7 +384,7 @@ function Body.new(env: any): any
 			kit.sound(nil, "boss.roar", at + V(0, 30, 0), 1, 0.75)
 			kit.fx("shakeAt", at, 0.5, 300)
 			if env.Hud then
-				env.Hud:title(string.upper(L.title), string.upper(L.name), "\u{201C}" .. L.says.arrival .. "\u{201D}", 2.5, L.glow)
+				env.Hud:title(string.upper(L.title), string.upper(L.name), "\u{201C}" .. (game:GetService("Players").LocalPlayer:GetAttribute("KingGreets") or L.says.arrival) .. "\u{201D}", 2.5, L.glow)
 			end
 		end)
 		kit.later(2.9, function()

@@ -278,6 +278,11 @@ function Latest.new(env: any): any
 		if debt then
 			card = if to == "card" then "td_name" elseif to == "raid" then "td_again" else "td_ledger"
 		end
+		-- (act 3, Kings Without Worlds: `king` who it is, `pact` "trust", "pay" or "away")
+		local kings = tonumber(a.act) == 3 and measure.Arc.kings or nil
+		if kings then
+			card = kings.menu(life, to, a.king, a.pact)
+		end
 		life.history[card] = nil
 		local r = measure.open(who.target, who.session, card)
 		if not r.ok then
@@ -299,9 +304,9 @@ function Latest.new(env: any): any
 			if err then
 				return err
 			end
-			return nil, if debt then "The Auditor. Never the same move twice." else "The Weigher. Hit him from both sides of the white line."
+			return nil, if kings then "The Plumb Line. Stand between its lines." elseif debt then "The Auditor. Never the same move twice." else "The Weigher. Hit him from both sides of the white line."
 		end
-		return nil, if to == "raid" then "The raid: the same halls, and more in them." elseif debt then "The Ledger Halls: three of them, and the Auditor." else "The exam centre, folded: three halls, and the Weigher."
+		return nil, if to == "raid" then "The raid: the same halls, and more in them." elseif kings then "A finished world: three halls, and the Plumb Line." elseif debt then "The Ledger Halls: three of them, and the Auditor." else "The exam centre, folded: three halls, and the Weigher."
 	end
 
 	-- (the stage of the operation an act begins with; 0: on the boat. And the act each film belongs to)

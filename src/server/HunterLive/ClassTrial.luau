@@ -90,7 +90,7 @@ function ClassTrial.install(H: any): any
 		if Arc and id and Arc.gates[id] then
 			local d = table.clone(Arc.gates[id])
 			d.class, d.once = class or "fighter", true
-			return d
+			return if d.act == 3 then Arc.kings.shape(d, life) else d
 		end
 		local tier = story and story.trial and story.trial.tier
 		local def = all and class and all[class] and tier and all[class][tier]
@@ -596,7 +596,8 @@ function ClassTrial.install(H: any): any
 		end
 		local tip, where
 		if room.kind == "boss" and inst.boss and def.own then
-			tip, where = Arc.BOSS_TIPS[math.clamp(inst.boss.phase or 1, 1, #Arc.BOSS_TIPS)], def.bossName
+			local tips = Arc.actOf(def).BOSS_TIPS
+			tip, where = tips[math.clamp(inst.boss.phase or 1, 1, #tips)], def.bossName
 		elseif room.kind == "boss" and inst.boss then
 			local k = math.clamp(inst.boss.trialPhase or 1, 1, #def.keeper)
 			tip, where = def.keeper[k].tip, def.bossName

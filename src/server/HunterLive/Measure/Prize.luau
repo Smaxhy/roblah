@@ -58,6 +58,12 @@ function Prize.install(L: any): any
 			button = if at == "again" then "FACE THE AUDITOR AGAIN" elseif at == "ledger" then "FOLLOW THE CLERK" else "GO AND LOOK",
 		}
 	end
+	-- act 3, Kings Without Worlds: its words are its own (MeasureKings.VIEW)
+	local function kingsView(life: any): any
+		local at, wins = Arc.kings.at(life), tonumber(life.flags.tk_wins) or 0
+		local v = Arc.kings.VIEW[at]
+		return { at = at, act = 3, title = v[1], wins = wins, text = string.gsub(v[2], "%%s", if wins <= 1 then "once" else wins .. " times"), button = v[3] }
+	end
 	function P.view(session: any): any
 		local life = session and L.lifeOf(session)
 		if not life or not Arc.LIVE or not life.flags or not life.flags.licensed then
@@ -69,6 +75,7 @@ function Prize.install(L: any): any
 		local at = Arc.at(life)
 		local wins = tonumber(life.flags.tm_wins) or 0
 		return {
+			kings = if Arc.mayKings(life, rankOf(session, life)) then kingsView(life) else nil,
 			debt = if Arc.mayDebt(life, rankOf(session, life)) then debtView(life) else nil,
 			at = at, title = if at == "again" then "The Weigher" else "The Number Over Your Head", wins = wins,
 			text = TEXT[at] or string.format("It fell %s. It is back, with bigger weights. Every win puts a star on your Weigher's piece, up to %d. As often as you like, alone or with your party.", if wins <= 1 then "once" else wins .. " times", Arc.BEST),
@@ -105,6 +112,12 @@ function Prize.install(L: any): any
 				return { ok = false, error = "This one is for S-rank Hunters who have brought the Weigher down." }
 			end
 			return P.open(player, session, Arc.debt.CARD[Arc.debt.at(life)])
+		end
+		if type(args) == "table" and args.act == 3 then
+			if not Arc.mayKings(life, rankOf(session, life)) then
+				return { ok = false, error = "This one is for S-rank Hunters who have brought the Auditor down." }
+			end
+			return P.open(player, session, Arc.kings.card(life))
 		end
 		return P.open(player, session)
 	end
@@ -166,20 +179,24 @@ function Prize.install(L: any): any
 			local life = session and L.lifeOf(session)
 			if life and life.flags and st ~= "fled" then
 				local act = Arc.actOf(def)
-				local debt = act ~= Arc
+				local debt, own = act ~= Arc, act.PRIZE -- (own: act 3's words and flags)
 				local title, wins = if debt then "title_paid_in_full" else "title_uncounted", if debt then "td_wins" else "tm_wins"
+				title, wins = own and own.title or title, own and own.wins or wins
 				local first = not life.flags[title]
 				life.flags[wins] = (tonumber(life.flags[wins]) or 0) + 1
 				life.flags[title] = true
 				-- (whoever leads has had the card; a friend who came along has done it too, if they could have started it)
 				if life.flags.licensed and (act.pick(life) or inst.trialLife == life) then
-					life.flags[if debt then "td_paid" else "tm_weighed"] = true
+					life.flags[own and own.done or if debt then "td_paid" else "tm_weighed"] = true
 				end
 				local name = P.give(player, session, act)
 				local who = if debt then "The Auditor" else "The Weigher"
 				local line = if name then (if debt then "Under the last page: " else "In what was left of the scales: ") .. name .. "." else (if debt then "There was nothing under the pages you don't have already." else "There was nothing in the pans you don't have already.")
+				if own then
+					who, line = own.who, if name then own.found .. name .. "." else own.none
+				end
 				pcall(function()
-					L.event:FireClient(player, { fx = "story", who = "", tone = "good", line = line .. (if first then (if debt then " And a title: Paid In Full." else " And a title: Uncounted.") else "") })
+					L.event:FireClient(player, { fx = "story", who = "", tone = "good", line = line .. (if first then (if own then own.named elseif debt then " And a title: Paid In Full." else " And a title: Uncounted.") else "") })
 				end)
 				local report = sim.newReport and sim.newReport() or { entries = {} }
 				pcall(function()

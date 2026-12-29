@@ -294,6 +294,7 @@ end
 -- ── the Measure's own (Bosses_Measure.luau; the story: MeasureArc.luau) ──
 BossScenes.bosses.measure_weigher = { kind = "measure_weigher", tall = 47, scale = 2.3, rank = 6, theme = "examhall", entrance = "stand", dais = 1.2 }
 BossScenes.bosses.measure_auditor = { kind = "measure_auditor", tall = 44, scale = 2.2, rank = 6, theme = "ledgerhall", entrance = "stand", dais = 1.2 }
+BossScenes.bosses.measure_plumb = { kind = "measure_plumb", tall = 46, scale = 2.1, rank = 6, theme = "kw_marrowen", entrance = "stand", dais = 1.2 }
 BossScenes.bosses.measure_long = { kind = "measure_long", tall = 44, scale = 2.2, rank = 6, theme = "stairhall", entrance = "stand", dais = 1.2 }
 BossScenes.bosses.measure_crown = { kind = "measure_crown", tall = 44, scale = 2.2, rank = 6, theme = "stairhall", entrance = "stand", dais = 1.2 }
 BossScenes.bosses.measure_gatewright = { kind = "measure_gatewright", tall = 44, scale = 2.2, rank = 6, theme = "stairhall", entrance = "stand", dais = 1.2 }

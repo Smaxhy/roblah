@@ -2411,7 +2411,7 @@ you see of it). Not more Health, but things to see and answer:
 
 ## 32. The Monarchs against the Measure (the endgame's story)
 
-The plan of all five acts: docs/ENDGAME_ARCS.md. In the game: **act 1, "The Number Over Your Head"**.
+The plan of all five acts: docs/ENDGAME_ARCS.md. In the game: **act 1, "The Number Over Your Head"**, and **act 2, "The Debt"**.
 `shared/Games/BitLeveling/MeasureArc.luau` (its head is the whole order of things), `Events/Measure_Act1.luau` (the cards),
 `server/HunterLive/Measure/` (`Halls`: what each hall asks, `Weigher`: the boss runs himself, `ExamHall`: the place,
 `Prize`: the piece each class gets, with its stars), `shared/Hunter/Measure/Arms.luau`, models `tools/blender/mk_fam_measure.py`.
@@ -2423,3 +2423,10 @@ The plan of all five acts: docs/ENDGAME_ARCS.md. In the game: **act 1, "The Numb
 - The numbers are the same for everybody (`MeasureArc.gates[..].trial.lead`).
 - `MeasureArc.LIVE = false` takes the whole act out. **Try it**: mod menu, page New, "The Number Over Your Head".
 - **Test**: `tests/measure_act1_check`.
+- **Act 2** hangs its own module into act 1's (`Games/BitLeveling/MeasureDebt.luau`, with a `LIVE` of its own; an act after
+  it does the same): cards `Events/Measure_Act2.luau`, `server/HunterLive/Measure/Ledger` (the Clerk holds one of your
+  moves until the hall's rule is beaten), `LedgerHall` (the place), `Auditor` (writes down your last three moves and
+  answers a repeated one with it; four different ones in a row and it stands open), `client/LedgerLook`, `client/DebtScenes`.
+  Mod menu, page New, "The Debt". Test: `tests/measure_act2_check`.
+- **A new body** (`mk_fam_measure.py`) changes the numbering of the whole generated monster pack. Two people who each add
+  one: keep both in the python file by hand, take one side's generated files whole, then run the packer again.

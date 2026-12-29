@@ -275,21 +275,21 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 
 	-- ── the Monarchs against the Measure: the way in, and the raid afterwards (Games/BitLeveling/MeasureArc) ──
 	-- (act 1 or its raid, and act 2 under it once that one is won)
-	for n, a in { v.measure or false, v.measure and v.measure.debt or false } do
+	for n, a in { v.measure or false, v.measure and v.measure.debt or false, v.measure and v.measure.kings or false } do
 		if not a then
 			continue
 		end
-		local at = if n == 1 then 23 else 17 -- (the newer one stands above)
+		local at = ({ 23, 17, 11 })[n] -- (the newer one stands above)
 		heading(body, a.title, at, if (a.wins or 0) > 0 then string.format("%d won", a.wins) else nil)
 		para(body, a.text or "", at + 1, T.text)
-		local holder = make("Frame", { Name = if n == 1 then "Measure" else "Debt", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 48), LayoutOrder = at + 2 }, body)
+		local holder = make("Frame", { Name = ({ "Measure", "Debt", "Kings" })[n], BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 48), LayoutOrder = at + 2 }, body)
 		local going = false
 		Kit.button(holder, a.button or "GO IN", C.gold, function()
 			if going then
 				return
 			end
 			going = true
-			local r = call("hwMeasure", if n == 2 then { act = 2 } else nil)
+			local r = call("hwMeasure", if n > 1 then { act = n } else nil)
 			going = false
 			if r and r.ok then
 				toast(r.toast, C.gold)
@@ -297,7 +297,7 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 			else
 				toast((r and r.error) or "Try again.", C.warn)
 			end
-		end, { name = if n == 1 then "Measure" else "Debt", primary = true, enabled = true, anchor = Vector2.new(0.5, 0.5), position = UDim2.fromScale(0.5, 0.5), size = UDim2.fromOffset(300, 44), z = Z + 4 })
+		end, { name = ({ "Measure", "Debt", "Kings" })[n], primary = true, enabled = true, anchor = Vector2.new(0.5, 0.5), position = UDim2.fromScale(0.5, 0.5), size = UDim2.fromOffset(300, 44), z = Z + 4 })
 	end
 
 	if v.paths then

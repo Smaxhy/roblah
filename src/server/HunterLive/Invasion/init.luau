@@ -438,6 +438,7 @@ function Invasion.install(L: any): any
 	-- ARRIVAL: it comes down, the street breaks, what stands near it falls
 	ENTER.arrival = function(ev: any, now: number)
 		ev.objective = string.format("%s is here.", ev.lord.name)
+		Spoils.greet(ev)
 		Monarch.arrive(ev, now)
 	end
 	STEP.arrival = function(ev: any, now: number)

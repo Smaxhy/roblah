@@ -464,6 +464,9 @@ function MARK.cone(d: any, at: Vector3)
 	end)
 end
 function MeasureLook.mark(d: any)
+	if MeasureLook.kings and MeasureLook.kings.mine(d) then -- (act 3's: client/KingsLook)
+		return MeasureLook.kings.mark(d)
+	end
 	if type(d) == "table" and d.own == "auditor" then
 		if MeasureLook.ledger then
 			MeasureLook.ledger.mark(d)
@@ -793,6 +796,9 @@ function MeasureLook.step(dt: number)
 	if MeasureLook.ledger then
 		MeasureLook.ledger.step(dt)
 	end
+	if MeasureLook.kings then
+		MeasureLook.kings.step(dt)
+	end
 end
 -- (what client/LedgerLook, act 2's look, is made of)
 MeasureLook.take, MeasureLook.give, MeasureLook.lay = take, give, lay
@@ -816,6 +822,18 @@ do
 		end
 	end
 end
+do
+	local own = script.Parent:FindFirstChild("KingsLook")
+	if own then
+		local ok, made = pcall(function()
+			return (require(own :: any) :: any).install(MeasureLook)
+		end)
+		MeasureLook.kings = if ok then made else nil
+		if not ok then
+			warn("[MeasureLook] act 3's look: " .. tostring(made))
+		end
+	end
+end
 function MeasureLook.busy(): number
 	return #live
 end
@@ -831,6 +849,9 @@ function MeasureLook.start()
 	started = true
 	if MeasureLook.ledger then
 		pcall(MeasureLook.ledger.start)
+	end
+	if MeasureLook.kings then
+		pcall(MeasureLook.kings.start)
 	end
 	pcall(function()
 		low = (require(script.Parent:WaitForChild("CombatFx")) :: any).quality().low == true

@@ -105,6 +105,12 @@ for id, g in M.debt.gates do
 	M.gates[id] = g
 end
 
+-- (act 3, Kings Without Worlds: the same)
+M.kings = require(script.Parent:WaitForChild("MeasureKings")) :: any
+for id, g in M.kings.gates do
+	M.gates[id] = g
+end
+
 -- (act 4, The Climb: five floors, each a Gate of its own)
 M.climb = require(script.Parent:WaitForChild("MeasureClimb")) :: any
 for id, g in M.climb.gates do
@@ -160,9 +166,14 @@ function M.mayDebt(life: any, rank: number?): boolean
 	return M.debt.LIVE and type(life) == "table" and life.alive ~= false and flags(life).licensed == true and flags(life).tm_weighed == true
 		and ((tonumber(rank) or 0) >= M.debt.RANK or M.upgraded(life))
 end
+-- act 3 is for whoever has done act 2, from the same rank on
+function M.mayKings(life: any, rank: number?): boolean
+	return M.kings.LIVE and type(life) == "table" and life.alive ~= false and flags(life).licensed == true and flags(life).td_paid == true
+		and ((tonumber(rank) or 0) >= M.kings.RANK or M.upgraded(life))
+end
 -- which act a Gate of these is from: its own table of picks, pieces and stars
 function M.actOf(def: any): any
-	return if def and def.act == 2 then M.debt elseif def and def.act == 4 then M.climb else M
+	return if def and def.act == 4 then M.climb elseif def and def.act == 3 then M.kings elseif def and def.act == 2 then M.debt else M
 end
 
 -- (a card waiting already?)
@@ -195,6 +206,8 @@ function M.year(life: any, rank: number)
 		if not waiting(life, id) then
 			table.insert(life.scheduled, { event = id, age = life.age })
 		end
+	elseif at == "again" and life.history.td_page and M.mayKings(life, rank) then
+		M.kings.year(life)
 	elseif at == "again" and M.mayDebt(life, rank) then
 		M.debt.year(life)
 	elseif at == "centre" and not waiting(life, "tm_centre") and life.age - (tonumber(life.history.tm_centre) or -10) >= 3 then

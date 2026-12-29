@@ -601,6 +601,7 @@ Bestiary.KINDS = {
 	measure_weight = { text = "A brass weight that walks. The number on it is how much it weighs, and it isn't small." },
 	measure_rod = { text = "A ruler as tall as a door. The end it points at you is the end with the nought on it." },
 	measure_weigher = { text = "A body with a beam for shoulders and a pan on each hand. It has never once been wrong." },
+	measure_plumb = { text = "It only knows one way: straight down. While its point is in the floor it can't do a thing about you." },
 	measure_auditor = { text = "It keeps the book everybody is in. Do a thing twice in front of it and it has you." },
 	measure_long = { text = "The long half of a broken rule. It can touch the far wall, and it can't touch its own feet." },
 	measure_short = { text = "The short half of a broken rule. It has never reached anything, so it comes to you." },

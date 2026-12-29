@@ -32,6 +32,20 @@ return {
 		},
 		barks = { start = { "*a pen scratches*" }, hurt = { "*a page tears*" }, phase = { "*every page in the room turns over*" } },
 	},
+	measure_plumb = {
+		name = "The Plumb Line", title = "It has never leaned", enemy = "gate_s", rank = 6, own = "plumb",
+		hp = 3400, coins = 5, base = 86, coinPower = 14, temper = "cunning",
+		cause = "Struck through by the Plumb Line",
+		moves = {
+			{ id = "straight_down", name = "Straight Down", text = "comes down point first, exactly where you stand", power = 60, weight = 10, heavy = true },
+			{ id = "eighths", name = "Halves And Quarters", text = "cuts the whole floor with its lines", power = 36, weight = 6, target = "all", status = "tremor" },
+		},
+		phases = {
+			{ at = 0.6, line = "The line draws tight. It cuts the halves in half.", base = 8, power = 8 },
+			{ at = 0.1, line = "It has begun to swing. It has never swung before.", base = 10, power = 10 },
+		},
+		barks = { start = { "*a string hums*" }, hurt = { "*brass rings on stone*" }, phase = { "*every line on the floor moves over*" } },
+	},
 	-- (act 4, The Climb)
 	measure_long = {
 		name = "Long and Short", title = "One rule, broken in two", enemy = "gate_s", rank = 6, own = "twins",
