@@ -9,7 +9,10 @@
 	  5. how strong whoever called is changes nothing
 	  6. not in a trial, an exam or a story's own Gate; and a refusal never costs the day
 	  7. in the street: a smaller share of what a whole crowd is fighting, and never the one who is being fought
-	Run: lune run tests/king_call_check          (part=gate | street)
+	  8. THE STONE IN THE PLAZA (HunterLive/LifeMarks, MeasureEnd.wall; how it is built: tests/end_wall_check): each of
+	     the three endings has its line and your name on it, only you are told of it, it is there again after coming
+	     back, the next life finds it too, and it stands in nobody's way
+	Run: lune run tests/king_call_check          (part=gate | street | wall)
 ]]
 local process = require("@lune/process")
 local Rig = require("./work_rig")
@@ -406,5 +409,99 @@ Rig.run("king_call_check", { maxSeconds = 20000, hunters = { { "Kai", 761, 6, "f
 		t.wait(1.5)
 		local m = kai.call("admin", { op = "measure", act = 5, to = "call" })
 		check(m and m.ok and E.mayCall(kai.life), "the mod menu gives the day back", m and m.error)
+	end
+
+	if only == nil or only == "wall" then
+		print("8. the stone in the plaza")
+		out(kai, mira)
+		R.begin(kai)
+		R.begin(mira)
+		local function stone(w: any, since: number): (any, boolean)
+			local got, told = nil, false
+			for _, d in t.pushesTo(w.p, since) do
+				if type(d) == "table" and type(d.lifeMarks) == "table" then
+					got, told = nil, true
+					for _, m in d.lifeMarks do
+						got = if m.k == "end" then m else got
+					end
+				end
+			end
+			return got, told
+		end
+		t.walk(kai)
+		t.walk(mira)
+		local since = t.mark()
+		t.wait(6)
+		check(stone(kai, since) == nil and stone(mira, since) == nil, "nobody has ended it: no stone")
+		local spot = nil
+		for _, how in E.ENDINGS do
+			for _, x in E.ENDINGS do
+				kai.life.flags[x] = nil
+			end
+			kai.life.flags[how] = true
+			since = t.mark()
+			t.wait(6)
+			local w = stone(kai, since)
+			check(w and w.how == how and string.find(w.text, string.upper(kai.life.first), 1, true) ~= nil and w.by == kai.life.first .. " " .. kai.life.last, how .. ": its line, and your name", w and w.text)
+			check(stone(mira, since) == nil, "and nobody else is told")
+			spot = w and w.at
+		end
+		since = t.mark()
+		t.wait(11)
+		check(select(2, stone(kai, since)) == false, "it's sent once, not over and over")
+		-- (three painted marks and a grave as well: none of them pushes it out)
+		local marks = kai.life.marks
+		kai.life.marks = {}
+		for i = 1, 3 do
+			S.Content.marks.add(sim, kai.life, { k = "wall", at = "plaza", text = "Words " .. i })
+		end
+		since = t.mark()
+		t.wait(6)
+		check(stone(kai, since) ~= nil, "whatever else you leave on the city, it stays")
+		kai.life.marks = marks
+		-- off the server and back
+		t.h.removePlayer(kai.p)
+		t.wait(1)
+		R.again(kai)
+		since = t.mark()
+		t.walk(kai)
+		t.wait(6)
+		check(stone(kai, since) ~= nil, "after coming back it's still there")
+		-- the next life: the name of the one before
+		local by = kai.life.first .. " " .. kai.life.last
+		R.begin(kai)
+		kai.life.endBy, kai.life.flags.te_next_free = by, true
+		since = t.mark()
+		t.walk(kai)
+		t.wait(6)
+		local w = stone(kai, since)
+		check(w and w.how == "te_free" and w.by == by, "and the next life finds the old name on it", w and w.by)
+		-- in nobody's way
+		if spot then
+			local Map = t.h.require(t.h.serverRoot.HunterLive.Map)
+			local hit = nil
+			for _, p in t.h.dm:GetService("Workspace"):GetDescendants() do
+				if p:IsA("BasePart") and p.Transparency < 1 then
+					local c, s2 = p.CFrame.Position, p.Size
+					local wide = math.max(s2.X, s2.Z)
+					local top, foot = c.Y + s2.Y / 2, c.Y - s2.Y / 2
+					if top > spot.Y + 0.4 and foot < spot.Y + 8 and wide < 150 and math.abs(c.X - spot.X) < 7.4 + s2.X / 2 and math.abs(c.Z - spot.Z) < 3 + s2.Z / 2 and not p:FindFirstAncestorOfClass("Model"):FindFirstChildOfClass("Humanoid") then
+						hit = p.Name
+					end
+				end
+			end
+			check(hit == nil, "nothing of the city stands where it stands", hit)
+			local close = 1e9
+			for _, list in { Map.spawns, { Map.marks.plaza } } do
+				for _, q in list do
+					close = math.min(close, V.new(q.X - spot.X, 0, q.Z - spot.Z).Magnitude)
+				end
+			end
+			for _, q in Map.sites do
+				close = math.min(close, V.new(q.pos.X - spot.X, 0, q.pos.Z - spot.Z).Magnitude)
+			end
+			check(close > 24, "no Gate opens on it and nobody arrives in it", close)
+			check(math.abs(spot.X - Map.marks.plaza.X) - 7.4 > 4, "and it leaves the way across the plaza free", spot.X - Map.marks.plaza.X)
+		end
 	end
 end)

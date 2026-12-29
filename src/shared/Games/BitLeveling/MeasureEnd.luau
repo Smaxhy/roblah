@@ -118,6 +118,26 @@ end
 function M.ended(life: any): string?
 	return first(life, M.ENDINGS)
 end
+-- THE STONE IN THE PLAZA (server/HunterLive/LifeMarks puts it there, client/EndWall builds it, for its own player only):
+-- this life's ending, or the last one's for the lives after it. { how, text, by } or nil
+function M.wall(life: any): any?
+	local how, by = M.ended(life), nil
+	if how then
+		by = tostring(life.first) .. " " .. tostring(life.last)
+	elseif type(life) == "table" and type(life.endBy) == "string" then
+		for _, id in M.ENDINGS do
+			how = if flags(life)[M.ENDS[id].next] then id else how
+		end
+		by = life.endBy
+	end
+	if not how or not by then
+		return nil
+	end
+	local name = string.upper(string.match(by, "^%S+") or by)
+	return { how = how, by = by, text = (string.gsub(M.ENDS[how].wall, "{first}", function()
+		return name
+	end)) }
+end
 -- (the four Monarchs don't come as enemies to whoever let them go: HunterLive/Invasion asks)
 function M.friends(life: any): boolean
 	return flags(life).te_free == true

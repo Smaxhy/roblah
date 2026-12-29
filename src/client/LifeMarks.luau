@@ -56,6 +56,11 @@ function LifeMarks.show(list: any)
 			local look = Vector3.new(m.face.X, 0.6, m.face.Z)
 			local cf = if (look - ground).Magnitude > 0.5 then CFrame.lookAt(ground, look) else CFrame.new(ground)
 			local by = if type(m.by) == "string" then m.by else nil
+			if m.k == "end" then
+				-- (the stone of whoever ended the Measure)
+				require(script.Parent:WaitForChild("EndWall")).build(f, cf - Vector3.yAxis * 0.6 + Vector3.yAxis * m.at.Y, m)
+				continue
+			end
 			if m.k == "grave" then
 				part(f, "Step", Vector3.new(6, 0.5, 3), cf * CFrame.new(0, 0.25, 0), Color3.fromRGB(132, 130, 126), Enum.Material.Concrete) -- art: a thing standing in the street (stone, wood, paper)
 				words(part(f, "Stone", Vector3.new(4.4, 4.6, 0.8), cf * CFrame.new(0, 2.8, 0), Color3.fromRGB(96, 98, 104), Enum.Material.Slate), m.text, by, Color3.fromRGB(238, 232, 216), Enum.Font.Garamond) -- art: a thing standing in the street (stone, wood, paper)
