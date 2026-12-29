@@ -1785,6 +1785,8 @@ end
 
 local Voted: (any) -> (boolean, string)
 -- THE ENTRY: a cutscene the server (or this client) calls for
+local ISLE_FILMS: { [string]: string } = { jeju = "JejuFilm", kettlehorn = "KettlehornFilm" } -- (the first island's: SaltwindFilm)
+local taken = false -- (client/Films has the screen and the camera)
 function Cinematics.play(data: any): (boolean, string)
 	if type(data) ~= "table" then
 		return false, "bad"
@@ -1799,6 +1801,9 @@ function Cinematics.play(data: any): (boolean, string)
 	local mode = Cinematics.mode()
 	if mode == "off" then
 		-- (nobody waits for a scene they have turned off)
+		if d.kind == "islandFilm" and d.long and cfg.seen then
+			pcall(cfg.seen, d.film)
+		end
 		if d.encounter and cfg.vote then
 			task.delay(1.2, function()
 				pcall(cfg.vote, d.encounter)
@@ -1843,6 +1848,29 @@ function Cinematics.play(data: any): (boolean, string)
 	-- (living the life, not walking: the camera is the app's backdrop, not ours to take)
 	if cfg.walking and not cfg.walking() then
 		return false, "not walking"
+	end
+	-- (a film longer than an act's own, client/Films: the island's film module may take it. The server holds the
+	-- boat until everybody has seen theirs, however short it was)
+	if d.kind == "islandFilm" and d.long and not d._own then
+		d._own = true
+		local function seen(after: number)
+			task.delay(after, function()
+				if cfg.seen then
+					pcall(cfg.seen, d.film)
+				end
+			end)
+		end
+		local Own = mode == "full" and not cur and mod(ISLE_FILMS[d.story] or "SaltwindFilm")
+		if Own and Own.takes and Own.takes(d, { hud = cfg.hud }, function(good: boolean)
+			taken = false
+			d._card = good
+			Cinematics.play(d)
+			seen(if good then 0.5 else 8.4)
+		end) then
+			taken = true
+			return true, "a film of its own"
+		end
+		seen(if mode == "full" then 8.4 else 2)
 	end
 	-- the city's spectacles: nothing inside a Gate; in a fight, on Short, or once you have seen one,
 	-- its words alone. Your own rank or class in a fight: words too.
@@ -2092,15 +2120,15 @@ Cinematics.watch = function()
 end
 -- one that has the camera is playing (a card-only one leaves the camera and the controls alone)
 function Cinematics.active(): boolean
-	return cur ~= nil and not cur.plan.screenOnly
+	return taken or cur ~= nil and not cur.plan.screenOnly
 end
 -- anything at all is on (a card-only one too)
 function Cinematics.showing(): boolean
-	return cur ~= nil
+	return taken or cur ~= nil
 end
 -- the fight's controls are held while one plays (and for a moment after a key skipped it)
 function Cinematics.blocking(): boolean
-	return (cur ~= nil and not cur.plan.screenOnly) or clock() < blockUntil
+	return taken or (cur ~= nil and not cur.plan.screenOnly) or clock() < blockUntil
 end
 function Cinematics.current(): any
 	return cur and { kind = cur.kind, t = cur.t, length = cur.plan.length, eye = cur.eye, at = cur.at, fov = cur.fov, data = cur.data, screenOnly = cur.plan.screenOnly == true }
@@ -3399,12 +3427,13 @@ DIRECT.duel = function(d, S, P)
 	P.cardSpec = { style = "versus" }
 end
 
--- AN ACT OF AN ISLAND'S STORY BEGINS (server/HunterLive/IslandActs): client/SaltwindFilm or JejuFilm films it.
+-- AN ACT OF AN ISLAND'S STORY BEGINS (server/HunterLive/IslandActs): client/SaltwindFilm, JejuFilm or KettlehornFilm
+-- films it. (d._card: its great film has just been seen, client/Films. Then only the name is left to say)
 -- Where it can't be staged (no body yet, Short, nothing loaded): its name on the screen, nobody waits
 DIRECT.islandFilm = function(d, S, P)
 	local spec = { style = "banner", rank = rankOf(d.rank or 6), color = rankColor(rankOf(d.rank or 6), false), kicker = d.kicker, title = d.title, sub = d.sub, hold = 1.7 }
 	P.cardSpec = spec
-	if acted(d.film, d, S, P, spec, if d.story == "jeju" then "JejuFilm" else "SaltwindFilm") then
+	if not d._card and acted(d.film, d, S, P, spec, ISLE_FILMS[d.story] or "SaltwindFilm") then
 		P.staging = d.film
 		return
 	end

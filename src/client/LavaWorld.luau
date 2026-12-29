@@ -1025,7 +1025,7 @@ function World.start(): boolean
 			if not ok then
 				warn("[LavaWorld] " .. tostring(err))
 			end
-			mine.built = true
+			mine.built, mine.slow = true, false -- (from here on shapes are made inside a frame: nothing there may rest)
 		end
 	end)
 	g.conn = RunService.Heartbeat:Connect(function(dt)

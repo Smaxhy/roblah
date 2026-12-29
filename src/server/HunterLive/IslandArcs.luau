@@ -721,6 +721,13 @@ function IslandArcs.install(L: any, tools: any): any
 		run.t0 = R.now()
 		return true, "The boats board now."
 	end
+	-- (a player's own screen is done with a long film: when everybody's is, the ride goes on)
+	function R.seen(player: any, film: string)
+		local acts = R.run and R.run.ops and R.run.ops.acts
+		if acts and acts.seen then
+			acts.seen(player, film)
+		end
+	end
 	function R.stop(): boolean
 		local run = R.run
 		if not run then

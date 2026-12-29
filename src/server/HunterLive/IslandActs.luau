@@ -244,9 +244,29 @@ function Acts.install(c: any): any
 		for k, v in more or {} do
 			d[k] = v
 		end
+		run.watching = nil
+		if F.long then
+			d.long = true
+			run.watching = { film = id, seen = {} }
+		end
 		A.filmed[id] = (A.filmed[id] or 0) + 1
 		E.cine(who, d)
 		return true
+	end
+	-- (a long one ends sooner when everybody here is through with it: it is shorter on a weak device)
+	function A.seen(player: any, film: string)
+		local w = run.watching
+		if not w or w.film ~= film or not A.filming() then
+			return
+		end
+		w.seen[player] = true
+		for _, p in ashore() do
+			if not w.seen[p] then
+				return
+			end
+		end
+		run.watching = nil
+		run.hushUntil = math.min(run.hushUntil, os.clock() + 0.3)
 	end
 	function A.filming(now: number?): boolean
 		return (run.hushUntil or 0) > (now or os.clock())
@@ -705,6 +725,11 @@ function Acts.install(c: any): any
 			if A.film("crossing", { boat = { boat.hull.Position.X, boat.hull.Position.Y, boat.hull.Position.Z } }) then
 				return ride.seconds - t
 			end
+		end
+		-- (what the film showed is there now: the white morning is over)
+		if ride.after and A.filmed.crossing and not boat.risen then
+			boat.risen = true
+			light(ride.after)
 		end
 		if chosen and A.filmed.crossing and (#FD == 0 or waterClear()) and t < ride.seconds - 5 then
 			boat.t = now - (ride.seconds - 5)

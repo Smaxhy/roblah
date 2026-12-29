@@ -3661,6 +3661,10 @@ function HunterLive.start(opts: any?)
 		vote = function(encounter)
 			Event:FireServer("cineSkip", { encounter = encounter })
 		end,
+		-- (an island's long film is over here: the boat waits for everybody's)
+		seen = function(film)
+			call("hwArcSeen", { film = film })
+		end,
 		menu = function()
 			return HunterLive.menuOpen ~= nil and HunterLive.menuOpen() == true
 		end,
