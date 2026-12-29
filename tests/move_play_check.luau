@@ -160,8 +160,9 @@ if process.args[1] ~= "alike" then
 				table.insert(takes, { play = play, form = form, row = d, beats = heard })
 				heard = nil
 			end
-			-- (a form's ultimate is worth its play's share times its own `power`: Hunter/Forms)
-			local worth = p.dmg * (if string.sub(play, 1, 5) == "form_" then d.power or 1 else 1)
+			-- (a form's ultimate is worth its play's share times its own `power`: Hunter/Forms; the Arch Monarch's six
+			-- lands too, measured on an S Gate's boss: ArchMonarch.POWER)
+			local worth = p.dmg * (if string.sub(play, 1, 5) == "form_" or play == "arch" then d.power or 1 else 1)
 			local a, b = alone / unit / worth, again / unit / worth
 			if p.dmg == 0 then
 				a, b = alone / unit, again / unit
