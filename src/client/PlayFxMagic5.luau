@@ -82,7 +82,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				end
 				s.next -= dt
 				if s.next <= 0 and s.k > 0.1 then
-					s.next = 0.05
+					s.next = math.max(s.next + 0.05, 0)
 					-- (what you run past is a streak)
 					local from = (cf * F((rnd() - 0.5) * 6, (rnd() - 0.4) * 5, -2)).Position
 					X.line(P, from, from - cf.LookVector * (3 + 8 * s.k), 0.26, 0.04, 0.22, { grow = true, fold = true, color = I.pal.core, color1 = I.pal.glow, bright = 2 })
@@ -1267,7 +1267,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				-- (the thread of it, down on their heads)
 				s.next -= dt
 				if s.next <= 0 and s.ran < 0.97 and not s.turning and t > 0.2 then
-					s.next = 0.07
+					s.next = math.max(s.next + 0.07, 0)
 					local o = round(rnd() * 6.3) * rnd() * 0.5
 					X.line(P, mid + o, g + o * 5 + UP, 0.7, 1, 0.24, { grow = true, fold = true, color = SAND, color1 = DUNE, bright = 1.3 })
 				end

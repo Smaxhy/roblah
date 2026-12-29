@@ -136,7 +136,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				end
 				s.next -= dt
 				if s.next <= 0 then
-					s.next = 0.08
+					s.next = math.max(s.next + 0.08, 0)
 					local from = a + dir * rnd() * max(1, open - 7) + side * (rnd() - 0.5) * 1.8 * w + V(0, 0.5 + rnd() * 1.1, 0)
 					X.line(P, if ahead > 0 then from else from + dir * 7, if ahead > 0 then from + dir * 7 else from, 0.08, 0.5, 0.36, { grow = true, fold = true, color = I.pal.glow, color1 = I.pal.core })
 				end
@@ -881,7 +881,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				end
 				s.next = (s.next or 0) - dt
 				if s.next <= 0 and not s.back then
-					s.next = 0.07
+					s.next = math.max(s.next + 0.07, 0)
 					local at = g + round(rnd() * 6.3) * r * math.sqrt(rnd())
 					X.line(P, at + UP * (5 + rnd() * 3), at, 0.05, 0.34, 0.2, { grow = true, fold = true, color = I.pal.core, color1 = I.pal.glow, bright = 2.5 })
 				end
@@ -1499,7 +1499,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				put(I.ground(at) + UP * 0.1, R * (0.6 + 0.4 * u), t * 0.5)
 				s.next = (s.next or 0) - dt
 				if s.next <= 0 then
-					s.next = 0.06
+					s.next = math.max(s.next + 0.06, 0)
 					-- (flames lick up off it, and sparks drop)
 					local a = rnd() * 6.3
 					local from = s.sky + round(a) * big * 0.42 + UP * (rnd() - 0.3) * big * 0.4
@@ -1612,7 +1612,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				end
 				s.next = (s.next or 0) - dt
 				if u < 1 and s.next <= 0 then
-					s.next = 0.09
+					s.next = math.max(s.next + 0.09, 0)
 					local a = rnd() * 6.3
 					X.sparks(P, g + round(a) * now + UP * 0.4, 2.6, { n = 3, dir = -round(a) })
 					X.line(P, g + round(a) * (now + 3) + UP * 0.12, g + round(a) * now + UP * 0.12, 0.05, 0.6, 0.4, { grow = true, fold = true, color = WHITE, color1 = I.pal.glow })
@@ -1959,7 +1959,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				put(g + UP * 0.14, inner * open * 0.96, -t * 0.3)
 				s.next = (s.next or 0) - dt
 				if s.next <= 0 and shut <= 0 then
-					s.next = 0.06
+					s.next = math.max(s.next + 0.06, 0)
 					-- (light goes up all along its edge: that is the wall of it)
 					local at = g + round(rnd() * 6.3) * r * (0.94 + rnd() * 0.08)
 					X.line(P, at, at + UP * (3.5 + rnd() * 5), 0.32, 0.05, 0.45, { grow = true, fold = true, color = I.pal.glow, color1 = I.pal.core, bright = 2.6 })
@@ -2035,7 +2035,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				put2(g + UP * 0.12, now, s.turn * 0.6)
 				s.next = (s.next or 0) - dt
 				if s.next <= 0 then
-					s.next = 0.05
+					s.next = math.max(s.next + 0.05, 0)
 					local a = rnd() * 6.3
 					local at = g + round(a) * now * (0.75 + rnd() * 0.3)
 					X.line(P, at, at + UP * (6 + rnd() * 6) * big + round(a + 1.6) * 3, 0.36, 0.04, 0.42, { grow = true, fold = true, color = I.pal.glow, color1 = I.pal.core, bright = 3 })
@@ -2106,7 +2106,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				put2(g + UP * 0.12, r * open, t * 0.3)
 				s.next = (s.next or 0.2) - dt
 				if s.next <= 0 then
-					s.next = 0.05
+					s.next = math.max(s.next + 0.05, 0)
 					-- (between the big ones it never stops)
 					local at = g + round(rnd() * 6.3) * (5.5 + (r - 5.5) * math.sqrt(rnd()))
 					local far = clearOf(at)

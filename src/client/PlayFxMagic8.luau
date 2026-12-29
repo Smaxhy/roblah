@@ -217,7 +217,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 				end
 				s.next -= dt
 				if s.next <= 0 then
-					s.next = 0.07
+					s.next = math.max(s.next + 0.07, 0)
 					for i, p in veins do
 						if (i + floor(t * 14)) % 3 == 0 then
 							local a = g + round(rnd() * 6.3) * R * sqrt(rnd()) + UP * (SKY - 1.6 - rnd() * 1.4)

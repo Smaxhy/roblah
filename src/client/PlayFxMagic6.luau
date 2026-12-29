@@ -560,7 +560,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				-- (light goes in, from all round, bent)
 				s.next -= dt
 				if s.next <= 0 and shut == 0 and t < left - 0.6 then
-					s.next = 0.075
+					s.next = math.max(s.next + 0.075, 0)
 					local a0, r0 = rnd() * 6.3, R * (0.55 + rnd() * 0.45)
 					local low = rnd() * 3
 					local time = 0.55 + rnd() * 0.2
@@ -637,18 +637,16 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local s = clamp(R / 20, 0.8, 1.35)
 			local tall = 10 * s
 			local parts = {}
-			local staves = {}
-			for i = 1, 12 do
-				-- (small and flat when it is made, then drawn out: a long one is cut to a splinter, and the bell had gaps)
-				staves[i] = solid("Bell", nil, V(1, 0.3, 1), bronze:Lerp(BLACK, (i % 2) * 0.12), left + 0.6, METAL)
-				staves[i].Size = V(2.7 * s, 1.5 * s, tall * 0.64)
-				table.insert(parts, staves[i])
-			end
-			local lip = {}
-			for i = 1, 14 do
-				lip[i] = solid("Lip", nil, V(1, 0.3, 1), bronze:Lerp(WHITE, 0.12 - (i % 2) * 0.06), left + 0.6, METAL)
-				lip[i].Size = V(2.6 * s, 1.5 * s, 1.7 * s)
-				table.insert(parts, lip[i])
+			-- (a round one, cast in rings, wider toward its mouth: staves of wedges read as a fence of boards)
+			local RINGS = 9
+			local deep = tall * 0.7 / RINGS
+			local body = {}
+			for i = 1, RINGS do
+				local q = (i - 0.5) / RINGS
+				local wide = 2 * s * (3.3 + 0.75 * q + 1.25 * q * q * q * q * q)
+				local lip = i == RINGS
+				body[i] = T.solid({ Name = "Bell", Shape = Enum.PartType.Cylinder, Size = V(deep + (if lip then 0.5 * s else 0.08), wide, wide), CFrame = F(FAR), Color = if lip then bronze:Lerp(WHITE, 0.14) else bronze:Lerp(BLACK, (i % 3) * 0.07), Material = METAL }, left + 0.6)
+				table.insert(parts, body[i])
 			end
 			local cap = {}
 			for i = 1, 3 do
@@ -678,13 +676,8 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				for i = 1, 3 do
 					cap[i].CFrame = cf * F(0, (-1.7 + (i - 1) * 0.9) * s, 0) * A(0, 0, pi / 2)
 				end
-				for i = 1, 12 do
-					local q = i / 12 * 2 * pi
-					staves[i].CFrame = cf * A(0, q, 0) * F(0, (-2.2 - tall * 0.31) * 1, (3.6 * s) * (1 + shake)) * A(-0.2, 0, 0) * A(pi / 2, 0, 0)
-				end
-				for i = 1, 14 do
-					local q = i / 14 * 2 * pi
-					lip[i].CFrame = cf * A(0, q, 0) * F(0, -2.2 - tall * 0.66, 5 * s * (1 + shake)) * A(-0.35, 0, 0) * A(pi / 2, 0, 0)
+				for i = 1, RINGS do
+					body[i].CFrame = cf * F(shake * 2.4 * s, -1.9 * s - deep * (i - 0.5), 0) * A(0, 0, pi / 2)
 				end
 				putBand(cf * F(0, -2.2 - tall * 0.42, 0) * A(pi / 2, 0, 0), 5.2 * s * (1 + 0.12 * st.ring), t * 0.4)
 				-- (its tongue lags behind it)
@@ -1448,7 +1441,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				end
 				s.next -= dt
 				if s.next <= 0 then
-					s.next = 0.06
+					s.next = math.max(s.next + 0.06, 0)
 					local x = rnd() * 2 - 1
 					local at = front(t, x) + UP * (0.3 + rnd() * 1.6)
 					X.line(P, at, at - dir * (9 + rnd() * 9), 0.7, 0.08, 0.34, { fold = true, color = P.hot, color1 = P.hue, bright = 1.6 })
