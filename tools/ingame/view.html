@@ -95,7 +95,7 @@ const wedge = () => { const a = [-.5, -.5, -.5], b = [.5, -.5, -.5], c = [.5, -.
 const corner = () => { const a = [-.5, -.5, -.5], b = [.5, -.5, -.5], c = [.5, -.5, .5], d = [-.5, -.5, .5], e = [.5, .5, -.5]; return poly([[a, b, c], [a, c, d], [a, e, b], [b, e, c], [d, c, e], [a, d, e]]); };
 const head = () => { const p = []; for (let i = 0; i <= 18; i++) { const y = -.5 + i / 18, t = Math.min(1, Math.abs(y) / .5); p.push(new THREE.Vector2(.5 * Math.pow(Math.max(0, 1 - Math.pow(t, 2 / .45)), .45 / 2), y)); } return new THREE.LatheGeometry(p, 24); };
 const PRIM = [() => new THREE.BoxGeometry(1, 1, 1), () => new THREE.SphereGeometry(.5, 20, 14), () => new THREE.CylinderGeometry(.5, .5, 1, 24).rotateZ(Math.PI / 2), wedge, corner, head, () => new THREE.CylinderGeometry(.5, .5, 1, 24).rotateZ(Math.PI / 2)];
-let HEAD, SHAPES, PARTS, LINES, MATS = [], KIND = [], TEXTURES = {};
+let HEAD, SHAPES, PARTS, LINES, LIVES = null, LIVE = new Map(), MATS = [], KIND = [], TEXTURES = {};
 const texLoad = new THREE.TextureLoader();
 async function picture(address) {
   // (Roblox's own particle pictures by our stand-ins: tools/vfx/out)
@@ -107,11 +107,20 @@ const texOf = {};
 window.setup = async () => {
   HEAD = await (await fetch('/d/head.json')).json(); SHAPES = new Float32Array(await (await fetch('/d/shapes.bin')).arrayBuffer()); PARTS = new Float32Array(await (await fetch('/d/parts.bin')).arrayBuffer());
   LINES = (await (await fetch('/d/fx.jsonl')).text()).split('\n');
+  const lb = await fetch('/d/lives.bin'); if (lb.ok) LIVES = new Float32Array(await lb.arrayBuffer()); if (Array.isArray(HEAD.lives)) for (const [s, flat] of HEAD.lives) LIVE.set(s, { flat, at: -1, n: 0 });
   const T = Tiles.make(HEAD.mats), A = new THREE.DataArrayTexture(T.data, T.size, T.size, T.count); A.format = THREE.RGBAFormat; A.wrapS = A.wrapT = THREE.RepeatWrapping; A.minFilter = THREE.LinearMipmapLinearFilter; A.magFilter = THREE.LinearFilter; A.generateMipmaps = true; A.anisotropy = 4; A.needsUpdate = true; G.uTiles.value = A;
   MATS = HEAD.mats.map(m => T.of[m]); KIND = HEAD.mats.map(m => m === 'Neon' ? 'neon' : m === 'ForceField' ? 'field' : m === 'Glass' || m === 'Ice' ? 'glass' : 'solid');
   const all = new Set(); for (const l of LINES) if (l.includes('"defs"')) for (const [, d] of JSON.parse(l).defs || []) all.add(d.tex || ''); for (const a of all) texOf[a] = await picture(a);
   return HEAD.frames.length;
 };
+// a mesh whose corners move: where they are now, and which way each leans
+function stir(p, l) {
+  const pos = p.geo.attributes.position.array, nor = p.geo.attributes.normal.array, f = l.flat, V = LIVES, o = l.at / 4, N = new Float32Array(l.n * 3);
+  for (let i = 0; i < f.length; i += 3) { const a = o + f[i] * 3, b = o + f[i + 1] * 3, c = o + f[i + 2] * 3, S = p.size || [1, 1, 1]; const ux = (V[b] - V[a]) * S[0], uy = (V[b + 1] - V[a + 1]) * S[1], uz = (V[b + 2] - V[a + 2]) * S[2], vx = (V[c] - V[a]) * S[0], vy = (V[c + 1] - V[a + 1]) * S[1], vz = (V[c + 2] - V[a + 2]) * S[2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+    for (let k = 0; k < 3; k++) { const q = f[i + k] * 3; N[q] += x; N[q + 1] += y; N[q + 2] += z; } }
+  for (let i = 0; i < f.length; i++) { const q = f[i] * 3, S = p.size || [1, 1, 1]; const x = N[q] * S[0], y = N[q + 1] * S[1], z = N[q + 2] * S[2], r = 1 / (Math.hypot(x, y, z) || 1); for (let k = 0; k < 3; k++) pos[i * 3 + k] = V[o + q + k]; nor[i * 3] = x * r; nor[i * 3 + 1] = y * r; nor[i * 3 + 2] = z * r; }
+  p.geo.attributes.position.needsUpdate = true; p.geo.attributes.normal.needsUpdate = true;
+}
 function geometry(shape) {
   if (SH_[shape]) return SH_[shape]; let g;
   if (shape < 10) g = shell((PRIM[shape] || PRIM[0])());
@@ -123,7 +132,7 @@ function geometry(shape) {
 const now = new Map(); const piles = new Map(); const MAT = {};
 function pileOf(shape, kind, cast) {
   const key = shape + kind + (cast ? 1 : 0); let p = piles.get(key); if (p) return p;
-  const g = geometry(shape).clone(); p = { n: 0, max: 0, kind, cast, geo: g, mesh: null }; piles.set(key, p); return p;
+  const g = geometry(shape).clone(); p = { n: 0, max: 0, kind, cast, shape, geo: g, mesh: null }; piles.set(key, p); return p;
 }
 function grow(p, n) {
   if (p.mesh) { scene.remove(p.mesh); p.mesh.dispose(); } p.max = Math.ceil(n * 1.4) + 4; const m = p.mesh = new THREE.InstancedMesh(p.geo, MAT[p.kind] || (MAT[p.kind] = surface(p.kind)), p.max);
@@ -145,6 +154,7 @@ function layParts(eye, focus) {
   }
   for (const p of piles.values()) {
     const l = p.list; if (!l) { if (p.mesh) p.mesh.visible = false; continue; } if (!p.mesh || l.length > p.max) grow(p, l.length);
+    const lv = LIVE.get(p.shape); if (lv && lv.at >= 0 && p.liveAt !== lv.at) { p.liveAt = lv.at; const a = l[0]; p.size = [B[a + 16], B[a + 17], B[a + 18]]; stir(p, lv); }
     if (p.kind !== 'solid') l.sort((x, y) => Math.hypot(B[y + 4] - eye.x, B[y + 5] - eye.y, B[y + 6] - eye.z) - Math.hypot(B[x + 4] - eye.x, B[x + 5] - eye.y, B[x + 6] - eye.z));
     p.mesh.visible = true; p.mesh.count = l.length; const im = p.im, C = p.aCol, K = p.aLook, S = p.aSkin, X = p.aMore;
     l.forEach((a, i) => {
@@ -196,7 +206,7 @@ const last = new ShaderPass({ uniforms: { tDiffuse: { value: null }, g: { value:
   float m=max(c.r,max(c.g,c.b));if(m>.7){float n=.7+.3*(1.-exp(-(m-.7)/.75));c*=n/m;c=mix(c,vec3(n),clamp((m-1.4)*.12,0.,.55));}
   c=s(c);float y=dot(c,vec3(.299,.587,.114));c=mix(vec3(y),c,1.+g.z);c=(c+g.x-.5)*(1.+g.y)+.5;gl_FragColor=vec4(clamp(c*tint,0.,1.),1.);}` }); comp.addPass(last);
 let at = -1; const DT = () => 1 / HEAD.fps;
-function run(i) { const L = JSON.parse(LINES[i]); for (const k of ['em', 'bu', 'be', 'tr', 'li']) if (!Array.isArray(L[k])) L[k] = []; if (L.env) { ENV = L.env; for (const k of ['post']) if (!Array.isArray(ENV[k])) ENV[k] = []; air(ENV); } replay(i); fx.step(L, DT()); at = i; return L; }
+function run(i) { const L = JSON.parse(LINES[i]); for (const k of ['em', 'bu', 'be', 'tr', 'li']) if (!Array.isArray(L[k])) L[k] = []; if (L.env) { ENV = L.env; for (const k of ['post']) if (!Array.isArray(ENV[k])) ENV[k] = []; air(ENV); } replay(i); for (const [s, a, n] of Array.isArray(L.lv) ? L.lv : []) Object.assign(LIVE.get(s), { at: a, n }); fx.step(L, DT()); at = i; return L; }
 window.seek = i => { while (at < i - 1) run(at + 1); };
 let lastFocus = null;
 window.draw = i => {

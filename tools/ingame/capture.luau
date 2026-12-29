@@ -13,6 +13,7 @@
 	fx.jsonl    for each picture: the camera, the light and the air, lamps, emitters, beams, trails, pictures
 	            on parts
 	shapes.bin  the triangles of every mesh that showed: 9 numbers a corner (place in the unit box, normal, color)
+	lives.bin   corners of the meshes that move by themselves, for each picture they moved in
 	head.json   the lists: materials, shapes, pictures (where each begins in parts.bin), sounds
 ]]
 local fs = require("@lune/fs")
@@ -374,6 +375,48 @@ function Capture.new(World: any, dir: string): any
 		end
 	end
 
+	-- meshes whose corners moved since the last picture: all their corners again (lives.bin: 3 numbers each)
+	local lives, livesAt = {}, 0
+	local function moving(line: any)
+		local list = {}
+		for id in World.changed do
+			local num = c.shapeOf[id]
+			if num then
+				World.changed[id] = nil
+				local mesh = World.meshes[id]
+				local em, size, mid = mesh.em, mesh.size, mesh.mid
+				local n = #em.V
+				local b = buffer.create(n * 12)
+				local ix, iy, iz = 1 / math.max(1e-6, size.X), 1 / math.max(1e-6, size.Y), 1 / math.max(1e-6, size.Z)
+				for i, v in em.V do
+					local o = (i - 1) * 12
+					buffer.writef32(b, o, (v.X - mid.X) * ix)
+					buffer.writef32(b, o + 4, (v.Y - mid.Y) * iy)
+					buffer.writef32(b, o + 8, (v.Z - mid.Z) * iz)
+				end
+				if not c.liveOf then
+					c.liveOf = {}
+				end
+				if not c.liveOf[num] then
+					-- (which corner of which face each is: once)
+					local flat = {}
+					for _, f in em.T do
+						for i = 1, 3 do
+							table.insert(flat, f[i] - 1)
+						end
+					end
+					c.liveOf[num] = flat
+				end
+				table.insert(lives, b)
+				table.insert(list, { num, livesAt, n })
+				livesAt += n * 12
+			end
+		end
+		if #list > 0 then
+			line.lv = list
+		end
+	end
+
 	local count = 0
 	function c.shot(t: number)
 		local cam = World.api.camera()
@@ -406,6 +449,7 @@ function Capture.new(World: any, dir: string): any
 		local line: any = { t = n3(t), cam = twelve(cf), fov = n3(read(cam, "FieldOfView", 70)) }
 		air(line)
 		effects(line)
+		moving(line)
 		table.insert(lines, serde.encode("json", line, false))
 		table.insert(c.frames, { start, n, #left })
 	end
@@ -457,13 +501,22 @@ function Capture.new(World: any, dir: string): any
 			end
 			return o
 		end
+		-- (a mesh without normals of its own is smooth: every corner leans as its faces do)
+		local soft = {}
 		for f, t in em.T do
-			local a, b2, d = em.V[t[1]], em.V[t[2]], em.V[t[3]]
-			local fn = (b2 - a):Cross(d - a)
+			if not em.TN[f] then
+				local a, b2, d = em.V[t[1]], em.V[t[2]], em.V[t[3]]
+				local fn = (b2 - a):Cross(d - a)
+				for i = 1, 3 do
+					soft[t[i]] = if soft[t[i]] then soft[t[i]] + fn else fn
+				end
+			end
+		end
+		for f, t in em.T do
 			local tn, tc = em.TN[f], em.TC[f]
 			for i = 1, 3 do
 				local p = em.V[t[i]]
-				local nn = tn and em.N[tn[i]] or fn
+				local nn = tn and em.N[tn[i]] or soft[t[i]] or World.h.roblox.Vector3.new()
 				local k = tc and em.C[tc[i]]
 				corner(p.X, p.Y, p.Z, nn.X, nn.Y, nn.Z, k and k[1] or 1, k and k[2] or 1, k and k[3] or 1)
 			end
@@ -498,7 +551,17 @@ function Capture.new(World: any, dir: string): any
 			o = corners(World.meshes[id], b, o)
 		end
 		fs.writeFile(dir .. "/shapes.bin", b)
-		local head: any = { mats = c.mats, shapes = index, frames = c.frames }
+		local lb = buffer.create(livesAt)
+		o = 0
+		for _, q in lives do
+			buffer.copy(lb, o, q)
+			o += buffer.len(q)
+		end
+		fs.writeFile(dir .. "/lives.bin", lb)
+		local head: any = { mats = c.mats, shapes = index, frames = c.frames, lives = {} }
+		for num, flat in c.liveOf or {} do
+			table.insert(head.lives, { num, flat })
+		end
 		for k, v in extra or {} do
 			head[k] = v
 		end

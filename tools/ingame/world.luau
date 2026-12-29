@@ -1823,6 +1823,7 @@ function World.emitterAt(real: any): any
 end
 
 -- a mesh being built: its vertices, colors, normals and faces
+World.changed = {} :: { [number]: boolean } -- (the meshes whose corners were moved since the last picture)
 function World.editable(): any
 	local em: any = { V = {}, N = {}, C = {}, T = {}, TN = {}, TC = {}, UV = {} }
 	local function ids(list: any)
@@ -1849,14 +1850,15 @@ function World.editable(): any
 	function em.SetFaceUVs() end
 	function em.SetPosition(_, i, v)
 		em.V[i] = v
-		em.changed = true
+		if em.id then
+			World.changed[em.id] = true
+		end
 	end
 	function em.GetPosition(_, i)
 		return em.V[i]
 	end
 	function em.SetColor(_, i, c)
 		em.C[i] = { c.R, c.G, c.B, em.C[i] and em.C[i][4] or 1 }
-		em.changed = true
 	end
 	function em.SetNormal(_, i, n)
 		em.N[i] = n

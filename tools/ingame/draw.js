@@ -26,6 +26,7 @@ const type = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'applica
   const n = await p.evaluate(() => window.setup());
   let list = []; for (let i = +o('from', 0); i < Math.min(n, +o('to', n)); i += +o('step', 1)) list.push(i);
   if (o('only')) list = o('only').split(',').map(Number);
+  if (o('keep')) list = list.filter(i => !fs.existsSync(path.join(out, String(i).padStart(4, '0') + '.jpg')));
   const t0 = Date.now(); let k = 0;
   for (const i of list) {
     const r = await p.evaluate(i => { const r = window.draw(i); r.jpg = window.shot(.95); return r; }, i);

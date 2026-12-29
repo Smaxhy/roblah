@@ -365,7 +365,11 @@ World.onPicture = function(_dt: number)
 		spent.hud += os.clock() - c1
 		shots += 1
 		if shots % FPS == 0 then
-			say(string.format("%d s played (%.1f s shots, %.1f s screens), foes %d", shots / FPS, spent.shot, spent.hud, #foes()))
+			local f, ch, r = foes()[1], me.Character, body()
+			say(string.format("%d s played (%.1f s shots, %.1f s screens), foes %d%s; Hunter %s at %d %d %d, form %s, bar %s", shots / FPS, spent.shot, spent.hud, #foes(),
+				if f then string.format(" (%s %d of %d, %d away)", f.m.def and f.m.def.name or "?", f.m.hum.Health, f.m.hum.MaxHealth, f.far) else "",
+				if ch then tostring(math.floor(ch:FindFirstChildOfClass("Humanoid").Health)) else "gone", if r then r.CFrame.X else 0, if r then r.CFrame.Y else 0, if r then r.CFrame.Z else 0,
+				tostring(ch and ch:GetAttribute("FormTier")), tostring(ch and ch:GetAttribute("FormOn"))))
 		end
 	end
 end
@@ -383,6 +387,12 @@ World.Rig.run(h, function()
 		h.require(C.UiSounds).start()
 		h.require(C.WorldSfx).start()
 	end)
+	-- (somebody who has played before: their own Settings > Tips is off)
+	for _, s in h.S.sessions do
+		pcall(function()
+			s.profile.Data.settings.tips = false
+		end)
+	end
 	h.startApp()
 	client("the bodies", function()
 		h.require(h.sharedRoot.Hunter.Outfit).startClient()
@@ -437,6 +447,9 @@ World.Rig.run(h, function()
 	elseif who.sub then
 		h.admin({ op = "subclass", id = who.sub, tier = who.tier or 3 })
 	end
+	if who.arch then
+		h.admin({ op = "arch", to = "done" })
+	end
 	for _, a in who.admin or {} do
 		h.admin(a)
 	end
@@ -454,11 +467,18 @@ World.Rig.run(h, function()
 			h.wait(0.6)
 		end
 		local l = body().CFrame.LookVector
-		World.cam.yaw, World.cam.pitch, World.cam.zoom, World.cam.set = math.deg(math.atan2(-l.X, -l.Z)), -10, 16, true
+		World.cam.yaw, World.cam.pitch, World.cam.zoom, World.cam.set = math.deg(math.atan2(-l.X, -l.Z)), -10, 18, true
+		if g.wait then
+			h.wait(g.wait)
+			World.cam.pitch, World.cam.set = -10, true
+		end
 		h.wait(1)
 		tourAt = i -- (files are written from the main thread: World.onPicture)
 		h.wait(0.1)
 		say("a look at", g.dungeon, g.layout, "foes", #foes())
+		for _, f in foes() do
+			print("   ", f.m.kind, f.m.def and f.m.def.name, math.floor(f.m.hum.MaxHealth), "at", math.floor(f.far))
+		end
 	end
 	if scene.tour then
 		return
@@ -525,6 +545,9 @@ World.Rig.run(h, function()
 	end
 	h.wait(0.2)
 	say("the scene begins; foes: " .. #foes())
+	for _, f in foes() do
+		print("   ", f.m.kind, f.m.def and f.m.def.name, math.floor(f.m.hum.Health), "at", math.floor(f.far))
+	end
 	-- the timeline, and the pictures
 	local start = World.now() + warm
 	local line = table.clone(scene.timeline or {})
