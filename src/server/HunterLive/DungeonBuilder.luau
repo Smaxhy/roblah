@@ -3352,7 +3352,9 @@ function DungeonBuilder.plan(info: any): { any }
 	end
 	-- the mid-bosses (B and up, and two C-rank Gates in five, so B isn't where they are first met): half
 	-- way, or a third and two thirds of the way at S. (its own dice: what else the Gate holds is as it was)
-	local mids = if rank == 3 and info.kind ~= "red" and not info.first and stream((tonumber(info.seed) or 1) * 29 + 11)() < DungeonBuilder.MID_C then { math.floor(n * 0.6 + 0.5) } elseif rank >= 6 then { math.floor(n * 0.4 + 0.5), math.floor(n * 0.8 + 0.5) } elseif rank >= 4 then { math.floor(n * 0.6 + 0.5) } else {}
+	local dice = stream((tonumber(info.seed) or 1) * 29 + 11)
+	dice() -- (the first throw of a small seed is always a small one)
+	local mids = if rank == 3 and info.kind ~= "red" and not info.first and dice() < DungeonBuilder.MID_C then { math.floor(n * 0.6 + 0.5) } elseif rank >= 6 then { math.floor(n * 0.4 + 0.5), math.floor(n * 0.8 + 0.5) } elseif rank >= 4 then { math.floor(n * 0.6 + 0.5) } else {}
 	-- (the Double Dungeon, at any rank: a WARDEN on each of its floors, besides its end boss)
 	if info.kind == "double" then
 		mids = { math.max(2, math.floor(n * 0.35 + 0.5)), math.max(3, math.floor(n * 0.75 + 0.5)) }

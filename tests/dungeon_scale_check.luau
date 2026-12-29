@@ -1221,10 +1221,18 @@ do
 			end
 			-- class trials (TrialGates) are made stronger on purpose: `trial.hp` times their own numbers
 			-- (and set once for somebody ready for it, by its tier: inst.setFor, Scaling.setFor)
-			local want = if type(story.trial) == "table" then (story.trial.hp or 1) * Loader.require(shared.Hunter.Scaling).setFor(inst.setFor or story.trial.lead) else 1
+			local exam = type(story.trial) == "table" and story.trial.exam
+			local want = if type(story.trial) == "table" and not exam then (story.trial.hp or 1) * Loader.require(shared.Hunter.Scaling).setFor(inst.setFor or story.trial.lead) else 1
 			for _, m in room.monsters or {} do
-				if not m.elite and not crown and math.abs(m.hum.MaxHealth - Monsters.DEFS[m.kind].hp * want) > math.max(1, Monsters.DEFS[m.kind].hp * want * 0.02) then
-					table.insert(bad, id .. ": " .. m.kind .. " isn't at its own numbers")
+				-- (a rank exam is set at the rank you hold: whatever lives in it is worth that rank)
+				if exam then
+					local times = m.hum.MaxHealth / Monsters.RANK_HP[story.trial.rank]
+					if not m.elite and (times < 0.45 or times > 2) then
+						table.insert(bad, string.format("%s: %s has %.1f times its rank's Health", id, m.kind, times))
+						break
+					end
+				elseif not m.elite and not crown and math.abs(m.hum.MaxHealth - Monsters.DEFS[m.kind].hp * want) > math.max(1, Monsters.DEFS[m.kind].hp * want * 0.02) then
+					table.insert(bad, string.format("%s: %s has %.0f Health, its own is %.0f", id, m.kind, m.hum.MaxHealth, Monsters.DEFS[m.kind].hp * want))
 					break
 				end
 			end
