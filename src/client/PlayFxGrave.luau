@@ -392,7 +392,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		close = function(d, I)
 			local P = K.lookOf(I)
 			local left = d.left or 3
-			local h = ring(I, "cage", d, I.at, if X.low then 7 else 11, I.radius, 9.5, left + 0.4, 0.3, function(q, _dt, t)
+			local h = ring(I, "cage", d, I.at, if X.low then 8 else 14, I.radius, 10.5, left + 0.4, 0.3, function(q, _dt, t)
 				q.moves = true
 				if q.shut then
 					local u = out(clamp((t - q.shut) / 0.14, 0, 1))
@@ -519,7 +519,6 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				X.dust(P, g, I.radius, { n = 10 })
 				X.ground(P, g, I.radius)
 			end)
-			X.dim(P, 0.4, 0.8)
 		end,
 		lift = function(_d, I)
 			local P = K.lookOf(I)
@@ -548,20 +547,20 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			local P = K.lookOf(I)
 			local left = d.left or 6
 			local B = kit()
-			local w = (d.width or 6) + 1.5
-			local high = 17
+			local w = clamp((d.width or 6) * 0.4, 8, 13)
+			local high = 20 + w * 0.4
 			local cf = face(I.ground(I.at), I.dir)
 			local parts, ribs = {}, {}
 			for i = 0, 2 do
 				for _, sgn in { -1, 1 } do
-					local s = B.rib(left + 1, high - i * 3.2, 1.2)
-					table.insert(ribs, { s = s, foot = cf * F(sgn * (w + i * 2.4), 0, i * 1.4) * A(0, sgn * pi / 2, 0), t0 = i * 0.09 })
+					local s = B.rib(left + 1, high - i * 3.2, 0.8)
+					table.insert(ribs, { s = s, foot = cf * F(sgn * (w + i * 2.6), 0, i * 1.6) * A(0, sgn * pi / 2, 0), t0 = i * 0.09 })
 					for _, p in s.parts do
 						table.insert(parts, p)
 					end
 				end
 			end
-			local lamp = B.lantern(left + 1, 2.6)
+			local lamp = B.lantern(left + 1, 4.4)
 			for _, p in lamp.parts do
 				table.insert(parts, p)
 			end
@@ -575,11 +574,11 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				lamp.set(cf * F(0, high * 0.86 * grow(t - 0.15, 0.3) - high * down * 1.2, 0) * A(0.22 * sin(t * 3.4), 0, 0.1 * sin(t * 2.3)), 0.9 + 0.15 * sin(t * 11))
 			end)
 			local _ = h
+			X.line(P, cf * V(0, high * 0.86 + 1.6, -0.3), cf * V(0, high * 0.86 - 1.6, -0.3), 4.5, 4.5, left, { t0 = 0.4, soft = true, linger = true, color = JADE, color1 = JADE, bright = 1.6, tr = 0.3 })
 			-- (the light that falls out of it)
 			for i = -2, 2 do
-				X.line(P, cf * V(i * w * 0.36, high * 0.62, 0.6), cf * V(i * w * 0.5, 0.2, -6), 2.6, 1.1, min(left, 5), { t0 = 0.2, soft = true, linger = true, color = JADE, color1 = P.deep, bright = 1.1, tr = 0.35 })
+				X.line(P, cf * V(i * w * 0.36, high * 0.62, 0.6), cf * V(i * w * 0.5, 0.2, -8), 3.4, 1.4, min(left, 5), { t0 = 0.2, soft = true, linger = true, color = JADE, color1 = P.deep, bright = 1.1, tr = 0.35 })
 			end
-			X.dim(P, 0.45, min(left, 3))
 			X.dust(P, I.ground(I.at), w * 1.6, { n = 8 })
 			X.ground(P, I.ground(I.at), w)
 			K.landSound(I, I.at, 1)
@@ -587,7 +586,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		-- (each time: what runs through, a row of low ribs and light, tearing the floor open)
 		runs = function(d, I)
 			local P = K.lookOf(I)
-			local len, time, w = I.radius, d.time or 0.8, d.width or 6
+			local len, time, w = I.radius, d.time or 0.8, min(d.width or 6, 16)
 			local s = side(I.dir)
 			X.wave(P, I.at, I.dir, len, w * 1.7)
 			local n = if X.low then 5 else 9
@@ -648,7 +647,9 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				local w = round(i / 11 * 2 * pi + 0.2)
 				X.line(P, g + w * 2, g + w * I.radius * (0.7 + 0.3 * (i % 2)), 1.3, 0.15, time + 0.5, { t0 = time * 0.4 * (i % 3) / 3, grow = true, linger = true, bend = side(w) * (i % 2 * 4 - 2), color = JADE, color1 = P.deep, bright = 1.8 })
 			end
-			X.dim(P, 0.5, time + 0.4)
+			if I.slot ~= "G" then
+				X.dim(P, 0.25, time + 0.3)
+			end
 		end,
 		up = function(d, I)
 			local P = K.lookOf(I)
@@ -679,6 +680,73 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			K.landSound(I, I.at, 1.1)
 		end,
 	}
+	-- ══ the raised themselves (client/Raised.fx: whoever's they are) ══
+	-- one gets up: ribs open like fingers, the ground breaks, and cold light goes up where it stands
+	local function getsUp(d: any, I: any)
+		local P = K.lookOf(I)
+		local great = d.form == "great"
+		local g = I.ground(I.at)
+		if great or (I.me and not X.low) then
+			ring(I, "up", d, I.at, if great then (if X.low then 6 else 9) else 4, I.radius * 0.9, if great then 9 else 3.6, if great then 1.6 else 0.7, 0.14, function(q, _dt, t)
+				q.moves = true
+				local over = if great then 1.1 else 0.45
+				q.lean = 0.1 + 0.75 * out(clamp((t - 0.16) / 0.3, 0, 1))
+				q.k = if t > over then 1 - clamp((t - over) / 0.3, 0, 1) else 1
+			end)
+		end
+		shape(P, g + UP * 2.6, if great then 26 else 9, if great then 0.9 else 0.5)
+		X.dust(P, g, I.radius, { n = if great then 8 else 3 })
+		X.ring(P, g, I.radius * 1.2)
+		if great then
+			X.blow(P, I.at + UP * 2, 5, { R = I.radius * 1.6, spikes = "bone" })
+			splinters(I.at + UP, UP, K.Q(9), I.radius * 1.4, 1.6)
+			K.landSound(I, I.at, 1.1)
+		else
+			splinters(I.at, UP, K.Q(2), 3.5, 0.8)
+		end
+	end
+	ON.risen = {
+		-- (your arm goes up: a thread of light to each of them, all at once)
+		raise = function(_d, I)
+			local P = K.lookOf(I)
+			local from = I.caster() + UP * 2.2
+			for i, at in I.targets do
+				if i <= 10 then
+					thread(P, from, at + UP * 0.5, 0.5, 0.012 * i, 0.5)
+				end
+			end
+			X.ring(P, I.ground(I.at), 5)
+			if #I.targets >= 3 then
+				-- (three or more: the ground answers)
+				X.wave(P, I.at, I.dir, 14, 10)
+				X.air("mote", I.at, 9, K.Q(8), JADE)
+				K.landSound(I, I.at, 0.7)
+			end
+		end,
+		rise = getsUp,
+		sink = function(d, I)
+			local P = K.lookOf(I)
+			shape(P, I.at + UP * 2.6, if d.form == "great" then 12 else 6, 0.45)
+			X.dust(P, I.ground(I.at), I.radius * 0.8, { n = 3 })
+		end,
+		crumble = function(d, I)
+			local P = K.lookOf(I)
+			local great = d.form == "great"
+			splinters(I.at + UP * 2, UP, K.Q(if great then 12 else 5), I.radius * (if great then 1.3 else 0.9), if great then 2 else 1.1)
+			X.dust(P, I.ground(I.at), I.radius, { n = if great then 8 else 4 })
+			if great then
+				X.ring(P, I.ground(I.at), I.radius * 1.5)
+				K.landSound(I, I.at, 0.9)
+			end
+		end,
+		-- (its light goes into one that stands)
+		feed = function(_d, I)
+			local P = K.lookOf(I)
+			thread(P, I.at + UP, I.to + UP * 1.5, 0.5, 0, 0.6)
+			shape(P, I.to + UP * 0.6, 5, 0.4, 0.2)
+		end,
+	}
+	BODY.risen = { raise = self_(3.4, 1.15) }
 	BODY.wake = { open = self_(4, 1.2), rush = hand(1.3) }
 	BEAT["wake.up"] = function(I, _d, R)
 		I.beaten = true

@@ -214,7 +214,7 @@ Voices.VOICES = {
 		tree = { { "plant.creak", 0.9, 0.7 }, { "earth.rumble", 0.6 } }, chop = { { "wood.smack", 1 }, { "plant.snap", 0.4, 1.1, 0.04 } },
 		fall = { { "plant.creak", 1, 0.62 }, { "wind.suck", 0.5, 1, 0.2 } }, crash = { { "plant.splinter", 1 }, { "earth.quake", 0.7 }, { "@explosion", 0.8 } },
 	},
-	-- the dead that get up again (Hunter/PlaysGrave)
+	-- the dead that get up again (Hunter/PlaysGrave; one by one: client/Raised)
 	point = {
 		throw = { { "thrown.whoosh", 0.6, 1.2 } }, stick = { { "thrust.hit", 0.7, 0.9 }, { "armor.rattle", 0.35, 1.4, 0.06 } },
 		call = { { "earth.scrape", 0.5, 0.8 }, { "ghost.exhale", 0.5 } }, strike = { { "ab.debris", 0.6 }, { "@impact", 0.8 }, { "#hit", 0.6, 1, 0.05 } },

@@ -73,7 +73,7 @@ local function awake(monsters: any, reach: number): (number, boolean)
 		return 0, false
 	end
 	for m in monsters or {} do
-		if m.Parent and m:GetAttribute("Asleep") == nil then
+		if m.Parent and m:GetAttribute("Asleep") == nil and m:GetAttribute("RisenBy") == nil then
 			local hum = m:FindFirstChildOfClass("Humanoid")
 			local part = m.PrimaryPart or m:FindFirstChild("HumanoidRootPart")
 			if hum and part and hum.Health > 0 and (part.Position - root.Position).Magnitude < reach then

@@ -510,7 +510,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 				end
 			end
 			st.foeAt = clock.now
-			H.tell(player, { echo = { id = serial, at = v3t(V(p.X, floor, p.Z)), left = wait, great = g, size = (m.def.size or 1) * scale, name = if g then e.n else nil } })
+			H.tell(player, { echo = { id = serial, at = v3t(V(p.X, floor, p.Z)), left = wait, great = g, size = (m.def.size or 1) * scale, name = if g then e.n else nil, kind = e.k, look = e.l } })
 			st.told = nil
 		end
 	end

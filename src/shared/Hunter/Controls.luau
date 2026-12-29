@@ -53,6 +53,7 @@ Controls.ACTIONS = {
 	{ id = "mount", name = "Mount / ride", key = "H", group = "Moving", hint = "Get on your best ride (a bike, a car), or off it again." },
 	{ id = "fly", name = "Fly / own beast", key = "V", group = "Moving", hint = "A Mage takes off and lands. Every other class calls its own beast, or gets off it." },
 	{ id = "form", name = "Awakened form", key = "Z", group = "Fighting", hint = "Turn into it when its bar is full. S rank and up." },
+	{ id = "raise", name = "Raise the fallen", key = "Y", group = "Fighting", hint = "A Gravecaller: what you killed gets up and fights for you." },
 	-- (admins only: server/Admin decides who. Nobody else sees them, and they clash with nothing)
 	{ id = "mod", name = "Mod menu", key = "Backquote", group = "Menus", admin = true, hint = "Opens and closes it. F2 does too." },
 	{ id = "modAgain", name = "Mod menu: do it again", key = "Equals", group = "Menus", admin = true, hint = "The last thing you did there, once more." },

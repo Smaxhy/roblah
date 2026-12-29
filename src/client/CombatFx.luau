@@ -3615,7 +3615,7 @@ local function nearestModel(pos: Vector3, attr: string?, within: number?): Insta
 		end
 		for _, m in folder:GetChildren() do
 			local root = (m :: any).PrimaryPart
-			if root and (not attr or m:GetAttribute(attr)) then
+			if root and (not attr or m:GetAttribute(attr)) and not m:GetAttribute("RisenBy") then
 				local d = (root.Position - pos).Magnitude
 				if d < bd then
 					best, bd = m, d
