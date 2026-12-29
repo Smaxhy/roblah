@@ -223,7 +223,8 @@ function Moments.build(layer: Instance, o: any): any
 			table.insert(gains, c)
 		end
 	end
-	local hint = new("TextLabel", { Name = "Hint", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -112), Size = UDim2.new(1, -40, 0, 18), Text = "Tap to go on", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.faint, TextTransparency = 1, ZIndex = z + 3, Parent = root })
+	-- (above the one line an answer takes at the foot of the screen)
+	local hint = new("TextLabel", { Name = "Hint", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -142), Size = UDim2.new(1, -40, 0, 18), Text = "Tap to go on", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.faint, TextTransparency = 1, ZIndex = z + 3, Parent = root })
 
 	local stage: any = { root = root, size = size }
 	-- the picture `t` seconds in; `leave` (0..1): how far it has gone
@@ -280,6 +281,8 @@ local showing: any = nil
 function Moments.busy(): boolean
 	return showing ~= nil
 end
+-- (whatever only tells you something waits till the moment is over)
+Notices.busyWhen("moment", Moments.busy)
 
 local run: (any) -> ()
 local function nextUp()
