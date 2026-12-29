@@ -437,7 +437,7 @@ function BossRules.install(H: any): any
 			local hit = { amount = amount, crit = crit, life = life, now = now, move = cast and cast.id, cast = cast, blow = m.byBlow == true }
 			local shut = false
 			-- (a boss moment asks for something of its own, and may shield it: never two demands at once)
-			if r.on and not inst.game then
+			if r.on and not inst.game and not m.byKing then -- (byKing: Measure/KingCall)
 				hit.player, hit.w = CT.striker(life)
 				local share = ownTakes(boss, hit)
 				shut = share < 1

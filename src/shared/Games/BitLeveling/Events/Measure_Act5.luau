@@ -108,7 +108,7 @@ return {
 	{
 		id = "te_after_free",
 		title = "Post From Four Worlds",
-		text = "There are four parcels on your doorstep, and none of them have a stamp. One rings when you pick it up. One is wet, and stays wet. One smells of bread. The last has sand in it, and something that turns out to be alive. There's no letter. There's a mark on each, pressed in with a crown.",
+		text = "There are four parcels on your doorstep, and none of them have a stamp. One rings when you pick it up. One is wet, and stays wet. One smells of bread. The last has sand in it, and something that turns out to be alive. There's no letter. There's one line, on the bread's paper: 'Once a day, when it's a big one. We take turns.'",
 		art = "home", weight = 0, once = true, special = "story",
 		choices = {
 			{ label = "Hang the bell by your door", hint = "You'll know when one of them is about.", result = { charisma = { 2, 4 }, sanity = 6, log = "It rings by itself now and then, when there's no wind. You put the kettle on. Sooner or later somebody very tall is standing in your kitchen, trying not to touch the lamp." } },

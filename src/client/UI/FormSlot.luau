@@ -3,9 +3,13 @@
 	and nothing else on the screen. It fills from the bottom as you fight well; full, it lights up and
 	beats, once with a sound; while the form is on it empties as its time runs out. Press it (Z) to take
 	the form, and again to end it in one blow. On touch it is one round button of the thumb's.
+	HELD instead of pressed, once a day, it calls one of the four Monarchs, for whoever let them go
+	(client/KingHold; server/HunterLive/Measure/KingCall): the line beside it says so while a boss is up.
 
 		local slot = FormSlot.new(parent, { touch, size, position, color, press })
-		slot:paint({ share 0..1, full?, on?, left? seconds, key?, line? })     cheap: only what changed is written
+		    o.hold(down, spent): a finger went down on it: down() while it is; spent() if that turned out to be no press
+		slot:paint({ share 0..1, full?, on?, left? seconds, key?, line?, call? })     cheap: only what changed is written
+		slot:held(share)      how much of the hold is done; 0: let go
 ]]
 local TweenService = game:GetService("TweenService")
 local Theme = require(script.Parent.Theme)
@@ -45,7 +49,28 @@ function FormSlot.new(parent: Instance, o: any): any
 		Size = UDim2.fromOffset(if o.touch then 132 else 150, 34), FontFace = F.uiBold, TextSize = if o.touch then 12 else 13, TextWrapped = true, TextColor3 = C.text, TextStrokeTransparency = 0.4,
 		TextXAlignment = if o.touch then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left, Text = "", Visible = false, ZIndex = 6, Parent = b,
 	})
+	local down, spent = false, false
+	if o.hold then
+		b.MouseButton1Down:Connect(function()
+			down, spent = true, false
+			o.hold(function(): boolean
+				return down
+			end, function()
+				spent = true
+			end)
+		end)
+		for _, name in { "MouseButton1Up", "MouseLeave" } do
+			(b :: any)[name]:Connect(function()
+				down = false
+			end)
+		end
+	end
 	b.Activated:Connect(function()
+		down = false
+		if spent then
+			spent = false -- (held to the end: that was the call, and no press)
+			return
+		end
 		o.press()
 	end)
 	return setmetatable({ button = b, stroke = stroke, fill = fill, cut = cut, word = word, key = key, line = line, color = o.color, share = -1, state = "", text = "" }, FormSlot)
@@ -68,7 +93,23 @@ function FormSlot:beat(on: boolean)
 		self.tween:Play()
 	end
 end
+-- being held: the rim closes in on it (nothing moves, nothing is added)
+function FormSlot:held(share: number)
+	local on = share > 0
+	if on ~= (self.holding == true) then
+		self.holding = on
+		self:beat(false)
+		self.state = ""
+	end
+	if on then
+		self.stroke.Color, self.stroke.Transparency = Theme.tint.gold, 0
+		self.stroke.Thickness = 2 + 5 * math.clamp(share, 0, 1)
+	end
+end
 function FormSlot:paint(v: any)
+	if self.holding then
+		return
+	end
 	local share = math.floor(math.clamp(v.share, 0, 1) * 50 + 0.5) / 50
 	if share ~= self.share then
 		self.share = share
@@ -85,7 +126,7 @@ function FormSlot:paint(v: any)
 		self.fill.BackgroundTransparency = if state == "filling" then 0.45 else 0.12
 		self.word.TextColor3 = if state == "filling" then C.sub else C.text
 	end
-	local line = if v.on and v.line then v.line else ""
+	local line = if v.on and v.line then v.line else v.call or ""
 	if self.line.Text ~= line then
 		self.line.Text = line
 		self.line.Visible = line ~= ""

@@ -19,6 +19,7 @@ function Prize.install(L: any): any
 	local Arc = require(shared:WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("MeasureArc")) :: any
 	local Weapons = require(shared:WaitForChild("Hunter"):WaitForChild("Weapons")) :: any
 	local P: any = { Arc = Arc }
+	P.call = require(script.Parent:WaitForChild("KingCall")).install({ S = S, event = L.event, lifeOf = L.lifeOf, Arc = Arc })
 
 	local function rankOf(session: any, life: any): number
 		local ok, r = pcall(function()

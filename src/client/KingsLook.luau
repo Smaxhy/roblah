@@ -7,6 +7,7 @@
 		                      falls; a round has a line hanging into the middle of it, with a brass point coming down.
 		                      A Monarch's are in its own color, and end the way its world did
 		KingsLook.blow(d)     the Monarch beside you strikes: Corrow's rings, Isaura's glass, Marrowen's sweep, Saverne's sea
+		KingsLook.call(d)     one of them was called: the door it comes by, its ring, its great blow, and home again
 		KingsLook.step(dt)    every frame (MeasureLook.step calls it)
 
 	What the Plumb Line does is on its model, tagged "Plumb": PlumbDoes, PlumbN, PlumbUp, PlumbPins (where somebody is
@@ -242,6 +243,62 @@ function KingsLook.install(Look: any): any
 		local dir = if type(d.dir) == "table" then V(d.dir[1], 0, d.dir[3]) else V(0, 0, -1)
 		pcall(BLOW[d.king], at, clamp(tonumber(d.radius) or 12, 4, 34), c, dir, d.big)
 		call("CombatFx", "emitAt", "dust", F(at + UP), if Look.low() then 3 else 8, c[1], 5)
+	end
+	-- one of the four comes because it was called (server/HunterLive/Measure/KingCall): a door of its own color stands
+	-- open behind it for a moment, a ring says where the blow will land, and it goes the way it came
+	local function door(at: Vector3, dir: Vector3, c: any, life: number)
+		local side = dir:Cross(UP)
+		local foot = at - dir * 2.4
+		local W, H = 5.2, 12
+		local pts = {}
+		for i = 0, 12 do
+			-- (up one side, round the arch, down the other)
+			local p = if i <= 3 then V(-W, H * i / 3, 0) elseif i >= 9 then V(W, H * (12 - i) / 3, 0) else V(-cos((i - 3) / 6 * pi) * W, H + sin((i - 3) / 6 * pi) * W, 0)
+			table.insert(pts, foot + side * p.X + UP * (p.Y + 0.2))
+		end
+		for i = 1, #pts - 1 do
+			one(life, 0.55, function(lay, t)
+				local k = clamp((t - (i - 1) * 0.018) / 0.1, 0, 1)
+				lay(pts[i], pts[i]:Lerp(pts[i + 1], max(0.02, k)), 0.3 + 0.35 * clamp((life - t) / life, 0, 1), c[1]:Lerp(c[2], (i % 3) / 2), k * clamp((life - t) / 0.3, 0, 1))
+			end)
+		end
+		-- (and light out of it, thin, as through a door left ajar)
+		for k = -2, 2 do
+			one(life, 0.5, function(lay, t)
+				local open_ = sin(clamp(t / life, 0, 1) * pi)
+				local x = side * (k * W * 0.36)
+				lay(foot + x + UP * 0.4, foot + x + UP * (H + W * 0.6 * (1 - math.abs(k) / 3)) * max(0.05, open_), 0.7 * open_ + 0.05, c[2], 0.5 * open_)
+			end)
+		end
+	end
+	function L.call(d: any)
+		local c = L.COLOR[d.king]
+		if not c or type(d.at) ~= "table" or type(d.dir) ~= "table" then
+			return
+		end
+		local at, dir = V(d.at[1], d.at[2], d.at[3]), V(d.dir[1], 0, d.dir[3])
+		dir = if dir.Magnitude > 0.1 then dir.Unit else V(0, 0, -1)
+		local R = clamp(tonumber(d.radius) or 8, 4, 34)
+		if d.how == "come" or d.how == "go" then
+			door(at, dir, c, if d.how == "come" then 1.1 else 0.7)
+			if d.how == "come" then
+				pcall(BLOW[d.king], at, 6, c, dir, false)
+			end
+			dust(at, 6, c[1], 4)
+		elseif d.how == "mark" then
+			local T = clamp(tonumber(d.time) or 1.4, 0.3, 4)
+			-- (its pale color, never a red one: this blow is on your side)
+			Look.round(at + UP * 0.3, R, { life = T + 0.1, draw = T * 0.5, color = c[2] })
+			Look.round(at + UP * 0.32, R * 0.6, { life = T + 0.1, draw = T * 0.8, color = c[2] })
+		else
+			pcall(BLOW[d.king], at, R, c, dir, true)
+			-- (and once more right behind it, wider in: it only comes once a day)
+			task.delay(0.16, function()
+				pcall(BLOW[d.king], at + UP * 0.4, R * 0.66, c, dir, true)
+			end)
+			dust(at, 14, c[1], R * 0.4)
+			call("CombatFx", "shake", 0.45)
+		end
 	end
 	-- its great blows, marked in its own color; what lands is one of its own
 	local function kingMark(id: string, d: any, at: Vector3)

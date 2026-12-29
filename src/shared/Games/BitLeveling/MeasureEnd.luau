@@ -129,8 +129,43 @@ M.GREETS = {
 	marrowen = "You left my door open. I haven't forgotten. Keep behind me, and nothing here will cut you.",
 	saverne = "The tide's in, back home. You did that. I'll go when you ask me to.",
 }
+-- ONE OF THEM COMES WHEN YOU CALL (server/HunterLive/Measure/KingCall): once a UTC day, for whoever let everybody go.
+-- boss, crowd: the share of a boss's full Health its blow takes (crowd: one the whole street fights); elite: of an
+-- elite's; circle: whatever else stands in it goes; leave: what it never takes of a boss; least: under this much it
+-- isn't needed; near, seen: how far the boss may be, and who sees it; after, stay: when the blow lands, and how long
+-- it stands there afterwards; waits: half seconds it waits for a boss that can't be hurt just now
+M.CALL = { boss = 0.12, crowd = 0.04, elite = 0.5, circle = 26, leave = 0.02, least = 0.06, near = 110, seen = 260, after = 1.4, stay = 1.2, waits = 20 }
+M.CALLS = {
+	corrow = "One toll. That's what I have today. Cover your ears, {you}.",
+	isaura = "I brought some rain. Only a little. Stand under me.",
+	marrowen = "You whistled? Good. The wheat at home behaves too well. Duck.",
+	saverne = "High tide, right on time. Hold your breath, {you}.",
+}
+function M.day(now: number?): number
+	return math.floor((now or os.time()) / 86400)
+end
+function M.mayCall(life: any, now: number?): boolean
+	return M.friends(life) and flags(life).te_call_day ~= M.day(now)
+end
+-- whose turn it is: first the one of the pact, then the others in their order, so that all four come round.
+-- not_: the one who is being fought right now steps back, and keeps its turn
+function M.caller(life: any, order: { string }, first_: string, not_: string?): (string, boolean)
+	local from = (table.find(order, first_) or 1) - 1
+	local n = tonumber(flags(life).te_calls) or 0
+	local id = order[(from + n) % #order + 1]
+	if id == not_ then
+		return order[(from + n + 1) % #order + 1], true
+	end
+	return id, false
+end
+function M.noteCall(life: any, skipped: boolean?, now: number?)
+	life.flags.te_call_day = M.day(now)
+	if not skipped then
+		life.flags.te_calls = (tonumber(life.flags.te_calls) or 0) + 1
+	end
+end
 -- the mod menu's way in (AdminTools/Latest ops.measure): what has to be remembered for `to`, and its card.
--- to: "card", "boss", "raid", "end" (the empty chair), "break" | "sit" | "free" (a year after that ending),
+-- to: "call" (a Monarch may be called again today), "card", "boss", "raid", "end" (the empty chair), "break" | "sit" | "free" (a year after that ending),
 -- "wall_break" | "wall_sit" | "wall_free" (the next life, at the wall)
 function M.menu(life: any, to: string): string
 	local f = life.flags
@@ -152,7 +187,12 @@ function M.menu(life: any, to: string): string
 	if not M.pick(life) then
 		f.te_all = true
 	end
-	if to == "end" then
+	if to == "call" then
+		-- (somebody who let everybody go, and hasn't called today)
+		clear(M.ENDINGS)
+		f.te_beaten, f.te_free, f.te_call_day = true, true, nil
+		return "te_after_free" -- (no card is asked for: ops.measure stops here)
+	elseif to == "end" then
 		f.te_beaten = true
 		clear(M.ENDINGS)
 		return "te_end"
