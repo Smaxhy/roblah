@@ -92,13 +92,13 @@ window.Fx = class {
       } else if (d.orient === 'FacingCameraWorldUp') { sy = [0, 1, 0]; sx = cross(sy, Z); const m = len(sx); sx = sx.map(x => x / m); }
       const co = Math.cos(p.rot), si = Math.sin(p.rot), v = [], z = d.z || 0, to = [cp[0] - p.p[0], cp[1] - p.p[1], cp[2] - p.p[2]], far = len(to);
       if (far < .7) continue;
-      const zk = Math.min(z, far - 1) / far; const o = [p.p[0] + to[0] * zk, p.p[1] + to[1] * zk, p.p[2] + to[2] * zk];
-      for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const x = i * w * co - j * h * si, y = i * w * si + j * h * co; for (let q = 0; q < 3; q++) v.push(o[q] + sx[q] * x + sy[q] * y); }
+      const zk = z > 0 ? Math.max(0, Math.min(z, far - 1)) / far : z / far, g = 1 - zk; const o = [p.p[0] + to[0] * zk, p.p[1] + to[1] * zk, p.p[2] + to[2] * zk]; // (ZOffset: nearer or farther, and just as big on the screen)
+      for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const x = i * w * co - j * h * si, y = i * w * si + j * h * co; for (let q = 0; q < 3; q++) v.push(o[q] + (sx[q] * x + sy[q] * y) * g); }
       const near = Math.min(1, (far - .7) / 2.5);
-      out.push({ tex: d.tex, d: far - z, v, c: [...shade(d, C(d.color, k)), Math.min(1, a) * near], e: d.emission, book: d.book, k, soft: size });
+      out.push({ tex: d.tex, d: far - z, v, c: [...shade(d, C(d.color, k)), Math.min(1, a) * near], e: d.emission, book: d.book, k, soft: size, who: p.def });
     }
-    const ribbon = (tex, pts, e) => { // pts: { a, b (its two sides), u, c }
-      for (let i = 0; i + 1 < pts.length; i++) { const p = pts[i], q = pts[i + 1]; if (q.cut) continue; const m = [0, 1, 2].map(k => (p.a[k] + p.b[k] + q.a[k] + q.b[k]) / 4 - cp[k]); out.push({ tex, d: len(m) - (p.z || 0), v: [...p.a, ...p.b, ...q.b, ...q.a], uv: [p.u, 0, p.u, 1, q.u, 1, q.u, 0], c: p.c, c2: q.c, e, strip: 1 }); }
+    const ribbon = (tex, pts, e, who) => { // pts: { a, b (its two sides), u, c }
+      for (let i = 0; i + 1 < pts.length; i++) { const p = pts[i], q = pts[i + 1]; if (q.cut) continue; const m = [0, 1, 2].map(k => (p.a[k] + p.b[k] + q.a[k] + q.b[k]) / 4 - cp[k]); out.push({ tex, d: len(m) - (p.z || 0), v: [...p.a, ...p.b, ...q.b, ...q.a], uv: [p.u, 0, p.u, 1, q.u, 1, q.u, 0], c: p.c, c2: q.c, e, strip: 1, who }); }
     };
     for (const [key, def, A, B] of this.beams || []) {
       const d = this.defs[def]; if (!d) continue; const p0 = A.slice(0, 3), p3 = B.slice(0, 3);
@@ -110,16 +110,16 @@ window.Fx = class {
         const [p, t, l] = raw[i], a = raw[Math.max(0, i - 1)][0], b = raw[Math.min(n, i + 1)][0]; const T = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
         const to = [cp[0] - p[0], cp[1] - p[1], cp[2] - p[2]]; let S;
         if (d.face) S = cross(T, to); else { const za = [A[5], A[8], A[11]], zb = [B[5], B[8], B[11]], up = za.map((x, q) => x * (1 - t) + zb[q] * t); S = up; } // (flat: as wide along the attachments' own Z)
-        const m = len(S), w = (d.w0 + (d.w1 - d.w0) * t) / 2; S = S.map(x => x / m * w); const far = len(to), zk = d.z ? Math.min(d.z, far - 1) / far : 0;
+        const m = len(S), w = (d.w0 + (d.w1 - d.w0) * t) / 2; S = S.map(x => x / m * w); const far = len(to), zk = d.z > 0 ? Math.max(0, Math.min(d.z, far - 1)) / far : (d.z || 0) / far; S = S.map(x => x * (1 - zk));
         const o = p.map((x, q) => x + to[q] * zk), u = d.mode === 'Stretch' ? t * d.len - roll : l / Math.max(.01, d.len) - roll;
         pts.push({ a: o.map((x, q) => x - S[q]), b: o.map((x, q) => x + S[q]), u, z: d.z, c: [...shade(d, C(d.color, t)), Math.max(0, 1 - N(d.clear, t, 0))] });
       }
-      ribbon(d.tex, pts, d.emission);
+      ribbon(d.tex, pts, d.emission, def);
     }
     for (const k in this.trails) {
       const s = this.trails[k], d = s.d; if (!d) continue; const pts = [];
       for (let i = s.list.length - 1; i >= 0; i--) { const q = s.list[i], age = Math.min(1, (this.t - q.t) / d.life), w = d.width.length ? N(d.width, age, 0) : 1, m = [0, 1, 2].map(j => (q.p[j] + q.p[j + 3]) / 2); pts.push({ a: m.map((x, j) => x + (q.p[j] - x) * w), b: m.map((x, j) => x + (q.p[j + 3] - x) * w), u: age, cut: s.list[i + 1] && s.list[i + 1].cut, c: [...C(d.color, age).map(x => x * d.brightness), Math.max(0, 1 - N(d.clear, age, 0))] }); }
-      ribbon(d.tex, pts, d.emission);
+      ribbon(d.tex, pts, d.emission, 'trail ' + k + ' ' + JSON.stringify(d));
     }
     return out.sort((a, b) => b.d - a.d);
   }

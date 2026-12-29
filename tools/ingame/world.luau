@@ -1124,7 +1124,7 @@ local function stepBody(b: any, dt: number)
 		end
 	elseif grounded and not limp then
 		local gone = side - goal
-		local grip = if side.Magnitude > speed + 14 then 5 else 14
+		local grip = if side.Magnitude > speed + 14 then 9 else 14
 		if dead then
 			grip = 6
 			goal = ZERO
@@ -1662,6 +1662,19 @@ G.methods = function(M: any, api: any)
 		return un(p).CFrame
 	end
 	-- the server hears a press a moment later
+	-- (what the server says, one line each: EVENTS=1, for whoever writes a scene)
+	World.heard = nil :: { any }?
+	local plainSay = M.FireClient
+	World.casts = 0 -- (moves of yours the server let through)
+	function M.FireClient(p, player, payload)
+		if type(payload) == "table" and payload.fx == "ability" and payload.player == player.UserId then
+			World.casts += 1
+		end
+		if World.heard and type(payload) == "table" then
+			table.insert(World.heard, { api.now(), payload })
+		end
+		return plainSay(p, player, payload)
+	end
 	function M.FireServer(p, ...)
 		local args = table.pack(...)
 		for i = 1, args.n do
@@ -1947,6 +1960,7 @@ local function camera(dt: number)
 	yaw += c.turn * dt
 	pitch = math.clamp(pitch + c.tilt * dt, math.rad(-78), math.rad(70))
 	c.turn, c.tilt = 0, 0
+	c.at = { yaw, pitch } -- (as the hand turned it: before the game's own lean is put on)
 	local pl = World.api.player()
 	local most = G.get(pl, realOf[pl], "CameraMaxZoomDistance") or 128
 	local want = math.min(c.zoom, most)

@@ -221,6 +221,15 @@ window.draw = i => {
   bloom.strength = .12 + grade.bloom * 1.6; last.uniforms.g.value.set(grade.b, grade.c, grade.s, grade.blur); last.uniforms.tint.value.set(...grade.tint); comp.render();
   return { tris: R.info.render.triangles, calls: R.info.render.calls, parts: now.size, quads: fx.P.length };
 };
+// what covers the picture: each kind of quad, and each see-through part, taken out once: how much changes
+window.blame = i => {
+  window.draw(i); const c2 = document.createElement('canvas'); c2.width = 160; c2.height = 90; const g = c2.getContext('2d', { willReadFrequently: true });
+  const look = () => { comp.render(); g.drawImage(R.domElement, 0, 0, 160, 90); return g.getImageData(0, 0, 160, 90).data.slice(); }, off = (a, b) => { let n = 0; for (let k = 0; k < a.length; k += 4) n += Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]); return n / a.length / 2.55 * 4 / 3; };
+  const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(); cam.matrixWorld.extractBasis(X, Y, Z); const a = cam.position.toArray(), all = fx.quads(X.toArray(), Y.toArray(), Z.toArray(), a, 1), full = look(), out = [];
+  for (const w of new Set(all.map(q => q.who))) { layQuads(all.filter(q => q.who !== w)); out.push([off(full, look()), fx.defs[w] ? 'def ' + w + ' ' + JSON.stringify(fx.defs[w]) : w]); } layQuads(all);
+  for (const p of piles.values()) if (p.kind !== 'solid' && p.mesh && p.mesh.visible && p.list) p.list.forEach((at, k) => { const m = p.im.slice(k * 16, k * 16 + 16); p.im.fill(0, k * 16, k * 16 + 16); p.mesh.instanceMatrix.needsUpdate = true; if (Math.hypot(...m.slice(0, 3)) * Math.hypot(...m.slice(4, 7)) > 3 || Math.hypot(...m.slice(8, 11)) > 3) out.push([off(full, look()), 'part ' + PARTS[at] + ' ' + p.kind + ' shape ' + p.shape + ' ' + HEAD.mats[PARTS[at + 2]] + ' size ' + [...PARTS.slice(at + 16, at + 19)].map(x => x.toFixed(1)) + ' color ' + [...PARTS.slice(at + 19, at + 23)].map(x => x.toFixed(2)) + ' at ' + [...PARTS.slice(at + 4, at + 7)].map(x => x.toFixed(1))]); p.im.set(m, k * 16); p.mesh.instanceMatrix.needsUpdate = true; });
+  return out.sort((x, y) => y[0] - x[0]).slice(0, 6).map(x => x[0].toFixed(1) + '%  ' + x[1]);
+};
 window.shot = q => R.domElement.toDataURL('image/jpeg', q || .95).slice(23);
 window.ready = true;
 </script>

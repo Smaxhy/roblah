@@ -79,11 +79,24 @@ local function foes(): { any }
 	end)
 	return list
 end
-K.body, K.foes = body, foes
+-- the strongest of them
+local function boss(): any
+	local best = nil
+	for _, f in foes() do
+		if not best or f.m.hum.MaxHealth > best.m.hum.MaxHealth then
+			best = f
+		end
+	end
+	return best
+end
+K.body, K.foes, K.boss = body, foes, boss
 
 -- what the hands are doing: which way they walk, where they look
 local hand: any = { move = nil, look = nil }
 local function camYaw(): (number, number)
+	if World.cam.at then
+		return World.cam.at[1], World.cam.at[2]
+	end
 	local l = World.api.camera().CFrame.LookVector
 	return math.atan2(-l.X, -l.Z), math.asin(math.clamp(l.Y, -1, 1))
 end
@@ -109,12 +122,8 @@ local function hands(dt: number)
 				local f = foes()[1]
 				spot = f and f.at
 			elseif mv.to == "boss" then
-				for _, f in foes() do
-					if f.m.boss or f.m.def.boss then
-						spot = f.at
-						break
-					end
-				end
+				local f = boss()
+				spot = f and f.at
 			elseif type(mv.to) == "function" then
 				spot = mv.to(K)
 			else
@@ -144,7 +153,10 @@ local function hands(dt: number)
 		local toYaw, toPitch = nil, lk.pitch and math.rad(lk.pitch)
 		if lk.at then
 			local spot = nil
-			if lk.at == "foe" or lk.at == "foes" then
+			if lk.at == "boss" then
+				local f = boss()
+				spot = f and f.at
+			elseif lk.at == "foe" or lk.at == "foes" then
 				local list = foes()
 				if lk.at == "foe" then
 					spot = list[1] and list[1].at
@@ -186,6 +198,35 @@ end
 local ACT: { [string]: (any) -> () } = {}
 function ACT.press(a)
 	press(a.press, a.long)
+end
+-- a move's key, again and again until it comes (what everybody does while a scene or the last move holds them)
+function ACT.cast(a)
+	local n, tries = World.casts, 0
+	local function go()
+		if World.casts > n or tries > (a.tries or 12) then
+			return
+		end
+		tries += 1
+		press(a.cast)
+		h.vtask.delay(0.22, go)
+	end
+	go()
+end
+-- the lock: Tab until it is on the strongest
+function ACT.lock()
+	local tries = 0
+	local function go()
+		local b = boss()
+		local at = K.Live.aimNow and K.Live.aimNow()
+		if not b or tries > 5 or (K.locked and at and (V3.new(at[1], b.at.Y, at[3]) - b.at).Magnitude < 2) then
+			return
+		end
+		tries += 1
+		K.locked = true
+		press("Tab")
+		h.vtask.delay(0.2, go)
+	end
+	go()
 end
 function ACT.hold(a)
 	input(a.hold, true)
@@ -364,15 +405,49 @@ World.onPicture = function(_dt: number)
 		spent.shot += c1 - c0
 		spent.hud += os.clock() - c1
 		shots += 1
-		if shots % FPS == 0 then
-			local f, ch, r = foes()[1], me.Character, body()
-			say(string.format("%d s played (%.1f s shots, %.1f s screens), foes %d%s; Hunter %s at %d %d %d, form %s, bar %s", shots / FPS, spent.shot, spent.hud, #foes(),
-				if f then string.format(" (%s %d of %d, %d away)", f.m.def and f.m.def.name or "?", f.m.hum.Health, f.m.hum.MaxHealth, f.far) else "",
-				if ch then tostring(math.floor(ch:FindFirstChildOfClass("Humanoid").Health)) else "gone", if r then r.CFrame.X else 0, if r then r.CFrame.Y else 0, if r then r.CFrame.Z else 0,
-				tostring(ch and ch:GetAttribute("FormTier")), tostring(ch and ch:GetAttribute("FormOn"))))
+	end
+end
+-- what is going on, once a second of the film
+local told = 0
+local function tell()
+	local t = World.now() - (rec0 or World.now())
+	if not rec0 or t < told then
+		return
+	end
+	local f, ch, r = foes(), me.Character, body()
+	local top = boss()
+	say(string.format("%d s (%.1f s shots, %.1f s screens): foes %d%s; Hunter %s at %d %d %d%s", told, spent.shot, spent.hud, #f,
+		if top then string.format(", %s %d%%, %d away", top.m.def and top.m.def.name or "?", 100 * top.m.hum.Health / top.m.hum.MaxHealth, top.far) else "",
+		if ch then tostring(math.floor(ch:FindFirstChildOfClass("Humanoid").Health)) else "gone", if r then r.CFrame.X else 0, if r then r.CFrame.Y else 0, if r then r.CFrame.Z else 0,
+		if ch and (tonumber(ch:GetAttribute("FormUntil")) or 0) > 0 then ", form on" else ""))
+	told += 1
+	if process.env.EVENTS then
+		local list, n = {}, 0
+		for _, e in World.heard or {} do
+			local p = e[2]
+			local k = string.format("%s%s%s%s", tostring(p.fx or p.type or p.kind or "?"), if p.ev then ":" .. tostring(p.ev) else "", if p.how then ":" .. tostring(p.how) else "", if type(p.id) == "string" then ":" .. p.id else "")
+			if p.fx ~= "dmg" and p.fx ~= "mpos" then
+				list[k] = (list[k] or 0) + 1
+			end
+		end
+		World.heard = {}
+		local out_ = {}
+		for k, c in list do
+			n += 1
+			table.insert(out_, k .. (if c > 1 then "x" .. c else ""))
+		end
+		table.sort(out_)
+		if n > 0 then
+			print("      " .. string.sub(table.concat(out_, " "), 1, 700))
 		end
 	end
 end
+local pictures = World.onPicture
+World.onPicture = function(dt: number)
+	pictures(dt)
+	tell()
+end
+World.heard = if process.env.EVENTS then {} else nil
 
 World.Rig.run(h, function()
 	h.keepCutscenes, h.keep3d = true, true
@@ -387,12 +462,6 @@ World.Rig.run(h, function()
 		h.require(C.UiSounds).start()
 		h.require(C.WorldSfx).start()
 	end)
-	-- (somebody who has played before: their own Settings > Tips is off)
-	for _, s in h.S.sessions do
-		pcall(function()
-			s.profile.Data.settings.tips = false
-		end)
-	end
 	h.startApp()
 	client("the bodies", function()
 		h.require(h.sharedRoot.Hunter.Outfit).startClient()
@@ -436,6 +505,8 @@ World.Rig.run(h, function()
 		pcall(h.require(C.Movement).start)
 	end)
 	h.wait(1)
+	-- (somebody who has played before: no first-time tips)
+	h.call("setSetting", { key = "tips", value = false })
 	h.call("hwWalk", { on = true })
 	h.wait(1)
 	HL = S.HunterLive
@@ -484,6 +555,22 @@ World.Rig.run(h, function()
 		return
 	end
 	if place.gate then
+		-- (hunter.met: they have beaten this place's boss before, so its entrance and its changes are the short ones)
+		if who.met then
+			local ok, err = pcall(function()
+				local HW = h.require(h.sharedRoot.Engine.HunterWorld)
+				local id = h.require(h.sharedRoot.Games.BitLeveling.DungeonTypes).bossId(place.gate.dungeon, place.gate.rank or 6)
+				local gw = HW.state(life)
+				gw.bossMet = gw.bossMet or {}
+				gw.bossMet[id] = true
+				for i = 1, 9 do
+					gw.bossMet[id .. "#" .. i] = true
+				end
+			end)
+			if not ok then
+				print("  met: " .. tostring(err))
+			end
+		end
 		local g = table.clone(place.gate)
 		g.op = "gateIn"
 		h.admin(g)
@@ -509,6 +596,17 @@ World.Rig.run(h, function()
 	if scene.monsters and scene.monsters.only then
 		for _, m in table.clone(HL.npcs.monsters) do
 			pcall(HL.npcs.removeMonster, m)
+		end
+	end
+	-- (the room's own boss, tougher or weaker than it comes: so that the fight is as long as the film)
+	if place.tough then
+		local b = boss()
+		b.m.hum.MaxHealth *= place.tough
+		b.m.hum.Health = b.m.hum.MaxHealth
+		b.m.lastHp = b.m.hum.Health
+		local inst = HL.dungeons.of(me)
+		if inst and inst.boss then
+			inst.boss.maxHp = b.m.hum.MaxHealth
 		end
 	end
 	for _, s in scene.monsters or {} do

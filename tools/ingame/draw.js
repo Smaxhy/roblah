@@ -1,6 +1,7 @@
 // Draws what tools/ingame/play wrote down with three.js in a headless browser: a stand-in for Roblox's
 // own renderer.
 //   node tools/ingame/draw.js DIR [--w 1280] [--h 720] [--from 0] [--to 99] [--only 12,40] [--step n] [--out DIR/pic]
+//        [--blame 30,90]  what covers most of those pictures
 // (THREE_DIR: where three is, its node_modules/three)
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -28,6 +29,7 @@ const type = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'applica
   if (o('only')) list = o('only').split(',').map(Number);
   if (o('keep')) list = list.filter(i => !fs.existsSync(path.join(out, String(i).padStart(4, '0') + '.jpg')));
   const t0 = Date.now(); let k = 0;
+  if (o('blame')) { for (const i of o('blame').split(',').map(Number)) console.log(i + '\n  ' + (await p.evaluate(i => window.blame(i), i)).join('\n  ')); list = []; } // (what covers the picture)
   for (const i of list) {
     const r = await p.evaluate(i => { const r = window.draw(i); r.jpg = window.shot(.95); return r; }, i);
     fs.writeFileSync(path.join(out, String(i).padStart(4, '0') + '.jpg'), Buffer.from(r.jpg, 'base64'));
