@@ -309,6 +309,10 @@ do
 	if debt then
 		(require(debt) :: any).phases(W, { film = film, hush = hush, heat = heat, burst = burst })
 	end
+	local kings = (script.Parent :: any):FindFirstChild("KingScenes") -- (and act 3's)
+	if kings then
+		(require(kings) :: any).phases(W, { film = film, hush = hush, heat = heat, burst = burst })
+	end
 	local climb = (script.Parent :: any):FindFirstChild("ClimbScenes") -- (and act 4's)
 	if climb then
 		(require(climb) :: any).phases(W, { film = film, hush = hush, heat = heat, burst = burst })

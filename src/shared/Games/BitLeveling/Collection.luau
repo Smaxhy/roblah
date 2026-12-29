@@ -344,7 +344,7 @@ function Collection.view(pack: any, lg: any): any
 			if got and e.of then
 				local n = 0
 				for i = 0, e.of - 1 do
-					n += bit32.extract(mark, i)
+					n += if mark == true then 1 else bit32.extract(tonumber(mark) or 0, i)
 				end
 				row.sub = if n >= e.of then "All five pieces" else string.format("%d of %d pieces", n, e.of)
 			end

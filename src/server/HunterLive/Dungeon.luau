@@ -4715,12 +4715,12 @@ function Dungeon.install(L: any)
 		for _, room in inst.rooms do
 			for _, m in room.monsters or {} do
 				if hpOf(m) > 0 then
-					m.hum.Health = 0
+					pcall(D.zero, m.hum) -- (its body may be gone already)
 				end
 			end
 			for _, m in (room.side and room.side.monsters) or {} do
 				if hpOf(m) > 0 then
-					m.hum.Health = 0
+					pcall(D.zero, m.hum) -- (its body may be gone already)
 				end
 			end
 		end
@@ -5733,6 +5733,9 @@ function Dungeon.install(L: any)
 	end
 
 	-- a Hunter whose life ended in there leaves the raid's books (the city takes them out)
+	function D.zero(hum: any)
+		hum.Health = 0
+	end
 	function D.forget(player: Player)
 		local inst = byPlayer[player]
 		if inst then
