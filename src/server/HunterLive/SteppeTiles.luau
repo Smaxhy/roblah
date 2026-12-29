@@ -97,6 +97,26 @@ function THINGS.rib(B, t, y)
 		last = p
 	end
 end
+function THINGS.vertebra(B, t, y)
+	local cf = A(0, t.turn, 0) * A(0, 0, t.roll)
+	local at = V(t.x, y + t.up, t.z)
+	B.put("SteppeWild", at, V(22, 20, 32) * t.s, Land.C.bone, M.Limestone, t.up < 40, cf, { loose = true })
+	B.put("SteppeWild", at + cf:VectorToWorldSpace(V(0, 24, 7) * t.s), V(5, 34, 9) * t.s, Land.C.bone, M.Limestone, false, cf * A(0.4, 0, 0), { loose = true })
+end
+function THINGS.skull(B, t, y)
+	local cf = A(0, t.turn, 0)
+	local at = V(t.x, y, t.z)
+	local function put(p: Vector3, size: Vector3, solid: boolean, turn: CFrame?)
+		B.put("SteppeWild", at + cf:VectorToWorldSpace(p), size, Land.C.bone, M.Limestone, solid, if turn then cf * turn else cf, { loose = true })
+	end
+	put(V(0, 92, 24), V(116, 100, 100), true)
+	put(V(0, 62, -78), V(62, 54, 104), true)
+	for s = -1, 1, 2 do
+		put(V(s * 60, 26, 4), V(15, 76, 16), true, A(0, 0, s * -0.14))
+		put(V(s * 38, 20, -146), V(14, 14, 74), true, A(-0.42, 0, 0))
+		put(V(s * 86, 142, 70), V(14, 14, 74), false, A(0, s * 0.5, 0))
+	end
+end
 Tiles.THINGS = THINGS
 
 -- one tile, whole. -> its model

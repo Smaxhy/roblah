@@ -73,7 +73,7 @@ Rig.run("steppe_visit_check", { hunters = { { "Hana", 501, 1, "fighter" }, { "Ar
 	for _, b in P.camp:GetDescendants() do
 		boards += if b.Name == "BoardPrompt" then 1 else 0
 	end
-	check(boards == 7, "five jobs, the race and the way home hang there", boards)
+	check(boards == #Rules.JOBS + 2, "every job, the race and the way home hang there", boards)
 	check(not A.board(hana.p, "steppe").ok, "who is there can't go there")
 	check(A.board(ari.p, "steppe").ok and A.board(bo.p, "steppe").ok, "a Mage and a Tanker come after her")
 	run(2)

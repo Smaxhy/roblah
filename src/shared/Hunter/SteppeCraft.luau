@@ -604,6 +604,29 @@ local function stormglass()
 	outward(m, from)
 	return m
 end
+-- a splinter of the giant's bone, about 5 long, its middle at 0
+local function splinter()
+	local m = new(true)
+	local from = 1
+	local rows = { { -2.6, 0.12 }, { -1.2, 0.75 }, { 0.6, 0.9 }, { 2.4, 0.2 } }
+	local r = {}
+	for i, q in rows do
+		r[i] = {}
+		for k = 0, 3 do
+			local a = k / 4 * pi * 2 + i * 0.5
+			local d = V(cos(a), 0, sin(a))
+			r[i][k] = add(m, d * q[2] * (0.7 + 0.6 * hash(i, k, 3)) + V(0, q[1], 0), BONE:Lerp(DARK, 0.3 * hash(k, i, 4)), (d + V(0, q[1] * 0.2, 0)).Unit)
+		end
+	end
+	for i = 1, 3 do
+		for k = 0, 3 do
+			local j = (k + 1) % 4
+			quad(m, r[i][k], r[i + 1][k], r[i + 1][j], r[i][j])
+		end
+	end
+	outward(m, from)
+	return m
+end
 -- the storm's heart: a hollow sun, 20 across, that turns in the dark
 local function stormheart()
 	local m = new(true)
@@ -654,8 +677,8 @@ Craft.SHAPES = {
 	crown = crown, slice = slice, skyshard = skyshard,
 	stormwall1 = function() return stormwall(1) end,
 	stormwall2 = function() return stormwall(2) end,
-	stormglass = stormglass, stormheart = stormheart,
+	stormglass = stormglass, stormheart = stormheart, splinter = splinter,
 } :: { [string]: () -> any }
-Craft.MAT = { windstone = "Slate", tent = "Fabric", tentpale = "Fabric", gate = "Limestone", banner = "Fabric", bannerpale = "Fabric", wagon = "Wood", wagonpale = "Wood", wheel = "Wood", gust = "SmoothPlastic", crown = "Glacier", slice = "Glacier", skyshard = "SmoothPlastic", stormwall1 = "SmoothPlastic", stormwall2 = "SmoothPlastic", stormglass = "Glacier", stormheart = "Neon" } :: { [string]: string }
+Craft.MAT = { windstone = "Slate", tent = "Fabric", tentpale = "Fabric", gate = "Limestone", banner = "Fabric", bannerpale = "Fabric", wagon = "Wood", wagonpale = "Wood", wheel = "Wood", gust = "SmoothPlastic", crown = "Glacier", slice = "Glacier", skyshard = "SmoothPlastic", stormwall1 = "SmoothPlastic", stormwall2 = "SmoothPlastic", stormglass = "Glacier", stormheart = "Neon", splinter = "Limestone" } :: { [string]: string }
 
 return Craft

@@ -256,6 +256,8 @@ function Play.install(X: any): any
 			end
 			local x, z = P.along(Rules.WAGONS.trail, Rules.WAGONS.from)
 			return { x = x, z = z, name = "The wagons" }
+		elseif j.id == "bones" then
+			return { x = Land.SKULL.x, z = Land.SKULL.z, name = "The skull" }
 		else
 			return { x = Land.LAKE.x - Land.LAKE.rx + 60, z = Land.LAKE.z + 40, name = "The Salt Mirror" }
 		end

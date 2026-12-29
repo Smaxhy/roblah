@@ -293,6 +293,10 @@ function Steppe.install(L: any, tools: any): any
 			go(x - 30, z + 16, x + 60, z)
 			local r = X.play.take(p, "caravan")
 			return r.error, r.toast
+		elseif to == "bones" then
+			local x, z = Land.boneRoad(20)
+			go(x, z, Land.SKULL.x, Land.SKULL.z)
+			return nil, "The Rib Road. It runs through a dead giant."
 		elseif to == "storm" then
 			go(-1960, -230, -2700, -230)
 			if X.storm and X.storm.t0 then
@@ -488,6 +492,9 @@ function Steppe.install(L: any, tools: any): any
 			if X.storm then
 				X.storm.idle(now)
 			end
+			if X.bones then
+				X.bones.idle(now)
+			end
 			return
 		end
 		local look = now >= safeAt
@@ -533,9 +540,12 @@ function Steppe.install(L: any, tools: any): any
 		if X.storm then
 			X.storm.step(now, dt)
 		end
+		if X.bones then
+			X.bones.step(now, dt)
+		end
 	end
 
-	for _, q in { { "play", "SteppePlay" }, { "rider", "SteppeRider" }, { "storm", "SteppeStorm" } } do
+	for _, q in { { "play", "SteppePlay" }, { "rider", "SteppeRider" }, { "storm", "SteppeStorm" }, { "bones", "SteppeBones" } } do
 		local mod = script.Parent:FindFirstChild(q[2])
 		if mod then
 			local ok, res = pcall(function()

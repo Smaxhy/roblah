@@ -35,6 +35,7 @@ local Tiles = Loader.require(server.HunterLive.SteppeTiles)
 -- all of it at once: the most there can ever be
 local root = I.new("Folder")
 local most, all, blocks = 0, 0, {}
+local wild: { any } = {}
 for ti = 0, Land.TILES.x - 1 do
 	for tj = 0, Land.TILES.z - 1 do
 		local t = Tiles.build(root, ti, tj)
@@ -43,6 +44,9 @@ for ti = 0, Land.TILES.x - 1 do
 		for _, p in t.model:GetDescendants() do
 			if p:IsA("BasePart") then
 				n += 1
+				if p.Name == "SteppeWild" and p.CanCollide then
+					table.insert(wild, { inv = p.CFrame:Inverse(), s = p.Size / 2, at = p.CFrame.Position, name = t.model.Name })
+				end
 				if p.Name == "SteppeGround" then
 					table.insert(blocks, { cf = p.CFrame, inv = p.CFrame:Inverse(), s = p.Size / 2, wedge = p.ClassName == "WedgePart", solid = p.CanCollide })
 				end
@@ -229,10 +233,41 @@ for ti = 0, Land.TILES.x - 1 do
 		for _, t in Land.things(ti, tj) do
 			count += 1
 			float += if Land.solid(t.x, t.z) then 0 else 1
-			inway += if Land.offTrail(t.x, t.z) < 2 and t.k ~= "rib" then 1 else 0
+			inway += if Land.offTrail(t.x, t.z) < 2 and t.k ~= "rib" and t.k ~= "vertebra" and t.k ~= "skull" then 1 else 0
 		end
 	end
 end
+-- (the bones stand over the road: a rider and what they ride, 18 high and 12 wide, goes under all of them)
+local struck = {}
+for _, q in Land.TRAILS do
+	for i = 2, #q.nodes do
+		local a, b = q.nodes[i - 1], q.nodes[i]
+		local d = math.sqrt((b[1] - a[1]) ^ 2 + (b[2] - a[2]) ^ 2)
+		for s = 0, d, 5 do
+			local x, z = a[1] + (b[1] - a[1]) * s / d, a[2] + (b[2] - a[2]) * s / d
+			if not Land.solid(x, z) then
+				continue
+			end
+			for _, w in wild do
+				if (w.at - Land.at(x, z, 20)).Magnitude < 90 then
+					for _, side in { -6, 0, 6 } do
+						for _, up in { 2, 9, 18 } do
+							local at = w.inv * Land.at(x + (b[2] - a[2]) / d * side, z - (b[1] - a[1]) / d * side, up)
+							if math.abs(at.X) < w.s.X and math.abs(at.Y) < w.s.Y and math.abs(at.Z) < w.s.Z then
+								struck[w] = string.format("%s at %d, %d", w.name, x, z)
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+end
+local where = {}
+for _, v in struck do
+	table.insert(where, v)
+end
+check("nothing solid stands in a rider's way on any trail", #where == 0, table.concat(where, "; "))
 check("nothing floats, nothing blocks a trail", float == 0 and inway == 0, count .. " things, " .. float .. " floating, " .. inway .. " in the way")
 print(string.format("%d ok, %d failed", good, bad))
 process.exit(if bad > 0 then 1 else 0)

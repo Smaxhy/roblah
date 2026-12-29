@@ -6,14 +6,14 @@
 
 		Look.ground(ti, tj)   one tile's ground, the same faces the server's blocks have, smooth to the eye
 		Look.rim(ti, tj)      the broken edge under it: earth, layers of rock, hanging points
-		Look.rock(kind, n) Look.marker() Look.ribbon() Look.tree(n) Look.leaves(n) Look.rib() Look.cloud(n) Look.isle(n)
+		Look.rock(kind, n) Look.marker() Look.ribbon() Look.tree(n) Look.leaves(n) Look.rib() Look.vertebra() Look.carved(name) Look.cloud(n) Look.isle(n)
 		Look.tuft(kind)       "short", "deep", "far": blades standing in a square; gray, colored by the part they are on
 ]]
 local Land = require(script.Parent:WaitForChild("SteppeLand")) :: any
 local Look = {}
 
 local V = Vector3.new
-local floor, abs, min, max, sin, cos, pi = math.floor, math.abs, math.min, math.max, math.sin, math.cos, math.pi
+local floor, abs, min, max, sin, cos, sqrt, pi = math.floor, math.abs, math.min, math.max, math.sin, math.cos, math.sqrt, math.pi
 local hash = Land.hash
 local C = Land.C
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
@@ -453,6 +453,58 @@ function Look.rib(): any
 	end
 	tube(m, pts, 7, 0.72)
 	return m
+end
+
+-- one joint of its back: it lies along Z at 0, a blade of bone standing up out of it, leaning back
+function Look.vertebra(): any
+	local m = new(true)
+	local W, G = C.bone, Color3.fromRGB(150, 144, 132)
+	tube(m, { { V(0, 0, -17), 8, G }, { V(0, 0.6, -13), 13.5, W }, { V(0, 0, 0), 10.5, W }, { V(0, 0.6, 13), 13.5, W }, { V(0, 0, 17), 8, G } }, 9, 0.86)
+	tube(m, { { V(0, 6, -2), 7.5, W }, { V(0, 20, 4), 5.4, W }, { V(0, 34, 12), 3.6, W }, { V(0, 43, 20), 0.6, G } }, 6, 0.42)
+	for s = -1, 1, 2 do
+		tube(m, { { V(s * 8, 0, 0), 5, W }, { V(s * 19, -3, 3), 3.6, W }, { V(s * 26, -9, 8), 1, G } }, 5, 0.7)
+	end
+	return m
+end
+-- the big things carved beforehand (Hunter/SteppeCarved, tools/blender/mk_steppe_land.py): "skull", "horse1" to
+-- "horse4". Each stands on 0 and looks along -Z. rest: called now and then while it is read
+function Look.carved(name: string, rest: (() -> ())?): any
+	local at = script.Parent:FindFirstChild("SteppeCarved")
+	local d = at and (require(at) :: any)[name]
+	if not d then
+		return new(true)
+	end
+	local byte = string.byte
+	local function number_(s: string, i: number): number
+		local a, b = byte(s, i * 2 - 1, i * 2)
+		return (a - (if a > 92 then 36 else 35)) * 90 + b - (if b > 92 then 36 else 35)
+	end
+	local m = new(true)
+	local lo, hi = d.lo, d.hi
+	local ex, ey, ez = (hi[1] - lo[1]) / 4095, (hi[2] - lo[2]) / 4095, (hi[3] - lo[3]) / 4095
+	local pal = {}
+	for i = 1, #d.pal / 6 do
+		pal[i] = Color3.fromRGB(number_(d.pal, i * 3 - 2), number_(d.pal, i * 3 - 1), number_(d.pal, i * 3))
+	end
+	for i = 1, #d.col / 2 do
+		local n = number_(d.nrm, i)
+		local nx, nz = floor(n / 81) / 40 - 1, (n % 81) / 40 - 1
+		local ny = sqrt(max(0, 1 - nx * nx - nz * nz)) * (if byte(d.up, i) == 49 then 1 else -1)
+		add(m, V(lo[1] + number_(d.pos, i * 3 - 2) * ex, lo[2] + number_(d.pos, i * 3 - 1) * ey, lo[3] + number_(d.pos, i * 3) * ez), pal[number_(d.col, i) + 1], V(nx, ny, nz).Unit)
+		if rest and i % 400 == 0 then
+			rest()
+		end
+	end
+	for i = 1, #d.tri / 2, 3 do
+		face(m, number_(d.tri, i) + 1, number_(d.tri, i + 1) + 1, number_(d.tri, i + 2) + 1)
+		if rest and i % 1200 == 1 then
+			rest()
+		end
+	end
+	return m
+end
+function Look.skull(rest: (() -> ())?): any
+	return Look.carved("skull", rest)
 end
 
 -- ── the sky under the land ────────────────────────────────────────────────────

@@ -197,6 +197,12 @@ local WAY = {
 	rib = function(L, t)
 		return { { L("rib"), 0, A(0, t.turn, 0), t.s } }
 	end,
+	vertebra = function(L, t)
+		return { { L("vertebra"), t.up, A(0, t.turn, 0) * A(0, 0, t.roll), t.s } }
+	end,
+	skull = function(L, t)
+		return { { L("skull"), 0, A(0, t.turn, 0), t.s } }
+	end,
 } :: { [string]: (any, any, number?) -> { any } }
 World.WAY = WAY
 
@@ -322,7 +328,7 @@ function World.dress(eye: Vector3, haste: boolean?)
 		spire1 = { function() return Look.rock("spire", 5) end, M.Slate }, marker = { Look.marker, M.Slate }, ribbon = { function() return Look.ribbon(1) end, M.Fabric },
 		tree1 = { function() return Look.tree(1) end, M.Wood }, tree2 = { function() return Look.tree(2) end, M.Wood },
 		leaves1 = { function() return Look.leaves(1) end, M.LeafyGrass }, leaves2 = { function() return Look.leaves(2) end, M.LeafyGrass },
-		rib = { Look.rib, M.Limestone },
+		rib = { Look.rib, M.Limestone }, vertebra = { Look.vertebra, M.Limestone }, skull = { Look.skull, M.Limestone },
 	} :: any
 	local function lib(k: string): any
 		if G.lib[k] == nil then
@@ -758,6 +764,10 @@ local function step(now: number, dt: number)
 	if Storm then
 		Storm.step(now, dt, eye, me)
 	end
+	local Bones = client("SteppeBonesView")
+	if Bones then
+		Bones.step(now, dt, eye)
+	end
 	if me then
 		local where = Land.region(Land.of(me))
 		if where ~= place then
@@ -817,6 +827,10 @@ function World.start(soon: boolean?)
 			local Storm = client("SteppeStormView")
 			if Storm then
 				Storm.away()
+			end
+			local Bones = client("SteppeBonesView")
+			if Bones then
+				Bones.away()
 			end
 			World.undress()
 			return
@@ -908,6 +922,12 @@ function World.fx(d: any)
 		end
 	elseif d.caught then
 		sound("wind.big", nil, { volume = 0.9 })
+	end
+	if type(d.bones) == "table" then
+		local Bones = client("SteppeBonesView")
+		if Bones then
+			Bones.fx(d.bones)
+		end
 	end
 	if type(d.storm) == "table" then
 		local Storm = client("SteppeStormView")

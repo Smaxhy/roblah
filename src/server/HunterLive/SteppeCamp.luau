@@ -188,7 +188,7 @@ function Camp.raise(parent: Instance, pace: (() -> ())?): any
 	B.put("CampSkull", at(-2420, -44, 5), V(11, 9, 13), BONE, M.Limestone, true, A(0, pi / 2 + 0.5, 0.06), { role = "skull", shadow = true })
 	pen(B, R.beasts[1], R.beasts[2] + 22, model)
 	B.group("Boards", model)
-	rack(B, R.jobs[1], R.jobs[2], 43)
+	rack(B, R.jobs[1], R.jobs[2], #Rules.JOBS * 8.6)
 	rack(B, R.race[1], R.race[2], 12)
 	B.group("Wagons", model)
 	for k, q in { { -2432, 74, 0.5 }, { -2404, 96, 0.9 } } do

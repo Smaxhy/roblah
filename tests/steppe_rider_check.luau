@@ -114,7 +114,7 @@ Rig.run("steppe_rider_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Bo
 		m.model.PrimaryPart.CFrame = t.CFrame.new(Land.at(lake.x, lake.z, 8))
 		well()
 		put(hana, -70, 0)
-		put(bo, 0, 330)
+		put(bo, 0, lake.rz + 60) -- (on the shore: some moves look for everybody who is on the lake)
 		run(0.2)
 		local since = t.mark()
 		local took = Z.play(id, hana.p)
@@ -149,7 +149,7 @@ Rig.run("steppe_rider_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Bo
 		-- she stays where she is: it lands
 		run((took or 2) + 2)
 		check(hum(hana).Health < 1000 and hum(hana).Health > 0, id .. ": it lands on whoever stays", hum(hana).Health)
-		check(hum(bo).Health == 1000, id .. ": and not on who is far off", hum(bo).Health)
+		check(hum(bo).Health == 1000, id .. ": and not on who stands on the shore", hum(bo).Health)
 	end
 	-- a killing blow
 	quiet()

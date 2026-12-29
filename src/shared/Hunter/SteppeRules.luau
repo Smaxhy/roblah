@@ -7,7 +7,7 @@
 local Rules = {}
 
 -- (the places there is something in: the others are there to look at, for now)
-Rules.OPEN = { camp = true, grass = true, mirror = true }
+Rules.OPEN = { camp = true, grass = true, mirror = true, ribs = true }
 Rules.AGAIN = 0.35
 Rules.XP = { 900, 1250, 1800, 2500, 3500, 5000 } -- (by the Hunter's rank, the same as an island's: a job is a third of it)
 Rules.JOB_XP = 0.32
@@ -39,7 +39,7 @@ Rules.GUST = { reach = 15, boost = 1.3, seconds = 3.2, again = 5 }
 Rules.GUSTS = {
 	{ -2060, -120 }, { -1640, -290 }, { -1230, -450 }, { -860, -650 }, { -500, -850 }, { -130, -1050 },
 	{ -2000, 215 }, { -1600, 385 }, { -1150, 372 }, { -700, 380 }, { -260, 475 }, { 200, 510 },
-	{ -580, -200 }, { -570, 190 }, { 660, 485 }, { 1150, 515 }, { 1650, 560 },
+	{ -580, -200 }, { -570, 190 }, { 2120, 430 }, { 2440, 290 },
 }
 
 -- ── the race ──────────────────────────────────────────────────────────────────
@@ -72,7 +72,7 @@ Rules.PACK = {
 
 -- ── chests ────────────────────────────────────────────────────────────────────
 Rules.CHESTS = {
-	{ -2060, -700 }, { -1500, 230 }, { -1330, -1230 }, { -620, -1000 }, { -880, 640 }, { -330, -160 }, { 180, -760 }, { 1080, -880 }, { 560, -1640 }, { 380, 230 },
+	{ -2060, -700 }, { -1500, 230 }, { -1330, -1230 }, { -620, -1000 }, { -880, 640 }, { -330, -160 }, { 180, -760 }, { 1080, -880 }, { 560, -1640 }, { 380, 230 }, { 1420, 330 }, { 2060, 760 },
 }
 Rules.CHEST = { pay = 0.5, xp = 0.05, chance = 0.35, stars = 2 }
 
@@ -95,12 +95,24 @@ Rules.JOBS = {
 	{ id = "bags", name = "Lost saddlebags", line = "A rider lost three bags on the way to the lake. Ride by and grab them.", goal = "Saddlebags", need = 3, pay = 1.2, spots = { { -1730, -390 }, { -1010, -790 }, { -330, -860 } } },
 	{ id = "ribbons", name = "Wake the wind stones", line = "Five stones must ring before the wind turns. You have three minutes.", goal = "Wind stones", need = 5, pay = 1.4, seconds = 180, spots = { { -1960, -170 }, { -1330, -400 }, { -620, -560 }, { -590, 60 }, { -1060, 350 } } },
 	{ id = "caravan", name = "The sail wagons", line = "Three wagons sail to the lake. Raiders want them. Ride along.", goal = "Bring the wagons through", need = 1, pay = 2.2 },
+	{ id = "bones", name = "The nest in the skull", line = "Big birds nest in the dead giant's head. They take our beasts. End it.", goal = "End the mother of the nest", need = 1, pay = 1.8 },
 	{ id = "rider", name = "The Hollow Rider", line = "Somebody rides on the white lake. He leaves no tracks. Go and look.", goal = "Beat the rider on the Salt Mirror", need = 1, pay = 1.5 },
 }
 Rules.JOB = {}
 for _, j in Rules.JOBS do
 	Rules.JOB[j.id] = j
 end
+
+-- ── THE RIB ROAD ─────────────────────────────────────────────────────────────
+-- The road runs through a dead giant. Birds sit up on its ribs: dust and splinters fall first, then they do. Now and then
+-- the giant breathes: a wind runs through it from the last rib to the skull and takes riders along. In the skull is a nest.
+Rules.BONES = {
+	perches = { 190, 500, 850, 1180 }, -- (studs along the road from the first rib: under these they wait)
+	reach = 80, told = 1.9, calm = 110, -- (so near they come; seconds of falling dust first; seconds until others sit there)
+	birds = { kind = "cliff_shrike", rank = 4, n = 3, up = 62, pay = 0.45, xp = 0.09 },
+	breath = { every = 52, told = 2.2, from = 40, to = 1500, speed = 118, reach = 26, boost = 1.35, seconds = 3.4 },
+	nest = { kind = "thunderbird", rank = 5, with = 2, reach = 95, told = 2.6, calm = 300, pay = 1.2, xp = 0.2, chance = 0.45, stars = 2, name = "The mother in the skull" },
+}
 
 -- ── the sail wagons ───────────────────────────────────────────────────────────
 Rules.WAGONS = {

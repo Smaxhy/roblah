@@ -422,13 +422,14 @@ end
 	the client (what you see). `big`: seen from the other end of the land.
 		stone, slab, spire    rocks           marker   a leaning stone with a blue ribbon, beside the trails
 		tree                  bent by the wind   cairn  a heap of stones
-		rib, spine, skull     the dead giant's   ]]
+		rib, vertebra, skull  the dead giant's   ]]
 local THINGS: { [number]: { any } } = {}
 local function clearOf(x: number, z: number, room: number): boolean
 	return Land.solid(x, z) and Land.inside(x, z) > room and Land.offTrail(x, z) > room and Land.offLake(x, z) > room + 20 and sqrt((x - Land.CAMP.x) ^ 2 + (z - Land.CAMP.z) ^ 2) > Land.CAMP.r + room
 end
 Land.clearOf = clearOf
 Land.BONES = {} :: { any }
+Land.SKULL = nil :: any
 do
 	-- the dead giant: the road runs along its spine, between its ribs, to its skull
 	local road = Land.TRAILS[2].nodes
@@ -452,7 +453,18 @@ do
 		for side = -1, 1, 2 do
 			table.insert(Land.BONES, { k = "rib", x = x + cos(t) * side * 74 * s, z = z - sin(t) * side * 74 * s, turn = t + (if side > 0 then 0 else math.pi), s = s, big = true })
 		end
+		-- (its back lies on the ribs' tips, some of it has come down)
+		if k == 2 or k == 7 then
+			table.insert(Land.BONES, { k = "vertebra", x = x + cos(t) * 62, z = z - sin(t) * 62, turn = t + 0.9, s = s * 0.9, up = 9, roll = 0.5, big = true })
+		else
+			table.insert(Land.BONES, { k = "vertebra", x = x, z = z, turn = t + math.pi, s = s, up = 172 * s, roll = 0, big = true })
+		end
 	end
+	local x, z, t = along(1530)
+	Land.SKULL = { x = x, z = z, turn = t + math.pi }
+	table.insert(Land.BONES, { k = "skull", x = x, z = z, turn = t + math.pi, s = 1, big = true })
+	-- a place on its road, `d` studs from where the ribs begin; and which way it runs there
+	Land.boneRoad = along
 end
 function Land.things(ti: number, tj: number): { any }
 	local key = ti * 100 + tj
