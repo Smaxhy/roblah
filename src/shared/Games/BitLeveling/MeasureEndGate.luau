@@ -29,7 +29,7 @@ local STAGES = {
 M.gates = {
 	measure_5 = {
 		id = "measure_5", measure = true, safe = true, own = "finish", act = 5, theme = M.PLACE, title = "Nobody's Number",
-		bossName = "The Measure", bossTitle = "It has counted everybody", bossKind = "measure_end", bossScale = 2.85,
+		bossName = "The Measure", bossTitle = "It has counted everybody", bossKind = "measure_end", bossScale = 2,
 		trial = { tier = 2, hp = 2.9, dmg = 1.75, lead = 7, line = "This is what looks through the orb." },
 		stages = STAGES, rooms = STAGES,
 		beats = {

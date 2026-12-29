@@ -2399,6 +2399,12 @@
 "blocks": 31,
 "joints": 13
 },
+"measure_end": {
+"tris": 14252,
+"meshes": 25,
+"blocks": 29,
+"joints": 10
+},
 "bat_matriarch": {
 "tris": 3753,
 "meshes": 15,
