@@ -1278,10 +1278,10 @@ function CombatHud:paintShout()
 	end
 	self.shout.Visible = v.down ~= true
 	setMeter(self.shoutBar, math.clamp(tonumber(v.share) or 0, 0, 1), 1)
-	local key = tostring(v.ready == true) .. tostring(self.input)
+	local attack = (CombatHud.BINDS[self.input] or {}).attack
+	local key = tostring(v.ready == true) .. tostring(self.input) .. tostring(attack)
 	if self.shoutKey ~= key then
 		self.shoutKey = key
-		local attack = (CombatHud.BINDS[self.input] or {}).attack
 		self.shoutName.Text = if v.ready then "IT'S FULL!" else "THE SHOUT"
 		self.shoutName.TextColor3 = if v.ready then K.gold else C.accentHi
 		self.shoutTip.Text = if not v.ready then "Every blow makes it louder" elseif attack and not self.touch then string.format("One more blow ends it: [%s]", attack) else "One more blow ends it: ATTACK"
