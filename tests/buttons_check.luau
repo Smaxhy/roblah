@@ -396,6 +396,36 @@ local function drive()
 		x:Destroy()
 		h.wait(0.1)
 	end
+	-- cards: why not yet, longer than its card, keeps inside it (it ran over the next card)
+	do
+		local host = Kit.new("Frame", { Name = "Cards", Size = UDim2.fromOffset(620, 300), Parent = frame })
+		local long = "Needs the Field License, and three clears of the practice Gate first."
+		Kit.deals(host, 1, { { id = "a", title = "A job", state = long }, { id = "b", title = "A job", state = "Not yet" }, { id = "c", title = "A job", state = long } }, { cols = 3 })
+		h.wait(0.2)
+		local seen = 0
+		for _, id in { "a", "b", "c" } do
+			local card: any = h.realOf[host]:FindFirstChild("Deal_" .. id, true)
+			local said: any = card and card:FindFirstChild("State", true)
+			if said then
+				seen += 1
+				local c, t = h.wrap(card), h.wrap(said)
+				check(t.AbsolutePosition.X >= c.AbsolutePosition.X - 1 and t.AbsoluteSize.X <= c.AbsoluteSize.X, "card " .. id .. ": why not yet stays inside it", t.AbsoluteSize.X .. " in " .. c.AbsoluteSize.X)
+			end
+		end
+		check(seen == 3, "three cards say why not yet", seen)
+		host:Destroy()
+		-- the main button of a Hunter's window is the game's blue one, whatever colour it is given
+		local main = h.ui("NpcProfile").Kit.button(frame, "CHOOSE", h.ui("Theme").colors.gold, function() end, { primary = true, size = UDim2.fromOffset(200, 44) })
+		h.wait(0.1)
+		local face
+		for _, f in h.realOf[main]:GetDescendants() do
+			if f:GetAttribute("Face") then
+				face = f.BackgroundColor3
+			end
+		end
+		check(face ~= nil and face.B > face.R + 0.2, "a Hunter's main button is blue")
+		main:Destroy()
+	end
 	-- loading: a spinner, and presses wait
 	local loopsNow = Motion.loopCount()
 	setLoading(true)

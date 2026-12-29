@@ -470,12 +470,11 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		end)
 		tabBtns[t[1]] = { button = b, line = line }
 	end
-	local hint = if input == "pad" then "Y: tab · B: close" elseif input == "touch" then "" else "J: close"
-	if hint ~= "" and not narrow then
-		Kit.label(tabs, { Name = "Hint", Text = hint, LayoutOrder = 9, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, Size = UDim2.fromOffset(0, 36), AutomaticSize = Enum.AutomaticSize.X, ZIndex = Z + 3 })
-		for _, tb in tabBtns do
-			tb.button.Size = UDim2.new(1 / #TABS, -24, 1, 0)
-		end
+	-- (the key that shuts it, beside the X: at the end of the tabs it read as one more tab)
+	if input ~= "touch" and not narrow then
+		local cap = make("TextLabel", { Name = "Hint", AnchorPoint = Vector2.new(1, 0.5), BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.3, Position = UDim2.new(1, -38, 0, 16), Size = UDim2.fromOffset(26, 22), Text = if input == "pad" then "B" else "J", FontFace = F.display, TextSize = 13, TextColor3 = C.sub, ZIndex = Z + 4 }, header)
+		Kit.corner(cap, 5)
+		Kit.stroke(cap, C.strokeHi, 1, 0.6)
 	end
 
 	local function paintHeader()
@@ -1891,24 +1890,32 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		SharedKit.foot(list)
 		Kit.padding(list, 4, 8, 6, 2)
 		Kit.list(list, 10)
-		Kit.label(list, { Name = "Head", LayoutOrder = 0, Text = "THE ASSOCIATION'S BOARD  ·  THREE BOUNTIES A DAY, NEW EACH MORNING (UTC). EACH PAYS THE MOMENT IT'S DONE.", FontFace = F.display, TextSize = if narrow then 12 else 12, TextColor3 = C.sub, TextWrapped = true, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z + 4 })
+		-- (each a card: what it is at a glance, how far along, what it pays; then what those are for)
+		local SIGN = { kills = { "misc.skull", Theme.tint.red }, elites = { "misc.star", Theme.tint.gold }, boss = { "act.trophy", Theme.tint.gold }, gates = { "act.gate", Theme.tint.blue }, crystals = { "crystal", Theme.tint.blue }, helped = { "act.heal", Theme.tint.green }, chests = { "act.key", Theme.tint.gold }, practice = { "act.dumbbell", Theme.tint.orange } }
+		SharedKit.section(list, "Three bounties today", 0, "New ones every morning")
 		local rows = view.bounties or {}
 		if #rows == 0 then
 			SharedKit.empty(list, "Three bounties a day go here. They come up while you walk the city.", 1, "gate", "bounties")
+			return list
 		end
-		for i, b in rows do
-			local col = if b.done then C.good else C.mana
-			local f = make("Frame", { Name = "Bounty_" .. tostring(b.id), LayoutOrder = i, BackgroundColor3 = if b.done then C.panelHi else C.panelLo, Size = UDim2.new(1, 0, 0, if narrow then 92 else 78), ZIndex = Z + 4 }, list)
-			Kit.corner(f, 7)
-			Kit.stroke(f, C.stroke, 1, 1)
-			Kit.label(f, { Name = "Name", Text = string.upper(tostring(b.name)) .. (if b.done then "  ·  PAID" else ""), FontFace = F.display, TextSize = 14, TextColor3 = col:Lerp(WHITE, 0.2), Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -150, 0, 20), TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 5 })
-			Kit.label(f, { Name = "How", Text = tostring(b.how), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(12, 30), Size = UDim2.new(1, -150, 0, 20), ZIndex = Z + 5 })
-			Kit.label(f, { Name = "Pays", Text = string.format("+%s XP  ·  +%d shards  ·  money", fmt(b.xp or 0), b.shards or 0), FontFace = F.uiBold, TextSize = 12, TextColor3 = if b.done then C.good else C.faint, Position = UDim2.new(0, 12, 1, -24), Size = UDim2.new(1, -150, 0, 16), ZIndex = Z + 5 })
-			local back = make("Frame", { Name = "Progress", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(122, 22), BackgroundColor3 = BLACK, BackgroundTransparency = 0.4, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = Z + 5 }, f)
-			Kit.corner(back, 4)
-			make("Frame", { Name = "Fill", BackgroundColor3 = col, BackgroundTransparency = 0.2, BorderSizePixel = 0, Size = UDim2.fromScale(math.clamp((b.have or 0) / math.max(1, b.need or 1), 0, 1), 1), ZIndex = Z + 6 }, back)
-			Kit.label(back, { Name = "Text", Text = if b.done then "DONE" else string.format("%d / %d", b.have or 0, b.need or 1), FontFace = F.display, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4, Size = UDim2.fromScale(1, 1), ZIndex = Z + 7 })
+		local items = {}
+		for _, b in rows do
+			local sign = SIGN[b.id] or { "act.medal", C.mana }
+			local need = math.max(1, b.need or 1)
+			table.insert(items, {
+				id = b.id, title = tostring(b.name), line = tostring(b.how), icon = sign[1], thing = if sign[1] == "crystal" then { kind = "crystal", grade = 2 } else nil, tint = if b.done then C.good else sign[2], ring = if b.done then C.good else nil,
+				tag = if b.done then { "Paid", C.good } else nil,
+				bar = { math.clamp((b.have or 0) / need, 0, 1), if b.done then "Done" else string.format("%d of %d", b.have or 0, need), if b.done then C.good else nil },
+				facts = { { "+" .. fmt(b.xp or 0) .. " XP", C.accentHi }, { "+" .. (b.shards or 0) .. " shards", Theme.tint.violet }, { "Money", C.gold } },
+			})
 		end
+		SharedKit.deals(list, 1, items, { name = "Bounties", prefix = "Bounty_", cols = if narrow then 1 else math.min(3, #items), pic = 56 })
+		SharedKit.section(list, "What they pay", 2)
+		SharedKit.later(list, 3, {
+			{ title = "XP", line = "Your Hunter level goes up. Every level is a skill point.", icon = "act.medal" },
+			{ title = "Mana shards", line = "They take a star back, so you can spend its point again.", thing = { kind = "crystal", grade = 3 } },
+			{ title = "Money", line = "The higher your rank, the more they pay.", icon = "act.shop" },
+		})
 		return list
 	end
 

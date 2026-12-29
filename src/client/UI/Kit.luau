@@ -2168,6 +2168,13 @@ function Kit.deals(parent: Instance, order: number, items: { any }, o: any?): (F
 		p.factsW, p.btnsW = facts, btns
 		p.split = facts > 0 and btns > 0 and (o.even == true or facts + btns > cw - 24)
 		p.row = if #(it.buttons or {}) > 0 then 38 else 24
+		-- (why not yet, longer than its card: it takes two lines, it doesn't run into the next card)
+		p.wrapState = it.state ~= nil and #it.state * 6.8 + 8 > cw - 20
+		if p.wrapState then
+			btns = math.max(btns, cw)
+			p.btnsW, p.split = btns, facts > 0
+			p.row = math.max(p.row, 34)
+		end
 		p.trim = 12 + p.beside
 		p.side = side
 		p.foot = if facts == 0 and btns == 0 then 0 else (if p.split then 24 + 8 else 0) + p.row + 9
@@ -2272,9 +2279,9 @@ function Kit.deals(parent: Instance, order: number, items: { any }, o: any?): (F
 				end
 			end
 			if many > 0 or it.state then
-				local strip = new("Frame", { Name = "Actions", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -9, 1, -9), Size = UDim2.new(if o.even or p.split then 1 else 0, if o.even or p.split then -18 else p.btnsW, 0, rowPx), ZIndex = z + 1, Parent = card }, { Kit.list(6, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center) })
+				local strip = new("Frame", { Name = "Actions", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -9, 1, -9), Size = UDim2.new(if o.even or p.split or p.wrapState then 1 else 0, if o.even or p.split or p.wrapState then -18 else p.btnsW, 0, rowPx), ZIndex = z + 1, Parent = card }, { Kit.list(6, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center) })
 				if it.state then
-					new("TextLabel", { Name = "State", BackgroundTransparency = 1, Size = UDim2.new(0, #it.state * 6.8 + 8, 1, 0), Text = it.state, FontFace = F.uiMedium, TextSize = 12, TextColor3 = it.stateColor or C.faint, TextXAlignment = Enum.TextXAlignment.Right, LayoutOrder = 0, ZIndex = z + 2, Parent = strip })
+					new("TextLabel", { Name = "State", BackgroundTransparency = 1, Size = if p.wrapState then UDim2.fromScale(1, 1) else UDim2.new(0, #it.state * 6.8 + 8, 1, 0), TextWrapped = p.wrapState, Text = it.state, FontFace = F.uiMedium, TextSize = 12, TextColor3 = it.stateColor or C.faint, TextXAlignment = Enum.TextXAlignment.Right, LayoutOrder = 0, ZIndex = z + 2, Parent = strip })
 				end
 				for n, b in it.buttons or {} do
 					button(b, n, strip, if o.even or p.split then UDim2.new(1 / many, -6 * (many - 1) / many, 1, 0) else UDim2.new(0, math.max(84, #b[1] * 9 + 30), 1, 0))

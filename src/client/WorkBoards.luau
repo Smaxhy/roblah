@@ -300,7 +300,7 @@ end, draw = function(list: any, v: any)
 	local at = counter()
 	if not v.posted then
 		local left = if v.nextIn then string.format(" The next one is about %d min away.", math.max(1, math.ceil(v.nextIn / 60))) else ""
-		Kit.empty(list, "Many Gates open at once, and the whole city fights." .. left, at(), "gate")
+		Kit.empty(list, "Many Gates open at once, and the whole city fights." .. left, at(), "gate", "hunt")
 		if type(v.last) == "table" then
 			Kit.section(list, "The last hunt", at(), if v.last.outcome == "won" then "Won" else "Called off")
 			ranking(list, at, v.last.ranking)
@@ -403,7 +403,7 @@ end, draw = function(list: any, v: any)
 		Kit.row({ parent = list, name = "Friend_" .. i, order = at(), height = 60, icon = Kit.who({ id = f.userId, name = name, size = 40, ring = if f.here then C.good else nil }), title = name, sub = tostring(f.note or ""), value = if f.canJoin then "Join" else nil, valueColor = C.accentHi, onClick = if f.canJoin then press("hwJoinFriend", { userId = f.userId }, nil, shut) else nil })
 	end
 	if #v == 0 then
-		Kit.empty(list, "Friends and teammates who are playing show here, with a way to them.", at(), "invite")
+		Kit.empty(list, "Friends and teammates who are playing show here, with a way to them.", at(), "invite", "online")
 	end
 end }
 

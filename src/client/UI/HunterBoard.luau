@@ -220,22 +220,29 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 			Kit.empty(body, "Gates near you go here, year by year.", 1, nil, "incidents")
 			return
 		end
-		for i, r in board.recent do
+		-- (the year is said once, over its Gates: on every line it was the most of what you read)
+		local year, at = nil, 0
+		for _, r in board.recent do
+			at += 1
+			if r.year ~= year then
+				year = r.year
+				Kit.section(body, "Gate Year " .. tostring(year), at)
+				at += 1
+			end
 			local you = if r.player and r.player.role then ((ROLES[r.player.role] or r.player.role) .. (if r.player.won == true then " (it went well)" elseif r.player.won == false then " (it went badly)" else "")) else nil
 			local outcome = OUTCOMES[r.outcome or ""] or tostring(r.outcome)
 			local danger = r.broke or r.kind == "red" or r.kind == "double"
 			local kindWord = if r.kind == "red" then "Red Gate" elseif r.kind == "double" then "Double Dungeon" else ((RANKS[r.rank] or "?") .. "-rank Gate")
-			-- (guilds) who held the licence: a guild, the auction's winner, or the Association's roster
-			local held = if r.ownerName then ("licensed to " .. tostring(r.ownerName)) elseif r.auction then "license auctioned" elseif r.claimed then "Association roster" else nil
-			if held then
-				kindWord ..= " · " .. held
+			-- (guilds) who held the license, when it was a guild
+			if r.ownerName then
+				kindWord ..= " · held by " .. tostring(r.ownerName)
 			end
-			entry(body, i, if danger then C.crimson else nil, function(slot)
+			entry(body, at, if danger then C.crimson else nil, function(slot)
 				local badge = HunterUi.gateBadge(r.rank or 1, if r.kind == "red" or r.kind == "double" then r.kind else nil, 34)
 				badge.Parent = slot
 				return 34
 			end, (string.gsub(string.format("%s, %s", r.place or "?", r.city or ""), "^%l", string.upper)), C.text,
-				string.format("%s · year %s · %s%s%s", kindWord, tostring(r.year), outcome, if (r.dead or 0) > 0 then string.format(" · %d dead", r.dead) else "", if you then " · " .. you else ""),
+				string.format("%s · %s%s%s", kindWord, outcome, if (r.dead or 0) > 0 then string.format(" · %d dead", r.dead) else "", if you then " · " .. you else ""),
 				if danger then TONES.danger else C.sub)
 		end
 	end

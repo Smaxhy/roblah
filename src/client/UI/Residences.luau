@@ -261,7 +261,9 @@ Residences = function(parent, call, route, toast, first: string?)
 				Kit.status(row({ icon = Kit.who({ name = v.name, id = v.uid, size = 36 }), title = v.name }), if v.owner then "Leader" elseif v.ready then "Ready" else "Member", if v.owner then "accent" elseif v.ready then "good" else "sub")
 			end
 		end
-		if shown == 0 then
+		if shown == 0 and page == "Guild" then
+			note("Nobody has founded one here yet.")
+		elseif shown == 0 then
 			Kit.empty(list, if d.name then "Your guild's members go here." else "No guild here yet. Yours could be the first.", nextOrder(), if d.name then "invite" else { "Start a guild", function() setTab("Guild") end })
 		end
 		button("Look again", "ghost", function()
