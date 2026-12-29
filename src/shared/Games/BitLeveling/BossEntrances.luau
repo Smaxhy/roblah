@@ -26,6 +26,9 @@ E.list = {
 	balance = { len = 6.95 },
 	ledger = { len = 6.95 },
 	plumb = { len = 6.9 },
+	halves = { len = 6.95 },
+	vacant = { len = 6.95 },
+	builder = { len = 6.95 },
 	chrysalis = { len = 6.95 },
 	crater = { len = 7.00 },
 	snowdrift = { len = 6.20 },
@@ -72,6 +75,9 @@ E.own = {
 	measure_weigher = "balance",
 	measure_auditor = "ledger",
 	measure_plumb = "plumb",
+	measure_long = "halves",
+	measure_crown = "vacant",
+	measure_gatewright = "builder",
 }
 -- the ones whose changes are their own too, by their kind: { at the second stage, at the third } (client/BossPhases)
 E.ownPhase = { measure_weigher = { "pan", "nought" }, measure_auditor = { "pens", "reads" }, measure_plumb = { "quarters", "swings" }, measure_long = { "trade", "shed" }, measure_crown = { "snuff", "dark" }, measure_gatewright = { "gates", "shed" } }
