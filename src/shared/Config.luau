@@ -519,7 +519,7 @@ return {
 	-- (UTC, the same on every server): one every `period` seconds, the islands in turn. To change it, give
 	-- hunterLive.arcs = { clock = { period = 22500 } }, or a weekly list: { clock = { slots =
 	-- { { "Sat", 19, 0, "jeju" }, ... }, build = 1800, open = 3000, after = 360 } }; arcs = { islands
-	-- = false } keeps both islands closed (the mod menu can still start one).
+	-- = false } keeps the islands closed (the mod menu can still start one).
 
 	-- TRAVEL (server/HunterLive/WorldTravel.luau): cities that are their own Roblox place. Put the
 	-- place id next to the city's id (its name in lower case, no spaces: "tokyo", "newyork").

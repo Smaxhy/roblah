@@ -1318,7 +1318,7 @@ local function own()
 		local vp = viewport()
 		local h = if vp.Y > vp.X * 0.9 then 0.06 elseif vp.X < 760 then 0.08 else 0.11
 		barsTo(h, 0.35)
-		ui.hint.Text = ({ keys = "any key", pad = "B or Start", touch = "tap" })[inputKind()] or "any key"
+		Cinematics.sayHow(ui)
 		anim(0.6, function(k)
 			local a = if k < 0.5 then 1 else 1 - (k - 0.5) * 2 * 0.65
 			ui.skip.TextTransparency = a
@@ -1329,6 +1329,15 @@ local function own()
 		lens.grade.Enabled = true
 	end
 	pcall(function() require(script.Parent:FindFirstChild("PostFx") :: any).cutscene(true) end) -- (v-boost) the PC tier's picture
+end
+-- the skip hint, and where: on a phone up in the top bar, for the bottom corner is Roblox's own JUMP button
+function Cinematics.sayHow(u: any, kind: string?)
+	kind = kind or inputKind()
+	local up = kind == "touch"
+	u.hint.Text = ({ keys = "any key", pad = "B or Start", touch = "tap" })[kind] or "any key"
+	u.skip.AnchorPoint, u.hint.AnchorPoint = Vector2.new(1, if up then 0 else 1), Vector2.new(1, if up then 0 else 1)
+	u.skip.Position = if up then UDim2.new(1, -18, 0, 3) else UDim2.new(1, -18, 1, -6)
+	u.hint.Position = if up then UDim2.new(1, -92, 0, 14) else UDim2.new(1, -92, 1, -17)
 end
 -- give them back
 local function release()
@@ -2196,7 +2205,7 @@ function Cinematics.film(name: string): boolean
 				Sound.open(name, 20)
 				if ensureUi() then
 					ui.gui.Enabled = true
-					ui.hint.Text = ({ keys = "any key", pad = "B or Start", touch = "tap" })[inputKind()] or "any key"
+					Cinematics.sayHow(ui)
 					ui.skip.TextTransparency, ui.hint.TextTransparency = 0.35, 0.35
 					task.delay(5, function()
 						if filming then
@@ -3568,6 +3577,7 @@ end
 DIRECT.islandFilm = function(d, S, P)
 	local spec = { style = "banner", rank = rankOf(d.rank or 6), color = rankColor(rankOf(d.rank or 6), false), kicker = d.kicker, title = d.title, sub = d.sub, hold = 1.7 }
 	P.cardSpec = spec
+	P.grace = 1.5 -- (some begin in the middle of a fight: whoever is still striking doesn't leave it by that)
 	if not d._card and acted(d.film, d, S, P, spec, ISLE_FILMS[d.story] or "SaltwindFilm") then
 		P.staging = d.film
 		return

@@ -42,7 +42,7 @@ end
 -- What a week comes to (45% won by a prepared crew of twelve, 11% by an ordinary one: tests/
 -- island_hard_check), for one Hunter on ten arcs in it, about nine hours of play:
 --   an island weapon found   0.5 (prepared), 0.1 (ordinary)
---   the islands' materials   about 13 of each: one weapon or mantle made from each island
+--   the islands' materials   about 9 of each: a weapon or mantle made from each island every ten days
 --   a first pick             1.1 S-rank weapons of three stars or more; the same hours in S-rank
 --                            Gates bring as many or more out of Red and Enchanted hoards
 Drops.ISLAND = {
