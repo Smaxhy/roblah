@@ -882,7 +882,7 @@ local function newsTokens(inc: any, cfg: any): any
 		country = country.name or "the country",
 		assoc = assoc,
 		Assoc = capFirst(assoc),
-		guild = guild,
+		guild = (string.gsub(guild, "^The Association", "the Association")), -- (it stands in the middle of a line)
 		Guild = capFirst(guild),
 		monster = monster,
 		Monster = capFirst(monster),
