@@ -1511,6 +1511,13 @@ function HunterLive.start(opts: any?)
 			root = root, way = gate and gate.go, foe = wayFoe.at,
 			on = gate ~= nil and HunterLive.walking == true and root ~= nil and hud.s.summary == nil and hud.s.lying == nil and not gate.down and not Cinematics.showing(),
 		})
+		-- (and what of the hall stands between the camera and the two of you is seen through: client/ClearView)
+		local foe = target and target.model and target.model.PrimaryPart
+		local heads = { root and root.Position + Vector3.new(0, 1.4, 0) or nil }
+		if foe then
+			table.insert(heads, foe.Position + Vector3.new(0, 1, 0))
+		end;
+		(require(script.Parent:WaitForChild("ClearView")) :: any).step(dt, { to = heads, on = gate ~= nil and HunterLive.walking == true })
 	end
 	function HunterLive.stepPowers(dt: number)
 		local ch = player.Character

@@ -6,12 +6,78 @@
 		WayMark.of(D, inst, player, room) -> { at = { x, y, z }, word }?       (Dungeon's view of the Gate: `go`)
 
 	A fork or a group of doors is a choice: nothing points at one of them. The EXIT has a sign of its own: only the way
-	there is shown.
+	there is shown. In a hall with a task of its own (server/HunterLive/DungeonGoals) it is the task's next thing: a
+	second Gate's cages stood in an empty hall, and a new player waited for something to come.
 ]]
 local WayMark = {}
 
 local function put(p: Vector3, word: string?): any
 	return { at = { math.floor(p.X * 10) / 10, math.floor(p.Y * 10) / 10, math.floor(p.Z * 10) / 10 }, word = word }
+end
+
+local function flat(a: any, b: any): number
+	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
+end
+local function mine(player: any): any
+	local ok, root = pcall(function()
+		return player.Character.HumanoidRootPart.Position
+	end)
+	return ok and root or nil
+end
+-- the nearest of them that is still to do
+local function next_(list: any, key: string, me: any): any
+	local best, far = nil, math.huge
+	for _, x in list or {} do
+		local d = if me then flat(me, x.at) else 0
+		if not x[key] and d < far then
+			best, far = x.at, d
+		end
+	end
+	return best
+end
+-- each task's own next thing: a place, and what to do there (nothing where it is a choice)
+WayMark.TASKS = {
+	pup = function(t: any): (any, string?)
+		return t.moundAt, "DIG HERE"
+	end,
+	seal = function(t: any): (any, string?)
+		return t.at, nil
+	end,
+	source = function(t: any): (any, string?)
+		return t.at, nil
+	end,
+	lamps = function(t: any, me: any): (any, string?)
+		return next_(t.lamps, "lit", me), "LIGHT IT"
+	end,
+	captives = function(t: any, me: any): (any, string?)
+		return next_(t.cages, "done", me), "FREE THEM"
+	end,
+	-- (with some of it taken: more, or the door? theirs to pick)
+	hoard = function(t: any, me: any): (any, string?)
+		if #(t.piles or {}) > 0 and t.taken >= #t.piles then
+			return t.to, "GET OUT"
+		end
+		return if t.taken == 0 then next_(t.piles, "taken", me) else nil, "TREASURE"
+	end,
+	carry = function(t: any, _me: any, player: any): (any, string?)
+		if t.by then
+			return if t.by == player then t.to else nil, "PUT IT HERE"
+		end
+		return t.at, "PICK IT UP"
+	end,
+} :: any
+
+WayMark.FIGHTS = { pup = true, seal = true, source = true } -- (there in a fight as well: the place itself matters then)
+WayMark.BUSY = 26 -- (with a foe this near, the others wait)
+
+local function busy(room: any, me: any): boolean
+	for _, m in room.monsters or {} do
+		local p = m.model and m.model.PrimaryPart
+		if p and m.hum and m.hum.Health > 0 and flat(p.Position, me) < WayMark.BUSY then
+			return true
+		end
+	end
+	return false
 end
 
 function WayMark.of(D: any, inst: any, player: any, room: any): any
@@ -35,8 +101,16 @@ function WayMark.of(D: any, inst: any, player: any, room: any): any
 	-- a hall's own task (server/HunterLive/DungeonGoals): the pup's mound, the ring to stand in
 	local task = room.task
 	if room.state == "active" and task and not task.over then
-		local at = task.moundAt or ((task.id == "seal" or task.id == "source") and task.at) or nil
-		return if at then put(at, if task.moundAt then "DIG HERE" else nil) else nil
+		local of = WayMark.TASKS[task.id]
+		if not of then
+			return nil
+		end
+		local me = mine(player)
+		if me and not WayMark.FIGHTS[task.id] and busy(room, me) then
+			return nil
+		end
+		local at, word = of(task, me, player)
+		return at and put(at, word) or nil
 	end
 	-- (a new move, and a stone one to try it on, DungeonLesson: there first. It has its own words over it)
 	local les = inst.lesson

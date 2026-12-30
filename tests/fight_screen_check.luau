@@ -826,7 +826,15 @@ local function body()
 		check(Of(D, inst, "me", hall) == nil, "a hall with something to fight: nothing")
 		hall.task = { id = "pup", moundAt = V3.new(12, 0, -90) }
 		check((Of(D, inst, "me", hall) or {}).word == "DIG HERE", "the pup's hall: the mound it smells")
-		hall.task.over = true
+		-- (the second cage stood in an empty hall, and nothing said so)
+		hall.task = { id = "captives", cages = { { at = V3.new(5, 0, -60), done = true }, { at = V3.new(30, 0, -90) } } }
+		local cage = Of(D, inst, "me", hall) or {}
+		check(cage.word == "FREE THEM" and cage.at[1] == 30, "cages: the one nobody has opened yet", cage.word)
+		hall.task = { id = "hoard", taken = 1, to = V3.new(0, 0, -110), piles = { { at = V3.new(5, 0, -60), taken = true }, { at = V3.new(9, 0, -70) } } }
+		check(Of(D, inst, "me", hall) == nil, "a pile taken: more, or the door? theirs to pick")
+		hall.task.taken = 2
+		check((Of(D, inst, "me", hall) or {}).word == "GET OUT", "all of it taken: the door")
+		hall.task = { id = "pup", moundAt = V3.new(12, 0, -90), over = true }
 		check(Of(D, inst, "me", hall) == nil, "dug up: nothing")
 		inst.done, inst.state = true, "won"
 		inst.exitGate = { Position = V3.new(0, 6, -120) }
@@ -856,6 +864,42 @@ local function body()
 		check(W.st.folder ~= nil and not W.st.board.Enabled, "the last foes are far: only the way to them")
 		go(1, { on = false, foe = V3.new(60, 3, 0) })
 		check(W.st.folder == nil, "a scene, or down: gone")
+		-- a desk or a banner you can walk through was the whole picture: seen through while it stands in between (ClearView)
+		local Clear = h.require(h.clientRoot.ClearView)
+		local ws = h.service("Workspace")
+		local function add(class: string, name: string, under: any): any
+			local x = h.wrap(R.Instance.new(class))
+			x.Name = name
+			x.Parent = under
+			return x
+		end
+		local hall1 = add("Model", "Hall", add("Model", "Dungeon_test", add("Folder", "Dungeons", ws)))
+		hall1:SetAttribute("Kind", "halls")
+		local function thing(name: string, size: any, at: any, solid: boolean?): any
+			local p = add("Part", name, hall1)
+			p.Size, p.CFrame, p.CanCollide, p.LocalTransparencyModifier = size, R.CFrame.new(at), solid == true, 0
+			return p
+		end
+		local board = thing("Board", V3.new(8, 6, 0.3), V3.new(0, 5, 8))
+		local beside, behind = thing("Crane", V3.new(3, 3, 3), V3.new(9, 4, 8)), thing("Stand", V3.new(3, 3, 3), V3.new(0, 3, -8))
+		local pillar, rug = thing("Pillar", V3.new(3, 12, 3), V3.new(0, 6, 9), true), thing("Rug", V3.new(20, 0.1, 20), V3.new(0, 0.05, 6))
+		local lens = ws.CurrentCamera
+		local was = lens.CFrame
+		lens.CFrame = R.CFrame.new(V3.new(0, 7, 14), V3.new(0, 4.4, 0))
+		for _ = 1, 10 do
+			Clear.step(0.05, { on = true, to = { V3.new(0, 4.4, 0) } })
+		end
+		check(board.LocalTransparencyModifier > 0.8, "a board between the camera and you is seen through", tostring(board.LocalTransparencyModifier))
+		check(beside.LocalTransparencyModifier == 0 and behind.LocalTransparencyModifier == 0 and pillar.LocalTransparencyModifier == 0 and rug.LocalTransparencyModifier == 0,
+			"what stands beside or behind you, a pillar and the floor are as they were")
+		lens.CFrame = R.CFrame.new(V3.new(14, 7, 0), V3.new(0, 4.4, 0))
+		for _ = 1, 14 do
+			Clear.step(0.05, { on = true, to = { V3.new(0, 4.4, 0) } })
+		end
+		check(board.LocalTransparencyModifier == 0, "and whole again once you see past it", tostring(board.LocalTransparencyModifier))
+		lens.CFrame = was
+		Clear.step(0.05, { on = false, to = {} })
+		hall1.Parent.Parent:Destroy()
 		-- the first fight's lesson: three things, each ticked off by doing it
 		local Tips = h.require(h.clientRoot.UI.FirstTips)
 		local pg = h.service("Players").LocalPlayer:WaitForChild("PlayerGui")
