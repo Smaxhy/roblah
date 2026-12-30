@@ -327,8 +327,8 @@ and over every window.
 ## The first time
 
 One short line, at the thing it speaks of (`UI/FirstTips`): a year, the licence, the city (MY LIFE), a Gate,
-a fight, a skill point, the forge. One at a time, never over a window, gone when you have done it, once an
-account, off in Settings. HOW TO PLAY (`UI/HowTo`) is six pictures
+a fight, a skill point, the forge. One at a time, never over a window, never while a boss is
+awake before you out in the world, gone when you have done it, once an account, off in Settings. HOW TO PLAY (`UI/HowTo`) is six pictures
 with one line each; the long pages stay in the Guide.
 
 ## Notices: what comes up by itself

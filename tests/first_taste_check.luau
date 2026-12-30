@@ -26,7 +26,7 @@ session.openingFinished = true
 D.forceGoal, D.salt = nil, 11
 
 local function twelve(class: string, came: number): any
-	local life = rig.dress({ class = class, rank = 1, kind = "typical", level = 1 })
+	local life = rig.dress({ class = class, rank = 1, kind = "typical", level = 1, open = {} }) -- (a new Hunter: no Gate has opened a slot yet)
 	life.age, life.traits = 12, {}
 	HW.state(life).lv0, HW.state(life).op0 = came, nil -- (what this life was born with: server/HunterLive traitSet)
 	return life

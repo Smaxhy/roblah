@@ -529,6 +529,16 @@ local function bodyOf(k: any): any
 		return nil
 	end
 	copy.Name = "FilmHunter"
+	-- (the clothes are in the copy already. With its tags on, Hunter/GarbClient takes it for somebody new and dresses it a
+	-- second time, and WholeBody, who finds no joints in it, puts plain limbs through it)
+	for _, x in copy:GetDescendants() do
+		for _, tag in x:GetTags() do
+			x:RemoveTag(tag)
+		end
+	end
+	for _, tag in copy:GetTags() do
+		copy:RemoveTag(tag)
+	end
 	-- the still pose: every joint of the body at rest
 	local groups: { [any]: string } = {}
 	local at: { [any]: CFrame } = {}

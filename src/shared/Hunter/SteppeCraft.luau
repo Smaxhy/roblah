@@ -709,13 +709,16 @@ Craft.SHAPES = {
 } :: { [string]: () -> any }
 Craft.MAT = { windstone = "Slate", tent = "Fabric", tentpale = "Fabric", gate = "Limestone", banner = "Fabric", bannerpale = "Fabric", wagon = "Wood", wagonpale = "Wood", wheel = "Wood", gust = "SmoothPlastic", crown = "Glacier", slice = "Glacier", skyshard = "SmoothPlastic", stormwall1 = "SmoothPlastic", stormwall2 = "SmoothPlastic", stormglass = "Glacier", stormheart = "Neon", splinter = "Limestone", lampfire = "Neon" } :: { [string]: string }
 
--- what stands about in the Gate Camp's yard (Hunter/SteppeYard)
+-- what stands about in the Gate Camp's yard (Hunter/SteppeYard), and at the Edge (Hunter/SteppeEdge)
 do
 	local tools = table.clone(T)
 	tools.box, tools.cloth, tools.hash = box, cloth, hash
-	local shapes, mats = (require(script.Parent:WaitForChild("SteppeYard")) :: any)(tools)
-	for k, f in shapes do
-		Craft.SHAPES[k], Craft.MAT[k] = f, mats[k]
+	tools.look, tools.land = Look, Land
+	for _, from in { "SteppeYard", "SteppeEdge" } do
+		local shapes, mats = (require(script.Parent:WaitForChild(from)) :: any)(tools)
+		for k, f in shapes do
+			Craft.SHAPES[k], Craft.MAT[k] = f, mats[k]
+		end
 	end
 end
 

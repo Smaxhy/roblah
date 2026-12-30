@@ -8,7 +8,7 @@
 		card:step(dt)      every frame (client/UI/CombatHud.step)
 		card:finish()      everything as it ends
 		card.done          it has all been shown
-	clear: server/HunterLive/ClearHaul.view: { grade, parts, par, seconds, streak, record, first,
+	clear: server/HunterLive/ClearHaul.view: { few? (one of their first two Gates: no line about bonuses), grade, parts, par, seconds, streak, record, first,
 	       bonus = { grade, streak, first, together }, haul = { money, crystals, items = { gearId }, xpFrom, xpTo,
 	       list = { { id?, kind, name, rank?, n, better?, wear? } } } }. No grade (you left, or lost it): the
 	       haul alone. A thing that beats what you have on (better) has EQUIP on it (UI/PutOn).
@@ -148,7 +148,7 @@ function HaulCard.new(parent: Instance, clear: any, o: any): any
 	if b.together then
 		table.insert(words, string.format("Third together +%d", b.together))
 	end
-	if #words > 0 then
+	if #words > 0 and not clear.few then
 		local line = text({ Name = "Bonus", Text = table.concat(words, "  ·  "), Size = UDim2.new(1, 0, 0, 16), TextColor3 = T.teal, TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 3, ZIndex = z, Parent = root })
 		beat(1.35, 0.3, function(k)
 			line.TextTransparency = 1 - k

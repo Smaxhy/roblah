@@ -44,6 +44,10 @@ function Opened.have(life: any): any
 	for id, n in (if type(mats.parts) == "table" then mats.parts else {}) :: any do
 		parts[tostring(id)] = tonumber(n) or 0
 	end
+	-- (scrolls are kept by themselves: counted here as "scroll:<id>", so a pop-up can name one)
+	for id, n in (if type(life.scrolls) == "table" then life.scrolls else {}) :: any do
+		parts["scroll:" .. tostring(id)] = tonumber(n) or 0
+	end
 	return {
 		life = life.id or life, money = tonumber(life.money) or 0, crystals = tonumber(mats.crystals) or 0, items = items,
 		cores = table.clone(mats.cores), parts = parts, gear = if type(life.gear) == "table" then table.clone(life.gear) else {},
@@ -76,7 +80,7 @@ function Opened.over(a: any, b: any, gearOf: ((string) -> any)?): any
 	for id, n in b.parts do
 		local more = n - (a.parts[id] or 0)
 		if more > 0 then
-			table.insert(list, { kind = "part", name = Opened.PARTS[id] or id, n = more })
+			table.insert(list, { kind = "part", name = Opened.PARTS[id] or id, n = more, line = if string.sub(id, 1, 7) == "scroll:" then "Read it from your bag, once." else nil })
 		end
 	end
 	-- (the best of it first)
@@ -195,7 +199,7 @@ function Opened.mark(sim: any, life: any, list: { any }, had: any?, best: boolea
 		elseif it.kind == "core" then
 			it.line = "A monster's core, for the Forge."
 		elseif it.kind == "part" then
-			it.line = "For the Forge and the craft bench."
+			it.line = it.line or "For the Forge and the craft bench."
 		end
 	end
 end
@@ -209,6 +213,10 @@ function Opened.card(sim: any, life: any, had: any, o: any): any
 		money = math.max(0, got.money), crystals = math.max(0, got.crystals), shards = math.max(0, math.floor(tonumber(o.shards) or 0)),
 		potions = math.max(0, math.floor(tonumber(o.potions) or 0)), list = got.list, n = 1,
 	}
+	-- (what a bag doesn't hold, said by whoever gave it: Hunter XP, a friend. { kind = "thing", name, n, line? })
+	for _, it in o.more or {} do
+		table.insert(out.list, it)
+	end
 	-- (one you have already, or with no room left for it, was sold on the spot: it's named all the same)
 	for i = #(o.sold or {}), 1, -1 do
 		local id = o.sold[i]

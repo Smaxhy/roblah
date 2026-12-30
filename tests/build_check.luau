@@ -122,11 +122,13 @@ do
 	local life = rig.life
 	life.money, life.pending, life.battle = 100, nil, nil
 	local v = S.handlers.hwBuild(player, session).build
-	check(v.points.left == 70 and v.points.spent == 0, "level 70: 70 points", v.points.left)
+	-- (two a level up to 10 and one after, less one every fifth level past 50: what a level 70 has)
+	local ALL = 76
+	check(v.points.left == ALL and v.points.spent == 0, "level 70: " .. ALL .. " points", v.points.left)
 	local before = PW.unit(life, "attack")
 	local r = S.handlers.hwBuildSpend(player, session, { stat = "strength", n = 50 })
 	check(r.ok and life.trained and life.trained.strength == 50 and PW.unit(life, "attack") > before * 1.1, "50 into Strength: every blow is a tenth harder or more", r.error)
-	check(S.handlers.hwBuildSpend(player, session, { stat = "strength", n = 50 }).build.points.left == 0 and life.trained.strength == 70, "a stat takes what is left, up to its cap")
+	check(S.handlers.hwBuildSpend(player, session, { stat = "strength", n = 50 }).build.points.left == ALL - math.min(ALL, A.CAP[3]) and life.trained.strength == math.min(ALL, A.CAP[3]), "a stat takes what is left, up to its cap")
 	check(S.handlers.hwBuildSpend(player, session, { stat = "strength", n = 1 }).ok == false, "and then there is nothing left to spend")
 	check(S.handlers.hwBuildSpend(player, session, { stat = "greed", n = 1 }).ok == false and S.handlers.hwBuildSpend(player, session, "x").ok == false and S.handlers.hwBuildSpend(player, session, { stat = "luck", n = -5 }).ok == false, "nonsense is refused")
 	local need = env.pack.wearables.clash(env.sim, life, "strength", false).stat
@@ -135,11 +137,11 @@ do
 	check(S.handlers.hwBuildReset(player, session).ok == false, "taking them back costs a little")
 	life.money = 100
 	r = S.handlers.hwBuildReset(player, session)
-	check(r.ok and life.money == 100 - A.RESPEC[3] and r.build.points.left == 70 and life.trained == nil, "and gives every one back (" .. A.RESPEC[3] .. " million won at C-rank)")
+	check(r.ok and life.money == 100 - A.RESPEC[3] and r.build.points.left == ALL and life.trained == nil, "and gives every one back (" .. A.RESPEC[3] .. " million won at C-rank)")
 	-- (an edited save: more points than the level gives)
 	session.profile.Data.hlProg.pts.fighter = { strength = 9999, luck = 0 / 0, evil = 5 }
 	PW.sync(session)
-	check(life.trained.strength == math.min(70, A.CAP[3]) and life.trained.evil == nil, "a tampered record is held to the rules")
+	check(life.trained.strength == math.min(ALL, A.CAP[3]) and life.trained.evil == nil, "a tampered record is held to the rules")
 	check(A.points(100) == 100 and A.points(1000) == 400 and A.nextPoint(100) == 103, "one a level to 100, then one every three (400 at 1,000)")
 end
 
@@ -325,7 +327,8 @@ do
 	check(#flat == 0, "at mastery III a move behaves differently, not only harder", table.concat(flat, ", "))
 	check(Milestones.longestGap(100) <= 5 and Milestones.longestGap(300) <= 5 and #Milestones.at(301) > 0 and #Milestones.at(777) > 0, "something real every 5 levels to 300, and at every one past it")
 	local x = Milestones.next(57)
-	check(x and x.level == 60 and #x.text > 5, "and the next thing is always named: level " .. tostring(x and x.level) .. ", " .. tostring(x and x.text))
+	-- (every level to 60 has something since the slower first hour: it was 60 while 56 to 59 were empty)
+	check(x and x.level == 58 and #x.text > 5, "and the next thing is always named: level " .. tostring(x and x.level) .. ", " .. tostring(x and x.text))
 	-- the server gives it
 	rig.dress({ class = "fighter", rank = 3, kind = "typical", level = 24 })
 	local life = rig.life
@@ -342,7 +345,7 @@ do
 		end
 	end
 	local g = Milestones.gift(25)
-	check(msg and msg.brought and life.mats and life.mats.crystals == g.crystals and life.mats.cores[3] == 1 and msg.nextUp and msg.nextUp.level == 27, "level 25 brings its crystals and its core, and says what level 27 will", msg and table.concat(msg.brought or {}, "; "))
+	check(msg and msg.brought and life.mats and life.mats.crystals == g.crystals and life.mats.cores[3] == 1 and msg.nextUp and msg.nextUp.level == 26, "level 25 brings its crystals and its core, and says what the next one will (26 has something of its own now)", msg and table.concat(msg.brought or {}, "; ") .. " / " .. tostring(msg.nextUp and msg.nextUp.level) .. " / " .. tostring(life.mats and life.mats.crystals) .. " of " .. tostring(g.crystals) .. " / " .. tostring(life.mats and life.mats.cores[3]))
 	check(PW.perk(session, "dodge_focus") and not PW.perk(session, "potion"), "perks come at their level and not before")
 end
 

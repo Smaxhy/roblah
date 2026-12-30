@@ -893,7 +893,7 @@ local FALL_OF: { [string]: string } = {
 	elder_treant = "root", treant = "root", forest_elf_druid = "root", spore_shambler = "root",
 	measure_weigher = "numbers", measure_auditor = "pages", measure_plumb = "point",
 	measure_long = "shatter", measure_short = "shatter", measure_crown = "stand", measure_gatewright = "unbuilt", measure_end = "uncounted",
-	last_guest = "encore",
+	last_guest = "encore", last_drover = "herd",
 }
 do
 	local measure = client("MeasureScenes")
@@ -919,6 +919,10 @@ do
 	local carnival = client("CarnivalScenes") -- (the Night Carnival's host)
 	if carnival then
 		carnival.falls(D)
+	end
+	local edge = client("SteppeEdgeScenes") -- (the Hollow Steppe's last)
+	if edge then
+		edge.falls(D)
 	end
 end
 function LastBlow.fallOf(kind: string?): string
@@ -1062,13 +1066,25 @@ function LastBlow.film(C: any, d: any)
 	-- the real one isn't drawn while the double is; at the cut to behind them it's them again
 	if not a.none and body then
 		local hidden = {}
-		for _, q in body:GetDescendants() do
-			if q:IsA("BasePart") then
-				local ok, was = pcall(function()
-					return q.LocalTransparencyModifier
-				end)
-				hidden[q] = if ok then was or 0 else 0
-				q.LocalTransparencyModifier = 1
+		local function hide(all: any)
+			for _, q in all:GetDescendants() do
+				if q:IsA("BasePart") then
+					local ok, was = pcall(function()
+						return q.LocalTransparencyModifier
+					end)
+					hidden[q] = if ok then was or 0 else 0
+					q.LocalTransparencyModifier = 1
+				end
+			end
+		end
+		hide(body)
+		-- (and what they ride: the double stands on its own feet, and a beast right before the lens hid all of it)
+		local rides = game:GetService("Workspace"):FindFirstChild("RideModels") -- (client/RideModels)
+		for _, m in if rides then rides:GetChildren() else {} do
+			local own = m:IsA("Model") and m.PrimaryPart
+			local weld = own and own:FindFirstChild("RideWeld")
+			if weld and from and weld.Part0 == from then
+				hide(m)
 			end
 		end
 		local shown = false

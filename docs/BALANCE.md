@@ -101,6 +101,7 @@ Over a tenth, those ten also reached the weapon's next step or met what it asks 
 | An island: twelve prepared, eight, seven or fewer | super hard | won 44%, 27%, 0% |
 | An island: twelve typical S-ranks | almost never | won 0% |
 | Old Bellows on a quiet day: one S-rank with a forged weapon, a Monarch, four such A-ranks | hardest of them all | won 43 of 48 in 6.7 minutes, 16 of 16 in 3.7, 16 of 16 in 4.8 |
+| The Last Drover at the Edge of the Hollow Steppe: the same three | as hard | won 5 of 8 in 5.5 minutes, 8 of 8 in 4.0, 8 of 8 in 5.3 |
 
 ## A Gate is as strong as it is
 
